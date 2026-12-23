@@ -1,4 +1,5 @@
 // One model on a flat square, for looking at it in the real light of the game (tools/model.mjs).  Page: studio.html?model=landmarks/basilica
+import { Clouds } from './render/clouds.js';
 import { Game } from './core/loop.js';
 import { Models } from './world/models.js';
 import { COMMON, GBUFFER_OUT } from './core/glsl.js';
@@ -31,7 +32,7 @@ class Floor {
 
 const q = new URLSearchParams(location.search), note = document.getElementById('progress');
 try {
-  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: q.get('tier') ?? 'high', features: [Models, Floor] });
+  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: q.get('tier') ?? 'high', features: [Clouds, Models, Floor] });
   const ready = g.init(); g.isReady = false;
   await ready; g.isReady = false;
   const m = await g.models.load(q.get('model')), one = g.models.one(m, { pos: [0, 0, 0] });

@@ -20,7 +20,7 @@ import shapely.affinity
 from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from kit import Kit, export, rect, arched
+from kit import rect, arched
 from kit.kit import preview
 from landmarks import shared_group8 as s8
 
@@ -131,7 +131,7 @@ def build(k):
         s8.modillions(k, path, 0.9, 0.26, 0.6, 0.34, TOP - 0.9)
     with k.use("plinth"):
         k.sweep([(0, 0), (0.16, 0), (0.16, 3.0), (0.3, 3.05), (0.3, 3.2), (0, 3.3)], path, z=-1.5)
-    inner = s8.inset(RING, 4.6)
+    inner = [(-6.2, -11.1), (11.6, -11.1), (11.6, 15.8), (4.0, 15.7), (-6.9, 15.1), (-7.0, -10.3)]      # slopes towards the streets only
     with k.use("roof"):
         s8.skirt(k, RING, TOP - 0.05, inner, TOP + 2.7)
     with k.use("flat"):
@@ -166,5 +166,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("house_of_terror", build, e=E, n=N, front=FRONT, replaces=["r2203495"], rays=(56, 32, 24),
+        s8.export("house_of_terror", build, e=E, n=N, front=FRONT, replaces=["r2203495"], rays=(56, 32, 24),
                info={"name": "Terror Háza Múzeum", "name_en": "House of Terror Museum", "year": 1880})

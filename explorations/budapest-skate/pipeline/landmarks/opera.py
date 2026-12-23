@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import export, rect, arched  # noqa: E402
+from kit import rect, arched  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from kit.site import Site  # noqa: E402
 import shared_group8 as s8  # noqa: E402
@@ -191,7 +191,7 @@ def muse(k, x, seed):
         s8.block(k, x - 0.75, x + 0.75, 17.5, 18.1, 0.08)
     with k.use("white"):
         k.box(0.8, 0.6, 0.75, x, 0.0, 13.0)
-        k.statue(2.35, "robe" if seed % 2 else "standing", x, 0.05, 13.75, res=0.05, tris=520)
+        k.statue(2.35, "robe" if seed % 2 else "standing", x, 0.05, 13.75, res=0.055, tris=400)
     return n
 
 
@@ -243,7 +243,7 @@ def front_block(k):
                 with k.use("white"):                                                                               # Liszt and Erkel, seated, on tall blocks before the niches
                     k.box(1.75, 1.35, 2.3 + 1.0, c + x, -0.45, -1.0)
                     k.box(1.55, 1.2, 0.35, c + x, -0.42, 2.3)
-                    k.statue(2.75, "seated", c + x, -0.2, 2.62, res=0.05, tris=900)
+                    k.statue(2.75, "seated", c + x, -0.2, 2.62, res=0.055, tris=700)
             low_wall(k, L, ops)
             for x in (-4.55, 0, 4.55):
                 with k.use("trim"):
@@ -647,7 +647,7 @@ def crown(k):
 def roof_statue(k, x, y, yaw, pose):
     with k.use("white"):
         k.box(0.78, 0.78, 0.42, x, y, Z2 + 1.42)
-        k.statue(2.5, pose, x, y, Z2 + 1.84, yaw=yaw, res=0.062, tris=440) if k.lod < 2 else None
+        k.statue(2.5, pose, x, y, Z2 + 1.84, yaw=yaw, res=0.07, tris=300) if k.lod < 2 else None
 
 
 def attic(k, x0, y0, x1, y1, z1, axes_x=(), axes_y=(), win=(1.35, 0.95), cornice=0.55, mat="render", teeth=False):
@@ -857,11 +857,12 @@ def build(k):
         far(k)
         lights(k)
         return
-    front_block(k)
-    sides(k)
     porch(k, site)
-    crown(k)
-    roofs(k)
+    with s8.coarse(k):
+        front_block(k)
+        sides(k)
+        crown(k)
+        roofs(k)
     lights(k)
 
 
@@ -869,5 +870,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("opera", build, e=E, n=N, front=FRONT, replaces=["w24000390", "w1345994568", "w1345994569", "w1345994570"],
+        s8.export("opera", build, e=E, n=N, front=FRONT, replaces=["w24000390", "w1345994568", "w1345994569", "w1345994570"],
                info={"name": "Magyar Állami Operaház", "name_en": "Hungarian State Opera House", "year": 1884, "architect": "Ybl Miklós"})

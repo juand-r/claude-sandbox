@@ -53,7 +53,7 @@ def cabin(k):
             k.box(1.7, 1.5, 2.0, 0, 0, -2.4, bottom=True)
         return
     a, b = 0.97, 0.8
-    foot = shapely.Polygon([(-a + .3, -b), (a - .3, -b), (a, -b + .3), (a, b - .3), (a - .3, b), (-a + .3, b), (-a, b - .3), (-a, -b + .3)])
+    foot = shapely.box(-a, -b, a, b)
     with k.use("cabin"):
         k.frustum(shapely.affinity.scale(foot, 0.82, 0.82), 0.25, 1 / 0.82, -2.45, top=False)
         k.prism(foot, -2.2, -1.65, top=False)
@@ -61,7 +61,7 @@ def cabin(k):
         k.box(0.12, 2 * HALF, 0.12, 0, 0, -0.06, bottom=True)
         if not k.lod:
             for s in (-1, 1):
-                k.box(0.08, 0.08, 0.45, s * 0.35, 0, -0.45)
+                k.face([[s * 0.5, 0, -0.42], [s * 0.1, 0, -0.04], [-s * 0.1, 0, -0.04], [-s * 0.5, 0, -0.42]])
     with k.use("glass"):
         k.prism(foot, -1.65, -0.62, top=False)
 
@@ -99,16 +99,16 @@ def wheel(k, cabins=True):
     for i in range(SPOKES):
         a = 360 * i / SPOKES
         with k.at(pitch=0, roll=a):                                # spoke upwards along z
-            with k.use("steel"):
-                w = (0.14, 0.2, 0.3)[k.lod]
+            with k.use("steel"), p6.thin(k):
+                w = (0.14, 0.34, 0.75)[k.lod]
                 P = lambda s, u: np.array([0, s * (hub + (HALF - hub) * u), 1.0 + (R - 1.3) * u])
                 for s in (-1, 1):
                     k.beam(P(s, 0), P(s, 1), w)
-                if k.lod < 2:
-                    m = (12, 6)[k.lod]
+                if not k.lod:
+                    m = 12
                     for j in range(m):
                         s = 1 if j % 2 else -1
-                        k.beam(P(s, j / m), P(-s, (j + 1) / m), 0.07 if not k.lod else 0.1)
+                        k.beam(P(s, j / m), P(-s, (j + 1) / m), 0.07)
                     # flat side of the girder: a second chord
                     if not k.lod:
                         for s in (-1, 1):
@@ -117,10 +117,10 @@ def wheel(k, cabins=True):
                                 k.beam(q + [-0.02, 0, 0], q + [0.35 * (1 - j / 7), 0, 0.9], 0.05)
             if k.lod < 2:                                          # polygon of rods between the spokes
                 c, d = 0.56 * R, math.radians(360 / SPOKES)
-                with k.use("steel"):
+                with k.use("steel"), p6.thin(k):
                     for s in (-1, 1):
                         y = s * (hub + (HALF - hub) * 0.56)
-                        k.beam((0, y, c), (c * math.sin(d), y, c * math.cos(d)), 0.07)
+                        k.beam((0, y, c), (c * math.sin(d), y, c * math.cos(d)), (0.07, 0.16)[k.lod])
             with k.use("led"):                                     # ray of light: long pointed leaf on both sides
                 for s in (-1, 1):
                     y = s * (hub + 0.22)
@@ -150,7 +150,7 @@ def one_cabin(k):
 
 def legs(k):
     """Four tubes from the corners of the base plate to the axle, bearings, lattice mast with the ladder."""
-    with k.use("steel"):
+    with k.use("steel"), p6.thin(k):
         for sx in (-1, 1):
             for sy in (-1, 1):
                 foot, top = np.array([sx * 10.4, sy * 8.7, DECK]), np.array([sx * 0.75, sy * 2.75, AXLE - 0.4])
@@ -167,10 +167,10 @@ def legs(k):
                 k.beam(q[0], q[1], 0.28)
         if k.lod < 2:                                              # lattice mast behind the wheel
             y, w, z0, z1 = 4.3, 0.65, DECK, AXLE - 1.2
-            m = 15 if not k.lod else 7
+            m = 15 if not k.lod else 0
             for sx in (-1, 1):
                 for sy in (-1, 1):
-                    k.beam((sx * w, y + sy * w, z0), (sx * w, y + sy * w * 0.8 - 0.7, z1), 0.1 if not k.lod else 0.14)
+                    k.beam((sx * w, y + sy * w, z0), (sx * w, y + sy * w * 0.8 - 0.7, z1), 0.1 if not k.lod else 0.2)
             for i in range(m):
                 a, b = z0 + (z1 - z0) * i / m, z0 + (z1 - z0) * (i + 1) / m
                 u, v = -0.7 * i / m, -0.7 * (i + 1) / m
@@ -267,8 +267,7 @@ def build(k):
     legs(k)
     for sx in (-1, 1):
         for sy in (-1, 1):
-            k.flood(sx * 7.0, sy * 11.5, 0.9, 120, (-sx * 0.4, -sy))
-    k.flood(0, 6.5, 1.0, 120, (0, -1))
+            k.flood(sx * 6.0, sy * 15.0, 0.4, 90, (-sx * 0.3, -sy))
 
 
 def both(k):
@@ -283,6 +282,7 @@ INFO = {"name": "Budapest Eye", "local": "Budapest Óriáskerék", "year": 2017,
         "frame": "axle and axis in the frame of the kit: x right, y into the depth, z up"}
 
 if __name__ == "__main__":
+    p6.refine(3.0, 40.0, 0.25, 2)
     if sys.argv[1:2] == ["preview"]:
         views = [((-38, -62, 1.7), (0, 0, 30), 62), ((0, -110, 30), (0, 0, 32), 38), ((-16, -22, 1.8), (-1, 0, 7), 65), ((9, -12, 40), (2, 0, 52), 60)]
         preview(both, sys.argv[2], views, (560, 420), int(sys.argv[3]) if len(sys.argv) > 3 else 0)

@@ -2,15 +2,13 @@
 
 The ground below a bridge stays whole in the partition. A bridge is a small partition of its own: carriageways,
 pavements, tracks and steps inside its outline. Its height is not known in OpenStreetMap. What is known is written
-down: where its ways meet the ground, and what passes below. profile() turns that and the terrain into heights.
+down: where its ways meet the ground, and what passes below. decks.py turns that and the terrain into heights.
 Result: BUILD/ground_cache/decks.pkl with "deck" and "under".
 """
 import pickle
 
 import numpy as np
 import shapely
-from scipy import sparse
-from scipy.sparse.linalg import spsolve
 
 import ground_lines
 import ground_marks
@@ -257,75 +255,6 @@ def build():
 def load():
     with open(DECKS, "rb") as f:
         return pickle.load(f)
-
-
-def profile(deck, height, stiffness=60.0):
-    """Heights along the ways of a bridge: list of arrays, one for each entry of deck["way"].
-
-    `height(e, n)` gives the terrain. Ends that meet the ground are fixed there, the deck stays clear of what passes
-    below, ways beside each other are tied together, and otherwise the line bends as little as possible.
-    """
-    lines = [w["line"] for w in deck["way"]]
-    first = np.cumsum([0] + [len(c) for c in lines])
-    xy = np.vstack(lines)
-    n = len(xy)
-    s = [np.concatenate(([0.0], np.cumsum(np.hypot(*np.diff(c, axis=0).T)))) for c in lines]
-    ground = np.asarray(height(xy[:, 0], xy[:, 1]), float)
-    rows, cols, vals, rhs, k = [], [], [], [], 0
-
-    def add(ix, coef, value, weight):
-        nonlocal k
-        rows.extend([k] * len(ix))
-        cols.extend(ix)
-        vals.extend(np.multiply(coef, weight))
-        rhs.append(value * weight)
-        k += 1
-
-    low = np.full(n, -np.inf)
-    for q, w in enumerate(deck["way"]):
-        a, z = first[q], first[q + 1]
-        for i in range(a + 1, z - 1):                               # bending
-            h0, h1 = s[q][i - a] - s[q][i - a - 1], s[q][i - a + 1] - s[q][i - a]
-            add([i - 1, i, i + 1], [1 / h0, -1 / h0 - 1 / h1, 1 / h1], 0.0, stiffness)
-        for i in range(a, z - 1):                                   # a little against steep slopes
-            add([i, i + 1], [-1, 1], 0.0, 0.3)
-        for end, i in zip(w["on_ground"], (a, z - 1)):
-            if end:
-                add([i], [1], ground[i], 1000.0)
-        for at, kind in w["below"]:
-            i = a + int(np.argmin(np.abs(s[q] - at)))
-            low[i] = max(low[i], ground[i] + CLEARANCE.get(kind, 3.0) + DECK_DEPTH)
-    key = ground_net.node_key(xy)
-    _, same = np.unique(key, axis=0, return_inverse=True)
-    order = np.argsort(same.ravel(), kind="stable")
-    for i, j in zip(order[:-1], order[1:]):
-        if same.ravel()[i] == same.ravel()[j]:
-            add([i, j], [1, -1], 0.0, 1000.0)
-    tree = shapely.STRtree(shapely.points(xy))
-    way = np.repeat(np.arange(len(lines)), np.diff(first))
-    a, b = tree.query(shapely.points(xy), predicate="dwithin", distance=9.0)
-    d = np.hypot(*(xy[a] - xy[b]).T)
-    m = (a < b) & (way[a] != way[b])
-    layer = np.array([w["layer"] for w in deck["way"]])
-    steps = np.array([w["kind"] == "steps" for w in deck["way"]])
-    m &= (layer[way[a]] == layer[way[b]]) & ~steps[way[a]] & ~steps[way[b]]
-    for i, j, dist in zip(a[m], b[m], d[m]):
-        add([i, j], [1, -1], 0.0, 4.0 / (1 + dist))
-    for i in range(n):
-        add([i], [1], ground[i] + 0.5, 1e-3)                        # decides only where nothing else does
-    bound = {}
-    for _ in range(12):
-        r, c, v, y, kk = list(rows), list(cols), list(vals), list(rhs), k
-        for i, value in bound.items():
-            r.append(kk), c.append(i), v.append(300.0), y.append(value * 300.0)
-            kk += 1
-        m_ = sparse.csr_matrix((v, (r, c)), (kk, n))
-        z = spsolve((m_.T @ m_).tocsc(), m_.T @ np.array(y))
-        new = {i: low[i] for i in np.flatnonzero(z < low - 0.02) if i not in bound}
-        if not new:
-            break
-        bound.update(new)
-    return [z[first[q]:first[q + 1]] for q in range(len(lines))]
 
 
 if __name__ == "__main__":

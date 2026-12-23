@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, FOOTWAY, WATER, Road, bar, bars, battered, drape, land, loft, nose, scaled, strips, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, drape, land, loft, nose, scaled, strips, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2047.96, -3232.38, 181.8
 site = Site(E, N, FRONT)
@@ -41,6 +41,8 @@ def road_line():
 
 
 road = road_line()
+# decks of their own on the map beside the middle line: the cycle track, the second track, the second roadway
+WALKS = [[(-247.2, 12.2), (-173.3, 11.3), (247.3, 12.6)], [(-247.4, -4.6), (247.5, -6.5)], [(-247.5, -10.6), (247.6, -11.7)]]
 
 
 def materials(k):
@@ -50,7 +52,7 @@ def materials(k):
     k.material("edge", "#bdbdb6", pattern="seams", size=(2.4, 1.0), line=0.03, color2="#8c8c85", vary=0.09, rough=0.7)
     k.material("asphalt", "#85837e", pattern="none", vary=0.09, rough=0.95)
     k.material("gravel", "#8f877b", pattern="none", vary=0.22, rough=0.98)
-    k.material("concrete", "#b5b0a5", pattern="panels" if False else "seams", size=(1.2, 3.0), line=0.012, color2="#8a857a", vary=0.13, rough=0.93)
+    k.material("concrete", "#b5b0a5", pattern="seams", size=(1.2, 3.0), line=0.012, color2="#8a857a", vary=0.13, rough=0.93)
     k.material("mirror", "#e6e8e8", pattern="none", vary=0.03, rough=0.3)
     k.material("frame", "#3b3d3e", pattern="panes", size=(0.95, 0.7), line=0.09, color2="#17181a", vary=0.08, rough=0.6)
     k.material("glass", "#fff6e6", kind="light", lit=1.6, rough=0.3)
@@ -104,7 +106,7 @@ def mast(k, x, y):
 def railing(k, x, y, out):
     """Railing with curved posts that lean outwards and five round rails (photo 06)."""
     z = road.z(x) + 0.16
-    prof = [(0.0, 0.0), (0.16, 0.35), (0.38, 0.75), (0.5, 1.15)]
+    prof = [(0.0, 0.0), (0.26, 0.5), (0.5, 1.15)]
     with k.use("rail"):
         o = 0.5 * out
         bar(k, x, y + o, z + 1.12, 0.13, 0.09)
@@ -112,11 +114,12 @@ def railing(k, x, y, out):
             bar(k, x, y + 0.25 * out, z + 0.55, 0.05, 0.4)
             return
         for h, u in ((0.28, 0.13), (0.5, 0.24), (0.72, 0.36), (0.93, 0.44)):
-            bar(k, x, y + u * out, z + h, 0.045, 0.045 if k.lod == 0 else 0.07, caps=False) if k.lod == 0 else None
+            if k.lod == 0:
+                bar(k, x, y + u * out, z + h, 0.045, 0.045, caps=False)
         q = np.arange(x[0] + 0.5, x[-1], 2.4 if k.lod == 0 else 4.8)
         zq = road.z(q) + 0.16
         for (a, h0), (b, h1) in zip(prof[:-1], prof[1:]) if k.lod == 0 else [(prof[0], prof[-1])]:
-            bars(k, np.column_stack([q, 0 * q + y + a * out, zq + h0]), np.column_stack([q, 0 * q + y + b * out, zq + h1]), 0.06 if k.lod == 0 else 0.1, 0.12 if k.lod == 0 else 0.3, up=(1, 0, 0) if False else (0, 0, 1))
+            bars(k, np.column_stack([q, 0 * q + y + a * out, zq + h0]), np.column_stack([q, 0 * q + y + b * out, zq + h1]), 0.06 if k.lod == 0 else 0.1, 0.12 if k.lod == 0 else 0.3)
 
 
 def deck(k, laid):
@@ -142,7 +145,7 @@ def deck(k, laid):
         with k.use("rail"):
             for h in ((0.45, 0.8) if k.lod == 0 else (0.8,)):
                 bar(k, x, y, z + h, 0.12, 0.16)
-            q = np.arange(-END + 1, END, 3.0 if k.lod == 0 else 9.0)
+            q = np.arange(-END + 1, END, 4.8 if k.lod == 0 else 9.6)
             bars(k, np.column_stack([q, 0 * q + y, road.z(q)]), np.column_stack([q, 0 * q + y, road.z(q) + 0.85]), 0.1)
     fill = shapely.box(-END, SOUTH + 0.35, END, NORTH - 0.35).difference(laid)
     with k.use("asphalt"):
@@ -156,8 +159,6 @@ def piers(k):
         P = nose(1.9, 5.6, 7.4, "round", (6, 4, 2)[k.lod])
         with k.at(x, (SOUTH + NORTH) / 2, 0), k.use("concrete"):
             battered(k, [(scaled(P, 0.4, 0.4), -4.0), (scaled(P, 0, 0), 1.0), (scaled(P, 0, 0), UNDER - 4.2), (scaled(P, 0.6, 1.7), UNDER - 0.5), (scaled(P, 0.6, 1.7), UNDER)])
-        for t in (-1, 1):
-            k.flood(x + 5, t * 9, 1.5, 0.001) if False else None
 
 
 def ends(k, laid):
@@ -192,5 +193,7 @@ def build(k):
 
 
 if __name__ == "__main__":
-    export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=[road.deck()],
+    coarse_light(6.0, 24.0)
+    export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]],
+          
            info={"name": "Rakoczi Bridge", "local": "Rákóczi híd", "year": 1995, "by": "Tibor Sigrai"})

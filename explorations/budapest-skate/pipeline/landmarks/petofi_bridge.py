@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, land, loft, nose, scaled, slab_fence, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, coarse_light, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, land, loft, nose, scaled, slab_fence, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 1758.68, -2109.46, 145.2
 site = Site(E, N, FRONT)
@@ -40,7 +40,7 @@ def road_line():
     side = {}
     for f in (-1, 1):
         q = f * np.arange(END + 12, 268, 13.0)
-        side[f] = list(zip(q, alt(q))) + land(PLACE, float(q[-1]), float(alt(q[-1])), f, first=0.027)
+        side[f] = list(zip(q, alt(q))) + land(PLACE, float(q[-1]), float(alt(q[-1])), f, first=0.027, far=150)
     return Road(list(zip(s, alt(s))) + side[-1] + side[1])
 
 
@@ -172,7 +172,7 @@ def build(k):
             if abs(far) > OPEN[1] + 1:
                 c = [(f * OPEN[1], -HALF), (far, -HALF), (far, HALF), (f * OPEN[1], HALF)]
                 c = c if f > 0 else c[::-1]
-                for p, q in ((c[0], c[1]), (c[2], c[3]), (c[3], c[0]) if f > 0 else (c[3], c[0])):
+                for p, q in ((c[0], c[1]), (c[2], c[3]), (c[3], c[0])):
                     if abs(p[0] - far) < 0.1 and abs(q[0] - far) < 0.1:
                         continue
                     m = max(1, round(math.dist(p, q) / 9))
@@ -208,5 +208,6 @@ def build(k):
 
 
 if __name__ == "__main__":
-    export("petofi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, deck=[PLACE.line(road)],
+    coarse_light(6.0, 24.0)
+    export("petofi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), deck=[PLACE.line(road)],
            info={"name": "Petofi Bridge", "local": "Petőfi híd", "year": 1937, "by": "Hubert Kálmán Álmos"})

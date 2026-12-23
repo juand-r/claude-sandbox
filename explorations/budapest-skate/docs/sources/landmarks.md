@@ -57,6 +57,8 @@ pictures. 314 authors.
 ## How it works
 
 One command builds everything again: `pipeline/landmarks_ref/run.py`. It needs the city files of the building step and the terrain step.
+On 23 December 2026 all its steps ran again without an error, but not in one go: steps 1 to 4 first, then the others after a correction in `laser.py`. The pictures and
+articles were already there, so the downloads themselves were not repeated. Together this took about 20 minutes on a busy machine.
 
 1. `osm_features.py` takes from the map everything that can belong to a landmark.
 2. `articles.py` reads the Wikipedia articles and puts the sentences with measurements first. We read them and wrote the facts by hand into `facts/`.
