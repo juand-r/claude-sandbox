@@ -28,6 +28,7 @@ const DANCE = 60, GIVE = 45;                                       // seconds; m
 const STEP = 1 / 60, MOST = 0.25;                                  // steps of time; more than MOST at once is not made up for
 const TALL = 11;                                                   // under anything lower than this he bends, metres; he gets through where there are 4.8
 const BODY = 2.4, LANE = 3.2;                                      // his middle stays this far from every front; when he works along a front
+const FRONT = 12;                                                  // a front is too far away for him when his lane along it would be farther from the middle of the street than this
 const STROLL = 1.9, HURRY = 4.6, SIDEWAYS = 2.4;                   // m/s
 const DEEP = 12.5;                                                 // so deep in his puddle nothing of him can be seen, metres
 
@@ -158,7 +159,9 @@ export class Brain {
     if ((this.s <= 0.01 && this.way < 0 || this.s >= L - 0.01 && this.way > 0) && speed > 0) { this.way = -this.way; this.side = -this.side; this.goal = null; }                    // the end of his street: back on the other side
   }
   stand(dt, face = null, turn = 2.4) { this.walk(dt, 0, this.d, face, turn); }
-  lane(s) { const [a, b] = this.path.room(s, LANE); return this.side > 0 ? (b < 12 ? b : 5) : (a > -12 ? a : -5); }
+  lane(s) { const [a, b] = this.path.room(s, LANE); return this.side > 0 ? (b < FRONT ? b : 5) : (a > -FRONT ? a : -5); }
+  // He keeps his side of the street as long as it has houses.  Beside an open place he goes over to the other side, if there are some.
+  chooseSide() { const [a, b] = this.path.room(this.s, LANE), here = this.side > 0 ? b : -a, there = this.side > 0 ? -a : b; if (here >= FRONT && there < FRONT) this.side = -this.side; }
 
   // ---- what he does next when he is free ----
   next() {
@@ -174,7 +177,7 @@ export class Brain {
       const s = this.find(); if (s === null) { this.go(this.random() < 0.5 ? 'dab' : 'stand'); return; }
       if (Math.abs(s - this.s) > 5) { this.goal = s; this.way = Math.sign(s - this.s); this.go('walk', { quick: Math.min(1, Math.abs(s - this.s) / 25) }); return; }
     }
-    const last = this.task; this.task = this.duck > 0 ? 'mop' : last === 'mop' ? 'wipe' : last === 'wipe' ? 'fling' : 'mop';
+    this.chooseSide(); const last = this.task; this.task = this.duck > 0 ? 'mop' : last === 'mop' ? 'wipe' : last === 'wipe' ? 'fling' : 'mop';
     if (this.task === 'wipe') { const w = this.front(); if (w) { this.go('wipe', w); return; } this.task = 'fling'; }
     if (this.task === 'fling') { this.go('fling', { dir: this.side * this.way > 0 ? -1 : 1 }); return; }
     if (this.random() < 0.18) { this.go('dab'); return; }

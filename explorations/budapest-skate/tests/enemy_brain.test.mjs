@@ -111,6 +111,11 @@ test('on his own visit he stays out of a place of respect beside his street', ()
   assert.ok(came); assert.equal(deep, 0);
 });
 
+test('houses on one side only: he works on that side, whichever it is, and in a square he keeps to the middle', () => {
+  const strokes = (left, right) => { const g = new Stage({ seed: 3, list: [{ points: [[0, 0], [0, -300]], left, right, name: 'Szőlő utca' }] }), b = g.brain, sides = { left: 0, right: 0 }; g.player.pos = [400, 100, 0]; b.call([[0, -10], [0, -290]]); g.run(58, { each: () => { if (b.act.name === 'wipe' && b.act.t < 0.02) sides[b.act.wallAt.p[0] < 0 ? 'left' : 'right']++; } }); return sides; };
+  const west = strokes(12, 18), east = strokes(18, 12), none = strokes(18, 18); assert.ok(west.left > 8 && !west.right, JSON.stringify(west)); assert.ok(east.right > 8 && !east.left, JSON.stringify(east)); assert.deepEqual(none, { left: 0, right: 0 });
+});
+
 test('under a bridge he bends: nothing of him goes through its ceiling, and afterwards he is tall again', () => {
   const quad = (x0, z0, x1, z1, y, up) => { const p = [[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], o = up ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]; return o.flatMap((i) => p[i]); };
   for (const ceiling of [106.4, 104.8]) {

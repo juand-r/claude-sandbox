@@ -98,7 +98,7 @@ export class Enemy {
     gpu.bind(0, this.state[0]); gpu.bind(1, this.state[this.moved ? 1 : 0]); if (main) { gpu.bind(2, street ? g.city.skyVis : this.open); gpu.bind(3, this.splashes); }
     const set = (prog) => {
       const u = gpu.use(prog); if (u.uAt) gl.uniform3f(u.uAt, ...at); if (u.uAtWas) gl.uniform3f(u.uAtWas, w[0] - o[0], w[1] - o[1], w[2] - o[2]); if (u.uEye) gl.uniform4f(u.uEye, ...eye);
-      if (main) { gl.uniform2f(u.uLine, ...line); gl.uniform4f(u.uKey, ...this.key); gl.uniform3f(u.uStreet, ...(street || [0, 0, 0])); if (u.uFill) gl.uniform4f(u.uFill, brain.shown, 0, g.time, 0); }
+      if (main) { gl.uniform2f(u.uLine, ...line); gl.uniform4f(u.uKey, ...this.key); gl.uniform3f(u.uStreet, ...(street || [0, 0, 0])); if (u.uFill) gl.uniform1f(u.uFill, brain.shown); }
       return u;
     };
     if (brain.active && boxVisible(view.planes, at[0] - REACH.side, at[1] - REACH.down, at[2] - REACH.side, at[0] + REACH.side, at[1] + REACH.up, at[2] + REACH.side)) {

@@ -60,11 +60,11 @@ void figure(vec3 colour, float direct, vec3 glow) {
 
 // Colour that he has got: splashes where he was hit (a small picture around him), and a level that rises from the hem to the hat.
 const COLOURED = `
-uniform sampler2D tSplash; uniform vec4 uFill;                     // level 0..1, how much the colours glow, time, -
+uniform sampler2D tSplash; uniform float uFill;                    // the level, 0..1
 vec3 coloured(vec3 c, float angle, float high, float t, int own, float ragged) {      // own: colour of this tuft or part; ragged: unevenness of the border -1..1
   vec4 s = texture(tSplash, vec2(angle, high)); vec3 mid = s.rgb * s.rgb / max(s.a * s.a, 1e-4);
-  float level = uFill.x * 1.10 - 0.04 + ragged * 0.055 * smoothstep(0.0, 0.12, uFill.x), full = 1.0 - edge(level, high);
-  c = mix(c, wash(COLOUR[own * 3], COLOUR[own * 3 + 1], COLOUR[own * 3 + 2], t + 0.06, 0.36, 0.84), uFill.x > 0.004 ? full : 0.0);
+  float level = uFill * 1.10 - 0.04 + ragged * 0.055 * smoothstep(0.0, 0.12, uFill), full = 1.0 - edge(level, high);
+  c = mix(c, wash(COLOUR[own * 3], COLOUR[own * 3 + 1], COLOUR[own * 3 + 2], t + 0.06, 0.36, 0.84), uFill > 0.004 ? full : 0.0);
   float in_ = edge(0.5, s.a + ragged * 0.10); return mix(c, wash(mid * mid * 0.55 + mid * 0.18, mid, mix(mid, vec3(1.0), 0.38), t + 0.06, 0.34, 0.84), in_);
 }`;
 

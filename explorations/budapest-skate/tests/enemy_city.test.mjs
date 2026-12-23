@@ -14,7 +14,7 @@ import { Stage } from './enemy_stage.mjs';
 
 const REGION = 1024, PLACES = +(process.env.ENEMY_PLACES ?? 10), SECONDS = 45, STEP = 1 / 30, BODY = 1.2;               // BODY: his middle is never nearer to a wall than this, metres; the skirt may brush along it
 const DATA = [process.env.DATA_DIR, new URL('../web/data', import.meta.url).pathname, '/home/user/claude-sandbox/explorations/budapest-skate/web/data', '/home/user/budapest-build/standin'].filter(Boolean);
-const find = (f) => DATA.map((d) => path.join(d, f)).find((p) => fs.existsSync(p)), index = find('city/index.json'), net = find('enemy/streets.bin');
+const find = (f) => DATA.map((d) => path.join(d, f)).find((p) => fs.existsSync(p)), index = find('city/index.json'), net = find('enemy/streets.bin'), tasks = find('game/missions.json');
 const read = (file) => { let b = fs.readFileSync(file); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 
 // The arrays that world/city.js keeps for the collision of a region.
@@ -43,4 +43,12 @@ test('in real streets he touches no wall, wipes real house fronts, and stays on 
   }
   console.log(`${places} streets, ${time.toFixed(0)} s, ${walked.toFixed(0)} m, ${wiped} strokes on house fronts, at a wall for ${touched.toFixed(1)} s, at most ${high.toFixed(2)} m above or below the ground`, bad);
   assert.equal(places, PLACES); assert.deepEqual(bad, []); assert.ok(wiped > PLACES * 2, `${wiped} strokes`); assert.ok(high < 0.6, `${high} m from the ground`);
+});
+
+test('where the missions call him he comes, and has house fronts to wipe', { skip: !(tasks && net) && 'no mission data here' }, () => {
+  const S = new Streets(read(net)), lines = []; const search = (o, name) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o.enemy)) lines.push([o.title ?? o.name ?? name, o.enemy]); for (const v of Object.values(o)) search(v, o.title ?? o.name ?? name); }; search(JSON.parse(fs.readFileSync(tasks, 'utf8')), ''); assert.ok(lines.length >= 3, `${lines.length} tasks with him`);
+  for (const [name, line] of lines) {
+    const g = new Stage({ seed: 3 }), b = g.brain; b.streets = S; g.player.pos = [line[0][0] + 400, 0, line[0][2]]; b.call(line); assert.ok(Math.hypot(b.pos[0] - line[0][0], b.pos[2] - line[0][2]) < 6, `${name}: he comes at the first place`); let wiped = 0;
+    g.run(55, { dt: STEP, each: () => { if (b.act.name === 'wipe' && b.act.t < STEP * 1.5) wiped++; } }); assert.ok(b.active, name); assert.ok(wiped >= 6, `${name}: ${wiped} strokes on house fronts in 55 s`);
+  }
 });
