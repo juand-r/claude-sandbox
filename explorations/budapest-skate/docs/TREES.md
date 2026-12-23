@@ -7,13 +7,13 @@ Trees, forests, hedges, grass, flowers, fallen leaves. Two features: `Trees` (`w
 | Step | File | What it does |
 |---|---|---|
 | Shapes | `pipeline/trees/` (`build.py`) | grows 29 shapes and paints leaves, twigs and bark -> `web/data/trees/` (`models.bin`, three `.webp`, `trees.json`) |
-| Places | `pipeline/pack_trees.py` | `objects.pkl` (trees, forests) and `ground.pkl` (hedges) -> arrays `tr*`, `tf*` in each region file |
+| Places | `pipeline/pack_trees.py` | `objects.pkl` (trees, forests) and the parts of the ground step (`ground_cache/part`, hedges) -> arrays `tr*`, `tf*` in each region file |
 | Growing | `web/src/world/tree_field.js` | in the city worker: puts trees on the ground, grows forests from a map with 8 m cells |
 | Low plants | `web/src/world/tree_ground.js` | what grows on which look of the ground (`PLANTS`); in the city worker: squares of 4 m with something on them, which tree drops its leaves where, turn of tree pits |
 | Drawing | `trees.js`, `tree_shaders.js`, `tree_models.js`, `tree_impostors.js` | levels of detail, seasons, wind, shadows |
 | Collision | `tree_trunks.js` | trunks and hedges within 60 m of the skater become part of `g.solid.world` |
 
-Rebuild the shapes with `pipeline/trees/build.py` and the places with `pipeline/pack_trees.py`, then `pipeline/pack.py`. Without `ground.pkl` there are no hedges, and `pack_trees.py` stops.
+Rebuild the shapes with `pipeline/trees/build.py` and the places with `pipeline/pack_trees.py`, then `pipeline/pack.py`. The hedges need `ground_lines.py part` to have run; `pack_trees.py` stops when a part is missing.
 
 ## Levels of detail of a tree
 1. **Mesh** (3000 to 7000 triangles) while the tree is higher than 430 pixels: tubes of bark and cards with twigs.
