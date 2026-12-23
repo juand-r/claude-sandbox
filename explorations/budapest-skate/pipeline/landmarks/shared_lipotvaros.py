@@ -155,7 +155,7 @@ def hood(k, op, w=0.16, d=0.09, mat=None, foot=None):
     with k.use(mat) if mat else contextlib.nullcontext():
         poly_face(k, out.difference(p), -d)
         if d >= 0.1:                                                 # inner side; of a thin moulding nobody sees that it is missing
-            gate_rim(k, p.simplify(0.02), -d, 0)
+            gate_rim(k, p.simplify(0.02).intersection(clip), -d, 0)
         if foot is None:
             rim(k, out, -d, 0, inside=False)
         else:                                                         # the lower ends are two small faces, not one across the opening

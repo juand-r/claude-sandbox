@@ -30,33 +30,25 @@ def _delta(a, sign=False):
     return _bytes(d.T.reshape(-1))
 
 
-def _bytes(d):
-    """16-bit numbers -> all low bytes, then all high bytes"""
-    return (d & 255).astype(np.uint8).tobytes() + (d >> 8).astype(np.uint8).tobytes()
+def _bytes(d, planes=2):
+    """Numbers -> all low bytes, then all next bytes ..."""
+    return b"".join((d >> 8 * k & 255).astype(np.uint8).tobytes() for k in range(planes))
 
 
-def _walked(a, starts):
-    """Index list -> distances below the next new number; the count begins again at each start."""
+def _walked(a, starts=(0,)):
+    """Numbers in the order of their first use -> distances below the next new number, bytes for each; the count begins again at each start."""
     out = np.empty(len(a), np.int64)
-    for b, e in zip(starts, list(starts[1:]) + [len(a)]):
+    for b, e in zip(starts, [*starts[1:], len(a)]):
         p = a[b:e].astype(np.int64)
         new = np.concatenate([[0], np.maximum.accumulate(p)[:-1] + 1])
         out[b:e] = new - p
         if len(p) and out[b:e].min() < 0:
             raise ValueError("the corners are not numbered in the order of their first use")
-    return out.astype(np.uint16)
-
-
-def _walked32(p):
-    """Numbers in the order of their first use -> distances below the next new number."""
-    d = np.concatenate([[0], np.maximum.accumulate(p)[:-1] + 1]) - p
-    if d.max() > 65535:
-        raise ValueError("a place comes back after more than 65535 others")
-    return d.astype(np.uint16)
+    return out, 2 if out.max() < 65536 else 3
 
 
 def write(path, meta, arrays, level=9):
-    """arrays: name -> ndarray, (ndarray [n, k] of 16-bit numbers, "delta", "steps" or "places") or (ndarray [n] uint16, "walk", starts)."""
+    """arrays: name -> ndarray, (ndarray [n, k] of 16-bit numbers, "delta", "steps" or "places") or (ndarray [n] of uint16 or uint32, "walk", starts)."""
     table, blobs, at = {}, [], 0
     for name, a in arrays.items():
         filt, starts = None, None
@@ -65,18 +57,21 @@ def write(path, meta, arrays, level=9):
         a = np.ascontiguousarray(a)
         entry = {"t": TYPES[a.dtype.name], "n": int(a.size), "o": at}
         if filt == "walk":
-            if a.dtype != np.uint16 or not len(starts[0]) or starts[0][0] != 0:
-                raise ValueError(f"{name}: the filter for index lists needs uint16 and starts that begin with 0")
+            if a.dtype not in (np.uint16, np.uint32) or not len(a) or starts[0][0] != 0:
+                raise ValueError(f"{name}: the filter for index lists needs uint16 or uint32 and starts that begin with 0")
+            d, entry["w"] = _walked(a, starts[0])
             entry["s"] = [int(i) for i in starts[0]]
-            raw = _bytes(_walked(a, starts[0]))
+            raw = _bytes(d, entry["w"])
+            entry["b"] = len(raw)
         elif filt == "places":
             if a.ndim != 2 or a.dtype.itemsize != 2 or a.shape[1] < 4 or not len(a):
                 raise ValueError(f"{name}: the filter for corners needs [n, more than 3] 16-bit records, got {a.dtype} {a.shape}")
             _, first, of = np.unique(a[:, :3], axis=0, return_index=True, return_inverse=True)
             rank = np.empty(len(first), np.int64)
             rank[np.argsort(first)] = np.arange(len(first))
+            d, entry["w"] = _walked(rank[of.reshape(-1)])
             entry["k"], entry["p"] = int(a.shape[1]), len(first)
-            raw = _delta(np.ascontiguousarray(a[np.sort(first), :3]), True) + _bytes(_walked32(rank[of.reshape(-1)])) + _delta(np.ascontiguousarray(a[:, 3:]), True)
+            raw = _delta(np.ascontiguousarray(a[np.sort(first), :3]), True) + _bytes(d, entry["w"]) + _delta(np.ascontiguousarray(a[:, 3:]), True)
             entry["b"] = len(raw)
         elif filt in ("delta", "steps"):
             if a.ndim != 2 or a.dtype.itemsize != 2:
@@ -108,6 +103,16 @@ def _steps_back(raw, k):
     return np.cumsum(d.reshape(k, -1).T, axis=0, dtype=np.uint32).astype(np.uint16)
 
 
+def _walked_back(raw, planes, starts):
+    b = np.frombuffer(raw, np.uint8).reshape(planes, -1).astype(np.int64)
+    out, starts, new = np.empty(b.shape[1], np.int64), set(starts), 0
+    for i, x in enumerate(sum(b[k] << 8 * k for k in range(planes)).tolist()):
+        new = 0 if i in starts else new
+        out[i] = new - x
+        new += x == 0
+    return out
+
+
 def read(path):
     """The inverse of write, for tests and tools."""
     with gzip.open(path, "rb") as f:
@@ -123,26 +128,14 @@ def read(path):
         dt = np.dtype(back[e["t"]]).newbyteorder("<")
         raw = body[at:at + e.get("b", e["n"] * dt.itemsize)]
         if "p" in e:
-            u, k, n_ = e["p"], e["k"], e["n"] // e["k"]
-            place = _steps_back(raw[:u * 6], 3)
-            d = np.frombuffer(raw[u * 6:u * 6 + n_ * 2], np.uint8)
-            of, new = np.empty(n_, np.int64), 0
-            for i, x in enumerate((d[:n_].astype(int) | d[n_:].astype(int) << 8).tolist()):
-                of[i] = new - x
-                new += x == 0
-            out[name] = np.ascontiguousarray(np.hstack([place[of], _steps_back(raw[u * 6 + n_ * 2:], k - 3)])).view(back[e["t"]])
-            continue
-        if "k" in e or "s" in e:
+            u, k, m, w = e["p"], e["k"], e["n"] // e["k"], e["w"]
+            of = _walked_back(raw[u * 6:u * 6 + m * w], w, (0,))
+            out[name] = np.ascontiguousarray(np.hstack([_steps_back(raw[:u * 6], 3)[of], _steps_back(raw[u * 6 + m * w:], k - 3)])).view(back[e["t"]])
+        elif "s" in e:
+            out[name] = _walked_back(raw, e["w"], e["s"]).astype(back[e["t"]])
+        elif "k" in e:
             b = np.frombuffer(raw, np.uint8)
             d = b[:e["n"]].astype(np.uint16) | (b[e["n"]:].astype(np.uint16) << 8)
-        if "s" in e:
-            p, starts, new = np.empty(e["n"], np.uint16), set(e["s"]), 0
-            for i, x in enumerate(d.tolist()):
-                new = 0 if i in starts else new
-                p[i] = new - x
-                new += x == 0
-            out[name] = p
-        elif "k" in e:
             if e.get("z"):
                 d = (d >> 1) ^ (0 - (d & 1))
             d = np.cumsum(d.reshape(e["k"], -1).T, axis=0, dtype=np.uint32).astype(np.uint16)
