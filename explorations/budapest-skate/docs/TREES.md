@@ -56,10 +56,10 @@ reflections). Grass and leaves on the ground come on top: 4 to 5 draws and at mo
 
 | Place | Trees loaded | Draws | Triangles |
 |---|---|---|---|
-| Andrassy ut | 43 000 | 14 | 175 000 |
-| City Park | 57 000 | 24 | 166 000 |
+| Andrassy ut | 42 000 | 14 | 172 000 |
+| City Park | 55 000 | 27 | 164 000 |
 | Margaret Island | 71 000 | 24 | 151 000 |
-| Inside the forest of the Buda hills | 308 000 | 25 | 534 000 |
-| Above the Buda hills | 258 000 | 4 | 205 000 |
+| Inside the forest of the Buda hills | 307 000 | 28 | 527 000 |
+| Above the Buda hills | 257 000 | 4 | 204 000 |
 
 The inside of the forest is the only place above the budget of 500 thousand triangles; there are few houses there.

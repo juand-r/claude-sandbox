@@ -96,7 +96,7 @@ void main() {
   float a = max(s.rough * s.rough, 0.002);
   // far crowns are drawn on a smooth hull; extra tells how deep behind it a leaf lies, so that shadows on it are broken up like on real leaves
   // and no crown is as flat as the cards and pictures that show it: without some play in the depth the shadows of twigs run over it as long stripes along the light
-  float play = (hash12(gl_FragCoord.xy + mod(uMisc.x, 64.0) * 9.17) - 0.5) * clamp(dist * 0.03, 0.2, 1.4);
+  float play = (hash12(gl_FragCoord.xy + mod(uMisc.x, 64.0) * 9.17) - 0.5) * clamp(dist * 0.09, 0.2, 2.2);
   float sh = s.model == MODEL_FOLIAGE || nl > 0.0 ? sunShadow(s.model == MODEL_FOLIAGE ? rel - v * (s.extra * LEAF_DEPTH + play) : rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS) : 0.0;
   vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (${CLOUD_PLANE}.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
   vec3 beam = uSunCol.rgb * mix(1.0, texture(tCloudShadow, cu).r, uCloudMap.w);                        // under a cloud the light that the street throws back fades too
