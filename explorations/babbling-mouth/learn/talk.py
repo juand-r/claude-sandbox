@@ -13,6 +13,7 @@ usage: talk.py LISTENERS START.json OUT_DIR MINUTES WORKERS STAGE [key=value ...
   read=0.7  weight of the words being readable      save=10  minutes between saved plans
   turns=1  the first listener judges every utterance, the others take turns
   average=0.95  memory of the running average that is saved, per update
+  state=FILE.npz  go on with the shape of the variations that an earlier run saved (each run saves OUT_DIR/state.npz)
   bend=8,0.0005  let the plans also learn how to bend toward their neighbours: size of the table, rate of learning"""
 import json, multiprocessing as mp, os, sys, time
 os.environ.setdefault("OMP_NUM_THREADS", "1")
@@ -122,7 +123,7 @@ def main():
         R, rate = int(o["bend"].split(",")[0]), float(o["bend"].split(",")[1]); g0 = np.random.default_rng(5)
         if pl.C is None: pl.C = dict(before=g0.normal(0, .5, (m.P, R)).astype(np.float32), after=g0.normal(0, .5, (m.P, R)).astype(np.float32), time=g0.normal(0, .3, R).astype(np.float32), own=np.zeros((2 * m.P, R, 40), np.float32))
         net = {k: torch.nn.Parameter(torch.tensor(x)) for k, x in pl.C.items()}; adam = torch.optim.AdamW([dict(params=[net["own"]], weight_decay=.02), dict(params=[net["before"], net["after"], net["time"]], weight_decay=0)], rate)
-    n = [m.size(q) for q in range(2 * m.P)]; L = [np.eye(k) for k in n]; acc = {}; hab = []; used = [q for q in range(1, 2 * m.P) if q != m.P and not (q > m.P and m.ISV[q - m.P])]
+    n = [m.size(q) for q in range(2 * m.P)]; L = [np.eye(k) for k in n] if "state" not in o else (lambda d: [d[f"L{q}"] for q in range(2 * m.P)])(np.load(o["state"])); acc = {}; hab = []; used = [q for q in range(1, 2 * m.P) if q != m.P and not (q > m.P and m.ISV[q - m.P])]
     from contexts import Material
     found = Material().exact; used = [q for q in used if len(found[q]) >= 20]
     pool = mp.get_context("spawn").Pool(workers, _init, (listeners,)); log = open(f"{out}/log.txt", "a"); t0 = time.time(); gen = 0; last = t0; tally = []; credit = {}; spoken = 0.0; k = k0; moves = 0
@@ -132,6 +133,7 @@ def main():
     avg = pl.copy(); avg.C = pl.C and {k_: x.copy() for k_, x in pl.C.items()}; keep = float(o.get("average", 0.95))
 
     def write():
+        np.savez(f"{out}/state.npz", **{f"L{q}": x for q, x in enumerate(L)})
         avg.save(f"{out}/plans_{k:02d}.json", round=k, stage=f"talk: {stage}", listeners=listeners, minutes=round((time.time() - t0) / 60, 1), spoken_hours=round(spoken * LANES / 3600, 2), credit={m.name(q): round(float(np.exp(np.mean(c[-30:]))), 3) for q, c in credit.items()})
     while True:
         fr = (time.time() - t0) / 60 / minutes

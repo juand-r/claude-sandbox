@@ -1,6 +1,6 @@
 """Figures of the report, each drawn from saved results.
 
-usage: figures.py discovery BABBLE.npz            when random movement first hit each sound
+usage: figures.py discovery BABBLE.npz ...        when random movement first hit each sound
        figures.py learning                        word error rate against practice, from evaluate/results/dev.jsonl
        figures.py stages PLANS.json=label ... "Sentence"      spectrograms of one sentence at several stages
        figures.py exam                            the final exam, from evaluate/results/exam.json
@@ -32,16 +32,17 @@ def first_hits(path, level=.5):
     return out, float(d["sec"])
 
 
-def discovery(path):
+def discovery(*paths):
+    """Each babbler worked alone, so each has its own clock. Small dots: the babblers; large dot: the median of them."""
     import motor as m
-    hit, total = first_hits(path); f, ax = plt.subplots(1, 2, figsize=(6.3, 4.1), sharex=True); never = total * 2.2
+    H, total = zip(*(first_hits(p) for p in paths)); total = min(total); never = total * 2.4; f, ax = plt.subplots(1, 2, figsize=(6.3, 4.3), sharex=True); med = {p: float(np.median([h[p] or np.inf for h in H])) for p in m.PHONES[1:]}
     for a, names, title in ((ax[0], [p for p in m.PHONES[1:] if p in m.VOWELS], "Vowels"), (ax[1], [p for p in m.PHONES[1:] if p not in m.VOWELS], "Consonants")):
-        o = sorted(names, key=lambda p: (hit[p] or never, p)); y = np.arange(len(o))[::-1]; a.set_title(title)
+        o = sorted(names, key=lambda p: (med[p], np.mean([h[p] or never for h in H]))); y = np.arange(len(o))[::-1]; a.set_title(title)
         for q, p in zip(y, o):
-            t = hit[p]; a.plot([1, t or never], [q, q], color=GRID, lw=.8, zorder=1); a.plot(t or never, q, "o", ms=5, color=BLUE if t else "white", mec=BLUE if t else SOFT, mew=.9, zorder=2)
-        a.set_yticks(y); a.set_yticklabels([WORD[p] and f"{p.lower()}  ({WORD[p]})" for p in o], color=INK); a.tick_params(axis="y", length=0); a.set_ylim(-.7, len(o) - .3); a.set_xscale("log"); a.spines["left"].set_visible(False)
-        ticks = [x for x in (10, 60, 600, 3600, 36000) if x < total]; a.set_xticks(ticks + [never]); a.set_xticklabels([{10: "10 s", 60: "1 min", 600: "10 min", 3600: "1 h", 36000: "10 h"}[x] for x in ticks] + ["not\nfound"]); a.minorticks_off(); a.set_xlim(max(1, min(filter(None, hit.values())) * .6), never * 1.3); a.set_xlabel("babble before the sound was first heard")
-    f.tight_layout(w_pad=2); save(f, "discovery"); print({p: t and round(t) for p, t in hit.items()}, "of", round(total), "s")
+            t = [h[p] or never for h in H]; e = med[p] if med[p] < total else never; a.plot([1, e], [q, q], color=GRID, lw=.8, zorder=1); a.plot(t, [q] * len(t), "o", ms=2.6, color=BLUE, alpha=.45, mew=0, zorder=2); a.plot(e, q, "o", ms=5.5, color=BLUE if e < total else "white", mec="white" if e < total else SOFT, mew=.8, zorder=3)
+        a.set_yticks(y); a.set_yticklabels([f"{p.lower()}  ({WORD[p]})" for p in o], color=INK); a.tick_params(axis="y", length=0); a.set_ylim(-.7, len(o) - .3); a.set_xscale("log"); a.spines["left"].set_visible(False)
+        ticks = [x for x in (30, 300, 3600, 36000) if x < total]; a.set_xticks(ticks + [never]); a.set_xticklabels([{30: "30 s", 300: "5 min", 3600: "1 h", 36000: "10 h"}[x] for x in ticks] + ["not\nfound"]); a.minorticks_off(); a.set_xlim(15, never * 1.3); a.set_xlabel("babble before the sound was first heard")
+    f.tight_layout(w_pad=2); save(f, "discovery"); order = sorted(med, key=med.get); print("babblers", len(H), "each %.1f h;" % (total / 3600), "median seconds:", " ".join(f"{p}:{med[p]:.0f}" for p in order))
 
 
 def spectrogram(ax, y, fs, top=7000):

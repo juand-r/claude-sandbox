@@ -30,7 +30,7 @@ function wav(x,top){ const n=x.length,b=new DataView(new ArrayBuffer(44+2*n)),w=
 const hush=wav(new Float32Array(240),1); let unlocked=false, clock=null;
 async function say(text,st=stage,b=body,hidden=false){
   if(!D) return; if(!unlocked){ unlocked=true; player.src=hush; player.play().catch(()=>{ unlocked=false; }); }        // phones allow sound only from a touch: wake the player now
-  if(mode==='hand') setMode('type'); $('speak').disabled=true;
+  if(mode==='hand') setMode('type'); if(hidden){ player.pause(); $('words').replaceChildren(); $('now').textContent=''; } $('speak').disabled=true;
   try{ if(!lex) await ready; const t=await make(text,st,b); if(!t){ return; } take=t; t.hidden=hidden; $('words').replaceChildren(...(hidden?[]:wordsShown(text,t.plan.words)).map(w=>{ const s=document.createElement('span'); s.textContent=w+' '; return s; }));
     if(t.url) URL.revokeObjectURL(t.url); t.url=wav(t.out,t.top); player.src=t.url; clock=null; await player.play(); }
   catch(e){ if(e.name!=='AbortError'){ $('words').textContent='That did not work: '+e.message; throw e; } } finally { $('speak').disabled=false; }
