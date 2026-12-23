@@ -153,3 +153,32 @@ step 13600 loss 0.4502 train_acc 0.4621 t=2057s
 step 13700 loss 0.4438 train_acc 0.4732 t=2068s
 step 13800 loss 0.4713 train_acc 0.4326 t=2080s
 step 13900 loss 0.4492 train_acc 0.4565 t=2091s
+{"step": 14000, "t": 2105, "fast_acc": 0.4771, "raw_acc": 0.4771, "use_ema": false, "lam": 1.0, "sample": "once upon a time, time, thele iong wi\ned ,ased to . vhe e was a zig ior was an ow wi\ned to . ind ee zitvr wi\ned to . ind ee zitvr wi\ned to . ind ee zitvr wi\ned "}
+step 14000 loss 0.4433 train_acc 0.4593 t=2105s
+step 14100 loss 0.4579 train_acc 0.4360 t=2119s
+step 14200 loss 0.4552 train_acc 0.4420 t=2131s
+step 14300 loss 0.4509 train_acc 0.4671 t=2146s
+step 14400 loss 0.4599 train_acc 0.4355 t=2161s
+step 14500 loss 0.4639 train_acc 0.4400 t=2176s
+step 14600 loss 0.4465 train_acc 0.4595 t=2189s
+step 14700 loss 0.4619 train_acc 0.4174 t=2202s
+step 14800 loss 0.4435 train_acc 0.4570 t=2214s
+step 14900 loss 0.4486 train_acc 0.4670 t=2226s
+{"step": 15000, "t": 2241, "fast_acc": 0.4918, "raw_acc": 0.4918, "use_ema": false, "lam": 1.0, "sample": "onue upon a time, the latmle dwnt  ated the was a \nimed to pwdw the zitnw mimed tim a wwm id tamed to upon a time, the e was in the was a hittle ,a\n wat was a l"}
+step 15000 loss 0.4576 train_acc 0.4494 t=2241s
+step 15100 loss 0.4562 train_acc 0.4513 t=2254s
+step 15200 loss 0.4534 train_acc 0.4567 t=2266s
+step 15300 loss 0.4420 train_acc 0.4730 t=2275s
+step 15400 loss 0.4545 train_acc 0.4416 t=2286s
+step 15500 loss 0.4638 train_acc 0.4405 t=2296s
+step 15600 loss 0.4585 train_acc 0.4357 t=2307s
+step 15700 loss 0.4475 train_acc 0.4565 t=2320s
+step 15800 loss 0.4414 train_acc 0.4729 t=2332s
+step 15900 loss 0.4507 train_acc 0.4479 t=2347s
+{"step": 16000, "t": 2359, "fast_acc": 0.4888, "raw_acc": 0.4749, "use_ema": true, "lam": 1.0, "sample": "onke upon a time, there was a wit nwsr there was a wit nwsr there was a wit nwsr there was a wit nwsr there was a wit nwsr there was a wit nwsr there was a wit "}
+step 16000 loss 0.4511 train_acc 0.4468 t=2359s
+step 16100 loss 0.4491 train_acc 0.4690 t=2371s
+step 16200 loss 0.4361 train_acc 0.4622 t=2383s
+step 16300 loss 0.4615 train_acc 0.4434 t=2395s
+step 16400 loss 0.4507 train_acc 0.4676 t=2409s
+step 16500 loss 0.4587 train_acc 0.4463 t=2422s

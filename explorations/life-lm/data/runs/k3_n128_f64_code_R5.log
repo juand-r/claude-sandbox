@@ -207,3 +207,16 @@ step 18500 loss 0.4609 train_acc 0.4312 t=3644s
 step 18600 loss 0.4602 train_acc 0.4274 t=3661s
 step 18700 loss 0.4723 train_acc 0.4283 t=3679s
 step 18800 loss 0.4505 train_acc 0.4521 t=3695s
+step 18900 loss 0.4630 train_acc 0.4327 t=3714s
+{"step": 19000, "t": 3738, "fast_acc": 0.4525, "raw_acc": 0.4206, "use_ema": true, "lam": 1.0, "sample": "onn wimed timed timed teeunnefe fenefefeveffeefeeffmfeeffeefeoffefenvfefenv efennefffefffefefefmfffffefefffe  in a ge was daym ann dar a #e damed do  a wa  at a"}
+step 19000 loss 0.4678 train_acc 0.4224 t=3738s
+step 19100 loss 0.4768 train_acc 0.4291 t=3755s
+step 19200 loss 0.4660 train_acc 0.4259 t=3770s
+step 19300 loss 0.4671 train_acc 0.4192 t=3785s
+step 19400 loss 0.4586 train_acc 0.4334 t=3800s
+step 19500 loss 0.4656 train_acc 0.4350 t=3820s
+step 19600 loss 0.4751 train_acc 0.4346 t=3838s
+step 19700 loss 0.4625 train_acc 0.4445 t=3854s
+step 19800 loss 0.4697 train_acc 0.4174 t=3873s
+step 19900 loss 0.4548 train_acc 0.4483 t=3889s
+{"step": 20000, "t": 3907, "fast_acc": 0.4518, "raw_acc": 0.4225, "use_ema": true, "lam": 1.0, "sample": "onuont damed time  timeg wamed named timed timed  a named timed timew timed timed  a named timed timew timed timed  a named timed timew timed timed  a named tim"}
