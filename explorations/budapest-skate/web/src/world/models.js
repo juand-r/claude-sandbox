@@ -12,7 +12,7 @@ import { DATA } from './city.js';
 
 const MATERIALS = 64, TEXELS = 4, ROWS = 512;                      // palette texture: one row for each model
 export const LOD_DISTANCE = [220, 900];                            // metres: end of level 0, end of level 1
-const PIXELS = 700;                                                // a model smaller than its distance / PIXELS is not drawn
+const PIXELS = 700, PROBE_PIXELS = 120;                            // a model smaller than its distance / PIXELS is not drawn; the reflection probe is a small picture
 
 const ATTRIBS = { aPos: 0, aOct: 1, aUv: 2, aMat: 3, iPos: 4, iRot: 5, iTint: 6, iPosB: 7, iRotB: 8 };
 
@@ -208,11 +208,11 @@ export class Models {
   update() { this.done = this.pending === 0; }
 
   draw(g, view) {
-    const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', u = this.begin(shadow ? this.prog.depth : this.prog.still, view);
+    const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', probe = view.kind === 'probe', u = this.begin(shadow ? this.prog.depth : this.prog.still, view);
     for (const h of this.ones) {
       const m = h.model, d = Math.hypot(h.center[0] - view.eye[0], h.center[1] - view.eye[1], h.center[2] - view.eye[2]) - h.radius;
-      if (!h.visible || d > h.far || h.radius * 2 * PIXELS < d || shadow && view.cascade > 1 && h.radius < 2 || !this.inside(view, h.center, h.radius)) continue;
-      const l = this.level(shadow && view.cascade > 1 ? Math.max(d, 300) : d, m); if (!l) continue;
+      if (!h.visible || d > h.far || h.radius * 2 * (probe ? PROBE_PIXELS : PIXELS) < d || shadow && view.cascade > 1 && h.radius < 2 || !this.inside(view, h.center, h.radius)) continue;
+      const l = this.level(shadow && view.cascade > 1 ? Math.max(d, 300) : probe ? d * 4 : d, m); if (!l) continue;
       gl.uniform3f(u.uOrigin, h.pos[0] - view.origin[0], h.pos[1] - view.origin[1], h.pos[2] - view.origin[2]); gl.uniform1f(u.uUnit, m.unit);
       if (u.uRow) gl.uniform1i(u.uRow, m.row);
       gl.bindVertexArray(l.vao); gl.vertexAttrib4f(4, 0, 0, 0, h.scale); gl.vertexAttrib4f(5, ...h.quat); gl.vertexAttrib4f(6, ...h.tint);
@@ -263,9 +263,9 @@ class InstanceSet {
 
   draw(u, view) {
     if (!this.count || this.hidden) return;
-    const { lib, model: m } = this, { gpu } = lib.g, gl = gpu.gl, c = this.center, e = view.eye, o = view.origin, d = Math.max(0, Math.hypot(c[0] - e[0], c[1] - e[1], c[2] - e[2]) - this.radius), shadow = view.kind === 'shadow';
-    if (d > this.far || m.size * PIXELS < d || shadow && view.cascade > 1 && m.size < 3 || !lib.inside(view, c, this.radius)) return;
-    const l = lib.level(shadow && view.cascade > 1 ? Math.max(d, 300) : d * Math.max(1, 12 / m.size), m, this.levels); if (!l) return;          // small things lose detail sooner
+    const { lib, model: m } = this, { gpu } = lib.g, gl = gpu.gl, c = this.center, e = view.eye, o = view.origin, d = Math.max(0, Math.hypot(c[0] - e[0], c[1] - e[1], c[2] - e[2]) - this.radius), shadow = view.kind === 'shadow', probe = view.kind === 'probe';
+    if (d > this.far || m.size * (probe ? PROBE_PIXELS : PIXELS) < d || shadow && view.cascade > 1 && m.size < 3 || !lib.inside(view, c, this.radius)) return;
+    const l = lib.level(shadow && view.cascade > 1 ? Math.max(d, 300) : d * Math.max(1, 12 / m.size) * (probe ? 4 : 1), m, this.levels); if (!l) return;          // small things lose detail sooner
     gl.uniform3f(u.uOrigin, this.origin[0] - o[0], this.origin[1] - o[1], this.origin[2] - o[2]); gl.uniform1f(u.uUnit, m.unit);
     if (u.uOriginB) gl.uniform3f(u.uOriginB, this.origin[0] - o[0], this.origin[1] - o[1], this.origin[2] - o[2]);
     if (u.uRow) gl.uniform1i(u.uRow, m.row);

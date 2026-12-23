@@ -254,6 +254,14 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 
 Same as the files that exist: short functions, comments that say why, no dead code, numbers with a unit or a name. Errors are loud: throw, never swallow.
 
+## What is hidden is not drawn
+
+`render/hidden.js` reduces the depth picture of each frame to blocks of 16 x 16 pixels with the farthest distance in each, reads it back one to three frames later without waiting, and
+leaves out every box that lies farther away than all blocks it touches. In the main picture a view has `view.hidden(x0, y0, z0, x1, y1, z1)` (game coordinates, true = leave it out); the
+city tiles, the near fronts, the far city and all models use it, new parts should too: `if (view.hidden?.(...box)) continue`. Measured on Andrassy ut at tier high: 1.04 instead of 2.72
+million triangles and 185 instead of 243 draws, with the same picture. In panoramas from a hill it saves little, since there is little to hide. 700 boxes took 0.24 ms of the main thread on
+the 2.1 GHz machine where this was written. `?hidden=0` or `game.options.hidden = false` turns it off.
+
 ## Loading and publishing
 
 Binary files are fetched only with `load(url)` from `core/container.js` (in workers too). The reason: a page on claude.ai may load text, pictures and sound, but its
