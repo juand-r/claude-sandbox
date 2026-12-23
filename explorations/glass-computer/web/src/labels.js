@@ -10,6 +10,7 @@ import { RAM_BASE, ROW_BYTES, SCREEN_BYTES } from "./places.js";
 const INK = "#f3ebdd", DIM = "#b9b0a1", AMBER = "#ffc07a", TEAL = "#7fe0dd", SHADE = "6,6,8";
 const EASE = 0.12;                        // seconds in which a label that lost its room fades
 const FN_NAMES = [0.1, 0.16];             // zoom at which the names of the longest functions fit over their rows
+const FN_TITLES = [0.7, 1.0];             // zoom at which its source line, "fun name():", takes the place of the name
 const FN_ASIDE = [1.0, 1.7];              // zoom at which a function's name appears beside its bits
 const SOURCE_ASIDE = [2.3, 3.5];          // the same for source lines; the assembly text comes at this point
 const TWO_LINES = [34, 39];               // height of a row, in pixels, at which its explanation comes under the instruction
@@ -56,12 +57,13 @@ export class Labels {
     this.lines = [];
     this.lineOf = new Map();               // first instruction -> its run
     this.asmWidth = null;                  // measured again for the new texts
-    const starts = new Set(debug.functions.map((f) => f.start));
-    for (let i = 0; i < rom.length;) {
+    const starts = new Set(debug.functions.map((f) => f.start)), titles = new Set(debug.functions.map((f) => f.line));
+    for (let i = 0, first = 0; i < rom.length;) {
       let end = i + 1;
+      if (starts.has(i) || !(i & 255)) first = i;            // where the name of the function stands
       while (end < rom.length && debug.line[end] === debug.line[i] && end & 255 && !starts.has(end)) end++;
       const line = debug.line[i], text = line ? source[line - 1].replace(/\s*#.*/, "") : "";
-      this.lines.push({ start: i, end, line, text: text.replace(/^ +/, (s) => " ".repeat(Math.max(0, s.length - 4) / 2)) });
+      this.lines.push({ start: i, end, line, first, title: titles.has(line), text: text.replace(/^ +/, (s) => " ".repeat(Math.max(0, s.length - 4) / 2)) });
       this.lineOf.set(i, this.lines.at(-1));
       i = end;
     }
@@ -245,7 +247,7 @@ export class Labels {
   pads() {
     const { pads } = this.chip, name = (p) => PAD_WORDS[p.name] ?? p.name;
     const w = pads[0].w * this.z, font = plate(clamp(w * 0.24, SMALLEST, 17), 600);
-    const alpha = fade(w / (Math.max(...pads.map((p) => this.measure(name(p), font))) + 4), 1, 1.25) * (1 - fade(w, 500, 900));      // all of them or none
+    const alpha = fade(w / (Math.max(...pads.map((p) => this.measure(name(p), font))) + 4), 0.92, 1.02) * (1 - fade(w, 500, 900));      // all of them or none
     for (const p of pads) {
       const b = this.box([p.x, p.y, p.x + p.w, p.y + p.h]);
       if (b) this.add(`pad ${p.name}`, b.x, b.y, [[name(p), font, "#17130f"]], { alpha, rank: 30, halo: false });
@@ -256,6 +258,7 @@ export class Labels {
 
   functions() {
     const { z, places } = this, side = fade(z, ...FN_ASIDE), names = fade(z, ...FN_NAMES);
+    this.named = new Map();                // first instruction -> down to where its name reaches, and how visible it is
     if (!names) return;
     for (const f of places.program.debug.functions) for (const part of places.instructions(f.start, f.end)) {
       const bank = places.banks[part.start >> 8], decoder = bank.x - bank.macro.x, [x0, y0, x1, y1] = part.rect, b = this.box([x0 - decoder, y0, x1, y1]);
@@ -263,7 +266,9 @@ export class Labels {
       const bits = b.l + decoder * z, name = f.name.replace(/^_/, "");
       this.line(bits, Math.round(b.t) + 0.5, b.r, Math.round(b.t) + 0.5, INK, 0.4 * fade(z, 0.1, 0.25) * (1 - fade(z, 3, 6)));
       const size = clamp(b.h * 0.6, SMALLEST, 15), font = plate(size, 600), room = Math.min(b.h / (size * 1.1), (b.r - bits + 0.8 * decoder * z) / this.measure(name, font));      // it may run over the row decoder of the next block
-      this.add(`fn ${part.start}`, bits + 4, b.t + size * 0.72 + 1, [[name, font]], { align: "left", alpha: names * fade(room, 1, 1.25) * (1 - this.lineAlpha(this.lineOf.get(part.start), b.r - bits)), rank: 20 });
+      const own = this.lineOf.get(part.start), alpha = names * fade(room, 1, 1.25) * (1 - side) * (1 - (own.title ? this.lineAlpha(own, b.r - bits) : 0));
+      this.add(`fn ${part.start}`, bits + 4, b.t + size * 0.72 + 1, [[name, font]], { align: "left", alpha, rank: 20 });
+      this.named.set(part.start, { bottom: b.t + size * 1.3, alpha });
       // Close up it stands beside the bits, if there is room.
       const title = f.line ? `${f.name}(${f.params.join(", ")})` : name, margin = bits - 12 - this.measure(title, code(SMALLEST, 500));
       if (side && margin > 4) this.add(`fnside ${part.start}`, bits - 12, clamp(b.t + 9, TOP, Math.max(TOP, b.b - 9)), [[title, code(SMALLEST, 500)]], { align: "right", alpha: side * (1 - 0.999 * fade(z, ...SOURCE_ASIDE)), rank: 22 });
@@ -273,7 +278,7 @@ export class Labels {
   /** Size of a source line over its bits, in a box of the window, and how visible it is. The
    *  letters are lower than their line, so a line may be a little higher than its box. */
   lineSize(g, h, w) { return Math.min(14.5, h * 1.1, (w - 10) / (g.text.length * 0.6)); }
-  lineAlpha(g, w) { return g.text ? fade(this.lineSize(g, 8 * this.z * (g.end - g.start), w), 10, 12) : 0; }
+  lineAlpha(g, w) { return g.text ? fade(this.lineSize(g, 8 * this.z * (g.end - g.start), w), 10, 12) * (g.title ? fade(this.z, ...FN_TITLES) : 1) : 0; }
 
   sourceLines() {
     const { z, machine, places, pen } = this, row = 8 * z;
@@ -286,7 +291,8 @@ export class Labels {
       if (g.text) {
         // First the line stands on its bits, on a dark strip of its own, so that the bits stay
         // visible between the lines. Then it moves out to the left, beside its first row.
-        const size = this.lineSize(g, b.h, b.w), alpha = this.lineAlpha(g, b.w), font = code(aside ? Math.max(size, SMALLEST) : size), text = g.text.trim();
+        const name = this.named.get(g.first), covered = name && b.t < name.bottom ? name.alpha : 0;
+        const size = this.lineSize(g, b.h, b.w), alpha = this.lineAlpha(g, b.w) * (1 - covered), font = code(aside ? Math.max(size, SMALLEST) : size), text = g.text.trim();
         const indent = this.measure(g.text, font) - this.measure(text, font), wide = this.measure(text, font), out = Math.max(LEFT, b.l - 14 - wide), slide = (from, to) => from + (to - from) * aside;
         if (alpha > 0 && aside < 1) {
           pen.globalAlpha = 0.68 * alpha * (1 - aside);

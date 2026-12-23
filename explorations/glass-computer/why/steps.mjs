@@ -37,7 +37,7 @@ export class Steps {
         above.exit = { index: above.chain.indexOf(node.id), cycle: this.graph.cycle(node.id) };     // the way goes on from this repeat
       } else if (this.isTold(link, links.slice(i + 1))) {
         steps.push({
-          ...this.of(link, links[i - 1]), isGuarded: since.some(l => l.role === "if" || l.isGuarded), part: since[0].part ?? null, relation: isValue || since.every(({ role }) => !CONTROL.has(role)) ? since[0].role : "control",
+          ...this.of(link, links[i - 1]), isGuarded: since.some(l => l.role === "if" || l.isGuarded), part: since[0].part ?? null, relation: this.relationOf(since),
           via: [...passed, ...via].map(n => this.placeOf(n.id ?? n.instance)),
         });
       } else {
@@ -48,6 +48,14 @@ export class Steps {
       passed = [];
     });
     return steps;
+  }
+
+  /** What a step has to do with the one above it. "value", "place" or "test": it is about a
+   *  value that this one used. "index": it says from which element of an array the value was
+   *  taken. "control": it says why the statement ran. */
+  relationOf(links) {
+    const roles = links.map(({ role }) => role);
+    return roles.some(role => CONTROL.has(role)) ? "control" : roles.includes("index") ? "index" : roles[0];
   }
 
   /** Is a node a step of its own? rest: the links that lead on from it. */

@@ -18,7 +18,7 @@ import { History } from "../../why/history.mjs";
 import { screenOf } from "../../why/moment.mjs";
 import { explainPixel, explainVariable } from "../../why/why.mjs";
 import { chipWith } from "./chip.mjs";
-import { GAMES, json, playedAtRandom, program, randomFrom, ROOT } from "./play.mjs";
+import { GAMES, json, played, program, randomFrom, ROOT } from "./play.mjs";
 
 const TICK = 16384, RAM = 0x20000, WIDTH = 128, HEIGHT = 144;
 const PIXELS = 6, VARIABLES = 2;                             // so many questions about each game
@@ -34,7 +34,7 @@ function told(history, story) {
 /** Stories about pixels and variables at random moments, and all their side branches. Most of
  *  the pixels are lit. */
 function randomStories(file, i) {
-  const history = playedAtRandom(program(file), 20, 5 + i), random = randomFrom(71), list = [];
+  const history = played(file, 20, 5 + i), random = randomFrom(71), list = [];
   const variables = history.image.debug.globals.filter(({ name }) => name !== "screen"), below = n => Math.floor(random() * n);
   for (let asked = 0; asked < PIXELS + VARIABLES;) {
     const cycle = Math.floor((0.1 + 0.9 * random()) * history.cycle);

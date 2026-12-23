@@ -26,7 +26,7 @@ import { NO_STATEMENT } from "./program.mjs";
 
 export const COST = {
   use: 1,                        // a value that helped to work out a value or a place, or that a test looked at
-  index: 3,                      // a value that only said which element of an array was read
+  index: 6,                      // a value that only said which element of an array was read: what it holds says more
   pass: 0.2,                     // an argument, a result of a function, a copy
   again: 0.01,                   // the same statement had moved the same variable once before, as in x += 1. All of them are told as one step
   second: 0.1,                   // more for every second between a deed and its cause

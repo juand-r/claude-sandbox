@@ -337,8 +337,12 @@ words in address order, then x1 to x15.
 
 ### 7.6 Recorded runs: `tests/runs/<name>.json`
 
-    { "program": "blocks", "cycles": n, "keys": [[cycle, bits], ...],
+    { "program": "blocks", "image_crc32", "about": "what happens in it",
+      "cycles": n, "keys": [[cycle, bits], ...],
       "final": {"pc","time","regs":[16],"ram_crc32","screen_crc32","halted","fault"} }
+
+A run is good only for the program with which it was recorded: `image_crc32` is the CRC-32 of
+its program words followed by its table words. A machine that halts before the last cycle is an error.
 
 Reset is on for cycles 0 and 1 and released before cycle 2. `[c, bits]` means the
 pads are set to `bits` before cycle c starts. Cycle 0 is the first cycle after

@@ -3,7 +3,8 @@
 //
 //     node tests/why/measure.mjs sizes|chains|speed [file.pane]
 //
-// The program is tests/why/squares.pane if none is named. Somebody plays it at random.
+// The program is game/blocks.pane if none is named, as a beginner played it in a recording.
+// Others are played at random.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chain } from "../../why/chain.mjs";
@@ -14,12 +15,12 @@ import { explainPixel } from "../../why/why.mjs";
 import { Circuit, Wires } from "../../why/wires.mjs";
 import { Worlds } from "../../why/worlds.mjs";
 import { awake, chipWith } from "./chip.mjs";
-import { json, playedAtRandom, program, randomFrom, ROOT } from "./play.mjs";
+import { json, played, randomFrom, ROOT } from "./play.mjs";
 
-const [, , what, file = "tests/why/squares.pane"] = process.argv;
+const [, , what, file = "game/blocks.pane"] = process.argv;
 const RAM = 0x20000, SCREEN_BYTES = 4608, WIDTH = 128, SECOND = 2 ** 20;
 const SECONDS = 30;                              // of play
-const history = playedAtRandom(program(file), SECONDS, 1), random = randomFrom(11);
+const history = played(file, SECONDS, 1), random = randomFrom(11);
 const module = new WebAssembly.Module(readFileSync(join(ROOT, "build/gates.wasm")));
 const wires = chipWith(history.image), { circuit } = wires, chip = { circuit, module };
 const chipHas = { gates: circuit.netlist.cells.length, transistors: circuit.transistors };

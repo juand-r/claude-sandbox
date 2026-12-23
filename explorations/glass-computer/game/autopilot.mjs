@@ -72,7 +72,6 @@ const FIRST_GUESS = 48;           // ticks that a piece needs for one row, befor
 const HURRY = 160;                // ticks. If a piece can land sooner than that, everything goes faster,
 const QUICKEST = 0.3;             // but not faster than that
 const NEARLY_AS_GOOD = 6;         // a second choice may be worse by so much
-const CHANGES = 4;                // how often it may change its mind about one piece
 
 // ----------------------------------------------------------------- the board
 //
@@ -328,17 +327,14 @@ export class Autopilot {
       plan.hold = false;
       plan.presses++;
     }
-    if (idle && !canTurn && !canMove) {
-      if (plan.column === null && plan.turns === null) this.reconsider();
-      plan.column = plan.turns = null;                       // even the wrong way is not open
-    }
+    if (idle && !canTurn && !canMove) plan.column = plan.turns = null;       // the wrong way is not open
   }
 
   /** A new piece. */
   meet(seen) {
     const { tick, left, right, habits } = this;
     this.plan = null;
-    this.changes = 0;
+    this.changed = false;
     const top = surface(seen.rows), time = (top - seen.y) * this.fall;       // until it lands if nobody moves it
     this.calm = Math.min(1, Math.max(QUICKEST, time / HURRY));
     this.taste = mix(habits.bold ? Math.min(time / FAST, (VERY_HIGH - (ROWS - top)) / (VERY_HIGH - HIGH)) : 0);
@@ -375,9 +371,7 @@ export class Autopilot {
   /** Makes up its mind where the piece shall go, and how carefully it will play. */
   decide(seen) {
     const { habits } = this, plan = { place: null, presses: 0, doubtAfter: Infinity, hold: false, column: null, turns: null, sendAt: null };
-    const [best, ...others] = this.changes > CHANGES ? [] : this.compare(seen);
-    if (!best) return { ...plan, place: { spots: [seen] } };           // it stays where it is
-    const relaxed = this.calm === 1 && this.changes === 0;
+    const [best, ...others] = this.compare(seen), relaxed = this.calm === 1 && !this.changed;
     const second = relaxed && this.chance(habits.doubt) ? others.find(o => o.spot.column !== best.spot.column && o.value > best.value - NEARLY_AS_GOOD) : null;
     if (second) return { ...plan, place: second.place, doubtAfter: this.between([1, 2]) };
 
@@ -392,30 +386,26 @@ export class Autopilot {
     return plan;
   }
 
-  /** Stops and thinks again. */
+  /** Stops and thinks again: it had a doubt, or somebody else has moved the piece. */
   reconsider() {
     this.plan = null;
-    this.changes++;
+    this.changed = true;
     this.left.from = this.right.from = this.tick + this.soon(this.habits.check);
   }
 
-  /** The places that the piece can reach, the best first. */
+  /** The places that the piece can reach, the best first. There is always one: straight down. */
   compare(seen) {
-    const { habits } = this, after = new Uint16Array(ROWS);
-    // In the time that a key press takes the piece falls by so many rows. If that leaves nothing, it is worth a try all the same.
-    for (const drift of [PRESS_AND_PAUSE * this.calm / this.fall, 0]) {
-      const found = [];
-      for (const place of this.places[seen.kind]) {
-        const spot = this.nearest(seen, place, drift);
-        if (!spot) continue;
-        const lines = settle(seen.rows, place, landing(seen.rows, place, seen.row + spot.empty), after);
-        const luck = -Math.log(-Math.log(this.random() || 0.5));       // Gumbel distribution: a soft choice of the largest
-        const value = lines < 0 ? LOST : this.taste.lines[lines] + this.worth(after, seen.next);
-        found.push({ place, spot, value: value - DISLIKES.key * effort(seen, spot) + habits.mood * luck });
-      }
-      if (found.length > 0) return found.sort((a, b) => b.value - a.value);
+    const { habits } = this, after = new Uint16Array(ROWS), found = [];
+    const drift = PRESS_AND_PAUSE * this.calm / this.fall;             // the rows that it falls during one key press
+    for (const place of this.places[seen.kind]) {
+      const spot = this.nearest(seen, place, drift);
+      if (!spot) continue;
+      const lines = settle(seen.rows, place, landing(seen.rows, place, seen.row + spot.empty), after);
+      const luck = -Math.log(-Math.log(this.random() || 0.5));         // Gumbel distribution: a soft choice of the largest
+      const value = lines < 0 ? LOST : this.taste.lines[lines] + this.worth(after, seen.next);
+      found.push({ place, spot, value: value - DISLIKES.key * effort(seen, spot) + habits.mood * luck });
     }
-    return [];
+    return found.sort((a, b) => b.value - a.value);
   }
 
   /** How good is a board? With `ahead`, after the next piece has found its best place on it. */

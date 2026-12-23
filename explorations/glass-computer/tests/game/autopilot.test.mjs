@@ -182,7 +182,7 @@ function pressesIn(log) {
 
 test("its hands are the hands of a person", () => {
   const SHORT = 7, REPEATS = 11, LONGEST = 137;     // ticks: a single press, a held key acts again, about two seconds
-  const count = { pieces: 0, dropped: 0, pushed: 0, watched: 0, corrected: 0, short: 0, held: 0, presses: 0 }, lengths = [], looks = [];
+  const count = { pieces: 0, dropped: 0, pushed: 0, watched: 0, corrected: 0, held: 0, presses: 0 }, lengths = [], looks = [];
   let ticks = 0;
   for (let seed = 1; seed <= 12; seed++) {
     // The first two levels, in which the pieces are slow and nobody has to hurry.
@@ -310,6 +310,25 @@ test("it finds the way to a shaft beside a tower", () => {
   }
 });
 
+test("it finds another place when somebody has moved the piece away from the first one", () => {
+  // The right side is a cave with a roof and a wall. The player has begun to move a piece
+  // outside, and then it is in the cave. If it did nothing, the piece would fall for 7 seconds.
+  const ROOF = 6, WALL = 4, PATIENCE = 4 * SECOND, times = [];
+  for (let seed = 1; seed <= 20; seed++) {
+    const show = new Show({ seed });
+    show.until(() => show.get("mode") === PLAYING, 4 * SECOND, "the game");
+    for (let i = 0; i < COLS * ROWS; i++) {
+      const row = Math.floor(i / COLS), column = i % COLS;
+      show.game.set("board", Number(row === ROOF ? column >= WALL : row > ROOF && column === WALL), i);
+    }
+    while (!(show.step() & (KEY.left | KEY.right | KEY.turn)));
+    for (const [name, value] of Object.entries({ row: ROOF + 1, column: WALL + 2, turns: 0 })) show.game.set(name, value);
+    const { squares } = show.board();
+    times.push(show.until(() => show.board().squares > squares, PATIENCE, `seed ${seed}: the piece settles in the cave`));
+  }
+  console.log(`it brings a piece down from an unexpected place in ${(Math.min(...times) / SECOND).toFixed(1)} to ${(Math.max(...times) / SECOND).toFixed(1)} seconds`);
+});
+
 test("a program that is not the game is refused", () => {
   const other = compile("var mode\nfun main():\n    while 1:\n        sleep()\n", { name: "other" });
   assert.throws(() => new Autopilot(other), /the demo player needs COLS/);
@@ -363,40 +382,36 @@ test("a recording of another version of the game is noticed", () => {
 });
 
 const M = 1e6;                                      // cycles
+/** What must happen in each recording: from, to. says: a part of the sentence in "about". */
 const EXPECTED = {
-  short: { cycles: [1.2 * M, 2 * M], modes: "0 1", presses: [7, 7], pieces: [1, 1], lines: [0, 0], level: 1 },
-  long: { cycles: [55 * M, 65 * M], modes: "0 1", presses: [80, 300], pieces: [25, 60], lines: [8, 30], level: 2 },
-  over: { cycles: [30 * M, 65 * M], modes: "0 1 3 1", presses: [80, 300], pieces: [20, 80], lines: [1, 30], level: 1 },
-  nudge: { cycles: [28 * M, 35 * M], modes: "0 1", presses: [40, 200], pieces: [9, 30], lines: [1, 10], level: 1 },
+  short: { cycles: [1.2 * M, 2 * M], modes: "0 1", presses: [7, 7], pieces: [1, 1], lines: [0, 0], level: 1, says: () => "the second piece" },
+  long: { cycles: [55 * M, 65 * M], modes: "0 1", presses: [80, 300], pieces: [25, 60], lines: [8, 30], level: 2, says: f => `${f.pieces} pieces settle, ${f.lines} lines are cleared` },
+  over: { cycles: [30 * M, 65 * M], modes: "0 1 3 1", presses: [80, 300], pieces: [20, 80], lines: [1, 30], level: 1, says: () => "the game is over" },
+  nudge: { cycles: [28 * M, 35 * M], modes: "0 1", presses: [40, 200], pieces: [9, 30], lines: [1, 10], level: 1, says: f => `${f.presses} key presses` },
 };
 for (const [name, expected] of Object.entries(EXPECTED)) {
   test(`the recorded game ${name} is up to date and is what it should be`, () => {
     const run = recorded(name, image);
     check(new Machine(image), run);
-    assert.match(run.about, /^[A-Z].{20,}\.$/);
 
-    const modes = [];
-    let pieces = 0, lines = 0, level = 1, squares = 0, before = 0;
+    const modes = [], found = { cycles: run.cycles, presses: pressesIn(run.keys.map(([, down]) => down)).length, pieces: 0, lines: 0 };
+    let level = 1, before = { squares: 0, lines: 0 };
     replay(run, game => {
-      const mode = game.get("mode"), now = game.get("lines");
-      squares = game.get("board").filter(look => look > 0).length;
+      const mode = game.get("mode"), now = { squares: game.get("board").filter(look => look > 0).length, lines: game.get("lines") };
       if (mode !== modes.at(-1)) modes.push(mode);
-      if (mode === PLAYING) {
-        // Four squares more for every piece. While lines are taken out their squares go one by one.
-        pieces += squares > before;
-        lines += Math.max(0, now - (replay.lines ?? 0));
-        level = Math.max(level, game.get("level"));
-      }
-      replay.lines = now;
-      before = squares;
+      if (now.squares > before.squares) found.pieces++;          // four more. When rows are taken out they get fewer
+      if (now.lines > before.lines) found.lines += now.lines - before.lines;
+      level = Math.max(level, game.get("level"));
+      before = now;
     });
-    const presses = pressesIn(run.keys.map(([, down]) => down)).length, found = { cycles: run.cycles, presses, pieces, lines };
-    console.log(`${name}: ${run.about}\n    ${(run.cycles / TICK_CYCLES / SECOND).toFixed(1)} seconds, ${presses} key presses, ${pieces} pieces, ${lines} lines, level ${level}`);
+    console.log(`${name}: ${run.about}
+    ${(run.cycles / TICK_CYCLES / SECOND).toFixed(1)} seconds, ${found.presses} key presses, ${found.pieces} pieces, ${found.lines} lines, level ${level}`);
     assert.equal(modes.join(" "), expected.modes);
     assert.equal(level, expected.level);
     for (const [what, value] of Object.entries(found)) {
       const [least, most] = expected[what];
       assert.ok(value >= least && value <= most, `${what}: ${value} is not between ${least} and ${most}`);
     }
+    assert.ok(run.about.includes(expected.says(found)), `"about" does not say what happens: ${expected.says(found)}`);
   });
 }

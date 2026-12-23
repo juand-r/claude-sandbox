@@ -104,6 +104,25 @@ def test_checker_finds_a_strap_without_vias(chip):
     assert "supply" in problems(chip, routes=routes)
 
 
+def macro_pins(chip, wanted):
+    """[(macro, pin, layer, x, y)] on the chip, for the pins whose name passes `wanted`."""
+    out = []
+    for m in chip["netlist"]["macros"]:
+        a, (x, y, turn) = chip["abstract"]["macros"][m["kind"]], chip["placement"]["macros"][m["name"]]
+        out += [(m["name"], p, layer, x + px, y + (a["h"] - py if turn else py))
+                for p, points in a["pins"].items() if wanted(p) for layer, px, py in points]
+    return out
+
+
+def test_checker_finds_supply_pins_on_one_thin_wire(chip):
+    """The current of a whole memory must not come in through a single thin wire from its neighbour."""
+    routes = copy.deepcopy(chip["routes"])
+    (one, _, layer, x0, y), (two, _, _, x1, _) = [q for q in macro_pins(chip, lambda p: p == "vdd") if q[0] in ("rom0", "rom1")]
+    assert layer == "m3"
+    routes["nets"]["vdd"]["rects"].append([layer, x0 - 2, y - 2, x1 + 2, y + 2])
+    assert any("one thin wire" in text and one in text and two in text for text in problems(chip, routes=routes)["supply"])
+
+
 def test_checker_finds_overlapping_cells(chip):
     placement = copy.deepcopy(chip["placement"])
     a, b = sorted(placement["cells"])[:2]
@@ -243,6 +262,66 @@ def test_rows_are_full(chip):
             part = [q for q in here if x0 <= q[0] < x1]
             assert [q[1] for q in part[:-1]] == [q[0] for q in part[1:]] and (part[0][0], part[-1][1]) == (x0, x1)
     assert not pieces
+
+
+def test_macro_pins_keep_their_way_out(chip):
+    """The points from a pin to the first one outside the memory belong to its net, because there is no other way."""
+    grid = route.Grid(chip["netlist"], chip["abstract"], chip["fp"], chip["placement"])
+    kind = {m["name"]: m["kind"] for m in chip["netlist"]["macros"]}
+    net = {(m["name"], p): n for m in chip["netlist"]["macros"] for p, n in m["pins"].items()}
+    for name, p, layer, x, y in macro_pins(chip, lambda p: p not in ("vdd", "gnd")):
+        x0, y0, _ = chip["placement"]["macros"][name]
+        x1, y1 = x0 + chip["abstract"]["macros"][kind[name]]["w"], y0 + chip["abstract"]["macros"][kind[name]]["h"]
+        l, along = route.LAYERS.index(layer), (8, 0) if layer in ("m3", "m5") else (0, 8)
+        outside = []
+        for step in (-1, 1):
+            a, b = x, y
+            while grid.own[l, b // 8, a // 8] == net[name, p]:
+                a, b = a + step * along[0], b + step * along[1]
+            a, b = a - step * along[0], b - step * along[1]                # the last point that belongs to the net
+            outside.append(not (x0 <= a <= x1 and y0 <= b <= y1))
+        assert any(outside), f"{name}.{p}"
+
+
+def test_copies_of_a_tile_are_equal(chip):
+    """The address gates of all ROM banks stand alike, those of the lower banks upside down; so do those of the tables."""
+    place_of, macros = chip["placement"]["cells"], chip["placement"]["macros"]
+    strip = [r["y"] for r in chip["fp"]["rows"] if any(a[2] == "strip" for a in r["areas"])]
+    top_bank = max(y for n, (_, y, _) in macros.items() if n.startswith("rom"))
+    tiles = {}
+    for name, typ, _, unit, bit in chip["netlist"]["cells"]:
+        bank, _, rest = name.partition(".")
+        if bank in macros and bank != "ram" and bit < 0:
+            x, y, turn = place_of[name]
+            if bank.startswith("rom") and macros[bank][1] < top_bank:
+                y = strip[0] + strip[-1] - y
+            tiles.setdefault(bank, {})[rest] = (x - macros[bank][0], y, turn & 1)
+    assert len(tiles) == 6 and len(tiles["rom0"]) > 30                       # 4 banks and 2 tables here
+    for family in ("rom", "tab"):
+        first, *others = [t for b, t in sorted(tiles.items()) if b.startswith(family)]
+        assert others and all(t == first for t in others)
+
+
+def test_loads_of_the_tables_stand_above_them_in_bit_order(chip):
+    loads = sorted((bit, *chip["placement"]["cells"][n][:2]) for n, _, _, unit, bit in chip["netlist"]["cells"] if unit == "tabsel" and bit >= 0)
+    assert [b for b, _, _ in loads] == list(range(8)) and [x for _, x, _ in loads] == sorted(x for _, x, _ in loads)
+    top = chip["placement"]["macros"]["tab0"][1] + chip["abstract"]["macros"]["rom"]["h"]
+    (y,) = {y for _, _, y in loads}
+    assert top <= y < top + 2 * chip["abstract"]["row_h"]
+
+
+def test_small_units_stay_together(chip):
+    """The outlines of timer, tone, keys, table gates and RAM control do not overlap: each has a place of its own."""
+    width, boxes = {t: c["w"] for t, c in chip["abstract"]["cells"].items()}, {}
+    for name, typ, _, unit, bit in chip["netlist"]["cells"]:
+        if unit in ("timer", "tone", "keys", "tabsel") or (unit == "memctl" and bit < 0):
+            x, y, _ = chip["placement"]["cells"][name]
+            a = boxes.setdefault(unit, [x, y, x, y])
+            boxes[unit] = [min(a[0], x), min(a[1], y), max(a[2], x + width[typ]), max(a[3], y + 80)]
+    assert len(boxes) == 5
+    for u, a in boxes.items():
+        for v, b in boxes.items():
+            assert u == v or a[0] >= b[2] or b[0] >= a[2] or a[1] >= b[3] or b[1] >= a[3], f"{u} {a} and {v} {b}"
 
 
 def test_unit_boxes(chip):

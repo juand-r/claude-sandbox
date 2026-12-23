@@ -69,15 +69,18 @@ export class Model {
 
   round(keys, seed) {
     this.events = [];
-    if (this.isStarting) { this.begin(); return; }
+    if (this.isStarting) { this.begin(); return; }     // there is so much to paint that the keys are not looked at
     const pressed = this.look(keys), isStart = (pressed & START) !== 0;
     if (this.mode === TITLE || this.mode === ENDED) {
       if (isStart) this.prepare(seed);
     } else if (this.mode === PLAYING && isStart) {
       this.mode = PAUSED;
       this.events.push(this.flash > 0 ? "pause in a flash" : "pause");
-    } else if (this.mode === PLAYING || isStart) {
+    } else if (this.mode === PLAYING) {
+      this.goOn(pressed);
+    } else if (isStart) {                          // the tick in which the game was stopped is finished now
       this.mode = PLAYING;
+      this.events.push("go on");
       this.goOn(pressed);
     }
   }

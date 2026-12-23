@@ -1,6 +1,7 @@
 // Does game/blocks.pane follow the rules in game/README.md? The program and a second version
 // of the rules (model.mjs) get the same key presses, and after every tick they must agree
-// about everything: the falling piece, the board, the numbers, and the whole screen.
+// about everything: the falling piece, the board, the numbers, and the whole screen. Every
+// tick must also be done in time, and no sound may go on for longer than a second.
 //
 //   node --test tests/game/rules.test.mjs
 
@@ -8,10 +9,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Autopilot } from "../../game/autopilot.mjs";
 import { Bag, COLS, ENDED, KINDS, Model, PLAYING, ROWS, squaresOf } from "./model.mjs";
+import { TICK_CYCLES } from "../../emu/machine.mjs";
 import { compileGame, KEY, Player } from "./play.mjs";
 import { Dice, Fingers } from "./random.mjs";
 
 const image = compileGame();
+const MOVING = 6000;                               // cycles that a tick with a moving piece may take
+const SECOND = 64;                                 // ticks
 const SAME = ["mode", "kind", "turns", "column", "row", "next_kind", "waited", "hurry", "score", "best", "lines", "level"];
 
 // ------------------------------------------------- what the screen should look like
@@ -49,6 +53,9 @@ class Pair {
   model = new Model();
   ticks = 0;
   counts = {};                                     // how often each event of the model happened
+  slowest = {};                                    // the most cycles that a tick with this event took
+  loud = 0;                                        // ticks since the sound was last off
+  sound = { ticks: 0, longest: 0, shortestWave: Infinity };
 
   round(keys = 0) {
     const { player, model } = this, work = player.round(keys), { time } = player.machine;
@@ -58,6 +65,18 @@ class Pair {
     for (const event of model.events) this.counts[event] = (this.counts[event] ?? 0) + 1;
     if (model.isStarting) assert.ok((time - seed >>> 0) < work, "the pieces depend on the time at which start was pressed");
     this.compare();
+    this.measure(work);
+  }
+
+  /** Was the tick done in time, and does the sound stop? */
+  measure(work) {
+    const { model, slowest, sound, player: { machine: { toneP } } } = this, special = model.events.filter(event => event !== "repeat" && !event.includes("turn"));
+    const [usual, limit] = model.mode !== PLAYING ? ["no game", TICK_CYCLES] : model.flash > 0 ? ["rows come down", TICK_CYCLES] : ["a piece moves", MOVING];
+    for (const event of special.length > 0 ? special : [usual]) slowest[event] = Math.max(slowest[event] ?? 0, work);
+    assert.ok(work < (special.length > 0 ? TICK_CYCLES : limit), `tick ${this.ticks} took ${work} cycles: ${special.length > 0 ? special : usual}`);
+    this.loud = toneP === 0 ? 0 : this.loud + 1;
+    if (toneP > 0) Object.assign(sound, { ticks: sound.ticks + 1, longest: Math.max(sound.longest, this.loud), shortestWave: Math.min(sound.shortestWave, 2 * (toneP + 1)) });
+    assert.ok(this.loud <= SECOND, `a sound has not stopped for ${this.loud} ticks`);
   }
 
   compare() {
@@ -88,7 +107,12 @@ class Pair {
   }
 }
 
-const report = (t, { ticks, counts }) => t.diagnostic(`${ticks} ticks: ${Object.entries(counts).map(([event, n]) => `${event} ${n}`).join(", ")}`);
+function report(t, { ticks, counts, slowest, sound }) {
+  const list = of => Object.entries(of).sort(([a], [b]) => a < b ? -1 : 1).map(([event, n]) => `${event} ${n}`).join(", ");
+  t.diagnostic(`${ticks} ticks. How often: ${list(counts)}`);
+  t.diagnostic(`most cycles in a tick with: ${list(slowest)}`);
+  t.diagnostic(`sound in ${(100 * sound.ticks / ticks).toFixed(1)} % of the ticks, for at most ${sound.longest} in a row, never higher than ${Math.round(TICK_CYCLES * SECOND / sound.shortestWave)} hertz`);
+}
 const happened = ({ counts }, least) => { for (const [event, n] of Object.entries(least)) assert.ok((counts[event] ?? 0) >= n, `"${event}" has to happen at least ${n} times, or this test says little`); };
 
 // ------------------------------------------------------------------------ the tests
@@ -107,7 +131,24 @@ test("somebody who presses keys at random gets a game by the rules", t => {
   const pair = new Pair(), fingers = new Fingers(new Dice(5), { rest: 40, start: 1000 });
   for (let i = 0; i < 40_000; i++) pair.round(fingers.keys(pair.model.mode));
   report(t, pair);
-  happened(pair, { start: 20, end: 20, settle: 500, repeat: 500, pause: 20, "turn 0": 100, "turn 1": 10, "turn -1": 10, "no turn": 5 });
+  happened(pair, { start: 20, end: 20, settle: 500, repeat: 500, pause: 20, "turn 0": 100 });
+});
+
+test("a turn that does not fit steps aside by one square", t => {
+  const pair = new Pair(), dice = new Dice(8);
+  for (let i = 0; i < 1000; i++) {
+    pair.begin();
+    const rows = Array.from({ length: ROWS }, () => Array.from({ length: COLS }, () => dice.below(4) === 0 ? 1 + dice.below(KINDS) : 0));
+    for (const row of rows) if (!row.includes(0)) row[0] = 0;
+    const change = { rows, waited: 0, hurry: 0, level: 1 };
+    do Object.assign(change, { kind: dice.below(KINDS), turns: dice.below(4), column: dice.between(-2, COLS - 1), row: dice.below(ROWS) });
+    while (!Object.assign(new Model(), change).fits());
+    pair.arrange(change);
+    pair.round(KEY.turn);
+    pair.round();
+  }
+  report(t, pair);
+  happened(pair, { "turn 0": 100, "turn 1": 50, "turn -1": 50, "no turn": 50 });
 });
 
 test("every set of full rows is taken out, at every level and score", t => {
@@ -136,6 +177,22 @@ test("every set of full rows is taken out, at every level and score", t => {
   t.diagnostic(`patterns of full rows: ${[...patterns].sort().join(" ")}`);
   happened(pair, { "1 rows": 100, "2 rows": 100, "3 rows": 20, "4 rows": 5 });
   for (const pattern of ["X", "XX", "XXX", "XXXX", "X.X", "XX.X", "X.XX", "X..X"]) assert.ok(patterns.has(pattern), `no example of the pattern ${pattern}`);
+});
+
+test("the ticks with the most work are done in time", t => {
+  const pair = new Pair(), bar = { kind: 0, turns: 1, column: -2, row: 0, waited: 0, hurry: 0, lines: 103, score: 98_765, level: 13 };
+  const wall = gaps => Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => x === 0 || gaps(x, y) ? 0 : 1 + x % KINDS));
+  const play = rows => {
+    pair.begin();
+    pair.arrange({ ...bar, rows });
+    for (const keys of [KEY.drop, ...Array(40).fill(0)]) pair.round(keys);
+  };
+  // A bar falls from the top to the bottom. Four rows are full, and all others come down.
+  play(wall(() => false));
+  // A bar falls to the bottom, and then there is no room for the next piece.
+  play(wall((x, y) => y > 0 && x === 9));
+  report(t, pair);
+  happened(pair, { "4 rows": 1, end: 1 });
 });
 
 test("at every level an undisturbed piece falls and settles as slowly as the rules say", t => {

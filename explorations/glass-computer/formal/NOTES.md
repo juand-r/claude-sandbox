@@ -61,3 +61,14 @@ What went differently from the plan, and why:
   (spk and tone_c while reset is high). Undefined bits are dangerous in a proof, because a
   tool may choose their value. They are now turned into free inputs, so the proof holds for
   any choice.
+- Second prover: ABC first said "satisfiable" for claims that cadical had proved. ABC was
+  asked the wrong question. `cone NAME` drops the inversion of an output, `cone -O NUMBER`
+  does not. The same mistake the other way round would report an output that is always 1 as
+  proved, so `test_proof.py` now asks both provers about outputs with known answers.
+- Register bit: `storage.v` first showed the old bit on the read lines while the new one is
+  being written. The transistors show the new one. No claim depends on it, but now the read
+  ports show anything at all during a write (an input of its own), which is stronger and
+  needs no argument.
+- `wiring.py` first demanded a single path from the clock to every line that makes storage
+  change. The latch enables have two, on purpose: they open late and shut at once. What
+  matters is that all paths push the same way, so that is the check now.

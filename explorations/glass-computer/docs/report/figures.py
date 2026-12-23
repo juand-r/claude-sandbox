@@ -3,9 +3,7 @@
     .venv/bin/python docs/report/figures.py            all charts, as PDF files in docs/report/figures/
     .venv/bin/python docs/report/figures.py growth     one of them
 """
-import io
 import json
-import math
 import os
 import sys
 
@@ -59,11 +57,12 @@ def save(fig, name):
     print(f"figures/{name}.pdf")
 
 
-def time_axis(ax, first, last):
-    """A logarithmic axis in microseconds with names that a person would use."""
-    names = [(1, "1 µs"), (10, "10 µs"), (100, "0.1 ms"), (1e3, "1 ms"), (1e4, "10 ms"), (1e5, "0.1 s"), (1e6, "1 s"), (1e7, "10 s"), (1e8, "100 s")]
+def time_axis(ax, first, last, room=1):
+    """A logarithmic axis in microseconds with names that a person would use. `room` widens the
+    axis to the right, for the names of the lines."""
+    names = [(1, "1 µs"), (10, "10 µs"), (100, "0.1 ms"), (1e3, "1 ms"), (1e4, "10 ms"), (1e5, "0.1 s"), (1e6, "1 s"), (1e7, "10 s")]
     ax.set_xscale("log")
-    ax.set_xlim(first, last)
+    ax.set_xlim(first, last * room)
     shown = [(t, n) for t, n in names if first <= t <= last]
     ax.set_xticks([t for t, _ in shown], [n for _, n in shown])
     ax.minorticks_off()
@@ -76,11 +75,12 @@ def growth():
     fig, ax = plt.subplots(figsize=(WIDTH, 2.9), layout="constrained")
     time = [c["after"] * MICRO for c in curve]
     end = max(time)
-    time_axis(ax, 0.9, end * 6)
-    for key, colour, label in (("memory", SECOND, "bits of memory"), ("pixels", AMBER, "pixels"), ("peak", TEAL, "wires, the most\nin this tick")):
+    time_axis(ax, 0.9, end, room=7)
+    for key, colour, label in (("memory", SECOND, "bits of memory"), ("pixels", AMBER, "pixels"), ("peak", TEAL, "wires")):
         ax.plot(time, [c[key] for c in curve], color=colour, linewidth=1.6, solid_capstyle="round")
         ax.annotate(label, (end, curve[-1][key]), xytext=(6, 0), textcoords="offset points", va="center", fontsize=8.5)
     ax.set_ylim(0, None)
+    ax.yaxis.set_major_formatter(lambda n, _: f"{n:,.0f}")
     ax.set_xlabel("time after the program looked at the key")
     ax.set_ylabel("how many differ")
     save(fig, "growth")

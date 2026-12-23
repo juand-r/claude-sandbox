@@ -15,13 +15,13 @@ import { FIRST_CYCLE, fork, History, presses, replay } from "../../why/history.m
 import { screenOf } from "../../why/moment.mjs";
 import { Worlds } from "../../why/worlds.mjs";
 import { chipWith } from "./chip.mjs";
-import { GAMES, playedAtRandom, program, randomFrom, ROOT } from "./play.mjs";
+import { GAMES, played, randomFrom, ROOT } from "./play.mjs";
 
 const TICK = 16384, SECOND = 64 * TICK;
 const module = new WebAssembly.Module(readFileSync(join(ROOT, "build/gates.wasm")));
 const upTo = n => Array.from({ length: n }, (_, i) => i);
 const play = (file, i) => {
-  const history = playedAtRandom(program(file), 30, 1 + i), { circuit } = chipWith(history.image);
+  const history = played(file, 30, 1 + i), { circuit } = chipWith(history.image);
   return { name: file, history, chip: { circuit, module }, list: presses(history) };
 };
 const games = GAMES.map(play), squares = games.find(g => g.name.endsWith("squares.pane")) ?? play("tests/why/squares.pane", 0);
@@ -160,7 +160,7 @@ test("the first wire, instruction, variable and pixel that differ", { timeout: 3
       }
     }
     t.diagnostic(`${name}: found in ${count.presses} presses ${JSON.stringify(count)}`);
-    // Many keys do nothing on the title or in a pause, but some of each kind must have been compared.
+    // Some keys change nothing in the picture, but enough of each kind must have been compared.
     for (const what of ["read", "instruction", "variables", "pixel"]) assert.ok(count[what] >= 5, `only ${count[what]} of ${what}`);
   }
 });

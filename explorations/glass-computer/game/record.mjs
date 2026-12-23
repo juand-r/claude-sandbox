@@ -98,7 +98,7 @@ function playAndWatch(image, player, cycles) {
     shape: machine.tables16[shapes + 4 * read("kind") + read("turns")], squares: board.reduce((n, b) => n + (b > 0), 0),
   });
   const keys = [], game = { ticks: 0, presses: 0, starts: [], ends: [], pieces: [], clears: [], levels: [], lines: 0, moved: 0, back: 0, turned: 0 };
-  let last = look(), down = 0, side = 0;
+  let last = null, down = 0, side = 0;
 
   machine.setReset(1);
   machine.run(FIRST_CYCLE);
@@ -111,22 +111,21 @@ function playAndWatch(image, player, cycles) {
     machine.run(moment - machine.cycle);
 
     const now = look();
+    last ??= now;
     game.ticks = tick;
     if (now.mode === OVER && last.mode === PLAYING) game.ends.push(tick);
     if (now.mode === PLAYING && last.mode !== PLAYING) game.starts.push(tick);
-    if (now.mode === PLAYING && last.mode === PLAYING) {
-      if (now.lines > last.lines) game.clears.push(now.lines - last.lines);
-      if (now.level > last.level) game.levels.push(tick);
-      if (now.squares > last.squares) game.pieces.push(tick);
-      if (now.squares === last.squares && !now.flash && !last.flash) {       // still the same piece
-        const step = Math.sign(now.column - last.column);
-        if (step !== 0) game.moved++;
-        if (step !== 0 && step === -side) game.back++;
-        side = step || side;
-        if (now.shape !== last.shape) game.turned++;
-      } else {
-        side = 0;
-      }
+    if (now.squares > last.squares) game.pieces.push(tick);
+    if (now.lines > last.lines) game.clears.push(now.lines - last.lines);
+    if (now.level > last.level && now.level > 1) game.levels.push(tick);
+    if (now.mode === PLAYING && last.mode === PLAYING && now.squares === last.squares && !now.flash && !last.flash) {
+      const step = Math.sign(now.column - last.column);            // it is still the same piece
+      if (step !== 0) game.moved++;
+      if (step !== 0 && step === -side) game.back++;
+      side = step || side;
+      if (now.shape !== last.shape) game.turned++;
+    } else {
+      side = 0;
     }
     last = now;
 

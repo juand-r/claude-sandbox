@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { reasons } from "../../why/gates.mjs";
 import { makeCases } from "../hw/lockstep.mjs";
 import { awake, chipWith, fuzzed } from "./chip.mjs";
-import { GAMES, playedAtRandom, program, randomFrom } from "./play.mjs";
+import { GAMES, played, randomFrom } from "./play.mjs";
 import { NotForced, prove } from "./prove.mjs";
 
 const RAM = 0x20000, STATE = ["pc", "time", "toneP", "toneC", "spk", "k1", "k2", "halted", "fault"];
@@ -104,7 +104,7 @@ function check(wires, targets, random, count) {
 }
 
 const games = GAMES.map((file, i) => {
-  const history = playedAtRandom(program(file), 20, 4 + i);
+  const history = played(file, 20, 4 + i);
   return { file, history, game: chipWith(history.image) };
 });
 const [{ history, game }] = games;                             // one is enough for the slow tests

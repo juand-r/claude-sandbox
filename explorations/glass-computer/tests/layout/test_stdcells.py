@@ -8,7 +8,6 @@ import os
 import random
 import subprocess
 import sys
-from collections import Counter
 from dataclasses import replace
 
 import pytest
@@ -79,10 +78,10 @@ def test_rectangles_do_not_overlap(name):
 
 # ---- cells side by side and above each other --------------------------------------
 
-def fabric(rows):
+def fabric(rows, shapes_of=lambda name: cell_shapes(name)[1]):
     """A layout of rows of cells. rows: lists of (name, mirrored) from the bottom up; odd rows are turned over."""
     ly = new_layout()
-    drawn = {name: draw(ly, name, cell_shapes(name)[1]) for name in NAMES}
+    drawn = {name: draw(ly, name, shapes_of(name)) for name in NAMES}
     top = draw(ly, "FABRIC", [])
     for r, row in enumerate(rows):
         x = 0
@@ -91,6 +90,19 @@ def fabric(rows):
             place(top, drawn[name], x, r * ROW_H, w, ROW_H, mirrored=mirrored, flipped=r % 2 == 1)
             x += w
     return top
+
+
+def connections_between_cells(top, rows):
+    """How many nodes of different cells are one node, apart from the rails. Negative: a rail is broken.
+
+    The design rules cannot see this, because two shapes that touch are one shape.
+    """
+    cells = [name for row in rows for name, _ in row if name in CELLS]
+    found = extract(top)
+    assert len(found.fets) == sum(len(fets(CELLS[name])) for name in cells)
+    own_nodes = lambda name: {n for f in fets(CELLS[name]) for n in (f.g, f.s, f.d)} - {VDD, GND}
+    rails = len(rows) + 1                                                # nothing joins them here
+    return rails + sum(len(own_nodes(name)) for name in cells) - len({n for f in found.fets for n in (f.g, f.s, f.d)})
 
 
 def all_neighbours():
@@ -107,12 +119,7 @@ def all_neighbours():
 
 
 def test_every_pair_of_neighbours_in_rows_that_share_rails():
-    """All 44 x 44 ordered pairs, cut into rows of different content above each other.
-
-    Catches a cell that comes too close to its side or to a rail (drc), and one
-    that touches its neighbour (drc cannot see that: touching shapes are one shape;
-    but then the nodes become fewer). A break in a rail makes them more.
-    """
+    """All 44 x 44 ordered pairs, cut into rows of different content above each other."""
     line = all_neighbours()
     pairs = set(zip(line, line[1:]))
     assert len(pairs) == (2 * len(NAMES)) ** 2
@@ -121,13 +128,16 @@ def test_every_pair_of_neighbours_in_rows_that_share_rails():
     assert {p for row in rows for p in zip(row, row[1:])} == pairs
     top = fabric(rows)
     assert drc(top) == []
-    count = Counter(name for row in rows for name, _ in row)
-    found = extract(top)
-    assert len(found.fets) == sum(c * len(fets(CELLS[name])) for name, c in count.items() if name in CELLS)
-    own_nodes = lambda name: {n for f in fets(CELLS[name]) for n in (f.g, f.s, f.d)} - {VDD, GND}
-    nodes = {n for f in found.fets for n in (f.g, f.s, f.d)}
-    rails = len(rows) + 1                                                # nothing joins them here
-    assert len(nodes) == rails + sum(c * len(own_nodes(name)) for name, c in count.items() if name in CELLS)
+    assert connections_between_cells(top, rows) == 0
+
+
+@pytest.mark.parametrize("reach, too_close, touching", [(2, 0, 0), (1, 1, 0), (0, 0, 1)])
+def test_a_cell_that_reaches_its_side_is_noticed(reach, too_close, touching):
+    """An inverter whose output wire ends `reach` before its side, next to its own mirror image."""
+    longer = [rect("m1", 14, 20, 16 - reach, 24, "Y")] if reach < 2 else []
+    rows = [[("INV", False), ("INV", True)]]
+    top = fabric(rows, lambda name: cell_shapes(name)[1] + longer * (name == "INV"))
+    assert ({v.rule for v in drc(top)}, connections_between_cells(top, rows)) == ({"7.2"} if too_close else set(), touching)
 
 
 def test_random_rows():

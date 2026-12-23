@@ -122,6 +122,7 @@ export class Words {
       return relation === "control" ? `${which} came` : `in ${which} ${own} got its value`;
     }
     if (relation === "place") return `${own} was the place`;
+    if (relation === "index") return "it was taken from this place";
     return relation === "control" ? `${own} changed at that moment` : `${own} got this value`;
   }
 

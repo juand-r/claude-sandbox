@@ -212,9 +212,13 @@ def can_be_one(reduced, names):
     return values
 
 
-def abc_proves(path, output):
-    """The same question for one output, answered by ABC from the file that yosys wrote."""
-    commands = f"read_aiger {path}; cone {output}; strash; iprove"
+def abc_proves(path, graph, output):
+    """The same question for one output, answered by ABC from the file that yosys wrote.
+
+    The output has to be chosen by its number. Chosen by its name, this version of ABC
+    drops an inversion at the output and then answers the opposite question.
+    """
+    commands = f"read_aiger {path}; cone -O {list(graph.outputs).index(output)}; strash; iprove"
     run = subprocess.run([*NICE, "yosys-abc", "-c", commands], capture_output=True, text=True)
     if not re.search(r"^(UN)?SATISFIABLE", run.stdout, re.M):
         raise RuntimeError(f"ABC gave no answer:\n{run.stdout[-1000:]}")
@@ -299,7 +303,7 @@ def main():
               f"translated in {time.time() - start:.0f} s", flush=True)
         failed += prove(graph, options.only, lambda text: print(text, flush=True))
         if options.abc:
-            start, proved = time.time(), abc_proves(path, "wrong")
+            start, proved = time.time(), abc_proves(path, graph, "wrong")
             print(f"  ABC, all claims in one question: {'proved' if proved else 'NOT TRUE'}, {time.time() - start:.0f} s")
             failed += [] if proved else [f"{module}: ABC"]
     print(f"{'NOT TRUE: ' + ', '.join(failed) if failed else 'All claims are proved.'} {time.time() - begin:.0f} s")

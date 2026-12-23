@@ -105,3 +105,21 @@ def test_nets_make_room_for_each_other(router, tmp_path, seed):
                      for k, (segs, _) in out.items()}
     assert sum(len(p) for p in points_of_net.values()) == len(set(points))          # nothing is shared
     assert all(own[l, y, x] == FREE for l, x, y in points)
+
+
+def test_a_long_push_ends_a_fight_for_one_point(router, tmp_path):
+    """Three tracks on m3. Net 1 must cross the middle of track 10. Net 0 can leave track 10 only by taking all of
+    track 14 from net 2, which has a track of its own in reserve. If the router adds the history of a point to its
+    price instead of multiplying, pushing net 2 away stays 34 times as dear as sharing, for more rounds than it has."""
+    own = np.full((LAYERS, 30, 40), CLOSED)
+    m2, m3 = 0, 1
+    own[m3, (10, 14), 2:38] = FREE
+    own[m2, 10:15, (2, 37)] = FREE               # net 0 can go from track 10 to track 14 at both ends
+    own[m2, 5:11, 20] = FREE                     # the way of net 1 to its pin on track 10
+    own[m3, 20, 3:37] = 2                        # the reserve of net 2
+    own[m2, 14:21, (3, 36)] = 2
+    nets = {0: [[(-1, 2, 10)], [(-1, 37, 10)]], 1: [[(-1, 20, 5)], [(m3, 20, 10)]], 2: [[(-1, 3, 14)], [(-1, 36, 14)]]}
+    code, out = run(router, tmp_path, own, nets)
+    assert code == 0
+    assert [y for l, _, y, x1, _ in out[0][0] if l == m3] == [14]
+    assert [y for l, _, y, x1, _ in out[2][0] if l == m3] == [20]

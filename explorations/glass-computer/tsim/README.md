@@ -20,13 +20,13 @@ layout, this shows that the drawing is the computer.
 
 ## How to run
 
-All commands run from the project folder. The first line needs `build/gates.c` and
-`build/netlist.json`, which come from `sh hw/build.sh`.
+All commands run from the project folder. `sh hw/build.sh` comes first. It writes the circuit
+(`build/netlist.json`) and engine G (`build/gates.c`, `build/gates.json`).
 
     sh tsim/build.sh                                        engine T
     .venv/bin/python tsim/flatten.py PROGRAM.json           build/schematic.tnet and .tnet.json
     .venv/bin/python tsim/lockstep.py PROGRAM.json          20000 cycles next to engine G
-    .venv/bin/python -m pytest -q tests/tsim                all tests, about two minutes
+    .venv/bin/python -m pytest -q tests/tsim                all tests, two to four minutes
 
 PROGRAM.json is a program image as in section 7.1 of `docs/ARCHITECTURE.md`. More about
 the comparison is below, under "Next to engine G".
@@ -176,7 +176,7 @@ reading of the numbers.
 For the page this means: every event has its true cause, and its time is right within a
 factor of about two and a half. Where two signals race each other on different paths,
 silicon may see another winner. For the chip it means that the clock leaves far more time
-than is needed: the slowest half cycle we have seen takes @@CRIT ns, and it has 477 ns.
+than is needed: the slowest half cycle we have seen takes 34 ns, and it has 477 ns.
 
 ## What the model leaves out
 
@@ -340,7 +340,7 @@ Yes, in everything we ran:
 | 41 RISC-V tests and 8 other programs, the game among them (`images.py`) | schematic | 282,951 |
 | every RAM cell, random programs, single instructions in random states (`many.py @@ARGS`) | schematic | @@MANY |
 | the shortest recorded game, 1.4 seconds of play, complete | schematic | @@SHORT |
-| 192 moments of 1/64 second each, picked at random from two minutes of play | drawing | @@SAMPLE |
+| 192 moments of 1/64 second each, picked at random from two minutes of play | drawing | 3,164,928 |
 
 In each of these cycles all compared nets had the value that engine G gave them. There was
 no fight, no floating net, and no change that came too late.
@@ -351,31 +351,34 @@ with `layout/extract.py`. When the program or the layout changes, this has to be
 ### How long does a cycle take?
 
 The clock is slow, 1,048,576 cycles per second. Each half of a cycle has 477 ns. The chip
-needs far less. The longest times we have seen:
+needs far less. There are three long ways through it. These are the longest times we have
+seen on each of them:
 
-| transistors from | clock high | clock low |
-|---|---|---|
-| schematic | 27.7 ns | 8.7 ns |
-| drawing | @@HIGH ns | @@LOW ns |
+| clock | way | schematic | drawing |
+|---|---|---|---|
+| high | a branch that compares two numbers | 22.2 ns | 33.4 ns |
+| high | the lines of the RAM rise again after a read | 27.7 ns | 34.0 ns |
+| low | a load from the RAM into a register | 8.7 ns | 9.9 ns |
 
-There are three long ways through the chip.
+The branch goes through nearly the whole chip. The clock rises and the program counter changes.
+A row of the program memory closes, and its lines rise. That alone takes 15 ns, because only a
+weak transistor pulls them up. The instruction selects a register, a line of the register file
+rises, and a carry runs through the adder from bit to bit. The comparison is ready, the branch
+is taken, and the next address goes to the input of the program counter. On the drawn chip this
+chain has 97 events, one after the other.
 
-The longest way for a result goes through nearly everything, in the first half of the cycle.
-A branch compares two numbers. The clock rises, the program counter changes, a row of the
-program memory closes and its lines rise (15 ns, because only a weak transistor pulls them
-up), the instruction selects a register, a line of the register file rises, and then a carry
-runs through the adder from bit to bit. The comparison is ready, the branch is taken, and the
-next address goes to the input of the program counter. On the drawn chip this chain has 97
-events, one after the other, and takes 33.4 ns.
+The second way is no computation. After the RAM was read, its column lines have to rise again.
+A long line and a weak transistor need 18 to 19 ns for that, and everything behind the RAM
+follows.
 
-The other long wait in this half is no computation at all. After the RAM was read, its column
-lines have to rise again. A long line and a weak transistor need 18 ns for that, and the parts
-behind the RAM follow the line back. In the schematic, where the wires between the gates are
-estimated too short, this is the longest time.
+In the second half of a cycle the RAM works. A row line rises, a cell pulls its column line low,
+and the value goes through the load unit to the lines of the register file. If a single byte is
+loaded, its sign is copied to the upper bits, which takes longest.
 
-In the second half the RAM works. The longest way is a load: a row line rises, a cell pulls its
-column line low, and the value goes through the load unit to the lines of the register file.
-If a single byte is loaded, its sign is copied to the upper bits, which takes longest.
+The drawing takes longer than the schematic because the estimates in `flatten.py` are low. In the
+drawing the column lines of the RAM have 7 percent more capacitance than estimated, the nets
+between the gates 28 percent more in all, and the lines out of the program memory 80 percent
+more.
 
 `tsim/lockstep.py` with `--path` prints such a way event by event.
 

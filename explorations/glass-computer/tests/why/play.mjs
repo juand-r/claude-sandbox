@@ -56,6 +56,14 @@ export function recorded(image, run, cycles = run.cycles) {
   return history;
 }
 
+/** A game of GAMES as somebody plays it: the real one as a beginner did in a recording, who
+ *  moves pieces too far and back again, the others at random. */
+export function played(file, seconds, seed) {
+  const image = program(file);
+  if (file !== "game/blocks.pane") return playedAtRandom(image, seconds, seed);
+  return recorded(image, json("tests/runs/nudge.json"), FIRST_CYCLE + seconds * 64 * TICK_CYCLES);
+}
+
 /** The same run, cut into windows of another length. */
 export function again(history, snapshotEvery) {
   const other = new History(history.image, { snapshotEvery });

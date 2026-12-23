@@ -50,7 +50,7 @@ fun new_game():               # begins a game with an empty frame
     bag_count = 0             # so the bag is filled anew
     seed = TIME               # the moment of the key press decides which pieces will come
     wipe_screen()
-    sleep()                   # painting takes a while, so the rest has to wait a tick
+    sleep()                   # that was enough work for one tick
     paint_panel()
     next_kind = draw_piece()
     mode = PLAYING
@@ -137,7 +137,7 @@ table shapes halves = 0x00F0, 0x4444, 0x0F00, 0x2222,
 fun steer():                  # moves the falling piece, as the keys and the clock want it
     waited += 1
     if pressed & DOWN_KEY:
-        hurry = 1             # until the key is let go, or until the piece settles
+        hurry = 1             # it falls faster now, until it settles or the key is let go
     if hurry and not keys & DOWN_KEY:
         hurry = 0             # the key is no longer down
     if pressed & LEFT_KEY:
@@ -360,7 +360,8 @@ fun next_level():             # makes the pieces fall faster from now on
 # teal, 2 is amber, 3 is white and 0 is dark.
 
 const LINE = 16               # numbers in one line of the screen
-const SQUARE = 8 * LINE       # numbers from one row of squares to the next
+const SIDE = 8                # lines in a row of squares, and pixels from one to the next
+const SQUARE = SIDE * LINE    # numbers from one row of squares to the next
 const TALL = 7                # lines of a picture, the eighth line of a square stays dark
 const EMPTY = 0               # the look of an empty square
 const SHINE = 8               # the look of a square in a full row
@@ -398,10 +399,10 @@ fun paint_square(x, y, look): # paints one square of the screen
         screen[place + i * LINE] = looks[picture + i]
 
 fun paint_plate(top, bottom): # makes room for words in the middle of the frame
-    for y in top..bottom:
+    for y in top * SIDE..bottom * SIDE:
         for x in 0..COLS:
-            paint_square(x, y, EMPTY)
-    for x in 0..COLS:
+            screen[y * LINE + x] = 0
+    for x in 0..COLS:         # one line above the words and one below
         screen[top * SQUARE + x] = TEAL
         screen[bottom * SQUARE - 2 * LINE + x] = TEAL
 
@@ -503,8 +504,8 @@ const PRESS = 8               # the number of the word PRESS
 const START = 9               # the number of the word START
 
 fun paint_panel():            # paints the edge of the frame and what stands beside it
-    for i in 0..8 * ROWS:
-        screen[i * LINE + COLS] = EDGE
+    for y in 0..ROWS * SIDE:
+        screen[y * LINE + COLS] = EDGE
     paint_word(PANEL, NEXT_ROW, NEXT, TEAL)
     paint_entry(SCORE_ROW, SCORE, score)
     paint_entry(LINES_ROW, LINES, lines)
@@ -522,7 +523,7 @@ fun paint_word(x, y, word, colour):          # paints a word of five letters
         paint_letter(x + i, y, letter, colour)
 
 fun paint_number(y, number):  # paints a number beside the frame, the last digit first
-    x = LAST
+    x = LAST                  # the last digit stands at the edge of the screen
     paint_letter(x, y, number % 10, WHITE)
     while number > 9:
         number = number / 10  # what is left without the last digit

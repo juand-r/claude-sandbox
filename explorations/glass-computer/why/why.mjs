@@ -25,7 +25,7 @@ export { checkStep } from "./check.mjs";
 export { History, presses } from "./history.mjs";
 export { screenOf } from "./moment.mjs";
 
-const MOST_STEPS = 7;                            // a longer way to a key press is not told
+const MOST_STEPS = 8;                            // a longer way to a key press is not told
 const LIMIT = 24;                                // nor one that costs more than this (search.mjs has the prices)
 const MOST_PRESSES = 24;                         // so many of the key presses before the store are tried out, and before the question
 const NEAR = 3;                                  // others may cost so much more than the cheapest way
@@ -179,14 +179,15 @@ class Explanation {
    *  have been enough. */
   mainWay(store, links) {
     const isKey = ({ kind }) => kind === "key", pressOf = way => way.link.node.press, changed = this.graph.cycle(store);
+    const isShort = way => new Steps(this.history, this.causes).along(store, linksOf(way)).length <= MOST_STEPS;
     const search = new Search(this.causes, links), cheapest = search.to(isCause) ?? search.to(isEnd);
     if (this.isInWork) return { way: search.to(isKey, LIMIT) ?? cheapest, isNeeded: null, either: null };
     const earlier = this.causes.presses.filter(p => p.down < changed).slice(-MOST_PRESSES).reverse();
     const needed = earlier.find(press => this.isNeeded([press])), way = needed && search.to(node => isKey(node) && node.press === needed, LIMIT);
-    if (way && new Steps(this.history, this.causes).along(store, linksOf(way)).length <= MOST_STEPS) return { way, isNeeded: true, either: null };
+    if (way && isShort(way)) return { way, isNeeded: true, either: null };
     // Others that are close.
     const ways = search.all(isKey, cheapest.cost + NEAR).sort((a, b) => pressOf(b).down - pressOf(a).down);
-    const other = ways.find(way => this.isNeeded([pressOf(way)]));
+    const other = ways.find(way => isShort(way) && this.isNeeded([pressOf(way)]));
     if (other) return { way: other, isNeeded: true, either: null };
     const pair = this.eitherOf(ways.slice(0, MOST_IN_PAIRS));
     return pair ? { way: pair[0], isNeeded: false, either: pressOf(pair[1]) } : { way: cheapest, isNeeded: isKey(cheapest.link.node) ? false : null, either: null };

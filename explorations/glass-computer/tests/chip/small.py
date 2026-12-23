@@ -28,7 +28,8 @@ FILLED = 24                            # words of each bank that have ones in th
 
 def netlist():
     """The stand-in with 8 bits. The memories have 32. Their pins for bits 8 to 31 lead nowhere: each
-    has a net of its own."""
+    has a net of its own. Only the read lines of the RAM get their loads, as in the real chip: without
+    them, the read paths of two words would be one stack from ground to ground."""
     n = standin.netlist(bits=BITS, regs=3, banks=BANKS, ram_words=RAM_WORDS)
     for m in n["macros"]:
         few = m["pins"]
@@ -42,7 +43,9 @@ def netlist():
         for pin in order:
             if pin not in few:
                 few[pin] = len(n["nets"])
-                n["nets"].append(f"{m['name']}.{pin}")
+                n["nets"].append(f"{m['name']}.{pin}.open")
+                if pin.startswith("rdl["):
+                    n["cells"].append([f"memctl.open_{pin}", "LOAD", [few[pin]], "memctl", -1])
             m["pins"][pin] = few[pin]
     return n
 
