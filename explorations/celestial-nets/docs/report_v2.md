@@ -227,14 +227,22 @@ minibatch. Before the first step of each run, the two gradients are compared on 
 and the difference is logged; all evaluations fly in double precision.
 
 The echo stores only the launch and the final state, so its memory does not grow with the number
-of steps. Backpropagation stores every step. One consequence: my first training script compared
-the two gradients on a full batch of 128 digits, backpropagation stored 7.4 GB, and the operating
-system stopped the run. %%MEMORY%%
+of steps. Backpropagation stores every step. For one gradient on four windows of the writer (290
+bodies), I measured how much the peak memory of the process grew:
+
+| Steps of the flight | 8 | 16 | 32 | 64 | 128 |
+|---|---|---|---|---|---|
+| Backpropagation (MB) | {{echo_memory.autograd.8:.0f}} | {{echo_memory.autograd.16:.0f}} | {{echo_memory.autograd.32:.0f}} | {{echo_memory.autograd.64:.0f}} | {{echo_memory.autograd.128:.0f}} |
+| Echo (MB) | {{echo_memory.echo.8:.1f}} | {{echo_memory.echo.16:.1f}} | {{echo_memory.echo.32:.1f}} | {{echo_memory.echo.64:.1f}} | {{echo_memory.echo.128:.1f}} |
+
+I met the difference in practice. My first training script compared the two gradients on a full
+batch of 128 digits; with backpropagation the process needed 7.4 GB, and the operating system
+stopped the run.
 
 ## 3.4 What the echo needs, and what remains digital
 
 The echo needs a Hamiltonian system: forces that come from a potential energy, pulls that act
-in both directions, positive masses, a fixed time step and no friction. Two consequences shaped
+in both directions, positive masses, a fixed time step and no friction. Three consequences shaped
 the machines.
 
 First, the language model must be a closed system. A causal language model, in which earlier
@@ -251,6 +259,16 @@ stars must pull on the heavy bodies, however slightly. A reviewer measured the r
 the echo's gradient for the heavy bodies' launch positions: 3e-8 with stars of mass 0.01, 6e-4
 with mass 1e-6, and more than 100% with mass 1e-10. A body that cannot pull cannot send the
 error back.
+
+Third, the flight must not be too sensitive. The echo measures a slope by sending back a small
+disturbance. If the flight amplifies small disturbances strongly, as flights with close encounters
+do, the disturbance does not stay small, and the measured difference is no longer the slope. The
+echo then returns a wrong gradient without any other sign of trouble. In the review, a system of six
+bodies with strong encounters gave a relative error of 3e-6 after 4 time units, 1e-3 after 6, and
+28% after 9. This is not only a danger on paper: it is how my first long training run of the writer
+failed (Section 6.3). In two-echo mode there is a check that costs no extra flight. The two arrivals
+lie on opposite sides of the launch, so their mean must return to the launch state; how far it
+misses shows how nonlinear the flight was. The training script logs this number.
 
 Three parts of training remain digital. The error signal at the end (a softmax derivative over
 ten or 65 numbers, or the difference between two pictures) is computed, not flown. So is the
@@ -466,6 +484,74 @@ bodies but not each other, to save time. The moons are light, but there were 260
 the total mass at the start, and in the review switching their mutual pulls on changed the predicted
 character in 85% of 80 windows of a pilot trained without them. The present writer includes every pair.
 
-## 6.3 Results
+%%WRITER_MASSES%%
+
+## 6.4 Results
 
 %%WRITER_RESULTS%%
+
+# 7. Related work
+
+%%RELATED%%
+
+# 8. Limitations
+
+**These are simulations.** Nothing here was built. The machines run on a program that integrates
+Newton's equations, and the check at a quarter of the step shows only that the program follows the
+equations closely enough for the answers not to depend on it.
+
+**The systems are idealised.** Gravity is softened at a length of the order of a pixel, which real
+point masses do not do; extended clouds would. The reader's pixels are pinned in place. A real
+digit made of masses would collapse under its own pull, and the reader would then fail (Section
+4.3). The reader's moons and the painter's stars do not attract each other. Only the writer is a
+complete system in which every body attracts every other.
+
+**Some arithmetic happens outside the flight.** Before the flight, trained numbers are looked up
+and added, and the brightness of a pixel or a random number is multiplied by a trained number.
+After the flight, heights are averaged over each swarm, and the painter's photograph adds up the
+light of the stars and saturates. For the painter this is not small: computing the photograph
+takes longer than the flight (0.27 against 0.06 milliseconds per picture in the review). A camera
+would do this for free; the program does not.
+
+**Part of the training is digital.** The flights and the gradients are gravitational. The error
+signal, the division by its size, and the Adam update are computed (Section 3.4).
+
+**The models are small, and ordinary networks do better.** A convolutional network with about a
+third of the reader's trained numbers reads digits better, and a neural network with as many trained numbers as
+the writer predicts text better. I make no claim that gravity is a good substitute for either.
+
+**Few repetitions.** %%SEEDS%%
+
+**Validation text is also the test text.** The writer has no separate test set. Its settings were chosen on
+4,000 positions of the validation text, and the final number is computed on all of it. The tables
+it is compared with use the same text in the same way.
+
+# Appendix A. Reproduction
+
+**Environment.** Python 3.13.18 with PyTorch 2.16.0 (processor only), NumPy 2.5.5, SciPy 1.18.1 and
+Matplotlib 3.11.2 (`requirements.txt`), gcc 13.3, on a virtual machine with four processor cores
+(Intel Xeon, 2.1 GHz) and 16 GB of memory. The data sets are downloaded and cached by
+`orrery/data.py`.
+
+**Code.** The flight and the echo are in `orrery/flight.py`, the C simulator in `orrery/nbody.c`, the
+three machines in `orrery/machines.py`, their training in `experiments/train_machine.py`, and the XOR
+machine in `examples/xor.py`. The C simulator needs Linux on an x86 processor and a C compiler; the
+option `engine="torch"` of `fly` works everywhere, more slowly.
+
+**Main runs.** %%COMMANDS%%
+
+**Analyses.** `experiments/take_apart.py` (Sections 4.3, 5.4 and 6.4), `experiments/step_check.py`
+(Section 6.2), `experiments/echo_memory.py` (Section 3.3), `experiments/figures.py` (all figures).
+The numbers in this report are filled in from the files these programs write to `results/`, by
+`docs/fill.py`, except where the text says that a number comes from the review.
+
+**The review.** Before the main runs, four automated reviewers examined the mathematics, the C
+simulator, the machines against the rule of Section 1, and the training protocol, and four more tried to
+refute their findings. They reported 46 defects, of which 9 were refuted. The two that mattered most
+are described in Section 6.2.
+
+**Page.** `web/build.py` builds the interactive page from the trained machines, and
+`web/verify_page.py` checks that the page computes the same answers as the Python code.
+
+**Lab notebook.** `NOTES.md` records every run, decision and correction in time order, including the
+mistakes.

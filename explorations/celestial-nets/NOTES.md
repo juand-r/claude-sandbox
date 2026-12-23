@@ -794,3 +794,66 @@ Plan: build this ("closed LM") after the current build workflow; extend the echo
 - The core review is complete (4 reviewers, 4 skeptics). Of 46 reported defects the skeptics refuted
   9, all of them about cases that cannot occur here or statements that are not false. The fix list is
   being applied by a separate workflow (wf_2204ae33-f8b).
+
+## 07:10 UTC: capped writer holds; painter is blurred; next pilots queued
+
+- Writer with every mass kept at or below 1, 20,000-step schedule, validation on 4,000 positions
+  (training step / quarter step): learning rate 0.03: 2.377, 2.275, 2.240, 2.242 / 2.247 at steps 500,
+  1,000, 1,500, 2,000. Learning rate 0.1: 2.488, 2.476 at 500 and 1,000, stopped there. The echo
+  differs from backpropagation by 1 to 3% (0.03) and 4 to 6% (0.1). Launch speeds still rise (3.3 rms).
+- A cap of 4 instead of 1 is being tried at learning rate 0.03 (snapshots/writer_cap4).
+- Memory for one gradient on four windows of the writer: backpropagation 86 MB at 8 steps, 1,510 MB at
+  128; echo at most 0.25 MB at any length (results/echo_memory).
+- Step-size check repeated with my own script: first writer 2.758 at its own step, 3.215 with 64
+  steps; its answer agrees with the resolved flight in 23% of cases. Present setting: 2.305 and
+  2.304, 96% (results/writer_pilot_first, writer_pilot_present).
+- Painter at step 2,145 of 4,290: all classes recognisable, but blurred (28% of pixels are grey, 9% in
+  real digits). Guess: each digit is matched to the nearest of only 16 launches. Test: all digits of
+  a class in a batch share one pool of 200 launches (same number of flights). Queued after the
+  reader (snapshots/painter_pool, pilots_b.sh).
+- Writer pilots queued after the painter (pilots_a.sh): 2,000 steps with complete decay; base,
+  6 moons per character, twice the flight time, 16 bodies per character.
+
+## 07:17 UTC: the single-precision echo used too small an error signal
+
+- The echo's error in the capped writer grew from 1.4% to 5% between steps 500 and 3,000. In double
+  precision two echoes agree with backpropagation to 7e-8 on the same checkpoint, so the flights are
+  healthy and the error is rounding in single precision (scratch diag/echo_error.py).
+- Relative error of the launch and mass gradients, two echoes, single precision, against the size of
+  the error signal in units of the present one (diag/signal_size.py; 8 examples each):
+
+  | size | writer, step 3,000 | writer, untrained | reader, step 1,500 | painter, step 2,600 |
+  |---|---|---|---|---|
+  | 1 | 4.9% | 1.2% | 0.05% | 23% |
+  | 4 | 1.2% | 0.30% | 0.13% | 6.9% |
+  | 8 | 0.6% | 0.17% | 0.12% | 4.4% |
+  | 16 | 1.1% | 0.13% | 0.48% | 2.0% |
+  | 32 | not measured | 0.39% | 1.9% | 1.4% |
+
+- Decision: 16 for two echoes in single precision. Double precision and one echo stay as they are
+  (one echo: the reader's error is 2.1% at the present size, its best).
+- painter_main is training with the old size, so its flight gradients carry an error of about 23%.
+  The logged agreement (0.2%) hid this, because three camera numbers dominate the gradient's norm.
+  The protocol reviewer had pointed this out. The final painter is to be trained with the new size.
+- cap_lr03 reached 2.189 at step 3,000 (quarter step 2.194). Cap 4: 2.374, 2.265, 2.217 at steps
+  500, 1,000, 1,500, against 2.377, 2.275, 2.240 with cap 1.
+
+## 07:20 UTC: launch speeds drift; what the writer has learned about old characters
+
+- cap_lr03 at step 3,500: 2.205 at the training step, 2.220 at a quarter step; the gap jumped from
+  0.005 to 0.015 while launch speeds rose to 3.8 (rms). Stopped at about step 3,900 (log in
+  results/writer_cap1_lr03); cap4_lr03 continues as the long-run test.
+- Bodies of the checkpoint at step 3,500 (scratch diag/speeds.py, 200 windows), newest slot first:
+  mass per slot 6.4 5.4 3.6 2.4 1.3, then 0.8 to 1.0 for all older ones (0.8 at the start); launch
+  distance 1.8 for the newest, 4 to 7 for the oldest; launch speed 2.6 for the newest, 4 to 6 for
+  the older ones. The writer has put its mass into the newest characters.
+- Guess: the speeds of the old slots are drift. Adam gives every number an update of about the size
+  of the learning rate, so numbers whose gradient is mostly noise make a random walk. Test: pilot
+  a_decay, decoupled weight decay 0.1 on launch velocities only, against a_base without it.
+- Pilots (2,000 steps, complete cosine decay, learning rate 0.03, cap 1, larger error signal; code
+  scratch snapshots/writer_sig): a_base, a_decay now; a_moons6 (6 moons of 0.0033 per character),
+  a_K16 (16 bodies of 0.05 per character), a_long (twice the flight time) after the painter.
+
+## 07:23 UTC: paused at the user's request
+
+All trainings and agents stopped. State, checkpoints, unmerged code and next steps: wip/README.md.

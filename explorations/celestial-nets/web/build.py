@@ -3,7 +3,8 @@
 One HTML part and one script per section, so that each can be edited on its own. The data are
 put in place of the markers /*..._JSON*/: the exports of the machines (experiments/
 export_machine.py; the XOR machine is results/xor), the first test image of each digit, and
-small digits for the section that learns in the browser.
+small digits for the section that learns in the browser. The numbers of the comparison tables come
+from results/ through docs/fill.py.
 
   python web/build.py --reader reader_main --painter painter_main --writer writer_main
 """
@@ -17,7 +18,8 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path[:0] = [str(ROOT), str(ROOT / "docs")]
+from fill import fill
 from orrery.data import load_mnist
 
 PARTS = ROOT / "web" / "parts"
@@ -64,7 +66,7 @@ def main():
         p.add_argument(f"--{k}", required=True, help="name of a run in the results directory")
     p.add_argument("--xor", default="xor")
     p.add_argument("--results", type=Path, default=ROOT / "results")
-    p.add_argument("--tables", type=Path, default=ROOT / "web" / "tables.json", help="rows of the comparison tables")
+    p.add_argument("--no_tables", action="store_true", help="leave out the comparison tables (web/tables.json)")
     p.add_argument("--out", type=Path, default=ROOT / "web" / "index.html")
     args = p.parse_args()
     x, y, xte, yte = load_mnist("mnist")
@@ -76,7 +78,7 @@ def main():
         assert machine["machine"] == k, (k, machine["machine"])
         machine.pop("reference")
         data[k.upper()] = machine
-    tables = json.loads(args.tables.read_text()) if args.tables.exists() else []
+    tables = [] if args.no_tables else json.loads(fill((ROOT / "web" / "tables.json").read_text()))
     page = "".join((PARTS / f"{n}.html").read_text() for n in HTML_PARTS)
     page = page.replace("%%TABLES%%", "".join(table(**t) for t in tables))
     page = page.replace("%%TITLE%%", TITLE).replace("%%SEARCH%%", html.escape(SEARCH)).replace("%%LEDE%%", html.escape(LEDE, quote=False))

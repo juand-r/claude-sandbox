@@ -1,0 +1,36 @@
+diff -ruN '--exclude=__pycache__' '--exclude=_build' '--exclude=results' '--exclude=logs' '--exclude=data' '--exclude=docs' '--exclude=.pytest_cache' /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/experiments/train_machine.py /tmp/claude-0/s/090941981747/scratchpad/snapshots/painter_pool/experiments/train_machine.py
+--- /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/experiments/train_machine.py	2026-12-23 06:50:15.949169396 +0000
++++ /tmp/claude-0/s/090941981747/scratchpad/snapshots/painter_pool/experiments/train_machine.py	2026-12-23 07:10:23.530814694 +0000
+@@ -78,6 +78,7 @@
+     p.add_argument("--heavy", type=int, default=None, help="painter: number of heavy bodies")
+     p.add_argument("--objective", default="launches", choices=["launches", "nearest"], help="painter: see PainterTask")
+     p.add_argument("--candidates", type=int, default=16, help="painter: random launches per real digit")
++    p.add_argument("--pool", type=int, default=0, help="painter, nearest: launches per class shared by the batch")
+     p.add_argument("--moves", type=int, default=1, help="painter: corrections of a guessed launch per visit")
+     p.add_argument("--n_eval", type=int, default=2000, help="painter: samples in the final evaluation")
+     p.add_argument("--window", type=int, default=None, help="writer: characters of history")
+@@ -224,10 +225,24 @@
+         best = d.argmin(1)
+         return xi[torch.arange(B), best], d.min(1).values.mean().item(), d.mean().item()
+ 
++    def nearest_in_pool(self, machine, x, y, xi):
++        """As nearest(), but all images of a class choose among the same launches, xi (classes, m,
++        2, K, 3): m candidates for each image at the price of classes * m flights in all."""
++        C, m = xi.shape[:2]
++        pics = torch.cat([machine(r, n) for r, n in zip(torch.arange(C).repeat_interleave(m).split(EVAL_BATCH),
++                                                        xi.flatten(0, 1).split(EVAL_BATCH))]).view(C, m, -1)
++        d = ((x.flatten(1)[:, None] - pics[y]) ** 2).mean(-1)               # (images, m)
++        return xi[y, d.argmin(1)], d.mean().item()
++
+     def loss(self, machine, step):
+         a, g = self.args, step_generator(self.args, step)
+         idx = epoch_batch(a, len(self.xtr), step)
+         x, y = self.xtr[idx], self.ytr[idx]
++        if a.pool:
++            xi = machine.draw_noise(10 * a.pool, g).unflatten(0, (10, a.pool))
++            with flights_only(machine):
++                xi, average = self.nearest_in_pool(machine, x, y, xi)
++            return F.mse_loss(machine(y, xi), x), {"average_sample_mse": average}
+         first_visit = step <= len(self.xtr) // a.batch
+         if a.objective == "nearest" or first_visit:
+             xi = machine.draw_noise(a.batch * a.candidates, g).unflatten(0, (a.batch, a.candidates))

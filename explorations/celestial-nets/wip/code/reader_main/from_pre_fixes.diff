@@ -1,0 +1,165 @@
+diff -ruN '--exclude=__pycache__' '--exclude=_build' '--exclude=results' '--exclude=logs' '--exclude=data' '--exclude=docs' '--exclude=.pytest_cache' /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/experiments/train_machine.py /tmp/claude-0/s/090941981747/scratchpad/snapshots/reader_main/experiments/train_machine.py
+--- /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/experiments/train_machine.py	2026-12-23 06:50:15.949169396 +0000
++++ /tmp/claude-0/s/090941981747/scratchpad/snapshots/reader_main/experiments/train_machine.py	2026-12-23 06:38:54.172981621 +0000
+@@ -46,7 +46,6 @@
+ from ckpt import save_ckpt, load_ckpt, open_log
+ 
+ RESULTS = ROOT / "results"
+-STEP_TOLERANCE = 0.02        # nats or accuracy: a larger change at a 4x finer step is reported loudly
+ CHECK_BATCH = 8              # examples in the comparison of the two gradients before step 1
+ EVAL_BATCH = 500             # flights per forward pass in evaluations
+ PRECISION = {"single": torch.float32, "double": torch.float64}
+@@ -284,12 +283,6 @@
+         from train_flightgen import evaluate
+         metrics, grid = evaluate(machine, self.xte, self.yte, self.args.n_eval, self.args.dataset)
+         np.save(out / "samples_grid.npy", grid)
+-        # the same launches photographed after a flight with a 4x finer time step
+-        y = torch.arange(EVAL_BATCH) % len(machine.Q)
+-        xi = machine.draw_launch(y, torch.Generator().manual_seed(54321))
+-        coarse, fine = machine(y, xi), machine(y, xi, **finer(machine))
+-        metrics["rms_pixel_change_dt_over_4"] = (coarse - fine).square().mean().sqrt().item()
+-        metrics["rms_pixel_contrast"] = coarse.std().item()
+         return metrics
+ 
+ 
+@@ -334,11 +327,8 @@
+     def validate(self, machine):
+         g = torch.Generator().manual_seed(12345)
+         ends = torch.randint(self.window, len(self.val), (self.N_MONITOR,), generator=g)
+-        coarse, fine = self.average_loss(machine, ends), self.average_loss(machine, ends, **finer(machine))
+-        if abs(fine - coarse) > STEP_TOLERANCE:
+-            print(f"STEP WARNING: validation loss {coarse:.4f} at the training step, {fine:.4f} at a 4x finer step",
+-                  flush=True)
+-        return {"val_loss_monitor": coarse, "val_loss_monitor_fine": fine}
++        return {"val_loss_monitor": self.average_loss(machine, ends),
++                "val_loss_monitor_fine": self.average_loss(machine, ends, **finer(machine))}
+ 
+     def finish(self, machine, out):
+         every = torch.arange(self.window, len(self.val))
+diff -ruN '--exclude=__pycache__' '--exclude=_build' '--exclude=results' '--exclude=logs' '--exclude=data' '--exclude=docs' '--exclude=.pytest_cache' /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/orrery/flight.py /tmp/claude-0/s/090941981747/scratchpad/snapshots/reader_main/orrery/flight.py
+--- /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/orrery/flight.py	2026-12-23 06:50:15.948862546 +0000
++++ /tmp/claude-0/s/090941981747/scratchpad/snapshots/reader_main/orrery/flight.py	2026-12-23 06:38:54.172732592 +0000
+@@ -2,11 +2,10 @@
+ 
+ Every machine that follows the project's inference rule is three things:
+   launch    the input and the trained numbers set the initial positions, velocities and masses
+-            (look-ups, additions, and scaling of the input)
+   flight    all bodies move under gravity for a fixed time: fly() below
+-  read-out  the final state is observed (the mean height of a swarm, a photograph)
+-Everything that depends on how the input and the trained numbers interact happens in fly().
+-It is differentiable in two ways that give the same gradients (tests/test_flight.py):
++  read-out  the answer is looked up in the final state (the highest moon, a photograph)
++fly() is the only place where anything is computed. It is differentiable in two ways that
++give the same gradients (tests/test_flight.py):
+   grad="autograd"  backpropagation through every leapfrog step
+   grad="echo"      two more flights of the same system, started from the time-reversed final
+                    state with a small error signal added (derivation: orrery/echo.py)
+diff -ruN '--exclude=__pycache__' '--exclude=_build' '--exclude=results' '--exclude=logs' '--exclude=data' '--exclude=docs' '--exclude=.pytest_cache' /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/orrery/flight_gen.py /tmp/claude-0/s/090941981747/scratchpad/snapshots/reader_main/orrery/flight_gen.py
+--- /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/orrery/flight_gen.py	2026-12-23 06:50:15.949076616 +0000
++++ /tmp/claude-0/s/090941981747/scratchpad/snapshots/reader_main/orrery/flight_gen.py	2026-12-23 06:38:54.172903412 +0000
+@@ -15,9 +15,7 @@
+     (cross_accel); the stars feel only the heavy bodies and do not pull on anything.
+   * Read-out: the photograph of the stars' final positions (orrery.newtonian_flow.photograph,
+     the same function NewtonianFlow uses): Gaussian spots of width s, dimmed by the distance
+-    from the plane z = 0 as if lit by a sheet of light of thickness s_z (called depth of field
+-    in the code's argument names, which is a misnomer: the spot does not widen), saturating
+-    exposure with brightness b.
++    from the focal plane z = 0 (depth of field s_z), saturating exposure with brightness b.
+     The heavy bodies are not photographed.
+ 
+ So the noise acts only through gravity: it moves the heavy bodies, which bend the stars'
+@@ -63,8 +61,7 @@
+ 
+     Measured on 1 thread with 128 stars: about 14 times faster than photograph; agrees with it
+     to 4e-14 in float64 and 2e-5 in float32 (photograph's |a|^2 + |b|^2 - 2 a.b distances lose a
+-    few digits in float32). FlightGenerator uses it only to rank IMLE candidates during training;
+-    DigitPainter (orrery/machines.py) uses it for its output. FlightGenerator's
++    few digits in float32). Used only to rank IMLE candidates during training; the model's
+     output (forward, sample) always uses photograph.
+     """
+     xs, ys = sites[:side, 0], sites[::side, 1]          # x of the columns, y of the rows
+diff -ruN '--exclude=__pycache__' '--exclude=_build' '--exclude=results' '--exclude=logs' '--exclude=data' '--exclude=docs' '--exclude=.pytest_cache' /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/orrery/machines.py /tmp/claude-0/s/090941981747/scratchpad/snapshots/reader_main/orrery/machines.py
+--- /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/orrery/machines.py	2026-12-23 06:50:15.949100884 +0000
++++ /tmp/claude-0/s/090941981747/scratchpad/snapshots/reader_main/orrery/machines.py	2026-12-23 06:38:54.172930811 +0000
+@@ -6,27 +6,20 @@
+   DigitReader   pinned masses: the image's ink  10 swarms of light moons      the class whose swarm's
+                                                 fall through the image        centre of mass ends highest
+   DigitPainter  the class picks the launch      a few heavy bodies deflect    a photograph of the stars
+-                state, chance nudges the        a field of light stars        lit by a sheet of light
++                state, chance nudges the        a field of light stars
+                 heavy bodies
+   TextWriter    each of the last characters     constellations, hidden        the character whose swarm's
+-                launches a constellation        bodies and moons: every body  centre of mass ends highest
+-                                                attracts every other body
++                launches a constellation        bodies and moons all attract  centre of mass ends highest
++                                                one another
+ 
+-Before the flight, trained numbers are looked up and added, and the input is scaled: the
+-reader multiplies each pixel's brightness by one mass-to-light ratio, the painter multiplies
+-its noise by one width per heavy body and axis. Masses are exponentials of trained numbers,
+-to keep them positive. Everything that depends on how the input and the trained numbers
+-interact happens in the flight. After it, the final state is observed: the mean height of
+-each swarm, or a photograph. The reader's pixels are pinned (an external field), so the reader
+-is not a closed system; the painter and the writer are. All pulls are mutual, so every machine
+-can be trained by the echo: set machine.grad = "echo" (default "autograd").
++The launch maps only look up trained numbers and add them (character's shape + its slot's
++launch point); masses are exponentials of trained numbers, to keep them positive. Nothing
++computes between the launch and the read-out except gravity. All pulls are mutual, so every
++machine can be trained by the echo: set machine.grad = "echo" (default "autograd").
+ 
+ Reading a swarm: score = kappa * (mean height z of the swarm's moons), i.e. the height of its
+-centre of mass (the moons of a machine have equal masses). The highest swarm is the answer for
+-any kappa > 0, so for the reader, and for the writer at temperature 0, kappa only sets the unit
+-in which heights are measured for the training loss. For the writer's sampled text and for its
+-loss in nats per character, kappa is one trained number of the reading: it sets the size of the
+-reading noise relative to the heights (TextWriter.generate).
++centre of mass (the moons of a machine have equal masses). kappa only sets the unit in which
++heights are measured for the training loss; the highest swarm is the answer for any kappa > 0.
+ """
+ import math
+ 
+@@ -95,8 +88,6 @@
+     def ink(self, img):
+         """The image as pinned masses. Blank pixels exert no force and are left out."""
+         light = img.reshape(img.shape[0], -1)
+-        if bool((light < 0).any()):
+-            raise ValueError("pixels must be >= 0: a negative pixel would be a negative, repelling mass")
+         k = max(int((light > 0).sum(1).max()), 1)
+         vals, idx = light.topk(k, dim=1)
+         return self.sites[idx], vals * self.log_upsilon.exp()
+@@ -118,11 +109,7 @@
+     distribution with mean 0 and variance 1 or, after set_launch_distribution, from one normal
+     distribution per class. Stars launch from Q[c], V[c] without any chance.
+     The stars are light but not massless: their pull on the heavy bodies is what lets the echo
+-    measure the gradient of the heavy bodies' launch state and masses.
+-    The photograph (flight_gen.photograph_separable): each star lit by a sheet of light around
+-    the plane z = 0, with a Gaussian profile of thickness s_z, leaves a Gaussian spot of width s;
+-    the film saturates as 1 - exp(-b * light). b, s and s_z are three trained numbers shared by
+-    all classes and stars; they act after the flight."""
++    measure the gradient of the heavy bodies' launch state and masses."""
+ 
+     def __init__(self, side=28, n_classes=10, stars=128, heavy=8, n_steps=30, dt=0.1, eps=1.0,
+                  digit_half_width=10.0, height=2.0, heavy_mass=6.0, star_mass=0.01, sigma_q=1.0,
+@@ -181,7 +168,7 @@
+ 
+     def draw_launch(self, y, generator=None):
+         """Random launch numbers xi for the classes y, (B, 2, heavy, 3)."""
+-        z = self.draw_noise(len(y), generator).flatten(1).to(self.noise_scale.dtype)
++        z = self.draw_noise(len(y), generator).flatten(1)
+         return (self.noise_mean[y] + (self.noise_scale[y] @ z.unsqueeze(-1)).squeeze(-1)).view(-1, *self.noise_shape)
+ 
+     @torch.no_grad()
+diff -ruN '--exclude=__pycache__' '--exclude=_build' '--exclude=results' '--exclude=logs' '--exclude=data' '--exclude=docs' '--exclude=.pytest_cache' /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/sweep.sh /tmp/claude-0/s/090941981747/scratchpad/snapshots/reader_main/sweep.sh
+--- /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/sweep.sh	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/claude-0/s/090941981747/scratchpad/snapshots/reader_main/sweep.sh	2026-12-23 06:38:54.174004432 +0000
+@@ -0,0 +1,10 @@
++#!/bin/bash
++# pilots with the development copy, one after another at low priority: sweep.sh <name|options> ...
++cd /tmp/claude-0/s/090941981747/scratchpad/dev
++export OMP_WAIT_POLICY=passive
++for cfg in "$@"; do
++  name="${cfg%%|*}"; opts="${cfg#*|}"
++  mkdir -p "results/$name" && sha256sum orrery/*.py orrery/nbody.c experiments/*.py > "results/$name/code.sha256"
++  nice -n 5 /home/user/claude-sandbox/explorations/celestial-nets/.venv/bin/python experiments/train_machine.py --name "$name" $opts > "logs/$name.log" 2>&1
++  echo "$(date -u +%H:%M) $name exit $?" >> logs/done.txt
++done

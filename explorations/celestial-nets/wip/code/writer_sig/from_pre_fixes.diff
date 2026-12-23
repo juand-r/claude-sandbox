@@ -1,0 +1,158 @@
+diff -ruN '--exclude=__pycache__' '--exclude=_build' '--exclude=results' '--exclude=logs' '--exclude=data' '--exclude=docs' '--exclude=.pytest_cache' /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/experiments/echo_memory.py /tmp/claude-0/s/090941981747/scratchpad/snapshots/writer_sig/experiments/echo_memory.py
+--- /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/experiments/echo_memory.py	1970-01-01 00:00:00.000000000 +0000
++++ /tmp/claude-0/s/090941981747/scratchpad/snapshots/writer_sig/experiments/echo_memory.py	2026-12-23 07:16:55.389999793 +0000
+@@ -0,0 +1,47 @@
++"""Memory needed for one gradient, by backpropagation and by the echo, as the flight gets longer.
++
++Each setting runs in its own process, which reports how much its peak memory grew while it
++computed one gradient for BATCH windows of a freshly built writer (290 bodies). The flight time
++is fixed, so more steps means smaller steps. Writes results/echo_memory/final.json.
++
++  python experiments/echo_memory.py
++"""
++import json
++import resource
++import subprocess
++import sys
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parent.parent
++BATCH, FLIGHT_TIME, STEPS = 4, 1.0, (8, 16, 32, 64, 128)
++
++
++def measure(grad, n_steps):
++    import torch
++    sys.path.insert(0, str(ROOT))
++    from orrery.machines import TextWriter
++    torch.set_num_threads(1)
++    idx = torch.randint(65, (BATCH, 16), generator=torch.Generator().manual_seed(0))
++
++    def gradient(n_steps):
++        machine = TextWriter(65, moons=2, own_shapes=16, n_steps=n_steps, dt=FLIGHT_TIME / n_steps, grad=grad)
++        machine(idx).square().sum().backward()
++
++    gradient(1)                                            # loads the libraries, warms up the allocator
++    peak = lambda: resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024
++    before = peak()
++    gradient(n_steps)
++    print(peak() - before)
++
++
++if __name__ == "__main__":
++    if len(sys.argv) == 3:
++        measure(sys.argv[1], int(sys.argv[2]))
++        sys.exit()
++    out = {"batch": BATCH, "bodies": 290, "unit": "MB of growth of the peak memory",
++           **{grad: {n: float(subprocess.run([sys.executable, __file__, grad, str(n)], check=True, capture_output=True,
++                                             text=True).stdout) for n in STEPS} for grad in ("autograd", "echo")}}
++    path = ROOT / "results" / "echo_memory" / "final.json"
++    path.parent.mkdir(parents=True, exist_ok=True)
++    path.write_text(json.dumps(out, indent=2))
++    print(json.dumps(out, indent=2))
+diff -ruN '--exclude=__pycache__' '--exclude=_build' '--exclude=results' '--exclude=logs' '--exclude=data' '--exclude=docs' '--exclude=.pytest_cache' /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/experiments/train_machine.py /tmp/claude-0/s/090941981747/scratchpad/snapshots/writer_sig/experiments/train_machine.py
+--- /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/experiments/train_machine.py	2026-12-23 06:50:15.949169396 +0000
++++ /tmp/claude-0/s/090941981747/scratchpad/snapshots/writer_sig/experiments/train_machine.py	2026-12-23 07:19:16.945523706 +0000
+@@ -49,6 +49,7 @@
+ STEP_TOLERANCE = 0.02        # nats or accuracy: a larger change at a 4x finer step is reported loudly
+ CHECK_BATCH = 8              # examples in the comparison of the two gradients before step 1
+ EVAL_BATCH = 500             # flights per forward pass in evaluations
++VELOCITIES = ("V", "U", "W", "Hv", "v0")          # names of the machines' launch velocities
+ PRECISION = {"single": torch.float32, "double": torch.float64}
+ SAMPLE_PROMPT, SAMPLE_CHARS, SAMPLE_TEMPERATURE = "ROMEO:", 600, 0.8
+ 
+@@ -65,6 +66,7 @@
+     p.add_argument("--optimizer", default="adam", choices=["adam", "plain"],
+                    help="plain: gradient descent, every launch number moves by -lr times its gradient")
+     p.add_argument("--lr", type=float, default=0.03, help="positions and velocities")
++    p.add_argument("--speed_decay", type=float, default=0.0, help="decoupled weight decay of the launch velocities")
+     p.add_argument("--lr_log", type=float, default=0.01, help="logarithms: masses, noise scales, units")
+     p.add_argument("--warmup", type=int, default=100)
+     p.add_argument("--clip", type=float, default=1.0)
+@@ -338,7 +340,11 @@
+         if abs(fine - coarse) > STEP_TOLERANCE:
+             print(f"STEP WARNING: validation loss {coarse:.4f} at the training step, {fine:.4f} at a 4x finer step",
+                   flush=True)
+-        return {"val_loss_monitor": coarse, "val_loss_monitor_fine": fine}
++        with torch.enable_grad():
++            agreement = gradient_agreement(machine, self)
++        return {"val_loss_monitor": coarse, "val_loss_monitor_fine": fine, "echo_vs_autograd": agreement,
++                "largest_mass": math.exp(max(machine.log_M.max().item(), machine.log_Hm.max().item())),
++                "launch_speed_rms": machine.launch(self.windows(self.val, ends[:64])[0])[1].square().sum(-1).mean().sqrt().item()}
+ 
+     def finish(self, machine, out):
+         every = torch.arange(self.window, len(self.val))
+@@ -380,9 +386,14 @@
+     machine = task.build()
+     machine.echoes, machine.precision = args.echoes, PRECISION[args.precision]
+     logs = [p for n, p in machine.named_parameters() if n.startswith("log_")]
+-    launch = [p for n, p in machine.named_parameters() if not n.startswith("log_")]
+-    groups = [{"params": launch, "lr": args.lr, "peak": args.lr}, {"params": logs, "lr": args.lr_log, "peak": args.lr_log}]
+-    opt = torch.optim.Adam(groups) if args.optimizer == "adam" else torch.optim.SGD(groups)
++    speeds = [p for n, p in machine.named_parameters() if n in VELOCITIES]
++    places = [p for n, p in machine.named_parameters() if not n.startswith("log_") and n not in VELOCITIES]
++    # Adam rescales every update to about the same size, so a velocity whose gradient is mostly noise
++    # drifts like a random walk. The decay brings such bodies to rest (decoupled: p -= lr * decay * p).
++    groups = [{"params": places, "lr": args.lr, "peak": args.lr, "weight_decay": 0.0},
++              {"params": speeds, "lr": args.lr, "peak": args.lr, "weight_decay": args.speed_decay},
++              {"params": logs, "lr": args.lr_log, "peak": args.lr_log, "weight_decay": 0.0}]
++    opt = torch.optim.AdamW(groups) if args.optimizer == "adam" else torch.optim.SGD(groups)
+     n_params = sum(p.numel() for p in machine.parameters())
+     start, extra = load_ckpt(out / "ckpt.pt", {"machine": machine}, opt)
+     task.state = extra.get("task", task.state)
+@@ -402,6 +413,7 @@
+         loss.backward()
+         gnorm = torch.nn.utils.clip_grad_norm_(machine.parameters(), args.clip).item()
+         opt.step()
++        machine.project()
+         task.after_step(step)
+         if not math.isfinite(gnorm):
+             raise FloatingPointError(f"non-finite gradient at step {step}")
+diff -ruN '--exclude=__pycache__' '--exclude=_build' '--exclude=results' '--exclude=logs' '--exclude=data' '--exclude=docs' '--exclude=.pytest_cache' /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/orrery/flight.py /tmp/claude-0/s/090941981747/scratchpad/snapshots/writer_sig/orrery/flight.py
+--- /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/orrery/flight.py	2026-12-23 06:50:15.948862546 +0000
++++ /tmp/claude-0/s/090941981747/scratchpad/snapshots/writer_sig/orrery/flight.py	2026-12-23 07:16:55.415265823 +0000
+@@ -58,7 +58,7 @@
+ # The error signal changes the final positions and velocities by at most STEP_SCALE * e^(1/3) (two
+ # echoes) or e^(1/2) (one echo), e = machine epsilon: the usual balance between rounding and
+ # curvature. The factors were chosen on partly trained readers and writers (NOTES.md).
+-STEP_SCALE = {1: 10.0, 2: 1.0}
++STEP_SCALE = {(1, torch.float64): 10.0, (2, torch.float64): 1.0, (1, torch.float32): 10.0, (2, torch.float32): 16.0}
+ 
+ 
+ @dataclass(frozen=True)
+@@ -186,7 +186,7 @@
+         gp = gv / mass                                        # dL/dp_T at fixed masses
+         # size of the error signal, per flight: the largest change of any position or velocity is
+         # `step` (velocity, not momentum: a kick that is small for a planet throws a light moon far)
+-        step = STEP_SCALE[spec.echoes] * torch.finfo(spec.precision).eps ** (1 / (1 + spec.echoes))
++        step = STEP_SCALE[spec.echoes, spec.precision] * torch.finfo(spec.precision).eps ** (1 / (1 + spec.echoes))
+         size = torch.maximum(gp.abs().amax((1, 2)), (gq / mass).abs().amax((1, 2)))
+         delta = step / torch.where(size > 0, size, torch.ones_like(size))
+         # the time-reversed final state plus the error signal (and minus it), flown as one batch
+diff -ruN '--exclude=__pycache__' '--exclude=_build' '--exclude=results' '--exclude=logs' '--exclude=data' '--exclude=docs' '--exclude=.pytest_cache' /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/orrery/machines.py /tmp/claude-0/s/090941981747/scratchpad/snapshots/writer_sig/orrery/machines.py
+--- /tmp/claude-0/s/090941981747/scratchpad/snapshots/pre_fixes/orrery/machines.py	2026-12-23 06:50:15.949100884 +0000
++++ /tmp/claude-0/s/090941981747/scratchpad/snapshots/writer_sig/orrery/machines.py	2026-12-23 07:16:55.388966048 +0000
+@@ -199,8 +199,9 @@
+ 
+     def __init__(self, vocab, window=16, K=8, hidden=32, moons=4, n_steps=8, dt=0.25, eps=0.5,
+                  slot_radius=1.5, slot_radius_step=0.1, shape_spread=0.5, core_radius=1.0,
+-                 body_mass=0.1, moon_mass=0.01, own_shapes=0, grad="autograd", seed=0):
++                 body_mass=0.1, moon_mass=0.01, own_shapes=0, max_mass=1.0, grad="autograd", seed=0):
+         super().__init__(eps, dt, n_steps, grad)
++        self.max_mass = max_mass
+         g = torch.Generator().manual_seed(seed)
+         self.vocab, self.window, self.K, self.hidden, self.own = vocab, window, K, hidden, own_shapes
+         self.first_moon = window * K + hidden
+@@ -245,6 +246,13 @@
+         return self.log_kappa.exp() * swarm_heights(q[:, self.first_moon:], self.vocab)
+ 
+     @torch.no_grad()
++    def project(self):
++        """Keep every trained mass at or below max_mass. Close to a body of mass M the softened pull
++        gives oscillations of frequency sqrt(M / eps^3), which the time step must resolve."""
++        for log_mass in (self.log_M, self.log_Hm):
++            log_mass.clamp_(max=math.log(self.max_mass))
++
++    @torch.no_grad()
+     def generate(self, idx, n_new, pad, temperature=1.0, generator=None):
+         """Append n_new characters to idx (1, L), one flight each. Short prompts are padded in
+         front with character `pad`. The next character is the highest swarm after adding Gumbel
