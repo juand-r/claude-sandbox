@@ -175,12 +175,14 @@ function madeSum(op, a, b, sa, sb) {
   if (op === "-") return b <= a && a <= 999;
   return (a <= 99 && b <= 99) || (a >= 100 && a <= 999 && b <= 999);
 }
-// twin: the same sum with the operands swapped, which has its own held-out key
+// twin: the same sum with the operands swapped, which has its own held-out key; only a twin the
+// generator can make counts (49+814 cannot be made, since a first operand below 100 forces both below 100)
 function mathKey(p) {
   const m = /^(\d+)([+\-*])(\d+)=$/.exec(p);
   if (!m) return null;
   const op = m[2], a = +m[1], b = +m[3], key = (x, y) => `('math', np.str_('${op}'), ${x}, ${y})`;
-  return { key: key(a, b), twin: op !== "-" && a !== b ? key(b, a) : null, made: madeSum(op, a, b, m[1], m[3]),
+  const twin = op !== "-" && a !== b && madeSum(op, b, a, m[3], m[1]) ? key(b, a) : null;
+  return { key: key(a, b), twin, made: madeSum(op, a, b, m[1], m[3]),
            ans: String(op === "+" ? a + b : op === "-" ? a - b : a * b) };
 }
 function logicKey(p) {

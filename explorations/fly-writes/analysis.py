@@ -277,11 +277,16 @@ def sum_subsets(rows):
     for p, want, got in rows:
         a, op, b = re.fullmatch(r"(\d+)([-+*])(\d+)=", p).groups()
         a, b = int(a), int(b)
-        twin = op in "+*" and a != b and not tasks.is_test(("math", np.str_(op), b, a))
+        twin = op in "+*" and a != b and tasks.math_generable(op, b, a) and not tasks.is_test(("math", np.str_(op), b, a))
         ident = (op == "*" and min(a, b) <= 1) or (op == "+" and min(a, b) == 0) or (op == "-" and (b == 0 or a == b))
         out.append({"p": p, "op": op, "exact": got == want, "twin_in_training": twin, "identity": ident})
     df = pd.DataFrame(out)
     assert all(tasks.is_test(("math", np.str_(r.op), *map(int, re.findall(r"\d+", r.p)))) for r in df.itertuples())
+    rng = np.random.default_rng(0)                         # math_generable must accept everything the generator makes
+    for split in ("train", "test"):
+        for _ in range(5000):
+            q = re.fullmatch(r"(\d+)([-+*])(\d+)=", tasks.math_problem(rng, split)[0]).groups()
+            assert tasks.math_generable(q[1], int(q[0]), int(q[2])), q
     first = df.drop_duplicates("p")
     sub = lambda m: {"n": int(m.sum()), "exact": round(float(df.exact[m].mean()), 3) if m.any() else None}
     return {"all": sub(df.exact == df.exact), "no_twin": sub(~df.twin_in_training), "no_identity": sub(~df.identity),

@@ -26,7 +26,8 @@ for _ in range(400):
     x, op, y = re.fullmatch(r"(\d+)([-+*])(\d+)=", p).groups()
     x, y = int(x), int(y)
     rows.append({"p": p, "ans": a, "held": tasks.is_test(("math", np.str_(op), x, y)),
-                 "twin_held": tasks.is_test(("math", np.str_(op), y, x)) if op in "+*" and x != y else None})
+                 "twin_held": tasks.is_test(("math", np.str_(op), y, x))
+                 if op in "+*" and x != y and tasks.math_generable(op, y, x) else None})
 for _ in range(200):
     split = "test" if rng.random() < 0.5 else "train"
     p, a = tasks.logic_problem(rng, split)
@@ -44,6 +45,7 @@ for (const r of C.rows) {
   if (!info.made) throw new Error("generator problem marked as not made: " + r.p);
   if (info.ans !== r.ans) throw new Error(`answer ${info.ans} != ${r.ans} for ${r.p}`);
   if ((await heldOut(info.key)) !== r.held) throw new Error("held-out status differs for " + r.p);
+  if ((r.twin_held === null) !== (info.twin === null)) throw new Error("twin existence differs for " + r.p);
   if (r.twin_held !== null && (await heldOut(info.twin)) !== r.twin_held) throw new Error("twin status differs for " + r.p);
 }
 for (const p of ["3-5=", "13*13=", "07+48=", "37+500=", "1000+1=", "Ann is taller than Bob. Bob is taller than Zed. Who is tallest? "]) {
@@ -51,6 +53,8 @@ for (const p of ["3-5=", "13*13=", "07+48=", "37+500=", "1000+1=", "Ann is talle
   if (!info || info.made) throw new Error("should be marked as not made by the generator: " + p);
 }
 for (const p of ["99-99=", "999-0=", "100+999=", "12*12=", "0+0="]) if (!mathKey(p).made) throw new Error("should be made: " + p);
+for (const p of ["814+49=", "426+42="]) if (mathKey(p).twin !== null) throw new Error("its twin cannot be made: " + p);
+if (mathKey("49+81=").twin === null || mathKey("814+490=").twin === null) throw new Error("these twins can be made");
 console.log(`ok: ${C.rows.length} generated problems agree with tasks.py; impossible and edge cases classified right`);
 """
 with tempfile.TemporaryDirectory() as d:

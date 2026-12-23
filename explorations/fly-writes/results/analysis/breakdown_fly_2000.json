@@ -68,7 +68,7 @@
    "exact": 0.012
   },
   "no_twin": {
-   "n": 86,
+   "n": 88,
    "exact": 0.023
   },
   "no_identity": {
@@ -76,11 +76,11 @@
    "exact": 0.004
   },
   "no_twin_no_identity": {
-   "n": 83,
+   "n": 85,
    "exact": 0.0
   },
   "identity_rule_baseline": 0.105,
-  "identity_rule_baseline_no_twin": 0.035,
+  "identity_rule_baseline_no_twin": 0.034,
   "distinct": {
    "n": 205,
    "exact": 0.01

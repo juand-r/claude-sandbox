@@ -51,6 +51,15 @@ def math_problem(rng, split):
             return f"{a}{op}{b}=", str(eval(f"{a}{op}{b}"))
 
 
+def math_generable(op, a, b):
+    """Whether math_problem can produce the sum a op b at all (in either split)."""
+    if op == "*":
+        return a < 13 and b < 13
+    if op == "-" and b > a:
+        return False
+    return (a < 100 and b < 100) or (100 <= a < 1000 and b < 1000)
+
+
 def math_doc(rng, split="train"):
     return "\n".join(p + s for p, s in (math_problem(rng, split) for _ in range(int(rng.integers(4, 9)))))
 
