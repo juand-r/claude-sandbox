@@ -99,3 +99,29 @@ of both groups: dunan, dunain, dhunain, dunog, liosach, liosachan, liosain,
 leasan, leasain, liosar, raithe, raithineach, raithineacha, rathain, rathunach,
 rathanain. So are townlands whose English spelling looks like a fort name while
 the official Irish form says otherwise.
+
+## Amendment 2, 2026-12-23 00:23 UTC: a new test, H5, added before any of its numbers were computed
+
+H5. Numbers about the land carry the meaning of place-name words.
+
+- Words: the 57 words in `src/lexicon.py`, chosen by the rule written there. Meanings
+  come from the glossary of the Placenames Database of Ireland, not from me.
+- Signature of a word: for each of about 30 measurements of a townland (terrain from the
+  Copernicus 30 m model, land cover from ESA WorldCover, monuments from the register),
+  the mean difference between townlands whose Irish name has the word and the townlands
+  within 8 km of them, in standard deviations of that difference over all townlands. For
+  monuments, observed over expected given area and local density.
+- Matching: five independent readers (language model agents) get the 57 signatures under
+  random codes in random row order, and the list of 57 meanings in random order. They are
+  told that these are place-name words of one country, not which country, and not how
+  common any word is. Each returns a one-to-one assignment. They may not open other files,
+  search the web or run programs.
+- Statistic: mean number of words given a correct meaning over the five readers. Equal
+  meanings (lios and rath are both "ring-fort") are interchangeable.
+- Null: 100,000 random reassignments of the true meanings among the words, the same one
+  for all five readers. One-sided, 0.05. H5 is a separate question from H3 and H4 and is
+  not in their Holm family.
+- Leak check: three more readers get signatures computed after names have been shuffled
+  among townlands within 10 km blocks. They should score at chance.
+- Secondary: the number of words put in the right class (high ground, hollow, water and
+  wet land, trees, farmland, forts, church, buildings).
