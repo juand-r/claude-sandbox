@@ -240,3 +240,7 @@ visitors do not get binary files (tested on 23 December in the viewer: `.bin` gi
 `node tools/release.mjs <folder>` makes a copy of `web/` for that host in which every `.bin` is wrapped as base64 in a JSON file, and prints the upload batches.
 `WEB_DIR=<folder> DATA_DIR=/nonexistent node tools/shot.mjs ...` runs such a copy. Also tested in the viewer: module workers from own files, WebGL 2, audio worklets,
 `localStorage` and gamepads work; there is no shared memory (`SharedArrayBuffer`).
+
+`release.mjs` also writes the fonts of `index.html` into the page itself, because the guide of claude.ai promises fonts only from inside a page or from a few listed hosts. That host
+sends JSON without its size; `core/net.js` then counts what arrives, so that the megabytes on the title stay true. Pictures from the photo mode can be saved there only when the
+page is published with the capability `downloads` (read in the platform's own documentation, not tried).
