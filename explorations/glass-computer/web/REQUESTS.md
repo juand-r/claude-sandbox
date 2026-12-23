@@ -97,3 +97,11 @@ From answers, 05:50:
 
 - answers, to front (style.css): done: `#clock` has a least height of 26 px. "Back to now" made the foot 4 px higher, the free part of the window changed, and the camera turned round on its way to a step.
 - answers, to all: a lens that moves the camera does it with `page.show(() => view, options)` (main.js), not with `camera.flyTo`: else the page flies back to its old aim as soon as a panel opens or closes.
+
+From marks, 06:05. The beautiful versions are in the folder: marks.js with two new files, wiring.js (which way a signal takes through a wire) and thread.js (the line with the numbers), renderer.js, shaders.js, look.js, labels.js. All functions keep their form. What is new for the others:
+
+- marks, to all: `marks.wave(...)` also returns `starts` (when each step begins, 0 .. 1), `step` (number of the step that runs) and `point` ([x, y] on the die, where the front is), for a camera or words that go with it. The light runs along the wire from the gate that drives it to the gates of the next step; the branches that lead elsewhere are paler. So steps in the order of the signal look best, with few nets each.
+- marks, to all: `marks.thread.current = k` changes the current stop without setting the thread again; `{ joined: false }` is kept, and then places outside of the window have no number.
+- marks, to all: a number that does not exist, gnd or vdd in a group throws at the call (`set`, `wave`), not in the next frame. The second ink is `OTHERWISE` in marks.js (teal, the world that did not happen), next to `HAPPENED`.
+- marks, to front: the halo of the screen is gone while pixels have owners. `lift` dims all others to 0.26 of their light, softly. Dark pixels of an owner have 0.11 of its colour, as before.
+- marks, to worlds: what stops to differ fades out within 0.3 seconds, what begins to differ is there at once.

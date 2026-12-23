@@ -30,6 +30,7 @@ const LIMIT = 24;                                // nor one that costs more than
 const MOST_PRESSES = 24;                         // so many of the key presses before the store are tried out, and before the question
 const OTHERS = 10;                               // a way to an earlier press may cost so much more than the cheapest way
 const NEAR = 3;                                  // and to one of a pair so much more
+const RATHER = 4;                                // a branch leads to a key press rather than to the clock, if that costs at most so much more
 const MOST_IN_PAIRS = 6;                         // so many presses that are not needed alone are tried out in pairs
 const LOCAL = 0.1;                               // price of every local variable that a value goes through on its way to the store
 
@@ -97,7 +98,7 @@ class Explanation {
     story.steps = this.tell(id, repeats, way);
     story.answer = this.newWords().answer(story.steps.at(-1), { isNeeded, either });
     Object.assign(story, { isNeeded, either });
-    const { branches } = story, branch = (part, links) => ({ title: TITLES[part], part, steps: this.tell(id, repeats, new Search(this.causes, withPart(links, part)).to(isEnd)) });
+    const { branches } = story, branch = (part, links) => ({ title: TITLES[part], part, steps: this.sideSteps(id, repeats, withPart(links, part)) });
     for (const [part, links] of Object.entries(parts)) {
       // That something was done at this moment is a question of its own only if nothing else can be asked.
       if (part === main || links.length === 0 || (part === "time" && this.isPixel && branches.length > 0)) continue;
@@ -188,7 +189,7 @@ class Explanation {
    *  press, or if nothing could be tried out. either: a second press, if one of the two would
    *  have been enough. */
   mainWay(store, links) {
-    const isKey = ({ kind }) => kind === "key", pressOf = way => way.link.node.press, changed = this.graph.cycle(store);
+    const pressOf = way => way.link.node.press, changed = this.graph.cycle(store);
     const isShort = way => new Steps(this.history, this.causes).along(store, linksOf(way)).length <= MOST_STEPS;
     const search = new Search(this.causes, links), cheapest = search.to(isCause) ?? search.to(isEnd);
     if (this.isInWork) return { way: search.to(isKey, LIMIT) ?? cheapest, isNeeded: null, either: null };
@@ -201,6 +202,14 @@ class Explanation {
     if (other) return { way: other, isNeeded: true, either: null };
     const pair = this.eitherOf(ways.filter(({ cost }) => cost <= cheapest.cost + NEAR).slice(0, MOST_IN_PAIRS));
     return pair ? { way: pair[0], isNeeded: false, either: pressOf(pair[1]) } : { way: cheapest, isNeeded: isKey(cheapest.link.node) ? false : null, either: null };
+  }
+
+  /** The steps of a branch: the way to the nearest end. That a pause was over, or that something is
+   *  asked at every tick, says little. Then it is a key press, if that is not much further away. */
+  sideSteps(store, repeats, links) {
+    const search = new Search(this.causes, links), nearest = search.to(isEnd), steps = this.tell(store, repeats, nearest), [above, end] = steps.slice(-2);
+    const saysLittle = end.isPause || (end.isTick && above.kind === "test"), press = saysLittle ? search.to(isKey, nearest.cost + RATHER) : null;
+    return press ? this.tell(store, repeats, press) : steps;
   }
 
   /** Two ways to presses of which each alone would have been enough. */
@@ -243,6 +252,7 @@ class Explanation {
 }
 
 const withPart = (links, part) => links.map(link => ({ ...link, part }));
+const isKey = ({ kind }) => kind === "key";
 
 /** What a value says about where a store went. factor: how many bytes further it would have
  *  gone if the value had been one more; null if that is not the same for every value. A

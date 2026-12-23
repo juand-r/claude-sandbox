@@ -4,7 +4,8 @@
 
 FOLDER (build/ if not given) must hold netlist.json, gates.json, abstract.json with the
 drawings of the memory blocks, placement.json, routes.json and chip.tnet.json, the names
-of the nets in the transistor netlist. chip.json and chip.bin are written there too.
+of the nets in the transistor netlist. chip.json and chip.bin are written there too, and
+origin.json, which says whether the transistors come from the drawing or from the circuit.
 
 The gates and the fill between them are drawn from layout/stdcells.py, and the letters on
 metal 5 are where letters.json says (layout/chip.py). "--cells standin" takes the invented
@@ -94,7 +95,8 @@ def main(folder, cells_from):
         with open(os.path.join(folder, name)) as f:
             return json.load(f)
     netlist, gates, abstract, placement, routes = (load(f"{n}.json") for n in ("netlist", "gates", "abstract", "placement", "routes"))
-    transistor_net = {n: i for i, n in enumerate(load("chip.tnet.json")["nets"])}
+    simulated = load("chip.tnet.json")
+    transistor_net = {n: i for i, n in enumerate(simulated["nets"])}
     assert len(gates["netWord"]) == len(netlist["nets"]), "gates.json belongs to another netlist"
     row_h = placement["row_h"]
     drawings, fillers = cell_drawings(cells_from, sorted({c[1] for c in netlist["cells"]}))
@@ -156,6 +158,9 @@ def main(folder, cells_from):
         units=[{**titles[u], "x": b[0], "y": b[1], "w": b[2], "h": b[3]} for u, b in placement["units"].items()],
         macros=macros, macro_kinds={**rom["kinds"], "ram": {k: ram[k] for k in ("w", "h", "arrays", "rects")}}, templates={**rom["templates"], **ram["templates"]},
         pads=[{"name": n, "net": port[n], "x": x, "y": y, "w": w, "h": h} for n, (x, y, w, h) in placement["pads"].items()])
+    with open(os.path.join(folder, "origin.json"), "w") as f:            # layout/extract.py names the drawing in its file
+        json.dump({"transistorsFrom": "drawing" if "drawing" in simulated else "circuit",
+                   **{k: simulated[k] for k in ("drawing", "image_crc32") if k in simulated}}, f)
     lost = [n for n in nets[2:] if n not in transistor_net]
     print(f"{len(lost)} nets are not in the transistor netlist" + (f", for example {lost[:5]}" if lost else ""))
 

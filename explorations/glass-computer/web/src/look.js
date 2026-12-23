@@ -60,8 +60,7 @@ export const etch = { ram: curve([[0.07, 0.9], [0.3, 0.5], [0.9, 0]]), rom: curv
 export const FILM = { logic: [0.55, 0.93], ram_cell: [0.8, 0.02], ram_dec: [0.6, 0.5], ram_driver: [0.6, 0.55], ram_column: [0.6, 0.2], rom_cell: [0.85, 0.72], rom_dec: [0.8, 0.16], rom_foot: [0.6, 0.4], rom_head: [0.6, 0.4], block: [0.5, 0.3] };
 export const filmAt = curve([[0.12, 1], [0.8, 0.55], [2.5, 0]]);
 
-export const SUBSTRATE = linear("#15121a");
-export const CAVITY = linear("#060608");            // the dark around the die
+export const GROUND = linear("#0a090c");            // what lies under and around everything
 
 // The two stripes of a pixel. Together they give a warm white.
 export const TEAL = [0.015, 0.53, 0.59], AMBER = [1.0, 0.45, 0.12];
@@ -84,8 +83,17 @@ export const ROM_FOCUS = 2;
 // The chip without colour: brightness times this, a cool and rather dark print, so that one
 // wire in colour is found at once.
 export const SILVER = [0.40, 0.42, 0.45];
-// Marked shapes. least: pixels on the screen, no marked wire is drawn thinner; low: light of a
-// marked wire that is low, against one that is high; halo: radius in pixels, and how strong;
-// over: how strongly marks show through what lies above them, by zoom; piecesFrom: zoom from
-// which contacts and other small pieces are drawn too.
-export const MARK = { least: 1.6, low: 0.22, halo: 7, gain: curve([[0.1, 2.2], [1, 1.2], [6, 0.5]]), over: curve([[0.8, 1], [3, 0.35]]), piecesFrom: 0.5 };
+export const silverAt = curve([[0.15, 1], [1.5, 0.72]]);      // the same by zoom: near by the wires fill the window, so the print is darker
+export const SCREEN_IN_GREY = 0.45;                 // the light of the screen then, so that it does not outshine what is marked
+
+// Marks (marks.js). Sizes in pixels of the page; [a, b]: a while hardly anything is marked, b when the chip is full of marks.
+export const MARK = {
+  low: curve([[0.12, 0.5], [0.8, 0.22]]),          // light of a marked wire that is low, against one that is high; from far away it has to be found first of all
+  least: 1.6,                                      // no marked wire is drawn thinner than this
+  spot: 2.8,                                       // radius of the dot on a thing that would be smaller than the dot
+  halo: [3.5, 3], most: [0.17, 0.05], glow: curve([[0.12, 1], [0.8, 0]]),      // radius; how bright a field full of marks would be; that by zoom
+  hair: 1.4, tone: 0.5, lift: 1.5, toneFrom: 0.2,  // frame of a thing; how strongly its inside is toned, and how much brighter that is than the print; from which zoom on
+  many: 20000, ownColour: [0.6, 1.1],              // with more pieces than that, wires are no longer drawn twice once they are wide enough in their own layer
+  overNets: curve([[0.8, 1], [3, 0.35]]), overBlocks: curve([[1.8, 1], [4, 0.35]]),   // how strongly wires show through what lies above them
+  smallFrom: 0.5,                                  // zoom from which contacts are drawn too
+};

@@ -73,7 +73,7 @@ class TwoWorlds {
     this.box.hidden = true;
     marks.differ(null);
     marks.thread(null);
-    marks.thread.on = null;
+    marks.thread.on = this.numbered = null;
     marks.grey = 0;
     this.unhitch();
     if (!travel.isNow) travel.back(); else if (ran) machine.paused = false;
@@ -315,7 +315,7 @@ class TwoWorlds {
     twin.collect();
     marks.differ(twin.differ);
     const now = twin.count(), seen = moments.filter((m) => m.cycle <= cycle), current = seen.find((m) => m.cycle === cycle)?.id ?? null;
-    marks.thread(seen.map((m) => ({ place: this.badge(m), label: m.title })), seen.findIndex(({ id }) => id === current), { joined: false });
+    this.number(seen, current);
     growth.moveTo(cycle);
     growth.current = current;
     for (const { id, row } of panelRows) row.toggleAttribute("aria-current", id === current);
@@ -325,9 +325,12 @@ class TwoWorlds {
 
   /** The numbers of the strip stand on the chip too, at the left edge of the place where it happened. At the left
    *  of the rows of the program stand its lines, so there the number is at the right. */
-  badge(moment) {
-    const [x0, y0, x1, y1] = placeOf(this.places, moment), x = moment.id === "ways" ? x1 : x0, y = (y0 + y1) / 2;
-    return { rect: [x, y, x, y] };
+  number(seen, current) {
+    const key = [...seen.map(({ id, cycle }) => `${id} ${cycle}`), current].join();
+    if (key === this.numbered) return;
+    this.numbered = key;
+    const at = (moment) => { const [x0, y0, x1, y1] = placeOf(this.places, moment), x = moment.id === "ways" ? x1 : x0, y = (y0 + y1) / 2; return { place: { rect: [x, y, x, y] } }; };
+    this.marks.thread(seen.map(at), current && seen.findIndex(({ id }) => id === current), { joined: false });
   }
 
   /** In slow motion: is a clock cycle being played, by two engines T? The second one is loaded when it is needed. */

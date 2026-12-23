@@ -4,6 +4,7 @@
 import { LAYERS, fade } from "./look.js";
 import { NO_NET } from "./data.js";
 import { strokeSymbol } from "./symbols.js";
+import { Thread } from "./thread.js";
 import { KEY_NAMES, REGISTER, count, explainInstruction, gateName, number } from "./words.js";
 import { RAM_BASE, ROW_BYTES, SCREEN_BYTES } from "./places.js";
 
@@ -16,15 +17,15 @@ const SOURCE_ASIDE = [2.3, 3.5];          // the same for source lines; the asse
 const TWO_LINES = [34, 39];               // height of a row, in pixels, at which its explanation comes under the instruction
 const DIGITS = [2.8, 3.4];                  // zoom at which the bits of the program show their 0 or 1
 const GATE_SYMBOL = [2.0, 2.9], GATE_LEAVES = [8, 13];
-const PIN_NAMES = [4.2, 5.5], WIRE_NAMES = [3.4, 4.4], SWITCH_NAMES = [8, 11];
+const PIN_NAMES = [4.2, 5.5], WIRE_NAMES = [3.5, 4.1], SWITCH_NAMES = [8, 11];
 const RAM_BYTES = 6144;
 const PARTS = [6.5, 9];                   // zoom at which the parts of a memory cell get their names
-const UNIT_NAMES = [0.6, 0.85], UNIT_VALUES = [1, 1.25];      // measured in the zoom at which the processor fills the window
+const UNIT_NAMES = [0.5, 0.7], UNIT_VALUES = [1, 1.25];      // measured in the zoom at which the processor fills the window
 const RULER = 122, BUTTONS = 68, NARROW = 860;      // pixels kept free at the right edge for the zoom ruler, or for the zoom buttons alone on windows narrower than NARROW
 const LEFT = 24;                          // pixels between the left edge and the source lines
 const TOP = 52;                           // pixels kept free at the top edge
 const SMALLEST = 13;                      // pixels; no text on the chip is smaller
-const BADGE = 22;                         // pixels; the number of a stop of the thread
+const SMALL_MARK = 40, FEW_MARKS = 60;    // pixels; no label covers a marked thing that is smaller, unless there are more than FEW_MARKS in the window
 const SYMBOL_RANK = 10;                   // labels of a lower rank give way to gate symbols
 const code = (px, weight = 400) => `${weight} ${Math.round(px * 2) / 2}px Code`;
 const plate = (px, weight = 500) => `${weight} ${Math.round(px * 2) / 2}px Plate`;
@@ -40,8 +41,9 @@ export class Labels {
     this.framed = [];                      // those that are drawn now, or still fading
     this.frameAlpha = 0;
     this.keepOut = [];                     // where the controls are: { x, y, w, h } in window pixels
-    this.thread = null;                    // { stops: [{ rect, label }], current }, see marks.js
-    this.badges = [];                      // the numbers of its stops in the window: { x, y, w, h, index }
+    this.thread = new Thread(this);        // the line through the places of a story, see marks.js
+    this.marked = [];                      // rectangles of the chip that are marked, if there are not too many
+    this.grey = 0;                         // 1: the chip has no colour, so the writing on it has none either
     this.prepareProgram();
     this.prepareRows();
   }
@@ -90,6 +92,8 @@ export class Labels {
     this.asmColumn = [0, 0, 0];            // left and right end of the instruction texts, and how visible they are
     this.z = camera.z;
     this.bounds = camera.bounds();
+    this.one = blend(AMBER, INK, this.grey);              // the colours of a one, of a zero, and of what goes on now
+    this.zero = blend(TEAL, DIM, this.grey);
     pen.globalAlpha = 1;
     this.frames(dt);                       // first, because it wipes the canvas
     this.regions();
@@ -102,9 +106,10 @@ export class Labels {
     this.gates();
     this.wires();
     this.switches();
-    this.threadLine(lamp);
+    this.thread.arrange(dt, this.keepOut);
+    this.thread.drawLines(pen, lamp);
     this.place(dt, lamp);
-    this.threadNumbers(lamp);
+    this.thread.drawNumbers(pen, lamp);
   }
 
   /** One line around the thing the viewer points at. It follows the outer edge of all its
@@ -118,7 +123,7 @@ export class Labels {
     const paint = (grow, width) => { for (const b of boxes) { const g = Math.max(1.5, 3 - b.h / 8) + grow; pen.fillRect(b.l - g - width, b.t - g - width, b.w + 2 * (g + width), b.h + 2 * (g + width)); } };
     pen.globalAlpha = 1;
     pen.fillStyle = `rgb(${SHADE})`; paint(0, 2.8);
-    pen.fillStyle = AMBER; paint(0, 1.5);
+    pen.fillStyle = this.one; paint(0, 1.5);
     pen.globalCompositeOperation = "destination-out";
     paint(0, 0);
     pen.globalCompositeOperation = "destination-in";          // fades what is left as a whole
@@ -163,9 +168,15 @@ export class Labels {
     this.items.push({ id, x: left, y: y - bh / 2, w: cut ? until - left : Math.max(bw, wide), h: bh, rows, sizes, align, alpha, rank, strip, turned, free, halo, gap, cut });
   }
 
+  /** The marked things that a label would hide. */
+  smallMarks() {
+    const boxes = this.marked.map((r) => this.box(r)).filter((b) => b && Math.max(b.w, b.h) < SMALL_MARK);
+    return boxes.length > FEW_MARKS ? [] : boxes.map(({ l, t, w, h }) => ({ x: l - 4, y: t - 4, w: w + 8, h: h + 8 }));
+  }
+
   /** Drops labels that would cover better ones, and draws the rest. */
   place(dt, lamp) {
-    const { pen, alphas, keepOut } = this, step = 1 - Math.exp(-dt / EASE), taken = [...keepOut, ...this.badges];
+    const { pen, alphas, keepOut } = this, step = 1 - Math.exp(-dt / EASE), taken = [...keepOut, ...this.thread.boxes, ...this.smallMarks()];
     const p = 3, meets = (it) => (o) => it.x - p < o.x + o.w && it.x + it.w + p > o.x && it.y - p / 2 < o.y + o.h && it.y + it.h + p / 2 > o.y;
     this.items.sort((a, b) => b.rank - a.rank);
     const seen = new Set();
@@ -189,7 +200,8 @@ export class Labels {
     pen.globalAlpha = it.shown;
     if (it.strip) {
       pen.fillStyle = `rgba(${SHADE},${it.strip})`;
-      pen.fillRect(it.x - 5, it.y - 2, it.w + 10, it.h + 4);
+      const [px, py] = it.turned ? [2, 5] : [5, 2];
+      pen.fillRect(it.x - px, it.y - py, it.w + 2 * px, it.h + 2 * py);
     }
     pen.save();
     if (it.cut) { pen.beginPath(); pen.rect(it.x - 5, it.y - 2, it.w + 10, it.h + 4); pen.clip(); }
@@ -304,7 +316,7 @@ export class Labels {
           pen.fillStyle = active ? "#2b1b0a" : `rgb(${SHADE})`;
           pen.fillRect(b.l, b.t + 0.7, b.w, b.h - 1.4);
         }
-        this.add(`line ${g.start}`, slide(b.l + 5 + indent, out), slide(b.y, b.t + Math.min(row, 40) / 2), [[text, font, active ? AMBER : INK]], { align: "left", alpha: alpha + (1 - alpha) * aside, rank: 21, free: aside < 0.5, halo: aside > 0, strip: 0.6 * aside, until: aside ? slide(2 * this.width, this.asmPlace(b.r, row).x - 16) : Infinity });
+        this.add(`line ${g.start}`, slide(b.l + 5 + indent, out), slide(b.y, b.t + Math.min(row, 40) / 2), [[text, font, active ? this.one : INK]], { align: "left", alpha: alpha + (1 - alpha) * aside, rank: 21, free: aside < 0.5, halo: aside > 0, strip: 0.6 * aside, until: aside ? slide(2 * this.width, this.asmPlace(b.r, row).x - 16) : Infinity });
         this.line(b.l - 6, b.t + 2, b.l - 6, b.b - 2, INK, 0.5 * aside);
       }
       if (aside > 0) this.assembly(g, b, row, aside, now, calm);
@@ -336,10 +348,10 @@ export class Labels {
       const y = group.t + (i - g.start + 0.5) * row;
       if (y < -row || y > this.height + row) continue;
       const active = calm && i === now, text = program.asm[i], more = explainInstruction(program.rom[i], i);
-      const rows = [[text, code(size, active ? 500 : 400), active ? AMBER : INK]];
+      const rows = [[text, code(size, active ? 500 : 400), active ? this.one : INK]];
       if (wordy > 0) rows.push([more, plate(SMALLEST, 400), DIM, wordy]);
       this.add(`asm ${i}`, x, y, rows, { align: "left", alpha, rank: active ? 25 : 18, strip: 0.66, wide });
-      if (active) { const t = group.t + (i - g.start) * row; this.line(group.l, t, group.r, t, AMBER, 0.9 * alpha, 1.5); this.line(group.l, t + row, group.r, t + row, AMBER, 0.9 * alpha, 1.5); }
+      if (active) { const t = group.t + (i - g.start) * row; this.line(group.l, t, group.r, t, this.one, 0.9 * alpha, 1.5); this.line(group.l, t + row, group.r, t + row, this.one, 0.9 * alpha, 1.5); }
     }
   }
 
@@ -365,13 +377,14 @@ export class Labels {
     }
   }
   digitPictures() {
+    if (this.digitColour !== this.one) { this.digitColour = this.one; this.digitImages = null; }
     return this.digitImages ??= ["1", "0"].map((t) => {
       const c = document.createElement("canvas"), p = c.getContext("2d");
       c.width = c.height = Math.round(16 * this.ratio);
       p.scale(this.ratio, this.ratio);
       p.font = code(SMALLEST, 500); p.textAlign = "center"; p.textBaseline = "middle";
       p.strokeStyle = `rgba(${SHADE},.7)`; p.lineWidth = 3; p.lineJoin = "round";
-      p.strokeText(t, 8, 8.5); p.fillStyle = t === "1" ? AMBER : DIM; p.fillText(t, 8, 8.5);
+      p.strokeText(t, 8, 8.5); p.fillStyle = t === "1" ? this.one : DIM; p.fillText(t, 8, 8.5);
       return c;
     });
   }
@@ -445,7 +458,7 @@ export class Labels {
         const on = bitOf(i, j);
         for (const [role, v] of [["q", on], ["qb", 1 - on]]) {
           const at = this.part(ram, i, j, "m1", role);
-          if (at) this.add(`node ${role} ${i} ${j}`, at[0], at[1], [[String(v), code(15, 500), v ? AMBER : TEAL]], { alpha, rank: 19, strip });
+          if (at) this.add(`node ${role} ${i} ${j}`, at[0], at[1], [[String(v), code(15, 500), v ? this.one : this.zero]], { alpha, rank: 19, strip });
         }
       }
       const at = this.part(ram, i0, j, "m3", "wl") ?? this.part(ram, i0, j, "poly", "wl");
@@ -461,7 +474,7 @@ export class Labels {
       const [c0, c1, r0, r1] = this.cellsInView(a);
       for (let j = r0; j <= r1; j++) for (let i = c0; i <= c1; i++) {
         const one = ((a.bank < 16 ? rom[a.bank * 256 + j] : tables[(a.bank - 16) * 256 + j]) >>> i) & 1, b = this.box(places.arrayCell(a, i, j));
-        if (b) this.add(`one ${a.bank} ${i} ${j}`, b.x, b.y, [[one ? "1" : "0", code(15, 500), one ? AMBER : DIM], ...(z > 14 ? [[one ? "transistor" : "gap", plate(SMALLEST, 400), DIM]] : [])], { alpha: deep, rank: 10, align: "center" });
+        if (b) this.add(`one ${a.bank} ${i} ${j}`, b.x, b.y, [[one ? "1" : "0", code(15, 500), one ? this.one : DIM], ...(z > 14 ? [[one ? "transistor" : "gap", plate(SMALLEST, 400), DIM]] : [])], { alpha: deep, rank: 10, align: "center" });
       }
     }
   }
@@ -495,7 +508,7 @@ export class Labels {
       const alpha = likely * seen;
       // Neighbours stand side by side, so their labels take turns in height.
       const rows = [[u.title, plate(14.5, 600)]], step = b.h > 260 ? (i % 4) * 46 : 0, now = values && words.unit(u.id);
-      if (now) rows.push([now, code(SMALLEST), AMBER, values]);
+      if (now) rows.push([now, code(SMALLEST), this.one, values]);
       const w = Math.max(...rows.map(([s, f]) => this.measure(s, f))), x = clamp((l + r) / 2, w / 2 + 12, this.width - w / 2 - 12), y = b.h > 260 ? Math.min(t + 26 + step, d - 14) : (t + d) / 2;
       if (b.h > 260) this.line(x, y + 20, x, Math.min(d, y + 46), INK, 0.35 * alpha);
       this.add(`unit ${u.id}`, x, y, rows, { alpha, rank: 20 + 4 * this.shareOf(u.id), strip: 0.6 });
@@ -519,7 +532,7 @@ export class Labels {
       const b = this.box(places.register(n));
       if (!b || b.w > 2 * this.chip.cells.w[cells[0]] * z) return;       // not drawn as one column
       const value = number(machine.engine.regs[n]), rows = [[REGISTER[n], name]];
-      if (values && this.measure(value, font) + 6 < b.w) rows.push([value, font, AMBER]);
+      if (values && this.measure(value, font) + 6 < b.w) rows.push([value, font, this.one]);
       const y = Math.max(b.t, TOP) + 22 + stagger * (this.registerPlaces.indexOf(n) & 1);
       if (y < b.b) this.add(`register ${n}`, b.x, y, rows, { alpha, rank: 27, strip: 0.6 });
     });
@@ -571,7 +584,7 @@ export class Labels {
       const at = this.pinPlace(i, k);
       if (!at) return;
       const [x, y] = this.camera.toScreen(...at), v = this.machine.netValue(pins[i][k]);
-      this.add(`pin ${i} ${k}`, x, y, [[`${name} = ${v > 0.5 ? 1 : 0}`, code(SMALLEST, 500), v > 0.5 ? AMBER : TEAL]], { alpha, rank: 13, strip: 0.55 });
+      this.add(`pin ${i} ${k}`, x, y, [[`${name} = ${v > 0.5 ? 1 : 0}`, code(SMALLEST, 500), v > 0.5 ? this.one : this.zero]], { alpha, rank: 13, strip: 0.55 });
     });
   }
 
@@ -593,8 +606,7 @@ export class Labels {
       const step = 2 ** Math.round(Math.log2(700 / z)), mid = (upright ? (y0 + y1) : (x0 + x1)) / 2, half = (length / 2 + 6) / z;
       const at = clamp(Math.round(mid / step) * step, (upright ? y0 : x0) + half, (upright ? y1 : x1) - half);
       const [sx, sy] = this.camera.toScreen(upright ? (rects.x0[i] + rects.x1[i]) / 2 : at, upright ? at : (rects.y0[i] + rects.y1[i]) / 2);
-      const v = this.machine.netValue(net), glass = LAYERS[layer].glass(z);
-      this.add(`wire ${i}`, sx, sy, [[name, font, v > 0.6 && glass < 0.5 ? "#1c130a" : v > 0.6 ? AMBER : INK]], { alpha: alpha * 0.92, rank: 4 + rects.layerOf[i] / 10, turned: upright, halo: v <= 0.6 || glass >= 0.5 });
+      this.add(`wire ${i}`, sx, sy, [[name, font, INK]], { alpha, rank: 4 + rects.layerOf[i] / 10, turned: upright, strip: 0.72, halo: false });
     }
   }
 
@@ -610,45 +622,11 @@ export class Labels {
       this.add(`switch ${i}`, b.x, b.y, [[on ? "on" : "off", plate(size, 600), on ? "#0d1512" : DIM]], { alpha, rank: 11, turned: upright, halo: !on });
     }
   }
+}
 
-  // -- the thread through the places of a story ---------------------------------------------
-
-  /** Finds the places of the numbers and draws the line that joins them. */
-  threadLine(lamp) {
-    this.badges = [];
-    if (!this.thread) return;
-    const { pen, camera } = this, { left, right, top, bottom } = camera.inset, r = BADGE / 2 + 6;
-    const at = this.thread.stops.map(({ rect: [x0, y0, x1, y1] }) => camera.toScreen((x0 + x1) / 2, (y0 + y1) / 2));
-    this.badges = at.map(([x, y], index) => ({ x: clamp(x, left + r, this.width - right - r) - BADGE / 2, y: clamp(y, top + r, this.height - bottom - r) - BADGE / 2, w: BADGE, h: BADGE, index }));
-    // Without a line, a number at the edge of the window would point at nothing.
-    if (!this.thread.joined) this.badges = this.badges.filter(({ index }) => at[index][0] > left - r && at[index][0] < this.width - right + r && at[index][1] > top - r && at[index][1] < this.height - bottom + r);
-    for (let round = 0; round < 40; round++) for (const a of this.badges) for (const b of this.badges) if (a !== b) {
-      const dx = b.x - a.x + 0.01 * (b.index - a.index), dy = b.y - a.y, d = Math.hypot(dx, dy), need = BADGE + 4 - d;
-      if (need > 0) for (const [o, s] of [[a, -0.5], [b, 0.5]]) { o.x += (s * need * dx) / d; o.y += (s * need * dy) / d; }
-    }
-    if (!this.thread.joined) return;
-    const points = this.badges.map((b) => [b.x + BADGE / 2, b.y + BADGE / 2]);
-    pen.strokeStyle = INK; pen.lineWidth = 1; pen.globalAlpha = 0.7 * lamp;
-    pen.beginPath();
-    points.forEach(([x, y], i) => { if (i === 0) pen.moveTo(x, y); else { const [px, py] = points[i - 1], bend = 0.12; pen.quadraticCurveTo((px + x) / 2 + bend * (y - py), (py + y) / 2 - bend * (x - px), x, y); } });
-    pen.stroke();
-    pen.globalAlpha = 1;
-  }
-
-  threadNumbers(lamp) {
-    const { pen } = this;
-    for (const b of this.badges) {
-      const now = b.index === this.thread.current, x = b.x + BADGE / 2, y = b.y + BADGE / 2;
-      pen.globalAlpha = lamp;
-      pen.beginPath(); pen.arc(x, y, BADGE / 2, 0, 2 * Math.PI);
-      pen.fillStyle = now ? AMBER : `rgb(${SHADE})`; pen.fill();
-      pen.strokeStyle = now ? AMBER : INK; pen.lineWidth = 1; pen.stroke();
-      pen.font = plate(SMALLEST, 600); pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillStyle = now ? "#17130f" : INK;
-      pen.fillText(String(b.index + 1), x, y + 0.5);
-    }
-    pen.globalAlpha = 1;
-  }
-
-  /** The stop of the thread whose number is at a point of the window, or null. */
-  stopAt(x, y) { return this.badges.find((b) => Math.hypot(x - b.x - BADGE / 2, y - b.y - BADGE / 2) < BADGE / 2 + 4)?.index ?? null; }
+/** A colour between two others: a at 0, b at 1. */
+function blend(a, b, t) {
+  if (t <= 0 || t >= 1) return t <= 0 ? a : b;
+  const [p, q] = [a, b].map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+  return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * t)).join()})`;
 }

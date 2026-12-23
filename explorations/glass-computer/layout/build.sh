@@ -6,12 +6,15 @@
 #     layout/build.sh PROGRAM.pane program    only what depends on the program. The circuit, the cells, the
 #                                             placement and the wires stay as they are in build/
 #
-# Everything is written into build/. The parts of a program that has changed are its bits in the memories.
-# About 20 minutes on a quiet core and 3 GB of memory; design rules and KLayout's comparison take most of it.
+# The work from the drawing on is done on copies in build/chip.work. The results move to build/ together at the
+# end, and only if every check has passed: the page is made from them.
+#
+# About 20 minutes on a busy machine and 3 GB of memory. Design rules and KLayout's comparison take most of it.
 set -e
 cd "$(dirname "$0")/.."
 SOURCE="${1:-game/blocks.pane}"
-PROGRAM="build/$(basename "$SOURCE" .pane).json"
+PROGRAM="$(basename "$SOURCE" .pane).json"
+W=build/chip.work
 PY="nice -n 10 .venv/bin/python"
 
 step() {
@@ -30,13 +33,22 @@ if [ "$2" != program ]; then
     step $PY layout/ram.py
     step sh pnr/build.sh                                # places the cells and draws the wires
 fi
-step $PY layout/chip.py draw "$PROGRAM"                 # build/glass.oas
-step $PY layout/chip.py check "$PROGRAM"                # design rules; comparison with the circuit by KLayout
-step $PY layout/extract.py "$PROGRAM"                   # build/extracted.tnet; a second, independent comparison
-step cp build/extracted.tnet build/chip.tnet            # the page takes its transistors from here
-step cp build/extracted.tnet.json build/chip.tnet.json
-step $PY web/export.py                                  # build/chip.json, build/chip.bin
-step $PY tests/chip/page_data.py "$PROGRAM"             # does the page show exactly this drawing?
-step $PY tsim/lockstep.py "$PROGRAM" --netlist build/extracted.tnet     # do its transistors play the program?
+
+mkdir -p "$W"
+cp build/netlist.json build/gates.json build/abstract.json build/placement.json build/routes.json "build/$PROGRAM" "$W"
+step $PY layout/chip.py draw "$W/$PROGRAM" --build "$W"          # glass.oas
+step $PY layout/chip.py check "$W/$PROGRAM" --build "$W"         # design rules; comparison with the circuit by KLayout
+step $PY layout/extract.py "$W/$PROGRAM" --build "$W"            # extracted.tnet; a second, independent comparison
+cp "$W/extracted.tnet" "$W/chip.tnet"                            # the page takes its transistors from here
+cp "$W/extracted.tnet.json" "$W/chip.tnet.json"
+step $PY web/export.py "$W"                                      # chip.json, chip.bin
+step $PY tests/chip/page_data.py "$W/$PROGRAM" --build "$W"      # does the page show exactly this drawing?
+step $PY tsim/lockstep.py "$W/$PROGRAM" --netlist "$W/extracted.tnet"     # do its transistors run the program?
+
+for name in netlist.json gates.json abstract.json placement.json routes.json "$PROGRAM"; do
+    cmp "$W/$name" "build/$name"                                 # if somebody has changed it meanwhile, begin again
+done
+(cd "$W" && mv glass.oas glass.check.json letters.json extracted.tnet extracted.tnet.json extracted.npz \
+    chip.tnet chip.tnet.json chip.json chip.bin origin.json ..)
 echo
 echo "== $(date +%H:%M:%S) all steps passed"

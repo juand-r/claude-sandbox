@@ -9,9 +9,13 @@ Output: `build/floorplan.json`, `build/placement.json` and `build/routes.json`.
 
 ## Running it
 
-    pnr/build.sh                  everything, in build/
+    pnr/build.sh                  everything, in build/. One to two minutes
     pnr/build.sh FOLDER           the same in another folder that has the two input files
     .venv/bin/python -m pytest -q tests/pnr
+
+`build.sh` works on copies in `build/pnr.work`. The results move to `build/` together at the
+end, and only if the check found nothing, because other programs read them. The same inputs
+give the same results, byte for byte.
 
 Single steps, each with `--build FOLDER` if it is not `build/`:
 
@@ -42,9 +46,11 @@ Single steps, each with `--build FOLDER` if it is not `build/`:
 **Floorplan.** The RAM stands on the left. The right side is cut into eight columns, each as
 wide as a ROM bank plus a gap. From top to bottom: eight ROM banks, a strip with their
 address gates, eight more banks, the decoder, the datapath with a few rows of control
-gates above and below, and at the bottom the RAM control, the two tables, timer, tone and
-keys. The columns at the bottom are the same as those of the ROM, so that the supply
-straps in the gaps run straight from top to bottom.
+gates above and below. The bottom has the same columns, so that the supply straps in the gaps
+run straight from top to bottom. In the first column stands the RAM control, beside the pins
+of the RAM. The next two hold the tables, with their address gates above them. Timer, tone
+and keys share the rest. They hang below the datapath, and each has its few control gates at
+its left. The lower right corner stays empty; `layout/chip.py` writes the name of the chip there.
 
 A ROM bank has all signal pins at one short edge. The upper banks have them at the bottom and
 the lower banks at the top, so that both face the address gates between them. The tables have
@@ -52,14 +58,20 @@ them at the top, facing the datapath. In every bank row 0 is at the top.
 
 **Datapath.** Bit i of every word stands in row i, bit 31 at the top. Gates that do the same
 job for different bits stand above each other in a column. The placer keeps the columns
-straight and only changes their order, by simulated annealing. The units stand in the
-order of section 3 of the contract, read from right to left, so that the units that talk
-to the RAM are next to it.
+straight and only changes their order, by simulated annealing. The order of the units is
+fixed in `floorplan.py`. It is the one with the shortest wires that annealing whole units has
+found: the units that talk to the RAM are next to it, the program counter is in the middle,
+and the registers are at the outer edge. In the order of section 3 of the contract the
+registers would be in the middle. Then all wires between the program counter and the results
+have to cross them, and the wires get 12 % longer.
 
 **Free gates.** Everything without a bit number moves freely in its area, again by simulated
 annealing. No overlap is ever allowed, so every step is a legal placement. The gates
 that serve one ROM bank form a tile. All sixteen banks get the same tile, mirrored for
-the lower row, and a move shifts all sixteen copies at once.
+the lower row, and a move shifts all sixteen copies at once. The two tables share another tile.
+
+Columns and free gates take turns, three times. In the first turn the columns pay no attention
+to the free gates, because these have no place yet.
 
 **Wires.** Metal 2 and 4 run up and down, metal 3 and 5 left and right, on tracks 8 apart. The
 router first lets all nets take their best way, even through each other. Then it makes
@@ -67,13 +79,18 @@ shared places more expensive, round after round, until every net but one has lef
 (negotiated congestion, as in the PathFinder router for programmable chips). At the end
 each net is taken out once more and put back on the best way that is still free.
 
+The price of a shared place is its history times the present pressure. The two must be
+multiplied. If they are added, a high pressure drowns the history, and two nets can fight for
+one place for fifty rounds, although one of them could leave by pushing a third net aside.
+
 Two kinds of wires are not left to the router:
 
 - The lines of the register file. They are drawn first, on the same tracks in every cell.
 - The supply. Every row has metal 1 rails. A pair of metal 4 straps in each gap between
   the ROM banks joins the rails. Two rings, ground inside, supply outside, enclose
   everything and are fed from two pads. The supply pins of the memories are connected by
-  the router, starting from straps and rings.
+  the router. Each has a wire of its own to a strap or ring, so that no thin wire carries the
+  current of several pins.
 
 No signal runs over a memory. The page shows the screen and the program there.
 
@@ -81,6 +98,14 @@ No signal runs over a memory. The page shows the screen and the program there.
 every layer onto a raster with one point per lambda, so shorts, distances and wires over
 closed areas are found by looking at the picture and not by trusting the grid. It then
 groups all shapes of a net that touch and tests that every pin belongs to one group.
+
+It knows the cells and memories only by their abstracts. `layout/chip.py check` looks at the
+true shapes: it puts the chip together from the output of this folder, applies the design
+rules to all of it, and compares the transistors it finds with the circuit.
+
+## Numbers
+
+QUALITY
 
 ## Formats
 

@@ -209,7 +209,7 @@ def is_control(kind, pin):
 
 def check_control_lines(circuit):
     """The RAM can be written while the clock is low, the registers while it is high."""
-    once = rest = 0
+    once, rest = set(), set()
     for half in (LOW, HIGH):
         moves = movements(circuit, half)
         written = {LOW: "ram", HIGH: "REGBIT"}[half]
@@ -218,14 +218,16 @@ def check_control_lines(circuit):
                 if drives(kind, pin) or kind not in ("DFF", "LAT", written):
                     continue
                 if is_control(kind, pin):
-                    good, once = moves[net] in ({1}, {-1}), once + 1
+                    good = moves[net] in ({1}, {-1})
+                    once.add((name, pin))
                 elif kind == written and pin not in ("RA", "RB"):
-                    good, rest = not moves[net], rest + 1
+                    good = not moves[net]
+                    rest.add((name, pin))
                 else:
                     continue
                 if not good:
                     raise ValueError(f"{half}: {name}.{pin} can be moved by {moves[net] or 'nothing'}")
-    return f"{once} pins move once at an edge, {rest} pins with address and data rest"
+    return f"{len(once)} pins move once at an edge, {len(rest)} pins with address and data rest"
 
 
 # ----------------------------------------------------------------------- races

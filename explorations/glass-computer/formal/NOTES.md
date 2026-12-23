@@ -7,15 +7,16 @@ Plan and log. The finished description is in `README.md`.
 - [x] `spec.v` from the contract (section 2) and the RISC-V manual, before any circuit
       source is opened
 - [x] run the official RISC-V tests on the specification itself
-- [ ] read the circuit, decide where to cut it
-- [ ] proof pipeline: yosys reads both sides, one yes/no question per group of outputs,
-      cadical answers
-- [ ] the processor (everything between the memories)
-- [ ] register file: word lines, read lines
-- [ ] memory blocks: row, bank and word selection, from the transistor lists of `hw/macros.py`
-- [ ] clocks: every storage cell gets the clock it should
-- [ ] mutations: show that the proof can fail
-- [ ] README with statement, assumptions, times
+- [x] read the circuit, decide where to cut it
+- [x] proof pipeline: yosys reads both sides, one yes/no question per group of outputs,
+      cadical answers, ABC answers again
+- [x] the processor (everything between the memories)
+- [x] register file: word lines, read lines. No separate proof needed, it is in `theorem.v`
+- [x] memory blocks: row, bank and word selection, from the transistor lists of `hw/macros.py`
+- [x] clocks: every storage cell gets the clock it should; glitches and races (`wiring.py`)
+- [x] mutations: show that the proof can fail, and look at every survivor
+- [x] the complete netlist in step with the specification, as a check on the cutting
+- [x] README with statement, assumptions, times
 
 ## Log
 
@@ -72,3 +73,55 @@ What went differently from the plan, and why:
 - `wiring.py` first demanded a single path from the clock to every line that makes storage
   change. The latch enables have two, on purpose: they open late and shut at once. What
   matters is that all paths push the same way, so that is the check now.
+
+### Races
+
+The builder's report says that the latches of the register file shut before new data come.
+Counting the gates on the shortest and longest path by hand gave wrong numbers twice: once
+because a NOR gate falls as soon as one input rises, so its slow input does not matter, and
+once because some data paths are blocked by a select line. `wiring.py` now follows all nets
+gate by gate after an edge, with the data unknown. That needs no judgement about paths.
+
+### Memory blocks
+
+- A latch made of four NAND gates can flicker when it opens. The first version of the check on
+  storage cells called that an error. It is harmless, because all word lines are low then. The
+  check now demands one final state, and no movement at all while a cell has to hold.
+- `theorem.v` promised less than `blocks.py` had tried in three places: opposite data lines only
+  for the bytes that are written, no claim about `dis` of the RAM while the clock is high, and
+  storage cells tried only with one input changing at a time. All three are closed now, and all
+  still true.
+- The first version of "a closed RAM keeps its bits" did not find a row that `dis` does not
+  close. One open row alone is only a read, so no bit is lost. The check now also looks at the
+  row lines. `test_proof.py` has the case.
+
+### Names of the bits
+
+The AIGER file of yosys counts the bits of a vector from 0, also if the vector is declared as
+`x[511:32]`. The first version of the reader took these numbers as they were. No proof depends
+on it, but a counterexample would have named the wrong register. The comparison with iverilog
+found it. `test_prove_reports_a_broken_circuit` now checks the name of the register.
+
+### Wires with fixed names
+
+At first only `go`, `stall` and `tick` were claimed. The page says in words what all the wires
+with fixed names show, so they are all claimed now, as far as an instruction uses them. One
+claim was refuted at first: `memrdata` is zero when nothing is read, but during a store it was
+not. The reason was `storage.v`, which let the read lines of the RAM show anything during a
+store. The transistors pull a read line only through a word select line, so `storage.v` now says
+that, and `blocks.py` checks it.
+
+### Mutations
+
+A trial run with 40 changes: 38 rejected, 2 survivors, both in the upper bits of an adder for
+the program counter. Reading the netlist said "harmless", but reading is not a proof, so
+`mutate.py` now asks the solver when the changed cell gives another value at all. For all
+survivors so far the answer is "only while no instruction is carried out".
+
+The full run, seed 1, 400 changes: 394 rejected (389 by random states, 5 by the solver), 6
+survivors, all of the same kind. The list is in `README.md`. Adding the claims about wires with
+fixed names changed nothing here: the same six survive with and without them.
+
+One change that only the solver had rejected (`memctl.zero[20]`, input B always 0) was also made
+directly in a copy of the netlist and given to `prove.py`. Same verdict, and the counterexample
+fits: a store to 0x22085d, where the changed gate does not see bit 21.

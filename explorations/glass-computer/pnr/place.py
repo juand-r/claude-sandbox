@@ -626,9 +626,9 @@ def place(netlist, abstract, fp, effort=1.0, seed=1, log=print, keep_bands=True)
     return finish(d, blocks, log)
 
 
-def row_use(d):
-    """Share of the row length that is covered by cells."""
-    return d.w.sum() * PITCH / sum(b - a for r in d.fp["rows"] for a, b in r["x"])
+def row_use(d, rows):
+    """Share of the length of these rows that is covered by cells."""
+    return PITCH * sum((d.occ[r] > 0).sum() for r in rows) / sum(b - a for r in rows for a, b in d.fp["rows"][r]["x"])
 
 
 def gaps(d):
@@ -674,8 +674,9 @@ def finish(d, blocks, log):
         d.put(i, d.row[i], d.site[i])
     cells = {n: [int(d.site[i]) * PITCH, int(d.row_y[d.row[i]]),
                  int(d.mir[i]) * MIRROR + int(d.row_flip[d.row[i]]) * FLIP] for i, n in enumerate(d.names)}
-    fp = d.fp
-    log(f"length {d.length()}, row use {row_use(d):.2f}")
+    fp, datapath = d.fp, blocks[0].spec
+    use = row_use(d, range(len(fp["rows"]))), row_use(d, range(datapath["row0"], datapath["row0"] + datapath["bits"]))
+    log(f"length {d.length()}, row use {use[0]:.2f}, in the datapath {use[1]:.2f}")
     return {"cells": cells, "macros": fp["macros"], "pads": fp["pads"], "die": fp["die"], "row_h": fp["row_h"],
             "units": unit_boxes(d, blocks), "fill": gaps(d)}
 

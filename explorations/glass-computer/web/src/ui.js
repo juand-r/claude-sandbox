@@ -43,7 +43,7 @@ export class Ui {
   /** actions: { pause(), step(n), tick(n), present(), speed(rate or null), zoomBy(f), zoomTo(z), whole(), press(bit, on), go(place), unpin(), sound(), leave(), covered() }.
    *  covered() is called when another part of the window is left for the chip. */
   constructor(actions, { lambdaUm, die }) {
-    Object.assign(this, { actions, lambdaUm, die, panels: new Map() });
+    Object.assign(this, { actions, lambdaUm, die, panels: new Map(), asking: false });       // asking: the arrow keys choose a pixel (real.js)
     const click = { pause: () => actions.pause(), step: () => actions.step(1), "step-back": () => actions.step(-1), tick: () => actions.tick(1), "tick-back": () => actions.tick(-1),
       present: () => actions.present(), auto: () => actions.speed(null), closer: () => actions.zoomBy(2), further: () => actions.zoomBy(0.5), whole: () => actions.whole(), leave: () => actions.leave(),
       gauge: () => $("gauge").setAttribute("aria-expanded", $("transport").classList.toggle("open")) };
@@ -66,7 +66,7 @@ export class Ui {
     document.body.style.setProperty("--margin", `${margin}px`);
     document.body.classList.toggle("tight", margin < COLUMN);
     document.body.classList.toggle("icons", margin < COLUMN || SMALL.matches);
-    const key = Object.values(this.insets).join();
+    const key = [innerWidth, innerHeight, ...Object.values(this.insets)].join();
     if (key === this.settled) return;
     this.settled = key;
     this.actions.covered();
@@ -173,6 +173,7 @@ export class Ui {
     const past = state.behind > 0;
     setText($("clock").firstElementChild, state.stopped ? "The machine has stopped." : past ? `${capital(state.behind < TICK ? cycles(state.behind) : ago(state.behind))}.` : state.paused ? "Time stands still." : `1 second here is ${duration(state.scale)} on the chip`);
     $("present").hidden = !past;
+    setText($("player"), PLAYING[this.asking ? "asking" : past || state.paused ? "standing" : this.who](document.body.classList.contains("touch")));
     $("pause").classList.toggle("stopped", state.paused);
     $("pause").setAttribute("aria-label", state.paused ? "Go on" : "Pause");
     $("auto").setAttribute("aria-pressed", state.auto);
@@ -213,7 +214,7 @@ export class Ui {
     return room + CAPTION_GAP;
   }
   /** Who has the keys of the game: "autopilot", "you", or "again" when the autopilot goes on because nobody pressed a key. */
-  player(who) { setText($("player"), PLAYING[who](document.body.classList.contains("touch"))); }
+  player(who) { this.who = who; }
 
   // -- the zoom ruler -----------------------------------------------------------------
 
@@ -251,6 +252,8 @@ export class Ui {
       button.style.top = `${last}px`;
       button.classList.toggle("near", Math.abs(last - here) < LEVEL_GAP / 2);
     }
+    track.setAttribute("aria-valuenow", Math.round(100 * Math.log(z / minZ) / Math.log(maxZ / minZ)));
+    track.setAttribute("aria-valuetext", LANDMARKS.findLast(([from]) => z >= from)?.[1] ?? "whole chip");
     pen.canvas.width = w * ratio; pen.canvas.height = h * ratio;
     pen.setTransform(ratio, 0, 0, ratio, 0, 0);
     const line = (from, y) => { pen.moveTo(w - from, Math.round(y) + 0.5); pen.lineTo(w - 2, Math.round(y) + 0.5); };

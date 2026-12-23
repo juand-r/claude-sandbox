@@ -8,6 +8,7 @@
 // The panel "What is real here" says what computes what, how the chip was checked, and what is
 // not real. Every number in it is counted by the page, read from the drawing, or comes from
 // results/checks.json.
+import { COLOURS } from "../../why/words.mjs";
 import { SCREEN_H, SCREEN_W } from "./places.js";
 import { ICONS, el } from "./ui.js";
 import { count } from "./words.js";
@@ -25,7 +26,6 @@ const JUMP = 3 * SQUARE;                         // pixels; for more it disappea
 const GONE = 0.25;                               // seconds that this takes
 const HANDS_OFF = 2.5;                           // seconds without a key after which the ring comes back
 const NEAR_EDGE = 12;                            // pixels
-const COLOURS = ["dark", "teal", "amber", "white"];
 
 /** The falling piece, read from the variables of the game. */
 class Piece {
@@ -50,10 +50,13 @@ class Ring {
   constructor(page) {
     Object.assign(this, { page, piece: new Piece(page), pixel: null, done: false, chosen: false, handsOff: HANDS_OFF, wait: 0, x: 0, y: 0, wordsAt: 0 });
     this.words = el("span", {});
-    this.button = el("button", { type: "button", id: "ring", hidden: true, onclick: () => this.ask() }, el("i"), el("b"), this.words);
+    this.button = el("button", { type: "button", id: "ring", className: "comes", title: "Ask (? on the keyboard)", hidden: true, onclick: () => this.ask() }, el("i"), el("b"), this.words);
     document.getElementById("side").before(this.button);
     this.button.addEventListener("keydown", (event) => this.key(event));
     this.button.addEventListener("blur", () => this.letGo());
+    // An answer that was asked for with the keyboard has been closed: here is the pixel again.
+    this.button.addEventListener("focus", () => { if (this.done && !this.chosen) this.choose(this.pixel, this.ran); });
+    page.ui.shortcuts["?"] = () => this.choose();
     // The wheel zooms here too.
     this.button.addEventListener("wheel", (event) => { event.preventDefault(); document.getElementById("stage").dispatchEvent(new WheelEvent("wheel", event)); }, { passive: false });
   }
@@ -61,32 +64,36 @@ class Ring {
   colour([x, y]) { return (this.page.machine.engine.ram[(y * SCREEN_W + x) >> 4] >>> (2 * (x & 15))) & 3; }
   ask() {
     const [x, y] = this.pixel;
-    this.chosen = false;
     this.page.lenses.open("answer", { x, y });
   }
 
   // -- with the keyboard ---------------------------------------------------------
 
-  /** Brings the ring back and gives it the keyboard. The machine stands, so that the pixel stays. */
-  choose(pixel = this.pixel ?? [SCREEN_W >> 1, SCREEN_H >> 1]) {
-    const { machine, lenses } = this.page;
+  /** Brings the ring to a pixel and gives it the keyboard. The machine stands, so that the pixel
+   *  stays. ran: does it go on afterwards? */
+  choose(pixel = null, ran = !this.page.machine.paused) {
+    const { machine, lenses, ui } = this.page;
     lenses.close();
-    machine.paused = true;
-    Object.assign(this, { chosen: true, pixel });
+    machine.paused = true;                         // first, because the program finishes its picture then
+    Object.assign(this, { ran, pixel: pixel ?? this.onPiece() ?? [SCREEN_W >> 1, SCREEN_H >> 1] });
+    this.chosen = ui.asking = true;
     this.place(0);
     this.button.focus();
   }
   key(event) {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key], far = event.shiftKey ? SQUARE : 1;
-    if (!step) return;
-    event.preventDefault(); event.stopPropagation();       // here they do not play
-    const move = (v, d, size) => (v + d * far + size) % size;
-    this.choose([move(this.pixel[0], step[0], SCREEN_W), move(this.pixel[1], step[1], SCREEN_H)]);
+    if (step) {
+      const move = (v, d, size) => (v + d * far + size) % size;
+      this.choose([move(this.pixel[0], step[0], SCREEN_W), move(this.pixel[1], step[1], SCREEN_H)], this.chosen ? this.ran : undefined);
+    } else if (event.key === "Escape" && this.chosen) this.button.blur(); else return;
+    event.preventDefault(); event.stopPropagation();       // here the arrows do not play
   }
+  /** The keyboard has gone elsewhere: to an answer, or back to the game. */
   letGo() {
     if (!this.chosen) return;
-    this.chosen = false;
-    if (!this.page.lenses.current && this.page.travel.isNow) this.page.machine.paused = false;
+    const { lenses, travel, machine, ui } = this.page;
+    this.chosen = ui.asking = false;
+    if (this.ran && !lenses.current && travel.isNow) machine.paused = false;
   }
 
   // -- where it is -----------------------------------------------------------------
@@ -125,7 +132,7 @@ class Ring {
     if (!this.chosen && (!inside || size > LARGEST)) return this.show(false);
     const colour = this.colour(this.pixel), question = `Why is this ${colour ? "lit" : "dark"}?`, r = Math.max(LEAST_RING, AROUND * size), { style } = this.button;
     if (this.words.textContent !== question) this.words.textContent = question;
-    this.button.setAttribute("aria-label", this.chosen ? `${question} Pixel ${px}, ${py}, ${COLOURS[colour]}. Enter asks, arrow keys choose another pixel.` : `${question} Arrow keys choose another pixel.`);
+    this.button.setAttribute("aria-label", this.chosen ? `${question} Pixel ${px}, ${py}, ${COLOURS[colour]}.` : `${question} Arrow keys choose another pixel.`);
     // The words stand above the piece, inside the board, where nothing else is. If there is no room, they stand above the chip.
     const half = this.words.offsetWidth / 2, [boardLeft, boardTop] = camera.toScreen(places.pixel(0, 0)[0], places.pixel(0, 0)[3]), [boardRight] = camera.toScreen(places.pixel(px < BOARD ? BOARD : SCREEN_W - 1, 0)[0], 0);
     const from = Math.max(boardLeft, left) + half + 4, to = Math.min(boardRight, innerWidth - right) - half - 4, wish = sy - r - LINE - WORDS;
@@ -142,6 +149,7 @@ class Ring {
     this.shown = on;
     if (on) this.button.hidden = false;
     this.button.classList.toggle("shown", on);
+    if (!on) this.button.classList.remove("comes");
     this.button.tabIndex = on ? 0 : -1;
   }
 }

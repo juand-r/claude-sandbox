@@ -36,13 +36,14 @@ BUILD = os.path.join(HERE, "..", "build")
 
 PITCH = 8
 
-# Units with one row per bit, and the blocks they form. The datapath has the
-# order of section 3 of the contract, read from right to left: so the units that
-# talk to the RAM stand next to it. Measured on the first netlist, this costs 8 %
-# more wire than the best order the annealer finds when it may exchange units;
-# the same order from left to right costs 18 %.
-DATAPATH = ["memctl", "storealign", "loadalign", "result", "shifter", "logic", "compare", "adder",
-            "opsel", "regs", "imm", "target", "pcinc", "pc"]
+# Units with one row per bit, and the blocks they form. The datapath stands from left to
+# right in the order with the shortest wires that annealing whole units has found
+# (place.py --free-order). The units that talk to the RAM are next to it, and the registers
+# are at the outer edge. In the order of section 3 of the contract the registers are in the
+# middle, and all wires between program counter and results have to cross them. That takes
+# 12 % more wire when read from right to left.
+DATAPATH = ["storealign", "memctl", "shifter", "compare", "adder", "loadalign", "opsel", "logic", "result",
+            "pc", "pcinc", "target", "imm", "regs"]
 SMALL_UNITS = ["timer", "tone", "keys"]      # these have bit rows of their own, at the bottom
 
 # Areas for cells that belong to no bit row. Units that are not listed use the

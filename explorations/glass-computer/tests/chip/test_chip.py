@@ -471,18 +471,20 @@ def test_damaged_page_data_are_found(folder, parts):
     assert not missing, (missing, wrong[:10])
 
 
-def test_files_that_do_not_belong_together_are_found(folder, tmp_path):
-    names = [chip.FILE] + [kind + end for kind in ("chip", "extracted") for end in (".tnet", ".tnet.json")]
-    for name in names:
+def test_files_that_do_not_belong_together_are_found(folder, parts, tmp_path):
+    for name in [chip.FILE, "origin.json"] + [kind + end for kind in ("chip", "extracted") for end in (".tnet", ".tnet.json")]:
         shutil.copy(os.path.join(folder, name), tmp_path)
 
-    def checked(ok, file):
+    def checked(ok, file, image=parts["image"]):
         with open(tmp_path / chip.CHECKED_FILE, "w") as f:
             json.dump({"ok": ok, "file": file}, f)
-        return page_data.other_files(str(tmp_path))
+        return page_data.other_files(str(tmp_path), image)
     good = chip.fingerprint(tmp_path / chip.FILE)
     assert checked(True, good) == []
     assert checked(False, good) == checked(True, "another") == [f"{chip.FILE} is not the drawing that passed layout/chip.py check"]
+    other = copy.deepcopy(parts["image"])
+    other["tables"][0] ^= 1
+    assert len(checked(True, good, other)) == 1
     with open(tmp_path / "chip.tnet", "r+b") as f:                 # the strength of one transistor
         f.seek(5000)
         byte = f.read(1)[0]

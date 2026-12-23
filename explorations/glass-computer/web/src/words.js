@@ -39,8 +39,10 @@ export const PLAYING = {
   autopilot: (touch) => `The autopilot is playing. ${takeOver(touch)}`,
   you: (touch) => (touch ? "You are playing." : "You are playing. Arrows move and turn, space drops, Enter starts and pauses."),
   again: (touch) => `The autopilot plays on. ${takeOver(touch)}`,
+  asking: () => "Arrow keys choose a pixel, Enter asks. Escape leads back to the game.",
+  standing: (touch) => `Press ${touch ? "a button" : "an arrow key"} to play on${touch ? "" : " from here"}.`,
 };
-const takeOver = (touch) => `Press ${touch ? "a button" : "any key"} to take over.`;
+const takeOver = (touch) => `Press ${touch ? "a button" : "an arrow key"} to take over.`;
 
 /** Splits an RV32E instruction word into its parts. */
 export function decode(ir) {

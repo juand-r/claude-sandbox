@@ -13,7 +13,7 @@ tile of every array, turned and left out as the page does it. Then
 - the numbers that lead from the nets of the page to those of the simulator must be right,
 - the page must have every gate of the netlist where placement.json puts it,
 - build/glass.oas must be the file that passed "layout/chip.py check", and chip.tnet, which the page
-  simulates, must be extracted.tnet.
+  simulates, must be extracted.tnet, taken from this file with this program.
 """
 import argparse
 import json
@@ -30,7 +30,7 @@ import flatten                                                         # noqa: E
 import ram                                                             # noqa: E402
 import rom                                                             # noqa: E402
 from chip import CHECKED_FILE, FILE, LETTERS_FILE, bank_words, fingerprint, load      # noqa: E402
-from extract import extract, paint, read_boxes, sheet_size             # noqa: E402
+from extract import extract, image_crc, paint, read_boxes, sheet_size  # noqa: E402
 
 NOTHING = -1                       # net of a rectangle without one
 SILENT = ("nwell", "ndiff", "pdiff")        # layers with rectangles that belong to no net: wells and channels
@@ -195,13 +195,19 @@ def check(folder, program, page=None):
                    f"compared with {sum(map(len, boxes.values()))} rectangles and {len(in_drawing)} transistors of the drawing")
 
 
-def other_files(folder):
+def other_files(folder, image):
     """What is wrong with the files: the page must simulate the transistors of the drawing that passed the checks."""
     def of(name):
         return fingerprint(os.path.join(folder, name))
-    with open(os.path.join(folder, CHECKED_FILE)) as f:
-        checked = json.load(f)
-    wrong = [] if checked["ok"] and checked["file"] == of(FILE) else [f"{FILE} is not the drawing that passed layout/chip.py check"]
+
+    def read(name):
+        with open(os.path.join(folder, name)) as f:
+            return json.load(f)
+    checked, origin, wrong = read(CHECKED_FILE), read("origin.json"), []
+    if not checked["ok"] or checked["file"] != of(FILE):
+        wrong.append(f"{FILE} is not the drawing that passed layout/chip.py check")
+    if origin != {"transistorsFrom": "drawing", "drawing": of(FILE), "image_crc32": image_crc(image)}:
+        wrong.append(f"the page says that its transistors come from {origin}")
     return wrong + [f"chip{end} is not extracted{end}" for end in (".tnet", ".tnet.json") if of("chip" + end) != of("extracted" + end)]
 
 
@@ -225,7 +231,7 @@ if __name__ == "__main__":
     p.add_argument("--build", default=os.path.join(ROOT, "build"))
     a = p.parse_args()
     wrong, numbers = check(a.build, a.program)
-    wrong += other_files(a.build)
+    wrong += other_files(a.build, load(a.build, a.program)["image"])
     print("\n".join(wrong[:40]) + f"\n{len(wrong)} things are wrong" if wrong else "The page shows the checked drawing.")
     print(numbers)
     sys.exit(1 if wrong else 0)

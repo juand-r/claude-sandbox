@@ -26,6 +26,7 @@ const FAINT = 0.66, OTHERS = 0.26;
 const SMALL = 2.5;                                // pixels of the window; if a pixel of the screen is smaller, the view goes closer
 const EXACT = "causes-exact";                     // the panel with the exact meaning
 const TITLE = "Colour by key press";
+const SCREEN = { area: "screen" };
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
@@ -43,6 +44,7 @@ export function installCauses(page) {
   let found = null;                               // { owner, presses, unknown }, as far as it is known
   let done = 0, total = 0, over = false;
   let pointed = null, listed = null, lifted = null; // numbers of presses: under the pointer, chosen in the list or the strip, brighter than the rest
+  let from = null;                                // the view before the lens came closer
   let ran = false;                                // did the machine run when the lens was opened
   let refill = () => {};                          // writes the panel again
 
@@ -148,9 +150,17 @@ export function installCauses(page) {
 
   /** The screen has to be in view, and its pixels large enough to be pointed at. */
   function look() {
-    const [x0, y0, x1, y1] = places.resolve({ area: "screen" }), [left, top] = camera.toScreen(x0, y1), [right, bottom] = camera.toScreen(x1, y0), free = ui.insets;
+    const [x0, y0, x1, y1] = places.resolve(SCREEN), [left, top] = camera.toScreen(x0, y1), [right, bottom] = camera.toScreen(x1, y0), free = ui.insets;
     const isInView = left >= free.left && top >= free.top && right <= innerWidth - free.right && bottom <= innerHeight - free.bottom;
-    if (!isInView || (right - left) / SCREEN_W < SMALL) page.go({ area: "screen" });
+    if (isInView && (right - left) / SCREEN_W >= SMALL) return;
+    from ??= camera.z < 1.1 * camera.fit ? page.home : null;
+    page.go(SCREEN);
+  }
+  /** Back to the whole chip, if the view came from there and nobody has moved it since. */
+  function lookBack() {
+    const { x, y, z } = page.viewOf(SCREEN), stays = Math.abs(camera.z / z - 1) < 0.01 && Math.hypot(camera.x - x, camera.y - y) * z < 2;
+    if (from && (stays || camera.moving)) page.show(from);
+    from = null;
   }
 
   const tool = ui.addTool("causes", TITLE, () => (lenses.current === "causes" ? lenses.close() : lenses.open("causes")), ICONS.causes);
@@ -180,6 +190,7 @@ export function installCauses(page) {
       inspector.about = null;
       legend.hidden = true;
       ui.settle();
+      lookBack();
       if (ran && travel.isNow) machine.paused = false;
     },
     frame() {

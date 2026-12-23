@@ -212,3 +212,6 @@ body.tight #zoom:not(:hover, :focus-within) #levels { opacity: 0; }
   body.beside #free { grid-row: intro-start / free-end; margin-top: 52px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* A phone on its side with a panel: the time stays, the scale has no room. */
+@media (max-height: 520px) and (min-aspect-ratio: 11/10) { body.beside #bar { display: none; } body.beside #scale { max-width: 200px; } }

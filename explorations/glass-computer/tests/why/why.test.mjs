@@ -521,6 +521,91 @@ fun main():
     ], {
       "Why at that moment?": ["It was painted at that moment because the clock ticked: the program does this at every tick, 64 times a second."],
     }, "If you had not pressed the right key 0.8 seconds ago, this pixel would be dark."],
+  }, {
+    // A pause ends with a tick, but why was there a pause? The row is another matter: there
+    // the ticks were counted, and the clock is the answer.
+    habit: "a pause, and a wait that is counted", keys: [[3.5, 2], [2, 0], [15, 1], [3, 0], [20, 0]], subject: [16, 1], source: `
+var column                      # where the stone is
+var line                        # how far down it is
+var waited                      # how many ticks it has been there
+var look = 1                    # its colour
+var held                        # the keys that were down in the last tick
+var pressed                     # the keys that went down in this tick
+
+fun next_stone():
+    for i in 0..9:              # a pause
+        sleep()
+    look = 3                    # the next stone is white
+
+fun drop():
+    next_stone()
+
+fun main():
+    while 1:
+        sleep()
+        pressed = KEYS & ~held
+        held = KEYS
+        if pressed & 2:
+            drop()
+        if pressed & 1:
+            column = 2          # to the side
+        waited += 1
+        if waited == 20:
+            waited = 0
+            line += 1           # one line down
+        screen[line * 16 + column] = look * 0x5555
+`,
+    told: ["Because you pressed the left key 0.4 seconds ago.", [
+      "This pixel was painted white 0.2 seconds ago, by `main`.",
+      "It was painted in this column because `column` had changed from 0 to 2 (to the side), 0.1 seconds earlier.",
+      "`column` changed at that moment because you pressed the left key 0.4 seconds ago.",
+    ], {
+      "Why in this row?": [
+        "It was painted in this row because `line` had gone from 0 to 1 (one line down).",
+        "`line` changed at that moment because `waited` (how many ticks it has been there) had gone from 0 to 20 in 20 steps.",
+        "The last of these steps came because the clock ticked: the program does this at every tick, 64 times a second.",
+      ],
+      "Why this colour?": [
+        "It was painted white because `look` had changed from 1 to 3 (the next stone is white), 0.3 seconds earlier.",
+        "`look` changed at that moment because you pressed the right key 0.6 seconds ago.",
+      ],
+    }],
+  }, {
+    // The program asks at every tick whether there is room. That is not why the leaf moves.
+    habit: "a question that is asked at every tick", keys: [[3.5, 2], [2, 0], [15, 4], [3, 0], [1, 0]], subject: [32, 0], source: `
+var column                      # where the leaf is
+var look = 1                    # its colour
+var wind                        # 1 when it blows
+var waited                      # how many ticks the leaf has been there
+
+fun is_free(x):                 # is there room for the leaf?
+    return x < 8
+
+fun main():
+    while 1:
+        sleep()
+        if KEYS & 2:
+            wind = 1
+        if KEYS & 4:
+            look = 3
+        waited += is_free(column)
+        if waited >= 5:
+            waited = 0
+            if wind == 1 and is_free(column + 1):
+                column += 1     # one step to the right
+        screen[column] = look * 0x5555
+`,
+    told: ["Because you pressed the down key 0.06 seconds ago.", [
+      "This pixel was painted white 0.05 seconds ago, by `main`.",
+      "It was painted white because `look` (its colour) had changed from 1 to 3.",
+      "`look` changed at that moment because you pressed the down key 0.06 seconds ago.",
+    ], {
+      "Why in this column?": [
+        "It was painted in this column because `column` had gone from 0 to 4 in 4 steps (one step to the right), the last one 0.02 seconds earlier.",
+        "The last of these steps came because `wind` (1 when it blows) had changed from 0 to 1, 0.3 seconds earlier.",
+        "`wind` changed at that moment because you pressed the right key 0.3 seconds ago.",
+      ],
+    }],
   },
 ];
 

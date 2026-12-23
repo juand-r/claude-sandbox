@@ -1,6 +1,6 @@
 // Draws the chip with WebGL2.
 //
-// Order of a frame: the die, the memory blocks seen from far (one quad per
+// Order of a frame: the dark ground, the memory blocks seen from far (one quad per
 // block, from precomputed pictures of a cell), then layer by layer from the
 // silicon up to metal 5: the rectangles of the visible tiles and, when close
 // enough, the rectangles of the visible memory cells; then the stripes of the
@@ -10,7 +10,7 @@
 // RAM bits, and row and column lines. Which wire is marked, and in which ink, stands
 // in textures of the same shape, so that thousands of marked wires cost no geometry.
 import { LINES, LINES_W, NO_NET, TILE } from "./data.js";
-import { AMBER, CAVITY, CELLS_NEAR, FILM, LAYERS, MARK, PAD, PAD_LIT, PLATE, ROM_FOCUS, SILVER, SUBSTRATE, TEAL, curve, etch, exposure, fade, filmAt, glint, linear, plateAlpha, steady } from "./look.js";
+import { AMBER, CELLS_NEAR, FILM, GROUND, LAYERS, MARK, PAD, PAD_LIT, PLATE, ROM_FOCUS, SCREEN_IN_GREY, SILVER, TEAL, curve, etch, exposure, fade, filmAt, glint, linear, plateAlpha, silverAt, steady } from "./look.js";
 import * as S from "./shaders.js";
 
 const STRIDE = 12;                          // bytes per static rectangle: 4 x i16, net, spare
@@ -19,8 +19,8 @@ const PICTURE_LAYERS = 5;                   // 0 all lines low, then with bit, r
 const RELIEF_FROM = 0.6;                    // px per lambda from which wires cast shadows
 const CHANNELS = [3.5, 7];                  // px per lambda where transistor channels fade in
 const GLOW_MARGIN = 26;                     // screen pixels around the screen that catch its light
-export const MARK_STRIDE = 16;              // bytes per marked shape: 4 x i16, number, kind, 2 spare
-export const INKS_W = 256, INKS_H = 16;     // room for inks: rows of 256; a texel is 4 floats, an ink is 2 texels
+const MARK_STRIDE = 16;                     // bytes per marked shape: 4 x i16, number, kind, time, place; see MARK_VS
+export const INK = 12, INKS_W = 256, INKS_H = 16;      // floats per ink, that is three texels; 16 rows of 256 inks
 const HALO = 4;                             // the halo is computed with this many pixels in one
 
 // Where the value of a template node comes from, by its role:
@@ -43,16 +43,16 @@ export class Renderer {
   constructor(canvas, chip) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance" });
     if (!gl) throw new Error("This page needs WebGL 2, which this browser does not offer.");
-    Object.assign(this, { canvas, gl, chip, scale: 1, grey: 0, owned: false, inkLight: 1, markCount: 0, markPlain: 0, stats: { draws: 0, instances: 0 } });
+    Object.assign(this, { canvas, gl, chip, scale: 1, grey: 0, owned: false, split: false, silver: SILVER, inkLight: 1, inkLow: 0, crowd: 0, stats: { draws: 0, instances: 0 } });
     // Half floats hold bright light without clipping. Without them, eight bits in sRGB steps do.
     this.hdr = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float"));
     this.format = this.hdr ? [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT] : [gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE];
     this.programs = {
       rect: program(gl, S.STATIC_VS, S.RECT_FS), array: program(gl, S.ARRAY_VS, S.RECT_FS),
       channel: program(gl, S.CHANNEL_VS, S.CHANNEL_FS), arrayChannel: program(gl, S.ARRAY_CHANNEL_VS, S.CHANNEL_FS),
-      die: program(gl, S.QUAD_VS, S.DIE_FS), far: program(gl, S.QUAD_VS, S.FAR_FS), screen: program(gl, S.QUAD_VS, S.SCREEN_FS), pad: program(gl, S.QUAD_VS, S.PAD_FS),
+      shade: program(gl, S.QUAD_VS, S.SHADE_FS), far: program(gl, S.QUAD_VS, S.FAR_FS), screen: program(gl, S.QUAD_VS, S.SCREEN_FS), pad: program(gl, S.QUAD_VS, S.PAD_FS),
       glow: program(gl, S.QUAD_VS, S.GLOW_FS), blur: program(gl, S.FULL_VS, S.BLUR_FS), final: program(gl, S.FULL_VS, S.FINAL_FS),
-      mark: program(gl, S.MARK_VS, S.MARK_FS), haze: program(gl, S.FULL_VS, S.HAZE_FS), halo: program(gl, S.FULL_VS, S.HALO_FS),
+      mark: program(gl, S.MARK_VS, S.MARK_FS), tone: program(gl, S.MARK_VS, S.TONE_FS), haze: program(gl, S.FULL_VS, S.HAZE_FS), halo: program(gl, S.FULL_VS, S.HALO_FS),
     };
     this.empty = gl.createVertexArray();
     this.makeBuffers();
@@ -82,22 +82,18 @@ export class Renderer {
     this.transistorBuffer = pack(t.count, (i, s, u, o) => { s[o] = t.x0[i]; s[o + 1] = t.y0[i]; s[o + 2] = t.x1[i]; s[o + 3] = t.y1[i]; u[o + 4] = t.net[i]; u[o + 5] = t.kind[i]; });
     this.hotBuffer = this.instances(new ArrayBuffer(STRIDE), gl.DYNAMIC_DRAW);
     this.hotCount = 0;
-    this.markBuffer = { vao: gl.createVertexArray(), vbo: gl.createBuffer() };
-    gl.bindVertexArray(this.markBuffer.vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.markBuffer.vbo);
-    gl.enableVertexAttribArray(0); gl.vertexAttribDivisor(0, 1); gl.vertexAttribIPointer(0, 4, gl.SHORT, MARK_STRIDE, 0);
-    gl.enableVertexAttribArray(1); gl.vertexAttribDivisor(1, 1); gl.vertexAttribIPointer(1, 4, gl.UNSIGNED_SHORT, MARK_STRIDE, 8);
-    gl.bindVertexArray(null);
+    this.markBuffer = this.instances(new ArrayBuffer(MARK_STRIDE), gl.DYNAMIC_DRAW, MARK_STRIDE);
+    this.marked = { nets: [0, 0], lines: [0, 0], things: [0, 0], spots: [0, 0], small: [0, 0] };
   }
 
-  instances(data, usage) {
+  instances(data, usage, stride = STRIDE) {
     const { gl } = this, vao = gl.createVertexArray(), vbo = gl.createBuffer();
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.bufferData(gl.ARRAY_BUFFER, data, usage);
     gl.enableVertexAttribArray(0); gl.vertexAttribDivisor(0, 1);
     gl.enableVertexAttribArray(1); gl.vertexAttribDivisor(1, 1);
-    const buffer = { vao, vbo, at: -1 };
+    const buffer = { vao, vbo, stride, at: -1 };
     this.pointAt(buffer, 0);
     gl.bindVertexArray(null);
     return buffer;
@@ -108,8 +104,9 @@ export class Renderer {
     if (buffer.at === first) return;
     const { gl } = this;
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer.vbo);
-    gl.vertexAttribIPointer(0, 4, gl.SHORT, STRIDE, first * STRIDE);
-    gl.vertexAttribIPointer(1, 2, gl.UNSIGNED_SHORT, STRIDE, first * STRIDE + 8);
+    const { stride } = buffer;
+    gl.vertexAttribIPointer(0, 4, gl.SHORT, stride, first * stride);
+    gl.vertexAttribIPointer(1, (stride - 8) / 2, gl.UNSIGNED_SHORT, stride, first * stride + 8);
     buffer.at = first;
   }
 
@@ -117,7 +114,7 @@ export class Renderer {
     const { gl } = this, t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    const base = { [gl.RG8]: gl.RG, [gl.R8]: gl.RED, [gl.RGBA16I]: gl.RGBA_INTEGER, [gl.RGBA16F]: gl.RGBA, [gl.SRGB8_ALPHA8]: gl.RGBA, [gl.R16UI]: gl.RED_INTEGER }[format];
+    const base = { [gl.RG8]: gl.RG, [gl.R8]: gl.RED, [gl.RGBA16I]: gl.RGBA_INTEGER, [gl.RGBA16F]: gl.RGBA, [gl.RGBA32F]: gl.RGBA, [gl.SRGB8_ALPHA8]: gl.RGBA, [gl.R16UI]: gl.RED_INTEGER }[format];
     gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, base, type, data);
     if (mip) gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl[filter]);
@@ -135,7 +132,7 @@ export class Renderer {
     this.lineTexture = this.texture(gl.RG8, LINES_W, chip.macros.length, gl.UNSIGNED_BYTE, new Uint8Array(LINES_W * chip.macros.length * 2));
     this.romTexture = this.texture(gl.R8, 256, 768, gl.UNSIGNED_BYTE, new Uint8Array(256 * 768), { filter: "LINEAR", mip: true });
     const numbers = (w, h) => this.texture(gl.R16UI, w, h, gl.UNSIGNED_SHORT, new Uint16Array(w * h));
-    this.marks = { inks: this.texture(gl.RGBA16F, 2 * INKS_W, INKS_H, gl.FLOAT, new Float32Array(8 * INKS_W * INKS_H)), nets: numbers(256, rows), lines: numbers(LINES_W, chip.macros.length), bits: numbers(256, 192), owners: numbers(128, 144) };
+    this.marks = { inks: this.texture(gl.RGBA32F, INK / 4 * INKS_W, INKS_H, gl.FLOAT, new Float32Array(INK * INKS_W * INKS_H)), nets: numbers(256, rows), lines: numbers(LINES_W, chip.macros.length), bits: numbers(256, 192), owners: numbers(128, 144) };
     const [f, , type] = this.format;
     const glow = (w, h) => this.target(this.texture(f, w, h, type, null, { filter: "LINEAR" }));
     this.glowSize = [128 + 2 * GLOW_MARGIN, 144 + 2 * GLOW_MARGIN];
@@ -230,7 +227,7 @@ export class Renderer {
     const view = { camI: [f.x, low], camF: [cw / 2, ch / 2], z: scale, size: [w, h], look: f.near[0] };
     for (let k = 0; k < PICTURE_LAYERS; k++) {
       gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, texture, 0, k);
-      gl.clearColor(...SUBSTRATE.map((c) => c * 0.8), 1);
+      gl.clearColor(...GROUND, 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (const name of this.chip.layerNames) for (const a of members) {
         if (a.when === "bit" && k !== 1) continue;
@@ -294,14 +291,14 @@ export class Renderer {
 
   /** From marks.js: numbers of inks for all nets, lines, bits and pixels, and the inks. Only what is given changes. */
   setMarks(parts) { for (const [name, data] of Object.entries(parts)) this.upload(this.marks[name], data); }
-  /** The shapes of everything that is marked, MARK_STRIDE bytes each. The first `plain` ones are
-   *  enough to show it from far away; the others are contacts and other small pieces. */
-  setMarkShapes(data, count, plain) {
+  /** The shapes of everything that is marked. sections: name -> [first, count]: `nets` the large pieces of nets,
+   *  `lines` those of lines in memory blocks, `things` gates, bits and so on, `spots`, and `small` the contacts of nets.
+   *  Besides, `crowd` is 0 if there is so little that it needs help to be found, and 1 if the chip is full of it. */
+  setMarkShapes(data, sections) {
     const { gl } = this;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.markBuffer.vbo);
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
-    this.markCount = count;
-    this.markPlain = plain;
+    this.marked = sections;
   }
 
   /** Draw one frame. look: { dim 0..1 how much the rest steps back, hot 0..1, time }. */
@@ -315,14 +312,15 @@ export class Renderer {
     const view = { camI, camF: [cx - camI[0], cy - camI[1]], z: z * ratio, size, look: z };
     const [x0, y0, x1, y1] = camera.bounds();
     this.inkLight = 1 / exposure(z);
+    this.inkLow = MARK.low(z);
+    this.silver = SILVER.map((c) => c * silverAt(z));
     this.current = null;                         // so that every program gets the grey and the inks of this frame
     this.paintGlow();
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.fb);
     gl.viewport(0, 0, ...size);
-    gl.clearColor(...CAVITY, 1);
+    gl.clearColor(...GROUND, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.enable(gl.BLEND);
-    this.quad("die", view, [0, 0, chip.die.w, chip.die.h], (u) => u.vec3("u_base", SUBSTRATE));
 
     const visible = this.arrays.map((a) => ({ a, range: visibleCells(a, x0, y0, x1, y1) })).filter((v) => v.range);
     for (const f of this.far) this.drawFar(f, view, [x0, y0, x1, y1]);
@@ -353,7 +351,12 @@ export class Renderer {
       if (layer.name === "poly") this.drawChannels(view, visible, ranges);
       if (layer.name === "m5") { this.drawPads(view, [x0, y0, x1, y1]); this.drawScreen(view, z); }
     }
-    if (dim > 0.004) this.quad("die", view, [x0 - 1, y0 - 1, x1 + 1, y1 + 1], (u) => u.vec3("u_base", [0, 0, 0]), dim);
+    if (dim > 0.004) {
+      gl.blendColor(dim, dim, dim, dim);
+      gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+      this.quad("shade", view, [x0 - 1, y0 - 1, x1 + 1, y1 + 1]);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    }
     if (hot > 0.004 && this.hotCount) {
       const all = [[0, this.hotCount]], px = Math.max(1, 0.16 * z) * ratio;
       const [halo, wire] = this.hotLow;
@@ -364,38 +367,54 @@ export class Renderer {
     this.finish(z, look);
   }
 
-  /** What is marked, above everything else: first its halo, then the shapes. Near by the wires
-   *  have the colour in their own layer already, and this pass only lets the hidden parts through. */
+  /** What is marked, above everything else: its halo, the tone inside of things, then the shapes. Near by a wire has
+   *  the colour in its own layer already, and this pass only lets the parts through that are hidden under others. */
   drawMarks(view, z) {
-    const { gl, ratio } = this, count = z < MARK.piecesFrom ? this.markPlain : this.markCount;
-    if (!count) return;
-    const shapes = (view, least, alpha) => {
-      const u = this.use("mark");
+    const { nets, lines, things, spots, small } = this.marked;
+    if (!lines[1] && !things[1] && !spots[1] && !nets[1]) return;
+    const { gl, ratio } = this, rest = MARK.least * ratio, few = nets[1] <= MARK.many, crowd = (a, b) => a + (b - a) * this.crowd;
+    const wires = few ? MARK.overNets(z) : 1 - fade(z, ...MARK.ownColour), shown = [...(wires > 0.01 ? [nets] : []), lines, things, spots, ...(z > MARK.smallFrom && few ? [small] : [])];
+    const shapes = (name, ranges, view, scale, over) => {
+      const u = this.use(name);
       this.setView(u, view);
       u.sampler("u_nets", 0, this.netTexture.t); u.sampler("u_lines", 2, this.lineTexture.t); u.sampler("u_ram", 3, this.ramTexture.t);
-      u.f("u_least", least); u.f("u_alpha", alpha); u.f("u_hair", z * ratio < 0.5 ? 1e4 : 1.4 * ratio);
-      this.strip(count, this.markBuffer.vao);
+      u.f("u_least", Math.max(1, rest * scale)); u.f("u_spot", MARK.spot * ratio * scale); u.i("u_haze", scale < 1 ? 1 : 0); u.f("u_pixel", ratio * scale); u.vec4("u_over", over);
+      u.f("u_hair", MARK.hair * ratio * scale); u.f("u_lift", MARK.lift); u.f("u_tone", MARK.tone);
+      gl.bindVertexArray(this.markBuffer.vao);
+      let from = 0, count = 0;
+      const paint = () => { if (count) { this.pointAt(this.markBuffer, from); this.strip(count, this.markBuffer.vao); } };
+      for (const [first, n] of ranges) if (n) { if (first === from + count) count += n; else { paint(); from = first; count = n; gl.bindVertexArray(this.markBuffer.vao); } }
+      paint();
     };
-    const [a, b] = this.haze, [w, h] = [a.w, a.h];
-    gl.bindFramebuffer(gl.FRAMEBUFFER, a.fb);
-    gl.viewport(0, 0, w, h);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    shapes({ ...view, z: view.z / HALO, size: [w, h] }, 1, 1);
-    gl.disable(gl.BLEND);
-    const u = this.use("haze");
-    for (const [from, to, dir] of [[a, b, [1 / w, 0]], [b, a, [0, 1 / h]]]) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb);
-      u.sampler("u_source", 0, from.t); u.vec2("u_dir", dir); u.f("u_sigma", MARK.halo * ratio / HALO);
+    const glow = MARK.glow(z);
+    if (glow > 0.01) {
+      const [a, b] = this.haze, [w, h] = [a.w, a.h];
+      gl.bindFramebuffer(gl.FRAMEBUFFER, a.fb);
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      shapes("mark", shown.filter((s) => s !== small), { ...view, z: view.z / HALO, size: [w, h] }, 1 / HALO, [1, 1, 1, 1]);
+      gl.disable(gl.BLEND);
+      const u = this.use("haze");
+      for (const [from, to, dir] of [[a, b, [1 / w, 0]], [b, a, [0, 1 / h]]]) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, to.fb);
+        u.sampler("u_source", 0, from.t); u.vec2("u_dir", dir); u.f("u_sigma", crowd(...MARK.halo) * ratio / HALO);
+        this.strip(1);
+      }
+      gl.enable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.fb);
+      gl.viewport(0, 0, ...view.size);
+      const v = this.use("halo");
+      v.sampler("u_source", 0, a.t); v.f("u_most", crowd(...MARK.most) * glow); v.vec2("u_view", view.size); v.vec2("u_whole", [w * HALO, h * HALO]);
       this.strip(1);
     }
-    gl.enable(gl.BLEND);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.scene.fb);
-    gl.viewport(0, 0, ...view.size);
-    const v = this.use("halo");
-    v.sampler("u_source", 0, a.t); v.f("u_gain", MARK.gain(z)); v.vec2("u_view", view.size); v.vec2("u_whole", [w * HALO, h * HALO]);
-    this.strip(1);
-    shapes(view, MARK.least * ratio, MARK.over(z));
+    if (things[1] && z > MARK.toneFrom) {
+      gl.blendFunc(gl.DST_COLOR, gl.ZERO);
+      shapes("tone", [things], view, 1, [1, 1, 1, 1]);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    }
+    const inBlocks = MARK.overBlocks(z);
+    shapes("mark", shown, view, 1, [wires, inBlocks, 1, 1]);
   }
 
   finish(z, { brightness = 1 }) {
@@ -417,7 +436,7 @@ export class Renderer {
       this.current = p;
       const { inks, nets, lines, bits, owners } = this.marks;
       p.sampler("u_inks", 6, inks.t); p.sampler("u_netMarks", 7, nets.t); p.sampler("u_lineMarks", 8, lines.t); p.sampler("u_bitMarks", 9, bits.t); p.sampler("u_owners", 10, owners.t);
-      p.f("u_inkLight", this.inkLight); p.f("u_inkLow", MARK.low); p.f("u_grey", this.grey); p.vec3("u_silver", SILVER); p.i("u_owned", this.owned ? 1 : 0);
+      p.f("u_inkLight", this.inkLight); p.f("u_inkLow", this.inkLow); p.f("u_grey", this.grey); p.vec3("u_silver", this.silver); p.i("u_owned", this.owned ? 1 : 0); p.i("u_split", this.split ? 1 : 0);
     }
     return p;
   }
@@ -433,18 +452,12 @@ export class Renderer {
     u.ivec2("u_camI", view.camI); u.vec2("u_camF", view.camF); u.f("u_z", view.z); u.vec2("u_view", view.size);
   }
 
-  quad(name, view, box, more, alpha = 1) {
+  quad(name, view, box, more = () => {}) {
     const u = this.use(name);
     this.setView(u, view);
     u.vec4("u_box", box);
     more(u);
-    if (name === "die" && alpha !== 1) {          // a grey filter over everything
-      const { gl } = this;
-      gl.blendColor(alpha, alpha, alpha, alpha);
-      gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
-      this.strip(1);
-      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    } else this.strip(1);
+    this.strip(1);
   }
 
   setPaint(u, view, { low, high, alpha, soft = 0, grow = 0, shift = [0, 0], tone = [1, 0, 1], grain = 0, glass = 0, film = null, lit = steady(view.look), marked = true }) {
@@ -564,7 +577,7 @@ export class Renderer {
   get plates() { return this.platesArray ??= this.arrays.find((a) => a.template === "ram_plate"); }
 
   drawScreen(view, z) {
-    const a = this.plates, top = a.y + a.h, low = a.y + a.dy * (a.ny - 1), right = a.x + a.dx * a.nx;
+    const lamp = 1 - (1 - SCREEN_IN_GREY) * this.grey, a = this.plates, top = a.y + a.h, low = a.y + a.dy * (a.ny - 1), right = a.x + a.dx * a.nx;
     this.quad("screen", view, [a.x, low, right, top], (u) => {
       // Seen from far the dark gaps between the stripes would beat against the pixel grid, so they close.
       const open = fade(z, 0.1, 0.5), [px0, py0, px1, py1] = this.plate;
@@ -573,13 +586,13 @@ export class Renderer {
       this.holes.forEach((h, k) => u.vec4(`u_holes[${k}]`, h));
       u.f("u_open", open);
       u.sampler("u_ram", 3, this.ramTexture.t);
-      u.vec3("u_teal", TEAL.map((c) => c * LAMP(z))); u.vec3("u_amber", AMBER.map((c) => c * LAMP(z))); u.vec3("u_dark", PLATE);
+      u.vec3("u_teal", TEAL.map((c) => c * LAMP(z) * lamp)); u.vec3("u_amber", AMBER.map((c) => c * LAMP(z) * lamp)); u.vec3("u_dark", PLATE);
     });
     const { gl } = this, mx = (GLOW_MARGIN / 128) * (right - a.x), my = (GLOW_MARGIN / 144) * (top - low);
     this.quad("glow", view, [a.x - mx, low - my, right + mx, top + my], (u) => {
       u.sampler("u_near", 0, this.glowNear[1].t); u.sampler("u_wide", 1, this.glowWide[1].t);
       u.vec3("u_teal", TEAL); u.vec3("u_amber", AMBER);
-      u.f("u_strength", GLOW * (1 - 0.86 * fade(z, 0.16, 1.4)));
+      u.f("u_strength", GLOW * lamp * (this.owned ? 1 - this.grey : 1) * (1 - 0.86 * fade(z, 0.16, 1.4)));
     });
     gl.activeTexture(gl.TEXTURE0);
   }

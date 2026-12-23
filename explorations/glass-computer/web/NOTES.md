@@ -86,3 +86,32 @@ Dive
 | too much paint in the RAM, too many draw calls at 2560 x 1440 | `cost.mjs` | `page`: the frame budget |
 | the published page may only start workers from blob addresses | the test with a strict policy | `page`: the bundled page |
 | a card said sum = -4096 while the adder said 0 | looking at the pictures | `machine`: a sum that is not final is never called settled |
+
+## Two worlds
+
+Files: worlds.js (the lens), twin.js (both engines G in step, what differs), twin-waves.js (both engines T), growth.js (the
+strip), world-film.js (the opening), world-words.js (the sentences), styles/worlds.css. Tests: worlds, world-words,
+worlds-page.
+
+- [x] The lens: grey chip, two inks, two small screens, the logarithmic strip as a slider, four marks to go to.
+- [x] The opening, sixteen seconds, can be left with any key or touch.
+- [x] Another key in place of the press. Both worlds run on. The other world becomes the run.
+- [x] Slow motion in both worlds.
+- [ ] A broken chip: "Hold its output at 0", "at 1" in the card of a gate.
+- [ ] Look again when the glow of the marks is final.
+
+Decisions
+
+- The clock of the strip begins when the program looks at the key, not with the press. The program sleeps up to 16 ms before
+  that, and on a logarithmic axis from the press this sleep would push everything that follows into the last tenth.
+- Colours of pixels are never named in this lens. Amber and teal mean the two worlds here.
+- "A number" is not the first variable that differs. That is always a copy of the keys. It is the one by which the press gets
+  into the picture: we ask why/ about a pixel that only world a has, and take the latest variable of the answer that differs.
+- World b hangs on `machine.recorded`, whoever stands there. So it goes along with the autopilot, with the visitor's keys and
+  with a replay, and there is no second clock that could get out of step.
+- At speed the picture shows the memory of both worlds at the last moment at which both programs slept. Without that, one of
+  them is often in the middle of its painting, and half pictures flicker as differences.
+- Inside the memories only rows are marked. If one world uses the RAM and the other does not, all 512 column lines differ, and
+  nothing else could be seen.
+- When time stands, left and right move the slider and every other game key closes the lens. When both worlds run, the keys go
+  to both.

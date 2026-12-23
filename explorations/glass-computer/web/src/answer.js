@@ -41,8 +41,8 @@ export function installAnswers(page) {
     world(press) { lenses.open("worlds", { press: past.presses.find(({ index }) => index === press.index), instead: null }); },
   });
   const flight = new Flight(page, {
-    step(step) { if (isFlying) return; panel.visit(step); },
-    changed(isOver) { bar.show(flight); if (isOver && isFlying) land(); },
+    step() { bar.show(flight); },
+    changed() { bar.show(flight); },
   });
   const bar = makeBar({ toggle() { if (flight.isPlaying) flight.pause(); else flight.play(); }, leave() { land(); }, go(k) { flight.play(k); } });
 
@@ -219,9 +219,9 @@ function makeBar({ toggle, leave, go }) {
   out.textContent = "Back to the answer";
   document.body.append(el("section", { id: "follow", ariaLabel: "The flight from the key to the pixel" }, play, marks, out));
   return {
-    show({ stations, k, isPlaying }) {
-      play.innerHTML = icon(isPlaying ? "M8 5v14M16 5v14" : "M8 5l11 7-11 7z");
-      play.title = play.ariaLabel = isPlaying ? "Stop here" : "Go on";
+    show({ stations, k, isPlaying, isOver }) {
+      play.innerHTML = icon(isPlaying ? "M8 5v14M16 5v14" : isOver ? "M5 12a7 7 0 1 0 2.4-5.3M5 4v4.2h4.2" : "M8 5l11 7-11 7z");
+      play.title = play.ariaLabel = isPlaying ? "Stop here" : isOver ? "Once more" : "Go on";
       marks.replaceChildren(...stations.map((s, i) => { const b = button(`Station ${i + 1}`, () => go(i)); if (i === k) b.ariaCurrent = "step"; if (i < k) b.className = "passed"; return el("li", {}, b); }));
     },
   };

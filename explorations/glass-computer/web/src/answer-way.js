@@ -67,7 +67,7 @@ export function stationsOf({ steps, found, program, subject, who }) {
     const wait = later(links[1], links[read]), line0 = line[links[read].at];
     let to = read;
     while (to + 1 < links.length && line[links[to + 1].at] === line0) to++;
-    station("read", to, { step: first, wait, text: "The program looks at the keys, and there is the 1." });
+    station("read", to, { step: first, wait, text: `The program looks at the keys and puts the 1 into ${/^ram\./.test(links[to].nets.at(-1)) ? "its memory" : "a register"}.` });
     // The first question that names this key.
     const bits = constants.filter(({ value }) => value === 1 << press.key).map(({ name }) => name);
     const isIt = (link) => opOf(link).kind === "branch" && bits.some((name) => new RegExp(`& ${name}\\b`).test(textOf(link)));

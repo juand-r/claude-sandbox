@@ -19,8 +19,8 @@ import { Wires } from "./wires.mjs";
 export const COUNTED = {
   instructions: "An instruction counts if it took over something that came from the key press, and left something that a later one took over. " +
     "That can be a number in a register or in the memory. It can also be the place where the program goes on: behind a branch that tested such a number, " +
-    "or behind a call that was made because of that. The way is the one that the answer tells. Instructions that merely stood in between do not count, " +
-    "although the program had to pass them.",
+    "or behind a call or a jump to which the program came because of that. The way is the one that the answer tells. Instructions that merely stood in between " +
+    "do not count, although the program had to pass them.",
   gates: "For each of these instructions we take the clock cycle in which it ran, and also the two cycles in which the key goes from its pad through two flip-flops. " +
     "In each cycle we find the wires that decided the bits that were taken over later. Those that depend on a bit that came from the key press are on its way. " +
     "The gates that hold these wires at their values are counted, each once, even if the press went through it several times.",
@@ -156,9 +156,12 @@ function stationsOf(way, { subject }) {
  *  Instructions are named by their ids in graph.mjs, which grow with time.
  *    last, first   the one that stored the pixel, and the one that read the key
  *    press         the key press, or null
- *    takes         id -> what it took over: [{ from, register } or { from, address, size } or
- *                  { from }]. from: the instruction that had left it. The last one is the place
- *                  in the program: `from` is a branch or a call that led there */
+ *    takes         id -> what it took over, and `from` which instruction:
+ *                    { from, register }         a number in a register. If `from` is a branch, it
+ *                                               had chosen which number this register holds
+ *                    { from, address, size }    bytes of the memory
+ *                    { from }                   the place in the program: `from` is a branch, a
+ *                                               call, a jump or a sleep that led there */
 export class Way {
   constructor(history, story) {
     this.graph = graphOf(history);
@@ -193,7 +196,21 @@ export class Way {
     else if (isSame) this.asksWhy = true;        // the next stop has the answer
     // A step that stands for several repeats does not say what handed the number on between them.
     else if (isRepeat && this.findNumbers(first, stop, () => true)) this.first = stop;
-    else throw new Error(`no number went from ${this.say(stop)} to ${this.say(first)}`);
+    else if (!this.findWhoseTest(stop)) throw new Error(`no number went from ${this.say(stop)} to ${this.say(first)}`);
+  }
+
+  /** In if KEYS & 2: c = WHITE a test let a statement run that gave the instruction `first` a
+   *  number. The story names the test, but not that statement. If there are several, the way
+   *  goes through all of them. Returns false if there is none. */
+  findWhoseTest(stop) {
+    const { graph, first } = this, test = graph.instanceOf(stop), isTest = branch => graph.instanceOf(branch) === test;
+    const writers = this.givers(first).filter(id => graph.openBranches(graph.instanceOf(id)).some(isTest));
+    for (const writer of writers) {
+      this.findNumbers(first, writer);
+      this.first = writer;
+      this.findWhatLed(stop);
+    }
+    return writers.length > 0;
   }
 
   say(id) {
@@ -213,9 +230,12 @@ export class Way {
       for (const inner of graph.openBranches(graph.instanceOf(this.first))) if (inner > branch && !this.hangsOn(branch)) this.cameFrom(inner);
       this.cameFrom(branch);
       this.asksWhy = false;
-    } else if (this.isFork(stop)) {
-      this.cameFrom(stop);                       // a tick, or the jump of a `break`
-    }                                            // else it is a `return` that ended a loop. The next stop says why it ran
+    } else {
+      // A tick, or the `break` or `return` that ended a loop. A `return` can lack a jump of its
+      // own. Then the next stop, which says why it ran, also says why the program came here.
+      const jump = graph.lastOf(instance);
+      if (this.isFork(jump)) this.cameFrom(jump);
+    }
   }
 
   /** Can the program only come to the instruction `first` if a branch goes the way it did? */
@@ -239,12 +259,11 @@ export class Way {
   /** Finds all instructions through which a number went from `stop` to `at`. Between the two may
    *  lie only instructions of the statement of `at`, and those that merely hand on, or those
    *  that pass another test. Returns false if there are none. */
-  findNumbers(at, stop, isAllowed = null) {
-    const { graph, program: { handsOn, runtime } } = this, statement = graph.instanceOf(at), known = new Map([[stop, true]]), found = new Map();
-    const isInside = isAllowed ?? (id => handsOn[graph.at(id)] || runtime[graph.at(id)] || graph.instanceOf(id) === statement);
+  findNumbers(at, stop, isAllowed = id => this.isBetween(id, at)) {
+    const known = new Map([[stop, true]]), found = new Map();
     const arrives = id => {                      // does something from `stop` arrive at this instruction?
       if (known.has(id)) return known.get(id);
-      const good = this.sources(id, stop).filter(({ from }) => from === stop || from > stop && isInside(from) && arrives(from));
+      const good = this.sources(id, stop).filter(({ from }) => from === stop || from > stop && isAllowed(from) && arrives(from));
       if (good.length > 0) found.set(id, good);
       known.set(id, good.length > 0);
       return good.length > 0;
@@ -253,6 +272,21 @@ export class Way {
     for (const [id, list] of found) this.takes.set(id, [...this.takes.get(id) ?? [], ...list]);
     if (!this.takes.has(stop)) this.takes.set(stop, []);
     return true;
+  }
+
+  /** Does an instruction belong to the statement of `at`, or does it merely hand on? */
+  isBetween(id, at) {
+    const { graph, program: { handsOn, runtime } } = this;
+    return handsOn[graph.at(id)] || runtime[graph.at(id)] || graph.instanceOf(id) === graph.instanceOf(at);
+  }
+
+  /** The instructions of other statements that gave the one of `at` its numbers, in registers or on the stack. */
+  givers(at) {
+    const seen = new Set([at]), list = [];
+    for (const id of seen) {
+      if (this.isBetween(id, at)) for (const { from } of this.sources(id)) seen.add(from); else list.push(id);
+    }
+    return list;
   }
 
   /** In x = KEYS & 1 or y the number can be a 1 that stood in the register before the key was
@@ -272,14 +306,15 @@ export class Way {
     return isFound;
   }
 
-  /** Everything that an instruction could have taken over. */
-  sources(id, stop) {
+  /** Everything that an instruction could have taken over. From a variable in the memory only
+   *  what the instruction `stop` had stored there. */
+  sources(id, stop = null) {
     const { graph, program } = this, { code, handsOn, runtime } = program, { rs1, rs2, isLoad, size } = code[graph.at(id)], address = graph.address(id);
     const registers = [rs1, rs2].flatMap((register, i) => holdsValues(register) ? [{ from: graph.registerSource(id, i + 1), register }] : []);
     const list = [...registers];
     if (isLoad && program.memoryAt(address) === null) {     // from the stack
       for (let b = 0; b < size; b++) list.push({ from: graph.byteSource(id, b), address: address + b, size: 1 });
-    } else if (isLoad && code[graph.at(stop)].isStore) {
+    } else if (isLoad && stop !== null && code[graph.at(stop)].isStore) {
       const first = Math.max(address, graph.address(stop)), end = Math.min(address + size, graph.address(stop) + code[graph.at(stop)].size);
       if (first < end) list.push({ from: stop, address: first, size: end - first });
     }
@@ -336,7 +371,7 @@ export class Way {
   reachedFrom(open, wall) {
     const { code } = this.program, reached = new Set();
     while (open.length > 0) {
-      const i = open.pop(), { name, rd, imm, isBranch } = code[i] ?? {}, isJump = name === "jal" && rd === 0;
+      const i = open.pop(), { name, rd, imm, isBranch } = code[i], isJump = name === "jal" && rd === 0;
       if (i === wall || reached.has(i)) continue;
       reached.add(i);
       if (isBranch || isJump) open.push(i + imm / WORD);

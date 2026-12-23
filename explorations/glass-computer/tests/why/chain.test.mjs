@@ -57,6 +57,8 @@ function randomStories(history, count, seed) {
 
 const aboutOf = ({ question, cycle, subject }) => `${question} (cycle ${cycle}, ${JSON.stringify(subject)})`;
 
+const MANY = [..."abcdefghij"];                              // so many variables that the registers are not enough
+
 /** The story of a dash in the first line of the screen. `body` is what the program does in
  *  every tick, dash the number of the dash. The right key goes down after three ticks, or
  *  others: keys has the pads from there on, tick by tick. */
@@ -64,13 +66,19 @@ function storyOf(body, dash, keys = [2, 2]) {
   const history = new History(compile(`
 var factor = 37
 var divisor = 11
+var mark
 fun leaf(n):
     return n + divisor
-fun wait_for_right():
+fun busy(n):                    # needs all registers, and first puts away what the caller has in them
+    ${MANY.map((v, i) => `${v} = leaf(n + ${i})`).join("\n    ")}
+    return ${MANY.join(" ^ ")}
+fun set(v):
+    mark = v
+fun wait_for_right(n):
     while 1:
         sleep()
         if KEYS & 2:
-            return
+            return n + 1
 fun main():
     while 1:
         sleep()
@@ -88,21 +96,47 @@ fun main():
 const runs = [...GAMES, "tests/why/title.pane"].map((file, i) => ({ file, history: played(file, 20, 5 + i) }));
 const games = runs.map(({ file, history }) => ({ file, stories: randomStories(history, THROUGH_GATES, 71).map(story => told(history, story)) }));
 for (const { file, stories } of games) for (const { story, found } of stories) assert.ok(found, `${file}, ${aboutOf(story)}: the way does not lead to the end`);
-games.push({ file: "a multiplication and a division", stories: [storyOf(["x = (KEYS & 3) * factor", "screen[x % divisor] = 0x5555"], 2 * 37 % 11)] });
-games.push({ file: "choices inside a statement", stories: [
-  storyOf(["both = KEYS & 2 and factor", "screen[2 + both] = 0x5555"], 3),
-  storyOf(["any = KEYS & 2 or divisor < 5", "screen[2 + any] = 0x5555"], 3),              // here the number is older than the choice
-  storyOf(["screen[(KEYS & 2 and factor > 5) + (KEYS & 1 or divisor < 5) + 6] = 0x5555"], 7),
-] });
-// The first `break` is a jump to the next instruction. The way must not end there. The second
-// one leads past something, and the third loop ends with a `return`, which hands nothing on.
-games.push({ file: "a loop that a key ends", stories: [
-  storyOf(["while 1:", "    sleep()", "    if KEYS & 2:", "        break", "screen[3] = 0x5555"], 3),
-  storyOf(["while 1:", "    sleep()", "    if KEYS & 2:", "        break", "    factor += 1", "screen[3] = 0x5555"], 3),
-  storyOf(["wait_for_right()", "screen[3] = 0x5555"], 3),
-] });
-const others = [..."abcdefghij"];                            // so many variables that the registers are not enough
-games.push({ file: "a number on the stack", stories: [storyOf(["k = KEYS & 2", ...others.map((v, i) => `${v} = leaf(${i})`), "screen[2 + k] = 0x5555", `factor = ${others.join(" ^ ")}`], 4)] });
+
+/** Small programs for what the games hardly ever do. Each has the lines of its body, the dash
+ *  that the story is about, and the lines that the way from the key must lead through. */
+const small = {
+  "a multiplication and a division": [
+    [["x = (KEYS & 3) * factor", "screen[x % divisor] = 0x5555"], 2 * 37 % 11, ["x = (KEYS & 3) * factor", "screen[x % divisor] = 0x5555"]],
+  ],
+  "choices inside a statement": [
+    [["both = KEYS & 2 and factor", "screen[2 + both] = 0x5555"], 3, ["both = KEYS & 2 and factor", "screen[2 + both] = 0x5555"]],
+    // Here the number is older than the choice.
+    [["any = KEYS & 2 or divisor < 5", "screen[2 + any] = 0x5555"], 3, ["any = KEYS & 2 or divisor < 5", "screen[2 + any] = 0x5555"]],
+    [["screen[(KEYS & 2 and factor > 5) + (KEYS & 1 or divisor < 5) + 6] = 0x5555"], 7, ["screen[(KEYS & 2 and factor > 5) + (KEYS & 1 or divisor < 5) + 6] = 0x5555"]],
+  ],
+  "a loop that a key ends": [
+    // This `break` is a jump to the next instruction. The way must not end there.
+    [["while 1:", "    sleep()", "    if KEYS & 2:", "        break", "screen[3] = 0x5555"], 3, ["if KEYS & 2:", "screen[3] = 0x5555"]],
+    [["while 1:", "    sleep()", "    if KEYS & 2:", "        break", "    factor += 1", "screen[3] = 0x5555"], 3, ["if KEYS & 2:", "break", "screen[3] = 0x5555"]],
+    [["wait_for_right(7)", "screen[3] = 0x5555"], 3, ["if KEYS & 2:", "return n + 1", "screen[3] = 0x5555"]],
+  ],
+  "a local variable that is set behind a test": [
+    [["c = 0x5555", "if KEYS & 2:", "    c = 0xAAAA", "screen[3] = c"], 3, ["if KEYS & 2:", "c = 0xAAAA", "screen[3] = c"]],
+    [["p = 3", "if KEYS & 2:", "    p = p + 1", "screen[leaf(p) - 11] = 0x5555"], 4, ["if KEYS & 2:", "p = p + 1", "return n + divisor", "screen[leaf(p) - 11] = 0x5555"]],
+    [["p = 3", "c = 0x5555", "if KEYS & 2:", "    p = 4", "    c = 0xAAAA", "screen[p] = c"], 4, ["if KEYS & 2:", "p = 4", "c = 0xAAAA", "screen[p] = c"]],
+  ],
+  // The loop runs once more because of the key. It also counts, but that is another story.
+  "the end of a loop": [
+    [["last = 2 + (KEYS & 2)", "for n in 0..last:", "    screen[n] = 0x5555"], 3, ["last = 2 + (KEYS & 2)", "for n in 0..last:", "screen[n] = 0x5555"]],
+  ],
+  // Without the key the program does not come to the second test, and there it can go wrong, too.
+  "a test behind a test": [
+    [["if not KEYS & 2:", "    if divisor > 5:", "        continue", "elif divisor < 5:", "    continue", "screen[3] = 0x5555"], 3, ["if not KEYS & 2:", "elif divisor < 5:", "screen[3] = 0x5555"]],
+  ],
+  "a number that is handed on from one repeat to the next": [
+    [["if mark:", "    set(mark + 1)", "else:", "    set(KEYS & 2)", "screen[mark] = 0x5555"], 3, ["set(KEYS & 2)", "mark = v", "set(mark + 1)", "mark = v", "screen[mark] = 0x5555"], [2, 0]],
+  ],
+  "a number on the stack": [
+    [["k = KEYS & 2", ...MANY.map((v, i) => `${v} = leaf(${i})`), "screen[2 + k] = 0x5555", `factor = ${MANY.join(" ^ ")}`], 4, ["k = KEYS & 2", "screen[2 + k] = 0x5555"]],
+    [["screen[2 + (KEYS & 2) + busy(0) * 0] = 0x5555"], 4, ["screen[2 + (KEYS & 2) + busy(0) * 0] = 0x5555", "fun busy(n):", `return ${MANY.join(" ^ ")}`, "screen[2 + (KEYS & 2) + busy(0) * 0] = 0x5555"]],
+  ],
+};
+for (const [file, list] of Object.entries(small)) games.push({ file, stories: list.map(([body, dash, way, keys]) => ({ ...storyOf(body, dash, keys), way })) });
 
 // ---------------------------------------------------------------- one step from cycle to cycle
 
@@ -231,8 +265,6 @@ test("what one cycle left is what a later one took over", t => {
       count.cycles += links.length;
     }
     t.diagnostic(`${file}: ${JSON.stringify(count)}`);
-    const special = { "choices inside a statement": "choices", "a number on the stack": "memory" }[file];
-    assert.ok(!special || count[special] > 0, `no story of "${file}" has what it is here for`);
   }
 });
 
@@ -327,14 +359,25 @@ function squaresWith(key, down, up, end) {
   return history;
 }
 
+/** The lines of the source on a way, from the key on. */
+function linesOn({ history, found }) {
+  const { line, source } = history.image.debug, lines = source.split("\n");
+  return found.links.filter(({ at }) => at !== null && line[at] > 0).map(({ at }) => lines[line[at] - 1].replace(/#.*/, "").trim());        // * and / have no line
+}
+
+test("the ways through small programs", () => {
+  for (const { file, stories } of games) {
+    for (const { way, ...story } of stories) if (way) assert.deepEqual(linesOn(story).filter((text, i, all) => text !== all[i - 1]), way, file);
+  }
+});
+
 /** The lines of the source on the way to a pixel in the left square of the bar, which must be
  *  in the first line of squares. row: of the pixels of this square. */
 function linesTo(history, column, row) {
-  const machine = history.stateAt(history.cycle), { globals, line, source } = history.image.debug, lines = source.split("\n");
+  const machine = history.stateAt(history.cycle), { globals } = history.image.debug;
   const valueOf = variable => machine.ram[globals.find(({ name }) => name === variable).addr - RAM >> 2];
   assert.deepEqual([valueOf("column"), valueOf("line")], [column, 0]);
-  const { found } = told(history, explainPixel(history, history.cycle, 8 * (5 + column) + 3, row));
-  const passed = found.links.filter(({ at }) => at !== null).map(({ at }) => lines[line[at] - 1].replace(/#.*/, "").trim());
+  const passed = linesOn(told(history, explainPixel(history, history.cycle, 8 * (5 + column) + 3, row)));
   // At the head of a function numbers are only put in place.
   return passed.filter((text, i) => !text.startsWith("fun ") && (text !== passed[i - 1] || text === "place += ROW"));
 }

@@ -63,22 +63,32 @@ body[data-lens=answer] #intro { opacity: 0; }
 .answer .follow:disabled { color: var(--ink3); cursor: default; }
 
 /* Words beside a thing on the chip. */
-.sign, .sign-line { position: fixed; z-index: 2; left: 0; top: 0; margin: 0; pointer-events: none; opacity: 0; transition: opacity .35s; }
+.sign, .sign-line, .sign-ring { position: fixed; z-index: 2; left: 0; top: 0; margin: 0; pointer-events: none; opacity: 0; transition: opacity .35s; }
 .sign.on { opacity: 1; }
 .sign-line.on { opacity: .8; }
+.sign-ring.on { opacity: 1; }
 .sign { width: max-content; max-width: 290px; padding: 9px 13px 11px; background: rgba(6, 6, 8, .82); border-radius: 3px; text-wrap: balance; }
 .sign b { display: block; font: 500 19px/1.28 Plate; }
 .sign small { display: block; margin-top: 5px; font: 400 14px/1.35 Plate; color: var(--ink2); }
 .sign code { font: 400 .88em Code; }
 .sign-line { background: var(--ink); }
+.sign-ring { width: 20px; height: 20px; margin: -10px; border: 1.5px solid var(--ink); border-radius: 50%; }
 
-#follow { position: fixed; z-index: 2; left: 50%; bottom: calc(var(--foot) - 6px); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
-#follow > button { min-width: 40px; min-height: 40px; font-weight: 500; white-space: nowrap; }
-#follow ol { display: flex; gap: 0; margin: 0; padding: 0; list-style: none; }
-#follow li button { display: block; width: 26px; height: 40px; }
-#follow li button::before { content: ""; display: block; height: 2px; margin: 0 2px; background: var(--line); }
-#follow li .passed::before { background: var(--amber); opacity: .55; }
-#follow li [aria-current]::before { height: 4px; background: var(--amber); }
+/* During the flight its controls stand where those of time stand otherwise. */
+#follow { grid-area: row; justify-self: center; align-self: end; position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; max-width: 100%; margin-bottom: 8px; padding: 0 var(--edge); opacity: 0; visibility: hidden; transition: opacity .4s, visibility .4s; }
+#follow > button { flex: none; min-width: 40px; height: 40px; font-weight: 500; white-space: nowrap; }
+#follow ol { display: flex; min-width: 0; margin: 0; padding: 0; list-style: none; }
+#follow li { width: 26px; min-width: 0; }
+#follow li button { display: block; width: 100%; height: 40px; }
+#follow li button::before { content: ""; display: block; height: 2px; margin: 0 2px; background: var(--ink3); opacity: .5; }
+#follow li .passed::before { background: var(--amber); opacity: .6; }
+#follow li [aria-current]::before { height: 4px; background: var(--amber); opacity: 1; }
 body.following #follow { opacity: 1; visibility: visible; }
-body.following :is(#intro, #tools, #transport, #zoom, #pads, #where, #strip) { opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
+body.following :is(#intro, #tools, #transport, #zoom, #pads, #where, #player, #growth, #strip, #present) { opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; }
+.sign.below { position: relative; grid-area: free; align-self: end; justify-self: start; width: auto; max-width: none; margin: 0 10px 8px; }
+.sign.below b { font-size: 17px; }
 body[data-lens=answer] #panel { background: rgba(13, 11, 15, .97); }
+@media (max-aspect-ratio: 11/10) {
+  .sign.below { grid-row: free-start / pads-end; }
+  body.following #scale { opacity: 0; }
+}

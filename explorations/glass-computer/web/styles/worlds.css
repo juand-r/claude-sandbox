@@ -35,8 +35,8 @@
   #growth .legend { grid-column: 1 / -1; display: flex; gap: 18px; margin-bottom: 8px; }
   #growth h2, #growth .values span, body.beside #growth .legend { display: none; }
   #growth .values { min-width: 68px; }
-  .worlds .instead { gap: 0; }
-  .worlds .instead button { padding: 0 5px; }
+  .worlds .instead { gap: 0; font-size: 14px; }
+  .worlds .instead button { padding: 0 4px; }
 }
 
 .worlds { padding: 0 18px; font-size: 15px; line-height: 1.42; }

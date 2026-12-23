@@ -8,9 +8,10 @@
 #ring:hover { color: var(--ink); }
 #ring:focus-visible { outline: none; }
 #ring:focus-visible i { outline: 2px solid var(--amber); outline-offset: 3px; }
-#ring.shown i { animation: ring-comes .7s cubic-bezier(.2, .7, .2, 1); }
+/* It draws the eye once, when the page opens. Later it only fades in and out. */
+#ring.shown.comes i { animation: ring-comes .9s .3s cubic-bezier(.2, .7, .2, 1) backwards; }
 @keyframes ring-comes { from { transform: scale(2.6); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #ring.shown i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #ring.shown.comes i { animation: none; } }
 
 /* What is real here. A dot stands at the simulator that is at work now. */
 .engines p { position: relative; }

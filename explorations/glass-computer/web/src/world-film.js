@@ -1,4 +1,4 @@
-// The opening of two worlds: about seventeen seconds in which one wire that differs grows into another
+// The opening of two worlds: about sixteen seconds in which one wire that differs grows into another
 // picture. The camera goes the way of the difference: from the pad along its wire to two flip-flops,
 // then to the rows of the program where the ways part. From there it goes back until the whole
 // chip is in view, and time runs faster and faster, on the logarithmic clock of the strip. It stands
@@ -13,7 +13,7 @@ const PAD_SEEN = 2600, FLIPFLOPS_SEEN = 1000;          // lambda; how much of th
 const THING_SEEN = [900, 600];                         // the same for a variable or a pixel
 const ROWS_SEEN = 22;                                  // rows of the program in view where the ways part
 const STEPS = 9;                                       // instructions before the ways part that are shown one by one
-const HOLD = 1.5;                                      // seconds for which time stands still at a moment that has a name
+const HOLD = 1.4;                                      // seconds for which time stands still at a moment that has a name
 const HOMEWARD = 1.4, THROUGH = 0.9;                   // seconds: at least until the first of these moments, while the camera goes back; and for the whole tick after that
 const REEL = 44;                                       // moments of the last scene
 const REEL_SHARE = 0.72;                               // part of the last scene in which time runs; then it stands still
@@ -63,10 +63,10 @@ export function clockThrough({ zero, from, to, moments }) {
 export function firstScenes({ change: { press }, places, camera, inspector, chip, until }, question, wire) {
   const { down } = press, last = until - 1, flipflops = ["k1", "k2"].map((name) => places.cellRect(inspector.driver[chip.netIndex.get(`${name}[${press.key}]`)]));
   return [
-    { id: "question", seconds: 2.2, flight: 2, view: () => camera.viewOf(viewRect(places, wire), 0), say: question.short, at: () => down },
+    { id: "question", seconds: 2, flight: 1.8, view: () => camera.viewOf(viewRect(places, wire), 0), say: question.short, at: () => down },
     { id: "wire", seconds: 1.5, flight: 0, view: null, say: wire.short, at: () => down },
     // The key passes from one to the other after the camera has come near.
-    { id: "flipflops", seconds: 2.5, flight: 1.3, view: () => camera.viewOf(around(flipflops, FLIPFLOPS_SEEN, FLIPFLOPS_SEEN * 0.6), 0), say: "Then two flip-flops, one clock cycle after the other.", at: (u) => Math.min(last, down + (u < 0.4 ? 0 : u < 0.65 ? 1 : KEY_DELAY)) },
+    { id: "flipflops", seconds: 2.4, flight: 1.2, view: () => camera.viewOf(around(flipflops, FLIPFLOPS_SEEN, FLIPFLOPS_SEEN * 0.6), 0), say: "Then two flip-flops, one clock cycle after the other.", at: (u) => Math.min(last, down + (u < 0.4 ? 0 : u < 0.65 ? 1 : KEY_DELAY)) },
   ];
 }
 
@@ -78,13 +78,13 @@ export function laterScenes({ change: { press }, places, camera, home, until }, 
   const from = (ways?.cycle ?? zero + 1) - zero, worked = Math.min(last - zero, TICK), spreads = ways && worked > from;
   if (ways) {
     const first = Math.max(zero, ways.cycle - STEPS), at = (u) => Math.min(last, first + Math.round(clamp((u - 0.3) / 0.25) * (ways.cycle - first)));
-    scenes.push({ id: "ways", seconds: 2.9, flight: 1.3, view: () => camera.viewOf(viewRect(places, ways), 0.02), say: (u) => (at(u) < ways.cycle ? "The program looks at the keys." : ways.short), at });
+    scenes.push({ id: "ways", seconds: 2.7, flight: 1.2, view: () => camera.viewOf(viewRect(places, ways), 0.02), say: (u) => (at(u) < ways.cycle ? "The program looks at the keys." : ways.short), at });
   }
   if (spreads) {
     const clock = clockThrough({ zero, from: ways.cycle, to: zero + worked, moments: moments.filter(({ cycle }) => cycle > ways.cycle && cycle <= zero + worked) }), { seconds } = clock;
     scenes.push({ id: "spread", seconds, flight: 1.4, view: home, say: (u) => (clock.moment(u * seconds) ?? ways).short, at: (u) => clock.at(u * seconds) });
   }
-  scenes.push({ id: "end", seconds: 3.7, flight: 1.4, view: spreads ? null : home, say: (u) => (u > 0.35 ? end.short : null), from: Math.min(until, zero + Math.max(1, worked)), at: null });
+  scenes.push({ id: "end", seconds: 3.4, flight: 1.4, view: spreads ? null : home, say: (u) => (u > 0.35 ? end.short : null), from: Math.min(until, zero + Math.max(1, worked)), at: null });
   return scenes;
 }
 

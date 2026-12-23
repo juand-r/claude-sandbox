@@ -9,6 +9,7 @@ const KEY_CODES = {
 const TAP_DISTANCE = 7, TAP_TIME = 0.35;         // pixels, seconds: anything longer is a drag
 const DOUBLE_TIME = 0.32, DOUBLE_DISTANCE = 32;
 const KEY_ZOOM = 1.6;
+const PUSH = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }, PUSH_BY = 150;      // with Shift the arrows move the chip, by so many pixels
 const WHEEL = 0.0016, PINCH_WHEEL = 0.011;       // zoom per pixel of wheel movement, and of a touchpad pinch
 
 const seconds = (event) => event.timeStamp / 1000;
@@ -86,7 +87,13 @@ export function listen(stage, camera, on) {
   const change = (bits) => { if (bits !== down) { down = bits; on.keys(down); } };
   addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || typing(event.target)) return;
-    const bit = KEY_CODES[event.code];
+    const bit = KEY_CODES[event.code], push = event.shiftKey && PUSH[event.code];
+    if (push) {
+      event.preventDefault();
+      on.used();
+      camera.push(...push.map((v) => v * PUSH_BY));
+      return;
+    }
     if (bit && !(onButton(event.target) && (event.code === "Space" || event.code === "Enter"))) {
       event.preventDefault();                      // arrows and space must not scroll
       change(down | bit);
@@ -97,6 +104,9 @@ export function listen(stage, camera, on) {
   });
   addEventListener("keyup", (event) => { const bit = KEY_CODES[event.code]; if (bit) change(down & ~bit); });
   addEventListener("blur", () => change(0));
+  // Who uses a button or the slider with the mouse wants to go on playing with the keys. Who
+  // reaches them with the keyboard keeps the focus.
+  addEventListener("pointerup", () => document.activeElement?.closest("button, a, [role=slider], [type=range]")?.blur());
 }
 
 /** A button on the screen that is one key of the game while it is held. */

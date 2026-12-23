@@ -30,6 +30,9 @@ is read off its size, by strength() in tsim/process.py:
 Gate areas side by side, with the same gate, source, drain and length, are fingers of one transistor. Each
 finger has the strength that follows from the sum of their widths.
 
+extracted.tnet.json also says where the transistors come from: "drawing", the SHA-256 of the file, and
+"image_crc32", the program in its memories (as in section 7.6).
+
 extracted.npz has more, for the tests of the page: the gate area of each transistor (x0, y0, x1, y1)
 in the same order.
 """
@@ -37,6 +40,7 @@ import argparse
 import os
 import sys
 import time
+import zlib
 from collections import defaultdict
 from typing import NamedTuple
 
@@ -49,7 +53,7 @@ ROOT = os.path.join(HERE, "..")
 BUILD = os.path.join(ROOT, "build")
 sys.path[:0] = [HERE, os.path.join(ROOT, "hw"), os.path.join(ROOT, "tsim")]
 import flatten                                                         # noqa: E402
-from chip import FILE, load, names                                     # noqa: E402
+from chip import FILE, fingerprint, load, names                        # noqa: E402
 from compare import match                                              # noqa: E402
 from process import LAMBDA_UM, NEIGHBOURS, WIRE, diffusion_ff, gate_ff, strength      # noqa: E402
 from rules import CUTS, GDS, LABEL_DATATYPE, LAYERS                    # noqa: E402
@@ -423,6 +427,11 @@ def simulator_file(drawn, names):
     return [names[i] for i in order.tolist()], arrays
 
 
+def image_crc(image):
+    """One number for a program and its tables, the same as in recorded runs."""
+    return zlib.crc32(np.array(image["rom"] + image["tables"], "<u4").tobytes())
+
+
 def main(folder, program):
     start = time.time()
 
@@ -430,7 +439,8 @@ def main(folder, program):
         print(f"{time.time() - start:5.0f} s: {text}", flush=True)
 
     parts = load(folder, program)
-    drawn, names_drawn, differences, summary = compare(os.path.join(folder, FILE), **parts)
+    drawing = os.path.join(folder, FILE)
+    drawn, names_drawn, differences, summary = compare(drawing, **parts)
     say(summary)
     for line in differences[:40]:
         print("  ", line)
@@ -440,7 +450,7 @@ def main(folder, program):
     path = os.path.join(folder, "extracted.tnet")
     netlist = parts["netlist"]
     ports = {p: found_names.index(netlist["nets"][n]) for p, n in netlist["ports"].items()}
-    nets, transistors = flatten.write(path, found_names, arrays, ports=ports)
+    nets, transistors = flatten.write(path, found_names, arrays, ports=ports, drawing=fingerprint(drawing), image_crc32=image_crc(parts["image"]))
     np.savez_compressed(os.path.join(folder, "extracted.npz"), box=drawn.box)
     kinds = np.bincount(arrays["strength"], minlength=4)[1:]
     say(f"{path}: {transistors} transistors ({kinds[0]} weak, {kinds[1]} access, {kinds[2]} ordinary), {nets} nets, "

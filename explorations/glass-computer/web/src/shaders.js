@@ -43,17 +43,19 @@ vec3 print(vec3 c) { return mix(c, dot(c, vec3(0.2126, 0.7152, 0.0722)) * u_silv
 `;
 
 // Marks (marks.js). Nets, lines, bits and pixels of the screen carry the number of an ink, 0 for
-// none. u_inks holds two texels per ink: its light and its strength; its heat, which is the bright
-// front of a wave, and 1 if it is bright whatever the value of the wire.
+// none. u_inks holds three texels per ink: [light, strength]; [how far it has come, 1 if it is bright
+// whatever the value of the wire, time now, time per lambda]; [how fast the front of a wave cools down,
+// how bright it is, -, -]. The last three belong to waves, see MARK_VS.
 const INKS = `
 uniform highp sampler2D u_inks; uniform float u_inkLight, u_inkLow;
-struct Ink { vec3 light; float strength, heat, always; };
+struct Ink { vec3 light; float strength, level, always, now, slope, cooling, front; };
 Ink inkOf(uint number) {
-  int n = int(number); ivec2 at = ivec2((n & 255) * 2, n >> 8);
-  vec4 a = texelFetch(u_inks, at, 0), b = texelFetch(u_inks, at + ivec2(1, 0), 0);
-  return Ink(a.rgb * u_inkLight, a.a, b.r, b.g);
+  int n = int(number); ivec2 at = ivec2((n & 255) * 3, n >> 8);
+  vec4 a = texelFetch(u_inks, at, 0), b = texelFetch(u_inks, at + ivec2(1, 0), 0), c = texelFetch(u_inks, at + ivec2(2, 0), 0);
+  return Ink(a.rgb * u_inkLight, a.a, b.x, b.y, b.z, b.w, c.x, c.y);
 }
-vec3 lightOf(Ink k, float value) { return k.light * (mix(u_inkLow, 1.0, max(value, k.always)) + k.heat); }
+// A marked thing keeps showing its value: it is bright while it is high and dim while it is low.
+vec3 lightOf(Ink k, float value) { return k.light * mix(u_inkLow, 1.0, max(value, k.always)); }
 `;
 
 // `open`: sides (left, bottom, right, top) at which the shape goes on in the next
@@ -83,7 +85,7 @@ flat out float v_keep;
 vec4 paint(vec2 v, uint ink) {
   vec3 c = mix(u_low, u_high, v.x * v.x * u_steady) + u_high * v.y * u_glint;
   v_keep = 0.0;
-  if (ink > 0u && u_marked == 1) { Ink k = inkOf(ink); v_keep = k.strength; c = mix(c, lightOf(k, v.x), v_keep); }
+  if (ink > 0u && u_marked == 1) { Ink k = inkOf(ink); v_keep = k.strength * k.level; c = mix(c, lightOf(k, v.x), v_keep); }
   return vec4(c * u_tone.x + u_tone.y, u_alpha * u_tone.z);
 }
 `;
@@ -246,17 +248,10 @@ void main() {
   gl_Position = vec4(p / u_view * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-/** The die itself: dark oxide with a slow drift of interference colour. */
-export const DIE_FS = HEAD + GREY + `
-uniform ivec2 u_camI; uniform vec4 u_box; uniform vec3 u_base; uniform float u_z;
-in vec2 v_chip; out vec4 color;
-void main() {
-  vec2 q = v_chip + vec2(u_camI);
-  vec2 c = clamp((min(q + 0.5 / u_z, u_box.zw) - max(q - 0.5 / u_z, u_box.xy)) * u_z, 0.0, 1.0);
-  float phase = dot(q, vec2(0.00031, 0.00017)) + 0.5 * sin(q.y * 0.0004);
-  vec3 film = 0.75 + 0.25 * cos(6.2832 * (phase + vec3(0.0, 0.31, 0.62)));
-  color = vec4(print(u_base * film) * c.x * c.y, c.x * c.y);
-}`;
+/** A plain rectangle: a shade over everything that is not meant. */
+export const SHADE_FS = HEAD + `
+out vec4 color;
+void main() { color = vec4(0.0, 0.0, 0.0, 1.0); }`;
 
 /** A block of repeated cells seen from far: precomputed pictures of one cell
  *  group, mixed by the values of the bit, the row line and the column lines. */
@@ -330,7 +325,7 @@ uniform vec2 u_first, u_step; uniform vec4 u_plate;      // where cell (0,0) beg
 uniform vec2 u_cells;
 uniform vec4 u_holes[2]; uniform float u_open;           // slots in the plate, and how far they are open at this zoom
 uniform sampler2D u_ram; uniform vec3 u_teal, u_amber, u_dark;
-uniform highp usampler2D u_owners; uniform int u_owned;                   // the ink of every pixel, if there are any
+uniform highp usampler2D u_owners, u_bitMarks; uniform int u_owned, u_split;     // the ink of every pixel and of every stripe, if there are any
 in vec2 v_chip; out vec4 color;
 void main() {
   vec2 q = v_chip + (vec2(u_camI) - u_first), g = q / u_step, cell = floor(g);
@@ -362,8 +357,14 @@ void main() {
       // The colour of the owner, on both stripes, so that a pixel with one stripe has it too.
       Ink o = inkOf(owner);
       float other = texelFetch(u_ram, ivec2(int(id.x) ^ 1, int(id.y)), 0).r;
-      light = mix(light, o.light * mix(u_inkLow * 0.5, 1.0, max(v.x, 0.55 * other)) * body, o.strength);
+      light = mix(light, o.light * mix(0.11, 1.0, max(v.x, 0.55 * other)) * body, o.strength);
       edgeLight = mix(edgeLight, o.light, o.strength);
+    }
+    uint bit = u_split == 1 ? texelFetch(u_bitMarks, ivec2(id), 0).r : 0u;
+    if (bit > 0u) {
+      Ink o = inkOf(bit);
+      light = mix(light, lightOf(o, v.x) * body, o.strength * o.level);
+      edgeLight = mix(edgeLight, o.light, o.strength * o.level);
     }
     sum += k * light;
     rimSum += k * rim * detail * (0.35 + v.x) * edgeLight;
@@ -426,40 +427,85 @@ void main() {
   color = vec4(c + (hash(gl_FragCoord.xy) - 0.5) / 255.0 * 1.5, 1.0);
 }`;
 
-/** One marked shape, drawn above everything else. u_least: it never gets thinner than so many
- *  pixels, so that a wire can be found from far away. a_mark: a number; what it is the number of
- *  (0 a net, 1 a line of a memory block, 2 a bit of the RAM, 3 an ink). */
+/** One marked shape, drawn above everything else.
+ *
+ *  a_mark: a number; what it is the number of (0 a net, 1 a line of a memory block, 2 a bit of the RAM, 3 an ink),
+ *  plus 4 for the side branches of a wave, which have an ink of their own, the next one, plus 8 for a spot;
+ *  when the front of a wave gets there; and where on its long side, in lambda.
+ *
+ *  A wire never gets thinner than u_least pixels, so it can be seen from far away. What is still too small to be
+ *  found has a spot in addition, a dot of u_spot pixels radius that goes when the thing is larger than the dot, or
+ *  when it has company; its rectangle is [x, y, size of the thing, number of spots around it]. Things and bits are
+ *  filled while they are small, and later only framed. In the picture for the halo, u_haze = 1, a faint mark gives
+ *  far less light, because HALO_FS takes the cube root. */
 export const MARK_VS = HEAD + VIEW + INKS + `
 layout(location=0) in ivec4 a_rect; layout(location=1) in uvec4 a_mark;
 uniform sampler2D u_nets, u_lines, u_ram; uniform highp usampler2D u_netMarks, u_lineMarks, u_bitMarks;
-uniform float u_least, u_alpha;
-flat out vec4 v_edge; flat out vec4 v_color; flat out float v_frame;
+uniform float u_least, u_spot, u_pixel; uniform vec4 u_over; uniform int u_haze;         // u_pixel: device pixels in one of the page; u_over: opacity by kind
+flat out vec4 v_edge; flat out vec4 v_color; flat out vec3 v_light; flat out vec4 v_time; flat out vec4 v_form; flat out vec2 v_heat;
 void main() {
-  int n = int(a_mark.x), kind = int(a_mark.y);
+  gl_Position = vec4(2.0, 2.0, 0.0, 1.0); v_edge = v_color = v_time = v_form = vec4(0.0); v_light = vec3(0.0); v_heat = vec2(0.0);
+  int n = int(a_mark.x), kind = int(a_mark.y) & 3; bool branch = (a_mark.y & 4u) != 0u, spot = (a_mark.y & 8u) != 0u;
   uint ink = a_mark.x; float value = 1.0;
   if (kind == 0) { ivec2 at = ivec2(n & 255, n >> 8); ink = texelFetch(u_netMarks, at, 0).r; value = texelFetch(u_nets, at, 0).r; }
   else if (kind == 1) { ivec2 at = ivec2(n & 1023, n >> 10); ink = texelFetch(u_lineMarks, at, 0).r; value = texelFetch(u_lines, at, 0).r; }
   else if (kind == 2) { ivec2 at = ivec2(n & 255, n >> 8); ink = texelFetch(u_bitMarks, at, 0).r; value = texelFetch(u_ram, at, 0).r; }
-  Ink k = inkOf(ink);
-  if (ink == 0u || k.strength < 0.004) { gl_Position = vec4(2.0, 2.0, 0.0, 1.0); v_edge = v_color = vec4(0.0); v_frame = 0.0; return; }
-  vec2 lo = toPixels(vec2(a_rect.xy - u_camI)), hi = toPixels(vec2(a_rect.zw - u_camI));
-  vec2 more = 0.5 * max(vec2(0.0), u_least - (hi - lo));
-  lo -= more; hi += more;
+  if (ink == 0u) return;
+  Ink k = inkOf(branch ? ink + 1u : ink);
+  float arrival = float(a_mark.z), entry = float(int(a_mark.w << 16u) >> 16);
+  if (k.strength < 0.004 || k.now < arrival) return;
+  vec2 lo = toPixels(vec2(a_rect.xy - u_camI)), hi = lo, size;
+  float alpha = u_over[kind], radius = 0.0, fill = 1.0;
+  if (spot) {
+    radius = u_spot * (1.0 - smoothstep(1.0, 3.0, float(a_rect.z) * u_z / (2.0 * u_spot))) * (1.0 - smoothstep(6.0, 24.0, float(a_rect.w)));
+    if (radius < 0.3 * u_pixel) return;
+    alpha = 1.0;
+    v_edge = vec4(lo, lo);
+    lo -= radius; hi += radius;
+  } else {
+    hi = toPixels(vec2(a_rect.zw - u_camI));
+    size = hi - lo;
+    vec2 more = 0.5 * max(vec2(0.0), u_least - size);
+    lo -= more; hi += more;
+    v_edge = vec4(lo, hi);
+    if (kind >= 2) fill = 1.0 - smoothstep(6.0, 14.0, min(size.x, size.y) / u_pixel);
+  }
   vec2 a = max(lo - 1.0, vec2(-2.0)), b = min(hi + 1.0, u_view + 2.0);
   gl_Position = vec4(mix(a, b, vec2(gl_VertexID & 1, gl_VertexID >> 1)) / u_view * 2.0 - 1.0, 0.0, 1.0);
-  v_edge = vec4(lo, hi);
-  v_color = vec4(lightOf(k, value), k.strength * u_alpha);
-  v_frame = kind == 3 ? 1.0 : 0.0;
+  bool upright = !spot && a_rect.w - a_rect.y > a_rect.z - a_rect.x;
+  float camera = upright ? float(u_camI.y) + u_camF.y : float(u_camI.x) + u_camF.x;
+  v_light = k.light;
+  v_color = vec4(lightOf(k, value), (u_haze == 1 ? k.strength * k.strength * k.strength : k.strength) * alpha);
+  v_time = vec4(arrival, (entry - camera) * u_z + 0.5 * (upright ? u_view.y : u_view.x), spot ? 0.0 : k.slope / u_z, k.now);
+  v_form = vec4(radius, fill, upright ? 1.0 : 0.0, 0.0);
+  v_heat = vec2(k.cooling, k.front);
 }`;
-export const MARK_FS = HEAD + `
-uniform float u_hair;                       // width of the frame around a thing, in pixels
-flat in vec4 v_edge; flat in vec4 v_color; flat in float v_frame;
+const MARK = `
+flat in vec4 v_edge; flat in vec4 v_color; flat in vec3 v_light; flat in vec4 v_time; flat in vec4 v_form; flat in vec2 v_heat;
+float overlap(vec2 p) { vec2 c = clamp(min(p + 0.5, v_edge.zw) - max(p - 0.5, v_edge.xy), 0.0, 1.0); return c.x * c.y; }
+// Time since the front of the wave came past here; for everything that is not in a wave, long ago.
+float since(vec2 p) { return v_time.w - v_time.x - abs((v_form.z > 0.5 ? p.y : p.x) - v_time.y) * v_time.z; }
+`;
+export const MARK_FS = HEAD + MARK + `
+uniform float u_hair;                       // width of a frame, in pixels
 out vec4 color;
 void main() {
-  vec2 p = gl_FragCoord.xy, c = clamp(min(p + 0.5, v_edge.zw) - max(p - 0.5, v_edge.xy), 0.0, 1.0), d = min(p - v_edge.xy, v_edge.zw - p);
-  float line = 1.0 - smoothstep(u_hair - 0.5, u_hair + 0.5, min(d.x, d.y));
-  float a = c.x * c.y * v_color.a * mix(1.0, max(line, 0.12), v_frame);
-  color = vec4(v_color.rgb * a, a);
+  vec2 p = gl_FragCoord.xy, d = min(p - v_edge.xy, v_edge.zw - p);
+  float a = v_form.x > 0.0 ? clamp(v_form.x + 0.5 - length(p - v_edge.xy), 0.0, 1.0)
+    : overlap(p) * mix(1.0 - smoothstep(u_hair - 0.5, u_hair + 0.5, min(d.x, d.y)), 1.0, v_form.y);
+  float t = since(p);
+  a *= v_color.a * clamp(t / max(v_time.z, 1e-3) + 0.5, 0.0, 1.0);
+  color = vec4((v_color.rgb + v_light * v_heat.y * exp(-max(t, 0.0) * v_heat.x)) * a, a);
+}`;
+/** Inside a marked thing the print is toned in its ink: what is there keeps its structure and changes its colour.
+ *  The picture so far is multiplied with this. */
+export const TONE_FS = HEAD + MARK + `
+uniform float u_lift, u_tone;
+out vec4 color;
+void main() {
+  vec2 p = gl_FragCoord.xy;
+  float a = overlap(p) * v_color.a * (1.0 - v_form.y) * step(0.0, since(p)) * u_tone;
+  color = vec4(mix(vec3(1.0), v_light / dot(v_light, vec3(0.2126, 0.7152, 0.0722)) * u_lift, a), 1.0);
 }`;
 
 /** The halo of the marks: the marks alone, small, blurred along one direction and then the other. */
@@ -474,7 +520,13 @@ void main() {
   }
   color = vec4(sum / weight, 1.0);
 }`;
+/** Adds the halo. One thin wire gives so little light, and many together so much, that the cube root of it
+ *  is taken. That also keeps the soft shape of the halo. u_most: what a field full of marks would give. */
 export const HALO_FS = HEAD + `
-uniform sampler2D u_source; uniform float u_gain; uniform vec2 u_view, u_whole;    // size of the picture, and of the halo at the same scale
+uniform sampler2D u_source; uniform float u_most, u_inkLight; uniform vec2 u_view, u_whole;    // size of the picture, and of the halo at the same scale
 out vec4 color;
-void main() { color = vec4(texture(u_source, (gl_FragCoord.xy - 0.5 * u_view) / u_whole + 0.5).rgb * u_gain, 0.0); }`;
+void main() {
+  vec3 light = texture(u_source, (gl_FragCoord.xy - 0.5 * u_view) / u_whole + 0.5).rgb / u_inkLight;
+  float most = max(light.r, max(light.g, light.b));
+  color = vec4(light * pow(max(most, 1e-5), -2.0 / 3.0) * u_most * u_inkLight, 0.0);
+}`;
