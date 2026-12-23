@@ -83,7 +83,7 @@ export class Demo {
   update(dt) {                                                     // false while the ground at that place is not loaded
     const { g } = this;
     if (this.ready) { if (this.play) this.tick(dt); return true; }
-    if (this.base === undefined) { if (g.solid && !g.solid.done) return false; this.base = g.groundHeight(...this.at); }
+    if (this.base === undefined) { if (g.features.some((f) => f !== g.pamacs && f.done === false)) return false; this.base = g.solid?.heightAt(...this.at) ?? g.groundHeight(...this.at); }     // the coarse far terrain would answer first
     // skate up to the moment asked for; then everything is moved so that he is at the place asked for
     g.pamacs.fresh = true;
     for (let i = Math.round(this.warm / FRAME); i >= 0; i--) { this.tick(FRAME); g.pamacs.advance(FRAME); }
