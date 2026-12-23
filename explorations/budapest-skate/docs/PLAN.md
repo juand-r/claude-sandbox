@@ -27,7 +27,15 @@ README credits the original.
 - **Hero**: Pamacs, a puli on inline skates. A puli is a Hungarian herding dog whose coat grows in cords, so
   it looks like a mop. "Pamacs" means tuft or brush and is a common dog's name. The cords are the brush that
   paints the city, and they swing with every trick. Comic shading with ink outlines on a realistic city.
-- **Enemies**: Radír ("eraser"). They rub painted places back to pencil.
+- **Enemy**: the Meszelő, a whitewasher's brush as tall as a house. It walks along the house fronts and leaves
+  them white with only the lines showing. Tricks near it splash it with colour, and when it is full of colour it
+  changes sides and paints for the player for a while. (The first idea was an eraser. The reference game's first
+  enemy is an eraser too, so that idea was dropped; see docs/reference.md, section 8.5.)
+- **Aim**: thirteen districts with three tasks each. A finished district turns real as a whole, in one wave that runs
+  from the last task to the border of the district. After the thirteenth, evening falls, the lights along the river
+  go on, and one last run leads down from Gellért Hill. The small map shows the state of the whole all the time.
+- **Weight**: hills, ground and falls matter. The target values are in docs/reference.md, section 8.3. Pamacs can
+  spread his cords in a long fall and glide down at about 13 m/s.
 - **City**: today's districts I-III and V-XIV. This is close to Budapest before 1950, when the ring of towns
   around it was merged in. It is 228 km2 with about 98,000 buildings in OpenStreetMap. (The reference has a
   little over 6,000 buildings.) The outer districts are drawn as a simple backdrop so that the horizon is right.

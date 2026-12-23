@@ -1,0 +1,151 @@
+# The modelling kit
+
+Landmarks, vehicles, boats and street furniture are Python functions that call the primitives in `pipeline/kit/kit.py`. One function makes all three levels of
+detail, the collision mesh and the baked light. The browser draws the result with `web/src/world/models.js`; there are no image textures, all surface patterns are
+computed in the shader from the material's numbers and from texture coordinates in metres.
+
+Python: `/home/user/budapest-raw/venv/bin/python`. Run scripts from `pipeline/`.
+
+## A model from start to end
+
+```python
+# pipeline/landmarks/example.py            run: python landmarks/example.py [preview]
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from kit import Kit, export, rect, arched
+from kit.kit import preview
+from kit.site import Site
+
+E, N, FRONT = 1036.0, 325.9, 261.5             # origin in the city and compass direction in which the main facade looks
+site = Site(E, N, FRONT)
+
+def build(k):
+    k.material("stone", "#d8cdb6", pattern="ashlar", size=(1.1, 0.45))
+    k.material("trim", "#e6dfd0")
+    k.material("glass", "#20262b", rough=0.1, kind="window", pattern="panes", size=(0.6, 0.8), color2="#6b4a34", line=0.07)
+    k.material("copper", "#6f9a88", rough=0.6, pattern="seams", size=(0.6, 1.0))
+    windows = [arched(x, 1.2, 1.6, 3.6) for x in (3, 7, 17, 21)]
+    with k.use("stone"), k.at(-12, -8):         # wall from x = -12 to 12 in the plane y = -8, looking towards -y
+        k.wall(24, 11, windows)
+        for w in windows:
+            k.surround(w, mat="trim")
+    with k.use("trim"):
+        k.cornice([(-12, 8), (-12, -8), (12, -8), (12, 8)], 0.7, 0.8, z=10.6, closed=True)
+    with k.use("copper"):
+        k.dome(5, 5.5, z=16.4, ribs=8)
+    k.flood(-8, -22, 0.5, 150)                  # floodlight at night
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["preview"]:
+        preview(build, "/tmp/.../example.png")
+    else:
+        export("example", build, e=E, n=N, front=FRONT, replaces=["w313947864"], info={"name": "Example", "year": 1905})
+```
+
+`export` writes `web/data/landmarks/example.bin` and `.json`. After that: `python pack_landmarks.py` collects the coarse levels of all landmarks for the city, and
+
+    node tools/model.mjs landmarks/example sheet.png            contact sheet in the real renderer, on an empty square
+    node tools/shot.mjs out.png --at x,+1.7,z --look yaw,pitch   in the city
+
+Always look at both the quick preview (surfaces with the wrong side out are magenta) and the contact sheet.
+
+## Frame
+
+- x to the right, y into the depth, z up, metres. The main facade looks towards **-y**; somebody who stands in front of it sees x grow to the right.
+- z = 0 is the ground at the origin (`export` takes the terrain height there, or `ground=` a given altitude). Where the ground slopes, let walls reach 1.5 m
+  below the lowest ground beside them: `site.ground(x, y)` gives heights relative to the origin.
+- The model must fit the real footprint: its corners lie within half a metre of the OSM outline. Do not guess the direction; `site.facing(id)` measures it.
+
+## The site
+
+```python
+site.list(120)                 # OSM buildings and parts within 120 m: id, area, extent, tags
+site.outline("w313947864")     # footprint, polygon in the local frame
+site.facing("w313947864")      # {compass direction: metres of wall that look there}
+site.plot("site.png", 100)     # plan with ids and a 10 m grid
+site.ground(x, y); site.altitude()
+```
+`replaces` in `export` lists every OSM building that the model stands for. They disappear from the generated city (their `building:part`s too). Do not forget wings and
+annexes, and do not list neighbours that you did not model.
+
+## Primitives
+
+All sizes in metres, angles in degrees. "Front" means towards -y.
+
+| Call | What it makes |
+|---|---|
+| `material(name, color, rough, metal, pattern, size, strength, color2, color3, vary, line, kind, tint, lit)` | defines a material (see below) |
+| `with k.use(name):` | material for what follows |
+| `with k.at(x, y, z, yaw, pitch, roll, scale):` | moves the frame; yaw counter-clockwise from above; scale may be a triple |
+| `with k.along(p0, p1, z) as length:` | frame on a wall line, x from p0 to p1, outside is -y when p0 -> p1 runs counter-clockwise around the building |
+| `for length in k.sides(poly, z):` | the frame of each outer wall of a footprint in turn |
+| `for s in k.mirrored("x"):` | twice, the second time mirrored |
+| `for a in k.ring(n, r, start, sweep):` | n frames on a circle, -y outwards |
+| `for i in k.row(n, step, axis):` | n frames in a centred row |
+| `with k.nocollide():` | nothing in here is solid for the skater |
+| `box(w, d, h, x, y, z, bottom=False)` | stands on z, centred on x, y |
+| `prism(poly, z0, z1, top, bottom, sides)`, `flat(poly, z)` | walls over a footprint, level surface; holes allowed |
+| `lathe([(r, z), ...], n, x, y, z, a0, a1)` | turned body, profile from bottom to top |
+| `cylinder`, `cone`, `sphere(r, x, y, z)`, `dome(r, h, r_top, ribs, rib=(w, d), rib_mat)` | |
+| `sweep(profile, path, closed, z)` | moulding `[(out, up), ...]` along a level path with mitred corners; outside is right of the path |
+| `cornice(path, out, h, z, closed, kind="classic" / "simple" / "string")` | ready profiles |
+| `beam(a, b, w, h)`, `tube(path, r)`, `cable(a, b, sag, r)` | bars in space |
+| `truss(a, b, h, panels, chord, web, kind="warren" / "pratt" / "x")` | lattice girder; h may be a function of 0..1 |
+| `wall(w, h, openings, depth, x, z, outline, glass, frame, bars, door)` | wall in the plane y = 0 with openings and reveals |
+| `rect(x, z, w, h, fill)`, `arched`, `segmental`, `pointed`, `round_(x, z, r)`, `polygon(points)` | openings: centre x, sill z, width, total height; fill "window", "door", "open" (a hole) or "blind" |
+| `surround(opening, w, d, mat, sill)` | raised frame around an opening |
+| `column(h, r, x, y, z, order="corinthian" / "ionic" / "doric" / "gothic" / "plain")`, `pilaster(w, d, h, x, z)` | |
+| `balustrade(path, h, z, closed)`, `fence(path, h, z)` | |
+| `pediment(w, h, d, z)`, `arch(w, h, thick, depth, z, kind)`, `plate(poly_xz, depth, y)` | gable of a portico, ring of an arch, any shape in x, z made solid |
+| `hip_roof(poly, h, z, over)`, `gable_roof(w, d, h, z, over)`, `pyramid(poly, h, z)`, `frustum(poly, h, scale, z)` | roofs |
+| `stairs(w, steps, rise, run, z)` | climbs towards +y |
+| `statue(h, pose, x, y, z, yaw)`, `horse_rider(h, ...)`, `lion(length, ...)`, `eagle(span, ...)` | figures that look towards -y; poses standing, robe, raised, seated, wings |
+| `blobs([...], res, smooth, tris)` | organic shapes from soft ellipsoids and capsules |
+| `face(points)`, `mesh(v, f, uv, n)` | anything else; counter-clockwise from outside |
+| `flood(x, y, z, power, aim)`, `lamp(x, y, z, power)` | light baked into the model: floodlight at night only, lamp always. Irradiance = power / (distance^2 + 1); 1 is well lit |
+
+If something is missing, build it from these in your own file. Do not change `kit.py`; tell the lead if a primitive is wrong.
+
+## Levels of detail
+
+| Level | Used at | Features left out | Triangles |
+|---|---|---|---|
+| 0 | up to 220 m | none | small landmark up to 30 000, large one up to 150 000 (Parliament 300 000) |
+| 1 | 220 to 900 m | smaller than 0.25 m | about a fifth, never more than 40 000 |
+| 2 | beyond 900 m, loaded for the whole city at the start | smaller than 1.1 m | up to 1 500, the largest up to 4 000 |
+
+The primitives leave out what is too small by themselves (the second largest dimension counts) and use fewer segments. `k.lod` is the current level, `k.min` its smallest
+feature, `k.small(w, d, h)` answers whether a part would be dropped, `k.seg(n)` reduces a number of segments. For level 2 it is often better to write
+`if k.lod == 2: ...` with a few boxes: the silhouette matters, nothing else. Every level must define the same materials in the same order (put them at the top).
+
+The light is baked per corner, and `export` splits faces where the light changes, so big flat walls are fine.
+
+## Materials
+
+| Parameter | Meaning |
+|---|---|
+| `color`, `color2`, `color3` | `#rrggbb` as in a photograph taken in overcast light. color2: joints, window bars, second colour of the pattern |
+| `pattern` | `none ashlar brick tiles diamond seams planks panes rustic paving bands scales lattice corrugated` |
+| `size` | size of one block, brick, tile, pane, seam or band in metres (width, height) |
+| `line` | width of joints, seams, bars |
+| `vary` | difference in tone between blocks and slow stains, 0.03 fresh to 0.2 old |
+| `rough`, `metal` | 0.05 polished to 1 matt; metal 0 or 1 (old bronze about 0.6) |
+| `kind` | `solid`; `window` (glass with bars, curtains, light in the evening for the share `lit` of all windows); `glass` (plain glass); `light` (glows at night) |
+| `tint` | True: multiplied by the colour of the instance (vehicles) |
+
+Typical values: limestone `#cfc3a8` ashlar (1.0, 0.45) line 0.012; plaster `#d9c9a3` none; brick `#9c5a43` brick (0.27, 0.078) line 0.012; old copper `#6f9a88` seams (0.6, 1);
+clay tiles `#9a5238` tiles (0.2, 0.33); Zsolnay roof: diamond, size = one diamond, three colours; dark bronze `#4a4a3c` metal 0.6 rough 0.5; painted steel `#4f6f5f`.
+
+The shader adds grain, stains and soot in places that rain does not reach. Colours come from daylight photographs; correct for warm evening light.
+
+## Quality
+
+A landmark is finished when somebody who knows Budapest recognises it at once from the street, from the river and from the air, and finds nothing missing within 20 m:
+1. overall proportions checked against published dimensions (write them into the file's docstring with their source) and against photographs from the same viewpoint;
+2. the right number of axes, windows, columns, towers, arches and statues;
+3. roof, colours and materials right;
+4. correct at night: floodlit where it is in reality;
+5. reads well at all three levels; triangles within the table;
+6. no magenta, no holes at the ground, no floating parts;
+7. skateable: steps, ledges, parapets and railings are where they are in reality, because the player rides on them.
