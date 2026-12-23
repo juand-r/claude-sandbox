@@ -60,7 +60,7 @@ def base_file(job):
 
 
 def main():
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else common.BUILD / "web/city"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else P.BUILD / "web/city"
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what not in ("all", "base", "near"):
         raise SystemExit(__doc__)

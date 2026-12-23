@@ -294,8 +294,8 @@ void main() {
     const float R = 0.012; vec4 way = textureGrad(tGrain, m / 75.0, mx / 75.0, my / 75.0); vec3 side = normalize(vec3(-v.z, 0.0, v.x)), up = cross(side, v), q = v + ((way.g - 0.5) * side + (way.b - 0.5) * up) * 0.02;
     vec4 a = vec4(white(q + side * R), white(q - side * R), white(q + up * R), white(q - up * R)); float steep = length(vec2(a.x - a.y, a.z - a.w)) / (2.0 * R);
     float press = smoothstep(0.30, 0.62, textureGrad(tGrain, m / 48.0 + 0.3, mx / 48.0, my / 48.0).b), off = abs(dot(a, vec4(0.25)) - 0.62) / max(steep, 1e-3) / (uPen.x * uSheet.y * uRes.w);       // pixels from the line
-    float cloud = (1.0 - smoothstep(0.55 * S * press, 0.55 * S * press + 1.0, off)) * smoothstep(5.0, 10.0, steep) * press * smoothstep(0.03, 0.12, v.y);
-    D = max(D, rub(cloud * 0.6, grain) * (1.0 - uDusk.x)); P = far;
+    float cloud = (1.0 - smoothstep(0.35 * S * press, 0.35 * S * press + 0.9, off)) * smoothstep(5.0, 11.0, steep) * press * smoothstep(0.03, 0.12, v.y);
+    D = max(D, rub(cloud * 0.42, grain) * (1.0 - uDusk.x)); P = far;       // lighter than any line of a house
   } else if (kind == C_LEAF) {
     float t = 0.0; for (int k = 0; k < 8; k++) { float a = float(k) * 0.785 + 0.3, r = ((k & 1) == 0 ? 7.0 : 16.0) * S; t += trace(gl_FragCoord.xy + vec2(cos(a), sin(a)) * r).b * 0.25; }
     t = (t - 1.0) * 1.25 - 0.06;                                   // a crown has a light side, where the paper stays white, and a dark one
