@@ -10,6 +10,7 @@ d.webp        openness, lossy
 Each picture holds COLUMNS pieces in a row, row 0 on top.
 
 The number of a piece is stored in the building table, so it must not change: modules/layers.json keeps the order, new pieces are added at the end.
+All pieces of docs/facades.json are in the list from the start; those that are not made yet look like a plain wall.
 
     python pack_pieces.py
 """
@@ -53,7 +54,8 @@ def mesh(v, f):
     return u, f[(f[:, 0] != f[:, 1]) & (f[:, 1] != f[:, 2]) & (f[:, 0] != f[:, 2])]
 
 
-def main():
+def main(out=OUT, only=None):
+    """only: names of the pieces that are needed (tests); the others stay plain, and the pictures are packed quickly instead of tightly."""
     num = layers()
     W, H = base.PIXELS
     rows = -(-(max(num.values()) + 1) // COLUMNS)
@@ -64,7 +66,7 @@ def main():
     here = {m.name: m for m in base.load()}
     q = lambda a, bits: np.round(np.round(np.clip(a, 0, 1) * (2 ** bits - 1)) / (2 ** bits - 1) * 255).astype(np.uint8)
     for name, layer in num.items():
-        if name not in here:                                        # a piece that no longer exists keeps its number and looks like a plain wall
+        if name not in here or only is not None and name not in only:   # a piece that does not exist (yet) keeps its number and looks like a plain wall
             head[layer] = {**head[0], "name": name}
             continue
         d = np.load(base.OUT / f"{name}.npz")
@@ -81,13 +83,13 @@ def main():
             tri.append(len(f))
         head[layer] = {"name": name, "role": str(d["role"]), "tags": [str(t) for t in d["tags"]], "special": str(d["special"]), "cell": [round(float(c), 3) for c in d["cell"]],
                        "openings": [[round(float(x), 3) for x in o] for o in d["openings"]], "triangles": tri}
-    OUT.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)
     size = {}
     for k, how in (("a", dict(lossless=True)), ("b", dict(lossless=True)), ("c", dict(lossless=True)), ("d", dict(quality=60))):
-        Image.fromarray(pic[k]).save(OUT / f"{k}.webp", method=6, exact=True, **how)
-        size[k] = (OUT / f"{k}.webp").stat().st_size
-    size["bin"] = container.write(OUT / "pieces.bin", {}, arrays)[0]
-    (OUT / "pieces.json").write_text(json.dumps({"pixels": [W, H], "columns": COLUMNS, "materials": list(base.MATERIALS), "pieces": head}, separators=(",", ":")))
+        Image.fromarray(pic[k]).save(out / f"{k}.webp", method=6 if only is None else 0, exact=True, **how)
+        size[k] = (out / f"{k}.webp").stat().st_size
+    size["bin"] = container.write(out / "pieces.bin", {}, arrays)[0]
+    (out / "pieces.json").write_text(json.dumps({"pixels": [W, H], "columns": COLUMNS, "materials": list(base.MATERIALS), "pieces": head}, separators=(",", ":")))
     print(f"{len(here)} pieces, {len(head)} layers: " + ", ".join(f"{k} {v / 1024:.0f} KB" for k, v in size.items()))
 
 

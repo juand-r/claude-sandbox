@@ -8,7 +8,7 @@ export const UNIT = {            // texture units with a fixed meaning in every 
   shadow: 13, shadowCity: 14,    // cascades, whole-city sun map
   noise: 15,
 };
-export const BLOCK = { Frame: 0, View: 1 };
+export const BLOCK = { Frame: 0, View: 1, Materials: 2 };
 
 export class Gpu {
   constructor(canvas) {
@@ -123,7 +123,7 @@ export class Gpu {
   }
 
   // ---- textures ---------------------------------------------------------------------------------------------------
-  texture({ target, format, w, h, d = 0, levels = 1, filter, wrap, mag, compare = false, aniso = 0 }) {
+  texture({ target, format, w, h, d = 0, levels = 1, filter, wrap, mag, compare = false, aniso = 0, bytes = BYTES[format] ?? 4 }) {   // bytes: for each texel, to count the memory
     const gl = this.gl;
     target ??= gl.TEXTURE_2D;
     const t = gl.createTexture();
@@ -144,7 +144,6 @@ export class Gpu {
       gl.texParameteri(target, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
     }
     if (aniso > 1 && this.ext.aniso) gl.texParameterf(target, this.ext.aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(aniso, this.maxAniso));
-    const bytes = BYTES[format] ?? 4;
     const size = w * h * Math.max(1, d) * bytes * (target === gl.TEXTURE_CUBE_MAP ? 6 : 1) * (levels > 1 ? 4 / 3 : 1);
     this.stats.textures += size;
     return { t, target, format, w, h, d, levels, size };

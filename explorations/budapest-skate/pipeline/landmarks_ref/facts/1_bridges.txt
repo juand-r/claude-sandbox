@@ -1,0 +1,235 @@
+# Facts for the bridges. Format: see facts.py. Codes: W Wikipedia/Wikidata, O OpenStreetMap geometry or tag,
+# D bridge album of the Danube Commission (2021), L satellite laser, N news, P estimated from photographs, M from memory, not checked.
+
+@chain_bridge
+year: 1839-1849; rebuilt 1914-1915 and 1947-1949; renovated 2021-2023
+by: William Tierney Clark, Adam Clark
+style: classicist stone towers with iron eye-bar chains
+now: open; the renovation finished in 2023 gave a new roadway slab, wider footways and new lamps; private cars are banned
+dim: 380 | W | total length (the English article gives 375)
+dim: 202.6 | W,D | middle span, between tower axes
+dim: 88.71 | D | each side span
+dim: 14.8 | W | width of the deck
+dim: 6.4 | W | roadway between the stiffening girders
+dim: 2.2 | W | each footway, outside the girders
+dim: 3.6 | W | distance between hangers
+dim: 6.5 | W | width of the arched passage in each tower
+dim: 109.92 | D | underside of the deck in the middle, metres above sea level (108.6 to 109.1 at 65 m from the middle)
+dim: 36.35 | O | height of the towers above the water (tag of the piers), so about 133 m above sea level and about 23 m above the roadway. Checked on two pictures: 34.5 m above spring water on photograph 01, 38 m above low water on the drawing
+dim: 31.9 | O | length of the pier foot across the bridge; 10.9 along it
+far: two solid stone towers like triumphal arches standing in the river, with two pairs of heavy chains hanging in a shallow curve between them; pale stone against a green-grey deck
+street: lions lying on high blocks at the four ends, the low arched passage through each tower, riveted girders between road and footway, iron lamp posts, chain links as thick as a person passing beside the footway
+mat: towers | large blocks of pale grey-yellow sandstone and granite, smooth, with strong horizontal joints
+mat: chains, girders, railings | iron and steel, light grey-green before the renovation (photographs 09 and 10, 2013 and 2016), grey in the newest photograph (08, September 2026, taken in the shade). Take a middle grey with a little green
+mat: lions and their blocks | light limestone
+mat: footways | pale grey slabs; roadway asphalt
+night: the best known night view of the city. A line of small warm lamps follows each chain and the deck edge, the towers are washed from below with warm white light
+skate: ride the main chain like a rail: it starts at walking height beside the road at the anchor chambers and climbs to the top of the towers; the footways (2.2 m) are a straight 370 m line with a steel railing and a girder top as ledges; stone blocks of the lions as ledges; gap from tower ledge to deck
+must: two arched stone towers with a heavy cornice and the arms over the arch | double chains of flat links in the right curve (low point just above the deck in the middle) with vertical hangers | four lions on blocks | lamps along the chains at night
+build: tower = 4 blocks and one arch; chain = parabola between tower top and mid-span, straight to the anchor at the bank; repeat a hanger every 3.6 m as an instance; the deck rises to the middle
+
+@liberty_bridge
+year: 1894-1896; rebuilt 1946; renovated 2007-2009
+by: Janos Feketehazy (structure), Virgil Nagy (architecture)
+style: Art Nouveau dress on a steel cantilever truss
+now: open for trams, cars and walkers; people sit on the girders on summer evenings
+dim: 333.6 | W | length
+dim: 175 | W | middle span
+dim: 79.3 | W | each side span
+dim: 20.1 | W | width
+dim: 46.94 | W | length of the hung girder in the middle of the main span
+dim: 111.06 | D | underside of the deck in the middle, metres above sea level (108.40 at 80 m from the middle)
+dim: 111.7 | L | roadway near the Pest tower, metres above sea level
+dim: 46 | W | height of the birds on the towers above the zero of the river gauge (94.98 m above sea level), so about 141 m above sea level
+far: green steel lace that climbs in a hollow curve to two pairs of slender towers and dips to the deck in the middle; a golden ball with a dark bird of prey on each of the four masts
+street: portal gates between the masts with the arms of old Hungary and the date, small stone toll houses at both ends, tram tracks in the middle, wide curved top girders beside the footway that start at knee height
+mat: steel | painted mid green, matt
+mat: birds and balls | dark bronze-green birds on gilded balls
+mat: toll houses and piers | pale limestone, green metal roofs
+mat: deck | asphalt road, tram rails, asphalt footway
+night: green steel lit with warm yellow light from below; birds and balls lit; reflected in the river
+skate: the top girder is the classic line: it is about as wide as a bench, starts near the footway at the ends and in the middle, and climbs in a smooth curve to the towers, so it can be ridden as a giant rail; railing beside the footway; stone steps and ledges of the toll houses
+must: the hollow curve of the top girders with crossed lattice under them | four masts in two gates with cross beam, arms and pointed roof | birds with open wings on gold balls | the green colour
+build: compute the top chord as two mirrored cubic curves (high at the towers, low in the middle and at the ends), then place verticals and diagonals by panel; use a few thousand triangles for lattice and flat strips for rivets
+
+@elisabeth_bridge
+year: 1961-1964 (first bridge 1897-1903, destroyed 1945)
+by: Pal Savoly
+style: modern suspension bridge
+now: open; six traffic lanes
+dim: 378.6 | W | length of the hung bridge
+dim: 290 | W,D | middle span
+dim: 44.3 | D | each side span
+dim: 27.1 | W | width (27.55 in the Hungarian article)
+dim: 18.2 | W | roadway
+dim: 4.45 | W | each footway, outside the cables
+dim: 3.1 | W | depth of the stiffening girder
+dim: 29 | W | sag of the main cables
+dim: 110.32 | D | underside of the deck in the middle, metres above sea level (109.02 at 90 m from the middle)
+dim: 147 | L,D | top of the pylons, metres above sea level (laser; the drawing gives 146)
+dim: 35 | L,D,P | height of the pylons above the roadway (laser; the drawing and photograph 04 give 34)
+dim: 111.8 | L | roadway at the Pest pylon, metres above sea level; 109.6 on the side span 65 m further on
+dim: 31.2 | O | distance of the pylon legs measured over their pads
+far: everything is white: two slim portal pylons and two thin cables in a deep curve, the deck a clean line without posts in the water
+street: hexagonal cable bundles that come down through the footway at the ends, bronze statue of Queen Elisabeth in the garden on the Buda side, tight loops of the ramps on the Buda side under Gellert Hill
+mat: pylons, cables, girder, railing | very light grey paint that looks white from afar (W)
+mat: piers | concrete and pale stone
+mat: deck | asphalt; footway light grey
+night: cool white light from many lamps on the cables and pylons, designed by the Japanese lighting artist Motoko Ishii (2009)
+skate: main cable as a grind from the anchor to the pylon top; long smooth footway of 4.45 m; curved ramps on the Buda side make fast banked descents; median barrier
+must: white portal pylons, legs slightly leaning in and joined only at the top and under the deck | cables in planes between road and footway with hangers about every 18 m | no other support in the river
+build: the simplest of the bridges: two pylons, two cables (parabola), 2 x 15 hangers, a flat box deck; check the ramps against the road data, they belong to the road network
+
+@margaret_bridge
+year: 1872-1876; island arm 1900; rebuilt 1948; renovated 2009-2011
+by: Ernest Gouin (Ernest Goüin et Cie)
+style: French second empire, steel arches on stone piers
+now: open; trams 4 and 6 in the middle, cycle lane on the south side
+dim: 607.6 | W | length over the river arms
+dim: 73.5, 82.67, 87.88 | W | clear openings of the three arches on each side of the middle pier
+dim: 76.5, 88.67, 100.21 | D | the same spans between pier axes
+dim: 25 | W | width of the deck
+dim: 18 | W | roadway with the tram tracks
+dim: 70 | W | length of the arm to Margaret Island
+dim: 111.85 | D | underside of the arch crown, metres above sea level (107.5 to 108.7 at the edges of the ship channel)
+dim: 108.8 | L | roadway at the Buda end, metres above sea level
+dim: 9 | D | rise of the largest arch; the arch rib is about 1.7 m deep (measured on the drawing)
+dim: 6 | W | height of the winged figures on the piers
+far: a bridge that bends in the middle, six flat arches of yellow-ochre steel, and a third arm that goes down to Margaret Island
+street: winged stone women on the ends of the river piers, cast railings with rosettes, ornate lamp posts in pairs, small stone pavilions at the ends, tram stop in the middle
+mat: steel arches, brackets | painted yellow-ochre
+mat: piers, figures | pale limestone
+mat: railing and lamps | the railing stone-coloured to yellow, lamps dark green
+mat: deck | asphalt; red asphalt on the cycle lane; tram track in concrete
+night: warm yellow light on piers and arches, lamps along the deck
+skate: long railing line with a bend; the island arm is a 70 m downhill ramp into the park; stairs from the deck to both quays; the tram platform kerbs
+must: the bend at the middle pier with the island arm (the Pest arm turns 26 degrees to the south-east of the Buda arm, O) | six flat arches with thin posts between arch and deck | winged figures on the pier heads | paired lamps
+build: place the two arms from the plan, not mirrored; arch ribs as swept strips, posts instanced; figures as one low model used eight times
+
+@petofi_bridge
+year: 1933-1937; rebuilt 1950-1952
+by: Pal Algyay Hubert
+style: plain steel lattice girder bridge
+now: open; trams 4 and 6 in the middle. The A38 ship lies at the Buda end
+dim: 514 | W | length with approaches
+dim: 378 | W | length over the river
+dim: 155 | D | middle span
+dim: 112 | D | each side span
+dim: 25.6 | W | width
+dim: 20.4 | W | roadway
+dim: 2.6 | W | each footway
+dim: 110.84 | D | underside in the middle, metres above sea level (109.67 at 40 m, 107.37 at 60 m from the middle)
+dim: 116.0 | L | roadway near the middle, metres above sea level; 114.9 at 120 m from the middle on the Buda side, 110.3 at 250 m on the Pest side
+dim: 8.5 | D | depth of girder and deck over the river piers, 5 in the middle of the middle span (measured on the drawing)
+far: a level green-grey deck on a lattice girder that is deeper over the two river piers
+street: simple railing, tall lamp posts, wide tram strip, stairs down to the quays
+mat: lattice girder | steel, old light grey-beige paint with rust stains
+mat: piers | pale limestone and concrete
+mat: deck | asphalt
+night: ordinary street lamps, no floodlight
+skate: straight 500 m line; skate park beside the ramp on the Buda side; long stairs and handrails to the quays; the underpass
+must: lattice girder under the deck, deeper at the piers | two river piers with rounded ends | long plain deck
+build: one truss panel instanced with a height that follows the lower curve
+
+@rakoczi_bridge
+year: 1992-1995; tram line 2015
+by: Tibor Sigrai (M)
+style: modern steel box girder
+now: open; tram 1 runs on the bridge
+dim: 494.8 | W | length
+dim: 98.52 | D | each of the four middle spans; the two end spans 49.4 m
+dim: 30.6 | W | width
+dim: 35 | W | height of the five masts
+dim: 98 | O | distance of the masts
+dim: 114.2 | L | roadway near the mast on the Buda side, metres above sea level
+dim: 36 | D | height of the masts with their mirrors above the deck (drawing; 36 to 38)
+dim: 12 | D | height above the deck where the slanting braces leave the mast; they meet the deck about 23 m to the left and right of it
+dim: 3.2 | D | width of a mast seen from the side; the mirror on top is about 6 m wide
+dim: 110.52 | D | underside of the deck, metres above sea level
+far: five red masts, each a pair of slanting steel legs with a white dish of mirrors at the top, in a row along a flat deck
+street: the red legs beside the footway, slanting red braces, the parallel truss of the railway bridge right beside it
+mat: masts and their braces | painted signal red
+mat: mirrors on top | white panels
+mat: girder | light grey steel; piers concrete
+mat: deck | asphalt
+night: lamps at the foot of the masts shine up into the mirrors on top, which throw soft white light down on the road (12 lamps for each mast)
+skate: braces of the masts as slanted grinds, 495 m straight footway, noise walls and kerbs at the ends, stairs near the National Theatre
+must: five red masts with their tilted white mirrors | slanting braces to the deck | flat thin deck
+build: one mast model used five times
+
+@southern_railway_bridge
+year: 1873-1877; rebuilt 1913 and 1948-1953; three new decks 2020-2022
+by: MAV; the first bridge probably by Janos Feketehazy
+style: steel truss railway bridge
+now: replaced deck by deck in 2020-2022 by three separate single-track truss bridges on the old piers
+dim: 477 | W | length
+dim: 98.52 | D | middle spans; end spans 97.80
+dim: 6.5 | W | width of each of the three bridges
+dim: 110.52 | D | underside of the deck, metres above sea level
+dim: 112.4 | L | track, metres above sea level (Buda side)
+dim: 8.8 | D | height of the trusses, one triangle is about 12.4 m wide (measured on the drawing of the bridge before the replacement; the new trusses look alike, P)
+far: three grey trusses side by side with triangles all along the river, next to the red masts of Rakoczi Bridge
+street: seen from the footway of the road bridge: a wall of slanting steel bars; no public access
+mat: trusses | steel, light grey paint
+mat: piers | old stone piers, grey-yellow
+night: dark, except the light from the road bridge
+skate: top chord as a very long and high secret line; the piers as targets for transfer jumps
+must: three parallel trusses with a row of triangles, no verticals on top | four spans on stone piers
+build: one panel instanced; model it in the same file as Rakoczi Bridge
+
+@arpad_bridge
+year: 1939-1950; widened 1980-1984
+by: Janos Kossalka (first bridge)
+style: plain modern girder bridge
+now: open; six lanes and tram 1 in the middle
+dim: 928 | W | length (about 2 km with approaches)
+dim: 35.4 | W | width: tram 7.2, two roads of 11, two footways of 2.4
+dim: 110.35 | D | underside of the deck, metres above sea level
+dim: 115.5 | L | roadway in the middle, metres above sea level; 115.3 at 200 m and 113.7 at 455 m from the middle on the Pest side
+far: a very long, low, flat grey line across the river and two islands
+street: long straight footway beside six lanes, sound of the tram, round ramp down to Margaret Island, stairs at the tram stops
+mat: girder | steel, light grey paint; white-grey railings
+mat: piers | concrete and stone
+mat: deck | asphalt
+night: street lamps only
+skate: fastest line of the city: almost a kilometre straight; the round ramp to Margaret Island is a banked spiral; concrete walls and stairs at the ends
+must: flat haunched girder on many piers | round ramp to the island | tram in the middle
+build: cheap model; piers from the plan; most of the value is in the ramp
+
+@k_bridge
+year: 1955
+by: Laszlo Feimer (military engineer) designed the building system; planned by FOMTERV
+style: steel truss made of army bridge parts, bolted together
+now: one lane for cars with a traffic light, two narrow footways; the main way in to the Sziget festival; a renovation began in December 2026 (W)
+dim: 98 | W | single span
+dim: 6.1 | O | width between the trusses
+dim: 11 | P | height of the trusses above the roadway, plus or minus 1.5 m
+dim: 3.4 | P | width of one panel, so 28 or 29 panels
+far: a long, tall and narrow cage of pale rusty steel bars, level on top, set slantwise over the side arm of the river between Buda and Obuda Island
+street: K-shaped bars on both sides, which gave the bridge its name; steel bars overhead; big bolts; a wooden footway outside each truss with a plain steel railing; a piece of railway track is still there
+mat: steel | old pale blue-grey and cream paint with much rust
+mat: roadway | worn asphalt with a dark blue-grey shine and a strip of old rails
+mat: footways | light wooden boards
+night: a few lamps; coloured light during the festival
+skate: a steel tunnel with railings left and right; wooden boards of the footways; the level top girder is a 98 m long high rail
+must: level top (no arch) | equal narrow panels with K-shaped bars | tall and narrow like a cage | pale paint with rust | wooden footways outside
+build: one panel repeated, mirrored for the other side; cross bars overhead in every panel
+
+@northern_railway_bridge
+year: 1896; rebuilt 1955; new 2008-2009
+by: MAV
+style: steel truss railway bridge
+now: in use for trains to Esztergom; footway and cycle path on the downstream side
+dim: 674.4 | W | length
+dim: 92.54 | D | end spans; middle spans about 93 to 95
+dim: 11.9 | W | width with the footway
+dim: 12.6 | D | height of the truss (measured on the drawing)
+dim: 110.1 | D | underside of the deck, metres above sea level
+far: a long level line of green steel boxes across the river at the north end of the city, over the tip of Nep-sziget
+street: grid floor footway beside the track, railing, steel bars
+mat: truss | steel painted green, without any decoration (W)
+mat: piers | old stone piers
+night: dark
+skate: 670 m straight narrow path beside trains; stairs at both ends
+must: truss of equal panels on stone piers | single track and side path
+build: cheap; one panel instanced; far from everything, model it last

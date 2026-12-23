@@ -1,0 +1,301 @@
+# Facts for the Buda hills, south Buda, Obuda and Margaret Island. Codes as in 1_bridges.txt.
+
+@elisabeth_lookout
+year: 1908-1910
+by: Frigyes Schulek
+style: neo-Romanesque
+now: open day and night
+dim: 23.5 | W | height
+dim: 17 | O | width of the lowest part
+dim: 527 | W | height of the hill top above sea level
+far: round white stone tower in steps like a wedding cake on the highest hill of Buda
+street: four terraces, two winding stairs, arcades and small turrets like on Fisherman's Bastion
+mat: walls | grey-white to yellow rough limestone below, smooth above
+night: golden light, seen from the whole city
+skate: start of the longest descent of the game: about 420 m of drop from here to the river; the outer stairs and round terraces with low walls
+must: three or four round steps that get thinner | arcade ring near the top | round parapets
+build: turned profile plus arches; also needed as a far view object
+
+@chairlift
+year: 1970
+by: not looked up
+style: technical
+now: runs all year
+dim: 1040 | W | length
+dim: 262 | W | difference in height
+far: thin line of masts and chairs through the forest from Zugliget to Janos-hegy
+street: two-seat chairs, masts, small station houses
+mat: masts | grey-green steel
+mat: chairs | light metal and wood, see pictures
+night: does not run
+skate: hold on to a chair as a ski lift for skaters: a way back up to the top; the cable as an endless grind
+must: moving chairs on a cable between masts
+build: instanced masts and chairs; terrain needed
+
+@tv_tower
+year: 1958 (first), present masts later
+by: not looked up
+style: technical
+now: in use
+dim: 192 | W | height of the high mast (175 and the aerial)
+far: red and white steel mast and a grey concrete tower with dishes on the ridge of Szechenyi-hegy
+street: fence, forest, station of the children's railway nearby
+mat: mast | red and white bands
+mat: tower | grey concrete
+night: red warning lamps
+skate: far view object only
+must: thin mast with red and white bands and guy ropes | square concrete tower beside it
+build: 300 triangles
+
+@korszallo
+year: 1967
+by: Gyorgy Szrogh
+style: modern
+now: taken down floor by floor in spring 2026; a new round house of similar form is planned (N). Suggestion: build the known round tower
+dim: 64 | W | height
+dim: 30 | W | diameter
+far: white round tower like a corn cob at the lower end of the Buda hills
+street: rings of balconies, wide low base with hotel hall, rack railway stop next to it
+mat: walls | white concrete rings, dark windows
+night: windows
+skate: ramps and terraces of the base
+must: cylinder with about 17 white rings on a narrow foot over a wide base
+build: turned profile, 20 minutes of work
+
+@szell_kalman_ter
+year: square rebuilt 2015-2016
+by: not looked up
+style: contemporary square
+now: main traffic knot of Buda
+dim: 40 | O | width of the fan-shaped metro hall
+dim: 6.5 | W | height of the water sculpture (mermaid)
+far: concrete fan roof of the metro hall between tram tracks; clock on a post; high red brick tower of the former post palace beside it
+street: many tram tracks, light paving, long benches, steps and ramps up to the castle side
+mat: metro hall | bare grey concrete ribs, glass
+mat: post palace | red-brown brick and stone
+mat: ground | light grey slabs
+night: many lamps, screens
+skate: smooth new paving, benches, low walls, tram platforms, stairs with ramps on both sides; Millenaris park with ponds and ramps is five minutes away
+must: folded fan-shaped concrete roof | clock | tower of the post palace
+build: fan roof from about 11 ribs; stairs and ramps to the walls of the hill
+
+@deli_station
+year: 1861; present hall 1970-1977
+by: Gyorgy Kovari
+style: late modern
+now: in use, worn; may be closed later when the rail tunnel is built (M)
+dim: 91.6 | O | width with the wings
+dim: 140.5 | O | length with platforms
+dim: 10.5 | P | height of the hall front: open ground floor 3, white band, dark glass band 5, roof edge, rough
+far: low dark glass hall with a white roof edge beside the green field of Vermezo
+street: glass front, wide stairs with walls, concrete platform roofs, metro underpass with a large mosaic by Victor Vasarely
+mat: hall | dark glass, white metal roof edge
+mat: platforms | grey concrete, asphalt
+night: neon light from inside
+skate: long ramps and stairs between hall, metro and Vermezo; platforms with 250 m straight edges
+must: long low glass hall with a folded white roof edge | broad outside stairs
+build: easy
+
+@varosmajor_church
+year: 1932-1933; bell tower 1936; small church 1923-1925
+by: Aladar Arkay, Bertalan Arkay
+style: modern, first modern church of the city
+now: church
+dim: 18 | O | height of the church
+dim: 55 | O | height of the bell tower
+far: slim grey tower with an open top made of three steps of frames and a cross
+street: stepped cubes, one big round door arch, arcade that links tower, church and the small older church with red tiled roofs
+mat: walls | light grey-beige stone slabs and concrete
+mat: small church | grey stone, red-orange tiles
+night: tower top lit
+skate: steps, low arcade walls, park paths of Varosmajor
+must: stepped blocks | tall window between the front blocks | separate tower with open frame top
+build: boxes; quick
+
+@bme_main
+year: 1905-1909
+by: Alajos Hauszmann; library Samu Pecz
+style: neo-baroque and eclectic
+now: university
+dim: 200.4 | O | length of the river front
+dim: 113.6 | O | depth
+far: very long brown brick palace on the Buda bank between Liberty and Petofi Bridge with a white middle part with two pointed red towers
+street: giant columns over three arched doors, seated stone figures at the entrance, park with old trees at the back; the library looks like a brick church
+mat: middle part | white-grey limestone
+mat: wings | brown brick with stone frames
+mat: roofs | red tiles, the towers with green points
+night: middle part in golden light, mirrored in the river
+skate: front stairs, kerbs of the quay road, park paths; long river stairs across the road
+must: white middle block with eight columns and two pointed corner towers with red tiles | long brick wings with end towers | symmetry
+build: bay system; library as a second small model if time allows
+
+@metro4_gellert
+year: 2003-2014
+by: Sporaarchitects; mosaics by Tamas Komoroczky (M)
+style: contemporary
+now: open; on the square stands an open pavilion with a glass dome over the hot spring (since 2003)
+dim: 30 | W | depth of the platform, more than 30
+dim: 7.1 | O | width of the spring pavilion on the square
+far: small open dome on eight columns in front of the Gellert hotel
+street: under the ground: spiral of black, white and grey mosaic stripes on the tunnel walls, concrete beams
+mat: pavilion | pale stone and white columns, glass
+mat: tunnel mosaic | stripes in black, white, pink and grey, see the pictures
+night: bright
+skate: round basin rim of the pavilion; the striped tunnel as a dizzy indoor line
+must: striped spiral tunnel | pavilion with dome on the square
+build: indoor part optional; pavilion is small
+
+@szent_imre_church
+year: 1938
+by: Gyula Walder
+style: neo-baroque
+now: church with school wings beside it
+dim: 54 | O | height of the two towers
+dim: 52.5 | O | length
+dim: 29.3 | O | width
+far: yellow church with two towers with dark green helmets above the small lake Feneketlen-to
+street: portal with columns and balcony, white statues
+mat: walls | pale yellow plaster, white-grey stone front
+mat: helmets | green copper
+mat: roof | red-brown tiles
+night: lit front mirrored in the lake
+skate: front steps with cheeks, path round the lake
+must: two towers with stepped green helmets | gable front between them
+build: like Saint Anne, helmets differ
+
+@mol_campus
+year: 2018-2022
+by: Foster + Partners, Finta Studio
+style: contemporary high-rise
+now: headquarters of MOL, sky garden with public terrace
+dim: 143 | W | height with the top
+dim: 120 | W | height of the public terrace
+dim: 18 | O | height of the low part
+dim: 137 | O | length with the low part
+far: the only real skyscraper of the city: slim white-edged glass tower whose foot flows in a curve into a long low wing, near the south bridges
+street: continuous white bands on the narrow sides, trees behind glass at the top, open lower hall
+mat: glass | grey-blue
+mat: edges | white metal bands
+night: rows of white light, red lamps on top
+skate: the curve from the low wing up into the tower is a perfect giant quarter pipe: low roof as run-up of 100 m, then vertical glass; the highest ride of the city
+must: curve between low wing and tower | white edges | rounded glass crown with garden
+build: loft; must be rideable on the curve; keep a far version, visible from everywhere
+
+@kelenfold_power_station
+year: 1912-1934
+by: Kalman Reichl, Virgil Borbiro
+style: industrial modern, brick
+now: gas power station works; the old halls are protected and empty; the 146 m chimney is being taken down (N, July 2026)
+dim: 174.6 | O | length of the old halls
+dim: 156 | O | depth of the old halls
+dim: 45 | O | height of the short chimney
+dim: 23 | P | ridge of the twin gabled hall above the ground, scale from a door, plus or minus 3 m
+dim: 18 | P | its eaves
+far: brown brick halls and a row of four thin chimneys, red and white mast, close to the MOL tower
+street: twin gabled halls with high window strips, yellow brick hall, pipe bridges, famous oval glass ceiling of the control room (inside, art deco)
+mat: old halls | dark red-brown brick, grey concrete frames
+mat: newer hall | yellow brick
+mat: chimneys | grey metal
+night: work lights
+skate: empty halls with long flat floors, pipe bridges as rails, loading ramps; control room as a secret place
+must: twin gables with tall window strips | long yellow hall beside them with four thin chimneys in a row | one high red and white chimney | glass ceiling of the control room if rooms are built
+build: medium; control room only when time is left
+
+@obuda_gasworks
+year: 1910-1914
+by: Albert Weiss, Izidor Bernauer, Gyozo Schon (works); Lorand Almasi Balogh and Kalman Reichl (housing beside it)
+style: Art Nouveau industrial
+now: monuments between offices of Graphisoft Park; not in use
+dim: 13.6 | O | width of the slim water tower
+dim: 20 | O | width of each of the three thick tar towers
+far: group of four round towers with grey pointed onion-like caps at the north end of the city: three thick low ones and a slim tall one
+street: brick and light plaster, round windows, old halls, new office glass
+mat: walls | red-orange brick below, cream plaster bands
+mat: caps | grey metal scales
+night: lit softly
+skate: wide empty concrete yards, new office park with benches, steps and ponds beside it
+must: three thick towers close together and one slim higher tower with clock-like windows | caps with little lanterns
+build: turned profiles; one for the three thick towers
+
+@aquincum
+year: 1st to 4th century; museum 1894
+by: Roman builders
+style: ruins
+now: museum and garden
+dim: 86.5 | W | length of the civil amphitheatre, 75.5 wide
+dim: 9 | P | tip of the gable of the museum, columns 5, rough
+dim: 1.5 | P | most of the ruined walls are 0.5 to 2 m high
+far: low walls in a lawn beside the suburban railway, white museum like a small temple
+street: knee-high stone walls that show houses, bath and market; rows of columns
+mat: walls | pale grey limestone, red Roman brick
+mat: museum | white plaster with columns
+night: dark
+skate: maze of low walls = hundreds of ledges, but protected ruins: the lead should decide; amphitheatre bank across the road as a grass bowl
+must: grid of low walls | temple front of the museum
+build: low walls from the plan, instanced columns
+
+@military_amphitheatre
+year: about 145
+by: Roman builders
+style: ruin
+now: open lawn, always accessible
+dim: 131.8 | W | length
+dim: 108.4 | W | width
+dim: 89.6 | W | length of the arena, 66.1 wide
+dim: 6 | O | height of the highest wall remains (tag of 31 pieces of wall); many are only 1 to 3 m high
+far: green oval hollow between blocks of flats in Obuda
+street: stone walls 2 to 3 m high round a grass floor, two gates
+mat: walls | grey limestone
+mat: floor | grass
+night: dark
+skate: oval bank and wall tops as a natural bowl
+must: oval ring wall with two gates
+build: terrain ring and wall
+
+@faluhaz
+year: 1968-1970; new skin 2009
+by: Lajos Mezo, Gyorgy Hollai
+style: prefabricated concrete block of flats
+now: 884 flats
+dim: 315 | W | length (338 in the infobox)
+dim: 18 | W | depth
+dim: 33 | P | height, ground floor and 10 floors
+far: one straight wall of flats, the longest house of the city, with green and pale violet-blue fields of colour
+street: endless rows of windows, passages through the ground floor
+mat: walls | light grey with rectangles of light and dark green and of pale violet-blue; the short ends grey
+night: lines of windows
+skate: 300 m pavement line with ramps to 15 stairs doors; roof run of 300 m
+must: length and height in one piece | colour fields
+build: box with a texture
+
+@island_water_tower
+year: 1909-1911
+by: Rezso Vilmos Ray, Szilard Zielinski
+style: Art Nouveau, one of the first reinforced concrete towers
+now: look-out and exhibitions; the open-air theatre lies at its foot
+dim: 57 | W | height
+dim: 13 | W | width of the water tank
+dim: 13.2 | W | width of the cone roof, 8.5 m high
+far: slim pale tower with a cap and lantern above the trees of the island
+street: eight slim legs round a stair core, balcony with small windows, green-grey roof
+mat: concrete | pale yellow-white
+mat: roof | green-grey metal
+night: lit warm
+skate: theatre rows as a bowl beside it; smooth red running path round the island
+must: eight legs with arches | wide tank with balcony | cone roof with lantern
+build: turned profile and eight legs
+
+@music_fountain
+year: 1936; renewed 2013
+by: not looked up
+style: fountain
+now: runs with music from spring to autumn
+dim: 36 | W | width of the basin
+dim: 25 | W | height of the middle jet, more than 25
+far: high jet of water at the south end of Margaret Island
+street: round stone basin with low rim, benches, coloured light in the evening; the music well at the north end is a small round temple with a green dome
+mat: rim | pale stone
+night: coloured water and light
+skate: round rim as an endless grind, wide smooth ring road
+must: round basin with rings of jets | music well as small temple with dome
+build: particles for water; rim exact

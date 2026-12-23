@@ -11,6 +11,13 @@ Find your group in the table below. Then go to the section of your group. Every 
 
 - **Site line.** `Site(e, n, front)` goes into your script as it is. The origin is the middle of the outline. x runs to the right, y into the depth, and the main
   facade looks towards -y. `front` is a compass direction. All x and y in the texts use this frame.
+- **Ground.** Give this altitude to `export(ground=...)`. It is the level in front of the main facade. Without it the kit takes the terrain at the origin, under the
+  middle of the building, and on a slope your model floats or sinks by several metres. Read the number from `docs/landmarks.json` in your script
+  (`landmarks.<key>.ground`), do not copy it: the terrain may still change. `site.ground(x, y)` counts from the terrain at the origin, so add
+  `terrain - ground` from the JSON file to get z in your model. Let the walls reach 1.5 m below the lowest level round the outline.
+- **Bridges.** The front is the downstream side, so x runs along the bridge from Buda to Pest. With the given `ground` value z = 0 is the water. Levels in the texts that
+  are "above sea level" become z when you take off 96.5. The surface of the road comes from the ground step, you model everything else. Tell the ground step
+  how high the road is with `export(deck=...)`, see "Bridges" in `docs/LANDMARK_KIT.md`. The road levels that we know stand in the section of each bridge.
 - **Replaces.** These OpenStreetMap buildings disappear from the generated city when your model is exported. Give the list to `export(replaces=...)`. Take out what
   you do not model. "In the park" names buildings that stay unless you model them.
 - **Must have.** Without these details people from Budapest do not recognise the building. Make them first.
@@ -20,6 +27,9 @@ Find your group in the table below. Then go to the section of your group. Every 
   evening sun makes it too yellow. Compare a few pictures before you decide.
 - **Photographs.** They are in `/home/user/budapest-raw/ref/landmarks/<key>/`. Open `sheet.jpg` first, it shows all of them with their numbers. `plan.png` shows the
   outline, the two axes, the streets and, where it is known, where the photographs were taken. The photographs are only for modelling. Do not copy them into the game.
+
+- **Letters in brackets inside the texts** name the source: W Wikipedia or Wikidata, O OpenStreetMap, D bridge album of the Danube Commission, N press,
+  L satellite laser, E height data set EUBUCCO, P estimated from a photograph, M from memory and not checked.
 
 When two values do not agree, trust them in this order: a looked-up value with two sources, the outline in OpenStreetMap, the satellite laser, one looked-up value,
 an estimate from a photograph, a value from memory.
@@ -48,7 +58,9 @@ def dimension(d):
 def heights(e):
     out = []
     if e["laser"]:
-        out.append("- Laser: middle %s m, high parts %s m, top %s m above the ground (%d points)" % tuple(e["laser"][k] for k in ("middle", "high", "top", "photons")))
+        z = e["laser"]
+        out.append("- Laser: middle %s m, high parts %s m, top %s m above the ground in front (%s, %s and %s m above sea level; %d points)" % (
+            z["middle"], z["high"], z["top"], *z["sea"], z["photons"]))
     if e["city_model"] and e["gaps"]:
         c = e["city_model"]
         out.append("- The generated city has eaves at %s m and the ridge at %s m here (%s). Use it only when nothing better is known." % (
@@ -58,18 +70,19 @@ def heights(e):
 
 def section(key, e):
     s = e["size"]
-    ground = ", ground=%s (the water; the river stands at 96 to 97 m)" % e["ground"] if "ground" in e else ""
+    ground = ", ground=%s (%s)" % (e["ground"], "the water; the river stands at 96 to 97 m" if key.endswith("bridge") else "in front of the main facade")
+    around = "" if "back" not in e["levels"] else " Terrain round the outline: " + ", ".join("%s %s" % (k, v) for k, v in e["levels"].items()) + "."
     out = ["### %s (`%s`)" % (e["en"], key), "", "%s. %s. Work: %s points. Built: %s. By: %s. Style: %s." % (
         e["hu"], RANKS[e["tier"]], number(e["work"]), e["year"], e["by"], e["style"]), "",
-        "`Site(%.2f, %.2f, %.1f)`%s. Ground at the origin: %.1f m above sea level.%s" % (e["e"], e["n"], e["front"], ground, e["terrain"],
-        " Outline: %s m along x, %s m along y." % (number(s["x"]), number(s["y"])) if s["area"] else "")]
+        "`Site(%.2f, %.2f, %.1f)`%s.%s" % (e["e"], e["n"], e["front"], ground, " Outline: %s m along x, %s m along y." % (
+        number(s["x"]), number(s["y"])) if s["area"] else ""), "Metres above sea level: terrain at the origin %.1f.%s" % (e["terrain"], around)]
     if e["replaces"]:
         out.append("Replaces: %s." % ticks(e["replaces"]))
     if e["on_site"]:
         out.append("In the park: %s." % ticks(e["on_site"]))
     if e["extras"]:
         out.append("Places (x, y): " + "; ".join("%s (%s, %s) `%s`" % (n, number(p["x"]), number(p["y"]), p["id"]) for n, p in e["extras"].items()) + ".")
-    if e["parts"]:
+    if e["parts"] and e["parts"][0]["height"]:
         out.append("OpenStreetMap has %d building parts here, the highest %s m. Their boxes and heights are in the JSON file." % (len(e["parts"]), number(e["parts"][0]["height"])))
     out += ["", "**Must have**", ""] + ["%d. %s" % (i + 1, m) for i, m in enumerate(e["must"])]
     found = [d for d in e["dimensions"] if LOOKED_UP & set(d["source"])]
@@ -84,7 +97,10 @@ def section(key, e):
     out += ["- Materials: " + "; ".join("%s: %s" % (m["part"], m["text"]) for m in e["materials"])]
     if e["colours"]:
         out.append("- Colours: " + "; ".join("%s `%s` (%s)" % (c["part"], c["colour"], c["picture"][:2]) for c in e["colours"]))
-    out += ["- Photographs: %d pictures%s" % (len(e["photos"]), ", and a drawing with levels in `drawing.png`" if e["drawing"] else ""), ""]
+    out += ["- Photographs: %d pictures%s" % (len(e["photos"]), ", and a drawing with levels in `drawing.png`" if e["drawing"] else "")]
+    if e["articles"]:
+        out.append("- Articles: " + " , ".join(e["articles"]))
+    out.append("")
     return out
 
 

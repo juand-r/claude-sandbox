@@ -7,7 +7,7 @@ values can be trusted. Code: `pipeline/landmarks_ref/`.
 
 - 106 landmarks. The order asked for about 60. We added more well-known buildings and gave each a rank: A must be excellent, B is a full model, C is
   small or simple.
-- 338 dimensions from sources, 141 heights read off photographs, 202 colours, 1,232 photographs.
+- 339 dimensions (most from sources, 23 of them estimates), 164 heights read off photographs, 203 colours, 1,232 photographs.
 - For each landmark: place, direction of the main front, outline, buildings to be replaced, texts about its look by day and by night, ideas for the skater, and advice
   for the model.
 - A division among 14 modellers.
@@ -63,14 +63,19 @@ One command builds everything again: `pipeline/landmarks_ref/run.py`. It needs t
 3. `drawings.py` cuts the drawings of the bridges out of the album.
 4. `photos.py` downloads the chosen photographs, 1280 pixels wide where possible, one at a time with pauses. The choice was made by eye on numbered contact sheets that
    `crawl.py` and `candidates.py` made. It is stored in `selection.json`.
-5. `laser.py` collects the laser points that hit a landmark and calculates their height above the ground.
+5. `laser.py` collects the laser points that hit a landmark. It gives their height above sea level, and above the ground in front of the main facade.
 6. `look.py` reads heights and colours off the photographs. The places where to measure were chosen by eye with a ruler on the picture. They are stored in `measured.txt`
    and `colours.txt`.
-7. `build.py` puts all of it together, writes the two files, and draws a contact sheet and a plan for every landmark.
+7. `build.py` puts all of it together, writes the two files, and draws a contact sheet and a plan for every landmark. `levels.py` gives it the level of the ground on
+   the four sides of each landmark.
 8. `check.py` compares the result with independent values.
 
 **Heights from photographs.** We took a photograph that shows a front straight on from some distance. The width of the front is known from the map. This gives the scale,
 and with it the heights. A thing that stands behind the front comes out too low, a thing in front of it too high.
+
+**Level of the ground.** The modelling kit puts the zero height of a model on the terrain at the middle of the building. This is often not the level of the street. The
+terrain comes from satellite radar, and under a large building it still holds a part of the building. So we take the terrain 4 m in front of the main facade, along its
+whole width, and use the middle value. The places that finished models have levelled are left out of this. If they were in, a model would read back its own level.
 
 **Direction of the front.** First we took the smallest rectangle round the outline. Then we compared it with the direction of the walls and corrected 39 landmarks by
 hand, some of them by up to 29 degrees.
@@ -102,6 +107,9 @@ military amphitheatre. The published values may have been measured at another pl
 The middle difference is 4.3 percent, the largest 15 percent. The heights from photographs are more often too high than too low. The laser does not tell which part of a
 roof it hit, so eaves were compared with the middle value and ridges with the highest value. This is a rough comparison.
 
+**Two more checks of the method.** On the photograph of the Basilica the scale was taken from two known heights. The distance of the two towers then comes out as 44 m. The
+outline in the map gives about 45 m. For the Inner City church the height of the towers comes out as 54.7 m. The articles say 52 and 56 m.
+
 **Place and frame.** 90 outlines were compared with what the modelling kit makes of the same place and direction. 89 agree within 0.3 m. The other one is the Ethnography
 Museum: its outline has two separate halves and the kit returns only one of them.
 
@@ -113,6 +121,11 @@ window, a tree or a shadow were moved.
 
 ## What is weak
 
+- The level of the ground (`ground`, `levels`) is only as good as the terrain of the game, and the terrain was still changing when this was written. Run `laser.py` and
+  `build.py` again after the last change of the terrain, and export the models after that.
+- On the Pest bank the terrain of 01:47 on 23 December 2026 is wrong. The promenade Dunakorzó goes down to 92.5 m there, 4 m below the river, and is 98 m high in the
+  middle of its values. The lowest laser points beside the hotels are at 104 m. So `ground` is too low for the hotels (`promenade_hotels`) and for the Vigado (`vigado`).
+- The laser heights above the ground have the same error as `ground`. The laser heights above sea level do not.
 - Colours are not corrected for the light. In the shade they are too dark and too blue.
 - The height of the towers of St Elizabeth church is open. A city magazine says 76 m. Photographs give 60 to 65 m.
 - The fronts of Gul Baba's tomb and of the cave church are estimates.
