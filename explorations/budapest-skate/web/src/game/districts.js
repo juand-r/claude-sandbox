@@ -82,6 +82,13 @@ export class Districts {
     if (s.t >= s.end) { g.skate.hold(false); this.show = null; g.emit('district', { index: s.i, what: 'shown' }); }
   }
 
+  // Where the picture from above will be taken, as soon as the last missing task of a district runs: the city is loaded there in advance.
+  ahead() {
+    if (this.show) return this.list[this.show.i].view.from;
+    const id = this.g.missions.active?.id, d = id && this.list[this.of(id)];
+    return d && !d.real && d.done === d.tasks.length - 1 && !this.g.missions.results[id] ? d.view.from : null;
+  }
+
   // A finished district whose colour was lost with the saved map gets it back at once.
   mend() {
     this.mended = true; if (!this.g.paint) return;
@@ -93,6 +100,7 @@ export class Districts {
     this.time += dt; if (g.mode !== 'play' || !g.player) return;
     if (!this.mended) this.mend();
     if (this.show) this.play(dt);
+    if (g.city) g.city.also = this.ahead();
     const p = g.player.pos, i = this.at(p[0], p[2]);
     if (i !== this.next) { this.next = i; this.since = 0; } else if (i !== this.here && (this.since += dt) > SETTLE) { this.here = i; if (i >= 0) g.emit('district', { index: i, what: 'enter' }); }
   }

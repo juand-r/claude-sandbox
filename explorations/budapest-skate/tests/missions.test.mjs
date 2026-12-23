@@ -92,17 +92,17 @@ test('race: won by the faster one, lost when the rival is first; the rival gets 
 });
 
 test('race with stops: the rival waits at each of them', () => {
-  const at = (stops) => { const g = stage([{ kind: 'race', want: 'beat', rival: { path: [[4, 0, 0], [4, 0, -200]], speed: 10, stops, name: 'The tram' } }]); g.missions.start('t1'); return g.run(lazy, failed(), 90); };
+  const at = (stops) => { const g = stage([{ kind: 'race', want: 'beat', rival: { path: [[4, 0, 0], [4, 0, -200]], speed: 10, stops, name: 'The tram', vehicle: 'tram' } }]); g.missions.start('t1'); return g.run(lazy, failed(), 90); };
   const a = at([]), b = at([[60, 5], [120, 5]]); assert.ok(b - a > 12 && b - a < 26, `${a} ${b}`);
 });
 
 test('race: a rival with grip brakes for a sharp corner and is late for it, one on rails is not', () => {
-  const path = [[0, 0, 0], [0, 0, -120], [120, 0, -120]], drive = (more) => { const g = stage([{ kind: 'race', want: 'beat', rival: { path, speed: 25, name: 'The car', ...more } }]); g.missions.start('t1'); let slow = 99; g.run(() => { const r = g.missions.step?.rival; if (r && r.s > 60 && r.s < 180) slow = Math.min(slow, r.speed); }, failed(), 90); return slow; };
+  const path = [[0, 0, 0], [0, 0, -120], [120, 0, -120]], drive = (more) => { const g = stage([{ kind: 'race', want: 'beat', rival: { path, speed: 25, name: 'The car', vehicle: 'car', ...more } }]); g.missions.start('t1'); let slow = 99; g.run(() => { const r = g.missions.step?.rival; if (r && r.s > 60 && r.s < 180) slow = Math.min(slow, r.speed); }, failed(), 90); return slow; };
   assert.ok(drive({ grip: 6, push: 5 }) < 12); assert.ok(drive({ push: 5 }) > 20);
 });
 
 test('race to catch: won within reach, lost when it is gone', () => {
-  const rival = { path: [[3, 0, -20], [3, 0, -220]], speed: 6, name: 'The tram' }, s = [{ kind: 'race', want: 'catch', rival }]; let g = stage(s); g.run(chase, done, 40);
+  const rival = { path: [[3, 0, -20], [3, 0, -220]], speed: 6, name: 'The tram', vehicle: 'tram' }, s = [{ kind: 'race', want: 'catch', rival }]; let g = stage(s); g.run(chase, done, 40);
   g = stage(s); g.run(lazy, failed(), 60);
 });
 

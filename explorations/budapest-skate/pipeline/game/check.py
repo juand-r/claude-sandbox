@@ -29,7 +29,7 @@ SHORT, LONG = 45, 300                                              # seconds for
 TEXT = {"title": 34, "place": 44, "fact": 200, "text": 118}        # characters
 KEYS = {"move", "jump", "grab", "trick", "grind", "sprint"}        # KEYS in web/src/game/missions.js
 FAIR = (0.90, 1.03)                                                # time of a rival, as share of the time of a player who only holds "forward"
-TOP = {"tram": 14, "metro": 14, "cog": 12, "funicular": 3, "car": 50}      # m/s, about what the real ones can do
+TOP = {"tram": 14, "long": 14, "metro": 14, "cog": 12, "funicular": 3, "car": 50}      # m/s, about what the real ones can do
 SKIP = 3                                                           # gates that a shortcut may leave out, as in web/src/game/mission_steps.js
 APART = 45.0                                                       # metres between the marks of two tasks
 

@@ -111,8 +111,8 @@ def iii():
         go("They have stood for nineteen centuries. So once more, back and faster.", slalom[::-1], gates=[R.length(slalom) - x for x in stops[::-1]], strict=True, r=4.5, clock=True, slack=1.3),
     ])
 
-    task("iii2", "III", "Four umbrellas", "Fő tér, Óbuda", "They are called the waiting ones. Imre Varga made them of bronze, and his museum is round the corner.", (366, 4849, (395, 4860)), [
-        find("Four women with umbrellas are waiting near this square, whatever the weather. Find them.", 415, 4866, (380, 4840, 110), r=7),
+    task("iii2", "III", "Under umbrellas", "Fő tér, Óbuda", "They are called the waiting ones. Imre Varga made them of bronze, and his museum is round the corner.", (366, 4849, (395, 4860)), [
+        find("Some women with umbrellas are waiting near this square, whatever the weather. Find them.", 415, 4866, (380, 4840, 110), r=7),
         tricks("They have waited long for something to look at. Three different moves in one combo.", 410, 4860, 40, moves=3),
         tricks("And now for the whole square: 600 points in one combo.", 368, 4848, 45, points=600),
     ])
@@ -164,7 +164,7 @@ def vii():
     tram = R.rails(1102939, (2295, -128), (1674, 901))
     way = R.route([(2280, -90), (2160, 277), (1928, 599), (1690, 880)])
     task("vii3", "VII", "The busiest tram", "Blaha Lujza tér to Oktogon", "Trams 4 and 6 are the busiest pair of tram lines in Europe. The ring road they follow was once an arm of the Danube.", (way, 0), [
-        race("Race the tram along the Körút, from Blaha to Oktogon.", tram, way, "The tram", "tram", stops=[(430, 8), (830, 8)], wait=3),
+        race("Race the tram along the Körút, from Blaha to Oktogon.", tram, way, "The tram", "long", stops=[(430, 8), (830, 8)], wait=3),
     ])
 
 
@@ -205,7 +205,7 @@ def ix():
         go("And back between the tables: left, right, left. Mind the soup.", between, gates=sides, strict=True, r=3.5),
     ])
 
-    task("ix3", "IX", "The sunken theatre", "Bajor Gizi park", "The front of the old National Theatre lies in the pool. The house itself was blown up in 1965, for the metro.", (2230, -2760, (2280, -2900)), [
+    task("ix3", "IX", "The sunken theatre", "Bajor Gizi park", "The front of the old National Theatre lies in the pool. The house itself was blown up in 1965. They said it had to go because of the metro.", (2230, -2760, (2280, -2900)), [
         collect("Paint for the stage: gather seven blots in the garden of the National Theatre.", on_paths("Bajor Gizi park", [(2242, -2803), (2272, -2854), (2251, -2905), (2300, -2929), (2251, -2965), (2275, -3003), (2275, -3037)])),
         tricks("Applause, please. Four different moves in one combo beside the sunken house.", 2262, -2885, 42, moves=4),
         go("A curtain call: once round the pool, and quickly.", shore(["w469353070"], 6, (2246, -2947)), every=75, clock=True, strict=True, r=6),

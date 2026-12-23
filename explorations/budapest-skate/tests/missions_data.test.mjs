@@ -18,14 +18,14 @@ const MOVES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'], off = (p, q) => Math.hyp
 
 // Plays any step.  On a path he follows it, as somebody does who does not know the way.
 function mind(g) {
-  let i = 0, step = null, s = 0, back = false;
+  let i = 0, step = null, s = 0, back = false, missed = -1;
   const hop = (k, tricks = null, drop = 0) => { if (k.p.state === 'ride') k.hop(tricks ?? [MOVES[i++ % MOVES.length]], 1, drop); };
   const follow = (k, dt, path, top) => { let best = 1e9, at = s; for (let q = s; q <= Math.min(path.length, s + 25); q += 1) { const r = off(k.p.pos, path.at(q)); if (r < best) { best = r; at = q; } } s = at;
     const y = (q) => path.at(Math.min(path.length, Math.max(0, q)))[1], grade = (y(s + 16) - y(s - 16)) / 32, v = grade > 0 ? Math.max(2.5, top * (1 - 3.3 * grade)) : top + (DOWNHILL - top) * Math.min(1, -grade / 0.1); k.go(path.at(Math.min(path.length, s + 5 + v * 0.4)).slice(0, 3), dt, v); };
   return (k, dt) => {
-    const st = g.missions.step, d = st?.d; if (!st) return; if (st !== step) { step = st; s = 0; k.slide(false); }
+    const st = g.missions.step, d = st?.d; if (!st) return; if (st !== step) { step = st; s = 0; missed = -1; k.slide(false); if (st.along) for (let q = 0, best = 1e9; q <= Math.min(72, st.path.length); q++) { const r = off(k.p.pos, st.path.at(q)); if (r < best) { best = r; s = q; } } }
     const top = d.speed ? d.speed + 1.5 : d.time || d.kind === 'race' ? BRISK : EASY, p = k.p.pos;
-    if (d.kind === 'go') { if (st.path && s < st.path.length - 1) follow(k, dt, st.path, top); else k.go(st.target.slice(0, 3), dt, top); if (d.combo) hop(k); } else if (d.kind === 'race') { if (d.want === 'beat' && st.path && s < st.path.length - 1) follow(k, dt, st.path, top); else k.go(st.target.slice(0, 3), dt, d.want === 'catch' ? 13 : top); }
+    if (d.kind === 'go') { if (missed >= 0 && st.count > missed) { s = st.along[missed]; missed = -1; } if (st.along?.[st.count] < s - 8) missed = st.count; if (missed >= 0) k.go(st.target.slice(0, 3), dt, top); else if (st.path && s < st.path.length - 1) follow(k, dt, st.path, top); else k.go(st.target.slice(0, 3), dt, top); if (d.combo) hop(k); } else if (d.kind === 'race') { if (d.want === 'beat' && st.path && s < st.path.length - 1) follow(k, dt, st.path, top); else k.go(st.target.slice(0, 3), dt, d.want === 'catch' ? 13 : top); }
     else if (d.kind === 'tricks') {
       const w = d.want; if (off(p, st.target) > st.area[3] * 0.5) { k.go(st.target, dt, top); return; } k.speed = Math.max(0, k.speed - 3 * dt);
       if (w.group) hop(k, [['Full', 100, w.group]]); else if (w.drop) hop(k, [MOVES[0]], w.drop + 1); else if (w.jumps) hop(k, []); else hop(k);

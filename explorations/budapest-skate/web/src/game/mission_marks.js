@@ -10,7 +10,7 @@ const NAMES = Object.keys(SHAPE), N = NAMES.length;
 export const ROOM = { hoop: 80, stroke: 420, bar: 420, drop: 80, run: 24, car: 8, racer: 1 };         // the most of each kind at a time
 const ABOVE = 4, BELOW = 5;                                        // the street is looked for so many metres above and below its place on the map
 const LIFT = 0.07;                                                 // strokes lie so high over the street
-const AHEAD = 150, EVERY = 14, WAVE = 26;                          // strokes along the way: metres in front of Pamacs, metres between two, speed of the wave in m/s
+const AHEAD = 150, EVERY = 14, WAVE = 26, BEHIND = 8;              // strokes along the way: metres in front of Pamacs, metres between two, speed of the wave in m/s; a gate so many metres back was missed
 const GATE = 2.6, GOAL = 3.4;                                      // radius of the hoops; the reach of a gate is larger, see mission_steps.js
 const OFFER = 4.5, OFFER_STROKES = 9, RUN = 15;                    // the mark of a task: radius, strokes around it, metres that the paint hangs over it
 const DASH = 5.5;                                                  // metres between the strokes of a circle
@@ -92,12 +92,13 @@ export class Marks {
   hang(pos, y, c, strength, own, high = RUN) { this.put(SHAPE.run, [pos[0], y, pos[2]], 0, 1.7, high, 1, 0, c, strength, own); }
 
   // Strokes of a brush on the street in front of Pamacs.  A wave runs along them, so that the way has a direction also from the side.
+  // When the next gate lies behind him they lead back to it.
   way(step, c, p) {
     const { path } = step; step.stones ??= new Map(); step.gone = this.progress(step, path, p);
-    const end = path.length - 2; let s = Math.ceil((step.gone + 5) / EVERY) * EVERY;
-    for (; s < Math.min(end, step.gone + AHEAD); s += EVERY) {
+    const gate = step.along?.[step.count] ?? Infinity, back = gate < step.gone - BEHIND, end = back ? step.gone - 5 : Math.min(path.length - 2, step.gone + AHEAD);
+    for (let s = Math.ceil((back ? gate : step.gone + 5) / EVERY) * EVERY; s < end; s += EVERY) {
       let k = step.stones.get(s); if (!k) { const q = path.at(s, [0, 0, 0]); step.stones.set(s, k = { p: q, yaw: q.yaw }); }
-      this.ground(k, k.p, 1.6); const d = s - step.gone, wave = Math.max(0, 1 - Math.abs(((d - this.time * WAVE) % 60 + 60) % 60 - 10) / 10), far = clamp((AHEAD - d) / 40, 0, 1);
+      this.ground(k, k.p, 1.6); const d = Math.abs(s - step.gone), wave = Math.max(0, 1 - Math.abs(((d - this.time * WAVE) % 60 + 60) % 60 - 10) / 10), far = clamp((AHEAD - d) / 40, 0, 1);
       this.lay(k, k.p[0], k.p[2], 0, 0, k.yaw, 0.42 + 0.3 * wave, 3.2 + 0.9 * wave, c, far * (0.72 + 0.28 * wave), (s * 0.137) % 1);
     }
   }

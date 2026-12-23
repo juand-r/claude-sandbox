@@ -32,6 +32,17 @@ class Step {
   end() {}
 }
 
+// Metres along a path at which each of the places lies, in their order: a lap comes past the same place twice.
+const EARLY = 0.05, STRIDE = 2;                                    // metres that a place may be farther away for each metre that it comes earlier; metres
+function along(path, places) {
+  const q = [0, 0, 0]; let from = 0;
+  return places.map((p) => {
+    let best = 1e9, at = from;
+    for (let s = from; s <= path.length; s += STRIDE) { const r = away(p[0], p[2], path.at(s, q)) + (s - from) * EARLY; if (r < best) { best = r; at = s; } }
+    return from = at;
+  });
+}
+
 // Reach places in their order.  `time` seconds for all, `speed` m/s at each gate, `combo`: one combo from the first gate to the last.
 // Without `strict` a later gate counts for up to SKIP gates before it: whoever knows a better way may take it.
 class Go extends Step {
@@ -39,7 +50,7 @@ class Go extends Step {
     super(m, d, help);
     this.gates = d.gates; this.total = d.gates.length; this.speed = (d.speed ?? 0) * (1 - 0.1 * Math.min(help, FREE)); this.each = !!(d.strict || d.combo || d.speed);
     this.marks = d.gates.map((p, i) => ({ kind: i === this.total - 1 ? 'goal' : 'gate', pos: p, yaw: p[3], r: d.r ?? GATE, on: true, next: i === 0 }));
-    this.target = d.gates[0]; if (d.combo) this.g.score.ease = LONGER_COMBO * Math.min(help, FREE);
+    this.along = this.path && along(this.path, d.gates); this.target = d.gates[0]; if (d.combo) this.g.score.ease = LONGER_COMBO * Math.min(help, FREE);
   }
   update(dt) {
     const p = this.g.player, v = speedOf(p);
@@ -186,12 +197,14 @@ class Paint extends Step {
 }
 
 // Drive the whitewasher's brush away.  After two failed tries it is enough that it leaves.
+const BESIDE = 25, UNDERSTOOD = 20;                               // metres; so many percent of colour later the player knows how it works
 class Drive extends Step {
   constructor(m, d, help) { super(m, d, help); this.total = 100; this.over = null; this.g.enemy.call(d.enemy); this.target = d.enemy[0]; }
   enemy(e) { if (e.what === 'turned') this.over = 'done'; else if (e.what === 'gone' && !this.over) this.over = this.help >= 2 ? 'done' : this.fail('It got away. It comes back.'); }
   update(dt) {
     this.time += dt; if (this.over) return this.over;
-    const e = this.g.enemy; if (e.active && e.pos) this.target = e.pos; this.count = Math.round(clamp(e.colour ?? 0, 0, 1) * 100);
+    const e = this.g.enemy, p = this.g.player.pos; if (e.active && e.pos) this.target = e.pos; this.count = Math.round(clamp(e.colour ?? 0, 0, 1) * 100);
+    this.hint = this.count >= UNDERSTOOD ? '' : away(p[0], p[2], this.target) > BESIDE ? 'Get close to it.' : 'Land your tricks beside it. Each one fills it with colour.';
   }
   end() { if (this.over !== 'done' && this.g.enemy.active) this.g.enemy.dismiss(); }
 }
