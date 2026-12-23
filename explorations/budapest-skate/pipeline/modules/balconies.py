@@ -522,24 +522,25 @@ def _(k):
     rail(k, rounded(2.62, 0.82, 0.36, 1 if k.level == 1 else 4), 0.98, "whiplash", side="bars", belly=0.17, post=False)
 
 
-def shell(k, path, z0, z1, t):
-    """Solid parapet of thickness t, one body with the slab under it."""
-    moulded(k, [(0, z0), (0, z1), (-t, z1), (-t, 0)], path)
-    k.flat(shapely.Polygon(path), z0, up=False); k.flat(shapely.Polygon(path), 0)
-
-
 @module("bal_concrete", cell=(3.4, 3.45), role="balcony", special="iron", tags=("modern30", "socreal", "slab60", "villa", "balcony"))
 def _(k):
+    """The parapet stands on small blocks: the dark slit above the slab, through which the water runs off, is what one sees of these balconies from below (Attila ut 69, Belgrad rakpart 2)."""
     k.min = 0.0
+    slit, high, thick = 0.07, 0.86, 0.10
     door(k, 1.7, 2.45, depth=0.17, posts=((-0.283, 0.12), (0.283, 0.12)), transom=0, panel=0.5)
     path = rounded(3.05, 1.05, 0.35, 2 if k.level == 1 else 5)
     with k.use("wall"):
-        shell(k, path, -0.16, 0.86, 0.10)
+        slab(k, path, 0.16, "plain")
+        front = grown(path, -0.025)
+        moulded(k, [(0, slit), (0, high), (-thick, high), (-thick, slit)] + [(0, slit)] * (k.level != 1), front)
+        if k.level != 1:
+            for x in (-1.1, -0.37, 0.37, 1.1):
+                k.box(0.14, thick, slit, x, -1.025 + thick / 2, 0, top=False)
     with k.use("iron"):                                            # tube on top; at level 1 only the side of the street
         moulded(k, [(0.022, 0.955), (0.022, 1.0)] if k.level == 1 else [(-0.022, 0.955), (0.022, 0.955), (0.022, 1.0), (-0.022, 1.0), (-0.022, 0.955)], grown(path, -0.05))
         if k.level != 1:
             for x in (-1.0, 0, 1.0):
-                k.box(0.025, 0.025, 0.10, x, -1.0, 0.86)
+                k.box(0.025, 0.025, 0.10, x, -1.0, high)
 
 
 SHEET = 0.004                                                      # thickness; the two sides must not lie in the same plane
