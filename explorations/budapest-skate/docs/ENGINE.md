@@ -115,7 +115,7 @@ The building of a wall or roof is an index in its region. In shaders `building(i
 
 ## Landmark meshes
 
-`web/data/landmarks/index.json` and one container per landmark, made by Python scripts in `pipeline/landmarks/` with the kit in `pipeline/landmarks/kit.py`.
+`web/data/landmarks/index.json` and one container per landmark, made by Python scripts in `pipeline/landmarks/` with the kit in `pipeline/kit/`.
 Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
 
 ## Solid world (`world/collide.js`, `g.solid.world`)
@@ -139,6 +139,7 @@ Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
 | `lean` | sideways lean into the curve, radians, positive to the right |
 | `crouch` | 0 standing .. 1 deep crouch |
 | `state` | `'ride' 'air' 'grind' 'wall' 'manual' 'bail'` |
+| `glide` | 0..1: cords spread in a long fall |
 | `stride` | `{phase, strength}`: skating steps, phase 0..1 for left and right push, strength 0 rolling .. 1 sprint |
 | `spin`, `flip` | turns made in the air, radians |
 | `trick` | null or `{name, group: 'grab' 'grind' 'spin' 'flip' 'wall' 'manual', t}` with `t` = seconds since it started |
@@ -146,12 +147,45 @@ Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
 | `surf` | code of the surface under the wheels (`SURF` in `world/collide.js` + ground class) |
 | `airTime`, `height` | seconds in the air, metres above the ground |
 
-`g.input` (`core/input.js`): `move` [x, y] in -1..1, `look` [dx, dy] radians since the last frame, buttons as `{down, pressed, released}`: `jump grab grind trick brake sprint camera reset map pause`.
+`g.input` (`core/input.js`): `move` [x, y] in -1..1, `look` [dx, dy] radians since the last frame, buttons as `{down, pressed, released}`: `jump grab grind trick brake sprint camera reset map pause fly up down interact`.
 
-Messages (`g.emit(name, data)`, `g.on(name, fn)`): `jump {power}`, `land {speed, clean, surf}`, `grindStart {kind, surf}`, `grindEnd {}`, `wallStart {}`, `wallEnd {}`, `trick {name, points}`,
-`combo {points, count}`, `bail {speed}`, `paint {pos, radius}`, `erase {pos, radius}`, `enemy {pos, what}`, `splash {pos}`, `glass {pos}`, `pickup {pos, what}`, `mission {what}`, `ui {what}`, `mode {mode}`.
+Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 
-`g.paint` (`game/paint.js`): `splat(x, z, radius)`, `erase(x, z, radius)`, `at(x, z)` 0 pencil .. 1 real, `share` of the city that is painted.
+| Message | Data | Sent by |
+|---|---|---|
+| `jump` | `{power}` 0..1 | skate |
+| `land` | `{speed, impact, height, clean, surf}`: `speed` along the ground, `impact` speed into the ground, both m/s; `height` metres fallen; `clean` 0 (sideways) .. 1 (perfect) | skate |
+| `grindStart`, `grindEnd` | `{kind, surf}`, `{along}` metres | skate |
+| `wallStart`, `wallEnd` | `{surf}`, `{along}` metres | skate |
+| `trick` | `{name, group, base}`: a move is finished; `base` = points before multipliers | skate |
+| `bail` | `{speed, why}` | skate |
+| `splash` | `{pos}` fell into water | skate |
+| `combo` | `{points, mult, count, name}` after each move that counts | score |
+| `comboEnd` | `{points, count, size, clean, pos}`; `size` 0..1 sets how much is painted; not sent for a combo lost by a fall, that is `comboLost {points}` | score |
+| `paint`, `erase` | `{pos, radius}` | paint |
+| `mission` | `{id, what: 'offer' 'start' 'step' 'done' 'failed'}` | missions |
+| `district` | `{index, what: 'enter' 'task' 'real'}` | districts |
+| `enemy` | `{pos, what: 'coming' 'hit' 'turned' 'gone'}` | enemy |
+| `glass`, `pickup` | `{pos}`, `{pos, what}` | skate, missions |
+| `ui` | `{what}`: a click, opening, closing | ui |
+| `mode` | `{mode}` | loop |
+
+### Parts of the game and what they offer each other
+
+| Object | File | Offers |
+|---|---|---|
+| `g.skate` | `game/skate.js` | writes `g.player`; `place(x, z, yaw, y)` puts Pamacs on the highest ground below `y` (default: the street) at rest; `hold(true)` takes the control away (shots, menus); `simple` true: one key does the fitting trick and he lands by himself |
+| `g.chase` | `game/chase.js` | camera while skating; `shot({from, look, time})` shows something for a moment, any key ends it; `kick(strength)` |
+| `g.edges` | `world/edges.js` | lines one can slide on: `add(key, list)`, `remove(key)`, `near(p, r, fn)`; an edge is `{a, b, kind}` with kind `kerb rail bench ledge quay wire roof track` |
+| `g.score` | `game/score.js` | `points`, `combo` null or `{points, mult, moves, left}`, `best` |
+| `g.paint` | `game/paint.js` | `splat(x, z, radius)`, `erase(x, z, radius)`, `at(x, z)` 0 pencil .. 1 real, `share` of the city that is painted, `wave(inside(x, z), x, z, speed)` paints an area as a growing ring |
+| `g.districts` | `game/districts.js` | `list` of 13 `{roman, name, color, rings, center, area, tasks: [ids], done, real}`, `at(x, z)` index or -1, `count` of finished ones |
+| `g.missions` | `game/missions.js` | `list`, `active` null or `{id, title, step, text, target: [x, y, z], count, total, left}`, `offers` near the player, `start(id)`, `cancel()` |
+| `g.enemy` | `game/enemy.js` | `active`, `pos`, `colour` 0..1 how full of colour it is, `call(path)`, `dismiss()` |
+| `g.save` | `core/save.js` | `get(key)`, `set(key, value)`, `clear()`; browser storage as JSON, works without storage as well |
+| `g.ui` | `ui/ui.js` | `screen` `'title' 'play' 'pause' 'map' 'settings' 'photo' 'credits'`, `open(name)`, `say(text, seconds)` |
+
+The rules of the design are in docs/PLAN.md; numbers for the movement in docs/reference.md, section 8.3; what we keep away from in its section 10.
 
 ## Budgets (tier high, 1080p, at 60 frames per second on a middle-class graphics card)
 
@@ -161,7 +195,7 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`): `jump {power}`, `land {speed,
 | Triangles in a frame, all views | 2 million |
 | Texture memory | 350 MB |
 | Main-thread time in a frame | 5 ms |
-| First load before one can play | 18 MB |
+| First load before one can play | 11 MB, the first picture (as a drawing) after about 5 MB |
 | Data of the whole city | 80 MB |
 
 ## Style
