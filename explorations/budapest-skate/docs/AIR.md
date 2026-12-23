@@ -41,8 +41,8 @@ In shaders the same values stand in the uniform block `Frame`: `uWeather` (wet, 
 | `float airPass(vec3 dir, float dist)` | `FOG_LAYERS` | only the share of the light that passes, for lamps and other points of light |
 | `vec3 toneMap(vec3 c, float saturation)` | `TONE` from `core/glsl.js` | things drawn over the finished picture in `drawOver(g, r)` |
 
-Convention for the shading model `standard`: **`Surface.extra` is the share of snow and standing water that is kept away**: 1 on tram rails, grates and cleared pavements, about 0.6 in wheel tracks,
-0 elsewhere. Rain and snow need nothing else from the surfaces; they use the normal, the sky visibility and the roughness.
+**`Surface.bare` is the share of snow and standing water that is kept away**: 1 on tram rails, grates and cleared pavements, about 0.6 in wheel tracks, 0 elsewhere (the default).
+Rain and snow need nothing else from the surfaces; they use the normal, the sky visibility and the roughness.
 
 `drawOver(g, r)` is called for every feature after the tone curve, with the finished picture as target (output size, no depth buffer; compare with `r.t.depth` as `weather.js` does).
 

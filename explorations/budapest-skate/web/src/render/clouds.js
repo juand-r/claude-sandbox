@@ -85,7 +85,7 @@ void main() {
     if (k > 0.0) {
       float ext = k * uForm2.x, e = exp(-ext * fine), tau = thick(p, t), above = max(up, 0.0) * uForm2.x * 0.8;
       float inner = 0.55 + 0.45 * saturate(d / 90.0);              // light gathers inside a billow and leaves it at the edge
-      float sun = once * exp(-tau) + half1 * 0.55 * exp(-0.33 * tau) + (0.095 * exp(-0.15 * tau) + 0.05 * exp(-0.04 * tau)) * inner;
+      float sun = once * exp(-tau) + half1 * 0.7 * exp(-0.33 * tau) + (0.145 * exp(-0.15 * tau) + 0.06 * exp(-0.04 * tau)) * inner;       // the sunny side of a thick cloud is as bright as snow
       sun += 0.30 * (1.0 - 0.45 * uForm.y) * max(uLight.y, 0.0) / (1.0 + 0.20 * above) * (1.0 - exp(-0.12 * tau) * uForm.y);   // what seeps through from above
       float sky = mix(1.0 / (1.0 + 0.10 * above), 0.35, 0.25 * uForm.y), gnd = exp(-low * uForm2.x * 0.10);
       L += T * (1.0 - e) * vec3(sun, sky, gnd); T *= e;

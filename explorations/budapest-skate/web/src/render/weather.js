@@ -4,6 +4,8 @@
 // A map of the scene from above keeps them out from under roofs and puts the splashes on the ground.
 import { COMMON, LIGHT, TONE } from '../core/glsl.js';
 import { orthographic, viewRotation, mul, frustumPlanes, clamp, lerp } from '../core/math.js';
+import { FOG_LAYERS } from './sky.js';
+import { LAMP_COLOR } from '../world/lamps.js';
 
 // ---- wet and snowy surfaces, for the light pass (needs COMMON and the struct Surface) ----
 // Surface.bare is the share of snow and standing water that is kept away (wheel tracks, cleared pavements, grates).
@@ -118,6 +120,21 @@ void main() {
   o = vec4(vC.rgb, vC.a * a * (1.0 - t * t));
 }`;
 
+// ---- halos of the street lamps in fog: light that is scattered once on its way to the eye falls off with 1 / distance from the lamp ----
+const HALOS = 72, HALO_WIDE = 9, HALO_REACH = 190, HALO_STEP = 12; // lamps at once, radius, how far, way after which the lamps are chosen again (metres)
+const HALO_VS = `${COMMON}${LAMP_COLOR}${FOG_LAYERS}
+uniform vec4 uLamps[${HALOS}]; uniform vec3 uFrom; uniform vec2 uWide; out vec2 vQ; flat out vec3 vC;   // uFrom: origin of the list minus the camera; uWide: half pictures per metre at one metre
+void main() {
+  int i = gl_VertexID / 6, k = gl_VertexID - i * 6; vec4 l = uLamps[i]; vec3 p = l.xyz + uFrom; float d = max(length(p), 0.1), y = p.y + uCam.y;
+  float fog = uFog2.x * layerMean(y, y, uFog2.y, uFog2.z) + uFog.w * layerMean(y, y, 98.0, 3.5), near = 1.0 - min(WIDE, d * 0.5) / d;   // drawn in front of the walls beside the lamp
+  vQ = vec2(k == 1 || k == 2 || k == 4 ? 1.0 : -1.0, k >= 2 && k != 3 ? 1.0 : -1.0);
+  vec4 c = vVP * vec4(p * near, 1.0); gl_Position = vec4(c.xy + vQ * WIDE * near * uWide, c.zw);
+  vC = lampColor(mod(l.w, 4.0) * 0.5) * floor(l.w / 4.0) * fog * airPass(p / d, d) / (WIDE * 133000.0) * uMisc.z * uNight.x * smoothstep(REACH, REACH * 0.7, d);
+}`;
+const HALO_FS = `${COMMON}
+in vec2 vQ; flat in vec3 vC; layout(location = 0) out vec4 o;
+void main() { float r = length(vQ); if (r > 1.0) discard; o = vec4(vC * (1.0 / max(r, 0.015) - 1.0), 0.0); }`;
+
 const DROPS = 12000, FLAKES = 16500, SPLASHES = 1000;              // at tier high and full strength
 const FIELD = 22;                                                  // metres over which splashes are spread
 const COVER_HALF = 32, COVER_SIZE = 256, COVER_UP = 90, COVER_STEP = 9;   // half width in metres, texels, height range up and down, way after which it is drawn again
@@ -132,7 +149,7 @@ export class Weather {
     const { gpu } = this.g, gl = gpu.gl, defines = { COVER_HALF: COVER_HALF.toFixed(1) };
     this.prog = {
       rain: gpu.program('rain', FALL_VS, FALL_FS, { defines: { ...defines, SNOW: 0 } }), snow: gpu.program('snow', FALL_VS, FALL_FS, { defines: { ...defines, SNOW: 1 } }),
-      splash: gpu.program('splash', SPLASH_VS, SPLASH_FS, { defines }),
+      splash: gpu.program('splash', SPLASH_VS, SPLASH_FS, { defines }), halo: gpu.program('halo', HALO_VS, HALO_FS, { defines: { WIDE: HALO_WIDE.toFixed(1), REACH: HALO_REACH.toFixed(1) } }),
     };
     this.cover = gpu.texture({ format: gl.DEPTH_COMPONENT16, w: COVER_SIZE, h: COVER_SIZE, filter: gl.NEAREST }); this.coverFb = gpu.target([], this.cover);
   }
@@ -156,6 +173,16 @@ export class Weather {
     gpu.bindTarget(this.coverFb, COVER_SIZE, COVER_SIZE); gl.clearDepth(1); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.clear(gl.DEPTH_BUFFER_BIT);
     r.setView(view); for (const f of g.features) f.draw?.(g, view);
     gl.enable(gl.CULL_FACE); gpu.depthTest(true); gl.bindVertexArray(null);
+  }
+
+  drawAfter(g, view) {
+    const { air, lamps, gpu, cam } = g; if (view.kind !== 'main' || g.night <= 0.01 || !lamps || air.fog + air.mist * 0.022 < 5e-4) return;
+    const p = cam.pos, h = this.halos; if (!h || Math.hypot(p[0] - h.at[0], p[2] - h.at[2]) > HALO_STEP) {
+      const at = [...p], list = lamps.around(p[0], p[2], HALO_REACH, HALOS).map((v, i) => (i % 4 < 3 ? v - at[i % 4] : v)); this.halos = { at, list: new Float32Array(list), n: list.length / 4 };
+    }
+    const { at, list, n } = this.halos, gl = gpu.gl, o = view.origin; if (!n) return;
+    const u = gpu.use(this.prog.halo), f = 1 / Math.tan(cam.fov / 2); gl.uniform4fv(u.uLamps, list); gl.uniform3f(u.uFrom, at[0] - o[0], at[1] - o[1], at[2] - o[2]); gl.uniform2f(u.uWide, f * g.renderer.h / g.renderer.w, f);
+    gl.disable(gl.CULL_FACE); gl.bindVertexArray(gpu.emptyVao); gpu.arrays(gl.TRIANGLES, 0, n * 6); gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
   }
 
   drawOver(g, r) {

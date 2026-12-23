@@ -48,16 +48,22 @@ export const FOG_LAYERS = `
 float layerSum(float y, float y0, float h) { float d = y - y0; return d < 0.0 ? d : h * (1.0 - exp(-d / h)); }
 float layerMean(float a, float b, float y0, float h) { float dy = b - a; return abs(dy) > 0.5 ? (layerSum(b, y0, h) - layerSum(a, y0, h)) / dy : exp(-max((a + b) * 0.5 - y0, 0.0) / h); }
 float sunInFog(float y) { return exp(-uFog2.x * (uFog2.z - layerSum(y, uFog2.y, uFog2.z)) / max(uSunDir.y, 0.06)); }   // direct light that reaches the height y
-float fogDepth(float ya, float yb, float dist) { return dist * (uFog2.x * layerMean(ya, yb, uFog2.y, uFog2.z) + uFog.w * layerMean(ya, yb, 98.0, 3.5)); }   // optical depth of fog and river mist between two heights
-float airPass(vec3 dir, float dist) { float ya = uCam.y, yb = ya + dir.y * dist; return exp(-uFog.x * dist * layerMean(ya, yb, uFog.z, 1.0 / uFog.y) - fogDepth(ya, yb, dist)); }
+float fogDepth(float ya, float yb, float dist, float mist) { return dist * (uFog2.x * layerMean(ya, yb, uFog2.y, uFog2.z) + mist * layerMean(ya, yb, 98.0, 3.5)); }   // optical depth of fog and river mist between two heights
+float airPass(vec3 dir, float dist) { float ya = uCam.y, yb = ya + dir.y * dist; return exp(-uFog.x * dist * layerMean(ya, yb, uFog.z, 1.0 / uFog.y) - fogDepth(ya, yb, dist, uFog.w)); }
 `;
 export const HAZE_LOOKUP = `${FOG_LAYERS}
 // Fog is white, lit by the sky and by the sun, which shines through it when the layer is thin.
+float wisps(vec3 dir, float dist) {                                // mist over the river is torn and drifts slowly; looked up where the ray enters it
+  float t = clamp((101.0 - uCam.y) / (abs(dir.y) > 1e-4 ? dir.y : 1e-4), 0.0, dir.y < 0.0 && uCam.y > 101.0 ? dist : min(dist, 90.0));
+  vec2 p = uCam.xz + dir.xz * t - uFall.zw * uCam.w * 0.6; float n = vnoise(p / 130.0) * 0.5 + vnoise(p / 47.0 + 3.7) * 0.32 + vnoise(p / 17.0 + 9.1) * 0.18;
+  return mix(1.0, mix(0.15, 2.1, smoothstep(0.28, 0.72, n)), smoothstep(5000.0, 1200.0, t));
+}
 vec4 fogBetween(vec3 dir, float dist) {
-  float ya = uCam.y, mu = dot(dir, uSunDir.xyz), t = exp(-fogDepth(ya, ya + dir.y * dist, dist));
+  float ya = uCam.y, mu = dot(dir, uSunDir.xyz), t = exp(-fogDepth(ya, ya + dir.y * dist, dist, uFog.w > 0.0 ? uFog.w * wisps(dir, dist) : 0.0));
   float y = clamp(ya + dir.y * min(dist, 60.0) * 0.5, 90.0, uFog2.y + uFog2.z), deep = uFog2.x * (uFog2.z - layerSum(y, uFog2.y, uFog2.z));   // fog above, as optical depth
   float glow = 0.75 * 0.0796 * (1.0 - 0.5776) / pow(1.5776 - 1.52 * mu, 1.5) + 0.02;
-  vec3 lit = skyIrradiance(vec3(0, 1, 0)) * (0.55 + 0.45 / (1.0 + 0.3 * deep)) + uSunCol.rgb * PI * uFog2.w * (glow * exp(-0.5 * deep / max(uSunDir.y, 0.10)) + 0.16 * max(uSunDir.y, 0.0) / (1.0 + 0.25 * deep)) + uSkyGlow * 1.5;
+  vec3 lit = skyIrradiance(vec3(0, 1, 0)) * (0.55 + 0.45 / (1.0 + 0.3 * deep)) + uSunCol.rgb * PI * uFog2.w * (glow * exp(-0.5 * deep / max(uSunDir.y, 0.10)) + 0.16 * max(uSunDir.y, 0.0) / (1.0 + 0.25 * deep))
+    + uSkyGlow * (1.5 + 3.5 * exp(-max(y - uFog.z, 0.0) / 22.0));                                      // lamps light the fog between the houses
   return vec4(lit * (1.0 - t), t);
 }
 // Haze and clean air: the light of the horizon in this direction moves in front of things.

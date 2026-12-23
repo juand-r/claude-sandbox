@@ -13,11 +13,12 @@ const NEIGHBOURS = 34;                                             // lamps this
 const LUX = 4 / 133000 / Math.PI;                                  // light of 1 lux as radiance of a white surface, in the units of the sky; four times too bright on purpose:
                                                                    // the eye sees lit streets and lit windows at once, one exposure would lose one of them
 
-export const LAMP_GLSL = `
-uniform sampler2D tLampNear, tLampFar; uniform vec4 uLampNear, uLampFar; uniform float uLux;       // corner x, z and 1 / size of the fine map; corner and 1 / size of the coarse one
+export const LAMP_COLOR = `
 vec3 lampColor(float tint) {                                       // luminance 1: sodium, warm white, neutral white
   return tint < 0.5 ? mix(vec3(1.72, 0.86, 0.22), vec3(1.34, 0.95, 0.52), tint * 2.0) : mix(vec3(1.34, 0.95, 0.52), vec3(1.10, 0.98, 0.86), tint * 2.0 - 1.0);
-}
+}`;
+export const LAMP_GLSL = `
+uniform sampler2D tLampNear, tLampFar; uniform vec4 uLampNear, uLampFar; uniform float uLux;       // corner x, z and 1 / size of the fine map; corner and 1 / size of the coarse one${LAMP_COLOR}
 vec3 lampLight(vec3 world, vec3 n) {                               // what a white surface sends back, with exposure
   if (uLux <= 0.0) return vec3(0.0);
   vec4 f = texture(tLampFar, (world.xz - uLampFar.xy) * uLampFar.zw); vec2 a = (world.xz - uLampNear.xy) * uLampNear.z; vec2 flux; float e = f.r * f.r * 80.0, tint = 0.3 + 0.4 * vnoise(world.xz / 420.0);
@@ -32,7 +33,7 @@ const POINT_VS = `${COMMON}
 in uvec2 aXz; in uvec4 aMore; in uvec4 aKind;                      // half metres; fractions of x and z, altitude (low, high byte); height, kind, 100 lumen, tint
 uniform vec3 uCorner; uniform vec2 uSize;                          // corner of the grid minus the origin of the view; height of the picture in pixels, pixels per metre at 1 m
 flat out vec3 vC;
-${LAMP_GLSL.slice(LAMP_GLSL.indexOf('vec3 lampColor'), LAMP_GLSL.indexOf('vec3 lampLight'))}${FOG_LAYERS}
+${LAMP_COLOR}${FOG_LAYERS}
 void main() {
   vec3 p = vec3(vec2(aXz) * 0.5 + vec2(aMore.xy) / 512.0, float(aMore.z | (aMore.w << 8u)) * 0.1).xzy + uCorner; float d = length(p);
   gl_Position = vVP * vec4(p, 1.0);
@@ -73,6 +74,19 @@ export class Lamps {
       }
     }
     return new Float32Array(out);
+  }
+
+  // The lamps around a place, nearest first, four numbers each: x, y, z, candela * 4 + tint (0 sodium .. 2 neutral white).
+  around(x, z, reach, most) {
+    const R = this.records, B = new Uint8Array(R.buffer, R.byteOffset, R.byteLength), found = [];
+    for (const { rx, rn, first, count } of this.cells.values()) {
+      if (Math.abs((rx + 0.5) * REGION - x) > REGION / 2 + reach || Math.abs((rn + 0.5) * REGION + z) > REGION / 2 + reach) continue;
+      for (let k = first; k < first + count; k++) {
+        const b = k * RECORD, px = R[k * 6] * 0.5 + B[b + 4] / 512 + CORNER[0], pz = R[k * 6 + 1] * 0.5 + B[b + 5] / 512 + CORNER[1], d = Math.hypot(px - x, pz - z);
+        if (d < reach) found.push([d, px, (B[b + 6] | B[b + 7] << 8) * 0.1, pz, B[b + 10] * 12 * 4 + B[b + 11]]);
+      }
+    }
+    return found.sort((a, b) => a[0] - b[0]).slice(0, most).flatMap((f) => f.slice(1));
   }
 
   prepare(g) {
