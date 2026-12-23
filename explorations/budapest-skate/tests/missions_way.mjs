@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { Chunk, CollisionWorld, SURF } from '../web/src/world/collide.js';
 import { parse } from '../web/src/core/container.js';
+import { cityDir } from './skate_world.mjs';
 
 globalThis.WebGL2RenderingContext ??= class {};                    // models.js asks for its numbers when it is loaded, and there is no graphics chip here
 const { solidTriangles, yawQuat } = await import('../web/src/world/models.js');
@@ -17,12 +18,12 @@ const EAGER = 1.35;                                                // more than 
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 // The landmarks as the game collides with them (world/landmarks.js), those near the loaded regions: bridges, stairs and roofs that the packed city leaves to their models.
-const HERE = new URL('../web/data/landmarks/', import.meta.url).pathname, MODELS = fs.existsSync(HERE) ? HERE : '/home/user/claude-sandbox/explorations/budapest-skate/web/data/landmarks/';
 export function addLandmarks(g, world) {
-  for (const f of fs.readdirSync(MODELS)) {
-    if (!f.endsWith('.json') || f === 'index.json') continue; const { name, unit, place: p, min, max } = JSON.parse(fs.readFileSync(MODELS + f, 'utf8')), r = Math.hypot(Math.max(-min[0], max[0]), Math.max(-min[2], max[2]));
+  const dir = cityDir() + '/../sights/';                            // the packer writes both beside each other (pipeline/pack_landmarks.py)
+  for (const { name, unit, place: p, min, max } of JSON.parse(fs.readFileSync(dir + 'index.json', 'utf8')).list) {
+    const r = Math.hypot(Math.max(-min[0], max[0]), Math.max(-min[2], max[2]));
     if (![...g.city.regions.values()].some(({ center: c }) => Math.max(Math.abs(p.x - c[0]), Math.abs(p.z - c[1])) < REGION / 2 + r)) continue;
-    const raw = fs.readFileSync(MODELS + name + '.bin'), b = raw[0] === 0x1f && raw[1] === 0x8b ? zlib.gunzipSync(raw) : raw, { arrays: a } = parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); if (!a.cv) continue;
+    const b = zlib.gunzipSync(fs.readFileSync(`${dir}${name}.bin`)), { arrays: a } = parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); if (!a.cv) continue;
     const t = solidTriangles({ solid: { v: a.cv, i: a.ci }, unit }, [p.x, p.y, p.z], yawQuat(p.yaw)); world.add('landmark:' + name, new Chunk(t, new Uint16Array(t.length / 9).fill(SURF.landmark), true));
   }
 }
