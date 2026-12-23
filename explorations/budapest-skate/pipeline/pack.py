@@ -13,10 +13,13 @@ import common
 import container
 import facade_table
 import ground_look
+import meshcode
 import packlib as P
 
-DELTA = {"gv", "wl", "rv", "mv", "pp", "pa"}                                   # arrays of 16-bit records, stored as differences
-NEAR = {"marks", "props", "attic", "lines", "wires", "names", "walks"}                                                   # parts that are needed only near the camera: files of their own, n_<rx>_<rn>.bin
+DELTA = {"gv", "wl", "rv", "mv", "pp", "pa"}                         # arrays of 16-bit records, stored as differences
+NEAR = {"marks", "props", "attic", "lines", "wires", "names", "walks"}       # parts that are needed only near the camera: files of their own, n_<rx>_<rn>.bin
+MESH = {"ground": ("gv", "gi", 0), "buildings": ("rv", "ri", 2), "marks": ("mv", "mi", 0)}      # part -> corners, index list, first column of [first corner, corners, first index, indices] in its tiles
+CORNERS = {v for v, _, _ in MESH.values()} - {"mv"}                 # corner tables with x, z, y in front (paint on the ground has no height)
 
 
 def join(parts, rx, rn):
@@ -34,7 +37,15 @@ def join(parts, rx, rn):
                 elif k in arrays:
                     raise ValueError(f"array {k} comes from two parts")
                 else:
-                    arrays[k] = (a, "delta") if k in DELTA and a.ndim == 2 and len(a) else a
+                    arrays[k] = a
+        if part in MESH:
+            v, i, at = MESH[part]
+            if len(arrays[i]):
+                arrays[v], arrays[i], starts = meshcode.order(arrays[v], arrays[i], np.array(meta[part])[:, at:at + 4])
+                arrays[i] = (arrays[i], "walk", starts)
+    for k in DELTA & set(arrays):
+        if arrays[k].ndim == 2 and len(arrays[k]):
+            arrays[k] = (arrays[k], "places" if k in CORNERS else "steps")
     return meta, arrays
 
 

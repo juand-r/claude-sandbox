@@ -20,7 +20,7 @@ const double BOX = 9.0;                                              // m, margi
 enum Kind : uint8_t { SLOPE, GABLE, FLAT, PARAPET };
 enum Shape { PLAIN, MANSARD };
 
-struct Rules { double knee, knee_slope, knee_share, deepest, tip, tip_share, behind, too_deep, same, gap; };       // same order as RULES in buildings_roofs.py
+struct Rules { double knee, knee_slope, knee_share, deepest, tip, tip_share, behind, ledge, too_deep, same, gap; };       // same order as RULES in buildings_roofs.py
 struct P { double x, y; };
 typedef std::vector<P> Ring;
 typedef std::vector<Ring> Rings;
@@ -631,6 +631,9 @@ int slopes(const int* n, const double* corners, const double* cells, const doubl
     if (int(roof[0]) == MANSARD && knee_at < 0.8 * deep) profile = {{0, 0}, {knee_at, knee}, {deep, high}};
     else for (int i = 0; i < n[4]; i++) profile.push_back({section[2 * i] * deep, section[2 * i + 1] * high});
     if (deepest > deep + 0.02) profile.push_back({deepest + 1, high});
+    const double dip = -rules->ledge * profile[1].second / profile[1].first;                 // behind its side a slope goes on for a little,
+    profile[0] = {-rules->ledge, dip};                                                       // then there is a level ledge
+    profile.insert(profile.begin(), {-far, dip});
 
     const int parts = int(profile.size()) - 1;
     std::vector<Face> faces;
