@@ -83,24 +83,58 @@ piece falls by itself every 0.8 seconds").
 ## 5. Checking each step by taking it away
 
 For each step we re-run the machine from the snapshot before it, with that step
-removed, up to the same moment, and look at the same pixel:
+removed, up to the same moment, and look at the same pixel.
 
-- an assignment is removed by not performing its final write, once;
-- a test is removed by making it come out the other way, once;
-- a key press is removed from the key list, from press to release.
+What "removed" means, exactly:
 
-Three outcomes:
+- an assignment or a store: its final write is not performed, once. The old value
+  stays;
+- a test: it comes out the other way, once;
+- a key press: it is taken out of the key list, from press to release.
 
-- the pixel is different: without this step it would not look like this;
-- the pixel is the same although the step was in the actual chain: something else
-  would have produced the same colour. The page says so;
-- the re-run stops with a fault: reported as such (should not happen in the game).
+What "the same moment" means: the game does its work after each tick and then
+sleeps. We compare when both machines sleep, in the tick in which the question
+was asked. If the viewer paused in the middle of the work, the comparison waits
+for the end of that work, in both runs.
+
+Outcomes, never mixed up on the page:
+
+- confirmed: the pixel is different without this step;
+- not needed: the step is in the actual chain, but the pixel would look the same
+  without it, because something else would have produced the same colour. The page
+  says so and does not call the step the cause;
+- no verdict: the changed run stopped with a fault or did not reach the moment
+  within a limit of cycles.
+
+Before the check a step is labelled "from the trace", afterwards with its outcome.
+Every step is tested against the pixel itself, not only against its neighbour in
+the chain.
 
 The re-run also gives the whole screen of the world in which the key was not
 pressed. The page shows it next to the real one.
 
 These checks are run offline on many random pixels of recorded games, and the
-report gives the counts of all three outcomes.
+report gives the counts of all outcomes.
+
+### Three traps
+
+- Writes that change nothing. If a program paints the same colour again, the last
+  write is not the reason for the colour. The first step of an answer is the store
+  that last changed the pixel, and the source of a variable's value is the write
+  that last changed it. The later repeats are counted and mentioned.
+- Either of two. When each of two steps alone would have been enough, removing one
+  changes nothing. When a step comes out as "not needed", we remove it together
+  with the event that took its place, if we can name it, and report the pair.
+- Dark pixels. "Why is this dark" is a fair question. If the pixel was painted dark
+  later than it was lit, the store that darkened it is the first step. If nothing
+  has touched it since the screen was cleared, the answer says that, and offers the
+  most recent key press whose removal would have lit it, if a search over the last
+  few key presses finds one.
+
+(The three outcomes, the exact meaning of removal and of the same moment, and the
+traps come from the literature: Zeller 2002; Cleve and Zeller 2005; Zhang and
+others 2007; Fariha and others 2020; Halpern 2015. Notes in
+`docs/prior_work/why-questions.md`.)
 
 ## 6. Down to the gates and transistors
 
@@ -145,3 +179,70 @@ many of the gates took part.
 
 `why/gates.mjs`: `reasons(netlist, values, targets) -> { nets, cells, transistors, ends }`
 for section 6.
+
+## 8. The screen by cause
+
+One picture that answers the question for all pixels at once: every pixel gets the
+colour of the key press that is responsible for it, and the same colour marks that
+press on the time line below the screen.
+
+Definition. Let the key presses of the present game be e1, e2, ... from the most
+recent backwards. Di is the set of pixels that are different at the same moment
+when ei is taken out of the key list and everything else is left as it was. The
+press responsible for a pixel is the most recent ei with the pixel in Di. Pixels in
+no Di belong to nobody: no single key press of this game made a difference to them.
+
+"Most recent" is part of the definition on purpose. Taking away an early press
+usually changes everything that comes after it, so nearly every pixel is in Di for
+an early ei. The most recent press that still matters is the useful answer.
+
+How it is computed. Engine E runs once per press, starting at the snapshot before
+it, most recent press first, and stops when every pixel has an owner or the presses
+run out. If the changed run falls back into exactly the recorded state (compare a
+hash of registers and RAM at every tick), the press made no lasting difference and
+the run can stop there. All this runs in a worker, and the picture fills in while
+it is being computed.
+
+## 9. Two worlds on one chip
+
+World A is what happened. World B starts from the same snapshot, just before a
+chosen key press, and lives without it, or with another key in its place. All later
+key presses are the same in both. Both worlds run on their own engine G, cycle by
+cycle side by side, and the page draws both on the same chip:
+
+- a wire, gate, memory cell or pixel that has the same value in both worlds is
+  drawn in quiet neutral tones;
+- where they differ, the thing is drawn in the colour of the world in which it is
+  high (or lit): one colour for A, another for B.
+
+At first a single wire differs, the key pad. Then a flip-flop, then the word that
+the program reads. In the program memory one row is lit as long as both worlds
+carry out the same instruction. At the `if` that tests the key the lit row splits
+in two, one per world, which go separate ways through the program and meet again
+where the program waits for the next tick. What stays different is a variable, and
+then the pixels painted from it.
+
+What is measured and shown:
+
+- how many named wires, register bits, memory bits and pixels differ now;
+- the first wire that differed, the first instruction at which the ways parted (the
+  test, with its source line), the first variable with another value, the first
+  pixel, each with its time after the press;
+- a curve of the number of differing bits against time since the press, with a
+  logarithmic time axis from the first gate delays to many seconds.
+
+In slow motion engine T computes the same clock cycle for both worlds, and the
+difference can be watched spreading from gate to gate inside one cycle.
+
+A state in which the worlds agree everywhere again is reported: from here on the
+press left no trace.
+
+Additions to the interface of section 7:
+
+    presses(history) -> [{ key, down, up }]           press and release cycles
+    causeMap(history, cycle, onProgress) -> { owner: Int16Array(128*144), presses }
+    class Worlds
+      constructor(history, press, change)             change: null (never pressed) or another key
+      snapshotsAt start for both worlds; keys(world, cycle) -> bits
+      firsts() -> { wire, instruction, variable, pixel }
+      curve() -> [{ time, wires, registers, memory, pixels }]

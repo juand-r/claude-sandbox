@@ -1,0 +1,39 @@
+// The files that the page loads, by name. The development server and the bundler
+// both take them from here, so they show the same page.
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { LINES, LINES_W, SHOWN, SHOWN_SHIFT } from "./src/data.js";
+
+const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, ".."), BUILD = join(ROOT, "build");
+export const LAYOUTS = { standin: join(HERE, "standin", "build"), build: BUILD };
+
+export function collect(which) {
+  const own = LAYOUTS[which];
+  if (!own) throw new Error(`No data set "${which}", only ${Object.keys(LAYOUTS).join(" and ")}`);
+  const files = {};
+  for (const name of ["chip.json", "chip.bin", "chip.tnet", "program.json", "demo.json"]) files[name] = readFileSync(join(own, name));
+  for (const name of ["netlist.json", "gates.json", "gates.wasm", "tsim.wasm"]) files[name] = readFileSync(join(BUILD, name));
+  files["cells.json"] = execFileSync(join(ROOT, ".venv", "bin", "python"), [join(HERE, "cells.py")]);
+  files["chip.map"] = transistorMap(JSON.parse(readFileSync(join(own, "chip.tnet.json"), "utf8")).nets, JSON.parse(files["chip.json"]));
+  return files;
+}
+
+/** For every net of the transistor netlist: what it is on the page (see SHOWN in src/data.js). */
+function transistorMap(names, { nets, macros }) {
+  const page = new Map(nets.map((n, i) => [n, i])), row = new Map(macros.map((m, i) => [m.name, i]));
+  const kinds = { "rom.r": LINES.row, "rom.bl": LINES.colA, "ram.wl": LINES.row, "ram.bl": LINES.colA, "ram.blb": LINES.colB };
+  const map = new Uint32Array(names.length);
+  let lost = 0;
+  names.forEach((name, i) => {
+    if (page.has(name)) { map[i] = SHOWN.net * 2 ** SHOWN_SHIFT + page.get(name); return; }
+    const [, block, line, a, b] = /^(\w+)\.(\w+)\[(\d+)\](?:\[(\d+)\])?$/.exec(name) ?? [];
+    if (!row.has(block)) { lost++; return; }              // a net that the layout does not show
+    if (line === "q") map[i] = SHOWN.bit * 2 ** SHOWN_SHIFT + Number(a) * 256 + Number(b);
+    const base = kinds[`${macros[row.get(block)].kind}.${line}`];
+    if (base !== undefined) map[i] = SHOWN.line * 2 ** SHOWN_SHIFT + row.get(block) * LINES_W + base + Number(a);
+  });
+  if (lost > 0.01 * names.length) throw new Error(`${lost} of ${names.length} nets of the transistor netlist are not in the layout`);
+  return Buffer.from(map.buffer);
+}

@@ -11,7 +11,8 @@ changed go to `docs/NOTES.md`.
 
 - [x] Tools, measurements that decide the design (browser speed for gate code)
 - [x] Contract: architecture, cell library, memory schematics
-- [ ] Prior-work search (`docs/prior_work.md`)
+- [x] Prior-work search (`docs/prior_work.md`). Result: the zoom exists already; the
+      tested chain of causes was not found. See `docs/NOTES.md`, 02:30.
 - [ ] Wave 1, parts that can be built side by side
   - [ ] Engine E (instruction emulator), checked against QEMU and the RISC-V tests
   - [ ] Gate netlist and engine G; formal proof against an independent description
@@ -27,6 +28,8 @@ changed go to `docs/NOTES.md`.
   - [ ] Transistors extracted from the layout play the game, compared with G
   - [ ] Slow motion from engine T in the page
   - [ ] Why engine and its checks; camera tour of an answer
+  - [ ] The screen by cause: every pixel coloured by the responsible key press
+  - [ ] Two worlds on one chip: with and without one key press
   - [ ] Editing the program in the page
 - [ ] Wave 3
   - [ ] Guided dive, sound, phone layout, polish
@@ -36,5 +39,5 @@ changed go to `docs/NOTES.md`.
 ## If time runs short
 
 Cut in this order: program editing, sound, 3D tilt, timing-accurate delays. Not
-negotiable: the transistors on the page are the ones that were checked, and every
-claim in the report has a check behind it.
+negotiable: the why answers with their tests, the transistors on the page are the
+ones that were checked, and every claim in the report has a check behind it.

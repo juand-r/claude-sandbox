@@ -16,9 +16,11 @@ One limit applies to every entry. I read documents and source code. I did not ru
 
 Nothing I found does the whole of our project. The parts exist, but in different works.
 
+Corrected in review, 23 December 2026: a second search found three works that these 42 queries missed or did not open, and they change the next paragraphs. From Gate to Game (October 2026) zooms without a cut from a pixel of a running game through its source line, machine word, processor and gates to one transistor. Nothing but NAND (December 2026) zooms from a running game into one routed chip, down to one transistor. From Switch to CPU (November 2026) opens blocks as you zoom, down to transistors, and answers "Why?" for any wire. All three are described in `zoom-interfaces.md`, section 4. They are closer to our project than the entries named below, which remain the closest within this file.
+
 The closest on the zoom is an unfinished RISC-V schematic by Brendan Bycroft (entry 2). In its source code, wheel zoom is continuous, and a component's inner circuit appears in place, with live values, once the component is large enough on screen. It stops at logic gates, has no screen or game, and is switched off on the author's public site.
 
-The closest finished and public work is Simten (entry 1). It has a RISC-V computer that runs compiled C, can be opened down to gates, and can be stepped backwards in time. For basic parts such as the adder, the gates on view are a proven equivalent copy that runs beside the machine, not the part that computes. Its zoom is a sequence of animated openings, not one continuous movement.
+The closest finished and public work is Simten (entry 1). It has a RISC-V computer that runs compiled C, can be opened down to gates, and can be stepped backwards in time. A separate page shows the source code beside the machine instructions and the running pipeline. For basic parts such as the adder, the gates on view are a proven equivalent copy that runs beside the machine, not the part that computes. Its zoom is a sequence of animated openings, not one continuous movement.
 
 The closest on transistors and layout is Tiny Tapeout Explorer (entry 3). It extracts transistors from real chip layout files in the browser, simulates them as switches, and shows the resulting video output. One of its featured chips is a replica of the Atari 2600 game console. It shows nothing above the chip: no program, no source code, no compiler.
 
@@ -34,11 +36,11 @@ These are statements about what I found, not proof that nothing else exists. Sma
 
 | Work | Levels it has | How the levels are linked | Gates compute? | Runs a game? |
 |---|---|---|---|---|
-| 1. Simten | C, machine code, pipeline, blocks, gates | One live model, opened step by step with an animation | Partly | Yes, but the playable ones have no processor, except a separate NES page |
+| 1. Simten | C, machine code, pipeline, blocks, gates | One live model, opened step by step with an animation; a separate debugger page puts source, instructions and pipeline side by side | Partly | Yes, but the playable ones have no processor, except on a separate NES page |
 | 2. Bycroft CPU simulation | Machine code, processor, blocks, gates | One live model, continuous zoom | Partly | No |
-| 3. Tiny Tapeout Explorer | Layout, transistors, wires, video output | One live model, continuous zoom over the layout | Yes | Yes |
+| 3. Tiny Tapeout Explorer | Layout, transistors, wires, video output | One live model, continuous zoom over the layout | Yes | Game chips are among its designs; I saw none run |
 | 4. Kuss, "Nand" | Multiplexer to NAND | One live model, map-style zoom planned | Yes | No |
-| 5. Ember | C, assembly, datapath, bit tables | Panels opened by a click | No | Yes, but Tetris bypasses the processor |
+| 5. Ember | C, assembly, datapath, bit tables | Panels opened by a click | No | A small Pong runs on the processor; Tetris bypasses it |
 | 6. Visual 6502 family | Program listing, functional blocks, transistors | One live chip picture beside tables | Yes | Not in what I read |
 | 7. Nand2Tetris | Gates, chips, processor, assembly, virtual machine, language, operating system | Separate tools that pass files | Yes in the hardware simulator, no in the faster emulators | Yes |
 | 8. NAND (Chaudhary) | Same as 7 | One web program; I found no view that links the levels | Yes, but not shown | Yes |
@@ -60,7 +62,7 @@ These are statements about what I found, not proof that nothing else exists. Sma
 
 Reference: simtenHQ, Simten, 2026. https://simten.dev and https://github.com/simtenHQ/simten (commit 5deeb53, 23 December 2026). Announced on Hacker News, item 48460682, June 2026.
 
-Read: the announcement; the repository README; `apps/web/content/docs/how-it-works.mdx`; the example catalogue; `packages/react/src/canvas/` files `trace.tsx`, `drill-down-view.ts`, `drill-target.ts` and the start of `reveal.ts`; `nes/demo/README.md`; the text of several blog and lesson pages in the repository. Not run.
+Read: the announcement; the repository README; `apps/web/content/docs/how-it-works.mdx`; the example catalogue; `packages/react/src/canvas/` files `trace.tsx`, `drill-down-view.ts`, `drill-target.ts` and the start of `reveal.ts`; `nes/demo/README.md`; the debugger page (`cpu-debugger/CPUDebugger.tsx`, start of `useRV32IDebugger.ts`); the start of the firmware file `snake.c`; the README of the puzzle game; the text of several blog and lesson pages in the repository. Not run.
 
 It does:
 - Circuits are written in TypeScript and simulated in the browser (announcement text).
@@ -70,10 +72,14 @@ It does:
 - Clicking a node lights everything that feeds it (`trace.tsx`, lines 2 and 3, function `upstreamCone`, line 49).
 - "Every value, every wire, every cycle is recorded", and the user can move backwards in time (`how-it-works.mdx`, section 4, line 103).
 - The catalogue has a five-stage RV32I computer "running real C or Rust", checked against the Spike simulator (`catalog.ts`, line 148), and a playable Snake "in pure logic, no CPU" (line 52).
+- The catalogue also has the NES console as a circuit that can be opened. Its processor runs a small built-in program that draws the Simten logo. One frame takes about 9 seconds (`catalog.ts`, lines 12 to 23 and 352).
+- A debugger page shows a code editor for C, C++, assembly or Rust beside the disassembled program, the five pipeline stages, the registers, and a plain sentence for each instruction. The machine behind it is the simulated circuit (`CPUDebugger.tsx`, lines 464 to 543; `useRV32IDebugger.ts`, line 5). I found no link from a source line to its instructions.
+- The only game I found for the RISC-V processor is a Snake in C that plays by itself, takes no key presses and prints text over a serial line. It is meant for a hardware board and marked "untested on FPGA" (`firmware/snake.c`, lines 1 to 10; `hardware/README.md`, demo status table).
+- A separate puzzle game, https://play.simten.dev, goes from a NAND gate to a processor. When an answer is wrong it says which output is wrong, not what caused it (`apps/game/src/game/explain.ts`).
 - A separate NES page loads real cartridges and runs at about real-time speed. It is compiled to WebAssembly from exported Verilog and is not the diagram you can open (`nes/demo/README.md`, lines 3 to 20).
-- A text search of the repository for transistor, nmos, pmos and cmos found only prose and the name "NMOS 6502". A search for source line mapping in the debugger found none.
+- A text search of the repository for transistor, nmos, pmos and cmos found only prose and the name "NMOS 6502".
 
-Mine: this is the nearest public competitor. It already covers "RISC-V in the browser, running compiled C, open it down to gates, step back in time". What it lacks is what we should make sure to deliver: a game whose pixels come from the RISC-V machine, one unbroken zoom, the source line as a level, transistors and layout, and an answer to "why". It is under active work (the last commit is from today), so the gap may shrink.
+Mine: this is the nearest public competitor. It already covers "RISC-V in the browser, running compiled C, open it down to gates, step back in time", and it shows source next to instructions. What I did not find in it is what we should make sure to deliver: a playable game whose pixels come from the RISC-V machine, one unbroken zoom, a link from each source line to its instructions, transistors and layout, and an answer to "why". It is under active work (the last commit is from today), so the gap may shrink.
 
 ### 2. CPU Simulation, in Brendan Bycroft's repository
 
@@ -89,7 +95,7 @@ It does:
 - Nested circuits are part of the running model and receive the real input values. When a component has both a code version and an inner circuit, the rest of the machine uses the code's output, because "that's faster" (`CpuExecution.tsx`, comment in `populateExecutionModel`).
 - The levels go from the processor with registers, ROM, RAM, decoder and LED output (`riscvBasicSchematic.tsx`) to the inside of the arithmetic unit, to a 32-bit ripple adder, to a one-bit adder made of two XOR, two AND and one OR gate (`singleBitAdderSchematic.tsx`).
 - I found no inner circuit for the register file, ROM or RAM in the list of 18 schematics, and no mention of transistors in the folder.
-- Output is a row of LEDs. A 2D display is listed as future work (`src/app/cpu/guide/page.tsx`).
+- The programs offered are small tests, such as one that blinks the LEDs (`library/CodeSuiteManager.tsx`, lines 24 to 28). Output is a row of LEDs. A 2D display is listed as future work (`src/app/cpu/guide/page.tsx`).
 
 Mine: this is the most important find for any claim about the zoom. Continuous zoom into a live RISC-V processor down to gates has been built before, although it is unfinished and not public. We should cite it and not claim that idea as new. What remains different is the range (screen, source and machine code above; transistors and layout below), a game as the running program, and the "why" question. The rule for when to show the inside, based on size in pixels, is simple and worth copying.
 
@@ -126,7 +132,7 @@ Mine: this is the earliest clear statement I found of the idea of a map-style zo
 
 Reference: raya-ac, ember-cpu, April 2026. https://github.com/raya-ac/ember-cpu (commit 9980d0b).
 
-Read: README in full; source files `GateView.tsx`, `CpuDiagram.tsx`, `alu.ts`, `registers.ts`, `cpu.ts`, all of `cpu/gates/`, `App.tsx`, `main.tsx`, parts of `Tetris.tsx` and `DoomReal.tsx`. Not run.
+Read: README in full; source files `GateView.tsx`, `CpuDiagram.tsx`, `alu.ts`, `registers.ts`, `cpu.ts`, all of `cpu/gates/`, `App.tsx`, `main.tsx`, parts of `Tetris.tsx`, `DoomReal.tsx` and `programs.ts`. Not run.
 
 It does, according to its README: a 32-bit processor made from scratch with its own instruction set, assembler, C compiler and just-in-time compiler, "with full datapath visualization down to the gate level" (line 3), Doom, and "Tetris on Ember CPU" (line 38).
 
@@ -134,9 +140,10 @@ What the source shows:
 - The arithmetic unit uses ordinary JavaScript arithmetic (`alu.ts`, line 23). The gate-level adder is used only by the display panel, which computes the sum again for show (`GateView.tsx`, lines 76 to 79). The panel text says 32 full adders, but the call uses the default width of 16 (`gates/adder.ts`, line 50).
 - The flip-flop and multiplexer gate files are not used by any other file.
 - Tetris is a separate web component that imports only React and never touches the processor (`Tetris.tsx`, lines 1 to 3).
+- A small Pong on an 8 by 8 grid does run on the processor. It is written in Ember assembly and answers the arrow keys (`programs.ts`, from line 412). A version in C is among the compiler's examples (`compiler.ts`, line 91).
 - For Doom the README itself explains that the game runs as WebAssembly in a separate frame and that the Ember processor copies the finished pixels to the screen (README, line 9).
 
-Mine: by its description this is almost our feature list, so readers may bring it up. By its code, the gates do not compute and the Tetris does not run on the processor. It is a clear example of the trap we must avoid. Whatever the page says is live should be live, and where a shortcut is used the page should say so.
+Mine: by its description this is almost our feature list, so readers may bring it up. By its code, the gates do not compute, and the large games do not run on the processor, although the small Pong does. It is a clear example of the trap we must avoid. Whatever the page says is live should be live, and where a shortcut is used the page should say so.
 
 ### 6. The Visual 6502 family
 
@@ -182,12 +189,12 @@ Mine: this is the reference point for our idea of a whole computer made from scr
 
 Reference: Arhan Chaudhary, NAND, 2024. https://nand.arhan.sh and https://github.com/ArhanChaudhary/NAND. Hacker News item 40159278, April 2024.
 
-Read: the first half of the README, the section "How does NAND work?" and the FAQ. Not run.
+Read: the first half of the README, the section "How does NAND work?", the FAQ, and the list of interface components in the source (commit 98b017e, 24 June 2026). Not run.
 
 It does:
 - "A Turing equivalent 16-bit computer made entirely from a clock and NAND gates emulated on the web", with its own processor, assembler, virtual machine, compiler and editor, based on the Nand2Tetris platform (README, line 23). Programs include Pong and 2048 (lines 95 to 103).
 - The FAQ (around line 1275) says the compiler and translator are in TypeScript, and the gate simulator, written in Rust, "only occupies a small part of the overall codebase" and is "a laughably high-level abstraction".
-- The README explains the hardware with still diagrams. I found no description of a live view of the gates.
+- The README explains the hardware with still diagrams. The interface has ten components, among them a code editor, a memory view and the computer's screen. None of them is a view of the gates (`src/app/`), and a text search for schematic, zoom, waveform and similar words in the source found nothing.
 
 Mine: games already run in a browser on simulated gates with a home-made language and compiler. The difference is that here you cannot see it happen. The frank FAQ is a good model for our own statement of what is simulated at which level.
 
@@ -362,7 +369,7 @@ Mine: the bottom level is machine code. It shows registers and memory, but not h
 
 - emulsiV by Guillaume Savaton, https://github.com/ESEO-Tech/emulsiV (README read in full). A small RISC-V core in the browser. Each instruction is split into steps and moving data is animated. Mine: the clearest example of animating one instruction at a readable pace.
 - SonicRV, Johannes Kepler University Linz, https://sonic-rv.ics.jku.at/ (page read). RISC-V processors written in VHDL are simulated with GHDL and shown as annotated block diagrams with waveforms, beside a stepping debugger for assembly programs.
-- MTMC-16, Montana State University, 2025, https://mtmc.cs.montana.edu/ (announcement and discussion read at https://hn.svelte.dev/item/44683490; the project site itself not opened). A 16-bit teaching computer with a register display, a memory view, a game pad, Snake and an unfinished C compiler. Mine: a close match in audience and in the idea of games as motivation, but no hardware levels.
+- MTMC-16, Montana State University, 2025, https://mtmc.cs.montana.edu/ (announcement and discussion read at https://hn.svelte.dev/item/44683490; of the site, only the text and controls of the start page). A 16-bit teaching computer with a register display, a memory view, a game pad, Snake and an unfinished C compiler. The start page offers clock speeds from 1 Hz to 1 MHz and a button to step backwards. Mine: a close match in audience and in the idea of games as motivation, but no hardware levels.
 - Jiri Jaros and others, "Web-Based Simulator of Superscalar RISC-V Processors", arXiv:2411.07721, 2024 (first page read only).
 - Timothy Stanley and Mu Wang, "An Emulated Computer with Assembler for Teaching Undergraduate Computer Architecture", Workshop on Computer Architecture Education, 2005 (first part read). An 8-bit computer in a general logic simulator, with every register and control line shown.
 - SIM-PL, A. van Inge, University of Amsterdam, manual of 2016 (first pages read). Hierarchical circuits up to complete processors, with a program editor.
@@ -422,14 +429,18 @@ The NISE Network poster "Zoom Into a Computer Chip" (https://www.nisenet.org/sit
 These points are my reading of the entries above.
 
 Claims to avoid, because an earlier work already does it:
+- Added in review: first continuous zoom from a running game to a transistor (From Gate to Game; Nothing but NAND).
+- Added in review: first page that lets you click a pixel and shows the source line, instruction, gate and transistor behind it (From Gate to Game, for the one clock cycle of the write).
+- Added in review: first page where time slows down as you zoom into a running processor (Nothing but NAND).
 - First live zoom from a processor to gates in a browser (entries 1 and 2).
+- First page that shows source code, machine instructions and a live simulated RISC-V pipeline together (entry 1).
 - First continuous zoom into a RISC-V processor (entry 2).
 - First screen picture produced in a browser by simulated transistors taken from a chip layout (entry 3). Its featured chips include a game console replica, although I did not see one run.
 - First whole computer with its own language, compiler and games (entries 7, 8, 15).
 
 Claims that the evidence so far would support, if worded as "we found no earlier work that":
-- joins the running game, its source line, its machine code, the processor, the gates and the transistors in one continuous live zoom;
-- answers "why is this pixel lit" across time and across those levels;
+- Corrected in review: this list began with "joins the running game, its source line, its machine code, the processor, the gates and the transistors in one continuous live zoom". From Gate to Game does that, so the claim is withdrawn.
+- answers "why is this pixel lit" across time, over several earlier instructions back to a key press, and across those levels;
 - checks each claimed cause by running the machine again without it.
 
 The last two should be compared with the results of the cluster on "why" questions before we rely on them.
@@ -449,8 +460,10 @@ The last two should be compared with the results of the cluster on "why" questio
 ## Not covered
 
 - I ran nothing. All statements about behaviour come from documents and source code.
+- Statements that a work lacks something rest on text searches of its source or on its documents. A second check of two entries found features I had missed at first (the debugger page and NES circuit in entry 1, the small Pong in entry 5), so other entries that I know only from a README may also do more than I report.
+- Links: on 23 December 2026 all web addresses in this file loaded, except the Code Golf page, which refuses automated access. The GitHub pages could not be loaded from my environment, but every repository answered a git query.
 - Not read because the download was refused or failed: the 2024 Communications of the ACM article on Nand to Tetris, the itch.io page of Digital Logic Sim, one ASEE paper on a teaching tool for processor microarchitecture (nemo.asee.org, paper 45381), a paper at core.ac.uk (345078969), and a project poster on the i281 processor of Iowa State University.
-- Not read for lack of time: the MTMC-16 site, the Ripes paper, the Nand2Tetris and Petzold books, the later sections of the Allen and Terman paper, the remaining DLSim papers, and the Tiny Tapeout Explorer pages for single designs beyond the Atari one.
+- Not read for lack of time: the documentation of MTMC-16, the Ripes paper, the Nand2Tetris and Petzold books, the later sections of the Allen and Terman paper, the remaining DLSim papers, and the Tiny Tapeout Explorer pages for single designs beyond the Atari one.
 - No videos were watched. This matters most for CHUNGUS 2, Digital Logic Sim and the Megaprocessor.
 - Searches were in English only. App stores, museum exhibits and university course pages behind a login were not searched.
 - Transistor simulators, chip layout tools and "why" debugging are treated only where they touched this cluster. Other notes cover them.

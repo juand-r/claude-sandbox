@@ -24,7 +24,10 @@ instruction move through the gates as a wave.
 You can pause, click a pixel and ask why it is lit. The page finds the store
 that wrote it, the source line, the values that line used and where they came
 from, and so on back to a key you pressed. Each claimed cause is checked by
-running the machine again without it.
+running the machine again without it. The whole screen can be coloured by the key
+press responsible for each pixel, and one key press can be taken out of the past to
+see two worlds, with and without it, on the same chip. This, and not the zoom, is
+the heart of the project (`docs/WHY.md`, `docs/prior_work.md`).
 
 ### Names used everywhere
 

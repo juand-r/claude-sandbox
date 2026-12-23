@@ -1,0 +1,20 @@
+import { loadAll } from "./data.js";
+import { startEngine } from "./engine.js";
+import { Machine } from "./sim.js";
+import { Camera } from "./camera.js";
+import { Renderer } from "./renderer.js";
+
+const data = await loadAll();
+const engine = await startEngine(data);
+const machine = new Machine(data.chip, engine, data.program);
+const canvas = document.getElementById("chip");
+const renderer = new Renderer(canvas, data.chip);
+renderer.setRom(engine.rom, engine.tables);
+const camera = new Camera(data.chip.die);
+const ratio = () => Math.min(2, devicePixelRatio);
+camera.resize(innerWidth, innerHeight);
+camera.z = camera.fit;
+globalThis.glass = { data, engine, machine, camera, renderer, draw(dt = 1 / 60) { machine.advance(dt); renderer.resize(innerWidth, innerHeight, ratio()); renderer.setValues(machine.bytes); renderer.draw(camera); } };
+for (let i = 0; i < 40; i++) machine.advance(1 / 60);
+glass.draw();
+document.body.dataset.ready = "1";
