@@ -533,8 +533,10 @@ export class Graph {
         }
         store = w.previousStore[store];
       }
-      let k = w.k - 1;                                        // the last window that changed one of the bytes
-      while (k >= 0 && !this.changedIn(k, offset, mask)) k--;
+      // The last window that changed one of the bytes. The first one is looked at in any
+      // case: what the start of the program wrote counts even if it was there already.
+      let k = w.k - 1;
+      while (k > 0 && !this.changedIn(k, offset, mask)) k--;
       if (k < 0) return BEFORE;
       w = this.window(k);
       store = w.lastStore[offset >>> 2];
