@@ -54,13 +54,18 @@ Data: `web/data/ui` (`pipeline/pack_ui.py`), `web/data/map` (`pipeline/pack_map.
     node tools/shot.mjs picture.png --query ui=1         the interface over the real city
 
 `ui_pages.mjs` takes a picture of every scene and complains about text that is cut off, blocks that lie on each other, and
-contrast below 4.5 to 1. It ends with an error when there is a complaint. The contrast is measured against a second picture without texts, so it counts what is really behind a
-letter. The names of the scenes are the keys of `SCENES` in `demo.js`.
+contrast below 4.5 to 1. It ends with an error when there is a complaint. The contrast is measured against a second picture
+without texts, so it counts what is really behind a letter. `--media forced`, `contrast` or `calm` asks for the pages as a
+system with forced colours, more contrast or less motion wants them, `--text 1.6` for the largest letters of the settings.
+The names of the scenes are the keys of `SCENES` in `demo.js`.
 
 ## Decisions that are not obvious
 
 - **Loading.** The share is true: 4 % for the program, up to 55 % for the parts that report in `Game.init`, the rest for the regions
   around the title view and around the start of the skating. A ticket that is clicked early is punched and remembered.
+- **Narrow windows.** The layout does not ask for pixels but counts how many letters fit (`room()` in `dom.js` sets the classes `narrow`,
+  `upright`, `tall`, `flat`), because the player and the browser choose the size of the letters. A name sign measures itself and takes the
+  place of the task when it does not fit beside it. Only the title uses media queries: it is there before the script.
 - **Changing the place.** `travel.js` covers the picture with a sheet of paper (or leaves the map open), puts the player there, waits for the
   regions within 330 m and for `g.skate.waiting`, at most 3 s longer for parts that say `done === false`, then for 14 frames, and opens the paper.
   A page asked for meanwhile opens afterwards, because a page stops the world and with it the loading.

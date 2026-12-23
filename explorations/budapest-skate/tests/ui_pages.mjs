@@ -62,6 +62,7 @@ async function contrasts([url, texts, W]) {
 
 const a = args(process.argv.slice(2)), sizes = a.sizes?.split(',') ?? SIZES, out = a.out ?? path.join(process.env.TMPDIR ?? '/tmp', 'pamacs-ui'); fs.mkdirSync(out, { recursive: true });
 const release = await slot(), { server, port } = await serve(), address = `http://127.0.0.1:${port}/src/ui/demo.html`, lines = new Set(); let browser, plain, count = 0, worst = [99];
+process.once('SIGTERM', () => process.exit(143));                 // otherwise only the browser ends, and the loop below would start another one
 const launch = async () => { await browser?.close(); browser = await chromium.launch(); plain = await browser.newPage(); };
 
 async function look(scene, size) {
