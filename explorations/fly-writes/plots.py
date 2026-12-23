@@ -52,14 +52,28 @@ def curves():
     save(fig, "curves")
 
 
+def before_resume(rows):
+    """The logged steps up to the first resume. A resumed run repeats steps it had already logged
+    (it restarts from its last checkpoint) and reads a differently seeded stream from then on."""
+    out, last = [], -1
+    for x in rows:
+        if x["step"] <= last:
+            break
+        out.append(x)
+        last = x["step"]
+    return out
+
+
 def train_curves(window=5):
     """Training bits per character on the same batches: every network reads the same stream (same seed),
-    and no batch is seen twice, so these are paired, out-of-sample numbers. Mean over `window` logged
-    steps (10 steps apart), per kind of text. Steps after a resume are left out (different stream)."""
+    so the numbers are paired across networks. In the first 2,000 steps no training story repeats (each
+    of the 32 streams reads its own share of the stories in order), so for stories these are also
+    out-of-sample; generated problems can repeat. Mean over `window` logged steps (10 steps apart), per
+    kind of text. Steps after a resume are left out (different stream)."""
     fig, axs = plt.subplots(1, 4, figsize=(10, 2.6))
     for ax, (d, title) in zip(axs, DOMAINS):
         for run, label, c in RUNS:
-            r = [x for x in jl(f"runs/{run}/log.jsonl") if "sec" in x and d in x and x["step"] <= 2000]
+            r = [x for x in before_resume(jl(f"runs/{run}/log.jsonl")) if "sec" in x and d in x and x["step"] <= 2000]
             if len(r) < window:
                 continue
             y = np.convolve([x[d] for x in r], np.ones(window) / window, mode="valid")
