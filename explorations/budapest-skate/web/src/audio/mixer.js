@@ -34,7 +34,7 @@ export class Mixer {
     trim.gain.value = dB(-makeup());                               // browsers add gain behind the compressor by a fixed rule; take it back
     clip.curve = softClip(); clip.oversample = 'none';             // no oversampling: its filter could swing above the ceiling
     this.sum.connect(this.master).connect(this.gate).connect(drive).connect(comp).connect(trim).connect(clip).connect(ctx.destination);
-    this.limiter = comp;
+    this.limiter = comp; this.clip = clip;
     this.bus = {}; this.volume = {};
     this.echoIn = g(); this.echoes = [street, hall].map((make) => {
       const c = ctx.createConvolver(), out = g(0); c.normalize = false; c.buffer = make(ctx); c.connect(out).connect(this.sum); return { c, k: new Knob(ctx, out.gain, 0, 0.25), on: false };

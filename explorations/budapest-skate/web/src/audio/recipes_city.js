@@ -29,13 +29,13 @@ function engine({ fire, cylinders, tones, rough, dark, rate = 16000, seconds = 4
   };
 }
 CITY.engine_car = engine({ fire: 60, cylinders: 4, tones: [[62, 1.4, 1], [128, 2.2, 0.6], [240, 3, 0.3], [410, 3, 0.12]], rough: 0.12, dark: 900 });
-CITY.engine_bus = engine({ fire: 48, cylinders: 6, tones: [[58, 1.6, 1], [104, 2.4, 0.7], [205, 3, 0.45], [390, 3.5, 0.28], [900, 4, 0.12]], rough: 0.4, dark: 1700 });
-CITY.engine_boat = engine({ fire: 22, cylinders: 6, tones: [[44, 2, 1], [71, 2.6, 0.8], [118, 3, 0.5], [230, 3, 0.16]], rough: 0.14, dark: 420, rate: 8000, seconds: 6 });
+CITY.engine_bus = engine({ fire: 48, cylinders: 6, tones: [[66, 1.6, 0.7], [118, 2.4, 0.8], [226, 3, 0.7], [410, 3.5, 0.42], [900, 4, 0.16]], rough: 0.4, dark: 1700 });
+CITY.engine_boat = engine({ fire: 22, cylinders: 6, tones: [[48, 2, 0.8], [84, 2.6, 0.9], [150, 3, 0.8], [290, 3, 0.42]], rough: 0.2, dark: 700, rate: 8000, seconds: 6 });
 CITY.engine_moto = engine({ fire: 55, cylinders: 2, tones: [[90, 1.5, 1], [175, 2.5, 0.8], [330, 3.5, 0.6], [720, 4, 0.35], [1500, 4, 0.16]], rough: 0.3, dark: 3200 });
 
 // ---- trams.  Natural rate = 10 m/s ----
 CITY.tram_roll = (r) => {                                          // steel on steel: roar with a hump at 250 to 315 Hz, a second one from the grinding of the rail
-  const rate = 32000, n = 1 << 17, x = noiseLoop(n, rate, [[40, -9], [90, -5], [180, -1], [280, 0], [420, -4], [650, -8], [1000, -11], [1600, -15], [3000, -20], [6000, -25], [12000, -33]], r);
+  const rate = 32000, n = 1 << 17, x = noiseLoop(n, rate, [[40, -9], [90, -5], [180, -1], [280, 0], [420, -4], [650, -8], [1000, -10], [1600, -12], [3000, -14], [6000, -17], [10000, -21], [15000, -30]], r);
   const slow = noiseLoop(n, rate, [[0.3, 0], [2, -3], [6, -12], [12, -40]], r); for (let i = 0; i < n; i++) x[i] *= 1 + 0.18 * clamp(slow[i] / 0.2, -2, 2);
   for (const [f, a] of [[336, 0.05], [512, 0.05], [768, 0.035], [1180, 0.02]]) { const k = Math.round(f * n / rate), p = r() * 6; for (let i = 0; i < n; i++) x[i] += a * (1 + 0.5 * clamp(slow[(i * 3) % n] / 0.2, -1.5, 2)) * Math.sin(TAU * k * i / n + p); }
   return loop(rate, [x]);

@@ -14,17 +14,18 @@ import { smooth } from '../core/math.js';
 const VOICES = 6, REACH = 320, up = (v, v0, slope) => slope * Math.log10(Math.max(v, 0.3) / v0);
 const TRAM_SIGNALS = { doors: ['tram_doors', -22], gong: ['tram_gong', -17], brake: ['air_brake', -23] };
 
-// ref: distance in metres at which a loop of level 0 has the loudness `at` in LUFS; size: half length, keeps near things from jumping between the ears.
+// ref: distance in metres at which a loop of level 0 has the loudness `at` in LUFS; size: keeps near things from jumping between the ears;
+// long: half the length of a train, which is heard from its nearest wheels.
 // loops: [sound, level(v, s) in dB, rate(v, s)] where v = speed and s = the source (s.curve: 1 / radius of its path; s.pull: accelerates, 0..1; s.k: its own chance 0..1).
 const KINDS = {
-  tram: { ref: 8, size: 9, at: -9, signals: TRAM_SIGNALS, joints: 13, loops: [
-    ['tram_roll', (v) => -12 + up(v, 10, 28), (v) => 0.72 + 0.028 * v], ['tram_gear', (v, s) => -26 + up(v, 8, 12) + 5 * s.pull, (v) => 0.1 + v / 11], ['tram_power', (v, s) => -31 + 5 * s.pull + (v < 0.2 ? -4 : 0), () => 1],
+  tram: { ref: 8, size: 6, long: 18, at: -9, signals: TRAM_SIGNALS, joints: 13, loops: [
+    ['tram_roll', (v) => -12 + up(v, 10, 28), (v) => 0.72 + 0.028 * v], ['tram_gear', (v, s) => -26 + up(v, 8, 12) + 5 * s.pull, (v) => 0.1 + v / 11], ['tram_power', (v, s) => -25 + 6 * s.pull + (v < 0.2 ? -4 : 0), () => 1],
     ['tram_squeal', (v, s) => (s.curve > 0.018 && v > 1.5 ? -21 + 9 * smooth(0.018, 0.045, s.curve) : -80), (v, s) => 0.8 + 0.45 * s.k + 0.006 * v]] },
   car: { ref: 7, size: 2, at: -27, signals: {}, loops: [['tyre', (v) => up(v, 13, 32), (v) => 0.75 + 0.02 * v, true], ['engine_car', (v, s) => -11 + 4 * s.pull + (v < 0.5 ? -4 : 0), (v, s) => 0.42 + ((v * (0.055 + 0.02 * s.k)) % 0.62) * (v > 3 ? 1 : 0.6)]] },
-  bus: { ref: 8, size: 5, at: -20, signals: { doors: ['air_brake', -13], brake: ['air_brake', -11] }, loops: [['tyre', (v) => -4 + up(v, 13, 30), (v) => 0.6 + 0.018 * v, true], ['engine_bus', (v, s) => -5 + 5 * s.pull + (v < 0.5 ? -5 : 0), (v, s) => 0.5 + ((v * 0.085) % 0.55) + 0.05 * s.k]] },
+  bus: { ref: 8, size: 5, at: -20, signals: { doors: ['air_brake', -13], brake: ['air_brake', -11] }, loops: [['tyre', (v) => -4 + up(v, 13, 30), (v) => 0.6 + 0.018 * v, true], ['engine_bus', (v, s) => -5 + 5 * s.pull + (v < 0.5 ? -5 : 0), (v, s) => 0.7 + ((v * 0.085) % 0.62) + 0.05 * s.k]] },
   trolley: { ref: 8, size: 5, at: -22, signals: { doors: ['air_brake', -13], brake: ['air_brake', -11] }, loops: [['tyre', (v) => -3 + up(v, 13, 30), (v) => 0.6 + 0.018 * v, true], ['tram_gear', (v, s) => -17 + up(v, 8, 12) + 6 * s.pull, (v) => 0.12 + v / 9]] },
   moto: { ref: 8, size: 1, at: -18, signals: {}, loops: [['engine_moto', (v, s) => -4 + 5 * s.pull + up(v, 13, 10), (v) => 0.5 + ((v * 0.09) % 0.75)], ['tyre', (v) => -10 + up(v, 13, 30), (v) => 0.9 + 0.02 * v, true]] },
-  boat: { ref: 16, size: 14, at: -28, signals: { horn: ['horn_boat', 6] }, loops: [['engine_boat', (v) => up(v + 1, 5, 6), (v) => 0.7 + 0.07 * v], ['wash', (v) => -6 + up(v, 5, 24), (v) => 0.8 + 0.03 * v]] },
+  boat: { ref: 16, size: 10, long: 25, at: -32, signals: { horn: ['horn_boat', 6] }, loops: [['engine_boat', (v) => up(v + 1, 5, 6), (v) => 0.7 + 0.07 * v], ['wash', (v) => -6 + up(v, 5, 24), (v) => 0.8 + 0.03 * v]] },
   // the whitewasher's brush, tall as a house (game/enemy.js): wet bristles drag along the wall, the handle creaks, and each step slaps lime on
   brush: { ref: 9, size: 4, at: -21, signals: { step: ['lime_slap', -5, 3], creak: ['creak', -11, 3] }, steps: 2.1, loops: [['lime_drag', (v) => -4 + up(v, 2, 14), (v) => 0.8 + 0.06 * v]] },
 };
@@ -41,10 +42,13 @@ class Source {
   signal(name) { if (!(name in this.K.signals)) throw new Error(`"${this.kind}" has no signal "${name}"; it has: ${Object.keys(this.K.signals).join(', ') || 'none'}`); if (this.voice) this.told.push(name); }
   stop() { this.fleet.list.delete(this); if (this.voice) this.fleet.hush(this); }
 
+  // The part of a long vehicle that is closest to the ear.
+  nearest(ear) { const L = this.K.long, a = this.way ?? 0, x = Math.sin(a), z = -Math.cos(a), t = clamp((ear.pos[0] - this.pos[0]) * x + (ear.pos[2] - this.pos[2]) * z, -L, L); return [this.pos[0] + x * t, this.pos[1], this.pos[2] + z * t]; }
+
   // Speed, curve and pull from the way it goes.
   follow(dt) {
     const d = [this.pos[0] - this.old[0], this.pos[1] - this.old[1], this.pos[2] - this.old[2]], s = Math.hypot(...d); this.old = [...this.pos];
-    if (s / dt > 70) { this.way = null; return; }                  // it was put somewhere else
+    if (s / dt > 70) { this.curve = 0; return; }                  // it was put somewhere else
     const k = 1 - Math.exp(-dt * 6), before = this.speed; for (let i = 0; i < 3; i++) this.vel[i] += (d[i] / dt - this.vel[i]) * k;
     this.speed += ((this.given ?? Math.hypot(...this.vel)) - this.speed) * k; this.pull += (clamp((this.speed - before) / dt / 1.1, 0, 1) - this.pull) * (1 - Math.exp(-dt * 2));
     const v = Math.hypot(this.vel[0], this.vel[2]); if (v < 0.5) { this.curve *= 1 - k; return; }
@@ -81,7 +85,7 @@ export class Fleet {
   }
 
   play(g, s, ear, dt) {
-    const { m } = this, { ctx } = m, V = s.voice, v = s.speed, wet = g.air?.wet ?? 0, shift = V.spot.doppler(s.vel, s.pos, ear); V.spot.place(s.pos, ear, dt);
+    const { m } = this, { ctx } = m, V = s.voice, v = s.speed, wet = g.air?.wet ?? 0, at = s.K.long ? s.nearest(ear) : s.pos, shift = V.spot.doppler(s.vel, at, ear); V.spot.place(at, ear, dt);
     s.K.loops.forEach(([name, level, rate, road], i) => {
       const L = level(v, s), want = L > -50, sound = road && wet > 0.4 ? name + '_wet' : name; let l = V.loops[i];
       if (want && !l) { const src = m.loop(sound); if (!src) return; const gn = ctx.createGain(); src.connect(gn).connect(V.on); l = V.loops[i] = { src, g: new Knob(ctx, gn.gain, 0, 0.12), r: new Knob(ctx, src.playbackRate, rate(v, s) * shift, 0.06), idle: 0 }; }

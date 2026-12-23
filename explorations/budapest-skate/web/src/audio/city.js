@@ -46,7 +46,7 @@ class Bed {
 
 export class City {
   constructor(m, space) {
-    this.m = m; this.space = space; this.wait = 0; this.now = null; this.gust = 0.5; this.want = 0.5; this.hold = 0; this.passing = []; this.car = 3; this.storm = 25; this.paint = 1;
+    this.m = m; this.space = space; this.wait = 0; this.now = null; this.gust = 0.5; this.want = 0.5; this.hold = 0; this.passing = []; this.car = 3; this.storm = 25; this.real = 1;
     this.bed = { hum: new Bed(m, 'hum'), leaves: new Bed(m, 'leaves'), gale: new Bed(m, 'gale'), howl: new Bed(m, 'howl', { echo: 0.3 }), rain: new Bed(m, 'rain'), drops: new Bed(m, 'drops'), gutter: new Bed(m, 'gutter'),
       tree: new Bed(m, 'tree_crickets', { tau: 1.5 }), field: new Bed(m, 'field_crickets', { tau: 1.5 }), bush: new Bed(m, 'bush_crickets', { tau: 1.5 }), river: null };
   }
@@ -57,7 +57,7 @@ export class City {
     const ground = g.solid?.heightAt?.(x, z) ?? y - 2, high = Math.max(0, y - ground), rain = (g.weather === 'rain' ? 1 : 0) * clamp(a.wet, 0, 1), leaf = g.season?.[0] ?? smooth(88, 122, day) * (1 - smooth(300, 332, day));
     // in the drawn city one hears only a thin sketch of all this
     let real = 1; if (g.mode === 'play' && g.paint?.at) { real = 0; for (const [i, j] of [[0, 0], [45, 0], [-45, 0], [0, 45], [0, -45]]) real += g.paint.at(x + i, z + j) / 5; }
-    this.paint = real;
+    this.real = real;
     return this.now = { ...p, bank, el, rising, day, hour, high, rain, leaf, wind: a.wind ?? 0.1, snow: clamp(a.snow ?? 0, 0, 1), wet: clamp(a.wet ?? 0, 0, 1), real, traffic: curveAt(DAY, hour) + 3 * clamp(a.wet ?? 0, 0, 1) - 6 * clamp(a.snow ?? 0, 0, 1) };
   }
 
@@ -74,7 +74,7 @@ export class City {
     bed.hum.set(at(hum), clamp(380 * 2 ** ((n.noise - 50) / 7) * (1 - 0.55 * n.snow), 300, 5000) * lerp(1, 0.45, smooth(20, 250, n.high)));
     bed.leaves.set(at(-33) * wind ** 1.4 * 1.6 * n.leaf * (0.15 + n.green) * open * (1 - above), 2500 + 9000 * wind);
     bed.gale.set(at(-32) * (wind ** 1.8 * 1.5 + above * 0.18) * open, 260 + 900 * wind);
-    bed.howl.set(at(-41) * smooth(0.33, 0.8, wind) * open, 3000, 0.8 + 0.45 * wind);
+    bed.howl.set(at(-41) * smooth(0.5, 1, wind) * open, 3000, 0.8 + 0.45 * wind);
     bed.rain.set(at(-32) * n.rain * lerp(1, 0.35, roof), lerp(13000, 2600, roof)); bed.drops.set(at(-34) * n.rain * (1 - roof) * (1 - above)); bed.gutter.set(at(-36) * n.rain * this.space.street * (1 - above), 5000);
 
     // warm nights
