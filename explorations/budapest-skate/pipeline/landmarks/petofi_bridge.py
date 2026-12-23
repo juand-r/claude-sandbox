@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, halved, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, land, nose, scaled, slab_fence, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, halved, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, fan, nose, openings, scaled, slab_fence, strips, under_ways, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 1758.68, -2109.46, 145.2
 site = Site(E, N, FRONT)
@@ -34,17 +34,23 @@ GIRDERS = (-9.3, -3.1, 3.1, 9.3)
 OPEN = (END + 8.5, 262.0)                                          # approaches: open over the quays up to here, solid behind
 
 
+LANDING = {-1: (-303.0, 108.75), 1: (342.0, 107.35)}               # ends of the mapped deck and their altitude; in Buda the terrain lies 2.4 m lower
+
+
 def road_line():
     s = np.unique(np.concatenate([np.linspace(-END, END, 29), [-PIER, PIER, 0.0]]))
     alt = lambda q: np.where(np.abs(q) <= 110, 116.0 - 1.1e-4 * np.asarray(q, float) ** 2, 114.67 - 0.027 * (np.abs(q) - 110))
     side = {}
     for f in (-1, 1):
         q = f * np.arange(END + 12, 268, 13.0)
-        side[f] = list(zip(q, alt(q))) + land(PLACE, float(q[-1]), float(alt(q[-1])), f, first=0.027, far=150)
+        x, h = LANDING[f]
+        side[f] = [*zip(q, alt(q)), (x, h), (x + f * 4, h)]
     return Road(list(zip(s, alt(s))) + side[-1] + side[1])
 
 
 road = road_line()
+GAPS = under_ways(PLACE)
+PADS = [p for f, (x, h) in LANDING.items() for p in fan(PLACE, [(x, -HALF), (x, HALF)], h, f, slope=0.055, side=3.0)]
 
 
 def under(s):
@@ -148,7 +154,7 @@ def build(k):
     laid = affinity.rotate(affinity.translate(strips(site, 400), -PLACE.o[0], -PLACE.o[1]), -YAW, origin=(0, 0))
     with k.at(*PLACE.o, 0, yaw=YAW):
         girders(k)
-        first, last = float(road.x[0]), float(road.x[-1])
+        first, last = LANDING[-1][0], LANDING[1][0]
         deck(k, -END, END)
         for f in (-1, 1):
             a, b = sorted((f * END, f * OPEN[1]))
@@ -178,7 +184,7 @@ def build(k):
                     m = max(1, round(math.dist(p, q) / 9))
                     path = [tuple(np.asarray(p) + (np.asarray(q) - p) * u) for u in np.linspace(0, 1, m + 1)]
                     with k.use("stone"):
-                        wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + FOOTWAY, PLACE)
+                        wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + FOOTWAY, PLACE, gaps=GAPS)
                     if abs(p[1] - q[1]) < 0.1:
                         xs = np.array(sorted(v[0] for v in path))
                         slab_fence(k, np.column_stack([xs, 0 * xs + math.copysign(HALF - 0.12, p[1]), road.z(xs) + 0.14]), 1.05, 2.5, "steel", "fence", 0.15, 0.13)
@@ -189,7 +195,9 @@ def build(k):
                 for f in (-1, 1):
                     a, b = sorted((f * OPEN[1], last if f > 0 else first))
                     if b - a > 1:
-                        drape(k, shapely.box(a, -HALF, b, HALF), road, -BELOW - 0.02)
+                        drape(k, shapely.box(a, -HALF, b, HALF).difference(GAPS), road, -BELOW - 0.02)
+            for a, b in ((first, -OPEN[1]), (OPEN[1], last)):
+                openings(k, shapely.box(a, -HALF, b, HALF), GAPS, road, PLACE, "stone", "under")
         P = nose(3.1, 11.0, 15.2, "round", (7, 4, 2)[k.lod])
         for s in (-PIER, PIER):
             top = float(under(s))
@@ -210,5 +218,5 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(8.0, 26.0)
-    export("petofi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[PLACE.line(road)],
+    export("petofi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[PLACE.line(road)], pads=PADS,
            info={"name": "Petofi Bridge", "local": "Petőfi híd", "year": 1937, "by": "Hubert Kálmán Álmos"})

@@ -493,7 +493,7 @@ def _(k):
     o = steel_window(k, segmental(0, sill, w, h, rise=rise, n=16 if k.level == "relief" else 8), 0.22, (0.45, 0.45))
     with k.use("wall"):                                             # piers between the axes: half of one at each side of the cell
         for s in k.mirrored("x"):
-            slab(k, 0.36, 0.12, 5.2, 1.62, top=False, bottom=False)
+            slab(k, 0.36, 0.12, 5.2, 1.62, top=False)               # with an underside: over a gate the pier ends in the air
     if k.level == 1:
         return
     spring = sill + h - rise
@@ -577,10 +577,11 @@ def _(k):
         surround(k, p, 0.1, 0.02, moulded=False)
 
 
-@module("box_clad", cell=(6.0, 6.0), role="ground", special="sign", tags=("box", "industrial_shed", "ground", "upper", "blind"))
+@module("box_clad", cell=(6.0, 6.0), role="ground", tags=("box", "industrial_shed", "ground", "upper", "blind"))
 def _(k):
+    # The strip has the frame colour of the house, not "sign" as in facades.json: the engine draws sign colours by lot for every axis, which made one hall green, red and blue
     strip, top = 5.0, 5.9
-    with k.use("sign"):
+    with k.use("frame"):
         if k.level != 1:
             slab(k, 6.0, 0.05, top - strip, 0, strip)
     if k.level == "relief":
@@ -592,7 +593,7 @@ def _(k):
         with k.use("trim"):
             for z in (strip - 0.03, top - 0.02):                    # metal edges of the strip
                 slab(k, 6.0, 0.065, 0.05, 0, z, ends=False)
-        with k.use("sign"):
+        with k.use("frame"):
             for x in (-1.5, 1.5):                                   # joints of the panels
                 slab(k, 2.98, 0.056, top - strip - 0.1, x, strip + 0.05)
 

@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, halved, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, bulbs, crossbeams, drape, land, loft, slab_fence, strips, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, halved, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, bulbs, crossbeams, drape, fan, loft, openings, slab_fence, strips, under_ways, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 728.41, -749.35, 153.6
 site = Site(E, N, FRONT)
@@ -42,10 +42,14 @@ def road_line():
     s = np.unique(np.concatenate([np.linspace(-PYLON, PYLON, 25), [-ANCHOR, -167, 167, ANCHOR]]))
     u = np.abs(s)
     alt = np.where(u <= PYLON, 113.75 - 1.95 * (u / PYLON) ** 2, 111.8 - 0.030 * (u - PYLON))
-    return Road(list(zip(s, alt)) + land(PLACE, -ANCHOR, float(alt[0]), -1, first=0.033) + land(PLACE, ANCHOR, float(alt[-1]), 1, first=0.033, far=150))
+    return Road(list(zip(s, alt)) + [(CITY[0] - 4, float(alt[0]) - 0.17), (196.0, 110.15), (208.0, 109.70), (CITY[1], 105.72), (CITY[1] + 4, 105.72)])
 
 
+CITY = (-190.0, 313.0)                                             # ends of the mapped deck in the frame of PLACE; in Buda the terrain lies 2.4 m below it
 road = road_line()
+GAPS = under_ways(PLACE)
+PADS = [*fan(PLACE, [(CITY[0], -13.6), (CITY[0], 13.6)], float(road.z(CITY[0])) + WATER, -1, slope=0.055, reach=130.0, signs=(-1,), side=2.5),
+        *fan(PLACE, [(CITY[1], -13.6), (CITY[1], 13.6)], float(road.z(CITY[1])) + WATER, 1, slope=0.055, reach=30.0, side=2.5)]
 WALK = [(-249.3, -19.3), (118.5, -10.2), (141.2, -10.4), (160.4, -12.5), (216.4, -19.2), (224.8, -19.8), (250.2, -18.8)]           # the southern footway, a deck of its own on the map (frame of the site)
 
 
@@ -194,14 +198,15 @@ def cables(k):
 def ends(k, laid):
     """Anchor blocks and the approaches."""
     for side in (-1, 1):
-        far = float(road.x[-1] if side > 0 else road.x[0])
+        far = CITY[side > 0]
         a, b = side * ANCHOR, far
         body = shapely.geometry.polygon.orient(shapely.box(min(a, b), -13.6, max(a, b), 13.6))
         with k.use("asphalt"):
             drape(k, body.difference(laid), road, FOOTWAY - 0.004 if k.lod < 2 else -0.1)
         if k.lod < 2:
             with k.use("under"):
-                drape(k, body, road, -BELOW - 0.02)
+                drape(k, body.difference(GAPS), road, -BELOW - 0.02)
+            openings(k, body, GAPS, road, PLACE, "stone", "under")
         c = np.asarray(body.exterior.coords)
         for p, q in zip(c[:-1], c[1:]):
             if abs(p[0] - far) < 0.1 and abs(q[0] - far) < 0.1:
@@ -210,7 +215,7 @@ def ends(k, laid):
             path = [tuple(p + (q - p) * u) for u in np.linspace(0, 1, m + 1)]
             top = road.z(np.array([v[0] for v in path])) + FOOTWAY
             with k.use("stone"):
-                wall_to_ground(k, path, top, PLACE)
+                wall_to_ground(k, path, top, PLACE, gaps=GAPS)
             if abs(p[1] - q[1]) < 0.1:
                 xs = np.array(sorted(v[0] for v in path))
                 y = p[1] - math.copysign(0.2, p[1])
@@ -245,5 +250,5 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(8.0, 26.0)
-    export("elisabeth_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[PLACE.line(road), beside(PLACE.line(road), WALK)],
+    export("elisabeth_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[PLACE.line(road), beside(PLACE.line(road), WALK)], pads=PADS,
            info={"name": "Elisabeth Bridge", "local": "Erzsébet híd", "year": 1964, "by": "Pál Sávoly"})
