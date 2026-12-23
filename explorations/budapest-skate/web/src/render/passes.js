@@ -62,7 +62,7 @@ ${SKY_LOOKUP}${HAZE_LOOKUP}${CLOUD_LOOKUP}${SURFACE_WEATHER}
 // open: share of the sky that is visible; for a skyline at the angle e that is the square of cos(e).
 vec3 openSky(vec3 r, float rough, float open, vec3 ground) {
   float line = sqrt(max(1.0 - open, 0.0)), soft = 0.10 + 0.6 * rough; vec3 c = skyIrradiance(r);
-  if (rough < 0.55) { vec3 d = normalize(vec3(r.x, max(r.y, 0.01), r.z)); vec4 m = cloudsAt(d); c = mix(skyMap(d) * m.a + m.rgb, c, smoothstep(0.2, 0.55, rough)); }
+  if (rough < 0.55) { vec3 d = normalize(vec3(r.x, max(r.y, 0.01), r.z)); vec4 m = cloudsAt(d, false); c = mix(skyMap(d) * m.a + m.rgb, c, smoothstep(0.2, 0.55, rough)); }
   return mix(ground * 0.17, c, smoothstep(line - soft, line + soft, r.y + soft * 0.5));
 }
 ${lampsDecl}

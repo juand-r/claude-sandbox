@@ -52,6 +52,7 @@ vec4 airBetween(vec3 dir, float dist) {
   float ya = uCam.y, yb = ya + dir.y * dist;
   vec3 od = uFog.x * dist * layerMean(ya, yb, uFog.z, 1.0 / uFog.y) * vec3(${HAZE_COLOR.map(f)}) + dist * layerMean(ya, yb, 0.0, ${f(AIR_H)}) * vec3(${RAYLEIGH.map((x) => x.toExponential(3)).join(', ')});
   vec3 T = exp(-od), c = skyMap(normalize(vec3(dir.x, max(dir.y, 0.0) + 0.004, dir.z))) * (1.0 - T); float pass = dot(T, vec3(0.3333));
+  c *= 1.0 - 0.75 * exp(-dist / 450.0) * smoothstep(0.5, 0.1, uSunDir.y);   // when the sun is low, the air between the houses lies in their shade
   if (uFog2.x + uFog.w < 1e-6) return vec4(c, pass);
   vec4 f = fogBetween(dir, dist); return vec4(c * f.a + f.rgb, pass * f.a);
 }
@@ -75,7 +76,7 @@ void main() {
     float seas = smoothstep(0.35, 0.7, vnoise(p * 1.6 + 3.7) * 0.65 + vnoise(p * 4.1 + 9.0) * 0.35);
     c += uMoon.w * (vec3(1.0, 0.96, 0.88) * mix(1.0, 0.62, seas) * (1.0 - 0.25 * r * r) * smoothstep(1.03, 0.95, r) + vec3(0.7, 0.8, 1.0) * 0.012 / (0.6 + r * r));
   }
-  o = vec4(applyClouds(c, air, d), 1.0);
+  o = vec4(applyClouds(c, air, d, true), 1.0);
 }`;
 
 // ---- the brightest stars over Budapest, as points ----
@@ -87,7 +88,7 @@ void main() {
   vec3 d = vec3(e.y, e.x * uTurn.z + e.z * uTurn.w, -(e.z * uTurn.z - e.x * uTurn.w));                    // east, up, south
   float m = aStar.w, size = 1.6 + 1.3 * smoothstep(1.6, -1.0, m); gl_PointSize = size;
   vC = mix(vec3(0.75, 0.86, 1.15), vec3(1.2, 0.95, 0.7), aHue) * uStars * exp2(-1.33 * m * 0.62) * smoothstep(0.03, 0.4, d.y) / (size * size) * (0.86 + 0.14 * sin(uCam.w * 7.0 + aHue * 50.0 + m * 90.0));
-  vC *= d.y > 0.0 ? cloudsAt(d).a : 0.0;
+  vC *= d.y > 0.0 ? cloudsAt(d, false).a : 0.0;
   gl_Position = uVP * vec4(d, 0.0);
 #if REVERSED_Z
   gl_Position.z = 0.0;
@@ -109,10 +110,11 @@ const STARS = [
 const SKY_GAIN = 1.12;                                             // the model leaves out some light that is scattered many times
 const MOONLIGHT = [1.15e-5, 1.45e-5, 2.0e-5];                      // stronger than in reality, so that nights keep some shape
 const MOON_FROM = -0.028, CLOUD_MOON_FROM = -0.075;                // height of the sun (radians) below which the moon lights the city, the clouds
-const CITY_GLOW = [2.3e-6, 1.6e-6, 1.0e-6], DARK_SKY = [0.46e-6, 0.85e-6, 1.9e-6];     // light in the air above the city, near the horizon; moonlit air
+const CITY_GLOW = [2.3e-6, 1.6e-6, 1.0e-6], DARK_SKY = [0.60e-6, 0.98e-6, 1.9e-6];     // light in the air above the city, near the horizon; moonlit air
 const LAMP_COLOR = [1.35, 0.95, 0.55];                             // colour of the light that lit streets send up
 const LAMP_LEVEL = 4.5e-6;                                         // brightness of a street under lamps, until the lamps report it (g.sky.lamps)
 const NOON = 0.095, KEY = 0.80;                                    // brightness of a street in full sun, and what the exposure makes of it
+const GOLD = [1.04, 0.92, 0.80];                                   // the tone curve turns bright orange light into lemon yellow; this keeps low sun golden
 
 export class Sky {
   constructor(g) {
@@ -218,7 +220,7 @@ export class Sky {
     }
     irradiance(more).forEach((v, i) => v.forEach((x, q) => { sh[i][q] += x; }));
     L.lamps = this.lamps ?? LAMP_LEVEL * night;
-    LAMP_COLOR.forEach((c, q) => { const up = c * L.lamps * 0.35; sh[0][q] += up / 2; sh[1][q] -= up / 2; });   // lit streets shine on the facades from below
+    LAMP_COLOR.forEach((c, q) => { const up = c * L.lamps * 0.5; sh[0][q] += up / 2; sh[1][q] -= up / 2; });   // lit streets shine on the facades from below
     L.sh = sh; L.zenith = evalSH(sh, 0, 1, 0).map((v) => Math.max(v, 1e-9));
     this.balance(L, el);
     return L;
@@ -228,7 +230,8 @@ export class Sky {
   // It is applied to all light alike, so that sky and streets belong together.
   balance(L, el) {
     const m = [0, 1, 2].map((c) => L.direct[c] / Math.PI * Math.max(L.dir[1], 0.2) * (0.3 + 0.7 * L.share) + L.zenith[c] + 1e-9), mean = (m[0] + m[1] + m[2]) / 3;
-    const k = lerp(0.06, 0.36, smooth(-4 * DEG, 20 * DEG, el)) * smooth(-14 * DEG, -6 * DEG, el), wb = L.wb = m.map((v) => Math.pow(mean / v, k));
+    const k = lerp(0.06, 0.36, smooth(-4 * DEG, 20 * DEG, el)) * smooth(-14 * DEG, -6 * DEG, el), gold = smooth(16 * DEG, 7 * DEG, el) * smooth(-3 * DEG, 2 * DEG, el);
+    const wb = L.wb = m.map((v, c) => Math.pow(mean / v, k) * lerp(1, GOLD[c], gold));
     for (const n of ['direct', 'cloudSun', 'cloudNear', 'cloudFar', 'cloudMoonlight', 'iceSun', 'cloudSky', 'cloudGround', 'glow', 'dark', 'zenith']) L[n] = L[n].map((v, c) => v * wb[c]);
     L.sh = L.sh.map((v) => v.map((x, c) => x * wb[c]));
   }

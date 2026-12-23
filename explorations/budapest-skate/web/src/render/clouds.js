@@ -85,7 +85,7 @@ void main() {
       float ext = k * uForm2.x, e = exp(-ext * fine), tau = thick(p, t), above = max(up, 0.0) * uForm2.x * 0.8;
       float inner = 0.55 + 0.45 * saturate(d / 90.0);              // light gathers inside a billow and leaves it at the edge
       float sun = once * exp(-tau) + half1 * 0.55 * exp(-0.33 * tau) + (0.095 * exp(-0.15 * tau) + 0.05 * exp(-0.04 * tau)) * inner;
-      sun += 0.30 * (1.0 - 0.5 * uForm.y) * max(uLight.y, 0.0) / (1.0 + 0.20 * above);                               // what seeps through from above
+      sun += 0.30 * (1.0 - 0.45 * uForm.y) * max(uLight.y, 0.0) / (1.0 + 0.20 * above) * (1.0 - exp(-0.12 * tau) * uForm.y);   // what seeps through from above
       float sky = mix(1.0 / (1.0 + 0.10 * above), 0.35, 0.25 * uForm.y), gnd = exp(-low * uForm2.x * 0.10);
       L += T * (1.0 - e) * vec3(sun, sky, gnd); T *= e;
     }
@@ -130,8 +130,12 @@ float shellAt(float mu, float up) { return 2.0 * up / (mu + sqrt(mu * mu + up * 
 vec2 cloudUv(vec3 d, vec4 shift) {                                 // shift: way of the camera against the clouds since the map was drawn; w: height of the clouds above the camera
   vec3 q = d * shellAt(d.y, shift.w) + shift.xyz; return hemiUv(vec3(q.x, max(q.y, 0.0), q.z));
 }
-vec4 cloudsAt(vec3 d) {                                            // colour (premultiplied) and what passes through
-  vec4 a = textureLod(tCloudA, cloudUv(d, uCloudShiftA), 0.0), b = textureLod(tCloudB, cloudUv(d, uCloudShiftB), 0.0), m = mix(a, b, uCloudMix.x);
+vec2 curl(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash22(i), hash22(i + vec2(1, 0)), f.x), mix(hash22(i + vec2(0, 1)), hash22(i + vec2(1, 1)), f.x), f.y) - 0.5; }
+// Detail finer than the map: its texels are pushed about a little, so that edges look torn instead of blurred.
+vec2 torn(vec2 uv) { vec2 p = uv * float(textureSize(tCloudA, 0).x); return uv + (curl(p * 0.31) * 2.6 + curl(p * 0.83 + 7.7) * 1.3) / float(textureSize(tCloudA, 0).x); }
+vec4 cloudsAt(vec3 d, bool crisp) {                                // colour (premultiplied) and what passes through; crisp: for the picture itself, not for reflections
+  vec2 ua = cloudUv(d, uCloudShiftA), ub = cloudUv(d, uCloudShiftB); if (crisp) { ua = torn(ua); ub = torn(ub); }
+  vec4 a = textureLod(tCloudA, ua, 0.0), b = textureLod(tCloudB, ub, 0.0), m = mix(a, b, uCloudMix.x);
   float x = clamp(dot(uCloudAz, d.xz) * shellAt(d.y, uCloudShiftB.w) / 75000.0, -1.0, 1.0);                    // clouds towards the sun see it higher
   vec3 sun = mix(uCloudSun[0], x > 0.0 ? uCloudSun[1] : uCloudSun[2], abs(x));
   return vec4(mix(a.r * mix(sun, uCloudMoon, uCloudMix.z), b.r * mix(sun, uCloudMoon, uCloudMix.w), uCloudMix.x) + m.g * uCloudSky + m.b * uCloudGround, m.a);
@@ -144,13 +148,13 @@ vec4 iceAt(vec3 d, float mu) {                                     // thin fibre
   return vec4((uIceSun * ph + uCloudSky * 0.8) * (1.0 - exp(-od)), exp(-od));
 }
 // c: all that lies behind the clouds; air: colour of the open sky in this direction
-vec3 applyClouds(vec3 c, vec3 air, vec3 d) {
+vec3 applyClouds(vec3 c, vec3 air, vec3 d, bool crisp) {
   vec4 ice = iceAt(d, dot(d.xz, uCloudAz)); c = c * ice.a + ice.rgb;
-  vec4 m = cloudsAt(d); float far = exp(-uCloudMix.y * shellAt(d.y, uCloudShiftB.w));                          // the air in front of a far cloud hides it
+  vec4 m = cloudsAt(d, crisp); float far = exp(-uCloudMix.y * shellAt(d.y, uCloudShiftB.w));                          // the air in front of a far cloud hides it
   return c * m.a + m.rgb * far + air * (1.0 - m.a) * (1.0 - far);
 }
 #ifdef SKY_MAP
-vec3 skyWithClouds(vec3 d) { d.y = max(d.y, 0.0); d = normalize(d); vec3 s = skyMap(d); return applyClouds(s, s, d); }
+vec3 skyWithClouds(vec3 d) { d.y = max(d.y, 0.0); d = normalize(d); vec3 s = skyMap(d); return applyClouds(s, s, d, false); }
 #endif
 `;
 
