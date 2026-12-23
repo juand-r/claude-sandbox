@@ -19,13 +19,14 @@ module LAT(input wire D, G, output wire Q, QN,
     assign after = Q, open = G;
 endmodule
 
-// Register bit. It takes W while WL is high. The write lines have to be opposites then;
-// "clash" says that they are not.
+// Register bit. It takes W while its word line WL is high. The write lines have to be
+// opposites then; "clash" says that they are not.
 module REGBIT(input wire WL, RA, RB, W, WN, output wire BA, BB,
-              input wire held, output wire after, clash);
+              input wire held, output wire after, clash, open);
     assign BA = ~(RA & held), BB = ~(RB & held);
     assign after = WL ? W : held;
     assign clash = WL & ~(W ^ WN);
+    assign open = WL;
 endmodule
 
 // A bank of program or table memory. "word" is what its open rows put on the lines;

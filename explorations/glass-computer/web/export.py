@@ -6,8 +6,8 @@ FOLDER (build/ if not given) must hold netlist.json, gates.json, abstract.json w
 drawings of the memory blocks, placement.json, routes.json and chip.tnet.json, the names
 of the nets in the transistor netlist. chip.json and chip.bin are written there too.
 
-The gates themselves are drawn from their own layouts. As long as layout/ has none,
-"--cells standin" takes the drawings of web/standin/shapes.py.
+The gates and the fill between them are drawn from layout/stdcells.py; "--cells standin"
+takes the invented drawings of web/standin/shapes.py.
 """
 import argparse
 import json
@@ -27,13 +27,34 @@ WIRE, CUT = 4, 2                       # width of a wire and of the cut in a via
 TABLE_BANK = 16                        # the tables are kept in the blocks after the 16 program banks
 
 
-def cell_drawings(source):
-    """{type: (width, [(layer, x0, y0, x1, y1, node), ...])}"""
+def cell_drawings(source, used):
+    """{type: (width, [(layer, x0, y0, x1, y1, node), ...])} for the types used, and the same for
+    the cells without transistors that fill the gaps in a row."""
     if source == "standin":
         sys.path.insert(0, os.path.join(HERE, "standin"))
         from shapes import CELLS, draw_cell
-        return {name: draw_cell(cell)[:2] for name, cell in CELLS.items()}
-    raise SystemExit("There are no layouts of the gates yet; use --cells standin")
+        return {name: draw_cell(CELLS[name])[:2] for name in used}, {}
+    sys.path.insert(0, os.path.join(ROOT, "layout"))
+    from stdcells import FILLS, cell_shapes
+    return {name: cell_shapes(name) for name in used}, {name: cell_shapes(name) for name in FILLS}
+
+
+def fill(gaps, fillers, row_h):
+    """The rectangles of the fill cells in the gaps: [(layer, x0, y0, x1, y1, node), ...]."""
+    widest_first = sorted(fillers.values(), key=lambda f: -f[0])
+    for x, y, room, turn in gaps:
+        while room:
+            w, shapes = next((f for f in widest_first if f[0] <= room), (None, None))
+            assert w, f"no fill cell for a gap of {room}"
+            for layer, *box, node in shapes:
+                x0, y0, x1, y1 = chipfile.turned(box, w, row_h, turn)
+                yield layer, x + x0, y + y0, x + x1, y + y1, node
+            x, room = x + w, room - w
+
+
+def without_rails(w, shapes):
+    """The rails over the whole row are in the routes already."""
+    return [s for s in shapes if not (s[0] == "m1" and s[1] <= 0 and s[3] >= w)]
 
 
 def around(x, y, size):
@@ -74,7 +95,8 @@ def main(folder, cells_from):
     netlist, gates, abstract, placement, routes = (load(f"{n}.json") for n in ("netlist", "gates", "abstract", "placement", "routes"))
     transistor_net = {n: i for i, n in enumerate(load("chip.tnet.json")["nets"])}
     assert len(gates["netWord"]) == len(netlist["nets"]), "gates.json belongs to another netlist"
-    drawings, row_h = cell_drawings(cells_from), placement["row_h"]
+    row_h = placement["row_h"]
+    drawings, fillers = cell_drawings(cells_from, sorted({c[1] for c in netlist["cells"]}))
 
     nets = list(netlist["nets"])
     index = {n: i for i, n in enumerate(nets)}
@@ -92,8 +114,7 @@ def main(folder, cells_from):
 
     from cells import CELLS                    # hw/cells.py, for the names of the pins
     transistors, cells = [], []
-    # The rails over the whole row are in the routes already.
-    drawn = {t: (w, [s for s in shapes if not (s[0] == "m1" and s[1] <= 0 and s[3] >= w)], chipfile.crossings(shapes)) for t, (w, shapes) in drawings.items()}
+    drawn = {t: (w, without_rails(w, shapes), chipfile.crossings(shapes)) for t, (w, shapes) in drawings.items()}
     for name, kind, pins, _, _ in netlist["cells"]:
         x, y, turn = placement["cells"][name]
         w, shapes, channels = drawn[kind]
@@ -106,6 +127,10 @@ def main(folder, cells_from):
             x0, y0, x1, y1 = chipfile.turned(box, w, row_h, turn)
             transistors.append((x + x0, y + y0, x + x1, y + y1, polarity, node[n]))
         cells.append((name, kind, x, y, turn))
+
+    if fillers:
+        for layer, *box, node in fill(placement["fill"], {t: (w, without_rails(w, s)) for t, (w, s) in fillers.items()}, row_h):
+            rects[layer].append((*box, {GND: 0, VDD: 1, None: chipfile.NO_NET}[node]))
 
     rom, ram = abstract["macros"]["rom"], abstract["macros"]["ram"]
     macros = []

@@ -162,10 +162,6 @@ def _drawn(name):
         out += finger(kind, x, y0, y1, gate, left, right, l)
     for node, paths in plan.m1.items():
         out += metal("m1", paths, node)
-    for node, paths in plan.m2.items():
-        out += metal("m2", paths, node)
-        for x, y in (p for path in paths for p in (points(path)[0], points(path)[-1])):
-            out += stack("m1", "m2", x, y, node)
     return plan.w, tuple(disjoint(out))
 
 
@@ -183,19 +179,12 @@ NAMES = [*CELLS, *FILLS]
 def landings(name, pin):
     """Points of the routing grid where a via from metal 1 to metal 2 may land on the pin.
 
-    The 4 x 4 pad of the via must lie on metal 1 of the pin, and its metal 2 must
-    keep its distance from metal 2 inside the cell.
+    The 4 x 4 pad of the via must lie on metal 1 of the pin.
     """
     w, shapes = cell_shapes(name)
-    region = lambda layer, node=None: kdb.Region([kdb.Box(*s[1:5]) for s in shapes if s[0] == layer and node in (None, s[5])])
-    metal1, metal2 = region("m1", pin).merged(), region("m2").sized(METAL_SPACE["m2"])
-    out = []
-    for x in range(HALF, w, GRID):
-        for y in range(HALF, ROW_H, GRID):
-            pad = kdb.Region(kdb.Box(x - WIRE // 2, y - WIRE // 2, x + WIRE // 2, y + WIRE // 2))
-            if (pad - metal1).is_empty() and (pad & metal2).is_empty():
-                out.append([x, y])
-    return out
+    metal1 = kdb.Region([kdb.Box(*s[1:5]) for s in shapes if s[0] == "m1" and s[5] == pin])
+    pad = lambda x, y: kdb.Region(kdb.Box(x - WIRE // 2, y - WIRE // 2, x + WIRE // 2, y + WIRE // 2))
+    return [[x, y] for x in range(HALF, w, GRID) for y in range(HALF, ROW_H, GRID) if (pad(x, y) - metal1).is_empty()]
 
 
 def choose(pins):
@@ -216,16 +205,14 @@ def choose(pins):
     if not all(seat(p, set()) for p in pins):
         return None
     middle = ROW_H // 2
-    return {p: min((q for q in pins[p] if q[0] == x), key=lambda q: abs(q[1] - middle)) for x, p in columns.items()}
+    seats = {p: x for x, p in columns.items()}
+    return {p: min((q for q in pins[p] if q[0] == seats[p]), key=lambda q: abs(q[1] - middle)) for p in pins}
 
 
 def abstract():
-    out = {}
-    for name in NAMES:
-        w, shapes = cell_shapes(name)
-        pins = CELLS[name].pins if name in CELLS else ()
-        out[name] = {"w": w, "pins": {p: landings(name, p) for p in pins}, "m2": [list(s[1:5]) for s in shapes if s[0] == "m2"]}
-    return out
+    """What build/abstract.json says about the cells. "m2" is the metal 2 inside a cell: there is none in any."""
+    return {name: {"w": cell_shapes(name)[0], "pins": {p: landings(name, p) for p in (CELLS[name].pins if name in CELLS else ())},
+                   "m2": []} for name in NAMES}
 
 
 # ---- command line -----------------------------------------------------------------
@@ -240,38 +227,41 @@ def problems(name):
     return out
 
 
-def main():
+def write(cells, path):
+    """Put the cells into the abstract; what other programs wrote there stays."""
+    known = {}
+    if os.path.exists(path):
+        with open(path) as f:
+            known = json.load(f)
+    known.update(row_h=ROW_H, cells=cells)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    fresh = f"{path}.{os.getpid()}"
+    with open(fresh, "w") as f:
+        json.dump(known, f, separators=(",", ":"))
+    os.replace(fresh, path)                                # in one step: others read this file
+
+
+def main(pictures=None):
     cells, bad = abstract(), 0
     print("cell     width  transistors  rectangles  landing point chosen for each pin (and how many there are)")
     for name, a in cells.items():
         _, shapes = cell_shapes(name)
-        found = problems(name)
-        chosen = choose(a["pins"])
+        found, chosen = problems(name), choose(a["pins"])
         if chosen is None:
             found.append("the pins cannot all be reached in different columns")
-        count = len(fets(CELLS[name])) if name in CELLS else 0
-        text = "  ".join(f"{p} {chosen[p][0]},{chosen[p][1]} ({len(a['pins'][p])})" for p in a["pins"]) if chosen else ""
-        print(f"{name:8s} {a['w']:4d} {count:8d} {len(shapes):12d}    {text}" + ("    metal 2 inside" if a["m2"] else ""))
+        text = "  ".join(f"{p} {x},{y} ({len(a['pins'][p])})" for p, (x, y) in (chosen or {}).items())
+        print(f"{name:8s} {a['w']:4d} {len(fets(CELLS[name])) if name in CELLS else 0:8d} {len(shapes):12d}    {text}")
         for line in found:
             print("   ", line)
         bad += bool(found)
-        if len(sys.argv) > 2 and sys.argv[1] == "pictures":
-            os.makedirs(sys.argv[2], exist_ok=True)
-            render(shapes, os.path.join(sys.argv[2], f"{name}.png"))
+        if pictures:
+            os.makedirs(pictures, exist_ok=True)
+            render(shapes, os.path.join(pictures, f"{name}.png"))
     if bad:
-        sys.exit(f"{bad} cells are wrong; build/abstract.json was not touched")
-    known = {}
-    if os.path.exists(ABSTRACT):
-        with open(ABSTRACT) as f:
-            known = json.load(f)
-    known.update(row_h=ROW_H, cells=cells)
-    os.makedirs(os.path.dirname(ABSTRACT), exist_ok=True)
-    fresh = f"{ABSTRACT}.{os.getpid()}"
-    with open(fresh, "w") as f:
-        json.dump(known, f, separators=(",", ":"))
-    os.replace(fresh, ABSTRACT)                            # in one step: others read this file
+        sys.exit(f"{bad} cells are wrong; the abstract was not touched")
+    write(cells, ABSTRACT)
     print(f"key cells of build/abstract.json written: {len(cells)} cells, no violations, all equal to hw/cells.py")
 
 
 if __name__ == "__main__":
-    main()
+    main(sys.argv[2] if sys.argv[1:2] == ["pictures"] else None)

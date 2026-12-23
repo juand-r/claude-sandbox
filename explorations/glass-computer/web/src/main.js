@@ -1,6 +1,6 @@
 // Puts the parts together and runs the loop: camera, machine, picture, labels, controls.
 import { loadAll, loadTransistors } from "./data.js";
-import { CLOCK, startGates, WaveEngine } from "./engine.js";
+import { startGates, WaveEngine } from "./engine.js";
 import { Machine } from "./sim.js";
 import { Demo } from "./demo.js";
 import { Camera } from "./camera.js";
@@ -12,11 +12,19 @@ import { Inspector } from "./inspector.js";
 import { Dive } from "./dive.js";
 import { Speaker } from "./sound.js";
 import { ICONS, Ui, showError } from "./ui.js";
-import { listen } from "./input.js";
+import { KEY, listen } from "./input.js";
 import { rateFor } from "./time.js";
+import { Past } from "./past.js";
+import { Travel } from "./travel.js";
+import { Lenses } from "./lens.js";
+import { Marks } from "./marks.js";
+import { installAnswers } from "./answer.js";
+import { installCauses } from "./causes.js";
+import { installWorlds } from "./worlds.js";
+import { installStrip } from "./strip.js";
+import { installReal } from "./real.js";
 
 const IDLE = 30;                                   // seconds without a key after which the recorded player goes on
-const DEMO_START = 12;                             // seconds into the recorded game at which the page opens
 const DOUBLE_ZOOM = 4;                             // a double click comes closer by this factor
 const MARGIN = 0.2, MARGIN_LARGE = 0.02;           // share of the window left free around a small place, and around half the chip
 const STEP_UP = 1.25;                              // Escape goes to the next view that is smaller at least by this factor
@@ -39,15 +47,20 @@ const FONTS = ["400 13px Plate", "500 13px Plate", "600 13px Plate", "400 13px C
 const [data] = await Promise.all([loadAll(), ...FONTS.map((f) => document.fonts.load(f))]);
 const { chip, program } = data;
 const machine = new Machine(chip, await startGates(data), program);
+const past = machine.past = Past.start(data);
 const demo = new Demo(machine, data.demo, program);
 machine.recorded = demo;
-demo.begin(DEMO_START * CLOCK);
+demo.begin(data.demo.open);
 
 const renderer = new Renderer(document.getElementById("chip"), chip);
 renderer.setRom(machine.engine.rom, machine.engine.tables);
 const camera = new Camera(chip.die), places = new Places(chip, program), words = new Words(machine, places), speaker = new Speaker();
 const labels = new Labels(document.getElementById("text"), { chip, camera, machine, places, words });
 const inspector = new Inspector({ chip, camera, machine, places, words });
+const marks = new Marks({ chip, renderer, places, labels });
+const travel = new Travel(machine, past, () => { idle = 0; if (travel.isNow) keysChanged(); });
+const lenses = new Lenses(() => { idle = 0; dive.end(); });
+const taps = [];                                   // the features that want to know what was clicked, see `page` below
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const setCalm = () => { camera.calm = machine.calm = calm.matches; };
 calm.addEventListener("change", setCalm);
@@ -61,7 +74,7 @@ let lit = false, dimmed = false;                   // is something highlighted, 
 let glow = 0, shade = 0;                           // the same, but coming and going softly
 
 const ui = new Ui({
-  pause() { machine.paused = !machine.paused; },
+  pause() { if (!machine.paused) machine.paused = true; else if (travel.isNow) machine.paused = false; else travel.resume(); },
   step() { machine.step(); },
   speed(rate) { ownRate = rate; if (rate) machine.paused = false; },
   zoomBy(f) { camera.zoomBy(f); used(); },
@@ -89,22 +102,35 @@ function keysChanged() {
   const bits = pads | keyboard;
   speaker.wake();
   if (bits) dive.end();
-  if (demo.on) {
+  if (!travel.isNow) {                             // a key in the past: the game goes on from there
     if (!bits) return;
     demo.end();
-    ui.invite(touch() ? "You are playing now." : "You are playing now. Arrows move and turn, space drops.");
-    if (touch() && innerWidth < innerHeight && camera.z < 1.3 * camera.fit) camera.flyTo(camera.viewOf(places.screen, 0.02));     // large enough to play
+    travel.playOn();
+    past.hand("you");
+  }
+  if (demo.on) {
+    if (!bits) return;
+    takeOver();
+    if (bits === KEY.start) return;                // it would only pause the game that the viewer has just got
   }
   idle = 0;
   machine.setKeys(bits);
 }
+/** From now on the viewer plays, not the recorded player. */
+function takeOver() {
+  if (!demo.on) return;
+  demo.end();
+  past.hand("you");
+  ui.invite(touch() ? "You are playing now." : "You are playing now. Arrows move and turn, space drops, Enter starts and pauses.");
+  if (touch() && innerWidth < innerHeight && camera.z < 1.3 * camera.fit) camera.flyTo(camera.viewOf(places.screen, 0.02));     // large enough to play
+}
 /** The recorded player goes on when nobody has touched anything for a while, the whole
  *  chip is in view and time runs at its own pace. It only knows the program of the page. */
 function watchIdle(dt) {
-  const away = !demo.on && machine.program === program && !(pads | keyboard) && !machine.paused && ownRate === null && camera.z < 1.3 * camera.fit;
+  const away = !demo.on && travel.isNow && !lenses.current && machine.program === program && !(pads | keyboard) && !machine.paused && ownRate === null && camera.z < 1.3 * camera.fit;
   idle = away ? idle + dt : 0;
   if (idle < IDLE) return;
-  demo.begin(DEMO_START * CLOCK);
+  demo.begin(data.demo.open);
   ui.invite(`Nobody pressed a key for ${IDLE} seconds, so the recorded player goes on. ${INVITE()}`);
 }
 const touch = () => document.body.classList.contains("touch");
@@ -139,8 +165,10 @@ function flyInto(x, y) {
 }
 /** Escape: close what is open, else go back up to the next larger place on the path. */
 function back() {
+  if (lenses.escape()) return;
   if (ui.open) return ui.closePanel();
   if (pinned) return pin(null);
+  if (!travel.isNow) return travel.back();
   used();
   camera.flyTo(inspector.path().map(([, place]) => viewOf(place)).reverse().find((v) => v.z < camera.z / STEP_UP) ?? home());
 }
@@ -177,11 +205,14 @@ listen(stage, camera, {
   key(event) {
     if (dive.on && !["Tab", "Shift"].includes(event.key)) return dive.end();
     const run = { p: () => ui.actions.pause(), ".": () => ui.actions.step(), 0: () => ui.actions.whole(), Home: () => ui.actions.whole(), m: () => ui.sound.click(), Escape: back }[event.key];
-    if (run) run();
+    if (run) run(); else if (event.key.length === 1) takeOver();         // any key does it
   },
   double: flyInto,
   down() { const { on } = dive; dive.end(); return on; },
-  tap(x, y, touch) { pin(inspector.at(x, y, touch ? 14 : 5), x, y); },
+  tap(x, y, touch) {
+    const thing = inspector.at(x, y, touch ? 14 : 5);
+    if (!taps.some((take) => take(thing, x, y))) pin(thing, x, y);
+  },
   hover(x, y) { pointer = [x, y]; idle = 0; },
   leave() { pointer = null; if (hovered) { hovered = null; light(null); ui.showCard(null); } },
   touch() { document.body.classList.add("touch"); speaker.wake(); },
@@ -211,7 +242,11 @@ function frame(dt) {
   const { z } = camera;
   machine.rate = ownRate ?? rateFor(z);
   machine.advance(dt);
+  if (travel.isNow) past.follow(machine.engine);
   watchIdle(dt);
+  lenses.frame(dt);
+  marks.frame(dt);
+  for (const part of parts) part.frame?.(dt);
   lamp = Math.min(1, lamp + dt / LAMP);
   renderer.setValues(machine.bytes);
   const near = 1 - Math.exp(-dt / FADE);
@@ -245,8 +280,16 @@ function loop(now) {
   requestAnimationFrame(loop);
 }
 
+/** What the features get: everything they can work with. Each `install` function may add a
+ *  lens (lens.js), a panel (ui.js) and a function to `taps`, which gets the thing of the
+ *  inspector that was clicked and returns true if it has taken care of it. What it returns
+ *  is kept as page[name], and its frame(dt), if there is one, is called for every picture. */
+const page = { chip, program, machine, past, travel, demo, camera, renderer, places, words, labels, inspector, marks, lenses, ui, speaker, dive, taps, go, viewOf, pin, home, calm };
+const parts = [];
+for (const [name, install] of Object.entries({ strip: installStrip, answers: installAnswers, causes: installCauses, worlds: installWorlds, real: installReal })) parts.push(page[name] = install(page) ?? {});
+
 // For the tests, and for looking around in the console.
-globalThis.glass = { data, machine, demo, camera, renderer, labels, inspector, places, words, ui, speaker, dive, go, pin, frame, loadProgram, speed: ui.actions.speed, get ownRate() { return ownRate; } };
+globalThis.glass = { ...page, data, machine, demo, camera, renderer, labels, inspector, places, words, ui, speaker, dive, go, pin, frame, loadProgram, speed: ui.actions.speed, get ownRate() { return ownRate; } };
 if (!new URLSearchParams(location.search).has("still")) requestAnimationFrame((now) => { last = now; loop(now); });
 frame(0);
 document.body.dataset.ready = "1";

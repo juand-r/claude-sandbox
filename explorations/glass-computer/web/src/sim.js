@@ -84,8 +84,19 @@ export class Machine {
 
   setKeys(bits) {
     this.keys = bits;
+    this.past?.keys(this.engine.cycle, bits);
     this.engine.setKeys(bits);
     this.waves?.setKeys(bits);
+  }
+  /** Shows another moment: a state from engine.snapshot() or from the past (past.js). */
+  show(state) {
+    this.engine.put(state);
+    this.keys = state.keys;
+    this.waves?.setKeys(state.keys);
+    this.held.set(this.engine.words);
+    this.wave = null;
+    this.synced = false;
+    this.debt = 0;
   }
   step() { this.paused = false; this.stepping = true; }
   /** Runs up to n cycles and returns how many: not past the next key change of the
@@ -110,11 +121,12 @@ export class Machine {
     this.synced = false;
     return true;
   }
-  /** Another program, or the same one from the start. */
-  restart(program = this.program) {
+  /** Another program, or the same one from the start. player: who has the keys, see past.js. */
+  restart(program = this.program, player = "you") {
+    this.past?.powerUp(player, program === this.program ? null : program);
     this.program = program;
     this.engine.load(program);
-    this.engine.setKeys(this.keys);
+    this.setKeys(this.keys);
     this.wave = null;
     this.synced = false;
     this.heldFor = HOLD;

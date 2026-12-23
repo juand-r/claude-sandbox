@@ -16,7 +16,17 @@ import { randomProgram } from "./programs.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const LANG = new URL("../../lang/", import.meta.url), EXAMPLES = new URL("examples/", LANG);
 
+// As deep as the limits of the compiler allow. A browser may have less room for recursion than node.
+const count = (n, line) => Array.from({ length: n }, (_, i) => line(i));
+const deepest = [
+  ["fun main():", ...count(99, i => `${" ".repeat(i + 1)}if KEYS:`), `${" ".repeat(100)}sleep()`].join("\n"),
+  `fun main():\n    x = ${"(".repeat(99)}1${")".repeat(99)}\n`,
+  `fun main():\n    x = 1${" + TIME".repeat(300)}\n`,
+  `fun main():\n    f1()\n${count(499, i => `fun f${i + 1}():\n    ${i < 498 ? `f${i + 2}()` : "sleep()"}\n`).join("")}`,
+];
+
 const sources = [
+  ...deepest,
   ...readdirSync(EXAMPLES).map(file => readFileSync(new URL(file, EXAMPLES), "utf8")),
   ...Array.from({ length: 60 }, (_, seed) => randomProgram(30_000 + seed).source),
   "fun main():\n    x = y\n", "fun main():\n    x = = 1\n", "",

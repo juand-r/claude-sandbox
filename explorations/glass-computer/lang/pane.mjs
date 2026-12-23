@@ -42,7 +42,8 @@ export function compile(source, { name = "program", checked = false } = {}) {
   const main = program.functions.find(fn => fn.name === "main");
   const stackBytes = stackNeeded(main);
   if (stackBytes !== null && variableBytes + stackBytes > VARIABLE_BYTES) {
-    throw new PaneError(main.line, `the variables take ${variableBytes} bytes and the deepest chain of calls needs ${stackBytes} more, but there are only ${VARIABLE_BYTES}; make an array smaller`);
+    const advice = variableBytes > stackBytes ? "make an array smaller" : "use fewer local variables";
+    throw new PaneError(main.line, `the variables take ${variableBytes} bytes and the deepest chain of calls needs ${stackBytes} more, but there are only ${VARIABLE_BYTES}; ${advice}`);
   }
 
   const called = new Set(program.functions.flatMap(fn => fn.code).flatMap(ins => ins.op === "call" ? [ins.name] : []));

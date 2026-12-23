@@ -2,24 +2,27 @@
 import itertools
 
 import pytest
-from bench import CELLS, Bench, both_ways, random_bits
+from bench import CELLS, Bench, Schematic, both_ways, random_bits
 from cells import evaluate, logic
 
 COMBINATIONAL = [c for c in CELLS.values() if not c.seq and c.stages]
 
 
-def single(cell):
+def single(cell, parts=Schematic):
     """The cell alone, pins connected to nets of the same name."""
     b = Bench()
     b.cell(cell.name, "u", *cell.pins)
-    return b.engine()
+    return b.engine(parts=parts)
 
 
 @pytest.mark.parametrize("cell", COMBINATIONAL, ids=lambda c: c.name)
 def test_every_change_of_inputs(cell):
+    check_every_change(cell, single(cell))
+
+
+def check_every_change(cell, t):
     """From every input combination to every other one: outputs and inner stages are right,
     nothing fights or floats, and tables and general method give the same events."""
-    t = single(cell)
     combinations = list(itertools.product((0, 1), repeat=len(cell.inputs)))
     pairs = [(a, b) for a in combinations for b in combinations]
 
@@ -54,8 +57,11 @@ def test_output_arrives_after_input():
 
 
 def test_flip_flop():
+    check_flip_flop(single(CELLS["DFF"]))
+
+
+def check_flip_flop(t):
     """Random moves of D and CK, compared with an edge-triggered model."""
-    t = single(CELLS["DFF"])
     r = random_bits(1)
     moves = [(r.randrange(2), r.randrange(2)) for _ in range(2000)]
 
@@ -90,7 +96,11 @@ def test_flip_flop_hold_time():
 
 
 def test_latch():
-    t = single(CELLS["LAT"])
+    check_latch(single(CELLS["LAT"]))
+
+
+def check_latch(t):
+    """Random moves of D and G, compared with a model that follows while G is high."""
     r = random_bits(2)
     moves = [(r.randrange(2), r.randrange(2)) for _ in range(2000)]
 
@@ -110,6 +120,10 @@ def test_latch():
 
 
 def test_register_bit():
+    check_register_bit()
+
+
+def check_register_bit(parts=Schematic):
     """Writes through the drivers, reads through both ports, with the lines held up by LOADs."""
     b = Bench()
     b.cell("INV4", "dw", "nw", "W")
@@ -120,7 +134,7 @@ def test_register_bit():
     b.cell("LOAD", "lb", "BB")
     b.cell("INV", "ia", "BA", "a")
     b.cell("INV", "ib", "BB", "b")
-    t = b.engine()
+    t = b.engine(parts=parts)
     r = random_bits(3)
     moves = [("w", "WL", "RA", "RB")[r.randrange(4)] for _ in range(3000)]
 

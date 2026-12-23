@@ -19,7 +19,8 @@ const PIN_NAMES = [4.2, 5.5], WIRE_NAMES = [3.4, 4.4], SWITCH_NAMES = [8, 11];
 const RAM_BYTES = 6144;
 const PARTS = [6.5, 9];                   // zoom at which the parts of a memory cell get their names
 const UNIT_NAMES = [0.6, 0.85], UNIT_VALUES = [1, 1.25];      // measured in the zoom at which the processor fills the window
-const RULER = 122, NARROW = 860;          // pixels kept free at the right edge for the zoom ruler, on windows wider than NARROW
+const RULER = 122, BUTTONS = 68, NARROW = 860;      // pixels kept free at the right edge for the zoom ruler, or for the zoom buttons alone on windows narrower than NARROW
+const LEFT = 24;                          // pixels between the left edge and the source lines
 const TOP = 52;                           // pixels kept free at the top edge
 const SMALLEST = 13;                      // pixels; no text on the chip is smaller
 const SYMBOL_RANK = 10;                   // labels of a lower rank give way to gate symbols
@@ -143,14 +144,16 @@ export class Labels {
   /** Ask for a label. rows: [[text, font, colour, share], ...], where a share below 1
    *  is a row that is still coming in; (x, y) is its left, middle or right end and its
    *  vertical middle; rank: the higher one wins when two overlap;
-   *  strip: opacity of a dark strip behind it, at least `wide` pixels wide. */
-  add(id, x, y, rows, { align = "center", alpha = 1, rank = 0, strip = 0, turned = false, free = false, halo = true, gap = 1.22, wide = 0 } = {}) {
+   *  strip: opacity of a dark strip behind it, at least `wide` pixels wide; until: where the
+   *  window ends for it, for a text that would run into something else. */
+  add(id, x, y, rows, { align = "center", alpha = 1, rank = 0, strip = 0, turned = false, free = false, halo = true, gap = 1.22, wide = 0, until = Infinity } = {}) {
     if (alpha < 0.01) return;
     let w = 0, h = 0;
     const sizes = rows.map(([text, font, , share = 1]) => { const size = parseFloat(font.split(" ")[1]) * share; w = Math.max(w, this.measure(text, font)); h += size * gap; return size; });
     const [bw, bh] = turned ? [h, w] : [w, h], left = align === "left" ? x : align === "right" ? x - bw : x - bw / 2;
     if (left > this.width || left + bw < 0 || y - bh / 2 > this.height || y + bh / 2 < 0) return;
-    this.items.push({ id, x: left, y: y - bh / 2, w: Math.max(bw, wide), h: bh, rows, sizes, align, alpha, rank, strip, turned, free, halo, gap });
+    const cut = left + bw > until;
+    this.items.push({ id, x: left, y: y - bh / 2, w: cut ? until - left : Math.max(bw, wide), h: bh, rows, sizes, align, alpha, rank, strip, turned, free, halo, gap, cut });
   }
 
   /** Drops labels that would cover better ones, and draws the rest. */
@@ -182,6 +185,7 @@ export class Labels {
       pen.fillRect(it.x - 5, it.y - 2, it.w + 10, it.h + 4);
     }
     pen.save();
+    if (it.cut) { pen.beginPath(); pen.rect(it.x - 5, it.y - 2, it.w + 10, it.h + 4); pen.clip(); }
     let { x, y } = it;
     if (it.turned) { pen.translate(it.x + it.w / 2, it.y + it.h / 2); pen.rotate(-Math.PI / 2); x = -it.h / 2; y = -it.w / 2; }
     const width = it.turned ? it.h : it.w;
@@ -283,13 +287,13 @@ export class Labels {
         // First the line stands on its bits, on a dark strip of its own, so that the bits stay
         // visible between the lines. Then it moves out to the left, beside its first row.
         const size = this.lineSize(g, b.h, b.w), alpha = this.lineAlpha(g, b.w), font = code(aside ? Math.max(size, SMALLEST) : size), text = g.text.trim();
-        const indent = this.measure(g.text, font) - this.measure(text, font), wide = this.measure(text, font), out = Math.max(24, b.l - 14 - wide), slide = (from, to) => from + (to - from) * aside;
+        const indent = this.measure(g.text, font) - this.measure(text, font), wide = this.measure(text, font), out = Math.max(LEFT, b.l - 14 - wide), slide = (from, to) => from + (to - from) * aside;
         if (alpha > 0 && aside < 1) {
           pen.globalAlpha = 0.68 * alpha * (1 - aside);
           pen.fillStyle = active ? "#2b1b0a" : `rgb(${SHADE})`;
           pen.fillRect(b.l, b.t + 0.7, b.w, b.h - 1.4);
         }
-        this.add(`line ${g.start}`, slide(b.l + 5 + indent, out), slide(b.y, b.t + Math.min(row, 40) / 2), [[text, font, active ? AMBER : INK]], { align: "left", alpha: alpha + (1 - alpha) * aside, rank: 21, free: aside < 0.5, halo: aside > 0, strip: 0.6 * aside });
+        this.add(`line ${g.start}`, slide(b.l + 5 + indent, out), slide(b.y, b.t + Math.min(row, 40) / 2), [[text, font, active ? AMBER : INK]], { align: "left", alpha: alpha + (1 - alpha) * aside, rank: 21, free: aside < 0.5, halo: aside > 0, strip: 0.6 * aside, until: aside ? slide(2 * this.width, this.asmPlace(b.r, row).x - 16) : Infinity });
         this.line(b.l - 6, b.t + 2, b.l - 6, b.b - 2, INK, 0.5 * aside);
       }
       if (aside > 0) this.assembly(g, b, row, aside, now, calm);
@@ -298,17 +302,24 @@ export class Labels {
     this.digits();
   }
 
-  /** Width of the longest instruction text, and of the longest explanation. */
+  /** Width of the longest instruction text, of the longest explanation, and of the longest source line. */
   get asmWidths() {
-    return this.asmWidth ??= [Math.max(...this.places.program.asm.map((t) => this.measure(t, code(15)))),
-      Math.max(...this.places.program.rom.map((w, i) => this.measure(explainInstruction(w, i), plate(SMALLEST, 400))))];
+    const { asm, rom } = this.places.program;
+    return this.asmWidth ??= [Math.max(...asm.map((t) => this.measure(t, code(15)))), Math.max(...rom.map((w, i) => this.measure(explainInstruction(w, i), plate(SMALLEST, 400)))),
+      Math.max(...this.lines.map((g) => this.measure(g.text.trim(), code(SMALLEST))))];
+  }
+  /** The column of the instruction texts, beside bits that end at `right`: where it begins, how
+   *  wide it is, and how visible the explanations are. They are left out where they would take
+   *  the room of the source lines. */
+  asmPlace(right, row) {
+    const [short, long, source] = this.asmWidths, edge = this.width - (this.width > NARROW ? RULER : BUTTONS), fits = LEFT + source + 20 + long < edge;
+    // First the column moves aside, then the explanations come in.
+    const wide = short + (Math.max(short, long) - short) * (fits ? fade(row, 26, TWO_LINES[0]) : 0);
+    return { x: Math.min(right + 14, edge - wide), wide, wordy: fits ? fade(row, ...TWO_LINES) : 0 };
   }
 
   assembly(g, group, row, alpha, now, calm) {
-    const { program } = this.places, size = clamp(row * 0.42, SMALLEST, 15), [short, long] = this.asmWidths;
-    // First the column moves aside, then the explanations come in.
-    const fits = long + 100 < this.width, wordy = fits ? fade(row, ...TWO_LINES) : 0, wide = short + (Math.max(short, long) - short) * (fits ? fade(row, 26, TWO_LINES[0]) : 0);
-    const x = Math.min(group.r + 14, this.width - wide - (this.width > NARROW ? RULER : 60));
+    const { program } = this.places, size = clamp(row * 0.42, SMALLEST, 15), { x, wide, wordy } = this.asmPlace(group.r, row);
     this.asmColumn = [x - 8, x + wide + 5, alpha];
     for (let i = g.start; i < g.end; i++) {
       const y = group.t + (i - g.start + 0.5) * row;

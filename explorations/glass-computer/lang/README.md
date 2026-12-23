@@ -75,8 +75,8 @@ machine does while random programs run.
 
 - The test of an `if`, `elif` or `while` is one piece: all instructions of that statement
   whose role is not `jump`. Its block begins directly behind it. Every branch that leaves
-  the test goes to the block or to one other place, where the program goes on if the
-  condition is false. (Only a block without instructions is an exception.)
+  the test goes there or to one other place, where the program goes on if the condition is
+  false.
 - An `elif` or `else` can begin with a `j` of role `jump`. That is the way around it for
   the block above. The `j` of role `jump` at the end of a `while` leads back to the test.
 - The start of a `for` puts a into the loop variable, works out b and has a `bge` to the

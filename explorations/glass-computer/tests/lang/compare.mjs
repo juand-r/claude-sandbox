@@ -128,7 +128,7 @@ export function lookAtTests({ asm, debug: { stmt, role, stmts } }) {
     if (hasBlock && !isInBlock(stmt[behind], id)) return `the block of line ${line} does not begin behind its test`;
     const targets = test.flatMap(k => /^(b\w+|j) /.test(asm[k]) ? [Number(asm[k].split(" ").at(-1)) / 4] : []);
     const ways = new Set(targets.filter(k => k < start || k > behind));
-    if (ways.size > (hasBlock ? 1 : 2)) return `the test in line ${line} leads to ${ways.size} places outside`;
+    if (ways.size > 1) return `the test in line ${line} leads to ${ways.size} places besides the one directly behind it`;
   }
   return null;
 }

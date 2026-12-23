@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { reasons } from "../../why/gates.mjs";
 import { makeCases } from "../hw/lockstep.mjs";
 import { awake, chipWith, fuzzed } from "./chip.mjs";
-import { playedAtRandom, program, randomFrom } from "./play.mjs";
+import { GAMES, playedAtRandom, program, randomFrom } from "./play.mjs";
 import { NotForced, prove } from "./prove.mjs";
 
 const RAM = 0x20000, STATE = ["pc", "time", "toneP", "toneC", "spk", "k1", "k2", "halted", "fault"];
@@ -103,31 +103,40 @@ function check(wires, targets, random, count) {
   });
 }
 
-const history = playedAtRandom(program("tests/why/squares.pane"), 20, 4), game = chipWith(history.image);
-const isStore = machine => /^s[bhw]/.test(history.image.asm[machine.pc / 4]);
+const games = GAMES.map((file, i) => {
+  const history = playedAtRandom(program(file), 20, 4 + i);
+  return { file, history, game: chipWith(history.image) };
+});
+const [{ history, game }] = games;                             // one is enough for the slow tests
 
-/** A random cycle of the game in which something is written into the RAM. */
-function atStore(random) {
+/** A random cycle of a game in which something is written into the RAM. */
+function atStore(random, played = history) {
   for (;;) {
-    const machine = awake(history, random);
-    for (let i = 0; i < 1000; i++, machine.step()) if (isStore(machine)) return machine;
+    const machine = awake(played, random);
+    for (let i = 0; i < 1000; i++, machine.step()) if (/^s[bhw]/.test(played.image.asm[machine.pc / 4])) return machine;
   }
 }
 
 test("the reasons are enough: bits that a game stores", { timeout: 300_000 }, t => {
-  const random = randomFrom(10), count = {};
-  for (let i = 0; i < 1000; i++) {
-    game.load(atStore(random));
-    const target = storedBit(game, random);
-    if (target) check(game, [target], random, count);         // there is none if the store was to TONE
+  const random = randomFrom(10);
+  for (const { file, history, game } of games) {
+    const count = {};
+    for (let i = 0; i < 1000 / games.length; i++) {
+      game.load(atStore(random, history));
+      const target = storedBit(game, random);
+      if (target) check(game, [target], random, count);       // there is none if the store was to TONE
+    }
+    t.diagnostic(`${file}: ${JSON.stringify(count)}`);
   }
-  t.diagnostic(JSON.stringify(count));
 });
 
 test("the reasons are enough: any bit and any net, in a game", { timeout: 300_000 }, t => {
-  const random = randomFrom(11), count = {};
-  for (let i = 0; i < 120; i++) check(game.load(awake(history, random)), randomTargets(game, random), random, count);
-  t.diagnostic(JSON.stringify(count));
+  const random = randomFrom(11);
+  for (const { file, history, game } of games) {
+    const count = {};
+    for (let i = 0; i < 120 / games.length; i++) check(game.load(awake(history, random)), randomTargets(game, random), random, count);
+    t.diagnostic(`${file}: ${JSON.stringify(count)}`);
+  }
 });
 
 test("the reasons are enough: any bit and any net, all kinds of instructions in random states", { timeout: 300_000 }, t => {

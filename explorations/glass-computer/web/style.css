@@ -94,6 +94,7 @@ input[type=range]::-moz-range-thumb { width: 3px; height: 19px; background: var(
 body.touch #pads { display: flex; }
 #pads div { display: flex; gap: 10px; align-items: flex-end; }
 #pads button { width: 58px; height: 58px; border-radius: 50%; color: var(--ink); background: rgba(6, 6, 8, .5); border: 1px solid rgba(239, 231, 217, .42); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; }
+#pads [data-key=start] { position: absolute; left: 14px; bottom: calc(100% + 12px); width: auto; height: 40px; padding: 0 18px; border-radius: 20px; font-size: 14px; font-weight: 500; }
 #pads button:active, #pads button.down { background: rgba(248, 181, 106, .3); border-color: var(--amber); }
 body.close #pads { opacity: 0; visibility: hidden; transition: opacity .3s, visibility .3s; }
 

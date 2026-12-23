@@ -70,10 +70,11 @@ export class Words {
   }
 
   /** What happened to a variable. isBefore: "had gone from 5 to 4", else "went from 5 to 4". */
-  change({ result, repeat, isMove, comment, fn }, isBefore) {
+  change({ result, repeat, source, isMove, comment, fn }, isBefore) {
     const { name, value, before } = result, own = code(nameOf(result)), variable = this.program.byName.get(name);
     const steps = repeat ? ` in ${repeat.count} steps` : "", note = comment ? ` (${short(comment)})` : "";
     const about = note ? "" : this.explain(name, variable?.doc), had = isBefore ? "had " : "", tense = (past, perfect) => had + (isBefore ? perfect : past);
+    if (source) return `the ${value} in ${own}${about} ${isBefore ? "had come" : "came"} from ${code(nameOf(source))}${steps}${note}`;
     if (before === null) return `${own}${about} ${isBefore ? "had been" : "was"} set to ${value}${note}`;
     if (before === value) return `${own}${about} ${tense("went", "gone")} away from ${value} and ${isBefore ? "come" : "came"} back${steps}${note}`;
     const span = `from ${before} to ${value}${steps}${note}`, by = note || about ? "" : this.explain(fn, this.functionNamed(fn).doc);
@@ -100,8 +101,8 @@ export class Words {
 
   /** Every step but the first: "<what the step above says> because <this step>". */
   because(above, step) {
-    const isSame = above.result && step.result && nameOf(above.result) === nameOf(step.result) && step.kind !== "test";
-    if (isSame) return `Before that, ${this.event(above, step)}.`;
+    const last = above.source ?? above.result, next = step.source && step.isInitial ? step.source : step.result;
+    if (last && next && step.kind !== "test" && nameOf(last) === nameOf(next)) return `Before that, ${this.event(above, step)}.`;
     return `${capital(this.consequence(above, step))} because ${this.event(above, step)}.`;
   }
 
@@ -138,7 +139,8 @@ export class Words {
       case "program":
         if (step.loop) return `the loop ${code(step.code.replace(/:$/, ""))} had come to ${step.loop.value}`;
         if (step.table) return `${code(nameOf(step.table))} is ${step.table.value}: a number of the program that never changes`;
-        return step.isInitial ? "the program begins with this value" : "the program does this once, when it starts";
+        if (step.isInitial) return `${code(nameOf(step.source))}${this.explain(step.source.name, this.program.byName.get(step.source.name).doc)} had been ${step.source.value} since the start`;
+        return "the program does this once, when it starts";
       default: throw new Error(`no words for a step of the kind ${step.kind}`);
     }
   }
@@ -198,10 +200,7 @@ export class Words {
   tested(step, result) {
     const isKey = step.kind === "key", without = isKey ? "without this key press" : step.repeat ? "without the last of these steps" : "without this step";
     switch (result.outcome) {
-      case "confirmed": {
-        const others = result.differing - (this.isPixel ? 1 : 0), count = others === 0 ? "Nothing else on the screen" : others === 1 ? "One other pixel" : `${others} other pixels`;
-        return `Tested: ${without} ${this.it} would be ${this.as(result.pixelAfter)} now.${isKey ? ` ${count} would be different${others === 0 ? "" : " too"}.` : ""}`;
-      }
+      case "confirmed": return `Tested: ${without} ${this.it} would be ${this.as(result.pixelAfter)} now.${isKey ? ` ${this.others(result.differing)}` : ""}`;
       case "not needed": return `Tested: ${this.it} would look the same ${without}.${this.instead(result)}`;
       case "no verdict": {
         const reasons = { fault: `${without} the program stops with an error`, unrest: `${without} the program does not come to rest`, work: `the program was still at work on ${this.it} at that moment` };
@@ -209,6 +208,13 @@ export class Words {
       }
       default: throw new Error(`no words for the outcome ${result.outcome}`);
     }
+  }
+
+  /** What else would be different on the screen. */
+  others(differing) {
+    if (!this.isPixel) return differing === 0 ? "Nothing on the screen would be different." : `${differing === 1 ? "One pixel" : `${differing} pixels`} on the screen would be different too.`;
+    const others = differing - 1;
+    return others === 0 ? "Nothing else on the screen would be different." : `${others === 1 ? "One other pixel" : `${others} other pixels`} would be different too.`;
   }
 
   /** What takes the place of a step that is not needed. */

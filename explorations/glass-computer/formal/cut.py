@@ -25,7 +25,7 @@ OUT = BUILD / "formal"
 EXTRA = {
     "DFF": {"held": ("input", 1), "next": ("output", 1), "clock": ("output", 1)},
     "LAT": {"held": ("input", 1), "after": ("output", 1), "open": ("output", 1)},
-    "REGBIT": {"held": ("input", 1), "after": ("output", 1), "clash": ("output", 1)},
+    "REGBIT": {"held": ("input", 1), "after": ("output", 1), "clash": ("output", 1), "open": ("output", 1)},
     "ROM": {"word": ("input", 32), "pins": ("output", 18)},
     "RAM": {"word": ("input", 32), "row_pins": ("output", 17), "ws_pins": ("output", 8),
             "we_pins": ("output", 32), "d_pins": ("output", 32), "dn_pins": ("output", 32)},

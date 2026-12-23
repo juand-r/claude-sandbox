@@ -196,6 +196,10 @@ test("a bar that was moved with the left key", () => {
   assert.equal(story.steps[1].text, "It was painted in this column because `column` (where the left square of the bar is) had gone from 2 to 1.");
   assert.deepEqual([story.steps[1].values, story.steps[1].sum], [[{ name: "column", value: 2 }, { name: "dx", value: -1 }], "1 = 2 - 1"]);
   assert.deepEqual([story.isNeeded, story.either, story.also, story.isInWork], [true, null, null, false]);
+  // Nothing has written to `line` but the program that clears the memory, a word at a time.
+  assert.deepEqual(story.branches.map(({ title }) => title), ["Why in this row?", "Why this colour?"]);
+  const { text, source } = story.branches[0].steps.at(-1);
+  assert.deepEqual([text, source], ["It was painted in this row because `line` (in which row) had been 0 since the start.", { name: "line", index: null, value: 0 }]);
   // Without the press the bar would be one square further to the right: 7 by 7 pixels here, and as many there.
   const check = checkStep(history, story, story.steps[2]);
   assert.deepEqual([check.outcome, check.pixelBefore, check.pixelAfter, check.differing], ["confirmed", 1, 0, 2 * 7 * 7]);
@@ -209,16 +213,51 @@ test("a bar that was moved with the left key", () => {
 });
 
 test("a program that waits for keys in loops and in a function", () => {
+  // left, start, right, start, right
   const history = scripted(program("tests/why/title.pane"), [[5, 0], [10, 1], [3, 0], [20, 32], [4, 0], [17, 2], [5, 0], [9, 32], [2, 0], [31, 2], [2, 0], [20, 0]]);
-  const [left, start, right, again, last] = presses(history), end = y => explainPixel(history, history.cycle, 9, y).steps.at(-1);
-  assert.equal(end(1).kind, "program");
-  assert.deepEqual(end(3).press, left);
-  // Lines 6 and 7: round 1 and round 2. If the first start key is left out, the second one does the same as the first did.
-  assert.deepEqual([explainPixel(history, history.cycle, 9, 6).isNeeded, end(6).press, end(7).press], [true, left, again]);
-  // Lines 21 and 22 were painted when the right key had ended a round.
-  const { steps, branches } = explainPixel(history, history.cycle, 9, 22), ends = [steps, ...branches.map(b => b.steps)].map(list => list.at(-1).press?.index);
-  assert.ok(ends.includes(last.index) || ends.includes(again.index), JSON.stringify(ends));
-  assert.ok([start, right].every(p => p.index < again.index));
+  const ends = y => {
+    const { steps, branches } = explainPixel(history, history.cycle, 9, y), endOf = list => list.at(-1).press?.index ?? list.at(-1).kind;
+    return { main: endOf(steps), ...Object.fromEntries(branches.filter(({ part }) => part !== "column").map(b => [b.part, endOf(b.steps)])) };
+  };
+  assert.deepEqual(ends(1), { main: "program" });
+  assert.deepEqual(ends(3), { main: 0 });
+  // Line 6 was painted in round 1 and line 7 in round 2. If the first start key is left out, the
+  // second one does the same as the first did. So line 6 is due to the left key.
+  assert.deepEqual(ends(6), { main: 0, place: 1 });
+  assert.deepEqual(ends(7), { main: 3 });
+  // Lines 21 and 22 were painted when the right key had ended a round with a break.
+  assert.deepEqual(ends(21), { main: 0, colour: 2 });
+  assert.deepEqual(ends(22), { main: 4, place: 3 });
+});
+
+test("a value that was handed on from element to element", () => {
+  const source = `
+const LAST = 5                  # the last bead
+var string bytes[LAST + 1]      # the beads on a string
+var weight = 7                  # of the string
+var total                       # what was lifted so far
+
+fun main():
+    while 1:
+        sleep()
+        for i in 0..LAST:       # all beads move on
+            string[LAST - i] = string[LAST - i - 1]
+        string[0] = KEYS & 1
+        total = total + weight
+`;
+  const image = compile(source, { name: "beads" }), pushed = scripted(image, [[9.5, 1], [1, 0], [3, 0]]);
+  const story = explainVariable(pushed, pushed.cycle, "string", 3);
+  assert.deepEqual(story.steps.map(({ text }) => text), [
+    "The 1 in `string[3]` (the beads on a string) came from `string[0]` in 3 steps, the last one just now.",
+    "Before that, `string[0]` had changed from 0 to 1.",
+    "`string[0]` got this value because you pressed the left key 0.06 seconds ago.",
+  ]);
+  const [{ repeat, source: from, result, chain }] = story.steps, graph = graphOf(pushed);
+  assert.deepEqual([repeat.count, from, result], [3, { name: "string", index: 0 }, { name: "string", index: 3, value: 1, before: 0 }]);
+  assert.deepEqual(chain.map(id => programOf(image).memoryAt(graph.address(id)).index), [3, 2, 1]);
+  // What the clock alone does needs no second line that says the same.
+  const lifted = explainVariable(pushed, pushed.cycle, "total");
+  assert.deepEqual([lifted.steps.at(-1).isTick, lifted.branches], [true, []]);
 });
 
 const LAMP = `

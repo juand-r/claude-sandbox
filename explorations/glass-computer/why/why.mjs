@@ -213,5 +213,8 @@ class Explanation {
 
 const withPart = (links, part) => links.map(link => ({ ...link, part }));
 
-/** Do two lines of steps come to the same thing? */
-const isSameEnd = (a, b) => ["kind", "cycle", "pc"].every(field => a.at(-1)[field] === b.at(-1)[field]);
+/** Do two lines of steps come to the same thing? One tick is like another. */
+function isSameEnd(a, b) {
+  const [x, y] = [a.at(-1), b.at(-1)];
+  return (x.isTick && y.isTick) || ["kind", "cycle", "pc"].every(field => x[field] === y[field]);
+}

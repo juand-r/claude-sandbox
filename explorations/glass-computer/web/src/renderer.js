@@ -8,7 +8,7 @@
 // turns linear light into the picture. Geometry is uploaded once. Per frame only
 // three small textures change: net values, RAM bits, and row and column lines.
 import { LINES, LINES_W, NO_NET, TILE } from "./data.js";
-import { AMBER, CAVITY, FILM, LAYERS, PAD, PAD_LIT, PLATE, RAM_NEAR, ROM_FOCUS, ROM_NEAR, SUBSTRATE, TEAL, curve, etch, exposure, fade, filmAt, glint, linear, plateAlpha, steady } from "./look.js";
+import { AMBER, CAVITY, CELLS_NEAR, FILM, LAYERS, PAD, PAD_LIT, PLATE, ROM_FOCUS, SUBSTRATE, TEAL, curve, etch, exposure, fade, filmAt, glint, linear, plateAlpha, steady } from "./look.js";
 import * as S from "./shaders.js";
 
 const STRIDE = 12;                          // bytes per static rectangle: 4 x i16, net, spare
@@ -183,7 +183,7 @@ export class Renderer {
     const rows = Math.ceil(texels.length / 4 / SHAPES_W), data = new Int16Array(SHAPES_W * rows * 4);
     data.set(texels);
     this.shapeTexture = this.texture(gl.RGBA16I, SHAPES_W, rows, gl.SHORT, data);
-    this.arrays = chip.arrays.map((v) => ({ ...v, shapes: this.shapes[v.template], gates: gates[v.kindSlot], whenCode: v.when ? WHEN[v.when] : 0, near: v.macro.kind === "ram" ? RAM_NEAR : ROM_NEAR, focus: v.macro.kind === "ram" ? 1 : ROM_FOCUS }));
+    this.arrays = chip.arrays.map((v) => ({ ...v, shapes: this.shapes[v.template], gates: gates[v.kindSlot], whenCode: v.when ? WHEN[v.when] : 0, near: CELLS_NEAR, focus: v.macro.kind === "ram" ? 1 : ROM_FOCUS }));
   }
 
   /** Pictures of each repeated cell group for the view from far. The colour of a

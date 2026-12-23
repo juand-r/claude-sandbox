@@ -9,12 +9,15 @@ import { LINES, LINES_W, SHOWN, SHOWN_SHIFT } from "./src/data.js";
 const HERE = dirname(fileURLToPath(import.meta.url)), ROOT = join(HERE, ".."), BUILD = join(ROOT, "build");
 export const LAYOUTS = { standin: join(HERE, "standin", "build"), build: BUILD };
 
+/** The name in the folder, where it is not the one on the page: the program is the game. */
+const NAMES = { "program.json": "blocks.json" };
+
 /** which: "standin", "build", or the path of another folder with the same files. */
 export function collect(which) {
   const own = LAYOUTS[which] ?? which;
   if (!existsSync(own)) throw new Error(`No data set "${which}": it is ${Object.keys(LAYOUTS).join(", ")} or a folder`);
   const files = {};
-  for (const name of ["chip.json", "chip.bin", "chip.tnet", "program.json", "demo.json", "netlist.json", "gates.json", "gates.wasm", "tsim.wasm"]) files[name] = readFileSync(join(own, name));
+  for (const name of ["chip.json", "chip.bin", "chip.tnet", "program.json", "demo.json", "netlist.json", "gates.json", "gates.wasm", "fets.json", "tsim.wasm"]) files[name] = readFileSync(join(own, NAMES[name] ?? name));
   files["cells.json"] = execFileSync(join(ROOT, ".venv", "bin", "python"), [join(HERE, "cells.py")]);
   files["chip.map"] = transistorMap(JSON.parse(readFileSync(join(own, "chip.tnet.json"), "utf8")).nets, JSON.parse(files["chip.json"]));
   return files;

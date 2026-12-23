@@ -87,15 +87,26 @@ export function expand(code) {
   });
 }
 
-/** A jump that leads to another jump goes to the end of the chain at once. Only a jump
- *  that is a statement of its own is never left out. */
+/** A jump that leads to another jump goes to the end of the chain at once. Two kinds of
+ *  jumps are never left out: one that is a statement of its own, and one directly behind
+ *  a test. There all ways into the block of the test meet, even if the block is empty. */
 function shortenJumps(code, isStatement) {
-  const firstBehind = new Map();                              // label -> the instruction it leads to
-  code.forEach((ins, i) => {
-    if (ins.op === "label") firstBehind.set(ins.label, code.slice(i).find(next => next.op !== "label" && next.op !== "nothing"));
-  });
+  const passedBefore = instructions => {                      // label -> the last instruction seen before it
+    const passed = new Map();
+    let last;
+    for (const ins of instructions) {
+      if (ins.op === "label") passed.set(ins.label, last);
+      else if (ins.op !== "nothing") last = ins;
+    }
+    return passed;
+  };
+  const lastBefore = passedBefore(code), firstBehind = passedBefore([...code].reverse());
+  const goesBehindItsTest = ({ role, stmt, label }) => {
+    const last = lastBefore.get(label);
+    return role === "test" && last?.role === "test" && last.stmt === stmt;
+  };
   return code.map(ins => {
-    if (ins.op !== "j" && !isBranch(ins.op)) return ins;
+    if ((ins.op !== "j" && !isBranch(ins.op)) || goesBehindItsTest(ins)) return ins;
     let label = ins.label;
     const seen = new Set([label]);
     for (;;) {

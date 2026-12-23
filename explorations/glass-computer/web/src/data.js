@@ -33,9 +33,9 @@ const json = async (name) => JSON.parse(await text(name));
 
 /** Everything needed for the first picture. */
 export async function loadAll() {
-  const [layout, bin, gates, wasm, netlist, cellTypes, program, demo] = await Promise.all([
-    json("chip.json"), bytes("chip.bin"), json("gates.json"), bytes("gates.wasm"), json("netlist.json"), json("cells.json"), json("program.json"), json("demo.json")]);
-  return { chip: new Chip(layout, bin, netlist, cellTypes), gates, wasm, program, demo };
+  const [layout, bin, gates, wasm, netlist, fets, cellTypes, program, demo] = await Promise.all([
+    json("chip.json"), bytes("chip.bin"), json("gates.json"), bytes("gates.wasm"), json("netlist.json"), json("fets.json"), json("cells.json"), json("program.json"), json("demo.json")]);
+  return { chip: new Chip(layout, bin, netlist, cellTypes), gates, wasm, netlist, fets, program, demo };
 }
 
 /** Engine T and its transistors: large, and needed only in slow motion. */

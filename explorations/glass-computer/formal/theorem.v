@@ -19,8 +19,9 @@
 // and for all contents of registers and memories.
 //
 // Every output called wrong_... is a list of claims, one per bit: the claim is that the
-// bit is 0 whatever the inputs are. The bits of "possible" are the opposite: each can be
-// 1, so the claims that begin with "if" do say something.
+// bit is 0 whatever the inputs are. "wrong" is all of them in one bit. The bits of
+// "possible" are the opposite: each can be 1, so the claims that begin with "if" do say
+// something.
 
 `default_nettype none
 
@@ -29,7 +30,10 @@
 `define BANK_OFF     {1'b0, 1'b1, 8'h00, 8'h00}
 // The same for the RAM: {dis, ac, at}.
 `define RAM_ON(row)  {1'b0, ~(row), (row)}
-`define RAM_OFF      {1'b1, 8'h00, 8'h00}
+
+// At most one row is open: either dis is high, which closes all rows whatever the address
+// lines do, or the address lines are the number of one row and its complement.
+`define ONE_ROW(dis, ac, at) ((dis) || (ac) == ~(at))
 
 module clock_low (
     input  wire          reset,
@@ -68,7 +72,9 @@ module clock_low (
     output wire [511:32] wrong_registers,
     output wire [18:0]   wrong_rows,
     output wire [2:0]    wrong_pads,
+    output wire [2:0]    wrong_names,
 
+    output wire          wrong,
     output wire [10:0]   possible
 );
     // --------------------------------------------------------- specification
@@ -111,7 +117,7 @@ module clock_low (
     wire [16:0]   ram_row_pins;
     wire [7:0]    ram_ws_pins;
     wire [31:0]   ram_we_pins, ram_d_pins, ram_dn_pins;
-    wire [511:32] x_after, x_clash;
+    wire [511:32] word_lines;
     wire [31:2]   c_pc;
     wire [31:0]   c_time, c_reg_value;
     wire [15:0]   c_tone_p, c_tone_c;
@@ -119,7 +125,7 @@ module clock_low (
     wire          c_spk, c_halted, c_fault, c_reg_write;
     wire [3:0]    c_reg_number;
     wire [36:0]   latch_open;
-    wire          pad_spk, pad_halted, pad_fault;
+    wire          pad_spk, pad_halted, pad_fault, bus_go, bus_stall, bus_tick;
 
     glass_cut circuit (
         .\clk (1'b0), .\reset (reset), .\key[0] (key[0]), .\key[1] (key[1]), .\key[2] (key[2]),
@@ -135,10 +141,11 @@ module clock_low (
         .regs_data_held(latches[31:0]), .regs_number_held(latches[35:32]), .regs_allowed_held(latches[36]),
         .regs_data_after(c_reg_value), .regs_number_after(c_reg_number), .regs_allowed_after(c_reg_write),
         .regs_data_open(latch_open[31:0]), .regs_number_open(latch_open[35:32]), .regs_allowed_open(latch_open[36]),
-        .regs_x_held(x), .regs_x_after(x_after), .regs_x_clash(x_clash),
+        .regs_x_held(x), .regs_x_open(word_lines),
         .rom_word({16{ir}}), .rom_pins(rom_pins), .tab_word(tab_word), .tab_pins(tab_pins),
         .ram_word(ram_word), .ram_row_pins(ram_row_pins), .ram_ws_pins(ram_ws_pins),
-        .ram_we_pins(ram_we_pins), .ram_d_pins(ram_d_pins), .ram_dn_pins(ram_dn_pins)
+        .ram_we_pins(ram_we_pins), .ram_d_pins(ram_d_pins), .ram_dn_pins(ram_dn_pins),
+        .bus_go(bus_go), .bus_stall(bus_stall), .bus_tick(bus_tick)
     );
 
     // ---------------------------------------------------------------- claims
@@ -187,25 +194,33 @@ module clock_low (
     assign wrong_ram_write_row = {17{ram_write != 0}} & (ram_row_pins ^ ram_row);
 
     // The clock pins of the flip-flops are low (wrong_clock is connected above). The
-    // latches are open. No register bit changes.
+    // latches are open. All word lines are low, so no register bit can change.
     assign wrong_latch     = ~latch_open;
-    assign wrong_registers = (x_after ^ x) | x_clash;
+    assign wrong_registers = word_lines;
 
-    // Each memory block is off or has one row open, never more.
+    // No memory block has more than one row open.
     genvar g;
     generate
         for (g = 0; g < 16; g = g + 1) begin : rom_rows
-            assign wrong_rows[g] = rom_pins[18*g +: 18] != `BANK_ON(rom_pins[18*g +: 8])
-                                && rom_pins[18*g +: 18] != `BANK_OFF;
+            assign wrong_rows[g] = !`ONE_ROW(rom_pins[18*g + 16], rom_pins[18*g + 8 +: 8], rom_pins[18*g +: 8]);
         end
         for (g = 0; g < 2; g = g + 1) begin : tab_rows
-            assign wrong_rows[16 + g] = tab_pins[18*g +: 18] != `BANK_ON(tab_pins[18*g +: 8])
-                                     && tab_pins[18*g +: 18] != `BANK_OFF;
+            assign wrong_rows[16 + g] = !`ONE_ROW(tab_pins[18*g + 16], tab_pins[18*g + 8 +: 8], tab_pins[18*g +: 8]);
         end
     endgenerate
-    assign wrong_rows[18] = ram_row_pins != `RAM_ON(ram_row_pins[7:0]) && ram_row_pins != `RAM_OFF;
+    assign wrong_rows[18] = !`ONE_ROW(ram_row_pins[16], ram_row_pins[15:8], ram_row_pins[7:0]);
 
-    assign wrong_pads = {pad_spk, pad_halted, pad_fault} ^ {spk, halted, fault};
+    // The pads show the state. Three nets have the values that section 2 of the
+    // architecture gives them; stall only if nothing is wrong, because it is also high
+    // for three illegal words that differ from wfi in their last two bits.
+    assign wrong_pads  = {pad_spk, pad_halted, pad_fault} ^ {spk, halted, fault};
+    assign wrong_names = {bus_go ^ go, (bus_stall ^ stall) && !bad, bus_tick ^ tick};
+
+    assign wrong = |{wrong_rom_pins, wrong_table_pins, wrong_ram_read_pins, wrong_pc, wrong_time,
+                     wrong_tone_p, wrong_tone_c, wrong_spk, wrong_halted, wrong_fault, wrong_k1,
+                     wrong_k2, wrong_reg_number, wrong_reg_value, wrong_ram_we, wrong_ram_write_row,
+                     wrong_ram_data, wrong_clock, wrong_latch, wrong_registers, wrong_rows,
+                     wrong_pads, wrong_names};
 
     assign possible = {table_read && table_index[8], table_read && !table_index[8], ram_read,
                        ram_write, ram_write == 4'b1111, reg_write, stall, go};
@@ -233,7 +248,9 @@ module clock_high (
     output wire [36:0]   wrong_latch,
     output reg  [511:32] wrong_registers,
     output wire [31:0]   wrong_ram_we,
-    output wire [18:0]   wrong_rows
+    output wire [18:0]   wrong_rows,
+
+    output wire          wrong
 );
     wire [108:0]  clock;
     wire [511:32] x_after, x_clash;
@@ -271,19 +288,19 @@ module clock_high (
                 wrong_registers[32*r + i] = x_clash[32*r + i]
                     || x_after[32*r + i] != (allowed && number == r ? data[i] : x[32*r + i]);
 
-    // Each memory block is off or has one row open, never more.
+    // No memory block has more than one row open.
     genvar g;
     generate
         for (g = 0; g < 16; g = g + 1) begin : rom_rows
-            assign wrong_rows[g] = rom_pins[18*g +: 18] != `BANK_ON(rom_pins[18*g +: 8])
-                                && rom_pins[18*g +: 18] != `BANK_OFF;
+            assign wrong_rows[g] = !`ONE_ROW(rom_pins[18*g + 16], rom_pins[18*g + 8 +: 8], rom_pins[18*g +: 8]);
         end
         for (g = 0; g < 2; g = g + 1) begin : tab_rows
-            assign wrong_rows[16 + g] = tab_pins[18*g +: 18] != `BANK_ON(tab_pins[18*g +: 8])
-                                     && tab_pins[18*g +: 18] != `BANK_OFF;
+            assign wrong_rows[16 + g] = !`ONE_ROW(tab_pins[18*g + 16], tab_pins[18*g + 8 +: 8], tab_pins[18*g +: 8]);
         end
     endgenerate
-    assign wrong_rows[18] = ram_row_pins != `RAM_ON(ram_row_pins[7:0]) && ram_row_pins != `RAM_OFF;
+    assign wrong_rows[18] = !`ONE_ROW(ram_row_pins[16], ram_row_pins[15:8], ram_row_pins[7:0]);
+
+    assign wrong = |{wrong_clock, wrong_latch, wrong_registers, wrong_ram_we, wrong_rows};
 endmodule
 
 `default_nettype wire

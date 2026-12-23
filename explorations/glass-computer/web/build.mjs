@@ -79,13 +79,13 @@ function topLevelNames(text) {
 export function page(which) {
   const read = (name) => readFileSync(join(HERE, name)), base64 = (buffer) => buffer.toString("base64");
   const files = Object.fromEntries(Object.entries(collect(which)).map(([name, data]) => [name, base64(gzipSync(data, { level: 9 }))]));
-  const style = read("style.css").toString().replace(/url\(([^)]+\.woff2)\)/g, (_, name) => `url(data:font/woff2;base64,${base64(read(name))})`);
+  const style = (name) => read(name).toString().replace(/url\(([^)]+\.woff2)\)/g, (_, font) => `url(data:font/woff2;base64,${base64(read(font))})`);
   const swap = (html, from, to) => { if (!html.includes(from)) throw new Error(`index.html has no ${from}`); return html.replace(from, () => to); };
   let html = read("index.html").toString();
-  html = swap(html, '<link rel="stylesheet" href="style.css">', `<style>\n${style}</style>`);
+  html = html.replace(/<link rel="stylesheet" href="([^"]+)">/g, (_, name) => `<style>\n${style(name)}</style>`);
   // "</script" inside a script would end it.
-  const script = bundle(join(HERE, "src", "main.js")).replaceAll("</script", "<\\/script");
-  html = swap(html, '<script type="module" src="src/main.js"></script>', `<script>globalThis.GLASS_FILES = ${JSON.stringify(files)};</script>\n<script type="module">\n${script}</script>`);
+  const inPage = (text) => text.replaceAll("</script", "<\\/script"), script = (name) => bundle(join(HERE, "src", name));
+  html = swap(html, '<script type="module" src="src/main.js"></script>', `<script>globalThis.GLASS_FILES = ${JSON.stringify(files)};\nglobalThis.GLASS_WORKER = ${inPage(JSON.stringify(script("past-worker.js")))};</script>\n<script type="module">\n${inPage(script("main.js"))}</script>`);
   return html;
 }
 

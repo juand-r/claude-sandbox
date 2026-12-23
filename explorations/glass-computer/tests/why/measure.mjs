@@ -35,8 +35,9 @@ function table(title, rows) {
 
 const add = (rows, name, value) => (rows[name] ??= []).push(value);
 
-/** Loads the state of a random cycle that stores something in the screen, and returns one of the bits it writes. */
-function storedPixelBit() {
+/** Loads the state of a random cycle that stores something in the screen. Returns the machine
+ *  in this state and one of the bits that are written. */
+function pixelStore() {
   for (;;) {
     const machine = awake(history, random);
     while (machine.run(1) && !(/^s[bhw] /.test(history.image.asm[machine.pc / 4])));
@@ -44,7 +45,14 @@ function storedPixelBit() {
     wires.load(machine);
     const columns = Array.from({ length: circuit.ram.cols }, (_, c) => c).filter(c => wires.writes(c)), bit = columns[Math.floor(random() * columns.length)];
     const address = wires.openRow * circuit.ram.cols / 8 + (bit >> 3);
-    if (columns.length > 0 && address < SCREEN_BYTES) return { ram: RAM + address, bit: bit & 7 };
+    if (columns.length > 0 && address < SCREEN_BYTES) return { machine, target: { ram: RAM + address, bit: bit & 7 } };
+  }
+}
+
+function storyOfLitPixel() {
+  for (;;) {
+    const cycle = Math.floor((0.1 + 0.9 * random()) * history.cycle), screen = screenOf(history.stateAt(cycle)), p = Math.floor(random() * screen.length);
+    if (screen[p] !== 0) return explainPixel(history, cycle, p % WIDTH, Math.floor(p / WIDTH));
   }
 }
 
@@ -53,7 +61,7 @@ const measures = {
   sizes() {
     const N = 200, gates = {}, fets = {}, nets = {}, ends = {};
     for (let i = 0; i < N; i++) {
-      const { nets: found, cells, ends: bits } = reasons(wires, [storedPixelBit()]), good = found.filter(n => !n.quiet), on = list => new Set(list.flatMap(n => n.on)).size;
+      const { nets: found, cells, ends: bits } = reasons(wires, [pixelStore().target]), good = found.filter(n => !n.quiet), on = list => new Set(list.flatMap(n => n.on)).size;
       const kinds = { all: () => true, value: n => n.role !== "place", place: n => n.role !== "value", "same for every run": n => n.fixed, "depend on data": n => !n.fixed };
       for (const [kind, isIt] of Object.entries(kinds)) {
         add(gates, kind, cells.filter(c => !c.quiet && isIt(c)).length);
@@ -76,12 +84,9 @@ const measures = {
   /** From the key to the pixel. */
   chains() {
     const N = 40, rows = {}, ends = {};
-    for (let n = 0; n < N;) {
-      const cycle = Math.floor((0.1 + 0.9 * random()) * history.cycle), screen = screenOf(history.stateAt(cycle)), p = Math.floor(random() * screen.length);
-      if (screen[p] === 0) continue;
-      const story = explainPixel(history, cycle, p % WIDTH, Math.floor(p / WIDTH)), { kind } = story.steps.at(-1);
+    for (let n = 0; n < N; n++) {
+      const story = storyOfLitPixel(), { kind } = story.steps.at(-1);
       ends[kind] = (ends[kind] ?? 0) + 1;
-      n++;
       if (kind !== "key") continue;
       const found = chain(history, story, chip);
       for (const name of ["instructions", "gates", "transistors"]) add(rows, name, found[name]);
@@ -105,7 +110,7 @@ const measures = {
     for (let i = 0; i < 5; i++) time("new Circuit", () => new Circuit(parts, history.image));
     for (let i = 0; i < 5; i++) time("new Wires", () => new Wires(circuit, module));
     for (let i = 0; i < 60; i++) {
-      const target = storedPixelBit(), machine = history.stateAt(wires.cycle);
+      const { machine, target } = pixelStore();
       time("Wires.loadOutside, a thousand times", () => { for (let k = 0; k < 1000; k++) wires.loadOutside(machine); });
       time("Wires.load", () => wires.load(machine));
       time("Wires.edge", () => wires.edge());
@@ -119,6 +124,10 @@ const measures = {
       time("Worlds.tick", () => worlds.tick(press.down + 2));
       const both = worlds.at(press.down + 2);
       time("Both.nets", () => both.nets());
+    }
+    for (let i = 0; i < 10; i++) {
+      const story = storyOfLitPixel(), { links } = time("chain", () => chain(history, story, chip));
+      for (const list of [rows, clock]) add(list, "chain, for each cycle on the way", list.chain.at(-1) / links.length);
     }
     console.log(`${file}: ${SECONDS} seconds of play, ${list.length} presses. Node ${process.version}. Milliseconds. The first ones include compiling the code.`);
     table("processor time", rows);

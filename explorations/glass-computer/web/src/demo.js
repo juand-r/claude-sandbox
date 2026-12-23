@@ -3,17 +3,18 @@
 // it plays the same game again, at any speed.
 
 const START = 2;                                // the first cycle after the reset
+const PLAYER = "the recorded player";            // who has the keys, for the answers of the past
 
 export class Demo {
   /** run: the recording; program: the one it was made with. */
   constructor(machine, run, program = machine.program) { Object.assign(this, { machine, run, program, on: false }); }
 
-  get cycle() { return this.machine.engine.state.time + START; }
+  get cycle() { return this.machine.engine.cycle; }
 
   /** Power on, and go on to this cycle of the game at once. */
   begin(cycle = START) {
     cycle = Math.round(cycle);                 // a part of a cycle would never be reached
-    this.machine.restart(this.program);
+    this.machine.restart(this.program, PLAYER);
     this.on = true;
     this.next = 0;
     this.machine.setKeys(0);

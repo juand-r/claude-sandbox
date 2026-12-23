@@ -242,6 +242,26 @@ test("a program that is too long, or needs too much memory", () => {
   const full = "var a bytes[1536]\nfun f():\n    a[0] = 1\nfun main():\n    f()\n";
   check(full, 4, "the variables take 1536 bytes and the deepest chain of calls needs 4 more, but there are only 1536; make an array smaller");
   compile(full.replace("1536", "1532"));
+  const names = Array.from({ length: 400 }, (_, i) => `v${i}`);
+  const many = `var out\nfun main():\n${names.map(name => `    ${name} = KEYS\n`).join("")}${names.map(name => `    out += ${name}\n`).join("")}`;
+  check(many, 2, "the variables take 4 bytes and the deepest chain of calls needs 1564 more, but there are only 1536; use fewer local variables");
+});
+
+test("the number of blocks inside each other has a limit", () => {
+  for (const opening of ["if KEYS:", "while KEYS:"]) {
+    const nested = blocks => ["fun main():", ...Array.from({ length: blocks - 1 }, () => opening), "sleep()"].map((line, i) => " ".repeat(i) + line).join("\n");
+    compile(nested(100));
+    check(nested(101), 102, "more than 100 blocks stand inside each other here; put some of them into a function of their own");
+    check(nested(3000), 102, "more than 100 blocks stand inside each other here; put some of them into a function of their own");
+  }
+});
+
+test("the number of functions has a limit", () => {
+  // Each one calls the next one, and there is one more, main.
+  const chain = functions => `fun main():\n    f1()\n${Array.from({ length: functions - 1 }, (_, i) => `fun f${i + 1}():\n    ${i + 2 < functions ? `f${i + 2}()` : "sleep()"}\n`).join("")}`;
+  compile(chain(380));
+  check(chain(500), 1, "the variables take 0 bytes and the deepest chain of calls needs 1996 more, but there are only 1536; use fewer local variables");
+  for (const many of [501, 5000]) check(chain(many), 1001, "a program can have up to 500 functions, and this is one more");
 });
 
 test("the size of an expression has a limit", () => {

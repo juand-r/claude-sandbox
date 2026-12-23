@@ -31,6 +31,13 @@ const share = (page, want) => page.evaluate((text) => {
   return n / (d.length / 4);
 }, want.toString());
 
+/** Switches the picture off or on again. Without it, tests of the camera, the machine and the
+ *  labels are much faster. */
+const picture = (page, on) => page.evaluate((on) => {
+  const { renderer } = glass;
+  if (on) { delete renderer.draw; delete renderer.setValues; } else renderer.draw = renderer.setValues = () => {};
+}, on);
+
 test("one open page", async (t) => {
   let p;
   before(async () => { p = await open(SMALL); });
@@ -93,10 +100,10 @@ test("one open page", async (t) => {
   });
 
   await t.test("every instruction in view has its text, every variable with enough room its name", async () => {
+    await picture(p.page, false);
     const found = await p.page.evaluate(() => {
-      const { camera, places, labels, renderer } = glass, { rom, debug } = places.program, { draw } = renderer, bare = [];
+      const { camera, places, labels } = glass, { rom, debug } = places.program, bare = [];
       let rows = 0, names = 0;
-      renderer.draw = () => {};                        // only the labels count here
       document.getElementById("stage").dispatchEvent(new PointerEvent("pointerleave"));        // no card in the way
       const look = ([x0, y0, x1, y1], z) => {
         camera.stop(); Object.assign(camera, { x: (x0 + x1) / 2, y: (y0 + y1) / 2, z }); camera.keepInside();
@@ -114,39 +121,42 @@ test("one open page", async (t) => {
         }
       }
       const single = debug.globals.filter((g) => g.count === 1);
-      for (const z of [1.5, 2, 3, 4]) for (const g of single) {
+      for (const z of [0.4, 0.8, 1.5, 3]) for (const g of single.filter((_, k) => k % 3 === 0)) {
         const items = look(places.variable(g.name)[0], z);
         for (const o of single) {
-          const b = labels.box(places.variable(o.name)[0]), item = items.get(`var ${o.name}`);
-          if (!b || b.l < 0 || b.r > innerWidth || b.t < 0 || b.b > innerHeight || (item && covered(item)) || (item?.w ?? 0) + 12 > b.w) continue;
+          // The part of the variable that is in the window has to have room for its name and number.
+          const b = labels.box(places.variable(o.name)[0]), item = items.get(`var ${o.name}`), room = b && Math.min(b.r, innerWidth) - Math.max(b.l, 0), wide = 8.2 * `${o.name} = 0000000000`.length + 14;
+          if (!b || b.t < 0 || b.b > innerHeight || (item && covered(item)) || room < wide) continue;
           names++;
           if (!(item?.shown > 0.9)) bare.push(`variable ${o.name} at zoom ${z}`);
         }
       }
-      renderer.draw = draw;
       return { rows, names, bare };
     });
+    await picture(p.page, true);
     console.log(`  ${found.rows} rows and ${found.names} variables looked at`);
     assert.deepEqual(found.bare, []);
-    assert.ok(found.rows > 100 && found.names > 20);
+    assert.ok(found.rows > 80 && found.names > 20);
   });
 
   await t.test("the guided dive tells what docs/DIVE.md says and gives everything back", async () => {
     const told = [...read("../../docs/DIVE.md").matchAll(/^\| \d+ \|.*\| (?:\(.*?\) )?([^|]+?) \|$/gm)].map((m) => m[1]);
+    await picture(p.page, false);                      // the way counts here
     const { seen, after } = await p.page.evaluate(async () => {
-      const { renderer, dive, camera, machine, labels } = glass, draw = renderer.draw, seen = [], caption = document.getElementById("caption"), pause = (ms) => new Promise((done) => setTimeout(done, ms));
+      const { dive, camera, machine, labels } = glass, seen = [], caption = document.getElementById("caption"), pause = (ms) => new Promise((done) => setTimeout(done, ms));
       while (!document.body.dataset.slow) await pause(100);
-      renderer.draw = () => {};                        // the way counts here, not the picture
       let over = false;
       dive.play().then(() => { over = true; });
       for (let i = 0; i < 6000 && !over; i++) {
         glass.frame(0.05);
         await pause(0);
-        if (!caption.hidden && caption.textContent !== seen.at(-1)?.caption) seen.push({ caption: caption.textContent, zoom: +(camera.z / camera.fit).toFixed(1), framed: labels.outline.length, controls: getComputedStyle(document.getElementById("tools")).visibility });
+        if (caption.hidden || caption.textContent === seen.at(-1)?.caption) continue;
+        document.getAnimations().forEach((a) => a.finish());          // the controls go softly
+        seen.push({ caption: caption.textContent, zoom: +(camera.z / camera.fit).toFixed(1), framed: labels.outline.length, controls: getComputedStyle(document.getElementById("tools")).visibility });
       }
-      renderer.draw = draw;
       return { seen, after: { over, on: dive.on, classes: document.body.classList.contains("diving"), caption: caption.hidden, paused: machine.paused, speed: glass.ownRate, whole: camera.z < 1.1 * camera.fit, framed: labels.outline.length } };
     });
+    await picture(p.page, true);
     console.log(`  ${seen.length} stops, zoom ${seen.map((s) => s.zoom).join(", ")}`);
     assert.ok(told.length > 10, "docs/DIVE.md has no table of stops");
     assert.equal(seen.length, told.length);

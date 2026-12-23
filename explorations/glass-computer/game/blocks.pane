@@ -1,0 +1,595 @@
+# PANES
+#
+# Panes of coloured glass fall into a frame. You can push them aside, turn them and drop
+# them. A row without a gap lights up and is taken out, and what lies above comes down.
+# When the panes reach the top, the game is over.
+
+# ======================================================================== the game
+
+const TITLE = 0               # the mode while the title is on the screen
+const PLAYING = 1             # the mode while a piece is falling
+const PAUSED = 2              # the mode while everything waits
+const ENDED = 3               # the mode after the end of a game
+
+var mode                      # what the program is doing: TITLE, PLAYING, PAUSED or ENDED
+
+fun main():                   # goes on from the moment the power comes on until it goes off
+    show_title()
+    while 1:
+        sleep()               # wait for the next tick, 1/64 of a second
+        read_keys()
+        play_sound()
+        if pressed & START_KEY:
+            press_start()
+        elif mode == PLAYING:
+            play()
+
+fun press_start():            # does what the start key means in this mode
+    if mode == PLAYING:
+        pause()
+    elif mode == PAUSED:
+        go_on()
+    else:
+        new_game()
+
+fun new_game():               # begins a game with an empty frame
+    for i in 0..COLS * ROWS:
+        board[i] = EMPTY
+    score = 0
+    lines = 0
+    level = 1
+    flash = 0
+    hurry = 0
+    bag_count = 0             # an empty bag, so that it is filled anew
+    seed = TIME               # the moment of the key press decides about all pieces to come
+    wipe_screen()
+    sleep()                   # painting takes a while, so the rest is for the next tick
+    paint_panel()
+    next_kind = draw_piece()
+    mode = PLAYING
+    next_piece()
+
+fun play():                   # does the work of one tick while a game is on
+    if flash > 0:
+        take_out_rows()
+    else:
+        steer()
+
+fun pause():                  # stops the game and says so
+    mode = PAUSED
+    paint_plate(PAUSE_ROW - 1, PAUSE_ROW + 2)
+    paint_word(MIDDLE, PAUSE_ROW, PAUSE, AMBER)
+
+fun go_on():                  # shows again what was behind the word and goes on
+    mode = PLAYING
+    for y in PAUSE_ROW - 1..PAUSE_ROW + 2:
+        for x in 0..COLS:
+            paint_square(x, y, board[y * COLS + x])
+    if flash == 0:
+        paint_piece()
+
+fun end_game():               # the new piece has no room
+    mode = ENDED
+    start_sound(END_SOUND)
+    if score > best:
+        best = score
+    paint_plate(END_ROW - 1, END_ROW + 6)
+    paint_word(MIDDLE, END_ROW, GAME, WHITE)
+    paint_word(MIDDLE, END_ROW + 1, OVER, WHITE)
+    paint_word(MIDDLE, END_ROW + 3, PRESS, TEAL)
+    paint_word(MIDDLE, END_ROW + 4, START, AMBER)
+    paint_entry(BEST_ROW, BEST, best)
+
+# ======================================================================== the keys
+
+const LEFT_KEY = 1            # the numbers that the keys add to KEYS
+const RIGHT_KEY = 2
+const DOWN_KEY = 4
+const TURN_KEY = 8
+const DROP_KEY = 16
+const START_KEY = 32
+const SIDEWAYS = LEFT_KEY + RIGHT_KEY        # the keys that act again and again while held
+const FIRST_REPEAT = 11       # ticks until a key that is held acts for the second time
+const NEXT_REPEAT = 3         # ticks from then on
+
+var keys                      # the keys that are down in this tick
+var pressed                   # the keys that act in this tick
+var repeat_wait               # how many ticks until a held key acts again
+
+fun read_keys():              # looks at the keys, once in every tick
+    before = keys
+    keys = KEYS
+    pressed = keys & ~before  # these have gone down since the last tick
+    if pressed & SIDEWAYS:
+        repeat_wait = FIRST_REPEAT
+    elif keys & SIDEWAYS:
+        repeat_wait -= 1
+        if repeat_wait == 0:
+            pressed += keys & SIDEWAYS       # a held key acts as if it was pressed again
+            repeat_wait = NEXT_REPEAT
+
+# ======================================================================== the falling piece
+
+const KINDS = 7               # how many kinds of pieces there are
+const FIRST_COLUMN = 3        # where a new piece appears, the middle of the frame
+const RUSH = 3                # ticks from one row to the next while the down key is held
+const REST = 20               # ticks for which a piece that lies on something can still move
+
+var kind                      # which of the seven pieces is falling, 0 to 6
+var turns                     # how often the falling piece has been turned, 0 to 3
+var column                    # how many squares the falling piece is from the left
+var row                       # how many squares the falling piece is from the top
+var next_kind                 # the piece that comes next
+var waited                    # how many ticks the piece has been in its row
+var hurry                     # 1 while the down key makes the piece fall faster
+
+# A piece lives in a field of 4 by 4 squares, and column and row say where the upper left
+# corner of this field is. Each number stands for one piece after 0, 1, 2 and 3 turns. Its
+# four digits are the four rows of the field, the last digit is the top row.
+table shapes halves = 0x00F0, 0x4444, 0x0F00, 0x2222,      # the bar
+    0x0066, 0x0066, 0x0066, 0x0066,                        # the block
+    0x0072, 0x0262, 0x0270, 0x0232,                        # the T
+    0x0036, 0x0462, 0x0360, 0x0231,                        # the S
+    0x0063, 0x0264, 0x0630, 0x0132,                        # the Z
+    0x0071, 0x0226, 0x0470, 0x0322,                        # the J
+    0x0074, 0x0622, 0x0170, 0x0223                         # the L
+
+fun steer():                  # moves the falling piece, as the keys and the clock want it
+    if pressed & LEFT_KEY:
+        move_left()
+    if pressed & RIGHT_KEY:
+        move_right()
+    if pressed & TURN_KEY:
+        turn()
+    if pressed & DOWN_KEY:
+        hurry = 1
+    if not keys & DOWN_KEY:
+        hurry = 0
+    waited += 1
+    if pressed & DROP_KEY:
+        drop()
+    elif waited >= pace[level] or (hurry and waited >= RUSH):
+        fall()
+
+fun fits(x, y, turned):       # is there room for the falling piece at this place?
+    shape = shapes[kind * 4 + turned]
+    for i in 0..16:
+        if shape >> i & 1:
+            if not is_free(x + i % 4, y + i / 4):
+                return 0
+    return 1
+
+fun is_free(x, y):            # is this square inside the frame, and empty?
+    if x < 0 or x >= COLS or y >= ROWS:
+        return 0
+    return board[y * COLS + x] == EMPTY
+
+fun move_left():              # moves the piece to the left if there is room
+    if fits(column - 1, row, turns):
+        wipe_piece()
+        column -= 1           # one square to the left
+        paint_piece()
+        start_sound(MOVE_SOUND)
+
+fun move_right():             # moves the piece to the right if there is room
+    if fits(column + 1, row, turns):
+        wipe_piece()
+        column += 1           # one square to the right
+        paint_piece()
+        start_sound(MOVE_SOUND)
+
+fun turn():                   # turns the piece, beside a wall it may have to step aside
+    turned = (turns + 1) % 4
+    if fits(column, row, turned):
+        aside = 0
+    elif fits(column + 1, row, turned):
+        aside = 1
+    elif fits(column - 1, row, turned):
+        aside = -1
+    else:
+        return                # there is no room for it
+    wipe_piece()
+    turns = turned            # a quarter turn to the right
+    if aside != 0:
+        column += aside       # one square away from the wall
+    paint_piece()
+    start_sound(TURN_SOUND)
+
+fun fall():                   # moves the piece down, or lets it settle
+    if fits(column, row + 1, turns):
+        wipe_piece()
+        row += 1              # one square down
+        paint_piece()
+        waited = 0
+    elif hurry or waited >= REST:
+        settle()
+
+fun drop():                   # moves the piece down as far as it can go
+    wipe_piece()
+    while fits(column, row + 1, turns):
+        row += 1              # one square down
+    paint_piece()
+    settle()
+
+fun next_piece():             # brings the next piece in at the top
+    kind = next_kind          # the piece that was shown beside the frame
+    turns = 0
+    column = FIRST_COLUMN     # in the middle
+    row = 0                   # at the top
+    waited = 0
+    hurry = 0                 # the down key has to be pressed anew
+    next_kind = draw_piece()  # a new one out of the bag
+    paint_next()
+    if fits(column, row, turns):
+        paint_piece()
+    else:
+        end_game()
+
+# ======================================================================== which piece comes next
+
+var seed                      # the last random number, the next one is made from it
+var bag bytes[KINDS]          # the pieces that are still in the bag
+var bag_count                 # how many pieces are still in the bag
+
+fun draw_piece():             # takes a piece out of the bag without looking
+    if bag_count == 0:
+        fill_bag()
+    place = random(bag_count)
+    drawn = bag[place]
+    bag_count -= 1
+    bag[place] = bag[bag_count]              # the last piece fills the empty place
+    return drawn
+
+fun fill_bag():               # puts one piece of every kind into the bag
+    for i in 0..KINDS:
+        bag[i] = i
+    bag_count = KINDS
+
+fun random(count):            # gives a number that nobody can guess, from 0 to count - 1
+    seed = seed * 69069 + 1   # the same start always gives the same numbers
+    return (seed >>> 16) % count
+
+# ======================================================================== the frame
+
+const COLS = 10               # how many squares fit side by side
+const ROWS = 18               # how many squares fit on top of each other
+const FLASH = 24              # ticks from a full row to the next piece
+const SINK = 10               # in so many of these ticks the panes above come down
+
+var board bytes[COLS * ROWS]  # what lies on every square, 0 is nothing, 1 to 7 a pane
+var full bytes[ROWS]          # 1 for every row without a gap
+var flash                     # how many ticks until the full rows are gone, 0 if there are none
+
+fun settle():                 # makes the piece a part of the wall
+    shape = shapes[kind * 4 + turns]
+    for i in 0..16:
+        if shape >> i & 1:
+            board[(row + i / 4) * COLS + column + i % 4] = kind + 1
+    start_sound(LAND_SOUND)
+    light_full_rows()
+    if flash == 0:
+        next_piece()
+
+fun light_full_rows():        # looks for full rows and makes them white
+    for y in 0..ROWS:
+        full[y] = is_full(y)
+        if full[y]:
+            flash = FLASH     # from now on the full rows are being taken out
+            start_sound(ROW_SOUND)
+            for x in 0..COLS:
+                paint_square(x, y, SHINE)
+
+fun is_full(y):               # is there no gap in this row?
+    for x in 0..COLS:
+        if board[y * COLS + x] == EMPTY:
+            return 0
+    return 1
+
+fun take_out_rows():          # does the work of one tick while full rows are taken out
+    flash -= 1
+    if flash < SINK and flash % 2 == 0:
+        x = flash / 2         # first the two columns in the middle, the outer ones last
+        sink_column(x)
+        sink_column(COLS - 1 - x)
+    if flash == 0:
+        count_rows()
+        next_piece()
+
+fun sink_column(x):           # lets the panes of one column come down into the gaps
+    gaps = 0                  # how many full rows there are below
+    y = ROWS
+    while y > 0:
+        y -= 1
+        look = board[y * COLS + x]
+        if full[y]:
+            put(x, y, EMPTY)
+            gaps += 1
+        elif gaps > 0 and look != EMPTY:
+            put(x, y, EMPTY)
+            put(x, y + gaps, look)
+
+fun put(x, y, look):          # puts a pane on a square, or takes it away
+    board[y * COLS + x] = look
+    paint_square(x, y, look)
+
+# ======================================================================== points and levels
+
+const ROWS_PER_LEVEL = 8      # so many full rows lead to the next level
+const LAST_LEVEL = 15         # it does not get any faster than this
+const MOST_POINTS = 99999     # there is room for five digits
+
+var score                     # the points of this game
+var best                      # the most points since the power came on
+var lines                     # how many full rows have been taken out in this game
+var level                     # how fast the pieces fall, 1 is slow
+
+# The points for 0, 1, 2, 3 and 4 rows at once. They are multiplied by the level.
+table points bytes = 0, 10, 30, 60, 100
+
+# How many ticks a piece stays in one row, for level 0, which does not exist, 1, 2, 3 ...
+table pace bytes = 0, 48, 41, 35, 30, 25, 21, 18, 15, 12, 10, 8, 7, 6, 5, 4
+
+fun count_rows():             # gives points for the rows that were taken out
+    count = 0
+    for y in 0..ROWS:
+        count += full[y]
+    lines += count
+    score += points[count] * level
+    if score > MOST_POINTS:
+        score = MOST_POINTS
+    paint_number(SCORE_ROW + 1, score)
+    paint_number(LINES_ROW + 1, lines)
+    if lines >= level * ROWS_PER_LEVEL and level < LAST_LEVEL:
+        level += 1
+        paint_number(LEVEL_ROW + 1, level)
+        start_sound(LEVEL_SOUND)
+
+# ======================================================================== painting squares
+
+# The screen has 144 lines, and a line is 16 numbers of 8 pixels. So a square of 8 by 8 pixels
+# is 8 numbers, one below the other. In a number every pixel has two bits: 1 is teal, 2 is
+# amber, 3 is white and 0 is dark.
+const LINE = 16               # numbers in one line of the screen
+const SQUARE = 8 * LINE       # numbers from one row of squares to the next
+const TALL = 7                # lines of a picture, the eighth line of a square stays dark
+
+const EMPTY = 0               # the look of an empty square
+const SHINE = 8               # the look of a square in a full row
+
+table looks halves = 0, 0, 0, 0, 0, 0, 0,                  # nothing
+    0x3FFF, 0x1557, 0x15D7, 0x1577, 0x1557, 0x1557, 0x1557, # the bar
+    0x3FFF, 0x2AAB, 0x2AEB, 0x2ABB, 0x2AAB, 0x2AAB, 0x2AAB, # the block
+    0x3FFF, 0x1FFF, 0x1FFF, 0x1FFF, 0x1FFF, 0x1FFF, 0x1557, # the T
+    0x1555, 0x0001, 0x0FF1, 0x0571, 0x0571, 0x0571, 0x0001, # the S
+    0x2AAA, 0x0002, 0x0FF2, 0x0AB2, 0x0AB2, 0x0AB2, 0x0002, # the Z
+    0x3FFF, 0x0447, 0x1113, 0x0447, 0x1113, 0x0447, 0x1113, # the J
+    0x3FFF, 0x088B, 0x2223, 0x088B, 0x2223, 0x088B, 0x2223, # the L
+    0x3FFF, 0x3FFF, 0x3FFF, 0x3FFF, 0x3FFF, 0x3FFF, 0x3FFF  # a full row
+
+fun paint_piece():            # paints the falling piece
+    paint_shape(column, row, shapes[kind * 4 + turns], kind + 1)
+
+fun wipe_piece():             # makes the falling piece disappear from the screen
+    paint_shape(column, row, shapes[kind * 4 + turns], EMPTY)
+
+fun paint_next():             # shows the piece that comes next
+    paint_shape(PANEL, NEXT_ROW + 1, 0x00FF, EMPTY)        # first wipes the last one away
+    paint_shape(PANEL, NEXT_ROW + 1, shapes[next_kind * 4], next_kind + 1)
+
+fun paint_shape(x, y, shape, look):          # paints the four squares of a piece
+    for i in 0..16:
+        if shape >> i & 1:
+            paint_square(x + i % 4, y + i / 4, look)
+
+fun paint_square(x, y, look): # paints one square of the screen
+    place = y * SQUARE + x
+    picture = look * TALL     # where its first line stands in the table
+    for i in 0..TALL:
+        screen[place + i * LINE] = looks[picture + i]
+
+fun paint_plate(top, bottom): # makes room for words in the middle of the frame
+    for y in top..bottom:
+        for x in 0..COLS:
+            paint_square(x, y, EMPTY)
+    for x in 0..COLS:
+        screen[top * SQUARE + x] = TEAL
+        screen[(bottom - 1) * SQUARE + (TALL - 1) * LINE + x] = TEAL
+
+fun wipe_screen():            # makes everything dark
+    for i in 0..ROWS * SQUARE:
+        screen[i] = 0
+
+# ======================================================================== words and numbers
+
+const TEAL = 0x5555           # 8 teal pixels
+const AMBER = 0xAAAA          # 8 amber pixels
+const WHITE = 0xFFFF          # 8 white pixels
+const WALL = 0x0004           # 8 pixels of the right wall, only one of them is lit
+
+const PANEL = 11              # the column where the words beside the frame begin
+const LAST = 15               # the last column of the screen
+const MIDDLE = 3              # the column where the words inside the frame begin
+const NEXT_ROW = 1            # the rows of the words beside the frame
+const SCORE_ROW = 6
+const LINES_ROW = 9
+const LEVEL_ROW = 12
+const BEST_ROW = 15
+const PAUSE_ROW = 8           # the rows of the words inside the frame
+const END_ROW = 6
+
+# The digits and letters, 7 lines for each. A is number 10, and letters that are not needed
+# are not there.
+table letters halves = 0x03FC, 0x0F0F, 0x0F0F, 0x0F0F,
+    0x0F0F, 0x0F0F, 0x03FC,                                # 0
+    0x00F0, 0x00FC, 0x00F0, 0x00F0, 0x00F0, 0x00F0, 0x03FC, # 1
+    0x03FC, 0x0F0F, 0x0F00, 0x03C0, 0x00F0, 0x003C, 0x0FFF, # 2
+    0x03FC, 0x0F0F, 0x0F00, 0x03F0, 0x0F00, 0x0F0F, 0x03FC, # 3
+    0x0FC0, 0x0FF0, 0x0F3C, 0x0F0F, 0x0FFF, 0x0F00, 0x0F00, # 4
+    0x0FFF, 0x000F, 0x03FF, 0x0F00, 0x0F00, 0x0F0F, 0x03FC, # 5
+    0x03F0, 0x003C, 0x000F, 0x03FF, 0x0F0F, 0x0F0F, 0x03FC, # 6
+    0x0FFF, 0x0F00, 0x0F00, 0x03C0, 0x00F0, 0x00F0, 0x00F0, # 7
+    0x03FC, 0x0F0F, 0x0F0F, 0x03FC, 0x0F0F, 0x0F0F, 0x03FC, # 8
+    0x03FC, 0x0F0F, 0x0F0F, 0x0FFC, 0x0F00, 0x03C0, 0x00FC, # 9
+    0x03FC, 0x0F0F, 0x0F0F, 0x0FFF, 0x0F0F, 0x0F0F, 0x0F0F, # A
+    0x03FF, 0x0F0F, 0x0F0F, 0x03FF, 0x0F0F, 0x0F0F, 0x03FF, # B
+    0x03FC, 0x0F0F, 0x000F, 0x000F, 0x000F, 0x0F0F, 0x03FC, # C
+    0x0FFF, 0x000F, 0x000F, 0x03FF, 0x000F, 0x000F, 0x0FFF, # E
+    0x03FC, 0x0F0F, 0x000F, 0x0FCF, 0x0F0F, 0x0F0F, 0x0FFC, # G
+    0x03FC, 0x00F0, 0x00F0, 0x00F0, 0x00F0, 0x00F0, 0x03FC, # I
+    0x000F, 0x000F, 0x000F, 0x000F, 0x000F, 0x000F, 0x0FFF, # L
+    0x3C0F, 0x3F3F, 0x3FFF, 0x3CCF, 0x3C0F, 0x3C0F, 0x3C0F, # M
+    0x0F0F, 0x0F3F, 0x0FFF, 0x0FCF, 0x0F0F, 0x0F0F, 0x0F0F, # N
+    0x03FF, 0x0F0F, 0x0F0F, 0x03FF, 0x000F, 0x000F, 0x000F, # P
+    0x03FF, 0x0F0F, 0x0F0F, 0x03FF, 0x03CF, 0x0F0F, 0x0F0F, # R
+    0x03FC, 0x0F0F, 0x000F, 0x03FC, 0x0F00, 0x0F0F, 0x03FC, # S
+    0x0FFF, 0x00F0, 0x00F0, 0x00F0, 0x00F0, 0x00F0, 0x00F0, # T
+    0x0F0F, 0x0F0F, 0x0F0F, 0x0F0F, 0x0F0F, 0x0F0F, 0x03FC, # U
+    0x0F0F, 0x0F0F, 0x0F0F, 0x0F0F, 0x0F0F, 0x03FC, 0x00F0, # V
+    0x0F0F, 0x0F0F, 0x03FC, 0x00F0, 0x03FC, 0x0F0F, 0x0F0F, # X
+    0, 0, 0, 0, 0, 0, 0                                    # a space
+
+const O = 0                   # the letter O looks like the digit 0
+const A = 10                  # the numbers of the other letters
+const B = 11
+const C = 12
+const E = 13
+const G = 14
+const I = 15
+const L = 16
+const M = 17
+const N = 18
+const P = 19
+const R = 20
+const S = 21
+const T = 22
+const U = 23
+const V = 24
+const X = 25
+const SPACE = 26
+
+# The words on the screen. Every word has five letters, so word number 3 begins at 15.
+const LETTERS = 5
+table texts bytes = N, E, X, T, SPACE,
+    S, C, O, R, E,
+    L, I, N, E, S,
+    L, E, V, E, L,
+    B, E, S, T, SPACE,
+    P, A, U, S, E,
+    G, A, M, E, SPACE,
+    O, V, E, R, SPACE,
+    P, R, E, S, S,
+    S, T, A, R, T
+const NEXT = 0                # the numbers of the words
+const SCORE = 1
+const LINES = 2
+const LEVEL = 3
+const BEST = 4
+const PAUSE = 5
+const GAME = 6
+const OVER = 7
+const PRESS = 8
+const START = 9
+
+fun paint_panel():            # paints the wall and what stands beside it
+    for i in 0..8 * ROWS:
+        screen[i * LINE + COLS] = WALL
+    paint_word(PANEL, NEXT_ROW, NEXT, TEAL)
+    paint_entry(SCORE_ROW, SCORE, score)
+    paint_entry(LINES_ROW, LINES, lines)
+    paint_entry(LEVEL_ROW, LEVEL, level)
+    if best > 0:
+        paint_entry(BEST_ROW, BEST, best)
+
+fun paint_entry(y, word, number):            # paints a word and a number below it
+    paint_word(PANEL, y, word, TEAL)
+    paint_number(y + 1, number)
+
+fun paint_word(x, y, word, colour):          # paints a word of five letters
+    for i in 0..LETTERS:
+        paint_letter(x + i, y, texts[word * LETTERS + i], colour)
+
+fun paint_number(y, number):  # paints a number beside the frame, the last digit first
+    x = LAST
+    paint_letter(x, y, number % 10, WHITE)
+    while number > 9:
+        number = number / 10  # what is left without the last digit
+        x -= 1
+        paint_letter(x, y, number % 10, WHITE)
+
+fun paint_letter(x, y, letter, colour):      # paints a letter or a digit
+    place = y * SQUARE + x
+    picture = letter * TALL   # where its first line stands in the table
+    for i in 0..TALL:
+        screen[place + i * LINE] = letters[picture + i] & colour
+
+# ======================================================================== the title
+
+# The name in large letters. Every 1 is a small square, five rows of the teal letters P, N
+# and S and then five rows of the amber letters A and E.
+table name words = 0xE0907, 0x20B05, 0xE0F07, 0x80D01, 0xE0901,
+    0x0E070, 0x02050, 0x06070, 0x02050, 0x0E050
+table small halves = 0x3FF, 0x157, 0x1D7, 0x177, 0x157,    # five lines of a small teal square
+    0x3FF, 0x2AB, 0x2EB, 0x2BB, 0x2AB                      # and of a small amber square
+
+# The heap at the bottom: column and row of a piece, and its place in the table of shapes.
+const HEAP = 12               # pieces in the heap
+table heap bytes = 0, 13, 16, 0, 14, 15, 2, 14, 26,
+    0, 16, 20, 2, 16, 4, 5, 16, 20, 8, 16, 0,
+    10, 15, 24, 12, 16, 8, 12, 14, 13, 13, 14, 1, 14, 12, 19
+
+fun show_title():             # paints the name, a hint and a heap of panes
+    for colour in 0..2:
+        for y in 0..5:
+            for x in 0..20:
+                if name[colour * 5 + y] >> x & 1:
+                    paint_small_square(4 + x * 6, 32 + y * 6, colour * 5)
+    paint_word(3, 10, PRESS, WHITE)
+    paint_word(9, 10, START, AMBER)
+    for i in 0..HEAP:
+        shape = heap[i * 3 + 2]
+        paint_shape(heap[i * 3], heap[i * 3 + 1], shapes[shape], shape / 4 + 1)
+
+fun paint_small_square(x, y, picture):       # x and y are counted in pixels here
+    for i in 0..5:
+        place = (y + i) * LINE + x / 8
+        line = small[picture + i] << x % 8 * 2
+        screen[place] += line
+        screen[place + 1] += line >> 16      # what sticks out into the next 8 pixels
+
+# ======================================================================== sounds
+
+# A sound is five pairs of numbers: half the length of a wave in clock cycles, and how many
+# ticks it lasts. The wave length 0 is silence and ends the sound.
+const NOTES = 10              # numbers for every sound
+table sounds halves = 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,        # silence
+    2900, 1, 0, 0, 0, 0, 0, 0, 0, 0,                       # the piece moves aside
+    2003, 1, 1590, 1, 0, 0, 0, 0, 0, 0,                    # it turns
+    4500, 1, 6000, 2, 0, 0, 0, 0, 0, 0,                    # it lands
+    2003, 4, 1590, 4, 1337, 4, 1002, 8, 0, 0,              # a row is full
+    1337, 5, 1002, 5, 795, 5, 668, 9, 0, 0,                # the next level
+    1337, 8, 1590, 8, 1784, 8, 2003, 20, 0, 0              # the end of the game
+const MOVE_SOUND = 1          # the numbers of the sounds, the important ones last
+const TURN_SOUND = 2
+const LAND_SOUND = 3
+const ROW_SOUND = 4
+const LEVEL_SOUND = 5
+const END_SOUND = 6
+
+var note                      # where the next note stands in the table, 0 if all is silent
+var note_wait                 # how many ticks until the next note
+
+fun start_sound(sound):       # starts a sound, unless a more important one is playing
+    if sound * NOTES > note:
+        note = sound * NOTES
+        note_wait = 0
+
+fun play_sound():             # goes on to the next note when it is time
+    if note_wait > 0:
+        note_wait -= 1
+    elif note > 0:
+        TONE = sounds[note]
+        if sounds[note] > 0:
+            note_wait = sounds[note + 1] - 1
+            note += 2
+        else:
+            note = 0

@@ -76,7 +76,7 @@ export const plateAlpha = curve([[1.1, 1], [3.2, 0.22], [12, 0.08], [40, 0.05]])
 
 // From this zoom on the memory blocks are drawn from their rectangles instead of
 // from textures; between the two values both are shown.
-export const RAM_NEAR = [0.9, 1.3], ROM_NEAR = [1.6, 2.4];
+export const CELLS_NEAR = [1.6, 2.4];
 // The cells of the program are only 8 wide. So there the upper layers turn to glass
 // earlier than elsewhere, as if the zoom were larger by this factor.
 export const ROM_FOCUS = 2;

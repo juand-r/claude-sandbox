@@ -13,7 +13,6 @@ class Plan(NamedTuple):
     m1: dict = {}       # node -> metal 1: a list of paths "x,y x,y ..."
     cont: dict = {}     # node -> contacts "x,y x,y ...", down to diffusion or to the nearest gate of the node
     bars: dict = {}     # node -> poly between two gates of the same node: a list of "x,y x,y"
-    m2: dict = {}       # node -> metal 2 straps: a list of paths, with a via at each end
     fets: tuple = ()    # transistors of other sizes: (kind, x, y0, y1, gate, left, right, l) as for shapes.finger
 
 

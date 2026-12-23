@@ -163,7 +163,7 @@ test("the start and the routines for multiplying and dividing belong to no line,
   }
 });
 
-test("a test whose block has no instructions can lead to two places", () => {
+test("a test has only two ways out, even if its block has no instructions", () => {
   const image = compile(`const SOUND = 0
 var a
 var b
@@ -177,7 +177,7 @@ fun main():
 `);
   const rows = image.asm.flatMap((text, i) => image.debug.stmt[i] >= 0 ? [`${image.debug.line[i]} ${text} (${image.debug.role[i]})`] : []);
   assert.deepEqual(rows, [
-    "6 lw a0, 0(gp) (test)", "6 bnez a0, 0x4c (test)", "6 lw a0, 4(gp) (test)", "6 beqz a0, 0x3c (test)",
+    "6 lw a0, 0(gp) (test)", "6 bnez a0, 0x38 (test)", "6 lw a0, 4(gp) (test)", "6 beqz a0, 0x3c (test)",
     "9 j 0x4c (jump)", "9 lw a0, 8(gp) (test)", "9 beqz a0, 0x4c (test)", "10 li a0, 2 (value)", "10 sw a0, 8(gp) (value)",
   ]);
   assert.equal(lookAtTests(image), null);

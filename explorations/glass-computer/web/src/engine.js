@@ -4,6 +4,8 @@ import { SHOWN, SHOWN_SHIFT } from "./data.js";
 
 export const CLOCK = 1048576;            // cycles per second of the real chip
 export const TICK = 16384;               // cycles between two wake-ups
+const RESET_CYCLES = 2;                  // so many cycles with reset on after power-up
+const FLIPFLOPS = ["pc", "time", "toneP", "toneC", "spk", "k1", "k2", "halted", "fault"];     // the words of g_state, with the names of emu/machine.mjs
 const HALF_CYCLE = Math.round(1e12 / CLOCK / 2);   // picoseconds that the clock is high, and low
 
 // Buses that the page reads by name (section 3 of the contract).
@@ -26,6 +28,7 @@ class GateEngine {
     this.state = { get pc() { return s[0]; }, get time() { return s[1]; }, get tone() { return s[2]; }, get keys() { return s[6]; }, get halted() { return s[7]; }, get fault() { return s[8]; } };
     this.rom = words(e.g_rom(), 4096);
     this.tables = words(e.g_tables(), 512);
+    this.flipflops = s;
     this.load(program);
   }
   load(program) {
@@ -37,17 +40,47 @@ class GateEngine {
   powerUp() {
     this.exports.g_power_up();
     this.exports.g_set_reset(1);
-    this.exports.g_run(2);
+    this.exports.g_run(RESET_CYCLES);
     this.exports.g_set_reset(0);
     this.settle();
+    this.cycle = RESET_CYCLES;             // number of the cycle that runs next, counted from power-up
+    this.keys = 0;
   }
-  setKeys(bits) { this.exports.g_set_keys(bits); }
+  setKeys(bits) { this.keys = bits; this.exports.g_set_keys(bits); }
   /** Runs n cycles. Afterwards `words` holds the settled values of the last one. */
-  run(n) { return this.exports.g_run(n); }
+  run(n) {
+    const did = this.exports.g_run(n);
+    this.cycle += did;
+    return did;
+  }
   settle() { this.exports.g_settle(); }
   /** The whole state, to come back to it later with restore(). */
-  save() { return this.exports.memory.buffer.slice(0); }
-  restore(saved) { new Uint8Array(this.exports.memory.buffer).set(new Uint8Array(saved)); }
+  save() { return { memory: this.exports.memory.buffer.slice(0), cycle: this.cycle, keys: this.keys }; }
+  restore({ memory, cycle, keys }) {
+    new Uint8Array(this.exports.memory.buffer).set(new Uint8Array(memory));
+    Object.assign(this, { cycle, keys });
+  }
+  // The state in the form that engine E and the record of the past use (emu/machine.mjs).
+  /** Flip-flops, registers and RAM in one array, in this order. */
+  take() {
+    const { flipflops, regs, ram } = this, all = new Uint32Array(flipflops.length + regs.length + ram.length);
+    all.set(flipflops); all.set(regs, flipflops.length); all.set(ram, flipflops.length + regs.length);
+    return all;
+  }
+  snapshot() {
+    const { flipflops, regs, ram, cycle, keys } = this;
+    return { ...Object.fromEntries(FLIPFLOPS.map((name, i) => [name, flipflops[i]])), regs: regs.slice(), ram: ram.slice(), cycle, keys };
+  }
+  /** Goes to a state that snapshot() or engine E has given. `words` then holds the settled
+   *  values of the cycle that runs next. */
+  put(state) {
+    FLIPFLOPS.forEach((name, i) => { this.flipflops[i] = state[name]; });
+    this.regs.set(state.regs);
+    this.ram.set(state.ram);
+    this.cycle = state.cycle;
+    this.setKeys(state.keys);
+    this.settle();
+  }
 }
 
 /** Engine T plays single clock cycles as lists of timed events. */

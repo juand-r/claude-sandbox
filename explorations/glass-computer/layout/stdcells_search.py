@@ -46,7 +46,8 @@ ROWS = range(len(HEIGHTS))
 N_ROW, TRACKS, P_ROWS = 0, range(1, 6), (6, 7)
 MIDDLE = 3                                     # the track in the middle
 FREE_AT_ONCE = 3                               # improve() reroutes so many nodes together, or all if they are few
-GIVE_UP = 1.15                                 # and stops early if the cost is so much above the best known
+DETOUR = 4                                     # places they may go beyond their outermost ends
+GIVE_UP = 1.15                                 # improve() stops early if the cost is so much above the best known
 
 # What a wiring costs. Short and straight wires first, then few contacts.
 COST = {"metal": 2,            # a place on the grid, and a step up to the next track
@@ -270,7 +271,7 @@ class Model:
         self.find_ends()
         if nodes is not None:
             self.ends = {node: self.ends[node] for node in nodes}
-        self.lay_metal(others)
+        self.lay_metal(others, self.window() if others else range(1, self.last + 1))
         self.connect_gates()
         self.connect_diffusion()
         self.place_pins(landing, sideways, others)
@@ -295,6 +296,12 @@ class Model:
             ends[q].append(("pin",))
         self.ends = {node: e for node, e in sorted(ends.items()) if len(e) > 1 and node not in (GND, VDD)}
 
+    def window(self):
+        """Columns from the first to the last end of the nodes, and a little more. When few nodes
+        are rerouted among others, this is enough, and saves much time."""
+        ks = [2 * i + (kind != "gate") for ends in self.ends.values() for kind, *at in ends for i in at]
+        return range(max(1, min(ks) - DETOUR), min(self.last, max(ks) + DETOUR) + 1)
+
     def edge(self, node, a, b, *needs):
         e = self.f.new()
         self.edges[node].append((a, b, e))
@@ -302,7 +309,7 @@ class Model:
             self.f.add(-e, x)
         return e
 
-    def lay_metal(self, others):
+    def lay_metal(self, others, columns):
         """Who owns which place. Side by side, different nodes would touch."""
         f = self.f
         near = lambda places: {(k + d, r) for k, r in places for d in (-1, 0, 1)}
@@ -316,7 +323,7 @@ class Model:
                 self.costs.append((COST["single vdd"], -self.second[2 * j + 1]))
         self.own, owners = {}, defaultdict(list)
         for node in self.ends:
-            for k, r in itertools.product(range(1, self.last + 1), ROWS):
+            for k, r in itertools.product(columns, ROWS):
                 if (k, r) not in closed:
                     x = self.own[node, k, r] = f.new()
                     owners[k, r].append(x)
@@ -594,39 +601,49 @@ def show(name, cost, plan):
     return (",\n" + " " * len(head)).join([f'{head}{plan.w}, "{plan.n}", "{plan.p}"', *parts]) + f"),   # cost {cost}"
 
 
+def search(name, landing=3, sideways=False, gaps=None, some=slice(None), conflicts=300000, tell=print, say=lambda text: None):
+    """The cheapest plan of a cell: (cost, plan), or (inf, None).
+
+    Tries the smallest number of gaps with which the wires fit, or `gaps`. Orders
+    with little spread come first; `some` says which of them to look at.
+    """
+    cell, start, least, plan = CELLS[name], time.time(), math.inf, None
+    for gaps in itertools.count() if gaps is None else [gaps]:
+        found = sorted(orders(cell, gaps), key=lambda o: (spread(o), str(o)))
+        different = list({pattern(o, cell.pins): o for o in reversed(found)}.values())[::-1]
+        chosen, can = range(len(different))[some], 0
+        tell(f"{name}: {len(found)} orders with {gaps} gaps, {len(different)} different ones, {len(chosen)} to try")
+        for i in chosen:
+            order = different[i]
+            wires = Model(cell, order, landing, sideways).solve(conflicts)
+            if wires:
+                can += 1
+                say(f"  order {i}, spread {spread(order)}: {' '.join(c[0] for c in order)}")
+                cost, wires, proven = improve(cell, order, landing, sideways, wires, conflicts, least, say)
+                if cost < least:
+                    least, plan = cost, plan_of(order, wires)
+                    tell(f"  order {i}: cost {cost}{', nothing cheaper for this order' if proven else ''}, {time.time() - start:.0f} s")
+                    tell(show(name, cost, plan))
+        tell(f"  {can} of these orders can be wired, {time.time() - start:.0f} s")
+        if plan:
+            break
+    return least, plan
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cells", nargs="+")
     ap.add_argument("--landing", type=int, default=3, help="landing points in a line for each pin")
     ap.add_argument("--sideways", action="store_true", help="the line may be horizontal")
     ap.add_argument("--gaps", type=int, help="search only orders with so many gaps; otherwise the least that can be wired")
-    ap.add_argument("--orders", type=int, nargs=3, default=[0, 10**9, 1], metavar=("FROM", "TO", "STEP"),
+    ap.add_argument("--orders", type=int, nargs=3, default=(None, None, None), metavar=("FROM", "TO", "STEP"),
                     help="which orders to look at; those with the least spread come first")
     ap.add_argument("--conflicts", type=int, default=300000, help="effort for each run of the solver")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args()
-    say = (lambda text: print(text, flush=True)) if a.verbose else (lambda text: None)
+    tell = lambda text: print(text, flush=True)
     for name in a.cells:
-        cell, start, least = CELLS[name], time.time(), math.inf
-        for gaps in itertools.count() if a.gaps is None else [a.gaps]:
-            found = sorted(orders(cell, gaps), key=lambda o: (spread(o), str(o)))
-            different = list({pattern(o, cell.pins): o for o in reversed(found)}.values())[::-1]
-            print(f"{name}: {len(found)} orders with {gaps} gaps, {len(different)} different ones, {time.time() - start:.0f} s", flush=True)
-            can = 0
-            for i in range(a.orders[0], min(a.orders[1], len(different)), a.orders[2]):
-                wires = Model(cell, different[i], a.landing, a.sideways).solve(a.conflicts)
-                if not wires:
-                    continue
-                can += 1
-                say(f"  order {i}, spread {spread(different[i])}: {' '.join(c[0] for c in different[i])}")
-                cost, wires, proven = improve(cell, different[i], a.landing, a.sideways, wires, a.conflicts, least, say)
-                if cost < least:
-                    least = cost
-                    print(f"  order {i}: cost {cost}{', nothing cheaper for this order' if proven else ''}, {time.time() - start:.0f} s")
-                    print(show(name, cost, plan_of(different[i], wires)), flush=True)
-            print(f"  {can} of these orders can be wired, {time.time() - start:.0f} s", flush=True)
-            if can:
-                break
+        search(name, a.landing, a.sideways, a.gaps, slice(*a.orders), a.conflicts, tell, tell if a.verbose else lambda text: None)
 
 
 if __name__ == "__main__":

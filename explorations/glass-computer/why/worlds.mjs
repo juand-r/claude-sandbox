@@ -25,7 +25,7 @@ import { beginOf, changedKeys, FIRST_CYCLE, History, replay } from "./history.mj
 import { programOf } from "./program.mjs";
 import { FLOATING, VDD, Wires } from "./wires.mjs";
 
-export { chain } from "./chain.mjs";
+export { chain, COUNTED } from "./chain.mjs";
 
 const SNAPSHOT_EVERY = 2 ** 20;                  // cycles, of world b
 const POINTS = 80;                               // of the curve

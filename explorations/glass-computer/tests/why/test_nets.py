@@ -133,13 +133,14 @@ def after_edge_names(netlist):
     return names + [netlist["nets"][n] for n in clocked if n != netlist["ports"]["clk"]]
 
 
-GAME = {"pane": "tests/why/squares.pane", "seconds": 4, "seed": 3}
+# With this seed somebody starts the real game after half a second.
+GAMES = {name: {"pane": pane, "seconds": 4, "seed": 3} for name, pane in [("small game", "tests/why/squares.pane"), ("real game", "game/blocks.pane")]}
 
 
-@pytest.mark.parametrize("what", ["random programs 0", "random programs 1", "random programs 2", "game"])
+@pytest.mark.parametrize("what", ["random programs 0", "random programs 1", "random programs 2", *GAMES])
 def test_every_net(what, tmp_path):
-    kind, looks = what.split(" ")[0], 60
-    wanted = [{**GAME, "awake": looks}] if kind == "game" else random_cases([int(what[-1])], looks)
+    looks = 60
+    wanted = [{**GAMES[what], "awake": looks}] if what in GAMES else random_cases([int(what[-1])], looks)
     (case,), names = in_javascript(wanted, tmp_path)
     t = Transistors(case)
     ours = {n: i for i, n in enumerate(names)}

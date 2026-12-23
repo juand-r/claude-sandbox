@@ -160,7 +160,8 @@ test("the first wire, instruction, variable and pixel that differ", { timeout: 3
       }
     }
     t.diagnostic(`${name}: found in ${count.presses} presses ${JSON.stringify(count)}`);
-    assert.ok(count.pixel > count.presses / 2);
+    // Many keys do nothing on the title or in a pause, but some of each kind must have been compared.
+    for (const what of ["read", "instruction", "variables", "pixel"]) assert.ok(count[what] >= 5, `only ${count[what]} of ${what}`);
   }
 });
 

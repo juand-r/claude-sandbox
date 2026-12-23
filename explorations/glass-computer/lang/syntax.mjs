@@ -118,6 +118,7 @@ function tokenize(source) {
     if (text[indent] === "\t") throw new PaneError(line, "indent with spaces, not with tabs");
     if (!continued) {
       if (indent > indents.at(-1)) {
+        if (indents.length > DEEPEST_BLOCK) throw new PaneError(line, `more than ${DEEPEST_BLOCK} blocks stand inside each other here; put some of them into a function of their own`);
         indents.push(indent);
         add("indent", "", line);
       } else if (!indents.includes(indent)) {
@@ -177,8 +178,12 @@ const LEVELS = [["|"], ["^"], ["&"], ["<<", ">>", ">>>"], ["+", "-"], ["*", "/",
 const NO_PARENT = -1;
 // Limits for one expression. The compiler calls itself for every part of a part, and
 // JavaScript allows only so many calls inside calls.
+// The compiler follows parts inside parts, and functions that call functions, by
+// recursion. These limits keep it from going too deep.
 const DEEPEST_NESTING = 100;                   // of parentheses, indices and arguments
-const MOST_OPERATORS = 300;
+const DEEPEST_BLOCK = 100;                     // blocks inside each other
+const MOST_OPERATORS = 300;                    // in one expression
+const MOST_FUNCTIONS = 500;
 
 class Parser {
   constructor(source) {
@@ -187,6 +192,7 @@ class Parser {
     this.at = 0;
     this.statements = [];
     this.functionName = null;
+    this.functions = 0;                                      // so far
     this.nesting = 0;                                        // open expressions inside expressions
     this.operators = 0;                                      // so far in the outermost of them
   }
@@ -244,7 +250,8 @@ class Parser {
 
   /** The code from the current token to the end of its statement, in one line. */
   textFromHere() {
-    const end = this.tokens.findIndex((t, i) => i >= this.at && t.kind === "newline");
+    let end = this.at;
+    while (this.tokens[end].kind !== "newline") end++;
     return this.code.slice(this.token.line, this.tokens[end].line + 1).filter(s => s !== "").join(" ");
   }
 
@@ -321,6 +328,7 @@ class Parser {
   }
 
   func() {
+    if (++this.functions > MOST_FUNCTIONS) this.fail(`a program can have up to ${MOST_FUNCTIONS} functions, and this is one more`);
     this.next();
     const name = this.name("a function");
     this.functionName = name;
