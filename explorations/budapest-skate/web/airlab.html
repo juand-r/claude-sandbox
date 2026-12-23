@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}#view{position:fixed;inset:0;width:100%;height:100%;display:block}</style></head>
+<body><canvas id="view"></canvas>
+<script type="module">
+import { Game } from './src/core/loop.js';
+import { Clouds } from './src/render/clouds.js';
+import { Weather } from './src/render/weather.js';
+const q = new URLSearchParams(location.search);
+try {
+  const game = window.game = new Game(document.getElementById('view'), { tool: true, tier: q.get('tier'), features: [Clouds, Weather] });
+  await game.init();
+} catch (e) { window.gameError = e.stack ?? String(e); throw e; }
+</script></body></html>
