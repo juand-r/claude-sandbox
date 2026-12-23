@@ -1,8 +1,9 @@
 // Loads region files off the main thread and turns them into arrays that go to the graphics chip unchanged.
 import { load } from '../core/container.js';
 import { lampMap } from './lampmap.js';
-import { houseReader, wallMesh, WALL_STRIDE } from './facade/layout.js';
+import { houseReader, shopLamps, wallMesh, WALL_STRIDE } from './facade/layout.js';
 import { nearMesh } from './facade/near_mesh.js';
+import { ROOF_STRIDE, roofMesh } from './roof_mesh.js';
 
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields
 const kept = new Map();                                            // region -> what the near meshes need
@@ -30,18 +31,18 @@ async function region({ url, id, lamps }) {
     move.push(out.ground.vb, out.ground.ib.buffer);
   }
   if (B) {
-    const w = wallMesh(a.wl.slice(), a.bt.slice(), B, read);
+    const w = wallMesh(a.wl.slice(), a.bt.slice(), B, read, pieces.map((p) => p?.twin));
     out.walls = { vb: w.vb, ib: w.ib, tiles: w.tiles, stride: WALL_STRIDE }; kept.set(id, w.keep);
     out.cells = new Uint8Array(Math.max(1, Math.ceil(w.cells.length / CELLS_WIDTH)) * CELLS_WIDTH); out.cells.set(w.cells); move.push(out.cells.buffer);
     out.blocks = blockList(w, B);
-    out.roofs = { stride: 12, vb: a.rv.slice().buffer, ib: absolute(a.ri, B, 4, 5, 2), tiles: B.map((t) => [t[4], t[5]]) };
+    out.roofs = { stride: ROOF_STRIDE, vb: roofMesh(a.rv), ib: absolute(a.ri, B, 4, 5, 2), tiles: B.map((t) => [t[4], t[5]]) };
     out.built = B.map((t) => (t[1] || t[5] ? [t[8] / 100, t[9] / 100] : [1e9, -1e9]));
     out.firstBuilding = B.map((t) => [t[6], t[7]]);
     out.table = a.bt.slice();
     move.push(out.walls.vb, out.walls.ib.buffer, out.roofs.vb, out.roofs.ib.buffer, out.table.buffer);
   }
   if (a.sky) { out.sky = a.sky.slice(); move.push(out.sky.buffer); }
-  if (lamps) { out.lampMap = lampMap(lamps, a.wl); move.push(out.lampMap.buffer); }
+  if (lamps) { out.lampMap = lampMap(B ? Float32Array.from([...lamps, ...shopLamps(kept.get(id))]) : lamps, a.wl); move.push(out.lampMap.buffer); }
   postMessage(out, move);
 }
 

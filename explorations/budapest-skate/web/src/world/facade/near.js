@@ -2,7 +2,7 @@
 import { boxVisible } from '../../core/math.js';
 import { BLOCK, BLOCKS, REGION, setSamplers } from './layout.js';
 import { NEAR_STRIDE } from './near_mesh.js';
-import { NEAR_ATTRIBS, NEAR_DEPTH_FS, NEAR_FS, NEAR_LAYOUT, NEAR_VS } from './glsl.js';
+import { NEAR_ATTRIBS, NEAR_DEPTH_FS, NEAR_LAYOUT, nearFs, nearVs } from './glsl.js';
 
 export const REACH = { low: 20, medium: 28, high: 36, ultra: 50 };   // metres of level 0; level 1 ends at `near` of the quality level
 const KEEP = 1.2, IN_FLIGHT = 3, OUT = 2;                            // blocks are dropped at KEEP times the distance; things stick out of a block by at most OUT metres
@@ -12,7 +12,8 @@ export class Near {
 
   init(gpu, layers) {
     const gl = gpu.gl;
-    this.prog = { full: gpu.program('nearFacades', NEAR_VS, NEAR_FS, { attribs: NEAR_ATTRIBS }), depth: gpu.program('nearFacadesDepth', NEAR_VS, NEAR_DEPTH_FS, { attribs: NEAR_ATTRIBS, defines: { DEPTH_ONLY: 1 } }) };
+    const vs = nearVs(this.city.index);
+    this.prog = { full: gpu.program('nearFacades', vs, nearFs(this.city.index, this.city.g.materials), { attribs: NEAR_ATTRIBS }), depth: gpu.program('nearFacadesDepth', vs, NEAR_DEPTH_FS, { attribs: NEAR_ATTRIBS, defines: { DEPTH_ONLY: 1 } }) };
     this.flags = gpu.texture({ format: gl.R8UI, w: BLOCKS * BLOCKS, h: layers, filter: gl.NEAREST });      // 1: this block has level 0 now, so its walls get real holes
   }
 

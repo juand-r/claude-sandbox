@@ -7,6 +7,7 @@ import { load } from '../core/container.js';
 import { boxVisible } from '../core/math.js';
 import { WATER } from '../render/water.js';
 import { DATA } from './city.js';
+import { ROOF_AFAR } from './shaders.js';
 
 const REGION = 1024, WIDTH = 2048;                                 // texels in a row of the box texture
 const CORNERS = 42;                                                // of one box: four walls, two gables, two slopes
@@ -49,11 +50,11 @@ function boxCorners() {
   return f;
 }
 
-const BOX_FS = `${COMMON}${GBUFFER_OUT}
+const BOX_FS = `${COMMON}${GBUFFER_OUT}${ROOF_AFAR}
 in vec3 vN; in vec2 vUv; flat in vec3 vWall, vRoof; flat in ivec4 vInfo; in float vUp;
 void main() {
   Surface s = surface(); s.normal = normalize(vN); s.rough = 0.85;
-  if (vInfo.y == 1) { s.albedo = vRoof * (0.85 + 0.3 * vnoise(vUv * 0.5)); s.sky = 1.0; }
+  if (vInfo.y == 1) { s.albedo = roofAfar(vRoof) * (0.85 + 0.3 * vnoise(vUv * 0.5)); s.sky = 1.0; }
   else {
     float wall = float(vInfo.w) * 0.5, px = max(fwidth(vUv.x), fwidth(vUv.y));
     vec2 cell = vec2(3.1, 3.5), q = vUv / cell, f = fract(q) - 0.5; float seen = saturate(1.4 - px / 2.0);

@@ -1,102 +1,54 @@
 // Shaders of the facades.  The wall shader draws every wall of the detailed city; the near shader draws the real geometry close to the camera.
-// Both take colours and surfaces from the same functions, so the change from one to the other is hard to see.
+// Both take colours and surfaces from the same functions (surfaces.js, rooms.js, bands.js), so the change from one to the other is hard to see.
 import { COMMON, GBUFFER_OUT } from '../../core/glsl.js';
 import { PROFILES_GLSL } from './profiles.js';
 import { RAILINGS_GLSL } from './railings.js';
-import { STRETCH } from './layout.js';
-import { NEAR_UNIT } from './near_mesh.js';
+import { END, KIND, STRETCH } from './layout.js';
+import { MAT, NEAR_UNIT } from './near_mesh.js';
+import { HOUSE, colour, surfaces } from './surfaces.js';
+import { PANE } from './rooms.js';
+import { BANDS } from './bands.js';
+import { SHUTTERS, SHUTTER_SKIN, WINDOW } from './shutters.js';
 
-// ---- one row of the building table, unpacked (byte layout: pipeline/facade_table.py) ----
-const HOUSE = `
-struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, plinth, cornice, dirt, plaster, baseMat, rustic, quoins, lit, curtain; int corniceKind, courses; uint seed, flags, use; };
-float u8at(uint v, int i) { return float((v >> uint(8 * i)) & 255u); }
-vec3 rgbAt(uint v) { return toLinear(vec3(float(v & 255u), float((v >> 8u) & 255u), float((v >> 16u) & 255u)) / 255.0); }
-House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
-  House h; h.eave = float(a.x >> 16u) * 0.01; h.levels = u8at(a.y, 1); h.flags = a.y >> 24u; h.floorH = max(u8at(a.z, 0) / 32.0, 0.5); h.groundH = max(u8at(a.z, 1) / 32.0, 0.5);
-  h.seed = a.w & 65535u; h.plinth = u8at(a.w, 2) * 0.01; h.cornice = u8at(a.w, 3) * 0.01;
-  h.wall = rgbAt(b.x); h.dirt = u8at(b.x, 3) / 255.0; h.trim = rgbAt(b.y); h.plaster = u8at(b.y, 3); h.frame = rgbAt(b.z); h.base = rgbAt(b.w); h.baseMat = u8at(b.w, 3);
-  h.corniceKind = int(c.z & 255u); h.courses = int((c.z >> 8u) & 255u); h.quoins = u8at(c.z, 2); h.rustic = u8at(c.z, 3); h.lit = u8at(d.y, 2) / 255.0; h.curtain = u8at(d.y, 3) / 255.0; h.use = (d.z >> 8u) & 255u;
-  return h;
-}
-#define FLAG_GALLERY 2u
-`;
-
-// ---- surfaces ----
-// place: metres along the wall and above floor 0.  px: size of a pixel on the wall in metres.
-const SURFACES = `
-#define M_WALL 0
-#define M_TRIM 1
-#define M_FRAME 2
-#define M_GLASS 3
-#define M_IRON 4
-#define M_WOOD 5
-#define M_STONE 6
-#define M_SIGN 7
-#define M_CLOTH 8
-#define M_BARS 9
-vec3 materialColour(int m, House h, uint seed) {
-  if (m == M_TRIM) return h.trim;
-  if (m == M_FRAME) return h.frame;
-  if (m == M_IRON || m == M_BARS) return vec3(0.022, 0.024, 0.026);
-  if (m == M_WOOD) return mix(vec3(0.085, 0.045, 0.024), h.frame, 0.35 + 0.4 * hashU(uint(h.seed) + 5u));
-  if (m == M_STONE) return mix(h.base, vec3(0.33, 0.31, 0.27), 0.5);
-  if (m == M_SIGN || m == M_CLOTH) { float t = hashU(seed + 11u); return t < 0.2 ? vec3(0.32, 0.03, 0.03) : t < 0.4 ? vec3(0.02, 0.07, 0.2) : t < 0.55 ? vec3(0.03, 0.12, 0.06) : t < 0.75 ? vec3(0.5, 0.47, 0.42) : t < 0.88 ? vec3(0.03) : vec3(0.5, 0.33, 0.05); }
-  return h.wall;
-}
-// Rendered wall: slow stains, soot where rain does not reach, splashes at the foot, fine grain close by.
-void render(inout Surface s, House h, vec2 place, float shelter, float px, vec3 T) {
-  vec2 q = place + float(h.seed & 255u) * 3.7;
-  float big = vnoise(q * vec2(0.22, 0.16)), mid = vnoise(q * vec2(1.3, 0.8)), streak = vnoise(vec2(q.x * 3.1, q.y * 0.22)), fine = saturate(1.0 - px * 25.0);
-  float grime = h.dirt * (0.35 * big + 0.3 * streak + 0.35 * mid);
-  grime += h.dirt * shelter * 0.45 + 0.35 * h.dirt * smoothstep(0.9, 0.0, place.y) * (0.4 + 0.6 * mid);
-  s.albedo *= mix(vec3(1.0), vec3(0.42, 0.4, 0.38), saturate(grime * 0.85)) * (0.95 + 0.1 * big);
-  if (fine > 0.0) {
-    vec2 g = q * 38.0; float a = vnoise(g), b = vnoise(g + vec2(0.7, 0.0)), c = vnoise(g + vec2(0.0, 0.7));
-    s.albedo *= 1.0 + fine * 0.12 * (a - 0.5); s.normal = normalize(s.normal + fine * 0.16 * ((a - b) * T + (a - c) * vec3(0.0, 1.0, 0.0)));
+// ---- shadows in the relief of a piece ----
+// Steps towards the sun, in metres out of the wall: so close together that the shadow of a sill 3 to 9 cm deep stays in one piece.  Compared with a fine march (80 steps, 19 pieces, 3 suns) the
+// mean error is 0.01 to 0.04; most pixels stop after one coarse read that tells whether anything stands out towards the sun.
+const RELIEF_SHADOW = `
+const float STEP[7] = float[](0.022, 0.055, 0.1, 0.18, 0.34, 0.6, 0.95);
+// at: place in the picture (x, y, layer), to: way through the picture for one metre out of the wall, base: height of the place itself, above_: mean height of what stands 0.4 m above it, most: greatest height of the piece
+float reliefShadow(vec3 at, vec2 to, float base, float above_, float most, float px) {
+  if (most < 0.5 && above_ < base + 0.012 && textureLod(tFacA, vec3(at.xy + to * 0.06, at.z), 4.0).z * 2.0 - 0.5 < base + 0.012) return 0.0;
+  float shade = 0.0, lod = log2(max(px * 85.0, 1.0));
+  for (int i = px > 0.04 ? 2 : 0; i < 7; i++) {
+    float up = STEP[i], w = min(up * 0.5, 0.05); vec2 z = at.xy + to * up; if (base + up > most + w || abs(z.x - 0.5) > 0.5 || z.y > 1.0) break;
+    shade = max(shade, smoothstep(base + up - w, base + up + w * 0.6, textureLod(tFacA, vec3(z, at.z), lod).z * 2.0 - 0.5)); if (shade > 0.98) break;
   }
-  s.rough = 0.9;
-}
-`;
-
-// ---- windows ----
-// A room behind every pane: the ray goes on into a box as wide as the field and as high as the storey.  By day it is dim, in the evening some are lit.
-const PANE = `
-struct Pane { vec2 at; vec2 room; vec3 dir; float px; uint seed; float curtain; float lit; };   // at: place in the room's front, from its lower left corner; dir: right, up, inwards
-void pane(inout Surface s, Pane p) {
-  float r0 = hashU(p.seed), r1 = hashU(p.seed + 1u), r2 = hashU(p.seed + 2u), r3 = hashU(p.seed + 3u);
-  bool on = r0 < p.lit * uNight.y * 2.0;
-  vec3 lamp = r1 < 0.72 ? vec3(1.0, 0.66, 0.34) : r1 < 0.93 ? vec3(1.0, 0.86, 0.68) : vec3(0.55, 0.7, 1.0);
-  vec3 day = uSH[0].rgb * 0.045, lampL = on ? lamp * uNight.z * 0.8 : vec3(0.0), wallC = mix(vec3(0.55, 0.5, 0.42), vec3(0.5, 0.42, 0.33), r2) * (0.7 + 0.5 * r3);
-  // curtains: drawn aside, or a thin white one in front of everything
-  float x = p.at.x / p.room.x, side = 0.16 + 0.2 * r1 * r1, thin = step(1.0 - p.curtain, r2), fold = 0.75 + 0.25 * sin(p.at.x * 55.0 + 9.0 * r3) * saturate(1.0 - p.px * 40.0);
-  float cloth = max(thin * 0.62, smoothstep(side + p.px, side, min(x, 1.0 - x)) * step(0.35, r3));
-  vec3 c = vec3(0.0);
-  if (p.px < 0.25) {
-    vec3 size = vec3(p.room, 4.2), o = vec3(p.at, 0.0), d = p.dir, inv = 1.0 / (abs(d) + 1e-4) * sign(d + 1e-6), t3 = (step(0.0, d) * size - o) * inv;
-    float t = min(t3.x, min(t3.y, max(t3.z, 0.0))); vec3 hit = o + d * t, n = t == t3.y ? vec3(0.0, -sign(d.y), 0.0) : t == t3.x ? vec3(-sign(d.x), 0.0, 0.0) : vec3(0.0, 0.0, -1.0);
-    vec3 a = n.y > 0.5 ? vec3(0.13, 0.075, 0.04) : n.y < -0.5 ? vec3(0.62) : wallC;
-    if (n.z < -0.5) { vec2 pic = hit.xy - vec2(size.x * (0.3 + 0.4 * r3), 1.5); a = mix(a, vec3(0.12, 0.1, 0.09) + 0.25 * vec3(r1, r2, r3), step(max(abs(pic.x) - 0.45, abs(pic.y) - 0.35), 0.0)); if (hit.y < 0.85 && abs(hit.x - size.x * r2) < 0.9) a = mix(vec3(0.2, 0.12, 0.08), vec3(0.12, 0.14, 0.2), r1); }
-    vec3 bulb = vec3(size.x * 0.5, size.y - 0.55, 2.1), l = bulb - hit; float q = dot(l, l);
-    c = a * (lampL * 5.0 * saturate(dot(n, l) / sqrt(q)) / (q + 0.6) + lampL * 0.35 + day * exp(-hit.z * 0.45));
-    vec3 m = bulb - o - d * dot(bulb - o, d); c += lampL * 9.0 * smoothstep(0.02, 0.0, dot(m, m)) * step(dot(bulb - o, d), t);
-  } else c = wallC * (lampL * 0.9 + day * 0.5);
-  vec3 clothC = mix(vec3(0.72, 0.7, 0.66), mix(vec3(0.5, 0.36, 0.22), vec3(0.4, 0.42, 0.45), r1), 1.0 - thin) * fold;
-  s.albedo = clothC * cloth * 0.75; s.glow = mix(c, clothC * lampL * 0.55, cloth); s.rough = 0.06; s.metal = 0.0; s.model = MODEL_GLASS;
+  return shade;
 }
 `;
 
 // ---- pieces ----
 const PIECES = `
 uniform highp sampler2DArray tFacA, tFacB;                         // normal right and up, height, openness | shares of trim, frame, glass, special
-uniform highp sampler2D tOpen;                                     // row = piece: [middle, sill, width, height] of the hole, [rise, depth, cell width, cell height], [special material, holes, 0, 0], second hole
+uniform highp sampler2D tOpen;                                     // row = piece: [middle, sill, width, height] of the hole, [rise, depth, cell width, cell height], [special material (+ 16: with shutters), holes, rise of the second hole, how far the relief stands out], second hole
 float hole(vec2 p, vec4 o, float rise) {                           // distance in metres to the edge of the hole, positive inside
   float x = abs(p.x - o.x), hw = o.z * 0.5, top = o.y + o.w - rise + (rise > 0.0 ? rise * sqrt(max(0.0, 1.0 - sq(x / hw))) : 0.0);
   return min(hw - x, min(p.y - o.y, top - p.y));
 }
 `;
 
+// Which layer and colour a part of the masonry has.  yard: wall of a courtyard; y: height above floor 0
+const COAT = `
+bool isBrick(int k) { return k == MAT_BRICK_RED || k == MAT_BRICK_OLD || k == MAT_BRICK_YELLOW; }
+void coat(House h, bool trim, bool yard, float y, out int k, out vec3 tint) {
+  if (yard) { float t = hashU(h.seed + 41u); k = isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_ROUGH : h.plaster; tint = mix(h.wall, t < 0.4 ? ${colour('#c9b98c')} : t < 0.7 ? ${colour('#bdb3a2')} : ${colour('#aaa69e')}, 0.65); if (trim) tint = mix(tint, trimTint(h), 0.4); return; }
+  bool low = y < h.low; k = low ? h.baseMat : h.plaster; tint = low ? h.base : h.wall;
+  if (trim) { k = isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_SMOOTH : h.plaster; tint = trimTint(h); }
+}
+`;
+
 const VARY = (dir) => `
-${dir} vec3 vP; ${dir} vec2 vWall; flat ${dir} vec4 vInfo; flat ${dir} vec3 vN; flat ${dir} float vLayer; flat ${dir} uvec4 vA, vB, vC, vD; flat ${dir} uvec4 vGrid; flat ${dir} float vNear;`;
+${dir} vec3 vP; ${dir} vec2 vWall; flat ${dir} vec4 vInfo; flat ${dir} vec3 vN; flat ${dir} float vLayer; flat ${dir} uvec4 vA, vB, vC, vD; flat ${dir} uvec4 vGrid; flat ${dir} vec2 vRun; flat ${dir} uint vEnds; flat ${dir} float vNear;`;
 
 const PLACE = `
 uniform vec3 uOrigin;                                              // centre of the region minus the origin of the view
@@ -106,14 +58,14 @@ uvec4 building(uint i, int k) { return texelFetch(tBuildings, ivec2(int(i & 255u
 `;
 
 // ---- walls ----
-export const WALL_ATTRIBS = { aPos: 0, aYB: 1, aUL: 2, aN: 3, aTB: 4, aField: 5, aGrid: 6 };
+export const WALL_ATTRIBS = { aPos: 0, aYB: 1, aUL: 2, aN: 3, aTB: 4, aField: 5, aGrid: 6, aRun: 7 };
 export const WALL_LAYOUT = (gl) => [
   { loc: 0, size: 2, type: gl.SHORT }, { loc: 1, size: 2, type: gl.UNSIGNED_SHORT, offset: 4, integer: true }, { loc: 2, size: 2, type: gl.UNSIGNED_SHORT, offset: 8 }, { loc: 3, size: 4, type: gl.BYTE, offset: 12, integer: true },
-  { loc: 4, size: 2, type: gl.UNSIGNED_SHORT, offset: 16, integer: true }, { loc: 5, size: 1, type: gl.UNSIGNED_INT, offset: 20, integer: true }, { loc: 6, size: 2, type: gl.UNSIGNED_SHORT, offset: 24, integer: true }];
+  { loc: 4, size: 2, type: gl.UNSIGNED_SHORT, offset: 16, integer: true }, { loc: 5, size: 1, type: gl.UNSIGNED_INT, offset: 20, integer: true }, { loc: 6, size: 2, type: gl.UNSIGNED_SHORT, offset: 24, integer: true }, { loc: 7, size: 2, type: gl.UNSIGNED_SHORT, offset: 28, integer: true }];
 
 export const WALL_VS = `${COMMON}${PLACE}
 uniform highp usampler2D tNear;                                    // x: block of the region, y: layer; 1 = its walls have real holes now
-in vec2 aPos; in uvec2 aYB; in vec2 aUL; in ivec4 aN; in uvec2 aTB; in uint aField; in uvec2 aGrid;
+in vec2 aPos; in uvec2 aYB; in vec2 aUL; in ivec4 aN; in uvec2 aTB; in uint aField; in uvec2 aGrid; in uvec2 aRun;
 #if !defined(DEPTH_ONLY) || defined(CUT)
 ${VARY('out')}
 #endif
@@ -124,7 +76,7 @@ void main() {
   vA = building(aYB.y, 0); vB = building(aYB.y, 1); vC = building(aYB.y, 2); vD = building(aYB.y, 3);
   float g = float(vA.x & 65535u) * 0.01;
   vP = p; vWall = vec2(aUL.x * 0.01, p.y - g); vInfo = vec4(aUL.y * 0.01, float(aTB.x) * 0.01 - g, float(aTB.y) * 0.01 - g, float(aN.z));
-  vN = normalize(vec3(float(aN.x), 0.0, float(aN.y))); vLayer = uLayer; vGrid = uvec4(aField & 0xffffffu, aField >> 24u, aGrid.x & 255u, aGrid.x >> 8u);
+  vN = normalize(vec3(float(aN.x), 0.0, float(aN.y))); vLayer = uLayer; vGrid = uvec4(aField & 0xffffffu, aField >> 24u, aGrid.x & 255u, aGrid.x >> 8u); vRun = vec2(float(aRun.x) * 0.01, 0.0); vEnds = aRun.y & 255u;
   vNear = float(texelFetch(tNear, ivec2(int(aGrid.y), int(uLayer)), 0).r);
 #endif
 }`;
@@ -145,7 +97,7 @@ vec2 inPiece(Field q, vec4 info, vec2 k) { return vec2((q.f.x - 0.5) * q.w / k.x
 `;
 
 // Depth only, with the holes that the near mesh fills.
-export const WALL_CUT_FS = `${COMMON}${GBUFFER_OUT}${HOUSE}${PIECES}${VARY('in')}${FIELD}
+export const wallCutFs = (index) => `${COMMON}${GBUFFER_OUT}${HOUSE(index)}${PIECES}${VARY('in')}${FIELD}
 void main() {
   if (vNear < 0.5) return;
   House h = house(vA, vB, vC, vD); Field q = field(h, vWall.x, vWall.y);
@@ -153,26 +105,35 @@ void main() {
     if (hole(p, o, e.x) > 0.0 || (m.y > 1.5 && hole(p, texelFetch(tOpen, ivec2(3, q.piece), 0), m.z) > 0.0)) discard; }
 }`;
 
-export const WALL_FS = `${COMMON}${GBUFFER_OUT}${HOUSE}${SURFACES}${PANE}${PIECES}${PROFILES_GLSL}${VARY('in')}${FIELD}
+export const wallFs = (index, materials) => `${COMMON}${GBUFFER_OUT}${surfaces(index, materials)}${PANE}${PIECES}${RELIEF_SHADOW}${SHUTTERS}${SHUTTER_SKIN}${PROFILES_GLSL}${BANDS}${COAT}${VARY('in')}${FIELD}
 uniform vec3 uOrigin; uniform highp sampler2DArray tSkyVis;
-float under(float below, float out_, vec3 l) { return below > 0.0 && l.z > 0.02 && l.y > 0.0 ? step(below, out_ * l.y / l.z) : 0.0; }   // shadow of a ledge that is "below" metres higher
+void put(Surface s, vec3 N, float v, float top) {
+  s.ao *= mix(0.78, 1.0, smoothstep(0.0, 1.4, v - vInfo.z)); s.sky = mix(texture(tSkyVis, vec3((vP.xz + N.xz * 3.0) / 1024.0 + 0.5, vLayer)).r, 1.0, smoothstep(0.0, 1.0, saturate(v / max(top, 3.0)))); writeSurface(s);
+}
 void main() {
   Surface s = surface(); House h = house(vA, vB, vC, vD);
-  float u = vWall.x, v = vWall.y, top = vInfo.y; int kind = int(vInfo.w + 0.5);
-  vec3 N = vN, T = vec3(N.z, 0.0, -N.x), d = normalize(vP + uOrigin), dt = vec3(dot(d, T), d.y, max(-dot(d, N), 0.02)), lt = vec3(dot(uSunDir.xyz, T), uSunDir.y, dot(uSunDir.xyz, N));
-  vec2 cu = vec2(u, v), gx = dFdx(cu), gy = dFdy(cu); float px = max(length(gx), length(gy)), pxMin = min(length(gx), length(gy));
-  Field q = field(h, u, v);
-  vec3 nt = vec3(0.0, 0.0, 1.0); vec4 share = vec4(0.0); float height = 0.0, open = 1.0, shade = 0.0, shelter = 0.0; bool glass = false; vec2 paneAt = vec2(0.0); int special = M_IRON;
-  s.albedo = q.j == 0 && kind == 0 ? h.base : h.wall;
+  float u = vWall.x, v = vWall.y, top = vInfo.y; int kind = int(vInfo.w + 0.5); bool yard = kind == ${KIND.yard}, blank = kind == ${KIND.fire}, front = !yard && !blank;
+  vec3 N = vN, T = vec3(N.z, 0.0, -N.x), U = vec3(0.0, 1.0, 0.0), d = normalize(vP + uOrigin), dt = vec3(dot(d, T), d.y, max(-dot(d, N), 0.02)), lt = vec3(dot(uSunDir.xyz, T), uSunDir.y, dot(uSunDir.xyz, N));
+  vec2 cu = vec2(u, v), gx = dFdx(cu), gy = dFdy(cu); float pxMax = max(length(gx), length(gy)), pxMin = min(length(gx), length(gy)), px = pxMax, pxs = sqrt(max(pxMin, 0.2 * pxMax) * pxMax);
+  vec2 g0 = gentle(gx, gy), g1 = gentle(gy, gx); Spot spot = Spot(vec2(vRun.x + u, v), vec2(vRun.x + u, v), g0, g1, pxs, T, U, 0.0, 0.0, 0.0); s.normal = N;
+  if (blank && !ownBlankWalls(h)) { partyWall(s, h, spot, u, vInfo.x, top); put(s, N, v, top); return; }
+
+  // ---- the piece in this field ----
+  Field q = field(h, u, v); uint seed = (h.seed * 31u + uint(max(q.i, 0)) * 1009u + uint(max(q.j, 0)) * 9176u) & 65535u;
+  vec3 nt = vec3(0.0, 0.0, 1.0); vec4 share = vec4(0.0); float height = 0.0, open = 1.0, shade = 0.0, shelter = 0.0, loose = 0.0; bool glass = false; Pane pn; int special = M_IRON, what = q.piece > 0 && q.piece == h.shop ? P_SHOP : yard && q.j > 0 && uint(q.i) == h.seed % uint(max(q.axes, 1)) ? P_STAIRS : P_ROOM; vec4 mainHole = vec4(0.0, 9.0, 0.0, 0.0); Shutter blind = Shutter(0.0, vec3(0.0)); float slatAt = -1.0; vec2 slatEdge = vec2(0.0); bool window = false;
   if (q.piece > 0) {
-    vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); special = int(m.x);
+    vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); special = int(m.x) & 15; window = (int(m.x) & ${WINDOW}) != 0; mainHole = o;
     vec2 k = stretch(q, e), p = inPiece(q, e, k), sc = vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)); float rise = e.x, depth = e.y;
     if (m.y > 1.5) { vec4 o2 = texelFetch(tOpen, ivec2(3, q.piece), 0); if (abs(p.x - o2.x) < abs(p.x - o.x)) { o = o2; rise = m.z; } }
     float in0 = hole(p, o, rise); vec2 at = p; int side = 0;
 #ifdef CUT
     if (vNear > 0.5 && in0 > 0.0) discard;
 #endif
-    if (in0 > 0.0 && px < 0.3) {                                   // the window lies behind the wall: follow the ray to its plane or to the side of the hole
+    if (in0 > 0.0 && window && o.w > 0.7 && px < 0.4) {            // a shutter hangs in front of the joinery
+      blind = shutter(h, seed); vec2 c = p + (px < 0.3 ? dt.xy / dt.z / k * SHUTTER_AT : vec2(0.0)); float y = (c.y - o.y) / o.w - (1.0 - blind.down);
+      if (blind.down > 0.0 && y > 0.0 && hole(c, o, rise) > 0.0) { slatAt = y * o.w * k.y; slatEdge = vec2(o.z * 0.5 - abs(c.x - o.x), o.y + o.w - c.y) * k; shade = lt.z > 0.0 ? smoothstep(0.02 + px, -0.02 - px * 0.2, hole(c + lt.xy / max(lt.z, 0.03) * SHUTTER_AT / k, o, rise)) : 1.0; open = 0.85; }
+    }
+    if (slatAt < 0.0 && in0 > 0.0 && px < 0.3) {                   // the window lies behind the wall: follow the ray to its plane or to the side of the hole
       vec2 sl = dt.xy / dt.z / k, b = p + sl * depth;
       if (hole(b, o, rise) <= 0.0) {
         float hw = o.z * 0.5, tx = sl.x > 0.0 ? (o.x + hw - p.x) / sl.x : sl.x < 0.0 ? (o.x - hw - p.x) / sl.x : 1e3, ty = sl.y > 0.0 ? (o.y + o.w - rise * 0.5 - p.y) / sl.y : sl.y < 0.0 ? (o.y - p.y) / sl.y : 1e3, t = clamp(min(tx, ty), 0.0, depth);
@@ -180,87 +141,138 @@ void main() {
         vec2 sp = at + lt.xy / max(lt.z, 0.03) * t / k; shade = lt.z > 0.0 && hole(sp, o, rise) > -0.02 ? 0.0 : 1.0;
       } else { at = b; vec2 sp = b + lt.xy / max(lt.z, 0.03) * depth / k; shade = lt.z > 0.0 ? smoothstep(0.02 + px, -0.02 - px * 0.2, hole(sp, o, rise)) : 1.0; }
     }
-    if (side == 0) {
-      vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, gx * sc, gy * sc); share = textureGrad(tFacB, uv, gx * sc, gy * sc);
+    if (side > 0) {                                                // the sides have the colour of the surround, if there is one
+      vec2 e_ = side == 1 ? vec2(o.x + sign(at.x - o.x) * (o.z * 0.5 + 0.05), at.y) : vec2(at.x, at.y > o.y + 0.5 * o.w ? o.y + o.w + 0.05 : o.y - 0.03);
+      share.r = step(0.5, textureLod(tFacB, vec3(e_.x / e.z + 0.5, e_.y / e.w, float(q.piece)), 1.0).r);
+    } else if (slatAt < 0.0) {
+      vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, g0 * sc, g1 * sc); share = textureGrad(tFacB, uv, g0 * sc, g1 * sc);
       nt.xy = A.xy * 2.0 - 1.0; nt.z = sqrt(max(0.05, 1.0 - dot(nt.xy, nt.xy))); height = A.z * 2.0 - 0.5; open = A.a;
-      if (in0 <= 0.0 && lt.z > 0.02 && px < 0.35) {                // shadows of ledges and balconies, a few steps through the relief towards the sun
-        vec2 st = lt.xy / lt.z * vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w));
-        for (int i = 0; i < 4; i++) { float up = float[](0.07, 0.22, 0.5, 0.95)[i]; if (up <= height) continue; vec2 z = uv.xy + st * (up - max(height, 0.0)); if (abs(z.x - 0.5) > 0.5 || z.y > 1.0) break; shade = max(shade, smoothstep(up - 0.08, up + 0.03, textureLod(tFacA, vec3(z, uv.z), log2(max(px * 85.0, 1.0))).z * 2.0 - 0.5)); }
+      if (in0 <= 0.0) {
+        float over = textureLod(tFacA, vec3(uv.x, uv.y + 0.11, uv.z), 3.3).z * 2.0 - 0.5, base = max(height, 0.0);     // what stands out above: rain does not reach the wall below it
+        if (lt.z > 0.02 && px < 0.35) shade = reliefShadow(uv, lt.xy / lt.z * vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)), base, over, m.w, px);
+        float far = smoothstep(0.2, 0.4, px); if (far > 0.0 && lt.z > 0.02) shade = mix(shade, saturate(3.5 * base * max(lt.y, 0.0) / max(lt.z, 0.2)), far);          // too small for single shadows: their mean, from the mean height of the relief
+        over -= base;
+        shelter = saturate(4.0 * over); loose = 0.6 * shelter;
       }
-      shelter = saturate(textureLod(tFacA, vec3(uv.x, uv.y + 0.07, uv.z), 3.0).z * 2.0 - 0.5 - height) * 2.5;
-      if (share.b > 0.5) { glass = true; paneAt = vec2((at.x / e.z + 0.5) * q.w, at.y * k.y); }
+      if (share.b > 0.5) { glass = true; pn = Pane(vec2((at.x / e.z + 0.5) * q.w, at.y * k.y), vec2(q.w, q.h), vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw * k, dt, px, pcg(seed), what); }
     }
   }
-  float wallShare = 1.0 - saturate(dot(share, vec4(1.0)));
+  float wallShare = 1.0 - saturate(dot(share, vec4(1.0))), flat_ = wallShare * step(-0.02, height);
+
   // ---- bands along the wall ----
-  bool eave = abs(top - h.eave) < 0.4; float small = kind == 1 ? 0.5 : 1.0, ch = eave && kind != 2 ? h.cornice * small : 0.0, co = ch * CORNICE_OUT[clamp(h.corniceKind, 0, ${5 - 1})], t = v - (top - ch);
-  float trim = 0.0;
+  Band b = Band(vec2(0.0), 0.0, 0.0, 0.0, 0.0, 1.0); int e0 = int(vEnds & 3u), e1 = int((vEnds >> 2u) & 3u); float len = vInfo.x, pale = 0.0;
+  bool eave = abs(top - h.eave) < 0.4; float ch = eave && !blank ? h.cornice * (yard ? 0.5 : 1.0) : 0.0, co = ch * CORNICE_OUT[clamp(h.corniceKind, 0, 4)], t = v - (top - ch), last = h.groundH + max(h.levels - 1.0, 0.0) * h.floorH;
+  if (t < 0.0) {
+    if (front && h.rustic > 0 && h.rustic < 4 && v > 0.0 && v < h.low) {       // ground floor of cut stone (or plaster made to look like it)
+      float rows = max(1.0, floor(q.h / (h.rustic == 3 ? 0.5 : 0.45) + 0.5));
+      stones(b, vec2(spot.p.x, v - q.y0), q.h / rows, h.rustic == 1 ? 0.0 : h.rustic == 2 ? 0.95 : 0.9, h.rustic == 3 ? 0.05 : 0.04, h.rustic == 3 ? 0.08 : 0.03, h.rustic == 3 ? 0.55 : 0.0, pxs, lt, flat_);
+    }
+    if (front && h.rustic == 4) stones(b, vec2(spot.p.x, v - q.y0), q.h / floor(q.h / 0.36 + 0.5), 0.85, 0.02, 0.015, 0.0, pxs, lt, flat_);
+    if (h.style == STYLE_PANEL && hashU(h.seed + 33u) < 0.55) {    // slabs as high as a storey and as wide as an axis; their joints are filled with a pale paste.  The other blocks got a coat of insulation and are smooth
+      float slab = q.axes > 0 ? q.w : 3.2, y = min(v - q.y0, q.y0 + q.h - v), x = (0.5 - abs(fract(q.f.x * q.w / slab) - 0.5)) * slab, g = max(line(y, 0.035, q.h, pxs), line(x, 0.035, slab, pxs)); pale = g; b.shade = max(b.shade, 0.3 * g); b.shelter += 0.5 * smoothstep(0.9, 0.0, q.y0 + q.h - v);
+      b.tone *= 1.0 + 0.14 * (hash12(vec2(q.i, q.j) + float(h.seed & 63u)) - 0.5);
+    }
+    if (front && h.quoins > 0) {
+      float from = h.rustic > 0 && h.rustic < 4 ? h.low : h.plinth, to = min(last, top - ch); if (h.levels < 1.5) to = top - ch;
+      if (e0 != ${END.inward} && e0 != ${END.on}) quoin(b, h.quoins, u, v, from, to, 1.0, pxs, lt); if (e1 != ${END.inward} && e1 != ${END.on}) quoin(b, h.quoins, len - u, v, from, to, -1.0, pxs, lt);
+    }
+    if (front && h.courses > 0) for (int c = 0; c < 2; c++) {
+      int lev = int(h.levels), j = c == 0 ? q.j : q.j + 1; if (j < 1 || j >= lev || !((h.courses & 2) != 0 || (j == 1 && (h.courses & 1) != 0) || (j == lev - 1 && lev > 2 && (h.courses & 4) != 0))) continue;
+      float y = v - (h.groundH + float(j - 1) * h.floorH), in_ = smoothstep(px, -px, abs(y) - COURSE_H * 0.5); b.trim = max(b.trim, in_); nt = mix(nt, vec3(0.0, y > 0.0 ? 0.45 : -0.4, 0.86), in_); b.hollow *= 1.0 - in_; b.slope *= 1.0 - in_;
+      b.shade = max(b.shade * (1.0 - in_), under(-y - COURSE_H * 0.3, COURSE_OUT, px, lt) * (1.0 - in_)); b.shelter = max(b.shelter, 0.8 * smoothstep(-0.7, -0.1, y) * step(y, 0.0) * (1.0 - in_));
+    }
+    if (front && eave && v > last && top - ch - last > 0.35 && h.corniceKind == 1) {         // frieze: a flat band at its foot, sunk panels above
+      float y = v - last, H = top - ch - last, w = q.axes > 0 ? q.w : 3.0, x = (abs(fract((u - float(vGrid.w) * 0.02) / w) - 0.5)) * w, foot = smoothstep(px, -px, abs(y - 0.09) - 0.07);
+      b.trim = max(b.trim, foot); b.shade = max(b.shade, 0.7 * under(0.02 - y, 0.05, px, lt)); vec2 e = vec2(0.5 * w - 0.22 - x, min(y - 0.28, H - 0.12 - y)); float edge = min(e.x, e.y), in_ = smoothstep(-px, px, edge);
+      b.hollow = max(b.hollow, 0.35 * in_ * smoothstep(0.05 + px, 0.0, edge)); b.shade = max(b.shade, in_ * step(0.03, lt.z) * smoothstep(px, -px, H - 0.12 - y - 0.05 * lt.y / max(lt.z, 0.03))); b.trim = max(b.trim, 0.6 * (1.0 - in_));
+    }
+  }
   if (ch > 0.0) {
-    float in_ = smoothstep(-px, px, t); trim = in_; float f = saturate(t / ch); nt = mix(nt, normalize(vec3(0.0, f < 0.4 ? -0.35 : f > 0.85 ? 0.5 : -0.1, 1.0)), in_); open = mix(open, f < 0.45 ? 0.55 : 0.9, in_);
-    shade = max(shade, under(-t, co, lt)); shelter = max(shelter, smoothstep(-0.9, 0.0, t) * 0.5);
+    float in_ = smoothstep(-px, px, t), f = saturate(t / ch), gaps = h.corniceKind == 1 && !yard ? between(f, u, pxs, ch) : 0.0; b.trim = max(b.trim * (1.0 - in_), in_); nt = mix(nt, normalize(vec3(0.0, f < BRACKET_TO ? -0.35 : f > 0.9 ? 0.4 : -0.05, 1.0)), in_);
+    open = mix(open, f < BRACKET_TO ? 0.55 - 0.3 * gaps : 0.9, in_); b.hollow = mix(b.hollow, gaps, in_); b.shade = mix(max(b.shade, under(-t, co, px, lt)), f < BRACKET_TO ? step(0.02, lt.z) * smoothstep(0.0, 0.3, lt.y) * (0.6 + 0.4 * gaps) : 0.0, in_);
+    b.shelter = max(b.shelter, smoothstep(-1.5, 0.0, t) * (1.0 - in_)); loose += 0.8 * smoothstep(-1.2, 0.0, t);
   }
-  if (kind != 1 && kind != 2 && h.courses > 0) for (int c = 0; c < 2; c++) {
-    int lev = int(h.levels), j = c == 0 ? q.j : q.j + 1; if (j < 1 || j >= lev || !((h.courses & 2) != 0 || (j == 1 && (h.courses & 1) != 0) || (j == lev - 1 && lev > 2 && (h.courses & 4) != 0))) continue;
-    float b = v - (h.groundH + float(j - 1) * h.floorH), in_ = smoothstep(px, -px, abs(b) - COURSE_H * 0.5); trim = max(trim, in_); nt = mix(nt, vec3(0.0, sign(b) * 0.35, 0.94), in_); shade = max(shade, under(-b - COURSE_H * 0.1, COURSE_OUT, lt) * (1.0 - in_));
+  if (yard && (h.flags & FLAG_GALLERY) != 0u) for (int c = 0; c < 2; c++) {                  // access galleries: dark and sooty below the slabs, slabs seen from afar
+    int j = q.j + c; if (j < 1 || j >= int(h.levels)) continue; float y = v - (h.groundH + float(j - 1) * h.floorH), low = smoothstep(-1.4, -0.1, y) * step(y, 0.0); b.shelter = max(b.shelter, 0.7 * low); if (vNear > 0.5) continue;
+    b.shade = max(b.shade, under(-y - GALLERY_THICK, GALLERY_DEPTH, px, lt)); open *= mix(1.0, 0.45, low); b.trim = max(b.trim, smoothstep(px, -px, abs(y + GALLERY_THICK * 0.5) - GALLERY_THICK * 0.5));
   }
-  if (kind == 1 && (h.flags & FLAG_GALLERY) != 0u && vNear < 0.5) for (int c = 0; c < 2; c++) {            // galleries seen from afar
-    int j = q.j + c; if (j < 1 || j >= int(h.levels)) continue; float b = v - (h.groundH + float(j - 1) * h.floorH); shade = max(shade, under(-b - GALLERY_THICK, GALLERY_DEPTH, lt)); open *= mix(1.0, 0.45, smoothstep(-1.2, -0.1, b) * step(b, 0.0));
-    float slab = smoothstep(px, -px, abs(b + GALLERY_THICK * 0.5) - GALLERY_THICK * 0.5); trim = max(trim, slab);
+  float pl = yard ? 0.0 : h.plinth, foot = smoothstep(px, -px, v - pl) * wallShare; int k; vec3 tint;
+  coat(h, max(b.trim, share.r) > 0.5, yard, v, k, tint);
+  if (foot > 0.0) {                                                // base: rough stone with a bevel on top, windows of the cellar
+    b.trim *= 1.0 - foot; b.shade *= 1.0 - foot; b.hollow *= 1.0 - foot; b.slope = mix(b.slope, vec2(0.0, 0.7 * smoothstep(0.05 + px, 0.0, pl - v) * smoothstep(0.06, 0.02, px)), foot); tint = mix(tint, mix(h.base, ${colour('#8d8780')}, 0.5) * 0.8, foot); if (foot > 0.5) k = MAT_LIMESTONE_ROUGH;
+    if (pl > 0.55 && q.axes > 0 && q.i >= 0 && q.i < q.axes && (uint(q.i) + h.seed) % 3u != 0u && mainHole.y > 0.4 && px < 0.4) { float iron, dark = cellar((q.f.x - 0.5) * q.w, v, pl, pxs, iron); tint = mix(tint, mix(vec3(0.012), vec3(0.05), iron), dark); b.hollow = max(b.hollow, dark * 0.5); }
   }
-  if (h.rustic > 0.0 && kind != 1 && kind != 2 && q.j >= 0 && float(q.j) < h.rustic && ch * step(0.0, t) == 0.0 && height > -0.02) {      // courses of cut stone, grooves of 3 cm
-    float rows = max(1.0, floor(q.h / 0.42)), rh = q.h / rows, y = (v - q.y0) / rh, row = floor(y), fy = (y - row) * rh, gy_ = min(fy, rh - fy), l = 1.05, x = u / l + 0.5 * mod(row, 2.0), fx = (x - floor(x)) * l, gx_ = min(fx, l - fx), g = min(gy_, gx_);
-    float groove = smoothstep(0.02 + px, 0.02 - px * 0.5, g) * saturate(1.2 - px * 12.0) * wallShare; s.albedo *= 1.0 - 0.45 * groove; open *= 1.0 - 0.4 * groove; if (px < 0.03) nt.xy += wallShare * smoothstep(0.045, 0.02, g) * (gy_ < gx_ ? vec2(0.0, fy < rh * 0.5 ? -0.7 : 0.7) : vec2(fx < l * 0.5 ? -0.7 : 0.7, 0.0));
-    s.albedo *= 0.94 + 0.12 * hash12(vec2(floor(x), row) + float(h.seed & 63u));
-  }
-  float pl = kind == 1 || kind == 2 ? 0.0 : h.plinth; s.albedo = mix(s.albedo, h.base * 0.75, smoothstep(px, -px, v - pl) * wallShare);
+  tint = mix(tint, ${colour('#c4beb0')}, 0.6 * pale);
+  if (share.r > 0.5 && nt.y > 0.6 && height > 0.03) tint = mix(tint, ZINC, 0.7);                                        // sheet metal and soot on top of hoods and sills
+  shade = max(shade, b.shade); spot.shelter = saturate(max(shelter, b.shelter)); spot.hollow = saturate(max(b.hollow, 0.9 - open)); spot.loose = loose; open *= 1.0 - 0.5 * b.hollow;
+
   // ---- colours ----
-  vec3 wallC = s.albedo; uint seed = uint(h.seed) * 31u + uint(max(q.i, 0)) * 1009u + uint(max(q.j, 0)) * 9176u; seed &= 65535u;
-  s.albedo = wallC * wallShare + h.trim * share.r + h.frame * share.g + materialColour(special, h, seed) * share.a + vec3(0.03) * share.b; s.albedo = mix(s.albedo, h.trim, trim); if (trim > 0.5) glass = false;
-  nt = normalize(vec3(nt.xy, max(nt.z, 0.05))); s.normal = normalize(T * nt.x + vec3(0.0, nt.y, 0.0) + N * nt.z);
-  if (glass) {
-    pane(s, Pane(paneAt, vec2(q.w, q.h), dt, px, pcg(seed), h.curtain, h.lit)); s.normal = normalize(N + 0.012 * (hash22(vec2(q.i, q.j) + float(h.seed)).x - 0.5) * T);
-  } else { render(s, h, cu, shelter, pxMin, T); s.rough = mix(s.rough, 0.45, share.g); }
-  s.ao = open * mix(0.78, 1.0, smoothstep(0.0, 1.4, v - vInfo.z)); s.extra = shade;
-  s.sky = mix(texture(tSkyVis, vec3((vP.xz + N.xz * 3.0) / 1024.0 + 0.5, vLayer)).r, 1.0, smoothstep(0.0, 1.0, saturate(v / max(top, 3.0))));
-  writeSurface(s);
+  nt = normalize(vec3(nt.xy + b.slope, max(nt.z, 0.05))); s.normal = normalize(T * nt.x + U * nt.y + N * nt.z); s.ao = open; s.extra = shade;
+  if (b.trim > 0.5) glass = false;
+  if (slatAt >= 0.0) { s.normal = N; shutterSkin(s, h, blind, slatAt, slatEdge, frameTint(h, seed), px, U); }
+  else if (glass) { s.normal = N; pane(s, h, pn, T); }
+  else if (share.g > 0.5 || share.a > 0.5) finish(s, h, share.g > 0.5 ? M_FRAME : special, seed, spot);
+  else {
+    vec3 mean = tint * (max(b.trim, share.r) > 0.5 ? 1.0 : wallShare + share.r) ; mean = mix(mean, trimTint(h), max(b.trim, share.r) > 0.5 ? 0.0 : saturate(max(b.trim, share.r))); float cloth = window ? shutterShare(h) * SHUTTER_MEAN : 0.0; mean += mix(h.frame, shutterMean(h), cloth) * share.g + look(special, h, seed).tint * share.a + mix(vec3(paneMean(h, what)), shutterMean(h), cloth) * share.b;
+    skin(s, h, k, mean * b.tone, spot); if (share.b > 0.02 && uNight.z > 0.0) s.glow = lampIn(h, pcg(seed), what) * 0.45 * share.b; if (kind != ${KIND.yard} && wallShare > 0.5 && height < 0.04) graffiti(s, h, cu, pxs, len);
+  }
+  s.extra = max(s.extra, shade); put(s, N, v, top);
 }`;
 
 // ---- near mesh ----
 export const NEAR_ATTRIBS = { aPos: 0, aHM: 1, aOct: 2, aLO: 3, aUv: 4, aSeed: 5 };
 export const NEAR_LAYOUT = (gl) => [
   { loc: 0, size: 3, type: gl.SHORT }, { loc: 1, size: 1, type: gl.UNSIGNED_SHORT, offset: 6, integer: true }, { loc: 2, size: 2, type: gl.BYTE, offset: 8 }, { loc: 3, size: 2, type: gl.UNSIGNED_BYTE, offset: 10, integer: true },
-  { loc: 4, size: 2, type: gl.UNSIGNED_SHORT, offset: 12, normalized: true }, { loc: 5, size: 1, type: gl.UNSIGNED_SHORT, offset: 16, integer: true }];
-export const NEAR_VS = `${COMMON}${PLACE}
+  { loc: 4, size: 2, type: gl.UNSIGNED_SHORT, offset: 12, normalized: true }, { loc: 5, size: 2, type: gl.UNSIGNED_SHORT, offset: 16, integer: true }];
+export const nearVs = (index) => `${COMMON}${PLACE}${HOUSE(index)}${SHUTTERS}
+#define M_SHUTTER ${MAT.shutter}
 uniform vec3 uBlock;                                               // middle of the block relative to the middle of the region, height of its zero level
-in vec3 aPos; in uint aHM; in vec2 aOct; in uvec2 aLO; in vec2 aUv; in uint aSeed;
-out vec3 vP; out vec3 vNrm; out vec3 vBar; out vec2 vUv; flat out uvec4 vA, vB, vC, vD; flat out ivec3 vWhat; flat out uint vSeed; out float vOpen; flat out float vLayer;
+in vec3 aPos; in uint aHM; in vec2 aOct; in uvec2 aLO; in vec2 aUv; in uvec2 aSeed;
+out vec3 vP; out vec3 vNrm; out vec3 vBar; out vec2 vUv; flat out uvec4 vA, vB, vC, vD; flat out ivec3 vWhat; flat out uint vSeed; out float vOpen; out float vAlong; flat out float vLayer;
 void main() {
-  vec3 p = aPos * ${NEAR_UNIT} + uBlock; gl_Position = vVP * vec4(p + uOrigin, 1.0); vWhat = ivec3(int(aHM >> 12u), int(aLO.x), 0); vOpen = float(aLO.y) / 255.0;
+  vec3 p = aPos * ${NEAR_UNIT} + uBlock; uint b = aHM & 4095u;
+  if (int(aHM >> 12u) == M_SHUTTER) {                              // the lower edge hangs as high as this window has it; without a shutter the sheet has no area
+#ifdef DEPTH_ONLY
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;                // its shadow would only fall on the window behind it
+#endif
+    p.y += (1.0 - aUv.y) * aUv.x * SHUTTER_TALLEST * (1.0 - shutter(house(building(b, 0), building(b, 1), building(b, 2), building(b, 3)), aSeed.x).down);
+  }
+  gl_Position = vVP * vec4(p + uOrigin, 1.0); vWhat = ivec3(int(aHM >> 12u), int(aLO.x), 0); vOpen = float(aLO.y) / 255.0;
   vec3 n = vec3(aOct.x, 127.0 - abs(aOct.x) - abs(aOct.y), aOct.y); float t = max(-n.y, 0.0); n.x += n.x >= 0.0 ? -t : t; n.z += n.z >= 0.0 ? -t : t; n = normalize(n);
   vBar = vec3(dot(p.xz, vec2(abs(n.z), n.x * sign(n.z + 1e-4) * -1.0)), vOpen, aUv.x * 255.0);          // the same number on both sides of a panel
 #ifndef DEPTH_ONLY
-  uint b = aHM & 4095u; vA = building(b, 0); vB = building(b, 1); vC = building(b, 2); vD = building(b, 3); vP = p; vSeed = aSeed; vLayer = uLayer; vNrm = n; vUv = aUv;
+  vA = building(b, 0); vB = building(b, 1); vC = building(b, 2); vD = building(b, 3); vP = p; vSeed = aSeed.x; vAlong = float(aSeed.y) * 0.01; vLayer = uLayer; vNrm = n; vUv = aUv;
 #endif
 }`;
 export const NEAR_DEPTH_FS = `${RAILINGS_GLSL}
 in vec3 vBar; flat in ivec3 vWhat;
 void main() { if (vWhat.x == 9 && railing(vBar.xy, int(vBar.z + 0.5), fwidth(vBar.x)) < 0.4) discard; }`;
-export const NEAR_FS = `${COMMON}${GBUFFER_OUT}${HOUSE}${SURFACES}${PANE}${PIECES}${RAILINGS_GLSL}
-in vec3 vP; in vec3 vNrm; in vec3 vBar; in vec2 vUv; flat in uvec4 vA, vB, vC, vD; flat in ivec3 vWhat; flat in uint vSeed; in float vOpen; flat in float vLayer;
+export const nearFs = (index, materials) => `${COMMON}${GBUFFER_OUT}${surfaces(index, materials)}${PANE}${PIECES}${PROFILES_GLSL}${BANDS}${COAT}${RAILINGS_GLSL}${SHUTTERS}${SHUTTER_SKIN}
+#define M_YARD ${MAT.yard}
+#define M_SHUTTER ${MAT.shutter}
+in vec3 vP; in vec3 vNrm; in vec3 vBar; in vec2 vUv; flat in uvec4 vA, vB, vC, vD; flat in ivec3 vWhat; flat in uint vSeed; in float vOpen; in float vAlong; flat in float vLayer;
 uniform vec3 uOrigin; uniform highp sampler2DArray tSkyVis;
 void main() {
   Surface s = surface(); House h = house(vA, vB, vC, vD); int m = vWhat.x, piece = vWhat.y; vec3 n = normalize(vNrm), rel = vP + uOrigin; float px = max(fwidth(vP.y), length(fwidth(vP.xz))), y = vP.y - float(vA.x & 65535u) * 0.01;
   if (m == M_BARS && railing(vBar.xy, int(vBar.z + 0.5), px) < ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0))) discard;            // half covered pixels: the temporal filter averages them
-  vec3 f = abs(n.y) > 0.98 ? vec3(0.0, 0.0, 1.0) : normalize(vec3(n.x, 0.0, n.z)), T = vec3(f.z, 0.0, -f.x);
-  if (m == M_GLASS) {
-    vec4 e = texelFetch(tOpen, ivec2(1, piece), 0); vec3 d = normalize(rel); bool low = y < h.groundH;
-    pane(s, Pane(vUv * e.zw, e.zw, vec3(dot(d, T), d.y, max(-dot(d, f), 0.02)), px, pcg(vSeed), h.curtain, h.lit)); s.normal = f;
-  } else {
-    s.normal = n; s.albedo = m == M_WALL ? (y < h.groundH ? h.base : h.wall) : materialColour(m, h, vSeed);
-    if (piece > 0) { vec4 a = texture(tFacA, vec3(vUv, float(piece))); if (dot(n, f) > 0.9) { vec2 r = a.xy * 2.0 - 1.0; s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
-    if (m == M_WALL || m == M_TRIM || m == M_STONE) render(s, h, vec2(dot(vP, T), y), 0.35 * (1.0 - vOpen), px, T);
-    else { s.rough = m == M_IRON || m == M_BARS ? 0.5 : m == M_CLOTH ? 0.95 : 0.5; s.albedo *= 0.88 + 0.24 * vnoise(vec2(dot(vP, T), y) * vec2(9.0, 2.5)); }
+  vec3 f = abs(n.y) > 0.98 ? vec3(0.0, 0.0, 1.0) : normalize(vec3(n.x, 0.0, n.z)), T = vec3(f.z, 0.0, -f.x); vec2 p = vec2(vAlong, y);
+  if (m == M_SHUTTER) {
+    Shutter r = shutter(h, vSeed); float high = r.down * vUv.x * SHUTTER_TALLEST; s.normal = n; s.ao = 0.85;
+    shutterSkin(s, h, r, vUv.y * high, vec2((0.5 - abs(vOpen - 0.5)) * texelFetch(tOpen, ivec2(0, piece), 0).z, (1.0 - vUv.y) * high), frameTint(h, vSeed), px, vec3(0.0, 1.0, 0.0));
   }
-  s.ao = m == M_BARS ? 0.9 : vOpen; s.sky = mix(texture(tSkyVis, vec3((vP.xz + f.xz * 3.0) / 1024.0 + 0.5, vLayer)).r, 1.0, smoothstep(0.0, 1.0, saturate(y / max(h.eave, 3.0))));
+  else if (m == M_GLASS) {
+    vec4 o = texelFetch(tOpen, ivec2(0, piece), 0), e = texelFetch(tOpen, ivec2(1, piece), 0); vec3 d = normalize(rel); vec2 at = vec2((vUv.x - 0.5) * e.z, vUv.y * e.w); s.normal = f;
+    pane(s, h, Pane(vUv * e.zw, e.zw, vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw, vec3(dot(d, T), d.y, max(-dot(d, f), 0.02)), px, pcg(vSeed), piece == h.shop ? P_SHOP : P_ROOM), T);
+  } else {
+    s.normal = n; s.ao = m == M_BARS ? 0.9 : vOpen; bool lying = abs(n.y) > 0.7; vec3 R = lying ? vec3(1.0, 0.0, 0.0) : T; vec2 tex = lying ? vec2(vP.x, -vP.z) : p, dx = dFdx(tex), dy = dFdy(tex); Spot w = Spot(p, tex, gentle(dx, dy), gentle(dy, dx), px, R, normalize(cross(n, R)), 0.5 * (1.0 - vOpen) + 0.5 * smoothstep(-0.3, -0.8, n.y), 0.9 * (1.0 - vOpen) + 0.35 * smoothstep(0.5, 0.9, n.y), 0.0);
+    if (piece > 0) { vec4 a = texture(tFacA, vec3(vUv, float(piece))); if (dot(n, f) > 0.9) { vec2 r = a.xy * 2.0 - 1.0; s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
+    bool yard = m == M_YARD; if (m == M_WALL || m == M_TRIM || m == M_CORNICE || yard || m == M_STONE) {
+      int k; vec3 tint; coat(h, m == M_TRIM || m == M_CORNICE, yard, y, k, tint); if (m == M_STONE) { Look l = look(m, h, vSeed); k = l.k; tint = l.tint; }
+      if ((m == M_TRIM || m == M_CORNICE) && n.y > 0.75) tint = mix(tint, ZINC, 0.7);                                       // sheet metal on what lies in the rain
+      if (m == M_CORNICE) { float gaps = between(vUv.y, vAlong, px, h.cornice); w.hollow = max(w.hollow, gaps); s.ao *= 1.0 - 0.6 * gaps; s.extra = 0.8 * gaps; }
+      skin(s, h, k, tint, w);
+    } else finish(s, h, m, vSeed, w);
+  }
+  s.sky = mix(texture(tSkyVis, vec3((vP.xz + f.xz * 3.0) / 1024.0 + 0.5, vLayer)).r, 1.0, smoothstep(0.0, 1.0, saturate(y / max(h.eave, 3.0))));
   writeSurface(s);
 }`;
