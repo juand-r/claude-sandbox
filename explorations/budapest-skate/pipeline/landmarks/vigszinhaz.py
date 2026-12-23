@@ -17,7 +17,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from kit import Kit, export, rect, arched, segmental
+from kit import rect, arched, segmental
 from kit.kit import preview
 from landmarks import shared_group8 as s8
 
@@ -344,4 +344,4 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("vigszinhaz", build, e=E, n=N, front=FRONT, replaces=["w24054231"], rays=(56, 32, 24), info={"name": "Vígszínház", "name_en": "Comedy Theatre", "year": 1896, "architect": "Fellner and Helmer"})
+        s8.export("vigszinhaz", build, e=E, n=N, front=FRONT, replaces=["w24054231"], rays=(56, 32, 24), info={"name": "Vígszínház", "name_en": "Comedy Theatre", "year": 1896, "architect": "Fellner and Helmer"})

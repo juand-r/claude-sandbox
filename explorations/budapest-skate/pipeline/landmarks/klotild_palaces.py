@@ -39,6 +39,7 @@ def materials(k):
     k.material("rustic", "#b1a58f", pattern="rustic", size=(1.3, 0.46), line=0.03, vary=0.12, color2="#776d5c")
     k.material("tile", "#bfb08a", pattern="brick", size=(0.3, 0.1), line=0.012, vary=0.12, color2="#98895f", rough=0.55)
     k.material("trim", "#b8ac97", vary=0.12)
+    k.material("balusters", "#b8ac97", vary=0.1, **p6.BALUSTERS)
     k.material("trimdark", "#a2967f", vary=0.15)
     k.material("glass", "#26313a", rough=0.08, kind="window", pattern="panes", size=(0.75, 1.02), color2="#5b4436", line=0.09, lit=0.6)
     k.material("shop", "#141a1e", rough=0.06, kind="window", pattern="panes", size=(1.25, 1.9), color2="#40281f", line=0.08, lit=1.0)
@@ -52,13 +53,15 @@ def materials(k):
     k.material("lampglass", "#ffe2b0", rough=0.3, kind="light", lit=1.0)
 
 
-def finial(k, x, y, z, h=1.9):
-    """Post with a stone vase on the parapet."""
+def finial(k, x, y, z, h, w=0.72):
+    """Post of the parapet with a vase."""
+    if k.lod == 2:
+        return
     with k.use("trim"):
-        k.box(0.75, 0.7, 0.62 * h, x, y, z)
-        if k.lod < 2:
-            k.box(0.9, 0.85, 0.12, x, y, z + 0.62 * h, bottom=True)
-            k.lathe([(0.3, 0), (0.16, 0.18), (0.36, 0.5), (0.2, 0.72), (0.24, 0.8), (0.0, 1.25)], 7, x, y, z + 0.62 * h + 0.12, crease=60)
+        k.box(w, 0.6, 0.62 * h, x, y, z)
+        if not k.lod:
+            k.box(0.92, 0.85, 0.14, x, y, z + 0.62 * h, bottom=True)
+            k.lathe([(0.3, 0), (0.18, 0.2), (0.36, 0.55), (0.0, 1.25)], 5, x, y, z + 0.62 * h + 0.14, crease=80)
 
 
 def cap(k, x, z, w, d=0.35, big=False):
@@ -66,15 +69,13 @@ def cap(k, x, z, w, d=0.35, big=False):
     if k.lod == 2:
         return
     h = 0.95 if big else 0.6
-    t = np.linspace(-1, 1, k.seg(8, 4) + 1)
+    t = np.linspace(-1, 1, k.seg(4, 2) + 1)
     with k.use("trimdark"):
         p6.raised(k, [(x - w / 2, z), (x + w / 2, z), *[(x + w / 2 * q, z + 0.18 + h * (1 - abs(q) ** 2.2)) for q in t[::-1]]], d)
         if not k.lod:
             with k.use("trim"):
-                k.sphere(0.36 if big else 0.22, x, -d, z + 0.48 * h, 7, 1.15)
                 if big:
-                    for s in (-1, 1):
-                        p6.disc(k, 0.24, d + 0.1, x + s * (w / 2 - 0.25), z + 0.1, 8)
+                    k.box(0.45, 0.14, 0.66, x, -d - 0.05, z + 0.42 * h - 0.3, bottom=True)
 
 
 def hood(k, x, w):
@@ -84,26 +85,26 @@ def hood(k, x, w):
     a = w / 2 + 0.42
     with k.use("trim"):
         for s in (-1, 1):
-            k.box(0.62, 0.62, 0.45, x + s * a, -0.31, 15.45); k.column(3.0, 0.19, x + s * a, -0.36, 15.9, "ionic", n=7)
+            k.cylinder(0.2, 3.2, x + s * a, -0.36, 15.44, 6, top=False); k.box(0.52, 0.5, 0.28, x + s * a, -0.36, 18.62, bottom=True)
             k.box(0.7, 0.75, 0.42, x + s * a, -0.37, 18.9, bottom=True)
         k.box(2 * a + 1.3, 0.85, 0.42, x, -0.42, COURSE + 0.02, bottom=True)
         if not k.lod:
             for s in (-1, 1):
                 p6.bracket(k, 0.4, 0.75, 0.9, x + s * a, COURSE - 0.9)
-            k.sphere(0.5, x, 0, COURSE - 0.55, 7, 0.8)
         with k.at(x - a - 0.1, -0.62, 0):
             p6.rail(k, [(0, 0), (2 * a + 0.2, 0)], 0.95, COURSE + 0.44, step=0.42, w=0.2, posts=False)
-    t = np.linspace(-1, 1, k.seg(10, 4) + 1)
-    arch = [(x + (a + 0.55) * q, 19.3 + 1.45 * math.sqrt(max(0.0, 1 - (0.98 * q) ** 2))) for q in t]
-    inner = [(x + (a + 0.1) * q, 19.3 + 1.05 * math.sqrt(max(0.0, 1 - (0.98 * q) ** 2))) for q in t]
-    with k.use("trimdark"):
-        k.plate([*arch[::-1], *inner], 0.95, -0.95)
+    t = np.linspace(-1, 1, k.seg(8, 4) + 1)
+    out = [(x + (a + 0.55) * q, 19.3 + 1.45 * math.sqrt(max(0.0, 1 - (0.98 * q) ** 2))) for q in t]
+    inn = [(x + (a + 0.1) * q, 19.3 + 1.05 * math.sqrt(max(0.0, 1 - (0.98 * q) ** 2))) for q in t]
+    with k.use("trimdark"):                                        # curved roof: front, top, underside
+        for (a0, b0), (a1, b1), (c0, d0), (c1, d1) in zip(out[:-1], out[1:], inn[:-1], inn[1:]):
+            k.face([(c0, -0.95, d0), (c1, -0.95, d1), (a1, -0.95, b1), (a0, -0.95, b0)]); k.face([(a0, -0.95, b0), (a1, -0.95, b1), (a1, 0, b1 + 0.1), (a0, 0, b0 + 0.1)]); k.face([(c1, -0.95, d1), (c0, -0.95, d0), (c0, 0, d0), (c1, 0, d1)])
+        for s, (a0, b0), (c0, d0) in ((-1, out[0], inn[0]), (1, out[-1], inn[-1])):
+            k.face([(c0, 0, d0), (c0, -0.95, d0), (a0, -0.95, b0), (a0, 0, b0 + 0.1)][::s])
     with k.use("trim"):
-        p6.raised(k, [(x - a, 19.05), (x + a, 19.05), *inner[::-1]], 0.2)
+        k.face([(x - a, -0.12, 19.05), (x + a, -0.12, 19.05), *[(u, -0.12, v) for u, v in inn[::-1]]])
         if not k.lod:
-            k.sphere(0.52, x, -0.2, 19.65, 8, 1.0)
-            for s in (-1, 1):
-                k.sphere(0.24, x + s * 0.72, -0.2, 19.4, 6, 0.9)
+            k.box(0.75, 0.4, 0.95, x, -0.2, 19.2, bottom=True)
 
 
 def wave(k, x0, x1, posts):
@@ -111,7 +112,7 @@ def wave(k, x0, x1, posts):
     xs = [x0, *posts, x1]
     up = []
     for a, b in zip(xs[:-1], xs[1:]):
-        n = k.seg(6, 3)
+        n = k.seg(5, 3)
         up += [(a + (b - a) * i / n, TOP + 1.95 - 0.95 * math.sin(math.pi * i / n)) for i in range(n)]
     up.append((x1, TOP + 1.95))
     with k.use("tile"):
@@ -120,7 +121,7 @@ def wave(k, x0, x1, posts):
         with k.use("trimdark"):
             for a, b in zip(up[:-1], up[1:]):
                 k.face([(a[0], -0.1, a[1]), (b[0], -0.1, b[1]), (b[0], -0.1, b[1] + 0.2), (a[0], -0.1, a[1] + 0.2)]); k.face([(a[0], -0.1, a[1] + 0.2), (b[0], -0.1, b[1] + 0.2), (b[0], 0.5, b[1] + 0.2), (a[0], 0.5, a[1] + 0.2)])
-                k.face([(b[0], 0.5, b[1]), (a[0], 0.5, a[1]), (a[0], 0.5, a[1] + 0.2), (b[0], 0.5, b[1] + 0.2)]); k.face([(a[0], -0.1, a[1]), (a[0], 0, a[1]), (b[0], 0, b[1]), (b[0], -0.1, b[1])])
+                k.face([(b[0], 0.5, b[1]), (a[0], 0.5, a[1]), (a[0], 0.5, a[1] + 0.2), (b[0], 0.5, b[1] + 0.2)])
     for x in posts:
         finial(k, x, 0.15, TOP, 2.6)
 
@@ -128,23 +129,25 @@ def wave(k, x0, x1, posts):
 def gable(k, x, w, wide=False):
     """Rounded gable with a round window between two scrolls and posts."""
     r = 1.75
-    n = k.seg(12, 5)
-    side = [(w / 2 - 0.4, TOP + 1.5), (w / 2 - 0.9, TOP + 1.9), (r + 0.55, TOP + 2.0), (r + 0.3, TOP + 2.4), (r, TOP + 2.7)] if w > 5 else [(w / 2 - 0.3, TOP + 1.6), (r, TOP + 2.3)]
-    top = [(r * math.cos(t), TOP + 2.75 + 1.5 * math.sin(t)) for t in np.linspace(0, math.pi, n + 1)]
-    shape = shapely.Polygon([(-w / 2, TOP), (w / 2, TOP), (w / 2, side[0][1]), *side, *top, *[(-a, b) for a, b in side[::-1]], (-w / 2, side[0][1])])
+    side = [(w / 2 - 0.4, TOP + 1.5), (w / 2 - 0.9, TOP + 1.95), (r + 0.4, TOP + 2.1), (r, TOP + 2.7)] if w > 5 else [(w / 2 - 0.3, TOP + 1.6), (r, TOP + 2.3)]
+    top = [(r * math.cos(t), TOP + 2.75 + 1.5 * math.sin(t)) for t in np.linspace(0, math.pi, k.seg(8, 4) + 1)]
+    shape = [(-w / 2, TOP), (w / 2, TOP), *side, *top, *[(-a, b) for a, b in side[::-1]]]
     with k.at(x, 0, 0):
         with k.use("trim"):
-            k.plate(shape.difference(shapely.Point(0, TOP + 2.6).buffer(0.55, 3)) if k.lod < 2 else shape, 0.45)
+            k.plate(shape, 0.45)
             if k.lod < 2:
                 with k.use("trimdark"):
-                    p6.raised(k, shapely.Polygon([(q * 1.14, TOP + 2.75 + (z - TOP - 2.75) * 1.14) for q, z in top]).difference(shapely.Polygon(top).buffer(0.001)), 0.3)
-                    p6.raised(k, shapely.Point(0, TOP + 2.6).buffer(0.85, 3).difference(shapely.Point(0, TOP + 2.6).buffer(0.55, 3)), 0.12)
-                for s in (-1, 1):
-                    p6.disc(k, 0.72, 0.32, s * (r + 0.95), TOP + 1.75, 12, hollow=0.3)
+                    for (a, b), (c, d) in zip(top[:-1], top[1:]):  # moulding round the arch
+                        g = lambda q, z: (q * 1.16, TOP + 2.75 + (z - TOP - 2.75) * 1.16)
+                        k.face([(c, -0.25, d), (a, -0.25, b), (g(a, b)[0], -0.25, g(a, b)[1]), (g(c, d)[0], -0.25, g(c, d)[1])]); k.face([(g(c, d)[0], -0.25, g(c, d)[1]), (g(a, b)[0], -0.25, g(a, b)[1]), (g(a, b)[0], 0.55, g(a, b)[1]), (g(c, d)[0], 0.55, g(c, d)[1])])
+                        k.face([(a, -0.25, b), (c, -0.25, d), (c, 0, d), (a, 0, b)])
+                    p6.disc(k, 0.82, 0.12, 0, TOP + 2.6, 10)
                 with k.use("dark"):
-                    k.box(1.0, 0.05, 1.0, 0, 0.4, TOP + 2.1)
+                    p6.disc(k, 0.55, 0.14, 0, TOP + 2.6, 10)
+                for s in (-1, 1):
+                    p6.disc(k, 0.72, 0.32, s * (r + 0.95), TOP + 1.75, 8)
             if not k.lod:
-                k.box(1.5, 0.5, 0.25, 0, -0.25, TOP + 1.0, bottom=True); k.lathe([(0.4, 0), (0.55, 0.3), (0.25, 0.55), (0.3, 0.7), (0, 1.2)], 7, 0, -0.25, TOP + 1.2, crease=60)
+                k.box(1.5, 0.5, 0.25, 0, -0.25, TOP + 1.0, bottom=True); k.pyramid(shapely.box(-0.45, -0.5, 0.45, 0), 1.0, TOP + 1.25)
     for s in (-1, 1):
         finial(k, x + s * (w / 2 - 0.35), 0.15, TOP, 3.4)
 
@@ -170,36 +173,36 @@ def turret(k, x, y, big=True):
                     k.box(0.6 * s, 0.06, 1.5 * s, 0, 0, 25.9)
 
 
-def base(k, x0, w, n, gate=False):
+def base(k, x0, w, n, gate=False, back=False):
     """Two storeys of iron and glass between piers of rough stone, 0 to 9.6 m."""
     p = 0.62                                                       # half a pier
     foot = -1.6
     with k.at(x0, 0, 0):
         with k.use("rustic"):
             for a in (0.0, w - p):
-                k.box(p, 0.62, SLAB - 0.1 - foot, a + p / 2, 0.19, foot)
+                k.box(p, 0.62, SLAB + 0.05 - foot, a + p / 2, 0.19, foot, top=False)
         x1, x2 = p, w - p
         with k.at(0, 0.5, 0), k.use("shop"):
             for z0, z1 in ((foot, 4.35), (5.3, 8.45)):
                 k.mesh([[x1, 0, z0], [x2, 0, z0], [x2, 0, z1], [x1, 0, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[0, z0], [x2 - x1, z0], [x2 - x1, z1], [0, z1]], aux=k.rng.random())
         with k.use("shopiron"):
             c = (x1 + x2) / 2
-            k.box(x2 - x1, 0.55, 0.95, c, 0.3, 4.35, bottom=True); k.box(x2 - x1, 0.6, 1.3, c, 0.27, 8.35, bottom=True)
+            k.box(x2 - x1, 0.55, 0.95, c, 0.3, 4.35, bottom=True); k.box(x2 - x1, 0.6, SLAB + 0.05 - 8.35, c, 0.27, 8.35, bottom=True)
             if k.lod < 2:
                 k.box(x2 - x1, 0.4, 0.45 + 0.0 - foot, c, 0.4, foot)
-                m = max(2, 2 * n if w / n > 2.8 else n)
+                m = max(2, 2 * n if w / n > 2.8 and not back else n)
                 for i in range(m + 1):
                     k.box(0.17, 0.26, 8.4 - foot, x1 + 0.08 + (x2 - x1 - 0.16) * i / m, 0.36, foot, top=False)
-                if not k.lod:
+                if not k.lod and not back:
                     k.sweep([(0, 0), (0.12, 0.05), (0.14, 0.2), (0, 0.24)], [(x1, 0.02), (x2, 0.02)], z=5.12); k.sweep([(0, 0), (0.12, 0.05), (0.14, 0.2), (0, 0.24)], [(x1, 0.02), (x2, 0.02)], z=8.35)
         if gate:
             gx = w / 2
             with k.use("rustic"):
-                hole = arched(gx, foot, 2.9, 5.6 - foot, fill="open", n=k.seg(12, 5))[0]
+                hole = arched(gx, foot, 2.9, 5.6 - foot, fill="open", n=k.seg(8, 4))[0]
                 p6.raised(k, shapely.box(gx - 2.05, foot, gx + 2.05, 8.6).difference(hole), 0.25)
             with k.use("trim"):
-                p6.raised(k, arched(gx, 5.0, 4.2, 3.2, n=k.seg(12, 5))[0].difference(arched(gx, 4.9, 3.0, 2.4, n=k.seg(12, 5))[0]), 0.5)
-                k.sphere(0.6, gx, -0.3, 7.9, 9, 1.0)
+                p6.raised(k, arched(gx, 5.0, 4.2, 3.2, n=k.seg(8, 4))[0].difference(arched(gx, 4.9, 3.0, 2.4, n=k.seg(8, 4))[0]), 0.5)
+                k.sphere(0.6, gx, -0.3, 7.9, 7, 1.0)
                 for s in (-1, 1):
                     p6.disc(k, 0.45, 0.6, gx + s * 1.5, 7.4, 10)
             with k.use("ironfar"), k.at(gx - 1.45, 0.2, 0):
@@ -214,7 +217,7 @@ def balcony(k, L, posts, out=0.95):
             for x in posts:
                 k.box(0.55, 0.5, 1.2, x, -out + 0.28, SLAB + 0.32)
                 if not k.lod:
-                    k.sphere(0.24, x, -out + 0.28, SLAB + 1.72, 6)
+                    k.pyramid(shapely.box(x - 0.33, -out - 0.05, x + 0.33, -out + 0.61), 0.5, SLAB + 1.52)
                     p6.bracket(k, 0.62, out * 0.95, 1.5, x, SLAB - 1.5, 0.25)
     if k.lod < 2:
         with k.at(0, -out + 0.12, 0):
@@ -241,19 +244,19 @@ def facade(k, p, q, bays, back=False):
             low = [rect(u, 10.3, 1.55, 3.1) for u in xs]
             high = [rect(u, 15.9, 1.6 if rich else 1.45, 2.9) for u in xs] + [rect(u, 20.65 + 0.35 * rich, 1.35, 2.3 - 0.35 * rich) for u in xs]
             with k.use("wall"):
-                p6.facade(k, w, COURSE - SLAB, low, 0.3, x=x, z=SLAB)
+                p6.facade(k, w, COURSE - SLAB, low, 0.3, x=x, z=SLAB, flat=back)
             with k.use("tile"):
-                p6.facade(k, w, CORNICE + 0.1 - COURSE, high, 0.3, x=x, z=COURSE)
-            base(k, x, w, n, gate=kind == "P" and n >= 5 and not back)
+                p6.facade(k, w, CORNICE + 0.45 - COURSE, high, 0.3, x=x, z=COURSE, flat=back)
+            base(k, x, w, n, gate=kind == "P" and n >= 5 and not back, back=back)
             with k.use("trim"):
                 if k.lod < 2:
                     for u in xs:
                         for z, h, ww in ((10.3, 3.1, 1.55), (15.9, 2.9, 1.6 if rich else 1.45), (20.65 + 0.35 * rich, 2.3 - 0.35 * rich, 1.35)):
-                            p6.raised(k, shapely.box(u - ww / 2 - 0.24, z - 0.02, u + ww / 2 + 0.24, z + h + 0.26).difference(shapely.box(u - ww / 2, z - 0.1, u + ww / 2, z + h)), 0.1)
+                            p6.band(k, ww, h, u, z, 0.24, sill=0.16 * (z > 14 and not back))
+                        if back:
+                            continue
                         if not k.lod:
-                            k.box(2.1, 0.25, 0.16, u, -0.12, 20.5 + 0.35 * rich, bottom=True); k.box(2.2, 0.3, 0.2, u, -0.15, 13.68, bottom=True)
-                            if not rich:
-                                k.box(2.1, 0.25, 0.18, u, -0.12, 15.72, bottom=True)
+                            p6.ledge(k, 2.2, 0.3, 0.2, u, 13.68)
                         cap(k, u, 23.0, 2.0, 0.28)
                         if rich and not back:
                             hood(k, u, 1.6)
@@ -263,7 +266,13 @@ def facade(k, p, q, bays, back=False):
                     with k.use("rustic"):
                         for u in (x + 0.55, x + w - 0.55):
                             k.box(1.1, 0.14, CORNICE - SLAB, u, -0.07, SLAB)
-            if kind == "P":
+            if back:                                               # towards the street behind: plain parapet with its gables
+                with k.use("tile"):
+                    k.box(w, 0.4, 1.5 if kind == "P" else 2.4, x + w / 2, 0.2, TOP)
+                if kind == "C" and k.lod < 2:
+                    with k.use("trim"):
+                        k.plate([(x + 0.6, TOP + 2.4), (x + w - 0.6, TOP + 2.4), (x + w / 2 + 1.5, TOP + 3.9), (x + w / 2 - 1.5, TOP + 3.9)], 0.4)
+            elif kind == "P":
                 m = max(1, round(n / 2)) if n > 4 else n - 1
                 wave(k, x, x + w, [x + w * j / (m + 1) for j in range(1, m + 1)])
             elif kind in "GC":
@@ -278,12 +287,12 @@ def facade(k, p, q, bays, back=False):
         with k.use("trim"):
             k.sweep([(0, 0), (0.16, 0.05), (0.22, 0.25), (0.05, 0.36), (0, 0.4)], [(0, 0), (L, 0)], z=COURSE)
         with k.use("trimdark"):
-            p6.big_cornice(k, [(0, 0), (L, 0)], CORNICE, TOP - CORNICE, 0.85, 0.8, dentil=None, w=0.24)
+            p6.big_cornice(k, [(0, 0), (L, 0)], CORNICE, TOP - CORNICE, 0.85, 0.0 if back else 1.1, dentil=None, w=0.3)
         balcony(k, L, [min(max(e, 0.4), L - 0.4) for e in edges])
         if not back:
-            for i in range(max(1, round(L / 6))):
-                u = L * (i + 0.5) / max(1, round(L / 6))
-                k.flood(u, -1.4, 10.8, 13); k.flood(u, -1.3, 25.0, 3)
+            for i in range(max(1, round(L / 11))):
+                u = L * (i + 0.5) / max(1, round(L / 11))
+                k.flood(u, -7.0, 6.0, 90, (0, 1))
         for e in edges[1:-1]:
             k.lamp(e, -0.9, 5.4, 6)
 
@@ -302,19 +311,19 @@ def tower(k):
             if k.lod < 2:
                 with k.use("trim"):
                     p6.raised(k, shapely.box(-0.95, 27.7, 0.95, 31.3).difference(shapely.union_all([o[0] for o in op[:2]])), 0.14)
-                    k.box(2.3, 0.6, 0.3, 0, -0.3, 31.3, bottom=True); k.sphere(0.35, 0, -0.1, 31.0, 7)
+                    k.box(2.3, 0.6, 0.3, 0, -0.3, 31.3, bottom=True);
                     pts = [(-1.25, 0), (-0.9, -0.75), (0.9, -0.75), (1.25, 0)]
                     k.prism(pts, TOP + 0.1, TOP + 1.0, bottom=True)
                     for z in (27.2, 29.6):
                         k.box(T, 0.18, 0.2, 0, -0.06, z, bottom=True)
             with k.use("trim"):
                 k.sweep([(0, 0), (0.1, 0.05), (0.12, 0.55), (0.6, 0.6), (0.65, 0.95), (0, 1.0)], [(-a, 0), (a, 0)], z=31.8)
-                p6.brackets(k, [(-a, -0.1), (a, -0.1)], 31.85, 0.5, 0.52, 0.22, 0.5)
+                p6.brackets(k, [(-a, -0.1), (a, -0.1)], 31.85, 0.5, 0.52, 0.28, 0.8)
                 if k.lod < 2:                                      # bowed balcony in the middle of each side
                     with k.at(0, -0.35, 0):
                         pts = [(1.5 * math.cos(t), -0.85 * math.sin(t)) for t in np.linspace(math.pi, 0, k.seg(6, 3) + 1)]
                         k.prism(pts[::-1] if shapely.Polygon(pts).exterior.is_ccw is False else pts, 32.3, 32.82, bottom=True)
-                        p6.rail(k, pts, 1.15, 32.8, step=0.4, w=0.2, posts=False)
+                        p6.rail(k, pts[::2], 1.15, 32.8, step=0.4, w=0.2, posts=False)
                 with k.at(0, -0.3, 0):
                     for s in (-1, 1):
                         p6.rail(k, [(-a, 0), (-1.5, 0)] if s < 0 else [(1.5, 0), (a, 0)], 1.15, 32.8, step=0.4, w=0.2, posts=False)
@@ -322,22 +331,21 @@ def tower(k):
         c = 2.1
         with k.at(0, -c, 0):
             with k.use("trim"):
-                hole = arched(0, 33.0, 1.75, 5.2, fill="open", n=k.seg(12, 5))
+                hole = arched(0, 33.0, 1.75, 5.2, fill="open", n=k.seg(8, 4))
                 k.wall(2 * c, 39.4 - 32.8, [hole] if k.lod < 2 else [], 0.4, x=-c, z=32.8)
                 if k.lod < 2:
                     p6.back_of(k, 2 * c - 0.8, 6.4, [hole], 32.8, 0.4)
                     for s in (-1, 1):
-                        k.box(0.65, 0.7, 1.2, s * 1.4, -0.4, 32.8); k.column(3.3, 0.22, s * 1.4, -0.42, 34.0, "corinthian", n=7); k.box(0.8, 0.95, 0.5, s * 1.4, -0.42, 37.3, bottom=True)
-                    t = np.linspace(0, math.pi, k.seg(10, 4) + 1)
+                        k.box(0.65, 0.7, 1.2, s * 1.4, -0.4, 32.8); p6.col(k, 3.3, 0.22, s * 1.4, -0.42, 34.0, 6, True); k.box(0.8, 0.95, 0.5, s * 1.4, -0.42, 37.3, bottom=True)
+                    t = np.linspace(0, math.pi, k.seg(7, 4) + 1)
                     ring = [(2.0 * math.cos(v), 37.8 + 1.75 * math.sin(v)) for v in t] + [(1.55 * math.cos(v), 37.8 + 1.3 * math.sin(v)) for v in t[::-1]]
                     with k.use("trimdark"):
                         k.plate(ring, 1.0, -0.95)
-                    k.sphere(0.36, 0, -0.35, 38.6, 7)
         with k.at(0, -1.75, 0), k.use("trim"):                     # scrolls and round gables over the arches
             if k.lod < 2:
-                p6.disc(k, 1.05, 0.5, 0, 41.4, 12, hollow=0.5); k.box(1.9, 0.5, 1.9, 0, 0.1, 39.5)
+                p6.disc(k, 1.05, 0.5, 0, 41.4, 10); k.box(1.9, 0.5, 1.9, 0, 0.1, 39.5)
                 for s in (-1, 1):
-                    p6.disc(k, 0.52, 0.55, s * 1.05, 40.4, 10)
+                    p6.disc(k, 0.52, 0.55, s * 1.05, 40.4, 7)
     for q in k.ring(4, a * math.sqrt(2) - 0.55, 45):               # corner posts with obelisks
         with k.at(yaw=45), k.use("trim"):
             k.box(0.95, 0.95, 2.5, 0, 0, 32.8); k.box(1.1, 1.1, 0.2, 0, 0, 35.3, bottom=True); k.box(0.75, 0.75, 0.9, 0, 0, 35.5)
@@ -351,18 +359,18 @@ def tower(k):
                     with k.at(yaw=90):
                         for s, y in ((0.75, 40.3), (0.5, 42.2)):
                             with k.at(0.35 if s > 0.6 else 0.65, -0.18, y, pitch=90):
-                                k.lathe([(s, 0), (s, 0.36), (0, 0.4)], k.seg(10, 6)); k.lathe([(0, -0.04), (s, 0)], k.seg(10, 6))
-        k.flat(shapely.box(-a, -a, a, a), 32.82)
+                                k.lathe([(0, -0.04), (s, 0), (s, 0.36), (0, 0.4)], k.seg(8, 6))
+        k.flat(shapely.box(-a, -a, a, a), 32.82); k.flat(shapely.box(-2.1, -2.1, 2.1, 2.1), 39.3, up=False)
         k.lathe([(2.75, 39.2), (2.8, 39.5), (2.25, 39.7), (2.1, 41.0), (1.75, 42.4), (1.2, 43.3), (1.35, 43.6), (1.0, 43.9), (0.8, 44.9), (1.1, 45.4), (1.15, 45.7), (0.8, 45.9)], 8, a0=22.5, a1=382.5, crease=30)
         if k.lod < 2:                                              # the crown of the archduchess
             for q in k.ring(8, 0, 0):
-                k.tube([(0, -0.8, 45.8), (0, -1.12, 46.5), (0, -0.95, 47.1), (0, -0.4, 47.4), (0, -0.05, 47.35)], 0.15, 5, caps=False)
+                k.tube([(0, -0.8, 45.8), (0, -1.12, 46.6), (0, -0.8, 47.25), (0, -0.05, 47.4)], 0.15, 4, caps=False)
             for q in k.ring(8, 1.02, 0):
-                k.sphere(0.17, 0, 0, 46.9, 5)
+                k.box(0.22, 0.22, 0.34, 0, 0, 46.75, bottom=True)
             k.sphere(0.3, 0, 0, 47.55, 7); k.cylinder(0.05, 0.4, 0, 0, 47.6, 5)
         k.lathe([(0.7, 45.8), (0.9, 46.6), (0.5, 47.2), (0, 47.4)], 8)
     for q in k.ring(4, 0):
-        k.flood(0, -a - 1.0, 26.0, 26); k.flood(0, -a - 0.6, 34.0, 16); k.flood(0, -2.4, 40.0, 4)
+        k.flood(0, -a - 3.0, 27.0, 60, (0, 1)); k.flood(0, -a - 0.4, 34.0, 14)
 
 
 def palace(k, P):
@@ -392,18 +400,18 @@ def palace(k, P):
         k.flat(hi, 32.4)
         k.flat(shapely.Polygon(P).difference(shapely.Polygon(lo)), TOP + 0.1)
     with k.use("trim"):
-        k.sweep([(0, 0), (0.25, 0.05), (0.25, 0.25), (0, 0.3)], hi, True, 32.2)
+        k.sweep([(-0.3, 0.2), (-0.3, 0.0), (0.25, 0.05), (0.25, 0.25), (0, 0.32), (-0.3, 0.2)], hi, True, 32.2)
     with k.use("dark"):
         for i in range(4):                                         # row of dormer windows over the parapet
             p, q = np.array(lo[i]), np.array(lo[(i + 1) % 4])
             L = np.linalg.norm(q - p)
             if L > 20 and k.lod < 2:
                 with k.along(p, q) as L:
-                    for j in range(1, round(L / 4.2) - 1):
+                    for j in range(1, round(L / 5.6) - 1):
                         with k.use("slate"):
-                            k.box(1.8, 1.6, 1.9, 4.2 * (j + 0.5), 1.2, 27.4)
+                            k.box(1.8, 1.6, 1.9, 5.6 * (j + 0.5), 1.2, 27.4)
                         with k.use("glass"):
-                            k.box(1.3, 0.1, 1.2, 4.2 * (j + 0.5), 0.38, 27.8)
+                            k.box(1.3, 0.1, 1.2, 5.6 * (j + 0.5), 0.38, 27.8)
 
 
 def build(k):
@@ -413,6 +421,7 @@ def build(k):
 
 
 if __name__ == "__main__":
+    p6.refine(5.0, 40.0, 0.3, 1)
     if sys.argv[1:2] == ["preview"]:
         views = [((4, -100, 2), (-8, 0, 21), 50), ((-18, 100, 6), (-34, 38, 15), 33), ((60, -110, 55), (0, 0, 16), 45), ((-2, -62, 1.7), (-20, -37, 24), 65)]
         preview(build, sys.argv[2], views, (640, 420), int(sys.argv[3]) if len(sys.argv) > 3 else 0)

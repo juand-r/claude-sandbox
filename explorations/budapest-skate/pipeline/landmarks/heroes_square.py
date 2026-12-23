@@ -79,7 +79,7 @@ def profile(k, what):
 def entablature(k, poly):
     """Over a pier: entablature round a footprint, closed below and above."""
     k.sweep(profile(k, "ent"), poly, closed=True, z=SOFFIT); k.flat(poly, SOFFIT, up=False); k.flat(Polygon(poly).buffer(0.06, join_style="mitre"), ROOF)
-    S.dentils(k, poly, SOFFIT + 1.45, 0.11, closed=True)
+    S.dentils(k, poly, SOFFIT + 1.45, 0.11, step=0.45, closed=True)
     if k.lod == 0:
         with k.use("ornament"):
             k.sweep([(0.055, 0.33), (0.055, 0.61)], poly, closed=True, z=SOFFIT)
@@ -103,7 +103,7 @@ def colonnade(k):
     ent = profile(k, "ent"); half = 1.25
     with k.use("stone"):
         k.sweep([(half + o, u) for o, u in ent] + [(-half - o, u) for o, u in ent[::-1]] + [(half, 0)], line(22.3), z=SOFFIT, caps=False)
-        S.dentils(k, line(22.3 - half), SOFFIT + 1.45, 0.11); S.dentils(k, line(22.3 + half)[::-1], SOFFIT + 1.45, 0.11)
+        S.dentils(k, line(22.3 - half), SOFFIT + 1.45, 0.11, step=0.45); S.dentils(k, line(22.3 + half)[::-1], SOFFIT + 1.45, 0.11, step=0.45)
     with k.use("cover"):
         k.sweep([(half + 0.1, 0), (half + 0.1, 0.07), (-half - 0.1, 0.07), (-half - 0.1, 0)], line(22.3), z=ROOF, caps=False)
     if k.lod == 0:
@@ -241,7 +241,7 @@ def bay(k, w, h=0.95, gate=False):
         c = (w / 2, h / 2)
         strip(S.arc(*c, 0.135, 0, 360, 6))
         for (x, z), a in (((w / 2, 0), 0), ((w, h / 2), 90), ((w / 2, h), 180), ((0, h / 2), 270)):
-            strip(S.arc(x, z, 0.27, a, a + 180, 3))
+            strip(S.arc(x, z, 0.27, a, a + 180, 2))
         strip([(w / 2, 0), (w / 2, h / 2 - 0.13)]); strip([(w / 2, h / 2 + 0.13), (w / 2, h)]); strip([(0, h / 2), (w / 2 - 0.13, h / 2)]); strip([(w / 2 + 0.13, h / 2), (w, h / 2)])
 
 
@@ -264,7 +264,7 @@ def enclosure(k):
             with k.use("iron"):
                 for i in range(0, n + 1, 2 if kerb else n):
                     if k.lod == 0:
-                        k.lathe(POST, 6, L * i / n, 0, KERB, crease=80)
+                        k.lathe(POST, 5, L * i / n, 0, KERB, crease=80)
                 k.beam((0, 0, z + 1.0), (L, 0, z + 1.0), 0.07); k.beam((0, 0, z), (L, 0, z), 0.05)
                 if k.lod == 0:
                     for i in range(n):
@@ -284,13 +284,13 @@ def enclosure(k):
 # ---- figures -------------------------------------------------------------------------------------------------------------------------------
 
 RIDERS = [  # name, x, y, yaw, triangles, scale, horse, rider
-    ("Arpad", 0.0, -21.35, 0, 4300, 1.70, dict(pose="stand", head=0.55), dict(hat="plume", beard=0.5, prop="sword", shield=True, cloak=1.15, right=((-0.44, -0.04, 1.98), (-0.44, -0.34, 1.96)))),
-    ("Elod", 3.35, -20.7, -8, 3400, 1.60, dict(pose="walk", head=0.75, turn=-10), dict(hat="crow", beard=0.9, prop="mace", cloak=0.8)),
-    ("Ond", 5.35, -18.6, 44, 3300, 1.60, dict(pose="stand", head=0.35, antlers=True), dict(hat="wings", beard=0.7, prop="spear", cloak=0.7, right=((-0.42, 0.02, 2.00), (-0.42, -0.26, 2.14)))),
-    ("Kond", 5.15, -15.4, 74, 3300, 1.60, dict(pose="step", head=0.45), dict(hat="horns", beard=0.4, prop="mace", cloak=0.6, quiver=True, right=((-0.38, -0.08, 1.88), (-0.36, -0.42, 1.80)))),
-    ("Tas", -3.30, -20.7, 10, 3400, 1.60, dict(pose="stand", head=0.6, turn=14), dict(hat="cap", beard=0.3, cloak=1.0, look=8)),
-    ("Huba", -5.30, -18.4, -52, 3300, 1.60, dict(pose="walk", head=0.5), dict(hat="fur", beard=0.6, prop="flag", cloak=0.7, right=((-0.36, -0.04, 1.98), (-0.34, -0.26, 2.12)))),
-    ("Tohotom", -5.15, -15.3, -76, 3300, 1.60, dict(pose="stand", head=0.7), dict(hat="helmet", beard=0.8, cloak=0.9, prop="bow", quiver=True)),
+    ("Arpad", 0.0, -21.35, 0, 3600, 1.70, dict(pose="stand", head=0.55), dict(hat="plume", beard=0.5, prop="sword", shield=True, cloak=1.15, right=((-0.44, -0.04, 1.98), (-0.44, -0.34, 1.96)))),
+    ("Elod", 3.35, -20.7, -8, 2800, 1.60, dict(pose="walk", head=0.75, turn=-10), dict(hat="crow", beard=0.9, prop="mace", cloak=0.8)),
+    ("Ond", 5.35, -18.6, 44, 2800, 1.60, dict(pose="stand", head=0.35, antlers=True), dict(hat="wings", beard=0.7, prop="spear", cloak=0.7, right=((-0.42, 0.02, 2.00), (-0.42, -0.26, 2.14)))),
+    ("Kond", 5.15, -15.4, 74, 2700, 1.60, dict(pose="step", head=0.45), dict(hat="horns", beard=0.4, prop="mace", cloak=0.6, quiver=True, right=((-0.38, -0.08, 1.88), (-0.36, -0.42, 1.80)))),
+    ("Tas", -3.30, -20.7, 10, 2800, 1.60, dict(pose="stand", head=0.6, turn=14), dict(hat="cap", beard=0.3, cloak=1.0, look=8)),
+    ("Huba", -5.30, -18.4, -52, 2800, 1.60, dict(pose="walk", head=0.5), dict(hat="fur", beard=0.6, prop="flag", cloak=0.7, right=((-0.36, -0.04, 1.98), (-0.34, -0.26, 2.12)))),
+    ("Tohotom", -5.15, -15.3, -76, 2700, 1.60, dict(pose="stand", head=0.7), dict(hat="helmet", beard=0.8, cloak=0.9, prop="bow", quiver=True)),
 ]
 
 UP = ((0.36, -0.06, 1.40), (0.42, -0.24, 1.62))
@@ -411,23 +411,23 @@ def figures(k):
         for s, i, king in KINGS:
             f = S.Fig(); S.king(f, **king); a = STEP * i; x, y = pol(21.8, a)
             with k.at(s * x, y, LEDGE + 0.56, yaw=turn(a, s), scale=1.55):
-                f.draw(k, 1350, res=0.019)
+                f.draw(k, 1150, res=0.019)
         if k.lod < 2:
             for s in (-1, 1):
                 for i in range(7):
                     f = S.Fig(); relief(f, 20 + 10 * s + i); a = STEP * i; x, y = pol(19.80, a)
                     with k.at(s * x, y, 1.98, yaw=turn(a, s)):
-                        f.draw(k, 300, res=0.02)
+                        f.draw(k, 230, res=0.02)
         for s in (-1, 1):                                          # War on the left, Peace on the right; both drive towards the gap
             f = S.Fig(); biga(f, s < 0)
             with k.at(s * 16.7, 19.92, 16.0, yaw=-s * 90, scale=2.05):
-                f.draw(k, 4800, res=0.028)
+                f.draw(k, 4000, res=0.028)
             f = S.Fig(); couple(f, s < 0); x, y = pol(22.3, 73.2)
             with k.at(s * x, y, 16.2, yaw=turn(73.2, s), scale=1.65):
-                f.draw(k, 2300, res=0.021)
+                f.draw(k, 1900, res=0.021)
         f = S.Fig(); archangel(f)
         with k.at(0, AXIS, 37.2, scale=1.95):
-            f.draw(k, 3800, res=0.024, far=True)
+            f.draw(k, 3400, res=0.024, far=True)
             with k.nocollide():
                 k.tube([(0.36, -0.15, 1.10), (0.38, -0.15, 2.22)], 0.018, 6)
     if k.lod < 2:
@@ -453,8 +453,8 @@ def stripe(points, w=W):
     return LineString(points).buffer(w / 2, cap_style="square", join_style="mitre")
 
 
-def pattern():
-    """Light stripes of the paving."""
+def pattern(coarse):
+    """Light stripes of the paving; coarse: only those of the axis."""
     out = []
     centres = [-58.6 - 18 * U * i for i in range(3)]
     for yc in centres:                                             # double spirals of the axis; each path runs on into the border of the next field
@@ -464,6 +464,8 @@ def pattern():
             m = yc - 9 * U; out.append(stripe([(-w, m - h), (w, m - h), (w, m + h), (-w, m + h), (-w, m - h)]))
     for s in (-1, 1):
         out += [stripe([(s * x, -125), (s * x, -26)]) for x in (11.3, 15.0, 16.0)]
+        if coarse:
+            continue
         for i in range(34):                                        # Greek key
             y = -124 + 2.88 * i; q = lambda u, v: (s * (12.15 + u), y + v)
             out.append(stripe([q(0, 0), q(0, 2.88), q(1.85, 2.88), q(1.85, 0.96), q(0.64, 0.96), q(0.64, 2.0), q(1.22, 2.0)], 0.30))
@@ -483,11 +485,11 @@ def floor(k):
     area = square.difference(bodies)
     if k.lod == 2:
         area = area.simplify(0.6)
-    lines = pattern().difference(shapely.union_all([walk.buffer(0.6), kerb, rectangle(-6.4, -52.4, 6.4, -30.7), Polygon(STAGE).buffer(1.6)])).difference(shapely.union_all([Point(s * CX, CY).buffer(16.0) for s in (-1, 1)]).intersection(rectangle(-60, -20, 60, 40)))
+    lines = pattern(k.lod > 0).difference(shapely.union_all([walk.buffer(0.6), kerb, rectangle(-6.4, -52.4, 6.4, -30.7), Polygon(STAGE).buffer(1.6)])).difference(shapely.union_all([Point(s * CX, CY).buffer(16.0) for s in (-1, 1)]).intersection(rectangle(-60, -20, 60, 40)))
     plaza = shapely.union_all([stripe(S.arc(s * CX, CY, 15.4, 84 if s > 0 else 96, 10 if s > 0 else 170, 20)) for s in (-1, 1)] + [stripe([(s * 8.2, -24), (s * 8.2, 26)]) for s in (-1, 1)] + [stripe([(s * x, -19.2), (s * x, y)]) for s in (-1, 1) for x, y in ((14.0, 7), (20.0, 9), (26.0, 7), (31.5, 1))]
                               + [stripe([(s * 9.6, y), (s * w, y)]) for s in (-1, 1) for y, w in ((-19.2, 33), (-12.5, 33), (-5.8, 34), (1.0, 32))])
     lines = shapely.union_all([lines, plaza.difference(walk.buffer(0.3))])
-    S.paved(k, ground, area, [("stripe", lines), ("cobble", walk), ("trim", kerb)], "granite", "paving_far", cell=20.0)
+    S.paved(k, ground, area, [("stripe", lines), ("cobble", walk), ("trim", kerb)], "granite", "paving_far", cell=24.0)
 
 
 def lights(k):

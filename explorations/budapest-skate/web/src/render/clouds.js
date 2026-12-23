@@ -166,7 +166,7 @@ const wrap = (x, m) => ((x % m) + m) % m;
 const angle = (a, b) => Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1));
 
 export class Clouds {
-  static always = true;                                            // the sky needs them, whatever parts a tool asks for (main.js)
+  static always = true;                                            // the sky cannot do without them, whatever ?parts= says
   name = 'clouds';
 
   constructor(g) {

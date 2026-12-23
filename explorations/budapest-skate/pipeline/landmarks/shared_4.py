@@ -44,7 +44,7 @@ def _foil(leaves, n):
     q = 1 / (1 + s)                                                 # centre of a leaf
     discs = [Polygon(circle(q * math.cos(a), q * math.sin(a), q * s * 1.04, n, a)) for a in (math.pi / 2 + 2 * math.pi * i / leaves for i in range(leaves))]
     g = shapely.union_all([*discs, Polygon(circle(0, 0, q, leaves * 2, math.pi / 2))])
-    return [tuple(c) for c in np.asarray(shapely.geometry.polygon.orient(Polygon(g.exterior)).simplify(0.03).exterior.coords)[:-1]]
+    return [tuple(c) for c in np.asarray(shapely.geometry.polygon.orient(Polygon(g.exterior)).simplify(0.05).exterior.coords)[:-1]]
 
 
 def foil(x, z, r, leaves=4, n=8):
@@ -305,9 +305,9 @@ def parapet(k, length, z, h=1.0, step=1.0, w=0.18, x=0.0, foils=4, mat=None):
     s = length / n
     body = shapely.box(x, z, x + length, z + h * 0.88)
     if k.lod == 0:
-        holes = [Polygon(foil(x + s * (i + 0.5), z + h * 0.46, min(s, h * 0.86) * 0.46, foils, 6)) for i in range(n)]
+        holes = [Polygon(foil(x + s * (i + 0.5), z + h * 0.46, min(s, h * 0.86) * 0.46, foils, 5)) for i in range(n)]
         body = body.difference(shapely.union_all(holes))
-    with k.use(mat) if mat else contextlib.nullcontext():
+    with k.use(mat or "trim"):
         slab(k, body, -w / 2, w / 2)
         k.box(length + 0.1, w * 1.7, h * 0.14, x + length / 2, 0, z + h * 0.88, bottom=True)
 
@@ -438,3 +438,62 @@ def cross(k, h, mat, x=0.0, y=0.0, z=0.0, arms=1, t=0.09):
         for i in range(arms):
             w = h * (0.55 - 0.16 * i)
             k.box(w, t, t, z=h * (0.62 + 0.18 * i), bottom=True)
+
+
+# ---- plain facades ----
+def facade(k, p, q, base, top, rows, wall="wall", trim="trim", glass="glass", strings=(), depth=0.22, sills=True, flat=False):
+    """Wall from p to q with rows of windows. rows: [(z of the sill, width, height, shape, [places along the wall]), ...]; shape: r rectangle, a round arch, g pointed.
+    Level 0 has real openings (unless flat, for courtyards), level 1 flat panes, level 2 none. strings: heights of thin courses."""
+    real = k.lod == 0 and not flat
+    with k.along(p, q) as L:
+        holes = []
+        for z, w, h, shape, xs in rows if k.lod < 2 else ():
+            for x in xs:
+                g = [(x - w / 2, z), (x + w / 2, z), (x + w / 2, z + h), (x - w / 2, z + h)] if shape == "r" else lancet(x, z, w, h, 0.5 if shape == "a" else 0.85, 2)
+                with k.use(glass):
+                    k.mesh(*_glass(g, depth if real else -0.03), aux=k.rng.random())
+                if real:
+                    holes.append(g)
+                    with k.use(trim):
+                        rim(k, g, 0, depth)
+                        if sills:
+                            k.face([(x - w / 2 - 0.12, -0.12, z), (x + w / 2 + 0.12, -0.12, z), (x + w / 2 + 0.12, 0, z + 0.03), (x - w / 2 - 0.12, 0, z + 0.03)])
+                            k.face([(x - w / 2 - 0.12, -0.12, z - 0.14), (x + w / 2 + 0.12, -0.12, z - 0.14), (x + w / 2 + 0.12, -0.12, z), (x - w / 2 - 0.12, -0.12, z)])
+        with k.use(wall):
+            pierced(k, shapely.box(0, base, L, top), holes)
+        with k.use(trim):
+            for z in strings:
+                string(k, L, z, 0.16, 0.28)
+
+
+def spread(L, n, margin):
+    """n places at even distances along a wall of length L."""
+    return [margin + (L - 2 * margin) * (i + 0.5) / n for i in range(n)]
+
+
+def pairs(xs, d):
+    return [x + s * d for x in xs for s in (-1, 1)]
+
+
+def roof_ring(k, area, z, h, d, mats, flat):
+    """Roof over a block with courtyards: from the eaves (height z) the planes rise by h over the distance d on all sides; what is left in the middle is flat.
+    mats: [(material, shape of the part of the plan it covers), ...]; flat: material of the top."""
+    inner = area.buffer(-d, join_style="mitre")
+    edge = area.boundary
+    for mat, part in mats:
+        for g in _parts(area.difference(inner).intersection(part)):
+            v, f = _earcut(shapely.geometry.polygon.orient(g))
+            t = np.clip(shapely.distance(shapely.points(v), edge) / d, 0, 1)
+            x = np.column_stack([v, z + h * t])
+            with k.use(mat):
+                for tri in f:
+                    k.face(x[tri])
+    for g in _parts(inner):
+        with k.use(flat):
+            k.flat(g, z + h)
+
+
+def colour_light():
+    """Coarser subdivision of large faces for this group's exports than the kit's own setting (edges from 1.0 m, tolerance 0.09): the models are large and were 2.4 times heavier than drawn."""
+    import kit.kit as kit
+    kit.REFINE[0] = (1.9, 14.0, 0.13, 4)

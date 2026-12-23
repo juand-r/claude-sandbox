@@ -51,7 +51,7 @@ from kit import kit as K  # noqa: E402
 
 MATERIALS = {"wall": "#cdb48a", "trim": "#dccfb4", "frame": "#6a4a35", "glass": "#1c2226", "iron": "#26282a", "wood": "#4d3625", "stone": "#a89c86", "sign": "#7a2f2a", "cloth": "#8d3b32", "bars": "#26282a"}
 SPECIAL = ("iron", "wood", "stone", "sign", "cloth")
-RAILINGS = ("bars", "rings", "scrolls", "lyre", "tubes", "sheet")     # drawn by web/src/world/facade/railings.js, same order there
+RAILINGS = ("bars", "rings", "scrolls", "lyre", "tubes", "sheet", "whiplash", "volutes", "mesh", "glass", "flats")     # drawn by web/src/world/facade/railings.js, same order there
 ROLES = ("upper", "ground", "gate", "shop", "balcony", "attic", "blind", "stair")      # where a piece may stand
 PIXELS = (256, 320)                                                # of the relief picture, whatever the size of the cell
 BUDGET = (900, 90)                                                 # triangles at level 0 and 1

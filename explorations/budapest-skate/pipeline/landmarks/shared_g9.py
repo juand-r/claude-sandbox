@@ -22,7 +22,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common  # noqa: E402
 
-VERSION = 4                                                        # raise it when the mesher changes: old surfaces in the cache are then not used
+VERSION = 5                                                        # raise it when the mesher changes: old surfaces in the cache are then not used
 
 
 def _rot(yaw=0, pitch=0, roll=0):
@@ -119,7 +119,7 @@ class Fig:
         os.replace(q.name, f)
         return v, t, n
 
-    def draw(self, k, tris=3000, res=0.02, lod=(1, 0.24, 0.05), least=60, far=False):
+    def draw(self, k, tris=3000, res=0.02, lod=(1, 0.16, 0.05), least=60, far=False):
         """Draws the figure in the current frame of the kit k. res: cell size in the figure's own metres. far: also a real figure at the coarsest level."""
         size = np.max([p["hi"] for p in self.parts], 0) - np.min([p["lo"] for p in self.parts], 0)
         if k.small(*size):
@@ -217,8 +217,8 @@ def _surface(parts, gk, res, tris):
     p = v[f]; fn = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]); n = np.zeros_like(v)
     for i in range(3):
         np.add.at(n, f[:, i], fn)
-    n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
-    return v, f, n
+    l = np.linalg.norm(n, axis=1); lost = l < 1e-12; n[lost], l[lost] = (0, 0, 1), 1.0                   # corners of collapsed triangles
+    return v, f, n / l[:, None]
 
 
 # ---- horse ---------------------------------------------------------------------------------------------------------------------------------
@@ -498,7 +498,7 @@ LEAF = ((0.00, 0.00, 0.60), (0.03, 0.40, 0.66), (0.10, 0.74, 0.60), (0.30, 0.96,
 
 def leaf(k, a, r, z, h, out, w, fine=True):
     """One leaf of a capital at the angle a (radians) on a bell of radius r: rises h, bends outwards by `out`, w wide."""
-    side = LEAF if fine else (LEAF[0], LEAF[2], LEAF[4], LEAF[5])
+    side = LEAF if fine == 1 else (LEAF[0], LEAF[2], LEAF[4], LEAF[5])
     e, t = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0]); v = []
     for o, u, b in side:
         m = e * (r + out * o) + [0, 0, z + h * u]
@@ -507,7 +507,7 @@ def leaf(k, a, r, z, h, out, w, fine=True):
     for i in range(len(side) - 1):
         for j in (0, 1):
             q = (3 * i + j, 3 * i + j + 1, 3 * i + j + 4, 3 * i + j + 3); f += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]
-            if fine and i > 0:                                     # seen from both sides where it stands off the bell
+            if fine == 1 and i > 0:                                # seen from both sides where it stands off the bell
                 f += [(q[2], q[1], q[0]), (q[3], q[2], q[0])]
     k.mesh(np.array(v), f)
 
@@ -523,14 +523,14 @@ def hollow_square(a, hollow, cut, n=5):
 
 def capital(k, r, h, z=0, leaves=8, square=False, fine=False):
     """Corinthian capital on a shaft of radius r (or a pillar of half width r): bell, two rings of leaves, volutes at the corners, hollowed abacus.
-    fine: about 1400 triangles, for a capital that is seen by itself; otherwise about 350."""
+    fine: 1 about 1400 triangles, for a capital that is seen by itself; 0.5 about 700 for a portico; 0 about 350."""
     if k.small(2 * r, 2 * r, h) or k.lod == 2:
         return
     with k.at(0, 0, z):
         if k.lod == 1:
             k.lathe([(r, 0), (r * 1.15, h * 0.45), (r * 1.55, h * 0.88)], 12); k.box(3.1 * r, 3.1 * r, h * 0.12, z=h * 0.88, bottom=True)
             return
-        k.lathe([(r * 1.0, 0), (r * 1.10, h * 0.03), (r * 1.10, h * 0.07), (r * 0.98, h * 0.09), (r * 1.03, h * 0.5), (r * 1.30, h * 0.87)] if fine else [(r * 1.08, 0), (r * 1.0, h * 0.09), (r * 1.30, h * 0.87)], 2 * leaves if fine else 10, crease=40)
+        k.lathe([(r * 1.0, 0), (r * 1.10, h * 0.03), (r * 1.10, h * 0.07), (r * 0.98, h * 0.09), (r * 1.03, h * 0.5), (r * 1.30, h * 0.87)] if fine else [(r * 1.08, 0), (r * 1.0, h * 0.09), (r * 1.30, h * 0.87)], (16 if fine == 1 else 12) if fine else 10, crease=40)
         for top, out, off in ((0.46, 0.50, 0.0), (0.74, 0.56, 0.5)):
             for i in range(leaves):
                 leaf(k, 2 * math.pi * (i + off) / leaves, r * 1.03, h * 0.07, h * (top - 0.07), r * out, 2 * math.pi * r / leaves * 0.92, fine)
@@ -538,23 +538,27 @@ def capital(k, r, h, z=0, leaves=8, square=False, fine=False):
             a = math.radians(45 + 90 * i); e, t = np.array([math.cos(a), math.sin(a), 0]), np.array([-math.sin(a), math.cos(a), 0])
             leaf(k, a, r * 1.04, h * 0.45, h * 0.42, r * 0.62, r * 0.34, fine)
             c = e * r * 1.58 + [0, 0, h * 0.755]; disc(k, c, t, h * 0.125, r * 0.40, 12 if fine else 7)
-            if fine:
+            if fine == 1:
                 disc(k, c, t, h * 0.055, r * 0.50, 8)
-        for i in range(4 if fine else 0):                                         # flower in the middle of each side
+        for i in range(4 if fine == 1 else 0):                                         # flower in the middle of each side
             a = math.radians(90 * i); disc(k, (math.cos(a) * r * 1.42, math.sin(a) * r * 1.42, h * 0.93), (math.cos(a), math.sin(a), 0), h * 0.075, r * 0.22, 7)
-        for a, b, w in ((0.87, 0.925, 1.62), (0.925, 1.0, 1.72)) if fine else ((0.88, 1.0, 1.70),):
-            k.prism(hollow_square(r * w, r * 0.34, r * 0.16, 5 if fine else 2), h * a, h * b, bottom=True)
+        for a, b, w in ((0.87, 0.925, 1.62), (0.925, 1.0, 1.72)) if fine == 1 else ((0.88, 1.0, 1.70),):
+            k.prism(hollow_square(r * w, r * 0.34, r * 0.16, 5 if fine == 1 else 2), h * a, h * b, bottom=True)
 
 
 FLUTE = ((0.0, 0.0), (0.12, 0.0), (0.24, 0.75), (0.5, 1.0), (0.76, 0.75), (0.88, 0.0))                 # place in the pitch, depth
 
 
-def shaft(k, h, r0, r1, flutes=24, rings=2, swell=0.02):
-    """Fluted shaft; the flutes end below and above in a round."""
+ZIGZAG = ((0.0, 0.0), (0.5, 0.85))
+FLAT = ((0.0, 0.0), (0.16, 0.0), (0.5, 1.0), (0.84, 0.0))
+
+
+def shaft(k, h, r0, r1, flutes=24, rings=2, swell=0.02, form=FLUTE):
+    """Fluted shaft; the flutes end below and above in a round. form: ZIGZAG for small columns."""
     if k.lod:
         return k.lathe([(r0, 0), ((r0 + r1) / 2 + swell * r0, h / 2), (r1, h)], 16, crease=60)
     end = 1.2 * r0 / h * 0.25
-    t = np.concatenate([[0, end], np.linspace(end, 1 - end, rings + 1)[1:-1], [1 - end, 1]]); u = np.array([(i + p) * 2 * math.pi / flutes for i in range(flutes) for p, _ in FLUTE]); d = np.tile([q for _, q in FLUTE], flutes); m = len(u); v = []
+    t = np.concatenate([[0, end], np.linspace(end, 1 - end, rings + 1)[1:-1], [1 - end, 1]]); u = np.array([(i + p) * 2 * math.pi / flutes for i in range(flutes) for p, _ in form]); d = np.tile([q for _, q in form], flutes); m = len(u); v = []
     for j, s in enumerate(t):
         R = r0 + (r1 - r0) * s + swell * r0 * math.sin(math.pi * s); q = R - d * (0 if j in (0, len(t) - 1) else 0.30 * 2 * math.pi * R / flutes); v.append(np.column_stack([q * np.cos(u), q * np.sin(u), np.full(m, h * s)]))
     i = np.arange(m); n = (i + 1) % m; f = []
@@ -563,7 +567,7 @@ def shaft(k, h, r0, r1, flutes=24, rings=2, swell=0.02):
     k.mesh(np.concatenate(v), np.concatenate(f))
 
 
-def column(k, h, r, x=0, y=0, z=0, cap=None, flutes=0, leaves=8, taper=0.86, cap_mat=None, square=False):
+def column(k, h, r, x=0, y=0, z=0, cap=None, flutes=0, leaves=8, taper=0.86, cap_mat=None, square=False, fine=False, form=FLUTE):
     """Corinthian column (or square pillar) with an Attic base; h is the whole height."""
     if k.small(2 * r, 2 * r, h):
         return
@@ -575,15 +579,15 @@ def column(k, h, r, x=0, y=0, z=0, cap=None, flutes=0, leaves=8, taper=0.86, cap
         if square:
             k.box(2.45 * r, 2.45 * r, 0.40 * r, z=0.26 * r); k.box(2 * r, 2 * r, h - cap - 0.6 * r, z=0.6 * r, top=False)
         else:
-            k.lathe([(1.38 * r, 0.26 * r), (1.42 * r, 0.38 * r), (1.36 * r, 0.52 * r), (1.16 * r, 0.56 * r), (1.14 * r, 0.66 * r), (1.24 * r, 0.72 * r), (1.25 * r, 0.80 * r), (1.08 * r, 0.88 * r), (r, b)] if k.lod == 0
-                    else [(1.36 * r, 0.26 * r), (r, b)], 14, crease=50)
+            k.lathe([(1.36 * r, 0.26 * r), (r, b)] if k.lod else [(1.38 * r, 0.26 * r), (1.42 * r, 0.38 * r), (1.36 * r, 0.52 * r), (1.16 * r, 0.56 * r), (1.14 * r, 0.66 * r), (1.24 * r, 0.72 * r), (1.25 * r, 0.80 * r), (1.08 * r, 0.88 * r), (r, b)] if fine
+                    else [(1.42 * r, 0.30 * r), (1.36 * r, 0.54 * r), (1.12 * r, 0.60 * r), (1.24 * r, 0.80 * r), (r, b)], 14 if fine else 10, crease=50)
             with k.at(0, 0, b):
                 if flutes:
-                    shaft(k, h - cap - b, r, r1, flutes)
+                    shaft(k, h - cap - b, r, r1, flutes, 1, form=form)
                 else:
-                    k.lathe([(r, 0), (r * 0.985, (h - cap - b) * 0.45), (r1, h - cap - b)] if k.lod == 0 else [(r, 0), (r1, h - cap - b)], 16, crease=60)
+                    k.lathe([(r, 0), (r * 0.985, (h - cap - b) * 0.45), (r1, h - cap - b)] if k.lod == 0 else [(r, 0), (r1, h - cap - b)], 14, crease=60)
         with k.use(cap_mat) if cap_mat else contextlib.nullcontext():
-            capital(k, r1, cap, h - cap, leaves, square)
+            capital(k, r1, cap, h - cap, leaves, square, fine)
 
 
 def dentils(k, path, z, out=0.0, w=0.19, d=0.16, h=0.17, step=0.36, closed=False):
@@ -636,3 +640,102 @@ def paved(k, height, outline, parts, base, far, cell=12.0, skirt=0.7):
         za, zb = height(rim[:, 0, 0], rim[:, 0, 1]), height(rim[:, 1, 0], rim[:, 1, 1]); n = len(rim); i = np.arange(n)
         v = np.concatenate([np.column_stack([rim[:, 0], za - skirt]), np.column_stack([rim[:, 1], zb - skirt]), np.column_stack([rim[:, 1], zb]), np.column_stack([rim[:, 0], za])])
         k.mesh(v, np.concatenate([np.column_stack([i, i + n, i + 2 * n]), np.column_stack([i, i + 2 * n, i + 3 * n])]))
+
+
+# ---- temple fronts and lettering -----------------------------------------------------------------------------------------------------------
+
+GLYPHS = {
+    "A": (0.70, [[(0, 0), (.35, 1), (.70, 0)], [(.13, .35), (.57, .35)]]), "C": (0.65, [[(.65, .85), (.45, 1), (.20, .95), (0, .65), (0, .35), (.20, .05), (.45, 0), (.65, .15)]]),
+    "E": (0.55, [[(.55, 0), (0, 0), (0, 1), (.55, 1)], [(0, .52), (.45, .52)]]), "I": (0.02, [[(0, 0), (0, 1)]]), "K": (0.62, [[(0, 0), (0, 1)], [(.60, 1), (0, .42)], [(.20, .58), (.62, 0)]]),
+    "M": (0.84, [[(0, 0), (.08, 1), (.42, .20), (.76, 1), (.84, 0)]]), "N": (0.62, [[(0, 0), (0, 1), (.62, 0), (.62, 1)]]),
+    "O": (0.70, [[(.35, 1), (.10, .87), (0, .5), (.10, .13), (.35, 0), (.60, .13), (.70, .5), (.60, .87), (.35, 1)]]), "P": (0.58, [[(0, 0), (0, 1), (.40, 1), (.58, .85), (.58, .65), (.40, .5), (0, .5)]]),
+    "R": (0.62, [[(0, 0), (0, 1), (.40, 1), (.58, .85), (.58, .65), (.40, .5), (0, .5)], [(.30, .5), (.62, 0)]]), "S": (0.55, [[(.55, .85), (.35, 1), (.10, .93), (.04, .72), (.30, .52), (.55, .30), (.50, .07), (.25, 0), (0, .14)]]),
+    "T": (0.66, [[(0, 1), (.66, 1)], [(.33, 1), (.33, 0)]]), "U": (0.64, [[(0, 1), (0, .30), (.12, .05), (.32, 0), (.52, .05), (.64, .30), (.64, 1)]]), "V": (0.68, [[(0, 1), (.34, 0), (.68, 1)]]),
+    "Z": (0.62, [[(.02, 1), (.60, 1), (0, 0), (.62, 0)]]), " ": (0.35, []),
+}
+ACCENTS = {"É": ("E", [[(.22, 1.12), (.38, 1.32)]]), "Ú": ("U", [[(.26, 1.12), (.42, 1.32)]]), "Ű": ("U", [[(.16, 1.12), (.28, 1.30)], [(.38, 1.12), (.50, 1.30)]]), "Ő": ("O", [[(.20, 1.12), (.32, 1.30)], [(.42, 1.12), (.54, 1.30)]])}
+
+
+def letters(k, text, h, width, x=0, z=0, w=0.13):
+    """Capital letters of height h in the plane y = 0, centred on x and spread over `width`; feet at z."""
+    if k.lod:
+        return
+    glyph = [(GLYPHS[c][0], GLYPHS[c][1]) if c in GLYPHS else (GLYPHS[ACCENTS[c][0]][0], GLYPHS[ACCENTS[c][0]][1] + ACCENTS[c][1]) for c in text]
+    gap = (width - h * sum(q for q, _ in glyph)) / (len(text) - 1); u = x - width / 2; V, F = [], []
+    for q, lines in glyph:
+        for line in lines:
+            p = np.asarray(line, float) * h + [u, z]
+            for a, b in zip(p[:-1], p[1:]):
+                d = (b - a) / np.linalg.norm(b - a) * w * h / 2; n = np.array([-d[1], d[0]]); m = len(V)
+                V += [[c[0], 0, c[1]] for c in (a - d - n, b + d - n, b + d + n, a - d + n)]; F += [(m, m + 1, m + 2), (m, m + 2, m + 3)]
+        u += q * h + gap
+    with k.nocollide():
+        k.mesh(np.array(V), F)
+
+
+CORNICE = [(0, 0), (0, 0.12), (0.10, 0.14), (0.10, 0.30), (0.24, 0.33), (0.30, 0.40), (0.86, 0.46), (0.86, 0.70), (0.93, 0.78), (1.0, 0.95), (1.0, 1.0), (0, 1.06)]
+
+
+def cornice(k, path, out, h, z, closed=False, teeth=0.0):
+    """Main cornice with room for dentils: out: projection, h: height, teeth: distance of the dentils (0 for none)."""
+    k.sweep([(a * out, b * h) for a, b in (CORNICE if k.lod == 0 else [(0, 0), (0.3, 0.4), (1.0, 0.55), (1.0, 1.0), (0, 1.06)])], path, closed, z)
+    if teeth:
+        dentils(k, path, z + 0.14 * h, 0.10 * out, teeth * 0.55, 0.14 * out, 0.17 * h, teeth, closed)
+
+
+def entablature(k, path, z, h, out, closed=False, teeth=0.4, frieze=None):
+    """Architrave with three bands, frieze (material `frieze`), cornice. path: line of the architrave's face; h: whole height."""
+    a, b, c = 0.33 * h, 0.62 * h, 0.38 * h
+    k.sweep([(0, 0), (0, a * 0.32), (0.03 * h, a * 0.34), (0.03 * h, a * 0.68), (0.06 * h, a * 0.70), (0.06 * h, a * 0.92), (0.10 * h, a * 0.94), (0.10 * h, a)] if k.lod == 0 else [(0, 0), (0.08 * h, a)], path, closed, z)
+    with k.use(frieze) if frieze else contextlib.nullcontext():
+        k.sweep([(0.10 * h, a), (0.03 * h, a + 0.01 * h), (0.03 * h, b)], path, closed, z)
+    cornice(k, path, out, c, z + b, closed, teeth)
+
+
+def gable(k, half, y, z, rise, t, out, back, roof, tympanum=None):
+    """Pediment over an entablature. half: half width with the cornice; y: front edge of the cornice; z: its top; t: thickness of the sloping cornice; out: how far it stands before the tympanum;
+    back: y where the roof ends; roof: material."""
+    import shapely
+    big = shapely.Polygon([(-half, z), (half, z), (0, z + rise)]); L = math.hypot(half, rise)
+    def inner(d):                                                  # triangle whose slopes lie d below the outer ones
+        v = d * L / half; w = half * (1 - v / rise); return shapely.Polygon([(-w, z), (w, z), (0, z + rise - v)])
+    if k.lod < 2:
+        k.plate(big.difference(inner(t)), out, y); k.plate(inner(t).difference(inner(t * 1.75)), out * 0.55, y + out * 0.45)
+    else:
+        k.face([[-half, y, z], [half, y, z], [0, y, z + rise]])
+    with k.use(tympanum) if tympanum else contextlib.nullcontext():
+        k.face([[-half, y + out, z], [half, y + out, z], [0, y + out, z + rise]])
+    with k.use(roof):
+        e = 0.05; k.face([[0, back, z + rise + e], [-half, back, z + e], [-half, y, z + e], [0, y, z + rise + e]]); k.face([[half, y, z + e], [half, back, z + e], [0, back, z + rise + e], [0, y, z + rise + e]])
+
+
+def parapet(k, path, h, z, step=0.5, post=3.6, w=0.30, closed=False, bars=True):
+    """Light stone railing: two rails, posts and square balusters; bars=False: a wall with posts, for railings that nobody comes near."""
+    P = list(path) + ([path[0]] if closed else [])
+    for a, b in zip(P[:-1], P[1:]):
+        with k.along(a, b, z) as L:
+            if k.lod or not bars:
+                k.box(L, w * 0.6, h, L / 2)
+            else:
+                k.box(L, w, h * 0.18, L / 2); k.box(L, w, h * 0.16, L / 2, 0, h * 0.84, bottom=True); n = max(1, int(L / step)); t = min(0.17, step * 0.42)
+                with k.nocollide():
+                    for i in range(n):
+                        k.box(t, t, h * 0.68, L * (i + 0.5) / n, 0, h * 0.18, top=False)
+            if k.lod == 0:
+                m = max(1, round(L / post))
+                for i in range(m + 1):
+                    k.box(w * 1.7, w * 1.15, h * 1.05, L * i / m)
+
+
+def nude(f, x, z, h, lean=0.0, arms=0, sit=0.0, yaw=0.0, seed=0):
+    """Plain figure of a gable group: h tall (standing), sit 0..1 kneeling to crouching."""
+    q = np.random.default_rng(seed); j = lambda a: float(q.uniform(-a, a))
+    with f.at(x, 0, z - sit * 0.42 * h, yaw=yaw, roll=lean, s=h / 1.8):
+        f.group(0.045, crease=0.02)
+        for s in (-1, 1):
+            leg(f, (s * 0.09, 0, 0.93), (s * (0.14 + 0.08 * sit), -0.10 - 0.36 * sit, 0.52 + 0.30 * sit), (s * 0.15, 0.04 + 0.1 * sit, 0.09 + 0.38 * sit), 0.10)
+        torso(f, 0.96, muscles=False, wide=1.05)
+        a = [((0.38, -0.05, 1.18), (0.30, -0.20, 0.98)), ((0.46, -0.08, 1.48), (0.62, -0.12, 1.72)), ((0.36, -0.12, 1.56), (0.12, -0.10, 1.84)), ((0.40, -0.16, 1.30), (0.62, -0.22, 1.24))]
+        for s in (-1, 1):
+            e, p = a[(arms + (s > 0) * int(q.integers(0, 3))) % 4]; arm(f, (s * 0.205, 0, 1.42), (s * e[0], e[1], e[2] + j(0.05)), (s * p[0], p[1], p[2] + j(0.05)), 0.056)
+        head(f, 0, -0.02, 1.69, yaw=j(50), nod=j(15), hair=0.3)

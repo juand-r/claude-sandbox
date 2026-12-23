@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from kit import Kit, export, rect, arched, segmental
+from kit import rect, arched, segmental
 from kit.kit import polygon, preview
 from landmarks import shared_group8 as s8
 
@@ -971,23 +971,24 @@ def build(k):
         k.flood(x, -84, 5.0, 60)
     if k.lod == 2:
         return far(k)
-    with k.at(AX):
-        for _ in k.mirrored("x"):
-            pavilion(k)
-    hall_front(k)
-    canopy(k)
-    hall_roof(k)
-    trusses(k)
-    hall_walls(k)
+    with s8.coarse(k):
+        with k.at(AX):
+            for _ in k.mirrored("x"):
+                pavilion(k)
+        hall_front(k)
+        canopy(k)
+        hall_roof(k)
+        trusses(k)
+        hall_walls(k)
+        wings(k)
     ground_floor(k)
     furniture(k)
-    wings(k)
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("nyugati_station", build, e=E, n=N, front=FRONT, replaces=["w24000268", "w1510924481", "w1510924486", "w1510924487", "w1510924494"],
+        s8.export("nyugati_station", build, e=E, n=N, front=FRONT, replaces=["w24000268", "w1510924481", "w1510924486", "w1510924487", "w1510924494"],
                cut=[[(HX0, HY0 + 0.3), (HX1, HY0 + 0.3), (HX1, HY1), (HX0, HY1)]],
                rays=(56, 32, 24), info={"name": "Nyugati pályaudvar", "name_en": "Nyugati railway station", "year": 1877, "architect": "August de Serres"})

@@ -17,10 +17,10 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import Kit, arched, export, rect, round_, segmental  # noqa: E402,F401
+from kit import Kit, arched, rect, round_, segmental  # noqa: E402, F401
 from kit.kit import preview  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_palace import column, common_materials, dense, dormer, frame, hood, lantern_post, offset_line, pilaster, quad, rail, ribbon, slab, slope_rail, spread, stone_wall, urn, wall  # noqa: E402,F401
+from shared_palace import column, common_materials, dense, dormer, frame, hood, lantern_post, offset_line, pilaster, publish, quad, rail, ribbon, slab, slope_rail, spot, spread, stone_wall, urn, wall  # noqa: E402,F401
 
 E, N, FRONT = 215.61, -384.41, 64.2
 site = Site(E, N, FRONT)
@@ -240,7 +240,7 @@ def niche(k):
         rail(k, [(c - 2.5, -0.2), (c - 2.5, -1.6), (c + 2.5, -1.6), (c + 2.5, -0.2)], 0.95, G, post=9, w=0.3, mat="stone", real=True)
         for a, b in ((0.4, c - w / 2 - 0.4), (c + w / 2 + 0.4, L - 0.4)):
             pergola(k, a, b, 5.5, lambda u: G, step=3.0)
-        k.flood(c - 5, -4, 1.0, 45, (c, 0, 9)); k.flood(c + 5, -4, 1.0, 45, (c, 0, 9)); k.lamp(c, 1.2, G + 0.6, 9)
+        spot(k, c - 5, -4, 1.0, 45, (c, 0, 9)); spot(k, c + 5, -4, 1.0, 45, (c, 0, 9)); k.lamp(c, 1.2, G + 0.6, 9)
 
 
 def gloriette(k):
@@ -372,7 +372,7 @@ def loggia(k, T):
                 k.box(0.55, 0.03, 0.22, x + 0.2, y, z + 4.2, bottom=True)
     k.lamp(0, (y0 + y1) / 2, T + 3.2, 14)
     for x in (-7, 7):
-        k.flood(x, 4.2, 4.2, 40, (0, 8.6, 11))
+        spot(k, x, 4.2, 4.2, 40, (0, 8.6, 11))
 
 
 def ramps(k, land, T, s):
@@ -553,7 +553,7 @@ def palaces(k):
                     k.box(1.8, 0.8, 2.6, x, y, 0.0)
     for x in (-92, -80, -68):
         y = float(np.interp(x, [-100.2, -60.5], [40.6, 20.1]))
-        k.flood(x - 3, y - 7, 0.5, 60, (x, y, 9))
+        spot(k, x - 3, y - 7, 0.5, 60, (x, y, 9))
 
 
 def kiosk(k):
@@ -707,7 +707,7 @@ def kiosk(k):
             if k.lod == 0:
                 for a in k.ring(10, 0.7):
                     k.box(0.16, 0.04, 0.35, 0, 0, 13.35)
-    k.flood(-92, 8, 0.0, 45, (-88, 2, 5)); k.flood(-74, 8, 0.0, 45, (-76, 1, 6)); k.flood(cx, cy + 5, ev + 0.5, 35, (cx, cy, ev + 9)); k.flood(cx, cy - 5, ev + 0.5, 35, (cx, cy, ev + 9))
+    spot(k, -92, 8, 0.0, 45, (-88, 2, 5)); spot(k, -74, 8, 0.0, 45, (-76, 1, 6)); spot(k, cx, cy + 5, ev + 0.5, 35, (cx, cy, ev + 9)); spot(k, cx, cy - 5, ev + 0.5, 35, (cx, cy, ev + 9))
 
 
 def garden_things(k):
@@ -779,5 +779,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], eval(sys.argv[3]), size=eval(sys.argv[4]) if len(sys.argv) > 4 else (480, 320), lod=int(sys.argv[5]) if len(sys.argv) > 5 else 0, night=len(sys.argv) > 6)
         raise SystemExit
-    export("castle_garden_bazaar", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS, solid_level=0,
+    publish("castle_garden_bazaar", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS, solid_level=0,
            info={"name": "Castle Garden Bazaar", "hu": "Várkert Bazár", "year": "1883, rebuilt 2014", "architect": "Miklós Ybl", "text": "Arcades, pavilions and garden terrace at the foot of the royal palace."})

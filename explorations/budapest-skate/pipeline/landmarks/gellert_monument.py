@@ -20,7 +20,7 @@ from shapely.geometry import LineString, Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import export  # noqa: E402
-from shared_5 import block, inner_only, lamp_post, rail, rock_sheet  # noqa: E402
+from shared_5 import block, boulder, inner_only, lamp_post, rail, rock_sheet  # noqa: E402
 
 E, N, FRONT, GROUND = 390.79, -928.73, 64.7, 135.7
 CX, CY, R0, R1 = 0.5, -7.0, 12.1, 13.9                  # ring of the colonnade
@@ -116,8 +116,8 @@ def pylon(k, x, y, yaw, side):
         with k.use("trim"):
             sq = [(-1.04, -1.04), (1.04, -1.04), (1.04, 1.04), (-1.04, 1.04)]
             k.cornice(sq, 0.72, 1.2, z=10.1, closed=True)
-            tier(3.4, 3.4, 11.35, 11.42); k.flat(shapely.box(-1.76, -1.76, 1.76, 1.76), 11.44)
-            tier(1.75, 1.35, 11.42, 12.45); k.flat(shapely.box(-0.68, -0.68, 0.68, 0.68), 12.45)
+            k.flat(shapely.box(-1.04, -1.04, 1.04, 1.04), 11.444)
+            tier(1.75, 1.35, 11.44, 12.45); k.flat(shapely.box(-0.68, -0.68, 0.68, 0.68), 12.45)
             k.lathe([(0.5, 12.45), (0.36, 12.6)], (12, 8, 4)[k.lod])
             k.sphere(0.58, 0, 0, 13.02, (18, 10, 6)[k.lod])
         if k.lod < 2:
@@ -134,10 +134,19 @@ def pylon(k, x, y, yaw, side):
 def statue(k):
     """Bishop with the cross in his raised right hand (left for the viewer), 6.7 m, on a white rock with the kneeling pagan."""
     with k.at(0.7, -9.6, 0):
-        with k.use("boulder"):
-            k.blobs([(0, 0.2, 0.9, 2.9, 1.9, 1.7), (-0.5, 0.3, 2.3, 2.2, 1.5, 1.5), (-0.4, 0.35, 3.7, 1.7, 1.2, 1.0), (0.1, 0.3, 4.3, 1.35, 1.0, 0.55), (1.6, -0.1, 1.5, 1.5, 1.3, 1.1), (-1.7, -0.3, 1.2, 1.1, 1.1, 1.0), (-1.4, -0.5, 2.8, 0.7, 0.8, 0.8),
-                     (1.9, -0.4, 0.5, 1.4, 1.2, 0.8), (-2.2, 0, 0.4, 1.1, 1.2, 0.7), (0.4, -0.9, 0.9, 1.0, 0.9, 0.9), (0.5, -0.7, 2.6, 0.7, 0.7, 0.9)], 0.16, smooth=0.32, tris=1900)
-        with k.use("figure"):                                         # half-naked pagan who kneels at the right and looks up
+        with k.use("boulder"):                                        # broken white rock, wider to the right where the pagan kneels
+            rows, cols = ((17, 30), (9, 15), (5, 8))[k.lod]
+            t = np.linspace(0, 2 * math.pi, cols + 1) + math.pi / 2       # the seam lies at the back
+            g = np.zeros((rows + 1, cols + 1, 3))
+            for i, h in enumerate(np.linspace(0, 1, rows + 1)):
+                rx, ry = np.interp(h, (0, 0.4, 0.62, 0.82, 0.93, 1), (2.75, 2.5, 2.0, 1.75, 1.45, 0.0)), np.interp(h, (0, 0.4, 0.75, 0.93, 1), (2.2, 1.95, 1.5, 1.15, 0.0))
+                g[i] = np.column_stack([0.1 + (0.35 - 0.6 * h) + rx * np.cos(t), 0.15 + ry * np.sin(t), np.full(cols + 1, min(h / 0.93, 1) * 6.35 - 1.7)])
+            hold = np.ones((rows + 1, cols + 1))
+            hold[-2:] = 0.12
+            hold[:, [0, -1]] = 0
+            rock_sheet(k, g, 0.62, 1.5, 4, hold=hold)
+            boulder(k, 2.05, -0.75, -1.7, 1.45, 1.3, 3.5, 21, 11, 0.3); boulder(k, -1.9, -0.9, -1.7, 1.2, 1.1, 3.1, 8, 11, 0.3); boulder(k, 0.4, -1.5, -1.7, 1.3, 0.95, 2.9, 15, 11, 0.3)
+        with k.at(0.35, -0.75, 0.05), k.use("figure"):                # half-naked pagan who kneels at the right and looks up
             k.blobs([(1.75, -0.7, 2.35, 0.5, 0.5, 0.42), ("cap", 1.75, -0.7, 2.6, 1.45, -0.6, 3.55, 0.4, 0.44), (1.3, -0.6, 4.05, 0.24, 0.27, 0.32), ("cap", 1.35, -0.6, 3.7, 1.3, -0.6, 3.95, 0.16, 0.15), ("cap", 1.6, -0.85, 2.3, 2.2, -1.2, 1.55, 0.36, 0.26),
                      ("cap", 2.2, -1.2, 1.55, 1.6, -1.1, 0.9, 0.24, 0.17), ("cap", 1.15, -0.7, 3.5, 0.6, -0.95, 3.1, 0.17, 0.13), ("cap", 0.6, -0.95, 3.1, 0.75, -1.0, 3.7, 0.12, 0.1), ("cap", 1.8, -0.5, 3.5, 2.15, -0.7, 2.8, 0.17, 0.14), (1.9, -0.4, 1.9, 0.7, 0.6, 0.5)], 0.07, tris=1500)
         with k.at(0, 0.3, 4.72), k.use("bronze"):
@@ -164,11 +173,11 @@ def terrace(k):
             k.flat(shapely.box(x0, EDGE, x1, -8.4), 0.0)
     with k.use("rough"):
         with k.along((-19.0, EDGE), (19.5, EDGE)) as L:
-            k.wall(L, 5.2, z=-5.2)
+            k.wall(L, 8.0, z=-8.0)
         with k.along((-19.0, -8.4), (-19.0, EDGE)) as L:
-            k.wall(L, 5.2, z=-5.2)
+            k.wall(L, 8.0, z=-8.0)
         with k.along((19.5, EDGE), (19.5, -8.4)) as L:
-            k.wall(L, 5.2, z=-5.2)
+            k.wall(L, 8.0, z=-8.0)
     with k.use("trim"):
         k.box(38.7, 0.45, 0.22, 0.25, EDGE + 0.1, 0.0)
     if k.lod < 2:
@@ -204,7 +213,7 @@ def cave(k, x, z, w, h, y0, y1, mat):
         s = 1 - 0.28 * t ** 1.5
         g[j] = np.column_stack([x + w / 2 * s * np.cos(a), np.full(n, y0 + (y1 - y0) * t), z + h * s * np.sin(a)])
     with k.use(mat):
-        rock_sheet(k, g, 0.22, 1.3, 3, hold=inner_only(m, n))
+        rock_sheet(k, g, 0.22, 1.3, 3, flip=True, hold=inner_only(m, n))
         b = np.zeros((m, n, 3))
         top = g[-1]
         for j, t in enumerate(np.linspace(0, 1, m)):
@@ -225,14 +234,14 @@ def bridge(k):
         outline = Polygon([(x0 - 2.4, DECK - 0.4), (x1 + 2.4, DECK - 0.4), (x1 + 2.2, -8.6), (x1 + 0.2, -6.4), (BX + 2, -4.9), (BX - 2, -4.8), (x0 - 0.4, -6.2), (x0 - 2.3, -8.7)])
         with k.at(0, -21.6, 0):
             k.wall(1, 1, [(arch(BX, DECK, 7.2, 4.6), "open")], outline=outline, depth=0.9)
-    voussoirs(k, BX, DECK, 7.2, 4.6, 0.85, -21.6, 19)
+    voussoirs(k, BX, DECK, 7.2, 4.6, 0.85, -21.6, 19, "stone")
     cave(k, BX, DECK, 7.2, 4.6, -20.8, -17.6, "rock")
     # lower arch under the bridge
     spring = -14.9
     with k.use("rough"):
         outline = Polygon([(x0 - 1.2, -19.0), (x1 + 1.2, -19.0), (x1 + 1.2, DECK - 0.45), (x0 - 1.2, DECK - 0.45)])
         with k.at(0, BRIDGE, 0):
-            k.wall(1, 1, [(arch(BX, spring, 8.0, 2.75), "open"), (shapely.box(BX - 4.0, -19.1, BX + 4.0, spring + 0.01), "open")], outline=outline, depth=0.9)
+            k.wall(1, 1, [(arch(BX, spring, 8.0, 2.75).union(shapely.box(BX - 4.0, -18.95, BX + 4.0, spring + 0.01)), "open")], outline=outline, depth=0.9)
     voussoirs(k, BX, spring, 8.0, 2.75, 0.75, BRIDGE, 17, "stone")
     cave(k, BX, spring, 8.0, 2.75, BRIDGE + 0.9, -21.6, "wet")
     with k.use("trim"):
@@ -275,7 +284,7 @@ def waterfall(k):
             m = (9, 5, 3)[k.lod]
             ys = np.linspace(BRIDGE, -42.6, m)
             for a, b in zip(ys[:-1], ys[1:]):
-                za, zb = slope(xa, a) + 0.9, slope(xa, b) + 0.9
+                za, zb = slope(xa, a) + 2.0, slope(xa, b) + 2.0
                 q = [(xa, a, za - 7.5), (xa, b, zb - 7.5), (xa, b, zb), (xa, a, za)]
                 k.face(q if s > 0 else q[::-1]); k.face([(p[0] + s * 0.7, *p[1:]) for p in (q[::-1] if s > 0 else q)])
                 t = [(xa, a, za), (xa, b, zb), (xa + s * 0.7, b, zb), (xa + s * 0.7, a, za)]
@@ -289,7 +298,8 @@ def waterfall(k):
         k.flat(shapely.box(-3.6, -41.4, 7.0, -36.4), ROAD + 0.62)
         k.flat(shapely.box(-2.0, -34.4, 4.6, -31.4), -23.35)
     with k.use("fall"), k.nocollide():                                # thin veils of water
-        for xa, w, y, z0, z1 in ((0.2, 1.6, -31.65, -23.4, -21.75), (2.6, 0.9, -31.65, -23.4, -21.75), (0.6, 2.1, -35.05, -26.8, -23.3), (3.2, 1.3, -35.05, -26.8, -23.3), (-1.2, 0.8, -35.05, -26.8, -23.3), (1.0, 1.7, -26.9, -21.4, -15.9)):
+        for xa, w, y, z0, z1 in ((0.2, 0.9, -31.65, -23.4, -21.75), (1.6, 0.4, -31.65, -23.4, -21.75), (2.6, 0.7, -31.65, -23.4, -21.75), (0.6, 0.9, -35.05, -26.8, -23.3), (1.9, 0.5, -35.05, -26.8, -23.3), (3.2, 0.9, -35.05, -26.8, -23.3), (-1.2, 0.6, -35.05, -26.8, -23.3),
+                                    (0.7, 0.5, -26.9, -21.4, -15.9), (1.5, 0.3, -26.9, -21.4, -15.9), (2.1, 0.6, -26.9, -21.4, -15.9)):
             n = (5, 3, 2)[k.lod]
             for i in range(n):
                 a, b = i / n, (i + 1) / n
@@ -373,8 +383,26 @@ def stairs(k):
                 k.plate(q, 0.6)
 
 
+def belvedere(k):
+    """Small terrace with an arch below at the end of the left flight (photograph 04)."""
+    x1 = PILLARS[0] - 0.8 - 34 * 0.36 - 1.6 - 5.0
+    top = ROAD + 34 * 0.158
+    with k.use("rough"):
+        for a, b in (((x1 - 6.5, FRONTWALL - 0.3), (x1, FRONTWALL - 0.3)), ((x1, FRONTWALL - 0.3), (x1, FRONTWALL + 6)), ((x1 - 6.5, FRONTWALL + 6), (x1 - 6.5, FRONTWALL - 0.3))):
+            with k.along(a, b) as L:
+                op = [(Polygon([(L / 2 - 1.5, top + 0.02), (L / 2 + 1.5, top + 0.02)] + [(L / 2 + 1.5 * math.cos(t), top + 1.2 + 1.5 * math.sin(t)) for t in np.linspace(0, math.pi, 11)]), "open")]
+                k.wall(L, 1, op, 0.6, outline=shapely.box(0, ROAD - 1.5, L, top + 3.6), reveal="stone")
+    with k.use("paving"):
+        k.flat(shapely.box(x1 - 6.5, FRONTWALL - 0.3, x1, FRONTWALL + 6), top)
+        k.flat(shapely.box(x1 - 6.5, FRONTWALL - 0.3, x1, FRONTWALL + 6), top + 3.6)
+        k.flat(shapely.box(x1 - 6.4, FRONTWALL - 0.2, x1 - 0.1, FRONTWALL + 6), top + 3.2, up=False)
+    with k.use("trim"):
+        k.balustrade([(x1 - 6.4, FRONTWALL + 6), (x1 - 6.4, FRONTWALL - 0.15), (x1 - 0.1, FRONTWALL - 0.15), (x1 - 0.1, FRONTWALL + 6)], 1.0, top + 3.6, step=0.42, post=3.2)
+
+
 def build(k):
     materials(k)
+    belvedere(k)
     colonnade(k)
     pylon(k, CX - 13.0, CY - 0.1, 0, -1)
     pylon(k, CX + 13.0, CY + 0.2, 0, 1)

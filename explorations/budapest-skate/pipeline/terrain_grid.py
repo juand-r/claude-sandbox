@@ -21,7 +21,9 @@ import time
 import numpy as np
 import shapely
 from scipy import ndimage
+from scipy.spatial import cKDTree
 
+from ground_decks import DECKS
 from terrain import CELL, E0, FAR_CELL, FAR_E0, FAR_N, FAR_N0, N0, NX, NY, TERRAIN, TERRAIN_FAR, bilinear
 from terrain_base import GRID, ground_probability
 from terrain_dem import CACHE, resample
@@ -39,6 +41,8 @@ LASER_SPREAD = 0.8  # m: usual distance of a true ground point from the surface
 CUT_DISTANCE = 6.0  # m: laser points closer to a wall than this may belong to its other side
 SPACING = 4.0  # m between the points that spread the height of a street over its width
 WEIGHT = {"street": 8.0, "rail": 4.0, "path": 2.0, "steps": 0.5}  # of each such point
+# Where a street reaches a bridge, the way below may lie 7 m lower only one cell away. The street keeps its height there.
+BRIDGE_END, END_FACTOR = 14.0, 4.0  # m before the bridge, times the usual weight
 WATER_WEIGHT, FREE = 20.0, 0.003
 BESIDE_QUAY = 12.0  # m: here the bed gives way, so that the quay is level up to its edge
 # The laser measured 101.7 to 102.0 m on the lower quays from Arpad hid to Rakoczi hid. The strip beside a quay wall is
@@ -112,10 +116,18 @@ def distance(mask):
     return ndimage.distance_transform_edt(~mask).astype(np.float32) * CELL
 
 
+def bridge_ends():
+    """The places where bridges meet the ground, as a search tree."""
+    with open(DECKS, "rb") as f:
+        ways = [w for d in pickle.load(f)["deck"] for w in d["way"]]
+    return cKDTree([w["line"][k][:2] for w in ways for k, on in zip((0, -1), w["on_ground"]) if on])
+
+
 def street_points():
     """Points spread over the streets with the height of their middle line: (e, n, z, weight)."""
     with open(CACHE / "roads_z.pkl", "rb") as f:
         roads = pickle.load(f)
+    bridges = bridge_ends()
     out = []
     for r in roads.values():
         p, half = r["xyz"], r["half"]
@@ -127,8 +139,11 @@ def street_points():
         k = np.minimum(np.searchsorted(s, q, side="right") - 1, len(d) - 1)
         u = np.diff(p[:, :2], axis=0)[k] / np.maximum(d[k], 0.01)[:, None]
         mid = np.column_stack([np.interp(q, s, p[:, c]) for c in range(3)])
+        weight = np.full(len(q), WEIGHT[kind])
+        at_bridge = bridges.query(p[[0, -1], :2])[0] < 0.5
+        weight[(at_bridge[0] & (q < BRIDGE_END)) | (at_bridge[1] & (q > s[-1] - BRIDGE_END))] *= END_FACTOR
         for o in np.linspace(-half, half, 2 * int(np.ceil(half / SPACING)) + 1):
-            out.append(np.column_stack([mid[:, 0] - u[:, 1] * o, mid[:, 1] + u[:, 0] * o, mid[:, 2], np.full(len(q), WEIGHT[kind])]))
+            out.append(np.column_stack([mid[:, 0] - u[:, 1] * o, mid[:, 1] + u[:, 0] * o, mid[:, 2], weight]))
     p = np.concatenate(out)
     lo, hi = np.array([E0, N0]) + 2 * CELL, np.array([E0 + CELL * (NX - 3), N0 + CELL * (NY - 3)])
     return p[((p[:, :2] > lo) & (p[:, :2] < hi)).all(1)].T
