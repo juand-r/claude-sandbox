@@ -1,4 +1,7 @@
 // Reads the files written by pipeline/container.py: a JSON header and typed arrays, compressed with gzip.
+// Every binary file of the game is fetched with load(), because a release may store them in another form (form.js).
+import { WRAPPED } from './form.js';
+
 const TYPE = { u8: Uint8Array, i8: Int8Array, u16: Uint16Array, i16: Int16Array, u32: Uint32Array, i32: Int32Array, f32: Float32Array };
 
 export async function gunzip(response) {
@@ -9,9 +12,16 @@ export async function gunzip(response) {
 }
 
 export async function load(url) {
-  const r = await fetch(url);
+  const r = await fetch(WRAPPED ? url + '.json' : url);
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  return parse(await gunzip(r), url);
+  return parse(await gunzip(WRAPPED ? new Response(unwrap((await r.json()).base64)) : r), url);
+}
+
+function unwrap(text) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(text);
+  const s = atob(text), b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  return b;
 }
 
 export function parse(buf, url = 'container') {

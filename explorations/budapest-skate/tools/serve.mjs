@@ -7,7 +7,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const WEB = path.resolve(HERE, '../web');
+const WEB = process.env.WEB_DIR ?? path.resolve(HERE, '../web');                    // WEB_DIR: a release made by release.mjs
 const MAIN = '/home/user/claude-sandbox/explorations/budapest-skate/web/data';
 const DATA = [process.env.DATA_DIR, path.join(WEB, 'data'), MAIN, '/home/user/budapest-build/standin'].filter(Boolean);
 const TYPE = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.bin': 'application/octet-stream', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml' };
