@@ -1,6 +1,7 @@
 // Loads region files off the main thread and turns them into arrays that go to the graphics chip unchanged.
 import { load } from '../core/container.js';
 import { placeTrees } from './tree_field.js';
+import { groundCells, leafCells, turnPits } from './tree_ground.js';
 import { lampMap } from './lampmap.js';
 
 const u16 = (a) => new Uint16Array(a.buffer, a.byteOffset, a.length);
@@ -51,7 +52,10 @@ async function region({ url, id, lamps }) {
     out.table = a.bt.slice();
     move.push(out.walls.vb, out.walls.ib.buffer, out.roofs.vb, out.roofs.ib.buffer, out.table.buffer);
   }
-  if (a.trp) { out.trees = placeTrees(a, out.ground, meta); move.push(out.trees.rec.buffer); }
+  if (a.trp) {
+    const t = out.trees = placeTrees(a, out.ground, meta); turnPits(t.rec, t.tiles); t.cells = groundCells(out.ground); t.near = leafCells(t.rec, t.tiles);
+    move.push(t.rec.buffer, t.cells.buffer, t.near.buffer);
+  }
   if (a.sky) { out.sky = a.sky.slice(); move.push(out.sky.buffer); }
   if (lamps) { out.lampMap = lampMap(lamps, a.wl); move.push(out.lampMap.buffer); }
   postMessage(out, move);

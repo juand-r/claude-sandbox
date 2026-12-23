@@ -3,7 +3,8 @@
   trp  i16 [n, 2]        x, z of single trees, in 2 cm from the centre of the region; along a curve that keeps neighbours together
   trh  u8 [n]            height in 0.2 m
   trr  u8 [n]            radius of the crown in 0.1 m
-  trk  u8 [n]            species code (objects_species.py) + 128 when it stands in a tree pit in a paved street
+  trk  u8 [n]            species code (objects_species.py) + 128 when it stands in a tree pit in a paved street; 41 and 42 are pieces of hedges
+  trd  u8 [hedges]       direction of each piece of hedge, 256ths of a full turn from east over north, in the order of the pieces in trk
   tfh  u8 [128 * 128]    forest: height of the canopy in cells of 8 m, in 0.5 m, 0 = no forest; row 0 in the north
   tfk  u8 [128 * 128]    forest: number of the mixture of species in the cell
   tfx  u8 [m, 16]        mixtures: up to eight pairs of species code and share (255 = all)
@@ -26,6 +27,10 @@ CELLS = 128
 CELL = P.REGION / CELLS                                            # 8 m
 CANOPY_LOW = 2.5                                                   # metres; lower growth is grass or scrub
 PIT = 128
+HEDGE, BOX = 41, 42                                                # codes of pipeline/trees/species.py: leafy and evergreen hedge
+PIECE = 1.9                                                        # metres of hedge in one piece; the shape is 2 m long
+GUESSED = 0.15                                                     # share of the guessed fences between gardens that are grown over
+SHORTEST = 6.0                                                     # metres; shorter ones stay fences
 
 
 def morton(i, j):
@@ -39,9 +44,9 @@ def morton(i, j):
 
 
 def load():
-    """The trees of the objects step."""
-    d = P.load("objects.pkl")
-    return d["tree"], d["forest"]
+    """Trees and forests of the objects step; fences and hedges of the ground step by region."""
+    d, g = P.load("objects.pkl"), P.load("ground.pkl")
+    return d["tree"], d["forest"], {r: g[r]["fence"] for r in P.regions()}
 
 
 class Canopy:
@@ -62,15 +67,38 @@ class Canopy:
         return np.percentile(a.reshape(CELLS, k, CELLS, k).swapaxes(1, 2).reshape(CELLS, CELLS, k * k), 85, axis=2)
 
 
-def single(tree, rx, rn):
-    x, z = P.qx(tree["e"], rx), P.qz(tree["n"], rn)
-    order = np.argsort(morton((x + 25600) >> 7, (z + 25600) >> 7), kind="stable")
-    t = tree[order]
-    kind = t["species"].astype(np.uint8) | np.where(t["pit"] > 0, PIT, 0).astype(np.uint8)
-    if (t["species"] == 0).any() or (t["species"] >= PIT).any():
+def hedges(fences):
+    """Pieces of hedge [n, 6]: e, n, height, half length, code, direction.  Mapped hedges, and some of the fences between gardens whose place is a guess."""
+    out = []
+    for f in fences:
+        line = shapely.LineString(f["line"])
+        lot = (int(abs(line.coords[0][0]) * 7 + abs(line.coords[0][1]) * 13) * 2654435761 % 2 ** 32) / 2 ** 32       # the same number on every run
+        if f["kind"] == "hedge":
+            high = f["h"]
+        elif f["material"] == "guess" and lot < GUESSED and line.length > SHORTEST:
+            high = 1.2 + 6 * lot
+        else:
+            continue
+        k = max(1, round(line.length / PIECE))
+        at = (np.arange(k) + 0.5) / k * line.length
+        p, a, b = (shapely.get_coordinates(shapely.line_interpolate_point(line, np.clip(at + d, 0, line.length))) for d in (0, -0.4, 0.4))
+        turn = np.arctan2(b[:, 1] - a[:, 1], b[:, 0] - a[:, 0])
+        code = BOX if lot * 1e4 % 1 < 0.35 else HEDGE
+        out.append(np.column_stack([p, np.full(k, high), np.full(k, max(line.length / k / 2, 0.5) * 1.06), np.full(k, code), np.round(turn * 128 / np.pi) % 256]))
+    return np.concatenate(out) if out else np.zeros((0, 6))
+
+
+def single(tree, hedge, rx, rn):
+    if (tree["species"] == 0).any() or (tree["species"] >= HEDGE).any():
         raise ValueError("a tree without species")
-    byte = lambda a, unit: np.clip(np.round(a / unit), 1, 255).astype(np.uint8)
-    return {"trp": P.to_i16(np.column_stack([x[order], z[order]]), "trees"), "trh": byte(t["h"], 0.2), "trr": byte(t["r"], 0.1), "trk": kind}
+    e, n, high, wide = (np.concatenate([tree[k], hedge[:, i]]) for i, k in enumerate(("e", "n", "h", "r")))
+    kind = np.concatenate([tree["species"] | np.where(tree["pit"] > 0, PIT, 0), hedge[:, 4]]).astype(np.uint8)
+    turn = np.concatenate([np.zeros(len(tree)), hedge[:, 5]]).astype(np.uint8)
+    x, z = P.qx(e, rx), P.qz(n, rn)
+    order = np.argsort(morton((x + 25600) >> 7, (z + 25600) >> 7), kind="stable")
+    byte = lambda a, unit: np.clip(np.round(a[order] / unit), 1, 255).astype(np.uint8)
+    kind = kind[order]
+    return {"trp": P.to_i16(np.column_stack([x[order], z[order]]), "trees"), "trh": byte(high, 0.2), "trr": byte(wide, 0.1), "trk": kind, "trd": turn[order][kind % PIT >= HEDGE]}
 
 
 def forest_cells(forest, index, mixes, canopy, rx, rn):
@@ -101,20 +129,21 @@ def mixture_table(mixes):
 
 
 def main():
-    tree, forest = load()
+    tree, forest, fence = load()
     out = P.part_dir("trees")
     mixes = sorted({tuple(f["mix"]) for f in forest})
     table, canopy = mixture_table(mixes), Canopy()
     index = shapely.STRtree([f["poly"] for f in forest])
     rx, rn = P.region_of(tree["e"], tree["n"])
-    total = [0, 0]
+    total = [0, 0, 0]
     for x, n in P.regions():
-        a = single(tree[(rx == x) & (rn == n)], x, n)
+        a = single(tree[(rx == x) & (rn == n)], hedges(fence[x, n]), x, n)
         a.update(forest_cells(forest, index, mixes, canopy, x, n), tfx=table.ravel())
         np.savez_compressed(out / f"r_{x}_{n}.npz", **a)
-        total[0] += len(a["trh"])
+        total[0] += len(a["trh"]) - len(a["trd"])
         total[1] += int((a["tfh"] > 0).sum())
-    print(f"{total[0]} single trees, {total[1] * CELL * CELL / 1e6:.1f} km2 of forest in {len(P.regions())} regions, {len(mixes)} mixtures")
+        total[2] += len(a["trd"])
+    print(f"{total[0]} single trees, {total[2] * PIECE / 1000:.0f} km of hedges, {total[1] * CELL * CELL / 1e6:.1f} km2 of forest in {len(P.regions())} regions, {len(mixes)} mixtures")
 
 
 if __name__ == "__main__":

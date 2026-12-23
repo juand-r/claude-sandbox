@@ -1,6 +1,7 @@
 // First version of the city's surface shaders: walls, roofs, ground.  Each has a full version and one that only writes depth.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { WATER } from '../render/water.js';
+import { LAWN, PLANTS } from './grass_shaders.js';
 
 export const UNITS = '#define XY 0.02\n#define CM 0.01\n';
 
@@ -119,7 +120,9 @@ void main() {
   vP = p; vec2 n = aN / 127.0; vN = aK.y == 1u ? normalize(vec3(n.x, 0.0, n.y)) : normalize(vec3(n.x, sqrt(max(0.0, 1.0 - dot(n, n))), n.y)); vLayer = uLayer; vK = uvec3(aK, aQ);
 #endif
 }`;
-export const groundFs = (G) => `${COMMON}${GBUFFER_OUT}
+// Ground with plants has the colour of the blades that stand on it near the camera (grass_shaders.js).
+const GREEN = Object.entries(PLANTS).filter(([, p]) => p[0]).map(([name, [c]]) => `  else if (k == G_${name.toUpperCase()}) c = lawn(vec3(${c}), p + uCentre).rgb * (0.7 + 0.6 * fine);`).join('\n');
+export const groundFs = (G) => `${COMMON}${GBUFFER_OUT}${LAWN}
 in vec3 vP; in vec3 vN; flat in float vLayer; flat in uvec3 vK;
 ${SKYVIS}${WATER}
 uniform vec2 uCentre;                                              // of the region, in the world
@@ -132,7 +135,7 @@ void main() {
   else if (k == G_KERB) c = vec3(0.36, 0.35, 0.33) * (0.8 + 0.3 * fine);
   else if (k == G_QUAY) c = vec3(0.3, 0.28, 0.25);
   else if (k == G_SETTS) c = vec3(0.13, 0.125, 0.12) * (0.7 + 0.6 * fine);
-  else if (k == G_GRASS || k == G_FOREST || k == G_SCRUB || k == G_GARDEN || k == G_CEMETERY) c = mix(vec3(0.055, 0.085, 0.02), vec3(0.1, 0.115, 0.04), n) * (0.7 + 0.6 * fine);
+${GREEN}
   else if (k == G_WATER || k == G_BED) c = vec3(0.03, 0.035, 0.025);
   else c = vec3(0.17, 0.155, 0.125) * (0.75 + 0.5 * n);
   s.albedo = c; s.rough = 0.9; s.sky = skyVis(p);

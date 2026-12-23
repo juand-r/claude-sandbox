@@ -57,7 +57,12 @@ export function build(a, m, level) {
     for (let c = 0; c < 4; c++) { U.set(card.subarray(i * 4, i * 4 + 4), (v + c) * 10); B.set([e[0], e[1], e[2], e[3], e[4], e[5], e[7], e[8], e[9], e[10], c | e[6] << 2, 0], (v + c) * STRIDE + 8); }
     idx[k++] = v; idx[k++] = v + 1; idx[k++] = v + 2; idx[k++] = v; idx[k++] = v + 2; idx[k++] = v + 3; v += 4;
   }
-  return { vb: out, ib: idx, size: extent(card, ci, c0, cn, box) };
+  return { vb: out, ib: idx, size: { ...extent(card, ci, c0, cn, box), trunk: trunkRadius(node, n0, at, box) } };
+}
+
+// Radius of the wood at the height of a skater's hip; 0 for hedges, which have no wood.
+function trunkRadius(node, first, end, box) {
+  let r = 0; for (let i = first; i < end; i++) { const y = (node[i * 4 + 1] / 65535 - 0.06) * box; if (y > 0.4 && y < 1.8) r = Math.max(r, node[i * 4 + 3] / 65535 / 4 * box); } return r;
 }
 
 // Highest point and largest distance from the axis: the frame of the pictures that stand for the tree in the distance.

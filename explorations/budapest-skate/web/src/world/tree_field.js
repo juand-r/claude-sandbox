@@ -16,6 +16,7 @@ const XY = 0.02, CELLS = 128, CELL = 8;                            // cells of t
 const SPACE = 0.27 * 1.65;                                         // distance between trees in a forest, share of their height (pipeline/objects_trees.py)
 const MOST = 3;                                                    // trees in a cell; young dense growth is drawn with fewer and wider trees
 const PIT_BIT = 128;
+export const HEDGE = 41;                                            // from this species code on: pieces of hedges, which have a direction (pipeline/pack_trees.py)
 // Ground on which forest trees may stand (codes of the ground classes in pipeline/packlib.py)
 export const SOIL = new Set([13, 14, 15, 16, 17, 18, 23]);         // grass forest scrub garden cemetery dirt rock
 const DECK = 10;
@@ -80,20 +81,20 @@ export function growForest(a, seed) {
 export function placeTrees(a, ground, meta) {
   const G = new Ground(ground), one = a.trh.length, wood = growForest(a, hash(meta.rx, meta.rn, 7)), n = one + wood.length / 6;
   const words = new Uint32Array(n * 4), tile = new Uint8Array(n), order = new Float64Array(n); let m = 0, lost = 0;
-  const put = (x, z, h, radius, look, flags, rank, seed) => {
+  const put = (x, z, h, radius, look, flags, rank, seed, turn = hash(seed, 1)) => {
     if (!G.at(x, z)) { lost++; return; }
     if (flags & FOREST && !SOIL.has(G.kind)) return;
     const u = Math.min(REGION - 0.01, Math.max(0, x + REGION / 2)), v = Math.min(REGION - 0.01, Math.max(0, z + REGION / 2)), i = Math.floor(u / TILE), j = Math.floor(v / TILE), o = m * 4;
     words[o] = Math.floor((u - i * TILE) / TILE * 65536) | Math.floor((v - j * TILE) / TILE * 65536) << 16;
     words[o + 1] = Math.round(G.y * 100) | Math.min(255, Math.max(1, Math.round(h / HEIGHT))) << 16 | Math.min(255, Math.max(1, Math.round(radius / RADIUS))) << 24;
-    words[o + 2] = look | (hash(seed, 1) & 255) << 16 | (hash(seed, 2) & 255) << 24;
+    words[o + 2] = look | (turn & 255) << 16 | (hash(seed, 2) & 255) << 24;
     const sky = a.sky ? a.sky[Math.min(255, Math.floor(v / 4)) * 256 + Math.min(255, Math.floor(u / 4))] : 255;
     words[o + 3] = sky | flags << 8;
     tile[m] = j * TILES + i; order[m] = tile[m] * 4 + rank; m++;
   };
-  for (let i = 0; i < one; i++) {
-    const x = a.trp[i * 2] * XY, z = a.trp[i * 2 + 1] * XY;
-    put(x, z, a.trh[i] * 0.2, a.trr[i] * 0.1, a.trk[i] & 127, a.trk[i] & PIT_BIT ? PIT : 0, i / one, hash(a.trp[i * 2], a.trp[i * 2 + 1]));
+  for (let i = 0, hedge = 0; i < one; i++) {
+    const x = a.trp[i * 2] * XY, z = a.trp[i * 2 + 1] * XY, look = a.trk[i] & 127;
+    put(x, z, a.trh[i] * 0.2, a.trr[i] * 0.1, look, a.trk[i] & PIT_BIT ? PIT : 0, i / one, hash(a.trp[i * 2], a.trp[i * 2 + 1]), look >= HEDGE ? a.trd[hedge++] : undefined);
   }
   const single = m;
   for (let i = 0; i < wood.length; i += 6) put(wood[i], wood[i + 1], wood[i + 2], wood[i + 3], wood[i + 4], FOREST, 1 + wood[i + 5], Math.floor(wood[i + 5] * 1e9));

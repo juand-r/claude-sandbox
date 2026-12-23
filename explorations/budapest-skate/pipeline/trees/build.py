@@ -28,7 +28,7 @@ LEAVES = list(twigs.KINDS) + ["pine", "spruce", "thuja"]
 LAYERS = [("leaf", k) for k in LEAVES] + [("bare", k) for k in BARE] + [("bark", k) for k in S.BARKS]
 CACHE = common.BUILD / "trees_cache"
 FAR_LOAD = {"twigs": 8, "hanging": 15, "hedge": 7}                 # most near cards that one far card replaces
-QUALITY = {"r": 82, "n": 70, "a": 86}
+QUALITY = {"r": 65, "n": 50, "a": 55}
 
 
 def oct_encode(v):

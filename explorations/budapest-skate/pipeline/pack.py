@@ -13,7 +13,7 @@ import container
 import facade_table
 import packlib as P
 
-DELTA = {"gv", "wl", "rv"}                                         # arrays of 16-bit records, stored as differences
+DELTA = {"gv", "wl", "rv", "trp"}                                       # arrays of 16-bit records, stored as differences
 
 
 def main():
