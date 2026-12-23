@@ -8,11 +8,12 @@ import { sunPosition } from '../render/atmosphere.js';
 import { FEATURES } from '../features.js';
 import { Input } from './input.js';
 
-const REST = 24;                                                   // frames drawn after the world has stopped, until the picture is sharp
+const REST = 24, LAST = 2;                                         // frames drawn after the world has stopped, until the picture is sharp; last updates of all parts, with dt = 0
 
 export class Game {
   constructor(canvas, options = {}) {
     this.tool = !!options.tool;                                    // a program looks at the picture: no time budget, no surprises
+    this.handlers = {};
     this.gpu = new Gpu(canvas);
     this.cam = { pos: [600, 130, -400], yaw: 0, pitch: 0, roll: 0, fov: 62 * DEG };
     this.clock = { day: 172, hour: 15.5, speed: 0 };
@@ -23,10 +24,9 @@ export class Game {
     this.settings = new Settings(this);
     this.renderer = new Renderer(this, options.tier in TIERS ? options.tier : this.settings.tier);
     this.sky = new Sky(this);
-    this.handlers = {};
     this.input = new Input(this);
     this.mode = this.tool ? 'explore' : 'title';                   // 'title', 'play', 'explore'
-    this.paused = false; this.rest = 0;
+    this.paused = false; this.rest = 0; this.last = 0;
     this.features = (options.features ?? FEATURES).map((F) => new F(this));
     for (const f of this.features) this[f.name] = f;
     this.isReady = false;
@@ -38,8 +38,9 @@ export class Game {
 
   setMode(mode) { if (mode === this.mode) return; this.mode = mode; this.emit('mode', { mode }); }
 
-  // The world stands still behind a menu, the map or the photo mode: a few more frames are drawn, then none.  Input goes on, and so do parts with `awake`.
-  pause(on) { if (on === this.paused) return; this.paused = on; this.redraw(); this.emit('pause', { on }); }
+  // The world stands still behind a menu, the map or the photo mode: a few more frames are drawn, then none.  All parts are updated twice more with
+  // dt = 0, so that they can see it (the sound becomes quiet); after that only the input and parts with `awake` go on.
+  pause(on) { if (on === this.paused) return; this.paused = on; this.last = LAST; this.redraw(); this.emit('pause', { on }); }
   redraw() { this.rest = REST; }                                   // something changed in the picture of a world that stands still
 
   async init(progress = () => {}) {
@@ -75,13 +76,13 @@ export class Game {
   }
 
   frame(dt) {
-    const asleep = this.paused && this.rest-- <= 0;
     this.input.update(dt);
     if (this.paused) dt = 0;
     this.time += dt; this.dt = dt;
-    if (asleep) { for (const f of this.features) if (f.awake) f.update(this, 0); return; }
-    this.updateWorld(dt);
-    for (const f of this.features) f.update?.(this, dt);
+    const all = !this.paused || this.last-- > 0;
+    if (all) this.updateWorld(dt);
+    for (const f of this.features) if (all || f.awake) f.update?.(this, dt);
+    if (this.paused && this.rest-- <= 0) return;
     this.basis();
     this.renderer.resize(this.gpu.canvas.clientWidth, this.gpu.canvas.clientHeight, this.tool ? 1 : Math.min(devicePixelRatio, 2));
     if (this.renderer.light !== undefined || this.sky.state) this.renderer.frame(dt);

@@ -3,9 +3,9 @@
     python pack_map.py [--again]      writes web/data/map/streets.bin and web/data/map/map.bin
     DATA_DIR=... python pack_map.py   writes to another folder (as in tools/serve.mjs)
 
-streets.bin   the street network with its names: for the small map in the corner, the signs that appear when one enters a street,
-              the search, and the snapping of a chosen place to the nearest street.  Loaded soon after the start.
-map.bin       everything else on the large map: house blocks, green, water, hachures, railways, districts, places.
+streets.bin   the street network with its names, water and green: for the small map in the corner, the signs that appear when one
+              enters a street, the search, and the snapping of a chosen place to the nearest street.  Loaded soon after the start.
+map.bin       everything else on the large map: house blocks, lines in the water, hachures, railways, districts, places.
               Loaded when the large map is opened for the first time.
 
 The look is that of an engraved town map: filled house blocks, lines along the shores, hachures on the hills.  So this script
@@ -68,9 +68,10 @@ Aquincumi Múzeum|Széchenyi lánchíd|Árpád híd|Rákóczi híd|Puskás Arén
 Dohány utcai zsinagóga|Magyar Nemzeti Múzeum|Iparművészeti Múzeum|Szépművészeti múzeum|Műcsarnok|Néprajzi Múzeum|Fővárosi Állat- és Növénykert|Rudas Gyógyfürdő és Uszoda|Király fürdő|
 Gül Baba türbéje|Vígszínház|Magyar Tudományos Akadémia|Gresham-palota|Művészetek Palotája|Nemzeti Színház|Groupama Aréna|Farkasréti temető|Erzsébet híd|Szabadság híd|
 Petőfi híd|Budavári Sikló|Sas-hegy|Széchenyi-hegy|Margitszigeti Víztorony|Aquincumi katonai amfiteátrum|Aquincumi polgárvárosi amfiteátrum|New York-palota|Kis-Sváb-hegy|K-híd|
-Rózsadomb|Kelenföld|Lágymányos|Újlipótváros|Pasarét|Krisztinaváros|Víziváros|Békásmegyer|Óbuda|Vajdahunyad vára|Újpesti vasúti híd""",
+Rózsadomb|Kelenföld|Lágymányos|Újlipótváros|Pasarét|Krisztinaváros|Víziváros|Békásmegyer|Óbuda|Újpesti vasúti híd|Szabadság-szobor|Libegő|Zeneakadémia""",
         }
 RANK = {n.strip(): r for r, s in RANK.items() for n in s.replace("\n", "").split("|")}
+CALLED = {"Budavári Nagyboldogasszony-templom": "Mátyás-templom"}  # what everybody says instead of the official name
 
 # Kinds of places, in the order of their codes; web/src/ui/map_data.js uses the same order.
 KINDS = ["sight", "museum", "bath", "station", "bridge", "hill", "island", "park", "church", "stage", "sport", "square", "quarter", "market", "school", "view"]
@@ -332,7 +333,7 @@ def blocks(osm, home):
 
 # ---- hills ----
 def hachures(home):
-    """Strokes that run downhill from one height line to the next, closer and heavier where it is steep."""
+    """Strokes that run downhill from one height line to the next, closer and heavier where it is steep.  hp and hd: foot and way, hs: 0 gentle .. 2 steep."""
     from skimage.measure import find_contours
 
     step, cell, e0, n0 = 13.0, 16.0, -11264.0, -10240.0  # metres; the terrain has 8 m cells (docs/CONTRACT.md), every second one is enough
@@ -350,9 +351,9 @@ def hachures(home):
             u = np.arange(0, d[-1], 9.0)
             q = np.c_[np.interp(u, d, p[:, 0]), np.interp(u, d, p[:, 1])]
             slope = np.hypot(at(gx, q), at(gy, q))
-            take, last = [], -1e9  # 34 m apart on gentle slopes, 15 m on steep ones
+            take, last = [], -1e9  # 40 m apart on gentle slopes, 19 m on steep ones
             for i in range(len(u)):
-                if slope[i] > 0.075 and u[i] - last > np.interp(slope[i], [0.08, 0.4], [34, 15]):
+                if slope[i] > 0.075 and u[i] - last > np.interp(slope[i], [0.08, 0.4], [40, 19]):
                     take.append(i)
                     last = u[i]
             if not take:
@@ -382,7 +383,8 @@ def places(osm, home):
         for g, t in osm[where]:
             if "name" not in t or (where == "way" and "aerialway" not in t):
                 continue
-            k = kind_of(t)
+            t = {**t, "name": CALLED[t["name"]], "alt_name": t["name"]} if t["name"] in CALLED else t
+            k = kind_of(t) or ("sight" if t["name"] in RANK else None)
             if k is None or not home.intersects(g):
                 continue
             c = g.representative_point() if where != "node" else g
@@ -427,8 +429,6 @@ def main():
     shapely.prepare(walkers)
     OUT.mkdir(parents=True, exist_ok=True)
     meta, arrays = streets(osm, home, near, walkers)
-    size = container.write(OUT / "streets.bin", meta, arrays)
-    print("streets.bin", size)
 
     smooth = lambda g, d: shapely.simplify(g.buffer(d, quad_segs=2).buffer(-2 * d, quad_segs=2).buffer(d, quad_segs=2), d * 0.8)
     town = smooth(areas(osm, TOWN, home, 3000).buffer(6), 9)
@@ -441,19 +441,21 @@ def main():
         lining += lines_of(shapely.simplify(big.buffer(-d, quad_segs=3).boundary, 1.5 + d / 14))
     rail = [g for g, t in osm["way"] if t.get("railway") in ("rail", "light_rail", "narrow_gauge") and "service" not in t and t.get("tunnel", "no") == "no" and near.intersects(g)]
     tram = [g for g, t in osm["way"] if t.get("railway") == "tram" and "service" not in t and home.intersects(g)]
-    layers = {}
+    layers, units = {}, {}
 
-    def add(name, coords, unit):
+    def add(name, coords, unit, to=layers):
         coords = [c for c in coords if len(c) > 1]
-        a = pack(name, [coords[i] for i in in_order(coords)], unit)
-        layers.update(a)
+        to.update(pack(name, [coords[i] for i in in_order(coords)], unit))
+        units[name] = unit
         print(f"{name}: {len(coords)} lines, {sum(map(len, coords))} points")
 
-    add("r", rings(river, 1500), 1)
+    add("r", rings(river, 1500), 1, arrays)
+    add("w", rings(smooth(green["w"], 5), 6000), 2, arrays)
+    add("g", rings(smooth(shapely.difference(green["g"], green["w"]), 3), 2500), 2, arrays)
+    add("y", rings(smooth(green["y"], 3), 2500), 2, arrays)
+    print("streets.bin", container.write(OUT / "streets.bin", meta | {"units": dict(units)}, arrays))
+    units.clear()
     add("t", rings(town, 6000), 2)
-    add("w", rings(smooth(green["w"], 5), 6000), 2)
-    add("g", rings(smooth(shapely.difference(green["g"], green["w"]), 3), 2500), 2)
-    add("y", rings(smooth(green["y"], 3), 2500), 2)
     add("b", [shapely.get_coordinates(r) for p in polygons(house) for r in (p.exterior, *p.interiors)], 1)
     add("s", [shapely.get_coordinates(l) for l in lining], 2)
     add("k", [shapely.get_coordinates(l) for l in lines_of(shapely.simplify(shapely.line_merge(shapely.union_all(rail)), 2.5)) if l.length > 60], 2)
@@ -463,13 +465,14 @@ def main():
     d = sorted(((n.split()[0].rstrip("."), g) for n, g in districts() if n.split()[0] in CORE_DISTRICTS), key=lambda x: ROMAN.index(x[0]))
     flat = shapely.coverage_simplify(np.array([g for _, g in d], dtype=object), 5.0)
     outer = [max(polygons(g), key=lambda p: p.area) for g in flat]
-    layers.update(pack("d", [shapely.get_coordinates(p.exterior) for p in outer], 1))
+    layers.update(pack("d", [shapely.get_coordinates(p.exterior) for p in outer], 1))  # in the order of ROMAN
+    units["d"] = 1
     spot = [polylabel(p, 20) for p in outer]
 
     ps = places(osm, home)
     layers |= {"pp": np.array([[round(p["x"]), round(p["z"])] for p in ps], np.int16), "pk": np.array([KINDS.index(p["kind"]) for p in ps], np.uint8), "pr": np.array([p["rank"] for p in ps], np.uint8)}
     meta = {"districts": [{"roman": r, "x": round(q.x), "z": round(-q.y)} for (r, _), q in zip(d, spot)], "kinds": KINDS,
-            "places": "\n".join(p["name"] for p in ps), "also": "\n".join(";".join(p["also"]) for p in ps), "units": {"r": 1, "t": 2, "w": 2, "g": 2, "y": 2, "b": 1, "s": 2, "k": 2, "m": 2, "d": 1},
+            "places": "\n".join(p["name"] for p in ps), "also": "\n".join(";".join(p["also"]) for p in ps), "units": units,
             "source": "© OpenStreetMap contributors, ODbL"}
     size = container.write(OUT / "map.bin", meta, layers)
     print("map.bin", size, "together", sum(f.stat().st_size for f in OUT.glob("*.bin")))
