@@ -20,7 +20,7 @@ export class Game {
     this.sky = new Sky(this);
     this.handlers = {};
     this.mode = 'explore';                                         // 'title', 'play', 'explore'
-    this.features = FEATURES.map((F) => new F(this));
+    this.features = (options.features ?? FEATURES).map((F) => new F(this));
     for (const f of this.features) this[f.name] = f;
     this.isReady = false;
   }

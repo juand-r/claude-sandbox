@@ -1,0 +1,281 @@
+// Draws the models of the kit (pipeline/kit): landmarks, vehicles, street furniture.
+//
+//   const m = await g.models.load('landmarks/basilica')      one file, three levels of detail
+//   g.models.one(m, {pos, yaw})                              a single thing that stands still  -> handle with .remove()
+//   const s = g.models.set(m, {origin, capacity, moving})    many copies: s.put(i, pos, quat, scale, tint, flags), s.count = n, s.commit()
+//
+// Corner, 16 bytes: x, y, z (i16, units of the model) | normal (octahedral, 2 x i8) | u, v (i16, cm) | material, sky visibility | floodlight, lamp (u8)
+import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
+import { load } from '../core/container.js';
+import { UNIT } from '../core/gl.js';
+import { DATA } from './city.js';
+
+const MATERIALS = 64, TEXELS = 4, ROWS = 512;                      // palette texture: one row for each model
+export const LOD_DISTANCE = [220, 900];                            // metres: end of level 0, end of level 1
+const PIXELS = 700;                                                // a model smaller than its distance / PIXELS is not drawn
+
+const ATTRIBS = { aPos: 0, aOct: 1, aUv: 2, aMat: 3, iPos: 4, iRot: 5, iTint: 6, iPosB: 7, iRotB: 8 };
+
+export const QUAT = 'vec3 turn(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }\n';
+
+const VS = `${COMMON}${QUAT}
+uniform vec3 uOrigin; uniform float uUnit;
+in vec3 aPos; in vec2 aOct; in vec2 aUv; in uvec4 aMat; in vec4 iPos, iRot, iTint;
+#ifdef MOVING
+in vec4 iPosB, iRotB; out vec4 vNow, vWas; uniform vec3 uOriginB;
+#endif
+#ifndef DEPTH_ONLY
+out vec3 vN, vT; out vec2 vUv; flat out uint vMat; out vec3 vLight; flat out vec4 vTint; out vec3 vRel; flat out float vSeed;
+#endif
+void main() {
+  vec3 p = turn(iRot, aPos * uUnit * iPos.w) + iPos.xyz + uOrigin;
+  gl_Position = vVP * vec4(p, 1.0);
+#ifdef MOVING
+  vNow = uVPNow * vec4(p, 1.0); vWas = uVPPrev * vec4(turn(iRotB, aPos * uUnit * iPosB.w) + iPosB.xyz + uOriginB, 1.0);
+#endif
+#ifndef DEPTH_ONLY
+  vec3 n = vec3(aOct.x, 127.0 - abs(aOct.x) - abs(aOct.y), aOct.y); float t = max(-n.y, 0.0); n.x += n.x >= 0.0 ? -t : t; n.z += n.z >= 0.0 ? -t : t; n = normalize(n);
+  vec3 tan = abs(n.y) > 0.9987 ? vec3(1, 0, 0) : normalize(vec3(n.z, 0.0, -n.x));                                   // direction of u, as in kit.py
+  vN = turn(iRot, n); vT = turn(iRot, tan); vUv = aUv * 0.01; vMat = aMat.x; vLight = vec3(aMat.yzw) / 255.0; vTint = iTint; vRel = p; vSeed = fract(dot(iPos.xyz, vec3(0.731, 0.377, 0.519)));
+#endif
+}`;
+
+export const PATTERN = `
+uniform highp sampler2D tPalette; uniform int uRow;
+struct Mat { vec3 c, c2, c3; float rough, metal, vary, line, strength, texScale, tint, lit; vec2 size; int pattern, kind; };
+Mat material(uint i) {
+  int x = int(i) * 4; vec4 a = texelFetch(tPalette, ivec2(x, uRow), 0), b = texelFetch(tPalette, ivec2(x + 1, uRow), 0), c = texelFetch(tPalette, ivec2(x + 2, uRow), 0), d = texelFetch(tPalette, ivec2(x + 3, uRow), 0);
+  // colours come as three bytes in one number
+  Mat m; m.c = toLinear(vec3(mod(floor(a.x / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c2 = toLinear(vec3(mod(floor(a.y / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c3 = toLinear(vec3(mod(floor(a.z / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0);
+  m.rough = a.w; m.metal = b.x; m.vary = b.y; m.line = b.z; m.strength = b.w; m.size = c.xy; m.pattern = int(c.z); m.kind = int(c.w); m.texScale = d.x; m.tint = d.y; m.lit = d.z; return m;
+}
+// Blocks in running bond. -> (tone of the block, joint 0..1, slope across the joint in u and v)
+vec4 blocks(vec2 uv, vec2 size, float shift, float line, float px) {
+  float row = floor(uv.y / size.y), u = uv.x / size.x + shift * row; vec2 id = vec2(floor(u), row), f = vec2(fract(u), fract(uv.y / size.y)) * size, d = min(f, size - f);
+  float w = max(line * 0.5, px * 0.5), fade = saturate(line * 2.5 / max(px, 1e-4)); vec2 j = smoothstep(vec2(w + px * 0.5), vec2(w - px * 0.5), d) * min(1.0, line / max(px, line));
+  vec2 bevel = smoothstep(vec2(line * 2.5), vec2(line * 0.5), d) * sign(f - size * 0.5) * fade;
+  return vec4(hash12(id + 0.5), max(j.x, j.y), bevel);
+}
+void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
+  vec3 c = m.c; float detail = saturate(1.0 - px * 6.0), j = 0.0; vec2 tilt = vec2(0.0);
+  float grain = vnoise(uv * 9.0) * 0.5 + vnoise(uv * 31.0) * 0.5, wide = vnoise(uv * 0.35 + 3.1) * 0.6 + vnoise(uv * 1.3) * 0.4;
+  int p = m.pattern;
+  if (p == 1 || p == 2 || p == 9) {                                // ashlar, brick, paving
+    vec4 b = blocks(uv, m.size, p == 9 ? 0.0 : 0.5, m.line, px); float k = saturate(1.6 - px / (0.35 * min(m.size.x, m.size.y)));
+    c *= 1.0 + (b.x - 0.5) * 2.0 * m.vary * k; c = mix(c, m.c2, b.y * m.strength * 0.8); j = b.y; tilt = b.zw * 0.35 * m.strength;
+  } else if (p == 3 || p == 11) {                                  // roof tiles, fish scales
+    float row = uv.y / m.size.y, r = floor(row), u = uv.x / m.size.x + 0.5 * mod(r, 2.0), f = fract(row), k = saturate(1.6 - px / (0.4 * m.size.y));
+    float cu = abs(fract(u) - 0.5) * 2.0; if (p == 11) f = fract(row + cu * cu * 0.45);
+    c *= 1.0 + k * ((hash12(vec2(floor(u), r)) - 0.5) * 2.0 * m.vary + 0.2 * (f - 0.5)); j = k * (smoothstep(0.14, 0.0, f) * 0.7 + smoothstep(0.86, 1.0, cu) * 0.35); c *= 1.0 - 0.55 * j; tilt.y = -0.18 * k * m.strength; tilt.x = (fract(u) - 0.5) * 0.35 * k * m.strength;
+  } else if (p == 4) {                                             // glazed tiles in diamonds of three colours
+    vec2 q = uv / m.size; vec2 r = vec2(q.x + q.y, q.x - q.y), f = abs(fract(r) - 0.5) * 2.0; float e = max(f.x, f.y), w = px / min(m.size.x, m.size.y), which = mod(floor(r.x) + floor(r.y), 2.0);
+    c = mix(mix(m.c, m.c2, which), m.c3, smoothstep(0.80 - w, 0.80 + w, e)); vec4 b = blocks(uv, vec2(0.18, 0.2), 0.5, 0.012, px); float k = saturate(1.5 - px * 14.0); c *= 1.0 + k * ((b.x - 0.5) * 0.35 - 0.4 * b.y); tilt = b.zw * 0.25; j = b.y * 0.5 * k;
+  } else if (p == 5) {                                             // sheet metal with standing seams
+    float f = abs(fract(uv.x / m.size.x) - 0.5) * m.size.x, w = max(m.line, px); j = smoothstep(w, w * 0.4, m.size.x * 0.5 - f) * min(1.0, m.line * 2.0 / w); c = mix(c, m.c * 0.6, j * 0.6);
+    c *= 1.0 + (hash12(vec2(floor(uv.x / m.size.x), floor(uv.y / max(m.size.y, 0.5)))) - 0.5) * 2.0 * m.vary; tilt.x = (fract(uv.x / m.size.x) - 0.5) * 0.05;
+  } else if (p == 6) {                                             // planks
+    vec4 b = blocks(uv.yx, m.size.yx, 0.37, m.line, px); c *= 1.0 + (b.x - 0.5) * 2.0 * m.vary + 0.16 * detail * (vnoise(uv * vec2(3.0, 60.0)) - 0.5); c = mix(c, m.c2, b.y * 0.8); j = b.y; tilt = b.wz * 0.3;
+  } else if (p == 8) {                                             // horizontal grooves of a rusticated base, with vertical joints
+    vec4 b = blocks(uv, m.size, 0.5, m.line * 2.5, px); c *= 1.0 + (b.x - 0.5) * 2.0 * m.vary; c = mix(c, m.c2, b.y * 0.75); j = b.y; tilt = b.zw * 0.8 * m.strength;
+  } else if (p == 10) {                                            // level bands of two colours
+    float f = fract(uv.y / (m.size.x + m.size.y)) * (m.size.x + m.size.y); c = mix(m.c, m.c2, smoothstep(m.size.x - px, m.size.x + px, f) * smoothstep(m.size.x + m.size.y, m.size.x + m.size.y - px, f));
+    vec4 b = blocks(uv, vec2(0.27, 0.075), 0.5, 0.01, px); c *= 1.0 + saturate(1.0 - px * 14.0) * ((b.x - 0.5) * 0.25 - 0.25 * b.y);
+  } else if (p == 13) {                                            // corrugated sheet
+    float a = uv.x / m.size.x * 6.2831853, k = saturate(1.5 - px / (0.3 * m.size.x)); tilt.x = cos(a) * 0.6 * k * m.strength; c *= 1.0 + 0.12 * sin(a) * k;
+  }
+  c *= 1.0 + (grain - 0.5) * 0.22 * detail + (wide - 0.5) * 2.0 * m.vary;
+  s.albedo = c; s.rough = saturate(m.rough + (wide - 0.5) * 0.12); s.metal = m.metal; s.ao = 1.0 - 0.45 * j;
+  s.normal = normalize(s.normal + (T * tilt.x + B * tilt.y) * saturate(1.4 - px * 4.0));
+}
+// Window: panes with bars, dark room or curtain behind, light at night. id: number of the window 0..1
+void applyWindow(inout Surface s, Mat m, vec2 uv, float id, float px, vec3 view) {
+  vec2 f = abs(fract(uv / m.size + 0.5) - 0.5) * m.size; float w = max(m.line * 0.5, px * 0.5), bar = m.pattern == 7 ? smoothstep(w + px * 0.5, w - px * 0.5, min(f.x, f.y)) * min(1.0, m.line / max(px, m.line)) : 0.0;
+  float r = fract(id * 7.31 + 0.13), curtain = step(0.55, r) * smoothstep(0.35, 0.5, abs(fract(uv.x / (m.size.x * 2.0)) - 0.5) + 0.25 * r); vec2 room = uv + view.xy * 0.0;
+  vec3 inside = mix(m.c * (0.5 + 0.7 * vnoise(room * 0.9 + id * 40.0)), vec3(0.42, 0.40, 0.35), curtain * 0.55);
+  s.albedo = mix(inside, m.c2, bar); s.rough = mix(0.06, 0.55, bar); s.model = bar < 0.5 ? MODEL_GLASS : MODEL_STANDARD; s.ao = 1.0;
+  float on = step(fract(id * 13.7 + 0.5), m.lit * uNight.y * 1.6);
+  s.glow += (1.0 - bar) * on * uNight.z * 0.8 * mix(vec3(1.0, 0.62, 0.30), vec3(1.0, 0.82, 0.58), r) * (0.5 + 0.7 * curtain) * (0.7 + 0.5 * vnoise(uv * 1.3 + id * 9.0));
+}
+// Light of the lamps that shine on landmarks at night (baked into the corners, 1 = 150 lux), and of lamps that are always on.
+vec3 bakedLight(float flood, float lamp) { return (vec3(1.0, 0.74, 0.44) * flood * flood * uNight.x + vec3(1.0, 0.78, 0.52) * lamp * lamp * 0.55) * 4.0 * uNight.z * 0.45; }
+`;
+
+const FS = `${COMMON}${GBUFFER_OUT}${PATTERN}
+in vec3 vN, vT; in vec2 vUv; flat in uint vMat; in vec3 vLight; flat in vec4 vTint; in vec3 vRel; flat in float vSeed;
+#ifdef MOVING
+in vec4 vNow, vWas; layout(location = 4) out vec2 g4;
+#endif
+void main() {
+  Mat m = material(vMat); Surface s = surface();
+  vec3 N = normalize(vN), T = normalize(vT - N * dot(vT, N)), B = cross(N, T); vec2 dx = dFdx(vUv), dy = dFdy(vUv); float px = max(length(dx), length(dy));
+  s.normal = N; s.sky = vLight.x;
+  if (m.pattern == 12) {                                           // lattice: holes between bars, seen from far away as a veil
+    vec2 f = abs(fract(vUv / m.size) - 0.5) * m.size; float w = m.line * 0.5, solid = min(f.x, f.y) < w ? 1.0 : 0.0, share = saturate(m.line / m.size.x + m.line / m.size.y);
+    if (mix(solid, step(ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), share), saturate(px / m.size.x * 2.0)) < 0.5) discard;
+  }
+  if (m.kind == 1) applyWindow(s, m, vUv, vLight.z, px, vRel);
+  else {
+    applyPattern(s, m, vUv, T, B, px);
+    s.albedo = mix(s.albedo, s.albedo * vTint.rgb * 2.0, m.tint);
+    s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, vLight.x + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
+    if (m.kind == 3) s.glow += m.c * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
+    if (m.kind == 2) { s.model = MODEL_GLASS; s.rough = m.rough; }
+  }
+#ifdef MOVING
+  s.moving = 1.0; g4 = (vNow.xy / vNow.w - vWas.xy / vWas.w) * 0.5;
+#endif
+  writeSurface(s);
+}`;
+
+const byteRgb = (c) => Math.round(c[0] * 255) + 256 * Math.round(c[1] * 255) + 65536 * Math.round(c[2] * 255);
+export const yawQuat = (deg) => { const a = deg * Math.PI / 360; return [0, Math.sin(a), 0, Math.cos(a)]; };
+
+export class Models {
+  name = 'models';
+
+  constructor(g) { this.g = g; this.files = new Map(); this.sets = new Set(); this.ones = new Set(); this.rows = 0; this.pending = 0; this.done = true; }
+
+  async init() {
+    const { gpu } = this.g, gl = gpu.gl, p = (defines) => gpu.program('model' + Object.keys(defines).join(''), VS, 'DEPTH_ONLY' in defines ? 'void main() {}' : FS, { attribs: ATTRIBS, defines });
+    this.palette = gpu.texture({ format: gl.RGBA32F, w: MATERIALS * TEXELS, h: ROWS, filter: gl.NEAREST });
+    this.prog = { still: p({ STILL: 1 }), moving: p({ MOVING: 1 }), depth: p({ DEPTH_ONLY: 1 }) };
+  }
+
+  load(path) {                                                     // one promise per file, however many ask for it
+    if (!this.files.has(path)) { this.pending++; this.files.set(path, load(DATA + path + '.bin').then((f) => this.build(path, f)).finally(() => { this.pending--; })); }
+    return this.files.get(path);
+  }
+
+  build(path, { meta, arrays }) {
+    const m = { path, meta, unit: meta.unit, levels: [], row: this.addPalette(meta.palette), min: meta.min, max: meta.max };
+    m.size = Math.hypot(meta.max[0] - meta.min[0], meta.max[1] - meta.min[1], meta.max[2] - meta.min[2]);
+    for (let i = 0; i < 3; i++) if (arrays['v' + i]) m.levels[i] = this.mesh(arrays['v' + i], arrays['i' + i]);
+    if (arrays.cv) m.solid = { v: arrays.cv, i: arrays.ci };
+    return m;
+  }
+
+  addPalette(palette) {
+    const gl = this.g.gpu.gl, a = new Float32Array(MATERIALS * TEXELS * 4), row = this.rows++;
+    if (row >= ROWS) throw new Error('Too many models for the palette texture');
+    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.texScale, p.tint ? 1 : 0, p.lit, 0], i * TEXELS * 4));
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.palette.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, MATERIALS * TEXELS, 1, gl.RGBA, gl.FLOAT, a);
+    return row;
+  }
+
+  mesh(v, i) {
+    const { gpu } = this.g, gl = gpu.gl, vb = gpu.buffer(v), ib = gpu.buffer(i, gl.ELEMENT_ARRAY_BUFFER);
+    return { vb, ib, count: i.length, type: i instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, vao: this.vao(vb, ib) };
+  }
+
+  vao(vb, ib, inst = null, moving = false) {
+    const { gpu } = this.g, gl = gpu.gl, s = 16, a = [{ loc: 0, size: 3, type: gl.SHORT, stride: s, buffer: vb }, { loc: 1, size: 2, type: gl.BYTE, stride: s, offset: 6, buffer: vb }, { loc: 2, size: 2, type: gl.SHORT, stride: s, offset: 8, buffer: vb },
+      { loc: 3, size: 4, type: gl.UNSIGNED_BYTE, stride: s, offset: 12, integer: true, buffer: vb }];
+    if (inst) {
+      const st = moving ? 72 : 36, f = (loc, offset) => ({ loc, size: 4, type: gl.FLOAT, stride: st, offset, divisor: 1, buffer: inst });
+      a.push(f(4, 0), f(5, 16), { loc: 6, size: 4, type: gl.UNSIGNED_BYTE, normalized: true, stride: st, offset: 32, divisor: 1, buffer: inst });
+      if (moving) a.push(f(7, 36), f(8, 52));
+    }
+    return gpu.vao(a, ib);
+  }
+
+  one(model, { pos, quat, yaw = 0, scale = 1, tint = [128, 128, 128, 0], far = 1e9 }) {
+    const h = { model, pos, quat: quat ?? yawQuat(yaw), scale, tint: tint.map((v) => v / 255), far, visible: true, remove: () => this.ones.delete(h) };
+    const c = [(model.min[0] + model.max[0]) / 2, (model.min[1] + model.max[1]) / 2, (model.min[2] + model.max[2]) / 2], q = h.quat;
+    const t = [q[1] * c[2] - q[2] * c[1] + q[3] * c[0], q[2] * c[0] - q[0] * c[2] + q[3] * c[1], q[0] * c[1] - q[1] * c[0] + q[3] * c[2]];
+    h.center = [0, 1, 2].map((i) => pos[i] + scale * (c[i] + 2 * [q[1] * t[2] - q[2] * t[1], q[2] * t[0] - q[0] * t[2], q[0] * t[1] - q[1] * t[0]][i])); h.radius = model.size / 2 * scale;
+    this.ones.add(h); return h;
+  }
+
+  set(model, options) { const s = new InstanceSet(this, model, options); this.sets.add(s); return s; }
+
+  level(dist, model, levels = model.levels) {                      // coarser with distance; falls back to what is loaded
+    const k = this.g.renderer.q.near / 170; let l = dist < LOD_DISTANCE[0] * k ? 0 : dist < LOD_DISTANCE[1] * k ? 1 : 2;
+    while (l < 2 && !levels[l]) l++; while (l > 0 && !levels[l]) l--;
+    return levels[l];
+  }
+
+  begin(prog, view, moving) {
+    const { gpu } = this.g, gl = gpu.gl, u = gpu.use(prog);
+    if (u.tPalette) { gpu.bind(1, this.palette); gl.uniform1i(u.tPalette, 1); }
+    return u;
+  }
+
+  update() { this.done = this.pending === 0; }
+
+  draw(g, view) {
+    const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', u = this.begin(shadow ? this.prog.depth : this.prog.still, view);
+    for (const h of this.ones) {
+      const m = h.model, d = Math.hypot(h.center[0] - view.eye[0], h.center[1] - view.eye[1], h.center[2] - view.eye[2]) - h.radius;
+      if (!h.visible || d > h.far || h.radius * 2 * PIXELS < d || shadow && view.cascade > 1 && h.radius < 2 || !this.inside(view, h.center, h.radius)) continue;
+      const l = this.level(shadow && view.cascade > 1 ? Math.max(d, 300) : d, m); if (!l) continue;
+      gl.uniform3f(u.uOrigin, h.pos[0] - view.origin[0], h.pos[1] - view.origin[1], h.pos[2] - view.origin[2]); gl.uniform1f(u.uUnit, m.unit);
+      if (u.uRow) gl.uniform1i(u.uRow, m.row);
+      gl.bindVertexArray(l.vao); gl.vertexAttrib4f(4, 0, 0, 0, h.scale); gl.vertexAttrib4f(5, ...h.quat); gl.vertexAttrib4f(6, ...h.tint);
+      gpu.elements(l.count, l.type);
+    }
+    for (const s of this.sets) if (!s.moving) s.draw(u, view);
+    gl.bindVertexArray(null);
+  }
+
+  drawMoving(g, view) {
+    const { gpu } = g, shadow = view.kind === 'shadow', list = [...this.sets].filter((s) => s.moving && s.count); if (!list.length) return;
+    const u = this.begin(shadow ? this.prog.depth : this.prog.moving, view);
+    for (const s of list) s.draw(u, view);
+    gpu.gl.bindVertexArray(null);
+  }
+
+  inside(view, c, r) {
+    for (const p of view.planes) if (p[0] * (c[0] - view.origin[0]) + p[1] * (c[1] - view.origin[1]) + p[2] * (c[2] - view.origin[2]) + p[3] < -r) return false;
+    return true;
+  }
+}
+
+// Many copies of one model.  Positions are kept relative to `origin`, so that they stay exact far from the centre of the city.
+class InstanceSet {
+  constructor(lib, model, { origin = [0, 0, 0], capacity = 16, moving = false, far = 1e9 } = {}) {
+    Object.assign(this, { lib, model, origin, capacity, moving, far, count: 0, words: moving ? 18 : 9 });
+    const { gpu } = lib.g, gl = gpu.gl;
+    this.data = new Float32Array(capacity * this.words); this.bytes = new Uint8Array(this.data.buffer);
+    this.buffer = gpu.buffer(this.data.byteLength, gl.ARRAY_BUFFER, moving ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+    this.levels = model.levels.map((l) => ({ ...l, vao: lib.vao(l.vb, l.ib, this.buffer, moving) }));
+    this.center = [...origin]; this.radius = 0;
+  }
+
+  put(i, pos, quat, scale = 1, tint = null, flags = 0) {           // tint: [r, g, b] 0..255, 128 leaves the colour as it is; flags: 255 = lamps on
+    const d = this.data, o = i * this.words, b = o * 4 + 32, D = this.origin;
+    if (this.moving) for (let k = 0; k < 8; k++) d[o + 9 + k] = d[o + k];
+    d[o] = pos[0] - D[0]; d[o + 1] = pos[1] - D[1]; d[o + 2] = pos[2] - D[2]; d[o + 3] = scale; d[o + 4] = quat[0]; d[o + 5] = quat[1]; d[o + 6] = quat[2]; d[o + 7] = quat[3];
+    this.bytes[b] = tint ? tint[0] : 128; this.bytes[b + 1] = tint ? tint[1] : 128; this.bytes[b + 2] = tint ? tint[2] : 128; this.bytes[b + 3] = flags;
+  }
+  still(i) { const d = this.data, o = i * this.words; for (let k = 0; k < 8; k++) d[o + 9 + k] = d[o + k]; }        // after a jump: no motion blur of history
+
+  commit() {                                                       // after the last put
+    const { gpu } = this.lib.g, gl = gpu.gl, w = this.words, d = this.data; let r = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, this.count * w);
+    for (let i = 0; i < this.count; i++) { const o = i * w; x0 = Math.min(x0, d[o]); x1 = Math.max(x1, d[o]); y0 = Math.min(y0, d[o + 1]); y1 = Math.max(y1, d[o + 1]); z0 = Math.min(z0, d[o + 2]); z1 = Math.max(z1, d[o + 2]); r = Math.max(r, d[o + 3]); }
+    if (this.count) { this.center = [(x0 + x1) / 2 + this.origin[0], (y0 + y1) / 2 + this.origin[1], (z0 + z1) / 2 + this.origin[2]]; this.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + this.model.size * r; }
+  }
+
+  draw(u, view) {
+    if (!this.count || this.hidden) return;
+    const { lib, model: m } = this, { gpu } = lib.g, gl = gpu.gl, c = this.center, e = view.eye, o = view.origin, d = Math.max(0, Math.hypot(c[0] - e[0], c[1] - e[1], c[2] - e[2]) - this.radius), shadow = view.kind === 'shadow';
+    if (d > this.far || m.size * PIXELS < d || shadow && view.cascade > 1 && m.size < 3 || !lib.inside(view, c, this.radius)) return;
+    const l = lib.level(shadow && view.cascade > 1 ? Math.max(d, 300) : d * Math.max(1, 12 / m.size), m, this.levels); if (!l) return;          // small things lose detail sooner
+    gl.uniform3f(u.uOrigin, this.origin[0] - o[0], this.origin[1] - o[1], this.origin[2] - o[2]); gl.uniform1f(u.uUnit, m.unit);
+    if (u.uOriginB) gl.uniform3f(u.uOriginB, this.origin[0] - o[0], this.origin[1] - o[1], this.origin[2] - o[2]);
+    if (u.uRow) gl.uniform1i(u.uRow, m.row);
+    gl.bindVertexArray(l.vao); gpu.elements(l.count, l.type, 0, this.count);
+  }
+
+  free() { const { gpu } = this.lib.g; for (const l of this.levels) gpu.gl.deleteVertexArray(l.vao); gpu.freeBuffer(this.buffer); this.lib.sets.delete(this); }
+}
+
+// Model triangles in world coordinates, for the collision world.
+export function solidTriangles(model, pos, quat, scale = 1) {
+  const { v, i } = model.solid, out = new Float32Array(i.length * 3), [qx, qy, qz, qw] = quat, k = model.unit * scale;
+  for (let n = 0; n < i.length; n++) {
+    const a = i[n] * 3, x = v[a] * k, y = v[a + 1] * k, z = v[a + 2] * k, cx = qy * z - qz * y + qw * x, cy = qz * x - qx * z + qw * y, cz = qx * y - qy * x + qw * z;
+    out[n * 3] = x + 2 * (qy * cz - qz * cy) + pos[0]; out[n * 3 + 1] = y + 2 * (qz * cx - qx * cz) + pos[1]; out[n * 3 + 2] = z + 2 * (qx * cy - qy * cx) + pos[2];
+  }
+  return out;
+}

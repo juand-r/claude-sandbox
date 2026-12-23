@@ -115,7 +115,7 @@ The building of a wall or roof is an index in its region. In shaders `building(i
 
 ## Landmark meshes
 
-`web/data/landmarks/index.json` and one container per landmark, made by Python scripts in `pipeline/landmarks/` with the kit in `pipeline/landmarks/kit.py`.
+`web/data/landmarks/index.json` and one container per landmark, made by Python scripts in `pipeline/landmarks/` with the kit in `pipeline/kit/`.
 Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.
 
 ## Solid world (`world/collide.js`, `g.solid.world`)

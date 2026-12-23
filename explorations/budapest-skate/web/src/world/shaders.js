@@ -66,7 +66,7 @@ void main() {
   vec3 glass = mix(vec3(0.02, 0.025, 0.03), vec3(0.32, 0.3, 0.27), step(0.62, r) * 0.6);
   float bar = smoothstep(px, 0.0, min(abs(bx), abs(fy - sill - wh * 0.68)) - 0.035);
   s.albedo = mix(s.albedo, mix(glass, frame, bar), win); s.rough = mix(s.rough, mix(0.08, 0.5, bar), win);
-  if (win * (1.0 - bar) > 0.5) { s.model = MODEL_GLASS; s.glow = vec3(1.0, 0.72, 0.4) * uNight.z * 220.0 * step(1.0 - uNight.y * 0.5, hashU(vA.w * 7u ^ uint(int(floor(u / w)) * 131 + int(fl) * 17))); }
+  if (win * (1.0 - bar) > 0.5) { s.model = MODEL_GLASS; s.glow = vec3(1.0, 0.72, 0.4) * uNight.z * 0.8 * step(1.0 - uNight.y * 0.5, hashU(vA.w * 7u ^ uint(int(floor(u / w)) * 131 + int(fl) * 17))); }
   s.sky = mix(skyVis(vP.xz + vN.xz * 3.0), 1.0, smoothstep(0.0, 1.0, saturate(v / max(top, 3.0))));
   s.ao = mix(0.75, 1.0, smoothstep(0.0, 1.5, v));
   writeSurface(s);
