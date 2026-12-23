@@ -12,6 +12,52 @@ ROOT = Path(__file__).resolve().parent.parent
 RES = ROOT / "results"
 
 
+CLASSIFIER_LEDE = ("The ink of a digit becomes mass. Sixty-four test particles, launched from positions and "
+                   "with velocities found by training, fall through its gravity for three time units. A linear "
+                   "read-out of where they end up and how fast they move decides the digit. Nothing else "
+                   "computes: no neurons, only Newton's law of gravitation.")
+# Page title, search description and lede for each combination of machines on the page.
+HEADERS = {
+    "reads": {
+        "title": "Gravity reads digits",
+        "search": ("An interactive page with a machine built only from Newtonian gravity: a handwritten digit "
+                   "becomes a mass distribution and trained test particles fall through its gravity; where they "
+                   "land decides which digit it is. You draw or pick digits and watch the orbits in 3-D, like a "
+                   "planetarium simulation of a neural network."),
+        "lede": CLASSIFIER_LEDE,
+    },
+    "reads+draws": {
+        "title": "Gravity reads and draws digits",
+        "search": ("An interactive page with two machines built only from Newtonian gravity. In the first, a "
+                   "handwritten digit becomes a mass distribution and trained test particles fall through its "
+                   "gravity; where they land decides which digit it is. In the second, stars fall through the "
+                   "gravity of random noise and their photograph gradually becomes a digit you choose. You draw "
+                   "or pick digits, watch the orbits in 3-D, and see noise turn into handwriting, like a "
+                   "planetarium simulation of a neural network."),
+        "lede": CLASSIFIER_LEDE,
+    },
+    "reads+draws+writes": {
+        "title": "Gravity reads, draws and writes",
+        "search": ("An interactive page with three machines built only from Newtonian gravity. In the first, a "
+                   "handwritten digit becomes a mass distribution and trained test particles fall through its "
+                   "gravity; where they land decides which digit it is. In the second, stars fall through the "
+                   "gravity of random noise and their photograph gradually becomes a digit you choose. In the "
+                   "third, each character of a text launches a small constellation of bodies that pulls on the "
+                   "constellations of later characters, and where the newest constellation ends up predicts the "
+                   "next character; trained on Shakespeare's plays, it writes text letter by letter in the "
+                   "browser. You draw digits, watch orbits in 3-D, see noise turn into handwriting and watch "
+                   "text being written, like a planetarium simulation of a neural network."),
+        "lede": ("Three machines in which Newtonian gravity does all the computing between the input and a "
+                 "simple read-out. The first reads handwritten digits: the ink becomes mass, and 64 trained test "
+                 "particles fall through its gravity; where they end up names the digit. The second draws "
+                 "digits: stars fall through the gravity of random noise, and their photograph gradually becomes "
+                 "the digit you asked for. The third writes, one character at a time: each character launches "
+                 "eight bodies that pull on the bodies of the characters after it, and where the newest bodies "
+                 "end up predicts the next character."),
+    },
+}
+
+
 def test_acc(name, key="test_acc"):
     f = RES / name / "final.json"
     return json.loads(f.read_text())[key] * 100 if f.exists() else None
@@ -80,6 +126,12 @@ def main():
                          f"the current one gives {ngram['2-gram']['val_loss']:.3f}; counting what follows "
                          f"the last four characters gives {ngram['5-gram']['val_loss']:.3f}.")
     html = html.replace("/*LM_JSON*/", json.dumps(lm, separators=(",", ":")))
+    if args.lm and not args.gen:
+        raise SystemExit("--lm without --gen has no page header; add one to HEADERS first")
+    header = HEADERS["reads" + ("+draws" if args.gen else "") + ("+writes" if args.lm else "")]
+    html = (html.replace("%%TITLE%%", header["title"]).replace("%%SEARCH%%", header["search"])
+            .replace("%%LEDE%%", header["lede"]))
+    assert "%%" not in html, "unfilled placeholder in template"
     (ROOT / "web" / "index.html").write_text(html)
     print("wrote web/index.html", len(html) // 1024, "KB")
 

@@ -657,7 +657,17 @@ three-dimensional force law gives distant tokens too much weight.
 
 ## 6.3 Level 1: the Hamiltonian language model
 
-TODO.
+Each position in the text is a body in a 128-dimensional space. Its initial position is a
+learned vector for its character plus a learned vector for its position; its initial velocity
+is zero; its mass is computed once from its initial position and then stays fixed. Four
+layers each apply one kick and one drift with time step 1. The force on a body has two parts
+(Section 3.3): gravity between bodies, measured in 8 learned three-dimensional projections and
+pulled back through the same projections, and the fields of 1,024 isothermal sheets per layer.
+A body feels only the bodies of earlier characters. There is no LayerNorm inside the
+dynamics; a LayerNorm and a linear map read the final positions as scores for the next
+character. Training used the transformers' optimiser, schedule and budget (Section 6.2).
+
+TODO: result.
 
 ## 6.4 Level 0: text as a cluster of constellations
 
