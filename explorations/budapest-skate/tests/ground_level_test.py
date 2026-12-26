@@ -8,7 +8,7 @@ import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import decks
-import ground_check
+import pack_ground_check
 import in_landmarks
 import kerbs
 import packlib as P
@@ -109,9 +109,9 @@ def test_check_finds_a_gap():
     ground = np.array([[[0, 0, 0], [100, 0, 0], [0, 100, 0]], [[100, 0, 12], [100, 100, 12], [0, 100, 12]]])
     face = np.array([[[100, 0, 0], [0, 100, 0], [0, 100, 12]]])
     code = np.array([road, walk])
-    assert ground_check.steps(ground, code, face).tolist() == [[50, 50, 12, 1, 1]]
-    assert ground_check.steps(ground, code, face[:0]).tolist() == [[50, 50, 12, 0, 1]]
-    assert len(ground_check.steps(ground * [1, 1, 0], code, face)) == 0
+    assert pack_ground_check.steps(ground, code, face).tolist() == [[50, 50, 12, 1, 1]]
+    assert pack_ground_check.steps(ground, code, face[:0]).tolist() == [[50, 50, 12, 0, 1]]
+    assert len(pack_ground_check.steps(ground * [1, 1, 0], code, face)) == 0
 
 
 def test_gangways():
