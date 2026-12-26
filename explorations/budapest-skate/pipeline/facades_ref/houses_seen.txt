@@ -82,7 +82,7 @@ Bem rakpart|30|fG|9|concrete bands and long windows of the 1970s
 Erzsébet körút|1-3|eY|5|pale yellow corner house with a dome
 Erzsébet körút|2|eO|4|ochre corner house, stone pediments
 Erzsébet körút|4|eL|4|yellow brick, grey stone pediments, busts in round niches
-Erzsébet körút|8|eB|5|beige with ochre frames, rusticated corners, sooty hoods, balustrade on the roof, shops in a yellow ground floor
+Erzsébet körút|8|eB|5|beige over yellow painted shops, ochre frames, rusticated corners, balustrade on the roof
 Erzsébet körút|15|eD|4|dark grey, curved gable with two round turrets
 Erzsébet körút|17|eG|6|smooth grey front, mansard roof with many dormers
 Erzsébet körút|21|eD|4|dark grey, hoods in rows, heavy cornice
