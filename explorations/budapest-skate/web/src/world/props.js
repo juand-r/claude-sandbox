@@ -12,6 +12,7 @@ import { load } from '../core/container.js';
 import { DATA } from './city.js';
 import { PATTERN, QUAT, MODEL_MAIN, LAMP_GLSL } from './models.js';
 import { LIGHT_GLSL } from './traffic_net.js';
+import { PLATE_GLSL } from './plates.js';
 import { Chunk, SURF } from './collide.js';
 
 const REGION = 1024, TILE = 256, WORDS = 8;                        // 16-bit words of a copy
@@ -35,7 +36,7 @@ ${multi ? '#define DRAW (gl_DrawID + uDraw)' : '#define DRAW uDraw'}
 uniform int uDraw;
 in vec3 aPos; in vec2 aOct; in vec2 aUv; in uvec4 aMat;
 #ifndef DEPTH_ONLY
-out vec3 vN, vT; out vec2 vUv; flat out uint vMat; out vec3 vLight; flat out vec4 vTint; out vec3 vRel; flat out float vSeed; flat out int vRow; flat out int vCode;
+out vec3 vN, vT; out vec2 vUv; flat out uint vMat; out vec3 vLight; flat out vec4 vTint; out vec3 vRel; flat out float vSeed; flat out int vRow; flat out int vCode; flat out uint vPlate;
 #endif
 vec4 euler(float yaw, float pitch, float roll) {                   // turn about the length, then the width, then upright
   vec3 h = 0.5 * vec3(pitch, yaw, roll), c = cos(h), s = sin(h);
@@ -53,14 +54,16 @@ void main() {
   vN = turn(q, n); vT = turn(q, tan); vUv = aUv * 0.01; vMat = aMat.x; vLight = vec3(aMat.yzw) / 255.0; vLight.x *= sky;
   vec3 tint = mod(floor(b.z / vec3(1.0, 256.0, 65536.0)), 256.0) / 255.0; vTint = vec4(tint * tint, mod(floor(b.w / 256.0), 256.0));           // roots, see pack_library.py
   vCode = int(b.w / 65536.0); vRel = p; vSeed = fract(dot(a.xyz + uOrigin + uCam.xyz, vec3(0.731, 0.377, 0.519))); vRow = int(D.y);
+  uvec2 at = uvec2(ivec2(round((a.xz + uOrigin.xz + uCam.xz) * 50.0)) + 4000000); vPlate = at.x * 73856093u ^ at.y * 19349663u;                        // from its place in steps of 2 cm, as it is packed
 #endif
 }`;
 
 const FS = `${COMMON}${GBUFFER_OUT}
-flat in int vRow, vCode;
+flat in int vRow, vCode; flat in uint vPlate;
+#define PLATE_NUMBER vPlate
 #define ROW vRow
 #define WINDOW_ID fract(vLight.z + vSeed)
-${PATTERN}${LAMP_GLSL}${LIGHT_GLSL}
+${PATTERN}${PLATE_GLSL}${LAMP_GLSL}${LIGHT_GLSL}
 // Traffic lights: texScale of the material says which light it is (pipeline/props/signals.py), vCode the junction and phase (0: no traffic light).
 vec3 propGlow(Mat m, vec3 tint, float on) { return m.texScale > 10.5 ? vCode == 0 ? vec3(0.0) : lampGlow(m.c, 16000.0) * signalLit(int(m.texScale), vCode - 1, uCam.w) : m.c * mix(vec3(1.0), tint * 2.0, m.tint) * m.lit * uNight.z * 4.0 * max(uNight.x, on); }
 #define LAMP_GLOW(m) propGlow(m, vTint.rgb, vTint.a > 0.5 ? 1.0 : 0.0)

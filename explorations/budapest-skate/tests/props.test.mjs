@@ -1,10 +1,11 @@
 // The groups in which props.js sorts the copies: a view never leaves out a group with something it can see.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { mul, perspective, viewRotation, frustumPlanes, cross } from '../web/src/core/math.js';
 
 globalThis.WebGL2RenderingContext ??= class {};
-const { Props } = await import('../web/src/world/props.js');
+const { Props } = await import('../web/src/world/props.js'), { PLATE_GLSL } = await import('../web/src/world/plates.js');
 
 const kind = { name: 'post', far: 600, near: [30, 90], size: 1, row: 0, unit: 0.01, levels: [[0, 36], [36, 12], [48, 6]] };
 
@@ -40,4 +41,10 @@ test('solid things: the triangles built in pieces are those near the player, tur
   for (let f = 0; f < 50; f++) p.collide(g);
   assert.equal(p.building, null); const c = added.get('props'); assert.equal(c.n, 1); [512, 100, -512, 512, 100, -513, 512, 101, -512].forEach((x, i) => assert.ok(Math.abs(c.tri[i] - x) < 0.02, `${i}: ${c.tri[i]}`));
   g.player.pos = [900, 100, -512]; for (let f = 0; f < 50; f++) p.collide(g); assert.equal(added.has('props'), false);
+});
+
+test('number plates: the pattern has the same number in the shader and in the model kit, and every sign looks different', () => {
+  const root = new URL('..', import.meta.url).pathname, kit = fs.readFileSync(root + 'pipeline/kit/kit.py', 'utf8'), names = JSON.parse(/^PATTERNS = (\[.*\])$/m.exec(kit)[1]);
+  assert.match(fs.readFileSync(root + 'web/src/world/models.js', 'utf8'), new RegExp(`m\\.pattern == ${names.indexOf('number')}\\) s\\.albedo = mix\\(s\\.albedo, m\\.c2, plateInk`));
+  const glyphs = /const int GLYPHS\[27\] = int\[\]\(([^)]*)\)/.exec(PLATE_GLSL)[1].split(', ').map(Number); assert.equal(new Set(glyphs).size, 26, 'only 5 and S are the same');
 });

@@ -40,7 +40,7 @@ import container  # noqa: E402
 TOOL = common.BUILD / "bin" / "meshtool"
 MIN_SIZE = [0.0, 0.25, 1.1]                                        # smallest feature of each level, metres
 SEGMENTS = [1.0, 0.6, 0.35]                                        # share of the segments of round things
-PATTERNS = ["none", "ashlar", "brick", "tiles", "diamond", "seams", "planks", "panes", "rustic", "paving", "bands", "scales", "lattice", "corrugated"]
+PATTERNS = ["none", "ashlar", "brick", "tiles", "diamond", "seams", "planks", "panes", "rustic", "paving", "bands", "scales", "lattice", "corrugated", "number"]
 KINDS = ["solid", "window", "glass", "light"]
 
 
