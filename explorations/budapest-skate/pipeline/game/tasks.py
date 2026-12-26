@@ -37,7 +37,7 @@ def v():
     rail = [(e + 4.6, n + 2.0) for e, n in [(702, -463), (656, -366), (628, -302), (610, -258)]]
     task("v1", "V", "The Korzó", "Dunakorzó", "The grand hotels of this promenade once shared it with nine cafés, and all of them looked at the river.", (first, 0), [
         go("Hold {move} and roll along the river. What Pamacs touches gets its colour back.", first, gates=[48.5], r=7),
-        tricks("Jump with {jump}. The landing makes a splash of colour.", *at(walk, begin + 85)[0], 60, jumps=1),
+        tricks("Press {jump} and take off. The landing makes a splash of colour.", *at(walk, begin + 85)[0], 60, jumps=1),
         tricks("Now press {trick} while you fly. A trick makes the splash larger.", *at(walk, begin + 110)[0], 75, tidy=1),
         slide("Jump at the railing beside the tram and hold {grind}. Slide 12 metres.", [rail], 12),
     ], par=60)

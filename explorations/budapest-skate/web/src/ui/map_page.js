@@ -26,7 +26,7 @@ export class MapPage {
     this.state = h('p', { class: 'state' }); this.wait = h('p', { class: 'unfold', hidden: true }, 'Unfolding the map');
     this.el = h('section', { id: 'map', class: 'page', 'aria-label': 'Map' }, this.canvas, h('i', { class: 'cross', 'aria-hidden': 'true' }), this.wait,
       h('div', { class: 'cartouche strip' }, h('h2', {}, 'Budapest'), this.state, this.field, this.list),
-      h('div', { class: 'tools' }, button('+', () => this.zoom(1.7), { 'aria-label': 'Closer', class: 'tool sign' }), button('–', () => this.zoom(1 / 1.7), { 'aria-label': 'Farther', class: 'tool sign' }), button('Me', () => this.home(), { class: 'tool' }), button('City', () => this.whole(), { class: 'tool' })),
+      this.tools = h('div', { class: 'tools' }, button('+', () => this.zoom(1.7), { 'aria-label': 'Closer', class: 'tool sign' }), button('–', () => this.zoom(1 / 1.7), { 'aria-label': 'Farther', class: 'tool sign' }), button('Me', () => this.home(), { class: 'tool' }), button('City', () => this.whole(), { class: 'tool' })),
       button('Close', () => this.ui.back(), { class: 'shut strip' }), this.tip, h('p', { class: 'source' }, 'Map data © OpenStreetMap contributors'));
     this.ui.root.append(this.el); this.listen();
   }
@@ -96,7 +96,9 @@ export class MapPage {
   show(w, px, py, go) {
     hide(this.tip, !w); if (!w) return;
     text(this.tipName, w.name); const p = this.me(); text(this.tipText, [w.sub, distance(Math.hypot(w.x - p[0], w.z - p[2]))].filter(Boolean).join(', ')); hide(this.tipGo, !go); flag(this.tip, 'fixed', go);
-    const b = this.tip.getBoundingClientRect(), x = clamp(px + 16, 8, this.w - b.width - 8), y = py + 20 + b.height > this.h - 8 ? py - b.height - 14 : py + 20; this.tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    const b = this.tip.getBoundingClientRect(); let x = clamp(px + 16, 8, this.w - b.width - 8), y = py + 20 + b.height > this.h - 8 ? py - b.height - 14 : py + 20, t = this.tools.getBoundingClientRect();
+    if (go && x + b.width > t.left - 8 && y + b.height > t.top - 8) x = Math.max(8, t.left - b.width - 8);          // not on the buttons
+    this.tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
   }
 
   travel(w) {

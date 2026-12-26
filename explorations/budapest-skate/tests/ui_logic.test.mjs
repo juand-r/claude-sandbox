@@ -83,7 +83,7 @@ test('texts name keys that are there: in the simple mode the one trick key, also
   const words = ['move', 'jump', 'trick', 'grab', 'grind', 'sprint'];
   for (const simple of [true, false]) for (const b of words.slice(1)) assert.ok(SETS[simple ? 'simple' : 'advanced'].some(([n]) => nameOf(n, 'touch') === inText(b, 'touch', { simple })), `no button for ${b}`);
   assert.deepEqual(words.map((b) => inText(b, 'keyboard', { simple: true })), ['W', 'Space', 'K', 'K', 'K', 'Shift']); assert.deepEqual(words.map((b) => inText(b, 'keyboard')), ['W', 'Space', 'K', 'J', 'L', 'Shift']);
-  assert.equal(inText('move', 'pad'), 'the left stick'); assert.equal(inText('move', 'touch'), 'the left thumb'); assert.equal(inText('move', 'keyboard', { map: new Map([['KeyW', 'z']]) }), 'Z'); assert.throws(() => inText('fire', 'pad'), /fire/);
+  assert.equal(inText('move', 'pad'), 'the left stick forward'); assert.equal(inText('move', 'touch'), 'your left thumb forward'); assert.equal(inText('move', 'keyboard', { map: new Map([['KeyW', 'z']]) }), 'Z'); assert.throws(() => inText('fire', 'pad'), /fire/);
 });
 
 test('focus moves to what lies ahead', () => {
