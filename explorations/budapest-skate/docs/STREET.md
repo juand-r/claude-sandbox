@@ -54,6 +54,21 @@ model of the kit, exported with `export(name, build, group="props")` into `web/d
   kinds: `rail`, `bench`, `ledge`. props.js hands them to the skating code.
 - `info={"detail": 3.4}`: size in metres by which the levels of detail are chosen, for a model whose box is much larger than its body because of a thin rod or tube.
 
+### Places
+
+The things come from sources that do not know each other: the map, rules, `rails.pkl`. Before they are packed they pass these steps, in this order:
+
+1. `masts_places.settle()`: masts of trolleybuses and trams that stand on the carriageway go 0.35 m behind the kerb (at most 3.5 and 1.5 m), and off the crossings. `pack_wires.py` ties the
+   wires to the same places, so run `pack_wires.py` and `pack_props.py` together.
+2. `transit_room.clear()`: nothing stands in the way of trams.
+3. `props_tidy.Tidy`: parked cars leave a zebra crossing and 0.6 m beside it free; posts on a crossing go beside it; hoops, bicycles, bins and signs of the metro inside a house are left out;
+   of two things that stand in each other the less important one (`RANK`) steps aside, at most 1.6 m and on the same piece of ground, or is left out. Lamps and masts do not move in this step.
+
+`python tests/street_test.py 0,0 1,0` checks these rules on made-up streets and looks for things on crossings in the packed regions.
+
+`world/props.js` sorts the copies near the camera every few metres and makes the near ones solid. Both are done in pieces of `MS` = 0.6 ms a frame; until a sort is finished the old lists are drawn.
+Only after a leap of more than 30 m, and for pictures (`g.tool`), everything is done at once.
+
 ## Quality
 
 The measure is a street in Budapest, seen by somebody who lives there. Look at the photographs in `/home/user/budapest-raw/ref/` and search Wikimedia Commons for more (User-Agent
