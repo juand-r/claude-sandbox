@@ -24,14 +24,16 @@ const DOORS = 4;
 const DOOR = { combino: [0.3, 2.66], caf: [0.27, 2.7], t5c5: [0.33, 2.52], tw6000: [0.44, 2.68], csmg: [0.43, 2.31], kcsv7: [0.43, 2.31], mxa: [0.95, 2.95], sgp: [0.5, 2.8], children: [0.5, 2.6], siklo: [0.3, 2.4] }, BUS_DOOR = [0.31, 2.66];
 const SLIDE = new Set(['combino', 'caf']);
 
-const VS = (multi) => `${multi ? '#extension GL_ANGLE_multi_draw : require\n' : ''}${COMMON}${QUAT}
-uniform vec3 uOrigin; uniform highp sampler2D tInst; uniform highp sampler2DArray tSkyVis; uniform int uDraw; uniform vec2 uLeaf;
+export const INST = `uniform highp sampler2D tInst;
+vec4 inst(int k, int i) { k = k * ${TEXELS} + i; return texelFetch(tInst, ivec2(k % ${WIDTH}, k / ${WIDTH} + ${HEAD}), 0); }
+`;
+const VS = (multi) => `${multi ? '#extension GL_ANGLE_multi_draw : require\n' : ''}${COMMON}${QUAT}${INST}
+uniform vec3 uOrigin; uniform highp sampler2DArray tSkyVis; uniform int uDraw; uniform vec2 uLeaf;
 ${multi ? '#define DRAW (gl_DrawID + uDraw)' : '#define DRAW uDraw'}
 in vec3 aPos; in vec2 aOct; in vec2 aUv; in uvec4 aMat;
 #ifndef DEPTH_ONLY
 out vec3 vN, vT; out vec2 vUv; flat out uint vMat; out vec3 vLight; out vec3 vRel; out vec3 vAt; flat out float vSeed; flat out int vRow, vLamps; flat out vec2 vDoor; out vec4 vNow, vWas;
 #endif
-vec4 inst(int k, int i) { k = k * ${TEXELS} + i; return texelFetch(tInst, ivec2(k % ${WIDTH}, k / ${WIDTH} + ${HEAD}), 0); }
 void main() {
   vec4 D = texelFetch(tInst, ivec2(DRAW, 0), 0); int k = int(D.x) + gl_InstanceID;                                                  // first copy, row of the palette, unit
   vec4 a = inst(k, 0), q = inst(k, 1); vec3 at = aPos * D.z;
@@ -134,7 +136,7 @@ export class Fleet {
       if (!b.items.length) continue; const first = n;
       for (const { v, b: x, b0 } of b.items) {
         if (n === most) throw new Error(`Public transport: more than ${most} bodies near the camera`);
-        const w = base + n++ * FLOATS, lamps = b0.lamps === 'off' ? 0 : (b0.lamps === 'head' ? BIT.head : BIT.tail | (v.braking ? BIT.brake : 0)) | (b0.both ? BIT.tail | (v.braking ? BIT.brake : 0) : 0);
+        b0.copy = x === b0 ? n : b0.copy; const w = base + n++ * FLOATS, lamps = b0.lamps === 'off' ? 0 : (b0.lamps === 'head' ? BIT.head : BIT.tail | (v.braking ? BIT.brake : 0)) | (b0.both ? BIT.tail | (v.braking ? BIT.brake : 0) : 0);
         D[w] = x.pos[0] - o[0]; D[w + 1] = x.pos[1]; D[w + 2] = x.pos[2] - o[2]; D[w + 3] = lamps; for (let i = 0; i < 4; i++) { D[w + 4 + i] = x.quat[i]; D[w + 12 + i] = x.quatWas[i]; }
         D[w + 8] = x.was[0] - o[0]; D[w + 9] = x.was[1]; D[w + 10] = x.was[2] - o[2]; D[w + 11] = v.seed;
         const mx = (b0.head[0] + b0.tail[0]) / 2, mz = (b0.head[2] + b0.tail[2]) / 2, rx = Math.floor(mx / REGION), rn = Math.floor(-mz / REGION), r = g.city.regions.get(rx + ',' + rn), t = b0.turned;

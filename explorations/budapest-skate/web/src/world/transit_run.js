@@ -8,7 +8,8 @@ import { clamp } from '../core/math.js';
 const EMPTY = 4, FROM_REAR = 8, BACKWARDS = 16;                    // flags of a leg (docs/sources/transit.md); FROM_REAR is already in the distances of the plan
 const COMES = 1, GOES = 2;
 const HURRY = 1.12, DWELL_HURRY = 2.5;                             // clock of a late vehicle, on its way and at a stop
-const START = 1.0, BRAKE = 1.3, EMERGENCY = 2.8;                   // m/s2
+const START = 1.0, BRAKE = 1.3, EMERGENCY = { rail: 3, bus: 5, trolley: 5 };                     // m/s2
+const PATIENCE = 5, CREEP = 0.6;                                   // after so many seconds in front of somebody a vehicle pushes him along, m/s
 const DOOR = { after: 0.7, before: 2.6, speed: 1.1, wait: 45 };    // seconds after the stop, before the start; shares per second; seconds before the first departure
 
 export class Way {
@@ -75,13 +76,13 @@ export class Vehicle {
     const late = this.lag, stands = this.stop >= 0, v = this.speed; let want = late > 0.05 ? (stands ? DWELL_HURRY : HURRY) : 1;
     if (stands && this.leg && this.time(clock) < this.leg.start) want = late > 0.05 ? HURRY : 1;
     // how fast it may be to stop in front of what is in its way
-    let plain = 1, creep = 0; const room = Math.max(0, free), allowed = Math.sqrt(2 * BRAKE * room);
-    if (this.leg && (free < 80 || this.rate !== 1)) { const l = this.leg, t = this.time(clock) - l.start, x = frontOf(l, t, units, G).x; plain = Math.max(0.3, (frontOf(l, t + 0.25, units, G).x - x) * 4); }          // speed of the timetable
-    if (free < 80 && !stands) { want = Math.min(want, allowed / plain); if (room < 0.6) { this.waits += dt; if (this.waits > 5) creep = 0.6; } }
-    if (free >= 6) this.waits = 0;
-    if (creep) want = Math.max(want, creep / plain);
-    const hard = v * v / (2 * Math.max(room, 0.3)) > BRAKE ? EMERGENCY : BRAKE;
-    this.rate = clamp(want, this.rate - hard / plain * dt, this.rate + START / plain * dt); this.rate = clamp(this.rate, 0, DWELL_HURRY); if (stands && want >= 1) this.rate = want;
+    if (free < 80 || this.rate < 1) {
+      const l = this.leg, t = l ? this.time(clock) - l.start : 0, x = l ? frontOf(l, t, units, G).x : 0, plain = l ? Math.max(0.3, (frontOf(l, t + 0.25, units, G).x - x) * 4) : 1, room = Math.max(0, free);       // plain: speed of the timetable
+      let speed = want * plain;
+      if (free < 80 && !stands) { this.waits = room < 0.6 ? this.waits + dt : room > 6 ? 0 : this.waits; speed = Math.min(speed, room < 0.6 ? (this.waits > PATIENCE ? CREEP : 0) : Math.sqrt(2 * BRAKE * room)); }
+      const hard = v * v / (2 * Math.max(room, 0.3)) > BRAKE ? EMERGENCY[this.type.mode] ?? EMERGENCY.rail : BRAKE;
+      this.rate = Math.min(want, (free < 80 && !stands ? clamp(speed, v - hard * dt, v + START * dt) : Math.min(speed, Math.max(v, 0.3) + START * dt)) / plain); if (stands) this.rate = want;
+    } else { this.rate = want; this.waits = 0; }
     if (dt > 0) this.lag = clamp(this.lag + dt * (1 - this.rate), 0, 1800);
 
     const t = this.time(clock), leg = this.choose(t); if (!leg) return;

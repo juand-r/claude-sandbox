@@ -56,7 +56,9 @@ export function legOf(table, leg, length) {
   return { leg, start: a.leg_start[leg] * u.start, seconds, line: a.pattern_line[p], head: a.pattern_head[p], path: a.pattern_path[p], flags, x, arrive, leave, side, knots };
 }
 
-function plan(chain, t) {
+export function setTable(t, h) { table = t; height = h; }             // for the tests
+
+export function plan(table, chain, t) {
   const { a, u } = table, type = a.chain_type[chain], end = a.chain_first[chain + 1], length = table.types[type].length;
   let leg = a.chain_first[chain];
   while (leg + 1 < end && (a.leg_start[leg + 1] * u.start <= t || a.leg_start[leg] * u.start + table.seconds[a.leg_profile[leg]] <= t)) leg++;
@@ -77,7 +79,7 @@ const HANDLERS = {
       const p = table.at(v.path, v.front - table.types[v.type].length / 2); if (Math.hypot(p.x - x, -p.y - z) > reach) continue;
       seen.add(v.chain);
       const shift = t % DAY >= table.from[v.chain] && t % DAY < table.to[v.chain] ? 0 : DAY; near.push([v.chain, shift]);
-      const q = plan(v.chain, clock + shift); if (have.get(v.chain) >= q.last) continue;
+      const q = plan(table, v.chain, clock + shift); if (have.get(v.chain) >= q.last) continue;
       plans.push(q);
       for (const l of q.legs) if (!sent.has(l.path)) { sent.add(l.path); const w = way(table, height, l.path); ways.push(w); move.push(w.x.buffer, w.y.buffer, w.z.buffer, w.s.buffer); }
     }

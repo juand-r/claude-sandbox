@@ -176,5 +176,5 @@ export class Transit {
     });
   }
 
-  drawMoving(g, view) { if (this.fleet.ready && this.list.length) { this.fleet.draw(view); if (view.kind === 'main') this.signs.draw(view); } }
+  drawMoving(g, view) { if (this.fleet.ready && this.list.length) { this.fleet.draw(view); if (view.kind === 'main') this.signs.draw(view, this.fleet); } }
 }
