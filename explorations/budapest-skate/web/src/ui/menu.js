@@ -10,7 +10,9 @@ import { CHOICES } from '../core/settings.js';
 const TITLES = { pause: '', keys: 'Help', settings: 'Settings', credits: 'Credits', again: 'Start again' };
 const RULES = [
   'What you skate past takes on colour. Every landing makes a splash, and it is wider the more different tricks you did before it.',
-  'Points fill the pot of paint. When it is full, the next landing pours it out.', 'Each district has three tasks. When they are done, the whole district becomes real and stays so.',
+  'Tricks that follow each other quickly are a combo. Each different one raises the number in the red ring. The pencil line below shows how long the combo waits for the next.',
+  'Each district has three tasks: red rings on the map. The blue sign leads to the next one. The quicker you are, the more stars you get. After the third task the whole district becomes real and stays so.',
+  'Points fill the pot of paint. When it is full, the next trick floods the street with colour.',
   'The Meszelő, a whitewasher\'s brush as tall as a house, paints the streets white again. He cannot bear colour: tricks close to him splash him with it until he changes sides.',
 ];
 const number = (n) => Math.round(n).toLocaleString('en-GB').replaceAll(',', '\u202f'), percent = (v) => `${Math.round(v * 100)}%`;
@@ -62,7 +64,7 @@ export class Menu {
     const done = g.missions?.count ?? d?.list.reduce((n, x) => n + (x.done ?? 0), 0) ?? 0, all = d?.list.reduce((n, x) => n + x.tasks.length, 0) ?? 0;
     return [
       d && h('h2', {}, d.count === d.list.length ? 'All of Budapest is real' : `${d.count} of ${d.list.length} districts are real`), d && this.ticket(d),
-      s && h('dl', {}, h('dt', {}, 'Points'), h('dd', {}, number(s.points)), h('dt', {}, 'Best row of tricks'), h('dd', {}, number(s.best)), h('dt', {}, 'Tasks done'), h('dd', {}, `${done} of ${all}`)),
+      s && h('dl', {}, h('dt', {}, 'Points'), h('dd', {}, number(s.points)), h('dt', {}, 'Best combo'), h('dd', {}, number(s.best)), h('dt', {}, 'Tasks done'), h('dd', {}, `${done} of ${all}`)),
       a ? h('div', { class: 'now' }, h('small', {}, a.title), h('p', {}, a.text), button('Leave this task', () => { g.missions.cancel(); this.write('pause'); }, { class: 'link' }))
         : next && h('div', { class: 'now' }, h('small', {}, 'Next'), h('p', {}, `${next.title}, ${distance(next.away ?? 0)} from here`), button('Go there', () => { ui.close(); ui.travel({ task: next.id, name: next.title }); }, { class: 'link' })),
     ].filter(Boolean);
@@ -75,12 +77,12 @@ export class Menu {
   }
 
   keys() {
-    const row = (b, what, dir) => { const s = signs(b, this.device); return s.length ? h('tr', {}, h('td', {}, ...s, dir && h('span', { class: 'plus' }, this.device === 'touch' ? 'and swipe' : 'and a direction')), h('td', {}, what)) : null; };
+    const simple = this.g.settings.get('tricks') === 'simple', row = (b, what, dir) => { const s = signs(b, this.device, '', simple); return s.length ? h('tr', {}, h('td', {}, ...s, dir && h('span', { class: 'plus' }, this.device === 'touch' ? 'and swipe' : 'and a direction')), h('td', {}, what)) : null; };
     const table = (name, ...rows) => h('table', {}, h('caption', {}, name), h('tbody', {}, ...rows.filter(Boolean)));
-    const same = signs('jump', this.device)[0]?.textContent === signs('up', this.device)[0]?.textContent, devices = [['keyboard', 'keyboard'], ['pad', 'gamepad'], ['touch', 'touch']], simple = this.g.settings.get('tricks') === 'simple';
+    const same = signs('jump', this.device)[0]?.textContent === signs('up', this.device)[0]?.textContent, devices = [['keyboard', 'keyboard'], ['pad', 'gamepad'], ['touch', 'touch']];
     return [h('div', { class: 'rules' }, ...RULES.map((r) => h('p', {}, r))), h('h3', {}, 'Keys'), this.radio('device', devices, this.device, (v) => { this.device = v; const name = this.leaf; const down = name.scrollTop; name.replaceChildren(h('h2', {}, TITLES.keys), ...this.keys()); name.scrollTop = down; name.querySelector(':checked').focus(); }),
       h('p', { class: 'aside' }, simple ? 'Tricks are simple: one key does what fits. In the settings you can choose every trick yourself.' : 'Tricks are advanced: the direction you hold chooses the trick, and you must land it.'), h('div', { class: 'tables' },
-      table('Skating', row('move', 'push, steer, brake'), row('look', 'look around'), row('jump', 'jump; held, he jumps higher'), row('trick', 'spin or flip in the air', !simple), row('grab', 'grab in the air', !simple), row('grind', 'slide on edges and rails', !simple), row('sprint', 'push harder'), row('camera', 'camera'), row('reset', 'back on the street')),
+      table('Skating', row('move', 'push, steer, brake'), row('look', 'look around'), row('jump', 'jump; held, he jumps higher'), row('trick', simple ? 'a trick in the air; held at an edge or a rail: slide' : 'spin or flip in the air', !simple), !simple && row('grab', 'grab in the air', true), !simple && row('grind', 'slide on edges and rails', true), row('sprint', 'push harder'), row('camera', 'camera'), row('reset', 'back on the street')),
       table('Walking and flying', row('move', 'walk or fly'), row('look', 'look around'), row('sprint', 'run, fly faster'), row('jump', same ? 'jump; up while flying' : 'jump'), !same && row('up', 'up'), row('down', 'down'), row('fly', 'fly or walk'), this.device !== 'touch' && row('interact', 'hour, day, weather')),
       table('Everywhere', row('map', 'map'), row('pause', 'menu'), this.device === 'keyboard' && h('tr', {}, h('td', {}, h('kbd', {}, 'O')), h('td', {}, 'photo')), row('hide', 'hide the interface'), this.device === 'keyboard' && this.g.audio && h('tr', {}, h('td', {}, h('kbd', {}, 'N'), h('kbd', {}, 'B')), h('td', {}, 'music, all sound'))))];
   }

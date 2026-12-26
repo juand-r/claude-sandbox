@@ -41,6 +41,7 @@ const APART = 24;                                                  // metres of 
 const DEEP = 12.5;                                                 // so deep in his puddle nothing of him can be seen, metres
 
 const SAY = {
+  first: 'The Meszelő is here, a whitewash brush as tall as a house. He paints {street} white again.',              // nobody knows his name before
   coming: ['The Meszelő is at work in {street}.', 'Somebody has painted {street}. The Meszelő has noticed.', 'A smell of lime in {street}.'],
   how: 'He cannot bear colour. Land your tricks close to him.',
   wave: 'Jump over the wave.',
@@ -89,7 +90,7 @@ export class Brain {
     this.place(1); this.heading = this.headingAlong(this.way); this.visits++;
     if (paint) { const n = path.length; let white = 0, all = 0; for (let s = 0; s <= n; s += 6) { all++; if (!this.painted(s)) white++; } if (white > all * 0.35) this.giving = { path, from: this.s, a: this.s, b: this.s, lo: Math.max(0, this.s - 90), hi: Math.min(n, this.s + 90) }; }
     this.go('enter'); this.puddle('door', this.pos[0], this.pos[2], 3.1, TIME.enter + 0.6);
-    this.tell('coming'); const street = path.name; if (street) this.say(SAY.coming, { street }, 4.5); if (this.visits <= 2) this.later = { t: 5, text: SAY.how };
+    this.tell('coming'); const street = path.name; if (street) this.say(this.visits === 1 ? SAY.first : SAY.coming, { street }, 5.5); if (this.visits <= 2) this.later = { t: 6, text: SAY.how };
     this.film(this.way, TIME.enter + 0.2);
   }
 

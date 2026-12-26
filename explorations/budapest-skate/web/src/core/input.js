@@ -22,7 +22,7 @@ const DEAD = 0.14;
 
 export class Input {
   constructor(g) {
-    this.g = g; this.move = [0, 0]; this.look = [0, 0]; this.zoom = 0; this.device = 'keyboard'; this.sensitivity = 1; this.invert = false;
+    this.g = g; this.move = [0, 0]; this.look = [0, 0]; this.zoom = 0; this.device = globalThis.matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'keyboard'; this.sensitivity = 1; this.invert = false;
     for (const b of BUTTONS) this[b] = { down: false, pressed: false, released: false };
     this.held = new Set(); this.fresh = new Set(); this.mouse = [0, 0]; this.wheel = 0; this.fingers = { move: [0, 0], look: [0, 0], held: new Set(), fresh: new Set() }; this.fn = null;
     if (g.tool) return;                                            // pictures and tests do not listen to a real keyboard

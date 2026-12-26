@@ -33,15 +33,16 @@ export class Hints {
   write(open) {
     const d = this.g.input.device, pad = navigator.getGamepads?.().find((p) => p?.connected)?.id ?? '';
     const of = (v) => (typeof v === 'function' ? v(this.g) : v);
-    this.el.replaceChildren(...open.map(([, text, b]) => h('li', {}, h('span', { class: 'signs' }, ...signs(of(b), d, pad)), h('span', {}, of(text))))); hide(this.el, !open.length);
+    this.el.replaceChildren(...open.map(([, text, b]) => h('li', {}, h('span', { class: 'signs' }, ...signs(of(b), d, pad, !!this.g.skate?.simple)), h('span', {}, of(text))))); hide(this.el, !open.length);
   }
 }
 
-// The signs in front of a hint: [keys], the stick, or a gesture.
-export function signs(b, device, pad = '') {
+// The signs in front of a hint: [keys], the stick, or a gesture.  simple: one key does every trick, and so does the button of the mouse, where the right hand lies already.
+export function signs(b, device, pad = '', simple = false) {
   const key = (k, c = '') => h('kbd', { class: c }, k);
   if (b === 'move') return device === 'touch' ? [key('left thumb', 'wide')] : device === 'pad' ? [key('L', 'round')] : moveKeys().map((k) => key(k));
   if (b === 'look') return [device === 'touch' ? key('right thumb', 'wide') : device === 'pad' ? key('R', 'round') : key('mouse', 'wide')];
   if (b === 'hide') return device === 'keyboard' ? [key('H')] : [];
+  if (b === 'trick' && simple && device === 'keyboard') return [key(nameOf(b, device)), key('click', 'wide')];
   const n = nameOf(b, device, { pad }); return n ? [key(n, device === 'pad' && n.length === 1 ? 'round' : n.length > 2 ? 'wide' : '')] : [];
 }

@@ -15,6 +15,15 @@ const PLATE = 3.4, REAL = 7, AGAIN = 150;                          // a sign sta
 const BESIDE = { play: 33, explore: 13 };                          // rem from the left border to the end of the task, or of the small map: a sign that does not fit beside it takes its place
 const REST = 2.5;                                                  // who stands still so long wants to read: everything comes back
 const HERE = 14, LOOK = 0.4;                                       // metres to the middle of a street; seconds between two looks at the map
+const NEW = 2;                                                     // whoever has finished fewer tasks is told how one begins and where the next one is
+const STARS = ['', 'one star of three', 'two stars of three', 'three stars of three'];          // how quickly a task was done
+
+// How far a step is, in the unit of its kind.  a: g.missions.active.  In a race it is the rival who counts: the sign shows how far the player has to go.
+export function tally({ kind, count, total, rival }) {
+  if (rival) return `${rival.name}: ${distance(rival.rest)} to go`;
+  if (kind === 'paint' || kind === 'enemy') return `${Math.round(count)} % ${kind === 'paint' ? 'painted' : 'full of colour'}`;
+  return total > 1 ? `${number(count)} of ${number(total)}${kind === 'slide' ? ' m' : ''}` : '';
+}
 
 export class Hud {
   constructor(g, ui) { this.g = g; this.ui = ui; }
@@ -53,28 +62,31 @@ export class Hud {
   // ---- task ----
   tell() {
     const { g } = this, a = g.missions?.active, s = g.score; let title = '', step = '', count = '', clock = '', aside = '';
-    if (a) { title = a.title; step = a.text; aside = a.hint ?? ''; if (a.total > 1) count = `${a.count} of ${a.total}`; if (a.left !== null && a.left !== undefined) clock = `${Math.floor(a.left / 60)}:${String(Math.floor(a.left % 60)).padStart(2, '0')}`; }
+    if (a) { title = a.title; step = a.text; aside = a.hint ?? ''; count = tally(a); if (a.left !== null && a.left !== undefined) clock = `${Math.floor(a.left / 60)}:${String(Math.floor(a.left % 60)).padStart(2, '0')}`; }
     else {
-      const o = g.missions?.offers?.find((x) => !x.result); if (o) { title = 'Near here'; step = o.title; count = distance(o.away ?? 0); }
-      else if (g.missions?.next) { title = 'Next'; step = g.missions.next.title; count = distance(g.missions.next.away ?? 0); }
+      const o = g.missions?.offers?.find((x) => !x.result); if (o) { title = 'Task near here'; step = o.title; count = distance(o.away ?? 0); }
+      else if (g.missions?.next) { title = 'Next task'; step = g.missions.next.title; count = distance(g.missions.next.away ?? 0); }
     }
-    if (step !== this.step.shown) this.wake(this.task, 12);
+    if (step !== this.step.shown || aside && aside !== this.hint.shown || a && !g.missions.count) this.wake(this.task, 12);       // the very first task stays: its sentences are the lesson
     text(this.title, title); text(this.step, step); text(this.count, count); text(this.clock, clock); text(this.hint, aside); hide(this.hint, !aside); hide(this.count.parentNode, !count && !clock);
-    hide(this.task, !step); flag(this.task, 'free', !a); flag(this.clock, 'late', a?.left < 10);
+    hide(this.task, !step); flag(this.task, 'free', !a); flag(this.task, 'counts', !!a && !!(count || clock)); flag(this.clock, 'late', a?.left < 10);
     if (s) { const p = number(s.points); if (p !== this.points.shown) { if (this.points.shown) this.wake(this.score); text(this.points, p); } this.pot.fill(s.pot, s.wide); flag(this.pot.el, 'near', s.pot > 0.6 || s.wide > 0); }
   }
 
   mission({ what }) {
-    const last = this.g.missions?.last; if (what !== 'done' || !last) return;
-    const time = `${Math.floor(last.time / 60)}:${String(Math.floor(last.time % 60)).padStart(2, '0')}`; if (last.fact) this.ui.say(last.fact, 7);
-    this.plate.show(last.best && !last.first ? 'Your best time' : 'Done', `${time}`, ['', 'one pot', 'two pots', 'three pots'][last.grade] ?? '');
+    const { missions } = this.g, last = missions?.last;
+    if (what === 'offer' && missions.count < NEW) this.ui.say('Roll into the painted ring and the task begins.', 4);
+    if (what !== 'done' || !last) return;
+    const time = `${Math.floor(last.time / 60)}:${String(Math.floor(last.time % 60)).padStart(2, '0')}`; if (last.first && missions.count === 1) this.ui.say('The blue sign leads to the next task. Or skate where you like: all of Budapest is open.', 7);
+    if (last.fact) this.said.say(last.fact, 7, true);
+    this.plate.show(last.best && !last.first ? 'Your best time' : 'Done', `${time}`, STARS[last.grade] ?? '');
   }
 
   won(points) { this.wake(this.score); text(this.gain, '+' + number(points)); this.gain.classList.remove('up'); void this.gain.offsetWidth; this.gain.classList.add('up'); }
 
   // ---- signs ----
   district(i) {                                                    // two districts have no name but their number
-    const d = this.g.districts?.list[i], ker = `${d?.roman}. kerület`; if (d) this.plate.show(d.name === ker ? 'Budapest' : ker, d.name, d.real ? 'real' : `${d.done ?? 0} of ${d.tasks.length} done`);
+    const d = this.g.districts?.list[i], ker = `${d?.roman}. kerület`; if (d) this.plate.show(d.name === ker ? 'Budapest' : ker, d.name, d.real ? 'real' : `${d.done ?? 0} of ${d.tasks.length} tasks done here`);
   }
 
   // A finished district: the picture from above belongs to it, everything else steps back (class 'show').
@@ -163,7 +175,8 @@ class Plate {
 // ---- spoken lines ----
 class Said {
   constructor() { this.el = h('p', { class: 'said strip', hidden: true, 'aria-live': 'polite' }); this.left = 0; this.next = []; }
-  say(s, seconds) { if (this.el.shown === s && this.left > 0) { this.left = seconds; return; } this.next.push([s, seconds]); if (this.next.length > 3) this.next.shift(); if (this.left > 1.4) this.left = 1.4; }        // the old line gets a moment to be read to its end
+  // patient: the line waits until the one before it has had its time
+  say(s, seconds, patient = false) { if (this.el.shown === s && this.left > 0) { this.left = seconds; return; } this.next.push([s, seconds]); if (this.next.length > 3) this.next.shift(); if (this.left > 1.4 && !patient) this.left = 1.4; }        // the old line gets a moment to be read to its end
   update(dt) {
     if (this.left > 0 && (this.left -= dt) > 0) return;
     const n = this.next.shift(); if (!n) { hide(this.el, true); return; }

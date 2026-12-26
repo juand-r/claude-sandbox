@@ -34,7 +34,7 @@ export class MapPage {
   // ---- opening and closing ----
   enter(name, from) {
     if (!this.el) this.build(); hide(this.el, false); this.from = from; this.hover = this.chosen = null; hide(this.tip, true); this.following = false; this.resize();
-    const { g } = this, d = g.districts, share = g.paint?.share ?? 1; text(this.state, g.mode === 'play' && d ? `${d.count} of ${d.list.length} districts are real` : 'Click to go somewhere');
+    const { g } = this, d = g.districts, share = g.paint?.share ?? 1; text(this.state, `${g.mode === 'play' && d ? `${d.count} of ${d.list.length} districts are real. The red rings are tasks. ` : ''}${g.input.device === 'touch' ? 'Tap' : 'Click'} a place to go there.`);
     if (g.mode === 'title') text(this.state, '');
     if (share !== this.share || g.mode !== this.mode) { this.share = share; this.mode = g.mode; this.tiles.clear(); }
     const p = this.me(); if (this.first || Math.hypot(p[0] - (this.seen?.[0] ?? 1e9), p[2] - (this.seen?.[2] ?? 1e9)) > 200) this.home(true); this.first = false; this.seen = [...p];

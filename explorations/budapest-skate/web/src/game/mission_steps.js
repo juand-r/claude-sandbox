@@ -155,7 +155,7 @@ class Race extends Step {
   constructor(m, d, help) {
     super(m, d, help);
     this.line = new Path(d.rival.path); this.v = 0; this.s = 0; this.wait = d.rival.wait ?? 1.5; this.push = d.rival.push ?? TRAM; this.limits = limits(this.line, d.rival.speed * (1 - SLOWER * Math.min(help, 5)), d.rival.grip, this.push); this.stops = [...(d.rival.stops ?? [])]; this.close = 0;
-    this.goal = d.goal ?? d.rival.path[d.rival.path.length - 1]; this.rival = { pos: this.line.at(0), yaw: 0, speed: 0, vehicle: d.rival.vehicle, line: this.line, s: 0 };
+    this.goal = d.goal ?? d.rival.path[d.rival.path.length - 1]; this.rival = { pos: this.line.at(0), yaw: 0, speed: 0, vehicle: d.rival.vehicle, line: this.line, s: 0, name: d.rival.name, rest: this.line.length };
     this.been = 0; this.out = ROUND * Math.max(0, ...(d.path ?? []).map((q) => away(q[0], q[2], this.goal)));          // a lap ends beside its start: whoever has not been far away has not gone round
     this.marks = d.want === 'catch' ? [] : [{ kind: 'goal', pos: this.goal, yaw: this.goal[3], r: GATE + 2, on: true, next: true }]; this.target = d.want === 'catch' ? this.rival.pos : this.goal;
   }
@@ -164,7 +164,7 @@ class Race extends Step {
     const { rival: r, line, stops, push: A, limits: L } = this, fast = L[Math.min(L.length - 1, Math.floor(this.s / line.length * (L.length - 1)))], next = stops.length ? stops[0][0] : 1e9, room = next - this.s;
     if (room < 0.5 && this.v < 0.6) { this.v = 0; this.wait = stops[0][1]; stops.shift(); return; }
     this.v = Math.min(fast, this.v + A * dt, Math.sqrt(Math.max(0.2, 2 * A * Math.max(0, room - 0.3))));
-    this.s = Math.min(line.length, this.s + this.v * dt); line.at(this.s, r.pos); r.yaw = r.pos.yaw; r.speed = this.v; r.s = this.s;
+    this.s = Math.min(line.length, this.s + this.v * dt); line.at(this.s, r.pos); r.yaw = r.pos.yaw; r.speed = this.v; r.s = this.s; r.rest = line.length - this.s;
   }
   update(dt) {
     this.run(dt); const p = this.g.player.pos, name = this.d.rival.name;
