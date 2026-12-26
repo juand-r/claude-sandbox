@@ -20,7 +20,7 @@ const double BOX = 9.0;                                              // m, margi
 enum Kind : uint8_t { SLOPE, GABLE, FLAT, PARAPET };
 enum Shape { PLAIN, MANSARD };
 
-struct Rules { double knee, knee_slope, knee_share, deepest, tip, tip_share, behind, ledge, too_deep, same, gap; };       // same order as RULES in buildings_roofs.py
+struct Rules { double knee, knee_slope, knee_share, deepest, tip, tip_share, behind, ledge, too_deep, same, gap, thin, fin; };       // same order as RULES in buildings_roofs.py
 struct P { double x, y; };
 typedef std::vector<P> Ring;
 typedef std::vector<Ring> Rings;
@@ -225,6 +225,98 @@ double depth(const std::vector<Side>& sides, const std::vector<Piece>& pieces, c
 struct Face { double a, b, c; Kind kind; };                          // height above the eave: a x + b y + c
 struct Hidden { P a, b; double top; };                               // stretch of the outline behind a neighbour of this height above the eave
 struct Mesh { std::vector<std::array<double, 3>> v; std::vector<std::array<int, 3>> f; std::vector<uint8_t> kind; };
+
+struct Length { P a, b; double length, width; };                     // longest side of a convex piece, and how wide the piece is at the middle of it
+
+Length longest(const Ring& r) {
+    Length l{{0, 0}, {0, 0}, 0, 0};
+    for (size_t i = 0, j = r.size() - 1; i < r.size(); j = i++) {
+        const double d = std::hypot(r[i].x - r[j].x, r[i].y - r[j].y);
+        if (d > l.length) l = {r[j], r[i], d, 0};
+    }
+    const P m{(l.a.x + l.b.x) / 2, (l.a.y + l.b.y) / 2}, n{(l.a.y - l.b.y) / l.length, (l.b.x - l.a.x) / l.length};
+    l.width = INF;
+    for (size_t i = 0, j = r.size() - 1; i < r.size(); j = i++) {    // the first side that the way from the middle straight into the piece meets
+        const double dx = r[i].x - r[j].x, dy = r[i].y - r[j].y, out = n.x * dy - n.y * dx;
+        if (out > 1e-9) l.width = std::min(l.width, ((r[j].x - m.x) * dy - (r[j].y - m.y) * dx) / out);
+    }
+    return l;
+}
+
+// The slopes end at the simplified outline. Between it and a party wall that runs a little askew a strip some centimetres wide can be left, and it goes to
+// a slope far away. The strip itself is never seen, but it is higher or lower than the roof beside it, and the upright faces that close this gap stand on
+// the roof like a fin. It must go to the face beside it. The strip can be the tail of a wide piece, so pieces are looked at in parts: what lies along an
+// upright side is cut off, and that and all slender pieces are cut across at their corners.
+// profile: (distance from the side, height) of the section of the roof.
+void absorb_fins(std::vector<Piece>& pieces, const std::vector<Side>& sides, const std::vector<std::pair<double, double>>& profile, const Rules& rules) {
+    auto height = [&](int side, P p) {
+        const double d = sides[side].distance(p);
+        size_t k = 1;
+        while (k + 1 < profile.size() && profile[k].first < d) k++;
+        const auto [d0, z0] = profile[k - 1];
+        const auto [d1, z1] = profile[k];
+        return z0 + (z1 - z0) * (d - d0) / (d1 - d0);
+    };
+    auto inside = [](const Ring& r, P p) {
+        for (size_t i = 0, j = r.size() - 1; i < r.size(); j = i++)
+            if ((r[i].x - r[j].x) * (p.y - r[j].y) - (r[i].y - r[j].y) * (p.x - r[j].x) < 0) return false;
+        return true;
+    };
+    auto beside = [&](const Ring& strip, int own) {                  // the face that a part should belong to
+        const Length l = longest(strip);
+        double least = INF;
+        int face = own;
+        if (l.width > rules.thin) return own;
+        for (double way : {-2 * rules.same, l.width + 2 * rules.same}) {       // just outside its long side, just outside the opposite one
+            const double off = way / l.length;
+            const P p{(l.a.x + l.b.x) / 2 - off * (l.b.y - l.a.y), (l.a.y + l.b.y) / 2 + off * (l.b.x - l.a.x)};
+            for (const Piece& o : pieces) {
+                if (!inside(o.ring, p)) continue;
+                const double gap = std::fabs(height(o.face, p) - height(own, p));
+                if (gap < least) least = gap, face = o.face;
+                break;
+            }
+        }
+        return least > rules.fin ? face : own;
+    };
+    std::vector<Piece> out;
+    for (const Piece& piece : pieces) {
+        std::vector<Ring> strips, parts;
+        Ring rest = piece.ring;
+        for (const Side& s : sides) {
+            if (s.sloping || rest.empty()) continue;
+            Ring strip = clip(rest, s.nx, s.ny, rules.thin - s.c), body = clip(rest, -s.nx, -s.ny, s.c - rules.thin);
+            if (area(strip) < NOTHING || area(body) < NOTHING) continue;
+            strips.push_back(std::move(strip));
+            rest = std::move(body);
+        }
+        strips.push_back(std::move(rest));
+        for (Ring& strip : strips) {
+            const Length l = longest(strip);
+            if (l.width < 2 * rules.thin) {
+                const double ux = (l.b.x - l.a.x) / l.length, uy = (l.b.y - l.a.y) / l.length;
+                const Ring corners = strip;
+                for (P c : corners) {
+                    const double at = ux * c.x + uy * c.y;
+                    Ring tail = clip(strip, ux, uy, at), body = clip(strip, -ux, -uy, -at);
+                    if (area(tail) < NOTHING || area(body) < NOTHING) continue;
+                    parts.push_back(std::move(tail));
+                    strip = std::move(body);
+                }
+            }
+            parts.push_back(std::move(strip));
+        }
+        std::vector<int> face;
+        bool fin = false;
+        for (const Ring& part : parts) {
+            face.push_back(beside(part, piece.face));
+            fin = fin || face.back() != piece.face;
+        }
+        for (size_t k = 0; fin && k < parts.size(); k++) out.push_back({parts[k], face[k]});
+        if (!fin) out.push_back(piece);
+    }
+    pieces.swap(out);
+}
 
 class Joiner {
     struct Edge { int face, a, b; };
@@ -634,6 +726,8 @@ int slopes(const int* n, const double* corners, const double* cells, const doubl
     const double dip = -rules->ledge * profile[1].second / profile[1].first;                 // behind its side a slope goes on for a little,
     profile[0] = {-rules->ledge, dip};                                                       // then there is a level ledge
     profile.insert(profile.begin(), {-far, dip});
+
+    absorb_fins(pieces, sides, profile, *rules);
 
     const int parts = int(profile.size()) - 1;
     std::vector<Face> faces;

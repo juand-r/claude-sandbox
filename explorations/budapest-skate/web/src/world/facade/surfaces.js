@@ -16,14 +16,14 @@ ${index.styles.map((s, i) => `#define STYLE_${s.toUpperCase()} ${i}`).join('\n')
 ${index.uses.map((s, i) => `#define USE_${s.toUpperCase()} ${i}u`).join('\n')}
 #define FLAG_SHOPS 1u
 #define FLAG_GALLERY 2u
-struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, glass, awning; uint seed, flags, use; };
+struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, glass, awning; uint seed, flags, use; bool lined; };
 float u8at(uint v, int i) { return float((v >> uint(8 * i)) & 255u); }
 vec3 rgbAt(uint v) { return toLinear(vec3(float(v & 255u), float((v >> 8u) & 255u), float((v >> 16u) & 255u)) / 255.0); }
 House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
   House h; h.eave = float(a.x >> 16u) * 0.01; h.style = int(a.y & 255u); h.levels = u8at(a.y, 1); h.flags = a.y >> 24u; h.floorH = max(u8at(a.z, 0) / 32.0, 0.5); h.groundH = max(u8at(a.z, 1) / 32.0, 0.5);
   h.seed = a.w & 65535u; h.plinth = u8at(a.w, 2) * 0.01; h.cornice = u8at(a.w, 3) * 0.01;
   h.wall = rgbAt(b.x); h.dirt = u8at(b.x, 3) / 255.0; h.trim = rgbAt(b.y); h.plaster = int(b.y >> 24u); h.frame = rgbAt(b.z); h.glass = int(b.z >> 24u); h.base = rgbAt(b.w); h.baseMat = int(b.w >> 24u); h.shop = int((c.y >> 8u) & 255u);
-  h.corniceKind = int(c.z & 255u); h.courses = int((c.z >> 8u) & 255u); h.quoins = int((c.z >> 16u) & 255u); h.rustic = int(c.z >> 24u); h.parapet = int(c.w & 255u); h.awning = int(c.w >> 24u);
+  h.corniceKind = int(c.z & 255u); h.courses = int((c.z >> 8u) & 255u); h.quoins = int((c.z >> 16u) & 255u); h.rustic = int((c.z >> 24u) & 7u); h.lined = h.rustic == 4 || ((c.z >> 27u) & 1u) != 0u; h.parapet = int(c.w & 255u); h.awning = int(c.w >> 24u);
   h.low = h.groundH + (h.rustic > 0 && h.rustic < 4 && h.levels > 3.5 && hashU(h.seed + 71u) < 0.3 ? h.floorH : 0.0);          // up to here the wall has the colour and the stones of the ground floor; on some houses one storey more
   h.lit = u8at(d.y, 2) / 255.0; h.curtain = u8at(d.y, 3) / 255.0; h.use = (d.z >> 8u) & 255u;
   return h;
@@ -67,17 +67,21 @@ struct Spot { vec2 p, q, dx, dy; float px; vec3 right, up; float shelter, hollow
 vec3 trimTint(House h) { return h.trim * mix(vec3(1.0), SOOT, hashU(h.seed + 51u) < 0.5 ? 0.55 * smoothstep(0.25, 0.8, h.dirt) : 0.0); }
 bool isPlaster(int k) { return k == MAT_PLASTER_SMOOTH || k == MAT_PLASTER_ROUGH || k == MAT_PLASTER_WEATHERED || k == MAT_PLASTER_DIRTY; }
 
-// The skin of a wall: layer k of the surfaces in the colour tint, soiled, mended and broken as much as the house is neglected.  1 to 3 reads: noise, colour, slope; 2 more where bare brick shows
+const float GRAINS = 0.02;      // metres per pixel (17 m away with 1080 lines and a field of view of 65 degrees) from which the slope of the surface is no longer read.  What this saves and changes: docs/ENGINE.md, "Cost"
+// The skin of a wall: layer k of the surfaces in the colour tint, soiled, mended and broken as much as the house is neglected.  1 to 3 reads: noise, colour, close by the slope; 2 more where bare brick shows
 void skin(inout Surface s, House h, int k, vec3 tint, Spot w) {
   float d = h.dirt, near = smoothstep(0.11, 0.06, w.px), way = hashU(h.seed * 5u + 1u); vec2 o = vec2(float(h.seed & 255u), float(h.seed >> 8u)) * 0.37, p = w.p;
-  vec4 n = stain(p + o, w.px); Material m = Material(vec3(1.0), 0.0, vec2(0.0), uMatN[k].z); if (near > 0.0) { m = material(k, w.q, w.dx, w.dy); m.slope *= near; m.colour = mix(vec3(1.0), m.colour, near); }
+  vec4 n = stain(p + o, w.px); Material m = Material(vec3(1.0), 0.0, vec2(0.0), uMatN[k].z); if (near > 0.0) {
+    if (w.px < GRAINS) m = material(k, w.q, w.dx, w.dy); else m = materialFlat(k, w.q, w.dx, w.dy);
+    m.slope *= smoothstep(GRAINS, 0.6 * GRAINS, w.px); m.colour = mix(vec3(1.0), m.colour, near);
+  }
   bool plaster = isPlaster(k); vec3 c = tint * m.colour; float detail = clamp(m.height * 25.0, -0.05, 0.05);                    // the surface itself makes edges ragged
   if (k == MAT_PLASTER_WEATHERED) {                                // only the plaster has the colour of the house.  Not every hole of the texture is there, so its repeat cannot be seen
     vec3 own = uMat[k].rgb * m.colour; float whole = smoothstep(${num(old.tint_above[0])}, ${num(old.tint_above[1])}, m.height / uMatN[k].y + 0.5), hole = smoothstep(0.50, 0.66, n.g + 0.3 * (d - 0.5) + 0.1 * w.loose);
     c = mix(tint * mix(vec3(1.0), own / ${vec(old.mean_tinted)}, whole), mix(OLD_BRICK, own, near), (1.0 - whole) * hole); m.slope *= max(whole, hole);
   }
   // ---- soft differences of tone, mended patches ----
-  c *= 1.0 + (0.16 + 0.34 * d) * (n.r - 0.55);
+  c *= 1.0 + (0.12 + 0.2 * d) * (n.r - 0.55);
   float mended = 0.0; const vec2 CELL = vec2(4.3, 3.4);
   if (plaster) {
     vec2 cell = floor((p + o) / CELL), f = p + o - (cell + 0.5) * CELL; uint r = pcg(uint(int(cell.x)) * 1597u + uint(int(cell.y)) * 51749u + h.seed);
@@ -87,7 +91,7 @@ void skin(inout Surface s, House h, int k, vec3 tint, Spot w) {
     }
   }
   // ---- soot: under ledges, in hollows, in streaks; more on some houses, none on others ----
-  float soot = d * (0.10 + 0.75 * w.shelter * (0.3 + 1.4 * n.b) + 0.45 * w.hollow + mix(0.04, 0.24, way) * (n.b - 0.5) + mix(0.7, 0.3, way) * (n.g - 0.47)); soot = saturate(soot) * (1.0 - 0.6 * mended);
+  float soot = d * (0.10 + 0.75 * w.shelter * (0.3 + 1.4 * n.b) + 0.45 * w.hollow + mix(0.04, 0.24, way) * (n.b - 0.5) + mix(0.42, 0.2, way) * (n.g - 0.47)); soot = saturate(soot) * (1.0 - 0.6 * mended);
   c *= mix(vec3(1.0), SOOT, soot);
   // ---- foot of the wall: splashes, damp that rises ----
   if (p.y < 3.0) {
@@ -95,7 +99,9 @@ void skin(inout Surface s, House h, int k, vec3 tint, Spot w) {
     float damp = smoothstep(0.62, 0.5, hashU(h.seed + 21u) - 0.3 * d) * smoothstep(0.12, -0.12, p.y - 1.4 + 2.0 * (n.g - 0.47)); c *= 1.0 - damp * vec3(0.24, 0.25, 0.30);
   }
   // ---- cracks and fallen plaster ----
-  float worn = plaster ? smoothstep(0.55, 1.0, d) + (k == MAT_PLASTER_WEATHERED ? 0.12 : 0.0) : 0.0;
+  // Of 35 eclectic fronts in photos.json, three have lost plaster in the middle of the wall, one of them much of it; docs/facades.md counts one of six with bare brick, mostly at the foot.  So 12 % of the neglected
+  // houses get large patches and the others small ones; both factors were chosen by eye.  The thin paint on concrete slabs does not fall.
+  bool young = h.style == STYLE_PANEL || h.style == STYLE_SLAB60 || h.style == STYLE_NEW_RES || h.style == STYLE_NEW_OFFICE; float worn = plaster && !young ? smoothstep(0.55, 1.0, d) * (hashU(h.seed + 83u) < 0.12 ? 1.0 : 0.3) + (k == MAT_PLASTER_WEATHERED ? 0.12 : 0.0) : 0.0;
   if (worn > 0.0) {
     float t = mix(1.02, 0.78, worn), v = n.g + detail + 0.16 * w.loose + 0.10 * smoothstep(1.6, 0.0, p.y), e = 0.004 + 0.25 * w.px, far = smoothstep(0.12, 0.4, w.px);
     float flaked = mix(smoothstep(t - 0.05 - e, t - 0.05 + e, v), above(t - 0.05), far) * (1.0 - mended), gone = mix(smoothstep(t - e, t + e, v), above(t), far) * (1.0 - mended);
@@ -138,11 +144,11 @@ void finish(inout Surface s, House h, int m, uint seed, Spot w) {
 
 // Tags and big letters on the ground floors of some houses, and the squares of paint that cover older ones.
 void graffiti(inout Surface s, House h, vec2 p, float px, float room) {
-  const float CELL = 2.6; float much = hashU(h.seed + 91u); if (p.y > 2.3 || p.y < 0.1 || px > 0.15 || much > 0.22 + 0.35 * h.dirt) return;
+  const float CELL = 2.6; float much = hashU(h.seed + 91u); if (p.y > 2.3 || p.y < 0.1 || px > 0.15 || h.style == STYLE_BAROQUE || much > 0.22 + 0.35 * h.dirt) return;      // the baroque houses stand in the Castle, where walls are kept clean
   float i = floor(p.x / CELL); uint r = pcg(uint(int(i)) * 7919u + h.seed * 31u); float here = hashU(r), many = 0.25 + 2.0 * much; if (here > many) return;
   float t = hashU(r + 1u); bool fat = hashU(r + 2u) < 0.25; float wide = fat ? 1.5 + 0.9 * t : 0.45 + 1.1 * t * t; vec2 size = vec2(wide, wide * 0.5), from = vec2((i + 0.05) * CELL + (CELL * 0.9 - wide) * hashU(r + 3u), fat ? 0.3 + 0.3 * t : 0.7 + 0.9 * hashU(r + 4u));
   vec2 q = (p - from) / size; if (min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return;
-  if (here > many * 0.75) { s.albedo = mix(s.albedo, s.albedo * 0.35 + vec3(0.16 + 0.12 * t), 0.75); return; }                      // painted over in a tone that does not quite fit
+  if (here > many * 0.75) { s.albedo = mix(s.albedo, s.albedo * 0.6 + vec3(0.10 + 0.07 * t), 0.75); return; }                      // painted over in a tone that does not quite fit
   float cell = floor(hashU(r + 5u) * ${num((TAGS.columns * TAGS.rows) / 4)}); cell = fat ? cell * 4.0 + 3.0 : cell * 4.0 + floor(hashU(r + 6u) * 3.0);
   vec2 uv = (vec2(mod(cell, ${num(TAGS.columns)}), floor(cell / ${num(TAGS.columns)})) + vec2(q.x, 1.0 - q.y)) / vec2(${num(TAGS.columns)}, ${num(TAGS.rows)});
   vec2 t2 = textureLod(tTags, uv, log2(max(1.0, px * ${num(TAGS.w)} / wide))).rg; vec3 ink = paintOf(hashU(r + 7u));
@@ -155,7 +161,7 @@ bool ownBlankWalls(House h) { return h.style == STYLE_PANEL || h.style == STYLE_
 // Party walls: rough grey plaster or bare brick, with the marks of old chimneys and of a house that is gone.  u: along the wall, len: its length
 void partyWall(inout Surface s, House h, Spot w, float u, float len, float top) {
   uint r = pcg(h.seed + 177u); float a = hashU(r), b = hashU(r + 1u); bool brick = a < 0.3 && h.style != STYLE_MODERN30 && h.style != STYLE_SOCREAL; int k = brick ? MAT_BRICK_OLD : MAT_PLASTER_ROUGH;
-  vec3 tint = brick ? mix(uMat[MAT_BRICK_OLD].rgb * 1.25, DUST, 0.12) : a < 0.62 ? ${colour('#a69c8c')} : a < 0.85 ? ${colour('#b8ad9a')} : ${colour('#94867a')}; if (!brick) tint = mix(tint, h.wall * 0.8, 0.15); float at = w.p.y;
+  vec3 tint = brick ? mix(uMat[MAT_BRICK_OLD].rgb * 1.25, DUST, 0.35) : a < 0.62 ? ${colour('#a69c8c')} : a < 0.85 ? ${colour('#b8ad9a')} : ${colour('#94867a')}; if (!brick) tint = mix(tint, h.wall * 0.8, 0.15); float at = w.p.y;
   House g = h; g.dirt = 0.45 + 0.5 * b;
   if (hashU(r + 2u) < 0.5) { float gap = 3.1 + 1.7 * b, x = abs(fract(u / gap + a) - 0.5) * gap; tint *= 1.0 - 0.28 * smoothstep(0.24 + w.px, 0.2 - w.px, x) * step(1.0, at); }
   if (hashU(r + 3u) < 0.35 && len > 6.0) {                         // rooms of the house that stood here: washed paint, dark lines where the floors were

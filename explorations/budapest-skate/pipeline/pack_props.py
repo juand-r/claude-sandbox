@@ -16,6 +16,7 @@ from scipy.spatial import cKDTree
 
 import bridge_lamps
 import common
+import in_landmarks
 import packlib as P
 import prop_kinds as K
 import stairs_places
@@ -248,7 +249,9 @@ def main():
     c = np.delete(c, driven, axis=0)
     rx, rn = P.region_of(c[:, 0], c[:, 1])
     out = P.part_dir("props")
-    total, solids, brought, kinds = 0, Solids(), Counter(), list(K.KINDS)
+    tall = np.array([json.loads((common.DATA / "props" / f"{k}.json").read_text())["max"][1] for k in K.KINDS])
+    holds_wire = np.array([k.startswith("mast_") for k in K.KINDS])      # they stay in any case: their wires would hang in the air
+    total, buried, solids, brought, kinds = 0, 0, Solids(), Counter(), list(K.KINDS)
     for x, y in todo:
         near = (c[:, 0] > x * P.REGION - MARGIN) & (c[:, 0] < (x + 1) * P.REGION + MARGIN) & (c[:, 1] > y * P.REGION - MARGIN) & (c[:, 1] < (y + 1) * P.REGION + MARGIN)
         own = ((rx == x) & (rn == y))[near]
@@ -262,6 +265,9 @@ def main():
         e, n, d = m[:, 0], m[:, 1], m[:, 2]
         if len(m):
             h = altitude(s, m)
+            free = holds_wire[m[:, 3].astype(int)] | ~in_landmarks.inside(e, n, h, h + tall[m[:, 3].astype(int)] * m[:, 5])
+            buried += (~free).sum()
+            m, e, n, d, h = m[free], e[free], n[free], d[free], h[free]
             wheels = m[:, 7] > 0
             pitch, roll = np.zeros(len(m)), np.zeros(len(m))
             if wheels.any():
@@ -286,7 +292,7 @@ def main():
         print(f"props {x},{y}: {len(pp)}", flush=True)
     print(f"{sum(brought.values())} things left out that a landmark brings itself or that stood in one: " + ", ".join(f"{n} {k}" for k, n in brought.most_common(20)))
     neat.report()
-    print(f"props: {total} copies in {len(todo)} regions")
+    print(f"props: {total} copies in {len(todo)} regions, {buried} more left out because they would stand inside a landmark")
 
 
 if __name__ == "__main__":

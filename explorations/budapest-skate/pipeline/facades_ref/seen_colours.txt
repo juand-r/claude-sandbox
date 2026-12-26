@@ -1,0 +1,788 @@
+# building of OSM|style and colour letter (labels.py)|address.   Read by eye from one photograph of each house on Wikimedia Commons: the houses of labels.py and 270 more.
+w259000773|sD|Akácfa utca 30
+r19617752|eD|Akácfa utca 49
+w250264262|eW|Alagút utca 4
+w261900535|eP|Alkotmány utca 23
+w200466622|eB|Alkotmány utca 25
+r3472579|eK|Almássy tér 13
+w198651961|eG|Almássy tér 15
+w315146140|eG|Andrássy út 1
+r3508332|eB|Andrássy út 10
+w258049103|eO|Andrássy út 102
+w259160567|eB|Andrássy út 11
+w143209202|vW|Andrássy út 110
+w143209199|vW|Andrássy út 112
+w258040864|vW|Andrássy út 114
+w258040867|vW|Andrássy út 116
+w258040870|vW|Andrássy út 118
+r3508343|eB|Andrássy út 12
+w258040881|vW|Andrássy út 120
+w257938160|vW|Andrássy út 126
+r3478407|eG|Andrássy út 13
+r3508395|eW|Andrássy út 14
+r3478405|eB|Andrássy út 15
+r3508409|eB|Andrássy út 16
+r3478408|eG|Andrássy út 17
+w261301412|eB|Andrássy út 18
+r3508430|eG|Andrássy út 2
+r3508443|eG|Andrássy út 20
+r3478348|eT|Andrássy út 21
+r3478346|eB|Andrássy út 23
+r3508311|eG|Andrássy út 24
+r3508356|eG|Andrássy út 26
+r3478341|eB|Andrássy út 27
+r3508366|eB|Andrássy út 28
+r3478338|eD|Andrássy út 29
+r3478339|eG|Andrássy út 31
+r2538733|eC|Andrássy út 32
+w259154240|eB|Andrássy út 33
+w188329205|eC|Andrássy út 34
+r1791826|eG|Andrássy út 35
+w188329200|eC|Andrássy út 36
+r1791828|eD|Andrássy út 37
+r3508444|eG|Andrássy út 4
+r1783332|eB|Andrássy út 41
+w315146138|eY|Andrássy út 5
+r1784138|eB|Andrássy út 52
+w165395696|eT|Andrássy út 54-58
+r3508363|eB|Andrássy út 6
+w186633025|eC|Andrássy út 68
+w1576439086|eW|Andrássy út 69
+r4238045|eB|Andrássy út 7
+w186633027|eC|Andrássy út 70
+r2525167|eC|Andrássy út 72
+r2525166|eC|Andrássy út 74
+r2525155|eC|Andrássy út 76
+w686972545|eB|Andrássy út 80
+w187638163|eB|Andrássy út 82
+w187638167|eW|Andrássy út 84
+r2832063|eB|Andrássy út 88-90
+w315146139|eG|Andrássy út 9
+r2834398|eO|Andrássy út 92-94
+w258049111|eW|Andrássy út 96
+w258049106|eC|Andrássy út 98
+w387209015|eO|Angyal utca 17
+w261334676|eC|Angyal utca 18
+w261353487|eR|Angyal utca 23
+r3509063|eC|Angyal utca 29
+r13035|mB|Arany János utca 14
+w1495306980|sG|Arany János utca 25
+w184421734|sG|Attila út 107
+r3363266|eY|Attila út 2
+r3363327|eT|Attila út 27
+w250264272|mB|Attila út 39
+w250264259|mB|Attila út 41
+w250264263|fG|Attila út 45
+r3363331|eW|Attila út 47
+r3363333|eC|Attila út 49
+w250264268|eC|Attila út 51
+w250075978|sC|Attila út 67
+w250075982|mW|Attila út 71
+w1144516119|mB|Attila út 73
+r3361316|mG|Attila út 75
+w250075980|mP|Attila út 77
+r3361317|eW|Attila út 79
+w250075792|mG|Attila út 87
+w261987175|sB|Aulich utca 3
+r3516850|sB|Aulich utca 4-6
+r21078809|sB|Aulich utca 5
+r3517735|sB|Aulich utca 7
+r3516848|sW|Aulich utca 8
+w199755878|mC|Bajcsy-Zsilinszky út 19A
+w1499150597|mT|Bajcsy-Zsilinszky út 19B
+w261301364|eC|Bajcsy-Zsilinszky út 21
+r3508404|eC|Bajcsy-Zsilinszky út 25
+r3508418|eP|Bajcsy-Zsilinszky út 27
+r3508306|eB|Bajcsy-Zsilinszky út 29
+r3508370|eD|Bajcsy-Zsilinszky út 31
+r3508316|eB|Bajcsy-Zsilinszky út 35
+w261989304|sB|Bajcsy-Zsilinszky út 36-38
+r20445884|eG|Bajcsy-Zsilinszky út 37
+r20446031|eG|Bajcsy-Zsilinszky út 39
+w261989308|mG|Bajcsy-Zsilinszky út 40
+w261301428|eD|Bajcsy-Zsilinszky út 41
+r3508424|eG|Bajcsy-Zsilinszky út 43
+r3508411|eW|Bajcsy-Zsilinszky út 47
+w261988349|eG|Bajcsy-Zsilinszky út 48
+w261301335|eK|Bajcsy-Zsilinszky út 49
+w259493660|mC|Bajcsy-Zsilinszky út 5
+r3517743|eD|Bajcsy-Zsilinszky út 50
+r3517745|eW|Bajcsy-Zsilinszky út 54
+r3517746|eC|Bajcsy-Zsilinszky út 58
+r3508345|eC|Bajcsy-Zsilinszky út 59
+w261988343|eG|Bajcsy-Zsilinszky út 60
+r3508299|eW|Bajcsy-Zsilinszky út 61
+r17089479|eB|Bajcsy-Zsilinszky út 62
+r3508439|eC|Bajcsy-Zsilinszky út 63
+r2693834|eB|Bajcsy-Zsilinszky út 66
+r2693837|lB|Bajcsy-Zsilinszky út 68
+r17089480|eB|Bajcsy-Zsilinszky út 76
+w25401143|vY|Bajza utca 35
+r2860767|eC|Bajza utca 54
+w215477548|eP|Bajza utca 56
+r3273717|sB|Bakáts utca 5
+r3509302|eP|Balázs Béla utca 14
+w261422174|eG|Balázs Béla utca 27B
+w261477522|sW|Balázs Béla utca 30
+w261477520|eP|Balázs Béla utca 32A
+w261414816|eG|Balázs Béla utca 5
+r3460503|eT|Baross tér 12
+r3460499|eT|Baross tér 13
+r3434163|eO|Baross tér 9
+w493959519|cY|Bartók Béla út 124-126
+w226354809|sW|Bartók Béla út 29
+r6831189|sY|Bartók Béla út 40
+r6831188|eY|Bartók Béla út 42
+r6831176|sC|Bartók Béla út 50
+r3381895|sW|Bartók Béla út 51
+r6831177|sW|Bartók Béla út 52
+r6831182|sW|Bartók Béla út 54
+r3381892|sB|Bartók Béla út 55
+w252121093|fG|Bartók Béla út 62-64
+w249929280|bP|Batthyány tér 3
+w378102683|fP|Batthyány utca 31
+w247323968|eW|Belgrád rakpart 10
+w247323956|sC|Belgrád rakpart 13-15
+w243699779|sG|Belgrád rakpart 16
+w243699778|sW|Belgrád rakpart 17
+r3294998|sW|Belgrád rakpart 18
+r3294996|eW|Belgrád rakpart 19
+w264897708|mG|Belgrád rakpart 2
+w260976356|eB|Belgrád rakpart 20
+r3294994|eG|Belgrád rakpart 21
+r3295000|sG|Belgrád rakpart 22
+r3294995|eC|Belgrád rakpart 23
+w166967806|eR|Belgrád rakpart 24
+r3295001|eW|Belgrád rakpart 25
+r3294993|sC|Belgrád rakpart 26
+w264897716|eL|Belgrád rakpart 3-4
+w264897724|oB|Belgrád rakpart 5
+w264897702|sW|Belgrád rakpart 9
+w257910003|vG|Benczúr utca 18
+w257909965|vW|Benczúr utca 26
+w257888301|eT|Benczúr utca 29
+w257888312|eW|Benczúr utca 31
+w257888299|eY|Benczúr utca 33
+w257909963|vY|Benczúr utca 34
+w257909971|eD|Benczúr utca 39A
+w257910007|vW|Benczúr utca 46
+w257909972|eW|Benczúr utca 48
+r1853688|sC|Bercsényi utca 10
+w46787432|mG|Bertalan Lajos utca 20
+r3509657|mW|Berzenczey utca 11
+r3497540|eK|Berzsenyi utca 6
+w402105854|vC|Bimbó út 43
+w371901354|vG|Bimbó út 90
+w255021149|eK|Bláthy Ottó utca 13
+w255021151|eK|Bláthy Ottó utca 15
+w261414815|eK|Bokréta utca 15
+r3272182|eC|Boráros tér 2
+w242312444|sG|Boráros tér 3
+r3356507|mB|Boráros tér 6
+r22319585|eY|Bródy Sándor utca 12
+r3420146|eY|Bródy Sándor utca 19
+r1957491|eC|Bródy Sándor utca 6
+w331816310|fC|Budafoki út 95
+w402104217|sB|Buday László utca 8A
+w402104218|vW|Buday László utca 8B
+r3472455|eT|Báthory utca 20
+r3361246|bY|Bécsi Kapu tér 5
+w381103559|bW|Bécsi kapu tér 1
+w251445001|bW|Bécsi út 56
+w1253889309|bY|Corvin tér 11
+r3361170|bR|Corvin tér 3
+r2191612|eK|Csengery utca 76
+w556502883|vW|Csibor utca 6
+r5476604|eB|Damjanich utca 35
+w90417597|eP|Damjanich utca 37
+w257723528|cP|Damjanich utca 40-42
+w246130983|eC|Dankó utca 16
+r3328709|bC|Dankó utca 42
+r3461487|eP|Dembinszky utca 10
+w257870250|mC|Dembinszky utca 16
+r3461467|mC|Dembinszky utca 18
+w257870252|mC|Dembinszky utca 20
+r3461465|eB|Dembinszky utca 22
+r3461494|eG|Dembinszky utca 4
+r3461490|eG|Dembinszky utca 6
+w251437461|cB|Dereglye utca 1
+r3062934|sD|Deák Ferenc utca 17
+w252433539|fP|Dinnye utca 5
+r3483712|eG|Dob utca 20
+r3478264|eB|Dob utca 22
+r16405234|sO|Dob utca 35
+w259309004|eD|Dohány utca 16-18
+r3482805|mG|Dohány utca 22-24
+w259504896|eY|Dohány utca 28
+w166897884|sB|Duna utca 3
+r4504918|bW|Dísz tér 7
+w257479320|sG|Dózsa György út 66
+w555782480|bN|Döbrentei utca 17
+w250256468|bC|Döbrentei utca 9
+w234715496|eB|Erkel utca 20
+r3474303|eD|Erzsébet körút 21
+r3472802|eK|Erzsébet körút 38
+w258726164|eY|Erzsébet körút 43-49
+r3475062|eB|Erzsébet körút 44-46
+w252121837|mC|Eszék utca 13-15
+w252140865|mC|Eszék utca 8B
+r1783323|eP|Eötvös utca 14
+r2191614|eC|Eötvös utca 39
+r2931020|sB|Falk Miksa utca 13
+w221650857|sB|Falk Miksa utca 15
+w263530882|fY|Fejér György utca 8
+w250107649|vY|Fenyő utca 7
+r3275171|eB|Ferenc körút 10
+r3275172|eK|Ferenc körút 12
+w261334680|eB|Ferenc körút 13
+w242431952|eC|Ferenc körút 14
+w242431955|eK|Ferenc körút 16
+r3275176|eB|Ferenc körút 18
+r3275180|eG|Ferenc körút 2-4
+r3275170|eB|Ferenc körút 20
+r3275174|eB|Ferenc körút 22
+r3508959|eK|Ferenc körút 23
+w241560646|eK|Ferenc körút 24
+w261332761|sC|Ferenc körút 25
+r3258183|eC|Ferenc körút 26
+r3508940|eB|Ferenc körút 27
+r3258190|eT|Ferenc körút 28
+w261332751|eB|Ferenc körút 29
+w241560647|eB|Ferenc körút 30
+r3508938|eP|Ferenc körút 31
+r3258181|eC|Ferenc körút 32
+r3508936|eO|Ferenc körút 33
+r3258182|eB|Ferenc körút 34
+w261332754|eD|Ferenc körút 35
+r3258184|eR|Ferenc körút 36
+w261332755|eP|Ferenc körút 37
+r3508937|eC|Ferenc körút 39
+w241560649|eK|Ferenc körút 40
+w261325181|eW|Ferenc körút 41
+r3508788|eP|Ferenc körút 43
+r3258191|eK|Ferenc körút 44
+r3356501|eY|Ferenc körút 5
+w261414842|sB|Ferenc tér 4
+w260556497|eY|Fiumei út 3
+r3434166|eC|Fiumei út 6
+w379719175|bR|Fortuna utca 11
+w379719179|bW|Fortuna utca 13
+w381451284|bW|Fortuna utca 14
+w379719176|fN|Fortuna utca 15
+w379872124|bP|Fortuna utca 17
+w250071937|bR|Fortuna utca 19
+r5657312|bN|Fortuna utca 23
+w379070849|bW|Fortuna utca 3
+w379427798|bY|Fortuna utca 5
+w381451282|bU|Fortuna utca 6
+w379427801|bW|Fortuna utca 7
+w250072602|bB|Fortuna utca 8
+r3359535|eY|Frankel Leó út 10
+w251113066|eY|Frankel Leó út 36
+w252574713|bO|Fő tér 4
+w252574717|bW|Fő tér 5
+r3360096|lB|Fő utca 1
+r16460314|eR|Fő utca 3
+r3357468|bR|Fő utca 41
+w249666834|fG|Fő utca 62-64
+w264897676|sG|Fővám tér 2-3
+w264897691|sC|Fővám tér 4
+w250440429|mR|Gabona utca 2
+w249666071|rW|Ganz utca 13-15
+r1509733|eD|Garay utca 3
+r1509731|eG|Garay utca 5
+w254419008|eP|Gyulai Pál utca 13
+r3438302|sT|Gyulai Pál utca 16
+r3408427|eC|Gyulai Pál utca 5
+w254419007|eP|Gyulai Pál utca 9
+w303358233|eC|Gyáli út 18-22
+w314424569|cY|Gyáli út 30
+w261422030|eB|Gát utca 20
+r3509754|eP|Gát utca 22
+r3509752|eW|Gát utca 24
+w47078889|fW|Hadrianus utca 9
+r3395443|eW|Haller utca 50
+r2883210|sK|Haller utca 88
+r12036|eW|Harmincad utca 6
+w264897715|eC|Havas utca 7
+r1786362|sK|Hegedűs Gyula utca 20
+r3226302|sG|Hercegprímás utca 10
+r3226308|sG|Hercegprímás utca 12
+w239210075|eB|Hercegprímás utca 18
+r3216825|eB|Hercegprímás utca 4
+r3216826|eC|Hercegprímás utca 6
+r3460012|mB|Hernád utca 40
+r5647453|bW|Hess András tér 3
+w251986026|mW|Himfy utca 7
+r11810567|eB|Hold utca 21
+r3472457|eC|Hold utca 25
+r3517736|sC|Hold utca 6
+w261987168|eC|Hold utca 8
+w260876309|mB|Horváth Mihály tér 16
+w255421713|eY|Horánszky utca 15
+w255421709|eY|Horánszky utca 17
+w255421711|eP|Horánszky utca 19
+w255421710|eC|Horánszky utca 23
+w256636695|eC|Horánszky utca 24
+w255421730|eP|Horánszky utca 27
+r3439798|eG|Horánszky utca 4
+w661884504|fW|Hunor utca 24-26
+r3470783|eT|Hunyadi tér 10
+r3470787|eC|Hunyadi tér 12
+r3258185|eO|Hőgyes Endre utca 11
+w240189319|sC|Hűvösvölgyi út 2
+w494206748|vW|Hűvösvölgyi út 85
+r3494949|eP|II. János Pál pápa tér 2
+r3497548|eC|II. János Pál pápa tér 22
+r3497550|eP|II. János Pál pápa tér 23
+w260430599|mW|II. János Pál pápa tér 4
+w260411859|oW|II. János Pál pápa tér 7
+w523418817|vT|Ihász utca 26
+w256046179|eT|Illés utca 15
+w255632627|rC|Illés utca 38
+w199784571|eB|Ipar utca 15-21
+w336705420|eG|Irányi utca 12
+w258599817|eY|Izabella utca 11
+w591891489|mC|Jászberényi út 29
+r3360129|sP|Jégverem utca 6
+r1791807|eT|Jókai tér 7
+r3508406|sB|Jókai utca 40
+r3468108|eP|Jósika utca 25
+w258429879|eT|Jósika utca 29
+r936958|eG|József Attila utca 1
+r937008|eB|József Attila utca 10
+w60242322|mB|József Attila utca 12
+r3217051|eG|József Attila utca 16
+r3217054|sD|József Attila utca 18
+r11898|sB|József Attila utca 2-4
+w238641872|fG|József Attila utca 22
+r936981|eC|József Attila utca 7
+r3497777|eB|József körút 30-32
+r3438701|eD|József körút 35
+r3499964|eO|József körút 36
+r3439803|eD|József körút 45
+r3405634|eB|József körút 53
+r16570843|eO|József körút 6
+r936957|lB|József nádor tér 1
+r936984|mB|József nádor tér 11
+r19232|eB|József nádor tér 5-6
+r19727|eW|József nádor tér 7
+w25367333|oG|József nádor tér 8
+w251980419|sU|Kelenhegyi út 12-14
+w240902172|eC|Kinizsi utca 31
+r3476081|eC|Király utca 47
+r3423228|eY|Korányi Sándor utca 4
+r541164|mG|Kossuth Lajos tér 13-15
+r3611688|mB|Kossuth Lajos tér 16-17
+r2931019|mC|Kossuth Lajos tér 18
+w385408527|sG|Kossuth Lajos utca 2
+w255421729|eW|Krúdy Gyula utca 2
+r3420149|eC|Krúdy Gyula utca 6
+r3405629|sN|Krúdy Gyula utca 9
+r3331775|eO|Kun utca 11
+r3516584|eC|Kálmán Imre utca 16
+w200466612|eP|Kálmán Imre utca 20
+w252400949|vW|Károli Gáspár tér 6
+w252400954|mC|Károli Gáspár tér 7
+w259518702|mK|Károly körút 13-15
+r3482958|mW|Károly körút 5
+w252574718|bW|Kórház utca 1
+w239811385|eW|Közraktár utca 12A
+w239811386|eW|Közraktár utca 12B
+w242108759|mC|Közraktár utca 22B
+r3272186|eN|Közraktár utca 24
+w242195035|eC|Közraktár utca 34
+w258606395|eC|Kőfaragó utca 3
+w251618009|bC|Lajos utca 100
+r3375939|bP|Lajos utca 104
+w251474818|cY|Lajos utca 106-108
+w251474820|bW|Lajos utca 116
+w251713865|bY|Lajos utca 124
+w251476144|bP|Lajos utca 156
+w251476146|bW|Lajos utca 158
+w194280773|fW|Lajos utca 160-162
+r2586812|bR|Laktanya utca 3
+w130001616|cY|Lehel utca 1
+w258040893|mC|Lendvay utca 3
+w258040891|vG|Lendvay utca 5
+r3405074|mB|Lenhossék utca 41
+w250597930|mY|Liliom utca 1A
+w261353489|eO|Liliom utca 22
+w261353480|eP|Liliom utca 32
+r3509076|eC|Liliom utca 33
+r3509064|eY|Liliom utca 50
+w250107144|eB|Lisznyai utca 14
+w250169040|vW|Lisznyai utca 23
+r5313597|mG|Liszt Ferenc tér 10
+r1784951|eB|Liszt Ferenc tér 11
+r20575970|eY|Liszt Ferenc tér 9
+r3508403|eG|Lovag utca 18
+w250075755|eY|Lovas út 6B
+w260441264|oW|Luther utca 4-6
+w239811387|sB|Lónyay utca 25
+r3234993|eK|Lónyay utca 30-32
+r3263719|eO|Lónyay utca 46
+w242312448|sP|Lónyay utca 62
+w258421374|eB|Lövölde tér 7
+w442582127|mB|Lövőház utca 21
+w442582136|mB|Lövőház utca 27A
+w442582138|mG|Lövőház utca 31
+w258289300|eG|Magyar utca 30
+w258289313|eG|Magyar utca 34
+w270998703|iR|Marczibányi tér 6-7
+w257748425|sG|Marek József utca 17
+w249857612|mB|Margit körút 12
+r15841521|eB|Margit körút 3
+w249857134|eK|Margit körút 4
+r18138599|eC|Margit körút 5A
+w249857136|eB|Margit körút 6
+w373380447|eO|Margit utca 5
+w523418903|hY|Martinovics tér 3
+w523418901|sW|Martinovics tér 4a
+w261352583|mK|Mester utca 22
+w252184311|eU|Mester utca 43
+w252575160|eO|Miklós tér 2
+r3439801|sT|Mária utca 11
+r3510528|eO|Márton utca 11
+w261478796|eW|Márton utca 21
+r3510567|sO|Márton utca 35A
+w253237325|eW|Márton utca 5A
+w249497466|sG|Mátray utca 3
+r3355337|eW|Mátray utca 5-7
+w249497467|eP|Mátray utca 9
+w246123695|sT|Mátyás tér 4
+w250107643|mO|Mészáros utca 10
+w250159333|hW|Mészáros utca 22
+w250159329|bC|Mészáros utca 24
+w250159321|hC|Mészáros utca 26
+w250107656|sO|Mészáros utca 4
+w226426397|sC|Móricz Zsigmond körtér 1
+w258289311|eB|Múzeum körút 15
+r1957486|eW|Múzeum körút 4
+w35069971|eO|Múzeum körút 6-8
+r3257756|eK|Múzeum körút 7
+r3392155|eP|Múzeum utca 5
+w259495639|eO|Nagymező utca 12
+r3508421|eT|Nagymező utca 18
+w25291053|eT|Nagymező utca 20
+w261301410|eB|Nagymező utca 47
+r1786264|eP|Nyugati tér 5
+w221650841|mY|Nyugati tér 6
+w245448663|mC|Nyáry Pál utca 4
+w243700555|mB|Nyáry Pál utca 5
+w249285123|eC|Nyáry Pál utca 7
+r3221453|eP|Nádor utca 14
+r3221482|eP|Nádor utca 18
+r3251829|sW|Nádor utca 23
+r3517811|eB|Nádor utca 26
+r3517822|eG|Nádor utca 30
+w261996216|eB|Nádor utca 34
+r3218182|eP|Nádor utca 8
+r3485992|sB|Népszínház utca 16
+r3485997|mG|Népszínház utca 22
+r3494963|sC|Népszínház utca 31
+r3326235|sB|Népszínház utca 37
+r3331776|eP|Népszínház utca 42-44
+w250070586|bG|Országház utca 10
+w250072599|bY|Országház utca 11
+r5684138|bY|Országház utca 16
+w381240598|bC|Országház utca 19
+w382012776|bR|Országház utca 20
+w250071803|bW|Országház utca 22
+w250072347|bR|Országház utca 23
+w250071802|bC|Országház utca 24
+w250072349|bY|Országház utca 25
+w250071809|bR|Országház utca 26
+w250072354|eC|Országház utca 27
+w381595825|bY|Országház utca 4
+w250072601|bW|Országház utca 5
+w250072603|bW|Országház utca 7
+w250070589|bG|Országház utca 8
+w250072607|bY|Országház utca 9
+w250100854|eO|Pauler utca 8
+w261987174|sO|Perczel Mór utca 2
+w261301411|eB|Podmaniczky utca 1-3
+r3508331|eB|Podmaniczky utca 14
+w261301458|eT|Podmaniczky utca 17
+r3508428|eB|Podmaniczky utca 18
+r3508300|eB|Podmaniczky utca 21
+r1964556|mG|Podmaniczky utca 29
+r2189163|eB|Podmaniczky utca 39
+w261301346|eG|Podmaniczky utca 4
+w261301481|eB|Podmaniczky utca 6
+r2832080|eG|Podmaniczky utca 61
+w211475034|eG|Podmaniczky utca 67
+w261301423|eP|Podmaniczky utca 8
+w220517842|eO|Polgár utca 12
+r1792094|mW|Pozsonyi út 25
+r1974697|mG|Pozsonyi út 44-46
+w250102046|eY|Pálya utca 2A
+w252607437|cG|Raktár utca 56
+w258039944|mC|Rippl-Rónai utca 22-26
+w523418908|eY|Román utca 4
+r3461489|eP|Rottenbiller utca 27
+r10737747|eB|Rottenbiller utca 44
+r3467958|eC|Rottenbiller utca 66
+w237456485|eY|Ráday utca 11-13
+r3220604|eW|Ráday utca 15
+r3158504|eG|Ráday utca 16
+r3160593|eW|Ráday utca 18
+r3160589|eK|Ráday utca 20
+r3199573|sG|Ráday utca 9
+w259011273|eW|Rákóczi út 54
+r3495269|eB|Rákóczi út 59
+r3474547|eK|Rákóczi út 68
+r1957490|eB|Rákóczi út 7
+w258863082|oG|Rákóczi út 70-72
+w199755866|mC|Révay köz 1
+r3508397|eC|Révay köz 2
+r5824912|eG|Rózsa utca 16
+r3216823|mB|Sas utca 1
+w238641855|eG|Sas utca 11
+r13107|eC|Sas utca 12
+r3218261|eC|Sas utca 14
+w239210083|eW|Sas utca 15
+w759145543|sB|Sas utca 16
+r3226309|eC|Sas utca 17
+r3226304|eO|Sas utca 19
+r3226305|eC|Sas utca 21
+w239210079|eB|Sas utca 25
+r3216822|eC|Sas utca 3
+r3216821|eN|Sas utca 5
+w238641854|mB|Sas utca 7
+r3216827|eG|Sas utca 9
+w261480032|mB|Sobieski János utca 25A
+r3510564|sP|Sobieski János utca 40
+r3438299|eY|Somogyi Béla utca 21
+w248304743|eK|Soroksári út 16
+w250597932|eC|Soroksári út 6
+r3366111|eK|Soroksári út 8-10
+r3515380|sC|Stollár Béla utca 4
+r3516896|eD|Szabadság tér 16
+r3516481|eK|Szalay utca 2
+w261896267|mB|Szalay utca 7
+w264897720|mB|Szarka utca 1
+w491775774|vW|Szemlőhegy utca 29B
+w254977873|vC|Szenes Iván tér 2
+w254977891|vC|Szenes Iván tér 5
+r6831198|eC|Szent Gellért tér 3
+r3516305|eB|Szent István körút 1
+r1788748|eG|Szent István körút 12
+r2931018|eG|Szent István körút 13
+r2931021|eG|Szent István körút 15
+r3516593|eC|Szent István körút 17
+r1786322|eO|Szent István körút 20
+r3516762|eG|Szent István körút 23
+r3516752|eT|Szent István körút 25
+r3516301|eT|Szent István körút 3
+r2203098|sG|Szent István körút 7
+r2203099|eY|Szent István körút 9
+r3216824|eB|Szent István tér 3
+w24350553|fB|Szent István tér 11
+w238641857|eB|Szent István tér 4-5
+w239932457|vO|Szent József utca 8
+r1513837|sU|Szentkirályi utca 23
+w248705966|mY|Szerb utca 17-19
+w264897730|eC|Szerb utca 2
+w398490165|eB|Szinyei Merse utca 17
+r2184363|eY|Szondi utca 11
+r2506010|eB|Szondi utca 19
+w258044922|mW|Szondi utca 76
+w258039958|eC|Szondi utca 88
+w261994306|eC|Széchenyi rakpart 8
+w251872915|fY|Szőlő utca 60
+w247674257|eC|Só utca 2
+r3062931|sG|Sütő utca 2
+r1783327|eR|Teréz körút 11
+w145114533|eB|Teréz körút 43
+r2531315|eB|Teréz körút 56-60
+w261420881|eP|Thaly Kálmán utca 12
+r3510506|eW|Thaly Kálmán utca 19
+w254161094|mO|Thaly Kálmán utca 50
+r3453477|eB|Thököly út 10
+r3453481|eB|Thököly út 12
+r3453478|eK|Thököly út 14
+w1569109767|eC|Thököly út 16
+w257396744|eB|Thököly út 22
+r3460500|eK|Thököly út 4
+r3447680|sP|Thököly út 46
+r3460504|eK|Thököly út 6
+w250107653|vY|Tigris utca 3
+w387209017|eO|Tompa utca 11
+r3509062|eC|Tompa utca 14
+r3509079|sR|Tompa utca 15A
+w379719180|bR|Táncsics Mihály utca 10
+w379719173|bN|Táncsics Mihály utca 12
+w380825937|bC|Táncsics Mihály utca 13
+w380974102|bP|Táncsics Mihály utca 15
+w379719174|bY|Táncsics Mihály utca 16
+w379719177|bR|Táncsics Mihály utca 18
+w379872120|fU|Táncsics Mihály utca 20
+w381103549|bY|Táncsics Mihály utca 21-23
+w381103553|bP|Táncsics Mihály utca 25
+w380529646|bO|Táncsics Mihály utca 3
+w841503519|bC|Táncsics Mihály utca 4
+w380529645|bN|Táncsics Mihály utca 5
+w379427802|bO|Táncsics Mihály utca 8
+w323479219|bO|Tárnok utca 14
+w323413586|bW|Tárnok utca 3
+w323476581|bW|Tárnok utca 7
+r3359537|lW|Tölgyfa utca 9
+w254153398|eC|Tűzoltó utca 66
+w25354731|oB|Vadász utca 11-13
+r3517751|eY|Vadász utca 15
+w261991000|eC|Vadász utca 26
+r3517744|eC|Vadász utca 27
+w261988340|eC|Vadász utca 33
+r3517781|eB|Vadász utca 34
+w261900532|eY|Vadász utca 42
+w254457194|iO|Vajda Péter utca 4-6
+r3442149|eO|Verseny utca 10
+w256796563|mG|Verseny utca 12
+r3221483|eB|Vigyázó Ferenc utca 4
+r13038|eB|Vigyázó Ferenc utca 6
+w261420891|eC|Viola utca 7
+r3228038|mG|Váci utca 11B
+w621691706|eG|Váci utca 13
+w165214353|sG|Váci utca 3
+w166953718|eB|Váci utca 38
+r3318172|sW|Váci utca 40
+r3318176|eG|Váci utca 42
+w25049102|eT|Váci utca 45
+r3318178|mG|Váci utca 46
+r3259753|eC|Váci utca 47
+r3295010|eB|Váci utca 51
+r3352876|eY|Váci utca 52
+w243700564|eB|Váci utca 53
+w249285095|bC|Váci utca 54
+r3295013|eB|Váci utca 55
+r3352877|sC|Váci utca 56-58
+w243700569|eC|Váci utca 57
+w243700566|eC|Váci utca 59
+w264897674|eC|Váci utca 60
+r3335598|eC|Váci utca 61
+r3335601|eK|Váci utca 63
+w247321099|sT|Váci utca 65
+w249285096|eD|Váci utca 66
+w247321097|eB|Váci utca 67
+w249285097|mC|Váci utca 68
+w264897714|eT|Váci utca 70
+w247322053|eG|Váci utca 73
+w247674256|eB|Váci utca 74
+w247322048|mB|Váci utca 75
+w247674233|bW|Váci utca 76
+r3338841|mB|Váci utca 78-80
+r3338838|eY|Váci utca 79
+r3338844|sO|Váci utca 85
+r3220885|eO|Vágóhíd utca 2
+w256049094|hN|Vágóhíd utca 31-33
+r3286397|eB|Vámház körút 10
+r3219480|eY|Vámház körút 11
+r3286399|eC|Vámház körút 12
+w238804348|eG|Vámház körút 13
+r3286400|eW|Vámház körút 14
+w238804347|eW|Vámház körút 15
+w243102753|eC|Vámház körút 16
+w247322573|eC|Vámház körút 2
+r3335615|eW|Vámház körút 4
+w238804352|eB|Vámház körút 5
+w247322556|eC|Vámház körút 6
+r3219479|eG|Vámház körút 7
+r3286392|eB|Vámház körút 8
+w238804351|eB|Vámház körút 9
+r3356359|bC|Várfok utca 11
+w249497460|sC|Várfok utca 14
+w555780173|eR|Várkert rakpart 16
+r3516891|sB|Vécsey utca 3
+r3516893|sW|Vécsey utca 5
+w508157556|mC|Vérhalom utca 24
+r15411097|eG|Vértanúk tere 1
+w260866080|mT|Víg utca 32
+r3470784|eY|Vörösmarty utca 31
+w186633029|oW|Vörösmarty utca 65
+w821234188|eW|Vörösmarty utca 9
+r3508389|eG|Weiner Leó utca 12
+r3508426|eG|Weiner Leó utca 18
+r3508341|eC|Weiner Leó utca 6
+w259229893|eG|Wesselényi utca 2
+w259001530|eB|Wesselényi utca 30
+r3475046|eB|Wesselényi utca 41
+w258731375|eB|Wesselényi utca 54
+r3474296|eB|Wesselényi utca 55
+r3472776|eD|Wesselényi utca 56
+r3471613|mO|Wesselényi utca 58
+r3470661|eP|Wesselényi utca 66
+w258430571|eD|Wesselényi utca 74
+w46777224|mB|Zenta utca 5
+w251576477|fU|Óbudai utca 6
+w323820001|bN|Úri utca 15
+w250067621|fO|Úri utca 30
+w250070590|bO|Úri utca 33
+w324040216|fO|Úri utca 34
+w324040217|bG|Úri utca 36
+w250070591|bC|Úri utca 39
+w250071804|bY|Úri utca 43
+r3361227|fC|Úri utca 48-50
+r3361232|bC|Úri utca 52
+r3361230|bP|Úri utca 58
+r4155642|bY|Úri utca 6
+r3361233|bP|Úri utca 64
+r3361236|bC|Úri utca 68
+w254151945|sN|Üllői út 101
+w254151941|eY|Üllői út 103
+r3510557|eP|Üllői út 105
+r3510558|eB|Üllői út 109c
+r3158511|sG|Üllői út 11-13
+r3510577|eB|Üllői út 111
+r3510576|eC|Üllői út 113
+r3510574|sC|Üllői út 115b
+r3341166|sB|Üllői út 14
+w247913791|eP|Üllői út 16a
+r3341165|eG|Üllői út 16b
+w234862288|eC|Üllői út 17-19
+r3341163|eO|Üllői út 18
+r3318185|eC|Üllői út 2-4
+w247913792|eT|Üllői út 20
+r3160592|eB|Üllői út 21
+w247913785|eD|Üllői út 22
+w234862287|eG|Üllői út 23
+r3248426|eT|Üllői út 29
+r3158509|eB|Üllői út 3
+r3353954|eB|Üllői út 30
+w240757175|eT|Üllői út 31
+r3353948|eT|Üllői út 34
+w151664227|mG|Üllői út 40-42
+w151664229|mG|Üllői út 44
+r2050295|eB|Üllői út 46
+w261044497|eG|Üllői út 50
+w261044494|eW|Üllői út 52a
+w261044500|eY|Üllői út 52b
+r3508791|eG|Üllői út 53a
+r3508789|eT|Üllői út 53b
+w261185904|mW|Üllői út 54-56
+r16782245|mG|Üllői út 55
+w106079277|eO|Üllői út 57
+w261185908|eP|Üllői út 58
+r1513808|sD|Üllői út 59
+r1752972|eW|Üllői út 6
+r1513809|eT|Üllői út 61
+w106079273|eB|Üllői út 63
+w254091877|eK|Üllői út 64
+w261326001|mC|Üllői út 65-67
+r3404511|eO|Üllői út 66a
+w1346241679|mC|Üllői út 66b
+w254091912|eO|Üllői út 66c
+w254091891|eB|Üllői út 68
+r3508800|eB|Üllői út 69
+r3158506|bP|Üllői út 7
+r3404512|eO|Üllői út 70
+w261326000|mC|Üllői út 71
+w254158946|mB|Üllői út 73
+w254158924|eC|Üllői út 75
+r3405170|eB|Üllői út 85
+w254155364|eG|Üllői út 87
+w254154927|eB|Üllői út 89a
+w234715494|eG|Üllői út 9
+r3405164|eB|Üllői út 91a
+r3405167|eB|Üllői út 91b
+r3405113|eC|Üllői út 95

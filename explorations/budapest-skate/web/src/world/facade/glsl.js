@@ -2,7 +2,7 @@
 // Both take colours and surfaces from the same functions (surfaces.js, rooms.js, bands.js), so the change from one to the other is hard to see.
 import { COMMON, GBUFFER_OUT } from '../../core/glsl.js';
 import { PROFILES_GLSL } from './profiles.js';
-import { RAILINGS_GLSL } from './railings.js';
+import { FORGED, RAILINGS_GLSL, RAILING_KINDS } from './railings.js';
 import { END, KIND, STRETCH } from './layout.js';
 import { MAT, NEAR_UNIT } from './near_mesh.js';
 import { HOUSE, colour, surfaces } from './surfaces.js';
@@ -167,7 +167,7 @@ void main() {
       float rows = max(1.0, floor(q.h / (h.rustic == 3 ? 0.5 : 0.45) + 0.5));
       stones(b, vec2(spot.p.x, v - q.y0), q.h / rows, h.rustic == 1 ? 0.0 : h.rustic == 2 ? 0.95 : 0.9, h.rustic == 3 ? 0.05 : 0.04, h.rustic == 3 ? 0.08 : 0.03, h.rustic == 3 ? 0.55 : 0.0, pxs, lt, flat_);
     }
-    if (front && h.rustic == 4) stones(b, vec2(spot.p.x, v - q.y0), q.h / floor(q.h / 0.36 + 0.5), 0.85, 0.02, 0.015, 0.0, pxs, lt, flat_);
+    if (front && h.lined && (h.rustic == 4 || v > h.low)) stones(b, vec2(spot.p.x, v - q.y0), q.h / floor(q.h / 0.36 + 0.5), 0.85, 0.03, 0.02, 0.0, pxs, lt, flat_);
     if (h.style == STYLE_PANEL && hashU(h.seed + 33u) < 0.55) {    // slabs as high as a storey and as wide as an axis; their joints are filled with a pale paste.  The other blocks got a coat of insulation and are smooth
       float slab = q.axes > 0 ? q.w : 3.2, y = min(v - q.y0, q.y0 + q.h - v), x = (0.5 - abs(fract(q.f.x * q.w / slab) - 0.5)) * slab, g = max(line(y, 0.035, q.h, pxs), line(x, 0.035, slab, pxs)); pale = g; b.shade = max(b.shade, 0.3 * g); b.shelter += 0.5 * smoothstep(0.9, 0.0, q.y0 + q.h - v);
       b.tone *= 1.0 + 0.14 * (hash12(vec2(q.i, q.j) + float(h.seed & 63u)) - 0.5);
@@ -224,8 +224,9 @@ export const NEAR_ATTRIBS = { aPos: 0, aHM: 1, aOct: 2, aLO: 3, aUv: 4, aSeed: 5
 export const NEAR_LAYOUT = (gl) => [
   { loc: 0, size: 3, type: gl.SHORT }, { loc: 1, size: 1, type: gl.UNSIGNED_SHORT, offset: 6, integer: true }, { loc: 2, size: 2, type: gl.BYTE, offset: 8 }, { loc: 3, size: 2, type: gl.UNSIGNED_BYTE, offset: 10, integer: true },
   { loc: 4, size: 2, type: gl.UNSIGNED_SHORT, offset: 12, normalized: true }, { loc: 5, size: 2, type: gl.UNSIGNED_SHORT, offset: 16, integer: true }];
-export const nearVs = (index) => `${COMMON}${PLACE}${HOUSE(index)}${SHUTTERS}
+export const nearVs = (index) => `${COMMON}${PLACE}${HOUSE(index)}${SHUTTERS}${FORGED}
 #define M_SHUTTER ${MAT.shutter}
+#define M_BARS ${MAT.bars}
 uniform vec3 uBlock;                                               // middle of the block relative to the middle of the region, height of its zero level
 in vec3 aPos; in uint aHM; in vec2 aOct; in uvec2 aLO; in vec2 aUv; in uvec2 aSeed;
 out vec3 vP; out vec3 vNrm; out vec3 vBar; out vec2 vUv; flat out uvec4 vA, vB, vC, vD; flat out ivec3 vWhat; flat out uint vSeed; out float vOpen; out float vAlong; flat out float vLayer;
@@ -240,6 +241,7 @@ void main() {
   gl_Position = vVP * vec4(p + uOrigin, 1.0); vWhat = ivec3(int(aHM >> 12u), int(aLO.x), 0); vOpen = float(aLO.y) / 255.0;
   vec3 n = vec3(aOct.x, 127.0 - abs(aOct.x) - abs(aOct.y), aOct.y); float t = max(-n.y, 0.0); n.x += n.x >= 0.0 ? -t : t; n.z += n.z >= 0.0 ? -t : t; n = normalize(n);
   vBar = vec3(dot(p.xz, vec2(abs(n.z), n.x * sign(n.z + 1e-4) * -1.0)), vOpen, aUv.x * 255.0);          // the same number on both sides of a panel
+  if (int(aHM >> 12u) == M_BARS) vBar.z = float(forged(int(vBar.z + 0.5), house(building(b, 0), building(b, 1), building(b, 2), building(b, 3))));
 #ifndef DEPTH_ONLY
   vA = building(b, 0); vB = building(b, 1); vC = building(b, 2); vD = building(b, 3); vP = p; vSeed = aSeed.x; vAlong = float(aSeed.y) * 0.01; vLayer = uLayer; vNrm = n; vUv = aUv;
 #endif
@@ -265,13 +267,14 @@ void main() {
     pane(s, h, Pane(vUv * e.zw, e.zw, vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw, vec3(dot(d, T), d.y, max(-dot(d, f), 0.02)), px, pcg(vSeed), piece == h.shop ? P_SHOP : P_ROOM), T);
   } else {
     s.normal = n; s.ao = m == M_BARS ? 0.9 : vOpen; bool lying = abs(n.y) > 0.7; vec3 R = lying ? vec3(1.0, 0.0, 0.0) : T; vec2 tex = lying ? vec2(vP.x, -vP.z) : p, dx = dFdx(tex), dy = dFdy(tex); Spot w = Spot(p, tex, gentle(dx, dy), gentle(dy, dx), px, R, normalize(cross(n, R)), 0.5 * (1.0 - vOpen) + 0.5 * smoothstep(-0.3, -0.8, n.y), 0.9 * (1.0 - vOpen) + 0.35 * smoothstep(0.5, 0.9, n.y), 0.0);
-    if (piece > 0) { vec4 a = texture(tFacA, vec3(vUv, float(piece))); if (dot(n, f) > 0.9) { vec2 r = a.xy * 2.0 - 1.0; s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
+    if (piece > 0 && m != M_BARS) { vec4 a = texture(tFacA, vec3(vUv, float(piece))); if (dot(n, f) > 0.9) { vec2 r = a.xy * 2.0 - 1.0; s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
     bool yard = m == M_YARD; if (m == M_WALL || m == M_TRIM || m == M_CORNICE || yard || m == M_STONE) {
       int k; vec3 tint; coat(h, m == M_TRIM || m == M_CORNICE, yard, y, k, tint); if (m == M_STONE) { Look l = look(m, h, vSeed); k = l.k; tint = l.tint; }
       if ((m == M_TRIM || m == M_CORNICE) && n.y > 0.75) tint = mix(tint, ZINC, 0.7);                                       // sheet metal on what lies in the rain
       if (m == M_CORNICE) { float gaps = between(vUv.y, vAlong, px, h.cornice); w.hollow = max(w.hollow, gaps); s.ao *= 1.0 - 0.6 * gaps; s.extra = 0.8 * gaps; }
       skin(s, h, k, tint, w);
     } else finish(s, h, m, vSeed, w);
+    if (m == M_BARS && int(vBar.z + 0.5) == ${RAILING_KINDS.indexOf('glass')} && abs(vBar.y - 0.5) < 0.44) { s.albedo = vec3(0.020, 0.028, 0.026); s.normal = n; s.rough = 0.06; s.metal = 0.0; s.model = MODEL_GLASS; }          // parapets of glass mirror the sky
   }
   s.sky = mix(texture(tSkyVis, vec3((vP.xz + f.xz * 3.0) / 1024.0 + 0.5, vLayer)).r, 1.0, smoothstep(0.0, 1.0, saturate(y / max(h.eave, 3.0))));
   writeSurface(s);

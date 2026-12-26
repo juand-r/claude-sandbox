@@ -76,6 +76,8 @@ The terrain is a smooth surface from measurements with a grid of 8 m. It does no
 
 - `export(..., cut=[polygon, ...])`: inside these polygons the city lays no ground at all, because the model brings its own floor (terraces, stairs, basins, a hall that can be
   entered at another height). The model must then be closed there.
+- Where a replaced building stood and the model leaves the map open (a courtyard, a corner that the new model does not have), the ground step lays a paved yard by itself
+  (`bare()` in `pipeline/in_landmarks.py`). `pack_ground.py` must run again when the outline of a model or its `replaces` change.
 - `export(..., pads=[(polygon, z), ...])`: the ground is levelled to height z of the local frame, with a slope of 3 m around it (a flat square before a church, a platform).
 - Do neither when the terrain fits: walls that reach 1.5 m into the ground are enough for most houses.
 

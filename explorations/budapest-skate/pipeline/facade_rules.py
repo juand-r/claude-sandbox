@@ -25,6 +25,7 @@ import common
 import packlib as P
 
 FACADES = common.REPO / "docs/facades.json"
+SEEN = common.REPO / "pipeline" / "facades_ref/seen_colours.txt"
 STREET, YARD, FIRE, OPEN = range(4)                                 # kinds of walls (buildings_walls.py)
 
 # The same as in web/src/world/facade/layout.js, which divides the walls.
@@ -38,6 +39,10 @@ MAIN = {"Andrássy út", "Szent István körút", "Teréz körút", "Erzsébet k
         "Attila út", "Király utca", "Lajos utca", "Bécsi út", "Fehérvári út", "Karinthy Frigyes út", "Móricz Zsigmond körtér"}
 HEAVY_TRAFFIC = {"Rákóczi út", "Kossuth Lajos utca", "Üllői út", "Thököly út", "Váci út", "Bajcsy-Zsilinszky út", "Baross utca", "Teréz körút", "Erzsébet körút",
                  "József körút", "Ferenc körút", "Károly körút", "Múzeum körút", "Blaha Lujza tér", "Krisztina körút", "Margit körút"}        # guess: more soot
+# Show streets of the city: soot, yes, but no fallen plaster (it starts at a dirt of 0.55).  General knowledge.
+LOOKED_AFTER = {"Andrássy út", "Oktogon", "Kodály körönd", "Váci utca", "Vörösmarty tér", "Deák Ferenc utca", "Szent István tér", "Zrínyi utca", "Szabadság tér", "Kossuth Lajos tér", "Széchenyi István tér",
+                "József nádor tér", "Erzsébet tér", "Vigadó tér", "Szentháromság tér", "Szentháromság utca", "Tárnok utca", "Úri utca", "Fortuna utca", "Országház utca", "Dísz tér", "Hess András tér"}
+MOST_DIRT = 0.5                                                     # there
 DEAK, FAR = (1050.0, 10.0), 4500.0                                   # Deák tér; further away is the zone "outer"
 MAIN_SIGHT, MAIN_SHARE = 45.0, 0.2                                  # m, a house belongs to a main street if this share of its walls sees one within this distance
 
@@ -155,18 +160,30 @@ STONE = "#a49d92"                                                   # grey artif
 PALE_RENDER = "#c9bfae"                                             # rendered ground floors and mouldings of brick fronts, between this and STONE
 PALE, WHITE = "#ebe6da", "#dedcd6"                                  # what "lighter than the wall" goes half way to; painted white
 CERAMIC = [["#6f8a7d", 0.35], ["#8a5a45", 0.25], ["#b8954f", 0.2], ["#5f7f93", 0.2]]                 # guess: Zsolnay colours of accents
-SHOP_PAINT = [["#d9d2c0", 0.25], ["#3b3a39", 0.2], ["#7a352e", 0.12], ["#35503f", 0.1], ["#c6b07a", 0.13], ["#5b6a73", 0.1], ["#8f8a80", 0.1]]             # guess
+SHOP_PAINT = [["#d9d2c0", 0.3], ["#3b3a39", 0.25], ["#7a352e", 0.1], ["#35503f", 0.1], ["#5b6a73", 0.1], ["#8f8a80", 0.15]]                 # guess
+JOINTED = {"main": 0.25, "side": 0.12, "outer": 0.03}               # eclectic houses whose plaster has the joints of cut stone above the ground floor as well.  With the types in ashlar this makes 26 % on the main streets;
+                                                                    # of 35 such houses in photos.json 11 have them.  The numbers for the other streets are guesses
+ABOVE_TOO = 8                                                       # added to "rustic" of these houses
+SHUT = 0.2                                                          # of the shares of "shop_shutter": they count closed shops, but here a house closes all of its shops; single ones are closed by the shader (rooms.js)
+WARM = 0.15                                                         # least a* of a yellow or brown paint, as a share of its b*: the light of the sky took the red out of the pictures, and khaki houses are not seen in Budapest
+GREY, LEAST_YELLOW = 5.0, 2.0                                       # chroma below which a paint is grey, and its least b*: soot and old plaster are never violet, the shade on a photograph is
 OTHER_BRICK = {"red": "#c9b39b", "yellow": "#9a654e"}               # brick bands of the other colour
+# Letters of facades_ref/seen_colours.txt, as in facades_ref/labels.py and palettes.py.
+SEEN_STYLE = dict(e="eclectic", s="secession", b="baroque", m="modern30", c="socreal", f="slab60", p="panel", r="new_res", o="new_office", v="villa", h="house", i="industrial_brick", k="church", l="palace",
+                  q="industrial_shed", z="box")
+SEEN_COLOUR = dict(W="white", G="light grey", D="dark, sooty grey", C="cream", B="beige", Y="yellow", O="ochre, orange", T="brown", P="pink, salmon", R="red render", K="red or brown brick", L="yellow brick",
+                   N="green", U="blue")
 BRICKS = {"red or brown brick": [["brick_red", 0.5], ["brick_old", 0.5]], "yellow brick": [["brick_yellow", 1]]}
 BRICK_CLASS = {"brick_red": "red or brown brick", "brick_old": "red or brown brick", "brick_yellow": "yellow brick"}                # their colours: the swatches of these classes in docs/facades.json
 # Colours of stone and concrete, which take no paint.  The wall shader multiplies the picture of a material, relative to its mean, with the colour of the house.
 STONES = {"limestone_ashlar": "#bfb5a0", "limestone_rough": "#a39a89", "sandstone": "#b3a084", "concrete_washed": "#8e897f", "concrete_panels": "#8d8c88"}
 
-# Chroma (CIE Lab).  The swatches of the classes were picked from the most colourful examples.  The walls of 1081 photographed houses have a mean of 6 (median 3, 90 % under
-# 16, 2 % over 30), those of 160 fronts that were looked at closely one of 8 (5, 20, 3 %); painted by the swatches the city had 14 (9, 37, 20 %).  So paint is faded to
-# FADED of the chroma of its swatch, and only a few houses are fresh.  Colours of the map are as idealised (23 houses with a photo: 20 in the map, 9 in the photo).
-FADED, FRESH_PAINT, FRESH_SHARE = (0.5, 0.1, 0.3, 0.7), (0.75, 1.0), 0.06                             # mean, sd, least, most | of a fresh house | share of fresh houses
-KNOWN_FREE, KNOWN_FADED = 8.0, 0.5                                  # listed houses: what lies above this chroma is faded (150 of them were measured: 90 % under 17, their classes said 30)
+# Chroma (CIE Lab).  The swatches of the classes are the cleanest examples; the walls of the same houses are paler by weather and age.  A program that read 1081 photographs found
+# a mean of 6, but it takes window, shop or sky for the wall in one picture of three (houses that the eye calls red got 7 at the lower quartile).  Walls picked by hand in 39
+# photographs have a mean of 12 where the program says 10 for the same houses, 160 fronts looked at closely 8.  So paint keeps FADED of the chroma of its swatch.
+FADED, FRESH_PAINT, FRESH_SHARE = (0.68, 0.14, 0.35, 0.95), (0.9, 1.0), 0.1                          # mean, sd, least, most | of a fresh house | share of fresh houses
+# Houses whose colour was seen on a photograph.  Walls that the eye calls yellow have a mean chroma of 17 in the pictures (a little more by hand), their swatch 30.  The baroque houses of the Castle are painted afresh.
+SEEN_FADED, SEEN_FRESH = (0.6, 0.85), (0.75, 1.0)
 SHOP_FADED, ACCENT_FADED = 0.6, 0.7                                 # paint of shops, accents of panel blocks and tiles
 OWN_PAINT = {"new_office", "box"}                                   # painted metal in the colours of a firm does not fade: colours of the map stay as they are
 PAINT_SHADES, BRICK_SHADES = (0.95, 1.05), (0.88, 1.08)             # brightness of two houses with the same paint, or of the same brick or stone
@@ -179,6 +196,9 @@ TRIES = 10
 class Rules:
     def __init__(self):
         d = json.loads(FACADES.read_text())
+        for shares in [c["swatches"] for c in d["colour_classes"].values()] + [s["colours"]["wall"] for s in d["styles"].values()] + [d["styles"]["panel"]["colours"]["wall_schemes"]["painted"]]:
+            for x in shares:
+                x[0] = warm(x[0])
         self.styles, self.pieces = d["styles"], {p["name"]: p for p in d["pieces"]}
         self.roofs, self.yard_walls, self.fire = d["roofs"]["colours"], d["courtyard"]["wall_colours"], d["fire_walls"]
         self.awnings = d["ground_floor_things"]["awnings"]
@@ -339,15 +359,15 @@ def ground_share(name, style, zone, levels, shops):
     return full
 
 
-def storeys(name, style, zone, shops, eave, levels, cornice, dice):
-    """(number of storeys, height of the ground floor, of the others)"""
+def storeys(name, style, zone, shops, eave, levels, cornice, dice, told=False):
+    """(number of storeys, height of the ground floor, of the others).  told: somebody counted the storeys, and the height of the house was derived from their number, not the other way round"""
     frieze = style["split"]["frieze"] * (1.0 if name in FLAT_ROOFS else dice.between("frieze", 0.5, 1.5))
     lo, hi = PLAUSIBLE_OF.get(name, PLAUSIBLE)
     usual = lambda n: style.get("storey_by_levels", {}).get(str(n), style["storey"]["mean"])
     split = lambda n: ground_share(name, style, zone, n, shops)
     height = lambda n: (eave - cornice) / (n - 1 + split(n) + frieze)
     good = lambda n: lo * usual(n) <= height(n) <= hi * usual(n) and (n == 1 or height(n) >= LOWEST_STOREY)
-    if not good(levels):
+    if not (told and height(levels) >= LOWEST_STOREY) and not good(levels):
         near = [n for n in range(max(1, levels - 3), levels + 4) if good(n)]
         levels = min(near, key=lambda n: (abs(n - levels), abs(math.log(height(n) / usual(n))))) if near else min(range(1, 60), key=lambda n: abs(math.log(height(n) / usual(n))))
     return levels, min(TALLEST, height(levels) * split(levels)), min(TALLEST, height(levels))
@@ -481,7 +501,7 @@ def shape(b, site, orders):
     if name == "church":
         levels, ground_h, floor_h = church_rows(b["eave"] - cornice)
     else:
-        levels, ground_h, floor_h = storeys(name, style, zone, shops, b["eave"], data, cornice, dice)
+        levels, ground_h, floor_h = storeys(name, style, zone, shops, b["eave"], data, cornice, dice, told=b["h_src"] == "osm_levels")
 
     # ---- pieces ----
     part = kind["pieces"]
@@ -492,7 +512,7 @@ def shape(b, site, orders):
     arcade = dice("arcade")                                         # the same number for gate, shops and windows: arched pieces stand first in the lists
     arches_first = lambda shares: sorted(shares, key=lambda x: x[0] not in ARCHED)
     pieces["door"] = pick(arches_first(ground["gate_pieces"]), arcade)
-    pieces["shop"] = pick(arches_first(ground["shop_pieces"]), arcade) if ground["shop_pieces"] else None
+    pieces["shop"] = pick([[p, w * (SHUT if p == "shop_shutter" else 1)] for p, w in arches_first(ground["shop_pieces"])], arcade) if ground["shop_pieces"] else None
     pieces["ground"] = pieces["main"] if ground.get("windows_as_above") or not ground["window_pieces"] else pick(arches_first(ground["window_pieces"]), arcade)
     pieces["yard"] = dice.pick("yard", style["yard"]["pieces"])
     if name == "shed" and (site.front or 0) < 8:                    # a lone shed has one door, a row of garages one for each axis
@@ -537,6 +557,7 @@ def shape(b, site, orders):
     out.update(style=name, levels=levels, floorH=floor_h, groundH=ground_h, bay=bay, pier=pier, seed=seed, cornice=cornice, corniceKind=cornice_kind, type=kind["name"], data_levels=data, axes=n, shops=shops,
                plinth=dice.normal("plinth", style["plinth"]["mean"], style["plinth"]["sd"], 0.0, 1.8) if not (shops and old) else dice.between("plinth", 0.2, 0.45),
                courses=orders.get("courses", dice.pick("courses", kind["courses"])), rustic=orders.get("rustic", dice.pick("rustic", kind["rustic"])),
+               jointed=name == "eclectic" and levels > 2 and dice("jointed wall") < JOINTED[zone],
                quoins=quoins, parapet=orders.get("parapet", dice.pick("parapet", style["parapet"])),
                door=pieces["door"], shop=pieces["shop"] if shops else None, balcony=balcony, modGround=pieces["ground"], modYard=pieces["yard"],
                mod1=pieces["main"], mod1b=pieces["main_b"], modTop=pieces["top"], modTopB=pieces["top_b"],
@@ -571,6 +592,14 @@ PLINTH_ONLY, DARK_GROUND_FLOOR = {"house", "villa", "industrial_brick", "industr
 def nearest_class(hex_):
     """Name of the colour class that a colour belongs to."""
     return rules().class_of.get(hex_) or min(rules().class_of.items(), key=lambda x: distance(x[0], hex_))[1]
+
+
+def warm(hex_):
+    """A paint without the green cast that the light of the sky gives to yellow walls, and without the violet one of grey walls."""
+    l, a, b_ = lab(hex_)
+    if math.hypot(a, b_) < GREY and b_ < LEAST_YELLOW:
+        return from_lab(l, min(a, LEAST_YELLOW / 2), LEAST_YELLOW)
+    return hex_ if b_ < 12 or a < -4 or a > WARM * b_ else from_lab(l, WARM * b_, b_)
 
 
 def brickish(hex_):
@@ -645,8 +674,8 @@ def paint(buildings, all_sites, shapes, orders):
         first = next((given(k) for k in ks if given(k)), "")
         for k in ks:
             of.setdefault((id_, given(k) or first), []).append(k)
-    # First the houses whose colour is known, then the others in an order that depends on their ids only.
-    order = sorted(of, key=lambda x: (not x[1], Dice(x[0])("turn"), x))
+    # First the houses whose colour is known, then those whose class is, then the others in an order that depends on their ids only.
+    order = sorted(of, key=lambda x: (not x[1], "paint" not in orders[of[x][0]], Dice(x[0])("turn"), x))
     for id_, known_colour in order:
         ks = of[id_, known_colour]
         k = next((k for k in ks if given(k)), ks[0])
@@ -658,16 +687,17 @@ def paint(buildings, all_sites, shapes, orders):
         m, own_look = surface(name, kind, b, o, dice, wall)
         fade = dice.between("fresh paint", *FRESH_PAINT) if dice("fresh") < FRESH_SHARE else dice.normal("fade", *FADED)
         swatch = wall or own_look                                   # the class of a colour is that of the swatch, before it fades
-        if o.get("wall"):
-            wall = faded(wall, KNOWN_FADED, KNOWN_FREE)
-        elif wall and name not in OWN_PAINT:
+        if wall and not o.get("wall") and name not in OWN_PAINT:
             wall = faded(wall, fade)
         around = {colour[j] for i in ks for j in all_sites[i].neighbours if colour[j]}
         if wall is None:
             if own_look:                                            # brick and stone bring their own colour; a neighbour of the same is rare enough
                 wall = scaled(own_look, dice.between("shade", *BRICK_SHADES))
             else:
-                shares, best = wall_shares(style, name, m), None
+                seen = o.get("paint")                                # class of the colour on a photograph of this house
+                shares, best = R.swatches[seen] if seen else wall_shares(style, name, m), None
+                if seen:
+                    fade = dice.between("seen paint", *(SEEN_FRESH if name == "baroque" else SEEN_FADED))
                 for t in range(TRIES):
                     swatch = pick(shares, dice(f"wall {t}"))
                     h = scaled(faded(swatch, fade), dice.between("shade", *PAINT_SHADES))                                    # the same paint never looks quite the same
@@ -696,7 +726,7 @@ def paint(buildings, all_sites, shapes, orders):
             dirt += 0.1 if all_sites[k].street in HEAVY_TRAFFIC and name in OLD | {"modern30", "socreal"} else 0.0
         if year > 2000:
             dirt = min(dirt, 0.12)
-        dirt = min(1.0, dirt)
+        dirt = min(MOST_DIRT if all_sites[k].street in LOOKED_AFTER and "dirt" not in o else 1.0, dirt)
 
         # ---- frames, mouldings, ground floor ----
         rule = dice.pick("trim", c["trim_rule"])
@@ -714,9 +744,9 @@ def paint(buildings, all_sites, shapes, orders):
         plinth_only = f["levels"] == 1 or name == "church" or name in PLINTH_ONLY and dice("dark ground floor") >= DARK_GROUND_FLOOR
         if plinth_only or rule == "painted by the shop" and (o or not f["shops"]):
             rule = "as the wall"
-        o_base = o.get("base") and faded(o["base"], KNOWN_FADED, KNOWN_FREE)
+        o_base = o.get("base")
         stone = scaled(STONE, dice.between("stone", 0.8, 1.05))
-        base = o_base or {"as the wall": lambda: scaled(wall, 0.96), "darker, stone grey": lambda: stone if dice("base stone") < 0.5 else scaled(mix(wall, STONE, 0.35), 0.78),
+        base = o_base or {"as the wall": lambda: scaled(wall, 0.96), "darker, stone grey": lambda: stone if dice("base stone") < 0.5 else scaled(mix(wall, STONE, 0.35), 0.88),
                                  "painted by the shop": lambda: faded(dice.pick("shop paint", SHOP_PAINT), SHOP_FADED)}[rule]()
         surface_ = render_of(name, m, dirt, all_sites[k].zone, dice)
         base_m = o.get("base_surface") or surface_
@@ -769,7 +799,7 @@ def fronts(buildings, all_sites=None):
     paint(buildings, all_sites, out, orders)
     for b, f, o in zip(buildings, out, orders):
         night(b, f, Dice(b["id"]))
-        f["known"] = bool(o)
+        f["known"] = o.get("listed", False)
     return out
 
 
@@ -898,15 +928,28 @@ WORDS = [(re.compile(p), o) for p, o in [
 ]]
 
 
+def seen_houses():
+    """Id of a building -> style and class of colour that the eye read from a photograph of it (facades_ref/seen_colours.txt)."""
+    out = {}
+    for line in SEEN.read_text().splitlines()[1:]:
+        id_, (style, colour), _ = line.split("|", 2)
+        out[id_] = {"style": SEEN_STYLE[style], "paint": SEEN_COLOUR[colour]}
+        if colour in "KL":
+            out[id_]["surface"] = Dice(id_).pick("brick", BRICKS[SEEN_COLOUR[colour]])
+    return out
+
+
 @functools.lru_cache(None)
 def known_houses():
     """Id of a building -> what docs/facades.json, landmark_facades, says about it, as orders for shape() and paint()."""
-    out = {}
+    out = seen_houses()
+    listed = set()
     for x in rules().known:
         id_ = x["osm"] or KNOWN_BY_ADDRESS.get((x["street"], x["number"]))
-        if id_ is None or id_ in out:                               # one outline of OSM stands for Ferenc körút 2-4, 6 and 8: the first one speaks for it
+        if id_ is None or id_ in listed:                            # one outline of OSM stands for Ferenc körút 2-4, 6 and 8: the first one speaks for it
             continue
-        o = {"style": x["style"], "wall": x["wall"]}
+        listed.add(id_)
+        o = {"listed": True, "style": x["style"], **({"wall": warm(x["wall"])} if x["wall_from"] == "pixels of this house" else {"paint": x["colour"]})}
         if x["storeys"]:
             o["levels"] = x["storeys"]
         for pattern, words in WORDS:

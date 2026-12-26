@@ -7,6 +7,19 @@
 // p: metres along the railing, height within it (0..1; a railing is about 1 m high).  The start of p.x is arbitrary, so motifs are short and symmetrical.
 export const RAILING_KINDS = ['bars', 'rings', 'scrolls', 'lyre', 'tubes', 'sheet', 'whiplash', 'volutes', 'mesh', 'glass', 'flats'];
 
+const NUMBER = Object.fromEntries(RAILING_KINDS.map((name, i) => [name, i]));
+
+// Which railing a house has.  A piece knows only that its iron is old (rings) or rich (scrolls); the smith is chosen by the house, so that two neighbours seldom have the same balconies.  Houses of the
+// 1930s and later that borrow the old piece have plain bars.  Needs HOUSE of surfaces.js; used in the vertex shader.
+export const FORGED = `
+int forged(int kind, House h) {
+  if (kind != ${NUMBER.rings} && kind != ${NUMBER.scrolls}) return kind;
+  if (h.style != STYLE_ECLECTIC && h.style != STYLE_SECESSION && h.style != STYLE_BAROQUE && h.style != STYLE_PALACE) return ${NUMBER.bars};
+  float t = hashU(h.seed + 57u) + (kind == ${NUMBER.scrolls} ? 0.0 : 0.35);                     // plain pieces begin further down the list
+  return t < 0.45 ? ${NUMBER.scrolls} : t < 0.6 ? ${NUMBER.volutes} : t < 0.75 ? ${NUMBER.lyre} : t < 1.15 ? ${NUMBER.rings} : ${NUMBER.bars};
+}
+`;
+
 export const RAILINGS_GLSL = `
 struct Panel { float xx, xy, yy; vec2 lean; float wide; };          // footprint of a pixel as a quadratic form; shift of the far edge of a bar for each metre of its depth; longest side of the footprint
 Panel panel(vec2 p) {

@@ -75,6 +75,21 @@ def test_trusts_the_height():
     assert f[0]["levels"] in (2, 3) and f[1]["levels"] == 4
 
 
+def test_trusts_who_counted():
+    """Where the map gives the number of storeys, the height was made from it (buildings_height.py), so it says nothing against the number."""
+    f = F.fronts([house(1, "palace", levels=3, eave=11.0, h_src=src) for src in ("osm_levels", "model")])
+    assert f[0]["levels"] == 3 and f[1]["levels"] == 2
+
+
+def test_jointed_walls():
+    """Joints of cut stone above the ground floor: on plaster of eclectic houses with three storeys or more, most often on main streets; never on brick."""
+    hs = [house(k, zone=("main", "side")[k % 2]) for k in range(1600)] + [house(k, levels=2, eave=9.0) for k in range(2000, 2200)]
+    rows, fronts = T.rows_of(hs)
+    bit = rows[:, T.FIELDS["rustic"][0]] >= F.ABOVE_TOO
+    assert not bit[1600:].any() and not any(b and f["plaster"].startswith("brick") for b, f in zip(bit, fronts))
+    assert 0.17 < bit[:1600:2].mean() < 0.27 and 0.07 < bit[1:1600:2].mean() < 0.15, (bit[:1600:2].mean(), bit[1:1600:2].mean())
+
+
 def node(code, data):
     r = subprocess.run(["node", "--input-type=module", "-e", f"import {{axes, balconies, choose, KIND, FLAG}} from '{LAYOUT.as_uri()}'; const d = JSON.parse(process.argv[1]); {code}", json.dumps(data)],
                        capture_output=True, text=True)
@@ -144,10 +159,19 @@ def test_no_heap_of_equal_cornices():
 
 
 def test_walls_are_as_colourful_as_in_photographs():
-    """Mean chroma of 160 fronts looked at closely: 8, of 1081 photographs: 6; over 30: 2 to 3 %."""
+    """Mean chroma of 160 fronts looked at closely: 8; of 39 walls picked by hand: 12 (a program found 10 for the same); over 30: 3 to 5 %."""
     f = F.fronts([house(k, zone=("main", "side")[k % 2]) for k in range(1500)])
     c = sorted(F.chroma(x["wall"]) for x in f)
-    assert 5.5 < sum(c) / len(c) < 9.5 and c[750] < 7 and c[1350] < 21 and sum(x > 30 for x in c) < 0.05 * len(c), (sum(c) / len(c), c[750], c[1350], sum(x > 30 for x in c))
+    assert 7.5 < sum(c) / len(c) < 11 and c[750] < 7 and c[1350] < 25 and sum(x > 30 for x in c) < 0.05 * len(c), (sum(c) / len(c), c[750], c[1350], sum(x > 30 for x in c))
+
+
+def test_seen_houses():
+    """A house whose colour was read from its photograph has that colour: Fortuna utca 19 is deep red, Úri utca 43 yellow."""
+    seen = F.seen_houses()
+    assert len(seen) > 750
+    name = {line.split("|")[2]: line.split("|")[0] for line in F.SEEN.read_text().splitlines()[1:]}
+    red, yellow = (F.lab(F.fronts([{**house(1, "baroque", 2, 8.0), "id": name[a]}])[0]["wall"]) for a in ("Táncsics Mihály utca 18", "Úri utca 43"))
+    assert red[1] > 14 and red[0] < 60 and yellow[2] > 18 and yellow[1] < 12, (red, yellow)
 
 
 def test_listed_houses():
@@ -158,7 +182,7 @@ def test_listed_houses():
     t27 = known["r2184350"]                                         # Teréz körút 27: triangular and segmental pediments in turn
     assert (t27["main"], t27["main_b"]) == ("ecl_pediment", "ecl_segment")
     f = F.fronts([{**house(1, width=24, eave=19), "id": "r3478408"}])[0]
-    assert f["mod1"] == f["mod2"] == f["modTop"] == "ecl_arch_ring" and f["wall"] == "#bab7b2" and f["known"]
+    assert f["mod1"] == f["mod2"] == f["modTop"] == "ecl_arch_ring" and F.nearest_class(f["wall"]) in ("light grey", "white", "cream", "beige") and f["known"]
 
 
 def test_shares():

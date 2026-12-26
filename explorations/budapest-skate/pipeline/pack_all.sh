@@ -38,30 +38,31 @@ shared() {                                                          # a step who
 
 one decks.py                    #  1  heights of the bridges
 one pillars.py                  #  2
-one buildings_walls.py          #  3
-shared pack_ground.py           #  4
-shared pack_marks.py            #  5
-shared pack_buildings.py        #  6
-shared pack_sky.py              #  7  how much sky every place sees
-shared pack_attic.py            #  8
-one pack_transit.py times       #  9
-one pack_library.py             # 10
-shared pack_wires.py            # 11
-shared pack_props.py            # 12
-shared pack_lines.py            # 13
-one pack_names.py words         # 14
-shared pack_names.py            # 15
-one pack_trees.py               # 16
-shared pack_walks.py            # 17
-one pack.py all                 # 18
-one pack_far.py                 # 19
-one pack_lamps.py               # 20
-shared pack_albedo.py           # 21
-one pack_albedo.py base         # 22
-one pack_landmarks.py           # 23
-one pack_transit.py library     # 24
-one pack_traffic.py             # 25
-one pack_streets.py             # 26
-one pack_map.py                 # 27
-one pack_game.py                # 28
+one buildings.py from assemble  #  3
+one facade_table.py             #  4
+shared pack_ground.py           #  5
+shared pack_marks.py            #  6
+shared pack_buildings.py        #  7
+shared pack_sky.py              #  8  how much sky every place sees
+shared pack_attic.py            #  9
+one pack_transit.py times       # 10
+one pack_library.py             # 11
+one pack_traffic.py             # 12  the lanes; pack_props.py keeps parked cars off them
+shared pack_wires.py            # 13
+shared pack_props.py            # 14
+shared pack_lines.py            # 15
+one pack_names.py words         # 16
+shared pack_names.py            # 17
+one pack_trees.py               # 18
+shared pack_walks.py            # 19
+one pack.py all                 # 20
+one pack_far.py                 # 21
+one pack_lamps.py               # 22
+shared pack_albedo.py           # 23
+one pack_albedo.py base         # 24
+one pack_landmarks.py           # 25
+one pack_transit.py library     # 26
+one pack_streets.py             # 27
+one pack_map.py                 # 28
+one pack_game.py                # 29
 echo "$(date -u +%H:%M:%S) all done"
