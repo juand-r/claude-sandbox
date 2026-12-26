@@ -2,9 +2,12 @@
 //
 //   node tests/play_page.mjs tests/play_ride.mjs dir --size 480x270 --tier low --fps 30
 //
-// A robot goes from place to place for eight minutes, looks where the way is free, pushes, jumps and does a trick every five seconds.
-// The first minute alone found two errors that ended the game and that no test of a single part had seen (docs/GAME.md).
-const PLACES = [[1700, -775], [2735, -1790], [3090, -262], [2246, -46], [1638, 988], [1312, 1212], [905, -318], [1172, -1322], [400, -345]], START = [1090, -420], MINUTES = 8;
+// A robot goes from place to place for four minutes, looks where the way is free, pushes, jumps and does a trick every five seconds.
+// The first runs found three errors that ended the game and that no test of a single part had seen.
+//
+// Not longer: the main process of the headless browser grows by some 7 MB a second meanwhile (6.6 GB after seven minutes of the game, 26 December), while the page and the graphics
+// process stay at 0.8 and 0.7 GB.  It grows more slowly with the interface or the canvas hidden, and still a little with an empty page.  The cause is not known; look at a real browser.
+const PLACES = [[1700, -775], [2735, -1790], [3090, -262], [2246, -46], [1638, 988], [1312, 1212], [905, -318], [1172, -1322], [400, -345]], START = [1090, -420], MINUTES = 4;
 
 // Runs in the page, once for each step of the input.
 function pilot(places, start) {

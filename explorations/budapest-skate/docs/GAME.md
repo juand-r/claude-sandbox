@@ -260,7 +260,7 @@ packed regions of the city (`DATA_DIR=/home/user/budapest-build/web2`); `--all` 
 The robot rides like a careful beginner in the simple mode. It finds its ways with `tests/missions_way.mjs`: a search over the real ground in cells of one metre, which knows walls, water, steps and bridges,
 and since 26 December also lamps, benches, parked cars, fences and trees (`tests/street_world.mjs`).
 
-`node tests/play_page.mjs tests/play_ride.mjs /tmp/ride --size 480x270 --tier low --fps 30` skates through the real page for eight minutes with everything in it: streets, traffic, people, trams and the enemy who comes
+`node tests/play_page.mjs tests/play_ride.mjs /tmp/ride --size 480x270 --tier low --fps 30` skates through the real page for four minutes with everything in it: streets, traffic, people, trams and the enemy who comes
 on his own. Any error ends it, and after each minute it prints the memory. Run it after every change that concerns more than one part.
 
 `node tests/missions_play.mjs --reach --all` does not play. It asks for every place of every task whether there is a way over the real ground from the place before, how long it is, and whether the ground lies more than
