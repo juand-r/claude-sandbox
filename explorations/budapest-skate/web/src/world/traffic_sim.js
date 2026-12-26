@@ -25,7 +25,7 @@ export class Sim {
     const K = this.kinds[kind], P = [0, 0, 0, 0]; this.net.at(lane, s, P); if (s < 0 || s > lane.len || lane.narrow && this.taken(lane)) return null;
     for (const c of this.cars) if ((c.x - P[0]) ** 2 + (c.z - P[2]) ** 2 < ((c.K.length + K.length) / 2 + 5) ** 2 && Math.abs(c.y - P[1]) < 4) return null;
     for (const o of this.others) if ((o.x - P[0]) ** 2 + (o.z - P[2]) ** 2 < (K.length + o.r + 3) ** 2) return null;
-    const c = { id: ids++, kind, K, path: null, s, v, a: 0, want: 0, trail: [], next: null, hints: [{ i: 0 }, { i: 0 }], x: P[0], y: P[1], z: P[2], yaw: 0, pitch: 0, roll: 0, spin: 0, steer: 0, brake: false, blink: 0, wait: 0, still: 0, temper: 0.86 + 0.24 * this.random(), side: K.bike ? -Math.min(lane.width ?? 1.1, 1.1) : 0, blocker: 0, horn: 0, dive: 0, fresh: true, ...look };
+    const c = { id: ids++, kind, K, path: null, s, v, a: 0, want: 0, trail: [], next: null, hints: [{ i: 0 }, { i: 0 }], x: P[0], y: P[1], z: P[2], yaw: 0, pitch: 0, roll: 0, spin: 0, steer: 0, brake: false, blink: 0, wait: 0, still: 0, temper: 0.86 + 0.24 * this.random(), side: 0, crank: 0, blocker: 0, horn: 0, dive: 0, fresh: true, ...look };
     this.enter(c, lane); this.cars.push(c); this.pose(c, 0); return c;
   }
   remove(c) { const i = this.cars.indexOf(c); if (i < 0) return; this.cars.splice(i, 1); this.leave(c.path); if (c.next) this.release(c); for (const p of c.trail) p.cars--; }
@@ -71,7 +71,8 @@ export class Sim {
     const dx = A[0] - B[0], dz = A[2] - B[2], l = Math.hypot(dx, dz) || 1, m = K.rear / (K.front + K.rear); c.ux = dx / l; c.uz = dz / l;
     const yaw = Math.atan2(dx, dz), old = c.yaw; c.yaw = yaw;      // the nose of the models looks to +z
     c.x = B[0] + dx * m + c.uz * c.side; c.z = B[2] + dz * m - c.ux * c.side; c.y = B[1] + (A[1] - B[1]) * m; c.pitch = Math.atan2(A[1] - B[1], l); c.roll = Math.atan((A[3] + B[3]) / 2);
-    c.dive += (clamp(c.a, -6, 3) * 0.0045 - c.dive) * (1 - Math.exp(-dt * 7));                                 // braking: the nose goes down
+    if (!K.bike) c.dive += (clamp(c.a, -6, 3) * 0.0045 - c.dive) * (1 - Math.exp(-dt * 7));                                 // braking: the nose goes down
+    if (K.bike) { c.crank = (c.crank + c.v * dt * 2.1) % (2 * Math.PI); c.side += (-(c.path.turn ? 0.9 : clamp(c.path.width / 2 - 0.35, 0.5, 1.5)) - c.side) * Math.min(1, c.v * dt * 0.25); c.dive = c.crank; }           // at the right-hand edge of the lane; the pedals follow the wheels
     c.spin = (c.spin + c.v * dt / (K.r ?? 0.32)) % (2 * Math.PI);
     if (dt > 0 && c.v > 0.3 && !c.fresh) { let t = yaw - old; if (t > Math.PI) t -= 2 * Math.PI; if (t < -Math.PI) t += 2 * Math.PI; const want = clamp(Math.atan(t / (c.v * dt) * (K.front + K.rear)), -0.6, 0.6); c.steer += (want - c.steer) * (1 - Math.exp(-dt * 8)); }
     c.brake = c.a < -0.5 || c.v < 0.25; c.fresh = false;

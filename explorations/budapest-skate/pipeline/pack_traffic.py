@@ -17,6 +17,7 @@ the lanes and the curves across the junctions from that.  Arrays, in the order o
     bw  i16 [k, 3]    ways of the boats: east, north, water level; meta.ways: name -> [first, count]
 """
 import collections
+import json
 
 import numpy as np
 import shapely
@@ -278,13 +279,31 @@ def river(terrain):
         k = np.hanning(15) / np.hanning(15).sum()
         p = np.column_stack([np.convolve(np.pad(v, 7, mode="edge"), k, "valid") for v in p.T])
     half = np.convolve(np.pad((left + right) / 2, 7, mode="edge"), k, "valid")
-    off = np.clip(half * 0.24, 8, 45)[:, None]
     d = np.gradient(p, axis=0)
     nrm = np.column_stack([-d[:, 1], d[:, 0]]) / np.hypot(*d.T)[:, None]
-    down, up = p - nrm * off, (p + nrm * off)[::-1]                # they keep to the right: downstream along Buda, upstream along Pest
+    feet = bridge_feet(terrain)
+
+    def aside(offset, room):                                       # metres to the left of the middle, away from the feet of the bridges
+        o = np.array(offset, float)
+        for _ in range(40):
+            q = p + nrm * o[:, None]
+            near = feet.query_ball_point(q, room)
+            push = np.zeros(len(o))
+            for i, k in enumerate(near):
+                if k:
+                    push[i] = -np.sign(np.mean((feet.data[k] - q[i]) @ nrm[i])) * 3.0
+            if not push.any():
+                return o
+            k = np.hanning(19)
+            o += np.clip(np.convolve(np.pad(push, 9), k, "valid"), -3, 3)
+        raise ValueError("a boat cannot get through under a bridge")
+
+    lane = np.clip(half * 0.22, 8, 38)
+    down, up = p + nrm * aside(-lane, 19.0)[:, None], (p + nrm * aside(lane, 19.0)[:, None])[::-1]                    # they keep to the right: downstream along Buda, upstream along Pest
     # the round of the sightseeing boats: below Margaret Bridge, above Petofi Bridge
-    m = (p[:, 1] < 1050) & (p[:, 1] > -2050)
-    a, b = (p - nrm * off * 1.15)[m], (p + nrm * off * 1.15)[m][::-1]
+    m = (p[:, 1] < 1600) & (p[:, 1] > -1900)
+    wide = np.clip(half * 0.44, 20, 74)
+    a, b = (p + nrm * aside(-wide, 15.0)[:, None])[m], (p + nrm * aside(wide, 15.0)[:, None])[m][::-1]
     ring = np.vstack([a, _turn(a, b), b, _turn(b, a), a[:1]])
     ways = {"down": down, "up": up, "round": ring}
     out = {}
@@ -296,6 +315,25 @@ def river(terrain):
         out[name] = np.column_stack([w, z])
         print(f"boats, {name}: {shapely.linestrings(w).length / 1000:.1f} km, water at {z.min():.1f} to {z.max():.1f} m")
     return out, moored(osm, water, terrain)
+
+
+def bridge_feet(terrain):
+    """What stands in the river below the bridges: corners of the bridge models near the surface of the water."""
+    out = []
+    for file in sorted((common.DATA / "landmarks").glob("*_bridge.json")):
+        x = json.loads(file.read_text())
+        meta, a = container.read(file.with_suffix(".bin"))
+        w, i, place = a["v1"].reshape(-1, 8)[:, :3] * meta["unit"], a["i1"].reshape(-1, 3), x["place"]
+        c, s = np.cos(np.radians(place["yaw"])), np.sin(np.radians(place["yaw"]))
+        q = np.column_stack([w[:, 0] * c + w[:, 2] * s + place["x"], w[:, 1] + place["y"], -w[:, 0] * s + w[:, 2] * c + place["z"]])
+        t = q[i]                                                   # triangles that cut through the level 1.5 m above the water
+        level = terrain.water_level(np.array([place["x"]]), np.array([-place["z"]]))[0]
+        level = 96.5 if not np.isfinite(level) else level
+        t = t[(t[:, :, 1].min(1) < level + 1.5) & (t[:, :, 1].max(1) > level - 0.5)]
+        out.append(np.vstack([t[:, k] * (1 - f) + t[:, (k + 1) % 3] * f for k in range(3) for f in (0, 0.25, 0.5, 0.75)]))
+        print(f"{x['name']}: {len(t)} triangles in the water")
+    out = np.vstack(out)
+    return cKDTree(np.column_stack([out[:, 0], -out[:, 2]]))
 
 
 def _reach(water, p, d, far=420.0):
@@ -376,10 +414,12 @@ def moored(osm, water, terrain):
             a = m + s * (3.0 * scale - 0.4)
             pitch = float(np.degrees(np.arctan2(rise, run)))
             out.append(["boat_gangway", round(float(a[0]), 2), round(y + 0.95 * scale, 2), round(float(-a[1]), 2), round(float(compass(-s)), 1), round(pitch, 1), round(float(np.hypot(run, rise)) / 14.0, 3)])
-        inner = -2100 < m[1] < 1100
-        what = rnd()
-        order = ["boat_hotel", "boat_tour", "boat_bkk"] if "Dock" in t.get("name", "") or m[1] < -550 and what < 0.62 else ["boat_tour", "boat_bkk"] if what < 0.8 else []
-        for ship in order if inner else order[-1:]:
+        inner, what = -2100 < m[1] < 1100, rnd()
+        if inner and ("Dock" in t.get("name", "") or m[1] < -550 and what < 0.7):
+            order = ["boat_hotel", "boat_tour", "boat_bkk"]
+        else:                                                      # many pontoons are empty: which ones is a guess
+            order = [] if what > (0.75 if inner else 0.3) else ["boat_tour", "boat_bkk"] if what < 0.5 and inner else ["boat_bkk"]
+        for ship in order:
             L, W = SHIPS[ship]
             c = m + out_ * (3.2 * scale + W / 2 + 0.35) + u * (rnd() - 0.5) * 6
             v = u if u[1] > 0 else -u                              # bow upstream

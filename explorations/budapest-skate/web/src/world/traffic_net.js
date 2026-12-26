@@ -94,7 +94,7 @@ export class Net {
       if (run < e && end > e) put(i, (e - run) / d, j);
       run = end;
     }
-    const p = { key, block: b, against, k, node: this.node(b, 1 - against), from: this.node(b, against), rank: this.rank(b), flags: this.flags(b), turns: null, n: X.length };
+    const p = { key, block: b, against, k, node: this.node(b, 1 - against), from: this.node(b, against), width: wide, rank: this.rank(b), flags: this.flags(b), turns: null, n: X.length };
     if (against) for (const A of [X, Y, Z, C]) A.reverse();
     if (X.length < 2) throw new Error(`Lane of block ${b} has no length`);
     p.x = Float64Array.from(X); p.y = Float32Array.from(Y); p.z = Float64Array.from(Z); p.c = Float32Array.from(against ? C.map((v) => -v) : C);

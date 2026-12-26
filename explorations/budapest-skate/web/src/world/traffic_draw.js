@@ -1,6 +1,7 @@
 // Draws the cars that drive (all kinds and levels with one call, models from props/library.bin), their lamps as points of light and the light of their headlights on the street.
 //
 // Texture of the copies: two rows of table (for each draw: first copy, row of the palette, unit, materials of the wheels as bits | wheels: half track, front axle, rear axle, radius),
+// (for somebody on a bicycle the half track is 0, and his legs follow the pedals: uRider, from info.rider of vehicles/cyclist),
 // then five texels for each car: place, turn of the wheels | rotation | place in the last frame, steering | rotation then | colour, lamps + 256 * light of the sky, dive of the nose, number.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { PATTERN, QUAT, MODEL_MAIN, LAMP_GLSL } from './models.js';
@@ -11,19 +12,28 @@ const WIDTH = 512, HEAD = 2, TEXELS = 5, MOST = 200;               // texels in 
 export const LAMP = { head: 1, tail: 2, brake: 4, indicator_left: 8, indicator_right: 16, reverse: 32, sign: 64 };
 const CODE = 20;                                                   // texScale of the lamps in my copy of the palette: 20 + number of the bit
 const NITS = [30000, 1400, 14000, 16000, 16000, 14000, 700];       // how bright the glass of each lamp is
-const WHEEL = ['rubber', 'rim', 'rim_dark', 'disc', 'chrome', 'gap', 'under', 'trim'];     // materials of a wheel; what of them lies outside the wheels does not turn
+const LIMBS = ['thigh_l', 'shin_l', 'shoe_l', 'thigh_r', 'shin_r', 'shoe_r', 'crank'];         // the first materials of the cyclist
+const WHEEL = ['rubber', 'silver', 'spokes', 'rim', 'rim_dark', 'disc', 'chrome', 'gap', 'under', 'trim'];     // materials of a wheel; what of them lies outside the wheels does not turn
 const UNITS = { inst: 2, palette: 1 };
 
 const VS = (multi) => `${multi ? '#extension GL_ANGLE_multi_draw : require\n' : ''}${COMMON}${QUAT}
 uniform vec3 uOrigin, uOriginB; uniform highp sampler2D tInst;
 ${multi ? '#define DRAW (gl_DrawID + uDraw)' : '#define DRAW uDraw'}
-uniform int uDraw;
+uniform int uDraw; uniform vec4 uRider[3];                         // height and depth of hip and pedals | crank, thigh, shin, angle of the left pedal in the model | ankle, seen from the pedal
 in vec3 aPos; in vec2 aOct; in vec2 aUv; in uvec4 aMat;
 #ifndef DEPTH_ONLY
 out vec3 vN, vT; out vec2 vUv; flat out uint vMat; out vec3 vLight; flat out vec4 vTint; out vec3 vRel; flat out float vSeed; flat out int vRow, vLamps; out vec4 vNow, vWas;
 #endif
 vec4 T(int i) { return texelFetch(tInst, ivec2(i % ${WIDTH}, i / ${WIDTH} + ${HEAD}), 0); }
 vec2 rot(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+vec2 ankle(float a) { return uRider[0].zw + uRider[1].x * vec2(cos(a), sin(a)) + uRider[2].xy; }
+vec2 knee(vec2 to) { vec2 d = to - uRider[0].xy; float l = min(length(d), uRider[1].y + uRider[1].z - 0.001), b = acos((sq(uRider[1].y) + l * l - sq(uRider[1].z)) / (2.0 * uRider[1].y * l)); return uRider[0].xy + rot(d / length(d), -b) * uRider[1].y; }
+vec2 turned(vec2 v, vec2 from, vec2 to) { from = normalize(from); to = normalize(to); float c = dot(from, to), s = from.x * to.y - from.y * to.x; return vec2(c * v.x - s * v.y, s * v.x + c * v.y); }
+void pedal(int part, float a, inout vec3 v, inout vec3 n) {        // the leg for the pedals at the angle a (from the top, forwards)
+  float a0 = uRider[1].w; if (part == 6) { v.yz = rot(v.yz - uRider[0].zw, a - a0) + uRider[0].zw; n.yz = rot(n.yz, a - a0); return; }
+  if (part > 2) { part -= 3; a += PI; a0 += PI; } vec2 A0 = ankle(a0), A = ankle(a), K0 = knee(A0), K = knee(A), H = uRider[0].xy;
+  if (part == 0) { v.yz = H + turned(v.yz - H, K0 - H, K - H); n.yz = turned(n.yz, K0 - H, K - H); } else if (part == 1) { v.yz = K + turned(v.yz - K0, A0 - K0, A - K); n.yz = turned(n.yz, A0 - K0, A - K); } else v.yz += A - A0;
+}
 void main() {
   vec4 D = texelFetch(tInst, ivec2(DRAW, 0), 0), W = texelFetch(tInst, ivec2(DRAW, 1), 0); int k = (int(D.x) + gl_InstanceID) * ${TEXELS};
   vec4 a = T(k), q = T(k + 1), b = T(k + 2), r = T(k + 3), e = T(k + 4); vec3 v = aPos * D.z, was, n = vec3(aOct.x, 127.0 - abs(aOct.x) - abs(aOct.y), aOct.y);
@@ -34,7 +44,7 @@ void main() {
     vec3 w = v - hub; w.yz = rot(w.yz, a.w); n.yz = rot(n.yz, a.w); tan.yz = rot(tan.yz, a.w);
     if (front) { w.zx = rot(w.zx, b.w); n.zx = rot(n.zx, b.w); tan.zx = rot(tan.zx, b.w); }
     v = w + hub; was = v;                                          // the smear of the turning wheel itself is left out
-  } else { v.yz = rot(v.yz - vec2(0.4, 0.0), -e.z) + vec2(0.4, 0.0); was = v; }
+  } else if (W.x == 0.0) { if (int(aMat.x) < 7) pedal(int(aMat.x), e.z, v, n); was = v; } else { v.yz = rot(v.yz - vec2(0.4, 0.0), -e.z) + vec2(0.4, 0.0); was = v; }
   vec3 p = turn(q, v) + a.xyz + uOrigin; gl_Position = vVP * vec4(p, 1.0);
 #ifndef DEPTH_ONLY
   vNow = uVPNow * vec4(p, 1.0); vWas = uVPPrev * vec4(turn(r, was) + b.xyz + uOriginB, 1.0);
@@ -92,6 +102,13 @@ export class CarDrawing {
       return { ...c, lib, row: models.addPalette(palette), wheels };
     });
   }
+  // The cyclist has a file of his own; he comes last among the kinds.
+  async cyclist(k) {
+    const { models } = this.g, m = await models.load('vehicles/cyclist'), { palette, info } = m.meta, r = info.rider, at = ([y, z]) => [z, -y]; if (LIMBS.some((n, i) => palette[i].name !== n)) throw new Error('vehicles/cyclist: the legs must be the first materials');
+    this.rider = new Float32Array([...at(r.hip), ...at(r.hub), r.crank, r.thigh, r.shin, r.angle * Math.PI / 180, ...at(r.ankle), 0, 0]); const bits = Object.keys(LAMP);
+    let wheels = 0; palette.forEach((p, i) => { if (WHEEL.includes(p.name)) wheels |= 1 << i; });
+    this.kinds.push({ ...k, lib: { near: [26, 70], unit: m.unit, levels: m.levels.map((l) => [l.count, l]) }, row: models.addPalette(palette.map((p) => ({ ...p, texScale: p.kind === 3 ? CODE + bits.indexOf(p.name) : p.texScale }))), wheels });
+  }
 
   // Fills the texture for this frame.  cars: from traffic_sim.js, with c.dist, c.seen (in the picture), c.lamps, c.now and c.was: { p, q }, c.tint, c.sky
   fill(cars) {
@@ -109,7 +126,7 @@ export class CarDrawing {
       }
     }
     this.table = [];
-    const put = (k, level, first, count) => { const t = kinds[k], l = t.lib.levels[level], i = this.table.length; if (!count || !l[1]) return; D.set([first, t.row, t.lib.unit, t.wheels], i * 4); D.set([t.track, t.front, -t.rear, t.r], (WIDTH + i) * 4); this.table.push([l[1], l[0] * 4, count]); };
+    const put = (k, level, first, count) => { const t = kinds[k], l = t.lib.levels[level], i = this.table.length; if (!count || !l[1]) return; const own = l[1].vao ? l[1] : null; D.set([first, t.row, t.lib.unit, t.wheels], i * 4); D.set([t.track, t.front, -t.rear, t.r], (WIDTH + i) * 4); this.table.push(own ? [own.count, 0, count, own] : [l[1], l[0] * 4, count]); };
     const draws = (rule) => { const from = this.table.length; for (let k = 0; k < K; k++) for (let l = 0; l < 3; l++) { const b = (k * 3 + l) * 2, level = rule(l); if (level === 0 || level > 0) put(k, level, start[b], B[b].length + (rule === main ? 0 : B[b + 1].length)); } return [from, this.table.length - from]; };
     const main = (l) => l; this.lists = { main: draws(main), shadow: [draws((l) => (l < 2 ? 1 : -1)), draws((l) => Math.max(l, 1)), draws(() => 2)] }; if (this.table.length > WIDTH) throw new Error('traffic: too many draws');
     this.count = n; const gl = this.g.gpu.gl, rows = HEAD + Math.ceil(n * TEXELS / WIDTH); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, rows, gl.RGBA, gl.FLOAT, D.subarray(0, rows * WIDTH * 4));
@@ -120,8 +137,10 @@ export class CarDrawing {
     const u = gpu.use(shadow ? this.prog.depth : this.prog.full), [first, n] = list, rows = this.table.slice(first, first + n), o = this.origin, v = view.origin, was = this.before ?? v;
     if (!shadow) { gpu.bind(UNITS.palette, models.palette); gl.uniform1i(u.tPalette, UNITS.palette); gl.uniform3f(u.uOriginB, o[0] - v[0], o[1] - v[1], o[2] - v[2]); }
     gpu.bind(UNITS.inst, this.tex); gl.uniform1i(u.tInst, UNITS.inst); gl.uniform3f(u.uOrigin, o[0] - v[0], o[1] - v[1], o[2] - v[2]); gl.bindVertexArray(props.vao);
-    if (this.multi) { gl.uniform1i(u.uDraw, first); this.multi.multiDrawElementsInstancedWEBGL(gl.TRIANGLES, rows.map((r) => r[0]), 0, gl.UNSIGNED_INT, rows.map((r) => r[1]), 0, rows.map((r) => r[2]), 0, n); gpu.stats.draws++; }
-    else rows.forEach((r, i) => { gl.uniform1i(u.uDraw, first + i); gl.drawElementsInstanced(gl.TRIANGLES, r[0], gl.UNSIGNED_INT, r[1], r[2]); gpu.stats.draws++; });
+    let m = rows.length; while (m && rows[m - 1][3]) m--;            // the kinds with a file of their own come last
+    if (this.multi && m) { gl.uniform1i(u.uDraw, first); const R = rows.slice(0, m); this.multi.multiDrawElementsInstancedWEBGL(gl.TRIANGLES, R.map((r) => r[0]), 0, gl.UNSIGNED_INT, R.map((r) => r[1]), 0, R.map((r) => r[2]), 0, m); gpu.stats.draws++; }
+    if (m < rows.length) gl.uniform4fv(u.uRider, this.rider);
+    for (let i = this.multi ? m : 0; i < rows.length; i++) { const r = rows[i]; if (r[3]) gl.bindVertexArray(r[3].vao); gl.uniform1i(u.uDraw, first + i); gl.drawElementsInstanced(gl.TRIANGLES, r[0], r[3]?.type ?? gl.UNSIGNED_INT, r[1], r[2]); gpu.stats.draws++; }
     gpu.stats.tris += rows.reduce((s, r) => s + r[0] * r[2] / 3, 0); gl.bindVertexArray(null);
   }
 
