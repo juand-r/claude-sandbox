@@ -4,6 +4,7 @@ import { SKY_LOOKUP, SKY_PICTURE, HAZE_LOOKUP, FOG_LAYERS } from './sky.js';
 import { CLOUD_PLANE } from './clouds.js';
 import { SURFACE_WEATHER } from './weather.js';
 import { REFLECT } from './reflect_glsl.js';
+import { FACET } from './water.js';
 
 export { SKY_LOOKUP };
 
@@ -54,18 +55,22 @@ void main() {
 }`;
 
 // ---- light ----
-// lamps: {glsl} with a function lampLight(world, normal), from lamps.js.  reflect: the probe and the marched reflections, from reflect.js.
+// lamps: {glsl, onSurface} with a function lampOn(surface, diffuse, f0, world, to the eye, occlusion), from lamps.js.  reflect: the probe and the marched reflections, from reflect.js.
 // With PROBE defined (the number of pixels of a side) the same shader lights the probe.
 export const lightFs = ({ lamps = null, reflect = null } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
 in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
-${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}
-${lamps ? lamps.glsl : ''}
+${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}${FACET}
+${lamps ? lamps.glsl + lamps.onSurface : ''}
 ${reflect ? REFLECT : ''}
 // A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
 #define TOON_REACH 1.3                                             // it looks for shadows this many metres towards the sun, so that it throws none on itself
 #define TOON_LEAST 0.40                                            // light it always has (full sun is about 2.9), so that it is never lost in the dark
 #define TOON_SOFT 0.25                                             // how much less it takes of strong light, so that in the sun its colours look as they were drawn
+// Crowns: leaves point everywhere and hide each other, so a crown has hardly a highlight, though each leaf shines.  Far away the shadow maps are too coarse for the shadows that leaves throw on each
+// other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without both numbers.
+#define LEAF_GLOSS 0.3
+#define LEAF_SHADE 0.5
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;
   for (int i = 0; i < 4; i++) { ivec2 k = ivec2(i & 1, i >> 1); vec2 a = texelFetch(tAo, clamp(b + k, ivec2(0), ivec2(uHalf.xy) - 1), 0).rg;
@@ -109,7 +114,7 @@ void main() {
   vec3 sun = beam * sh * misty, c;
   if (s.model == MODEL_FOLIAGE) {                                  // leaves let light through
     float wrap = saturate(nl * 0.6 + 0.4), back = pow(saturate(dot(-v, l)), 4.0);
-    c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35));
+    c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35)) * mix(1.0, LEAF_SHADE, smoothstep(90.0, 400.0, dist));
   } else c = diff * sun * saturate(nl);
   // light of the sky, less in narrow streets; what the sunlit street throws back
   vec3 mist = uSunCol.rgb * uFog2.w * max(l.y, 0.0) * (1.0 - misty), down = beam * max(l.y, 0.0) * misty + mist * 0.6;                   // down: of the sun, on level ground
@@ -119,14 +124,17 @@ void main() {
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections
-  vec3 r = reflect(-v, n); if (s.model == MODEL_WATER) r.y = abs(r.y) + 0.004; r = normalize(mix(r, n, a)); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
+  bool wave = s.model == MODEL_WATER; vec3 r = reflect(-v, n), share = envBRDF(f0, s.rough, nv);
+  if (wave) { vec3 m = facet(n, v, s.rough, vec2(noise, hash12(gl_FragCoord.xy + mod(uMisc.x, 64.0) * 5.31))); r = reflect(-v, m); r.y = abs(r.y) + 0.004; share = F_Schlick(vec3(0.02), saturate(dot(m, v))); c *= 1.0 - share; } else r = mix(r, n, a);
+  r = normalize(r); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
   float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
   if (!toon) {
-    vec3 env = ${reflect ? 'environment(rel, dist, n, r, s.rough, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
-    c += env * envBRDF(f0, s.rough, nv) * occ;
-    if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl + sparkle * 1.6);
+    vec3 env = ${reflect ? 'environment(rel, dist, n, r, wave ? 0.10 : s.rough, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
+    float gloss = s.model == MODEL_FOLIAGE ? LEAF_GLOSS : 1.0;
+    c += env * share * occ * gloss;
+    if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl * gloss + sparkle * 1.6);
   }
-  ${lamps ? 'c += diff * lampLight(world, n) * mix(1.0, ao, 0.7);' : ''}
+  ${lamps ? 'c += lampOn(s, diff, f0, world, v, ao);' : ''}
   if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) / (1.0 + TOON_SOFT * y) + max(0.0, TOON_LEAST - y)); }      // and keeps more of its own colours than a real thing
   c += glow;
   o = vec4(c, 1.0);
