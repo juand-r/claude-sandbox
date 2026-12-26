@@ -54,11 +54,15 @@ vec4 display(Pane p, House h) {
   const float BACK = 0.4, DOOR = 0.62; float kind = hashU(h.tenant + 20u); vec2 on = p.in01 * p.size, q = on + p.dir.xy / p.dir.z * BACK; uint r; vec3 none = vec3(0.0);
   if (kind < 0.52 && (q.x > DOOR * p.size.x || on.x > DOOR * p.size.x || p.px > 0.12)) return vec4(vec3(0.22), p.px > 0.12 && on.x < DOOR * p.size.x ? 0.3 : 0.0);
   if (kind < 0.24) {                                                // dummies in clothes
-    float c = floor(q.x / 0.58), x = q.x - (c + 0.5) * 0.58, y = q.y - 0.5; r = pcg(h.tenant + p.seed + uint(int(c) + 8)); if (hashU(r) < 0.15 || y < 0.0) return vec4(vec3(0.35, 0.33, 0.30), step(y, 0.0));
-    vec3 upper = 0.06 + 0.7 * sq(hashU(r + 1u)) * mix(vec3(1.0), vec3(hashU(r + 2u), hashU(r + 3u), hashU(r + 4u)), 0.7), lower = 0.05 + 0.3 * vec3(hashU(r + 5u)); bool skirt = hashU(r + 6u) < 0.4; float side = 0.04 * (hashU(r + 7u) - 0.5); x = abs(x - side);
-    if (length(vec2(x, (y - 1.5) * 0.75)) < 0.085) return vec4(vec3(0.62, 0.58, 0.54), 1.0);
-    if (y > 0.82 && y < 1.36 && x < 0.21 - 0.10 * abs(y - 1.2) - 0.5 * max(y - 1.28, 0.0)) return vec4(upper, 1.0);
-    return y < 0.84 && (skirt ? y > 0.35 && x < 0.27 - 0.17 * y : x < 0.15 && x > 0.04 - 0.05 * y) ? vec4(skirt ? upper : lower, 1.0) : vec4(none, 0.0);
+    float c = floor(q.x / 0.62), y = q.y - 0.42; r = pcg(h.tenant + p.seed + uint(int(c) + 8)); float x = abs(q.x - (c + 0.5) * 0.62 - 0.1 * (hashU(r + 7u) - 0.5)); if (hashU(r) < 0.2 || y < 0.0) return vec4(vec3(0.35, 0.33, 0.30), step(y, 0.0));
+    vec3 upper = 0.05 + 0.4 * sq(hashU(r + 1u)) * mix(vec3(1.0), vec3(hashU(r + 2u), hashU(r + 3u), hashU(r + 4u)), 0.6), lower = 0.04 + 0.2 * vec3(hashU(r + 5u)), skin = vec3(0.50, 0.46, 0.42); bool skirt = hashU(r + 6u) < 0.45;
+    float body = y > 1.36 ? 0.19 - 1.1 * sq(y - 1.30) * 6.0 : y > 1.02 ? mix(0.115, 0.17, (y - 1.02) / 0.34) : mix(0.155, 0.115, saturate((y - 0.82) / 0.2)), turn = 1.0 - 0.55 * sq(saturate(x / 0.2));          // half its width; darker towards its sides
+    if (length(vec2(x / 0.068, (y - 1.63) / 0.105)) < 1.0) return vec4(skin * turn, 1.0);
+    if (y > 1.40 && y < 1.56 && x < 0.04) return vec4(skin * 0.7, 1.0);
+    if (y > 0.80 && y < 1.44 && x < body) return vec4(upper * turn * (y < 1.03 && y > 0.99 ? 0.5 : 1.0), 1.0);
+    if (y > 0.72 && y < 1.40 && abs(x - 0.215 + 0.03 * (y - 0.72)) < 0.034) return vec4((y < 0.8 ? skin : upper) * 0.75, 1.0);                                       // arms
+    if (y <= 0.82 && skirt && y > 0.38) return x < 0.155 + 0.10 * (0.82 - y) ? vec4(upper * turn * (0.8 + 0.2 * sin(x * 70.0)), 1.0) : vec4(none, 0.0);
+    return y <= 0.82 && abs(x - 0.075) < 0.035 + 0.045 * y ? vec4((skirt ? skin : lower) * (1.0 - 0.4 * abs(x - 0.075) / 0.07), 1.0) : vec4(none, 0.0);
   }
   if (kind < 0.52) {                                                // goods on two steps and a glass shelf
     float level = q.y < 1.12 ? 0.55 + 0.25 * step(0.5, fract(q.x * 0.9 + hashU(h.tenant + 21u))) : 1.3, wide = mix(0.13, 0.3, hashU(h.tenant + 22u)), c = floor(q.x / wide), x = abs(fract(q.x / wide) - 0.5); r = pcg(h.tenant + uint(int(c) + 64) * 7u + uint(level > 1.0));
@@ -77,7 +81,7 @@ vec4 display(Pane p, House h) {
 void pane(inout Surface s, House h, Pane p, vec3 right) {
   float r1 = hashU(p.seed + 1u), r2 = hashU(p.seed + 2u), r3 = hashU(p.seed + 3u), r4 = hashU(p.seed + 4u), type = hashU(h.seed + 32u), y = p.in01.y * p.size.y, fromTop = p.size.y - y;
   bool shop = p.what == P_SHOP, stairs = p.what == P_STAIRS, old = h.style == STYLE_ECLECTIC || h.style == STYLE_SECESSION || h.style == STYLE_BAROQUE || h.style == STYLE_PALACE || h.style == STYLE_VILLA;
-  vec3 lamp = lampIn(h, p.seed, p.what), day = uSH[0].rgb * (shop ? 0.14 : 0.045);
+  vec3 lamp = lampIn(h, p.seed, p.what), day = uSH[0].rgb * (shop ? 0.18 : 0.045);
   // ---- blinds and curtains, just behind the glass ----
   float fine = saturate(1.0 - p.px * 30.0), cover = 0.0, through = 0.5; vec3 cloth = vec3(0.7);
   if (!shop && !stairs) {
