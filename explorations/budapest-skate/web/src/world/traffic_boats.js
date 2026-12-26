@@ -124,7 +124,7 @@ export class Boats {
   }
   solid(g, b) {
     const p = g.player?.pos ?? g.cam.pos, x = b.head[0] - b.dir[0] * b.L / 2, z = b.head[2] - b.dir[1] * b.L / 2; if (Math.hypot(x - p[0], z - p[2]) > 100 + b.L / 2) { this.unbox(b); return; }
-    const top = Math.max(1.2, b.bodies[0].model.max[1] * 0.72), h = (top + 0.7) / 2; let m = b.box; if (!m) { m = b.box = { id: b.id, kind: 'boat', center: [0, 0, 0], half: [b.W / 2, h, b.L / 2], quat: null, velocity: [0, 0, 0], speed: b.speed, roof: true, was: null }; g.movers.push(m); }
+    const top = Math.max(1.2, b.bodies[0].model.max[1] * 0.72), h = (top + 0.7) / 2; let m = b.box; if (!m) { m = b.box = { id: b.id, kind: 'boat', center: [0, 0, 0], half: [b.W / 2, h, b.L / 2], quat: null, velocity: [0, 0, 0], speed: b.speed, roof: true, was: null, events: [] }; g.movers.push(m); }
     const a = b.yaw / 2, q = [0, Math.sin(a), 0, Math.cos(a)], y = b.head[1] - 0.7 + h; m.was = m.quat ? { center: [...m.center], quat: m.quat } : { center: [x, y, z], quat: q }; m.center[0] = x; m.center[1] = y; m.center[2] = z; m.quat = q; m.velocity[0] = b.dir[0] * b.speed; m.velocity[2] = b.dir[1] * b.speed;
   }
   unbox(b) { if (!b.box) return; const m = this.g.movers, i = m.indexOf(b.box); if (i >= 0) m.splice(i, 1); b.box = null; }

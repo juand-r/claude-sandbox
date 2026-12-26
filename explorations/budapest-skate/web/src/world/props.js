@@ -42,7 +42,8 @@ void main() {
   vec3 tan = abs(n.y) > 0.9987 ? vec3(1, 0, 0) : normalize(vec3(n.z, 0.0, -n.x));
   float sky = mod(b.w, 256.0) / 255.0;
   vN = turn(q, n); vT = turn(q, tan); vUv = aUv * 0.01; vMat = aMat.x; vLight = vec3(aMat.yzw) / 255.0; vLight.x *= sky;
-  vTint = vec4(mod(floor(b.z / vec3(1.0, 256.0, 65536.0)), 256.0) / 255.0, mod(floor(b.w / 256.0), 256.0)); vCode = int(b.w / 65536.0); vRel = p; vSeed = fract(dot(a.xyz + uOrigin + uCam.xyz, vec3(0.731, 0.377, 0.519))); vRow = int(D.y);
+  vec3 tint = mod(floor(b.z / vec3(1.0, 256.0, 65536.0)), 256.0) / 255.0; vTint = vec4(tint * tint, mod(floor(b.w / 256.0), 256.0));           // roots, see pack_library.py
+  vCode = int(b.w / 65536.0); vRel = p; vSeed = fract(dot(a.xyz + uOrigin + uCam.xyz, vec3(0.731, 0.377, 0.519))); vRow = int(D.y);
 #endif
 }`;
 
@@ -56,7 +57,7 @@ vec3 propGlow(Mat m, float on) { return m.texScale > 10.5 ? vCode == 0 ? vec3(0.
 ${MODEL_MAIN}`;
 
 export class Props {
-  name = 'props';
+  name = 'props'; late = true;
 
   constructor(g) { this.g = g; this.regions = new Map(); this.at = [1e9, 0, 1e9]; this.draws = { main: [], shadow: [[], [], [], []] }; this.version = 0; this.solid = null; }
 

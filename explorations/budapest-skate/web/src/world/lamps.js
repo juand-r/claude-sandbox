@@ -61,7 +61,7 @@ export class Lamps {
     this.near = gpu.texture({ format: gl.RGBA8, w: MAP * 2, h: MAP * 2 }); this.far = gpu.texture({ format: gl.RG8, w: meta.nx, h: meta.ny });
     this.dark = new Uint8Array(MAP * MAP * 4).map((_, i) => [0, 128, 128, 100][i % 4]);
     this.prog = gpu.program('lampPoints', POINT_VS, POINT_FS, { attribs: { aXz: 0, aMore: 1, aKind: 2 } });
-    g.city.listeners.push(() => { this.window = null; });          // a new region may belong into the fine map
+    g.city.onRegion(() => { this.window = null; });          // a new region may belong into the fine map
   }
 
   // Corner x, z of the grid in which the lamps are counted: pack_lamps.py takes it from pack_far.py, which writes it into far.bin.

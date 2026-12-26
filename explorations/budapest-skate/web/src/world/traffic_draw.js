@@ -49,7 +49,7 @@ void main() {
 #ifndef DEPTH_ONLY
   vNow = uVPNow * vec4(p, 1.0); vWas = uVPPrev * vec4(turn(r, was) + b.xyz + uOriginB, 1.0);
   vN = turn(q, n); vT = turn(q, tan); vUv = aUv * 0.01; vMat = aMat.x; vLight = vec3(aMat.yzw) / 255.0; vLight.x *= floor(e.y / 256.0) / 255.0;
-  vTint = vec4(mod(floor(e.x / vec3(1.0, 256.0, 65536.0)), 256.0) / 255.0, 0.0); vLamps = int(mod(e.y, 256.0)); vRel = p; vSeed = e.w; vRow = int(D.y);
+  vec3 tint = mod(floor(e.x / vec3(1.0, 256.0, 65536.0)), 256.0) / 255.0; vTint = vec4(tint * tint, 0.0); vLamps = int(mod(e.y, 256.0)); vRel = p; vSeed = e.w; vRow = int(D.y);
 #endif
 }`;
 
@@ -76,7 +76,8 @@ const POINT_FS = `${COMMON}
 flat in vec3 vC; layout(location = 0) out vec4 o;
 void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; o = vec4(vC * sq(max(0.0, 1.0 - dot(q, q))) * 1.3, 0.0); }`;
 
-const rgb = (hex) => (hex >> 16 & 255) + 256 * (hex >> 8 & 255) + 65536 * (hex & 255);
+// A colour as the shader wants it, like the tints of pipeline/pack_library.py: the root of half its light, three bytes in one number.
+const root = (v) => { v /= 255; return Math.round(255 * Math.sqrt((v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) / 2)); }, rgb = (hex) => root(hex >> 16 & 255) + 256 * root(hex >> 8 & 255) + 65536 * root(hex & 255);
 // Colours of the cars on the road, with their share: mostly white, grey, black and silver.
 const PAINTS = [[0xe8e8e6, 20], [0x8e9194, 17], [0x2a2b2d, 17], [0xb9bcbe, 13], [0x55585c, 10], [0x27406b, 7], [0x8c1f22, 6], [0x5c7fa3, 3], [0x3f5240, 2], [0xb5a88e, 2], [0x6b3f2a, 1], [0xc8641e, 1], [0xc9b12c, 1]];
 export function paint(random) { let r = random() * PAINTS.reduce((s, p) => s + p[1], 0); for (const [c, w] of PAINTS) if ((r -= w) <= 0) return rgb(c); return rgb(PAINTS[0][0]); }

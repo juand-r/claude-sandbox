@@ -111,7 +111,7 @@ vec3 lampGlow(vec3 c, float nits) { return c / max(c.r, max(c.g, c.b)) * min(nit
 // LAMP_GLOW(m): what a material of kind "light" sends out; a program with switched lamps defines its own before this text.
 export const MODEL_MAIN = `
 #ifndef LAMP_GLOW
-#define LAMP_GLOW(m) (m.c * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0))
+#define LAMP_GLOW(m) (m.c * mix(vec3(1.0), vTint.rgb * 2.0, m.tint) * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0))
 #endif
 in vec3 vN, vT; in vec2 vUv; flat in uint vMat; in vec3 vLight; flat in vec4 vTint; in vec3 vRel; flat in float vSeed;
 #ifdef MOVING

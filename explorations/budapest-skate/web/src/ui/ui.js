@@ -45,7 +45,7 @@ export class Ui {
 
   // ---- start ----
   // Called once by main.js.  The first view belongs to the wait: from the share `from` on the title counts its regions.
-  start(page, from) { this.title = new TitleView(this.g, page); this.title.wait(from).then(() => { this.streets.load(); page.open((mode) => this.begin(mode)); this.foot(page); }); }
+  start(page, from) { this.title = new TitleView(this.g, page); this.title.wait(from).then(() => { this.streets.load(); page.open((mode) => this.begin(mode)); this.foot(page); this.g.initLate(); }); }
 
   foot(page) {                                                     // what the title offers beside the two tickets
     const link = (name, label) => h('button', { type: 'button', class: 'link', onclick: () => this.open(name) }, label);

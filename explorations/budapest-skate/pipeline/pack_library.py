@@ -3,6 +3,7 @@
 A kind without a model is left out with a message; its copies are then not drawn.
     python pack_library.py
 """
+import math
 import os
 
 import numpy as np
@@ -44,7 +45,9 @@ def main():
         s = size ** 0.75
         kinds.append({"name": name, "palette": meta["palette"], "unit": meta["unit"], "size": round(size, 2), "levels": levels, "near": [round(STEP[0] * s, 1), round(STEP[1] * s, 1)], "far": far, "solid": solid,
                       "edges": [[[a[0], a[2], -a[1]], [b[0], b[2], -b[1]], kind] for a, b, kind in meta["info"].get("edges", [])]})
-    tints = [r | g << 8 | b << 16 for r, g, b in K.TINTS.values()]
+    # props.js squares these numbers and doubles them: 180 leaves the colour of the model as it is, and dark paints keep their hue in 8 bits
+    byte = lambda c: round(255 * math.sqrt((c / 255 / 12.92 if c <= 10 else ((c / 255 + 0.055) / 1.055) ** 2.4) / 2))
+    tints = [sum((180 if name == "none" else byte(c)) << 8 * i for i, c in enumerate(rgb)) for name, rgb in K.TINTS.items()]
     arrays = {"v": (np.concatenate(v), "delta"), "i": np.concatenate(f)}
     if cv:
         arrays["cv"], arrays["ci"] = (np.concatenate(cv), "delta"), np.concatenate(ci)

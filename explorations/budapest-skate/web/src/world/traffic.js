@@ -34,7 +34,7 @@ const quat = (yaw, pitch, roll) => { const a = Math.cos(yaw / 2), b = Math.sin(y
 export const busyAt = (hour) => { const h = ((hour % 24) + 24) % 24, i = Math.floor(h); return (HOURS[i] + (HOURS[(i + 1) % 24] - HOURS[i]) * (h - i)) / 100; };
 
 export class Traffic {
-  name = 'traffic'; done = false;
+  name = 'traffic'; late = true; done = false;
 
   constructor(g) { this.g = g; g.movers ??= []; this.cars = []; this.drawing = new CarDrawing(g); this.far = new FarTraffic(g); this.boats = new Boats(g); this.street = null; this.random = rng(20261); this.beams = []; this.boxes = new Map(); this.others = []; this.wait = 0; this.cost = 0; }
 
@@ -119,7 +119,7 @@ export class Traffic {
     const p = g.player?.pos ?? g.cam.pos;
     for (const c of this.cars) {
       if (Math.abs(c.x - p[0]) > SOLID || Math.abs(c.z - p[2]) > SOLID) { this.unbox(c); continue; }
-      const h = c.K.height * 0.49, q = c.now.q; let m = c.box; if (!m) { m = c.box = { id: `traffic:${c.id}`, kind: c.K.bike ? 'bicycle' : 'car', center: [0, 0, 0], half: [c.K.width / 2, h, c.K.length / 2], quat: q, velocity: [0, 0, 0], speed: 0, roof: !c.K.bike, was: null }; g.movers.push(m); }
+      const h = c.K.height * 0.49, q = c.now.q; let m = c.box; if (!m) { m = c.box = { id: `traffic:${c.id}`, kind: c.K.bike ? 'bike' : /van|minibus/.test(c.K.name) ? 'van' : 'car', center: [0, 0, 0], half: [c.K.width / 2, h, c.K.length / 2], quat: q, velocity: [0, 0, 0], speed: 0, roof: !c.K.bike, was: null, events: [] }; g.movers.push(m); }
       m.was = { center: m.was ? [...m.center] : [c.x, c.y + h, c.z], quat: m.quat }; m.center[0] = c.x; m.center[1] = c.y + h; m.center[2] = c.z; m.quat = q; m.velocity[0] = c.ux * c.v; m.velocity[1] = Math.tan(c.pitch) * c.v; m.velocity[2] = c.uz * c.v; m.speed = c.v;
     }
   }

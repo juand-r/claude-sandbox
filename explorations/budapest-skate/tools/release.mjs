@@ -35,13 +35,13 @@ const walk = (dir, rel, skip) => {
     if (e.isDirectory()) { walk(from, to, skip); continue; }
     const bytes = fs.readFileSync(from), ext = path.extname(e.name);
     if (plain) put(to, bytes);
-    else if (to.startsWith('data/') && WRAP.has(ext)) loose.push({ rel: to, bytes });
+    else if (to.startsWith('data/') && (WRAP.has(ext) || to.startsWith('data/vehicles/'))) loose.push({ rel: to, bytes });
     else if (to === 'index.html') put(to, Buffer.from(fonts(bytes.toString())));
     else if (SERVED.has(ext)) { if (to !== FORM) put(to, bytes); }
     else throw new Error(`${to}: this type is not served`);
   }
 };
-walk(WEB, '', (p) => ['data', 'studio.html', 'src/studio.js'].includes(p) || p.startsWith('src/ui/demo'));        // the studio is a tool for the makers of models, the demo one for the interface
+walk(WEB, '', (p) => ['data', 'studio.html', 'sound_room.html', 'src/studio.js'].includes(p) || p.startsWith('src/ui/demo'));        // the studio is a tool for the makers of models, the demo one for the interface
 const made = fs.readdirSync(BUILD).filter((d) => !fs.existsSync(path.join(DATA, d)));
 walk(DATA, 'data', PARTS);
 for (const d of made) walk(path.join(BUILD, d), 'data/' + d);
