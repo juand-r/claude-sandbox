@@ -13,7 +13,8 @@ FLOOR = 1.0                                                        # height of t
 
 
 def terrace(k):
-    """10 x 8 m with a stair in front, a pillar, a curved railing on the right, a wall with a gate at the back, through which the finest level draws a plinth; a flag that is not solid"""
+    """10 x 8 m with a stair in front, a pillar, a curved railing on the right, a low wall,
+    a wall with a gate at the back, through which the finest level draws a plinth; a flag that is not solid"""
     k.material("stone", "#cfc3a8")
     k.box(10, 8, FLOOR)
     for i in range(5):                                             # treads of 0.33 m; the coarse level has a ramp 0.3 m too low
@@ -31,6 +32,7 @@ def terrace(k):
         k.box(3.5, 0.4, 3, s * 3.2, 3.6, FLOOR)
     if k.lod == 0:
         k.box(2.9, 0.1, 0.8, 0, 3.6, FLOOR)
+    k.box(0.14, 3, 0.5, 2, 1.5, FLOOR)                             # a low wall, in both levels
     with k.nocollide():
         k.box(0.1, 1, 2, -1.5, 0, FLOOR)
 
@@ -62,6 +64,13 @@ def test_stair_has_all_its_treads():
     p = np.column_stack([x.ravel(), y.ravel(), FLOOR - 0.2 * i])
     assert r.carried(p, mesh, 0.01, 0.01).all() and not r.carried(p, coarse, 0.01, 0.01).any()
     assert not r.carried(p - [0, 0, 0.3], mesh, 0.01, 0.05).any()  # and the ramp is gone
+
+
+def test_low_wall_keeps_its_top():
+    """or nobody could slide along it: world/edges_find.js wants the triangles of both sides of a line"""
+    _, coarse, mesh, _ = made()
+    top = coarse[(coarse[:, :, 2] == FLOOR + 0.5).all(1)]
+    assert len(top) == 2 and all((mesh == t).all((1, 2)).any() for t in top)
 
 
 def test_what_is_not_solid_stays_free():
