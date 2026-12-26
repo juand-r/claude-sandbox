@@ -23,10 +23,10 @@ def materials(k, walk=False):
     k.material("black", **BLACK)
     k.material("edge", "#dcdedb", rough=0.5, vary=0.04)
     a = "walk_" if walk else ""
-    k.material("red", "#64130e" if walk else "#8e1a12", rough=0.25, kind="light", lit=7.0 if walk else 4.0, tex_scale=ASPECT[a + "red"])
+    k.material("red", "#4c0f0b" if walk else "#5c120c", rough=0.25, kind="light", lit=7.0 if walk else 4.0, tex_scale=ASPECT[a + "red"])
     if not walk:
-        k.material("amber", "#8a5a10", rough=0.25, kind="light", lit=0.0, tex_scale=ASPECT["amber"])
-    k.material("green", "#0b4433" if walk else "#0f6a4c", rough=0.25, kind="light", lit=0.0, tex_scale=ASPECT[a + "green"])
+        k.material("amber", "#5e3c0b", rough=0.25, kind="light", lit=0.0, tex_scale=ASPECT["amber"])
+    k.material("green", "#0a3529" if walk else "#0b4634", rough=0.25, kind="light", lit=0.0, tex_scale=ASPECT[a + "green"])
 
 
 def hood(k, r, top, low, n=8):
