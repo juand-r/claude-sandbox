@@ -18,6 +18,7 @@ import bridge_lamps
 import common
 import packlib as P
 import prop_kinds as K
+import stairs_places
 import transit_room
 from landmark_solids import Solids
 from pack_wires import Net, masts_in_use
@@ -154,9 +155,10 @@ def others(c, o, metro, mount):
     d = o["metro_door"]
     s = d[np.isin(d["kind"], [i for i, v in metro.items() if v == "stairs"]) & (d["building"] == 0)]
     way = np.where(np.isfinite(s["dir"]), s["dir"], 0)              # dir: the way down; the model leads down towards +y
-    c.add("metro_stairs", s["e"], s["n"], (way + 180) % 360)
+    e, n, way, there = stairs_places.fit(s["e"], s["n"], way)
+    c.add("metro_stairs", e[there], n[there], (way[there] + 180) % 360)
     a = np.radians(way)
-    c.add("metro_sign", s["e"] - np.sin(a) * 0.6 + np.cos(a) * 2.0, s["n"] - np.cos(a) * 0.6 - np.sin(a) * 2.0, (way + 180) % 360)
+    c.add("metro_sign", e - np.sin(a) * 0.6 + np.cos(a) * 2.0, n - np.cos(a) * 0.6 - np.sin(a) * 2.0, (way + 180) % 360)
     p = o["nameplate"]
     posts = p[np.isin(p["mount"], [i for i, v in (mount.items() if isinstance(mount, dict) else enumerate(mount)) if v == "post"])]
     c.add("sign_street_name", posts["e"], posts["n"], posts["dir"])

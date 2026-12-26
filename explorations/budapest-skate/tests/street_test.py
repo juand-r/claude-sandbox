@@ -11,6 +11,7 @@ import masts_places as M
 import packlib as P
 import prop_kinds as K
 import props_tidy as T
+import stairs_places as S
 
 CODES = {"crossing": {"kind": {0: "zebra", 1: "plain"}}}
 
@@ -60,6 +61,11 @@ assert len(c) == 2 and (c[:, 0] == [20, 24]).all(), "things that are in nobody's
 good, bad = shapely.STRtree([shapely.box(-50, -6, 50, 0)]), shapely.STRtree([shapely.box(-50, 0, 50, 10)])
 q = M.behind_kerb(np.array([[3.0, 1.0], [3.0, -1.0], [3.0, 9.0]]), good, bad, 3.5)
 assert np.allclose(q, [[3, -M.BEHIND], [3, -1], [3, 9]]), f"masts: {q}"
+floor = shapely.box(-50, -6, 50, 0)                                # the pavement of the street above
+assert S.place(0.0, -3.0, 90, floor) == (0.0, -3.0, 90), "stairs that fit have moved"
+e, n, way = S.place(0.0, -1.0, 90, floor)
+assert shapely.Polygon(S.outline(e, n, way)).difference(floor).area < 0.02 and np.hypot(e, n + 1) < 1.6, f"stairs of the metro on the road: {e}, {n}, {way}"
+assert S.place(0.0, 9.0, 90, floor) is None, "stairs far from any pavement"
 print("made-up streets: all rules hold")
 
 for a in sys.argv[1:]:                                             # packed copies: what is in them now must pass the same rules, apart from what belongs to the neighbour
