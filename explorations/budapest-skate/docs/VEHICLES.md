@@ -81,7 +81,7 @@ All trams, trolleybuses, buses, suburban trains, the cogwheel railway, the funic
 | `pipeline/pack_transit.py times` | makes `web/data/transit.bin`: the timetable of `docs/sources/transit.md` byte for byte, and altitudes every 8 m along all paths |
 | `pipeline/pack_transit.py library` | makes `web/data/vehicles/library.bin`: levels 1 and 2 of all bodies in one mesh, with their palettes, doors, displays and wheels |
 | `world/transit_decoder.js` | the decoder of `docs/sources/transit.md`, unchanged; a test compares the two texts |
-| `world/transit_worker.js` | loads and searches the timetable; answers once in a second who is within 1.6 km, and sends the next legs of each new vehicle and their paths |
+| `world/transit_worker.js` | loads and searches the timetable; answers once in a second who is within 1.6 km, and sends the legs that the game does not have yet, and their paths |
 | `world/transit_run.js` | one vehicle: its clock, its doors, and the places of its bodies on the path |
 | `world/transit_draw.js` | draws all bodies |
 | `world/transit_signs.js` | line number and destination on the displays |
@@ -95,7 +95,9 @@ All trams, trolleybuses, buses, suburban trains, the cogwheel railway, the funic
 
 **Bodies.** Each body stands with its two guides (the pivots of the bogies, or the axles of a bus) on the path, so its direction, its gradient and the swing of its ends in curves are right. The rear part of an articulated bus hangs at the joint; a module without wheels hangs between its neighbours. In a tunnel a body is hidden when both guides are inside.
 
-**Drawing.** Level 0 (with interior and passengers) up to 65 m, level 1 up to 330 m, level 2 beyond, at tier high; the distances follow the tier and the field of view. All bodies of levels 1 and 2 are one draw call. Level 0 is one call for each kind of body in view and is loaded when the first of its kind comes within 130 m. Shadows use level 1 in the two near cascades and level 2 in the third. Panes of level 0 show the glass in 22 percent of their pixels, others in each frame; the smoothing over time makes a clear pane of it. Doors open by leaving out the closed leaves; at Combino and CAF the leaves appear beside the opening. Bus wheels turn and steer up to 45 m.
+**Drawing.** Level 0 (with interior and passengers) up to 65 m, level 1 up to 330 m, level 2 beyond, at tier high; the distances follow the tier and the field of view. All bodies of levels 1 and 2 are one draw call. Level 0 is one call for each kind of body in view and is loaded when the first of its kind comes within 130 m. Shadows use level 1 in the two near cascades and level 2 in the third. Panes of level 0 show the glass in 22 percent of their pixels, others in each frame; the smoothing over time makes a clear pane of it. In the pencil part of the city a pane shows only the glass, because the pencil would draw the dots. Doors open by leaving out the closed leaves; at Combino and CAF the leaves appear beside the opening. Bus wheels turn and steer up to 45 m.
+
+**Loading.** The feature is `late` (docs/ENGINE.md): the title does not wait for it, and it does not wait for its own files. The trams appear when `transit.bin` and `library.bin` have arrived. Both have to be packed again when their sources change: `times` after a change of ground heights or decks, `library` after a change of vehicle models. If a model is newer than `library.bin`, the console says so.
 
 **Displays.** One text is written once on a canvas of 256 x 32 pixels, one pixel for each diode, with the sans-serif font of the machine, so no font is shipped. 256 texts fit in the atlas. The Combinos have yellow-green displays, as in photographs; that all others are amber is a simplification.
 
