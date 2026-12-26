@@ -3,8 +3,8 @@
     python mend_landmark.py <folder> name             reads web/data/landmarks/<name>.bin, writes <folder>/<name>.bin
 
 Runs landmarks/<name>.py with the light left out, up to the point where kit.export knows its solids (kit.solids), and puts these into a copy of the finished file: only the arrays
-cv, ci (collision mesh) and nv, ni (not solid on purpose) are new, all others stay byte for byte (container.replace).  The file must come from the script as it is now: the place and the triangles
-of the old collision mesh are compared, and a difference is an error; then the landmark has to be exported in full.
+cv, ci (collision mesh) and nv, ni (not solid on purpose) are new, all others stay byte for byte (container.replace).  The file must come from the script as it is now: the place and the corners
+of the levels are compared, and a difference is an error; then the landmark has to be exported in full.
 """
 import runpy
 import sys
@@ -24,12 +24,8 @@ from kit.site import Site  # noqa: E402
 
 write = container.write                                            # some of the scripts put their own in its place
 OUT, FROM = Path(sys.argv[1]), common.DATA / "landmarks"
-AGREE, SAME, MOVED = 0.98, 0.01, 0.1                               # share of the old collision mesh that must come from the levels of the script; metres between triangles that are the
-                                                                   # same; metres by which the ground may have moved since the export
-
-
-def _middles(v, i):
-    return v.reshape(-1, 3)[i.reshape(-1, 3).astype(np.int64)].mean(1)
+AGREE, SAME, MOVED = 0.98, 0.01, 0.1                               # share of the corners of each level of the script that the file must have; metres between corners that are the same;
+                                                                   # metres by which the ground may have moved since the export
 
 
 def _checked(name, meta, old, kits, unit, site, ground):
@@ -39,15 +35,17 @@ def _checked(name, meta, old, kits, unit, site, ground):
     off = {k: (meta["place"][k], v) for k, v in place.items() if abs(meta["place"][k] - v) > (MOVED if k == "y" else 0.0015)}
     if off:
         raise ValueError(f"{name}: the file has another place than the script: {off}")
-    if "cv" not in old:
-        return 0
-    a, b = _middles(old["cv"], old["ci"]), np.concatenate([_middles(*K.collision(k, unit)) for k in kits])
-    tree = cKDTree(b)
-    up = float(np.median(a[:, 1] - b[tree.query(a)[1], 1])) * unit
-    same = (tree.query(a - (0, up / unit, 0))[0] * unit < SAME).mean()
-    if same < AGREE or abs(up) > MOVED:
-        raise ValueError(f"{name}: only {same:.1%} of the collision mesh in the file, which stands {up:.3f} m higher, comes from the script as it is now; export it in full")
-    return round(up / unit)
+    moved = 0
+    for i, k in enumerate(kits):
+        script = K.collision(k, unit)[0].reshape(-1, 3).astype(float)
+        if len(script):
+            tree = cKDTree(old[f"v{i}"][:, :3].astype(float))
+            up = float(np.median(old[f"v{i}"][tree.query(script)[1], 1] - script[:, 1]))
+            same = (tree.query(script + (0, up, 0))[0] * unit < SAME).mean()
+            if same < AGREE or abs(up * unit) > MOVED:
+                raise ValueError(f"{name}: only {same:.1%} of the corners of level {i} of the script are in the file, which stands {up * unit:.3f} m higher; export it in full")
+            moved = up
+    return round(moved)
 
 
 def _export(name, build, e=None, n=None, front=180, ground=None, out=None, solid_level=1, ways=(), **_):
