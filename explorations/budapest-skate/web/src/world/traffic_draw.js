@@ -5,6 +5,7 @@
 // then five texels for each car: place, turn of the wheels | rotation | place in the last frame, steering | rotation then | colour, lamps + 256 * light of the sky, dive of the nose, number.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { PATTERN, QUAT, MODEL_MAIN, LAMP_GLSL } from './models.js';
+import { PLATE_GLSL } from './plates.js';
 import { FOG_LAYERS } from '../render/sky.js';
 import { hash } from '../core/math.js';
 
@@ -57,7 +58,8 @@ void main() {
 const FS = `${COMMON}${GBUFFER_OUT}
 flat in int vRow, vLamps;
 #define ROW vRow
-${PATTERN}${LAMP_GLSL}
+#define PLATE_NUMBER uint(vSeed * 97.0 + 0.5)
+${PATTERN}${PLATE_GLSL}${LAMP_GLSL}
 const float NITS[${NITS.length}] = float[](${NITS.map((n) => n.toFixed(1)).join(', ')});
 vec3 carGlow(Mat m) { int i = int(m.texScale) - ${CODE}; if (i < 0) return vec3(0.0); return (vLamps >> i & 1) == 1 ? lampGlow(m.c, NITS[i]) : vec3(0.0); }
 #define LAMP_GLOW(m) carGlow(m)

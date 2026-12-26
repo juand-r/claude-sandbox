@@ -28,6 +28,7 @@ import container
 import decks
 import packlib as P
 from pack_ground import load_part
+from landmark_solids import Solids
 from surface import Surface
 
 CELL = 0.4                                                         # metres per pixel
@@ -50,8 +51,9 @@ WEIGHT = {"supermarket": 3, "mall": 9, "restaurant": 1.3, "cafe": 1.5, "fast_foo
 NIGHT = {"pub", "bar", "restaurant", "fast_food"}
 BUSY = {"Vörösmarty tér": (60, 22), "Deák Ferenc tér": (60, 20), "Váci utca": (22, 24), "Deák Ferenc utca": (22, 16), "Szent István tér": (45, 16), "Zrínyi utca": (20, 12), "Oktogon": (60, 14), "Nyugati tér": (80, 16),
         "Széll Kálmán tér": (80, 14), "Blaha Lujza tér M": (80, 13), "Kálvin tér": (70, 12), "Fővám tér": (60, 12), "Baross tér": (90, 14), "Móricz Zsigmond körtér": (80, 12), "Kossuth Lajos tér": (80, 6), "Hősök tere": (70, 9),
-        "Szentháromság tér": (60, 10), "Tárnok utca": (22, 6), "Clark Ádám tér": (60, 6), "Széchenyi István tér": (60, 6), "Batthyány tér": (60, 7), "Liszt Ferenc tér": (40, 12), "Ráday utca": (20, 6), "Kazinczy utca": (20, 7),
+        "Szentháromság tér": (60, 10), "Tárnok utca": (22, 6), "Dísz tér": (45, 8), "Szent György tér": (60, 9), "Tóth Árpád sétány": (15, 3), "Clark Ádám tér": (60, 6), "Széchenyi István tér": (60, 6), "Batthyány tér": (60, 7), "Liszt Ferenc tér": (40, 12), "Ráday utca": (20, 6), "Kazinczy utca": (20, 7),
         "Király utca": (20, 4), "Andrássy út": (28, 4), "Erzsébet tér": (70, 8), "Ferenciek tere": (60, 12), "Jászai Mari tér": (60, 7), "Astoria M": (60, 9), "Kossuth Lajos utca": (22, 7), "Rákóczi út": (25, 5)}
+LATE = {"Erzsébet tér", "Deák Ferenc tér", "Kazinczy utca", "Király utca", "Liszt Ferenc tér", "Ráday utca"}                 # those of BUSY where the evening is the fullest time: bars, beer gardens, people who sit in the park
 # places that every visitor of the city knows, by the names on the map: metres round them, more people for each 100 m of line
 HUBS = {"Örs vezér tere": 34, "Újbuda-központ": 26, "Göncz Árpád városközpont": 26, "Határ út": 20, "Lehel tér": 20, "Corvin-negyed": 22, "Déli pályaudvar": 18, "Boráros tér": 24, "Kelenföld vasútállomás": 16, "Kőbánya-Kispest": 22, "Újpest-városkapu": 14, "Népliget": 12, "Nagyvárad tér": 16, "Flórián tér": 10}
 BASE = 2.2                                                         # people for each 100 m of a pavement without any shop or stop, at the fullest hour, in the inner town (a guess like the others)
@@ -134,14 +136,14 @@ def streets(kind="way"):
 
 
 def busy_places(ways):
-    """[(lines of a place, metres, more people)]"""
+    """[(lines of a place, metres, more people, full in the evening)]"""
     ways = [(g, t["name"]) for g, t in ways if t.get("name") in BUSY]
     middle, out = shapely.Point(1027, -64), []
     for name, (r, more) in BUSY.items():
         g = [w for w, n in ways if n == name and w.distance(middle) < TOWN]
         if not g:
             raise ValueError(f"pack_walks.py: no way called {name} on the map")
-        out.append((shapely.union_all(g), r, more))
+        out.append((shapely.union_all(g), r, more, name in LATE))
     return out
 
 
@@ -168,6 +170,11 @@ def footprints():
         c = c[c[:, 1] < HEAD]
         out.append((c[:, 0].min(), c[:, 0].max(), c[:, 2].min(), c[:, 2].max()) if len(c) else None)
     return out, [k["name"] for k in meta["kinds"]]
+
+
+@lru_cache(maxsize=1)
+def landmarks():
+    return Solids()
 
 
 class Sheet:
@@ -203,7 +210,7 @@ def around(rx, rn):
     return [(rx + i, rn + j) for j in (0, -1, 1) for i in (0, -1, 1)]
 
 
-def sheet(rx, rn):
+def sheet(rx, rn, surface):
     """The walkers' ground as a picture; which crossings were used; the ground without the crossings, with the things on it."""
     s, t, boxes = Sheet(rx, rn), things(), footprints()[0]
     view = shapely.box(s.e0, s.n0, s.e0 + s.size * CELL, s.n0 + s.size * CELL)
@@ -254,6 +261,8 @@ def sheet(rx, rn):
     m = (t["trees"][:, 0] > s.e0) & (t["trees"][:, 0] < s.e0 + s.size * CELL) & (t["trees"][:, 1] > s.n0) & (t["trees"][:, 1] < s.n0 + s.size * CELL)
     for (e, n, r), (i, j) in zip(t["trees"][m], s.px(t["trees"][m, :2])):
         cv2.circle(s.free, (int(i), int(j)), int(r / CELL * 16), 0, -1, shift=4)
+    for ring in landmarks().walls(view, surface.height):
+        s.line(ring, 0.1, s.free, 0)
     links = crossings(s, t, walk, view)
     return s, links, walk
 
@@ -399,11 +408,14 @@ def crowd(e, n, kind, room):
     i, k = t["parks"].query(pts, predicate="intersects")
     np.maximum.at(liked := np.zeros(len(e)), i, t["liked"][k])
     d += liked
-    for lines, r, more in t["busy"]:
-        d += more * np.exp(-(shapely.distance(lines, pts) / r) ** 2) * np.where(room > 1.2, 1.0, 0.5)
+    late = np.zeros(len(e), bool)
+    for lines, r, more, evening in t["busy"]:
+        far = shapely.distance(lines, pts)
+        d += more * np.exp(-(far / r) ** 2) * np.where(room > 1.2, 1.0, 0.5)
+        late |= evening & (far < r)
     park = (kind == 2) | (kind == 1) & (a < 0.4) & ~big & ~foot
     d = np.where(park, np.maximum(d, 1.2) + 0.6 * np.minimum(room, 5), d)
-    course = np.where(park & (a < 1.5), 3, np.where((b > 0.45 * a) & (a > 3.0), 4, np.where(foot | (a > 4.0), 1, np.where(big, 2, 0))))
+    course = np.where(late | (b > 0.45 * a) & (a > 3.0), 4, np.where(park & (a < 1.5), 3, np.where(foot | (a > 4.0), 1, np.where(big, 2, 0))))
     return d, course
 
 
@@ -637,11 +649,11 @@ def linked(pieces, rx, rn):
 
 
 def region(rx, rn):
-    s, links, walk = sheet(rx, rn)
     sky_file = P.PACK / "sky" / f"r_{rx}_{rn}.npz"
     with np.load(sky_file) as d:
         sky = d["sky"]
     surface = Surface(rx, rn)
+    s, links, walk = sheet(rx, rn, surface)
     lines, room = trace(s.free)
     road = np.zeros_like(s.free)                                   # which pixels lie on a crossing: 1, with lights: 2
     for line, lights in links:

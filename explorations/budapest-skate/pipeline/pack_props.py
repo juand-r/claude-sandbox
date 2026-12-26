@@ -8,6 +8,7 @@ pitch | roll << 8 (half degrees, signed), tint | sky << 8, scale (128 = 1) | fla
 import json
 import re
 import sys
+from collections import Counter
 
 import numpy as np
 import shapely
@@ -17,8 +18,13 @@ import bridge_lamps
 import common
 import packlib as P
 import prop_kinds as K
+import stairs_places
 import transit_room
-from pack_wires import masts_in_use
+from landmark_solids import Solids
+from lane_places import in_the_way
+from masts_places import onto_pavement
+from pack_wires import Net, masts_in_use
+from props_tidy import MARGIN, Tidy
 from surface import Surface
 
 GROUND_CAR = 3.8                                                   # degrees by which a car leans that stands with two wheels on the kerb
@@ -139,6 +145,9 @@ def bicycles(c, o, stand, share):
 
 def tables(c, o):
     t = o["table"]
+    t = t.copy()                                                   # guests and waiters push them about: no two stand in line exactly
+    e, n = t["e"].copy(), t["n"].copy()
+    t["e"], t["n"], t["dir"] = e + (seeded(e, n, 21) - 0.5) * 0.24, n + (seeded(e, n, 22) - 0.5) * 0.24, (t["dir"] + (seeded(e, n, 23) - 0.5) * 18) % 360
     c.add(np.where(t["seats"] > 2, K.NUMBER["table_four"], K.NUMBER["table_two"]), t["e"], t["n"], t["dir"])
     colour = o["meta"]["codes"]["table"]["color"]
     m = t[t["umbrella"] > 0]
@@ -151,9 +160,11 @@ def others(c, o, metro, mount):
     d = o["metro_door"]
     s = d[np.isin(d["kind"], [i for i, v in metro.items() if v == "stairs"]) & (d["building"] == 0)]
     way = np.where(np.isfinite(s["dir"]), s["dir"], 0)              # dir: the way down; the model leads down towards +y
-    c.add("metro_stairs", s["e"], s["n"], (way + 180) % 360)
+    e, n, way, there = stairs_places.fit(s["e"], s["n"], way)
+    c.add("metro_stairs", e[there], n[there], (way[there] + 180) % 360)
     a = np.radians(way)
-    c.add("metro_sign", s["e"] - np.sin(a) * 0.6 + np.cos(a) * 2.0, s["n"] - np.cos(a) * 0.6 - np.sin(a) * 2.0, (way + 180) % 360)
+    post = onto_pavement(np.column_stack([e - np.sin(a) * 0.6 + np.cos(a) * 2.0, n - np.cos(a) * 0.6 - np.sin(a) * 2.0]), np.full(len(e), 8.0))
+    c.add("metro_sign", post[:, 0], post[:, 1], (way + 180) % 360)
     p = o["nameplate"]
     posts = p[np.isin(p["mount"], [i for i, v in (mount.items() if isinstance(mount, dict) else enumerate(mount)) if v == "post"])]
     c.add("sign_street_name", posts["e"], posts["n"], posts["dir"])
@@ -161,9 +172,9 @@ def others(c, o, metro, mount):
 
 def masts(c):
     """Masts of trams, trolleybuses and railways: from the data of the rails, whose wires end at them (objects.pkl has other places)."""
-    o = P.load("rails.pkl")["overhead"]
-    use, tall = masts_in_use()
-    m, kinds, on_bridge, tall = o["masts"][use > 0], list(o["kinds"]), use[use > 0] == 2, tall[use > 0]
+    net = Net()
+    use, tall = masts_in_use(net)
+    m, kinds, on_bridge, tall = net.masts[use > 0], net.kinds, use[use > 0] == 2, tall[use > 0]
     kind = np.where(m["kind"] == kinds.index("trolley"), K.NUMBER["mast_trolley"], np.where(np.isin(m["kind"], [kinds.index("rail"), kinds.index("hev")]), K.NUMBER["mast_rail"], K.NUMBER["mast_tram"]))
     old = (kind == K.NUMBER["mast_tram"]) & (np.hypot(m["e"] - 900, m["n"] - 300) < 2600)                                        # the boulevards, Andrassy ut and the quays keep ornamental ones
     kind = np.where(old, K.NUMBER["mast_tram_arm"], kind)
@@ -195,12 +206,22 @@ def under_masts(c):
     return out
 
 
+def altitude(s, c):
+    """Altitudes of the feet of copies in the region of s, on bridges those of the deck."""
+    h, on = s.height(c[:, 0], c[:, 1]), np.flatnonzero(c[:, 6] > 0)
+    if len(on):
+        z = s.on_deck(c[on, 0], c[on, 1])
+        h[on] = np.where(np.isfinite(z), z, h[on])
+    return h
+
+
 def main():
     todo = P.regions()
     if len(sys.argv) > 1:
         k, n = map(int, sys.argv[1].split("/"))
         todo = todo[k::n]
-    c = transit_room.clear(collect(P.load("objects.pkl")))         # nothing stands where a tram or a bus drives
+    objects = P.load("objects.pkl")
+    c, neat = transit_room.clear(collect(objects)), Tidy(objects)  # nothing stands where a tram or a bus drives
     cut, box = taken()
     pts = shapely.points(c[:, 0], c[:, 1])
     drop = np.zeros(len(c), bool)
@@ -221,20 +242,26 @@ def main():
     crowded = under_masts(c)
     print(f"{crowded.sum()} parked cars left out because a mast stands there")
     c = c[~crowded]
+    cars = np.flatnonzero(np.char.startswith(list(K.KINDS), "car_")[c[:, 3].astype(int)] & (c[:, 6] == 0))
+    driven = cars[in_the_way(c[cars])]
+    print(f"{len(driven)} of {len(cars)} parked cars left out because the cars of the game drive there")
+    c = np.delete(c, driven, axis=0)
     rx, rn = P.region_of(c[:, 0], c[:, 1])
     out = P.part_dir("props")
-    total = 0
+    total, solids, brought, kinds = 0, Solids(), Counter(), list(K.KINDS)
     for x, y in todo:
-        m = c[(rx == x) & (rn == y)]
-        e, n, d = m[:, 0], m[:, 1], m[:, 2]
-        pp, tiles = np.zeros((0, 8), np.uint16), [[0, 0]] * 16
-        if len(m):
+        near = (c[:, 0] > x * P.REGION - MARGIN) & (c[:, 0] < (x + 1) * P.REGION + MARGIN) & (c[:, 1] > y * P.REGION - MARGIN) & (c[:, 1] < (y + 1) * P.REGION + MARGIN)
+        own = ((rx == x) & (rn == y))[near]
+        pp, tiles, m = np.zeros((0, 8), np.uint16), [[0, 0]] * 16, c[:0]
+        if own.any():
             s = Surface(x, y)
-            h = s.height(e, n)
-            on = np.flatnonzero(m[:, 6] > 0)
-            if len(on):
-                z = s.on_deck(e[on], n[on])
-                h[on] = np.where(np.isfinite(z), z, h[on])
+            q = c[near]
+            there = solids.brought(q, altitude(s, q))
+            brought.update(str(kinds[k]) for k in q[there & own, 3].astype(int))
+            m = neat.region(q[~there], own[~there], s.ground)
+        e, n, d = m[:, 0], m[:, 1], m[:, 2]
+        if len(m):
+            h = altitude(s, m)
             wheels = m[:, 7] > 0
             pitch, roll = np.zeros(len(m)), np.zeros(len(m))
             if wheels.any():
@@ -257,6 +284,8 @@ def main():
         np.savez(out / f"r_{x}_{y}.npz", pp=pp, tiles=np.array(tiles, np.int32))
         total += len(pp)
         print(f"props {x},{y}: {len(pp)}", flush=True)
+    print(f"{sum(brought.values())} things left out that a landmark brings itself or that stood in one: " + ", ".join(f"{n} {k}" for k, n in brought.most_common(20)))
+    neat.report()
     print(f"props: {total} copies in {len(todo)} regions")
 
 

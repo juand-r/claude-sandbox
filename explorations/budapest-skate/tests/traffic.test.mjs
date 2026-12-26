@@ -31,7 +31,7 @@ test('cars that meet in one street have room to pass each other', () => {
 for (const [name, x, z, yaw, busy, least] of [['Rakoczi ut at 8', 2350, 50, 66, 1, 14], ['Oktogon at 17', 1777, -801, 235, 1, 14], ['Erzsebet hid at 21', 840, 690, 242, 0.56, 5], ['Kiraly utca at 13', 1830, -548, 235, 0.72, 0.4]]) test(`${name}: cars in the street one looks along, for five minutes`, () => {
   const sim = new Sim(net, KINDS, rng(5)), crowd = new Crowd(net, sim, rng(6), (lane, s) => sim.spawn(Math.floor(sim.random() * 3), lane, s, 5)), fx = Math.sin(yaw * Math.PI / 180), fz = -Math.cos(yaw * Math.PI / 180), DT = 1 / 20;
   crowd.look([x, 0, z]); crowd.at = null; crowd.look([x, crowd.ground + 1.7, z]); crowd.wanted(140, busy); crowd.fill(1); assert.ok(crowd.seen.size < crowd.list.length * 0.75);
-  const before = (X, Z) => (X - x) * fx + (Z - z) * fz > Math.hypot(X - x, Z - z) * 0.6, open = [...crowd.seen], unseen = (X, Y, Z) => !before(X, Z) || !open.some((b) => crowd.away(b, X, Z) < 12), counts = [], popped = [];
+  const before = (X, Z, r = 0) => (X - x) * fx + (Z - z) * fz > Math.hypot(X - x, Z - z) * 0.6 - r, open = [...crowd.seen], unseen = (X, Y, Z, r = 0) => !before(X, Z, r) || !open.some((b) => crowd.away(b, X, Z) < 12 + r), counts = [], popped = [];
   const make = crowd.make; crowd.make = (lane, s) => { const c = make(lane, s); if (c && !unseen(c.x, c.y, c.z) && Math.hypot(c.x - x, c.z - z) < 290) popped.push(c.id); return c; };
   for (let f = 0; f < 300 / DT; f++) {
     sim.step(DT, f * DT); crowd.tend(DT, unseen, (c) => sim.remove(c));

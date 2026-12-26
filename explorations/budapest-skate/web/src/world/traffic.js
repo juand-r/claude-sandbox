@@ -96,7 +96,7 @@ export class Traffic {
   obstacles(g) {
     const o = this.others; o.length = 0; const feet = g.mode === 'title' ? null : g.player?.pos ?? (g.explore && !g.explore.flying ? [g.cam.pos[0], g.cam.pos[1] - EYE, g.cam.pos[2]] : null), v = g.player?.vel ?? [0, 0, 0];
     if (feet) { const me = this.me ??= { person: true, r: 0.4, id: 'player' }; me.x = feet[0]; me.y = feet[1]; me.z = feet[2]; me.vx = v[0]; me.vz = v[2]; o.push(me); this.sim.focus = me; } else this.sim.focus = null;
-    for (const t of g.transit?.list ?? []) if (t.dist < REACH + 60) for (const b of t.bodies) { const [x0, y0, z0] = b.tail, [x1, y1, z1] = b.head, n = Math.ceil(b.length / 2.4); for (let i = 0; i <= n; i++) { const f = i / n; o.push({ x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f, z: z0 + (z1 - z0) * f, vx: b.dir[0] * t.speed, vz: b.dir[2] * t.speed, r: 1.3, id: t.chain }); } }
+    for (const t of g.transit?.list ?? []) if (t.dist < REACH + 60) for (const b of t.bodies) { const [x0, y0, z0] = b.tail, [x1, y1, z1] = b.head, n = Math.ceil(b.length / 2.4); for (let i = 0; i <= n; i++) { const f = i / n; o.push({ x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f, z: z0 + (z1 - z0) * f, vx: b.dir[0] * t.speed, vz: b.dir[2] * t.speed, r: 1.3, id: t.chain, lets: t.speed < 0.3 ? t.across : 0 }); } }
     for (const m of g.movers) if (m.kind === 'person') o.push({ x: m.center[0], y: m.center[1] - m.half[1], z: m.center[2], vx: m.velocity[0], vz: m.velocity[2], r: 0.4, person: true, id: m.id });
     this.sim.others = o;
   }

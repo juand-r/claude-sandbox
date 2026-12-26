@@ -132,6 +132,9 @@ void main() {
   if (m.kind == 1) applyWindow(s, m, vUv, WINDOW_ID, px, vRel);
   else {
     applyPattern(s, m, vUv, T, B, px);
+#ifdef PLATE_NUMBER
+    if (m.pattern == 14) s.albedo = mix(s.albedo, m.c2, plateInk(vUv, PLATE_NUMBER, px));                // plates.js
+#endif
     s.albedo = mix(s.albedo, s.albedo * vTint.rgb * 2.0, m.tint);
     s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, vLight.x + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
     if (m.kind == 3) s.glow += LAMP_GLOW(m); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);

@@ -25,6 +25,7 @@ const REAL = 45;                                                  // metres roun
 const PACE = 1.5;                                                  // metres a second: who cannot reach the other side in time with this waits for the next green
 const FLASH = 7, LAMP_NEAR = 7;                                    // seconds before the end of green in which the man flashes (traffic_net.js: LIGHT_GLSL); metres from the end of a crossing to its light
 const LAWN = 1.0;                                                  // share of the places on a lawn that are taken on the best afternoon in the best park
+const DRIVEN = ['road', 'ballast', 'tram_paved', 'parking', 'water'];        // classes of the ground on which nobody stands about
 const LOVED = 14;                                                  // from how far away a trick is applauded
 
 const hash = (a, b, c = 0) => { let h = Math.imul(Math.round(a * 10) | 0, 73856093) ^ Math.imul(Math.round(b * 10) | 0, 19349663) ^ Math.imul(c + 1, 83492791); h = Math.imul(h ^ h >>> 15, 2246822519); h = Math.imul(h ^ h >>> 13, 3266489917); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -34,7 +35,7 @@ const touches = (c, x, z, more) => { const dx = x - c.x, dz = z - c.z; return Ma
 
 export class Crowd {
   constructor(g, drawing, walks) {
-    Object.assign(this, { g, drawing, walks, units: [], stays: new Map(), actors: [], ties: [], lines: null, at: [1e9, 0], turn: 0, random: rng(4711), head: new Int32Array(GRID), next: new Int32Array(1024), feet: 0, boxes: [], cheers: 0, touched: 0, rain: false });
+    Object.assign(this, { g, drawing, walks, units: [], stays: new Map(), actors: [], ties: [], lines: null, at: [1e9, 0], turn: 0, random: rng(4711), head: new Int32Array(GRID), next: new Int32Array(1024), feet: 0, boxes: [], cheers: 0, touched: 0, rain: false, wrong: new Set() });
     g.on('comboEnd', (e) => this.applaud(clamp(e.points / 4000, 0.15, 0.9))); g.on('trick', () => this.applaud(0.08));
   }
 
@@ -226,7 +227,7 @@ export class Crowd {
   settle(x, z, w, all) {
     const { g } = this, hour = g.clock.hour, found = [], limit = Math.round(this.most * STAY), warm = smooth(2, 19, w.temp) * (1 - 0.95 * smooth(0.05, 0.3, w.wet)), day = g.clock.day, skies = this.bands[0].lines.concat(this.bands[1].lines);
     const line = (px, pz, r = 30) => { let best = null, d = r; for (const l of skies) { const q = Math.hypot(l.x - px, l.z - pz); if (q < d) { d = q; best = l; } } return best; };
-    const add = (kind, px, py, pz, yaw, chance, more = {}) => { const h = hash(px, pz, day * 24 + Math.floor(hour / 2)); if (h < chance) found.push({ key: `${kind}${px.toFixed(1)},${pz.toFixed(1)}`, kind, x: px, y: py, z: pz, yaw, d: Math.hypot(px - x, pz - z), seed: Math.floor(h * 1e6 / chance), ...more }); };
+    const add = (kind, px, py, pz, yaw, chance, more = {}) => { const h = hash(px, pz, day * 24 + Math.floor(hour / 2)); const key = `${kind}${px.toFixed(1)},${pz.toFixed(1)}`; if (h < chance && !this.wrong.has(more.group ?? key)) found.push({ key, kind, x: px, y: py, z: pz, yaw, d: Math.hypot(px - x, pz - z), seed: Math.floor(h * 1e6 / chance), ...more }); };
     g.props?.around(x, z, STAY_REACH, (t) => {
       const name = t.kind.name; if (!/^(bench|table_|picnic)/.test(name)) return; const l = line(t.x, t.z); if (!l) return; const full = busy(l.course, hour) * Math.min(1, 0.25 + l.people / l.length * 6), c = Math.cos(t.yaw), s = Math.sin(t.yaw), sky = (l.region.wp[l.region.we[l.line * 6] * 5 + 3] >> 8) / 255;
       const seat = (lx, lz, turn, chance, more) => { const px = t.x + (lx * c + lz * s) * t.scale, pz = t.z + (-lx * s + lz * c) * t.scale, fx = Math.sin(turn), fz = Math.cos(turn); add('sit', px, t.y, pz, compass(fx * c + fz * s, -fx * s + fz * c), chance, { sky, ...more }); };          // turn: where he looks, 0 = the front of the thing
@@ -242,9 +243,9 @@ export class Crowd {
       }
       const l = line(t.x, t.z, 40), full = busy(l ? 2 : 0, hour) * w.share; add('wait', t.x, t.y, t.z, t.yaw, Math.min(0.9, full * t.weight * (0.35 + (l ? Math.min(1, l.people / l.length * 5) : 0)) * 2.2), { sky: l ? (l.region.wp[l.region.we[l.line * 6] * 5 + 3] >> 8) / 255 : 1 }); }
     for (const l of skies) {                                       // small groups that talk, at the side of the way
-      if (l.room < 1.25 || l.over || l.length < 3) continue; const q = hash(l.x, l.z, 5), full = l.people / l.length * busy(l.course, hour) * w.share; if (q > Math.min(0.55, full * l.length * 0.16)) continue;
+      if (l.room < 1.25 || l.over || l.kind === KIND.crossing || l.length < 3) continue; const q = hash(l.x, l.z, 5), full = l.people / l.length * busy(l.course, hour) * w.share; if (q > Math.min(0.55, full * l.length * 0.16)) continue;
       const path = new Path(this.walks, l.region, l.line, 0, l.length * 0.5), side = (q * 1e4 % 1 < 0.5 ? -1 : 1) * Math.min(path.room - 0.95, 2.6), cx = path.x - path.dz * side, cz = path.z + path.dx * side, turn = q * 1e5 % 6.28, n = q * 1e3 % 1 < 0.72 ? 2 : 3, r = n === 2 ? 0.44 : 0.56;
-      for (let i = 0; i < n; i++) { const a = turn + i * 2 * Math.PI / n + 0.25 * i; add('talk', cx + Math.sin(a) * r, path.y, cz - Math.cos(a) * r, a + Math.PI, 1, { sky: path.sky, first: i === 0 }); }
+      for (let i = 0; i < n; i++) { const a = turn + i * 2 * Math.PI / n + 0.25 * i; add('talk', cx + Math.sin(a) * r, path.y, cz - Math.cos(a) * r, a + Math.PI, 1, { sky: path.sky, first: i === 0, group: `${cx.toFixed(1)},${cz.toFixed(1)}` }); }
     }
     found.sort((a, b) => a.d - b.d); found.length = Math.min(found.length, limit); const keep = new Set(found.map((f) => f.key)); for (const [k, s] of this.stays) if (!keep.has(k)) { if (s.lead.there > 0 && this.visible(s.x, s.y, s.z)) s.gone = true; else this.stays.delete(k); }
     for (const f of found) {
@@ -265,8 +266,13 @@ export class Crowd {
     a.animate(dt, 0); this.eyes(a, s, dt);
   }
 
-  // Once, when the solid ground is there: the height of the place is that of the net or of the middle of the group.
-  settleDown(s) { const w = this.g.solid?.world, a = s.lead; if (!w?.list?.length || Math.hypot(a.x - this.at[0], a.z - this.at[1]) > 60) return; if (w.down(a.x, a.z, a.y + 0.7, this.hit ??= {}) && this.hit.surf < SURF.prop && this.hit.y - a.y > -1.3) { a.y = this.hit.y; s.set = true; } }
+  // Once, when the solid ground is there: the height of the place is that of the net or of the middle of the group.  A place on the carriageway or on the rails is given up, with the whole group.
+  settleDown(s) {
+    const { g, at, hit = this.hit = {} } = this, w = g.solid?.world, a = s.lead; if (!w?.list?.length || Math.hypot(a.x - at[0], a.z - at[1]) > 60) return;
+    if (!w.down(a.x, a.z, a.y + 0.7, hit) || hit.surf >= SURF.prop || hit.y - a.y <= -1.3) return; a.y = hit.y; s.set = true;
+    this.driven ??= new Set(DRIVEN.map((k) => g.city?.index?.ground[k])); if (hit.surf >= SURF.wall || !this.driven.has(hit.surf)) return;
+    const name = s.group ?? s.key; this.wrong.add(name); for (const o of this.stays.values()) if ((o.group ?? o.key) === name) o.gone = true;
+  }
 
   // ---- for the drawing and for others
   collect() {
