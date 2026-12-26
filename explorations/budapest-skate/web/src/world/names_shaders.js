@@ -59,7 +59,7 @@ Board boardAt(int form, int edging, vec2 p, vec2 H, vec3 ground, vec3 ink, vec3 
     float m = past(0.055 - e, px); b.c = mix(b.c, edge, m); b.tilt = outward * (smoothstep(0.012, 0.0, e) * 0.9 - smoothstep(0.022, 0.04, e) * (1.0 - smoothstep(0.048, 0.055, e)) * 0.8) * k; b.ao = 1.0 - 0.35 * smoothstep(0.075, 0.055, e) * (1.0 - m);
     b.c = mix(b.c, ink, stroke(e - 0.072, 0.007, px) * 0.8);
   } else if (form == F_AWNING) {
-    b.rough = 0.95; if (seed > 0.55) { float w = 0.16, s = abs(fract(p.x / w * 0.5) - 0.5) * 2.0 * w; b.c = mix(b.c, vec3(0.62, 0.60, 0.54), past(s - w * 0.5, px)); }
+    b.rough = 0.95; if (seed > 0.55 && p.y > ${f(VALANCE)} - H.y) { float w = 0.16, s = abs(fract(p.x / w * 0.5) - 0.5) * 2.0 * w; b.c = mix(b.c, vec3(0.62, 0.60, 0.54), past(s - w * 0.5, px)); }
     b.tilt = vec2(sin(p.x * 9.0 + seed * 40.0) * 0.10, 0.0) * k; b.c *= 0.86 + 0.2 * cloud; b.c *= 1.0 - 0.3 * stroke(p.y + H.y - 0.012, 0.012, px);
   } else if (form == F_LIGHTBOX || form == F_BLADE) {
     float m = past(0.028 - e, px); b.c = mix(b.c, edge, m); b.rough = 0.22 + 0.25 * m; b.shine = (1.0 - m) * mix(0.72, 1.0, smoothstep(0.0, 0.16, e)) * (0.88 + 0.12 * cloud); b.metal = 0.0;

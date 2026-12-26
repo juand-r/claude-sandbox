@@ -30,7 +30,7 @@ export class Names {
   async init(g) {
     const { gpu } = g, gl = gpu.gl, dir = DATA + 'names/';
     const [words, glyphs, picture] = await Promise.all([load(dir + 'words.bin'), load(dir + 'glyphs.bin'), getFile(dir + 'glyphs.webp', async (r) => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
-    this.words = words.meta.words; this.colours = words.meta.colours.map((c) => c.map(rgb)); this.text = new Letters(glyphs.meta, glyphs.arrays.glyph);
+    this.words = words.meta.words; this.check = words.meta.check; this.colours = words.meta.colours.map((c) => c.map(rgb)); this.text = new Letters(glyphs.meta, glyphs.arrays.glyph);
     const { em, reach, width: w, height: h } = glyphs.meta;
     this.sheet(gpu, picture, w, h);
     const n = glyphs.arrays.glyph.length / 7, cut = new Float32Array(n * 8), r = glyphs.arrays.glyph;                  // first row: place in the picture, second row: where it lies from the pen
@@ -60,6 +60,7 @@ export class Names {
   // ---- regions ----
   add(key, region, meta, arrays) {
     const nm = arrays.nm; if (!nm) return;
+    if (arrays.nc[0] !== this.check) throw new Error(`the signs of region ${key} belong to other words than names/words.bin: run pack_names.py and pack.py near again`);
     const r = new Uint16Array(nm.buffer, nm.byteOffset, nm.length), cells = new Map(), n = nm.length / COLUMNS, kind = new Uint8Array(16); CLASS.forEach((c, i) => { for (const f of c.form) kind[f] = i; });
     for (let i = 0; i < n; i++) {
       const o = i * COLUMNS, x = Math.floor((nm[o] * 0.02 + HALF) / CELL), z = Math.floor((nm[o + 1] * 0.02 + HALF) / CELL), k = (z + 8) * 64 + x + 8;

@@ -105,6 +105,12 @@ KINDS = {
     "other_shop": ("ÜZLET", _shop, (PLAIN, NARROW, SERIF, HEAVY), _quiet, 0.1, None, 0.05),
 }
 
+# Shop windows of the houses to which the map has no shop: words without a name, with the kind whose look they take, and shares; "": an empty board
+UNMAPPED = ((("", "vacant"), 26), (("KIADÓ", "vacant"), 12), (("FODRÁSZAT", "hairdresser"), 6), (("ÉLELMISZER", "convenience"), 6), (("CIPŐJAVÍTÁS", "repair"), 4), (("KULCSMÁSOLÁS", "repair"), 3), (("RUHAJAVÍTÁS", "laundry"), 4),
+            (("MŰKÖRÖM", "beauty"), 4), (("VIRÁG", "florist"), 3), (("AJÁNDÉK", "gift"), 4), (("HASZNÁLT RUHA", "clothes"), 4), (("INGATLANIRODA", "office"), 4), (("FÉNYMÁSOLÁS", "stationery"), 2), (("VARRODA", "laundry"), 2),
+            (("RÉGISÉG", "antiques"), 3), (("BÚTOR", "furniture"), 2), (("LÁMPA", "furniture"), 2), (("ÓRÁS – ÉKSZERÉSZ", "jewelry"), 2), (("KÉPKERETEZÉS", "antiques"), 2), (("BORKERESKEDÉS", "wine"), 2), (("PÉKSÉG", "bakery"), 2), (("DIVATÁRU", "clothes"), 4))
+EMPTY = ("grey", "steel", "white", "coal", "iron", "pale", "brown", "bottle", "blue")
+
 # Beginnings of names that have colours of their own: (colour, typeface or None, form or None)
 KNOWN = {
     "Nemzeti Dohánybolt": ("tobacco", PLAIN, PANEL), "Spar": ("market_red", HEAVY, LIGHTBOX), "Interspar": ("market_red", HEAVY, LIGHTBOX), "Lidl": ("market_blue", HEAVY, LIGHTBOX), "Aldi": ("blue", HEAVY, LIGHTBOX),

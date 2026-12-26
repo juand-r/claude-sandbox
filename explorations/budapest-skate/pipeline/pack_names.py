@@ -7,6 +7,7 @@ Array "nm", 14 words of 16 bits for each sign: x, z (2 cm from the centre of the
 rest of x | rest of z << 8 (1/256 of 2 cm), width, height (cm), form | typeface << 4 | flags << 8, word, second word, third word (numbers in words.bin, 0 = none),
 colour | seed << 8, distance of its face from the wall | depth << 8 (cm), share of the sky.
 x and z lie on the wall (signs at right angles and on posts: in the middle of the board).
+Array "nc": one number, the checksum of the words and colours that the signs were made with.
 """
 import collections
 import functools
@@ -37,6 +38,8 @@ SKIP_COST = 25.0                                                    # metres tha
 AXES_OF = 3.0                                                       # width of a shop front for each window axis
 AWNING = {"low": 2.6, "height": 0.9, "out": 1.2, "valance": 0.22, "share": 0.75}      # of the houses: as AWNING in web/src/world/facade/profiles.js
 OWN_VALANCE = 0.24                                                  # hanging strip of the awnings made here: as in names.js
+NAME_AGAIN = 5.0                                                   # metres in which the same street name does not hang twice
+SURROUND = 0.24                                                     # width of the moulding round windows and shop fronts
 FLAG_POST = (2.52, 2.17, 0.44)                                      # plates of the prop sign_street_name: heights, middle of the plate from the post
 RANGE_REACH, RANGE_GAP = 180.0, 55.0                                # metres along a block in which house numbers are looked for; largest gap between two of them
 
@@ -145,7 +148,7 @@ def words():
     for t, kind in shop_names():
         w |= {t, kind}
     w |= {G.plain(x) for x in o["nameplate"]["name"]} | {clean_number(x) for x in o["address"]["number"]} | {G.plain(x) for x in o["address"]["street"]} | set(ranges())
-    w |= {district_line(d) for d in range(1, 15) if d != 4} | {G.plain(x) for x in o["stop"]["name"]} | {R.KINDS[k][5] or "" for k in R.KINDS} | {"T"}
+    w |= {district_line(d) for d in range(1, 15) if d != 4} | {G.plain(x) for x in o["stop"]["name"]} | {R.KINDS[k][5] or "" for k in R.KINDS} | {"T"} | {x for (x, _), _ in R.UNMAPPED}
     out = {x: i for i, x in enumerate(sorted(w))}
     if out[""] != 0 or len(out) > 65535:
         raise ValueError(f"{len(out)} words do not fit into 16 bits")
@@ -289,13 +292,18 @@ class Wall:
         if not self.n:
             return u
         spans = []
-        for i in range(self.n + 1):                                 # walls between the openings
-            left = 0.0 if i == 0 else self.middle(i - 1) + self.cells[i - 1][3] * self.scale(i - 1)[0]
-            right = self.length if i == self.n else self.middle(i) - self.cells[i][3] * self.scale(i)[0]
+        for i in range(self.n + 1):                                 # walls between the openings and their mouldings
+            left = 0.0 if i == 0 else self.middle(i - 1) + self.cells[i - 1][3] * self.scale(i - 1)[0] + SURROUND
+            right = self.length if i == self.n else self.middle(i) - self.cells[i][3] * self.scale(i)[0] - SURROUND
             spans.append((left, right))
         best = min(spans, key=lambda s: (max(0.0, 2 * half + 0.1 - (s[1] - s[0])) * 6 + abs(u - np.clip(u, s[0] + half, max(s[1] - half, s[0] + half)))))
         m = (best[0] + best[1]) / 2
         return float(np.clip(np.clip(u, best[0] + half, best[1] - half) if best[1] - best[0] > 2 * half else m, lo, hi))
+
+    def stands_out(self, u, half):
+        """How far a plate between these places has to stand out of the wall: more in front of the moulding of a window."""
+        i = self.axis(u) if self.n else 0
+        return 0.085 if self.n and self.cells[i][3] and abs(u - self.middle(i)) - half < self.cells[i][3] * self.scale(i)[0] + SURROUND - 0.02 else 0.02
 
     def point(self, u, out=0.0):
         return self.a + self.t * u + self.normal * out
@@ -305,7 +313,7 @@ class Wall:
 
 class Signs:
     def __init__(self, region):
-        self.region, self.rows = region, []
+        self.region, self.rows, self.boxes = region, [], collections.defaultdict(list)
 
     def add(self, p, y, looks, w, h, form, face=0, flags=0, text="", sub="", third="", colour="white", seed=0, out=0.02, depth=0.02, sky=None):
         """p: place (e, n); looks: direction (e, n) of the face"""
@@ -318,8 +326,18 @@ class Signs:
                           form | face << 4 | flags << 8, g[text], g[sub], g[third], R.NUMBER_OF[colour] | (seed & 255) << 8, min(255, round(out * 100)) | min(255, max(1, round(depth * 100))) << 8,
                           self.region.sky_at(*q) if sky is None else sky))
 
-    def on_wall(self, wall, u, z, *a, out=0.02, **k):
-        self.add(wall.point(u), wall.house.ground + z, wall.normal, *a, out=out, **k)
+    def clear(self, wall, u, z, w, h):
+        """Height nearest to z, at or below it, where a small plate does not cover another sign of this wall."""
+        for _ in range(4):
+            hit = [b for b in self.boxes[tuple(wall.a)] if abs(b[0] - u) < (b[2] + w) / 2 + 0.02 and abs(b[1] - z) < (b[3] + h) / 2 + 0.02]
+            if not hit or z < 1.7:
+                break
+            z = min(b[1] - b[3] / 2 for b in hit) - h / 2 - 0.03
+        return z
+
+    def on_wall(self, wall, u, z, w, h, *a, out=0.02, **k):
+        self.boxes[tuple(wall.a)].append((u, z, w, h))
+        self.add(wall.point(u), wall.house.ground + z, wall.normal, w, h, *a, out=out, **k)
 
     def packed(self):
         a = np.array(self.rows, np.int64).reshape(-1, COLUMNS)
@@ -368,8 +386,10 @@ def has_awning(house, i):
 
 
 def shop_front(signs, wall, i0, i1, name, word, kind, rng, seed):
-    """Signs of a shop with the window axes i0 .. i1, which all carry the same shop piece."""
+    """Signs of a shop with the window axes i0 .. i1, which all carry the same shop piece.  -> True if an awning hangs in front of it"""
     form, face, colour, flags = look_of(None, name, kind, rng)
+    if form == R.PLATE:                                             # offices with a shop window have a plain board
+        form = R.PANEL
     piece, (kx, kz) = wall.cells[i0], wall.scale(i0)
     x0, x1, z0, z1, y = SIGNS[piece[0]]
     text, house = name or word, wall.house
@@ -386,8 +406,11 @@ def shop_front(signs, wall, i0, i1, name, word, kind, rng, seed):
                 signs.on_wall(wall, wall.middle(i), cloth - AWNING["valance"] / 2, 0.9 * wall.step - 0.1, AWNING["valance"] - 0.02, R.VALANCE, out=AWNING["out"] + 0.012, depth=0.01, text=text if i == clothed[0] or rng.random() < 0.6 else word or text, **board)
     middle, half = (wall.middle(i0) + wall.middle(i1)) / 2, (wall.middle(i1) - wall.middle(i0)) / 2 + max(-x0, x1) * kx + cover
     half = min(half, middle - 0.02, wall.length - middle - 0.02)
-    above = max(piece[4] * kz + 0.3, cloth + AWNING["height"] + 0.05 if clothed else 0)
-    if clothed or (piece[0] == "shop_arch" and form == R.LETTERS and i1 > i0):                # on the wall between the arches or awnings and the first floor
+    cloth_top = cloth + AWNING["height"] + 0.03
+    above = max(piece[4] * kz + 0.3, z1 + 0.08, cloth_top if clothed else 0)
+    if clothed and piece[0] != "shop_arch" and z1 - max(z0, cloth_top) > 0.28:
+        z0 = max(z0, cloth_top)                                     # the board of the shop looks out above the cloth
+    elif clothed or (piece[0] == "shop_arch" and form == R.LETTERS and i1 > i0):                # on the wall between the arches or awnings and the first floor
         room = wall.roof - above
         if room > 0.3 and (clothed or rng.random() < 0.8):
             h = min(room, 0.62)
@@ -396,7 +419,7 @@ def shop_front(signs, wall, i0, i1, name, word, kind, rng, seed):
         elif clothed:
             single = False
         if clothed:
-            return
+            return True
     if single:
         for i in range(i0, i1 + 1):
             t = text if i == (i0 + i1) // 2 or not word else word if (i - i0) % 2 else text
@@ -406,11 +429,33 @@ def shop_front(signs, wall, i0, i1, name, word, kind, rng, seed):
         if backed:
             signs.on_wall(wall, middle, (z0 + z1) / 2, 2 * half, z1 - z0, R.PANEL, out=y + 0.02, depth=y + 0.02, **{**board, "face": R.PLAIN})
         signs.on_wall(wall, middle, (z0 + z1) / 2, 2 * half, z1 - z0, form, out=y + 0.02 + (0.06 if backed else deep), depth=0.035 if backed else min(y + 0.02 + deep, 0.4), text=text, sub=sub, **board)
-    if rng.random() < R.KINDS[kind][6] and piece[0] in ("shop_rect", "shop_wide", "shop_shutter", "shop_wood") and not house.awning:
+    if not clothed and rng.random() < R.KINDS[kind][6] and piece[0] in ("shop_rect", "shop_wide", "shop_shutter", "shop_wood") and not house.awning:
         top = z0 - 0.03
         low = max(2.35, top - 0.8)
         if top - low > 0.28:
             signs.on_wall(wall, middle, (top + low - OWN_VALANCE) / 2, 2 * half - 0.1, top - low + OWN_VALANCE, R.AWNING, out=1.15, depth=1.15, text=text if rng.random() < 0.6 else "", **board)
+            return True
+    return bool(clothed)
+
+
+def unmapped(signs, wall, axes):
+    """Boards of shop windows that no shop of the map uses: always two axes together, as in shopAxes() of layout.js."""
+    pairs_ = collections.defaultdict(list)
+    for a in axes:
+        pairs_[a // 2].append(a)
+    for k, ab in pairs_.items():
+        rng = dice("unmapped", round(float(wall.a[0])), round(float(wall.a[1])), k)
+        word, kind = pick(rng, R.UNMAPPED)
+        seed = int(rng.integers(256))
+        if word:
+            shop_front(signs, wall, ab[0], ab[-1], "", word, kind, rng, seed)
+            continue
+        if wall.cells[ab[0]][0] == "shop_arch":                    # nothing under the arch
+            continue
+        for a in ab:                                                # an empty board in front of the coloured one of the house
+            x0, x1, z0, z1, y = SIGNS[wall.cells[a][0]]
+            kx, kz = wall.scale(a)
+            signs.on_wall(wall, wall.middle(a), (z0 + z1) / 2 * kz, (x1 - x0) * kx + 0.1, (z1 - z0) * kz + 0.1, R.PANEL, out=0.02 - y, depth=0.03, colour=R.EMPTY[int(np.random.default_rng(seed + k).integers(len(R.EMPTY)))], seed=seed)
 
 
 def plain_front(signs, wall, u, width, name, word, kind, rng, seed, taken):
@@ -471,7 +516,7 @@ def small_plate(signs, wall, u, name, word, kind, rng, seed):
     colour = pick(rng, R.KINDS[kind][3]) if R.PLATE in [f for f, _ in R.KINDS[kind][1]] else pick(rng, ("brass", "enamel_line", "steel"))
     w = 0.42 if len(name) < 30 else 0.55
     u = wall.free(u, w / 2)
-    signs.on_wall(wall, u, max(wall.bottom + 0.4, 0) + 1.62, w, w * 0.68, R.PLATE, face=pick(rng, (R.PLAIN, R.SERIF)), text=name or word, sub=word if name and word.lower() not in name.lower() else "", colour=colour, seed=seed, out=0.025, depth=0.02)
+    signs.on_wall(wall, u, max(wall.bottom + 0.4, 0) + 1.62, w, w * 0.68, R.PLATE, face=pick(rng, (R.PLAIN, R.SERIF)), text=name or word, sub=word if name and word.lower() not in name.lower() else "", colour=colour, seed=seed, out=wall.stands_out(u, w / 2) + 0.005, depth=0.02)
 
 
 def shops(signs, region, walls, mine):
@@ -487,9 +532,10 @@ def shops(signs, region, walls, mine):
             continue
         by_wall[i].append((w[1], k))
     count = collections.Counter()
-    for i, group in by_wall.items():
-        wall = Wall(region, i)
-        group.sort()
+    fronts = np.array([n in SIGNS for n in (pieces()[c][0] for c in range(max(pieces()) + 1))])
+    shown = np.flatnonzero((fronts[region.cells[:, 2:]] & (np.arange(255) < region.cells[:, :1])).any(1))
+    for i in sorted(by_wall.keys() | set(shown.tolist())):
+        wall, group = Wall(region, i), sorted(by_wall.get(i, []))
         front = [(u, k) for u, k in group if not s["plate"][k] and R.KINDS[kinds[s["kind"][k]]][1] and R.KINDS[kinds[s["kind"][k]]][1] != R._plate]
         axes = [a for a in range(wall.n) if wall.cells[a][0] in SIGNS]
         got = match([u for u, _ in front], [wall.middle(a) for a in axes])
@@ -503,15 +549,19 @@ def shops(signs, region, walls, mine):
                     if ab[1] - ab[0] + 1 < want and nxt in axes and nxt not in owner:
                         owner[nxt] = q
                         ab[side] = nxt
+        free = [a for a in axes if a not in owner]
+        unmapped(signs, wall, free)
+        count["shop window without a shop"] += len(free)
         taken = [((wall.middle(a) + wall.middle(b)) / 2, (b - a + 1) * wall.step / 2) for a, b in span.values()]
         for q, (u, k) in enumerate(front):
             kind, (name, word) = kinds[s["kind"][k]], texts[k]
             rng, seed = dice(name, round(float(s["e"][k])), round(float(s["n"][k]))), int(zlib.crc32(f"{name}{k}".encode()))
             if not name and not word:
                 continue
+            cloth = False
             if q in span:
                 a, b = span[q]
-                shop_front(signs, wall, a, b, name, word, kind, rng, seed)
+                cloth = shop_front(signs, wall, a, b, name, word, kind, rng, seed)
                 count["shop window"] += 1
                 edge = wall.pier + (a if rng.random() < 0.5 else b + 1) * wall.step
             elif plain_front(signs, wall, u, float(s["width"][k]), name, word, kind, rng, seed, taken):
@@ -521,8 +571,8 @@ def shops(signs, region, walls, mine):
                 count["sign at right angles only"] += 1
                 blade(signs, wall, u, name, word, kind, rng, seed)
                 continue
-            if rng.random() < R.KINDS[kind][4]:
-                blade(signs, wall, edge, name, word, kind, rng, seed)
+            if rng.random() < R.KINDS[kind][4] and (not cloth or kind == "pharmacy"):
+                blade(signs, wall, edge, name, word, kind, rng, seed, low=2.75 if not cloth else 3.6)
         for u, k in group:
             kind, (name, word) = kinds[s["kind"][k]], texts[k]
             if (s["plate"][k] or R.KINDS[kind][1] == R._plate) and (name or word) and R.KINDS[kind][1]:
@@ -547,7 +597,7 @@ def street_plates(signs, region, walls, wall_plates, free_plates, surface):
             continue
         rows.append((k, i, w[1]))
     house = [Wall(region, i) for _, i, _ in rows]
-    level = grounds([w.point(u, 0.7) for w, (_, _, u) in zip(house, rows)], surface)
+    level, done = grounds([w.point(u, 0.7) for w, (_, _, u) in zip(house, rows)], surface), []
     for (k, _, u), wall, y in zip(rows, house, level):
         name, d = G.plain(p["name"][k]), int(p["district"][k])
         rng = dice("plate", p["building"][k], name)
@@ -558,8 +608,12 @@ def street_plates(signs, region, walls, wall_plates, free_plates, surface):
         over = wall.openings_top(u - w / 2, u + w / 2) + 0.12
         if wall.n and abs(u - wall.middle(wall.axis(u))) < w / 2 + wall.cells[wall.axis(u)][3] and z - h / 2 < over and over + h < wall.roof + 0.1:
             z = over + h / 2                                       # no free pier: above the window
-        z = min(z, max(wall.top - 0.4, 1.9))
-        signs.on_wall(wall, u, z, w, h, R.STREET, face=R.PLATE_FACE, text=name, sub=district_line(d), third=ranges()[k], colour=colour, seed=int(rng.integers(256)), out=0.025, depth=0.015)
+        z = signs.clear(wall, u, min(z, max(wall.top - 0.4, 1.9)), w, h)
+        if any(name == other and np.hypot(*(wall.point(u) - at)) < NAME_AGAIN for other, at in done):
+            count["twice"] += 1
+            continue
+        done.append((name, wall.point(u)))
+        signs.on_wall(wall, u, z, w, h, R.STREET, face=R.PLATE_FACE, text=name, sub=district_line(d), third=ranges()[k], colour=colour, seed=int(rng.integers(256)), out=wall.stands_out(u, w / 2) + 0.005, depth=0.015)
         count["wall"] += 1
     at = collections.defaultdict(list)
     for k in free_plates:
@@ -612,8 +666,9 @@ def house_numbers(signs, region, walls, mine, surface):
         street = G.plain(a["street"][k]) if colour in ("enamel_ivory", "enamel_line") and rng.random() < 0.45 else ""
         w = max(0.17, 0.075 * len(number) + 0.07) if not street else max(0.30, 0.018 * len(street) + 0.06)
         u = wall.free(u, w / 2)
-        z = min(y - wall.house.ground + 2.2 + 0.25 * rng.random(), max(wall.top - 0.35, 1.5))
-        signs.on_wall(wall, u, z, w, 0.17 if not street else 0.21, R.NUMBER, face=R.PLATE_FACE if colour != "black" and rng.random() < 0.65 else R.NARROW, text=number, sub=street, colour=colour, seed=int(rng.integers(256)), out=0.018, depth=0.012)
+        h = 0.17 if not street else 0.21
+        z = signs.clear(wall, u, min(y - wall.house.ground + 2.2 + 0.25 * rng.random(), max(wall.top - 0.35, 1.5)), w, h)
+        signs.on_wall(wall, u, z, w, h, R.NUMBER, face=R.PLATE_FACE if colour != "black" and rng.random() < 0.65 else R.NARROW, text=number, sub=street, colour=colour, seed=int(rng.integers(256)), out=wall.stands_out(u, w / 2), depth=0.012)
     return len(rows), lost
 
 
@@ -651,10 +706,15 @@ def homes(ids):
     return np.array([homes.of.get(str(i), (99, 99)) for i in ids], int).reshape(-1, 2)
 
 
+def check():
+    """A number that changes with the words and colours: names.js compares that of a region with that of words.bin, else signs would carry wrong names without a sign of it."""
+    return zlib.crc32(json.dumps([list(words()), list(R.COLOURS.values())]).encode())
+
+
 def write_words():
     WORDS.parent.mkdir(parents=True, exist_ok=True)
     w = words()
-    size, _ = container.write(WORDS, {"words": list(w), "colours": list(R.COLOURS.values())}, {"count": np.array([len(w)], np.uint32)})
+    size, _ = container.write(WORDS, {"words": list(w), "colours": list(R.COLOURS.values()), "check": check()}, {"count": np.array([len(w)], np.uint32)})
     print(f"{WORDS}: {len(w)} words, {size / 1e3:.0f} KB")
     G.main(pairs())
 
@@ -664,7 +724,7 @@ def main():
         return write_words()
     o, walls, out = objects(), P.load("walls.pkl"), P.part_dir("names")
     (out / "fields.json").write_text(json.dumps(T.FIELDS))
-    if container.read(WORDS)[0]["words"] != list(words()):
+    if container.read(WORDS)[0]["check"] != check():
         raise RuntimeError(f"{WORDS} belongs to other objects: run  python pack_names.py words")
     todo = P.regions()
     if len(sys.argv) > 1:
@@ -682,7 +742,7 @@ def main():
         numbers, lost = house_numbers(signs, region, walls, here("address", home), surface)
         poles = stops(signs, region, here("stop", place), surface)
         a = signs.packed()
-        np.savez(out / f"r_{r[0]}_{r[1]}.npz", nm=a)
+        np.savez(out / f"r_{r[0]}_{r[1]}.npz", nm=a, nc=np.array([check()], np.uint32))
         print(f"names {r[0]},{r[1]}: {len(a)} signs, {len(container.gzip.compress(container._delta(a, True))) / 1e3 if len(a) else 0:.0f} KB; shops {dict(shop_count)}, {wild} without a wall; street names {dict(plates)}; {numbers} house numbers, {lost} without a wall; {poles} stops", flush=True)
 
 

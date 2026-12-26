@@ -23,13 +23,15 @@ FONTS = common.RAW / "fonts/names"
 OUT = common.DATA / "names"
 EM, FINE, REACH, PAD = 64, 8, 8, 7                                  # pixels of one em in the picture; how much larger glyphs are drawn first; reach of the distance and margin round a glyph in pixels
 WIDTH = 2048
-# In the order of FONT in web/src/world/names_text.js.  axes: place in a variable font; wide: stretched sideways
+WIDE = {"plate": 0.64}                                               # typefaces that are pressed together sideways, like the letters of the street name plates
+# In the order of FONT in web/src/world/names_text.js.  axes: place in a variable font
 FACES = [
     ("plain", "Archivo.ttf", {"wght": 640, "wdth": 100}), ("narrow", "Oswald.ttf", {"wght": 560}), ("serif", "PlayfairDisplay.ttf", {"wght": 700}), ("script", "Lobster.ttf", None),
-    ("heavy", "ArchivoBlack.ttf", None), ("plate", "NotoSerifDisplay.ttf", {"wght": 780, "wdth": 70}), ("deco", "Limelight.ttf", None), ("icon", "NotoEmoji.ttf", {"wght": 700}),
+    ("heavy", "ArchivoBlack.ttf", None), ("plate", "Besley.ttf", {"wght": 680}), ("deco", "Limelight.ttf", None), ("icon", "NotoEmoji.ttf", {"wght": 700}),
 ]
 LETTERS = ("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,:;!?&%+-–/()'’\"„”*#@_°|=•"
            "áéíóöőúüűÁÉÍÓÖŐÚÜŰàâäãăçèêëìïñńōřßşšžøŠŽČčŞ®")
+LETTERS += "".join(sorted({c.upper() for c in LETTERS if len(c.upper()) == 1} - set(LETTERS)))          # signs in capitals
 ICONS = {"cup": "☕", "wine": "🍷", "beer": "🍺", "scissors": "✂", "glasses": "👓", "tulip": "🌷", "croissant": "🥐", "book": "📖", "bicycle": "🚲", "tooth": "🦷", "masks": "🎭", "ring": "💍",
          "pizza": "🍕", "fork": "🍴", "paw": "🐾", "clover": "🍀", "flower": "🌸", "shoe": "👞", "cake": "🍰", "key": "🔑"}
 DRAWN = ["cross", "arrow", "back", "ornament", "dot"]                      # made below; they stand behind the icons of the typeface
@@ -105,15 +107,19 @@ def drawn(name, char):
             for hole in q.interiors:
                 pen.polygon(put(hole), fill=0)
         return field(np.asarray(im) > 127), left / EM, top / EM, x1 + x0
-    f = face(name)
-    advance = f.getlength(char) / (EM * FINE)
+    f, wide = face(name), WIDE.get(name, 1.0)
+    advance = f.getlength(char) / (EM * FINE) * wide
     x0, y0, x1, y1 = f.getbbox(char, anchor="ls")
     if x1 <= x0 or y1 <= y0:
         return None, 0, 0, advance
+    ink = Image.new("L", (x1 - x0, y1 - y0))
+    ImageDraw.Draw(ink).text((-x0, -y0), char, font=f, fill=255, anchor="ls")
+    x0, x1 = round(x0 * wide), round(x0 * wide) + max(1, round((x1 - x0) * wide))
+    ink = ink.resize((x1 - x0, y1 - y0), Image.Resampling.BILINEAR)
     left, top = int(np.floor(x0 / FINE)) - PAD, int(np.floor(y0 / FINE)) - PAD
     w, h = int(np.ceil(x1 / FINE)) + PAD - left, int(np.ceil(y1 / FINE)) + PAD - top
     im = Image.new("L", (w * FINE, h * FINE))
-    ImageDraw.Draw(im).text((-left * FINE, -top * FINE), char, font=f, fill=255, anchor="ls")
+    im.paste(ink, (x0 - left * FINE, y0 - top * FINE))
     return field(np.asarray(im) > 127), left / EM, -top / EM, advance
 
 
@@ -122,7 +128,7 @@ def kerning(name, pairs):
     f, out = face(name), {}
     one = functools.lru_cache(None)(lambda c: f.getlength(c))
     for a, b in pairs:
-        k = (f.getlength(a + b) - one(a) - one(b)) / (EM * FINE)
+        k = (f.getlength(a + b) - one(a) - one(b)) / (EM * FINE) * WIDE.get(name, 1.0)
         if abs(k) >= KERN_FROM:
             out[a + b] = round(k, 3)
     return out
@@ -181,7 +187,7 @@ def main(pairs):
             entry["kern"] = kerning(name, pairs)
             entry["chars"] = "".join(entry["chars"])
         faces.append(entry)
-    size, _ = container.write(OUT / "glyphs.bin", {"em": EM, "reach": REACH, "width": WIDTH, "height": height, "faces": faces}, {"glyph": rec})
+    size, _ = container.write(OUT / "glyphs.bin", {"em": EM, "reach": REACH, "pad": PAD, "width": WIDTH, "height": height, "faces": faces}, {"glyph": rec})
     print(f"{len(glyphs)} glyphs, picture {WIDTH} x {height}, {(OUT / 'glyphs.webp').stat().st_size / 1e3:.0f} KB, measures {size / 1e3:.0f} KB")
 
 
