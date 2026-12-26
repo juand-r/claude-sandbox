@@ -76,6 +76,7 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    the pavements within 12 m stay as they were; after four tries about 540 of 4.4 million places are left. The whole step takes about 10 minutes.
    Effect (26 December 2026, eight hilly regions, 2 m grid): paving within 4.5 m of a carriageway that lies more than 0.4 m off it 18,664 -> 13,904 m2; waves of ways over
    0.3 m 1,139 -> 1,151 of 570,679 places, over 1 m 216 -> 217; waves of pavements over 0.3 m 1,945 -> 1,952. In 40 regions drawn by lot: 2,636 -> 2,584 m2, 811 -> 814, 1,363 -> 1,372.
+   Whole city with `terrain_waves.py` (12,214,165 places on ways): over 0.15 m 19,071 -> 18,982, over 0.3 m 3,626 -> 3,632, over 1 m 456 -> 458.
    What is left lies beside walls, on stairs, and on terraces above or below the street, where the map does not say where the edge is.
 9. `strips.py` blends the strips into the grid. A strip counts fully inside its half width (and over the pavement, where it has one) and fades out over the next 3 m. Where strips overlap, the height is a mean in which
    the strip whose middle line is near counts most. So the ground has no steps. Before, only the strongest strip counted, which made steps where another one took over.
