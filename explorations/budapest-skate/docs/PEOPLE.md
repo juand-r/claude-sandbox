@@ -114,5 +114,5 @@ each kind of clothes is a draw of its own, 100 to 190 in all. With the fuller sq
 
 ```
 node --test tests/people_moves.test.mjs tests/people_crowd.test.mjs tests/people_walks.test.mjs       # the last one reads the near files of the city
-node tests/people_sheet.mjs outdir summer winter faces moves sitting lawn reactions things animals birds hats packs far       # a bare stage, no city needed
+node tests/people_sheet.mjs outdir summer winter faces moves sitting lawn reactions things animals birds hats packs bags near near_cold far       # a bare stage, no city needed
 ```
