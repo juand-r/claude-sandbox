@@ -209,7 +209,7 @@ input[type=search] { -webkit-appearance: none; appearance: none; box-sizing: bor
 /* The classes count the room in letters (dom.js, room); :where() keeps the weight of these rules as low as that of a media query. */
 .fingers .combo { bottom: calc(17rem + var(--bottom)); }                                      /* above the buttons for the thumb */
 .plate:where(.over) { top: calc(5.2rem + var(--top)); } #hud:has(.plate.over.in) .task { opacity: 0; }        /* no room for the sign beside the task: it takes its place for a moment */
-:where(.narrow) { :where(#ui:not(.fingers)) .combo { bottom: calc(8.6rem + var(--bottom)); } #ui:has(.slip) .task { opacity: 0; } #notes { max-width: min(40rem, 100vw - 21rem); top: calc(5.2rem + var(--top)); } }
+:where(.narrow) { :where(#ui:not(.fingers)) .combo { bottom: calc(8.6rem + var(--bottom)); } #ui:has(.slip) .task { opacity: 0; } #notes { max-width: min(40rem, 100vw - 24rem); top: calc(5.2rem + var(--top)); } }
 :where(.narrow.upright) { .fingers .low { bottom: auto; top: calc(12rem + var(--top)); } }                 /* the thumbs have the lower part, the dog the middle */
 :where(.tall) {
   .tl { left: calc(.8rem + var(--left)); right: calc(.8rem + var(--right)); top: calc(.8rem + var(--top)); gap: .7rem; } .dial { width: 6.8rem; height: 6.8rem; } .dial canvas { left: .5rem; top: .5rem; width: calc(100% - 1rem); height: calc(100% - 1rem); }
