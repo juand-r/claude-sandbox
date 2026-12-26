@@ -1,14 +1,14 @@
 """Castle Hill Funicular (Budavari Siklo, 1870, rebuilt 1986) and the two gates of the Castle Hill Tunnel (Adam Clark, 1853-1857).
 
-Frame: x to the north, y uphill to the west, z = 0 at 137.1 m above the sea.
+Frame: x to the north, y uphill to the west, z = 0 at 137.1 m above the sea.  The levels of the two squares and of the two gates are read from the terrain (LEVELS below).
 
 Looked up (Wikipedia): track 95 m long, rise 50.5 m, gauge 1.435 m; tunnel 350 m long, 9.5 m wide, 7.83 m high, 10.6 m high at the gates.
 From the map: tracks, side walls, footbridges, both stations and the footprint of the east gate (33 x 10.5 m).
 Measured in photographs 01, 02 and 04 (scale from the 33 m of the gate and from people): end blocks of the gate 17.7 m high, columns 11.4 m, arch 9.9 m wide and 11 m high,
 ring of rough stones 16.6 m wide; lower station 4.3 m to the eaves and 7.2 m to the tips of its glass roofs; brick walls beside the station about 9 m high.
 
-The terrain model has only 42 m between the two squares, not 50.5 m, so the track is 25.4 instead of 30 degrees steep; its lower end lies 2 m below the square and its
-upper end in the hall under the upper station, as in reality.  The west gate is a guess: no photograph of it was at hand.
+In the terrain of 26 December 2026 the squares lie 50 m apart, as in reality, and the track is 30 degrees steep; its lower end lies 2 m below the square and its
+upper end in the hall under the upper station.  The west gate is a guess: no photograph of it was at hand.
 """
 import math
 import sys
@@ -21,26 +21,30 @@ from shapely.geometry import Polygon
 from kit import arched, rect
 from kit.kit import polygon, preview
 from kit.site import Site
-from shared_palace import common_materials, frame, publish, quad, ribbon, slab, spot, stone_wall, wall
+from shared_palace import common_materials, frame, graded, publish, quad, ribbon, slab, spot, stone_wall, wall
 
 E, N, FRONT = -78.45, -14.06, 74.0
 site = Site(E, N, FRONT)
-GROUND = 137.1                                                     # metres above the sea at z = 0 (upper pavement 156.3, road before the tunnel 114.2)
+GROUND = 137.1                                                     # metres above the sea at z = 0
 SHIFT = site.altitude() - GROUND
-SQUARE, UPPER, ROAD, WEST = -22.6, 19.2, -22.9, -18.2                # lower square, upper square, road in the east gate, road in the west gate
-SLOPE = 0.4745
-Y0, Y1 = -45.3, 46.8                                                 # ends of the track
-CARS = False                                                       # the moving cars of web/src/world/transit.js take their place; True: two cars that stand still
-DECK = 4.75                                                          # footbridges above the track
 
 
 def ground(x, y):
     return float(site.ground(x, y)) + SHIFT
 
 
+# LEVELS: lower square 106.8 m, road in the east gate 107.5 m, in the west gate 113.5 m above the sea (terrain); upper square 50.2 m above the lower one (published: 50 to 50.5 m)
+SQUARE, ROAD, WEST = (round(ground(x, y), 1) for x, y in ((0.0, -62.0), (35.5, -50.0), (36.0, 312.0)))
+UPPER = SQUARE + 50.2
+Y0, YM, Y1 = -45.3, 37.4, 44.0                                       # lower end of the track, mouths in the upper wall, upper end
+SLOPE = (UPPER - 4.56 - (SQUARE - 2.0)) / (YM - Y0)
+CARS = False                                                       # the moving cars of web/src/world/transit.js take their place; True: two cars that stand still
+DECK = 4.75                                                          # footbridges above the track
+
+
 def tz(y):
     """Height of the top of the rails."""
-    return -24.6 + SLOPE * (y - Y0)
+    return SQUARE - 2.0 + SLOPE * (y - Y0)
 
 
 def left_track(y):
@@ -95,7 +99,7 @@ def materials(k):
 # ---- the track ----
 def flight(k, a, b, y0, y1, sides=True):
     """Concrete steps between the lines x = a(y) and x = b(y), a < b, parallel to the track."""
-    n = round((y1 - y0) / 0.46)
+    n = round((y1 - y0) * SLOPE / 0.21)
     if k.lod:
         with k.use("steps"):
             ribbon(k, [(b(y), y, tz(y) + 0.02) for y in (y0, y1)], [(a(y), y, tz(y) + 0.02) for y in (y0, y1)])
@@ -424,12 +428,12 @@ def upper_wall(k):
     a, b = left_wall(37.4), right_wall(37.4)
     with k.along((a - 0.8, 37.5), (b + 0.8, 37.5), 0) as L, k.use("oldbrick"):
         x = lambda t: t - a + 0.8
-        op = [rect(x(c), 14.0, 2.75, 4.35, fill="open") for c in (left_track(37.4), 0.2)]
-        k.wall(L, z - 12.5, op, z=12.5, depth=0.8)
+        op = [rect(x(c), z - 5.2, 2.75, 4.35, fill="open") for c in (left_track(37.4), 0.2)]
+        k.wall(L, 6.7, op, z=z - 6.7, depth=0.8)
     with k.use("hall"):
-        y0, y1, t = 38.0, Y1, z - 0.4
-        quad(k, [a, y0, 13.5], [a, y1, 13.5], [a, y1, t], [a, y0, t]); quad(k, [b, y1, 13.5], [b, y0, 13.5], [b, y0, t], [b, y1, t])
-        quad(k, [a, y1, 13.5], [b, y1, 13.5], [b, y1, t], [a, y1, t]); quad(k, [a, y1, t], [b, y1, t], [b, y0, t], [a, y0, t])
+        y0, y1, t, b0 = 38.0, Y1, z - 0.4, z - 5.7
+        quad(k, [a, y0, b0], [a, y1, b0], [a, y1, t], [a, y0, t]); quad(k, [b, y1, b0], [b, y0, b0], [b, y0, t], [b, y1, t])
+        quad(k, [a, y1, b0], [b, y1, b0], [b, y1, t], [a, y1, t]); quad(k, [a, y1, t], [b, y1, t], [b, y0, t], [a, y0, t])
     with k.use("concrete"):
         k.box(b - a + 2.0, 2.1, 0.3, (a + b) / 2, 38.2, z - 0.24, bottom=True)
     lattice_rail(k, (a - 0.9, 37.25), (b + 0.9, 37.25), z + 0.06, rings=False)
@@ -653,11 +657,11 @@ def zero_stone(k):
 def walls_of_the_square(k):
     """Red walls beside the lower station, dark walls beside the gate, and the strips of grass behind them."""
     foot = SQUARE - 1.8
-    top_l, top_r = -12.6, -13.4
-    stone_wall(k, [(-34.0, -42.0), (-28.0, -39.7), (left_wall(-39.6) - 0.7, -39.7)], [-14.5, top_l, top_l], foot, 0.9, mat="brick", cope="cap")
+    top_l, top_r = SQUARE + 10.0, SQUARE + 9.2
+    stone_wall(k, [(-34.0, -42.0), (-28.0, -39.7), (left_wall(-39.6) - 0.7, -39.7)], [top_l - 1.9, top_l, top_l], foot, 0.9, mat="brick", cope="cap")
     stone_wall(k, [(right_wall(-44.7) + 0.7, -44.7), (11.5, -44.7)], top_r, foot, 0.9, mat="brick", cope="cap")
-    stone_wall(k, [(11.5, -44.5), (19.4, -41.2)], [top_r, -12.2], foot, 1.2, 0.05, mat="wallstone", cope="cap")
-    stone_wall(k, [(51.6, -41.0), (66.0, -43.5)], [-13.5, -16.5], foot, 1.2, 0.05, mat="wallstone", cope="cap")
+    stone_wall(k, [(11.5, -44.5), (19.4, -41.2)], [top_r, top_r + 1.2], foot, 1.2, 0.05, mat="wallstone", cope="cap")
+    stone_wall(k, [(51.6, -41.0), (66.0, -43.5)], [top_r - 0.1, top_r - 3.1], foot, 1.2, 0.05, mat="wallstone", cope="cap")
     if k.lod < 2:
         with k.use("wallstone"):                                      # low planted beds in front of the dark wall
             k.box(6.5, 1.2, 0.8, 15.0, -45.6, SQUARE - 0.1)
@@ -665,7 +669,7 @@ def walls_of_the_square(k):
             k.box(6.1, 0.9, 1.3, 15.0, -45.6, SQUARE)
     with k.use("grass"):
         k.flat([(-28.0, -39.0), (left_wall(-39) - 0.7, -39.0), (left_wall(-34) - 0.7, -34.0), (-28.0, -34.0)], top_l - 0.75)
-        k.face([[-33.0, -41.0, -15.3], [-28.0, -39.0, top_l - 0.75], [-28.0, -34.0, top_l - 0.75], [-33.5, -35.0, -14.6]])
+        k.face([[-33.0, -41.0, top_l - 2.7], [-28.0, -39.0, top_l - 0.75], [-28.0, -34.0, top_l - 0.75], [-33.5, -35.0, top_l - 2.0]])
         k.flat([(right_wall(-44) + 0.7, -44.0), (11.5, -44.0), (18.9, -41.0), (18.9, -37.5), (right_wall(-38) + 0.7, -37.5)], top_r - 0.75)
 
 
@@ -704,14 +708,23 @@ def build(k):
 
 
 # the trough of the track, the pit at its end, and the two mouths of the tunnel are free of ground
-CUT = [[(-4.6, -45.3), (2.3, -45.3), (right_wall(37.4), 37.4), (right_wall(37.4), 46.8), (left_wall(37.4), 46.8), (left_wall(37.4), 37.4), (-5.1, -39.6), (-4.6, -39.6)],
+CUT = [[(-4.6, -45.3), (2.3, -45.3), (right_wall(37.4), 37.4), (right_wall(37.4), Y1), (left_wall(37.4), Y1), (left_wall(37.4), 37.4), (-5.1, -39.6), (-4.6, -39.6)],
        [(19.2, -42.2), (51.8, -41.8), (51.6, -30.6), (19.0, -31.0)], [(-28.0, -39.7), (-6.0, -39.7), (-6.0, -34.3), (-28.0, -34.3)], [(3.1, -44.7), (11.5, -44.7), (18.9, -41.6), (18.9, -37.8), (3.1, -37.8)],
        [(30.2, 300.8), (42.0, 300.8), (42.0, 308.6), (30.2, 308.6)]]
-PADS = [([(-28.0, -38.0), (-6.0, -38.0), (-6.0, -31.5), (-28.0, -31.5)], -13.4), ([(3.2, -43.0), (18.4, -40.5), (18.4, -36.5), (3.2, -36.5)], -14.2),
+def beside_track(x, y):
+    """Ground beside the walls of the track: never higher than the slabs on them."""
+    return min(ground(x, y), tz(y) + 3.3)
+
+
+TRACK = [(left_wall(-46) - 0.7, -46.0), (right_wall(-46) + 0.7, -46.0), (right_wall(39) + 0.7, 39.0), (left_wall(39) - 0.7, 39.0)]
+STATION = [(-25.5, 40.8), (17.5, 40.8), (17.5, 44.3), (7.0, 44.3), (7.0, 54.5), (-10.0, 54.5), (-10.0, 44.3), (-25.5, 44.3)]
+PADS = [*graded(site, GROUND, [(left_wall(-34) - 3.0, -34.0), (left_wall(-34), -34.0), (left_wall(34), 34.0), (left_wall(34) - 3.0, 34.0)], beside_track, 7.0, keep=[TRACK, [(-60, 33), (60, 33), (60, 60), (-60, 60)]], least=0.2),
+        *graded(site, GROUND, [(right_wall(-36), -36.0), (right_wall(-36) + 3.0, -36.0), (right_wall(34) + 3.0, 34.0), (right_wall(34), 34.0)], beside_track, 7.0, keep=[TRACK, [(-60, 33), (60, 33), (60, 60), (-60, 60)]], least=0.2),
+        *graded(site, GROUND, STATION, lambda x, y: UPPER, 9.0, keep=[TRACK, [(-60, 30), (60, 30), (60, 38), (-60, 38)], [(-60, 30), (-27, 30), (-27, 60), (-60, 60)], [(18, 30), (60, 30), (60, 60), (18, 60)]]),
+        ([(-28.0, -38.0), (-6.0, -38.0), (-6.0, -31.5), (-28.0, -31.5)], SQUARE + 9.2), ([(3.2, -43.0), (18.4, -40.5), (18.4, -36.5), (3.2, -36.5)], SQUARE + 8.4),
         ([(19.6, -31.2), (51.6, -31.0), (51.6, -27.5), (19.6, -27.5)], ROAD + 17.7),
-        ([(-34.0, -62.0), (15.0, -62.0), (15.0, -43.4), (11.5, -44.8), (2.4, -44.8), (2.4, -45.6), (-5.0, -45.6), (-5.0, -39.8), (-28.0, -39.8), (-34.0, -42.2)], SQUARE),
-        ([(17.5, -62.0), (62.0, -62.0), (62.0, -42.9), (52.0, -41.2), (52.0, -39.5), (19.0, -39.5), (19.0, -41.5), (17.5, -42.2)], ROAD),
-        ([(-25.5, 40.8), (7.5, 40.8), (7.5, 58.0), (-25.5, 58.0)], UPPER),    # beside it begins the pavement of the Sandor palace, 1.2 m higher
+        ([(-28.0, -48.0), (15.0, -48.0), (15.0, -43.4), (11.5, -44.8), (2.4, -44.8), (2.4, -45.6), (-5.0, -45.6), (-5.0, -39.8), (-28.0, -39.8)], SQUARE),
+        ([(17.5, -48.0), (54.0, -48.0), (52.0, -39.5), (19.0, -39.5), (19.0, -41.5), (17.5, -42.2)], ROAD),
         ([(24.0, 309.0), (49.0, 309.0), (49.0, 322.0), (24.0, 322.0)], WEST)]
 PADS += [([(x0, y - 1.7), (x1, y - 1.7), (x1, y + 1.7), (x0, y + 1.7)], tz(y) + DECK - 0.03) for y in (-8.85, 9.95) for x0, x1 in ((-10.0, -6.6), (3.6, 7.2))]
 BOX = (-50, -110, 80, 70)
@@ -724,6 +737,6 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], eval(sys.argv[3]), size=eval(sys.argv[4]) if len(sys.argv) > 4 else (480, 320), lod=int(sys.argv[5]) if len(sys.argv) > 5 else 0, night=len(sys.argv) > 6)
         raise SystemExit
-    publish("siklo_tunnel", build, E, N, FRONT, replaces=REPLACES, cut=CUT, pads=PADS,
+    publish("siklo_tunnel", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS,
            info={"name": "Castle Hill Funicular and Tunnel", "hu": "Budavári Sikló és Váralagút", "year": "1870 (funicular), 1857 (tunnel)", "architect": "Ödön Széchenyi, Henrik Wohlfahrt; Adam Clark",
                  "text": "Funicular from the Chain Bridge to the Royal Palace, beside the gate of the 350 m long tunnel under Castle Hill."})

@@ -20,26 +20,30 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, WATER, Road, bar, bars, battered, crossbeams, drape, fan, nose, scaled, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, WATER, Road, bar, bars, battered, crossbeams, drape, edge_of, meet, nose, scaled, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2046.17, -3263.12, 182.1
 site = Site(E, N, FRONT)
 DECKS = [(-12.1, -4.8), (-4.2, 3.3), (4.4, 11.7)]
 PIERS = (-197.05, -98.52, 0.0, 98.52, 197.05)
-END = 246.8
+END = 246.4
 UNDER, HEIGHT, ALT = 110.52 - WATER, 8.8, 112.3
 ZB, ZT = UNDER + 0.55, UNDER + HEIGHT - 0.35                       # axes of the lower and of the upper chord
 
 
+NAME = "Összekötő vasúti híd"                                      # of the three decks on the map
+CITY = tuple(float(np.median(edge_of(site, NAME, s, (-8.0, -0.4, 8.0)))) for s in (-1, 1))          # ends of the mapped decks
+
+
 def road_line():
     x = np.linspace(-END, END, 21)
-    return Road([(q, ALT) for q in x] + [(-END - 5, ALT), (END + 5, ALT)])
+    return Road([(q, ALT) for q in x] + [(c, ALT) for c in CITY])
 
 
-CITY = (-END - 0.5, END + 0.5)
 road = road_line()
 # The tracks run on along banks of 3 percent: the terrain lies 2.3 m lower in Buda and 0.7 m higher in Pest.
-PADS = [p for x, s in zip(CITY, (-1, 1)) for p in fan(site, [(x, -14.0), (x, 13.6)], ALT, s, slope=0.03, reach=90.0, keep=shapely.box(-400, -16, 400, 16))]
+LINES = [[(float(x), y, float(a)) for x, a in zip(road.x, road.alt)] for y in (-8.4, -0.4, 8.0)]
+PADS = [p for s in (-1, 1) for p in meet(site, NAME, LINES, s, -12.1, 11.7, x=s * END, slope=0.03, reach=90.0, keep=shapely.box(-400, -16, 400, 16))]
 
 
 def materials(k):
@@ -146,5 +150,5 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(8.0, 26.0)
-    export("southern_railway_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[[(float(x), y, float(a)) for x, a in zip(road.x, road.alt)] for y in (-8.4, -0.4, 8.0)], pads=PADS,
+    export("southern_railway_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=LINES, pads=PADS,
            info={"name": "Southern Railway Bridge", "local": "Összekötő vasúti híd", "year": 2022})

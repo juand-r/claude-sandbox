@@ -24,6 +24,7 @@ from shared_g10 import _kit                                         # noqa: E402
 from kit.kit import preview                                         # noqa: E402
 from kit.site import Site                                           # noqa: E402
 
+GROUND = 103.1                                                      # the terrain in the court (106.4 to 107 m) then meets COURT; docs/landmarks.json has the bank before the gate
 COURT = 3.3
 FOOT = -3.0                                                         # walls beside the lake begin here
 
@@ -69,7 +70,7 @@ def k_ground(x, y):
     """Height of the measured terrain in the frame of the model."""
     p = place("vajdahunyad")
     s = Site(p["e"], p["n"], p["front"])
-    return float(s.altitude() + s.ground(x, y)) - p["ground"]
+    return float(s.altitude() + s.ground(x, y)) - GROUND
 
 
 def to_ridge(k, ring, z, a, b, over=0.4, mat=None):
@@ -1277,6 +1278,8 @@ def yard(k):
 
 # ---- Baroque wing -------------------------------------------------------------------------------------------------------------------------
 EAVES, MIDDLE, BASE = 18.2, 10.6, 4.4
+WING_AT, WING_YAW = (25.95, 23.4), 227.6                             # frame B of the Baroque wing
+YARDS = [shapely.box(8.5, 17.6, 24.9, 36.4), shapely.box(-26.5, 17.6, -11.2, 36.4)]      # its two courtyards in frame B; the terrain lies up to 3 m above their floors, so the city is cut out there
 
 
 def yellow_bay(k, L, columns=False, door=False, w=2.5, statues=True, rail=True):
@@ -1624,7 +1627,7 @@ def french_corner(k):
 def baroque(k):
     """Museum of Hungarian Agriculture. Frame B: origin in the middle of the court front, which looks towards -y; the back lies at y = 48."""
     front = [(5.6, 0.0), (10.2, 4.3), (15.6, 4.5), (20.9, 2.9), (26.4, 0.9)]
-    with k.at(25.95, 23.4, 0, yaw=227.6):
+    with k.at(*WING_AT, 0, yaw=WING_YAW):
         centre_pavilion(k)
         for s in (1, -1):
             path = front if s > 0 else [(-x, y) for x, y in front[::-1]]
@@ -1640,8 +1643,8 @@ def baroque(k):
         with k.use("leadplain"):
             k.flat(deck, EAVES + 0.62)
         # two courtyards
-        for x0, x1 in ((8.5, 24.9), (-26.5, -11.2)):
-            hole = [(x0, 17.6), (x0, 36.4), (x1, 36.4), (x1, 17.6)]          # clockwise: the walls look inwards
+        for x0, y0, x1, y1 in (q.bounds for q in YARDS):
+            hole = [(x0, y0), (x0, y1), (x1, y1), (x1, y0)]          # clockwise: the walls look inwards
             for a, b in zip(hole, hole[1:] + hole[:1]):
                 with k.along(a, b) as L:
                     with k.use("yellow"):
@@ -1786,4 +1789,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("vajdahunyad", build, replaces=place("vajdahunyad")["replaces"] + ["w1344462350"])
+        export("vajdahunyad", build, ground=GROUND, replaces=place("vajdahunyad")["replaces"] + ["w1344462350"],
+               cut=[shapely.affinity.translate(shapely.affinity.rotate(q, WING_YAW, origin=(0, 0)), *WING_AT) for q in YARDS])

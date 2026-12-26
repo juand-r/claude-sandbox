@@ -1,11 +1,12 @@
 """Sandor Palace (Johann Aman, Mihaly Pollack, 1803-1806), office of the president of the republic, on Szent Gyoergy ter beside the funicular.
 
-Frame: front to the square (-y), z = 0 at 157.5 m above the sea, the pavement before the door.
+Frame: front to the square (-y), z = 0 at 160.5 m above the sea, the pavement before the door.
 From the map: footprint 47.8 x 62.6 m with a court.  Measured in photograph 01 (20.4 px a metre, scale from the front): 11 axes 3.71 m apart, porch 5.9 m high,
 upper windows 6.8 to 9.8 m, main cornice 12.2 m, gable 12.4 m wide with its tip at 16.4 m, ridge 19.5 m.  West side after photograph 05: 13 axes (2 + 3 + 3 + 3 + 2) with a door
 in the middle.  Guessed: the sides towards the river and towards the monastery, the walls of the court.
-The terrain model falls by 5 m along the front, from 161 m at the street to 156 m at the funicular; in the photographs the front is level.  157.5 m lies between the level of the
-station (156.3 m) and that of the gate of the castle (157.4 m); pads bring the street beside the palace down to it.
+The terrain of 26 December 2026 falls by 5 m along the front, from 161.6 m at the street to 156.4 m at the funicular; in the photographs the front is level.  160.5 m is a compromise: the door
+of the west side then lies at the height of the street (163.3 m), and before the front the pavement falls gently towards the station (157.3 m).  Streets keep the terrain; small pads (graded)
+lead from them to the walls.
 """
 import math
 import sys
@@ -18,20 +19,31 @@ from shapely.geometry import Polygon
 from kit import rect
 from kit.kit import preview
 from kit.site import Site
-from shared_palace import common_materials, frame, hood, lattice, publish, quad, slab, spot, wall
+from shared_palace import common_materials, frame, graded, hood, lattice, publish, quad, slab, spot, wall
 
 E, N, FRONT = -160.58, 7.64, 154.6
 site = Site(E, N, FRONT)
-GROUND = 157.5
+GROUND = 160.5
 SHIFT = site.altitude() - GROUND
 OUT = [(-22.3, -30.2), (20.3, -30.3), (24.0, 23.8), (24.8, 30.1), (-22.1, 32.2), (-23.0, 5.3)]
 COURTYARD = [(-5.7, 21.1), (7.2, 20.4), (5.6, -10.8), (3.5, -12.9), (-4.7, -12.5), (-7.2, -9.6)]
 CORNICE = 12.2
+BASE = -3.4                                                         # foot of the front, below the lowest pavement
 C, STEP = -0.95, 3.71                                                # middle axis of the front, distance of the axes
 
 
 def ground(x, y):
     return float(site.ground(x, y)) + SHIFT
+
+
+def before_front(x, y):
+    """Pavement before the front: level at the door, falling towards the funicular on the right."""
+    return float(np.interp(x, (4.0, 21.0), (0.0, -2.0)))
+
+
+def beside_west(y):
+    """Pavement along the west side: it climbs with the street, 2.0 m at the door in the middle."""
+    return float(np.interp(y, (-31.0, 32.0), (0.4, 3.5)))
 
 
 def materials(k):
@@ -98,7 +110,7 @@ def front(k):
         with k.at(0, D):
             low = [rect(x, 1.6, 1.35, 2.5) for i, x in enumerate(ax) if i != 5] + [rect(x, 0.35, 1.0, 0.6) for i, x in enumerate(ax) if i != 5]
             with k.use("plaster"):
-                wall(k, L, 7.0, low + [rect(ax[5], 0.05, 3.1, 4.5, fill="door")], z=-1.5, depth=0.25, glass="panes", door="greydoor")
+                wall(k, L, 5.5 - BASE, low + [rect(ax[5], 0.05, 3.1, 4.5, fill="door")], z=BASE, depth=0.25, glass="panes", door="greydoor")
             if k.lod == 0:                                            # raised panels of the two wings of the door
                 with k.at(0, 0.25), k.use("greydoor"):
                     for s in (-1, 1):
@@ -110,16 +122,17 @@ def front(k):
                 shutters(k, *[(w[0].bounds[0] + w[0].bounds[2]) / 2, 1.6, 1.35, 2.5])
                 frame(k, w, 0.1, 0.04, "carved", edge=False)
             with k.use("limestone"):
-                slab(k, L / 2, -1.5, L, 0.1, 2.3) if k.lod < 2 else None
+                slab(k, L / 2, BASE, L, 0.1, 0.8 - BASE) if k.lod < 2 else None
         with k.use("plaster"):
             wall(k, L, CORNICE - 5.6, ups, z=5.6, depth=0.25, glass="panes")
         # porch: stone ends, pillars beside the door, eight Doric columns, long balcony
         with k.use("limestone"):
             for x0, x1 in ((0.0, 2.35), (L - 2.35, L)):
                 m = (x0 + x1) / 2
-                k.box(x1 - x0, D + 0.5, 6.1, m, (D - 0.5) / 2 + 0.0, -1.5)
+                k.box(x1 - x0, D + 0.5, 4.6 - BASE, m, (D - 0.5) / 2, BASE)
             for i in (-1, 1):
-                k.box(0.95, D + 0.5, 6.1, ax[5] + i * 2.1, (D - 0.5) / 2, -1.5)
+                k.box(0.95, D + 0.5, 4.6 - BASE, ax[5] + i * 2.1, (D - 0.5) / 2, BASE)
+            k.box(L + 0.3, D + 0.7, 0.02 - BASE, L / 2, (D - 0.7) / 2, BASE)       # level floor of the porch, on the right a ledge over the falling pavement
             for i in range(1, 5):
                 for s in (-1, 1):
                     x = ax[5] + s * (STEP * (i + 0.5))
@@ -243,18 +256,18 @@ def west(k):
                         lattice(k, a, b, 6.15, 0.95)
                     if k.lod == 0:
                         flag(k, (x - 0.4, -1.9, 7.1), (x - 0.8, -3.3, 9.1), 1.0, ("greenpaint", "white", "red"), 1.5)
-                        guard_box(k, x - 6.3, -1.6, 1.75); guard_box(k, x + 6.3, -1.6, 1.75)
+                        guard_box(k, x - 6.3, -1.6, beside_west(1.6 + 6.3)); guard_box(k, x + 6.3, -1.6, beside_west(1.6 - 6.3))
         done += L
     k.lamp(-24.4, 1.0, 5.0, 8)
 
 
-def plain_side(k, pts, n, low_z):
+def plain_side(k, pts, n, low_z, low_sill=3.9):
     """Side that no photograph shows: two rows of windows in the rhythm of the street side."""
     for (p, q), m in zip(zip(pts[:-1], pts[1:]), n):
         with k.along(p, q) as L:
             xs = [L * (i + 0.5) / m for i in range(m)]
             ups = [rect(x, 6.8, 1.25, 2.7) for x in xs]
-            low = [rect(x, 3.9, 1.25, 1.6) for x in xs]
+            low = [rect(x, low_sill, 1.25, 5.5 - low_sill) for x in xs]
             foot = min(ground(*p), ground(*q), 0) + low_z
             with k.use("plaster"):
                 wall(k, L, CORNICE - foot, ups + low, z=foot, depth=0.22, glass="panes")
@@ -348,10 +361,10 @@ def square(k):
         xs = [C + (i + 0.5) * 2.9 for i in range(-7, 7)]
         for i, x in enumerate(xs):
             with k.use("carved"):
-                k.lathe([(0.2, -0.1), (0.2, 0.45), (0.12, 0.6), (0, 0.66)], 8, x, -36.0)
+                k.lathe([(0.2, -0.1), (0.2, 0.45), (0.12, 0.6), (0, 0.66)], 8, x, -36.0, before_front(x, -36.0))
             if i and i != 7:
                 with k.use("iron"), k.nocollide():
-                    k.cable((xs[i - 1], -36.0, 0.45), (x, -36.0, 0.45), 0.16, 0.02, 6, 4)
+                    k.cable((xs[i - 1], -36.0, before_front(xs[i - 1], -36.0) + 0.45), (x, -36.0, before_front(x, -36.0) + 0.45), 0.16, 0.02, 6, 4)
     with k.use("setts"):
         k.box(3.4, 1.0, 0.15, C, -31.2, 0.0)
 
@@ -368,18 +381,18 @@ def build(k):
     materials(k)
     front(k); west(k)
     plain_side(k, [(20.3, -30.3), (24.0, 23.8), (24.8, 30.1)], (13, 1), -2.0)
-    plain_side(k, [(24.8, 30.1), (-22.1, 32.2)], (11,), -1.6)
+    plain_side(k, [(24.8, 30.1), (-22.1, 32.2)], (11,), -1.6, 4.5)           # the lane behind the palace lies 3.9 m above the front
     crown(k, [(-22.3, -30.2), (20.3, -30.3), (24.0, 23.8), (24.8, 30.1), (-22.1, 32.2), (-23.0, 5.3)], closed=True)
     court(k); roof(k); square(k); lights(k)
 
 
 CUT = [COURTYARD]
-# the street beside the palace: 157.7 m at the front corner to 160.9 m at the back, and 1.3 m higher on its other side; laid in small level pieces
-WALL_LINE, FAR_LINE = (0.2, 3.4), (1.5, 4.7)
-PADS = [([(-21.0, 31.0), (26.0, 29.0), (26.0, 34.5), (-21.0, 36.5)], 3.0), ([(23.0, -8.0), (33.0, -8.0), (34.0, 28.0), (24.0, 28.0)], 1.0)]
-PADS += [([(x0, y), (x1, y), (x1, y + 4.0), (x0, y + 4.0)], round(a + (b - a) * (y + 32.0) / 64.0, 2)) for y in range(-34, 34, 4) for x0, x1, a, b in ((-35.0, -29.0, *FAR_LINE), (-29.0, -21.5, *WALL_LINE))]
-PADS += [([(-37.0, -46.0), (-29.0, -46.0), (-29.0, -34.0), (-37.0, -34.0)], 1.0), ([(-29.0, -46.0), (-22.4, -46.0), (-22.4, -34.0), (-29.0, -34.0)], 0.4),
-         ([(1.0, -37.0), (22.0, -38.5), (22.0, -36.0), (1.0, -35.5)], -0.45), ([(-22.4, -46.0), (0.0, -46.0), (0.0, -35.0), (21.0, -33.0), (21.0, -29.5), (-22.4, -29.5)], 0.0)]
+STREET = [(-25.6, -80), (-60, -80), (-60, 60), (-25.6, 60)]              # Szent Gyorgy ter west of the palace, and the lane behind it: they keep the terrain
+EAST = [(22.0, -60), (60, -60), (60, 40), (24.8, 30)]                    # the garden below the east side and the steps down to it keep the terrain too
+STATION = [(7.0, -60.0), (30.0, -60.0), (30.0, -41.5), (7.0, -41.5)]     # belongs to siklo_tunnel.py
+LANE = [(-60, 32.4), (60, 30.5), (60, 60), (-60, 60)]
+PADS = [*graded(site, GROUND, [(-25.4, -31.0), (-21.8, -31.0), (-21.8, 32.0), (-25.4, 32.0)], lambda x, y: beside_west(y), 1.0, keep=[OUT, STREET, LANE]),
+        *graded(site, GROUND, [(-22.4, -36.5), (22.0, -36.5), (22.0, -29.0), (-22.4, -29.0)], before_front, 9.0, keep=[OUT, STREET, EAST, STATION])]
 BOX = (-60, -70, 60, 60)
 REPLACES = ["r165910"]
 

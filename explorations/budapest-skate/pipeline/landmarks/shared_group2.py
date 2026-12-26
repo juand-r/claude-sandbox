@@ -86,7 +86,7 @@ UNDER_ROAD = 2.8
 PAD_SLOPE = 3.0                                                    # metres in which the ground beside a pad returns to the terrain (packlib.Terrain.SLOPE)
 
 
-def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=(), signs=(-1, 1), under=None, side=1.0):
+def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=(), signs=(-1, 1), under=None, side=1.0, hold=True):
     """Pads for export(pads=...) that lead the ground of the city to the end of a deck, up or down, so that streets, tracks and paths run on without a wall or a step.
 
     end: the edge of the deck [(x, y), (x, y)] in the frame of `place`, alt: its altitude, out: +1 or -1, the side of x on which the city lies. The ground changes only where it
@@ -94,7 +94,8 @@ def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=
     narrowest, therefore give an even slope. The ways under the bridge (terrain_strips.pkl) keep their height, except straight behind the deck, where the abutment stands between
     them and the fan. keep: polygon to which the change is limited; skip: ids of ways that count as part of the approach;
     signs: -1 to fill up, 1 to cut down. Where the terrain reaches up into the deck, a last pad holds it down behind the edge: at the altitude `under`, else 1.2 m below the end.
-    side: the slope to the left and right of the end is steeper by this factor, so that the fan does not reach the streets beside the bridge."""
+    side: the slope to the left and right of the end is steeper by this factor, so that the fan does not reach the streets beside the bridge.
+    hold: write that last pad; meet() makes its own."""
     wide = lambda g, f: shapely.affinity.scale(g, 1, f, origin=(0, 0))
     seg = shapely.LineString(end)
     x0, y0, x1, y1 = seg.buffer(reach).bounds
@@ -123,7 +124,7 @@ def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=
     pads.sort(key=lambda q: -q[1])
     q, u = (v.ravel() for v in np.meshgrid(np.arange(0, 7.0), np.linspace(0, 1, 30)))
     near = np.add.outer(1 - u, [0, 0]) * end[0] + u[:, None] * end[1] - np.column_stack([out * q, 0 * q])                  # points of the deck up to 6 m from its end
-    if place.altitude() + _ground(place, *near.T).max() > alt - 0.3:
+    if hold and place.altitude() + _ground(place, *near.T).max() > alt - 0.3:
         a, b = (np.array(p) - [out * 3.1, 0] for p in end)
         cuts = np.linspace(0, 1, 2 if under is not None else round(math.dist(a, b) / 3) + 1)[:, None]
         for p, r in zip((a + (b - a) * cuts)[:-1], (a + (b - a) * cuts)[1:]):                # slices of 3 m, for this pad must not lift what already lies lower
@@ -131,6 +132,304 @@ def fan(place, end, alt, out, slope=0.07, reach=80.0, cell=1.5, keep=None, skip=
             floor = place.altitude() + _ground(place, *np.array(low.segmentize(0.7).exterior.coords).T).min()
             pads.append((low, -1, (min(alt - 1.2, floor) if under is None else under) - WATER))
     return [([tuple(map(float, _world(place, *c))) for c in p.exterior.coords[:-1]], float(z)) for p, _, z in pads]
+
+
+def ramp(place, x0, alt0, slope0, x1, ys=(0.0,), straight=9.0, step=4.0, steepest=0.055, alt1=None):
+    """Points (x, altitude) of a road from x0 to the mapped end of the deck at x1, where it arrives with the height and the slope of the bare ground (its middle value at the
+    places ys across). slope0: slope at x0, positive = rising outwards. The last `straight` metres are even, for the ground step samples a deck every 8 m. alt1: a given altitude
+    of the end instead of that of the ground, for ends that meet() leads down by a fan."""
+    sign = 1 if x1 > x0 else -1
+    g = lambda d: float(np.median(place.altitude() + _ground(place, np.full(len(ys), x1 + sign * d), np.asarray(ys, float))))
+    end = g(0.3) if alt1 is None else alt1
+    slope1 = float(np.clip((g(8.0) - g(0.3)) / 7.7, -steepest, steepest)) if alt1 is None else -steepest if g(8.0) < end - 0.5 else 0.0
+    b, zb = abs(x1 - x0) - straight, end - straight * slope1
+    t = np.linspace(0, 1, max(2, round(b / step)) + 1)[1:]
+    z = (2 * t**3 - 3 * t**2 + 1) * alt0 + (t**3 - 2 * t**2 + t) * b * slope0 + (3 * t**2 - 2 * t**3) * zb + (t**3 - t**2) * b * slope1
+    return [(float(x0 + sign * b * u), float(a)) for u, a in zip(t, z)] + [(float(x1), end)]
+
+
+@lru_cache(maxsize=None)
+def deck_outline(place, name):
+    """Outline of the decks of that name on the map near the place, in the frame of `place`."""
+    from kit.site import _decks
+    site = place.site if isinstance(place, Turned) else place
+    g = shapely.make_valid(shapely.union_all([d["outline"] for d in _decks() if d["name"] == name and d["outline"].distance(shapely.Point(*site.o)) < 900]))
+    if isinstance(place, Turned):
+        return shapely.transform(site.local(g), lambda p: np.column_stack([(p - place.o) @ place.u, (p - place.o) @ place.v]))
+    return site.local(g)
+
+
+def edge_of(place, name, out, ys, x=None, room=14.0):
+    """x of the outermost point of the mapped deck at each y, on its side `out`. x: look only within `room` metres of this place, and only at the piece of the deck that reaches it."""
+    o, at = deck_outline(place, name), []
+    x0, _, x1, _ = o.bounds
+    if x is not None:
+        x0, x1 = x - room, x + room
+    for y in ys:
+        cut = [c for c in (shapely.get_coordinates(p) for p in shapely.get_parts(shapely.intersection(o, shapely.LineString([(x0 - 1, y), (x1 + 1, y)])))) if len(c) > 1]
+        if x is not None and cut:                                  # the piece that ends nearest to x
+            cut = [min(cut, key=lambda c: abs((c[:, 0].max() if out > 0 else c[:, 0].min()) - x))]
+        c = np.concatenate(cut) if cut else np.zeros((0, 2))
+        at.append(np.nan if not len(c) else c[:, 0].max() if out > 0 else c[:, 0].min())
+    at = np.array(at)
+    if np.isnan(at).all():
+        raise ValueError(f"{name}: no deck between y = {min(ys)} and {max(ys)}")
+    ok = ~np.isnan(at)
+    return np.interp(ys, np.asarray(ys)[ok], at[ok])
+
+
+SILL = 0.6                                                         # metres of level ground in front of a deck
+
+
+def meet(place, name, lines, out, y0, y1, x=None, under=None, back=40.0, **how):
+    """Pads that bring the ground exactly to the mapped edge of a deck between y0 and y1 on the side `out` of x: a fan() where the two differ, pads that hold the ground down behind
+    the edge, where it would come through the deck, and last a sill along the edge at the altitude of the deck, so that nothing is left to step over.
+    name: of the deck on the map; lines: all lines for export(deck=...); x: rough place of the edge if the deck is not cut off straight; how: for fan().
+
+    The fans of the first version began at the end of the model, 0.2 to 2 m farther out than the edge on the map. The ground between the two hung 1.3 m under the road."""
+    L = [_extended(l) for l in lines]
+    def deck(px, py):
+        q = np.column_stack([np.asarray(px, float).ravel(), np.asarray(py, float).ravel()])
+        q = place.o + q[:, :1] * place.u + q[:, 1:] * place.v if isinstance(place, Turned) else q
+        return _on_grid(place.site if isinstance(place, Turned) else place, L, q)
+    ground = lambda px, py: place.altitude() + _ground(place, np.asarray(px, float), np.asarray(py, float))
+    cuts = np.linspace(y0, y1, max(1, round((y1 - y0) / 1.5)) + 1)
+    e = edge_of(place, name, out, np.clip(cuts, y0 + 0.05, y1 - 0.05), x)
+    alt = deck(e, cuts)
+    mid = float(np.median(e))
+    pads = fan(place, [(mid, y0), (mid, y1)], float(np.median(alt)), out, hold=False, **how)
+    world = lambda poly: [tuple(map(float, _world(place, *c))) for c in poly]
+    q = np.linspace(0, 1, 4)
+    for b in np.arange(PAD_SLOPE + 0.15, back, 3.0):               # behind the edge, in cells of 3 m, for this must not lift what already lies lower
+        run = []                                                   # cells side by side at nearly the same height become one pad: [first cut, last cut, z]
+        for i in range(len(cuts) - 1):
+            xs, y = np.meshgrid(np.array([-out * (b + 3.0 * v) for v in q]), cuts[i] + (cuts[i + 1] - cuts[i]) * q)
+            xs = xs + np.interp(y, cuts, e)
+            g, d = ground(xs, y), deck(xs, y).reshape(xs.shape)
+            if g.max() > d.min() - 0.45 or (b < 4 and g.max() > d.min() - 1.0):
+                z = float(min(d.min() - 1.1, g.min()) if under is None else under)
+                if run and run[-1][1] == i and abs(run[-1][2] - z) < 0.2:
+                    run[-1][1:] = [i + 1, min(z, run[-1][2])]
+                else:
+                    run.append([i, i + 1, z])
+        for i, j, z in run:
+            p = shapely.Polygon([(e[n] - out * b, cuts[n]) for n in range(i, j + 1)] + [(e[n] - out * (b + 3.0), cuts[n]) for n in range(j, i - 1, -1)]).simplify(0.15)
+            pads.append((world(p.exterior.coords[:-1]), z - WATER))
+    i = 0
+    while i < len(cuts) - 1:                                       # the sill, in pieces as long as the edge is straight and level
+        j = i + 1
+        straight = lambda k: np.abs(np.interp(cuts[i:k + 1], cuts[[i, k]], e[[i, k]]) - e[i:k + 1]).max() < 0.12 and np.ptp(alt[i:k + 1]) < 0.03
+        while j < len(cuts) - 1 and straight(j + 1):
+            j += 1
+        p = [(e[i] - out * 0.05, cuts[i]), (e[j] - out * 0.05, cuts[j]), (e[j] + out * SILL, cuts[j]), (e[i] + out * SILL, cuts[i])]
+        pads.append((world(p), float((alt[i] + alt[j]) / 2 - WATER)))
+        i = j
+    return pads
+
+
+def _ways(name, site):
+    """Ways of the decks of that name near the site: dicts of ground_decks.py."""
+    from kit.site import _decks
+    return [w for d in _decks() if d["name"] == name and d["outline"].distance(shapely.Point(*site.o)) < 900 for w in d["way"]]
+
+
+@lru_cache(maxsize=None)
+def way_ends(place, name):
+    """Ends of the ways of a deck that the map puts on the ground, in the frame of `place`: [(point, unit vector outwards, half width, kind, id)]."""
+    site, out = place.site if isinstance(place, Turned) else place, []
+    for w in _ways(name, site):
+        p = np.column_stack(site.to_local(*np.asarray(w["line"], float)[:, :2].T))
+        if isinstance(place, Turned):
+            p = np.column_stack([(p - place.o) @ place.u, (p - place.o) @ place.v])
+        for a, b, on in ((p[0], p[1], w["on_ground"][0]), (p[-1], p[-2], w["on_ground"][1])):
+            if on:
+                out.append((a, (a - b) / np.hypot(*(a - b)), w["half"], w["kind"], w["id"]))
+    return out
+
+
+def side_ends(site, name, lines, done, slope=0.09, reach=26.0, most=2.6, skip=()):
+    """meet() for each way that leaves a deck beside its main ends. done: polygon (frame of the site) that the main calls have dealt with; skip: ids of ways to leave alone.
+    An end more than `most` metres over the ground is no end of a road but the head of a flight of stairs: it is named and left alone."""
+    out = []
+    for p, u, half, kind, i in way_ends(site, name):
+        if i in skip or done.contains(shapely.Point(p)):
+            continue
+        place = Turned(site, math.degrees(math.atan2(u[1], u[0])), p)
+        try:
+            e = edge_of(place, name, 1, [0.0], 0.0, room=4.0)[0]
+            if e > 3.0:                                            # the deck goes on: a point in its middle
+                continue
+        except ValueError:
+            continue
+        v = np.linspace(-half, half, 5)
+        gaps = _on_grid(site, [_extended(l) for l in lines], np.array([place.world(e, y) for y in v])) - place.altitude() - _ground(place, np.full(5, e + 0.3), v)
+        gap = float(gaps[np.abs(gaps).argmax()])
+        if abs(gap) > most:
+            print(f"{name}: {i} ({kind}) ends {gap:+.1f} m over the ground at ({p[0]:.0f}, {p[1]:.0f}): stairs")
+            continue
+        if abs(gap) > 0.015:
+            r = np.arange(0.5, reach - 5, 0.5)
+            fall = gap + place.altitude() + float(place.ground(e + 0.3, 0.0)) - place.altitude() - _ground(place, e + r, 0 * r)       # deck above the ground at the distance r
+            tilt = next((t for t in (slope, 0.12, 0.16, 0.22, 0.3, 0.4) if (np.sign(gap) * fall <= t * r).any()), 0.5)               # steep where the ground falls away, as at stairs
+            out += meet(place, name, lines, 1, -half, half, x=0.0, slope=tilt, reach=reach, side=2.0, back=8.0)
+    return out
+
+
+def rim_walls(k, place, name, body, road, wall, cap=None, gaps=None, lintel=0.9, skip=lambda a, b: False, high=0.95, slab=None, fence=None, bare=None):
+    """Walls round a piece of a mapped deck (polygon `body`) down to the ground, with a parapet, except where ways run out over its edge. skip(a, b): edges to leave out.
+    slab: a deck that stands free: its sides end this much under the road and an underside of the material `wall` closes it. fence(k, points): a railing instead of the parapet.
+    bare(a, b): edges that keep their wall but get no parapet or railing. Without it these are the edges across the bridge within 14 m of the last station of the road, where one leaves
+    the deck onto the ground of the city, also beside the ways."""
+    far = float(np.abs(road.x).max())
+    ends_here = bare or (lambda a, b: abs(a[0] - b[0]) < abs(a[1] - b[1]) and min(abs(a[0]), abs(b[0])) > far - 14)
+    if slab is not None:
+        with k.use(wall):
+            drape(k, body, road, -slab, up=False)
+    free = shapely.union_all([shapely.Point(p).buffer(h + 1.0) for p, _, h, _, _ in way_ends(place, name)])
+    c = np.asarray(shapely.geometry.polygon.orient(body).exterior.coords)
+    A, B = [], []
+    for a, b in zip(c[:-1], c[1:]):
+        if math.dist(a, b) < 0.05 or skip(a, b):
+            continue
+        for part in shapely.get_parts(shapely.LineString([a, b]).difference(free)):
+            q = np.asarray(part.coords)
+            if len(q) < 2 or part.length < 0.3:
+                continue
+            m = max(1, round(part.length / 8))
+            path = [tuple(q[0] + (q[-1] - q[0]) * t) for t in np.linspace(0, 1, m + 1)]
+            top = road.z(np.array([v[0] for v in path])) + FOOTWAY
+            with k.use(wall):
+                if slab is None:
+                    wall_to_ground(k, path, top, place, gaps=gaps, lintel=lintel)
+                else:
+                    for v, w, zv, zw in zip(path[:-1], path[1:], top[:-1], top[1:]):
+                        lo = FOOTWAY + slab
+                        k.face([(*v, zv - lo), (*w, zw - lo), (*w, zw), (*v, zv)])
+            if ends_here(a, b):
+                continue
+            d = (q[-1] - q[0]) / part.length
+            inn = np.array([-d[1], d[0]]) * (0.27 if fence is None else 0.12)                      # the body lies on the left of its outline
+            if fence is not None:
+                fence(k, np.array([[*(np.array(v) + inn), z] for v, z in zip(path, top)]))
+                continue
+            for v, w, zv, zw in zip(path[:-1], path[1:], top[:-1], top[1:]):
+                A.append([*(np.array(v) + inn), zv]); B.append([*(np.array(w) + inn), zw])
+    if A:
+        with k.use(cap):
+            up = np.array([0, 0, 1.0])
+            bars(k, np.array(A) + up * (high / 2 - 0.07), np.array(B) + up * (high / 2 - 0.07), 0.5, high, sides=(1, 2, 3), caps=True)
+            bars(k, np.array(A) + up * (high + 0.02), np.array(B) + up * (high + 0.02), 0.66, 0.18, caps=True)
+
+
+def trough(place, floor, level, arms, half, slope=0.085, step=3.0):
+    """Pads for a way that dips under a bridge: `level` [(x, y), ...] is the piece at the altitude `floor`; each of the `arms` is a line that begins at one of its ends and climbs
+    outwards with the given slope until it meets the bare ground."""
+    def piece(a, b, grow=0.0):
+        a, b = np.asarray(a, float), np.asarray(b, float)
+        d = (b - a) / np.hypot(*(b - a))
+        n = np.array([-d[1], d[0]]) * half
+        a, b = a - d * grow, b + d * grow
+        return [tuple(map(float, _world(place, *c))) for c in (a - n, b - n, b + n, a + n)]
+    out = []
+    for arm in arms:
+        p = np.asarray(arm, float)
+        run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+        at = lambda q: np.array([np.interp(q, run, p[:, 0]), np.interp(q, run, p[:, 1])])
+        climb = []
+        for q in np.arange(0, run[-1] - step / 2, step):
+            a, b = at(q), at(min(q + step, run[-1]))
+            z = floor + slope * (q + step / 2)
+            if z > place.altitude() + float(_ground(place, *((a + b) / 2))) - 0.05:
+                break
+            climb.append((piece(a, b), float(z - WATER)))
+        else:
+            print(f"WARNING: the way under the bridge at ({p[0][0]:.0f}, {p[0][1]:.0f}) does not reach the ground within {run[-1]:.0f} m; {place.altitude() + float(_ground(place, *p[-1])) - z:.1f} m are left")
+        out += climb[::-1]                                         # the lowest last: it wins where two overlap
+    return out + [(piece(a, b, 0.5), float(floor - WATER)) for a, b in zip(level[:-1], level[1:])]
+
+
+def steps_near(place, name, road, reach=4.0, least=2.0):
+    """Flights of steps of the map that lead from the end of a footway on a deck down to the ground, at least `least` metres:
+    [(end of the footway, line from the top of the steps downwards in the frame of `place`, half width)]."""
+    with open(common.BUILD / "terrain_cache/roads_z.pkl", "rb") as f:
+        roads = pickle.load(f)
+    site, out = place.site if isinstance(place, Turned) else place, []
+    ends = [p for p, _, _, kind, _ in way_ends(place, name) if kind == "foot"]
+    for w in roads.values():
+        if w["tags"].get("highway") != "steps" or np.hypot(*(np.asarray(w["xyz"])[:, :2] - site.o).T).min() > 480:
+            continue
+        p = np.column_stack(site.to_local(*np.asarray(w["xyz"])[:, :2].T))
+        if isinstance(place, Turned):
+            p = np.column_stack([(p - place.o) @ place.u, (p - place.o) @ place.v])
+        for q in (p, p[::-1]):
+            near = min(ends, key=lambda e: math.dist(q[0], e))
+            if math.dist(q[0], near) < reach and float(road.z(near[0])) + WATER - place.altitude() - float(_ground(place, *q[-1])) > least:
+                out.append((near, q, w["half"] + 0.1))
+    return out
+
+
+def flight(k, place, start, line, top, half, mat, fence=None, rise=0.16):
+    """A flight of steps with a solid body along `line` [(x, y), ...], from the deck (z = top) down to the ground at its other end, with railings on both sides and a level
+    landing between the end of the footway (`start`) and the first step. The city lifts
+    such ways only as far as their number of steps reaches, and leaves them hanging under the deck. Levels 1 and 2, and so the ground one skates on, have a slope instead of steps."""
+    p = np.asarray(line, float)
+    run = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+    g = np.array([place.altitude() + float(_ground(place, *q)) - WATER for q in p])
+    low = float(g[-1]) + FOOTWAY
+    n = max(2, round((top - low) / rise))
+    if (top - low) / run[-1] > 0.8:
+        raise ValueError(f"steps at ({p[0][0]:.0f}, {p[0][1]:.0f}) climb {top - low:.1f} m on {run[-1]:.1f} m")
+    z = lambda q: top + (low - top) * np.asarray(q) / run[-1]
+    base = min(g.min(), low) - 1.0
+    d = (p[1] - p[0]) / run[1]
+    w = p[0] - start
+    if np.hypot(*w) > 0.3:                                         # the landing: from the edge of the deck to the first step
+        w = np.asarray(shapely.MultiPoint([p[0] + np.array([-d[1], d[0]]) * t for t in (-half, half)] + [start + np.array([-w[1], w[0]]) / np.hypot(*w) * t - w / np.hypot(*w) * 0.3 for t in (-half, half)]).convex_hull.exterior.coords)[:-1]
+        with k.use(mat):
+            k.prism([tuple(map(float, c)) for c in shapely.get_coordinates(shapely.geometry.polygon.orient(shapely.Polygon(w)))[:-1]], base, top)
+    for i, (a, b) in enumerate(zip(p[:-1], p[1:])):
+        L = run[i + 1] - run[i]
+        d = (b - a) / L
+        nr = np.array([-d[1], d[0]])
+        s0, s1 = run[i] - (half if i else 0), run[i + 1]           # a landing at each corner
+        at = lambda s, t: (a + d * (s - run[i]) + nr * t)
+        with k.use(mat):
+            if k.lod == 0:
+                m = max(1, round(n * (s1 - run[i]) / run[-1]))
+                e = np.concatenate([[s0], np.linspace(run[i], s1, m + 1)[1:]])
+                for u, v in zip(e[:-1], e[1:]):
+                    k.prism([tuple(at(u, -half)), tuple(at(v, -half)), tuple(at(v, half)), tuple(at(u, half))], base, float(z(max(v, run[i]) - (v - max(u, run[i])))))
+            else:
+                h = [float(z(run[i])), float(z(s1))]
+                c = [(*at(s0, -half), h[0]), (*at(s1, -half), h[1]), (*at(s1, half), h[1]), (*at(s0, half), h[0])]
+                k.face(c)
+                for u, v in ((0, 1), (2, 3), (1, 2), (3, 0)):
+                    k.face([(*c[u][:2], base), (*c[v][:2], base), c[v], c[u]])
+        if fence is not None and k.lod < 2:
+            for t in (-half + 0.08, half - 0.08):
+                fence(k, np.array([[*at(q, t), float(z(q))] for q in np.linspace(run[i] + 0.1, s1 - (half if i + 2 < len(p) else 0.1), 3)]))
+
+
+def _extended(line):
+    import decks
+    return decks.extended(np.array(line, float), (True, True))
+
+
+def _on_grid(site, lines, q):
+    """Height of a deck as the game has it: pack_ground.py keeps the heights of a deck only on the 8 m grid of the terrain, so an edge beside a bend of the line lies up to 0.3 m off it."""
+    from packlib import Terrain
+    e, n = site.to_world(q[:, 0], q[:, 1])
+    x, y = (e - Terrain.E0) / Terrain.STEP, (n - Terrain.N0) / Terrain.STEP
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    node, back = np.unique(np.concatenate([np.column_stack([i + a, j + b]) for b in (0, 1) for a in (0, 1)]), axis=0, return_inverse=True)
+    h = _decks_height(lines, *site.to_local(Terrain.E0 + node[:, 0] * Terrain.STEP, Terrain.N0 + node[:, 1] * Terrain.STEP))[back.reshape(-1)].reshape(4, -1)
+    u, v = x - i, y - j
+    return (h[0] * (1 - u) + h[1] * u) * (1 - v) + (h[2] * (1 - u) + h[3] * u) * v
+
+
+def _decks_height(lines, x, y):
+    import decks
+    return decks.height(lines, x, y)
 
 
 def _solid(p):
