@@ -162,6 +162,8 @@ const HIGH_SUN = 0.55;                                             // sine of th
 // Photographs of Budapest on sunny days (39 of them measured) show the sky brighter and bluer than its physical ratio to the ground, and shade nearly grey:
 const DAY_SKY = { gain: 0.2, deep: 0.3 }, GREY_SHADE = 0.45;
 const highDay = (el) => smooth(8 * DEG, 30 * DEG, el);
+// Paving that only the sky lights, blue / red in photographs of Budapest: 1.14, 1.30 and 1.44 with the sun 0 to 1 degree below the horizon, 1.41 and 0.99 at 3 to 4 degrees. So the shade is greyed until the lamps take over.
+const SHADE_ENDS = [-12 * DEG, -6 * DEG];                           // height of the sun: greying of the shade begins, is full
 
 
 export class Sky {
@@ -280,7 +282,7 @@ export class Sky {
     irradiance(more).forEach((v, i) => v.forEach((x, q) => { sh[i][q] += x; }));
     L.lamps = this.lamps ?? LAMP_LEVEL * night;
     LAMP_COLOR.forEach((c, q) => { const up = c * LAMPS_UP * night; sh[0][q] += up / 2; sh[1][q] -= up / 2; });   // lit streets shine on the facades from below
-    const calm = GREY_SHADE * highDay(el) * share;
+    const calm = GREY_SHADE * smooth(...SHADE_ENDS, el) * share;
     L.sh = sh.map((v) => { const l = v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722; return v.map((x) => lerp(x, l, calm)); }); L.zenith = evalSH(L.sh, 0, 1, 0).map((v) => Math.max(v, 1e-9));
     this.balance(L, el);
     return L;

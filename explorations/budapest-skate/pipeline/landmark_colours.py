@@ -7,15 +7,15 @@ the corners of the coarse level get a copy of the material with a colour that ma
     python landmark_colours.py [name ...]        table of the differences, without and with the correction (changes nothing); exit code 1 if one of them is above LIMIT afterwards
 """
 import ctypes
-import subprocess
 import sys
 
 import numpy as np
 
 import common
 import container
+import landmark_light as light
 
-SOURCE, LIBRARY = common.ROOT / "pipeline" / "landmark_colours.cpp", common.BUILD / "bin" / "landmark_colours.so"
+SOURCE, LIBRARY = common.REPO / "pipeline" / "landmark_colours.cpp", common.BUILD / "bin" / "landmark_colours.so"
 SIZE = 256                                                       # pixels of a view along its longer side
 VIEWS = [(a, e) for a in range(0, 360, 45) for e in (6, 35)]     # compass direction of the eye and its height over the horizon, degrees: from the street and from the air
 SUN = (0.75, 40)                                                 # the sun stands this many radians beside the eye and this many degrees high
@@ -24,20 +24,10 @@ SOLID, WINDOW, GLASS, LIGHT = 0, 1, 2, 3                         # kinds of mate
 ROOM, CURTAIN = np.array([0.42, 0.40, 0.35]), 0.25               # applyWindow() in models.js: colour of the curtains and their share of the glass
 MIRROR = np.array([0.045, 0.055, 0.075])                         # what glass sends back of the sky, on the average of all directions
 LEAST_PIXELS = 60                                                # a material that is seen in fewer pixels keeps its colour
-GAIN = (0.45, 1.7)                                               # limits of the correction
+GAIN = (0.2, 5.0)                                                # limits of the correction: a wall that stands for an open portal becomes as dark as the portal, a deck without its asphalt as light as the asphalt
 WORTH = 0.04                                                     # a smaller change is not worth a new material
 MATERIALS = 64                                                   # of a model, as in kit.py and models.js
 LIMIT = 6.0                                                      # allowed difference of the mean colours (CIELAB); 2 is just seen side by side
-
-
-def library():
-    if not LIBRARY.exists() or LIBRARY.stat().st_mtime < SOURCE.stat().st_mtime:
-        LIBRARY.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["g++", "-O2", "-shared", "-fPIC", "-std=c++17", "-o", str(LIBRARY), str(SOURCE)], check=True)
-    lib = ctypes.CDLL(str(LIBRARY))
-    f, i = np.ctypeslib.ndpointer(np.float32, flags="C"), np.ctypeslib.ndpointer(np.int32, flags="C")
-    lib.draw.argtypes, lib.draw.restype = [f, f, i, ctypes.c_int, ctypes.c_int, ctypes.c_int, f, i, f], None
-    return lib
 
 
 def to_linear(c):
@@ -75,18 +65,13 @@ class Level:
     def __init__(self, v, i, unit):
         """v: corners [n, 8] as pack() of the kit writes them; i: corners of the triangles"""
         self.v = v.reshape(-1, 8)
-        self.f = i.reshape(-1, 3).astype(np.int32)
+        self.f = np.ascontiguousarray(i.reshape(-1, 3), np.int32)
         self.p = np.ascontiguousarray(self.v[:, :3] * unit, np.float32)
-        b = self.v[:, 3:4].copy().view(np.int8).reshape(-1, 2).astype(float)
-        n = np.column_stack([b[:, 0], 127 - np.abs(b).sum(1), b[:, 1]])
-        low = np.maximum(-n[:, 1], 0)
-        n[:, 0] -= np.where(n[:, 0] >= 0, 1, -1) * low
-        n[:, 2] -= np.where(n[:, 2] >= 0, 1, -1) * low
-        self.n = n / np.linalg.norm(n, axis=1)[:, None]
-        light = self.v[:, 6:].copy().view(np.uint8).reshape(-1, 4)
-        self.mat, self.sky = light[self.f[:, 0], 0].astype(int), light[:, 1] / 255
+        self.n = light.normals(self.v)
+        b = light.light_bytes(self.v)
+        self.mat, self.sky = b[self.f[:, 0], 0].astype(int), b[:, 1] / 255
 
-    def views(self, lib, lo, hi):
+    def views(self, draw, lo, hi):
         """Material (-1: nothing) and light of the pixels of all views"""
         mats, lits = [], []
         c, r = (lo + hi) / 2, float(np.linalg.norm(hi - lo)) / 2
@@ -99,10 +84,10 @@ class Level:
             up = np.cross(to, right)
             s, h = a + SUN[0], np.radians(SUN[1])
             sun = np.array([np.sin(s) * np.cos(h), np.sin(h), -np.cos(s) * np.cos(h)])
-            light = np.ascontiguousarray(SKY * self.sky + DIRECT * np.maximum(self.n @ sun, 0) * np.minimum(1, 2 * self.sky), np.float32)             # a corner that hardly sees the sky hardly sees the sun
+            lit_corners = np.ascontiguousarray(SKY * self.sky + DIRECT * np.maximum(self.n @ sun, 0) * np.minimum(1, 2 * self.sky), np.float32)             # a corner that hardly sees the sky hardly sees the sun
             m = np.array([[*(right * scale), SIZE / 2 - right @ c * scale], [*(up * scale), SIZE / 2 - up @ c * scale], [*-to, to @ c]], np.float32)
             tri, lit = np.empty(SIZE * SIZE, np.int32), np.empty(SIZE * SIZE, np.float32)
-            lib.draw(self.p, light, self.f, len(self.f), SIZE, SIZE, m, tri, lit)
+            draw(self.p, lit_corners, self.f, len(self.f), SIZE, SIZE, m, tri, lit)
             mats.append(np.where(tri >= 0, self.mat[tri], -1))
             lits.append(lit)
         return np.concatenate(mats), np.concatenate(lits)
@@ -113,28 +98,40 @@ def shown(mats, lits, colours, kinds):
     return np.where(mats[:, None] >= 0, colours[mats] * lits[:, None] + MIRROR * np.isin(kinds[mats], (WINDOW, GLASS))[:, None], 0)
 
 
-def gap(a, b, seen_a, seen_b):
-    """Difference of the mean colours of two levels, CIELAB; the worst of all views counts half"""
+def gap(a, b, seen):
+    """Difference of the mean colours of two levels in the pixels that both of them fill, CIELAB: mean of the views, worst view.  A lattice that the coarse level closes is not a matter of colour"""
     k = SIZE * SIZE
-    one = [np.linalg.norm(lab(a[i:i + k][seen_a[i:i + k]].mean(0)) - lab(b[i:i + k][seen_b[i:i + k]].mean(0))) for i in range(0, len(a), k) if seen_a[i:i + k].any() and seen_b[i:i + k].any()]
-    return float(np.mean(one)), float(np.max(one))
+    views = [(slice(i, i + k), seen[i:i + k]) for i in range(0, len(seen), k) if seen[i:i + k].any()]
+    if not views:
+        raise ValueError("two levels of a model fill no pixel in common")
+    one = [np.linalg.norm(lab(a[s][q].mean(0)) - lab(b[s][q].mean(0))) for s, q in views]
+    return [float(np.mean(one)), float(np.max(one))]
+
+
+def look(palette):
+    """Kinds and mean colours of the materials"""
+    return np.array([p["kind"] for p in palette]), np.array([mean_colour(p) for p in palette])
+
+
+def tinted(p, gain, name):
+    return {**p, "name": name, **{c: [round(float(x), 4) for x in to_srgb(to_linear(p[c]) * gain)] for c in ("color", "color2", "color3")}}
 
 
 def matched(meta, arrays, levels=(1, 2)):
     """-> palette with the new materials, {level: its corners with them}, {level: [mean, worst difference before, mean, worst after]}"""
-    lib = library()
+    f32, i32, n32 = np.ctypeslib.ndpointer(np.float32, flags="C"), np.ctypeslib.ndpointer(np.int32, flags="C"), ctypes.c_int
+    draw = light.library(SOURCE, LIBRARY, "draw", [f32, f32, i32, n32, n32, n32, f32, i32, f32])
     palette = [dict(p) for p in meta["palette"]]
     lo, hi = np.array(meta["min"], float), np.array(meta["max"], float)
-    kinds, colours = np.array([p["kind"] for p in palette]), np.array([mean_colour(p) for p in palette])
-    m0, l0 = Level(arrays["v0"], arrays["i0"], meta["unit"]).views(lib, lo, hi)
+    kinds, colours = look(palette)
+    m0, l0 = Level(arrays["v0"], arrays["i0"], meta["unit"]).views(draw, lo, hi)
     fine = shown(m0, l0, colours, kinds)
-    out, table, wishes = {}, {}, []
+    seen, table, wishes = {}, {}, []
     for q in levels:
         level = Level(arrays[f"v{q}"], arrays[f"i{q}"], meta["unit"])
-        m, l = level.views(lib, lo, hi)
+        m, l = level.views(draw, lo, hi)
         coarse, both = shown(m, l, colours, kinds), (m >= 0) & (m0 >= 0)
-        table[q] = [*gap(fine, coarse, m0 >= 0, m >= 0)]
-        out[q] = (level.v.copy(), m, l)
+        table[q], seen[q] = gap(fine, coarse, both), (level.v, m, l, both)
         for k in np.unique(m[both]):
             here = both & (m == k)
             n = int(here.sum())
@@ -144,24 +141,20 @@ def matched(meta, arrays, levels=(1, 2)):
             if np.abs(gain - 1).max() > WORTH:
                 wishes.append((n * float(np.abs(gain - 1).max()), q, int(k), gain))
     wishes.sort(key=lambda w: -w[0])
-    new = {q: {} for q in levels}
+    to = {q: np.arange(MATERIALS) for q in levels}
     for _, q, k, gain in wishes[:MATERIALS - len(palette)]:      # if there are too many, those that are seen least go without
-        p = {**palette[k], "name": f"{palette[k]['name']}@{q}"}
-        for c in ("color", "color2", "color3"):
-            p[c] = [round(float(x), 4) for x in to_srgb(to_linear(p[c]) * gain)]
-        new[q][k] = len(palette)
-        palette.append(p)
-    kinds, colours = np.array([p["kind"] for p in palette]), np.array([mean_colour(p) for p in palette])
+        to[q][k] = len(palette)
+        palette.append(tinted(palette[k], gain, f"{palette[k]['name']}@{q}"))
+    kinds, colours = look(palette)
     corners = {}
-    for q in levels:
-        v, m, l = out[q]
-        to = np.arange(len(palette))
-        to[list(new[q])] = list(new[q].values())
-        b = v[:, 6:].copy().view(np.uint8).reshape(-1, 4)
-        b[:, 0] = to[b[:, 0]]
-        v[:, 6:] = b.reshape(-1).view(v.dtype).reshape(-1, 2)
-        corners[q] = v
-        table[q] += gap(fine, shown(np.where(m >= 0, to[m], -1), l, colours, kinds), m0 >= 0, m >= 0)
+    for q, (v, m, l, both) in seen.items():
+        b = light.light_bytes(v)
+        b[:, 0] = to[q][b[:, 0]]
+        corners[q] = light.with_light(v, b)
+        after = gap(fine, shown(np.where(m >= 0, to[q][m], -1), l, colours, kinds), both)
+        if after[0] > table[q][0]:                                # glass and lamps cannot be corrected, and the rest does not make up for them
+            corners[q], after = v, table[q]
+        table[q] = [*table[q], *after]
     return palette, corners, table
 
 
@@ -172,6 +165,8 @@ def main():
     print(f"{'':26}level 1: mean, worst view, corrected     level 2: the same            materials")
     for name in names:
         meta, a = container.read(folder / f"{name}.bin")
+        for q in (0, 1, 2):
+            a[f"v{q}"], _ = light.repaired(a[f"v{q}"], a[f"i{q}"], meta["unit"])
         palette, _, t = matched(meta, a)
         bad += [name] * (max(t[1][2], t[2][2]) > LIMIT)
         print(f"{name:26}" + "    ".join("{:5.1f} {:5.1f} -> {:5.1f} {:5.1f}".format(*t[q]) for q in (1, 2)) + f"     {len(meta['palette'])} -> {len(palette)}", flush=True)
