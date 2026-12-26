@@ -118,7 +118,7 @@ def ends():
     """Pads at the three ends of the deck and at the footpaths that leave it beside them."""
     lines, out = deck_lines(), []
     for name, p in PLACE.items():
-        y0, _, y1 = flare(p, float(ROADS[name].x[-1]) - 1.5).bounds[1::1]
+        y0, _, y1 = flare(p, float(ROADS[name].x[-1]) - 6.0).bounds[1::1]
         out += meet(p, NAME, lines, 1, max(y0, -31.5), min(y1, 34.0), x=float(ROADS[name].x[-1]), slope=0.055, reach=40.0, side=2.5)
     out += meet(ISLE, NAME, lines, 1, -13.0, 13.0, x=ISLE_END, slope=0.055, reach=95.0, side=4.0)
     done = shapely.union_all([shapely.Polygon([p.world(x + a, y) for a, y in ((-6, -31), (9, -31), (9, 28), (-6, 28))]) for p, x in ((PLACE["buda"], ROADS["buda"].x[-1]), (PLACE["pest"], ROADS["pest"].x[-1]), (ISLE, ISLE_END))])

@@ -285,7 +285,12 @@ def rim_walls(k, place, name, body, road, wall, cap=None, gaps=None, lintel=0.9,
     if slab is not None:
         with k.use(wall):
             drape(k, body, road, -slab, up=False)
-    free = shapely.union_all([shapely.Point(p).buffer(h + 1.0) for p, _, h, _, _ in way_ends(place, name)])
+    free, stairs = [], []                                          # openings for ways that run on over the ground; openings of the railing alone, where steps go down
+    down = [start for start, _, _ in steps_near(place, name, road)] if fence is not None else []
+    for p, _, h, _, _ in way_ends(place, name):
+        high = any(math.dist(p, q) < 0.05 for q in down)
+        (stairs if high else free).append(shapely.Point(p).buffer(h + (0.4 if high else 1.0)))
+    free, stairs = shapely.union_all(free), shapely.union_all(stairs)
     c = np.asarray(shapely.geometry.polygon.orient(body).exterior.coords)
     A, B = [], []
     for a, b in zip(c[:-1], c[1:]):
@@ -310,7 +315,10 @@ def rim_walls(k, place, name, body, road, wall, cap=None, gaps=None, lintel=0.9,
             d = (q[-1] - q[0]) / part.length
             inn = np.array([-d[1], d[0]]) * (0.27 if fence is None else 0.12)                      # the body lies on the left of its outline
             if fence is not None:
-                fence(k, np.array([[*(np.array(v) + inn), z] for v, z in zip(path, top)]))
+                for run in shapely.get_parts(shapely.LineString(path).difference(stairs)):
+                    r = np.asarray(run.coords)
+                    if len(r) > 1 and run.length > 0.3:
+                        fence(k, np.column_stack([r + inn, road.z(r[:, 0]) + FOOTWAY]))
                 continue
             for v, w, zv, zw in zip(path[:-1], path[1:], top[:-1], top[1:]):
                 A.append([*(np.array(v) + inn), zv]); B.append([*(np.array(w) + inn), zw])
@@ -406,8 +414,9 @@ def flight(k, place, start, line, top, half, mat, fence=None, rise=0.16):
                 for u, v in ((0, 1), (2, 3), (1, 2), (3, 0)):
                     k.face([(*c[u][:2], base), (*c[v][:2], base), c[v], c[u]])
         if fence is not None and k.lod < 2:
+            turns = i + 2 < len(p) and float(d @ (p[i + 2] - b)) / (run[i + 2] - run[i + 1]) < 0.95
             for t in (-half + 0.08, half - 0.08):
-                fence(k, np.array([[*at(q, t), float(z(q))] for q in np.linspace(run[i] + 0.1, s1 - (half if i + 2 < len(p) else 0.1), 3)]))
+                fence(k, np.array([[*at(q, t), float(z(q))] for q in np.linspace(run[i] + (0 if i else 0.1), s1 - (half if turns else 0), 3)]))
 
 
 def _extended(line):

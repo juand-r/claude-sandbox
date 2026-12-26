@@ -27,3 +27,12 @@
 - 26 Dec: blue shade SOLVED: the tone curve raised the contrast of each colour by itself, so dark tones became far too colourful (glsl.js TONE, DARK_COLOUR). A patch of asphalt in the shade of Fo utca went from B/R (linear) 1.74 to 1.52; the 2.94 of 23 Dec was measured elsewhere and not repeated.
 - 26 Dec: Oktober 6. utca at night: the middle of the road and the zebra crossing are almost black between the lamps that hang over the street; check the light of lamps on wires after pack_lamps has run again.
 - 26 Dec, asked for by the user: after packing, publishing, landmarks and the comparison with photographs, run the long tests on that version and repair what they find: `ROBOT_MINUTES=20 ROBOT_LANDMARKS=all DATA_DIR=<packed city> node --test tests/skate_robot.test.mjs`, `tests/enemy_city.test.mjs`, and the page tests (`tests/*.page.mjs`).
+
+## From the landmarks on the repaired ground (26 December)
+- A pad always ends in a bank of 3 m (packlib.Terrain.SLOPE).  On slopes the models therefore lay rows of narrow pads (landmarks/shared_ground.py, shared_palace.graded, shared_group2.meet).  A width of its own for each pad would do the same with one entry.
+- decks.py ignores the deck line of a model without a word when less than half of the longest way runs inside the outline; it should fail.  kit.export takes the terrain at the origin when ground= is missing, also without a word.
+- Walls are missing: Liberty Bridge, Buda (8 m above the quay, beside the ramp); Gellert Monument, left end of the road pad (7 m bank).
+- Arpad Bridge, Florian ter: two ramps at different heights share one outline (w27834047 under w335395340): a step of 0.9 m and a ramp of 51 percent.
+- Look in the game at: Margaret Bridge island arm, both ends of Petofi and Elisabeth Bridge (new steps), Clark Adam ter with the tunnel gate, front corner of Sandor Palace, wall behind the north arcade of the Castle Garden Bazaar, west edge of the riding hall yard, Kelenhegyi ut side of the Gellert Bath, slope round the athletics centre.
+- great_market_hall.py line 1063 compares shapely rings with "is not": always true.
+- transit_vehicles.py: front bogies of csmg, kcsv7 and tw6000 stand 1.2 to 1.4 m too far forward (proposal in the report of the street models: _jacobs(4.20, 6.00, 6.50) and _jacobs(4.30, 6.64, 6.40)).

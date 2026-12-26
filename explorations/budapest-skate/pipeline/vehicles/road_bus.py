@@ -24,7 +24,7 @@ from kit import export  # noqa: E402
 from kit import kit as kitkit  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from vehicles import road_parts as parts  # noqa: E402
-from vehicles.road_noses import NOSES  # noqa: E402
+from vehicles.road_noses import NOSES, line, plate  # noqa: E402
 from vehicles.road_pack import squeeze  # noqa: E402
 from vehicles.road_shell import Shell, both, disc, sym  # noqa: E402
 
@@ -74,6 +74,7 @@ def skin(k, t, body):
     corner = nose.corner if first else (0.05, 0.05)
     sh = Shell(W, L, profile, front, rear, z0=t.z0, eave=t.eave, top=t.top, rf=corner[0], rf_deep=corner[1], bulge=nose.bulge if first else 0.0,
                rr=0.2 if last else 0.05, rbulge=0.04 if last else 0.0, detail=lod, inset=nose.inset)
+    sh.number = t.number
     see = "glass" if lod == 0 else "glassfar"
     sh.paint("paint", sh.all())
     if t.paint.get("upper"):
@@ -178,9 +179,15 @@ def draw_tail(sh, t, see, lod):
             for z in np.arange(0.965, 1.28, 0.075):
                 sh.paint("grey", sh.back(box(-0.78, z, 0.78, z + 0.02)))
     if lod == 0:
-        sh.paint("seam", sh.back(box(-1.05, 0.70, 1.05, 0.709)))
-        sh.paint("plate", sh.back(box(-0.26, 0.56, 0.26, 0.67)))
-        sh.paint("sign", sh.back(box(0.215, 0.56, 0.26, 0.67)))
+        lid = min(1.0, wide - 0.17)                                  # lid of the engine, bumper, third brake lamp, red reflectors
+        for q in ([(-lid, 0.70), (-lid, zw - 0.11), (lid, zw - 0.11), (lid, 0.70), (-lid, 0.70)], [(-sh.W, 0.5), (sh.W, 0.5)]):
+            sh.paint("seam", sh.back(line(q)))
+        for x in (-0.62, 0.62):
+            sh.paint("rubber", sh.back(box(x - 0.05, 0.725, x + 0.05, 0.755)))
+        sh.paint("tail", sh.back(box(-0.24, t.band + 0.045, 0.24, t.band + 0.075)))
+        for x in (-wide + 0.06, wide - 0.06):
+            sh.paint("tail", sh.back(box(x - 0.055, 0.42, x + 0.055, 0.46)))
+        plate(sh, 0.555, back=True)
     return ("rear", None, t.glass_top - 0.20, 0.52, 0.22)
 
 
@@ -254,10 +261,10 @@ def inside(k, t, sh, body):
             k.box(2 * half - 0.25, 0.9, 1.0, 0, L - 0.62, FLOOR)
     with k.use("strip"):
         for x in (-0.62, 0.62):
-            a, b = (1.6 if first else b0 + 0.3), (b1 - 0.3 if not last else L - 0.6)
+            a, b = (2.4 if first else b0 + 0.3), (b1 - 0.3 if not last else L - 0.6)
             k.box(0.12, b - a, 0.015, x, (a + b) / 2, ceiling - 0.02, bottom=True, top=False)
-    for y in np.arange((2.0 if first else b0 + 0.8), b1 - 0.4, 2.1):
-        k.lamp(0, float(y), ceiling - 0.25, 36.0)
+    for y in np.arange((3.7 if first else b0 + 0.8), b1 - 0.4, 2.1):                                                        # the driver sits in the dark
+        k.lamp(0, float(y), ceiling - 0.25, 34.0)
     rng = np.random.default_rng(body["seed"])
     cloths, legs = ("cloth1", "cloth2", "cloth3"), ("cloth1", "cloth3")
     doors = body["doors"]
@@ -352,7 +359,8 @@ def poles(k, t, y, z):
 def build_body(name, t, body):
     def build(k):
         p = t.paint
-        parts.materials(k, p.get("body", BLUE), p.get("upper"), p.get("roof"), door=p.get("door", "#101214"), seat=p.get("seat", "#33406e"), pole=p.get("pole", "#e0a800"))
+        parts.materials(k, p.get("body", BLUE), p.get("upper"), p.get("roof"), door=p.get("door", "#101214"), seat=p.get("seat", "#33406e"), pole=p.get("pole", "#e0a800"),
+                        plate="#e2b526" if t.yellow_plate else "#e9e9e4")
         k.collide = True
         L, W = body["length"], body["width"]
         if k.lod == 2:
@@ -448,7 +456,11 @@ FAMILIES = {
                     paint=dict(body="#b82a22", roof=WHITE, door="#a9adb1", seat="#5b2f28", pole="#b9bcbf")),
     "ik412": Family("ik412", waist=1.0, band=2.44, glass_top=2.38, eave=2.74, tail="old", paint=dict(body="#a82421", upper=WHITE, roof=WHITE, seat="#33406e"), yellow_poles=True),
 }
-for f in FAMILIES.values():
+# number plates in the style of each year; no real bus is meant.  Newer buses of public transport have yellow ones
+NUMBERS = {"citaro": "NCZ-318", "c2": "MHU-742", "conecto": "PKD-207", "man": "LSF-415", "man_new": "AE KL-283", "volvo": "FKU-926", "volvo7900": "PEX-574", "vanhool": "KGX-138", "modulo": "MPV-561", "byd": "AI BD-196",
+           "medio": "RNA-342", "atak": "SKC-815", "solaris": "MOS-724", "solaris4": "POY-316", "ik280": "BPO-281", "ik412": "BPI-714"}
+for name, f in FAMILIES.items():
+    f.number, f.yellow_plate = NUMBERS[name], name in ("volvo", "conecto", "man_new", "byd", "medio")
     f.engine = 1.35 if f.nose not in ("solaris", "solaris4", "ik412", "ik280", "byd") else 0.45
 
 FAIR = dict(inset=0.16, front=0.55, back=0.35, r=0.22)               # high side covers of the Trollino

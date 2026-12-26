@@ -14,6 +14,19 @@ def line(points, w=0.009):
     return LineString(points).buffer(w / 2, cap_style="flat", join_style="mitre")
 
 
+def plate(sh, z, back=False):
+    """Number plate, its foot at height z. A blue field at the left end, as one reads it; sh.number: its letters."""
+    put = sh.back if back else (lambda q: q)
+    side = -1 if back else 1
+    sh.paint("plate", put(box(-0.26, z, 0.26, z + 0.11)))
+    sh.paint("sign", put(span(side * -0.26, side * -0.222, z, z + 0.11)))
+    sh.paint("rubber", put(parts.number(sh.number, side * 0.02, z + 0.017, back=back)))
+
+
+def span(x0, x1, z0, z1):
+    return box(min(x0, x1), z0, max(x0, x1), z1)
+
+
 class Nose:
     front = [(0.3, 0.05), (0.55, 0.0), (1.0, 0.0), (1.08, 0.015), (2.74, 0.15), (3.0, 0.2)]     # setback at heights: bumper, belly, windscreen
     corner, bulge, inset = (0.28, 0.3), 0.10, 0.28
@@ -41,8 +54,7 @@ class Nose:
         w, z0, z1 = self.sign
         sh.paint("display", box(-w / 2, z0, w / 2, z1))
         if lod == 0:
-            sh.paint("plate", box(-0.26, self.plate, 0.26, self.plate + 0.11))
-            sh.paint("sign", box(-0.26, self.plate, -0.215, self.plate + 0.11))
+            plate(sh, self.plate)
         return ("front", 0.0, (z0 + z1) / 2, w, z1 - z0)
 
     def lamps(self, sh, shape, discs, lod, house="lamphouse", r=0.07, amber=None):
@@ -258,8 +270,7 @@ class Solaris(Nose):
         w, z0, z1 = self.sign
         sh.paint("display", box(-w / 2, z0, w / 2, z1))
         if lod == 0:
-            sh.paint("plate", box(-0.26, 0.40, 0.26, 0.51))
-            sh.paint("sign", box(-0.26, 0.40, -0.215, 0.51))
+            plate(sh, 0.40)
         return ("front", 0.0, (z0 + z1) / 2, w, z1 - z0)
 
     def face(self, sh, t, lod):
@@ -290,8 +301,7 @@ class Solaris4(Solaris):
         w, z0, z1 = self.sign
         sh.paint("display", box(-w / 2, z0, w / 2, z1))
         if lod == 0:
-            sh.paint("plate", box(-0.26, 0.42, 0.26, 0.53))
-            sh.paint("sign", box(-0.26, 0.42, -0.215, 0.53))
+            plate(sh, 0.42)
         return ("front", 0.0, (z0 + z1) / 2, w, z1 - z0)
 
     def face(self, sh, t, lod):
@@ -339,6 +349,9 @@ class Ikarus280(Nose):
         if k.lod < 2:
             with k.use("plate"):
                 k.box(0.52, 0.01, 0.11, 0, -0.095, 0.44, bottom=True)
+            if k.lod == 0:
+                with k.use("rubber"), k.nocollide():
+                    k.plate(parts.number(sh.number, 0.02, 0.457), 0.002, -0.102)
             self.mirrors(k, sh, t)
 
 
@@ -365,7 +378,7 @@ class Ikarus412(Nose):
             sh.paint("rubber", box(-0.32, 0.93, 0.32, 1.03))
             sh.paint("lamphouse", both(box(0.78, 0.44, 0.98, 0.54)))
             sh.paint("sign", box(-0.60, 0.44, -0.50, 0.54).union(box(-0.46, 0.44, -0.36, 0.54)))
-            sh.paint("plate", box(-0.26, self.plate, 0.26, self.plate + 0.11))
+            plate(sh, self.plate)
         w, z0, z1 = self.sign
         sh.paint("display", box(-w / 2, z0, w / 2, z1))
         return ("front", 0.0, (z0 + z1) / 2, w, z1 - z0)
