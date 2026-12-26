@@ -55,8 +55,18 @@ test('some applaud a combo', { skip }, () => {
 });
 
 test('pigeons fly up before a skater and come down again', { skip }, () => {
-  const g = game(12), b = new Birds(g, drawing, city()); g.player.pos = [30, 100, 30]; b.update(g, 1 / 60); let up = 0; const flock = [...b.flocks.values()].find((f) => f.kind === 'pigeon'); if (!flock) return;
+  const g = game(12), b = new Birds(g, drawing, city()); g.player.pos = [30, 100, 30]; b.update(g, 1 / 60); let up = 0; const flock = [...b.flocks.values()].find((f) => f.kind === 'pigeon'); assert.ok(flock, 'no pigeons in the net of the test');
   for (let i = 0; i < 60 * 25; i++) { g.player.pos = [10 + (i < 60 ? 10 - i / 6 : 40), 100, 10]; g.player.vel = [i < 60 ? -8 : 0, 0, 0]; b.update(g, 1 / 60); up = Math.max(up, flock.birds.filter((x) => x.state === 'fly').length); } assert.ok(up > flock.birds.length / 2); assert.ok(flock.birds.every((x) => x.state !== 'fly' && Math.abs(x.a.y - 100) < 0.01));
+});
+
+test('birds stand on a sloping meadow, not in it, also after they have walked and flown', { skip }, () => {
+  const slope = (x) => 100 + 0.12 * x, g = { ...game(12), solid: { world: { list: [1], down(x, z, y, hit) { hit.y = slope(x); return hit.y <= y; } } } }; g.clock.day = 20;
+  const places = Uint16Array.from([0, 0, 10000, 1, 1000, 0, 10240, 0]), walks = { ready: true, version: 1, regions: new Map([['0,0', { birds: places, cx: 0, cz: 0 }]]) }, b = new Birds(g, drawing, walks);
+  const off = () => Math.max(...[...b.flocks.values()].flatMap((f) => f.birds.filter((x) => x.state !== 'fly').map((x) => Math.abs(x.a.y - slope(x.a.x)))));
+  g.player.pos = [60, 107, 60]; g.cam.pos = [10, 102, 10]; b.update(g, 1 / 60); assert.ok([...b.flocks.values()].some((f) => f.kind === 'crow'), 'no crows'); assert.ok(off() < 0.01, 'at first ' + off());
+  let worst = 0; for (let i = 0; i < 60 * 30; i++) { b.update(g, 1 / 60); worst = Math.max(worst, off()); } assert.ok(worst < 0.06, 'walking ' + worst);
+  g.player.pos = [1, 100, 1]; g.player.vel = [6, 0, 0]; b.update(g, 1 / 60); assert.ok([...b.flocks.values()].some((f) => f.birds.some((x) => x.state === 'fly')), 'nobody flew'); g.player.pos = [60, 107, 60]; g.player.vel = [0, 0, 0];
+  for (let i = 0; i < 60 * 15; i++) b.update(g, 1 / 60); assert.ok(off() < 0.06, 'after the flight ' + off());
 });
 
 test('a step of the crowd costs little', { skip }, () => {
