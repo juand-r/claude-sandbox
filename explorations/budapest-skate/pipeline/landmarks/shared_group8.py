@@ -119,8 +119,9 @@ def squeeze_file(path):
             raise ValueError(f"{path}: level {i} lost triangles")
         lod["vertices"] = len(v)
         out[f"v{i}"], out[f"i{i}"] = (v, "delta"), _index(f, len(v))
-    if "cv" in a:
-        out["cv"], out["ci"] = (a["cv"], "delta"), _index(_by_first(a["ci"].reshape(-1, 3).astype(np.int64)), len(a["cv"]))
+    for v, i in ("cv", "ci"), ("nv", "ni"):
+        if v in a:
+            out[v], out[i] = (a[v], "delta"), _index(_by_first(a[i].reshape(-1, 3).astype(np.int64)), len(a[v]))
     size, _ = container.write(path, meta, out)
     path.with_suffix(".json").write_text(json.dumps(meta, separators=(",", ":")))
     print(f"{path.name}: {size / 1024:.0f} KB after sorting")

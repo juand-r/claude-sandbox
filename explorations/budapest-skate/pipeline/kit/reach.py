@@ -2,7 +2,7 @@
 
     r = Reach(streets, seen)               # triangles [n, 3, 3] of the city's ground and of a model, both in the frame of the kit (z up, metres)
     p, k = r.near(triangles)               # points on the steep ones of the triangles that are not far from a floor, numbers of their triangles
-    r.beside(p, 0.25, 1.6)                 # numbers of those that stand between 0.25 and 1.6 m above a floor less than half a metre away
+    r.beside(p, 0.25, 1.6)                 # numbers of those that stand between 0.25 and 1.6 m above a floor beside them
     missing(p, q, 0.35)                    # which points p have no point q within 0.35 m?
 
 Floors are the streets and the level surfaces of the model.  A floor counts when it hangs together with the streets round the model: steps and jumps of up to 1.8 m (the highest
@@ -12,7 +12,7 @@ import math
 
 import numpy as np
 
-JUMP, HEAD = 1.8, 1.7                                              # metres: highest step, lowest passage
+JUMP, HEAD, OPENING = 1.8, 1.7, 1.4                                # metres: highest step, lowest passage, lowest opening above a step
 CELL, SLOT = 0.25, 0.15                                            # metres: grid of the floors, steps of height
 PER = 48                                                           # sample points for each square metre
 LEVEL = 0.7                                                        # share of the upward direction in the normal of a floor: up to 45 degrees
@@ -88,11 +88,13 @@ class Floors:
         g, n = self.grid, len(self.cell)
         ix, iy = self.cell // g.ny, self.cell % g.ny
         free = np.flatnonzero(~blocked)
+        roof = np.append(np.where(self.cell[1:] == self.cell[:-1], self.z[1:], np.inf), np.inf)               # the next floor above in the same cell
         pairs = []
         for dx, dy in ((1, 0), (0, 1)):
             to = np.where((ix[free] + dx < g.nx) & (iy[free] + dy < g.ny), self.cell[free] + dx * g.ny + dy, -1)
             k, f = self.above(to, self.z[free], -JUMP, JUMP)
-            ok = ~blocked[f]
+            low, high = np.where(self.z[free[k]] < self.z[f], free[k], f), np.maximum(self.z[free[k]], self.z[f])
+            ok = ~blocked[f] & (roof[low] - high > OPENING)                                                  # nobody drops through the floor beside him to the one below
             pairs.append(np.column_stack([free[k[ok]], f[ok]]))
         e, label = np.concatenate(pairs), np.arange(n)
         while len(e):                                              # every group takes the smallest number that it touches
@@ -137,9 +139,11 @@ def sample(t, rng):
 def tall(grid, p, least):
     """Points that belong to an upright piece at least `least` metres high (gaps of one step of height do not count)."""
     slot = np.floor(p[:, 2] / SLOT).astype(np.int64)
-    key, inv = np.unique(np.column_stack([grid.cell(p[:, :2]), slot]), axis=0, return_inverse=True)
-    if not len(key):
+    if not len(p):
         return np.zeros(0, bool)
+    low, many = slot.min(), int(np.ptp(slot)) + 1
+    key, inv = np.unique(grid.cell(p[:, :2]) * many + slot - low, return_inverse=True)
+    key = np.column_stack([key // many, key % many])
     new = np.concatenate([[True], (key[1:, 0] != key[:-1, 0]) | (key[1:, 1] - key[:-1, 1] > 2)])
     run = np.cumsum(new) - 1
     first = np.flatnonzero(new)
@@ -147,7 +151,7 @@ def tall(grid, p, least):
     return (key[last, 1] - key[first, 1] + 1 >= math.ceil(least / SLOT))[run][inv.reshape(-1)]
 
 
-FINE = 3.5                                                         # cells of the grid for distances within the distance that is asked for
+FINE, TABLE = 3.5, 23                                              # cells of the grid for distances within the distance that is asked for; bits of the table for a quick look
 BALL = [(i, j, k) for i in range(-3, 4) for j in range(-3, 4) for k in range(-3, 4) if i * i + j * j + k * k <= FINE ** 2]
 BALL.sort(key=lambda q: q[0] ** 2 + q[1] ** 2 + q[2] ** 2)
 
@@ -156,20 +160,25 @@ def missing(p, of, near):
     """Which of the points p have no point of `of` within about `near` metres (exact to a third of it)."""
     if not len(p) or not len(of):
         return np.ones(len(p), bool)
-    cell = near / FINE
+    cell, size = near / FINE, np.array([1 << 18, 1 << 18, 1 << 14])
     lo = np.floor(p.min(0) / cell).astype(np.int64) - 8
-    size = np.array([1 << 18, 1 << 18, 1 << 14])
     code = lambda q: (q[:, 0] * size[1] + q[:, 1]) * size[2] + q[:, 2]
-    v = np.floor(of / cell).astype(np.int64) - lo
-    have = np.unique(code(v[((v >= 0) & (v < size)).all(1)]))
-    q, inv = np.unique(np.floor(p / cell).astype(np.int64) - lo, axis=0, return_inverse=True)
-    if (q >= size - 8).any():
+    v, w = np.floor(of / cell).astype(np.int64) - lo, np.floor(p / cell).astype(np.int64) - lo
+    if (w >= size - 8).any():
         raise ValueError("missing: the model is too large for the grid")
-    gone, base = np.arange(len(q)), code(q)
+    have = np.unique(code(v[((v >= 0) & (v < size)).all(1)]))
+    base, inv = np.unique(code(w), return_inverse=True)
+    short = lambda c: (c.astype(np.uint64) * np.uint64(0x9E3779B97F4A7C15)) >> np.uint64(64 - TABLE)
+    table = np.zeros(1 << TABLE, bool)                             # a quick look first: most cells are not in `have`
+    table[short(have)] = True
+    gone = np.arange(len(base))
     for o in BALL if len(have) else []:
         want = base[gone] + (o[0] * int(size[1]) + o[1]) * int(size[2]) + o[2]
-        gone = gone[have[np.minimum(np.searchsorted(have, want), len(have) - 1)] != want]
-    out = np.zeros(len(q), bool)
+        maybe = np.flatnonzero(table[short(want)])
+        there = np.zeros(len(gone), bool)
+        there[maybe] = have[np.minimum(np.searchsorted(have, want[maybe]), len(have) - 1)] == want[maybe]
+        gone = gone[~there]
+    out = np.zeros(len(base), bool)
     out[gone] = True
     return out[inv.reshape(-1)]
 
@@ -190,7 +199,7 @@ class Reach:
         self.wall, self.of = self.near(seen)
         # a floor is blocked where something stands on it that is higher than a jump, or where one cannot stand upright
         keep = f.reach(self._blocked())
-        f.cell, f.z = f.cell[keep], f.z[keep]
+        f.cell, f.z, f.start = f.cell[keep], f.z[keep], f.start[keep]
         f.first = np.searchsorted(f.cell, np.arange(self.grid.nx * self.grid.ny + 1))
         self.range = f.range()
         close = self._close(self.wall)
@@ -204,11 +213,11 @@ class Reach:
         return p[ok], steep[k[ok]]
 
     def beside(self, p, lo, hi):
-        """Numbers of the points that stand between lo and hi above a floor less than half a metre away."""
+        """Numbers of the points that stand between lo and hi above a floor beside them (in a neighbouring cell; what is farther may lie hidden behind a wall)."""
         g, rest = self.grid, np.arange(len(p))
         cell = g.cell(p[:, :2])
         ix, iy, found = cell // g.ny, cell % g.ny, []
-        for dx, dy in sorted(((i, j) for i in range(-2, 3) for j in range(-2, 3) if i * i + j * j <= 5), key=lambda q: q[0] ** 2 + q[1] ** 2):
+        for dx, dy in sorted(((i, j) for i in range(-1, 2) for j in range(-1, 2)), key=lambda q: q[0] ** 2 + q[1] ** 2):
             jx, jy = ix[rest] + dx, iy[rest] + dy
             k, _ = self.floors.above(np.where((jx >= 0) & (jx < g.nx) & (jy >= 0) & (jy < g.ny), jx * g.ny + jy, -1), p[rest, 2], lo, hi)
             near = np.zeros(len(rest), bool)

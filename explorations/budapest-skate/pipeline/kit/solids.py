@@ -3,7 +3,7 @@
 The coarse level (1 as a rule) leaves out what is thinner than about 0.25 to 0.6 m, and moves walls: a pillar, a railing or a whole terrace is missing there, a glass front stands half a
 metre before the one that one sees.  Near the floors that can be reached (kit/reach.py) mend() therefore
 
-  1. leaves out the coarse triangles that stand where nothing can be seen (invisible walls),
+  1. leaves out the coarse triangles that stand where nothing can be seen (invisible walls, floors above or below the ones that one sees),
   2. adds the triangles of level 0 that the coarse level does not have: walls, posts, railings, floors.
 
 Higher up the coarse level stays as it is.  To keep the mesh small, a triangle is not added when others that are added already stand in its place, and small round things (balusters,
@@ -25,6 +25,7 @@ BODY = (0.45, 1.25)                                                # metres abov
 NEAR, SEEN = 0.3, 0.27                                             # metres: a surface of level 0 nearer than NEAR to the mesh is there; a coarse one farther than SEEN from anything visible is not
 PIECE = 0.4                                                        # metres: smaller pieces are ornament
 INVISIBLE = (0.12, 1.0)                                            # a coarse triangle goes when more than this share of what was compared of it, or this many square metres, cannot be seen
+BESIDE, OTHER = 0.2, 0.8                                           # metres: a coarse floor farther than BESIDE from the nearest one that one sees, but not OTHER, stands for it at a wrong height
 COVER, BARE = 0.2, 0.03                                            # metres within which one added triangle replaces another; square metres that must stay open without it
 WHOLE, SLIM = 14, 1.6                                              # triangles up to which a piece is added whole; metres of its plan up to which a dense one becomes a prism
 UPPER_COVER, UPPER_BARE = 0.5, 0.2                                 # the same for what stands higher up, where a coarse wall was left out
@@ -187,7 +188,18 @@ def mend(r, ground, solid, coarse):
     far = far[r.tall(q[far], 0.5)]
     unseen, compared = (np.bincount(k, minlength=len(coarse)) for k in (qk[far], qk))
     out = (unseen > INVISIBLE[0] * compared) & (unseen > 0.05 * PER) | (unseen > INVISIBLE[1] * PER)
-    rest, away = q[~out[qk]], coarse[out]
+    away = coarse[out]
+
+    # and coarse floors above or below those that one sees, a ramp half a metre under its stairs: both together would be a floor with spikes
+    f, flat = r.floors, np.flatnonzero(upright(coarse) > LEVEL)
+    s, sk = sample(coarse[flat], r.rng)
+    a, b = f.above(r.grid.cell(s[:, :2]), s[:, 2], -OTHER, OTHER)
+    off = np.full(len(s), np.inf)
+    np.minimum.at(off, a, np.abs(s[a, 2] - f.z[b]))
+    off[a[f.start[b] & (f.z[b] > s[a, 2])]] = np.inf               # under the ground of the city nobody stands
+    unseen, compared = (np.bincount(flat[k], minlength=len(coarse)) for k in (sk[np.isfinite(off) & (off > BESIDE)], sk[np.isfinite(off)]))
+    out |= (unseen > INVISIBLE[0] * compared) & (unseen > 0.05 * PER)
+    rest = q[~out[qk]]
 
     # 2. upright surfaces of level 0 without a coarse one near by
     ok = solid[r.of]
@@ -199,7 +211,7 @@ def mend(r, ground, solid, coarse):
     P, K = [p[gone[high]]], [k[gone[high]]]
 
     # 3. floors of level 0 that neither the coarse level nor the city has
-    f, flat = r.floors, np.flatnonzero(solid & (upright(seen) > LEVEL))
+    flat = np.flatnonzero(solid & (upright(seen) > LEVEL))
     s, sk = sample(seen[flat], r.rng)
     on = np.unique(f.above(r.grid.cell(s[:, :2]), s[:, 2], -0.25, 0.25)[0])
     s, sk = s[on], sk[on]

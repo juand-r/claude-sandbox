@@ -29,12 +29,13 @@ import numpy as np  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
 import container  # noqa: E402
-from kit.reach import CELL, MARGIN, PER, Reach, missing  # noqa: E402
+from kit.reach import CELL, FINE, MARGIN, PER, Reach, missing  # noqa: E402
 
 LANDMARKS = Path(os.environ.get("LANDMARKS", ROOT / "web/data/landmarks"))
 CITY = Path(os.environ.get("CITY", "/home/user/budapest-build/web2/city"))
 OPEN, INVISIBLE = 12.0, 12.0                                       # square metres that a landmark may have of each
 LOW, HIGH, TALL, NEAR = 0.25, 1.6, 0.8, 0.35                       # metres: band above the floor, height of what counts, distance within which a surface is there
+SURE = NEAR * FINE / (FINE + 3 ** 0.5)                             # metres: missing() finds nothing for this distance that is not within NEAR
 REGION, WATER = 1024.0, (24, 27)                                   # size of a region of the city; ground classes that nobody skates on (packlib.GROUND)
 
 
@@ -116,6 +117,31 @@ def on(t, u, within=0.01):
     return out
 
 
+def apart(p, of, near):
+    """Which of the points p have no point of `of` within `near` metres.  Exact, for few points; kit.reach.missing is the quick look."""
+    if not len(p) or not len(of):
+        return np.ones(len(p), bool)
+    lo = p.min(0) - 2 * near
+    size = np.ceil((p.max(0) + 2 * near - lo) / near).astype(np.int64) + 1
+    code = lambda c: (c[:, 0] * size[1] + c[:, 1]) * size[2] + c[:, 2]
+    of = of[((of > lo) & (of < p.max(0) + 2 * near)).all(1)]
+    v = code(np.floor((of - lo) / near).astype(np.int64))
+    order = np.argsort(v)
+    v, of, c, gone = v[order], of[order], np.floor((p - lo) / near).astype(np.int64), np.arange(len(p))
+    for step in sorted(np.ndindex(3, 3, 3), key=lambda o: sum((i - 1) ** 2 for i in o)):
+        want = code(c[gone] + step - 1)
+        first, last = np.searchsorted(v, want), np.searchsorted(v, want, side="right")
+        n = last - first
+        k = np.repeat(np.arange(len(gone)), n)
+        j = np.arange(len(k)) - np.repeat(np.cumsum(n) - n, n) + np.repeat(first, n)
+        there = np.zeros(len(gone), bool)
+        there[k[((p[gone[k]] - of[j]) ** 2).sum(1) < near ** 2]] = True
+        gone = gone[~there]
+    out = np.zeros(len(p), bool)
+    out[gone] = True
+    return out
+
+
 # ---- one landmark ---------------------------------------------------------------------------------------------------------------------------
 class Scene(Reach):
     def __init__(self, name):
@@ -128,8 +154,9 @@ class Scene(Reach):
         solid, sk = self.near(self.solid)
         out = []
         for p, k, other in ((self.wall, self.of, solid), (solid, sk, self.wall)):
-            gone = np.flatnonzero(missing(p, other, NEAR))
+            gone = np.flatnonzero(missing(p, other, SURE))
             gone = gone[self.beside(p[gone], LOW, HIGH)]
+            gone = gone[apart(p[gone], other, NEAR)]
             gone = gone[self.tall(p[gone], TALL)]
             out.append((p[gone], k[gone]))
         (p, k), unseen = out

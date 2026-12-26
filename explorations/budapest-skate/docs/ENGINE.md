@@ -252,7 +252,8 @@ One container per landmark in `web/data/landmarks/`, made by Python scripts in `
 ## Solid world (`world/collide.js`, `g.solid.world`)
 
 `down(x, z, y, out)`, `ray(o, d, far, out)`, `sphere(p, r, callback)`; one `Chunk` of triangles per city tile within 180 m of the player. Other features add their own chunks
-(`g.solid.world.add('landmark:parliament', new Chunk(tri, surf))`).
+(`g.solid.world.add('landmark:parliament', new Chunk(tri, surf))`). The mesh of a landmark is made when the player is 160 m from it, 1.2 ms in each frame (`Chunk.slices`); at once when he
+is already inside the circle round it.
 
 ## Shared state and messages
 

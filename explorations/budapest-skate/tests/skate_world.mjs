@@ -56,7 +56,7 @@ export function region(rx, rn) {                                   // what world
 }
 
 // ---- the landmarks ---------------------------------------------------------------------------------------------------
-// Their solid shapes stand in own files beside the city.  -> [{name, x, z, reach, chunk()}]; empty when there are none.
+// Their solid shapes stand in own files beside the city.  -> [{name, x, z, reach, meta, chunk()}]; empty when there are none.
 export async function landmarks() {
   const dir = PLACES.map((p) => path.join(p, 'landmarks')).find((p) => fs.existsSync(p) && fs.readdirSync(p).some((f) => f.endsWith('.json') && f !== 'index.json')); if (!dir) return [];
   globalThis.WebGL2RenderingContext ??= {};                        // world/models.js reads names of formats from it when it is loaded
@@ -67,7 +67,7 @@ export async function landmarks() {
       const raw = zlib.gunzipSync(fs.readFileSync(path.join(dir, m.name + '.bin'))), { arrays: a } = parse(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)); if (!a.cv) return null;
       const t = solidTriangles({ unit: m.unit, solid: { v: a.cv, i: a.ci } }, [x, y, z], yawQuat(yaw ?? 0)); return new Chunk(t, new Uint16Array(t.length / 9).fill(768), true);
     };
-    return { name: m.name, x, z, reach, chunk: () => (made === undefined ? made = make() : made) };
+    return { name: m.name, x, z, reach, meta: m, chunk: () => (made === undefined ? made = make() : made) };
   });
 }
 

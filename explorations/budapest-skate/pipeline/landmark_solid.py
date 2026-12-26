@@ -14,6 +14,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "landmarks")]
 import numpy as np  # noqa: E402
+from scipy.spatial import cKDTree  # noqa: E402
 
 import common  # noqa: E402
 import container  # noqa: E402
@@ -23,26 +24,30 @@ from kit.site import Site  # noqa: E402
 
 write = container.write                                            # some of the scripts put their own in its place
 OUT, FROM = Path(sys.argv[1]), common.DATA / "landmarks"
-AGREE = 0.98                                                       # share of the old collision mesh that must come from the levels of the script
+AGREE, SAME, MOVED = 0.98, 0.01, 0.1                               # share of the old collision mesh that must come from the levels of the script; metres between triangles that are the
+                                                                   # same; metres by which the ground may have moved since the export
 
 
-def _keys(v, f):
-    """One number for each triangle [m, 3] of the corners v [n, 3]; the order of its corners does not count."""
-    q = v.astype(np.int64)[f] @ np.array([1, 1 << 17, 1 << 34])
-    q.sort(axis=1)
-    return q[:, 0] * 31 + q[:, 1] * 1009 + q[:, 2] * 65537
+def _middles(v, i):
+    return v.reshape(-1, 3)[i.reshape(-1, 3).astype(np.int64)].mean(1)
 
 
 def _checked(name, meta, old, kits, unit, site, ground, cut, pads):
+    """Raises when the file is not of this script.  -> units by which the file stands higher than the model of the script: the terrain, from which some models take their heights, may have
+    been measured again since."""
     place = {"x": round(site.o[0], 3), "y": round(ground, 3), "z": round(-site.o[1], 3), "yaw": round((180 - site.front) % 360, 3)}
-    off = {k: (meta["place"][k], v) for k, v in place.items() if abs(meta["place"][k] - v) > 0.0015}
+    off = {k: (meta["place"][k], v) for k, v in place.items() if abs(meta["place"][k] - v) > (MOVED if k == "y" else 0.0015)}
     if off or len(meta.get("cut", ())) != len(cut) or len(meta.get("pads", ())) != len(pads):
         raise ValueError(f"{name}: the file has another place, cut or pads than the script: {off}")
-    if "cv" in old:
-        have = np.concatenate([_keys(*K.collision(k, unit)) for k in kits])
-        same = np.isin(_keys(old["cv"].reshape(-1, 3), old["ci"].reshape(-1, 3)), have).mean()
-        if same < AGREE:
-            raise ValueError(f"{name}: only {same:.1%} of the collision mesh in the file comes from the script as it is now; export it in full")
+    if "cv" not in old:
+        return 0
+    a, b = _middles(old["cv"], old["ci"]), np.concatenate([_middles(*K.collision(k, unit)) for k in kits])
+    tree = cKDTree(b)
+    up = float(np.median(a[:, 1] - b[tree.query(a)[1], 1])) * unit
+    same = (tree.query(a - (0, up / unit, 0))[0] * unit < SAME).mean()
+    if same < AGREE or abs(up) > MOVED:
+        raise ValueError(f"{name}: only {same:.1%} of the collision mesh in the file, which stands {up:.3f} m higher, comes from the script as it is now; export it in full")
+    return round(up / unit)
 
 
 def _export(name, build, e=None, n=None, front=180, ground=None, out=None, solid_level=1, deck=(), cut=(), pads=(), **_):
@@ -58,8 +63,10 @@ def _export(name, build, e=None, n=None, front=180, ground=None, out=None, solid
     site = Site(e, n, front)
     ground = site.altitude() if ground is None else ground
     kits = [K._run(build, i) for i in range(max(1, solid_level) + 1)]
-    _checked(name, meta, old, kits, meta["unit"], site, ground, cut, pads)
+    up = _checked(name, meta, old, kits, meta["unit"], site, ground, cut, pads)
     new = K.solids(kits, solid_level, meta["unit"], site, ground, cut, pads, deck)
+    for v in {"cv", "nv"} & set(new):
+        new[v][0][:, 1] += up
     container.write = write
     size, _ = container.replace(path, OUT / path.name, {"cv": None, "ci": None, "nv": None, "ni": None, **new})
     count = lambda a: (a[0] if isinstance(a, tuple) else a).size // 3 if a is not None else 0

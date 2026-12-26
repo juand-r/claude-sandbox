@@ -1,0 +1,64 @@
+// node --test tests/landmark_ways.test.mjs   Ways through and over the landmarks, with the collision meshes of the finished files (DATA_DIR=<folder with landmarks/> for others):
+// a capsule (radius 0.35 m, from 0.3 to 1.7 m above the floor) goes along each of them and meets nothing, and nobody who rides against the railing of a bridge gets through it.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { CollisionWorld } from '../web/src/world/collide.js';
+import { landmarks } from './skate_world.mjs';
+
+const RADIUS = 0.35, LOW = 0.3, HIGH = 1.7, STEP = 0.2;            // metres
+const BODY = [[0.5, 0.27], [0.88, 0.27]], OUT = 7;                 // the balls of the skater that meet walls (game/skate_body.js); metres that he may go to the side from the last lane
+
+// Places in the frame of the landmark, as in its script: [x to the right, y into the depth, height of the floor]
+const WAYS = {
+  keleti_station: { 'steps, front gate, hall, tracks': [[11.7, -97, -0.1], [11.7, -95.2, 0.16], [11.5, -94.4, 0.2], [9.5, -93.1, 0.8], [8.7, -92.4, 1.1], [8.7, -79.4, 1.64], [4.5, -64.1, 2.45], [4, 74.9, 2.54], [6.2, 90.6, 2.55], [7, 91.4, 2.55], [7, 103, 2.52]] },
+  great_market_hall: {
+    'main gate, hall, ramp, gate at the back': [[0, -97, 0.14], [0, 44.3, 0.1], [0, 56.8, -1.6], [14.07, 88, -1.6], [14.07, 92, -1.52]],
+    'left arcade': [[-26, -97, 0], [-26, -88.5, 0.1], [-12, -88.5, 0.1]], 'right arcade': [[26, -97, 0.3], [26, -88.5, 0.1], [12, -88.5, 0.1]] },
+  castle_tunnel: Object.fromEntries([['roadway', 0, 0], ['footway to the south', -4, 0.2], ['footway to the north', 4, 0.2]].map(([name, d, up]) => [name, [[35.5 + d, -47, -29.7 + up], [35.5 + d, -31.5, -29.75 + up], [36.1 + d, 301, -23.55 + up], [36.1 + d, 312, -23.5 + up]]])),
+  dohany_synagogue: { 'court before the front': [[1.4, -44.7, 0.11], [1.4, -30.2, 0.09]], 'arcade': [[-37.4, -43, 0.18], [-37.4, -35, 0.4], [-23.8, -35, 0.4], [-23.8, -43, 0.15]] },
+  castle_garden_bazaar: { 'arcade of the terrace': [[-50, 19, 7.1], [-13, 14.8, 7.1]], 'through the gloriette': [[63, 21, 7.7], [62.5, 12.2, 7.7]],
+    'between the balustrade and the wall to the terrace behind the stairs pavilion': [[110.2, 13.9, 7.75], [111.2, 13.2, 7.75], [112.9, 13.12, 7.75], [114, 12.5, 7.75], [114, 8, 7.75]] },
+  buda_castle: { 'gate from the Hunyadi court to the Lion Court': [[12, 1.3, 0], [-20, 1.3, 0]], 'gate of the Lion Court to the west': [[-92, 3.8, 0], [-109, 3.8, 0], [-128, 3.8, -4.7]], 'passage from the Lion Court towards the river': [[40, -28, 0.12], [40, -55, 0]] },
+};
+
+// Bridges: metres to the left of the first line of the way over them ("deck" in the file); the outer lanes are the footways
+const LANES = {
+  chain_bridge: [-6, -2, 0, 2, 6], elisabeth_bridge: [-11.5, -7, 0, 7, 11.5], liberty_bridge: [-8.8, -3, 0, 3, 8.8], margaret_bridge: [-11, -5, 5, 11], petofi_bridge: [-11, -5, 0, 5, 11], rakoczi_bridge: [-13, -8, 2, 7, 12],
+  arpad_bridge: [-14, -8, 8, 14], k_bridge: [-3.2, 0, 3.2], northern_railway_bridge: [-4.7, 0, 4.7], southern_railway_bridge: [0],
+};
+
+const all = await landmarks(), world = new CollisionWorld(), skip = !all.length && 'no landmarks here (web/data/landmarks)';
+const place = ({ meta: { place: p } }, [x, y, z]) => { const a = (180 - p.yaw) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [p.x - x * c - y * s, p.y + z, p.z - x * s + y * c]; };
+function near(name) {                                              // the world is what stands within 60 m of landmark `name`
+  const l = all.find((q) => q.name === name); assert.ok(l, name);
+  for (const q of all) { const by = Math.hypot(q.x - l.x, q.z - l.z) < l.reach + q.reach + 60 && q.chunk(); if (by && !world.has(q.name)) world.add(q.name, by); if (!by && world.has(q.name)) world.remove(q.name); }
+  return l;
+}
+function* along(line) {                                            // points every STEP metres, with the direction [dx, dz]
+  for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.ceil(l / STEP)), d = [(b[0] - a[0]) / l, (b[2] - a[2]) / l]; for (let k = 0; k <= n; k++) yield [a.map((v, c) => v + (b[c] - v) * k / n), d]; }
+}
+const touches = ([x, y, z], up, r) => { let hit = false; world.sphere([x, y + up, z], r, () => { hit = true; }); return hit; };
+const blocked = (p) => { for (let up = LOW + RADIUS; up <= HIGH - RADIUS + 1e-6; up += RADIUS) if (touches(p, up, RADIUS)) return true; return false; };
+
+for (const [name, ways] of Object.entries(WAYS)) for (const [way, points] of Object.entries(ways)) {
+  test(`${name}: ${way}`, { skip }, () => {
+    const l = near(name), at = [...along(points.map((p) => place(l, p)))].flatMap(([p], i) => (blocked(p) ? [(i * STEP).toFixed(1)] : []));
+    assert.equal(at.length, 0, `something stands ${at.slice(0, 8)} m along the way`);
+  });
+}
+
+for (const [name, lanes] of Object.entries(LANES)) {
+  test(`${name}: lanes and railings`, { skip }, () => {
+    const l = near(name), line = l.meta.deck[0].map(([e, n, h]) => [e, h, -n]), report = [];
+    for (const o of lanes) {
+      const side = Math.sign(o), outer = side && Math.abs(o) === Math.max(...lanes.map(Math.abs)); let n = 0, bad = 0, open = 0;
+      for (const [p, [dx, dz]] of along(line)) {
+        const at = (m) => [p[0] + dz * m, p[1], p[2] - dx * m]; n++; bad += blocked(at(o)) ? 1 : 0;
+        if (outer) { let held = false; for (let m = 0; m <= OUT && !held; m += 0.1) held = BODY.some(([up, r]) => touches(at(o + side * m), up, r)); open += held ? 0 : 1; }
+      }
+      report.push([o, bad / n, open / n]);
+    }
+    const text = report.map(([o, bad, open]) => `lane ${o} m: blocked on ${(100 * bad).toFixed(1)} %` + (open ? `, no railing on ${(100 * open).toFixed(1)} %` : '')).join('; '); if (process.env.VERBOSE) console.log(name, text);
+    assert.ok(report.every(([, bad, open]) => bad < 0.01 && open < 0.02), text);
+  });
+}
