@@ -60,7 +60,7 @@ void main() {
 // With PROBE defined (the number of pixels of a side) the same shader lights the probe.
 export const lightFs = ({ lamps = null, reflect = null } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
 in vec2 vUv; layout(location = 0) out vec4 o;
-uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
+uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap; uniform float uDeep;
 ${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}${FACET}${FOAM}
 // Wet asphalt: how rough the film of water is, and how much of the ground it covers; the tips of the stones look out.  So lamps, windows and the sky stand in long streaks on wet streets.
 #define WET_ROUGH 0.40
@@ -70,6 +70,9 @@ ${reflect ? KEPT + REFLECT : ''}
 // A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
 #define TOON_REACH 1.3                                             // it looks for shadows this many metres towards the sun, so that it throws none on itself
 #define TOON_LEAST 0.40                                            // light it always has (full sun is about 2.9), so that it is never lost in the dark
+// Its colours are drawn for the screen, so it does not take part in the deep tones of the day: a black dog would lose its hair.  In stops the light that brings back what deepen() will take is nearly straight
+// over the stops of the light: 1.1 at 0.02, 0.4 at 0.16, 0 at 0.5, -0.3 at 2.
+#define TOON_KEEP 0.2
 #define TOON_SOFT 0.25                                             // how much less it takes of strong light, so that in the sun its colours look as they were drawn
 // Crowns: leaves point everywhere and hide each other, so a crown has hardly a highlight, though each leaf shines.  Far away the shadow maps are too coarse for the shadows that leaves throw on each
 // other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without the first two numbers.
@@ -148,7 +151,7 @@ void main() {
     if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl * gloss + sparkle * 1.6);
   }
   ${lamps ? 'c += lampOn(s, diff, f0, world, v, ao);' : ''}
-  if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) / (1.0 + TOON_SOFT * y) + max(0.0, TOON_LEAST - y)); }      // and keeps more of its own colours than a real thing
+  if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) / (1.0 + TOON_SOFT * y) + max(0.0, TOON_LEAST - y)); c *= pow(clamp(2.0 * lum(c), 0.04, 4.0), -TOON_KEEP * uDeep); }      // and keeps more of its own colours than a real thing
   c += glow;
   o = vec4(c, 1.0);
 }`;

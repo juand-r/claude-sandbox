@@ -68,14 +68,14 @@ Units: the sun above the air is 1 (133 000 lux). The moon and the glow of the ci
 
 The exposure follows the light that falls on open ground (`Sky.expose`). It does not make up for all of the loss of light: rain is about a stop darker than sun, dusk two, night two and a half.
 A meter then looks at the picture and corrects half of what is left (`trimFor` in `exposure.js`), because a narrow street in the rain gets far less light than the open ground: up to 2 stops brighter by day,
-one at night, 0.4 darker. Under closed clouds while the sun is up it corrects 85 per cent (`FOLLOW_GREY`), up to 2.8 stops: a photographer lets a grey sky go white and shows the street. This takes some seconds; after a jump the first measurement counts at once. The history of the temporal filter is multiplied by the change of the exposure (`uKeep`).
+one at night, 0.4 darker. Under closed clouds while the sun is up it corrects 85 per cent (`FOLLOW_GREY`), up to 2.8 stops, towards a picture that is 0.4 stops brighter (`MEAN_GREY`): a photographer lets a grey sky go white and shows the street. This takes some seconds; after a jump the first measurement counts at once. The history of the temporal filter is multiplied by the change of the exposure (`uKeep`).
 
 The tone curve (`TONE` in `core/glsl.js`) is AgX with more contrast in the middle and light tones and less of it in the dark ones, and with the lightest tones lifted by 8 per cent, because AgX alone never gets near white. Fitted to the percentiles of 314 photographs by day and 23 at night. With full contrast everywhere, 11 to 38 per cent of a street picture
 were black (below 12 of 255); in photographs it is one per cent by day and three at night.
 
 By day this left pictures milky: the darkest twentieth of a picture was 54 of 255, in photographs it is 33. `deepen()` in `core/glsl.js` is therefore a last step on the finished brightness, an S through black, 0.6 and white.
 `deepTone(night, rain)` says how strong it is: 1.2 by day, 0.48 in rain, 0 at night, where nothing needs it. The exposure meter looks before the curve and does not notice it; the drawing (`pencil.js`) turns it round with `undeepen()`,
-so that its paper keeps its colour. `tests/tone.test.mjs` holds the curve to the percentiles of the photographs.
+so that its paper keeps its colour, and drawn figures (`MODEL_TOON`) get light that makes up for it (`TOON_KEEP` in `passes.js`). `tests/tone.test.mjs` holds the curve to the percentiles of the photographs.
 
 One white balance is used for all light, so that sky and streets belong together:
 noon is white, evenings stay warm, the blue hour blue, grey days grey.

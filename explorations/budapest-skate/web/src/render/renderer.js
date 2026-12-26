@@ -21,6 +21,7 @@ export class Renderer {
     this.frameU = gpu.uniformBuffer(FRAME.floats, 0);
     this.viewU = gpu.uniformBuffer(20, 1);
     this.shadows = new Shadows(gpu, q.shadowSize, q.citySize);
+    this.deep = 0;                                                 // strength of the deep tones of the day in this frame, deepTone() in glsl.js
     this.hooks = { light: {}, pencil: null };                      // filled by features before build()
     this.t = {}; this.fb = {};
     this.index = 0; this.reset = true;
@@ -209,7 +210,7 @@ export class Renderer {
   lightInputs(u) {                                                 // what the light pass needs beside the surfaces
     const { gpu, sky } = this.g, gl = gpu.gl;
     this.helpers.tex(u, 'tSkyPic', 6, sky.picture); this.helpers.tex(u, 'tCloudShadow', 7, this.cloudShadow);
-    gl.uniform4f(u.uCloudMap, ...this.cloudMap); setPiers(gl, u, this.g.cam.pos);
+    gl.uniform4f(u.uCloudMap, ...this.cloudMap); gl.uniform1f(u.uDeep, this.deep); setPiers(gl, u, this.g.cam.pos);
     this.hooks.light.lamps?.bind(u, this); this.hooks.light.reflect?.bind(u, this);
   }
 
