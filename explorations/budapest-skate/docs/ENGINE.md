@@ -89,6 +89,8 @@ export class Trees {
 - State you must leave as you found it: depth test on with `gpu.depthTest(true)`, culling on, blending off, no vertex array bound.
 - Depth is reversed where the browser allows it (`gpu.reversed`); never compare depth by hand, use `viewZ`, `NEARER`, `SKY_DEPTH`.
 - Count your draws with `gpu.elements`, `gpu.arrays` or `gpu.stats`.
+- `awake = true` on a feature: it is updated also while the world stands still behind a menu (`g.paused`). The others get two more updates with `dt = 0`, then none.
+- Files: `getFile(url, read)` from `core/net.js` for text and pictures, `load(url)` for `.bin`. Both ask again after 0.5, 1.5 and 4 s, tell the page, and count the loaded bytes. Do not call `fetch` yourself (`tests/ui_logic.test.mjs` looks for it).
 - Randomness: `rng(seed)` and `hash(...)` from `core/math.js`, so that the city is the same on every machine.
 - Heavy work (meshes, decoding) belongs in a worker; the main thread may use about 3 ms per frame for uploads.
 - A shader that uses the surface textures or the building table calls `setSamplers(gl, u)` once after it is compiled: two samplers of different types on one unit stop the browser from drawing.
@@ -245,6 +247,13 @@ One container per landmark in `web/data/landmarks/`, made by Python scripts in `
 
 `g.mode`: `'title'`, `'play'` (skating, the city starts as a drawing) or `'explore'` (walk or fly through the finished city).
 
+Change it with `g.setMode(mode)`. `g.pause(true)` stops the world (menu, map, photo), `g.pause(false)` lets it go on. While it stands still nothing is drawn after 24 frames:
+call `g.redraw()` when something in the picture has changed.
+
+`g.settings` (`core/settings.js`): `get(key)`, `set(key, value)`, message `setting`. Keys: `quality resolution fov look invert tricks motion text rate` (values in `CHOICES`).
+Ready answers: `g.settings.calm` less motion is wanted (setting or system): no shaking, no wide field of view; `g.settings.fov` the field of view in radians;
+`g.settings.tier` the quality in use. `g.guess` is the quality that suits the graphics chip.
+
 `g.player` (written by the skating physics in `game/skate.js`, read by character, camera, sound, painting, enemies):
 
 | Field | Meaning |
@@ -289,8 +298,10 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `enemyMove` | `{pos, what}` for sound and picture: `out notice angry warn sweep slap flood wipe fling stagger slipped dodged extra delight dance` | enemy |
 | `knock` | `{push: [x, y, z], why, hard}`: something has hit the player. `push` changes his velocity (m/s); `hard`: he falls. `game/enemy_touch.js` answers it, skating need not | enemy |
 | `glass`, `pickup` | `{pos}`, `{pos, what}` | skate, missions |
-| `ui` | `{what}`: a click, opening, closing | ui |
+| `ui` | `{what: 'click' 'open' 'back' 'resume' 'map' 'photo' 'pause'}` for the sounds of the interface | ui |
 | `mode` | `{mode}` | loop |
+| `pause` | `{on}`: the world stops or goes on | loop |
+| `setting` | `{key, value}` | settings |
 
 ### Parts of the game and what they offer each other
 
@@ -306,7 +317,7 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `g.enemy` | `game/enemy.js` | `active`, `pos`, `colour` 0..1 how full of colour it is, `friendly`, `top` height of his hat, `call(path)`, `dismiss()`, `slippery(x, z)` 0..1 how much grip his flood takes away; docs/ENEMY.md |
 | `g.audio` | `audio/audio.js` | `source('tram')` gives a moving sound with `setPosition(x, y, z)`, `setSpeed(v)`, `signal('doors')`, `stop()`; `setVolume(name, v)`, `setMute(on)`, `setMusic(on)`; kinds and signals in `docs/SOUND.md` |
 | `g.save` | `core/save.js` | `get(key)`, `set(key, value)`, `clear()`; browser storage as JSON, works without storage as well |
-| `g.ui` | `ui/ui.js` | `screen` `'title' 'play' 'pause' 'map' 'settings' 'photo' 'credits'`, `open(name)`, `say(text, seconds)` |
+| `g.ui` | `ui/ui.js` | `screen` `'title' 'play' 'pause' 'settings' 'keys' 'credits' 'again' 'map' 'photo' 'places' 'bar'` (`'play'`: nothing is open, also on the free walk), `open(name)`, `back()`, `say(text, seconds)` a spoken line, `travel({x, z, y, yaw, look, name, fly, task})` brings the player or the walker there with a soft change. A part that loads near the camera sets `done = false` meanwhile: the change waits for it, at most 3 s after the houses are there. Everything else: docs/INTERFACE.md |
 
 The rules of the design are in docs/PLAN.md; numbers for the movement in docs/reference.md, section 8.3; what we keep away from in its section 10.
 
@@ -337,6 +348,14 @@ the 2.1 GHz machine where this was written. `?hidden=0` or `game.options.hidden 
 
 Binary files are fetched only with `load(url)` from `core/container.js` (in workers too). The reason: a page on claude.ai may load text, pictures and sound, but its
 visitors do not get binary files (tested on 23 December in the viewer: `.bin` gives status 415; json, txt, csv, wav, wasm, png, webp, jpg and svg are served).
-`node tools/release.mjs <folder>` makes a copy of `web/` for that host in which every `.bin` is wrapped as base64 in a JSON file, and prints the upload batches.
+One version of a page there also holds at most 512 files (refused with "manifest exceeds 512 entries", 23 December), and the game has more than 1,100.
+`node tools/release.mjs <folder>` makes a copy of `web/` for that host and prints the upload batches. In it nearly all files of `data/` are joined in packs, `data/packs/<name>.json`,
+with the files in base64. `tools/packs.mjs` puts together what is needed together: up to 2 x 2 neighbouring regions (at most 2 MB), 4 x 4 squares of the far ground, landmarks that stand
+near each other, materials. `core/form.js` then holds the table of the packs, and `getFile` of `core/net.js` takes each file out of its pack; no other part of the game notices. Each thread
+keeps the four packs used last, so neighbouring regions are always asked for by the same worker (`world/city.js`). All files are therefore fetched with `getFile` or `load`, never with `fetch`.
 `WEB_DIR=<folder> DATA_DIR=/nonexistent node tools/shot.mjs ...` runs such a copy. Also tested in the viewer: module workers from own files, WebGL 2, audio worklets,
 `localStorage` and gamepads work; there is no shared memory (`SharedArrayBuffer`).
+
+`release.mjs` also writes the fonts of `index.html` into the page itself, because the guide of claude.ai promises fonts only from inside a page or from a few listed hosts. That host
+sends JSON without its size; `core/net.js` then counts what arrives, so that the megabytes on the title stay true. Pictures from the photo mode can be saved there only when the
+page is published with the capability `downloads` (read in the platform's own documentation, not tried).

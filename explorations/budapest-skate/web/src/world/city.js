@@ -1,5 +1,6 @@
 // The detailed city: loads regions of 1024 m around the camera, keeps them on the graphics chip and draws their visible tiles.
 import { UNIT } from '../core/gl.js';
+import { getFile } from '../core/net.js';
 import { boxVisible } from '../core/math.js';
 import * as S from './shaders.js';
 import * as L from './ground.js';
@@ -26,8 +27,7 @@ export class City {
 
   async init() {
     const { gpu } = this.g, gl = gpu.gl;
-    const r = await fetch(DATA + 'city/index.json'); if (!r.ok) throw new Error('data/city/index.json: ' + r.status);
-    this.index = await r.json();
+    this.index = await getFile(DATA + 'city/index.json', (r) => r.json());
     this.byKey = new Map(this.index.regions.map((x) => [x.rx + ',' + x.rn, x]));
     this.table = gpu.texture({ format: gl.RGBA32UI, w: this.index.tableWidth * BUILDING_WORDS, h: Math.max(1, this.index.rows), filter: gl.NEAREST });
     this.skyVis = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 256, h: 256, d: LAYERS });
@@ -43,11 +43,10 @@ export class City {
     await this.pieces.init(gpu, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(gpu);
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
-      w.onmessage = ({ data }) => { if (data.error) throw new Error(`Region ${data.id}: ${data.error}`); if (data.near) { this.near.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
+      w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
       w.postMessage({ init: { fields: this.index.buildingFields, pieces: this.pieces.meshes, looks: this.index.looks.map((l) => l.name) } });
       return w;
     });
-    this.next = 0;
   }
 
   ready() { this.pieces.finish(this.g.gpu); this.stains.finish(this.g.gpu, this.g.renderer.q.aniso); L.setLooks(this.g.gpu, this.prog.ground.full, this.index.looks); }   // all programs are compiled
@@ -69,7 +68,7 @@ export class City {
     want.sort((a, b) => a[0] - b[0]);
     for (const [d, x, key] of want) {
       if (this.flying >= 4 || this.queue.length > 3 || !this.layers.length) break;
-      const worker = this.workers[this.next++ % this.workers.length];
+      const worker = this.workers[(Math.floor(x.rx / 2) + Math.floor(x.rn / 2)) & 1];        // neighbours to the same one: in a release they lie in one pack (tools/packs.mjs)
       this.regions.set(key, { key, state: 'loading', dist: d, x, worker, cut: 0 });
       this.flying++;
       worker.postMessage({ id: key, lamps: this.g.lamps?.of(x.rx, x.rn), url: new URL(DATA + `city/r_${x.rx}_${x.rn}.bin`, document.baseURI).href });
@@ -114,6 +113,9 @@ export class City {
       this.g.renderer.shadows.cityDirty = true;
     });
   }
+
+  lose({ id, error }) { const r = this.regions.get(id); if (r?.state === 'loading') { r.state = 'lost'; this.flying--; } throw new Error(`Region ${id}: ${error}`); }        // the others go on loading
+  retry() { for (const [key, r] of this.regions) if (r.state === 'lost') this.regions.delete(key); }        // asks again for regions that did not arrive
 
   unload(key, r) {
     const { gpu } = this.g; this.near.forget(key); r.worker.postMessage({ drop: key }); if (r.cells) gpu.free(r.cells);

@@ -11,7 +11,7 @@ export class Nearby {
 
   init() {
     this.worker = new Worker(new URL('./near_worker.js', import.meta.url), { type: 'module' });
-    this.worker.onmessage = ({ data }) => { if (data.error) throw new Error(`Near things of region ${data.key}: ${data.error}`); this.flying--; this.queue.push(data); };
+    this.worker.onmessage = ({ data }) => { this.flying--; if (data.error) { this.state.set(data.key, 'lost'); throw new Error(`Near things of region ${data.key}: ${data.error}`); } this.queue.push(data); };        // a lost file must not hold a place in the queue; it is asked for again when one comes back
     this.worker.onerror = (e) => { throw new Error('Worker for near things: ' + e.message); };
   }
 
@@ -21,7 +21,8 @@ export class Nearby {
     const want = []; let missing = 0;
     for (const r of g.city.index.regions) {
       const key = r.rx + ',' + r.rn, d = g.city.distance(r, g.cam.pos), have = this.state.get(key);
-      if (d < REACH && have !== 'ready') { missing++; if (!have) want.push([d, r, key]); }
+      if (d < REACH && have !== 'ready' && have !== 'lost') { missing++; if (!have) want.push([d, r, key]); }
+      if (d > DROP && have === 'lost') this.state.delete(key);
       if (d > DROP && have === 'ready') { this.state.delete(key); for (const u of this.users) u.remove(key); }
     }
     want.sort((a, b) => a[0] - b[0]);

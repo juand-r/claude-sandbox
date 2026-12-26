@@ -1,5 +1,6 @@
 // The pieces of the facades (made by pipeline/modules and pack_pieces.py): relief pictures for the shaders, near meshes for the region workers.
 import { load } from '../../core/container.js';
+import { getFile } from '../../core/net.js';
 import { FULLSCREEN_VS } from '../../core/gl.js';
 import { COMMON } from '../../core/glsl.js';
 import { WINDOW, shutterHoles } from './shutters.js';
@@ -16,9 +17,8 @@ const MIXED = { pan_loggia: 'pan_loggia_glazed' };                  // every own
 export class Pieces {
   // The program is ready after gpu.allReady(); finish() fills the textures.
   async init(gpu, dir) {
-    const get = async (n) => { const r = await fetch(dir + n); if (!r.ok) throw new Error(`${dir}${n}: ${r.status}`); return r; };
-    const [head, file, ...pics] = await Promise.all([get('pieces.json').then((r) => r.json()), load(dir + 'pieces.bin'),
-      ...['a', 'b', 'c', 'd'].map(async (n) => createImageBitmap(await (await get(n + '.webp')).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
+    const [head, file, ...pics] = await Promise.all([getFile(dir + 'pieces.json', (r) => r.json()), load(dir + 'pieces.bin'),
+      ...['a', 'b', 'c', 'd'].map(async (n) => createImageBitmap(await getFile(`${dir}${n}.webp`, (r) => r.blob()), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
     this.head = head; this.list = head.pieces; this.pics = pics;
     this.meshes = this.list.map((p, k) => (k ? { cell: p.cell, shutters: shutterHoles(p), twin: MIXED[p.name] ? Math.max(0, this.list.findIndex((q) => q?.name === MIXED[p.name])) : 0, mesh: [0, 1].map((l) => (file.arrays[`v${k}_${l}`] ? { v: file.arrays[`v${k}_${l}`].slice(), i: file.arrays[`i${k}_${l}`].slice() } : null)) } : null));
     this.prog = gpu.program('putPieces', FULLSCREEN_VS, PUT_FS);

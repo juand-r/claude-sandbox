@@ -15,7 +15,7 @@ export const KEYS = {
   ControlLeft: ['down'], KeyX: ['brake'], KeyV: ['camera'], KeyR: ['reset'], KeyM: ['map'], Escape: ['pause'], KeyP: ['pause'], KeyF: ['fly'],
 };
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const PAD = { 0: ['jump', 'up'], 1: ['down', 'brake'], 2: ['trick'], 3: ['grab', 'interact'], 4: ['grind'], 5: ['sprint'], 6: ['brake', 'down'], 7: ['sprint'], 8: ['map'], 9: ['pause'], 10: ['fly'], 11: ['camera'], 13: ['reset'] };
+export const PAD = { 0: ['jump', 'up'], 1: ['down', 'brake'], 2: ['trick'], 3: ['grab', 'interact'], 4: ['grind'], 5: ['sprint'], 6: ['brake', 'down'], 7: ['sprint'], 8: ['map'], 9: ['pause'], 10: ['fly'], 11: ['camera'], 13: ['reset'] };
 const MOUSE = { 0: ['grab'], 2: ['grind'] };                        // only while the pointer is caught
 const DEAD = 0.14;
 

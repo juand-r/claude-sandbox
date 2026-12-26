@@ -1,10 +1,10 @@
 // Unpacks the tree models and the pictures of twigs and bark off the main thread (files written by pipeline/trees/build.py).
 import { load } from '../core/container.js';
+import { getFile } from '../core/net.js';
 import { build, cut, mips, rgtc2, interleave } from './tree_unpack.js';
 
 async function grey(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`${url}: ${r.status}`);
-  const b = await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  const b = await createImageBitmap(await getFile(url, (r) => r.blob()), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   const c = new OffscreenCanvas(b.width, b.height).getContext('2d', { willReadFrequently: true }); c.drawImage(b, 0, 0);
   const d = c.getImageData(0, 0, b.width, b.height).data, out = new Uint8Array(b.width * b.height);
   for (let i = 0; i < out.length; i++) out[i] = d[i * 4];

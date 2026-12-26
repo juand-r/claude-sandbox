@@ -3,6 +3,7 @@
 // The layers arrive one after the other while the game already runs.  Until then a surface has its mean colour.
 import { FULLSCREEN_VS, UNIT } from './gl.js';
 import { Compressor } from './compress.js';
+import { getFile } from './net.js';
 
 const MOST = 64;                                                   // size of the uniform block
 const CAVITY = 0.6;                                                // share of the shade in hollows that goes into the colour (as in pipeline/materials.py)
@@ -28,8 +29,7 @@ export class Materials {
   async init() {
     const { gpu, tool, renderer } = this.g, gl = gpu.gl;
     this.dir = './data/tex/';
-    const r = await fetch(this.dir + 'materials.json'); if (!r.ok) throw new Error('data/tex/materials.json: ' + r.status);
-    this.layers = (await r.json()).layers; const n = this.layers.length;
+    this.layers = (await getFile(this.dir + 'materials.json', (r) => r.json())).layers; const n = this.layers.length;
     if (n > MOST) throw new Error(`${n} materials, only ${MOST} fit`);
     this.number = Object.fromEntries(this.layers.map((l, i) => [l.name, i]));
     this.compressed = Compressor.possible(gpu) && !gpu.software || !!this.g.options.compress;
@@ -83,7 +83,7 @@ vec3 bump(vec3 n, vec3 right, vec3 up, vec2 slope) { return normalize(right * sl
 
   async fetch(k) {
     this.active++; const name = this.layers[k].name;
-    const [a, b] = await Promise.all(['a', 'b'].map(async (x) => { const r = await fetch(`${this.dir}${name}_${x}.webp`); if (!r.ok) throw new Error(`${name}_${x}.webp: ${r.status}`); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); }));
+    const [a, b] = await Promise.all(['a', 'b'].map((x) => getFile(`${this.dir}${name}_${x}.webp`, async (r) => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))));
     this.active--; this.queue.push([k, a, b]);
   }
 

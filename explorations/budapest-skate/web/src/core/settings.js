@@ -1,5 +1,5 @@
-// Quality levels, and the controller that keeps the frame rate by changing the resolution.
-import { clamp } from './math.js';
+// Quality levels, the controller that keeps the frame rate by changing the resolution, and what the player can choose.
+import { clamp, DEG } from './math.js';
 
 // maxOutput: megapixels of the finished picture; scale: largest and smallest share of it that is really drawn (per side)
 export const TIERS = {
@@ -24,7 +24,8 @@ export function guessTier(rendererName, cores = 4, touch = false) {
 // It looks at the slower half of the last frames, so a single hitch (loading) does not change the picture.
 export class ResolutionControl {
   constructor(tier, target = 60) { this.setTier(tier); this.target = target; this.times = []; this.hold = 30; this.fixed = 0; }
-  setTier(tier) { [this.max, this.min] = TIERS[tier].scale; this.scale = this.max; }
+  setTier(tier) { [this.best, this.least] = TIERS[tier].scale; this.limit(this.share); this.scale = this.max; }
+  limit(share) { this.share = share; this.max = Math.min(this.best, share); this.min = Math.min(this.least, this.max); this.scale = clamp(this.scale, this.min, this.max); }
   frame(ms, gpuMs) {
     if (this.fixed) { this.scale = this.fixed; return; }
     if (ms > 250) return;                                          // the tab was asleep
@@ -36,5 +37,60 @@ export class ResolutionControl {
     else if (gpuMs !== undefined ? slow < budget * 0.68 : slow < budget * 1.03 && ++this.good > 4) { this.scale = clamp(this.scale * 1.04, this.min, this.max); this.good = 0; }
     if (this.scale !== before) this.hold = 15;
   }
-  good = 0;
+  good = 0; share = 1; scale = 1;
+}
+
+// ---- what the player can choose ----
+//   g.settings.get('fov')   g.settings.set('fov', 70)   message `setting` {key, value}   g.settings.calm: less motion is wanted   g.settings.fov: field of view in radians
+// Each entry: the value at the start, then what is allowed: a list, or a range [from, to].
+export const CHOICES = {
+  quality: ['auto', ['auto', ...Object.keys(TIERS)]],
+  resolution: [1, { from: 0.4, to: 1 }],                           // largest share of the full resolution, per side
+  fov: [62, { from: 50, to: 95 }],                                 // degrees between the lower and the upper edge of the picture
+  look: [1, { from: 0.3, to: 3 }], invert: [false, [false, true]], // speed and direction of looking
+  tricks: ['simple', ['simple', 'advanced']],                      // one key does the trick that fits, or the player chooses
+  motion: ['system', ['system', 'less', 'full']],
+  text: [1, { from: 0.85, to: 1.6 }],                              // size of the letters
+  rate: [false, [false, true]],                                    // show the frame rate
+};
+const allowed = (key, v) => { const rule = CHOICES[key]?.[1]; return Array.isArray(rule) ? rule.includes(v) : !!rule && typeof v === 'number' && v >= rule.from && v <= rule.to; };
+
+// Read directly and not with g.save: the title and the renderer need the values before the parts of the game exist.
+// When the browser refuses its storage, g.save tells the player.
+export function kept() {
+  let found = null;
+  try { found = JSON.parse(globalThis.localStorage?.getItem('pamacs.settings') ?? null); } catch (e) { console.warn('No kept settings: ' + e.message); }
+  return Object.fromEntries(Object.entries(CHOICES).map(([k, [first]]) => [k, found && allowed(k, found[k]) ? found[k] : first]));
+}
+
+export class Settings {
+  constructor(g) {
+    this.g = g; this.values = g.tool ? Object.fromEntries(Object.entries(CHOICES).map(([k, [first]]) => [k, first])) : kept();
+    g.on('mode', () => this.show('fov')); g.on('save', () => g.save.set('settings', this.values));       // a new game keeps the settings
+  }
+
+  get(key) { if (!(key in CHOICES)) throw new Error(`There is no setting called "${key}"`); return this.values[key]; }
+  set(key, v) {
+    if (!allowed(key, v)) throw new Error(`The setting "${key}" cannot be ${v}`);
+    if (this.values[key] === v) return;
+    this.values = { ...this.values, [key]: v }; this.show(key); this.g.save?.set('settings', this.values); this.g.emit('setting', { key, value: v });
+  }
+
+  get tier() { return this.values.quality === 'auto' ? this.g.guess : this.values.quality; }
+  get fov() { return this.values.fov * DEG; }
+  get calm() { return this.values.motion === 'less' || this.values.motion === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  apply() { for (const k of ['resolution', 'fov', 'look', 'invert', 'tricks']) this.show(k); }
+
+  // Tells the part that a setting belongs to.  The others are asked for with get() by those who need them.
+  show(key) {
+    const { g, values: v } = this, r = g.renderer;
+    if (key === 'quality') r.setTier(this.tier);
+    if (key === 'resolution' && r.control.share !== v.resolution) { r.control.limit(v.resolution); r.W = 0; }
+    if (key === 'fov' && g.mode === 'explore' && !g.tool) g.cam.fov = this.fov;                       // while skating the camera of game/chase.js reads it
+    if (key === 'look') g.input.sensitivity = v.look;
+    if (key === 'invert') g.input.invert = v.invert;
+    if (key === 'tricks' && g.skate) g.skate.simple = v.tricks === 'simple';
+    g.redraw();
+  }
 }

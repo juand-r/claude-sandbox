@@ -1,0 +1,105 @@
+# The interface
+
+Plain DOM and CSS over the canvas, in `web/src/ui/`. This page says how it is built, how to look at it, and what is done.
+What other parts may call or read stands in docs/ENGINE.md (row `g.ui`, "Loading and publishing").
+
+## Character
+
+A draughtsman's sketchbook. Four things from Budapest give the shapes, and each has one job:
+
+| Shape | Where it comes from | Job |
+|---|---|---|
+| Enamel plate, white with a thin black line | street signs | names of districts and streets, a finished task |
+| Ticket with numbers to punch | tram and bus tickets of the 1970s | the two choices at the start, the thirteen districts |
+| Stop sign on a pole | tram stops | the mark in the world that shows where to go |
+| Ruled lines that cross at the corners, a pencil ring, a wash | drawing on paper | pages, chosen things, the thing under the pointer |
+
+Colours: the paper and the lead of the pencil world (`#f2efe9`, `#262a32`), Danube blue, roof red. Two fonts: *Pamacs Sign*
+(from Voltaire) for names, numbers and headings, *Pamacs Hand* (from Klee One) for sentences. See docs/sources/ui.md.
+Colours, fonts and safe areas are variables at the top of `web/index.html`; everything else is in `ui.css`.
+
+The title is painted by eight cords, like the coat of the dog. It is a pencil drawing at first and fills with paint as
+the game loads.
+
+Rules for the screen while skating: every text stands on paper, so it is readable in front of any sky; nothing stands in the
+middle; what does not change fades after 7 s; whoever stands still for 2.5 s gets everything back.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `index.html` | title, tickets, their styles; readable before any script has arrived |
+| `ui/ui.js` | which screen is open, keys, gamepad, focus; `say`, `travel`, `open` |
+| `ui/start.js`, `title_view.js` | true share of the loading, remembered click, flight over the Danube behind the title |
+| `ui/hud.js`, `minimap.js`, `hints.js`, `aim.js` | everything on the screen while skating |
+| `ui/map_page.js`, `map_data.js`, `map_draw.js`, `map_labels.js`, `unpainted.js` | the large map, its search, its drawing |
+| `ui/explore_bar.js`, `day.js`, `places.js`, `photo.js` | hour, day, weather, places to see, photo mode |
+| `ui/menu.js`, `credits.js`, `keys.js`, `focus.js` | menu, settings, help, credits |
+| `ui/touch.js` | stick, buttons, swipes |
+| `ui/travel.js` | brings somebody to another place and hides the change until the houses are there |
+| `ui/trouble.js` | slips of paper and pages when something fails |
+| `core/net.js` | loads files, asks again after 0.5, 1.5 and 4 s |
+| `core/settings.js` | choices, their limits, kept with `g.save` |
+| `ui/demo.html`, `demo.js` | the interface alone, with a stand-in for the game (not part of the release) |
+
+Data: `web/data/ui` (`pipeline/pack_ui.py`), `web/data/map` (`pipeline/pack_map.py`, sources in docs/sources/map.md).
+
+## Look at it
+
+    node tools/serve.mjs 8080                            then http://localhost:8080/src/ui/demo.html?scene=combo
+    node tests/ui_pages.mjs --scenes map,pause --sizes 1280x720,390x844 --out /tmp/ui
+    node tests/ui_start.mjs --out /tmp/way               a player's way through the real game, a picture at every step
+    node tests/ui_cost.mjs                               milliseconds of the interface in a frame
+    node --test tests/ui_logic.test.mjs tests/ui_map.test.mjs
+    node tools/shot.mjs picture.png --query ui=1         the interface over the real city
+
+`ui_pages.mjs` takes a picture of every scene and complains about text that is cut off, blocks that lie on each other, and
+contrast below 4.5 to 1. It ends with an error when there is a complaint. The contrast is measured against a second picture
+without texts, so it counts what is really behind a letter. `--media forced`, `contrast` or `calm` asks for the pages as a
+system with forced colours, more contrast or less motion wants them, `--text 1.6` for the largest letters of the settings.
+The names of the scenes are the keys of `SCENES` in `demo.js`.
+
+## Decisions that are not obvious
+
+- **Loading.** The share is true: 4 % for the program, up to 55 % for the parts that report in `Game.init`, the rest for the regions
+  around the title view and around the start of the skating. A ticket that is clicked early is punched and remembered.
+- **Narrow windows.** The layout does not ask for pixels but counts how many letters fit (`room()` in `dom.js` sets the classes `narrow`,
+  `upright`, `tall`, `flat`), because the player and the browser choose the size of the letters. A name sign measures itself and takes the
+  place of the task when it does not fit beside it. Only the title uses media queries: it is there before the script.
+- **Changing the place.** `travel.js` covers the picture with a sheet of paper (or leaves the map open), puts the player there, waits for the
+  regions within 330 m and for `g.skate.waiting`, at most 3 s longer for parts that say `done === false`, then for 14 frames, and opens the paper.
+  A page asked for meanwhile opens afterwards, because a page stops the world and with it the loading.
+- **The world stands still** behind every page except the bar of the free walk, where one wants to see the light move. The engine then
+  draws 24 more frames until the picture is sharp and stops; only parts with `awake` are updated.
+- **Esc** frees the mouse and never reaches the page, so a lost pointer lock opens the menu.
+- **Places to see.** The 29 viewpoints in `places.js` were chosen by hand on the map. A script then took the height of the ground or
+  of the water from the terrain, computed the direction to the sight, and checked against the outlines and heights of all buildings that no
+  camera stands inside a house and that nothing higher stands in the line of view (apart from the last 60 m, which is the sight itself).
+  Trees were not checked, and the views have not been seen on the real city yet.
+- **Photo.** Some hosts forbid downloads and do not say so. The picture is therefore shown as a print first, with the button and a note
+  how to save it with the browser's own menu. On claude.ai the button works only when the page is published with the capability `downloads`
+  (`window.claude.use('downloads')`); without it the button is hidden there and the note stays.
+- **Megabytes.** `core/net.js` counts what arrives. Where the server does not say the size (claude.ai does not for JSON), the content is counted.
+  The number "about 11 MB" is `FIRST_LOAD` in `start.js` and stands in `index.html` too, so that it can be read before the script runs. It has to
+  be measured again with `tests/ui_start.mjs` when the whole city and all parts are in place.
+- **Keys** are named as they are printed on the keyboard in use, where the browser tells (`navigator.keyboard`), with the signs of a
+  PlayStation pad when one is connected, and with the words on the buttons for touch.
+
+## State on 23 December 2026
+
+- [x] Title with two tickets, true share of the loading, a click before the end is kept, slow flight over the drawn city behind it
+- [x] While skating: small map, task, mark in the world, combo, points, pot of paint, signs of districts and streets, spoken lines, keys of the first minutes
+- [x] Town map with search, journeys, tasks and the painted part of the city
+- [x] Free walk: hour, day, weather, now in Budapest, 29 places to see, photo mode, everything hidden with one key
+- [x] Menu, settings, help, credits, starting again
+- [x] Mouse, keyboard, gamepad, touch; less motion, more contrast, forced colours; letters from 85 to 160 %
+- [x] Pages and slips for no WebGL2, a lost graphics chip, missing files, refused storage, mouse, sound and full screen
+- [ ] The flight behind the title and the 29 views have not been seen on the real city
+- [ ] `FIRST_LOAD` has to be measured again with all parts and the whole city
+
+| Measured | Value | How |
+|---|---|---|
+| First paint of the title | 0.49 to 0.94 s | `ui_start.mjs`, four runs on a test machine with about 75 programs for 4 cores |
+| Own code | 225 KB, about 70 KB compressed | 25 scripts, `net.js`, `ui.css`, `index.html` |
+| Fonts and drawings | 93 KB | `web/data/ui` |
+| Map of the whole city | 0.34 MB with the title (names, small map), 0.56 MB when the large map opens | `web/data/map` |

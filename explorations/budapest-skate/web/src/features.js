@@ -27,6 +27,7 @@ import { Skate } from './game/skate.js';
 import { Chase } from './game/chase.js';
 import { Paint } from './game/paint.js';
 import { Pencil } from './render/pencil.js';
+import { Ui } from './ui/ui.js';
 import { Trees } from './world/trees.js';
 import { Grass } from './world/grass.js';
 import { Save } from './core/save.js';
@@ -36,4 +37,4 @@ import { Missions } from './game/missions.js';
 import { MissionMarks } from './game/mission_marks.js';
 import { End } from './game/mission_end.js';
 
-export const FEATURES = [Save, Clouds, City, Nearby, Marks, Far, Lamps, Solid, Trees, Grass, Models, Props, Lines, Wires, Names, Landmarks, Edges, Transit, Traffic, People, Probe, Lights, Skate, Chase, Explore, Paint, Pencil, Pamacs, Enemy, Score, Districts, Missions, MissionMarks, End, Audio, Weather];
+export const FEATURES = [Save, Ui, Clouds, City, Nearby, Marks, Far, Lamps, Solid, Trees, Grass, Models, Props, Lines, Wires, Names, Landmarks, Edges, Transit, Traffic, People, Probe, Lights, Skate, Chase, Explore, Paint, Pencil, Pamacs, Enemy, Score, Districts, Missions, MissionMarks, End, Audio, Weather];

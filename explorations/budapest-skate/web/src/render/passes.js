@@ -205,7 +205,7 @@ void main() { float s = 0.0, w = 0.0; for (int y = 0; y < 8; y++) for (int x = 0
 
 // ---- the last step: bloom, tone curve, sharpening ----
 export const FINAL_FS = `${COMMON}
-in vec2 vUv; layout(location = 0) out vec4 o; uniform sampler2D tIn, tBloom; uniform vec4 uOut; uniform vec4 uLook;   // bloom, sharpness, vignette, saturation
+in vec2 vUv; layout(location = 0) out vec4 o; uniform sampler2D tIn, tBloom; uniform vec4 uOut; uniform float uGain; uniform vec4 uLook;   // bloom, sharpness, vignette, saturation
 ${TONE}
 vec3 at(vec2 uv) { return texture(tIn, uv).rgb; }
 void main() {
@@ -214,7 +214,7 @@ void main() {
   float amp = sqrt(saturate(min(lo, 1.0 / (1.0 + hi)) / max(hi, 1e-4)));      // contrast-adaptive sharpening
   float k = -amp * uLook.y * 0.2; c = max((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0);
   c = mix(c, texture(tBloom, vUv).rgb, uLook.x);
-  vec2 q = vUv - 0.5; c *= 1.0 - uLook.z * dot(q, q);
+  vec2 q = vUv - 0.5; c *= uGain * (1.0 - uLook.z * dot(q, q));
   c = toneMap(c, uLook.w);
   o = vec4(c + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;

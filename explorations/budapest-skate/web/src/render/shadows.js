@@ -91,5 +91,7 @@ export class Shadows {
     if (this.cityMap.vp) frame.set(this.toUv(this.cityMap.vp, this.cityMap.center, cam.pos), at.uShadowCityM);
   }
 
+  free() { for (const f of [...this.fb, this.cityFb]) this.gpu.gl.deleteFramebuffer(f); this.gpu.free(this.map); this.gpu.free(this.city); }
+
   bind() { this.gpu.bind(UNIT.shadow, this.map); this.gpu.bind(UNIT.shadowCity, this.city); }
 }
