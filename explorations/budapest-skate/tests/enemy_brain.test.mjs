@@ -167,6 +167,10 @@ test('trunks, lamps and cars do not stop him and are no house fronts', () => {
   }, [stopped, wide] = work(true), [, free] = work(false); assert.equal(stopped, 0); assert.ok(Math.abs(wide - free) < 0.8, `${wide} m from the middle, without trees ${free}`);
 });
 
+test('at the beginning of a task he comes out of the ground some way ahead, not on the player', () => {
+  for (const z of [0, -10]) { const g = new Stage({ seed: 3 }); g.player.pos = [0, 100, z]; g.brain.call([[0, 0], [0, -190]]); g.run(0.1); const r = Math.hypot(g.brain.pos[0], g.brain.pos[2] - z); assert.ok(r > 22 && r < 28, `${r} m away`); }
+});
+
 test('on his own visit he stays out of a place of respect beside his street', () => {
   const quiet = (x, z) => z < -150, g = new Stage({ seed: 3 }); g.score = { respect: (x, z) => (quiet(x, z) ? 'a churchyard' : null) }; let deep = 0, came = false;
   g.run(500, { dt: 1 / 20, skater: { update() { g.player.pos = [0, 100, -75]; } }, each: () => { if (g.brain.active) { came = true; if (quiet(...g.brain.pos.filter((_, i) => i !== 1))) deep++; } } });

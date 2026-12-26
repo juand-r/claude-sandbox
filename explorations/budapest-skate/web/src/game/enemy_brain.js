@@ -37,6 +37,7 @@ const AFTER = { from: 13, to: 8, far: 48, time: 3.5, wide: 14 };   // when he is
 const VIEW = 0.8;                                                  // radians to each side of the middle of the picture: only there the player sees him
 const SIGHT = 0.6;                                                 // the shortest warning, seconds: so long the player has to have him in the picture
 const REVEAL = { far: 22, within: 8, time: 3.4 };                  // his turning is seen when he is nearer than this; else it is shown within so many seconds, for so long
+const APART = 24;                                                  // metres of street between the player and the place where he comes out of the ground: a task begins where the player stands, and there he would only see bristles
 const DEEP = 12.5;                                                 // so deep in his puddle nothing of him can be seen, metres
 
 const SAY = {
@@ -63,7 +64,7 @@ export class Brain {
   }
 
   // ---- called by the game ----
-  // where: a place [x, z] or [x, y, z], or a list of such places along which he works; he appears at the first one.
+  // where: a place [x, z] or [x, y, z], or a list of such places along which he works; he appears at the first one, or APART metres on when the player stands there.
   // options.paint: the street gets its colour first, so that there is something to lose (default for places that are still white)
   call(where, { paint = true, own = false } = {}) {
     const list = Array.isArray(where[0]) ? where : [where], points = list.map((p) => (p.length > 2 ? [p[0], p[2]] : [p[0], p[1]]));
@@ -82,8 +83,9 @@ export class Brain {
     let path = points.length > 1 ? S.along(points) : S.path(points[0][0], points[0][1], 80, 80, { narrow: 7, toward: P && [P.pos[0], P.pos[2]] });
     if (!path) { this.active = false; this.order = null; throw new Error(`enemy: no street near ${points[0]}`); }                 // said once and loudly; he does not stay half there
     if (this.own) path.cut((x, z) => this.allowed(x, z));          // on his own he does not enter places of respect and finished districts
-    this.path = path; this.s = points.length > 1 ? 0 : path.start; this.way = 1; this.d = clamp(0, ...path.room(this.s, BODY)); this.order = null;
-    if (points.length === 1 && P) { const q = path.locate(P.pos[0], P.pos[2]); this.way = q.s >= this.s ? 1 : -1; }
+    this.path = path; this.s = points.length > 1 ? 0 : path.start; this.way = 1; this.order = null;
+    if (P) { const q = path.locate(P.pos[0], P.pos[2]); if (points.length === 1) this.way = q.s >= this.s ? 1 : -1; else if (q.s < APART && q.dist < APART) this.s = Math.min(q.s + APART, path.length); }
+    this.d = clamp(0, ...path.room(this.s, BODY));
     this.place(1); this.heading = this.headingAlong(this.way); this.visits++;
     if (paint) { const n = path.length; let white = 0, all = 0; for (let s = 0; s <= n; s += 6) { all++; if (!this.painted(s)) white++; } if (white > all * 0.35) this.giving = { path, from: this.s, a: this.s, b: this.s, lo: Math.max(0, this.s - 90), hi: Math.min(n, this.s + 90) }; }
     this.go('enter'); this.puddle('door', this.pos[0], this.pos[2], 3.1, TIME.enter + 0.6);
