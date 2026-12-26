@@ -365,14 +365,14 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 
 ## Budgets (tier high, 1080p, at 60 frames per second on a middle-class graphics card)
 
-| What | Budget |
-|---|---|
-| Draw calls in a frame, all views | 600 |
-| Triangles in a frame, all views | 2 million |
-| Texture memory | 350 MB |
-| Main-thread time in a frame | 5 ms |
-| First load before the title can be left | 11 MB, its picture after about 5 MB (measured on 26 December: 14.4 and 8.3 MB) |
-| Data of the whole city | 80 MB |
+| What | Budget | Measured on 26 December 2026, 14 places |
+|---|---|---|
+| Draw calls in a frame, all views | 600 | 106 to 394; 303 to 890 in the first frame after a jump |
+| Triangles in a frame, all views | 2 million | 0.6 to 1.8 million; from the Gellert hill 2.7; 2.0 to 5.2 in the first frame after a jump |
+| Texture memory | 350 MB | 347 MB with packed textures |
+| Main-thread time in a frame | 5 ms | 9 to 10 ms of processor time on the busy 2.1 GHz build machine, tool included; no figure from another machine |
+| First load before the title can be left | 11 MB, its picture after about 5 MB | 14.4 and 8.3 MB |
+| Data of the whole city | 256 MiB with everything, the limit of the host | see `tools/release.mjs` |
 
 ## What keeps a frame cheap
 
@@ -387,6 +387,12 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 windows of time, not at a number of frames, so that a machine that needs 300 ms for a frame gets down to the smallest picture within 4 seconds. One long frame alone (a file has arrived) changes nothing, several in a row do.
 Without a timer a larger picture can only be tried; a try that fails is taken back, and the next one waits four times as long. `tests/resolution.test.mjs` plays this through with invented graphics chips.
 
+**Overdraw** (`tools/overdraw.mjs`, tier high, 960x540). Where something stands, a pixel is shaded 2.2 times in a narrow street under trees, 1.4 on the boulevard, 2.3 on Andrassy ut and 1.7 on Castle Hill; the crowns of the
+near trees are 0.4 to 0.6 of that, the city 0.8 to 1.4. Regions are drawn near ones first, and so are the tiles inside them (`nearFirst` in `world/city.js`): on Andrassy ut the city went from 1.06 to 0.83, on the boulevard from 1.08 to 1.02.
+
+**Texture reads for each pixel of the later passes**, counted in the shaders at tier high: light 9 and 8 for the shadow of the sun (depth 1, surface 3, ambient occlusion 4, given-off light 1), a few for the shadow of clouds, and only on smooth
+surfaces the steps of the reflection; ambient occlusion 18 at a quarter of the pixels; temporal filter 24 (9 neighbours with colour and depth, motion 1, history 5). The reads of a wall stand in the section about the facades.
+
 **Garbage.** Loops that run in every frame make no new texts, lists or objects: names are made once (`tileNames` in `world/solid.js`), lists are kept with their own counter (`lists()` in `world/trees.js`), and a length is
 `hyp(x, y, z)` from `core/math.js`, because `Math.hypot` left 190 kB in each frame. Work that takes longer than about a millisecond is a generator that goes on for `MS` milliseconds in each frame (props, lines, edges, solid ground, landmarks).
 
@@ -396,8 +402,8 @@ Counted by `tools/textures.mjs --at 1560.4,+1.7,-1002.6 --look 136,3` at 1920x10
 
 | Tier | Compressed | Not compressed |
 |---|---|---|
-| high | @HC | @H |
-| low | @LC | @L |
+| high | 347 MB | 432 MB |
+| low | 174 MB | 233 MB |
 
 `core/compress.js` packs on the graphics chip: `bc7` (colours), `bc7raw` (numbers in three or four channels), `bc7shore` (ground from above, where one value of alpha means water; read with `UNSHORE`), `bc5` (two channels) and
 `bc5ba` (the other two channels of the same picture). The relief of the facades is therefore two BC5 pictures: height and openness, and the normals (`reliefDefines` in `world/facade/pieces.js`, macros `HEIGHT` and `NORMALS`).

@@ -15,6 +15,7 @@ import { BOXES_FROM } from '../render/shadows.js';
 
 const REGION = 1024, TILE = 256, TILES = 4;
 const ROWS = Array.from({ length: TILES * TILES }, (_, t) => t);      // the tiles of a region in the order in which they lie in the files
+const AWAY = new Float64Array(ROWS.length);                         // metres from the camera to each of them, for nearFirst()
 const LAYERS = 48;                                                 // regions that can be on the graphics chip at once
 const BUILDING_WORDS = 4;                                          // texels per building
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields of a region
@@ -144,8 +145,8 @@ export class City {
 
   // The tiles of a region, near ones first, so that they hide the others before these are shaded.
   nearFirst(r, eye) {
-    const away = (t) => { const b = r.box[t]; return hyp(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[2] - eye[2], 0, eye[2] - b[5])); };
-    return [...ROWS].sort((a, b) => away(a) - away(b));
+    for (const t of ROWS) { const b = r.box[t]; AWAY[t] = hyp(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[2] - eye[2], 0, eye[2] - b[5])); }
+    return [...ROWS].sort((a, b) => Math.sign(AWAY[a] - AWAY[b]));
   }
 
   ranges(m, bits, order) {                                         // neighbouring tiles become one range; order: which tile comes first
