@@ -283,6 +283,8 @@ def shelter_of(k, w, benches):
         with k.nocollide(), k.use("tube"):
             for i in range(n):
                 k.box((posts[i + 1] - posts[i]) * 0.6, 0.06, 0.03, (posts[i] + posts[i + 1]) / 2, 0.15, zr - 0.005, bottom=True)
+    for a, b in zip(posts[:-1], posts[1:]):
+        k.flood((a + b) / 2, 0.10, zr - 0.10, 0.9)                  # the tubes light the bench, the board and the roof from below
     # glass: one sheet between two posts, held by small clamps, with a band of frosted stripes at the height of the eyes
     sheets = [((posts[i] + 0.05, yb - 0.05), (posts[i + 1] - 0.05, yb - 0.05)) for i in range(n)] + [((-x1 + 0.05, yb - 0.12), (-x1 + 0.05, yf + 0.55))]
     for a, b in sheets:

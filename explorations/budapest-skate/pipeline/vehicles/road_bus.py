@@ -78,7 +78,7 @@ def skin(k, t, body):
     see = "glass" if lod == 0 else "glassfar"
     sh.paint("paint", sh.all())
     if t.paint.get("upper"):
-        sh.paint("upper", sh.band(t.waist - 0.02, t.top))
+        sh.paint("upper", sh.band(t.waist + 0.08, t.top))
     if t.paint.get("roof") and t.nose != "ik280":
         sh.paint("roof", sh.band(t.eave, t.top))
     y0, y1 = (sh.y_front if first else 0.05), (sh.y_back if last else L - 0.05)
@@ -116,6 +116,9 @@ def skin(k, t, body):
             for y in np.arange(band_from + 0.9, y1 - 0.4, 1.47):
                 if all(abs(y - wy) > 0.8 for wy in body["wheels"]) and all(not (c - w / 2 - 0.1 < y < c + w / 2 + 0.1) for c, w in doors) and all(abs(y - e) > 0.2 for e in edges):
                     sh.paint("seam", sh.side(side, y, y + 0.009, t.z0, t.waist - 0.355))
+            if first:                                                # name of the city between the windows and the roof
+                h = 0.65 * (t.band - t.glass_top)
+                sh.paint("white", parts.number("BUDAPEST", side * float(sh.S(4.3)), t.glass_top + 0.27 * h, h=h, widest=0.9))
             for wy in body["wheels"]:                                # orange reflectors and lamps along the side
                 sh.paint("amber", sh.side(side, wy + 0.72, wy + 0.82, 0.72, 0.755))
     displays = []
@@ -184,10 +187,13 @@ def draw_tail(sh, t, see, lod):
             sh.paint("seam", sh.back(line(q)))
         for x in (-0.62, 0.62):
             sh.paint("rubber", sh.back(box(x - 0.05, 0.725, x + 0.05, 0.755)))
-        sh.paint("tail", sh.back(box(-0.24, t.band + 0.045, 0.24, t.band + 0.075)))
+        sh.paint("reflex", sh.back(box(-0.24, t.band + 0.045, 0.24, t.band + 0.075)))
         for x in (-wide + 0.06, wide - 0.06):
-            sh.paint("tail", sh.back(box(x - 0.055, 0.42, x + 0.055, 0.46)))
-        plate(sh, 0.555, back=True)
+            sh.paint("reflex", sh.back(box(x - 0.055, 0.42, x + 0.055, 0.46)))
+        if t.trolley:
+            sh.paint("white", sh.back(parts.number(sh.number, 0, 0.555, h=0.11, back=True)))
+        else:
+            plate(sh, 0.555, back=True)
     return ("rear", None, t.glass_top - 0.20, 0.52, 0.22)
 
 
@@ -456,11 +462,11 @@ FAMILIES = {
                     paint=dict(body="#b82a22", roof=WHITE, door="#a9adb1", seat="#5b2f28", pole="#b9bcbf")),
     "ik412": Family("ik412", waist=1.0, band=2.44, glass_top=2.38, eave=2.74, tail="old", paint=dict(body="#a82421", upper=WHITE, roof=WHITE, seat="#33406e"), yellow_poles=True),
 }
-# number plates in the style of each year; no real bus is meant.  Newer buses of public transport have yellow ones
+# number plates in the style of each year, invented; trolleybuses have a number instead.  Yellow plates: as in the photographs
 NUMBERS = {"citaro": "NCZ-318", "c2": "MHU-742", "conecto": "PKD-207", "man": "LSF-415", "man_new": "AE KL-283", "volvo": "FKU-926", "volvo7900": "PEX-574", "vanhool": "KGX-138", "modulo": "MPV-561", "byd": "AI BD-196",
-           "medio": "RNA-342", "atak": "SKC-815", "solaris": "MOS-724", "solaris4": "POY-316", "ik280": "BPO-281", "ik412": "BPI-714"}
+           "medio": "RNA-342", "atak": "SKC-815", "solaris": "8017", "solaris4": "9123", "ik280": "274", "ik412": "714"}
 for name, f in FAMILIES.items():
-    f.number, f.yellow_plate = NUMBERS[name], name in ("volvo", "conecto", "man_new", "byd", "medio")
+    f.number, f.yellow_plate, f.trolley = NUMBERS[name], name == "volvo", NUMBERS[name].isdigit()
     f.engine = 1.35 if f.nose not in ("solaris", "solaris4", "ik412", "ik280", "byd") else 0.45
 
 FAIR = dict(inset=0.16, front=0.55, back=0.35, r=0.22)               # high side covers of the Trollino
