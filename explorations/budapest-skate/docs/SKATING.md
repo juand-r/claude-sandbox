@@ -57,7 +57,7 @@ Node, tests on small worlds; `docs/skating.png` shows the ways, a dot for every 
 | jump held, tapped | 1.8 m, 1.0 m; 9.0 and 7.5 m far at 9.5 m/s | |
 | straight up a wall with 9.6, 12.5, 15.5, 18.4 m/s | 4.8, 8.2, 12.5, 17.8 m | speed squared / 19 |
 | along a facade | 1.9 s, 17 m long, 2.1 m high | |
-| low walls in the simple mode | up to 0.45 m he hops, from there to 1 m he vaults by himself, at 5 to 16 m/s; both without losing speed | |
+| low walls in the simple mode | up to 0.42 m he hops, from there to 1 m he vaults by himself, tried at 5 to 16 m/s; the wall costs no speed | |
 | kerb around a bend | from 9.3 to 5.9 m/s in 3.6 s, less than 1 cm beside the edge | |
 | Hunyadi János út down (540 m, forward held) | up to 17.2 m/s | hills matter |
 | Ostrom utca down (200 m of setts) | up to 19.2 m/s | |
