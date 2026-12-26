@@ -186,7 +186,7 @@ So a model needs no thick posts or extra sheets at level 1 for the sake of colli
 | `vary` | difference in tone between blocks and slow stains, 0.03 fresh to 0.2 old |
 | `rough`, `metal` | 0.05 polished to 1 matt; metal 0 or 1 (old bronze about 0.6) |
 | `kind` | `solid`; `window` (glass with bars, curtains, light in the evening for the share `lit` of all windows); `glass` (plain glass); `light` (glows at night) |
-| `cold` | the floodlight on this material is cold white instead of warm (steel of Liberty Bridge) |
+| `cold` | the floodlight on this material is cold white instead of warm (steel of Liberty Bridge). The colour for a whole building, warm, gold (sodium) or cold, is in the list `FLOODLIGHT` in `pack_landmarks.py` |
 | `tint` | True: multiplied by the colour of the instance (vehicles) |
 
 Typical values: limestone `#cfc3a8` ashlar (1.0, 0.45) line 0.012; plaster `#d9c9a3` none; brick `#9c5a43` brick (0.27, 0.078) line 0.012; old copper `#6f9a88` seams (0.6, 1);

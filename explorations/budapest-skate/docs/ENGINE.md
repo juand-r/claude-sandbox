@@ -70,7 +70,8 @@ Colours are linear in shaders; the building table and pictures are sRGB. Light i
 toon, unlit (`glow` is the final colour), cloth. `extra`: for standard and glass the share of the direct sun that the relief of the surface itself keeps away, for toon the share that it takes (its tones are drawn already).
 `bare`: share of lying snow and standing water that is kept away, 1 on rails and cleared pavements, about 0.6 in wheel tracks. Rain and snow need nothing else from a surface.
 
-`sky` is the share of the sky that a surface sees (narrow street 0.3, roof 1). On the ground take it from `tSkyVis` as in `world/shaders.js`.
+`sky` is the share of the sky that a surface sees (narrow street 0.3, roof 1), of that half or whole which its direction lets it see: a wall in the open has 1, not 0.5, because `skyIrradiance(n)` of the light pass knows the direction. The kit bakes
+another number, the light of all directions over a face, and `openness()` in `world/models.js` turns it into this one. On the ground take it from `tSkyVis` as in `world/shaders.js`.
 
 ### Shared uniforms
 

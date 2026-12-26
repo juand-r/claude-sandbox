@@ -48,18 +48,20 @@ uniform highp sampler2D tPalette;
 uniform int uRow;
 #define ROW uRow
 #endif
-struct Mat { vec3 c, c2, c3; float rough, metal, vary, line, strength, texScale, tint, lit, cold, clean; vec2 size; int pattern, kind; };
+struct Mat { vec3 c, c2, c3; float rough, metal, vary, line, strength, texScale, tint, lit, flood; vec2 size; int pattern, kind; };
 Mat material(uint i) {
   int x = int(i) * 4; vec4 a = texelFetch(tPalette, ivec2(x, ROW), 0), b = texelFetch(tPalette, ivec2(x + 1, ROW), 0), c = texelFetch(tPalette, ivec2(x + 2, ROW), 0), d = texelFetch(tPalette, ivec2(x + 3, ROW), 0);
   // colours come as three bytes in one number
   Mat m; m.c = toLinear(vec3(mod(floor(a.x / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c2 = toLinear(vec3(mod(floor(a.y / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c3 = toLinear(vec3(mod(floor(a.z / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0);
-  m.rough = a.w; m.metal = b.x; m.vary = b.y; m.line = b.z; m.strength = b.w; m.size = c.xy; m.pattern = int(c.z); m.kind = int(c.w); m.texScale = d.x; m.tint = d.y; m.lit = d.z; m.cold = floor(d.w); m.clean = fract(d.w); return m;
+  m.rough = a.w; m.metal = b.x; m.vary = b.y; m.line = b.z; m.strength = b.w; m.size = c.xy; m.pattern = int(c.z); m.kind = int(c.w); m.texScale = d.x; m.tint = d.y; m.lit = d.z; m.flood = d.w; return m;
 }
 // Share of the sky for the light pass.  The kit bakes the light that a corner gets from all directions over its face, and there the ground counts as GROUND_SHINE of the sky (bakePoint() in
 // pipeline/kit/meshtool.cpp): a wall in the open comes with 0.66, a ceiling in the open with 0.32.  The light pass knows by itself that a wall sees only half of the sky, and it adds the light of the
 // ground; it wants to know what is left of that.  So the baked number is divided by what the same face would have in the open.
 #define GROUND_SHINE 0.32
 float openness(float baked, float up) { return min(baked / (0.5 * (1.0 + up) + 0.5 * GROUND_SHINE * (1.0 - up)), 1.0); }
+// Light goes to and fro in a hollow: what is not sky there is mostly the same stone, and pale stone gives half of it back.
+float hollow(float open, float albedo) { return open / (1.0 - albedo * (1.0 - open)); }
 // Blocks in running bond. -> (tone of the block, joint 0..1, slope across the joint in u and v)
 vec4 blocks(vec2 uv, vec2 size, float shift, float line, float px) {
   float row = floor(uv.y / size.y), u = uv.x / size.x + shift * row; vec2 id = vec2(floor(u), row), f = vec2(fract(u), fract(uv.y / size.y)) * size, d = min(f, size - f);
@@ -98,18 +100,17 @@ void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
   s.albedo = c; s.rough = saturate(m.rough + (wide - 0.5) * 0.12); s.metal = m.metal; s.ao = 1.0 - 0.45 * j;
   s.normal = normalize(s.normal + (T * tilt.x + B * tilt.y) * saturate(1.4 - px * 4.0));
 }
-// Stone and plaster in the open for a hundred years: darker where no rain reaches, long streaks down the walls, patches.  Sunlit stone of the Basilica and the Fisherman's Bastion is 0.6 to 0.8 times as bright
-// on photographs as the clean colour of the models.  Not for roofs, sheet metal, planks and number plates (patterns 3 to 7, 11, 14).
-const vec3 GRIME = vec3(0.55, 0.54, 0.525);
-// Pale stone loses its white: the palettes hold up to 0.65 of the light, weathered limestone gives back less than half.
-const vec3 AGED = vec3(0.72, 0.725, 0.75);
+// Stone and plaster in the open for a hundred years: darker where no rain reaches, long streaks down the walls, patches.  Not for roofs, sheet metal, planks and number plates (patterns 3 to 7, 11, 14).
+// AGED: what pale stone keeps of its light, since the palettes have the colour of clean stone.  GRIME: the same under the dirt.  One value for all buildings, chosen so that the light of the stone over
+// the light of the paving before it on a grey day comes to that of the photographs (table in docs/LANDMARK_KIT.md).
+const vec3 AGED = vec3(0.85, 0.853, 0.867);
+const vec3 GRIME = vec3(0.68, 0.672, 0.66);
 vec3 weathered(Mat m, vec3 n, vec2 uv, float sky, float px) {
   bool stone = m.kind == 0 && m.rough > 0.7 && m.metal < 0.5 && (m.pattern <= 2 || m.pattern >= 8 && m.pattern != 11 && m.pattern != 14); float quick = vnoise(uv * 0.8), dirt = 1.0 - smoothstep(0.05, 0.55, sky + 0.25 * quick);
   if (!stone) return vec3(mix(1.0, 0.72, dirt));
   float wall = smoothstep(0.75, 0.35, abs(n.y)), fine = smoothstep(0.30, 0.10, px);
   float run = 0.6 * vnoise(vec2(uv.x * 0.9, uv.y * 0.11)) + 0.4 * mix(0.5, vnoise(vec2(uv.x * 4.3, uv.y * 0.30)), fine), spread = vnoise(uv * 0.23 + 7.7);
-  vec3 old = mix(vec3(1.0), AGED, smoothstep(0.30, 0.60, lum(m.c))) * mix(vec3(1.0), GRIME, saturate(0.75 * dirt + 0.75 * smoothstep(0.38, 0.72, mix(quick, run, wall) * 0.7 + spread * 0.3)));
-  return mix(old, vec3(1.0), m.clean);                               // cleaned or painted since: RESTORED in pipeline/pack_landmarks.py
+  return mix(vec3(1.0), AGED, smoothstep(0.30, 0.60, lum(m.c))) * mix(vec3(1.0), GRIME, saturate(0.75 * dirt + 0.75 * smoothstep(0.38, 0.72, mix(quick, run, wall) * 0.7 + spread * 0.3)));
 }
 // Window: panes with bars, dark room or curtain behind, light at night. id: number of the window 0..1
 void applyWindow(inout Surface s, Mat m, vec2 uv, float id, float px, vec3 view) {
@@ -121,8 +122,9 @@ void applyWindow(inout Surface s, Mat m, vec2 uv, float id, float px, vec3 view)
   s.glow += (1.0 - bar) * on * uNight.z * 0.8 * mix(vec3(1.0, 0.62, 0.30), vec3(1.0, 0.82, 0.58), r) * (0.5 + 0.7 * curtain) * (0.7 + 0.5 * vnoise(uv * 1.3 + id * 9.0));
 }
 // Light of the lamps that shine on landmarks at night (baked into the corners, 1 = 150 lux), and of lamps that are always on.
-// Floodlight is warm white (sodium, 3000 K) but where the material says that it is cold.  Both colours have the same luminance.
-vec3 bakedLight(Mat m, float flood, float lamp) { return (mix(vec3(1.0, 0.74, 0.44), vec3(0.80, 0.76, 0.86), m.cold) * flood * flood * uNight.x + vec3(1.0, 0.78, 0.52) * lamp * lamp * 0.55) * 4.0 * uNight.z * 0.45; }
+// The colour of the floodlight belongs to the building (FLOODLIGHT in pipeline/pack_landmarks.py) or to a material of it (kit.py): 0 warm white, 1 cold white, 2 the gold of sodium lamps.  All have the same luminance.
+vec3 floodColour(float kind) { return kind < 0.5 ? vec3(1.0, 0.74, 0.44) : kind < 1.5 ? vec3(0.80, 0.76, 0.86) : vec3(1.30, 0.68, 0.16); }
+vec3 bakedLight(Mat m, float flood, float lamp) { return (floodColour(m.flood) * flood * flood * uNight.x + vec3(1.0, 0.78, 0.52) * lamp * lamp * 0.55) * 4.0 * uNight.z * 0.45; }
 `;
 
 // Light of a lamp that is switched one by one: traffic lights and the lamps of cars, seen by day too.  nits: how bright its glass is; at night it only fills the eye.
@@ -145,7 +147,7 @@ in vec4 vNow, vWas; layout(location = 4) out vec2 g4;
 void main() {
   Mat m = material(vMat); Surface s = surface();
   vec3 N = normalize(vN), T = normalize(vT - N * dot(vT, N)), B = cross(N, T); vec2 dx = dFdx(vUv), dy = dFdy(vUv); float px = max(length(dx), length(dy));
-  s.normal = N; s.sky = openness(vLight.x, N.y);
+  float open = openness(vLight.x, N.y); s.normal = N; s.sky = open;
   if (m.pattern == 12) {                                           // lattice: holes between bars, seen from far away as a veil
     vec2 f = abs(fract(vUv / m.size) - 0.5) * m.size; float w = m.line * 0.5, solid = min(f.x, f.y) < w ? 1.0 : 0.0, share = saturate(m.line / m.size.x + m.line / m.size.y);
     if (mix(solid, step(ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), share), saturate(px / m.size.x * 2.0)) < 0.5) discard;
@@ -158,10 +160,11 @@ void main() {
 #endif
     s.albedo = mix(s.albedo, s.albedo * vTint.rgb * 2.0, m.tint);
 #ifdef OLD_STONE
-    s.albedo *= weathered(m, N, vUv, vLight.x, px);
+    s.albedo *= weathered(m, N, vUv, open, px);
 #else
-    s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, vLight.x + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
+    s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, open + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
 #endif
+    s.sky = hollow(open, lum(s.albedo));
     if (m.kind == 3) s.glow += LAMP_GLOW(m); else s.glow += s.albedo * bakedLight(m, vLight.y, vLight.z);
     if (m.kind == 2) { s.model = MODEL_GLASS; s.rough = m.rough; }
   }
@@ -174,6 +177,10 @@ const FS = `${COMMON}${GBUFFER_OUT}${PATTERN}
 #define OLD_STONE
 ${MODEL_MAIN}`;                  // buildings only: flags, posters and parasols among the props stay clean
 
+const FLOOD = { warm: 0, cold: 1, gold: 2 };
+export function floodKind(p) {                                     // of a material: the word of the material itself (kit.py: cold) goes before that of the building
+  const kind = FLOOD[p.cold ? 'cold' : p.flood ?? 'warm']; if (kind === undefined) throw new Error('No floodlight of the colour ' + p.flood); return kind;
+}
 const byteRgb = (c) => Math.round(c[0] * 255) + 256 * Math.round(c[1] * 255) + 65536 * Math.round(c[2] * 255);
 export const yawQuat = (deg) => { const a = deg * Math.PI / 360; return [0, Math.sin(a), 0, Math.cos(a)]; };
 
@@ -204,7 +211,7 @@ export class Models {
   addPalette(palette) {
     const gl = this.g.gpu.gl, a = new Float32Array(MATERIALS * TEXELS * 4), row = this.rows++;
     if (row >= ROWS) throw new Error('Too many models for the palette texture');
-    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.texScale, p.tint ? 1 : 0, p.lit, (p.cold ? 1 : 0) + Math.min(p.clean ?? 0, 0.99)], i * TEXELS * 4));
+    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.texScale, p.tint ? 1 : 0, p.lit, floodKind(p)], i * TEXELS * 4));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.palette.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, MATERIALS * TEXELS, 1, gl.RGBA, gl.FLOAT, a);
     return row;
   }

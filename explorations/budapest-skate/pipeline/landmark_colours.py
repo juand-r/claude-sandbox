@@ -23,6 +23,7 @@ SKY, DIRECT = 0.45, 0.9                                          # light of the 
 SOLID, WINDOW, GLASS, LIGHT = 0, 1, 2, 3                         # kinds of material, as KINDS in kit.py
 ROOM, CURTAIN = np.array([0.42, 0.40, 0.35]), 0.25               # applyWindow() in models.js: colour of the curtains and their share of the glass
 MIRROR = np.array([0.045, 0.055, 0.075])                         # what glass sends back of the sky, on the average of all directions
+GROUND_SHINE, STONE = 0.32, 0.4                                   # sky_light(): what bakePoint() in kit/meshtool.cpp counts for the ground, against the sky; light that weathered stone gives back
 LEAST_PIXELS = 60                                                # a material that is seen in fewer pixels keeps its colour
 GAIN = (0.2, 5.0)                                                # limits of the correction: a wall that stands for an open portal becomes as dark as the portal, a deck without its asphalt as light as the asphalt
 WORTH = 0.04                                                     # a smaller change is not worth a new material
@@ -45,6 +46,13 @@ def lab(c):
     x = np.asarray(c) @ np.array([[0.4124, 0.2126, 0.0193], [0.3576, 0.7152, 0.1192], [0.1805, 0.0722, 0.9505]]) / np.array([0.9505, 1.0, 1.089])
     f = np.where(x > 0.008856, np.cbrt(x), 7.787 * x + 16 / 116)
     return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def sky_light(baked, up):
+    """Light of an even sky on a corner, 1 on open level ground, as the game has it: openness() and hollow() in models.js, then half of the sky for an upright face.  up: height of the normal, 1 = level."""
+    sees = 0.5 * (1 + up)
+    open_ = np.minimum(baked / (sees + 0.5 * GROUND_SHINE * (1 - up)), 1)
+    return sees * open_ / (1 - STONE * (1 - open_))
 
 
 def mean_colour(p):
@@ -84,7 +92,7 @@ class Level:
             up = np.cross(to, right)
             s, h = a + SUN[0], np.radians(SUN[1])
             sun = np.array([np.sin(s) * np.cos(h), np.sin(h), -np.cos(s) * np.cos(h)])
-            lit_corners = np.ascontiguousarray(SKY * self.sky + DIRECT * np.maximum(self.n @ sun, 0) * np.minimum(1, 2 * self.sky), np.float32)             # a corner that hardly sees the sky hardly sees the sun
+            lit_corners = np.ascontiguousarray(SKY * sky_light(self.sky, self.n[:, 1]) + DIRECT * np.maximum(self.n @ sun, 0) * np.minimum(1, 2 * self.sky), np.float32)             # a corner that hardly sees the sky hardly sees the sun
             m = np.array([[*(right * scale), SIZE / 2 - right @ c * scale], [*(up * scale), SIZE / 2 - up @ c * scale], [*-to, to @ c]], np.float32)
             tri, lit = np.empty(SIZE * SIZE, np.int32), np.empty(SIZE * SIZE, np.float32)
             draw(self.p, lit_corners, self.f, len(self.f), SIZE, SIZE, m, tri, lit)

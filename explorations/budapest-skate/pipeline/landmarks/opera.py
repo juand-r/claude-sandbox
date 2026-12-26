@@ -837,18 +837,23 @@ def lantern(k, y):
 # ---- light -------------------------------------------------------------------------------------------------------------------------------
 
 def lights(k):
+    """Photographs 11 and 12: the walls themselves stay dim; what glows is the loggia, the porch behind its three arches, and the balustrade with the statues, lit from the cornice at their feet."""
     with k.at(X0, 0, 0):
         for i in range(5):
-            k.flood((i - 2) * BAY, -51.6, 13.2, 7.0)                                                                # the loggia glows
-        for x in (-12.5, -4.5, 4.5, 12.5):
-            k.flood(x, -72, 1.0, 330, (0, 1))
+            k.flood((i - 2) * BAY, -51.6, 13.2, 14)                                                                 # loggia
+        for x in (-4.55, 0, 4.55):
+            k.flood(x, PY + 2.5, 4.4, 9)                                                                            # porch
+        for i in range(7):
+            k.flood((i - 3) * 4.4, FY - 1.0, Z2 + 0.2, 3.0, (0, 1))                                                 # statues and balustrade over the front
         for x in (-9, -3, 3, 9):
-            k.flood(x, -52.2, 21.2, 9, (0, 1))
+            k.flood(x, -52.2, 21.2, 9, (0, 1))                                                                      # the wall behind them
+        for x in (-12.5, -4.5, 4.5, 12.5):
+            k.flood(x, -72, 1.0, 50, (0, 1))                                                                        # what the street gives to the front
         for s in (-1, 1):
-            k.flood(s * 21, -54, 0.6, 150, (0, 1))
-            k.flood(s * 20, -38.4, 13.2, 6); k.flood(s * 13.4, -45.5, 13.2, 5)
+            k.flood(s * 21, -54, 0.6, 30, (0, 1))
+            k.flood(s * 20, -38.4, 13.2, 10); k.flood(s * 13.4, -45.5, 13.2, 9)                                     # side loggias
             for y in (-20, 25):
-                k.flood(s * 36, y, 5, 130, (-s, 0))
+                k.flood(s * 36, y, 5, 40, (-s, 0))
 
 
 def build(k):
