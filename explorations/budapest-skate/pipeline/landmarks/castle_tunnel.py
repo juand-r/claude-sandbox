@@ -84,5 +84,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    export("castle_tunnel", build, S.E, S.N, S.FRONT, rays=(48, 24, 16),
+    export("castle_tunnel", build, S.E, S.N, S.FRONT, ground=S.GROUND, rays=(48, 24, 16),
            info={"name": "Castle Hill Tunnel", "hu": "Budavári alagút", "year": "1857", "architect": "Adam Clark", "text": "350 m under Castle Hill, from the Chain Bridge to Krisztinaváros."})

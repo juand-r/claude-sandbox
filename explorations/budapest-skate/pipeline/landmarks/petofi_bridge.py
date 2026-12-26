@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, halved, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, fan, nose, openings, scaled, slab_fence, strips, under_ways, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, halved, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, deck_outline, drape, edge_of, flight, meet, nose, openings, ramp, rim_walls, scaled, side_ends, slab_fence, steps_near, strips, under_ways, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 1758.68, -2109.46, 145.2
 site = Site(E, N, FRONT)
@@ -34,7 +34,10 @@ GIRDERS = (-9.3, -3.1, 3.1, 9.3)
 OPEN = (END + 8.5, 262.0)                                          # approaches: open over the quays up to here, solid behind
 
 
-LANDING = {-1: (-303.0, 108.75), 1: (342.0, 107.35)}               # ends of the mapped deck and their altitude; in Buda the terrain lies 2.4 m lower
+NAME = "Petőfi híd"                                                # of the deck on the map
+EDGE_Y = (-14.0, -9.0, -4.0, 3.0, 9.0, 14.0)
+LANDING = {f: float(np.median(edge_of(PLACE, NAME, f, EDGE_Y))) for f in (-1, 1)}           # ends of the mapped deck: -302, 341
+LOW = {-1: 107.6, 1: None}                                         # altitude of the road there: in Buda the terrain lies 1.3 m lower and a fan leads down to it, in Pest it fits
 
 
 def road_line():
@@ -42,15 +45,23 @@ def road_line():
     alt = lambda q: np.where(np.abs(q) <= 110, 116.0 - 1.1e-4 * np.asarray(q, float) ** 2, 114.67 - 0.027 * (np.abs(q) - 110))
     side = {}
     for f in (-1, 1):
-        q = f * np.arange(END + 12, 268, 13.0)
-        x, h = LANDING[f]
-        side[f] = [*zip(q, alt(q)), (x, h), (x + f * 4, h)]
+        q = f * np.arange(END + 6, 226, 6.0)
+        side[f] = [*zip(q, alt(q)), *ramp(PLACE, float(q[-1]), float(alt(q[-1])), -0.027, LANDING[f], EDGE_Y, alt1=LOW[f])]
     return Road(list(zip(s, alt(s))) + side[-1] + side[1])
 
 
 road = road_line()
 GAPS = under_ways(PLACE)
-PADS = [p for f, (x, h) in LANDING.items() for p in fan(PLACE, [(x, -HALF), (x, HALF)], h, f, slope=0.055, side=3.0)]
+LINES = [PLACE.line(road)]
+
+
+def ends():
+    out = meet(PLACE, NAME, LINES, -1, -19.4, 19.0, slope=0.055, reach=45.0, side=2.0) + meet(PLACE, NAME, LINES, 1, -17.1, 22.1, slope=0.055, reach=30.0, side=2.0)
+    done = shapely.union_all([shapely.Polygon([PLACE.world(LANDING[f] + f * a, y) for a, y in ((-3, -19.6), (6, -19.6), (6, 23), (-3, 23))]) for f in (-1, 1)])
+    return out + side_ends(site, NAME, LINES, done, slope=0.075)
+
+
+PADS = ends()
 
 
 def under(s):
@@ -154,11 +165,16 @@ def build(k):
     laid = affinity.rotate(affinity.translate(strips(site, 400), -PLACE.o[0], -PLACE.o[1]), -YAW, origin=(0, 0))
     with k.at(*PLACE.o, 0, yaw=YAW):
         girders(k)
-        first, last = LANDING[-1][0], LANDING[1][0]
+        first, last = LANDING[-1], LANDING[1]
+        rail = lambda k, P: slab_fence(k, P + [0, 0, 0.02], 1.05, 2.5, "steel", "fence", 0.15, 0.13)
+        outline = deck_outline(PLACE, NAME).simplify(0.1)                             # the approaches widen from 32 to 45 m: they follow the map
         deck(k, -END, END)
         for f in (-1, 1):
             a, b = sorted((f * END, f * OPEN[1]))
-            deck(k, a, b, 1.5)
+            part = lambda u, v: max(shapely.get_parts(shapely.make_valid(outline.intersection(shapely.box(min(u, v), -40, max(u, v), 40)))), key=lambda g: g.area)
+            rim_walls(k, PLACE, NAME, part(f * END, f * OPEN[1]), road, "under", slab=1.2, fence=rail, skip=lambda p, q: max(f * p[0], f * q[0]) < END + 8.3 or min(f * p[0], f * q[0]) > OPEN[1] - 0.1)
+            rim_walls(k, PLACE, NAME, part(f * OPEN[1], f * (abs(LANDING[f]) + 4)), road, "stone", gaps=GAPS, fence=rail,
+                      bare=lambda p, q: max(f * p[0], f * q[0]) < OPEN[1] + 0.1 or min(f * p[0], f * q[0]) > abs(LANDING[f]) - 3)
             for s in ((OPEN[0] + 11, OPEN[0] + 27, OPEN[0] + 43) if f > 0 else (OPEN[0] + 14, OPEN[0] + 34)):          # supports of the approach
                 z = float(road.z(f * s)) - 1.45
                 g = PLACE.altitude() + float(PLACE.ground(f * s, 0)) - WATER - 1.0
@@ -174,30 +190,15 @@ def build(k):
             base = PLACE.altitude() + float(PLACE.ground(f * (END + 4), 0)) - WATER - 2.0
             with k.use("stone"):
                 k.box(7.0, 25.6, z - base, f * (END + 3.9), 0, base)
-            far = last if f > 0 else first
-            if abs(far) > OPEN[1] + 1:
-                c = [(f * OPEN[1], -HALF), (far, -HALF), (far, HALF), (f * OPEN[1], HALF)]
-                c = c if f > 0 else c[::-1]
-                for p, q in ((c[0], c[1]), (c[2], c[3]), (c[3], c[0])):
-                    if abs(p[0] - far) < 0.1 and abs(q[0] - far) < 0.1:
-                        continue
-                    m = max(1, round(math.dist(p, q) / 9))
-                    path = [tuple(np.asarray(p) + (np.asarray(q) - p) * u) for u in np.linspace(0, 1, m + 1)]
-                    with k.use("stone"):
-                        wall_to_ground(k, path, road.z(np.array([v[0] for v in path])) + FOOTWAY, PLACE, gaps=GAPS)
-                    if abs(p[1] - q[1]) < 0.1:
-                        xs = np.array(sorted(v[0] for v in path))
-                        slab_fence(k, np.column_stack([xs, 0 * xs + math.copysign(HALF - 0.12, p[1]), road.z(xs) + 0.14]), 1.05, 2.5, "steel", "fence", 0.15, 0.13)
         if k.lod < 2:
             with k.use("asphalt"):
-                drape(k, shapely.box(first, -HALF + 0.2, last, HALF - 0.2).difference(laid), road, FOOTWAY - 0.004)
+                drape(k, shapely.box(-END - 1, -HALF + 0.2, END + 1, HALF - 0.2).difference(laid), road, FOOTWAY - 0.004)
             with k.use("under"):
                 for f in (-1, 1):
-                    a, b = sorted((f * OPEN[1], last if f > 0 else first))
-                    if b - a > 1:
-                        drape(k, shapely.box(a, -HALF, b, HALF).difference(GAPS), road, -BELOW - 0.02)
-            for a, b in ((first, -OPEN[1]), (OPEN[1], last)):
-                openings(k, shapely.box(a, -HALF, b, HALF), GAPS, road, PLACE, "stone", "under")
+                    solid = part(f * OPEN[1], f * (abs(LANDING[f]) + 4))
+                    drape(k, solid.difference(GAPS), road, -BELOW - 0.02)
+                    drape(k, part(f * END, f * OPEN[1]), road, -BELOW - 0.02)
+                    openings(k, solid, GAPS, road, PLACE, "stone", "under")
         P = nose(3.1, 11.0, 15.2, "round", (7, 4, 2)[k.lod])
         for s in (-PIER, PIER):
             top = float(under(s))
@@ -210,6 +211,8 @@ def build(k):
                     for t in GIRDERS:
                         with k.at(0, t, top - 1.15):
                             k.frustum([(-0.9, -0.5), (0.9, -0.5), (0.9, 0.5), (-0.9, 0.5)], 1.2, 0.6)
+        for start, line, half in steps_near(PLACE, NAME, road):                                     # the flights of steps from the pavements down to the quay streets
+            flight(k, PLACE, start, line, float(road.z(start[0])) + FOOTWAY, half, "stone", rail)
         for s in np.arange(-252, 253, 36.0):
             for f in (-1, 1):
                 lamp(k, s, f)
@@ -218,5 +221,5 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(8.0, 26.0)
-    export("petofi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[PLACE.line(road)], pads=PADS,
+    export("petofi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=LINES, pads=PADS,
            info={"name": "Petofi Bridge", "local": "Petőfi híd", "year": 1937, "by": "Hubert Kálmán Álmos"})

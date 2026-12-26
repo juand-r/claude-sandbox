@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export, rect  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, crook, crossbeams, drape, fan, halved, laced, lantern4, grille, loft, nose, rings, sheets, scaled, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, crook, crossbeams, drape, edge_of, halved, laced, lantern4, grille, loft, meet, nose, rings, sheets, scaled, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 1109.12, -1352.91, 142.7
 site = Site(E, N, FRONT)
@@ -43,15 +43,18 @@ def road_line():
         d = abs(x - MID)
         return 113.40 - 0.0286 / 120 * d * d if d <= 60 else 113.40 - 0.0286 * 30 - 0.0286 * (d - 60)
     xs = sorted({*np.round(np.linspace(ENDS[0], ENDS[1], 23), 2), *PIERS, MID})
-    return Road([(x, alt(x)) for x in xs] + [(CITY[0], alt(CITY[0])), (CITY[1], alt(CITY[1])), (CITY[0] - 4, alt(CITY[0]) - 4 * RAMP), (CITY[1] + 4, alt(CITY[1]) - 4 * RAMP)])
+    return Road([(x, alt(x)) for x in xs] + [(CITY[0], alt(CITY[0])), (CITY[1], alt(CITY[1]))])
 
 
-CITY = (-170.0, 168.0)                                             # behind the abutments the ground of the city begins
+NAME = "Szabadság híd"                                             # of the deck on the map
+CITY = tuple(float(np.median(edge_of(site, NAME, s, [-8.0, -4.0, 0.0, 4.0, 8.0]))) for s in (-1, 1))      # behind the abutments the ground of the city begins: 167.8 m on both sides
 RAMP = 0.058                                                       # slope of the squares towards the bridge, which ends 3.9 m above the terrain in Buda and 1.3 m in Pest
 road = road_line()
-PADS = [p for x, s in zip(CITY, (-1, 1)) for p in fan(site, [(x, -10.4), (x, 10.4)], float(road.z(x)) + WATER, s, slope=RAMP, signs=(-1,))]
+LINES = [road.deck(), *[beside(road.deck(), [(-168, y), (168, y)]) for y in (-8.1, 7.9)]]              # the map shows the footways as decks of their own
+PADS = [p for s in (-1, 1) for p in meet(site, NAME, LINES, s, -10.0, 10.2 if s < 0 else 9.7, slope=RAMP, signs=(-1,), back=4.0)]
 # The quay streets run along the foot of the abutments, closer than the slope of a pad: this strip of their floor belongs to the model. (from x, to x, altitude)
-FLOORS = [(ENDS[0], -165.6, 99.93), (163.6, ENDS[1], 102.36)]
+quay = lambda x: site.altitude() + float(np.median(site.ground(np.full(21, x), np.linspace(-10, 10, 21))))
+FLOORS = [(ENDS[0], -165.6, quay(-165.4)), (163.6, ENDS[1], quay(163.4))]
 CUT = [[(a, -10.6), (b, -10.6), (b, 10.6), (a, 10.6)] for a, b, _ in FLOORS]
 
 
@@ -515,5 +518,5 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light()
-    export("liberty_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), replaces=["w197315955", "w197315956", "w418480134", "r11327021"], pads=PADS, cut=CUT, deck=[road.deck(), *[beside(road.deck(), [(-168, y), (168, y)]) for y in (-8.1, 7.9)]],        # the map shows the footways as decks of their own
+    export("liberty_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), replaces=["w197315955", "w197315956", "w418480134", "r11327021"], pads=PADS, cut=CUT, deck=LINES,
            info={"name": "Liberty Bridge", "local": "Szabadság híd", "year": 1896, "by": "János Feketeházy, Virgil Nagy"})

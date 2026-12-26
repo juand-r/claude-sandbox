@@ -21,7 +21,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import rect  # noqa: E402
 from shared_lipotvaros import panel, quads, stamp, sweep  # noqa: E402
 from shared_5 import sign  # noqa: E402
-from shared_g13 import rail, write  # noqa: E402
+from shared_g13 import place, rail, write  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 
 FRONT = [(-36.3, -70.3), (-28.2, -67.9), (-17.6, -65.1), (-12.7, -63.9), (-9.8, -63.3), (-6.9, -63.0), (-1.1, -62.6), (31.3, -64.4), (46.7, -64.1)]
 BACK = [(45.6, -7.4), (35.6, -7.5), (33.3, -8.3), (32.8, -5.8), (25.2, -8.4), (24.2, -5.7), (16.3, -8.4), (15.3, -5.8), (8.3, -8.2), (7.3, -5.3), (-1.3, -8.3), (-2.2, -5.6), (-9.0, -7.9), (-9.9, -5.4),
@@ -251,4 +252,7 @@ def build(k):
 
 
 if __name__ == "__main__":
-    write("deli_station", build, cut=[list(PIT.exterior.coords)[:-1]], info={"name": "Southern railway station", "year": 1975, "architect": "Gyorgy Kovari"})
+    # the terrain climbs by 1.3 m to the east along the forecourt: level pavement round the sunken floor, so that its ramp and parapet stand free
+    at, z = place("deli_station"), -0.1
+    pads = [([(3, YS - 3), (34, YS - 3), (34, YC), (31.2, YC), (31.2, YS), (3, YS)], z)] + Ground(at["e"], at["n"], at["front"], at["ground"]).apron([(3, YS - 3), (34, YS - 3), (34, YC)], z, 12)
+    write("deli_station", build, pads=pads, cut=[list(PIT.exterior.coords)[:-1]], info={"name": "Southern railway station", "year": 1975, "architect": "Gyorgy Kovari"})

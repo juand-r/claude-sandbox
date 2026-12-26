@@ -257,7 +257,7 @@ def inside(k, t, sh, body):
             a, b = (1.6 if first else b0 + 0.3), (b1 - 0.3 if not last else L - 0.6)
             k.box(0.12, b - a, 0.015, x, (a + b) / 2, ceiling - 0.02, bottom=True, top=False)
     for y in np.arange((2.0 if first else b0 + 0.8), b1 - 0.4, 2.1):
-        k.lamp(0, float(y), ceiling - 0.25, 12.0)
+        k.lamp(0, float(y), ceiling - 0.25, 36.0)
     rng = np.random.default_rng(body["seed"])
     cloths, legs = ("cloth1", "cloth2", "cloth3"), ("cloth1", "cloth3")
     doors = body["doors"]

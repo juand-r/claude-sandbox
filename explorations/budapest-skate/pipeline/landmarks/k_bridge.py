@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, FOOTWAY, WATER, Road, bar, bars, crossbeams, drape, land, slab_fence, strips, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, FOOTWAY, WATER, Road, bar, bars, crossbeams, drape, edge_of, meet, slab_fence, strips, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 645.83, 6018.35, 229.3
 site = Site(E, N, FRONT)
@@ -28,15 +28,19 @@ HEIGHT, BELT = 11.0, 8.6                                           # top of the 
 WALK = (2.75, 4.0)
 
 
+NAME = "K-híd"                                                     # of the deck on the map
+CITY = tuple(float(np.median(edge_of(site, NAME, s, (-2.0, 0.0, 2.0)))) for s in (-1, 1))
+
+
 def road_line():
-    g = lambda x: site.altitude() + float(site.ground(x, 0))
-    a, b = g(-60) + 0.4, g(60) + 0.0
+    a, b = (site.altitude() + float(site.ground(c + s * 0.3, 0)) for s, c in zip((-1, 1), CITY))      # the road meets the bare ground at the edges of the mapped deck
     x = np.linspace(-END, END, 9)
     alt = a + (b - a) * (x + END) / (2 * END) + 0.1 * (1 - (x / END) ** 2)
-    return Road(list(zip(x, alt)) + land(site, -END, float(alt[0]), -1, step=3.0) + land(site, END, float(alt[-1]), 1, step=3.0))
+    return Road(list(zip(x, alt)) + [(CITY[0], a), (CITY[1], b)])
 
 
 road = road_line()
+PADS = [p for s in (-1, 1) for p in meet(site, NAME, [road.deck()], s, -3.0, 3.0, slope=0.04, reach=12.0)]
 
 
 def materials(k):
@@ -139,4 +143,4 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(8.0, 26.0)
-    export("k_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[road.deck()], info={"name": "K-Bridge", "local": "K-híd", "year": 1955})
+    export("k_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), deck=[road.deck()], pads=PADS, info={"name": "K-Bridge", "local": "K-híd", "year": 1955})
