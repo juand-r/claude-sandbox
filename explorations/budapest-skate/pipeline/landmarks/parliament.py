@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect, round_  # noqa: E402
 from kit.kit import preview  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 from shared_lipotvaros import (PAVEMENT, _crockets, balusters, buttress, colonnette, coping, corbels, cornice, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
                                poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery, write)
 
@@ -2181,7 +2182,10 @@ def ground_plan():
     cut = full(shapely.union_all([OUTLINE.buffer(-0.45, join_style="mitre"), TERRACE.buffer(-0.05), stairs, B(133.0, 56.0, 142.6, 61.9)])).buffer(0.02, join_style="mitre").simplify(0.05)
     city = Polygon([(-150, -78), (150, -78), (150, 40), (134, 56), (133, 40), (20, 30), (-20, 30), (-133, 40), (-134, 56), (-150, 40)])
     quay = Polygon([(-146, 60), (146, 60), (146, 72.3), (-146, 72.3)])
-    return [list(cut.exterior.coords)[:-1]], [(list(city.exterior.coords)[:-1], -PAVEMENT), (list(quay.exterior.coords)[:-1], QUAY - PAVEMENT)]
+    G = Ground(E, N, FRONT, GROUND)                                   # the terrain falls by up to 1.7 m to the south and lies half a metre lower on the quay: no steps at the edges
+    pads = [(list(city.exterior.coords)[:-1], -PAVEMENT), (list(quay.exterior.coords)[:-1], QUAY - PAVEMENT)]
+    pads += G.apron([(-150, 40), (-150, -78), (150, -78)], -PAVEMENT, 12, step=12) + G.apron([(146, 64), (146, 72.3), (-146, 72.3), (-146, 64)], QUAY - PAVEMENT, 12, step=12)
+    return [list(cut.exterior.coords)[:-1]], pads
 
 
 VIEWS = {"river": ((0, 477, 0.5), (0, 0, 46.5), 15.2), "roof": ((-155.4, -134.7, 26.4), (-96.0, -54.3, 27.2), 50.2), "front": ((-30, -120, 1.7), (-8, -50, 20), 52), "walk": ((66, 74, -2.8), (56, 40, 12), 65),

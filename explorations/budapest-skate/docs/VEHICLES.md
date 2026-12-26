@@ -67,3 +67,17 @@ Moving cars can use the kinds `car_*`, `motorbike` of `web/data/props/`. They lo
 
 - Their paint is white and gets its colour from the copy. Colours in `prop_kinds.TINTS` are sRGB. `models.js` multiplies the paint by `tint / 255 * 2` in linear light, so the value to give is `127.5 * linear(c)`, where `linear` turns sRGB (0 to 1) into linear light. `pack_library.py` does the same for the parked cars.
 - The lamps are the materials `head`, `tail`, `brake`, `indicator_left`, `indicator_right` and `reverse`. They are off in the files, because parked cars are dark. The values for cars that drive are `LIT` in `pipeline/props/cars.py`.
+
+## Light at night
+
+- Close by (level 0) one looks through dark glass into a lit interior. The lamps inside are baked into the model and are always on; no switch is needed.
+- From afar (levels 1 and 2) the windows are panes that glow (materials `pane` on rails, `glassfar` on the road and the river). Their strength was set by measuring a picture, so that a bus does not flash when it changes from level 0 to level 1. If the brightness of the night is changed in the shaders, compare the two levels again.
+
+## Making the models again
+
+From `pipeline/`, with the Python of the project; each script writes its models and lists:
+
+    for f in combino caf csmg tw6000 t5c5 sgp mxa siklo children flirt; do python vehicles/rail_$f.py; done
+    python vehicles/road_wheels.py; python vehicles/road_bus.py; python vehicles/boat_all.py
+
+`rail_common.py`, `road_parts.py`, `road_shell.py`, `road_noses.py` and `boat_kit.py` are shared: after a change there all their models have to be made again.

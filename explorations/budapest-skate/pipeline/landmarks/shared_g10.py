@@ -264,6 +264,7 @@ def export(name, build, **options):
     """kit.export with the entry of docs/landmarks.json, then the smaller file of group 8."""
     p = place(name)
     options.setdefault("replaces", p["replaces"])
+    options.setdefault("ground", p["ground"])
     options.setdefault("info", {"name": p["en"], "hu": p["hu"], "year": p.get("year"), "by": p.get("by")})
     options["cut"] = [ccw(q.exterior.coords) if isinstance(q, Polygon) else q for q in options.get("cut", ())]
-    g8.export(name, build, e=p["e"], n=p["n"], front=p["front"], ground=p["ground"], rays=(64, 32, 24), **options)
+    g8.export(name, build, e=p["e"], n=p["n"], front=p["front"], rays=(64, 32, 24), **options)

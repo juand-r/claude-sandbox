@@ -2,7 +2,7 @@
 
 Frame: x along the river front (north-west is right), y away from the river, z = 0 at 151.0 m above the sea, the level of the river terrace and of the courts.
 The terrain model shows 157 m there because the palace itself is in the measurement. The level follows from the funicular (50.5 m above Clark Adam ter), from the
-Habsburg stairs (6.4 m down from Szent Gyorgy ter to the terrace, photograph 01) and from the ground floors, which are equally high on the river and in the courts.
+Habsburg stairs (about 6.4 m down from Szent Gyorgy ter to the terrace in photograph 01; built as 6.0 m, down from the 157.0 m of siklo_tunnel.py) and from the ground floors, which are equally high on the river and in the courts.
 
 Looked up: outline from OpenStreetMap; main front 304 m (Wikipedia); inner diameter of the great round bastion 33 m with walls 5 m thick (Wikipedia).
 Read off photograph 01 (scale 13.8 pixels a metre in the threefold crop): floors 5.3 and 17.2 (main cornice), 22.8 (upper cornice), 24.1 (railing), 27.9 (edge of the
@@ -940,8 +940,8 @@ def statues(k):
 
 
 def habsburg(k):
-    """Upper gate beside the funicular: stairs of 6.4 m between walls, wrought iron gate (Gyula Jungfer) between stone pillars."""
-    H = 6.4
+    """Upper gate beside the funicular: stairs of 6.0 m between walls, wrought iron gate (Gyula Jungfer) between stone pillars."""
+    H = 157.0 - GROUND                                                # square before the upper station, UPPER in siklo_tunnel.py
     with k.use("slabs"):
         with k.at(158.6, -88.6, 0):                                   # first flight goes in from the river side
             k.stairs(3.6, 20, H / 40, 0.36) if k.lod < 2 else None

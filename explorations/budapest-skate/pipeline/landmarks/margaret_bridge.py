@@ -9,7 +9,9 @@ Looked up (docs/landmarks.md; W = Wikipedia, D = Danube Commission album, L = la
 Altitude of the road: 108.8 m at the Buda end (L). The crown of the largest arch has its underside at 111.85 m (D); the rib is 1.7 m deep (drawing) and the deck above it 1.0 m
   (photos 05, 07), so the road is at 114.55 m over that crown, 55 m from the bend. Both points lie on a line of 2.75 percent; a parabola of 40 m rounds the top: 115.5 m at the bend.
   The arch rises 9 m (drawing), so its feet stand at 102.85 m; the feet of the smaller arches follow the drawing at 102.4 and 101.9 m.
-  Island arm: from the bend down with 5.5 percent until it meets the terrain.
+  At the banks the road runs on almost level to the mapped ends of the deck (374 and 371 m from the bend), where the streets come up to it (terrain of 26 December: 108.5 m in Buda,
+  108.0 m in Pest). Before, the ramps dived to 106 m and the squares stood 2 to 3 m over the road.
+  Island arm: from the bend down with 5.5 percent to 110.6 m at the end of the deck; from there an embankment on the island (pads) with the same slope down to its terrain of 106 m.
 Measured on photographs, 10 percent: spandrel panels 4.4 m, railing 1.1 m high with posts every 2.1 m, lamps 8 m high.
 Guessed: number of ribs (6), depth of the piers below the water, supports of the approach spans.
 """
@@ -26,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, halved, land, lantern4, loft, nose, scaled, openings, sheets, strips, under_ways, veil, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, beside, deck_outline, edge_of, meet, ramp, rim_walls, side_ends, FOOTWAY, WATER, Road, Turned, bar, bars, battered, crossbeams, drape, halved, lantern4, loft, nose, scaled, openings, sheets, strips, under_ways, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 243.06, 1860.49, 193.2
 site = Site(E, N, FRONT)
@@ -45,16 +47,21 @@ ISLAND = (27.0, 101.0)                                             # island arm:
 WALK = [(-351.3, -104.5), (-332.9, -99.9), (-319.7, -94.6), (-305.0, -87.6), (-292.7, -79.9), (-12.0, -5.9), (1.0, -4.0), (19.7, -7.4), (237.3, -59.9), (294.3, -75.0), (349.0, -90.1), (358.4, -101.5)]
 
 
+NAME = "Margit híd"                                                # of the deck on the map
+
+
 def arm_road(place):
     s = np.unique(np.concatenate([np.arange(0, 41, 8.0), np.linspace(40, END, 16), PIERS]))
     alt = np.where(s <= 40, 115.5 - 0.0275 / 80 * s * s, 114.95 - 0.0275 * (s - 40))
-    return Road(list(zip(s, alt)) + land(place, END, float(alt[-1]), 1, first=0.0275, far=130))
+    return Road(list(zip(s, alt)) + ramp(place, END, float(alt[-1]), -0.0275, float(np.median(edge_of(place, NAME, 1, BANK_Y))), BANK_Y))
 
 
+BANK_Y = (-12.0, -8.0, -4.0, 0.0, 4.0, 8.0, 12.0)                  # the road, the tracks and the footways at the ends of the deck
 PLACE = {name: Turned(site, yaw, B) for name, yaw in ARMS.items()}
 ROADS = {name: arm_road(p) for name, p in PLACE.items()}
 ISLE = Turned(site, 90 + math.degrees(math.atan2(3.05, 75.0)), (3.05, 26.0))                    # frame of the island arm: x outwards from y = 26
-ISLE_ROAD = Road([(-14, 115.45), (-6, 115.3), (0, 115.02), (6, 114.7), (20, 113.93)] + land(ISLE, 20, 113.93, 1, first=0.055, far=230))
+ISLE_END = float(np.median(edge_of(ISLE, NAME, 1, [-3.0, 0.0, 3.0])))
+ISLE_ROAD = Road([(-14, 115.45), (-6, 115.3), (0, 115.02), (6, 114.7), (20, 113.93), (ISLE_END, 113.93 - 0.055 * (ISLE_END - 20))])
 
 
 # The quay roads pass close to the feet of the last arches: with the ground of the city (103 to 103.9 m) a rider would hit the ribs. They dip under the bridge, as underpasses do.
@@ -85,14 +92,40 @@ def half_width(s):
     return 16.1 - 1.9 * np.clip(np.asarray(s, float) / END, 0, 1.0)
 
 
-PADS = dips()
 LINTEL = 0.4                                                       # thin, for the ramp in Buda lies only 2.6 m above the tram tracks
 
 
 def deck_lines():
-    main = PLACE["buda"].line(ROADS["buda"])[::-1] + PLACE["pest"].line(ROADS["pest"])[1:]
-    island = [p for p, x in zip(ISLE.line(ISLE_ROAD), ISLE_ROAD.x) if x >= -8]
+    """The ground step takes a line only if half of the longest way of the deck lies along it, so the line of the island comes from Buda. (Alone it was left out,
+    and the arm hung level in the air, 9 m over the island.)"""
+    buda = PLACE["buda"].line(ROADS["buda"])[::-1]
+    main = buda + PLACE["pest"].line(ROADS["pest"])[1:]
+    island = buda + [p for p, x in zip(ISLE.line(ISLE_ROAD), ISLE_ROAD.x) if x >= -8]
     return [main, island, beside(main, WALK)]
+
+
+def flare(place, x0, room=60):
+    """The mapped deck beyond x0: at its ends it is wider than the bridge."""
+    p = shapely.make_valid(deck_outline(place, NAME).intersection(shapely.box(x0, -room, place_end(place) + 8, room)))
+    return max(shapely.get_parts(p), key=lambda g: g.area)
+
+
+def place_end(place):
+    return ISLE_END if place is ISLE else float(next(r for n, r in ROADS.items() if PLACE[n] is place).x[-1])
+
+
+def ends():
+    """Pads at the three ends of the deck and at the footpaths that leave it beside them."""
+    lines, out = deck_lines(), []
+    for name, p in PLACE.items():
+        y0, _, y1 = flare(p, float(ROADS[name].x[-1]) - 1.5).bounds[1::1]
+        out += meet(p, NAME, lines, 1, max(y0, -31.5), min(y1, 34.0), x=float(ROADS[name].x[-1]), slope=0.055, reach=40.0, side=2.5)
+    out += meet(ISLE, NAME, lines, 1, -13.0, 13.0, x=ISLE_END, slope=0.055, reach=95.0, side=4.0)
+    done = shapely.union_all([shapely.Polygon([p.world(x + a, y) for a, y in ((-6, -31), (9, -31), (9, 28), (-6, 28))]) for p, x in ((PLACE["buda"], ROADS["buda"].x[-1]), (PLACE["pest"], ROADS["pest"].x[-1]), (ISLE, ISLE_END))])
+    return out + side_ends(site, NAME, lines, done)
+
+
+PADS = dips() + ends()
 
 
 def materials(k):
@@ -375,24 +408,12 @@ def arm(k, name, laid):
         for t in (-1, 1):
             with k.at(0, t * (w - 0.9)):
                 obelisk(k, float(road.z(END + 3)) + FOOTWAY)
-    body = shapely.box(END - 0.4, -w, max(far, END + 6), w)
+    body = shapely.union_all([shapely.box(END - 0.4, -w, far - 12, w), flare(place, END + 60).buffer(0.01)]).buffer(0.3, join_style="mitre").buffer(-0.3, join_style="mitre").simplify(0.1)
+    body = max(shapely.get_parts(body), key=lambda g: g.area)
     gaps = under_ways(place)
     if k.lod < 2:
         openings(k, body, gaps, road, place, "stone", "rib", lintel=LINTEL)
-    c = np.asarray(shapely.geometry.polygon.orient(body).exterior.coords)
-    for p, r in zip(c[:-1], c[1:]):
-        if min(p[0], r[0]) > END + 1:
-            continue
-        m = max(1, round(math.dist(p, r) / 8))
-        path = [tuple(p + (r - p) * u) for u in np.linspace(0, 1, m + 1)]
-        top = road.z(np.array([v[0] for v in path])) + FOOTWAY
-        with k.use("stone"):
-            wall_to_ground(k, path, top, place, gaps=gaps, lintel=LINTEL)
-        if abs(p[1] - r[1]) < 0.1:                                    # parapet
-            xs = np.array(sorted(v[0] for v in path))
-            y = p[1] - math.copysign(0.3, p[1])
-            with k.use("trim"):
-                bar(k, xs, y, road.z(xs) + 0.05, 0.5, 0.95); bar(k, xs, y, road.z(xs) + 0.98, 0.66, 0.2)
+    rim_walls(k, place, NAME, body, road, "stone", "trim", gaps, LINTEL, skip=lambda p, r: max(p[0], r[0]) < END + 1)
     with k.use("asphalt"):
         half = shapely.box(-8, -w - 3, far, w + 3)                     # this side of the seam at the bend
         tilt = math.tan(math.radians((ARMS["buda"] - 180 - ARMS["pest"]) / 2))                       # half of the bend
@@ -469,16 +490,10 @@ def middle(k, laid):
         for q in (14.0, 38.0, 62.0):
             for t in (-1, 1):
                 lamp(k, q, t * 5.9, float(r.z(q)) + FOOTWAY)
+        rim_walls(k, ISLE, NAME, flare(ISLE, L), r, "stone", "trim", skip=lambda p, q: max(p[0], q[0]) < L + 0.2)
         far = float(r.x[-1])
-        for a, b in (((L, -6.7), (far, -6.7)), ((far, 6.7), (L, 6.7)), ((L, 6.7), (L, -6.7))):
-            m = max(1, round(math.dist(a, b) / 8))
-            path = [tuple(np.asarray(a) + (np.asarray(b) - a) * v) for v in np.linspace(0, 1, m + 1)]
-            with k.use("stone"):
-                wall_to_ground(k, path, r.z(np.array([v[0] for v in path])) + FOOTWAY, ISLE)
-            if abs(a[1] - b[1]) < 0.1:
-                xs = np.array(sorted(v[0] for v in path))
-                with k.use("trim"):
-                    bar(k, xs, a[1] * 0.965, r.z(xs) + 0.05, 0.42, 0.95); bar(k, xs, a[1] * 0.965, r.z(xs) + 0.98, 0.58, 0.18)
+        with k.use("stone"):                                         # front of the abutment under the end of the arch
+            wall_to_ground(k, [(L, 6.7), (L, 0.0), (L, -6.7)], np.full(3, float(r.z(L)) + FOOTWAY), ISLE)
         a = -math.degrees(math.atan2(ISLE.u[1], ISLE.u[0]))
         mine = affinity.rotate(affinity.translate(laid, -ISLE.o[0], -ISLE.o[1]), a, origin=(0, 0))
         with k.use("asphalt"):

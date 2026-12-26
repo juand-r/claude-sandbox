@@ -6,7 +6,7 @@ the top of the pedestal and 37.1 m for the leaf above the road behind the statue
 the number of the lower steps are from the map. The widths come from photographs 01 (front, close), 07 (front, from Pest) and 12 (back). Guessed: depth of
 the blocks of the pedestal and thickness of the parapets.
 
-z = 0 is the landing at the foot of the pedestal, at the level of the road behind it (222.2 m, laser heights). The terrace in front lies 1.43 m lower.
+z = 0 is the landing at the foot of the pedestal, at the level of the road behind it (221.1 m, terrain of 26 December; the laser gave 222.2 before). The terrace in front lies 1.43 m lower.
 """
 import math
 import sys
@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import _earcut, export  # noqa: E402
 from shared_5 import block, floor, grid_mesh, lamp_post, rail, save_weight, sign  # noqa: E402
 
-E, N, FRONT, GROUND = 589.96, -1240.23, 112.0, 222.2
+E, N, FRONT, GROUND = 589.96, -1240.23, 112.0, 221.1
 TERRACE = -1.43                                         # terrace between the lower and the upper steps
 STREET = TERRACE - 5 * 0.15                             # place in front of the lower steps
 LOOKOUT = STREET - 13 * 0.15                            # platform at the end
