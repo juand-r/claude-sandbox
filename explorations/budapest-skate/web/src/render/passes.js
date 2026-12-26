@@ -5,6 +5,7 @@ import { CLOUD_PLANE } from './clouds.js';
 import { SURFACE_WEATHER } from './weather.js';
 import { REFLECT } from './reflect_glsl.js';
 import { FACET } from './water.js';
+import { FOAM } from './piers.js';
 
 export { SKY_LOOKUP };
 
@@ -60,7 +61,7 @@ void main() {
 export const lightFs = ({ lamps = null, reflect = null } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
 in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
-${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}${FACET}
+${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}${FACET}${FOAM}
 ${lamps ? lamps.glsl + lamps.onSurface : ''}
 ${reflect ? REFLECT : ''}
 // A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
@@ -99,6 +100,7 @@ void main() {
 #else
   float ao = toon ? s.ao : min(s.ao, aoAt(uv, z)), sky = s.sky;
 #endif
+  float white = s.model == MODEL_WATER ? foam(world.xz, dist) : 0.0; s.albedo = mix(s.albedo, vec3(0.62), white);
   vec3 n = s.normal;
   float nl = toon ? s.extra : dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
   vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.11 : mix(0.04, 0.02, film)), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
@@ -125,7 +127,7 @@ void main() {
   c += diff * amb * multi;
   // reflections
   bool wave = s.model == MODEL_WATER; vec3 r = reflect(-v, n), share = envBRDF(f0, s.rough, nv);
-  if (wave) { vec3 m = facet(n, v, s.rough, vec2(noise, hash12(gl_FragCoord.xy + mod(uMisc.x, 64.0) * 5.31))); r = reflect(-v, m); r.y = abs(r.y) + 0.004; share = F_Schlick(vec3(0.02), saturate(dot(m, v))); c *= 1.0 - share; } else r = mix(r, n, a);
+  if (wave) { vec3 m = facet(n, v, s.rough, vec2(noise, hash12(gl_FragCoord.xy + mod(uMisc.x, 64.0) * 5.31))); r = reflect(-v, m); r.y = abs(r.y) + 0.004; share = F_Schlick(vec3(0.02), saturate(dot(m, v))) * (1.0 - white); c *= 1.0 - share; } else r = mix(r, n, a);
   r = normalize(r); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
   float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
   if (!toon) {

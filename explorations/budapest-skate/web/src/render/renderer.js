@@ -6,6 +6,7 @@ import { mul, invert, translation, perspective, viewRotation, frustumPlanes, cro
 import * as P from './passes.js';
 import { Shadows } from './shadows.js';
 import { LIT_WINDOW } from './sky.js';
+import { setPiers } from './piers.js';
 import { Hidden } from './hidden.js';
 
 const NEAR = 0.12;                                                 // must equal NEAR_PLANE in glsl.js
@@ -206,7 +207,7 @@ export class Renderer {
   lightInputs(u) {                                                 // what the light pass needs beside the surfaces
     const { gpu, sky } = this.g, gl = gpu.gl;
     this.helpers.tex(u, 'tSkyPic', 6, sky.picture); this.helpers.tex(u, 'tCloudShadow', 7, this.cloudShadow);
-    gl.uniform4f(u.uCloudMap, ...this.cloudMap);
+    gl.uniform4f(u.uCloudMap, ...this.cloudMap); setPiers(gl, u, this.g.cam.pos);
     this.hooks.light.lamps?.bind(u, this); this.hooks.light.reflect?.bind(u, this);
   }
 
