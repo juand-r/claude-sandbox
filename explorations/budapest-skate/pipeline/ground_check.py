@@ -1,146 +1,117 @@
-"""Checks of BUILD/ground.pkl. Prints the numbers that docs/sources/ground.md reports.
+"""Walks over the packed ground of the whole city by numbers and names the worst places.  It changes nothing.
 
-    ground_check.py partition    gaps, overlaps, validity, thin polygons, against the outlines of the houses
-    ground_check.py width        computed road widths against width tags that were kept out of the calculation
-    ground_check.py cover        classes against ESA WorldCover 2021, a land cover map made from satellite pictures
+  steep   paved ground steeper than STEEP, joined to places
+  open    steps between neighbouring pieces of ground without a vertical face between them: there one sees through the ground
+  high    steps higher than HIGH beside a carriageway: quay walls and platforms, but also faults
+  doors   height of the pavement before the doors of houses over the floor behind them
+
+Waves along the streets: terrain_waves.py.  Pits and humps: terrain_level.py finds and levels them.
+
+    python ground_check.py [processes]        reads BUILD/pack/ground of the regions in BUDAPEST_REGIONS, or of all
 """
-import os
-import pickle
 import sys
+from multiprocessing import Pool
 
 import numpy as np
-import rasterio
-import rasterio.warp
-import shapely
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 
-import ground
-import ground_net
-import ground_roads
-import ground_sources
-from common import PROJ, RAW, REGION, core, regions
-from ground_partition import MIN_WIDTH, misfits, overlap_area
+import ground_look
+import pack_buildings
+import packlib as P
 
-WORLDCOVER = ("https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/"
-              "ESA_WorldCover_10m_2021_v200_N45E018_Map.tif")
-COVER_CACHE = RAW / "ground" / "worldcover.npz"
-CELL = 10.0
-SEALED = {"road", "sidewalk", "plaza", "setts", "tram_paved", "parking", "concrete", "court", "stairs", "ballast"}
-GREEN = {"yard", "grass", "forest", "scrub", "garden", "cemetery", "tram_grass"}
-
-
-def region_numbers(rx, rn):
-    """Area and faults of the partition of one region. Houses come from the same outlines that the region was made with."""
-    r = ground.region(rx, rn)
-    c = core()
-    shapely.prepare(c)
-    square = shapely.box(rx * REGION, rn * REGION, (rx + 1) * REGION, (rn + 1) * REGION)
-    box = square if shapely.contains_properly(c, square) else shapely.intersection(square, c)
-    polys = np.array([g for v in r["poly"].values() for g in v], object)
-    everything = np.append(polys, np.array([g for v in r["poly_outside"].values() for g in v], object))
-    houses = shapely.intersection(ground_sources.load_region(rx, rn)["house"], box)
-    free = box.area - shapely.union_all(houses[~shapely.is_empty(houses)]).area
-    bad = misfits(everything)
-    return {"polygons": len(polys), "corners": int(shapely.get_num_coordinates(polys).sum()),
-            "invalid": int((~shapely.is_valid(everything)).sum()),
-            "overlap": overlap_area(everything[bad]) if len(bad) else 0.0,
-            "thin": int(shapely.is_empty(shapely.buffer(polys, -MIN_WIDTH / 2 + 0.01)).sum()),
-            "ground": float(shapely.area(polys).sum()), "free": float(free),
-            "area": {k: float(shapely.area(np.array(v, object)).sum()) for k, v in r["poly"].items()}}
+STEEP = 0.45                                                       # rise over run: the steepest streets of Buda have 0.3
+HIGH = 0.6                                                         # m: a railway platform is 0.55 m high
+SMALL = 0.03                                                       # m: lower steps without a face cannot be seen
+TOGETHER = 6.0                                                     # m between parts of one place
+PAVED = ("road", "sidewalk", "plaza", "setts", "path", "tram_paved", "parking", "concrete", "court")
+BANK = ("masonry", "grass", "scrub")                                # looks that ground_slopes.py gives to steep ground
+BEFORE = 0.6                                                       # m before a door
+PAVEMENT = 0.12                                                    # m over the carriageway, as pack_buildings.ground_level has it
+SHOWN = 15
 
 
-def partition(numbers=None):
-    """`numbers`: results of region_numbers for all regions, when they were computed before."""
-    numbers = numbers or [region_numbers(*r) for r in regions()]
-    total = {k: sum(n[k] for n in numbers) for k in ("polygons", "corners", "invalid", "overlap", "thin", "ground", "free")}
-    off = [n["ground"] - n["free"] for n in numbers]
-    print({k: round(v, 3) for k, v in total.items()})
-    print(f"ground {total['ground']:.0f} m2, core without houses {total['free']:.0f} m2, difference {sum(off):.0f} m2 "
-          f"({100 * sum(off) / total['free']:.4f} %), sum of the differences of all regions {sum(map(abs, off)):.0f} m2, "
-          f"largest in one region {max(map(abs, off)):.1f} m2")
-    area = {}
-    for n in numbers:
-        for k, v in n["area"].items():
-            area[k] = area.get(k, 0.0) + v
-    print("hectares:", {k: round(v / 1e4, 1) for k, v in sorted(area.items(), key=lambda x: -x[1])})
+def mesh(rx, rn):
+    """-> corners of the triangles [n, 3, (x cm, z cm, y cm)] relative to the region, class, kind, look"""
+    with np.load(P.part_dir("ground") / f"r_{rx}_{rn}.npz") as d:
+        v, i, tiles = d["gv"].astype(np.int64), d["gi"].astype(np.int64), d["tiles"]
+    i += np.repeat(tiles[:, 0], tiles[:, 3])
+    f = i.reshape(-1, 3)
+    p = np.column_stack([v[:, :2] * round(P.XY_UNIT * 100), v[:, 2] & 0xffff])
+    code = v[f[:, 0], 4] & 0xffff
+    return p[f], code & 0xff, code >> 8, v[f[:, 0], 5] & 0xff
 
 
-def width():
-    net = ground_roads.Net()
-    rows = []
-    for b in net.blocks:
-        if b["kind"] != "street" or b["length"] < 25:
-            continue
-        w, how = ground_roads.block_width(net, b)
-        if how == "tag":
-            guess, source = ground_roads.block_width(net, b, use_tag=False)
-            rows.append((w, guess, source, b["length"], b["id"]))
-    w, guess = np.array([r[0] for r in rows]), np.array([r[1] for r in rows])
-    e = guess - w
-    print(f"{len(rows)} blocks with a width tag: median error {np.median(e):+.2f} m, median absolute error "
-          f"{np.median(np.abs(e)):.2f} m, 80 % within {np.percentile(np.abs(e), 80):.2f} m, correlation "
-          f"{np.corrcoef(w, guess)[0, 1]:.2f}; a constant width would have {np.median(np.abs(w - np.median(w))):.2f} m")
-    for s in sorted({r[2] for r in rows}):
-        m = np.array([r[2] == s for r in rows])
-        print(f"  {s:15s} {m.sum():5d} blocks, median error {np.median(e[m]):+.2f}, absolute {np.median(np.abs(e[m])):.2f} m")
+def steps(tri, code, face):
+    """Edges on the map that two surface triangles share at different heights -> [x, z, step in cm, has a face, a carriageway is beside it]"""
+    a, b = tri[:, [0, 1, 2]].reshape(-1, 3), tri[:, [1, 2, 0]].reshape(-1, 3)
+    turn = (a[:, 0] > b[:, 0]) | (a[:, 0] == b[:, 0]) & (a[:, 1] > b[:, 1])
+    a, b = np.where(turn[:, None], b, a), np.where(turn[:, None], a, b)
+    key = np.column_stack([a[:, :2], b[:, :2]])
+    order = np.lexsort(key.T)
+    key, a, b, c = key[order], a[order], b[order], np.repeat(code, 3)[order]
+    same = np.flatnonzero((key[1:] == key[:-1]).all(1))
+    high = np.maximum(np.abs(a[same, 2] - a[same + 1, 2]), np.abs(b[same, 2] - b[same + 1, 2]))
+    k = same[high > SMALL * 100]
+    p, q = face[:, [0, 1, 2]].reshape(-1, 3)[:, :2], face[:, [1, 2, 0]].reshape(-1, 3)[:, :2]
+    walls = {tuple(x) for x in np.concatenate([np.column_stack([p, q]), np.column_stack([q, p])])}
+    road = P.GROUND_CODE["road"]
+    return np.column_stack([(key[k, 0] + key[k, 2]) / 2, (key[k, 1] + key[k, 3]) / 2, high[high > SMALL * 100],
+                            [tuple(x) in walls for x in key[k]], (c[k] == road) | (c[k + 1] == road)]).reshape(-1, 5)
 
 
-def _worldcover(e0, n0, nx, ny):
-    if not COVER_CACHE.exists():
-        os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
-        os.environ.setdefault("GDAL_HTTP_USERAGENT", "budapest-game-data/1.0")
-        dst = rasterio.transform.from_origin(e0, n0 + ny * CELL, CELL, CELL)
-        with rasterio.open("/vsicurl/" + WORLDCOVER) as src:
-            b = rasterio.warp.transform_bounds(PROJ, src.crs, e0, n0, e0 + nx * CELL, n0 + ny * CELL)
-            win = rasterio.windows.from_bounds(*b, src.transform).round_offsets().round_lengths()
-            a = src.read(1, window=win)
-            out = np.zeros((ny, nx), np.uint8)
-            rasterio.warp.reproject(a, out, src_transform=src.window_transform(win), src_crs=src.crs, dst_transform=dst,
-                                    dst_crs=PROJ, resampling=rasterio.warp.Resampling.nearest)
-        np.savez_compressed(COVER_CACHE, cover=out[::-1])
-    with np.load(COVER_CACHE) as z:
-        return z["cover"]
+def region(r):
+    tri, code, kind, look = mesh(*r)
+    top = (kind == 0) & (code != P.GROUND_CODE["water"])
+    at = np.array([(r[0] + 0.5) * P.REGION, -(r[1] + 0.5) * P.REGION])
+    s = steps(tri[top], code[top], tri[(kind & 3) == 1])
+    s[:, :2] = s[:, :2] / 100 + at
+    t = tri[top & np.isin(code, [P.GROUND_CODE[k] for k in PAVED]) & ~np.isin(look, [ground_look.NAMES.index(k) for k in BANK])] / 100
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    flat = np.abs(n[:, 2]) / 2
+    slope = np.hypot(n[:, 0], n[:, 1]) / np.maximum(np.abs(n[:, 2]), 1e-9)
+    steep = slope > STEEP
+    return s, np.column_stack([t[steep, :, :2].mean(1) + at, flat[steep], slope[steep]]), flat.sum()
 
 
-def cover():
-    e0, n0, e1, n1 = (np.floor(v / CELL) * CELL for v in core().bounds)
-    nx, ny = int((e1 - e0) / CELL) + 1, int((n1 - n0) / CELL) + 1
-    wc = _worldcover(e0, n0, nx, ny)
-    table = {}
-    for rx, rn in regions():
-        r = ground.region(rx, rn)
-        x = np.arange(max(np.ceil((rx * REGION - e0) / CELL - 0.5), 0), min((rx + 1) * REGION - e0, nx * CELL) / CELL - 0.5)
-        y = np.arange(max(np.ceil((rn * REGION - n0) / CELL - 0.5), 0), min((rn + 1) * REGION - n0, ny * CELL) / CELL - 0.5)
-        i, j = (v.ravel().astype(int) for v in np.meshgrid(x, y))
-        pts = shapely.points(e0 + (i + 0.5) * CELL, n0 + (j + 0.5) * CELL)
-        names = [k for k, v in r["poly"].items() for _ in v]
-        polys = np.array([g for v in r["poly"].values() for g in v], object)
-        a, b = shapely.STRtree(polys).query(pts, predicate="within")
-        cls = np.full(len(pts), "house", object)
-        cls[a] = np.array(names, object)[b]
-        inside = shapely.contains(core(), pts)
-        for c, w in zip(cls[inside], wc[j[inside], i[inside]]):
-            table[c, int(w)] = table.get((c, int(w)), 0) + 1
-    names = {10: "trees", 20: "shrubs", 30: "grass", 40: "crops", 50: "built", 60: "bare", 80: "water", 90: "wetland"}
-    classes = sorted({k[0] for k in table}, key=lambda c: -sum(v for k, v in table.items() if k[0] == c))
-    print("share of each class (rows) by WorldCover class, in percent")
-    print(" " * 12 + "".join(f"{n:>9s}" for n in names.values()) + "       n")
-    for c in classes:
-        n = sum(v for k, v in table.items() if k[0] == c)
-        print(f"{c:12s}" + "".join(f"{100 * table.get((c, w), 0) / n:9.0f}" for w in names) + f"{n:8d}")
+def places(p, weight):
+    """Joins points [n, 2] that are close together -> [(sum of the weights, x, z)], heaviest first"""
+    pair = cKDTree(p).query_pairs(TOGETHER, output_type="ndarray")
+    n, label = connected_components(coo_matrix((np.ones(len(pair)), pair.T), (len(p), len(p))), directed=False)
+    sums = np.bincount(label, weight, n)
+    return [(sums[k], *np.average(p[label == k], axis=0, weights=weight[label == k])) for k in np.argsort(-sums)[:SHOWN]], n
 
-    def count(cs, ws):
-        return sum(v for (c, w), v in table.items() if c in cs and w in ws)
 
-    every = set(classes)
-    water = count({"water"}, {80})
-    print(f"water: {100 * water / max(count({'water'}, set(names)), 1):.1f} % of ours is water there, "
-          f"{100 * water / max(count(every, {80}), 1):.1f} % of theirs is water here")
-    sealed, green = SEALED | {"house"}, GREEN
-    plants, built = {10, 20, 30, 40, 90}, {50, 60}
-    ok = count(sealed, built) + count(green, plants)
-    print(f"sealed or green: the two maps agree on {100 * ok / count(sealed | green, plants | built):.1f} % of the points")
+def doors():
+    """Pavement before each door minus floor 0 of its house, x, z"""
+    d, wall, terrain = P.load("objects.pkl")["door"], P.load("walls.pkl"), P.Terrain()
+    house = {b["id"]: b for b in P.load("buildings.pkl")}
+    way = np.radians(d["dir"])
+    ground = terrain.height(d["e"] + BEFORE * np.sin(way), d["n"] + BEFORE * np.cos(way)) + PAVEMENT
+    floor = {k: pack_buildings.ground_level(house[k], wall.get(k, []), terrain) for k in set(d["building"].astype(str))}
+    return np.column_stack([ground - np.array([floor[k] for k in d["building"].astype(str)]), d["e"], -d["n"]])
+
+
+def show(title, rows):
+    print(title)
+    for value, x, z in rows:
+        print(f"    {value:8.2f}  at x {x:7.0f}  z {z:7.0f}")
+
+
+def main():
+    with Pool(int(sys.argv[1]) if len(sys.argv) > 1 else 1) as pool:
+        s, steep, area = zip(*pool.map(region, P.regions(), chunksize=4))
+    s, steep = np.concatenate(s), np.concatenate(steep)
+    worst, n = places(steep[:, :2], steep[:, 2])
+    show(f"steep: {steep[:, 2].sum():.0f} m2 of {sum(area) / 1e4:.0f} ha of paved ground in {n} places; the largest (m2):", worst)
+    gap = s[s[:, 3] == 0]
+    show(f"open: {len(gap)} edges of {len(s)} steps have no vertical face; the highest (m):", [(h / 100, x, z) for x, z, h, *_ in gap[np.argsort(-gap[:, 2])][:SHOWN]])
+    high = s[(s[:, 2] > HIGH * 100) & (s[:, 4] == 1)]
+    show(f"high: {len(high)} edges beside carriageways; the highest (m):", [(h / 100, x, z) for x, z, h, *_ in high[np.argsort(-high[:, 2])][:SHOWN]])
+    d = doors()
+    show("doors: " + ", ".join(f"{(np.abs(d[:, 0]) > m).sum()} of {len(d)} more than {m} m off" for m in (0.5, 1, 2)) + "; the worst (m):", d[np.argsort(-np.abs(d[:, 0]))][:SHOWN])
 
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["partition", "width", "cover"]:
-        {"partition": partition, "width": width, "cover": cover}[name]()
+    main()

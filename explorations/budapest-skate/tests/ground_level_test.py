@@ -9,6 +9,7 @@ import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import decks
+import ground_check
 import in_landmarks
 import kerbs
 import packlib as P
@@ -78,6 +79,17 @@ def test_bed_runs_out():
     part["poly"]["tram_paved"] = [shapely.box(0, 100, 160, 103)]
     part["rail"] = [{"line": np.array([[0.0, 101.5], [130, 101.5]])}]
     assert not kerbs.Kerbs(part).ends, "at the border of a region, and where a rail of the map ends inside, the bed goes on"
+
+
+def test_check_finds_a_gap():
+    """Two triangles share an edge on the map; one lies 12 cm higher."""
+    road, walk = P.GROUND_CODE["road"], P.GROUND_CODE["sidewalk"]
+    ground = np.array([[[0, 0, 0], [100, 0, 0], [0, 100, 0]], [[100, 0, 12], [100, 100, 12], [0, 100, 12]]])
+    face = np.array([[[100, 0, 0], [0, 100, 0], [0, 100, 12]]])
+    code = np.array([road, walk])
+    assert ground_check.steps(ground, code, face).tolist() == [[50, 50, 12, 1, 1]]
+    assert ground_check.steps(ground, code, face[:0]).tolist() == [[50, 50, 12, 0, 1]]
+    assert len(ground_check.steps(ground * [1, 1, 0], code, face)) == 0
 
 
 def test_gangways():

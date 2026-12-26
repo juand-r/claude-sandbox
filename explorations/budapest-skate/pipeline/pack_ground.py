@@ -295,13 +295,14 @@ class Ground:
         m.surface(e, n, P.qy(h[f[keep]] + over(np.flatnonzero(keep)[:, None], f[keep])), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), looks[comp[keep]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
         # steps between two surfaces: from the lower one up to the higher one, seen from the lower side
         a, b, edge, _, _ = pairs(f, len(v))
-        la, lb = up[comp[a]], up[comp[b]]
-        s = (fc[a] >= 0) & (fc[b] >= 0) & (np.abs(la - lb) > 0.004)
-        p, q = np.where(la > lb, edge[:, 0], edge[:, 1])[s], np.where(la > lb, edge[:, 1], edge[:, 0])[s]       # the lower side on the right of p -> q
-        lo, hi = np.where(la > lb, b, a)[s], np.where(la > lb, a, b)[s]
+        s = np.flatnonzero((fc[a] >= 0) & (fc[b] >= 0))
+        a_, b_, p, q = a[s], b[s], edge[s, 0], edge[s, 1]
+        more = np.stack([over(a_, p) - over(b_, p), over(a_, q) - over(b_, q)])              # how far a lies above b at both ends
+        s = np.abs(more).max(0) > 0.004
+        turn = more[:, s].sum(0) < 0                               # by the true heights: a lowered pavement can lie below the bed of a tram
+        p, q = np.where(turn, q[s], p[s]), np.where(turn, p[s], q[s])       # the lower side on the right of p -> q
+        lo, hi = np.where(turn, a_[s], b_[s]), np.where(turn, b_[s], a_[s])
         at = np.column_stack([e, n])
-        s = np.maximum(over(hi, p) - over(lo, p), over(hi, q) - over(lo, q)) > 0.004
-        p, q, lo, hi = p[s], q[s], lo[s], hi[s]
         m.quads(at[p], at[q], h[p] + over(hi, p), h[q] + over(hi, q), h[p] + over(lo, p), h[q] + over(lo, q), P.GROUND_CODE["kerb"], 0)
         # walls and banks beside the water
         s = ((fc[a] == WATER) != (fc[b] == WATER)) & ((fc[a] >= 0) | (fc[b] >= 0))
