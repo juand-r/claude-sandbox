@@ -131,6 +131,11 @@ export class Transit {
       if (x * x + z * z > 45 * 45 || x * h.dir[0] + z * h.dir[2] < 0.5 || b.dir[0] * h.dir[0] + b.dir[2] * h.dir[2] < 0.4) continue;
       free = Math.min(free, v.until([e[0] - b.dir[0], e[1], e[2] - b.dir[2]], 0.2, 45) - 2.5);
     }
+    for (const m of this.g.movers) {                               // cars of the traffic; who crosses the way has to wait himself
+      if (m.id.startsWith('transit:') || m.kind === 'person') continue; const q = m.quat, fx = 2 * (q[0] * q[2] + q[1] * q[3]), fz = 1 - 2 * (q[0] * q[0] + q[1] * q[1]), l = m.half[2], x = m.center[0] - fx * l - f[0], z = m.center[2] - fz * l - f[2];
+      if (x * x + z * z > 45 * 45 || x * h.dir[0] + z * h.dir[2] < 0.5 || fx * h.dir[0] + fz * h.dir[2] < 0.4) continue;
+      free = Math.min(free, v.until([m.center[0] - fx * l, m.center[1] - m.half[1], m.center[2] - fz * l], 0.2, 45) - 2);
+    }
     return free;
   }
 
