@@ -128,3 +128,19 @@ test('nobody drives over a stop line at red', () => {
 test('who stands on the roof of a tram that turns round is not taken to its other end', () => {
   const t = town(663, 2291, 9); let turned = 0; t.run(400, () => { for (const v of t.tr.list) if (v.leapt && v.dist < 100) { for (const b of v.bodies) if (b.box) { assert.equal(b.box.was, null); turned++; } } }); assert.ok(turned > 0, 'no tram has turned round');
 });
+
+test('a bus passes one that rests, without touching it or jumping', () => {
+  const t = town(-1200, -1000, 17), was = new Map(); let passes = 0, inside = 0, frames = 0, n = 0;                              // Szell Kalman ter
+  t.run(200, () => {
+    for (const v of t.tr.list) {
+      if (!v.leg) continue; const h = v.bodies[0].head, o = was.get(v); if (v.pass && o?.pass) { frames++; const step = Math.hypot(h[0] - o.x, h[2] - o.z); assert.ok(step < v.speed / 15 + 0.3, `a jump of ${step.toFixed(2)} m`); if (n % 3 === 0) for (const w of v.pass.who) if (w.leg && touch(v, w)) inside++; } else if (v.pass) passes++;
+      was.set(v, { x: h[0], z: h[2], pass: !!v.pass });
+    } n++;
+  });
+  assert.ok(passes > 0, 'nobody has passed'); assert.ok(inside * 3 < frames * 0.05, `${inside * 3} of ${frames} frames in the bus that is passed`);
+});
+
+test('a bus whose way nobody knows is not shown', () => {
+  const m = JSON.parse(JSON.stringify(meta)), hidden = new Set(m.unknown); assert.ok(m.unknown.length > 0 && m.unknown.length < 10);
+  const w = way(table, { ...height, unknown: hidden }, m.unknown[0]); assert.ok(w.tunnels.at(-2) === 0 && w.tunnels.at(-1) >= w.s.at(-1) - 0.1);
+});

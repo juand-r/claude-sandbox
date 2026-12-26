@@ -24,6 +24,7 @@ STEP = 8.0                                                         # metres betw
 BRIDGE, TUNNEL = 1, 2                                              # kinds of level in transit.pkl
 JUMP = 0.30                                                        # metres: what lies this far from the median of its neighbours is a hole or a spike, not the road
 WRONG = 0.3                                                        # price of a sample that is on a bridge where the map says ground, or the other way round, in metres of climbing
+STRAIGHT = 2000                                                    # metres: no road line runs straight for so long
 STEEPEST = {"tram": 0.09, "hev": 0.06, "cog": 0.22, "children": 0.12, "funicular": 0.6, "bus": 0.16, "trolley": 0.13}      # gradients of each mode. The Children's Railway has 3 percent in truth and
 # the cogwheel railway 11, but the ground beside them has no cuttings and dams, and a train that is buried is worse than a steep one
 KINDS = {"i4": "<i4", "u4": "<u4", "i2": "<i2", "u2": "<u2", "u1": "u1", "i1": "i1"}
@@ -164,6 +165,24 @@ def steepness(q, chains, kinds):
         print(f"  {kind}: gradients in percent: median {np.median(g):.1f}, 99 of 100 below {np.percentile(g, 99):.1f}, steepest {g.max():.1f}")
 
 
+def unknown_ways(q, chains, modes):
+    """Paths of buses and trolleybuses that the timetable draws as one straight line through the city: only the ends are known.  The longest true straight of a road line is 1.4 km."""
+    found = []
+    for k, (c, m) in enumerate(zip(chains, modes)):
+        if m not in ("bus", "trolley"):
+            continue
+        xy = np.concatenate([q.xy[q.samples(int(i))] for i in c])
+        xy = xy[np.concatenate([[True], np.hypot(*np.diff(xy, axis=0).T) > 0.5])]
+        n = round(STRAIGHT / STEP)
+        for i in range(0, len(xy) - n, n // 4):
+            a, d = xy[i], xy[i + n] - xy[i]
+            off = np.abs((xy[i:i + n] - a) @ np.array([-d[1], d[0]])) / max(np.hypot(*d), 1)
+            if off.max() < 1.5 and np.hypot(*d) > 0.9 * STRAIGHT:
+                found.append(k)
+                break
+    return found
+
+
 def times():
     d = P.load("transit.pkl")
     header, a, cm = d["header"], arrays_of(d["header"], d["body"]), d["header"]["units"]["cm"]
@@ -179,6 +198,10 @@ def times():
     funicular(q, [c for c, m in zip(chains, modes) if m == "funicular"])
     follow(q, chains, modes)
     steepness(q, chains, modes)
+    unknown = unknown_ways(q, chains, modes)
+    for k in unknown:
+        refs = {header["lines"][l]["ref"] for p, l in zip(a["pattern_path"].tolist(), a["pattern_line"].tolist()) if p == k}
+        print(f"path {k} of line {', '.join(sorted(refs))} is a straight line through the city: its vehicles are not shown")
     z = np.round(q.z * 100).astype(np.int64)
     if z.min() < 0 or z.max() > 65535:
         raise ValueError(f"altitudes from {q.z.min()} to {q.z.max()} m do not fit")
@@ -188,7 +211,7 @@ def times():
         wide = np.dtype(KINDS[t]).itemsize
         out.append(np.frombuffer(d["body"], np.uint8, n * wide, at).reshape(n, wide).T.reshape(-1))
     path = common.DATA / "transit.bin"
-    size, _ = container.write(path, {"header": header, "bytes": len(d["body"]), "feed": {k: str(v) for k, v in d["feed"].items()}},
+    size, _ = container.write(path, {"header": header, "unknown": unknown, "bytes": len(d["body"]), "feed": {k: str(v) for k, v in d["feed"].items()}},
                               {"body": np.concatenate(out), "z": (z.astype(np.uint16)[:, None], "steps"), "z_first": q.first.astype(np.uint32)})
     print(f"{path.name}: {size / 1e6:.2f} MB, of it {len(z)} altitudes")
 

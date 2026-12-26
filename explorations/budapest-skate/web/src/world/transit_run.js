@@ -10,7 +10,7 @@ const HURRY = 1.12, DWELL_HURRY = 2.5;                             // clock of a
 const START = 1.0, BRAKE = 1.3, EMERGENCY = { rail: 3, bus: 5, trolley: 5 };                     // m/s2
 const PATIENCE = 5, CREEP = 0.6;                                   // after so many seconds in front of somebody a vehicle pushes him along, m/s
 const CLOSE_UP = 0.35;                                             // a vehicle that had to stand behind another one at a stop makes up for this share of the way that it drives
-const VEER = 12;                                                   // metres in which a bus changes to the next lane, to pass another one that rests
+export const VEER = 12;                                            // metres in which a bus changes to the next lane, to pass another one that rests
 const SLIP = 14, SLIP_MOST = 8;                                    // metres: where a new leg does not begin exactly where the old one ended, the difference is spread over this way; larger ones are jumps
 const DOOR = { after: 0.7, before: 2.6, speed: 1.1, wait: 45 };    // seconds after the stop, before the start; shares per second; seconds before the first departure
 
@@ -122,7 +122,8 @@ export class Vehicle {
 
   // Puts the bodies on the path: each stands on its two guides like a real one on its bogies; the rear part of a bus hangs at the joint, a module without wheels between its neighbours.
   place(clock) {
-    const leg = this.leg, { way } = leg, back = leg.flags & BACKWARDS, L = this.type.length, B = this.bodies, d0 = back ? this.front - L : this.front, sign = back ? 1 : -1, slip = this.slipNow(way, L);
+    const leg = this.leg, { way } = leg, back = leg.flags & BACKWARDS, L = this.type.length, B = this.bodies, d0 = back ? this.front - L : this.front, sign = back ? 1 : -1, slip = this.slipNow(way, L), p = this.pass;
+    if (p) { const d = p.goal - p.wide, most = 0.2 * Math.abs(this.front - (p.seen ?? this.front)); p.wide += clamp(d, -most, most); p.seen = this.front; }
     for (let k = 0; k < B.length; k++) {
       const b = B[k]; for (let c = 0; c < 3; c++) b.was[c] = b.pos[c]; for (let c = 0; c < 4; c++) b.quatWas[c] = b.quat[c];
       if (!b.guides) continue;
@@ -155,9 +156,9 @@ export class Vehicle {
   }
   shove(p, q, t) { for (let c = 0; c < 3; c++) p[c] += (q.lead[c] + (q.rear[c] - q.lead[c]) * t) * q.share; }
 
-  // A bus passes one that rests in its way: so far to the left at the distance s of the path.  pass: {from, to, wide} in metres of the path.
+  // A bus passes one that rests in its way: so far to the left (to the right when `wide` is negative) at the distance s of the path.  pass: {from, to, wide, turn, goal} in metres of the path; turn: in how many metres it gets there; `wide` moves to `goal` when there is a second one.
   veer(p, way, s, i) {
-    const { from, to, wide } = this.pass, a = clamp((s - from) / VEER, 0, 1), b = clamp((s - to) / VEER, 0, 1), off = wide * (a * a * (3 - 2 * a) - b * b * (3 - 2 * b)); if (off <= 0) return;
+    const { from, to, wide, turn } = this.pass, a = clamp((s - from) / turn, 0, 1), b = clamp((s - to) / VEER, 0, 1), off = wide * (a * a * (3 - 2 * a) - b * b * (3 - 2 * b)); if (!off) return;
     const dx = way.x[i + 1] - way.x[i], dz = way.z[i + 1] - way.z[i], l = Math.hypot(dx, dz) || 1; p[0] += dz / l * off; p[2] -= dx / l * off;
   }
 

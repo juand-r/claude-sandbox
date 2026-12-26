@@ -37,6 +37,7 @@ export function way(table, height, id) {
   }
   const tunnels = [];
   for (let i = a.level_first[id]; i < a.level_first[id + 1]; i++) if (a.level_kind[i] === TUNNEL) tunnels.push(a.level_from[i] / u.cm, a.level_to[i] / u.cm);
+  if (height.unknown?.has(id)) tunnels.push(0, line.s[n - 1]); // nobody knows where the vehicle drives (pack_transit.py): it is not shown
   return { id, x: Float32Array.from(x), y: Float32Array.from(y), z: Float32Array.from(z), s: Float32Array.from(s), tunnels };
 }
 
@@ -70,7 +71,7 @@ export function plan(table, chain, t, have) {
 const HANDLERS = {
   async start({ url }) {
     const { meta: m, arrays } = await load(url); meta = m.header;
-    table = new Timetable(meta, unpack(m, arrays.body)); height = { z: arrays.z, first: arrays.z_first };
+    table = new Timetable(meta, unpack(m, arrays.body)); height = { z: arrays.z, first: arrays.z_first, unknown: new Set(m.unknown) };
     self.postMessage({ what: 'ready', types: meta.types, lines: meta.lines, heads: meta.heads, units: meta.units });
   },
   ask({ id, clock, x, z, reach, have }) {

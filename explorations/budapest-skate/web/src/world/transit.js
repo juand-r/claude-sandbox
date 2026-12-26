@@ -12,7 +12,7 @@
 //   g.transit.list      Vehicle objects near the camera (line, head: numbers in g.transit.lines, g.transit.heads)
 //   g.movers            solid boxes that move, see docs/VEHICLES.md; also filled by other parts
 import { DATA } from './city.js';
-import { Vehicle, Way } from './transit_run.js';
+import { VEER, Vehicle, Way } from './transit_run.js';
 import { Fleet } from './transit_draw.js';
 import { Signs } from './transit_signs.js';
 import { StopLines, redLight } from './transit_road.js';
@@ -22,10 +22,12 @@ const DAY = 86400, DRIFT = 2700, JUMP = 90;                        // seconds: s
 const SOLID = 100, HEARD = 130, LOOK = 60;                         // metres: solid boxes, sounds, how far ahead a driver looks for the player
 const BELL = 1.7;                                                  // seconds between two rings
 const CARS = 400, SIGHT = 80, GAP = 2.2, CAR_GAP = 1.8;            // metres: so near to the camera vehicles look at lights and cars; how far ahead; free way that stays behind another vehicle and behind a car
+const MOST_LEFT = 4.5, MOST_RIGHT = 1.5;                           // metres: so far a bus leaves its way to pass another one
 const MAKE = 10;                                                   // new vehicles in one frame
 const EVERY = 6;                                                   // frames between two looks at what drives ahead
 const STUCK = 100, RUDE = 25;                                      // seconds behind something that does not move, after which a vehicle goes on through it; for so long
 const SHORT = 48;                                                  // metres: so far before its stop a vehicle opens its doors when another one stands there
+const ROOM = 5;                                                    // metres behind a bus that rests, so that one can drive out
 const REST = 25;                                                   // seconds: a bus that stands at least so long is passed
 const LIGHTS = new Set(['tram', 'bus', 'trolley']);
 const BEAMS = 6, BEAM = { reach: 42, cone: 27, even: 12, lumen: 24000, high: 1.2, down: 0.03 };      // headlights that light the road, computed: about 40 lux at 5 m and 14 at 12 m
@@ -38,6 +40,16 @@ const H = [0, 0, 0], O = [0, 0, 0], GOAL = [0, 0, 0], WAY = Array.from({ length:
 
 // Do two vehicles stand in each other?  Their bodies as rectangles on the ground.
 const close = (a, b, r) => Math.abs(a.lead[0] - b.lead[0]) < r && Math.abs(a.lead[2] - b.lead[2]) < r;
+// How far to the left of its way a bus has to drive to pass o (negative: to the right), when their middles have to be `room` apart, and how far ahead its end is; null when there is no place.  WAY: the first n points of its way.
+function passing(o, n, room) {
+  let most = -Infinity, least = Infinity, end = 0;
+  for (const b of o.bodies) for (const e of [b.head, b.tail]) {
+    let k = 0, near = Infinity; for (let i = 0; i < n - 1; i++) { const d = (e[0] - WAY[i][0]) ** 2 + (e[2] - WAY[i][2]) ** 2; if (d < near) { near = d; k = i; } }
+    const p = WAY[k], q = WAY[k + 1], ux = q[0] - p[0], uz = q[2] - p[2], left = ((e[0] - p[0]) * uz - (e[2] - p[2]) * ux) / (Math.hypot(ux, uz) || 1); most = Math.max(most, left); least = Math.min(least, left); end = Math.max(end, (k + 1) * EACH);
+  }
+  const a = Math.max(0, most + room), b = Math.min(0, least - room); return -b < MOST_RIGHT && -b < a ? { wide: b, end } : a < MOST_LEFT ? { wide: a, end } : null;
+}
+
 export function touch(a, b, room = 0) {                               // room: metres that a needs before and behind it
   for (const p of a.bodies) for (const q of b.bodies) {
     if (p.hidden !== q.hidden || Math.abs(p.head[1] - q.head[1]) > 3) continue; const x = (q.head[0] + q.tail[0] - p.head[0] - p.tail[0]) / 2, z = (q.head[2] + q.tail[2] - p.head[2] - p.tail[2]) / 2, reach = (p.length + q.length) / 2 + 3 + room; if (x * x + z * z > reach * reach) continue;
@@ -163,25 +175,28 @@ export class Transit {
   // Free way behind another vehicle, or a car, that goes the same way.  Who crosses the way has to wait himself.
   ahead(v, cars) {
     let free = Infinity, n = -1; v.before = null; if (v.stop >= 0) return free;
-    const f = v.lead, h = v.heading(H), look = Math.min(SIGHT, 14 + v.speed * v.speed / 2.4), far = (x, z, more) => Math.abs(x - f[0]) > look + more || Math.abs(z - f[2]) > look + more;
+    const f = v.lead, h = v.heading(H), look = Math.min(SIGHT, (v.pass ? 40 : 14) + v.speed * v.speed / 2.4), far = (x, z, more) => Math.abs(x - f[0]) > look + more || Math.abs(z - f[2]) > look + more;
     // is a round thing on my way?  The way itself is worked out only when somebody is there
     const test = (x, y, z, r, gap) => {
       if (n < 0) { const { way } = v.leg; let i = way.seek(v.front, v.bodies[0].i); for (n = 0; n < TRACK && n * EACH < look; n++) i = way.at(v.front + n * EACH, i, WAY[n]); }
       for (let k = 0; k < n && k * EACH - gap < free; k++) { const p = WAY[k], dx = x - p[0], dz = z - p[2]; if (dx * dx + dz * dz < r * r && Math.abs(y - p[1]) < 2.4) { free = Math.max(0, k * EACH - gap); return true; } }
       return false;
     };
-    if (v.pass && v.front - v.type.length > v.pass.to + 14) v.pass = null; const road = v.type.mode === 'bus' || v.type.mode === 'trolley', to = v.toStop; let S = null; if (to < SHORT * 2) { v.leg.way.at(v.front + to, v.bodies[0].i, GOAL); S = GOAL; }
+    if (v.pass && v.front - v.type.length > v.pass.to + VEER) v.pass = null; const road = v.type.mode === 'bus' || v.type.mode === 'trolley', to = v.toStop; let S = null; if (to < SHORT * 2) { v.leg.way.at(v.front + to, v.bodies[0].i, GOAL); S = GOAL; }
     for (const o of this.list) {
       if (o === v || !o.leg) continue; const e = o.lead, long = o.type.length; if (far(e[0], e[2], long)) continue; const [ux, , uz] = o.heading(O); if (ux * h[0] + uz * h[2] < 0.4 || (e[0] - f[0]) * h[0] + (e[2] - f[2]) * h[2] <= 0) continue;
       if (S && o.stop >= 0) {                                      // at the stop where I want to stop as well: I stand behind it, even if my way there runs beside it at first
-        const x = S[0] - e[0], z = S[2] - e[2], on = x * ux + z * uz; if (on > -4 && on < SHORT && Math.abs(x * uz - z * ux) < 3 && Math.abs(S[1] - e[1]) < 2.4) { const d = Math.max(0, to - Math.max(on, 0) - long - GAP); if (d < free) { free = d; v.before = o; } continue; }
+        const x = S[0] - e[0], z = S[2] - e[2], on = x * ux + z * uz; if (on > -4 && on < SHORT && Math.abs(x * uz - z * ux) < 3 && Math.abs(S[1] - e[1]) < 2.4) { const d = Math.max(0, to - Math.max(on, 0) - long - (o.remains >= REST ? ROOM : GAP)); if (d < free) { free = d; v.before = o; } continue; }
       }
       const r = (v.type.width + o.type.width) / 2 - 0.1, had = free, before = v.before; let hit = false;
       for (const b of o.bodies) for (let k = 0, m = Math.ceil(b.length / 3); k <= m; k++) { const t = k / m; if (test(b.tail[0] + (b.head[0] - b.tail[0]) * t, b.tail[1] + (b.head[1] - b.tail[1]) * t, b.tail[2] + (b.head[2] - b.tail[2]) * t, r, GAP)) hit = true; }
-      if (!hit) continue; v.before = o;
-      if (!road || o.stop < 0 || o.remains < REST) continue;       // it only stops; behind one that rests at a terminus nobody waits
-      if (!v.pass && free < 24 && (free > 8 || v.waits > 4) && to > free + long + 14) v.pass = { from: v.front + Math.max(0, free - 10), to: v.front + free + GAP + long, wide: r + 0.5 };
-      if (v.pass) { free = had; v.before = before; }
+      if (!hit) continue; v.before = o; let past = v.pass?.who.has(o);
+      if (past || road && o.stop >= 0 && o.remains >= REST) {      // it only stops; behind one that rests at a terminus nobody waits
+        const q = passing(o, n, r + 0.4);
+        if (q && !v.pass && free < 24 && (free > 8 || v.waits > 4) && to > q.end + 14) { v.pass = { from: v.front + Math.max(0, free - 10), to: v.front + q.end, wide: q.wide, goal: q.wide, turn: Math.min(VEER, Math.max(5, free + GAP)), who: new Set([o]) }; past = true; }
+        else if (q && v.pass && q.wide * v.pass.goal > 0 && v.front < v.pass.to && to > q.end + 14) { v.pass.goal = Math.sign(q.wide) * Math.max(Math.abs(q.wide), Math.abs(v.pass.goal)); v.pass.to = Math.max(v.pass.to, v.front + q.end); v.pass.who.add(o); past = true; }       // the next one of a row
+      }
+      if (past) { free = had; v.before = before; }
     }
     if (cars) for (const c of cars) {
       if (far(c.x, c.z, 3) || c.ux * h[0] + c.uz * h[2] < 0.4 || (c.x - f[0]) * h[0] + (c.z - f[2]) * h[2] < 0) continue; const l = c.K.length / 2 - 0.6, r = (v.type.width + c.K.width) / 2 - 0.1; for (let k = -1; k <= 1; k++) if (test(c.x + c.ux * l * k, c.y, c.z + c.uz * l * k, r, CAR_GAP)) v.before = null;
