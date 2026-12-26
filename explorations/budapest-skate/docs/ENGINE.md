@@ -112,7 +112,7 @@ Three kinds of files, all containers (`pipeline/container.py`, `core/container.j
 | `city/r_<rx>_<rn>.bin` | 1200 to 2600 m, by tier | ground, walls, roofs, building table, visible sky |
 | `city/n_<rx>_<rn>.bin` | 900 m | what is only seen near the camera: ground marks, street furniture, fences, wires, signs (`docs/STREET.md`) |
 
-`pack.py` joins the parts that the scripts `pack_<part>.py` leave in `BUILD/pack/<part>/r_<rx>_<rn>.npz` and writes them to `BUILD/web/city`, where `tools/serve.mjs` finds them. `pack.py near` renews only the near files.
+`pack.py` joins the parts that the scripts `pack_<part>.py` leave in `BUILD/pack/<part>/r_<rx>_<rn>.npz` and writes them to `BUILD/web2/city`, where `tools/serve.mjs` finds them. `pack.py near` renews only the near files.
 Array names must be unique; an array called `tiles` goes into the header as `meta.<part>`.
 
 **Fewer bytes.** `container.write` takes a filter for each array, and `core/container.js` undoes it. The arrays that arrive are the same as without a filter.

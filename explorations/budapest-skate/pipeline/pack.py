@@ -1,6 +1,6 @@
 """Stage 2, last step: joins the parts of each region into r_<rx>_<rn>.bin (needed from afar) and n_<rx>_<rn>.bin (needed near the camera) and writes the index.
 
-Usage: pack.py [all | base | near] [output directory]            default: all, BUILD/web/city, where tools/serve.mjs finds them; a release copies them
+Usage: pack.py [all | base | near] [output directory]            default: all, BUILD/web2/city, where tools/serve.mjs finds them; a release copies them
 """
 import json
 import sys
@@ -83,7 +83,7 @@ def base_file(job):
 
 
 def main():
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else P.BUILD / "web/city"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else P.WEB / "city"
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what not in ("all", "base", "near"):
         raise SystemExit(__doc__)
