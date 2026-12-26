@@ -1,6 +1,7 @@
-"""Stage 2, buildings: buildings.pkl, walls.pkl, roofs.pkl -> walls, roofs and the table of building parameters.
+"""Stage 2, buildings: buildings.pkl, walls.pkl, roofs.pkl, pack/roof_posts.pkl -> walls, roofs and the table of building parameters.
 
-Arrays:  wl  [n, 9]  i16  x0, z0, x1, z1, bottom, top (cm above sea level, u16), building (index in the region), kind | flags << 8, bays
+Arrays:  wl  [n, 9]  i16  x0, z0, x1, z1, bottom, top (cm above sea level, u16), building (index in the region), kind | flags << 8,
+                     ground in front of its two ends against floor 0: start | end << 8 (signed, 10 cm; 0 = level).  layout.js puts doors and shops there
          rv  [n, 6]  i16  x, z, y, normal, building, kind | material << 8
          ri  [m]     u16  corners, counted from the first roof vertex of the tile
          bt  [b, 64] u8   building table (facade_table.py)
@@ -16,6 +17,8 @@ import facade_table
 import packlib as P
 
 
+BEFORE, SLOPE_UNIT, LEVEL = 1.0, 0.1, 0.25          # the ground of a door is looked up so many metres before the wall; unit of the slope, as LIFT.unit in web/src/world/facade/layout.js; m, smaller differences are a step at the door
+PAVEMENT = 0.12              # m, height of the pavement above the terrain
 GROUND_STEP = 2.0            # metres along a wall between the places at which the ground is looked up; with three places in all the foot of 40 walls hung in the air
 
 
@@ -36,9 +39,20 @@ def ground_level(b, walls, terrain):
         s = np.array([w[:4] for w in street])
         ln = np.hypot(s[:, 2] - s[:, 0], s[:, 3] - s[:, 1])
         h = terrain.height((s[:, 0] + s[:, 2]) / 2, (s[:, 1] + s[:, 3]) / 2)
-        return float((h * ln).sum() / ln.sum()) + 0.12
+        return float((h * ln).sum() / ln.sum()) + PAVEMENT
     c = shapely.get_coordinates(b["poly"].exterior)
-    return float(terrain.height(c[:, 0], c[:, 1]).mean()) + 0.12
+    return float(terrain.height(c[:, 0], c[:, 1]).mean()) + PAVEMENT
+
+
+def slope(e, n, normal, level, terrain):
+    """The ninth number of a wall.  e, n: places along it; normal: out of it; level: altitude of floor 0.  The straight line through the heights of the ground at these places, at both ends of the wall."""
+    g = terrain.height(e + normal[0] * BEFORE, n + normal[1] * BEFORE) + PAVEMENT - level
+    k, at = np.polyfit(np.linspace(0, 1, len(g)), g, 1)
+    ends = np.array([at, at + k])
+    if np.abs(ends).max() < LEVEL:
+        return 0
+    a, b = np.clip(np.round(ends / SLOPE_UNIT), -127, 127).astype(int) & 255
+    return int(a | b << 8)
 
 
 def roof_vertices(v, f, kind):
@@ -57,7 +71,7 @@ def roof_vertices(v, f, kind):
 def main():
     out_dir = P.part_dir("buildings")
     terrain = P.Terrain()
-    buildings, walls, roofs = P.load("buildings.pkl"), P.load("walls.pkl"), P.load("roofs.pkl")
+    buildings, walls, roofs, posts = P.load("buildings.pkl"), P.load("walls.pkl"), P.load("roofs.pkl"), P.load("pack/roof_posts.pkl")
     gone = replaced()
     buildings = [b for b in buildings if b["zone"] == "core" and b["id"] not in gone and b["id"].split("/")[0] not in gone]
     c = np.array([[b["poly"].centroid.x, b["poly"].centroid.y] for b in buildings])
@@ -77,13 +91,17 @@ def main():
         wl, wt, rv, rt, ri, rit = [], [], [], [], [], []
         base = 0
         for k, b in enumerate(bs):
-            for e0, n0, e1, n1, z0, z1, kind in walls.get(b["id"], []):
+            for e0, n0, e1, n1, z0, z1, kind in walls.get(b["id"], []) + posts.get(b["id"], []):
                 top = gref[k] + z1
-                bottom = gref[k] + z0
+                bottom, tilt = gref[k] + z0, 0
                 if z0 < 0.5:                                       # walls that stand on the ground reach below it
-                    t = np.linspace(0, 1, 3 + int(np.hypot(e1 - e0, n1 - n0) / GROUND_STEP))
-                    bottom = min(bottom, terrain.height(e0 + (e1 - e0) * t, n0 + (n1 - n0) * t).min()) - 0.4
-                wl.append([P.qx(e0, r[0]), P.qz(n0, r[1]), P.qx(e1, r[0]), P.qz(n1, r[1]), round(bottom * 100), round(top * 100), k, int(kind), 0])
+                    length = np.hypot(e1 - e0, n1 - n0)
+                    t = np.linspace(0, 1, 3 + int(length / GROUND_STEP))
+                    e, n = e0 + (e1 - e0) * t, n0 + (n1 - n0) * t
+                    bottom = min(bottom, terrain.height(e, n).min()) - 0.4
+                    if kind in (facade_table.rules.STREET, facade_table.rules.OPEN) and length > 0:
+                        tilt = slope(e, n, ((n1 - n0) / length, (e0 - e1) / length), gref[k], terrain)
+                wl.append([P.qx(e0, r[0]), P.qz(n0, r[1]), P.qx(e1, r[0]), P.qz(n1, r[1]), round(bottom * 100), round(top * 100), k, int(kind), tilt])
                 wt.append(tile[k])
             m = roofs.get(b["id"])
             if m is None:
