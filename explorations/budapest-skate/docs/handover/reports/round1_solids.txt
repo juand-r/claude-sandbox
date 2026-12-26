@@ -1,0 +1,129 @@
+===== solids
+-- branch
+round1-solids
+-- commit
+111897a0cc282b1b08cb81c98bce6ba6bda2931e
+-- before_after
+Measured with tests/landmark_solids.py on the ground of the packed city.
+open = m2 of visible wall that one can pass. invisible = m2 of collision wall where nothing is drawn. gaps = m2 of floors of the model through which one falls.
+KB = finished file in web/data/landmarks. It contains new lists for the check that the game does not load.
+
+landmark | open | invisible | gaps | triangles of the collision mesh | KB
+ALL 110 | 7626 -> 37 | 3889 -> 33 | 2768 -> 53 | 1,035,159 -> 1,091,218 (+5.4 %) | 54,930 -> 55,337
+arpad_bridge | 3436 -> 0 | 2035 -> 0 | 97 -> 1.9 | 13608 -> 18459 | 730 -> 762
+southern_railway_bridge | 1549 -> 0 | 0 -> 0 | 976 -> 0 | 8380 -> 10816 | 312 -> 301
+keleti_station | 408 -> 0 | 276 -> 0 | 37 -> 4.4 | 18314 -> 19777 | 762 -> 809
+buda_castle | 370 -> 5.7 | 231 -> 4.9 | 351 -> 1.1 | 18478 -> 22356 | 2380 -> 2413
+corvinus | 331 -> 0 | 154 -> 0 | 150 -> 0.9 | 7732 -> 9704 | 461 -> 489
+castle_garden_bazaar | 176 -> 0.2 | 97 -> 0 | 54 -> 0.5 | 10125 -> 12144 | 899 -> 925
+palace_of_justice | 116 -> 0 | 80 -> 2.3 | 10 -> 0 | 7458 -> 8299 | 816 -> 820
+klotild_palaces | 109 -> 0.4 | 0 -> 0 | 0 -> 0 | 12078 -> 12583 | 799 -> 753
+papp_laszlo_arena | 92 -> 0 | 81 -> 0 | 7 -> 0.3 | 3124 -> 3778 | 198 -> 207
+academy_of_sciences | 79 -> 0 | 93 -> 0 | 11 -> 0.2 | 4306 -> 4589 | 528 -> 531
+gellert_bath | 78 -> 0 | 132 -> 7.2 | 16 -> 1.8 | 16283 -> 16972 | 959 -> 911
+szabadsag_ter | 73 -> 0 | 80 -> 0 | 63 -> 0 | 10261 -> 12079 | 1127 -> 1139
+puskas_arena | 72 -> 0 | 0 -> 0 | 0 -> 0 | 15841 -> 16597 | 745 -> 783
+margaret_bridge | 65 -> 0 | 2 -> 0 | 4 -> 0 | 14504 -> 15180 | 1105 -> 1030
+citadella | 59 -> 3.2 | 50 -> 2.6 | 37 -> 1.2 | 4917 -> 5281 | 342 -> 322
+kelenfold_power_station | 55 -> 0 | 140 -> 0.6 | 29 -> 0.4 | 4423 -> 6610 | 244 -> 250
+gresham_palace | 47 -> 0 | 36 -> 0 | 9 -> 0 | 9002 -> 9139 | 442 -> 422
+parliament | 36 -> 0 | 18 -> 0.7 | 8 -> 4.0 | 42905 -> 43749 | 4828 -> 4835
+siklo_tunnel | 32 -> 1.8 | 1 -> 0 | 134 -> 0.1 | 2453 -> 3613 | 454 -> 491
+petofi_bridge | 25 -> 0 | 0 -> 0 | 48 -> 0.1 | 9183 -> 9925 | 498 -> 470
+aquincum | 23 -> 0 | 70 -> 2.5 | 42 -> 3.8 | 9579 -> 12975 | 397 -> 413
+bme_main | 16 -> 0 | 134 -> 0.3 | 44 -> 3.8 | 23807 -> 25808 | 748 -> 774
+lehel_market | 10 -> 8.3 | 0 -> 0 | 5 -> 4.8 | 6302 -> 6418 | 280 -> 274
+zoo | 7 -> 1.6 | 5 -> 0 | 267 -> 0.1 | 8157 -> 8988 | 379 -> 409
+mol_campus | 3 -> 0 | 4 -> 0 | 46 -> 0 | 1299 -> 1756 | 123 -> 127
+groupama_arena | 3 -> 0 | 0 -> 0 | 0 -> 0 | 14017 -> 15544 | 437 -> 474
+military_amphitheatre | 1 -> 0 | 0 -> 0 | 88 -> 0.2 | 2632 -> 3009 | 145 -> 149
+great_market_hall | 1 -> 0.6 | 0 -> 0 | 0 -> 0 | 44867 -> 44865 | 761 -> 928
+chain_bridge | 0 -> 0.2 | 0 -> 0 | 10 -> 0.6 | 12611 -> 14399 | 1075 -> 1029
+elisabeth_bridge | 0 -> 0 | 0 -> 0 | 26 -> 0 | 6750 -> 8311 | 411 -> 392
+rakoczi_bridge | 0 -> 0 (its railing was missing, see checks) | 0 -> 0 | 0 -> 0 | 4326 -> 7148 | 239 -> 235
+
+Landmarks over 10 m2 in any of the three numbers: 44 before, none now. Largest rest: open 8.3 (lehel_market), invisible 7.2 (gellert_bath), gaps 4.8 (lehel_market).
+What the game loads (packed files in sights): 26.85 -> 26.96 MB in all.
+
+My numbers are lower than those of the colleague for several landmarks (petofi 25 against 250, elisabeth 0 against 235, mol 3 against 201). I count only surfaces that are at least 0.8 m high, have no collision mesh within 0.35 m, and stand beside a floor that one can reach from the street. I did not have the colleague's script, so I could not compare the two methods directly.
+arpad_bridge and aquincum were named as repaired already, but the files in web/data/landmarks still had the faults shown above.
+-- method
+ONE REPAIR IN THE KIT
+- pipeline/kit/reach.py finds the floors that the skater can reach from the streets, with jumps of up to 1.8 m and 1.7 m of headroom.
+- pipeline/kit/solids.py then mends level 1 near those floors:
+  - Coarse walls and floors that stand where nothing is drawn are left out.
+  - Walls, posts, railings and floors that only level 0 has are added, with few triangles. Railings and rows of posts become plain sheets, small round things become prisms.
+  - Things under 0.45 m and pieces under 0.4 m are not added.
+- I did not take the size limit of 0.08 m that the brief suggested, because it would not have removed the invisible walls.
+- kit.export has a new argument ways= for passages that must stay free although level 0 draws something across them. It is used once, for a gate of buda_castle.
+- About 14 models have solid_level=0. Their collision mesh is level 0 already and is not mended.
+
+NEW COLLISION MESHES WITHOUT NEW LIGHT
+- pipeline/mend_landmark.py makes only the collision mesh of a finished file again, in seconds to 2.5 minutes for each landmark. It stops with an error when the file does not come from the script.
+- For metro4_gellert I also ran the full kit.export: all arrays were identical to the result of mend_landmark.py.
+
+FORMAT
+- Levels 0 to 2 and the head of the file are unchanged byte for byte in all 110 files. Only cv and ci (the collision mesh) are new, and nv and ni, the surfaces marked as not solid, which only the check reads.
+- The collision mesh changed in 99 files and is the same in 11.
+
+BROWSER
+- One line changed in web/src/world/collide.js: triangles without a surface no longer give false hits.
+
+A FAULT OF MY OWN, FOUND LATE
+- My first version removed the tops of low walls and kerbs, and with them 25 km of the lines that the game finds for sliding. That is repaired and has a test.
+- Length of the lines to slide on in all landmarks: 537 km before, 555 km now. 5.9 km of the old lines are gone, most of them where nothing is drawn. In the 24 landmarks with the largest losses, about 1.3 km of the lost lines were visible ones.
+
+COPIED OVER THE MAIN FOLDERS at 16:28 UTC, 442 files, each by rename
+- web/data/landmarks (.bin), budapest-build/web2/sights and budapest-build/pack/sights.
+- Directly before, every file there was compared with my copy of it.
+- athletics_centre and house_of_terror had been written again by somebody else at 15:17 and 15:33. I mended those newer versions, not my old ones.
+- The replaced files are in /tmp/claude-0/s/116568036333/scratchpad/solids/before (landmarks, sights, pack_sights; still older versions in older/).
+-- open
+* The check takes longer than the one minute that you asked for: 1 min 54 s with 2 processes at a load of 6 to 8, and 4 min 50 s at a load of about 15. It needs about 170 to 195 s of processor time.
+* The check does not see a railing of which only the upper rail was there, because every missing bar lies within 0.35 m of that rail (rakoczi_bridge). tests/landmark_ways.test.mjs covers this for the 10 bridges only.
+* castle_garden_bazaar: 150 m2 of fence are marked k.nocollide() in the script, so one still skates through a fence that one sees. Somebody has to decide whether that is wanted.
+* The collision mesh grew by more than a third in triangles in 6 landmarks: rakoczi_bridge +65 %, kelenfold_power_station +49 %, siklo_tunnel +47 %, arpad_bridge +36 %, mol_campus +35 %, aquincum +35 %. The time to build it grew by more than a third in one of the 15 that I timed: rakoczi_bridge, 1.3 -> 1.9 ms. siklo_tunnel is at the limit (+33 %, 1.1 ms).
+* New small fault: at corvinus (46 m) and mol_campus (139 m) the rim of a plinth lies about 5 to 20 cm under the packed pavement and is now a line to slide on. A robot slid there once in 110 minutes, 6 to 7 cm below the ground. Before, 20.5 km of such buried lines existed in all landmarks, most of them at bridges; now 20.8 km.
+* buda_castle: level 0 draws the plinth across the west gate of the Lion Court. The collision mesh keeps the gate free, but the drawing is still wrong. The way from the Lion Court to the river ends at a wall that level 0 draws too.
+* elisabeth_bridge: the railing of a landing crosses the stair (local x 162.2) in the drawing and now stops the skater there.
+* promenade_hotels: the file stands 0.231 m higher than today's terrain says. I made its collision mesh with that difference.
+* The robots still report faults at 7 landmarks (8 with the old meshes): buda_castle, lehel_market, arpad_bridge, carmelite_monastery, liberty_bridge and mucsarnok had the same kind of fault before; corvinus is new (see above). I did not look into the six old ones.
+* Not checked: I did not skate through the landmarks in the real page. I took one picture on the Chain Bridge, which loads normally. The body test for bridges, gates and arcades covers the named passages, not every door of all 110 landmarks. The wider comparison of free ground was run on the final meshes for 13 landmarks; for aquincum, margaret_bridge, arpad_bridge, citadella and some others only on the version before the last repair.
+-- lead_must
+* Merge round1-solids. It contains claude/gallant-galileo-egxsnh up to 1a5bf86e. A trial merge with round3-places gave one conflict, in docs/handover/issues.md: keep both texts.
+* Merge before the next release: the new data is already in the main folders, but the one-line repair in web/src/world/collide.js and the kit are only on the branch.
+* Take care with round3-places: it changes scripts of landmarks with a kit that does not mend. Every landmark file that it writes into web/data/landmarks after 16:28 UTC, or copies there from an older copy, brings the old holes back. After the merge run for each of them, in pipeline/: python mend_landmark.py <folder of your own> <name>, then copy the .bin and run python pack_landmarks.py.
+* Then run python tests/landmark_solids.py. It names every landmark that is over the limits.
+* Pack again pack_props.py, pack_walks.py and then pack.py near: pipeline/landmark_solids.py reads the collision meshes to keep street things and people out of the landmarks. I did not run these steps, so props and walks still follow the old meshes.
+* Nothing has to be packed again for the landmarks themselves: web2/sights and pack/sights hold the new files. far.bin and index.json differ from the former ones only for athletics_centre, whose level 2 somebody else had changed.
+* finance_ministry: the step from round2-night (python fine_level.py <folder> finance_ministry) is still to be done. Run it on the file that is in web/data/landmarks now, not on the older copy in r2night/models.
+* For information: my packing built landmark_colours.so and landmark_light.so in budapest-build/bin again, from the sources of the main line.
+-- checks
+DATA
+- Levels 0 to 2 and the head of all 110 files compared with the files before, as stored bytes and decoded: 0 differences.
+- Packed files against the ones in the main folder: 121 equal byte for byte, 99 differ only in the collision mesh, 2 (far.bin, index.json) differ only for athletics_centre.
+
+PASSAGES (tests/landmark_ways.test.mjs, new, a moving body and rays)
+- 25 of 25 pass on the new meshes: gates, arcades, tunnels, and the lanes and railings of 10 bridges.
+- On the old meshes 2 of 25 fail. At rakoczi_bridge the body went through the railing on 91 % of the length (now 0.1 %), and at arpad_bridge a lane ran into a guard rail.
+- siklo_tunnel has no test of its own there. It is covered by the ways of castle_tunnel (the same tunnel) and by the comparison below.
+
+FREE GROUND (capsule of 0.35 m radius and 1.7 m height on a grid of 0.25 m, final meshes)
+- Compared for keleti_station, great_market_hall, castle_tunnel, siklo_tunnel, dohany_synagogue, castle_garden_bazaar, buda_castle, and the elisabeth, petofi, chain, liberty, rakoczi and k bridges.
+- Ground that was free before, is free at level 0 and is lost now: at most 8 m2 for each landmark, in scattered cells.
+- New steps of 10 to 42 cm that level 0 does not have: none or below 3 m, except buda_castle with 15 m, of which 12 m is a steep slope and not a step.
+
+TIME TO BUILD THE MESH IN THE BROWSER CODE (node, median of 31 runs, before -> after, machine under load)
+- great_market_hall 14.4 -> 14.2 ms; arpad_bridge 10.3 -> 13.4 (+30 %); parliament 12.6 -> 12.5; fishermans_bastion 10.0 -> 10.0; buda_castle 7.5 -> 9.0 (+19 %); bme_main 7.5 -> 8.1; szechenyi_bath 7.5 -> 7.9; vajdahunyad 7.0 -> 7.1; aquincum 3.3 -> 4.4 (+32 %); rakoczi_bridge 1.3 -> 1.9 (+46 %).
+- The game makes the mesh in pieces; the longest piece took 0.6 ms before and after. So one frame stays far below 25 ms, also when a mesh is made at once.
+
+ROBOTS
+- 110 landmarks, 60 s each, same places and players: faults at 8 landmarks with the old meshes, at 7 with the new ones.
+
+TESTS
+- node --test on the files that concern landmarks, physics, skating, enemy, missions, people, props and packs, one after the other: 278 of 278 pass, none skipped.
+- tests/landmark_solids.test.mjs (new, runs the Python check): passes.
+- Python: test_kit.py, landmark_levels_test.py, in_landmarks_test.py, meshcode_test.py and the new landmark_mend_test.py (5 tests) ended without a failure.
+
+RULES
+- Nothing was pushed, no other branch was changed, and I stopped only one program, which was my own. My long runs used at most 2 processes; for short moments a small command of mine ran beside them.
