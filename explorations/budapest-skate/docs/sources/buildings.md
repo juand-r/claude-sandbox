@@ -172,7 +172,7 @@ The rules were compared with photographs of 332 houses that had not been read be
 | new, used to change the rules | 176 | 56 % | 62 % |
 | new, looked at only at the end | 156 | 51 % | 54 % |
 
-The last line is the honest one: the gain is 5 houses of 156, which can be chance (one standard error is 4 %). The new photographs hold more plain houses and fewer show streets than the old ones, so the share is lower.
+The last line is the honest one: the gain is 5 houses of 156, which can be chance (one standard error is 4 %). Where only one of the two rules is right, it is the new one for 12 and the old one for 7 of these houses, and for 18 and 7 of the 176. The new photographs hold more plain houses and fewer show streets than the old ones, so the share is lower.
 What changed: secession is common only among high houses and differs from quarter to quarter; low old houses in the closed streets of Pest are eclectic, not baroque; a large public building in the row is no palace;
 six storeys are more often from before 1920; detached houses in the outer Terézváros are villas.
 
