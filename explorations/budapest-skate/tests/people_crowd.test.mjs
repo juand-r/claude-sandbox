@@ -104,3 +104,9 @@ test('who is on the carriageway is in g.movers, so that the cars stop for him; n
   const on = c.units.filter((u) => u.path.over); assert.ok(on.length > 3); assert.equal(g.movers.length, 1 + on.reduce((n, u) => n + u.all.length, 0)); assert.equal(g.movers[0], car);
   for (const m of g.movers.slice(1)) { assert.equal(m.kind, 'person'); assert.ok([...m.center, ...m.velocity].every(Number.isFinite)); assert.ok(c.actors.some((a) => a.x === m.center[0] && a.z === m.center[2])); }
 });
+
+test('who stands about on the carriageway goes away with his group and does not come back', { skip }, () => {
+  const g = game(15), c = new Crowd(g, drawing, city()), road = (x) => x > 0; g.city = { index: { ground: { road: 0, sidewalk: 1, ballast: 5, tram_paved: 6, parking: 8, water: 24 } } };
+  g.solid = { world: { list: [1], down: (x, z, y, hit) => { hit.y = 100; hit.surf = road(x) ? 0 : 1; return true; } } }; run(g, c, 8);
+  const stand = [...c.stays.values()].filter((s) => s.set), near = stand.filter((s) => Math.hypot(s.x, s.z) < 45); assert.ok(near.length > 1, `${near.length} stand near`); assert.ok(near.every((s) => !road(s.lead.x) || Math.abs(s.lead.x) < 1.2), 'somebody stands on the road'); assert.ok(c.wrong.size > 0);
+});

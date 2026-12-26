@@ -21,6 +21,7 @@ import prop_kinds as K
 import stairs_places
 import transit_room
 from landmark_solids import Solids
+from masts_places import onto_pavement
 from pack_wires import Net, masts_in_use
 from props_tidy import MARGIN, Tidy
 from surface import Surface
@@ -158,7 +159,8 @@ def others(c, o, metro, mount):
     e, n, way, there = stairs_places.fit(s["e"], s["n"], way)
     c.add("metro_stairs", e[there], n[there], (way[there] + 180) % 360)
     a = np.radians(way)
-    c.add("metro_sign", e - np.sin(a) * 0.6 + np.cos(a) * 2.0, n - np.cos(a) * 0.6 - np.sin(a) * 2.0, (way + 180) % 360)
+    post = onto_pavement(np.column_stack([e - np.sin(a) * 0.6 + np.cos(a) * 2.0, n - np.cos(a) * 0.6 - np.sin(a) * 2.0]), np.full(len(e), 8.0))
+    c.add("metro_sign", post[:, 0], post[:, 1], (way + 180) % 360)
     p = o["nameplate"]
     posts = p[np.isin(p["mount"], [i for i, v in (mount.items() if isinstance(mount, dict) else enumerate(mount)) if v == "post"])]
     c.add("sign_street_name", posts["e"], posts["n"], posts["dir"])

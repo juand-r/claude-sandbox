@@ -63,9 +63,12 @@ The things come from sources that do not know each other: the map, rules, `rails
 2. `transit_room.clear()`: nothing stands in the way of trams.
 3. `landmark_solids.Solids`: what a landmark brings itself is left out (statues, lions, shelters, kiosks and clocks of the map within 1.5 m of a face of its collision mesh), and so is what
    would stand in its walls and steps. A landmark that has changed its place or got new statues needs `pack_props.py` and `pack.py near` again.
-4. `stairs_places.fit()`: the entrances of the metro are shifted or turned until all of their parapet stands on the pavement; one that lies in a house is left out.
+4. `stairs_places.fit()`: the entrances of the metro are shifted or turned until all of their parapet stands on the pavement; one that lies in a house is left out. Their signs go behind the kerb.
 5. `props_tidy.Tidy`: parked cars leave a zebra crossing and 0.6 m beside it free; posts on a crossing go beside it; hoops, bicycles, bins and signs of the metro inside a house are left out;
    of two things that stand in each other the less important one (`RANK`) steps aside, at most 1.6 m and on the same piece of ground, or is left out. Lamps and masts do not move in this step.
+
+`pack_walks.py` reads the things that stand in the way of people from the packed part `props`: run it after `pack_props.py`. Who stands about (talking groups, people at stops) and finds the
+carriageway or rails under his feet leaves with his group and does not come back (`settleDown` in `people_crowd.js`).
 
 `python tests/street_test.py 0,0 1,0` checks these rules on made-up streets and looks for things on crossings in the packed regions.
 

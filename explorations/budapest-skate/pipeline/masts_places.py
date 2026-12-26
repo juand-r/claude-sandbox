@@ -44,22 +44,29 @@ def behind_kerb(xy, good, bad, most):
     return out
 
 
-def settle(masts, kinds):
-    """masts: array of rails.pkl; kinds: its names -> the same with new places"""
-    out, xy = masts.copy(), np.column_stack([masts["e"], masts["n"]]).astype(float)
+def onto_pavement(xy, most):
+    """The same for places all over the city.  most: metres that each may move."""
     new = xy.copy()
     rx, rn = P.region_of(xy[:, 0], xy[:, 1])
-    street = np.isin(masts["kind"], [kinds.index(k) for k in MOST])
-    for x, y in sorted({(int(a), int(b)) for a, b in zip(rx[street], rn[street])}):
+    for x, y in sorted(set(zip(rx.tolist(), rn.tolist()))):
         if not (P.BUILD / "ground_cache" / "part" / f"{x}_{y}.pkl").exists():                                                                  # beyond the area of the game
             continue
         good, bad = pavements(x, y)
-        for name, most in MOST.items():
-            i = np.flatnonzero((masts["kind"] == kinds.index(name)) & (rx == x) & (rn == y))
-            new[i] = behind_kerb(xy[i], good, bad, most)
-    new[street] = Crossings(P.load("objects.pkl")).aside(new[street])
+        here = (rx == x) & (rn == y)
+        for m in np.unique(most[here]):
+            i = np.flatnonzero(here & (most == m))
+            new[i] = behind_kerb(xy[i], good, bad, m)
+    return new
+
+
+def settle(masts, kinds):
+    """masts: array of rails.pkl; kinds: its names -> the same with new places"""
+    out, xy = masts.copy(), np.column_stack([masts["e"], masts["n"]]).astype(float)
+    street = np.flatnonzero(np.isin(masts["kind"], [kinds.index(k) for k in MOST]))
+    most, new = np.array([MOST.get(k, 0.0) for k in kinds])[masts["kind"][street]], xy.copy()
+    new[street] = Crossings(P.load("objects.pkl")).aside(onto_pavement(xy[street], most))
     far = np.hypot(*(new - xy).T)
-    print(f"{int((far > 0).sum())} of {int(street.sum())} masts of trams and trolleybuses moved behind the kerb or off a crossing, by {far[far > 0].mean():.2f} m on average, at most {far.max():.2f} m")
+    print(f"{int((far > 0).sum())} of {len(street)} masts of trams and trolleybuses moved behind the kerb or off a crossing, by {far[far > 0].mean():.2f} m on average, at most {far.max():.2f} m")
     out["e"], out["n"] = new.T
     return out
 
