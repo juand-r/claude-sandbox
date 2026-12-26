@@ -3,8 +3,8 @@
     s = Strips(path, slope); s.apply(e, n, h)      # changes the heights h (from the grid) of the points near a strip
 
 The file is BUILD/terrain_strips.pkl, made by terrain_strips.py: list of {"line": [k, 2] east and north, "z": [k], "half": half width of the way,
-"id", "what", "fade": (metres at the start, metres at the end)}. A strip counts fully within its half width and fades out over `slope` metres
-beside it and past its ends. An end that lies in the middle of a street fades out before the end, over the length in "fade" (0: not).
+"id", "what", "fade": (metres at the start, metres at the end), "wide": [k, 2] metres of pavement on the left and on the right (may be missing)}.
+A strip counts fully within its half width and on its pavements and fades out over `slope` metres beside them and past its ends. An end that lies in the middle of a street fades out before the end, over the length in "fade" (0: not).
 Where strips overlap, each point takes a mean in which the strip whose middle is near counts most. So the ground has no steps anywhere.
 A way that passes under a bridge ("under") keeps its full width: the end of the bridge beside it must not reach into it.
 But where the bridge ends inside the assumed width of the way below, the middle of the road on the bridge ("approach") wins over its first metres,
@@ -49,6 +49,8 @@ class Strips:
         self.a, self.b = cat(lambda x: x["line"][:-1]), cat(lambda x: x["line"][1:])
         self.za, self.zb = cat(lambda x: np.asarray(x["z"], float)[:-1]), cat(lambda x: np.asarray(x["z"], float)[1:])
         self.half = cat(lambda x: np.full(len(x["line"]) - 1, float(x["half"])))
+        wide = [np.asarray(x.get("wide", np.zeros((len(x["line"]), 2))), float) for x in s]
+        self.wa, self.wb = np.concatenate([w[:-1] for w in wide]), np.concatenate([w[1:] for w in wide])
         self.under = cat(lambda x: np.full(len(x["line"]) - 1, x["what"] == "under"))
         self.approach = cat(lambda x: np.full(len(x["line"]) - 1, x["what"] == "approach"))
         self.length = np.maximum(np.hypot(*(self.b - self.a).T), 1e-6)
@@ -64,7 +66,7 @@ class Strips:
         fade = np.array([x.get("fade", (0, 0)) for x in s], float)[way]
         self.to_end, self.fade = whole - start_at, np.maximum(fade, 1e-6)
         self.slope = slope
-        r = (self.half + slope)[:, None]
+        r = (self.half + np.maximum(self.wa, self.wb).max(1) + slope)[:, None]
         lo, hi = np.minimum(self.a, self.b) - r, np.maximum(self.a, self.b) + r
         self.tree = shapely.STRtree(shapely.box(lo[:, 0], lo[:, 1], hi[:, 0], hi[:, 1]))
 
@@ -77,12 +79,14 @@ class Strips:
         p, k = self.tree.query(shapely.points(e, n))
         d, length = (self.b[k] - self.a[k]) / self.length[k][:, None], self.length[k]
         q = np.column_stack([e[p], n[p]]) - self.a[k]
-        along, side = (q * d).sum(1), np.abs(q[:, 1] * d[:, 0] - q[:, 0] * d[:, 1])
+        along, side = (q * d).sum(1), q[:, 1] * d[:, 0] - q[:, 0] * d[:, 1]                # side: to the left
+        hand, t = (side < 0).astype(int), np.clip(along / length, 0, 1)
+        wide, side = self.wa[k, hand] * (1 - t) + self.wb[k, hand] * t, np.abs(side)
         before, after = np.maximum(-along, 0), np.maximum(along - length, 0)
         over = np.where(self.first[k], before, 0) + np.where(self.last[k], after, 0)      # past the end of the piece
         bend = np.where(self.first[k], 0, before) + np.where(self.last[k], 0, after)      # past the end of a segment in the middle
         off = np.hypot(side, bend)
-        w = np.clip(1 - (off - self.half[k]) / self.slope, 0, 1) * np.clip(1 - over / self.slope, 0, 1)
+        w = np.clip(1 - (off - self.half[k] - wide) / self.slope, 0, 1) * np.clip(1 - over / self.slope, 0, 1)
         i = np.flatnonzero(w > 0)
         i = i[np.lexsort((np.hypot(off[i], over[i]), self.piece[k[i]], p[i]))]
         if not len(i):
