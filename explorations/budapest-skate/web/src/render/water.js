@@ -2,7 +2,7 @@
 // Steepness: the mean square slope of wind waves is 0.003 + 0.005 for each m/s of wind (Cox and Munk 1954); most of it belongs to the short waves, which on a river are nearly all there is.
 const STEEP = [0.036, 0.085];                                      // rms slope of one wave in calm air, and what a storm adds: together the ten waves make 2.2 times as much
 const RIPPLES = 0.0006;                                            // mean square slope of the ripples that are too small even beside the eye
-const BODY = 'vec3(0.068, 0.070, 0.040)';                          // light that comes back out of the water itself: silt, grey-green to brown (photographs from the banks and from Gellert Hill: 92,96,67 to 113,106,89 on the screen)
+const BODY = 'vec3(0.075, 0.071, 0.038)';                          // light that comes back out of the water itself: brown silt.  Median of the river on 27 photographs: from above 120,126,122 on the screen, from the banks 113,120,126
 export const WATER = (() => {
   // direction east and south, length in metres, share of the steepness.  Long waves are sines; short ones are noise that runs along, for sines of many directions look like woven cloth.
   const waves = [[0.9, 0.55, 23, 0.25], [-0.5, 1.0, 13.5, 0.35], [1.0, -0.25, 8.1, 0.5], [0.2, 1.0, 5.3, 0.7], [-0.9, 0.5, 3.4, 0.9], [0.7, 0.75, 2.1, 1.1], [-0.3, 1.0, 1.31, 1.25], [1.0, 0.35, 0.83, 1.3], [-0.75, -0.6, 0.49, 1.3], [0.45, -0.9, 0.29, 1.25]];
@@ -39,5 +39,18 @@ vec3 facet(vec3 n, vec3 v, float rough, vec2 r) {
   float a = spread * sqrt(-2.0 * log(1.0 - 0.999 * r.x)); vec2 z = a * vec2(cos(r.y * 2.0 * PI), sin(r.y * 2.0 * PI));
   t += vec2(mix(a, z.x, smoothstep(0.3, 2.0, rise / max(spread, 1e-3))), z.y); t.x = max(abs(rise + t.x), 0.02) - rise;      // what would lean away from the eye is hidden by the wave before it
   return normalize(vec3(e.x * t.x - e.y * t.y, 1.0, e.y * t.x + e.x * t.y));
+}
+// Two numbers for the choice of a facet: every pixel starts somewhere else, and its frames then fill the square evenly (Roberts' R2 sequence).  Interleaved noise drew fine diagonal lines on the river.
+vec2 pick(vec2 px, float frame) { return fract(hash22(px) + frame * vec2(0.7548777, 0.5698403)); }
+#define FACETS 4
+// The open sky in all waves of a pixel together: the mean over FACETS of them, one for each quarter of the waves by steepness, leaning to four sides.  The sky is so smooth that this is as good as
+// hundreds of random ones, and nothing is left to flicker.  bright: light times the share that is mirrored; share: the mean share; mid: the middle of the directions
+vec3 skyInWaves(vec3 n, vec3 v, float rough, out float share, out vec3 mid) {
+  vec3 bright = vec3(0.0); share = 0.0; mid = vec3(0.0);
+  for (int i = 0; i < FACETS; i++) {
+    vec3 m = facet(n, v, rough, vec2((float(i) + 0.5) / float(FACETS), 0.12 + 0.381966 * float(i))), r = reflect(-v, m); r.y = abs(r.y) + 0.004;
+    float f = 0.02 + 0.98 * pow(1.0 - saturate(dot(m, v)), 5.0); bright += f * skyAt(r, max(0.10, 0.45 * rough)); share += f; mid += f * r;
+  }
+  share /= float(FACETS); mid = normalize(mid); return bright / float(FACETS);
 }
 `;

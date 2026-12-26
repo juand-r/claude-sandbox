@@ -95,7 +95,9 @@ facets like the river (`facet`), so that lamps, windows and the sky stand in lon
 ## The river
 
 The Danube is grey-green to brown (`BODY` in `water.js`); what is blue or white in it is the sky. Long waves are sines, waves below 4 m are noise that runs along at the speed of such waves. Waves smaller than a pixel
-become roughness, and the light pass picks one of them at random for each pixel and frame (`facet`), only among those that lean so that the eye can see them. Seen at a flat angle these are the ones that lean
+become roughness: the light pass sees the pixel as many small facets (`facet`), only those that lean so that the eye can see them. The open sky is the mean over four of them (`skyInWaves`, always the same four of a
+pixel, one read of the sky each), which is smooth at once and in still pictures. What stands on the banks is looked up along one facet, picked at random for each pixel and frame. Its two random numbers must not come from
+one pattern (`pick`): interleaved noise drew fine diagonal lines on the river. Seen at a flat angle these are the ones that lean
 towards the eye: so the far river mirrors the sky high above the horizon and only a third to a half of its light. A mirror of the mean surface would be as bright as the horizon itself.
 
 The nearest eight piers of the bridges make a white bow wave and two lines of foam (`piers.js`). Their places were measured on the bridge models; when a bridge is moved or built anew, the table must be changed.

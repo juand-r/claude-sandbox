@@ -78,6 +78,8 @@ ${reflect ? KEPT + REFLECT : ''}
 // other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without the first two numbers.
 // Crowns across a pond (40 to 150 m) were still a third too light and flat, without the dark between the boughs: so it begins at 30 m, and the light of the sky gets less far into a crown too.
 #define LEAF_GLOSS 0.3
+// The moon of the game is some 100 times too strong, so that roofs keep their shape (MOONLIGHT in sky.js).  On water its path was a white sheet, brighter than the floodlit Parliament beside it.
+#define MOON_PATH 0.06
 #define MATT 0.97                                                 // ground as rough as this is grass or fallen leaves: the same holds for it, else the blue of the sky lies on lawns at dusk
 // In the hollows between the masses of leaves (little open sky: s.ao) twigs that no shadow map shows take most of the sunlight; without this near crowns were flat and as bright as lawns.
 // On five photographs of single street trees the light tenth of a crown is 4 to 9 times as bright as the dark tenth (on the screen), here it was 2 to 3 times.
@@ -144,17 +146,20 @@ void main() {
   // reflections
   bool wave = s.model == MODEL_WATER; vec3 r = reflect(-v, n), share = envBRDF(f0, s.rough, nv);
   float mirror = wave ? 1.0 - white : film * WET_FILM * smoothstep(0.80, 0.95, n.y), blur = s.rough;                      // water, and level ground under a film of it, seen as many small facets
+  float all = 0.0, one = 0.0; vec3 waves = vec3(0.0), mid = n;
   if (mirror > 0.0) {
-    float bumps = wave ? s.rough : min(s.rough, WET_ROUGH); vec3 m = facet(n, v, bumps, vec2(noise, ign(gl_FragCoord.yx + 37.0 + 3.23 * mod(uMisc.x, 64.0)))); r = reflect(-v, m); r.y = abs(r.y) + 0.004;
-    share = mix(share, F_Schlick(vec3(0.02), saturate(dot(m, v))), mirror); c *= 1.0 - share; blur = max(min(bumps, 0.10), 0.45 * bumps);
+    float bumps = wave ? s.rough : min(s.rough, WET_ROUGH); vec3 m = facet(n, v, bumps, pick(gl_FragCoord.xy, mod(uMisc.x, 1024.0))); r = reflect(-v, m); r.y = abs(r.y) + 0.004;
+    one = F_Schlick(vec3(0.02), saturate(dot(m, v))).r; blur = max(min(bumps, 0.10), 0.45 * bumps);
+    if (wave) waves = skyInWaves(n, v, bumps, all, mid); else all = one;
+    share = mix(share, vec3(all), mirror); c *= 1.0 - share;
   } else r = mix(r, n, a);
   r = normalize(r); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
-  float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
+  float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, wave ? mid.y : r.y) < 0.99 ? 0.75 : 0.4);
   if (!toon) {
-    vec3 env = ${reflect ? 'environment(rel, dist, n, r, blur, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
+    vec3 env = wave ? mirror * ${reflect ? 'riverMirror(rel, dist, n, waves, mid, all, r, one, blur, noise)' : 'waves'} : share * ${reflect ? 'environment(rel, dist, n, r, blur, sky, noise)' : 'skyAt(r, s.rough)'};
     float gloss = s.model == MODEL_FOLIAGE || s.rough > MATT ? LEAF_GLOSS : 1.0;
-    c += env * share * occ * gloss;
-    if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl * gloss + sparkle * 1.6);
+    c += env * occ * gloss;
+    if (nl > 0.0) c += sun * mix(1.0, MOON_PATH, mirror * (1.0 - uSunDir.w)) * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl * gloss + sparkle * 1.6);
   }
   ${lamps ? 'c += lampOn(s, diff, f0, world, v, ao);' : ''}
   if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) / (1.0 + TOON_SOFT * y) + max(0.0, TOON_LEAST - y)); c *= pow(clamp(2.0 * lum(c), 0.04, 4.0), -TOON_KEEP * uDeep); }      // and keeps more of its own colours than a real thing
