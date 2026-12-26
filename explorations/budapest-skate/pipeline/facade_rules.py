@@ -934,6 +934,7 @@ WORDS = [(re.compile(p), o) for p, o in [
     (r"dark windows|black shutters", {"frame": "#33373a"}),
     (r"white (toothed )?frames|white strips|white blocks|white pilasters|white giant pilasters|between white|white (ornament|cloth)|and white", {"trim": WHITE}),
     (r"cream frames|cream bay windows|beige pilasters|beige-grey", {"trim": "#d5c8b0"}),
+    (r"ochre frames", {"trim": "#a39170"}),
     (r"light grey frames|grey stone pediments|grey stone frames|bands of grey stone|stone frames", {"trim": "#aaa59c"}),
     (r"yellow (base|rusticated|painted shops|ground floor)|over a yellow", {"base": YELLOW_BASE}),
     (r"brick red base|red base|red stone base|brick red fields below", {"base": RED_BASE}),
