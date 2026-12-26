@@ -30,7 +30,7 @@ const SHORT = 48;                                                  // metres: so
 const ROOM = 5;                                                    // metres behind a bus that rests, so that one can drive out
 const REST = 25;                                                   // seconds: a bus that stands at least so long is passed
 const LIGHTS = new Set(['tram', 'bus', 'trolley']);
-const BEAMS = 6, BEAM = { reach: 42, cone: 27, even: 12, lumen: 24000, high: 1.2, down: 0.03 };      // headlights that light the road, computed: about 40 lux at 5 m and 14 at 12 m
+const BEAMS = 6, BEAM = { reach: 42, cone: 40, even: 12, lumen: 51500, high: 1.2, down: 0.03 };      // headlights that light the road, computed: about 35 lux at 5 m and 15 at 10 m
 const SOUND = { tram: 'tram', trolley: 'trolley', bus: 'bus', hev: 'hev', cog: 'train', children: 'train', funicular: 'funicular' };
 
 const wrap = (t) => ((t % DAY) + DAY) % DAY, apart = (a, b) => { const d = wrap(a - b); return d > DAY / 2 ? d - DAY : d; };

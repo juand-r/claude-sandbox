@@ -29,7 +29,7 @@ const SHARE = { car_hatchback: 20, car_saloon: 13, car_estate: 13, car_suv: 15, 
 const BIKE = { name: 'cyclist', bike: true, length: 1.8, width: 0.62, height: 1.75, track: 0, front: 0.52, rear: 0.52, r: 0.34, head: [0, 0.8, 0.47], tail: [0, 0.71, -0.75], top: 5.2 };
 const BIKES = 0.07, BIKE_RANK = 4, BIKE_LIMIT = 14;                                 // share of the bicycles by day; not on roads of a higher class or with a higher limit (m/s) than this
 const SOLID = 70, HEARD = 60, VOICES = 7, BEAMS = 14;              // metres; sounds and headlight beams at the same time
-const BEAM = { cone: 26, even: 8, lumen: 6000, reach: 34 };       // low beam, computed: about 13 lux at 5 m and 4 at 10 m; without `even` it burns a white wedge into the road before the bumper
+const BEAM = { cone: 36, even: 8, lumen: 11300, reach: 34, down: 0.05 };      // low beam, computed: 12 lux at 2 m, 23 at 3 m, 13 at 5 m and 3 at 10 m; without `even` it burns a white wedge into the road before the bumper
 const EYE = 1.7;
 
 const quat = (yaw, pitch, roll, out) => { const a = Math.cos(yaw / 2), b = Math.sin(yaw / 2), c = Math.cos(-pitch / 2), d = Math.sin(-pitch / 2), e = Math.cos(roll / 2), f = Math.sin(roll / 2); out[0] = a * d * e + b * c * f; out[1] = b * c * e - a * d * f; out[2] = a * c * f - b * d * e; out[3] = a * c * e + b * d * f; return out; };
@@ -116,7 +116,7 @@ export class Traffic {
     if (!g.lights) return; while (this.beams.length < BEAMS) this.beams.push(g.lights.add({ pos: [0, -1e4, 0], dir: [0, -0.1, 1], cone: BEAM.cone, even: BEAM.even, color: [1, 0.9, 0.74], lumen: BEAM.lumen, reach: BEAM.reach, on: false }));
     const near = g.night > 0.05 ? this.cars.filter((c) => !c.K.bike && c.dist < 180 && (c.seen || c.dist < 40)).sort((a, b) => a.dist - b.dist) : [];
     for (const c of this.cars) c.beam = false;
-    this.beams.forEach((l, i) => { const c = near[i]; l.on = !!c; if (!c) return; c.beam = true; const k = c.K.head[2] + 0.25, t = Math.tan(c.pitch); l.pos = [c.x + c.ux * k, c.y + 0.68 + t * k, c.z + c.uz * k]; l.dir = [c.ux, t - 0.13, c.uz]; });
+    this.beams.forEach((l, i) => { const c = near[i]; l.on = !!c; if (!c) return; c.beam = true; const k = c.K.head[2] + 0.25, t = Math.tan(c.pitch); l.pos = [c.x + c.ux * k, c.y + 0.68 + t * k, c.z + c.uz * k]; l.dir = [c.ux, t - BEAM.down, c.uz]; });
   }
 
   sound(g) {

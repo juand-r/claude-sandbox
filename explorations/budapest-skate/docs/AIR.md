@@ -67,10 +67,10 @@ The light of the clouds on the city comes from 8 x 4 means of the map, read back
 Units: the sun above the air is 1 (133 000 lux). The moon and the glow of the city are about a hundred times stronger than in reality, so that nights keep some shape.
 
 The exposure follows the light that falls on open ground (`Sky.expose`). It does not make up for all of the loss of light: rain is about a stop darker than sun, dusk two, night two and a half.
-A meter then looks at the picture and corrects half of what is left (`trimFor` in `exposure.js`), because a narrow street in the rain gets far less light than the open ground: up to 1.6 stops brighter by day,
+A meter then looks at the picture and corrects half of what is left (`trimFor` in `exposure.js`), because a narrow street in the rain gets far less light than the open ground: up to 2 stops brighter by day,
 one at night, 0.4 darker. This takes some seconds; after a jump the first measurement counts at once. The history of the temporal filter is multiplied by the change of the exposure (`uKeep`).
 
-The tone curve (`TONE` in `core/glsl.js`) is AgX with more contrast in the middle and light tones and less of it in the dark ones. With full contrast everywhere, 11 to 38 per cent of a street picture
+The tone curve (`TONE` in `core/glsl.js`) is AgX with more contrast in the middle and light tones and less of it in the dark ones, and with the lightest tones lifted by 8 per cent, because AgX alone never gets near white. Fitted to the percentiles of 314 photographs by day and 23 at night. With full contrast everywhere, 11 to 38 per cent of a street picture
 were black (below 12 of 255); in photographs it is one per cent by day and three at night.
 
 One white balance is used for all light, so that sky and streets belong together:

@@ -1,7 +1,7 @@
 // Lights that move or that are few: headlights, trams, lamps of special places.  Each is drawn as a box over the lit picture and adds its light to the surfaces inside.
 //   const l = g.lights.add({pos: [x, y, z], color: [r, g, b], lumen: 1500, reach: 25});            a lamp that shines to all sides
 //   const l = g.lights.add({pos, dir: [x, y, z], cone: 20, color, lumen: 1200, reach: 40});        a beam; cone = half angle in degrees
-//   even: 12     metres in which a beam hardly gets weaker, with a soft edge: a headlight is made to light the road evenly and not as one bright spot in front of the wheels
+//   even: 12     metres in which a beam hardly gets weaker, with a soft edge and half as high as wide: a headlight is made to light the road evenly and not as one bright spot in front of the wheels
 //   l.pos = ...; l.on = true / false;    g.lights.remove(l);
 // Only the nearest MAX are drawn, and only when it is dark enough for them to be seen.
 import { COMMON, GBUFFER_IN } from '../core/glsl.js';
@@ -18,7 +18,7 @@ flat in vec4 vPos, vDir; flat in vec4 vColor; layout(location = 0) out vec4 o;
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); float d = texelFetch(tDepth, px, 0).r; if (d == SKY_DEPTH) discard;
   vec3 p = relPos(gl_FragCoord.xy * uRes.zw, d), l = vPos.xyz - p; float r2 = dot(l, l), k = 1.0 - r2 / sq(vPos.w); if (k <= 0.0) discard;
-  float r = sqrt(r2); l /= max(r, 1e-3); float beam = 1.0; if (vDir.w > -0.5) { float c = dot(-l, vDir.xyz); beam = smoothstep(vDir.w, mix(vDir.w, 1.0, vColor.a > 0.0 ? 1.0 : 0.55), c); } if (beam <= 0.0) discard;
+  float r = sqrt(r2); l /= max(r, 1e-3); float beam = 1.0; if (vDir.w > -0.5) { vec3 flat_ = vColor.a > 0.0 ? vec3(1.0, 2.0, 1.0) : vec3(1.0); float c = dot(normalize(-l * flat_), normalize(vDir.xyz * flat_)); beam = smoothstep(vDir.w, mix(vDir.w, 1.0, vColor.a > 0.0 ? 1.0 : 0.55), c); } if (beam <= 0.0) discard;
   Surface s = readSurface(px); if (s.model == MODEL_UNLIT) discard;
   vec3 v = normalize(-p), h = normalize(l + v); float nl = s.model == MODEL_FOLIAGE ? 0.6 : saturate(dot(s.normal, l)), a = max(s.rough * s.rough, 0.01), nh = saturate(dot(s.normal, h)), a2 = a * a, q = (nh * a2 - nh) * nh + 1.0;
   float spec = min(a2 / (q * q) * 0.25 / max(sq(dot(l, h)) * (s.rough + 0.5), 0.05), 40.0);
