@@ -19,10 +19,9 @@ const SIDE = 0.55, CURVE = 2.4;                                    // radians fr
 // Traffic lights: every junction has two phases in a common cycle, shifted from junction to junction.  The shader below must agree with lightAt().
 export const CYCLE = 64, PHASES = [[0, 34], [39, 20]], AMBER = 3, READY = 2;
 export const codeOf = (junction, phase) => (hash(junction, 77) & 63) << 1 | phase;                                            // seven bits: shift and phase
-export function lightAt(code, time) {                              // 'green' | 'amber' | 'ready' (red and amber together) | 'red', and the seconds since the light turned green
-  const [start, long] = PHASES[code & 1], u = (((time + (code >> 1) - start) % CYCLE) + CYCLE) % CYCLE;
-  return { state: u < long ? 'green' : u < long + AMBER ? 'amber' : u > CYCLE - READY ? 'ready' : 'red', since: u, left: u < long ? long - u : CYCLE - u };
-}
+const within = (code, time) => (((time + (code >> 1) - PHASES[code & 1][0]) % CYCLE) + CYCLE) % CYCLE;                          // seconds since the light turned green
+export function colorAt(code, time) { const u = within(code, time), long = PHASES[code & 1][1]; return u < long ? 'green' : u < long + AMBER ? 'amber' : u > CYCLE - READY ? 'ready' : 'red'; }          // ready: red and amber together
+export function lightAt(code, time) { const u = within(code, time), long = PHASES[code & 1][1]; return { state: colorAt(code, time), since: u, left: u < long ? long - u : CYCLE - u }; }
 export const LIGHT_GLSL = `
 float signalLit(int aspect, int code, float time) {                // aspect: 11 red, 12 amber, 13 green, 14 and 15 for people on foot (pipeline/props/signals.py)
   float start = (code & 1) == 0 ? ${PHASES[0][0]}.0 : ${PHASES[1][0]}.0, len = (code & 1) == 0 ? ${PHASES[0][1]}.0 : ${PHASES[1][1]}.0, u = mod(time + float(code >> 1) - start, ${CYCLE}.0);

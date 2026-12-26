@@ -4,7 +4,7 @@
 //   const car = sim.spawn(kind, lane, s, v);      s: metres of the front bumper along the lane; null when there is no room
 //   sim.step(dt, time);                           moves all; every car thinks about eight times a second, those near the player more often
 //   sim.others = [{x, y, z, vx, vz, r, id, person}]         round things that they must not touch: the player, trams and buses in pieces
-import { lightAt, TURN, full } from './traffic_net.js';
+import { colorAt, TURN, full } from './traffic_net.js';
 import { clamp } from '../core/math.js';
 
 const THINK = 0.13;                                                // seconds between two thoughts of a car
@@ -19,7 +19,7 @@ const WAIT = 1.1;                                                  // metres kep
 let ids = 1;
 
 export class Sim {
-  constructor(net, kinds, random) { Object.assign(this, { net, kinds, random, cars: [], others: [], turn: 0, time: 0, thoughts: 0 }); this.F = Array.from({ length: PIECES }, () => [0, 0, 0, 0]); this.focus = null; }
+  constructor(net, kinds, random) { Object.assign(this, { net, kinds, random, cars: [], others: [], turn: 0, time: 0, thoughts: 0 }); this.F = Array.from({ length: PIECES }, () => [0, 0, 0, 0]); this.focus = null; this.hint = { i: 0 }; }
 
   // ---- coming and going
   spawn(kind, lane, s, v, look = {}) {
@@ -93,7 +93,7 @@ export class Sim {
     const keep = (d, w = 0, s0 = GAP) => { const want = s0 + Math.max(0, v * (w > 0.5 ? FOLLOW : 0.55) + v * (v - w) / (2 * Math.sqrt(PULL * CALM))), b = PULL * (1 - (v / Math.min(v0, top)) ** 4 - (want / Math.max(d, 0.2)) ** 2); if (b < a) { a = b; return true; } return false; };
     const slow = (d, w) => { if (v > w) a = Math.min(a, (w * w - v * v) / (2 * Math.max(d, 0.8))); };
     // the way ahead as points
-    let n = 0; { let q = p, s = c.s, end = q.len; const h = {}; while (n < PIECES && (n + 0) * PIECE < look) { while (s > end) { const to = q.turn ? q.to : q === p ? c.next : null; if (!to) { s = -1; break; } s -= end; q = to; end = q.len; h.i = 0; } if (s < 0) break; net.at(q, s, F[n], h); n++; s += PIECE; } }
+    let n = 0; { let q = p, s = c.s, end = q.len; const h = this.hint; h.i = 0; while (n < PIECES && n * PIECE < look) { while (s > end) { const to = q.turn ? q.to : q === p ? c.next : null; if (!to) { s = -1; break; } s -= end; q = to; end = q.len; h.i = 0; } if (s < 0) break; net.at(q, s, F[n], h); n++; s += PIECE; } }
     if (!p.turn) {
       const D = p.len - c.s, hold = this.lights(c, p, 0, keep, look); if (t) { if (D < look) { slow(D, t.limit * c.temper); this.lights(c, t.to, D + t.len, keep, look); } } else { keep(D); if (D < 4 && v < 0.2) c.lost = true; }
       for (const z of p.zebras) { const d = z - c.s; if (d > 1 && d < look + 6 && this.walker(p, z)) keep(d - 3, 0, 0.8); }
@@ -138,7 +138,7 @@ export class Sim {
 
   lights(c, lane, from, keep, look) {                              // -> true when a red light holds him
     for (const [s, code] of lane.stops) {
-      const d = from + s - (from ? 0 : c.s); if (d < -0.6 || d > look + 8) continue; const { state } = lightAt(code, this.time);
+      const d = from + s - (from ? 0 : c.s); if (d < -0.6 || d > look + 8) continue; const state = colorAt(code, this.time);
       if (state === 'red' || state === 'ready' || state === 'amber' && d > c.v * c.v / (2 * 3.4)) { keep(Math.max(d - WAIT, 0.05), 0, 0.5); return true; }
     }
     return false;
@@ -155,7 +155,7 @@ export class Sim {
       const hit = this.net.conflict(t, u); if (!hit) continue;
       if (q.turn) { if (o.s - o.K.length > hit[1] + 0.8) continue; if (o.v < 0.3 && c.wait > PATIENCE * 2) continue; return true; }                     // he is in the junction already
       const far = q.len - o.s; if (far > 45 || o.held) continue; if (!this.yields(p, t, q, u)) continue;
-      if (q.stops.some(([s, code]) => s - o.s > -0.5 && lightAt(code, this.time).state !== 'green')) continue;                                          // he has red
+      if (q.stops.some(([s, code]) => s - o.s > -0.5 && colorAt(code, this.time) !== 'green')) continue;                                          // he has red
       if (o.v < 0.4 && (far > 9 || o.wait > c.wait)) continue; const when = (far + hit[1]) / Math.max(o.v, 3); if (when < (bold ? 1.6 : mine)) return true;
     }
     return false;
