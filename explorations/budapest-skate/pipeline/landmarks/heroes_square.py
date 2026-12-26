@@ -44,8 +44,8 @@ def materials(k):
     k.material("trim", "#dccfb5", rough=0.88, vary=0.10)
     k.material("rough", "#c9b592", rough=0.95, pattern="ashlar", size=(1.05, 0.60), line=0.02, vary=0.19, color2="#a18f70")
     k.material("ornament", "#cdbb97", rough=0.92, pattern="scales", size=(0.30, 0.31), color2="#9c8a69", color3="#b8a681", vary=0.12)
-    k.material("bronze", "#5f7a6d", rough=0.62, metal=0.3, vary=0.30)
-    k.material("dark", "#4a6257", rough=0.6, metal=0.35, vary=0.24)
+    k.material("bronze", "#738a7e", rough=0.66, metal=0.2, vary=0.30)
+    k.material("dark", "#5d7469", rough=0.64, metal=0.25, vary=0.24)
     k.material("gold", "#d2aa48", rough=0.32, metal=1.0, vary=0.04)
     k.material("cover", "#4c4f4a", rough=0.55, metal=0.4, pattern="seams", size=(0.6, 2.0), color2="#383b37")
     k.material("iron", "#94a4ac", rough=0.5, metal=0.3, vary=0.06)
@@ -283,13 +283,13 @@ def enclosure(k):
 # ---- figures -------------------------------------------------------------------------------------------------------------------------------
 
 RIDERS = [  # name, x, y, yaw, triangles, scale, horse, rider
-    ("Arpad", 0.0, -21.35, 0, 3100, 1.70, dict(pose="stand", head=0.55), dict(hat="plume", beard=0.5, prop="sword", shield=True, cloak=1.15, right=((-0.44, -0.04, 1.98), (-0.44, -0.34, 1.96)))),
-    ("Elod", 3.35, -20.7, -8, 2300, 1.60, dict(pose="walk", head=0.75, turn=-10), dict(hat="crow", beard=0.9, prop="mace", cloak=0.8)),
-    ("Ond", 5.35, -18.6, 44, 2300, 1.60, dict(pose="stand", head=0.35, antlers=True), dict(hat="wings", beard=0.7, prop="spear", cloak=0.7, right=((-0.42, 0.02, 2.00), (-0.42, -0.26, 2.14)))),
-    ("Kond", 5.15, -15.4, 74, 2200, 1.60, dict(pose="step", head=0.45), dict(hat="horns", beard=0.4, prop="mace", cloak=0.6, quiver=True, right=((-0.38, -0.08, 1.88), (-0.36, -0.42, 1.80)))),
-    ("Tas", -3.30, -20.7, 10, 2300, 1.60, dict(pose="stand", head=0.6, turn=14), dict(hat="cap", beard=0.3, cloak=1.0, look=8)),
-    ("Huba", -5.30, -18.4, -52, 2300, 1.60, dict(pose="walk", head=0.5), dict(hat="fur", beard=0.6, prop="flag", cloak=0.7, right=((-0.36, -0.04, 1.98), (-0.34, -0.26, 2.12)))),
-    ("Tohotom", -5.15, -15.3, -76, 2200, 1.60, dict(pose="stand", head=0.7), dict(hat="helmet", beard=0.8, cloak=0.9, prop="bow", quiver=True)),
+    ("Arpad", 0.0, -21.35, 0, 2600, 1.70, dict(pose="stand", head=0.55), dict(hat="plume", beard=0.5, prop="sword", shield=True, cloak=1.15, right=((-0.44, -0.04, 1.98), (-0.44, -0.34, 1.96)))),
+    ("Elod", 3.35, -20.7, -8, 1900, 1.60, dict(pose="walk", head=0.75, turn=-10), dict(hat="crow", beard=0.9, prop="mace", cloak=0.8)),
+    ("Ond", 5.35, -18.6, 44, 1900, 1.60, dict(pose="stand", head=0.35, antlers=True), dict(hat="wings", beard=0.7, prop="spear", cloak=0.7, right=((-0.42, 0.02, 2.00), (-0.42, -0.26, 2.14)))),
+    ("Kond", 5.15, -15.4, 74, 1850, 1.60, dict(pose="step", head=0.45), dict(hat="horns", beard=0.4, prop="mace", cloak=0.6, quiver=True, right=((-0.38, -0.08, 1.88), (-0.36, -0.42, 1.80)))),
+    ("Tas", -3.30, -20.7, 10, 1900, 1.60, dict(pose="stand", head=0.6, turn=14), dict(hat="cap", beard=0.3, cloak=1.0, look=8)),
+    ("Huba", -5.30, -18.4, -52, 1900, 1.60, dict(pose="walk", head=0.5), dict(hat="fur", beard=0.6, prop="flag", cloak=0.7, right=((-0.36, -0.04, 1.98), (-0.34, -0.26, 2.12)))),
+    ("Tohotom", -5.15, -15.3, -76, 1850, 1.60, dict(pose="stand", head=0.7), dict(hat="helmet", beard=0.8, cloak=0.9, prop="bow", quiver=True)),
 ]
 
 UP = ((0.36, -0.06, 1.40), (0.42, -0.24, 1.62))
@@ -312,11 +312,11 @@ KINGS = [  # side, place from the inner pier, arguments
 
 
 def archangel(f):
-    """Gabriel: robe pressed to the body by the wind, crown in the outstretched right hand, staff with the double cross in the raised left one, wings lifted. 1.8 m to the head."""
+    """Gabriel: robe pressed to the body by the wind, crown held out in the right hand, staff with the double cross in the raised left one, wings upright and close (photographs 01 and 05). 1.8 m to the head."""
     f.group(0.05)
     S.leg(f, (-0.09, 0, 0.93), (-0.12, -0.12, 0.50), (-0.10, -0.04, 0.09), 0.095); S.leg(f, (0.09, 0, 0.93), (0.10, 0.0, 0.50), (0.10, 0.15, 0.10), 0.095)
     S.torso(f, 0.96, group=False)
-    S.arm(f, (-0.19, 0.0, 1.40), (-0.47, -0.10, 1.52), (-0.80, -0.22, 1.80), 0.050); S.arm(f, (0.19, 0.0, 1.41), (0.31, -0.05, 1.72), (0.37, -0.12, 2.10), 0.050)
+    S.arm(f, (-0.19, 0.0, 1.40), (-0.31, -0.24, 1.62), (-0.37, -0.50, 1.97), 0.050); S.arm(f, (0.19, 0.0, 1.41), (0.31, -0.05, 1.72), (0.37, -0.12, 2.10), 0.050)
     f.group(0.03, crease=0.012)
     f.cloth((0, 0.0, 1.14), (0.03, 0.08, 0.06), 0.145, 0.25, n=10, amp=0.17, flat=1.12, bulge=-0.05); f.cloth((0, 0, 1.45), (0, 0, 1.05), 0.135, 0.168, n=9, amp=0.07, flat=1.25)
     f.group(0.05, crease=0.02)
@@ -324,9 +324,9 @@ def archangel(f):
     S.head(f, 0, -0.02, 1.68, hair=1.0, nod=-6)
     for s in (-1, 1):
         f.group(0.03, crease=0.015)
-        f.chain([(s * 0.08, 0.10, 1.36, 0.06), (s * 0.34, 0.22, 1.56, 0.07), (s * 0.56, 0.27, 1.92, 0.06), (s * 0.62, 0.26, 2.28, 0.045)])
-        root = [(0.61, 2.24), (0.61, 2.18), (0.60, 2.10), (0.58, 2.02), (0.55, 1.93), (0.50, 1.83), (0.44, 1.74), (0.37, 1.65), (0.29, 1.57), (0.20, 1.48)]
-        tip = [(0.62, 2.80), (0.75, 2.75), (0.88, 2.65), (0.98, 2.51), (1.05, 2.34), (1.08, 2.16), (1.06, 1.98), (0.99, 1.80), (0.86, 1.62), (0.66, 1.46)]
+        f.chain([(s * 0.08, 0.10, 1.36, 0.06), (s * 0.27, 0.22, 1.56, 0.07), (s * 0.43, 0.27, 1.95, 0.06), (s * 0.55, 0.26, 2.44, 0.045)])
+        root = [(0.56, 2.42), (0.55, 2.32), (0.53, 2.22), (0.51, 2.12), (0.48, 2.01), (0.45, 1.90), (0.41, 1.79), (0.36, 1.68), (0.30, 1.58), (0.22, 1.48)]
+        tip = [(0.64, 2.84), (0.74, 2.77), (0.82, 2.64), (0.87, 2.47), (0.90, 2.27), (0.90, 2.06), (0.88, 1.84), (0.82, 1.62), (0.72, 1.43), (0.56, 1.29)]
         for i, ((x0, z0), (x1, z1)) in enumerate(zip(root, tip)):
             f.group(0.012, crease=0.006); y = 0.27 + 0.022 * (i % 2)
             f.chain([(s * x0, y, z0, 0.055), (s * (x0 * 0.4 + x1 * 0.6), y + 0.02, z0 * 0.4 + z1 * 0.6, 0.060), (s * x1, y + 0.03, z1, 0.022)])
@@ -416,31 +416,31 @@ def figures(k):
         for s, i, king in KINGS:
             f = S.Fig(); S.king(f, **king); a = STEP * i; x, y = pol(21.8, a)
             with k.at(s * x, y, LEDGE + 0.56, yaw=turn(a, s), scale=1.55):
-                f.draw(k, 960, res=0.019)
+                f.draw(k, 820, res=0.019)
         if k.lod < 2:
             for s in (-1, 1):
                 for i in range(7):
                     f = S.Fig(); relief(f, 20 + 10 * s + i); a = STEP * i; x, y = pol(19.80, a)
                     with k.at(s * x, y, 1.98, yaw=turn(a, s), scale=(1, 0.65, 1)):
-                        f.draw(k, 520, res=0.018, least=60)
+                        f.draw(k, 420, res=0.018, least=60)
         for s in (-1, 1):                                          # War on the left, Peace on the right; both drive towards the gap
             f = S.Fig(); biga(f, s < 0)
             with k.at(s * 16.7, 19.92, 16.0, yaw=-s * 90, scale=2.05):
-                f.draw(k, 3200, res=0.028)
+                f.draw(k, 2700, res=0.028)
             f = S.Fig(); couple(f, s < 0); x, y = pol(22.3, 73.2)
             with k.at(s * x, y, 16.2, yaw=turn(73.2, s), scale=1.65):
-                f.draw(k, 1600, res=0.021)
+                f.draw(k, 1350, res=0.021)
         f = S.Fig(); archangel(f)
         with k.at(0, AXIS, 37.2, scale=1.95):
-            f.draw(k, 3000, res=0.024, far=True)
+            f.draw(k, 2600, res=0.024, far=True)
             with k.nocollide():
                 k.tube([(0.36, -0.15, 1.10), (0.38, -0.15, 2.22)], 0.018, 6)
     if k.lod < 2:
         with k.use("gold"), k.nocollide():
             with k.at(0, AXIS, 37.2, scale=1.95):
                 k.beam((0.38, -0.15, 2.22), (0.385, -0.15, 2.84), 0.034, 0.024); k.beam((0.20, -0.15, 2.52), (0.565, -0.15, 2.52), 0.030, 0.024); k.beam((0.26, -0.15, 2.68), (0.505, -0.15, 2.68), 0.030, 0.024)
-                with k.at(-0.83, -0.24, 1.86):                    # the Holy Crown
-                    k.lathe([(0.095, 0), (0.10, 0.02), (0.10, 0.085), (0.085, 0.13), (0.045, 0.165), (0, 0.17)], 12); k.box(0.012, 0.012, 0.06, z=0.17); k.box(0.04, 0.012, 0.012, z=0.20)
+                with k.at(-0.375, -0.53, 2.03):                    # the Holy Crown
+                    k.lathe([(0, 0), (0.095, 0), (0.10, 0.02), (0.10, 0.085), (0.085, 0.13), (0.045, 0.165), (0, 0.17)], 12); k.box(0.012, 0.012, 0.06, z=0.17); k.box(0.04, 0.012, 0.012, z=0.20)
                     for a in k.ring(8, 0.10):
                         k.box(0.03, 0.012, 0.05, z=0.08)
             x, y = pol(22.3, 73.2)
@@ -517,4 +517,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("heroes_square", build, e=E, n=N, front=FRONT, info={"name": "Hősök tere, Millenniumi emlékmű", "year": 1906}, cut=[SQUARE])
+    S.export("heroes_square", build, refine=(3.0, 20.0, 0.25, 2), e=E, n=N, front=FRONT, info={"name": "Hősök tere, Millenniumi emlékmű", "year": 1906}, cut=[SQUARE])

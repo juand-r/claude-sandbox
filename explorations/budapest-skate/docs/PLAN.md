@@ -1,10 +1,10 @@
 # Pamacs: plan
 
-Started 22 December 2026, 23:13 UTC. Time budget: 24 hours, so everything must be finished by 23 December, 23:00 UTC.
+Started 22 December 2026, 23:13 UTC, with 24 hours. Paused after 8 hours to save tokens; continued on 26 December without a new limit. Where it stands: docs/HANDOVER.md.
 
 ## What was asked
 
-"Do exactly that, but for Budapest": the model is Dan Luu's *Off the Page: skate through Vancouver*
+"Do exactly that, but for Budapest": the model is Dan Luu's "Off the Page: skate through Vancouver"
 (https://danluu.com/game/vancouver/). The request adds three requirements:
 
 1. It should be realistic.
@@ -62,9 +62,9 @@ the reference on the same software renderer. This limit must be stated wherever 
 - [x] 1. City data: terrain, buildings with heights and roofs, ground, trees and furniture, transit,
       landmarks research, facade research, materials. In parallel: engine core.
 - [x] 2. Packing: regions, tiles, far city. First picture of the whole city.
-- [ ] 3. Content and systems in parallel: facades, roofs, ground, vegetation, water, sky and weather, night,
+- [x] 3. Content and systems in parallel (trams, buses and people are in review): facades, roofs, ground, vegetation, water, sky and weather, night,
       landmarks, traffic, character, physics and tricks, enemies and painting, pencil renderer, interface, sound.
-- [ ] 4. Speed: budgets, dynamic resolution, memory, loading.
+- [ ] 4. Speed (first load down from 30 to 12 MB, whole game from 304 to 214 MiB): budgets, dynamic resolution, memory, loading.
 - [ ] 5. Critique rounds: look at pictures beside photographs, fix the worst thing, repeat.
 - [ ] 6. Tests, documentation, publication, commit.
 

@@ -1,61 +1,42 @@
 # Where the work stands
 
-Stopped on 23 December 2026 at about 07:00 UTC, after 8 of the 24 hours, because the person who ordered it was running low on tokens. All agents were
-stopped in the middle of their work.
+26 December 2026, 07:50 UTC. The work was paused on 23 December and went on in the night of 26 December.
 
-There is no release yet. Nobody can play the game from a link. It runs from a checkout only where the packed data lie (see below).
+## Published
 
-## On the main line (branch claude/gallant-galileo-egxsnh)
+Version 1 is on a private page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). It has the whole city on
+the repaired heights, skating, exploring, the Meszelo, 39 tasks and the last run. It has cars, but no trams, buses or people.
 
-Renderer, city data, house walls with all 97 pieces of house fronts, sky and weather, pencil look, Pamacs, skating, the Meszelo, sound, 13 districts with
-39 tasks and the last run. The unit tests passed in parts as each piece was merged. They have not been run once all together on the last commit.
+How to publish the next version:
 
-## Finished or nearly finished, not merged
+1. `node tools/release.mjs <empty folder>` makes the release. It stops above 256 MiB, the most that the host takes for one version. Version 1 has 214 MiB in 426 files; the host takes 512 files.
+2. Send only the files that changed, at most 256 files and 64 MiB in one call, each call on top of the version that the call before returned.
+3. Compare the list of files on the server with the folder.
 
-`docs/handover/unmerged.bundle` holds four branches. Get them with
-`git fetch explorations/budapest-skate/docs/handover/unmerged.bundle 'refs/heads/*:refs/heads/*'`.
+## Agreed order of the work
 
-| Branch | What | Merging into the main line |
-|---|---|---|
-| part-trees | trees, grass, parks | no conflicts by `git merge-tree`; its last report was never written |
-| part-interface | menus, map, settings, touch, gamepad, loading screen | together with lead-packs |
-| lead-packs | contains part-interface; packs the 1,700 files of the city into about 380 for hosting | conflicts in features.js, main.js, renderer.js, landmarks.js |
-| part-lines | fences, railings, hedges | 1 conflicts; work in progress |
+- [x] 1. Pack the whole city on the new heights.
+- [x] 2. Publish a first playable version.
+- [ ] 3. Finish the 62 landmarks that nobody has compared with photographs (groups 1, 3, 7, 9 to 14).
+- [ ] 4. Compare the whole city with photographs and repair what looks wrong. The briefs are `handover/round1.js` and `handover/round1_args.py`; the list of faults is `handover/issues.md`.
+- [ ] 5. Run the long tests on that version and repair what they find:
+      `ROBOT_MINUTES=20 ROBOT_LANDMARKS=all node --test tests/skate_robot.test.mjs`, `node --test tests/enemy_city.test.mjs`, `tests/*.page.mjs`, `node tests/missions_play.mjs --all`.
 
-`docs/handover/feat.py` resolves the usual conflict in features.js.
+Life in the street runs beside these steps: wires, things on roofs, shop names and traffic are on the main line. Trams and buses (branch part-transit2) and people (branch part-people)
+are being reviewed. Agents work on branches `part-<name>`; the lead merges them.
 
-## Not finished
+## Not known
 
-- Life of the street: models of 157 props and 77 vehicles exist. Wires, shop names, moving trams, traffic and people were not started. Brief: `handover/street.js`.
-- Landmarks: 111 model files exist. Groups 2, 4, 5, 6 and 8 were reported finished. Groups 1, 3 and 9 were being improved. Groups 7 and 10 to 14
-  had no independent critique yet, and some of their files were being exported when everything stopped. Brief: `handover/landmarks2.js`.
-- Heights: the repair of Clark Adam ter, Hess Andras ter, the waves in streets and the hilltops is in `pipeline/terrain*.py`. Its result was only in the
-  staging folder and was not installed or checked. After it the whole city has to be packed again (README, steps 9 to 12, and `pack_game.py`).
-  `buildings_walls.py` has run with the new rule for walls beside landmarks, but `pack_buildings.py` has not run since.
-- The review rounds had not begun. The briefs for ten areas are ready: `handover/round1.js` with `handover/round1_args.py`.
-- Publishing: the private artifact named "Loading test" holds an incomplete test, not the game.
-
-## Known faults
-
-The list is `docs/handover/issues.md`. The most visible one: asphalt in the shade is navy blue (47, 58, 77 on the screen). Raising GREY_SHADE in
-`render/sky.js` from 0.3 to 0.65 changed it only to 49, 57, 74, so the cause lies elsewhere and is not known. The change was taken back; the message
-of commit f6ee0389, which says that it worked, is wrong.
-
-Not known: the speed on a real graphics card (only a software renderer was available), and how the game sounds (nobody has listened to it).
+- The speed on a real graphics card. Only a software renderer was available. Counted work is in docs/ENGINE.md.
+- How the game sounds. Nobody has listened to it; the sounds were compared with recordings by measurement (docs/SOUND.md).
 
 ## Data that are not in git
 
-`web/data/` and the packed city are ignored by git. They were handed over as `budapest-data.zip` (245 MB, 1,948 files). Unpack it in the top folder of the
-repository; everything lands in `explorations/budapest-skate/web/data/`. This was tried with a fresh clone: the game starts without a missing file.
+`web/data/` and the packed city are ignored by git because of their size.
 
-    cd explorations/budapest-skate
-    node tools/serve.mjs 8080        # then open http://localhost:8080/
+- `/home/user/budapest-raw` (6.4 GB): the sources, fetched by the scripts in `pipeline/`.
+- `/home/user/budapest-build`: results between the steps. `web2/` holds the packed regions and landmarks that the game loads; `web/` is the same in an older format and can go
+  when no worktree reads it any more.
+- `web/data/`: everything else that the game loads, and the landmark models as the kit exports them.
 
-There are no menus on the main line, so the game opens in the free mode, above the roofs. To skate, type this into the console of the browser:
-
-    game.mode = 'play'; game.paint.reset(); game.skate.place(1935, -1004, 3.927)
-
-W A S D or the arrows steer, Space jumps (docs/SKATING.md has the rest).
-
-Not in the zip: the raw sources (6.4 GB) and the results between the steps (6.8 GB). They are needed only to change the city itself, for example to install
-the repaired heights. The scripts in `pipeline/` fetch and make them again, which takes several hours.
+They exist only in the container of this session and, packed, in the published version. On 23 December the data of that day were handed over as `budapest-data.zip`; its format is older than the code now.
