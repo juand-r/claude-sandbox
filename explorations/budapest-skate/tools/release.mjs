@@ -12,7 +12,7 @@ import { fileURLToPath } from 'url';
 import { group } from './packs.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), WEB = path.resolve(HERE, '../web');
-const DATA = process.env.DATA_DIR ?? path.join(WEB, 'data'), BUILD = process.env.BUILD_DIR ?? '/home/user/budapest-build/web', plain = process.argv.includes('--plain'), [out] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const DATA = process.env.DATA_DIR ?? path.join(WEB, 'data'), BUILD = process.env.BUILD_DIR ?? '/home/user/budapest-build/web2', plain = process.argv.includes('--plain'), [out] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!out) throw new Error('usage: node tools/release.mjs <folder> [--plain]');
 if (fs.existsSync(out) && fs.readdirSync(out).length) throw new Error(`${out} is not empty`);
 // Not needed by the game: models one by one (it loads them joined, from sights/ and props/library.bin) and the cloud noise (it computes its own).

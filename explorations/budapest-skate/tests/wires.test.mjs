@@ -36,7 +36,7 @@ test('no edge from droppers, from bars, or from far away', () => {
 });
 
 test('real data: whole tiles, wires at the height of wires', (t) => {
-  const roots = [process.env.DATA_DIR, '/home/user/budapest-build/web', '/home/user/claude-sandbox/explorations/budapest-skate/web/data'].filter(Boolean), dir = roots.map((r) => `${r}/city`).find((p) => fs.existsSync(p)); if (!dir) return t.skip('no data');
+  const roots = [process.env.DATA_DIR, '/home/user/budapest-build/web2', '/home/user/claude-sandbox/explorations/budapest-skate/web/data'].filter(Boolean), dir = roots.map((r) => `${r}/city`).find((p) => fs.existsSync(p)); if (!dir) return t.skip('no data');
   let seen = 0, all = 0, contact = 0, steep = 0;
   for (const f of fs.readdirSync(dir).filter((x) => /^n_/.test(x))) {
     const b = zlib.gunzipSync(fs.readFileSync(`${dir}/${f}`)), { meta, arrays: { ww } } = parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); if (!ww) continue; seen++;

@@ -1,4 +1,4 @@
-"""Stage 2, landmarks: the models written by kit.export (web/data/landmarks) -> the files that the game loads, in BUILD/web/sights/.
+"""Stage 2, landmarks: the models written by kit.export (web/data/landmarks) -> the files that the game loads, in BUILD/web2/sights/.
 
 far.bin           the list of all models with their places and materials, and the coarse level (2) of each: loaded at the start
 index.json        the same list for tools and tests; the game does not load it
@@ -20,7 +20,7 @@ import container
 import meshcode
 import packlib as P
 
-FROM, OUT = common.DATA / "landmarks", P.BUILD / "web/sights"
+FROM, OUT = common.DATA / "landmarks", P.WEB / "sights"
 
 
 LIGHT = 8                                                          # of 255: steps of the sky visibility and of the floodlight of a corner

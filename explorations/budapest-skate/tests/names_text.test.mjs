@@ -7,7 +7,7 @@ import zlib from 'node:zlib';
 import { COLUMNS, FONT, FORM, Letters, lettering, split, wrap } from '../web/src/world/names_text.js';
 import { parse } from '../web/src/core/container.js';
 
-const DIRS = [process.env.DATA_DIR, new URL('../web/data', import.meta.url).pathname, '/home/user/budapest-build/web', '/home/user/claude-sandbox/explorations/budapest-skate/web/data'].filter(Boolean);
+const DIRS = [process.env.DATA_DIR, new URL('../web/data', import.meta.url).pathname, '/home/user/budapest-build/web2', '/home/user/claude-sandbox/explorations/budapest-skate/web/data'].filter(Boolean);
 const find = (rel) => DIRS.map((d) => `${d}/${rel}`).find((f) => fs.existsSync(f));
 const read = (file) => { const b = zlib.gunzipSync(fs.readFileSync(file)); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), file); };
 const missing = !find('names/words.bin') && 'names/words.bin is not packed (python pack_names.py words)';
