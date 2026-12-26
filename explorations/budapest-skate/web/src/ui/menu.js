@@ -96,7 +96,7 @@ export class Menu {
       rows('Looking around', row('Speed', range('look', 0.05, (v) => `×${v.toFixed(2)}`)), row('Up and down', own('invert', [[false, 'as moved'], [true, 'reversed']]))),
       a && rows('Sound', a.state === 'refused' && h('p', { class: 'aside' }, 'This browser refuses sound here. Everything else works.'), volume('master', 'All'), volume('effects', 'Skates'), volume('city', 'City'), volume('music', 'Music')),
       rows('Comfort', row('Movement of the picture', own('motion', [['system', 'as the system'], ['less', 'less'], ['full', 'full']])), row('Size of text', range('text', 0.05, percent))),
-      g.save?.trouble && h('p', { class: 'aside' }, 'Nothing is being saved here. ', button('Clear what is stored', () => { g.save.clear(); this.write('settings'); }, { class: 'link' })),
+      g.save?.trouble && h('p', { class: 'aside' }, 'Nothing is being saved here. ', g.save.trouble !== 'elsewhere' && button('Clear what is stored', () => { g.save.clear(); this.write('settings'); }, { class: 'link' })),
     ].filter(Boolean);
   }
 
