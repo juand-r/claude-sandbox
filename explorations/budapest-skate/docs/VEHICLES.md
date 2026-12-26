@@ -236,7 +236,7 @@ Two lanes run down the whole river and one round lies between Margaret Bridge an
 
 - Nobody overtakes in the lane of the other direction, except a car a cyclist.
 - There are no motorcycles and no scooters with riders, and no drivers can be seen through the windows.
-- Trams and buses see the cars only within 70 m of the player, where these are in `g.movers`.
+- Trams and buses see the cars that go their way (`g.traffic.cars`) within 400 m of the camera. A car that crosses their way they do not see; it has to wait itself.
 - A car that has stood for 80 s is taken away when nobody can see it.
 - The far traffic does not stop at lights. Streets behind houses close by are emptier than streets far away; from a roof this is not so.
 - Cars drive in no underground passage: those streets are not in the ground data either.
