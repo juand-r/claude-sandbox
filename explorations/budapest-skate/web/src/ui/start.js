@@ -3,7 +3,7 @@
 import { h } from './dom.js';
 import { listen } from '../core/net.js';
 
-export const FIRST_LOAD = 14;                                      // megabytes until the title can be left; measured with tools/loading.mjs, see docs/INTERFACE.md
+export const FIRST_LOAD = 8;                                       // megabytes until the title can be left; measured with tools/loading.mjs, see docs/INTERFACE.md
 
 // What the parts of the game are called while they load.
 export const NAMES = {

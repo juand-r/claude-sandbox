@@ -10,7 +10,7 @@ const FILES = [];
 for (let x = -3; x < 5; x++) for (let y = -4; y < 4; y++) FILES.push(file(`data/city/r_${x}_${y}.bin`, x === 0 ? 900 * KB : 200 * KB), file(`data/city/n_${x}_${y}.bin`, 60 * KB), file(`data/far/g_${x}_${y}.webp`, 40 * KB));
 for (const name of Object.keys(PLACES)) FILES.push(file(`data/sights/${name}.bin`, 90 * KB), file(`data/sights/${name}_0.bin`, 600 * KB));
 for (let i = 0; i < 20; i++) FILES.push(file(`data/tex/m${i}_a.webp`, 50 * KB), file(`data/tex/m${i}_b.webp`, 30 * KB));
-FILES.push(file('data/sights/far.bin', 800 * KB), file('data/far/far.bin', 3400 * KB), file('data/far/small.bin', 1350 * KB), file('data/far/ground.webp', 100 * KB), file('data/tex/water.webp', 10 * KB));
+FILES.push(file('data/sights/far.bin', 800 * KB), file('data/far/far.bin', 1000 * KB), file('data/far/rest.bin', 3600 * KB), file('data/far/ground.webp', 100 * KB), file('data/tex/water.webp', 10 * KB));
 
 const { packs, alone } = group(FILES, PLACES), packOf = new Map(packs.flatMap((p) => p.files.map((f) => [f.rel, p.name])));
 
@@ -23,7 +23,7 @@ test('neighbours lie together, and only a single file makes a pack larger than i
   assert.equal(packOf.get('data/city/r_2_0.bin'), packOf.get('data/city/r_3_1.bin'));
   assert.notEqual(packOf.get('data/city/r_-1_2.bin'), packOf.get('data/city/r_0_2.bin'));
   assert.notEqual(packOf.get('data/city/r_0_2.bin'), packOf.get('data/city/r_0_3.bin'), 'two regions of 900 KB and two of 200 KB are too much for one pack');
-  const first = packs.filter((p) => p.name.startsWith('region_first')).map((p) => p.files.map((f) => f.rel)); assert.equal(first.flat().length, 4);
+  const first = packs.filter((p) => p.name.startsWith('region_first')).map((p) => p.files.map((f) => f.rel)); assert.equal(first.flat().length, 5);
   for (const l of first) { const worker = new Set(l.map((r) => { const [x, y] = r.match(/-?\d+/g).map(Number); return (Math.floor(x / 2) + Math.floor(y / 2)) & 1; })); assert.equal(worker.size, 1, 'each of these packs is read by one worker'); }
   for (const p of packs) assert.ok(p.files.length === 1 || p.files.reduce((a, f) => a + f.bytes.length, 0) <= 2000 * KB, p.name);
 });

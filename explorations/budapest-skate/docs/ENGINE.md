@@ -97,8 +97,8 @@ export class Trees {
 }
 ```
 
-A feature with the field `late = true` is not in the picture of the title: trees, lamp posts, people. In a normal start its `init` runs after that picture is out, and it takes its
-place among `g.features` only when all late features are ready (`g.whole`); with `?tool=1` everything is loaded at once. Others may not count on it before: ask `g.whole` or use `?.`.
+A feature with the field `late` is not in the picture of the title. In a normal start its `init` runs when the title can be left: first those with `late = 1` (what stands in the street: trees, lamp posts, signs), then
+those with `late = 2` (what moves, and what is far away). A wave takes its place among `g.features` when all of it is ready, and `g.whole` is true after the second one; with `?tool=1` everything is loaded at once. Others may not count on it before: ask `g.whole` or use `?.`.
 Want regions? `g.city.onRegion(fn)` calls `fn` for the regions that are here already and for every new one.
 
 `g` is the game: `g.gpu g.cam g.clock g.air g.weather g.season g.night g.windows g.time g.renderer g.sky g.city g.solid g.features g.tool`.
@@ -262,7 +262,8 @@ together with the shader.
 ## The distance (`world/far.js`)
 
 `web/data/far/far.bin` (`pack_far.py`): every building of the area as one to six boxes with a flat, gabled or hipped roof (16 bytes each, read from a texture by the vertex shader, one multi-draw),
-the terrain on a 16 m grid and the hills around on a 240 m grid. The boxes up to 10 m are in `small.bin`, which is loaded after the first picture (`FarSmall`). `ground.webp` (16 m per pixel, all) and `g_<rx>_<rn>.webp` (4 m per pixel, one for each region, loaded within 4 km) hold the colour of the ground; alpha 0 is water,
+the terrain on a 16 m grid and the hills around on a 240 m grid. `far.bin` has only the boxes that the flight behind the title can show (`title_distance()` in `pack_far.py` knows the flight of `ui/title_view.js`; `tests/far_title.test.mjs` fails when they no longer agree) and the heights on every fourth
+point of the grid, with fine ones where the title is near; `rest.bin` has the other boxes and all heights, and comes later (`FarRest`). `ground.webp` (16 m per pixel, all; first `ground_first.webp` with half the size) and `g_<rx>_<rn>.webp` (4 m per pixel, one for each region, loaded within 4 km) hold the colour of the ground; alpha 0 is water,
 above that the height of the tree canopy (`pack_albedo.py`; the colours of the classes stand in its table `ALBEDO`, and the near ground must agree with them on average).
 A region is drawn by `Far` as long as `g.city.regions.get(key)?.state !== 'ready'`. `g.far.heightAt(x, z)` knows the height of the ground everywhere.
 
@@ -273,7 +274,7 @@ surroundings, one side renewed in each frame; features see it as a view of kind 
 
 ## Light at night (`world/lamps.js`, `world/lampmap.js`)
 
-`web/data/far/lamps.bin` (`pack_lamps.py`) holds every street lamp. The region worker turns the lamps of a region into a map of the light on the ground and on walls (512 x 512 cells of 2 m, houses throw shadows),
+`web/data/far/lamps.bin` (`pack_lamps.py`) holds every street lamp; it comes after the title (`LampList`). At night the region worker turns the lamps of a region into a map of the light on the ground and on walls (512 x 512 cells of 2 m, houses throw shadows),
 and `lampOn(surface, ...)` adds it in the light pass (`lampLight(world, normal)` for things that are lit elsewhere, such as wires), so that thousands of lamps cost two texture reads. From afar every lamp is a point of light. The posts themselves are drawn by the street furniture.
 Moving lights (headlights, trams) and special lamps: `g.lights` in `render/lights.js`.
 
@@ -374,7 +375,7 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 | Triangles in a frame, all views | 2 million | 0.6 to 1.8 million; from the Gellert hill 2.7; 2.0 to 5.2 in the first frame after a jump |
 | Texture memory | 350 MB | 347 MB with packed textures |
 | Main-thread time in a frame | 5 ms | 7 ms in half of the frames on the 2.1 GHz build machine when it was quiet, 1.2 of them waiting for the software renderer to give back two small pictures; no figure from another machine |
-| First load before the title can be left | 11 MB, its picture after about 5 MB | 14.4 and 8.3 MB |
+| First load before the title can be left | 11 MB, its picture after about 5 MB | 7.6 and 4.8 MB |
 | Data of the whole city | 256 MiB with everything, the limit of the host | see `tools/release.mjs` |
 
 ## What keeps a frame cheap
@@ -419,16 +420,26 @@ Counted by `tools/textures.mjs --at 1560.4,+1.7,-1002.6 --look 136,3` at 1920x10
 
 ## First load
 
-Measured with `tools/loading.mjs --rate 1` at tier high (26 December 2026, MB as they come over the line):
+Measured with `tools/loading.mjs --rate 1 --stay 5` (26 December 2026, MB as they come over the line, with the program):
 
-| Until | MB | Most of it |
-|---|---|---|
-| the picture of the title | 8.3 | `far.bin` 3.2, pieces of facades 1.3, coarse landmarks 1.3, program 0.9, ground 0.8, lamps 0.75 |
-| the title can be left | 14.4 | 12 regions 4.7, materials 0.9, streets of the map 0.3 |
-| one stands in the city | 34.6 | regions 3.6, props 3.1, landmarks 2.9, trees 2.8, materials 2.6, small far boxes 1.3, signs 0.9, transit 0.8, vehicles 0.8, enemy 0.5, people 0.4 |
+| Until | tier high | tier low | Most of it |
+|---|---|---|---|
+| the picture of the title | 4.8 (before 8.4) | 4.8 (8.4) | pieces of facades 1.3, coarse landmarks 1.3, `far.bin` 1.0, program 0.9 |
+| the title can be left | 7.6 (13.1) | 7.5 (14.3) | 5 regions 2.1, streets of the map 0.3 |
+| trees, posts and signs stand in the street | 15 to 16 (25) | 15 to 16 | props 3.1, trees 2.8, names 0.9 |
+| one stands in the city | 36 (33) | 34 (29) | regions, `rest.bin` 3.7, landmarks 1.9, materials 3.2 |
 
-The last step goes on behind the title as soon as its picture is complete, so it costs nobody any waiting who reads the page for a moment. Until the title can be left, no near landmark is loaded (`g.early`), and
-later only two at a time (`AT_ONCE` in `world/landmarks.js`), the nearest first: a browser opens six connections, and 27 files of landmarks kept the streets waiting. `FIRST_LOAD` in `ui/start.js` and the text in `index.html` show the second number.
+The last number depends on the speed of the computer more than on the game: after the title one waits for the regions around the player and at most 3 seconds for the rest (`EXTRA` in `ui/travel.js`), and in those seconds
+the software renderer of the build machine takes a minute, while the regions of the whole surroundings arrive. All data for the first place together have grown by about 0.4 MB, because the ground picture comes in two sizes.
+
+What makes the title cheap:
+
+- While `g.early` is true only the regions within `NEEDED` (330 m, `core/settings.js`) of the camera and of the start of the skating are fetched, no near landmark and no surface.
+- `far.bin` holds the boxes that the flight behind the title can show, and coarse heights; `rest.bin` the others.
+- The late features come in two waves (`late` = 1 or 2, see above), the things of the street first.
+- Landmarks load only two at a time (`AT_ONCE` in `world/landmarks.js`), the nearest first: a browser opens six connections, and 27 files of landmarks kept the streets waiting.
+
+`FIRST_LOAD` in `ui/start.js` and the text in `index.html` show the second number.
 
 ## Style
 
