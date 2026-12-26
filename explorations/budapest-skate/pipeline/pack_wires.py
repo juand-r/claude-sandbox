@@ -670,7 +670,8 @@ def masts_in_use(net=None, s=None):
     m, x = net.masts, Surface.__new__(Surface)
     x.decks, x.deck_tree = shared()["decks"], shared()["tree"]
     room = x.on_deck(m["e"].astype(float), m["n"].astype(float), above=0.0) - shared()["terrain"].height(m["e"], m["n"]) - IN_DECK
-    return use, np.where((use == 1) & (room > 2.5), np.fmin(room, m["height"]), m["height"])
+    below = np.isin(np.arange(len(m)), x.deck_tree.query(shapely.points(m["e"], m["n"]), predicate="intersects")[0])                 # on_deck also answers beside a bridge
+    return use, np.where((use == 1) & below & (room > 2.5), np.fmin(room, m["height"]), m["height"])
 
 
 def main():
