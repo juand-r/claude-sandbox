@@ -44,7 +44,7 @@ uniform vec2 uSize; flat out vec3 vC;
 void main() {
   Car c = car(); if (!c.there) { gl_Position = vec4(0, 0, -2, 1); gl_PointSize = 1.0; vC = vec3(0); return; }
   float a = dot(c.dir.xz, -normalize(c.p.xz)), d = c.d, cd = a > 0.0 ? 700.0 + 5000.0 * pow(a, 40.0) + 1800.0 * pow(a, 6.0) : 150.0 * smoothstep(0.0, -0.4, a) + (c.chance > 0.75 ? 260.0 : 0.0);     // two lamps in one point
-  vec3 p = c.p + vec3(0, 0.7, 0) + c.dir * (a > 0.0 ? 2.1 : -2.1); gl_Position = vVP * vec4(p * (1.0 - 1.5 / d), 1.0); float size = clamp(1.3 * uSize.y / d, a > 0.0 ? 2.2 : 1.8, 9.0), area = sq(size / uSize.y * d) * 0.785; gl_PointSize = size;
+  vec3 p = c.p + vec3(0, 0.7, 0) + c.dir * (a > 0.0 ? 2.1 : -2.1); gl_Position = vVP * vec4(p * (1.0 - 1.5 / d), 1.0); float size = clamp(1.3 * uSize.y / d, max(a > 0.0 ? 2.2 : 1.8, 0.0036 * uSize.x), 9.0), area = sq(size / uSize.y * d) * 0.785; gl_PointSize = size;
   vC = (a > 0.0 ? vec3(1.0, 0.92, 0.78) : vec3(1.0, 0.06, 0.02)) * min(cd * 6.0 / area / 133000.0 * uMisc.z, 24.0) * uNight.x * airPass(p / d, d);
 }`;
 const POINT_FS = `${COMMON}
