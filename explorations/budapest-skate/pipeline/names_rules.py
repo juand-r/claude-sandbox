@@ -23,8 +23,9 @@ COLOURS = {
     "enamel_line": ("#e6e5df", "#1c1d20", "#1c1d20"), "navy": ("#1d2b4a", "#eceded", "#1d2b4a"), "stop_white": ("#e8e8e4", "#1c1d20", "#e8e8e4"), "castle": ("#dccda6", "#2c1f16", "#3a2719"),
     "rent": ("#dcae35", "#8c2620", "#a17e22"), "bank_green": ("#3b6b45", "#f0f0ea", "#2b5033"), "bank_red": ("#e6e4de", "#a3282c", "#b5b7b5"), "bank_yellow": ("#dcc53e", "#1f2022", "#a8962c"),
     "market_blue": ("#28447a", "#e5c63f", "#1d325a"), "market_red": ("#a02d2c", "#f1eee7", "#74211f"), "market_green": ("#e5e5de", "#2d7044", "#b3b8b0"), "burger": ("#3f3a35", "#d9a63a", "#2b2724"),
-    "coffee_green": ("#28493b", "#edeae0", "#1b3329"), "post": ("#2f5d3f", "#e6d06a", "#234630"), "parlour": ("#6d4a5d", "#f0e8e4", "#4d3341"),
+    "coffee_green": ("#28493b", "#edeae0", "#1b3329"), "post": ("#2f5d3f", "#e6d06a", "#234630"), "parlour": ("#6d4a5d", "#f0e8e4", "#4d3341"), "on_dark_cloth": ("#2b3036", "#e6dfcd", "#2b3036"), "on_pale_cloth": ("#d9d2c0", "#3a2c26", "#d9d2c0"),
 }
+ON_CLOTH = ("on_dark_cloth", "on_dark_cloth", "on_pale_cloth", "on_dark_cloth")        # letters on the awnings of the houses, in the order of AWNINGS in web/src/world/facade/surfaces.js: red, green, sand, dark grey
 NUMBER_OF = {n: i for i, n in enumerate(COLOURS)}
 
 # Kinds of docs/sources/objects.md -> (word on the shop, forms, typefaces, colours, share with a small sign at right angles, icon on it, share with an awning)
@@ -106,9 +107,18 @@ KINDS = {
 }
 
 # Shop windows of the houses to which the map has no shop: words without a name, with the kind whose look they take, and shares; "": an empty board
-UNMAPPED = ((("", "vacant"), 14), (("KIADÓ", "vacant"), 9), (("FODRÁSZAT", "hairdresser"), 6), (("ÉLELMISZER", "convenience"), 6), (("CIPŐJAVÍTÁS", "repair"), 4), (("KULCSMÁSOLÁS", "repair"), 3), (("RUHAJAVÍTÁS", "laundry"), 4),
-            (("MŰKÖRÖM", "beauty"), 4), (("VIRÁG", "florist"), 3), (("AJÁNDÉK", "gift"), 4), (("HASZNÁLT RUHA", "clothes"), 4), (("INGATLANIRODA", "office"), 4), (("FÉNYMÁSOLÁS", "stationery"), 2), (("VARRODA", "laundry"), 2),
-            (("RÉGISÉG", "antiques"), 3), (("BÚTOR", "furniture"), 2), (("LÁMPA", "furniture"), 2), (("ÓRÁS – ÉKSZERÉSZ", "jewelry"), 2), (("KÉPKERETEZÉS", "antiques"), 2), (("BORKERESKEDÉS", "wine"), 2), (("PÉKSÉG", "bakery"), 2), (("DIVATÁRU", "clothes"), 4))
+UNMAPPED = ((("", "vacant"), 16), (("KIADÓ", "vacant"), 6), (("FODRÁSZAT", "hairdresser"), 5), (("BORBÉLY", "hairdresser"), 2), (("ÉLELMISZER", "convenience"), 5), (("VEGYESBOLT", "convenience"), 2), (("CIPŐJAVÍTÁS", "repair"), 3), (("KULCSMÁSOLÁS", "repair"), 3),
+            (("RUHAJAVÍTÁS", "laundry"), 3), (("MŰKÖRÖM", "beauty"), 3), (("MASSZÁZS", "beauty"), 2), (("SZOLÁRIUM", "beauty"), 1), (("VIRÁG", "florist"), 3), (("AJÁNDÉK", "gift"), 3), (("HASZNÁLT RUHA", "clothes"), 3), (("INGATLANIRODA", "office"), 3),
+            (("KÖNYVELÉS", "office"), 2), (("NYELVISKOLA", "office"), 1), (("FÉNYMÁSOLÁS", "stationery"), 2), (("NYOMTATVÁNY", "stationery"), 1), (("VARRODA", "laundry"), 2), (("TISZTÍTÓ", "laundry"), 1), (("RÉGISÉG", "antiques"), 2), (("KÉPKERETEZÉS", "antiques"), 2),
+            (("BÚTOR", "furniture"), 2), (("LÁMPA", "furniture"), 2), (("PAPLAN – PÁRNA", "furniture"), 1), (("KONYHABÚTOR", "furniture"), 1), (("ÓRÁS – ÉKSZERÉSZ", "jewelry"), 2), (("BORKERESKEDÉS", "wine"), 2), (("PÉKSÉG", "bakery"), 2), (("DIVATÁRU", "clothes"), 2),
+            (("MÉTERÁRU", "clothes"), 2), (("RÖVIDÁRU", "clothes"), 2), (("FEHÉRNEMŰ", "clothes"), 1), (("BIZOMÁNYI", "antiques"), 1), (("ZÖLDSÉG – GYÜMÖLCS", "greengrocer"), 3), (("HÚSBOLT", "butcher"), 1), (("ÉTKEZDE", "fast_food"), 2), (("KÍNAI BÜFÉ", "fast_food"), 3),
+            (("LÁNGOS", "fast_food"), 1), (("BOROZÓ", "pub"), 2), (("PRESSZÓ", "cafe"), 2), (("SZÁMÍTÓGÉP – SZERVIZ", "electronics"), 2), (("MOBILTELEFON – JAVÍTÁS", "electronics"), 2), (("VILLAMOSSÁG", "hardware"), 1), (("FESTÉK – TAPÉTA", "hardware"), 2),
+            (("CSAVAR – VASALAT", "hardware"), 1), (("ÜVEGEZÉS", "repair"), 2), (("HÁZTARTÁSI BOLT", "variety"), 2), (("HORGÁSZBOLT", "sports"), 1), (("ÁLLATELEDEL", "pet"), 1), (("GYEREKRUHA", "toys"), 1), (("MATRICA – FELIRAT", "stationery"), 1))
+# The same in the quarters full of visitors
+VISITORS = ((("", "vacant"), 10), (("AJÁNDÉK – SOUVENIR", "gift"), 5), (("NÉPMŰVÉSZET – FOLK ART", "gift"), 4), (("ÉKSZER", "jewelry"), 4), (("DIVATÁRU", "clothes"), 4), (("BŐRÁRU", "shoes"), 3), (("CIPŐ", "shoes"), 3), (("GALÉRIA", "arts_centre"), 4), (("ANTIKVITÁS", "antiques"), 4),
+            (("KÁVÉZÓ", "cafe"), 4), (("CUKRÁSZDA", "pastry"), 3), (("FAGYLALT", "pastry"), 3), (("PORCELÁN", "gift"), 3), (("KÉZIMUNKA", "gift"), 2), (("BORSZAKÜZLET", "wine"), 2), (("PAPRIKA – SZALÁMI", "variety"), 1), (("FEHÉRNEMŰ", "clothes"), 2), (("ILLATSZER", "beauty"), 2),
+            (("ÓRÁS", "jewelry"), 2), (("FODRÁSZAT", "hairdresser"), 2), (("KIADÓ", "vacant"), 2), (("VIRÁG", "florist"), 2), (("KÖNYVEK", "books"), 2))
+VISITED = ("Vár", "Belváros")                                              # names of quarters in the map
 EMPTY = ("grey", "steel", "white", "coal", "iron", "pale", "brown", "bottle", "blue")
 
 # Beginnings of names that have colours of their own: (colour, typeface or None, form or None)
@@ -125,8 +135,10 @@ KNOWN = {
     "Telekom": ("parlour", HEAVY, LIGHTBOX), "Yettel": ("blue", HEAVY, LIGHTBOX), "One": ("red", HEAVY, LIGHTBOX), "Vodafone": ("red", PLAIN, LIGHTBOX),
 }
 
-# Name of a district below its number, as on the plates; the others carry only the number
+# Name of a district beside its number, as on the plates.  Districts whose plates carry the name of the quarter instead, and quarters that the plates write in another way than the map
 DISTRICT = {1: "Várkerület", 3: "Óbuda-Békásmegyer", 5: "Belváros-Lipótváros", 6: "Terézváros", 7: "Erzsébetváros", 8: "Józsefváros", 9: "Ferencváros", 10: "Kőbánya", 11: "Újbuda", 12: "Hegyvidék", 14: "Zugló"}
+WITH_QUARTER = (2, 12)
+QUARTER = {f"{x}negyed": f"{x} negyed" for x in ("Csarnok", "Corvin", "Orczy", "Magdolna", "Losonci", "Népszínház", "Ganz", "Százados")}
 ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"]
 # Generations of plates and their shares: old ivory enamel with a dark frame (inner districts), the white ones of today without a frame, dark blue ones
 OLD_CENTRE = (("enamel_ivory", 6), ("enamel_white", 4))

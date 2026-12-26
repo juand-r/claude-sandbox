@@ -6,12 +6,13 @@ export const SIGN_TEXELS = 4, SIGN_ROW = 1024;                       // texels o
 export const LIT = { none: 0, face: 1, letters: 2, halo: 3, lamp: 4 };
 export const EDGE = { none: 0, inset: 1, border: 2 };
 export const FADE = [105, 130];                                      // metres from which letters fade into the colour of their board, and where they are gone
+const GLOW_REACH = 160;                                             // metres from the camera at which this light ends
 const GLOW = 0.55;                                                  // metres round a lit sign on which its light falls
 const f = (x) => x.toFixed(4), forms = Object.entries(FORM).map(([k, v]) => `#define F_${k.toUpperCase()} ${v}\n`).join('');
 
 const SIGN = `${forms}
-uniform vec3 uOrigin; uniform highp sampler2D tSigns;
-struct Sign { vec3 pos, N, R; vec2 half_; float out_, depth; vec3 ground, ink, edge; int form; float seed; int lit; int edging; float squeeze, sky, hang, on, wide; };
+uniform vec3 uOrigin, uReach; uniform highp sampler2D tSigns;          // uReach: how far boards, street plates and small plates are seen
+struct Sign { vec3 pos, N, R; vec2 half_; float out_, depth; vec3 ground, ink, edge; int form; float seed; int lit; int edging; float squeeze, sky, hang, on, wide, fade; };
 vec3 unpackRgb(float c) { return toLinear(vec3(floor(c / 65536.0), floor(mod(c, 65536.0) / 256.0), mod(c, 256.0)) / 255.0); }
 Sign signAt(int i) {
   ivec2 at = ivec2(i * ${SIGN_TEXELS} % ${SIGN_ROW}, i * ${SIGN_TEXELS} / ${SIGN_ROW}); vec4 a = texelFetch(tSigns, at, 0), b = texelFetch(tSigns, at + ivec2(1, 0), 0), c = texelFetch(tSigns, at + ivec2(2, 0), 0), d = texelFetch(tSigns, at + ivec2(3, 0), 0);
@@ -20,6 +21,7 @@ Sign signAt(int i) {
   int k = int(d.x); s.lit = k & 7; s.edging = k >> 3 & 3; s.hang = float(k >> 5 & 1); s.squeeze = d.y; s.sky = d.z; s.wide = d.w;
   float r = fract(s.seed * 7.31 + s.half_.x), h = uNight.w, until = s.form == F_CROSS || r > 0.88 ? 30.0 : 21.7 + 2.6 * r;                    // most go out between 21:40 and midnight; pharmacies and some others burn all night
   s.on = uNight.x * (h > 12.0 ? step(h, until) : until > 24.0 ? 1.0 : step(5.4 + 2.0 * r, h) + step(h, until - 24.0));
+  float far = length(s.pos), reach = s.form < F_PLATE ? uReach.x : s.form == F_STREET || s.form == F_STOP ? uReach.y : uReach.z; s.fade = smoothstep(reach, reach * 0.82, far);                    // signs come out of the wall little by little (faded())
   return s;
 }`;
 
@@ -27,7 +29,7 @@ Sign signAt(int i) {
 // Six faces of a box, made from gl_VertexID: front, left, right, top, bottom, back.
 export const BODY_VS = `${COMMON}${SIGN}
 #ifndef DEPTH_ONLY
-out vec2 vP; flat out vec2 vHalf; flat out vec3 vN, vR, vGround, vInk, vEdge; flat out ivec4 vWhat; flat out vec4 vNum; out vec3 vRel;
+out vec2 vP; flat out vec2 vHalf; flat out vec3 vN, vR, vGround, vInk, vEdge; flat out ivec4 vWhat; flat out vec4 vNum; out vec3 vRel; flat out float vFade;
 #endif
 void main() {
   Sign s = signAt(gl_InstanceID); int face = gl_VertexID / 6, c = gl_VertexID % 6; vec2 q = c == 0 || c == 3 ? vec2(-1, -1) : c == 1 ? vec2(1, -1) : c == 2 || c == 4 ? vec2(1, 1) : vec2(-1, 1);
@@ -41,13 +43,14 @@ void main() {
   vec3 rel = s.pos + s.R * l.x * s.half_.x + vec3(0, l.y, 0) + s.N * (s.out_ - s.depth * (1.0 - l.z));
   gl_Position = vVP * vec4(rel, 1.0);
 #ifndef DEPTH_ONLY
-  vRel = rel; vN = s.R * n.x + vec3(0, n.y, 0) + s.N * n.z; vR = s.R; vHalf = s.half_; vGround = s.ground; vInk = s.ink; vEdge = s.edge; vWhat = ivec4(s.form, s.lit, s.edging, face); vNum = vec4(s.seed, s.sky, s.on, s.depth);
+  vRel = rel; vN = s.R * n.x + vec3(0, n.y, 0) + s.N * n.z; vR = s.R; vHalf = s.half_; vGround = s.ground; vInk = s.ink; vEdge = s.edge; vWhat = ivec4(s.form, s.lit, s.edging, face); vNum = vec4(s.seed, s.sky, s.on, s.depth); vFade = s.fade;
   vP = face == 0 ? vec2(l.x * s.half_.x, l.y) : face < 3 ? vec2(l.z * s.depth, l.y) : vec2(l.x * s.half_.x, l.z * s.depth);
 #endif
 }`;
 
 // What the face of a board looks like at the place p (metres from its middle): used by the boards and, behind the letters, by the letters.
 const BOARD = `
+bool faded(float fade) { return fade < 1.0 && fade <= ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)); }                 // a sign at the end of its reach is drawn in some of the pixels only
 float stroke(float d, float w, float px) { return saturate((w * 0.5 - abs(d)) / px + 0.5) * min(1.0, w / px + 0.15); }          // a line of width w at d = 0
 float past(float d, float px) { return saturate(d / px + 0.5); }                                                            // 1 where d > 0
 struct Board { vec3 c; float rough, metal, ao; vec2 tilt; float shine; };                                                       // tilt: of the surface to the right and upwards; shine: how brightly it is lit from inside
@@ -90,7 +93,7 @@ void shineOf(inout Surface s, int lit, Board b, vec2 p, vec2 H, float cover, vec
 }`;
 
 export const BODY_FS = `${COMMON}${GBUFFER_OUT}${forms}
-in vec2 vP; flat in vec2 vHalf; flat in vec3 vN, vR, vGround, vInk, vEdge; flat in ivec4 vWhat; flat in vec4 vNum; in vec3 vRel;
+in vec2 vP; flat in vec2 vHalf; flat in vec3 vN, vR, vGround, vInk, vEdge; flat in ivec4 vWhat; flat in vec4 vNum; in vec3 vRel; flat in float vFade;
 ${BOARD}
 void main() {
   Surface s = surface(); float px = max(length(dFdx(vP)), length(dFdy(vP))); int form = vWhat.x, face = vWhat.w; bool front = face == 0 || (face == 3 && form == F_AWNING);
@@ -100,6 +103,7 @@ void main() {
     s.normal = normalize(vN + vR * b.tilt.x + vec3(0, 1, 0) * b.tilt.y); if (form == F_AWNING) s.model = MODEL_CLOTH; else shineOf(s, vWhat.y, b, vP, vHalf, 0.0, vInk, vNum.x, vNum.z, px);
   } else if (face == 5) { s.albedo = vec3(0.34); s.rough = 0.5; s.metal = 0.6; }          // zinc back of a plate on a post
   else { s.albedo = form == F_AWNING ? vGround * 0.7 : vEdge; s.rough = 0.5; if (face == 4) s.ao = 0.6; if (form == F_LIGHTBOX && vNum.z > 0.0) s.glow = vEdge * uNight.z * 0.03; }
+  if (faded(vFade)) discard;                                       // at the end: the slopes above need all pixels
   writeSurface(s);
 }`;
 
@@ -107,7 +111,7 @@ void main() {
 // aGlyph: x, y of the pen in metres from the middle of the board, size of one em in metres, number of the glyph * 4096 + number of the sign.
 export const LETTER_VS = (em) => `${COMMON}${SIGN}
 uniform sampler2D tCut; in vec4 aGlyph;
-out vec2 vT; flat out vec4 vCell; flat out vec4 vLine; flat out vec3 vN, vR, vGround, vInk, vEdge; out vec2 vP; flat out vec2 vHalf; flat out ivec4 vWhat; flat out vec4 vNum; out vec3 vRel;
+out vec2 vT; flat out vec4 vCell; flat out vec4 vLine; flat out vec3 vN, vR, vGround, vInk, vEdge; out vec2 vP; flat out vec2 vHalf; flat out ivec4 vWhat; flat out vec4 vNum; out vec3 vRel; flat out float vFade;
 void main() {
   int glyph = int(aGlyph.w / 4096.0); Sign s = signAt(int(mod(aGlyph.w, 4096.0))); vec4 cut = texelFetch(tCut, ivec2(glyph, 0), 0), off = texelFetch(tCut, ivec2(glyph, 1), 0); int c = gl_VertexID; vec2 q = vec2(c == 1 || c == 2 ? 1.0 : 0.0, c > 1 ? 1.0 : 0.0);        // q.y: 0 below
   bool solid = s.form == F_LETTERS || s.form == F_CROSS; vec2 size = vec2(aGlyph.z * s.squeeze, aGlyph.z); vec3 mid = s.pos + s.R * aGlyph.x + vec3(0, aGlyph.y, 0) + s.N * s.out_; float far = length(mid);
@@ -126,11 +130,11 @@ void main() {
   vec2 t = vec2(mix(lo.x, hi.x, q.x), mix(hi.y, lo.y, q.y)), p = aGlyph.xy + vec2(off.x + t.x / ${f(em)}, off.y - t.y / ${f(em)}) * size;
   vec3 rel = s.pos + s.R * p.x + vec3(0, p.y, 0) + s.N * (s.out_ + (solid ? 0.0 : 0.0012)); rel *= 1.0 - 4e-4;                 // a little towards the eye, so that the letters win against their board
   gl_Position = vVP * vec4(rel, 1.0); vRel = rel; vT = cut.xy + t; vCell = vec4(cut.xy, cut.xy + cut.zw); vLine = vec4(size / ${f(em)}, deep, far);
-  vN = s.N; vR = s.R; vGround = s.ground; vInk = s.ink; vEdge = s.edge; vP = p; vHalf = s.half_; vWhat = ivec4(s.form, s.lit, s.edging, 0); vNum = vec4(s.seed, s.sky, s.on, s.depth);
+  vN = s.N; vR = s.R; vGround = s.ground; vInk = s.ink; vEdge = s.edge; vP = p; vHalf = s.half_; vWhat = ivec4(s.form, s.lit, s.edging, 0); vNum = vec4(s.seed, s.sky, s.on, s.depth); vFade = s.fade;
 }`;
 
 export const LETTER_FS = (em, reach) => `${COMMON}${GBUFFER_OUT}${forms}
-uniform sampler2D tGlyphs; in vec2 vT; flat in vec4 vCell, vLine; flat in vec3 vN, vR, vGround, vInk, vEdge; in vec2 vP; flat in vec2 vHalf; flat in ivec4 vWhat; flat in vec4 vNum; in vec3 vRel;
+uniform sampler2D tGlyphs; in vec2 vT; flat in vec4 vCell, vLine; flat in vec3 vN, vR, vGround, vInk, vEdge; in vec2 vP; flat in vec2 vHalf; flat in ivec4 vWhat; flat in vec4 vNum; in vec3 vRel; flat in float vFade;
 ${BOARD}
 // share of the pixel that is ink: near from the distance to the edge, far from the plain picture, which gets paler as it gets smaller
 float inkAt(vec2 t, vec2 dx, vec2 dy, float k) { vec2 z = 1.0 / vec2(textureSize(tGlyphs, 0)); vec2 v = textureGrad(tGlyphs, t * z, dx * z, dy * z).rg; float d = (v.r * 255.0 - 128.0) * ${f(reach / 127)}, w = max(fwidth(d), 0.25); return mix(saturate(d / clamp(w, 0.3, 4.0) + 0.5), v.g, smoothstep(1.6, 3.6, k)); }
@@ -165,6 +169,7 @@ void main() {
     s.albedo = mix(b.c, vInk, cover); s.rough = b.rough; s.metal = b.metal * (1.0 - cover); s.normal = normalize(vN + vR * b.tilt.x + vec3(0, 1, 0) * b.tilt.y); if (form == F_AWNING) s.model = MODEL_CLOTH;
     else shineOf(s, vWhat.y, b, vP, vHalf, cover, vInk, vNum.x, vNum.z, px);
   }
+  if (faded(vFade)) discard;                                       // at the end: the slopes above need all pixels
   writeSurface(s);
 }`;
 
@@ -177,9 +182,9 @@ export const GLOW_VS = `${COMMON}${SIGN}
 out vec2 vP; flat out vec2 vHalf; flat out vec3 vC;
 void main() {
   Sign s = signAt(gl_InstanceID); int c = gl_VertexID % 6; vec2 q = c == 0 || c == 3 ? vec2(-1, -1) : c == 1 ? vec2(1, -1) : c == 2 || c == 4 ? vec2(1, 1) : vec2(-1, 1);
-  if (s.on <= 0.0 || s.lit == ${LIT.none} || s.lit == ${LIT.lamp} || s.form == F_BLADE || s.form == F_CROSS || length(s.pos) > 160.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  if (s.on <= 0.0 || s.lit == ${LIT.none} || s.lit == ${LIT.lamp} || s.form == F_BLADE || s.form == F_CROSS || length(s.pos) > ${f(GLOW_REACH)}) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   vHalf = s.form == F_LETTERS ? vec2(s.wide, s.half_.y * 0.25) : s.half_; vP = q * (vHalf + ${f(GLOW)}); vec3 rel = s.pos + s.R * vP.x + vec3(0, vP.y, 0) + s.N * 0.02; gl_Position = vVP * vec4(rel * (1.0 - 3e-4), 1.0);
-  vC = (s.lit == ${LIT.halo} ? vec3(1.0, 0.86, 0.66) * 0.24 : s.lit == ${LIT.letters} ? s.ink * 0.12 : s.ground * 0.16) * uNight.z * s.on;
+  vC = (s.lit == ${LIT.halo} ? vec3(1.0, 0.86, 0.66) * 0.24 : s.lit == ${LIT.letters} ? s.ink * 0.12 : s.ground * 0.16) * uNight.z * s.on * smoothstep(${f(GLOW_REACH)}, ${f(GLOW_REACH * 0.8)}, length(s.pos));
 }`;
 export const GLOW_FS = `${COMMON}
 in vec2 vP; flat in vec2 vHalf; flat in vec3 vC; out vec4 o;

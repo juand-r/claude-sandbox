@@ -137,7 +137,8 @@ export class Names {
   // ---- drawing ----
   use(g, prog, view) {
     const { gpu } = g, u = gpu.use(prog); gpu.bind(UNITS.signs, this.table); if (u.tGlyphs) gpu.bind(UNITS.glyphs, this.glyphs); if (u.tCut) gpu.bind(UNITS.cut, this.cut);
-    gpu.gl.uniform3f(u.uOrigin, this.origin[0] - view.origin[0], -view.origin[1], this.origin[1] - view.origin[2]); return u;
+    gpu.gl.uniform3f(u.uOrigin, this.origin[0] - view.origin[0], -view.origin[1], this.origin[1] - view.origin[2]);
+    gpu.gl.uniform3f(u.uReach, ...CLASS.map((c) => c.reach * this.reach - MOVE)); return u;
   }
 
   draw(g, view) {
