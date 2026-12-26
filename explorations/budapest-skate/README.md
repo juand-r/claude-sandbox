@@ -46,3 +46,14 @@ The packed regions and landmarks go to `web2/` in the build folder, everything e
 - `docs/ENGINE.md`: how a picture is made, how the parts of the game talk to each other, the format of the files
 - `docs/reference.md`: what Dan Luu's game does, measured
 - `docs/CONTRACT.md`: coordinates and the files between the steps
+
+## Trailer
+
+The trailer is filmed from the real game, frame by frame. The film itself is not in the repository.
+
+```
+node tools/trailer.mjs shots                  # films the shots of tools/trailer_shots.mjs (--stills 3: a few pictures of each)
+node tools/trailer_cards.mjs cards            # the letters
+node tools/sound.mjs sound music              # the game's own band
+python tools/trailer_cut.py shots cards sound/music.wav trailer.mp4
+```
