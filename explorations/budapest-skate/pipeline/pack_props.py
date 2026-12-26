@@ -21,6 +21,7 @@ import prop_kinds as K
 import stairs_places
 import transit_room
 from landmark_solids import Solids
+from lane_places import in_the_way
 from masts_places import onto_pavement
 from pack_wires import Net, masts_in_use
 from props_tidy import MARGIN, Tidy
@@ -241,6 +242,10 @@ def main():
     crowded = under_masts(c)
     print(f"{crowded.sum()} parked cars left out because a mast stands there")
     c = c[~crowded]
+    cars = np.flatnonzero(np.char.startswith(list(K.KINDS), "car_")[c[:, 3].astype(int)] & (c[:, 6] == 0))
+    driven = cars[in_the_way(c[cars])]
+    print(f"{len(driven)} of {len(cars)} parked cars left out because the cars of the game drive there")
+    c = np.delete(c, driven, axis=0)
     rx, rn = P.region_of(c[:, 0], c[:, 1])
     out = P.part_dir("props")
     total, solids, brought, kinds = 0, Solids(), Counter(), list(K.KINDS)

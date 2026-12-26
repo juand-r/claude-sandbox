@@ -51,7 +51,7 @@ WEIGHT = {"supermarket": 3, "mall": 9, "restaurant": 1.3, "cafe": 1.5, "fast_foo
 NIGHT = {"pub", "bar", "restaurant", "fast_food"}
 BUSY = {"Vörösmarty tér": (60, 22), "Deák Ferenc tér": (60, 20), "Váci utca": (22, 24), "Deák Ferenc utca": (22, 16), "Szent István tér": (45, 16), "Zrínyi utca": (20, 12), "Oktogon": (60, 14), "Nyugati tér": (80, 16),
         "Széll Kálmán tér": (80, 14), "Blaha Lujza tér M": (80, 13), "Kálvin tér": (70, 12), "Fővám tér": (60, 12), "Baross tér": (90, 14), "Móricz Zsigmond körtér": (80, 12), "Kossuth Lajos tér": (80, 6), "Hősök tere": (70, 9),
-        "Szentháromság tér": (60, 10), "Tárnok utca": (22, 6), "Clark Ádám tér": (60, 6), "Széchenyi István tér": (60, 6), "Batthyány tér": (60, 7), "Liszt Ferenc tér": (40, 12), "Ráday utca": (20, 6), "Kazinczy utca": (20, 7),
+        "Szentháromság tér": (60, 10), "Tárnok utca": (22, 6), "Dísz tér": (45, 8), "Szent György tér": (60, 9), "Tóth Árpád sétány": (15, 3), "Clark Ádám tér": (60, 6), "Széchenyi István tér": (60, 6), "Batthyány tér": (60, 7), "Liszt Ferenc tér": (40, 12), "Ráday utca": (20, 6), "Kazinczy utca": (20, 7),
         "Király utca": (20, 4), "Andrássy út": (28, 4), "Erzsébet tér": (70, 8), "Ferenciek tere": (60, 12), "Jászai Mari tér": (60, 7), "Astoria M": (60, 9), "Kossuth Lajos utca": (22, 7), "Rákóczi út": (25, 5)}
 # places that every visitor of the city knows, by the names on the map: metres round them, more people for each 100 m of line
 HUBS = {"Örs vezér tere": 34, "Újbuda-központ": 26, "Göncz Árpád városközpont": 26, "Határ út": 20, "Lehel tér": 20, "Corvin-negyed": 22, "Déli pályaudvar": 18, "Boráros tér": 24, "Kelenföld vasútállomás": 16, "Kőbánya-Kispest": 22, "Újpest-városkapu": 14, "Népliget": 12, "Nagyvárad tér": 16, "Flórián tér": 10}
