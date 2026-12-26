@@ -136,3 +136,11 @@ ones, not those of a certain ship.
 - Heights: the terrain of the game (see `terrain.md`).
 - The panels are our own models. Their sizes and patterns are from general knowledge of Budapest streets, compared by eye with photographs already collected for the landmarks (`landmarks.md`): the steps at Váralja utca, the Habsburg steps, the quay at Jane Haining rakpart. No photograph is part of the game. A search for more photographs on Wikimedia Commons was refused (too many requests), so nothing was downloaded for this part.
 - Guessed: which garden has which fence, the colours, the height of fences without the tag `height`, side walls of steps, gates of drives, barriers on tram platforms. The rules are in `docs/LINES.md`.
+
+## Moving cars, traffic lights, boats (pipeline/pack_traffic.py, vehicles/traffic_cyclist.py)
+
+- Streets, lanes, turning arrows, speed limits, one-way streets, traffic lights, signs, crossings, the line of the Danube, floating piers and ships: OpenStreetMap contributors, ODbL, from the files of the map step (see `ground.md`, `objects.md`). No new download.
+- Heights: the terrain and the bridge decks of the game (see `terrain.md`).
+- Cars and boats are the models of the street furniture and of the vehicles (see above). The cyclist is our own model, made from general knowledge without a photograph.
+- The yellow of the taxis is prescribed in Budapest since 2013; the shade used here is by eye. Shares of car types and colours, numbers of cars by hour, the cycle of the lights and everything about the timetable of the boats are guesses.
+- The rule by which cars keep their distance is the intelligent driver model (Treiber, Hennecke, Helbing 2000), written anew from its published formula.
