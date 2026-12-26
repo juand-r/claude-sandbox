@@ -114,7 +114,7 @@ test('vehicles stand behind each other at stops, not in each other', () => {
 
 test('nobody drives over a stop line at red', () => {
   for (const [x, z, hour] of PLACES) {
-    const t = town(x, z, hour), lines = new StopLines(t.net), last = new Map(); lines.around(x, z, 800); let passed = 0, red = 0;
+    const t = town(x, z, hour), lines = new StopLines(t.net), last = new Map(); lines.around(x, z, 800); lines.work(); let passed = 0, red = 0;
     t.run(150, () => {
       for (const v of t.tr.list) {
         if (!v.leg || v.dist > 350 || v.rude > 0) { last.delete(v); continue; } const o = last.get(v); if (!o || o.leg !== v.leg) { last.set(v, { leg: v.leg, x: v.front, at: lines.along(v.leg.way, v.front, v.front + 300, []) }); continue; }

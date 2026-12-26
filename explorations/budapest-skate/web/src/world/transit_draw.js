@@ -29,14 +29,14 @@ export const INST = `uniform highp sampler2D tInst;
 vec4 inst(int k, int i) { k = k * ${TEXELS} + i; return texelFetch(tInst, ivec2(k % ${WIDTH}, k / ${WIDTH} + ${HEAD}), 0); }
 `;
 const VS = (multi) => `${multi ? '#extension GL_ANGLE_multi_draw : require\n' : ''}${COMMON}${QUAT}${INST}
-uniform vec3 uOrigin; uniform highp sampler2DArray tSkyVis; uniform int uDraw; uniform vec2 uLeaf;
+uniform vec3 uOrigin; uniform highp sampler2DArray tSkyVis; uniform int uDraw, uSkip; uniform vec2 uLeaf;
 ${multi ? '#define DRAW (gl_DrawID + uDraw)' : '#define DRAW uDraw'}
 in vec3 aPos; in vec2 aOct; in vec2 aUv; in uvec4 aMat;
 #ifndef DEPTH_ONLY
 out vec3 vN, vT; out vec2 vUv; flat out uint vMat; out vec3 vLight; out vec3 vRel; out vec3 vAt; flat out float vSeed; flat out int vRow, vLamps; flat out vec2 vDoor; out vec4 vNow, vWas;
 #endif
 void main() {
-  vec4 D = texelFetch(tInst, ivec2(DRAW, 0), 0); int k = int(D.x) + gl_InstanceID;                                                  // first copy, row of the palette, unit
+  vec4 D = texelFetch(tInst, ivec2(DRAW, 0), 0); int k = int(D.x) + uSkip + gl_InstanceID;                                          // first copy, row of the palette, unit
   vec4 a = inst(k, 0), q = inst(k, 1); vec3 at = aPos * D.z;
 #ifndef DEPTH_ONLY
   vec4 e = inst(k, 4); vDoor = vec2(floor(e.w / 256.0), mod(e.w, 256.0)) / 255.0; vAt = at;
@@ -93,7 +93,7 @@ void main() {
 const withLamps = (palette) => palette.map((p) => (NAMES[p.name] ? { ...p, kind: NAMES[p.name] } : p));
 
 export class Fleet {
-  constructor(g) { this.g = g; this.ready = false; this.done = true; this.pending = 0; this.pool = []; this.total = 0; this.counts = new Int32Array(WIDTH); this.starts = new Int32Array(WIDTH); this.copies = new Int32Array(WIDTH); this.draws = 0; }
+  constructor(g) { this.g = g; this.ready = false; this.done = true; this.pending = 0; this.pool = []; this.total = 0; this.counts = new Int32Array(WIDTH); this.starts = new Int32Array(WIDTH); this.copies = new Int32Array(WIDTH); this.draws = 0; this.found = []; this.sill = new Float32Array(DOORS * 4); }
 
   init() {
     const { gpu } = this.g, multi = this.multi = gpu.ext.multi ?? null, attribs = { aPos: 0, aOct: 1, aUv: 2, aMat: 3 };
@@ -187,15 +187,19 @@ export class Fleet {
       for (let k = first; k < first + n; k++) gpu.stats.tris += counts[k] * copies[k] / 3;
     }
     if (main) for (const r of this.alone) {
-      if (!r.items.some(({ b0 }) => this.inView(view, b0))) continue;
-      const m = r.look, open = m.doors.length && r.items.some(({ v }) => v.right > 0.01 || v.left > 0.01); gl.bindVertexArray(m.near.vao); gl.uniform1i(u.uDraw, r.draw);
-      if (open) { m.doors.forEach((d, i) => gl.uniform4f(gpu.gl.getUniformLocation(this.prog.full.p, `uDoors[${i}]`), d[0], d[1], 0, 0)); gl.uniform4f(u.uDoorSize, ...m.door, m.doors.length); gl.uniform2f(u.uLeaf, 0, m.slide ? 1 : 0); } else gl.uniform4f(u.uDoorSize, 0, 0, 0, 0);
-      gpu.elements(m.near.count, m.near.type, 0, r.n);
-      if (open && m.slide) for (const s of [-1, 1]) { gl.uniform2f(u.uLeaf, s, m.doors[0][1] * 0.94); gpu.elements(m.near.count, m.near.type, 0, r.n); }
-      if (open) gl.uniform2f(u.uLeaf, 0, 0);
+      const m = r.look, runs = this.runs(view, r); if (!runs.length) continue;
+      const open = m.doors.length && r.items.some(({ v }) => v.right > 0.01 || v.left > 0.01), all = () => { for (let i = 0; i < runs.length; i += 2) { gl.uniform1i(u.uSkip, runs[i]); gpu.elements(m.near.count, m.near.type, 0, runs[i + 1]); } }; gl.bindVertexArray(m.near.vao); gl.uniform1i(u.uDraw, r.draw);
+      if (open) { for (let i = 0; i < m.doors.length; i++) { this.sill[i * 4] = m.doors[i][0]; this.sill[i * 4 + 1] = m.doors[i][1]; } gl.uniform4fv(this.atDoors ??= gl.getUniformLocation(this.prog.full.p, 'uDoors[0]'), this.sill); gl.uniform4f(u.uDoorSize, ...m.door, m.doors.length); gl.uniform2f(u.uLeaf, 0, m.slide ? 1 : 0); } else gl.uniform4f(u.uDoorSize, 0, 0, 0, 0);
+      all(); if (open && m.slide) for (const s of [-1, 1]) { gl.uniform2f(u.uLeaf, s, m.doors[0][1] * 0.94); all(); }
+      if (open) gl.uniform2f(u.uLeaf, 0, 0); gl.uniform1i(u.uSkip, 0);
     }
     gl.bindVertexArray(null);
   }
 
+  // Which copies of a row are in the picture -> [first, how many, first, how many ...]: a tram has several bodies of one kind, and most of it is often outside.
+  runs(view, r) {
+    const out = this.found; out.length = 0; for (let i = 0; i < r.items.length; i++) if (this.inView(view, r.items[i].b0)) { const l = out.length; if (l && out[l - 2] + out[l - 1] === i) out[l - 1]++; else out.push(i, 1); }
+    return out;
+  }
   inView(view, b) { const x = (b.head[0] + b.tail[0]) / 2, y = b.head[1] + 1.8, z = (b.head[2] + b.tail[2]) / 2; return this.g.models.inside(view, [x, y, z], b.length / 2 + 1.2); }
 }

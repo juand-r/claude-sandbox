@@ -7,15 +7,17 @@ const SAME = 0.85;                                                 // cosine bet
 const APART = 28;                                                  // metres: two stop lines of one junction on one path that are closer than this are the same light
 const CALM = 1.6;                                                  // m/s2: at amber he stops if this is enough
 
-// All stop lines with a light, filled street by street as the camera moves on.
+// All stop lines with a light near the camera, worked out a few at a time.
 export class StopLines {
-  constructor(net) { this.net = net; this.cells = new Map(); this.known = new Set(); }
+  constructor(net) { this.net = net; this.cells = new Map(); this.known = new Set(); this.todo = []; }
 
-  around(x, z, reach) {
-    const { net } = this; for (const block of net.near(x, z, reach)) {
-      if (this.known.has(block)) continue; this.known.add(block);
-      for (let d = 0; d < 2; d++) {
-        if (!net.stops.has(block * 2 + d) || !net.lanes(block, d)) continue; const lane = net.lane(block, d, 0), P = [0, 0, 0, 0], Q = [0, 0, 0, 0];
+  around(x, z, reach) { const { net, known, todo } = this; for (const b of net.near(x, z, reach)) if (!known.has(b) && (net.stops.has(b * 2) || net.stops.has(b * 2 + 1))) { known.add(b); todo.push(b); } }
+  get ready() { return !this.todo.length; }
+
+  work(streets = Infinity) {
+    const { net, todo } = this, P = [0, 0, 0, 0], Q = [0, 0, 0, 0]; for (; streets > 0 && todo.length; streets--) {
+      const block = todo.pop(); for (let d = 0; d < 2; d++) {
+        if (!net.stops.has(block * 2 + d) || !net.lanes(block, d)) continue; const lane = net.lane(block, d, 0);
         for (const [s, code] of lane.stops) { net.at(lane, s, P); net.at(lane, s - 1, Q); const l = Math.hypot(P[0] - Q[0], P[2] - Q[2]) || 1, k = `${Math.floor(P[0] / CELL)},${Math.floor(P[2] / CELL)}`; (this.cells.get(k) ?? this.cells.set(k, []).get(k)).push({ x: P[0], y: P[1], z: P[2], ux: (P[0] - Q[0]) / l, uz: (P[2] - Q[2]) / l, code }); }
       }
     }
