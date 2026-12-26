@@ -1,4 +1,4 @@
-"""Stage 2: what stands on the roofs and hangs on the back walls (chimney stacks, walkways of the sweep, roof windows, dormers, aerials, vents, lift houses, air conditioners), for world/props.js.
+"""Stage 2: what stands on the roofs and hangs on the back walls (chimney stacks, walkways of the sweep, roof windows, dormers, aerials, vents, lift houses, railings, air conditioners), for world/props.js.
 
 Array "pa" in the format of "pp" (pack_props.py): 8 words of 16 bits for each copy; "attic" in the header: [first, count] for each of the 16 tiles.  Kinds: the ones called roof_ in
 prop_kinds.py, models in props/attic.py.  Nobody has mapped these things: which house has how many of them is a guess from its style, age, roof and size (WANTS), and the places come from the
@@ -28,22 +28,26 @@ GALLERIES = 2                                                      # bit of the 
 
 # half the length, half the depth, how far the roof may lie below the origin at the corners (the part of the model below the roof), all in metres
 SIZE = {"roof_stack_2": (0.55, 0.33, 0.75), "roof_stack_4": (0.93, 0.34, 0.75), "roof_stack_6": (1.35, 0.36, 0.75), "roof_brick_4": (0.93, 0.38, 0.75), "roof_brick_6": (1.5, 0.38, 0.75), "roof_cross": (1.25, 0.32, 1.6),
+        "roof_tall_1": (0.35, 0.33, 0.75), "roof_tall_2": (0.63, 0.35, 0.75), "roof_tall_4": (1.03, 0.37, 0.75), "roof_flues": (1.1, 0.37, 0.75), "roof_tower": (0.9, 0.36, 0.75), "roof_rail": (1.5, 0.1, 0.05), "roof_baroque": (0.5, 0.4, 0.75),
         "roof_chimney": (0.36, 0.30, 0.75), "roof_flue": (0.15, 0.15, 0.3), "roof_vent": (0.1, 0.1, 0.15), "roof_window": (0.6, 0.85, 0.0), "roof_hatch": (0.45, 0.5, 0.0), "roof_ladder": (0.25, 1.5, 0.0), "roof_aerial": (0.1, 0.1, 0.3),
         "roof_dish": (0.2, 0.2, 0.3), "roof_vent_block": (0.92, 0.6, 0.15), "roof_fan": (0.45, 0.45, 0.1), "roof_lift_house": (1.7, 2.4, 0.25), "roof_chiller": (1.3, 0.6, 0.1), "roof_antennas": (0.9, 0.9, 0.1), "roof_walkway": (1.5, 0.3, 0.3)}
 
+HEIGHT = {"roof_stack_2": 1.75, "roof_stack_4": 1.95, "roof_stack_6": 1.85, "roof_brick_4": 2.05, "roof_brick_6": 1.5, "roof_chimney": 1.35, "roof_tall_1": 3.2, "roof_tall_2": 3.05, "roof_tall_4": 2.9, "roof_flues": 3.4, "roof_tower": 7.3, "roof_baroque": 1.95}
+CLEAR = 0.65                                                       # metres that a flue ends above the ridge of its slope at least (the rule asks for 0.8 to 1; the pipes on the slab do the rest)
+
 # Square metres of the outline for one thing of each sort; 0 = none.  stack: chimneys; walk: share of the houses with a walkway; loft: share with roof windows; dormer: share with dormers;
-# lift: a lift house for so many square metres, from five storeys on
+# lift: a lift house for so many square metres, from five storeys on; rail: share of the flat roofs with a railing along the edge; mast: share of the flat roofs from six storeys on with masts of telephone networks
 WANTS = {
-    "eclectic": dict(stack=72, vent=110, flue=380, aerial=420, dish=330, walk=0.62, loft=0.24, dormer=0.12, hatch=350, lift=900, ac=0.030),
-    "secession": dict(stack=78, vent=110, flue=380, aerial=420, dish=330, walk=0.62, loft=0.22, dormer=0.14, hatch=350, lift=900, ac=0.026),
+    "eclectic": dict(stack=72, vent=110, flue=380, aerial=420, dish=330, walk=0.62, loft=0.24, dormer=0.12, hatch=350, lift=900, ac=0.045),
+    "secession": dict(stack=78, vent=110, flue=380, aerial=420, dish=330, walk=0.62, loft=0.22, dormer=0.14, hatch=350, lift=900, ac=0.040),
     "baroque": dict(stack=80, vent=150, flue=500, aerial=600, dish=500, walk=0.35, loft=0.28, dormer=0.22, hatch=300, lift=0, ac=0.012),
     "palace": dict(stack=130, vent=200, flue=700, aerial=1500, dish=1200, walk=0.5, loft=0.08, dormer=0.15, hatch=400, lift=0, ac=0.008),
-    "modern30": dict(stack=92, vent=110, flue=350, aerial=380, dish=300, walk=0.5, loft=0.15, dormer=0.04, hatch=300, lift=500, ac=0.035),
-    "socreal": dict(stack=105, vent=120, flue=400, aerial=400, dish=320, walk=0.5, loft=0.12, dormer=0.05, hatch=300, lift=500, ac=0.035),
-    "slab60": dict(stack=0, block=150, vent=130, flue=500, aerial=450, dish=260, walk=0.0, loft=0.10, dormer=0.0, hatch=400, lift=420, fan=450, mast=0.05, ac=0.045),
+    "modern30": dict(stack=92, vent=110, flue=350, aerial=380, dish=300, walk=0.5, loft=0.15, dormer=0.04, hatch=300, lift=500, rail=0.45, mast=0.07, ac=0.050),
+    "socreal": dict(stack=105, vent=120, flue=400, aerial=400, dish=320, walk=0.5, loft=0.12, dormer=0.05, hatch=300, lift=500, rail=0.35, mast=0.10, ac=0.050),
+    "slab60": dict(stack=0, block=150, vent=130, flue=500, aerial=450, dish=260, walk=0.0, loft=0.10, dormer=0.0, hatch=400, lift=420, fan=450, rail=0.25, mast=0.08, ac=0.045),
     "panel": dict(stack=0, block=110, vent=140, aerial=500, dish=300, walk=0.0, loft=0.0, dormer=0.0, hatch=500, lift=330, fan=400, mast=0.16, ac=0.050),
-    "new_res": dict(stack=0, flue=130, vent=110, dish=500, walk=0.0, loft=0.55, dormer=0.12, lift=520, fan=260, chiller=600, ac=0.025),
-    "new_office": dict(stack=0, flue=700, vent=250, fan=230, chiller=190, lift=900, walk=0.0, loft=0.1, dormer=0.0, mast=0.10, ac=0.0),
+    "new_res": dict(stack=0, flue=130, vent=110, dish=500, walk=0.0, loft=0.55, dormer=0.12, lift=520, fan=260, chiller=600, rail=0.45, mast=0.05, ac=0.035),
+    "new_office": dict(stack=0, flue=700, vent=250, fan=230, chiller=190, lift=900, rail=0.35, walk=0.0, loft=0.1, dormer=0.0, mast=0.12, ac=0.0),
     "box": dict(stack=0, vent=350, fan=330, chiller=650, lift=0, walk=0.0, loft=0.0, dormer=0.0, ac=0.004),
     "industrial_shed": dict(stack=0, vent=600, fan=420, flue=1500, walk=0.0, loft=0.0, dormer=0.0, ac=0.004),
     "industrial_brick": dict(stack=330, vent=350, fan=600, flue=700, walk=0.1, loft=0.0, dormer=0.0, hatch=500, ac=0.006),
@@ -51,12 +55,18 @@ WANTS = {
     "house": dict(stack=115, vent=150, flue=900, aerial=420, dish=230, walk=0.03, loft=0.27, dormer=0.03, hatch=500, ac=0.008),
 }
 SMALL = {"villa", "house"}                                         # family houses: chimneys of their own kind
-RENDERED, BRICK = ("roof_stack_2", "roof_stack_4", "roof_stack_6"), ("roof_stack_2", "roof_brick_4", "roof_brick_6")
-RENDER_TINTS, BRICK_TINTS = ("none", "stack_light", "stack_warm", "stack_warm", "stack_grey", "stack_yellow"), ("none", "none", "stack_red", "stack_yellow", "stack_dark")
+# kinds of the stacks and how often each stands on a house whose stacks were once rendered, and on one with raw bricks; only those come into question that are high enough and find room
+RENDERED = {"roof_stack_2": 3, "roof_stack_4": 4, "roof_brick_4": 1.5, "roof_stack_6": 1, "roof_flues": 0.45, "roof_tall_1": 0.8, "roof_tall_2": 1.6, "roof_tall_4": 0.8}
+BRICK = {"roof_stack_2": 0.7, "roof_brick_4": 4, "roof_stack_6": 2, "roof_brick_6": 2, "roof_flues": 0.6, "roof_tall_1": 1, "roof_tall_2": 0.4, "roof_tall_4": 1.6}
+BAROQUE = {"roof_baroque": 5, "roof_stack_2": 2, "roof_brick_4": 1.5, "roof_tall_1": 1, "roof_tall_2": 2}
+WITH_RENDER = {"roof_stack_2", "roof_stack_4", "roof_tall_2"}
+OLD = {"eclectic", "secession", "baroque", "modern30", "socreal"}
+RENDER_TINTS, BRICK_TINTS = ("none", "none", "stack_light", "stack_warm", "stack_grey", "stack_dark"), ("none", "none", "stack_red", "stack_grey", "stack_yellow", "stack_dark")
 WALL_TINTS = ("none", "stack_light", "stack_light", "stack_warm", "stack_grey")
 LEAST = 30.0                                                       # m2, smaller outlines are garages and sheds
 SKY = 250                                                          # share of the sky that a roof sees, of 255
 TURNS = 512                                                        # directions that are told apart: round numbers pack better
+RAIL = 3.0                                                         # m, length of a piece of the railing
 WALK = 3.0                                                         # m, length of a piece of the walkway
 
 
@@ -89,6 +99,16 @@ class Roof:
         k = h.argmax(1)
         h = h[np.arange(len(q)), k]
         return np.where(np.isfinite(h), h, np.nan), np.where(np.isfinite(h), k, -1)
+
+    def above(self, q):
+        """How far the roof rises uphill from this place, metres."""
+        h, k = self.at(q[None])
+        g = self.grad[k[0]]
+        n = np.linalg.norm(g)
+        if k[0] < 0 or n < 0.05:
+            return 0.0
+        up, _ = self.at(q + np.arange(0.5, 9.1, 0.5)[:, None] * g / n)
+        return max(float(np.nanmax(np.append(up, h))) - float(h[0]), 0.0)
 
     def edge(self, q):
         """Metres from the outline."""
@@ -166,7 +186,7 @@ class Placer:
     """Puts things on one roof, with room between them."""
 
     def __init__(self, roof, rng, base, out):
-        self.roof, self.rng, self.base, self.out, self.taken = roof, rng, base, out, []
+        self.roof, self.rng, self.base, self.out, self.taken, self.first = roof, rng, base, out, [], len(out)
 
     def free(self, q, r):
         return all((q[0] - x) ** 2 + (q[1] - y) ** 2 > (r + s) ** 2 for x, y, s in self.taken)
@@ -202,7 +222,8 @@ class Placer:
         return int(want + self.rng.random())
 
 
-def house(b, m, base, rng, out):
+def house(b, m, base, rng, out, walls, taller):
+    """walls: of this house, from walls.pkl; taller: metres that a house next door is taller"""
     style = b["style"]
     w = WANTS.get(style)
     if w is None or b["roof"] in ("dome", "onion", "saw") or b["poly"].area < LEAST or b["min_h"] > 0:
@@ -217,20 +238,30 @@ def house(b, m, base, rng, out):
     if pitched:
         on_slopes(b, w, area, roof, put, rng, tint, pick)
     else:
-        on_flat(b, w, area, roof, put, rng, tint, pick)
+        on_flat(b, w, area, roof, put, rng, tint, pick, walls)
+    if b["style"] in OLD and taller > 4.0 and rng.random() < 0.4:  # the flues have to reach above the house next door: some stacks get a tower of steel tubes
+        number = {K.NUMBER[k] for k in ("roof_stack_4", "roof_brick_4", "roof_brick_6", "roof_stack_6", "roof_flues", "roof_tall_4")}
+        stacks = [i for i in range(put.first, len(out)) if out[i][3] in number]
+        for i in rng.permutation(len(stacks))[:rng.integers(1, 5)]:
+            r = out[stacks[i]]
+            out[stacks[i]] = (*r[:3], K.NUMBER["roof_tower"], *r[4:6], K.TINT[tint["brick"]], min(max((taller + 1.5) / HEIGHT["roof_tower"], 0.75), 1.15), r[8])
 
 
-def stack_kind(style, rng, length, brick):
-    """Kind of a stack that has `length` metres of room."""
+def stack_kind(style, rng, length, brick, need=0.0):
+    """-> kind of a stack that has `length` metres of room and has to be `need` metres high, and its scale; None if there is none"""
     if style in SMALL:
-        return "roof_chimney" if rng.random() < 0.8 else "roof_stack_2"
-    kinds = BRICK if brick else RENDERED
-    fits = [k for k in kinds if 2 * SIZE[k][0] < length]
-    return fits[min(len(fits) - 1, int(rng.random() ** 0.8 * 3))] if fits else None
+        kind = "roof_chimney" if need < HEIGHT["roof_chimney"] * 1.2 else "roof_tall_1"
+        return (kind, max(need / HEIGHT[kind], rng.uniform(0.85, 1.0) if kind == "roof_chimney" else 0.75)) if need < HEIGHT[kind] * 1.12 else None
+    fits = [(k, n) for k, n in (BRICK if brick else BAROQUE if style == "baroque" else RENDERED).items() if 2 * SIZE[k][0] < length and need < HEIGHT[k] * 1.15 and (need > 1.2 or not k.startswith("roof_tall") or n < 1)]
+    if not fits:
+        return None
+    n = np.array([n for _, n in fits], float)
+    kind = fits[rng.choice(len(fits), p=n / n.sum())][0]
+    return kind, max(rng.uniform(0.94, 1.1), need / HEIGHT[kind])
 
 
 def tint_of(kind, tint):
-    return tint["render"] if kind in RENDERED else tint["brick"]
+    return tint["render"] if kind in WITH_RENDER else tint["brick"]
 
 
 def on_slopes(b, w, area, roof, put, rng, tint, pick):
@@ -267,12 +298,10 @@ def on_slopes(b, w, area, roof, put, rng, tint, pick):
         n = min(put.many((want - made) * min(1.0, length / max(total, 1e-6)) * 0.85), int(length / 3.4) + 1)
         for i in range(n):
             t = (i + 0.5 + rng.uniform(-0.28, 0.28)) / n * length
-            kind = stack_kind(style, rng, min(length / n - 0.6, 2 * min(t, length - t) + 1.2), brick)
-            if kind is None:
-                continue
             slip = -rng.uniform(0.28, 0.42) if walk else rng.uniform(-1.3, 1.3) if style in SMALL else rng.uniform(-0.9, 0.9)
             q = a[:2] + u * t + side * slip
-            if put.put(kind, q, side if rng.random() < 0.5 else -side, tint_of(kind, tint), rng.uniform(0.92, 1.12)):
+            found = stack_kind(style, rng, min(length / n - 0.6, 2 * min(t, length - t) + 1.2), brick, roof.above(q) + CLEAR)
+            if found and put.put(found[0], q, side if rng.random() < 0.5 else -side, tint_of(found[0], tint), found[1]):
                 made += 1
                 spots.append((q, side))
         if walk and length > 6.5:
@@ -294,15 +323,15 @@ def on_slopes(b, w, area, roof, put, rng, tint, pick):
     if facets and rng.random() < w["loft"]:
         windows(facets, put, rng, 3 if b["use"] in ("apartments", "hotel", "office") else 2)
     down = lambda q: -roof.grad[max(roof.at(q[None])[1][0], 0)]
-    for _ in range(3 * max(want - made, 0)):
+    for _ in range(6 * max(want - made, 0)):
         if made >= want:
             break
-        q = somewhere(roof, rng, high=0.35)
+        q = somewhere(roof, rng, high=0.4)
         g = down(q)
         if np.linalg.norm(g) < 0.05:
             g = np.array([0.0, 1.0])
-        kind = stack_kind(style, rng, 2.4, brick)
-        if put.put(kind, q, g if rng.random() < 0.7 else [-g[1], g[0]], tint_of(kind, tint), rng.uniform(0.92, 1.1), margin=0.6):
+        found = stack_kind(style, rng, 2.4, brick, roof.above(q) + CLEAR)
+        if found and put.put(found[0], q, g if rng.random() < 0.7 else [-g[1], g[0]], tint_of(found[0], tint), found[1], margin=0.6):
             made += 1
             spots.append((q, g / np.linalg.norm(g)))
     if facets:
@@ -325,7 +354,7 @@ def small(b, w, area, put, rng, spots, somewhere_):
                 else:
                     q = somewhere_()
                 front = (0.0, -1.0) if kind == "roof_dish" else (math.sin(a := rng.choice((0.35, 0.5, 2.6, 5.9)) + rng.normal(0, 0.12)), math.cos(a)) if kind == "roof_aerial" else rng.normal(size=2)
-                if put.put(kind, q, front, scale=rng.uniform(0.85, 1.15), room=0.12, margin=0.5 if kind != "roof_dish" else 0.3, force=near):
+                if put.put(kind, q, front, scale=rng.uniform(0.85, 1.15) * (1.4 if kind == "roof_dish" and rng.random() < 0.2 else 1.0), room=0.12, margin=0.5 if kind != "roof_dish" else 0.3, force=near):
                     break
 
 
@@ -385,7 +414,24 @@ def dormers(roof, facets, put, rng, tint):
             put.taken += [(*(q - f[1] * x), 1.05) for x in (0.2, 1.4)]
 
 
-def on_flat(b, w, area, roof, put, rng, tint, pick):
+def railing(walls, roof, put, rng, tint):
+    """Pieces of railing inside the parapet, along all sides where one could fall."""
+    for e0, n0, e1, n1, z0, z1, kind in walls:
+        a, d = np.array([e0, n0]) - roof.origin, np.array([e1 - e0, n1 - n0])
+        length = np.linalg.norm(d)
+        k = int((length - 0.5) / RAIL)
+        if kind == FIRE or k < 1:
+            continue
+        u = d / length
+        front = np.array([u[1], -u[0]])
+        for i in range(k):
+            q = a + u * ((length - k * RAIL) / 2 + (i + 0.5) * RAIL) - front * 0.42
+            h, f = roof.at(np.stack([q, q - u * 1.4, q + u * 1.4]))
+            if not np.isnan(h).any() and np.ptp(h) < 0.05 and (roof.kind[f] == FLAT).all() and put.free(q, 0.2):
+                put.add("roof_rail", q, h[0], front, tint)
+
+
+def on_flat(b, w, area, roof, put, rng, tint, pick, walls):
     style, levels = b["style"], b["levels"] or 1
     c = np.asarray(b["poly"].exterior.coords)
     d = np.diff(c, axis=0)
@@ -425,14 +471,16 @@ def on_flat(b, w, area, roof, put, rng, tint, pick):
     if w["stack"]:                                                 # in rows over the walls between the rooms, all but a few turned the same way
         n, rows = max(put.many(area / w["stack"]), 1 if style in SMALL else 0), [[0.5], [0.32, 0.68], [0.22, 0.5, 0.78]][min(2, int((hi[1] - lo[1]) / 9))]
         for _ in range(n):
-            kind = stack_kind(style, rng, 2.4 if area < 200 else 3.2, brick)
+            kind, scale = stack_kind(style, rng, 2.4 if area < 200 else 3.2, brick, 2.2 if rng.random() < 0.3 and style not in SMALL else 0.0)
             for _ in range(8):
                 q = u * rng.uniform(lo[0] + 1, hi[0] - 1) + v * (lo[1] + (hi[1] - lo[1]) * (pick(rows)) + rng.normal(0, 0.12))
-                if put.put(kind, q, v if rng.random() < 0.85 else u, tint_of(kind, tint), rng.uniform(0.92, 1.12), margin=0.7):
+                if put.put(kind, q, v if rng.random() < 0.85 else u, tint_of(kind, tint), scale, margin=0.7):
                     spots.append((q, v))
                     break
     if w.get("fan"):
         grid("roof_fan", put.many(area / w["fan"]), 1.0, turned, ("none",))
+    if rng.random() < w.get("rail", 0) and levels >= 2:
+        railing(walls, roof, put, rng, pick(("none", "none", "stack_light", "stack_dark")))
     small(b, w, area, put, rng, spots, lambda: u * rng.uniform(lo[0], hi[0]) + v * rng.uniform(lo[1], hi[1]))
 
 
@@ -488,6 +536,7 @@ def main():
     buildings = [b for b in P.load("buildings.pkl") if b["zone"] == "core" and b["id"] not in gone and b["id"].split("/")[0] not in gone]
     walls, roofs = P.load("walls.pkl"), P.load("roofs.pkl")
     box = np.array([b["poly"].bounds for b in buildings]) / P.REGION
+    tree, eaves = shapely.STRtree([b["poly"] for b in buildings]), np.array([b["eave"] for b in buildings])
     count = np.zeros(len(K.NAMES), int)
     for x, y in todo:
         bs = [buildings[i] for i in np.flatnonzero((box[:, 0] < x + 1) & (box[:, 2] > x) & (box[:, 1] < y + 1) & (box[:, 3] > y))]          # each thing goes to the region in which it lies
@@ -498,9 +547,10 @@ def main():
         sky = lambda e, n: float(grid[min(max(int(((y + 1) * P.REGION - n) / 4), 0), 255), min(max(int((e - x * P.REGION) / 4), 0), 255)])
         rows = []
         for b, h, t in zip(bs, base, table):
+            beside = tree.query(b["poly"], predicate="dwithin", distance=2.0) if b["style"] in OLD else []
             rng = np.random.default_rng(zlib.crc32(b["id"].encode()))
             if b["id"] in roofs:
-                house(b, roofs[b["id"]], h, rng, rows)
+                house(b, roofs[b["id"]], h, rng, rows, walls.get(b["id"], []), max(eaves[beside], default=0.0) - b["eave"] - b["roof_h"])
             on_walls(b, walls.get(b["id"], []), h, t, rng, rows, sky)
         pa, tiles = records([r for r in rows if x <= r[0] / P.REGION < x + 1 and y <= r[1] / P.REGION < y + 1], x, y)
         np.savez(out_dir / f"r_{x}_{y}.npz", pa=pa, tiles=np.array(tiles, np.int32))

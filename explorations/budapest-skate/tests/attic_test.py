@@ -1,4 +1,4 @@
-"""Do the things on the roofs stand on the roofs that the game draws, with their whole foot?  Compares pack/attic with pack/buildings of the same regions.
+"""Do the things on the roofs stand on the roofs that the game draws, with their whole foot, and do the chimneys end above them?  Compares pack/attic with pack/buildings of the same regions.
     python tests/attic_test.py [rx,rn ...]          without regions: four of the inner city, Buda and an estate"""
 import sys
 from pathlib import Path
@@ -56,8 +56,18 @@ def hangs(x, y, m):
     return out
 
 
+def low_stacks(x, y, m):
+    """-> how many stacks end below the highest roof within 4.5 m, and how many stacks there are.  Some always do: beside a taller house, a tower or a lift house."""
+    height = np.array([A.HEIGHT.get(n, 0.0) for n in K.NAMES])[m[:, 3] & 255]
+    height[(m[:, 3] & 255) == K.NUMBER["roof_flues"]] = 1.5        # of the bricks, without the tubes
+    m, height = m[height > 0], height[height > 0]
+    e, n, top = m[:, 0].view(np.int16).astype(float), m[:, 1].view(np.int16).astype(float), m[:, 2] + 100 * height * (m[:, 7] & 255) / 128
+    high = np.max([roof_heights(x, y, e + d * np.cos(a) / P.XY_UNIT, n + d * np.sin(a) / P.XY_UNIT) for a in np.arange(8) * np.pi / 4 for d in (1.5, 3.0, 4.5)], axis=0)
+    return int((top < high).sum()), len(m)
+
+
 def main():
-    bad = total = 0
+    bad = total = low = stacks = 0
     for r in sys.argv[1:] or ["1,0", "1,-1", "-1,0", "2,-1"]:
         x, y = map(int, r.split(","))
         with np.load(P.PACK / "attic" / f"r_{x}_{y}.npz") as d:
@@ -72,8 +82,13 @@ def main():
         for i in np.argsort(-np.abs(off))[:3]:
             print("   ", K.NAMES[m[i, 3] & 255], "at", round((x + 0.5) * 1024 + m[i, 0].view(np.int16) * 0.02, 1), round((y + 0.5) * 1024 - m[i, 1].view(np.int16) * 0.02, 1), "is", int(m[i, 2]), "roof", int(h[i]))
         far[~far] |= hangs(x, y, m[~far])
+        a, b = low_stacks(x, y, m)
+        low, stacks = low + a, stacks + b
         bad, total = bad + far.sum(), total + len(m)
+    print(f"{low} of {stacks} stacks end below a roof within 4.5 m")
     print(f"{bad} of {total} wrong")
+    if low > 0.2 * stacks:
+        raise SystemExit("too many stacks are too low")
     if bad > 0.002 * total:
         raise SystemExit("too many: were pack_attic.py and pack_buildings.py run on the same roofs.pkl and terrain?")
 
