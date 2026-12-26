@@ -37,10 +37,11 @@ CARRY = {k: v[2] for k, v in WIRE.items()}                         # carrying ca
 TAGGED, SHORTEST = 14.0, 45.0                                       # a trolleybus lane has wires where a street of the map with trolley_wire=yes lies this near; shorter pieces with or without are taken for a crossing
 LONG_ARM = 6.5                                                     # a tram or trolleybus wire farther from its mast than this is pulled by a rope, not held by a tube
 LONG_CANTILEVER = 8.5                                              # beyond this there is no such arm (34 of 5,561 in the data): the wire passes free
+LOOSE = 60.0                                                       # metres of wire that may be cut off at its end to let it end at a support
 LONGEST = 60.0                                                     # longer straight pieces are cut, because a piece may reach only 40 m out of its tile (OVER in wires.js); no sagging one is longer than 78 m
 SAME = 0.55                                                        # a support and the corner of its wire may lie this far apart: the zigzag of a track that runs the other way is on its other side
 SAME_MAST = 2.0                                                    # masts nearer together than this are one
-SHALLOW = 0.17                                                     # sine of the angle below which two wires of trolleybuses run side by side and do not cross
+SHALLOW = 0.30                                                     # sine of the angle below which the parts of a crossing would lie on top of each other: left out
 OWN_WIRES = {"arpad_bridge"}                                       # models that bring contact wires of their own
 
 
@@ -625,16 +626,45 @@ class Supports:
             self.hang[b].append(hangers[a])
         print(f"{gone.sum()} wires across and {bare.sum()} arms left to the models of the bridges")
 
+    def loose(self, net):
+        """Pieces of contact wire that stick out beyond their last support, at the end of a line.  -> numbers of their first corners"""
+        held = [q for _, p, _, both in self.wires for q in (p[1:-1] if both else p[1:])] + [(a["e1"], a["n1"]) for a in self.arms] + [(h["e0"], h["n0"]) for x in self.hang for h in x]
+        held = cKDTree(np.array(held)).query(np.concatenate([net.xy, net.xy[net.two].mean(1)]))[0] < SAME
+        held, two = held[:len(net.xy)], held[len(net.xy):]
+        held[net.two] |= two[:, None]
+        lines = shapely.STRtree([shapely.LineString(net.xy[a:b]) for _, a, b in net.wires])
+        out = []
+        for k, (_, a, b) in enumerate(net.wires):
+            for c, step in ((a, 1), (b - 1, -1)):
+                if len(lines.query(shapely.Point(net.xy[c]), predicate="dwithin", distance=0.25)) > 1:          # it ends at another wire
+                    continue
+                way = 0.0
+                loose = []
+                while not held[c] and a <= c + step < b and way < LOOSE:
+                    loose.append(min(c, c + step))
+                    way += np.hypot(*(net.xy[c + step] - net.xy[c]))
+                    c += step
+                out += loose if held[c] else []
+        return np.array(out, int)
+
 
 def masts_in_use():
-    """For pack_props.py: which masts of rails.pkl carry something.  The others stand on bridges that have masts of their own, or in streets without a trolleybus wire."""
+    """For pack_props.py: what the masts of rails.pkl do.  0: nothing, because it stands on a bridge with masts of its own or in a street without a trolleybus wire;
+    1: it holds a wire over a street, 2: over a bridge, so it stands on the bridge."""
     net = Net()
     s, t = Supports(net), net.kinds.index("trolley")
-    has = lambda p, trolley: (net.two_tree if trolley else net.one_tree).query(p)[0] < SAME
-    ends = [q for k, p, _, both in s.wires for q in ((p[0], p[-1]) if both else (p[0],)) if has(p[1], k == "trolley")]
-    ends += [(a["e0"], a["n0"]) for a in s.arms if has((a["e1"], a["n1"]), a["kind"] == t)]
-    ends += [q for b in s.beams for q in ((b["e0"], b["n0"]), (b["e1"], b["n1"]))]
-    return cKDTree(np.array(ends)).query(np.column_stack([net.masts["e"], net.masts["n"]]))[0] < 0.1
+    rows = [(*q, *p[1], net.kinds.index(k)) for k, p, _, both in s.wires for q in ((p[0], p[-1]) if both else (p[0],))]            # mast, wire, kind
+    rows += [(a["e0"], a["n0"], a["e1"], a["n1"], a["kind"]) for a in s.arms]
+    for b, hang in zip(s.beams, s.hang):
+        w = hang[0] if hang else None
+        rows += [(*q, *((w["e0"], w["n0"]) if hang else q), b["kind"]) for q in ((b["e0"], b["n0"]), (b["e1"], b["n1"]))]
+    r = np.array(rows, float)
+    kind = r[:, 4].astype(int)
+    beam = np.arange(len(r)) >= len(r) - 2 * len(s.beams)
+    has = beam | (np.where(kind == t, net.two_tree.query(r[:, 2:4])[0], net.one_tree.query(r[:, 2:4])[0]) < SAME)
+    r, kind = r[has], kind[has]
+    d, i = cKDTree(r[:, :2]).query(np.column_stack([net.masts["e"], net.masts["n"]]))
+    return np.where(d < 0.1, 1 + net.on_bridge(r[:, 2:4], kind)[i], 0)
 
 
 def main():
@@ -649,6 +679,10 @@ def main():
     own_wires = shapely.STRtree([shapely.buffer(d["outline"], 1.0) for d in deck if d["own"] in OWN_WIRES])
     on_model = lambda xy, tree: np.isin(np.arange(len(xy)), tree.query(shapely.points(xy), predicate="intersects")[0])
 
+    sup, trolley = Supports(net), net.kinds.index("trolley")
+    loose = sup.loose(net)
+    print(f"{len(loose)} loose pieces at the ends of wires left out, {np.hypot(*(net.xy[loose + 1] - net.xy[loose]).T).sum():.0f} m")
+    net.last[loose], net.first[loose + 1] = True, True             # the wire is cut there
     segments = np.flatnonzero(~net.last)
     segments = np.column_stack([segments, segments + 1])
     mid = (net.xy[segments[:, 0]] + net.xy[segments[:, 1]]) / 2
@@ -667,7 +701,6 @@ def main():
     above[above < level - 2.5] = np.nan                            # a bridge below the wires: they hang beside its edge
     inner = net.press_down(segments, which, share, level, np.where(np.isfinite(above), np.maximum(above - UNDER_BRIDGE, level - DEEPEST), np.inf))
 
-    sup, trolley = Supports(net), net.kinds.index("trolley")
     centre = lambda x: np.column_stack([(x["e0"] + x["e1"]) / 2, (x["n0"] + x["n1"]) / 2])
     region = lambda xy: np.column_stack(P.region_of(xy[:, 0], xy[:, 1]))
     at = {"segment": region(mid), "wire": region(sup.middle), "arm": region(centre(sup.arms)), "beam": region(centre(sup.beams)), "lamp": region(np.column_stack([lamp["e"], lamp["n"]])),

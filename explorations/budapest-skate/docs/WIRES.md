@@ -1,6 +1,6 @@
 # Wires over the street
 
-Contact wires of trams, trolleybuses and railways with everything that holds them, and the wires of the lamps that hang over the middle of a street. The masts are not here: they are props (`pipeline/pack_props.py`).
+Contact wires of trams, trolleybuses and railways with everything that holds them, and the wires of the lamps that hang over the middle of a street. The masts are not here: they are props. `pack_props.py` asks `pack_wires.masts_in_use()` which masts hold a wire, and whether they stand on a bridge.
 
 | File | What |
 |---|---|
@@ -30,6 +30,9 @@ The map says where a wire is and where it is held. The rest is the usual constru
 - A cross wire ends at a mast or at the wall of the house as it is drawn. If the house is too low, a pole stands on its roof.
 - Trolleybus lanes get wires only where the map has `trolley_wire=yes` within 14 m: 101 of 126 km. In the other streets the buses run on batteries.
 - What stands on a bridge with a model of its own is left to the model.
+- Under a bridge the wire comes down, by at most 1.4 m and with a slope of 5 % on both sides.
+- A wire ends at its last support; what the data draws beyond it is cut off.
+- Two masts less than 2 m apart are one. A tram or trolleybus wire more than 6.5 m from its mast is pulled by a rope instead of held by a tube.
 
 ## How it is drawn
 
