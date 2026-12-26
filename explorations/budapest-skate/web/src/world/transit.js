@@ -38,10 +38,10 @@ const H = [0, 0, 0], O = [0, 0, 0], GOAL = [0, 0, 0], WAY = Array.from({ length:
 
 // Do two vehicles stand in each other?  Their bodies as rectangles on the ground.
 const close = (a, b, r) => Math.abs(a.lead[0] - b.lead[0]) < r && Math.abs(a.lead[2] - b.lead[2]) < r;
-export function touch(a, b) {
+export function touch(a, b, room = 0) {                               // room: metres that a needs before and behind it
   for (const p of a.bodies) for (const q of b.bodies) {
-    if (p.hidden !== q.hidden || Math.abs(p.head[1] - q.head[1]) > 3) continue; const x = (q.head[0] + q.tail[0] - p.head[0] - p.tail[0]) / 2, z = (q.head[2] + q.tail[2] - p.head[2] - p.tail[2]) / 2, reach = (p.length + q.length) / 2 + 3; if (x * x + z * z > reach * reach) continue;
-    const [ax, , az] = p.dir, [bx, , bz] = q.dir, cos = Math.abs(ax * bx + az * bz), sin = Math.abs(ax * bz - az * bx), w = a.type.width / 2, u = b.type.width / 2, l = p.length / 2, m = q.length / 2;
+    if (p.hidden !== q.hidden || Math.abs(p.head[1] - q.head[1]) > 3) continue; const x = (q.head[0] + q.tail[0] - p.head[0] - p.tail[0]) / 2, z = (q.head[2] + q.tail[2] - p.head[2] - p.tail[2]) / 2, reach = (p.length + q.length) / 2 + 3 + room; if (x * x + z * z > reach * reach) continue;
+    const [ax, , az] = p.dir, [bx, , bz] = q.dir, cos = Math.abs(ax * bx + az * bz), sin = Math.abs(ax * bz - az * bx), w = a.type.width / 2, u = b.type.width / 2, l = p.length / 2 + room, m = q.length / 2;
     if (Math.abs(x * ax + z * az) < l + m * cos + u * sin && Math.abs(x * az - z * ax) < w + m * sin + u * cos - 0.2 && Math.abs(x * bx + z * bz) < m + l * cos + w * sin && Math.abs(x * bz - z * bx) < u + l * sin + w * cos - 0.2) return true;
   }
   return false;
@@ -99,27 +99,26 @@ export class Transit {
 
   answer(d) {                                                      // a few vehicles in each frame
     if (!d.shifts) { for (const w of d.ways) this.ways.set(w.id, new Way(w)); d.shifts = new Map(d.near); }                                  // each way comes only once
-    if (d.id !== this.asked?.id) return true;                      // an answer to an older hour
-    const fresh = [];
+    if (d.id !== this.asked?.id) { for (const v of d.fresh ?? []) if (this.known.get(v.chain) === v) this.known.delete(v.chain); return true; }                      // an answer to an older hour
+    const fresh = d.fresh ??= [];
     for (const q of d.plans.splice(0, this.g.tool ? Infinity : MAKE)) {
       let v = this.known.get(q.chain);
       if (!v) {
         const type = this.types[q.type], looks = this.fleet.looks(type.id); if (!looks) continue;
-        v = new Vehicle(q, type, looks); v.shift = d.shifts.get(q.chain); this.known.set(q.chain, v); this.list.push(v); fresh.push(v);
+        v = new Vehicle(q, type, looks); v.shift = d.shifts.get(q.chain); this.known.set(q.chain, v); fresh.push(v);
       }
-      v.take(q, this.units, this.ways);
+      const first = !v.leg; v.take(q, this.units, this.ways); if (first && v.leg) { v.step(this.clock, 0, this.units); if (v.leg) v.place(this.clock); }
     }
-    this.settle(fresh); if (d.plans.length) return false; this.answered = this.asked; this.asked = null; return true;
+    if (d.plans.length) return false; this.list.push(...fresh); this.settle(fresh); this.answered = this.asked; this.asked = null; return true;
   }
 
   // The timetable knows no lengths: at 8 o'clock every twenty-fifth vehicle would stand inside another one.  Who has come later stands behind.
   settle(fresh) {
-    for (const v of fresh) { v.step(this.clock, 0, this.units); if (v.leg) v.place(this.clock); }
     const there = this.list.filter((v) => v.leg && !fresh.includes(v)), late = (v) => (v.stop >= 0 ? -1e6 - v.stands : -v.front);
     for (const v of fresh.filter((v) => v.leg).sort((a, b) => late(a) - late(b))) {
-      const own = there.filter((o) => close(v, o, 130)); let back = 0;
-      while (back <= 80 && own.some((o) => touch(v, o))) { back += 2; v.behind = back; v.step(this.clock, 0, this.units); v.place(this.clock); }
-      if (back) { v.behind = back > 80 ? 0 : back + 1.5; v.step(this.clock, 0, this.units); v.place(this.clock); }
+      const own = there.filter((o) => close(v, o, 130)), room = v.stop >= 0 ? 1.5 : 12; let back = 0;
+      while (back <= 80 && own.some((o) => touch(v, o, room))) { back += 2; v.behind = back; v.step(this.clock, 0, this.units); v.place(this.clock); }
+      if (back > 80) { v.behind = 0; v.step(this.clock, 0, this.units); v.place(this.clock); }
       v.fresh = true; there.push(v);
     }
   }
@@ -181,7 +180,7 @@ export class Transit {
       for (const b of o.bodies) for (let k = 0, m = Math.ceil(b.length / 3); k <= m; k++) { const t = k / m; if (test(b.tail[0] + (b.head[0] - b.tail[0]) * t, b.tail[1] + (b.head[1] - b.tail[1]) * t, b.tail[2] + (b.head[2] - b.tail[2]) * t, r, GAP)) hit = true; }
       if (!hit) continue; v.before = o;
       if (!road || o.stop < 0 || o.remains < REST) continue;       // it only stops; behind one that rests at a terminus nobody waits
-      if (!v.pass && free < 24 && (free > 8 || v.waits > 4)) v.pass = { from: v.front + Math.max(0, free - 10), to: v.front + free + GAP + long, wide: r + 0.5 };
+      if (!v.pass && free < 24 && (free > 8 || v.waits > 4) && to > free + long + 14) v.pass = { from: v.front + Math.max(0, free - 10), to: v.front + free + GAP + long, wide: r + 0.5 };
       if (v.pass) { free = had; v.before = before; }
     }
     if (cars) for (const c of cars) {
