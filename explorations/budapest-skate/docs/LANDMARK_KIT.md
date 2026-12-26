@@ -147,9 +147,12 @@ The light is baked per corner, and `export` splits faces where the light changes
 `export` makes the collision mesh from level 1 (`solid_level`) and mends it with level 0 where the skater can come (`kit/solids.py`; what he can reach is found by `kit/reach.py` from the
 terrain, the pads, the bridges and the floors of the model). Near those floors, up to 1.75 m above them:
 
-- walls, posts, railings and floors that level 1 leaves out are added from level 0. Rows of thin posts become plain sheets, round things of up to 1.6 m prisms;
-- walls of level 1 that stand more than about 0.3 m from anything visible at level 0 are left out, and what one sees there takes their place;
+- walls, posts, railings and floors that level 1 leaves out are added from level 0. Rails with their posts and rows of thin posts become plain sheets, round things of up to 1.6 m prisms;
+- walls of level 1 that stand more than 0.3 m from anything visible at level 0, and floors more than 0.2 m above or below the visible ones, are left out, and what one sees there takes
+  their place;
 - things lower than 0.45 m above the floor and pieces smaller than 0.4 m are not added: he rolls over them.
+
+Where level 0 draws something across a passage that must stay free (a plinth that runs through a gate), give `export` the line through it: `ways=[[(x, y, z), ...]]`.
 
 So a model needs no thick posts or extra sheets at level 1 for the sake of collisions. Put `with k.nocollide():` round what must not stop him; such surfaces are listed in the file
 (`nv`, `ni`) for the check. `solid_level=0` takes level 0 as it is.

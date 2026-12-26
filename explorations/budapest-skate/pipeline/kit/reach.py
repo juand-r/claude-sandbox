@@ -83,8 +83,8 @@ class Floors:
         ok = (d >= lo) & (d <= hi)
         return k[ok], f[ok]
 
-    def reach(self, blocked):
-        """Floors that hang together with the streets at the border."""
+    def reach(self, blocked, jump):
+        """Floors that hang together with the streets at the border by steps of up to `jump` metres."""
         g, n = self.grid, len(self.cell)
         ix, iy = self.cell // g.ny, self.cell % g.ny
         free = np.flatnonzero(~blocked)
@@ -92,7 +92,7 @@ class Floors:
         pairs = []
         for dx, dy in ((1, 0), (0, 1)):
             to = np.where((ix[free] + dx < g.nx) & (iy[free] + dy < g.ny), self.cell[free] + dx * g.ny + dy, -1)
-            k, f = self.above(to, self.z[free], -JUMP, JUMP)
+            k, f = self.above(to, self.z[free], -jump, jump)
             low, high = np.where(self.z[free[k]] < self.z[f], free[k], f), np.maximum(self.z[free[k]], self.z[f])
             ok = ~blocked[f] & (roof[low] - high > OPENING)                                                  # nobody drops through the floor beside him to the one below
             pairs.append(np.column_stack([free[k[ok]], f[ok]]))
@@ -223,7 +223,7 @@ class Reach:
         self.range = f.range()
         self.wall, self.of = self.near(seen)
         # a floor is blocked where something stands on it that is higher than a jump, or where one cannot stand upright
-        keep = f.reach(self._blocked())
+        keep = f.reach(self._blocked(), JUMP + rough)
         f.cell, f.z, f.start = f.cell[keep], f.z[keep], f.start[keep]
         f.first = np.searchsorted(f.cell, np.arange(self.grid.nx * self.grid.ny + 1))
         self.range = f.range()
@@ -267,7 +267,7 @@ class Reach:
         hit = np.zeros(len(f.cell), bool)
         low, high = hit.copy(), hit.copy()
         low[f.above(c, self.wall[:, 2], 0.9, 1.4)[1]] = True
-        high[f.above(c, self.wall[:, 2], 1.4, JUMP + 0.2)[1]] = True
+        high[f.above(c, self.wall[:, 2], 1.4 + self.rough, JUMP + 0.2 + self.rough)[1]] = True
         same = np.concatenate([f.cell[1:] == f.cell[:-1], [False]])                                          # the next floor above in the same cell
         roof = same & (np.concatenate([f.z[1:], [0]]) - f.z < HEAD)
         return low & high | roof
