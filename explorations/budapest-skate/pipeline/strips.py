@@ -7,6 +7,8 @@ The file is BUILD/terrain_strips.pkl, made by terrain_strips.py: list of {"line"
 beside it and past its ends. An end that lies in the middle of a street fades out before the end, over the length in "fade" (0: not).
 Where strips overlap, each point takes a mean in which the strip whose middle is near counts most. So the ground has no steps anywhere.
 A way that passes under a bridge ("under") keeps its full width: the end of the bridge beside it must not reach into it.
+But where the bridge ends inside the assumed width of the way below, the middle of the road on the bridge ("approach") wins over its first metres,
+because decks.py takes the height of the end of the bridge from the ground there.
 """
 import pickle
 
@@ -17,6 +19,8 @@ PIECE = 40.0        # m: a way that turns back meets itself again, so it is cut 
 NEAR = 0.5          # share of the half width within which a point counts as being in the middle of the way
 SHARP = 4           # how fast the say of a strip falls with the distance from its middle
 UNDER = 100         # how many times the say of others a way under a bridge has
+ABUTMENT = 10_000  # the same for the middle of a road where it leaves a bridge ...
+ABUTMENT_LENGTH = 8.0  # m: ... over this length, falling to nothing in its second half
 CHUNK = 200_000
 
 
@@ -38,6 +42,7 @@ class Strips:
         self.za, self.zb = cat(lambda x: np.asarray(x["z"], float)[:-1]), cat(lambda x: np.asarray(x["z"], float)[1:])
         self.half = cat(lambda x: np.full(len(x["line"]) - 1, float(x["half"])))
         self.under = cat(lambda x: np.full(len(x["line"]) - 1, x["what"] == "under"))
+        self.approach = cat(lambda x: np.full(len(x["line"]) - 1, x["what"] == "approach"))
         self.length = np.maximum(np.hypot(*(self.b - self.a).T), 1e-6)
         way = np.repeat(np.arange(len(s)), [len(x["line"]) - 1 for x in s])
         end = np.cumsum(self.length)
@@ -84,6 +89,9 @@ class Strips:
         half = self.half[k]
         say = w ** 2 * half * (half / np.maximum(np.hypot(off, over), NEAR * half)) ** SHARP
         say = np.where(self.under[k], say * (1 + UNDER * w ** 12), say)                   # inside its width only: w falls below 1 outside
+        near_end = np.clip(2 * (1 - (self.at[k] + q) / ABUTMENT_LENGTH), 0, 1)
+        middle = np.clip(1 - off / half, 0, 1) ** 4
+        say = np.where(self.approach[k], say * (1 + ABUTMENT * w ** 40 * middle * near_end), say)      # w ** 40: not in front of the end of the bridge
         total, mean, most = np.bincount(p, say, len(h)), np.bincount(p, say * z, len(h)), np.zeros(len(h))
         np.maximum.at(most, p, w)
         on = np.flatnonzero(total)

@@ -29,6 +29,12 @@ def paints(k):
     k.material("shine", "#b9bdbf", rough=0.20, metal=0.9, vary=0.03)
 
 
+def keep_thin(k):
+    """Ropes and bars are all there is of these things: the kit would leave them out at level 1, and they would come back at level 2."""
+    if k.lod == 1:
+        k.min = 0.015
+
+
 def rod(k, a, b, r, n=8):
     k.tube([a, b], r, n)
 
@@ -39,6 +45,7 @@ def board(k, w, d, h, x, y, z):
 
 def swing(k):
     paints(k)
+    keep_thin(k)
     top = 2.30
     if k.lod == 2:
         with k.use("post"):
@@ -354,6 +361,7 @@ def net_pyramid(k):
     """Mast with a net of ropes over a square with cut corners, a second net inside, and the short frame on the ground."""
     paints(k)
     k.material("net", "#8d3f39", rough=0.9, pattern="lattice", size=(0.55, 0.42), line=0.024)
+    keep_thin(k)
     H, R, n = 4.0, 2.5, 8
     ang = [2 * math.pi * (i + 0.5) / n for i in range(n)]
     if k.lod == 2:
@@ -513,6 +521,7 @@ def fitness(k):
     k.material("bar", "#a7aaab", rough=0.35, metal=0.8, vary=0.05)
     k.material("clamp", "#b99236", rough=0.5, vary=0.05)
     k.material("wood", "#7d6248", rough=0.85, pattern="planks", size=(1.6, 0.12), vary=0.12)
+    keep_thin(k)
     posts = [(-2.95, -1.0, 2.60), (-2.95, 1.0, 2.60), (-0.75, -1.0, 2.60), (-0.75, 1.0, 2.60), (0.85, -1.0, 2.30), (0.85, 1.0, 2.30)]
     with k.use("post"):
         for x, y, h in posts:

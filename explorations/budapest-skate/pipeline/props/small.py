@@ -576,7 +576,7 @@ def wheel(k, y, r, half=0.018, n=20):
 
 
 def cycle_materials(k):
-    k.material("frame", "#c8c8c8", rough=0.4, tint=True, vary=0.04)
+    k.material("frame", "#ffffff", rough=0.4, tint=True, vary=0.04)
     k.material("rubber", "#1c1c1c", rough=0.9)
     k.material("silver", "#aeb2b4", rough=0.35, metal=0.7)
     k.material("spokes", "#a9adb0", rough=0.4, metal=0.5, pattern="lattice", size=(0.12, 90.0), line=0.0055)
@@ -1457,7 +1457,7 @@ def phone_box(k):
 @prop("locker", info={"edges": [[[-1.28, -0.34, 2.14], [1.28, -0.34, 2.14], "ledge"], [[-1.28, 0.3, 2.14], [1.28, 0.3, 2.14], "ledge"]]})
 def locker(k):
     """Parcel lockers: doors and sides in the colour of the firm with aluminium joints, dark foot, pale roof edge, a screen in one column."""
-    k.material("door", "#a8a8a8", rough=0.45, tint=True, vary=0.05)
+    k.material("door", "#ffffff", rough=0.45, tint=True, vary=0.05)
     k.material("joint", "#a3a7a8", rough=0.45, metal=0.3, vary=0.05)
     k.material("foot", "#3a4044", rough=0.6, vary=0.06)
     k.material("roof", "#a9adae", rough=0.5, metal=0.3, vary=0.08)
@@ -1512,7 +1512,7 @@ def locker(k):
 @prop("container_dome")
 def container_dome(k):
     """Collection container for glass, plastic or paper: plastic box with a round head, ribs below, a round hole under a hood on both sides."""
-    k.material("shell", "#c4c4c4", rough=0.55, tint=True, vary=0.08)
+    k.material("shell", "#ffffff", rough=0.55, tint=True, vary=0.08)
     k.material("dark", "#101112", rough=0.9)
     k.material("white", "#d9d9d2", rough=0.6, vary=0.1)
     k.material("black", "#2a2c2d", rough=0.8)

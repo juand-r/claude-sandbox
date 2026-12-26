@@ -14,6 +14,7 @@ import numpy as np
 import shapely
 
 import common
+from strips import Strips
 
 BUILD = Path(os.environ.get("BUDAPEST_BUILD", common.BUILD))
 PACK = BUILD / "pack"
@@ -49,45 +50,8 @@ def landmark_ground(what):
     return out
 
 
-class Strips:
-    """Ways beside and under bridges with their own exact heights, because the 8 m grid cannot show the step between an embankment and the street below it.
-    BUILD/terrain_strips.pkl: list of {"line": [k, 2] east and north, "z": [k], "half": half width of the way, "id", "what"}."""
-
-    def __init__(self, path, slope):
-        with open(path, "rb") as f:
-            s = [x for x in pickle.load(f) if len(x["line"]) > 1]
-        cat = lambda f: np.concatenate([f(x) for x in s])
-        self.a, self.b = cat(lambda x: x["line"][:-1]), cat(lambda x: x["line"][1:])
-        self.za, self.zb = cat(lambda x: np.asarray(x["z"], float)[:-1]), cat(lambda x: np.asarray(x["z"], float)[1:])
-        self.half = cat(lambda x: np.full(len(x["line"]) - 1, float(x["half"])))
-        self.first, self.last = cat(lambda x: np.arange(len(x["line"]) - 1) == 0), cat(lambda x: np.arange(len(x["line"]) - 1) == len(x["line"]) - 2)
-        self.slope, self.reach = slope, float(self.half.max() + slope)
-        self.tree = shapely.STRtree(shapely.linestrings(np.stack([self.a, self.b], 1)))
-
-    def apply(self, e, n, h):
-        """Changes the heights h (flat array) of the points near a strip."""
-        p, k = self.tree.query(shapely.points(e, n), predicate="dwithin", distance=self.reach)
-        if not len(p):
-            return
-        q, a, d = np.column_stack([e[p], n[p]]), self.a[k], self.b[k] - self.a[k]
-        length = np.maximum(np.hypot(*d.T), 1e-6)
-        along = ((q - a) * d).sum(1) / length                       # metres from the start of the piece
-        t = np.clip(along / length, 0, 1)
-        off = np.hypot(*(q - a - d * t[:, None]).T)
-        over = np.maximum(np.where(self.first[k], -along, 0), np.where(self.last[k], along - length, 0))             # past the end of the strip: it stops there, without a round head
-        off = np.where(over > 0, np.maximum(off, self.half[k] + over), off)
-        w = np.clip(1 - (off - self.half[k]) / self.slope, 0, 1)
-        order = np.lexsort((-off, w))                              # the strongest is written last, among equals the nearest
-        best = np.full(len(e), -1)
-        best[p[order]] = order
-        i = np.flatnonzero(best >= 0)
-        b = best[i]
-        z = self.za[k[b]] * (1 - t[b]) + self.zb[k[b]] * t[b]
-        h[i] += (z - h[i]) * w[b]
-
-
 class Terrain:
-    """Bilinear height of the bare ground, metres above sea level, with exact ways at bridges (Strips) and the levelled places of the landmarks (pads)."""
+    """Bilinear height of the bare ground, metres above sea level, with the exact heights of the streets (strips.py) and the levelled places of the landmarks (pads)."""
     E0, N0, STEP = -11264.0, -10240.0, 8.0
     SLOPE = 3.0                                                    # metres in which the ground beside a pad or a strip returns to the terrain
 

@@ -134,6 +134,11 @@ def skin(k, t, body):
             if lod == 0:
                 sh.paint("rubber", disc(c, t.wheel, t.wheel + 0.105, 22))
             sh.hole(disc(c, t.wheel, t.wheel + 0.075, 22 if lod == 0 else 8))
+    for side in (DOOR, LEFT):                                        # the skin ends where the bellows begin
+        if not first:
+            sh.hole(sh.side(side, -3.0, body["bellows"], 0.0, 9.0))
+        if not last:
+            sh.hole(sh.side(side, L - body["bellows"], L + 3.0, 0.0, 9.0))
     sh.build(k)
     return sh, displays
 
@@ -356,11 +361,11 @@ def build_body(name, t, body):
         sh, displays = skin(k, t, body)
         if k.lod == 0:
             body["info"].update(about(t, body, sh, displays))
-        S, _ = sh.cuts()
+        between = box(-9, -9 if body["first"] else body["bellows"], 9, L + 9 if body["last"] else L - body["bellows"])      # roof and floor end there too
         with k.use("roof" if p.get("roof") else "paint"):
-            k.flat(Polygon(sh.ring(t.top)).buffer(0), t.top)
+            k.flat(Polygon(sh.ring(t.top)).buffer(0).intersection(between), t.top)
         with k.use("under"):
-            k.flat(Polygon(sh.ring(t.z0)).buffer(0), t.z0 + 0.01, up=False)
+            k.flat(Polygon(sh.ring(t.z0)).buffer(0).intersection(between), t.z0 + 0.01, up=False)
         for i, wy in enumerate(body["wheels"]):
             rear = not (body["first"] and i == 0)
             for s in (-1, 1):
@@ -369,9 +374,9 @@ def build_body(name, t, body):
                 parts.wheel(k, x, wy, t.wheel, 0.3, rear)
         roof_things(k, t, body)
         if not body["first"]:
-            parts.bellows(k, 0.0, body["bellows"], W / 2 - 0.07, 0.42, t.top - 0.05, 5, pivot=0.0)
+            parts.bellows(k, 0.0, body["bellows"] + 0.08, W / 2 - 0.07, 0.42, t.top - 0.05, 5, pivot=0.0)
         if not body["last"]:
-            parts.bellows(k, L - body["bellows"], L, W / 2 - 0.07, 0.42, t.top - 0.05, 5)
+            parts.bellows(k, L - body["bellows"] - 0.08, L, W / 2 - 0.07, 0.42, t.top - 0.05, 5)
         if body["first"]:
             NOSES[t.nose].extras(k, sh, t)
         if k.lod == 0:

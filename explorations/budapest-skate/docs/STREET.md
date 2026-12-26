@@ -45,7 +45,7 @@ model of the kit, exported with `export(name, build, group="props")` into `web/d
 `pipeline/props/samples.py` shows three simple ones.
 
 - Frame: metres, z up, origin on the ground in the middle of the foot, the front (what the direction in the table of kinds speaks of) looks to -y.
-- `tint=True` in `material` lets the colour of the copy through (paint of cars, glass of lamps). The model's own colour of such a material should be white or a light grey.
+- `tint=True` in `material` lets the colour of the copy through (paint of cars, glass of lamps). The model's own colour of such a material should be white or a light grey. In the city the copy gives that part its paint: TINTS of prop_kinds.py, colours in sRGB as seen on a white part; the glow of lamps takes it too. Whoever draws models with g.models gives tints linear, 128 = unchanged, 255 = twice as bright.
 - `kind="light"` glows at night (`lit` 1 = as bright as a lit window times four; a lamp head 1.0 to 2.0). Lamps give light by themselves, from world/lamps.js.
 - Triangles: a small thing (bin, bollard, sign) 100 to 700 at level 0; a rich one (candelabra, kiosk, statue, climbing tower) up to 4,000; a car up to 5,000. Level 1 about a fifth
   of it, level 2 at most 30, a car 150. A level 2 of small things needs its own simple shape: `if k.lod == 2: ...`.

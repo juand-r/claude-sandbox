@@ -47,7 +47,7 @@ def livery(k, b, windows):
 
 def inside(k, b, y0, y1, people):
     seats = [(s * 0.86, y, yaw, True) for y, yaw in ((4.6, 180), (5.6, 180), (6.6, 180), (7.5, 180), (10.1, 0), (11.1, 0), (12.1, 0), (13.0, 0)) for s in (1, -1)]
-    R.furnish(k, b, y0, y1, FLOOR, CEIL, seats, [(s * 0.5, y) for y in (2.5, 4.0, 8.05, 9.5, 13.57, 15.03) for s in (1, -1)], hw=1.36, lift=0.0, bands=[("grey", 1.0, 1.2), ("inside", 1.2, CEIL)], lights=(0.55,), step=2.4, power=3.4)
+    R.furnish(k, b, y0, y1, FLOOR, CEIL, seats, [(s * 0.5, y) for y in (2.5, 4.0, 8.05, 9.5, 13.57, 15.03) for s in (1, -1)], hw=1.36, lift=0.0, bands=[("grey", 1.0, 1.2), ("inside", 1.2, CEIL)], lights=(0.55,), step=2.4, power=14.0)
     R.crowd(k, FLOOR, people, 0.0)
 
 

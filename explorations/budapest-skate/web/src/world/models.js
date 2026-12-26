@@ -126,7 +126,7 @@ void main() {
     applyPattern(s, m, vUv, T, B, px);
     s.albedo = mix(s.albedo, s.albedo * vTint.rgb * 2.0, m.tint);
     s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, vLight.x + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
-    if (m.kind == 3) s.glow += m.c * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
+    if (m.kind == 3) s.glow += m.c * mix(vec3(1.0), vTint.rgb * 2.0, m.tint) * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
     if (m.kind == 2) { s.model = MODEL_GLASS; s.rough = m.rough; }
   }
 #ifdef MOVING
