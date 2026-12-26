@@ -55,6 +55,11 @@ Mat material(uint i) {
   Mat m; m.c = toLinear(vec3(mod(floor(a.x / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c2 = toLinear(vec3(mod(floor(a.y / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c3 = toLinear(vec3(mod(floor(a.z / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0);
   m.rough = a.w; m.metal = b.x; m.vary = b.y; m.line = b.z; m.strength = b.w; m.size = c.xy; m.pattern = int(c.z); m.kind = int(c.w); m.texScale = d.x; m.tint = d.y; m.lit = d.z; m.cold = floor(d.w); m.clean = fract(d.w); return m;
 }
+// Share of the sky for the light pass.  The kit bakes the light that a corner gets from all directions over its face, and there the ground counts as GROUND_SHINE of the sky (bakePoint() in
+// pipeline/kit/meshtool.cpp): a wall in the open comes with 0.66, a ceiling in the open with 0.32.  The light pass knows by itself that a wall sees only half of the sky, and it adds the light of the
+// ground; it wants to know what is left of that.  So the baked number is divided by what the same face would have in the open.
+#define GROUND_SHINE 0.32
+float openness(float baked, float up) { return min(baked / (0.5 * (1.0 + up) + 0.5 * GROUND_SHINE * (1.0 - up)), 1.0); }
 // Blocks in running bond. -> (tone of the block, joint 0..1, slope across the joint in u and v)
 vec4 blocks(vec2 uv, vec2 size, float shift, float line, float px) {
   float row = floor(uv.y / size.y), u = uv.x / size.x + shift * row; vec2 id = vec2(floor(u), row), f = vec2(fract(u), fract(uv.y / size.y)) * size, d = min(f, size - f);
@@ -140,7 +145,7 @@ in vec4 vNow, vWas; layout(location = 4) out vec2 g4;
 void main() {
   Mat m = material(vMat); Surface s = surface();
   vec3 N = normalize(vN), T = normalize(vT - N * dot(vT, N)), B = cross(N, T); vec2 dx = dFdx(vUv), dy = dFdy(vUv); float px = max(length(dx), length(dy));
-  s.normal = N; s.sky = vLight.x;
+  s.normal = N; s.sky = openness(vLight.x, N.y);
   if (m.pattern == 12) {                                           // lattice: holes between bars, seen from far away as a veil
     vec2 f = abs(fract(vUv / m.size) - 0.5) * m.size; float w = m.line * 0.5, solid = min(f.x, f.y) < w ? 1.0 : 0.0, share = saturate(m.line / m.size.x + m.line / m.size.y);
     if (mix(solid, step(ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), share), saturate(px / m.size.x * 2.0)) < 0.5) discard;
