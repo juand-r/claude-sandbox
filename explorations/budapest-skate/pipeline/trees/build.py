@@ -28,6 +28,7 @@ LEAVES = list(twigs.KINDS) + ["pine", "spruce", "thuja"]
 LAYERS = [("leaf", k) for k in LEAVES] + [("bare", k) for k in BARE] + [("bark", k) for k in S.BARKS]
 CACHE = common.BUILD / "trees_cache"
 FAR_LOAD = {"twigs": 8, "hanging": 15, "hedge": 7}                 # most near cards that one far card replaces
+TIGHT = 0.90                                                       # size of the far cards of a crown in masses: at full size they close the room between the masses, at 0.84 the crown of the light mesh is a tenth smaller than the near one
 QUALITY = {"r": 65, "n": 50, "a": 55}
 
 
@@ -60,7 +61,7 @@ def model(job):
         else:
             near = mesh.twig_cards(wood, crown, rnd, kind, count, size, **{k: v for k, v in opt.items() if k in ("droop", "side")})
         light = mesh.shade(near, wood, crown)
-        far, load = mesh.far_cards(near, wood, rnd, FAR_LOAD[way], hanging=way == "hanging")
+        far, load = mesh.far_cards(near, wood, rnd, FAR_LOAD[way], spread=TIGHT if habit.masses else 1.0, hanging=way == "hanging")
         carries = np.zeros(len(wood.pos), bool)                    # wood of the light level: only what leads to a far card
         carries[far.node] = True
         for i in range(len(wood.pos) - 1, 0, -1):

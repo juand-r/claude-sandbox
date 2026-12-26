@@ -41,7 +41,7 @@ export class Street {
     const raw = unpack(path.join(cityDir(), `r_${rx}_${rn}.bin`)); if (!raw.arrays.trp || !r.solid.ground) return;
     const { rec, tiles } = placeTrees(raw.arrays, { vb: r.solid.ground.vb, ib: r.solid.ground.ib }, raw.meta), list = [];
     for (let o = 0; o < rec.length; o += 4) {                      // as Trees.take
-      const c = this.models.choose(rec[o + 2] & 255, (rec[o + 1] >>> 16 & 255) * HEIGHT, (rec[o + 1] >>> 24) * RADIUS); rec[o + 2] = rec[o + 2] & ~0xff00 | c.set << 8; rec[o + 1] = rec[o + 1] & 0xffffff | Math.min(255, Math.max(1, Math.round(c.radius / RADIUS))) << 24;
+      const c = this.models.choose(rec[o + 2] & 255, (rec[o + 1] >>> 16 & 255) * HEIGHT, (rec[o + 1] >>> 24) * RADIUS, rec[o + 2] >>> 24); rec[o + 2] = rec[o + 2] & ~0xff00 | c.set << 8; rec[o + 1] = rec[o + 1] & 0xffffff | Math.min(255, Math.max(1, Math.round(c.radius / RADIUS))) << 24;
     }
     tiles.forEach(([first, count], t) => { if (count) list.push({ first, count, x: r.center[0] - 512 + t % 8 * 128, z: r.center[1] - 512 + Math.floor(t / 8) * 128 }); });
     this.fields.set(key, { rec, tiles: list });

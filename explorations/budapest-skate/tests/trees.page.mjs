@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { open } from '../tools/shot.mjs';
 
 const STEP = 255 / 14 + 1.5;                                       // largest error of a block whose values reach from 0 to 255: half of a seventh, and rounding
-const MEAN = 4, SMALL = 32, MEAN_SMALL = 9;                        // a large picture is mostly 0 and 255, which a block keeps exactly; one of a few blocks is all grey: half a step of 36, half of that on average
+// A sheet holds 4 views side by side: at 32 texels a tree is 8 wide, two blocks, and most of them are grey (mean error 3.2 to 4.1, at 64 texels 2.2 to 2.9).
+const MEAN = 4, SMALL = 64, MEAN_SMALL = 9;                        // a large picture is mostly 0 and 255, which a block keeps exactly; one of a few blocks is all grey: half a step of 36, half of that on average
 const g = await open({ size: '320x180', tier: 'low', quiet: true });
 try {
   const got = await g.page.evaluate(async () => {

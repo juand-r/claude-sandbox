@@ -39,6 +39,9 @@ class Habit:
     tip: float = 0.0050                                            # radius of the finest wood that has geometry, metres
     lean: float = 0.03
     rough: float = 0.14                                            # irregular outline
+    masses: int = 0                                                # leaves stand in this many big masses at the ends of the boughs, with room between them; 0: they fill the outline evenly (conifers, clipped crowns)
+    mass_size: float = 0.40                                        # radius of a mass, share of the crown radius
+    uneven: float = 0.0                                            # how much the boughs differ in length and stand in unequal steps around the trunk, 0..1
     stems: int = 1
 
 
@@ -97,6 +100,59 @@ def _limb(rnd, start, angle, turn, length, bend, wobble, step):
     return out, a, t
 
 
+LONGEST = 0.85                                                     # a limb goes this share of the way to the outline at most: its leaves reach further
+LOW = 0.10                                                         # boughs hang this far below the crown base, share of the height of the crown
+
+
+def _lumps_even(h, rnd, crown, axis):
+    """Middles of the clumps of leaves near the rim of the crown, spread evenly: a closed crown."""
+    lumps = []
+    for _ in range(4000):
+        if len(lumps) >= h.lumps:
+            break
+        y = rnd.uniform(crown.y0, crown.y1)
+        b = rnd.uniform(0, 6.28)
+        u = np.array([[np.cos(b), np.sin(b)]])
+        lim = crown.limit(u, np.array([y]))[0]
+        r = lim * rnd.uniform(0.62, 0.93)
+        if rnd.random() * h.radius > lim + 0.15 * h.radius:
+            continue
+        c = axis(np.array([y]))[0] + u[0] * r
+        c = np.array([c[0], y, c[1]])
+        gap = 1.25 * h.lump_size * h.radius
+        if all(np.linalg.norm(c - q) > gap for q in lumps) or rnd.random() < 0.02:
+            lumps.append(c)
+    return np.array(lumps)
+
+
+def _lumps_in_masses(h, rnd, crown, axis, ends, tops):
+    """Clumps joined into big masses, around the ends of the boughs and of the trunk and at places on the rim: far enough from each other that one sees the sky and the wood between them."""
+    size = h.mass_size * h.radius
+    y = rnd.uniform(crown.y0 + 0.3 * size, crown.y1 - 0.6 * size, 60)
+    b = rnd.uniform(0, 6.28, 60)
+    u = np.column_stack([np.cos(b), np.sin(b)])
+    rim = axis(y) + u * (crown.limit(u, y) * rnd.uniform(0.55, 0.85, 60))[:, None]
+    places = np.concatenate([ends, np.column_stack([rim[:, 0], y, rim[:, 1]])])
+    liked = np.where(np.arange(len(places)) < len(ends), 1.35, 1.0)                      # where a bough ends there are leaves
+    spots = [t - UP * 0.35 * size for t in tops]
+    while len(spots) < h.masses:                                   # the next one stands where the most room is
+        d = np.min([np.linalg.norm((places - q) * (1, 1.15, 1), axis=1) for q in spots], axis=0)
+        spots.append(places[int(np.argmax(d * liked * rnd.uniform(0.75, 1.25, len(places))))])
+    lumps, each = [], max(2, round(h.lumps / len(spots)))
+    for c in spots:
+        s = size * rnd.uniform(0.65, 1.30)
+        c = np.array([c[0], min(c[1], crown.y1 - 0.85 * s), c[2]])
+        mine = [c]
+        for _ in range(200):
+            if len(mine) >= each:
+                break
+            q = c + _unit(rnd.normal(size=3)) * s * rnd.uniform(0.45, 0.85) * np.array([1.15, 0.75, 1.15])
+            if all(np.linalg.norm(q - p) > 0.9 * h.lump_size * h.radius for p in mine) or rnd.random() < 0.05:
+                mine.append(q)
+        lumps += mine
+    return np.array(lumps)
+
+
 def grow(h, seed):
     rnd = np.random.default_rng(seed)
     crown = Crown(h, rnd)
@@ -136,6 +192,8 @@ def grow(h, seed):
         trunk_id.append(list(range(first, len(pos))))
     # main limbs
     golden = 2.399963
+    ends = []                                                      # tips of the limbs: here the masses of leaves stand
+    heavy = rnd.uniform(0, 6.28)                                   # the side that got more light
     for i in range(h.limbs):
         ids = trunk_id[i % h.stems]
         f = i / max(h.limbs - 1, 1)
@@ -143,13 +201,14 @@ def grow(h, seed):
         y = y_lo + (y_hi - y_lo) * f ** (0.9 if h.leader > 0.7 else 1.3)
         k = ids[int(np.argmin([abs(pos[j][1] - y) for j in ids]))]
         ang = h.limb_angle + (h.limb_angle_top - h.limb_angle) * f + rnd.normal(0, 0.08)
-        turn = a0 + golden * i + rnd.normal(0, 0.25)
+        turn = a0 + golden * i + rnd.normal(0, 0.25 + 0.25 * h.uneven)
         # how far the outline is in this direction
         d = np.array([np.sin(ang - h.limb_bend * 0.5) * np.cos(turn), np.cos(ang - h.limb_bend * 0.5), np.sin(ang - h.limb_bend * 0.5) * np.sin(turn)])
         far = np.linspace(0.05, 2.2, 60)[:, None] * h.radius
         ins = crown.inside(pos[k] + d * far, axis)
         reach = far[ins < 1.0].max() if (ins < 1.0).any() else h.radius * 0.5
-        length = max(reach * h.limb_length * rnd.uniform(0.85, 1.12), step * 3)
+        share = rnd.uniform(0.85 - 0.30 * h.uneven, 1.12 + 0.13 * h.uneven) * (1 + 0.18 * h.uneven * np.cos(turn - heavy))
+        length = max(reach * min(h.limb_length * share, LONGEST), step * 3)
         pts, a, t = _limb(rnd, pos[k], ang, turn, length * (0.55 if h.forks > 1 else 1), h.limb_bend * 0.6, h.wobble, step)
         end = chain(pts, k)
         if h.forks > 1:
@@ -157,27 +216,13 @@ def grow(h, seed):
                 e = (q - (h.forks - 1) / 2) * rnd.uniform(0.75, 1.05)
                 lift = rnd.normal(0, 0.18)
                 more, _, _ = _limb(rnd, pos[end], a + lift + 0.10, t + e, length * 0.45 * rnd.uniform(0.8, 1.15), h.limb_bend * 0.5, h.wobble, step)
-                chain(more, end)
-    # points that pull: clumps near the rim of the crown and a thin even share
-    lumps = []
-    for _ in range(4000):
-        if len(lumps) >= h.lumps:
-            break
-        y = rnd.uniform(crown.y0, crown.y1)
-        b = rnd.uniform(0, 6.28)
-        u = np.array([[np.cos(b), np.sin(b)]])
-        lim = crown.limit(u, np.array([y]))[0]
-        r = lim * rnd.uniform(0.62, 0.93)
-        if rnd.random() * h.radius > lim + 0.15 * h.radius:
-            continue
-        c = axis(np.array([y]))[0] + u[0] * r
-        c = np.array([c[0], y, c[1]])
-        gap = 1.25 * h.lump_size * h.radius
-        if all(np.linalg.norm(c - q) > gap for q in lumps) or rnd.random() < 0.02:
-            lumps.append(c)
-    lumps = np.array(lumps)
-    size = h.lump_size * h.radius * rnd.uniform(0.75, 1.25, len(lumps))
+                ends.append(pos[chain(more, end)])
+        else:
+            ends.append(pos[end])
     pos, parent = np.array(pos), np.array(parent)
+    lumps = _lumps_in_masses(h, rnd, crown, axis, np.array(ends), pos[[t[-1] for t in trunk_id]]) if h.masses else _lumps_even(h, rnd, crown, axis)
+    size = h.lump_size * h.radius * rnd.uniform(0.75, 1.25, len(lumps))
+    even = 0.0 if h.masses else 0.14                               # points strewn anywhere in the crown: they would fill the room between the masses
     for count, piece in h.rounds:
         pts, m = [], count
         while sum(map(len, pts)) < count:
@@ -186,9 +231,12 @@ def grow(h, seed):
             q = lumps[i] + _unit(q) * (rnd.random(m) ** (1 / 2.2) * size[i])[:, None] * np.array([1.12, 0.80, 1.12])
             e = np.column_stack([rnd.uniform(-1.15, 1.15, m) * h.radius, rnd.uniform(crown.y0, crown.y1, m), rnd.uniform(-1.15, 1.15, m) * h.radius])
             e[:, [0, 2]] += axis(e[:, 1])
-            q = np.where((rnd.random(m) < 0.86)[:, None], q, e)
+            q = np.where((rnd.random(m) >= even)[:, None], q, e)
             s = crown.inside(q, axis)
-            keep = (s < 1.02) & ((s > h.hollow) | (rnd.random(m) < 0.25) | (q[:, 1] > crown.y1 - 0.25 * h.radius))
+            if h.masses:
+                keep = (q[:, 1] < crown.y1) & (q[:, 1] > crown.y0 - LOW * (crown.y1 - crown.y0))
+            else:
+                keep = (s < 1.02) & ((s > h.hollow) | (rnd.random(m) < 0.25) | (q[:, 1] > crown.y1 - 0.25 * h.radius))
             pts.append(q[keep])
         pos, parent = _colonize(h, rnd, pos, parent, np.concatenate(pts)[:count], piece * h.radius)
     w = Wood(pos, parent)

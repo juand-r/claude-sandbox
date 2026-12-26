@@ -14,6 +14,8 @@ import leaves as L
 CELL, SCALE = 256, 4
 N = CELL * SCALE
 FAR = 2.4                                                          # a far cell shows a piece this many times larger
+TINT, DEEP = 0.99, 0.38                                            # brightness of the near cells that a far cell is painted with, and how much the upper ones are brighter than the lower ones.  In the mean a far
+                                                                   # cell must be as bright as the near ones (tests/test_tree_shapes.py), or a tree gets darker where the light mesh takes over
 WOOD_MAX, LEAF_MIN = 0.2, 0.3
 
 # leaf kind: (length of a leaf, side of a cell in metres, style of the twig, leaves for each metre of shoot, bunched at the tips 0..1)
@@ -224,7 +226,7 @@ def far(stamp, wood_only, style, seed, count=15):
             if side_ < tip[0] < 1 - side_ and tip[1] < 0.985:
                 break
             k *= 0.88
-        c.stamp(img, e, a + rnd.normal(0, 0.2), k, (rnd.normal(0, 0.35), rnd.uniform(0, 0.7)), 0.72 + 0.34 * j / len(places), 0.22, wood)
+        c.stamp(img, e, a + rnd.normal(0, 0.2), k, (rnd.normal(0, 0.35), rnd.uniform(0, 0.7)), TINT + DEEP * (j / len(places) - 0.5), 0.22, wood)
     return c
 
 
@@ -293,5 +295,5 @@ def far_hanging(stamp, seed):
         x = 0.21 + 0.145 * col
         for row in range(3 if col % 2 else 2):
             img, wood = stamp[rnd.integers(len(stamp))]
-            c.stamp(img, (x + rnd.normal(0, 0.02), 0.01 + row * 0.27 + rnd.uniform(0, 0.05)), rnd.normal(0, 0.05), k * rnd.uniform(0.85, 0.98), (rnd.normal(0, 0.3), 0.0), 0.75 + 0.3 * rnd.random(), 0.15, wood)
+            c.stamp(img, (x + rnd.normal(0, 0.02), 0.01 + row * 0.27 + rnd.uniform(0, 0.05)), rnd.normal(0, 0.05), k * rnd.uniform(0.85, 0.98), (rnd.normal(0, 0.3), 0.0), 1.03 + DEEP * (rnd.random() - 0.5), 0.15, wood)
     return c

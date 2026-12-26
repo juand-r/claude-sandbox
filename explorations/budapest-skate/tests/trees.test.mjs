@@ -140,3 +140,14 @@ test('texture blocks give the picture back', () => {
   }
   for (const [x, y] of [[a, back[0]], [b, back[1]]]) for (let i = 0; i < n * n; i++) assert.ok(Math.abs(x[i] - y[i]) <= 8, `${x[i]} became ${y[i]}`);
 });
+
+test('a tree gets a shape of its height, neighbours get different ones, and no crown becomes a flat ball', async () => {
+  globalThis.WebGL2RenderingContext ??= {}; const { TreeModels, crownWidth, option } = await import('../web/src/world/tree_models.js'), m = new TreeModels({});
+  const options = [[7, 2.5], [6.5, 2.5], [6.5, 1.55], [13, 4.6], [14, 4.2], [18, 6.6]].map(([height, radius], set) => option(set, height, radius)); m.looks = { 5: { options }, [HEDGE]: { options: [option(9, 1.5, 1)] } };
+  const sets = (h, w) => new Set(Array.from({ length: 256 }, (_, lot) => m.choose(5, h, w, lot).set));
+  assert.deepEqual([...sets(6, 2)].sort(), [0, 1, 2]); assert.deepEqual([...sets(13.5, 5)].sort(), [3, 4, 5]); assert.deepEqual([...sets(30, 9)], [5]);
+  assert.deepEqual([...sets(6, 3.4)].sort(), [0, 1], 'a slim shape stands for a wide crown');
+  for (const w of [1.5, 2.2, 3, 4, 9]) for (let lot = 0; lot < 8; lot++) { const c = m.choose(5, 6, w, lot), o = options[c.set]; assert.ok(c.radius <= 1.2 * 6 / o.height * o.radius + 1e-9); assert.ok(w > 6 / o.height * o.radius || c.radius <= Math.max(w, 0.62 * 6 / o.height * o.radius) + 1e-9, 'a crown that was cut back beside a wall must not grow again'); }
+  let last = 0; for (let w = 0.3; w < 3; w += 0.05) { assert.ok(crownWidth(w) >= last); last = crownWidth(w); }
+  assert.equal(m.choose(HEDGE, 1.5, 1.4, 3).radius, 1.4);                                                                 // the length of a piece of hedge is not a guess
+});
