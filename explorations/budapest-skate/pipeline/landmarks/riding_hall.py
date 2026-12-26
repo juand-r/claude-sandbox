@@ -1,12 +1,12 @@
 """Royal Riding Hall, Main Guard, Stoeckl stairs and the yard between them (Alajos Hauszmann, 1901-1904; rebuilt 2019-2021).
 
-Frame: origin and direction of the riding hall (front to the yard), z = 0 at 136.6 m above the sea, the yard in front of the hall.
+Frame: origin and direction of the riding hall (front to the yard), z = 0 at 135.2 m above the sea, the yard in front of the hall (terrain of 26 December 2026; Lovarda utca lies at 135.2 to 135.3 m).
 
 From the map: footprints of the hall (61.8 x 20.4 m) and of the Main Guard, lines of the stairs and of the walls.
 Measured in photographs (scale from the 20.4 m of the hall): cornice 13.3 m, crown of the round gable 17.2 m, flat top of the roof 22.3 m, crest 23.2 m, small domes 19.3 m;
 Main Guard: plinth 1.9 m, cornice 11.6 m, railing 13.9 m, figures 15.6 m above the upper court.
-Height of the yard: photograph 07 looks from the upper court (151.0 m) over the hall; its cornice lies 2 to 4 m below the eye, so the yard in front of the hall is at about 136.6 m
-(the terrain model says 134.3 m).  The stairs climb 10 m (photographs 11 and 12, scale from a door of 2.4 m); the yard rises by 4.4 m from the hall to their foot.
+Height of the yard: photograph 07 looks from the upper court (151.0 m) over the hall; its cornice lies 2 to 4 m below the eye, which gives about 136.6 m for
+the yard; the terrain, used here, gives 4 m.  The stairs climb 10 m (photographs 11 and 12, scale from a door of 2.4 m); the yard rises by 5.8 m from the hall to their foot.
 Guessed: back sides, the number of steps (48 on the four flights and 6 below the niche).
 """
 import math
@@ -25,9 +25,10 @@ from shared_palace import column, common_materials, dense, frame, hood, lantern_
 
 E, N, FRONT = -169.25, -213.38, 129.6
 site = Site(E, N, FRONT)
-GROUND = 136.6
+GROUND = 135.2
 SHIFT = site.altitude() - GROUND
-COURT, FOOT = 14.4, 4.4                                              # upper court and foot of the stairs
+COURT = 151.0 - GROUND                                               # the courts of the palace lie at 151.0 m (buda_castle.py)
+FOOT = COURT - 10.0                                              # foot of the stairs
 
 
 def ground(x, y):
@@ -36,7 +37,7 @@ def ground(x, y):
 
 def yard(x, y):
     """Height of the paved yard: level at the hall, rising towards the stairs and the library."""
-    return FOOT * float(np.clip(((x - 8) * 0.5 - 31 - y) / 46.0, 0, 1))
+    return FOOT * float(np.clip(((x - 8) * 0.5 - 35 - y) / 43.0, 0, 1))
 
 
 def materials(k):

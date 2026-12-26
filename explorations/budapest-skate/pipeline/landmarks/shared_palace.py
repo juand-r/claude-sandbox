@@ -410,6 +410,30 @@ def publish(name, build, e, n, front, refine=(3.5, 24.0, 0.3, 1), rays=(64, 40, 
     return K.export(name, build, e, n, front, rays=rays, **kw)
 
 
+def graded(site, zero, inside, level, reach=9.0, tile=3.0, keep=(), least=0.05):
+    """Pads for export that lead the ground gently from a place of the model to the bare terrain round it, instead of the bank of 3 m that one pad has.
+
+    Inside the polygon the ground gets the height level(x, y); farther out it returns to the terrain over `reach` metres. The place is covered with small level tiles;
+    the ground step joins neighbours over 3 m, so tiles of 3 m give an even slope. zero: altitude of z = 0. keep: polygons that stay as they are (houses, other pads).
+    least: tiles that would change the terrain by less are left out."""
+    P, near = Polygon(inside), Polygon(inside).buffer(reach)
+    keep = shapely.union_all([Polygon(q) for q in keep]) if len(keep) else Polygon()
+    x0, y0, x1, y1 = near.bounds
+    out = []
+    for y in np.arange(y0, y1, tile):
+        for x in np.arange(x0, x1, tile):
+            cell = shapely.box(x, y, x + tile, y + tile)
+            c = cell.centroid
+            if not near.contains(c) or keep.contains(c):
+                continue
+            bare = float(site.ground(c.x, c.y)) + site.altitude() - zero
+            t = min(P.distance(c) / reach, 1.0)
+            z = bare + (level(c.x, c.y) - bare) * (1 - t * t * (3 - 2 * t))
+            if P.contains(c) or abs(z - bare) > least:
+                out.append(([(x, y), (x + tile, y), (x + tile, y + tile), (x, y + tile)], round(z, 3)))
+    return out
+
+
 def terrain(k, site, zero, box, cut=(), pads=(), step=2.0, mat="grass"):
     """The ground of the city as the ground step will lay it (with cut and pads), for previews only. zero: altitude of z = 0; box: x0, y0, x1, y1."""
     x0, y0, x1, y1 = box

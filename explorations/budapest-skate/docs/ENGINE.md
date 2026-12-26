@@ -222,7 +222,7 @@ together with the shader.
 ## The distance (`world/far.js`)
 
 `web/data/far/far.bin` (`pack_far.py`): every building of the area as one to six boxes with a flat, gabled or hipped roof (16 bytes each, read from a texture by the vertex shader, one multi-draw),
-the terrain on a 16 m grid and the hills around on a 240 m grid. `ground.webp` (16 m per pixel, all) and `g_<rx>_<rn>.webp` (4 m per pixel, one for each region, loaded within 4 km) hold the colour of the ground; alpha 0 is water,
+the terrain on a 16 m grid and the hills around on a 240 m grid. The boxes up to 10 m are in `small.bin`, which is loaded after the first picture (`FarSmall`). `ground.webp` (16 m per pixel, all) and `g_<rx>_<rn>.webp` (4 m per pixel, one for each region, loaded within 4 km) hold the colour of the ground; alpha 0 is water,
 above that the height of the tree canopy (`pack_albedo.py`; the colours of the classes stand in its table `ALBEDO`, and the near ground must agree with them on average).
 A region is drawn by `Far` as long as `g.city.regions.get(key)?.state !== 'ready'`. `g.far.heightAt(x, z)` knows the height of the ground everywhere.
 

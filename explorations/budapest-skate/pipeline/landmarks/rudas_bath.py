@@ -3,7 +3,8 @@ left and right, glazed entrance, and the round roof pool of 2012/14 at the south
 
 Outline and parts from the map (building w24256098 with its eight parts). Heights from photographs 03 (from across the river), 04 and 02, whose cameras were solved with the
 corners of the map: cornice of the front 6.7, top of its balustrade 7.6, gables 8.3, eaves of the hall 12.2, ridge 16.3, white house left 7.3 and 10.9, white house right
-4.8 and 10, entrance 4.5, low wing 0.9, dome top 4.8 (z = 0 is 105.5 m; by the laser data the street falls from 104.4 in the south to 102.8 in the north). Bays 4.55 m apart.
+4.8 and 10, entrance 4.5, low wing 0.9, dome top 4.8 (z = 0 is 105.5 m; the street falls from 104.3 in the south to 103.0 in the north).
+The pavement along the back lies at 104.9 to 105.2 m (terrain of 26 December). A level strip that was laid there for the old ground is gone. Bays 4.55 m apart.
 Guessed: the back towards Szent Gellert rakpart apart from photograph 13, depth of the side wings, size of the chimney.
 """
 import math
@@ -421,5 +422,4 @@ if __name__ == "__main__":
                (-78.6, -17.0), (-76.8, -18.4)]
     save_weight()
     export("rudas_bath", build, E, N, FRONT, GROUND, replaces=["r9096453", ROMKERT] + [f"w34505530{i}" for i in range(1, 9)], cut=[outline],
-           pads=[([(-37.8, 0.1), (-9.8, 5.7), (-10.8, 10.6), (-38.8, 5.0)], 1.1), ([(-58.4, -3.9), (-37.8, 0.1), (-38.6, 4.0), (-59.2, 0.0)], 0.6)],                 # way along the back, below the arched windows
            info={"name": "Rudas gyógyfürdő", "name_en": "Rudas Baths", "year": "1572", "architect": "Sokollu Mustafa Pasha (builder)"})

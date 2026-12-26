@@ -13,6 +13,9 @@ from shapely.geometry import Polygon
 
 from kit.kit import _earcut, _parts
 
+CHURCH_SQUARE = 166.7                                                # altitude of the square on the south and east side of the Matthias Church and of the courtyards of the
+#                                                                      Fisherman's Bastion. Terrain of 26 December 2026: 166.7 to 167.0 m there, 167.4 m before the west front
+
 
 # ---- shapes in the plane of a wall (x, z) ----
 def lancet(x, z, w, h, sharp=1.0, n=5):

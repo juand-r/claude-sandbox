@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import _earcut, export, rect  # noqa: E402
 from shared_5 import arched, bent, block, floor, frame, pieces, rail, round_wall, save_weight, segmental, wall  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 
 E, N, FRONT, GROUND = 469.76, -1209.21, 4.5, 219.9
 FOOT = -2.5                                             # lower edge of all walls, below the ground
@@ -503,16 +504,14 @@ def build(k):
         k.flood(x, y, 2.5, 70, aim=tuple(a / np.hypot(*a)))
 
 
-def strip(p, q, w, o=0.0):
-    """Ground along the outside of a wall from p to q (counter-clockwise), w metres wide."""
-    d = np.subtract(q, p) / np.hypot(*np.subtract(q, p)); n = np.array([d[1], -d[0]])
-    return [tuple(np.array(a) + n * b) for a, b in ((p, o), (p, o + w), (q, o + w), (q, o))]
-
-
 if __name__ == "__main__":
-    walls = [(strip(SOUTH[9][:2], SOUTH[10][:2], 6), 2.6), (strip(SOUTH[10][:2], SOUTH[11][:2], 7), 2.0), (strip(SOUTH[0][:2], SOUTH[1][:2], 6), 3.3), (strip(SOUTH[1][:2], SOUTH[2][:2], 4), 2.9), (strip(SOUTH[2][:2], SOUTH[8][:2], 4), 2.7),
-             (strip((26.2, 26.3), (-5.5, 21.2), 7), 3.4), (strip((52.7, 20.0), (26.2, 26.3), 7), 3.3), (strip((82.9, 35.5), (60.8, 32.5), 4), 2.2), (strip((-97.2, 2.7), (-74.9, -11.3), 5), 2.6), (strip((-74.9, -11.3), (-42.3, -17.3), 5), 3.0),
-             (strip((-23.5, -19.8), (14.7, -20.9), 5), 3.8), ([(-95 + 20 * math.cos(t), 15.5 + 21.5 * math.sin(t)) for t in np.radians(np.arange(110, 236, 12))] + [(-95 + 27 * math.cos(t), 15.5 + 28 * math.sin(t)) for t in np.radians(np.arange(230, 106, -12))], 0.5)]
+    G = Ground(E, N, FRONT, GROUND)
+    # The terrain rises by up to 5 m under the fortress and beside it, because it was measured from the air. The ground at the foot of the walls is level (heights from photograph 02) and
+    # reaches out to the line where the slope has come down to it.
+    foot = [(SOUTH[9], SOUTH[10], 2.6), (SOUTH[10], SOUTH[11], 2.0), (SOUTH[0], SOUTH[1], 3.3), (SOUTH[1], SOUTH[2], 2.9), (SOUTH[2], SOUTH[8], 2.7), ((26.2, 26.3), (-5.5, 21.2), 3.4), ((52.7, 20.0), (26.2, 26.3), 3.3),
+            ((82.9, 35.5), (60.8, 32.5), 2.2), ((-97.2, 2.7), (-74.9, -11.3), 2.6), ((-74.9, -11.3), (-42.3, -17.3), 3.0), ((-23.5, -19.8), (14.7, -20.9), 3.8)]
+    walls = [(G.strip(p[:2], q[:2], z), z) for p, q, z in foot]
+    walls += [([(-95 + 20 * math.cos(t), 15.5 + 21.5 * math.sin(t)) for t in np.radians(np.arange(110, 236, 12))] + [(-95 + 27 * math.cos(t), 15.5 + 28 * math.sin(t)) for t in np.radians(np.arange(230, 106, -12))], 0.5)]
     save_weight()
     export("citadella", build, E, N, FRONT, GROUND, replaces=["mseb9219a4-49d6-4de5-82f1-b084bf229c4f", "r20421437", "w345057628", "w828709363", "w1497471344"],
            cut=[list(FORT.buffer(-0.4).exterior.coords)], pads=walls, info={"name": "Citadella", "name_en": "Citadella", "year": "1851-1854, 2026", "architect": "Emmanuel Zitta, Ferenc Kasselik"})

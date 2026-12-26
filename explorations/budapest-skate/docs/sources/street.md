@@ -137,6 +137,22 @@ ones, not those of a certain ship.
 - The panels are our own models. Their sizes and patterns are from general knowledge of Budapest streets, compared by eye with photographs already collected for the landmarks (`landmarks.md`): the steps at Váralja utca, the Habsburg steps, the quay at Jane Haining rakpart. No photograph is part of the game. A search for more photographs on Wikimedia Commons was refused (too many requests), so nothing was downloaded for this part.
 - Guessed: which garden has which fence, the colours, the height of fences without the tag `height`, side walls of steps, gates of drives, barriers on tram platforms. The rules are in `docs/LINES.md`.
 
+## Roofs (pipeline/props/attic.py, pipeline/pack_attic.py)
+
+All 22 models are built from numbers in `props/attic.py`; no pixel or data of others is in them. Photographs that served as a reference, all from Wikimedia Commons:
+
+| Subject | Files | What was taken from them |
+|---|---|---|
+| Long brick stack, the chimney sweep's way | Attilastrasse 2, Dach, Schornstein, Sirene, 2026 Tabán.jpg (Globetrotter19, CC BY-SA 4.0) | proportions of the stack, concrete slab, zinc foot, perforated steel way with a handrail on one side, bent posts |
+| Hatches, steel flues | Corvingasse 5, Schornsteine, 2026 Józsefváros.jpg (Globetrotter19, CC BY-SA 4.0) | rusty lids in a frame of zinc, small brick chimney, vent pipe |
+| Stacks with openings below the slab, lightning rods | Vörösmarty Platz 3, W, geschlossene Balkone, Schornsteine, 2021 Lipótváros.jpg (Globetrotter19, CC BY-SA 3.0) | side openings, rods |
+| Roofs of the inner city from above | the pictures of the Basilica in RAW/ref/landmarks/st_stephens_basilica (03.jpg, 12.jpg; authors in photos.json there) | how many stacks, their colours, rows of roof windows |
+
+Not from a photograph but from general knowledge: ventilation heads and lift houses of the blocks of flats, air conditioners, fans, dormers, dishes, aerials, masts of the telephone networks.
+
+Where these things stand is a guess: nobody has mapped them. `WANTS` in `pack_attic.py` says how many square metres of roof have one of each, by the style of the house; the places come from the surfaces of
+the roofs (ridges, fire walls, even slopes), and chance hangs on the id of the building. Dishes look south, because the satellites received in Hungary stand there.
+
 ## Lettering: signs of shops, street name plates, house numbers (pipeline/names_*.py, pack_names.py)
 
 Texts: arrays `shop`, `nameplate`, `address` and `stop` of `objects.pkl` (see `objects.md`), that is OpenStreetMap contributors, ODbL. No logo is copied. 49 known names get a ground and a letter colour like those that passers-by know, in one of our typefaces.
