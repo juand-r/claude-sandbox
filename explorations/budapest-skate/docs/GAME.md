@@ -224,6 +224,7 @@ key ended it.
     python game/respect.py      BUILD/game/respect.json
     python pack_game.py         checks all tasks and writes web/data/game/{districts,respect,missions}.json (160 kB)
     python pack_game.py --only v1 xi2     the same, but checks only these tasks
+    python pack_game.py --out DIR         writes there instead; needed in a git worktree, which reads the data of the main checkout and must not overwrite them
     python game/tasks.py --draw v1 --out DIR    draws a task on the map, to look at it
 
 The tasks are written in `game/tasks.py` with the small words of `game/author.py`. Places are named by map coordinates or by names in the map, and every way is a route
