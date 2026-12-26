@@ -49,6 +49,8 @@ Buses and trolleybuses (from `transit.pkl`): the city buses are blue, the trolle
 - Doors are on one side only, `door_side: -1`, which is x < 0.
 - `wheels`: `at` (middle of the outer face), `r`, `w`, `steer`, `model` (`bus_wheel_front` or `bus_wheel_rear`) and `scale`. Every body has fixed wheels already. The two wheel models are 1 % larger and hide them: put them there if the wheels are to turn. Their axle is x, the origin is the middle of the outer face, the outside is +x, so wheels at x < 0 are turned by 180 degrees.
 - The first body has `head` lamps, the last one `tail` lamps; there is no `lamps` in the list.
+- Level 0 has "BUDAPEST" in white under the windscreen and above the windows. Buses have number plates with invented letters (`NUMBERS` in `road_bus.py`; the Volvo of the older kind has a yellow plate, as in two photographs). Trolleybuses have no plate, as in all photographs that were looked at, but a white number at the front and the rear. All vehicles of one type show the same number.
+- The driver sits in the dark: the baked lamps begin 3.7 m behind the front.
 - The poles of the trolleybuses are part of the body and reach a wire at 5.6 m, straight behind the bus.
 - Between the bodies of an articulated bus the skin ends 0.62 m before the joint on either side. Two halves of a grey bellows fill the gap and stay closed up to at least 25 degrees (looked at).
 

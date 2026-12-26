@@ -44,9 +44,8 @@ def landmark_ground(what):
     """What the landmark models ask of the ground (docs/LANDMARK_KIT.md): "cut" -> [polygon], "pads" -> [(polygon, altitude)]."""
     out = []
     for f in sorted((common.DATA / "landmarks").glob("*.json")):
-        if f.stem != "index":
-            for x in json.loads(f.read_text()).get(what, []):
-                out.append(shapely.Polygon(x) if what == "cut" else (shapely.Polygon(x[0]), float(x[1])))
+        for x in json.loads(f.read_text()).get(what, []):
+            out.append(shapely.Polygon(x) if what == "cut" else (shapely.Polygon(x[0]), float(x[1])))
     return out
 
 
