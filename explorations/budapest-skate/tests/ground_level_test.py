@@ -66,6 +66,23 @@ def test_terrain_with_cells():
     assert np.allclose(h, [1.0, 0.5, 0, 0]), h
 
 
+def test_cells_come_back():
+    """What cells() cuts out of the grid of the city lies at the same place when packlib.Level reads it."""
+    add = np.zeros((64, 64), np.float32)
+    add[10, 16] = 1.0                                              # on the border between two cells of 8 m
+    cell, a = L.cells(add)
+    class Like:
+        E0, N0, STEP, h = P.Terrain.E0, P.Terrain.N0, P.Terrain.STEP, np.zeros((2560, 2688))
+    with tempfile.NamedTemporaryFile(suffix=".npz") as f:
+        np.savez(f, cell=cell, add=a)
+        f.flush()
+        level = P.Level(f.name, Like())
+    e0, n0 = L.LOW * P.REGION
+    h = np.zeros(4)
+    level.apply(e0 + np.array([32.0, 31, 33, 40]), n0 + np.array([20.0, 20, 20, 20]), h)
+    assert np.allclose(h, [1, 0.5, 0.5, 0]), h
+
+
 def test_bed_runs_out():
     bed = shapely.box(100, 100, 160, 103)
     part = {"poly": {"tram_paved": [bed]}, "attr": {"tram_paved": [("asphalt", kerbs.BED)]}, "rail": [{"line": np.array([[50.0, 101.5], [250, 101.5]])}]}
