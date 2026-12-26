@@ -20,13 +20,17 @@ test('copies in the picture are drawn from any place and in any direction, and m
     const from = [300 + rnd() * 400, 101 + rnd() * 90, -700 + rnd() * 400]; p.fill(from);
     const eye = from.map((x) => x + (rnd() - 0.5) * 6), yaw = rnd() * 7, pitch = (rnd() - 0.6) * 1.4, back = [-Math.cos(pitch) * Math.cos(yaw), -Math.sin(pitch), -Math.cos(pitch) * Math.sin(yaw)], right = [-Math.sin(yaw), 0, Math.cos(yaw)];
     const vp = mul(perspective(60 * Math.PI / 180, 16 / 9, 0.1, true), viewRotation(right, cross(back, right), back)), view = { planes: frustumPlanes(vp), origin: eye };
-    const lists = p.seen(view), has = new Set(); for (const [first, m] of lists) for (let i = first; i < first + m; i++) for (let c = 0; c < p.calls[2][i]; c++) has.add(p.data[i * 4] + c);
+    const lists = p.seen(view, p.groups), has = new Set(); for (const [first, m] of lists) for (let i = first; i < first + m; i++) for (let c = 0; c < p.calls[2][i]; c++) has.add(p.data[i * 4] + c);
     for (let c = 0; c < p.total; c++) {
-      const o = (8 * 1024 + c * 2) * 4, q = [0, 1, 2].map((j) => p.data[o + j] + p.origin[j] - eye[j]), inside = view.planes.every(([a, b, d, e]) => a * q[0] + b * q[1] + d * q[2] + e > -10); all++;
+      const o = (8 * 1024 + c * 2) * 4, q = [0, 1, 2].map((j) => p.data[o + j] + p.origin[j] - eye[j]), inside = view.planes.every(([a, b, d, e]) => a * q[0] + b * q[1] + d * q[2] + e > -0.9); all++;
       if (inside) { seen++; assert.ok(has.has(c), `copy ${c} is missing from ${eye}`); } if (has.has(c)) drawn++;
     }
     if (Math.abs(pitch) < 0.2) { level[0] += [...has].length; level[1] += p.total; }
   }
+  // a group behind houses is left out, and the box that is tested holds all of its copies
+  const all0 = { planes: [], origin: p.centre }, boxes = []; p.seen({ ...all0, hidden: (...b) => { boxes.push(b); return false; } }, p.groups); assert.ok(boxes.length > 20);
+  for (let c = 0; c < p.total; c++) { const o = (8 * 1024 + c * 2) * 4, q = [0, 1, 2].map((j) => p.data[o + j] + p.origin[j]); if (Math.hypot(q[0] - p.centre[0], q[2] - p.centre[2]) > 25) assert.ok(boxes.some((b) => q.every((v, j) => v >= b[j] && v <= b[j + 3])), `copy ${c} is in no box`); }
+  assert.ok(p.seen({ ...all0, hidden: () => true }, p.groups).length <= 1);
   // in pieces, over several frames: the same lists as at once, and the old ones stay until the end
   const at = [500, 120, -500]; p.fill(at); const once = p.data.slice(), calls = JSON.stringify(p.calls), step = p.sort([420, 120, -420]); step.next(); assert.equal(JSON.stringify(p.calls), calls); assert.deepEqual(p.centre, at);
   let pieces = 0; for (const q of [p.sort(at)]) while (!q.next().done) pieces++; assert.ok(pieces > 1); assert.equal(JSON.stringify(p.calls), calls); assert.deepEqual(p.data, once);

@@ -2,11 +2,12 @@
 import { clamp, DEG } from './math.js';
 
 // maxOutput: megapixels of the finished picture; scale: largest and smallest share of it that is really drawn (per side)
+// materials: texels per side of a surface; pieces: how many of the finest levels of the facade pictures are left out
 export const TIERS = {
-  low:    { maxOutput: 1.3, scale: [0.72, 0.42], shadowSize: 1024, citySize: 2048, shadowTaps: 4, ao: [1, 3], near: 90, mid: 1200, trees: 0.5, clouds: 0.5, reflections: 0, probe: 64, cars: 0.5, materials: 256, aniso: 2 },
-  medium: { maxOutput: 2.1, scale: [0.80, 0.50], shadowSize: 1536, citySize: 2048, shadowTaps: 6, ao: [1, 4], near: 130, mid: 1600, trees: 0.75, clouds: 0.75, reflections: 1, probe: 96, cars: 0.8, materials: 512, aniso: 4 },
-  high:   { maxOutput: 3.7, scale: [0.90, 0.55], shadowSize: 2048, citySize: 4096, shadowTaps: 8, ao: [2, 4], near: 170, mid: 2000, trees: 1, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, aniso: 8 },
-  ultra:  { maxOutput: 8.3, scale: [1.00, 0.67], shadowSize: 2048, citySize: 4096, shadowTaps: 12, ao: [2, 6], near: 240, mid: 2600, trees: 1.25, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, aniso: 16 },
+  low:    { maxOutput: 1.3, scale: [0.72, 0.42], shadowSize: 1024, citySize: 2048, shadowTaps: 4, ao: [1, 3], near: 90, mid: 1200, trees: 0.5, clouds: 0.5, reflections: 0, probe: 64, cars: 0.5, materials: 256, pieces: 1, aniso: 2 },
+  medium: { maxOutput: 2.1, scale: [0.80, 0.50], shadowSize: 1536, citySize: 2048, shadowTaps: 6, ao: [1, 4], near: 130, mid: 1600, trees: 0.75, clouds: 0.75, reflections: 1, probe: 96, cars: 0.8, materials: 512, pieces: 0, aniso: 4 },
+  high:   { maxOutput: 3.7, scale: [0.90, 0.55], shadowSize: 2048, citySize: 4096, shadowTaps: 8, ao: [2, 4], near: 170, mid: 2000, trees: 1, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, pieces: 0, aniso: 8 },
+  ultra:  { maxOutput: 8.3, scale: [1.00, 0.67], shadowSize: 2048, citySize: 4096, shadowTaps: 12, ao: [2, 6], near: 240, mid: 2600, trees: 1.25, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, pieces: 0, aniso: 16 },
 };
 
 // First guess from the name of the graphics chip; the controller corrects it afterwards.
@@ -22,22 +23,32 @@ export function guessTier(rendererName, cores = 4, touch = false) {
 
 // Watches how long frames take and moves the resolution in small steps.
 // It looks at the slower half of the last frames, so a single hitch (loading) does not change the picture.
+// Without a timer in the graphics card (Firefox, Safari) it only knows the time between frames, which is that of the screen as long as the card keeps up: whether more is possible can only be
+// tried.  A try that fails is taken back, and the next one waits four times as long; otherwise the picture would lose its frame rate and its sharpness again and again.
+const SLEPT = 250, WINDOW = { frames: 20, ms: 1000, least: 4 }, REST = { start: 500, change: 250 }, PATIENCE = { least: 4, most: 256 };      // ms; a window ends after so many frames or so much time; good windows before a try
 export class ResolutionControl {
-  constructor(tier, target = 60) { this.setTier(tier); this.target = target; this.times = []; this.hold = 30; this.fixed = 0; }
+  constructor(tier, target = 60) { this.setTier(tier); this.target = target; this.times = []; this.fixed = 0; }
   setTier(tier) { [this.best, this.least] = TIERS[tier].scale; this.limit(this.share); this.scale = this.max; }
   limit(share) { this.share = share; this.max = Math.min(this.best, share); this.min = Math.min(this.least, this.max); this.scale = clamp(this.scale, this.min, this.max); }
   frame(ms, gpuMs) {
     if (this.fixed) { this.scale = this.fixed; return; }
-    if (ms > 250) return;                                          // the tab was asleep
-    this.times.push(gpuMs ?? ms);
-    if (this.hold-- > 0 || this.times.length < 20) return;
-    const t = this.times.splice(0).sort((a, b) => a - b), slow = t[Math.floor(t.length * 0.7)], budget = 1000 / this.target;
-    const before = this.scale;
-    if (gpuMs !== undefined ? slow > budget * 0.88 : slow > budget * 1.12) this.scale = clamp(this.scale * clamp(Math.sqrt(budget * 0.8 / slow), 0.8, 0.97), this.min, this.max);
-    else if (gpuMs !== undefined ? slow < budget * 0.68 : slow < budget * 1.03 && ++this.good > 4) { this.scale = clamp(this.scale * 1.04, this.min, this.max); this.good = 0; }
-    if (this.scale !== before) this.hold = 15;
+    const long = ms > SLEPT, first = long && !this.long; this.long = long; if (first) return;                 // one long frame: the tab was asleep.  Several one after the other: the machine is that slow
+    this.times.push(gpuMs ?? ms); this.rest -= ms; this.time += ms;
+    const n = this.times.length; if (this.rest > 0 || n < WINDOW.frames && (n < WINDOW.least || this.time < WINDOW.ms)) return;
+    const t = this.times.splice(0).sort((a, b) => a - b), slow = t[Math.floor(n * 0.7)], budget = 1000 / this.target, before = this.scale; this.time = 0;
+    if (gpuMs !== undefined) this.step(slow, slow > budget * 0.88, slow < budget * 0.68, budget); else this.attempt(slow, slow > budget * 1.12, slow < budget * 1.03, budget);
+    if (this.scale !== before) this.rest = REST.change;
   }
-  good = 0; share = 1; scale = 1;
+  step(slow, less, more, budget) {
+    if (less) this.scale = clamp(this.scale * clamp(Math.sqrt(budget * 0.8 / slow), 0.8, 0.97), this.min, this.max); else if (more) this.scale = clamp(this.scale * 1.04, this.min, this.max);
+  }
+  attempt(slow, less, good, budget) {
+    if (less) { if (this.from) { this.scale = this.from; this.patience = Math.min(this.patience * 4, PATIENCE.most); } else this.step(slow, true, false, budget); this.from = 0; this.good = 0; return; }
+    if (!good || ++this.good < (this.from ? PATIENCE.least : this.patience)) return;
+    if (this.from) { this.from = 0; this.patience = Math.max(this.patience / 2, PATIENCE.least); }             // the last try has held
+    this.good = 0; if (this.scale < this.max) { this.from = this.scale; this.step(slow, false, true, budget); }
+  }
+  good = 0; from = 0; patience = PATIENCE.least; time = 0; rest = REST.start; long = false; share = 1; scale = 1;       // from: the scale before a try that is not yet judged, or 0
 }
 
 // ---- what the player can choose ----

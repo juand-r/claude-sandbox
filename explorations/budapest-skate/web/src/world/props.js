@@ -6,7 +6,8 @@
 //   tint (number in library "tints") | sky << 8 (visible share of the sky, 255 = all), scale (128 = 1) | flags << 8 (bit 0: its lamps are always on)
 //
 // All kinds and levels are drawn with one to three calls: the graphics chip fetches its copies from a texture that is filled anew when the camera has moved.
-// The copies are chosen all round the camera, in groups: those close by, and twelve sectors of 30 degrees.  A picture draws the groups that it can see; shadows take all.
+// The copies are chosen all round the camera, in groups: those close by, and three rings of twelve sectors of 30 degrees.  Every view, shadow maps too, draws the groups that lie inside it;
+// the main picture also leaves out groups that stand behind houses.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { load } from '../core/container.js';
 import { DATA } from './city.js';
@@ -19,10 +20,10 @@ const REGION = 1024, TILE = 256, WORDS = 8;                        // 16-bit wor
 const WIDTH = 1024, HEAD = 8;                                      // texture of the copies: texels per row; rows with the table of draws
 const MOVE = 6;                                                    // metres that the camera moves before the lists are made anew
 const FARTHEST = 900;
-const SECTORS = 12, GROUPS = SECTORS + 1, CLOSE = 25;               // group 0: copies within 25 m; the others: sectors, counted from +x towards +z
-const LARGE = 12;                                                  // metres by which a copy reaches out of its sector at most
-const sector = (x, z) => 1 + (Math.floor(Math.atan2(z, x) * SECTORS / (2 * Math.PI)) + SECTORS) % SECTORS;
-const RIM = Array.from({ length: GROUPS }, (_, i) => [Math.cos(i * 2 * Math.PI / SECTORS), Math.sin(i * 2 * Math.PI / SECTORS)]);
+const SECTORS = 12, RINGS = [25, 90, 250, FARTHEST];                // borders of the rings, metres; the first two follow the shadow maps (FAR in render/shadows.js)
+const GROUPS = 1 + SECTORS * (RINGS.length - 1), CLOSE = RINGS[0]; // group 0: copies within 25 m; the others: sectors, counted from +x towards +z, ring after ring
+const group = (x, z) => { const d = Math.hypot(x, z); return d < CLOSE ? 0 : 1 + (d < RINGS[1] ? 0 : d < RINGS[2] ? SECTORS : 2 * SECTORS) + (Math.floor(Math.atan2(z, x) * SECTORS / (2 * Math.PI)) + SECTORS) % SECTORS; };
+const RIM = Array.from({ length: SECTORS + 1 }, (_, i) => [Math.cos(i * 2 * Math.PI / SECTORS), Math.sin(i * 2 * Math.PI / SECTORS)]);
 const SOLID = 60;                                                  // metres round the player in which things are solid
 const LAYER = 15;                                                  // metres above and below him
 const MS = 0.6;                                                    // milliseconds in one frame for sorting the copies, and as many for the solid triangles
@@ -118,7 +119,8 @@ export class Props {
   // Sorts all copies within sight into lists by kind and level of detail, and sends them to the graphics chip.  sort() does it in pieces: until its end the old lists are drawn.
   fill(p) { work(this.sort(p)); }
   * sort(p) {
-    const { kinds } = this, K = kinds.length, q = this.g.renderer.q.near / 170, far = kinds.map((k) => Math.min(k.far * q, FARTHEST)), most = Math.max(...far, 0), counts = new Uint32Array(K * 3 * GROUPS), close = CLOSE * CLOSE; let low = 0, high = 0, total = 0, looked = 0;
+    const { kinds } = this, K = kinds.length, q = this.g.renderer.q.near / 170, far = kinds.map((k) => Math.min(k.far * q, FARTHEST)), most = Math.max(...far, 0), counts = new Uint32Array(K * 3 * GROUPS); let total = 0, looked = 0;
+    const low = new Float32Array(GROUPS).fill(1e9), high = new Float32Array(GROUPS).fill(-1e9), wide = new Float32Array(GROUPS);                             // of each group: heights above the camera, size of its largest copy
     const origin = [Math.round(p[0] / 64) * 64, 0, Math.round(p[2] / 64) * 64], regions = [...this.regions.values()]; let { found } = this;                  // three numbers for each copy: region, first word, list
     for (let n = 0; n < regions.length; n++) for (let t = 0; t < 16; t++) {
       const r = regions[n];
@@ -129,7 +131,7 @@ export class Props {
         const k = kinds[kind], far2 = far[kind] ** 2, n0 = (k.near[0] * q) ** 2, n1 = (k.near[1] * q) ** 2, { W, S } = r;
         for (let i = start; i < end; i += WORDS) {
           const x = S[i] * 0.02 + r.cx - p[0], z = S[i + 1] * 0.02 + r.cz - p[2], y = W[i + 2] * 0.01 - p[1], d = x * x + z * z + y * y; if (d > far2) continue;
-          const b = (kind * 3 + (d < n0 ? 0 : d < n1 ? 1 : 2)) * GROUPS + (x * x + z * z < close ? 0 : sector(x, z)); counts[b]++; if (y < low) low = y; if (y > high) high = y;
+          const s = group(x, z), b = (kind * 3 + (d < n0 ? 0 : d < n1 ? 1 : 2)) * GROUPS + s, size = k.size * (W[i + 7] & 255) / 128; counts[b]++; if (y < low[s]) low[s] = y; if (y > high[s]) high[s] = y; if (size > wide[s]) wide[s] = size;
           if (total * 3 === found.length) { const more = new Uint32Array(found.length * 2); more.set(found); found = this.found = more; }
           found[total * 3] = n; found[total * 3 + 1] = i; found[total++ * 3 + 2] = b;
         }
@@ -146,32 +148,42 @@ export class Props {
       D[o + 4] = (W[i + 5] & 255 ^ 128) + 256 * (W[i + 5] >> 8 ^ 128); D[o + 5] = (W[i + 7] & 255) / 128; D[o + 6] = tint; D[o + 7] = (W[i + 6] >> 8) + 256 * (W[i + 7] >> 8) + (kinds[W[i + 3] & 255].signal ? 65536 * (this.g.traffic?.signalCode(D[o] + origin[0], D[o + 2] + origin[2], kinds[W[i + 3] & 255].name) ?? 0) : 0);
     }
     // table of draws: first copy, row of the palette, unit; then the lists for the views
-    this.table = []; const all = (b) => { let n = 0; for (let s = 0; s < GROUPS; s++) n += counts[b * GROUPS + s]; return n; };
+    this.table = [];
     const put = (kind, level, from, n) => { const k = kinds[kind], l = k.levels[level]; if (!n || !l[1]) return; D.set([from, k.row, k.unit, 0], this.table.length * 4); this.table.push([l[1], l[0] * 4, n]); };
-    const list = (rule, count) => { const first = this.table.length; for (let k = 0; k < K; k++) for (let b = 0; b < 3; b++) { const l = rule(kinds[k], b); if (l >= 0) count(k, k * 3 + b, l); } return [first, this.table.length - first]; };
-    const whole = (rule) => list(rule, (k, b, l) => put(k, l, start[b * GROUPS], all(b)));
-    this.groups = Array.from({ length: GROUPS }, (_, s) => list((k, b) => b, (k, b, l) => put(k, l, start[b * GROUPS + s], counts[b * GROUPS + s])));
-    this.shadow = [whole((k, b) => (b === 0 ? 1 : -1)), whole((k, b) => (b < 2 ? Math.max(b, 1) : -1)), whole((k, b) => (k.size > 3 ? 2 : -1)), null];
-    this.centre = [...p]; this.origin = origin; this.low = low; this.high = high; this.calls = [0, 1, 2].map((i) => Int32Array.from(this.table, (r) => r[i]));      // indices, first byte, copies
+    // rule(kind, distance class) tells the level of detail, or -1 for nothing -> for each group [first draw, draws]
+    const lists = (rule) => Array.from({ length: GROUPS }, (_, s) => { const first = this.table.length; for (let k = 0; k < K; k++) for (let b = 0; b < 3; b++) { const l = rule(kinds[k], b), c = (k * 3 + b) * GROUPS + s; if (l >= 0) put(k, l, start[c], counts[c]); } return [first, this.table.length - first]; });
+    this.groups = lists((k, b) => b); this.shadow = [lists((k, b) => (b === 0 ? 1 : -1)), lists((k, b) => (b < 2 ? Math.max(b, 1) : -1)), lists((k) => (k.size > 3 ? 2 : -1)), null];
+    this.centre = [...p]; this.origin = origin; Object.assign(this, { low, high, wide }); this.calls = [0, 1, 2].map((i) => Int32Array.from(this.table, (r) => r[i]));      // indices, first byte, copies
     if (this.table.length > HEAD * WIDTH) throw new Error('props: too many draws');
     const { gpu } = this.g, gl = gpu.gl, rows = HEAD + Math.ceil(total * 2 / WIDTH); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.t);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, rows, gl.RGBA, gl.FLOAT, D.subarray(0, rows * WIDTH * 4)); this.total = total;
   }
 
   // Groups that a view can see, neighbours joined: [[first draw, draws], ...]
-  seen(view) {
-    const out = [], c = this.centre, o = view.origin, x = c[0] - o[0], z = c[2] - o[2], low = c[1] - o[1] + this.low, high = c[1] - o[1] + this.high, far = FARTHEST / Math.cos(Math.PI / SECTORS); let last = null;      // far: the outer corners reach round the arc
+  seen(view, groups) {
+    const out = [], c = this.centre, o = view.origin, x = c[0] - o[0], z = c[2] - o[2]; let last = null;
     for (let s = 0; s < GROUPS; s++) {
-      if (s && view.planes.some(([a, b, d, e]) => { const most = (r, [i, j]) => a * (x + r * i) + d * (z + r * j) + e + Math.max(b * low, b * high); return Math.max(most(CLOSE, RIM[s - 1]), most(CLOSE, RIM[s]), most(far, RIM[s - 1]), most(far, RIM[s])) < -LARGE; })) { last = null; continue; }
-      const [first, n] = this.groups[s]; if (!n) continue;
+      const [first, n] = groups[s]; if (!n) continue;
+      if (s && !this.inView(view, s, x, c[1] - o[1], z)) { last = null; continue; }
       if (last) last[1] += n; else out.push(last = [first, n]);
     }
     return out;
   }
+  // x, y, z: the place where the groups were made, minus the origin of the view
+  inView(view, s, x, y, z) {
+    const ring = Math.floor((s - 1) / SECTORS), a = RIM[(s - 1) % SECTORS], b = RIM[(s - 1) % SECTORS + 1], inner = RINGS[ring], outer = RINGS[ring + 1] / Math.cos(Math.PI / SECTORS), low = y + this.low[s], high = y + this.high[s], wide = this.wide[s];      // outer: the corners reach round the arc
+    for (const p of view.planes) {
+      const u0 = p[0] * a[0] + p[2] * a[1], u1 = p[0] * b[0] + p[2] * b[1];
+      if (p[0] * x + p[2] * z + p[3] + Math.max(p[1] * low, p[1] * high) + Math.max(u0 * inner, u0 * outer, u1 * inner, u1 * outer) < -wide) return false;
+    }
+    if (!view.hidden) return true;
+    const o = view.origin, xs = [a[0] * inner, a[0] * outer, b[0] * inner, b[0] * outer], zs = [a[1] * inner, a[1] * outer, b[1] * inner, b[1] * outer];
+    return !view.hidden(o[0] + x + Math.min(...xs) - wide, o[1] + low - wide, o[2] + z + Math.min(...zs) - wide, o[0] + x + Math.max(...xs) + wide, o[1] + high + wide, o[2] + z + Math.max(...zs) + wide);
+  }
 
   draw(g, view) {
     const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow'; if (view.kind === 'probe' || !this.groups) return;
-    const lists = shadow ? [this.shadow[view.cascade] ?? [0, 0]] : this.seen(view), [size, from, copies] = this.calls; if (!lists.some((l) => l[1])) return;
+    const groups = shadow ? this.shadow[view.cascade] : this.groups, lists = groups ? this.seen(view, groups) : [], [size, from, copies] = this.calls; if (!lists.length) return;
     const u = gpu.use(shadow ? this.prog.depth : this.prog.full);
     if (u.tPalette) { gpu.bind(UNITS.palette, g.models.palette); gl.uniform1i(u.tPalette, UNITS.palette); }
     gpu.bind(UNITS.inst, this.tex); gl.uniform1i(u.tInst, UNITS.inst); gl.uniform3f(u.uOrigin, this.origin[0] - view.origin[0], -view.origin[1], this.origin[2] - view.origin[2]); gl.bindVertexArray(this.vao);

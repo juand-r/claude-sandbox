@@ -10,6 +10,7 @@ import { load } from '../core/container.js';
 import { getFile } from '../core/net.js';
 import { DATA } from './city.js';
 import { DEPTH_FS } from './shaders.js';
+import { Compressor } from '../core/compress.js';
 import { COLUMNS, DARK, FORM, HANGING, Letters, lettering } from './names_text.js';
 import { BODY_FS, BODY_VS, EDGE, FADE, GLOW_FS, GLOW_VS, LETTER_FS, LETTER_SHADOW_FS, LETTER_VS, LIT, SHEET_FS, SIGN_ROW, SIGN_TEXELS } from './names_shaders.js';
 
@@ -35,6 +36,7 @@ export class Names {
   async init(g) {
     const { gpu } = g, gl = gpu.gl, dir = DATA + 'names/';
     const [words, glyphs, picture] = await Promise.all([load(dir + 'words.bin'), load(dir + 'glyphs.bin'), getFile(dir + 'glyphs.webp', async (r) => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
+    this.packed = Compressor.wanted(g); if (this.packed) new Compressor(gpu, 4).free();              // only for its programs, which are used in sheet()
     this.words = words.meta.words; this.check = words.meta.check; this.colours = words.meta.colours.map((c) => c.map(rgb)); this.text = new Letters(glyphs.meta, glyphs.arrays.glyph);
     const { em, reach, width: w, height: h } = glyphs.meta;
     this.raw = gpu.texture({ format: gl.R8, w, h, filter: gl.NEAREST, bytes: 1 }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.UNSIGNED_BYTE, picture); picture.close();
@@ -61,6 +63,7 @@ export class Names {
     this.glyphs = gpu.texture({ format: gl.RG8, w, h, levels: 6, filter: gl.LINEAR_MIPMAP_LINEAR, aniso: 8, bytes: 2 });
     const fb = gpu.target([{ tex: this.glyphs, level: 0 }]); gl.disable(gl.BLEND); gpu.depthTest(false, false); gpu.bindTarget(fb, w, h); gpu.use(this.prog.sheet); gpu.bind(UNITS.glyphs, this.raw); gpu.fullscreen(); gl.deleteFramebuffer(fb); gpu.free(this.raw); this.raw = null;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.glyphs.t); gl.generateMipmap(gl.TEXTURE_2D);
+    if (this.packed) this.glyphs = Compressor.whole(gpu, 'bc5', this.glyphs, { aniso: 8 });
   }
 
   ready(g) { this.sheet(g.gpu); this.reach = NEARER[g.renderer.tier]; g.nearby.on(this); }

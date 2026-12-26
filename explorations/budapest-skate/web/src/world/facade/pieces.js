@@ -3,6 +3,7 @@ import { load } from '../../core/container.js';
 import { getFile } from '../../core/net.js';
 import { FULLSCREEN_VS } from '../../core/gl.js';
 import { COMMON } from '../../core/glsl.js';
+import { Compressor } from '../../core/compress.js';
 import { WINDOW, shutterHoles } from './shutters.js';
 
 const PUT_FS = `${COMMON}
@@ -16,27 +17,32 @@ const MIXED = { pan_loggia: 'pan_loggia_glazed' };                  // every own
 
 export class Pieces {
   // The program is ready after gpu.allReady(); finish() fills the textures.
-  async init(gpu, dir) {
+  async init(g, dir) {
+    const { gpu } = g;
     const [head, file, ...pics] = await Promise.all([getFile(dir + 'pieces.json', (r) => r.json()), load(dir + 'pieces.bin'),
       ...['a', 'b', 'c', 'd'].map(async (n) => createImageBitmap(await getFile(`${dir}${n}.webp`, (r) => r.blob()), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
     this.head = head; this.list = head.pieces; this.pics = pics;
     this.meshes = this.list.map((p, k) => (k ? { cell: p.cell, shutters: shutterHoles(p), twin: MIXED[p.name] ? Math.max(0, this.list.findIndex((q) => q?.name === MIXED[p.name])) : 0, mesh: [0, 1].map((l) => (file.arrays[`v${k}_${l}`] ? { v: file.arrays[`v${k}_${l}`].slice(), i: file.arrays[`i${k}_${l}`].slice() } : null)) } : null));
-    this.prog = gpu.program('putPieces', FULLSCREEN_VS, PUT_FS);
+    this.prog = gpu.program('putPieces', FULLSCREEN_VS, PUT_FS); if (Compressor.wanted(g)) this.pack = new Compressor(gpu, Math.max(...head.pixels));
   }
 
-  finish(gpu) {
-    const gl = gpu.gl, [w, h] = this.head.pixels, d = this.list.length, levels = 1 + Math.floor(Math.log2(Math.max(w, h)));
-    const make = () => gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.RGBA8, w, h, d, levels, filter: gl.LINEAR_MIPMAP_LINEAR, aniso: 8 });
-    this.relief = make(); this.shares = make();
+  finish(g) {
+    const { gpu } = g, gl = gpu.gl, [w, h] = this.head.pixels, d = this.list.length, all = 1 + Math.floor(Math.log2(Math.max(w, h))), skip = g.renderer.q.pieces;           // skip: finest levels left out on weak machines
+    const temp = [0, 1].map(() => gpu.texture({ format: gl.RGBA8, w, h, levels: all, filter: gl.LINEAR_MIPMAP_LINEAR })), fb = gpu.target(temp), one = temp.map((tex) => Array.from({ length: all }, (_, level) => gpu.target([{ tex, level }])));
+    const make = (packed) => Object.assign(gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: packed ? this.pack.formats.bc7raw : gl.RGBA8, bytes: packed ? 1 : 4, w: w >> skip, h: h >> skip, d, levels: all - skip, filter: gl.LINEAR_MIPMAP_LINEAR, aniso: 8 }), { packed });
+    this.shares = make(!!this.pack); this.relief = make(!!this.pack && skip > 0);               // the relief loses more by packing (5 of 255 at the edges of the ornaments, the shares 2): only where the memory is short
     const src = this.pics.map((b) => { const t = gpu.texture({ format: gl.RGBA8, w: b.width, h: b.height, filter: gl.NEAREST }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); return t; });
-    gl.disable(gl.BLEND); gpu.depthTest(false, false);
-    const u = gpu.use(this.prog); src.forEach((t, i) => { gpu.bind(i, t); gl.uniform1i(u['t' + 'ABCD'[i]], i); }); gl.uniform2i(u.uSize, w, h);
+    gl.disable(gl.BLEND);
     for (let k = 0; k < d; k++) {
-      const fb = gpu.target([{ tex: this.relief, layer: k }, { tex: this.shares, layer: k }]);
-      gpu.bindTarget(fb, w, h); gpu.use(this.prog); gl.uniform2i(u.uAt, (k % this.head.columns) * w, Math.floor(k / this.head.columns) * h); gpu.fullscreen(); gl.deleteFramebuffer(fb);
+      const u = gpu.use(this.prog); gpu.depthTest(false, false); src.forEach((t, i) => { gpu.bind(i, t); gl.uniform1i(u['t' + 'ABCD'[i]], i); }); gl.uniform2i(u.uSize, w, h);
+      gpu.bindTarget(fb, w, h); gl.uniform2i(u.uAt, (k % this.head.columns) * w, Math.floor(k / this.head.columns) * h); gpu.fullscreen(); gl.activeTexture(gl.TEXTURE0);
+      [this.relief, this.shares].forEach((dst, i) => {
+        gl.bindTexture(gl.TEXTURE_2D, temp[i].t); gl.generateMipmap(gl.TEXTURE_2D);
+        if (dst.packed) this.pack.layer('bc7raw', temp[i], dst, k, skip);
+        else for (let l = 0; l < dst.levels; l++) { gl.bindFramebuffer(gl.FRAMEBUFFER, one[i][l + skip]); gl.bindTexture(dst.target, dst.t); gl.copyTexSubImage3D(dst.target, l, 0, 0, k, 0, 0, Math.max(1, dst.w >> l), Math.max(1, dst.h >> l)); }
+      });
     }
-    src.forEach((t) => gpu.free(t)); this.pics = null; gl.activeTexture(gl.TEXTURE0);
-    for (const t of [this.relief, this.shares]) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, t.t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
+    [...src, ...temp].forEach((t) => gpu.free(t)); [fb, ...one.flat()].forEach((f) => gl.deleteFramebuffer(f)); this.pack?.free(); this.pack = this.pics = null;
     // holes and sizes, read by the shaders with texelFetch(tOpen, ivec2(k, piece), 0)
     const o = new Float32Array(d * OPEN_TEXELS * 4);
     this.list.forEach((p, k) => {

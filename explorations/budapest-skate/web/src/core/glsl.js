@@ -153,6 +153,13 @@ vec3 envBRDF(vec3 f0, float rough, float nv) {                     // Karis' fit
 `;
 
 // The tone curve: light with exposure -> colour on the screen.  For the last pass and for things drawn over the finished picture (drawOver).
+// The finished picture that is kept for the next frame, in ten bits for each colour: the square root of a value that never reaches 1, so that dark and bright places are equally exact and
+// the texture takes half the memory of one with half floats, which is read five times for every pixel.
+export const KEPT = `
+vec3 keep(vec3 c, float noise) { c = max(c, 0.0); return sqrt(c / (1.0 + max(c.r, max(c.g, c.b)))) + (noise - 0.5) / 1023.0; }      // noise 0..1: without it small steps would be rounded away for ever
+vec3 kept(vec3 p) { p = max(p, 0.0); p *= p; return p / max(1.0 - max(p.r, max(p.g, p.b)), 1e-3); }
+`;
+
 export const TONE = `
 #define DARK_COLOUR 0.55
 #define CONTRAST 1.35

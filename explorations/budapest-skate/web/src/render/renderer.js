@@ -86,7 +86,7 @@ export class Renderer {
     T.hdr = tex(gpu.hdrFormat, w, h, {}); T.hdr2 = tex(gpu.hdrFormat, w, h, {});
     this.hw = Math.ceil(w / 2); this.hh = Math.ceil(h / 2);
     T.ao = tex(gl.RG16F, this.hw, this.hh); T.ao2 = tex(gl.RG16F, this.hw, this.hh);
-    T.hist = [0, 1].map(() => tex(gl.RGBA16F, W, H, {}));
+    T.hist = [0, 1].map(() => tex(gl.RGB10_A2, W, H, {}));
     T.bloom = []; for (let bw = W >> 1, bh = H >> 1, i = 0; i < 6 && bw > 8 && bh > 8; i++, bw >>= 1, bh >>= 1) T.bloom.push(tex(gpu.hdrFormat, bw, bh, {}));
     const B = this.fb;
     B.g = gpu.target([T.g0, T.g1, T.g2, T.g3], T.depth); B.gv = gpu.target([T.g0, T.g1, T.g2, T.g3, T.vel], T.depth); B.vel = gpu.target([T.vel]);

@@ -127,7 +127,7 @@ export class Trees {
     const put = (q, model, level, fade) => { const k = model * 2 + level; let l = by.get(k); if (!l) by.set(k, l = []); l.push(q, fade); total++; tris += m.models[model].lod[level].count / 3; };
     for (let i = 0; i < this.count; i++) {
       const q = this.near[i], w = m.sets[q.set].wide * q.r / m.models[m.sets[q.set].model].radius, model = m.sets[q.set].model; if (shadow && q.dist > shady) continue;
-      if (!boxVisible(P, q.x - w - o[0], q.y - 1 - o[1], q.z - w - o[2], q.x + w - o[0], q.y + q.h * 1.1 - o[1], q.z + w - o[2])) continue;
+      if (!boxVisible(P, q.x - w - o[0], q.y - 1 - o[1], q.z - w - o[2], q.x + w - o[0], q.y + q.h * 1.1 - o[1], q.z + w - o[2]) || view.hidden?.(q.x - w, q.y - 1, q.z - w, q.x + w, q.y + q.h * 1.1, q.z + w)) continue;
       if (shadow) { put(q, model, 1, 1); continue; }
       const x = q.dist / (q.tall * this.tight), a = smooth(this.k0 * FADE, this.k0, x), b = smooth(this.k1 * FADE, this.k1, x);
       if (a < 1) put(q, model, 0, 1 - a); if (a > 0 && a < 1) put(q, model, 1, -a); if (a === 1 && b < 1) put(q, model, 1, 1 - b);
@@ -179,7 +179,7 @@ export class Trees {
   fill(view, thin) {                                               // blocks of trees in the tiles that this view sees, near ones first -> number of blocks, how many of them are near
     const o = view.origin, e = view.eye, B = this.blocks, seen = []; let n = 0, near = 0;
     for (const f of this.fields.values()) for (const t of f.tiles) {
-      const b = t.box; if (!boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2])) continue;
+      const b = t.box; if (!boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]) || view.hidden?.(...b)) continue;
       const d = Math.hypot(t.x + TILE / 2 - e[0], t.z + TILE / 2 - e[2]); if (view.kind === 'probe' && d - TILE > view.reach) continue;
       seen.push([d, t, f]);
     }

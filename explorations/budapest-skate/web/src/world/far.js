@@ -8,31 +8,40 @@ import { getFile } from '../core/net.js';
 import { boxVisible } from '../core/math.js';
 import { WATER } from '../render/water.js';
 import { DATA } from './city.js';
+import { Compressor, UNSHORE } from '../core/compress.js';
 import { ROOF_AFAR } from './shaders.js';
+import { BOXES_FROM } from '../render/shadows.js';
 
 const REGION = 1024, WIDTH = 2048;                                 // texels in a row of the box texture
-const CORNERS = 42;                                                // of one box: four walls, two gables, two slopes
+const CORNERS = 30;                                                // of one box: the two walls that look towards the eye, two gables, two slopes.  The other two walls would only be thrown away as back faces
 const PIXELS = 520;                                                // boxes smaller than distance / PIXELS are left out (the reflection probe has far fewer pixels)
+const SHADOW_BOX = 6;                                              // metres: smaller ones throw no shadow worth a texel of 1.8 m
 const LODS = [[1700, 64], [3000, 32], [6500, 16], [1e9, 8]];       // up to this distance: squares per side of a patch
+const SINK = '1.5';                                                // metres by which this ground lies below the detailed one in the shadow maps, so that it does not shade it where the grid of 16 m is too coarse
+// The reflection probe is a picture of 64 to 128 pixels for 90 degrees: boxes are left out from PROBE_BOX times the size on, patches are PROBE_LAND levels coarser, of the hills it sees every PROBE_HILL-th corner.
+const PROBE_BOX = 10, PROBE_LAND = 2, PROBE_HILL = 4, HILL_BLOCK = 32;              // HILL_BLOCK: squares per side of a part of the hills that is drawn or left out as a whole
 const LAYERS = { low: 40, medium: 64, high: 96, ultra: 128 }, SHARP = 4200;       // ground pictures of 4 m per pixel within this distance
+const SIDE = 256, SHARP_LEVELS = 9;                                // texels per side of such a picture, with all smaller sizes
 
 const BOX_VS = `${COMMON}
 uniform highp usampler2D tBox; uniform vec3 uCorner;               // corner of the box grid minus the origin of the view (y: minus its height)
+uniform vec3 uEye;                                                 // x and z of the eye minus the origin of the view, 1; in a shadow map the direction to the sun, 0
 #ifndef DEPTH_ONLY
 out vec3 vN; out vec2 vUv; flat out vec3 vWall, vRoof; flat out ivec4 vInfo; out float vUp;
 #endif
 // for each corner: along (+-1), across (+-1, 0 for the ridge), level (0 foot, 1 eave, 2 ridge), face
-const int C[42] = int[42](${boxCorners().join(',')});
+const int C[${CORNERS}] = int[${CORNERS}](${boxCorners().join(',')});
 vec3 rgb565(uint c) { return toLinear(vec3(float(c >> 11), float((c >> 5) & 63u) * 0.5, float(c & 31u)) / 31.0); }
 void main() {
   int id = gl_VertexID / ${CORNERS}, c = C[gl_VertexID - id * ${CORNERS}], level = (c >> 4) & 3, face = c >> 6;
   uvec4 b = texelFetch(tBox, ivec2(id % ${WIDTH}, id / ${WIDTH}), 0);
   float along = float(c & 3) - 1.0, across = float((c >> 2) & 3) - 1.0, a = float(b.y & 255u) * 0.5, w = float((b.y >> 8) & 255u) * 0.5, dir = float((b.y >> 16) & 255u) * PI / 256.0, wall = float(b.y >> 24) * 0.5;
   float base = float(b.z & 65535u) * 0.1, roof = float((b.z >> 16) & 255u) * 0.25; int kind = int(b.z >> 24) & 3;
+  vec2 d = vec2(cos(dir), -sin(dir)), s = vec2(-sin(dir), -cos(dir)), mid = vec2(float(b.x & 65535u), float(b.x >> 16)) * 0.5, eye = uEye.xy - uEye.z * (mid + uCorner.xz);       // along and across in x, z
+  if (face == 0 && dot(eye, s) > 0.0 || face == 2 && dot(eye, d) < 0.0) { along = -along; across = -across; face++; }         // of two opposite walls the one that can be seen
   if (level == 2 && kind == 2) along *= max(0.0, 1.0 - w / a);
-  vec2 d = vec2(cos(dir), -sin(dir)), s = vec2(-sin(dir), -cos(dir));                                       // along and across in x, z
   float h = level == 0 ? 0.0 : level == 1 ? wall : wall + roof;
-  vec3 p = vec3(float(b.x & 65535u) * 0.5, base + h, float(b.x >> 16) * 0.5); p.xz += d * (along * a) + s * (across * w);
+  vec3 p = vec3(mid.x, base + h, mid.y); p.xz += d * (along * a) + s * (across * w);
   gl_Position = vVP * vec4(p + uCorner, 1.0);
 #ifndef DEPTH_ONLY
   // normals: the walls look along +-s, +-d; the slopes lean outwards; a hip has a sloping end
@@ -46,7 +55,7 @@ void main() {
 
 function boxCorners() {
   const f = [], q = (face, a, b, c, d) => { for (const p of d ? [a, b, c, a, c, d] : [a, b, c]) f.push((p[0] + 1) | (p[1] + 1) << 2 | p[2] << 4 | face << 6); };
-  q(0, [-1, -1, 0], [1, -1, 0], [1, -1, 1], [-1, -1, 1]); q(1, [1, 1, 0], [-1, 1, 0], [-1, 1, 1], [1, 1, 1]); q(2, [1, -1, 0], [1, 1, 0], [1, 1, 1], [1, -1, 1]); q(3, [-1, 1, 0], [-1, -1, 0], [-1, -1, 1], [-1, 1, 1]);
+  q(0, [-1, -1, 0], [1, -1, 0], [1, -1, 1], [-1, -1, 1]); q(2, [1, -1, 0], [1, 1, 0], [1, 1, 1], [1, -1, 1]);                    // the shader turns them round into faces 1 and 3
   q(4, [1, -1, 1], [1, 1, 1], [1, 0, 2]); q(5, [-1, 1, 1], [-1, -1, 1], [-1, 0, 2]); q(6, [-1, -1, 1], [1, -1, 1], [1, 0, 2], [-1, 0, 2]); q(7, [1, 1, 1], [-1, 1, 1], [-1, 0, 2], [1, 0, 2]);
   return f;
 }
@@ -72,21 +81,26 @@ void main() {
 // Terrain patch: gl_VertexID counts through strips of a grid with one more ring of corners for the skirt.
 const LAND_VS = `${COMMON}
 uniform highp usampler2D tHeight; uniform highp sampler2D tBase; uniform vec4 uGrid; uniform ivec2 uSize;               // uGrid: x and z of height (0, 0) minus the origin of the view, minus its height, step
-layout(location = 0) in ivec4 aPatch;                              // first column and row in the height grid, stride, layer of the sharp picture (-1: none)
+layout(location = 0) in ivec4 aPatch;                              // first column and row in the height grid, stride, layer of the sharp picture (-1: none, -2: the city stands here in detail, this is only for the shadow maps)
 layout(location = 1) in ivec2 aCorner;                             // 0..n+2 on each side, the outer ring hangs down
-uniform int uCount;
+uniform int uCount; uniform vec2 uBase;                              // uBase: size of the height grid / size of the picture of the ground, which is rounded up when it is packed
+${UNSHORE}
 #ifndef DEPTH_ONLY
 out vec3 vN; out vec2 vBase, vLocal; flat out int vLayer; out vec3 vWorld;
 #endif
 float at(ivec2 i) { return float(texelFetch(tHeight, clamp(i, ivec2(0), uSize - 1), 0).r) * 0.1; }
 void main() {
   ivec2 g = clamp(aCorner - 1, ivec2(0), ivec2(uCount)); bool skirt = any(notEqual(g, aCorner - 1)); ivec2 i = aPatch.xy + g * aPatch.z; float step = uGrid.w;
-  vec2 uv = (vec2(i) + 0.5) / vec2(uSize); float y = at(i), canopy = textureLod(tBase, uv, 0.0).a; canopy = canopy > 0.01 ? canopy * 24.0 : 0.0;
+  vec2 uv = (vec2(i) + 0.5) / vec2(uSize); float y = at(i), canopy = textureLod(tBase, uv * uBase, 0.0).a;
+#ifdef PACKED
+  canopy = unshore(canopy);
+#endif
+  canopy = canopy > 0.01 ? canopy * 24.0 : 0.0; if (aPatch.w == -2) { canopy = 0.0; y -= ${SINK}; }
   vec3 p = vec3(uGrid.x + float(i.x) * step, y + canopy + uGrid.z - (skirt ? 14.0 : 0.0), uGrid.y - float(i.y) * step);
   gl_Position = vVP * vec4(p, 1.0);
 #ifndef DEPTH_ONLY
   int d = aPatch.z; vN = normalize(vec3(at(i - ivec2(d, 0)) - at(i + ivec2(d, 0)), 2.0 * step * float(d), at(i + ivec2(0, d)) - at(i - ivec2(0, d))));
-  vBase = uv; vLocal = vec2(g) / float(uCount); vLayer = aPatch.w; vWorld = p + vOrigin.xyz;
+  vBase = uv * uBase; vLocal = vec2(g) / float(uCount); vLayer = aPatch.w; vWorld = p + vOrigin.xyz;
 #endif
 }`;
 
@@ -104,11 +118,14 @@ void ground(inout Surface s, vec4 c, vec2 p) {
   s.albedo = a; s.rough = 0.92; s.model = tree > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.normal = normalize(s.normal + tree * vec3(h - hx, 0.0, h - hz) * 1.6); s.sky = mix(0.92, 0.75, tree);
 }`;
 
-const LAND_FS = `${COMMON}${GBUFFER_OUT}${GROUND_LOOK}
+const LAND_FS = `${COMMON}${GBUFFER_OUT}${GROUND_LOOK}${UNSHORE}
 in vec3 vN; in vec2 vBase, vLocal; flat in int vLayer; in vec3 vWorld;
 void main() {
   Surface s = surface(); s.normal = normalize(vN);
   vec4 c = vLayer >= 0 ? texture(tSharp, vec3(vLocal.x, 1.0 - vLocal.y, float(vLayer))) : texture(tBase, vBase);
+#ifdef PACKED
+  c.a = unshore(c.a);
+#endif
   ground(s, c, vWorld.xz); writeSurface(s);
 }`;
 
@@ -149,7 +166,9 @@ export class Far {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, meta.nx, meta.ny, gl.RED_INTEGER, gl.UNSIGNED_SHORT, this.heights);
     this.base = await this.picture(DATA + 'far/ground.webp', meta.nx, meta.ny);
     const n = LAYERS[g.renderer.tier] ?? 64; this.free = Array.from({ length: n }, (_, i) => i);
-    this.sharp = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.RGBA8, w: 256, h: 256, d: n, levels: 9, filter: gl.LINEAR_MIPMAP_LINEAR });
+    if (Compressor.wanted(g)) this.pack = new Compressor(gpu, SIDE);
+    this.sharp = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: this.pack ? this.pack.formats.bc7shore : gl.RGBA8, bytes: this.pack ? 1 : 4, w: SIDE, h: SIDE, d: n, levels: SHARP_LEVELS, filter: gl.LINEAR_MIPMAP_LINEAR });
+    this.one = gpu.texture({ format: gl.RGBA8, w: SIDE, h: SIDE, levels: SHARP_LEVELS, filter: gl.LINEAR_MIPMAP_LINEAR }); this.oneFb = Array.from({ length: SHARP_LEVELS }, (_, level) => gpu.target([{ tex: this.one, level }])); this.arrived = [];
     // cells: bounds for culling, with the lowest and highest terrain in them
     const have = new Map(), side = REGION / meta.step; this.classes = meta.cells.big[0].length - 3;                             // of size, in the first part
     for (const part of ['big', 'small']) for (const [rx, rn, first, ...count] of meta.cells[part]) { const key = rx + ',' + rn; if (!have.has(key)) have.set(key, {}); have.get(key)[part] = { first: this.rows[part] * WIDTH + first, count }; }
@@ -162,10 +181,12 @@ export class Far {
     }
     this.grids = LODS.map(([, count]) => this.grid(count)); this.patchData = new Int16Array(this.patches.length * 4);
     this.hills = this.hillMesh(undoSlope(arrays.hills, meta.hills.n), meta.hills);
-    const p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs }), depth: gpu.program(name + 'Depth', vs, 'void main() {}', { attribs, defines: { DEPTH_ONLY: 1 } }) });
+    const packed = this.pack ? { PACKED: 1 } : {}, p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs, defines: packed }), depth: gpu.program(name + 'Depth', vs, 'void main() {}', { attribs, defines: { ...packed, DEPTH_ONLY: 1 } }) });
     this.prog = { box: p('farBox', BOX_VS, BOX_FS), land: p('farLand', LAND_VS, LAND_FS), hills: p('farHills', HILL_VS, HILL_FS, { aPos: 0, aNormal: 1 }) };
     this.empty = gl.createVertexArray();
   }
+
+  ready(g) { if (this.pack) this.base = Compressor.whole(g.gpu, 'bc7shore', this.base); }          // the programs of the compressor are ready only now
 
   boxes(part, a) {                                                 // into the texture, from the row where this part begins
     const { gpu } = this.g, gl = gpu.gl, n = this.meta.boxes[part], rows = Math.ceil(n / WIDTH); if (a.length !== n * 8) throw new Error(`far/${part}: ${a.length / 8} boxes, expected ${n}`); if (!n) return;
@@ -195,14 +216,25 @@ export class Far {
 
   hillMesh(h, { n, step }) {                                       // everything outside the terrain grid
     const { gpu } = this.g, gl = gpu.gl, m = this.meta, v = new Float32Array(n * n * 6), ix = [], half = (n - 1) / 2 * step, at = (i, j) => h[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))] * 0.1;
-    const x0 = m.origin[0], x1 = x0 + (m.nx - 1) * m.step, z1 = -m.origin[1], z0 = z1 - (m.ny - 1) * m.step, S = 1.5 * step;
+    const x0 = m.origin[0], x1 = x0 + (m.nx - 1) * m.step, z1 = -m.origin[1], z0 = z1 - (m.ny - 1) * m.step, X = (i) => -half + i * step, Z = (j) => half - j * step;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const o = (j * n + i) * 6, x = -half + i * step, z = half - j * step, inside = x > x0 && x < x1 && z > z0 && z < z1; let nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j + 1) - at(i, j - 1); const l = Math.hypot(nx, 2 * step, nz);
-      v.set([x, at(i, j) - (inside ? 25 : 0), z, nx / l, 2 * step / l, nz / l], o);                                       // the rim lies under the terrain grid
-      if (i + 1 < n && j + 1 < n && !(x > x0 + S && x + step < x1 - S && z - step > z0 + S && z < z1 - S)) { const a = j * n + i; ix.push(a, a + 1, a + n + 1, a, a + n + 1, a + n); }
+      const x = X(i), z = Z(j), inside = x > x0 && x < x1 && z > z0 && z < z1; let nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j + 1) - at(i, j - 1); const l = Math.hypot(nx, 2 * step, nz);
+      v.set([x, at(i, j) - (inside ? 25 : 0), z, nx / l, 2 * step / l, nz / l], (j * n + i) * 6);                       // the rim lies under the terrain grid
     }
-    const vb = gpu.buffer(v), ib = gpu.buffer(new Uint32Array(ix), gl.ELEMENT_ARRAY_BUFFER);
-    return { n: ix.length, vao: gpu.vao([{ loc: 0, size: 3, type: gl.FLOAT, stride: 24, buffer: vb }, { loc: 1, size: 3, type: gl.FLOAT, stride: 24, offset: 12, buffer: vb }], ib) };
+    const parts = (every) => {                                     // squares of `every` steps, in blocks -> [{first, count, box}]
+      const S = 1.5 * step, out = [];
+      for (let bj = 0; bj + 1 < n; bj += HILL_BLOCK) for (let bi = 0; bi + 1 < n; bi += HILL_BLOCK) {
+        const first = ix.length; let lo = 1e9, hi = -1e9;
+        for (let j = bj; j < bj + HILL_BLOCK && j + every < n; j += every) for (let i = bi; i < bi + HILL_BLOCK && i + every < n; i += every) {
+          const x = X(i), z = Z(j), d = every * step; if (x > x0 + S && x + d < x1 - S && z - d > z0 + S && z < z1 - S) continue;
+          const a = j * n + i, b = a + every, c = a + every * n, e = c + every; ix.push(a, b, e, a, e, c); for (const k of [a, b, c, e]) { lo = Math.min(lo, v[k * 6 + 1]); hi = Math.max(hi, v[k * 6 + 1]); }
+        }
+        if (ix.length > first) out.push({ first: first * 4, count: ix.length - first, box: [X(bi), lo, Z(Math.min(n - 1, bj + HILL_BLOCK)), X(Math.min(n - 1, bi + HILL_BLOCK)), hi, Z(bj)] });
+      }
+      return out;
+    };
+    const fine = parts(1), coarse = parts(PROBE_HILL), vb = gpu.buffer(v), ib = gpu.buffer(new Uint32Array(ix), gl.ELEMENT_ARRAY_BUFFER);
+    return { fine, coarse, vao: gpu.vao([{ loc: 0, size: 3, type: gl.FLOAT, stride: 24, buffer: vb }, { loc: 1, size: 3, type: gl.FLOAT, stride: 24, offset: 12, buffer: vb }], ib) };
   }
 
   // Height of the coarse terrain: for the camera and for things where no detailed region is loaded.
@@ -225,50 +257,63 @@ export class Far {
       if (have === undefined && q.dist < SHARP && !this.detailed(q.key) && q.dist < best) { best = q.dist; near = q; }
     }
     if (near && this.wanted < 3 && this.free.length) this.fetch(near);
-    this.done = !this.wanted && (!near || !this.free.length);
+    if (this.arrived.length) this.put(...this.arrived.shift());
+    this.done = !this.wanted && !this.arrived.length && (!near || !this.free.length);
   }
 
   async fetch(q) {
     const layer = this.free.pop(); this.layerOf.set(q.key, -1); this.wanted++;
-    const url = `${DATA}far/g_${q.key.replace(',', '_')}.webp`, b = await createImageBitmap(await getFile(url, (r) => r.blob()), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), gl = this.g.gpu.gl;
-    this.wanted--;
+    const url = `${DATA}far/g_${q.key.replace(',', '_')}.webp`, b = await createImageBitmap(await getFile(url, (r) => r.blob()), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+    this.wanted--; this.arrived.push([q, layer, b]);
+  }
+
+  put(q, layer, b) {                                               // one picture in a frame: its smaller sizes are made alone, not those of the whole array
+    const { gpu } = this.g, gl = gpu.gl, S = this.sharp;
     if (!this.layerOf.has(q.key)) { this.free.push(layer); b.close(); return; }                                          // flown past in the meantime
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sharp.t); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, 256, 256, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close();
-    this.layerOf.set(q.key, layer); this.stale = true;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.one.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SIDE, SIDE, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); gl.generateMipmap(gl.TEXTURE_2D);
+    if (this.pack) this.pack.layer('bc7shore', this.one, S, layer);
+    else { gl.bindTexture(S.target, S.t); for (let l = 0; l < S.levels; l++) { gl.bindFramebuffer(gl.FRAMEBUFFER, this.oneFb[l]); gl.copyTexSubImage3D(S.target, l, 0, 0, layer, 0, 0, SIDE >> l, SIDE >> l); } }
+    this.layerOf.set(q.key, layer);
   }
 
   draw(g, view) {
-    const shadow = view.kind === 'shadow'; if (shadow && view.cascade < 3) return;
+    const shadow = view.kind === 'shadow', probe = view.kind === 'probe'; if (shadow && view.cascade < BOXES_FROM) return;
     const { gpu } = g, gl = gpu.gl, o = view.origin, m = this.meta, which = shadow ? 'depth' : 'full', e = view.eye;
-    if (this.stale) { this.stale = false; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.sharp.t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
     const inside = (b) => boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]) && !view.hidden?.(...b);
-    const shown = this.patches.filter((q) => !this.detailed(q.key) && inside(q.box));
+    const shown = this.patches.filter((q) => (shadow || !this.detailed(q.key)) && inside(q.box));                      // the coarse shadow maps have no other houses
     // buildings
     const first = [], count = []; let total = 0;
     for (const q of shown) {
       const c = q.cell; if (!c) continue;
-      const need = q.dist / PIXELS * (shadow ? 2 : view.kind === 'probe' ? 6 : 1); let k = 0; while (k < m.sizes.length - 1 && m.sizes[k] > need) k++;                                  // the classes up to k are large enough to be seen
+      const need = shadow ? Math.max(SHADOW_BOX, q.dist / PIXELS * 2) : q.dist / PIXELS * (probe ? PROBE_BOX : 1); let k = 0; while (k < m.sizes.length - 1 && m.sizes[k] > need) k++;                                  // the classes up to k are large enough to be seen
       const add = (part, k) => { const n = part?.count[k]; if (n) { first.push(part.first * CORNERS); count.push(n * CORNERS); total += n; } };
       add(c.big, Math.min(k, this.classes - 1)); if (this.whole) add(c.small, k - this.classes);
     }
     if (total) {
       const u = gpu.use(this.prog.box[which]); gpu.bind(0, this.box); gl.uniform1i(u.tBox, 0); gl.uniform3f(u.uCorner, m.corner[0] - o[0], -o[1], m.corner[1] - o[2]);
+      const sun = shadow && (view.cascade < 4 ? g.renderer.shadows.casc[view.cascade] : g.renderer.shadows.cityMap).sun; if (sun) gl.uniform3f(u.uEye, sun[0], sun[2], 0); else gl.uniform3f(u.uEye, e[0] - o[0], e[2] - o[2], 1);
       gl.bindVertexArray(this.empty);
       if (gpu.ext.multi) { gpu.ext.multi.multiDrawArraysWEBGL(gl.TRIANGLES, first, 0, count, 0, first.length); gpu.stats.draws++; } else { first.forEach((f, i) => gl.drawArrays(gl.TRIANGLES, f, count[i])); gpu.stats.draws += first.length; }
-      gpu.stats.tris += total * 14;
+      gpu.stats.tris += total * CORNERS / 3;
     }
     // terrain
-    const u = gpu.use(this.prog.land[which]); gpu.bind(0, this.height); gl.uniform1i(u.tHeight, 0); gpu.bind(1, this.base); gl.uniform1i(u.tBase, 1); if (u.tSharp) { gpu.bind(2, this.sharp); gl.uniform1i(u.tSharp, 2); }
+    const u = gpu.use(this.prog.land[which]); gpu.bind(0, this.height); gl.uniform1i(u.tHeight, 0); gpu.bind(1, this.base); gl.uniform1i(u.tBase, 1); gl.uniform2f(u.uBase, m.nx / this.base.w, m.ny / this.base.h); if (u.tSharp) { gpu.bind(2, this.sharp); gl.uniform1i(u.tSharp, 2); }
     gl.uniform4f(u.uGrid, m.origin[0] - o[0], -m.origin[1] - o[2], -o[1], m.step); gl.uniform2i(u.uSize, m.nx, m.ny);
     let from = 0;
     this.grids.forEach((G, l) => {
+      if (probe && l < PROBE_LAND) return;                         // these patches fall to the next levels
       const d = this.patchData; let n = 0;
-      for (const q of shown) if (q.dist >= from && q.dist < LODS[l][0]) { d[n * 4] = q.col; d[n * 4 + 1] = q.row; d[n * 4 + 2] = REGION / m.step / G.count; d[n * 4 + 3] = this.layerOf.get(q.key) ?? -1; n++; }
+      for (const q of shown) if (q.dist >= from && q.dist < LODS[l][0]) { d[n * 4] = q.col; d[n * 4 + 1] = q.row; d[n * 4 + 2] = REGION / m.step / G.count; d[n * 4 + 3] = this.detailed(q.key) ? -2 : this.layerOf.get(q.key) ?? -1; n++; }
       from = LODS[l][0]; if (!n) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, G.inst.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, n * 4);
       gl.uniform1i(u.uCount, G.count); gl.bindVertexArray(G.vao); gpu.elements(G.n, gl.UNSIGNED_SHORT, 0, n);
     });
-    if (!shadow) { const h = gpu.use(this.prog.hills.full); gl.uniform3f(h.uOrigin, -o[0], -o[1], -o[2]); gl.bindVertexArray(this.hills.vao); gpu.elements(this.hills.n, gl.UNSIGNED_INT); }
+    if (!shadow) {
+      const h = gpu.use(this.prog.hills.full); gl.uniform3f(h.uOrigin, -o[0], -o[1], -o[2]); gl.bindVertexArray(this.hills.vao);
+      let from = 0, n = 0; const flush = () => { if (n) gpu.elements(n, gl.UNSIGNED_INT, from); n = 0; };
+      for (const q of probe ? this.hills.coarse : this.hills.fine) if (inside(q.box)) { if (n && q.first !== from + n * 4) flush(); if (!n) from = q.first; n += q.count; }             // neighbours become one draw
+      flush();
+    }
     gl.bindVertexArray(null);
   }
 }

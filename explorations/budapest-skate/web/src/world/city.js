@@ -10,6 +10,7 @@ import { Near } from './facade/near.js';
 import { Stains } from './facade/stains.js';
 import { SAMPLERS, setSamplers, WALL_STRIDE } from './facade/layout.js';
 import { ROOF_STRIDE } from './roof_mesh.js';
+import { BOXES_FROM } from '../render/shadows.js';
 
 const REGION = 1024, TILE = 256, TILES = 4;
 const LAYERS = 48;                                                 // regions that can be on the graphics chip at once
@@ -40,7 +41,7 @@ export class City {
     };
     // walls of tiles in which the near mesh stands behind real holes
     this.cut = { full: gpu.program('wallsCut', F.WALL_VS, wallFs, { attribs: F.WALL_ATTRIBS, defines: { CUT: 1 } }), depth: gpu.program('wallsCutDepth', F.WALL_VS, F.wallCutFs(this.index), { attribs: F.WALL_ATTRIBS, defines: { CUT: 1, DEPTH_ONLY: 1 } }) };
-    await this.pieces.init(gpu, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(gpu);
+    await this.pieces.init(this.g, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(gpu);
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
@@ -49,7 +50,7 @@ export class City {
     });
   }
 
-  ready() { this.pieces.finish(this.g.gpu); this.stains.finish(this.g.gpu, this.g.renderer.q.aniso); L.setLooks(this.g.gpu, this.prog.ground.full, this.index.looks); }   // all programs are compiled
+  ready() { this.pieces.finish(this.g); this.stains.finish(this.g.gpu, this.g.renderer.q.aniso); L.setLooks(this.g.gpu, this.prog.ground.full, this.index.looks); }   // all programs are compiled
 
   // ---- loading ----
   distance(x, pos) {                                               // from the camera to the square of a region, seen from above
@@ -149,7 +150,7 @@ export class City {
   }
 
   draw(g, view) {
-    const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', o = view.origin, multi = gpu.ext.multi;
+    const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', o = view.origin, multi = gpu.ext.multi; if (shadow && view.cascade >= BOXES_FROM && g.far) return;
     const list = [];
     for (const r of this.regions.values()) if (r.state === 'ready') { const bits = this.visible(r, view); if (bits) list.push([r, bits]); }
     list.sort((a, b) => a[0].dist - b[0].dist);                    // near things first, they hide the others

@@ -15,7 +15,7 @@ vec4 marched(vec3 rel, vec3 n, vec3 r, float noise) {              // colour and
         float lo = before, hi = t; for (int k = 0; k < 5; k++) { float m = (lo + hi) * 0.5; float z = viewZ(textureLod(tDepth, (p0 + d * m) * half2 + half2, 0.0).r); if (1.0 / mix(w0, w1, m) > z) hi = m; else lo = m; }
         q = p0 + d * hi; float dep = textureLod(tDepth, q * half2 + half2, 0.0).r; if (dep == SKY_DEPTH) return vec4(0.0);
         vec4 last = uVPPrev * vec4(relPos(q * 0.5 + 0.5, dep), 1.0); vec2 uv = last.xy / last.w * 0.5 + 0.5, rim = min(uv, 1.0 - uv);
-        return vec4(min(textureLod(tLast, uv, 0.0).rgb, vec3(24.0)), smoothstep(0.0, 0.06, min(rim.x, rim.y)));
+        return vec4(min(kept(textureLod(tLast, uv, 0.0).rgb), vec3(24.0)), smoothstep(0.0, 0.06, min(rim.x, rim.y)));
       }
     }
     before = t; zb = zr;
