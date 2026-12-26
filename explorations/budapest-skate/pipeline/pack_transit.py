@@ -24,7 +24,8 @@ STEP = 8.0                                                         # metres betw
 BRIDGE, TUNNEL = 1, 2                                              # kinds of level in transit.pkl
 JUMP = 0.30                                                        # metres: what lies this far from the median of its neighbours is a hole or a spike, not the road
 WRONG = 0.3                                                        # price of a sample that is on a bridge where the map says ground, or the other way round, in metres of climbing
-STEEPEST = {"tram": 0.09, "hev": 0.06, "cog": 0.16, "children": 0.05, "funicular": 0.6, "bus": 0.16, "trolley": 0.13}      # gradients of the lines of each mode
+STEEPEST = {"tram": 0.09, "hev": 0.06, "cog": 0.22, "children": 0.12, "funicular": 0.6, "bus": 0.16, "trolley": 0.13}      # gradients of each mode. The Children's Railway has 3 percent in truth and
+# the cogwheel railway 11, but the ground beside them has no cuttings and dams, and a train that is buried is worse than a steep one
 KINDS = {"i4": "<i4", "u4": "<u4", "i2": "<i2", "u2": "<u2", "u1": "u1", "i1": "i1"}
 
 
@@ -105,12 +106,13 @@ def funicular(q, chains):
             q.ground[i], q.deck[i], q.kind[i] = M.GROUND + M.tz(y), np.nan, 0
 
 
-def follow(q, chains, limits):
+def follow(q, chains, modes):
     """Chooses among the candidates, so that each path runs as smoothly as it can: the map does not flag every short bridge, and near crossings of bridges the height of a deck has spikes.
-    limits: the steepest gradient of each path. Where the ground itself jumps (an embankment that the terrain does not know), the difference is spread over a ramp."""
+    modes: the kind of vehicle of each path, for the steepest gradient. Where the ground itself jumps (an embankment that the terrain does not know), the difference is spread over a ramp."""
     done = np.zeros(len(q.xy), bool)
-    changed = []
-    for chain, limit in zip(chains, limits):
+    changed, by = [], {}
+    for chain, name in zip(chains, modes):
+        limit = STEEPEST[name]
         i = np.concatenate([q.samples(c) for c in chain])          # where two pieces meet there are two samples in one place
         s = np.concatenate([np.linspace(at, at + q.length[c >> 1], len(q.samples(c))) for c, at in zip(chain, np.concatenate([[0], np.cumsum(q.length[chain >> 1])]))])
         kind = q.kind[i]
@@ -143,10 +145,12 @@ def follow(q, chains, limits):
         lo = np.minimum(lo, np.minimum.accumulate((w + limit * s)[::-1])[::-1] - limit * s)
         new = np.where(done[i], q.z[i], (up + lo) / 2)
         changed.append(np.abs(new - raw)[~done[i]])
+        by.setdefault(name, []).append(changed[-1])
         q.z[i] = new
         done[i] = True
     c = np.concatenate(changed)
-    print(f"{int((c > 0.05).sum())} altitudes moved by more than 5 cm, {int((c > 0.5).sum())} by more than 50 cm, most by {c.max():.1f} m")
+    print(f"{int((c > 0.05).sum())} altitudes moved by more than 5 cm, {int((c > 0.5).sum())} by more than 50 cm, most by {c.max():.1f} m; "
+          + ", ".join(f"{k} {int((np.concatenate(v) > 0.5).sum())}" for k, v in by.items()))
 
 
 def steepness(q, chains, kinds):
@@ -173,7 +177,7 @@ def times():
         mode[p] = header["lines"][l]["mode"]
     modes = [mode[k] for k in range(len(chains))]
     funicular(q, [c for c, m in zip(chains, modes) if m == "funicular"])
-    follow(q, chains, [STEEPEST[m] for m in modes])
+    follow(q, chains, modes)
     steepness(q, chains, modes)
     z = np.round(q.z * 100).astype(np.int64)
     if z.min() < 0 or z.max() > 65535:
