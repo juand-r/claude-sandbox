@@ -92,3 +92,9 @@ test('on a warm afternoon people sit on the lawn, in winter and in rain nobody',
   const lawn = (day, rain) => { const walks = city(), r = walks.regions.get('0,0'), ws = []; for (let i = 0; i < 12; i++) ws.push(((i - 6) * 400) & 65535, 700, 10000, i * 5000, 225 | 2 << 8); r.ws = Uint16Array.from(ws); const g = game(15, day); g.air.rain = rain; const c = new Crowd(g, drawing, walks); run(g, c, 1); return [...c.stays.values()].filter((s) => s.kind === 'lawn').length; };
   assert.ok(lawn(200, 0) > 6, `${lawn(200, 0)} on the lawn`); assert.equal(lawn(10, 0), 0); assert.equal(lawn(200, 1), 0);
 });
+test('the feet stand on what is really there: a terrace that the net does not know, but not a bench', { skip }, () => {
+  for (const [surf, up] of [[768, 0.6], [1024, 0]]) {
+    const g = game(15), c = new Crowd(g, drawing, city()); g.solid = { world: { list: [1], down(x, z, y, out) { out.y = 100.6; out.surf = surf; return y >= 100.6; } } }; c.at = [0, 0]; run(g, c, 12);
+    const near = c.units.filter((u) => Math.hypot(u.x - g.cam.pos[0], u.z - g.cam.pos[2]) < 25 && u.path.kind !== 3), off = near.map((u) => u.y - u.path.y - up); assert.ok(near.length > 5); assert.ok(off.filter((d) => Math.abs(d) < 0.15).length > near.length * 0.6, `${surf}: ${off.map((d) => d.toFixed(2))}`);
+  }
+});

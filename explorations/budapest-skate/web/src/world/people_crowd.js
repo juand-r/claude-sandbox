@@ -7,11 +7,12 @@ import { dress, fur, carried, warmth } from './people_wear.js';
 import { Path, KIND, busy } from './people_walks.js';
 import { posed } from './people_moves.js';
 import { lightAt } from './traffic_net.js';
+import { SURF } from './collide.js';
 
 const BANDS = [45, 90, 185], SHARES = [0.45, 0.35, 0.20];          // rings round the camera, and which part of the walkers may be in each
 export const MOST = { low: 90, medium: 150, high: 250, ultra: 320 };                          // people at the same time
 const STAY = 0.34, STAY_REACH = 90;                                // which part of them may be people who stay; how far away those are looked for
-const STEP = 15, LEAD = 1.1, ARM = 0.34;                           // the lists are made anew after so many metres; how far ahead of him a walker looks for his way; room to the wall
+const STEP = 15, LEAD = 1.1, ARM = 0.42;                           // the lists are made anew after so many metres; how far ahead of him a walker looks for his way; room to the wall
 const SEEN = 48, FADE = 0.6;                                       // nobody appears before one's eyes nearer than this; seconds in which somebody appears
 const ASIDE = 0.45;                                                // cosine of the angle beside the middle of the picture from which on nobody is seen
 const SLOW = 80;                                                   // farther away people move in every third picture only: a step of a few centimetres is less than a pixel there
@@ -19,6 +20,7 @@ const EYES = 9, SHY = 0.9, JUMP = 5, TOUCH = 0.52;                 // how near t
 const HOLDS = new Set(['walk_pram', 'walk_leash', 'walk_case']);
 const GRID = 1024, CELL = 2.4;
 const WIDE = 3.2, SQUARE = 14;                                       // people keep to one side of a way up to the first; on squares they spread over the second
+const REAL = 45;                                                  // metres round the camera where the feet stand on the solid ground
 const PACE = 1.5;                                                  // metres a second: who cannot reach the other side in time with this waits for the next green
 const FLASH = 7, LAMP_NEAR = 7;                                    // seconds before the end of green in which the man flashes (traffic_net.js: LIGHT_GLSL); metres from the end of a crossing to its light
 const LAWN = 1.0;                                                  // share of the places on a lawn that are taken on the best afternoon in the best park
@@ -29,7 +31,7 @@ const compass = (x, z) => Math.atan2(x, -z);
 
 export class Crowd {
   constructor(g, drawing, walks) {
-    Object.assign(this, { g, drawing, walks, units: [], stays: new Map(), actors: [], ties: [], lines: null, at: [1e9, 0], turn: 0, random: rng(4711), head: new Int32Array(GRID), next: new Int32Array(1024), cheers: 0, touched: 0, rain: false });
+    Object.assign(this, { g, drawing, walks, units: [], stays: new Map(), actors: [], ties: [], lines: null, at: [1e9, 0], turn: 0, random: rng(4711), head: new Int32Array(GRID), next: new Int32Array(1024), feet: 0, cheers: 0, touched: 0, rain: false });
     g.on('comboEnd', (e) => this.applaud(clamp(e.points / 4000, 0.15, 0.9))); g.on('trick', () => this.applaud(0.08));
   }
 
@@ -153,10 +155,13 @@ export class Crowd {
     const x = path.x + path.dx * 3, z = path.z + path.dz * 3; for (const c of t.cars) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d < (c.v > 0.5 ? 5 : 2.6) || c.v > 1 && d < 5 + c.v * 2.4 && dx * c.ux + dz * c.uz > 0.6 * d) return false; } return true;
   }
 
-  // The net knows the height to a few centimetres; near the camera the feet are set on the real ground, one person after the other.
+  // The net knows the height of the packed ground; landmarks bring steps and terraces of their own.  Near the camera the feet are set on what is really there, one group after the other.
   ground(p) {
-    const w = this.g.solid?.world, u = this.units[this.turn % Math.max(1, this.units.length)]; if (!w?.list?.length || !u || Math.hypot(u.x - p[0], u.z - p[2]) > 30) return;
-    if (w.down(u.x, u.z, u.y + 0.5, this.hit ??= {}) && Math.abs(this.hit.y - u.y) < 0.4) u.fix += (this.hit.y - u.y) * 0.8;
+    const w = this.g.solid?.world, { units } = this; if (!w?.list?.length) return;
+    for (let k = Math.min(units.length, 8); k > 0; k--) {
+      const u = units[this.feet = (this.feet + 1) % units.length]; if (Math.hypot(u.x - p[0], u.z - p[2]) > REAL) continue;
+      if (w.down(u.x, u.z, u.y + 0.7, this.hit ??= {}) && this.hit.surf < SURF.prop && this.hit.y - u.y > -1.3) u.fix += (this.hit.y - u.y) * 0.8; return;
+    }
   }
 
   // ---- others in the way
@@ -244,7 +249,7 @@ export class Crowd {
   }
 
   // Once, when the solid ground is there: the height of the place is that of the net or of the middle of the group.
-  settleDown(s) { const w = this.g.solid?.world, a = s.lead; if (!w?.list?.length || Math.hypot(a.x - this.at[0], a.z - this.at[1]) > 60) return; if (w.down(a.x, a.z, a.y + 0.6, this.hit ??= {}) && Math.abs(this.hit.y - a.y) < 0.6) { a.y = this.hit.y; s.set = true; } }
+  settleDown(s) { const w = this.g.solid?.world, a = s.lead; if (!w?.list?.length || Math.hypot(a.x - this.at[0], a.z - this.at[1]) > 60) return; if (w.down(a.x, a.z, a.y + 0.7, this.hit ??= {}) && this.hit.surf < SURF.prop && this.hit.y - a.y > -1.3) { a.y = this.hit.y; s.set = true; } }
 
   // ---- for the drawing and for others
   collect() {
