@@ -103,7 +103,7 @@ All trams, trolleybuses, buses, suburban trains, the cogwheel railway, the funic
 | `world/transit_signs.js` | line number and destination on the displays |
 | `world/transit_road.js` | finds the stop lines with a light along the way of a vehicle |
 | `world/transit.js` | puts these together: the clock, what stands in the way, sounds, headlights, `g.movers` |
-| `pipeline/transit_room.py` | keeps parked cars, loose things and posts out of the way of trams and buses; `pack_props.py` calls it. Run alone it only counts |
+| `pipeline/transit_room.py` | keeps parked cars, loose things and posts out of the way of trams and buses: cars and loose things are left out, posts go to the edge of the free space (at most 1.7 m). `pack_props.py` and `pack_lamps.py` call it, so that light and post stay together. Run alone it only counts |
 
 **Clock.** The vehicles run in seconds of real time, starting at the hour of the game. The hour of the game normally stands still, and the vehicles go on. When somebody turns the hour by more than 90 seconds at once, all vehicles are put to their places at the new hour as soon as it has come to rest. When the hour of the game runs fast (`g.clock.speed`), the same happens whenever the two clocks are 45 minutes apart.
 
