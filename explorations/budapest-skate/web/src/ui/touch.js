@@ -14,6 +14,8 @@ export const SETS = {
   simple: [['jump', 'a'], ['trick', 'b'], ['sprint', 'c'], ['reset', 'r']], advanced: [['jump', 'a'], ['trick', 'b'], ['sprint', 'c'], ['grab', 'd'], ['grind', 'e'], ['reset', 'r']],
   walk: [['jump', 'a'], ['fly', 'b'], ['sprint', 'c', 'Run']], fly: [['up', 'a'], ['down', 'b'], ['sprint', 'c', 'Fast'], ['fly', 'd', 'Walk']], photo: [],
 };
+// What stands on a button of the glass in these sets, each word once
+export const onGlass = (name, sets) => [...new Set(sets.flatMap((s) => SETS[s].filter(([n]) => n === name).map(([n, , label]) => label ?? TOUCH[n])))];
 
 // Direction of a swipe [dx, dy in pixels, dy down] as a stick [x, y up], one of eight; null when it is too short
 export function swipe(dx, dy, least = SWIPE) { if (Math.hypot(dx, dy) < least) return null; const a = Math.round(Math.atan2(dx, -dy) / (Math.PI / 4)) * Math.PI / 4; return [Math.sin(a), Math.cos(a)].map((v) => Math.round(v * 1000) / 1000); }

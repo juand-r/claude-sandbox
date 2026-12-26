@@ -7,7 +7,7 @@ import { sun, moments, dateOf, firstOf, clockText, inBudapest, weathers, tone, b
 import { fold, search, searchIndex } from '../web/src/ui/names.js';
 import { aim, distance } from '../web/src/ui/aim.js';
 import { nameOf, keyName, moveKeys, inText } from '../web/src/ui/keys.js';
-import { SETS } from '../web/src/ui/touch.js';
+import { SETS, onGlass } from '../web/src/ui/touch.js';
 import { nextBox } from '../web/src/ui/focus.js';
 import { shape } from '../web/src/ui/dom.js';
 import { Said, tally } from '../web/src/ui/hud.js';
@@ -166,4 +166,8 @@ test('spoken lines: a new one shortens the old one, a patient one waits, and a l
     said.say('three', 4, true); run(2); assert.equal(el.shown, 'two'); run(2); assert.equal(el.shown, 'three');
     said.say('roll', 4); said.drop('roll'); run(3); assert.equal(el.shown, 'three'); said.drop('three'); run(0.2); assert.equal(el.hidden, true);
   } finally { delete globalThis.document; }
+});
+
+test('hints and help call the buttons on the glass by the words that stand on them', () => {
+  assert.deepEqual(onGlass('sprint', ['walk']), ['Run']); assert.deepEqual(onGlass('sprint', ['walk', 'fly']), ['Run', 'Fast']); assert.deepEqual(onGlass('fly', ['fly']), ['Walk']); assert.deepEqual(onGlass('jump', ['simple', 'walk']), ['Jump']); assert.deepEqual(onGlass('camera', ['walk']), []);
 });
