@@ -537,6 +537,8 @@ def flight(R, x):
     N = x["count"] if x["count_src"] == "osm" and 0.10 <= H / x["count"] <= 0.21 and L / x["count"] >= 0.2 else max(1, round(H / RISE))
     if L / N < 0.24:
         N = max(1, math.ceil(H / 0.19))
+    if L / N < 0.15:                                               # steeper than any stairs: the ground there is a bank or a wall
+        return None
     r = H / N
     m = np.minimum(np.maximum.accumulate(g), g[-1])
     pos = np.array([at[min(np.searchsorted(m, g[0] + k * r + 0.004, side="right"), len(at) - 1)] for k in range(N)])             # where the ground reaches the tread before: there a step must have risen
