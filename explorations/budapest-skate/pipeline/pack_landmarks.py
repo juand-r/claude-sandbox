@@ -31,6 +31,12 @@ FROM, OUT, COARSE = common.DATA / "landmarks", P.WEB / "sights", P.PACK / "sight
 PROCESSES = 2
 LIGHT = 8                                                          # of 255: steps of the sky visibility and of the floodlight of a corner
 
+# Pale stone in the game is old stone: weathered() in web/src/world/models.js takes away its white and lets grime run down.  These have been cleaned or painted; the number is the share of that ageing
+# that is missing.  Proof is the light of the stone over the light of the paving before it on a grey day, on the photograph and in the game without this table (ref/landmarks):
+#   fishermans_bastion 14: 3.0, game 1.4     museum_fine_arts 06: 2.4, game 1.1     national_museum 01: 3.1, game 1.9     parliament 04: 1.1, game 0.4
+# Buda Castle 07 (2.2, game 2.4) is right without it.  No photograph of a grey day with the paving in it was found of the Basilica and Matthias Church: they stay as they are.
+RESTORED = {"fishermans_bastion": 0.9, "museum_fine_arts": 0.9, "national_museum": 0.9, "parliament": 0.9}
+
 
 def trimmed(v, i):
     """Corners [n, 8] that are in use, with their light in steps of LIGHT, and corner numbers of the triangles"""
@@ -57,6 +63,8 @@ def small(name):
         a[f"v{q}"], n = landmark_light.repaired(a[f"v{q}"], a[f"i{q}"], meta["unit"])
         repaired += n
     palette, corners, gaps = landmark_colours.matched(meta, a)
+    if name in RESTORED:
+        palette = [{**p, "clean": RESTORED[name]} for p in palette]
     near, far = {"v0": coded(a["v0"], a["i0"], "i0")}, {"v1": coded(corners[1], a["i1"], "i1")}
     if "cv" in a:
         c = a["cv"].reshape(-1, 3)

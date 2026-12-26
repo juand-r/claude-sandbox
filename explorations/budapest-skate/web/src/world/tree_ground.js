@@ -17,6 +17,7 @@ export const PLANTS = {
   asphalt: [0, 0, 0, 0.18], asphalt_walk: [0, 0, 0, 0.45], slabs: [0, 0, 0, 0.4], blocks: [0, 0, 0, 0.35], sett_small: [0, 0, 0, 0.3], sett_large: [0, 0, 0, 0.25], cobble: [0, 0, 0, 0.35], keramit: [0, 0, 0, 0.3],
   brick: [0, 0, 0, 0.35], concrete: [0, 0, 0, 0.35], concrete_plates: [0, 0, 0, 0.3], stone: [0, 0, 0, 0.3], gravel: [0, 0, 0, 0.6], gravel_fine: [0, 0, 0, 0.6], dirt: [0, 0, 0, 0.8], sand: [0, 0, 0, 0.5],
   playground: [0, 0, 0, 0.5], court: [0, 0, 0, 0.35], turf: [0, 0, 0, 0.25],
+  sett_dark: [0, 0, 0, 0.3], trinity: [0, 0, 0, 0.3], bastion: [0, 0, 0, 0.3], basilica: [0, 0, 0, 0.3], nyugati: [0, 0, 0, 0.3], kossuth: [0, 0, 0, 0.3],
 };
 export const LEAFY_FLOOR = ['forest', 'scrub'], LEAFY = 0.62;      // here dead leaves lie all year, on this share of the ground
 

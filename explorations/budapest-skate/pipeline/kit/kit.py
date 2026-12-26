@@ -134,16 +134,19 @@ class Kit:
 
     # ---- materials ----
     def material(self, name, color, rough=0.85, metal=0.0, pattern="none", size=(1.0, 1.0), strength=1.0, color2=None, color3=None, vary=0.08, line=0.012,
-                 kind="solid", tex=None, tex_scale=2.0, tint=False, lit=0.5):
+                 kind="solid", tex=None, tex_scale=2.0, tint=False, lit=0.5, cold=False):
         """Defines a material. size: of the pattern in metres (block or pane width, height). color2: joints, mortar, window frames, second roof colour.
         line: width of joints or bars in metres. vary: difference between blocks. tex: name of a surface texture for fine grain. tint: colour is multiplied by the
-        colour of the instance (vehicles). lit: share of windows with light in the evening, for kind "window"; strength of the light for kind "light"."""
+        colour of the instance (vehicles). lit: share of windows with light in the evening, for kind "window"; strength of the light for kind "light".
+        cold: the floodlight on it is cold white instead of warm."""
         if pattern not in PATTERNS:
             raise ValueError(f"unknown pattern {pattern}")
         c2 = rgb(color2) if color2 is not None else [v * 0.55 for v in rgb(color)]
         c3 = rgb(color3) if color3 is not None else c2
         e = dict(name=name, color=rgb(color), rough=rough, metal=metal, pattern=PATTERNS.index(pattern), size=[float(s) for s in size], strength=strength, color2=c2, color3=c3,
                  vary=vary, line=line, kind=KINDS.index(kind), tex=tex, texScale=tex_scale, tint=tint, lit=lit)
+        if cold:                                                     # only where it is so: the palettes of the finished files do not have the word
+            e["cold"] = True
         if name in self.names:
             self.palette[self.names[name]] = e
         else:

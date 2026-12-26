@@ -48,12 +48,12 @@ uniform highp sampler2D tPalette;
 uniform int uRow;
 #define ROW uRow
 #endif
-struct Mat { vec3 c, c2, c3; float rough, metal, vary, line, strength, texScale, tint, lit; vec2 size; int pattern, kind; };
+struct Mat { vec3 c, c2, c3; float rough, metal, vary, line, strength, texScale, tint, lit, cold, clean; vec2 size; int pattern, kind; };
 Mat material(uint i) {
   int x = int(i) * 4; vec4 a = texelFetch(tPalette, ivec2(x, ROW), 0), b = texelFetch(tPalette, ivec2(x + 1, ROW), 0), c = texelFetch(tPalette, ivec2(x + 2, ROW), 0), d = texelFetch(tPalette, ivec2(x + 3, ROW), 0);
   // colours come as three bytes in one number
   Mat m; m.c = toLinear(vec3(mod(floor(a.x / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c2 = toLinear(vec3(mod(floor(a.y / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c3 = toLinear(vec3(mod(floor(a.z / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0);
-  m.rough = a.w; m.metal = b.x; m.vary = b.y; m.line = b.z; m.strength = b.w; m.size = c.xy; m.pattern = int(c.z); m.kind = int(c.w); m.texScale = d.x; m.tint = d.y; m.lit = d.z; return m;
+  m.rough = a.w; m.metal = b.x; m.vary = b.y; m.line = b.z; m.strength = b.w; m.size = c.xy; m.pattern = int(c.z); m.kind = int(c.w); m.texScale = d.x; m.tint = d.y; m.lit = d.z; m.cold = floor(d.w); m.clean = fract(d.w); return m;
 }
 // Blocks in running bond. -> (tone of the block, joint 0..1, slope across the joint in u and v)
 vec4 blocks(vec2 uv, vec2 size, float shift, float line, float px) {
@@ -103,7 +103,8 @@ vec3 weathered(Mat m, vec3 n, vec2 uv, float sky, float px) {
   if (!stone) return vec3(mix(1.0, 0.72, dirt));
   float wall = smoothstep(0.75, 0.35, abs(n.y)), fine = smoothstep(0.30, 0.10, px);
   float run = 0.6 * vnoise(vec2(uv.x * 0.9, uv.y * 0.11)) + 0.4 * mix(0.5, vnoise(vec2(uv.x * 4.3, uv.y * 0.30)), fine), spread = vnoise(uv * 0.23 + 7.7);
-  return mix(vec3(1.0), AGED, smoothstep(0.30, 0.60, lum(m.c))) * mix(vec3(1.0), GRIME, saturate(0.75 * dirt + 0.75 * smoothstep(0.38, 0.72, mix(quick, run, wall) * 0.7 + spread * 0.3)));
+  vec3 old = mix(vec3(1.0), AGED, smoothstep(0.30, 0.60, lum(m.c))) * mix(vec3(1.0), GRIME, saturate(0.75 * dirt + 0.75 * smoothstep(0.38, 0.72, mix(quick, run, wall) * 0.7 + spread * 0.3)));
+  return mix(old, vec3(1.0), m.clean);                               // cleaned or painted since: RESTORED in pipeline/pack_landmarks.py
 }
 // Window: panes with bars, dark room or curtain behind, light at night. id: number of the window 0..1
 void applyWindow(inout Surface s, Mat m, vec2 uv, float id, float px, vec3 view) {
@@ -115,7 +116,8 @@ void applyWindow(inout Surface s, Mat m, vec2 uv, float id, float px, vec3 view)
   s.glow += (1.0 - bar) * on * uNight.z * 0.8 * mix(vec3(1.0, 0.62, 0.30), vec3(1.0, 0.82, 0.58), r) * (0.5 + 0.7 * curtain) * (0.7 + 0.5 * vnoise(uv * 1.3 + id * 9.0));
 }
 // Light of the lamps that shine on landmarks at night (baked into the corners, 1 = 150 lux), and of lamps that are always on.
-vec3 bakedLight(float flood, float lamp) { return (vec3(1.0, 0.74, 0.44) * flood * flood * uNight.x + vec3(1.0, 0.78, 0.52) * lamp * lamp * 0.55) * 4.0 * uNight.z * 0.45; }
+// Floodlight is warm white (sodium, 3000 K) but where the material says that it is cold.  Both colours have the same luminance.
+vec3 bakedLight(Mat m, float flood, float lamp) { return (mix(vec3(1.0, 0.74, 0.44), vec3(0.80, 0.76, 0.86), m.cold) * flood * flood * uNight.x + vec3(1.0, 0.78, 0.52) * lamp * lamp * 0.55) * 4.0 * uNight.z * 0.45; }
 `;
 
 // Light of a lamp that is switched one by one: traffic lights and the lamps of cars, seen by day too.  nits: how bright its glass is; at night it only fills the eye.
@@ -155,7 +157,7 @@ void main() {
 #else
     s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, vLight.x + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
 #endif
-    if (m.kind == 3) s.glow += LAMP_GLOW(m); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
+    if (m.kind == 3) s.glow += LAMP_GLOW(m); else s.glow += s.albedo * bakedLight(m, vLight.y, vLight.z);
     if (m.kind == 2) { s.model = MODEL_GLASS; s.rough = m.rough; }
   }
 #ifdef MOVING
@@ -197,7 +199,7 @@ export class Models {
   addPalette(palette) {
     const gl = this.g.gpu.gl, a = new Float32Array(MATERIALS * TEXELS * 4), row = this.rows++;
     if (row >= ROWS) throw new Error('Too many models for the palette texture');
-    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.texScale, p.tint ? 1 : 0, p.lit, 0], i * TEXELS * 4));
+    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.texScale, p.tint ? 1 : 0, p.lit, (p.cold ? 1 : 0) + Math.min(p.clean ?? 0, 0.99)], i * TEXELS * 4));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.palette.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, MATERIALS * TEXELS, 1, gl.RGBA, gl.FLOAT, a);
     return row;
   }
