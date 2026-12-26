@@ -132,9 +132,12 @@ Cornice: simple 75%, slab 25%. Balconies on 70% / 60% / 50% of the houses: `bal_
 |---|---|---|---|---|---|---|
 | three-part windows | 25 / 40 / 45 | 1958-1985 | `s60_three` | `s60_three` | `s60_three` | Etele út, Kelenföld, Óbuda, gaps in the inner districts |
 | two-leaf windows | 25 / 45 / 50 | 1957-1985 | `s60_two` | `s60_two` | `s60_two` | Bimbó út, Németvölgyi út, side streets |
-| window bands | 50 / 15 / 5 | 1960-1990 | `s60_ribbon` | `s60_ribbon` | `s60_ribbon` | offices: Belgrád rakpart 5, Váci út, Fehérvári út |
+| window bands | 50 / 40 / 40 | 1957-1990 | `s60_ribbon` | `s60_ribbon` | `s60_ribbon` | offices: Belgrád rakpart 5, Váci út, Fehérvári út |
+| window grid | 50 / 60 / 60 | 1957-1990 | `off_punched` | `off_punched` | `off_punched` | offices: Etele út 59-61, Lajos utca, Margit körút 43 |
 
 Cornice: none 70%, slab 30%. Balconies on 50% / 80% / 80% of the houses: `bal_steel60` 60%, `bal_concrete` 25%, `pan_loggia_glazed` 15%.  Shops on 80% / 30% / 10% of the ground floor fields. Gate: `gate_panel`, `gate_modern`. Walls: light grey 21%, blue 16%, white 16%, beige 10%, ochre, orange 10%, yellow 10% (counted on 19 fronts).
+
+Window bands and window grid are for offices, schools, shops and hotels (`WORK` in `facade_rules.py`), the first two types for flats. Of 12 houses of these years that the map calls office, public, hotel or shop, 11 have no balcony on photographs, so houses of `WORK` get none; the same holds for `modern30`, `socreal` and `panel` (`BARE_AT_WORK`). Their storeys are 3.3 m high.
 
 ### `panel`: Prefabricated housing estate
 
@@ -393,7 +396,7 @@ They are duller than one remembers. This is right: a memory of a "yellow" house 
 
 ### Houses that somebody has looked at
 
-`pipeline/facades_ref/seen_colours.txt` holds the style and the colour class of about 780 real houses, read by eye from photographs: one line for each, `osm id|style letter and colour letter|address`. `facade_rules.py` takes both from there
+`pipeline/facades_ref/seen_colours.txt` holds the style and the colour class of about 1130 real houses, read by eye from photographs: one line for each, `osm id|style letter and colour letter|address`. `facade_rules.py` takes both from there
 (`seen_houses`). Paint of such a house keeps 60 to 85 % of the colour of its swatch (`SEEN_FADED`; 75 to 100 % on the baroque houses of the Castle, which are painted afresh); the paint of all others fades to 35 to 95 % (`FADED`), except one house in ten that was painted lately. Before this list the rules had the right style for 72 % of these houses.
 
 Two corrections of the swatches (`warm`): yellow walls lose the green cast and grey walls the violet one that the light of the sky gives them on photographs; a grey paint has at least b* = 2 (`LEAST_YELLOW`).

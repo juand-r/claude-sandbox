@@ -651,7 +651,7 @@ def surface(name, kind, b, orders, dice, hex_):
     elif name == "industrial_shed" and kind["wall_surface"] == "concrete_panels":
         m = dice.pick("hall", [["concrete_panels", 0.35], ["plaster_dirty", 0.4], ["plaster_rough", 0.25]])                     # "concrete or masonry"
     elif kind["name"] == "window grid":
-        m = dice.pick("office wall", [["concrete_washed", 0.4], ["limestone_ashlar", 0.2], ["plaster_smooth", 0.4]])            # guess after 18 photographs: 9 grey or beige, 9 coloured
+        m = dice.pick("office wall", [["concrete_washed", 0.4], ["limestone_ashlar", 0.2], ["plaster_smooth", 0.4]])            # estimated; on 18 photographs 12 are grey, white or beige, 6 coloured
     elif name in ("new_office", "palace", "slab60") and kind["wall_surface"] == "limestone_ashlar":
         m = "limestone_ashlar" if dice("stone or render") < (0.6 if name == "palace" else 0.45) else "plaster_smooth"           # "grid of stone or render"
     elif name == "modern30" and kind["name"] == "four-leaf windows":

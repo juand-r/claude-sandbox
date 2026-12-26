@@ -33,8 +33,8 @@ LAST_YEAR = np.array([1919, 1945, 1960, 1990, 2100])
 ESTATE_PERIOD = [int(np.searchsorted(LAST_YEAR, (first + last) // 2)) for _, _, first, last, *_ in history.ESTATES]
 YEAR_KEYS = ("start_date", "construction_date", "building:start_date", "year_of_construction", "year_built")
 SHED_AREA = 45.0
-PALACE_AREA = 1500.0     # m2, a free-standing public building of the time before 1920 above this is a palace; of 16 others that were taken for one, photographs show 14 as houses like their neighbours
-VILLA_LEVELS, VILLA_AREA = 4.6, (120.0, 700.0)               # free-standing houses in the villa streets of the inner city: 18 of 18 on photographs
+PALACE_AREA = 1500.0     # m2, a free-standing public building of the time before 1920 above this is a palace; of 13 others with more than 700 m2 photographs show none as a palace
+VILLA_LEVELS, VILLA_AREA = 4.6, (120.0, 700.0)               # free-standing houses in the villa streets of the inner city: 12 of 13 on photographs
 DWELLED = {"apartments", "house", "public", "hotel", "office", "retail"}
 MALL_AREA = 1200.0       # m2, shops above this are malls or department stores
 HALL_AREA, HALL_INRADIUS, HALL_HEIGHT = 450.0, 7.5, 9.5      # an untagged building larger, deeper and lower than this is no dwelling but a hall, a school or a shop
@@ -176,8 +176,8 @@ FORM = {"yard":        (.34, .07, .05, .04, .12),       # courtyard closed on al
         "slab":        (.05, .12, .22, .45, .20),       # free-standing, long and regular, four storeys or more
         "tower":       (.01, .04, .05, .30, .22),       # free-standing, compact, seven storeys or more
         "plain":       (.15, .30, .35, .32, .24)}       # everything else
-# E at 5 to 7 storeys is half of the way from the dated houses of the map (.14, .035, .008) to the 238 houses of that height that were seen on photographs (55 of 83 with six storeys are from
-# before 1920, these shares expected 35 of 75); old houses are photographed more often than plain ones, so not the whole way.
+# E at 5 to 7 storeys is about half of the way from the dated houses of the map (.14, .035, .008) to what photographs show (142 of 174 houses with five storeys, 57 of 94 with six and 12 of 39
+# with seven are from before 1920); old houses are photographed more often than plain ones, so not the whole way.
 LEVELS = {1: (.20, .12, .10, .06, .04), 2: (.25, .28, .30, .16, .14), 3: (.26, .24, .28, .15, .20), 4: (.24, .18, .22, .16, .24), 5: (.18, .16, .14, .24, .16),
           6: (.06, .14, .06, .07, .13), 7: (.015, .10, .03, .05, .10), 8: (.002, .05, .02, .05, .07), 9: (.001, .02, .01, .05, .05), 10: (.0005, .01, .01, .12, .03)}
 STOREY = {"mean": (4.9, 3.9, 3.8, 3.4, 3.5), "sd": (.85, .7, .7, .6, .6)}      # m, middle roof height divided by storeys
@@ -258,7 +258,7 @@ def periods(pieces, s, src, guess, levels, years, estate, use, seen):
 BY_PERIOD = {"E": "eclectic", "M": "modern30", "S": "socreal", "L": "slab60", "N": "new_res"}
 PERIOD_OF = {**{style: p for p, style in BY_PERIOD.items()}, "secession": "E", "baroque": "E", "palace": "E", "panel": "L", "new_office": "N"}       # styles that tell the period
 ART_NOUVEAU = re.compile("art_nouveau|secession|jugendstil", re.I)
-# Share of secession among the houses from before 1920: up to four storeys, and higher.  Counted on photographs of 540 houses: 19 of 337 low ones, 75 of 203 high ones.
+# Share of secession among the houses from before 1920: up to four storeys, and higher.  Counted on photographs of 637 houses: 25 of 424 low ones, 83 of 213 high ones.
 SECESSION_SHARE, HIGH = (.05, .37), 4.5
 SECESSION_SHARE_OF = {"Belváros": (.01, .7), "Lipótváros": (.04, .5), "Lágymányos": (.3, .8), "Szentimreváros": (.6, .8), "Krisztinaváros": (.1, .55), "Terézváros": (.01, .05),
                       "Belső-Ferencváros": (.01, .28), "Középső-Ferencváros": (.08, .26)}         # quarters with more than ten such houses, or far from the average

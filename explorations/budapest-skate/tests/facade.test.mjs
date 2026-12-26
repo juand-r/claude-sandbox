@@ -5,6 +5,7 @@ import { atGround, axes, balconies, endKind, hasAwning, houseReader, isShop, out
 import { nearMesh, NEAR_STRIDE, MAT, blockCentre } from '../web/src/world/facade/near_mesh.js';
 import { SHUTTER_AT, shutterHoles } from '../web/src/world/facade/shutters.js';
 import { AWNING, CORNICES } from '../web/src/world/facade/profiles.js';
+import { LEDGE } from '../web/src/world/facade/bands.js';
 import { ROOF_STRIDE, roofMesh } from '../web/src/world/roof_mesh.js';
 
 // the byte layout is written down in Python; read it from there, so that both sides are tested against each other
@@ -201,4 +202,14 @@ test('each roof corner knows the ridge and the eave of its face', () => {
   assert.equal(U.length * 2, 7 * ROOF_STRIDE);
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6].map((i) => [U[i * 8 + 6], U[i * 8 + 7]]), [[1500, 1000], [1500, 1000], [1500, 1000], [1300, 1000], [1300, 1000], [1300, 1000], [2000, 2000]]);
   assert.equal(U[2 * 8 + 2], 1500);
+});
+
+test('the wall under a ledge gets as much light as the integral over sky, houses opposite and ground says', () => {
+  const N = 4000, GROUND = 0.32 * Math.PI / 4;                       // light of the ground on an upright wall
+  const light = (reach, opposite) => { let sum = 0; for (let k = 0; k < N; k++) { const up = (k + 0.5) / N * Math.PI / 2; if (up < reach) sum += Math.cos(up) ** 2 * (up > Math.PI / 6 ? 1 : opposite) * Math.PI / 2 / N; } return sum + GROUND; };
+  for (const x of [0.25, 0.5, 1, 1.5, 2, 3]) {                      // metres below the ledge over its depth
+    const street = light(Math.atan(x), 0.35) / light(2, 0.35), even = light(Math.atan(x), 1) / light(2, 1), shader = 1 - LEDGE.lost / (1 + LEDGE.fall * x * x);
+    assert.ok(Math.abs(shader - street) < 0.04, `${x}: ${shader} instead of ${street}`);
+    if (x >= 0.5) assert.ok(Math.abs(even ** LEDGE.steep - street) < 0.02, `openness of a piece at ${x}: ${even ** LEDGE.steep} instead of ${street}`);
+  }
 });

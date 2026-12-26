@@ -66,6 +66,10 @@ struct Spot { vec2 p, q, dx, dy; float px; vec3 right, up; float shelter, hollow
 
 // Colour of the ornament.  On half of the neglected houses it is much darker than the wall, because soot stays on what stands out.
 vec3 trimTint(House h) { return h.trim * mix(vec3(1.0), SOOT, hashU(h.seed + 51u) < 0.5 ? 0.55 * smoothstep(0.25, 0.8, h.dirt) : 0.0); }
+// Hoods, strips and cornices of houses that nobody has painted for decades are black with soot, while the frames beside the windows keep the colour of the wall.  juts: 1 on what stands out by a hand or more.
+// On photographs without sun (five eclectic fronts) they have 0.15 to 0.6 of the light of the wall, median 0.35; without the soot the game had 0.57
+vec3 sooty(House h, float juts) { return mix(vec3(1.0), SOOT, 0.65 * juts * smoothstep(0.15, 0.65, h.dirt)); }
+const vec2 JUTS = vec2(0.06, 0.16);                                // metres in front of the wall: frames of windows stay below, hoods and sills above
 bool isPlaster(int k) { return k == MAT_PLASTER_SMOOTH || k == MAT_PLASTER_ROUGH || k == MAT_PLASTER_WEATHERED || k == MAT_PLASTER_DIRTY; }
 
 const float GRAINS = 0.02;      // metres per pixel (17 m away with 1080 lines and a field of view of 65 degrees) from which the slope of the surface is no longer read.  What this saves and changes: docs/ENGINE.md, "Cost"
