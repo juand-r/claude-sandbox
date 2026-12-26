@@ -1,4 +1,4 @@
-// node --test tests/landmark_solids.test.mjs   Runs tests/landmark_solids.py, which compares the collision meshes of all landmarks with what one sees (about 90 s).
+// node --test tests/landmark_solids.test.mjs   Runs tests/landmark_solids.py, which compares the collision meshes of all landmarks with what one sees (about two minutes).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

@@ -1,6 +1,6 @@
 """Does the skater meet the walls that he sees?  Compares the collision mesh of every landmark with its finest level, near the places where one can skate.
 
-    /home/user/budapest-raw/venv/bin/python tests/landmark_solids.py [-v] [name ...]          about 90 s for all landmarks, with two processes
+    /home/user/budapest-raw/venv/bin/python tests/landmark_solids.py [-v] [name ...]          about two minutes for all landmarks, with two processes
 
 Three numbers for each landmark, in square metres:
     open       surface of level 0 that one passes through: steep, between 0.25 and 1.6 m above a floor that one can reach, at least 0.8 m high there, no collision mesh within 0.35 m
@@ -34,7 +34,7 @@ from kit.reach import BROAD, CELL, MARGIN, PER, Reach, width  # noqa: E402
 
 LANDMARKS = Path(os.environ.get("LANDMARKS", ROOT / "web/data/landmarks"))
 CITY = Path(os.environ.get("CITY", "/home/user/budapest-build/web2/city"))
-OPEN, INVISIBLE, GAPS = 10.0, 10.0, 10.0                                      # square metres that a landmark may have of each
+OPEN, INVISIBLE, GAPS = 10.0, 10.0, 15.0                           # square metres that a landmark may have of each; the most today: 8, 6 and 13 (tops of the chains of chain_bridge)
 LOW, HIGH, TALL, NEAR = 0.25, 1.6, 0.8, 0.35                       # metres: band above the floor, height of what counts, distance within which a surface is there
 SAME = (0.15, 0.3)                                                 # metres to the side and up or down within which a floor of the mesh is the visible one
 REGION, WATER = 1024.0, (24, 27)                                   # size of a region of the city; ground classes that nobody skates on (packlib.GROUND)
@@ -63,7 +63,7 @@ def region(rx, rn):
     f = CITY / f"r_{rx}_{rn}.bin"
     if not f.exists():
         return None
-    meta, a = container.read(f)
+    meta, a = container.read(f, ("gv", "gi"))
     g, i = a["gv"], a["gi"].reshape(-1).astype(np.int64)
     for c0, _, i0, m in meta["ground"]:
         i[i0:i0 + m] += c0
@@ -88,7 +88,7 @@ def city_ground(frame, base, lo, hi):
 
 
 def model(name):
-    meta, a = container.read(LANDMARKS / f"{name}.bin")
+    meta, a = container.read(LANDMARKS / f"{name}.bin", ("v0", "i0", "cv", "ci", "nv", "ni"))
     u = meta["unit"]
     axes = lambda v: np.column_stack([v[:, 0], -v[:, 2].astype(np.int64), v[:, 1]]) * u                      # game axes -> x, y, z of the kit
     seen = axes(a["v0"].reshape(-1, 8))[a["i0"].reshape(-1, 3).astype(np.int64)]

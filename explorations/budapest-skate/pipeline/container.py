@@ -250,13 +250,13 @@ def _walked_back(raw, planes, starts):
     return out
 
 
-def read(path):
-    """The inverse of write, for tests and tools."""
+def read(path, only=None):
+    """The inverse of write, for tests and tools.  only: names of the arrays that are wanted (a Mesh by the name of its corners), None for all."""
     head, body = _opened(path)
     back = {v: k for k, v in TYPES.items()}
     out = {}
     for name, e in head["arrays"].items():
-        if "of" in e:                                              # comes with its mesh
+        if "of" in e or only and name not in only:                 # "of": comes with its mesh
             continue
         dt = np.dtype(back[e["t"]]).newbyteorder("<")
         raw = _raw(e, body)

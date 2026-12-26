@@ -46,19 +46,22 @@ class Grid:
         n = np.maximum(i1 - i0, 0)
         many = n[:, 0] * n[:, 1]
         cells, heights = [], []
-        order = np.flatnonzero((many > 0) & (np.abs((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])) > 1e-12))
+        u, v = b - a, c - a
+        d = u[:, 0] * v[:, 1] - v[:, 0] * u[:, 1]
+        order = np.flatnonzero((many > 0) & (np.abs(d) > 1e-12))
+        e = np.where(np.abs(d) > 1e-12, d, 1)
+        sx, sy, wx, wy = v[:, 1] / e, -v[:, 0] / e, -u[:, 1] / e, u[:, 0] / e                                  # a point is a + s u + w v, seen from above
+        s0, w0 = ((self.lo[0] + CELL / 2 - a[:, 0]) * x + (self.lo[1] + CELL / 2 - a[:, 1]) * y for x, y in ((sx, sy), (wx, wy)))
         for part in np.array_split(order, max(1, int(many.sum() // 4_000_000))):
             k = np.repeat(part, many[part])
             r = np.arange(len(k)) - np.repeat(np.cumsum(many[part]) - many[part], many[part])
-            ix, iy = i0[k, 0] + r // n[k, 1], i0[k, 1] + r % n[k, 1]
-            x, y = self.lo[0] + (ix + 0.5) * CELL, self.lo[1] + (iy + 0.5) * CELL
-            ux, uy, vx, vy = b[k, 0] - a[k, 0], b[k, 1] - a[k, 1], c[k, 0] - a[k, 0], c[k, 1] - a[k, 1]
-            d = ux * vy - vx * uy
-            s = ((x - a[k, 0]) * vy - vx * (y - a[k, 1])) / d
-            w = (ux * (y - a[k, 1]) - (x - a[k, 0]) * uy) / d
-            ok = (s >= -1e-6) & (w >= -1e-6) & (s + w <= 1 + 1e-6)
-            cells.append((ix * self.ny + iy)[ok])
-            heights.append((a[k, 2] + s * (b[k, 2] - a[k, 2]) + w * (c[k, 2] - a[k, 2]))[ok])
+            ix, iy = np.divmod(r, n[k, 1])
+            ix, iy = ix + i0[k, 0], iy + i0[k, 1]
+            s, w = s0[k] + CELL * (ix * sx[k] + iy * sy[k]), w0[k] + CELL * (ix * wx[k] + iy * wy[k])
+            ok = np.flatnonzero((s >= -1e-6) & (w >= -1e-6) & (s + w <= 1 + 1e-6))
+            k = k[ok]
+            cells.append(ix[ok] * self.ny + iy[ok])
+            heights.append(a[k, 2] + s[ok] * u[k, 2] + w[ok] * v[k, 2])
         return (np.concatenate(cells), np.concatenate(heights)) if cells else (np.zeros(0, np.int64), np.zeros(0))
 
 
