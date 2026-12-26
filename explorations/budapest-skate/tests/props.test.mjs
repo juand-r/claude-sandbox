@@ -11,7 +11,7 @@ const kind = { name: 'post', far: 600, near: [30, 90], size: 1, row: 0, unit: 0.
 test('copies in the picture are drawn from any place and in any direction, and most of the others are not', () => {
   const n = 4000, W = new Uint16Array(n * 8), S = new Int16Array(W.buffer); let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (let i = 0; i < n; i++) { S[i * 8] = (rnd() - 0.5) * 51000; S[i * 8 + 1] = (rnd() - 0.5) * 51000; W[i * 8 + 2] = 10000 + rnd() * 3000; W[i * 8 + 7] = 128; }
-  const p = Object.create(Props.prototype), gl = { TEXTURE0: 0, activeTexture() {}, bindTexture() {}, texSubImage2D() {} };
+  const p = new Props({}), gl = { TEXTURE0: 0, activeTexture() {}, bindTexture() {}, texSubImage2D() {} };
   Object.assign(p, { kinds: [kind], tints: [0], regions: new Map(), rows: 64, tex: {}, capacity: 32768, data: new Float32Array(1024 * 72 * 4), g: { gpu: { gl }, renderer: { q: { near: 170 } } } });
   p.regions.set('a', { rx: 0, rn: 0, cx: 512, cz: -512, W, S, runs: [[[0, 0, n * 8]], ...Array(15).fill([])] });
   let seen = 0, drawn = 0, all = 0, level = [0, 0];
@@ -26,5 +26,18 @@ test('copies in the picture are drawn from any place and in any direction, and m
     }
     if (Math.abs(pitch) < 0.2) { level[0] += [...has].length; level[1] += p.total; }
   }
+  // in pieces, over several frames: the same lists as at once, and the old ones stay until the end
+  const at = [500, 120, -500]; p.fill(at); const once = p.data.slice(), calls = JSON.stringify(p.calls), step = p.sort([420, 120, -420]); step.next(); assert.equal(JSON.stringify(p.calls), calls); assert.deepEqual(p.centre, at);
+  let pieces = 0; for (const q of [p.sort(at)]) while (!q.next().done) pieces++; assert.ok(pieces > 1); assert.equal(JSON.stringify(p.calls), calls); assert.deepEqual(p.data, once);
   assert.ok(seen > 1000); assert.ok(level[0] < 0.55 * level[1], `level views: ${level[0]} of ${level[1]} drawn`); console.log(`${seen} in the picture, ${drawn} drawn, ${all} in reach; level views ${(level[0] / level[1]).toFixed(2)}`);
+});
+
+test('solid things: the triangles built in pieces are those near the player, turned and scaled', () => {
+  const W = new Uint16Array(16), S = new Int16Array(W.buffer), box = { ...kind, edges: [[[0, 1, 0], [1, 1, 0], 'bench']], solid: { v: new Int16Array([0, 0, 0, 100, 0, 0, 0, 100, 0]), i: new Uint16Array([0, 1, 2]) } }, added = new Map();
+  W[2] = 10000; W[4] = 16384; W[7] = 128; S[8] = 100 * 50; W[10] = 10000; W[15] = 128;                                        // the first copy looks a quarter turn away, the second stands 100 m farther
+  const p = new Props({}); Object.assign(p, { kinds: [box] }); p.regions.set('a', { rx: 0, rn: 0, cx: 512, cz: -512, W, S, tiles: Array.from({ length: 16 }, (_, t) => (t === 10 ? [0, 2] : [0, 0])) });
+  const g = { player: { pos: [512, 100, -512] }, solid: { world: { add: (k, c) => added.set(k, c), remove: (k) => added.delete(k) } }, edges: null };
+  for (let f = 0; f < 50; f++) p.collide(g);
+  assert.equal(p.building, null); const c = added.get('props'); assert.equal(c.n, 1); [512, 100, -512, 512, 100, -513, 512, 101, -512].forEach((x, i) => assert.ok(Math.abs(c.tri[i] - x) < 0.02, `${i}: ${c.tri[i]}`));
+  g.player.pos = [900, 100, -512]; for (let f = 0; f < 50; f++) p.collide(g); assert.equal(added.has('props'), false);
 });
