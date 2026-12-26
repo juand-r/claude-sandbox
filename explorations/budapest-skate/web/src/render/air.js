@@ -12,10 +12,10 @@ import { clamp, lerp, smooth } from '../core/math.js';
 
 const CLOUDLESS = { cover: 0.09, heaps: 1, base: 1500, thick: 480, ext: 0.055, billow: 300, fray: 130, wave: 40, ice: 0.42 };
 export const WEATHER = {
-  clear:    { ...CLOUDLESS, haze: 0.09, sun: 1.00, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.25 },
-  fair:     { cover: 0.30, heaps: 1, base: 1300, thick: 850, ext: 0.065, billow: 360, fray: 150, wave: 60, ice: 0.30, haze: 0.12, sun: 0.75, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.40 },
-  broken:   { cover: 0.72, heaps: 0.20, base: 1350, thick: 560, ext: 0.055, billow: 260, fray: 110, wave: 120, ice: 0.30, haze: 0.14, sun: 0.35, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.50 },
-  overcast: { cover: 1.00, heaps: 0.05, base: 1000, thick: 800, ext: 0.045, billow: 280, fray: 100, wave: 200, ice: 0.30, haze: 0.18, sun: 0.02, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.45 },
+  clear:    { ...CLOUDLESS, haze: 0.07, sun: 1.00, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.25 },
+  fair:     { cover: 0.30, heaps: 1, base: 1300, thick: 850, ext: 0.065, billow: 360, fray: 150, wave: 60, ice: 0.30, haze: 0.09, sun: 0.75, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.40 },
+  broken:   { cover: 0.72, heaps: 0.20, base: 1350, thick: 560, ext: 0.055, billow: 260, fray: 110, wave: 120, ice: 0.30, haze: 0.11, sun: 0.35, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.50 },
+  overcast: { cover: 1.00, heaps: 0.05, base: 1000, thick: 800, ext: 0.045, billow: 280, fray: 100, wave: 200, ice: 0.30, haze: 0.12, sun: 0.02, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.45 },
   rain:     { cover: 1.00, heaps: 0.05, base: 760, thick: 1800, ext: 0.060, billow: 520, fray: 180, wave: 260, ice: 0.30, haze: 0.22, sun: 0.01, rain: 1, flakes: 0, fog: 0.00028, fogTop: 500, wind: 0.65 },
   fog:      { ...CLOUDLESS, cover: 0.06, haze: 0.16, sun: 0.30, rain: 0, flakes: 0, fog: 0.0125, fogTop: 136, wind: 0.05 },
   snow:     { cover: 1.00, heaps: 0.05, base: 800, thick: 1100, ext: 0.045, billow: 420, fray: 140, wave: 200, ice: 0.30, haze: 0.16, sun: 0.02, rain: 0, flakes: 1, fog: 0.00070, fogTop: 600, wind: 0.30 },

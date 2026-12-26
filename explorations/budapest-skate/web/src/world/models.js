@@ -93,6 +93,16 @@ void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
   s.albedo = c; s.rough = saturate(m.rough + (wide - 0.5) * 0.12); s.metal = m.metal; s.ao = 1.0 - 0.45 * j;
   s.normal = normalize(s.normal + (T * tilt.x + B * tilt.y) * saturate(1.4 - px * 4.0));
 }
+// Stone and plaster in the open for a hundred years: darker where no rain reaches, long streaks down the walls, patches.  Sunlit stone of the Basilica and the Fisherman's Bastion is 0.6 to 0.8 times as bright
+// on photographs as the clean colour of the models.  Not for roofs, sheet metal, planks and number plates (patterns 3 to 7, 11, 14).
+const vec3 GRIME = vec3(0.50, 0.49, 0.475);
+vec3 weathered(Mat m, vec3 n, vec2 uv, float sky, float px) {
+  bool stone = m.rough > 0.7 && m.metal < 0.5 && (m.pattern <= 2 || m.pattern >= 8 && m.pattern != 11 && m.pattern != 14); float quick = vnoise(uv * 0.8), dirt = 1.0 - smoothstep(0.05, 0.55, sky + 0.25 * quick);
+  if (!stone) return vec3(mix(1.0, 0.72, dirt));
+  float wall = smoothstep(0.75, 0.35, abs(n.y)), fine = smoothstep(0.30, 0.10, px);
+  float run = 0.6 * vnoise(vec2(uv.x * 0.9, uv.y * 0.11)) + 0.4 * mix(0.5, vnoise(vec2(uv.x * 4.3, uv.y * 0.30)), fine), spread = vnoise(uv * 0.23 + 7.7);
+  return mix(vec3(1.0), GRIME, saturate(0.85 * dirt + 0.75 * smoothstep(0.38, 0.72, mix(quick, run, wall) * 0.7 + spread * 0.3)));
+}
 // Window: panes with bars, dark room or curtain behind, light at night. id: number of the window 0..1
 void applyWindow(inout Surface s, Mat m, vec2 uv, float id, float px, vec3 view) {
   vec2 f = abs(fract(uv / m.size + 0.5) - 0.5) * m.size; float w = max(m.line * 0.5, px * 0.5), bar = m.pattern == 7 ? smoothstep(w + px * 0.5, w - px * 0.5, min(f.x, f.y)) * min(1.0, m.line / max(px, m.line)) : 0.0;
@@ -138,7 +148,7 @@ void main() {
     if (m.pattern == 14) s.albedo = mix(s.albedo, m.c2, plateInk(vUv, PLATE_NUMBER, px));                // plates.js
 #endif
     s.albedo = mix(s.albedo, s.albedo * vTint.rgb * 2.0, m.tint);
-    s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, vLight.x + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
+    s.albedo *= weathered(m, N, vUv, vLight.x, px);
     if (m.kind == 3) s.glow += LAMP_GLOW(m); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
     if (m.kind == 2) { s.model = MODEL_GLASS; s.rough = m.rough; }
   }

@@ -1,7 +1,7 @@
 // Shapes, pictures and colours of the trees: loads the files of pipeline/trees/build.py and keeps the row of colours of every species up to date.
 import { DATA } from './city.js';
 import { getFile, FILES } from '../core/net.js';
-import { seasonAt } from '../core/season.js';
+import { seasonAt, OLIVE } from '../core/season.js';
 import { smooth, lerp } from '../core/math.js';
 import { MESH_ATTRIBS as A } from './tree_shaders.js';
 import { STRIDE } from './tree_unpack.js';
@@ -9,6 +9,7 @@ import { STRIDE } from './tree_unpack.js';
 const LOOK_TEXELS = 6, RGTC2 = 0x8DBD;
 const DEAD = [0.14, 0.085, 0.042];                                  // leaves that stay on the twigs in winter
 const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+const green = (hex) => linear(hex).map((v, i) => v * OLIVE[i]);
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
 export class TreeModels {
@@ -31,7 +32,7 @@ export class TreeModels {
       worker.postMessage({ base: new URL(DATA + 'trees/', document.baseURI).href, layers: n, size: info.layerSize, packed, drop, models: info.models });
     });
     this.looks = [];                                               // by species code
-    for (const l of info.looks) this.looks[l.code] = { ...l, summer: linear(l.summer), autumn: linear(l.autumn), autumn2: linear(l.autumn2), spring: linear(l.spring), wood: l.wood.map(linear) };
+    for (const l of info.looks) this.looks[l.code] = { ...l, summer: green(l.summer), autumn: linear(l.autumn), autumn2: linear(l.autumn2), spring: green(l.spring), wood: l.wood.map(linear) };
     this.colours = new Float32Array(this.looks.length * LOOK_TEXELS * 4);
     this.lookTex = gpu.texture({ format: gl.RGBA32F, w: LOOK_TEXELS, h: this.looks.length, filter: gl.NEAREST });
     this.makeSets(gl, gpu);

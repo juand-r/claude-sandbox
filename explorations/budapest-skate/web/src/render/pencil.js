@@ -1,5 +1,5 @@
 // The city as a pencil drawing, and the border where paint turns it into reality.  How it works: docs/PENCIL.md
-import { FRAME, keepGrey } from '../core/glsl.js';
+import { FRAME, keepGrey, deepen, undeepen } from '../core/glsl.js';
 import { FULLSCREEN_VS } from '../core/gl.js';
 import { clamp, damp, dot, mix3, smooth, DEG } from '../core/math.js';
 import { WORLD } from '../game/paint.js';
@@ -135,7 +135,7 @@ export class Pencil {
   sketch(r, lit) {
     const g = this.g, paint = g.paint;
     if (!paint || paint.outside <= 0 || !this.loaded) return false;
-    if (!this.curve) this.curve = this.measure(r);
+    this.plain ??= this.measure(r); if (this.deep !== r.deep) this.bend(r.deep);
     const { gpu, cam } = g, gl = gpu.gl, { full, tex } = r.helpers, T = r.t;
     const N = g.night, paper = N < 0.5 ? mix3(PAPER.day, PAPER.dusk, N * 2) : mix3(PAPER.dusk, PAPER.night, N * 2 - 1);
     const second = this.directions(cam), size = 2 * Math.tan(cam.fov / 2) / r.H, S = clamp(r.h / 1080, 0.62, 2);
@@ -156,13 +156,13 @@ export class Pencil {
   }
 
   // The drawing is defined by its colours on the screen, but it is made before the tone curve.  So the curve is measured once:
-  // a row of greys goes through the renderer's last step, and the result is turned round.  Log2 of the light for 33 levels.
+  // a row of greys goes through the renderer's last step, and the result is turned round.  Log2 of the light for 33 levels, and the levels for 33 steps of light.
   measure(r) {
     const { gpu } = this.g, gl = gpu.gl, n = 256, lo = LOW, hi = HIGH, src = gpu.texture({ format: gl.RGBA16F, w: n, h: 1, filter: gl.NEAREST }), dst = gpu.texture({ format: gl.RGBA8, w: n, h: 1 }), fb = gpu.target([dst]);
     const v = new Float32Array(n * 4), at = (i) => lo + (hi - lo) * i / (n - 1), out = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) v.fill(keepGrey(2 ** at(i)), i * 4, i * 4 + 4);               // the last step reads the picture as it is kept for the next frame
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, 1, gl.RGBA, gl.FLOAT, v);
-    r.helpers.full(fb, n, 1, r.p.final, (u) => { r.helpers.tex(u, 'tIn', 0, src); r.helpers.tex(u, 'tBloom', 1, src); gl.uniform4f(u.uOut, n, 1, 1 / n, 1); gl.uniform4f(u.uLook, 0, 0, 0, r.look.saturation); gl.uniform1f(u.uGain, 1); });
+    r.helpers.full(fb, n, 1, r.p.final, (u) => { r.helpers.tex(u, 'tIn', 0, src); r.helpers.tex(u, 'tBloom', 1, src); gl.uniform4f(u.uOut, n, 1, 1 / n, 1); gl.uniform4f(u.uLook, 0, 0, 0, r.look.saturation); gl.uniform1f(u.uGain, 1); gl.uniform1f(u.uDeep, 0); });
     gl.readPixels(0, 0, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);
     gpu.free(src); gpu.free(dst); gl.deleteFramebuffer(fb);
     const curve = new Float32Array(CURVE + 4);
@@ -170,8 +170,14 @@ export class Pencil {
       const want = k / CURVE * 255; while (i < n - 1 && out[i * 4 + 1] < want) i++;
       const a = out[Math.max(0, i - 1) * 4 + 1], b = out[i * 4 + 1]; curve[k] = i === 0 ? lo : at(i - 1 + (b > a ? clamp((want - a) / (b - a), 0, 1) : 1));
     }
-    this.view = Float32Array.from({ length: CURVE + 4 }, (_, k) => out[Math.min(n - 1, Math.round(k / CURVE * (n - 1))) * 4 + 1] / 255);
+    const view = Float32Array.from({ length: CURVE + 4 }, (_, k) => out[Math.min(n - 1, Math.round(k / CURVE * (n - 1))) * 4 + 1] / 255);
     if (out[(n - 1) * 4 + 1] < 240 || curve[CURVE / 2] < -6 || curve[CURVE / 2] > 1) throw new Error('Pencil: the tone curve of the renderer could not be measured: ' + curve);
-    return curve;
+    return { curve, view };
+  }
+
+  // By day the renderer deepens the tones after the measured curve (deepen() in glsl.js), and by how much changes with the hour and the rain: that part is computed.
+  bend(deep) {
+    const { curve, view } = this.plain; this.deep = deep; this.view = view.map((v) => deepen(v, deep));
+    this.curve = Float32Array.from({ length: CURVE + 4 }, (_, k) => { const x = undeepen(Math.min(k / CURVE, 1), deep) * CURVE, i = Math.min(CURVE - 1, Math.floor(x)); return curve[i] + (curve[i + 1] - curve[i]) * (x - i); });
   }
 }
