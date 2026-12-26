@@ -74,3 +74,17 @@ test('a vehicle stops in front of somebody on its way, and is on time again late
   }
   assert.ok(tried > 20, `only ${tried} vehicles were tried`);
 });
+
+test('there is a model for every type, with the same number of bodies', () => {
+  const lib = gunzipSync(fs.readFileSync(at('web/data/vehicles/library.bin'))), { types, models } = parse(lib.buffer.slice(lib.byteOffset, lib.byteOffset + lib.byteLength)).meta;
+  for (const t of table.types) { assert.ok(types[t.id], `no model for ${t.id}`); assert.equal(types[t.id].bodies.length, t.bodies.length, t.id); for (const b of types[t.id].bodies) assert.ok(models[b.model], b.model); }
+});
+
+test('a vehicle that is late is sent every leg between', () => {
+  let tried = 0;
+  for (const { chain } of sample(40, 36000)) {
+    const q = plan(table, chain, 36000), first = q.legs[0].leg, later = plan(table, chain, 36000 + 600, first); if (!later.legs.length) continue;
+    assert.deepEqual(later.legs.map((l) => l.leg), Array.from({ length: later.legs.length }, (_, i) => first + 1 + i)); assert.ok(later.legs.at(-1).leg >= plan(table, chain, 36600).legs.at(-1).leg); tried++;
+  }
+  assert.ok(tried > 20, `${tried} tried`);
+});

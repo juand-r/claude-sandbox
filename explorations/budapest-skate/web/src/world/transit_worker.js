@@ -63,7 +63,7 @@ export function plan(table, chain, t, have) {
   const { a, u } = table, type = a.chain_type[chain], end = a.chain_first[chain + 1], length = table.types[type].length;
   let leg = a.chain_first[chain];
   while (leg + 1 < end && (a.leg_start[leg + 1] * u.start <= t || a.leg_start[leg] * u.start + table.seconds[a.leg_profile[leg]] <= t)) leg++;
-  const legs = []; for (let l = have === undefined ? leg : Math.min(leg, have + 1); l < Math.min(leg + 2, end); l++) legs.push(legOf(table, l, length));
+  const legs = []; for (let l = have === undefined ? leg : have + 1; l < Math.min(leg + 2, end); l++) legs.push(legOf(table, l, length));
   return { chain, type, from: table.from[chain], to: table.to[chain], legs };
 }
 
