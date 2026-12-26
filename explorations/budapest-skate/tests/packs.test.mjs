@@ -10,7 +10,7 @@ const FILES = [];
 for (let x = -3; x < 5; x++) for (let y = -4; y < 4; y++) FILES.push(file(`data/city/r_${x}_${y}.bin`, x === 0 ? 900 * KB : 200 * KB), file(`data/city/n_${x}_${y}.bin`, 60 * KB), file(`data/far/g_${x}_${y}.webp`, 40 * KB));
 for (const name of Object.keys(PLACES)) FILES.push(file(`data/sights/${name}.bin`, 90 * KB), file(`data/sights/${name}_0.bin`, 600 * KB));
 for (let i = 0; i < 20; i++) FILES.push(file(`data/tex/m${i}_a.webp`, 50 * KB), file(`data/tex/m${i}_b.webp`, 30 * KB));
-FILES.push(file('data/sights/far.bin', 800 * KB), file('data/far/far.bin', 5000 * KB), file('data/far/ground.webp', 100 * KB), file('data/tex/water.webp', 10 * KB));
+FILES.push(file('data/sights/far.bin', 800 * KB), file('data/far/far.bin', 3400 * KB), file('data/far/small.bin', 1350 * KB), file('data/far/ground.webp', 100 * KB), file('data/tex/water.webp', 10 * KB));
 
 const { packs, alone } = group(FILES, PLACES), packOf = new Map(packs.flatMap((p) => p.files.map((f) => [f.rel, p.name])));
 

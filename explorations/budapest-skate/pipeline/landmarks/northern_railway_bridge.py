@@ -11,12 +11,13 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, calm, coarse_light, fan, nose, scaled, slab_fence, under_ways, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, calm, coarse_light, deck_outline, meet, nose, scaled, slab_fence, under_ways, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2276.18, 7155.30, 202.5
 site = Site(E, N, FRONT)
@@ -198,11 +199,12 @@ def build(k):
 
 
 def pads():
-    out = []
+    """The ground of the city comes up or down to the four ends of the two decks, over the width they have on the map."""
+    out, name = [], "Újpesti vasúti híd"
     for p in PARTS:
         for x, o in ((p.a, -1), (p.b, 1)):
-            y = float(track(x))
-            out += fan(site, [(x, y - EDGE), (x, y + EDGE)], float(p.road.z(x)) + WATER, o, slope=0.055, reach=95.0, cell=2.0, side=2.5)
+            _, y0, _, y1 = deck_outline(site, name).intersection(shapely.box(x - 2, -15, x + 2, 15)).bounds
+            out += meet(site, name, [p.line()], o, y0 + 0.05, y1 - 0.05, x=x, slope=0.055, reach=95.0, cell=2.0, side=2.5)
     return out
 
 
