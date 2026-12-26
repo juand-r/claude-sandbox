@@ -17,7 +17,7 @@ The sections "Rails" and "Road and river" are about the models. Sections about t
 - `turned: true`: the same model the other way round. It stands with its origin at `start + length` of the body and is turned by 180 degrees.
 - The length is that of `transit.pkl`. Neighbours overlap by a few centimetres. Articulated bodies reach further, so that no gap opens in a curve: the bellows of the rear body of a bus go 1.14 m under the front one.
 - The points of a body that follow the track are not in the model: they are `guides` of `transit.pkl["types"]`, in metres from the front of the whole vehicle. A body without guides hangs between its neighbours.
-- Measured on all 93 bodies with guides: the middle of each bogie, or the axle of a bus, lies within 1 cm of its guide (the rear body of an articulated bus also has a guide at the joint, where there is no axle), with two exceptions. The front bogies of `csmg` and `kcsv7` are 4.2 m from the front and those of `tw6000` 4.3 m, as in the photographs, while their guides are at 3.0 and 2.94 m (an estimate in `transit_vehicles.py`). In a curve of 25 m these bogies then stand about 0.15 m beside the rail. The two axles of `siklo` stand 0.3 m outside its guides, which does not matter on its straight track.
+- Measured on all 93 bodies with guides: the middle of each bogie, or the axle of a bus, lies within 1 cm of its guide (the rear body of an articulated bus also has a guide at the joint, where there is no axle), with one exception: the two axles of `siklo` stand 0.3 m outside its guides, which does not matter on its straight track.
 
 ## `info` of a body
 
