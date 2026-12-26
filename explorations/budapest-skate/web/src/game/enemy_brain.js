@@ -44,6 +44,7 @@ const SAY = {
   first: 'The Meszelő is here, a whitewash brush as tall as a house. He paints {street} white again.',              // nobody knows his name before
   coming: ['The Meszelő is at work in {street}.', 'Somebody has painted {street}. The Meszelő has noticed.', 'A smell of lime in {street}.'],
   how: 'He cannot bear colour. Land your tricks close to him.',
+  where: 'He cannot bear colour. Find him, he is the dark ring on the small map, and land your tricks close to him.',         // on his own; in a task a sign leads to him
   wave: 'Jump over the wave.',
   turned: ['He looks at himself. He likes it.', 'Full of colour. He wants to dance.'],
   gone: ['The Meszelő has gone to fetch more lime.', 'He has had enough for today. A good trick here brings the colour back.'],
@@ -90,7 +91,7 @@ export class Brain {
     this.place(1); this.heading = this.headingAlong(this.way); this.visits++;
     if (paint) { const n = path.length; let white = 0, all = 0; for (let s = 0; s <= n; s += 6) { all++; if (!this.painted(s)) white++; } if (white > all * 0.35) this.giving = { path, from: this.s, a: this.s, b: this.s, lo: Math.max(0, this.s - 90), hi: Math.min(n, this.s + 90) }; }
     this.go('enter'); this.puddle('door', this.pos[0], this.pos[2], 3.1, TIME.enter + 0.6);
-    this.tell('coming'); const street = path.name; if (street) this.say(this.visits === 1 ? SAY.first : SAY.coming, { street }, 5.5); if (this.visits <= 2) this.later = { t: 6, text: SAY.how };
+    this.tell('coming'); const street = path.name; if (street) this.say(this.visits === 1 ? SAY.first : SAY.coming, { street }, 5.5); if (this.visits <= 2) this.later = { t: 6, text: this.own ? SAY.where : SAY.how };
     this.film(this.way, TIME.enter + 0.2);
   }
 
