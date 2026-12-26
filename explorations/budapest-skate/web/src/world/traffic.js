@@ -29,7 +29,7 @@ const SHARE = { car_hatchback: 20, car_saloon: 13, car_estate: 13, car_suv: 15, 
 const BIKE = { name: 'cyclist', bike: true, length: 1.8, width: 0.62, height: 1.75, track: 0, front: 0.52, rear: 0.52, r: 0.34, head: [0, 0.8, 0.47], tail: [0, 0.71, -0.75], top: 5.2 };
 const BIKES = 0.07, BIKE_RANK = 4, BIKE_LIMIT = 14;                                 // share of the bicycles by day; not on roads of a higher class or with a higher limit (m/s) than this
 const SOLID = 70, HEARD = 60, VOICES = 7, BEAMS = 14;              // metres; sounds and headlight beams at the same time
-const BEAM = { cone: 26, even: 8, lumen: 9000, reach: 34 };       // low beam, computed: about 20 lux at 5 m and 6 at 10 m; without `even` it burns a white wedge into the road before the bumper
+const BEAM = { cone: 26, even: 8, lumen: 6000, reach: 34 };       // low beam, computed: about 13 lux at 5 m and 4 at 10 m; without `even` it burns a white wedge into the road before the bumper
 const EYE = 1.7;
 
 const quat = (yaw, pitch, roll, out) => { const a = Math.cos(yaw / 2), b = Math.sin(yaw / 2), c = Math.cos(-pitch / 2), d = Math.sin(-pitch / 2), e = Math.cos(roll / 2), f = Math.sin(roll / 2); out[0] = a * d * e + b * c * f; out[1] = b * c * e - a * d * f; out[2] = a * c * f - b * d * e; out[3] = a * c * e + b * d * f; return out; };

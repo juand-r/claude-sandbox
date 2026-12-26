@@ -28,7 +28,7 @@ Lit lampsAt(vec3 world, vec3 n) {                                  // share that
   float h = world.y - (95.0 + f.g * 357.0); l.low = 1.0 - smoothstep(5.0, 10.0, h); l.high = max(h, 0.0); l.colour = lampColor(tint) * uLux; return l;
 }
 float fromLamps(Lit l, vec3 n) {                                   // lux: straight from the lamps, and thrown to and fro between the houses, which also reaches the places between two lamps
-  return (l.level * max(n.y, 0.0) + max(dot(l.flux, n.xz), 0.0)) * l.low + (0.4 * l.level + 0.6 * l.mean) * (0.16 - 0.06 * n.y) * exp(-l.high / 9.0);
+  return (l.level * max(n.y, 0.0) + max(dot(l.flux, n.xz), 0.0)) * l.low + (0.4 * l.level + 0.6 * l.mean) * (0.24 - 0.06 * n.y) * exp(-l.high / 9.0);
 }
 vec3 lampLight(vec3 world, vec3 n) { if (uLux <= 0.0) return vec3(0.0); Lit l = lampsAt(world, n); return l.colour * fromLamps(l, n); }      // what a white surface sends back
 `;

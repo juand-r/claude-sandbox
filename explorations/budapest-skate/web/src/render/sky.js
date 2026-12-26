@@ -154,7 +154,7 @@ export const LIT_WINDOW = 7.0e-4;
 const MOONLIGHT = [4.9e-5, 5.4e-5, 6.4e-5], MOON_ON_CLOUDS = 0.3;    // clouds over a lit city are grey and hardly brighter than the sky
 const MOON_ON_CITY = 1.5;                                          // roofs and walls get more of it than the clouds, so that they keep their shape beside the lit streets
 const MOON_FROM = -0.028, CLOUD_MOON_FROM = -0.075;                // height of the sun (radians) below which the moon lights the city, the clouds
-const CITY_GLOW = [8.1e-6, 5.9e-6, 3.9e-6], DARK_SKY = [3.1e-6, 3.3e-6, 4.3e-6];     // light in the air above the city, near the horizon; moonlit air and the glow high up (photographs of the night sky: 12 to 25 of 255, nearly grey)
+const CITY_GLOW = [2.6e-6, 1.95e-6, 1.4e-6], DARK_SKY = [0.75e-6, 0.80e-6, 1.05e-6];     // light in the air above the city, near the horizon; moonlit air and the glow high up (photographs of the night sky: 12 to 25 of 255, nearly grey)
 const MOON_DISC = 4.1e-4, STARLIGHT = 2.4e-4;
 const LAMP_COLOR = [1.35, 0.95, 0.55];                             // colour of the light that lit streets send up
 const NOON = 0.095, KEY = 0.80;                                    // brightness of a street in full sun, and what the exposure makes of it
@@ -303,10 +303,11 @@ export class Sky {
     const e = (light.zenith[1] + light.direct[1] / Math.PI * clamp(light.dir[1], 0.12, HIGH_SUN) * (0.25 + 0.75 * light.share)) * 0.30 + light.lamps;
     // like the eye and a good photographer, the exposure follows the light but not all the way: rain is a stop darker than the sun, dusk 2, night 2.7
     const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY * (1 + 0.45 * this.g.air.snow * light.grey) * (1 - 0.06 * this.g.air.rain) / Math.max(e, 1e-8) * Math.pow(2, -3 * (1 - Math.exp(-less / 6)));   // snow must look white, rain gloomy
-    if (this.metered !== null) this.trim = trimFor(this.metered + Math.log2(base), this.g.night, this.indoor, this.trim, this.cut ? 1 : 1 - Math.exp(-dt * lerp(0.4, 1.2, this.indoor)));
-    if (snap) this.cut = true; else if (this.metered !== null) this.cut = false;      // after a jump the first measurement counts at once
+    const cut = snap || this.cut, k = this.cut ? 1 : 1 - Math.exp(-dt * lerp(0.4, 1.2, this.indoor));
+    if (this.metered !== null) this.trim = trimFor(this.metered + Math.log2(base), this.g.night, this.indoor, this.trim, k);
+    this.cut = snap || (this.cut && this.metered === null);        // after a jump the first measurement counts at once
     const want = base * this.trim;
-    this.exposure = snap || this.cut ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));
+    this.exposure = cut ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));
     return this.exposure;
   }
 
