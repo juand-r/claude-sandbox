@@ -6,7 +6,7 @@ Contact wires of trams, trolleybuses and railways with everything that holds the
 |---|---|
 | `pipeline/pack_wires.py` | from `rails.pkl` and `objects.pkl` to pieces of round things -> part `wires` of the near files |
 | `web/src/world/wires.js` | the feature `g.wires`: draws them, gives the edges to slide on; table `KINDS` with thickness and colour |
-| `tests/wires.test.mjs` | tests of the edges and of the packed data |
+| `tests/wires.test.mjs` | tests of the edges and of the packed data: whole tiles, heights, no humps |
 | `tests/wires_motion.mjs` | the same picture from a standing and from a moving camera, as numbers and as files |
 
 ```

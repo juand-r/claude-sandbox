@@ -599,14 +599,18 @@ class Region:
         if not ends:
             self.add("dropper", (node[0], node[1], node[2] - 0.15), w)
 
-    def pair(self, node, k, across):
-        """The two wires of a trolleybus lane below a cross wire or an arm that runs in the direction `across`."""
+    def pair(self, node, k, legs):
+        """The two wires of a trolleybus lane below the point `node` of a cross wire or an arm, which runs from there to the places `legs`: [((e, n, y), sag)]."""
         net = self.net
         for i in net.two[k]:
             e, n, y = *net.xy[i], net.y[i]
-            side = (net.xy[i] - np.array(node[:2])) @ across
-            top = np.array([node[0], node[1]]) + across * side * 1.25
-            self.add("clamp", (*top, node[2] - 0.02), (e + (top[0] - e) * 0.3, n + (top[1] - n) * 0.3, y + 0.10))
+            side, top = net.xy[i] - np.array(node[:2]), np.array(node)
+            leg, sag = max(legs, key=lambda q: unit(np.array(q[0][:2]) - top[:2]) @ side)                          # the hanger is clamped to the part of the cross wire on its own side
+            way = np.array(leg) - top
+            if way[:2] @ side > 0:
+                t = min(1.25 * np.hypot(*side) / np.linalg.norm(way), 0.5)
+                top = top + way * t - (0, 0, 4 * sag * t * (1 - t))
+            self.add("clamp", (*top[:2], top[2] - 0.01), (e + (top[0] - e) * 0.3, n + (top[1] - n) * 0.3, y + 0.10))
             j = i + 1 if not net.last[i] else i - 1
             t = unit(net.xy[j] - net.xy[i]) * 0.17
             self.add("clamp", (e - t[0], n - t[1], y + 0.02), (e + t[0], n + t[1], y + 0.02))
@@ -637,12 +641,13 @@ class Region:
             m = nodes[0] if end == 0 else nodes[-1]
             ends.append(self.anchor(p[end], p[inner[0] if end == 0 else inner[-1]], m[2] - drop + h[end] - z, m[2] + 0.02))
         row = [ends[0], *nodes] + ([ends[1]] if both else [])
+        sag_of = lambda a, b, outer: (0.012 if outer else 0.006) * np.linalg.norm(np.subtract(b, a))
         for k, (a, b) in enumerate(zip(row[:-1], row[1:])):
             outer_a, outer_b = k == 0, both and k == len(row) - 2
             ln = np.linalg.norm(np.subtract(b, a))
             if ln < 0.02:
                 continue
-            sag = (0.012 if outer_a or outer_b else 0.006) * ln
+            sag = sag_of(a, b, outer_a or outer_b)
             self.rope(a, b, sag)
             if outer_a:
                 self.bead("bead", a, b, 0.8, 0.16, sag)
@@ -653,8 +658,11 @@ class Region:
             if not outer_a and not outer_b and ln > 1.4:
                 self.bead("bead", a, b, ln / 2 - 0.08, 0.16, sag)
         across = unit(p[-1] - p[0])
-        for node, f in zip(nodes, found):
-            self.pair(node, f[0], across) if trolley else self.hang(node, f[0], across)
+        for m, (node, f) in enumerate(zip(nodes, found), 1):
+            if trolley:
+                self.pair(node, f[0], [(q, sag_of(q, node, o)) for q, o in ((row[m - 1], m == 1), *([(row[m + 1], m == len(row) - 2)] if m + 1 < len(row) else []))])
+            else:
+                self.hang(node, f[0], across)
         if both and kind == "tram" and rnd(*p[0], 3) < FEEDER_SHARE:                         # the feeding cable follows the cross wire in loose loops
             a, b = np.array(ends[0]), np.array(nodes[0])
             ln = np.linalg.norm(b - a)
@@ -706,7 +714,7 @@ class Region:
             self.add("rope", at(0.05, high), at(s, foot + slope * s))
             self.bead("bead", at(0.05, high), at(s, foot + slope * s), 0.5, 0.16)
         node = (*w, end)
-        self.pair(node, k, u) if trolley else self.hang(node, i, u)
+        self.pair(node, k, [(at(0, foot), 0), (at(over, foot + slope * over), 0)]) if trolley else self.hang(node, i, u)
         return True
 
     def cantilever(self, i, m, w, u, ln, y, carry, top):
