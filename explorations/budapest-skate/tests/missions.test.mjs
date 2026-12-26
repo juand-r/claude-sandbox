@@ -189,3 +189,15 @@ test('a tram that waits at the start stays level, whatever lies above the street
   const line = new Path([[0, 100, 0], [0, 100, -200]]), tilts = [], marks = { floor: (x, y, z) => (z > 1 ? 103 : 100), put: (shape, pos, yaw, w, h, l, tilt) => tilts.push(tilt) };
   new Rival({ line, s: 0, vehicle: 'tram' }).draw(marks, 1 / 60); assert.equal(tilts.length, 3); assert.ok(tilts.every((t) => Math.abs(t) < 1e-9), `tilts ${tilts}`);
 });
+
+test('the task tells who the rival is and how far he still has to go', () => {
+  const g = stage([{ kind: 'race', want: 'beat', rival: { path: [[4, 0, 0], [4, 0, -150]], speed: 7, name: 'The tram', vehicle: 'tram' } }]); g.missions.start('t1'); g.wait(1); const a = g.missions.active.rival, before = a.rest; assert.equal(a.name, 'The tram'); assert.ok(before > 100 && before <= 150, `${before} m`);
+  g.wait(8); const now = g.missions.active.rival.rest; assert.ok(now < before - 20 && now > 60, `${now} m after ${before} m`);          // he starts slowly
+});
+
+test('what is counted has a name: hoops, landings, metres; blots only where the sentence speaks of blots', () => {
+  const unit = (step) => { const g = stage([step]); g.missions.start('t1'); g.wait(0.1); return g.missions.active.unit; }, spots = [[0, 0, -20], [0, 0, -40]];
+  assert.equal(unit({ kind: 'go', gates: [[0, 0, -20, 0], [0, 0, -40, 0]] }), 'hoops'); assert.equal(unit({ kind: 'tricks', area: [0, 0, -20, 30], want: { jumps: 2 } }), 'landings');
+  assert.equal(unit({ kind: 'collect', text: 'Two blots of paint.', spots }), 'blots'); assert.equal(unit({ kind: 'collect', text: 'Two notes of an aria.', spots }), '');
+});
+
