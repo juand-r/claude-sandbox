@@ -43,3 +43,9 @@ Version 2 (26 December, 10:55 UTC) is made from commit "Limit for the rival of t
 - `web/data/`: everything else that the game loads, and the landmark models as the kit exports them.
 
 They exist only in the container of this session and, packed, in the published version. On 23 December the data of that day were handed over as `budapest-data.zip`; its format is older than the code now.
+
+## Long tests
+
+First run on 26 December, 12:30 to 13:10 UTC, on the packed city with the houses and streets of the review, before the ground, the speed and the collision meshes were merged:
+four rides of 20 minutes by a robot, rides at all landmarks, the enemy in real streets (all pass); 40 of 40 tasks won by the robot; the five tests in the browser page pass
+after two of them were corrected (mean error of the smallest tree pictures; what counts as a wall for the walker). To be repeated on the finished version.
