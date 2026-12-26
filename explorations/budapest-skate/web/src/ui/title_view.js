@@ -33,5 +33,5 @@ export class TitleView {
   follow(on) { if (this.g.chase) this.g.chase.enabled = on; }      // the camera of the skating follows Pamacs, also while he waits
 
   leave() { this.on = false; this.follow(true); this.page.root.classList.add('away'); }
-  enter() { this.on = true; this.follow(false); this.page.again(); this.page.root.classList.remove('away'); }
+  enter() { this.on = true; this.page.known(this.g.missions?.count ?? 0, this.g.missions?.list.length); this.follow(false); this.page.again(); this.page.root.classList.remove('away'); }
 }

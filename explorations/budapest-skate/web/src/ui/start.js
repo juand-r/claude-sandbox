@@ -18,6 +18,7 @@ export class Start {
     this.root = root; this.choice = null; this.go = null; this.share = 0; this.what = 'code'; this.bytes = 0;
     this.word = root.querySelector('.word'); this.line = root.querySelector('#load'); this.buttons = Object.entries(TICKETS).map(([id, mode]) => [root.querySelector('#' + id), mode]);
     for (const [b, mode] of this.buttons) b.addEventListener('click', () => this.choose(mode));
+    addEventListener('keydown', (e) => { if (/^(Space|Enter|NumpadEnter)$/.test(e.code) && !e.repeat && !root.inert && !e.target.closest?.('button, a, input')) { e.preventDefault(); this.choose('play'); } });       // who presses a key wants to play
     listen((e) => { if (e.what === 'here') { this.bytes += e.bytes; this.write(); } });
     this.write();
   }
@@ -46,6 +47,9 @@ export class Start {
     this.progress(1); this.go = go; this.line.textContent = '';
     if (this.choice) go(this.choice);
   }
+
+  // What the ticket says to somebody who has been here before.  done, all: numbers of tasks
+  known(done, all) { const e = this.buttons[0][0].querySelector('.why'); this.fresh ??= e.textContent; e.textContent = done ? `Go on where you stopped. ${done} of ${all} tasks are done.` : this.fresh; }
 
   // Back from the game: both tickets are whole again.
   again() { this.choice = null; for (const [b] of this.buttons) b.setAttribute('aria-pressed', 'false'); }

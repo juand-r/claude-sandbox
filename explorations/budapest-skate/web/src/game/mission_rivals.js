@@ -17,7 +17,7 @@ const SOFT = 9;                                                    // 1/s: how f
 const CLOSED = 1, FRONT = 2, BACK = 3;                             // which end of a part has a driver's cab
 
 export const vehicle = (name) => { const v = VEHICLES[name]; if (!v) throw new Error('No vehicle is called ' + name); return v; };
-const P = [0, 0, 0], Q = [0, 0, 0];
+const P = [0, 0, 0], Q = [0, 0, 0], HEAD = [0, 0, 0];
 
 // Place s metres along a line; the line goes straight on before its start.
 export function along(line, s, out) {
@@ -41,7 +41,7 @@ export class Rival {
   }
 
   wheels(marks, line, s, part, end, dt, out) {
-    along(line, s, out); const y = marks.floor(out[0], out[1], out[2]);
+    along(line, s, out); const at = s < 0 ? along(line, 0, HEAD) : out, y = marks.floor(at[0], at[1], at[2]);         // behind the start nobody knows the track: line 2 comes from below the head of the Chain Bridge there, and its deck lifted the tram
     const soft = part[end]; part[end] = y === undefined ? (soft === undefined ? 0 : damp(soft, 0, 1, dt)) : soft === undefined ? y - out[1] : damp(soft, y - out[1], SOFT, dt);          // only the difference to the map is smoothed
     out[1] += part[end]; return out;
   }

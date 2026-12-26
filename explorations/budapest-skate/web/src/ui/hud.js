@@ -79,7 +79,8 @@ export class Hud {
     if (what !== 'done' || !last) return;
     const time = `${Math.floor(last.time / 60)}:${String(Math.floor(last.time % 60)).padStart(2, '0')}`; if (last.first && missions.count === 1) this.ui.say('The blue sign leads to the next task. Or skate where you like: all of Budapest is open.', 7);
     if (last.fact) this.said.say(last.fact, 7, true);
-    this.plate.show(last.best && !last.first ? 'Your best time' : 'Done', `${time}`, STARS[last.grade] ?? '');
+    const { districts } = this.g, i = districts?.of?.(last.id) ?? -1; this.plate.now(last.best && !last.first ? 'Done, your best time' : 'Done', time, STARS[last.grade] ?? '');
+    if (districts?.list[i] && !districts.list[i].real) this.district(i);                          // and then how far this district is; a finished one has a sign of its own
   }
 
   won(points) { this.wake(this.score); text(this.gain, '+' + number(points)); this.gain.classList.remove('up'); void this.gain.offsetWidth; this.gain.classList.add('up'); }
@@ -164,6 +165,7 @@ class Combo {
 class Plate {
   constructor(g, ui) { this.g = g; this.ui = ui; this.el = h('div', { class: 'plate', hidden: true }, this.over = h('small'), this.name = h('b'), this.under = h('span')); this.left = 0; this.next = []; }
   show(over, name, under = '', stay = PLATE) { this.next = this.next.filter((n) => n[1] !== name).slice(-1); this.next.push([over, name, under, stay]); }
+  now(...sign) { this.next.length = 0; this.show(...sign); this.left = Math.min(this.left, 0.9); }          // a reward does not wait behind the names of streets
   update(dt) {
     if (this.left > 0) { this.left -= dt; if (this.left < 0.35) flag(this.el, 'in', false); if (this.left > (this.next.length ? 0.9 : 0)) return; hide(this.el, true); this.left = 0; }
     const n = this.next.shift(); if (!n) return;

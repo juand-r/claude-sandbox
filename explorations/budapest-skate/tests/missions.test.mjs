@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Stage, Storage, square } from './missions_stage.mjs';
+import { Path } from '../web/src/game/mission_path.js';
+import { Rival } from '../web/src/game/mission_rivals.js';
 
 const line = (n, step = 20) => Array.from({ length: n }, (_, i) => [0, 0, -step * (i + 1)]);
 const task = (steps, more = {}) => ({ id: 't1', district: 'V', title: 'Test', place: 'Test tér', fact: 'A fact.', start: [0, 0, 0, 0], par: 60, steps: steps.map((s) => ({ text: 'Do it with {jump}.', ...s })), ...more });
@@ -181,4 +183,9 @@ test('the names of the keys follow the device', () => {
 
 test('an unknown kind of step or an unknown task is an error', () => {
   const g = stage([{ kind: 'dance' }]); assert.throws(() => g.missions.start('t1'), /dance/); assert.throws(() => g.missions.start('nobody'), /nobody/);
+});
+
+test('a tram that waits at the start stays level, whatever lies above the street behind it', () => {
+  const line = new Path([[0, 100, 0], [0, 100, -200]]), tilts = [], marks = { floor: (x, y, z) => (z > 1 ? 103 : 100), put: (shape, pos, yaw, w, h, l, tilt) => tilts.push(tilt) };
+  new Rival({ line, s: 0, vehicle: 'tram' }).draw(marks, 1 / 60); assert.equal(tilts.length, 3); assert.ok(tilts.every((t) => Math.abs(t) < 1e-9), `tilts ${tilts}`);
 });
