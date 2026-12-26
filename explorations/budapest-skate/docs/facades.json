@@ -26125,10 +26125,10 @@
    "storeys": 5,
    "storeys_from": "counted on the picture",
    "levels_osm": 5,
-   "colour": "red render",
-   "wall": "#9f6f6c",
-   "wall_from": "middle swatch of the colour class",
-   "features": "red-brown render, corner bay",
+   "colour": "ochre, orange",
+   "wall": "#b3865c",
+   "wall_from": "pixels of this house",
+   "features": "orange-brown render, beige pilasters, corner bay, arched shops in a dark rusticated base",
    "photo": "Szent István körút 16 épület1.jpg"
   },
   {
