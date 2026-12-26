@@ -20,6 +20,7 @@ const EYES = 9, SHY = 0.9, JUMP = 5, TOUCH = 0.52;                 // how near t
 const HOLDS = new Set(['walk_pram', 'walk_leash', 'walk_case']);
 const GRID = 1024, CELL = 2.4;
 const WIDE = 3.2, SQUARE = 14;                                       // people keep to one side of a way up to the first; on squares they spread over the second
+const PATIENCE = 5;                                                // seconds somebody waits before a car that stands on the crossing
 const REAL = 45;                                                  // metres round the camera where the feet stand on the solid ground
 const PACE = 1.5;                                                  // metres a second: who cannot reach the other side in time with this waits for the next green
 const FLASH = 7, LAMP_NEAR = 7;                                    // seconds before the end of green in which the man flashes (traffic_net.js: LIGHT_GLSL); metres from the end of a crossing to its light
@@ -28,6 +29,8 @@ const LOVED = 14;                                                  // from how f
 
 const hash = (a, b, c = 0) => { let h = Math.imul(Math.round(a * 10) | 0, 73856093) ^ Math.imul(Math.round(b * 10) | 0, 19349663) ^ Math.imul(c + 1, 83492791); h = Math.imul(h ^ h >>> 15, 2246822519); h = Math.imul(h ^ h >>> 13, 3266489917); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const compass = (x, z) => Math.atan2(x, -z);
+
+const touches = (c, x, z, more) => { const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.ux + dz * c.uz) < c.K.length / 2 + more && Math.abs(dx * c.uz - dz * c.ux) < c.K.width / 2 + more; };          // a place on a car, or so near to it
 
 export class Crowd {
   constructor(g, drawing, walks) {
@@ -116,7 +119,7 @@ export class Crowd {
       path.go(LEAD - gap, this.random); o = this.offset(u); tx = path.x - path.dz * o - u.x; tz = path.z + path.dx * o - u.z; gap = Math.hypot(tx, tz);
       if (path.over && !over && !this.mayCross(path)) u.hold = true;
     } else if (gap > 2 * SQUARE + 4) { path.go(0); u.x += tx * (1 - LEAD / gap); u.z += tz * (1 - LEAD / gap); }                                                                       // he was held up behind something
-    const stand = u.pause > 0 || u.hold && gap < 0.75, want = stand ? 0 : u.speed * u.slow * (path.over ? 1.12 : 1) * (path.kind === KIND.stairs ? 0.62 : 1); u.v = damp(u.v, want, 5, dt);
+    const stand = u.pause > 0 || u.hold && gap < 0.75 || path.over && !u.hold && this.carAhead(u, dt), want = stand ? 0 : u.speed * u.slow * (path.over ? 1.12 : 1) * (path.kind === KIND.stairs ? 0.62 : 1); u.v = damp(u.v, want, 5, dt);
     if (gap > 0.05 && !stand) u.yaw += clamp(wrapAngle(compass(tx, tz) - u.yaw), -3.2 * dt, 3.2 * dt); else if (u.face !== undefined && stand) u.yaw += clamp(wrapAngle(u.face - u.yaw), -4 * dt, 4 * dt);
     let dx = Math.sin(u.yaw) * u.v * dt, dz = -Math.cos(u.yaw) * u.v * dt; if (u.dodge > 0) { const k = Math.min(dt, u.dodge); dx += u.ox * k; dz += u.oz * k; u.dodge -= dt; }
     u.x += dx; u.z += dz; const slope = (path.region.wp[path.b * 5 + 2] - path.region.wp[path.a * 5 + 2]) / 100 / path.len; u.y = damp(u.y, path.y - clamp(slope, -0.7, 0.7) * Math.min(gap, 2) + u.fix + this.lift(u, o, gap), 14, dt); if (Math.abs(u.y - path.y) > 3) u.y = path.y;
@@ -161,7 +164,12 @@ export class Crowd {
   }
   mayCross(path) {
     const t = this.g.traffic; if (!t?.cars) return true; if (path.over === 2) { const s = this.manAt(path, t); if (s) return s.state === 'green' && s.left > Math.min(Math.max(FLASH + 2, path.region.long(path.line) / PACE), 0.7 * (s.since + s.left)); }
-    const x = path.x + path.dx * 3, z = path.z + path.dz * 3; for (const c of t.cars) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d < (c.v > 0.5 ? 5 : 2.6) || c.v > 1 && d < 5 + c.v * 2.4 && dx * c.ux + dz * c.uz > 0.6 * d) return false; } return true;
+    const x = path.x + path.dx * 3, z = path.z + path.dz * 3; for (const c of t.cars) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d < 5 + c.v * 2.4 && (c.v > 0.5 && dx * c.ux + dz * c.uz > 0.6 * d || [1, 2.5, 4].some((k) => touches(c, path.x + path.dx * k, path.z + path.dz * k, 0.5)))) return false; } return true;
+  }
+  // A car stands on the crossing, right before somebody who walks there: he waits for a while, then squeezes past.
+  carAhead(u, dt) {
+    const { path } = u, near = (c) => Math.abs(c.x - u.x) < 5 && Math.abs(c.z - u.z) < 5 && !touches(c, u.x, u.z, 0.1) && (touches(c, u.x + path.dx * 0.8, u.z + path.dz * 0.8, 0.35) || touches(c, u.x + path.dx * 1.5, u.z + path.dz * 1.5, 0.1));
+    if (!this.g.traffic?.cars?.some(near)) { u.jam = 0; return false; } u.jam = (u.jam ?? 0) + dt; return u.jam < PATIENCE;
   }
 
   // The net knows the height of the packed ground; landmarks bring steps and terraces of their own.  Near the camera the feet are set on what is really there, one group after the other.

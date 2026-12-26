@@ -78,6 +78,8 @@ afternoons.
 - On squares they spread over the whole width. Elsewhere they keep to the right most of the time, look 1.1 m ahead, avoid each other, and wait at crossings.
 - At a crossing with lights they look at the light for people on foot that stands at one of its ends and looks along it. They start while it is green and enough time is left to get
   across at 1.5 m/s. At 12 of the 281 such crossings round Oktogon no light stands near enough; there, and at crossings without lights, they look at the cars.
+- Somebody who walks over a carriageway waits up to 5 s before a car that stands in his way, then he squeezes past. In a test in node (real lanes, 45 cars, three minutes at the busiest
+  crossings near Lövölde tér) a walker was inside a car in 12 of 11,847 samples; when the cars do not see the walkers it is 49 of 12,037.
 - Within 45 m of the camera the feet are set on the solid ground, one group for each picture in turn, because landmarks bring steps and terraces that the net does not know.
 - Nobody is drawn nearer than 0.45 m to the camera, and up to 1 m he is thin. The camera behind the skater goes through people.
 - Somebody farther than 80 m away moves in every third picture only.
