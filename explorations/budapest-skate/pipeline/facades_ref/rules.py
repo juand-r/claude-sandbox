@@ -49,7 +49,8 @@ STYLE["eclectic"] = dict(
     balcony=dict(houses=dict(main=.90, side=.55, outer=.05), axes=dict(mean=.20, sd=.12), floors={"1": .70, "2": .40, "3": .12, "4": .04}, place={"middle axis": .55, "middle and ends": .25, "ends": .20},
                  pieces=[["bal_iron", .55], ["bal_baluster", .35], ["ori_old", .10]], note="A house has one to three balconies, on one or two floors, not on every floor. 13 of 14 measured houses on main streets have one."),
     ground_floor=dict(shops=dict(main=.90, side=.40, outer=.15), shop_pieces=[["shop_rect", .34], ["shop_arch", .30], ["shop_wide", .12], ["shop_wood", .10], ["shop_shutter", .14]],
-                      window_pieces=[["grd_rect", .75], ["grd_arch", .25]], gate_pieces=[["gate_arch", .60], ["gate_rect", .40]], gate_place={"middle": .60, "end": .40}),
+                      window_pieces=[["grd_rect", .40], ["grd_arch", .20], ["ecl_arch_ring", .10], ["ecl_bare", .10], ["ecl_frame", .12], ["bar_ground", .08]],          # by eye, second round of repairs: not one window for the whole city
+                      gate_pieces=[["gate_arch", .50], ["gate_rect", .30], ["gate_baroque", .10], ["gate_modern", .05], ["gate_secession", .05]], gate_place={"middle": .60, "end": .40}),
     yard=dict(gallery=.90, pieces=[["yard_gallery", .75], ["yard_window", .25]]), dirt=e(.45, .25),
     colours=dict(wall=dict(B=73, C=52, G=38, W=25, Y=18, K=16, P=15, O=14, T=12, D=9, R=8, N=2, L=1), trim={"lighter than the wall": .55, "as the wall": .30, "stone grey": .15},
                  frame=dict(white=.54, brown=.24, oxblood=.08, oak=.06, green=.04, grey=.04), base={"as the wall": .45, "darker, stone grey": .40, "painted by the shop": .15}),
@@ -78,7 +79,7 @@ STYLE["secession"] = dict(
     cornice=dict(kinds=[[SIMPLE, .45], [EAVES, .30], [CLASSIC, .25]], height=e(.45, .2), out=e(.6, .25)), quoins=[[0, 1]], parapet=[[0, .55], [3, .40], [1, .05]],
     balcony=dict(houses=dict(main=.95, side=.85, outer=.4), axes=dict(mean=.35, sd=.15), floors={"1": .8, "2": .9, "3": .9, "4": .8, "5": .5}, place={"middle axis": .35, "ends": .45, "middle and ends": .20},
                  pieces=[["bal_bowed", .45], ["ori_old", .30], ["bal_iron", .25]], note="Balconies stand above each other on several floors. Every second house has a bay window through three storeys."),
-    ground_floor=dict(shops=dict(main=.75, side=.35, outer=.1), shop_pieces=[["shop_rect", .5], ["shop_arch", .2], ["shop_wood", .15], ["shop_shutter", .15]], window_pieces=[["grd_rect", 1]], gate_pieces=[["gate_secession", .7], ["gate_rect", .3]], gate_place={"middle": .65, "end": .35}),
+    ground_floor=dict(shops=dict(main=.75, side=.35, outer=.1), shop_pieces=[["shop_rect", .5], ["shop_arch", .2], ["shop_wood", .15], ["shop_shutter", .15]], window_pieces=[["grd_rect", .45], ["grd_arch", .15], ["sec_tall", .20], ["sec_segment", .20]], gate_pieces=[["gate_secession", .6], ["gate_rect", .25], ["gate_arch", .15]], gate_place={"middle": .65, "end": .35}),
     yard=dict(gallery=.75, pieces=[["yard_gallery", .6], ["yard_window", .4]]), dirt=e(.35, .2),
     colours=dict(wall=dict(B=17, G=14, W=14, C=12, O=6, P=3, T=2, Y=2, D=2), trim={"as the wall": .55, "lighter than the wall": .35, "ceramic accents": .10}, frame=dict(white=.62, brown=.16, cream=.10, red=.06, green=.06), base={"as the wall": .5, "darker, stone grey": .5}),
     types=[
@@ -93,7 +94,7 @@ STYLE["baroque"] = dict(
     bay=m(3.06, .54, 9), window=[m(1.07, .11, 10), m(1.92, .24, 10)], glass_share=.17, recess=m(.045, .015, 5), end_pier=e(1.2, .4), plinth=e(.55, .2, "grey stone or darker paint"),
     cornice=dict(kinds=[[CLASSIC, .35], [SIMPLE, .65]], height=m(.69, .27, 8, "with an assumed projection of 0.45"), out=e(.45, .12)), quoins=[[0, .6], [1, .15], [2, .25]], parapet=[[0, 1]],
     balcony=dict(houses=dict(main=.12, side=.05, outer=0), axes=dict(mean=.15, sd=.05), floors={"1": 1}, place={"middle axis": 1}, pieces=[["bal_iron", 1]]),
-    ground_floor=dict(shops=dict(main=.30, side=.08, outer=.05), shop_pieces=[["shop_wood", .5], ["shop_rect", .3], ["shop_arch", .2]], window_pieces=[["bar_ground", 1]], gate_pieces=[["gate_baroque", 1]], gate_place={"middle": .55, "end": .45}),
+    ground_floor=dict(shops=dict(main=.30, side=.08, outer=.05), shop_pieces=[["shop_wood", .5], ["shop_rect", .3], ["shop_arch", .2]], window_pieces=[["bar_ground", .65], ["bar_stone", .20], ["hou_old", .15]], gate_pieces=[["gate_baroque", .85], ["gate_arch", .15]], gate_place={"middle": .55, "end": .45}),
     yard=dict(gallery=.15, pieces=[["yard_window", 1]]), dirt=e(.15, .12),
     colours=dict(wall=dict(W=19, C=15, Y=14, R=10, P=8, G=6, N=5, O=5, U=2), trim={"white": .35, "stone grey": .50, "as the wall": .15}, frame=dict(brown=.45, white=.30, green=.20, grey=.05), base={"as the wall": .6, "darker, stone grey": .4}),
     types=[
@@ -109,7 +110,7 @@ STYLE["modern30"] = dict(
     cornice=dict(kinds=[[SLAB, .55], [SIMPLE, .30], [NONE, .15]], height=e(.22, .1), out=e(.35, .15)), quoins=[[0, 1]], parapet=[[2, .7], [0, .3]],
     balcony=dict(houses=dict(main=.90, side=.80, outer=.5), axes=dict(mean=.35, sd=.15), floors={"1": .95, "2": 1, "3": 1, "4": 1, "5": 1, "6": .9}, place={"ends": .6, "middle axis": .25, "all": .15},
                  pieces=[["bal_concrete", .75], ["bal_iron", .10], ["mod_french", .15]], note="Same axis on every floor. Bays that stand out by 0.8 to 1.0 m and carry the balconies between them are common."),
-    ground_floor=dict(shops=dict(main=.85, side=.45, outer=.1), shop_pieces=[["shop_wide", .6], ["shop_rect", .3], ["shop_shutter", .1]], window_pieces=[["grd_modern", 1]], gate_pieces=[["gate_modern", 1]], gate_place={"middle": .7, "end": .3}),
+    ground_floor=dict(shops=dict(main=.85, side=.45, outer=.1), shop_pieces=[["shop_wide", .6], ["shop_rect", .3], ["shop_shutter", .1]], window_pieces=[["grd_modern", .65], ["mod_three", .20], ["mod_two", .15]], gate_pieces=[["gate_modern", .8], ["gate_rect", .2]], gate_place={"middle": .7, "end": .3}),
     yard=dict(gallery=.10, pieces=[["yard_window", .5], ["mod_two", .5]]), dirt=e(.35, .2),
     colours=dict(wall=dict(B=19, G=10, C=7, W=4, Y=2, K=1, P=1, O=1), trim={"as the wall": .9, "stone grey": .1}, frame=dict(white=.55, brown=.30, oak=.10, grey=.05), base={"darker, stone grey": .75, "as the wall": .25}),
     types=[

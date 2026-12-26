@@ -1,7 +1,7 @@
 // How a wall is divided: window axes side by side, storeys on top of each other, and which piece (pipeline/modules) stands in each field.
 // Runs in the region worker.  The wall shader reads the result from a texture and the near mesh is built from it, so both always agree.
 export const KIND = { street: 0, yard: 1, fire: 2, open: 3 };        // of a wall; fire: party wall without windows
-export const FLAG = { shops: 1, gallery: 2, ruin: 4, listed: 8 };    // of a house, as in pipeline/facade_table.py
+export const FLAG = { shops: 1, gallery: 2, ruin: 4, listed: 8, garages: 16 };       // of a house, as in pipeline/facade_table.py; garages: what stands beside the gate are doors too
 export const REGION = 1024, BLOCK = 32, BLOCKS = REGION / BLOCK;     // near meshes are made for blocks of 32 m
 export const PART = 26;                                              // longer walls are cut into parts between two axes, so that a block stays small
 export const PIER_UNIT = 0.02;
@@ -11,19 +11,24 @@ export const STRETCH = [0.85, 1.12];                                 // how far 
 export const END = { neighbour: 0, outward: 1, inward: 2, on: 3 };
 const ROUND = 0.36;                                                  // tangent of half the turn (40 degrees) up to which a wall counts as going on
 const LONGEST_RUN = 650;                                             // metres along a house that fit into 16 bits of centimetres
+// Slopes.  The storeys of a house are level, but its doors and shop fronts stand on the ground before them: on a sloping wall they leave the row of the ground floor and are lifted or lowered.
+export const LIFT = { unit: 0.1, zero: 128, least: 0.25, tall: 0.9 };  // metres in one step; the byte that means "not moved" (0: no such piece); smaller differences are a step at the door; share of the height of a piece that is drawn above and below its row
+const BURIED = 0.25, WINDOW_FROM = 0.12, WINDOW_TO = 0.8;            // shares of a storey: a window whose lower part is deeper in the ground than this is left out; between the other two there is a window or a balcony
+// Shops: two axes belong to one shop.  Shares of all shops that are closed for good (a shutter with an empty board) and that have the second front of the house.
+export const SHOPS = { closed: 0.1, second: 0.35 };
 
 // Reads what the layout needs from the building table.  fields: name -> [byte offset, type], from the city index.
 export function houseReader(fields) {
   const at = (n) => { if (!fields[n]) throw new Error(`the building table has no field "${n}"`); return fields[n][0]; };
-  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'awning', 'parapet', 'balcony', 'balconyShare', 'balconyFloors'].map((n) => [n, at(n)]));
-  const shops = fields.shopShare?.[0];                               // tables packed before December 23 do not have it: all axes belong to shops
+  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'awning', 'parapet', 'balcony', 'balconyShare', 'balconyFloors', 'shopB', 'shut'].map((n) => [n, at(n)]));
+  const shops = at('shopShare');
   return (bt, k) => {
     const b = k * 64, u8 = (n) => bt[b + o[n]], u16 = (n) => bt[b + o[n]] | bt[b + o[n] + 1] << 8;
     return {
       ground: u16('ground') / 100, eave: u16('eave') / 100, levels: u8('levels'), flags: u8('flags'), floorH: u8('floorH') / 32, groundH: u8('groundH') / 32, bay: u8('bay') / 32,
       pier: u8('pier') * PIER_UNIT, seed: u16('seed'), cornice: u8('cornice') / 100, corniceKind: u8('corniceKind'), courses: u8('courses'),
-      parapet: u8('parapet'), mod1: u8('mod1'), mod1b: u8('mod1b'), mod2: u8('mod2'), modTop: u8('modTop'), modTopB: u8('modTopB'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), awning: u8('awning'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255, balconyFloors: u8('balconyFloors'),
-      shopShare: shops === undefined ? 1 : bt[b + shops] / 255,
+      parapet: u8('parapet'), mod1: u8('mod1'), mod1b: u8('mod1b'), mod2: u8('mod2'), modTop: u8('modTop'), modTopB: u8('modTopB'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), awning: u8('awning'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255, balconyFloors: u8('balconyFloors'), shopB: u8('shopB'), shut: u8('shut'),
+      shopShare: bt[b + shops] / 255,
     };
   };
 }
@@ -59,11 +64,22 @@ export function shopAxes(n, share, seed) {
   return out;
 }
 
+// The front of the shop in a pair of axes.
+export const tenant = (seed, pair) => (Math.imul(seed * 977 + pair + 1, 0x9e3779b1) >>> 8 & 65535) / 65536;
+export function shopFront(house, pair) {
+  const t = tenant(house.seed, pair);
+  return t < SHOPS.closed ? house.shut || house.shop : t < SHOPS.closed + SHOPS.second ? house.shopB || house.shop : house.shop;
+}
+export const isShop = (house, piece) => piece > 0 && (piece === house.shop || piece === house.shopB);          // an open one
+
+// Awnings: some shops of a house that has any.
+export const hasAwning = (house, axis, share) => house.awning > 0 && (Math.imul(house.seed * 31 + (axis >> 1) * 1009, 40503) >>> 8 & 255) <= share * 255;
+
 // Fills the fields of one wall: piece numbers, row by row from the ground.  bottom, top: the visible part of the wall above floor 0.
 // twins: for a piece that comes mixed with another one (open and glazed loggias) the number of that other one; in some houses many have it, in others few.
 export function choose(house, kind, main, n, bottom, top, out, at, twins = []) {
-  const { levels, seed } = house, gate = main && house.door ? ((seed >> 3 & 3) < 2 ? n >> 1 : seed >> 5 & 1 ? 0 : n - 1) : -1;
-  const shop = kind === KIND.street && house.flags & FLAG.shops && house.shop ? shopAxes(n, house.shopShare, seed) : null;
+  const { levels, seed } = house, gate = gateAxis(house, main, n);
+  const shop = hasShops(house, kind) ? shopAxes(n, house.shopShare, seed) : null;
   const balcony = kind !== KIND.yard && house.balcony ? balconies(n, house.balconyShare, seed) : null;
   const mixed = 64 + (seed >> 6 & 127), chance = (i, j) => Math.imul(seed * 31 + i * 1009 + j * 9176 + 1, 0x9e3779b1) >>> 24;       // of 256
   for (let j = 0; j < levels; j++) {
@@ -72,7 +88,7 @@ export function choose(house, kind, main, n, bottom, top, out, at, twins = []) {
       let p = 0;
       if (hidden || kind === KIND.fire) p = 0;
       else if (kind === KIND.yard) p = house.modYard;
-      else if (j === 0) p = i === gate ? house.door : shop?.[i] ? house.shop : house.modGround;
+      else if (j === 0) p = i === gate ? house.door : shop?.[i] ? shopFront(house, i >> 1) : house.modGround;
       else if (balcony?.[i] && house.balconyFloors >> Math.min(j - 1, 7) & 1) p = house.balcony;
       else if (j === 1 && levels > 2) p = i & 1 && house.mod1b ? house.mod1b : house.mod1;
       else if (j === levels - 1 && levels > 2) p = i & 1 && house.modTopB ? house.modTopB : house.modTop;
@@ -80,6 +96,36 @@ export function choose(house, kind, main, n, bottom, top, out, at, twins = []) {
       out[at + j * n + i] = twins[p] && chance(i, j) < mixed ? twins[p] : p;
     }
   }
+}
+
+const hasShops = (house, kind) => kind === KIND.street && (house.flags & FLAG.shops) !== 0 && house.shop > 0;
+const gateAxis = (house, main, n) => (main && house.door ? ((house.seed >> 3 & 3) < 2 ? n >> 1 : house.seed >> 5 & 1 ? 0 : n - 1) : -1);
+
+// The ground before a wall: metres above floor 0 at its start and at its end, from the ninth number of its record (two bytes with sign); null where it is level with floor 0.
+export const slopeOf = (v) => (v ? [(v << 24 >> 24) * LIFT.unit, (v << 16 >> 24) * LIFT.unit] : null);
+export const slopes = (v, kind) => v !== 0 && (kind === KIND.street || kind === KIND.open);
+
+// Puts the doors and shops of a sloping wall on the ground.  cells holds its fields as choose() left them, and behind them two more rows: how far each axis is moved (LIFT, 0: nothing stands there), and the
+// piece.  Windows that would lie in the ground or behind a moved door are left out.
+export function lift(house, kind, main, n, width, pier, slope, len, bottom, top, cells, at) {
+  const { levels } = house, shop = hasShops(house, kind) ? shopAxes(n, house.shopShare, house.seed) : null, gate = gateAxis(house, main, n), rows = at + levels * n, tall = LIFT.tall * house.groundH;
+  const ground = (u) => slope[0] + (slope[1] - slope[0]) * Math.min(1, Math.max(0, u / len)), middle = (a) => pier + (a + 0.5) * width;
+  for (let i = 0; i < n; i++) {
+    const two = shop?.[i] && i !== gate && (i ^ 1) < n && (i ^ 1) !== gate, g = ground(two ? middle((i >> 1) * 2 + 0.5) : middle(i)), here = ground(middle(i)), piece = cells[at + i];
+    const stands = piece && (i === gate || shop?.[i] || house.flags & FLAG.garages) && Math.abs(g) >= LIFT.least, room = g + tall < top + 0.35 && g > bottom - 0.6, moved = stands && room;
+    if (stands) cells[at + i] = g + tall < WINDOW_FROM * house.groundH && !(house.flags & FLAG.garages) ? house.modGround : 0;
+    if (moved) { cells[rows + i] = Math.max(1, Math.min(255, LIFT.zero + Math.round(g / LIFT.unit))); cells[rows + n + i] = piece; }
+    for (let j = 0; j < levels; j++) {
+      const [y, h] = storey(house, j), door = j === 0 && !stands && (i === gate || shop?.[i]);
+      if (!door && here > y + BURIED * h) cells[at + j * n + i] = 0;
+      if (moved && j > 0 && g + tall > y + WINDOW_FROM * h && g < y + WINDOW_TO * h) cells[at + j * n + i] = 0;
+    }
+  }
+}
+// What stands on the ground in an axis: [piece, metres above floor 0]
+export function atGround(g, cells, i) {
+  const k = g.first + g.storeys * g.n + i, moved = g.sloping ? cells[k] : 0;
+  return moved ? [cells[k + g.n], (moved - LIFT.zero) * LIFT.unit] : [cells[g.first + i], 0];
 }
 
 // Follows the walls of each house around its corners.  turn: tangent of half the turn at both ends (positive: outwards, null: the wall ends at a neighbour's);
@@ -107,10 +153,10 @@ export function outline(wl, src, len) {
 export const endKind = (t) => (t === null ? END.neighbour : Math.abs(t) < ROUND ? END.on : t > 0 ? END.outward : END.inward);
 
 // ---- walls of a region ----
-// wl: 9 numbers for each wall (pipeline/pack_buildings.py).  Result: the vertex array for the wall shader, the fields, and the parts sorted by block.
+// wl: 9 numbers for each wall (pipeline/pack_buildings.py), the last one is the slope of the ground.  Result: the vertex array for the wall shader, the fields, and the parts sorted by block.
 // 32 bytes for each corner: x, z (i16, 2 cm) | y (cm), house (u16) | along the wall, its length (u16, cm) | normal (i8 x, z), kind, flags | top, bottom (u16, cm)
 //                           | first field (24 bits), axes (8 bits) | storeys (u8), pier (u8, 2 cm), block (u16)
-//                           | run along the house at the start of the wall (u16, cm), ends: start | end << 2 | main facade << 4 (u8), free (u8)
+//                           | run along the house at the start of the wall (u16, cm), ends: start | end << 2 | main facade << 4 | with moved doors << 5 (u8), free (u8)
 export const WALL_STRIDE = 32;
 export function wallMesh(wl, bt, tiles, read, twins) {
   const n = wl.length / 9, src = new Uint16Array(wl.buffer, wl.byteOffset, wl.length), houses = new Map();
@@ -124,15 +170,16 @@ export function wallMesh(wl, bt, tiles, read, twins) {
   const W = [], grid = new Array(n), { turn, run } = outline(wl, src, len); let fields = 0;
   for (let i = 0; i < n; i++) {
     const h = house(src[i * 9 + 6]), kind = src[i * 9 + 7] & 255, g = kind === KIND.fire ? { n: 0, pier: 0 } : axes(len[i], h);
-    grid[i] = { ...g, first: fields, storeys: h.levels }; fields += g.n * h.levels;
+    const sloping = g.n > 0 && slopes(wl[i * 9 + 8], kind); grid[i] = { ...g, first: fields, storeys: h.levels, sloping }; fields += g.n * (h.levels + (sloping ? 2 : 0));
     const w = g.n ? (len[i] - 2 * g.pier * PIER_UNIT) / g.n : 0, step = g.n && len[i] > PART * 1.3 ? Math.max(1, Math.floor(PART / w)) : 0, cuts = [0];
     if (step) for (let k = step; k < g.n - step * 0.4; k += step) cuts.push(k);
     for (let c = 0; c < cuts.length; c++) W.push([i, cuts[c], c + 1 < cuts.length ? cuts[c + 1] : g.n]);
   }
   const cells = new Uint8Array(fields);
   for (let i = 0; i < n; i++) {
-    const a = i * 9, h = house(src[a + 6]); if (!grid[i].n) continue;
-    choose(h, src[a + 7] & 255, main.get(src[a + 6])?.[1] === i, grid[i].n, src[a + 4] / 100 - h.ground, src[a + 5] / 100 - h.ground, cells, grid[i].first, twins);
+    const a = i * 9, h = house(src[a + 6]), { n: axes_, pier, first, sloping } = grid[i], kind = src[a + 7] & 255, isMain = main.get(src[a + 6])?.[1] === i, bottom = src[a + 4] / 100 - h.ground, top = src[a + 5] / 100 - h.ground; if (!axes_) continue;
+    choose(h, kind, isMain, axes_, bottom, top, cells, first, twins);
+    if (sloping) lift(h, kind, isMain, axes_, (len[i] - 2 * pier * PIER_UNIT) / axes_, pier * PIER_UNIT, slopeOf(wl[a + 8]), len[i], bottom, top, cells, first);
   }
   const m = W.length, vb = new ArrayBuffer(m * 4 * WALL_STRIDE), S = new Int16Array(vb), U = new Uint16Array(vb), B = new Int8Array(vb), D = new Uint32Array(vb), ib = new Uint32Array(m * 6);
   const ranges = tiles.map(() => [0, 0]), wallTile = new Uint8Array(n); tiles.forEach((t, k) => wallTile.fill(k, t[0], t[0] + t[1]));
@@ -151,7 +198,7 @@ export function wallMesh(wl, bt, tiles, read, twins) {
       B[o + 12] = nx; B[o + 13] = nz; B[o + 14] = src[a + 7] & 255; B[o + 15] = src[a + 7] >> 8;
       U[o / 2 + 8] = src[a + 5]; U[o / 2 + 9] = src[a + 4];
       D[o / 4 + 5] = g.first | g.n << 24; B[o + 24] = g.storeys; B[o + 25] = g.pier; U[o / 2 + 13] = block[p];
-      U[o / 2 + 14] = Math.round(run[i] * 100); B[o + 30] = endKind(turn[i][0]) | endKind(turn[i][1]) << 2 | (main.get(src[a + 6])?.[1] === i) << 4;
+      U[o / 2 + 14] = Math.round(run[i] * 100); B[o + 30] = endKind(turn[i][0]) | endKind(turn[i][1]) << 2 | (main.get(src[a + 6])?.[1] === i) << 4 | g.sloping << 5;
     }
     ib.set([p * 4, p * 4 + 1, p * 4 + 2, p * 4, p * 4 + 2, p * 4 + 3], k); k += 6;
     const r = ranges[wallTile[i]]; if (!r[1]) r[0] = p * 6; r[1] += 6;
@@ -168,7 +215,7 @@ export function shopLamps({ wl, src, grid, cells, house, len }) {
     const a = i * 9, h = house(src[a + 6]), g = grid[i]; if ((src[a + 7] & 255) !== KIND.street || !g.n || !(h.flags & FLAG.shops) || !h.shop) continue;
     const dx = (wl[a + 2] - wl[a]) * 0.02, dz = (wl[a + 3] - wl[a + 1]) * 0.02, l = Math.hypot(dx, dz) || 1, w = (len[i] - 2 * g.pier * PIER_UNIT) / g.n;
     for (let k = 0; k < g.n; k += SHOP.every) {
-      if (cells[g.first + k] !== h.shop) continue;
+      if (!isShop(h, atGround(g, cells, k)[0])) continue;
       const u = g.pier * PIER_UNIT + (Math.min(k + SHOP.every, g.n) + k) / 2 * w; out.push(wl[a] * 0.02 + dx / l * u - dz / l * SHOP.out, wl[a + 1] * 0.02 + dz / l * u + dx / l * SHOP.out, SHOP.height, SHOP.light, SHOP.tint);
     }
   }
