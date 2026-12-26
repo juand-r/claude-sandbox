@@ -90,6 +90,8 @@ void main() {
   writeSurface(s);
 }`;
 
+const withLamps = (palette) => palette.map((p) => (NAMES[p.name] ? { ...p, kind: NAMES[p.name] } : p));
+
 export class Fleet {
   constructor(g) { this.g = g; this.ready = false; this.done = true; this.pending = 0; this.pool = []; this.total = 0; this.counts = new Int32Array(WIDTH); this.starts = new Int32Array(WIDTH); this.copies = new Int32Array(WIDTH); this.draws = 0; }
 
@@ -102,9 +104,9 @@ export class Fleet {
     const { g } = this, { gpu } = g, gl = gpu.gl, { meta, arrays } = await load(DATA + 'vehicles/library.bin');
     this.types = meta.types; this.mesh = g.models.mesh(arrays.v, arrays.i);
     this.models = new Map(Object.entries(meta.models).map(([name, m], number) => {
-      const palette = m.palette.map((p) => (NAMES[p.name] ? { ...p, kind: NAMES[p.name] } : p)), kind = name.split('_')[0], wide = Math.max(-m.min[0], m.max[0]);
+      const kind = name.split('_')[0], wide = Math.max(-m.min[0], m.max[0]);
       const doors = (m.info.doors ?? []).slice(0, DOORS).map(([c, w]) => [-c, w / 2]), top = DOOR[kind] ?? BUS_DOOR, edges = m.info.edges ?? [];
-      return [name, { name, number, ...m, row: g.models.addPalette(palette), levels: [null, ...m.levels], doors, door: [top[0], top[1], wide > 1.3 ? 1.02 : wide - 0.2], slide: SLIDE.has(kind),
+      return [name, { name, number, ...m, row: g.models.addPalette(withLamps(m.palette)), levels: [null, ...m.levels], doors, door: [top[0], top[1], wide > 1.3 ? 1.02 : wide - 0.2], slide: SLIDE.has(kind),
         roof: edges.length ? Math.max(...edges.map(([a, b]) => (a[2] + b[2]) / 2)) + 0.05 : m.max[1], wheels: m.info.wheels ?? [], display: m.info.display ?? [], shows: m.info.shows ?? [], lights: m.info.lights ?? {} }];
     }));
     this.data = new Float32Array(WIDTH * (ROWS + HEAD) * 4); this.tex = gpu.texture({ format: gl.RGBA32F, w: WIDTH, h: ROWS + HEAD, filter: gl.NEAREST, bytes: 16 }); this.ready = true;
@@ -117,7 +119,10 @@ export class Fleet {
 
   fetch(m) {                                                       // level 0
     m.asked = true; this.pending++;
-    load(DATA + `vehicles/${m.name}.bin`).then(({ arrays: a }) => { m.near = this.g.models.mesh(a.v0, a.i0); this.pending--; });
+    load(DATA + `vehicles/${m.name}.bin`).then(({ meta, arrays: a }) => {
+      m.near = this.g.models.mesh(a.v0, a.i0); this.pending--; if (JSON.stringify(meta.palette) === JSON.stringify(m.palette)) return;
+      console.error(`Public transport: ${m.name} was built again after library.bin; run pipeline/pack_transit.py library`); m.rowNear = this.g.models.addPalette(withLamps(meta.palette));
+    });
   }
 
   // Sorts all bodies by model and level, and sends them to the graphics chip.
@@ -148,10 +153,10 @@ export class Fleet {
       rows.push({ look: b.look, level: b.level, first, n: n - first, items: b.items });
     }
     // table of draws for the common mesh: for each view another choice of levels
-    this.draws = 0; const add = (r) => { const k = this.draws++; if (k >= WIDTH) throw new Error('Public transport: too many draws'); D[k * 4] = r.first; D[k * 4 + 1] = r.look.row; D[k * 4 + 2] = r.look.unit; return k; };
+    this.draws = 0; const add = (r, near = false) => { const k = this.draws++; if (k >= WIDTH) throw new Error('Public transport: too many draws'); D[k * 4] = r.first; D[k * 4 + 1] = r.level === 0 && near ? r.look.rowNear ?? r.look.row : r.look.row; D[k * 4 + 2] = r.look.unit; return k; };
     const group = (rule) => { const first = this.draws; for (const r of rows) { const l = rule(r); if (l > 0) { const k = add(r); this.starts[k] = r.look.levels[l][0] * 4; this.counts[k] = r.look.levels[l][1]; this.copies[k] = r.n; } } return [first, this.draws - first]; }, body = (r) => !r.look.name.startsWith('bus_wheel');
     this.groups = { main: group((r) => r.level), near: group((r) => (body(r) && r.level < 2 ? 1 : -1)), far: group((r) => (body(r) ? 2 : -1)) };
-    this.alone = rows.filter((r) => r.level === 0); for (const r of this.alone) r.draw = add(r);
+    this.alone = rows.filter((r) => r.level === 0); for (const r of this.alone) r.draw = add(r, true);
     this.total = n; this.done = !waits && !this.pending; if (!n) return;
     const { gpu } = g, gl = gpu.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, HEAD + Math.ceil(n * TEXELS / WIDTH), gl.RGBA, gl.FLOAT, D);
   }
