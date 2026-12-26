@@ -140,7 +140,7 @@ test('layout: the room is counted in letters, with the size of letters that the 
   assert.equal(at(1920, 1080), ''); assert.equal(at(1280, 720), ''); assert.equal(at(3840, 2160), '');
   assert.equal(at(1280, 720, 1.3), 'narrow'); assert.equal(at(1280, 720, 1.6), 'narrow flat');                        // with the largest letters a laptop has as much room as a phone held across
   assert.equal(at(820, 1180), 'narrow upright'); assert.equal(at(1180, 820), 'narrow');
-  assert.equal(at(390, 844), 'narrow upright tall'); assert.equal(at(390, 844, 1.3), 'narrow upright tall slim'); assert.equal(at(844, 390), 'narrow flat');
+  assert.equal(at(390, 844), 'narrow upright tall'); assert.equal(at(390, 844, 1.3), 'narrow upright tall slim'); assert.equal(at(844, 390), 'narrow flat'); assert.equal(at(844, 390, 1.3), 'narrow flat tight');
 });
 
 test('loading line: every part of the game has a word for the player', () => {

@@ -2,7 +2,7 @@
 //
 //   node tests/play_page.mjs play.json dir [--size 1280x720] [--tier high] [--scale 0.5] [--fps 60]
 //
-// play.json: {ticket: 'skate' | 'explore', save: {key: value} stored before the first visit, touch: true, scenes: [scene]}
+// play.json (or a module that exports the same, like play_ride.mjs): {ticket: 'skate' | 'explore', save: {key: value} stored before the first visit, touch: true, scenes: [scene]}
 // scene:     {name, js: code run first, keys: [[from, to, 'KeyW'], ...] seconds, look: [[from, to, dx, dy], ...] radians a second, shots: [seconds], until: 'code', seconds: length, log: seconds between two lines}
 //
 // The software renderer needs seconds for a picture, so nothing is drawn between the shots.  The clock of the page (performance.now) runs with the steps: signs, hints and
@@ -14,7 +14,7 @@ import { serve } from '../tools/serve.mjs';
 import { slot, args } from '../tools/shot.mjs';
 
 const { chromium } = createRequire(new URL('../tools/shot.mjs', import.meta.url))('playwright');
-const a = args(process.argv.slice(2)), plan = JSON.parse(fs.readFileSync(a._[0], 'utf8')), dir = a._[1], [width, height] = (a.size ?? '1280x720').split('x').map(Number), DT = 1 / (a.fps ?? 60); fs.mkdirSync(dir, { recursive: true });
+const a = args(process.argv.slice(2)), file = path.resolve(a._[0]), plan = file.endsWith('.mjs') ? (await import(file)).default : JSON.parse(fs.readFileSync(file, 'utf8')), dir = a._[1], [width, height] = (a.size ?? '1280x720').split('x').map(Number), DT = 1 / (a.fps ?? 60); fs.mkdirSync(dir, { recursive: true });
 const release = await slot(), { server, port } = await serve(), t0 = Date.now(), say = (...x) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(5), ...x);
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] }); let wrong = 0;
 
