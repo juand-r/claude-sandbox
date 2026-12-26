@@ -7,8 +7,10 @@ Arrays:  ww  u16 [n, 8]   x0, z0 (signed, 2 cm from the centre of the region), y
          wires (tiles)    16 x [first record, sagging lines, straight lines, rods, lowest, highest (cm above the sea)]; the records of a tile lie in this order
 Kinds: LINE below are drawn as strips that face the camera, ROD as round bars.  Their thickness and colour stand in KINDS of wires.js.
 
-    python pack_wires.py [k/n]           after pack_ground.py, pack_buildings.py and pack_sky.py: wires end at the walls as they are drawn
+    python pack_wires.py [k/n]           after pack_ground.py, pack_buildings.py and pack_sky.py: wires end at the walls as they are drawn;
+                                         after pack_transit.py times (web/data/transit.bin): the wires hang above the rails on which the trams run
 """
+import json
 import sys
 import zlib
 
@@ -17,6 +19,9 @@ import shapely
 import shapely.ops
 from scipy.spatial import cKDTree
 
+import common
+import container
+import decks
 import objects_osm
 import packlib as P
 from surface import Surface, shared
@@ -32,6 +37,13 @@ JOIN = 9.0                                                         # metres alon
 FEEDER_SHARE = 0.10                                                # cross wires that carry a feeding cable as well
 LAMP_WIRE = 8.10                                                   # metres above the ground: the bar on which the lamp hangs (WIRE in props/lamps.py + 7.5)
 LAMP_BAR = 0.95                                                    # half its length
+NEAR_RAIL = 0.7                                                    # metres in plan between a wire and the track of a vehicle to which it belongs
+LOOK = 4.0                                                         # metres between two looks at the altitude of the rail
+WRONG = 0.3                                                        # price of a place that is on a bridge where the map says ground, or the other way round, in metres of climbing
+OVERHEAD = 3.0                                                     # a deck this far above the rail is a bridge that the wire passes under
+STEEPEST = {"tram": 0.09, "cog": 0.22, "hev": 0.06, "rail": 0.05, "trolley": 0.13}                    # slopes of the wires; where the ground jumps, because the terrain does not know an embankment, the step becomes a ramp
+RAIL_LIFT = 0.0                                                    # metres by which the altitudes of the vehicles lie above those of terrain and decks
+SAME_WIRE, TIE = 0.12, 40.0                                        # an end this near to another wire hangs on it; metres over which the difference in altitude is spread
 UNDER_BRIDGE, DEEPEST, STEEP = 1.5, 1.4, 0.05                       # contact wire below the upper side of a bridge that passes over it, but at most so far below its usual height; slope of the wire on both sides
 CARRY = {k: v[2] for k, v in WIRE.items()}                         # carrying cable above the contact wire at a support
 TAGGED, SHORTEST = 14.0, 45.0                                       # a trolleybus lane has wires where a street of the map with trolley_wire=yes lies this near; shorter pieces with or without are taken for a crossing
@@ -53,6 +65,37 @@ def rnd(e, n, salt):
 
 def unit(v):
     return v / max(np.hypot(*v), 1e-9)
+
+
+def vehicle_tracks():
+    """The way of all vehicles with the altitudes that pack_transit.py gave them.  -> {kind: tree of places 2 m apart, places, unit vectors along the way, altitude, metres that it rises on one metre}"""
+    meta, a = container.read(common.DATA / "transit.bin")
+    t = P.load("transit.pkl")
+    head = t["header"]
+    if json.loads(json.dumps(head)) != meta["header"]:
+        raise ValueError("web/data/transit.bin was made from another transit.pkl: run pack_transit.py times")
+    kinds = {"i4": "<i4", "u4": "<u4", "i2": "<i2", "u2": "<u2", "u1": "u1", "i1": "i1"}
+    b = {k: np.frombuffer(t["body"], kinds[x], n, at) for k, (x, at, n) in head["arrays"].items()}
+    start, delta, first, z, z_first = b["piece_start"].reshape(-1, 2), b["delta"].reshape(-1, 2).astype(np.int64), b["piece_first"], a["z"].reshape(-1) / 100, a["z_first"]
+    modes = {}
+    for path, line in zip(b["pattern_path"].tolist(), b["pattern_line"].tolist()):
+        for k in b["path_piece"][b["path_first"][path]:b["path_first"][path + 1]]:
+            modes.setdefault(int(k) >> 1, set()).add(head["lines"][line]["mode"])
+    out = {}
+    for k, names in modes.items():
+        p = np.concatenate([[start[k]], start[k] + np.cumsum(delta[first[k]:first[k + 1]], axis=0)]) / head["units"]["cm"]
+        s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(p, axis=0).T))])
+        if s[-1] < 0.1:
+            continue
+        w = np.linspace(0, s[-1], int(s[-1] / 2) + 2)
+        q, h = np.column_stack([np.interp(w, s, p[:, 0]), np.interp(w, s, p[:, 1])]), z[z_first[k]:z_first[k + 1]]              # the altitudes stand at equal steps
+        h = np.interp(w, np.linspace(0, s[-1], len(h)), h)
+        g = np.gradient(q, axis=0)
+        n = np.maximum(np.hypot(*g.T), 1e-6)
+        for name in names:
+            out.setdefault(name, []).append(np.column_stack([q, g / n[:, None], h, np.gradient(h) / n]))
+    out = {k: np.concatenate(v) for k, v in out.items()}
+    return {k: (cKDTree(v[:, :2]), v[:, :2], v[:, 2:4], v[:, 4], v[:, 5]) for k, v in out.items()}
 
 
 class Net:
@@ -78,7 +121,7 @@ class Net:
             xy.append(p), kind.append(np.full(len(p), self.kinds.index(k))), last.append(np.arange(len(p)) == len(p) - 1)
         self.xy, self.kind, self.last = np.concatenate(xy), np.concatenate(kind), np.concatenate(last)
         self.first = np.concatenate([[True], self.last[:-1]])
-        self.y = self.rail(self.xy, self.kind) + np.array([WIRE[k][0] for k in self.kinds])[self.kind]
+        self.follow()
         # places where they are held: one corner for trams and railways, two for trolleybuses
         t = self.kinds.index("trolley")
         one = np.flatnonzero(self.kind != t)
@@ -86,6 +129,8 @@ class Net:
         two = [(np.arange(a[1], a[2]), np.arange(b[1], b[2])) for a, b in zip(self.wires[len(single)::2], self.wires[len(single) + 1::2])]
         self.two = np.concatenate([np.column_stack(x) for x in two])
         self.two_tree = cKDTree(self.xy[self.two].mean(1))
+        self.y[self.two] = self.y[self.two].mean(1)[:, None]
+        self.corner_tree = cKDTree(self.xy)
         self.mast_tree = cKDTree(np.column_stack([self.masts["e"], self.masts["n"]]))
 
     def shared_masts(self, cross):
@@ -116,22 +161,119 @@ class Net:
                     lines.append(shapely.ops.substring(g, a, b)), kind.append(self.kinds.index("trolley"))
         self.bridge, self.bridge_kind = shapely.STRtree(lines), np.array(kind)
 
-    def on_bridge(self, xy, kind):
+    def flagged(self, xy, kind, way):
+        """Does the map say that the track with the direction `way` is on a bridge here?  Not the track of a line that crosses this bridge below."""
         out = np.zeros(len(xy), bool)
         i, j = self.bridge.query(shapely.points(xy), predicate="dwithin", distance=1.2)
-        out[i[self.bridge_kind[j] == kind[i]]] = True
+        same = self.bridge_kind[j] == kind[i]
+        i, j = i[same], j[same]
+        g = self.bridge.geometries[j]
+        t = shapely.line_locate_point(g, shapely.points(xy[i]))
+        d = shapely.get_coordinates(shapely.line_interpolate_point(g, np.minimum(t + 1, shapely.length(g)))) - shapely.get_coordinates(shapely.line_interpolate_point(g, np.maximum(t - 1, 0)))
+        along = np.abs((d * way[i]).sum(1)) / np.maximum(np.hypot(*d.T) * np.hypot(*way[i].T), 1e-9)
+        out[i[along > 0.9]] = True
         return out
 
-    def rail(self, xy, kind):
-        """Altitude of the rail or of the road below the wires."""
-        s = Surface.__new__(Surface)                               # without the ground polygons of a region: rails lie at the height of the terrain
-        s.decks, s.deck_tree = shared()["decks"], shared()["tree"]
-        h = shared()["terrain"].height(xy[:, 0], xy[:, 1])
-        on = np.flatnonzero(self.on_bridge(xy, kind))
-        if len(on):
-            d = s.on_deck(xy[on, 0], xy[on, 1], above=0.0)
-            h[on] = np.where(np.isfinite(d), d, h[on])
-        return h
+    def altitudes(self, xy):
+        """-> [n, 4]: the altitude of the ground and of up to three decks at each place, the highest first; NaN where there is none"""
+        found = np.full((len(xy), 3), np.nan)
+        i, k = shared()["tree"].query(shapely.points(xy), predicate="dwithin", distance=1.5)
+        for d in np.unique(k):
+            j = i[k == d]
+            free = np.isnan(found[j]).argmax(1)
+            found[j, free] = decks.height(shared()["decks"][d]["lines"], xy[j, 0], xy[j, 1])
+        return np.column_stack([shared()["terrain"].height(xy[:, 0], xy[:, 1]), -np.sort(-found, axis=1)])
+
+    def follow(self):
+        """Altitude of the rail under every wire: on the ground or on one of the decks, chosen so that the way is as smooth as it can be.  (The map does not flag every short bridge, and the
+        deck of a model begins before the bridge of the map.)  -> self.y: of the contact wire at the corners; self.on: is the corner on a bridge; self.over: the deck above it or infinity"""
+        n = len(self.xy)
+        step = np.where(self.last, 0, np.ceil(np.hypot(*(np.roll(self.xy, -1, 0) - self.xy).T) / LOOK)).astype(int)
+        first = np.concatenate([[0], np.cumsum(np.maximum(step, 1))])                                          # place of each corner in the row of samples; the last corner of a wire has one
+        at = np.repeat(np.arange(n), np.maximum(step, 1))
+        share = (np.arange(first[-1]) - first[at]) / np.maximum(step[at], 1)
+        way = np.where(self.last[:, None], self.xy - np.roll(self.xy, 1, 0), np.roll(self.xy, -1, 0) - self.xy)
+        xy, kind = self.xy[at] + np.where(self.last[at, None], 0, way[at]) * share[:, None], self.kind[at]
+        z = self.altitudes(xy)
+        flag = self.flagged(xy, kind, way[at])
+        prior = np.where(flag[:, None], [WRONG, 0, WRONG / 4, WRONG / 4], [0, WRONG, WRONG, WRONG])
+        known = np.zeros(len(xy), bool)                            # a vehicle runs here: its altitude is right by definition, else the pantograph would miss the wire
+        tracks, u = vehicle_tracks(), way[at] / np.maximum(np.hypot(*way[at].T), 1e-9)[:, None]
+        for m, name in enumerate(self.kinds):
+            if name in tracks:
+                tree, place, along, high, rise = tracks[name]
+                i = np.flatnonzero(kind == m)
+                d, j = tree.query(xy[i], 6, distance_upper_bound=NEAR_RAIL)                                    # some of the nearest, because of a track that crosses here
+                for c in range(d.shape[1])[::-1]:
+                    ok = np.flatnonzero(np.isfinite(d[:, c]))
+                    ok = ok[np.abs((along[j[ok, c]] * u[i[ok]]).sum(1)) > 0.9]
+                    k = j[ok, c]
+                    z[i[ok]] = np.nan
+                    z[i[ok], 0] = high[k] + rise[k] * ((xy[i[ok]] - place[k]) * along[k]).sum(1) - RAIL_LIFT
+                    known[i[ok]] = True
+        prior[known] = 0
+        rail, on = z[:, 0].copy(), np.zeros(len(xy), bool)
+        for k, a, b in self.wires:
+            i = np.arange(first[a], first[b - 1] + 1)
+            y = z[i]
+            if np.isfinite(y[:, 1]).any():
+                cost, back = np.where(np.isfinite(y), prior[i], np.inf), np.zeros(y.shape, int)
+                y0 = np.nan_to_num(y)
+                for m in range(1, len(i)):
+                    t = cost[m - 1][None] + np.minimum(np.abs(y0[m][:, None] - y0[m - 1][None]), 6.0)
+                    back[m] = t.argmin(1)
+                    cost[m] += t.min(1)
+                pick = np.zeros(len(i), int)
+                pick[-1] = cost[-1].argmin()
+                for m in range(len(i) - 1, 0, -1):
+                    pick[m - 1] = back[m][pick[m]]
+                rail[i], on[i] = y[np.arange(len(i)), pick], pick > 0
+            s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(xy[i], axis=0).T))]) * STEEPEST[k]
+            w = rail[i]
+            up = np.maximum(np.maximum.accumulate(w + s) - s, np.maximum.accumulate((w - s)[::-1])[::-1] + s)                # the lowest line above it that is nowhere too steep, and the highest below
+            lo = np.minimum(np.minimum.accumulate(w - s) + s, np.minimum.accumulate((w + s)[::-1])[::-1] - s)
+            rail[i] = np.where(known[i], w, (up + lo) / 2)
+        self.y = rail[first[:-1]] + np.array([WIRE[k][0] for k in self.kinds])[self.kind]
+        deck = self.altitudes(self.xy)
+        self.on = on[first[:-1]] | known[first[:-1]] & (np.nanmin(np.abs(np.where(np.isfinite(deck[:, 1:]), deck[:, 1:], np.inf) - rail[first[:-1], None]), axis=1) < 0.5) & (rail[first[:-1]] > deck[:, 0] + 0.7)
+        print(f"{known.mean() * 100:.0f} % of the wires hang above the track of a vehicle")
+        self.tied()
+
+    def tied(self):
+        """A wire that ends on another one gets its altitude there; the two wires of a trolleybus lane hang equally high."""
+        segment = np.flatnonzero(~self.last)
+        lines = shapely.linestrings(np.stack([self.xy[segment], self.xy[segment + 1]], 1))
+        tree, own, n, most = shapely.STRtree(lines), np.repeat(np.arange(len(self.wires)), [b - a for _, a, b in self.wires]), 0, 0.0
+        for k, (_, a, b) in enumerate(self.wires):
+            for c, step in ((a, 1), (b - 1, -1)):
+                q, best = shapely.Point(self.xy[c]), None
+                for j in tree.query(q, predicate="dwithin", distance=SAME_WIRE):
+                    i = segment[j]
+                    if own[i] < k or own[i] > k and self.first[i] + self.last[i + 1] == 0:                        # of two ends that meet, the later one gives way
+                        t = shapely.line_locate_point(lines[j], q) / max(shapely.length(lines[j]), 1e-6)
+                        d = self.y[i] + (self.y[i + 1] - self.y[i]) * t - self.y[c]
+                        best = d if best is None or abs(d) < abs(best) else best
+                if best is None or not 0.01 < abs(best) < 2.0:     # more than that: one passes above the other
+                    continue
+                i = np.arange(a, b)
+                way = np.abs(np.concatenate([[0], np.cumsum(np.hypot(*np.diff(self.xy[a:b], axis=0).T))]))
+                self.y[i] += best * np.clip(1 - np.abs(way - way[c - a]) / TIE, 0, 1)
+                n, most = n + 1, max(most, abs(best))
+        print(f"{n} ends of wires moved to the altitude of the wire on which they hang, at most by {most:.2f} m")
+
+    def on_bridge(self, xy):
+        """Is the wire that is held at these places on a bridge?"""
+        d, i = self.corner_tree.query(xy)
+        return self.on[i] & (d < SAME)
+
+    def altitude(self, q):
+        """Altitude of the wire nearest to the place q."""
+        i = self.corner_tree.query(q, 12)[1]
+        i = np.unique(np.concatenate([i[~self.last[i]], i[~self.first[i]] - 1]))
+        a, d = self.xy[i], self.xy[i + 1] - self.xy[i]
+        t = np.clip(((q - a) * d).sum(1) / np.maximum((d * d).sum(1), 1e-9), 0, 1)
+        k = np.hypot(*(a + d * t[:, None] - q).T).argmin()
+        return self.y[i[k]] + (self.y[i[k] + 1] - self.y[i[k]]) * t[k]
 
     def with_wires(self, lanes):
         """The buses of some lines drive a part of their way on batteries.  Only the streets that the map gives a wire get one."""
@@ -614,12 +756,11 @@ class Supports:
     def __init__(self, net):
         wires, arms, self.beams, hangers = chains(net.cross, net.kinds)
         own = shapely.STRtree([d["outline"] for d in shared()["decks"] if d["own"]])
-        kind_of = {k: i for i, k in enumerate(net.kinds)}
-        of_model = lambda xy, kind: np.isin(np.arange(len(xy)), own.query(shapely.points(xy), predicate="intersects")[0]) & net.on_bridge(xy, kind)
+        of_model = lambda xy: np.isin(np.arange(len(xy)), own.query(shapely.points(xy), predicate="intersects")[0]) & net.on_bridge(xy)
         middle = np.array([p[len(p) // 2] for _, p, _, _ in wires])
-        gone = of_model(middle, np.array([kind_of[w[0]] for w in wires]))
+        gone = of_model(middle)
         foot = np.column_stack([arms["e1"], arms["n1"]])
-        bare = of_model(foot, arms["kind"])
+        bare = of_model(foot)
         self.wires, self.middle, self.arms = [w for w, g in zip(wires, gone) if not g], middle[~gone], arms[~bare]
         tree = shapely.STRtree(shapely.linestrings(np.stack([np.column_stack([self.beams["e0"], self.beams["n0"]]), np.column_stack([self.beams["e1"], self.beams["n1"]])], 1)))
         self.hang = [[] for _ in self.beams]
@@ -666,7 +807,7 @@ def masts_in_use(net=None, s=None):
     has = beam | (np.where(kind == t, net.two_tree.query(r[:, 2:4])[0], net.one_tree.query(r[:, 2:4])[0]) < SAME)
     r, kind = r[has], kind[has]
     d, i = cKDTree(r[:, :2]).query(np.column_stack([net.masts["e"], net.masts["n"]]))
-    use = np.where(d < 0.1, 1 + net.on_bridge(r[:, 2:4], kind)[i], 0)
+    use = np.where(d < 0.1, 1 + net.on_bridge(r[:, 2:4])[i], 0)
     m, x = net.masts, Surface.__new__(Surface)
     x.decks, x.deck_tree = shared()["decks"], shared()["tree"]
     room = x.on_deck(m["e"].astype(float), m["n"].astype(float), above=0.0) - shared()["terrain"].height(m["e"], m["n"]) - IN_DECK
@@ -686,7 +827,7 @@ def main():
     own_wires = shapely.STRtree([shapely.buffer(d["outline"], 1.0) for d in deck if d["own"] in OWN_WIRES])
     on_model = lambda xy, tree: np.isin(np.arange(len(xy)), tree.query(shapely.points(xy), predicate="intersects")[0])
 
-    sup, trolley = Supports(net), net.kinds.index("trolley")
+    sup = Supports(net)
     net.masts = net.masts.copy()
     net.masts["height"] = masts_in_use(net, sup)[1]
     loose = sup.loose(net)
@@ -695,20 +836,18 @@ def main():
     segments = np.flatnonzero(~net.last)
     segments = np.column_stack([segments, segments + 1])
     mid = (net.xy[segments[:, 0]] + net.xy[segments[:, 1]]) / 2
-    on = net.on_bridge(mid, net.kind[segments[:, 0]])
-    keep = ~(on & on_model(mid, own_wires))
-    segments, mid, on = segments[keep], mid[keep], on[keep]
+    keep = ~(net.on[segments].any(1) & on_model(mid, own_wires))
+    segments, mid = segments[keep], mid[keep]
     # bridges above the wires: one look every 4 m
     count = np.maximum((np.hypot(*(net.xy[segments[:, 0]] - net.xy[segments[:, 1]]).T) / 4).astype(int), 1)
     which = np.repeat(np.arange(len(segments)), count)
     share = np.concatenate([(np.arange(c) + 0.5) / c for c in count])
     q = net.xy[segments[which, 0]] * (1 - share)[:, None] + net.xy[segments[which, 1]] * share[:, None]
-    s = Surface.__new__(Surface)
-    s.decks, s.deck_tree = deck, shared()["tree"]
-    above = np.where(on[which], np.nan, s.on_deck(q[:, 0], q[:, 1], above=0.0))
     level = net.y[segments[which, 0]] * (1 - share) + net.y[segments[which, 1]] * share
-    above[above < level - 2.5] = np.nan                            # a bridge below the wires: they hang beside its edge
-    inner = net.press_down(segments, which, share, level, np.where(np.isfinite(above), np.maximum(above - UNDER_BRIDGE, level - DEEPEST), np.inf))
+    above = net.altitudes(q)[:, 1:]
+    above[~(above > (level - np.array([WIRE[k][0] for k in net.kinds])[net.kind[segments[which, 0]]] + OVERHEAD)[:, None])] = np.inf
+    above = above.min(1)
+    inner = net.press_down(segments, which, share, level, np.maximum(above - UNDER_BRIDGE, level - DEEPEST))
 
     centre = lambda x: np.column_stack([(x["e0"] + x["e1"]) / 2, (x["n0"] + x["n1"]) / 2])
     region = lambda xy: np.column_stack(P.region_of(xy[:, 0], xy[:, 1]))
@@ -732,7 +871,7 @@ def main():
             r.lamp(float(lamp["e"][k]), float(lamp["n"][k]), lamp["a"][k].astype(float), lamp["b"][k].astype(float))
         for k in here["frog"]:
             q, t = net.frogs[k]
-            h = net.rail(q[None], np.array([trolley]))[0] + WIRE["trolley"][0] + 0.02
+            h = net.altitude(q) + 0.02
             r.add("clamp", (*(q - t * 0.45), h), (*(q + t * 0.45), h))
         if len(here["segment"]):
             r.crossings(segments[here["segment"]])
