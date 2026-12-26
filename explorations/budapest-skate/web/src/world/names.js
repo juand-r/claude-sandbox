@@ -16,9 +16,11 @@ import { BODY_FS, BODY_VS, EDGE, FADE, GLOW_FS, GLOW_VS, LETTER_FS, LETTER_SHADO
 const CELL = 64, HALF = 512;                                         // metres
 const MOVE = 6;                                                      // the lists are made anew after so many metres
 const CLASS = [{ form: [FORM.panel, FORM.lightbox, FORM.letters, FORM.wood, FORM.awning, FORM.valance, FORM.blade, FORM.cross], reach: 230 }, { form: [FORM.street, FORM.stop], reach: 110 }, { form: [FORM.number, FORM.plate], reach: 55 }];
+const CLASS_OF = new Uint8Array(16); CLASS.forEach((c, i) => { for (const f of c.form) CLASS_OF[f] = i; });
 const NEARER = { low: 0.6, medium: 0.8, high: 1, ultra: 1.25 };       // the reach by quality
 const MAX_SIGNS = 4096, MAX_LETTERS = 32768;
 const MANY = 24;                                                    // signs arranged in one go
+const SORTED = 256;                                                  // signs put into cells in one go
 const MS = 1.2;                                                      // milliseconds in one frame for arranging letters
 const FLOATS = SIGN_TEXELS * 4, UNITS = { signs: 0, glyphs: 1, cut: 2 };
 const DIM = 80;                                                      // letters darker than this (of 255) do not shine themselves, light falls on the wall behind them
@@ -65,22 +67,26 @@ export class Names {
 
   // ---- regions ----
   add(key, region, meta, arrays) {
-    const nm = arrays.nm; if (!nm) return;
+    const nm = arrays.nm; if (!nm) { console.error(`Near file of region ${key} is older than pack_names.py: no signs there`); return; }
     if (arrays.nc[0] !== this.check) throw new Error(`the signs of region ${key} belong to other words than names/words.bin: run pack_names.py and pack.py near again`);
-    const r = new Uint16Array(nm.buffer, nm.byteOffset, nm.length), cells = new Map(), n = nm.length / COLUMNS, kind = new Uint8Array(16); CLASS.forEach((c, i) => { for (const f of c.form) kind[f] = i; });
-    for (let i = 0; i < n; i++) {
-      const o = i * COLUMNS, x = Math.floor((nm[o] * 0.02 + HALF) / CELL), z = Math.floor((nm[o + 1] * 0.02 + HALF) / CELL), k = (z + 8) * 64 + x + 8;
-      let c = cells.get(k); if (!c) cells.set(k, c = { x: region.cx - HALF + (x + 0.5) * CELL, z: region.cz - HALF + (z + 0.5) * CELL, parts: [] });
-      const k2 = kind[nm[o + 7] & 15]; let p = c.parts.findLast((q) => q.k === k2); if (!p || p.list.length >= MANY) c.parts.push(p = { k: k2, list: [], made: null }); p.list.push(i);
+    this.regions.set(key, { nm, r: new Uint16Array(nm.buffer, nm.byteOffset, nm.length), next: 0, cells: new Map(), cx: region.cx, cz: region.cz }); this.dirty = true;
+  }
+
+  sort(R) {                                                          // puts the next signs of a region into its cells
+    const { nm, cells } = R, end = Math.min(nm.length, R.next + SORTED * COLUMNS);
+    for (let o = R.next; o < end; o += COLUMNS) {
+      const x = Math.floor((nm[o] * 0.02 + HALF) / CELL), z = Math.floor((nm[o + 1] * 0.02 + HALF) / CELL), at = (z + 8) * 64 + x + 8, k = CLASS_OF[nm[o + 7] & 15];
+      let c = cells.get(at); if (!c) cells.set(at, c = { x: R.cx - HALF + (x + 0.5) * CELL, z: R.cz - HALF + (z + 0.5) * CELL, parts: [] });
+      let p = c.parts.findLast((q) => q.k === k); if (!p || p.list.length >= MANY) c.parts.push(p = { k, list: [], made: null }); p.list.push(o / COLUMNS);
     }
-    this.regions.set(key, { nm, r, cells, cx: region.cx, cz: region.cz }); this.dirty = true;
+    R.next = end;
   }
 
   remove(key) { this.regions.delete(key); this.dirty = true; }
 
   // The signs of a list as they go to the graphics chip: 16 numbers for each sign, 4 for each letter.  x and z from the centre of the region.
   arrange(R, list) {
-    const S = new Float32Array(list.length * 2 * FLOATS), G = [], back = [], { nm, r } = R; let n = 0;
+    const S = new Float32Array(list.length * 2 * FLOATS), G = [], { nm, r } = R; let n = 0;
     for (const i of list) {
       const o = i * COLUMNS, form = r[o + 7] & 15, seed = r[o + 11] >> 8, hang = r[o + 7] >> 8 & HANGING, letters = [], sq = lettering(this.text, this.words, r, o, (k, x, y, size) => letters.push(x, y, size, k)), two = form === FORM.blade || form === FORM.cross;
       const pair = this.colours[r[o + 11] & 255], [ground, , edge] = pair, ink = r[o + 7] >> 8 & DARK && light(pair[0]) < light(pair[1]) ? pair[0] : pair[1], dir = r[o + 3] / 65536 * 2 * Math.PI, chance = (seed * 37 & 255) / 255;
@@ -103,8 +109,12 @@ export class Names {
     if (!this.dirty && this.at && Math.hypot(p[0] - this.at[0], p[2] - this.at[2]) < MOVE) return;
     if (!this.regions.size) { this.done = true; this.signs = this.letters = 0; return; }
     const todo = [], end = g.tool ? Infinity : performance.now() + MS; let left = false;
-    for (const R of this.regions.values()) for (const c of R.cells.values()) {
-      const d = Math.max(0, Math.hypot(c.x - p[0], c.z - p[2]) - CELL * 0.71); for (const q of c.parts) if (d < CLASS[q.k].reach * this.reach) todo.push([d + q.k * 40, R, c, q]);
+    for (const R of this.regions.values()) {
+      while (R.next < R.nm.length && performance.now() < end) this.sort(R);
+      if (R.next < R.nm.length) { left = true; continue; }
+      for (const c of R.cells.values()) {
+        const d = Math.max(0, Math.hypot(c.x - p[0], c.z - p[2]) - CELL * 0.71); for (const q of c.parts) if (d < CLASS[q.k].reach * this.reach) todo.push([d + q.k * 40, R, c, q]);
+      }
     }
     todo.sort((a, b) => a[0] - b[0]);
     for (const [, R, , q] of todo) if (!q.made) { if (performance.now() > end) { left = true; break; } q.made = this.arrange(R, q.list); }
