@@ -15,6 +15,7 @@ import { PATTERN, QUAT, MODEL_MAIN, LAMP_GLSL } from './models.js';
 import { LIGHT_GLSL } from './traffic_net.js';
 import { PLATE_GLSL } from './plates.js';
 import { Chunk, SURF } from './collide.js';
+import { hyp } from '../core/math.js';
 
 const REGION = 1024, TILE = 256, WORDS = 8;                        // 16-bit words of a copy
 const WIDTH = 1024, HEAD = 8;                                      // texture of the copies: texels per row; rows with the table of draws
@@ -22,7 +23,7 @@ const MOVE = 6;                                                    // metres tha
 const FARTHEST = 900;
 const SECTORS = 12, RINGS = [25, 90, 250, FARTHEST];                // borders of the rings, metres; the first two follow the shadow maps (FAR in render/shadows.js)
 const GROUPS = 1 + SECTORS * (RINGS.length - 1), CLOSE = RINGS[0]; // group 0: copies within 25 m; the others: sectors, counted from +x towards +z, ring after ring
-const group = (x, z) => { const d = Math.hypot(x, z); return d < CLOSE ? 0 : 1 + (d < RINGS[1] ? 0 : d < RINGS[2] ? SECTORS : 2 * SECTORS) + (Math.floor(Math.atan2(z, x) * SECTORS / (2 * Math.PI)) + SECTORS) % SECTORS; };
+const group = (x, z) => { const d = hyp(x, z); return d < CLOSE ? 0 : 1 + (d < RINGS[1] ? 0 : d < RINGS[2] ? SECTORS : 2 * SECTORS) + (Math.floor(Math.atan2(z, x) * SECTORS / (2 * Math.PI)) + SECTORS) % SECTORS; };
 const RIM = Array.from({ length: SECTORS + 1 }, (_, i) => [Math.cos(i * 2 * Math.PI / SECTORS), Math.sin(i * 2 * Math.PI / SECTORS)]);
 const SOLID = 60;                                                  // metres round the player in which things are solid
 const LAYER = 15;                                                  // metres above and below him
@@ -109,7 +110,7 @@ export class Props {
   remove(key) { this.regions.delete(key + 'props'); this.regions.delete(key + 'attic'); this.stale = true; }
 
   update(g) {
-    const p = g.cam.pos, d = Math.hypot(p[0] - this.at[0], p[1] - this.at[1], p[2] - this.at[2]);
+    const p = g.cam.pos, d = hyp(p[0] - this.at[0], p[1] - this.at[1], p[2] - this.at[2]);
     if (d > LEAP || g.tool && (d > MOVE || this.stale)) { this.at = [...p]; this.stale = false; this.sorting = null; this.fill(p); }
     else if (!this.sorting && (d > MOVE || this.stale)) { this.at = [...p]; this.stale = false; this.sorting = this.sort(this.at); }
     if (this.sorting && work(this.sorting, MS)) this.sorting = null;
@@ -125,7 +126,7 @@ export class Props {
     for (let n = 0; n < regions.length; n++) for (let t = 0; t < 16; t++) {
       const r = regions[n];
       if (!r.runs[t].length) continue;
-      const tx = r.rx * REGION + (t % 4 + 0.5) * TILE, tz = -(r.rn * REGION + (Math.floor(t / 4) + 0.5) * TILE), nearest = Math.hypot(Math.max(Math.abs(tx - p[0]) - TILE / 2, 0), Math.max(Math.abs(tz - p[2]) - TILE / 2, 0)) - 1; if (nearest > most) continue;
+      const tx = r.rx * REGION + (t % 4 + 0.5) * TILE, tz = -(r.rn * REGION + (Math.floor(t / 4) + 0.5) * TILE), nearest = hyp(Math.max(Math.abs(tx - p[0]) - TILE / 2, 0), Math.max(Math.abs(tz - p[2]) - TILE / 2, 0)) - 1; if (nearest > most) continue;
       for (const [kind, start, end] of r.runs[t]) {
         if (nearest > far[kind]) continue;
         const k = kinds[kind], far2 = far[kind] ** 2, n0 = (k.near[0] * q) ** 2, n1 = (k.near[1] * q) ** 2, { W, S } = r;
@@ -198,7 +199,7 @@ export class Props {
   // Things near the player as triangles of the collision world, and the edges one can slide along; made anew every 20 m, or 5 m up or down.
   collide(g) {
     if (!g.solid) return;
-    const p = g.player?.pos ?? g.cam.pos, was = this.solid, d = was ? Math.hypot(p[0] - was[0], p[2] - was[1]) : 1e9;
+    const p = g.player?.pos ?? g.cam.pos, was = this.solid, d = was ? hyp(p[0] - was[0], p[2] - was[1]) : 1e9;
     if (d > SOLID / 3 || was[2] !== this.regions.size || Math.abs(p[1] - was[3]) > LAYER / 3) { this.solid = [p[0], p[2], this.regions.size, p[1]]; this.building = this.build(g, p[0], p[1], p[2]); }
     if (this.building && work(this.building, g.tool || d > LEAP ? Infinity : MS)) this.building = null;
   }

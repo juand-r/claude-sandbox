@@ -1,6 +1,7 @@
 // Trunks near the player as solid things: one can hit them, not grind on them.
 import { Chunk, SURF } from './collide.js';
 import { TILE, HEIGHT, RADIUS, HEDGE } from './tree_field.js';
+import { hyp } from '../core/math.js';
 
 const REACH = 60, DROP = 130;                                      // tiles closer than this are solid, further than this forgotten (metres)
 const SIDES = 6, TOP = 3.2;                                        // a trunk is a prism; what is higher up gives way
@@ -8,16 +9,14 @@ const LEAST = 2.5;                                                 // lower plan
 const THICK = 0.36;                                                // half of the width of a hedge, share of its half length
 
 export class Trunks {
-  constructor(g) { this.g = g; this.done = true; this.have = new Map(); }
+  constructor(g) { this.g = g; this.done = true; this.have = new Map(); }                           // have: tile -> { key in the collision world, region, field }
 
   update(fields, p, models) {
-    const world = this.g.solid?.world; if (!world) return; let best = REACH, todo = null; const live = new Set();
-    for (const [key, f] of fields) for (const t of f.tiles) {
-      const d = Math.hypot(Math.max(t.x - p[0], 0, p[0] - t.x - TILE), Math.max(t.z - p[2], 0, p[2] - t.z - TILE)); if (d > DROP) continue;
-      const k = `trunks:${key}:${t.first}`; live.add(k); if (d < best && !this.have.has(k)) { best = d; todo = [k, f, t]; }
-    }
-    for (const k of this.have.keys()) if (!live.has(k)) { world.remove(k); this.have.delete(k); }
-    if (todo) { const [k, f, t] = todo, c = this.chunk(f, t, models); this.have.set(k, true); if (c) world.add(k, c); }
+    const world = this.g.solid?.world; if (!world) return; let best = REACH, todo = null, region = null;
+    const away = (t) => hyp(Math.max(t.x - p[0], 0, p[0] - t.x - TILE), Math.max(t.z - p[2], 0, p[2] - t.z - TILE));
+    for (const [name, f] of fields) for (const t of f.tiles) { const d = away(t); if (d < best && !this.have.has(t)) { best = d; todo = t; region = name; } }
+    for (const [t, h] of this.have) if (fields.get(h.region) !== h.field || away(t) > DROP) { world.remove(h.key); this.have.delete(t); }
+    if (todo) { const field = fields.get(region), c = this.chunk(field, todo, models), key = `trunks:${region}:${todo.first}`; this.have.set(todo, { key, region, field }); if (c) world.add(key, c); }
     this.done = !todo;
   }
 

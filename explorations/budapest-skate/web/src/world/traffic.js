@@ -12,7 +12,7 @@
 //   g.traffic.cars            all cars nearby: { id, x, y, z, yaw, v, ux, uz (direction), K: { name, length, width, height } }
 //   g.movers                  solid boxes that move (docs/VEHICLES.md); the cars and boats near the player are in it
 import { load } from '../core/container.js';
-import { rng } from '../core/math.js';
+import { rng, hyp } from '../core/math.js';
 import { DATA } from './city.js';
 import { Net, lightAt } from './traffic_net.js';
 import { Sim } from './traffic_sim.js';
@@ -58,7 +58,7 @@ export class Traffic {
   update(g, dt) {
     if (!this.started) { if (g.tool || g.isReady) this.start(); return; }
     if (!this.sim) return;
-    const t0 = performance.now(), p = g.cam.pos, jump = !this.last || Math.hypot(p[0] - this.last[0], p[2] - this.last[2]) > 120 || Math.abs(g.clock.hour - this.lastHour) > 0.4; this.last = [...p]; this.lastHour = g.clock.hour;
+    const t0 = performance.now(), p = g.cam.pos, jump = !this.last || hyp(p[0] - this.last[0], p[2] - this.last[2]) > 120 || Math.abs(g.clock.hour - this.lastHour) > 0.4; this.last = [...p]; this.lastHour = g.clock.hour;
     this.crowd.look(p); this.obstacles(g);
     if (jump) this.arrive();
     this.sim.step(Math.min(dt, 0.1), this.clock); if ((this.next -= dt) < 0) this.plan(); this.crowd.tend(dt, this.away, this.leaves); this.show(g); this.drawing.fill(this.cars); this.solid(g); this.shine(g); this.sound(g); this.far.nearest = REACH - 15; this.far.update(dt, busyAt(g.clock.hour), g.tool); this.boats.update(g, dt); this.done = !!this.far.parts && this.boats.done;
@@ -77,7 +77,7 @@ export class Traffic {
 
   // Is a place out of sight?  behind the camera, or behind houses (hidden: the test of the last picture)
   unseen(x, y, z, r = 3) {
-    const { pos: p, forward: f, fov } = this.g.cam, dx = x - p[0], dy = y - p[1], dz = z - p[2], d = Math.hypot(dx, dy, dz), wide = Math.tan(fov / 2) * Math.hypot(1, this.g.renderer.w / this.g.renderer.h);
+    const { pos: p, forward: f, fov } = this.g.cam, dx = x - p[0], dy = y - p[1], dz = z - p[2], d = hyp(dx, dy, dz), wide = Math.tan(fov / 2) * hyp(1, this.g.renderer.w / this.g.renderer.h);
     return dx * f[0] + dy * f[1] + dz * f[2] < d * Math.cos(Math.atan(wide)) - r * 1.5 || !!this.hidden?.(x - r, y - 0.2, z - r, x + r, y + 1.6, z + r);
   }
   gone(c) { c.voice?.stop(); c.voice = null; this.unbox(c); this.sim.remove(c); }
@@ -86,11 +86,11 @@ export class Traffic {
     const p = g.cam.pos, dusk = g.night > 0.02 || g.weather?.wet > 0.4, on = this.clock;
     for (const c of this.cars) {
       const now = c.was ?? { p: [0, 0, 0], q: [0, 0, 0, 1] }, was = c.now; now.p[0] = c.x; now.p[1] = c.y; now.p[2] = c.z; quat(c.yaw, c.pitch, c.roll, now.q); c.now = now; c.was = was ?? { p: [...now.p], q: [...now.q] };
-      const dx = c.x - p[0], dy = c.y + 0.7 - p[1], dz = c.z - p[2]; c.dist = Math.hypot(dx, dy, dz); c.seen = c.dist < 8 || !this.outside(dx, dy, dz, 3);
+      const dx = c.x - p[0], dy = c.y + 0.7 - p[1], dz = c.z - p[2]; c.dist = hyp(dx, dy, dz); c.seen = c.dist < 8 || !this.outside(dx, dy, dz, 3);
       const flash = (on * 1.5 + c.flash) % 1 < 0.5; c.lamps = LAMP.head * (dusk || c.flash < 0.72) | LAMP.tail * dusk | (c.brake ? LAMP.brake : 0) | (flash && c.blink > 0 ? LAMP.indicator_left : 0) | (flash && c.blink < 0 ? LAMP.indicator_right : 0) | (c.free ? LAMP.sign : 0); c.sky = 200;
     }
   }
-  outside(dx, dy, dz, r) { const { forward: f, fov } = this.g.cam, d = Math.hypot(dx, dy, dz), wide = Math.tan(fov / 2) * Math.hypot(1, this.g.renderer.w / this.g.renderer.h); return dx * f[0] + dy * f[1] + dz * f[2] < d * Math.cos(Math.atan(wide)) - r * 1.5; }
+  outside(dx, dy, dz, r) { const { forward: f, fov } = this.g.cam, d = hyp(dx, dy, dz), wide = Math.tan(fov / 2) * hyp(1, this.g.renderer.w / this.g.renderer.h); return dx * f[0] + dy * f[1] + dz * f[2] < d * Math.cos(Math.atan(wide)) - r * 1.5; }
 
   // What they must not touch: the player, and trams and buses, in round pieces.
   obstacles(g) {

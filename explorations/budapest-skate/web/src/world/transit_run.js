@@ -3,7 +3,7 @@
 // A vehicle has a clock of its own that normally shows the time of the timetable.  When something stands in its way this clock runs slower or stops, and the vehicle is late;
 // later it makes up for that with a clock that is a little too fast and with shorter stops.  So it always stays on its path and always comes to a stop where a stop is.
 import { Timetable } from './transit_decoder.js';
-import { clamp } from '../core/math.js';
+import { clamp, hyp } from '../core/math.js';
 
 export const COMES = 1, GOES = 2, EMPTY = 4, BACKWARDS = 16;       // flags of a leg (docs/sources/transit.md); flag 8 is already in the distances of the plan
 const HURRY = 1.12, DWELL_HURRY = 2.5;                             // clock of a late vehicle, on its way and at a stop
@@ -112,7 +112,7 @@ export class Vehicle {
 
   // The next leg begins.  A tram that turns round at a terminus has its front where its rear was; its place short of the stop then lies ahead of the new one.
   change(leg) {
-    this.pass = null; if (this.fresh) return; const A = this.oldLead, B = this.oldRear; leg.way.at(F.x, 0, P); const near = Math.hypot(P[0] - A[0], P[2] - A[2]), round = Math.hypot(P[0] - B[0], P[2] - B[2]) < near; if (round) this.behind = -this.behind;
+    this.pass = null; if (this.fresh) return; const A = this.oldLead, B = this.oldRear; leg.way.at(F.x, 0, P); const near = hyp(P[0] - A[0], P[2] - A[2]), round = hyp(P[0] - B[0], P[2] - B[2]) < near; if (round) this.behind = -this.behind;
     this.slip = { round, gone: this.gone, lead: null, rear: null };
   }
 
@@ -133,7 +133,7 @@ export class Vehicle {
       const [g1, g2] = b.guides, s1 = d0 + sign * g1, s2 = d0 + sign * g2;
       if (b.joint) { const p = B[k - 1].tail; P[0] = p[0]; P[1] = p[1]; P[2] = p[2]; } else { b.i = way.at(s1, b.i, P); if (this.pass) this.veer(P, way, s1, b.i); if (slip) this.shove(P, slip, (this.front - s1) / L); }
       b.j = way.at(s2, b.j, Q); if (this.pass) this.veer(Q, way, s2, b.j); if (slip) this.shove(Q, slip, (this.front - s2) / L); b.hidden = way.tunnels.length > 0 && way.inTunnel(s1) && way.inTunnel(s2);
-      this.set(b, P, Q, (g1 - b.start) / Math.hypot(P[0] - Q[0], P[1] - Q[1], P[2] - Q[2]));
+      this.set(b, P, Q, (g1 - b.start) / hyp(P[0] - Q[0], P[1] - Q[1], P[2] - Q[2]));
     }
     for (let k = 1; k < B.length - 1; k++) { const b = B[k]; if (!b.guides) { this.set(b, B[k - 1].tail, B[k + 1].head, 0); b.hidden = B[k - 1].hidden && B[k + 1].hidden; } }
     const sway = 0.0035 * Math.min(1, Math.abs(this.speed) / 9);
@@ -162,13 +162,13 @@ export class Vehicle {
   // A bus passes one that rests in its way: so far to the left (to the right when `wide` is negative) at the distance s of the path.  pass: {from, to, wide, turn, goal} in metres of the path; turn: in how many metres it gets there; `wide` moves to `goal` when there is a second one.
   veer(p, way, s, i) {
     const { from, to, wide, turn } = this.pass, a = clamp((s - from) / turn, 0, 1), b = clamp((s - to) / VEER, 0, 1), off = wide * (a * a * (3 - 2 * a) - b * b * (3 - 2 * b)); if (!off) return;
-    const dx = way.x[i + 1] - way.x[i], dz = way.z[i + 1] - way.z[i], l = Math.hypot(dx, dz) || 1; p[0] += dz / l * off; p[2] -= dx / l * off;
+    const dx = way.x[i + 1] - way.x[i], dz = way.z[i + 1] - way.z[i], l = hyp(dx, dz) || 1; p[0] += dz / l * off; p[2] -= dx / l * off;
   }
 
   moved(b) { return Math.abs(b.pos[0] - b.was[0]) + Math.abs(b.pos[2] - b.was[2]) > 4; }                       // a jump, not a movement
 
   set(b, p, q, ahead) {                                            // p: front guide, q: rear guide; ahead: from p to the front end, in units of p - q
-    const x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2], l = Math.hypot(x, y, z) || 1, d = b.dir; d[0] = x / l; d[1] = y / l; d[2] = z / l;
+    const x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2], l = hyp(x, y, z) || 1, d = b.dir; d[0] = x / l; d[1] = y / l; d[2] = z / l;
     b.head[0] = p[0] + x * ahead; b.head[1] = p[1] + y * ahead; b.head[2] = p[2] + z * ahead;
     b.tail[0] = b.head[0] - d[0] * b.length; b.tail[1] = b.head[1] - d[1] * b.length; b.tail[2] = b.head[2] - d[2] * b.length;
   }

@@ -8,6 +8,8 @@
 //   grab(cursor, edge, t, d)  puts a cursor on an edge, looking the way that agrees with the direction d
 //   slide(cursor, ds)         moves it on, over the joints of short segments; false where the line ends
 import { fromTile, fromTriangles } from './edges_find.js';
+import { hyp } from '../core/math.js';
+import { tileNames } from './solid.js';
 
 export const KINDS = ['kerb', 'rail', 'bench', 'ledge', 'quay', 'wire', 'roof', 'track'];
 const CODE = Object.fromEntries(KINDS.map((k, i) => [k, i]));
@@ -59,7 +61,7 @@ class EdgeSet {
   // Cosine between two segments, both seen from the given end inwards.
   along(e, f) {
     const { P } = this, o = e * 3, u = (e ^ 1) * 3, q = f * 3, w = (f ^ 1) * 3, ax = P[u] - P[o], ay = P[u + 1] - P[o + 1], az = P[u + 2] - P[o + 2], bx = P[w] - P[q], by = P[w + 1] - P[q + 1], bz = P[w + 2] - P[q + 2];
-    return (ax * bx + ay * by + az * bz) / (Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz) || 1);
+    return (ax * bx + ay * by + az * bz) / (hyp(ax, ay, az) * hyp(bx, by, bz) || 1);
   }
 }
 
@@ -82,9 +84,9 @@ export class Edges {
   update(g) {
     const p = g.player?.pos ?? g.cam.pos, world = g.solid.world; let todo = null, best = REACH;
     for (const [key, r] of g.city.regions) {
-      if (r.state !== 'ready') continue;
+      if (r.state !== 'ready') continue; const names = tileNames(r, key);
       for (let t = 0; t < 16; t++) {
-        const x0 = r.center[0] - REGION / 2 + (t % 4) * TILE, z1 = r.center[1] + REGION / 2 - Math.floor(t / 4) * TILE, k = key + '/' + t, d = Math.hypot(Math.max(x0 - p[0], 0, p[0] - x0 - TILE), Math.max(z1 - TILE - p[2], 0, p[2] - z1));
+        const x0 = r.center[0] - REGION / 2 + (t % 4) * TILE, z1 = r.center[1] + REGION / 2 - Math.floor(t / 4) * TILE, k = names[t], d = hyp(Math.max(x0 - p[0], 0, p[0] - x0 - TILE), Math.max(z1 - TILE - p[2], 0, p[2] - z1));
         if (this.sets.has(k)) { if (d > DROP) this.remove(k); } else if (d < best && world.has(k)) { best = d; todo = [k, r, t]; }
       }
     }
@@ -116,7 +118,7 @@ export class Edges {
         const n = s.items[k]; if (s.seen[n] === m) continue; s.seen[n] = m;
         const o = n * 6, dx = P[o + 3] - P[o], dy = P[o + 4] - P[o + 1], dz = P[o + 5] - P[o + 2], l2 = dx * dx + dy * dy + dz * dz;
         let t = l2 > 0 ? ((p[0] - P[o]) * dx + (p[1] - P[o + 1]) * dy + (p[2] - P[o + 2]) * dz) / l2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
-        const d = Math.hypot(P[o] + dx * t - p[0], P[o + 1] + dy * t - p[1], P[o + 2] + dz * t - p[2]);
+        const d = hyp(P[o] + dx * t - p[0], P[o + 1] + dy * t - p[1], P[o + 2] + dz * t - p[2]);
         if (d < r) fn(this.fill(s, n), d, t);
       }
     }
@@ -137,7 +139,7 @@ export class Edges {
   }
 
   enter(c, set, i, sense) {
-    const P = set.P, o = i * 6 + (sense > 0 ? 0 : 3), q = i * 6 + (sense > 0 ? 3 : 0), dx = P[q] - P[o], dy = P[q + 1] - P[o + 1], dz = P[q + 2] - P[o + 2], l = Math.hypot(dx, dy, dz) || 1e-6;
+    const P = set.P, o = i * 6 + (sense > 0 ? 0 : 3), q = i * 6 + (sense > 0 ? 3 : 0), dx = P[q] - P[o], dy = P[q + 1] - P[o + 1], dz = P[q + 2] - P[o + 2], l = hyp(dx, dy, dz) || 1e-6;
     c.set = set; c.i = i; c.sense = sense; c.len = l; c.s = 0; c.kind = KINDS[set.kind[i]]; c.d[0] = dx / l; c.d[1] = dy / l; c.d[2] = dz / l;
   }
 
@@ -169,8 +171,8 @@ export class Edges {
     const c = this.from, b = this.best;
     if (e.set === c.set && e.i === c.i) return;
     for (let k = 0; k < 2; k++) {                                  // from this end of the segment to the other one
-      const p = k ? e.b : e.a, q = k ? e.a : e.b, dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l = Math.hypot(dx, dy, dz);
-      if (l < 0.02 || Math.hypot(p[0] - c.p[0], p[1] - c.p[1], p[2] - c.p[2]) > GAP) continue;
+      const p = k ? e.b : e.a, q = k ? e.a : e.b, dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2], l = hyp(dx, dy, dz);
+      if (l < 0.02 || hyp(p[0] - c.p[0], p[1] - c.p[1], p[2] - c.p[2]) > GAP) continue;
       const cos = (dx * c.d[0] + dy * c.d[1] + dz * c.d[2]) / l;
       if (cos > b.c) { b.c = cos; b.set = e.set; b.e = e.i * 2 + k; }
     }

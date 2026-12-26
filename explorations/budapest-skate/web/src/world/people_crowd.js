@@ -2,7 +2,7 @@
 //
 // Walkers come and go behind the houses or far away, so that there are always as many near the camera as belong there at this hour.  Those who stay belong to their place:
 // the same bench has the same guest as long as the hour does not change.  Lengths in metres, times in seconds.
-import { clamp, damp, rng, smooth, wrapAngle } from '../core/math.js';
+import { clamp, damp, rng, smooth, wrapAngle, hyp } from '../core/math.js';
 import { dress, fur, carried, warmth } from './people_wear.js';
 import { Path, KIND, busy } from './people_walks.js';
 import { posed } from './people_moves.js';
@@ -50,7 +50,7 @@ export class Crowd {
 
   update(g, dt) {
     if (!this.walks.ready) return;
-    const p = g.cam.pos, w = this.weather(), far = Math.hypot(p[0] - this.at[0], p[2] - this.at[1]), leap = far > 90 || g.clock.day !== this.day || Math.abs(g.clock.hour - this.hour) > 0.6 || Math.abs(w.wet - this.wet) > 0.4 || this.version !== this.walks.version && (g.tool || this.units.length < 0.25 * this.most);          // with the first lines of a place everybody is there at once
+    const p = g.cam.pos, w = this.weather(), far = hyp(p[0] - this.at[0], p[2] - this.at[1]), leap = far > 90 || g.clock.day !== this.day || Math.abs(g.clock.hour - this.hour) > 0.6 || Math.abs(w.wet - this.wet) > 0.4 || this.version !== this.walks.version && (g.tool || this.units.length < 0.25 * this.most);          // with the first lines of a place everybody is there at once
     if (leap) { this.clear(); this.wet = w.wet; } if (far > STEP || this.version !== this.walks.version || leap || Math.abs(g.clock.hour - this.hour) > 0.2) this.refresh(p[0], p[2], w, leap);
     if ((w.wet > 0.12) !== this.rain) { this.rain = w.wet > 0.12; for (const u of this.units) this.shelter(u); }
     this.census(p); let guard = 0; do { this.people(p, w, leap); } while (leap && this.missing && guard++ < 900);
@@ -62,7 +62,7 @@ export class Crowd {
 
   census(p) {
     for (const b of this.bands) b.have = 0;
-    for (let i = this.units.length - 1; i >= 0; i--) { const u = this.units[i], d = Math.hypot(u.x - p[0], u.z - p[2]); u.far = d; if (d > BANDS[2] + 20 || u.gone && u.lead.there <= 0) { this.units[i] = this.units.at(-1); this.units.pop(); continue; } u.band = d < BANDS[0] ? 0 : d < BANDS[1] ? 1 : 2; if (!u.gone) this.bands[u.band].have += u.count; }
+    for (let i = this.units.length - 1; i >= 0; i--) { const u = this.units[i], d = hyp(u.x - p[0], u.z - p[2]); u.far = d; if (d > BANDS[2] + 20 || u.gone && u.lead.there <= 0) { this.units[i] = this.units.at(-1); this.units.pop(); continue; } u.band = d < BANDS[0] ? 0 : d < BANDS[1] ? 1 : 2; if (!u.gone) this.bands[u.band].have += u.count; }
   }
   people(p, w, all) {
     this.missing = false; let total = 0; for (const b of this.bands) total += b.have;
@@ -74,7 +74,7 @@ export class Crowd {
     }
   }
   visible(x, y, z) {                                               // the angle is measured on the plan: the tools put the camera at its height only when everything is loaded
-    const { cam, renderer } = this.g, dx = x - cam.pos[0], dz = z - cam.pos[2], d = Math.hypot(dx, dz), f = cam.forward; if (f && dx * f[0] + dz * f[2] < d * Math.hypot(f[0], f[2]) * ASIDE && d > 4) return false;
+    const { cam, renderer } = this.g, dx = x - cam.pos[0], dz = z - cam.pos[2], d = hyp(dx, dz), f = cam.forward; if (f && dx * f[0] + dz * f[2] < d * hyp(f[0], f[2]) * ASIDE && d > 4) return false;
     return !renderer.view?.hidden?.(x - 0.4, y, z - 0.4, x + 0.4, y + 1.9, z + 0.4);
   }
 
@@ -82,7 +82,7 @@ export class Crowd {
   appear(b, p, w, all) {
     const r = this.random, k = r() * b.sums.at(-1); let lo = 0, hi = b.sums.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (b.sums[m] < k) lo = m + 1; else hi = m; }
     const l = b.lines[lo], path = new Path(this.walks, l.region, l.line, r() < 0.5, r() * l.length); if (path.over) return;
-    const seen = this.visible(path.x, path.y, path.z), d = Math.hypot(path.x - p[0], path.z - p[2]); if (!all && seen && d < SEEN || d < 1.5) return;
+    const seen = this.visible(path.x, path.y, path.z), d = hyp(path.x - p[0], path.z - p[2]); if (!all && seen && d < SEEN || d < 1.5) return;
     const u = this.unit(path, w, l.course); if (all) for (const m of u.all) m.there = 1; u.band = b.i; u.far = d; this.units.push(u); b.have += u.count;
   }
   unit(path, w, course) {
@@ -114,10 +114,10 @@ export class Crowd {
     if (u.pause > 0) { u.pause -= dt; if (u.pause <= 0) u.busy = null; }
     this.meet(u, dt); if (u.n === (this.turn & 3)) this.avoid(u);
     // the point ahead on the line, which he follows
-    let o = this.offset(u), tx = path.x - path.dz * o - u.x, tz = path.z + path.dx * o - u.z, gap = Math.hypot(tx, tz); const over = path.over;
+    let o = this.offset(u), tx = path.x - path.dz * o - u.x, tz = path.z + path.dx * o - u.z, gap = hyp(tx, tz); const over = path.over;
     if (u.hold) { if (u.n === (this.turn & 3) && this.mayCross(path)) u.hold = false; }
     else if (gap < LEAD && u.pause <= 0) {
-      path.go(LEAD - gap, this.random); o = this.offset(u); tx = path.x - path.dz * o - u.x; tz = path.z + path.dx * o - u.z; gap = Math.hypot(tx, tz);
+      path.go(LEAD - gap, this.random); o = this.offset(u); tx = path.x - path.dz * o - u.x; tz = path.z + path.dx * o - u.z; gap = hyp(tx, tz);
       if (path.over && !over && !this.mayCross(path)) u.hold = true;
     } else if (gap > 2 * SQUARE + 4) { path.go(0); u.x += tx * (1 - LEAD / gap); u.z += tz * (1 - LEAD / gap); }                                                                       // he was held up behind something
     const stand = u.pause > 0 || u.hold && gap < 0.75 || path.over && !u.hold && this.carAhead(u, dt), want = stand ? 0 : u.speed * u.slow * (path.over ? 1.12 : 1) * (path.kind === KIND.stairs ? 0.62 : 1); u.v = damp(u.v, want, 5, dt);
@@ -142,7 +142,7 @@ export class Crowd {
   }
   beside(u, m, dt) {
     const tight = u.path.room < 0.85 && !m.dog, s = Math.sin(u.yaw), c = Math.cos(u.yaw), side = tight ? 0.12 * m.side : m.side, back = tight ? 0.85 * (m.side > 1 ? 2 : 1) : m.back, x = u.x + c * side - s * back, z = u.z + s * side + c * back, a = m.a;
-    if (dt > 100) { a.x = x; a.z = z; a.y = u.y; a.yaw = u.yaw; } const k = 1 - Math.exp(-2.6 * dt), dx = (x - a.x) * k + Math.sin(u.yaw) * u.way * (1 - k), dz = (z - a.z) * k - Math.cos(u.yaw) * u.way * (1 - k), l = Math.hypot(dx, dz), most = 2.4 * Math.min(dt, 1), q = dt < 100 && l > most ? most / l : 1;
+    if (dt > 100) { a.x = x; a.z = z; a.y = u.y; a.yaw = u.yaw; } const k = 1 - Math.exp(-2.6 * dt), dx = (x - a.x) * k + Math.sin(u.yaw) * u.way * (1 - k), dz = (z - a.z) * k - Math.cos(u.yaw) * u.way * (1 - k), l = hyp(dx, dz), most = 2.4 * Math.min(dt, 1), q = dt < 100 && l > most ? most / l : 1;
     a.x += dx * q; a.z += dz * q; a.y = damp(a.y, u.y, 12, dt); a.way = l * q; a.sky = u.path.sky; const want = a.way > 0.35 * dt ? compass(dx, dz) : u.pause > 0 && u.face !== undefined ? u.face : u.yaw; a.yaw += clamp(wrapAngle(want - a.yaw), -3 * dt, 3 * dt);
   }
 
@@ -165,7 +165,7 @@ export class Crowd {
   }
   mayCross(path) {
     const t = this.g.traffic; if (!t?.cars) return true; if (path.over === 2) { const s = this.manAt(path, t); if (s) return s.state === 'green' && s.left > Math.min(Math.max(FLASH + 2, path.region.long(path.line) / PACE), 0.7 * (s.since + s.left)); }
-    const x = path.x + path.dx * 3, z = path.z + path.dz * 3; for (const c of t.cars) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d < 5 + c.v * 2.4 && (c.v > 0.5 && dx * c.ux + dz * c.uz > 0.6 * d || [1, 2.5, 4].some((k) => touches(c, path.x + path.dx * k, path.z + path.dz * k, 0.5)))) return false; } return true;
+    const x = path.x + path.dx * 3, z = path.z + path.dz * 3; for (const c of t.cars) { const dx = x - c.x, dz = z - c.z, d = hyp(dx, dz); if (d < 5 + c.v * 2.4 && (c.v > 0.5 && dx * c.ux + dz * c.uz > 0.6 * d || [1, 2.5, 4].some((k) => touches(c, path.x + path.dx * k, path.z + path.dz * k, 0.5)))) return false; } return true;
   }
   // A car stands on the crossing, right before somebody who walks there: he waits for a while, then squeezes past.
   carAhead(u, dt) {
@@ -177,7 +177,7 @@ export class Crowd {
   ground(p) {
     const w = this.g.solid?.world, { units } = this; if (!w?.list?.length) return;
     for (let k = Math.min(units.length, 8); k > 0; k--) {
-      const u = units[this.feet = (this.feet + 1) % units.length]; if (Math.hypot(u.x - p[0], u.z - p[2]) > REAL) continue;
+      const u = units[this.feet = (this.feet + 1) % units.length]; if (hyp(u.x - p[0], u.z - p[2]) > REAL) continue;
       if (w.down(u.x, u.z, u.y + 0.7, this.hit ??= {}) && this.hit.surf < SURF.prop && this.hit.y - u.y > -1.3) u.fix += (this.hit.y - u.y) * 0.8; return;
     }
   }
@@ -202,8 +202,8 @@ export class Crowd {
   // ---- the player
   meet(u, dt) {
     const p = this.player; if (!p) { u.look = 0; return; }
-    const dx = u.x - p.pos[0], dz = u.z - p.pos[2], d = Math.hypot(dx, dz); u.near = d; if (d > 20 || Math.abs(u.y - p.pos[1]) > 2.6) { u.near = 99; return; }
-    const vx = p.vel[0] - Math.sin(u.yaw) * u.v, vz = p.vel[2] + Math.cos(u.yaw) * u.v, v2 = vx * vx + vz * vz, v = Math.hypot(p.vel[0], p.vel[2]), when = v2 > 0.3 ? (dx * vx + dz * vz) / v2 : -1, mx = dx - vx * when, mz = dz - vz * when, miss = Math.hypot(mx, mz);
+    const dx = u.x - p.pos[0], dz = u.z - p.pos[2], d = hyp(dx, dz); u.near = d; if (d > 20 || Math.abs(u.y - p.pos[1]) > 2.6) { u.near = 99; return; }
+    const vx = p.vel[0] - Math.sin(u.yaw) * u.v, vz = p.vel[2] + Math.cos(u.yaw) * u.v, v2 = vx * vx + vz * vz, v = hyp(p.vel[0], p.vel[2]), when = v2 > 0.3 ? (dx * vx + dz * vz) / v2 : -1, mx = dx - vx * when, mz = dz - vz * when, miss = hyp(mx, mz);
     if (when > 0 && when < 1.4 && miss < SHY && v > 1.5 && u.dodge <= 0 && u.busy !== 'back') {
       const l = v || 1, nx = -p.vel[2] / l, nz = p.vel[0] / l, side = mx * nx + mz * nz > 0 ? 1 : -1, quick = when < 0.65 && v > JUMP, k = quick ? 2.9 : 1.5; u.ox = nx * side * k; u.oz = nz * side * k; u.dodge = quick ? 0.42 : Math.min(0.75, (SHY + 0.15 - miss) / k + 0.1);
       if (quick) { u.busy = 'back'; u.pause = 0.95; u.face = compass(-dx, -dz); this.g.emit('crowd', { kind: 'startled', pos: [u.x, u.y + 1.5, u.z] }); }
@@ -214,7 +214,7 @@ export class Crowd {
   }
   eyes(a, u, dt) {
     const p = this.player; let want = 0;
-    if (p && u.near < 20) { const dx = p.pos[0] - a.x, dz = p.pos[2] - a.z, d = Math.hypot(dx, dz), v = Math.hypot(p.vel[0], p.vel[2]), t = wrapAngle(compass(dx, dz) - a.yaw); if (d < EYES + (p.trick || p.state === 'air' ? 8 : 0) && Math.abs(t) < 1.75 && (v > 2 || d < 2.5 || p.trick) && (u.curious ?? a.seed) < 0.82) want = clamp(t, -1.15, 1.15); }
+    if (p && u.near < 20) { const dx = p.pos[0] - a.x, dz = p.pos[2] - a.z, d = hyp(dx, dz), v = hyp(p.vel[0], p.vel[2]), t = wrapAngle(compass(dx, dz) - a.yaw); if (d < EYES + (p.trick || p.state === 'air' ? 8 : 0) && Math.abs(t) < 1.75 && (v > 2 || d < 2.5 || p.trick) && (u.curious ?? a.seed) < 0.82) want = clamp(t, -1.15, 1.15); }
     a.look = damp(a.look, want, 6, dt);
   }
   applaud(share) {
@@ -226,8 +226,8 @@ export class Crowd {
   // ---- those who stay
   settle(x, z, w, all) {
     const { g } = this, hour = g.clock.hour, found = [], limit = Math.round(this.most * STAY), warm = smooth(2, 19, w.temp) * (1 - 0.95 * smooth(0.05, 0.3, w.wet)), day = g.clock.day, skies = this.bands[0].lines.concat(this.bands[1].lines);
-    const line = (px, pz, r = 30) => { let best = null, d = r; for (const l of skies) { const q = Math.hypot(l.x - px, l.z - pz); if (q < d) { d = q; best = l; } } return best; };
-    const add = (kind, px, py, pz, yaw, chance, more = {}) => { const h = hash(px, pz, day * 24 + Math.floor(hour / 2)); const key = `${kind}${px.toFixed(1)},${pz.toFixed(1)}`; if (h < chance && !this.wrong.has(more.group ?? key)) found.push({ key, kind, x: px, y: py, z: pz, yaw, d: Math.hypot(px - x, pz - z), seed: Math.floor(h * 1e6 / chance), ...more }); };
+    const line = (px, pz, r = 30) => { let best = null, d = r; for (const l of skies) { const q = hyp(l.x - px, l.z - pz); if (q < d) { d = q; best = l; } } return best; };
+    const add = (kind, px, py, pz, yaw, chance, more = {}) => { const h = hash(px, pz, day * 24 + Math.floor(hour / 2)); const key = `${kind}${px.toFixed(1)},${pz.toFixed(1)}`; if (h < chance && !this.wrong.has(more.group ?? key)) found.push({ key, kind, x: px, y: py, z: pz, yaw, d: hyp(px - x, pz - z), seed: Math.floor(h * 1e6 / chance), ...more }); };
     g.props?.around(x, z, STAY_REACH, (t) => {
       const name = t.kind.name; if (!/^(bench|table_|picnic)/.test(name)) return; const l = line(t.x, t.z); if (!l) return; const full = busy(l.course, hour) * Math.min(1, 0.25 + l.people / l.length * 6), c = Math.cos(t.yaw), s = Math.sin(t.yaw), sky = (l.region.wp[l.region.we[l.line * 6] * 5 + 3] >> 8) / 255;
       const seat = (lx, lz, turn, chance, more) => { const px = t.x + (lx * c + lz * s) * t.scale, pz = t.z + (-lx * s + lz * c) * t.scale, fx = Math.sin(turn), fz = Math.cos(turn); add('sit', px, t.y, pz, compass(fx * c + fz * s, -fx * s + fz * c), chance, { sky, ...more }); };          // turn: where he looks, 0 = the front of the thing
@@ -259,7 +259,7 @@ export class Crowd {
   }
   stay(s, dt) {
     const a = s.lead; a.there = clamp(a.there + (s.gone ? -dt : dt) / FADE, 0, 1); if (s.gone && a.there <= 0) { this.stays.delete(s.key); return; }
-    const p = this.player; s.near = p ? Math.hypot(p.pos[0] - a.x, p.pos[2] - a.z) : 99;
+    const p = this.player; s.near = p ? hyp(p.pos[0] - a.x, p.pos[2] - a.z) : 99;
     if (s.kind !== 'sit' && !s.set && this.turn % 8 === s.n) this.settleDown(s);
     if (s.near < 6 && s.kind !== 'sit' && s.kind !== 'lawn') { s.v = 0; s.x = a.x; s.y = a.y; s.z = a.z; s.dodge ??= 0; this.meet(s, dt); if (s.dodge > 0) { a.x += s.ox * Math.min(dt, s.dodge); a.z += s.oz * Math.min(dt, s.dodge); s.dodge -= dt; } }
     if (s.pause > 0) { s.pause -= dt; if (s.busy === 'back' || s.busy === 'stagger') { if (a.a.name !== s.busy) a.play(s.busy, 1 / 0.9, 0, 0.08); } else if (s.busy) a.play(a.seed < 0.45 ? 'cheer' : 'clap', a.seed < 0.45 ? 1.5 : 2.6); if (s.pause <= 0) s.busy = null; } else a.play(s.clip, a.a.rate ?? 0.1, undefined, 0.45);
@@ -268,7 +268,7 @@ export class Crowd {
 
   // Once, when the solid ground is there: the height of the place is that of the net or of the middle of the group.  A place on the carriageway or on the rails is given up, with the whole group.
   settleDown(s) {
-    const { g, at, hit = this.hit = {} } = this, w = g.solid?.world, a = s.lead; if (!w?.list?.length || Math.hypot(a.x - at[0], a.z - at[1]) > 60) return;
+    const { g, at, hit = this.hit = {} } = this, w = g.solid?.world, a = s.lead; if (!w?.list?.length || hyp(a.x - at[0], a.z - at[1]) > 60) return;
     if (!w.down(a.x, a.z, a.y + 0.7, hit) || hit.surf >= SURF.prop || hit.y - a.y <= -1.3) return; a.y = hit.y; s.set = true;
     this.driven ??= new Set(DRIVEN.map((k) => g.city?.index?.ground[k])); if (hit.surf >= SURF.wall || !this.driven.has(hit.surf)) return;
     const name = s.group ?? s.key; this.wrong.add(name); for (const o of this.stays.values()) if ((o.group ?? o.key) === name) o.gone = true;
@@ -284,5 +284,5 @@ export class Crowd {
     const { moves, meta } = this.drawing, J = meta.figures[a.who][off ? bone : 'chest'], i = off ? meta.bones.indexOf(bone) : 2, q = posed(moves, a.a.clip.row + Math.floor(a.a.t * a.a.clip.frames), i, off ? [J[0] + off[0], J[1] + off[1], J[2] + off[2]] : [J[0], J[1] + 0.05, J[2] - 0.05]), c = Math.cos(a.yaw), s = Math.sin(a.yaw); return [a.x + (q[0] * c - q[2] * s) * a.size, a.y + q[1] * a.size, a.z + (q[0] * s + q[2] * c) * a.size];
   }
   // Calls f({ x, y, z, yaw, v, who }) for everybody within r metres of a place: cars may stop for them, the sound may give them voices.
-  around(x, z, r, f) { for (const a of this.actors) if (Math.hypot(a.x - x, a.z - z) < r) f(a); }
+  around(x, z, r, f) { for (const a of this.actors) if (hyp(a.x - x, a.z - z) < r) f(a); }
 }

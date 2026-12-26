@@ -28,8 +28,9 @@ export class Near {
     const pos = g.cam.pos, far = g.renderer.q.near, close = REACH[g.renderer.tier], want = [];
     for (const [key, r] of this.city.regions) {
       if (r.state !== 'ready' || !r.blocks?.length || this.city.distance(r.x, pos) > far * KEEP) continue;
-      for (const b of r.blocks) {
-        const d = this.distance(r, b, pos), k = key + ':' + b[0], have = this.blocks.get(k);
+      const names = r.blockNames ??= r.blocks.map((b) => key + ':' + b[0]);                  // made once: some hundred new texts in each frame were most of the garbage of this part
+      for (let i = 0; i < names.length; i++) {
+        const b = r.blocks[i], d = this.distance(r, b, pos), k = names[i], have = this.blocks.get(k);
         if (d > far * KEEP) { if (have) this.drop(k); continue; }
         const level = d < close || (have?.level === 0 && d < close * KEEP) ? 0 : 1;
         if (d < far && (!have || (have.level !== level && have.asked !== level))) want.push([d + (have ? 20 : 0), k, r, b, level]);

@@ -6,7 +6,7 @@ import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { WATER } from '../render/water.js';
 import { yawQuat, solidTriangles } from './models.js';
 import { Chunk, SURF } from './collide.js';
-import { hash } from '../core/math.js';
+import { hash, hyp } from '../core/math.js';
 
 const SIGHT = 2600, NEAR = 1700, SOLID = 90, HEARD = 260;          // metres: boats that are drawn, waves that are drawn, solid ships, sounds
 const AFAR = 400, REST = 8;                                        // metres from which a boat is moved in one of so many frames only
@@ -58,7 +58,7 @@ export class Boats {
     const { unit, origin: [e0, n0] } = meta; this.ways = {};
     for (const [name, [first, n]] of Object.entries(meta.ways)) {
       const w = { n, x: new Float64Array(n), y: new Float32Array(n), z: new Float64Array(n), s: new Float32Array(n), ring: name === 'round' }; this.ways[name] = w;
-      for (let i = 0; i < n; i++) { w.x[i] = bw[(first + i) * 3] * unit + e0; w.z[i] = -(bw[(first + i) * 3 + 1] * unit + n0); w.y[i] = bw[(first + i) * 3 + 2] * 0.01; if (i) w.s[i] = w.s[i - 1] + Math.hypot(w.x[i] - w.x[i - 1], w.z[i] - w.z[i - 1]); } w.len = w.s[n - 1];
+      for (let i = 0; i < n; i++) { w.x[i] = bw[(first + i) * 3] * unit + e0; w.z[i] = -(bw[(first + i) * 3 + 1] * unit + n0); w.y[i] = bw[(first + i) * 3 + 2] * 0.01; if (i) w.s[i] = w.s[i - 1] + hyp(w.x[i] - w.x[i - 1], w.z[i] - w.z[i - 1]); } w.len = w.s[n - 1];
     }
     for (const f of FLEET) for (let k = 0; k < Math.max(f.day, f.night); k++) {
       const w = this.ways[f.way], [L, W] = SIZE[f.model], n = Math.max(f.day, f.night), r = hash(k, f.model.length, f.way.length) / 4294967296;
@@ -70,7 +70,7 @@ export class Boats {
   // Place on a way, s metres from its start; out: x, y, z, direction x, z
   at(w, s, out, hint, side = 0) {
     if (w.ring) s = ((s % w.len) + w.len) % w.len; let i = Math.min(hint.i, w.n - 2); if (w.s[i] > s) i = 0; while (i < w.n - 2 && w.s[i + 1] < s) i++; hint.i = i;
-    const f = (s - w.s[i]) / (w.s[i + 1] - w.s[i] || 1), dx = w.x[i + 1] - w.x[i], dz = w.z[i + 1] - w.z[i], l = Math.hypot(dx, dz) || 1; out[0] = w.x[i] + dx * f + dz / l * side; out[1] = w.y[i] + (w.y[i + 1] - w.y[i]) * f; out[2] = w.z[i] + dz * f - dx / l * side; out[3] = dx / l; out[4] = dz / l; return out;
+    const f = (s - w.s[i]) / (w.s[i + 1] - w.s[i] || 1), dx = w.x[i + 1] - w.x[i], dz = w.z[i + 1] - w.z[i], l = hyp(dx, dz) || 1; out[0] = w.x[i] + dx * f + dz / l * side; out[1] = w.y[i] + (w.y[i + 1] - w.y[i]) * f; out[2] = w.z[i] + dz * f - dx / l * side; out[3] = dx / l; out[4] = dz / l; return out;
   }
 
   load(name) {                                                     // the model, or null while it is on its way
@@ -82,7 +82,7 @@ export class Boats {
     if (!this.ready) return; const c = g.cam.pos, t = g.time, night = g.night > 0.5 && (g.clock.hour > 23.3 || g.clock.hour < 8) ? 'late' : g.night > 0.3 ? 'night' : 'day', P = this.P ??= [0, 0, 0, 0, 0], Q = this.Q ??= [0, 0, 0, 0, 0]; this.frame = (this.frame ?? 0) + 1;
     for (const b of this.list) {
       if (b.idle && !g.tool && (this.frame + b.k) % REST) continue;             // nowhere near: looked at in one of so many frames
-      const s = b.s = (b.from + b.speed * t) % b.w.len, on = b.k < (night === 'late' ? (b.model === 'boat_barge' ? 1 : 0) : b[night]) && (b.w.ring || s > b.L + 2), names = BODIES[b.model] ?? [b.model + '_a']; this.at(b.w, s, P, b.hints[0], b.side); b.dist = Math.hypot(P[0] - c[0], P[1] - c[1], P[2] - c[2]); b.shown = on && b.dist < SIGHT;
+      const s = b.s = (b.from + b.speed * t) % b.w.len, on = b.k < (night === 'late' ? (b.model === 'boat_barge' ? 1 : 0) : b[night]) && (b.w.ring || s > b.L + 2), names = BODIES[b.model] ?? [b.model + '_a']; this.at(b.w, s, P, b.hints[0], b.side); b.dist = hyp(P[0] - c[0], P[1] - c[1], P[2] - c[2]); b.shown = on && b.dist < SIGHT;
       b.idle = !b.shown; if (b.idle) { this.hide(b); continue; }
       if (!b.bodies) { const m = names.map((n) => this.load(n)); if (m.some((x) => !x)) continue; b.bodies = m.map((x) => g.models.set(x, { origin: [0, 0, 0], capacity: 1, moving: true })); b.fresh = true; }
       const far = b.dist > AFAR; if (far && !b.fresh && (this.frame + b.k * 3) % REST) continue;                                  // from afar nobody sees that it moves in small steps
@@ -90,7 +90,7 @@ export class Boats {
       b.bodies.forEach((set, i) => {
         const L = -set.model.min[2]; this.at(b.w, front, P, b.hints[0], b.side); this.at(b.w, front - L, Q, b.hints[1], b.side); front -= L + GAP; const dx = P[0] - Q[0], dz = P[2] - Q[2], yaw = Math.atan2(dx, dz), sway = 0.0022 * Math.min(12 / b.W, 2.5), roll = Math.sin(t * 0.9 + b.phase) * sway * 2.2, pitch = -(b.speed ** 2) * (b.L < 12 ? 0.0006 : 0) + Math.sin(t * 0.7 + b.phase * 2) * sway * 0.5;
         const a = Math.cos(yaw / 2), e = Math.sin(yaw / 2), q = [a * pitch / 2 + e * roll / 2, e, a * roll / 2 - e * pitch / 2, a]; b.yaw = yaw; b.dir = [Math.sin(yaw), Math.cos(yaw)];
-        const o = set.origin; if (b.fresh || Math.hypot(P[0] - o[0], P[2] - o[2]) > 600) { set.origin = [Math.round(P[0] / 64) * 64, 0, Math.round(P[2] / 64) * 64]; b.fresh = true; }
+        const o = set.origin; if (b.fresh || hyp(P[0] - o[0], P[2] - o[2]) > 600) { set.origin = [Math.round(P[0] / 64) * 64, 0, Math.round(P[2] / 64) * 64]; b.fresh = true; }
         set.count = 1; set.put(0, [P[0], P[1] + (b.L < 12 ? 0.12 : 0) + Math.sin(t * 0.8 + b.phase) * 0.03, P[2]], q, 1, null, 0); if (b.fresh || far) set.still(0); set.commit();
       });
       b.fresh = false; this.voice(g, b); this.solid(g, b);
@@ -103,10 +103,10 @@ export class Boats {
     const p = g.player?.pos ?? c, turn = g.tool ? 1 : REST; let late = false;
     for (let i = this.frame % turn; i < this.still.length; i += turn) {
       const m = this.still[i];
-      const d = Math.hypot(m.pos[0] - c[0], m.pos[2] - c[2]), want = d < (m.model === 'boat_gangway' ? 700 : SIGHT);
+      const d = hyp(m.pos[0] - c[0], m.pos[2] - c[2]), want = d < (m.model === 'boat_gangway' ? 700 : SIGHT);
       if (want && !m.one) { const x = this.load(m.model); if (!x) { late = true; continue; } m.quat = m.pitch ? this.ramp(m) : yawQuat(180 - m.yaw); m.one = g.models.one(x, { pos: m.pos, quat: m.quat, scale: m.scale }); m.x = x; }
       if (!want && m.one && d > SIGHT + 100) { m.one.remove(); m.one = null; }
-      if (!m.one || !g.solid) continue; const q = Math.hypot(m.pos[0] - p[0], m.pos[2] - p[2]) - 60, key = 'boat' + m.i;
+      if (!m.one || !g.solid) continue; const q = hyp(m.pos[0] - p[0], m.pos[2] - p[2]) - 60, key = 'boat' + m.i;
       if (q < SOLID && !m.solid && m.x.solid) { const t = solidTriangles(m.x, m.pos, m.quat, m.scale); g.solid.world.add(key, new Chunk(t, new Uint16Array(t.length / 9).fill(SURF.landmark), true)); m.solid = true; }
       if (q > SOLID * 2 && m.solid) { g.solid.world.remove(key); m.solid = false; }
     }
@@ -117,9 +117,9 @@ export class Boats {
   shine(g, c) {                                                    // lamps over the water beside the nearest boats
     if (!g.lights) return; while (this.lights.length < LIGHTS) this.lights.push(g.lights.add({ pos: [0, -1e4, 0], reach: LAMP.reach, on: false })); const all = [];
     if (g.night > 0.05) {
-      const each = (m, pos, yaw, scale) => { const cs = Math.cos(yaw), sn = Math.sin(yaw); for (const [x, y, z, color, lumen] of m.meta.info.water_lights ?? []) { const px = pos[0] + (x * cs - y * sn) * scale, pz = pos[2] + (-x * sn - y * cs) * scale; all.push([Math.hypot(px - c[0], pz - c[2]), [px + Math.sign(x) * cs * 0.4, pos[1] + z, pz - Math.sign(x) * sn * 0.4], color, lumen]); } };
+      const each = (m, pos, yaw, scale) => { const cs = Math.cos(yaw), sn = Math.sin(yaw); for (const [x, y, z, color, lumen] of m.meta.info.water_lights ?? []) { const px = pos[0] + (x * cs - y * sn) * scale, pz = pos[2] + (-x * sn - y * cs) * scale; all.push([hyp(px - c[0], pz - c[2]), [px + Math.sign(x) * cs * 0.4, pos[1] + z, pz - Math.sign(x) * sn * 0.4], color, lumen]); } };
       for (const b of this.list) if (b.bodies && b.dist < 260) each(b.bodies[0].model, b.head, b.yaw, 1);
-      for (const m of this.still) if (m.one && Math.hypot(m.pos[0] - c[0], m.pos[2] - c[2]) < 260) each(m.x, m.pos, (180 - m.yaw) * Math.PI / 180, m.scale);
+      for (const m of this.still) if (m.one && hyp(m.pos[0] - c[0], m.pos[2] - c[2]) < 260) each(m.x, m.pos, (180 - m.yaw) * Math.PI / 180, m.scale);
       all.sort((a, b) => a[0] - b[0]);
     }
     this.lights.forEach((l, i) => { const a = all[i]; l.on = !!a; if (a) { l.pos = a[1]; l.color = a[2]; l.lumen = a[3] * LAMP.lumen; } });
@@ -147,7 +147,7 @@ export class Boats {
     if (b.voice) { b.voice.setPosition(b.head[0] - b.dir[0] * b.L * 0.8, b.head[1] + 1, b.head[2] - b.dir[1] * b.L * 0.8); b.voice.setSpeed(b.speed); }
   }
   solid(g, b) {
-    const p = g.player?.pos ?? g.cam.pos, x = b.head[0] - b.dir[0] * b.L / 2, z = b.head[2] - b.dir[1] * b.L / 2; if (Math.hypot(x - p[0], z - p[2]) > 100 + b.L / 2) { this.unbox(b); return; }
+    const p = g.player?.pos ?? g.cam.pos, x = b.head[0] - b.dir[0] * b.L / 2, z = b.head[2] - b.dir[1] * b.L / 2; if (hyp(x - p[0], z - p[2]) > 100 + b.L / 2) { this.unbox(b); return; }
     const top = Math.max(1.2, b.bodies[0].model.max[1] * 0.72), h = (top + 0.7) / 2; let m = b.box; if (!m) { m = b.box = { id: b.id, kind: 'boat', center: [0, 0, 0], half: [b.W / 2, h, b.L / 2], quat: null, velocity: [0, 0, 0], speed: b.speed, roof: true, was: null, events: [] }; g.movers.push(m); }
     const a = b.yaw / 2, q = [0, Math.sin(a), 0, Math.cos(a)], y = b.head[1] - 0.7 + h; m.was = m.quat ? { center: [...m.center], quat: m.quat } : { center: [x, y, z], quat: q }; m.center[0] = x; m.center[1] = y; m.center[2] = z; m.quat = q; m.velocity[0] = b.dir[0] * b.speed; m.velocity[2] = b.dir[1] * b.speed;
   }

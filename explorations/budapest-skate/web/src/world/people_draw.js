@@ -3,7 +3,7 @@
 // Every picture `fill` writes all actors (people_actor.js) in sight into one texture:
 //   row 0: table of the draws, then the lists (four numbers in a texel) that tell each draw which actors it draws, then the actors (people_shaders.js: "A record").
 import { load } from '../core/container.js';
-import { clamp } from '../core/math.js';
+import { clamp, hyp } from '../core/math.js';
 import { DATA } from './city.js';
 import { baking } from './people_moves.js';
 import { Actor } from './people_actor.js';
@@ -42,9 +42,9 @@ export class Drawing {
   // actors: everybody; ties: [from, sag, to, sky] of the leashes
   fill(g, actors, ties = []) {
     const { cam } = g, [cx, cy, cz] = cam.pos, q = g.renderer.q.near / 170 * Math.min(1.8, 0.7 / Math.tan(cam.fov / 2)), origin = [Math.round(cx / 64) * 64, 0, Math.round(cz / 64) * 64], D = this.data, base = (1 + LISTS) * WIDTH * 4, moved = !this.origin || origin[0] !== this.origin[0] || origin[2] !== this.origin[2];
-    const f = cam.forward, wide = Math.tan(cam.fov / 2) * Math.hypot(1, g.renderer.w / g.renderer.h), inner = Math.cos(Math.atan(wide)), [cMain, cNear, cFar] = this.count, parts = this.parts, shown = this.shown ??= []; shown.length = 0; cMain.fill(0); cNear.fill(0); cFar.fill(0);
+    const f = cam.forward, wide = Math.tan(cam.fov / 2) * hyp(1, g.renderer.w / g.renderer.h), inner = Math.cos(Math.atan(wide)), [cMain, cNear, cFar] = this.count, parts = this.parts, shown = this.shown ??= []; shown.length = 0; cMain.fill(0); cNear.fill(0); cFar.fill(0);
     for (const a of actors) {
-      const dx = a.x - cx, dy = a.y + 0.9 - cy, dz = a.z - cz, d = Math.hypot(dx, dy, dz), ahead = dx * f[0] + dy * f[1] + dz * f[2], seen = d < 3 || ahead + 1.3 > d * inner; a.far = d; a.seen = seen;
+      const dx = a.x - cx, dy = a.y + 0.9 - cy, dz = a.z - cz, d = hyp(dx, dy, dz), ahead = dx * f[0] + dy * f[1] + dz * f[2], seen = d < 3 || ahead + 1.3 > d * inner; a.far = d; a.seen = seen;
       const near = d < SHADOW[0], far = d < SHADOW[1]; if (!a.hidden && (seen || far) && shown.length < MOST) {
         const level = d < NEAR[0] * q ? 0 : d < NEAR[1] * q ? 1 : 2; a.level = level; shown.push(a); if (seen) for (const w of a.wear) cMain[w * 3 + level]++; if (near) for (const w of a.wear) cNear[w * 3 + Math.max(level, 1)]++; if (far) for (const w of a.wear) cFar[w * 3 + 2]++;
       }
@@ -62,7 +62,7 @@ export class Drawing {
       const o = base + n * RECORD * 4, w = a.was, x = a.x - origin[0], z = a.z - origin[2], ra = row(a.a), rb = a.k > 0 ? row(a.b) : ra, k = a.k * a.k * (3 - 2 * a.k), c = a.colours; if (a.seen) for (const p of a.wear) D[L + sMain[p * 3 + a.level]++] = n; if (a.far < SHADOW[0]) for (const p of a.wear) D[L + sNear[p * 3 + Math.max(a.level, 1)]++] = n; if (a.far < SHADOW[1]) for (const p of a.wear) D[L + sFar[p * 3 + 2]++] = n;
       if (a.fresh || a.drawn !== this.frame - 1) { w[0] = a.x; w[1] = a.y; w[2] = a.z; w[3] = a.yaw; w[4] = ra; w[5] = rb; w[6] = k; w[7] = a.look; a.fresh = false; } a.drawn = this.frame;
       D[o] = x; D[o + 1] = a.y; D[o + 2] = z; D[o + 3] = a.yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = k; D[o + 7] = a.size; D[o + 8] = w[0] - origin[0]; D[o + 9] = w[1]; D[o + 10] = w[2] - origin[2]; D[o + 11] = w[3]; D[o + 12] = w[4]; D[o + 13] = w[5]; D[o + 14] = w[6]; D[o + 15] = a.look;
-      for (let i = 0; i < 8; i++) D[o + 16 + i] = c[i] ?? 0; D[o + 24] = a.stout; D[o + 25] = a.nod; D[o + 26] = a.sky; D[o + 27] = a.code; D[o + 28] = a.seed; D[o + 29] = Math.abs(a.y + 0.9 - cy) < 1.4 ? a.there * clamp((Math.hypot(a.x - cx, a.z - cz) - CLEAR[0]) / (CLEAR[1] - CLEAR[0]), 0, 1) : a.there; D[o + 30] = a.sheen ?? 0;
+      for (let i = 0; i < 8; i++) D[o + 16 + i] = c[i] ?? 0; D[o + 24] = a.stout; D[o + 25] = a.nod; D[o + 26] = a.sky; D[o + 27] = a.code; D[o + 28] = a.seed; D[o + 29] = Math.abs(a.y + 0.9 - cy) < 1.4 ? a.there * clamp((hyp(a.x - cx, a.z - cz) - CLEAR[0]) / (CLEAR[1] - CLEAR[0]), 0, 1) : a.there; D[o + 30] = a.sheen ?? 0;
       w[0] = a.x; w[1] = a.y; w[2] = a.z; w[3] = a.yaw; w[4] = ra; w[5] = rb; w[6] = k; w[7] = a.look;
     });
     this.frame = (this.frame ?? 0) + 1; this.origin = origin; this.draws = { main: lists[0], shadow: [lists[1], lists[2]] }; this.tris = tris;

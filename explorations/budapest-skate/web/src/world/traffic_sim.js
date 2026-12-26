@@ -5,7 +5,7 @@
 //   sim.step(dt, time);                           moves all; every car thinks about eight times a second, those near the player more often
 //   sim.others = [{x, y, z, vx, vz, r, id, person, lets}]   round things that they must not touch: the player, trams and buses in pieces; lets: number of the car for which it waits, and which has to drive on
 import { colorAt, TURN, full } from './traffic_net.js';
-import { clamp } from '../core/math.js';
+import { clamp, hyp } from '../core/math.js';
 
 const THINK = 0.13;                                                // seconds between two thoughts of a car
 const PULL = 1.7, CALM = 2.1, HARD = 8;                            // m/s2: pulling away, braking in comfort, braking in an emergency
@@ -74,14 +74,14 @@ export class Sim {
 
   pose(c, dt) {
     const K = c.K, half = K.length / 2, A = this.A ??= [0, 0, 0, 0], B = this.B ??= [0, 0, 0, 0]; this.behind(c, half - K.front, A, c.hints[0]); this.behind(c, half + K.rear, B, c.hints[1]);
-    const dx = A[0] - B[0], dz = A[2] - B[2], l = Math.hypot(dx, dz) || 1, m = K.rear / (K.front + K.rear); c.ux = dx / l; c.uz = dz / l;
+    const dx = A[0] - B[0], dz = A[2] - B[2], l = hyp(dx, dz) || 1, m = K.rear / (K.front + K.rear); c.ux = dx / l; c.uz = dz / l;
     const yaw = Math.atan2(dx, dz), old = c.yaw; c.yaw = yaw;      // the nose of the models looks to +z
     c.x = B[0] + dx * m + c.uz * c.side; c.z = B[2] + dz * m - c.ux * c.side; c.y = B[1] + (A[1] - B[1]) * m; c.pitch = Math.atan2(A[1] - B[1], l); c.roll = Math.atan((A[3] + B[3]) / 2);
     if (!K.bike) c.dive += (clamp(c.a, -6, 3) * 0.0045 - c.dive) * (1 - Math.exp(-dt * 7));                                 // braking: the nose goes down
     if (K.bike) { c.crank = (c.crank + c.v * dt * 2.1) % (2 * Math.PI); c.side += (-(c.path.turn ? 0.9 : clamp(c.path.width / 2 - 0.35, 0.5, 1.5)) - c.side) * Math.min(1, c.v * dt * 0.25); c.dive = c.crank; }           // at the right-hand edge of the lane; the pedals follow the wheels
     else if (c.side || c.drift) {                                  // on his way into the lane beside: sideways at first slowly, then faster, then slowly again; the nose points a little that way
       const to = -Math.sign(c.side) * Math.min(Math.abs(c.side) * 1.1, ASIDE) * Math.min(1, c.v / 3); c.drift += (to - c.drift) * Math.min(1, dt * 3); const was = c.side; c.side += c.drift * dt; if (Math.abs(c.side) < 0.03 || c.side * was < 0) c.side = c.drift = 0;
-      if (c.v > 0.3) { const f = c.drift / c.v, ux = c.ux + c.uz * f, uz = c.uz - c.ux * f, q = Math.hypot(ux, uz); c.ux = ux / q; c.uz = uz / q; c.yaw = Math.atan2(c.ux, c.uz); }
+      if (c.v > 0.3) { const f = c.drift / c.v, ux = c.ux + c.uz * f, uz = c.uz - c.ux * f, q = hyp(ux, uz); c.ux = ux / q; c.uz = uz / q; c.yaw = Math.atan2(c.ux, c.uz); }
     }
     c.spin = (c.spin + c.v * dt / (K.r ?? 0.32)) % (2 * Math.PI);
     if (dt > 0 && c.v > 0.3 && !c.fresh) { let t = c.yaw - old; if (t > Math.PI) t -= 2 * Math.PI; if (t < -Math.PI) t += 2 * Math.PI; const want = clamp(Math.atan(t / (c.v * dt) * (K.front + K.rear)), -0.6, 0.6); c.steer += (want - c.steer) * (1 - Math.exp(-dt * 8)); }
@@ -130,11 +130,11 @@ export class Sim {
 
   // Into the lane beside him, if there is clearly more room.
   change(c, p) {
-    const lanes = this.net.lanes(p.block, p.against); if (lanes < 2 || c.K.bike || c.side || this.focus && Math.hypot(this.focus.x - c.x, this.focus.z - c.z) < SHY || c.s < CLEAR || p.len - c.s < ENOUGH) return;
+    const lanes = this.net.lanes(p.block, p.against); if (lanes < 2 || c.K.bike || c.side || this.focus && hyp(this.focus.x - c.x, this.focus.z - c.z) < SHY || c.s < CLEAR || p.len - c.s < ENOUGH) return;
     const room = (q, s) => { let ahead = q.len - s + 20, behind = 1e9, slow = 0; for (const o of this.cars) if (o.path === q && o !== c) { const d = o.s - s; if (d > 0) { if (d - o.K.length < ahead) { ahead = d - o.K.length; slow = c.v - o.v; } } else behind = Math.min(behind, -d - c.K.length - Math.max(0, o.v - c.v) * 2.5); } return [ahead, behind, slow]; };
     const [mine, , slow] = room(p, c.s); if (mine < 4 + Math.max(0, slow) * 2.2) return;                                         // too near to the one before me to get round him
     let best = null, most = mine + GAIN; for (const k of [p.k + 1, p.k - 1]) { if (k < 0 || k >= lanes) continue; const q = this.net.lane(p.block, p.against, k), s = c.s / p.len * q.len, [ahead, behind] = room(q, s); if (ahead > most && behind > 4) { best = [q, s]; most = ahead; } }
-    if (!best) return; const [q, s] = best, P = this.net.at(q, s, [0, 0, 0, 0]); for (const o of this.others) if (Math.hypot(o.x - P[0], o.z - P[2]) < c.K.length + o.r + 1 && Math.abs(o.y - P[1]) < 3) return;           // a bus or a tram is there
+    if (!best) return; const [q, s] = best, P = this.net.at(q, s, [0, 0, 0, 0]); for (const o of this.others) if (hyp(o.x - P[0], o.z - P[2]) < c.K.length + o.r + 1 && Math.abs(o.y - P[1]) < 3) return;           // a bus or a tram is there
     if (c.next) this.release(c); this.leave(p); this.enter(c, q); c.s = s; c.side = (p.k - q.k) * p.width; c.hints[0].i = c.hints[1].i = 0;
   }
 
@@ -149,7 +149,7 @@ export class Sim {
     const F = this.F; let best = 1e9;
     for (let k = 0; k < n; k++) {
       const f = F[k], q = F[Math.min(k + 1, n - 1)], dx = x - f[0], dz = z - f[2]; if (dx * dx + dz * dz > (r + PIECE) ** 2) continue;
-      let ux = q[0] - f[0], uz = q[2] - f[2], l = Math.hypot(ux, uz); if (l < 0.01) { if (n < 2) continue; const e = F[n - 2]; ux = f[0] - e[0]; uz = f[2] - e[2]; l = Math.hypot(ux, uz) || 1; } ux /= l; uz /= l;
+      let ux = q[0] - f[0], uz = q[2] - f[2], l = hyp(ux, uz); if (l < 0.01) { if (n < 2) continue; const e = F[n - 2]; ux = f[0] - e[0]; uz = f[2] - e[2]; l = hyp(ux, uz) || 1; } ux /= l; uz /= l;
       const along = dx * ux + dz * uz, across = Math.abs(dx * uz - dz * ux); if (across > r || along < (k ? -0.01 : 0) || along > PIECE + (k === n - 1 ? 4 : 0.01)) continue;
       best = Math.min(best, Math.max(0, k * PIECE + along - Math.sqrt(r * r - across * across))); if (best < 1e9) return best;
     }

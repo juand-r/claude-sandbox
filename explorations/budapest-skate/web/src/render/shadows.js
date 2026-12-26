@@ -2,7 +2,7 @@
 // The near maps are drawn every frame, the far ones only now and then, so the cost stays small.
 import { UNIT } from '../core/gl.js';
 import { CASCADES } from '../core/glsl.js';
-import { mul, translation, orthographic, viewRotation, cross, norm, dot, frustumPlanes, transform } from '../core/math.js';
+import { mul, translation, orthographic, viewRotation, cross, norm, dot, frustumPlanes, transform, hyp } from '../core/math.js';
 
 const FAR = [24, 90, 320, 1300];                                   // where each cascade ends, metres from the camera
 const EVERY = [1, 2, 6, 30];                                       // drawn anew every so many frames
@@ -54,9 +54,9 @@ export class Shadows {
     for (let i = 0; i < CASCADES; i++) {
       const near = i ? FAR[i - 1] * 0.85 : 0, far = FAR[i], c = this.casc[i];
       const t = Math.tan(cam.fov / 2), k = 1 + t * t * (1 + cam.aspect * cam.aspect);   // smallest sphere around this slice of the view
-      const mid = Math.min(far, (near + far) * 0.5 * k), radius = Math.max(Math.hypot(far - mid, far * Math.sqrt(k - 1)), Math.hypot(mid - near, near * Math.sqrt(k - 1)));
+      const mid = Math.min(far, (near + far) * 0.5 * k), radius = Math.max(hyp(far - mid, far * Math.sqrt(k - 1)), hyp(mid - near, near * Math.sqrt(k - 1)));
       const moved = c.sun ? 1 - dot(c.sun, sunDir) : 1, want = [0, 1, 2].map((a) => cam.pos[a] + cam.forward[a] * mid);
-      const off = Math.hypot(want[0] - c.center[0], want[1] - c.center[1], want[2] - c.center[2]);
+      const off = hyp(want[0] - c.center[0], want[1] - c.center[1], want[2] - c.center[2]);
       c.age++;
       const slack = i < 2 ? 0 : i === 2 ? 0.12 : 0.15;             // the far maps are drawn a little larger and followed late
       if (force || !(late && i >= 2) && (c.age >= EVERY[i] && (i < 2 || off > 0.5 * slack * radius || moved > 1e-7) || off > slack * radius && i >= 2)) {
@@ -76,7 +76,7 @@ export class Shadows {
       gl.polygonOffset(1.5, 2);
       drawCasters({ kind: 'shadow', cascade: i, vp: c.vp, origin: c.center, planes: frustumPlanes(c.vp, false), eye: cam.pos, reach: c.half });
     }
-    const m = this.cityMap, far = m.center && Math.hypot(cam.pos[0] - m.center[0], cam.pos[2] - m.center[2]) > CITY_HALF * 0.25;
+    const m = this.cityMap, far = m.center && hyp(cam.pos[0] - m.center[0], cam.pos[2] - m.center[2]) > CITY_HALF * 0.25;
     if (drawCity && (force || !m.center || far || 1 - dot(m.sun, sunDir) > 2e-6 && this.frame % 20 === 0 || this.cityDirty)) {
       m.center = [Math.round(cam.pos[0] / 500) * 500, 120, Math.round(cam.pos[2] / 500) * 500]; m.sun = [...sunDir];
       m.vp = this.lightMatrix(b, CITY_HALF, CITY_HALF * 1.2);

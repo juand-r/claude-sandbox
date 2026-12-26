@@ -5,7 +5,8 @@
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { load } from '../core/container.js';
 import { getFile } from '../core/net.js';
-import { boxVisible } from '../core/math.js';
+import { hyp } from '../core/math.js';
+import { seen } from '../render/hidden.js';
 import { WATER } from '../render/water.js';
 import { DATA } from './city.js';
 import { Compressor, UNSHORE } from '../core/compress.js';
@@ -218,7 +219,7 @@ export class Far {
     const { gpu } = this.g, gl = gpu.gl, m = this.meta, v = new Float32Array(n * n * 6), ix = [], half = (n - 1) / 2 * step, at = (i, j) => h[Math.min(n - 1, Math.max(0, j)) * n + Math.min(n - 1, Math.max(0, i))] * 0.1;
     const x0 = m.origin[0], x1 = x0 + (m.nx - 1) * m.step, z1 = -m.origin[1], z0 = z1 - (m.ny - 1) * m.step, X = (i) => -half + i * step, Z = (j) => half - j * step;
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const x = X(i), z = Z(j), inside = x > x0 && x < x1 && z > z0 && z < z1; let nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j + 1) - at(i, j - 1); const l = Math.hypot(nx, 2 * step, nz);
+      const x = X(i), z = Z(j), inside = x > x0 && x < x1 && z > z0 && z < z1; let nx = at(i - 1, j) - at(i + 1, j), nz = at(i, j + 1) - at(i, j - 1); const l = hyp(nx, 2 * step, nz);
       v.set([x, at(i, j) - (inside ? 25 : 0), z, nx / l, 2 * step / l, nz / l], (j * n + i) * 6);                       // the rim lies under the terrain grid
     }
     const parts = (every) => {                                     // squares of `every` steps, in blocks -> [{first, count, box}]
@@ -250,7 +251,7 @@ export class Far {
     this.sharpKeys ??= new Set(g.city.index.regions.map((r) => r.rx + ',' + r.rn));
     const p = g.cam.pos; let near = null, best = 1e9;
     for (const q of this.patches) {
-      q.dist = Math.hypot(Math.max(0, Math.abs(p[0] - q.x) - REGION / 2), Math.max(0, Math.abs(p[2] - q.z) - REGION / 2));
+      q.dist = hyp(Math.max(0, Math.abs(p[0] - q.x) - REGION / 2), Math.max(0, Math.abs(p[2] - q.z) - REGION / 2));
       if (!this.sharpKeys.has(q.key)) continue;
       const have = this.layerOf.get(q.key);
       if (have !== undefined && q.dist > SHARP * 1.25) { this.layerOf.delete(q.key); if (have >= 0) this.free.push(have); }
@@ -279,7 +280,7 @@ export class Far {
   draw(g, view) {
     const shadow = view.kind === 'shadow', probe = view.kind === 'probe'; if (shadow && view.cascade < BOXES_FROM) return;
     const { gpu } = g, gl = gpu.gl, o = view.origin, m = this.meta, which = shadow ? 'depth' : 'full', e = view.eye;
-    const inside = (b) => boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]) && !view.hidden?.(...b);
+    const inside = (b) => seen(view, b);
     const shown = this.patches.filter((q) => (shadow || !this.detailed(q.key)) && inside(q.box));                      // the coarse shadow maps have no other houses
     // buildings
     const first = [], count = []; let total = 0;

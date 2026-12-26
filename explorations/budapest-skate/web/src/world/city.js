@@ -1,7 +1,8 @@
 // The detailed city: loads regions of 1024 m around the camera, keeps them on the graphics chip and draws their visible tiles.
 import { UNIT } from '../core/gl.js';
 import { getFile } from '../core/net.js';
-import { boxVisible } from '../core/math.js';
+import { hyp } from '../core/math.js';
+import { seen } from '../render/hidden.js';
 import * as S from './shaders.js';
 import * as L from './ground.js';
 import * as F from './facade/glsl.js';
@@ -55,7 +56,7 @@ export class City {
   // ---- loading ----
   distance(x, pos) {                                               // from the camera to the square of a region, seen from above
     const cx = (x.rx + 0.5) * REGION, cz = -(x.rn + 0.5) * REGION, h = REGION / 2;
-    return Math.hypot(Math.max(0, Math.abs(pos[0] - cx) - h), Math.max(0, Math.abs(pos[2] - cz) - h));
+    return hyp(Math.max(0, Math.abs(pos[0] - cx) - h), Math.max(0, Math.abs(pos[2] - cz) - h));
   }
 
   update() {
@@ -134,8 +135,8 @@ export class City {
     for (let t = 0; t < 16; t++) {
       const b = r.box[t];
       if (b[1] > b[4]) continue;
-      if (view.kind === 'probe' && Math.hypot(Math.max(b[0] - o[0], 0, o[0] - b[3]), Math.max(b[2] - o[2], 0, o[2] - b[5])) > view.reach) continue;
-      if (boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]) && !view.hidden?.(...b)) bits |= 1 << t;
+      if (view.kind === 'probe' && hyp(Math.max(b[0] - o[0], 0, o[0] - b[3]), Math.max(b[2] - o[2], 0, o[2] - b[5])) > view.reach) continue;
+      if (seen(view, b)) bits |= 1 << t;
     }
     return bits;
   }

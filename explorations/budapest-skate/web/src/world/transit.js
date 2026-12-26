@@ -16,6 +16,7 @@ import { VEER, Vehicle, Way } from './transit_run.js';
 import { Fleet } from './transit_draw.js';
 import { Signs } from './transit_signs.js';
 import { StopLines, redLight } from './transit_road.js';
+import { hyp } from '../core/math.js';
 
 const REACH = { low: 800, medium: 1200, high: 1500, ultra: 1500 }, KEEP = 150, ASK = 1.0, MOVED = 60;            // metres from the camera by tier, and how much farther they are kept; seconds and metres between two questions to the worker
 const DAY = 86400, DRIFT = 2700, JUMP = 90;                        // seconds: so far the clock may run away from the hour of the game when that is sped up; so much the hour must change at once to count as turned
@@ -46,7 +47,7 @@ function passing(o, n, room) {
   let most = -Infinity, least = Infinity, end = 0;
   for (const b of o.bodies) for (const e of [b.head, b.tail]) {
     let k = 0, near = Infinity; for (let i = 0; i < n - 1; i++) { const d = (e[0] - WAY[i][0]) ** 2 + (e[2] - WAY[i][2]) ** 2; if (d < near) { near = d; k = i; } }
-    const p = WAY[k], q = WAY[k + 1], ux = q[0] - p[0], uz = q[2] - p[2], left = ((e[0] - p[0]) * uz - (e[2] - p[2]) * ux) / (Math.hypot(ux, uz) || 1); most = Math.max(most, left); least = Math.min(least, left); end = Math.max(end, (k + 1) * EACH);
+    const p = WAY[k], q = WAY[k + 1], ux = q[0] - p[0], uz = q[2] - p[2], left = ((e[0] - p[0]) * uz - (e[2] - p[2]) * ux) / (hyp(ux, uz) || 1); most = Math.max(most, left); least = Math.min(least, left); end = Math.max(end, (k + 1) * EACH);
   }
   const a = Math.max(0, most + room), b = Math.min(0, least - room); return -b < MOST_RIGHT && -b < a ? { wide: b, end } : a < MOST_LEFT ? { wide: a, end } : null;
 }
@@ -104,9 +105,9 @@ export class Transit {
     const t0 = performance.now();
     this.time(g, dt); while (this.arrived.length && this.answer(this.arrived[0])) this.arrived.shift();
     const p = g.cam.pos; this.wait -= dt;
-    if (!this.asked && (!this.answered || this.wait <= 0 || Math.hypot(p[0] - this.answered.x, p[2] - this.answered.z) > MOVED)) this.ask(p);
+    if (!this.asked && (!this.answered || this.wait <= 0 || hyp(p[0] - this.answered.x, p[2] - this.answered.z) > MOVED)) this.ask(p);
     this.move(g, dt); this.meet(g, dt); this.sound(g); this.fleet.fill(this.list, g); this.signs.fill(this.list, this, g); this.shine(g);
-    this.done = !this.turning && !!this.answered && Math.abs(apart(this.answered.clock, this.clock)) < 5 && Math.hypot(p[0] - this.answered.x, p[2] - this.answered.z) < MOVED * 2 && this.fleet.done && this.signs.done;
+    this.done = !this.turning && !!this.answered && Math.abs(apart(this.answered.clock, this.clock)) < 5 && hyp(p[0] - this.answered.x, p[2] - this.answered.z) < MOVED * 2 && this.fleet.done && this.signs.done;
     this.cost = performance.now() - t0;
   }
 
@@ -172,7 +173,7 @@ export class Transit {
   // What stands in the way: the player for every vehicle near him, red lights, and what drives ahead, for a few vehicles in each frame.
   meet(g, dt) {
     const { list } = this, p = g.mode === 'title' ? null : g.player?.pos ?? (g.explore && !g.explore.flying ? g.cam.pos : null), feet = p && !g.player ? [p[0], p[1] - 1.7, p[2]] : p, c = g.cam.pos, net = g.traffic?.net; this.turn = (this.turn + 1) % EVERY;
-    if (net && (!this.scanned || Math.hypot(c[0] - this.scanned.x, c[2] - this.scanned.z) > 100)) { const s = this.stops ??= new StopLines(net); s.around(c[0], c[2], CARS + 250); this.scanned = { x: c[0], z: c[2] }; }
+    if (net && (!this.scanned || hyp(c[0] - this.scanned.x, c[2] - this.scanned.z) > 100)) { const s = this.stops ??= new StopLines(net); s.around(c[0], c[2], CARS + 250); this.scanned = { x: c[0], z: c[2] }; }
     this.stops?.work(4);
     for (let i = 0; i < list.length; i++) {
       const v = list[i], near = v.dist < CARS; if (i % EVERY === this.turn) v.others = this.ahead(v, near ? g.traffic?.cars : null);
@@ -249,7 +250,7 @@ export class Transit {
     const p = g.player?.pos ?? g.cam.pos;
     for (let k = 0; k < v.bodies.length; k++) {
       const b = v.bodies[k], x = (b.head[0] + b.tail[0]) / 2, z = (b.head[2] + b.tail[2]) / 2;
-      if (b.hidden || Math.hypot(x - p[0], z - p[2]) > SOLID) { this.unsolid(b); continue; }
+      if (b.hidden || hyp(x - p[0], z - p[2]) > SOLID) { this.unsolid(b); continue; }
       const h = b.look.roof / 2, q = b.quat, cx = x + 2 * (q[0] * q[1] - q[2] * q[3]) * h, cy = (b.head[1] + b.tail[1]) / 2 + (1 - 2 * (q[0] * q[0] + q[2] * q[2])) * h, cz = z + 2 * (q[1] * q[2] + q[0] * q[3]) * h, m = b.box ?? this.box(v, k, [cx, cy, cz]);
       const was = b.wasBox ??= { center: [0, 0, 0], quat: [0, 0, 0, 1] }; m.was = v.leapt ? null : was;       // a tram that has turned round: its boxes change places, and nobody on a roof is taken to the other end
       for (let c = 0; c < 3; c++) { was.center[c] = m.center[c]; m.velocity[c] = b.dir[c] * v.speed * (v.backwards ? -1 : 1); } for (let c = 0; c < 4; c++) { was.quat[c] = m.quat[c]; m.quat[c] = q[c]; }

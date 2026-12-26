@@ -9,7 +9,7 @@
 // from the positions.  Speeds in m/s.
 import { Knob, Spot, lufs } from './mixer.js';
 import { clamp, lerp, dB } from './dsp.js';
-import { smooth } from '../core/math.js';
+import { smooth, hyp } from '../core/math.js';
 
 const VOICES = 6, REACH = 320, up = (v, v0, slope) => slope * Math.log10(Math.max(v, 0.3) / v0);
 const TRAM_SIGNALS = { doors: ['tram_doors', -22], gong: ['tram_gong', -17], brake: ['air_brake', -23] };
@@ -51,7 +51,7 @@ class Source {
     if (s / dt > 70) { this.curve = 0; return; }                  // it was put somewhere else
     const k = 1 - Math.exp(-dt * 6), before = this.speed; for (let i = 0; i < 3; i++) this.vel[i] += (d[i] / dt - this.vel[i]) * k;
     this.speed += ((this.given ?? Math.hypot(...this.vel)) - this.speed) * k; this.pull += (clamp((this.speed - before) / dt / 1.1, 0, 1) - this.pull) * (1 - Math.exp(-dt * 2));
-    const v = Math.hypot(this.vel[0], this.vel[2]); if (v < 0.5) { this.curve *= 1 - k; return; }
+    const v = hyp(this.vel[0], this.vel[2]); if (v < 0.5) { this.curve *= 1 - k; return; }
     const a = Math.atan2(this.vel[0], -this.vel[2]); if (this.way !== null) { let t = a - this.way; if (t > Math.PI) t -= 2 * Math.PI; if (t < -Math.PI) t += 2 * Math.PI; this.curve += (Math.min(0.1, Math.abs(t) / dt / v) - this.curve) * (1 - Math.exp(-dt * 2.5)); } this.way = a;
   }
 }
@@ -72,7 +72,7 @@ export class Fleet {
   rest() { for (const s of this.list) if (s.voice) this.hush(s); this.wait = 0; }
 
   choose(ear) {
-    const worth = (s) => { const d = Math.hypot(s.pos[0] - ear.pos[0], s.pos[1] - ear.pos[1], s.pos[2] - ear.pos[2]); s.d = d; return s.K.at - 20 * Math.log10(Math.max(d, s.K.ref) / s.K.ref) + (s.voice ? 3 : 0) + (s.speed < 0.3 ? -5 : 0); };
+    const worth = (s) => { const d = hyp(s.pos[0] - ear.pos[0], s.pos[1] - ear.pos[1], s.pos[2] - ear.pos[2]); s.d = d; return s.K.at - 20 * Math.log10(Math.max(d, s.K.ref) / s.K.ref) + (s.voice ? 3 : 0) + (s.speed < 0.3 ? -5 : 0); };
     const all = [...this.list].filter((s) => s.pos).map((s) => [worth(s), s]).filter(([, s]) => s.d < REACH * (s.voice ? 1.1 : 1)).sort((a, b) => b[0] - a[0]).slice(0, VOICES).map(([, s]) => s);
     for (const s of this.list) if (s.voice && !all.includes(s)) this.hush(s);
     for (const s of all) if (!s.voice) this.wake(s);

@@ -5,7 +5,7 @@
 //   l.pos = ...; l.on = true / false;    g.lights.remove(l);
 // Only the nearest MAX are drawn, and only when it is dark enough for them to be seen.
 import { COMMON, GBUFFER_IN } from '../core/glsl.js';
-import { boxVisible } from '../core/math.js';
+import { boxVisible, hyp } from '../core/math.js';
 
 const MAX = 48, FLOATS = 12, FAR = 220;
 
@@ -47,7 +47,7 @@ export class Lights {
     const { g } = this, { gpu } = g, gl = gpu.gl, o = g.cam.pos, v = r.view, near = this.near; near.length = 0;
     if (g.sky.exposure < 60) return;                 // in daylight nobody sees a headlight on the street
     for (const l of this.list) {
-      if (!l.on) continue; const x = l.pos[0] - o[0], y = l.pos[1] - o[1], z = l.pos[2] - o[2], R = l.reach; l.d = Math.hypot(x, y, z);
+      if (!l.on) continue; const x = l.pos[0] - o[0], y = l.pos[1] - o[1], z = l.pos[2] - o[2], R = l.reach; l.d = hyp(x, y, z);
       if (l.d < FAR + R && boxVisible(v.planes, x - R, y - R, z - R, x + R, y + R, z + R)) near.push(l);
     }
     if (!near.length) return;

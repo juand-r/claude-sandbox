@@ -13,6 +13,7 @@ import { DEPTH_FS } from './shaders.js';
 import { Compressor } from '../core/compress.js';
 import { COLUMNS, DARK, FORM, HANGING, Letters, lettering } from './names_text.js';
 import { BODY_FS, BODY_VS, EDGE, FADE, GLOW_FS, GLOW_VS, LETTER_FS, LETTER_SHADOW_FS, LETTER_VS, LIT, SHEET_FS, SIGN_ROW, SIGN_TEXELS } from './names_shaders.js';
+import { hyp } from '../core/math.js';
 
 const CELL = 64, HALF = 512;                                         // metres
 const MOVE = 6;                                                      // the lists are made anew after so many metres
@@ -109,14 +110,14 @@ export class Names {
 
   update(g) {
     const p = g.cam.pos;
-    if (!this.dirty && this.at && Math.hypot(p[0] - this.at[0], p[2] - this.at[2]) < MOVE) return;
+    if (!this.dirty && this.at && hyp(p[0] - this.at[0], p[2] - this.at[2]) < MOVE) return;
     if (!this.regions.size) { this.done = true; this.signs = this.letters = 0; return; }
     const todo = [], end = g.tool ? Infinity : performance.now() + MS; let left = false;
     for (const R of this.regions.values()) {
       while (R.next < R.nm.length && performance.now() < end) this.sort(R);
       if (R.next < R.nm.length) { left = true; continue; }
       for (const c of R.cells.values()) {
-        const d = Math.max(0, Math.hypot(c.x - p[0], c.z - p[2]) - CELL * 0.71); for (const q of c.parts) if (d < CLASS[q.k].reach * this.reach) todo.push([d + q.k * 40, R, c, q]);
+        const d = Math.max(0, hyp(c.x - p[0], c.z - p[2]) - CELL * 0.71); for (const q of c.parts) if (d < CLASS[q.k].reach * this.reach) todo.push([d + q.k * 40, R, c, q]);
       }
     }
     todo.sort((a, b) => a[0] - b[0]);
@@ -129,7 +130,7 @@ export class Names {
     for (const [, R, c, q] of todo) {
       const a = q.made; if (!a) continue; if (n + a.n > MAX_SIGNS || m + a.G.length / 4 > MAX_LETTERS) break;       // the nearest come first
       S.set(a.S, n * FLOATS); for (let i = 0, s = n * FLOATS; i < a.n; i++, s += FLOATS) { S[s] += R.cx - ox; S[s + 2] += R.cz - oz; }
-      if (Math.hypot(c.x - g.cam.pos[0], c.z - g.cam.pos[2]) - CELL * 0.71 - MOVE < FADE[1]) { G.set(a.G, m * 4); for (let i = m * 4 + 3, e = m * 4 + a.G.length; i < e; i += 4) G[i] += n; m += a.G.length / 4; }
+      if (hyp(c.x - g.cam.pos[0], c.z - g.cam.pos[2]) - CELL * 0.71 - MOVE < FADE[1]) { G.set(a.G, m * 4); for (let i = m * 4 + 3, e = m * 4 + a.G.length; i < e; i += 4) G[i] += n; m += a.G.length / 4; }
       n += a.n;
     }
     if (n) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.table.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SIGN_ROW, Math.ceil(n * SIGN_TEXELS / SIGN_ROW), gl.RGBA, gl.FLOAT, S); }

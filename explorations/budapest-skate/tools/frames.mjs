@@ -1,5 +1,5 @@
 // Work of the main thread while one moves through the city: time of each frame and of each part, memory thrown away, long frames, what the regions cost.
-//   node tools/frames.mjs [--from 1090,-420] [--to 2090,-1100] [--speed 100] [--height 60] [--seconds 20] [--tier high] [--size 320x180] [--functions 25] [--garbage 25] [--drawn]
+//   node tools/frames.mjs [--from 1090,-420] [--to 2090,-1100] [--speed 100] [--height 60] [--seconds 20] [--tier high] [--size 320x180] [--functions 25] [--garbage 25] [--inside transit,people] [--drawn]
 // The real page in even steps of 1/60 s.  All lists are made and all calls of WebGL happen, except the draws themselves, which do nothing (--drawn: they do): the software renderer would need
 // seconds for each frame.  Nothing is hidden behind anything then, so the lists are as long as they can be.
 // A frame never starts less than 1/60 s after the one before, so that the workers and the files have the time they would have.  Other programs disturb the times: look at the middle, and at what comes again.
@@ -8,15 +8,16 @@ import { serve } from './serve.mjs';
 import { slot, args, heldMouse } from './shot.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright'), a = args(process.argv.slice(2)), pair = (s) => s.split(',').map(Number), [width, height] = (a.size ?? '320x180').split('x').map(Number);
-const plan = { from: pair(a.from ?? '1090,-420'), to: pair(a.to ?? '2090,-1100'), speed: +(a.speed ?? 100), height: +(a.height ?? 60), frames: Math.round(60 * (a.seconds ?? 20)), drawn: !!a.drawn };
+const plan = { from: pair(a.from ?? '1090,-420'), to: pair(a.to ?? '2090,-1100'), speed: +(a.speed ?? 100), height: +(a.height ?? 60), frames: Math.round(60 * (a.seconds ?? 20)), drawn: !!a.drawn, inside: a.inside?.split(',') ?? [] };
 const release = await slot(), { server, port } = await serve(), browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog', '--enable-precise-memory-info'] });
 
-async function ride({ from, to, speed, height, frames, drawn }) {
+async function ride({ from, to, speed, height, frames, drawn, inside }) {
   const G = window.game, gl = G.gpu.gl, dt = 1 / 60, way = Math.hypot(to[0] - from[0], to[1] - from[1]), dir = [(to[0] - from[0]) / way, (to[1] - from[1]) / way], parts = new Map(), px = new Uint8Array(4), all = [], long = [];
   if (!drawn) for (const o of [gl, G.gpu.ext.multi, ...Object.values(G.gpu.ext)]) for (const k in o) if (/^(multiD|d)raw(Arrays|Elements|Range)/.test(k)) o[k] = () => {};
   let now = null, bytes = 0, files = 0; const wait = (ms) => new Promise((ok) => setTimeout(ok, ms)), ground = (x, z) => { for (const f of G.features) { const h = f.heightAt?.(x, z); if (h !== undefined) return h; } return 110; };
   const watch = (name, f, key) => { const fn = f[key]; if (!fn) return; f[key] = function (...x) { const t = performance.now(), r = fn.apply(this, x), d = performance.now() - t; now.set(name, (now.get(name) ?? 0) + d); return r; }; };
   for (const f of G.features) { watch(f.name + '.update', f, 'update'); watch(f.name + '.draw', f, 'draw'); } watch('renderer (with all draws)', G.renderer, 'frame');
+  for (const f of G.features.filter((f) => inside.includes(f.name))) for (const k of Object.getOwnPropertyNames(Object.getPrototypeOf(f))) if (!['constructor', 'update', 'draw'].includes(k) && typeof f[k] === 'function') watch(`${f.name}: ${k}`, f, k);      // --inside: the methods of these parts, one by one
   G.explore.update = () => {}; const seen = new PerformanceObserver((l) => { for (const e of l.getEntries()) { bytes += e.encodedBodySize; files++; } }); seen.observe({ type: 'resource' });
   let s = 0, turn = 1; const place = () => { s += speed * dt * turn; if (s > way || s < 0) turn = -turn; const x = from[0] + dir[0] * s, z = from[1] + dir[1] * s; G.cam.pos = [x, ground(x, z) + height, z]; G.cam.yaw = Math.atan2(dir[0] * turn, -dir[1] * turn); G.cam.pitch = height > 20 ? -0.25 : 0; };
   now = new Map(); for (let i = 0; i < 90; i++) { place(); s = 0; G.frame(dt); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); await wait(5); }               // the first frames start all programs

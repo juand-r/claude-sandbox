@@ -1,8 +1,12 @@
 // Keeps the collision world filled around the camera: city tiles within REACH metres, and whatever other parts add (landmarks, props).
 import { Chunk, CollisionWorld, SURF } from './collide.js';
+import { hyp } from '../core/math.js';
 
 const REACH = 180, DROP = 260, REGION = 1024, TILE = 256;
 const MS = 1.2;                                                    // time in one frame for the next tile, as long as he does not stand on it
+
+// The names of the 16 tiles of a region in the collision world, made once: 400 new texts in each frame are a lot of garbage.
+export const tileNames = (r, key) => (r.tileNames ??= Array.from({ length: 16 }, (_, t) => key + '/' + t));
 
 export class Solid {
   name = 'solid';
@@ -13,10 +17,10 @@ export class Solid {
   update(g) {
     const p = g.player?.pos ?? g.cam.pos; let todo = null, best = 1e9;
     for (const [key, r] of g.city.regions) {
-      if (r.state !== 'ready') continue;
+      if (r.state !== 'ready') continue; const names = tileNames(r, key);
       for (let t = 0; t < 16; t++) {
-        const x0 = r.center[0] - REGION / 2 + (t % 4) * TILE, z1 = r.center[1] + REGION / 2 - Math.floor(t / 4) * TILE, k = key + '/' + t;
-        const d = Math.hypot(Math.max(x0 - p[0], 0, p[0] - x0 - TILE), Math.max(z1 - TILE - p[2], 0, p[2] - z1)), have = this.world.has(k);
+        const x0 = r.center[0] - REGION / 2 + (t % 4) * TILE, z1 = r.center[1] + REGION / 2 - Math.floor(t / 4) * TILE, k = names[t];
+        const d = hyp(Math.max(x0 - p[0], 0, p[0] - x0 - TILE), Math.max(z1 - TILE - p[2], 0, p[2] - z1)), have = this.world.has(k);
         if (have && d > DROP) this.world.remove(k);
         if (!have && d < REACH && d < best) { best = d; todo = [r, t, k]; }
       }
