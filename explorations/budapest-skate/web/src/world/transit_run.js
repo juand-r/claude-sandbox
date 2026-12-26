@@ -79,6 +79,9 @@ export class Vehicle {
   get rear() { return this.backwards ? this.bodies[0].head : this.bodies[this.bodies.length - 1].tail; }
   heading(out) { const d = (this.backwards ? this.bodies[this.bodies.length - 1] : this.bodies[0]).dir, s = this.backwards ? -1 : 1; out[0] = s * d[0]; out[1] = s * d[1]; out[2] = s * d[2]; return out; }
 
+  // Does it stand at a terminus and leave with its rear in front?
+  turnsRound() { const [a, b] = this.legs; return !!b && this.stop === a.x.length - 1 && ((a.flags ^ b.flags) & BACKWARDS) !== 0; }
+
   // Metres to the next stop, Infinity at a stop or where the line leaves the drawn area.
   get toStop() { const l = this.leg, k = l.at + 1; return this.stop >= 0 || k >= l.x.length ? Infinity : l.x[k] - this.front; }
 

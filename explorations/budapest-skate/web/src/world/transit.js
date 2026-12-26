@@ -30,13 +30,14 @@ const SHORT = 48;                                                  // metres: so
 const ROOM = 5;                                                    // metres behind a bus that rests, so that one can drive out
 const REST = 25;                                                   // seconds: a bus that stands at least so long is passed
 const LIGHTS = new Set(['tram', 'bus', 'trolley']);
+const RAIL = new Set(['tram', 'hev', 'cog', 'children']), POINTS = 4, SOON = 8, FIRST = 90, HIS = 130;         // who meets others on points, crossings and single tracks; metres that stay free before them; a tram that leaves its stop within so many seconds, or the terminus within so many, claims so many metres of its way
 const BEAMS = 6, BEAM = { reach: 42, cone: 27, even: 12, lumen: 24000, high: 1.2, down: 0.03 };      // headlights that light the road, computed: about 40 lux at 5 m and 14 at 12 m
 const SOUND = { tram: 'tram', trolley: 'trolley', bus: 'bus', hev: 'hev', cog: 'train', children: 'train', funicular: 'funicular' };
 
 const wrap = (t) => ((t % DAY) + DAY) % DAY, apart = (a, b) => { const d = wrap(a - b); return d > DAY / 2 ? d - DAY : d; };
 
 const EACH = 1.5, TRACK = Math.ceil(SIGHT / EACH);                 // metres between the points of the way that are compared with others
-const H = [0, 0, 0], O = [0, 0, 0], GOAL = [0, 0, 0], WAY = Array.from({ length: TRACK }, () => [0, 0, 0]);
+const points = () => Array.from({ length: TRACK }, () => [0, 0, 0]), H = [0, 0, 0], O = [0, 0, 0], GOAL = [0, 0, 0], SPOT = [0, 0, 0], WAY = points(), OTHER = points(), COARSE = HIS / TRACK;
 
 // Do two vehicles stand in each other?  Their bodies as rectangles on the ground.
 const close = (a, b, r) => Math.abs(a.lead[0] - b.lead[0]) < r && Math.abs(a.lead[2] - b.lead[2]) < r;
@@ -48,6 +49,23 @@ function passing(o, n, room) {
     const p = WAY[k], q = WAY[k + 1], ux = q[0] - p[0], uz = q[2] - p[2], left = ((e[0] - p[0]) * uz - (e[2] - p[2]) * ux) / (Math.hypot(ux, uz) || 1); most = Math.max(most, left); least = Math.min(least, left); end = Math.max(end, (k + 1) * EACH);
   }
   const a = Math.max(0, most + room), b = Math.min(0, least - room); return -b < MOST_RIGHT && -b < a ? { wide: b, end } : a < MOST_LEFT ? { wide: a, end } : null;
+}
+
+// Puts the points of a way from a distance on into a list; returns how many.
+function along(way, from, long, list, i = 0, step = EACH) { i = way.seek(from, i); let n = 0; for (; n < TRACK && n * step < long; n++) i = way.at(from + n * step, i, list[n]); return n; }
+
+// Two trams whose ways meet on points, on a crossing or on a single track: one waits before the place, and the other one goes first, who is on it already or nearer to it.
+// -> metres of free way for v, Infinity when it goes first or their ways do not meet.  WAY: the first n points of its way; turns: o stands at a terminus and leaves the other way.
+function meeting(v, o, n, turns) {
+  const r2 = ((v.type.width + o.type.width) / 2) ** 2, meets = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2 < r2 && Math.abs(a[1] - b[1]) < 2.4; let mine = Infinity, his = Infinity, on = false;
+  for (const b of o.bodies) for (let k = 0, m = Math.ceil(b.length / 2); k <= m; k++) { const t = k / m; for (let c = 0; c < 3; c++) SPOT[c] = b.tail[c] + (b.head[c] - b.tail[c]) * t; for (let i = 0; i < n; i++) if (meets(SPOT, WAY[i])) { on = true; if (i < mine) mine = i; break; } }
+  if (o.stop < 0 || o.remains < (o.stop ? SOON : FIRST) || turns) {
+    const leg = turns ? o.legs[1] : o.leg, m = along(leg.way, turns ? leg.x[0] : o.front, HIS, OTHER, 0, COARSE);
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) if (meets(OTHER[j], WAY[i])) { if (j < his) his = j; if (i < mine) mine = i; break; }
+  }
+  if (mine < 1 || mine === Infinity) return Infinity;              // I am on it already
+  his *= COARSE; mine *= EACH;
+  return on || his < mine || his === mine && o.chain < v.chain ? Math.max(0, mine - POINTS) : Infinity;
 }
 
 export function touch(a, b, room = 0) {                               // room: metres that a needs before and behind it
@@ -175,16 +193,22 @@ export class Transit {
   // Free way behind another vehicle, or a car, that goes the same way.  Who crosses the way has to wait himself.
   ahead(v, cars) {
     let free = Infinity, n = -1; v.before = null; if (v.stop >= 0) return free;
-    const f = v.lead, h = v.heading(H), look = Math.min(SIGHT, (v.pass ? 40 : 14) + v.speed * v.speed / 2.4), far = (x, z, more) => Math.abs(x - f[0]) > look + more || Math.abs(z - f[2]) > look + more;
+    const f = v.lead, h = v.heading(H), rail = RAIL.has(v.type.mode), look = Math.min(SIGHT, (v.pass ? 40 : 14) + v.speed * v.speed / 2.4), far = (x, z, more) => Math.abs(x - f[0]) > look + more || Math.abs(z - f[2]) > look + more;
     // is a round thing on my way?  The way itself is worked out only when somebody is there
+    const fill = (had) => (had < 0 ? along(v.leg.way, v.front, rail ? SIGHT : look, WAY, v.bodies[0].i) : had);
     const test = (x, y, z, r, gap) => {
-      if (n < 0) { const { way } = v.leg; let i = way.seek(v.front, v.bodies[0].i); for (n = 0; n < TRACK && n * EACH < look; n++) i = way.at(v.front + n * EACH, i, WAY[n]); }
-      for (let k = 0; k < n && k * EACH - gap < free; k++) { const p = WAY[k], dx = x - p[0], dz = z - p[2]; if (dx * dx + dz * dz < r * r && Math.abs(y - p[1]) < 2.4) { free = Math.max(0, k * EACH - gap); return true; } }
+      n = fill(n);
+      for (let k = 0; k < n && k * EACH < look && k * EACH - gap < free; k++) { const p = WAY[k], dx = x - p[0], dz = z - p[2]; if (dx * dx + dz * dz < r * r && Math.abs(y - p[1]) < 2.4) { free = Math.max(0, k * EACH - gap); return true; } }
       return false;
     };
     if (v.pass && v.front - v.type.length > v.pass.to + VEER) v.pass = null; const road = v.type.mode === 'bus' || v.type.mode === 'trolley', to = v.toStop; let S = null; if (to < SHORT * 2) { v.leg.way.at(v.front + to, v.bodies[0].i, GOAL); S = GOAL; }
     for (const o of this.list) {
-      if (o === v || !o.leg) continue; const e = o.lead, long = o.type.length; if (far(e[0], e[2], long)) continue; const [ux, , uz] = o.heading(O); if (ux * h[0] + uz * h[2] < 0.4 || (e[0] - f[0]) * h[0] + (e[2] - f[2]) * h[2] <= 0) continue;
+      if (o === v || !o.leg) continue; const e = o.lead, long = o.type.length, both = rail && RAIL.has(o.type.mode); if (far(e[0], e[2], both ? SIGHT + long - look : long)) continue; const [ux, , uz] = o.heading(O);
+      if (both) {
+        const turns = o.turnsRound(); if (turns || ux * h[0] + uz * h[2] < 0.4) { n = fill(n); const d = meeting(v, o, n, turns); if (d < free) { free = d; v.before = null; } if (turns && d < Infinity) continue; }
+        if (far(e[0], e[2], long)) continue;
+      }
+      if (ux * h[0] + uz * h[2] < 0.4 || (e[0] - f[0]) * h[0] + (e[2] - f[2]) * h[2] <= 0) continue;
       if (S && o.stop >= 0) {                                      // at the stop where I want to stop as well: I stand behind it, even if my way there runs beside it at first
         const x = S[0] - e[0], z = S[2] - e[2], on = x * ux + z * uz; if (on > -4 && on < SHORT && Math.abs(x * uz - z * ux) < 3 && Math.abs(S[1] - e[1]) < 2.4) { const d = Math.max(0, to - Math.max(on, 0) - long - (o.remains >= REST ? ROOM : GAP)); if (d < free) { free = d; v.before = o; } continue; }
       }

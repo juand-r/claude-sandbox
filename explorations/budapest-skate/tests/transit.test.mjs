@@ -112,6 +112,14 @@ test('vehicles stand behind each other at stops, not in each other', () => {
   }
 });
 
+test('trams wait for each other before the points of a terminus and before a single track', () => {
+  for (const [x, z, hour] of [[-1236, -1077, 8], [526, 2365, 17]]) {                                                                 // Szell Kalman ter, Moricz Zsigmond korter
+    const t = town(x, z, hour); let bad = 0, seconds = 0, n = 0;
+    t.run(300, () => { if (n++ % 15 || n < 60 * 15) return; seconds++; const l = t.tr.list.filter((v) => v.leg && v.type.mode === 'tram' && v.dist < 350); for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const p = l[i].heading([0, 0, 0]), q = l[j].heading([0, 0, 0]); if (p[0] * q[0] + p[2] * q[2] < 0 && touch(l[i], l[j])) bad++; } });
+    assert.ok(bad <= 2, `${bad} times in ${seconds} s two trams drive against and through each other near ${x}, ${z}`);          // 27 and 32 in 240 s without the rule
+  }
+});
+
 test('nobody drives over a stop line at red', () => {
   for (const [x, z, hour] of PLACES) {
     const t = town(x, z, hour), lines = new StopLines(t.net), last = new Map(); lines.around(x, z, 800); lines.work(); let passed = 0, red = 0;
