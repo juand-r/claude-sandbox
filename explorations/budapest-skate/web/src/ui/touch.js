@@ -2,10 +2,10 @@
 // Trick, Grab and Slide also read a short swipe: its direction chooses the trick, as the stick does on a gamepad.
 import { h, flag, hide } from './dom.js';
 import { TOUCH } from './keys.js';
-import { clamp } from '../core/math.js';
 
 const LEFT = 0.42;                                                 // share of the width that belongs to the stick
 const RIM = 3.2;                                                   // letters (rem) from the middle of the stick to its rim; the stick follows a thumb that goes farther
+const INSET = 0.5;                                                 // the stick appears under the thumb, but its middle stays half a rim away from the border, so that it can also be pushed there.  More would push him to the left at the first touch
 const TURN = 0.0055;                                               // radians for one pixel
 const LISTEN = 90, SWIPE = 18, KEPT = 200;                         // a press waits so many milliseconds for a swipe of so many pixels; so long the direction of the swipe replaces the stick
 const SWIPED = new Set(['trick', 'grab', 'grind']);
@@ -44,7 +44,7 @@ export class Touch {
   get on() { const s = this.ui.screen; return this.g.mode !== 'title' && (s === 'play' || s === 'photo'); }
   down(e) {
     if (e.pointerType !== 'touch' || !this.on) return;
-    if (!this.stick && e.clientX < innerWidth * LEFT) { this.rim = RIM * this.ui.rem; this.stick = { id: e.pointerId, x: clamp(e.clientX, this.rim, innerWidth), y: clamp(e.clientY, this.rim, innerHeight - this.rim) }; hide(this.base, false); this.drag(e); } else if (!this.eye) this.eye = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    if (!this.stick && e.clientX < innerWidth * LEFT) { this.rim = RIM * this.ui.rem; this.stick = { id: e.pointerId, x: Math.max(e.clientX, this.rim * INSET), y: Math.min(e.clientY, innerHeight - this.rim * INSET) }; hide(this.base, false); this.drag(e); } else if (!this.eye) this.eye = { id: e.pointerId, x: e.clientX, y: e.clientY };
     else return; this.g.gpu.canvas.setPointerCapture(e.pointerId);
   }
   drag(e) {
