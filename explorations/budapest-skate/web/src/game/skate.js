@@ -16,6 +16,7 @@ import { ride } from './skate_ride.js';
 import { air } from './skate_air.js';
 import { wall } from './skate_wall.js';
 import { grind } from './skate_grind.js';
+import { Room } from './skate_room.js';
 import { newCursor } from '../world/edges.js';
 
 const START = { x: 1090, z: -420, yaw: 1 };                        // used when nobody has called place(): beside the Basilica
@@ -62,13 +63,14 @@ export class Skate {
     this.rest();
   }
 
-  ready(g) { this.body = new Body(g.solid.world); this.material = surfaces(g.city.index); }        // both exist only when all parts have loaded
+  ready(g) { this.body = new Body(g.solid.world); this.room = new Room(this.body); this.material = surfaces(g.city.index); }        // both exist only when all parts have loaded
 
   // ---- for the other parts -------------------------------------------------------------------------------------------
   place(x, z, yaw = this.a, y) {
     this.waiting = { x, z, yaw, y, t: 0 }; this.placed = true; this.done = false;
     this.a = this.face = yaw; this.goTo(x, y ?? this.p[1], z); this.arrive();
   }
+  settle(q) { this.goTo(...q); for (const s of this.safe) s.t = -1; this.remember(); this.room.arrived(q); }         // onto free ground beside the place where he arrived
   goTo(x, y, z) { const p = this.p; p[0] = x; p[1] = y; p[2] = z; this.rest(); this.record(); this.was.set(this.now); this.show(1); }   // the city is loaded around g.player
 
   hold(on) { this.held = !!on; }
@@ -80,7 +82,7 @@ export class Skate {
     if (g.mode === 'explore') { g.player = null; return; }         // the walker has no skater
     g.player = this.player;
     if (!this.placed) this.place(START.x, START.z, START.yaw);
-    if (this.waiting) this.arrive();
+    if (this.waiting) this.arrive(); else if (this.state === 'ride') { const q = this.room.look(this.p, dt); if (q) this.settle(q); }
     this.read(g.input); if (!this.waiting) this.ferry();
     if (!this.waiting && !FROZEN.has(g.ui?.screen)) for (this.clock += dt; this.clock >= STEP; this.clock -= STEP) this.step(STEP);
     this.show(this.clock / STEP);
@@ -184,7 +186,7 @@ export class Skate {
     if (w.y !== undefined) { p[0] = w.x; p[2] = w.z; }
     p[1] = G.y; this.rest(); for (let i = 0; i < 3; i++) this.n[i] = G.n[i]; this.surf = G.surf; this.a = this.face = w.yaw;
     for (const s of this.safe) s.t = -1; this.remember();
-    this.waiting = null; this.done = true; this.clock = 0;
+    this.waiting = null; this.done = true; this.clock = 0; this.room.arrived(p);
     this.up[0] = this.up[2] = 0; this.up[1] = 1; this.record(); this.was.set(this.now);
   }
 
