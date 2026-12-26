@@ -186,6 +186,7 @@ The city stays open and real after that. The last run can be done again like eve
 after two seconds, when the page is hidden, and the map when Pamacs stands still.
 
 - When the browser refuses storage, or it is full, the game says so once and goes on.
+- Two tabs: the one that wrote last goes on; the other one hears it (`storage` event), stops saving and says so. Before, each overwrote the tasks of the other.
 - `pamacs.version` is 1. A saved game of another version, or one that cannot be read, is never overwritten. The game says so once and saves
   nothing until the player clears it.
 - `clear()` starts everything from the beginning and sends the message `save {what: 'cleared'}`.
@@ -302,8 +303,6 @@ Measured with the scripted player:
 ## Open points
 
 - Nobody has played the tasks by hand yet. The par times rest on the movement table, the scripted player and the robot. The wish was 1.5 to 4 minutes for a task; the short ones have a par of 50 to 60 s.
-- Transfers between closed kerbs go on without end: near (420, -4870) on Fő tér the robot slid round for 420 s and had a combo of 8849 points times ten. The clock of a combo stands still on a line, and a repeated move
-  still pays a small part. If players use this, let the clock run after the fifth transfer (`Score.update`).
 - The vehicles of the races are simple bodies. When the traffic has its own models, `mission_rivals.js` can use them.
 - The marks have been seen on the bare stage, and in the city only in two tasks (v1, vi3) by day.
 - `check.py` prints a note for every way that lies on the side of a slope or is steep. What is left: the quay beside the Bálna (ix1), the path at the lake of Vajdahunyad (xiv2), the ramps of Szabadság híd (xi1, last run).
