@@ -71,7 +71,7 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
   A page asked for meanwhile opens afterwards, because a page stops the world and with it the loading.
 - **The world stands still** behind every page except the bar of the free walk, where one wants to see the light move. The engine then
   draws 24 more frames until the picture is sharp and stops; only parts with `awake` are updated.
-- **Esc** frees the mouse and never reaches the page, so a lost pointer lock opens the menu.
+- **Esc** frees the mouse and never reaches the page, so a lost pointer lock opens the menu. So do another tab and another window in front (`blur`).
 - **Places to see.** The 29 viewpoints in `places.js` were chosen by hand on the map. A script then took the height of the ground or
   of the water from the terrain, computed the direction to the sight, and checked against the outlines and heights of all buildings that no
   camera stands inside a house and that nothing higher stands in the line of view (apart from the last 60 m, which is the sight itself).

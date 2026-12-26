@@ -113,7 +113,8 @@ export class Ui {
       if (!g.input.captured && this.screen === 'play' && g.mode === 'play' && document.hasFocus()) this.open('pause');             // the key Esc frees the pointer and never reaches the game
     });
     document.addEventListener('pointerlockerror', () => this.uncaught());
-    document.addEventListener('visibilitychange', () => { if (document.hidden && this.screen === 'play' && g.mode === 'play') this.open('pause'); });
+    const rest = () => { if (this.screen === 'play' && g.mode === 'play') this.open('pause'); };                  // nobody skates while he looks at another tab or another window
+    document.addEventListener('visibilitychange', () => { if (document.hidden) rest(); }); addEventListener('blur', rest);
     // Keys that a button or a slider under the focus uses must not reach the game.
     this.root.addEventListener('keydown', (e) => {
       if (/^(Space|Enter|Arrow|Home|End|Page)/.test(e.code)) { this.arrows(e); e.stopPropagation(); }
