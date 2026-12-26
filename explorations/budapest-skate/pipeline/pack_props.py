@@ -15,6 +15,7 @@ import shapely
 import common
 import packlib as P
 import prop_kinds as K
+from pack_wires import masts_in_use
 from surface import Surface
 
 GROUND_CAR = 3.8                                                   # degrees by which a car leans that stands with two wheels on the kerb
@@ -158,22 +159,19 @@ def others(c, o, metro, mount):
 def masts(c):
     """Masts of trams, trolleybuses and railways: from the data of the rails, whose wires end at them (objects.pkl has other places)."""
     o = P.load("rails.pkl")["overhead"]
-    m, kinds = o["masts"], list(o["kinds"])
+    use, tall = masts_in_use()
+    m, kinds, on_bridge, tall = o["masts"][use > 0], list(o["kinds"]), use[use > 0] == 2, tall[use > 0]
     kind = np.where(m["kind"] == kinds.index("trolley"), K.NUMBER["mast_trolley"], np.where(np.isin(m["kind"], [kinds.index("rail"), kinds.index("hev")]), K.NUMBER["mast_rail"], K.NUMBER["mast_tram"]))
     old = (kind == K.NUMBER["mast_tram"]) & (np.hypot(m["e"] - 900, m["n"] - 300) < 2600)                                        # the boulevards, Andrassy ut and the quays keep ornamental ones
     kind = np.where(old, K.NUMBER["mast_tram_arm"], kind)
     height = np.array([float(re.search(r"mast[^0-9]*([0-9.]+)", d).group(1)) if n.startswith("mast_") else 1.0 for n, (_, _, d) in K.KINDS.items()])
-    c.add(kind, m["e"], m["n"], (90 - np.degrees(m["direction"])) % 360, 0, m["height"] / height[kind], 1)                       # deck 1: takes the height of a bridge where there is one
+    c.add(kind, m["e"], m["n"], (90 - np.degrees(m["direction"])) % 360, 0, tall / height[kind], on_bridge)
 
 
 def taken():
     """Areas in which the models of the landmarks bring their own floor or their own statues."""
-    f = common.DATA / "landmarks/index.json"
-    cut, box = [], []
-    if not f.exists():
-        return cut, box
-    for x in json.loads(f.read_text())["list"]:
-        cut += [shapely.Polygon(p) for p in x.get("cut", [])]
+    cut, box = P.landmark_ground("cut"), []
+    for x in (json.loads(f.read_text()) for f in sorted((common.DATA / "landmarks").glob("*.json"))):
         p, (x0, _, z0), (x1, _, z1) = x["place"], x["min"], x["max"]
         if np.hypot(x1 - x0, z1 - z0) < 250:
             a = np.radians(p["yaw"])                                # turn about y: x' = x cos + z sin, z' = -x sin + z cos
