@@ -93,6 +93,8 @@ def main():
         (DATA / "tex").symlink_to(common.REPO / "web/data/tex")
     with open(BUILD / "pack/pillars.pkl", "wb") as f:              # and no pillars under them
         pickle.dump(np.zeros((0, 7)), f)
+    with open(BUILD / "pack/roof_posts.pkl", "wb") as f:           # no roofs without walls
+        pickle.dump({}, f)
     with open(BUILD / "pack/decks.pkl", "wb") as f:                # no bridges
         pickle.dump([], f)
     for m in (pack_sky, pack_ground, pack_buildings):
