@@ -65,3 +65,7 @@ Second run on 26 December, 18:50 to 19:30 UTC, on version 4: the four rides of 2
 through the released files without an error. The rides at the landmarks were stopped after the first ones, because the landmarks of version 5 are new; they run on version 5.
 Tasks: the scripted player won 39 of 40. Two more were won only after he had learned to look for another way where he gets no nearer (xii2, last run): railings stop him now where he used to pass through them.
 In ix2 he jumps into the fenced car park at Ráday utca (1700, 1100) and does not find out again, because he plans no jump over more than 1.3 m; a player can jump out as he came in, or go back with the reset key. That is a limit of the scripted player.
+
+Third run on 26 December, from 20:03 UTC, on version 5. The rides at the landmarks found the page standing still at two places: on a wall that bends over into a vault he climbed on until the surface was level above him; there his numbers were lost, and the search for the next wall never ended.
+The fault was in all earlier versions too. He lets go now where the vault hangs over by more than 33 degrees (`skate_wall.js`, test "a wall that bends over him into a vault"). After that all 110 landmarks were ridden for 20 seconds 16 times each: 30 small faults, 223 on version 4.
+The pictures showed a second fault: under two roofs on posts (Rákospalota, 3768, -5745) there was no ground. `pack_ground.holes()` now lays a floor wherever there is neither ground nor house.

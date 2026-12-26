@@ -1,6 +1,6 @@
 # What is still open
 
-As of 26 December 2026, after the third round of repairs. Only open things stand here; a solved entry is deleted, and git keeps it. Each entry has a place and a cause.
+As of 26 December 2026, after the fifth round of repairs. Only open things stand here; a solved entry is deleted, and git keeps it. Each entry has a place and a cause.
 A place is written as for `node tools/shot.mjs`: `--at x,+height above the ground,z --look compass direction,up`; "local" means the frame of the landmark (x right, y into the depth, front at -y).
 Entries marked (wish) are things that the real place has and the game does not.
 
@@ -28,32 +28,36 @@ Entries marked (wish) are things that the real place has and the game does not.
 
 ## Houses
 - **House 476 of region -1,0**, near x -481, z -578: seven shop fronts and one door are up to 4.4 m off the pavement. Cause: the ground before this one long wall rises and falls, and a wall record holds a straight line only.
-- **28 shelters of stops** are drawn as small sheds with four walls. Cause: the map calls them `building=yes`, so nothing says that they are shelters.
 - **Single houses that the pieces cannot show**: Andrássy út 63-65, József Attila utca 22, Ganz utca, Lajos utca 160-162, Országház utca 5, Mester utca 22. There are no pieces for blue tiles in a grid of stone, white fins, or giant pilasters in a second colour.
-- **Goods in shop windows** look flat from less than a metre: `--at 1642.5,+1.6,-396.5 --look 110,-3`. They are flat shapes in the shader, 40 cm behind the glass.
+- **Style of a house**: where the map says nothing, a rule guesses it from use, height, year and quarter. On 156 houses that were compared with photographs and not used for the rule it is right in 54.5 percent (`tests/buildings_style_test.py`). About half of the unread houses may therefore have the wrong style.
+- **Offices of 1957 to 1990** all have the same window. **Panel blocks** have their colour only on the parapets, not on whole columns or top storeys as some have.
 - On Castle Hill a camera at `-300,+2,250` stands inside house w250264259 and sees window frames in the air. That is no fault of the house: walls have one side only, and a player cannot get there.
 
 ## Traffic, people and things in the street
 - **Line 112 after 22 h**: eight runs are hidden, because the timetable gives them no way between Keleti and Bosnyák tér.
 - **Buses near an oncoming lane**: on 0.57 km of 274 km they are nearer than 1.5 m. Cause: streets with parked cars and buses in both directions. List these places from the packed lanes and leave out parked cars on one side.
 - **100E beside line 9**: x 1170, z 90, at 8 h, for about 9 s. Two stops lie next to each other.
-- **Telephone boxes** look like empty frames, because the game has no clear glass for small things (`pipeline/props/small.py`, `phone_box`).
+- **People in ordinary streets** may be too many: at 37 places with a photograph the game shows two to three times as many. Photographs of houses are often taken when nobody passes, so this proves little; nothing was changed.
+- **Trees** all stand exactly upright. The bright trees in Pozsonyi út are pagoda trees in the data; whether that is right is open.
 - Signs for priority roads are missing: no source for them was found.
 
 - **Traffic jam at Oktogon**: `--at 1777,+1.7,-801 --look 235,0` at 17 h. In five minutes 0 to 36 of 140 cars get stuck for more than two minutes west of the crossing, depending on the seed, with the old and with the new street data (seeds 5, 15, 25, 35: old 0, 17, 12, 20; new 36, 5, 25, 2). `tests/traffic.test.mjs` allows 16 and tries one seed only. Cause not looked for; probably cars that enter the crossing although the way out is full.
 
 ## Light and picture
 - **Flicker while moving**: wires, railings and ghosts behind the skater were never judged on a machine with a graphics chip.
-- **No glass that one can look through** in small things, and no reflections of lamp heads.
+- **Shadows** end about 1300 m from the eye; one sees it from Gellért Hill in the evening.
+- **Gold of the floodlight** is a little paler than on photographs, and the statues of the Opera are too dark at night.
 
 ## Speed and size
 - **Textures** take 346 MB at tier high in a window of 1920x1080; the budget is 350. In a window of 2560x1440 it would be about 60 MB more, computed and not measured. The numbers of `shot.mjs` and `count.mjs` are no measure, because the software renderer does not pack textures: use `tools/textures.mjs --query compress=1`.
-- **High views** are slightly above 2 million triangles: `--at 560,255,1230 --look 345,-8` 2.02, above the castle 2.33. Cause: regions have no coarser level, and the boxes of the far city have ten triangles each.
+- **High views** are slightly above 2 million triangles: `--at 560,255,1230 --look 345,-8` 2.02, above the castle 2.33; before the Basilica in the evening slightly above 2 as well. Cause: regions have no coarser level, and the boxes of the far city have ten triangles each.
 - **Until one stands in the city** about 35 MB are loaded (the title needs 7.6). Only smaller files or a smaller radius of detailed regions would help.
 - **Main thread** above 5 ms in the software renderer: many small parts, transit and traffic first. Measure on a real computer before doing anything.
 - **Memory of the headless browser** grows by about 7 MB a second in `tests/play_ride.mjs`. Play ten minutes in a real Chrome with its task manager open to see whether the game does it.
 
 ## Game and tests
+- **On the sloping walls of the castle** the picture jumps by up to half a metre while he climbs (x 12.6, height 134, z 392). Cause: he is set anew onto each facet of the wall (`skate_wall.js`).
+- **Traces of the long rides**: in ten hours at the landmarks the robots still meet about 20 small shifts of 0.3 to 0.5 m while he stands pressed against a wall, and three moments inside a solid thing. None of them traps him.
 - **Letters of 150 percent on an upright phone** (390x844): the Reset button lies 18 px over the hints while a task has four lines (`ui.css`, `.slim`).
 - **Long tests** (`ROBOT_MINUTES=20 ROBOT_LANDMARKS=all DATA_DIR=<packed city> node --test tests/skate_robot.test.mjs`, `tests/enemy_city.test.mjs`, `tests/*.page.mjs`) have to run again on every release.
 - `pipeline/facades_ref/build_json.py` (line 15) and `build_md.py` (line 79) write to a fixed path in the main checkout.
