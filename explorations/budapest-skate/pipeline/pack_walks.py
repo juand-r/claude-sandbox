@@ -53,6 +53,7 @@ BUSY = {"Vörösmarty tér": (60, 22), "Deák Ferenc tér": (60, 20), "Váci utc
         "Széll Kálmán tér": (80, 14), "Blaha Lujza tér M": (80, 13), "Kálvin tér": (70, 12), "Fővám tér": (60, 12), "Baross tér": (90, 14), "Móricz Zsigmond körtér": (80, 12), "Kossuth Lajos tér": (80, 6), "Hősök tere": (70, 9),
         "Szentháromság tér": (60, 10), "Tárnok utca": (22, 6), "Dísz tér": (45, 8), "Szent György tér": (60, 9), "Tóth Árpád sétány": (15, 3), "Clark Ádám tér": (60, 6), "Széchenyi István tér": (60, 6), "Batthyány tér": (60, 7), "Liszt Ferenc tér": (40, 12), "Ráday utca": (20, 6), "Kazinczy utca": (20, 7),
         "Király utca": (20, 4), "Andrássy út": (28, 4), "Erzsébet tér": (70, 8), "Ferenciek tere": (60, 12), "Jászai Mari tér": (60, 7), "Astoria M": (60, 9), "Kossuth Lajos utca": (22, 7), "Rákóczi út": (25, 5)}
+LATE = {"Erzsébet tér", "Deák Ferenc tér", "Kazinczy utca", "Király utca", "Liszt Ferenc tér", "Ráday utca"}                 # those of BUSY where the evening is the fullest time: bars, beer gardens, people who sit in the park
 # places that every visitor of the city knows, by the names on the map: metres round them, more people for each 100 m of line
 HUBS = {"Örs vezér tere": 34, "Újbuda-központ": 26, "Göncz Árpád városközpont": 26, "Határ út": 20, "Lehel tér": 20, "Corvin-negyed": 22, "Déli pályaudvar": 18, "Boráros tér": 24, "Kelenföld vasútállomás": 16, "Kőbánya-Kispest": 22, "Újpest-városkapu": 14, "Népliget": 12, "Nagyvárad tér": 16, "Flórián tér": 10}
 BASE = 2.2                                                         # people for each 100 m of a pavement without any shop or stop, at the fullest hour, in the inner town (a guess like the others)
@@ -135,14 +136,14 @@ def streets(kind="way"):
 
 
 def busy_places(ways):
-    """[(lines of a place, metres, more people)]"""
+    """[(lines of a place, metres, more people, full in the evening)]"""
     ways = [(g, t["name"]) for g, t in ways if t.get("name") in BUSY]
     middle, out = shapely.Point(1027, -64), []
     for name, (r, more) in BUSY.items():
         g = [w for w, n in ways if n == name and w.distance(middle) < TOWN]
         if not g:
             raise ValueError(f"pack_walks.py: no way called {name} on the map")
-        out.append((shapely.union_all(g), r, more))
+        out.append((shapely.union_all(g), r, more, name in LATE))
     return out
 
 
@@ -407,11 +408,14 @@ def crowd(e, n, kind, room):
     i, k = t["parks"].query(pts, predicate="intersects")
     np.maximum.at(liked := np.zeros(len(e)), i, t["liked"][k])
     d += liked
-    for lines, r, more in t["busy"]:
-        d += more * np.exp(-(shapely.distance(lines, pts) / r) ** 2) * np.where(room > 1.2, 1.0, 0.5)
+    late = np.zeros(len(e), bool)
+    for lines, r, more, evening in t["busy"]:
+        far = shapely.distance(lines, pts)
+        d += more * np.exp(-(far / r) ** 2) * np.where(room > 1.2, 1.0, 0.5)
+        late |= evening & (far < r)
     park = (kind == 2) | (kind == 1) & (a < 0.4) & ~big & ~foot
     d = np.where(park, np.maximum(d, 1.2) + 0.6 * np.minimum(room, 5), d)
-    course = np.where(park & (a < 1.5), 3, np.where((b > 0.45 * a) & (a > 3.0), 4, np.where(foot | (a > 4.0), 1, np.where(big, 2, 0))))
+    course = np.where(late | (b > 0.45 * a) & (a > 3.0), 4, np.where(park & (a < 1.5), 3, np.where(foot | (a > 4.0), 1, np.where(big, 2, 0))))
     return d, course
 
 
