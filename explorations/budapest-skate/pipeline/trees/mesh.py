@@ -212,8 +212,14 @@ def far_cards(cards, w, rnd, most, spread=1.0, hanging=False):
 
 
 # ---- tubes ----
+LOOSE = 0.6                                                        # light mesh: farthest that wood may end before a card, as a share of the mean size of its cards; a card covers this gap with its own twigs
+LOOSE_HIDDEN = 2.0
+LIGHT_BEND = (0.0055, 0.020)                                       # light mesh: bends of thick and of thin branches that are left out, as shares of the height of the tree
+LIGHT_THICK = 0.0045                                               # radius of a thick branch, as a share of the height
+
+
 def simplify(p, r, tol):
-    """Douglas-Peucker on a path with radii: keeps bends larger than tol and changes of the radius."""
+    """Douglas-Peucker on a path with radii: keeps bends larger than tol [one per point] and changes of the radius."""
     keep = np.zeros(len(p), bool)
     keep[[0, -1]] = True
     todo = [(0, len(p) - 1)]
@@ -225,8 +231,9 @@ def simplify(p, r, tol):
         l2 = max(d @ d, 1e-12)
         t = np.clip(q @ d / l2, 0, 1)
         e = np.linalg.norm(q - t[:, None] * d, axis=1) + 0.5 * np.abs(r[a + 1:b] - (r[a] + (r[b] - r[a]) * t))
+        e /= tol[a + 1:b]
         i = int(e.argmax())
-        if e[i] > tol:
+        if e[i] > 1:
             i += a + 1
             keep[i] = True
             todo += [(a, i), (i, b)]
@@ -237,11 +244,30 @@ def sides_for(r, level, height):
     q = r / height
     if level == 0:
         return 12 if q > 0.010 else 8 if q > 0.0050 else 6 if q > 0.0026 else 4 if q > 0.0012 else 3
-    return 6 if q > 0.010 else 4 if q > 0.0045 else 3
+    return 5 if q > 0.010 else 4 if q > 0.0065 else 3
+
+
+def to_cards(w, cards):
+    """Metres along the wood from each node to the farthest card that it carries; -1 where it carries none."""
+    out = np.full(len(w.pos), -1.0)
+    out[cards.node] = 0
+    step = np.linalg.norm(w.pos - w.pos[np.maximum(w.parent, 0)], axis=1)
+    for i in range(len(w.pos) - 1, 0, -1):
+        if out[i] >= 0:
+            out[w.parent[i]] = max(out[w.parent[i]], out[i] + step[i])
+    return out
+
+
+def light_tubes(w, height, cards, hidden=False):
+    """The wood of the light mesh: every bough goes on until its last card is near.  (A smallest radius instead left the twigs of large trees up to 11 m beyond the end of their bough.)
+    Triangles are saved on the bends: a thin branch may be straighter than a thick one.  hidden: needles cover the wood all year, so that it may end earlier."""
+    fine, coarse = LIGHT_BEND[0] * height, LIGHT_BEND[1] * height
+    return tubes(w, 1, height, 0, np.clip(fine * LIGHT_THICK * height / np.maximum(w.radius, 1e-6), fine, coarse), to_cards(w, cards) > (LOOSE_HIDDEN if hidden else LOOSE) * cards.size.mean())
 
 
 def tubes(w, level, height, r_min, tol, needed=None):
-    """List of (node indices, number of sides) for all branches thicker than r_min."""
+    """List of (node indices, number of sides) for all branches thicker than r_min.  tol: bends smaller than this are left out, metres [one for each node]."""
+    tol = np.broadcast_to(tol, len(w.pos))
     out = []
     for c in G.chains(w):
         c = np.array(c)
@@ -257,7 +283,7 @@ def tubes(w, level, height, r_min, tol, needed=None):
         if last < 2:
             continue
         c, r = c[:last], r[:last]
-        k = simplify(w.pos[c], r, tol)
+        k = simplify(w.pos[c], r, tol[c])
         out.append((c[k], r[k], sides_for(r[0], level, height)))
     return out
 

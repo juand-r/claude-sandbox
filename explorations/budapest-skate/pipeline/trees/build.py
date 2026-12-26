@@ -28,6 +28,7 @@ LEAVES = list(twigs.KINDS) + ["pine", "spruce", "thuja"]
 LAYERS = [("leaf", k) for k in LEAVES] + [("bare", k) for k in BARE] + [("bark", k) for k in S.BARKS]
 CACHE = common.BUILD / "trees_cache"
 FAR_LOAD = {"twigs": 8, "hanging": 15, "hedge": 7}                 # most near cards that one far card replaces
+DENSE_NEEDLES = ("spruce", "thuja")
 TIGHT = 0.90                                                       # size of the far cards of a crown in masses: at full size they close the room between the masses, at 0.84 the crown of the light mesh is a tenth smaller than the near one
 QUALITY = {"r": 65, "n": 50, "a": 55}
 
@@ -62,11 +63,7 @@ def model(job):
             near = mesh.twig_cards(wood, crown, rnd, kind, count, size, **{k: v for k, v in opt.items() if k in ("droop", "side")})
         light = mesh.shade(near, wood, crown)
         far, load = mesh.far_cards(near, wood, rnd, FAR_LOAD[way], spread=TIGHT if habit.masses else 1.0, hanging=way == "hanging")
-        carries = np.zeros(len(wood.pos), bool)                    # wood of the light level: only what leads to a far card
-        carries[far.node] = True
-        for i in range(len(wood.pos) - 1, 0, -1):
-            carries[wood.parent[i]] |= carries[i]
-        paths = [mesh.tubes(wood, 0, height, max(0.0095, 0.00095 * height), 0.0020 * height), mesh.tubes(wood, 1, height, 0.0021 * height, 0.0055 * height, carries)]
+        paths = [mesh.tubes(wood, 0, height, max(0.0095, 0.00095 * height), 0.0020 * height), mesh.light_tubes(wood, height, far, hidden=kind in DENSE_NEEDLES)]
     box = 1.12 * max(height, 2 * radius)                           # positions are 16 bit numbers over a cube of this side around the foot (tree_worker.js)
     q = lambda p: np.clip(np.round((p / box + [0.5, 0.06, 0.5]) * 65535), 0, 65535).astype(np.uint16)
     out = {"meta": dict(name=name, height=round(height, 2), radius=round(radius, 2), box=round(box, 4), kind=kind, way=way)}
