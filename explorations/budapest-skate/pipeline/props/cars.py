@@ -882,7 +882,7 @@ class Car:
         b, h = self.body, self.house_shell
         a = np.array([0, b.l[0] + 0.3 * (b.l[1] - b.l[0]), b.l[1] + 0.1, *(b.l[1] + np.array([self.screen[0][0], (self.front + self.back) / 2, self.rear_glass[1][0] - 0.1]) - b.front[1]), b.l[2] + 0.5 * (b.l[3] - b.l[2]), b.l[4]])
         a = np.unique(np.clip(a, 0, b.l[4]))
-        sheet, rim = self.belt(b, a, self.sill + 0.03, [0.52], [])
+        sheet, rim = self.belt(b, a, self.sill + 0.03, [], [])
         hs = np.array([0, h.l[0] + 0.55 * (h.l[1] - h.l[0]), (h.l[1] + h.l[2]) / 2, h.l[2] + 0.45 * (h.l[3] - h.l[2]), h.l[4]])
         foot = lambda q: float(self.belt_at(float(h.at(q, self.house[0][0])[1]))) - 0.04
         glass, hrim = self.belt(h, hs, foot, [], [])
