@@ -9,6 +9,7 @@
 // Each state has its own file: skate_ride.js (ride, manual), skate_air.js, skate_wall.js, skate_grind.js.  This file holds what they share.
 import { clamp, lerp, damp, wrapAngle } from '../core/math.js';
 import { Body, BODY } from './skate_body.js';
+import { MOVER, carry } from '../world/movers.js';
 import { FEEL, STEP, across, surfaces } from './skate_feel.js';
 import { Choice, ALL } from './tricks.js';
 import { ride } from './skate_ride.js';
@@ -23,6 +24,7 @@ const NEAR = 0.8;                                                  // metres fro
 const SOFT = 0.6;                                                  // metres by which the picture may differ from the physics while a correction fades
 const STUCK = 5, STUCK_WAY = 1.2;                                  // seconds within so many metres although he wants to move
 const SUNK = 6;                                                    // metres: water so far above him still means that he fell into it
+const SHOVE = 3.5;                                                 // m/s: a vehicle that comes faster than this throws him over
 const FROZEN = new Set(['pause', 'map', 'settings', 'photo', 'credits']);                    // screens of the interface behind which time stands still
 // What is interpolated for the picture.
 const F = { x: 0, y: 1, z: 2, vx: 3, vy: 4, vz: 5, ux: 6, uy: 7, uz: 8, heading: 9, facing: 10, lean: 11, crouch: 12, glide: 13, height: 14, spin: 15, flip: 16, slide: 17, brake: 18, phase: 19, strength: 20, count: 21 };
@@ -52,7 +54,7 @@ export class Skate {
     this.trip = { from: [0, 0, 0], to: [0, 0, 0], a: 0, time: 1 }; this.good = [0, 0];
     this.soft = [0, 0, 0]; this.eye = [0, 0, 0]; this.here = [0, 0, 0]; this.pass = [{ from: 0, least: 9, now: 9 }, { from: 0, least: 9, now: 9 }]; this.missAt = -9;
     this.beside = (x, y, z, depth) => { if (Math.abs(y) > 0.5 || Math.abs(x * Math.sin(this.a) - z * Math.cos(this.a)) > 0.6) return; const q = this.pass[x * Math.cos(this.a) + z * Math.sin(this.a) > 0 ? 0 : 1]; q.now = Math.min(q.now, NEAR - depth); };   // left or right of his way, not in front of him
-    this.time = 0; this.side = 1; this.border = 1; this.tilt = 0;
+    this.time = 0; this.side = 1; this.border = 1; this.tilt = 0; this.on = null;                  // on: the moving thing he stands on
     this.was = new Float64Array(F.count); this.now = new Float64Array(F.count);
     this.player = { pos: [0, 0, 0], vel: [0, 0, 0], heading: 0, facing: 0, up: [0, 1, 0], ahead: [0, 0, -1], lean: 0, crouch: 0, state: 'ride', glide: 0, stride: { phase: 0, strength: 0 }, spin: 0, flip: 0, trick: null, grind: null, surf: 0,
       airTime: 0, height: 0, slide: 0, brake: 0, breath: 1, rough: 0, speed: 0 };
@@ -79,7 +81,7 @@ export class Skate {
     g.player = this.player;
     if (!this.placed) this.place(START.x, START.z, START.yaw);
     if (this.waiting) this.arrive();
-    this.read(g.input);
+    this.read(g.input); if (!this.waiting) this.ferry();
     if (!this.waiting && !FROZEN.has(g.ui?.screen)) for (this.clock += dt; this.clock >= STEP; this.clock -= STEP) this.step(STEP);
     this.show(this.clock / STEP);
   }
@@ -103,7 +105,7 @@ export class Skate {
     const air = this.g.air; this.grip = 1 - FEEL.wet * clamp(Math.max(air.wet, air.snow), 0, 1);
     this.steer();
     const { p, v, soft } = this, x = p[0] + soft[0], y = p[1] + soft[1], z = p[2] + soft[2];
-    STATES[this.state](this, dt); this.keepOut(dt);
+    STATES[this.state](this, dt); this.keepOut(dt); this.board();
     // whatever the world corrected, the picture goes on without a jump
     const ex = p[0] + soft[0] - x - v[0] * dt, ey = p[1] + soft[1] - y - v[1] * dt, ez = p[2] + soft[2] - z - v[2] * dt;
     if (ex * ex + ey * ey + ez * ez > 0.0025 && this.state !== 'back') { soft[0] -= ex; soft[1] -= ey; soft[2] -= ez; const far = Math.hypot(soft[0], soft[1], soft[2]); if (far > SOFT) for (let i = 0; i < 3; i++) soft[i] *= SOFT / far; }
@@ -132,7 +134,7 @@ export class Skate {
   go(state) { this.state = state; this.t = 0; }
 
   rest() {                                                         // at rest, nothing going on
-    this.state = 'ride'; this.t = 0; this.v.fill(0); this.s = this.w = 0; this.n[0] = this.n[2] = 0; this.n[1] = 1; this.soft.fill(0);
+    this.state = 'ride'; this.t = 0; this.on = null; this.v.fill(0); this.s = this.w = 0; this.n[0] = this.n[2] = 0; this.n[1] = 1; this.soft.fill(0);
     this.hop = false; this.hopT = 0; this.float = 0; this.parked = true; this.slide = 0; this.sliding = this.slideKey = false; this.slideT = this.slideTurn = 0; this.braking = 0; this.reverse = false; this.boosting = false;
     this.airT = this.since = 0; this.jumped = this.cut = this.cutOff = this.vault = false; this.glide = 0; this.open = false; this.height = 0; this.apex = this.p[1]; this.low = 1e9; this.steepT = 0;
     this.spin = this.flip = this.free = this.spinV = this.tilt = this.roll = this.rollT = 0; this.crouchHit = 0; this.mv.def = null; this.ask = 0; this.askFor = 'any'; this.aim.on = false;
@@ -240,6 +242,29 @@ export class Skate {
     v[0] = v[2] = 0; this.s = 0; if (!this.g.solid.ready(x, z)) { this.still = 0; return; }           // that part of the city is still on its way: he waits
     this.aim.on = false; if (state === 'wall' || state === 'grind') { this.display(null); this.g.emit(state + 'End', { along: 0 }); this.leave(); }
     if (body.buried(p, this.surf) || !body.floor(p[0], p[2], y)) this.void += dt;
+  }
+
+  // ---- trams, buses, cars: g.movers, world/movers.js -----------------------------------------------------------------
+  // Their roofs take him along (this.on), once in a frame, because they move once in a frame; their sides push him away, and throw him over when they are fast.
+  ferry() {
+    const { p, v, on, body } = this; if (this.state === 'back') return;
+    if (on) {
+      const x = p[0], y = p[1], z = p[2], a = carry(on, p);
+      for (const N of [this.was, this.now]) { N[F.x] += p[0] - x; N[F.y] += p[1] - y; N[F.z] += p[2] - z; N[F.heading] += a; N[F.facing] += a; }
+      this.a += a; this.face += a; this.good[0] = p[0]; this.good[1] = p[2]; return;
+    }
+    if (!body.touch(p, BODY.step) || !body.deep.mover) return;
+    const { n, d, mover } = body.deep, m = mover.velocity, into = (m[0] - v[0]) * n[0] + (m[2] - v[2]) * n[2], h = Math.hypot(n[0], n[2]); if (h < 0.5) return;
+    this.snap(p[0] + n[0] / h * d, p[1], p[2] + n[2] / h * d); if (into <= SHOVE || this.state === 'bail') return;
+    v[0] = m[0] + n[0] * 2; v[1] = 2; v[2] = m[2] + n[2] * 2; this.parked = false; this.fall('hit by a vehicle', into, into);
+  }
+
+  // On a roof his speed counts from the roof: what the vehicle does is taken off when he lands there, and given back when he leaves.
+  board() {
+    const { v, on, state } = this, m = (state === 'ride' || state === 'manual' || state === 'bail') && this.surf === MOVER ? this.body.ground.mover : null; if (m === on) return;
+    this.on = m; if (m && on) return;                              // from one part of a tram to the next
+    const k = m ? -1 : 1, w = (m ?? on).velocity; v[0] += k * w[0]; v[2] += k * w[2]; if (state !== 'ride' && state !== 'manual') return;
+    if (m) this.s = Math.max(0, v[0] * Math.sin(this.a) - v[2] * Math.cos(this.a)); else { this.s = Math.hypot(v[0], v[2]); if (this.s > 0.5) this.a = Math.atan2(v[0], -v[2]); }
   }
 
   // ---- places to come back to, and when he has to --------------------------------------------------------------------
