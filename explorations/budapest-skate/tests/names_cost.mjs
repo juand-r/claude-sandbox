@@ -7,7 +7,7 @@ import { parse } from '../web/src/core/container.js';
 
 globalThis.WebGL2RenderingContext = {};                              // core/gl.js reads its numbers from it
 const { Names } = await import('../web/src/world/names.js');
-const DIRS = [process.env.DATA_DIR, new URL('../web/data', import.meta.url).pathname, '/home/user/budapest-build/web'].filter(Boolean), REGION = 1024, NEAR = 900, STEP = 7;
+const DIRS = [process.env.DATA_DIR, new URL('../web/data', import.meta.url).pathname, '/home/user/budapest-build/web2'].filter(Boolean), REGION = 1024, NEAR = 900, STEP = 7;
 const read = (rel) => { const f = DIRS.map((d) => `${d}/${rel}`).find((p) => fs.existsSync(p)); if (!f) return null; const b = zlib.gunzipSync(fs.readFileSync(f)); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), f); };
 const words = read('names/words.bin').meta, glyphs = read('names/glyphs.bin'), gl = new Proxy({}, { get: () => () => {} }), ms = (f) => { const t = process.cpuUsage(); f(); const d = process.cpuUsage(t); return (d.user + d.system) / 1000; };           // time of the processor, so that other programs do not count (compiling and memory cleaning do)
 for (const [x, z] of process.argv.slice(2).map((a) => a.split(',').map(Number))) {

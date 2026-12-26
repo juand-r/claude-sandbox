@@ -60,7 +60,7 @@ test('a gate fills its opening', () => { const { n, D } = build([[0, 0, 100], [0
 test('mitres survive their packing', () => { for (const [a, b] of [[0, 0], [-0.4, 0.7], [1.2, -1.2], [5, -5], [-5, 5]]) { const [x, y] = unmitre(Math.fround(mitres(a, b))); assert.ok(Math.abs(x - Math.max(-2, Math.min(2, a))) < 1e-3 && Math.abs(y - Math.max(-2, Math.min(2, b))) < 1e-3); } });
 
 test('real data: whole tiles', (t) => {
-  const roots = [process.env.DATA_DIR, '/home/user/budapest-build/web', '/home/user/claude-sandbox/explorations/budapest-skate/web/data'].filter(Boolean), find = (f) => roots.map((r) => `${r}/${f}`).find((p) => fs.existsSync(p));
+  const roots = [process.env.DATA_DIR, '/home/user/budapest-build/web2', '/home/user/claude-sandbox/explorations/budapest-skate/web/data'].filter(Boolean), find = (f) => roots.map((r) => `${r}/${f}`).find((p) => fs.existsSync(p));
   const lib = find('lines/library.bin'), dir = find('city'); if (!lib || !dir) return t.skip('no data');
   const read = (f) => { const b = zlib.gunzipSync(fs.readFileSync(f)); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, { kinds } = read(lib).meta;
   let all = 0, seen = 0, worst = 0, slow = 0;

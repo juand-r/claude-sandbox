@@ -9,7 +9,7 @@ import { CollisionWorld } from '../web/src/world/collide.js';
 globalThis.WebGL2RenderingContext = class {};                        // core/gl.js wants the class when it is loaded
 const { Lines } = await import('../web/src/world/lines.js');
 
-const roots = [process.env.DATA_DIR, '/home/user/budapest-build/web', '/home/user/claude-sandbox/explorations/budapest-skate/web/data'].filter(Boolean), find = (f) => roots.map((r) => `${r}/${f}`).find((p) => fs.existsSync(p));
+const roots = [process.env.DATA_DIR, '/home/user/budapest-build/web2', '/home/user/claude-sandbox/explorations/budapest-skate/web/data'].filter(Boolean), find = (f) => roots.map((r) => `${r}/${f}`).find((p) => fs.existsSync(p));
 const read = (f) => { const b = zlib.gunzipSync(fs.readFileSync(f)); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const gl = new Proxy({}, { get: (_, k) => (/^[A-Z]/.test(k) ? 1 : () => {}) }), gpu = { gl, free() {}, texture: () => ({ t: 0 }) };
 const now = () => process.cpuUsage().user / 1000;                       // time of the processor, because the machine is shared
