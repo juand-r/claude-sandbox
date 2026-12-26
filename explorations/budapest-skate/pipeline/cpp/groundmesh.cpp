@@ -1,7 +1,8 @@
 // Triangulates the ground of one region after another.
 //
-// stdin, for each region:  i32 rx, rn, nseg; f64 tol; i32 seg[nseg][4]   (end points in units of 2 cm from the region's south-west corner,
+// stdin, for each region:  i32 rx, rn, nseg, nfine; f64 tol; f32 fine[nfine][nfine]; i32 seg[nseg][4]   (end points in units of 2 cm from the region's south-west corner,
 //                          already noded: segments meet only in end points)
+//                          fine: heights of this region alone, its edges included, south row first; without it (nfine 0) the terrain grid counts
 // stdout, for each region: i32 rx, rn, nv, nf, nc; i32 v[nv][2]; f32 h[nv]; i32 f[nf][3]; i32 comp[nf]; f64 rep[nc][3] (e, n, area)
 // argv: terrain.f32 nx ny e0 n0 step
 //
@@ -48,12 +49,21 @@ int main(int argc, char **argv) {
   FILE *f = fopen(argv[1], "rb");
   if (!f || fread(H.data(), 4, H.size(), f) != H.size()) { fprintf(stderr, "groundmesh: cannot read the terrain\n"); return 1; }
   fclose(f);
-  int32_t head[3];
-  while (fread(head, 4, 3, stdin) == 3) {
+  int32_t head[4];
+  while (fread(head, 4, 4, stdin) == 4) {
     double tol; rd(&tol, 1);
+    const int nf = head[3], cells = nf ? nf - 1 : (int)(REGION / STEP);
+    const double step = REGION / cells;                                  // between the points that can be added
+    std::vector<float> fine((size_t)nf * nf); if (nf) rd(fine.data(), fine.size());
     std::vector<int32_t> seg((size_t)head[2] * 4); if (head[2]) rd(seg.data(), seg.size());
     const double ox = head[0] * REGION, oy = head[1] * REGION;
-    auto hu = [&](double x, double y) { return terrain(ox + x * UNIT, oy + y * UNIT); };
+    auto hu = [&](double x, double y) {
+      if (!nf) return terrain(ox + x * UNIT, oy + y * UNIT);
+      x *= UNIT / step; y *= UNIT / step;
+      int i = std::min((int)x, cells - 1), j = std::min((int)y, cells - 1); double fx = x - i, fy = y - j;
+      const float *a = &fine[(size_t)j * nf + i], *b = a + nf;
+      return (a[0] * (1 - fx) + a[1] * fx) * (1 - fy) + (b[0] * (1 - fx) + b[1] * fx) * fy;
+    };
     CDT t;
     // constraints, split where the terrain bends under them
     std::vector<std::pair<P, P>> con;
@@ -64,7 +74,7 @@ int main(int argc, char **argv) {
       while (!todo.empty()) {
         auto [a, b] = todo.back(); todo.pop_back();
         double dx = b.x() - a.x(), dy = b.y() - a.y(), L = std::hypot(dx, dy) * UNIT;
-        int n = (int)(L / 4.0); double ha = hu(a.x(), a.y()), hb = hu(b.x(), b.y()), worst = 0; int wi = -1;
+        int n = (int)(L / (step / 2)); double ha = hu(a.x(), a.y()), hb = hu(b.x(), b.y()), worst = 0; int wi = -1;
         for (int i = 1; i < n; i++) { double q = (double)i / n, e = std::fabs(hu(a.x() + dx * q, a.y() + dy * q) - (ha + (hb - ha) * q)); if (e > worst) { worst = e; wi = i; } }
         if (worst > tol) { P m(std::round(a.x() + dx * wi / n), std::round(a.y() + dy * wi / n)); todo.push_back({m, b}); todo.push_back({a, m}); }
         else line.push_back(b);
@@ -73,14 +83,13 @@ int main(int argc, char **argv) {
     }
     t.insert_constraints(con.begin(), con.end());
     // terrain points, a few rounds: in each round the worst point of every triangle
-    const int cells = (int)(REGION / STEP);
     std::vector<char> used((size_t)(cells + 1) * (cells + 1), 0);
     for (int round = 0; round < 40; round++) {
       for (auto fi = t.finite_faces_begin(); fi != t.finite_faces_end(); ++fi) { fi->info().worst = 0; fi->info().gi = -1; }
       CDT::Face_handle hint;
       for (int j = 1; j < cells; j++) for (int i = 1; i < cells; i++) {
         if (used[(size_t)j * (cells + 1) + i]) continue;
-        P p(i * STEP / UNIT, j * STEP / UNIT);
+        P p(i * step / UNIT, j * step / UNIT);
         CDT::Locate_type lt; int li; hint = t.locate(p, lt, li, hint);
         if (lt != CDT::FACE && lt != CDT::EDGE) continue;
         if (t.is_infinite(hint)) continue;
@@ -93,7 +102,7 @@ int main(int argc, char **argv) {
       }
       std::vector<P> add;
       for (auto fi = t.finite_faces_begin(); fi != t.finite_faces_end(); ++fi) if (fi->info().gi >= 0) {
-        add.push_back(P(fi->info().gi * STEP / UNIT, fi->info().gj * STEP / UNIT)); used[(size_t)fi->info().gj * (cells + 1) + fi->info().gi] = 1;
+        add.push_back(P(fi->info().gi * step / UNIT, fi->info().gj * step / UNIT)); used[(size_t)fi->info().gj * (cells + 1) + fi->info().gi] = 1;
       }
       if (add.empty()) break;
       t.insert(add.begin(), add.end());
