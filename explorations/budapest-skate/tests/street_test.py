@@ -1,7 +1,8 @@
-"""Rules of props_tidy.py and masts_places.py on small made-up streets, and the packed copies of some regions.
+"""Rules of props_tidy.py, masts_places.py, stairs_places.py and pack_traffic.py (parked cars) on small made-up streets, and the packed copies of some regions.
     python tests/street_test.py [rx,rn ...]          without regions: only the made-up streets"""
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import shapely
@@ -12,6 +13,7 @@ import packlib as P
 import prop_kinds as K
 import props_tidy as T
 import stairs_places as S
+from pack_traffic import Parked
 
 CODES = {"crossing": {"kind": {0: "zebra", 1: "plain"}}}
 
@@ -66,6 +68,20 @@ assert S.place(0.0, -3.0, 90, floor) == (0.0, -3.0, 90), "stairs that fit have m
 e, n, way = S.place(0.0, -1.0, 90, floor)
 assert shapely.Polygon(S.outline(e, n, way)).difference(floor).area < 0.02 and np.hypot(e, n + 1) < 1.6, f"stairs of the metro on the road: {e}, {n}, {way}"
 assert S.place(0.0, 9.0, 90, floor) is None, "stairs far from any pavement"
+
+
+def room(*cars):                                                   # a street of 10 m from west to east, cars (east, north, direction) in it; positive offsets are north
+    a = np.array(cars, float).T
+    at = np.linspace(0, 100, 51)
+    street = SimpleNamespace(p=np.column_stack([at, 0 * at]), n=np.column_stack([0 * at, 0 * at + 1]), s=at, kL=0 * at + 5, kR=0 * at + 5, length=100.0, middle=lambda s: 0 * s)
+    parked = Parked({"e": a[0], "n": a[1], "dir": a[2], "kind": np.zeros(a.shape[1], int)}, np.array([[4.5, 1.8]]))
+    return parked.room(street, shapely.LineString(street.p))
+
+
+lo, hi = room((20, -4, 90), (40, 4, 270))
+assert np.allclose([lo, hi], [-3.0, 3.0]), f"room between two rows of parked cars: {lo}, {hi}"
+lo, hi = room(*[(e, -2.6, 30) for e in range(10, 90, 4)], (30, 2.6, 330), (50, 2.6, 330))
+assert hi - lo > 2 and (lo + hi) / 2 > 0.7, f"the way through a closed street is not on the side with fewer cars: {lo}, {hi}"
 print("made-up streets: all rules hold")
 
 for a in sys.argv[1:]:                                             # packed copies: what is in them now must pass the same rules, apart from what belongs to the neighbour
