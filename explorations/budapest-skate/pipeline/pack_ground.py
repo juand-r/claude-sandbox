@@ -417,6 +417,8 @@ class Ground:
         m.surface(e, n, P.qy(h[ff] + lift[o][:, None]), ne, nn, ff, code[o], np.full(len(o), BRIDGE), num[o], tile)
         # underside: a body of constant depth; where little room is left under it, it rests on the ground
         ground = self.terrain.height(e, n)
+        wet = shapely.contains_xy(ground_slopes.shore()[0], e, n)   # there the terrain falls from the quay to the bed of the river; nothing rests on that
+        ground[wet] = self.terrain.water_level(e[wet], n[wet])
         top = np.full(len(e), -1e9)
         thick = np.zeros(len(e))
         for k in range(3):

@@ -77,7 +77,7 @@ void main() {
       if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.55 * smoothstep(0.45, 0.65, mid) * uSeason.x);
     }
     if (!green) a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);   // stains and wear
-    s.albedo = a.colour; s.rough = a.rough; marks(s, a.slope, w, dx, dy, px, vK.z, a.height, 0.6 * mid + 0.4 * slow); vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));
+    s.albedo = a.colour; s.rough = green || look == L_YARD || look == L_GARDEN || look == L_CEMETERY || look == L_FOREST ? 1.0 : a.rough; marks(s, a.slope, w, dx, dy, px, vK.z, a.height, 0.6 * mid + 0.4 * slow); vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));
     if (uWeather.y > 0.0) s.bare = trodden(k, w, mid);
     s.bare = max(s.bare, s.metal);                                 // rails and lids keep neither snow nor water
   } else if (vK.y == 2) { s.albedo = uLook[L_BRIDGE].rgb * (0.8 + 0.4 * vnoise(w * 0.7)); s.rough = 0.9; s.sky = 0.35 * s.sky; }
