@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
-from kit import Kit, arched, pointed, rect, round_, segmental  # noqa: E402
+from kit import Kit, arched, gapped, pointed, rect, round_, segmental  # noqa: E402
 from kit.kit import oct_bytes  # noqa: E402
 
 SQ = [(-3, -2), (3, -2), (3, 2), (-3, 2)]
@@ -96,6 +96,33 @@ def test_no_sheet_where_an_opening_goes_on():
     p = v[f]
     level = np.ptp(p[..., 2], axis=1) < 1e-6
     assert level.any() and not (level & (np.abs(p[:, 0, 2] - 1.5) < 1e-6)).any(), "only the threshold is level"
+
+
+def test_plinth_stops_at_doors():
+    wall = [(0, 0), (10, 0), (10, 6)]
+    left = gapped(wall, [(4, 0, 2), (10, 3, 1)])
+    ends = sorted(tuple(round(float(c), 1) for c in p) for q in left for p in (q[0], q[-1]))
+    assert ends == [(0, 0), (3, 0), (5, 0), (10, 2.5), (10, 3.5), (10, 6)]
+    ring = gapped([(0, 0), (4, 0), (4, 4), (0, 4)], [(2, 0, 1)], closed=True)
+    assert len(ring) == 1 and len(ring[0]) == 6                    # goes on round the corner where the ring begins
+    a, b = np.diff(np.array(ring[0]), axis=0)[:2]
+    assert a[0] * b[1] - a[1] * b[0] > 0                           # in the direction of the wall, so that it stands outside
+
+
+def test_railing_goes_round_a_corner():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline" / "landmarks"))
+    from shared_group2 import _bend
+    p = np.array([[0, 0], [8, 0], [8, -6]], float)                 # right turn: the railing on the left (outside) goes on past the corner by its distance, the one on the right stops before it
+    assert abs(_bend(p, 1) + 1) < 1e-9 and abs(_bend(p[::-1], 1) - 1) < 1e-9
+    assert abs(_bend(np.array([[0, 0], [4, 0], [9, 0]], float), 1)) < 1e-9
+
+
+def test_level_place_returns_to_the_ground():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline" / "landmarks"))
+    from shapely.geometry import box
+    from shared_palace import eased
+    z = [eased(box(0, 0, 2, 2), 10.0, 3.0, 1.0, 2 + d, 1) for d in (-1, 0, 5, 10, 12)]
+    assert np.allclose(z, [3, 3, 2, 1, 1])
 
 
 def test_octahedral_normals():
