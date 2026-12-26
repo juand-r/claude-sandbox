@@ -11,6 +11,7 @@ import { SURF } from './collide.js';
 
 const BANDS = [45, 90, 185], SHARES = [0.45, 0.35, 0.20];          // rings round the camera, and which part of the walkers may be in each
 export const MOST = { low: 90, medium: 150, high: 250, ultra: 320 };                          // people at the same time
+export const FULL = 1.4; const ENOUGH = 2;                                      // on the fullest squares so many times more; reached where so many times more belong here than MOST
 const STAY = 0.34, STAY_REACH = 90;                                // which part of them may be people who stay; how far away those are looked for
 const STEP = 15, LEAD = 1.1, ARM = 0.42;                           // the lists are made anew after so many metres; how far ahead of him a walker looks for his way; room to the wall
 const SEEN = 48, FADE = 0.6;                                       // nobody appears before one's eyes nearer than this; seconds in which somebody appears
@@ -35,8 +36,8 @@ const compass = (x, z) => Math.atan2(x, -z);
 const touches = (c, x, z, more) => { const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.ux + dz * c.uz) < c.K.length / 2 + more && Math.abs(dx * c.uz - dz * c.ux) < c.K.width / 2 + more; };          // a place on a car, or so near to it
 
 // A square, or a pavement as wide as one, is a single line with much room beside it, where a narrow street has two lines.  So such a line counts for as many ways as people can walk there side by side:
-// the squares get the people who would else walk in the streets behind the houses, and the number of all people stays the same.
-const open = (kind, room) => (kind === KIND.plaza || kind === KIND.sidewalk) && room > WIDE, ways = (l) => (open(l.kind, l.room) ? 1.5 * Math.min(l.room, SQUARE) / WIDE : 0.8);
+// the squares get the people who would else walk in the streets behind the houses.
+const open = (kind, room) => (kind === KIND.plaza || kind === KIND.sidewalk) && room > WIDE, ways = (l) => (open(l.kind, l.room) ? 1.5 * Math.min(l.room, SQUARE) / WIDE : 0.7);
 
 export class Crowd {
   constructor(g, drawing, walks) {
@@ -47,9 +48,10 @@ export class Crowd {
   // ---- how many belong here
   weather() { const { air, clock } = this.g, wet = clamp(air.rain + 0.7 * air.flakes, 0, 1); return { temp: warmth(clock.day, clock.hour, air.cover), wet, share: 1 - 0.5 * wet }; }
   refresh(x, z, w, all) {
-    const { g } = this, hour = g.clock.hour, most = MOST[g.renderer.tier] ?? MOST.high; this.at = [x, z]; this.hour = hour; this.day = g.clock.day; this.version = this.walks.version; this.most = most;
+    const { g } = this, hour = g.clock.hour, usual = MOST[g.renderer.tier] ?? MOST.high; this.at = [x, z]; this.hour = hour; this.day = g.clock.day; this.version = this.walks.version;
     this.bands = BANDS.map((_, i) => ({ i, lines: [], sums: [], want: 0, have: 0 }));
     for (const l of this.walks.near(x, z, BANDS[2])) { const b = this.bands[l.d < BANDS[0] ? 0 : l.d < BANDS[1] ? 1 : 2], cold = l.course === 3 ? smooth(-8, 14, w.temp) * 0.75 + 0.25 : 0.8 + 0.2 * smooth(-8, 10, w.temp); b.want += l.people * ways(l) * busy(l.course, hour) * w.share * (l.course === 3 ? 1 - 0.7 * w.wet : 1) * cold; b.lines.push(l); b.sums.push(b.want); }
+    const belong = this.bands.reduce((n, b) => n + b.want, 0), most = this.most = Math.round(usual * clamp(belong / usual / ENOUGH * FULL, 1, FULL));
     this.settle(x, z, w, all); const free = Math.max(0, most - this.staying); this.bands.forEach((b, i) => { b.want = Math.min(b.want, free * SHARES[i]); });
   }
 
