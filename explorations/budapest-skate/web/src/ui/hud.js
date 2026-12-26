@@ -16,6 +16,7 @@ const BESIDE = { play: 33, explore: 13 };                          // rem from t
 const REST = 2.5;                                                  // who stands still so long wants to read: everything comes back
 const HERE = 14, LOOK = 0.4;                                       // metres to the middle of a street; seconds between two looks at the map
 const NEW = 2;                                                     // whoever has finished fewer tasks is told how one begins and where the next one is
+const RING = 'Roll into the painted ring and the task begins.';
 const STARS = ['', 'one star of three', 'two stars of three', 'three stars of three'];          // how quickly a task was done
 
 // How far a step is, in the unit of its kind.  a: g.missions.active.  In a race it is the rival who counts: the sign shows how far the player has to go.
@@ -75,7 +76,8 @@ export class Hud {
 
   mission({ what }) {
     const { missions } = this.g, last = missions?.last;
-    if (what === 'offer' && missions.count < NEW) this.ui.say('Roll into the painted ring and the task begins.', 4);
+    if (what === 'offer' && missions.count < NEW) this.ui.say(RING, 4);
+    if (what === 'start') this.said.drop(RING);                     // who comes by the map stands in the ring already
     if (what !== 'done' || !last) return;
     const time = `${Math.floor(last.time / 60)}:${String(Math.floor(last.time % 60)).padStart(2, '0')}`; if (last.first && missions.count === 1) this.ui.say('The blue sign leads to the next task. Or skate where you like: all of Budapest is open.', 7);
     if (last.fact) this.said.say(last.fact, 7, true);
@@ -175,10 +177,11 @@ class Plate {
 }
 
 // ---- spoken lines ----
-class Said {
+export class Said {
   constructor() { this.el = h('p', { class: 'said strip', hidden: true, 'aria-live': 'polite' }); this.left = 0; this.next = []; }
   // patient: the line waits until the one before it has had its time
   say(s, seconds, patient = false) { if (this.el.shown === s && this.left > 0) { this.left = seconds; return; } this.next.push([s, seconds]); if (this.next.length > 3) this.next.shift(); if (this.left > 1.4 && !patient) this.left = 1.4; }        // the old line gets a moment to be read to its end
+  drop(s) { this.next = this.next.filter(([t]) => t !== s); if (this.el.shown === s) this.left = 0; }
   update(dt) {
     if (this.left > 0 && (this.left -= dt) > 0) return;
     const n = this.next.shift(); if (!n) { hide(this.el, true); return; }

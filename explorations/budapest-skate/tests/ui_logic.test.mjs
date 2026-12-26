@@ -10,7 +10,7 @@ import { nameOf, keyName, moveKeys, inText } from '../web/src/ui/keys.js';
 import { SETS } from '../web/src/ui/touch.js';
 import { nextBox } from '../web/src/ui/focus.js';
 import { shape } from '../web/src/ui/dom.js';
-import { tally } from '../web/src/ui/hud.js';
+import { Said, tally } from '../web/src/ui/hud.js';
 import { NAMES } from '../web/src/ui/start.js';
 import { getFile, listen, WAITS } from '../web/src/core/net.js';
 import { Settings, CHOICES, ResolutionControl, TIERS, kept } from '../web/src/core/settings.js';
@@ -156,4 +156,14 @@ test('the count of a task says what is counted; one single thing is not counted;
   assert.equal(tally({ kind: 'go', count: 0, total: 1 }), ''); assert.equal(tally({ kind: 'collect', count: 3, total: 8, unit: 'blots' }), '3 of 8 blots'); assert.equal(tally({ kind: 'slide', count: 6, total: 12, unit: 'm' }), '6 of 12 m');
   assert.equal(tally({ kind: 'tricks', count: 1480, total: 2500 }), '1\u202f480 of 2\u202f500'); assert.equal(tally({ kind: 'paint', count: 71, total: 100 }), '71 % painted'); assert.equal(tally({ kind: 'enemy', count: 35, total: 100 }), '35 % full of colour');
   assert.equal(tally({ kind: 'race', count: 0, total: 0, rival: { name: 'The tram', rest: 1394 } }), 'The tram: 1.4 km to go');
+});
+
+test('spoken lines: a new one shortens the old one, a patient one waits, and a line that is no longer true goes', () => {
+  const el = { shown: '', hidden: true, append() {}, setAttribute() {} }; globalThis.document = { createElement: () => el };
+  try {
+    const said = new Said(), run = (s) => { for (let t = 0; t < s; t += 0.1) said.update(0.1); };
+    said.say('one', 6); run(1); said.say('two', 4); run(1); assert.equal(el.shown, 'one'); run(1); assert.equal(el.shown, 'two');
+    said.say('three', 4, true); run(2); assert.equal(el.shown, 'two'); run(2); assert.equal(el.shown, 'three');
+    said.say('roll', 4); said.drop('roll'); run(3); assert.equal(el.shown, 'three'); said.drop('three'); run(0.2); assert.equal(el.hidden, true);
+  } finally { delete globalThis.document; }
 });
