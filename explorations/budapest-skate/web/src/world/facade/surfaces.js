@@ -95,7 +95,8 @@ void skin(inout Surface s, House h, int k, vec3 tint, Spot w) {
     float damp = smoothstep(0.62, 0.5, hashU(h.seed + 21u) - 0.3 * d) * smoothstep(0.12, -0.12, p.y - 1.4 + 2.0 * (n.g - 0.47)); c *= 1.0 - damp * vec3(0.24, 0.25, 0.30);
   }
   // ---- cracks and fallen plaster ----
-  // On photographs of 250 fronts of tenements about one in thirty has lost plaster in the middle of the wall; on the other black ones it goes under ledges and near the ground.  The thin paint on concrete slabs does not fall.
+  // Of 35 eclectic fronts in photos.json, looked at 400 pixels wide, one has clearly lost plaster in the middle of the wall; docs/facades.md counts one of six with bare brick, mostly at the foot.  So 12 % of the neglected
+  // houses get large patches and the others small ones; both factors were chosen by eye.  The thin paint on concrete slabs does not fall.
   bool young = h.style == STYLE_PANEL || h.style == STYLE_SLAB60 || h.style == STYLE_NEW_RES || h.style == STYLE_NEW_OFFICE; float worn = plaster && !young ? smoothstep(0.55, 1.0, d) * (hashU(h.seed + 83u) < 0.12 ? 1.0 : 0.3) + (k == MAT_PLASTER_WEATHERED ? 0.12 : 0.0) : 0.0;
   if (worn > 0.0) {
     float t = mix(1.02, 0.78, worn), v = n.g + detail + 0.16 * w.loose + 0.10 * smoothstep(1.6, 0.0, p.y), e = 0.004 + 0.25 * w.px, far = smoothstep(0.12, 0.4, w.px);
