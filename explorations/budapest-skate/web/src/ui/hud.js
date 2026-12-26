@@ -15,6 +15,7 @@ const PLATE = 3.4, REAL = 7, AGAIN = 150;                          // a sign sta
 const BESIDE = { play: 33, explore: 13 };                          // rem from the left border to the end of the task, or of the small map: a sign that does not fit beside it takes its place
 const REST = 2.5;                                                  // who stands still so long wants to read: everything comes back
 const HERE = 14, LOOK = 0.4;                                       // metres to the middle of a street; seconds between two looks at the map
+const BELOW = 0.46;                                                // on an upright phone the sign at the border stands below this share of the height: over it are the spoken lines
 const NEW = 2;                                                     // whoever has finished fewer tasks is told how one begins and where the next one is
 const RING = 'Roll into the painted ring and the task begins.';
 const STARS = ['', 'one star of three', 'two stars of three', 'three stars of three'];          // how quickly a task was done
@@ -127,6 +128,7 @@ class Mark {
     if (this.key !== key) { this.key = key; const u = this.ui.rem; this.edge = { l: u * 3, r: u * (thumb && w > H ? 16.5 : 3), t: Math.min(u * 13, H * 0.34), b: H > w ? H * 0.42 : Math.min(u * 6, H * 0.2) }; }        // free of what stands at the border
     this.goal[0] = t[0]; this.goal[1] = t[1] + LIFT; this.goal[2] = t[2]; g.cam.aspect = w / H;
     aim(g.cam, this.goal, w, H, this.edge, p);
+    if (!p.inside && thumb && H > w) p.y = Math.max(p.y, H * BELOW);
     el.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0)`; flag(el, 'out', !p.inside); if (!p.inside) this.arrow.style.transform = `rotate(${p.turn.toFixed(2)}rad)`;
     const mid = Math.hypot(p.x - w / 2, p.y - H / 2) / H, fade = clamp((p.away - CLOSE) / 8, 0, 1) * (p.inside ? clamp(0.55 + mid * 2, 0.55, 1) : 1); style(el, 'opacity', fade.toFixed(2));
     text(this.far, distance(p.away)); text(this.disc, a ? String(a.step + 1) : '?'); flag(el, 'offer', !a);

@@ -13,7 +13,8 @@ export function hands() {
   const eyes = (p, m) => {
     const s = m.step, to = s.target; if (!s.path || s.d.kind === 'tricks') return to;
     const [r, at] = s.path.near(p.pos[0], p.pos[2]); if (r > 25 || at > s.path.length - 8) return to; const q = s.path.at(Math.min(s.path.length, at + 7 + p.speed * 0.5), [0, 0, 0]);
-    return to && Math.hypot(to[0] - p.pos[0], to[2] - p.pos[2]) < 12 ? to : q;
+    const behind = to && s.path.near(to[0], to[2])[1] < at - 5;                        // something was missed: the sign shows back, the strokes show on
+    return to && (behind || Math.hypot(to[0] - p.pos[0], to[2] - p.pos[2]) < 12) ? to : q;
   };
   const tick = (dt) => {
     const p = G.player, m = G.missions; if (!H.on || !p || G.mode !== 'play') { for (const k of [...down]) key(k, false); return; } t += dt;
