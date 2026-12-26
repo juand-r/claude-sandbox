@@ -1,6 +1,7 @@
 // Keeps real facade geometry around the camera: blocks of 32 m, level 0 close by, level 1 further away.  The meshes are made by the region workers.
 import { boxVisible } from '../../core/math.js';
 import { BLOCK, BLOCKS, REGION, setSamplers } from './layout.js';
+import { reliefDefines } from './pieces.js';
 import { NEAR_STRIDE } from './near_mesh.js';
 import { NEAR_ATTRIBS, NEAR_DEPTH_FS, NEAR_LAYOUT, nearFs, nearVs } from './glsl.js';
 
@@ -13,7 +14,7 @@ export class Near {
   init(gpu, layers) {
     const gl = gpu.gl;
     const vs = nearVs(this.city.index);
-    this.prog = { full: gpu.program('nearFacades', vs, nearFs(this.city.index, this.city.g.materials), { attribs: NEAR_ATTRIBS }), depth: gpu.program('nearFacadesDepth', vs, NEAR_DEPTH_FS, { attribs: NEAR_ATTRIBS, defines: { DEPTH_ONLY: 1 } }) };
+    this.prog = { full: gpu.program('nearFacades', vs, nearFs(this.city.index, this.city.g.materials), { attribs: NEAR_ATTRIBS, defines: reliefDefines(this.city.g) }), depth: gpu.program('nearFacadesDepth', vs, NEAR_DEPTH_FS, { attribs: NEAR_ATTRIBS, defines: { DEPTH_ONLY: 1 } }) };
     this.flags = gpu.texture({ format: gl.R8UI, w: BLOCKS * BLOCKS, h: layers, filter: gl.NEAREST });      // 1: this block has level 0 now, so its walls get real holes
   }
 

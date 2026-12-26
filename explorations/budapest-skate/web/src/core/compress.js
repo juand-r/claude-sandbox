@@ -1,7 +1,7 @@
 // Compresses textures on the graphics chip: BC7 for colours (one quarter of the memory), BC5 for two independent values (one half).
 // A fragment shader writes one block of 4 x 4 texels as four whole numbers; the driver then copies them into the compressed texture.
 // 'bc7' is for textures that the shaders read as light (the source is an sRGB texture), 'bc7raw' for four plain numbers, for example shares of materials.
-// 'bc7shore' is for the pictures of the far ground (world/far.js), where a fourth channel of 0 means water and 1 of 255 a meadow: a difference that packing would lose.  Everything but water is
+// 'bc5' packs the first two channels, 'bc5ba' the last two.  'bc7shore' is for the pictures of the far ground (world/far.js), where a fourth channel of 0 means water and 1 of 255 a meadow: a difference that packing would lose.  Everything but water is
 // lifted by SHORE; the shader takes it back with UNSHORE.
 import { FULLSCREEN_VS } from './gl.js';
 
@@ -73,7 +73,7 @@ uvec2 channel(float v[16]) {
 }
 void main() {
   ivec2 o = ivec2(gl_FragCoord.xy) * 4; float x[16], y[16];
-  for (int i = 0; i < 16; i++) { vec2 v = texel(o + ivec2(i & 3, i >> 2)).rg; x[i] = v.x; y[i] = v.y; }
+  for (int i = 0; i < 16; i++) { vec2 v = texel(o + ivec2(i & 3, i >> 2)).CHANNELS; x[i] = v.x; y[i] = v.y; }
   block = uvec4(channel(x), channel(y));
 }`;
 
@@ -83,9 +83,9 @@ export class Compressor {
   // side: largest width of the textures to compress.  The programs are ready after gpu.allReady().
   constructor(gpu, side) {
     const gl = gpu.gl; this.gpu = gpu;
-    this.formats = { bc7: gpu.ext.bptc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT, bc7raw: gpu.ext.bptc.COMPRESSED_RGBA_BPTC_UNORM_EXT, bc5: gpu.ext.rgtc.COMPRESSED_RED_GREEN_RGTC2_EXT }; this.formats.bc7shore = this.formats.bc7raw;
+    this.formats = { bc7: gpu.ext.bptc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT, bc7raw: gpu.ext.bptc.COMPRESSED_RGBA_BPTC_UNORM_EXT, bc5: gpu.ext.rgtc.COMPRESSED_RED_GREEN_RGTC2_EXT }; this.formats.bc7shore = this.formats.bc7raw; this.formats.bc5ba = this.formats.bc5;
     const program = (name, fs, o) => gpu.programs.get(name) ?? gpu.program(name, FULLSCREEN_VS, fs, o);    // shared by all compressors
-    this.prog = { bc7: program('bc7', BC7_FS), bc7raw: program('bc7raw', BC7_FS, { defines: { RAW: 1 } }), bc7shore: program('bc7shore', BC7_FS, { defines: { RAW: 1, SHORE } }), bc5: program('bc5', BC5_FS) };
+    this.prog = { bc7: program('bc7', BC7_FS), bc7raw: program('bc7raw', BC7_FS, { defines: { RAW: 1 } }), bc7shore: program('bc7shore', BC7_FS, { defines: { RAW: 1, SHORE } }), bc5: program('bc5', BC5_FS, { defines: { CHANNELS: 'rg' } }), bc5ba: program('bc5ba', BC5_FS, { defines: { CHANNELS: 'ba' } }) };
     const b = Math.ceil(side / 4); this.tex = gpu.texture({ format: gl.RGBA32UI, w: b, h: b, filter: gl.NEAREST }); this.fb = gpu.target([this.tex]);
     this.buffer = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.buffer); gl.bufferData(gl.PIXEL_PACK_BUFFER, b * b * 16, gl.STREAM_COPY); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   }

@@ -81,9 +81,9 @@ export class Renderer {
     const w = Math.ceil(W * this.control.max), h = Math.ceil(H * this.control.max), T = this.t = {}, near = { filter: gl.NEAREST };
     this.aw = w; this.ah = h;
     const tex = (format, tw = w, th = h, o = near) => gpu.texture({ format, w: tw, h: th, ...o });
-    T.g0 = tex(gl.RGBA8); T.g1 = tex(gl.RGB10_A2); T.g2 = tex(gl.RGBA8); T.g3 = tex(gpu.hdrFormat); T.vel = tex(gl.RG16F);
+    T.g0 = tex(gl.RGBA8); T.g1 = tex(gl.RGB10_A2); T.g2 = tex(gl.RGBA8); T.g3 = tex(gpu.hdrFormat, w, h, {}); T.vel = tex(gl.RG16F);
     T.depth = tex(gl.DEPTH_COMPONENT32F);
-    T.hdr = tex(gpu.hdrFormat, w, h, {}); T.hdr2 = tex(gpu.hdrFormat, w, h, {});
+    T.hdr = tex(gpu.hdrFormat, w, h, {});
     this.hw = Math.ceil(w / 2); this.hh = Math.ceil(h / 2);
     T.ao = tex(gl.RG16F, this.hw, this.hh); T.ao2 = tex(gl.RG16F, this.hw, this.hh);
     T.hist = [0, 1].map(() => tex(gl.RGB10_A2, W, H, {}));
@@ -91,7 +91,7 @@ export class Renderer {
     const B = this.fb;
     B.g = gpu.target([T.g0, T.g1, T.g2, T.g3], T.depth); B.gv = gpu.target([T.g0, T.g1, T.g2, T.g3, T.vel], T.depth); B.vel = gpu.target([T.vel]);
     B.ao = gpu.target([T.ao]); B.ao2 = gpu.target([T.ao2]);
-    B.hdr = gpu.target([T.hdr]); B.hdr2 = gpu.target([T.hdr2]); B.hdrDepth = gpu.target([T.hdr], T.depth);
+    B.hdr = gpu.target([T.hdr]); B.drawn = gpu.target([T.g3]); B.hdrDepth = gpu.target([T.hdr], T.depth);
     B.hist = T.hist.map((x) => gpu.target([x])); B.bloom = T.bloom.map((x) => gpu.target([x]));
     this.reset = true; this.hidden.resize(w, h);
     this.g.features.forEach((f) => f.resize?.(this.g, this));
@@ -179,7 +179,7 @@ export class Renderer {
     gl.disable(gl.BLEND); gpu.depthTest(false, false);
 
     let lit = T.hdr;
-    if (this.hooks.pencil?.(this, lit)) lit = T.hdr2;
+    if (this.hooks.pencil?.(this, lit)) lit = T.g3;                // drawn over the glow of the surfaces, which nobody needs after the light
 
     // upscaling and history
     const a = this.index & 1, src = T.hist[a ^ 1];

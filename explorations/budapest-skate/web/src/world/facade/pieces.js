@@ -15,6 +15,9 @@ void main() {                                                      // the pictur
 const OPEN_TEXELS = 4;
 const MIXED = { pan_loggia: 'pan_loggia_glazed' };                  // every owner glazed his loggia himself, or left it open: both stand in one column
 
+// Definitions for the programs that read the relief: packed, it is two textures of two channels each, which keeps the edges of the ornaments (BC7 with four unlike channels loses 5 of 255 there).
+export const reliefDefines = (g) => (Compressor.wanted(g) ? { RELIEF_SPLIT: 1 } : {});
+
 export class Pieces {
   // The program is ready after gpu.allReady(); finish() fills the textures.
   async init(g, dir) {
@@ -27,18 +30,18 @@ export class Pieces {
   }
 
   finish(g) {
-    const { gpu } = g, gl = gpu.gl, [w, h] = this.head.pixels, d = this.list.length, all = 1 + Math.floor(Math.log2(Math.max(w, h))), skip = g.renderer.q.pieces;           // skip: finest levels left out on weak machines
+    const { gpu } = g, gl = gpu.gl, [w, h] = this.head.pixels, d = this.list.length, all = 1 + Math.floor(Math.log2(Math.max(w, h))), skip = g.renderer.q.skip;
     const temp = [0, 1].map(() => gpu.texture({ format: gl.RGBA8, w, h, levels: all, filter: gl.LINEAR_MIPMAP_LINEAR })), fb = gpu.target(temp), one = temp.map((tex) => Array.from({ length: all }, (_, level) => gpu.target([{ tex, level }])));
-    const make = (packed) => Object.assign(gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: packed ? this.pack.formats.bc7raw : gl.RGBA8, bytes: packed ? 1 : 4, w: w >> skip, h: h >> skip, d, levels: all - skip, filter: gl.LINEAR_MIPMAP_LINEAR, aniso: 8 }), { packed });
-    this.shares = make(!!this.pack); this.relief = make(!!this.pack && skip > 0);               // the relief loses more by packing (5 of 255 at the edges of the ornaments, the shares 2): only where the memory is short
+    const make = (packed) => Object.assign(gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: packed ? this.pack.formats[packed] : gl.RGBA8, bytes: packed ? 1 : 4, w: w >> skip, h: h >> skip, d, levels: all - skip, filter: gl.LINEAR_MIPMAP_LINEAR, aniso: 8 }), { packed });
+    this.shares = make(this.pack && 'bc7raw'); this.relief = make(this.pack && 'bc5ba'); this.normals = this.pack && make('bc5');          // relief: height and openness, and also the normals when nothing is packed
     const src = this.pics.map((b) => { const t = gpu.texture({ format: gl.RGBA8, w: b.width, h: b.height, filter: gl.NEAREST }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); return t; });
     gl.disable(gl.BLEND);
     for (let k = 0; k < d; k++) {
       const u = gpu.use(this.prog); gpu.depthTest(false, false); src.forEach((t, i) => { gpu.bind(i, t); gl.uniform1i(u['t' + 'ABCD'[i]], i); }); gl.uniform2i(u.uSize, w, h);
       gpu.bindTarget(fb, w, h); gl.uniform2i(u.uAt, (k % this.head.columns) * w, Math.floor(k / this.head.columns) * h); gpu.fullscreen(); gl.activeTexture(gl.TEXTURE0);
-      [this.relief, this.shares].forEach((dst, i) => {
+      [[this.relief, 0], [this.shares, 1], ...(this.normals ? [[this.normals, 0]] : [])].forEach(([dst, i]) => {
         gl.bindTexture(gl.TEXTURE_2D, temp[i].t); gl.generateMipmap(gl.TEXTURE_2D);
-        if (dst.packed) this.pack.layer('bc7raw', temp[i], dst, k, skip);
+        if (dst.packed) this.pack.layer(dst.packed, temp[i], dst, k, skip);
         else for (let l = 0; l < dst.levels; l++) { gl.bindFramebuffer(gl.FRAMEBUFFER, one[i][l + skip]); gl.bindTexture(dst.target, dst.t); gl.copyTexSubImage3D(dst.target, l, 0, 0, k, 0, 0, Math.max(1, dst.w >> l), Math.max(1, dst.h >> l)); }
       });
     }
