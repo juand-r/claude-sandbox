@@ -177,3 +177,11 @@ test('the advanced mode wants clean landings: a half finished flip throws him do
   const go = async (h, late) => { const g = await stage(high(h), { z: 4, y: 120, speed: 8, simple: false }); let t0 = 0; g.play(3.5, (i, t) => { if (!t0 && g.player.state === 'air') t0 = t; const u = t0 ? t - t0 : -1; keys(i, { move: u > late ? [0, 0] : [0, 1], trick: u > late && u < late + 0.1 }); }); return g; };
   const good = await go(5, 0.02); assert.equal(good.heard('bail').length, 0); assert.ok(names(good).includes('Front flip')); const bad = await go(5, 0.42); assert.equal(bad.heard('bail').length, 1); assert.ok(!names(bad).includes('Front flip'));
 });
+
+// ---- low walls ------------------------------------------------------------------------------------------------------------
+test('in the simple mode he vaults a low wall once, at every speed, and rolls on behind it', async () => {
+  for (const high of [0.4, 0.7, 0.95]) for (const speed of [5, 8, 12, 16]) {
+    const g = await stage([plain(), new Mesh().box(-5, -0.4, 5, 0, 100, 100 + high)], { speed, z: 6 }); let least = 99; g.play(2.5, hold({ move: [0, 1] }), (p) => { least = Math.min(least, Math.hypot(p.vel[0], p.vel[2])); });
+    const what = `${high} m at ${speed} m/s`; assert.equal(g.heard('jump').length, 1, what); assert.equal(names(g).filter((n) => n === 'Vault').length, 1, what); assert.ok(g.player.pos[2] < -6 && least > speed * 0.7, `${what}: at ${g.player.pos[2]}, slowest ${least}`);
+  }
+});
