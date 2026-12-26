@@ -44,7 +44,7 @@ const SAY = {
   first: 'The Meszelő is here, a whitewash brush as tall as a house. He paints {street} white again.',              // nobody knows his name before
   coming: ['The Meszelő is at work in {street}.', 'Somebody has painted {street}. The Meszelő has noticed.', 'A smell of lime in {street}.'],
   how: 'He cannot bear colour. Land your tricks close to him.',
-  where: 'He cannot bear colour. Find him, he is the dark ring on the small map, and land your tricks close to him.',         // on his own; in a task a sign leads to him
+  where: 'He cannot bear colour. He is the dark ring on the small map: land your tricks close to him.',         // on his own; in a task a sign leads to him
   wave: 'Jump over the wave.',
   turned: ['He looks at himself. He likes it.', 'Full of colour. He wants to dance.'],
   gone: ['The Meszelő has gone to fetch more lime.', 'He has had enough for today. A good trick here brings the colour back.'],
@@ -144,7 +144,7 @@ export class Brain {
 
   step(dt) {
     const p = this.player, a = this.act; this.time += dt; a.t += dt; this.tick += dt; this.touched = Math.max(0, this.touched - dt); this.cool -= dt; this.mercy = Math.max(0, this.mercy - dt);
-    if (this.later && (this.later.t -= dt) < 0) { this.say(this.later.text, {}, 5); this.later = null; }
+    if (this.later && (this.later.t -= dt) < 0) { this.say(this.later.text, {}, 6); this.later = null; }
     if (this.holds && (this.holds -= dt) <= 0) this.letGo();
     this.sense(p, dt); if (this.proud > 0) this.reveal(dt, p); if (this.down) { const at = this.down; this.down = null; if (this.tricks) this.landing(at); }
     const f = ACTS[a.name]; if (!f) throw new Error(`enemy: no rule for the act ${a.name}`);
