@@ -22,6 +22,10 @@ by hand, 26 December 2026; one photograph each, so a single row may be wrong by 
 | Vigadó 01 | 1.22 | 0.66 | 0.97 |
 | Game over photograph, geometric mean | | 0.56 | 1.04 |
 
+The numbers of the photographs hang on where the boxes lie. An earlier choice in the same pictures gave 1.1 for the Parliament, 3.0 for the Bastion, 3.1 for the National Museum and 2.4 for the Museum of Fine Arts. With these four the
+mean of the game over the photograph is 0.46 before and 0.86 now. So the stone was only half as bright as it should be, and is now right to about 15 %; the table cannot decide more than that. Opera, Zeneakadémia and the
+Carmelite monastery were looked at as well, but have no paving in the photograph that can be compared.
+
 Python: `/home/user/budapest-raw/venv/bin/python`. Run scripts from `pipeline/`.
 
 ## A model from start to end
