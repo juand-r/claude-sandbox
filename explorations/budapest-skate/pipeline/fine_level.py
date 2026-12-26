@@ -17,7 +17,6 @@ import kit  # noqa: E402
 import kit.kit as K  # noqa: E402
 
 FROM = common.DATA / "landmarks"
-CORNERS = ("v0", "v1", "v2", "cv", "nv")                          # arrays that are stored as differences, as in kit.export
 
 
 def _export(name, build, *_, rays=(96, 48, 32), threads=2, **__):
@@ -31,7 +30,7 @@ def _export(name, build, *_, rays=(96, 48, 32), threads=2, **__):
     old = meta["lods"][0]
     a["v0"], a["i0"] = v, K.index_array(f, len(v))
     meta["lods"][0] = {"vertices": len(v), "triangles": len(f)}
-    container.write(out / f"{name}.bin", meta, {q: (x, "delta") if q in CORNERS else x for q, x in a.items()})
+    container.write(out / f"{name}.bin", meta, {q: (x, "delta") if x.ndim == 2 else x for q, x in a.items()})             # what came back in rows was stored as differences
     (out / f"{name}.json").write_text(json.dumps(meta, separators=(",", ":")))
     print(f"{name}: level 0 {old['triangles']} -> {len(f)} triangles; {(FROM / f'{name}.bin').stat().st_size / 1024:.0f} -> {(out / f'{name}.bin').stat().st_size / 1024:.0f} KB")
 
