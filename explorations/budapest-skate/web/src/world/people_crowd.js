@@ -7,14 +7,16 @@ import { dress, fur, carried, warmth } from './people_wear.js';
 import { Path, KIND, busy } from './people_walks.js';
 import { posed } from './people_moves.js';
 
-const BANDS = [45, 90, 185], SHARES = [0.36, 0.38, 0.26];          // rings round the camera, and which part of the walkers may be in each
+const BANDS = [45, 90, 185], SHARES = [0.45, 0.35, 0.20];          // rings round the camera, and which part of the walkers may be in each
 export const MOST = { low: 90, medium: 150, high: 250, ultra: 320 };                          // people at the same time
 const STAY = 0.34, STAY_REACH = 90;                                // which part of them may be people who stay; how far away those are looked for
 const STEP = 15, LEAD = 1.1, ARM = 0.34;                           // the lists are made anew after so many metres; how far ahead of him a walker looks for his way; room to the wall
-const SEEN = 22, FADE = 1.1;                                       // nobody appears before one's eyes nearer than this; seconds in which somebody appears
+const SEEN = 22, FADE = 0.6;                                       // nobody appears before one's eyes nearer than this; seconds in which somebody appears
+const SLOW = 80;                                                   // farther away people move in every third picture only: a step of a few centimetres is less than a pixel there
 const EYES = 9, SHY = 0.9, JUMP = 5, TOUCH = 0.52;                 // how near the player is looked at; how much room he is given; speed that makes people jump; contact
 const HOLDS = new Set(['walk_pram', 'walk_leash', 'walk_case']);
 const GRID = 1024, CELL = 2.4;
+const WIDE = 3.2, SQUARE = 14;                                       // people keep to one side of a way up to the first; on squares they spread over the second
 const LOVED = 14;                                                  // from how far away a trick is applauded
 
 const hash = (a, b, c = 0) => { let h = Math.imul(Math.round(a * 10) | 0, 73856093) ^ Math.imul(Math.round(b * 10) | 0, 19349663) ^ Math.imul(c + 1, 83492791); h = Math.imul(h ^ h >>> 15, 2246822519); h = Math.imul(h ^ h >>> 13, 3266489917); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
@@ -28,35 +30,37 @@ export class Crowd {
 
   // ---- how many belong here
   weather() { const { air, clock } = this.g, wet = clamp(air.rain + 0.7 * air.flakes, 0, 1); return { temp: warmth(clock.day, clock.hour, air.cover), wet, share: 1 - 0.5 * wet }; }
-  refresh(x, z, w) {
+  refresh(x, z, w, all) {
     const { g } = this, hour = g.clock.hour, most = MOST[g.renderer.tier] ?? MOST.high; this.at = [x, z]; this.hour = hour; this.day = g.clock.day; this.version = this.walks.version; this.most = most;
-    this.bands = BANDS.map(() => ({ lines: [], sums: [], want: 0, have: 0 }));
+    this.bands = BANDS.map((_, i) => ({ i, lines: [], sums: [], want: 0, have: 0 }));
     for (const l of this.walks.near(x, z, BANDS[2])) { const b = this.bands[l.d < BANDS[0] ? 0 : l.d < BANDS[1] ? 1 : 2], cold = l.course === 3 ? smooth(-8, 14, w.temp) * 0.75 + 0.25 : 0.8 + 0.2 * smooth(-8, 10, w.temp); b.want += l.people * busy(l.course, hour) * w.share * (l.course === 3 ? 1 - 0.7 * w.wet : 1) * cold; b.lines.push(l); b.sums.push(b.want); }
-    this.settle(x, z, w); const free = Math.max(0, most - this.staying); this.bands.forEach((b, i) => { b.want = Math.min(b.want, free * SHARES[i]); });
+    this.settle(x, z, w, all); const free = Math.max(0, most - this.staying); this.bands.forEach((b, i) => { b.want = Math.min(b.want, free * SHARES[i]); });
   }
 
   update(g, dt) {
     if (!this.walks.ready) return;
     const p = g.cam.pos, w = this.weather(), far = Math.hypot(p[0] - this.at[0], p[2] - this.at[1]), leap = far > 90 || g.clock.day !== this.day || Math.abs(g.clock.hour - this.hour) > 0.6 || Math.abs(w.wet - this.wet) > 0.4 || this.version !== this.walks.version && (g.tool || this.units.length < 0.25 * this.most);          // with the first lines of a place everybody is there at once
-    if (leap) { this.clear(); this.wet = w.wet; } if (far > STEP || this.version !== this.walks.version || leap || Math.abs(g.clock.hour - this.hour) > 0.2) this.refresh(p[0], p[2], w);
+    if (leap) { this.clear(); this.wet = w.wet; } if (far > STEP || this.version !== this.walks.version || leap || Math.abs(g.clock.hour - this.hour) > 0.2) this.refresh(p[0], p[2], w, leap);
     if ((w.wet > 0.12) !== this.rain) { this.rain = w.wet > 0.12; for (const u of this.units) this.shelter(u); }
     this.census(p); let guard = 0; do { this.people(p, w, leap); } while (leap && this.missing && guard++ < 900);
     this.neighbours(); this.player = g.player ?? null; this.turn++; this.ground(p);
-    for (const u of this.units) this.walk(u, dt); for (const s of this.stays.values()) this.stay(s, dt);
+    for (const u of this.units) { u.late = (u.late ?? 0) + dt; if (u.far > SLOW && (this.turn + u.n) % 3 && !leap) continue; this.walk(u, Math.min(u.late, 0.2)); u.late = 0; } for (const s of this.stays.values()) this.stay(s, dt);
     this.collect();
   }
   clear() { this.units.length = 0; this.stays.clear(); this.staying = 0; }
 
   census(p) {
     for (const b of this.bands) b.have = 0;
-    for (let i = this.units.length - 1; i >= 0; i--) { const u = this.units[i], d = Math.hypot(u.x - p[0], u.z - p[2]); u.far = d; if (d > BANDS[2] + 20 || u.gone && u.lead.there <= 0) { this.units[i] = this.units.at(-1); this.units.pop(); continue; } u.band = d < BANDS[0] ? 0 : d < BANDS[1] ? 1 : 2; this.bands[u.band].have += u.count; }
+    for (let i = this.units.length - 1; i >= 0; i--) { const u = this.units[i], d = Math.hypot(u.x - p[0], u.z - p[2]); u.far = d; if (d > BANDS[2] + 20 || u.gone && u.lead.there <= 0) { this.units[i] = this.units.at(-1); this.units.pop(); continue; } u.band = d < BANDS[0] ? 0 : d < BANDS[1] ? 1 : 2; if (!u.gone) this.bands[u.band].have += u.count; }
   }
   people(p, w, all) {
-    this.missing = false;
-    this.bands.forEach((b, i) => {
-      if (b.have < b.want - 0.5 && b.sums.length) { this.missing = true; if (this.appear(b, p, w, all)) this.missing = true; }
-      else if (b.have > b.want + 6 && !all && this.turn % 8 === 0) { const u = this.units[Math.floor(this.random() * this.units.length)]; if (u && u.band === i && !u.gone && (!this.visible(u.x, u.y, u.z) || u.far > 100)) u.gone = true; }
-    });
+    this.missing = false; let total = 0; for (const b of this.bands) total += b.have;
+    for (const b of this.bands) if (b.have < b.want - 0.5 && b.sums.length && total < this.most) { this.missing = true; this.appear(b, p, w, all); }
+    if (all) return; const n = this.units.length;
+    for (let k = 0; k < 2 && n; k++) {                             // too many here: somebody leaves where one does not see it, or far away
+      const u = this.units[Math.floor(this.random() * n)], b = this.bands[u.band]; if (u.gone || b.have < b.want + 3 && total < this.most - this.staying) continue;
+      const seen = this.visible(u.x, u.y, u.z); if (seen && u.far < 75) continue; u.gone = true; b.have -= u.count; if (!seen) u.lead.there = 0;
+    }
   }
   visible(x, y, z) {
     const { cam, renderer } = this.g, dx = x - cam.pos[0], dy = y + 1 - cam.pos[1], dz = z - cam.pos[2], d = Math.hypot(dx, dy, dz), f = cam.forward; if (f && dx * f[0] + dy * f[1] + dz * f[2] < d * 0.45 && d > 4) return false;
@@ -66,9 +70,9 @@ export class Crowd {
   // ---- somebody appears on a line
   appear(b, p, w, all) {
     const r = this.random, k = r() * b.sums.at(-1); let lo = 0, hi = b.sums.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (b.sums[m] < k) lo = m + 1; else hi = m; }
-    const l = b.lines[lo], path = new Path(this.walks, l.region, l.line, r() < 0.5, r() * l.length); if (path.over) return true;
-    const seen = this.visible(path.x, path.y, path.z), d = Math.hypot(path.x - p[0], path.z - p[2]); if (!all && seen && d < SEEN * 2.2 || d < 1.5) return true;
-    const u = this.unit(path, w, l.course); if (all) for (const m of u.all) m.there = 1; this.units.push(u); b.have += u.count; return true;
+    const l = b.lines[lo], path = new Path(this.walks, l.region, l.line, r() < 0.5, r() * l.length); if (path.over) return;
+    const seen = this.visible(path.x, path.y, path.z), d = Math.hypot(path.x - p[0], path.z - p[2]); if (!all && seen && d < SEEN * 2.2 || d < 1.5) return;
+    const u = this.unit(path, w, l.course); if (all) for (const m of u.all) m.there = 1; u.band = b.i; u.far = d; this.units.push(u); b.have += u.count;
   }
   unit(path, w, course) {
     const r = this.random, park = course === 3, alone = r(), lead = this.person(w, r), all = [lead], mates = []; let kind = 'walk', speed = (lead.age > 62 ? 0.95 : 1.24) + 0.36 * r() - (park ? 0.15 : 0), count = 1;
@@ -78,12 +82,12 @@ export class Crowd {
     else if (alone < (park ? 0.21 : 0.06) && lead.who === 'woman') { this.give(lead, 'pram', r); kind = 'pram'; speed *= 0.88; }
     else if (alone < 0.075) { this.give(lead, 'suitcase', r); kind = 'case'; }
     else if (alone < (course === 0 ? 0.24 : 0.42)) { mate({}, 0.62); if (r() < 0.12) mate({}, 1.22); speed *= 0.86; kind = 'pair'; }
-    const u = { lead, mates, all, count, kind, speed, path, side: r() < 0.86 ? 0.25 + 0.7 * r() : -0.5 * r(), shift: 0, v: speed, slow: 1, x: path.x, y: path.y, z: path.z, yaw: compass(path.dx, path.dz), dodge: 0, pause: 0, curious: r(), phone: r() < 0.13, fix: 0, hold: false, look: 0, n: Math.floor(r() * 4), way: 0 };
+    const u = { lead, mates, all, count, kind, speed, path, side: r() < 0.86 ? 0.25 + 0.7 * r() : -0.5 * r(), spread: r() * 1.9 - 0.95, shift: 0, v: speed, slow: 1, x: path.x, y: path.y, z: path.z, yaw: compass(path.dx, path.dz), dodge: 0, pause: 0, curious: r(), phone: r() < 0.13, fix: 0, hold: false, look: 0, n: Math.floor(r() * 4), way: 0 };
     const o = this.offset(u), y = u.yaw; u.x -= path.dz * o + Math.sin(y) * LEAD; u.z += path.dx * o - Math.cos(y) * LEAD; Object.assign(lead, { x: u.x, y: u.y, z: u.z, yaw: y, sky: path.sky });
     for (const m of mates) this.beside(u, m, 1e9); this.shelter(u); for (const a of all) { if (!a.a.clip) a.play('walk'); a.k = 0; a.there = 0; } return u;
   }
   person(w, r, looks = {}) { const l = dress(r, w.temp, looks), a = this.drawing.actor(l); a.age = l.age; a.seed = r(); a.careful = r() < 0.72; a.there = 0; a.umbrella = carried(r, 'umbrella'); return a; }
-  redress(a, w, r, who) { const l = dress(r, w.temp, { who }); Object.assign(a, l, { clips: this.drawing.moves.clips[who], stride: this.drawing.moves.stride[who] * l.size }); a.code = l.pattern + 16 * l.beard + 64 * l.lips; this.drawing.wear(a, l.parts); }
+  redress(a, w, r, who) { const l = dress(r, w.temp, { who }); Object.assign(a, l, { clips: this.drawing.moves.clips[who], stride: this.drawing.moves.stride[who] * l.size }); a.mark(); this.drawing.wear(a, l.parts); }
   give(a, part, r) { a.parts.push(`${a.who}/${part}`); a.colours[5] = carried(r, part) ?? a.colours[5]; this.drawing.wear(a, a.parts); }
   // The movement that fits to what somebody carries, and the umbrella when it rains.
   shelter(u) {
@@ -93,7 +97,7 @@ export class Crowd {
   }
 
   // ---- walking
-  offset(u) { const room = Math.min(u.path.room, 3.2) - ARM - (u.mates.length && u.kind !== 'dog' ? 0.3 : 0); return room <= 0 ? 0 : clamp(room * u.side + u.shift, -room, room); }
+  offset(u) { const { path } = u, open = path.kind === KIND.plaza && path.room > WIDE; if (open) return (Math.min(path.room, SQUARE) - 1) * u.spread; const room = Math.min(path.room, WIDE) - ARM - (u.mates.length && u.kind !== 'dog' ? 0.3 : 0); return room <= 0 ? 0 : clamp(room * u.side + u.shift, -room, room); }
   walk(u, dt) {
     const { path } = u, a = u.lead, g = this.g;
     if (u.pause > 0) { u.pause -= dt; if (u.pause <= 0) u.busy = null; }
@@ -104,14 +108,16 @@ export class Crowd {
     else if (gap < LEAD && u.pause <= 0) {
       path.go(LEAD - gap, this.random); o = this.offset(u); tx = path.x - path.dz * o - u.x; tz = path.z + path.dx * o - u.z; gap = Math.hypot(tx, tz);
       if (path.over && !over && !this.mayCross(path)) u.hold = true;
-    } else if (gap > 6) { path.go(0); u.x += tx * (1 - LEAD / gap); u.z += tz * (1 - LEAD / gap); }                                                                       // he was held up behind something
+    } else if (gap > 2 * SQUARE + 4) { path.go(0); u.x += tx * (1 - LEAD / gap); u.z += tz * (1 - LEAD / gap); }                                                                       // he was held up behind something
     const stand = u.pause > 0 || u.hold && gap < 0.75, want = stand ? 0 : u.speed * u.slow * (path.over ? 1.12 : 1) * (path.kind === KIND.stairs ? 0.62 : 1); u.v = damp(u.v, want, 5, dt);
     if (gap > 0.05 && !stand) u.yaw += clamp(wrapAngle(compass(tx, tz) - u.yaw), -3.2 * dt, 3.2 * dt); else if (u.face !== undefined && stand) u.yaw += clamp(wrapAngle(u.face - u.yaw), -4 * dt, 4 * dt);
     let dx = Math.sin(u.yaw) * u.v * dt, dz = -Math.cos(u.yaw) * u.v * dt; if (u.dodge > 0) { const k = Math.min(dt, u.dodge); dx += u.ox * k; dz += u.oz * k; u.dodge -= dt; }
-    u.x += dx; u.z += dz; const slope = (path.region.wp[path.b * 5 + 2] - path.region.wp[path.a * 5 + 2]) / 100 / path.len; u.y = damp(u.y, path.y - clamp(slope, -0.7, 0.7) * Math.min(gap, 2) + u.fix, 14, dt); if (Math.abs(u.y - path.y) > 3) u.y = path.y;
+    u.x += dx; u.z += dz; const slope = (path.region.wp[path.b * 5 + 2] - path.region.wp[path.a * 5 + 2]) / 100 / path.len; u.y = damp(u.y, path.y - clamp(slope, -0.7, 0.7) * Math.min(gap, 2) + u.fix + this.lift(u, o, gap), 14, dt); if (Math.abs(u.y - path.y) > 3) u.y = path.y;
     u.way = u.v * dt; a.x = u.x; a.y = u.y; a.z = u.z; a.yaw = u.yaw; a.sky = path.sky; for (const m of u.mates) this.beside(u, m, dt);
     for (const b of u.all) { b.there = clamp(b.there + (u.gone ? -dt : dt) / FADE, 0, 1); this.gait(u, b, dt); }
   }
+  // Beside the line the ground may be higher or lower than on it: the coarse terrain says by how much.
+  lift(u, o, gap) { const { far } = this.g; if (Math.abs(o) < 1.5 && gap < 2 || !far?.meta) return 0; return clamp(far.heightAt(u.x, u.z) - far.heightAt(u.path.x, u.path.z), -1.5, 1.5); }
   // Which movement, and its step
   gait(u, a, dt) {
     const way = a === u.lead ? u.way : a.way ?? 0, v = way / Math.max(dt, 1e-4), slow = v < 0.16;
@@ -182,7 +188,7 @@ export class Crowd {
   }
 
   // ---- those who stay
-  settle(x, z, w) {
+  settle(x, z, w, all) {
     const { g } = this, hour = g.clock.hour, found = [], limit = Math.round(this.most * STAY), warm = smooth(2, 19, w.temp) * (1 - 0.95 * smooth(0.05, 0.3, w.wet)), day = g.clock.day, skies = this.bands[0].lines.concat(this.bands[1].lines);
     const line = (px, pz, r = 30) => { let best = null, d = r; for (const l of skies) { const q = Math.hypot(l.x - px, l.z - pz); if (q < d) { d = q; best = l; } } return best; };
     const add = (kind, px, py, pz, yaw, chance, more = {}) => { const h = hash(px, pz, day * 24 + Math.floor(hour / 2)); if (h < chance) found.push({ key: `${kind}${px.toFixed(1)},${pz.toFixed(1)}`, kind, x: px, y: py, z: pz, yaw, d: Math.hypot(px - x, pz - z), seed: Math.floor(h * 1e6 / chance), ...more }); };
@@ -195,13 +201,13 @@ export class Crowd {
     for (const t of this.walks.waits(x, z, STAY_REACH)) { const l = line(t.x, t.z, 40), full = busy(l ? 2 : 0, hour) * w.share; add('wait', t.x, t.y, t.z, t.yaw, Math.min(0.9, full * t.weight * (0.35 + (l ? Math.min(1, l.people / l.length * 5) : 0)) * 2.2), { sky: l ? (l.region.wp[l.region.we[l.line * 6] * 5 + 3] >> 8) / 255 : 1 }); }
     for (const l of skies) {                                       // small groups that talk, at the side of the way
       if (l.room < 1.25 || l.over || l.length < 3) continue; const q = hash(l.x, l.z, 5), full = l.people / l.length * busy(l.course, hour) * w.share; if (q > Math.min(0.55, full * l.length * 0.16)) continue;
-      const path = new Path(this.walks, l.region, l.line, 0, l.length * 0.5), side = (q * 1e4 % 1 < 0.5 ? -1 : 1) * Math.min(path.room - 0.45, 2.6), cx = path.x - path.dz * side, cz = path.z + path.dx * side, turn = q * 1e5 % 6.28, n = q * 1e3 % 1 < 0.72 ? 2 : 3, r = n === 2 ? 0.44 : 0.56;
+      const path = new Path(this.walks, l.region, l.line, 0, l.length * 0.5), side = (q * 1e4 % 1 < 0.5 ? -1 : 1) * Math.min(path.room - 0.95, 2.6), cx = path.x - path.dz * side, cz = path.z + path.dx * side, turn = q * 1e5 % 6.28, n = q * 1e3 % 1 < 0.72 ? 2 : 3, r = n === 2 ? 0.44 : 0.56;
       for (let i = 0; i < n; i++) { const a = turn + i * 2 * Math.PI / n + 0.25 * i; add('talk', cx + Math.sin(a) * r, path.y, cz - Math.cos(a) * r, a + Math.PI, 1, { sky: path.sky, first: i === 0 }); }
     }
     found.sort((a, b) => a.d - b.d); found.length = Math.min(found.length, limit); const keep = new Set(found.map((f) => f.key)); for (const [k, s] of this.stays) if (!keep.has(k)) { if (s.lead.there > 0 && this.visible(s.x, s.y, s.z)) s.gone = true; else this.stays.delete(k); }
     for (const f of found) {
       if (this.stays.has(f.key)) { this.stays.get(f.key).gone = false; continue; }
-      const r = rng(f.seed + 1), adult = f.kind === 'talk' || f.table, a = this.person(w, r, adult ? { child: 0 } : {}), child = a.who === 'child'; Object.assign(a, { x: f.x, y: f.y, z: f.z, yaw: f.yaw + (f.kind === 'wait' ? (r() - 0.5) * 1.6 : 0), sky: f.sky, there: this.stays.size && !this.visible(f.x, f.y, f.z) || f.d > 60 ? 1 : 0, k: 0 }); const s = { ...f, lead: a, all: [a], mates: [], pause: 0, near: 99, curious: r(), n: Math.floor(r() * 4) };
+      const r = rng(f.seed + 1), adult = f.kind === 'talk' || f.table, a = this.person(w, r, adult ? { child: 0 } : {}), child = a.who === 'child'; Object.assign(a, { x: f.x, y: f.y, z: f.z, yaw: f.yaw + (f.kind === 'wait' ? (r() - 0.5) * 1.6 : 0), sky: f.sky, there: all || f.d > 60 || !this.visible(f.x, f.y, f.z) ? 1 : 0, k: 0 }); const s = { ...f, lead: a, all: [a], mates: [], pause: 0, near: 99, curious: r(), n: Math.floor(r() * 4) };
       if (f.kind === 'sit') { const parts = a.parts.filter((p) => !p.endsWith('backpack')); if (parts.length < a.parts.length) this.drawing.wear(a, a.parts = parts); }                        // it stands beside him, unseen
       if (f.kind !== 'sit' && this.rain && a.careful && !child) { a.under = true; a.colours[5] = a.umbrella; this.drawing.wear(a, [...a.parts, a.who + '/umbrella']); }
       const what = r(); s.clip = f.kind === 'sit' ? (f.table ? (what < 0.45 ? 'sit_talk' : what < 0.75 ? 'sit_cup' : what < 0.9 ? 'sit_phone' : 'sit') : what < 0.42 ? 'sit_phone' : 'sit') : a.under ? 'stand_umbrella' : f.kind === 'talk' ? (f.first ? 'talk' : what < 0.7 ? 'listen' : 'talk') : what < 0.42 && !child ? 'stand_phone' : 'stand'; a.play(s.clip, 0.09 + 0.05 * r()); this.stays.set(f.key, s);

@@ -16,7 +16,7 @@ import ground_look
 import meshcode
 import packlib as P
 
-DELTA = {"gv", "wl", "rv", "mv", "pp", "pa", "trp", "lp", "lh"}      # arrays of 16-bit records, stored as differences
+DELTA = {"gv", "wl", "rv", "mv", "pp", "pa", "trp", "lp", "lh", "wp", "we"}      # arrays of 16-bit records, stored as differences
 NEAR = {"marks", "props", "attic", "lines", "wires", "names", "walks"}       # parts that are needed only near the camera: files of their own, n_<rx>_<rn>.bin
 MESH = {"ground": ("gv", "gi", 0), "buildings": ("rv", "ri", 2), "marks": ("mv", "mi", 0)}      # part -> corners, index list, first column of [first corner, corners, first index, indices] in its tiles
 CORNERS = {v for v, _, _ in MESH.values()} - {"mv"}                 # corner tables with x, z, y in front (paint on the ground has no height)

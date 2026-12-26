@@ -11,7 +11,7 @@ vec4 record(int who, int k) { int i = who * ${RECORD} + k; return texelFetch(tPe
 `;
 
 // A record: 0 place, yaw | 1 two rows of the table of movements, how much of the second, size | 2, 3 the same for the last picture, with the turn of the head instead of the size
-//           4 colours of skin, hair, top, bottom | 5 of shoes, extra, inner, second colour | 6 stoutness, nod of the head, sky, pattern + 16 * beard + 64 * lips + 256 * hat | 7 seed, share that is there, sheen, unused
+//           4 colours of skin, hair, top, bottom | 5 of shoes, extra, inner, second colour | 6 stoutness, nod of the head, sky, pattern + 16 * beard + 64 * lips + 256 * hat + 512 * thin top | 7 seed, share that is there, sheen, unused
 export const VS = (multi) => `${multi ? '#extension GL_ANGLE_multi_draw : require\n' : ''}${HEAD}
 uniform vec3 uOrigin; uniform float uUnit; uniform sampler2D tMoves; uniform vec2 uMoves; uniform int uDraw;
 ${multi ? '#define DRAW (gl_DrawID + uDraw)' : '#define DRAW uDraw'}
@@ -38,7 +38,8 @@ void main() {
   vec4 A = record(who, 0), B = record(who, 1), F = record(who, 6); vec3 p = aPos * uUnit, n = normalize(aNormal), b = p; int level = int(D.w), bones = level == 0 ? 4 : level == 1 ? 2 : 1;
   float head = 0.0, more = 0.0;
   if (D.y > 0.0) {
-    int code = int(F.w), slot = int(aSlot.x); if (code >= 256 && slot == SLOT_HAIR) { vec3 o = vec3(0.0, D.y + 0.115, 0.0); p = mix(p, o + (p - o) * 0.84, smoothstep(0.0, 0.03, p.y - o.y + 0.015)); }          // hair under a hat
+    int code = int(F.w), slot = int(aSlot.x); if ((code & 256) != 0 && slot == SLOT_HAIR) { vec3 o = vec3(0.0, D.y + 0.115, 0.0); p = mix(p, o + (p - o) * 0.84, smoothstep(0.0, 0.03, p.y - o.y + 0.015)); }          // hair under a hat
+    if ((code & 512) != 0 && int(D.z) == CUT_PACK) p.xz *= vec2(0.93, mix(0.77, 0.86, smoothstep(-0.05, 0.05, p.z)));                      // the straps are made for a jacket
     if (slot == SLOT_BOTTOM) p.xz -= n.xz * 0.009 * smoothstep(0.50, 0.56, p.y / D.y);                     // trousers under what hangs over them
     for (int i = 0; i < bones; i++) { int j = int(aBone[i]); more += aWeight[i] * stout(j); if (j == 4) head += aWeight[i]; if (j == 3) head += 0.4 * aWeight[i]; }
     p.xz += n.xz / max(length(n.xz), 0.5) * F.x * more; float belly = max(F.x, 0.0) * more * exp(-sq((p.y / D.y - 0.68) / 0.09)) * smoothstep(0.02, -0.08, p.z); p.z -= belly * 2.0;
@@ -85,7 +86,7 @@ vec3 face(vec3 q, vec3 skin, vec3 hair, float beard, float lips, float seed, flo
 
 void main() {
   vec4 C = record(vWho, 4), E = record(vWho, 5), F = record(vWho, 6), G = record(vWho, 7); int slot = vSlot, cut = int(vPart.z), level = int(vPart.w), code = int(F.w), pattern = code & 15, beard = (code >> 4) & 3; float lips = float((code >> 6) & 3) / 3.0, seed = G.x;
-  if (G.y < 0.996 && ign(gl_FragCoord.xy + 5.588 * mod(uMisc.x, 64.0)) >= G.y) discard;
+  if (G.y < 0.996 && hash12(gl_FragCoord.xy + 17.3 * mod(uMisc.x, 64.0)) >= G.y) discard;
   vec3 p = vBind, n = normalize(vN), c = colour(slot < 4 ? C[slot] : slot == SLOT_SHOES ? E.x : slot == SLOT_EXTRA ? E.y : slot == SLOT_INNER ? E.z : slot == SLOT_SOLE ? 0.0 : 1973790.0), second = colour(E.w);
   float rough = 0.88, metal = 0.0, tall = vPart.y, px = length(fwidth(p)) * 0.7, near = saturate(1.6 - px * 260.0), grain = 1.0; bool human = tall > 0.0;       // near: 1 where threads can be seen, 0 from about 6 m
   if (human) {

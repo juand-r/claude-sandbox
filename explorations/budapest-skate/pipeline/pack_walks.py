@@ -3,7 +3,7 @@
 The ground that belongs to walkers (pavements, squares, paths, crossings) is drawn into a picture of 0.4 m per pixel, without everything that stands on it.  Its
 middle lines are the net; each point knows how much room there is to both sides.
 
-  wp  [n, 5]  x, z (2 cm from the centre of the region), y (cm above the sea), room to each side in dm | visible sky << 8, kind of ground (KINDS)
+  wp  [n, 5]  x, z (units of 2 cm from the centre of the region), y (cm above the sea), room to each side in dm | visible sky << 8, kind of ground (KINDS)
   we  [m, 6]  first point, number of points, people at the busiest hour for each 100 m in halves | course of the day << 8 (COURSES), 1 = crosses a carriageway, 2 = with lights,
               node at its beginning, node at its end
   ws  [k, 5]  places where people stand and wait: x, z, y, direction they look (65536 = 360 degrees), weight | kind << 8 (0 stop, 1 way into the underground)
@@ -35,17 +35,19 @@ CROSSING, DECK = 4, 5
 BIRDS = ["pigeon", "crow", "gull"]
 APART = {"pigeon": 48.0, "crow": 90.0, "gull": 150.0}              # metres between two flocks
 COURSES = ["living", "shops", "main", "park", "night"]             # what the day looks like there; the curves are in people_walks.js
+FINE = 5                                                           # places are rounded to this many units of 2 cm: it saves a fifth of the bytes
 ROOM = 0.45                                                        # half of the narrowest gap that somebody walks through, metres
 HEAD = 1.9                                                         # what hangs higher does not stop anybody
 SPUR = 5.0                                                         # dead ends shorter than this (and than 1.6 times the room there) are no ways
 SMALL = {"residential", "living_street", "unclassified", "service", "tertiary"}
 WEIGHT = {"supermarket": 3, "mall": 9, "restaurant": 1.3, "cafe": 1.5, "fast_food": 1.8, "pub": 1.2, "bar": 1.2, "museum": 2.5, "theatre": 1.5, "cinema": 1.5, "university": 4, "hotel": 1.2, "church": 0.8, "office": 0.4, "vacant": 0.0, "bath": 2.0, "bank": 0.8}
 NIGHT = {"pub", "bar", "restaurant", "fast_food"}
-BUSY = [((768, -169), 170, 26), ((1027, -64), 170, 24), ((905, -330), 260, 14), ((1590, 520), 150, 16), ((760, 60), 120, 10), ((-40, 130), 120, 6), ((-390, 460), 220, 8), ((2780, 2290), 220, 9),
-        ((1390, 1300), 160, 16), ((-1050, 1020), 170, 14), ((2160, -120), 170, 13), ((1420, -880), 160, 12), ((2660, -10), 170, 14), ((610, -1420), 150, 9), ((560, 890), 200, 6)]
-# places that every visitor of the city knows (east, north), radius, more people for each 100 m: Vorosmarty ter, Deak ter, Vaci utca, Oktogon, the Basilica,
-# the bridgehead in Buda, the Castle, Heroes' Square, Nyugati, Szell Kalman ter, Blaha Lujza ter, Kalvin ter, Keleti, Moricz Zsigmond korter, the Parliament
-
+BUSY = {"Vörösmarty tér": (60, 22), "Deák Ferenc tér": (60, 20), "Váci utca": (22, 24), "Deák Ferenc utca": (22, 16), "Szent István tér": (45, 16), "Zrínyi utca": (20, 12), "Oktogon": (60, 14), "Nyugati tér": (80, 16),
+        "Széll Kálmán tér": (80, 14), "Blaha Lujza tér M": (80, 13), "Kálvin tér": (70, 12), "Fővám tér": (60, 12), "Baross tér": (90, 14), "Móricz Zsigmond körtér": (80, 12), "Kossuth Lajos tér": (80, 6), "Hősök tere": (70, 9),
+        "Szentháromság tér": (60, 10), "Tárnok utca": (22, 6), "Clark Ádám tér": (60, 6), "Széchenyi István tér": (60, 6), "Batthyány tér": (60, 7), "Liszt Ferenc tér": (40, 12), "Ráday utca": (20, 6), "Kazinczy utca": (20, 7),
+        "Király utca": (20, 4), "Andrássy út": (28, 4), "Erzsébet tér": (70, 8), "Ferenciek tere": (60, 12), "Jászai Mari tér": (60, 7), "Astoria M": (60, 9), "Kossuth Lajos utca": (22, 7), "Rákóczi út": (25, 5)}
+# places that every visitor of the city knows, by the names on the map: metres round them, more people for each 100 m of line
+TOWN = 4500.0                                                      # metres round Deak ter: other streets of the same name farther out are not meant
 
 @lru_cache(maxsize=12)
 def ground(rx, rn):
@@ -74,7 +76,20 @@ def things():
     tree = tree[tree["h"] > 2]
     ends = [(b["raw"], b["tags"]["highway"]) for b in blocks if len(b["raw"]) > 1]
     return dict(pull=pull, night=night, trees=np.column_stack([tree["e"], tree["n"], np.clip(tree["r"] * 0.075, 0.12, 0.45)]).astype(float), crossing=o["crossing"], stop=t, metro=m, streets=ends, street_tree=shapely.STRtree([shapely.linestrings(b) for b, _ in ends]),
-                main=main_streets())
+                main=main_streets(), busy=busy_places())
+
+
+def busy_places():
+    """[(lines of a place, metres, more people)]"""
+    with open(P.BUILD / "map_cache" / "osm.pkl", "rb") as f:
+        ways = [(g, t["name"]) for g, t in pickle.load(f)["way"] if t.get("highway") and t.get("name") in BUSY]
+    middle, out = shapely.Point(1027, -64), []
+    for name, (r, more) in BUSY.items():
+        g = [w for w, n in ways if n == name and w.distance(middle) < TOWN]
+        if not g:
+            raise ValueError(f"pack_walks.py: no way called {name} on the map")
+        out.append((shapely.union_all(g), r, more))
+    return out
 
 
 def main_streets():
@@ -265,7 +280,7 @@ def trace(free):
     return out, room
 
 
-def thin(p, r, tol=0.22):
+def thin(p, r, tol=0.3):
     """Points that are enough for the line and for its room."""
     q = np.column_stack([p * CELL, r * 0.35])
     keep, todo = {0, len(q) - 1}, [(0, len(q) - 1)]
@@ -285,7 +300,7 @@ def thin(p, r, tol=0.22):
     return np.array(sorted(keep))
 
 
-def soft(p, times=6):
+def soft(p, times=20):
     """The staircase of the pixels made smooth; both ends stay."""
     p = p.astype(float).copy()
     for _ in range(times):
@@ -308,8 +323,8 @@ def crowd(e, n, kind, room):
     foot[t["main"][1].query(pts, predicate="dwithin", distance=9)[0]] = True
     town = np.interp(np.hypot(e - 1100, n - 0), (900, 2600, 5000, 9000), (1.35, 1.0, 0.6, 0.4))
     d = (0.7 + 1.5 * a ** 1.15) * town * np.where(big, 1.35, 0.8) * np.where(foot, 1.5, 1.0) + np.where(big, 1.0, 0)
-    for (x, y), r, more in BUSY:
-        d += more * np.exp(-((e - x) ** 2 + (n - y) ** 2) / (2 * (r * 0.6) ** 2)) * np.where(room > 1.2, 1.0, 0.4)
+    for lines, r, more in t["busy"]:
+        d += more * np.exp(-(shapely.distance(lines, pts) / r) ** 2) * np.where(room > 1.2, 1.0, 0.5)
     park = (kind == 2) | (kind == 1) & (a < 0.4) & ~big & ~foot
     d = np.where(park, np.maximum(d, 1.2) + 0.6 * np.minimum(room, 5), d)
     course = np.where(park & (a < 1.5), 3, np.where((b > 0.45 * a) & (a > 3.0), 4, np.where(foot | (a > 4.0), 1, np.where(big, 2, 0))))
@@ -416,6 +431,10 @@ def clip(line, rx, rn):
     return out
 
 
+def coarse(v):
+    return P.to_i16(np.clip(np.round(np.asarray(v) / FINE) * FINE, -25600, 25600), "walks").view(np.uint16)
+
+
 def crosses(q, road, s):
     """0: no carriageway, 1: most of the line lies on one, 2: with lights."""
     at = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))])
@@ -480,7 +499,7 @@ def region(rx, rn):
     middle = first + count // 2
     people, course = crowd(e[middle], n[middle], kind[middle], r[middle])
     over = np.array([crosses(q, road, s) if not d else 0 for q, d in pieces])
-    wp = np.column_stack([P.to_i16(np.clip(P.qx(e, rx), -25600, 25600), "walks").view(np.uint16), P.to_i16(np.clip(P.qz(n, rn), -25600, 25600), "walks").view(np.uint16), P.to_u16(P.qy(h), "walks"), np.clip(r * 10, 0, 255).astype(int) | v.astype(int) << 8, kind]).astype(np.uint16)
+    wp = np.column_stack([coarse(P.qx(e, rx)), coarse(P.qz(n, rn)), P.to_u16(P.qy(h), "walks"), np.clip(r * 10, 0, 255).astype(int) | v.astype(int) << 8, kind]).astype(np.uint16)
     ends = np.concatenate([wp[first, :2], wp[first + count - 1, :2]]).astype(np.uint32)
     node = np.unique(ends[:, 0] << 16 | ends[:, 1], return_inverse=True)[1].reshape(2, -1)
     we = np.column_stack([first, count, np.clip(np.round(people * 2), 0, 255).astype(int) | course << 8, over, *node]).astype(np.uint16)

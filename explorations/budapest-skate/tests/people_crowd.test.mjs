@@ -39,7 +39,7 @@ test('by day the streets are full, at four in the morning almost empty', { skip 
 
 test('walkers stay on their pavement, move at a walk, and nothing breaks in ten minutes', { skip }, () => {
   const g = game(15), c = new Crowd(g, drawing, city()); let fastest = 0, off = 0, n = 0, sum = 0; const before = new Map();
-  run(g, c, 600, (t) => { g.cam.pos[0] = 40 * Math.sin(t / 60); g.player.pos = [g.cam.pos[0], 100, 30]; for (const u of c.units) { const b = before.get(u); if (b && u.path) { const v = Math.hypot(u.x - b[0], u.z - b[1]) * 60; fastest = Math.max(fastest, v < 40 ? v : 0); sum += v; n++; const ex = Math.abs(((u.x + 6000) % 60 + 60) % 60 - 0), ez = Math.abs(((u.z + 6000) % 60 + 60) % 60), d = Math.min(ex, 60 - ex, ez, 60 - ez); if (d > 2.3) off++; } before.set(u, [u.x, u.z]); } });
+  run(g, c, 600, (t) => { g.cam.pos[0] = 40 * Math.sin(t / 60); g.player.pos = [g.cam.pos[0], 100, 30]; for (const u of c.units) { const b = before.get(u); if (b && u.path) { const v = Math.hypot(u.x - b[0], u.z - b[1]) * 60; if (u.far < 75) fastest = Math.max(fastest, v < 40 ? v : 0); sum += v; n++; const ex = Math.abs(((u.x + 6000) % 60 + 60) % 60 - 0), ez = Math.abs(((u.z + 6000) % 60 + 60) % 60), d = Math.min(ex, 60 - ex, ez, 60 - ez); if (d > 2.3) off++; } before.set(u, [u.x, u.z]); } });
   for (const a of c.actors) for (const v of [a.x, a.y, a.z, a.yaw, a.a.t, a.look, a.there]) assert.ok(Number.isFinite(v));
   assert.ok(fastest < 4.5, `somebody moves at ${fastest} m/s`); assert.ok(sum / n > 0.8 && sum / n < 1.7, `mean speed ${sum / n}`); assert.ok(off / n < 0.004, `${off} of ${n} places are beside the pavement`); assert.ok(c.units.length > 100);
 });
