@@ -49,7 +49,7 @@ export class Start {
   }
 
   // What the ticket says to somebody who has been here before.  done, all: numbers of tasks
-  known(done, all) { const e = this.buttons[0][0].querySelector('.why'); this.fresh ??= e.textContent; e.textContent = done ? `Go on where you stopped. ${done} of ${all} tasks are done.` : this.fresh; }
+  known(done, all) { const e = this.buttons[0][0].querySelector('.why'); this.fresh ??= e.textContent; e.textContent = done ? `Go on where you stopped. ${done} of ${all} tasks ${done === 1 ? 'is' : 'are'} done.` : this.fresh; }
 
   // Back from the game: both tickets are whole again.
   again() { this.choice = null; for (const [b] of this.buttons) b.setAttribute('aria-pressed', 'false'); }

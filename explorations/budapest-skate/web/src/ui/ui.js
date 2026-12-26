@@ -122,7 +122,8 @@ export class Ui {
     });
     addEventListener('keydown', (e) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input:not([type=range]), textarea, select')) return;
-      if (e.code === 'KeyH' && this.screen === 'play') this.hide(); if (e.code === 'KeyO' && (this.screen === 'play' || this.screen === 'photo')) { if (this.screen === 'photo') this.back(); else this.open('photo'); }
+      if (e.code === 'KeyH' && this.screen === 'play') this.hide(); if (e.code === 'KeyO' && ['play', 'pause', 'photo'].includes(this.screen)) { if (this.screen === 'photo') this.back(); else this.open('photo'); }
+      if (!['play', 'title', 'map'].includes(this.screen) && document.activeElement === document.body && /^(Enter|Space|Arrow)/.test(e.code)) { e.preventDefault(); moveFocus(this.area, [0, 1]); }          // a click beside everything has taken the focus: the first key shows where one is
     });
     g.on('setting', ({ key }) => { if (key === 'text' || key === 'motion') this.looks(); });
   }
@@ -157,6 +158,7 @@ export class Ui {
   steer(i, now) {
     if (this.deaf) { this.deaf = BUTTONS.some((b) => i[b].down); return; }
     if (i.pause.pressed || i.map.pressed && this.screen === 'map' || i.interact.pressed && this.screen === 'bar') { if (this.screen !== 'title') this.back(); return; }
+    if (i.map.pressed && this.screen === 'pause') { this.open('map'); return; }
     if (i.device !== 'pad' || this.pages[this.screen]?.ownPad) return;
     if (i.down.pressed && this.screen !== 'title') { this.back(); return; }
     if (i.jump.pressed) { const e = document.activeElement; if (this.area.contains(e)) e.click(); else moveFocus(this.area, [0, 1]); return; }        // the first press shows where one is
