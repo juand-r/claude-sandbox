@@ -48,6 +48,7 @@ void main() {
 const FS = `${COMMON}${GBUFFER_OUT}
 flat in int vRow;
 #define ROW vRow
+#define WINDOW_ID fract(vLight.z + vSeed)
 ${PATTERN}${MODEL_MAIN}`;
 
 export class Props {
@@ -73,9 +74,15 @@ export class Props {
 
   add(key, region, meta, arrays) {                                 // from nearby.js; meta.props, meta.attic: [first, count] for each of the 16 tiles
     for (const [part, w] of [['props', arrays.pp], ['attic', arrays.pa]]) {                                       // attic: what stands on roofs
-      if (w) this.regions.set(key + part, { ...region, W: new Uint16Array(w.buffer, w.byteOffset, w.length), S: new Int16Array(w.buffer, w.byteOffset, w.length), tiles: meta[part] });
+      if (!w) continue;
+      const W = new Uint16Array(w.buffer, w.byteOffset, w.length), tiles = meta[part];
+      this.regions.set(key + part, { ...region, W, S: new Int16Array(w.buffer, w.byteOffset, w.length), tiles, runs: tiles.map(([first, n]) => this.runs(W, first, n)) });
     }
     this.at[0] = 1e9;
+  }
+  runs(W, first, n) {                                              // the copies of a tile are sorted by kind: [kind, first word, end] for each, so that whole kinds can be left out far away
+    const out = []; for (let i = first; i < first + n; i++) { const kind = W[i * WORDS + 3] & 255, r = out[out.length - 1]; if (r && r[0] === kind) r[2] += WORDS; else out.push([kind, i * WORDS, (i + 1) * WORDS]); }
+    return out;
   }
   remove(key) { this.regions.delete(key + 'props'); this.regions.delete(key + 'attic'); this.at[0] = 1e9; }
 
@@ -90,12 +97,15 @@ export class Props {
     const { kinds } = this, K = kinds.length, q = this.g.renderer.q.near / 170, far = kinds.map((k) => Math.min(k.far * q, FARTHEST)), most = Math.max(...far, 0), counts = new Uint32Array(K * 3), found = [];
     const origin = this.origin = [Math.round(p[0] / 64) * 64, 0, Math.round(p[2] / 64) * 64];
     for (const r of this.regions.values()) for (let t = 0; t < 16; t++) {
-      const [first, n] = r.tiles[t]; if (!n) continue;
-      const tx = r.rx * REGION + (t % 4 + 0.5) * TILE, tz = -(r.rn * REGION + (Math.floor(t / 4) + 0.5) * TILE); if (Math.max(Math.abs(tx - p[0]), Math.abs(tz - p[2])) - TILE / 2 > most) continue;
-      for (let i = first * WORDS, end = i + n * WORDS; i < end; i += WORDS) {
-        const kind = r.W[i + 3] & 255, x = r.S[i] * 0.02 + r.cx - p[0], z = r.S[i + 1] * 0.02 + r.cz - p[2], d = Math.sqrt(x * x + z * z + (r.W[i + 2] * 0.01 - p[1]) ** 2), k = kinds[kind];
-        if (d > far[kind]) continue;
-        const l = d < k.near[0] * q ? 0 : d < k.near[1] * q ? 1 : 2, b = kind * 3 + l; counts[b]++; found.push(r, i, b);
+      if (!r.runs[t].length) continue;
+      const tx = r.rx * REGION + (t % 4 + 0.5) * TILE, tz = -(r.rn * REGION + (Math.floor(t / 4) + 0.5) * TILE), nearest = Math.hypot(Math.max(Math.abs(tx - p[0]) - TILE / 2, 0), Math.max(Math.abs(tz - p[2]) - TILE / 2, 0)) - 1; if (nearest > most) continue;
+      for (const [kind, start, end] of r.runs[t]) {
+        if (nearest > far[kind]) continue;
+        const k = kinds[kind], far2 = far[kind] ** 2, n0 = (k.near[0] * q) ** 2, n1 = (k.near[1] * q) ** 2, { W, S } = r;
+        for (let i = start; i < end; i += WORDS) {
+          const x = S[i] * 0.02 + r.cx - p[0], z = S[i + 1] * 0.02 + r.cz - p[2], y = W[i + 2] * 0.01 - p[1], d = x * x + z * z + y * y; if (d > far2) continue;
+          const b = kind * 3 + (d < n0 ? 0 : d < n1 ? 1 : 2); counts[b]++; found.push(r, i, b);
+        }
       }
     }
     const total = found.length / 3; while (total > this.capacity) { this.rows *= 2; this.make(); }

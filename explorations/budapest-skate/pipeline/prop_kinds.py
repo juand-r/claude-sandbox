@@ -172,6 +172,29 @@ KINDS = {
     "car_trabant": ("cars", 700, "small two-stroke car of the GDR, 3.55 x 1.50 x 1.44, two colours"),
     "car_taxi": ("cars", 700, "yellow Budapest taxi, saloon 4.7, black and white checks along the side, lit sign on the roof"),
     "motorbike": ("cars", 300, "parked motor scooter, 1.9 long; colour is the tint"),
+    # ---- attic.py: on the roofs, placed by pack_attic.py.  Origin on the surface of the roof; the far ones are seen against the sky: visible as long as they are about two pixels high
+    "roof_stack_2": ("attic", 480, "chimney stack of 2 flues, rendered, 1.0 x 0.56 x 1.35, clay pots; the colour of the render is the tint"),
+    "roof_stack_4": ("attic", 640, "stack of 4 flues, rendered, 1.75 x 0.58 x 1.6, pots and steel flues"),
+    "roof_stack_6": ("attic", 700, "stack of 6 flues, rendered, 2.6 x 0.62 x 1.75, the smoke leaves at the sides below the slab"),
+    "roof_brick_4": ("attic", 640, "stack of 4 flues, raw brick, 1.75 x 0.64 x 1.55, corbelled head, clay pots"),
+    "roof_brick_6": ("attic", 700, "long stack of raw brick, 2.9 x 0.66 x 1.4, flat slab"),
+    "roof_cross": ("attic", 700, "stack at a fire wall, across the ridge, raw brick, 2.4 x 0.52 x 1.9, long steel flues"),
+    "roof_chimney": ("attic", 420, "chimney of a family house, brick, 0.62 x 0.5 x 1.15"),
+    "roof_flue": ("attic", 200, "steel flue of a boiler, 1.75 high"),
+    "roof_vent": ("attic", 90, "vent pipe 0.55 high with a hat, zinc"),
+    "roof_window": ("attic", 350, "roof window 0.94 x 1.40, lies in the slope, lit at night"),
+    "roof_hatch": ("attic", 160, "rusty hatch 0.62 x 0.72 in a frame of zinc, lies in the slope"),
+    "roof_dormer": ("attic", 700, "dormer 1.56 wide, sheet metal, gable, window; the colour of the metal is the tint"),
+    "roof_aerial": ("attic", 170, "television aerials on a pole 3.1 high"),
+    "roof_dish": ("attic", 260, "satellite dish 0.85 on a pole"),
+    "roof_walkway": ("attic", 260, "3 m of the chimney sweep's way: perforated steel 0.36 wide at 0.42, handrail"),
+    "roof_ladder": ("attic", 160, "ladder 3 m long, lies in the slope"),
+    "roof_vent_block": ("attic", 500, "ventilation head of a block of flats, concrete, 1.6 x 0.95 x 1.15, louvres"),
+    "roof_fan": ("attic", 280, "mushroom fan 0.94 wide, 0.75 high"),
+    "roof_lift_house": ("attic", 900, "lift house 3.3 x 4.6 x 2.75, steel door, ladder, vents"),
+    "roof_chiller": ("attic", 550, "air conditioning cabinet 2.4 x 1.1 x 1.45 with two fans on top"),
+    "roof_ac": ("attic", 110, "outdoor unit of an air conditioner on brackets at a wall, back in the plane of the wall"),
+    "roof_antennas": ("attic", 700, "mast 4.6 high with three panels of the mobile telephone networks"),
 }
 NAMES = list(KINDS)
 NUMBER = {n: i for i, n in enumerate(NAMES)}
@@ -186,6 +209,8 @@ TINTS = {
     "sodium": (255, 176, 84), "led_warm": (255, 214, 156), "led_neutral": (255, 242, 224),
     "glass_green": (48, 118, 62), "plastic_yellow": (226, 188, 28), "paper_blue": (32, 92, 168), "clothes": (214, 214, 208),
     "gls": (24, 42, 102), "foxpost": (206, 34, 40), "easybox": (238, 122, 28), "packeta": (178, 28, 44), "alza": (52, 128, 60), "mpl": (22, 92, 66), "other": (120, 124, 128),
+    # render and brick of chimney stacks (pack_attic.py), factors for the colour of the model
+    "stack_light": (172, 171, 167), "stack_warm": (142, 130, 112), "stack_grey": (106, 107, 108), "stack_dark": (78, 75, 72), "stack_red": (134, 110, 102), "stack_yellow": (154, 144, 120),
 }
 TINT = {n: i for i, n in enumerate(TINTS)}
 
