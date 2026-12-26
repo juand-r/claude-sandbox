@@ -105,8 +105,8 @@ export class Sim {
     const w1 = c.K.width / 2 + 0.12;
     for (const o of this.cars) {
       if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z, d2 = dx * dx + dz * dz; if (d2 > (look + 10) ** 2 || Math.abs(o.y - c.y) > 3.5 || dx * c.ux + dz * c.uz < -2) continue;
-      if (c.push > this.time && o.v < 0.5 || o.blocker === c.id && c.id < o.id && (p.turn || o.path.turn) && c.still > 1.5 || c.K.bike && !o.K.bike && o.v > 3) continue;                    // two wait for each other: the older one goes
-      const cos = c.ux * o.ux + c.uz * o.uz, r = w1 + o.K.width / 2 - 0.05; let hit = 1e9;
+      const cos = c.ux * o.ux + c.uz * o.uz; if (c.push > this.time && o.v < 0.5 && cos < 0.7 || o.blocker === c.id && c.id < o.id && (p.turn || o.path.turn) && c.still > 1.5 || c.K.bike && !o.K.bike && o.v > 3) continue;                    // two wait for each other: the older one goes
+      const r = w1 + o.K.width / 2 - 0.05; let hit = 1e9;
       for (let k = -1; k <= 1; k++) hit = Math.min(hit, this.meets(o.x + o.ux * o.K.length * 0.36 * k, o.z + o.uz * o.K.length * 0.36 * k, r, n));
       if (hit < 1e9 && keep(hit, Math.max(0, o.v * cos), cos > 0.5 ? GAP : 2.4)) { blocker = o.id; if (cos > 0.7) c.ahead = o; }
     }
