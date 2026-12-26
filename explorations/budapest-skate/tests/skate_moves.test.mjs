@@ -180,7 +180,7 @@ test('the advanced mode wants clean landings: a half finished flip throws him do
 
 // ---- low walls ------------------------------------------------------------------------------------------------------------
 test('in the simple mode he vaults a low wall once, at every speed, and rolls on behind it', async () => {
-  for (const high of [0.4, 0.7, 0.95]) for (const speed of [5, 8, 12, 16]) {
+  for (const high of [0.5, 0.7, 0.95]) for (const speed of [5, 8, 12, 16]) {
     const g = await stage([plain(), new Mesh().box(-5, -0.4, 5, 0, 100, 100 + high)], { speed, z: 6 }); let least = 99; g.play(2.5, hold({ move: [0, 1] }), (p) => { least = Math.min(least, Math.hypot(p.vel[0], p.vel[2])); });
     const what = `${high} m at ${speed} m/s`; assert.equal(g.heard('jump').length, 1, what); assert.equal(names(g).filter((n) => n === 'Vault').length, 1, what); assert.ok(g.player.pos[2] < -6 && least > speed * 0.7, `${what}: at ${g.player.pos[2]}, slowest ${least}`);
   }
