@@ -432,13 +432,14 @@ def _extended(line):
 
 
 def _on_grid(site, lines, q):
-    """Height of a deck as the game has it: pack_ground.py keeps the heights of a deck only on the 8 m grid of the terrain, so an edge beside a bend of the line lies up to 0.3 m off it."""
+    """Height of a deck as the game has it: pack_ground.py asks for the heights of a deck only on a grid, so an edge beside a bend of the line lies a little off it."""
+    from decks import GRID
     from packlib import Terrain
     e, n = site.to_world(q[:, 0], q[:, 1])
-    x, y = (e - Terrain.E0) / Terrain.STEP, (n - Terrain.N0) / Terrain.STEP
+    x, y = (e - Terrain.E0) / GRID, (n - Terrain.N0) / GRID
     i, j = np.floor(x).astype(int), np.floor(y).astype(int)
     node, back = np.unique(np.concatenate([np.column_stack([i + a, j + b]) for b in (0, 1) for a in (0, 1)]), axis=0, return_inverse=True)
-    h = _decks_height(lines, *site.to_local(Terrain.E0 + node[:, 0] * Terrain.STEP, Terrain.N0 + node[:, 1] * Terrain.STEP))[back.reshape(-1)].reshape(4, -1)
+    h = _decks_height(lines, *site.to_local(Terrain.E0 + node[:, 0] * GRID, Terrain.N0 + node[:, 1] * GRID))[back.reshape(-1)].reshape(4, -1)
     u, v = x - i, y - j
     return (h[0] * (1 - u) + h[1] * u) * (1 - v) + (h[2] * (1 - u) + h[3] * u) * v
 

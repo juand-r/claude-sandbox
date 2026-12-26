@@ -21,6 +21,7 @@ VIEWS = [(a, e) for a in range(0, 360, 45) for e in (6, 35)]     # compass direc
 SUN = (0.75, 40)                                                 # the sun stands this many radians beside the eye and this many degrees high
 SKY, DIRECT = 0.45, 0.9                                          # light of the open sky on a level surface and of the sun, against each other
 SOLID, WINDOW, GLASS, LIGHT = 0, 1, 2, 3                         # kinds of material, as KINDS in kit.py
+LATTICE = 12                                                     # the pattern with holes, as in PATTERNS of kit.py
 ROOM, CURTAIN = np.array([0.42, 0.40, 0.35]), 0.25               # applyWindow() in models.js: colour of the curtains and their share of the glass
 MIRROR = np.array([0.045, 0.055, 0.075])                         # what glass sends back of the sky, on the average of all directions
 GROUND_SHINE, STONE = 0.32, 0.4                                   # sky_light(): what bakePoint() in kit/meshtool.cpp counts for the ground, against the sky; light that weathered stone gives back
@@ -70,7 +71,7 @@ def mean_colour(p):
 
 
 class Level:
-    def __init__(self, v, i, unit):
+    def __init__(self, v, i, unit, palette):
         """v: corners [n, 8] as pack() of the kit writes them; i: corners of the triangles"""
         self.v = v.reshape(-1, 8)
         self.f = np.ascontiguousarray(i.reshape(-1, 3), np.int32)
@@ -78,6 +79,8 @@ class Level:
         self.n = light.normals(self.v)
         b = light.light_bytes(self.v)
         self.mat, self.sky = b[self.f[:, 0], 0].astype(int), b[:, 1] / 255
+        self.uv = np.ascontiguousarray(self.v[:, 4:6] / 100, np.float32)                       # kept in hundredths
+        self.holes = np.ascontiguousarray(np.array([[*p["size"], p["line"] if p["pattern"] == LATTICE else 0] for p in palette], np.float32)[self.mat])
 
     def views(self, draw, lo, hi):
         """Material (-1: nothing) and light of the pixels of all views"""
@@ -95,7 +98,7 @@ class Level:
             lit_corners = np.ascontiguousarray(SKY * sky_light(self.sky, self.n[:, 1]) + DIRECT * np.maximum(self.n @ sun, 0) * np.minimum(1, 2 * self.sky), np.float32)             # a corner that hardly sees the sky hardly sees the sun
             m = np.array([[*(right * scale), SIZE / 2 - right @ c * scale], [*(up * scale), SIZE / 2 - up @ c * scale], [*-to, to @ c]], np.float32)
             tri, lit = np.empty(SIZE * SIZE, np.int32), np.empty(SIZE * SIZE, np.float32)
-            draw(self.p, lit_corners, self.f, len(self.f), SIZE, SIZE, m, tri, lit)
+            draw(self.p, lit_corners, self.uv, self.holes, self.f, len(self.f), SIZE, SIZE, m, tri, lit)
             mats.append(np.where(tri >= 0, self.mat[tri], -1))
             lits.append(lit)
         return np.concatenate(mats), np.concatenate(lits)
@@ -107,7 +110,7 @@ def shown(mats, lits, colours, kinds):
 
 
 def gap(a, b, seen):
-    """Difference of the mean colours of two levels in the pixels that both of them fill, CIELAB: mean of the views, worst view.  A lattice that the coarse level closes is not a matter of colour"""
+    """Difference of the mean colours of two levels in the pixels that both of them fill, CIELAB: mean of the views, worst view"""
     k = SIZE * SIZE
     views = [(slice(i, i + k), seen[i:i + k]) for i in range(0, len(seen), k) if seen[i:i + k].any()]
     if not views:
@@ -128,15 +131,15 @@ def tinted(p, gain, name):
 def matched(meta, arrays, levels=(1, 2)):
     """-> palette with the new materials, {level: its corners with them}, {level: [mean, worst difference before, mean, worst after]}"""
     f32, i32, n32 = np.ctypeslib.ndpointer(np.float32, flags="C"), np.ctypeslib.ndpointer(np.int32, flags="C"), ctypes.c_int
-    draw = light.library(SOURCE, LIBRARY, "draw", [f32, f32, i32, n32, n32, n32, f32, i32, f32])
+    draw = light.library(SOURCE, LIBRARY, "draw", [f32, f32, f32, f32, i32, n32, n32, n32, f32, i32, f32])
     palette = [dict(p) for p in meta["palette"]]
     lo, hi = np.array(meta["min"], float), np.array(meta["max"], float)
     kinds, colours = look(palette)
-    m0, l0 = Level(arrays["v0"], arrays["i0"], meta["unit"]).views(draw, lo, hi)
+    m0, l0 = Level(arrays["v0"], arrays["i0"], meta["unit"], palette).views(draw, lo, hi)
     fine = shown(m0, l0, colours, kinds)
     seen, table, wishes = {}, {}, []
     for q in levels:
-        level = Level(arrays[f"v{q}"], arrays[f"i{q}"], meta["unit"])
+        level = Level(arrays[f"v{q}"], arrays[f"i{q}"], meta["unit"], palette)
         m, l = level.views(draw, lo, hi)
         coarse, both = shown(m, l, colours, kinds), (m >= 0) & (m0 >= 0)
         table[q], seen[q] = gap(fine, coarse, both), (level.v, m, l, both)

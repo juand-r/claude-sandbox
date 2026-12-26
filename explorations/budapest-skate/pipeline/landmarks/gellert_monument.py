@@ -226,7 +226,7 @@ def cave(k, x, z, w, h, y0, y1, mat):
         b = np.zeros((m, n, 3))
         top = g[-1]
         for j, t in enumerate(np.linspace(0, 1, m)):
-            b[j] = np.column_stack([top[:, 0], np.full(n, y1 + 0.4), z - 1.0 + (top[:, 2] - z + 1.0) * t])
+            b[j] = np.column_stack([top[:, 0], np.full(n, y1), z - 1.0 + (top[:, 2] - z + 1.0) * t])
         rock_sheet(k, b, 0.3, 1.1, 5, hold=inner_only(m, n))
 
 
@@ -239,8 +239,12 @@ def mound(k, top, y0=-21.6, y1=-14.8):
     for j, t in enumerate(np.linspace(0, 1, m)):
         y = y0 + (y1 - y0) * t
         g[j] = np.column_stack([x, np.full(n, y), G(x, np.full(n, y)) + np.maximum(edge - G(x, np.full(n, y0)), -0.1) * (1 - t) - 0.3 * (t == 1) + (0.08 if j else 0)])
-    with k.use("ivy"), k.nocollide():
-        rock_sheet(k, g, 0.25, 1.5, 7, hold=inner_only(m, n))
+    with k.use("ivy"):
+        with k.nocollide():
+            rock_sheet(k, g, 0.25, 1.5, 7, hold=inner_only(m, n))
+        i = np.arange(n - 1) + n * np.arange(m - 1)[:, None]          # what one stands on is the same surface without the bumps, a little lower: before, one fell through the earth into the grotto
+        i = i.reshape(-1)
+        k.mesh(g.reshape(-1, 3) - [0, 0, 0.12], np.concatenate([np.column_stack([i, i + 1, i + n + 1]), np.column_stack([i, i + n + 1, i + n])]))
 
 
 def bridge(k):
@@ -269,6 +273,8 @@ def bridge(k):
             wall(k, 1, 1, [(arch(BX, spring, 8.0, 2.75).union(shapely.box(BX - 4.0, -18.95, BX + 4.0, spring + 0.01)), "open")], outline=outline, depth=0.9, glass="wet")
     voussoirs(k, BX, spring, 8.0, 2.75, 0.75, BRIDGE, 17, "stone")
     cave(k, BX, spring, 8.0, 2.75, BRIDGE + 0.9, -21.6, "wet")
+    with k.use("wet"):
+        k.flat(shapely.box(BX - 4.2, -22.6, BX + 4.2, -20.9), -14.75)                       # between the top of the fall and the back of the vault
     with k.use("trim"):
         k.box(x1 - x0 + 2.6, 0.6, 0.45, BX, BRIDGE + 0.1, DECK - 0.45, bottom=True)
         balustrade(k, [(x0 + 0.4, BRIDGE + 0.05), (x1 - 0.4, BRIDGE + 0.05)], 1.05, DECK, step=0.34, post=20)
@@ -294,14 +300,14 @@ def waterfall(k):
     """Rock face with the fall, two stone lips, side rocks and the basin at the road."""
     rows, cols = ((22, 26), (13, 15), (6, 7))[k.lod]
     x0, x1 = -7.4, 10.0
-    x = np.linspace(x0, x1, cols)
+    x = np.linspace(x0 - 0.1, x1 + 0.1, cols)                         # its edges lie in the walls beside it
     g = np.zeros((rows, cols, 3))
     line = [(-22.2, -14.6), (-25.4, -16.2), (-29.0, -19.6), (-31.2, -22.2), (-33.4, -22.7), (-34.6, -23.9), (-36.6, -24.3), (-37.6, -27.4), (-40.0, -28.2)]       # (y, z) down the middle
     s = np.linspace(0, len(line) - 1, rows)
     py, pz = np.interp(s, range(len(line)), [p[0] for p in line]), np.interp(s, range(len(line)), [p[1] for p in line])
     for i in range(rows):
         side = np.clip((np.abs(x - 1.3) - 3.6) / 4.2, 0, 1) ** 1.3    # the sides come forward and rise
-        g[i] = np.column_stack([x, py[i] - 2.4 * side * (i > 1), pz[i] + side * 3.4 * min(1, i / 4)])
+        g[i] = np.column_stack([x, py[i] - 2.4 * side * (i > 1), pz[i] + side * 3.4 * min(1, i / 4) * (i < rows - 1)])            # the foot goes into the ground: at the sides it hung 2.6 m above it
     cut = [0, *np.searchsorted(x, FACE), cols - 1]
     for i, j, mat in zip(cut[:-1], cut[1:], ("ivy", "rock", "wet", "rock", "ivy")):
         if j > i:                                                      # the coarse level has fewer columns than changes
@@ -323,6 +329,8 @@ def waterfall(k):
     with k.use("trim"):
         edge = [(-3.6, -41.4), (7.0, -41.4)]
         block(k, LineString(edge).buffer(0.32, cap_style="flat"), ROAD - 0.6, ROAD + 1.0)
+    with k.use("paving"):
+        k.flat(shapely.box(x0, -43.1, x1, -36.4).difference(shapely.box(-3.6, -41.4, 7.0, -36.4)), ROAD + 0.02)                  # round the basin, where the ground of the city is cut open
     with k.use("water"):
         k.flat(shapely.box(-3.6, -41.4, 7.0, -36.4), ROAD + 0.62)
         k.flat(shapely.box(-2.0, -34.4, 4.6, -31.4), -23.35)

@@ -74,7 +74,7 @@ def crease(h, area):
 
 
 def faults(h, paved):
-    """[(True where the fault lies, its depth)] in a grid of heights"""
+    """[(True where the fault lies, its depth, 1 for a hollow or -1 for a mound)] in a grid of heights"""
     out = []
     for sign, largest in LARGEST.items():
         v = hollows(sign * h)
@@ -89,19 +89,19 @@ def faults(h, paved):
             done.add(whole[box][a][0])
             area = nd.binary_dilation(whole == whole[box][a][0], iterations=AROUND)
             area[[0, 1, -2, -1]] = area[:, [0, 1, -2, -1]] = False
-            out.append((area, float(v[box][on].max())))
+            out.append((area, float(v[box][on].max()), sign))
     return out
 
 
-def explained(place, depth, part, keep):
-    """Is there a reason for the hollow or mound at this place?"""
+def explained(place, depth, sign, part, keep):
+    """Is there a reason for the hollow (sign 1) or mound (-1) at this place?  The stairs of a metro station lead down from the street: they explain no mound."""
     if len(keep.query(place, predicate="dwithin", distance=NEAR)):
         return True
     if any(shapely.intersects(g, place) for g in part["poly"].get("water", [])):
         return True
     if any(len(w["line"]) > 1 and shapely.intersects(g, place) for w, g in zip(part["wall"], held(part))):
         return True
-    stairs = [x["count"] or 0 for x in part["steps"] if shapely.intersects(line(x), place)]
+    stairs = [x["count"] or 0 for x in part["steps"] if not (sign < 0 and x["under"]) and shapely.intersects(line(x), place)]
     return max(stairs, default=0) * STEP > 0.6 * depth
 
 
@@ -165,10 +165,10 @@ def pits(r):
     part, tree = load_part(*r), world()[1]
     h, code, e, n = window(r)
     paved, out = code & PAVEMENT > 0, []
-    for area, depth in faults(h, paved):
+    for area, depth, sign in faults(h, paved):
         j, i = np.nonzero(area)
         place = shapely.multipoints(np.column_stack([e[i], n[j]]))
-        if (int(e[i].mean() // P.REGION), int(n[j].mean() // P.REGION)) != tuple(r) or explained(place.convex_hull, depth, part, tree):
+        if (int(e[i].mean() // P.REGION), int(n[j].mean() // P.REGION)) != tuple(r) or explained(place.convex_hull, depth, sign, part, tree):
             continue
         flat = joined(h, area)
         wide = nd.binary_dilation(area, iterations=2) & paved

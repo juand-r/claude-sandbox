@@ -12,6 +12,7 @@ import pack_ground_check
 import in_landmarks
 import kerbs
 import packlib as P
+import storeys
 import strips
 import terrain_level as L
 
@@ -30,8 +31,8 @@ def test_pit_and_hump():
     plain, x, y = street()
     h = plain - bowl(x, y, 60, 60, 10, 2.0) + bowl(x, y, 110, 100, 8, 1.5)
     found = L.faults(h, np.ones(h.shape, bool))
-    assert len(found) == 2, [d for _, d in found]
-    for area, _ in found:
+    assert sorted(sign for _, _, sign in found) == [-1, 1], [d for _, d, _ in found]
+    for area, _, _ in found:
         h = L.joined(h, area)
     assert np.abs(h - plain).max() < 0.35, f"{np.abs(h - plain).max():.2f} m are left of 2 m"
 
@@ -47,9 +48,12 @@ def test_what_stays():
 
 def test_stairs_explain_a_hollow():
     place, nothing = shapely.Point(50, 50).buffer(8), shapely.STRtree([shapely.Point(900, 900)])
-    part = lambda count: {"poly": {}, "wall": [], "steps": [{"line": np.array([[40.0, 50], [50, 50]]), "count": count}]}
-    assert L.explained(place, 2.0, part(12), nothing) and not L.explained(place, 2.0, part(3), nothing)
-    assert L.explained(place, 2.0, part(3), shapely.STRtree([shapely.Point(50, 66)])), "under a bridge"
+    part = lambda count, under=False: {"poly": {}, "wall": [], "steps": [{"line": np.array([[40.0, 50], [50, 50]]), "count": count, "under": under}]}
+    hollow, mound = 1, -1
+    assert L.explained(place, 2.0, hollow, part(12), nothing) and not L.explained(place, 2.0, hollow, part(3), nothing)
+    assert L.explained(place, 2.0, hollow, part(3), shapely.STRtree([shapely.Point(50, 66)])), "under a bridge"
+    assert L.explained(place, 2.0, mound, part(12), nothing), "stairs on a mound"
+    assert L.explained(place, 2.0, hollow, part(12, True), nothing) and not L.explained(place, 2.0, mound, part(12, True), nothing), "the stairs of the metro lead down: Vorosmarty ter"
 
 
 def test_terrain_with_cells():
@@ -119,6 +123,38 @@ def test_gangways():
     d = next(d for d in decks.ground_decks.load()["deck"] if any(str(w["id"]) == "w375465261" for w in d["way"]))
     z = decks.solve(d, P.Terrain())[0]
     assert abs(z[0, 2] - 97.4) < 0.3 and z[-1, 2] > 101 and (np.diff(z[:, 2]) > 0).all(), z[:, 2]
+
+
+def bridge(*ways):
+    """A bridge of level roads 6 m wide: ways are (id, line, are its ends on the ground?, kind)."""
+    way = [{"id": i, "line": np.array(l, float), "on_ground": on, "kind": kind, "half": 3.0} for i, l, on, kind in ways]
+    s = shapely.union_all([storeys.strip(w) for w in way])
+    return {"way": way, "outline": s, "poly": {"road": [s]}, "attr": {"road": [("asphalt", 0)]}, "railing": []}
+
+
+def test_ways_that_only_pass_each_other():
+    """Pairs of points of two ways that touch over their whole length.  They are one surface as far as touching neighbours lead back to a common node, and no farther."""
+    a, b = np.arange(10), np.arange(20, 30)                        # point i of the one lies beside point 20 + i of the other
+    near, node = np.ones(10, bool), np.arange(10) == 0
+    assert decks.together(a, b, near, node).all(), "they part at the first node and stay side by side"
+    near[4] = False
+    assert decks.together(a, b, near, node).tolist() == [True] * 4 + [False] * 6, "behind a gap each has its own height"
+    assert not decks.together(a, b, near, np.zeros(10, bool)).any(), "a ramp that begins on the ground beside a flyover"
+
+
+def test_two_floors():
+    """A road that runs 5 m under another one is a bridge of its own, and at the crossing both have their surface; two roads at one height stay one bridge."""
+    d = bridge(("high", [[0, 0], [60, 0]], (True, True), "secondary"), ("low", [[30, -30], [30, 30]], (True, True), "secondary"))
+    line = lambda w, z: np.column_stack([np.asarray(w["line"], float), [z, z]])
+    level = [line(d["way"][0], 105.0), line(d["way"][1], 105.0)]
+    assert storeys.groups(d["way"], level) == [[0, 1]]
+    heights = [line(d["way"][0], 105.0), line(d["way"][1], 100.0)]
+    parts = storeys.groups(d["way"], heights)
+    assert sorted(map(tuple, parts)) == [(0,), (1,)], parts
+    high, low = sorted(storeys.divided(d, parts, heights), key=lambda p: p["way"][0]["id"])
+    crossing = shapely.box(29, -2, 31, 2)
+    assert all(shapely.union_all(p["poly"]["road"]).contains(crossing) for p in (high, low))
+    assert high["railing"] and low["railing"]
 
 
 def test_ends_stop_before_another_line():

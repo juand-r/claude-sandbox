@@ -361,6 +361,8 @@ class Ground:
                 continue
             l = self.pond(group[0])
             sheet = shapely.intersection(shapely.buffer(shapely.union_all(group), SHEET if l is None else 0.6, quad_segs=2), box)
+            if l is not None and len(self.cuts):
+                sheet = shapely.difference(sheet, shapely.union_all(self.cuts))    # a landmark that brings its own floor brings its own basins too: the pond of the map hung 3 m over the basin of the Gellert monument
             sheet = shapely.simplify(sheet, 0.3)
             parts = np.array([g for g in shapely.get_parts(sheet) if g.geom_type == "Polygon" and g.area > 0.5], object)
             if not len(parts):
@@ -378,39 +380,22 @@ class Ground:
     # ---- bridges ----
     def decks(self, todo):
         """Adds the meshes of all bridges that touch the regions in `todo`."""
-        all_ = D.load()
-        want = {tuple(r) for r in todo}
-        for layer in range(1, max(d["layer"] for d in all_) + 1 if all_ else 0):
-            ds = [d for d in all_ if d["layer"] == layer]
-            h = np.zeros_like(self.terrain.h)
-            t = Raster(h, self.terrain)
-            regions = {}
-            for d in ds:
-                e0, n0, e1, n1 = shapely.buffer(d["outline"], 12).bounds
-                own = {(x, y) for x in range(int(e0 // P.REGION), int(e1 // P.REGION) + 1) for y in range(int(n0 // P.REGION), int(n1 // P.REGION) + 1)} & want
-                if not own:
-                    continue
-                i, j = np.meshgrid(np.arange(int((e0 - t.E0) // t.STEP), int((e1 - t.E0) // t.STEP) + 2), np.arange(int((n0 - t.N0) // t.STEP), int((n1 - t.N0) // t.STEP) + 2))
-                e, n = t.E0 + i * t.STEP, t.N0 + j * t.STEP
-                ok = shapely.dwithin(d["outline"], shapely.points(e, n), 12.0) & (i >= 0) & (j >= 0) & (i < h.shape[1]) & (j < h.shape[0])
-                h[j[ok], i[ok]] = D.height(d["lines"], e[ok], n[ok])
-                for r in own:
-                    regions.setdefault(r, []).append(d)
-            if not regions:
-                continue
-            mesher = Mesher(h, self.terrain, f"deck_{id(self)}")
-            for (rx, rn), here in sorted(regions.items()):
-                self.deck_region(self.parts.setdefault((rx, rn), Mesh(rx, rn)), mesher, t, here, rx, rn)
-            mesher.close()
+        want, here = {tuple(r) for r in todo}, {}
+        for d in D.load():
+            e0, n0, e1, n1 = d["outline"].bounds
+            for r in {(x, y) for x in range(int(e0 // P.REGION), int(e1 // P.REGION) + 1) for y in range(int(n0 // P.REGION), int(n1 // P.REGION) + 1)} & want:
+                here.setdefault((d["layer"], *r), []).append(d)
+        for (_, rx, rn), ds in sorted(here.items(), key=lambda x: x[0]):
+            self.deck_region(self.parts.setdefault((rx, rn), Mesh(rx, rn)), Raster(ds, rx, rn), ds, rx, rn)
 
-    def deck_region(self, m, mesher, t, ds, rx, rn):
+    def deck_region(self, m, t, ds, rx, rn):
         polys, code, num, lift, body = [], [], [], [], []
         for d in ds:
             for c, gs in d["poly"].items():
                 for g, (s, l) in zip(gs, d["attr"][c]):
                     polys.append(g), code.append(P.GROUND_CODE[c]), num.append(ground_look.NUMBER[ground_look.look(c, s)]), lift.append(l), body.append(0.0 if d["own"] else d["thick"])
         polys, code, num, lift, body = np.array(polys, object), np.array(code), np.array(num), np.array(lift, float), np.array(body)
-        v, h, f, comp, rep = mesher(rx, rn, segments(polys, rx, rn), 0.02)
+        v, h, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn), 0.02, fine=t.fine, ease=np.ones_like(t.fine))
         of = label(rep, shapely.STRtree(polys))
         e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
         fo = of[comp]
@@ -464,10 +449,29 @@ class Ground:
                 self.parts.setdefault((x, y), Mesh(x, y)).quads(c[:-1], c[1:], one * top, one * top, one * foot, one * foot, P.GROUND_CODE["bridge_deck"], BRIDGE)
 
 
-class Raster(P.Terrain):
-    """Heights of the bridges of one layer on the grid of the terrain."""
-    def __init__(self, h, like):
-        self.h, self.water, self.pads, self.strips, self.level = h, like.water, [], None, None
+class Raster:
+    """Heights of the bridges of one layer in one region, every D.GRID metres, and their slopes."""
+    ROOM = 4                                                       # points beyond the border of the region, for the slopes there
+    REACH = 2                                                      # points over which a slope is taken
+
+    def __init__(self, ds, rx, rn):
+        k = np.arange(-self.ROOM, int(P.REGION / D.GRID) + 1 + self.ROOM) * D.GRID
+        self.e0, self.n0 = rx * P.REGION + k[0], rn * P.REGION + k[0]
+        e, n = np.meshgrid(rx * P.REGION + k, rn * P.REGION + k)
+        h = np.zeros(e.shape)
+        for d in ds:
+            i0, j0, i1, j1 = (int(np.clip(round((v - o) / D.GRID) + s * (self.REACH + 3), 0, len(k))) for v, o, s in zip(d["outline"].bounds, (self.e0, self.n0) * 2, (-1, -1, 1, 1)))
+            part = np.s_[j0:j1 + 1, i0:i1 + 1]
+            ok = shapely.dwithin(d["outline"], shapely.points(e[part], n[part]), (self.REACH + 1.5) * D.GRID)
+            h[part][ok] = D.height(d["lines"], e[part][ok], n[part][ok])
+        self.fine, r = h[self.ROOM:-self.ROOM, self.ROOM:-self.ROOM], self.REACH
+        self.slope = [(np.roll(h, -r, a) - np.roll(h, r, a)) / (2 * r * D.GRID) for a in (1, 0)]
+
+    def normal(self, e, n):
+        i, j = np.round((e - self.e0) / D.GRID).astype(int), np.round((n - self.n0) / D.GRID).astype(int)
+        x, y = self.slope[0][j, i], self.slope[1][j, i]
+        k = 1 / np.sqrt(x ** 2 + y ** 2 + 1)
+        return -x * k, -y * k                                      # east and north part; the rest points up
 
 
 def main():

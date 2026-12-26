@@ -97,7 +97,7 @@ annexes, and do not list neighbours that you did not model.
 The terrain is a smooth surface from measurements with a grid of 8 m. It does not know terraces, retaining walls, moats and flights of stairs. Where the model needs it:
 
 - `export(..., cut=[polygon, ...])`: inside these polygons the city lays no ground at all, because the model brings its own floor (terraces, stairs, basins, a hall that can be
-  entered at another height). The model must then be closed there.
+  entered at another height), and ponds and basins of the map are cut open too. The model must then be closed there.
 - Where a replaced building stood and the model leaves the map open (a courtyard, a corner that the new model does not have), the ground step lays a paved yard by itself
   (`bare()` in `pipeline/in_landmarks.py`). `pack_ground.py` must run again when the outline of a model or its `replaces` change.
 - `export(..., pads=[(polygon, z), ...])`: the ground is levelled to height z of the local frame, with a slope of 3 m around it (a flat square before a church, a platform).
@@ -112,6 +112,8 @@ the body of the deck, beams, piers, towers, chains, railings, lamps, statues, st
 - The model says how high the road is: `export(..., deck=[[(x, y, altitude), ...]])`, a line along the middle of the bridge with the altitude of the road surface in metres
   above the sea, a point about every 15 to 25 m and at each change of slope. A bridge with an arm gets a second line. Begin and end where the road has come down to the
   terrain (`site.altitude() + site.ground(x, y)`), on the ramps if necessary; no slope may exceed 6 percent.
+- Ramps that belong to the bridge on the map but run under it or beside it at another height are left to the city: `export(..., leaves=[ids of the ways])`. The city then builds them itself, with surface,
+  sides, railings and pillars, and the model draws nothing there and gives no deck line for them (`arpad_bridge.py`: the flyover at Florian ter and the round ramp on Margaret Island).
 - Everything of the model that lies below the surface stays at least 6 cm below that line (footways lie 12 cm above it), so that nothing shows through.
 
 ## Primitives
@@ -171,7 +173,7 @@ The light is baked per corner, and `export` splits faces where the light changes
 - A corner that lies inside another part (the web of a girder in its flange, a pilaster in its wall) sees no sky, and a face with all corners inside others would be black. It gets the light of the visible part of its
   faces (`landmark_light.py`). The floodlight of such corners stays as it was baked.
 - A coarse level leaves out windows, joints and recesses and would be lighter than level 0. `landmark_colours.py` draws all levels from 16 sides and gives levels 1 and 2 copies of their materials (`stone@2`) in the mean
-  colour that level 0 shows in the same pixels. Together a model may have 64 materials. `python landmark_colours.py [name ...]` prints the difference before and after for every landmark and fails above 6 CIELAB.
+  colour that level 0 shows in the same pixels. It looks through the holes of the pattern `lattice` as the game does. Together a model may have 64 materials. `python landmark_colours.py [name ...]` prints the difference before and after for every landmark and fails above 6 CIELAB.
 
 When only `k.lod == 0` of a script has changed, `python fine_level.py <folder> name` makes that level alone again and leaves the rest of the file as it is; `python fine_level.py <folder> name 012` makes all levels again and keeps only the collision mesh and the place. New materials go to the end of the list.
 

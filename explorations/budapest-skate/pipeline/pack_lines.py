@@ -21,7 +21,7 @@ import zlib
 import numpy as np
 import shapely
 
-import ground_decks
+import decks
 import ground_net
 import lines_panels as LP
 import packlib as P
@@ -664,27 +664,24 @@ def tracks(R, part):
 
 
 # ---- bridges ----
-def bridges(R, decks):
+def bridges(R):
     box = shapely.box(R.rx * P.REGION, R.rn * P.REGION, (R.rx + 1) * P.REGION, (R.rn + 1) * P.REGION)
-    for raw, d in decks:
+    for d in shared()["decks"]:
         if d["own"] is not None or not shapely.intersects(d["outline"], box):
             continue
         ways = {w["kind"] for w in d["way"]}
-        for x in raw["railing"]:
+        for x in d["railing"]:
             for part in shapely.get_parts(shapely.intersection(shapely.linestrings(np.asarray(x["line"])[:, :2]), box)):
                 if part.geom_type != "LineString" or part.length < 0.5:
                     continue
                 c = shapely.get_coordinates(shapely.segmentize(shapely.simplify(part, FLAT), STEP_GROUND))
-                y = P_decks.height(d["lines"], c[:, 0], c[:, 1])
+                y = decks.height(d["lines"], c[:, 0], c[:, 1])
                 over = y - R.s.terrain.height(c[:, 0], c[:, 1])
                 if over.max() < 0.5:                               # a culvert: the map draws a bridge, there is nothing to fall from
                     continue
-                r = rnd(d["way"][0]["id"])
+                r = rnd(d["id"])
                 kind = "tube" if ways <= {"rail", "disused", "light_rail", "narrow_gauge"} else "rail_bars"
-                R.line(kind, c, paint(r, "green", "grey", "anthracite", "galvanised"), 1.1, y=y + (0.12 if ways - {"rail", "disused", "light_rail", "narrow_gauge", "tram"} else 0.0))
-
-
-import decks as P_decks  # noqa: E402  (the module; "decks" is a list above)
+                R.line(kind, c, x.get("tint") or paint(r, "green", "grey", "anthracite", "galvanised"), 1.1, y=y + (0.12 if ways - {"rail", "disused", "light_rail", "narrow_gauge", "tram"} else 0.0))
 
 
 class Houses:
@@ -713,8 +710,6 @@ def main():
         todo = todo[k::n]
     out = P.part_dir("lines")
     near = Houses()
-    raw = ground_decks.load()["deck"]
-    pairs = [(raw[d["of"]], d) for d in shared()["decks"]]
     cuts = P.landmark_ground("cut")
     cut_tree = shapely.STRtree(cuts)
     for rx, rn in todo:
@@ -728,7 +723,7 @@ def main():
         platforms(R)
         steps(R, part, handrails)
         tracks(R, part)
-        bridges(R, pairs)
+        bridges(R)
         R.finish()
         a = R.arrays()
         np.savez_compressed(out / f"r_{rx}_{rn}.npz", **a)
