@@ -421,10 +421,25 @@ Without a timer a larger picture can only be tried; a try that fails is taken ba
 near trees are 0.4 to 0.6 of that, the city 0.8 to 1.4. Regions are drawn near ones first, and so are the tiles inside them (`nearFirst` in `world/city.js`): on Andrassy ut the city went from 1.06 to 0.83, on the boulevard from 1.08 to 1.02.
 
 **Texture reads for each pixel of the later passes**, counted in the shaders at tier high: light 9 and 8 for the shadow of the sun (depth 1, surface 3, ambient occlusion 4, given-off light 1), a few for the shadow of clouds, and only on smooth
-surfaces the steps of the reflection; ambient occlusion 18 at a quarter of the pixels; temporal filter 24 (9 neighbours with colour and depth, motion 1, history 5). The reads of a wall stand in the section about the facades.
+surfaces the steps of the reflection; ambient occlusion 18 at a quarter of the pixels; temporal filter 26 (9 neighbours with colour and depth, motion 1, kind of surface 1, mark of a leaf 1, history 5), near leaves 42 (8 more neighbours). The reads of a wall stand in the section about the facades.
 
 **Garbage.** Loops that run in every frame make no new texts, lists or objects: names are made once (`tileNames` in `world/solid.js`), lists are kept with their own counter (`lists()` in `world/trees.js`), and a length is
 `hyp(x, y, z)` from `core/math.js`, because `Math.hypot` left 190 kB in each frame. Work that takes longer than about a millisecond is a generator that goes on for `MS` milliseconds in each frame (props, lines, edges, solid ground, landmarks).
+
+**Edges of the crowns.** Far leaves cover a part of a pixel and are drawn as random dots that the temporal filter averages. The person who ordered the game saw the edges of the crowns tremble a little while flying (26 December).
+`tests/leaves.page.mjs` measures it: the same flight several times with other dots; what differs is trembling. Light that moves through a crown because the eye moves does not count.
+Cause: the filter lets the past lie only in the range of the nine pixels around. At an edge these nine are often all sky, although a leaf covers a part of the place; then the past was thrown away and had to grow again.
+Repair (`TAA_FS`, only near leaves and not in the drawing): the range comes from 17 pixels, and the filter of the new picture is wider.
+What was tried and not taken, measured in the same way on version 3 (2.83 at the edges, 1.64 inside before): dots that belong to the leaf instead of the screen (3.11 and 1.80, worse), the turning of the twig cards in the motion vectors (2.84 and 1.66, no gain), and less weight for the new picture (streaks on near crowns in flight, seen in pictures).
+The numbers stand in the table (root mean square, levels of 255, from one frame to the next, flight at 25 m/s, 16 frames of 640x360).
+
+| Edges of the crowns | without the rule | with it |
+|---|---|---|
+| at the edges, version 4, above the City Park (`tests/leaves.page.mjs`) | 3.75 | 2.26 |
+| inside the crowns, same flight | 2.01 | 1.18 |
+| everything else in the picture | 2.46 | 2.35 |
+
+So about two fifths of the trembling is gone. The price: far leaves are slightly softer in motion, and 16 more texture reads near leaves. Nobody has seen it on a real graphics card yet.
 
 ## What the textures hold
 

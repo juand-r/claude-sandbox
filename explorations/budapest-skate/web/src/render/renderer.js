@@ -22,6 +22,7 @@ export class Renderer {
     this.viewU = gpu.uniformBuffer(20, 1);
     this.shadows = new Shadows(gpu, q.shadowSize, q.citySize);
     this.deep = 0;                                                 // strength of the deep tones of the day in this frame, deepTone() in glsl.js
+    this.calmLeaves = true;                                        // smoothing over time has a rule of its own for leaves (TAA_FS in passes.js); off only for comparisons (tests/leaves.page.mjs)
     this.hooks = { light: {}, pencil: null };                      // filled by features before build()
     this.t = {}; this.fb = {};
     this.index = 0; this.reset = true;
@@ -181,12 +182,12 @@ export class Renderer {
     gl.disable(gl.BLEND); gpu.depthTest(false, false);
 
     let lit = T.hdr;
-    if (this.hooks.pencil?.(this, lit)) lit = T.g3;                // drawn over the glow of the surfaces, which nobody needs after the light
+    const drawn = !!this.hooks.pencil?.(this, lit); if (drawn) lit = T.g3;                // drawn over the glow of the surfaces, which nobody needs after the light
 
     // upscaling and history
     const a = this.index & 1, src = T.hist[a ^ 1];
     full(B.hist[a], this.W, this.H, this.p.taa, (u) => {
-      tex(u, 'tColor', 0, lit); tex(u, 'tHistory', 1, src); tex(u, 'tVelocity', 2, T.vel); tex(u, 'tDepth', 3, T.depth);
+      tex(u, 'tColor', 0, lit); tex(u, 'tHistory', 1, src); tex(u, 'tVelocity', 2, T.vel); tex(u, 'tDepth', 3, T.depth); tex(u, 'tG2', 4, T.g2); gl.uniform1f(u.uLeaves, this.calmLeaves && !drawn ? 1 : 0);
       gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H); gl.uniform1f(u.uReset, this.reset ? 1 : 0); gl.uniform1f(u.uKeep, x / (prev.x ?? x));
     });
     const done = T.hist[a];
