@@ -12,7 +12,7 @@ export function hands() {
   // Where he looks: along the strokes when there are some, otherwise to the sign.
   const eyes = (p, m) => {
     const s = m.step, to = s.target; if (!s.path || s.d.kind === 'tricks') return to;
-    const [r, at] = s.path.near(p.pos[0], p.pos[2]); if (r > 25) return to; const q = s.path.at(Math.min(s.path.length, at + 7 + p.speed * 0.5), [0, 0, 0]);
+    const [r, at] = s.path.near(p.pos[0], p.pos[2]); if (r > 25 || at > s.path.length - 8) return to; const q = s.path.at(Math.min(s.path.length, at + 7 + p.speed * 0.5), [0, 0, 0]);
     return to && Math.hypot(to[0] - p.pos[0], to[2] - p.pos[2]) < 12 ? to : q;
   };
   const tick = (dt) => {
