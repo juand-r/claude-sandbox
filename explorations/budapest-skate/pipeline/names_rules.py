@@ -23,7 +23,7 @@ COLOURS = {
     "enamel_line": ("#e6e5df", "#1c1d20", "#1c1d20"), "navy": ("#1d2b4a", "#eceded", "#1d2b4a"), "stop_white": ("#e8e8e4", "#1c1d20", "#e8e8e4"), "castle": ("#dccda6", "#2c1f16", "#3a2719"),
     "rent": ("#dcae35", "#8c2620", "#a17e22"), "bank_green": ("#3b6b45", "#f0f0ea", "#2b5033"), "bank_red": ("#e6e4de", "#a3282c", "#b5b7b5"), "bank_yellow": ("#dcc53e", "#1f2022", "#a8962c"),
     "market_blue": ("#28447a", "#e5c63f", "#1d325a"), "market_red": ("#a02d2c", "#f1eee7", "#74211f"), "market_green": ("#e5e5de", "#2d7044", "#b3b8b0"), "burger": ("#3f3a35", "#d9a63a", "#2b2724"),
-    "coffee_green": ("#28493b", "#edeae0", "#1b3329"), "post": ("#2f5d3f", "#e6d06a", "#234630"), "parlour": ("#6d4a5d", "#f0e8e4", "#4d3341"), "on_dark_cloth": ("#2b3036", "#e6dfcd", "#2b3036"), "on_pale_cloth": ("#d9d2c0", "#3a2c26", "#d9d2c0"),
+    "coffee_green": ("#28493b", "#edeae0", "#1b3329"), "post": ("#2f5d3f", "#e6d06a", "#234630"), "parlour": ("#6d4a5d", "#f0e8e4", "#4d3341"), "iron_frame": ("#dde2e1", "#1f2928", "#1d2021"), "on_dark_cloth": ("#2b3036", "#e6dfcd", "#2b3036"), "on_pale_cloth": ("#d9d2c0", "#3a2c26", "#d9d2c0"),
 }
 ON_CLOTH = ("on_dark_cloth", "on_dark_cloth", "on_pale_cloth", "on_dark_cloth")        # letters on the awnings of the houses, in the order of AWNINGS in web/src/world/facade/surfaces.js: red, green, sand, dark grey
 NUMBER_OF = {n: i for i, n in enumerate(COLOURS)}
@@ -137,12 +137,13 @@ KNOWN = {
 
 # Name of a district beside its number, as on the plates.  Districts whose plates carry the name of the quarter instead, and quarters that the plates write in another way than the map
 DISTRICT = {1: "Várkerület", 3: "Óbuda-Békásmegyer", 5: "Belváros-Lipótváros", 6: "Terézváros", 7: "Erzsébetváros", 8: "Józsefváros", 9: "Ferencváros", 10: "Kőbánya", 11: "Újbuda", 12: "Hegyvidék", 14: "Zugló"}
-WITH_QUARTER = (1, 2, 11, 12, 13, 14)
+WITH_QUARTER = (1, 2, 5, 11, 12, 13, 14)
 QUARTER = {f"{x}negyed": f"{x} negyed" for x in ("Csarnok", "Corvin", "Orczy", "Magdolna", "Losonci", "Népszínház", "Ganz", "Százados")}
 ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"]
 # Generations of plates and their shares: old ivory enamel with a dark frame (inner districts), the white ones of today without a frame, dark blue ones
 OLD_CENTRE = (("enamel_ivory", 6), ("enamel_white", 4))
 PLATES = {1: (("castle", 9), ("enamel_white", 1)), 5: OLD_CENTRE, 6: OLD_CENTRE, 7: OLD_CENTRE, 8: (("enamel_white", 7), ("enamel_ivory", 3)), 9: (("enamel_white", 6), ("enamel_ivory", 4)),
           13: (("enamel_white", 7), ("enamel_ivory", 3))}
+PLATES_OF_QUARTER = {"Belváros": (("iron_frame", 8), ("enamel_white", 1), ("enamel_ivory", 1))}          # white, dark letters, black cast-iron frame with a square at each corner
 PLATES_ELSEWHERE = (("enamel_white", 88), ("enamel_ivory", 7), ("enamel_blue", 5))
 HOUSE_NUMBERS = (("enamel_ivory", 30), ("enamel_line", 34), ("enamel_blue", 26), ("brass", 4), ("black", 6))

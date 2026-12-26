@@ -93,7 +93,7 @@ export class Names {
       let lit = LIT.none, edging = EDGE.none, wide = 0; for (let k = 0; k < letters.length; k += 4) wide = Math.max(wide, Math.abs(letters[k]));          // half the width of the text, for the light on the wall behind it
       if (form === FORM.lightbox || form === FORM.blade) lit = LIT.face; else if (form === FORM.cross) lit = LIT.letters; else if (form === FORM.letters) lit = chance > 0.85 ? LIT.none : chance < 0.4 || light(ink) < DIM ? LIT.halo : LIT.letters;
       else if ((form === FORM.panel && chance < NIGHT_LIT.panel) || (form === FORM.wood && chance < NIGHT_LIT.wood)) lit = LIT.lamp;
-      if (form === FORM.street || form === FORM.number || form === FORM.plate) edging = edge === ground ? EDGE.none : (ground >> 16) - (ground & 255) > 24 ? EDGE.border : EDGE.inset; else if (form === FORM.panel && chance > 0.7) edging = EDGE.inset;
+      if (form === FORM.street || form === FORM.number || form === FORM.plate) edging = edge === ground ? EDGE.none : form === FORM.street && light(edge) < DIM && (ground >> 16) <= (ground & 255) ? EDGE.iron : (ground >> 16) - (ground & 255) > 24 ? EDGE.border : EDGE.inset; else if (form === FORM.panel && chance > 0.7) edging = EDGE.inset;
       for (let side = 0; side < (two ? 2 : 1); side++, n++) {        // signs at right angles to the wall are read from both sides
         const s = n * FLOATS; for (let k = 0; k < letters.length; k += 4) G.push(letters[k], letters[k + 1], letters[k + 2], letters[k + 3] * 4096 + n);
         S[s] = (nm[o] + (r[o + 4] & 255) / 256) * 0.02; S[s + 1] = r[o + 2] / 100; S[s + 2] = (nm[o + 1] + (r[o + 4] >> 8) / 256) * 0.02; S[s + 3] = dir + side * Math.PI;

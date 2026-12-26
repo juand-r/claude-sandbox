@@ -122,6 +122,12 @@ Array names must be unique; an array called `tiles` goes into the header as `met
 | `delta`, `steps` | records of k 16-bit numbers | differences to the record before, column by column, low bytes first; `steps` puts the sign into the lowest bit |
 | `walk` | corner numbers of triangles, when the corners are numbered in the order of their first use (`meshcode.order` arranges that) | how far each lies below the next new number; 0 means a new corner |
 | `places` | corners whose first three columns are x, z, y | every different place once, then which place each corner has, then the other columns |
+| `field` | square maps of bytes | whole steps of a given size, each as the difference to what the neighbours above and to the left let expect |
+| `Mesh` | corners and triangles of the ground, the roofs and the landmarks together | a walk along the open edges of the part that is known (`meshcode.encode`): about 3 bits for each triangle instead of 12 |
+
+A `Mesh` can leave its normals out. The reader computes them from the triangles (`container.normals`), and the file holds only differences that would be seen. This matters because one version of a
+page on claude.ai holds at most 256 MiB (refused above that on 26 December). Of the bytes of a region a third were lists of triangles and a seventh were normals. With both changes, with a
+better gzip writer (libdeflate) and with a coarser ground under lawns and woods (`EASE` in `pack_ground.py`) the files of the regions are about 0.55 of what they were. Reading one takes 5 to 20 ms in a worker.
 
 `meshcode.order` also sorts the triangles so that each shares an edge with the one before, where it can. The files of the regions became a third smaller this way, those of the landmarks half as large.
 
@@ -353,7 +359,7 @@ the 2.1 GHz machine where this was written. `?hidden=0` or `game.options.hidden 
 
 Binary files are fetched only with `load(url)` from `core/container.js` (in workers too). The reason: a page on claude.ai may load text, pictures and sound, but its
 visitors do not get binary files (tested on 23 December in the viewer: `.bin` gives status 415; json, txt, csv, wav, wasm, png, webp, jpg and svg are served).
-One version of a page there also holds at most 512 files (refused with "manifest exceeds 512 entries", 23 December), and the game has more than 1,100.
+One version of a page there also holds at most 512 files (refused with "manifest exceeds 512 entries", 23 December), and the game has more than 1,100. It holds at most 256 MiB (26 December); `release.mjs` stops above that.
 `node tools/release.mjs <folder>` makes a copy of `web/` for that host and prints the upload batches. In it nearly all files of `data/` are joined in packs, `data/packs/<name>.json`,
 with the files in base64. `tools/packs.mjs` puts together what is needed together: up to 2 x 2 neighbouring regions (at most 2 MB), 4 x 4 squares of the far ground, landmarks that stand
 near each other, materials. `core/form.js` then holds the table of the packs, and `getFile` of `core/net.js` takes each file out of its pack; no other part of the game notices. Each thread
