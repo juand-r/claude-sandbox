@@ -53,6 +53,12 @@ def core():
 
 
 @lru_cache(maxsize=1)
+def packed():
+    """What the regions of the game cover: more than the core, because every region that touches it is packed whole, and one can skate to the far side of it."""
+    return shapely.union_all([shapely.box(rx * REGION, rn * REGION, (rx + 1) * REGION, (rn + 1) * REGION) for rx, rn in regions()])
+
+
+@lru_cache(maxsize=1)
 def outer():
     """Backdrop ring around the core."""
     return core().buffer(OUTER_MARGIN).difference(core())

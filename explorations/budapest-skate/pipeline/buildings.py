@@ -101,7 +101,7 @@ def assemble():
     landmark = buildings_landmarks.keys(pieces)
     street, number = addresses(pieces)
     centre = shapely.centroid(np.array([p["poly"] for p in pieces], dtype=object))
-    core = shapely.contains(common.core(), centre)
+    core = shapely.contains(common.packed(), centre)               # one can skate to the far side of every packed region, so its houses need walls and roofs too
     out = []
     for k, p in enumerate(pieces):
         t = p["tags"]
