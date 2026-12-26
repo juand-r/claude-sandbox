@@ -39,6 +39,10 @@ MAIN = {"Andrássy út", "Szent István körút", "Teréz körút", "Erzsébet k
         "Attila út", "Király utca", "Lajos utca", "Bécsi út", "Fehérvári út", "Karinthy Frigyes út", "Móricz Zsigmond körtér"}
 HEAVY_TRAFFIC = {"Rákóczi út", "Kossuth Lajos utca", "Üllői út", "Thököly út", "Váci út", "Bajcsy-Zsilinszky út", "Baross utca", "Teréz körút", "Erzsébet körút",
                  "József körút", "Ferenc körút", "Károly körút", "Múzeum körút", "Blaha Lujza tér", "Krisztina körút", "Margit körút"}        # guess: more soot
+# Show streets of the city: soot, yes, but no fallen plaster (it starts at a dirt of 0.55).  General knowledge.
+LOOKED_AFTER = {"Andrássy út", "Oktogon", "Kodály körönd", "Váci utca", "Vörösmarty tér", "Deák Ferenc utca", "Szent István tér", "Zrínyi utca", "Szabadság tér", "Kossuth Lajos tér", "Széchenyi István tér",
+                "József nádor tér", "Erzsébet tér", "Vigadó tér", "Szentháromság tér", "Szentháromság utca", "Tárnok utca", "Úri utca", "Fortuna utca", "Országház utca", "Dísz tér", "Hess András tér"}
+MOST_DIRT = 0.5                                                     # there
 DEAK, FAR = (1050.0, 10.0), 4500.0                                   # Deák tér; further away is the zone "outer"
 MAIN_SIGHT, MAIN_SHARE = 45.0, 0.2                                  # m, a house belongs to a main street if this share of its walls sees one within this distance
 
@@ -162,6 +166,7 @@ JOINTED = {"main": 0.25, "side": 0.12, "outer": 0.03}               # eclectic h
 ABOVE_TOO = 8                                                       # added to "rustic" of these houses
 SHUT = 0.2                                                          # of the shares of "shop_shutter": they count closed shops, but here a house closes all of its shops; single ones are closed by the shader (rooms.js)
 WARM = 0.15                                                         # least a* of a yellow or brown paint, as a share of its b*: the light of the sky took the red out of the pictures, and khaki houses are not seen in Budapest
+GREY, LEAST_YELLOW = 5.0, 2.0                                       # chroma below which a paint is grey, and its least b*: soot and old plaster are never violet, the shade on a photograph is
 OTHER_BRICK = {"red": "#c9b39b", "yellow": "#9a654e"}               # brick bands of the other colour
 # Letters of facades_ref/seen_colours.txt, as in facades_ref/labels.py and palettes.py.
 SEEN_STYLE = dict(e="eclectic", s="secession", b="baroque", m="modern30", c="socreal", f="slab60", p="panel", r="new_res", o="new_office", v="villa", h="house", i="industrial_brick", k="church", l="palace",
@@ -177,7 +182,8 @@ STONES = {"limestone_ashlar": "#bfb5a0", "limestone_rough": "#a39a89", "sandston
 # a mean of 6, but it takes window, shop or sky for the wall in one picture of three (houses that the eye calls red got 7 at the lower quartile).  Walls picked by hand in 39
 # photographs have a mean of 12 where the program says 10 for the same houses, 160 fronts looked at closely 8.  So paint keeps FADED of the chroma of its swatch.
 FADED, FRESH_PAINT, FRESH_SHARE = (0.68, 0.14, 0.35, 0.95), (0.9, 1.0), 0.1                          # mean, sd, least, most | of a fresh house | share of fresh houses
-SEEN_FADED = (0.75, 1.0)                                            # houses whose colour was seen on a photograph
+# Houses whose colour was seen on a photograph.  Walls that the eye calls yellow have a mean chroma of 17 in the pictures (a little more by hand), their swatch 30.  The baroque houses of the Castle are painted afresh.
+SEEN_FADED, SEEN_FRESH = (0.6, 0.85), (0.75, 1.0)
 SHOP_FADED, ACCENT_FADED = 0.6, 0.7                                 # paint of shops, accents of panel blocks and tiles
 OWN_PAINT = {"new_office", "box"}                                   # painted metal in the colours of a firm does not fade: colours of the map stay as they are
 PAINT_SHADES, BRICK_SHADES = (0.95, 1.05), (0.88, 1.08)             # brightness of two houses with the same paint, or of the same brick or stone
@@ -589,8 +595,10 @@ def nearest_class(hex_):
 
 
 def warm(hex_):
-    """A paint without the green cast that the light of the sky gives to yellow walls."""
+    """A paint without the green cast that the light of the sky gives to yellow walls, and without the violet one of grey walls."""
     l, a, b_ = lab(hex_)
+    if math.hypot(a, b_) < GREY and b_ < LEAST_YELLOW:
+        return from_lab(l, min(a, LEAST_YELLOW / 2), LEAST_YELLOW)
     return hex_ if b_ < 12 or a < -4 or a > WARM * b_ else from_lab(l, WARM * b_, b_)
 
 
@@ -689,7 +697,7 @@ def paint(buildings, all_sites, shapes, orders):
                 seen = o.get("paint")                                # class of the colour on a photograph of this house
                 shares, best = R.swatches[seen] if seen else wall_shares(style, name, m), None
                 if seen:
-                    fade = dice.between("seen paint", *SEEN_FADED)
+                    fade = dice.between("seen paint", *(SEEN_FRESH if name == "baroque" else SEEN_FADED))
                 for t in range(TRIES):
                     swatch = pick(shares, dice(f"wall {t}"))
                     h = scaled(faded(swatch, fade), dice.between("shade", *PAINT_SHADES))                                    # the same paint never looks quite the same
@@ -718,7 +726,7 @@ def paint(buildings, all_sites, shapes, orders):
             dirt += 0.1 if all_sites[k].street in HEAVY_TRAFFIC and name in OLD | {"modern30", "socreal"} else 0.0
         if year > 2000:
             dirt = min(dirt, 0.12)
-        dirt = min(1.0, dirt)
+        dirt = min(MOST_DIRT if all_sites[k].street in LOOKED_AFTER and "dirt" not in o else 1.0, dirt)
 
         # ---- frames, mouldings, ground floor ----
         rule = dice.pick("trim", c["trim_rule"])

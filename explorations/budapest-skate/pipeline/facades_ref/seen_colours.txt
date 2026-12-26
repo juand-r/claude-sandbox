@@ -181,7 +181,7 @@ w242312444|sG|Boráros tér 3
 r3356507|mB|Boráros tér 6
 r22319585|eY|Bródy Sándor utca 12
 r3420146|eY|Bródy Sándor utca 19
-r1957491|eG|Bródy Sándor utca 6
+r1957491|eC|Bródy Sándor utca 6
 w331816310|fC|Budafoki út 95
 w402104217|sB|Buday László utca 8A
 w402104218|vW|Buday László utca 8B
@@ -355,7 +355,7 @@ w60242322|mB|József Attila utca 12
 r3217051|eG|József Attila utca 16
 r3217054|sD|József Attila utca 18
 r11898|sB|József Attila utca 2-4
-w238641872|fU|József Attila utca 22
+w238641872|fG|József Attila utca 22
 r936981|eC|József Attila utca 7
 r3497777|eB|József körút 30-32
 r3438701|eD|József körút 35
