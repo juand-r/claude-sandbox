@@ -1,0 +1,64 @@
+// The crowd without a picture: a small net of lines, a clock, a player.  Do people keep to their lines, get out of the way, vary with the hour, and what does a step cost?
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openLibrary } from './people_library.mjs';
+import { bake } from '../web/src/world/people_moves.js';
+import { Actor } from '../web/src/world/people_actor.js';
+import { Walks, busy } from '../web/src/world/people_walks.js';
+import { Crowd } from '../web/src/world/people_crowd.js';
+import { Birds } from '../web/src/world/birds.js';
+import { dress, warmth } from '../web/src/world/people_wear.js';
+import { rng } from '../web/src/core/math.js';
+
+const lib = openLibrary(), skip = lib ? false : 'web/data/people/people.bin is missing: python people/make.py';
+const table = lib && bake(lib.meta), names = lib && new Set(Object.keys(lib.meta.parts));
+const drawing = { moves: table, meta: lib?.meta, actor(l) { const a = new Actor(l, table); this.wear(a, l.parts); return a; }, wear(a, parts) { for (const p of parts) assert.ok(names.has(p), 'no part ' + p); a.wear = parts; } };
+
+// A net of streets, 60 m apart, all lines 2 m wide to each side.
+function city() {
+  const wp = [], we = [], at = (i, j) => i * 9 + j, x = (i) => (i - 4) * 60 / 0.02; const u = (v) => v & 65535;
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) for (const [a, b] of [[1, 0], [0, 1]]) { if (i + a > 8 || j + b > 8) continue; const first = wp.length / 5; for (let k = 0; k <= 4; k++) wp.push(u(Math.round(x(i + a * k / 4))), u(Math.round(x(j + b * k / 4))), 10000, 20 | 200 << 8, 1); we.push(first, 5, 40 | 1 << 8, 0, at(i, j), at(i + a, j + b)); }
+  const w = new Walks(); w.add('0,0', { rx: 0, rn: 0, cx: 0, cz: 0 }, null, { wp: Uint16Array.from(wp), we: Uint16Array.from(we), ws: Uint16Array.from([u(100), u(200), 10000, 0, 255]), wb: Uint16Array.from([u(500), u(500), 10000, 0, u(-900), u(0), 9700, 2]) }); return w;
+}
+function game(hour, day = 190) {
+  const heard = {}, told = [];
+  return { told, clock: { hour, day }, air: { rain: 0, flakes: 0, cover: 0.3 }, night: hour < 5 || hour > 20 ? 1 : 0, cam: { pos: [0, 101.6, 0], forward: [0, 0, -1] }, renderer: { tier: 'high' }, time: 0, mode: 'play', player: { pos: [0, 100, 0], vel: [0, 0, 0], state: 'ride', trick: null },
+    on(n, f) { (heard[n] ??= []).push(f); }, emit(n, d) { told.push([n, d]); for (const f of heard[n] ?? []) f(d); } };
+}
+const run = (g, crowd, seconds, each = () => {}) => { for (let i = 0; i < seconds * 60; i++) { g.time += 1 / 60; each(i / 60); crowd.update(g, 1 / 60); } };
+
+test('everybody can be dressed for every weather', { skip }, () => {
+  const r = rng(1); for (let i = 0; i < 4000; i++) { const l = dress(r, -10 + i % 45); for (const p of l.parts) assert.ok(names.has(p), p); assert.equal(l.colours.length, 8); assert.ok(l.colours.every((c) => c >= 0 && c <= 0xffffff)); assert.ok(l.pattern < 16 && l.beard < 4 && l.lips < 4); }
+  assert.ok(warmth(15, 4) < 0 && warmth(196, 15) > 25);
+});
+
+test('by day the streets are full, at four in the morning almost empty', { skip }, () => {
+  const count = (hour) => { const g = game(hour), c = new Crowd(g, drawing, city()); c.update(g, 1 / 60); return c.actors.length; }, day = count(15), dead = count(4);
+  assert.ok(day > 150 && day <= 260, `${day} at three in the afternoon`); assert.ok(dead < 15, `${dead} at four in the morning`); assert.ok(busy(1, 15.5) > 0.9);
+});
+
+test('walkers stay on their pavement, move at a walk, and nothing breaks in ten minutes', { skip }, () => {
+  const g = game(15), c = new Crowd(g, drawing, city()); let fastest = 0, off = 0, n = 0, sum = 0; const before = new Map();
+  run(g, c, 600, (t) => { g.cam.pos[0] = 40 * Math.sin(t / 60); g.player.pos = [g.cam.pos[0], 100, 30]; for (const u of c.units) { const b = before.get(u); if (b && u.path) { const v = Math.hypot(u.x - b[0], u.z - b[1]) * 60; fastest = Math.max(fastest, v < 40 ? v : 0); sum += v; n++; const ex = Math.abs(((u.x + 6000) % 60 + 60) % 60 - 0), ez = Math.abs(((u.z + 6000) % 60 + 60) % 60), d = Math.min(ex, 60 - ex, ez, 60 - ez); if (d > 2.3) off++; } before.set(u, [u.x, u.z]); } });
+  for (const a of c.actors) for (const v of [a.x, a.y, a.z, a.yaw, a.a.t, a.look, a.there]) assert.ok(Number.isFinite(v));
+  assert.ok(fastest < 4.5, `somebody moves at ${fastest} m/s`); assert.ok(sum / n > 0.8 && sum / n < 1.7, `mean speed ${sum / n}`); assert.ok(off / n < 0.004, `${off} of ${n} places are beside the pavement`); assert.ok(c.units.length > 100);
+});
+
+test('people make room for a skater, and he is slowed when he touches one', { skip }, () => {
+  const g = game(15), c = new Crowd(g, drawing, city()); let touched = 0, back = 0, close = 1e9; run(g, c, 2);
+  run(g, c, 60, (t) => { const z = 200 - (t * 7) % 400; g.player.pos = [1.2, 100, z]; g.player.vel = [0, 0, -7]; g.cam.pos = [1.2, 101.6, z + 4]; for (const u of c.units) { if (u.busy === 'back') back++; close = Math.min(close, Math.hypot(u.x - 1.2, u.z - z)); } });
+  touched = g.told.filter(([n]) => n === 'knock').length; assert.ok(back > 0, 'nobody jumps'); assert.ok(g.told.every(([n, d]) => n !== 'knock' || !d.hard)); assert.ok(touched < 25, `${touched} contacts in a minute at 7 m/s on a full pavement`); console.log(`# ${touched} contacts in 420 m of full pavement`);
+});
+
+test('some applaud a combo', { skip }, () => {
+  const g = game(15), c = new Crowd(g, drawing, city()); run(g, c, 3, () => { g.player.vel = [0, 0, 0]; }); g.emit('comboEnd', { points: 9000 }); run(g, c, 0.5); assert.ok(c.units.concat([...c.stays.values()]).some((u) => u.busy === 'cheer' || u.lead.a.name === 'cheer' || u.lead.a.name === 'clap'), 'nobody claps'); run(g, c, 6); assert.ok(c.units.every((u) => u.busy !== 'cheer'));
+});
+
+test('pigeons fly up before a skater and come down again', { skip }, () => {
+  const g = game(12), b = new Birds(g, drawing, city()); g.player.pos = [30, 100, 30]; b.update(g, 1 / 60); let up = 0; const flock = [...b.flocks.values()].find((f) => f.kind === 'pigeon'); if (!flock) return;
+  for (let i = 0; i < 60 * 25; i++) { g.player.pos = [10 + (i < 60 ? 10 - i / 6 : 40), 100, 10]; g.player.vel = [i < 60 ? -8 : 0, 0, 0]; b.update(g, 1 / 60); up = Math.max(up, flock.birds.filter((x) => x.state === 'fly').length); } assert.ok(up > flock.birds.length / 2); assert.ok(flock.birds.every((x) => x.state !== 'fly' && Math.abs(x.a.y - 100) < 0.01));
+});
+
+test('a step of the crowd costs little', { skip }, () => {
+  const g = game(15), c = new Crowd(g, drawing, city()); run(g, c, 5); const times = []; run(g, c, 20, (t) => { g.cam.pos[0] = 5 * t; }); for (let i = 0; i < 900; i++) { const t = performance.now(); c.update(g, 1 / 60); times.push(performance.now() - t); } times.sort((a, b) => a - b); console.log(`# ${c.actors.length} people: median ${times[450].toFixed(3)} ms, nine of ten below ${times[810].toFixed(3)} ms`); assert.ok(times[450] < 1.5);
+});

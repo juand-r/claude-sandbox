@@ -4,9 +4,11 @@ The ground that belongs to walkers (pavements, squares, paths, crossings) is dra
 middle lines are the net; each point knows how much room there is to both sides.
 
   wp  [n, 5]  x, z (2 cm from the centre of the region), y (cm above the sea), room to each side in dm | visible sky << 8, kind of ground (KINDS)
-  we  [m, 4]  first point, number of points, people at the busiest hour for each 100 m in halves | course of the day << 8 (COURSES), 1 = crosses a carriageway, 2 = with lights
+  we  [m, 6]  first point, number of points, people at the busiest hour for each 100 m in halves | course of the day << 8 (COURSES), 1 = crosses a carriageway, 2 = with lights,
+              node at its beginning, node at its end
   ws  [k, 5]  places where people stand and wait: x, z, y, direction they look (65536 = 360 degrees), weight | kind << 8 (0 stop, 1 way into the underground)
-Lines meet where their end points are the same.
+  wb  [b, 4]  places for birds: x, z, y, kind (BIRDS)
+Lines meet where their nodes are the same; at the border of a region where the end points lie together.
 
     python pack_walks.py [k/n]
 """
@@ -30,6 +32,8 @@ CELL = 0.4                                                         # metres per 
 MARGIN = 26.0                                                      # metres around the region that are drawn too, so that the lines of neighbours meet
 KINDS = {"sidewalk": 0, "plaza": 1, "path": 2, "stairs": 3, "concrete": 1, "bridge_deck": 0}
 CROSSING, DECK = 4, 5
+BIRDS = ["pigeon", "crow", "gull"]
+APART = {"pigeon": 48.0, "crow": 90.0, "gull": 150.0}              # metres between two flocks
 COURSES = ["living", "shops", "main", "park", "night"]             # what the day looks like there; the curves are in people_walks.js
 ROOM = 0.45                                                        # half of the narrowest gap that somebody walks through, metres
 HEAD = 1.9                                                         # what hangs higher does not stop anybody
@@ -349,6 +353,37 @@ def waiting(s, room, rx, rn, surface):
     return np.column_stack([P.to_i16(P.qx(r[:, 0], rx), "walks").view(np.uint16), P.to_i16(P.qz(r[:, 1], rn), "walks").view(np.uint16), P.to_u16(P.qy(h), "walks"), (r[:, 2] / 360 * 65536).astype(int) & 65535, r[:, 3].astype(int) | r[:, 4].astype(int) << 8]).astype(np.uint16)
 
 
+def birds(s, room, rx, rn, surface):
+    """Pigeons on squares, crows on meadows, gulls over the river."""
+    g, rows, rng = ground(rx, rn), [], np.random.default_rng(abs(rx) * 1000 + abs(rn))
+
+    def spread(e, n, kind, rank):
+        chosen = []
+        for k in np.argsort(-rank, kind="stable"):
+            if all(np.hypot(e[k] - a, n[k] - b) > APART[kind] for a, b in chosen):
+                chosen.append((e[k], n[k]))
+        rows.extend((a, b, BIRDS.index(kind)) for a, b in chosen)
+
+    own = np.zeros_like(room, bool)
+    m = int(round(MARGIN / CELL))
+    own[m:-m, m:-m] = True
+    j, i = np.nonzero((s.kind == KINDS["plaza"]) & (room > 3.0) & own)
+    pick = rng.permutation(len(i))[:4000]
+    spread(*s.at(i[pick], j[pick]), "pigeon", np.minimum(room[j[pick], i[pick]], 8.0))
+    for kind, names, least, edge in (("crow", ("grass", "forest"), 2500, 4), ("gull", ("water",), 30000, 25)):
+        for q in [q for c in names for q in g.get("poly", {}).get(c, []) if q.area > least]:
+            q = q.buffer(-edge)
+            if q.is_empty:
+                continue
+            a = rng.uniform(q.bounds[:2], q.bounds[2:], (int(min(3000, 40 * (q.bounds[2] - q.bounds[0]) * (q.bounds[3] - q.bounds[1]) / APART[kind] ** 2)) + 20, 2))
+            a = a[shapely.contains_xy(q, a[:, 0], a[:, 1])]
+            spread(a[:, 0], a[:, 1], kind, rng.random(len(a)))
+    if not rows:
+        return np.zeros((0, 4), np.uint16)
+    r = np.array(rows)
+    return np.column_stack([P.to_i16(P.qx(r[:, 0], rx), "walks").view(np.uint16), P.to_i16(P.qz(r[:, 1], rn), "walks").view(np.uint16), P.to_u16(P.qy(surface.height(r[:, 0], r[:, 1])), "walks"), r[:, 2].astype(int)]).astype(np.uint16)
+
+
 def clip(line, rx, rn):
     """Pieces of a line inside the region (cut exactly at its border) -> list of point arrays with all their columns."""
     e0, n0, e1, n1 = rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION
@@ -429,7 +464,7 @@ def region(rx, rn):
             pieces.append((q, True))
     pieces = [(q, deck) for q, deck in pieces if np.hypot(*np.diff(q[:, :2], axis=0).T).sum() > 0.3]
     if not pieces:
-        return np.zeros((0, 5), np.uint16), np.zeros((0, 4), np.uint16), waiting(s, room, rx, rn, surface)
+        return np.zeros((0, 5), np.uint16), np.zeros((0, 6), np.uint16), waiting(s, room, rx, rn, surface), birds(s, room, rx, rn, surface)
     count = np.array([len(q) for q, _ in pieces])
     a = np.concatenate([q for q, _ in pieces])
     deck = np.repeat([d for _, d in pieces], count)
@@ -446,10 +481,12 @@ def region(rx, rn):
     people, course = crowd(e[middle], n[middle], kind[middle], r[middle])
     over = np.array([crosses(q, road, s) if not d else 0 for q, d in pieces])
     wp = np.column_stack([P.to_i16(np.clip(P.qx(e, rx), -25600, 25600), "walks").view(np.uint16), P.to_i16(np.clip(P.qz(n, rn), -25600, 25600), "walks").view(np.uint16), P.to_u16(P.qy(h), "walks"), np.clip(r * 10, 0, 255).astype(int) | v.astype(int) << 8, kind]).astype(np.uint16)
-    we = np.column_stack([first, count, np.clip(np.round(people * 2), 0, 255).astype(int) | course << 8, over]).astype(np.uint16)
+    ends = np.concatenate([wp[first, :2], wp[first + count - 1, :2]]).astype(np.uint32)
+    node = np.unique(ends[:, 0] << 16 | ends[:, 1], return_inverse=True)[1].reshape(2, -1)
+    we = np.column_stack([first, count, np.clip(np.round(people * 2), 0, 255).astype(int) | course << 8, over, *node]).astype(np.uint16)
     if first[-1] > 65535:
         raise ValueError(f"region {rx},{rn}: too many points")
-    return wp, we, waiting(s, room, rx, rn, surface)
+    return wp, we, waiting(s, room, rx, rn, surface), birds(s, room, rx, rn, surface)
 
 
 def main():
@@ -459,12 +496,12 @@ def main():
         todo = todo[k::n]
     out, metres = P.part_dir("walks"), 0
     for rx, rn in todo:
-        wp, we, ws = region(rx, rn)
-        np.savez(out / f"r_{rx}_{rn}.npz", wp=wp, we=we, ws=ws)
+        wp, we, ws, wb = region(rx, rn)
+        np.savez(out / f"r_{rx}_{rn}.npz", wp=wp, we=we, ws=ws, wb=wb)
         x = wp[:, :2].view(np.int16) * P.XY_UNIT if len(wp) else np.zeros((0, 2))
         km = sum(np.hypot(*np.diff(x[f:f + c], axis=0).T).sum() for f, c, *_ in we.astype(int)) / 1000
         metres += km
-        print(f"walks {rx},{rn}: {len(we)} lines, {len(wp)} points, {km:.1f} km, {len(ws)} places to wait", flush=True)
+        print(f"walks {rx},{rn}: {len(we)} lines, {len(wp)} points, {km:.1f} km, {len(ws)} places to wait, {len(wb)} for birds", flush=True)
     print(f"walks: {metres:.0f} km in {len(todo)} regions")
 
 
