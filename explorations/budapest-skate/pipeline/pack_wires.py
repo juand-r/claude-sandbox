@@ -85,7 +85,8 @@ def vehicle_tracks():
     meta, a = container.read(common.DATA / "transit.bin")
     t = P.load("transit.pkl")
     head = t["header"]
-    if json.loads(json.dumps(head)) != meta["header"]:
+    ways = lambda h: {k: v for k, v in json.loads(json.dumps(h)).items() if k != "types"}        # pack_transit.py takes the vehicles from their models; the ways must be the same
+    if ways(head) != ways(meta["header"]):
         raise ValueError("web/data/transit.bin was made from another transit.pkl: run pack_transit.py times")
     kinds = {"i4": "<i4", "u4": "<u4", "i2": "<i2", "u2": "<u2", "u1": "u1", "i1": "i1"}
     b = {k: np.frombuffer(t["body"], kinds[x], n, at) for k, (x, at, n) in head["arrays"].items()}
