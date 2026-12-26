@@ -85,6 +85,17 @@ test('over the top of a wall onto the roof, with speed squared divided by 19 plu
 test('a jump that is a little too short catches the ledge', async () => {
   const g = await stage([plain(), new Mesh().box(-20, 0, 20, 30, 100, 112), new Mesh().box(-20, -40, 20, -7, 100, 113.4)], { z: 9, y: 113, speed: 9.5 }); let j = false; g.play(3.6, (i) => { j ||= g.player.pos[2] < 0.6; keys(i, { move: [0, 1], jump: j }); }); assert.ok(names(g).includes('Ledge catch'), names(g).join()); assert.ok(g.player.pos[1] > 113.3, `${g.player.pos}`);
 });
+test('a wall that bends over him into a vault with a level ceiling lets him go; he keeps his numbers', async () => {
+  for (const R of [1.5, 3, 6]) for (const speed of [9, 14, 20]) {
+    const m = new Mesh().quad([-60, 100, -4], [60, 100, -4], [60, 101, -4], [-60, 101, -4], WALL), at = (a) => [101 + R * Math.sin(a), -4 + R * (1 - Math.cos(a))];
+    for (let i = 0; i < 12; i++) { const [y0, z0] = at(i / 12 * Math.PI / 2), [y1, z1] = at((i + 1) / 12 * Math.PI / 2); m.quad([-60, y0, z0], [60, y0, z0], [60, y1, z1], [-60, y1, z1], WALL); }
+    m.quad([-60, 101 + R, R - 4], [60, 101 + R, R - 4], [60, 101 + R, 30], [-60, 101 + R, 30], WALL);
+    const g = await stage([plain(), m], { z: 8, speed }); let lean = 0;
+    g.play(5, hold({ move: [0, 1] }), (p) => { assert.ok(p.pos.every(Number.isFinite), `radius ${R}, ${speed} m/s: lost his numbers`); if (p.state === 'wall') lean = Math.min(lean, g.skate.wl.n[1]); });
+    assert.ok(lean > -0.6, `radius ${R}, ${speed} m/s: he rides on a ceiling, ${lean}`);
+  }
+});
+
 test('around the outer corner of a house he rides on along the next wall', async () => {
   const g = await stage([plain(), new Mesh().box(2, -12, 30, 60, 100, 118)], { z: 6, speed: 12 }); g.play(3.4, (i, t) => keys(i, { move: [0, 1], trick: press(0.2)(t) })); assert.ok(names(g).includes('Corner'), names(g).join()); assert.equal(g.heard('bail').length, 0);
 });

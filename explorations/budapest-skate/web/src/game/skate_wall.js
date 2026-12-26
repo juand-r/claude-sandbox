@@ -78,6 +78,7 @@ export function wall(k, dt) {
   for (let i = 0; i < 3; i++) o[i] = p[i] + n[i] * 0.45;
   if (body.look(o, -n[0], -n[1], -n[2], 0.95) && S.n[0] * n[0] + S.n[1] * n[1] + S.n[2] * n[2] > 0.5) {
     if (S.n[1] > 0.55) { over(k); return; }                       // it has become a slope to skate on
+    if (S.n[1] < -0.55) { off(k, 1.5, 0); return; }               // a vault that has become a ceiling: under a level one there is no way up any more, and no number for it
     const bend = S.n[0] * n[0] + S.n[1] * n[1] + S.n[2] * n[2] < 0.9995;
     p[0] = S.p[0] + S.n[0] * OUT; p[1] = S.p[1] + S.n[1] * OUT; p[2] = S.p[2] + S.n[2] * OUT;
     if (bend) { const vx = v[0], vy = v[1], vz = v[2]; frame(W, S.n); W.vh = vx * h[0] + vz * h[2]; W.vu = vx * u[0] + vy * u[1] + vz * u[2]; if (W.vh < 0 && !W.steep) { W.vh *= -1; for (let i = 0; i < 3; i++) h[i] *= -1; } }

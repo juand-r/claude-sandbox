@@ -110,7 +110,7 @@ export class CollisionWorld {
           const t = (e1x * qx + e1y * qy + e1z * qz) * inv;
           if (t > 1e-4 && t < best) { best = t; hit = c; tri = c.items[k]; }
         }
-        const tn = Math.min(ti, tj); if (tn > t1 || tn > best) break;
+        const tn = Math.min(ti, tj); if (!(tn <= t1 && tn <= best)) break;          // written so that a ray without numbers ends as well
         if (ti < tj) { i += si; ti += di; if (i < 0 || i >= c.nx) break; } else { j += sj; tj += dj; if (j < 0 || j >= c.nz) break; }
       }
     }
