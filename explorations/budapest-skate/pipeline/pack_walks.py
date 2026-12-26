@@ -1,0 +1,472 @@
+"""Stage 2: the lines on which people walk, for the near files (web/src/world/people_walks.js).  Needs the parts "props" and "sky".
+
+The ground that belongs to walkers (pavements, squares, paths, crossings) is drawn into a picture of 0.4 m per pixel, without everything that stands on it.  Its
+middle lines are the net; each point knows how much room there is to both sides.
+
+  wp  [n, 5]  x, z (2 cm from the centre of the region), y (cm above the sea), room to each side in dm | visible sky << 8, kind of ground (KINDS)
+  we  [m, 4]  first point, number of points, people at the busiest hour for each 100 m in halves | course of the day << 8 (COURSES), 1 = crosses a carriageway, 2 = with lights
+  ws  [k, 5]  places where people stand and wait: x, z, y, direction they look (65536 = 360 degrees), weight | kind << 8 (0 stop, 1 way into the underground)
+Lines meet where their end points are the same.
+
+    python pack_walks.py [k/n]
+"""
+import pickle
+import sys
+from functools import lru_cache
+
+import cv2
+import numpy as np
+import scipy.ndimage as nd
+import shapely
+from skimage.morphology import skeletonize
+
+import common
+import container
+import packlib as P
+from pack_ground import load_part
+from surface import Surface
+
+CELL = 0.4                                                         # metres per pixel
+MARGIN = 26.0                                                      # metres around the region that are drawn too, so that the lines of neighbours meet
+KINDS = {"sidewalk": 0, "plaza": 1, "path": 2, "stairs": 3, "concrete": 1, "bridge_deck": 0}
+CROSSING, DECK = 4, 5
+COURSES = ["living", "shops", "main", "park", "night"]             # what the day looks like there; the curves are in people_walks.js
+ROOM = 0.45                                                        # half of the narrowest gap that somebody walks through, metres
+HEAD = 1.9                                                         # what hangs higher does not stop anybody
+SPUR = 5.0                                                         # dead ends shorter than this (and than 1.6 times the room there) are no ways
+SMALL = {"residential", "living_street", "unclassified", "service", "tertiary"}
+WEIGHT = {"supermarket": 3, "mall": 9, "restaurant": 1.3, "cafe": 1.5, "fast_food": 1.8, "pub": 1.2, "bar": 1.2, "museum": 2.5, "theatre": 1.5, "cinema": 1.5, "university": 4, "hotel": 1.2, "church": 0.8, "office": 0.4, "vacant": 0.0, "bath": 2.0, "bank": 0.8}
+NIGHT = {"pub", "bar", "restaurant", "fast_food"}
+BUSY = [((768, -169), 170, 26), ((1027, -64), 170, 24), ((905, -330), 260, 14), ((1590, 520), 150, 16), ((760, 60), 120, 10), ((-40, 130), 120, 6), ((-390, 460), 220, 8), ((2780, 2290), 220, 9),
+        ((1390, 1300), 160, 16), ((-1050, 1020), 170, 14), ((2160, -120), 170, 13), ((1420, -880), 160, 12), ((2660, -10), 170, 14), ((610, -1420), 150, 9), ((560, 890), 200, 6)]
+# places that every visitor of the city knows (east, north), radius, more people for each 100 m: Vorosmarty ter, Deak ter, Vaci utca, Oktogon, the Basilica,
+# the bridgehead in Buda, the Castle, Heroes' Square, Nyugati, Szell Kalman ter, Blaha Lujza ter, Kalvin ter, Keleti, Moricz Zsigmond korter, the Parliament
+
+
+@lru_cache(maxsize=12)
+def ground(rx, rn):
+    f = common.BUILD / "ground_cache" / "part" / f"{rx}_{rn}.pkl"
+    return load_part(rx, rn) if f.exists() else {}
+
+
+@lru_cache(maxsize=1)
+def things():
+    """Obstacles of the whole city that are not in the part "props", shops and stops as points, crossings, streets."""
+    with open(P.BUILD / "objects.pkl", "rb") as f:
+        o = pickle.load(f)
+    with open(P.BUILD / "ground_cache" / "net.pkl", "rb") as f:
+        blocks = [b for b in pickle.load(f)["blocks"] if b["storey"] == "ground" and b["kind"] == "street" and b["tags"]["highway"] in SMALL]
+    names = o["meta"]["codes"]["shop"]["kind"]
+    s = o["shop"]
+    word = np.array([names[int(k)] for k in s["kind"]])
+    w = np.array([WEIGHT.get(k, 1.0) for k in word]) * np.where(s["floor"] == 0, 1.0, 0.3)
+    m = o["metro_door"]
+    t = o["stop"]
+    stop_word = o["meta"]["codes"]["stop"]["kind"]
+    big = np.array([{"tram": 2.6, "hev": 3.0}.get(stop_word[int(k)], 1.2) for k in t["kind"]])
+    pull = np.concatenate([np.column_stack([s["e"], s["n"], w]), np.column_stack([m["e"], m["n"], np.full(len(m), 5.0)]), np.column_stack([t["e"], t["n"], big])]).astype(float)
+    night = np.column_stack([s["e"], s["n"], w])[np.isin(word, list(NIGHT))].astype(float)
+    tree = o["tree"]
+    tree = tree[tree["h"] > 2]
+    ends = [(b["raw"], b["tags"]["highway"]) for b in blocks if len(b["raw"]) > 1]
+    return dict(pull=pull, night=night, trees=np.column_stack([tree["e"], tree["n"], np.clip(tree["r"] * 0.075, 0.12, 0.45)]).astype(float), crossing=o["crossing"], stop=t, metro=m, streets=ends, street_tree=shapely.STRtree([shapely.linestrings(b) for b, _ in ends]),
+                main=main_streets())
+
+
+def main_streets():
+    with open(P.BUILD / "map_cache" / "osm.pkl", "rb") as f:
+        ways = [(g, t) for g, t in pickle.load(f)["way"] if t.get("highway")]
+    big = [g for g, t in ways if t["highway"] in ("primary", "secondary", "primary_link", "secondary_link", "tertiary")]
+    foot = [g for g, t in ways if t["highway"] == "pedestrian"]
+    return shapely.STRtree(big), shapely.STRtree(foot)
+
+
+@lru_cache(maxsize=1)
+def footprints():
+    """For each kind of prop: the box round everything lower than a head, (x0, x1, z0, z1) in the frame of the game, or None."""
+    meta, a = container.read(common.DATA / "props" / "library.bin")
+    out = []
+    v = a["cv"].reshape(-1, 3)
+    for k in meta["kinds"]:
+        s = k["solid"]
+        c = v[s[0]:s[0] + s[1]] * k["unit"] if s else np.zeros((0, 3))
+        c = c[c[:, 1] < HEAD]
+        out.append((c[:, 0].min(), c[:, 0].max(), c[:, 2].min(), c[:, 2].max()) if len(c) else None)
+    return out, [k["name"] for k in meta["kinds"]]
+
+
+class Sheet:
+    """Picture of a square of the ground."""
+
+    def __init__(self, rx, rn):
+        self.e0, self.n0 = rx * P.REGION - MARGIN, rn * P.REGION - MARGIN
+        self.size = int(round((P.REGION + 2 * MARGIN) / CELL))
+        self.free = np.zeros((self.size, self.size), np.uint8)
+        self.kind = np.zeros((self.size, self.size), np.uint8)
+
+    def px(self, a):
+        a = np.asarray(a, float)
+        return np.round((a - (self.e0, self.n0)) / CELL * 16 - 8).astype(np.int32)                   # four more bits for cv2: shift=4
+
+    def fill(self, poly, target, value):
+        rings = [self.px(poly.exterior.coords)] + [self.px(i.coords) for i in poly.interiors]
+        cv2.fillPoly(target, rings, value, shift=4)
+
+    def boxes(self, corners, value=0):
+        for c in self.px(corners):
+            cv2.fillConvexPoly(self.free, c, value, shift=4)
+
+    def line(self, line, half, target, value):
+        cv2.polylines(target, [self.px(line)], False, value, max(1, int(round(2 * half / CELL))), shift=4)
+
+    def at(self, i, j):
+        """Middle of a pixel, column i, row j -> east, north."""
+        return self.e0 + (np.asarray(i) + 0.5) * CELL, self.n0 + (np.asarray(j) + 0.5) * CELL
+
+
+def around(rx, rn):
+    return [(rx + i, rn + j) for j in (0, -1, 1) for i in (0, -1, 1)]
+
+
+def sheet(rx, rn):
+    """The walkers' ground as a picture; which crossings were used; the ground without the crossings, with the things on it."""
+    s, t, boxes = Sheet(rx, rn), things(), footprints()[0]
+    view = shapely.box(s.e0, s.n0, s.e0 + s.size * CELL, s.n0 + s.size * CELL)
+    for r in around(rx, rn):
+        g = ground(*r)
+        for part in ("poly", "poly_outside"):
+            for c, items in g.get(part, {}).items():
+                if c in KINDS:
+                    for q in items:
+                        if q.intersects(view) and (c != "concrete" or q.area > 60):
+                            s.fill(q, s.free, 1)
+                            s.fill(q, s.kind, KINDS[c])
+    s.free = cv2.morphologyEx(s.free, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))                   # hair cracks between neighbours
+    walk = s.free.copy()
+    for r in around(rx, rn):
+        for what in ("fence", "wall", "railing"):
+            for x in ground(*r).get(what, []):
+                s.line(x["line"], 0.2, s.free, 0)
+        f = P.PACK / "props" / f"r_{r[0]}_{r[1]}.npz"
+        if f.exists():
+            with np.load(f) as d:
+                pp = d["pp"].astype(np.uint16)
+            number, e, n = pp[:, 3] & 255, pp[:, 0].view(np.int16) * P.XY_UNIT + (r[0] + 0.5) * P.REGION, (r[1] + 0.5) * P.REGION - pp[:, 1].view(np.int16) * P.XY_UNIT
+            near = (e > s.e0 - 5) & (e < s.e0 + s.size * CELL + 5) & (n > s.n0 - 5) & (n < s.n0 + s.size * CELL + 5)
+            for k in np.unique(number[near]):
+                b = boxes[k]
+                if b is None:
+                    continue
+                m = near & (number == k)
+                yaw, scale = pp[m, 4] * (np.pi / 32768), (pp[m, 7] & 255) / 128
+                x, z = np.array([b[0], b[1], b[1], b[0]]) - np.array([0.05, -0.05, -0.05, 0.05]), np.array([b[2], b[2], b[3], b[3]]) - np.array([0.05, 0.05, -0.05, -0.05])
+                c, q = np.cos(yaw)[:, None], np.sin(yaw)[:, None]
+                s.boxes(np.stack([e[m][:, None] + (x * c + z * q) * scale[:, None], n[m][:, None] - (-x * q + z * c) * scale[:, None]], -1))
+    m = (t["trees"][:, 0] > s.e0) & (t["trees"][:, 0] < s.e0 + s.size * CELL) & (t["trees"][:, 1] > s.n0) & (t["trees"][:, 1] < s.n0 + s.size * CELL)
+    for (e, n, r), (i, j) in zip(t["trees"][m], s.px(t["trees"][m, :2])):
+        cv2.circle(s.free, (int(i), int(j)), int(r / CELL * 16), 0, -1, shift=4)
+    links = crossings(s, t, walk, view)
+    return s, links, walk
+
+
+def crossings(s, t, walk, view):
+    """Opens the carriageway where people cross it: at mapped crossings and at the mouths of small streets.  -> [(line, lights)]"""
+    out = []
+    c = t["crossing"]
+    c = c[(np.abs(c["e"] - s.e0 - s.size * CELL / 2) < s.size * CELL / 2) & (np.abs(c["n"] - s.n0 - s.size * CELL / 2) < s.size * CELL / 2)]
+    for x in c:
+        a, b = np.array(x["a"], float), np.array(x["b"], float)
+        d = (b - a) / max(np.hypot(*(b - a)), 1e-6)
+        out.append((np.array([a - d * 1.6, b + d * 1.6]), bool(x["signals"])))
+    inside = lambda p: 0 <= p[0] < s.size and 0 <= p[1] < s.size
+    pave = lambda q: inside(p := ((np.asarray(q) - (s.e0, s.n0)) / CELL).astype(int)) and walk[p[1], p[0]]
+    taken = shapely.STRtree([shapely.linestrings(l) for l, _ in out])
+    for k in t["street_tree"].query(view):
+        line = t["streets"][k][0]
+        for way in (line, line[::-1]):
+            g = shapely.linestrings(way)
+            for along in np.arange(2.5, min(g.length * 0.5, 22), 1.0):
+                p, q = np.array(g.interpolate(along).coords[0]), np.array(g.interpolate(along + 0.5).coords[0])
+                d = (q - p) / max(np.hypot(*(q - p)), 1e-6)
+                side = np.array([-d[1], d[0]])
+                far = [next((r for r in np.arange(1.0, 6.6, 0.4) if pave(p + side * sg * r)), None) for sg in (1, -1)]
+                if None not in far:
+                    a, b = p + side * (far[0] + 0.9), p - side * (far[1] + 0.9)
+                    if not pave(p) and not len(taken.query(shapely.linestrings([a, b]).buffer(3), predicate="intersects")):
+                        out.append((np.array([a, b]), False))
+                    break
+    for line, _ in out:
+        p = s.px(line)
+        cv2.line(s.free, tuple(int(v) for v in p[0]), tuple(int(v) for v in p[1]), 1, int(2.6 / CELL), shift=4)
+    return out
+
+
+def trace(free):
+    """Middle lines of the free ground -> list of (points [k, 2] as column and row, room in metres for each point)."""
+    room = cv2.distanceTransform(free, cv2.DIST_L2, 5) * CELL
+    wide = room >= ROOM
+    bone = skeletonize(wide)
+    count = nd.convolve(bone.astype(np.uint8), np.ones((3, 3), np.uint8), mode="constant") - 1
+    node = bone & (count != 2)
+    label, n = nd.label(node, np.ones((3, 3)))
+    middle = np.array(nd.center_of_mass(node, label, np.arange(1, n + 1))).reshape(-1, 2)          # row, column
+    js, is_ = np.nonzero(bone)
+    w = bone.shape[1]
+    todo = set((js * w + is_).tolist())
+    lab = label.reshape(-1)
+    near = (-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1)
+    lines, seen = [], set()
+    nodes = np.flatnonzero(lab)
+    for s in nodes.tolist():
+        for d in near:
+            q = s + d
+            if q not in todo or lab[q] or q in seen:
+                continue
+            path, last = [q], s
+            seen.add(q)
+            end = None
+            while end is None:
+                here = path[-1]
+                nxt = None
+                for e in near:
+                    r = here + e
+                    if r == last or r not in todo:
+                        continue
+                    if lab[r]:
+                        if len(path) > 1 or lab[r] != lab[s]:
+                            end = r
+                            break
+                    elif r not in seen and nxt is None:
+                        nxt = r
+                if end is None:
+                    if nxt is None:
+                        end = here
+                        break
+                    last = here
+                    path.append(nxt)
+                    seen.add(nxt)
+            a, b = middle[lab[s] - 1], middle[lab[end] - 1] if lab[end] else np.array(divmod(end, w), float)
+            pts = np.vstack([a, np.column_stack(np.divmod(np.array(path), w)), b])[:, ::-1]
+            lines.append((pts, lab[s], lab[end]))
+    # touching nodes without pixels between them are the same place already
+    out = []
+    ends = np.bincount([k for _, a, b in lines for k in (a, b)], minlength=n + 1)
+    for pts, a, b in lines:
+        r = room[np.clip(np.round(pts[:, 1]).astype(int), 0, room.shape[0] - 1), np.clip(np.round(pts[:, 0]).astype(int), 0, room.shape[1] - 1)]
+        length = np.hypot(*np.diff(pts, axis=0).T).sum() * CELL
+        loose = (a == 0 or ends[a] == 1) or (b == 0 or ends[b] == 1)
+        if loose and length < max(SPUR, 1.6 * r.max()):
+            continue
+        out.append((pts, r))
+    return out, room
+
+
+def thin(p, r, tol=0.22):
+    """Points that are enough for the line and for its room."""
+    q = np.column_stack([p * CELL, r * 0.35])
+    keep, todo = {0, len(q) - 1}, [(0, len(q) - 1)]
+    while todo:
+        a, b = todo.pop()
+        if b - a < 2:
+            continue
+        d = q[b] - q[a]
+        i = np.arange(a + 1, b)
+        t = np.clip((q[i] - q[a]) @ d / max(d @ d, 1e-9), 0, 1)
+        off = np.linalg.norm(q[i] - q[a] - t[:, None] * d, axis=1)
+        k = int(i[np.argmax(off)])
+        if off.max() > tol or np.hypot(*d[:2]) > 14:
+            k = k if off.max() > tol else (a + b) // 2
+            keep.add(k)
+            todo += [(a, k), (k, b)]
+    return np.array(sorted(keep))
+
+
+def soft(p, times=6):
+    """The staircase of the pixels made smooth; both ends stay."""
+    p = p.astype(float).copy()
+    for _ in range(times):
+        p[1:-1] = 0.5 * p[1:-1] + 0.25 * (p[:-2] + p[2:])
+    return p
+
+
+def crowd(e, n, kind, room):
+    """People for each 100 m at the busiest hour, and the course of the day, at points of the net."""
+    t = things()
+    if not len(e):
+        return np.zeros(0), np.zeros(0, int)
+    q = np.column_stack([e, n])
+    tree, dark = pull_tree()
+    near = lambda tr, pts: np.array([(pts[i, 2] * np.exp(-((pts[i, :2] - p) ** 2).sum(1) / (2 * 17.0 ** 2))).sum() if i else 0.0 for p, i in zip(q, tr.query_ball_point(q, 45.0))])
+    a, b = near(tree, t["pull"]), near(dark, t["night"])
+    pts = shapely.points(e, n)
+    big, foot = np.zeros(len(e), bool), np.zeros(len(e), bool)
+    big[t["main"][0].query(pts, predicate="dwithin", distance=17)[0]] = True
+    foot[t["main"][1].query(pts, predicate="dwithin", distance=9)[0]] = True
+    town = np.interp(np.hypot(e - 1100, n - 0), (900, 2600, 5000, 9000), (1.35, 1.0, 0.6, 0.4))
+    d = (0.7 + 1.5 * a ** 1.15) * town * np.where(big, 1.35, 0.8) * np.where(foot, 1.5, 1.0) + np.where(big, 1.0, 0)
+    for (x, y), r, more in BUSY:
+        d += more * np.exp(-((e - x) ** 2 + (n - y) ** 2) / (2 * (r * 0.6) ** 2)) * np.where(room > 1.2, 1.0, 0.4)
+    park = (kind == 2) | (kind == 1) & (a < 0.4) & ~big & ~foot
+    d = np.where(park, np.maximum(d, 1.2) + 0.6 * np.minimum(room, 5), d)
+    course = np.where(park & (a < 1.5), 3, np.where((b > 0.45 * a) & (a > 3.0), 4, np.where(foot | (a > 4.0), 1, np.where(big, 2, 0))))
+    return d, course
+
+
+@lru_cache(maxsize=1)
+def pull_tree():
+    from scipy.spatial import cKDTree
+    t = things()
+    return cKDTree(t["pull"][:, :2]), cKDTree(t["night"][:, :2])
+
+
+def waiting(s, room, rx, rn, surface):
+    """Places around the stops and at the ways into the underground."""
+    t, rows = things(), []
+    size = lambda e, n: np.column_stack([(np.asarray(e) - s.e0) / CELL, (np.asarray(n) - s.n0) / CELL]).astype(int)
+    for which, kind, count, near in ((t["stop"], 0, 9, 5.5), (t["metro"], 1, 4, 5.0)):
+        m = which[(which["e"] >= rx * P.REGION) & (which["e"] < (rx + 1) * P.REGION) & (which["n"] >= rn * P.REGION) & (which["n"] < (rn + 1) * P.REGION)]
+        for x in m:
+            if kind == 0 and x["deck"]:
+                continue
+            rng = np.random.default_rng(int(abs(x["e"]) * 10) * 7919 + int(abs(x["n"]) * 10))
+            a, r = rng.uniform(0, 2 * np.pi, 60), near * np.sqrt(rng.uniform(0.03, 1, 60))
+            e, n = x["e"] + np.cos(a) * r * (1.3 if kind == 0 else 1), x["n"] + np.sin(a) * r
+            i = size(e, n)
+            ok = (i >= 0).all(1) & (i < s.size).all(1)
+            ok[ok] = room[i[ok, 1], i[ok, 0]] > 0.35
+            chosen = []
+            for k in np.flatnonzero(ok):
+                if all((e[k] - e[q]) ** 2 + (n[k] - n[q]) ** 2 > 0.75 ** 2 for q in chosen):
+                    chosen.append(k)
+                if len(chosen) == count:
+                    break
+            face = x["dir"] if np.isfinite(x["dir"]) else 0.0
+            rows += [(e[k], n[k], (face + rng.normal(0, 30)) % 360, min(255, 40 * {0: 1, 1: 1.4}[kind] * (1 if kind else 1.5)), kind) for k in chosen]
+    if not rows:
+        return np.zeros((0, 5), np.uint16)
+    r = np.array(rows, float)
+    h = surface.height(r[:, 0], r[:, 1])
+    return np.column_stack([P.to_i16(P.qx(r[:, 0], rx), "walks").view(np.uint16), P.to_i16(P.qz(r[:, 1], rn), "walks").view(np.uint16), P.to_u16(P.qy(h), "walks"), (r[:, 2] / 360 * 65536).astype(int) & 65535, r[:, 3].astype(int) | r[:, 4].astype(int) << 8]).astype(np.uint16)
+
+
+def clip(line, rx, rn):
+    """Pieces of a line inside the region (cut exactly at its border) -> list of point arrays with all their columns."""
+    e0, n0, e1, n1 = rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION
+    out, cur = [], []
+    for a, b in zip(line[:-1], line[1:]):
+        t0, t1 = 0.0, 1.0
+        for k, lo, hi in ((0, e0, e1), (1, n0, n1)):
+            d = b[k] - a[k]
+            if abs(d) < 1e-9:
+                if not lo <= a[k] <= hi:
+                    t0, t1 = 1.0, 0.0
+                continue
+            u, v = sorted(((lo - a[k]) / d, (hi - a[k]) / d))
+            t0, t1 = max(t0, u), min(t1, v)
+        if t0 >= t1:
+            if len(cur) > 1:
+                out.append(np.array(cur))
+            cur = []
+            continue
+        if not cur or t0 > 0:
+            if len(cur) > 1:
+                out.append(np.array(cur))
+            cur = [a + (b - a) * t0]
+        cur.append(a + (b - a) * t1)
+        if t1 < 1:
+            out.append(np.array(cur))
+            cur = []
+    if len(cur) > 1:
+        out.append(np.array(cur))
+    return out
+
+
+def crosses(q, road, s):
+    """0: no carriageway, 1: most of the line lies on one, 2: with lights."""
+    at = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q[:, :2], axis=0).T))])
+    t = np.linspace(0, at[-1], 9)
+    on = road[np.clip(((np.interp(t, at, q[:, 1]) - s.n0) / CELL).astype(int), 0, s.size - 1), np.clip(((np.interp(t, at, q[:, 0]) - s.e0) / CELL).astype(int), 0, s.size - 1)]
+    return int(on.max()) if (on > 0).mean() > 0.5 else 0
+
+
+def bridges(rx, rn):
+    """Footways of the bridges that have some: lines with e, n, room."""
+    out = []
+    for d in ground(rx, rn).get("deck", []):
+        shapes = [q for c in ("sidewalk", "path", "plaza") for q in d["poly"].get(c, [])]
+        if not shapes:
+            continue
+        s = Sheet(rx, rn)
+        for q in shapes:
+            s.fill(q, s.free, 1)
+        if s.free.any():
+            out += [np.column_stack([*s.at(p[:, 0], p[:, 1]), r]) for p, r in ((soft(p), r) for p, r in trace(s.free)[0])]
+    return out
+
+
+def region(rx, rn):
+    s, links, walk = sheet(rx, rn)
+    sky_file = P.PACK / "sky" / f"r_{rx}_{rn}.npz"
+    with np.load(sky_file) as d:
+        sky = d["sky"]
+    surface = Surface(rx, rn)
+    lines, room = trace(s.free)
+    road = np.zeros_like(s.free)                                   # which pixels lie on a crossing: 1, with lights: 2
+    for line, lights in links:
+        p = s.px(line)
+        cv2.line(road, tuple(int(v) for v in p[0]), tuple(int(v) for v in p[1]), 2 if lights else 1, int(2.2 / CELL), shift=4)
+    road[walk > 0] = 0
+    pieces = []
+    for pts, r in lines:
+        pts = soft(pts)
+        k = thin(pts, r)
+        e, n = s.at(pts[k, 0], pts[k, 1])
+        for q in clip(np.column_stack([e, n, r[k]]), rx, rn):
+            pieces.append((q, False))
+    for l in bridges(rx, rn):
+        k = thin(l[:, :2] / CELL, l[:, 2])
+        for q in clip(l[k], rx, rn):
+            pieces.append((q, True))
+    pieces = [(q, deck) for q, deck in pieces if np.hypot(*np.diff(q[:, :2], axis=0).T).sum() > 0.3]
+    if not pieces:
+        return np.zeros((0, 5), np.uint16), np.zeros((0, 4), np.uint16), waiting(s, room, rx, rn, surface)
+    count = np.array([len(q) for q, _ in pieces])
+    a = np.concatenate([q for q, _ in pieces])
+    deck = np.repeat([d for _, d in pieces], count)
+    e, n, r = a.T
+    h = surface.height(e, n)
+    if deck.any():
+        on = surface.on_deck(e[deck], n[deck])
+        h[deck] = np.where(np.isfinite(on), on, h[deck])
+    i, j = np.clip(((e - s.e0) / CELL).astype(int), 0, s.size - 1), np.clip(((n - s.n0) / CELL).astype(int), 0, s.size - 1)
+    kind = np.where(deck, DECK, np.where(road[j, i] > 0, CROSSING, s.kind[j, i]))
+    v = sky[np.clip((((rn + 1) * P.REGION - n) / 4).astype(int), 0, 255), np.clip(((e - rx * P.REGION) / 4).astype(int), 0, 255)]
+    first = np.cumsum(count) - count
+    middle = first + count // 2
+    people, course = crowd(e[middle], n[middle], kind[middle], r[middle])
+    over = np.array([crosses(q, road, s) if not d else 0 for q, d in pieces])
+    wp = np.column_stack([P.to_i16(np.clip(P.qx(e, rx), -25600, 25600), "walks").view(np.uint16), P.to_i16(np.clip(P.qz(n, rn), -25600, 25600), "walks").view(np.uint16), P.to_u16(P.qy(h), "walks"), np.clip(r * 10, 0, 255).astype(int) | v.astype(int) << 8, kind]).astype(np.uint16)
+    we = np.column_stack([first, count, np.clip(np.round(people * 2), 0, 255).astype(int) | course << 8, over]).astype(np.uint16)
+    if first[-1] > 65535:
+        raise ValueError(f"region {rx},{rn}: too many points")
+    return wp, we, waiting(s, room, rx, rn, surface)
+
+
+def main():
+    todo = P.regions()
+    for a in sys.argv[1:]:
+        k, n = map(int, a.split("/"))
+        todo = todo[k::n]
+    out, metres = P.part_dir("walks"), 0
+    for rx, rn in todo:
+        wp, we, ws = region(rx, rn)
+        np.savez(out / f"r_{rx}_{rn}.npz", wp=wp, we=we, ws=ws)
+        x = wp[:, :2].view(np.int16) * P.XY_UNIT if len(wp) else np.zeros((0, 2))
+        km = sum(np.hypot(*np.diff(x[f:f + c], axis=0).T).sum() for f, c, *_ in we.astype(int)) / 1000
+        metres += km
+        print(f"walks {rx},{rn}: {len(we)} lines, {len(wp)} points, {km:.1f} km, {len(ws)} places to wait", flush=True)
+    print(f"walks: {metres:.0f} km in {len(todo)} regions")
+
+
+if __name__ == "__main__":
+    main()

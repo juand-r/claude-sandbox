@@ -1,6 +1,6 @@
 """Builds everybody who walks, sits or flies in the streets: web/data/people/people.bin.
 
-    python people/make.py [name ...]        from pipeline/; with names only these parts are computed again (cache in BUILD/people)
+    python people/make.py [name ...]        from pipeline/; with names only these parts are computed again (cache in BUILD/kit_cache/people)
 
 File (container.py), read by web/src/world/people.js:
   v  i16 [n, 10]  x, y, z (0.1 mm) | slot, light | normal x, y | normal z, 0 | four bones | four weights (0..255), two bytes in each number after z
@@ -22,7 +22,7 @@ import shape as S  # noqa: E402
 import wardrobe as W  # noqa: E402
 from figure import BONES, NUMBER, Figure  # noqa: E402
 
-CACHE = common.BUILD / "people"
+CACHE = common.BUILD / "kit_cache" / "people"
 UNIT = 1e-4                                                        # metres
 EXTRA_BONES = ["held", "root"]                                     # what a hand holds upright; what moves with the whole person
 ALL_BONES = BONES + EXTRA_BONES
@@ -221,7 +221,7 @@ def foot_weights(v):
 
 def main():
     again = set(sys.argv[1:])
-    CACHE.mkdir(exist_ok=True)
+    CACHE.mkdir(parents=True, exist_ok=True)
     todo, figures = jobs()
     if again - set(todo):
         raise SystemExit(f"no such parts: {sorted(again - set(todo))}")
