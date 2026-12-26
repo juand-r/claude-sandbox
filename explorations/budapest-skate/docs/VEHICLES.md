@@ -192,7 +192,7 @@ It reads `ground_cache/roads.pkl`, `ground_cache/part/*` (painted stop lines), `
     g.traffic.cars              all cars nearby: { id, x, y, z, yaw, v, ux, uz (direction), K: { name, length, width, height, bike } }
     g.movers                    the cars within 70 m of the player and the boats within about 100 m, in the common format; id "traffic:17", "boat:3"; kind "car", "van", "bike", "boat"
 
-What the cars see: the player (`g.player.pos` and `vel`, or the camera of somebody who walks), all vehicles in `g.transit.list` within 410 m, and every box in `g.movers` with `kind: 'person'`. A pedestrian who wants the cars to stop at a zebra crossing only has to be in that list.
+What the cars see: the player (`g.player.pos` and `vel`, or the camera of somebody who walks), all vehicles in `g.transit.list` within 410 m, and every box in `g.movers` with `kind: 'person'`. A pedestrian who wants the cars to stop at a zebra crossing only has to be in that list. His box has no `quat`: it is there for the cars only, and neither the skater nor the camera collides with it (people make room by themselves).
 
 ### Traffic lights
 

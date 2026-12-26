@@ -2,6 +2,7 @@
 // CollisionWorld asks here in all its queries, so whoever collides with the city collides with them too; out.mover names the box that was hit.
 //
 //   {id, kind, center: [x, y, z], half: [x, y, z], quat: [x, y, z, w], velocity: [x, y, z], speed, roof, was: {center, quat}, events: []}
+// A box without quat (kind 'person': people on the carriageway, people_crowd.js) is there for the cars only: people make room by themselves, and nothing collides with their box.
 //
 // All queries allocate nothing.
 export const MOVER = 1280;                                         // surface code (SURF in collide.js): not the city, not a prop
@@ -42,7 +43,7 @@ export function down(movers, x, z, y, out, best) {                 // best: heig
 export function ray(movers, o, d, far, out) {                      // far: how far the city is
   let found = false;
   for (const m of movers) {
-    const x = m.center[0] - o[0], y = m.center[1] - o[1], z = m.center[2] - o[2], along = x * d[0] + y * d[1] + z * d[2], r = reach(m); if (along < -r || along > far + r || x * x + y * y + z * z - along * along > r * r) continue;
+    if (!m.quat) continue; const x = m.center[0] - o[0], y = m.center[1] - o[1], z = m.center[2] - o[2], along = x * d[0] + y * d[1] + z * d[2], r = reach(m); if (along < -r || along > far + r || x * x + y * y + z * z - along * along > r * r) continue;
     if (!enters(m, o[0], o[1], o[2], d[0], d[1], d[2], far)) continue;
     far = S.t; found = true; out.t = far; out.surf = MOVER; out.mover = m; out.back = false; normal(m, out); out.p = out.p ?? [0, 0, 0]; for (let k = 0; k < 3; k++) out.p[k] = o[k] + d[k] * far;
   }
@@ -52,7 +53,7 @@ export function ray(movers, o, d, far, out) {                      // far: how f
 const N = [0, 0, 0], Q = [0, 0, 0];
 export function sphere(movers, p, r, cb) {
   for (const m of movers) {
-    const x = p[0] - m.center[0], y = p[1] - m.center[1], z = p[2] - m.center[2], far = reach(m) + r; if (x * x + y * y + z * z > far * far) continue;
+    if (!m.quat) continue; const x = p[0] - m.center[0], y = p[1] - m.center[1], z = p[2] - m.center[2], far = reach(m) + r; if (x * x + y * y + z * z > far * far) continue;
     toLocal(m, x, y, z, L); const h = m.half; let d2 = 0, axis = -1, deep = -1e9;
     for (let i = 0; i < 3; i++) { const c = Math.max(-h[i], Math.min(h[i], L[i])); D[i] = L[i] - c; d2 += D[i] * D[i]; const out = Math.abs(L[i]) - h[i]; if (out > deep) { deep = out; axis = i; } }
     if (d2 >= r * r) continue;
