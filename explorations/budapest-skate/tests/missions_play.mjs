@@ -23,7 +23,7 @@ import zlib from 'node:zlib';
 const TRAIL = 45;                                                  // metres that the robot looks ahead along the strokes of a race
 const LONGEST = 420, VERBOSE = !!process.env.VERBOSE;             // seconds until a task is given up
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), off = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
-globalThis.fetch = async (u) => ({ ok: true, json: async () => gameData(u.match(/game\/(\w+)\.json/)[1]) });
+globalThis.fetch = async (u) => new Response(JSON.stringify(gameData(u.match(/game\/(\w+)\.json/)[1])));
 class Kept extends Save { constructor(g) { super(g, () => new Storage()); } }
 
 function streets() {

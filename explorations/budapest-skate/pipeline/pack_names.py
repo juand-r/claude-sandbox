@@ -147,11 +147,9 @@ def shop_names():
 
 
 def district_line(d, quarter="", colour="enamel_white"):
-    """First line of a street name plate, as in the photographs: Buda writes the quarter, the Castle in short, Józsefváros both names on its new plates; the others the name of the district."""
-    if d == 1 and quarter:
-        return f"I. ker. {quarter}" if colour == "castle" else f"I. kerület, {quarter}"
+    """First line of a street name plate, as in the photographs: Buda and Zugló write the quarter, the Castle and Zugló in short, Józsefváros both names on its new plates; the others the name of the district."""
     if d in R.WITH_QUARTER and quarter:
-        return f"{R.ROMAN[d]}. kerület, {quarter}"
+        return f"{R.ROMAN[d]}. ker. {quarter}" if d == 14 or colour == "castle" else f"{R.ROMAN[d]}. kerület, {quarter}"
     line = f"{R.ROMAN[d]}. kerület" + (f", {R.DISTRICT[d]}" if d in R.DISTRICT else "")
     return f"{line}, {quarter}" if d == 8 and quarter and colour == "enamel_white" else line
 
