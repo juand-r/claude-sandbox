@@ -18,6 +18,7 @@ const ALIKE = 0.3, SLIM = 2;
 // Width of a crown against that of its shape.  The map of crowns was made from satellite pictures: it is blurred by half a metre and more, and joins small neighbours.  Half of the small trees
 // were wider than high there and became flat balls; on photographs crowns are about as wide as they are high.  So more than the usual width counts only by its root, and up to a fifth;
 // less is taken as it is, because a tree beside a wall has been cut back (ROOM in pipeline/pack_trees.py).
+export const option = (set, height, radius) => ({ set, height, radius, ln: Math.log(height), broad: SLIM * radius / height });       // a shape that a species can have; broad: crowns up to this radius per height may use it
 export const crownWidth = (w) => (w > 1 ? Math.min(1.2, Math.sqrt(w)) : Math.max(0.62, w));
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
@@ -81,7 +82,7 @@ export class TreeModels {
         if (!by.has(key)) { by.set(key, this.sets.length); this.sets.push({ model, evergreen: l.evergreen, look: l.code, own: false }); }
         const id = by.get(key), s = this.sets[id];
         if (!s.own && names[l.leaf] === 'leaf_' + m.kind) { s.look = l.code; s.own = true; }           // the species this shape was grown for
-        return { set: id, height: m.height, radius: m.radius };
+        return option(id, m.height, m.radius);
       });
     }
     const t = new Float32Array(this.sets.length * 4); this.sets.forEach((s, i) => { const m = this.models[s.model]; s.half = m.top / 2; s.wide = m.wide; t.set([s.half, s.wide, m.height, m.radius], i * 4); });
@@ -91,8 +92,12 @@ export class TreeModels {
   // Which set stands for a tree of this species, height and crown, and how wide it is drawn.  lot: random whole number of the tree; it decides between shapes that fit about equally well.
   choose(code, height, radius, lot) {
     const l = this.looks[code]; if (!l) throw new Error('Trees: no look for species ' + code);
-    const off = (o) => Math.abs(Math.log(height / o.height)), best = Math.min(...l.options.map(off)), fit = l.options.filter((o) => off(o) <= Math.max(best, ALIKE)), slim = fit.filter((o) => radius / height < SLIM * o.radius / o.height), list = slim.length ? slim : fit;
-    const o = list[lot % list.length], k = height / o.height * o.radius; return { set: o.set, radius: k * (code >= HEDGE ? clamp(radius / k, 0.62, 1.5) : crownWidth(radius / k)) };
+    const list = l.options, ln = Math.log(height), broad = radius / height; let near = Infinity, fit = 0, slim = 0;         // no arrays: a wood has thousands of trees in a region
+    for (const o of list) near = Math.min(near, Math.abs(ln - o.ln));
+    near = Math.max(near, ALIKE);
+    for (const o of list) if (Math.abs(ln - o.ln) <= near) { fit++; if (broad < o.broad) slim++; }
+    let n = lot % (slim || fit), o; for (o of list) if (Math.abs(ln - o.ln) <= near && (!slim || broad < o.broad) && n-- === 0) break;
+    const k = height / o.height * o.radius; return { set: o.set, radius: k * (code >= HEDGE ? clamp(radius / k, 0.62, 1.5) : crownWidth(radius / k)) };
   }
 
   // Colours and leaves of one species on a day.

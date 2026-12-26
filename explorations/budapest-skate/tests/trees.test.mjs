@@ -142,8 +142,8 @@ test('texture blocks give the picture back', () => {
 });
 
 test('a tree gets a shape of its height, neighbours get different ones, and no crown becomes a flat ball', async () => {
-  globalThis.WebGL2RenderingContext ??= {}; const { TreeModels, crownWidth } = await import('../web/src/world/tree_models.js'), m = new TreeModels({});
-  const options = [[7, 2.5], [6.5, 2.5], [6.5, 1.55], [13, 4.6], [14, 4.2], [18, 6.6]].map(([height, radius], set) => ({ set, height, radius })); m.looks = { 5: { options }, [HEDGE]: { options: [{ set: 9, height: 1.5, radius: 1 }] } };
+  globalThis.WebGL2RenderingContext ??= {}; const { TreeModels, crownWidth, option } = await import('../web/src/world/tree_models.js'), m = new TreeModels({});
+  const options = [[7, 2.5], [6.5, 2.5], [6.5, 1.55], [13, 4.6], [14, 4.2], [18, 6.6]].map(([height, radius], set) => option(set, height, radius)); m.looks = { 5: { options }, [HEDGE]: { options: [option(9, 1.5, 1)] } };
   const sets = (h, w) => new Set(Array.from({ length: 256 }, (_, lot) => m.choose(5, h, w, lot).set));
   assert.deepEqual([...sets(6, 2)].sort(), [0, 1, 2]); assert.deepEqual([...sets(13.5, 5)].sort(), [3, 4, 5]); assert.deepEqual([...sets(30, 9)], [5]);
   assert.deepEqual([...sets(6, 3.4)].sort(), [0, 1], 'a slim shape stands for a wide crown');
