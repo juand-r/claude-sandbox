@@ -148,19 +148,19 @@ export class Transit {
     }
   }
 
-  solid(g, v) {
+  solid(g, v) {                                                    // one box for each body, from the road to the roof
     const p = g.player?.pos ?? g.cam.pos;
-    for (const b of v.bodies) {
-      const x = (b.head[0] + b.tail[0]) / 2, y = (b.head[1] + b.tail[1]) / 2, z = (b.head[2] + b.tail[2]) / 2;
+    for (let k = 0; k < v.bodies.length; k++) {
+      const b = v.bodies[k], x = (b.head[0] + b.tail[0]) / 2, z = (b.head[2] + b.tail[2]) / 2;
       if (b.hidden || Math.hypot(x - p[0], z - p[2]) > SOLID) { this.unsolid(b); continue; }
-      let m = b.box;
-      const roof = b.look.roof, half = [v.type.width / 2, roof / 2, b.length / 2];
-      if (!m) { m = b.box = { id: `transit:${v.chain}:${b.start}`, kind: v.type.mode, center: [x, y, z], half, quat: [...b.quat], velocity: [0, 0, 0], speed: 0, roof: true, was: null }; g.movers.push(m); }
-      const s = b.turned ? -1 : 1, q = b.quat, up = [2 * (q[0] * q[1] - q[2] * q[3]), 1 - 2 * (q[0] * q[0] + q[2] * q[2]), 2 * (q[1] * q[2] + q[0] * q[3])];
-      m.was = m.was ? { center: [...m.center], quat: [...m.quat] } : { center: [x + up[0] * roof / 2, y + up[1] * roof / 2, z + up[2] * roof / 2], quat: [...q] };
-      m.center[0] = x + up[0] * roof / 2; m.center[1] = y + up[1] * roof / 2; m.center[2] = z + up[2] * roof / 2; for (let c = 0; c < 4; c++) m.quat[c] = q[c];
-      for (let c = 0; c < 3; c++) m.velocity[c] = b.dir[c] * v.speed; m.speed = v.speed;
+      const h = b.look.roof / 2, q = b.quat, cx = x + 2 * (q[0] * q[1] - q[2] * q[3]) * h, cy = (b.head[1] + b.tail[1]) / 2 + (1 - 2 * (q[0] * q[0] + q[2] * q[2])) * h, cz = z + 2 * (q[1] * q[2] + q[0] * q[3]) * h, m = b.box ?? this.box(v, k, [cx, cy, cz]);
+      for (let c = 0; c < 3; c++) { m.was.center[c] = m.center[c]; m.velocity[c] = b.dir[c] * v.speed; } for (let c = 0; c < 4; c++) { m.was.quat[c] = m.quat[c]; m.quat[c] = q[c]; }
+      m.center[0] = cx; m.center[1] = cy; m.center[2] = cz; m.speed = v.speed;
     }
+  }
+  box(v, k, center) {                                              // the boxes of a tram touch each other, so that one can skate over the joints
+    const b = v.bodies[k], gap = (i) => { const p = v.bodies[i], q = v.bodies[i + 1]; return p && q ? Math.max(0, q.start - p.start - p.length) / 2 : 0; }, half = [v.type.width / 2, b.look.roof / 2, b.length / 2 + Math.max(gap(k - 1), gap(k))];
+    b.box = { id: `transit:${v.chain}:${k}`, kind: v.type.mode, center, half, quat: [...b.quat], velocity: [0, 0, 0], speed: 0, roof: true, was: { center: [...center], quat: [...b.quat] }, events: k ? [] : v.events }; this.g.movers.push(b.box); return b.box;
   }
   unsolid(b) { if (!b.box) return; const m = this.g.movers, i = m.indexOf(b.box); if (i >= 0) m.splice(i, 1); b.box = null; }
 

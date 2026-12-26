@@ -35,3 +35,28 @@ test('who stands on a roof is carried along, also through a curve', () => {
   const p = [0.5, 3, 4], m = box({ was: { center: [0, 1.5, 0], quat: [0, 0, 0, 1] }, center: [2, 1.5, 1], quat: yaw(0) }); near(carry(m, p), 0); near(p[0], 2.5); near(p[2], 5);
   const q = [0, 3, 4], t = box({ was: { center: [0, 1.5, 0], quat: yaw(0.2) }, quat: yaw(0.5) }); near(carry(t, q), 0.3); near(Math.hypot(q[0], q[2]), 4);
 });
+
+// ---- with the skater ----
+const GROUND = 100, C3 = (o) => ({ ...box(o), was: { center: [...o.center], quat: [0, 0, 0, 1] } });
+async function ridden(o, opts) {                                    // a box that goes north (towards -z) with its own velocity while the game runs
+  const { Mesh, stage, CLASSES } = await import('./skate_world.mjs'), g = await stage(new Mesh().level(-300, -900, 300, 300, GROUND, CLASSES.road), opts), m = C3(o); g.movers = [m]; g.solid.world.movers = g.movers;
+  const frame = g.frame.bind(g); g.frame = (dt) => { for (let k = 0; k < 3; k++) { m.was.center[k] = m.center[k]; m.center[k] += m.velocity[k] * dt; } frame(dt); }; return { g, m };
+}
+
+test('at rest on a roof he goes with the tram', async () => {
+  const { g, m } = await ridden({ center: [0, GROUND + 1.5, 0], velocity: [0, 0, 0] }, { x: 0, z: 2, y: GROUND + 4 }); g.skate.place(0, 2, 0, GROUND + 4); g.play(0.5); near(g.player.pos[1], GROUND + 3, 0.02); assert.equal(g.skate.on, m);
+  m.velocity[2] = -9; g.play(5); near(g.player.pos[2] - m.center[2], 2, 0.05); near(g.player.pos[1], GROUND + 3, 0.02);
+});
+
+test('he jumps off with the speed of the tram', async () => {
+  const { g, m } = await ridden({ center: [0, GROUND + 1.5, 0], velocity: [0, 0, 0] }, {}); g.skate.place(0, 2, 0, GROUND + 4); g.play(0.5); m.velocity[2] = -9; g.play(1);
+  const { keys } = await import('./skate_world.mjs'); g.play(0.1, (i) => keys(i, { jump: true })); g.play(0.1, (i) => keys(i, {})); assert.equal(g.player.state, 'air'); assert.ok(g.player.vel[2] < -8.5 && g.player.vel[2] > -11, `velocity ${g.player.vel}`);
+});
+
+test('a slow tram pushes him aside or along, a fast one throws him over, none goes through him', async () => {
+  for (const [speed, bails] of [[0.6, false], [9, true]]) {
+    const { g, m } = await ridden({ center: [0, GROUND + 1.5, 9], velocity: [0, 0, -speed] }, {}); let bail = false; g.on('bail', () => { bail = true; });
+    for (let t = 0; t < 8; t += 0.1) { g.play(0.1); const p = g.player.pos, inside = Math.abs(p[0] - m.center[0]) < m.half[0] - 0.05 && Math.abs(p[2] - m.center[2]) < m.half[2] - 0.15 && p[1] < m.center[1] + 1; assert.ok(!inside, `inside the tram at ${t.toFixed(1)} s, ${speed} m/s: ${p}`); }
+    assert.equal(bail, bails, `${speed} m/s`);
+  }
+});
