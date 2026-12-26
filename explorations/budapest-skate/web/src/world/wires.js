@@ -12,7 +12,7 @@ import { boxVisible } from '../core/math.js';
 import { SKY_LOOKUP, HAZE_LOOKUP } from '../render/sky.js';
 
 const REGION = 1024, TILE = 256, OVER = 36;                        // a piece belongs to the tile of its middle and may reach this far out of it
-const ROW = 512, WORDS = 8;                                        // texels in a row of the texture, two for each piece; 16-bit numbers of a piece
+export const WORDS = 8; const ROW = 512;                                        // texels in a row of the texture, two for each piece; 16-bit numbers of a piece
 const FAR = 500, FADE = 380;                                       // metres where the last wire is gone, where they begin to fade
 const BARS = 90;                                                   // metres to the farthest tile that can have a bar as real geometry
 const BENDS = 8, SIDES = 8;                                        // straight parts of a sagging wire; sides of a round bar
@@ -24,7 +24,7 @@ const SLIDE = new Set([0, 1, 3, 5]);                               // kinds that
 const RODS = 16;                                                   // kinds from here on are bars
 
 // radius (mm), colour (sRGB), roughness, metalness, ribs per metre
-const KINDS = {
+export const KINDS = {
   0: [6.5, 0x4d4036, 0.38, 0.55, 0], 1: [5.5, 0x4b463f, 0.5, 0.45, 0], 2: [3.0, 0x504c46, 0.5, 0.4, 0], 3: [4.5, 0x5a5e5f, 0.45, 0.5, 0], 4: [12, 0x17181a, 0.55, 0, 0], 5: [4.0, 0x565a5b, 0.45, 0.5, 0],
   16: [30, 0x6b7272, 0.5, 0.25, 0], 17: [21, 0x6b7272, 0.5, 0.25, 0], 18: [55, 0x4a281a, 0.22, 0, 14], 19: [21, 0x2b2320, 0.35, 0, 22], 20: [15, 0x4a4238, 0.5, 0.4, 0], 21: [32, 0x6d766f, 0.55, 0.15, 0], 22: [14, 0x6d766f, 0.55, 0.15, 0], 23: [12, 0x70767a, 0.45, 0.4, 0],
 };

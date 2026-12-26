@@ -35,6 +35,7 @@ LAMP_BAR = 0.95                                                    # half its le
 UNDER_BRIDGE = 1.5                                                 # contact wire below the upper side of a bridge that passes over it
 CARRY = {k: v[2] for k, v in WIRE.items()}                         # carrying cable above the contact wire at a support
 TAGGED, SHORTEST = 14.0, 45.0                                       # a trolleybus lane has wires where a street of the map with trolley_wire=yes lies this near; shorter pieces with or without are taken for a crossing
+LONGEST = 60.0                                                     # longer pieces are cut, because a piece may reach only 36 m out of its tile (OVER in wires.js)
 SAME = 0.55                                                        # a support and the corner of its wire may lie this far apart: the zigzag of a track that runs the other way is on its other side
 OWN_WIRES = {"arpad_bridge"}                                       # models that bring contact wires of their own
 
@@ -268,7 +269,9 @@ class Region:
 
     def add(self, kind, a, b, sag=0.0):
         """a, b: (e, n, altitude)"""
-        self.rows.append((*a, *b, KIND[kind], sag))
+        n = 1 if sag else int(np.hypot(b[0] - a[0], b[1] - a[1]) // LONGEST) + 1
+        p = np.linspace(a, b, n + 1)
+        self.rows += [(*p[i], *p[i + 1], KIND[kind], sag) for i in range(n)]
 
     def bead(self, kind, a, b, at, length, sag=0.0):
         """A short piece on the line from a to b, `at` metres from a (negative: from b)."""
