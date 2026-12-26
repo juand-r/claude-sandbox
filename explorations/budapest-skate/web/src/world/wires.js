@@ -25,7 +25,7 @@ const RODS = 16;                                                   // kinds from
 
 // radius (mm), colour (sRGB), roughness, metalness, ribs per metre
 export const KINDS = {
-  0: [6.5, 0x4d4036, 0.38, 0.55, 0], 1: [5.5, 0x4b463f, 0.5, 0.45, 0], 2: [3.0, 0x504c46, 0.5, 0.4, 0], 3: [4.5, 0x5a5e5f, 0.45, 0.5, 0], 4: [12, 0x17181a, 0.55, 0, 0], 5: [4.0, 0x565a5b, 0.45, 0.5, 0],
+  0: [6.5, 0x6a5040, 0.36, 0.7, 0], 1: [5.5, 0x4b463f, 0.5, 0.45, 0], 2: [3.0, 0x504c46, 0.5, 0.4, 0], 3: [4.5, 0x5a5e5f, 0.45, 0.5, 0], 4: [12, 0x17181a, 0.55, 0, 0], 5: [4.0, 0x565a5b, 0.45, 0.5, 0],
   16: [30, 0x6b7272, 0.5, 0.25, 0], 17: [21, 0x6b7272, 0.5, 0.25, 0], 18: [55, 0x4a281a, 0.22, 0, 14], 19: [21, 0x2b2320, 0.35, 0, 22], 20: [15, 0x4a4238, 0.5, 0.4, 0], 21: [32, 0x6d766f, 0.55, 0.15, 0], 22: [14, 0x6d766f, 0.55, 0.15, 0], 23: [12, 0x70767a, 0.45, 0.4, 0],
 };
 const COUNT = 24;
@@ -78,11 +78,11 @@ void main() {
   if (dot(side, cross(vRel, t)) < 0.0) side = -side;
   vec3 world = vRel + uCam.xyz, sun = uSunCol.rgb * sunShadow(vRel, l, dist, ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), 2) * uFog2.w, down = uSunCol.rgb * uFog2.w * max(l.y, 0.0), c = vec3(0.0);
   vec3 diff = albedo * (1.0 - metal), f0 = mix(vec3(0.04), albedo, metal); float al = max(rough * rough, 0.02), here = clamp(vOff / r, -0.98, 0.98);
-  for (int i = -1; i <= 1; i++) {                                  // near: the round surface at this place; far: the mean of what the wire shows
+  for (int i = -1; i <= 1; i++) {                                  // near: the round surface at this place; far: the mean of what the wire shows.  A thin round mirror shows a lamp even when it is behind: hence -n
     float u = clamp(mix(here + float(i) * 0.1, float(i) * 0.75, spread), -0.98, 0.98); vec3 n = side * u + f * sqrt(1.0 - u * u); float nl = saturate(dot(n, l)), nv = max(dot(n, v), 0.05);
     vec3 amb = skyIrradiance(n) * vSky + (skyIrradiance(vec3(0, 1, 0)) * vSky + down * mix(0.25, 0.8, vSky)) * mix(0.17, 0.55, uWeather.y) * (0.5 - 0.5 * n.y) + streetLight(n, l, down, vSky);
     c += diff * (sun * nl + amb) + f0 * (amb * 0.8 + sun * PI * min(D_GGX(al, saturate(dot(n, h))) * V_SmithFast(al, nv, nl), 12.0) * nl);
-    ${lamps ? 'c += (diff + f0 * 0.8) * lampLight(world, n);' : ''}
+    ${lamps ? 'c += (diff + f0) * lampLight(world, n) + f0 * 0.5 * lampLight(world, -n);' : ''}
   }
   vec4 air = airBetween(vRel / dist, dist); o = vec4((c / 3.0 * air.a + air.rgb) * a, a);
 }`;

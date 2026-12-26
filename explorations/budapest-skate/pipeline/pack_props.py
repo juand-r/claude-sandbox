@@ -15,6 +15,7 @@ import shapely
 import common
 import packlib as P
 import prop_kinds as K
+from pack_wires import masts_in_use
 from surface import Surface
 
 GROUND_CAR = 3.8                                                   # degrees by which a car leans that stands with two wheels on the kerb
@@ -158,7 +159,7 @@ def others(c, o, metro, mount):
 def masts(c):
     """Masts of trams, trolleybuses and railways: from the data of the rails, whose wires end at them (objects.pkl has other places)."""
     o = P.load("rails.pkl")["overhead"]
-    m, kinds = o["masts"], list(o["kinds"])
+    m, kinds = o["masts"][masts_in_use()], list(o["kinds"])
     kind = np.where(m["kind"] == kinds.index("trolley"), K.NUMBER["mast_trolley"], np.where(np.isin(m["kind"], [kinds.index("rail"), kinds.index("hev")]), K.NUMBER["mast_rail"], K.NUMBER["mast_tram"]))
     old = (kind == K.NUMBER["mast_tram"]) & (np.hypot(m["e"] - 900, m["n"] - 300) < 2600)                                        # the boulevards, Andrassy ut and the quays keep ornamental ones
     kind = np.where(old, K.NUMBER["mast_tram_arm"], kind)
