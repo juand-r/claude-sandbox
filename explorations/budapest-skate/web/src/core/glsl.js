@@ -159,6 +159,7 @@ export const KEPT = `
 vec3 keep(vec3 c, float noise) { c = max(c, 0.0); return sqrt(c / (1.0 + max(c.r, max(c.g, c.b)))) + (noise - 0.5) / 1023.0; }      // noise 0..1: without it small steps would be rounded away for ever
 vec3 kept(vec3 p) { p = max(p, 0.0); p *= p; return p / max(1.0 - max(p.r, max(p.g, p.b)), 1e-3); }
 `;
+export const keepGrey = (c) => Math.sqrt(c / (1 + c));               // keep() for a grey value, without the noise
 
 export const TONE = `
 #define DARK_COLOUR 0.55

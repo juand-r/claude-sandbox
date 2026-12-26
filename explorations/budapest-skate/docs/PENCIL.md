@@ -10,7 +10,7 @@ In the play mode the city is a pencil drawing on paper. Paint turns it into the 
 | `web/src/render/pencil_lines.js` | finds the edges of the houses of a region (worker, runs in Node); reads the size of a corner from the mesh (`stride`: walls 28 bytes, roofs 12) |
 | `web/src/render/pencil_marks.js` | makes the paper grain and the loops for leaves at the start (worker), so nothing has to be loaded |
 
-Tests: `tests/paint.test.mjs`, `tests/pencil_lines.test.mjs`, `tests/pencil.test.mjs`.
+Tests: `tests/paint.test.mjs`, `tests/pencil_lines.test.mjs`, `tests/pencil.test.mjs`, and `tests/paper.page.mjs` (colour of the paper in the real page).
 
 ## The drawing
 
