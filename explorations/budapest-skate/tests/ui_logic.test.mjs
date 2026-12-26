@@ -6,7 +6,8 @@ import path from 'node:path';
 import { sun, moments, dateOf, firstOf, clockText, inBudapest, weathers, tone, band } from '../web/src/ui/day.js';
 import { fold, search, searchIndex } from '../web/src/ui/names.js';
 import { aim, distance } from '../web/src/ui/aim.js';
-import { nameOf, keyName, moveKeys } from '../web/src/ui/keys.js';
+import { nameOf, keyName, moveKeys, inText } from '../web/src/ui/keys.js';
+import { SETS } from '../web/src/ui/touch.js';
 import { nextBox } from '../web/src/ui/focus.js';
 import { shape } from '../web/src/ui/dom.js';
 import { NAMES } from '../web/src/ui/start.js';
@@ -71,6 +72,13 @@ test('names of keys come from the tables of the input', () => {
   assert.equal(nameOf('jump', 'keyboard'), 'Space'); assert.equal(nameOf('jump', 'pad'), 'A'); assert.equal(nameOf('jump', 'pad', { pad: 'DualSense Wireless Controller' }), 'Cross'); assert.equal(nameOf('grind', 'touch'), 'Slide');
   const french = new Map([['KeyW', 'z'], ['KeyA', 'q'], ['KeyS', 's'], ['KeyD', 'd']]); assert.deepEqual(moveKeys(french), ['Z', 'Q', 'S', 'D']); assert.deepEqual(moveKeys(), ['W', 'A', 'S', 'D']); assert.equal(keyName('KeyW', french), 'Z');
   for (const b of BUTTONS) if (b !== 'brake') assert.ok(nameOf(b, 'keyboard'), `no key for ${b}`);
+});
+
+test('texts name keys that are there: in the simple mode the one trick key, also on a phone', () => {
+  const words = ['move', 'jump', 'trick', 'grab', 'grind', 'sprint'];
+  for (const simple of [true, false]) for (const b of words.slice(1)) assert.ok(SETS[simple ? 'simple' : 'advanced'].some(([n]) => nameOf(n, 'touch') === inText(b, 'touch', { simple })), `no button for ${b}`);
+  assert.deepEqual(words.map((b) => inText(b, 'keyboard', { simple: true })), ['W', 'Space', 'K', 'K', 'K', 'Shift']); assert.deepEqual(words.map((b) => inText(b, 'keyboard')), ['W', 'Space', 'K', 'J', 'L', 'Shift']);
+  assert.equal(inText('move', 'pad'), 'the left stick'); assert.equal(inText('move', 'touch'), 'the left thumb'); assert.equal(inText('move', 'keyboard', { map: new Map([['KeyW', 'z']]) }), 'Z'); assert.throws(() => inText('fire', 'pad'), /fire/);
 });
 
 test('focus moves to what lies ahead', () => {

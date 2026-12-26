@@ -21,4 +21,10 @@ export function nameOf(button, device, { map = layout, pad = '' } = {}) {
   if (device === 'pad') { const i = Object.keys(PAD).find((k) => PAD[k].includes(button)); return i === undefined ? null : (isSony(pad) ? SONY : XBOX)[i]; }
   const code = Object.keys(KEYS).find((c) => KEYS[c].includes(button)); return code ? keyName(code, map) : null;
 }
+// The same button in a sentence ("Hold W and roll").  In the simple mode one key does every trick, so the texts name only that one; a phone has no other there.
+const ONE = { grab: 'trick', grind: 'trick' }, STICK = { pad: 'the left stick', touch: 'the left thumb' };
+export function inText(button, device, { simple = false, ...more } = {}) {
+  if (button === 'move') return STICK[device] ?? moveKeys(more.map)[0];
+  const n = nameOf((simple && ONE[button]) || button, device, more); if (!n) throw new Error(`No key is called {${button}} on ${device}`); return n;
+}
 export const moveKeys = (map = layout) => ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map((c) => keyName(c, map));

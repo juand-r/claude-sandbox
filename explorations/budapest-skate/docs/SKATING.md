@@ -49,7 +49,7 @@ Node, tests on small worlds; `docs/skating.png` shows the ways, a dot for every 
 | What | Value | Target |
 |---|---|---|
 | 9 m/s from a standstill; cruise, fast key, burst | after 2 to 2.5 s; 9.6, 16, 22 m/s | after 2 to 2.5 s; 9.5, 16, 22 m/s |
-| on grass; on earth and gravel | 3.5; 5 m/s in the plan | 6; 6.8 m/s, with the fast key 10 and 11: five tasks lead mostly over lawns, and two of them could not be won at 3.8 m/s |
+| on grass; on earth and gravel | 6; 6.8 m/s, with the fast key 10 and 11 | the plan said 3.5 and 5 m/s, but five tasks lead mostly over lawns, and two of them could not be won at 3.8 m/s |
 | radius of a curve at 5, 9.5, 16 to 21 m/s | 2.2, 5.4, 24 m | speed squared / 17 |
 | power slide at 9.5 m/s | 2.2 m, leaves 5.8 m/s | tighter, costs speed |
 | jump held, tapped | 1.8 m, 1.0 m; 9.0 and 7.5 m far at 9.5 m/s | |

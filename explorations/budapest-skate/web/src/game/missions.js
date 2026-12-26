@@ -7,6 +7,7 @@
 import { loadGame } from './mission_data.js';
 import { KINDS } from './mission_steps.js';
 import { away } from './mission_path.js';
+import { inText } from '../ui/keys.js';
 
 const MARK = 4.5, MARK_UP = 5;                                     // reach of the mark that starts a task, metres
 const NEAR = 400, CLOSE = 70;                                      // offers are listed within NEAR and announced within CLOSE
@@ -16,11 +17,7 @@ const FIRST = 'v1';                                                // where a ne
 const KEEP = 25;                                                   // metres between two places that are saved
 const GRADES = [1, 1.3];                                           // times as long as the par time: three buckets, two buckets
 
-const KEYS = {                                                     // the names of the keys in the texts of the steps
-  keyboard: { move: 'W', jump: 'Space', grab: 'J', trick: 'K', grind: 'L', sprint: 'Shift' }, pad: { move: 'the left stick', jump: 'A', grab: 'Y', trick: 'X', grind: 'LB', sprint: 'RB' },
-  touch: { move: 'the left thumb', jump: 'Jump', grab: 'Grab', trick: 'Trick', grind: 'Slide', sprint: 'Fast' },
-};
-const keyed = (text, device) => text.replace(/\{(\w+)\}/g, (_, k) => { const n = KEYS[device][k]; if (!n) throw new Error(`No key is called {${k}}`); return n; });
+const keyed = (text, device, simple) => text.replace(/\{(\w+)\}/g, (_, k) => inText(k, device, { simple }));          // {jump} -> the name of the key in use
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export class Missions {
@@ -90,8 +87,8 @@ export class Missions {
 
   // ---- what the interface reads ----
   tell() {
-    const a = this.active, s = this.step, d = s.d, device = this.g.input?.device ?? 'keyboard';
-    if (this.words !== device) { this.words = device; a.text = keyed(d.text, device); }
+    const a = this.active, s = this.step, d = s.d, device = this.g.input?.device ?? 'keyboard', simple = this.g.skate?.simple ?? true, words = device + simple;
+    if (this.words !== words) { this.words = words; a.text = keyed(d.text, device, simple); }
     a.step = this.index; a.kind = d.kind; a.target = s.target; a.count = s.count; a.total = s.total; a.left = s.left; a.hint = s.hint; a.rival = s.rival ?? null;
   }
 

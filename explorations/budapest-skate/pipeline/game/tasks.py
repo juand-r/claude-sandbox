@@ -120,7 +120,7 @@ def iii():
 
     front = R.route([(-160, 4640), (-235, 5005)])
     task("iii3", "III", "The house as long as a village", "Faluház", "Faluház means village house: 315 metres long, 15 staircases, ten floors, about three thousand people.", (front, 10), [
-        enemy("The Meszelő wants the whole house white. Paint it full of colour until it turns.", front),
+        enemy("The Meszelő wants the whole house white. Paint him full of colour until he turns.", front),
     ])
 
 
@@ -185,7 +185,7 @@ def viii():
 
     street = R.route([(3060, 197), (2880, 110)])
     task("viii3", "VIII", "The eastern station", "Baross tér", "Keleti opened in 1884. James Watt and George Stephenson stand beside its gate, in stone.", (street, 0), [
-        enemy("The Meszelő has taken the wrong train. Send it back.", street),
+        enemy("The Meszelő has taken the wrong train. Send him back.", street),
     ])
 
 
@@ -232,7 +232,7 @@ def x():
 
     street = R.route([(6690, -1636), (6784, -1513), (6883, -1368)])
     task("x3", "X", "The old main road", "Kőrösi Csoma sétány", "Mail coaches and herds of cattle came to Pest on this road. Since the main road was moved it belongs to walkers.", (street, 0), [
-        enemy("The Meszelő whitewashes the middle of Kőbánya. Stop it.", street),
+        enemy("The Meszelő whitewashes the middle of Kőbánya. Stop him.", street),
     ])
 
 

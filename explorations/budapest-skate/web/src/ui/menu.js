@@ -11,7 +11,7 @@ const TITLES = { pause: '', keys: 'Help', settings: 'Settings', credits: 'Credit
 const RULES = [
   'What you skate past takes on colour. Every landing makes a splash, and it is wider the more different tricks you did before it.',
   'Points fill the pot of paint. When it is full, the next landing pours it out.', 'Each district has three tasks. When they are done, the whole district becomes real and stays so.',
-  'The Meszelő, a whitewasher\'s brush as tall as a house, paints the streets white again. Tricks close to it splash it with colour until it changes sides.',
+  'The Meszelő, a whitewasher\'s brush as tall as a house, paints the streets white again. He cannot bear colour: tricks close to him splash him with it until he changes sides.',
 ];
 const number = (n) => Math.round(n).toLocaleString('en-GB').replaceAll(',', '\u202f'), percent = (v) => `${Math.round(v * 100)}%`;
 
@@ -80,7 +80,7 @@ export class Menu {
     const same = signs('jump', this.device)[0]?.textContent === signs('up', this.device)[0]?.textContent, devices = [['keyboard', 'keyboard'], ['pad', 'gamepad'], ['touch', 'touch']], simple = this.g.settings.get('tricks') === 'simple';
     return [h('div', { class: 'rules' }, ...RULES.map((r) => h('p', {}, r))), h('h3', {}, 'Keys'), this.radio('device', devices, this.device, (v) => { this.device = v; const name = this.leaf; const down = name.scrollTop; name.replaceChildren(h('h2', {}, TITLES.keys), ...this.keys()); name.scrollTop = down; name.querySelector(':checked').focus(); }),
       h('p', { class: 'aside' }, simple ? 'Tricks are simple: one key does what fits. In the settings you can choose every trick yourself.' : 'Tricks are advanced: the direction you hold chooses the trick, and you must land it.'), h('div', { class: 'tables' },
-      table('Skating', row('move', 'push, steer, brake'), row('look', 'look around'), row('jump', 'hold to crouch, let go to jump'), row('trick', 'spin or flip in the air', !simple), row('grab', 'grab in the air', !simple), row('grind', 'slide on edges and rails', !simple), row('sprint', 'push harder'), row('camera', 'camera'), row('reset', 'back on the street')),
+      table('Skating', row('move', 'push, steer, brake'), row('look', 'look around'), row('jump', 'jump; held, he jumps higher'), row('trick', 'spin or flip in the air', !simple), row('grab', 'grab in the air', !simple), row('grind', 'slide on edges and rails', !simple), row('sprint', 'push harder'), row('camera', 'camera'), row('reset', 'back on the street')),
       table('Walking and flying', row('move', 'walk or fly'), row('look', 'look around'), row('sprint', 'run, fly faster'), row('jump', same ? 'jump; up while flying' : 'jump'), !same && row('up', 'up'), row('down', 'down'), row('fly', 'fly or walk'), this.device !== 'touch' && row('interact', 'hour, day, weather')),
       table('Everywhere', row('map', 'map'), row('pause', 'menu'), this.device === 'keyboard' && h('tr', {}, h('td', {}, h('kbd', {}, 'O')), h('td', {}, 'photo')), row('hide', 'hide the interface'), this.device === 'keyboard' && this.g.audio && h('tr', {}, h('td', {}, h('kbd', {}, 'N'), h('kbd', {}, 'B')), h('td', {}, 'music, all sound'))))];
   }

@@ -10,7 +10,7 @@ const TURN = 0.0055;                                               // radians fo
 const LISTEN = 90, SWIPE = 18, KEPT = 200;                         // a press waits so many milliseconds for a swipe of so many pixels; so long the direction of the swipe replaces the stick
 const SWIPED = new Set(['trick', 'grab', 'grind']);
 // [button of the input, place on the screen (ui.css), another name]
-const SETS = {
+export const SETS = {
   simple: [['jump', 'a'], ['trick', 'b'], ['sprint', 'c'], ['reset', 'r']], advanced: [['jump', 'a'], ['trick', 'b'], ['sprint', 'c'], ['grab', 'd'], ['grind', 'e'], ['reset', 'r']],
   walk: [['jump', 'a'], ['fly', 'b'], ['sprint', 'c', 'Run']], fly: [['up', 'a'], ['down', 'b'], ['sprint', 'c', 'Fast'], ['fly', 'd', 'Walk']], photo: [],
 };

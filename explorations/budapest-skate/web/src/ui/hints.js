@@ -4,17 +4,17 @@ import { h, flag, hide } from './dom.js';
 import { nameOf, moveKeys } from './keys.js';
 
 const TIMES = 2, AT_ONCE = 3, PATIENCE = 40, NEEDED = ['move', 'look'];         // a hint is learned after so many uses; so many are shown; seconds after which an unused one goes
-// [name, text or function that gives it, button of the input or 'move' 'look', when it is of use]
+// [name, text, button of the input or 'move' 'look', when it is of use]; text and button may be functions of the game
 const PLAY = [
-  ['move', 'push and steer', 'move'], ['look', 'look around', 'look'], ['jump', 'hold, let go: jump', 'jump'], ['trick', 'in the air: trick', 'trick', (g) => g.player?.state === 'air' || g.player?.airTime > 0],
-  ['grab', 'in the air: grab', 'grab'], ['grind', 'near an edge: slide', 'grind'], ['sprint', 'push harder', 'sprint'], ['map', 'map', 'map'], ['reset', 'back on the street', 'reset', (g) => g.player?.state === 'bail'],
+  ['move', 'push and steer', 'move'], ['look', 'look around', 'look'], ['jump', 'jump, hold: higher', 'jump'], ['trick', 'in the air: trick', 'trick', (g) => g.player?.state === 'air' || g.player?.airTime > 0],
+  ['grind', 'at an edge: slide', (g) => (g.skate.simple ? 'trick' : 'grind')], ['grab', 'in the air: grab', 'grab', (g) => !g.skate.simple], ['sprint', 'push harder', 'sprint'], ['map', 'map', 'map'], ['reset', 'back on the street', 'reset', (g) => g.player?.state === 'bail'],
 ];
 const EXPLORE = [['move', (g) => (g.explore?.flying ? 'fly' : 'walk'), 'move'], ['look', 'look around', 'look'], ['fly', 'fly or walk', 'fly'], ['interact', 'hour, day, weather', 'interact', (g) => g.input.device !== 'touch'], ['sprint', 'faster', 'sprint'], ['up', 'up', 'up', (g) => g.explore?.flying], ['down', 'down', 'down', (g) => g.explore?.flying], ['map', 'map', 'map'], ['hide', 'hide all this', 'hide']];
 
 export class Hints {
   constructor(g, ui) {
     this.g = g; this.ui = ui; this.el = h('ul', { class: 'hints', 'aria-label': 'Keys' }); this.used = { ...g.save?.get('hints') }; this.shown = []; this.age = new Map(); this.key = '';
-    g.on('save', () => { this.used = {}; this.age.clear(); });
+    g.on('save', () => { this.used = {}; this.age.clear(); }); g.on('grindStart', () => this.count('grind'));          // sliding is learned by a slide, not by the key: in the simple mode it is the key of the tricks
   }
 
   count(name, by = 1) { const n = this.used[name] ?? 0; this.used[name] = n + by; if (n < TIMES && n + by >= TIMES) this.g.save?.set('hints', this.used); }
@@ -23,16 +23,17 @@ export class Hints {
     const { g } = this, i = g.input, list = g.mode === 'play' ? PLAY : EXPLORE;
     if (Math.hypot(i.move[0], i.move[1]) > 0.4) this.go = (this.go ?? 0) + dt; else if (this.go > 0.5) { this.go = 0; this.count('move'); }
     this.seen = (this.seen ?? 0) + Math.hypot(i.look[0], i.look[1]); if (this.seen > 1.2) { this.seen = 0; this.count('look'); }
-    for (const [name, , b] of list) if (i[b]?.pressed) this.count(name);
+    for (const [name, , b] of list) if (name !== 'grind' && i[b]?.pressed) this.count(name);
     this.wait = (this.wait ?? 0) - dt; if (this.wait > 0) return; this.wait = 0.25;
     const open = list.filter(([name, , , when]) => (this.used[name] ?? 0) < TIMES && (!when || when(g))).slice(0, AT_ONCE);
     for (const [name] of open) if (!NEEDED.includes(name)) { const a = (this.age.get(name) ?? 0) + 0.25; this.age.set(name, a); if (a >= PATIENCE) this.count(name, TIMES); }
-    const key = i.device + g.mode + !!g.explore?.flying + open.map((o) => o[0]); if (key !== this.key) { this.key = key; this.write(open); }
+    const key = i.device + g.mode + !!g.explore?.flying + !!g.skate?.simple + open.map((o) => o[0]); if (key !== this.key) { this.key = key; this.write(open); }
   }
 
   write(open) {
     const d = this.g.input.device, pad = navigator.getGamepads?.().find((p) => p?.connected)?.id ?? '';
-    this.el.replaceChildren(...open.map(([, text, b]) => h('li', {}, h('span', { class: 'signs' }, ...signs(b, d, pad)), h('span', {}, typeof text === 'function' ? text(this.g) : text)))); hide(this.el, !open.length); flag(this.el, 'pad', d === 'pad');
+    const of = (v) => (typeof v === 'function' ? v(this.g) : v);
+    this.el.replaceChildren(...open.map(([, text, b]) => h('li', {}, h('span', { class: 'signs' }, ...signs(of(b), d, pad)), h('span', {}, of(text))))); hide(this.el, !open.length); flag(this.el, 'pad', d === 'pad');
   }
 }
 

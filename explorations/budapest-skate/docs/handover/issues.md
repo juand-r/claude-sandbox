@@ -9,7 +9,6 @@
 - Clark Adam ter 5 to 6 m too high; waves in the streets; Hess Andras ter: terrain agent is on it (05:16)
 - Prop models need info.edges (street team told)
 - Under a terrace of the Buda castle (-17,149,197) a slot 1.6 m high; Gresham (562,104,-243) hidden feet of piers; Cave Church (971,1445) hole under the terrace
-- task texts call the Meszelo "it", his own texts say "he"
 - Fo utca: blue curtain-wall office is fine, but its shop signs are primary colours (walls agent has the list)
 - Courtyard on Castle Hill at "-300,+2,250" look "60,-3" hour 17: black window frames (about 2 x 3 m) and white sticks float in the air some metres before the walls, 3 to 4 of them; the walls behind have smaller windows of another raster. Near pieces at the wrong place (walls part).
 - Grass near Clark Adam ter: flat, too yellow, blurred patches (trees/grass part has the new grass?)
