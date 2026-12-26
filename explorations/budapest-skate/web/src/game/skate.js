@@ -273,7 +273,7 @@ export class Skate {
   watch(dt) {
     const p = this.p; this.landT += dt;
     if (this.state === 'back' || this.waiting) return;
-    if (this.state === 'ride' && !this.hop && this.surf < 256 && this.t > 0.4 && this.n[1] > 0.94) {
+    if ((this.state === 'ride' || this.state === 'manual') && !this.hop && this.surf < 256 && this.n[1] > 0.94) {                      // from the moment he touches the street: whoever jumps a lot was carried back a whole block when he had to roll first
       const m = this.material(this.surf), l = this.safe[this.safeAt];
       if (m.street && Math.hypot(p[0] - l.p[0], p[2] - l.p[2]) > SAFE_WAY && !this.body.touch(p, BODY.step)) this.remember();
     }
