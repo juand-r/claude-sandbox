@@ -1,6 +1,6 @@
 // Draws one frame: shadows, surfaces, occlusion, light, sky, haze, transparent things, pencil, upscaling, tone curve.
 import { FULLSCREEN_VS } from '../core/gl.js';
-import { FRAME } from '../core/glsl.js';
+import { FRAME, deepTone } from '../core/glsl.js';
 import { TIERS, ResolutionControl } from '../core/settings.js';
 import { mul, invert, translation, perspective, viewRotation, frustumPlanes, cross, norm, halton, DEG } from '../core/math.js';
 import * as P from './passes.js';
@@ -21,6 +21,7 @@ export class Renderer {
     this.frameU = gpu.uniformBuffer(FRAME.floats, 0);
     this.viewU = gpu.uniformBuffer(20, 1);
     this.shadows = new Shadows(gpu, q.shadowSize, q.citySize);
+    this.deep = 0;                                                 // strength of the deep tones of the day in this frame, deepTone() in glsl.js
     this.hooks = { light: {}, pencil: null };                      // filled by features before build()
     this.t = {}; this.fb = {};
     this.index = 0; this.reset = true;
@@ -130,6 +131,7 @@ export class Renderer {
     put('uSunCol', ...L.direct.map((c) => c * x / Math.PI), 0.0047 + 0.05 * L.grey);
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) F[A.uSH + i * 4 + k] = L.sh[i][k] * x;
     const [haze, fog] = g.sky.fog(g.air, L); put('uFog', ...haze); put('uFog2', ...fog);
+    this.deep = deepTone(g.night, g.air.rain);
     put('uWeather', g.air.wet, g.air.snow, g.air.cover, g.air.wind);
     put('uFall', g.air.rain, g.air.flakes, Math.sin(g.air.windDir), -Math.cos(g.air.windDir));
     put('uSeason', ...g.season, g.clock.day / 365);
@@ -196,7 +198,7 @@ export class Renderer {
     gl.disable(gl.BLEND);
     full(null, this.W, this.H, this.p.final, (u) => {
       tex(u, 'tIn', 0, done); tex(u, 'tBloom', 1, T.bloom[0]); gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H);
-      gl.uniform4f(u.uLook, this.look.bloom / T.bloom.length * 2, this.look.sharpen, this.look.vignette, this.look.saturation); gl.uniform1f(u.uGain, this.look.gain);
+      gl.uniform4f(u.uLook, this.look.bloom / T.bloom.length * 2, this.look.sharpen, this.look.vignette, this.look.saturation); gl.uniform1f(u.uGain, this.look.gain); gl.uniform1f(u.uDeep, this.deep);
     });
     for (const f of g.features) f.drawOver?.(g, this);             // over the finished picture: rain, snow
     if (this.debug) full(null, this.W, this.H, this.p.debug, (u) => { gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tLit', 6, lit); tex(u, 'tIn', 7, done); gl.uniform1i(u.uWhat, P.DEBUG.indexOf(this.debug)); });
@@ -208,7 +210,7 @@ export class Renderer {
   lightInputs(u) {                                                 // what the light pass needs beside the surfaces
     const { gpu, sky } = this.g, gl = gpu.gl;
     this.helpers.tex(u, 'tSkyPic', 6, sky.picture); this.helpers.tex(u, 'tCloudShadow', 7, this.cloudShadow);
-    gl.uniform4f(u.uCloudMap, ...this.cloudMap); setPiers(gl, u, this.g.cam.pos);
+    gl.uniform4f(u.uCloudMap, ...this.cloudMap); gl.uniform1f(u.uDeep, this.deep); setPiers(gl, u, this.g.cam.pos);
     this.hooks.light.lamps?.bind(u, this); this.hooks.light.reflect?.bind(u, this);
   }
 

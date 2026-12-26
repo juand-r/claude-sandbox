@@ -2,7 +2,7 @@
 // Steepness: the mean square slope of wind waves is 0.003 + 0.005 for each m/s of wind (Cox and Munk 1954); most of it belongs to the short waves, which on a river are nearly all there is.
 const STEEP = [0.036, 0.085];                                      // rms slope of one wave in calm air, and what a storm adds: together the ten waves make 2.2 times as much
 const RIPPLES = 0.0006;                                            // mean square slope of the ripples that are too small even beside the eye
-const BODY = 'vec3(0.044, 0.049, 0.029)';                          // light that comes back out of the water itself: silt, grey-green to brown (photographs from Gellert Hill)
+const BODY = 'vec3(0.068, 0.070, 0.040)';                          // light that comes back out of the water itself: silt, grey-green to brown (photographs from the banks and from Gellert Hill: 92,96,67 to 113,106,89 on the screen)
 export const WATER = (() => {
   // direction east and south, length in metres, share of the steepness.  Long waves are sines; short ones are noise that runs along, for sines of many directions look like woven cloth.
   const waves = [[0.9, 0.55, 23, 0.25], [-0.5, 1.0, 13.5, 0.35], [1.0, -0.25, 8.1, 0.5], [0.2, 1.0, 5.3, 0.7], [-0.9, 0.5, 3.4, 0.9], [0.7, 0.75, 2.1, 1.1], [-0.3, 1.0, 1.31, 1.25], [1.0, 0.35, 0.83, 1.3], [-0.75, -0.6, 0.49, 1.3], [0.45, -0.9, 0.29, 1.25]];

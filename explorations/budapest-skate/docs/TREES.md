@@ -40,6 +40,8 @@ are, so a crown keeps its density at every distance and nothing shimmers. A test
 ## Seasons
 `core/season.js` gives the share of leaves and of autumn colour on each day. Each species has its own shift (chestnuts turn first, willows and planes last), and each tree its own small
 deviation. `tree_models.js` writes one row of colours for each species into a small texture that all shaders read.
+Two numbers bring the colours of the species table to photographs of Budapest (median of the green in 329 of them: 73, 92, 49): `OLIVE` in `core/season.js` takes green out of leaves and lawns, and `FRESH` in `tree_models.js` says how
+far the leaves of April go towards the pale green of buds (not all the way, or crowns glow).
 
 ## Low plants
 Nothing is stored for a blade of grass. For each square of 4 m within 42 m the vertex shader throws tufts that are always the same ones, and finds the ground in a map (384 x 384 texels,

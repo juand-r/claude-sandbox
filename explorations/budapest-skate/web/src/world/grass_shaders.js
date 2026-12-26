@@ -1,5 +1,6 @@
 // Shaders for everything low that grows or lies on the ground: grass, flowers, fallen leaves, the squares of soil around street trees.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
+import { OLIVE } from '../core/season.js';
 import { LEAFY } from './tree_ground.js';
 
 export const MAP_SIDE = 384, MAP_METRES = 96;                      // map of the ground around the camera: texels and metres of a side
@@ -15,7 +16,7 @@ vec4 lawnAt(vec3 base, float n) {                                    // n: 0 thi
   float day = uSeason.w * 365.0, kept = smoothstep(1.3, 1.6, base.g / base.r); n = saturate((n - 0.5) * 1.6 + 0.5);
   float winter = 1.0 - smoothstep(72.0, 108.0, day) * (1.0 - smoothstep(312.0, 345.0, day)), fresh = smoothstep(84.0, 112.0, day) * (1.0 - smoothstep(140.0, 178.0, day));
   float dry = saturate(uSeason.z * mix(0.05 + 0.9 * n, 0.95 * smoothstep(0.42, 0.85, n), kept) + winter * (0.15 + 0.5 * n));
-  vec3 c = base * mix(vec3(0.70, 0.80, 0.62), vec3(1.30, 1.20, 1.38), n) * mix(vec3(1.0), vec3(0.92, 1.22, 0.72), fresh * 0.8);
+  vec3 c = base * vec3(${OLIVE.map((v) => v.toFixed(2)).join(', ')}) * mix(vec3(0.70, 0.80, 0.62), vec3(1.30, 1.20, 1.38), n) * mix(vec3(1.0), vec3(0.92, 1.22, 0.72), fresh * 0.4);
   return vec4(mix(c, vec3(0.175, 0.140, 0.070) * (0.75 + 0.5 * n), dry * 0.8), dry);
 }
 vec4 lawn(vec3 base, vec2 w) { return lawnAt(base, vnoise(w * 0.045) * 0.45 + vnoise(w * 0.33) * 0.35 + vnoise(w * 1.9) * 0.20); }

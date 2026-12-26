@@ -60,7 +60,7 @@ void main() {
 // With PROBE defined (the number of pixels of a side) the same shader lights the probe.
 export const lightFs = ({ lamps = null, reflect = null } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
 in vec2 vUv; layout(location = 0) out vec4 o;
-uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
+uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap; uniform float uDeep;
 ${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}${FACET}${FOAM}
 // Wet asphalt: how rough the film of water is, and how much of the ground it covers; the tips of the stones look out.  So lamps, windows and the sky stand in long streaks on wet streets.
 #define WET_ROUGH 0.40
@@ -70,12 +70,18 @@ ${reflect ? KEPT + REFLECT : ''}
 // A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
 #define TOON_REACH 1.3                                             // it looks for shadows this many metres towards the sun, so that it throws none on itself
 #define TOON_LEAST 0.40                                            // light it always has (full sun is about 2.9), so that it is never lost in the dark
+// Its colours are drawn for the screen, so it does not take part in the deep tones of the day: a black dog would lose its hair.  In stops the light that brings back what deepen() will take is nearly straight
+// over the stops of the light: 1.1 at 0.02, 0.4 at 0.16, 0 at 0.5, -0.3 at 2.
+#define TOON_KEEP 0.2
 #define TOON_SOFT 0.25                                             // how much less it takes of strong light, so that in the sun its colours look as they were drawn
 // Crowns: leaves point everywhere and hide each other, so a crown has hardly a highlight, though each leaf shines.  Far away the shadow maps are too coarse for the shadows that leaves throw on each
-// other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without both numbers.
+// other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without the first two numbers.
+// Crowns across a pond (40 to 150 m) were still a third too light and flat, without the dark between the boughs: so it begins at 30 m, and the light of the sky gets less far into a crown too.
 #define LEAF_GLOSS 0.3
 #define MATT 0.97                                                 // ground as rough as this is grass or fallen leaves: the same holds for it, else the blue of the sky lies on lawns at dusk
 #define LEAF_SHADE 0.5
+#define LEAF_SKY 0.7
+#define LEAF_FAR vec2(30.0, 200.0)
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;
   for (int i = 0; i < 4; i++) { ivec2 k = ivec2(i & 1, i >> 1); vec2 a = texelFetch(tAo, clamp(b + k, ivec2(0), ivec2(uHalf.xy) - 1), 0).rg;
@@ -120,13 +126,13 @@ void main() {
   vec3 sun = beam * sh * misty, c;
   if (s.model == MODEL_FOLIAGE) {                                  // leaves let light through
     float wrap = saturate(nl * 0.6 + 0.4), back = pow(saturate(dot(-v, l)), 4.0);
-    c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35)) * mix(1.0, LEAF_SHADE, smoothstep(90.0, 400.0, dist));
+    c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35)) * mix(1.0, LEAF_SHADE, smoothstep(LEAF_FAR.x, LEAF_FAR.y, dist));
   } else c = diff * sun * saturate(nl);
   // light of the sky, less in narrow streets; what the sunlit street throws back
   vec3 mist = uSunCol.rgb * uFog2.w * max(l.y, 0.0) * (1.0 - misty), down = beam * max(l.y, 0.0) * misty + mist * 0.6;                   // down: of the sun, on level ground
   vec3 amb = (skyIrradiance(n) + mist * (0.45 + 0.2 * n.y)) * sky, ground = skyIrradiance(vec3(0, 1, 0)) * sky + down * mix(0.25, 0.8, sky);
   amb += ground * mix(0.17, 0.55, uWeather.y) * (0.5 - 0.5 * n.y) + streetLight(n, l, down, sky) * (1.0 + 0.7 * uWeather.y);           // snow throws back more
-  if (s.model == MODEL_FOLIAGE) amb += 0.8 * ((skyIrradiance(-n) + mist * (0.45 - 0.2 * n.y)) * sky + ground * 0.17 * (0.5 + 0.5 * n.y));    // what falls on the other side of a leaf comes through
+  if (s.model == MODEL_FOLIAGE) amb = mix(1.0, LEAF_SKY, smoothstep(LEAF_FAR.x, LEAF_FAR.y, dist)) * (amb + 0.8 * ((skyIrradiance(-n) + mist * (0.45 - 0.2 * n.y)) * sky + ground * 0.17 * (0.5 + 0.5 * n.y)));    // what falls on the other side of a leaf comes through
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections
@@ -145,7 +151,7 @@ void main() {
     if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl * gloss + sparkle * 1.6);
   }
   ${lamps ? 'c += lampOn(s, diff, f0, world, v, ao);' : ''}
-  if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) / (1.0 + TOON_SOFT * y) + max(0.0, TOON_LEAST - y)); }      // and keeps more of its own colours than a real thing
+  if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) / (1.0 + TOON_SOFT * y) + max(0.0, TOON_LEAST - y)); c *= pow(clamp(2.0 * lum(c), 0.04, 4.0), -TOON_KEEP * uDeep); }      // and keeps more of its own colours than a real thing
   c += glow;
   o = vec4(c, 1.0);
 }`;
@@ -223,7 +229,7 @@ void main() { float s = 0.0, w = 0.0; for (int y = 0; y < 8; y++) for (int x = 0
 
 // ---- the last step: bloom, tone curve, sharpening ----
 export const FINAL_FS = `${COMMON}
-in vec2 vUv; layout(location = 0) out vec4 o; uniform sampler2D tIn, tBloom; uniform vec4 uOut; uniform float uGain; uniform vec4 uLook;   // bloom, sharpness, vignette, saturation
+in vec2 vUv; layout(location = 0) out vec4 o; uniform sampler2D tIn, tBloom; uniform vec4 uOut; uniform float uGain, uDeep; uniform vec4 uLook;   // bloom, sharpness, vignette, saturation
 ${TONE}${KEPT}
 vec3 at(vec2 uv) { return kept(texture(tIn, uv).rgb); }
 void main() {
@@ -233,7 +239,7 @@ void main() {
   float k = -amp * uLook.y * 0.2; c = max((c + (n + s + e + w) * k) / (1.0 + 4.0 * k), 0.0);
   c = mix(c, texture(tBloom, vUv).rgb, uLook.x);
   vec2 q = vUv - 0.5; c *= uGain * (1.0 - uLook.z * dot(q, q));
-  c = toneMap(c, uLook.w);
+  c = toneMap(c, uLook.w, uDeep);
   o = vec4(c + (ign(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
 }`;
 

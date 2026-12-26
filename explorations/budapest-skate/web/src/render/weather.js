@@ -68,6 +68,7 @@ const FALL_VS = `${COMMON}${LIGHT}${TONE}${COVER}
 uniform vec3 uSkyLamp;                                             // light of the street lamps
 uniform vec4 uBox[3];                                              // way of the drops against the camera as a share of the box; size of the box
 uniform vec4 uMove, uPix;                                          // way during one shutter time, 1 = snow; pixels per metre at one metre, size of the picture, saturation
+uniform float uDeep;                                              // see toneMap()
 out vec2 vQ; out float vZ; flat out vec4 vC; flat out float vLong;
 void main() {
   int i = gl_VertexID / 6, k = gl_VertexID - i * 6; uint h = uint(i) * 4u; float snow = uMove.w;
@@ -88,7 +89,7 @@ void main() {
   vec3 l = snow > 0.5 ? skyIrradiance(vec3(0, 1, 0)) * 0.62 + skyIrradiance(normalize(-p)) * 0.3 + uSkyLamp : skyIrradiance(normalize(vec3(p.x, 0.0, p.z))) * 1.25;
   if (snow < 0.5) l = mix(vec3(lum(l)), l, 0.4) + uSkyLamp * 1.5;    // a drop shows a bit of everything around it, so it has hardly a colour
   float solid = snow > 0.5 ? 0.92 * thin * min(1.0, 2.0 * w / (len + w) + 0.25) : 0.42 * sqrt(thin);                                    // blurred along its way
-  vC = vec4(toneMap(l, uPix.w), solid * seen);
+  vC = vec4(toneMap(l, uPix.w, uDeep), solid * seen);
 }`;
 const SEEN = `
 uniform highp sampler2D tDepth;
@@ -103,7 +104,7 @@ void main() {
 
 // ---- splashes: a few droplets thrown up where a drop lands ----
 const SPLASH_VS = `${COMMON}${LIGHT}${TONE}${COVER}
-uniform vec3 uSkyLamp; uniform vec4 uAt, uPix; out vec2 vQ; out float vZ; flat out vec4 vC; flat out vec2 vLife;   // uAt: place of the camera as a share of the field (x, z), size of the field, rain
+uniform vec3 uSkyLamp; uniform float uDeep; uniform vec4 uAt, uPix; out vec2 vQ; out float vZ; flat out vec4 vC; flat out vec2 vLife;   // uAt: place of the camera as a share of the field (x, z), size of the field, rain
 void main() {
   int i = gl_VertexID / 6, k = gl_VertexID - i * 6; uint h = uint(i) * 5u; float r = hashU(h), u = uCam.w / (0.30 + 0.25 * r) + r * 37.0, n = floor(u), life = (u - n) * 2.2; uint m = h + pcg(uint(n) & 65535u);
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vC = vec4(0.0); if (life > 1.0) return;
@@ -112,7 +113,7 @@ void main() {
   vec4 a = uVPNow * vec4(p, 1.0); if (a.w < 0.4) return;
   float px = size * uPix.x / a.w, big = max(px, 1.6) / px; vQ = q * vec2(1.0, 1.0); vZ = a.w - 0.05; vLife = vec2(life, hashU(m + 4u) * 6.28);
   gl_Position = vec4(a.xy / a.w + q * vec2(1.0, 1.3) * size * big * uPix.x / a.w * 2.0 / uPix.yz, 0.0, 1.0);
-  vC = vec4(toneMap(skyIrradiance(vec3(0, 1, 0)) * 0.9 + uSkyLamp * 1.5, uPix.w), 0.75 * uAt.w / (big * big) * smoothstep(0.5 * uAt.z, 0.3 * uAt.z, d));
+  vC = vec4(toneMap(skyIrradiance(vec3(0, 1, 0)) * 0.9 + uSkyLamp * 1.5, uPix.w, uDeep), 0.75 * uAt.w / (big * big) * smoothstep(0.5 * uAt.z, 0.3 * uAt.z, d));
 }`;
 const SPLASH_FS = `${COMMON}
 uniform vec2 uPixels; in vec2 vQ; in float vZ; flat in vec4 vC; flat in vec2 vLife; layout(location = 0) out vec4 o;${SEEN}
@@ -197,7 +198,7 @@ export class Weather {
     const common = (u) => {
       gpu.bind(0, r.t.depth); gl.uniform1i(u.tDepth, 0); gpu.bind(1, this.cover); gl.uniform1i(u.tCover, 1); const c = this.center;
       gl.uniform4f(u.uCover, c[0] - cam.pos[0], c[1] - cam.pos[1], c[2] - cam.pos[2], COVER_UP);
-      gl.uniform4f(u.uPix, r.H / 2 / Math.tan(cam.fov / 2), r.W, r.H, r.look.saturation); gl.uniform2f(u.uPixels, r.W, r.H); gl.uniform3f(u.uSkyLamp, lamp * 1.35, lamp * 0.95, lamp * 0.55);
+      gl.uniform4f(u.uPix, r.H / 2 / Math.tan(cam.fov / 2), r.W, r.H, r.look.saturation); gl.uniform1f(u.uDeep, r.deep); gl.uniform2f(u.uPixels, r.W, r.H); gl.uniform3f(u.uSkyLamp, lamp * 1.35, lamp * 0.95, lamp * 0.55);
     };
     gpu.bindTarget(null, r.W, r.H); gpu.depthTest(false, false); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(gpu.emptyVao);
     let u = gpu.use(snowing ? this.prog.snow : this.prog.rain); common(u);
