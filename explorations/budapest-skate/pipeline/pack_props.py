@@ -170,12 +170,8 @@ def masts(c):
 
 def taken():
     """Areas in which the models of the landmarks bring their own floor or their own statues."""
-    f = common.DATA / "landmarks/index.json"
-    cut, box = [], []
-    if not f.exists():
-        return cut, box
-    for x in json.loads(f.read_text())["list"]:
-        cut += [shapely.Polygon(p) for p in x.get("cut", [])]
+    cut, box = P.landmark_ground("cut"), []
+    for x in (json.loads(f.read_text()) for f in sorted((common.DATA / "landmarks").glob("*.json"))):
         p, (x0, _, z0), (x1, _, z1) = x["place"], x["min"], x["max"]
         if np.hypot(x1 - x0, z1 - z0) < 250:
             a = np.radians(p["yaw"])                                # turn about y: x' = x cos + z sin, z' = -x sin + z cos

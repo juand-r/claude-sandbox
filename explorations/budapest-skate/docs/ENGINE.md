@@ -136,6 +136,7 @@ Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in
 | `sky` | share of visible sky, 256 x 256 cells of 4 m, row 0 in the north | `pack_sky.py` |
 | `mv`, `mi` | ground marks (near file), 5 x 16 bits: x, z, u, v, kind + flags << 8 | `pack_marks.py` |
 | `pp`, `pa` | copies of props in the street and on roofs (near file), 8 x 16 bits, described in `world/props.js` | `pack_props.py`, `pack_attic.py` |
+| `nm`, `nc` | signs with lettering (near file), 14 x 16 bits, described in `pack_names.py`; checksum of the words they were made with | `pack_names.py` |
 
 `r.solid.{ground, walls, roofs}` of a loaded region keep the corners for the collision world and for others that need edges: `vb` (ArrayBuffer), `ib`, `tiles`, `stride` in bytes (12, 32, 16).
 
