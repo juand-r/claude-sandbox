@@ -16,6 +16,7 @@ const FLOOR = 3;                                                   // metres bet
 const MOST = 60000, EACH = 500;                                    // cells that are looked at before a way is given up, and so many more for each metre to the goal
 const EAGER = 1.35;                                                // more than 1: straight at the goal, a way may then be a little longer than the shortest
 export const LOW = 1.3; const OVER = [2, 3, 4], HOP = 8;                        // metres: what he can jump over from slow skating; the cells behind it in which he may land; what such a jump costs, in metres of way
+const SHUN = 2.5, DEAR = 25;                                       // metres around a place where he was held up, and what a cell there costs more
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 // The landmarks as the game collides with them (world/landmarks.js), those near the loaded regions: bridges, stairs and roofs that the packed city leaves to their models.
@@ -39,7 +40,9 @@ class Heap {                                                       // smallest f
 }
 
 export class Ways {
-  constructor(g) { this.g = g; this.world = new CollisionWorld(); this.hit = { n: [0, 0, 0], p: [0, 0, 0] }; this.water = g.city.index.ground.water; this.cells = new Map(); addLandmarks(g, this.world); }
+  constructor(g) { this.g = g; this.world = new CollisionWorld(); this.hit = { n: [0, 0, 0], p: [0, 0, 0] }; this.water = g.city.index.ground.water; this.cells = new Map(); this.shunned = []; addLandmarks(g, this.world); }
+
+  shun(p) { this.shunned.push(p); }                                // a place where he was held up: ways round it are preferred from now on
 
   tile(x, z) {                                                     // the city is loaded piece by piece, where a way looks
     const rx = Math.floor(x / REGION), rn = Math.floor(-z / REGION), t = 4 * Math.floor((-z - rn * REGION) / TILE) + Math.floor((x - rx * REGION) / TILE), key = `${rx},${rn}/${t}`;
@@ -69,6 +72,7 @@ export class Ways {
         if (h === undefined || h - a.h > UP * l) { const k = this.over(a, di, dj); if (!k) continue; i = a.i + di * k; j = a.j + dj * k; l *= k; more = HOP; h = this.stand(i, j, a.h, 0.01); }
         if (a.h - h > DOWN) continue;
         if (!more && di && dj && a.from && (this.stand(a.i + di, a.j, a.h, 0.01) === undefined || this.stand(a.i, a.j + dj, a.h, 0.01) === undefined)) continue;
+        for (const p of this.shunned) if (Math.hypot(i + 0.5 - p[0], j + 0.5 - p[2]) < SHUN) more += DEAR;
         const c = a.c + l + more + Math.max(0, h - a.h) * 4 + Math.max(0, a.h - h - 0.4) * 3, k = id(i, j, h), b = seen.get(k); if (b && b.c <= c) continue;
         const q = { i, j, h, c, from: a, shut: false }; if (b) b.shut = true; seen.set(k, q); open.push(c + EAGER * far(i, j), q);
       }

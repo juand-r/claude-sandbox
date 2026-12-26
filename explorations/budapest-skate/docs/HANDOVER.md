@@ -1,10 +1,10 @@
 # Where the work stands
 
-26 December 2026, 16:40 UTC. The work was paused on 23 December and went on in the night of 26 December.
+26 December 2026, 19:30 UTC. The work was paused on 23 December and went on in the night of 26 December.
 
 ## Published
 
-The game is on a private page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). Version 3 is live.
+The game is on a private page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). Version 4 is live.
 
 How to publish the next version:
 
@@ -27,16 +27,17 @@ Briefs: `handover/round1.js` to `round5.js`; reports: `handover/reports/`.
 | round | branches | on the main line |
 |---|---|---|
 | 1 | houses, light, play, street, land, speed | yes, in version 3 |
-| 1 | solids (walls, railings and floors of the landmarks stop the skater where one sees them) | yes, comes with version 4 |
-| 2 | night, shops, start | yes, comes with version 4 |
-| 3 | places (old list of faults), views (famous views beside photographs) | yes, comes with version 4 |
-| 3 | ground (pavements beside slopes, street things outside the thirteen districts), visitor (first hour) | merged 26 December |
-| 4 | trees (shape of the crowns), squares (paving of famous squares, stone, lamps) | merged 26 December |
-| 5 | light, bridges, things, houses: graphics only | brief written, starts when version 4 is packed |
+| 1 | solids (walls, railings and floors of the landmarks stop the skater where one sees them) | yes, in version 4 |
+| 2 | night, shops, start | yes, in version 4 |
+| 3 | places (old list of faults), views (famous views beside photographs) | yes, in version 4 |
+| 3 | ground (pavements beside slopes, street things outside the thirteen districts), visitor (first hour) | yes, in version 4 |
+| 4 | trees (shape of the crowns), squares (paving of famous squares, stone, lamps) | yes, in version 4 |
+| 5 | light, bridges, things, houses: graphics only | merged 26 December, 19:15 UTC, comes with version 5 |
 
 Version 2 (26 December, 10:55 UTC) is made from commit "Limit for the rival of the cogwheel race"; the houses and streets of the review come with version 3.
 Version 3 (26 December, 14:09 UTC, artifact version 1798294134-3a9b, 446 files, 221.8 MB) is made from commit 1dfca518: houses, streets, ground, trees and speed of the first round, white paper, shorter way back.
-Version 4 is the next one; the table says what it adds.
+Version 4 (26 December, 19:23 UTC, artifact version 1798312961-d7f6, 452 files, 236.2 MB) is made from commit aa1ddc65; besides the rounds in the table it has the calmer edges of the crowns in flight (docs/ENGINE.md, "Edges of the crowns").
+Version 5 is the next one: round 5 of the table, packed from step 1.
 
 ## Not known
 
@@ -59,3 +60,8 @@ They exist only in the container of this session and, packed, in the published v
 First run on 26 December, between 12:20 and 12:35 UTC, on the packed city with the houses and streets of the review, before the ground, the speed and the collision meshes were merged:
 four rides of 20 minutes by a robot, rides at all landmarks, the enemy in real streets (all pass); 40 of 40 tasks won by the robot; the five tests in the browser page pass
 after two of them were corrected (mean error of the smallest tree pictures; what counts as a wall for the walker). To be repeated on the finished version.
+
+Second run on 26 December, 18:50 to 19:30 UTC, on version 4: the four rides of 20 minutes without a fault; the enemy in real streets passes; the pages for the G-buffer, the drawing, the trees, the walk and the leaves pass; a ride of four minutes
+through the released files without an error. The rides at the landmarks were stopped after the first ones, because the landmarks of version 5 are new; they run on version 5.
+Tasks: the scripted player won 39 of 40. Two more were won only after he had learned to look for another way where he gets no nearer (xii2, last run): railings stop him now where he used to pass through them.
+In ix2 he jumps into the fenced car park at Ráday utca (1700, 1100) and does not find out again, because he plans no jump over more than 1.3 m; a player can jump out as he came in, or go back with the reset key. That is a limit of the scripted player.

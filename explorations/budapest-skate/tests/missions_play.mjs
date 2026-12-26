@@ -25,7 +25,7 @@ import zlib from 'node:zlib';
 
 const TRAIL = 45;                                                  // metres that the robot looks ahead along the strokes of a race
 const FAR = 40;                                                    // metres from the next white piece of a street from which he makes no tricks on the way
-const LONGEST = 420, VERBOSE = !!process.env.VERBOSE;             // seconds until a task is given up
+const LONGEST = 600, VERBOSE = !!process.env.VERBOSE;             // seconds until a task is given up
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), off = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
 globalThis.fetch = async (u) => new Response(JSON.stringify(gameData(u.match(/game\/(\w+)\.json/)[1])));
 class Kept extends Save { constructor(g) { super(g, () => new Storage()); } }
@@ -53,6 +53,7 @@ class Enemy {                                                      // game/enemy
 }
 
 // Where to steer: along a way that was found over the real ground.  m: the robot's memory {way, i, to, since}.
+const PATIENT = 10;                                               // seconds without getting nearer after which he looks for another way
 const LOST = 5, ROUND = 3;                                         // metres beside the way after which a new one is looked for; metres that a goal may move before the same
 function clear(g, a, b, ways) {                                    // can he roll straight from a to b, without a wall or water between?
   const w = g.solid.world, hit = { n: [0, 0, 0], p: [0, 0, 0] }, l = off(a, b); if (l < 0.5) return true; const d = [(b[0] - a[0]) / l, 0, (b[2] - a[2]) / l];
@@ -69,6 +70,9 @@ function steer(g, to, m) {
   if (off(p.pos, to) < 25 && Math.abs(to[1] - p.pos[1]) < 1.5 && clear(g, p.pos, to, m.ways)) { m.way = null; return turn(to); }
   let i = -1; if (m.way && off(m.to, to) < ROUND + 0.1 * off(p.pos, to)) { let least = LOST; for (let k = Math.max(0, m.i - 4); k < Math.min(m.way.length, m.i + 30); k++) { const r = off(p.pos, m.way[k]); if (r < least) { least = r; i = k; } } }
   if (i < 0) { if (p.state !== 'ride' && m.way) return p.heading; const f = m.ways.find(p.pos, to); if (!f.done) m.blocked = f; m.way = f.way; m.to = [...to]; i = 0; }
+  // Who gets no nearer for a while is held up by something that the search does not see (a gap that is too narrow for riding): the way through this place becomes dear, and he looks for another one.
+  const rest = m.way.length - i; if (!m.goal || off(m.goal, to) > ROUND) { m.goal = [...to]; m.least = 1e9; } if (rest < m.least) { m.least = rest; m.good = g.time; }
+  if (g.time > m.good + PATIENT) { m.ways.shun(m.way[Math.min(m.way.length - 1, i + 2)]); m.goal = m.way = null; return p.heading; }
   m.i = i; const W = m.way; let k = Math.min(W.length - 1, i + Math.round(3 + p.speed * 0.5)); while (k > i + 2 && !clear(g, p.pos, W[k], m.ways)) k--;
   const a = turn(W[k]), bend = Math.abs(wrap(a - p.heading)); if (bend > 0.8 && p.speed > 5) m.slow = 0.6; return a;          // slower round a corner
 }
