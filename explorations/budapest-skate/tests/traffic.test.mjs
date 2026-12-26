@@ -77,3 +77,13 @@ test('they stop for somebody who stands in the lane, and never touch him', () =>
   }
   assert.ok(tried > 5, `only ${tried} met him`);
 });
+
+test('on a long ride the cars belong to the streets that are there now, also between two plans', () => {
+  for (const [yaw, seed] of [[150, 1], [90, 2], [20, 3]]) {          // from Keleti out of the town: always fewer streets
+    const sim = new Sim(net, KINDS, rng(seed)), crowd = new Crowd(net, sim, rng(seed + 9), (lane, s) => sim.spawn(0, lane, s, 5)), p = [3075, 109, -190], DT = 1 / 30, away = (car) => sim.remove(car); let plan = 0;
+    for (let t = 0; t < 120; t += DT) {
+      p[0] += Math.sin(yaw * Math.PI / 180) * 14 * DT; p[2] -= Math.cos(yaw * Math.PI / 180) * 14 * DT; crowd.look(p); assert.equal(crowd.due?.length ?? crowd.list.length, crowd.list.length);
+      if ((plan -= DT) < 0) { plan = 0.3; crowd.wanted(120, 0.8); } crowd.tend(DT, () => true, away);
+    }
+  }
+});

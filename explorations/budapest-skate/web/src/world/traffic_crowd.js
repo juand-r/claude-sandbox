@@ -43,11 +43,12 @@ export class Crowd {
       const i = todo.pop(), b = i >> 1, node = net.bn[i], [ux, uz] = this.leaves(b, i & 1); for (let k = this.arm0[node]; k < this.arm0[node + 1]; k++) { const o = this.arm[k], c = o >> 1; if (c === b || seen.has(c)) continue; const [vx, vz] = this.leaves(c, o & 1); if (-(ux * vx + uz * vz) > STRAIGHT) { seen.add(c); if (this.nr.has(c) || net.len[c] < 9) todo.push(o ^ 1); } }
     }
     this.full = list.map((b) => net.len[b] / 1000 * PER_LANE[net.rank(b)] * (net.lanes(b, 0) + net.lanes(b, 1))); this.open = this.hid = 0; list.forEach((b, i) => { if (seen.has(b)) this.open += this.full[i]; else this.hid += this.full[i]; });
+    if (this.asked) this.wanted(...this.asked);                    // the shares belong to the list: those of the old one would name streets that are not in the new one
   }
 
   // Shares the cars out: this.due[i] belong into street i of the list.
   wanted(limit, busy) {
-    const { above } = this, side = SIDE_STREETS + (1 - SIDE_STREETS) * above, open = this.open * busy; let hid = this.hid * busy * side; if (open + hid > limit) hid = Math.max(limit - open, hid * (LEAST + (1 - LEAST) * above));
+    this.asked = [limit, busy]; const { above } = this, side = SIDE_STREETS + (1 - SIDE_STREETS) * above, open = this.open * busy; let hid = this.hid * busy * side; if (open + hid > limit) hid = Math.max(limit - open, hid * (LEAST + (1 - LEAST) * above));
     const scale = Math.min(1, limit / (open + hid || 1)), a = busy * scale, b = this.hid ? hid / this.hid * scale : 0; this.due = this.full.map((v, i) => v * (this.seen.has(this.list[i]) ? a : b)); let sum = 0; this.sum = this.due.map((v) => (sum += v)); this.all = sum; return this.number = Math.round(sum);
   }
 
