@@ -91,7 +91,7 @@ def test_jointed_walls():
 
 
 def node(code, data):
-    r = subprocess.run(["node", "--input-type=module", "-e", f"import {{axes, balconies, choose, KIND, FLAG}} from '{LAYOUT.as_uri()}'; const d = JSON.parse(process.argv[1]); {code}", json.dumps(data)],
+    r = subprocess.run(["node", "--input-type=module", "-e", f"import {{axes, balconies, choose, hasAwning, KIND, FLAG}} from '{LAYOUT.as_uri()}'; const d = JSON.parse(process.argv[1]); {code}", json.dumps(data)],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr[-800:]
     return json.loads(r.stdout)
@@ -119,11 +119,21 @@ def test_layout_js_agrees():
     assert wrong <= 0.02 * len(hs), wrong
 
 
+def test_awnings_agree():
+    """pack_names.py hangs names on the awnings that near_mesh.js draws: both ask the same shops."""
+    import types
+    import pack_names as N
+    seeds = list(range(0, 65536, 97))
+    wall = lambda q: types.SimpleNamespace(kind=0, bottom=0.0, cells=[("shop_rect",)] * 8, house=types.SimpleNamespace(seed=q, awning=1, h=4.5))
+    got = node(f"console.log(JSON.stringify(d.map((seed) => [0, 1, 2, 7].map((i) => hasAwning({{ seed, awning: 1 }}, i, {N.AWNING['share']})))));", seeds)
+    assert got == [[N.has_awning(wall(q), i) for i in (0, 1, 2, 7)] for q in seeds]
+
+
 def test_pieces_fit_their_axes():
     """No window, gate or shop is wider than its field (the game stretches pieces to 0.85 at least)."""
     hs = [h for h in many(360) if h["poly"].bounds[2] - h["poly"].bounds[0] > 8]
     for h, f in zip(hs, F.fronts(hs)):
-        for k in ("mod2", "modGround", "door", "shop", "balcony"):
+        for k in ("mod2", "modGround", "door", "shop", "shopB", "shut", "balcony"):
             assert f["bay"] + 0.12 >= F.rules().need(f[k]), (h["style"], k, f[k], f["bay"])
 
 
