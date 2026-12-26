@@ -318,7 +318,7 @@ def small(b, w, area, put, rng, spots, somewhere_):
                 near = kind in ("roof_aerial", "roof_dish") and spots and rng.random() < (0.9 if kind == "roof_aerial" else 0.5)
                 if near:
                     q, side = spots[rng.integers(len(spots))]
-                    q = q + side * rng.choice((-0.62, 0.62)) + np.array([-side[1], side[0]]) * rng.uniform(-0.6, 0.6)
+                    q = q + side * rng.choice((-1, 1)) * (0.55 if kind == "roof_aerial" else 0.95) + np.array([-side[1], side[0]]) * rng.uniform(-0.6, 0.6)
                 else:
                     q = somewhere_()
                 front = (0.0, -1.0) if kind == "roof_dish" else (math.sin(a := rng.choice((0.35, 0.5, 2.6, 5.9)) + rng.normal(0, 0.12)), math.cos(a)) if kind == "roof_aerial" else rng.normal(size=2)
@@ -434,7 +434,7 @@ def on_flat(b, w, area, roof, put, rng, tint, pick):
 
 
 def on_walls(b, walls, base, row_, rng, out, sky):
-    """Air conditioners beside the windows of the back walls (web/src/world/facade/layout.js: axes) and on fire walls."""
+    """Air conditioners below and between the windows of the back walls (web/src/world/facade/layout.js: axes) and on fire walls."""
     share = WANTS.get(b["style"], {}).get("ac", 0)
     if not share or b["min_h"] > 0:
         return
@@ -456,7 +456,7 @@ def on_walls(b, walls, base, row_, rng, out, sky):
             k = rng.binomial((n - 1) * max(levels - 1, 0), share)
             places = [(pier + rng.integers(1, n) * (length - 2 * pier) / n, rng.integers(1, levels)) for _ in range(k)]
         for x, j in {(round(float(x), 2), int(j)) for x, j in places}:
-            z = ground + (j - 1) * floor + rng.uniform(0.5, 1.1)
+            z = ground + (j - 1) * floor + rng.uniform(0.08, 0.24)      # below the sills, where also a row of windows without a wall between them leaves room
             if z0 + 0.3 < z < z1 - 1.2:
                 front = np.array([u[1], -u[0]])
                 q = np.array([e0, n0]) + u * x
@@ -489,7 +489,7 @@ def main():
     for x, y in todo:
         bs = [buildings[i] for i in np.flatnonzero((box[:, 0] < x + 1) & (box[:, 2] > x) & (box[:, 1] < y + 1) & (box[:, 3] > y))]          # each thing goes to the region in which it lies
         base = np.array([ground_level(b, walls.get(b["id"], []), terrain) for b in bs])
-        table = facade_table.table(bs, base, terrain).reshape(len(bs), -1)
+        table = facade_table.table(bs, base, terrain).reshape(len(bs), -1) if bs else []
         with np.load(P.PACK / "sky" / f"r_{x}_{y}.npz") as f:
             grid = f["sky"].reshape(256, 256)
         sky = lambda e, n: float(grid[min(max(int(((y + 1) * P.REGION - n) / 4), 0), 255), min(max(int((e - x * P.REGION) / 4), 0), 255)])

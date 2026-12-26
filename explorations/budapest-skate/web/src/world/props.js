@@ -17,6 +17,7 @@ const WIDTH = 1024, HEAD = 4;                                      // texture of
 const MOVE = 6;                                                    // metres that the camera moves before the lists are made anew
 const FARTHEST = 900;
 const SOLID = 60;                                                  // metres round the player in which things are solid
+const LAYER = 15;                                                  // metres above and below him
 const UNITS = { inst: 2, palette: 1 };
 
 const VS = (multi) => `${multi ? '#extension GL_ANGLE_multi_draw : require\n' : ''}${COMMON}${QUAT}
@@ -135,12 +136,13 @@ export class Props {
     gpu.stats.tris += rows.reduce((s, r) => s + r[0] * r[2] / 3, 0); gl.bindVertexArray(null);
   }
 
-  // Things near the player as triangles of the collision world, and the edges one can slide along; made anew every 20 m.
+  // Things near the player as triangles of the collision world, and the edges one can slide along; made anew every 20 m, or 5 m up or down.
   collide(g) {
     if (!g.solid) return;
-    const p = g.player?.pos ?? g.cam.pos; if (this.solid && Math.hypot(p[0] - this.solid[0], p[2] - this.solid[1]) < SOLID / 3 && this.solid[2] === this.regions.size) return;
-    this.solid = [p[0], p[2], this.regions.size]; const out = [], surf = [], edges = [];
+    const p = g.player?.pos ?? g.cam.pos, was = this.solid; if (was && Math.hypot(p[0] - was[0], p[2] - was[1]) < SOLID / 3 && was[2] === this.regions.size && Math.abs(p[1] - was[3]) < LAYER / 3) return;
+    this.solid = [p[0], p[2], this.regions.size, p[1]]; const out = [], surf = [], edges = [];
     this.around(p[0], p[2], SOLID, (c) => {
+      if (c.y > p[1] + LAYER || c.y + c.kind.size * c.scale < p[1] - LAYER) return;                             // on the street the things on the roofs do not count, and the other way round
       const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), at = (q) => [(q[0] * cy + q[2] * sy) * c.scale + c.x, q[1] * c.scale + c.y, (-q[0] * sy + q[2] * cy) * c.scale + c.z];
       for (const [a, b, kind] of c.kind.edges) edges.push({ a: at(a), b: at(b), kind });
       const s = c.kind.solid, e = c.kind.unit * c.scale; if (!s) return;

@@ -29,7 +29,7 @@ def pot(k, x, y, z, s=1.0):
     """Clay pot."""
     with k.use("clay"):
         if k.lod:
-            k.cylinder(0.115 * s, 0.30 * s, x, y, z, n=10)
+            k.box(0.2 * s, 0.2 * s, 0.31 * s, x, y, z)
         else:
             k.lathe([(0.13 * s, 0), (0.105 * s, 0.05 * s), (0.10 * s, 0.24 * s), (0.125 * s, 0.26 * s), (0.125 * s, 0.32 * s), (0.09 * s, 0.32 * s), (0.085 * s, 0.2 * s)], 12, x, y, z)
     if not k.lod:
@@ -41,7 +41,7 @@ def flue(k, x, y, z, h, r=0.07, hat=True):
     """Tube of stainless steel that lines an old flue, most with a hat against the rain."""
     with k.use("steel"):
         if k.lod:
-            k.cylinder(r * 1.15, h + (0.1 if hat else 0), x, y, z, n=8)
+            k.box(r * 1.8, r * 1.8, h + (0.12 if hat else 0), x, y, z)
             return
         k.lathe([(r * 1.35, 0), (r * 1.35, 0.03), (r, 0.05), (r, h - 0.03), (r * 1.08, h - 0.03), (r * 1.08, h), (r * 0.85, h), (r * 0.85, h - 0.12)], 10, x, y, z)
         if hat:
@@ -55,17 +55,17 @@ def flue(k, x, y, z, h, r=0.07, hat=True):
 
 def rod(k, x, y, z, h=1.5):
     """Lightning rod."""
-    if k.lod < 2:
+    if not k.lod:
         with k.use("iron"), k.nocollide():
-            k.beam((x, y, z), (x, y, z + h), 0.016 if not k.lod else 0.03)
+            k.beam((x, y, z), (x, y, z + h), 0.016)
 
 
 def patch(k, x0, x1, z0, z1, side, seed):
     """Place where the render has fallen off and the bricks show; side: y of the wall that it lies on."""
     if k.lod:
         return
-    n, out = 9, math.copysign(0.004, side)
-    r = [0.72 + 0.28 * math.sin(seed * 7.3 + i * 2.4) for i in range(n)]
+    n, out = 15, math.copysign(0.004, side)
+    r = [0.78 + 0.13 * math.sin(2 * t + seed) + 0.09 * math.sin(3 * t + 2.3 * seed) + 0.07 * math.sin(7 * t + 4.1 * seed) for t in (2 * math.pi * i / n for i in range(n))]
     q = [((x0 + x1) / 2 + math.cos(2 * math.pi * i / n) * r[i] * (x1 - x0) / 2, side + out, (z0 + z1) / 2 + math.sin(2 * math.pi * i / n) * r[i] * (z1 - z0) / 2) for i in range(n)]
     with k.use("brick"), k.nocollide():
         k.face(q if side < 0 else q[::-1], [(x, z) for x, _, z in (q if side < 0 else q[::-1])])
@@ -87,7 +87,7 @@ def shaft(k, w, d, h, wall, bury, foot=True, corbel=0, piers=0):
     slab = 0.085
     top = h - slab - (0.24 if piers else 0)                        # where the walls end
     with k.use(wall):
-        k.box(w, d, top + bury, z=-bury)
+        k.box(w, d, top + bury, z=-bury, top=bool(piers))
         if k.lod == 0:
             for i in range(corbel):
                 k.box(w + 0.05 * (i + 1), d + 0.05 * (i + 1), 0.078, z=top - 0.078 * (corbel - i), bottom=True)
@@ -95,8 +95,8 @@ def shaft(k, w, d, h, wall, bury, foot=True, corbel=0, piers=0):
             step = (w - 0.16) / piers
             with k.use("dark"):
                 k.box(w - 0.12, d - 0.16, 0.24, z=top, top=False)
-            for i in range(piers + 1):
-                k.box(0.16 if k.lod == 0 else 0.2, d, 0.24, x=-w / 2 + 0.08 + i * step, z=top, top=False)
+            for i in range(0, piers + 1, 1 if k.lod == 0 else 2):
+                k.box(0.16, d, 0.24, x=-w / 2 + 0.08 + i * step, z=top, top=False)
     with k.use("slab"):
         k.box(w + 2 * OVER + 0.04 * corbel, d + 2 * OVER + 0.04 * corbel, slab, z=h - slab, bottom=True)
         if k.lod == 0 and not piers:                               # a slope of mortar on the slab
@@ -115,6 +115,8 @@ def ledges(w, d, h, corbel=0):
     return {"edges": [[[-x, -y, h], [x, -y, h], "ledge"], [[x, y, h], [-x, y, h], "ledge"]]}
 
 
+# not solid: thin things, and what lies in the slope, because the collision world knows only copies that stand upright
+THROUGH = {"roof_flue", "roof_vent", "roof_window", "roof_hatch", "roof_ladder", "roof_aerial", "roof_dish", "roof_ac"}
 STACKS = {}                                                        # kind -> (w, d, h, corbel)
 
 
@@ -129,6 +131,7 @@ def named(f, name):
     """The kind under its name.  Every level of these models says itself what it leaves out, so the kit leaves out nothing."""
     def build(k):
         k.min = 0.0
+        k.collide = name not in THROUGH
         f(k)
     build.__name__ = name
     return build
@@ -282,6 +285,9 @@ def roof_window(k):
     with k.use("frame"):
         if k.lod == 2:
             k.box(w, l, 0.13, z=-0.05, top=False)
+        elif k.lod == 1:
+            k.box(w, l, 0.13, z=-0.05)
+            k.box(w + 0.24, l + 0.3, 0.065, 0, -0.03, -0.05)
         else:
             sheet(k, w + 0.24, l + 0.3, 0.015, -0.03)
             t = 0.075
@@ -289,11 +295,10 @@ def roof_window(k):
                 k.box(t, l, 0.14, x * (w - t) / 2, 0, -0.05)
             for y in (-1, 1):
                 k.box(w - 2 * t, t, 0.14, 0, y * (l - t) / 2, -0.05)
-            if not k.lod:
-                k.box(w + 0.03, 0.13, 0.12, 0, l / 2, 0)
+            k.box(w + 0.03, 0.13, 0.12, 0, l / 2, 0)
     with k.use("glass"):
-        q = (w - 0.13) / 2 if k.lod < 2 else w / 2, (l - 0.13) / 2 if k.lod < 2 else l / 2
-        k.mesh([(-q[0], -q[1], 0.065), (q[0], -q[1], 0.065), (q[0], q[1], 0.065), (-q[0], q[1], 0.065)], [[0, 1, 2], [0, 2, 3]], uv=[(-q[0], -q[1]), (q[0], -q[1]), (q[0], q[1]), (-q[0], q[1])], aux=0.0)
+        q, z = ((w - 0.13) / 2, (l - 0.13) / 2) if k.lod < 2 else (w / 2, l / 2), (0.065, 0.095, 0.08)[k.lod]
+        k.mesh([(-q[0], -q[1], z), (q[0], -q[1], z), (q[0], q[1], z), (-q[0], q[1], z)], [[0, 1, 2], [0, 2, 3]], uv=[(-q[0], -q[1]), (q[0], -q[1]), (q[0], q[1]), (-q[0], q[1])], aux=0.0)
 
 
 def roof_hatch(k):
@@ -306,19 +311,23 @@ def roof_hatch(k):
         with k.use("rust"):
             k.box(w, l, 0.17, z=-0.05)
         return
+    if k.lod == 1:
+        with k.use("zinc"):
+            k.box(w + 0.26, l + 0.3, 0.07, 0, -0.02, -0.05)
+        with k.use("rust"):
+            k.box(w + 0.05, l + 0.07, 0.15, 0, 0, -0.03)
+        return
     with k.use("zinc"):
         sheet(k, w + 0.26, l + 0.3, 0.012, -0.02)
         for x in (-1, 1):
             k.box(0.03, l, 0.15, x * w / 2, 0, -0.05)
         for y in (-1, 1):
             k.box(w, 0.03, 0.15, 0, y * l / 2, -0.05)
-    if not k.lod:
-        with k.use("dark"):
-            k.box(w - 0.04, l - 0.04, 0.02, z=0.03)
-    with k.use("rust"), k.at(0, l / 2 + 0.02, 0.105, pitch=-9 if not k.lod else 0):
+    with k.use("dark"):
+        k.box(w - 0.04, l - 0.04, 0.02, z=0.03)
+    with k.use("rust"), k.at(0, l / 2 + 0.02, 0.105, pitch=-9):
         k.box(w + 0.05, l + 0.07, 0.02, 0, -l / 2 - 0.02, 0, bottom=True)
-        if not k.lod:
-            k.box(w + 0.05, 0.015, 0.05, 0, -l - 0.05, -0.04, bottom=True)
+        k.box(w + 0.05, 0.015, 0.05, 0, -l - 0.05, -0.04, bottom=True)
 
 
 def roof_dormer(k):
@@ -336,7 +345,7 @@ def roof_dormer(k):
         for s in (-1, 1):
             q = [(s * (w + o), f, h - 0.08), (s * (w + o), back, h - 0.08), (0, back, top), (0, f, top)]
             k.face(q if s > 0 else q[::-1])
-            if k.lod < 2:
+            if not k.lod:
                 k.face([(x, y, z - e) for x, y, z in (q[::-1] if s > 0 else q)])
                 a, b = (s * (w + o), f, h - 0.08), (0, f, top)
                 q = [(a[0], f, a[2] - e), (b[0], f, b[2] - e), b, a]
@@ -346,7 +355,7 @@ def roof_dormer(k):
     with k.use("face"):
         k.face([(-w, 0, -0.7), (w, 0, -0.7), (w, 0, h), (0, 0, top - 0.03), (-w, 0, h)])
     a, b, z0, z1 = 0.48, 0.0, 0.22, 1.42
-    if k.lod < 2:
+    if not k.lod:
         with k.use("frame"):
             for s in (-1, 1):
                 k.box(0.08, 0.09, z1 - z0 + 0.1, s * (a + 0.02), -0.02, z0 - 0.05)
@@ -363,12 +372,12 @@ def roof_dormer(k):
 def yagi(k, z, length, n, way=0, first=0.75):
     """Television aerial: a boom with bars across it, looks to -y; way: turns it."""
     with k.at(0, 0, z, yaw=way):
-        k.beam((0, 0.3, 0), (0, -length, 0), 0.022)
+        k.beam((0, 0.3, 0), (0, -length, 0), 0.022, caps=not k.lod)
         for i in range(n):
             t = i / (n - 1)
             half = (first * (1 - t) + 0.25 * t) / 2
             y = 0.25 - (length + 0.2) * t
-            k.beam((-half, y, 0.012), (half, y, 0.012), 0.013 if not k.lod else 0.02)
+            k.beam((-half, y, 0.012), (half, y, 0.012), 0.013 if not k.lod else 0.02, caps=not k.lod)
 
 
 def roof_aerial(k):
@@ -378,13 +387,13 @@ def roof_aerial(k):
     h = 3.1
     with k.nocollide():
         with k.use("iron"):
-            k.beam((0, 0, -0.4), (0, 0, h), 0.045 if k.lod else 0.04)
+            k.beam((0, 0, -0.4), (0, 0, h), 0.045 if k.lod else 0.04, caps=not k.lod)
         with k.use("steel"):
             if k.lod == 2:
-                k.box(0.05, 1.3, 0.04, 0, -0.4, h - 0.15)
-                k.box(0.8, 0.05, 0.04, 0, 0.1, h - 0.15)
+                k.beam((0, 0.2, h - 0.12), (0, -1.1, h - 0.12), 0.05, caps=False)
+                k.beam((-0.35, 0.1, h - 0.12), (0.35, 0.1, h - 0.12), 0.05, caps=False)
                 return
-            yagi(k, h - 0.12, 1.25, 11 if not k.lod else 5)
+            yagi(k, h - 0.12, 1.25, 11 if not k.lod else 4)
             yagi(k, h - 0.75, 0.75, 5 if not k.lod else 3, 25, 1.35)
             if not k.lod:
                 k.box(0.10, 0.06, 0.14, 0, 0.05, h - 1.2, bottom=True)
@@ -404,10 +413,9 @@ def roof_dish(k):
                 pr = [(0, 0), (0.45 * r, 0.025), (0.8 * r, 0.075), (r, 0.12)]
                 with k.use("dish"):
                     if k.lod == 2:
-                        k.lathe([(0, 0.06), (r, 0.06)], 16)
-                        k.lathe([(r, 0.06), (0, 0.05)], 16)
+                        k.lathe([(0, 0.05), (r, 0.10), (0, 0.06)], 17)
                     else:
-                        k.lathe(pr + [(r, 0.135)] + [(a, b + 0.012) for a, b in pr[2::-1]], 20 if not k.lod else 14)
+                        k.lathe(pr + [(r, 0.135)] + [(a, b + 0.012) for a, b in pr[2::-1]] if not k.lod else [(0, 0.0), (0.7 * r, 0.05), (r, 0.12), (0, 0.02)], 20 if not k.lod else 15)
             if k.lod < 2:
                 with k.use("iron"):
                     k.beam((0, -0.06, -r * 0.95), (0, -0.52, -0.12), 0.022)
@@ -433,11 +441,11 @@ def roof_walkway(k):
     with k.use("iron"), k.nocollide():
         for x in (-0.95, 0.95):
             r = 0.028 if not k.lod else 0.04
-            k.beam((x, y, -0.6), (x, y, rail), r)
-            k.beam((x, w / 2, -0.35), (x, w / 2, DECK - 0.05), r)
+            k.beam((x, y, -0.6), (x, y, rail), r, caps=False)
+            k.beam((x, w / 2, -0.35), (x, w / 2, DECK - 0.05), r, caps=False)
             if not k.lod:
                 k.beam((x, y, DECK - 0.06), (x, w / 2, DECK - 0.06), 0.03)
-        k.beam((-WALK / 2, y, rail), (WALK / 2, y, rail), 0.032 if not k.lod else 0.042)
+        k.beam((-WALK / 2, y, rail), (WALK / 2, y, rail), 0.032 if not k.lod else 0.042, caps=not k.lod)
 
 
 def roof_ladder(k):

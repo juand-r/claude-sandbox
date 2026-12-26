@@ -28,6 +28,7 @@ DATA_DIR=<folder> node tools/shot.mjs out.png --at 873.3,+1.7,-122 --look 262,-6
 |---|---|---|---|
 | `marks` | pack_marks.py | world/marks.js | flat things on the ground, drawn from above into textures round the camera: markings, flush rails, lids, patches |
 | `props` | pack_props.py | world/props.js | copies of models: lamps, signs, benches, kiosks, parked cars |
+| `attic` | pack_attic.py | world/props.js | copies of the kinds `roof_...` on the roofs and back walls: chimney stacks, walkways, roof windows, dormers, aerials, vents, lift houses, air conditioners |
 | `lines` | pack_lines.py | world/lines.js | fences, railings, walls, steps, hedges, open rails: meshes made along lines |
 | `wires` | pack_wires.py | world/wires.js | overhead wires of trams, trolleybuses and railways, wires with lamps |
 | `names` | pack_names.py | world/names.js | shop signs, street name plates, house numbers |
