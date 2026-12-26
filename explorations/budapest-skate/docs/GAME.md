@@ -272,7 +272,7 @@ lie in a bench, a bus stop or a parked car: two small ones are left (ii2 first h
 Seconds of the robot / par time on that city, all 40 won. The seconds of tasks that failed first include the lost tries. The robot tries no short cuts and rides slowly round corners, so a player who knows his way is
 faster; it makes its combos at once, so in tasks of tricks (vi1, iii2, x2) a beginner is slower:
 
-v1 12/60, v2 107/131, v3 129/125, i1 129/100, i2 86/84, i3 99/66, ii1 127/120, ii2 78/75, ii3 62/62, iii1 67/62, iii2 22/70, iii3 71/87, vi1 17/53, vi2 121/168, vi3 82/50, vii1 140/114, vii2 43/64, vii3 85/109, viii1 78/59, viii2 99/60, viii3 62/87, ix1 98/107, ix2 239/94, ix3 104/87, x1 120/123, x2 37/58, x3 55/87, xi1 80/56, xi2 148/117, xi3 73/78, xii1 159/154, xii2 289/232, xii3 61/60, xiii1 118/144, xiii2 58/67, xiii3 68/87, xiv1 79/59, xiv2 89/70, xiv3 75/95, last 98/80
+v1 12/60, v2 107/131, v3 129/125, i1 129/100, i2 88/84, i3 99/66, ii1 127/120, ii2 77/75, ii3 58/62, iii1 67/62, iii2 22/70, iii3 71/87, vi1 17/53, vi2 121/168, vi3 82/50, vii1 140/114, vii2 45/64, vii3 85/109, viii1 78/59, viii2 99/60, viii3 62/87, ix1 98/107, ix2 104/94, ix3 104/87, x1 118/123, x2 37/58, x3 55/87, xi1 80/56, xi2 148/117, xi3 75/78, xii1 159/154, xii2 290/232, xii3 61/60, xiii1 118/144, xiii2 61/67, xiii3 68/87, xiv1 79/59, xiv2 89/70, xiv3 75/95, last 98/80
 
 iii3, viii3, x3 and xiii3 were won against the real enemy. Two tasks failed once before they were won (i3 against the Sikló, viii2).
 

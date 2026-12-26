@@ -24,6 +24,7 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 
 const TRAIL = 45;                                                  // metres that the robot looks ahead along the strokes of a race
+const FAR = 40;                                                    // metres from the next white piece of a street from which he makes no tricks on the way
 const LONGEST = 420, VERBOSE = !!process.env.VERBOSE;             // seconds until a task is given up
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), off = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
 globalThis.fetch = async (u) => new Response(JSON.stringify(gameData(u.match(/game\/(\w+)\.json/)[1])));
@@ -96,7 +97,7 @@ function robot(g) {
     if (d.kind === 'collect') to = st.marks.find((k) => k.on)?.pos ?? to;          // in their order along the way, not always the nearest: that one may lie behind a house
     if (d.kind === 'race' && st.path) { const [, s] = st.path.near(p.pos[0], p.pos[2]); if (s + TRAIL < st.path.length) to = st.path.at(s + TRAIL, []); }          // along the strokes on the street
     if (d.kind === 'tricks') { tricks = off(p.pos, st.area) < st.area[3] * 0.85; if (tricks) to = roam(g, st.area); const c = g.score.combo; if (c && (d.want.moves && new Set(c.moves).size >= st.total || d.want.points && c.points >= st.total)) tricks = false; }          // enough: land and roll
-    if (d.kind === 'paint' || d.combo) tricks = true;
+    if (d.kind === 'paint' || d.combo) tricks = d.kind !== 'paint' || off(p.pos, to) < FAR;            // far from the white street he goes back first: who jumps all the time never finds the way out of a side street
     if (d.kind === 'enemy') {                                       // past it with a trick, four metres beside it, and back again
       const q = st.target, r = off(p.pos, q), a = Math.atan2(q[0] - p.pos[0], p.pos[2] - q[2]), h = p.heading; tricks = r < 26;
       to = r > 14 || Math.cos(a - h) > 0 ? [q[0] + Math.cos(a) * 4, q[1], q[2] + Math.sin(a) * 4] : [p.pos[0] + Math.sin(h) * 15, p.pos[1], p.pos[2] - Math.cos(h) * 15];
