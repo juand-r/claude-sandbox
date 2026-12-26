@@ -12,8 +12,8 @@ const DEAD = [0.14, 0.085, 0.042];                                  // leaves th
 const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 const green = (hex) => linear(hex).map((v, i) => v * OLIVE[i]);
 // How far leaves go towards the colour of buds in April.  With all of it crowns were twice as bright as in summer; on photographs of April and May they are as bright as in June to September.
-const FRESH = 0.45;
-// Shapes whose height is not much worse than that of the best one take part in the lot (difference of the logarithms: 0.3 = a third); a slim shape does not stand for a crown this many times wider.
+const FRESH = 0.22;
+// Shapes that differ from the height of the tree by less than this take part in the lot (difference of the logarithms: 0.3 = a third), or else the nearest one alone; a slim shape does not stand for a crown this many times wider.
 const ALIKE = 0.3, SLIM = 2;
 // Width of a crown against that of its shape.  The map of crowns was made from satellite pictures: it is blurred by half a metre and more, and joins small neighbours.  Half of the small trees
 // were wider than high there and became flat balls; on photographs crowns are about as wide as they are high.  So more than the usual width counts only by its root, and up to a fifth;
@@ -91,7 +91,7 @@ export class TreeModels {
   // Which set stands for a tree of this species, height and crown, and how wide it is drawn.  lot: random whole number of the tree; it decides between shapes that fit about equally well.
   choose(code, height, radius, lot) {
     const l = this.looks[code]; if (!l) throw new Error('Trees: no look for species ' + code);
-    const off = (o) => Math.abs(Math.log(height / o.height)), best = Math.min(...l.options.map(off)), fit = l.options.filter((o) => off(o) <= best + ALIKE), slim = fit.filter((o) => radius / height < SLIM * o.radius / o.height), list = slim.length ? slim : fit;
+    const off = (o) => Math.abs(Math.log(height / o.height)), best = Math.min(...l.options.map(off)), fit = l.options.filter((o) => off(o) <= Math.max(best, ALIKE)), slim = fit.filter((o) => radius / height < SLIM * o.radius / o.height), list = slim.length ? slim : fit;
     const o = list[lot % list.length], k = height / o.height * o.radius; return { set: o.set, radius: k * (code >= HEDGE ? clamp(radius / k, 0.62, 1.5) : crownWidth(radius / k)) };
   }
 

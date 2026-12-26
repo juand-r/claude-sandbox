@@ -79,7 +79,10 @@ ${reflect ? KEPT + REFLECT : ''}
 // Crowns across a pond (40 to 150 m) were still a third too light and flat, without the dark between the boughs: so it begins at 30 m, and the light of the sky gets less far into a crown too.
 #define LEAF_GLOSS 0.3
 #define MATT 0.97                                                 // ground as rough as this is grass or fallen leaves: the same holds for it, else the blue of the sky lies on lawns at dusk
-#define LEAF_SHADE 0.5
+// In the hollows between the masses of leaves (little open sky: s.ao) twigs that no shadow map shows take most of the sunlight; without this near crowns were flat and as bright as lawns.
+// On five photographs of single street trees the light tenth of a crown is 4 to 9 times as bright as the dark tenth (on the screen), here it was 2 to 3 times.
+#define LEAF_HOLLOW vec3(0.18, 0.62, 0.30)                         // openness at which a leaf gets the least sun, and all of it; the least share
+#define LEAF_SHADE 0.62
 #define LEAF_SKY 0.7
 #define LEAF_FAR vec2(30.0, 200.0)
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
@@ -126,7 +129,8 @@ void main() {
   vec3 sun = beam * sh * misty, c;
   if (s.model == MODEL_FOLIAGE) {                                  // leaves let light through
     float wrap = saturate(nl * 0.6 + 0.4), back = pow(saturate(dot(-v, l)), 4.0);
-    c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35)) * mix(1.0, LEAF_SHADE, smoothstep(LEAF_FAR.x, LEAF_FAR.y, dist));
+    float open = mix(LEAF_HOLLOW.z, 1.0, smoothstep(LEAF_HOLLOW.x, LEAF_HOLLOW.y, s.ao));
+    c = diff * sun * open * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35)) * mix(1.0, LEAF_SHADE, smoothstep(LEAF_FAR.x, LEAF_FAR.y, dist));
   } else c = diff * sun * saturate(nl);
   // light of the sky, less in narrow streets; what the sunlit street throws back
   vec3 mist = uSunCol.rgb * uFog2.w * max(l.y, 0.0) * (1.0 - misty), down = beam * max(l.y, 0.0) * misty + mist * 0.6;                   // down: of the sun, on level ground
