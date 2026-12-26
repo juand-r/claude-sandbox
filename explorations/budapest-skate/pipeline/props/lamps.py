@@ -1,4 +1,4 @@
-"""Street lamps of Budapest, 13 kinds (descriptions and sizes: prop_kinds.py).
+"""Street lamps of Budapest, 14 kinds (descriptions and sizes: prop_kinds.py).
 
     python props/lamps.py                 exports all
     python props/lamps.py lamp_pole ...   exports some
@@ -403,6 +403,36 @@ def lamp_mast(k):
             led_head(k, "head", "glass")
 
 
+def lamp_mast_ornate(k):
+    """Tall iron mast of squares of the inner city: foot and lower shaft of a candelabra, a slim shaft with rings, and a crook with scrolls from which one lamp with a hat hangs."""
+    k.material("iron", **IRON)
+    k.material("pale", "#d8d8d0", rough=0.5)
+    k.material("glass", "#dcd8c8", rough=0.25, kind="light", tint=True, lit=2.4)
+    h, arm = 9.0, 1.6                                              # the light: height, distance from the mast
+    hat_lamp(k, h, 1.25, 0, -arm)
+    if k.lod == 2:
+        with k.use("iron"):
+            frustum4(k, 0.42, 0.26, 0, 1.5, 3, 90), frustum4(k, 0.18, 0.12, 1.5, h + 0.4, 3, 90)
+            stick(k, (0, 0, h + 0.35), (0, -arm * 0.5, h + 0.95), 0.10), stick(k, (0, -arm * 0.5, h + 0.95), (0, -arm, h + 0.50), 0.10)
+        return
+    with k.use("iron"):
+        pedestal(k, 1.15, 1.30)
+        turned(k, [(0.098, 1.32), (0.140, 1.41), (0.146, 1.49), (0.112, 1.60), (0.088, 1.68)] if not k.lod else [(0.098, 1.32), (0.145, 1.46), (0.086, 1.70)], 8, lobes=8, depth=0.13)
+        turned(k, [(0.084, 1.67), (0.076, 3.00)], 8, lobes=8, depth=0.17)
+        for z, r in ((3.0, 0.076), (5.6, 0.062), (8.0, 0.050)):    # rings where the parts of the shaft meet
+            k.lathe([(r, z - 0.03), (r * 1.45, z), (r * 1.5, z + 0.05), (r, z + 0.10)] if not k.lod else [(r, z - 0.03), (r * 1.5, z + 0.03), (r, z + 0.10)], 12)
+        k.lathe([(0.066, 3.08), (0.060, 5.58)], 10), k.lathe([(0.056, 5.68), (0.048, 7.98)], 10), k.lathe([(0.045, 8.08), (0.040, h + 0.42)], 8)
+        leaves(k, 8, 0.098, 1.32, 0.18, 0.055, 0.08)
+        with k.nocollide():
+            crook = curve([(0, h + 0.40), (0.06, h + 0.72), (0.34, h + 0.98), (0.80, h + 1.02), (1.28, h + 0.90), (arm - 0.02, h + 0.68), (arm, h + 0.50)], 4)
+            bar(k, side(crook), np.linspace(0.036, 0.024, len(crook)) if not k.lod else 0.030, 6)
+            bar(k, side(spiral(0.26, h + 0.60, 0.22, 0.05, 170, -330, 14)), 0.016, 4)
+            if not k.lod:
+                bar(k, side(spiral(0.72, h + 0.84, 0.15, 0.03, 100, 560, 14)), 0.013, 3)
+                bar(k, side(curve([(0.05, h - 0.25), (0.20, h + 0.05), (0.42, h + 0.42)], 4)), 0.015, 4)
+                k.lathe([(0.040, h + 0.40), (0.062, h + 0.44), (0.062, h + 0.48), (0.03, h + 0.55), (0.036, h + 0.62), (0, h + 0.78)], 10)
+
+
 def frustum_arm(k, z, arm, w, start=0.0):
     """Arm and head of a lamp from afar: one bar of three sides from the mast to the head."""
     a, b = np.array([0, -start, z - 0.06]), np.array([0, -arm - 0.36, z + 0.04])
@@ -648,7 +678,7 @@ def lamp_low(k):
         k.lathe([(0.062, 0.655), (0.062, 0.805)], 12)
 
 
-KINDS = [lamp_mast, lamp_mast_old, lamp_double, lamp_high, lamp_pole, lamp_park, lamp_park_globe, lamp_candelabra, lamp_candelabra_large, lamp_wire, lamp_wall_lantern, lamp_wall, lamp_low]
+KINDS = [lamp_mast, lamp_mast_ornate, lamp_mast_old, lamp_double, lamp_high, lamp_pole, lamp_park, lamp_park_globe, lamp_candelabra, lamp_candelabra_large, lamp_wire, lamp_wall_lantern, lamp_wall, lamp_low]
 
 
 def main(kinds, infos=None, refine=True):

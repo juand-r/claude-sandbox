@@ -143,6 +143,7 @@ void main() {
   s.normal = N; s.sky = vLight.x;
   if (m.pattern == 12) {                                           // lattice: holes between bars, seen from far away as a veil
     vec2 f = abs(fract(vUv / m.size) - 0.5) * m.size; float w = m.line * 0.5, solid = min(f.x, f.y) < w ? 1.0 : 0.0, share = saturate(m.line / m.size.x + m.line / m.size.y);
+    if (m.kind == 2) share = mix(share, 1.0, pow(1.0 - abs(dot(N, normalize(vRel))), 5.0));             // a clear pane: the flatter one looks at it, the more it mirrors
     if (mix(solid, step(ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), share), saturate(px / m.size.x * 2.0)) < 0.5) discard;
   }
   if (m.kind == 1) applyWindow(s, m, vUv, WINDOW_ID, px, vRel);

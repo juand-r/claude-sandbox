@@ -1418,7 +1418,7 @@ def phone_box(k):
     """Glass telephone box: dark red steel frame, pale roof slab."""
     k.material("frame", "#6f3336", rough=0.5, vary=0.08)
     k.material("roof", "#c9cac5", rough=0.6, vary=0.1)
-    k.material("glass", "#aeb8b6", rough=0.3, pattern="lattice", size=(0.9, 0.9), line=0.0015)      # panes that one looks through: the game has no clear glass, so nearly nothing of them is drawn
+    k.material("glass", "#8fa3a4", rough=0.06, kind="glass", pattern="lattice", size=(0.0015, 0.0015), line=0.00013)      # clear panes as in the shelters of stops (stops.py): a sixth of the pixels mirrors, one looks through the others
     k.material("set", "#3a4552", rough=0.5)
     k.material("dark", "#1a1c1e", rough=0.6)
     w, h = 0.92, 2.28
@@ -1433,6 +1433,8 @@ def phone_box(k):
         if k.lod == 2:
             with k.use("roof"):
                 k.box(w - 0.12, 0.02, 0.86, 0, w / 2 - 0.045, 1.13, bottom=True)
+            with k.use("glass"):
+                k.box(w - 0.08, w - 0.08, h - 0.30, 0, 0, 0.12)
             return
         with k.use("glass"):
             for a in (0, 90, 180, 270):
