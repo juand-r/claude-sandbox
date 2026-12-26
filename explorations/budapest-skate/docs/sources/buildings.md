@@ -66,6 +66,8 @@ Each step is a script `pipeline/buildings_<name>.py`.
 8. `height` gives the final height. It trusts, in this order: a height in OpenStreetMap, storeys in OpenStreetMap, the laser, the storeys of a
    twin, the estimate. The storeys count with the usual storey height of the style. The laser corrects them if it is near. Estimated heights
    of houses that share a wall are pulled together, as in a real street.
+   A height tag should mean the ridge but often means the eave. Where the storeys are known, the reading that comes nearer to them counts;
+   before, such houses were pressed to 2.5 m a storey (Oktogon 1 to 4 had eaves of 13 m, now 19 m). The rule changes 125 houses of the core.
 9. `roof` chooses shape, pitch, material and colour of the roof. Tags decide. Without a tag the shape is drawn by lot. The chances are those that
    tagged houses of the same style in Budapest have. Domes and onions come only from tags.
 10. `landmarks` writes the key of the landmark on its buildings. The key is only information.

@@ -78,13 +78,20 @@ def same_in_group(group, value, given, spread):
     return out[group]
 
 
-def from_tag(own, roof_h, levels, whole):
-    """Eave and height of the roof from the height tag, which should mean the ridge but often means the eave. None without a usable tag."""
+def from_tag(own, roof_h, levels, whole, nominal):
+    """Eave and height of the roof from the height tag, which should mean the ridge but often means the eave. None without a usable tag.
+
+    nominal: eave that the storeys give in this style, 0 where they say little (one storey, halls). With it the tag means whatever comes
+    nearer to the storeys. Checked with the laser on the 13 houses that this rule changes and the laser has seen: mean error 4.3 m before, 2.0 m now.
+    """
     top = buildings_geom.metres(own, "height")
     if top is None or not LOWEST <= top < 250 or whole and levels >= 2 and top < NO_STOREY * levels:
         return None
     if "roof:height" in own:
         return max(top - roof_h, 0.35 * top), roof_h
+    if nominal:
+        off = lambda eave: abs(np.log(max(eave, LOWEST) / nominal))
+        return (top if off(top) < off(top - roof_h) else top - roof_h), roof_h
     need = LOW_STOREY * levels + 0.3 if np.isfinite(levels) else 0.55 * top
     if top - roof_h >= need:
         return top - roof_h, roof_h
@@ -155,9 +162,10 @@ def final(pieces, s, guess, laser, look, shape, roof_h, dice, weight=NEIGHBOUR_W
     source[shed & ~seen] = "model"
 
     min_h = np.zeros(n)
+    by_storeys = np.where((lev >= 2) & ~hall, nominal(lev), 0.0)
     for k, p in enumerate(pieces):
         own, kind = p["own"], p["tags"].get("building:part") or p["tags"].get("building")
-        tag = from_tag(own, roof_h[k], lev[k], p["piece"] != "part") if "_doubt" not in own or lent[k] else None
+        tag = from_tag(own, roof_h[k], lev[k], p["piece"] != "part", by_storeys[k]) if "_doubt" not in own or lent[k] else None
         if tag:
             (eave[k], roof_h[k]), source[k] = tag, "osm_height"
             eave[k] = max(eave[k], LOWEST)
