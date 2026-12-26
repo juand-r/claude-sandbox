@@ -12,6 +12,8 @@ export const FLAG = { narrow: 1, round: 2, deck: 4, lightsStart: 8, lightsEnd: 1
 export const TURN = { right: -1, straight: 0, left: 1, back: 2 };
 export const CELL = 256;                                           // metres of a square of the index of blocks
 const KEPT = 5000;                                                 // lanes in memory
+const PLACE = 8;                                                   // metres of a lane that a standing car takes
+export const full = (lane) => lane.cars * PLACE > lane.len;        // drivers turn off before a street with no room
 const SIDE = 0.55, CURVE = 2.4;                                    // radians from which a way on is a turn; sideways acceleration in curves, m/s2
 
 // Traffic lights: every junction has two phases in a common cycle, shifted from junction to junction.  The shader below must agree with lightAt().
@@ -143,8 +145,8 @@ export class Net {
   }
 
   next(p, random) {                                                // -> the curve (its .to is the lane behind the junction), or null where the street ends
-    const list = this.ways(p); if (!list.length) return null;
-    let sum = 0; for (const w of list) sum += w.weight; let r = random() * sum, w = list[0]; for (w of list) { r -= w.weight; if (r <= 0) break; }
+    const list = this.ways(p); if (!list.length) return null; const weight = (w) => (w.path && full(w.path.to) ? w.weight * 0.02 : w.weight);
+    let sum = 0; for (const w of list) sum += weight(w); let r = random() * sum, w = list[0]; for (w of list) { r -= weight(w); if (r <= 0) break; }
     if (!w.path || this.paths.get(w.path.to.key) !== w.path.to) { const q = this.lane(...w.lane); w.path = this.curve(p, q); }
     return w.path;
   }

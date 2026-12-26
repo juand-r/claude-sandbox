@@ -4,7 +4,7 @@
 //   const car = sim.spawn(kind, lane, s, v);      s: metres of the front bumper along the lane; null when there is no room
 //   sim.step(dt, time);                           moves all; every car thinks about eight times a second, those near the player more often
 //   sim.others = [{x, y, z, vx, vz, r, id, person}]         round things that they must not touch: the player, trams and buses in pieces
-import { lightAt, TURN } from './traffic_net.js';
+import { lightAt, TURN, full } from './traffic_net.js';
 import { clamp } from '../core/math.js';
 
 const THINK = 0.13;                                                // seconds between two thoughts of a car
@@ -93,7 +93,7 @@ export class Sim {
     if (!p.turn) {
       const D = p.len - c.s, hold = this.lights(c, p, 0, keep, look); if (t) { if (D < look) { slow(D, t.limit * c.temper); this.lights(c, t.to, D + t.len, keep, look); } } else { keep(D); if (D < 4 && v < 0.2) c.lost = true; }
       for (const z of p.zebras) { const d = z - c.s; if (d > 1 && d < look + 6 && this.walker(p, z)) keep(d - 3, 0, 0.8); }
-      if (t && D < Math.max(24, look) && !hold && this.mustWait(c, p, t, D)) { keep(Math.max(D - 0.3, 0.05), 0, 0.6); blocker = this.who; if (D < 8 && v < 0.5) c.wait += THINK; } else if (c.wait > 0 && D > 10) c.wait = 0;
+      if (t && D < Math.max(24, look) && !hold && this.mustWait(c, p, t, D)) { keep(Math.max(D - 0.3, 0.05), 0, 0.6); blocker = this.who; if (D < 8 && v < 0.5) { c.wait += THINK; if (c.wait > PATIENCE && full(t.to)) this.turnOff(c, p); } } else if (c.wait > 0 && D > 10) c.wait = 0;
     } else { c.wait = 0; if (p.to.stops.length) this.lights(c, p.to, p.len - c.s, keep, look); if (p.to.limit * c.temper < v) slow(p.len - c.s, p.to.limit * c.temper); }
     // cars before me
     const w1 = c.K.width / 2 + 0.12;
@@ -113,6 +113,9 @@ export class Sim {
     if (c.still > 6 && blocker > 0 && !(c.push > this.time) && this.circle(c)) c.push = this.time + 4;                          // everybody waits for the next one: one of them squeezes through
     c.blocker = blocker; c.want = clamp(a, -HARD, PULL);
   }
+
+  // The street ahead stays full: he takes another one, if there is one with room.
+  turnOff(c, p) { const other = this.net.next(p, this.random); if (other === c.next || full(other.to)) return; this.release(c); c.next = other; other.cars++; other.to.cars++; c.wait = 0; }
 
   // Does the chain of those who wait for each other come back to me?  Only the one with the lowest number says yes.
   circle(c) { let o = c; for (let k = 0; k < 14; k++) { const id = o.blocker; o = id > 0 ? this.cars.find((q) => q.id === id) : null; if (!o || o.id < c.id || o.still < 3) return false; if (o === c) return true; } return false; }
