@@ -1,0 +1,103 @@
+// Shapes, pictures and colours of the trees: loads the files of pipeline/trees/build.py and keeps the row of colours of every species up to date.
+import { DATA } from './city.js';
+import { seasonAt } from '../core/season.js';
+import { smooth, lerp } from '../core/math.js';
+import { MESH_ATTRIBS as A } from './tree_shaders.js';
+import { STRIDE } from './tree_unpack.js';
+
+const LOOK_TEXELS = 6, RGTC2 = 0x8DBD;
+const DEAD = [0.14, 0.085, 0.042];                                  // leaves that stay on the twigs in winter
+const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
+
+export class TreeModels {
+  constructor(g) { this.g = g; this.layersLeft = Infinity; }
+
+  async load(maxInstances) {
+    const { gpu } = this.g, gl = gpu.gl, r = await fetch(DATA + 'trees/trees.json'); if (!r.ok) throw new Error('data/trees/trees.json: ' + r.status);
+    const info = this.info = await r.json(), packed = !!gpu.ext.rgtc, drop = packed ? 0 : 1, side = info.layerSize >> drop, n = info.layers.length;
+    this.instances = gpu.buffer(maxInstances * 48, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
+    const tex = (s) => gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: packed ? RGTC2 : gl.RG8, bytes: packed ? 1 : 2, w: s, h: s, d: n, levels: Math.log2(s) - 1, filter: gl.LINEAR_MIPMAP_LINEAR, wrap: gl.REPEAT, aniso: 2 });
+    this.twig = tex(side); this.twigN = tex(side / 2); this.layersLeft = n;
+    const worker = new Worker(new URL('./tree_worker.js', import.meta.url), { type: 'module' });
+    await new Promise((done, fail) => {
+      worker.onerror = (e) => fail(new Error('Tree worker: ' + e.message));
+      worker.onmessage = ({ data: d }) => {
+        if (d.error) fail(new Error('Tree worker: ' + d.error));
+        else if (d.models) this.meshes(d.models);
+        else { this.layer(this.twig, d.layer, d.look, packed); this.layer(this.twigN, d.layer, d.nor, packed); if (!--this.layersLeft) { worker.terminate(); done(); } }
+      };
+      worker.postMessage({ base: new URL(DATA + 'trees/', document.baseURI).href, layers: n, size: info.layerSize, packed, drop, models: info.models });
+    });
+    this.looks = [];                                               // by species code
+    for (const l of info.looks) this.looks[l.code] = { ...l, summer: linear(l.summer), autumn: linear(l.autumn), autumn2: linear(l.autumn2), spring: linear(l.spring), wood: l.wood.map(linear) };
+    this.colours = new Float32Array(this.looks.length * LOOK_TEXELS * 4);
+    this.lookTex = gpu.texture({ format: gl.RGBA32F, w: LOOK_TEXELS, h: this.looks.length, filter: gl.NEAREST });
+    this.makeSets(gl, gpu);
+  }
+
+  layer(tex, layer, levels, packed) {
+    const { gl } = this.g.gpu; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex.t);
+    levels.forEach((b, i) => {
+      const s = tex.w >> i;
+      if (packed) gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, s, s, 1, RGTC2, b); else gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, s, s, 1, gl.RG, gl.UNSIGNED_BYTE, b);
+    });
+  }
+
+  meshes(models) {
+    const { gpu } = this.g, { gl } = gpu, U8 = gl.UNSIGNED_BYTE;
+    this.models = models.map((levels, i) => ({
+      ...this.info.models[i], ...levels[1].size,
+      lod: levels.map(({ vb, ib }) => {
+        const v = gpu.buffer(vb), x = gpu.buffer(ib, gl.ELEMENT_ARRAY_BUFFER);
+        return {
+          count: ib.length,
+          vao: gpu.vao([{ loc: A.aPos, size: 4, type: gl.UNSIGNED_SHORT, normalized: true, stride: STRIDE, buffer: v }, { loc: A.aDir, size: 4, type: U8, normalized: true, stride: STRIDE, offset: 8, buffer: v },
+            { loc: A.aInfo, size: 4, type: U8, normalized: true, stride: STRIDE, offset: 12, buffer: v }, { loc: A.aMore, size: 4, type: U8, integer: true, stride: STRIDE, offset: 16, buffer: v },
+            ...[A.iPos, A.iSize, A.iLook].map((loc, k) => ({ loc, size: 4, type: gl.FLOAT, stride: 48, offset: k * 16, divisor: 1, buffer: this.instances }))], x),
+        };
+      }),
+    }));
+  }
+
+  // A set is a shape as it is photographed for the distance: evergreen and leafy trees of one shape need pictures of their own.
+  makeSets(gl, gpu) {
+    this.sets = []; const by = new Map(), names = this.info.layers;
+    for (const l of this.looks) {
+      if (!l) continue;
+      l.options = l.shapes.map((model) => {
+        const key = model + (l.evergreen ? 'e' : ''), m = this.models[model];
+        if (!by.has(key)) { by.set(key, this.sets.length); this.sets.push({ model, evergreen: l.evergreen, look: l.code, own: false }); }
+        const id = by.get(key), s = this.sets[id];
+        if (!s.own && names[l.leaf] === 'leaf_' + m.kind) { s.look = l.code; s.own = true; }           // the species this shape was grown for
+        return { set: id, height: m.height, radius: m.radius };
+      });
+    }
+    const t = new Float32Array(this.sets.length * 4); this.sets.forEach((s, i) => { const m = this.models[s.model]; s.half = m.top / 2; s.wide = m.wide; t.set([s.half, s.wide, m.height, m.radius], i * 4); });
+    this.shapes = gpu.texture({ format: gl.RGBA32F, w: this.sets.length, h: 1, filter: gl.NEAREST }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.shapes.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.sets.length, 1, gl.RGBA, gl.FLOAT, t);
+  }
+
+  // Which set stands for a tree of this species and height, and how wide it may be drawn.
+  choose(code, height, radius) {
+    const l = this.looks[code]; if (!l) throw new Error('Trees: no look for species ' + code);
+    let best = l.options[0], d = 1e9; for (const o of l.options) { const e = Math.abs(Math.log(height / o.height)); if (e < d) { d = e; best = o; } }
+    const k = height / best.height * best.radius; return { set: best.set, radius: Math.min(k * 1.5, Math.max(k * 0.62, radius)) };
+  }
+
+  // Colours and leaves of one species on a day.
+  dress(l, day) {
+    const d = ((day - l.shift - 1) % 365 + 365) % 365 + 1, [leaves, autumn] = l.evergreen ? [1, 0] : seasonAt(d), late = d < 88 ? 1 : smooth(303, 336, d), brown = 0.25 + 0.65 * late, fresh = smooth(152, 112, d) * smooth(70, 95, d);
+    return { leaves: Math.max(leaves, l.keep), autumn: d < 88 ? 1 : autumn, leaf: mix(l.summer, l.spring, l.evergreen ? fresh * 0.5 : fresh), a: mix(l.autumn, DEAD, brown), b: mix(l.autumn2, DEAD, brown) };
+  }
+
+  update(day) {
+    if (day === this.day) return false;
+    this.day = day; const { gpu } = this.g, { gl } = gpu, C = this.colours;
+    this.looks.forEach((l, i) => {
+      const s = l.now = this.dress(l, day), o = i * LOOK_TEXELS * 4;
+      C.set([...s.leaf, s.leaves, ...s.a, s.autumn, ...s.b, l.under, ...l.wood[0], l.leaf, ...l.wood[1], l.bare, l.bark, 0, 0, 0], o);
+    });
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.lookTex.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, LOOK_TEXELS, this.looks.length, gl.RGBA, gl.FLOAT, C);
+    return true;
+  }
+}

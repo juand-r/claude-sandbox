@@ -3,6 +3,7 @@
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { WATER } from '../render/water.js';
 import { PLACE, SKYVIS } from './shaders.js';
+import { LAWN } from './grass_shaders.js';
 import { MARKS_GLSL } from './marks.js';
 
 const LOOKS = 64;                                                  // size of the uniform array
@@ -26,7 +27,7 @@ void main() {
 #endif
 }`;
 
-export const groundFs = (index, materials) => `${COMMON}${GBUFFER_OUT}${materials}
+export const groundFs = (index, materials) => `${COMMON}${GBUFFER_OUT}${materials}${LAWN}
 in vec3 vP; in vec3 vN; in float vUp; flat in float vLayer; flat in ivec4 vK;
 ${SKYVIS}${WATER}
 uniform vec2 uCentre;                                              // of the region, in the world
@@ -57,21 +58,21 @@ void main() {
   if (vK.y == 0) {
     int look = vK.w & 255; float angle = float(vK.w >> 8) * (PI / 256.0);
     if (look == L_WATER) { s.albedo = uLook[look].rgb; s.rough = 0.1; water(s, w, px); writeSurface(s); return; }
-    float slow = vnoise(w * 0.031), mid = vnoise(w * 0.21), quick = vnoise(w * 1.3); Skin a;
+    float slow = vnoise(w * 0.031), mid = vnoise(w * 0.21), quick = vnoise(w * 1.3); Skin a; bool green = look == L_GRASS || look == L_MEADOW || look == L_VERGE || look == L_SCRUB;
     if (look == L_YARD || look == L_GARDEN || look == L_CEMETERY) {   // grass with trodden and paved places
-      a = skin(L_GRASS, w, 0.0, dx, dy); float bare = smoothstep(0.58, 0.7, 0.55 * mid + 0.35 * vnoise(w * 0.09 + 31.0) + 0.1 * quick) * (look == L_GARDEN ? 0.5 : 1.0);
+      a = skin(L_GRASS, w, 0.0, dx, dy); a.colour *= lawn(uLook[L_GRASS].rgb, w).rgb / uLook[L_GRASS].rgb * mix(vec3(1.0), uLook[look].rgb / uLook[L_GRASS].rgb, 0.5);
+      float bare = trodden(w, mid, quick) * (look == L_GARDEN ? 0.5 : 1.0);
       if (bare > 0.0) a = blend(a, skin(slow > 0.5 ? L_DIRT : L_GRAVEL_FINE, w, 0.0, dx, dy), bare);
-      a.colour = mix(a.colour, a.colour * uLook[look].rgb / uLook[L_GRASS].rgb, 0.5);
     } else if (look == L_COURT) a = skin(slow < 0.45 ? L_CONCRETE : slow < 0.75 ? L_ASPHALT_WALK : L_KERAMIT, w, 0.0, dx, dy);
     else {
       a = skin(look, w, angle, dx, dy);
       if (look == L_ASPHALT) {                                      // repaired stretches and old, bleached ones
         float old = smoothstep(0.52, 0.6, slow + 0.12 * (mid - 0.5)); if (old > 0.0) { Material m = material(MAT_ASPHALT_PATCHED, w, dx, dy); a = blend(a, Skin(uLook[look].rgb * 1.12 * m.colour, m.rough, vec2(m.slope.x, -m.slope.y), m.height), old); }
       }
-      if (look == L_GRASS || look == L_MEADOW || look == L_VERGE || look == L_SCRUB) a.colour *= mix(vec3(1.0), vec3(1.5, 1.12, 0.9), uSeason.z * 0.7 * smoothstep(0.3, 0.8, slow)) * mix(vec3(1.0), vec3(1.25, 1.1, 0.8), 0.6 * smoothstep(0.55, 0.8, mid));
+      if (green) a.colour *= lawn(uLook[look].rgb, w).rgb / uLook[look].rgb;    // season and patches, the same as for the blades (grass.js)
       if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.55 * smoothstep(0.45, 0.65, mid) * uSeason.x);
     }
-    a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);        // stains and wear
+    if (!green) a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);   // stains and wear
     s.albedo = a.colour; s.rough = a.rough; marks(s, a.slope, w, dx, dy, px, vK.z, a.height, 0.6 * mid + 0.4 * slow); vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));
     if (uWeather.y > 0.0) s.bare = trodden(k, w, mid);
     s.bare = max(s.bare, s.metal);                                 // rails and lids keep neither snow nor water

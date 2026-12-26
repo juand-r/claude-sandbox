@@ -67,7 +67,7 @@ export class Compressor {
   constructor(gpu, side) {
     const gl = gpu.gl; this.gpu = gpu;
     this.formats = { bc7: gpu.ext.bptc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT, bc5: gpu.ext.rgtc.COMPRESSED_RED_GREEN_RGTC2_EXT };
-    this.prog = { bc7: gpu.program('bc7', FULLSCREEN_VS, BC7_FS), bc5: gpu.program('bc5', FULLSCREEN_VS, BC5_FS) };
+    const program = (name, fs) => gpu.programs.get(name) ?? gpu.program(name, FULLSCREEN_VS, fs); this.prog = { bc7: program('bc7', BC7_FS), bc5: program('bc5', BC5_FS) };   // shared by all compressors
     const b = Math.ceil(side / 4); this.tex = gpu.texture({ format: gl.RGBA32UI, w: b, h: b, filter: gl.NEAREST }); this.fb = gpu.target([this.tex]);
     this.buffer = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.buffer); gl.bufferData(gl.PIXEL_PACK_BUFFER, b * b * 16, gl.STREAM_COPY); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   }

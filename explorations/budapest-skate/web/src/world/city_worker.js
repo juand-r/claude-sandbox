@@ -1,5 +1,7 @@
 // Loads region files off the main thread and turns them into arrays that go to the graphics chip unchanged.
 import { load } from '../core/container.js';
+import { placeTrees } from './tree_field.js';
+import { groundCells, leafCells, turnPits } from './tree_ground.js';
 import { lampMap } from './lampmap.js';
 import { houseReader, shopLamps, wallMesh, WALL_STRIDE } from './facade/layout.js';
 import { nearMesh } from './facade/near_mesh.js';
@@ -7,7 +9,7 @@ import { ROOF_STRIDE, roofMesh } from './roof_mesh.js';
 
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields
 const kept = new Map();                                            // region -> what the near meshes need
-let read, pieces;
+let read, pieces, looks;
 
 const u16 = (a) => new Uint16Array(a.buffer, a.byteOffset, a.length);
 
@@ -41,6 +43,10 @@ async function region({ url, id, lamps }) {
     out.table = a.bt.slice();
     move.push(out.walls.vb, out.walls.ib.buffer, out.roofs.vb, out.roofs.ib.buffer, out.table.buffer);
   }
+  if (a.trp) {
+    const t = out.trees = placeTrees(a, out.ground, meta); turnPits(t.rec, t.tiles); t.cells = groundCells(out.ground, looks); t.near = leafCells(t.rec, t.tiles);
+    move.push(t.rec.buffer, t.cells.buffer, t.near.buffer);
+  }
   if (a.sky) { out.sky = a.sky.slice(); move.push(out.sky.buffer); }
   if (lamps) { out.lampMap = lampMap(B ? Float32Array.from([...lamps, ...shopLamps(kept.get(id))]) : lamps, a.wl); move.push(out.lampMap.buffer); }
   postMessage(out, move);
@@ -63,6 +69,6 @@ function near({ id, block, level }) {
 
 const fail = (id, e) => postMessage({ id, error: `${e.message}\n${e.stack}` });
 onmessage = ({ data }) => {
-  if (data.init) { read = houseReader(data.init.fields); pieces = data.init.pieces; } else if (data.drop) kept.delete(data.drop);
+  if (data.init) { read = houseReader(data.init.fields); pieces = data.init.pieces; looks = data.init.looks; } else if (data.drop) kept.delete(data.drop);
   else if (data.near) { try { near(data.near); } catch (e) { fail(data.near.id, e); } } else region(data).catch((e) => fail(data.id, e));
 };

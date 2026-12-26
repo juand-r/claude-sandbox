@@ -98,7 +98,10 @@ void main() {
   float nl = toon ? s.extra : dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
   vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.11 : mix(0.04, 0.02, film)), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
   float a = max(s.rough * s.rough, 0.002);
-  float sh = s.model == MODEL_FOLIAGE || nl > 0.0 ? sunShadow(toon ? rel + l * TOON_REACH : rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS) : 0.0;
+  // far crowns are drawn on a smooth hull; extra tells how deep behind it a leaf lies, so that shadows on it are broken up like on real leaves
+  // and no crown is as flat as the cards and pictures that show it: without some play in the depth the shadows of twigs run over it as long stripes along the light
+  float play = (hash12(gl_FragCoord.xy + mod(uMisc.x, 64.0) * 9.17) - 0.5) * clamp(dist * 0.09, 0.2, 2.2);
+  float sh = s.model == MODEL_FOLIAGE || nl > 0.0 ? sunShadow(toon ? rel + l * TOON_REACH : s.model == MODEL_FOLIAGE ? rel - v * (s.extra * LEAF_DEPTH + play) : rel, s.model == MODEL_FOLIAGE ? l : n, dist, noise, SHADOW_TAPS) : 0.0;
   vec2 cu = (world.xz + l.xz / max(l.y, 0.08) * (${CLOUD_PLANE}.0 - world.y)) * uCloudMap.z + uCloudMap.xy;
   vec3 beam = uSunCol.rgb * mix(1.0, texture(tCloudShadow, cu).r, uCloudMap.w);                        // under a cloud the light that the street throws back fades too
   if (s.model == MODEL_STANDARD || s.model == MODEL_GLASS) sh *= 1.0 - s.extra;                          // shadows finer than the shadow maps, computed by the surface itself
@@ -112,6 +115,7 @@ void main() {
   vec3 mist = uSunCol.rgb * uFog2.w * max(l.y, 0.0) * (1.0 - misty), down = beam * max(l.y, 0.0) * misty + mist * 0.6;                   // down: of the sun, on level ground
   vec3 amb = (skyIrradiance(n) + mist * (0.45 + 0.2 * n.y)) * sky, ground = skyIrradiance(vec3(0, 1, 0)) * sky + down * mix(0.25, 0.8, sky);
   amb += ground * mix(0.17, 0.55, uWeather.y) * (0.5 - 0.5 * n.y) + streetLight(n, l, down, sky) * (1.0 + 0.7 * uWeather.y);           // snow throws back more
+  if (s.model == MODEL_FOLIAGE) amb += 0.8 * ((skyIrradiance(-n) + mist * (0.45 - 0.2 * n.y)) * sky + ground * 0.17 * (0.5 + 0.5 * n.y));    // what falls on the other side of a leaf comes through
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections

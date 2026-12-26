@@ -1,0 +1,79 @@
+# Vegetation
+
+Trees, forests, hedges, grass, flowers, fallen leaves. Two features: `Trees` (`web/src/world/trees.js`) and `Grass` (`web/src/world/grass.js`).
+
+## From data to picture
+
+| Step | File | What it does |
+|---|---|---|
+| Shapes | `pipeline/trees/` (`build.py`) | grows 29 shapes and paints leaves, twigs and bark -> `web/data/trees/` (`models.bin`, three `.webp`, `trees.json`) |
+| Places | `pipeline/pack_trees.py` | `objects.pkl` (trees, forests) and the parts of the ground step (`ground_cache/part`, hedges) -> arrays `tr*`, `tf*` in each region file |
+| Growing | `web/src/world/tree_field.js` | in the city worker: puts trees on the ground, grows forests from a map with 8 m cells |
+| Low plants | `web/src/world/tree_ground.js` | what grows on which look of the ground (`PLANTS`); in the city worker: squares of 4 m with something on them, which tree drops its leaves where, turn of tree pits |
+| Drawing | `trees.js`, `tree_shaders.js`, `tree_models.js`, `tree_impostors.js` | levels of detail, seasons, wind, shadows |
+| Collision | `tree_trunks.js` | trunks and hedges within 60 m of the skater become part of `g.solid.world` |
+
+Rebuild the shapes with `pipeline/trees/build.py`. The places of the whole city are one command: `pipeline/pack_trees.py` (10 seconds of computing, 700 MB of memory). It writes the part `trees`
+of every region, which `pipeline/pack.py base` then joins with the other parts; 604 thousand trees, 254 km of hedges and 35 km2 of forest add 4.5 MB to all region files together (39 kB to the largest).
+Afterwards run `pipeline/pack_albedo.py k/n` and `pack_albedo.py base` again: the pictures of the far ground show the same forests.
+It reads `objects.pkl`, the canopy map of the objects step and the hedges from `ground_lines.py part`, and stops when one of them is missing.
+
+## Levels of detail of a tree
+1. **Mesh** (3000 to 7000 triangles) while the tree is higher than 430 pixels: tubes of bark and cards with twigs.
+2. **Light mesh** (500 to 1700 triangles) down to 125 pixels. It has fewer, larger cards; `dense` in `trees.json` thins them so that the crown lets as much light through as the full one.
+3. **Picture**: a shallow pyramid of four triangles (two flat ones beyond 420 m) with one of 16 views (8 at eye height, 5 from 35 degrees, 3 from 68 degrees). The two nearest directions and heights are mixed by dithering.
+   All of them are drawn with one call for each view, 64 trees to an instance.
+
+The levels change into each other with a dither pattern that temporal anti-aliasing smooths. Where many trees stand close together, all distances shrink (`tight`) until the meshes
+in the picture fit into 210 thousand triangles (times `q.trees`). In the distance the woods become thinner and the remaining trees wider.
+
+The views are not downloaded. The browser takes them from the light mesh when a shape is first needed, and again when the leaves come or fall; the graphics chip presses them into
+BC5 blocks where it can (`core/compress.js`). The same is done for four outlines as the sun sees them; these throw the shadows. Only trees within 42 m throw the shadow
+of their mesh, into the first cascade.
+
+The records of the trees lie in one texture that starts with 128 rows (2 MB) and grows when a region needs more; the Buda hills need the most, 326 rows at 2000 m.
+
+## Coverage of leaves
+Edges are decided by comparing the coverage of the twig picture with a noise that changes every frame. The smaller versions of a picture hold the mean coverage and are used as they
+are, so a crown keeps its density at every distance and nothing shimmers. A test checks that the mean stays the same.
+
+## Seasons
+`core/season.js` gives the share of leaves and of autumn colour on each day. Each species has its own shift (chestnuts turn first, willows and planes last), and each tree its own small
+deviation. `tree_models.js` writes one row of colours for each species into a small texture that all shaders read.
+
+## Low plants
+Nothing is stored for a blade of grass. For each square of 4 m within 42 m the vertex shader throws tufts that are always the same ones, and finds the ground in a map (384 x 384 texels,
+96 m) that is drawn from above when the camera has moved on by 8 m. A tuft is six strips of five blades, three flowers or six fallen leaves. Where the blades end, nothing changes in colour,
+because the ground shader uses the same function (`lawn()` in `grass_shaders.js`) and the same colours (`ground_look.py`). Yards and gardens have places without grass (`trodden()`), and the
+blades leave them out.
+
+## Checks
+- `node --test tests/trees.test.mjs`: placement, forests, squares, texture blocks. `python tests/test_trees.py`: the packer. `node tests/trees.page.mjs`: pressed pictures equal the drawn ones.
+- `g.trees.only = 0 | 1 | 2` in the console draws every tree with one level of detail, to compare them.
+
+## Cost
+Counted with the trees of the whole city and the real drawing code, but without a browser: 1920 x 1080, tier high, mean of a frame over all views (picture, shadow maps at their intervals,
+reflections). Grass and leaves on the ground come on top: 4 to 5 draws and at most 45 to 105 thousand triangles, only in the picture itself.
+
+| Place | Trees loaded | Draws | Triangles |
+|---|---|---|---|
+| Andrassy ut | 42 000 | 14 | 172 000 |
+| City Park | 55 000 | 27 | 164 000 |
+| Margaret Island | 71 000 | 24 | 151 000 |
+| Inside the forest of the Buda hills | 307 000 | 28 | 527 000 |
+| Above the Buda hills | 257 000 | 4 | 204 000 |
+
+The inside of the forest is the only place above the budget of 500 thousand triangles; there are few houses there.
+
+The main thread needs 0.2 to 0.3 ms for one frame in Pest and 0.8 ms inside the forest (processor time in node, not in a browser). Shapes and pictures of twigs and bark are 2.8 MB on the wire.
+
+## Light on leaves
+Crowns are drawn on cards and pictures, which are flat. Two things hide that in the light pass (`render/passes.js`): `extra` tells how deep a leaf of a picture lies behind the surface that
+was drawn, and the shadow is looked up with some play in the depth, more of it further away. Without the play, shadows of twigs run over the crowns as long stripes along the light.
+The shadow of a far tree has holes about a hand wide (`SPOTS` in `tree_shaders.js`), because the outline of the light mesh is denser than a real crown.
+
+## Open points
+- One species has one to three shapes; two trees of the same shape side by side differ only by turn, size and colour.
+- Beyond 2.5 to 2.9 km there are no trees; from there on the far ground carries the colour and the height of the woods.
+- Fallen leaves lie on the ground only within 42 m; further away the ground keeps its summer look in October.
+- Nothing grows in the city's flower boxes and on its balconies.

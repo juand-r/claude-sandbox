@@ -44,7 +44,7 @@ export class City {
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = ({ data }) => { if (data.error) throw new Error(`Region ${data.id}: ${data.error}`); if (data.near) { this.near.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
-      w.postMessage({ init: { fields: this.index.buildingFields, pieces: this.pieces.meshes } });
+      w.postMessage({ init: { fields: this.index.buildingFields, pieces: this.pieces.meshes, looks: this.index.looks.map((l) => l.name) } });
       return w;
     });
     this.next = 0;
@@ -109,7 +109,7 @@ export class City {
       });
       r.lampMap = d.lampMap;
       r.solid = { ground: d.ground, walls: d.walls, roofs: d.roofs };  // kept for collisions
-      r.state = 'ready'; r.data = { meta: d.meta, firstBuilding: d.firstBuilding, table: d.table };
+      r.state = 'ready'; r.data = { meta: d.meta, firstBuilding: d.firstBuilding, table: d.table, trees: d.trees };
       for (const f of this.listeners) f(r);
       this.g.renderer.shadows.cityDirty = true;
     });
