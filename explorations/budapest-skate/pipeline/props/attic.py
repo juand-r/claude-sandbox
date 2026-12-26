@@ -1,0 +1,692 @@
+"""What stands on the roofs of Budapest, 22 kinds (descriptions and sizes: prop_kinds.py).      python props/attic.py [kind ...]
+
+Origin on the surface of the roof under the middle of the thing; everything that stands upright goes on below it, so that it also fits a slope.  Seen at Corvin utca 5, Attila ut 2 and Vorosmarty ter 3
+(photographs: docs/sources/street.md): long narrow stacks of weathered brick with a concrete slab, zinc round the foot, thin steel flues put into the old ones, walkways of perforated steel with a
+handrail on one side, small rusty hatches.
+  upright, -y looks down the slope    stacks, dormer, walkway
+  lying in the slope (tilted copies)  window, hatch, ladder
+  on a wall, back in the plane y = 0  air conditioner
+"""
+import math
+
+from lamps import main
+
+BRICK = dict(color="#8c7767", rough=0.95, pattern="brick", size=(0.27, 0.078), line=0.015, color2="#aea89c", vary=0.17, tint=True)
+RENDER = dict(color="#aaa396", rough=0.95, vary=0.20, tint=True)
+CONCRETE = dict(color="#97938a", rough=0.95, vary=0.18)
+CLAY = dict(color="#8f6250", rough=0.9, vary=0.15)
+STEEL = dict(color="#b4b9bc", rough=0.35, metal=0.7, vary=0.06)
+ZINC = dict(color="#8b9294", rough=0.55, metal=0.3, vary=0.12)
+IRON = dict(color="#4b3c33", rough=0.8, metal=0.2, vary=0.2)        # paint long gone, rust that has turned brown
+DARK = dict(color="#17140f", rough=1.0, vary=0.0)
+
+OVER = 0.055                                                       # metres by which the slab of a stack stands out
+
+
+# ---- parts of a stack: pots and flues stand on height z ----
+
+def pot(k, x, y, z, s=1.0):
+    """Clay pot."""
+    with k.use("clay"):
+        if k.lod:
+            k.box(0.2 * s, 0.2 * s, 0.31 * s, x, y, z)
+        else:
+            k.lathe([(0.13 * s, 0), (0.105 * s, 0.05 * s), (0.10 * s, 0.24 * s), (0.125 * s, 0.26 * s), (0.125 * s, 0.32 * s), (0.09 * s, 0.32 * s), (0.085 * s, 0.2 * s)], 12, x, y, z)
+    if not k.lod:
+        with k.use("dark"):
+            k.cylinder(0.088 * s, 0.012, x, y, z + 0.2 * s, n=12)
+
+
+def flue(k, x, y, z, h, r=0.07, hat=True):
+    """Tube of stainless steel that lines an old flue, most with a hat against the rain."""
+    with k.use("steel"):
+        if k.lod:
+            k.box(r * 1.8, r * 1.8, h + (0.12 if hat else 0), x, y, z)
+            return
+        k.lathe([(r * 1.35, 0), (r * 1.35, 0.03), (r, 0.05), (r, h - 0.03), (r * 1.08, h - 0.03), (r * 1.08, h), (r * 0.85, h), (r * 0.85, h - 0.12)], 10, x, y, z)
+        if hat:
+            for a in (30, 150, 270):
+                c, s = math.cos(math.radians(a)) * r, math.sin(math.radians(a)) * r
+                k.beam((x + c, y + s, z + h - 0.04), (x + c * 1.3, y + s * 1.3, z + h + 0.1), 0.012, 0.004, caps=False)
+            k.lathe([(0, h + 0.10), (r * 1.75, h + 0.085), (r * 1.75, h + 0.095), (0, h + 0.155)], 10, x, y, z)
+    with k.use("dark"):
+        k.cylinder(r * 0.86, 0.01, x, y, z + h - 0.12, n=10)
+
+
+def rod(k, x, y, z, h=1.5):
+    """Lightning rod."""
+    if not k.lod:
+        with k.use("iron"), k.nocollide():
+            k.beam((x, y, z), (x, y, z + h), 0.016)
+
+
+def patch(k, x0, x1, z0, z1, side, seed):
+    """Place where the render has fallen off and the bricks show; side: y of the wall that it lies on."""
+    if k.lod:
+        return
+    n, out = 15, math.copysign(0.004, side)
+    r = [0.78 + 0.13 * math.sin(2 * t + seed) + 0.09 * math.sin(3 * t + 2.3 * seed) + 0.07 * math.sin(7 * t + 4.1 * seed) for t in (2 * math.pi * i / n for i in range(n))]
+    q = [((x0 + x1) / 2 + math.cos(2 * math.pi * i / n) * r[i] * (x1 - x0) / 2, side + out, (z0 + z1) / 2 + math.sin(2 * math.pi * i / n) * r[i] * (z1 - z0) / 2) for i in range(n)]
+    with k.use("brick"), k.nocollide():
+        k.face(q if side < 0 else q[::-1], [(x, z) for x, _, z in (q if side < 0 else q[::-1])])
+
+
+def materials(k):
+    for name, m in (("render", RENDER), ("brick", BRICK), ("slab", CONCRETE), ("clay", CLAY), ("steel", STEEL), ("zinc", ZINC), ("iron", IRON), ("dark", DARK)):
+        k.material(name, **m)
+
+
+def shaft(k, w, d, h, wall, bury, foot=True, corbel=0, piers=0):
+    """Stack of w x d with a slab whose upper side lies at height h.  corbel: courses of brick that stand out under the slab; piers: so many openings on each long side below the slab."""
+    if k.lod == 2:                                                 # ten triangles: this is what most of the thousands in sight are
+        with k.use(wall):
+            k.box(w, d, h + bury, z=-bury, top=False)
+        with k.use("slab"):
+            k.flat([(-w / 2 - 0.03, -d / 2 - 0.03), (w / 2 + 0.03, -d / 2 - 0.03), (w / 2 + 0.03, d / 2 + 0.03), (-w / 2 - 0.03, d / 2 + 0.03)], h)
+        return
+    slab = 0.085
+    top = h - slab - (0.24 if piers else 0)                        # where the walls end
+    with k.use(wall):
+        k.box(w, d, top + bury, z=-bury, top=bool(piers))
+        if k.lod == 0:
+            for i in range(corbel):
+                k.box(w + 0.05 * (i + 1), d + 0.05 * (i + 1), 0.078, z=top - 0.078 * (corbel - i), bottom=True)
+        if piers:
+            step = (w - 0.16) / piers
+            with k.use("dark"):
+                k.box(w - 0.12, d - 0.16, 0.24, z=top, top=False)
+            for i in range(0, piers + 1, 1 if k.lod == 0 else 2):
+                k.box(0.16, d, 0.24, x=-w / 2 + 0.08 + i * step, z=top, top=False)
+    with k.use("slab"):
+        k.box(w + 2 * OVER + 0.04 * corbel, d + 2 * OVER + 0.04 * corbel, slab, z=h - slab, bottom=True)
+        if k.lod == 0 and not piers:                               # a slope of mortar on the slab
+            k.frustum([(-w / 2 + 0.03, -d / 2 + 0.03), (w / 2 - 0.03, -d / 2 + 0.03), (w / 2 - 0.03, d / 2 - 0.03), (-w / 2 + 0.03, d / 2 - 0.03)], 0.03, 0.93, z=h)
+    if foot:
+        with k.use("zinc"), k.nocollide():
+            up = 0.3                                               # reaches above the tiles on the upper side of a slope of 40 degrees
+            k.box(w + 0.03, d + 0.03, up + 0.6, z=-0.6, top=False)
+            if k.lod == 0:
+                k.sweep([(0.0, 0.0), (0.03, 0.0), (0.0, 0.03)], [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], closed=True, z=up)
+
+
+def ledges(w, d, h, corbel=0):
+    """Edges of the slab to slide along."""
+    x, y = w / 2 + OVER + 0.02 * corbel, d / 2 + OVER + 0.02 * corbel
+    return {"edges": [[[-x, -y, h], [x, -y, h], "ledge"], [[x, y, h], [-x, y, h], "ledge"]]}
+
+
+# not solid: thin things, and what lies in the slope, because the collision world knows only copies that stand upright
+THROUGH = {"roof_flue", "roof_vent", "roof_window", "roof_hatch", "roof_ladder", "roof_aerial", "roof_dish", "roof_ac"}
+STACKS = {}                                                        # kind -> (w, d, h, corbel)
+
+
+def stack(w, d, h, corbel=0):
+    def note(f):
+        STACKS[f.__name__] = (w, d, h, corbel)
+        return lambda k: f(k, w, d, h)
+    return note
+
+
+def named(f, name):
+    """The kind under its name.  Every level of these models says itself what it leaves out, so the kit leaves out nothing."""
+    def build(k):
+        k.min = 0.0
+        k.collide = name not in THROUGH
+        f(k)
+    build.__name__ = name
+    return build
+
+
+@stack(1.0, 0.56, 1.35)
+def roof_stack_2(k, w, d, h):
+    materials(k)
+    shaft(k, w, d, h, "render", 0.8)
+    if k.lod < 2:
+        patch(k, 0.05, 0.42, 0.55, 1.0, -d / 2, 1)
+        patch(k, -0.4, 0.0, 0.75, 1.15, d / 2, 2)
+        with k.nocollide():
+            pot(k, -0.24, 0, h)
+            pot(k, 0.24, 0, h)
+
+
+@stack(1.75, 0.58, 1.6)
+def roof_stack_4(k, w, d, h):
+    materials(k)
+    shaft(k, w, d, h, "render", 0.8)
+    if k.lod < 2:
+        patch(k, -0.8, -0.15, 0.5, 1.2, -d / 2, 3)
+        patch(k, 0.35, 0.75, 1.05, 1.42, -d / 2, 5)
+        patch(k, 0.0, 0.7, 0.6, 1.1, d / 2, 4)
+        with k.nocollide():
+            pot(k, -0.63, 0, h)
+            flue(k, -0.21, 0, h, 0.55)
+            flue(k, 0.21, 0.02, h, 0.38)
+            pot(k, 0.63, 0, h)
+
+
+@stack(2.6, 0.62, 1.75)
+def roof_stack_6(k, w, d, h):
+    materials(k)
+    shaft(k, w, d, h, "render", 0.8, piers=6)
+    if k.lod < 2:
+        patch(k, -1.1, -0.3, 0.5, 0.95, -d / 2, 6)
+        patch(k, 0.5, 1.15, 0.8, 1.35, -d / 2, 7)
+        patch(k, -0.6, 0.4, 0.7, 1.3, d / 2, 8)
+        rod(k, 1.1, 0, h, 1.6)
+
+
+@stack(1.75, 0.64, 1.55, 2)
+def roof_brick_4(k, w, d, h):
+    materials(k)
+    shaft(k, w, d, h, "brick", 0.8, corbel=2)
+    if k.lod < 2:
+        with k.nocollide():
+            for i, s in enumerate((1.0, 0.85, 1.1, 0.95)):
+                pot(k, -0.63 + 0.42 * i, 0, h, s)
+        rod(k, 0.84, 0.2, h, 1.4)
+
+
+@stack(2.9, 0.66, 1.4)
+def roof_brick_6(k, w, d, h):
+    """The long stack of Attila ut 2."""
+    materials(k)
+    shaft(k, w, d, h, "brick", 0.8)
+    if k.lod < 2:
+        with k.nocollide():
+            with k.use("iron"):
+                k.cylinder(0.05, 0.4, -1.0, 0, h, n=8)
+            pot(k, -0.4, 0, h, 0.8)
+            flue(k, 0.3, 0, h, 0.32)
+            flue(k, 0.85, 0.03, h, 0.5)
+        if k.lod == 0:                                             # openings of the ventilation flues in the side
+            with k.use("dark"), k.nocollide():
+                for x in (-1.15, -0.75, 1.15):
+                    for s in (-1, 1):
+                        k.box(0.16, 0.01, 0.26, x, s * d / 2, h - 0.42)
+
+
+@stack(2.4, 0.52, 1.9)
+def roof_cross(k, w, d, h):
+    """Stands across the ridge at a fire wall: no zinc, mortar up the side; long steel flues in the old ones."""
+    materials(k)
+    shaft(k, w, d, h, "brick", 1.7, foot=False, corbel=1)
+    if k.lod < 2:
+        with k.nocollide():
+            for x, r, t in ((-0.95, 0.07, 0.7), (-0.6, 0.07, 0.85), (-0.25, 0.06, 0.5), (0.95, 0.08, 1.15)):
+                flue(k, x, 0, h, t, r)
+            pot(k, 0.3, 0, h, 0.9)
+            if k.lod == 0:                                         # bar that holds the tubes
+                with k.use("iron"):
+                    k.beam((-1.05, -0.08, h + 0.4), (-0.15, -0.08, h + 0.4), 0.03, 0.03)
+
+
+@stack(0.62, 0.5, 1.15, 1)
+def roof_chimney(k, w, d, h):
+    materials(k)
+    shaft(k, w, d, h, "brick", 0.8, corbel=1)
+    if k.lod < 2:
+        with k.nocollide():
+            pot(k, -0.1, 0, h, 0.85)
+            flue(k, 0.16, 0, h, 0.25, 0.055)
+
+
+# ---- pipes ----
+
+def roof_flue(k):
+    """Flue of a boiler, straight through the roof."""
+    k.material("steel", **STEEL)
+    k.material("zinc", **ZINC)
+    k.material("dark", **DARK)
+    h, r = 1.75, 0.1
+    if k.lod == 2:
+        with k.use("steel"):
+            k.box(0.2, 0.2, h + 0.5, z=-0.5)
+        return
+    with k.use("steel"):
+        k.lathe([(r, -0.5), (r, h - 0.35), (r + 0.012, h - 0.35), (r + 0.012, h - 0.28), (r, h - 0.28), (r, h)] if not k.lod else [(r, -0.5), (r, h)], 12)
+        k.lathe([(0, h + 0.10), (0.18, h + 0.08), (0.18, h + 0.095), (0, h + 0.19)] if not k.lod else [(0.17, h + 0.03), (0, h + 0.19)], 12)
+        if not k.lod:
+            for a in range(3):
+                c, s = math.cos(a * 2.094) * r, math.sin(a * 2.094) * r
+                k.beam((c, s, h - 0.06), (c * 1.4, s * 1.4, h + 0.09), 0.02, 0.005, caps=False)
+            for x in (-0.55, 0.55):                                # two stays
+                k.beam((0, 0, 1.05), (x, -0.5, -0.3), 0.018)
+    if not k.lod:
+        with k.use("zinc"):
+            k.lathe([(0.3, -0.35), (0.11, 0.18), (0.10, 0.2)], 12)
+        with k.use("dark"):
+            k.cylinder(r * 0.95, 0.01, z=h - 0.005, n=12)
+
+
+def roof_vent(k):
+    """Vent pipe of the drains."""
+    k.material("zinc", **ZINC)
+    h, r = 0.55, 0.06
+    if k.lod == 2:
+        with k.use("zinc"):
+            k.box(0.14, 0.14, h + 0.3, z=-0.2)
+        return
+    with k.use("zinc"):
+        k.lathe([(0.24, -0.25), (r + 0.01, 0.1), (r, 0.12), (r, h)] if not k.lod else [(0.2, -0.2), (r, 0.12), (r, h)], 10)
+        k.lathe([(r * 1.9, h - 0.05), (r * 1.95, h - 0.02), (r * 1.5, h + 0.06), (0, h + 0.09)] if not k.lod else [(r * 1.9, h - 0.03), (0, h + 0.09)], 10)
+
+
+# ---- openings ----
+
+def sheet(k, w, l, z, y=0.0):
+    k.box(w, l, 0.05 + z, 0, y, -0.05)
+
+
+def roof_window(k):
+    """Window of a loft, 0.94 x 1.40, lies in the slope."""
+    k.material("frame", "#3e4246", rough=0.5, metal=0.2, vary=0.04)
+    k.material("glass", "#2a3238", rough=0.06, kind="window", pattern="panes", size=(2.0, 3.0), color2="#3e4246", line=0.02, lit=0.42)
+    w, l = 0.94, 1.40
+    with k.use("frame"):
+        if k.lod == 2:
+            k.box(w, l, 0.13, z=-0.05, top=False)
+        elif k.lod == 1:
+            k.box(w, l, 0.13, z=-0.05)
+            k.box(w + 0.24, l + 0.3, 0.065, 0, -0.03, -0.05)
+        else:
+            sheet(k, w + 0.24, l + 0.3, 0.015, -0.03)
+            t = 0.075
+            for x in (-1, 1):
+                k.box(t, l, 0.14, x * (w - t) / 2, 0, -0.05)
+            for y in (-1, 1):
+                k.box(w - 2 * t, t, 0.14, 0, y * (l - t) / 2, -0.05)
+            k.box(w + 0.03, 0.13, 0.12, 0, l / 2, 0)
+    with k.use("glass"):
+        q, z = ((w - 0.13) / 2, (l - 0.13) / 2) if k.lod < 2 else (w / 2, l / 2), (0.065, 0.095, 0.08)[k.lod]
+        k.mesh([(-q[0], -q[1], z), (q[0], -q[1], z), (q[0], q[1], z), (-q[0], q[1], z)], [[0, 1, 2], [0, 2, 3]], uv=[(-q[0], -q[1]), (q[0], -q[1]), (q[0], q[1]), (-q[0], q[1])], aux=0.0)
+
+
+def roof_hatch(k):
+    """Way out for the chimney sweep: a rusty lid in a frame of zinc, half open; lies in the slope."""
+    k.material("zinc", **ZINC)
+    k.material("rust", "#6d4431", rough=0.9, vary=0.35)
+    k.material("dark", **DARK)
+    w, l = 0.62, 0.72
+    if k.lod == 2:
+        with k.use("rust"):
+            k.box(w, l, 0.17, z=-0.05)
+        return
+    if k.lod == 1:
+        with k.use("zinc"):
+            k.box(w + 0.26, l + 0.3, 0.07, 0, -0.02, -0.05)
+        with k.use("rust"):
+            k.box(w + 0.05, l + 0.07, 0.15, 0, 0, -0.03)
+        return
+    with k.use("zinc"):
+        sheet(k, w + 0.26, l + 0.3, 0.012, -0.02)
+        for x in (-1, 1):
+            k.box(0.03, l, 0.15, x * w / 2, 0, -0.05)
+        for y in (-1, 1):
+            k.box(w, 0.03, 0.15, 0, y * l / 2, -0.05)
+    with k.use("dark"):
+        k.box(w - 0.04, l - 0.04, 0.02, z=0.03)
+    with k.use("rust"), k.at(0, l / 2 + 0.02, 0.105, pitch=-9):
+        k.box(w + 0.05, l + 0.07, 0.02, 0, -l / 2 - 0.02, 0, bottom=True)
+        k.box(w + 0.05, 0.015, 0.05, 0, -l - 0.05, -0.04, bottom=True)
+
+
+def roof_dormer(k):
+    """Dormer of a loft: sheet metal, a gable, a window of two sashes.  The front stands on the slope, the body runs 3.4 m back into it."""
+    k.material("tin", "#8b8f8f", rough=0.6, metal=0.25, pattern="seams", size=(0.55, 2.0), line=0.02, vary=0.10, tint=True)
+    k.material("face", "#b7ae9c", rough=0.9, vary=0.12)
+    k.material("frame", "#6b5544", rough=0.6, vary=0.08)
+    k.material("glass", "#2a3035", rough=0.06, kind="window", pattern="panes", size=(0.48, 0.60), color2="#6b5544", line=0.07, lit=0.42)
+    w, h, top, back = 0.78, 1.45, 1.92, 3.4                        # half the width, height of the eaves and of the ridge
+    with k.use("tin"):
+        for s in (-1, 1):                                          # cheeks
+            q = [(s * w, 0, -0.7), (s * w, back, -0.7), (s * w, back, h), (s * w, 0, h)]
+            k.face(q if s > 0 else q[::-1])
+        o, f, e = 0.14, -0.2, 0.05                                 # roof with an overhang
+        for s in (-1, 1):
+            q = [(s * (w + o), f, h - 0.08), (s * (w + o), back, h - 0.08), (0, back, top), (0, f, top)]
+            k.face(q if s > 0 else q[::-1])
+            if not k.lod:
+                k.face([(x, y, z - e) for x, y, z in (q[::-1] if s > 0 else q)])
+                a, b = (s * (w + o), f, h - 0.08), (0, f, top)
+                q = [(a[0], f, a[2] - e), (b[0], f, b[2] - e), b, a]
+                k.face(q if s < 0 else q[::-1])
+                q = [(a[0], f, a[2] - e), (a[0], back, a[2] - e), (a[0], back, a[2]), a]
+                k.face(q if s > 0 else q[::-1])
+    with k.use("face"):
+        k.face([(-w, 0, -0.7), (w, 0, -0.7), (w, 0, h), (0, 0, top - 0.03), (-w, 0, h)])
+    a, b, z0, z1 = 0.48, 0.0, 0.22, 1.42
+    if not k.lod:
+        with k.use("frame"):
+            for s in (-1, 1):
+                k.box(0.08, 0.09, z1 - z0 + 0.1, s * (a + 0.02), -0.02, z0 - 0.05)
+            k.box(2 * a + 0.12, 0.09, 0.08, 0, -0.02, z1 - 0.02, bottom=True)
+        with k.use("tin"):
+            k.box(2 * a + 0.2, 0.18, 0.04, 0, -0.06, z0 - 0.05, bottom=True)
+    y = -0.012
+    with k.use("glass"):
+        k.mesh([(-a, y, z0), (a, y, z0), (a, y, z1), (-a, y, z1)], [[0, 1, 2], [0, 2, 3]], uv=[(-a, 0.3), (a, 0.3), (a, 1.5), (-a, 1.5)], aux=0.3)
+
+
+# ---- aerials ----
+
+def yagi(k, z, length, n, way=0, first=0.75):
+    """Television aerial: a boom with bars across it, looks to -y; way: turns it."""
+    with k.at(0, 0, z, yaw=way):
+        k.beam((0, 0.3, 0), (0, -length, 0), 0.022, caps=not k.lod)
+        for i in range(n):
+            t = i / (n - 1)
+            half = (first * (1 - t) + 0.25 * t) / 2
+            y = 0.25 - (length + 0.2) * t
+            k.beam((-half, y, 0.012), (half, y, 0.012), 0.013 if not k.lod else 0.02, caps=not k.lod)
+
+
+def roof_aerial(k):
+    """Old television aerials on one pole; nobody has taken them down."""
+    k.material("steel", "#8a8f91", rough=0.5, metal=0.5, vary=0.15)
+    k.material("iron", **IRON)
+    h = 3.1
+    with k.nocollide():
+        with k.use("iron"):
+            k.beam((0, 0, -0.4), (0, 0, h), 0.045 if k.lod else 0.04, caps=not k.lod)
+        with k.use("steel"):
+            if k.lod == 2:
+                k.beam((0, 0.2, h - 0.12), (0, -1.1, h - 0.12), 0.05, caps=False)
+                k.beam((-0.35, 0.1, h - 0.12), (0.35, 0.1, h - 0.12), 0.05, caps=False)
+                return
+            yagi(k, h - 0.12, 1.25, 11 if not k.lod else 4)
+            yagi(k, h - 0.75, 0.75, 5 if not k.lod else 3, 25, 1.35)
+            if not k.lod:
+                k.box(0.10, 0.06, 0.14, 0, 0.05, h - 1.2, bottom=True)
+
+
+def roof_dish(k):
+    """Satellite dish 0.85 on a pole.  The satellites of Hungary stand in the south, about 35 degrees high."""
+    k.material("dish", "#b9bab5", rough=0.6, vary=0.10, tint=True)
+    k.material("iron", "#6f7476", rough=0.6, metal=0.4, vary=0.1)
+    k.material("dark", "#33363a", rough=0.7)
+    r, z = 0.43, 0.95
+    with k.nocollide():
+        with k.use("iron"):
+            k.beam((0, 0.06, -0.4), (0, 0.06, z), 0.05)
+        with k.at(0, 0, z, pitch=-25):                               # offset dish: it looks lower than it receives
+            with k.at(0, 0, 0, pitch=90):                          # its axis to -y
+                pr = [(0, 0), (0.45 * r, 0.025), (0.8 * r, 0.075), (r, 0.12)]
+                with k.use("dish"):
+                    if k.lod == 2:
+                        k.lathe([(0, 0.05), (r, 0.10), (0, 0.06)], 17)
+                    else:
+                        k.lathe(pr + [(r, 0.135)] + [(a, b + 0.012) for a, b in pr[2::-1]] if not k.lod else [(0, 0.0), (0.7 * r, 0.05), (r, 0.12), (0, 0.02)], 20 if not k.lod else 15)
+            if k.lod < 2:
+                with k.use("iron"):
+                    k.beam((0, -0.06, -r * 0.95), (0, -0.52, -0.12), 0.022)
+                with k.use("dark"):
+                    k.box(0.07, 0.12, 0.07, 0, -0.55, -0.13, bottom=True)
+
+
+# ---- ways of the chimney sweep ----
+
+WALK, DECK = 3.0, 0.42                                             # length of a piece, height of its boards above the roof
+
+
+def roof_walkway(k):
+    """Three metres of the way along the ridge: perforated steel 0.36 wide on bent bars, handrail on the side that looks down."""
+    k.material("deck", "#4a3f38", rough=0.75, metal=0.2, pattern="paving", size=(0.05, 0.05), line=0.012, color2="#241d19", vary=0.12)
+    k.material("iron", **IRON)
+    w, rail = 0.36, DECK + 1.0
+    with k.use("deck"):
+        k.box(WALK, w, 0.045, 0, 0, DECK - 0.045, bottom=k.lod < 2)
+    if k.lod == 2:
+        return
+    y = -w / 2 - 0.03
+    with k.use("iron"), k.nocollide():
+        for x in (-0.95, 0.95):
+            r = 0.028 if not k.lod else 0.04
+            k.beam((x, y, -0.6), (x, y, rail), r, caps=False)
+            k.beam((x, w / 2, -0.35), (x, w / 2, DECK - 0.05), r, caps=False)
+            if not k.lod:
+                k.beam((x, y, DECK - 0.06), (x, w / 2, DECK - 0.06), 0.03)
+        k.beam((-WALK / 2, y, rail), (WALK / 2, y, rail), 0.032 if not k.lod else 0.042, caps=not k.lod)
+
+
+def roof_ladder(k):
+    """Ladder of three metres that lies in the slope."""
+    k.material("iron", **IRON)
+    l, w, z = 3.0, 0.38, 0.12
+    with k.use("iron"), k.nocollide():
+        if k.lod == 2:
+            for s in (-1, 1):
+                k.box(0.05, l, 0.05, s * w / 2, 0, z - 0.05)
+            return
+        for s in (-1, 1):
+            k.beam((s * w / 2, -l / 2, z), (s * w / 2, l / 2, z), 0.035, caps=not k.lod)
+        n = 11 if not k.lod else 8
+        for i in range(n):
+            y = -l / 2 + (i + 0.5) * l / n
+            k.beam((-w / 2, y, z), (w / 2, y, z), 0.022 if not k.lod else 0.035, caps=False)
+        if not k.lod:
+            for y in (-1.1, 1.1):
+                for s in (-1, 1):
+                    k.beam((s * w / 2, y, z), (s * w / 2, y, -0.05), 0.03, caps=False)
+
+
+# ---- flat roofs ----
+
+def roof_vent_block(k):
+    """Head of the ventilation shaft of a block of flats: concrete, louvres on all sides, a slab on top."""
+    k.material("concrete", "#a5a196", rough=0.95, vary=0.18, tint=True)
+    k.material("slab", **CONCRETE)
+    k.material("dark", "#24221f", rough=1.0)
+    w, d, h = 1.6, 0.95, 1.15
+    with k.use("concrete"):
+        k.box(w, d, h - 0.1 + 0.2, z=-0.2, top=False)
+    with k.use("slab"):
+        k.box(w + 0.24, d + 0.24, 0.1, z=h - 0.1, bottom=k.lod < 2)
+    if k.lod == 2:
+        return
+    with k.nocollide():
+        for turn, a, b in ((0, w, d), (180, w, d), (90, d, w), (270, d, w)):
+            with k.at(0, 0, 0, yaw=turn):
+                n = 3 if a > 1.2 else 2
+                for i in range(n):
+                    x, s = (i - (n - 1) / 2) * a / n, a / n - 0.14
+                    with k.use("dark"):
+                        k.box(s, 0.012, 0.42, x, -b / 2, 0.52)
+                    if not k.lod:
+                        with k.use("concrete"):
+                            for j in range(3):
+                                with k.at(x, -b / 2 - 0.02, 0.59 + 0.13 * j, pitch=-35):
+                                    k.box(s, 0.10, 0.015, bottom=True)
+
+
+def roof_fan(k):
+    """Fan of a kitchen or a stair well: a mushroom of aluminium on a kerb."""
+    k.material("zinc", "#a3a8aa", rough=0.5, metal=0.4, vary=0.10)
+    k.material("base", "#6c6a66", rough=0.95, vary=0.15)
+    k.material("dark", **DARK)
+    if k.lod == 2:
+        with k.use("base"):
+            k.box(0.6, 0.6, 0.45, z=-0.1, top=False)
+        with k.use("zinc"):
+            k.box(0.85, 0.85, 0.3, z=0.35)
+        return
+    with k.use("base"):
+        k.box(0.72, 0.72, 0.45, z=-0.15)
+    with k.use("dark"):
+        k.cylinder(0.3, 0.16, z=0.3, n=14)
+    with k.use("zinc"):
+        k.lathe([(0.34, 0.36), (0.46, 0.37), (0.47, 0.5), (0.43, 0.6), (0.26, 0.68), (0.25, 0.74), (0, 0.75)] if not k.lod else [(0.3, 0.38), (0.47, 0.38), (0.45, 0.58), (0.25, 0.7), (0, 0.74)], 20)
+
+
+LIFT = (3.3, 4.6, 2.75)
+
+
+def roof_lift_house(k):
+    """Room above the lift and the stairs of a block of flats, steel door, vents and a ladder; the door looks to -y."""
+    k.material("wall", "#b4aea2", rough=0.95, vary=0.14, tint=True)
+    k.material("roof", "#4b4b4b", rough=0.95, vary=0.15)
+    k.material("trim", "#8f9496", rough=0.5, metal=0.3)
+    k.material("door", "#6a7277", rough=0.6, vary=0.08)
+    k.material("dark", **DARK)
+    k.material("iron", **IRON)
+    w, d, h = LIFT
+    with k.use("wall"):
+        k.box(w, d, h + 0.3, z=-0.3, top=False)
+    if k.lod == 2:
+        with k.use("roof"):
+            k.flat([(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], h)
+        return
+    with k.use("roof"):
+        k.flat([(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], h)
+    with k.use("trim"):                                            # edge of sheet metal
+        p = [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)]
+        k.sweep([(0, -0.14), (0.05, -0.14), (0.05, 0.03), (-0.06, 0.03), (-0.06, 0.0)] if not k.lod else [(0, -0.14), (0.05, -0.14), (0.05, 0.0), (0, 0.0)], p, closed=True, z=h)
+    with k.nocollide():
+        with k.use("door"):
+            k.box(0.92, 0.05, 2.0, 0.6, -d / 2, 0.1)
+        with k.use("trim"):
+            if not k.lod:
+                for x in (0.12, 1.08):
+                    k.box(0.05, 0.08, 2.06, x, -d / 2, 0.1)
+                k.box(1.01, 0.08, 0.05, 0.6, -d / 2, 2.1, bottom=True)
+                k.box(0.03, 0.12, 0.12, 0.95, -d / 2, 1.05, bottom=True)
+        with k.use("dark"):
+            for s in (-1, 1):
+                k.box(0.02, 0.9, 0.5, s * w / 2, 0.8, 1.75)
+        if not k.lod:
+            with k.use("trim"):
+                for s in (-1, 1):
+                    for j in range(5):
+                        with k.at(s * w / 2, 0.8, 1.79 + 0.1 * j, yaw=90 * s, pitch=-35):
+                            k.box(0.92, 0.09, 0.012, bottom=True)
+        with k.use("iron"):                                        # ladder at the back
+            for x in (-0.2, 0.2):
+                k.beam((x - 0.8, d / 2 + 0.12, 0.2), (x - 0.8, d / 2 + 0.12, h + 0.7), 0.035)
+            for j in range(9 if not k.lod else 0):
+                k.beam((-1.0, d / 2 + 0.12, 0.35 + 0.29 * j), (-0.6, d / 2 + 0.12, 0.35 + 0.29 * j), 0.02, caps=False)
+        with k.use("trim"):                                        # vent on the roof
+            k.box(0.6, 0.6, 0.35, -0.7, 1.2, h)
+            if not k.lod:
+                k.cylinder(0.05, 0.6, 0.9, 1.6, h, n=8)
+    rod(k, w / 2 - 0.15, -d / 2 + 0.15, h, 1.8)
+
+
+CHILLER = (2.4, 1.1, 1.45)
+
+
+def roof_chiller(k):
+    """Air conditioning of an office house: a cabinet with fins on both sides and two fans on top."""
+    k.material("case", "#b3b4ae", rough=0.5, metal=0.1, vary=0.06, tint=True)
+    k.material("fins", "#6d7274", rough=0.6, metal=0.4, pattern="corrugated", size=(0.035, 1.0), vary=0.06)
+    k.material("dark", "#26282a", rough=0.8)
+    k.material("iron", "#6f7476", rough=0.6, metal=0.4)
+    w, d, h = CHILLER
+    if k.lod == 2:
+        with k.use("case"):
+            k.box(w, d, h + 0.1, z=-0.1)
+        return
+    with k.use("iron"):
+        for y in (-0.4, 0.4):
+            k.box(w + 0.2, 0.1, 0.22, 0, y, -0.1)
+    with k.use("case"):
+        k.box(w, d, h - 0.12, z=0.12, bottom=True)
+    with k.nocollide():
+        with k.use("fins"):
+            for s in (-1, 1):
+                for x in (-0.6, 0.6):
+                    k.box(1.05, 0.02, h - 0.5, x, s * d / 2, 0.3)
+        for x in (-0.6, 0.6):
+            with k.use("dark"):
+                k.cylinder(0.42, 0.03, x, 0, h - 0.005, n=20)
+            if not k.lod:
+                with k.use("iron"):
+                    k.lathe([(0.47, 0), (0.47, 0.09), (0.42, 0.09), (0.42, 0.03)], 20, x, 0, h)
+                    for a in range(4):
+                        c, s = math.cos(a * math.pi / 4) * 0.42, math.sin(a * math.pi / 4) * 0.42
+                        k.beam((x - c, -s, h + 0.075), (x + c, s, h + 0.075), 0.012, caps=False)
+                    k.cylinder(0.12, 0.05, x, 0, h + 0.04, n=10)
+
+
+def roof_ac(k):
+    """Outdoor unit of an air conditioner on two brackets at a wall."""
+    k.material("case", "#c6c5bc", rough=0.6, vary=0.08)
+    k.material("dark", "#3a3c3e", rough=0.7)
+    k.material("iron", "#b0b1ac", rough=0.6, metal=0.2)
+    w, d, h, y = 0.82, 0.3, 0.58, -0.24
+    with k.nocollide():
+        with k.use("case"):
+            k.box(w, d, h, 0, y, 0.02, bottom=True)
+        if k.lod == 2:
+            return
+        with k.use("dark"):
+            with k.at(-0.1, y - d / 2, 0.31, pitch=90):
+                k.cylinder(0.225, 0.006, n=16)
+        with k.use("iron"):
+            for x in (-0.28, 0.28):
+                k.beam((x, 0, 0), (x, y - d / 2, 0), 0.035)
+                if not k.lod:
+                    k.beam((x, 0, -0.26), (x, y - 0.08, -0.01), 0.025)
+            if not k.lod:
+                with k.at(-0.1, y - d / 2 - 0.012, 0.31, pitch=90):
+                    k.lathe([(0.25, -0.004), (0.25, 0.012), (0.225, 0.012), (0.225, 0.0)], 16)
+                for i in range(7):
+                    z = 0.31 + (i - 3) * 0.066
+                    r = math.sqrt(max(0.225 ** 2 - (z - 0.31) ** 2, 0))
+                    k.beam((-0.1 - r, y - d / 2 - 0.014, z), (-0.1 + r, y - d / 2 - 0.014, z), 0.009, caps=False)
+        if not k.lod:
+            with k.use("case"):
+                k.tube([(0.3, -0.06, 0.2), (0.36, -0.05, 0.12), (0.37, -0.03, -0.4), (0.37, 0.05, -0.5)], 0.028, 6)
+
+
+def roof_antennas(k):
+    """Mast of the mobile telephone networks with three panels, on a frame weighed down with slabs."""
+    k.material("steel", "#9a9fa1", rough=0.5, metal=0.4, vary=0.06)
+    k.material("panel", "#c2c3be", rough=0.5, vary=0.04)
+    k.material("slab", **CONCRETE)
+    k.material("dark", "#303336", rough=0.7)
+    h = 4.6
+    if k.lod == 2:
+        with k.use("steel"):
+            k.box(0.12, 0.12, h + 0.2, z=-0.2)
+        with k.use("panel"):
+            for a in k.ring(3, 0.3, start=-90):
+                k.box(0.3, 0.14, 1.9, z=h - 2.0)
+        return
+    with k.use("steel"):
+        k.cylinder(0.055, h + 0.2, z=-0.2, n=10)
+        with k.nocollide():
+            for a in k.ring(3, 0.0, start=-90):
+                k.beam((0, 0, 0.06), (0, -1.0, 0.06), 0.08)
+                k.beam((0, -0.95, 0.08), (0, -0.04, 1.6), 0.045)
+                for z in (h - 1.75, h - 0.45):
+                    k.beam((0, 0, z), (0, -0.28, z), 0.05)
+    with k.use("slab"):
+        for a in k.ring(3, 0.9, start=-90):
+            k.box(0.5, 0.4, 0.16, 0, 0, 0.02)
+    with k.nocollide():
+        for a in k.ring(3, 0.34, start=-90):
+            with k.use("panel"):
+                k.box(0.29, 0.13, 1.95, 0, 0, h - 2.05, bottom=True)
+            if not k.lod:
+                with k.use("dark"):
+                    for x in (-0.07, 0.07):
+                        k.tube([(x, 0, h - 2.05), (x, 0.08, h - 2.3), (x, 0.26, h - 2.6)], 0.016, 5)
+        with k.use("panel"):
+            k.box(0.38, 0.22, 0.5, 0, 0.15, 1.7, bottom=True)
+
+
+KINDS = [named(globals()[n], n) for n in (*STACKS, "roof_flue", "roof_vent", "roof_window", "roof_hatch", "roof_dormer", "roof_aerial", "roof_dish", "roof_walkway", "roof_ladder", "roof_vent_block", "roof_fan",
+                                          "roof_lift_house", "roof_chiller", "roof_ac", "roof_antennas")]
+
+
+def top_edges(w, d, h, kind="ledge"):
+    """The four upper edges of a box."""
+    p = [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)]
+    return {"edges": [[[*a, h], [*b, h], kind] for a, b in zip(p, p[1:] + p[:1])]}
+
+
+INFOS = {n: ledges(*v) for n, v in STACKS.items()} | {
+    "roof_walkway": {"edges": [[[-WALK / 2, -0.18, DECK], [WALK / 2, -0.18, DECK], "ledge"], [[WALK / 2, 0.18, DECK], [-WALK / 2, 0.18, DECK], "ledge"], [[-WALK / 2, -0.21, DECK + 1.016], [WALK / 2, -0.21, DECK + 1.016], "rail"]]},
+    "roof_vent_block": top_edges(1.84, 1.19, 1.15), "roof_lift_house": top_edges(LIFT[0] + 0.1, LIFT[1] + 0.1, LIFT[2]), "roof_chiller": top_edges(*CHILLER)}
+
+if __name__ == "__main__":
+    main(KINDS, INFOS, refine=False)

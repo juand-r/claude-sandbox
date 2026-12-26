@@ -5,6 +5,8 @@ about the level of the road at the south end.  The model levels the ground itsel
 The outlines come from OpenStreetMap; the parts form a bent line of 245 m. No measured heights were found. They were read off the photographs with people, steps (15 cm)
 and railings (0.9 m) as a scale: garden terrace 6.4 m above the street at the south arcade and 7.9 m at the gloriette, eaves of the gloriette 4.9 m and tips of its domes 8 m
 above the terrace, top of the niche pavilion 7.3 m above the terrace, palaces 17.3 m, tower of the kiosk about 21 m.
+In the terrain of 26 December 2026 the quay road is level (104.8 to 105.0 m) and the lane before the palaces 1.3 m higher.  With the heights above the street from the photographs
+the garden terrace is almost level too, 7.2 m in the south and 7.7 m (TOP) from the gloriette on.  The yard behind the north arcade (YARD) lies 3 m higher, behind a wall.
 Guessed: the front of the stairs pavilion and of the north arcade (no photograph), all back sides of the palaces.
 
 run: python landmarks/castle_garden_bazaar.py [preview]
@@ -21,12 +23,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_palace import column, common_materials, frame, hood, pilaster, publish, quad, rail, slab, slope_rail, spot, spread, stone_wall, urn, wall  # noqa: E402
+from shared_palace import column, common_materials, frame, graded, hood, pilaster, publish, quad, rail, slab, slope_rail, spot, spread, stone_wall, urn, wall  # noqa: E402
 
 E, N, FRONT = 215.61, -384.41, 64.2
 site = Site(E, N, FRONT)
 GROUND = 105.0                                                     # metres above the sea at z = 0; all heights below count from here
 SHIFT = site.altitude() - GROUND
+SOUTH_TOP, TOP, YARD = 7.2, 7.7, 10.8                              # garden terrace in the south and from the gloriette on, yard behind the north arcade (terrain)
+PALACES = 1.1                                                      # the palaces stand on the lane, which is that much higher than the quay road
 
 
 def front_y(x):
@@ -35,8 +39,8 @@ def front_y(x):
 
 
 def street(x):
-    """Height of the pavement along the walls: read off the photographs with the terraces as a scale; it meets the terrain of the road within 0.6 m."""
-    return float(np.interp(x, [-60, -12, 14, 62, 112, 135, 185], [0.2, 0.2, 0.45, 1.7, 2.1, 2.7, 3.6]))
+    """Height of the pavement along the walls: the terrain of the lane in the south and of the quay road."""
+    return float(np.interp(x, [-60, -40, -22, -4, 14, 30, 185], [1.25, 1.15, 0.8, 0.35, 0.0, -0.12, -0.05]))
 
 
 def ground(x, y):
@@ -45,8 +49,8 @@ def ground(x, y):
 
 
 def garden(x):
-    """Height of the garden terrace: it rises with the street."""
-    return float(np.interp(x, [-60, -12, 14, 45, 112, 113, 185], [6.4, 6.6, 7.0, 9.4, 9.8, 10.6, 10.6]))
+    """Height of the garden terrace."""
+    return float(np.interp(x, [13, 30], [SOUTH_TOP, TOP]))
 
 
 SOUTH = ((-60.5, 20.1), (-12.2, 11.9))
@@ -66,7 +70,7 @@ def entablature(k, path, z, closed=False, red=True):
             k.sweep([(0.1, 0), (0.3, 0.02), (0.3, 0.16), (0.1, 0.2)] if k.lod == 0 else [(0.1, 0), (0.33, 0.1), (0.1, 0.22)], path, closed, z - 0.76)
 
 
-def arcade(k, p, q, n, top, depth=9.0, urns=True):
+def arcade(k, p, q, n, top, depth=9.0, urns=True, back=0.6):
     """Row of round arches with shops behind them, garden terrace with railing and vases on top."""
     with k.along(p, q) as L:
         step = L / n
@@ -102,7 +106,7 @@ def arcade(k, p, q, n, top, depth=9.0, urns=True):
                 w = [[x, depth, foot], [x, 0, foot], [x, 0, top], [x, depth, top]]
                 k.face(w if s > 0 else w[::-1])
             quad(k, [L, depth, foot], [0, depth, foot], [0, depth, top], [L, depth, top])      # edge towards the garden
-        pergola(k, 0.8, L - 0.8, depth - 0.6, lambda u: top)
+        pergola(k, 0.8, L - 0.8, depth - back, lambda u: top)
 
 
 def pergola(k, a, b, v, z, step=4.4, h=3.0):
@@ -156,7 +160,7 @@ def niche(k):
     """Niche pavilion (Fulkepavilon): a block with a wide arch above the terrace on both sides; painted vault, balcony on brackets, groups of statues on the corners."""
     p, q = NICHE
     with k.along(p, q) as L:
-        G, c, w = 6.8, L / 2, 11.2
+        G, c, w = SOUTH_TOP, L / 2, 11.2
         foot = -1.5
         g = [ground(*(np.array(p) + (np.array(q) - np.array(p)) * t)) for t in (0.15, 0.5, 0.85)]
         holes = [arched(c, g[1] + 0.1, 3.2, 4.6, n=9, fill="door")] + [arched(c + s * 9.0, g[1] + 0.15, 2.4, 4.4, n=8) for s in (-1, 1)] + [rect(c + s * 3.6, g[1] + 1.6, 1.3, 2.2) for s in (-1, 1)]
@@ -262,7 +266,7 @@ def gloriette(k):
     """Stairs from the street, door between columns, loggia with four arches, four statues and two small copper domes; ramps on both sides that turn at their outer ends."""
     p, q = RAMPS
     with k.along(p, q) as L, k.at(L / 2):
-        street, land, T = ground(62.0, 3.0), 3.9, 9.6
+        street, land, T = ground(62.0, 3.0), 2.05, TOP
         # stairs and landing
         n = 9
         with k.use("slabs"):
@@ -283,7 +287,7 @@ def gloriette(k):
 
 def lower_walls(k, land, T):
     """Lower storey of the gloriette: middle part with the door, brick sides with framed niches."""
-    foot = 1.0
+    foot = -1.0
     zc = T - 0.9
     d = arched(0, land + 0.05, 2.3, 4.2, n=10, fill="door")
     with k.at(0, 7.5):
@@ -394,7 +398,7 @@ def loggia(k, T):
 def ramps(k, land, T, s):
     """One side of the ramps, x towards the outer end: strip of lawn behind the fence, lower ramp going out, platform, upper ramp coming back, garden wall."""
     x0, x1, xe = 13.5, 45.0, 49.2
-    zm = 6.75
+    zm, foot = T - 2.85, land - 2.7
     zl = lambda x: float(np.interp(x, [x0, x1], [land + 0.9, zm]))
     zu = lambda x: float(np.interp(x, [x0, x1], [T - 0.95, zm]))
     x_step0, x_step1 = 10.2, x0
@@ -413,9 +417,9 @@ def ramps(k, land, T, s):
         k.flat([(8.8, 8.9), (x0 - 2.4, 8.9), (x0 - 2.4, 14.2), (8.8, 14.2)], T)
     line = lambda y: [(x0 - 2.1, y), (x0, y), (x1, y), (xe, y)]
     # front wall of the lower ramp (seen from the street), wall between the ramps, garden wall behind
-    stone_wall(k, line(3.9), [land, zl(x0), zm, zm], 1.2, 0.35, mat="yellowbrick", cope="stone", cope_h=0.18)
+    stone_wall(k, line(3.9), [land, zl(x0), zm, zm], foot, 0.35, mat="yellowbrick", cope="stone", cope_h=0.18)
     stone_wall(k, [(8.8, 8.9)] + line(8.9), [T, T, zu(x0), zm, zm], land - 0.3, 0.4, mat="yellowbrick", cope="stone", cope_h=0.18)
-    stone_wall(k, [(xe, 3.9), (xe, 13.9)], zm, 1.2, 0.35, mat="yellowbrick", cope="stone", cope_h=0.18)
+    stone_wall(k, [(xe, 3.9), (xe, 13.9)], zm, foot, 0.35, mat="yellowbrick", cope="stone", cope_h=0.18)
     stone_wall(k, [(8.9, 13.5), (xe + 0.4, 13.5)], T, land, 0.5, mat="yellowbrick", cope="stone", cope_h=0.18)
     if k.lod == 0:
         with k.use("rusticwhite"):                                    # stone bands on the front wall
@@ -442,7 +446,7 @@ def ramps(k, land, T, s):
 
 def fountain(k):
     """Round basin with a bronze child on rocks in the garden behind the gloriette."""
-    z = 9.6
+    z = TOP
     with k.at(1.0, 24.0, z):
         with k.use("stone"):
             k.lathe([(5.0, -0.3), (5.0, 0.5), (4.5, 0.62), (4.3, 0.55), (4.2, 0.1)], 32, crease=50)
@@ -459,8 +463,8 @@ def stairs_pavilion(k):
     """Pavilion with the winding stairs between street and garden: three arched doors, five arched windows, round lantern roof. No photograph of its front was found."""
     p, q = STAIRS
     with k.along(p, q) as L:
-        G, foot, top, D = 10.6, 1.5, 14.4, 9.5
-        zf = max(ground(*p), ground(*q)) - 0.6
+        G, foot, top, D = TOP, -1.5, TOP + 3.8, 9.5
+        zf = max(ground(*p), ground(*q)) + 0.05
         doors = [arched(L / 2, zf, 3.4, 5.0, fill="door", n=10)] + [arched(L / 2 + s * 7.0, zf + 0.6, 2.4, 3.9, n=9) for s in (-1, 1)]
         with k.use("rusticwhite"):
             wall(k, L, G - 1.0 - foot, doors, z=foot, depth=0.6, glass="shop", door="shop")
@@ -730,7 +734,7 @@ def garden_things(k):
     """Glass lift in the middle of the oval lawn, vases, benches, cone trees along the pergola."""
     if k.lod == 2:
         return
-    G = 6.9
+    G = garden(2.3)
     with k.at(2.3, 33.2, G):
         with k.use("liftglass"):
             k.lathe([(1.6, 0), (1.6, 4.4)], 20)
@@ -770,30 +774,42 @@ def materials(k):
 
 
 def south_arcade(k):
-    arcade(k, *SOUTH, 11, 6.5)
+    arcade(k, *SOUTH, 11, SOUTH_TOP - 0.1)
 
 
 def north_arcade(k):
-    arcade(k, *NORTH, 11, 10.6, depth=10.0)
+    arcade(k, *NORTH, 11, TOP, depth=21.2, back=11.8)
+    with k.use("gravel"):                                             # the terrace goes on behind the stairs pavilion
+        k.flat([(111.3, 3.0), (135.4, 2.0), (135.4, 14.0), (111.3, 14.0)], TOP - 0.01)
+    stone_wall(k, [(111.3, 13.6), (184.8, 13.6)], YARD + 0.75, TOP - 1.0, 0.6, mat="yellowbrick", cope="stone", step=8.0)
 
 
 def build(k):
     materials(k)
-    palaces(k); south_arcade(k); niche(k); gloriette(k); stairs_pavilion(k); north_arcade(k); garden_things(k)
+    with k.at(0, 0, PALACES):
+        palaces(k)
+    south_arcade(k); niche(k); gloriette(k); stairs_pavilion(k); north_arcade(k); garden_things(k)
     with k.at(0, 0, 1.4):                                              # its floor lies half a metre above the road
         kiosk(k)
 
 
-# the garden terrace as strips of 6 m, each a little higher than the last
-PADS = [([(-42.0, 34.5), (-41.0, 55.0), (-66.0, 65.5), (-88.0, 74.0), (-86.0, 69.5), (-46.0, 52.0)], 7.3)]                        # behind the palaces: below their first windows
-PADS += [([(x, front_y(x) + (8.0 if x < 12 else 17.5)), (x + 6.0, front_y(x + 6) + (8.0 if x < 12 else 17.5)), (x + 6.0, 50.0), (x, 52.0 if x > -36 else 48.0)], garden(x + 3) - (0.12 if x < 12 else 0.02))
-         for x in np.arange(-42.0, 108.0, 6.0)]
-PADS += [([(x, 2.0), (x + 6.4, 2.0), (x + 6.4, 14.0), (x, 14.0)], 10.5) for x in np.arange(136.0, 184.0, 6.0)]                    # behind the north arcade
-PADS += [([(-106.0, -21.0), (-60.0, -21.0), (-60.0, 18.5), (-100.5, 39.4), (-106.0, 39.4)], 0.2)]                                 # round the kiosk and before the palaces
-for x in np.arange(-60.0, 186.0, 6.0):                             # pavement: half-way row towards the road, then level up to the walls and in under the terraces
-    PADS += [([(x, -17.0), (x + 6.0, -17.0), (x + 6.0, -9.0), (x, -9.0)], (street(x + 3) + float(site.ground(x + 3, -18.0)) + SHIFT) / 2),
-             ([(x, -9.0), (x + 6.0, -9.0), (x + 6.0, front_y(x + 6) + 4.5), (x, front_y(x) + 4.5)], street(x + 3))]
-CUT = []
+def slope(x, y):
+    """The back part of the garden climbs from the terrace to the path above it."""
+    t = float(np.clip((y - 35.0) / 15.0, 0, 1))
+    return garden(x) + (float(site.ground(x, 51.0)) + SHIFT - garden(x)) * t
+
+
+# the garden terrace as strips of 6 m; every pad is laid over those before it
+PADS = [([(-42.0, 34.5), (-41.0, 55.0), (-66.0, 65.5), (-88.0, 74.0), (-86.0, 69.5), (-46.0, 52.0)], 7.3 + PALACES)]              # behind the palaces: below their first windows
+STRIPS = [float(x) for x in np.arange(-42.0, 108.0, 6.0)]
+PADS += [([(x, front_y(x) + 5.5), (x + 6.0, front_y(x + 6) + 5.5), (x + 6.0, front_y(x + 6) + 14.0), (x, front_y(x) + 14.0)], 0.8) for x in STRIPS if x > 12]     # under the ramps
+PADS += [([(x, front_y(x) + (8.0 if x < 12 else 17.5)), (x + 6.0, front_y(x + 6) + (8.0 if x < 12 else 17.5)), (x + 6.0, 36.0), (x, 36.0)], garden(x + 3) - (0.12 if x < 12 else 0.02)) for x in STRIPS]
+PADS += [([(x, y), (x + 6.0, y), (x + 6.0, y + 4.0), (x, y + 4.0)], slope(x + 3, y + 2)) for y in (36.0, 40.0, 44.0) for x in STRIPS]
+PADS += [([(114.0, 14.0), (184.5, 14.0), (184.5, 19.0), (114.0, 19.0)], YARD - 0.03)]                                            # yard behind the wall of the north terrace
+PADS += graded(site, GROUND, [(-102.0, -19.0), (-62.0, -19.0), (-62.0, 4.0), (-102.0, 4.0)], lambda x, y: 0.2, 6.0)                # round the kiosk
+PADS += graded(site, GROUND, [(-101.6, 37.9), (-61.9, 17.4), (-60.5, 20.1), (-100.2, 40.6)], lambda x, y: 0.2 + PALACES, 3.0)         # pavement before the palaces
+PADS += [([(x, front_y(x) - 3.5), (x + 6.0, front_y(x + 6) - 3.5), (x + 6.0, front_y(x + 6) + 4.5), (x, front_y(x) + 4.5)], street(x + 3)) for x in np.arange(-60.0, 186.0, 6.0)]     # pavement
+CUT = [[(112.0, -2.0), (184.5, -2.0), (184.5, 13.4), (112.0, 13.4)]]
 BOX = (-125, -45, 205, 75)
 REPLACES = ["w250256587", "w250256590", "w250256594", "w375466378", "w375466379", "w429676478", "w429676480"]
 

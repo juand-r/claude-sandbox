@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import preview
 from landmarks import shared_group8 as s8
 from landmarks import shared_g11 as g
+from landmarks.shared_ground import Ground
 from landmarks.shared_g11 import arch_shape, box6, layered, quad, relief, stamp
 
 HX, HY = 84.5, 28.3
@@ -481,6 +482,8 @@ def main():
     e, n, front, ground = g.ground_of("corvinus")
     pads = [([(-90.6, -31.0), (-64, -31.0), (-64, 31.0), (-90.6, 31.0)], WALK - 0.03), ([(-64, -30.6), (-44, -30.6), (-44, -20), (-64, -20)], 0.9), ([(-44, -30.6), (-25, -30.6), (-25, -20), (-44, -20)], 0.45),
             ([(-25, -34.0), (25, -34.0), (25, -20), (-25, -20)], -0.02)]
+    G = Ground(e, n, front, ground)                                   # the lowered walk climbs to the street at both ends; towards the square it has a wall
+    pads += G.apron([(-90.6, -31.0), (-64, -31.0)], WALK - 0.03, 9) + G.apron([(-64, 31.0), (-90.6, 31.0)], WALK - 0.03, 9)
     g.export("corvinus", build, e=e, n=n, front=front, ground=ground, replaces=["w25043411"], pads=pads, info={"name": "Main Customs House, Corvinus University", "year": 1874, "architect": "Miklos Ybl"})
 
 

@@ -144,3 +144,19 @@ Nothing else is downloaded: suspensions, insulators, droppers, cantilevers and p
 
 Reference for how the wires look against the sky, how they are hung and where the insulators sit: the photographs of trams and trolleybuses in RAW/ref/vehicles (t5c5, combino, csmg, caf, solaris12, solaris18, ik280t), whose sources stand in the sources.json files there.
 The heights of the contact wires are those of `transit.md`. Thicknesses (contact wire 13 mm) and the sizes of the small parts are the usual ones, from memory and by eye, not measured in Budapest.
+
+## Roofs (pipeline/props/attic.py, pipeline/pack_attic.py)
+
+All 22 models are built from numbers in `props/attic.py`; no pixel or data of others is in them. Photographs that served as a reference, all from Wikimedia Commons:
+
+| Subject | Files | What was taken from them |
+|---|---|---|
+| Long brick stack, the chimney sweep's way | Attilastrasse 2, Dach, Schornstein, Sirene, 2026 Tabán.jpg (Globetrotter19, CC BY-SA 4.0) | proportions of the stack, concrete slab, zinc foot, perforated steel way with a handrail on one side, bent posts |
+| Hatches, steel flues | Corvingasse 5, Schornsteine, 2026 Józsefváros.jpg (Globetrotter19, CC BY-SA 4.0) | rusty lids in a frame of zinc, small brick chimney, vent pipe |
+| Stacks with openings below the slab, lightning rods | Vörösmarty Platz 3, W, geschlossene Balkone, Schornsteine, 2021 Lipótváros.jpg (Globetrotter19, CC BY-SA 3.0) | side openings, rods |
+| Roofs of the inner city from above | the pictures of the Basilica in RAW/ref/landmarks/st_stephens_basilica (03.jpg, 12.jpg; authors in photos.json there) | how many stacks, their colours, rows of roof windows |
+
+Not from a photograph but from general knowledge: ventilation heads and lift houses of the blocks of flats, air conditioners, fans, dormers, dishes, aerials, masts of the telephone networks.
+
+Where these things stand is a guess: nobody has mapped them. `WANTS` in `pack_attic.py` says how many square metres of roof have one of each, by the style of the house; the places come from the surfaces of
+the roofs (ridges, fire walls, even slopes), and chance hangs on the id of the building. Dishes look south, because the satellites received in Hungary stand there.

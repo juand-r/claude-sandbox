@@ -1,12 +1,13 @@
 """Fisherman's Bastion (Halaszbastya), Buda Castle, 1895-1902, by Frigyes Schulek: seven stone towers with pointed cone roofs, arcades with a walkway on top,
 the great stairs down to the lower town, the arcade wall behind the Matthias Church and the statue of King Stephen.
 
-Frame: -y looks to the Danube (compass 69), x runs to the north. z = 0 is the paving of the courtyards, 164.0 m above the sea.
+Frame: -y looks to the Danube (compass 69), x runs to the north. z = 0 is the paving of the courtyards, level with the square of the Matthias Church: CHURCH_SQUARE in shared_4.py.
 
 Looked up: outline, line and number of the steps (45 in each long flight, 5 at the street) and place of the statue (OpenStreetMap); 8 m width of the great stairs (Wikipedia).
 Measured in photographs 04, 05, 08, 13 and 14, whose cameras were found from the outline: walkway 5.9 m, top of its parapet 7.0 m, tips of the towers 17.7 (north-west),
 19.6 and 20.3 (south wing), 25.3 m (great tower), diameter of the towers 6.3 to 7 m, of the gallery of the great tower 8 m.
-Guessed: 15 cm for a step (this gives the altitude of the lower platforms and of the street), the rooms inside, the side of the great tower towards the river.
+Guessed: 26 steps in each side flight at the bottom; with them every step of the great stairs is 16.5 cm high, because the path at their foot lies 24.2 m below the
+courtyards in the terrain (142.5 m); the altitude of the platforms between; the rooms inside, the side of the great tower towards the river.
 
     python landmarks/fishermans_bastion.py [preview out.png [S08 S13 S04 S02 AIR]]
 """
@@ -20,13 +21,17 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
-from shared_4 import circle, lancet, light_weight, old_lamp, relief, rim, sheet, slab, sloped, string  # noqa: E402
+from shared_4 import CHURCH_SQUARE, circle, lancet, light_weight, old_lamp, relief, rim, sheet, slab, sloped, string  # noqa: E402
 
-E, N, FRONT, GROUND = -403.22, 491.09, 69.0, 164.0
+E, N, FRONT, GROUND = -403.22, 491.09, 69.0, CHURCH_SQUARE
 WALK, RAIL, CEIL = 5.9, 1.1, 5.15                    # walkway on the arcades, height of its parapet, ceiling of the arcades
 UPPER, GALLERY = 9.0, 13.6                           # terrace and gallery of the great tower
-FOOT = -21.5                                         # foot of all walls, below the ground
-LANDING, PLATFORM, TURN, LOW = -6.75, -13.5, -16.55, -19.6   # the great stairs from above; 5 steps below LOW lies the street
+STREET = -24.2                                       # path at the foot of the great stairs
+LONG, SIDE_STEPS, LAST = 45, 26, 5                   # steps of a long flight, of a side flight at the bottom, and between the lowest platform and the path
+RISE = -STREET / (2 * LONG + 2 * SIDE_STEPS + LAST)
+LANDING, PLATFORM = -LONG * RISE, -2 * LONG * RISE    # the great stairs from above
+TURN, LOW = PLATFORM - SIDE_STEPS * RISE, PLATFORM - 2 * SIDE_STEPS * RISE
+FOOT = STREET - 1.2                                  # foot of all walls, below the ground
 MID = -8.7                                           # axis of the lower stairs
 T, TURRET = (64.5, -9.0), (66.8, -5.2)               # great tower and the stair turret beside it
 SIDE = 2.1                                           # width of the side flights of the great tower
@@ -692,7 +697,7 @@ def great_stairs(k):
     q = p + 15.0 * v
     prof = flight(k, tuple(p), tuple(q), 5.85, LANDING, 0.0, long)
     with k.along(tuple(p), tuple(q)):
-        arch = Polygon(lancet(8.6, -8.4, 4.6, 5.1, 0.5, 6 if k.lod == 0 else 3))
+        arch = Polygon(lancet(8.6, LANDING - 1.65, 4.6, 5.1, 0.5, 6 if k.lod == 0 else 3))
         top = [(x, z + 0.82) for x, z in prof]
         g = Polygon([(0, FOOT), (15.0, FOOT), *top[::-1]]).difference(arch)
         with k.use("wall"):
@@ -702,7 +707,7 @@ def great_stairs(k):
         with k.use("inside"):
             sheet(k, arch, 5.0, back=True)
         with k.use("trim"):
-            slab(k, Polygon(lancet(8.6, -8.4, 5.4, 5.5, 0.5, 6)).difference(arch).intersection(box(0, -6.1, 15, 0)), 5.85, 5.95)
+            slab(k, Polygon(lancet(8.6, LANDING - 1.65, 5.4, 5.5, 0.5, 6)).difference(arch).intersection(box(0, LANDING + 0.65, 15, 0)), 5.85, 5.95)
     with k.use("floor"):
         k.flat([(-13.0, 3.1), (-4.4, 3.1), (-4.5, 9.0), (-13.0, 9.0)], LANDING)
         k.flat([(-28.6, 5.0), (-27.3, 5.0), (-26.2, 11.3), (-28.6, 11.6)], 0.0)
@@ -728,7 +733,8 @@ def lower_stairs(k):
         k.flat(box(-5.5, front + 0.4, 5.5, back + 0.4), PLATFORM); k.flat(box(-5.5, -27.0, 5.5, front + 6.0), LOW)
     # gabled wall with ringed arch and round windows
     outline = [(-14.2, FOOT), (14.2, FOOT), (14.2, TURN + RAIL), (12.7, TURN + RAIL), (5.5, top), (-5.5, top), (-12.7, TURN + RAIL), (-14.2, TURN + RAIL)]
-    eyes = [Polygon(circle(s * 6.4, -16.6, 0.55, 14 if k.lod == 0 else 8)) for s in (-1, 1)]
+    eye = PLATFORM - 3.6                                              # height of the round windows
+    eyes = [Polygon(circle(s * 6.4, eye, 0.55, 14 if k.lod == 0 else 8)) for s in (-1, 1)]
     with k.at(0, front):
         with k.use("wall"):
             slab(k, Polygon(outline).difference(shapely.union_all([Polygon(arch), *eyes])), 0, 0.5)
@@ -744,7 +750,7 @@ def lower_stairs(k):
                 for x, z in ((2.62, LOW), (3.05, LOW)):
                     k.box(0.36, 0.3, 2.7, s * x, -0.1, z)
                 if k.lod == 0:
-                    relief(k, Polygon(circle(s * 6.4, -16.6, 0.95, 14)).difference(Polygon(circle(s * 6.4, -16.6, 0.55, 14))), 0.12)
+                    relief(k, Polygon(circle(s * 6.4, eye, 0.95, 14)).difference(Polygon(circle(s * 6.4, eye, 0.55, 14))), 0.12)
                 k.box(0.95, 0.3, 1.5, s * 4.0, -0.08, top - 1.0)
             k.box(0.95, 0.3, 1.5, 0, -0.08, top - 1.0)
         with k.use("inside"):
@@ -756,13 +762,13 @@ def lower_stairs(k):
     k.lamp(0, front + 3.0, LOW + 4.4, 10)
     for s in k.mirrored("x"):
         # from the platform down to the turn
-        prof = flight(k, (12.7, back), (5.5, back), front * -1 + back - 0.5, TURN, PLATFORM, [(20, 0.0)])
+        prof = flight(k, (12.7, back), (5.5, back), front * -1 + back - 0.5, TURN, PLATFORM, [(SIDE_STEPS, 0.0)])
         with k.along((12.7, back), (5.5, back)):
             pierced_rail(k, prof, 0.0, 0.42, 1.0, low=FOOT)
         with k.use("floor"):
             k.flat(box(12.7, -26.9, 19.4, back), TURN)
         # from the turn down to the lower platform, in front of the wall
-        prof = flight(k, (5.5, -26.9), (12.7, -26.9), 26.9 + front, LOW, TURN, [(20, 0.0)])
+        prof = flight(k, (5.5, -26.9), (12.7, -26.9), 26.9 + front, LOW, TURN, [(SIDE_STEPS, 0.0)])
         with k.along((5.5, -26.9), (12.7, -26.9)):
             pierced_rail(k, prof, 0.0, 0.42, 1.0, low=FOOT, step=1.3)
         with k.use("wall"):
@@ -777,10 +783,10 @@ def lower_stairs(k):
             newel(k, x, y, z, 1.45)
     with k.use("step"):
         with k.at(0, -28.75, 0):
-            k.stairs(11.0, 5, 0.15, 0.35, LOW - 0.75)
+            k.stairs(11.0, LAST, RISE, 0.35, STREET)
     with k.use("wall"):
         for s in (-1, 1):
-            k.box(0.3, 1.8, 1.6, s * 5.5, -27.9, LOW - 1.6)
+            k.box(0.3, 1.8, LOW - STREET + 0.85, s * 5.5, -27.9, STREET - 0.85)
 
 
 # ---- arcade wall behind the church ----
@@ -989,9 +995,10 @@ def build(k):
 
 STAIRS = [(-28.6, 5.2), (-13.2, 3.0), (-13.2, -16.4), (-28.2, -16.4), (-28.2, -27.0), (-14.3, -27.0), (-14.3, -28.8), (-3.1, -28.8), (-3.1, -27.0), (10.8, -27.0), (10.8, -16.4), (-4.2, -16.4), (-4.2, 3.0), (10.9, 6.1), (9.7, 11.8), (-4.6, 8.8), (-12.0, 8.2), (-19.2, 9.0), (-26.0, 11.0)]
 CUT = [SOUTH, NORTH_FRONT, [*CORNER, *NORTH_ARM[1:3], *YARD_EDGE], STAIRS]
-PADS = [([(-29.3, 14.2), (-32.5, 3.2), (-36.7, 0.9), (-62.3, -5.5), (-66.6, 11.3), (-64, 15), (-64, 24), (-78, 26), (-78, 40), (-34, 40), (-31, 24), (13, 24), (13.3, 13.4), (9.7, 11.9), (-4.6, 8.9), (-12.0, 8.3), (-19.2, 9.1), (-26.0, 11.1)], 0.0),
+PADS = [([(-64.5, 15), (-58, 20), (-45, 24), (-31, 27), (-31, 20), (-45, 14)], -0.3),       # south of the yard the square lies 0.3 to 0.6 m lower
+        ([(-29.3, 14.2), (-32.5, 3.2), (-36.7, 0.9), (-62.3, -5.5), (-66.6, 11.3), (-64, 13), (-58, 17.5), (-45, 21), (-31, 24), (13, 24), (13.3, 13.4), (9.7, 11.9), (-4.6, 8.9), (-12.0, 8.3), (-19.2, 9.1), (-26.0, 11.1)], 0.0),
         ([(13.3, 13.4), (14.7, 3.6), (17.6, 3.5), (50.4, -6.9), (57.7, 1.6), (68.9, 3.7), (70.5, 14.1), (68, 24), (16, 22)], 0.0),
-        ([(-29.5, -27.0), (12, -27.0), (12, -33.0), (-29.5, -33.0)], LOW - 0.75)]
+        ([(-29.5, -27.0), (4.5, -27.0), (4.5, -33.0), (-29.5, -33.0)], STREET)]
 VIEWS = {"S08": ((9, 4, 1.8), (-30, 3, 1.5), 62), "S13": ((-29, -3, 1.6), (30, -3.5, 3), 75), "S04": ((20, 27, 1.7), (62, 0, 7), 50), "S02": ((8, -50, -18.5), (-14, 0, -4), 58), "S14": ((-54.6, 55, 1.6), (-50, 0, 5), 60),
          "AIR": ((40, -95, 55), (0, -2, -3), 62), "S06": ((-62, 34, 1.6), (-68, 14, 8), 62), "IN": ((22, -1.5, 1.7), (50, -10, 2.4), 70), "ST": ((-8.7, -10, -8), (-20, 8, 0), 75)}
 

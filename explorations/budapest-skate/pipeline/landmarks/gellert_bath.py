@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export, polygon, rect, round_  # noqa: E402
 from kit.site import Site  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 from shared_5 import arched, balcony, balustrade, bent, frame, grid_mesh, inset_roof, loft, parapet_bay, rail, ring_shape, round_wall, save_weight, segmental, sign, wall  # noqa: E402
 
 E, N, FRONT, GROUND = 902.73, -1563.47, 83.3, 107.1
@@ -890,6 +891,10 @@ OUTLINE = [(-58.4, -38.2), (-57.0, -42.4), (-53.0, -44.0), (-18.5, -43.6), (-18.
 PADS = [([(-49, -56), (-24, -56), (-24, -42), (-49, -42)], 0.0), ([(-20, -57), (6, -57), (6, -42), (-20, -42)], -0.05), ([(10, -56), (44, -56), (44, -42), (10, -42)], 0.3),   # pavement: river front,
         ([(47, -44), (58, -44), (58, -37), (47, -37)], 1.2), ([(56.5, -34), (62, -34), (62, -24), (56.5, -24)], 2.2), ([(55, -20), (60, -20), (60, -13), (52, -13)], 3.5),                  # round the terrace,
         ([(47.5, -9), (59, -9), (59, -4), (47.5, -4)], 4.9), ([(47.5, -3), (57, -3), (57, 5), (47.5, 5)], 5.8), ([(47.5, 6.5), (54, 6.5), (54, 12), (47.5, 12)], 6.5)]                       # at the bath door
+G = Ground(E, N, FRONT, GROUND)
+for x, y0, y1, z in ((62, -34, -24, 2.2), (60, -20, -13, 3.5), (59, -9, -4, 4.9), (57, -3, 5, 5.8), (54, 6.5, 12, 6.5)):                                       # down to Kelenhegyi ut
+    PADS += G.apron([(x, y0), (x, y1)], z, 9, step=4)
+PADS += G.apron([(10, -56), (44, -56), (44, -46)], 0.30, 9) + G.apron([(47, -44), (58, -44), (58, -37)], 1.2, 9) + G.apron([(-49, -42), (-49, -56), (-24, -56)], 0.0, 9)                                                                                                                 # Kemenes utca climbs from the corner
 
 if __name__ == "__main__":
     save_weight()

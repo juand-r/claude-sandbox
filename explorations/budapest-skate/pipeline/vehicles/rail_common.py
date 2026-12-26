@@ -432,7 +432,7 @@ def materials(k, body="#e6a512", upper=None, seats="#2b3f86", poles="#c9a21a", i
     m("black", "#191b1d", rough=0.25, vary=0.02)
     m("rubber", "#1b1c1d", rough=0.75, vary=0.03)
     m("glass", "#0d1011", rough=0.05, kind="glass", pattern="lattice", size=(0.001, 0.001), line=0.00036, vary=0.0)
-    m("pane", "#1d1d1b", rough=0.08, kind="light", lit=7.0, vary=0.1)
+    m("pane", "#1f1d19", rough=0.08, kind="light", lit=0.65, vary=0.1)
     m("roof", "#83878a", rough=0.6, vary=0.08)
     m("grey", "#6d7173", rough=0.55, vary=0.06)
     m("dark", "#2b2d2f", rough=0.7, vary=0.06)
@@ -667,7 +667,7 @@ def room(k, y0, y1, hw, floor, ceil, step=1.6, power=13.0, lights=(0.62,), ceili
                     k.flat([(s * x - 0.07, y0 + 0.2), (s * x + 0.07, y0 + 0.2), (s * x + 0.07, y1 - 0.2), (s * x - 0.07, y1 - 0.2)], ceil - 0.02, up=False)
     n = max(1, round((y1 - y0) / step))
     for i in range(n):
-        k.lamp(0, y0 + (y1 - y0) * (i + 0.5) / n, ceil - 0.25, power * 0.7)
+        k.lamp(0, y0 + (y1 - y0) * (i + 0.5) / n, ceil - 0.25, power * 2.0)
 
 
 def folding_door(k, b, u0, u1, v0, v1, lower, upper, line, slits, leaves=4, edge=0.075, sunk=0.03, mid=0.02, round_steps=1):

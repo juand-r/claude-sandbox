@@ -1,6 +1,6 @@
 """Reformed church on Szilagyi Dezso ter (1893-1896, by Samu Pecz): five arms round a ten-sided drum (four apses and a nave to the river), glazed tiles, slim brick tower at the north-east corner.
 
-Frame: -y looks to the river (compass 88.3), +x north. z = 0 is the ground before the front, 105.3 m above the sea (final terrain; levelled around the church).
+Frame: -y looks to the river (compass 88.3), +x north. z = 0 is the ground before the front, 102.9 m above the sea (docs/landmarks.json: 102.8; levelled around the church).
 Looked up: tower 62 m (Wikipedia), plan 27.4 x 35.5 m and place of the tower (OpenStreetMap).
 Measured in photographs 01, 04, 07 and 10 together (one bundle of the four cameras; the weather vane, which was not used, comes out at 62.2 m): arms at 72 degrees, 9.7 m from the
 middle to the centre of an apse, eaves of the arms 13.1, their ridges 20, drum 16.5 to 23.8, tiles of the tent roof up to 35.0, its iron tip 41.7, gable of the nave 21.0;
@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
 from shared_4 import buttress, circle, finial, foil, gable_coping, gothic_window, lancet, light_weight, on_plane, pierced, plane_frame, relief, ridge_roll, rim, sheet, sloped, string  # noqa: E402
 
-E, N, FRONT, GROUND = -93.79, 657.05, 88.3, 105.3
+E, N, FRONT, GROUND = -93.79, 657.05, 88.3, 102.9
 O = (-0.4, 4.0)                                      # middle of the drum
 D, RA = 9.2, 4.25                                    # middle of the drum to the centre of an apse; radius of the apses and half width of the arms
 INNER = RA / math.tan(math.radians(36))              # where the walls of two neighbouring arms meet, along the axis of an arm
