@@ -21,8 +21,10 @@ test('every file is in exactly one pack or stands alone', () => {
 
 test('neighbours lie together, and only a single file makes a pack larger than its limit', () => {
   assert.equal(packOf.get('data/city/r_2_0.bin'), packOf.get('data/city/r_3_1.bin'));
-  assert.notEqual(packOf.get('data/city/r_-1_0.bin'), packOf.get('data/city/r_0_0.bin'));
-  assert.notEqual(packOf.get('data/city/r_0_0.bin'), packOf.get('data/city/r_0_1.bin'), 'two regions of 900 KB and two of 200 KB are too much for one pack');
+  assert.notEqual(packOf.get('data/city/r_-1_2.bin'), packOf.get('data/city/r_0_2.bin'));
+  assert.notEqual(packOf.get('data/city/r_0_2.bin'), packOf.get('data/city/r_0_3.bin'), 'two regions of 900 KB and two of 200 KB are too much for one pack');
+  const first = packs.filter((p) => p.name.startsWith('region_first')).map((p) => p.files.map((f) => f.rel)); assert.equal(first.flat().length, 4);
+  for (const l of first) { const worker = new Set(l.map((r) => { const [x, y] = r.match(/-?\d+/g).map(Number); return (Math.floor(x / 2) + Math.floor(y / 2)) & 1; })); assert.equal(worker.size, 1, 'each of these packs is read by one worker'); }
   for (const p of packs) assert.ok(p.files.length === 1 || p.files.reduce((a, f) => a + f.bytes.length, 0) <= 2000 * KB, p.name);
 });
 
