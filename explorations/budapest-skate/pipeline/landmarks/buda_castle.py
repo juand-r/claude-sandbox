@@ -96,7 +96,7 @@ def loggia(k, a, b, n, proj, back, style="river", arches=True, urns=True, arcade
     z0 = -1.6
     holes = [arched(x - a, z0, width, 4.15 - z0, fill="open", n=9) for x in ax] if arches else []
     with k.at(a, y0), k.use(arcade):
-        wall(k, w, MAIN - z0, holes, z=z0, depth=0.7)
+        wall(k, w, MAIN - z0, holes, z=z0, depth=0.7, back=0.7)       # one can stand behind the arches, so the piers have backs
         if k.lod == 0:
             for x in ax:
                 frame(k, arched(x - a, 0, width, 4.15, n=9), 0.34, 0.1, "trim", key=True)
@@ -109,7 +109,7 @@ def loggia(k, a, b, n, proj, back, style="river", arches=True, urns=True, arcade
         with k.at(a, back):
             wall(k, w, GF - z0, [shape(s["g"], x - a) for x in ax], z=z0, depth=0.3)
         for x, d in ((a, 1), (b, -1)):
-            q = [[x, y0 + 0.7, z0], [x, back, z0], [x, back, GF], [x, y0 + 0.7, GF]]
+            q = [[x, y0 + 0.02, z0], [x, back, z0], [x, back, GF], [x, y0 + 0.02, GF]]
             k.face(q if d > 0 else q[::-1])
         quad(k, [a, back, GF - 0.2], [b, back, GF - 0.2], [b, y0 + 0.7, GF - 0.2], [a, y0 + 0.7, GF - 0.2])
     with k.use("slabs"):

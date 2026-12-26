@@ -7,6 +7,7 @@ leave them meet the backs of faces - and asks for the sky a little further insid
 import ctypes
 import os
 import subprocess
+import zlib
 
 import numpy as np
 
@@ -19,8 +20,9 @@ RAYS, THREADS = 64, 1                                             # pack_landmar
 
 
 def library(source, path, name, types, *more):
-    """Function of a small C++ library, which is built when it is older than its sources"""
-    if not path.exists() or path.stat().st_mtime < max(p.stat().st_mtime for p in (source, *more)):
+    """Function of a small C++ library.  Its name has a number made from its sources: a checkout with other sources and other arguments has a library of its own."""
+    path = path.with_stem(f"{path.stem}_{zlib.crc32(b''.join(p.read_bytes() for p in (source, *more))):08x}")
+    if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         new = path.with_suffix(f".{os.getpid()}")                # other processes may be using the old one or building the same
         subprocess.run(["g++", "-O2", "-shared", "-fPIC", "-std=c++17", "-o", str(new), str(source), "-lpthread"], check=True)

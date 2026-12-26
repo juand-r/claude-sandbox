@@ -75,6 +75,32 @@ def test_colours_of_the_coarse_level():
     assert [p["name"] for p in palette[:2]] == ["wall", "dark"] and palette[0]["color"] == k.palette[0]["color"]
 
 
+def test_lattice_is_no_sheet():
+    """The far levels draw the bars of a girder as one sheet with a pattern of holes.  What one sees through the holes counts: as a closed sheet the bars were painted white, to match the bright wall behind them."""
+    def girder(k, web):
+        k.material("wall", (0.8, 0.8, 0.8))
+        k.material("web", (0.2, 0.2, 0.2), pattern="lattice", size=(1.0, 1.0), line=0.1)
+        with k.use("wall"):
+            k.box(20, 0.2, 10, 0, 1.0, 0)
+        with k.use("web"):
+            web(k)
+
+    def bars(k):
+        for x in np.arange(-10, 10.1, 1.0):                        # as many bars as the pattern has
+            k.beam((x, 0, 0), (x, 0, 10), 0.1, 0.1)
+        for z in np.arange(0, 10.1, 1.0):
+            k.beam((-10, 0, z), (10, 0, z), 0.1, 0.1)
+
+    sheet = lambda k: k.face([(-10, 0, 0), (10, 0, 0), (10, 0, 10), (-10, 0, 10)])
+    a = {}
+    for q, web in enumerate((bars, sheet, sheet)):
+        a[f"v{q}"], a[f"i{q}"], k = packed(lambda k: girder(k, web))
+    meta = {"unit": UNIT, "palette": k.palette, "min": [-10, 0, -1.2], "max": [10, 10, 0.2]}
+    _, _, gaps = landmark_colours.matched(meta, a)
+    for mean, worst, now, _ in gaps.values():
+        assert mean < 3 and worst < 10 and now <= mean, gaps       # as a closed sheet 13 and 50 before the correction, 7 after it
+
+
 def test_restored_landmarks_exist():
     """A wrong name in the list of cleaned stone would be ignored without a word."""
     import pack_landmarks

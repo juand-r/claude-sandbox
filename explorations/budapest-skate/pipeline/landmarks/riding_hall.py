@@ -426,6 +426,8 @@ def hill_walls(k):
     out = 0.4 * np.array([-(b - a)[1], (b - a)[0]]) / np.hypot(*(b - a))
     with k.use("sett"):
         k.flat([tuple(a), tuple(b), tuple(b + out), tuple(a + out)], min(yard(*a), yard(*b)) - 0.02)
+        foot = [(30.6, -57.3), (31.6, -57.5), (33.3, -47.4), (32.4, -47.2)]                  # the wall of the library stands up to 0.6 m behind the edge of the yard
+        k.mesh([[x, y, yard(x, y)] for x, y in foot], [[0, 1, 2], [0, 2, 3]], uv=foot)
 
 
 def flight(k, x0, z0, x1, z1, y0, y1, n):

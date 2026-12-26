@@ -361,6 +361,8 @@ class Ground:
                 continue
             l = self.pond(group[0])
             sheet = shapely.intersection(shapely.buffer(shapely.union_all(group), SHEET if l is None else 0.6, quad_segs=2), box)
+            if l is not None and len(self.cuts):
+                sheet = shapely.difference(sheet, shapely.union_all(self.cuts))    # a landmark that brings its own floor brings its own basins too: the pond of the map hung 3 m over the basin of the Gellert monument
             sheet = shapely.simplify(sheet, 0.3)
             parts = np.array([g for g in shapely.get_parts(sheet) if g.geom_type == "Polygon" and g.area > 0.5], object)
             if not len(parts):
