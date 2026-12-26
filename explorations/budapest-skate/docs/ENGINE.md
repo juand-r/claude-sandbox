@@ -370,7 +370,7 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 | Draw calls in a frame, all views | 600 | 106 to 394; 303 to 890 in the first frame after a jump |
 | Triangles in a frame, all views | 2 million | 0.6 to 1.8 million; from the Gellert hill 2.7; 2.0 to 5.2 in the first frame after a jump |
 | Texture memory | 350 MB | 347 MB with packed textures |
-| Main-thread time in a frame | 5 ms | 9 to 10 ms of processor time on the busy 2.1 GHz build machine, tool included; no figure from another machine |
+| Main-thread time in a frame | 5 ms | 7 ms in half of the frames on the 2.1 GHz build machine when it was quiet, 1.2 of them waiting for the software renderer to give back two small pictures; no figure from another machine |
 | First load before the title can be left | 11 MB, its picture after about 5 MB | 14.4 and 8.3 MB |
 | Data of the whole city | 256 MiB with everything, the limit of the host | see `tools/release.mjs` |
 
