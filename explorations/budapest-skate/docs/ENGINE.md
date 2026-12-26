@@ -34,8 +34,8 @@ Tools that measure (all take `--tier` and `--query`):
 | `tools/loading.mjs --rate 1` | what is loaded until the title, until it can be left and until one stands in the city, through a line with so many megabytes a second |
 
 A test page must not catch the mouse in the headless browser. An empty page that calls `requestPointerLock()` there gets about 60 mouse moves a second that nobody made; they keep 40 % of a
-processor busy, and the main process of the browser grows by 20 MB a second (`tests/mouse_leak.mjs`: 16 to 279 MB in 12 seconds, without catching it 18 to 18 MB). This looked like a leak
-of the game for days and is none. The tools and tests use `heldMouse` from `tools/shot.mjs` instead, which tells the page that the mouse is caught without doing it.
+processor busy or more, and the main process of the browser grows, by very different amounts from run to run (`tests/mouse_leak.mjs`: 16 to 279 MB and 15 to 19 MB in 12 seconds, 15 to 552 MB
+and 16 to 29 MB in 45 seconds; without catching it never more than 1 MB). This looked like a leak of the game for days and is none. Whether a browser with a window does the same was not tested. The tools and tests use `heldMouse` from `tools/shot.mjs` instead, which tells the page that the mouse is caught without doing it.
 
 ## Coordinates and units
 
