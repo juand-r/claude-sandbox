@@ -44,6 +44,14 @@ Skin skin(int look, vec2 p, float angle, vec2 dx, vec2 dy) {
   return Skin(L.rgb * m.colour, m.rough, R * m.slope, m.height);              // R is its own inverse
 }
 Skin blend(Skin a, Skin b, float k) { return Skin(mix(a.colour, b.colour, k), mix(a.rough, b.rough, k), mix(a.slope, b.slope, k), mix(a.height, b.height, k)); }
+// Rock on a slope: seen from above its picture would be drawn out along the fall, so steep faces take it from the side, from the south or from the east.
+Skin cliff(vec2 w, float y, vec3 n, vec2 dx, vec2 dy) {
+  float steep = smoothstep(0.80, 0.68, n.y); Skin a = Skin(vec3(0.0), 1.0, vec2(0.0), 0.0); if (steep < 1.0) a = skin(L_ROCK, w, 0.0, dx, dy);
+  if (steep <= 0.0) return a;
+  bool east = abs(n.x) > abs(n.z); vec2 along = east ? vec2(0.0, 1.0) : vec2(1.0, 0.0), q = vec2(dot(w, along), y); float up = dFdx(y), vp = dFdy(y);
+  vec4 L = uLook[L_ROCK]; Material m = materialFree(int(L.w) >> 2, q, vec2(dot(dx, along), up), vec2(dot(dy, along), vp));
+  return blend(a, Skin(L.rgb * m.colour, m.rough, along * m.slope.x - normalize(n.xz) * m.slope.y, m.height), steep);
+}
 
 // Share of the lying snow that wheels and feet take away: streets are slush, on pavements people tread paths, parks and yards stay white.
 float trodden(int k, vec2 w, float mid) {
@@ -75,8 +83,10 @@ void main() {
       }
       if (green) a.colour *= lawn(uLook[look].rgb, w).rgb / uLook[look].rgb;    // season and patches, the same as for the blades (grass.js)
       if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.75 * smoothstep(0.35, 0.60, mid) * uSeason.x);
-      float bare = look == L_FOREST || look == L_SCRUB ? smoothstep(0.84, 0.70, s.normal.y) * smoothstep(0.40, 0.52, 0.6 * mid + 0.4 * slow) : 0.0;
-      if (bare > 0.0) a = blend(a, skin(L_ROCK, w, 0.0, dx, dy), bare);      // where it is steeper than about 35 degrees the rock comes through, as on the river side of Gellert hill
+      // Where it is steeper than about 35 degrees (lawns: 45) the rock comes through, as on the river side of Gellert hill.
+      float hold = green && look != L_SCRUB ? 0.10 : 0.0, bare = look == L_FOREST || green ? smoothstep(0.84 - hold, 0.70 - hold, s.normal.y) : look == L_ROCK ? 1.0 : 0.0;
+      if (bare > 0.0 && look != L_ROCK) bare *= smoothstep(0.45, 0.54, 0.5 * (vnoise(vec2(w.x, vP.y) * 0.21) + vnoise(vec2(w.y, vP.y) * 0.21 + 7.0)));
+      if (bare > 0.0) a = blend(a, cliff(w, vP.y, s.normal, dx, dy), bare);
     }
     if (!green) a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);   // stains and wear
     if (look == L_ASPHALT || look == L_ASPHALT_WALK) a.slope *= 0.5;    // wheels and feet have worn it flat; with the full relief of the scan it looks like broken stone

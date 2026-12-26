@@ -50,32 +50,29 @@ def landmark_ground(what):
     return out
 
 
-LEVEL_FILE, LEVEL_CELL = "terrain_level.pkl", 2.0                  # terrain_level.py
+LEVEL_FILE, LEVEL_CELL = "terrain_level.npz", 2.0                  # terrain_level.py
 
 
 class Level:
-    """What terrain_level.py adds to the heights to take pits and humps out of the streets."""
+    """What terrain_level.py adds to the heights: takes pits and humps out of the streets."""
     def __init__(self, path, terrain):
-        with open(path, "rb") as f:
-            self.patches = pickle.load(f)
+        with np.load(path) as d:
+            cell, self.add = d["cell"], d["add"]
         self.t = terrain
-        self.which = np.zeros(terrain.h.shape, np.int16)           # for each cell of the grid of the terrain the number of the patch in it, 0: none
-        for k, (e, n, a) in enumerate(self.patches, 1):
-            (i0, i1), (j0, j1) = (((v - o) / terrain.STEP, (v + m * LEVEL_CELL - o) / terrain.STEP) for v, o, m in ((e, terrain.E0, a.shape[1] - 1), (n, terrain.N0, a.shape[0] - 1)))
-            self.which[int(j0):int(np.ceil(j1)), int(i0):int(np.ceil(i1))] = k
+        self.which = np.full(terrain.h.shape, -1, np.int32)        # for each cell of the grid of the terrain the number of its values, -1: nothing is added
+        self.which[cell[:, 1], cell[:, 0]] = np.arange(len(cell))
 
     def apply(self, e, n, h):
         t, (ny, nx) = self.t, self.which.shape
-        k = self.which[np.clip(((n - t.N0) / t.STEP).astype(int), 0, ny - 1), np.clip(((e - t.E0) / t.STEP).astype(int), 0, nx - 1)]
-        for p in np.unique(k[k > 0]):
-            e0, n0, a = self.patches[p - 1]
-            i = np.flatnonzero(k == p)
-            x, y = (e[i] - e0) / LEVEL_CELL, (n[i] - n0) / LEVEL_CELL
-            ok = (x >= 0) & (y >= 0) & (x < a.shape[1] - 1) & (y < a.shape[0] - 1)
-            i, x, y = i[ok], x[ok], y[ok]
-            u, v = x.astype(int), y.astype(int)
-            fx, fy = x - u, y - v
-            h[i] += (a[v, u] * (1 - fx) + a[v, u + 1] * fx) * (1 - fy) + (a[v + 1, u] * (1 - fx) + a[v + 1, u + 1] * fx) * fy
+        x, y = (e - t.E0) / t.STEP, (n - t.N0) / t.STEP
+        i, j = np.clip(x.astype(int), 0, nx - 1), np.clip(y.astype(int), 0, ny - 1)
+        k = self.which[j, i]
+        m = np.flatnonzero(k >= 0)
+        a, last = self.add[k[m]], self.add.shape[1] - 1
+        x, y = (np.clip((v - c) * last, 0, last) for v, c in ((x[m], i[m]), (y[m], j[m])))
+        u, v = np.minimum(x.astype(int), last - 1), np.minimum(y.astype(int), last - 1)
+        fx, fy, at = x - u, y - v, np.arange(len(m))
+        h[m] += (a[at, v, u] * (1 - fx) + a[at, v, u + 1] * fx) * (1 - fy) + (a[at, v + 1, u] * (1 - fx) + a[at, v + 1, u + 1] * fx) * fy
 
 
 class Terrain:

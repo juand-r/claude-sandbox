@@ -43,7 +43,7 @@ LOOKS = {
     "yard": ("grass_short", (0.098, 0.108, 0.056), "mix"),                           # plots of the family houses: grass, paths, paving
     "court": ("concrete_smooth", (0.170, 0.160, 0.140), "mix"),                      # yards of the town houses: asphalt, concrete, keramit
     "playground": ("gravel_path", (0.210, 0.165, 0.115), "free"),
-    "rock": ("rock", (0.310, 0.290, 0.245), "free"),
+    "rock": ("rock", (0.285, 0.257, 0.207), "free"),
     "wood": ("wood_planks", (0.150, 0.118, 0.085), "pattern"),
     "metal": ("metal_painted", (0.120, 0.122, 0.125), "pattern"),
     "grass_paver": ("sett_large", (0.125, 0.130, 0.080), "pattern"),

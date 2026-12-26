@@ -1,5 +1,4 @@
 """python tests/ground_level_test.py: pits and humps of the streets (pipeline/terrain_level.py), the ends of raised tram beds (kerbs.py), gangways (decks.py), crowns beside landmarks (in_landmarks.py)."""
-import pickle
 import sys
 import tempfile
 from pathlib import Path
@@ -52,14 +51,14 @@ def test_stairs_explain_a_hollow():
     assert L.explained(place, 2.0, part(3), shapely.STRtree([shapely.Point(50, 66)])), "under a bridge"
 
 
-def test_terrain_with_patches():
-    """packlib.Level adds a patch where it lies and nothing elsewhere."""
+def test_terrain_with_cells():
+    """packlib.Level adds what the file says where it lies and nothing elsewhere."""
     class Flat:
         E0, N0, STEP, h = 0.0, 0.0, 8.0, np.zeros((40, 40))
-    with tempfile.NamedTemporaryFile(suffix=".pkl") as f:
-        a = np.zeros((9, 9), np.float32)
-        a[4, 4] = 1.0
-        pickle.dump([(100.0, 50.0, a)], f)
+    a = np.zeros((1, 5, 5), np.float32)
+    a[0, 1, 2] = 1.0                                               # 2 m north and 4 m east of the corner of the cell
+    with tempfile.NamedTemporaryFile(suffix=".npz") as f:
+        np.savez(f, cell=np.array([[13, 7]]), add=a)
         f.flush()
         level = P.Level(f.name, Flat())
     h = np.zeros(4)
