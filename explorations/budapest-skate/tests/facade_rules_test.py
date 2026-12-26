@@ -208,6 +208,17 @@ def test_shares():
     assert near(np.mean([x["balcony"] is not None for x in f]), style["balcony"]["houses"]["side"])
 
 
+def test_offices_have_no_balconies():
+    """Offices, schools and shops of 1920 to 1990 are not flats: no balconies, and those of 1957 to 1990 have bands or a grid of windows and storeys of about 3.3 m."""
+    of = lambda use, style, n=300: F.fronts([house(k, style, 5, 16.5, 34, ("main", "side", "outer")[k % 3], use=use) for k in range(n)])
+    for style in ("modern30", "socreal", "slab60"):
+        assert not any(f["balcony"] for f in of("office", style)), style
+        assert sum(bool(f["balcony"]) for f in of("apartments", style)) > 150, style
+    work, flats = of("public", "slab60"), of("apartments", "slab60")
+    assert {f["type"] for f in work} == {"window bands", "window grid"} and not {f["type"] for f in flats} & {"window bands", "window grid"}
+    assert abs(sum(f["floorH"] for f in work) / len(work) - 3.2) < 0.2, "height of the storeys"
+
+
 # ---------------------------------------------------------------- the real city
 
 def city():

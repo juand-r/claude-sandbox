@@ -170,7 +170,9 @@ GREY, LEAST_YELLOW = 5.0, 2.0                                       # chroma bel
 OTHER_BRICK = {"red": "#c9b39b", "yellow": "#9a654e"}               # brick bands of the other colour
 # Letters of facades_ref/seen_colours.txt, as in facades_ref/labels.py and palettes.py.
 SEEN_STYLE = dict(e="eclectic", s="secession", b="baroque", m="modern30", c="socreal", f="slab60", p="panel", r="new_res", o="new_office", v="villa", h="house", i="industrial_brick", k="church", l="palace",
-                  q="industrial_shed", z="box")
+                  q="industrial_shed", z="box", g="slab60")
+SEEN_USE = {"g": "office"}                                          # offices, schools and hotels of 1957 to 1990 whose use the map does not tell
+SEEN_ACCENT = dict(O="#c47a43", R="#a8543f", Y="#d2b45c", N="#7da48b", U="#5f8cb0", G="#8c8f91")       # strips and loggias of painted panel blocks, by eye
 SEEN_COLOUR = dict(W="white", G="light grey", D="dark, sooty grey", C="cream", B="beige", Y="yellow", O="ochre, orange", T="brown", P="pink, salmon", R="red render", K="red or brown brick", L="yellow brick",
                    N="green", U="blue")
 BRICKS = {"red or brown brick": [["brick_red", 0.5], ["brick_old", 0.5]], "yellow brick": [["brick_yellow", 1]]}
@@ -497,8 +499,8 @@ def shape(b, site, orders):
     R, own, dice = rules(), Dice(b["id"]), Dice(site.twin or b["id"])
     name = orders.get("style", b["style"])
     style, zone = R.styles[name], site.zone
-    year, old = b["year"] or 0, name in OLD
-    kind = house_type(style, zone, year, site.front, b["use"], dice)
+    year, old, use = b["year"] or 0, name in OLD, orders.get("use", b["use"])
+    kind = house_type(style, zone, year, site.front, use, dice)
     ground, share = style["ground_floor"], own("shops")
     shops = orders.get("shops", bool(site.shops) if site.shops else share < site.shop_chance if site.shops is not None else share < ground["shops"][zone])
     shops = bool(shops and ground["shop_pieces"])
@@ -533,8 +535,8 @@ def shape(b, site, orders):
 
     # ---- balconies ----
     bal = style["balcony"]
-    balconies = [] if name in BARE_AT_WORK and b["use"] in WORK else bal["pieces"] if kind["balcony"] is None else kind["balcony"]
-    balcony = own.pick("balcony", balconies) if balconies and levels > 1 and own("balcony at all") < balcony_chance(name, zone, b["use"]) else None
+    balconies = [] if name in BARE_AT_WORK and use in WORK else bal["pieces"] if kind["balcony"] is None else kind["balcony"]
+    balcony = own.pick("balcony", balconies) if balconies and levels > 1 and own("balcony at all") < balcony_chance(name, zone, use) else None
     place = own.pick("balcony place", bal["place"]) if balcony else None
     if "balcony" in orders:
         balcony, place = orders["balcony"] if levels > 1 else None, orders.get("place", place or "middle axis")
@@ -952,8 +954,12 @@ def seen_houses():
     """Id of a building -> style and class of colour that the eye read from a photograph of it (facades_ref/seen_colours.txt)."""
     out = {}
     for line in SEEN.read_text().splitlines()[1:]:
-        id_, (style, colour), _ = line.split("|", 2)
+        id_, (style, colour, *accent), _ = line.split("|", 2)
         out[id_] = {"style": SEEN_STYLE[style], "paint": SEEN_COLOUR[colour]}
+        if style in SEEN_USE:
+            out[id_]["use"] = SEEN_USE[style]
+        if accent:
+            out[id_]["trim"] = SEEN_ACCENT[accent[0]]
         if colour in "KL":
             out[id_]["surface"] = Dice(id_).pick("brick", BRICKS[SEEN_COLOUR[colour]])
     return out

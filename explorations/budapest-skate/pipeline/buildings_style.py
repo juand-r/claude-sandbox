@@ -358,9 +358,10 @@ def alike(style, s, year_):
 
 
 def seen_styles(pieces):
-    """Style of every piece whose house was read from a photograph (facades_ref/seen_colours.txt), None for the others."""
+    """Style of every piece whose house was read from a photograph (facades_ref/seen_colours.txt), None for the others.  The photograph of one part speaks for all parts of a building."""
     seen = facade_rules.seen_houses()
-    return [seen[p["parent"]]["style"] if p["parent"] in seen else None for p in pieces]
+    of = {p["parent"]: seen[i]["style"] for p in pieces for i in (p["parent"], p["id"]) if i in seen}
+    return [of.get(p["parent"]) for p in pieces]
 
 
 def build(pieces, s, src, guess, seen, own=True):
