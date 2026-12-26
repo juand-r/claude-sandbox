@@ -40,6 +40,8 @@ FEEDER_SHARE = 0.10                                                # cross wires
 LAMP_WIRE = 8.10                                                   # metres above the ground: the bar on which the lamp hangs (WIRE in props/lamps.py + 7.5)
 LAMP_BAR = 0.95                                                    # half its length
 NEAR_RAIL = 0.7                                                    # metres in plan between a wire and the track of a vehicle to which it belongs
+SLAB = (-1.0, 0.7)                                                  # ropes and bars between so far below and above the upper side of a bridge would stick in it: left out
+BURIED = 0.6                                                       # a contact wire that finds no room under a low bridge runs so far below its upper side: hidden, instead of over the road
 LOOK = 4.0                                                         # metres between two looks at the altitude of the rail
 WRONG = 0.3                                                        # price of a place that is on a bridge where the map says ground, or the other way round, in metres of climbing
 OVERHEAD = 3.0                                                     # a deck this far above the rail is a bridge that the wire passes under
@@ -884,9 +886,22 @@ class Region:
                     for s in (-1, 1):
                         self.add("bead", (*(q + d * half * s), y + 0.03), (*(q + d * (half + 0.32) * s), y + 0.03))
 
+    def in_slab(self, r):
+        """Which records lie wholly inside the slab of a bridge?"""
+        inside = np.zeros((3, len(r)), bool)
+        for k, t in enumerate((0.0, 0.5, 1.0)):
+            p = r[:, :3] + (r[:, 3:6] - r[:, :3]) * t
+            i, j = self.s.deck_tree.query(shapely.points(p[:, :2]), predicate="intersects")
+            for d in np.unique(j):
+                m = i[j == d]
+                h = p[m, 2] - decks.height(self.s.decks[d]["lines"], p[m, 0], p[m, 1])
+                inside[k, m] |= (h > SLAB[0]) & (h < SLAB[1])
+        return inside.all(0) & (r[:, 6] != KIND["contact"])
+
     def table(self, rx, rn):
         """-> ww, tiles"""
         r = np.array(self.rows, float).reshape(-1, 8)
+        r = r[~self.in_slab(r)]
         if not len(r):
             return np.zeros((0, 8), np.uint16), [[0, 0, 0, 0, 0, 0]] * 16
         with np.load(P.PACK / "sky" / f"r_{rx}_{rn}.npz") as f:
@@ -1012,7 +1027,7 @@ def main():
     above = net.altitudes(q)[:, 1:]
     above[~(above > (level - np.array([WIRE[k][0] for k in net.kinds])[net.kind[segments[which, 0]]] + OVERHEAD)[:, None])] = np.inf
     above = above.min(1)
-    inner = net.press_down(segments, which, share, level, np.maximum(above - UNDER_BRIDGE, level - DEEPEST))
+    inner = net.press_down(segments, which, share, level, np.maximum(above - UNDER_BRIDGE, np.minimum(level - DEEPEST, above - BURIED)))
 
     centre = lambda x: np.column_stack([(x["e0"] + x["e1"]) / 2, (x["n0"] + x["n1"]) / 2])
     region = lambda xy: np.column_stack(P.region_of(xy[:, 0], xy[:, 1]))
