@@ -4,7 +4,7 @@ import { FORM, VALANCE } from './names_text.js';
 
 export const SIGN_TEXELS = 4, SIGN_ROW = 1024;                       // texels of one sign, texels in a row of the texture
 export const LIT = { none: 0, face: 1, letters: 2, halo: 3, lamp: 4 };
-export const EDGE = { none: 0, inset: 1, border: 2 };
+export const EDGE = { none: 0, inset: 1, border: 2, iron: 3 };      // iron: the cast frame of the street plates in the inner city
 export const FADE = [105, 130];                                      // metres from which letters fade into the colour of their board, and where they are gone
 const GLOW_REACH = 160;                                             // metres from the camera at which this light ends
 const GLOW = 0.55;                                                  // metres round a lit sign on which its light falls
@@ -72,7 +72,14 @@ Board boardAt(int form, int edging, vec2 p, vec2 H, vec3 ground, vec3 ink, vec3 
     if (edging == ${EDGE.border}) b.c = mix(b.c, edge, past(w * 1.7 - e, px)); else if (edging == ${EDGE.inset}) b.c = mix(b.c, edge, stroke(e - in_, w * 0.6, px) * 0.92);
     b.tilt = outward * smoothstep(0.02, 0.0, e) * 0.35 * k;            // enamel is a little domed at the edge
     vec2 s = abs(p) - H + (form == F_STREET ? 0.022 : 0.014); float r = length(s), size = form == F_STREET ? 0.0055 : 0.0035, screw = past(size - r, px); b.c = mix(b.c, vec3(0.16, 0.15, 0.14), screw); b.rough = mix(b.rough, 0.5, screw);
-    float worn = seed * seed * seed * k * (form == F_PLATE ? 0.4 : 1.0), rust = smoothstep(0.62, 0.8, fine * 0.55 + vnoise(at * 55.0) * 0.45 + 0.35 * smoothstep(0.02, 0.0, min(e, abs(r - size))) - 0.32 * (1.0 - worn)); b.c = mix(b.c, vec3(0.10, 0.045, 0.022), rust * 0.8); b.rough = mix(b.rough, 0.9, rust);
+    if (edging == ${EDGE.iron}) {                                    // a round bar with notches, at each corner a square with a boss
+      vec2 q = H - abs(p), z = q - 0.022; float bar = past(0.027 - e, px), corner = past(0.044 - max(q.x, q.y), px), iron = max(bar, corner), along = way > 0.5 ? p.y : p.x, notch = sin(along * 720.0) * smoothstep(0.0022, 0.0008, px);
+      screw = 0.0; b.c = mix(ground, edge * (1.0 + 0.5 * notch * bar * (1.0 - corner)), iron); b.rough = mix(b.rough, 0.55, iron); b.ao = 1.0 - 0.4 * smoothstep(0.042, 0.027, e) * (1.0 - iron) * k;
+      if (corner > 0.5) b.tilt = -sign(p) * z * (length(z) < 0.014 ? 45.0 : 5.0) * k;
+      else if (bar > 0.5) b.tilt = (outward * (1.0 - e / 0.0135) * 0.9 + (1.0 - abs(outward)) * notch * 0.4) * k;
+      else b.tilt = vec2(0.0);
+    }
+    float worn = seed * seed * seed * k * (form == F_PLATE ? 0.4 : edging == ${EDGE.iron} ? 0.15 : 1.0), rust = smoothstep(0.62, 0.8, fine * 0.55 + vnoise(at * 55.0) * 0.45 + 0.35 * smoothstep(0.02, 0.0, min(e, abs(r - size))) - 0.32 * (1.0 - worn)); b.c = mix(b.c, vec3(0.10, 0.045, 0.022), rust * 0.8); b.rough = mix(b.rough, 0.9, rust);
     if (form == F_PLATE && ground.r > ground.b * 2.4) { b.metal = 0.75; b.rough = 0.38; b.c *= 1.5; }        // brass
   } else if (form == F_STOP) b.rough = 0.4;
   else {                                                            // painted sheet or board
@@ -86,7 +93,7 @@ vec3 lampFrom(vec2 p, vec2 H, float seed, float px) {                // light of
   float n = max(1.0, floor(H.x / 0.55)), x = (fract((p.x + H.x) / (2.0 * H.x) * n) - 0.5) * 2.0 * H.x / n, y = H.y + 0.12 - p.y; return vec3(1.0, 0.80, 0.55) * exp(-(x * x) / (0.05 + 0.5 * y * y)) * 0.5 / (0.35 + y * y * 5.0);
 }
 vec3 through(vec3 c) {                                              // light that a coloured sheet lets through from behind: brighter and purer than its paint by day; black and grey sheets let none through
-  float top = max(c.r, max(c.g, c.b)) + 1e-4, low = min(c.r, min(c.g, c.b)); return c * mix(1.0, max(1.0, 0.55 / top), smoothstep(0.35, 0.7, 1.0 - low / top));
+  float top = max(c.r, max(c.g, c.b)) + 1e-4, low = min(c.r, min(c.g, c.b)); return c * (top > 0.5 ? 0.5 / top : mix(1.0, 0.5 / top, smoothstep(0.35, 0.7, 1.0 - low / top)));                  // white ones are dimmer than their lamps, else the letters drown
 }
 void shineOf(inout Surface s, int lit, Board b, vec2 p, vec2 H, float cover, vec3 ink, float seed, float on, float px) {
   if (on <= 0.0) return; float power = uNight.z * (0.8 + 0.5 * fract(seed * 17.0));
