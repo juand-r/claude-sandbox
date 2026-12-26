@@ -136,3 +136,11 @@ ones, not those of a certain ship.
 - Heights: the terrain of the game (see `terrain.md`).
 - The panels are our own models. Their sizes and patterns are from general knowledge of Budapest streets, compared by eye with photographs already collected for the landmarks (`landmarks.md`): the steps at Váralja utca, the Habsburg steps, the quay at Jane Haining rakpart. No photograph is part of the game. A search for more photographs on Wikimedia Commons was refused (too many requests), so nothing was downloaded for this part.
 - Guessed: which garden has which fence, the colours, the height of fences without the tag `height`, side walls of steps, gates of drives, barriers on tram platforms. The rules are in `docs/LINES.md`.
+
+## Wires over the street (pipeline/pack_wires.py, web/src/world/wires.js)
+
+Places of wires, masts, arms and portals: `rails.pkl` and `objects.pkl`, made from OpenStreetMap ((c) OpenStreetMap contributors, ODbL 1.0) and the timetable data named in `transit.md`. The tag `trolley_wire` of OpenStreetMap decides which streets have wires for trolleybuses.
+Nothing else is downloaded: suspensions, insulators, droppers, cantilevers and portals are built from numbers in `pack_wires.py`.
+
+Reference for how the wires look against the sky, how they are hung and where the insulators sit: the photographs of trams and trolleybuses in RAW/ref/vehicles (t5c5, combino, csmg, caf, solaris12, solaris18, ik280t), whose sources stand in the sources.json files there.
+The heights of the contact wires are those of `transit.md`. Thicknesses (contact wire 13 mm) and the sizes of the small parts are the usual ones, from memory and by eye, not measured in Budapest.

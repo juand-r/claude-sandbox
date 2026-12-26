@@ -11,11 +11,10 @@ import { COMMON, GBUFFER_OUT, LIGHT, SHADOW } from '../core/glsl.js';
 import { boxVisible } from '../core/math.js';
 import { SKY_LOOKUP, HAZE_LOOKUP } from '../render/sky.js';
 
-const REGION = 1024, TILE = 256, OVER = 36;                        // a piece belongs to the tile of its middle and may reach this far out of it
+export const OVER = 40; const REGION = 1024, TILE = 256;                        // a piece belongs to the tile of its middle and may reach this far out of it
 export const WORDS = 8; const ROW = 512;                                        // texels in a row of the texture, two for each piece; 16-bit numbers of a piece
 const FAR = 500, FADE = 380;                                       // metres where the last wire is gone, where they begin to fade
-const BARS = 90;                                                   // metres to the farthest tile that can have a bar as real geometry
-const BENDS = 8, SIDES = 8;                                        // straight parts of a sagging wire; sides of a round bar
+const BENDS = 8, SIDES = 6;                                        // straight parts of a sagging wire; sides of a round bar
 const BAR_CORNERS = SIDES * 6 + (SIDES - 2) * 6;                   // the jacket and two ends
 const STRONG = 2.4;                                                // a wire is drawn as dark as if so many hung side by side: on a photograph the lens and its sharpening do the same, and the true share looks too faint
 const SOLID = 1.3;                                                 // from this many pixels on a bar is real geometry
@@ -25,10 +24,10 @@ const RODS = 16;                                                   // kinds from
 
 // radius (mm), colour (sRGB), roughness, metalness, ribs per metre
 export const KINDS = {
-  0: [6.5, 0x6a5040, 0.36, 0.7, 0], 1: [5.5, 0x4b463f, 0.5, 0.45, 0], 2: [3.0, 0x504c46, 0.5, 0.4, 0], 3: [4.5, 0x5a5e5f, 0.45, 0.5, 0], 4: [12, 0x17181a, 0.55, 0, 0], 5: [4.0, 0x565a5b, 0.45, 0.5, 0],
+  0: [6.5, 0x68574a, 0.36, 0.7, 0], 1: [5.5, 0x4b463f, 0.5, 0.45, 0], 2: [3.0, 0x504c46, 0.5, 0.4, 0], 3: [4.5, 0x5a5e5f, 0.45, 0.5, 0], 4: [12, 0x17181a, 0.55, 0, 0], 5: [4.0, 0x565a5b, 0.45, 0.5, 0],
   16: [30, 0x6b7272, 0.5, 0.25, 0], 17: [21, 0x6b7272, 0.5, 0.25, 0], 18: [55, 0x4a281a, 0.22, 0, 14], 19: [21, 0x2b2320, 0.35, 0, 22], 20: [15, 0x4a4238, 0.5, 0.4, 0], 21: [32, 0x6d766f, 0.55, 0.15, 0], 22: [14, 0x6d766f, 0.55, 0.15, 0], 23: [12, 0x70767a, 0.45, 0.4, 0],
 };
-const COUNT = 24;
+const COUNT = 24, THICKEST = 2 * Math.max(...Object.values(KINDS).map((k) => k[0])) / 1000;       // metres
 
 // One piece, and what both kinds of vertex shader need.  uPixel: metres per pixel of the drawn picture at 1 m.
 const PIECE = `
@@ -103,7 +102,7 @@ void bar(vec3 n, int k, float sky, float ribs) {
 // The same strips for the pencil: a line of full strength.  Thin things far away would fill the sheet with lines, so of the droppers and ropes only the near ones are drawn.
 const PENCIL_FS = `${COMMON}${GBUFFER_OUT}${COVER}${PAINTED}${SURFACE}
 void main() {
-  float w = 1.0 / gl_FragCoord.w, r = uKind[vKind].x; if (abs(vOff) > max(r, 0.5 * uPixel * w) || painted() > 0.5 || w > (vKind == 2 || vKind >= ${RODS} ? 45.0 : vKind == 0 ? 160.0 : 90.0)) discard;
+  float w = 1.0 / gl_FragCoord.w, r = uKind[vKind].x; if (abs(vOff) > max(r, 0.5 * uPixel * w) || painted() > 0.5 || w > (vKind == 2 || vKind >= ${RODS} ? 45.0 : vKind == 0 ? 130.0 : 70.0)) discard;
   vec3 t = normalize(vAlong), v = -normalize(vRel); bar(normalize(v - t * dot(v, t)), vKind, vSky, 1.0);
 }`;
 
@@ -129,6 +128,8 @@ void main() {
   float f = uKind[vKind].w, w = f > 0.0 ? 0.5 + 0.5 * cos(vS * f * 2.0 * PI) : 1.0;                     // sheds of an insulator
   bar(normalize(vN), vKind, vSky, mix(1.0, 0.35 + 0.65 * w, saturate(1.5 - fwidth(vS) * f * 3.0)));
 }`;
+
+const pixel = (g) => 2 * Math.tan(g.cam.fov / 2) / g.renderer.h;       // metres that one pixel of the drawn picture covers at a distance of 1 m
 
 export class Wires {
   name = 'wires'; late = true;
@@ -175,7 +176,7 @@ export class Wires {
       if (!runs.size) continue;
       if (!any) {
         any = true; setup(); gl.bindVertexArray(gpu.emptyVao); gl.uniform4fv(u.uKind, this.kind); if (u.uColour) gl.uniform4fv(u.uColour, this.colour);
-        gl.uniform1i(u.tWires, 0); gl.uniform1f(u.uPixel, 2 * Math.tan(g.cam.fov / 2) / g.renderer.h); gl.uniform3f(u.uEye, eye[0] - o[0], eye[1] - o[1], eye[2] - o[2]);
+        gl.uniform1i(u.tWires, 0); gl.uniform1f(u.uPixel, pixel(g)); gl.uniform3f(u.uEye, eye[0] - o[0], eye[1] - o[1], eye[2] - o[2]);
       }
       gpu.bind(0, r.tex); gl.uniform3f(u.uOrigin, r.cx - o[0], -o[1], r.cz - o[2]);
       for (const [parts, l] of runs) {
@@ -199,17 +200,17 @@ export class Wires {
   }
 
   draw(g, view) {
-    if (view.kind === 'probe' || view.kind === 'shadow' && view.cascade > 1) return;
+    if (view.kind === 'probe' || view.kind === 'shadow' && view.cascade > 0) return;
     const { gpu } = g, shadow = view.kind === 'shadow', u = gpu.use(shadow ? this.p.depth : this.p.bars);
-    this.each(g, view, BARS, u, (t) => [[t.first + t.sagging + t.straight, t.bars, 0]], () => {});
+    this.each(g, view, THICKEST / (SOLID * pixel(g)), u, (t) => [[t.first + t.sagging + t.straight, t.bars, 0]], () => {});
     if (!shadow && g.paint?.outside > 0) this.strips(g, view, gpu.use(this.p.pencil), 0.5);
   }
 
   drawAfter(g, view) {
     const { gpu, renderer: r } = g, gl = gpu.gl;
-    // motion first: another target, no depth test, because the depth is read there
+    // motion first: another target, no depth test, because the depth is read there.  Two pixels more on each side: the sky that the wire has just uncovered would keep a trace of it
     gl.disable(gl.BLEND); gpu.bindTarget(this.over, r.w, r.h); gpu.depthTest(false, false);
-    const m = gpu.use(this.p.motion); this.strips(g, view, m, 1.0, () => { gpu.bind(3, r.t.depth); gl.uniform1i(m.tDepth, 3); });
+    const m = gpu.use(this.p.motion); this.strips(g, view, m, 2.0, () => { gpu.bind(3, r.t.depth); gl.uniform1i(m.tDepth, 3); });
     gpu.bindTarget(r.fb.hdrDepth, r.w, r.h); gpu.depthTest(true, false); gl.enable(gl.BLEND);
     const u = gpu.use(this.p.blend); this.strips(g, view, u, 0.75, () => { gpu.bind(1, g.sky.tex); gl.uniform1i(u.tSky, 1); g.sky.uniforms(u, r); g.lamps?.bind(u, r); });
   }

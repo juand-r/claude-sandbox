@@ -39,8 +39,8 @@ A wire of 13 mm is thinner than a pixel from 4 m on (540 lines). So it is not in
 2. A blended wire has no depth. The temporal filter would move it with the sky behind it and wipe it out. So the motion of the wire is written into the velocity buffer first, wherever the wire decides the look of the pixel.
 3. The covered share is raised as if 2.4 wires hung side by side (`STRONG`). This is by eye, against photographs: with the true share the wires look too faint.
 
-Bars, insulators and clamps become round geometry in the G-buffer and in the two near shadow maps when they are thicker than 1.3 pixels, and strips beyond that. Both shaders ask the same function, so nothing is drawn twice or left out.
+Bars, insulators and clamps become round geometry in the G-buffer and in the nearest shadow map when they are thicker than 1.3 pixels, and strips beyond that. Both shaders ask the same function, so nothing is drawn twice or left out.
 
-In the pencil world of the play mode only the G-buffer counts. There the wires are drawn as lines one pixel wide, hangers and small parts only up to 45 m, contact wires up to 160 m.
+In the pencil world of the play mode only the G-buffer counts. There the wires are drawn as lines one pixel wide, hangers and small parts only up to 45 m, ropes up to 70 m, contact wires up to 130 m.
 
 Everything fades out between 380 and 500 m.

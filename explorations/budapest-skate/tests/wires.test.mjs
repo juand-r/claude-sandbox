@@ -7,7 +7,7 @@ import zlib from 'node:zlib';
 import { parse } from '../web/src/core/container.js';
 
 globalThis.WebGL2RenderingContext = {};                            // gl.js reads the numbers of formats from it; nothing is drawn here
-const { Wires, KINDS, WORDS } = await import('../web/src/world/wires.js');
+const { Wires, KINDS, WORDS, OVER } = await import('../web/src/world/wires.js');
 
 const CX = 512, CZ = -512, CONTACT = 0, DROPPER = 2, ROPE = 3, TUBE = 16;
 // one piece from metres in the world, as pack_wires.py writes it
@@ -47,8 +47,8 @@ test('real data: whole tiles, wires at the height of wires', (t) => {
         const o = i * WORDS, kind = ww[o + 6] & 255, x0 = S[o] / 50 + 512, x1 = S[o + 3] / 50 + 512, z0 = 512 - S[o + 1] / 50, z1 = 512 - S[o + 4] / 50, y0 = ww[o + 2], y1 = ww[o + 5], sag = ww[o + 6] >> 8;
         assert.ok(KINDS[kind], `${f}: kind ${kind}`); assert.equal(kind >= 16, i >= first + sagging + straight, `${f}: a bar among the wires`); assert.equal(sag > 0, i < first + sagging, `${f}: order of sagging wires`);
         assert.ok(y0 >= lo && y1 >= lo - 1 && y0 <= hi && y1 <= hi, `${f}: ${y0} ${y1} outside ${lo} ${hi}`);
-        const mx = (x0 + x1) / 2, mn = (z0 + z1) / 2; assert.equal(Math.min(3, Math.max(0, Math.floor(mn / 256))) * 4 + Math.min(3, Math.max(0, Math.floor(mx / 256))), tile, `${f}: piece ${i} lies in another tile`);
-        assert.ok(Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)) / 2 <= 36, `${f}: a piece longer than the box allows: ${x1 - x0} ${z1 - z0}`);
+        const off = (v, k) => Math.max(k ? k * 256 - v : 0, k < 3 ? v - k * 256 - 256 : 0); assert.ok(Math.max(off((x0 + x1) / 2, tile % 4), off((z0 + z1) / 2, tile >> 2)) < 0.03, `${f}: piece ${i} lies in another tile`);
+        assert.ok(Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)) / 2 <= OVER, `${f}: a piece longer than the box allows: ${x1 - x0} ${z1 - z0}`);
         if (kind === CONTACT) { const l = Math.hypot(x1 - x0, z1 - z0); contact += l; if (Math.abs(y1 - y0) / 100 > 0.12 * l + 0.05) steep++; }
       }
     });

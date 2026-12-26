@@ -32,11 +32,15 @@ JOIN = 9.0                                                         # metres alon
 FEEDER_SHARE = 0.10                                                # cross wires that carry a feeding cable as well
 LAMP_WIRE = 8.10                                                   # metres above the ground: the bar on which the lamp hangs (WIRE in props/lamps.py + 7.5)
 LAMP_BAR = 0.95                                                    # half its length
-UNDER_BRIDGE = 1.5                                                 # contact wire below the upper side of a bridge that passes over it
+UNDER_BRIDGE, DEEPEST, STEEP = 1.5, 1.4, 0.05                       # contact wire below the upper side of a bridge that passes over it, but at most so far below its usual height; slope of the wire on both sides
 CARRY = {k: v[2] for k, v in WIRE.items()}                         # carrying cable above the contact wire at a support
 TAGGED, SHORTEST = 14.0, 45.0                                       # a trolleybus lane has wires where a street of the map with trolley_wire=yes lies this near; shorter pieces with or without are taken for a crossing
-LONGEST = 60.0                                                     # longer pieces are cut, because a piece may reach only 36 m out of its tile (OVER in wires.js)
+LONG_ARM = 6.5                                                     # a tram or trolleybus wire farther from its mast than this is pulled by a rope, not held by a tube
+LONG_CANTILEVER = 8.5                                              # beyond this there is no such arm (34 of 5,561 in the data): the wire passes free
+LONGEST = 60.0                                                     # longer straight pieces are cut, because a piece may reach only 40 m out of its tile (OVER in wires.js); no sagging one is longer than 78 m
 SAME = 0.55                                                        # a support and the corner of its wire may lie this far apart: the zigzag of a track that runs the other way is on its other side
+SAME_MAST = 2.0                                                    # masts nearer together than this are one
+SHALLOW = 0.17                                                     # sine of the angle below which two wires of trolleybuses run side by side and do not cross
 OWN_WIRES = {"arpad_bridge"}                                       # models that bring contact wires of their own
 
 
@@ -55,7 +59,8 @@ class Net:
     def __init__(self):
         r = P.load("rails.pkl")
         o = r["overhead"]
-        self.kinds, self.cross, self.masts = list(o["kinds"]), o["cross"], o["masts"]
+        self.kinds, self.masts = list(o["kinds"]), o["masts"]
+        self.cross = self.shared_masts(o["cross"].copy())
         self.bridges(r["tracks"])
         single = [(w["kind"], w["xyz"][:, :2]) for w in o["wires"] if w["what"] == CONTACT and w["kind"] != "trolley"]
         pairs = [w["xyz"][:, :2] for w in o["wires"] if w["what"] == CONTACT and w["kind"] == "trolley"]
@@ -80,6 +85,18 @@ class Net:
         self.two = np.concatenate([np.column_stack(x) for x in two])
         self.two_tree = cKDTree(self.xy[self.two].mean(1))
         self.mast_tree = cKDTree(np.column_stack([self.masts["e"], self.masts["n"]]))
+
+    def shared_masts(self, cross):
+        """Two masts side by side, from two supports that the data made one by one: everything is tied to the first of them."""
+        p = np.column_stack([self.masts["e"], self.masts["n"]])
+        tree, to = cKDTree(p), np.arange(len(p))
+        for a, b in sorted(tree.query_pairs(SAME_MAST)):           # a < b
+            to[b] = to[a]
+        for e, n in (("e0", "n0"), ("e1", "n1")):
+            d, i = tree.query(np.column_stack([cross[e], cross[n]]))
+            i = np.where(d < 0.1, to[i], -1)
+            cross[e], cross[n] = np.where(i >= 0, p[i, 0], cross[e]), np.where(i >= 0, p[i, 1], cross[n])
+        return cross
 
     # ---- altitude of the rail ----
     def bridges(self, tracks):
@@ -139,6 +156,26 @@ class Net:
                 out.append((a[i:j + 1], b[i:j + 1]))
             total, kept = total + ln.sum(), kept + ln[has].sum()
         print(f"{kept / 1000:.1f} of {total / 1000:.1f} km of trolleybus lanes have wires")
+        return out
+
+    # ---- bridges above the wires ----
+    def press_down(self, segments, which, share, level, cap):
+        """cap: highest altitude of the wire at the places (which segment, share of it) with the usual altitude `level`.  Lowers the wire there and in a gentle slope on both sides.
+        Changes self.y and self.lower (metres below the usual altitude) at the corners.  -> {segment: [(share, altitude, metres below)]}"""
+        length = np.hypot(*np.diff(self.xy, axis=0).T)
+        way = np.concatenate([[0], np.cumsum(np.where(self.last[:-1], 1e6, length))])                                                # metres along all wires, with a wide gap between two
+        first, n = segments[which, 0], len(self.xy)
+        at = np.concatenate([np.arange(n), first + share])         # corners and places in the order of the wires
+        way = np.concatenate([way, way[first] + share * length[first]]) * STEEP
+        down = np.concatenate([np.zeros(n), np.maximum(level - cap, 0)])
+        o = np.argsort(at, kind="stable")
+        d, w = down[o], way[o]
+        down[o] = np.maximum(np.maximum.accumulate(d + w) - w, np.maximum.accumulate((d - w)[::-1])[::-1] + w)
+        self.lower, down = down[:n], down[n:]
+        self.y = self.y - self.lower
+        out = {}
+        for k in np.flatnonzero(down > 0.02):
+            out.setdefault(which[k], []).append((share[k], level[k] - down[k], down[k]))
         return out
 
     # ---- ends ----
@@ -392,6 +429,8 @@ class Region:
     def arm(self, kind, m, w, h0):
         """An arm from the mast m over the wire w."""
         net, z = self.net, WIRE[kind][0]
+        if not CARRY[kind] and np.hypot(*(w - m)) > LONG_ARM:
+            return self.span(kind, np.array([m, w]), [h0, z], False)
         trolley = kind == "trolley"
         if trolley:
             d, k = net.two_tree.query(w)
@@ -411,6 +450,8 @@ class Region:
             ground = on
         top = ground + net.masts["height"][mast]
         at = lambda s, h: (*(m + u * s), h)
+        if CARRY[kind] and ln > LONG_CANTILEVER:
+            return True
         if CARRY[kind]:
             return self.cantilever(i, m, w, u, ln, y, CARRY[kind], top)
         foot = min(y + h0 - z, top - 0.5)
@@ -476,18 +517,19 @@ class Region:
         return True
 
     # ---- contact wires ----
-    def contact(self, i, j, under):
-        """Piece of wire between the corners i and j.  under: altitude of a bridge above it at some places, [(share, altitude)]"""
+    def contact(self, i, j, inner):
+        """Piece of wire between the corners i and j.  inner: places between them where a bridge presses it down, [(share, altitude, metres below its usual height)]"""
         net = self.net
-        kind = net.kinds[net.kind[i]]
+        carry = CARRY[net.kinds[net.kind[i]]]
         a, b = np.array((*net.xy[i], net.y[i])), np.array((*net.xy[j], net.y[j]))
         ln = np.hypot(*(b - a)[:2])
-        low = [(t, h - UNDER_BRIDGE) for t, h in under if h - UNDER_BRIDGE < a[2] + (b[2] - a[2]) * t]
-        carry = CARRY[kind]
-        if low:                                                    # below a bridge the wire comes down, and nothing hangs above it
-            pts = [a, *[np.array([*(a + (b - a) * t)[:2], max(h, a[2] + (b[2] - a[2]) * t - 1.4)]) for t, h in low], b]
+        if len(inner) or max(net.lower[i], net.lower[j]) > 0.02:
+            pts = [(*a, net.lower[i]), *[(*(a + (b - a) * t)[:2], y, d) for t, y, d in inner], (*b, net.lower[j])]
             for p, q in zip(pts[:-1], pts[1:]):
-                self.add("contact", p, q)
+                self.add("contact", p[:3], q[:3])
+                if carry:                                          # the carrying cable comes down more, until both lie close together
+                    self.add("carrier", *((*v[:2], v[2] + np.clip(carry - 2.5 * v[3], 0.3, carry)) for v in (p, q)))
+                    self.add("dropper", (*q[:2], q[2] + np.clip(carry - 2.5 * q[3], 0.3, carry)), q[:3])
             return
         self.add("contact", a, b)
         if not carry or ln < 3:
@@ -523,8 +565,13 @@ class Region:
         kind = net.kind[segments[:, 0]]
         i, j = shapely.STRtree(lines).query(lines, predicate="crosses")
         good = (i < j) & ((kind[i] == t) | (kind[j] == t))
+        done = []
         for i, j in zip(i[good], j[good]):
             q = shapely.get_coordinates(shapely.intersection(lines[i], lines[j]))[0]
+            u, v = (unit(net.xy[segments[k, 1]] - net.xy[segments[k, 0]]) for k in (i, j))
+            if abs(u[0] * v[1] - u[1] * v[0]) < SHALLOW or any(np.hypot(*(q - p)) < 0.5 for p in done):
+                continue
+            done.append(q)
             for k in (i, j):
                 a, b = segments[k]
                 d, y = unit(net.xy[b] - net.xy[a]), net.y[a] + (net.y[b] - net.y[a]) * np.hypot(*(q - net.xy[a])) / max(np.hypot(*(net.xy[b] - net.xy[a])), 1e-6)
@@ -618,9 +665,7 @@ def main():
     above = np.where(on[which], np.nan, s.on_deck(q[:, 0], q[:, 1], above=0.0))
     level = net.y[segments[which, 0]] * (1 - share) + net.y[segments[which, 1]] * share
     above[above < level - 2.5] = np.nan                            # a bridge below the wires: they hang beside its edge
-    under = {}
-    for k in np.flatnonzero(np.isfinite(above)):
-        under.setdefault(which[k], []).append((share[k], above[k]))
+    inner = net.press_down(segments, which, share, level, np.where(np.isfinite(above), np.maximum(above - UNDER_BRIDGE, level - DEEPEST), np.inf))
 
     sup, trolley = Supports(net), net.kinds.index("trolley")
     centre = lambda x: np.column_stack([(x["e0"] + x["e1"]) / 2, (x["n0"] + x["n1"]) / 2])
@@ -632,7 +677,7 @@ def main():
         here = {k: np.flatnonzero((v == (x, y)).all(1)) for k, v in at.items()}
         r = Region(net, walls, x, y)
         for k in here["segment"]:
-            r.contact(*segments[k], under.get(k, []))
+            r.contact(*segments[k], inner.get(k, []))
         for k in here["wire"]:
             lost += not r.span(*sup.wires[k])
         for k in here["arm"]:
