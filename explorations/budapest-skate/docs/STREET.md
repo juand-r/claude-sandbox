@@ -52,7 +52,7 @@ model of the kit, exported with `export(name, build, group="props")` into `web/d
 - `kind="light"` glows at night (`lit` 1 = as bright as a lit window times four; a lamp head 1.0 to 2.0). Lamps give light by themselves, from world/lamps.js.
 - Triangles: a small thing (bin, bollard, sign) 100 to 700 at level 0; a rich one (candelabra, kiosk, statue, climbing tower) up to 4,000; a car up to 5,000. Level 1 about a fifth
   of it, level 2 at most 30, a car 150. A level 2 of small things needs its own simple shape: `if k.lod == 2: ...`.
-- The collision mesh is level 1 (`solid_level`). Put `with k.nocollide():` around things that must not stop a skater (thin arms, leaves, flags).
+- The collision mesh is level 1 (`solid_level`); only landmarks, which have a place in the city, are mended with level 0 (`docs/LANDMARK_KIT.md`). Put `with k.nocollide():` around things that must not stop a skater (thin arms, leaves, flags).
 - What one can slide along (edges of benches, handrails, blocks, tables): give them in `export(..., info={"edges": [[[x, y, z], [x, y, z], kind], ...]})` in the frame of the kit;
   kinds: `rail`, `bench`, `ledge`. props.js hands them to the skating code.
 - `info={"detail": 3.4}`: size in metres by which the levels of detail are chosen, for a model whose box is much larger than its body because of a thin rod or tube.

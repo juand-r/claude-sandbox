@@ -1373,6 +1373,7 @@ PADS = [([(53.0, -97.0), (64.0, -97.0), (103.0, -98.0), (103.0, -90.0), (66.0, -
         ([(-57.0, -88.9), (-57.0, -96.5), (-64.0, -95.4), (-64.0, -90.5)], road_z(-64.0) - 0.1), ([(-64.0, -90.5), (-64.0, -95.4), (-70.0, -93.7), (-70.0, -89.0)], road_z(-70.0) - 0.1),       # road before the lower gate
         ([(-70.5, -89.0), (-70.5, -98.0), (-76.0, -101.5), (-82.0, -98.0), (-82.0, -88.0), (-73.0, -88.6)], road_z(-75.0) - 0.03), ([(-127.0, -1.8), (-120.0, -1.8), (-120.0, 4.5), (-127.0, 4.5)], -4.0)]
 BOX = (-270, -170, 215, 100)
+WAYS = [[(-92.0, 3.8, 0.0), (-109.0, 3.8, 0.0), (-128.0, 3.8, -4.7)]]      # gate of the Lion Court to the west: the plinth of level 0 runs through it (to be repaired in the model)
 REPLACES = ["r6486918", "w1385658763", "w306003619", "w486454446", "w592850906"]
 
 
@@ -1382,6 +1383,6 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], eval(sys.argv[3]), size=eval(sys.argv[4]) if len(sys.argv) > 4 else (480, 320), lod=int(sys.argv[5]) if len(sys.argv) > 5 else 0, night=len(sys.argv) > 6)
         raise SystemExit
-    publish("buda_castle", shared_hidden.seen_only(build), E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS,
+    publish("buda_castle", shared_hidden.seen_only(build), E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS, ways=WAYS,
            info={"name": "Buda Castle", "hu": "Budavári Palota", "year": "1905, rebuilt 1950-1987", "architect": "Miklós Ybl, Alajos Hauszmann, Lajos Hidasi, István Janáky",
                  "text": "Royal palace on the southern end of Castle Hill; National Gallery, Budapest History Museum and National Library."})

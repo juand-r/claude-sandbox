@@ -1054,22 +1054,64 @@ def collision(k, unit):
     g = np.round(np.column_stack([v[:, 0], v[:, 2], -v[:, 1]]) / unit).astype(np.int64)
     u, inv = np.unique(g[f.reshape(-1)], axis=0, return_inverse=True)
     f2 = inv.reshape(-1, 3)
-    return np.where(u > 32767, u - 65536, u).astype(np.int16), f2[(f2[:, 0] != f2[:, 1]) & (f2[:, 1] != f2[:, 2]) & (f2[:, 0] != f2[:, 2])]
+    flat = (np.cross(u[f2[:, 1]] - u[f2[:, 0]], u[f2[:, 2]] - u[f2[:, 0]]) == 0).all(1)                       # corners on one line: they have no surface to run into
+    return np.where(u > 32767, u - 65536, u).astype(np.int16), f2[~flat]
+
+
+class Triangles:
+    """Loose triangles [n, 3, 3] in the form that collision() takes."""
+
+    def __init__(self, t):
+        self.t = t
+
+    def arrays(self):
+        n = len(self.t)
+        return self.t.reshape(-1, 3), None, None, None, np.arange(3 * n).reshape(-1, 3), None, np.ones(n, bool)
+
+
+def solids(kits, solid_level, unit, site=None, zero=0.0, cut=(), pads=(), deck=(), ways=()):
+    """The arrays of the file that say what stops the skater: "cv", "ci" the collision mesh; "nv", "ni" what he can come near to in level 0 and goes through on purpose (k.nocollide),
+    which only tests/landmark_solids.py reads.  A model with a site gets a mesh that is mended with level 0 where the skater can come (kit/solids.py)."""
+    arrays = {}
+
+    def put(k, v, i):
+        c, f = collision(k, unit)
+        if len(f):
+            arrays[v], arrays[i] = (c, "delta"), index_array(f, len(c))
+
+    mesh = kits[solid_level]
+    if site:
+        from .reach import Reach
+        from .solids import ROUGH, SAME, mend, streets
+        v, _, _, _, f, _, s = kits[0].arrays()
+        ground = streets(site, zero, v[:, :2].min(0), v[:, :2].max(0), cut, pads, deck)
+        near = Reach(ground, v[f], ROUGH)
+        free = np.union1d(near.of, near.lying(v[f], SAME[1])[1])
+        free = free[~s[free]]
+        put(Triangles(v[f[free]]), "nv", "ni")
+        if solid_level:
+            v, _, _, _, f, _, stops = mesh.arrays()
+            t, did = mend(near, ground, s, v[f[stops]], ways)
+            print(f"collision mesh: {stops.sum()} triangles of level {solid_level}, {did['out']} left out, {did['in']} added from level 0")
+            mesh = Triangles(t)
+    put(mesh, "cv", "ci")
+    return arrays
 
 
 def index_array(f, n):
     return f.reshape(-1).astype(np.uint16 if n < 65536 else np.uint32)
 
 
-def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(96, 48, 32), group="landmarks", replaces=(), solid_level=1, info=None, threads=2, deck=(), cut=(), pads=()):
+def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(96, 48, 32), group="landmarks", replaces=(), solid_level=1, info=None, threads=2, deck=(), cut=(), pads=(), ways=()):
     """Builds all levels, bakes the light and writes web/data/<group>/<name>.bin and .json.
 
     e, n: position of the local origin in the city; front: compass direction in which the facade (-y) looks.
     ground: altitude of z = 0, or None for the height of the terrain at the origin. replaces: OSM ids of the buildings that this model stands for.
-    solid_level: level of detail used for collisions (0 for things one skates on closely).
+    solid_level: level of detail used for collisions (0 for things one skates on closely). Level 1 is mended with level 0 where the skater can come (kit/solids.py).
     deck: for bridges, one or more lines along the middle of the way over them, each [(x, y, altitude of the surface in metres above the sea), ...]; the ground step lays the road there.
     cut: polygons [(x, y), ...] where the model brings its own floor or water: the ground of the city is left out there.
-    pads: [(polygon, z), ...] where the ground of the city is levelled to the height z of the local frame, with a slope of 3 m around it."""
+    pads: [(polygon, z), ...] where the ground of the city is levelled to the height z of the local frame, with a slope of 3 m around it.
+    ways: lines [(x, y, z of the floor), ...] through passages that the skater can use although level 0 draws something across them (a plinth that runs through a gate)."""
     first = _run(build, 0)
     span = float(np.ptp(np.concatenate(first.v), 0).max())
     fine = group in ("props", "vehicles")                           # small things: the coarse levels keep more than those of a building
@@ -1082,9 +1124,13 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
         v, f = pack(model, k.palette, unit, light)
         arrays[f"v{i}"], arrays[f"i{i}"] = (v, "delta"), index_array(f, len(v))
         lods.append({"vertices": len(v), "triangles": len(f)})
-    cv, cf = collision(kits[solid_level], unit)
-    if len(cf):
-        arrays["cv"], arrays["ci"] = (cv, "delta"), index_array(cf, len(cv))
+    site = None
+    if e is not None:
+        from kit.site import Site
+        site = Site(e, n, front)
+        if ground is None:
+            ground = site.altitude()
+    arrays |= solids(kits, solid_level, unit, site, ground, cut, pads, deck, ways)
     allv = np.concatenate(kits[0].v)
     lo, hi = allv.min(0), allv.max(0)
     meta = {"name": name, "unit": unit, "lods": lods, "palette": kits[0].palette, "min": [round(float(lo[0]), 2), round(float(lo[2]), 2), round(float(-hi[1]), 2)],
@@ -1092,15 +1138,10 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
     for i in (1, 2):
         if [p["name"] for p in kits[i].palette] != [p["name"] for p in kits[0].palette]:
             raise ValueError("every level must define the same materials in the same order")
-    if e is not None:
-        if ground is None:
-            import packlib
-            ground = float(packlib.Terrain(pads=False).height(e, n))
+    if site:
         meta["place"] = {"x": round(e, 3), "y": round(ground, 3), "z": round(-n, 3), "yaw": round((180 - front) % 360, 3), "replaces": list(replaces)}
     if deck or cut or pads:
-        from kit.site import Site
-        s = Site(e, n, front)
-        world = lambda poly: [[round(float(q), 3) for q in s.to_world(x, y)] for x, y in poly]                                # east, north
+        world = lambda poly: [[round(float(q), 3) for q in site.to_world(x, y)] for x, y in poly]                             # east, north
         meta["deck"] = [[[*world([(x, y)])[0], round(float(h), 3)] for x, y, h in line] for line in deck]                      # east, north, altitude
         meta["cut"] = [world(p) for p in cut]
         meta["pads"] = [[world(p), round(ground + z, 3)] for p, z in pads]                                                    # polygon, altitude

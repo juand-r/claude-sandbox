@@ -36,6 +36,12 @@ class Mesh(NamedTuple):
     keep: object = 0                                               # greatest difference of a normal that is dropped: a number, or f(v) -> one for each corner
 
 
+class Stored(NamedTuple):
+    """An array as it lies in a file that was read: written again byte for byte; see replace()."""
+    entry: dict
+    raw: bytes
+
+
 def _delta(a, sign=False):
     """[n, k] array of 16-bit numbers -> bytes."""
     u = a.astype(np.uint16, copy=False) if a.dtype == np.uint16 else a.view(np.uint16)
@@ -148,6 +154,11 @@ def write(path, meta, arrays, level=12):
             blobs.append(raw)
             at += len(raw)
             continue
+        if isinstance(a, Stored):
+            table[name] = {**a.entry, "o": at}
+            blobs.append(a.raw)
+            at += len(a.raw)
+            continue
         if isinstance(a, tuple):
             a, filt, *starts = a
         a = np.ascontiguousarray(a)
@@ -197,6 +208,30 @@ def write(path, meta, arrays, level=12):
     return len(data), len(body)
 
 
+def _opened(path):
+    """-> head {"meta", "arrays"}, bytes of the arrays"""
+    with gzip.open(path, "rb") as f:
+        body = f.read()
+    if body[:4] != MAGIC:
+        raise ValueError(f"{path} is not a container")
+    n = struct.unpack("<I", body[4:8])[0]
+    return json.loads(body[8:8 + n]), body[8 + n:]
+
+
+def _raw(e, body):
+    """The bytes of one array, as they are stored"""
+    return body[e["o"]:e["o"] + e.get("b", e["n"] * int(e["t"][1:]) // 8)]
+
+
+def replace(path, out, arrays):
+    """The file `path` with other `arrays` (as in write; None takes one away) goes to `out`.  Everything else stays byte for byte, only the compression is done again. -> sizes as write"""
+    head, body = _opened(path)
+    if any("m" in e for e in head["arrays"].values()):
+        raise ValueError(f"{path}: files with a Mesh are not supported")
+    kept = {name: Stored(e, _raw(e, body) + b"\0" * (-len(_raw(e, body)) % 8)) for name, e in head["arrays"].items()}
+    return write(out, head["meta"], {name: a for name, a in {**kept, **arrays}.items() if a is not None})
+
+
 def _steps_back(raw, k):
     b = np.frombuffer(raw, np.uint8)
     n = len(b) // 2
@@ -215,22 +250,16 @@ def _walked_back(raw, planes, starts):
     return out
 
 
-def read(path):
-    """The inverse of write, for tests and tools."""
-    with gzip.open(path, "rb") as f:
-        body = f.read()
-    if body[:4] != MAGIC:
-        raise ValueError(f"{path} is not a container")
-    n = struct.unpack("<I", body[4:8])[0]
-    head = json.loads(body[8:8 + n])
+def read(path, only=None):
+    """The inverse of write, for tests and tools.  only: names of the arrays that are wanted (a Mesh by the name of its corners), None for all."""
+    head, body = _opened(path)
     back = {v: k for k, v in TYPES.items()}
     out = {}
     for name, e in head["arrays"].items():
-        if "of" in e:                                              # comes with its mesh
+        if "of" in e or only and name not in only:                 # "of": comes with its mesh
             continue
-        at = 8 + n + e["o"]
         dt = np.dtype(back[e["t"]]).newbyteorder("<")
-        raw = body[at:at + e.get("b", e["n"] * dt.itemsize)]
+        raw = _raw(e, body)
         if "m" in e:
             m, k = e["m"], e["k"]
             parts, cuts = np.array(m["parts"]).reshape(-1, 4), np.cumsum([m["p"] * 6, *m["n"][:3], m["n"][3] * 3])

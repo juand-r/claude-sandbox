@@ -134,7 +134,7 @@ export class CollisionWorld {
           const t = c.items[k]; if (this.seen[t] === m) continue; this.seen[t] = m;
           const o = t * 9; closest(p, T, o, Q);
           const dx = p[0] - Q[0], dy = p[1] - Q[1], dz = p[2] - Q[2], d2 = dx * dx + dy * dy + dz * dz;
-          if (d2 >= r * r) continue;
+          if (!(d2 < r * r)) continue;                            // a triangle without a surface gives no number
           normalOf(T, o, N); const side = (p[0] - T[o]) * N.n[0] + (p[1] - T[o + 1]) * N.n[1] + (p[2] - T[o + 2]) * N.n[2];
           if (side < 0 && !c.twoSided && side > -r) {              // centre just behind a one-sided surface: push out through the front
             if (d2 < side * side + 1e-6) cb(N.n[0], N.n[1], N.n[2], r - side, c.surf[t], Q[0], Q[1], Q[2]);
