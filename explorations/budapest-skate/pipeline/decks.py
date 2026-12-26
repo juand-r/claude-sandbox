@@ -21,14 +21,16 @@ import packlib as P
 
 OUT = P.PACK / "decks.pkl"
 APART = 32.0                                                       # metres between two decks of one layer
-BEYOND = 14.0                                                      # a deck line is continued by this much where it meets the ground, so that the 8 m grid fits up to its end
+BEYOND = 14.0                                                      # a deck line is continued by this much where it meets the ground, so that the heights beside it fit up to its end
 CROSSED, OTHER = 5.0, 0.5                                          # ... unless it would come within CROSSED metres of another line of the bridge that lies more than OTHER metres higher or lower there
+GRID = 2.0                                                         # metres between the points at which pack_ground.py asks for the height of a deck: with 8 m a flyover and the stairs beside it became one slope
 MODELLED = 0.85                                                    # share of a bridge that lies where a landmark model has cut the ground open: the model brings its floor, its stairs and its railings
 
 
 STEP = 4.0                                                         # metres between the points of the string
 ROUND = 7.0                                                        # radius over which its corners are rounded
-BESIDE = 9.0                                                       # ways of one bridge nearer than this have the same height
+BESIDE = 9.0                                                       # ways of one bridge nearer than this have the same height ...
+LEVEL = 1.5                                                        # ... if they would come within LEVEL metres of each other by themselves, or if they touch all the way from the place where they part (together())
 RIVER = 9.6                                                        # clear height over the Danube at its normal level
 DEPTH = 0.9
 PONTOON = 1.0                                                      # metres above the water: landing stages.  A footbridge that ends in the river is the gangway to one
@@ -43,6 +45,56 @@ def resampled(line):
     s = np.concatenate(([0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))))
     at = np.unique(np.concatenate([s] + [np.linspace(a, b, int(np.ceil((b - a) / STEP)) + 1) for a, b in zip(s[:-1], s[1:]) if b - a > STEP]))
     return np.column_stack([np.interp(at, s, line[:, 0]), np.interp(at, s, line[:, 1])]), at
+
+
+def together(a, b, near, joined):
+    """Two ways that part run on one surface until there is room between them; two that only pass each other (a ramp that begins on the ground beside a flyover) do not.
+    a, b: pairs of points of different ways, a < b; near: do their surfaces touch?; joined: are both points one node?  -> True for the pairs that lead back to such a node through touching neighbours."""
+    a, b, n = a.astype(np.int64), b.astype(np.int64), int(max(b.max(initial=0), 0)) + 2
+    key = a * n + b
+    order = np.argsort(key)
+    reached = joined.copy()
+    while True:
+        on = np.zeros(len(a), bool)
+        for i, j in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            want = (a + i) * n + b + j
+            at = np.minimum(np.searchsorted(key, want, sorter=order), len(key) - 1)
+            hit = key[order[at]] == want
+            on |= hit & reached[order[at]]
+        new = reached | on & near
+        if (new == reached).all():
+            return reached
+        reached = new
+
+
+def pulled(I, J, C, lo, hard, gr):
+    """Heights of the nodes of strings with the stiffness C between the nodes I and J, pulled tight over the supports lo, then rounded.  hard: nodes that lie exactly at lo; gr: the ground."""
+    m = len(lo)
+    K = sparse.coo_matrix((np.concatenate([C, C, -C, -C]), (np.concatenate([I, J, I, J]), np.concatenate([I, J, J, I]))), (m, m)).tocsr()
+    if not hard.any():                                             # it touches the ground nowhere on the map: hold it weakly at the height of a storey
+        K = K + sparse.identity(m) * 1e-4
+        rhs = np.full(m, 1e-4) * (gr + 5.0)
+    else:
+        K = K + sparse.identity(m) * 1e-7                          # for parts without any support
+        rhs = 1e-7 * (gr + 5.0)
+
+    def held(A, r, at, value):
+        free = np.flatnonzero(~at)
+        z = np.where(at, value, 0.0)
+        if len(free):
+            z[free] = spsolve(A[free][:, free].tocsc(), r[free] - A[free][:, np.flatnonzero(at)] @ z[at])
+        return z
+
+    on = hard.copy()                                               # nodes where the string rests on something
+    for _ in range(60):
+        z = held(K, rhs, on, lo)
+        pull = K @ z - rhs                                         # positive: the support carries, negative: the string wants to lift off
+        new = hard | (on & (pull > 0)) | (z < lo - 1e-4)
+        if (new == on).all():
+            break
+        on = new
+    M = sparse.diags(np.maximum(np.bincount(np.concatenate([I, J]), weights=np.concatenate([1 / np.maximum(C, 0.05)] * 2), minlength=m) / 2, 0.5))
+    return held((M + ROUND ** 2 * 0.5 * K).tocsr(), M @ z, hard, lo)
 
 
 def solve(deck, terrain):
@@ -84,43 +136,23 @@ def solve(deck, terrain):
             on = np.flatnonzero(wet[a:z])
             mid = on[(s[on] > s[on[0]] + 45) & (s[on] < s[on[-1]] - 45)]
             low[a + mid] = np.maximum(low[a + mid], level[a + mid] + RIVER + DEPTH)
-    p = shapely.points(xy)
-    a, b = shapely.STRtree(p).query(p, predicate="dwithin", distance=BESIDE)
-    way = np.repeat(np.arange(len(ways)), np.diff(first))
-    layer, steps = np.array([w["layer"] for w in ways]), np.array([w["kind"] == "steps" for w in ways])
-    q = (a < b) & (way[a] != way[b]) & (layer[way[a]] == layer[way[b]]) & ~steps[way[a]] & ~steps[way[b]]
-    I.append(a[q]); J.append(b[q]); C.append(3.0 / (1 + np.hypot(*(xy[a[q]] - xy[b[q]]).T)))
-    I, J, C = same[np.concatenate(I)], same[np.concatenate(J)], np.concatenate(C)
-    K = sparse.coo_matrix((np.concatenate([C, C, -C, -C]), (np.concatenate([I, J, I, J]), np.concatenate([I, J, J, I]))), (m, m)).tocsr()
     lo, gr = np.full(m, -np.inf), np.full(m, np.inf)
     np.maximum.at(lo, same, low)
     np.minimum.at(gr, same, ground)
-    if np.isnan(fixed).all():                                      # it touches the ground nowhere on the map: hold it weakly at the height of a storey
-        K = K + sparse.identity(m) * 1e-4
-        rhs = np.full(m, 1e-4) * (gr + 5.0)
-    else:
-        K = K + sparse.identity(m) * 1e-7                          # for parts without any support
-        rhs = 1e-7 * (gr + 5.0)
     hard = np.isfinite(fixed)
     lo[hard] = fixed[hard]
-
-    def held(A, r, at, value):
-        free = np.flatnonzero(~at)
-        z = np.where(at, value, 0.0)
-        if len(free):
-            z[free] = spsolve(A[free][:, free].tocsc(), r[free] - A[free][:, np.flatnonzero(at)] @ z[at])
-        return z
-
-    on = hard.copy()                                               # nodes where the string rests on something
-    for _ in range(60):
-        z = held(K, rhs, on, lo)
-        pull = K @ z - rhs                                         # positive: the support carries, negative: the string wants to lift off
-        new = hard | (on & (pull > 0)) | (z < lo - 1e-4)
-        if (new == on).all():
-            break
-        on = new
-    M = sparse.diags(np.maximum(np.bincount(np.concatenate([I, J]), weights=np.concatenate([1 / np.maximum(C, 0.05)] * 2), minlength=m) / 2, 0.5))
-    z = held((M + ROUND ** 2 * 0.5 * K).tocsr(), M @ z, hard, lo)
+    I, J, C = same[np.concatenate(I)], same[np.concatenate(J)], np.concatenate(C)
+    p = shapely.points(xy)
+    a, b = shapely.STRtree(p).query(p, predicate="dwithin", distance=BESIDE)
+    way = np.repeat(np.arange(len(ways)), np.diff(first))
+    layer, steps, half = (np.array([f(w) for w in ways])[way] for f in (lambda w: w["layer"], lambda w: w["kind"] == "steps", lambda w: w["half"]))
+    q = (a < b) & (way[a] != way[b]) & (layer[a] == layer[b]) & ~steps[a] & ~steps[b]
+    a, b = a[q], b[q]
+    if len(a):
+        alone, far = pulled(I, J, C, lo, hard, gr), np.hypot(*(xy[a] - xy[b]).T)
+        q = (np.abs(alone[same[a]] - alone[same[b]]) < LEVEL) | together(a, b, far < half[a] + half[b], same[a] == same[b])
+        I, J, C = np.concatenate([I, same[a[q]]]), np.concatenate([J, same[b[q]]]), np.concatenate([C, 3.0 / (1 + far[q])])
+    z = pulled(I, J, C, lo, hard, gr)
     z = z[same]
     return [np.column_stack([xy[first[k]:first[k + 1]], z[first[k]:first[k + 1]]]) for k in range(len(ways))]
 
