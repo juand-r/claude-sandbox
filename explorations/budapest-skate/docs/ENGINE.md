@@ -151,7 +151,7 @@ Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in
 | Array | Record | Made by |
 |---|---|---|
 | `gv`, `gi` | ground vertices, 6 x 16 bits: x, z, y, normal (two signed bytes: east, south), class + kind << 8, parameter; corners as u16 within the tile | `pack_ground.py` |
-| `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, bays; the worker turns each into corners of 32 bytes | `pack_buildings.py` |
+| `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, slope of the ground (see "Doors on slopes"); the worker turns each into corners of 32 bytes | `pack_buildings.py` |
 | `rv`, `ri` | roof vertices (x, z, y, normal, building, kind + material) and corners | `pack_buildings.py` |
 | `bt` | building table, 64 bytes each, layout in `pipeline/facade_table.py`. In shaders `building(i, k)` reads texel `k` (0..3) of an entry. The building of a wall or roof is an index in its region | `pack_buildings.py` |
 | `sky` | share of visible sky, 256 x 256 cells of 4 m, row 0 in the north | `pack_sky.py` |
@@ -207,11 +207,24 @@ How a wall is divided and how a piece is made stands in `docs/FACADE_PIECES.md`.
 | `dirt` 0 to 1 | soot below ledges and in hollows, streaks, mended patches, splashes at the foot, damp; from 0.55 on cracks and fallen plaster: large patches on 12 % of these houses, small ones on the others, none on slabs and new houses. More graffiti |
 | `rustic` | ground floor: 1 lying joints, 2 blocks with bevels, 3 cushions; 4 = lines of cut stone over the whole front; + 8 = such lines above the ground floor as well (`lined` in the shader). On 30 % of the taller houses 1 to 3 go on over the first floor |
 | `quoins`, `courses`, `corniceKind`, `cornice`, `parapet`, `plinth` | corner stones (1 with joints, 2 plain), bits of string courses, profile and height of the cornice, wall above it (1 balusters, 2 solid, 3 curved gable, 4 panel), height of the base; cellar windows in it from 0.55 m on |
-| `flags` | 1 shops, 2 galleries in the courtyard |
+| `flags` | 1 shops, 2 galleries in the courtyard, 16 garage doors on the whole ground floor |
+| `shop`, `shopB`, `shut` | the shop front of the house, a second one for some of its shops, the piece of a shop that is closed for good (0 = none) |
 | `glass` | 0 clear, k = coated glass number k |
 | `curtain`, `lit`, `use` | share of windows with a curtain, share lit in the evening, colour of the lamps |
-| `awning` | colour of the awnings of the shops |
-| `seed` | everything that is left to chance: shutters, blinds, tags, joints of panels (45 % of the blocks are insulated and show none), colour of iron and doors, pattern of the forged railings (`forged()` in `railings.js`), which single shops are closed by day (8 %, 35 % at night) |
+| `awning` | colour of the awnings of the shops; `hasAwning()` in `layout.js` says which shops of the house have one |
+| `seed` | everything that is left to chance: shutters, blinds, tags, joints of panels (45 % of the blocks are insulated and show none), colour of iron and doors, pattern of the forged railings (`forged()` in `railings.js`) |
+
+**Shops.** Two window axes make one shop. `shopFront()` in `layout.js` gives each shop its front from a hash of house and pair: 10 % are closed for good (`shut`, with an empty board or KIADÓ), 35 % have the second front of the
+house, the others the first. The same number of the shop (`tenantOf()` in `surfaces.js`, `House.tenant`) chooses in the shader the paint of its frames, what stands behind the glass (`display()` in `rooms.js`: dummies, goods on
+steps, posters, film or short curtain) and its hours: shops open between 6 and 10 and close between 18 and 20, some at 22 or at midnight; two of three then let a shutter down. By day no open shop has its shutter down.
+`pack_names.py` puts shops of the map behind a closed front only when all open ones of the wall are taken.
+
+**Doors on slopes.** The storeys of a house are level, but its doors and shops stand on the ground before them. `pack_buildings.py` writes into the ninth number of a wall how high the ground lies at its two ends against floor 0
+(two signed bytes, 10 cm; 0 where it is less than 25 cm, as at two of three walls on a street). For such walls `lift()` in `layout.js` appends two rows to the pieces of the storeys: how far each axis is moved, and which piece stands there. A shop
+keeps one height for its two axes. Windows in the earth or behind a moved door are left out, and a bit in the vertex tells the shader to look. `near_mesh.js`, the lamps of the shop windows and `names_walls.mjs` (so the signs too)
+ask the same rows through `atGround()`.
+
+**Roofs without walls** (`building=roof` of the map: stops, filling stations, markets) get posts from `roof_posts.py`; `pack_buildings.py` adds them as narrow walls of a kind of their own (`KIND.post`), so the game stops at them without further work.
 
 **Colour does not change with the distance.** All dirt is noise with a fixed mean. Thresholds (holes in the plaster, moss) turn into `above(t)`, the share of the noise above the threshold, when a pixel is large; joints and bars
 turn into width / distance (`line()`); surface textures fade to their mean between 6 and 11 cm per pixel. New dirt must follow this rule, or walls get darker as one walks away.

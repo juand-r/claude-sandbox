@@ -82,7 +82,7 @@ A percentage behind a piece is the chance that the whole storey gets this piece.
 | plain | 3 / 18 / 62 | 1860-1914 | `ecl_plain` | `ecl_plain` | `ecl_plain` | outer Józsefváros, Ferencváros, Angyalföld, Óbuda, Kőbánya; all houses of one or two storeys |
 | ornament lost | 5 / 10 / 22 | 1860-1914 | `ecl_bare` | `ecl_bare` | `ecl_bare` | houses repaired after 1945 with smooth render, all districts |
 
-Cornice: classic 75%, simple 25%. Balconies on 90% / 55% / 5% of the houses: `bal_iron` 55%, `bal_baluster` 35%, `ori_old` 10%. A house has one to three balconies, on one or two floors, not on every floor. 13 of 14 measured houses on main streets have one. Shops on 90% / 40% / 15% of the ground floor fields. Gate: `gate_arch`, `gate_rect`. Walls: beige 26%, cream 18%, light grey 13%, white 9%, yellow 6%, red or brown brick 6% (counted on 282 fronts).
+Cornice: classic 75%, simple 25%. Balconies on 90% / 55% / 5% of the houses: `bal_iron` 55%, `bal_baluster` 35%, `ori_old` 10%. A house has one to three balconies, on one or two floors, not on every floor. 13 of 14 measured houses on main streets have one. Shops on 90% / 40% / 15% of the ground floor fields. Gate: `gate_arch`, `gate_rect`, `gate_baroque`, `gate_modern`, `gate_secession`. Walls: beige 26%, cream 18%, light grey 13%, white 9%, yellow 6%, red or brown brick 6% (counted on 282 fronts).
 
 ### `secession`: Art Nouveau apartment house
 
@@ -93,7 +93,7 @@ Cornice: classic 75%, simple 25%. Balconies on 90% / 55% / 5% of the houses: `ba
 | bent gables | 20 / 20 / 10 | 1905-1914 | `sec_gable_hood` | `sec_triple` | `sec_gable_hood` | Belgrád rakpart, Újlipótváros, Bartók Béla út |
 | columns through the floors | 15 / 10 / 0 | 1905-1914 | `sec_pair_columns` | `sec_pair_columns` | `sec_triple` | Belgrád rakpart 13-15 |
 
-Cornice: simple 45%, eaves 30%, classic 25%. Balconies on 95% / 85% / 40% of the houses: `bal_bowed` 45%, `ori_old` 30%, `bal_iron` 25%. Balconies stand above each other on several floors. Every second house has a bay window through three storeys. Shops on 75% / 35% / 10% of the ground floor fields. Gate: `gate_secession`, `gate_rect`. Walls: beige 24%, light grey 19%, white 19%, cream 17%, ochre, orange 8%, pink, salmon 4% (counted on 72 fronts).
+Cornice: simple 45%, eaves 30%, classic 25%. Balconies on 95% / 85% / 40% of the houses: `bal_bowed` 45%, `ori_old` 30%, `bal_iron` 25%. Balconies stand above each other on several floors. Every second house has a bay window through three storeys. Shops on 75% / 35% / 10% of the ground floor fields. Gate: `gate_secession`, `gate_rect`, `gate_arch`. Walls: beige 24%, light grey 19%, white 19%, cream 17%, ochre, orange 8%, pink, salmon 4% (counted on 72 fronts).
 
 ### `baroque`: Town house of the 18th and early 19th century
 
@@ -104,7 +104,7 @@ Cornice: simple 45%, eaves 30%, classic 25%. Balconies on 95% / 85% / 40% of the
 | coupled windows | 12 / 12 / 10 | 1790-1850 | `bar_pair` | `bar_pair` | `bar_pair` | Úri utca 18, Víziváros |
 | windows and niches in turn | 11 / 8 / 5 | 1780-1830 | `bar_stone` 50%, `bar_niche` 50% in turn | `bar_stone` | `bar_stone` 50%, `bar_niche` 50% in turn | Fortuna utca 13 |
 
-Cornice: classic 35%, simple 65%. Balconies on 12% / 5% / 0% of the houses: `bal_iron` 100%.  Shops on 30% / 8% / 5% of the ground floor fields. Gate: `gate_baroque`. Walls: white 23%, cream 18%, yellow 17%, red render 12%, pink, salmon 10%, light grey 7% (counted on 84 fronts).
+Cornice: classic 35%, simple 65%. Balconies on 12% / 5% / 0% of the houses: `bal_iron` 100%.  Shops on 30% / 8% / 5% of the ground floor fields. Gate: `gate_baroque`, `gate_arch`. Walls: white 23%, cream 18%, yellow 17%, red render 12%, pink, salmon 10%, light grey 7% (counted on 84 fronts).
 
 ### `modern30`: Apartment house of 1920-1945
 
@@ -115,7 +115,7 @@ Cornice: classic 35%, simple 65%. Balconies on 12% / 5% / 0% of the houses: `bal
 | two-leaf windows | 25 / 36 / 60 | 1920-1948 | `mod_two` | `mod_two` | `mod_two` | Bartók Béla út, Attila út, Margit körút, Zugló |
 | French windows | 7 / 8 / 5 | 1936-1948 | `mod_french` | `mod_french` | `mod_two` | Attila út 57 |
 
-Cornice: slab 55%, simple 30%, none 15%. Balconies on 90% / 80% / 50% of the houses: `bal_concrete` 75%, `bal_iron` 10%, `mod_french` 15%. Same axis on every floor. Bays that stand out by 0.8 to 1.0 m and carry the balconies between them are common. Shops on 85% / 45% / 10% of the ground floor fields. Gate: `gate_modern`. Walls: beige 42%, light grey 22%, cream 16%, white 9%, yellow 4%, red or brown brick 2% (counted on 45 fronts).
+Cornice: slab 55%, simple 30%, none 15%. Balconies on 90% / 80% / 50% of the houses: `bal_concrete` 75%, `bal_iron` 10%, `mod_french` 15%. Same axis on every floor. Bays that stand out by 0.8 to 1.0 m and carry the balconies between them are common. Shops on 85% / 45% / 10% of the ground floor fields. Gate: `gate_modern`, `gate_rect`. Walls: beige 42%, light grey 22%, cream 16%, white 9%, yellow 4%, red or brown brick 2% (counted on 45 fronts).
 
 ### `socreal`: Housing and public buildings of 1945-1960
 

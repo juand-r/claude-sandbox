@@ -1,6 +1,6 @@
 // Real geometry for the facades near the camera: one mesh for each block of 32 m, made in the region worker.
 // Level 0 (first 35 m): holes, joinery, ornament, cornices with brackets.  Level 1 (to about 170 m): what stands out of the wall.
-import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, storey } from './layout.js';
+import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, atGround, blankWall, hasAwning, isShop, storey } from './layout.js';
 import { SHUTTER_AT, SHUTTER_TALLEST } from './shutters.js';
 import { AWNING, CORNICES, COURSE, GALLERY, PARAPETS, PIPE, courseLevels } from './profiles.js';
 
@@ -43,26 +43,25 @@ export function nearMesh(R, b, level, pieces) {
     const x0 = wl[a] * 0.02 - cx, z0 = wl[a + 1] * 0.02 - cz, dx = (wl[a + 2] - wl[a]) * 0.02, dz = (wl[a + 3] - wl[a + 1]) * 0.02, l = Math.hypot(dx, dz) || 1, tx = dx / l, tz = dz / l, nx = -tz, nz = tx;
     const Y = house.ground - base, top = src[a + 5] / 100 - house.ground, bottom = src[a + 4] / 100 - house.ground, pier = g.pier * PIER_UNIT, w = g.n ? (L - 2 * pier) / g.n : 0;
     // ---- pieces ----
-    for (let j = 0; j < g.storeys && g.n; j++) {
-      const [y0, h] = storey(house, j);
-      for (let q = i0; q < i1; q++) {
-        const piece = R.cells[g.first + j * g.n + q], P = piece && pieces[piece], m = P && P.mesh[level]; if (!m || !m.i.length) continue;
-        const k = Math.max(STRETCH[0], Math.min(STRETCH[1], w / P.cell[0])), kz = h / P.cell[1], mid = pier + (q + 0.5) * w, half = P.cell[0] * 500 - 5, v = m.v, count = v.length / 6, first = W.n, seed = fieldSeed(house.seed, q, j);
-        W.room(count, m.i.length);
-        for (let c = 0, o = 0; c < count; c++, o += 6) {
-          const mat = v[o + 4] >> 8 & 15, r = v[o], x = Math.abs(r) >= half ? Math.sign(r) * w / 2 : r * 0.001 * k, up = v[o + 1] * 0.001, out = v[o + 2] * 0.001, u = mid + x;
-          let nr = (v[o + 3] << 24 >> 24) / k, nu = (v[o + 3] >> 8) / kz, no = v[o + 4] << 24 >> 24; const s = 1 / (Math.hypot(nr, nu, no) || 1); nr *= s; nu *= s; no *= s;
-          W.vertex(x0 + tx * u + nx * out, Y + y0 + up * kz, z0 + tz * u + nz * out, tx * nr + nx * no, nu, tz * nr + nz * no, id, mat === MAT.wall && kind === KIND.yard ? MAT.yard : mat, piece, v[o + 5] & 255,
-            mat === MAT.bars ? (v[o + 5] >> 8 & 255) / 255 : r * 0.001 / P.cell[0] + 0.5, up / P.cell[1], seed, run + u + (Math.abs(nr) > 0.7 ? out : 0));     // the sides of an ornament go on into the depth
-        }
-        for (let c = 0; c < m.i.length; c++) W.ib[W.k++] = first + m.i[c];
-        if (!level) for (const [at, sill, width, height] of P.shutters ?? []) {
-          W.room(4, 6); const f = W.n; for (const [s, t] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const u = mid + (at + s * width / 2) * k; W.vertex(x0 + tx * u - nx * SHUTTER_AT, Y + y0 + (sill + t * height) * kz, z0 + tz * u - nz * SHUTTER_AT, nx, 0, nz, id, MAT.shutter, piece, s > 0 ? 255 : 0, height * kz / SHUTTER_TALLEST, t, seed, run + u); }
-          W.ib.set([f, f + 1, f + 2, f, f + 2, f + 3], W.k); W.k += 6;
-        }
+    const stand = (piece, q, j, y0, h) => {                          // in axis q, storey j; y0: its foot above floor 0, h: height of its field
+      const P = piece && pieces[piece], m = P && P.mesh[level]; if (!m || !m.i.length) return;
+      const k = Math.max(STRETCH[0], Math.min(STRETCH[1], w / P.cell[0])), kz = h / P.cell[1], mid = pier + (q + 0.5) * w, half = P.cell[0] * 500 - 5, v = m.v, count = v.length / 6, first = W.n, seed = fieldSeed(house.seed, q, j);
+      W.room(count, m.i.length);
+      for (let c = 0, o = 0; c < count; c++, o += 6) {
+        const mat = v[o + 4] >> 8 & 15, r = v[o], x = Math.abs(r) >= half ? Math.sign(r) * w / 2 : r * 0.001 * k, up = v[o + 1] * 0.001, out = v[o + 2] * 0.001, u = mid + x;
+        let nr = (v[o + 3] << 24 >> 24) / k, nu = (v[o + 3] >> 8) / kz, no = v[o + 4] << 24 >> 24; const s = 1 / (Math.hypot(nr, nu, no) || 1); nr *= s; nu *= s; no *= s;
+        W.vertex(x0 + tx * u + nx * out, Y + y0 + up * kz, z0 + tz * u + nz * out, tx * nr + nx * no, nu, tz * nr + nz * no, id, mat === MAT.wall && kind === KIND.yard ? MAT.yard : mat, piece, v[o + 5] & 255,
+          mat === MAT.bars ? (v[o + 5] >> 8 & 255) / 255 : r * 0.001 / P.cell[0] + 0.5, up / P.cell[1], seed, run + u + (Math.abs(nr) > 0.7 ? out : 0));     // the sides of an ornament go on into the depth
       }
-    }
-    if (kind === KIND.fire || top - bottom < 1.5) continue;
+      for (let c = 0; c < m.i.length; c++) W.ib[W.k++] = first + m.i[c];
+      if (!level) for (const [at, sill, width, height] of P.shutters ?? []) {
+        W.room(4, 6); const f = W.n; for (const [s, t] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { const u = mid + (at + s * width / 2) * k; W.vertex(x0 + tx * u - nx * SHUTTER_AT, Y + y0 + (sill + t * height) * kz, z0 + tz * u - nz * SHUTTER_AT, nx, 0, nz, id, MAT.shutter, piece, s > 0 ? 255 : 0, height * kz / SHUTTER_TALLEST, t, seed, run + u); }
+        W.ib.set([f, f + 1, f + 2, f, f + 2, f + 3], W.k); W.k += 6;
+      }
+    };
+    for (let j = 0; j < g.storeys && g.n; j++) { const [y0, h] = storey(house, j); for (let q = i0; q < i1; q++) stand(R.cells[g.first + j * g.n + q], q, j, y0, h); }
+    if (g.sloping) for (let q = i0; q < i1; q++) { const [piece, up] = atGround(g, R.cells, q); if (up) stand(piece, q, 0, up, house.groundH); }        // doors and shops on a slope
+    if (blankWall(kind) || top - bottom < 1.5) continue;
     // ---- mouldings: a profile between u0 and u1, mitred where the wall goes on around a corner ----
     const u0 = i0 === 0 ? 0 : pier + i0 * w, u1 = i1 === g.n ? L : pier + i1 * w, atStart = i0 === 0, atEnd = i1 === g.n;
     const fan = (f, n, s) => { for (let c = 0; c + 2 < n; c++) { W.ib.set(s > 0 ? [f + n - 1, f + c + 1, f + c] : [f + n - 1, f + c, f + c + 1], W.k); W.k += 3; } };      // side view of a profile, seen from the right (s = 1) or from the left; all of it can be seen from its last point
@@ -137,8 +136,8 @@ export function nearMesh(R, b, level, pieces) {
       if (!level) row(GALLERY.bracket, (u) => body(u, 0.06, [[0, y - GALLERY.thick - 0.4], [0.12, y - GALLERY.thick - 0.36], [0.4, y - GALLERY.thick - 0.16], [GALLERY.depth - 0.15, y - GALLERY.thick - 0.1], [GALLERY.depth - 0.15, y - GALLERY.thick]], MAT.stone, 150));
     }
     if (house.awning && kind === KIND.street && bottom < 1 && house.shop) for (let q = i0; q < i1; q++) {          // awnings of the shops
-      if (R.cells[g.first + q] !== house.shop || (fieldSeed(house.seed, q, 0) * 40503 >>> 8 & 255) > AWNING.share * 255 || house.groundH < AWNING.low + AWNING.height) continue;
-      const a0 = pier + (q + 0.05) * w, a1 = pier + (q + 0.95) * w, y0 = Math.max(bottom, 0) + AWNING.low, y1 = y0 + AWNING.height, o = AWNING.out, d = AWNING.valance;
+      const [piece, up] = atGround(g, R.cells, q); if (!isShop(house, piece) || !hasAwning(house, q, AWNING.share) || house.groundH < AWNING.low + AWNING.height) continue;
+      const a0 = pier + (q + 0.05) * w, a1 = pier + (q + 0.95) * w, y0 = (up || Math.max(bottom, 0)) + AWNING.low, y1 = y0 + AWNING.height, o = AWNING.out, d = AWNING.valance;
       sheet([[a0, y0, o], [a1, y0, o], [a1, y1, 0.02], [a0, y1, 0.02]], MAT.cloth, 230); sheet([[a0, y0 - d, o], [a1, y0 - d, o], [a1, y0, o], [a0, y0, o]], MAT.cloth, 230);
       sheet([[a0, y0, o], [a0, y1, 0.02], [a0, y0, 0.02]], MAT.cloth); sheet([[a1, y0, o], [a1, y0, 0.02], [a1, y1, 0.02]], MAT.cloth);
     }

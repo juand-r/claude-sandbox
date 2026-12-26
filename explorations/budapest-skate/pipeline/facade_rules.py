@@ -164,7 +164,7 @@ SHOP_PAINT = [["#d9d2c0", 0.3], ["#3b3a39", 0.25], ["#7a352e", 0.1], ["#35503f",
 JOINTED = {"main": 0.25, "side": 0.12, "outer": 0.03}               # eclectic houses whose plaster has the joints of cut stone above the ground floor as well.  With the types in ashlar this makes 26 % on the main streets;
                                                                     # of 35 such houses in photos.json 11 have them.  The numbers for the other streets are guesses
 ABOVE_TOO = 8                                                       # added to "rustic" of these houses
-SHUT = 0.2                                                          # of the shares of "shop_shutter": they count closed shops, but here a house closes all of its shops; single ones are closed by the shader (rooms.js)
+SHUTTER, GARAGES = "shop_shutter", {"grd_garage"}                    # piece of a closed shop: single shops of a house get it (SHOPS in layout.js), never all of them | pieces of the ground floor that are doors
 WARM = 0.15                                                         # least a* of a yellow or brown paint, as a share of its b*: the light of the sky took the red out of the pictures, and khaki houses are not seen in Budapest
 GREY, LEAST_YELLOW = 5.0, 2.0                                       # chroma below which a paint is grey, and its least b*: soot and old plaster are never violet, the shade on a photograph is
 OTHER_BRICK = {"red": "#c9b39b", "yellow": "#9a654e"}               # brick bands of the other colour
@@ -342,7 +342,7 @@ OLD = {"eclectic", "secession", "baroque", "palace"}
 WIDE = 4.0                                                          # m, cell of a piece for which a house can be too narrow
 HEAVY = 1.4                                                         # "heavy cornice" of a listed house against its style
 RAISED = 1.22                                                       # a piece is stretched upwards by this factor at most, what is left of the wall stays plain below the cornice
-ARCHED = {"shop_arch", "gate_arch", "grd_arch"}                     # pieces of an arcade: gate, shops and windows of a ground floor are either all arched or all straight
+ARCHED = {"shop_arch", "gate_arch", "grd_arch", "ecl_arch_ring"}                     # pieces of an arcade: gate, shops and windows of a ground floor are either all arched or all straight
 QUOIN_WIDTH = 0.66                                                  # m, wall that corner blocks need beside the first axis
 WINDOWS_OF_A_CHURCH = 7.6                                           # m, storey for one row of church windows
 
@@ -512,7 +512,8 @@ def shape(b, site, orders):
     arcade = dice("arcade")                                         # the same number for gate, shops and windows: arched pieces stand first in the lists
     arches_first = lambda shares: sorted(shares, key=lambda x: x[0] not in ARCHED)
     pieces["door"] = pick(arches_first(ground["gate_pieces"]), arcade)
-    pieces["shop"] = pick([[p, w * (SHUT if p == "shop_shutter" else 1)] for p, w in arches_first(ground["shop_pieces"])], arcade) if ground["shop_pieces"] else None
+    fronts_ = [x for x in ground["shop_pieces"] if x[0] != SHUTTER]
+    pieces["shop"] = pick(arches_first(fronts_), arcade) if fronts_ else None
     pieces["ground"] = pieces["main"] if ground.get("windows_as_above") or not ground["window_pieces"] else pick(arches_first(ground["window_pieces"]), arcade)
     pieces["yard"] = dice.pick("yard", style["yard"]["pieces"])
     if name == "shed" and (site.front or 0) < 8:                    # a lone shed has one door, a row of garages one for each axis
@@ -540,6 +541,10 @@ def shape(b, site, orders):
     else:
         bay = in_steps(min(TALLEST, bay_for(site.front, pier, sum(cells) / len(cells) * dice.normal("bay", 1.02, 0.05, 0.92, 1.14), narrowest, gate.startswith("middle"))), UNIT)
     n, _ = axes(site.front, bay, pier)
+    # Shops of one house do not look alike: some have another front, some are closed.  A front is put before an old arcade, but no arch is broken into a straight wall later.
+    others = [x for x in fronts_ if x[0] not in ARCHED | {pieces["shop"]} and R.need(x[0]) <= bay] if shops else []
+    second = own.pick("second shop front", others) if others else None
+    shut = SHUTTER if shops and any(p == SHUTTER for p, _ in ground["shop_pieces"]) and R.need(SHUTTER) <= bay else None
 
     # ---- too tall for its piece: the rest of the wall stays plain ----
     if name != "church":
@@ -559,7 +564,7 @@ def shape(b, site, orders):
                courses=orders.get("courses", dice.pick("courses", kind["courses"])), rustic=orders.get("rustic", dice.pick("rustic", kind["rustic"])),
                jointed=name == "eclectic" and levels > 2 and dice("jointed wall") < JOINTED[zone],
                quoins=quoins, parapet=orders.get("parapet", dice.pick("parapet", style["parapet"])),
-               door=pieces["door"], shop=pieces["shop"] if shops else None, balcony=balcony, modGround=pieces["ground"], modYard=pieces["yard"],
+               door=pieces["door"], shop=pieces["shop"] if shops else None, shopB=second, shut=shut, balcony=balcony, modGround=pieces["ground"], modYard=pieces["yard"],
                mod1=pieces["main"], mod1b=pieces["main_b"], modTop=pieces["top"], modTopB=pieces["top_b"],
                # With two storeys layout.js takes mod2 for the upper one: it is the last storey, but in palaces the main one.
                mod2=pieces["upper"] if levels > 2 else pieces["main"] if name in ("palace", "church") else pieces["top"])

@@ -39,21 +39,23 @@ FIELDS = {
     "door": (36, "u8"), "shop": (37, "u8"), "balcony": (38, "u8"), "balconyShare": (39, "u8"),
     "corniceKind": (40, "u8"), "courses": (41, "u8"), "quoins": (42, "u8"), "rustic": (43, "u8"),          # numbers as in docs/facades.json, profiles
     "parapet": (44, "u8"), "mod1b": (45, "u8"),
-    "shopShare": (46, "u8"),     # share of the ground floor axes at the street that belong to shops, 1/255 (not read by layout.js yet: it takes all)
+    "shopShare": (46, "u8"),     # share of the ground floor axes at the street that belong to shops, 1/255
     "awning": (47, "u8"),        # 0 none, k = colour k of ground_floor_things.awnings
-    "roof": (48, "rgb"), "roofKind": (51, "u8"),                               # roofKind: not used
+    "roof": (48, "rgb"),
+    "shopB": (51, "u8"),         # piece of the second kind of shop front in this house (SHOPS in layout.js), 0 = all are alike
     "roofH": (52, "u16"), "lit": (54, "u8"), "curtain": (55, "u8"),
     "modYard": (56, "u8"),       # piece for the walls of the courtyard
-    "use": (57, "u8"), "year": (58, "u16"), "street": (60, "u16"), "modTopB": (62, "u8"),      # mod1b, modTopB: second piece of the first and of the last upper floor, in turn with mod1 and modTop; 0 = none
+    "use": (57, "u8"), "year": (58, "u16"), "modTopB": (62, "u8"),      # mod1b, modTopB: second piece of the first and of the last upper floor, in turn with mod1 and modTop; 0 = none
+    "shut": (60, "u8"),          # piece of a shop that is closed for good, 0 = none.  Byte 61 is free
     "balconyFloors": (63, "u8"),                                               # bit k: balconies on upper floor k + 1; the last bit stands for all floors from the eighth on
 }
 SURFACES = ("plaster", "baseMat")                                               # fields that hold a layer of the surface textures
-PIECES = ("mod1", "mod1b", "mod2", "modTop", "modTopB", "modGround", "modYard", "door", "shop", "balcony")         # fields that hold the number of a piece
+PIECES = ("mod1", "mod1b", "mod2", "modTop", "modTopB", "modGround", "modYard", "door", "shop", "shopB", "shut", "balcony")         # fields that hold the number of a piece
 COLOURS = tuple(n for n, (_, t) in FIELDS.items() if t == "rgb")
 SCALE = {"ground": 100, "eave": 100, "roofH": 100, "floorH": 32, "groundH": 32, "bay": 32, "pier": 50, "plinth": 100, "cornice": 100, "dirt": 255, "balconyShare": 255, "shopShare": 255,
          "lit": 255, "curtain": 255}                                            # units of a field in one metre or in a whole; 1 for all others
 SIZE = 64
-FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED = 1, 2, 4, 8
+FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED, FLAG_GARAGES = 1, 2, 4, 8, 16
 USES = ["apartments", "house", "office", "retail", "public", "church", "industrial", "garage", "hotel", "transport", "sport", "other"]
 OUT = P.BUILD / "facades.pkl"
 
@@ -92,7 +94,7 @@ def pack(b, f, choice, row):
     """Bytes of the front f (facade_rules.fronts) of building b, all but the height of its ground."""
     f = {"eave": b["eave"], "roofH": b["roof_h"], "roofMat": P.ROOF_MATS.index(b["roof_mat"]), "use": USES.index(b["use"] if b["use"] in USES else "other"), "year": b["year"] or 0, **f}
     f["style"] = P.STYLES.index(f["style"])
-    f["flags"] = FLAG_SHOPS * f["shops"] | FLAG_COURTYARD_GALLERY * f["gallery"] | FLAG_LISTED * bool(b["landmark"] or f["known"])
+    f["flags"] = FLAG_SHOPS * f["shops"] | FLAG_COURTYARD_GALLERY * f["gallery"] | FLAG_LISTED * bool(b["landmark"] or f["known"]) | FLAG_GARAGES * (f["modGround"] in rules.GARAGES)
     f["rustic"] += rules.ABOVE_TOO * (f["jointed"] and not f["plaster"].startswith("brick"))
     for name in FIELDS:
         v = f.get(name)
