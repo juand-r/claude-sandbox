@@ -69,7 +69,7 @@ in vec4 aLamp; uniform vec3 uOrigin; uniform vec2 uSize; flat out vec3 vC;
 void main() {
   vec3 p = aLamp.xyz + uOrigin; float d = length(p), kind = mod(aLamp.w, 8.0), yaw = floor(aLamp.w / 8.0) * (2.0 * PI / 256.0); gl_Position = vVP * vec4(p * (1.0 - 0.25 / max(d, 1.0)), 1.0);
   float c = dot(vec2(sin(yaw), cos(yaw)), -p.xz / max(length(p.xz), 0.1)) * (kind < 0.5 ? 1.0 : -1.0); if (kind > 2.5) c = abs(c); if (kind > 3.5) c = 1.0;
-  float cd = kind < 0.5 ? 420.0 * smoothstep(0.0, 0.3, c) + 4000.0 * pow(max(c, 0.0), 60.0) + 1200.0 * pow(max(c, 0.0), 8.0) : (kind < 1.5 ? 90.0 : kind < 2.5 ? 330.0 : kind < 3.5 ? 300.0 : kind < 5.5 ? 700.0 : 150.0) * smoothstep(0.0, 0.5, c);
+  float cd = kind < 0.5 ? 420.0 * smoothstep(0.0, 0.3, c) + 4000.0 * pow(max(c, 0.0), 60.0) + 1200.0 * pow(max(c, 0.0), 8.0) : (kind < 1.5 ? 90.0 : kind < 2.5 ? 330.0 : kind < 3.5 ? 300.0 : kind < 4.5 ? 130.0 : kind < 5.5 ? 500.0 : 150.0) * smoothstep(0.0, 0.5, c);
   float size = clamp((kind < 0.5 ? 0.34 : 0.26) * uSize.y / d, kind < 0.5 ? 2.0 : 1.7, 22.0), area = sq(size / uSize.y * d) * 0.785; gl_PointSize = size;
   vC = (kind < 0.5 ? vec3(1.0, 0.93, 0.80) : kind < 2.5 ? vec3(1.0, 0.05, 0.02) : kind < 3.5 ? vec3(1.0, 0.42, 0.02) : kind < 4.5 ? vec3(1.0, 0.72, 0.40) : kind < 5.5 ? vec3(0.92, 0.96, 1.0) : kind < 6.5 ? vec3(1.0, 0.05, 0.03) : vec3(0.05, 1.0, 0.35)) * min(cd / area / 133000.0 * uMisc.z, kind < 0.5 ? 20.0 : 7.0) * uNight.x * airPass(p / d, d) * smoothstep(1.5, 7.0, d);
 }`;

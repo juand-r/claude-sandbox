@@ -11,6 +11,7 @@ import { hash } from '../core/math.js';
 const SIGHT = 2600, NEAR = 1700, SOLID = 90, HEARD = 260;          // metres: boats that are drawn, waves that are drawn, solid ships, sounds
 const AFAR = 400, REST = 8;                                        // metres from which a boat is moved in one of so many frames only
 const LIGHTS = 10, LAMP = { reach: 13, lumen: 5 };                 // lamps over the water; the lumen in the models are candela of a lantern, this times as many are used
+const STRING = 2.4;                                                // metres between the lamps along the roof of a boat, at least
 // way, model, how many by day and at night, m/s, metres to the left of the way, so that the fast ones can pass the slow ones
 const FLEET = [
   { way: 'round', model: 'boat_tour', day: 9, night: 7, speed: 3.6, side: 0 },
@@ -124,11 +125,21 @@ export class Boats {
     this.lights.forEach((l, i) => { const a = all[i]; l.on = !!a; if (a) { l.pos = a[1]; l.color = a[2]; l.lumen = a[3] * LAMP.lumen; } });
   }
 
-  // Their lamps as points of light: calls put(x, y, z, kind) with the kinds of traffic_draw.js.  On the way every boat also shows a white light on top, and red to the left and green to the right.
+  // Their lamps as points of light: calls put(x, y, z, kind) with the kinds of traffic_draw.js.  Where the lamps are warm, a string of them runs along the roof on both sides.
+  // On the way every boat also shows a white light on top, and to each side its own: red to port, green to starboard.
   lanterns(put) {
-    const c = this.g.cam.pos, each = (m, pos, yaw, scale, from) => { const cs = Math.cos(yaw), sn = Math.sin(yaw), at = (x, y, z, kind) => put(pos[0] + (x * cs - y * sn) * scale, pos[1] + z, pos[2] + (-x * sn - y * cs) * scale, kind); for (const [x, y, z, color] of m.meta.info.water_lights ?? []) at(x, y, z, color[2] < 0.7 ? 4 : 5); if (from) { const W = m.meta.info.width / 2, L = m.meta.info.length; at(0, L * 0.3, m.max[1] + 0.3, 5); at(W, L * 0.2, m.max[1] * 0.7, 6); at(-W, L * 0.2, m.max[1] * 0.7, 7); } };
-    for (const b of this.list) if (b.bodies && b.dist > 25) each(b.bodies[0].model, b.head, b.yaw, 1, true);
-    for (const m of this.still) if (m.one && m.x.meta.info.water_lights && Math.hypot(m.pos[0] - c[0], m.pos[2] - c[2]) > 25) each(m.x, m.pos, (180 - m.yaw) * Math.PI / 180, m.scale, false);
+    const c = this.g.cam.pos;
+    const each = (m, pos, yaw, scale, sails) => {
+      const cs = Math.cos(yaw), sn = Math.sin(yaw), { length: L, width: W, water_lights: lamps = [] } = m.meta.info, at = (x, y, z, kind) => put(pos[0] + (x * cs - y * sn) * scale, pos[1] + z * scale, pos[2] + (-x * sn - y * cs) * scale, kind);
+      for (const side of [-1, 1]) {
+        const row = lamps.filter((l) => l[0] * side > 0); if (!row.length) continue; const [x, , z, color] = row[0], out = x + side * 0.4;
+        if (color[2] >= 0.7) { for (const l of row) at(out, l[1], z, 5); continue; }
+        const from = row[0][1] - 3, to = row[row.length - 1][1] + 3, n = Math.round((to - from) / Math.max(STRING, L / 14)); for (let i = 0; i <= n; i++) at(out, from + (to - from) * i / n, z + 0.25, 4);
+      }
+      if (sails) { const starboard = (c[0] - pos[0]) * cs - (c[2] - pos[2]) * sn > 0; at(0, L * 0.3, m.max[1] + 0.3, 5); at(starboard ? W / 2 : -W / 2, L * 0.2, m.max[1] * 0.7, starboard ? 7 : 6); }
+    };
+    for (const b of this.list) if (b.bodies && b.shown) each(b.bodies[0].model, b.head, b.yaw, 1, true);
+    for (const m of this.still) if (m.one && m.x.meta.info.water_lights) each(m.x, m.pos, (180 - m.yaw) * Math.PI / 180, m.scale, false);
   }
 
   voice(g, b) {

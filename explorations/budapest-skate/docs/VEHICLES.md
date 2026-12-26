@@ -141,7 +141,7 @@ The number of cars that the page can afford is far smaller than what all streets
 - A new car appears in the street that lacks most, behind the camera, behind houses, or more than 310 m away. When the limit is reached, a car is taken out of a hidden street for it.
 - After a jump to another place (journey, map) the streets are filled at once and 18 s of traffic are computed before the first picture, so that queues stand at the lights already.
 
-The limit is 55, 95, 140 or 180 cars by quality level. Beyond 335 m the far traffic goes on with the same number of cars on each lane.
+The limit is 70, 110, 140 or 180 cars by quality level. Beyond 335 m the far traffic goes on with the same number of cars on each lane.
 
 ### Boats
 
@@ -151,7 +151,7 @@ Two lanes run down the whole river and one round lies between Margaret Bridge an
 
 - The 14 nearest cars that can be seen have a real beam each (`g.lights`). All others throw two flat pools of light on the road, white before them and red behind them. They are drawn in one call, without shadows; `POOL_GLSL` in `traffic_draw.js`. The far traffic uses the same up to 2.6 km.
 - The lamps themselves are points of light. A point is never smaller than about two pixels, and its strength follows the angle from which one sees the lamp: headlights are strong from the front only.
-- Boats show the lamps of their decks, and those that sail also a white light on top, red to port and green to starboard.
+- Boats show a string of warm lamps along the roof (ferries of the public transport a few white ones). Those that sail also have a white light on top and show red to port or green to starboard.
 
 ### Limits
 

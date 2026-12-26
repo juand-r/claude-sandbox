@@ -41,6 +41,20 @@ for (const [name, x, z, yaw, busy, least] of [['Rakoczi ut at 8', 2350, 50, 66, 
   assert.ok(mean >= least, `only ${mean.toFixed(1)} cars in view`); assert.equal(popped.length, 0, 'a car appeared before his eyes'); assert.ok(stuck < sim.cars.length * 0.12, `${stuck} cars stand still`);
 });
 
+test('drivers change lanes on a wide street, and glide over without a jump', () => {
+  const sim = new Sim(net, KINDS, rng(7)), crowd = new Crowd(net, sim, rng(8), (lane, s) => sim.spawn(Math.floor(sim.random() * 3), lane, s, 5)), DT = 1 / 30, before = new Map(); let changes = 0, leap = 0, turned = 0;
+  crowd.look([2350, 0, 50]); crowd.at = null; crowd.look([2350, crowd.ground + 1.7, 50]); crowd.wanted(140, 1); crowd.fill(1);
+  for (let f = 0; f < 180 / DT; f++) {
+    sim.step(DT, f * DT); crowd.tend(DT, () => true, (c) => sim.remove(c));
+    for (const c of sim.cars) {
+      const b = before.get(c.id); if (b) { leap = Math.max(leap, Math.hypot(c.x - b.x, c.z - b.z) - Math.max(c.v, b.v) * DT); if (b.path !== c.path && !c.path.turn && !b.path.turn && b.path.block === c.path.block) { changes++; turned = Math.max(turned, Math.abs(Math.atan2(Math.sin(c.yaw - b.yaw), Math.cos(c.yaw - b.yaw)))); } }
+      before.set(c.id, { x: c.x, z: c.z, v: c.v, yaw: c.yaw, path: c.path });
+    }
+  }
+  console.log(`${changes} changes of lane in three minutes; at most ${(leap * 100).toFixed(1)} cm more than the speed allows in one frame, ${(turned * 57.3).toFixed(2)} degrees at the start`);
+  assert.ok(changes > 10, `${changes} changes`); assert.ok(leap < 0.1, `a car jumps by ${leap.toFixed(2)} m`); assert.ok(turned < 0.05);
+});
+
 for (const [name, x, z] of [['Oktogon', 1690, -1010], ['Astoria', 1470, 400], ['Moricz', 560, 2190]]) test(`ninety cars round ${name} for four minutes: no crash, no standstill`, () => {
   const sim = town(x, z, 330, 90), DT = 1 / 30; let crashes = new Set(), way = 0, far = 0, worst = 0; const t0 = performance.now(), start = sim.cars.length; assert.ok(start > 60, `only ${start} cars`);
   for (let f = 0; f < 240 / DT; f++) {

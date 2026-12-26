@@ -21,7 +21,7 @@ import { FarTraffic } from './traffic_far.js';
 import { Boats } from './traffic_boats.js';
 import { CarDrawing, LAMP, paint, TAXI } from './traffic_draw.js';
 
-const LIMIT = { low: 55, medium: 95, high: 140, ultra: 180 };      // cars at the same time
+const LIMIT = { low: 70, medium: 110, high: 140, ultra: 180 };      // cars at the same time
 const PLAN = 0.3;                                                  // seconds after which it is worked out again how many cars belong into each street
 const WARM = 18, WARM_STEP = 0.15;                                 // seconds that the traffic has already driven when one arrives somewhere: queues stand at the lights
 const HOURS = [22, 14, 9, 5, 4, 12, 38, 82, 100, 84, 72, 70, 70, 72, 76, 86, 98, 100, 94, 80, 66, 56, 46, 34];         // percent of the fullest hour, at 0, 1, 2 ... o'clock (a guess, no counts were at hand)
