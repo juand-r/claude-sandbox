@@ -19,7 +19,7 @@ const REACH = 1500, KEEP = 1650, ASK = 1.0, MOVED = 60;            // metres fro
 const DAY = 86400, DRIFT = 2700, JUMP = 90;                        // seconds: so far the clock may run away from the hour of the game when that is sped up; so much the hour must change at once to count as turned
 const SOLID = 100, HEARD = 130, LOOK = 60;                         // metres: solid boxes, sounds, how far ahead a driver looks for the player
 const BELL = 1.7;                                                  // seconds between two rings
-const BEAMS = 6, BEAM = { reach: 42, cone: 25, lumen: 2200, high: 1.3, down: 0.06 };      // headlights that light the road
+const BEAMS = 6, BEAM = { reach: 42, cone: 27, even: 12, lumen: 12000, high: 1.2, down: 0.03 };      // headlights that light the road, about 20 lux at 5 m and 7 at 12 m
 const SOUND = { tram: 'tram', trolley: 'trolley', bus: 'bus', hev: 'hev', cog: 'train', children: 'train', funicular: 'funicular' };
 
 const wrap = (t) => ((t % DAY) + DAY) % DAY, apart = (a, b) => { const d = wrap(a - b); return d > DAY / 2 ? d - DAY : d; };
@@ -169,7 +169,7 @@ export class Transit {
   // Headlights on the road, for the nearest vehicles that come with their front.
   shine(g) {
     if (!g.lights) return;
-    while (this.beams.length < BEAMS) this.beams.push(g.lights.add({ pos: [0, -1e4, 0], dir: [0, -0.1, 1], cone: BEAM.cone, color: [1, 0.86, 0.66], lumen: BEAM.lumen, reach: BEAM.reach, on: false }));
+    while (this.beams.length < BEAMS) this.beams.push(g.lights.add({ pos: [0, -1e4, 0], dir: [0, -0.1, 1], cone: BEAM.cone, even: BEAM.even, color: [1, 0.86, 0.66], lumen: BEAM.lumen, reach: BEAM.reach, on: false }));
     const near = g.night > 0.05 ? this.list.filter((v) => v.dist < 160 && !v.bodies[0].hidden).sort((a, b) => a.dist - b.dist).slice(0, BEAMS) : [];
     this.beams.forEach((l, i) => {
       const v = near[i]; l.on = !!v; if (!v) return;
