@@ -82,6 +82,8 @@ ${reflect ? KEPT + REFLECT : ''}
 // In the hollows between the masses of leaves (little open sky: s.ao) twigs that no shadow map shows take most of the sunlight; without this near crowns were flat and as bright as lawns.
 // On five photographs of single street trees the light tenth of a crown is 4 to 9 times as bright as the dark tenth (on the screen), here it was 2 to 3 times.
 #define LEAF_HOLLOW vec3(0.18, 0.62, 0.30)                         // openness at which a leaf gets the least sun, and all of it; the least share
+// Share of the sunlight on the leaves of a sunny crown near by and far away: leaves stand at all angles, so near ones too take less than a wall that faces the sun.
+#define LEAF_NEAR 0.80
 #define LEAF_SHADE 0.62
 #define LEAF_SKY 0.7
 #define LEAF_FAR vec2(30.0, 200.0)
@@ -130,7 +132,7 @@ void main() {
   if (s.model == MODEL_FOLIAGE) {                                  // leaves let light through
     float wrap = saturate(nl * 0.6 + 0.4), back = pow(saturate(dot(-v, l)), 4.0);
     float open = mix(LEAF_HOLLOW.z, 1.0, smoothstep(LEAF_HOLLOW.x, LEAF_HOLLOW.y, s.ao));
-    c = diff * sun * open * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35)) * mix(1.0, LEAF_SHADE, smoothstep(LEAF_FAR.x, LEAF_FAR.y, dist));
+    c = diff * sun * open * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35)) * mix(LEAF_NEAR, LEAF_SHADE, smoothstep(LEAF_FAR.x, LEAF_FAR.y, dist));
   } else c = diff * sun * saturate(nl);
   // light of the sky, less in narrow streets; what the sunlit street throws back
   vec3 mist = uSunCol.rgb * uFog2.w * max(l.y, 0.0) * (1.0 - misty), down = beam * max(l.y, 0.0) * misty + mist * 0.6;                   // down: of the sun, on level ground

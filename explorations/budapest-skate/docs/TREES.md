@@ -6,7 +6,7 @@ Trees, forests, hedges, grass, flowers, fallen leaves. Two features: `Trees` (`w
 
 | Step | File | What it does |
 |---|---|---|
-| Shapes | `pipeline/trees/` (`build.py`) | grows 29 shapes and paints leaves, twigs and bark -> `web/data/trees/` (`models.bin`, three `.webp`, `trees.json`) |
+| Shapes | `pipeline/trees/` (`build.py`) | grows 30 shapes and paints leaves, twigs and bark -> `web/data/trees/` (`models.bin`, three `.webp`, `trees.json`) |
 | Places | `pipeline/pack_trees.py` | `objects.pkl` (trees, forests) and the parts of the ground step (`ground_cache/part`, hedges) -> arrays `tr*`, `tf*` in each region file |
 | Growing | `web/src/world/tree_field.js` | in the city worker: puts trees on the ground, grows forests from a map with 8 m cells |
 | Low plants | `web/src/world/tree_ground.js` | what grows on which look of the ground (`PLANTS`); in the city worker: squares of 4 m with something on them, which tree drops its leaves where, turn of tree pits |
@@ -17,6 +17,16 @@ Rebuild the shapes with `pipeline/trees/build.py`. The places of the whole city 
 of every region, which `pipeline/pack.py base` then joins with the other parts; 604 thousand trees, 254 km of hedges and 35 km2 of forest add 4.5 MB to all region files together (39 kB to the largest).
 Afterwards run `pipeline/pack_albedo.py k/n` and `pack_albedo.py base` again: the pictures of the far ground show the same forests.
 It reads `objects.pkl`, the canopy map of the objects step and the hedges from `ground_lines.py part`, and stops when one of them is missing.
+
+## The shape of a crown
+A real crown is no ball: its leaves stand in masses at the ends of the boughs, and between them one sees the sky, the fork of the trunk and dark hollows. `grow.py` strews the points that pull the branches in such masses
+(`masses`, `mass_size` and `uneven` of a `Habit`; `_lumps_in_masses`): first at the tip of the trunk, then always where the most room is, at the end of a bough or on the rim. The boughs differ in length, and the side with more
+light has longer ones. Conifers of closed outline, clipped globes, columns, bushes and hedges keep the even crown (`masses` = 0). Points strewn anywhere between the masses are wrong: they make single twigs without wood.
+The large cards of the light mesh are drawn at 0.84 of their size there (`TIGHT` in `build.py`), or they would close the gaps that the near mesh has.
+How much a crown resembles a ball: overlap of its outline with the ellipse around it, mean of four sides. Closed crowns had 0.86 to 0.93, crowns in masses have 0.65 to 0.80 (`tests/test_tree_shapes.py` keeps the limit at 0.82).
+
+Which shape a tree gets (`choose()` in `tree_models.js`): all shapes of its species whose height differs by less than a third take part in a lot, so that neighbours differ without more pictures. `vase_s` is a small
+tree that forks low into four boughs, `young_s` a thin and open street tree. The width of a crown comes from satellite pictures and is too large for small trees; more than the width of the shape counts only by its root (`crownWidth()`).
 
 ## Levels of detail of a tree
 1. **Mesh** (3000 to 7000 triangles) while the tree is higher than 430 pixels: tubes of bark and cards with twigs.
@@ -41,7 +51,7 @@ are, so a crown keeps its density at every distance and nothing shimmers. A test
 `core/season.js` gives the share of leaves and of autumn colour on each day. Each species has its own shift (chestnuts turn first, willows and planes last), and each tree its own small
 deviation. `tree_models.js` writes one row of colours for each species into a small texture that all shaders read.
 Two numbers bring the colours of the species table to photographs of Budapest (median of the green in 329 of them: 73, 92, 49): `OLIVE` in `core/season.js` takes green out of leaves and lawns, and `FRESH` in `tree_models.js` says how
-far the leaves of April go towards the pale green of buds (not all the way, or crowns glow).
+far the leaves of April go towards the pale green of buds (a fifth of the way, or crowns glow).
 
 ## Low plants
 Nothing is stored for a blade of grass. For each square of 4 m within 42 m the vertex shader throws tufts that are always the same ones, and finds the ground in a map (384 x 384 texels,
@@ -79,8 +89,10 @@ Crowns are drawn on cards and pictures, which are flat. Two things hide that in 
 was drawn, and the shadow is looked up with some play in the depth, more of it further away. Without the play, shadows of twigs run over the crowns as long stripes along the light.
 The shadow of a far tree has holes about a hand wide (`SPOTS` in `tree_shaders.js`), because the outline of the light mesh is denser than a real crown.
 
+In the hollows of a crown, where the baked light is low, leaves get less of the sun too (`LEAF_HOLLOW` in `passes.js`): the twigs that shade them are finer than any shadow map.
+
 ## Open points
-- One species has one to three shapes; two trees of the same shape side by side differ only by turn, size and colour.
+- Two trees of the same shape side by side differ only by turn, size and colour; a species has one to seven shapes of all heights, two or three of them for one height.
 - Beyond 2.5 to 2.9 km there are no trees; from there on the far ground carries the colour and the height of the woods.
 - Fallen leaves lie on the ground only within 42 m; further away the ground keeps its summer look in October.
 - Nothing grows in the city's flower boxes and on its balconies.
