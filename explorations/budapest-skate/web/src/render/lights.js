@@ -10,7 +10,7 @@ import { boxVisible } from '../core/math.js';
 const MAX = 48, FLOATS = 12, FAR = 220;
 
 const VS = `${COMMON}
-in vec3 aCorner; in vec4 aPos; in vec4 aDir; in vec4 aColor;       // centre and reach; direction and cosine of the cone (-1: all sides); light, square of `even`
+in vec3 aCorner; in vec4 aPos; in vec4 aDir; in vec4 aColor;       // centre and reach; direction and cosine of the cone (-1: all sides); light, square of even
 flat out vec4 vPos, vDir; flat out vec4 vColor;
 void main() { gl_Position = uVP * vec4(aPos.xyz + aCorner * aPos.w, 1.0); vPos = aPos; vDir = aDir; vColor = aColor; }`;
 const FS = `${COMMON}${GBUFFER_IN}
