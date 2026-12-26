@@ -1082,11 +1082,12 @@ def solids(kits, solid_level, unit, site=None, zero=0.0, cut=(), pads=(), deck=(
     mesh = kits[solid_level]
     if site:
         from .reach import Reach
-        from .solids import ROUGH, mend, streets
+        from .solids import ROUGH, SAME, mend, streets
         v, _, _, _, f, _, s = kits[0].arrays()
         ground = streets(site, zero, v[:, :2].min(0), v[:, :2].max(0), cut, pads, deck)
         near = Reach(ground, v[f], ROUGH)
-        free = np.unique(near.of[~s[near.of]])
+        free = np.union1d(near.of, near.lying(v[f], SAME[1])[1])
+        free = free[~s[free]]
         put(Triangles(v[f[free]]), "nv", "ni")
         if solid_level:
             v, _, _, _, f, _, stops = mesh.arrays()

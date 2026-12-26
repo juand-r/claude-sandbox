@@ -3,8 +3,8 @@
     python mend_landmark.py <folder> name             reads web/data/landmarks/<name>.bin, writes <folder>/<name>.bin
 
 Runs landmarks/<name>.py with the light left out, up to the point where kit.export knows its solids (kit.solids), and puts these into a copy of the finished file: only the arrays
-cv, ci (collision mesh) and nv, ni (not solid on purpose) are new, all others stay byte for byte (container.replace).  The file must come from the script as it is now: the place, the cuts and
-pads and the triangles of the old collision mesh are compared, and a difference is an error; then the landmark has to be exported in full.
+cv, ci (collision mesh) and nv, ni (not solid on purpose) are new, all others stay byte for byte (container.replace).  The file must come from the script as it is now: the place and the triangles
+of the old collision mesh are compared, and a difference is an error; then the landmark has to be exported in full.
 """
 import runpy
 import sys
@@ -32,13 +32,13 @@ def _middles(v, i):
     return v.reshape(-1, 3)[i.reshape(-1, 3).astype(np.int64)].mean(1)
 
 
-def _checked(name, meta, old, kits, unit, site, ground, cut, pads):
+def _checked(name, meta, old, kits, unit, site, ground):
     """Raises when the file is not of this script.  -> units by which the file stands higher than the model of the script: the terrain, from which some models take their heights, may have
     been measured again since."""
     place = {"x": round(site.o[0], 3), "y": round(ground, 3), "z": round(-site.o[1], 3), "yaw": round((180 - site.front) % 360, 3)}
     off = {k: (meta["place"][k], v) for k, v in place.items() if abs(meta["place"][k] - v) > (MOVED if k == "y" else 0.0015)}
-    if off or len(meta.get("cut", ())) != len(cut) or len(meta.get("pads", ())) != len(pads):
-        raise ValueError(f"{name}: the file has another place, cut or pads than the script: {off}")
+    if off:
+        raise ValueError(f"{name}: the file has another place than the script: {off}")
     if "cv" not in old:
         return 0
     a, b = _middles(old["cv"], old["ci"]), np.concatenate([_middles(*K.collision(k, unit)) for k in kits])
@@ -50,7 +50,7 @@ def _checked(name, meta, old, kits, unit, site, ground, cut, pads):
     return round(up / unit)
 
 
-def _export(name, build, e=None, n=None, front=180, ground=None, out=None, solid_level=1, deck=(), cut=(), pads=(), ways=(), **_):
+def _export(name, build, e=None, n=None, front=180, ground=None, out=None, solid_level=1, ways=(), **_):
     t = time.process_time()
     path = FROM / f"{name}.bin"
     for m in list(sys.modules.values()):                           # the finished file is not to be sorted again (landmarks/shared_group8.py)
@@ -63,8 +63,10 @@ def _export(name, build, e=None, n=None, front=180, ground=None, out=None, solid
     site = Site(e, n, front)
     ground = site.altitude() if ground is None else ground
     kits = [K._run(build, i) for i in range(max(1, solid_level) + 1)]
-    up = _checked(name, meta, old, kits, meta["unit"], site, ground, cut, pads)
-    new = K.solids(kits, solid_level, meta["unit"], site, ground, cut, pads, deck, ways)
+    up = _checked(name, meta, old, kits, meta["unit"], site, ground)
+    local = lambda line: [(*site.to_local(e, n), *rest) for e, n, *rest in line]                             # the ground round it as the file has it, in the frame of the kit
+    new = K.solids(kits, solid_level, meta["unit"], site, ground, [local(p) for p in meta.get("cut", ())], [(local(p), z - ground) for p, z in meta.get("pads", ())],
+                   [local(line) for line in meta.get("deck", ())], ways)
     for v in {"cv", "nv"} & set(new):
         new[v][0][:, 1] += up
     container.write = write

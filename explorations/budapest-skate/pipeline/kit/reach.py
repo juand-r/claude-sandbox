@@ -16,7 +16,7 @@ JUMP, HEAD, OPENING = 1.8, 1.7, 1.4                                # metres: hig
 CELL, SLOT = 0.25, 0.15                                            # metres: grid of the floors, steps of height
 PER = 48                                                           # sample points for each square metre
 LEVEL = 0.7                                                        # share of the upward direction in the normal of a floor: up to 45 degrees
-BROAD = 0.12                                                       # metres: a level triangle narrower than this is the top of a rail or a joint, not a floor
+BROAD = 0.2                                                        # metres: a level triangle narrower than this is the top of a rail or a joint, not a floor
 BIN = 2.0                                                          # metres: squares by which over() finds points and triangles that belong together
 UPPER = 10.0                                                       # metres above the highest street beside the model: floors higher than this are left out
 MARGIN = 6.0                                                       # metres of street round the model
@@ -270,6 +270,13 @@ class Reach:
         p, k = sample(t[steep], self.rng)
         ok = np.flatnonzero(self._close(p))
         return p[ok], steep[k[ok]]
+
+    def lying(self, t, high):
+        """Points on those of the triangles t that are floors which can be reached (within `high` metres above or below one in the same cell) -> points, numbers of their triangles"""
+        flat = np.flatnonzero((upright(t) > LEVEL) & (width(t) > BROAD))
+        p, k = sample(t[flat], self.rng)
+        on = np.unique(self.floors.above(self.grid.cell(p[:, :2]), p[:, 2], -high, high)[0])
+        return p[on], flat[k[on]]
 
     def beside(self, p, lo, hi):
         """Numbers of the points that stand between lo and hi above a floor beside them (in a neighbouring cell; what is farther may lie hidden behind a wall)."""

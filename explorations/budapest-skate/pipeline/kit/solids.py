@@ -19,7 +19,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components, minimum_spanning_tree
 from scipy.spatial import cKDTree
 
-from .reach import BROAD, CELL, LEVEL, MARGIN, PER, missing, sample, upright, width
+from .reach import CELL, LEVEL, MARGIN, PER, missing, sample, upright
 
 LOW, HIGH = 0.2, 1.75                                              # metres above a floor: what stands there is compared
 BODY = (0.45, 1.25)                                                # metres above a floor: where the body of the skater is; lower things he rolls over (game/skate_body.js, BODY.step)
@@ -261,13 +261,11 @@ def mend(r, ground, solid, coarse, ways=()):
     high[r.beside(p[gone], *BODY)] = True
     p, k = p[gone[high]], k[gone[high]]
 
-    # 3. floors of level 0 that neither the coarse level nor the city has
-    flat = np.flatnonzero(solid & (upright(seen) > LEVEL) & (width(seen) > BROAD))
-    s, sk = sample(seen[flat], r.rng)
-    on = np.unique(f.above(r.grid.cell(s[:, :2]), s[:, 2], -SAME[1], SAME[1])[0])
-    s, sk = s[on], sk[on]
-    lack = ~r.carried(s, np.concatenate([coarse[~out], ground]), *SAME)
-    F, G = s[lack], flat[sk[lack]]
+    # 3. floors of level 0 that the coarse level does not have; the ground of the city does not help, it may have a hole under the model
+    F, G = r.lying(seen, SAME[1])
+    lack = solid[G]
+    lack[lack] = ~r.carried(F[lack], coarse[~out], *SAME)
+    F, G = F[lack], G[lack]
 
     # 4. what stood in the place of a coarse wall that is left out, up to its full height; up there large pieces are enough
     U, V = np.zeros((0, 3)), np.zeros(0, int)
