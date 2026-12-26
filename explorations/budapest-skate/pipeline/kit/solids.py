@@ -249,6 +249,8 @@ def mend(r, ground, solid, coarse, ways=()):
     off = np.full(len(s), np.inf)
     np.minimum.at(off, a, np.abs(s[a, 2] - f.z[b]))
     off[a[f.start[b] & (f.z[b] > s[a, 2])]] = np.inf               # under the ground of the city nobody stands
+    odd = np.flatnonzero(np.isfinite(off) & (off > BESIDE))
+    off[odd[r.carried(s[odd], seen, SAME[0], BESIDE)]] = 0         # the top of a low wall or of a kerb is no floor of its own, but one sees it there
     unseen, compared = (np.bincount(flat[k], minlength=len(coarse)) for k in (sk[np.isfinite(off) & (off > BESIDE)], sk[np.isfinite(off)]))
     out |= (unseen > INVISIBLE[0] * compared) & (unseen > 0.05 * PER)
     rest = q[~out[qk]]
