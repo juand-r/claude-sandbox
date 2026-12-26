@@ -153,9 +153,10 @@ export class Sim {
     return false;
   }
   yields(p, t, q, u) {                                             // me from lane p on curve t; the other from q on u
-    const lit = p.lit && q.lit; if (!lit) { if (p.yields !== q.yields) return p.yields; if (p.rank !== q.rank) return p.rank < q.rank; }
-    const cos = p.d1[0] * q.d1[0] + p.d1[1] * q.d1[1];
-    if (cos < -0.6) return t.way >= TURN.left && u.way !== TURN.left;                                                            // left turns wait for those who come towards them
-    if (lit) return false; return -(p.d1[0] * q.d1[1] - p.d1[1] * q.d1[0]) > 0;                                                  // the one who comes from the right goes first
+    const ruled = (l) => l.stops.length > 0 || l.lit && l.len < 30, lit = ruled(p) && ruled(q), cross = p.d1[0] * q.d1[1] - p.d1[1] * q.d1[0], cos = p.d1[0] * q.d1[0] + p.d1[1] * q.d1[1];
+    if (Math.abs(cross) < 0.15 && cos > 0) return p.key > q.key;                                                                 // side by side into the same lane
+    if (!lit) { if (p.yields !== q.yields) return p.yields; if (p.rank !== q.rank) return p.rank < q.rank; }
+    if (cos < -0.6) return t.way !== u.way ? t.way > u.way : p.key > q.key;                                                      // left turns wait for those who come towards them
+    return cross < 0;                                                                                                            // the one who comes from the right goes first
   }
 }

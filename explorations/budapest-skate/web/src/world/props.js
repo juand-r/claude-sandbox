@@ -9,7 +9,8 @@
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { load } from '../core/container.js';
 import { DATA } from './city.js';
-import { PATTERN, QUAT, MODEL_MAIN } from './models.js';
+import { PATTERN, QUAT, MODEL_MAIN, LAMP_GLSL } from './models.js';
+import { LIGHT_GLSL } from './traffic_net.js';
 import { Chunk, SURF } from './collide.js';
 
 const REGION = 1024, TILE = 256, WORDS = 8;                        // 16-bit words of a copy
@@ -25,7 +26,7 @@ ${multi ? '#define DRAW (gl_DrawID + uDraw)' : '#define DRAW uDraw'}
 uniform int uDraw;
 in vec3 aPos; in vec2 aOct; in vec2 aUv; in uvec4 aMat;
 #ifndef DEPTH_ONLY
-out vec3 vN, vT; out vec2 vUv; flat out uint vMat; out vec3 vLight; flat out vec4 vTint; out vec3 vRel; flat out float vSeed; flat out int vRow;
+out vec3 vN, vT; out vec2 vUv; flat out uint vMat; out vec3 vLight; flat out vec4 vTint; out vec3 vRel; flat out float vSeed; flat out int vRow; flat out int vCode;
 #endif
 vec4 euler(float yaw, float pitch, float roll) {                   // turn about the length, then the width, then upright
   vec3 h = 0.5 * vec3(pitch, yaw, roll), c = cos(h), s = sin(h);
@@ -41,14 +42,18 @@ void main() {
   vec3 tan = abs(n.y) > 0.9987 ? vec3(1, 0, 0) : normalize(vec3(n.z, 0.0, -n.x));
   float sky = mod(b.w, 256.0) / 255.0;
   vN = turn(q, n); vT = turn(q, tan); vUv = aUv * 0.01; vMat = aMat.x; vLight = vec3(aMat.yzw) / 255.0; vLight.x *= sky;
-  vTint = vec4(mod(floor(b.z / vec3(1.0, 256.0, 65536.0)), 256.0) / 255.0, floor(b.w / 256.0)); vRel = p; vSeed = fract(dot(a.xyz + uOrigin + uCam.xyz, vec3(0.731, 0.377, 0.519))); vRow = int(D.y);
+  vTint = vec4(mod(floor(b.z / vec3(1.0, 256.0, 65536.0)), 256.0) / 255.0, mod(floor(b.w / 256.0), 256.0)); vCode = int(b.w / 65536.0); vRel = p; vSeed = fract(dot(a.xyz + uOrigin + uCam.xyz, vec3(0.731, 0.377, 0.519))); vRow = int(D.y);
 #endif
 }`;
 
 const FS = `${COMMON}${GBUFFER_OUT}
-flat in int vRow;
+flat in int vRow, vCode;
 #define ROW vRow
-${PATTERN}${MODEL_MAIN}`;
+${PATTERN}${LAMP_GLSL}${LIGHT_GLSL}
+// Traffic lights: texScale of the material says which light it is (pipeline/props/signals.py), vCode the junction and phase (0: no traffic light).
+vec3 propGlow(Mat m, float on) { return m.texScale > 10.5 ? vCode == 0 ? vec3(0.0) : lampGlow(m.c, 16000.0) * signalLit(int(m.texScale), vCode - 1, uCam.w) : m.c * m.lit * uNight.z * 4.0 * max(uNight.x, on); }
+#define LAMP_GLOW(m) propGlow(m, vTint.a > 0.5 ? 1.0 : 0.0)
+${MODEL_MAIN}`;
 
 export class Props {
   name = 'props';
@@ -62,7 +67,7 @@ export class Props {
     const vb = gpu.buffer(a.v), ib = gpu.buffer(a.i, gl.ELEMENT_ARRAY_BUFFER);
     this.vao = gpu.vao([{ loc: 0, size: 3, type: gl.SHORT, stride: s, buffer: vb }, { loc: 1, size: 2, type: gl.BYTE, stride: s, offset: 6, buffer: vb }, { loc: 2, size: 2, type: gl.SHORT, stride: s, offset: 8, buffer: vb }, { loc: 3, size: 4, type: gl.UNSIGNED_BYTE, stride: s, offset: 12, integer: true, buffer: vb }], ib);
     this.kinds = meta.kinds.map((k) => ({ ...k, row: g.models.addPalette(k.palette), solid: k.solid ? { v: a.cv.subarray(k.solid[0] * 3, (k.solid[0] + k.solid[1]) * 3), i: a.ci.subarray(k.solid[2], k.solid[2] + k.solid[3]) } : null }));
-    this.byName = new Map(this.kinds.map((k, i) => [k.name, i]));
+    this.byName = new Map(this.kinds.map((k, i) => [k.name, i])); for (const k of this.kinds) k.signal = /^signal_(vehicle|arm|pedestrian)$/.test(k.name);
     this.rows = 64; this.make(); g.nearby.on(this);
   }
 
@@ -104,7 +109,7 @@ export class Props {
     for (let f = 0; f < found.length; f += 3) {
       const r = found[f], i = found[f + 1], o = base + fill[found[f + 2]]++ * 8, W = r.W, tint = this.tints[W[i + 6] & 255];
       D[o] = r.S[i] * 0.02 + r.cx - origin[0]; D[o + 1] = W[i + 2] * 0.01; D[o + 2] = r.S[i + 1] * 0.02 + r.cz - origin[2]; D[o + 3] = W[i + 4] * (Math.PI / 32768);
-      D[o + 4] = (W[i + 5] & 255 ^ 128) + 256 * (W[i + 5] >> 8 ^ 128); D[o + 5] = (W[i + 7] & 255) / 128; D[o + 6] = tint; D[o + 7] = (W[i + 6] >> 8) + 256 * (W[i + 7] >> 8);
+      D[o + 4] = (W[i + 5] & 255 ^ 128) + 256 * (W[i + 5] >> 8 ^ 128); D[o + 5] = (W[i + 7] & 255) / 128; D[o + 6] = tint; D[o + 7] = (W[i + 6] >> 8) + 256 * (W[i + 7] >> 8) + (kinds[W[i + 3] & 255].signal ? 65536 * this.g.traffic.signalCode(D[o] + origin[0], D[o + 2] + origin[2], kinds[W[i + 3] & 255].name) : 0);
     }
     // table of draws: first copy, row of the palette, unit; then the lists for the views
     this.table = []; const put = (kind, bucket, level) => { const k = kinds[kind], l = k.levels[level], b = kind * 3 + bucket; if (!counts[b] || !l[1]) return -1; const n = this.table.length; D.set([start[b], k.row, k.unit, 0], n * 4); this.table.push([l[1], l[0] * 4, counts[b]]); return n; };

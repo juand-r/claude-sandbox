@@ -390,6 +390,26 @@ def moored(osm, water, terrain):
     return out
 
 
+CARS = ["car_small", "car_hatchback", "car_hatchback_old", "car_saloon", "car_estate", "car_suv", "car_suv_small", "car_van", "car_minibus", "car_electric", "car_oldtimer", "car_trabant", "car_taxi"]
+
+
+def driving():
+    """What the browser must know of the models that drive (props/car_*.bin): size, axles, places of the lamps.  Metres in the frame of the game: x to the left, y up, z to the front."""
+    out = []
+    for name in CARS:
+        meta, a = container.read(common.DATA / "props" / f"{name}.bin")
+        i, w = meta["info"], a["v0"].reshape(-1, 8)
+        front, rear = (min(k[1] for k in i["wheels"]), max(k[1] for k in i["wheels"]))
+        lamp = {}
+        for which in ("head", "tail"):
+            m = [p["name"] for p in meta["palette"]].index(which)
+            q = w[(w[:, 6].astype(np.uint16) & 255) == m][:, :3] * meta["unit"]
+            q = q[q[:, 0] > 0]
+            lamp[which] = np.round(q.mean(0), 2).tolist()
+        out.append({"name": name, "length": i["length"], "width": i["width"], "height": round(meta["max"][1], 2), "track": abs(i["wheels"][0][0]), "front": -front, "rear": rear, "r": i["wheels"][0][2], **lamp})
+    return out
+
+
 def common_rng(seed):
     r = np.random.default_rng(seed)
     return lambda: float(r.random())
@@ -533,7 +553,7 @@ def main():
         table[name] = [at, len(w)]
         at += len(w)
     meta = {"unit": UNIT, "origin": ORIGIN, "lightUnit": LIGHT_UNIT, "lightOrigin": LIGHT_ORIGIN, "nodes": len(number_of), "junctions": int(sig["junction"].max()) + 1,
-            "routes": np.cumsum([0] + [len(w) for w in ways]).tolist(), "ways": table, "ships": ships}
+            "routes": np.cumsum([0] + [len(w) for w in ways]).tolist(), "ways": table, "ships": ships, "cars": driving()}
     u16 = lambda a, k: P.to_u16(np.array(a).reshape(-1, k), "traffic")
     arrays = {"bn": (u16(ends, 2), "steps"), "bk": bk, "bo": (P.to_i16(np.round([[b["of"] * 100, b["ob"] * 100] for b in blocks]), "offsets"), "steps"), "bp": (bp, "steps"), "sg": u16(rows, 4), "tl": u16(tl, 3),
               "zb": u16(zb, 2), "li": (P.to_u16(li[order], "lights"), "steps"), "rt": (u16(np.concatenate(ways), 1), "steps"), "bw": (P.to_i16(np.round(np.vstack(bw)), "boats"), "steps")}

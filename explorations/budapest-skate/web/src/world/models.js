@@ -104,7 +104,15 @@ void applyWindow(inout Surface s, Mat m, vec2 uv, float id, float px, vec3 view)
 vec3 bakedLight(float flood, float lamp) { return (vec3(1.0, 0.74, 0.44) * flood * flood * uNight.x + vec3(1.0, 0.78, 0.52) * lamp * lamp * 0.55) * 4.0 * uNight.z * 0.45; }
 `;
 
+// Light of a lamp that is switched one by one: traffic lights and the lamps of cars, seen by day too.  nits: how bright its glass is; at night it only fills the eye.
+export const LAMP_GLSL = `
+vec3 lampGlow(vec3 c, float nits) { return c / max(c.r, max(c.g, c.b)) * min(nits / 133000.0 * uMisc.z, 1.6 + nits * 2e-4); }
+`;
+// LAMP_GLOW(m): what a material of kind "light" sends out; a program with switched lamps defines its own before this text.
 export const MODEL_MAIN = `
+#ifndef LAMP_GLOW
+#define LAMP_GLOW(m) (m.c * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0))
+#endif
 in vec3 vN, vT; in vec2 vUv; flat in uint vMat; in vec3 vLight; flat in vec4 vTint; in vec3 vRel; flat in float vSeed;
 #ifdef MOVING
 in vec4 vNow, vWas; layout(location = 4) out vec2 g4;
@@ -122,7 +130,7 @@ void main() {
     applyPattern(s, m, vUv, T, B, px);
     s.albedo = mix(s.albedo, s.albedo * vTint.rgb * 2.0, m.tint);
     s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, vLight.x + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
-    if (m.kind == 3) s.glow += m.c * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
+    if (m.kind == 3) s.glow += LAMP_GLOW(m); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
     if (m.kind == 2) { s.model = MODEL_GLASS; s.rough = m.rough; }
   }
 #ifdef MOVING
