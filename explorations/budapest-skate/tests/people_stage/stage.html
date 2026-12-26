@@ -1,0 +1,57 @@
+<!DOCTYPE html><base href="/"><meta charset="utf-8"><title>People on a bare stage</title>
+<style>html, body { margin: 0; height: 100%; background: #222 } #view { position: fixed; inset: 0; width: 100%; height: 100% }</style>
+<canvas id="view"></canvas>
+<script type="module">
+// People without the city: asphalt with lane marks and the wall of a house.  Served by tools/serve.mjs as data/stage.html when DATA_DIR is this folder; see tests/people_sheet.mjs.
+import { Game } from '/src/core/loop.js';
+import { COMMON, GBUFFER_OUT } from '/src/core/glsl.js';
+import { Clouds } from '/src/render/clouds.js';
+import { Weather } from '/src/render/weather.js';
+import { Drawing } from '/src/world/people_draw.js';
+import { dress, fur, plumage, carried } from '/src/world/people_wear.js';
+import { rng } from '/src/core/math.js';
+
+const HEIGHT = 100;                                                // metres above the sea
+class Floor {
+  name = 'floor'; paper = 0; done = true;
+  init({ gpu }) {
+    this.plane = gpu.program('stage', `${COMMON}
+      uniform vec3 uO; uniform float uPaper; out vec3 vP; out vec3 vN;
+      const vec3 Q[12] = vec3[](vec3(-80, 0, -80), vec3(-80, 0, 80), vec3(80, 0, -80), vec3(80, 0, -80), vec3(-80, 0, 80), vec3(80, 0, 80), vec3(-80, 60, -40), vec3(-80, 0, -40), vec3(80, 60, -40), vec3(80, 60, -40), vec3(-80, 0, -40), vec3(80, 0, -40));
+      void main() { vP = Q[gl_VertexID] * (uPaper > 0.5 ? 8.0 : 1.0); vN = gl_VertexID < 6 ? vec3(0, 1, 0) : vec3(0, 0, 1); gl_Position = vVP * vec4(vP + uO, 1.0); }`, `${COMMON}${GBUFFER_OUT}
+      in vec3 vP; in vec3 vN; uniform float uPaper;
+      void main() {
+        Surface s = surface(); s.normal = vN; s.rough = 0.9; bool ground = vN.y > 0.5; float grain = vnoise(vP.xz * 30.0);
+        if (ground) { s.albedo = vec3(0.10) * (0.75 + 0.4 * vnoise(vP.xz * 1.3)) * (0.8 + 0.4 * grain); float line = smoothstep(0.07, 0.06, abs(fract(vP.x / 3.0) - 0.5) * 3.0) * step(0.5, fract(vP.z / 6.0)); s.albedo = mix(s.albedo, vec3(0.6), line); }
+        else s.albedo = mix(vec3(0.36, 0.30, 0.20), vec3(0.05), step(0.6, fract(vP.x / 3.0)) * step(0.4, fract(vP.y / 3.6)));
+        if (uPaper > 0.5) { s.model = MODEL_UNLIT; s.glow = vec3(3.2, 3.1, 2.95) * (ground ? 0.97 + 0.03 * grain : 1.0); }
+        writeSurface(s);
+      }`);
+  }
+  heightAt() { return HEIGHT; }
+  draw({ gpu }, view) {
+    if (view.kind !== 'main') return;
+    const { gl } = gpu, o = view.origin, u = gpu.use(this.plane); gl.uniform3f(u.uO, -o[0], HEIGHT - o[1], -o[2]); gl.uniform1f(u.uPaper, this.paper); gl.bindVertexArray(gpu.emptyVao); gpu.arrays(gl.TRIANGLES, 0, 12);
+    gl.bindVertexArray(null);
+  }
+}
+// The actors of the picture: game.cast.set([{ who, temp, clip, t, x, z, yaw, more, wear, bird, looks }])
+class Cast {
+  name = 'cast'; done = true;
+  constructor(g) { this.drawing = new Drawing(g); this.actors = []; this.ties = []; }
+  init(g) { return this.drawing.init(g); }
+  set(list) {
+    this.actors = list.map((c, i) => {
+      const rand = rng(c.seed ?? i * 7 + 1), looks = c.bird ? plumage(rand, c.who) : /dog|terrier/.test(c.who) ? fur(rand, c.who) : dress(rand, c.temp ?? 22, { who: c.who }); Object.assign(looks, c.looks); if (c.bird) looks.parts = [c.who + '/' + c.bird];
+      if (c.wear) looks.parts = c.wear.map((w) => looks.who + '/' + w); if (c.more) { looks.parts.push(looks.who + '/' + c.more); looks.colours[5] = carried(rand, c.more) ?? looks.colours[5]; }
+      const a = this.drawing.actor(looks); Object.assign(a, { x: c.x ?? 0, y: HEIGHT, z: c.z ?? 0, yaw: (c.yaw ?? 0) * Math.PI / 180, look: c.look ?? 0, seed: rand() }); a.play(c.clip ?? 'stand', 0, c.t ?? 0); a.a.t = c.t ?? 0; return a;
+    });
+  }
+  prepare(g) { this.drawing.fill(g, this.actors, this.ties); }
+  drawMoving(g, view) { this.drawing.draw(g, view); }
+}
+try {
+  const g = window.game = new Game(document.getElementById('view'), { tool: true, tier: new URLSearchParams(location.search).get('tier'), features: [Clouds, Floor, Cast, Weather], materials: false });          // needs none of the big textures
+  g.mode = 'play'; g.cam.pos = [0, HEIGHT + 1.5, 5]; await g.init();
+} catch (e) { window.gameError = e.stack ?? String(e); throw e; }
+</script>
