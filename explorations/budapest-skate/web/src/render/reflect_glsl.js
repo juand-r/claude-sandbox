@@ -33,10 +33,9 @@ vec3 environment(vec3 rel, float dist, vec3 n, vec3 r, float rough, float sky, f
   if (use > 0.0) { vec4 m = marched(rel, n, r, noise); c = mix(c, m.rgb, m.a * use); }
   return c;
 }
-// The river: sky (light that the waves mirror, see skyInWaves) and what stands around it.  r: direction of one wave picked at random, f: the share that this one mirrors, share: that of all, mid: middle of all directions.
-vec3 riverMirror(vec3 rel, float dist, vec3 n, vec3 sky, vec3 mid, float share, vec3 r, float f, float rough, float noise) {
-  vec3 c = mix(textureLod(tProbe, mid, rough * uReflect.w).rgb * share, sky, smoothstep(0.05, 0.3, mid.y) * 0.8); float use = uReflect.x * uReflect.z;
-  r = normalize(mix(r, mid, 0.8 * smoothstep(200.0, 800.0, dist)));                          // far away one wave picked at random is only grain
+// The river: w: what the waves mirror (inWaves in water.js), r: direction of one wave picked at random, f: the share that this one mirrors.
+vec3 riverMirror(vec3 rel, float dist, vec3 n, Mirror w, vec3 r, float f, float rough, float noise) {
+  vec3 c = w.sky + w.low * textureLod(tProbe, w.bank, rough * uReflect.w).rgb; float use = uReflect.x * uReflect.z * (1.0 - smoothstep(500.0, 1100.0, dist));      // farther away one wave picked at random is only grain
   if (use > 0.0) { vec4 m = marched(rel, n, r, noise); c = mix(c, m.rgb * f, m.a * use); }
   return c;
 }

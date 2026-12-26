@@ -43,14 +43,16 @@ vec3 facet(vec3 n, vec3 v, float rough, vec2 r) {
 // Two numbers for the choice of a facet: every pixel starts somewhere else, and its frames then fill the square evenly (Roberts' R2 sequence).  Interleaved noise drew fine diagonal lines on the river.
 vec2 pick(vec2 px, float frame) { return fract(hash22(px) + frame * vec2(0.7548777, 0.5698403)); }
 #define FACETS 4
-// The open sky in all waves of a pixel together: the mean over FACETS of them, one for each quarter of the waves by steepness, leaning to four sides.  The sky is so smooth that this is as good as
-// hundreds of random ones, and nothing is left to flicker.  bright: light times the share that is mirrored; share: the mean share; mid: the middle of the directions
-vec3 skyInWaves(vec3 n, vec3 v, float rough, out float share, out vec3 mid) {
-  vec3 bright = vec3(0.0); share = 0.0; mid = vec3(0.0);
+// What the waves of a pixel mirror, all together: the mean over FACETS of them, one for each quarter of the waves by steepness, leaning to four sides.  The sky is so smooth that this is as good as
+// hundreds of random ones, and nothing is left to flicker.  sky: its light times the share that is mirrored.  bank: share that comes from close above the horizon, where houses stand, and its direction.
+struct Mirror { vec3 sky, bank; float share, low; };
+Mirror inWaves(vec3 n, vec3 v, float rough) {
+  Mirror w = Mirror(vec3(0.0), vec3(0.0), 0.0, 0.0); float k = 1.0 / float(FACETS);
   for (int i = 0; i < FACETS; i++) {
-    vec3 m = facet(n, v, rough, vec2((float(i) + 0.5) / float(FACETS), 0.12 + 0.381966 * float(i))), r = reflect(-v, m); r.y = abs(r.y) + 0.004;
-    float f = 0.02 + 0.98 * pow(1.0 - saturate(dot(m, v)), 5.0); bright += f * skyAt(r, max(0.10, 0.45 * rough)); share += f; mid += f * r;
+    vec3 m = facet(n, v, rough, vec2((float(i) + 0.5) * k, 0.12 + 0.381966 * float(i))), r = reflect(-v, m); r.y = abs(r.y) + 0.004;
+    float f = k * (0.02 + 0.98 * pow(1.0 - saturate(dot(m, v)), 5.0)), low = f * (1.0 - 0.8 * smoothstep(0.05, 0.3, r.y));
+    w.sky += (f - low) * skyAt(r, max(0.10, 0.45 * rough)); w.share += f; w.low += low; w.bank += low * r;
   }
-  share /= float(FACETS); mid = normalize(mid); return bright / float(FACETS);
+  w.bank = normalize(w.bank); return w;
 }
 `;

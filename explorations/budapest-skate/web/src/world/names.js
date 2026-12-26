@@ -65,7 +65,6 @@ export class Names {
     const fb = gpu.target([{ tex: this.glyphs, level: 0 }]); gl.disable(gl.BLEND); gpu.depthTest(false, false); gpu.bindTarget(fb, w, h); gpu.use(this.prog.sheet); gpu.bind(UNITS.glyphs, this.raw); gpu.fullscreen(); gl.deleteFramebuffer(fb); gpu.free(this.raw); this.raw = null;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.glyphs.t); gl.generateMipmap(gl.TEXTURE_2D);
     if (this.packed) this.glyphs = Compressor.whole(gpu, 'bc5', this.glyphs, { aniso: 8 });
-    gpu.free(this.raw); this.raw = null;
   }
 
   ready(g) { this.sheet(g.gpu); this.reach = NEARER[g.renderer.tier]; g.nearby.on(this); }

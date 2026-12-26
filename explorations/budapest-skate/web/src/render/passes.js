@@ -146,17 +146,17 @@ void main() {
   // reflections
   bool wave = s.model == MODEL_WATER; vec3 r = reflect(-v, n), share = envBRDF(f0, s.rough, nv);
   float mirror = wave ? 1.0 - white : film * WET_FILM * smoothstep(0.80, 0.95, n.y), blur = s.rough;                      // water, and level ground under a film of it, seen as many small facets
-  float all = 0.0, one = 0.0; vec3 waves = vec3(0.0), mid = n;
+  float one = 0.0; Mirror waves = Mirror(vec3(0.0), vec3(0.0, 1.0, 0.0), 0.0, 0.0);
   if (mirror > 0.0) {
     float bumps = wave ? s.rough : min(s.rough, WET_ROUGH); vec3 m = facet(n, v, bumps, pick(gl_FragCoord.xy, mod(uMisc.x, 1024.0))); r = reflect(-v, m); r.y = abs(r.y) + 0.004;
     one = F_Schlick(vec3(0.02), saturate(dot(m, v))).r; blur = max(min(bumps, 0.10), 0.45 * bumps);
-    if (wave) waves = skyInWaves(n, v, bumps, all, mid); else all = one;
-    share = mix(share, vec3(all), mirror); c *= 1.0 - share;
+    if (wave) waves = inWaves(n, v, bumps);
+    share = mix(share, vec3(wave ? waves.share : one), mirror); c *= 1.0 - share;
   } else r = mix(r, n, a);
   r = normalize(r); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
-  float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, wave ? mid.y : r.y) < 0.99 ? 0.75 : 0.4);
+  float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), wave || smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
   if (!toon) {
-    vec3 env = wave ? mirror * ${reflect ? 'riverMirror(rel, dist, n, waves, mid, all, r, one, blur, noise)' : 'waves'} : share * ${reflect ? 'environment(rel, dist, n, r, blur, sky, noise)' : 'skyAt(r, s.rough)'};
+    vec3 env = wave ? mirror * ${reflect ? 'riverMirror(rel, dist, n, waves, r, one, blur, noise)' : '(waves.sky + waves.low * skyAt(waves.bank, 0.3))'} : share * ${reflect ? 'environment(rel, dist, n, r, blur, sky, noise)' : 'skyAt(r, s.rough)'};
     float gloss = s.model == MODEL_FOLIAGE || s.rough > MATT ? LEAF_GLOSS : 1.0;
     c += env * occ * gloss;
     if (nl > 0.0) c += sun * mix(1.0, MOON_PATH, mirror * (1.0 - uSunDir.w)) * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl * gloss + sparkle * 1.6);
