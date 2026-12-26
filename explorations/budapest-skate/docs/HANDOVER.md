@@ -46,6 +46,6 @@ They exist only in the container of this session and, packed, in the published v
 
 ## Long tests
 
-First run on 26 December, 12:30 to 13:10 UTC, on the packed city with the houses and streets of the review, before the ground, the speed and the collision meshes were merged:
+First run on 26 December, between 12:20 and 12:35 UTC, on the packed city with the houses and streets of the review, before the ground, the speed and the collision meshes were merged:
 four rides of 20 minutes by a robot, rides at all landmarks, the enemy in real streets (all pass); 40 of 40 tasks won by the robot; the five tests in the browser page pass
 after two of them were corrected (mean error of the smallest tree pictures; what counts as a wall for the walker). To be repeated on the finished version.
