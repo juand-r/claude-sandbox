@@ -53,6 +53,9 @@ third of a second when somebody begins something else.
 middle lines of what is left are the net, and the distance to the next obstacle is the room to both sides. Carriageways are opened at mapped crossings and at the mouths of
 small streets. The lines of the bridges are made the same way.
 
+Two kinds of carriageway belong to walkers too: paved ground inside a street or square that the map calls pedestrian, whatever its stones, and old streets paved with setts
+that have no pavement within 5 m (Castle hill). Without this rule Szentháromság tér was empty.
+
 How many people belong on a line follows from shops, stops, stations and the class of the street, plus a short list of places every visitor knows. **These numbers are a
 guess, and so are the curves for the hours. No counts were at hand.**
 
@@ -61,10 +64,18 @@ guess, and so are the curves for the hours. No counts were at hand.**
 - Up to 250 people at tier high (90, 150, 320 at low, medium, ultra), in three rings round the camera. A third of them may be people who stay: at tables, on benches, at stops,
   in talking groups.
 - Walkers appear and go where one does not see it. Where that is not possible they fade in, farther than about 50 m away.
-- They keep to the right most of the time, look 1.1 m ahead, avoid each other, and wait at crossings while `g.traffic` shows green for the cars.
+- On squares they spread over the whole width. Elsewhere they keep to the right most of the time, look 1.1 m ahead, avoid each other, and wait at crossings while `g.traffic` shows green for the cars.
+- Somebody farther than 80 m away moves in every third picture only.
 - Clothes follow the temperature, which is computed from day and hour (`warmth`). In rain most of those without a full hand open an umbrella, and the benches are empty.
 - They look at the player when he comes near, step aside, or jump when he is fast. When he touches one, he loses half of his speed (message `knock`, never hard) and they stagger. Some
   applaud tricks. Nobody falls or is hurt.
+
+## Cost
+
+Measured with the real net of four regions in the inner city, a camera that moves at 5 m/s, node on the busy build machine, without the filling of the texture: 0.4 ms of CPU
+for a picture, middle value 0.2 ms. Every 15 m the lists of lines and tables are made anew; that picture costs about 1.2 ms more. In a full street the page draws 65,000 to 145,000
+triangles in all views together (picture and two shadow maps) with 3 draws, 4 with a leash in the picture. The table of movements is computed once at the start; it took about 0.5 s
+in node on that machine.
 
 ## For other parts
 
