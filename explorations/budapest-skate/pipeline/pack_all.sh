@@ -16,7 +16,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 PYTHON=${PYTHON:-/home/user/budapest-raw/venv/bin/python}
 BUILD=${BUDAPEST_BUILD:-/home/user/budapest-build}
-LOGS=$BUILD/pack/log
+LOGS=$BUILD/pack_all_log                                         # not inside pack/: pack.py takes every folder there for a part of the city
 FROM=${1:-1}
 MANY=${2:-3}
 mkdir -p "$LOGS"
