@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from shapely import affinity
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import kit.kit as kitkit  # noqa: E402
@@ -29,7 +30,16 @@ def glass(k, name, color="#0e1417", share=GLASS_SHARE, rough=0.04):
     k.material(name, color, rough=rough, kind="glass", pattern="lattice", size=(0.002, 0.002), line=0.001 * share, vary=0)
 
 
-def materials(k, paint="#2271b3", upper=None, roof=None, skirt=None, door="#101214", seat="#33406e", pole="#e0a800"):
+def number(words, x, z, h=0.074, widest=0.42, back=False):
+    """Outline of the letters of a number plate, their middle at x, their foot at z. back: read by somebody who stands behind the bus, so the letters run towards -x."""
+    from vehicles.rail_common import letters
+    p, w = letters(words, h)
+    if w > widest:
+        p, w = affinity.scale(p, widest / w, 1, origin=(0, 0)), widest
+    return affinity.translate(affinity.scale(p, -1, 1, origin=(0, 0)), x + w / 2, z) if back else affinity.translate(p, x - w / 2, z)
+
+
+def materials(k, paint="#2271b3", upper=None, roof=None, skirt=None, door="#101214", seat="#33406e", pole="#e0a800", plate="#e9e9e4"):
     """Every body defines the same list, so that all levels agree."""
     k.material("paint", paint, rough=0.24, vary=0.015)
     k.material("upper", upper or paint, rough=0.24, vary=0.015)
@@ -52,7 +62,7 @@ def materials(k, paint="#2271b3", upper=None, roof=None, skirt=None, door="#1012
     k.material("lamphouse", "#8f989f", rough=0.12, metal=0.5, vary=0.0)
     k.material("tail", "#b3121a", rough=0.15, kind="light", lit=1.1, vary=0.0)
     k.material("amber", "#e07a10", rough=0.2, vary=0.0)
-    k.material("plate", "#e9e9e4", rough=0.5, vary=0.0)
+    k.material("plate", plate, rough=0.5, vary=0.0)
     k.material("yellow", "#e8b600", rough=0.5, vary=0.0)
     k.material("sign", "#1b56a8", rough=0.4, vary=0.0)
     k.material("floor", "#4a4e54", rough=0.7, vary=0.05)
