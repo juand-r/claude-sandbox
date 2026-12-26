@@ -206,7 +206,7 @@ input[type=search] { -webkit-appearance: none; appearance: none; box-sizing: bor
 /* Fingers need more room than a pointer: whatever is pressed takes at least --hit in both directions, also where its letters are small (checked by tests/ui_pages.mjs). */
 .fingers { --hit: 44px; }
 .fingers :is(.link, .hour, .go, .index button, .found button, .slip button, #places li button, #tag, .menu, .tool, .shut) { box-sizing: border-box; min-width: var(--hit); min-height: var(--hit); }
-.fingers :is(.link, .go, .index button, .slip button) { display: inline-flex; align-items: center; } .fingers .slip .x { justify-content: center; margin: -.5rem -1.1rem -.6rem 0; } .fingers :is(#tag, .found button) { align-items: center; }
+.fingers :is(.link, .go, .index button, .slip button) { display: inline-flex; align-items: center; } .fingers .slip .x { justify-content: center; margin: -.5rem -1.1rem -.6rem 0; } .fingers :is(#tag, .found button) { align-items: center; } .fingers .found button::before { inset: 0 -.45rem; }
 .fingers .tr { height: auto; } .fingers :is(.score, .menu) { min-height: var(--hit); }
 .fingers .index :is(li, .edge) { margin: 0; } .fingers :is(.link, .index button)::before { inset: .3rem -.45rem; } .fingers .index [aria-current]::before { inset: .3rem -.95rem; }
 .fingers .radio span { display: grid; place-items: center; box-sizing: border-box; min-width: var(--hit); min-height: var(--hit); } .fingers .radio input:checked + span::before { inset: .2rem -3%; }
@@ -237,7 +237,7 @@ input[type=search] { -webkit-appearance: none; appearance: none; box-sizing: bor
 }
 :where(.slim) {
   .tr, .score { flex-direction: column; align-items: flex-end; height: auto; } .tr { flex-direction: column-reverse; } .menu, .score .strip, .pot { height: 2.6rem; } .rate { position: static; }
-  .tl { flex-direction: column; gap: 0; } .task { margin-top: 3rem; } .plate, #notes { top: calc(10.2rem + var(--top)); } .fingers .low { top: calc(18.4rem + var(--top)); } .fingers .hints { padding: .2rem .6rem; gap: .1rem .5rem; font-size: .92rem; } #hud:has(.combo:not([hidden])) .task { opacity: 0; } #ui:not(.fingers) .combo { bottom: calc(12.6rem + var(--bottom)); }        /* a spoken line can have seven rows here */
+  .tl { flex-direction: column; gap: 0; } .task { margin-top: 3rem; } .plate, #notes { top: calc(10.2rem + var(--top)); } .fingers .low { top: calc(17rem + var(--top)); } .fingers .said { font-size: .86rem; line-height: 1.15; padding: .2rem .5rem .3rem; } .thirteen span { font-size: .8rem; } .fingers .hints { padding: .2rem .6rem; gap: .1rem .5rem; font-size: .92rem; } #hud:has(.combo:not([hidden])) .task { opacity: 0; } #ui:not(.fingers) .combo { bottom: calc(12.6rem + var(--bottom)); }        /* the longest spoken line has six rows here and ends above the buttons for the thumb */
   .fingers #hud:has(.task:not([hidden], .faded)) .hints { display: none; }                      /* no room for both between the map and the thumbs, and the task says more */
 }
 :where(.flat) {
