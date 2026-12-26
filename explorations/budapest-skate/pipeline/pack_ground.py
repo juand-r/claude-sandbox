@@ -32,6 +32,7 @@ from rasterio.transform import from_origin
 import common
 import decks as D
 import ground_look
+import in_landmarks
 import kerbs
 import packlib as P
 
@@ -64,6 +65,8 @@ def region_ground(rx, rn):
         for c, items in r.get("poly" + tail, {}).items():
             for g, (s, l) in zip(items, r["attr" + tail][c]):
                 polys.append(g), code.append(P.GROUND_CODE[c]), look.append(ground_look.NUMBER[ground_look.look(c, s)]), lift.append(l)
+    for g in in_landmarks.bare(shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION), np.array(polys, object)):      # yards inside landmarks
+        polys.append(g), code.append(P.GROUND_CODE["court"]), look.append(ground_look.NUMBER[ground_look.look("court", "unknown")]), lift.append(kerbs.PAVEMENT)
     return np.array(polys, object), np.array(code), np.array(look), np.array(lift, float), r
 
 

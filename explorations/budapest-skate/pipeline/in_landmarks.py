@@ -5,11 +5,14 @@ later extensions, so the model itself is asked: a thing goes when one of its fac
 """
 import functools
 import json
+import pickle
 
 import numpy as np
+import shapely
 
 import common
 import container
+import pack_buildings
 
 STEP = 0.4                                                          # m: the floor of a model may lie this much above the ground on which a thing stands
 CROWN = 0.8                                                         # a branch may touch a roof: only this share of a tree counts
@@ -52,4 +55,30 @@ def inside(e, n, foot, top):
             on = (u >= 0) & (w >= 0) & (u + w <= 1)
             z = (u * a[:, 2] + w * b[:, 2] + (1 - u - w) * c[:, 2])[on]
             out[i] = ((z > foot[i] + STEP) & (z < top[i])).any()
+    return out
+
+
+NARROW = 1.0                                                        # m: strips narrower than this between a model and the outline of the old building stay as they are
+SMALL = 0.1                                                         # m2 on the map: smaller faces are details that cover nothing alone
+
+
+@functools.lru_cache(None)
+def _replaced():
+    """-> outlines of the replaced buildings, faces of the models as polygons of the map, tree of these faces"""
+    gone = pack_buildings.replaced()
+    with open(common.BUILD / "buildings.pkl", "rb") as f:
+        old = [b["poly"] for b in pickle.load(f) if b["zone"] == "core" and (b["id"] in gone or b["id"].split("/")[0] in gone)]
+    faces = shapely.polygons(np.concatenate([t[np.abs(area(t)) > 2 * SMALL][..., :2] for *_, t in models()]))
+    return np.array(old, object), faces, shapely.STRtree(faces)
+
+
+def bare(box, ground):
+    """[polygon]: places in a box that a replaced building covered and neither its model nor the polygons "ground" do, such as a courtyard that the map had filled in.
+    The ground step leaves a hole under every building; there one would see the sky below one's feet."""
+    old, faces, tree = _replaced()
+    out = []
+    for g in shapely.intersection(old[shapely.intersects(old, box)], box):
+        cover = [*faces[tree.query(g, predicate="intersects")], *ground[shapely.intersects(ground, g)]]
+        left = shapely.difference(g, shapely.union_all(cover, grid_size=0.01)).buffer(-NARROW / 2, join_style="mitre").buffer(NARROW / 2, join_style="mitre")
+        out += [x for x in shapely.get_parts(left) if x.geom_type == "Polygon" and x.area > NARROW]
     return out
