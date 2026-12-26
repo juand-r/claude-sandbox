@@ -48,9 +48,12 @@ for line in _Q.strip().replace("\n", "|").split("|"):
     QUARTERS[" ".join(name)] = (tuple(int(x) for x in (e, m, s, l, n)), kind)
 DEFAULT = ((8, 26, 12, 31, 23), "h")          # quarters outside the core
 
-# Quarters where low old houses in the closed street front are from the 18th or early 19th century.
-OLD_LOW = {"Vár", "Víziváros", "Tabán", "Óbuda", "Újlak", "Belváros", "Krisztinaváros", "Terézváros", "Erzsébetváros", "Csarnoknegyed", "Palotanegyed",
-           "Magdolnanegyed", "Népszínháznegyed", "Belső-Ferencváros", "Középső-Ferencváros", "Corvinnegyed", "Pesthidegkút-Ófalu", "Békásmegyer", "Országút", "Felhévíz"}
+# Quarters where low houses without a year in the closed street front are from the 18th or early 19th century, and the storeys below which this holds.  On photographs 75 of 82 such houses in Buda
+# are; in Pest 22 of 27 are classicist or early eclectic, so its quarters are not in the list.
+OLD_LOW = {"Vár": 3.7, "Óbuda": 3.4, "Víziváros": 2.6, "Tabán": 2.6, "Újlak": 2.6, "Krisztinaváros": 2.6, "Pesthidegkút-Ófalu": 2.6, "Békásmegyer": 2.6}
+
+# Quarters of closed blocks that have streets of villas too: outer Andrássy út, Benczúr utca, Városligeti fasor.
+VILLA_BLOCKS = {"Terézváros"}
 
 # Factories in these quarters are often brick buildings from before 1945.
 OLD_INDUSTRY = {"Ganznegyed", "Ligettelek", "Óhegy", "Gyárdűlő", "Középső-Ferencváros", "Külső-Ferencváros", "Angyalföld", "Kerepesdűlő", "Aquincum", "Laposdűlő",
