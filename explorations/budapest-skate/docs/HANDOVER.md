@@ -1,11 +1,10 @@
 # Where the work stands
 
-26 December 2026, 07:50 UTC. The work was paused on 23 December and went on in the night of 26 December.
+26 December 2026, 16:40 UTC. The work was paused on 23 December and went on in the night of 26 December.
 
 ## Published
 
-Version 1 is on a private page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). It has the whole city on
-the repaired heights, skating, exploring, the Meszelo, 39 tasks and the last run. It has cars, but no trams, buses or people.
+The game is on a private page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). Version 3 is live.
 
 How to publish the next version:
 
@@ -22,13 +21,21 @@ How to publish the next version:
 - [ ] 5. Run the long tests on that version and repair what they find:
       `ROBOT_MINUTES=20 ROBOT_LANDMARKS=all node --test tests/skate_robot.test.mjs`, `node --test tests/enemy_city.test.mjs`, `tests/*.page.mjs`, `node tests/missions_play.mjs --all`.
 
-Life in the street is on the main line: wires, things on roofs, shop names, traffic, trams and buses, people. The review of the whole city (step 4) runs in six areas,
-each on a branch `round1-<area>`; the lead merges them. Merged: houses, light, play, street (reports in `handover/reports/round1_*.txt`). Running since 11:00 UTC on
-26 December: land, speed, and `round1-solids` (holes in the collision meshes of landmarks). `pipeline/pack_all.sh` packs everything in the right order.
+The review of the city (step 4) ran in rounds of agents, each owner on a branch of its own; the lead merges, packs (`pipeline/pack_all.sh`, 31 steps in the right order) and tests.
+Briefs: `handover/round1.js` to `round4.js`; reports: `handover/reports/`.
+
+| round | branches | on the main line |
+|---|---|---|
+| 1 | houses, light, play, street, land, speed | yes, in version 3 |
+| 1 | solids (walls, railings and floors of the landmarks stop the skater where one sees them) | yes, comes with version 4 |
+| 2 | night, shops, start | yes, comes with version 4 |
+| 3 | places (old list of faults), views (famous views beside photographs) | yes, comes with version 4 |
+| 3 | ground (pavements beside slopes, street things outside the thirteen districts), visitor (first hour) | running |
+| 4 | trees (their shape), squares (paving, stone and lamps of famous squares) | running since 16:30 UTC on 26 December |
 
 Version 2 (26 December, 10:55 UTC) is made from commit "Limit for the rival of the cogwheel race"; the houses and streets of the review come with version 3.
 Version 3 (26 December, 14:09 UTC, artifact version 1798294134-3a9b, 446 files, 221.8 MB) is made from commit 1dfca518: houses, streets, ground, trees and speed of the first round, white paper, shorter way back.
-Not in it: solid railings (round1-solids) and the second round (round2-night, round2-shops, round2-start; brief in docs/handover/round2.js).
+Version 4 is the next one; the table says what it adds.
 
 ## Not known
 
