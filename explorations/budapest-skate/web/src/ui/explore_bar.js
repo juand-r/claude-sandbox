@@ -70,8 +70,12 @@ export class ExploreBar {
   scale(day) {
     const { rise, set } = sun(day), m = moments(day), rem = this.ui.rem, length = this.ruler.clientWidth;
     style(this.ruler, '--band', band(day)); for (const [e, x, arrow] of [[this.rise, rise, '↑'], [this.fall, set, '↓']]) { style(e, 'left', (x / 24 * 100).toFixed(2) + '%'); text(e.firstChild, `${arrow} ${clockText(x)}`); }
-    const at = Object.keys(NAMES).map((k) => m[k] / 24 * length), wide = this.words.map((w) => w.offsetWidth), left = spread(at, wide, rem * 0.55, length);
-    this.words.forEach((w, i) => { style(w, 'left', left[i].toFixed(1) + 'px'); const to = left[i] + wide[i] / 2, l = this.lines[i], dx = to - at[i], dy = rem * 0.62; style(l, 'left', at[i].toFixed(1) + 'px'); style(l, 'height', Math.hypot(dx, dy).toFixed(1) + 'px'); style(l, 'transform', `rotate(${(-Math.atan2(dx, dy)).toFixed(3)}rad)`); });
+    // Large letters on a phone: not all five words fit, and noon is the one that one misses least.
+    const gap = rem * 0.55, keys = Object.keys(NAMES), noon = keys.indexOf('noon'), without = (on) => { hide(this.words[noon], on); hide(this.lines[noon], on); };
+    without(false); without(this.words.reduce((sum, w) => sum + w.offsetWidth + gap, -gap) > length);
+    const shown = keys.map((_, i) => i).filter((i) => !this.words[i].hidden), words = shown.map((i) => this.words[i]), lines = shown.map((i) => this.lines[i]);
+    const at = shown.map((i) => m[keys[i]] / 24 * length), wide = words.map((w) => w.offsetWidth), left = spread(at, wide, gap, length);
+    words.forEach((w, i) => { style(w, 'left', left[i].toFixed(1) + 'px'); const to = left[i] + wide[i] / 2, l = lines[i], dx = to - at[i], dy = rem * 0.62; style(l, 'left', at[i].toFixed(1) + 'px'); style(l, 'height', Math.hypot(dx, dy).toFixed(1) + 'px'); style(l, 'transform', `rotate(${(-Math.atan2(dx, dy)).toFixed(3)}rad)`); });
   }
 
   fit() { const { rem } = this.ui; this.shape = true; this.shown = null; this.small = innerWidth < WIDE * rem || innerHeight < HIGH * rem; flag(this.el, 'small', this.small); }
