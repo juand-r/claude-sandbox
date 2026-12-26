@@ -18,6 +18,7 @@ from shapely.geometry import Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_g7 as s  # noqa: E402
+import shared_hidden  # noqa: E402
 from kit import arched, rect  # noqa: E402
 from kit.kit import preview, round_  # noqa: E402
 
@@ -31,9 +32,9 @@ CREST = [(-0.27, 0), (0.27, 0), (0.27, 0.42), (0.17, 0.52), (0.2, 0.7), (0.0, 0.
 
 
 def materials(k):
-    k.material("brick", "#c6ab7b", pattern="bands", size=(0.78, 0.27), color2="#a5684c", vary=0.09)
-    k.material("star", "#a2553f", pattern="diamond", size=(0.36, 0.36), color2="#d9c7a4", color3="#a2553f", vary=0.05, rough=0.6)
-    k.material("diaper", "#c6ab7b", pattern="diamond", size=(1.0, 0.62), color2="#a5684c", color3="#c6ab7b", vary=0.07)
+    k.material("brick", "#c8b18a", pattern="bands", size=(0.78, 0.27), color2="#a56e57", vary=0.09)
+    k.material("star", "#9c5a49", pattern="diamond", size=(0.36, 0.36), color2="#d9c7a4", color3="#9c5a49", vary=0.05, rough=0.6)
+    k.material("diaper", "#c8b18a", pattern="diamond", size=(1.0, 0.62), color2="#a56e57", color3="#c8b18a", vary=0.07)
     k.material("stone", "#a89a7e", vary=0.12)
     k.material("lime", "#cbbfa6", pattern="ashlar", size=(0.9, 0.45), line=0.012, vary=0.08)
     k.material("rope", "#6b6257", vary=0.1)
@@ -175,7 +176,7 @@ def tower_top(k):
             s.band(k, 0, side, 32.12, 32.6, "star", 0.06)
             with k.use("lime"):
                 c = (side / 2, 33.72)
-                panel = s.box(0, 32.62, side, 34.82)
+                panel = s.box(0, 32.5, side, 34.95)
                 r = 0.84
                 if i % 2:
                     s.plane(k, panel.difference(s.circle(*c, r, 16)), 0)
@@ -902,5 +903,5 @@ if __name__ == "__main__":
         views = [((-3, -72, 1.7), (-3, -30, 17), 62), ((4.1, -74.8, 35.5), (2.2, -26.2, 24), 60), ((CX, -44, 1.7), (CX, -29, 14), 80), ((-55, -80, 1.7), (-14, -30, 14), 60), ((30, 95, 40), (0, 20, 10), 50), ((CX - 30, -62, 45), (CX - 6, -28, 36), 26)]
         preview(build, sys.argv[2], views, size=(640, 440), lod=int(sys.argv[3]) if len(sys.argv) > 3 else 0)
     else:
-        s.export("dohany_synagogue", build, rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=REPLACES,
+        s.export("dohany_synagogue", shared_hidden.seen_only(build), rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=REPLACES,
                  info={"name": "Dohány utcai zsinagóga", "name_en": "Dohany Street Synagogue", "year": 1859, "architect": "Ludwig Förster"})

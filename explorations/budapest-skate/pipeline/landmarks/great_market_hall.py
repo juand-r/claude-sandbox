@@ -110,7 +110,7 @@ def ledge(k, path, z=STR, out=0.34, closed=False):
         for a, b in zip(path[:-1], path[1:]):
             with k.along(a, b) as L:
                 if L > 1.2:
-                    g.consoles(k, L, z - 0.22, 0.6 if L < 13 else 0.95, 0.2 if L < 13 else 0.26, 0.24, 0.24, "console", dark="red")
+                    g.consoles(k, L, z - 0.22, 0.66 if L < 13 else 1.1, 0.22 if L < 13 else 0.3, 0.24, 0.24, "console", dark="red")
 
 
 def cornice(k, path, z, out=0.75, frieze=True):
@@ -120,7 +120,7 @@ def cornice(k, path, z, out=0.75, frieze=True):
         with k.along(a, b) as L:
             if L < 1.5:
                 continue
-            g.consoles(k, L, z - 0.26, 0.7, 0.25, out * 0.72, 0.5, "console", dark="red")
+            g.consoles(k, L, z - 0.26, 0.78, 0.28, out * 0.72, 0.5, "console", dark="red")
             if frieze and k.lod < 2:
                 with k.use("majolica"):
                     g.flat_shape(k, sbox(0, z - 1.22, L, z - 0.8), -0.03 if k.lod == 0 else -0.05)
@@ -506,7 +506,7 @@ def top_arcade(k, m, n, step, w):
     """Row of small arches on colonnettes under the eaves of the towers."""
     for i in range(n):
         x = m + (i - (n - 1) / 2) * step
-        ring(k, arch_line(x, 12.55, w / 2 + 0.03, 13.0, 12.66, 7), 0.3, mat="red" if k.lod else "voussoir")
+        ring(k, arch_line(x, 12.55, w / 2 + 0.03, 13.0, 12.66, 5), 0.3, mat="red" if k.lod else "voussoir")
     if k.lod == 0:
         with k.use("trim"), k.nocollide():
             for i in range(n + 1):
@@ -739,7 +739,7 @@ def annex(k):
     if k.lod == 0:
         for a, b in zip(pts[:-1], pts[1:]):
             with k.along(a, b) as L:
-                g.consoles(k, L, E, 0.75, 0.23, 0.4, 0.4, "console", dark="red")
+                g.consoles(k, L, E, 0.85, 0.26, 0.4, 0.4, "console", dark="red")
     inset = lambda d: s8_inset(pts, d)
     lo, hi, top = [np.asarray(q) for q in (inset(-0.5), inset(6.2), inset(8.2))]
     z0, z1 = E + 0.25, 8.1
@@ -824,7 +824,9 @@ def stall(k, kind, awning):
         k.box(2.95, 0.95, 0.85, 0, 0.5); quad(k, (-1.475, 2.15, 0), (1.475, 2.15, 0), (1.475, 2.15, 2.5), (-1.475, 2.15, 2.5), both=True)
         with k.nocollide():
             for s in (-1, 1):
-                k.box(0.09, 0.09, 2.55, s * 1.43, 0.08, top=False)
+                x = s * 1.43                                        # post: front and the two sides
+                for p, q in (((x - 0.045, 0.035), (x + 0.045, 0.035)), ((x + 0.045, 0.035), (x + 0.045, 0.125)), ((x - 0.045, 0.125), (x - 0.045, 0.035))):
+                    quad(k, (*p, 0), (*q, 0), (*q, 2.55), (*p, 2.55))
             k.box(2.95, 0.08, 0.36, 0, 0.05, 2.5, bottom=True)
             k.box(2.95, 1.9, 0.08, 0, 1.2, 2.55, bottom=True)
     with k.use(awning), k.nocollide():
@@ -890,7 +892,7 @@ def strut(k, a, b, w):
 
 def nave_truss(k):
     """Truss across the nave: rafters, bent lower chord, bracing; in the plane y = 0."""
-    n = 10
+    n = 8
     x = np.linspace(-A + 0.3, A - 0.3, n + 1)
     up = np.array([min(SH - 0.75 + (A + 0.75 - abs(q)) * (RIDGE - SH + 0.42) / (A + 0.75 - 3.5), RIDGE - 0.25) for q in x])
     lo = 14.2 + (up[n // 2] - 1.5 - 14.2) * (1 - (np.abs(x) / x[-1]) ** 2.2)
@@ -906,7 +908,7 @@ def nave_truss(k):
 
 def transept_truss(k):
     """Light truss across a transept; frame: x along the transept's width."""
-    n = 8
+    n = 6
     x = np.linspace(-GH, GH, n + 1)
     up = 16.6 - np.abs(x) * (4.35 / GH)
     lo = 10.6 + (15.4 - 10.6) * (1 - (np.abs(x) / GH) ** 2)
@@ -1231,9 +1233,10 @@ def build(k):
 
 
 def main():
-    kit_module.REFINE[0] = (7.0, 60.0, 0.35, 1)                    # few triangles split for the light: the hall with its stalls is close to the limit of 90 000
+    kit_module.REFINE[0] = (7.0, 60.0, 0.4, 1)                     # few triangles split for the light: the hall with its stalls is close to the limit of 90 000
     e, n, front, ground = g.ground_of("great_market_hall")
     floor = Polygon([(-W + 0.1, F + 0.1), (W - 0.1, F + 0.1), (W - 0.1, END), *ANNEX[1:-1], (-W + 0.1, END)]).buffer(-0.05)
+    g.brighten_indoors(floor.buffer(-0.5), 0.17)
     g.export("great_market_hall", build, e=e, n=n, front=front, ground=ground, replaces=["w24323859"], solid_level=0, cut=[list(floor.exterior.coords)[:-1]],
              pads=[([(-W - 0.5, F - 3.0), (W + 0.5, F - 3.0), (W + 0.5, F), (-W - 0.5, F)], 0.04), ([(29.0, 82.9), (30.2, 85.4), (7.0, 95.0), (5.6, 92.2)], LOW - 0.04)],
              info={"name": "Great Market Hall", "year": 1897, "architect": "Samu Pecz"})

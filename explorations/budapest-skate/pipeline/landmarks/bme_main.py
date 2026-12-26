@@ -117,7 +117,7 @@ def wing(k, p0, p1, n, attic=False, pair=False, fine=True):
             with k.use("brick"):
                 k.box(L, 0.4, 19 + 1.5, L / 2, 0.2, -1.5, top=False)
             with k.use("cream"):
-                k.box(L, 0.4, top - 19, L / 2, 0.2, 19, top=False)
+                k.box(L, 0.4, top - 19, L / 2, 0.2, 19)
             with k.use("glass"):
                 for z, h in ((4.2, 2.3), (9.2, 2.5), (14.5, 2.6)):
                     k.face([(1.5, -0.15, z), (L - 1.5, -0.15, z), (L - 1.5, -0.15, z + h * 0.42), (1.5, -0.15, z + h * 0.42)])
@@ -150,6 +150,7 @@ def court_side(k, p0, p1):
         n = round(L / 4.6)
         with k.use("brick"):
             k.wall(L, ATTIC - 3.2, z=3.2)
+            k.box(L, 0.35, ATTIC - CORNICE, L / 2, 0.2, CORNICE)       # its other side, seen over the lower roof of the front
         with k.use("base"):
             k.wall(L, 4.7, z=-1.5)
         with k.use("cream"):
@@ -230,7 +231,7 @@ def pavilion(k, x0, x1, y0, y1, open_):
             for q in ((x, y),):
                 with k.at(x + (0.75 if x == x0 else -0.75), y + (0.75 if y == y0 else -0.75), PAV - 0.5):
                     stamp(k, ball)
-    cx, cy, e = (x0 + x1) / 2, (y0 + y1) / 2, 0.8
+    cx, cy, e = (x0 + x1) / 2, (y0 + y1) / 2, 0.8 if k.lod < 2 else -0.1   # far away the roof covers the walls
     h = 32.4
     along = (x1 - x0) > (y1 - y0)
     r0, r1 = ((cx - 3.2, cy, h), (cx + 3.2, cy, h)) if along else ((cx - 1.2, cy, h), (cx + 1.2, cy, h))
@@ -583,7 +584,7 @@ def build(k):
             with k.use("cream"):
                 for a, b in zip(c, c[1:] + c[:1]):
                     with k.along(b, a) as L:
-                        k.wall(L, ATTIC, z=0)
+                        k.wall(L, ATTIC, z=0); k.box(L, 0.6, ATTIC - CORNICE + 0.5, L / 2, 0.32, CORNICE - 0.5)
     # roofs of the wings
     e = CORNICE + 0.2
     t = ATTIC + 0.2

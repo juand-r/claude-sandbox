@@ -161,9 +161,9 @@ def base(k):
                 for p, q in zip(t[:-1], t[1:]):
                     p, q = (-0.2 - 2.6 * math.cos(p), 2.4 + 1.2 * math.sin(p)), (-0.2 - 2.6 * math.cos(q), 2.4 + 1.2 * math.sin(q))
                     f = [(16.6, *p), (24.0, *p), (24.0, *q), (16.6, *q)]
-                    k.face(f); k.face(f[::-1])
+                    k.face(f); k.face([(x, y + 0.04, z - 0.03) for x, y, z in f[::-1]])       # canvas with an inner side of its own
             with k.use("letter"):                                      # lettering on the upper band
-                sign(k, "HOTEL BUDAPEST", 1.35, 0.14, L / 2, B2 + 0.4, -0.28, 0.72)
+                sign(k, "HOTEL BUDAPEST", 1.15, 0.14, L / 2, B2 + 0.45, -0.28, 0.72)
     if k.lod == 0:
         with k.use("steel"):                                           # mullions between the bands, on the sides that one sees
             for a, b in zip(ring, ring[1:] + ring[:1]):
@@ -181,8 +181,9 @@ def base(k):
             with k.along(a, b) as L:
                 nx, nz = (round(L / 0.6), 8) if k.lod == 0 else (round(L / 1.8), 3)
                 d = 0.08 + 0.45 * k.rng.random((nx + 1, nz + 1))
+                d[0] = d[-1] = d[:, 0] = d[:, -1] = 0.02                # the sheet closes on the wall all round
                 low = -1.0 + 2.6 * k.rng.random(nx + 1)
-                P = [[(L * i / nx, -(d[i, j] if 0 < j else 0.02), low[i] + (B1 + 0.8 - low[i]) * j / nz) for j in range(nz + 1)] for i in range(nx + 1)]
+                P = [[(L * i / nx, -d[i, j], low[i] + (B1 + 0.8 - low[i]) * j / nz) for j in range(nz + 1)] for i in range(nx + 1)]
                 with k.use("ivy"), k.nocollide():
                     quads(k, [[P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]] for i in range(nx) for j in range(nz)])
     with k.use("roof"):                                                # plant on the roof of the base

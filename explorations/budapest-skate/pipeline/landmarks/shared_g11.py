@@ -11,6 +11,7 @@ import shapely
 from shapely.geometry import Polygon, box as sbox
 from shapely.geometry.polygon import orient
 
+from kit import kit as kit_module
 from kit.kit import _earcut, _parts
 from landmarks import shared_group8 as s8                              # repairs k.sweep and the bake (lattices let the light through) when it is imported
 from landmarks.shared_lipotvaros import quads, stamp, tris              # noqa: F401  (stamp and tris are used by the landmarks)
@@ -18,6 +19,21 @@ from landmarks.shared_lipotvaros import quads, stamp, tris              # noqa: 
 
 def using(k, mat):
     return k.use(mat) if mat else contextlib.nullcontext()
+
+
+def brighten_indoors(plan, least):
+    """Corners inside the polygon `plan` get at least the share `least` of the open sky. The bake counts one bounce of the light only and the game keeps the exposure of the street,
+    so galleries of a large hall would be black at noon; `least` stands for the further bounces and for the eye that gets used to the hall. Call it once, before the export."""
+    bake = kit_module.bake
+    shapely.prepare(plan)
+
+    def bright(v, n, f, m, palette, lights, rays, threads=2, first=0):
+        out = bake(v, n, f, m, palette, lights, rays, threads, first)
+        inside = shapely.contains_xy(plan, *np.asarray(v, float)[first:, :2].T)
+        out[inside, 0] = least + (1 - least) * out[inside, 0]
+        return out
+
+    kit_module.bake = bright
 
 
 def flat_shape(k, poly, y=0.0, back=False, uv0=(0.0, 0.0), aux=0):

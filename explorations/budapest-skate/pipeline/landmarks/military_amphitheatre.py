@@ -52,11 +52,11 @@ def bank(q):
 
 
 def materials(k):
-    k.material("ruin", "#77736a", pattern="rustic", size=(0.62, 0.26), line=0.028, color2="#5a554b", color3="#82796a", vary=0.4, rough=0.97)
-    k.material("crown", "#827e75", pattern="rustic", size=(0.8, 0.7), line=0.04, color2="#6a665b", vary=0.35, rough=0.97)
+    k.material("ruin", "#89847a", pattern="rustic", size=(0.62, 0.26), line=0.028, color2="#625d53", color3="#938a7a", vary=0.4, rough=0.97)
+    k.material("crown", "#95907f", pattern="rustic", size=(0.8, 0.7), line=0.04, color2="#6a665b", vary=0.35, rough=0.97)
     k.material("grass", "#5a6240", vary=0.35, rough=1.0)
     k.material("path", "#7f786b", vary=0.25, rough=0.98)
-    k.material("arch", "#8b867b", pattern="none", vary=0.3, rough=0.95)
+    k.material("arch", "#979183", pattern="none", vary=0.3, rough=0.95)
     k.material("iron", "#2f3130", rough=0.6, metal=0.5)
 
 

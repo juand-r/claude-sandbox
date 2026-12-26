@@ -32,10 +32,10 @@ DOCK = (-26.0, 6.0, -52.6, -47.6)               # x0, x1, y0, y1
 
 
 def materials(k):
-    k.material("brick", "#7d6a55", pattern="brick", size=(0.29, 0.085), color2="#5d5145", vary=0.2, line=0.01)
+    k.material("brick", "#7a6d5e", pattern="brick", size=(0.29, 0.085), color2="#5d5145", vary=0.2, line=0.01)
     k.material("trim", "#66584a", pattern="brick", size=(0.29, 0.085), color2="#4a4138", vary=0.16, line=0.01)
     k.material("plaster", "#aaa08a", rough=0.95, vary=0.2)
-    k.material("copper", "#5f7f7c", rough=0.6, metal=0.2, pattern="scales", size=(0.7, 0.55), vary=0.1)
+    k.material("copper", "#748a8a", rough=0.6, metal=0.2, pattern="scales", size=(0.7, 0.55), vary=0.1)
     k.material("glass", "#262b2b", rough=0.2, kind="window", pattern="panes", size=(0.38, 0.45), color2="#4c4a42", line=0.04, lit=0.08)
     k.material("metal", "#4d5351", rough=0.6, metal=0.4, vary=0.1)
     k.material("chimney", "#8a8078", pattern="brick", size=(0.4, 0.12), color2="#6d655e", vary=0.12, line=0.012)

@@ -61,12 +61,12 @@ def right_wall(y):
 
 def materials(k):
     common_materials(k)
-    k.material("stone", "#837b6f", rough=0.92, pattern="ashlar", size=(1.5, 0.62), line=0.014, color2="#575149", vary=0.24)
-    k.material("darktrim", "#8b8376", rough=0.9, vary=0.24)
+    k.material("stone", "#79715f", rough=0.92, pattern="ashlar", size=(1.5, 0.62), line=0.014, color2="#4f4a40", vary=0.24)
+    k.material("darktrim", "#807867", rough=0.9, vary=0.24)
     k.material("rough", "#6d665b", rough=0.98, vary=0.3)
     k.material("wallstone", "#6b665d", rough=0.95, pattern="ashlar", size=(0.9, 0.36), line=0.02, color2="#4b4741", vary=0.24)
-    k.material("brick", "#92584c", rough=0.9, pattern="brick", size=(0.27, 0.078), line=0.012, color2="#b3a294", vary=0.18)
-    k.material("oldbrick", "#9a6d60", rough=0.95, pattern="brick", size=(0.29, 0.085), line=0.02, color2="#bcae9d", vary=0.34)
+    k.material("brick", "#835a4f", rough=0.9, pattern="brick", size=(0.27, 0.078), line=0.012, color2="#a89a8c", vary=0.18)
+    k.material("oldbrick", "#8c6c60", rough=0.95, pattern="brick", size=(0.29, 0.085), line=0.02, color2="#a89c8d", vary=0.34)
     k.material("cap", "#a49e92", rough=0.9, vary=0.16)
     k.material("concrete", "#a19e95", rough=0.9, vary=0.14)
     k.material("steps", "#959188", rough=0.9, vary=0.12)
@@ -83,7 +83,7 @@ def materials(k):
     k.material("stationglass", "#33403e", rough=0.08, kind="window", pattern="panes", size=(1.05, 0.95), color2="#1d3a30", line=0.07, lit=0.95)
     k.material("ironglass", "#2c3536", rough=0.08, kind="window", pattern="panes", size=(0.47, 0.8), color2="#1c2222", line=0.055, lit=0.9)
     k.material("gatewindow", "#2e363a", rough=0.12, kind="window", pattern="panes", size=(0.68, 0.66), color2="#6b6c67", line=0.07, lit=0.2)
-    k.material("pyramid", "#8da09c", rough=0.12, kind="glass", pattern="panes", size=(0.86, 1.6), color2="#3c5248", line=0.06)
+    k.material("pyramid", "#64756f", rough=0.12, kind="glass", pattern="panes", size=(0.86, 1.6), color2="#33443c", line=0.06)
     k.material("roofgrey", "#6d7472", rough=0.6, pattern="seams", size=(0.55, 1.0), line=0.03, vary=0.12)
     k.material("greendoor", "#2d5a45", rough=0.5, pattern="planks", size=(0.6, 1.0), line=0.03, color2="#173026")
     k.material("setts", "#8b8780", rough=0.85, pattern="paving", size=(0.11, 0.11), line=0.014, color2="#625f58", vary=0.14)
@@ -522,14 +522,18 @@ def sunburst(k, line, z0, n, reach, y):
             k.mesh(v + [0, y, 0], f if nrm[1] < 0 else f[:, ::-1])
 
 
+TUBE = 9.5, 7.83                                                     # width and height of the tube behind the gates, castle_tunnel.py
+
+
 def barrel(k, line, y0, y1):
-    """Inside of the opening with road, kerbs and footways."""
+    """Inside of the opening with road, kerbs and footways: narrows from the opening of the gate to the size of the tube, so that no gap is left between the two."""
     w = line[:, 0].max()
+    end = arch_line(*TUBE, (len(line) - 1) // 2)
     c = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
     with k.use("tile"):
         for i in range(len(line) - 1):
-            a, b = line[i], line[i + 1]
-            k.mesh([[b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], [a[0], y0, a[1]]], [[0, 1, 2], [0, 2, 3]], uv=[[y0, c[i + 1]], [y1, c[i + 1]], [y1, c[i]], [y0, c[i]]])
+            a, b, c1, d1 = line[i], line[i + 1], end[i], end[i + 1]
+            k.mesh([[b[0], y0, b[1]], [d1[0], y1, d1[1]], [c1[0], y1, c1[1]], [a[0], y0, a[1]]], [[0, 1, 2], [0, 2, 3]], uv=[[y0, c[i + 1]], [y1, c[i + 1]], [y1, c[i]], [y0, c[i]]])
     with k.use("asphalt"):
         k.flat([(-w, y0 - 0.6), (w, y0 - 0.6), (w, y1), (-w, y1)], -0.05)
     if k.lod < 2:

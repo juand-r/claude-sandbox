@@ -13,6 +13,9 @@ from shapely.geometry import Polygon
 from kit import arched, rect, segmental  # noqa: F401  (used by the landmarks)
 
 
+FAR_OVERLAP = 0.8                                                    # at level 2 the ledges are left out, so the walls reach this much higher, up into the roof
+
+
 def spread(a, b, n):
     """Centres of n equal bays between a and b."""
     return [a + (b - a) * (i + 0.5) / n for i in range(n)]
@@ -22,6 +25,8 @@ def wall(k, w, h, openings=(), x=0.0, z=0.0, depth=0.3, glass="glass", door="doo
     """Like k.wall, but cheap at the far levels: windows become flat shapes in front of the wall; passages stay open at level 1 and are dark rectangles at level 2."""
     if k.lod == 0:
         return k.wall(w, h, openings, depth=depth, x=x, z=z, outline=outline, glass=glass, door=door, back=back, reveal=reveal)
+    if k.lod == 2 and outline is None:
+        h += FAR_OVERLAP
     k.wall(w, h, [o for o in openings if o[1] == "open" and k.lod == 1], depth=depth, x=x, z=z, outline=outline, back=back if k.lod == 1 else None)
     for p, fill in openings:
         if fill == "blind" or fill == "open" and k.lod == 1 or k.lod == 2 and p.area < 1.2:

@@ -40,6 +40,8 @@ def materials(k):
     k.material("iron", "#33332f", rough=0.5, metal=0.6)
     k.material("fence", "#33332f", pattern="lattice", size=(1.0, 1.0), line=0.2, rough=0.5, metal=0.4)
     k.material("flag", "#a8a49c", rough=0.9)
+    k.material("flag_red", "#96352f", rough=0.9)
+    k.material("flag_green", "#3c6a4c", rough=0.9)
 
 
 def parapet(k, r, z, h, n, hole, thick=0.28, start=0.0, sweep=360.0, square=False):
@@ -209,7 +211,7 @@ def shaft(k):
     """Second step: 8 flat piers, three arches on corbels between each two, that carry the second terrace."""
     fine = k.lod == 0
     out = 0.55
-    arch_z, crown = 12.75, 14.35
+    arch_z, crown = 13.5, 14.35                                       # feet of the arches (measured in photograph 01), crown
     with k.use("smooth"):
         k.lathe([(R2, T1 - 0.05), (R2, 14.75)], (48, 24, 12)[k.lod])
         k.lathe([(R2 + 0.22, T1), (R2 + 0.2, T1 + 0.35), (R2, T1 + 0.42)], (48, 24, 12)[k.lod])
@@ -242,7 +244,7 @@ def shaft(k):
                     with k.use("trim"), k.at(L, 0.0):
                         for j in range(3 if fine else 1):
                             d = out * (1 - j / 3)
-                            k.box(0.2, d + 0.1, 0.34 if fine else 1.0, 0, out + 0.05 - d / 2 - 0.02, arch_z - 0.34 * (j + 1) if fine else arch_z - 1.0, bottom=True)
+                            k.box(0.27, d + 0.1, 0.43 if fine else 1.2, 0, out + 0.05 - d / 2 - 0.02, arch_z - 0.43 * (j + 1) if fine else arch_z - 1.2, bottom=True)
             with k.at(*on(r, a0), yaw=a0 + 90), k.use("smooth"):        # face above the pier
                 k.box(0.9, 0.3, 14.9 - arch_z, 0, 0.13, arch_z)
             if fine:                                                 # narrow windows, higher from bay to bay like the stair inside
@@ -335,13 +337,15 @@ def lantern(k):
                 for q, h in zip(a, zz):
                     k.beam(P(ro - 0.04, q, h), P(ro - 0.04, q, h + 0.95), 0.028)
     with k.nocollide():
-        for x, y, h in ((-2.75, -0.7, 5.6), (2.6, 1.1, 4.4)):
+        for x, y, h, stripes in ((-2.75, -0.7, 5.6, ("flag",)), (2.6, 1.1, 4.4, ("flag_red", "flag", "flag_green"))):       # a white one and the national one
             if k.lod < 2:
                 with k.use("iron"):
                     k.lathe([(0.045, T3 - 0.4), (0.025, T3 + h - 1.2)], 5, x, y)
-            with k.use("flag"):
-                F = [(x, y, T3 + h - 2.2), (x + 1.35, y + 0.35, T3 + h - 2.35), (x + 1.35, y + 0.35, T3 + h - 1.45), (x, y, T3 + h - 1.3)]
-                k.face(F); k.face([(p[0], p[1] + 0.012, p[2]) for p in F[::-1]])
+            for i, m in enumerate(stripes):
+                t, e = T3 + h - 1.3 - 0.9 * i / len(stripes), 0.9 / len(stripes)
+                with k.use(m):
+                    F = [(x, y, t - e), (x + 1.35, y + 0.35, t - e - 0.15), (x + 1.35, y + 0.35, t - 0.15), (x, y, t)]
+                    k.face(F); k.face([(p[0], p[1] + 0.012, p[2]) for p in F[::-1]])
 
 
 def build(k):

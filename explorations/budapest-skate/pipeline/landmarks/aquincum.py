@@ -31,6 +31,7 @@ site = Site(PLACE["e"], PLACE["n"], PLACE["front"])
 TOWN, ARENA = box(-245, -105, 245, 115), box(305, 205, 405, 315)        # regions of the walls in the local frame
 THICK = 0.62
 MUSEUM, HALL = "w253046062", "w253077458"
+WRONG = ["msdd4d1bb0-a7f7-4f89-905e-0d762531718e", "msc46f0078-3fe7-42af-8546-1d6035426e68"]          # houses that a machine saw in the gravel of the ruins; the map has none there
 DIG = 0.5                                                            # walls reach this far into the ground
 
 
@@ -192,7 +193,13 @@ def museum(k):
         with k.use("tiles"):
             for s in (-1, 1):
                 q = [(0, -0.2, top + 2.65), (0, D, top + 2.65), (s * (W / 2 + 0.5), D, top + 2.65 - slope * (W / 2 + 0.5)), (s * (W / 2 + 0.5), -0.2, top + 2.65 - slope * (W / 2 + 0.5))]
-                k.face(q if s < 0 else q[::-1])
+                q = q if s < 0 else q[::-1]
+                k.face(q)
+                low = [(x, y, h - 0.12) for x, y, h in q]
+                with k.use("white"):                                   # edge and underside of the overhang
+                    k.face(low[::-1])
+                    for i in range(4):
+                        k.face([low[i], low[(i + 1) % 4], q[(i + 1) % 4], q[i]])
         k.lamp(0, 1.8, 4.4, 9)
 
 
@@ -228,5 +235,5 @@ def build(k):
 
 if __name__ == "__main__":
     light_weight(6.0, 40.0)
-    export("aquincum", build, **PLACE, rays=(24, 16, 16), replaces=[MUSEUM, HALL],
+    export("aquincum", build, **PLACE, rays=(24, 16, 16), replaces=[MUSEUM, HALL, *WRONG],
            info={"name": "Aquincum", "local": "Aquincumi romkert", "year": 100, "barriers": sorted({str(w[0]) for w in walls()})})

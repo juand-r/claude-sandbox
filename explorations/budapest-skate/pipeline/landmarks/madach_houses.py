@@ -30,11 +30,13 @@ WALKS = [([(-48.8, -43.6), (XW, -43.6), (-16.15, 24.3)], [(-48.8, -43.6 + DEEP),
 
 def materials(k):
     k.material("brick", "#6d574e", pattern="brick", size=(0.27, 0.09), line=0.011, vary=0.17)
-    k.material("arch", "#7d5d50", pattern="brick", size=(0.27, 0.09), line=0.011, vary=0.17)
+    k.material("arch", "#8f654f", pattern="brick", size=(0.27, 0.09), line=0.011, vary=0.17)
     k.material("rib", "#624e47", vary=0.16)                               # projecting headers and lisenes
     k.material("stone", "#b7ad98", pattern="ashlar", size=(1.2, 0.6), line=0.008, vary=0.1)
     k.material("trim", "#c3b99f", vary=0.08)
     k.material("glass", "#2f393f", rough=0.12, kind="window", pattern="panes", size=(0.72, 1.7), color2="#d8d5cb", line=0.075, lit=0.45)
+    k.material("white", "#323c42", rough=0.12, kind="window", pattern="panes", size=(0.62, 2.7), color2="#dcdad2", line=0.09, lit=0.45)   # arch house
+    k.material("cap", "#a9b5b2", rough=0.6, metal=0.2, pattern="seams", size=(1.3, 1.2), vary=0.06)
     k.material("blind", "#c9c1ae", rough=0.8, pattern="planks", size=(0.055, 4.0), line=0.008, vary=0.14)
     k.material("shop", "#262a2c", rough=0.1, kind="window", pattern="panes", size=(1.4, 2.8), color2="#3b4038", line=0.07, lit=0.8)
     k.material("door", "#2c4a38", rough=0.6, vary=0.06)
@@ -107,7 +109,7 @@ def wall(k, a, b, z0, z1, n, first, floors, w=1.25, ribs=False, balconies=0, mat
         for m, v in ops.items():
             with k.use(m):
                 for o, _ in v:
-                    s.plane(k, o, 0.2 if m == "glass" else 0.1)
+                    s.plane(k, o, 0.0 if k.lod else 0.2 if m == "glass" else 0.1)      # no reveals on the coarser levels
         with k.use("trim"):
             if k.lod == 0:
                 for v in ops.values():
@@ -208,7 +210,7 @@ def arch_front(k, front=True):
     with k.use("arch"):
         seg = 6 if k.lod == 0 else 3
         ops = [(hole, "open")] + [rect(x, z, 1.25, 1.75) for x, z in rows] + [rect(x, z, 1.25, 2.65) for x, z in tall] + [(s.headed(x, 25.0, 1.2, 0.12, 0.6, seg), "window") for x in xs]
-        s.wall(k, L, BLOCK, ops, depth=0.18)
+        s.wall(k, L, BLOCK, ops, depth=0.18, glass="white")
     with k.use("trim"):
         s.relief(k, ring, 0.28)
         if k.lod == 0:
@@ -219,6 +221,8 @@ def arch_front(k, front=True):
             s.ledge(k, x - 0.7, x + 0.7, z - 0.07, 0.07, 0.07, ends=False)
         s.ledge(k, -0.15, L + 0.15, 21.6, 0.2, 0.7)
         s.ledge(k, 0.9, L - 0.9, BLOCK - 0.15, 0.24, 0.18, ends=False)
+        with k.use("cap"):                                                # sheet metal over the parapet
+            k.face([(0.9, -0.05, BLOCK + 0.05), (L - 0.9, -0.05, BLOCK + 0.05), (L - 0.9, 0.35, BLOCK + 0.75), (0.9, 0.35, BLOCK + 0.75)])
         for q in (0, 1):                                                  # curved horns at the ends of the parapet
             horn = Polygon([(0, BLOCK - 1.5), (0.0, BLOCK + 1.35), (0.45, BLOCK + 1.3), (0.62, BLOCK + 0.85), (0.95, BLOCK + 0.45), (1.0, BLOCK + 0.05), (0.75, BLOCK - 0.1), (0.6, BLOCK - 1.5)])
             horn = horn if q == 0 else shapely.affinity.scale(horn, -1, 1, origin=(L / 2, 0))
@@ -228,6 +232,10 @@ def arch_front(k, front=True):
                 k.face([[a, 0, b], [a, 0.45, b], [d, 0.45, e], [d, 0, e]])
     grille(k, -0.1, L + 0.1, 21.8, 1.0, 0.65)
     if k.lod == 0:
+        with k.use("iron"), k.nocollide():                                # hooks for flower chains between the tall windows
+            for i in range(8):
+                x = c + 2.62 * (i - 3.5)
+                k.box(0.05, 0.05, 0.9, x, -0.1, 23.5, bottom=True); k.box(0.34, 0.05, 0.05, x, -0.1, 23.75, bottom=True)
         with k.use("rib"):                                                # zigzag of projecting headers between the windows (photograph 08)
             for i in range(10):
                 x = c + 2.62 * (i - 4.5)

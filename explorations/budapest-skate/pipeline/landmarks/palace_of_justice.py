@@ -41,7 +41,7 @@ def materials(k):
     m("base", "#a9a191", 0.94, pattern="rustic", size=(1.7, 0.62), color2="#7f7869", vary=0.12, line=0.05)
     m("trim", "#c3bdae", 0.88, vary=0.07)
     m("shade", "#45413a", 0.95)
-    m("column", "#c2b8a1", 0.85, vary=0.09)
+    m("column", "#bdb5a3", 0.85, vary=0.09)
     m("statue", "#c0bbb0", 0.85, vary=0.12)
     m("glass", "#252c32", 0.1, pattern="panes", size=(0.62, 0.9), color2="#4b3a2c", line=0.06, kind="window", lit=0.28)
     m("door", "#4a3324", 0.55, pattern="planks", size=(0.4, 1.2), color2="#2a1b10", vary=0.08, line=0.03)
@@ -225,8 +225,18 @@ def pavilion(k):
                 stamp(k, ionic, CAP - FOOT + 0.2, 0.7, 12)
     with k.use("trim"):
         for x in (-3.4, 3.4):
-            k.box(2.1, 2.1, FOOT - 0.2, x, -0.95) if k.lod == 2 else k.box(2.1, 2.1, LEDGE, x, -0.95)
-            if k.lod < 2:
+            if k.lod == 2:
+                k.box(2.1, 2.1, FOOT - 0.2, x, -0.95)
+            else:                                                     # photo 09: rough foot, smooth ashlar above it, a disc below the ledge
+                with k.use("base"):
+                    k.box(2.5, 2.4, 4.1, x, -0.95, -1.2)
+                k.box(2.6, 2.5, 0.22, x, -0.95, 2.9, bottom=True)
+                with k.use("plain"):
+                    k.box(2.1, 2.1, LEDGE - 3.1, x, -0.95, 3.1)
+                if k.lod == 0:
+                    ring = shapely.Point(x, LEDGE - 1.35).buffer(0.62, quad_segs=5)
+                    with k.at(0, -2.0):
+                        plate2(k, ring.difference(shapely.Point(x, LEDGE - 1.35).buffer(0.46, quad_segs=5)), -0.12, 0); k.blobs([(x, -0.02, LEDGE - 1.35, 0.4, 0.14, 0.4)], 0.12, tris=40)
                 k.box(1.95, 1.95, FOOT - 0.2 - LEDGE, x, -1.0, LEDGE); k.box(2.4, 2.3, 0.35, x, -1.0, LEDGE - 0.1, bottom=True)
             k.box(1.7, 1.7, 2.9, x, -0.9, CAP, bottom=True); k.box(2.5, 2.4, 0.4, x, -1.0, CORNICE - 0.35, bottom=True)
             k.box(1.6, 1.6, ATTIC - CORNICE, x, -0.9, CORNICE)

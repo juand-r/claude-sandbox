@@ -12,6 +12,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from shared_g10 import *                                            # noqa: E402,F401,F403
+import shared_hidden                                                # noqa: E402
 from kit.kit import preview                                         # noqa: E402
 
 LOW, FOOT, LINE = -3.0, 6.1, 17.6
@@ -21,12 +22,12 @@ COURT = [(16.0, 14.2), (15.9, 1.7), (13.1, 1.7), (13.1, -3.1), (16.6, -3.1), (16
 
 def materials(k):
     m = k.material
-    m("plaster", "#d6c290", rough=0.93, vary=0.07)
-    m("brick", "#957256", rough=0.92, pattern="brick", size=(0.27, 0.075), color2="#c2a681", vary=0.16, line=0.012)
-    m("foot", "#a5825b", rough=0.92, pattern="brick", size=(0.27, 0.075), color2="#cdb891", vary=0.16, line=0.012)                   # paler brick of the ground floor
-    m("band", "#87644c", rough=0.9, vary=0.14)                                                                          # moulded brick
-    m("ochre", "#b98a4c", rough=0.7, vary=0.12)                                                                         # glazed caps
-    m("roof", "#5b7f9c", rough=0.4, pattern="diamond", size=(1.5, 1.9), color2="#40607f", color3="#b9ccd0", vary=0.12, line=0.16)
+    m("plaster", "#d3c9a6", rough=0.93, vary=0.07)
+    m("brick", "#81726a", rough=0.92, pattern="brick", size=(0.27, 0.075), color2="#b5a084", vary=0.16, line=0.012)
+    m("foot", "#9d8e79", rough=0.92, pattern="brick", size=(0.27, 0.075), color2="#cdb891", vary=0.16, line=0.012)                   # paler brick of the ground floor
+    m("band", "#73645a", rough=0.9, vary=0.14)                                                                          # moulded brick
+    m("ochre", "#74655a", rough=0.6, vary=0.14)                                                                         # glazed caps
+    m("roof", "#5b7f9c", rough=0.4, pattern="diamond", size=(1.5, 1.9), color2="#40607f", color3="#9fb9c6", vary=0.14, line=0.10)
     m("ridge", "#54779a", rough=0.4, vary=0.12)
     m("blue", "#3f6294", rough=0.35, vary=0.14)                                                                         # ceramic flowers and fossils
     m("green", "#6b9a8c", rough=0.5, metal=0.1, vary=0.12)
@@ -295,20 +296,15 @@ def tower(k, cx, cy, a=3.45, back=3.2):
 
 def door(k):
     """Main door: blue leaves under a round arch with a brick frame, half-round stairs, two lanterns."""
-    o = arched(0, 1.75, 2.9, 4.4, n=10)
+    o = arched(0, 1.75, 2.6, 4.75, n=10)
     with k.use("door"):
         g4.sheet(k, o[0], -0.04)
     if k.lod < 2:
         with k.use("band"):
-            fr = o[0].buffer(0.55, join_style=2).union(Polygon([(-1.7, 6.4), (1.7, 6.4), (1.0, 7.0), (0, 7.7), (-1.0, 7.0)])).intersection(shapely.box(-9, 1.75, 9, 20))
+            fr = o[0].buffer(0.32, join_style=2).intersection(shapely.box(-9, 1.75, 9, 20))
             g8.relief(k, fr.difference(o[0]).buffer(0), 0.28)
         with k.use("lead"):
             g4.sheet(k, o[0].intersection(shapely.box(-3, 4.6, 3, 9)), -0.07)
-        if k.lod == 0:
-            with k.use("blue"):
-                for t in np.linspace(math.pi * 0.82, math.pi * 0.18, 17):      # letters of the arch as small raised marks
-                    with k.at(3.1 * math.cos(t), -0.03, 5.9 + 2.75 * math.sin(t)), k.nocollide():
-                        k.box(0.2, 0.08, 0.34, 0, 0, 0, bottom=True)
         for s in (-2.35, 2.35):
             with k.use("iron"):
                 k.box(0.08, 0.5, 0.08, s, -0.25, 5.0, bottom=True); k.box(0.36, 0.36, 0.08, s, -0.5, 4.95, bottom=True); k.box(0.36, 0.36, 0.08, s, -0.5, 4.4, bottom=True)
@@ -340,6 +336,67 @@ def court(k):
         k.flat(ccw(COURT), -0.9)
 
 
+def middle_front(k, x, w):
+    """Wall between the towers (photographs 08 and 09): the name over the door, two small and two tall windows beside it, two groups of three windows above with the arms of the country
+    between them. By the bricks beside them the door is 2.4 m wide and the letters 0.22 m high (0.27 here, to be legible); the small windows sit higher than in photograph 08, because the
+    brick foot of this model is higher."""
+    x0 = x - w / 2
+    inner = [arched(x + d, 8.45, 1.1, 2.3, n=5) for d in (-1.5, 1.5)]
+    outer = [arched(x + d, 6.75, 1.35, 2.9, n=5) for d in (-4.3, 4.3, -7.6, 7.6)]
+    groups = [[arched(x + s * 4.3, 11.9, 2.4, 3.6, n=8), arched(x + s * 4.3 - 2.15, 11.9, 0.95, 2.6, n=4), arched(x + s * 4.3 + 2.15, 11.9, 0.95, 2.6, n=4)] for s in (-1, 1)]
+    low = [segmental(x + d, 2.4, 1.5, 2.2, 0.35, n=4) for d in (-7.4, -4.2, 4.2, 7.4)]
+    for z0, z1, ops, mat in ((LOW, FOOT, low, "foot"), (FOOT, LINE, inner + outer + groups[0] + groups[1], "plaster")):
+        with k.use(mat):
+            g8.wall(k, w, z1 - z0, ops if k.lod < 2 else [], 0.32, x0, z0, glass="window")
+    if k.lod == 2:
+        with k.use("window"):
+            for s in (-1, 1):
+                k.face([(x + s * 4.3 - 2.2, -0.05, 12), (x + s * 4.3 + 2.2, -0.05, 12), (x + s * 4.3 + 2.2, -0.05, 15), (x + s * 4.3 - 2.2, -0.05, 15)])
+    else:
+        with k.at(0, 0.02, 0), k.use("grille"):
+            for p, _ in low:
+                g4.sheet(k, p, 0.0)
+    with k.use("band"):
+        k.box(w, 0.36, 0.42, x, 0.0, LINE - 0.3, bottom=True)
+        for s in (-1, 1):                                          # the string stops at the frame of the door
+            k.box(w / 2 - 1.5, 0.28, 0.3, x + s * (w / 4 + 0.75), 0.0, FOOT - 0.15, bottom=True)
+    with k.use("stone"):
+        k.box(w, 0.36, 1.1 - LOW, x, 0.05, LOW)
+    if k.lod:
+        return
+    for o in inner + outer:
+        surround(k, o)
+    with k.use("band"):
+        for s, g in zip((-1, 1), groups):
+            c = x + s * 4.3; holes = shapely.union_all([p for p, _ in g])
+            f = shapely.union_all([p.buffer(0.36, join_style=2) for p, _ in g] + [Polygon([(c - 0.35, 15.5), (c + 0.35, 15.5), (c, 16.1)]), shapely.box(c - 3.0, 11.5, c + 3.0, 11.95)])
+            for q in shapely.get_parts(f.difference(holes).buffer(0)):
+                g8.relief(k, q, 0.12)
+        for s in (-1, 1):                                          # brick strips beside the name, joined under the windows by a band that rises over the hammers
+            g8.relief(k, shapely.box(x + s * 2.35 - 0.15, FOOT + 0.15, x + s * 2.35 + 0.15, 8.2), 0.1)
+        g8.relief(k, Polygon([(x - 2.5, 8.15), (x - 0.75, 8.15), (x - 0.35, 8.5), (x, 8.75), (x + 0.35, 8.5), (x + 0.75, 8.15), (x + 2.5, 8.15), (x + 2.5, 8.42), (x + 0.85, 8.42), (x + 0.45, 8.75), (x, 9.05), (x - 0.45, 8.75), (x - 0.85, 8.42), (x - 2.5, 8.42)]), 0.1)
+        g8.relief(k, shapely.box(x - 1.3, 14.55, x + 1.3, 14.8), 0.1)
+    with k.use("blue"):
+        for text, rad, turn in (("MAGYAR", 2.72, 0.47), ("ÁLLAMI", 2.72, -0.44), ("FÖLDTANI INTÉZET", 2.2, 0.0)):
+            for q in g8.letters(text, 0.27):                       # bent over the arch of the door: centre of the circle at z = 5.05
+                cx = (q.bounds[0] + q.bounds[2]) / 2
+                g = shapely.affinity.rotate(shapely.affinity.translate(q, -cx, rad), math.degrees(turn - cx / rad), origin=(0, 0))
+                g4.sheet(k, shapely.affinity.translate(g, x, 5.05), -0.05)
+        for s in (-1, 1):                                          # crossed hammers between the two words
+            g8.relief(k, shapely.affinity.translate(shapely.affinity.rotate(shapely.box(-0.035, -0.27, 0.035, 0.27).union(shapely.box(-0.15, 0.17, 0.15, 0.29)), s * 38, origin=(0, 0)), x, 7.95), 0.07)
+        shield = Polygon([(-0.42, 0.45), (0.42, 0.45), (0.42, -0.15), (0.25, -0.45), (0, -0.6), (-0.25, -0.45), (-0.42, -0.15)])
+        crown = Polygon([(-0.32, 0.5), (0.32, 0.5), (0.36, 0.72), (0.2, 0.88), (0.0, 0.94), (-0.2, 0.88), (-0.36, 0.72)])
+        for q in (shield, crown):
+            g8.relief(k, shapely.affinity.translate(q, x, 15.9), 0.16)
+        for s in (-1, 1):                                          # branches beside the shield
+            for i in range(6):
+                t = i / 5; leaf = shapely.affinity.rotate(shapely.affinity.scale(shapely.Point(0, 0).buffer(1, 2), 0.24, 0.085), s * (20 + 60 * (i % 2)), origin=(0, 0))
+                g8.relief(k, shapely.affinity.translate(leaf, x + s * (0.6 + 0.95 * t), 15.45 + 0.75 * t), 0.09)
+        g8.relief(k, shapely.box(x - 0.55, 13.75, x + 0.55, 14.2), 0.1)
+    for d, z in ((-2.9, 11.0), (2.9, 11.0), (-1.75, 16.55), (1.75, 16.55), (-7.4, 16.5), (7.4, 16.5), (0.0, 10.0)):
+        flower(k, x + d, z, 0.34)
+
+
 def build(k):
     materials(k)
     # side walls: four bays with small gables, the front bay with a great one
@@ -363,16 +420,10 @@ def build(k):
         bay(k, 3.6, 7.2, "none")
         bay(k, L - 3.6, 7.2, "none")
         with k.at(0, 0.9, 0):
-            w = (L - 14.4) / 3
-            for i in range(3):
-                x = 7.2 + w * (i + 0.5)
-                bay(k, x, w, "none")
+            middle_front(k, L / 2, L - 14.4)
             with k.use("plaster"):
                 k.box(L - 14.4, 0.4, 1.2, L / 2, 0.2, LINE + 0.05)
             gable(k, L / 2, 11.5, 7.0, LINE, True)
-            if k.lod == 0:
-                with k.at(L / 2, 0, 0), k.use("blue"):                    # coat of arms
-                    g8.relief(k, Polygon(g4.foil(0, 14.0 + 2.2, 0.75, 6, 4)).buffer(0), 0.14)
             with k.at(L / 2, 0, 0):
                 door(k)
     for x, y in ((-26.35, -25.95), (26.6, -26.4), (26.2, 24.1), (-26.6, 24.0)):
@@ -444,4 +495,4 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("geological_institute", build, cut=[Polygon(COURT).buffer(0.2)])
+        export("geological_institute", shared_hidden.seen_only(build), cut=[Polygon(COURT).buffer(0.2)])

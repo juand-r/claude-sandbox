@@ -33,13 +33,11 @@ the sources and their licences in `docs/sources/`. Run everything in `pipeline/`
 | 6 | `python materials.py`, `python materials_extra.py` | surface textures |
 | 7 | the scripts in `landmarks/`, `modules/`, `props/`, `trees/build.py` | models of landmarks, of pieces of house fronts, of street furniture, of trees |
 | 8 | `python facade_table.py` | what every house front looks like |
-| 9 | `python decks.py`, `python pillars.py` | heights of bridges, their pillars |
-| 10 | `python pack_ground.py`, `pack_marks.py`, `pack_buildings.py`, `pack_sky.py`, `pack_library.py`, `pack_props.py`, `pack_pieces.py`, `pack_trees.py` | the parts of each region of 1024 m |
-| 11 | `python pack.py all` | `web/city/` in the build folder: the files of the regions |
-| 12 | `python pack_far.py`, `pack_lamps.py`, `pack_albedo.py`, `pack_albedo.py base`, `pack_landmarks.py` | the distance, the lamps, the landmarks |
+| 9 | `python pack_pieces.py`, `python people/make.py`, `python pack_ui.py` | pieces of the house fronts, people, files of the interface; again only when they change |
+| 10 | `bash pack_all.sh` | everything else that the game loads, in the right order: 27 steps, named in the script with what needs what |
 
-The packers of step 10 (except `pack_trees.py`, which does the whole city in one run) and `pack_albedo.py` take `k/n` as an argument, so that n of them can share the regions, for example `python pack_ground.py 0/3`.
-`node tools/release.mjs <folder>` then copies the game with all its data into one folder that any static web server can serve.
+The packed regions and landmarks go to `web2/` in the build folder, everything else to `web/data/`.
+`node tools/release.mjs <folder>` then copies the game with all its data into one folder that any static web server can serve (about 215 MB in 434 files).
 
 ## Where to read on
 

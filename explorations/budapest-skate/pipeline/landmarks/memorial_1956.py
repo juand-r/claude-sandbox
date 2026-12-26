@@ -28,9 +28,9 @@ POST = 0.22
 
 
 def materials(k):
-    k.material("steel", "#9fa4a9", rough=0.28, metal=0.95, pattern="planks", size=(0.22, 12.0), line=0.006, color2="#6d7276", vary=0.16)
+    k.material("steel", "#b4babf", rough=0.34, metal=0.6, pattern="planks", size=(0.22, 12.0), line=0.006, color2="#868c91", vary=0.18)
     k.material("aged", "#5e5150", rough=0.7, metal=0.4, pattern="planks", size=(0.22, 12.0), line=0.010, color2="#38302f", vary=0.22)
-    k.material("rust", "#5c3328", rough=0.9, metal=0.1, pattern="planks", size=(0.22, 12.0), line=0.010, color2="#35201a", vary=0.30)
+    k.material("rust", "#5f3b2e", rough=0.9, metal=0.1, pattern="planks", size=(0.22, 12.0), line=0.010, color2="#35201a", vary=0.30)
     k.material("sett", "#8b8c90", rough=0.9, pattern="paving", size=(0.18, 0.12), line=0.014, vary=0.14, color2="#5f6063")
     k.material("broken", "#b3b1ab", rough=0.95, pattern="ashlar", size=(0.3, 0.14), line=0.02, vary=0.15, color2="#7d7b76")
 

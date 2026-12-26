@@ -351,6 +351,9 @@ def palace_bay(k, w, n, corner):
     ar = [arched(x, zt + 0.55, ww, 1.95, n=6) for x in xs]
     with k.use("brick"):
         panel(k, w, top - zt, ar, 0.28, z=zt, glass="pane")
+        quads(k, [[(w, 0.45, CORNICE - 0.6), (0, 0.45, CORNICE - 0.6), (0, 0.45, top), (w, 0.45, top)], [(0, 0, top), (w, 0, top), (w, 0.45, top), (0, 0.45, top)]])          # the parapet from behind
+        if corner:
+            quads(k, [[(0, 0.45, CORNICE - 0.6), (0, 0, CORNICE - 0.6), (0, 0, top), (0, 0.45, top)], [(w, 0, CORNICE - 0.6), (w, 0.45, CORNICE - 0.6), (w, 0.45, top), (w, 0, top)]])
         for x in (0, w):                                              # half piers left and right
             k.box(0.55, 0.26, CORNICE - BASE + 0.3, x + (0.27 if x == 0 else -0.27), -0.12, BASE - 0.3, top=False)
     y = -0.03 if k.lod == 0 else -0.1

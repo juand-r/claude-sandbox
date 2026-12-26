@@ -8,12 +8,15 @@ Sources. Outline: OpenStreetMap w706621044 (91.7 x 140.6 m) with the saw-toothed
 Heights from photograph 01 (scale 20.7 pixels a metre at the front, eye level from the cars): lower white band 2.3 to 3.7 m, glass to 8.5, roof edge to 9.9 m above the street; the open
 ground floor lies lower than the street behind a white parapet, 1.2 m is estimated. Round glass drum on the roof: photograph 01. Control room, lettering and broad outside stairs:
 photograph 02. Office wing: only a corner in photograph 05, its three storeys are estimated.
+Railway offices beside the platforms: OpenStreetMap w478139471 (13.6 x 190 m, 4 storeys, 22 m); photograph 05 shows its bulging concrete bands, long rows of windows and a set-back top storey. The map lets
+it reach under the front of the hall, but photograph 02 shows only sky there: it begins behind the hall here. It is part of this model because the city drew it with a tiled roof.
 """
 import math
 import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 from shapely.geometry import Polygon, box as B
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -29,6 +32,7 @@ BACK = [(45.6, -7.4), (35.6, -7.5), (33.3, -8.3), (32.8, -5.8), (25.2, -8.4), (2
         (-18.6, -8.5), (-19.5, -5.9), (-26.6, -8.4), (-27.5, -5.7), (-37.2, -9.4), (-27.2, -37.9), (-45.0, -42.9)]
 WING = [(35.6, -7.5), (45.6, -7.4), (44.5, 69.5), (37.9, 69.4), (36.2, 70.3), (37.1, 14.4), (34.9, 13.4)]
 B0, B1, G1, TOP = 2.3, 3.7, 8.5, 9.9                                  # lower band, glass, roof edge
+OFFICES = [(-27.6, -36.6), (-78.4, 120.5), (-91.3, 116.4), (-40.4, -40.8)]          # north end cut off behind the hall
 FLOOR, PLATFORM = -1.2, 3.1                                           # open ground floor, platforms
 YC, YS = -56.5, -77.0                                                 # shop fronts, edge of the forecourt to the street
 PIT = B(-33.5, YS, 31.0, YC)                                           # sunken floor: forecourt and the open part under the hall
@@ -44,6 +48,7 @@ def materials(k):
     m("marble", "#b5b7b3", 0.6, pattern="ashlar", size=(1.0, 0.9), color2="#8b8e8b", vary=0.18, line=0.01)
     m("step", "#8f8b83", 0.8, pattern="paving", size=(1.5, 0.35), color2="#65625c", vary=0.15, line=0.012)
     m("floor", "#8b877f", 0.75, pattern="paving", size=(0.8, 0.8), color2="#706c65", vary=0.15, line=0.012)
+    m("cast", "#96948d", 0.92, pattern="seams", size=(1.4, 4.0), color2="#7c7a74", vary=0.2, line=0.03)
     m("dark", "#26282a", 0.6, 0.3, vary=0.1)
     m("ceiling", "#3a3a39", 0.85, pattern="seams", size=(0.2, 3.0), color2="#2a2a2a", line=0.03)
     m("steel", "#9a9d9f", 0.35, 0.8, vary=0.08)
@@ -241,8 +246,37 @@ def wing(k):
         sweep(k, [(0, H - 0.5), (0.3, H - 0.45), (0.3, H + 0.15), (-0.5, H + 0.15)], ring, True)
 
 
+def offices(k):
+    """Railway offices: four storeys with bulging concrete bands between rows of windows, a set-back storey with the machines on top."""
+    P = Polygon(OFFICES).buffer(0)
+    P = shapely.geometry.polygon.orient(P)
+    ring = list(P.exterior.coords)[:-1]
+    f, z0 = 3.55, PLATFORM + 0.6
+    H = z0 + 4 * f
+    with k.use("concrete"):
+        k.prism(P, -1.5, z0 + 0.2, top=False)
+    with k.use("office"):
+        k.prism(P, z0, H, top=False)
+    out = [(0.0, 0.0), (0.42, 0.22), (0.5, 0.75), (0.42, 1.28), (0.0, 1.5)] if k.lod == 0 else [(0.0, 0.0), (0.45, 0.4), (0.45, 1.1), (0.0, 1.5)] if k.lod == 1 else [(0.3, 0.0), (0.3, 1.5)]
+    with k.use("cast"):
+        for i in range(5):
+            sweep(k, [(d, z0 + f * i - 0.75 + h) for d, h in out], ring, True)
+    with k.use("roof"):
+        k.flat(P, H + 0.74 if k.lod < 2 else H + 0.5)
+        k.flat(P.buffer(0.3, join_style="mitre"), H + 0.74) if k.lod == 2 else None
+    top = shapely.affinity.scale(P, 0.62, 0.62, origin=P.centroid).buffer(-1.6, join_style="mitre").buffer(0)
+    with k.use("white"):
+        k.prism(top, H + 0.4, H + 3.4)
+    if k.lod == 0:
+        with k.use("steel"):
+            c, d = np.array(P.centroid.coords[0]), np.array([-0.304, 0.953])
+            for t in (-66, -58, 60, 69):
+                k.box(3.0, 2.0, 1.5, *(c + d * t), H + 0.45)
+
+
 def build(k):
     materials(k)
+    offices(k)
     hall(k)
     ground_floor(k)
     wing(k)
@@ -255,4 +289,4 @@ if __name__ == "__main__":
     # the terrain climbs by 1.3 m to the east along the forecourt: level pavement round the sunken floor, so that its ramp and parapet stand free
     at, z = place("deli_station"), -0.1
     pads = [([(3, YS - 3), (34, YS - 3), (34, YC), (31.2, YC), (31.2, YS), (3, YS)], z)] + Ground(at["e"], at["n"], at["front"], at["ground"]).apron([(3, YS - 3), (34, YS - 3), (34, YC)], z, 12)
-    write("deli_station", build, pads=pads, cut=[list(PIT.exterior.coords)[:-1]], info={"name": "Southern railway station", "year": 1975, "architect": "Gyorgy Kovari"})
+    write("deli_station", build, also=("w478139471",), pads=pads, cut=[list(PIT.exterior.coords)[:-1]], info={"name": "Southern railway station", "year": 1975, "architect": "Gyorgy Kovari"})

@@ -85,6 +85,8 @@ def fountain(k):
                 goblet(k)
     else:
         jet(k, *JETS[0][:3], JETS[0][3], 0.95)
+    for i in range(4):                                             # floodlights in the inner pool: the jets shine at night (photograph 05)
+        a = math.pi / 4 + i * math.pi / 2; k.flood(6.5 * math.cos(a), 6.5 * math.sin(a), 1.2, 45, (-math.cos(a), -math.sin(a)))
     for i in range(6):
         a = i * math.pi / 3; k.lamp(5.6 * math.cos(a), 5.6 * math.sin(a), 1.25, 22); k.lamp(14.2 * math.cos(a + math.pi / 6), 14.2 * math.sin(a + math.pi / 6), 0.9, 8)
 

@@ -1804,6 +1804,6 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        _kit.REFINE[0] = (7.0, 45.0, 0.3, 1)                               # the parts are small already: splitting more finely adds a tenth to the triangles and shows no difference
+        _kit.REFINE[0] = (8.5, 50.0, 0.4, 1)                               # the parts are small already: splitting more finely adds a tenth to the triangles and shows no difference
         export("vajdahunyad", shared_hidden.seen_only(build), ground=GROUND, replaces=place("vajdahunyad")["replaces"] + ["w1344462350"],
                cut=[shapely.affinity.translate(shapely.affinity.rotate(q, WING_YAW, origin=(0, 0)), *WING_AT) for q in YARDS])

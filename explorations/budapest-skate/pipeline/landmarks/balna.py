@@ -8,6 +8,7 @@ Dimensions
             and the lower edge of the scales are read from the same photograph every 10 m
   pattern   about 27 triangles between the halls and the mouth, that is one every 2.6 m; rows 2.3 m high; white panels stand on their base, glass ones on their point
   halls     12 large segment-headed windows on each floor in four groups, with slits between the three of a group (photographs 04, 02)
+  quay      stone wall below the promenade, photographs 01 and 04; its foot follows the terrain
 Guessed: the landward side (made like the river side), the doors in the glass walls, the inside (dark glass with light at night). The terrain has a hump of up to 7 m under the building
 that comes from the measurement; pads= takes it away.
 
@@ -34,6 +35,9 @@ X0, X1 = -74.8, 9.3                            # ends of the halls
 HY0, HY1 = 7.0, 24.0                           # walls of a hall
 MID = (HY0 + HY1) / 2
 COLS, ROWS = 56, 22
+E, N, FRONT, ZERO = g.ground_of("balna")
+ZERO -= 0.2                                    # 103.7: the terrace meets the street behind
+GROUND = Ground(E, N, FRONT, ZERO)
 CLEAR = 0.055                                  # numbers of windows below this one have no curtain (applyWindow in web/src/world/models.js)
 
 BACK_LINE = np.array([(-76.8, 14.6), (-70, 14.0), (-50, 13.9), (-25, 14.6), (-12, 16.3), (0, 18.2), (10, 19.6), (20, 20.7), (30, 21.1), (45, 21.0), (55, 20.5), (62, 19.6), (68, 18.0), (72, 16.4), (75, 14.0)])
@@ -46,11 +50,13 @@ def materials(k):
     k.material("panel", "#c2c7ca", rough=0.35, metal=0.15, vary=0.05)
     k.material("skin", "#a9b2b8", rough=0.3, metal=0.1, pattern="diamond", size=(2.7, 4.6), color2="#4b5b66", color3="#b4bbbf", vary=0.03)
     k.material("glass", "#2a363d", rough=0.06, kind="window", color2="#8c979c", lit=1.0)
-    k.material("netglass", "#2c3a38", rough=0.06, kind="window", color2="#3a4442", lit=1.0)
+    k.material("netglass", "#48605a", rough=0.06, kind="window", color2="#3a4442", lit=1.0)
     k.material("net", "#38413f", rough=0.5, metal=0.3, vary=0.04)
     k.material("rim", "#b7bcbe", rough=0.4, metal=0.2, vary=0.04)
     k.material("brick", "#8b5544", pattern="brick", size=(0.27, 0.08), color2="#b09a83", vary=0.12, line=0.011)
     k.material("stripe", "#95634d", pattern="bands", size=(0.32, 0.26), color2="#c6ae82", vary=0.08)
+    k.material("band", "#8b5544", pattern="bands", size=(0.66, 0.17), color2="#a88a6e", vary=0.10)
+    k.material("quay", "#a0977f", rough=0.92, pattern="ashlar", size=(1.5, 0.5), color2="#7d7564", vary=0.17, line=0.02)
     k.material("cream", "#d3cab0", rough=0.9, pattern="rustic", size=(0.7, 0.36), color2="#a79a7c", vary=0.07, line=0.012)
     k.material("trim", "#d3cab0", rough=0.9, vary=0.10)
     k.material("slate", "#3b3e42", rough=0.6, pattern="scales", size=(0.30, 0.22), vary=0.10)
@@ -337,12 +343,12 @@ def gable_end(k):
     w = HY1 - HY0
     ops = [big_window(0, FL, 2.4, 3.4)] + [segmental(s * 3.9, FL + 0.35, 1.25, 2.9, 0.25, n=3) for s in (-1, 1)] + [segmental(x, FL + 4.75, 1.2, 2.0, 0.22, n=3) for x in (-3.9, 0, 3.9)]
     shape = Polygon([(-w / 2, -1.5), (w / 2, -1.5), (w / 2, EV), (0, RG), (-w / 2, EV)])
-    layered(k, [(shape.intersection(sbox(-20, -2, 20, FL + 0.35)), "trim"), (shape.intersection(sbox(-20, FL + 0.35, 20, EV - 0.9)), "stripe"), (shape.intersection(sbox(-20, EV - 0.9, 20, 20)), "brick")],
+    layered(k, [(shape.intersection(sbox(-20, -2, 20, FL + 0.35)), "trim"), (shape.intersection(sbox(-20, FL + 0.35, 20, EV - 0.9)), "band"), (shape.intersection(sbox(-20, EV - 0.9, 20, 20)), "brick")],
             [(o[0], "door" if i == 0 else "window") for i, o in enumerate(ops)], depth=0.35, glass="window", reveal="trim")
     for o in ops:
         frame(k, o, 0.4)
     if k.lod == 0:
-        with k.use("stripe"):                                          # sunk panels of the gable
+        with k.use("band"):                                            # sunk panels of the gable
             for s in (-1, 1):
                 relief(k, Polygon([(s * 2.0, EV - 0.2), (s * 6.3, EV - 0.2), (s * 2.0, EV + 2.5)]), 0.05)
             relief(k, Polygon([(-1.6, EV - 0.2), (1.6, EV - 0.2), (1.6, EV + 2.8), (0, EV + 3.7), (-1.6, EV + 2.8)]), 0.05)
@@ -378,7 +384,7 @@ def hall(k, sign):
             gable_end(k)
         with k.at(X0, -MID, 0, yaw=-90):
             gable_end(k)
-        with k.use("stripe"):                                          # inner side towards the glass body
+        with k.use("band"):                                            # inner side towards the glass body
             quad(k, (X1, -HY0, -1.5), (X0, -HY0, -1.5), (X0, -HY0, EV), (X1, -HY0, EV))
         o, e, tz = 1.1, 1.15, 0.22
         m = (RG - EV) / (w / 2)
@@ -421,8 +427,27 @@ def terrace(k):
                 k.box(1.3, 1.3, 0.06, 0, 0, 0.93)
 
 
+def quay(k):
+    """Stone wall between the promenade and the bank (photographs 01 and 04): the terrain falls here by 6 m within 4 m, which would be a bare slope. The promenade is led out to its edge."""
+    y0, y1, z1, low = -30.0, -34.6, 0.12, -7.6
+    x = np.arange(-84.0, 91.0, 25.0 if k.lod else 5.0)
+    z = GROUND(x, np.full(len(x), y0)) - 0.02
+    for a, b, za, zb in zip(x[:-1], x[1:], z[:-1], z[1:]):
+        with k.use("concrete"):
+            quad(k, (a, y1, z1), (b, y1, z1), (b, y0, zb), (a, y0, za))
+        with k.use("quay"):
+            quad(k, (a, y1, low), (b, y1, low), (b, y1, z1 - 0.4), (a, y1, z1 - 0.4), uv=[(a, low), (b, low), (b, z1 - 0.4), (a, z1 - 0.4)])
+    with k.use("trim"):                                                # coping
+        g.box6(k, x[0], x[-1], y1 - 0.12, y1 + 0.5, z1 - 0.4, z1 + 0.04, bottom=True)
+    with k.use("quay"):
+        for q, za in ((x[0], z[0]), (x[-1], z[-1])):
+            f = [(q, y0, low), (q, y1, low), (q, y1, z1), (q, y0, za)]
+            quad(k, *(f if q < 0 else f[::-1]))
+
+
 def build(k):
     materials(k)
+    quay(k)
     hall(k, -1); hall(k, 1)
     scales(k)
     for s in (-1, 1):
@@ -441,14 +466,12 @@ def build(k):
 
 
 def main():
-    e, n, front, ground = g.ground_of("balna")
     level = [(-79, -25.6), (12, -25.6), (76, -23.0), (86, -21.0), (86, 25.0), (12, 27.5), (-79, 27.5)]
-    ground -= 0.2                                                       # 103.7: the terrace meets the street behind
-    G = Ground(e, n, front, ground)
+    G = GROUND
     beside = [(86.2, -21.0), (125, -21.0), (125, 27.0), (86.2, 27.0)]   # square before the round mouth; the hump of the terrain reaches into it
     z = G.level([(x, 34.0) for x in range(85, 126, 5)])
     pads = [(level, FL - 0.03), (beside, z)] + G.apron([(12, 27.5), (-79, 27.5), (-79, -25.6)], FL - 0.03, 9) + G.apron([(125, -21.0), (125, 27.0)], z, 12)
-    g.export("balna", build, e=e, n=n, front=front, ground=ground, replaces=["w1214545019"], solid_level=0, pads=pads, info={"name": "Balna", "year": 2013, "architect": "Kas Oosterhuis"})
+    g.export("balna", build, e=E, n=N, front=FRONT, ground=ZERO, replaces=["w1214545019"], solid_level=0, pads=pads, info={"name": "Balna", "year": 2013, "architect": "Kas Oosterhuis"})
 
 
 if __name__ == "__main__":

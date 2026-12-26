@@ -131,6 +131,17 @@ def window(k, x, z, w, h, hood=True):
                 k.box(w + 0.5, 0.22, 0.12, x, -0.1, z + h + 0.24, bottom=True)
 
 
+def slab(k, q, t=0.1):
+    """Slope of a roof with its edges and a white underside. q: corners counter-clockwise from above."""
+    k.face(q)
+    low = [(a, b, c - t) for a, b, c in q]
+    with k.use("white"):
+        k.face(low[::-1])
+        for i in range(len(q)):
+            j = (i + 1) % len(q)
+            k.face([low[i], low[j], q[j], q[i]])
+
+
 def house(k):
     """Two storeys along the street with a gable to the north, balcony in the middle under a small pointed gable."""
     x0, x1, y0, y1 = HOUSE
@@ -174,20 +185,14 @@ def house(k):
             with k.use("tiles"):
                 for s in (-1, 1):
                     q = [(0, -0.7, 10.95), (0, 3.4, 10.95), (s * 4.95, 0.3, 8.35), (s * 4.95, -0.7, 8.35)]
-                    k.face(q if s < 0 else q[::-1])
-                    with k.use("white"):
-                        q = [(a, b, c - 0.1) for a, b, c in q]
-                        k.face(q[::-1] if s < 0 else q)
+                    slab(k, q if s < 0 else q[::-1])
         # roof with its ridge along the street
         t = (ridge - eaves) / (D / 2)
         with k.use("tiles"):
             for y, s in ((-0.5, 1), (D + 0.5, -1)):
                 z = eaves - 0.5 * t + 0.35
                 q = [(-0.02, y, z), (L + 0.22, y, z), (L + 0.22, D / 2, ridge + 0.1), (-0.02, D / 2, ridge + 0.1)]
-                k.face(q if s > 0 else q[::-1])
-                with k.use("white"):                                  # its underside
-                    q = [(a, b, c - 0.1) for a, b, c in q]
-                    k.face(q[::-1] if s > 0 else q)
+                slab(k, q if s > 0 else q[::-1])
         for x, a, b in ((L, 0, D), (0, D, 0)):
             with k.along((x, a), (x, b)) as W:
                 hollow = [rect(q, 4.75, 1.1, 2.0) for q in (3.0, 8.6)] + [rect(W / 2 + d, 9.6, 0.6, 0.9) for d in (-1.2, 1.2)] if x else []

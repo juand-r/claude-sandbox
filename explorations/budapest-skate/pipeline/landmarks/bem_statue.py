@@ -95,7 +95,7 @@ def pedestal(k):
                     k.blobs(men, res=0.045, tris=2200)
     with k.use("letters"):
         front = lambda z: -(1.33 + (1.2 - 1.33) * (z - 2.95) / 3.5) - 0.012
-        sign(k, "BEM APÓ", 0.26, 0.03, 0, 6.65, -1.01)
+        sign(k, "BEM APÓ", 0.23, 0.03, 0, 6.66, -1.01)
         if k.lod == 0:
             for text, h, z in (("PISKI", 0.22, 5.3), ("CSATA 1849", 0.07, 5.12), ("A HIDAT VISSZAFOGLALOM", 0.095, 4.8), ("VAGY ELESEM", 0.095, 4.62), ("ELŐRE MAGYAR!", 0.095, 4.3), ("HA NINCS HÍD NINCS HAZA", 0.095, 4.12)):
                 sign(k, text, h, 0.012, 0, z, front(z))

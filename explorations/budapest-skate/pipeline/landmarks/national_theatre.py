@@ -40,8 +40,8 @@ HULL_TOP = [0.75, 0.75, 0.8, 0.85, 0.95, 1.25, 1.7, 2.05, 2.7, 3.5, 2.6, 2.1, 1.
 
 
 def materials(k):
-    k.material("stone", "#b9b3a5", rough=0.85, pattern="ashlar", size=(1.5, 0.75), color2="#99937f", vary=0.07, line=0.012)
-    k.material("trim", "#c0baac", rough=0.8, vary=0.06)
+    k.material("stone", "#c4c0b5", rough=0.85, pattern="ashlar", size=(1.5, 0.75), color2="#a49f90", vary=0.07, line=0.012)
+    k.material("trim", "#cac6bb", rough=0.8, vary=0.06)
     k.material("glass", "#234a4c", rough=0.06, kind="window", pattern="panes", size=(1.55, 2.4), color2="#74806f", line=0.06, vary=0.05, lit=0.95)
     k.material("window", "#25403f", rough=0.08, kind="window", pattern="panes", size=(0.62, 1.7), color2="#8a8068", line=0.07, vary=0.05, lit=0.6)
     k.material("bronze", "#3f3527", rough=0.5, metal=0.5, vary=0.05)

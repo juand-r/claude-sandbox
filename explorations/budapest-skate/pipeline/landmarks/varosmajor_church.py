@@ -31,7 +31,7 @@ PAD = 0.55                                                             # the gro
 
 def materials(k):
     m = k.material
-    m("stone", "#b9ac95", 0.88, pattern="ashlar", size=(1.9, 0.62), color2="#a39782", color3="#c4b9a4", vary=0.1, line=0.008)
+    m("stone", "#b6ab98", 0.88, pattern="ashlar", size=(1.9, 0.62), color2="#a39782", color3="#c4b9a4", vary=0.1, line=0.008)
     m("plaster", "#a39677", 0.92, vary=0.15)
     m("tower", "#a4a29a", 0.92, vary=0.2)
     m("concrete", "#8d8b84", 0.95, vary=0.25)
@@ -45,7 +45,7 @@ def materials(k):
     m("iron", "#2c2e2e", 0.5, 0.5)
     m("rubble", "#8f816c", 0.95, pattern="rustic", size=(0.6, 0.35), color2="#655a4b", color3="#a39781", vary=0.35, line=0.03)
     m("render", "#b5ab98", 0.95, vary=0.2)
-    m("tiles", "#a4583e", 0.85, pattern="scales", size=(0.2, 0.17), color2="#7d412f", vary=0.25, line=0.02)
+    m("tiles", "#8f5340", 0.85, pattern="scales", size=(0.2, 0.17), color2="#7d412f", vary=0.25, line=0.02)
     m("wood", "#4b3526", 0.8, pattern="planks", size=(0.16, 2.0), color2="#33231a", vary=0.15, line=0.015)
     m("lamp", "#ffe0a8", 0.4, kind="light", lit=0.9)
 

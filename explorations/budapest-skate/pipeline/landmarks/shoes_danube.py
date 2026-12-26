@@ -49,7 +49,7 @@ def materials(k):
     m("edge", "#cfc2ad", 0.92, vary=0.14)
     m("joint", "#8a8072", 0.95)
     m("quay", "#a39b8c", 0.93, pattern="ashlar", size=(1.4, 0.6), color2="#6f695e", vary=0.2, line=0.03)
-    m("setts", "#a8a197", 0.9, pattern="paving", size=(0.42, 0.27), color2="#6d675f", vary=0.2, line=0.025)
+    m("setts", "#8f877b", 0.92, pattern="ashlar", size=(0.42, 0.27), color2="#5a544c", vary=0.26, line=0.025)
     m("bench", "#b5ab9a", 0.9, pattern="ashlar", size=(2.0, 0.5), color2="#8b8374", vary=0.12, line=0.012)
     m("red", "#a8241f", 0.35)
     m("wax", "#e8dfc8", 0.6)

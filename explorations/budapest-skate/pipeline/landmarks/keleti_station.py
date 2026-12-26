@@ -28,6 +28,7 @@ from kit import kit as kit_module
 from kit.kit import preview
 from landmarks import shared_group8 as s8
 from landmarks import shared_group12 as g12
+from landmarks.shared_g11 import brighten_indoors
 
 s8.CLEAR.add("panes")
 
@@ -985,5 +986,6 @@ if __name__ == "__main__":
         preview(build, sys.argv[2])
     else:
         kit_module.REFINE[0] = (7.0, 60.0, 0.35, 1)                 # fewer triangles split for the light than in the other models of the group: this one is the largest
+        brighten_indoors(Polygon(CUT).buffer(-0.1), 0.12)
         s8.export("keleti_station", build, smallest=0.7, e=E, n=N, front=FRONT, ground=g12.ground("keleti_station"), replaces=["r9906133"], cut=[CUT], rays=(56, 32, 24),
                   info={"name": "Keleti pályaudvar", "name_en": "Keleti railway station", "year": 1884, "architect": "Gyula Rochlitz, János Feketeházy"})

@@ -33,11 +33,11 @@ STACK, STACK_H = (137.5, 39.2), 76.0
 def materials(k):
     m = k.material
     m("plaster", "#8f8577", 0.95, pattern="none", vary=0.45)
-    m("brick", "#7a4634", 0.9, pattern="brick", size=(0.42, 0.21), color2="#54362b", color3="#8d5a42", vary=0.35, line=0.016)
+    m("brick", "#75503f", 0.9, pattern="brick", size=(0.42, 0.21), color2="#533c32", color3="#86604c", vary=0.35, line=0.016)
     m("oldbrick", "#7d6f5e", 0.92, pattern="brick", size=(0.27, 0.08), color2="#5d5348", color3="#8c7a66", vary=0.35, line=0.012)
-    m("yellow", "#b6904c", 0.92, vary=0.3)
-    m("yellow2", "#a37a37", 0.92, vary=0.35)
-    m("orange", "#9a4b30", 0.88, pattern="brick", size=(0.27, 0.08), color2="#6f3a29", vary=0.2, line=0.01)
+    m("yellow", "#b1955c", 0.92, vary=0.3)
+    m("yellow2", "#9e8049", 0.92, vary=0.35)
+    m("orange", "#92553d", 0.88, pattern="brick", size=(0.27, 0.08), color2="#6b4233", vary=0.2, line=0.01)
     m("foot", "#8d7468", 0.95, pattern="ashlar", size=(1.5, 0.75), color2="#6a5850", vary=0.3, line=0.012)
     m("glass", "#38444a", 0.2, pattern="panes", size=(0.5, 0.62), color2="#4b3f35", line=0.05, vary=0.35, kind="window", lit=0.05)
     m("glassy", "#46555b", 0.18, pattern="panes", size=(0.42, 0.42), color2="#7a7f72", line=0.05, vary=0.3, kind="window", lit=0.15)

@@ -42,7 +42,7 @@ def materials(k):
     k.material("concrete", "#aeaba3", rough=0.9, pattern="ashlar", size=(3.4, 2.6), color2="#8d8a82", vary=0.07, line=0.012)
     k.material("panel", "#c3c4bf", rough=0.7, vary=0.05)
     k.material("holes", "#2f8a4a", rough=0.95, kind="light", lit=0.6, pattern="bands", size=(0.01, 400.0), color2="#2c2d2b", vary=0.1)      # dark by day (second colour), green at night (first colour)
-    k.material("eaves", "#c8281e", rough=0.6, kind="light", lit=0.5, pattern="bands", size=(0.01, 400.0), color2="#7c7f7d", vary=0.05)    # underside of the roof's edge: grey by day, red at night (photographs 10, 11)
+    k.material("eaves", "#c8281e", rough=0.6, kind="light", lit=0.35, pattern="bands", size=(0.01, 400.0), color2="#7c7f7d", vary=0.05)    # underside of the roof's edge: grey by day, red at night (photographs 10, 11)
     k.material("grid", "#bdbab0", rough=0.85, pattern="lattice", size=(0.92, 0.92), line=0.36)
     k.material("white", "#d9dbd8", rough=0.45, vary=0.03)
     k.material("rim", "#8f928f", rough=0.5, metal=0.3, pattern="ashlar", size=(2.95, 2.4), color2="#6b6d6b", vary=0.05, line=0.03)

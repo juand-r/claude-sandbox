@@ -15,7 +15,7 @@ from kit.kit import export
 
 A = np.array([35.5, -41.9 + 10.4, S.ROAD])                         # inner ends of the two mouths
 B = np.array([36.1, 308.1 - 6.9, S.WEST])
-WIDTH, HIGH, FOOT, KERB = 9.5, 7.83, 1.45, 0.2
+(WIDTH, HIGH), FOOT, KERB = S.TUBE, 1.45, 0.2
 RING = 12.0                                                        # metres between ribs and lamps
 
 

@@ -291,6 +291,11 @@ def hall_roof(k):
                 m = (j + 1) % 4
                 ax = 0 if j % 2 == 0 else 1
                 quad(k, [*a[j], lev[i][1]], [*a[m], lev[i][1]], [*b[m], lev[i + 1][1]], [*b[j], lev[i + 1][1]], uv=[[a[j][ax], arc[i]], [a[m][ax], arc[i]], [b[m][ax], arc[i + 1]], [b[j][ax], arc[i + 1]]])
+    foot, rim, zg = box(0), [(-X, YF), (X, YF), (X, YB), (-X, YB)], CORNICE + 0.02
+    with k.use("lead"):                                               # gutter behind the balustrade; without it one looks into the hall from the terrace above
+        for j in range(4):
+            m = (j + 1) % 4
+            k.face([[*rim[j], zg], [*rim[m], zg], [*foot[m], zg], [*foot[j], zg]]); k.face([[*foot[j], zg], [*foot[m], zg], [*foot[m], z0 + 0.01], [*foot[j], z0 + 0.01]])
     top = box(lev[-1][0])
     zt = lev[-1][1]
     with k.use("lead"):

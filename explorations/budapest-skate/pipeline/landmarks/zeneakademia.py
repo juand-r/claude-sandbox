@@ -15,6 +15,9 @@ from shapely.geometry import Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_g7 as s  # noqa: E402
+import shared_g9 as S  # noqa: E402
+import shared_hidden  # noqa: E402
+from shared_figures import sitter  # noqa: E402
 from kit import rect  # noqa: E402
 
 E, N, FRONT, GROUND = 1837.88, 599.23, 229.7, 104.0
@@ -37,7 +40,8 @@ def materials(k):
     k.material("bronze", "#38473f", rough=0.55, metal=0.45, vary=0.16)
     k.material("plaque", "#3b3533", rough=0.35, vary=0.08)
     k.material("gold", "#bd9a52", rough=0.4, metal=0.7)
-    k.material("canopy", "#c3d0cf", rough=0.15, kind="glass")
+    k.material("canopy", "#bcc8c6", rough=0.2, vary=0.05)                  # milky wired glass
+    k.material("crest", "#8d9ba0", rough=0.55, metal=0.25, pattern="scales", size=(0.32, 0.36), vary=0.08)
     k.material("iron", "#3b4543", rough=0.55, metal=0.4)
     k.material("roof", "#6c7578", rough=0.6, metal=0.25, pattern="seams", size=(0.6, 2.4), vary=0.08)
     k.material("plaster", "#b9b09e", vary=0.07)
@@ -292,9 +296,7 @@ def middle(k):
                 s.relief(k, s.box(x0, 4.25, x1, 5.85), 0.1)
                 s.ledge(k, x0, x1, 5.95, 0.3, 0.3)
                 if k.lod == 0:
-                    for i in range(7):                                    # small figures of the relief
-                        x = x0 + 0.3 + (x1 - x0 - 0.6) * i / 6
-                        k.blobs([(x, -0.12, 4.75, 0.17, 0.1, 0.34), (x + 0.03, -0.14, 5.3, 0.1, 0.1, 0.12), (x + 0.14, -0.12, 4.95, 0.16, 0.08, 0.09)], 0.1, tris=60)
+                    relief_people(k, x0 + 0.2, x1 - 0.2, 4.36, 1.3, 9)
         if k.lod == 0:
             with k.use("bronze"), k.nocollide():
                 for q in (-1, 1):
@@ -318,8 +320,9 @@ def middle(k):
             s.ledge(k, 0, W, 10.0, 0.45, 0.4)
             s.ledge(k, c - 5.1, c + 5.1, 10.15, 0.75, 1.65); s.ledge(k, c - 4.6, c + 4.6, 9.55, 0.6, 1.2)
             for q in (-1, 1):
-                k.lathe([(0.0, 6.9), (0.48, 6.9), (0.48, 7.1), (0.4, 7.2), (0.38, 9.1), (0.52, 9.35), (0.52, 9.6)], 12 if k.lod == 0 else 7, c + q * 1.45, -0.55)
+                k.lathe([(0.48, 7.42), (0.48, 7.55), (0.4, 7.62), (0.38, 9.1), (0.52, 9.35), (0.52, 9.6)], 12 if k.lod == 0 else 7, c + q * 1.45, -0.55)
                 k.box(1.75, 1.1, 1.0, c + q * 4.05, -0.5, 6.0, bottom=True)
+            k.box(6.4, 1.1, 0.2, c, -0.55, 7.22, bottom=True)             # floor of the loggia, over the canopy
             # portrait aedicules of the side bays
             if k.lod == 0:
                 for q in (-1, 1):
@@ -332,9 +335,14 @@ def middle(k):
             k.box(1.7, 1.1, 0.35, c, -0.8, 11.85)
         if k.lod == 0:
             with k.use("bronze"), k.nocollide():
-                k.statue(2.75, "seated", c, -0.75, 11.9, tris=2000)
-                k.box(1.5, 0.9, 0.9, c, -0.45, 12.2)
-                k.blobs([("cap", c - 0.35, -0.75, 13.2, c - 0.5, -1.1, 12.25, 0.3, 0.32), ("cap", c + 0.35, -0.75, 13.2, c + 0.5, -1.1, 12.25, 0.3, 0.32), (c, -0.6, 13.6, 0.42, 0.3, 0.45)], 0.11, tris=420)
+                with k.at(c, -0.62, 12.2, scale=2.05):                    # Liszt in his armchair (photograph 09)
+                    f = S.Fig()
+                    sitter(f, seat=0.44, robe=False, coat=True, cloak=True, hair=1.0, knees=((-0.20, 0.03), (0.20, 0.0)), feet=((-0.17, -0.60), (0.18, -0.46)), right=((-0.34, -0.10, 0.20), (-0.36, -0.40, 0.18)), left=((0.34, -0.10, 0.20), (0.36, -0.42, 0.16)), nod=6, wide=1.1)
+                    f.draw(k, tris=1500)
+                    k.box(0.98, 0.62, 0.42, 0, 0.12, 0)
+                    for e in (-0.44, 0.44):
+                        k.box(0.13, 0.66, 0.68, e, -0.05, 0)
+                    k.box(0.98, 0.12, 1.02, 0, 0.36, 0)
                 for q in (-1, 1):
                     for z in (12.2, 13.0, 13.8, 14.6):
                         k.box(0.2, 0.14, 0.55, c + q * 1.42, -0.48, z); k.box(0.17, 0.12, 0.45, c + q * 9.75 - 1.02, -0.4, z - 0.4); k.box(0.17, 0.12, 0.45, c + q * 9.75 + 1.02, -0.4, z - 0.4)
@@ -349,13 +357,14 @@ def middle(k):
                     s.plane(k, shapely.affinity.translate(shp, c, 11.1), -1.61)
             with k.use("figure"), k.nocollide():                          # pairs of giants beside the loggia
                 for q in (-1, 1):
-                    for e, yaw in ((-0.42, 18), (0.42, -18)):
-                        k.statue(2.55, "robe" if e * q < 0 else "standing", c + q * 4.05 + e, -0.62, 7.0, yaw=yaw, tris=560)
+                    for e in (-0.42, 0.42):
+                        with k.at(c + q * 4.05 + e, -0.62, 7.0, yaw=-40 * e, scale=1.36):
+                            giant(k, e * q < 0, 1 if e > 0 else -1)
         else:
             with k.use("bronze"):
                 k.lathe([(0.8, 11.9), (0.7, 13.2), (0.25, 14.4), (0, 14.8)], 6, c, -0.8)
         # entablature, breaking forward over the columns
-        path = [(0, 1.75), (0, -1.5), (c - 7.1, -1.5), (c - 7.1, -0.6), (c - 4.75, -0.6), (c - 4.75, -1.5), (c - 2.9, -1.5), (c - 2.9, -0.6)]
+        path = [(0, 1.75), (0, -1.5), (c - 7.1, -1.5), (c - 7.1, -0.6), (c - 4.75, -0.6), (c - 4.75, -1.5), (c - 3.4, -1.5), (c - 3.4, -0.6)]
         path = path + [(2 * c - x, y) for x, y in path[::-1]]
         path[-1], path[-2] = (W, 1.75), (W, -1.5)
         with k.use("trim"):
@@ -366,7 +375,40 @@ def middle(k):
             k.flat(low, 19.8, up=False)
             k.flat(low, CORN)
         attic(k, c, W)
+        crest(k, c, W)
         canopy(k, c)
+
+
+def giant(k, robe, side):
+    """One of the four figures that carry the balcony, 1.8 m high before scaling: an arm over the head, the other on the hip. robe: long skirt, otherwise a cloth round the hips."""
+    f = S.Fig()
+    f.group(0.05, crease=0.012)
+    S.leg(f, (-0.10, 0.0, 0.95), (-0.12, -0.05 - 0.10 * (side > 0), 0.52), (-0.13, -0.02, 0.09), boot=False); S.leg(f, (0.10, 0.0, 0.95), (0.12, -0.05 - 0.10 * (side < 0), 0.52), (0.13, -0.02, 0.09), boot=False)
+    S.torso(f, 0.95, lean=6, muscles=not robe, group=False)
+    S.arm(f, (side * 0.20, -0.04, 1.41), (side * 0.36, -0.10, 1.66), (side * 0.12, -0.08, 1.92))
+    S.arm(f, (-side * 0.20, -0.04, 1.41), (-side * 0.40, -0.06, 1.20), (-side * 0.20, -0.16, 1.04))
+    S.head(f, 0, -0.12, 1.66, nod=22, beard=0.0 if robe else 0.6, hair=0.6)
+    f.group(0.03, crease=0.012)
+    f.cloth((0, -0.01, 1.05), (0, -0.02, 0.02 if robe else 0.62), 0.155, 0.23 if robe else 0.20, n=9, amp=0.14)
+    f.draw(k, tris=620)
+
+
+def relief_people(k, x0, x1, z, h, n):
+    """Row of n flat people in relief between x0 and x1: dancing and making music, as cut-out shapes 7 cm thick on the wall plane (photograph 08). h: height of a grown person."""
+    rng = np.random.default_rng(4)
+    line = lambda w, *p: shapely.LineString(p).buffer(w / 2, quad_segs=1)
+    for i in range(n):
+        u = 0.86 if i % 3 == 1 else 1.0                                   # every third one a child
+        x, m = x0 + (x1 - x0) * (i + 0.5) / n, 1 if i % 2 else -1
+        a, b = rng.uniform(0.05, 0.17, 2)
+        up = rng.choice([0.62, 0.8, 0.98])
+        body = [shapely.Point(0.02, 0.93).buffer(0.068, quad_segs=2), line(0.17, (0, 0.56), (0.01, 0.78)), line(0.1, (0, 0.5), (-a, 0.27), (-a - 0.05, 0.03)), line(0.1, (0, 0.5), (b, 0.28), (b * 0.6, 0.03)),
+                line(0.06, (0.05, 0.78), (0.17, 0.72), (0.23, up)), line(0.06, (-0.04, 0.78), (-0.15, 0.62), (-0.08 if i % 4 else -0.24, 0.6))]
+        if i % 2:                                                         # skirt
+            body.append(Polygon([(-0.09, 0.58), (0.09, 0.58), (0.19, 0.12), (-0.17, 0.12)]))
+        g = shapely.unary_union(body).simplify(0.012)
+        g = g if g.geom_type == "Polygon" else max(g.geoms, key=lambda q: q.area)
+        s.relief(k, shapely.affinity.translate(shapely.affinity.scale(Polygon(g.exterior), m * h * u, h * u, origin=(0, 0)), x, z), 0.07, y=-0.1)
 
 
 def canopy(k, c):
@@ -400,6 +442,19 @@ def canopy(k, c):
         k.lamp(c + q * 4.3, -1.7, 4.4, 12)
 
 
+def crest(k, c, W):
+    """Glazed crest of the roof beside the gable, 2.5 m high with a scalloped edge (photograph 01)."""
+    for a, b in ((c - 8.2, c - 4.3), (c + 4.3, c + 8.2)):
+        m = 7 if k.lod == 0 else 1
+        top = []
+        for i in range(m, 0, -1):
+            x1, x0 = a + (b - a) * i / m, a + (b - a) * (i - 1) / m
+            top += [(x1, 2.15), ((x0 + x1) / 2, 2.55), (x0, 2.15)] if k.lod == 0 else [(x1, 2.35), (x0, 2.35)]
+        with k.use("crest"):
+            s.relief(k, shapely.affinity.translate(Polygon([(a, 0), (b, 0), *top]).buffer(0), 0, CORN), 0.1, y=0.9)
+            s.plane(k, s.box(a, CORN, b, CORN + 2.15), 0.95, back=True)
+
+
 def attic(k, c, W):
     """Name plaque under a flat gable, two bronze figures with rings, lyres at the ends (photographs 01, 02, 07)."""
     z = CORN
@@ -428,7 +483,7 @@ def attic(k, c, W):
         s.plane(k, s.box(c - 2.25, z - 1.35, c + 2.25, z + 0.5).union(s.headed(c, z + 0.4, 3.3, 0.1, 0.45, 6)), -1.87)
     if k.lod == 0:
         with k.use("gold"), k.nocollide():
-            for text, h, dz in (("ORSZÁGOS", 0.27, 0.32), ("MAGYAR KIRÁLYI", 0.29, -0.25), ("ZENEAKADÉMIA", 0.42, -1.05)):
+            for text, h, dz in (("ORSZÁGOS", 0.27, 0.32), ("MAGYAR KIRÁLYI", 0.29, -0.25), ("ZENEAKADÉMIA", 0.335, -1.0)):
                 for shp in s.g8.letters(text, h):
                     s.plane(k, shapely.affinity.translate(shp, c, z + dz), -1.9)
         with k.use("bronze"), k.nocollide():
@@ -522,5 +577,5 @@ def side_mirrored(k, L):
 
 
 if __name__ == "__main__":
-    s.export("zeneakademia", build, rays=(48, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["r156392"],
+    s.export("zeneakademia", shared_hidden.seen_only(build), rays=(48, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["r156392"],
              info={"name": "Zeneakadémia", "name_en": "Liszt Academy of Music", "year": 1907, "architect": "Korb Flóris, Giergl Kálmán"})

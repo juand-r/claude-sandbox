@@ -35,7 +35,7 @@ def materials(k):
     k.material("cream", "#e2d7bd", rough=0.88, vary=0.07)
     k.material("creamlight", "#ece5d3", rough=0.85, vary=0.06)
     k.material("bands", "#dfd3b8", rough=0.88, pattern="bands", size=(0.6, 0.6), line=0.035, color2="#b9ab8c", vary=0.06)
-    k.material("redtile", "#a5492f", rough=0.85, pattern="tiles", size=(0.2, 0.32), line=0.02, color2="#6e2f1f", vary=0.18)
+    k.material("redtile", "#98503b", rough=0.85, pattern="tiles", size=(0.2, 0.32), line=0.02, color2="#683527", vary=0.2)
     k.material("stack", "#a8634a", rough=0.9, pattern="brick", size=(0.27, 0.078), line=0.012, color2="#8a4e3a", vary=0.18)
     k.material("plinth", "#c8b3a2", rough=0.85, pattern="ashlar", size=(1.2, 0.6), line=0.01, color2="#9d8b7c", vary=0.1)
     k.material("sandstone", "#a89476", rough=0.88, vary=0.2)
@@ -300,6 +300,8 @@ def wing_roofs(k):
         if k.lod < 2:
             for p, q in (((-30.6, -14.0, z + h), (32.0, -14.0, z + h)), ((-46.0, 16.4, z + h), (36.0, 16.4, z + h)), ((-30.6, -17.0, z + h), (-30.6, 16.4, z + h))):
                 k.beam(p, q, 0.32, 0.2)
+    with k.use("creamlight"):                                         # open end of the river wing above the lower block
+        k.face([(36.0, 10.0, z), (36.0, 23.45, z), (36.0, 16.4, z + 6.35)])
     if k.lod == 2:
         return
     with k.use("stack"):

@@ -41,8 +41,8 @@ def materials(k):
     m("ceramic", "#c9c6b2", 0.3, vary=0.08)
     m("gold", "#b98d3b", 0.3, vary=0.14)
     m("vine", "#45605c", 0.35, vary=0.2)
-    m("roof", "#365a4c", 0.24, pattern="scales", size=(0.24, 0.2), color2="#223f34", color3="#4d7566", vary=0.22, line=0.02)
-    m("yellow", "#c5a04a", 0.25, pattern="scales", size=(0.24, 0.2), color2="#94742f", vary=0.14, line=0.02)
+    m("roof", "#42674d", 0.36, pattern="scales", size=(0.24, 0.2), color2="#2b4935", color3="#5a7f66", vary=0.22, line=0.02)
+    m("yellow", "#b99c55", 0.36, pattern="scales", size=(0.24, 0.2), color2="#8c7238", vary=0.14, line=0.02)
     m("ochre", "#a87334", 0.32, vary=0.2)
     m("glass", "#28323a", 0.1, pattern="panes", size=(0.5, 1.05), color2="#5f7d72", line=0.06, kind="window", lit=0.2)
     m("green", "#2d5c48", 0.45, pattern="planks", size=(0.62, 1.05), color2="#1c3b2e", vary=0.08, line=0.02)
@@ -107,7 +107,7 @@ def little_gable(k, w=1.5, h=2.7):
     if k.lod == 0:
         with k.use("gold"):
             poly_face(k, s.difference(s.buffer(-0.09, join_style="mitre")), -0.342)
-        vines(k, w * 0.86, h * 0.74, 3, 5, y=-0.35, thick=0.045)
+        vines(k, w * 0.86, h * 0.74, 3, 4, y=-0.35, thick=0.05)
         with k.use("carved"), k.nocollide():
             k.lathe([(0.1, 0), (0.17, 0.2), (0.07, 0.35), (0.15, 0.6), (0.05, 0.75), (0, 1.1)], 5, 0, -0.05, h + 0.2, crease=50)
 
@@ -211,7 +211,7 @@ def dormer(k):
         with k.use("carved"), k.nocollide():
             rim(k, o, -0.45, -0.25)
             for s in (-1, 1):
-                coping(k, (s * 1.05, 1.85), (0, 3.4), 0.16, 0.8, y=-0.1, crockets=3, size=0.16)
+                coping(k, (s * 1.05, 1.85), (0, 3.4), 0.16, 0.8, y=-0.1, crockets=2, size=0.18)
                 k.box(0.34, 0.5, 2.3, s * 1.12, -0.25, 0)
                 k.pyramid([(s * 1.12 - 0.2, -0.45), (s * 1.12 + 0.2, -0.45), (s * 1.12 + 0.2, -0.05), (s * 1.12 - 0.2, -0.05)], 1.1, 2.3)
             k.lathe([(0.1, 0), (0.2, 0.25), (0.08, 0.4), (0.16, 0.7), (0, 1.3)], 5, 0, -0.1, 3.45, crease=50)
@@ -284,7 +284,7 @@ def street(k, p0, p1, plan):
                 stamp(k, parts[kind], round(w, 3))
             x += w
         with k.use("pink"):
-            k.box(L, 0.14, 3.2, L / 2, -0.07, -1.5, top=False)
+            k.box(L, 0.14, 3.2, L / 2, -0.07, -1.5, top=k.lod > 0)
             sweep(k, [(0.14, 1.7), (0.0, 1.85)], [(0, 0), (L, 0)])
         with k.use("carved"):
             path = [(0, 0), (L, 0)]
@@ -305,7 +305,7 @@ def zsolnay(k, plane):
     net = lattice(x0, x1, H - 0.35, 1.9, 2.7, 2, 0.74 if k.lod == 0 else 0.68, 0.34 if k.lod == 0 else 0, 3 if k.lod == 0 else 0, c)
     lay(k, plane, net, "yellow", lift, a)
     if k.lod == 0:
-        lay(k, plane, flowers(x0, x1, 0.7, H * 0.44, 1.9, 1.25, 0.2, c), "yellow", lift, a)
+        lay(k, plane, flowers(x0, x1, 0.7, H * 0.44, 2.1, 1.4, 0.21, c), "yellow", lift, a)
 
 
 def pavilion(k, plane):
@@ -730,7 +730,7 @@ def court_wall(k, p0, p1, n, top=EAVE - 0.4):
         ops = []
         for i in range(n):
             x = L * (i + 0.5) / n
-            ops += [arched(x, 4.0, 1.5, 2.7, n=5), arched(x, 8.6, 1.5, 3.3, n=5)] + [arched(x + s * 0.8, 13.6, 1.05, 2.4, n=4) for s in (-1, 1)]
+            ops += [arched(x, 4.0, 1.5, 2.7, n=3), arched(x, 8.6, 1.5, 3.3, n=3)] + [arched(x + s * 0.8, 13.6, 1.05, 2.4, n=3) for s in (-1, 1)]
         with k.use("plaster"):
             panel(k, L, top - 2.6, ops, 0.25, z=2.6)
         with k.use("court"):

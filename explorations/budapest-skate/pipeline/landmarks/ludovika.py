@@ -5,7 +5,7 @@
 Frame: -y = the front to Orczy park (compass 261.9 degrees), z = 0 is the forecourt.
 
 Sources. Outline: OpenStreetMap r2897635 (104.2 x 79.4 m with one court). Heights from photograph 02 (nearly square on, 11.65 pixels a metre from the length of the front):
-string over the ground floor 8.7, eaves of the wings 20.4, ridge 23.6 or a little more (hidden by the slope), entablature of the middle 18.4 to 20.2, tip of the gable 23.1 m; the height
+string over the ground floor 8.7, eaves of the wings 20.4, ridge 25.9 (seen 3.5 m above the eaves from 120 m), entablature of the middle 18.4 to 20.2, tip of the gable 23.1 m; the height
 data give 21.4 m. Axes: eleven on each side of the middle, 3.74 m apart; five in the middle, 3.82 m. Details of the front 03, 04, 06, of the back 05, sentry boxes 09.
 The memorial with the seated Madonna in front (07) stands about 30 m before the front; its place and size are estimated. Guessed: the short sides, the court.
 """
@@ -39,13 +39,13 @@ def materials(k):
     m("stone", "#8e7568", 0.9, pattern="ashlar", size=(1.6, 0.8), color2="#6b5a51", vary=0.3, line=0.012)
     m("glass", "#2d3538", 0.1, pattern="panes", size=(0.75, 0.9), color2="#6d3a28", line=0.08, kind="window", lit=0.3)
     m("cellar", "#2a322f", 0.2, pattern="panes", size=(0.24, 0.24), color2="#34433b", line=0.03, kind="window", lit=0.1)
-    m("roof", "#8a4a38", 0.8, pattern="tiles", size=(0.24, 0.2), color2="#6a372b", vary=0.2, line=0.02)
+    m("roof", "#7b4537", 0.85, pattern="tiles", size=(0.24, 0.2), color2="#5d352b", vary=0.2, line=0.02)
     m("tin", "#5f5753", 0.6, 0.3, vary=0.12)
     m("door", "#23382f", 0.6, pattern="planks", size=(0.5, 1.2), color2="#16241e", line=0.03)
     m("letter", "#1d1e1e", 0.5, 0.3)
     m("iron", "#2a2c2b", 0.5, 0.5)
     m("white", "#cfcbc0", 0.75, vary=0.12)
-    m("travertine", "#b7aa94", 0.85, pattern="ashlar", size=(1.4, 0.7), color2="#94886f", vary=0.2, line=0.012)
+    m("travertine", "#a4967f", 0.85, pattern="ashlar", size=(1.4, 0.7), color2="#94886f", vary=0.2, line=0.012)
     m("paving", "#948f86", 0.85, pattern="paving", size=(0.6, 0.6), color2="#7a756d", vary=0.12, line=0.012)
     m("wreath", "#4f3a26", 1.0, vary=0.4)
 
@@ -299,7 +299,7 @@ def roofs(k):
     P = Polygon([(-W, -D), (W, -D), (W, D), (-W, D)])
     o = 0.93
     A = [(-W - o, -D - o), (W + o, -D - o), (W + o, D + o), (-W - o, D + o)]
-    z0, zr = E + 0.03, 24.3
+    z0, zr, ZT = E + 0.03, 25.9, 26.9                                # photographs 01 and 02: the ridge is seen 3.5 m above the eaves, the cross roof 0.9 m more
     m = 7.5
     R = [(-W + m, -D + m), (W - m, -D + m), (W - m, D - m), (-W + m, D - m)]
     I = [(-W + 2 * m, -D + 2 * m), (W - 2 * m, -D + 2 * m), (W - 2 * m, D - 2 * m), (-W + 2 * m, D - 2 * m)]
@@ -310,12 +310,13 @@ def roofs(k):
             k.face([(*R[i], zr), (*R[j], zr), (*I[j], z0), (*I[i], z0)])
         for s in (-1, 1):                                              # behind the gables
             y0, y1 = s * (D + MF - 0.3), s * (D - 13.5)
-            q = [(-MW - 0.9, y0, 20.3), (MW + 0.9, y0, 20.3), (3.4, s * (D - 8.5), 24.8), (-3.4, s * (D - 8.5), 24.8)]
+            q = [(-MW - 0.9, y0, 20.3), (MW + 0.9, y0, 20.3), (3.4, s * (D - 8.5), ZT), (-3.4, s * (D - 8.5), ZT)]
             k.face(q if s < 0 else q[::-1])
             for t in (-1, 1):
-                q = [(t * (MW + 0.9), y0, 20.3), (t * (MW + 0.9), y1, 20.3), (t * 3.4, y1, 24.8), (t * 3.4, s * (D - 8.5), 24.8)]
+                q = [(t * (MW + 0.9), y0, 20.3), (t * (MW + 0.9), y1, 20.3), (t * 3.4, y1, ZT), (t * 3.4, s * (D - 8.5), ZT)]
                 k.face(q if t * s < 0 else q[::-1])
-            q = [(-MW - 0.9, y1, 20.3), (MW + 0.9, y1, 20.3), (3.4, y1, 24.8), (-3.4, y1, 24.8)]
+            k.flat(B(-3.4, min(s * (D - 8.5), y1), 3.4, max(s * (D - 8.5), y1)), ZT)
+            q = [(-MW - 0.9, y1, 20.3), (MW + 0.9, y1, 20.3), (3.4, y1, ZT), (-3.4, y1, ZT)]
             k.face(q if s > 0 else q[::-1])
     with k.use("tin"):
         k.flat(Polygon(I).difference(COURT), z0)
@@ -327,7 +328,7 @@ def roofs(k):
         with k.use("plaster"):
             for x in (-40, -30, -20, 20, 30, 40):
                 for y in (-D + 9.5, D - 9.5):
-                    k.box(1.6, 0.8, 2.4, x, y, 23.2)
+                    k.box(1.6, 0.8, 2.4, x, y, zr - 1.1)
 
 
 def memorial(k):
@@ -339,11 +340,11 @@ def memorial(k):
         k.box(1.5, 1.3, 0.9, 0, -0.6, 1.05)
     if k.lod < 2:
         with k.use("white"), k.nocollide(), k.at(0, -0.45, 1.95):
-            k.statue(2.9, "seated", tris=2600)
+            k.statue(3.7, "seated", tris=2600)
         if k.lod == 0:
             with k.use("wreath"), k.nocollide():
-                p = [(0.75 * math.cos(q), -1.35, 1.75 + 0.75 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 15)]
-                k.tube(p, 0.22, 6, caps=False)
+                p = [(0.5 * math.cos(q), -1.35, 1.5 + 0.5 * math.sin(q)) for q in np.linspace(0, 2 * math.pi, 15)]
+                k.tube(p, 0.15, 6, caps=False)
 
 
 def build(k):

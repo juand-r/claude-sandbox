@@ -54,6 +54,12 @@ def slot(i):
     return z + 2.1, z + 2.55
 
 
+def pane(k, x0, x1, y, z0, z1):
+    """Glass of one room; its own number decides whether it is lit at night."""
+    w, h = x1 - x0, z1 - z0
+    k.mesh([(x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1)], [[0, 1, 2], [0, 2, 3]], uv=[(0, 0), (w, 0), (w, h), (0, h)], aux=k.rng.random())
+
+
 def slots(k, x0, x1):
     if k.lod == 2:
         return
@@ -72,7 +78,9 @@ def long_side(k, L):
         slots(k, s0, s1)
     if k.lod == 2:
         with k.use("curtain"):
-            quad(k, (e, 0, LOW), (L - e, 0, LOW), (L - e, 0, H), (e, 0, H), uv=[(0, 0), (L - 2 * e, 0), (L - 2 * e, H - LOW), (0, H - LOW)])
+            w, h = (L - 2 * e) / 3, (H - LOW) / 8
+            for i in range(24):                                        # pieces that are lit one by one at night
+                pane(k, e + i % 3 * w, e + (i % 3 + 1) * w, 0, LOW + i // 3 * h, LOW + (i // 3 + 1) * h)
         with k.use("spandrel"):
             for i in range(0, N, 2):                                   # every second floor, twice as high
                 z = LOW + i * FLOOR
@@ -84,10 +92,10 @@ def long_side(k, L):
         with k.use("spandrel"):
             quad(k, (e, y, z), (L - e, y, z), (L - e, y, z + 1.45), (e, y, z + 1.45))
         with k.use("curtain"):
-            w = (L - 2 * e) / 6
-            for j in range(6) if k.lod == 0 else (0,):
-                a, b = (e + j * w, e + (j + 1) * w) if k.lod == 0 else (e, L - e)
-                quad(k, (a, y, z + 1.45), (b, y, z + 1.45), (b, y, z + FLOOR), (a, y, z + FLOOR), uv=[(0, 0), (b - a, 0), (b - a, 1.85), (0, 1.85)])
+            m = 9 if k.lod == 0 else 3
+            w = (L - 2 * e) / m
+            for j in range(m):
+                pane(k, e + j * w, e + (j + 1) * w, y, z + 1.45, z + FLOOR)
     with k.use("white"):
         n = 36 if k.lod == 0 else 18                                    # upright ribs, about 37 counted on photograph 01
         r = 0.08 if k.lod == 0 else 0.13

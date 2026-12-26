@@ -35,7 +35,7 @@ WING = [(-31.9, -9.8), (-13.0, -10.4), (-10.0, -10.8), (-7.2, -12.2), (4.5, -24.
 
 
 def materials(k):
-    k.material("glass", "#5e7488", rough=0.07, kind="window", pattern="panes", size=(1.5, 4.3), color2="#8b98a1", line=0.05, vary=0.05, lit=0.5)
+    k.material("glass", "#5e7488", rough=0.07, kind="window", pattern="panes", size=(1.5, 4.3), color2="#8b98a1", line=0.05, vary=0.05, lit=0.55)
     k.material("band", "#c3c7c8", rough=0.45, metal=0.15, vary=0.04)
     k.material("core", "#bdbdb7", rough=0.55, metal=0.05, pattern="ashlar", size=(3.4, 4.3), color2="#8e908d", vary=0.05, line=0.03)
     k.material("slot", "#566574", rough=0.3, pattern="planks", size=(6.0, 0.43), color2="#69737b", vary=0.04, line=0.05)
@@ -49,6 +49,9 @@ def materials(k):
     k.material("shade", "#2a2e31", rough=0.8, vary=0.04)
     k.material("glow", "#e6eef5", kind="light", lit=0.9)
     k.material("red", "#c02a20", kind="light", lit=1.0)
+
+
+STEPS = (7.0, 14.0, 1000.0)                                              # width of the pieces of glass that are lit one by one, for each level
 
 
 def rounded(pts, cuts, n=3):
@@ -85,7 +88,21 @@ def loft(k, a, za, b, zb, close=False, flip=False):
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.concatenate([a, a[:1]]), axis=0), axis=1))])
     uv = np.stack([np.stack([s[i], za[i]], 1), np.stack([s[i + 1], za[j]], 1), np.stack([s[i + 1], zb[j]], 1), np.stack([s[i], zb[i]], 1)], 1)
     for f, t in zip(q[:, ::-1] if flip else q, uv[:, ::-1] if flip else uv):
-        k.mesh(f, [[0, 1, 2], [0, 2, 3]], uv=t - (0, FLOORS[0]))
+        k.mesh(f, [[0, 1, 2], [0, 2, 3]], uv=t - (0, FLOORS[0]), aux=k.rng.random())
+
+
+def rooms(k, a, za, b, zb, step):
+    """Glass between two lines, cut into pieces of about `step` metres, each with its own number: it decides which of them are lit at night."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    za, zb = np.broadcast_to(za, len(a)), np.broadcast_to(zb, len(a))
+    A, B = [], []
+    for i in range(len(a) - 1):
+        n = max(1, round(np.linalg.norm(a[i + 1] - a[i]) / step))
+        for t in np.arange(n) / n:
+            A.append([*(a[i] + (a[i + 1] - a[i]) * t), za[i] + (za[i + 1] - za[i]) * t]); B.append([*(b[i] + (b[i + 1] - b[i]) * t), zb[i] + (zb[i + 1] - zb[i]) * t])
+    A.append([*a[-1], za[-1]]); B.append([*b[-1], zb[-1]])
+    A, B = np.array(A), np.array(B)
+    loft(k, A[:, :2], A[:, 2], B[:, :2], B[:, 2])
 
 
 def lip(k, inner, outer, z, h=0.55, close=False):
@@ -109,7 +126,7 @@ def tower(k):
         cuts = [a, b] if k.lod or not a < 31 < b + STEP else [a, *[z for z in (23.0, 23.7, 25, 26, 27, 28.5) if a < z < b], b]
         with k.use("glass"):
             for p, q in zip(cuts[:-1], cuts[1:]):
-                loft(k, tower_ring(p, 0, n), p, tower_ring(q, 0, n), q)
+                rooms(k, tower_ring(p, 0, n), p, tower_ring(q, 0, n), q, STEPS[k.lod])
     for z in zs:
         with k.nocollide():
             lip(k, tower_ring(z, -0.05, n), tower_ring(z, 0.42 if abs(z - TERRACE) > 0.1 else 0.7, n), z + 0.28)
@@ -218,7 +235,7 @@ def wing(k):
         loft(k, low, -1.5, low, 3.9)
         for i in range(lev - 1):
             if k.lod < 2:
-                loft(k, R[i], z[i], R[i + 1], z[i + 1])
+                rooms(k, R[i], z[i], R[i + 1], z[i + 1], STEPS[k.lod])
         if k.lod == 2:
             loft(k, R[0], z[0], R[-1], z[-1])
     if k.lod < 2:

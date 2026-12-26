@@ -51,7 +51,7 @@ def materials(k):
     k.material("plaster", "#dcd9d4", rough=0.88, vary=0.07)
     k.material("limestone", "#cfc6b4", rough=0.82, pattern="ashlar", size=(1.2, 0.5), line=0.01, color2="#a69c88", vary=0.13)
     k.material("carved", "#d3cbbc", rough=0.82, vary=0.12)
-    k.material("tiles", "#7a4a3c", rough=0.85, pattern="tiles", size=(0.2, 0.33), line=0.02, color2="#54322a", vary=0.22)
+    k.material("tiles", "#704b41", rough=0.85, pattern="tiles", size=(0.2, 0.33), line=0.02, color2="#4d342d", vary=0.22)
     k.material("shutter", "#8b9a94", rough=0.6, pattern="bands", size=(0.09, 0.09), line=0.025, color2="#66736e")
     k.material("panes", "#2a3238", rough=0.1, kind="window", pattern="panes", size=(0.62, 0.62), color2="#c8ccc6", line=0.06, lit=0.4)
     k.material("greydoor", "#71827b", rough=0.55, vary=0.05)

@@ -13,6 +13,8 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from shared_g10 import *                                            # noqa: E402,F401,F403
 import shared_5 as g5                                               # noqa: E402
+import shared_g9 as S                                               # noqa: E402
+import shared_hidden                                                # noqa: E402
 from kit.kit import preview                                         # noqa: E402
 
 LOW = -1.5
@@ -33,6 +35,9 @@ def materials(k):
     m("mosaic", "#4d7770", rough=0.45, pattern="scales", size=(0.4, 0.4), color2="#5f7f9c", color3="#7f8a55", vary=0.3)
     m("mosaicblue", "#6f8dae", rough=0.45, pattern="tiles", size=(0.12, 0.12), color2="#557396", vary=0.25, line=0.008)
     m("mosaicgreen", "#47714f", rough=0.45, pattern="scales", size=(0.34, 0.34), color2="#7d9468", color3="#33553f", vary=0.3)
+    m("leaves", "#4f7a58", rough=0.45, vary=0.3)
+    m("crest", "#8fb0c4", rough=0.5, vary=0.06)
+    m("red", "#a33a2c", rough=0.5, vary=0.06)
     m("orange", "#c07038", rough=0.45, vary=0.15)
     m("tileblue", "#4c93a0", rough=0.35, pattern="scales", size=(0.42, 0.42), color2="#2f6672", vary=0.16)
     m("tilegreen", "#3f8274", rough=0.35, pattern="scales", size=(0.36, 0.36), color2="#28594f", vary=0.15)
@@ -56,19 +61,25 @@ def materials(k):
 
 
 # ---- gate -----------------------------------------------------------------------------------------------------------------------------------
-def elephant(k, s=1.0):
-    """Carved elephant that looks towards +x, on its rounded block; 5.2 m long, 3.3 m high with the block."""
-    with k.use("smooth"):
-        ring = [(-2.7, -1.0), (-2.2, -1.35), (2.4, -1.35), (2.9, -1.0), (2.9, 1.0), (2.4, 1.35), (-2.2, 1.35), (-2.7, 1.0)]
-        k.prism(ring, -0.3, 0.5)
+def elephant(k):
+    """Carved elephant that looks towards +x, on its rounded block, measured on photograph 06 with a length of 4.6 m: body between the legs closed by a wall, trunk rolled up; 3.5 m high with the block."""
+    with k.use("smooth"), k.at(scale=1.15):
+        k.prism([(-2.0, -0.55), (-1.6, -0.95), (1.6, -0.95), (2.0, -0.55), (2.0, 0.55), (1.6, 0.95), (-1.6, 0.95), (-2.0, 0.55)], -0.6, 0.42)
         if k.lod == 2:
-            k.box(3.6, 1.5, 2.6, -0.4, 0, 0.5); k.box(1.4, 1.2, 2.1, 1.9, 0, 0.9)
+            k.box(3.0, 1.3, 2.2, -0.4, 0, 0.42); k.box(1.0, 1.0, 1.9, 1.4, 0, 0.9)
             return
-        with k.at(0, 0, 0.5):
-            body = [(-0.9, 0, 2.05, 1.6, 0.92, 1.0), (0.5, 0, 2.15, 1.1, 0.85, 0.95), (2.1, 0, 2.4, 0.72, 0.6, 0.75), ("cap", -1.7, -0.45, 1.5, -1.75, -0.45, 0.1, 0.46, 0.42), ("cap", -1.7, 0.45, 1.5, -1.75, 0.45, 0.1, 0.46, 0.42),
-                    ("cap", 0.8, -0.5, 1.6, 0.85, -0.5, 0.1, 0.5, 0.42), ("cap", 0.8, 0.5, 1.6, 0.85, 0.5, 0.1, 0.5, 0.42), ("cap", 2.45, 0, 2.0, 2.7, 0, 1.0, 0.36, 0.28), ("cap", 2.7, 0, 1.0, 2.45, 0, 0.5, 0.28, 0.25),
-                    ("cap", 2.45, 0, 0.5, 2.05, 0, 0.6, 0.25, 0.2), ("cap", 2.05, 0, 0.6, 2.1, 0, 0.95, 0.2, 0.15), (1.5, -0.74, 2.2, 0.48, 0.16, 0.64), (1.5, 0.74, 2.2, 0.48, 0.16, 0.64), (2.35, 0, 2.75, 0.42, 0.42, 0.42), (-0.4, 0, 0.75, 1.3, 0.35, 0.8)]
-            k.blobs(body, 0.13, tris=2200 if k.lod == 0 else 380)
+        with k.at(0, 0, 0.42):
+            f = S.Fig(0.16)
+            f.ell((-1.32, 0, 1.80), (0.66, 0.66, 0.80)); f.ell((-0.50, 0, 1.86), (1.20, 0.68, 0.70)); f.ell((0.55, 0, 1.95), (0.55, 0.62, 0.68)); f.ell((1.40, 0, 2.05), (0.52, 0.50, 0.60)); f.ell((1.30, 0, 2.38), (0.36, 0.38, 0.28))
+            for y in (-0.36, 0.36):
+                f.cap((-1.36, y, 1.45), (-1.28, y, 0.16), 0.42, 0.28); f.cap((0.66, y, 1.45), (0.83, y, 0.16), 0.38, 0.27)
+            f.chain([(1.62, 0, 1.95, 0.40), (1.80, 0, 1.62, 0.27), (1.86, 0, 1.25, 0.21), (1.76, 0, 0.92, 0.20), (1.48, 0, 0.74, 0.18), (1.20, 0, 0.84, 0.16), (1.10, 0, 1.08, 0.14), (1.26, 0, 1.24, 0.12), (1.44, 0, 1.12, 0.10), (1.36, 0, 0.98, 0.08)], k=0.05)
+            f.group(0.05, crease=0.03); f.box((-0.25, 0, 0.60), (1.0, 0.36, 0.75)); f.box((1.28, 0, 0.30), (0.25, 0.22, 0.34))      # wall between the legs, support of the trunk
+            f.group(0.05, crease=0.03)
+            for y in (-1, 1):                                              # ears with the folded edge, short tusks, brows
+                f.ell((0.72, y * 0.60, 2.12), (0.40, 0.10, 0.48), roll=-8); f.ell((1.02, y * 0.56, 2.02), (0.20, 0.12, 0.40), roll=14)
+                f.cap((1.60, y * 0.32, 1.50), (1.80, y * 0.34, 1.12), 0.09, 0.06); f.ell((1.72, y * 0.36, 2.04), (0.12, 0.07, 0.07))
+            f.solid(3.6, 1.3, 2.5, 0, 0, 0); f.draw(k, tris=2000, res=0.04, lod=(1, 0.2, 0.05))
 
 
 def polar_bear(k):
@@ -97,21 +108,52 @@ def arch_rim(k, pts, y0, y1):
 def mosaic(k, band):
     """Glazed picture round the arch: green plants below, blue sky above, orange fruit, a white stork at the top."""
     teeth = lambda z: [(-9 + 0.45 * i, z + (0.35 if i % 2 else -0.35)) for i in range(41)]
-    low, high = teeth(5.9), teeth(9.5)
-    for mat, zone in (("mosaicgreen", [(9, 0), *low[::-1], (-9, 0)]), ("mosaic", [*low, *high[::-1]]), ("mosaicblue", [*high, (9, 30), (-9, 30)])):
+    low = teeth(5.4)
+    for mat, zone in (("mosaicgreen", [(9, 0), *low[::-1], (-9, 0)]), ("mosaicblue", [*low, (9, 30), (-9, 30)])):
         with k.use(mat):
             g8.relief(k, band.intersection(Polygon(zone).buffer(0)), 0.06)
     if k.lod:
         return
     rng, inner = np.random.default_rng(3), band.buffer(-0.12)
+    with k.use("leaves"):                                                  # bushes with leaves on the blue ground, two fans of palm on each side
+        for x, z in [(x, z) for x, z in rng.uniform((-6, 5.0), (6, 9.6), (420, 2)) if inner.contains(shapely.Point(x, z))][:120]:
+            a = rng.uniform(0, math.pi); u, w = np.array((math.cos(a), math.sin(a))) * 0.24, np.array((-math.sin(a), math.cos(a))) * 0.09
+            c = np.array((x, z)); k.face([(q[0], -0.07, q[1]) for q in (c - u, c + w * -1, c + u, c + w)])
+        for x, z in ((-2.55, 9.95), (2.55, 9.95), (-3.55, 8.9), (3.55, 8.9)):
+            for a in np.linspace(-0.4, math.pi + 0.4, 9):
+                u, w = np.array((math.cos(a), math.sin(a))), np.array((-math.sin(a), math.cos(a))) * 0.05
+                c = np.array((x, z)); k.face([(q[0], -0.072, q[1]) for q in (c, c + u * 0.34 - w, c + u * 0.62, c + u * 0.34 + w)])
     with k.use("orange"):
-        spots = [(x, z) for x, z in rng.uniform((-6, 4.4), (6, 9.2), (260, 2)) if inner.contains(shapely.Point(x, z))]
-        for x, z in spots[:70]:
+        spots = [(x, z) for x, z in rng.uniform((-6, 4.4), (6, 9.0), (260, 2)) if inner.contains(shapely.Point(x, z))]
+        for x, z in spots[:60]:
             k.face([(x + 0.09 * math.cos(a), -0.075, z + 0.09 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 5, endpoint=False)])
     top = band.bounds[3]
     with k.use("white"):
         for wing in ([(-0.95, -0.35), (0.1, -0.95), (0.25, -0.75), (-0.2, -0.5)], [(0.1, -0.95), (0.95, -0.6), (0.6, -0.5), (0.2, -0.72)], [(-0.5, -1.0), (0.1, -0.95), (0.2, -0.75), (-0.1, -0.8)]):
             k.face([(x, -0.08, top + z) for x, z in wing])
+
+
+def arms(k):
+    """Arms of the city over the gates: stepped light blue field, red shield with the crown, two golden lions; below it the board with the name (photograph 01). Wall frame of the gate, 1.6 m wide."""
+    with k.at(0, 2.95, 0):
+        with k.use("crest"):
+            g8.relief(k, shapely.union_all([shapely.box(-w / 2, z, w / 2, 6.6) for w, z in ((0.9, 4.75), (1.9, 4.75), (0.0, 0))][:2]).intersection(shapely.box(-0.95, 4.75, 0.95, 6.1)).union(shapely.box(-0.45, 6.0, 0.45, 6.55)), 0.12)
+        with k.use("smooth"):
+            g8.relief(k, shapely.box(-1.3, 4.5, 1.3, 4.75), 0.2)
+        with k.at(0, -0.12, 0):
+            with k.use("red"):
+                g8.relief(k, Polygon([(-0.3, 5.85), (0.3, 5.85), (0.3, 5.35), (0.16, 5.1), (0, 5.0), (-0.16, 5.1), (-0.3, 5.35)]), 0.06)
+            with k.use("ochre"):
+                g8.relief(k, Polygon([(-0.24, 5.92), (0.24, 5.92), (0.3, 6.15), (0.15, 6.3), (0, 6.38), (-0.15, 6.3), (-0.3, 6.15)]), 0.06)
+                g8.relief(k, shapely.box(-0.16, 5.32, 0.16, 5.62), 0.09)
+                lion = [(0.84, 4.86), (0.74, 4.86), (0.70, 5.10), (0.60, 5.05), (0.55, 4.86), (0.45, 4.86), (0.50, 5.18), (0.46, 5.40), (0.33, 5.42), (0.33, 5.52), (0.47, 5.54), (0.34, 5.70), (0.40, 5.76), (0.52, 5.68), (0.50, 5.86), (0.60, 5.98), (0.72, 5.88), (0.74, 5.62), (0.72, 5.30), (0.82, 5.18), (0.90, 5.45), (0.93, 5.35)]
+                for m in (-1, 1):
+                    g8.relief(k, Polygon([(m * x, z) for x, z in lion]).buffer(0), 0.05)
+        with k.use("letters"):
+            k.box(2.3, 0.08, 0.48, 0, -0.35, 3.92, bottom=True)
+        with k.use("dark"):
+            for q in g8.letters("ÁLLATKERT", 0.22):
+                g4.sheet(k, shapely.affinity.translate(q, 0, 4.03), -0.40)
 
 
 def gate(k):
@@ -163,12 +205,7 @@ def gate(k):
                         k.box(0.42, 0.6, 0.55, s * (3.4 + 0.8 * i), -0.25, 3.0)
                     k.box(3.2, 1.0, 0.45, s * 4.4, -0.15, 3.55, bottom=True); k.box(3.0, 0.8, 0.35, s * 4.4, -0.1, 2.65, bottom=True)
             if k.lod == 0:
-                with k.use("ochre"):
-                    k.box(1.5, 0.12, 0.75, 0, 2.95, 5.0, bottom=True); k.box(0.8, 0.12, 0.6, 0, 2.95, 5.75, bottom=True)
-                with k.use("blueband"):
-                    k.box(2.3, 0.1, 0.35, 0, 2.95, 4.7, bottom=True)
-                with k.use("letters"):
-                    k.box(1.7, 0.08, 0.5, 0, 2.6, 3.9, bottom=True)
+                arms(k)
                 with k.use("smooth"):
                     b = gate_arch(0, 2.95, W + 0.6, H - 0.65)
                     for (ax, az), (bx, bz) in zip(b[:-1], b[1:]):         # small heads along the arch
@@ -189,15 +226,16 @@ def gate(k):
             with k.use("tilegreen"):
                 if k.lod < 2:
                     p = np.array(prof)
+                    p = p * [math.cos(math.pi / 12), 1] + [0.02, 0]      # ribs in the middle of the twelve faces: on their edges they would hide the corners from the light and turn the faces black
                     for i in range(12):
-                        a = 2 * math.pi * i / 12
+                        a = 2 * math.pi * (i + 0.5) / 12
                         k._strip(np.column_stack([p[:, 0] * math.cos(a), p[:, 0] * math.sin(a), p[:, 1]]), (-math.sin(a), math.cos(a), 0), 0.22, 0.09, center=(0, 0, 12))
                 k.lathe([(1.0, 18.9), (1.1, 19.05), (0.75, 19.3), (0.45, 19.8), (0.5, 20.0), (0.2, 20.4), (0.12, 21.2), (0, 21.5)], 10, crease=35)
             for a in k.ring(8, 3.5, 22.5):
                 with k.at(0, 0, 12.2):
                     polar_bear(k)
-    for x, m in ((c - 4.7, 1), (c + 4.7, -1)):
-        with k.at(x, -2.3, 0.1):
+    for x, m in ((c - 4.6, 1), (c + 4.6, -1)):
+        with k.at(x, -2.3, 0.0):
             with k.at(yaw=0 if m > 0 else 180):
                 elephant(k)
     k.lamp(c, 1.5, 6.5, 26)
@@ -550,4 +588,4 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("zoo", build)
+        export("zoo", shared_hidden.seen_only(build))

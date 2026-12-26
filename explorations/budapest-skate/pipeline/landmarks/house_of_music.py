@@ -49,13 +49,14 @@ def drill():
 
 
 HOLES = drill()
+HULL = OUTLINE.convex_hull
 
 
 def materials(k):
     k.material("roof", "#d5d6d3", rough=0.75, pattern="paving", size=(3.0, 1.5), line=0.012, vary=0.05, color2="#aeb0ae")
     k.material("edge", "#c4c5c2", rough=0.6, metal=0.2, vary=0.04)
     k.material("ceiling", "#2b2216", rough=0.5, metal=0.4, pattern="diamond", size=(0.80, 0.62), line=0.03, color2="#c79a4e", color3="#1d1811", vary=0.50)
-    k.material("leaf", "#cfa050", rough=0.35, metal=0.75, vary=0.25)
+    k.material("leaf", "#e2bf7c", rough=0.5, metal=0.15, vary=0.22)
     k.material("well", "#dca63f", rough=0.4, metal=0.6, pattern="planks", size=(0.45, 6.0), line=0.01, color2="#b9862c", vary=0.10)
     k.material("skylight", "#a9c4cc", rough=0.08, kind="glass", vary=0.05)
     k.material("glass", "#33454a", rough=0.06, kind="window", pattern="panes", size=(1.35, 3.2), color2="#3a4346", line=0.05, lit=0.85)
@@ -73,10 +74,11 @@ def roof(k):
     ring = {h: [(h[0] + h[2] * math.cos(t), h[1] + h[2] * math.sin(t)) for t in np.linspace(0, 2 * math.pi, (n if h[2] > 1.5 else max(6, n - 7)) + 1)[:-1]] for h in keep}
     body = rim.difference(shapely.union_all([Polygon(p) for p in ring.values()])) if keep else rim; cell = (4.0, 7.0, 16.0)[k.lod]
     S.paved(k, lambda x, y: top(x, y), body, [], "roof", "roof", cell=cell, skirt=0); S.paved(k, lambda x, y: under(x, y), body, [], "ceiling", "ceiling", cell=cell, skirt=0, up=False)
-    with k.use("edge"):
-        c = np.array(shapely.geometry.polygon.orient(rim).exterior.coords)[:-1]; lo, hi = under(c[:, 0], c[:, 1]), top(c[:, 0], c[:, 1]); run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.vstack([c, c[:1]]), axis=0), axis=1))])
-        for i in range(len(c)):
-            j = (i + 1) % len(c); k.face([[*c[i], lo[i]], [*c[j], lo[j]], [*c[j], hi[j]], [*c[i], hi[i]]])
+    c = np.array(shapely.geometry.polygon.orient(rim).exterior.coords)[:-1]; lo, hi = under(c[:, 0], c[:, 1]), top(c[:, 0], c[:, 1]); run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.vstack([c, c[:1]]), axis=0), axis=1))])
+    for i in range(len(c)):
+        j = (i + 1) % len(c); bite = HULL.exterior.distance(Point((c[i] + c[j]) / 2)) > 0.9
+        with k.use("well" if bite else "edge"):                    # the bites in the edge are lined with gold like the holes (photographs 01 and 02)
+            k.mesh(np.array([[*c[i], lo[i]], [*c[j], lo[j]], [*c[j], hi[j]], [*c[i], hi[i]]]), [[0, 1, 2], [0, 2, 3]], uv=[[run[i], 0], [run[i + 1], 0], [run[i + 1], hi[j] - lo[j]], [run[i], hi[i] - lo[i]]])
     inside = lambda h: HALL.contains(Point(h[0], h[1]))
     for h, p in ring.items():
         p = np.array(p); lo, hi = under(p[:, 0], p[:, 1]), top(p[:, 0], p[:, 1]); m = len(p)
@@ -93,7 +95,7 @@ def leaves(k):
     if k.lod:
         return
     q = np.random.default_rng(4); free = OUTLINE.buffer(-0.5).difference(HALL.buffer(-0.5)).difference(shapely.union_all([Point(x, y).buffer(r + 0.35) for x, y, r in HOLES])); shapely.prepare(free)
-    p = q.uniform(-38, 38, (6200, 2)); p = p[shapely.contains_xy(free, p[:, 0], p[:, 1])][:2300]; a = q.uniform(0, 2 * math.pi, len(p)); s = q.uniform(0.30, 0.55, len(p))
+    p = q.uniform(-38, 38, (9500, 2)); p = p[shapely.contains_xy(free, p[:, 0], p[:, 1])][:3600]; a = q.uniform(0, 2 * math.pi, len(p)); s = q.uniform(0.34, 0.60, len(p))
     corners = [p + np.column_stack([np.cos(a + t), np.sin(a + t)]) * (s * f)[:, None] for t, f in ((0, 1.15), (-2.0, 0.85), (2.2, 0.95))]             # clockwise from above: seen from below
     v = np.concatenate([np.column_stack([c, under(c[:, 0], c[:, 1]) - 0.05]) for c in corners]); m = len(p); i = np.arange(m)
     with k.use("leaf"), k.nocollide():

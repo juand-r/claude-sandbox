@@ -3,7 +3,7 @@
 Frame of docs/landmarks.md: front looks east (82.3 degrees), z = 0 at 104.3 m above the sea.
 Looked up: outline from the map (340.8 m, two straight parts shifted by 3.7 m, 18.8 m deep), ground floor and ten storeys, 15 staircases. Height 33 m (docs/landmarks.md, from photographs).
 From photographs 01 to 03: panels of about 3.4 x 2.85 m; green fields that are thick in the lower storeys and thin out upwards, blue-grey and pale violet-grey ones between; loggias in every third
-or fourth column; pale end walls with three columns of windows; open ground floor on pillars; small pointed hoods in a row on the roof.
+or fourth column; pale joints; pale end walls with four columns of windows; open ground floor on pillars; small pointed hoods in a row on the roof.
 Guessed: the arrangement of the colours (drawn by chance with a fixed seed), places of passages, doors and ramps on the back.
 """
 import sys
@@ -31,14 +31,15 @@ FOOT = -0.6
 
 def materials(k):
     joint = dict(pattern="panes", size=(3.375, STOREY), line=0.045, rough=0.92)
-    k.material("pale", "#a9aab2", color2="#878891", vary=0.05, **joint)
-    k.material("green", "#647c69", color2="#506455", vary=0.06, **joint)
-    k.material("mint", "#829586", color2="#6a7a6d", vary=0.06, **joint)
-    k.material("blue", "#838d9b", color2="#6a7380", vary=0.06, **joint)
-    k.material("end", "#b1b0ab", color2="#8f8e89", vary=0.05, **joint)
+    k.material("pale", "#a2a3a8", color2="#c9cbc8", vary=0.05, **joint)          # the joints are pale lines in the photographs
+    k.material("green", "#61836a", color2="#b9c9bc", vary=0.06, **joint)
+    k.material("mint", "#80978a", color2="#c4cfc7", vary=0.06, **joint)
+    k.material("blue", "#7d899b", color2="#c0c6cd", vary=0.06, **joint)
+    k.material("end", "#a9a9a5", color2="#cbccc8", vary=0.05, **joint)
     k.material("white", "#c2c2be", vary=0.04, rough=0.8)
     k.material("glass", "#2a3138", rough=0.1, kind="window", pattern="panes", size=(0.95, 1.6), color2="#c0c0bb", line=0.07, lit=0.5)
-    k.material("far", "#2a3138", rough=0.15, kind="window", pattern="panes", size=(3.375, STOREY), color2="#96a09e", line=1.55, lit=0.45)
+    for i, c in enumerate(("#7f9486", "#8f9b9b", "#a0a3a7")):              # far away: storeys 1 to 3, 4 to 6, 7 to 10
+        k.material(f"far{i}", "#2a3138", rough=0.15, kind="window", pattern="panes", size=(3.375, STOREY), color2=c, line=1.55, lit=0.45)
     k.material("dark", "#3c3f43", rough=0.9)
     k.material("shop", "#262c31", rough=0.1, kind="window", pattern="panes", size=(1.7, 2.9), color2="#8b8d8c", line=0.08, lit=0.7)
     k.material("concrete", "#8f8d88", vary=0.12, rough=0.93)
@@ -65,9 +66,10 @@ def facade(k, L, n, seed, first):
     """Ten storeys of one long side: x from 0 to L."""
     w = L / n
     if k.lod == 2:
-        with k.use("far"):
-            z = np.array([[0, 0, GROUND], [L, 0, GROUND], [L, 0, EAVES], [0, 0, EAVES]])
-            k.mesh(z, [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [n * 3.375, 0], [n * 3.375, FLOORS * STOREY], [0, FLOORS * STOREY]])
+        for i, (a, b) in enumerate(((0, 3), (3, 6), (6, FLOORS))):
+            a, b = a * STOREY, b * STOREY
+            with k.use(f"far{i}"):
+                k.mesh([[0, 0, GROUND + a], [L, 0, GROUND + a], [L, 0, GROUND + b], [0, 0, GROUND + b]], [[0, 1, 2], [0, 2, 3]], uv=[[0, a], [n * 3.375, a], [n * 3.375, b], [0, b]])
         return
     r = np.random.default_rng(seed + 100)
     for s, row in enumerate(colours(n, seed)):
@@ -93,26 +95,35 @@ def facade(k, L, n, seed, first):
                 sheet(k, a, -0.055)
             if k.lod == 0:
                 q = r.random()
-                if kind != "l" and q < 0.28:                          # shutters half down
+                if kind != "l" and q < 0.45:                          # shutters, some half down, some closed
                     with k.use("white"):
-                        sheet(k, box(m - half, z + high - 0.35 - 2.2 * q, m + half, z + high), -0.075)
+                        sheet(k, box(m - half, z + high - 0.3 - 2.5 * q, m + half, z + high), -0.075)
                 if q > 0.9:                                          # air conditioners
                     with k.use("white"), k.nocollide():
                         k.box(0.8, 0.3, 0.55, m + half + 0.1, -0.18, z + 0.35)
 
 
 def end(k, D):
-    """End wall: pale panels with three columns of windows."""
+    """End wall: five columns of pale panels, a few blue and green ones, four columns of narrower windows (photograph 01)."""
+    if k.lod == 2:
+        with k.use("end"):
+            k.wall(D, TOP - GROUND, z=GROUND)
+        return
+    w, n = D / 5, 5
+    tint = {(1, 0): "blue", (1, 1): "blue", (1, 2): "blue", (0, 2): "blue", (1, 3): "green", (1, 4): "green", (2, 4): "green", (6, 0): "green", (7, 0): "green", (5, 1): "blue", (4, 0): "blue"}
+    for s in range(FLOORS):
+        z = GROUND + s * STOREY
+        for i in range(n):
+            with k.use(tint.get((s, i), "end")):
+                k.mesh([[i * w, 0, z], [(i + 1) * w, 0, z], [(i + 1) * w, 0, z + STOREY], [i * w, 0, z + STOREY]], [[0, 1, 2], [0, 2, 3]],
+                       uv=[[i * 3.375, s * STOREY], [(i + 1) * 3.375, s * STOREY], [(i + 1) * 3.375, (s + 1) * STOREY], [i * 3.375, (s + 1) * STOREY]])
+        for x in (D * 0.13, D * 0.37, D * 0.63, D * 0.87):
+            with k.use("white"):
+                sheet(k, box(x - 0.68, z + 0.8, x + 0.68, z + 2.35), -0.03)
+            with k.use("glass"):
+                sheet(k, box(x - 0.6, z + 0.88, x + 0.6, z + 2.27), -0.055)
     with k.use("end"):
-        k.wall(D, TOP - GROUND, z=GROUND)
-    if k.lod < 2:
-        for s in range(FLOORS):
-            for x in (D * 0.2, D * 0.5, D * 0.8):
-                z = GROUND + s * STOREY
-                with k.use("white"):
-                    sheet(k, box(x - 1.0, z + 0.8, x + 1.0, z + 2.35), -0.03)
-                with k.use("glass"):
-                    sheet(k, box(x - 0.92, z + 0.88, x + 0.92, z + 2.27), -0.055)
+        k.wall(D, TOP - EAVES, z=EAVES)
 
 
 def ground_floor(k, i):
@@ -172,11 +183,14 @@ def entrances(k, i):
 def roof(k, i):
     x0, x1, front, back, n = PARTS[i]
     with k.use("roof"):
-        k.flat(box(x0, front, x1, back), EAVES + 0.3)
+        k.flat(box(x0, front, x1, back), EAVES + 0.3 if k.lod < 2 else TOP)
+    if k.lod == 2:                                                     # the thin parapet would be dropped and leave a slit
+        with k.use("end"):
+            k.prism(box(x0, front, x1, back), EAVES, TOP, top=False)
     with k.use("end"):
-        for y, s in ((front, 1), (back, -1)):                           # parapet
+        for y, s in ((front, 1), (back, -1)) if k.lod < 2 else ():       # parapet
             k.box(x1 - x0, 0.25, TOP - EAVES, (x0 + x1) / 2, y + s * 0.125, EAVES)
-        for x, s in ((x0, 1), (x1, -1)):
+        for x, s in ((x0, 1), (x1, -1)) if k.lod < 2 else ():
             k.box(0.25, back - front, TOP - EAVES, x + s * 0.125, (front + back) / 2, EAVES)
     w = (x1 - x0) / n
     for c in range(3, n - 2, STAIR):

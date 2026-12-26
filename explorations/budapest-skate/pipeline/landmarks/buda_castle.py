@@ -143,7 +143,7 @@ ENTABLATURE = [(0, 0), (0.12, 0.04), (0.12, 0.72), (0.2, 0.8), (0.2, 1.0), (0.42
 
 
 def entablature(k, path, closed=False, z=ENT, scale=1.0):
-    p = ENTABLATURE if k.lod == 0 else [(0, 0), (0.15, 0.05), (0.2, 1.05), (1.0, 1.3), (1.05, 1.85), (0, 2.0)] if k.lod == 1 else [(0, 0.9), (1.0, 1.3), (1.0, 1.86), (0, 2.0)]
+    p = ENTABLATURE if k.lod == 0 else [(0, 0), (0.15, 0.05), (0.2, 1.05), (1.0, 1.3), (1.05, 1.85), (0, 2.0)] if k.lod == 1 else [(0, 0.9), (1.0, 1.5), (0, 2.0)]
     with k.use("trim"):
         k.sweep([(a * scale, b * scale) for a, b in p], path, closed, z)
 
@@ -680,7 +680,7 @@ def matthias(k, c, w):
         with k.use("trim"):
             for s in (-1, 1):
                 for x in (4.5, 6.35):
-                    k.box(1.4, 1.2, 1.1, s * x, -0.6, MAIN - 0.3); column(k, ENT - MAIN - 0.8, 0.52, s * x, -0.62, MAIN + 0.8)
+                    k.box(1.4, 1.2, 1.1, s * x, -0.6, MAIN - 0.3) if k.lod < 2 else None; column(k, ENT - MAIN - 0.8, 0.52, s * x, -0.62, MAIN + 0.8)
                 k.box(3.3, 1.1, COR - ENT, s * 5.45, -0.55, ENT, bottom=True)
             if k.lod == 0:
                 k.sphere(0.8, 0, -0.2, 14.9, 8, 1.2)
@@ -892,7 +892,7 @@ def eugene(k):
     climb = 11.0
     with k.at(11.2, -86.9):
         with k.use("slabs"):
-            for i in range(3):
+            for i in range(3 if k.lod < 2 else 1):
                 k.box(9.6 - i * 0.9, 12.0 - i * 0.9, 0.17, 0, 0, 0.17 * i)
         around = lambda a, b: [(-a, -b), (a, -b), (a, b), (-a, b)]
         with k.use("pale"):
@@ -925,7 +925,7 @@ def eugene(k):
                 S.rider(f, hat="hat", beard=0, hair=1.1, cloak=0, right=((-0.46, 0.10, 2.06), (-0.76, 0.20, 2.02)), look=-12)
                 S.rod(f, (-0.78, 0.22, 1.68), (-0.78, 0.18, 2.42), 0.03)
                 with k.at(0, -0.1, 0.1, scale=1.72):
-                    f.draw(k, 3000, res=0.024, far=True)
+                    f.draw(k, 3000, res=0.024, lod=(1, 0.13, 0.03), far=True)
         if k.lod < 2:
             for s in (-1, 1):
                 with k.at(s * 1.75, 0, 0, yaw=90 * s):                 # the long sides
@@ -979,7 +979,7 @@ def turul(k):
                 f.chain([(s * x0, 0.10, z0, 0.10), (s * (x0 + 0.46 * math.cos(a)), 0.11, z0 + 0.46 * math.sin(a), 0.07)])
         S.rod(f, (-0.95, -0.36, 0.14), (1.15, -0.36, 0.16), 0.035); f.cap((-0.72, -0.36, -0.02 + 0.02), (-0.72, -0.36, 0.30), 0.04)
         with k.use("bronze"), k.at(0, 0, 10.2, scale=1.08):
-            f.draw(k, 2600, res=0.022, far=True)
+            f.draw(k, 2600, res=0.022, lod=(1, 0.13, 0.03), far=True)
 
 
 def statues(k):

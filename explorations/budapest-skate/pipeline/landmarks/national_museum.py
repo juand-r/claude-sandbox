@@ -43,7 +43,7 @@ def materials(k):
     k.material("trim", "#dcd6c8", vary=0.07)
     k.material("fluted", "#dcd6c8", vary=0.06)
     k.material("panel", "#c8bda2", vary=0.06)
-    k.material("steps", "#a39a8b", pattern="ashlar", size=(1.9, 4.0), line=0.01, vary=0.16)
+    k.material("steps", "#a39a8b", pattern="ashlar", size=(1.9, 4.0), line=0.01, vary=0.06)
     k.material("granite", "#b3a995", pattern="ashlar", size=(1.5, 0.62), line=0.014, vary=0.13)
     k.material("floor", "#a8a090", pattern="paving", size=(0.8, 0.8), line=0.01, vary=0.09)
     k.material("glass", "#262d33", rough=0.12, kind="window", pattern="panes", size=(0.62, 0.85), color2="#cfccc2", line=0.07, lit=0.35)

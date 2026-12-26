@@ -8,7 +8,7 @@ Sources. Height of the mast 192 m with the aerial (175 m without): Wikipedia. Ou
 gives the heights in proportion to the aerial of 17 m: step to the thin upper part 133 m, roof of the concrete tower 51 m. Photograph 04: red and white bands of 17.7 m, ropes at 55, 122 and
 175 m, black cable between mast and tower. Photographs 05 and 06: thirteen storeys, long sides with three windows nearer to the end at the mast, south-east side with one, four storeys of
 balconies with dishes at the top.
-Estimated: width of the mast 3.4 and 2.0 m, anchors of the ropes. Photograph 01 shows wide aerial platforms half way up the mast that 02, 04 and 07 do not show; they are left out.
+Estimated: width of the mast 3.4 and 2.0 m, anchors of the ropes. The block beside the tower: photograph 05. Photograph 01 shows wide aerial platforms half way up the mast that 02, 04 and 07 do not show; they are left out.
 Far away (level 2) the mast is a closed box a little wider than the lattice, so that it stays one clean line.
 """
 import math
@@ -22,11 +22,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import rect  # noqa: E402
 from shared_lipotvaros import panel, quads  # noqa: E402
-from shared_g13 import write  # noqa: E402
+from shared_g13 import place, write  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 
+AT = place("tv_tower")
+GROUND = Ground(AT["e"], AT["n"], AT["front"], AT["ground"])           # height of the ground in the frame of the model
 BANDS = [("red", 0, 16), ("white", 16, 34), ("red", 34, 52), ("white", 52, 69.7), ("red", 69.7, 87.4), ("white", 87.4, 105.2), ("red", 105.2, 123), ("white", 123, 133),
          ("red", 133, 150), ("white", 150, 162), ("red", 162, 175)]
 STEP, TOP, TIP = 133.0, 175.0, 192.0                                  # end of the wide part, of the lattice, of the aerial
+BLOCK = [(5.0, -10.5), (16.0, -16.7), (28.5, 5.4), (17.5, 11.6)]       # w135931194
+LINK = [(1.9, -18.7), (4.7, -20.3), (9.5, -13.0), (6.6, -11.4)]          # w838582408
 TOWER = [(1.9, -18.7), (-6.1, -32.7), (1.8, -37.2), (9.8, -23.2)]
 H = 51.0
 
@@ -36,7 +41,7 @@ def materials(k):
     m("red", "#a93227", 0.6, vary=0.08)
     m("white", "#c9c8c2", 0.6, vary=0.06)
     m("steel", "#83898b", 0.5, 0.5, vary=0.12)
-    m("concrete", "#a8a798", 0.92, pattern="ashlar", size=(4.0, 3.55), color2="#8d8c7f", vary=0.2, line=0.02)
+    m("concrete", "#aea698", 0.92, pattern="ashlar", size=(4.0, 3.55), color2="#948c7f", vary=0.2, line=0.02)
     m("window", "#2b343a", 0.12, pattern="panes", size=(0.75, 1.7), color2="#8d8f8b", line=0.07, kind="window", lit=0.15)
     m("balcony", "#5f5a52", 0.9, vary=0.2)
     m("shade", "#26272a", 0.95)
@@ -92,17 +97,17 @@ def mast(k):
                             k.box(1.1 * r, 0.5, 1.8 * r, 0, -0.2)
     if k.lod < 2:
         with k.use("iron"), k.nocollide():
-            for a, dz in ((330, 3), (90, -6), (210, -8)):
+            for a in (330, 90, 210):
                 c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
                 for z, r in ((55, 60), (STEP - 11, 60), (STEP - 11, 118), (TOP - 1, 118)):
-                    k.cable((1.5 * c, 1.5 * d, z), (r * c, r * d, dz * r / 118 - 1.0), 0.015 * r, 0.035 if k.lod == 0 else 0.07, 10 if k.lod == 0 else 5, 3)
+                    k.cable((1.5 * c, 1.5 * d, z), (r * c, r * d, float(GROUND(r * c, r * d)) + 0.55), 0.015 * r, 0.035 if k.lod == 0 else 0.07, 10 if k.lod == 0 else 5, 3)
             for q in (0.0, 0.8):                                       # waveguides to the concrete tower
                 k.cable((q, -1.7, 55.5), (2.2 + q, -19.4, H + 1.0), 3.0, 0.13, 12 if k.lod == 0 else 5, 4 if k.lod == 0 else 3)
         with k.use("concrete"):
-            for a, dz in ((330, 3), (90, -6), (210, -8)):
+            for a in (330, 90, 210):
                 c, d = math.cos(math.radians(a)), math.sin(math.radians(a))
                 for r in (60, 118):
-                    k.box(2.4, 2.4, 3.2, r * c, r * d, dz * r / 118 - 2.6)
+                    k.box(2.4, 2.4, 3.2, r * c, r * d, float(GROUND(r * c, r * d)) - 2.6)
             k.box(6, 6, 1.6, 0, 0, -1.2)
 
 
@@ -205,12 +210,39 @@ def tower(k):
         dish(k, r, x, y, H + z, a)
 
 
+def block(k):
+    """Plain transmitter building between tower and mast and the narrow link to the tower; the map gives the block 10 storeys, photograph 05 shows 12 m."""
+    for ring, h in ((BLOCK, 12.0), (LINK, 8.8)):
+        P = Polygon(ring)
+        with k.use("concrete"):
+            for i in range(4):
+                with k.along(ring[i], ring[(i + 1) % 4]) as L:
+                    if ring is BLOCK and L > 15:
+                        wins = [rect(x, 7.6, 1.5, 1.2) for x in np.arange(3.0, L - 1, 3.8)] + [rect(2.2, 0.0, 2.2, 3.0)]
+                    elif ring is LINK and L > 6:
+                        wins = [rect(L / 2, 6.0, 0.9, 1.3)]
+                    else:
+                        wins = []
+                    panel(k, L, h + 3, wins if k.lod < 2 else [], 0.2, z=-3, glass="window")
+            k.prism(P.difference(P.buffer(-0.3, join_style="mitre")), h - 0.05, h + 0.35)
+            with k.use("balcony"):
+                k.prism(P.buffer(0.12, join_style="mitre").difference(P.buffer(-0.05, join_style="mitre")), h - 0.9, h - 0.05, bottom=True)
+        with k.use("roof"):
+            k.flat(P, h)
+    if k.lod == 0:                                                     # air plant on its racks along the side that looks to the lawn
+        with k.along(BLOCK[1], BLOCK[2]) as L, k.use("iron"), k.nocollide():
+            for z in (0.5, 2.1, 3.7):
+                for x in np.arange(5.5, L - 0.5, 1.9):
+                    k.box(1.6, 0.8, 1.2, x, -0.5, z, bottom=True)
+
+
 def build(k):
     materials(k)
     mast(k)
     tower(k)
+    block(k)
     lamps(k)
 
 
 if __name__ == "__main__":
-    write("tv_tower", build, info={"name": "Transmitter on Szechenyi hill"})
+    write("tv_tower", build, also=("w135931194", "w838582408"), info={"name": "Transmitter on Szechenyi hill"})

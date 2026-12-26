@@ -677,8 +677,20 @@ def kiosk(k):
     with k.use("stone"):
         k.sweep(CUTL if k.lod == 0 else [(0, 0.1), (0.42, 0.5), (0, 0.66)], path, False, zt)
         k.flat([(-71.2, -16.1), (-67.9, -16.1), (-67.9, -12.6), (-64.7, -12.6), (-64.7, -2.2), (-67.9, -2.2), (-67.9, 1.1), (-71.2, 1.1)], Z)
+        if k.lod < 2:                                                 # ceiling, and the inner side of the arches
+            k.face([[x, y, zt - 0.02] for x, y in path[::-1]])
+        if k.lod == 0:
+            inner = [(-71.2, -15.68), (-68.32, -15.68), (-68.32, -12.18), (-65.12, -12.18), (-65.12, -2.62), (-68.32, -2.62), (-68.32, 0.68), (-71.2, 0.68)]
+            for a, b, p, q in zip(path[:-1], path[1:], inner[:-1], inner[1:]):
+                a, b, p, q = map(np.array, (a, b, p, q))
+                L, l = np.linalg.norm(b - a), np.linalg.norm(q - p)
+                n = max(1, round(L / 3.4))
+                spring = Z + 4.6 - (L / n - 0.62) / 2
+                with k.along(q, p):
+                    k.wall(l, zt - spring, [arched(float((a + (b - a) * (i + 0.5) / n - q) @ (p - q)) / l, spring - 1.0, L / n - 0.62, 1.0 + (L / n - 0.62) / 2, fill="open", n=10) for i in range(n)], z=spring, depth=0.02, back=0.0)
     with k.use("roofgreen"):
         quad(k, [-64.3, -13.0, zt + 0.62], [-64.3, -1.8, zt + 0.62], [-71.2, -1.8, zt + 1.5], [-71.2, -13.0, zt + 1.5])
+        k.face([[-71.2, -13.0, zt + 0.6], [-64.3, -13.0, zt + 0.6], [-71.2, -13.0, zt + 1.5]]); k.face([[-64.3, -1.8, zt + 0.6], [-71.2, -1.8, zt + 0.6], [-71.2, -1.8, zt + 1.5]])
         k.flat([(-71.2, -16.4), (-67.6, -16.4), (-67.6, 1.4), (-71.2, 1.4)], zt + 0.64)
     with k.along((-71.25, -12.6), (-71.25, -2.2)) as L:               # glazed doors behind the arcade
         with k.use("door"):
@@ -752,12 +764,12 @@ def materials(k):
     k.material("stone", "#d5cdb9", rough=0.82, pattern="ashlar", size=(1.2, 0.5), line=0.006, vary=0.12)
     k.material("rusticwhite", "#d9d2c0", rough=0.85, pattern="rustic", size=(1.1, 0.42), line=0.03, color2="#a39a86", vary=0.1)
     k.material("ashlarwhite", "#cfc6b1", rough=0.85, pattern="ashlar", size=(1.5, 0.55), line=0.02, color2="#9d947f", vary=0.14)
-    k.material("yellowbrick", "#b89f6c", rough=0.9, pattern="brick", size=(0.28, 0.085), line=0.014, color2="#d9cfb4", vary=0.22)
+    k.material("yellowbrick", "#ad9b7b", rough=0.9, pattern="brick", size=(0.28, 0.085), line=0.014, color2="#cfc7b3", vary=0.22)
     k.material("darkbrick", "#8d7a5c", rough=0.9, pattern="brick", size=(0.28, 0.085), line=0.012, color2="#b5a88b", vary=0.18)
-    k.material("clay", "#b4582f", rough=0.8, pattern="rustic", size=(0.42, 0.6), line=0.12, color2="#d5cdb9", vary=0.12)
+    k.material("clay", "#a2603f", rough=0.8, pattern="rustic", size=(0.42, 0.6), line=0.12, color2="#d5cdb9", vary=0.12)
     k.material("redtile", "#8f4a35", rough=0.85, pattern="tiles", size=(0.24, 0.34), color2="#5c2f22", vary=0.22)
-    k.material("scales", "#6fa995", rough=0.6, metal=0.1, pattern="tiles", size=(0.3, 0.26), color2="#3f6f60", vary=0.12)
-    k.material("copper", "#6fa995", rough=0.6, metal=0.15, vary=0.1)
+    k.material("scales", "#749a8c", rough=0.65, metal=0.1, pattern="tiles", size=(0.3, 0.26), color2="#46695e", vary=0.12)
+    k.material("copper", "#749a8c", rough=0.6, metal=0.15, vary=0.1)
     k.material("roofgreen", "#6d7a6c", rough=0.65, metal=0.15, pattern="seams", size=(0.6, 2.4), vary=0.1)
     k.material("slate", "#4a4e52", rough=0.7, pattern="tiles", size=(0.22, 0.24), vary=0.12)
     k.material("shop", "#1f2626", rough=0.08, kind="window", pattern="panes", size=(1.0, 1.6), color2="#4f4334", line=0.07, lit=0.8)

@@ -22,8 +22,8 @@ How to publish the next version:
 - [ ] 5. Run the long tests on that version and repair what they find:
       `ROBOT_MINUTES=20 ROBOT_LANDMARKS=all node --test tests/skate_robot.test.mjs`, `node --test tests/enemy_city.test.mjs`, `tests/*.page.mjs`, `node tests/missions_play.mjs --all`.
 
-Life in the street runs beside these steps: wires, things on roofs, shop names and traffic are on the main line. Trams and buses (branch part-transit2) and people (branch part-people)
-are being reviewed. Agents work on branches `part-<name>`; the lead merges them.
+Life in the street is on the main line: wires, things on roofs, shop names, traffic, trams and buses, people. The review of the whole city (step 4) runs in six areas
+(houses, land, light, street, play, speed), each on a branch `round1-<area>`; the lead merges them. `pipeline/pack_all.sh` was put together on 26 December from the single steps, which have all run; as one script it has not run yet.
 
 ## Not known
 
