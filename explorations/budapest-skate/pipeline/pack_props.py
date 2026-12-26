@@ -11,6 +11,7 @@ import sys
 
 import numpy as np
 import shapely
+from scipy.spatial import cKDTree
 
 import common
 import packlib as P
@@ -179,6 +180,19 @@ def taken():
     return cut, box
 
 
+def under_masts(c):
+    """Parked cars in which a mast of the rails or the trolleybuses stands: the two come from different sources."""
+    kinds = list(K.KINDS)
+    cars = np.flatnonzero(np.isin(c[:, 3], [i for i, k in enumerate(kinds) if K.KINDS[k][0] == "cars"]))
+    posts = c[np.isin(c[:, 3], [i for i, k in enumerate(kinds) if k.startswith("mast_")]), :2]
+    out = np.zeros(len(c), bool)
+    if len(cars) and len(posts):
+        for i, near in zip(cars, cKDTree(posts).query_ball_point(c[cars, :2], 3.0)):
+            v, a = posts[near] - c[i, :2], np.radians(c[i, 2])
+            out[i] = ((np.abs(v @ [np.sin(a), np.cos(a)]) < 2.5) & (np.abs(v @ [np.cos(a), -np.sin(a)]) < 1.05)).any()
+    return out
+
+
 def main():
     todo = P.regions()
     if len(sys.argv) > 1:
@@ -197,6 +211,9 @@ def main():
         drop |= figures & inside
     print(f"{len(c)} copies, {drop.sum()} of them left to the models of the landmarks")
     c = c[~drop]
+    crowded = under_masts(c)
+    print(f"{crowded.sum()} parked cars left out because a mast stands there")
+    c = c[~crowded]
     rx, rn = P.region_of(c[:, 0], c[:, 1])
     out = P.part_dir("props")
     total = 0

@@ -1,4 +1,4 @@
-"""Stage 2, landmarks: the models written by kit.export (web/data/landmarks) -> the files that the game loads, in BUILD/web/sights/.
+"""Stage 2, landmarks: the models written by kit.export (web/data/landmarks) -> the files that the game loads, in BUILD/web2/sights/.
 
 far.bin           the list of all models with their places and materials, and the coarse level (2) of each: loaded at the start
 index.json        the same list for tools and tests; the game does not load it
@@ -20,22 +20,33 @@ import container
 import meshcode
 import packlib as P
 
-FROM, OUT = common.DATA / "landmarks", P.BUILD / "web/sights"
+FROM, OUT = common.DATA / "landmarks", P.WEB / "sights"
 
 
-def coded(v, i):
-    """Corners [n, k] and corner numbers of the triangles in the form that is small on the wire."""
-    v, i = np.ascontiguousarray(v), i.reshape(-1).astype(np.uint32)
-    v, i, starts = meshcode.order(v, i, [[0, len(v), 0, len(i)]])
-    return (v, "places"), (i.astype(np.uint16) if len(v) < 65536 else i, "walk", starts)
+LIGHT = 8                                                          # of 255: steps of the sky visibility and of the floodlight of a corner
+
+
+def trimmed(v, i):
+    """Corners [n, 8] that are in use, with their light in steps of LIGHT, and corner numbers of the triangles"""
+    v, i = v.reshape(-1, 8).copy(), i.reshape(-1).astype(np.uint32)
+    used = np.unique(i)
+    v, i = v[used], np.searchsorted(used, i)
+    b = v[:, 6:].copy().view(np.uint8).reshape(-1, 4)              # material, sky, floodlight, lamp
+    b[:, 1:3] = np.minimum((b[:, 1:3].astype(int) + LIGHT // 2) // LIGHT * LIGHT, 255)
+    v[:, 6:] = b.reshape(-1).view(v.dtype).reshape(-1, 2)
+    return v, i.astype(np.uint16 if len(v) < 65536 else np.uint32)
+
+
+def coded(v, i, index):
+    """The same as one mesh for the file."""
+    v, i = trimmed(v, i)
+    return container.Mesh(v, i, [[0, len(v), 0, len(i)]], index, "model", 3)
 
 
 def small(name):
     """Writes the files of one model again. -> bytes of <name>.bin, bytes of <name>_0.bin"""
     meta, a = container.read(FROM / f"{name}.bin")
-    near, far = {}, {}
-    near["v0"], near["i0"] = coded(a["v0"].reshape(-1, 8), a["i0"])
-    far["v1"], far["i1"] = coded(a["v1"].reshape(-1, 8), a["i1"])
+    near, far = {"v0": coded(a["v0"], a["i0"], "i0")}, {"v1": coded(a["v1"], a["i1"], "i1")}
     if "cv" in a:
         c = a["cv"].reshape(-1, 3)
         cv, ci, starts = meshcode.order(c, a["ci"].reshape(-1).astype(np.uint32), [[0, len(c), 0, a["ci"].size]])
@@ -57,7 +68,7 @@ def main():
         if "place" not in meta:
             names.remove(name)
             continue
-        v, i = a["v2"].reshape(-1, 8), a["i2"].reshape(-1).astype(np.uint32)
+        v, i = trimmed(a["v2"], a["i2"])
         table.append({"v": nv, "nv": len(v), "i": ni, "ni": len(i)})
         vs.append(v); is_.append(i); nv += len(v); ni += len(i)
         index.append({k: meta[k] for k in ("name", "unit", "palette", "min", "max", "place", "info", "lods")})
@@ -70,9 +81,7 @@ def main():
     with Pool(3) as pool:
         sizes = dict(zip(todo, pool.map(small, todo, chunksize=1)))
     if index:                                                      # a city without landmarks is valid while they are being made
-        V, I = np.concatenate(vs), np.concatenate(is_)
-        V, I, starts = meshcode.order(V, I, [[t["v"], t["nv"], t["i"], t["ni"]] for t in table])
-        arrays = {"v": (V, "places"), "i": (I, "walk", starts)}
+        arrays = {"v": container.Mesh(np.concatenate(vs), np.concatenate(is_).astype(np.uint32), [[t["v"], t["nv"], t["i"], t["ni"]] for t in table], "i", "model", 3)}
     else:
         arrays = {"v": np.zeros((0, 8), np.int16), "i": np.zeros(0, np.uint32)}
     size, _ = container.write(OUT / "far.bin", {"list": [{**x, **t} for x, t in zip(index, table)]}, arrays)

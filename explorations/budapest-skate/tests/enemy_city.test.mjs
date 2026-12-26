@@ -14,7 +14,7 @@ import { Streets } from '../web/src/game/enemy_streets.js';
 import { Stage } from './enemy_stage.mjs';
 
 const REGION = 1024, PLACES = +(process.env.ENEMY_PLACES ?? 10), SECONDS = 45, STEP = 1 / 30, BODY = 1.2;               // BODY: his middle is never nearer to a wall than this, metres; the skirt may brush along it
-const DATA = [process.env.DATA_DIR, new URL('../web/data', import.meta.url).pathname, '/home/user/claude-sandbox/explorations/budapest-skate/web/data', '/home/user/budapest-build/web', '/home/user/budapest-build/standin'].filter(Boolean);
+const DATA = [process.env.DATA_DIR, new URL('../web/data', import.meta.url).pathname, '/home/user/claude-sandbox/explorations/budapest-skate/web/data', '/home/user/budapest-build/web2', '/home/user/budapest-build/standin'].filter(Boolean);
 const find = (f) => DATA.map((d) => path.join(d, f)).find((p) => fs.existsSync(p)), index = find('city/index.json'), net = find('enemy/streets.bin'), tasks = find('game/missions.json');
 const read = (file) => { let b = fs.readFileSync(file); if (b[0] === 0x1f && b[1] === 0x8b) b = zlib.gunzipSync(b); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength)); };
 
@@ -22,7 +22,7 @@ const read = (file) => { let b = fs.readFileSync(file); if (b[0] === 0x1f && b[1
 const regions = new Map(); let ask;
 async function startWorker() {
   let answer; globalThis.onmessage = null; globalThis.postMessage = (m) => answer(m); globalThis.fetch = async (url) => new Response(fs.readFileSync(new URL(url)));
-  await import('../web/src/world/city_worker.js'); const tell = globalThis.onmessage; tell({ data: { init: { fields: JSON.parse(fs.readFileSync(index, 'utf8')).buildingFields, pieces: [] } } });
+  await import('../web/src/world/city_worker.js'); const tell = globalThis.onmessage; const { buildingFields: fields, looks } = JSON.parse(fs.readFileSync(index, 'utf8')); tell({ data: { init: { fields, pieces: [], looks: looks.map((l) => l.name) } } });
   ask = (m) => new Promise((good, bad) => { answer = (d) => (d.error ? bad(new Error(d.error)) : good(d)); tell({ data: m }); });
 }
 async function region(rx, rn) {

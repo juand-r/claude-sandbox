@@ -25,13 +25,18 @@ function along([e, n]) {
   return k;
 }
 
+// The regions in the picture of the title lie in packs of their own, so that nothing else is loaded before it: one for each of the two workers of world/city.js, by its rule.
+const FIRST = [[[0, 0], [-1, -1]], [[0, -1], [-1, 0]]];
+
 export function group(files, places) {
   const left = new Set(files), one = (rel) => /\.bin$/.test(rel);
   const take = (re, more) => { const l = []; for (const f of left) { const m = re.exec(f.rel); if (m) { l.push({ ...f, ...more?.(m) }); left.delete(f); } } return l; };
   const at = (m) => ({ x: +m[1], y: +m[2] });
   const place = (m) => { const name = m[1].replace(/_0$/, ''), p = places[name]; if (!p) throw new Error(`No place is known for the landmark ${name}`); return { k: along(p) }; };
   const near = (l) => l.sort((a, b) => a.k - b.k || (a.rel < b.rel ? -1 : 1));
+  const first = FIRST.map((l, i) => ({ name: `region_first_${i}`, files: l.flatMap(([x, y]) => take(new RegExp(`^data/city/r_${x}_${y}\\.bin$`))) })).filter((p) => p.files.length);
   const packs = [
+    ...first,
     ...squares('region', take(/^data\/city\/r_(-?\d+)_(-?\d+)\.bin$/, at), 2, 2000 * KB),
     ...squares('near', take(/^data\/city\/n_(-?\d+)_(-?\d+)\.bin$/, at), 4, 2600 * KB),
     ...squares('land', take(/^data\/far\/g_(-?\d+)_(-?\d+)\.webp$/, at), 4, 900 * KB),

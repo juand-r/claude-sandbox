@@ -5,13 +5,14 @@
 // has room for CARS cars, SPACE metres from each other and moved by chance.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { FOG_LAYERS } from '../render/sky.js';
-import { QUAT } from './models.js';
+import { POOL_GLSL, POOL_FS } from './traffic_draw.js';
+import { PER_LANE } from './traffic_crowd.js';
 
-const STEP = 16, PART = 30, SPACE = 24, CARS = PART * STEP / SPACE, COPIES = CARS + 1, WIDTH = 1024;       // one copy more: the car that is just coming in from the part before
+const STEP = 16, PART = 30, SPACE = 12, CARS = PART * STEP / SPACE, COPIES = CARS + 1, WIDTH = 1024;       // one copy more: the car that is just coming in from the part before
 const DAY = 1500, NIGHT = 7000, FADE = 40;                         // metres
 const SPEEDS = [9, 11.5, 17];                                      // m/s, by class of the way: city, wide roads, motorways
 const FLOATS = 4, SLICE = 1.2;                                     // of a part in the list; milliseconds of one frame for making the ways
-const FULL = [0, 0, 0, 0.4, 0.62, 0.8, 0.95, 1];                   // share of the places that are taken at the fullest hour, by class of the street
+const LIT = 2600;                                                  // metres up to which the lamps light the street
 
 const PLACE = `
 uniform highp sampler2D tWay; uniform vec3 uOrigin; uniform vec4 uFlow[${SPEEDS.length}]; uniform vec4 uRule;         // metres moved since the start, in whole spaces and the rest, both now and in the last frame; busy, near, far, 1 / fade
@@ -20,9 +21,9 @@ vec4 W(int i) { return texelFetch(tWay, ivec2(i % ${WIDTH}, i / ${WIDTH}), 0); }
 struct Car { vec3 p, was, dir; float chance, d; bool there; };
 Car car() {
   Car c; int j = gl_InstanceID % ${COPIES} - 1, k = int(aPart.x); vec4 f = uFlow[int(aPart.z)]; float n = aPart.y + float(j) - f.x; vec2 id = vec2(mod(n, 4096.0), mod(floor(n / 4096.0), 64.0) + aPart.z * 70.0);
-  float s = (float(j) + 0.15 + 0.7 * hash12(id + 0.5)) * ${SPACE}.0 + f.y;
+  float s = (float(j) + 0.3 + 0.4 * hash12(id + 0.5)) * ${SPACE}.0 + f.y;
   c.chance = hash12(id.yx + 3.7); float u = max(s, 0.0) / ${STEP}.0; int i = int(u); vec4 a = W(k + i), b = W(k + i + 1); vec3 along = b.xyz - a.xyz; c.dir = normalize(along + vec3(1e-5, 0, 0));
-  float lanes = floor(a.w * 0.5), lane = floor(hash12(id + 9.1) * lanes) * 3.1; c.p = mix(a.xyz, b.xyz, fract(u)) + vec3(c.dir.z, 0.0, -c.dir.x) * lane + uOrigin; c.was = c.p - c.dir * f.z; c.d = length(c.p);
+  float lanes = floor(a.w * 0.5), lane = mod(id.x + floor(hash12(vec2(floor(id.x / lanes), id.y)) * lanes), max(lanes, 1.0)) * 3.1; c.p = mix(a.xyz, b.xyz, fract(u)) + vec3(c.dir.z, 0.0, -c.dir.x) * lane + uOrigin; c.was = c.p - c.dir * f.z; c.d = length(c.p);
   c.there = s >= 0.0 && s < aPart.w && hash12(id + 5.3) < (a.w - 2.0 * lanes) * uRule.x && c.d > uRule.y && c.d < uRule.z && a.w > 0.0 && b.w > 0.0; return c;
 }`;
 
@@ -42,13 +43,21 @@ const POINT_VS = `${COMMON}${FOG_LAYERS}${PLACE}
 uniform vec2 uSize; flat out vec3 vC;
 void main() {
   Car c = car(); if (!c.there) { gl_Position = vec4(0, 0, -2, 1); gl_PointSize = 1.0; vC = vec3(0); return; }
-  float a = dot(c.dir.xz, -normalize(c.p.xz)), d = c.d, cd = a > 0.0 ? 160.0 + 1300.0 * pow(a, 40.0) + 500.0 * pow(a, 6.0) : 60.0 * smoothstep(0.0, -0.5, a) + (c.chance > 0.8 ? 90.0 : 0.0);     // two lamps in one point
-  vec3 p = c.p + vec3(0, 0.7, 0) + c.dir * (a > 0.0 ? 2.1 : -2.1); gl_Position = vVP * vec4(p * (1.0 - 1.5 / d), 1.0); float size = clamp(1.3 * uSize.y / d, 2.0, 9.0), area = sq(size / uSize.y * d) * 0.785; gl_PointSize = size;
-  vC = (a > 0.0 ? vec3(1.0, 0.92, 0.78) : vec3(1.0, 0.06, 0.02)) * min(cd * 6.0 / area / 133000.0 * uMisc.z, 9.0) * uNight.x * airPass(p / d, d);
+  float a = dot(c.dir.xz, -normalize(c.p.xz)), d = c.d, cd = a > 0.0 ? 700.0 + 5000.0 * pow(a, 40.0) + 1800.0 * pow(a, 6.0) : 150.0 * smoothstep(0.0, -0.4, a) + (c.chance > 0.75 ? 260.0 : 0.0);     // two lamps in one point
+  vec3 p = c.p + vec3(0, 0.7, 0) + c.dir * (a > 0.0 ? 2.1 : -2.1); gl_Position = vVP * vec4(p * (1.0 - 1.5 / d), 1.0); float size = clamp(1.3 * uSize.y / d, max(a > 0.0 ? 2.2 : 1.8, 0.0036 * uSize.x), 9.0), area = sq(size / uSize.y * d) * 0.785; gl_PointSize = size;
+  vC = (a > 0.0 ? vec3(1.0, 0.92, 0.78) : vec3(1.0, 0.06, 0.02)) * min(cd * 6.0 / area / 133000.0 * uMisc.z, 24.0) * uNight.x * airPass(p / d, d);
 }`;
 const POINT_FS = `${COMMON}
 flat in vec3 vC; layout(location = 0) out vec4 o;
 void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; o = vec4(vC * sq(max(0.0, 1.0 - dot(q, q))) * 1.3, 0.0); }`;
+
+const POOL_VS = `${COMMON}${FOG_LAYERS}${PLACE}${POOL_GLSL}
+out vec2 vRoad; flat out vec3 vLight;
+void main() {
+  Car c = car(); if (!c.there || c.d > ${LIT}.0) { gl_Position = vec4(0, 0, -2, 1); vRoad = vec2(0); vLight = vec3(0); return; }
+  vec2 q = poolCorner(); vec3 p = c.p + c.dir * q.y + normalize(vec3(c.dir.z, 0.0, -c.dir.x)) * q.x + vec3(0, 0.1, 0); float d = length(p);
+  vRoad = q; vLight = poolLight(d, p / d) * smoothstep(${LIT}.0, ${LIT}.0 * 0.7, d); gl_Position = vVP * vec4(p * (1.0 - min(0.004 * d, 4.0) / d), 1.0);
+}`;
 
 // A car of two boxes: 20 triangles.  w of a corner: height of the glass, 0 for the body, 1 on the roof.
 function box() {
@@ -66,7 +75,7 @@ export class FarTraffic {
   constructor(g) { this.g = g; this.parts = null; this.moved = SPEEDS.map(() => 0); this.now = 0; }
 
   init() {
-    const { gpu } = this.g, gl = gpu.gl; this.prog = { box: gpu.program('farCars', BOX_VS, BOX_FS, { attribs: { aPart: 0, aCorner: 1, aNormal: 2 } }), point: gpu.program('farCarLamps', POINT_VS, POINT_FS, { attribs: { aPart: 0 } }) };
+    const { gpu } = this.g, gl = gpu.gl; this.prog = { box: gpu.program('farCars', BOX_VS, BOX_FS, { attribs: { aPart: 0, aCorner: 1, aNormal: 2 } }), point: gpu.program('farCarLamps', POINT_VS, POINT_FS, { attribs: { aPart: 0 } }), pool: gpu.program('farCarPools', POOL_VS, POOL_FS, { attribs: { aPart: 0 } }) };
     const { v, i } = box(), vb = gpu.buffer(v), ib = gpu.buffer(i, gl.ELEMENT_ARRAY_BUFFER); this.most = 4096; this.list = new Float32Array(this.most * FLOATS); this.buffer = gpu.buffer(this.list.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
     const part = { loc: 0, size: 4, type: gl.FLOAT, divisor: COPIES, buffer: this.buffer }; this.indices = i.length;
     this.vao = { box: gpu.vao([part, { loc: 1, size: 4, type: gl.FLOAT, stride: 28, buffer: vb }, { loc: 2, size: 3, type: gl.FLOAT, stride: 28, offset: 16, buffer: vb }], ib), point: gpu.vao([part]) };
@@ -79,7 +88,7 @@ export class FarTraffic {
       let rest = 0, k = 0, fast = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const first = out.length / 4, close = () => { x0 = z0 = 1e9; x1 = z1 = -1e9; };
       const add = (x, y, z, w) => { out.push(x, y, z, w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); if (++k % PART === 1 && k > 1) { parts.push({ first: first + k - 1 - PART, n: 0, x: (x0 + x1) / 2, y, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 8, left: PART * STEP, fast }); close(); x0 = x1 = x; z0 = z1 = z; } };
       for (let i = routes[r]; i < routes[r + 1]; i++) {
-        const b = rt[i] >> 1, d = rt[i] & 1, lane = net.lane(b, d, 0), rank = net.rank(b), n = net.lanes(b, d), w = FULL[rank] * 0.999 + 2 * n, L = net.len[b], a = net.bk[b * 10 + 7 + d] * 0.2; fast = lane.limit > 21 ? 2 : lane.limit > 16 ? 1 : 0;
+        const b = rt[i] >> 1, d = rt[i] & 1, lane = net.lane(b, d, 0), rank = net.rank(b), n = net.lanes(b, d), w = Math.min(0.999, PER_LANE[rank] * n * SPACE / 1000) + 2 * n, L = net.len[b], a = net.bk[b * 10 + 7 + d] * 0.2; fast = lane.limit > 21 ? 2 : lane.limit > 16 ? 1 : 0;
         let s = rest; for (; s < L; s += STEP) { net.at(lane, Math.min(Math.max(s - a, 0), lane.len), P); add(P[0], P[1], P[2], w); } rest = s - L; if (i % 8 === 0) yield;
       }
       const left = (k - 1) % PART; if (left > 0) { const [x, y, z] = out.slice(-4); parts.push({ first: first + k - 1 - left, x: (x0 + x1) / 2, y, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 8, left: left * STEP, fast }); while (k % PART !== 1) { out.push(x, y, z, 0); k++; } }
@@ -105,9 +114,14 @@ export class FarTraffic {
       if (out) continue; D[n * 4] = p.first; D[n * 4 + 1] = p.n; D[n * 4 + 2] = p.fast; D[n * 4 + 3] = p.left; n++;
     }
     if (!n) return; gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * FLOATS);
-    const u = gpu.use(points ? this.prog.point : this.prog.box); gpu.bind(0, this.tex); gl.uniform1i(u.tWay, 0); gl.uniform3f(u.uOrigin, -o[0], -o[1], -o[2]); gl.uniform4f(u.uRule, this.busy, near, far, 1 / FADE);
-    gl.uniform4fv(u.uFlow ?? u['uFlow[0]'], this.moved.flatMap((m, i) => [Math.floor(m / SPACE), m % SPACE, SPEEDS[i] * this.dt, 0]));
-    if (points) { const r = g.renderer; gl.uniform2f(u.uSize, r.h, r.h / (2 * Math.tan(g.cam.fov / 2))); gl.bindVertexArray(this.vao.point); gl.drawArraysInstanced(gl.POINTS, 0, 1, n * COPIES); gpu.stats.draws++; } else { gl.bindVertexArray(this.vao.box); gpu.elements(this.indices, gl.UNSIGNED_SHORT, 0, n * COPIES); }
+    const begin = (prog) => {
+      const u = gpu.use(prog); gpu.bind(0, this.tex); gl.uniform1i(u.tWay, 0); gl.uniform3f(u.uOrigin, -o[0], -o[1], -o[2]); gl.uniform4f(u.uRule, this.busy, near, far, 1 / FADE);
+      gl.uniform4fv(u.uFlow ?? u['uFlow[0]'], this.moved.flatMap((m, i) => [Math.floor(m / SPACE), m % SPACE, SPEEDS[i] * this.dt, 0])); return u;
+    };
+    if (points) {
+      const r = g.renderer; begin(this.prog.pool); gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.vao.point); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n * COPIES); gl.enable(gl.CULL_FACE);
+      const u = begin(this.prog.point); gl.uniform2f(u.uSize, r.h, r.h / (2 * Math.tan(g.cam.fov / 2))); gl.drawArraysInstanced(gl.POINTS, 0, 1, n * COPIES); gpu.stats.draws += 2;
+    } else { begin(this.prog.box); gl.bindVertexArray(this.vao.box); gpu.elements(this.indices, gl.UNSIGNED_SHORT, 0, n * COPIES); }
     gl.bindVertexArray(null); this.shown = n;
   }
 }

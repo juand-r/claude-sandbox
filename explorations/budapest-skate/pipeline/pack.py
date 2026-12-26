@@ -1,6 +1,6 @@
 """Stage 2, last step: joins the parts of each region into r_<rx>_<rn>.bin (needed from afar) and n_<rx>_<rn>.bin (needed near the camera) and writes the index.
 
-Usage: pack.py [all | base | near] [output directory]            default: all, BUILD/web/city, where tools/serve.mjs finds them; a release copies them
+Usage: pack.py [all | base | near] [output directory]            default: all, BUILD/web2/city, where tools/serve.mjs finds them; a release copies them
 """
 import json
 import sys
@@ -19,7 +19,15 @@ import packlib as P
 DELTA = {"gv", "wl", "rv", "mv", "pp", "pa", "trp", "lp", "lh", "nm", "ww", "wp", "we"}      # arrays of 16-bit records, stored as differences
 NEAR = {"marks", "props", "attic", "lines", "wires", "names", "walks"}       # parts that are needed only near the camera: files of their own, n_<rx>_<rn>.bin
 MESH = {"ground": ("gv", "gi", 0), "buildings": ("rv", "ri", 2), "marks": ("mv", "mi", 0)}      # part -> corners, index list, first column of [first corner, corners, first index, indices] in its tiles
-CORNERS = {v for v, _, _ in MESH.values()} - {"mv"}                 # corner tables with x, z, y in front (paint on the ground has no height)
+SKY_STEP = 4                                                       # of 255: the share of the sky is stored in 64 steps
+
+
+def at_border(v):
+    """Which computed normals of the ground count: all but those at the border of the region, where only one side is known."""
+    return np.where((np.abs(v[:, :2].astype(int)) >= P.REGION / 2 / P.XY_UNIT).any(1), 1, 255)
+
+
+KEEP = {"ground": ("ground", at_border), "buildings": ("faces", 4)}   # part -> how its normals are computed (container.normals), and which difference may stay
 
 
 def join(parts, rx, rn):
@@ -40,12 +48,16 @@ def join(parts, rx, rn):
                     arrays[k] = a
         if part in MESH:
             v, i, at = MESH[part]
-            if len(arrays[i]):
+            if part in KEEP and len(arrays[i]):
+                arrays[v] = container.Mesh(arrays[v], arrays.pop(i), np.array(meta[part])[:, at:at + 4], i, *KEEP[part])
+            elif len(arrays[i]):
                 arrays[v], arrays[i], starts = meshcode.order(arrays[v], arrays[i], np.array(meta[part])[:, at:at + 4])
                 arrays[i] = (arrays[i], "walk", starts)
     for k in DELTA & set(arrays):
-        if arrays[k].ndim == 2 and len(arrays[k]):
-            arrays[k] = (arrays[k], "places" if k in CORNERS else "steps")
+        if isinstance(arrays[k], np.ndarray) and arrays[k].ndim == 2 and len(arrays[k]):
+            arrays[k] = (arrays[k], "steps")
+    if "sky" in arrays:
+        arrays["sky"] = (arrays["sky"], "field", SKY_STEP)
     return meta, arrays
 
 
@@ -71,7 +83,7 @@ def base_file(job):
 
 
 def main():
-    out = Path(sys.argv[2]) if len(sys.argv) > 2 else P.BUILD / "web/city"
+    out = Path(sys.argv[2]) if len(sys.argv) > 2 else P.WEB / "city"
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what not in ("all", "base", "near"):
         raise SystemExit(__doc__)

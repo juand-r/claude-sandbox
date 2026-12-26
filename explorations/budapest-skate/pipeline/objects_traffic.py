@@ -501,7 +501,8 @@ def stops(net, decks):
             else:
                 boxes.append((q - look_q * 1.5 + np.array([-look_q[1], look_q[0]]) * 3.2, None, 4.0, 1.5, 1))
     c = np.array([b[0] for b in boxes])
-    look = towards_traffic(net, tracks, c, np.zeros(len(c), bool))
+    tram = kind >= STOP_KINDS["tram"]                              # where a tram stops nearer than a bus, the open side looks to the track
+    look = towards_traffic(net, tracks, c, cKDTree(place[tram]).query(c)[0] < cKDTree(place[~tram]).query(c)[0])
     rows, seen = [], K.Spread(10.0)
     decked = decks.inside(c)
     for i, (q, along, ln, wd, source) in enumerate(boxes):

@@ -3,7 +3,7 @@
 import { h } from './dom.js';
 import { listen } from '../core/net.js';
 
-export const FIRST_LOAD = 11;                                      // megabytes until the first view is there; measured, see docs/INTERFACE.md
+export const FIRST_LOAD = 12;                                      // megabytes until the first view is there; measured, see docs/INTERFACE.md
 
 // What the parts of the game are called while they load.
 export const NAMES = {

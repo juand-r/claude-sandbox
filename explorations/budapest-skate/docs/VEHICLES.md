@@ -90,14 +90,15 @@ Moving cars, vans, taxis and cyclists, the traffic lights, and the boats on the 
 
 | File | What it does |
 |---|---|
-| `pipeline/pack_traffic.py` | writes `web/data/traffic.bin` (0.9 MB for the city): lanes, stop lines with lights, all traffic lights, long ways of main streets, ways of the boats, ships at the quays, sizes of the cars |
+| `pipeline/pack_traffic.py` | writes `web/data/traffic.bin` (0.84 MB for the city): lanes, stop lines with lights, all traffic lights, long ways of main streets, ways of the boats, ships at the quays, sizes of the cars |
 | `pipeline/vehicles/traffic_cyclist.py` | writes `web/data/vehicles/cyclist.bin` |
 | `traffic_net.js` | makes lanes and curves from the data when somebody drives there; the clock of the traffic lights. Runs in node |
 | `traffic_sim.js` | how the cars drive. Runs in node |
-| `traffic_draw.js` | the cars nearby with turning wheels, steering, lamps |
+| `traffic_crowd.js` | how many cars there are, in which streets, where they appear and when they go. Runs in node |
+| `traffic_draw.js` | the cars nearby with turning wheels, steering, lamps, the light they throw on the road |
 | `traffic_far.js` | cars beyond 335 m: boxes by day up to 1.5 km, points of light at night up to 7 km |
-| `traffic_boats.js` | boats, their waves, what lies at the quays |
-| `traffic.js` | how many cars there are, where they appear, and what other parts get |
+| `traffic_boats.js` | boats, their waves and lamps, what lies at the quays |
+| `traffic.js` | joins these parts, and gives other parts what they need |
 
 To build the data again after a change of the heights, the streets, the lights or the bridges (from `pipeline/`, whole city, about 45 s and 1.7 GB):
 
@@ -124,21 +125,39 @@ Every junction of `objects.pkl` has two phases in a cycle of 64 s: green for 34 
 - A car thinks about eight times a second, those within 20 m of the player in every frame. It tests points along its way against other cars, trams and buses, the player and red lights, and takes the smallest acceleration that follows (the intelligent driver model of Treiber, Hennecke and Helbing).
 - At junctions without lights: give-way and stop signs of the map first, then the class of the street, then whoever comes from the right. Left turns wait for oncoming cars. Nobody enters a junction when there is no room behind it. After 9 s of waiting smaller gaps are taken, after 22 s the others let him in. A driver whose way is full turns off into another street. If cars wait for each other in a circle, one of them drives.
 - For the player: braking up to 8 m/s2, and in every frame a test that stops the car before it touches him. It honks when he comes close in front of it or stands in its way for more than 2.5 s. When he is more than 1.35 m above the street the car drives on below him.
-- Cars stay out of cycle lanes where that leaves room for them.
+- Where a street has several lanes in one direction, a driver behind a slower car or in a longer queue goes over to the next lane when there is room beside and behind him, with his indicator on. Nobody does so within 45 m of the player, who has to be able to tell where a car will go.
+- Cars stay out of cycle lanes where that leaves room for them. Lanes of the two directions lie at least 1.95 m apart (0.3 % of the streets are too narrow for that).
 - In two-way streets where parked cars leave room for one car only (7,659 blocks), all cars of the game drive in one direction, the same along a street of one name. In the real city drivers give way to each other in gaps. Rings of streets that can be entered but not left are closed by `open_traps` (2 lanes at present).
 
-### How many
+### How many, and where
 
-`PER_KM` in `traffic.js` (cars on a kilometre of one direction at the fullest hour, by class of the street) times `HOURS` (percent, by hour). Both are guesses, no counts were at hand. At Oktogon this gives about 115 cars within 350 m at 8 and 17 o'clock and 5 at 4 in the morning. The limit is 45, 80, 120 or 150 cars by quality level. New cars appear behind the camera, behind houses, or more than 310 m away.
+`PER_LANE` in `traffic_crowd.js` (cars on a kilometre of one lane at the fullest hour, by class of the street) times `HOURS` in `traffic.js` (percent, by hour). Both are guesses, no counts were at hand. On photographs of jams on the main streets of the inner city we counted about 50 cars on a kilometre of lane; the game stays at 31 at most, so that the traffic flows.
+
+The number of cars that the page can afford is far smaller than what all streets within 350 m would need. So the cars go where one can see them:
+
+- Open streets are the one in which the player stands (any lane within 60 m) and everything that goes straight on from it, up to a turn of 32 degrees. They get their full number.
+- All other streets lie behind houses. They get 30 % of it at most, and less when the limit is reached, but not under 8 %, so that somebody comes round the corner.
+- Whoever is more than 14 to 28 m above the street sees over the roofs. Then all streets share the cars evenly.
+- A new car appears in the street that lacks most, behind the camera, behind houses, or more than 310 m away. When the limit is reached, a car is taken out of a hidden street for it.
+- After a jump to another place (journey, map) the streets are filled at once and 18 s of traffic are computed before the first picture, so that queues stand at the lights already.
+
+The limit is 70, 110, 140 or 180 cars by quality level. Beyond 335 m the far traffic goes on with the same number of cars on each lane.
 
 ### Boats
 
 Two lanes run down the whole river and one round lies between Margaret Bridge and Petofi Bridge. The lines keep away from the feet of the bridges, measured on the bridge models. The place of a boat is a function of the time. Speeds, numbers and the times of day are guesses. Public boats do not call at their piers. The five ships that the map names lie where the map has them. Pontoons lie where the map has floating piers; which ship lies at which of them is made up.
 
+### Light at night
+
+- The 14 nearest cars that can be seen have a real beam each (`g.lights`). All others throw two flat pools of light on the road, white before them and red behind them. They are drawn in one call, without shadows; `POOL_GLSL` in `traffic_draw.js`. The far traffic uses the same up to 2.6 km.
+- The lamps themselves are points of light. A point is never smaller than about two pixels, and its strength follows the angle from which one sees the lamp: headlights are strong from the front only.
+- Boats show a string of warm lamps along the roof (ferries of the public transport a few white ones). Those that sail also have a white light on top and show red to port or green to starboard.
+
 ### Limits
 
-- Cars do not change lanes between junctions (some take the second lane when they turn), and nobody overtakes except a car a cyclist.
+- Nobody overtakes in the lane of the other direction, except a car a cyclist.
+- There are no motorcycles and no scooters with riders, and no drivers can be seen through the windows.
 - Trams and buses see the cars only within 70 m of the player, where these are in `g.movers`.
 - A car that has stood for 80 s is taken away when nobody can see it.
-- The far traffic does not stop at lights.
+- The far traffic does not stop at lights. Streets behind houses close by are emptier than streets far away; from a roof this is not so.
 - Cars drive in no underground passage: those streets are not in the ground data either.
