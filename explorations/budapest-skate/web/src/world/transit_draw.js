@@ -83,7 +83,7 @@ void main() {
     else if (m.kind == ${LAMP.tail}) s.glow += m.c * ((vLamps & ${BIT.brake}) != 0 ? min(uNight.z * 260.0, 5.0) : (vLamps & ${BIT.tail}) != 0 ? min(uNight.z * 40.0, 1.6) : 0.0);
     else if (m.kind == ${LAMP.strip}) s.glow += m.c * m.lit * uNight.z * 4.0 * max(uNight.x, 0.25);
     else if (m.kind == 3) s.glow += m.c * m.lit * uNight.z * 4.0 * uNight.x * (0.75 + 0.5 * vnoise(vec2(vAt.z * 1.1 + vSeed * 50.0, vAt.y * 2.0)));
-    else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
+    else s.glow += s.albedo * bakedLight(m, vLight.y, vLight.z);
     if (m.kind == 2 || m.kind == 3) { s.model = MODEL_GLASS; s.rough = m.rough; }
   }
   s.moving = 1.0; g4 = (vNow.xy / vNow.w - vWas.xy / vWas.w) * 0.5;

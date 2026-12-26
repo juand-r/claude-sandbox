@@ -26,7 +26,8 @@ from surface import deck_height
 
 # lumens of one light, by kind: from usual lamps of that kind (sodium 70-150 W, LED 30-90 W), not measured
 LUMEN = {0: 7000, 1: 9000, 2: 3800, 3: 2600, 4: 2200, 5: 6500, 6: 2800, 7: 4200, 8: 4500, 9: 24000, 10: 500}
-LANTERNS = 3                    # kind: the large candelabra carries several lanterns ("lights") close together, which are one light here with the lumens of all
+LANTERNS = (0, 3)               # kinds whose number of lanterns ("lights") counts: the large candelabra carries several close together, which are one light here with the lumens of all; a mast has one,
+                                # but for the strong ones that objects_by_hand.py sets
 # Crossings with signals are lit about twice as brightly as the streets that lead to them (EN 13201: classes C2 to C3 against M3 to M4), so that nobody is overlooked in the middle
 CROSSING, SIGNALS, BRIGHTER = 40.0, 6, 2.0                         # metres round a lamp, signals in that circle, factor for its lumens
 STREET = (0, 1, 2, 5, 7)                                           # kinds that light a roadway; a large candelabra has three lanterns already
@@ -43,7 +44,7 @@ def lights(o):
     for part, side in ((o, 1.0), (o[two], -1.0)):
         k = slice(None) if side > 0 else two
         out.append(np.column_stack([part["e"] + side * ax[k] * part["arm"], part["n"] + side * an[k] * part["arm"], part["h"], part["kind"],
-                                    np.vectorize(LUMEN.get)(part["kind"]) * np.where(part["kind"] == LANTERNS, part["lights"], 1), part["tint"], part["deck"]]))
+                                    np.vectorize(LUMEN.get)(part["kind"]) * np.where(np.isin(part["kind"], LANTERNS), part["lights"], 1), part["tint"], part["deck"]]))
     return np.concatenate(out).astype(float)
 
 

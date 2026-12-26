@@ -10,6 +10,7 @@ import pickle
 import numpy as np
 
 import common
+import squares
 from objects_lamps import KINDS, LAMP, SHAPE, TINTS
 
 MAPPED = 0                                                       # tree["source"]: this tree is on the map; all others were placed by a rule or seen in the canopy map
@@ -19,6 +20,7 @@ GONE = [                                                         # array, east, 
     ("tree", 3096.4, 1514.8, 3.0, "Memorial of 1956: on the open paving before the tip"),
     ("tree", 2830.0, 2238.8, 1.5, "gate of the zoo: open forecourt in the photograph"),
     ("tree", 2832.4, 2245.2, 1.5, "gate of the zoo"),
+    *[("lamp", e, n, 1.0, "square before the Basilica: its axis is free of lamps (ref/landmarks/st_stephens_basilica/02 and 09)") for e, n in ((925.4, 304.7), (946.2, 307.7), (967.0, 310.7))],
 ]
 AXIS = [                                                         # landmark, side (1: its front, -1: its back), arrays, metres to each side of its middle axis, metres before it
     ("zeneakademia", 1, ("table",), 4.5, 60),
@@ -39,6 +41,10 @@ ARENA_LAMPS = [
     (4800, 562), (4824, 334), (4828, 290), (4828, 370), (4828, 418), (4852, 266), (4852, 314), (4852, 394), (4868, 538), (4876, 370), (4904, 342), (4908, 290), (4924, 370), (4940, 310), (4948, 346),
     (4972, 322), (4972, 370), (4996, 394), (5004, 334), (5004, 482), (5020, 370), (5032, 426), (5044, 346), (5044, 394), (5056, 302), (5068, 370),
 ]
+# The square before the Basilica: tall masts with sodium lamps on both sides, their arms towards the middle (photograph at dawn, ref/landmarks/st_stephens_basilica/02).  The map has those of the
+# north side, without their height; the south side is their mirror image.  Metres beside the axis and before the middle of the Basilica (the frame of squares.py).
+BASILICA_MASTS = [(x, y) for x in (-19.5, 18.5) for y in (137.0, 110.1, 85.7)]
+STRONG = 3                                                       # these lamps count as three of a street, about 250 W: on the photograph they outshine the sky of the dawn in the middle of the square
 OAK, PLANTED = 20.0, 5.0                                         # trees that the House of Music needs in the holes of its roof: height, radius of the crown
 
 
@@ -65,20 +71,29 @@ def near_rope(t):
     return out
 
 
-def arena_lamps(lamps, finished):
-    """The lamps with those of ARENA_LAMPS that are still missing: masts whose arm points to the nearer arena.
+def masts(lamps, places, aims, tint, finished, strength=1):
+    """The lamps with a mast at each place [n, 2] whose arm points to its aim [n, 2]; a lamp that stands there already becomes the mast.  strength: 1 is the lamp of a street.
     finished: directions are compass bearings already; objects.py turns them only after this step, from angles in radians."""
+    lamps = lamps[(np.hypot(lamps["e"][:, None] - places[:, 0], lamps["n"][:, None] - places[:, 1]) > 1.0).all(1)]
+    add, to = np.zeros(len(places), LAMP), aims - places
+    add["e"], add["n"] = places.T
+    add["dir"] = np.degrees(np.arctan2(to[:, 0], to[:, 1])) % 360 if finished else np.arctan2(to[:, 1], to[:, 0])
+    add["h"], add["arm"], one = SHAPE[KINDS["mast"]]
+    add["lights"] = one * strength
+    add["kind"], add["tint"], add["source"], add["a"], add["b"] = KINDS["mast"], TINTS[tint], ADDED, places, places
+    return np.concatenate([lamps, add])
+
+
+def arena_lamps(lamps, finished):
     new = np.array([p for p in ARENA_LAMPS if np.hypot(lamps["e"] - p[0], lamps["n"] - p[1]).min() > 1.0], float).reshape(-1, 2)
     print(f"lamp: {len(new)} new round the two arenas")
-    h, arm, lights = SHAPE[KINDS["mast"]]
-    add = np.zeros(len(new), LAMP)
     at = np.array([[m["place"]["x"], -m["place"]["z"]] for m in map(model, ARENAS)])
-    to = at[np.hypot(*(at[None] - new[:, None]).transpose(2, 0, 1)).argmin(1)] - new
-    add["e"], add["n"] = new.T
-    add["dir"] = np.degrees(np.arctan2(to[:, 0], to[:, 1])) % 360 if finished else np.arctan2(to[:, 1], to[:, 0])
-    add["h"], add["arm"], add["lights"], add["kind"], add["tint"], add["source"] = h, arm, lights, KINDS["mast"], TINTS["led_neutral"], ADDED
-    add["a"] = add["b"] = new
-    return np.concatenate([lamps, add])
+    return masts(lamps, new, at[np.hypot(*(at[None] - new[:, None]).transpose(2, 0, 1)).argmin(1)], "led_neutral", finished)
+
+
+def basilica_lamps(lamps, finished):
+    frame = squares.frame("basilica")
+    return masts(lamps, np.array(squares.turned(*frame, BASILICA_MASTS)), np.array(squares.turned(*frame, [(0.0, y) for _, y in BASILICA_MASTS])), "sodium", finished, STRONG)
 
 
 def change(d):
@@ -92,7 +107,7 @@ def change(d):
             off = before(d[array], name, side, half, length)
             print(f"{array}: {off.sum()} gone from the axis of {name}")
             d[array] = d[array][~off]
-    d["lamp"] = arena_lamps(d["lamp"], "meta" in d)
+    d["lamp"] = basilica_lamps(arena_lamps(d["lamp"], "meta" in d), "meta" in d)
     t = d["tree"]
     off = near_rope(t)
     print(f"tree: {off.sum()} gone under the chairlift")

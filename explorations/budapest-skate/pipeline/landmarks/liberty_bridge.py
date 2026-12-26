@@ -82,26 +82,27 @@ def nodes():
 
 
 def materials(k):
-    k.material("steel", "#5a7d60", pattern="none", vary=0.09, rough=0.55)
-    k.material("plates", "#668a6b", pattern="planks", size=(1.33, 4.0), line=0.03, color2="#3c5a43", vary=0.08, rough=0.5)
-    k.material("riveted", "#5a7d60", pattern="panes", size=(0.24, 0.2), line=0.0, vary=0.09, rough=0.55)
-    k.material("laces", "#5a7d60", pattern="lattice", size=(1, 1), line=0.2, rough=0.55)
-    k.material("cross", "#5a7d60", pattern="lattice", size=(1, 1), line=0.07, rough=0.55)
-    k.material("web", "#5a7d60", pattern="lattice", size=(1, 1), line=0.17, rough=0.55)
-    k.material("shade", "#24382a", pattern="none", vary=0.1, rough=0.8)
-    k.material("under", "#33483a", pattern="planks", size=(1.3, 1.4), line=0.05, color2="#1b2a20", vary=0.12, rough=0.8)
+    k.material("steel", "#5a7d60", pattern="none", vary=0.09, rough=0.55, cold=True)
+    k.material("plates", "#668a6b", pattern="planks", size=(1.33, 4.0), line=0.03, color2="#3c5a43", vary=0.08, rough=0.5, cold=True)
+    k.material("riveted", "#5a7d60", pattern="panes", size=(0.24, 0.2), line=0.0, vary=0.09, rough=0.55, cold=True)
+    k.material("laces", "#5a7d60", pattern="lattice", size=(1, 1), line=0.2, rough=0.55, cold=True)
+    k.material("cross", "#5a7d60", pattern="lattice", size=(1, 1), line=0.07, rough=0.55, cold=True)
+    k.material("web", "#5a7d60", pattern="lattice", size=(1, 1), line=0.17, rough=0.55, cold=True)
+    k.material("shade", "#24382a", pattern="none", vary=0.1, rough=0.8, cold=True)
+    k.material("under", "#33483a", pattern="planks", size=(1.3, 1.4), line=0.05, color2="#1b2a20", vary=0.12, rough=0.8, cold=True)
     k.material("asphalt", "#77756f", pattern="none", vary=0.1, rough=0.95)
     k.material("stone", "#cdc3b0", pattern="ashlar", size=(1.7, 0.62), line=0.016, color2="#7d7363", vary=0.14, rough=0.9)
     k.material("trim", "#d8cfbd", pattern="none", vary=0.08, rough=0.9)
     k.material("quay", "#a89c88", pattern="ashlar", size=(1.4, 0.6), line=0.02, color2="#6b6154", vary=0.2, rough=0.93)
     k.material("zinc", "#98a39e", pattern="seams", size=(0.5, 2.0), line=0.03, vary=0.08, rough=0.5, metal=0.3)
     k.material("gold", "#d9a441", pattern="none", rough=0.28, metal=0.9)
-    k.material("bird", "#33362f", pattern="none", vary=0.1, rough=0.55, metal=0.4)
+    k.material("bird", "#33362f", pattern="none", vary=0.1, rough=0.55, metal=0.4, cold=True)
     k.material("red", "#a5302c", rough=0.5)
     k.material("white", "#e4dfd2", rough=0.5)
     k.material("blue", "#2f5a9c", rough=0.5)
     k.material("glass", "#fdf3da", kind="light", lit=1.5, rough=0.3)
     k.material("window", "#2c3436", kind="window", rough=0.12)
+    k.material("bulb", "#e9fff4", kind="light", lit=1.0, rough=0.3)  # by this name bridge_lamps.py knows that it lights no street
 
 
 # ---- the two girders --------------------------------------------------------------------------------------------------------------------------------
@@ -138,6 +139,16 @@ def girders(k):
                     if t - float(road.z(q)) < 1.6:
                         continue
                     bars(k, [[q - 0.52, y, t - 0.24]], [[q + 0.52, y, t - 0.24]], 0.82, 0.62, sides=(0, 1, 3))
+
+
+def light_lines(k):
+    """Rows of cold white lamps along both faces of the top girders; from afar they are a line of light (photos 12, 13)."""
+    size = (0.08, 0.14, 0.28)[k.lod]                                # they must not vanish in the distance
+    x = halved(np.unique(np.concatenate(nodes()))) if k.lod == 2 else np.unique(np.concatenate(nodes()))
+    with k.nocollide():
+        for s in (-1, 1):
+            for face in (-1, 1):
+                bar(k, x, s * TRUSS_Y + face * (CHORD_W + size) / 2, top_z(x) - 0.12 - size, size, size, mats=["bulb"] * 4)
 
 
 def deck(k, laid):
@@ -475,6 +486,7 @@ def build(k):
     materials(k)
     laid = strips(site, 190)
     girders(k)
+    light_lines(k)
     deck(k, laid)
     railing(k)
     for x0 in PIERS:
@@ -490,12 +502,12 @@ def build(k):
                     k.eagle(2.7, x0, s * TRUSS_Y, z0 + 29.1, yaw=90 * out, tris=700 if k.lod == 0 else 140)
         with k.at(x0, 0, z0, yaw=90):
             portal(k)
-        for s in (-1, 1):                                            # light on masts, gate, piers and girders (photos 12, 13: the whole girder shines)
+        for s in (-1, 1):                                            # light on masts, gate and piers, little on the girders: there the lines of light are what is seen (photos 12, 13)
             k.flood(x0 + 2.5, s * 5.0, z0 + 0.7, 45); k.flood(x0 - 2.5, s * 5.0, z0 + 0.7, 45)
             k.flood(x0, s * 9.4, z0 + 17.5, 45); k.flood(x0, s * 14.0, 5.0, 55, aim=(0, -s))
             for x in (*(x0 - out * np.array([15.0, 32.0, 50.0, 70.0])), *(x0 + out * np.array([15.0, 32.0, 50.0]))):
                 z = float(road.z(x))
-                k.flood(x, s * 13.0, z + 1.5, 85); k.flood(x, s * 4.6, z + 0.6, 24)
+                k.flood(x, s * 13.0, z + 1.5, 34); k.flood(x, s * 4.6, z + 0.6, 10)
         k.flood(x0, 0, z0 + 8, 40)
     # lamps on the girders
     for x, kind in ((MID, 4), (MID - 39.5, 1), (MID + 39.5, 1), (PIERS[0] - 47.6, 1), (PIERS[1] + 47.6, 1), (ENDS[0] + 1.2, 4), (ENDS[1] - 1.2, 4)):

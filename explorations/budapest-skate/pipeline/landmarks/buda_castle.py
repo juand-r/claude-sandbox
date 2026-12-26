@@ -1255,12 +1255,16 @@ def karakas(k):
 
 def materials(k):
     common_materials(k)
+    # Colours of the walls: a third more light than at first, and less yellow.  On photo 07, on a grey day, the fronts of the court have 2.7 times the light of the dark setts before them.
+    # The ochre plaster of the river front stays: on photo 04 it has a third of the light of the columns.
+    k.material("trim", "#d9d0bf", rough=0.8, pattern="ashlar", size=(1.3, 0.55), line=0.006, vary=0.12)
+    k.material("balusters", "#d9d0bf", rough=0.8, pattern="lattice", size=(0.36, 50.0), line=0.19)
     k.material("ochre", "#9a846a", rough=0.9, vary=0.18)
-    k.material("cream", "#c9b998", rough=0.85, pattern="ashlar", size=(1.2, 0.5), line=0.008, vary=0.14)
-    k.material("rust", "#968d7e", rough=0.9, pattern="rustic", size=(1.3, 0.55), line=0.03, color2="#6a6358", vary=0.14)
-    k.material("rustlight", "#bdb29b", rough=0.9, pattern="rustic", size=(1.3, 0.55), line=0.03, color2="#857b69", vary=0.14)
-    k.material("pale", "#c6bca8", rough=0.9, pattern="rustic", size=(1.3, 0.55), line=0.025, color2="#968c7a", vary=0.14)
-    k.material("drumstone", "#c2b8a5", rough=0.85, pattern="ashlar", size=(1.1, 0.55), line=0.01, vary=0.18)
+    k.material("cream", "#ddd1b8", rough=0.85, pattern="ashlar", size=(1.2, 0.5), line=0.008, vary=0.14)
+    k.material("rust", "#aaa190", rough=0.9, pattern="rustic", size=(1.3, 0.55), line=0.03, color2="#797165", vary=0.14)
+    k.material("rustlight", "#d6ccb8", rough=0.9, pattern="rustic", size=(1.3, 0.55), line=0.03, color2="#978c79", vary=0.14)
+    k.material("pale", "#dbd2bf", rough=0.9, pattern="rustic", size=(1.3, 0.55), line=0.025, color2="#aaa08b", vary=0.14)
+    k.material("drumstone", "#d9d0be", rough=0.85, pattern="ashlar", size=(1.1, 0.55), line=0.01, vary=0.18)
     k.material("copper", "#7c9f93", rough=0.7, metal=0.1, pattern="seams", size=(0.62, 1.6), vary=0.14)
     k.material("domecopper", "#658d7f", rough=0.68, metal=0.1, pattern="ashlar", size=(1.0, 0.7), line=0.02, color2="#3f5f55", vary=0.2)
     k.material("slate", "#4b4f50", rough=0.8, pattern="tiles", size=(0.3, 0.3), vary=0.16)
