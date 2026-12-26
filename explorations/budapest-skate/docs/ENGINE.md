@@ -70,7 +70,8 @@ Colours are linear in shaders; the building table and pictures are sRGB. Light i
 toon, unlit (`glow` is the final colour), cloth. `extra`: for standard and glass the share of the direct sun that the relief of the surface itself keeps away, for toon the share that it takes (its tones are drawn already).
 `bare`: share of lying snow and standing water that is kept away, 1 on rails and cleared pavements, about 0.6 in wheel tracks. Rain and snow need nothing else from a surface.
 
-`sky` is the share of the sky that a surface sees (narrow street 0.3, roof 1). On the ground take it from `tSkyVis` as in `world/shaders.js`.
+`sky` is the share of the sky that a surface sees (narrow street 0.3, roof 1), of that half or whole which its direction lets it see: a wall in the open has 1, not 0.5, because `skyIrradiance(n)` of the light pass knows the direction. The kit bakes
+another number, the light of all directions over a face, and `openness()` in `world/models.js` turns it into this one. On the ground take it from `tSkyVis` as in `world/shaders.js`.
 
 ### Shared uniforms
 
@@ -396,7 +397,7 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 |---|---|---|
 | Draw calls in a frame, all views | 600 | 106 to 394; 303 to 890 in the first frame after a jump |
 | Triangles in a frame, all views | 2 million | 0.6 to 1.8 million; from the Gellert hill 2.0 and from above the castle 2.3 (2.2 and 2.7 before the simple ground); 2.0 to 5.2 in the first frame after a jump |
-| Texture memory | 350 MB | 347 MB with packed textures |
+| Texture memory | 350 MB | 346 MB with packed textures at 1920x1080 |
 | Main-thread time in a frame | 5 ms | 7 ms in half of the frames on the 2.1 GHz build machine when it was quiet, 1.2 of them waiting for the software renderer to give back two small pictures; no figure from another machine |
 | First load before the title can be left | 11 MB, its picture after about 5 MB | 7.6 and 4.8 MB |
 | Data of the whole city | 256 MiB with everything, the limit of the host | see `tools/release.mjs` |
@@ -447,7 +448,7 @@ Counted by `tools/textures.mjs --at 1560.4,+1.7,-1002.6 --look 136,3` at 1920x10
 
 | Tier | Compressed | Not compressed |
 |---|---|---|
-| high | 347 MB | 432 MB |
+| high | 346 MB | 432 MB (counted before the last parts came in) |
 | low | 174 MB | 233 MB |
 
 `core/compress.js` packs on the graphics chip: `bc7` (colours), `bc7raw` (numbers in three or four channels), `bc7shore` (ground from above, where one value of alpha means water; read with `UNSHORE`), `bc5` (two channels) and
@@ -455,6 +456,8 @@ Counted by `tools/textures.mjs --at 1560.4,+1.7,-1002.6 --look 136,3` at 1920x10
 
 - `skip` of a tier (`core/settings.js`) leaves out the finest level of the facade pictures and of the light and shade of the tree pictures: 1 at tier low, else 0. The outlines of the trees stay at 128 texels; at 64 the trees nearby smear.
 - The history of the temporal filter has 10 bits instead of 16-bit floats. It keeps the square root of the colour after a tone curve (`keep` and `kept` in `core/glsl.js`) with a noise of one step, because plain rounding would stop the filter before it has settled.
+- The tags of the graffiti and the lamp light of the whole city (`Compressor.prepare` and `Compressor.whole`) are BC5: 3.9 MB less.
+- About 76 MB of it have the size of the picture, so a window of 2560x1440, the largest of tier high, takes about 60 MB more.
 - The cloud maps have 8 bits, coded by `packCloud` and `openCloud` in `render/clouds.js`.
 - The drawing with the pencil uses the target for given-off light (`T.g3`), which is free at that time.
 - The maps of street markings are drawn in parts of 256 x 256 texels (`PART` in `world/marks.js`), since only the part needs four samples for each texel.

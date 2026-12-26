@@ -37,7 +37,7 @@ export class Names {
   async init(g) {
     const { gpu } = g, gl = gpu.gl, dir = DATA + 'names/';
     const [words, glyphs, picture] = await Promise.all([load(dir + 'words.bin'), load(dir + 'glyphs.bin'), getFile(dir + 'glyphs.webp', async (r) => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
-    this.packed = Compressor.wanted(g); if (this.packed) new Compressor(gpu, 4).free();              // only for its programs, which are used in sheet()
+    this.packed = Compressor.prepare(g);
     this.words = words.meta.words; this.check = words.meta.check; this.colours = words.meta.colours.map((c) => c.map(rgb)); this.text = new Letters(glyphs.meta, glyphs.arrays.glyph);
     const { em, reach, width: w, height: h } = glyphs.meta;
     this.raw = gpu.texture({ format: gl.R8, w, h, filter: gl.NEAREST, bytes: 1 }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.UNSIGNED_BYTE, picture); picture.close();

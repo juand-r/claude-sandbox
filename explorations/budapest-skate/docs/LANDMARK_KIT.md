@@ -4,8 +4,27 @@ Landmarks, vehicles, boats and street furniture are Python functions that call t
 detail, the collision mesh and the baked light. The browser draws the result with `web/src/world/models.js`; there are no image textures, all surface patterns are
 computed in the shader from the material's numbers and from texture coordinates in metres.
 
-**Give materials the colour of clean stone.** `weathered()` in `models.js` makes the rough masonry of buildings old (not of props; rough above 0.7, no metal, patterns 0 to 2, 8 to 10, 12, 13, 15 on): pale stone loses up to a quarter of its light, places
+**Give materials the colour of clean stone.** `weathered()` in `models.js` makes the rough masonry of buildings old (not of props; rough above 0.7, no metal, patterns 0 to 2, 8 to 10, 12, 13, 15 on): pale stone loses 15 % of its light, places
 that the rain does not reach get soot, walls get streaks. Do not paint soot into the palette, or it counts twice. Something that must stay white (plastic, new paint) has a roughness of 0.7 or less.
+
+One strength of weathering holds for all buildings. It was chosen with eight of them on grey days: light of the stone over light of the paving before it, in the photograph and in the game (`ref/landmarks`, linear light, boxes chosen
+by hand, 26 December 2026; one photograph each, so a single row may be wrong by half). Before means before the light of the sky on models was put right (`openness`, `hollow`) and with the old, stronger weathering.
+
+| Building, photograph | Photograph | Before | Now |
+|---|---|---|---|
+| Parliament 04 (broken cloud) | 1.76 | 0.57 | 1.19 |
+| Fisherman's Bastion 14 | 1.52 | 1.13 | 2.20 |
+| National Museum 01 | 2.50 | 1.30 | 2.80 |
+| Museum of Fine Arts 06 | 0.83 | 0.78 | 1.63 |
+| Sándor Palace 01 | 1.92 | 1.01 | 1.61 |
+| Matthias Church 07 | 2.46 | 0.82 | 1.84 |
+| Gresham Palace 07 | 1.45 | 1.20 | 1.84 |
+| Vigadó 01 | 1.22 | 0.66 | 0.97 |
+| Game over photograph, geometric mean | | 0.56 | 1.04 |
+
+The numbers of the photographs hang on where the boxes lie. An earlier choice in the same pictures gave 1.1 for the Parliament, 3.0 for the Bastion, 3.1 for the National Museum and 2.4 for the Museum of Fine Arts. With these four the
+mean of the game over the photograph is 0.46 before and 0.86 now. So the stone was only half as bright as it should be, and is now right to about 15 %; the table cannot decide more than that. Opera, Zeneakadémia and the
+Carmelite monastery were looked at as well, but have no paving in the photograph that can be compared.
 
 Python: `/home/user/budapest-raw/venv/bin/python`. Run scripts from `pipeline/`.
 
@@ -186,7 +205,7 @@ So a model needs no thick posts or extra sheets at level 1 for the sake of colli
 | `vary` | difference in tone between blocks and slow stains, 0.03 fresh to 0.2 old |
 | `rough`, `metal` | 0.05 polished to 1 matt; metal 0 or 1 (old bronze about 0.6) |
 | `kind` | `solid`; `window` (glass with bars, curtains, light in the evening for the share `lit` of all windows); `glass` (plain glass); `light` (glows at night) |
-| `cold` | the floodlight on this material is cold white instead of warm (steel of Liberty Bridge) |
+| `cold` | the floodlight on this material is cold white instead of warm (steel of Liberty Bridge). The colour for a whole building, warm, gold (sodium) or cold, is in the list `FLOODLIGHT` in `pack_landmarks.py` |
 | `tint` | True: multiplied by the colour of the instance (vehicles) |
 
 Typical values: limestone `#cfc3a8` ashlar (1.0, 0.45) line 0.012; plaster `#d9c9a3` none; brick `#9c5a43` brick (0.27, 0.078) line 0.012; old copper `#6f9a88` seams (0.6, 1);

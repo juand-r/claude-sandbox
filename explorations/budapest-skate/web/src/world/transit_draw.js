@@ -69,7 +69,7 @@ void main() {
   if (uLeaf.x != 0.0 && !leaf) discard;
   Mat m = material(vMat); Surface s = surface();
   vec3 N = normalize(vN), T = normalize(vT - N * dot(vT, N)), B = cross(N, T); vec2 dx = dFdx(vUv), dy = dFdy(vUv); float px = max(length(dx), length(dy)), far = length(vRel);
-  s.normal = N; s.sky = vLight.x;
+  s.normal = N; s.sky = openness(vLight.x, N.y);
   if (m.pattern == 12) {                                           // glass one can see through: a share of the pixels, another one in each frame; closed towards the end of level 0, where the panes are dark
     float share = mix((vLamps & ${BIT.drawn}) != 0 ? 1.0 : mix(${PANE}, ${PANE_NIGHT}, uNight.x), 1.0, max(smoothstep(24.0, 50.0, far), pow(1.0 - abs(dot(N, vRel)) / far, 3.0) * (1.0 - 0.5 * uNight.x)));
     if (ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)) > share) discard;

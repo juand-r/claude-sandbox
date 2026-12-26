@@ -75,12 +75,19 @@ def test_colours_of_the_coarse_level():
     assert [p["name"] for p in palette[:2]] == ["wall", "dark"] and palette[0]["color"] == k.palette[0]["color"]
 
 
-def test_restored_landmarks_exist():
-    """A wrong name in the list of cleaned stone would be ignored without a word."""
+def test_landmarks_with_other_floodlight_exist():
+    """A wrong name in the list would be ignored without a word."""
     import pack_landmarks
-    for name, share in pack_landmarks.RESTORED.items():
+    for name, colour in pack_landmarks.FLOODLIGHT.items():
         assert (Path(pack_landmarks.__file__).parent / "landmarks" / f"{name}.py").exists(), name
-        assert 0 < share <= 1, name
+        assert colour in ("warm", "gold", "cold"), name
+
+
+def test_light_of_the_sky():
+    """Open level ground has all of it, a wall in the open half; what a wall sees of the ground does not count twice."""
+    import landmark_colours as c
+    ground = 0.5 * c.GROUND_SHINE
+    assert np.allclose(c.sky_light(np.array([1.0, 0.5 + ground, 2 * ground, 0.0]), np.array([1.0, 0.0, -1.0, 0.0])), [1, 0.5, 0, 0])
 
 
 if __name__ == "__main__":

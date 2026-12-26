@@ -71,7 +71,7 @@ vec4 leaves(vec2 uv, float size) {
 }
 void main() {
   Mat m = material(vMat); Surface s = surface(); vec3 N = normalize(vN), T = normalize(vT - N * dot(vT, N)), B = cross(N, T); vec2 dx = dFdx(vUv), dy = dFdy(vUv); float px = max(length(dx), length(dy));
-  s.normal = N; s.sky = vSky.x; float look = m.kind == 0 ? m.lit : 0.0;
+  s.normal = N; s.sky = openness(vSky.x, N.y); float look = m.kind == 0 ? m.lit : 0.0;
   if (m.pattern == 12) {                                           // holes between bars; from afar a veil that lets as much through as they do
     vec2 g = look == ${LOOK.wire.toFixed(1)} ? vec2(vUv.x + vUv.y, vUv.x - vUv.y) * 0.70711 : vUv, f = abs(fract(g / m.size + 0.5) - 0.5) * m.size; float solid = min(f.x, f.y) < m.line * 0.5 ? 1.0 : 0.0;
     float share = saturate(m.line / m.size.x + m.line / m.size.y);

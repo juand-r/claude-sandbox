@@ -4,6 +4,7 @@
 // The fine picture of a region is made when it is wanted for the first time: at night, near the camera.
 import { COMMON } from '../core/glsl.js';
 import { load } from '../core/container.js';
+import { Compressor } from '../core/compress.js';
 import { boxVisible } from '../core/math.js';
 import { FOG_LAYERS } from '../render/sky.js';
 import { DATA } from './city.js';
@@ -27,7 +28,8 @@ Lit lampsAt(vec3 world, vec3 n) {                                  // share that
   vec4 f = texture(tLampFar, (world.xz - uLampFar.xy) * uLampFar.zw); vec2 a = (world.xz - uLampNear.xy) * uLampNear.z; float mean = f.r * f.r * 80.0, tint = 0.3 + 0.4 * vnoise(world.xz / 420.0);
   Lit l; l.mean = l.level = mean; l.flux = n.xz * mean * 0.6;
   if (all(greaterThan(a, vec2(0.001))) && all(lessThan(a, vec2(0.999)))) { vec4 t = texture(tLampNear, a); l.level = t.r * t.r * 80.0; vec2 q = (t.gb - 0.50196) * 2.008; l.flux = q * abs(q) * 40.0; tint = t.a; }
-  float h = world.y - (95.0 + f.g * 357.0); l.low = 1.0 - smoothstep(5.0, 10.0, h); l.high = max(h, 0.0); l.colour = lampColor(tint) * uLux; return l;
+  float h = world.y - (95.0 + f.g * 357.0); l.low = 1.0 - smoothstep(5.0, 10.0, h); l.high = max(h, 0.0); l.colour = lampColor(tint) * uLux;
+  float deck = smoothstep(-14.0, -9.0, h); l.level *= deck; l.mean *= deck; l.flux *= deck; return l;             // the river under a bridge: the roadway keeps the light of its lamps away (the lower quays are 8 m below it)
 }
 float fromLamps(Lit l, vec3 n) {                                   // lux: straight from the lamps, and thrown to and fro between the houses, which also reaches the places between two lamps
   return (l.level * max(n.y, 0.0) + max(dot(l.flux, n.xz), 0.0)) * l.low + (0.4 * l.level + 0.6 * l.mean) * (0.24 - 0.06 * n.y) * exp(-l.high / 9.0);
@@ -82,8 +84,8 @@ export class Lamps {
 
   constructor(g) { this.g = g; g.renderer.hooks.light.lamps = this; this.stale = true; this.corner = [NaN, NaN]; this.shown = [1e9, 1e9]; this.records = new Uint16Array(0); this.cells = new Map(); this.done = true; }
 
-  init({ gpu, city }) {
-    const gl = gpu.gl;
+  init(g) {
+    const { gpu, city } = g, gl = gpu.gl; this.packed = Compressor.prepare(g);
     this.near = gpu.texture({ format: gl.RGBA8, w: MAP * 2, h: MAP * 2 }); this.far = gpu.texture({ format: gl.RG8, w: 1, h: 1 }); this.size = [1, 1];                 // dark until the list is there
     this.dark = new Uint8Array(MAP * MAP * 4).map((_, i) => [0, 128, 128, 100][i % 4]);
     this.prog = gpu.program('lampPoints', POINT_VS, POINT_FS, { attribs: { aXz: 0, aMore: 1, aKind: 2 } });
@@ -165,6 +167,7 @@ export class Lamps {
       }
       gpu.free(this.far); this.far = gpu.texture({ format: gl.RG8, w: nx, h: ny }); this.size = this.grid;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.far.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RG, gl.UNSIGNED_BYTE, rg);
+      if (this.packed) this.far = Compressor.whole(gpu, 'bc5', this.far);
       this.ground = true;
     }
     this.streaks.update(g);
@@ -174,10 +177,10 @@ export class Lamps {
   }
 
   bind(u, r) {                                                     // for the light pass
-    const { gpu, far } = this.g, gl = gpu.gl, m = far.meta, step = m.step, [nx, ny] = this.size;
+    const { gpu, far } = this.g, gl = gpu.gl, m = far.meta, step = m.step, ny = this.size[1];
     gpu.bind(UNIT_NEAR, this.near); gl.uniform1i(u.tLampNear, UNIT_NEAR); gpu.bind(UNIT_FAR, this.far); gl.uniform1i(u.tLampFar, UNIT_FAR);
     gl.uniform4f(u.uLampNear, this.shown[0], this.shown[1], 1 / (2 * REGION), 0);
-    gl.uniform4f(u.uLampFar, m.origin[0] - step / 2, -(m.origin[1] + (ny - 1) * step) - step / 2, 1 / (nx * step), 1 / (ny * step));
+    gl.uniform4f(u.uLampFar, m.origin[0] - step / 2, -(m.origin[1] + (ny - 1) * step) - step / 2, 1 / (this.far.w * step), 1 / (this.far.h * step));                // a packed picture is a little larger than the grid
     gl.uniform1f(u.uLux, LUX * this.g.night * r.g.sky.exposure); if (u.uStreaks) this.streaks.bind(gl, u);
   }
 
