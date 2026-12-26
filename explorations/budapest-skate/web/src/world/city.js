@@ -2,6 +2,7 @@
 import { UNIT } from '../core/gl.js';
 import { getFile } from '../core/net.js';
 import { hyp } from '../core/math.js';
+import { NEEDED } from '../core/settings.js';
 import { seen } from '../render/hidden.js';
 import * as S from './shaders.js';
 import * as L from './ground.js';
@@ -16,6 +17,7 @@ import { BOXES_FROM } from '../render/shadows.js';
 const REGION = 1024, TILE = 256, TILES = 4;
 const ROWS = Array.from({ length: TILES * TILES }, (_, t) => t);      // the tiles of a region in the order in which they lie in the files
 const AWAY = new Float64Array(ROWS.length);                         // metres from the camera to each of them, for nearFirst()
+const FAR_GROUND = 700;                                            // metres from which on a tile has the ground of ground_far.js
 const LAYERS = 48;                                                 // regions that can be on the graphics chip at once
 const BUILDING_WORDS = 4;                                          // texels per building
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields of a region
@@ -47,7 +49,7 @@ export class City {
     await this.pieces.init(this.g, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(gpu);
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
-      w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
+      w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } if (data.far) { this.simple(data); return; } if (data.light) { this.g.lamps.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
       w.postMessage({ init: { fields: this.index.buildingFields, pieces: this.pieces.meshes, looks: this.index.looks.map((l) => l.name) } });
       return w;
     });
@@ -62,11 +64,11 @@ export class City {
   }
 
   update() {
-    const pos = this.g.cam.pos, far = this.g.renderer.q.mid;
+    const pos = this.g.cam.pos, far = this.g.renderer.q.mid, early = this.g.early, second = early ? this.g.player?.pos : this.also;          // early: the place where the skating will begin
     const want = [];
     for (const x of this.index.regions) {
-      const d = this.also ? Math.min(this.distance(x, pos), this.distance(x, this.also)) : this.distance(x, pos), key = x.rx + ',' + x.rn, have = this.regions.get(key);
-      if (d < far && !have) want.push([d, x, key]);
+      const d = second ? Math.min(this.distance(x, pos), this.distance(x, second)) : this.distance(x, pos), key = x.rx + ',' + x.rn, have = this.regions.get(key);
+      if (d < (early ? NEEDED : far) && !have) want.push([d, x, key]);
       if (have) { have.dist = d; if (d > far * 1.35 && have.state === 'ready') this.unload(key, have); }
     }
     want.sort((a, b) => a[0] - b[0]);
@@ -75,26 +77,40 @@ export class City {
       const worker = this.workers[(Math.floor(x.rx / 2) + Math.floor(x.rn / 2)) & 1];        // neighbours to the same one: in a release they lie in one pack (tools/packs.mjs)
       this.regions.set(key, { key, state: 'loading', dist: d, x, worker, cut: 0 });
       this.flying++;
-      worker.postMessage({ id: key, lamps: this.g.lamps?.of(x.rx, x.rn), url: new URL(DATA + `city/r_${x.rx}_${x.rn}.bin`, document.baseURI).href });
+      worker.postMessage({ id: key, url: new URL(DATA + `city/r_${x.rx}_${x.rn}.bin`, document.baseURI).href });
     }
     this.missing = want.length;
     const t0 = performance.now();                                  // a few milliseconds of uploads per frame
     while (this.queue.length && (this.g.tool || performance.now() - t0 < 3)) this.queue.shift()();
     this.near.update(this.g);
-    this.done = !want.length && !this.flying && !this.queue.length && this.near.done;
+    const all = !want.length && !this.flying && !this.queue.length, simple = !all || !this.simplify();
+    this.done = all && this.near.done && (simple || !this.g.tool);                                   // the pictures of the tools wait for the simple ground, the player does not
+  }
+
+  // Asks for the simple ground of a region when all are there, for one after the other.  Returns whether there is something to wait for.
+  simplify() {
+    if (this.asked) return true;
+    for (const [id, r] of this.regions) if (r.state === 'ready' && r.dist > 0 && r.solid.ground && !r.mesh.far) { const { vb, ib, tiles } = r.solid.ground; r.worker.postMessage({ far: { id, ground: { vb, ib, tiles } } }); this.asked = id; return true; }
+    return false;
+  }
+
+  simple({ id, far }) {
+    const r = this.regions.get(id); this.asked = null;
+    if (r?.state === 'ready' && !r.mesh.far) this.mesh(r, 'far', far, 12, L.GROUND_LAYOUT(this.g.gpu.gl));                             // it may have been left behind in the meantime
+  }
+
+  mesh(r, name, m, stride, attribs) {
+    const { gpu } = this.g, vb = gpu.buffer(m.vb), ib = gpu.buffer(m.ib, gpu.gl.ELEMENT_ARRAY_BUFFER);
+    r.mesh[name] = { vb, ib, tiles: m.tiles, vao: gpu.vao(attribs.map((a) => ({ ...a, stride, buffer: vb })), ib) };
   }
 
   arrive(d) {
     const r = this.regions.get(d.id), { gpu } = this.g, gl = gpu.gl;
     r.data = d; r.center = [(d.meta.rx + 0.5) * REGION, -(d.meta.rn + 0.5) * REGION]; r.layer = this.layers.pop(); r.row = r.x.row; r.mesh = {};
-    const mesh = (name, m, stride, attribs) => {
-      const vb = gpu.buffer(m.vb), ib = gpu.buffer(m.ib, gl.ELEMENT_ARRAY_BUFFER);
-      r.mesh[name] = { vb, ib, tiles: m.tiles, vao: gpu.vao(attribs.map((a) => ({ ...a, stride, buffer: vb })), ib) };
-    };
-    if (d.ground) this.queue.push(() => mesh('ground', d.ground, 12, L.GROUND_LAYOUT(gl)));
+    if (d.ground) this.queue.push(() => this.mesh(r, 'ground', d.ground, 12, L.GROUND_LAYOUT(gl)));
     if (d.walls) {
-      this.queue.push(() => mesh('walls', d.walls, WALL_STRIDE, F.WALL_LAYOUT(gl)));
-      this.queue.push(() => mesh('roofs', d.roofs, ROOF_STRIDE, S.ROOF_LAYOUT(gl)));
+      this.queue.push(() => this.mesh(r, 'walls', d.walls, WALL_STRIDE, F.WALL_LAYOUT(gl)));
+      this.queue.push(() => this.mesh(r, 'roofs', d.roofs, ROOF_STRIDE, S.ROOF_LAYOUT(gl)));
     }
     this.queue.push(() => {
       gl.activeTexture(gl.TEXTURE0);
@@ -110,7 +126,6 @@ export class City {
         const i = t % TILES, j = Math.floor(t / TILES), x0 = d.meta.rx * REGION + i * TILE, z1 = -(d.meta.rn * REGION + j * TILE), gy = d.ground?.y[t] ?? [1e9, -1e9], b = d.built?.[t] ?? [1e9, -1e9];
         return [x0 - MARGIN, Math.min(gy[0], b[0]), z1 - TILE - MARGIN, x0 + TILE + MARGIN, Math.max(gy[1], b[1]), z1 + MARGIN];
       });
-      r.lampMap = d.lampMap;
       r.solid = { ground: d.ground, walls: d.walls, roofs: d.roofs };  // kept for collisions
       r.state = 'ready'; r.data = { meta: d.meta, firstBuilding: d.firstBuilding, table: d.table, trees: d.trees };
       for (const f of this.listeners) f(r);
@@ -140,6 +155,13 @@ export class City {
       if (view.kind === 'probe' && hyp(Math.max(b[0] - o[0], 0, o[0] - b[3]), Math.max(b[2] - o[2], 0, o[2] - b[5])) > view.reach) continue;
       if (seen(view, b)) bits |= 1 << t;
     }
+    return bits;
+  }
+
+  // Which tiles of a region have the simple ground: the far ones in the picture, all in reflections, none in shadow maps.
+  simpler(r, view) {
+    if (!r.mesh.far || view.kind === 'shadow') return 0; if (view.kind === 'probe') return 0xffff; const e = view.eye; let bits = 0;
+    for (const t of ROWS) { const b = r.box[t]; if (hyp(Math.max(b[0] - e[0], 0, e[0] - b[3]), Math.max(b[2] - e[2], 0, e[2] - b[5])) > FAR_GROUND) bits |= 1 << t; }
     return bits;
   }
 
@@ -189,7 +211,7 @@ export class City {
     pass(this.prog.walls[how], 'walls', holes ? (r, bits) => bits & ~r.cut : all);
     if (holes) pass(this.cut[how], 'walls', (r, bits) => bits & r.cut);
     pass(this.prog.roofs[how], 'roofs', all);
-    if (!(shadow && view.cascade < 2)) pass(this.prog.ground[how], 'ground', all);
+    if (!(shadow && view.cascade < 2)) { pass(this.prog.ground[how], 'ground', (r, bits) => bits & ~this.simpler(r, view)); if (!shadow) pass(this.prog.ground[how], 'far', (r, bits) => bits & this.simpler(r, view)); }
     gl.bindVertexArray(null);
   }
 }

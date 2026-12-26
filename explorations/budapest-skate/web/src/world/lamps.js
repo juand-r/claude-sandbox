@@ -1,6 +1,7 @@
 // Street lamps as light: a picture of the light on the ground around the camera (2 m cells, made in the region worker, see lampmap.js), a coarse one of the whole city,
 // and every lamp as a point of light that can be seen from far away.  The lamps themselves (posts, arms, glass) are drawn by the street furniture.
-// Data: far/lamps.bin, made by pipeline/pack_lamps.py.
+// Data: far/lamps.bin, made by pipeline/pack_lamps.py.  It is loaded after the picture of the title (LampList); until then the streets are dark, which nobody sees by day.
+// The fine picture of a region is made when it is wanted for the first time: at night, near the camera.
 import { COMMON } from '../core/glsl.js';
 import { load } from '../core/container.js';
 import { boxVisible } from '../core/math.js';
@@ -79,18 +80,22 @@ void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; o = vec4(vC * sq(max(0.0, 1.0 
 export class Lamps {
   name = 'lamps'; glsl = LAMP_GLSL; onSurface = LAMP_ON; streaks = new Streaks(this);
 
-  constructor(g) { this.g = g; g.renderer.hooks.light.lamps = this; this.window = null; }
+  constructor(g) { this.g = g; g.renderer.hooks.light.lamps = this; this.stale = true; this.corner = [NaN, NaN]; this.shown = [1e9, 1e9]; this.records = new Uint16Array(0); this.cells = new Map(); this.done = true; }
 
-  async init(g) {
-    const { gpu } = g, gl = gpu.gl, { meta, arrays } = await load(DATA + 'far/lamps.bin');
+  init({ gpu, city }) {
+    const gl = gpu.gl;
+    this.near = gpu.texture({ format: gl.RGBA8, w: MAP * 2, h: MAP * 2 }); this.far = gpu.texture({ format: gl.RG8, w: 1, h: 1 }); this.size = [1, 1];                 // dark until the list is there
+    this.dark = new Uint8Array(MAP * MAP * 4).map((_, i) => [0, 128, 128, 100][i % 4]);
+    this.prog = gpu.program('lampPoints', POINT_VS, POINT_FS, { attribs: { aXz: 0, aMore: 1, aKind: 2 } });
+    city.onRegion(() => { this.stale = true; });                   // a new region may belong into the fine map
+  }
+
+  async list({ gpu }) {                                            // called after the first picture (LampList)
+    const gl = gpu.gl, { meta, arrays } = await load(DATA + 'far/lamps.bin');
     this.records = arrays.lamp; this.cells = new Map(meta.cells.map(([rx, rn, first, count]) => [rx + ',' + rn, { rx, rn, first, count }]));
     const u8 = new Uint8Array(arrays.lamp.buffer, arrays.lamp.byteOffset, arrays.lamp.byteLength), vb = gpu.buffer(u8);
     this.vao = gpu.vao([{ loc: 0, size: 2, type: gl.UNSIGNED_SHORT, integer: true, stride: RECORD, buffer: vb }, { loc: 1, size: 4, type: gl.UNSIGNED_BYTE, integer: true, stride: RECORD, offset: 4, buffer: vb }, { loc: 2, size: 4, type: gl.UNSIGNED_BYTE, integer: true, stride: RECORD, offset: 8, buffer: vb }]);
-    this.night = arrays.night; this.size = [meta.nx, meta.ny];
-    this.near = gpu.texture({ format: gl.RGBA8, w: MAP * 2, h: MAP * 2 }); this.far = gpu.texture({ format: gl.RG8, w: meta.nx, h: meta.ny });
-    this.dark = new Uint8Array(MAP * MAP * 4).map((_, i) => [0, 128, 128, 100][i % 4]);
-    this.prog = gpu.program('lampPoints', POINT_VS, POINT_FS, { attribs: { aXz: 0, aMore: 1, aKind: 2 } });
-    g.city.onRegion(() => { this.window = null; });          // a new region may belong into the fine map
+    this.night = arrays.night; this.grid = [meta.nx, meta.ny];
   }
 
   // Corner x, z of the grid in which the lamps are counted: pack_lamps.py takes it from pack_far.py, which writes it into far.bin.
@@ -131,10 +136,25 @@ export class Lamps {
     return found.sort((a, b) => a[0] - b[0]).slice(0, most).flatMap((f) => f.slice(1));
   }
 
+  // At night the regions around the camera get their fine picture from their workers.  The map shows four of them, the ring around these is made ahead.
+  update(g) {
+    const i0 = Math.round(g.cam.pos[0] / REGION) - 1, j0 = Math.round(g.cam.pos[2] / REGION) - 1, c = this.corner; this.done = true;
+    if (c[0] !== i0 || c[1] !== j0) { c[0] = i0; c[1] = j0; this.stale = true; }
+    if (!this.records.length || g.night <= 0) return;
+    for (let j = -1; j < 3; j++) for (let i = -1; i < 3; i++) {
+      const r = this.region(i, j); if (r?.state !== 'ready' || r.lampMap) continue; this.done = false;
+      if (r.lampMap === undefined) { r.lampMap = null; r.worker.postMessage({ light: { id: r.key, lamps: this.of(r.x.rx, r.x.rn) } }); }          // null: it is being made
+    }
+  }
+
+  region(i, j) { return this.g.city.regions.get(this.corner[0] + i + ',' + (-(this.corner[1] + j) - 1)); }       // counted from the north-western one of the four, to the east and to the south
+
+  arrive({ id, map }) { const r = this.g.city.regions.get(id); if (r?.state === 'ready') { r.lampMap = map; this.stale = true; } }               // from the worker, by way of city.js
+
   prepare(g) {
-    const { gpu } = g, gl = gpu.gl;
-    if (!this.ground && g.far.heights) {                           // the coarse map needs the altitude of the streets to know how high above them a wall is
-      const [nx, ny] = this.size, rg = new Uint8Array(nx * ny * 2); if (nx !== g.far.nx || ny !== g.far.ny) throw new Error('lamps.bin and far.bin have different grids'); this.check();
+    const { gpu } = g, gl = gpu.gl; if (!this.records.length) return;
+    if (!this.ground && g.far.whole) {                             // the coarse map needs the altitude of the streets to know how high above them a wall is
+      const [nx, ny] = this.grid, rg = new Uint8Array(nx * ny * 2); if (nx !== g.far.nx || ny !== g.far.ny) throw new Error('lamps.bin and far.bin have different grids'); this.check();
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = (ny - 1 - j) * nx + i, a = j * nx + i; rg[o * 2] = this.night[a]; rg[o * 2 + 1] = Math.max(0, Math.min(255, (g.far.heights[a] * 0.1 - 95) / 1.4)); }
       const R = this.records, m = g.far.meta, [x0, z0] = this.origin, near = Math.ceil(SPAN / m.step);                                       // on bridges the altitude of the roadway counts, not that of the river
       for (let k = 0; k < R.length; k += 6) {
@@ -143,26 +163,26 @@ export class Lamps {
         const c = Math.min(255, (base - 95) / 1.4);
         for (let j = Math.max(0, v - near); j <= Math.min(ny - 1, v + near); j++) for (let i = Math.max(0, u - near); i <= Math.min(nx - 1, u + near); i++) { const o = ((ny - 1 - j) * nx + i) * 2 + 1; if (rg[o] < c) rg[o] = c; }
       }
+      gpu.free(this.far); this.far = gpu.texture({ format: gl.RG8, w: nx, h: ny }); this.size = this.grid;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.far.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RG, gl.UNSIGNED_BYTE, rg);
       this.ground = true;
     }
     this.streaks.update(g);
-    // the fine map shows the four regions around the nearest corner of the region grid
-    const i0 = Math.round(g.cam.pos[0] / REGION) - 1, j0 = Math.round(g.cam.pos[2] / REGION) - 1, w = i0 + ',' + j0; if (w === this.window || g.night <= 0) return;
-    this.window = w; this.corner = [i0 * REGION, j0 * REGION]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.near.t);
-    for (let k = 0; k < 4; k++) { const i = k & 1, j = k >> 1, r = g.city.regions.get(i0 + i + ',' + (-(j0 + j) - 1)); gl.texSubImage2D(gl.TEXTURE_2D, 0, i * MAP, j * MAP, MAP, MAP, gl.RGBA, gl.UNSIGNED_BYTE, r?.lampMap ?? this.dark); }
+    if (!this.stale || g.night <= 0) return;
+    this.stale = false; this.shown = this.corner.map((v) => v * REGION); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.near.t);
+    for (let k = 0; k < 4; k++) { const i = k & 1, j = k >> 1; gl.texSubImage2D(gl.TEXTURE_2D, 0, i * MAP, j * MAP, MAP, MAP, gl.RGBA, gl.UNSIGNED_BYTE, this.region(i, j)?.lampMap ?? this.dark); }
   }
 
   bind(u, r) {                                                     // for the light pass
     const { gpu, far } = this.g, gl = gpu.gl, m = far.meta, step = m.step, [nx, ny] = this.size;
     gpu.bind(UNIT_NEAR, this.near); gl.uniform1i(u.tLampNear, UNIT_NEAR); gpu.bind(UNIT_FAR, this.far); gl.uniform1i(u.tLampFar, UNIT_FAR);
-    gl.uniform4f(u.uLampNear, ...(this.corner ?? [1e9, 1e9]), 1 / (2 * REGION), 0);
+    gl.uniform4f(u.uLampNear, this.shown[0], this.shown[1], 1 / (2 * REGION), 0);
     gl.uniform4f(u.uLampFar, m.origin[0] - step / 2, -(m.origin[1] + (ny - 1) * step) - step / 2, 1 / (nx * step), 1 / (ny * step));
     gl.uniform1f(u.uLux, LUX * this.g.night * r.g.sky.exposure); if (u.uStreaks) this.streaks.bind(gl, u);
   }
 
   drawAfter(g, view) {
-    if (g.night <= 0.01) return;
+    if (g.night <= 0.01 || !this.records.length) return;
     const { gpu } = g, gl = gpu.gl, o = view.origin, first = [], count = []; let n = 0;
     for (const c of this.cells.values()) {
       const x = c.rx * REGION - o[0], z = -(c.rn + 1) * REGION - o[2]; if (!boxVisible(view.planes, x - 4, 90 - o[1], z - 4, x + REGION + 4, 560 - o[1], z + REGION + 4)) continue;
@@ -174,4 +194,11 @@ export class Lamps {
     if (gpu.ext.multi) gpu.ext.multi.multiDrawArraysWEBGL(gl.POINTS, first, 0, count, 0, first.length); else first.forEach((f, i) => gl.drawArrays(gl.POINTS, f, count[i]));
     gpu.stats.draws++; gl.bindVertexArray(null);
   }
+}
+
+// The list of all lamps: a feature of its own, because it is loaded after the first picture.
+export class LampList {
+  static always = true;
+  name = 'lampList'; late = 2;
+  init(g) { return g.lamps?.list(g); }
 }

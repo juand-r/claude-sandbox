@@ -19,7 +19,7 @@ const MOST = 1024;                                                 // squares in
 const TRODDEN = { yard: 1, garden: 0.5, cemetery: 1 };             // looks with places without grass (as in ground.js)
 
 export class Grass {
-  name = 'grass'; late = true;
+  name = 'grass'; late = 1;
 
   constructor(g) { this.g = g; this.done = true; this.corner = null; this.cells = new Float32Array(MOST * 8); this.lists = BATCHES.map(() => new Float32Array(MOST * 8)); this.found = new Uint32Array(BATCHES.length); this.pits = new Float32Array(PITS * 4); }
 

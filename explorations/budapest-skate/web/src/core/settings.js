@@ -1,6 +1,9 @@
 // Quality levels, the controller that keeps the frame rate by changing the resolution, and what the player can choose.
 import { clamp, DEG } from './math.js';
 
+// Metres around the player or the camera where the houses must be there before a place may be shown (ui/travel.js); the title loads no others until it can be left (world/city.js).
+export const NEEDED = 330;
+
 // maxOutput: megapixels of the finished picture; scale: largest and smallest share of it that is really drawn (per side)
 // materials: texels per side of a surface; skip: how many of the finest levels of the pictures of facades and trees are left out
 export const TIERS = {

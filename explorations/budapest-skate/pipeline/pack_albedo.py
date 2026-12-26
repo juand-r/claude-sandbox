@@ -1,4 +1,5 @@
-"""Stage 2, colours of the ground for the distance: web/data/far/g_<rx>_<rn>.webp (256 x 256, 4 m per pixel) and ground.webp (16 m, the grid of far.bin).
+"""Stage 2, colours of the ground for the distance: web/data/far/g_<rx>_<rn>.webp (256 x 256, 4 m per pixel) and ground.webp (16 m, the grid of far.bin),
+with ground_first.webp of half the size, which stands in for it until the title can be left.
 
 Colour: sRGB, as average of the ground class, darkened where little sky is seen.  Alpha: 0 = open water, 1 = no trees, above: height of the canopy * 255 / 24 m.
 Usage: pack_albedo.py k/n   (regions, split over n processes), then pack_albedo.py base.  Needs pack_trees.py (forests) and pack_sky.py.
@@ -110,6 +111,12 @@ def main():
         print(f"albedo {rx},{rn}", flush=True)
 
 
+def halved(a):
+    """Means of 2 x 2 cells, from the south-western corner on; the last row and column stand for themselves."""
+    a = np.pad(a, [(0, n % 2) for n in a.shape[:2]] + [(0, 0)] * (a.ndim - 2), mode="edge")
+    return (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
+
+
 def base(out, part):
     """The 16 m map: the core from the region pictures, around it land use, woods and roads from OpenStreetMap."""
     t = P.Terrain()
@@ -136,6 +143,7 @@ def base(out, part):
         hi = np.bincount(key, w[ok], minlength=nx * ny) / np.maximum(cnt, 1)
         a[core] = np.where(wet > 0.5, 0, np.maximum(hi, 1)).reshape(ny, nx)[core]
     save(out / "ground.webp", c[::-1], a[::-1], 82)
+    save(out / "ground_first.webp", halved(c)[::-1], a[::2, ::2][::-1], 75)        # alpha is water and canopy, which have no mean
     print(f"ground.webp {nx} x {ny}: {(out / 'ground.webp').stat().st_size / 1e6:.2f} MB; pictures of regions {sum(f.stat().st_size for f in out.glob('g_*.webp')) / 1e6:.2f} MB")
 
 

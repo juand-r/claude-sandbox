@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { openLibrary } from './people_library.mjs';
 import { bake } from '../web/src/world/people_moves.js';
 import { Actor } from '../web/src/world/people_actor.js';
-import { Walks, Path, busy } from '../web/src/world/people_walks.js';
+import { Walks, Path, KIND, busy } from '../web/src/world/people_walks.js';
 import { codeOf, lightAt, CYCLE } from '../web/src/world/traffic_net.js';
-import { Crowd } from '../web/src/world/people_crowd.js';
+import { Crowd, MOST, FULL } from '../web/src/world/people_crowd.js';
 import { Birds } from '../web/src/world/birds.js';
 import { dress, warmth } from '../web/src/world/people_wear.js';
 import { rng } from '../web/src/core/math.js';
@@ -36,6 +36,15 @@ test('everybody can be dressed for every weather', { skip }, () => {
 test('by day the streets are full, at four in the morning almost empty', { skip }, () => {
   const count = (hour) => { const g = game(hour), c = new Crowd(g, drawing, city()); c.update(g, 1 / 60); return c.actors.length; }, day = count(15), dead = count(4);
   assert.ok(day > 150 && day <= 260, `${day} at three in the afternoon`); assert.ok(dead < 15, `${dead} at four in the morning`); assert.ok(busy(1, 15.5) > 0.9);
+});
+
+test('an open square takes people from the streets behind it', { skip }, () => {
+  // the lines through the middle of the net, from north to south, once 2 m and once 12 m wide to each side
+  const count = (square) => {
+    const g = game(12.5), net = city(), r = net.regions.get('0,0'); if (square) for (let i = 0; i < r.wp.length / 5; i++) if (Math.abs(r.x(i)) < 1) { r.wp[i * 5 + 3] = r.wp[i * 5 + 3] & 0xff00 | 120; r.wp[i * 5 + 4] = KIND.plaza; }
+    const c = new Crowd(g, drawing, net); run(g, c, 60); return { middle: c.actors.filter((a) => Math.abs(a.x) < 14 && Math.abs(a.z % 60) > 14 && Math.abs(a.z % 60) < 46).length, all: c.actors.length };
+  }, street = count(false), square = count(true);
+  assert.ok(square.middle > 2 * street.middle, `${square.middle} on the square, ${street.middle} when it is a street`); assert.ok(square.all <= FULL * MOST.high + 10, `${square.all} people in all`);
 });
 
 test('walkers stay on their pavement, move at a walk, and nothing breaks in ten minutes', { skip }, () => {

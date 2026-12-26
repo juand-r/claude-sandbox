@@ -2,7 +2,7 @@
 
     python transit_room.py            what stands in the way at present (reads objects.pkl and transit.pkl, writes nothing)
 
-pack_props.py calls clear(copies).  The parked cars of the map and the lines of the buses come from different sources: in narrow streets the cars reach into the way of the bus.
+pack_props.py calls clear(copies), and pack_traffic.py leaves the same parked cars out when it asks how much room they leave for the lanes.  The parked cars of the map and the lines of the buses come from different sources: in narrow streets the cars reach into the way of the bus.
 Cars and loose things are left out there; posts are moved to the edge of the free space.  Masts, wires and stops belong to the lines and stay.
 """
 import sys
@@ -84,6 +84,14 @@ class Room:
         worst[i[order]], way[i[order]] = np.maximum(deep[order], 0), side[order]
         return worst, way
 
+    def cars(self, xy, deck, direction):
+        """True for parked cars that stand in the way.  direction: compass, degrees"""
+        def across(i, way):
+            turn = np.radians(direction[i]) - way
+            return np.abs(np.cos(turn)) * CAR[0] + np.abs(np.sin(turn)) * CAR[1]
+
+        return self.deep(xy, deck, across)[0] > 0
+
     def aside(self, xy, deck):
         """Posts -> their places at the edge of the free space, True for those that find none within MOST"""
         here = xy.copy()
@@ -102,13 +110,9 @@ def clear(c):
     g = group[c[:, 3].astype(int)]
     drop, out = np.zeros(len(c), bool), c.copy()
 
-    todo = np.flatnonzero((g == 1) | (g == 2))
-
-    def across(i, direction):
-        turn = np.radians(c[todo[i], 2]) - direction
-        return np.where(g[todo[i]] == 1, np.abs(np.cos(turn)) * CAR[0] + np.abs(np.sin(turn)) * CAR[1], LOOSE)
-
-    drop[todo] = room.deep(c[todo, :2], c[todo, 6], across)[0] > 0
+    cars, loose = np.flatnonzero(g == 1), np.flatnonzero(g == 2)
+    drop[cars] = room.cars(c[cars, :2], c[cars, 6], c[cars, 2])
+    drop[loose] = room.deep(c[loose, :2], c[loose, 6], LOOSE)[0] > 0
     posts = np.flatnonzero(g == 3)
     out[posts, :2], drop[posts] = room.aside(c[posts, :2], c[posts, 6])
     moved = (np.hypot(*(out - c)[:, :2].T) > 0) & ~drop

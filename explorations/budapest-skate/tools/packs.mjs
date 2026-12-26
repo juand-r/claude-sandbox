@@ -25,8 +25,8 @@ function along([e, n]) {
   return k;
 }
 
-// The regions in the picture of the title lie in packs of their own, so that nothing else is loaded before it: one for each of the two workers of world/city.js, by its rule.
-const FIRST = [[[0, 0], [-1, -1]], [[0, -1], [-1, 0]]];
+// The regions that are loaded before the title can be left, four in its picture and the one where the skating begins, lie in packs of their own, so that nothing else comes with them: one for each of the two workers of world/city.js, by its rule.
+const FIRST = [[[0, 0], [-1, -1], [1, 0]], [[0, -1], [-1, 0]]];
 
 export function group(files, places) {
   const left = new Set(files), one = (rel) => /\.bin$/.test(rel);

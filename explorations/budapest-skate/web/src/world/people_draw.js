@@ -12,7 +12,7 @@ import { VS, FS, LEASH_VS, LEASH_FS, WIDTH, RECORD } from './people_shaders.js';
 
 const CLEAR = [0.45, 1.0];                                         // nearer to the camera than this nobody is drawn, up to the second he is thin: a camera behind the skater goes through people
 export const NEAR = [13, 40], SHADOW = [22, 70];                   // metres up to which level 0 and 1 are drawn; up to which there are shadows in the two nearest maps
-const ROWS = 24, MOST = 420, LISTS = 5, LEASHES = 24;              // rows of the texture; actors; rows for the lists
+const ROWS = 24, MOST = 480, LISTS = 7, LEASHES = 24;              // rows of the texture; actors; rows for the lists
 const UNITS = { people: 0, moves: 1 };
 
 const SLICE = 4;                                                   // milliseconds of work at the start before the page gets its turn

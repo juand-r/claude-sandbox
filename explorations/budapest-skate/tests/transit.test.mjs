@@ -155,6 +155,14 @@ test('a bus passes one that rests, without touching it or jumping', () => {
   assert.ok(passes > 0, 'nobody has passed'); assert.ok(inside * 3 < frames * 0.05, `${inside * 3} of ${frames} frames in the bus that is passed`);
 });
 
+test('a bus does not wait with its corner in another one that stands beside its way', () => {
+  for (const [x, z, hour] of [[-1230, -960, 8], [1170, 90, 17]]) {                  // Szell Kalman ter: 16 and 16A in opposite directions; Szechenyi Istvan ter: 72 beside a row of 100E that it does not get past
+    const t = town(x, z, hour); let bad = 0, n = 0;
+    t.run(300, () => { if (n++ % 15) return; const l = t.tr.list.filter((v) => v.leg && (v.type.mode === 'bus' || v.type.mode === 'trolley') && v.speed < 0.1 && v.dist < 80); for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (touch(l[i], l[j])) bad++; });
+    assert.ok(bad <= 5, `${bad} s in 300 s two standing buses are in each other near ${x}, ${z}`);          // 47 and 42 s without the rule
+  }
+});
+
 test('a bus whose way nobody knows is not shown', () => {
   const m = JSON.parse(JSON.stringify(meta)), hidden = new Set(m.unknown); assert.ok(m.unknown.length > 0 && m.unknown.length < 10);
   const w = way(table, { ...height, unknown: hidden }, m.unknown[0]); assert.ok(w.tunnels.at(-2) === 0 && w.tunnels.at(-1) >= w.s.at(-1) - 0.1);
