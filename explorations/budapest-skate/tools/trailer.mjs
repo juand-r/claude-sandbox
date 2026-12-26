@@ -19,7 +19,7 @@ function studio() {
   const loaded = async () => { for (let i = 0; i < 6000; i++) { G.materials.update(); if (G.materials.done && G.features.every((f) => f.done !== false)) return; for (const f of G.features) if (f.done === false && f.name !== 'skate') f.update?.(G, 1e-5); await wait(5); } throw new Error('Loading does not end: ' + G.features.filter((f) => f.done === false).map((f) => f.name)); };
   const picture = () => G.gpu.canvas.toDataURL('image/jpeg', 0.96);          // in the call that has drawn it: the browser empties the canvas afterwards
   F.begin = async (s) => {
-    F.shot = s; F.t = 0; F.camera = null; F.log = []; R.frame = () => {}; G.cam.roll = 0; G.cam.fov = (s.fov ?? 60) * DEG; G.missions?.cancel?.(); if (G.enemy?.active) G.enemy.dismiss(); G.input.script(() => {});
+    F.shot = s; F.t = 0; F.camera = null; F.log = []; R.frame = () => {}; G.cam.roll = 0; G.cam.fov = (s.fov ?? 60) * DEG; G.missions?.cancel?.(); if (G.enemy) { G.enemy.demonstration = null; if (G.enemy.active) G.enemy.dismiss(); } G.input.script(() => {});
     G.setMode(s.mode ?? "explore"); G.paint.reset(); G.paint.settle(); const [x, z] = s.place ?? s.at;
     if (s.mode === 'play') { G.skate.simple = s.simple ?? true; G.skate.place(...s.place); }
     await G.pose({ at: [x, '+3', z], look: [0, 0], hour: s.hour, day: s.day, weather: s.weather ?? 'clear', frames: 1 });

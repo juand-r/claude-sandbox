@@ -1,4 +1,5 @@
 // The shots of the trailer (tools/trailer.mjs films them).  begin, input and camera run in the page; T has mix, smooth, mix3, aim, ground, DEG; t: seconds, u: 0..1 of the shot.
+// The evening passes 1000 times too fast for the game's slow eye, so the exposure is set anew in each frame (sky.cut).
 // mode 'play' is the drawing that takes on colour, 'explore' the finished city.  place: x, z, heading in radians.  lead: seconds of play before the camera runs.
 import { goodPlayer } from '../tests/skate_robot.mjs';
 
@@ -32,5 +33,5 @@ export const SHOTS = [
   { name: 'snow', seconds: 3.2, at: [3100, -1900], hour: 13.5, day: 20, weather: 'snow', fov: 52, camera: flight([3049, 109.6, -1966], [3085, 111, -1950], [3190, 121, -1925]) },
   { name: 'rain', seconds: 3.2, at: [1777, -801], hour: 19.6, day: 285, weather: 'rain', fov: 60, camera: flight([1740, 108.7, -773], [1760, 110.6, -788], [1850, 111, -850]) },
   { name: 'parliament', seconds: 3.6, at: [300, -1000], hour: 21.6, day: 170, fov: 58, camera: flight([90, 104, -760], [170, 116, -900], [431, 135, -1020]) },
-  { name: 'evening', seconds: 5.5, at: [500, 300], hour: 18.6, day: 170, weather: 'fair', fov: 58, camera: `(G, t, u, T) => { G.clock.hour = T.mix(18.6, 22.4, T.smooth(u)); G.cam.pos = T.mix3([600, 175, 700], [520, 150, 420], u); T.aim(G.cam.pos, T.mix3([300, 105, -260], [262, 108, -200], u)); }` },
+  { name: 'evening', seconds: 5.5, at: [500, 300], hour: 18.6, day: 170, weather: 'fair', fov: 58, camera: `(G, t, u, T) => { G.clock.hour = T.mix(18.6, 21.8, T.smooth(u)); G.sky.cut = true; G.cam.pos = T.mix3([600, 175, 700], [520, 150, 420], u); T.aim(G.cam.pos, T.mix3([300, 105, -260], [262, 108, -200], u)); }` },
 ];
