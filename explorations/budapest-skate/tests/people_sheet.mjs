@@ -1,6 +1,6 @@
 // Pictures of people on a bare stage; needs no data of the city.
 //   node tests/people_sheet.mjs outdir scene ... [--size 960x540] [--hour 15] [--weather clear] [--tier high] [--frames 6]
-// Scenes: summer winter faces moves sitting lawn reactions far animals birds things hats
+// Scenes: summer winter faces moves sitting lawn reactions far animals birds things hats packs
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -22,6 +22,7 @@ const SCENES = {
   animals: { cast: row(8, (i) => ({ who: i % 3 === 2 ? 'terrier' : 'dog', seed: i + 3, clip: ['walk', 'stand', 'sniff', 'walk'][i % 4], t: 0.2, yaw: 100 + i * 20 }), 0.8), at: [0, 101, 3], look: [0, -12], day: 190 },
   birds: { cast: row(12, (i) => ({ who: ['pigeon', 'crow', 'gull'][i % 3], bird: i % 2 || i > 8 ? 'fly' : 'sit', clip: i % 2 || i > 8 ? (i % 4 === 1 ? 'fly' : 'glide') : ['peck', 'walk', 'look'][i % 3], t: 0.22, seed: i, yaw: 110 + i * 25 }), 0.42), at: [0, 100.9, 2.1], look: [0, -18], day: 190 },
   hats: { cast: [...row(9, (i) => ({ who: 'man', temp: 0, seed: 5, clip: 'stand', yaw: 205, wear: ['head_' + ['short', 'parted', 'bald'][i % 3], 'top_coat', 'bottom_straight', ['beanie', 'cap', 'flat_cap', 'felt_hat', 'beanie', 'cap', 'flat_cap', 'felt_hat', 'beanie'][i]] }), 0.55), ...row(8, (i) => ({ who: i < 6 ? 'woman' : 'child', temp: 0, seed: 9, z: 1.2, yaw: 160, wear: ['head_' + ['long', 'bob', 'long', 'bob', 'tail', 'bun', 'short', 'tail'][i], i < 6 ? 'top_puffer_long' : 'top_puffer', i < 6 ? 'bottom_boots' : 'bottom_jeans', i < 2 ? 'beanie' : i > 5 || i < 4 ? 'bobble' : 'scarf'] }), 0.5)], at: [0, 101.65, 3.7], look: [0, -6], fov: 50, day: 15 },
+  packs: { cast: row(8, (i) => ({ who: ['man', 'woman', 'child', 'man', 'woman', 'man', 'woman', 'man'][i], temp: [27, 27, 27, 27, 27, 27, 2, 2][i], seed: 7, clip: 'stand', yaw: i % 2 ? 150 : 200, wear: [['head_short', 'top_tee', 'bottom_shorts', 'backpack'], ['head_long', 'top_tank', 'bottom_shorts', 'backpack'], ['head_short', 'top_tee', 'bottom_shorts', 'backpack'], ['head_short', 'top_rolled', 'bottom_jeans', 'backpack'], ['head_bob', 'top_tee', 'bottom_slim', 'backpack'], ['head_parted', 'top_jumper', 'bottom_jeans', 'backpack'], ['head_long', 'top_puffer', 'bottom_slim', 'backpack'], ['head_short', 'top_coat', 'bottom_jeans', 'backpack']][i] }), 0.62), at: [0, 101.35, 2.9], look: [0, -4], fov: 55, day: 190 },
   far: { cast: Array.from({ length: 40 }, (_, i) => ({ who: who(i), temp: 24, seed: i + 200, x: (i % 5 - 2) * 1.5 + (i % 3) * 0.3, z: -10 - Math.floor(i / 5) * 6, clip: 'walk', t: i * 0.37, yaw: i % 2 ? 180 : 0 })), at: [0, 101.6, 2], fov: 40, day: 190 },
 };
 if (!out || asked.some((s) => !SCENES[s])) throw new Error('usage: node tests/people_sheet.mjs outdir ' + Object.keys(SCENES).join('|'));

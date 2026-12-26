@@ -14,6 +14,7 @@ Lines meet where their nodes are the same; at the border of a region where the e
 """
 import pickle
 import sys
+from collections import Counter
 from functools import lru_cache
 
 import cv2
@@ -24,6 +25,7 @@ from skimage.morphology import skeletonize
 
 import common
 import container
+import decks
 import packlib as P
 from pack_ground import load_part
 from surface import Surface
@@ -52,11 +54,16 @@ BUSY = {"Vörösmarty tér": (60, 22), "Deák Ferenc tér": (60, 20), "Váci utc
         "Király utca": (20, 4), "Andrássy út": (28, 4), "Erzsébet tér": (70, 8), "Ferenciek tere": (60, 12), "Jászai Mari tér": (60, 7), "Astoria M": (60, 9), "Kossuth Lajos utca": (22, 7), "Rákóczi út": (25, 5)}
 # places that every visitor of the city knows, by the names on the map: metres round them, more people for each 100 m of line
 HUBS = {"Örs vezér tere": 34, "Újbuda-központ": 26, "Göncz Árpád városközpont": 26, "Határ út": 20, "Lehel tér": 20, "Corvin-negyed": 22, "Déli pályaudvar": 18, "Boráros tér": 24, "Kelenföld vasútállomás": 16, "Kőbánya-Kispest": 22, "Újpest-városkapu": 14, "Népliget": 12, "Nagyvárad tér": 16, "Flórián tér": 10}
+BASE = 2.2                                                         # people for each 100 m of a pavement without any shop or stop, at the fullest hour, in the inner town (a guess like the others)
 SPOTS = [((3790, 6942), 26)]                                       # the same for a place without a named stop on the map: Újpest-központ
 HUB, HUB_REACH = 7, 75.0                                           # the same for the other stations of underground and suburban railway; metres round their stops
 PARKS = {"Városliget": 9, "Margit-sziget": 9, "Szent István park": 10, "BudaPart": 9, "Jubileumi-park": 6, "Városmajor": 6, "Vérmező": 6, "Millenáris park": 9, "Bikás park": 6, "Orczy park": 5, "II. János Pál pápa tér": 6, "Haller park": 5, "Népliget": 2.5, "Óbudai-sziget": 2.5}
 PARK, LAWN = 1.5, 13.0                                             # the same for all other parks; metres between two groups on a lawn
 STEEP, STEEP_STAIRS = 0.55, 1.1                                    # nobody walks up more than this (height by length): there is a wall which the map does not know
+BRIDGES = {"Széchenyi lánchíd": 34, "Szabadság híd": 26, "Margit híd": 20, "Erzsébet híd": 12, "Petőfi híd": 9, "Zielinski híd": 24, "Rákóczi híd": 4, "Árpád híd": 4}      # people for each 100 m of both footways at the fullest hour (a guess by a resident's memory of summer)
+GIRDERS = {"Széchenyi lánchíd": 0.95}                               # bridges whose girders stand on the mapped footway: metres free to each side of the footway line of the model
+ON_DECK = 0.12                                                     # metres of the footway above the line of its bridge (as in surface.py)
+LINK, LINK_STEP = 7.0, 0.5                                         # metres from the end of a bridge to the line of the pavement that goes on, and the greatest step between them
 KERB = 0.10                                                        # a point more where the ground is so much higher or lower than the line between two points
 TOWN = 4500.0                                                      # metres round Deak ter: other streets of the same name farther out are not meant
 
@@ -283,7 +290,7 @@ def crossings(s, t, walk, view):
     return out
 
 
-def trace(free):
+def trace(free, alone=False):
     """Middle lines of the free ground -> list of (points [k, 2] as column and row, room in metres for each point)."""
     room = cv2.distanceTransform(free, cv2.DIST_L2, 5) * CELL
     wide = room >= ROOM
@@ -338,7 +345,7 @@ def trace(free):
         r = room[np.clip(np.round(pts[:, 1]).astype(int), 0, room.shape[0] - 1), np.clip(np.round(pts[:, 0]).astype(int), 0, room.shape[1] - 1)]
         length = np.hypot(*np.diff(pts, axis=0).T).sum() * CELL
         loose = (a == 0 or ends[a] == 1) or (b == 0 or ends[b] == 1)
-        if loose and length < max(SPUR, 1.6 * r.max()):
+        if loose and length < max(SPUR, 1.6 * r.max()) and not (alone and length > 2 and all(k == 0 or ends[k] == 1 for k in (a, b))):
             continue
         out.append((pts, r))
     return out, room
@@ -386,7 +393,7 @@ def crowd(e, n, kind, room):
     big[t["main"][0].query(pts, predicate="dwithin", distance=17)[0]] = True
     foot[t["main"][1].query(pts, predicate="dwithin", distance=9)[0]] = True
     town = np.interp(np.hypot(e - 1100, n - 0), (900, 2600, 5000, 9000), (1.35, 1.0, 0.6, 0.4))
-    d = (0.7 + 1.5 * a ** 1.15) * town * np.where(big, 1.35, 0.8) * np.where(foot, 1.5, 1.0) + np.where(big, 1.0, 0)
+    d = (BASE + 1.5 * a ** 1.15) * town * np.where(big, 1.35, 0.8) * np.where(foot, 1.5, 1.0) + np.where(big, 1.0, 0)
     far, k = t["hubs"][0].query(q)
     d += t["hubs"][1][k] * np.exp(-(far / HUB_REACH) ** 2) * np.where(room > 1.2, 1.0, 0.5)
     i, k = t["parks"].query(pts, predicate="intersects")
@@ -564,19 +571,69 @@ def crosses(q, road, s):
     return int(on.max()) if (on > 0).mean() > 0.5 else 0
 
 
-def bridges(rx, rn):
-    """Footways of the bridges that have some: lines with e, n, room."""
+def bridges(rx, rn, surface):
+    """Footways of all bridges over this region: (line with e, n, room; the bridge).  The region files name a bridge only where its
+    middle lies, so the list of the whole city is asked.  Bridges on the same layer never touch: one sheet for each layer."""
+    e0, n0 = rx * P.REGION, rn * P.REGION
+    layers = {}
+    for k in surface.deck_tree.query(shapely.box(e0, n0, e0 + P.REGION, n0 + P.REGION), predicate="intersects"):
+        d = surface.decks[k]
+        shapes = [q for c in ("sidewalk", "path", "plaza", "concrete", "stairs") for q in d["poly"].get(c, [])]
+        if shapes:
+            layers.setdefault(d["layer"], []).append((d, shapes))
     out = []
-    for d in ground(rx, rn).get("deck", []):
-        shapes = [q for c in ("sidewalk", "path", "plaza") for q in d["poly"].get(c, [])]
-        if not shapes:
-            continue
+    for own in layers.values():
         s = Sheet(rx, rn)
-        for q in shapes:
-            s.fill(q, s.free, 1)
-        if s.free.any():
-            out += [np.column_stack([*s.at(p[:, 0], p[:, 1]), r]) for p, r in ((soft(p), r) for p, r in trace(s.free)[0])]
+        for _, shapes in own:
+            for q in shapes:
+                s.fill(q, s.free, 1)
+        for p, r in trace(s.free, alone=True)[0]:                   # also short footbridges
+            line = np.column_stack([*s.at(*soft(p).T), r])
+            middle = shapely.Point(line[len(line) // 2, :2])
+            d = min((d for d, _ in own), key=lambda d: d["outline"].distance(middle))
+            out.append((beside_girders(line, d), d))
     return out
+
+
+def beside_girders(line, d):
+    """Where the model of a bridge has a footway line of its own (the first line is that of the road), the walkers keep to it."""
+    if d["name"] not in GIRDERS:
+        return line
+    line, at = line.copy(), shapely.points(line[:, :2])
+    for l in d["lines"][1:]:
+        l = shapely.linestrings(l[:, :2])
+        k = shapely.distance(l, at) < 1.6
+        line[k, :2] = shapely.get_coordinates(shapely.line_interpolate_point(l, shapely.line_locate_point(l, at[k])))
+        line[k, 2] = np.minimum(line[k, 2], GIRDERS[d["name"]])
+    return line
+
+
+def linked(pieces, rx, rn):
+    """The ends of bridges joined to the nearest line of the ground or of another bridge.  pieces: [(e, n, room, height), bridge number or -1]"""
+    at_rim = lambda p: min(abs(p[0] / P.REGION - rx), abs(p[0] / P.REGION - rx - 1), abs(p[1] / P.REGION - rn), abs(p[1] / P.REGION - rn - 1)) * P.REGION < 0.05
+    key = lambda p: (round(p[0], 2), round(p[1], 2))
+    ends = Counter(key(p) for q, _ in pieces for p in (q[0], q[-1]))
+    todo = [(p, d) for q, d in pieces if d >= 0 for p in (q[0], q[-1]) if ends[key(p)] == 1 and not at_rim(p)]
+    pieces = list(pieces)
+    for p, d in todo:
+        best, where = LINK, None
+        for k, (q, other) in enumerate(pieces):
+            if other == d:
+                continue
+            far = np.hypot(q[:, 0] - p[0], q[:, 1] - p[1])
+            far[np.abs(q[:, 3] - p[3]) > LINK_STEP] = np.inf
+            i = int(far.argmin())
+            if far[i] < best:
+                best, where = far[i], (k, i)
+        if where is None:
+            continue
+        k, i = where
+        q, other = pieces[k]
+        if 0 < i < len(q) - 1:                                     # the middle of a line: a node there
+            pieces[k:k + 1] = [(q[:i + 1], other), (q[i:], other)]
+        if best > 0.05:
+            pieces.append((np.array([p, q[i]]), -1))
+    return pieces
 
 
 def region(rx, rn):
@@ -597,21 +654,21 @@ def region(rx, rn):
         k = thin(pts, r)
         e, n = s.at(pts[k, 0], pts[k, 1])
         for q in clip(np.column_stack([e, n, r[k]]), rx, rn):
-            pieces.append((q, False))
-    for l in bridges(rx, rn):
+            pieces.append((q, -1))
+    own = []
+    for l, d in bridges(rx, rn, surface):
         k = thin(l[:, :2] / CELL, l[:, 2])
         for q in clip(l[k], rx, rn):
-            pieces.append((q, True))
+            pieces.append((q, len(own)))
+        own.append(d)
     pixel = lambda e, n: (np.clip(((n - s.n0) / CELL).astype(int), 0, s.size - 1), np.clip(((e - s.e0) / CELL).astype(int), 0, s.size - 1))
 
-    def on_deck(e, n):
-        h = surface.height(e, n)
-        on = surface.on_deck(e, n)
-        return np.where(np.isfinite(on), on, h)
-
     long = lambda q: np.hypot(*np.diff(q[:, :2], axis=0).T).sum() > 0.3
-    pieces = [(follow(q, on_deck if deck else surface.height), deck) for q, deck in pieces if long(q)]
-    pieces = [(p, deck) for q, deck in pieces for p in ([q] if deck else walkable(q, s.kind[pixel(*q[:, :2].T)] == KINDS["stairs"])) if long(p)]
+    pieces = [(follow(q, surface.height if d < 0 else lambda e, n, lines=own[d]["lines"]: decks.height(lines, e, n) + ON_DECK), d) for q, d in pieces if long(q)]
+    pieces = [(p, d) for q, d in pieces for p in ([q] if d >= 0 else walkable(q, s.kind[pixel(*q[:, :2].T)] == KINDS["stairs"])) if long(p)]
+    pieces = linked(pieces, rx, rn)
+    on_bridge = np.array([BRIDGES.get(own[d]["name"], 0) / 2 if d >= 0 else 0 for _, d in pieces])
+    pieces = [(q, d >= 0) for q, d in pieces]
     if not pieces:
         return np.zeros((0, 5), np.uint16), np.zeros((0, 6), np.uint16), waiting(s, room, rx, rn, surface), birds(s, room, rx, rn, surface)
     count = np.array([len(q) for q, _ in pieces])
@@ -624,6 +681,7 @@ def region(rx, rn):
     first = np.cumsum(count) - count
     middle = first + count // 2
     people, course = crowd(e[middle], n[middle], kind[middle], r[middle])
+    people = np.maximum(people, on_bridge)
     over = np.array([crosses(q, road, s) if not d else 0 for q, d in pieces])
     wp = np.column_stack([coarse(P.qx(e, rx)), coarse(P.qz(n, rn)), P.to_u16(P.qy(h), "walks"), np.clip(r * 10, 0, 255).astype(int) | v.astype(int) << 8, kind]).astype(np.uint16)
     ends = np.concatenate([wp[first, :2], wp[first + count - 1, :2]]).astype(np.uint32)

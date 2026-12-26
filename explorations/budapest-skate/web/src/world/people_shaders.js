@@ -39,7 +39,7 @@ void main() {
   float head = 0.0, more = 0.0;
   if (D.y > 0.0) {
     int code = int(F.w), slot = int(aSlot.x); if ((code & 256) != 0 && (slot == SLOT_HAIR || slot == SLOT_SKIN && p.y > D.y + 0.13)) { vec3 o = vec3(0.0, D.y + 0.115, 0.0); p = mix(p, o + (p - o) * 0.84, smoothstep(0.0, 0.03, p.y - o.y + 0.015)); }          // hair under a hat
-    if ((code & 512) != 0 && int(D.z) == CUT_PACK) p.xz *= vec2(0.93, mix(0.77, 0.86, smoothstep(-0.05, 0.05, p.z)));                      // the straps are made for a jacket
+    if ((code & 512) != 0 && int(D.z) == CUT_PACK) p.xz *= vec2(0.93, 0.86);                      // the straps are made for a jacket
     if (slot == SLOT_BOTTOM) p.xz -= n.xz * 0.009 * smoothstep(0.50, 0.56, p.y / D.y);                     // trousers under what hangs over them
     for (int i = 0; i < bones; i++) { int j = int(aBone[i]); more += aWeight[i] * stout(j); if (j == 4) head += aWeight[i]; if (j == 3) head += 0.4 * aWeight[i]; }
     p.xz += n.xz / max(length(n.xz), 0.5) * F.x * more; float belly = max(F.x, 0.0) * more * exp(-sq((p.y / D.y - 0.68) / 0.09)) * smoothstep(0.02, -0.08, p.z); p.z -= belly * 2.0;
@@ -108,7 +108,7 @@ void main() {
         else if (pattern == 4) c = mix(c, second, soft(0.76 * tall - p.y, 0.002 + px));                                                                            // yoke of another colour
         else if (pattern == 5) { vec2 g = abs(fract(p.xy * vec2(8.0, 7.0)) - 0.5); c = mix(c, second, 0.8 * max(soft(g.x - 0.03, 0.02 + px * 8.0), soft(g.y - 0.03, 0.02 + px * 7.0))); }                                   // window pane check
         else if (pattern == 6 && p.z < 0.0) {                     // something is printed on the chest: a few bars like a line of letters, or a disc with a ring
-          vec2 g = vec2(p.x, p.y - 0.715 * tall) / tall * 1.7; float k = floor(seed * 40.0), a = seed < 0.62 ? soft(max(abs(g.x) - 0.085, abs(g.y) - 0.022), 0.002 + px) * step(0.28, hash12(vec2(floor(g.x * 62.0), k))) : max(soft(abs(length(g) - 0.066) - 0.007, 0.002 + px), soft(length(g) - 0.034, 0.002 + px));
+          vec2 g = vec2(p.x, p.y - 0.785 * tall) / tall * 1.7; float k = floor(seed * 40.0), a = seed < 0.62 ? soft(max(abs(g.x) - 0.085, abs(g.y) - 0.022), 0.002 + px) * step(0.28, hash12(vec2(floor(g.x * 62.0), k))) : max(soft(abs(length(g) - 0.066) - 0.007, 0.002 + px), soft(length(g) - 0.034, 0.002 + px));
           c = mix(c, dot(abs(second - c), vec3(1.0)) < 0.25 ? 1.0 - c : second, a * 0.88);
         }
       }

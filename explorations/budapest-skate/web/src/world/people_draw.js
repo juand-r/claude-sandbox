@@ -5,7 +5,7 @@
 import { load } from '../core/container.js';
 import { clamp } from '../core/math.js';
 import { DATA } from './city.js';
-import { bake } from './people_moves.js';
+import { baking } from './people_moves.js';
 import { Actor } from './people_actor.js';
 import { cutOf } from './people_wear.js';
 import { VS, FS, LEASH_VS, LEASH_FS, WIDTH, RECORD } from './people_shaders.js';
@@ -15,6 +15,8 @@ export const NEAR = [13, 40], SHADOW = [22, 70];                   // metres up 
 const ROWS = 24, MOST = 420, LISTS = 5, LEASHES = 24;              // rows of the texture; actors; rows for the lists
 const UNITS = { people: 0, moves: 1 };
 
+const SLICE = 4;                                                   // milliseconds of work at the start before the page gets its turn
+async function inSlices(work) { for (let t = performance.now(); ;) { const r = work.next(); if (r.done) return r.value; if (performance.now() - t > SLICE) { await new Promise((f) => setTimeout(f)); t = performance.now(); } } }
 const row = (s) => s.clip.row + s.t * s.clip.frames;
 
 export class Drawing {
@@ -25,7 +27,7 @@ export class Drawing {
     this.prog = { full: gpu.program('people', VS(multi), FS, { attribs, samplers }), depth: gpu.program('people depth', VS(multi), 'void main() {}', { attribs, samplers, defines: { DEPTH_ONLY: 1 } }), leash: gpu.program('leash', LEASH_VS, LEASH_FS, { attribs: { iFrom: 0, iTo: 1 } }) };
     const { meta, arrays: a } = await load(DATA + 'people/people.bin'), stride = 20, buffer = gpu.buffer(a.v); this.meta = meta;
     this.vao = gpu.vao([{ loc: 0, size: 3, type: gl.SHORT, stride, buffer }, { loc: 1, size: 2, type: gl.UNSIGNED_BYTE, integer: true, stride, offset: 6, buffer }, { loc: 2, size: 3, type: gl.BYTE, stride, offset: 8, buffer }, { loc: 3, size: 4, type: gl.UNSIGNED_BYTE, integer: true, stride, offset: 12, buffer }, { loc: 4, size: 4, type: gl.UNSIGNED_BYTE, normalized: true, stride, offset: 16, buffer }], gpu.buffer(a.i, gl.ELEMENT_ARRAY_BUFFER));
-    const table = this.moves = bake(meta), half = new Uint16Array(table.data.length), f = new Float32Array(1), u = new Uint32Array(f.buffer);
+    const table = this.moves = await inSlices(baking(meta)), half = new Uint16Array(table.data.length), f = new Float32Array(1), u = new Uint32Array(f.buffer);
     for (let i = 0; i < half.length; i++) { f[0] = table.data[i]; const s = u[0] >>> 16 & 0x8000, e = (u[0] >>> 23 & 255) - 112; half[i] = e <= 0 ? s : s | (e << 10) + ((u[0] & 0x7fffff) + 0x1000 >>> 13); }
     this.movesTex = gpu.texture({ format: gl.RGBA16F, w: table.width, h: table.rows, bytes: 8 }); gl.bindTexture(gl.TEXTURE_2D, this.movesTex.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, table.width, table.rows, gl.RGBA, gl.HALF_FLOAT, half);
     this.parts = Object.entries(meta.parts).map(([name, levels], i) => ({ name, i, levels, cut: cutOf(name), head: /^(man|woman|child)/.test(name) && cutOf(name) !== cutOf('man/pram') ? meta.figures[name.split('/')[0]].head[1] : 0 })); this.byName = new Map(this.parts.map((p) => [p.name, p.i]));

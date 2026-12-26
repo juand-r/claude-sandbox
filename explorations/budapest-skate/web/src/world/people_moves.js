@@ -165,7 +165,9 @@ function bird(J) {
 
 // ---- the table -----------------------------------------------------------------------------------------------------
 // -> { width, rows, data (Float32Array, 4 numbers for each texel), clips: {figure: {name: {row, frames, once}}}, stride: {figure: metres}, miss }
-export function bake({ bones, figures }) {
+export function bake(meta) { const work = baking(meta); for (;;) { const r = work.next(); if (r.done) return r.value; } }
+// The same in small steps, one pose after the other: all of them together take 0.1 to 0.25 s, too long for one picture.
+export function* baking({ bones, figures }) {
   const list = []; let rows = 0; const clips = {}, stride = {};
   for (const [name, J] of Object.entries(figures)) {
     const human = 'pelvis' in J && 'head' in J && 'root' in J, wings = Object.keys(J).length === 8, set = human ? person(J, J.thighR[1] / 0.93) : wings ? bird(J) : dog(J, J.pelvis[1] / 0.86);
@@ -180,6 +182,7 @@ export function bake({ bones, figures }) {
       if (f && q[0] * data[o - width * 4] + q[1] * data[o - width * 4 + 1] + q[2] * data[o - width * 4 + 2] + q[3] * data[o - width * 4 + 3] < 0) q = q.map((v) => -v);          // neighbours on the same side, so that the texture filter may mix them
       const p = turn(q, sub(J[b], [0, CENTRE, 0])); data.set([...q, s.at[key][0] - p[0], s.at[key][1] - CENTRE - p[1], s.at[key][2] - p[2], 0], o);
     });
+    yield;
   }
   return { width, rows, data, clips, stride, miss };
 }
