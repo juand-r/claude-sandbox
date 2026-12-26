@@ -90,7 +90,7 @@ Moving cars, vans, taxis and cyclists, the traffic lights, and the boats on the 
 
 | File | What it does |
 |---|---|
-| `pipeline/pack_traffic.py` | writes `web/data/traffic.bin` (0.9 MB for the city): lanes, stop lines with lights, all traffic lights, long ways of main streets, ways of the boats, ships at the quays, sizes of the cars |
+| `pipeline/pack_traffic.py` | writes `web/data/traffic.bin` (0.84 MB for the city): lanes, stop lines with lights, all traffic lights, long ways of main streets, ways of the boats, ships at the quays, sizes of the cars |
 | `pipeline/vehicles/traffic_cyclist.py` | writes `web/data/vehicles/cyclist.bin` |
 | `traffic_net.js` | makes lanes and curves from the data when somebody drives there; the clock of the traffic lights. Runs in node |
 | `traffic_sim.js` | how the cars drive. Runs in node |
