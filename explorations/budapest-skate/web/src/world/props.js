@@ -88,7 +88,7 @@ export class Props {
     this.at[0] = 1e9;
   }
   runs(W, first, n) {                                              // the copies of a tile are sorted by kind: [kind, first word, end] for each, so that whole kinds can be left out far away
-    const out = []; for (let i = first; i < first + n; i++) { const kind = W[i * WORDS + 3] & 255, r = out[out.length - 1]; if (r && r[0] === kind) r[2] += WORDS; else out.push([kind, i * WORDS, (i + 1) * WORDS]); }
+    const out = []; for (let i = first; i < first + n; i++) { const kind = W[i * WORDS + 3] & 255, r = out[out.length - 1]; if (r && r[0] === kind) r[2] += WORDS; else { if (!this.kinds[kind]) throw new Error(`props/library.bin has ${this.kinds.length} kinds, a near file asks for number ${kind}: run pack_library.py and pack.py near`); out.push([kind, i * WORDS, (i + 1) * WORDS]); } }
     return out;
   }
   remove(key) { this.regions.delete(key + 'props'); this.regions.delete(key + 'attic'); this.at[0] = 1e9; }

@@ -17,3 +17,4 @@ fonttools
 brotli
 scikit-learn
 fast-simplification
+deflate

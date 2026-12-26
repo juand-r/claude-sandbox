@@ -68,14 +68,14 @@ def flue(k, x, y, z, h, r=0.07, hat=True):
         if k.lod:
             k.box(r * 1.8, r * 1.8, h + (0.12 if hat else 0), x, y, z)
             return
-        k.lathe([(r * 1.35, 0), (r * 1.35, 0.03), (r, 0.05), (r, h - 0.03), (r * 1.08, h - 0.03), (r * 1.08, h), (r * 0.85, h), (r * 0.85, h - 0.12)], 10, x, y, z)
+        k.lathe([(r * 1.35, 0), (r * 1.35, 0.03), (r, 0.05), (r, h - 0.03), (r * 1.08, h - 0.03), (r * 1.08, h), (r * 0.85, h), (r * 0.85, h - 0.12)], 8, x, y, z)
         if hat:
             for a in (30, 150, 270):
                 c, s = math.cos(math.radians(a)) * r, math.sin(math.radians(a)) * r
                 k.beam((x + c, y + s, z + h - 0.04), (x + c * 1.3, y + s * 1.3, z + h + 0.1), 0.012, 0.004, caps=False)
-            k.lathe([(0, h + 0.10), (r * 1.75, h + 0.085), (r * 1.75, h + 0.095), (0, h + 0.155)], 10, x, y, z)
+            k.lathe([(0, h + 0.10), (r * 1.75, h + 0.085), (r * 1.75, h + 0.095), (0, h + 0.155)], 8, x, y, z)
     with k.use("dark"):
-        k.cylinder(r * 0.86, 0.01, x, y, z + h - 0.12, n=10)
+        k.cylinder(r * 0.86, 0.01, x, y, z + h - 0.12, n=8)
 
 
 def rod(k, x, y, z, h=1.5):
@@ -162,8 +162,9 @@ def shaft(k, w, d, h, wall, bury, foot=True, corbel=0, piers=0, head=0.0):
             step = (w - 0.16) / piers
             with k.use("dark"):
                 k.box(w - 0.12, d - 0.16, 0.24, z=top, top=False)
-            for i in range(0, piers + 1, 1 if k.lod == 0 else 2):
-                k.box(0.16, d, 0.24, x=-w / 2 + 0.08 + i * step, z=top, top=False)
+            with k.nocollide():                                    # the dark core is solid already
+                for i in range(0, piers + 1, 1 if k.lod == 0 else 2):
+                    k.box(0.16, d, 0.24, x=-w / 2 + 0.08 + i * step, z=top, top=False)
     with k.use("slab"):
         k.box(w + 2 * OVER + 0.04 * corbel, d + 2 * OVER + 0.04 * corbel, slab, z=h - slab, bottom=k.lod == 0)
         if k.lod == 0 and not piers:                               # a slope of mortar on the slab
@@ -345,8 +346,8 @@ def roof_flues(k, w, d, h):
                 k.box(0.5, 0.12, 1.92, -0.48, 0, h, top=False)     # three thin tubes and the gaps between them
                 k.box(0.3, 0.12, 1.88, 0.61, 0, h, top=False)
             return
-        for x, t in tubes:
-            flue(k, x, 0, h, t, 0.085)
+        for i, (x, t) in enumerate(tubes):
+            flue(k, x, 0, h, t, 0.085, hat=i % 2 == 0)
         with k.use("iron"):
             k.beam((-0.95, 0.1, h + 0.95), (0.92, 0.1, h + 0.95), 0.03, 0.03)
             for x in (-0.95, 0.15) if k.lod == 0 else ():

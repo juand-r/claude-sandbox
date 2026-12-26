@@ -1,6 +1,8 @@
 // The codes of container.py read by container.js: a small file with all kinds of arrays, made here by hand in the way container.py describes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import zlib from 'node:zlib';
 import { parse } from '../web/src/core/container.js';
 
 const sign = (d) => { d = d << 16 >> 16; return ((d << 1) ^ (d >> 15)) & 65535; };
@@ -24,4 +26,10 @@ test('every code gives back the numbers', () => {
   const u = rows.flat().map((x) => x & 65535);
   assert.equal(meta.a, 1); assert.deepEqual([...a.plain], [1, 2, 3]); assert.deepEqual([...a.delta], u); assert.deepEqual([...a.steps], u);
   assert.deepEqual([...a.corners], rows.flat().map((x) => x << 16 >> 16)); assert.deepEqual([...a.index], list);
+});
+
+test('a mesh told as a walk, its normals and a map come back as the Python reader gives them', () => {      // tests/meshcode_test.py makes the file
+  const b = zlib.gunzipSync(fs.readFileSync(new URL('./fixtures/mesh.bin', import.meta.url))), { arrays: a } = parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length));
+  for (const k of ['v', 'i', 'map']) assert.deepEqual([...a[k]], [...a['plain_' + k]], k);
+  assert.ok(a.i.length > 1000);
 });
