@@ -15,18 +15,37 @@ const LUX = 4 / 133000 / Math.PI;                                  // light of 1
                                                                    // the eye sees lit streets and lit windows at once, one exposure would lose one of them
 
 export const LAMP_COLOR = `
-vec3 lampColor(float tint) {                                       // luminance 1: sodium, warm white, neutral white
-  return tint < 0.5 ? mix(vec3(1.72, 0.86, 0.22), vec3(1.34, 0.95, 0.52), tint * 2.0) : mix(vec3(1.34, 0.95, 0.52), vec3(1.10, 0.98, 0.86), tint * 2.0 - 1.0);
+vec3 lampColor(float tint) {                                       // luminance 1: sodium, warm white LED, neutral white LED, as a camera shows them whose white lies between lamp and daylight
+  return tint < 0.5 ? mix(vec3(1.62, 0.89, 0.27), vec3(1.25, 0.96, 0.66), tint * 2.0) : mix(vec3(1.25, 0.96, 0.66), vec3(1.02, 0.99, 1.0), tint * 2.0 - 1.0);
 }`;
 export const LAMP_GLSL = `
 uniform sampler2D tLampNear, tLampFar; uniform vec4 uLampNear, uLampFar; uniform float uLux;       // corner x, z and 1 / size of the fine map; corner and 1 / size of the coarse one${LAMP_COLOR}
-vec3 lampLight(vec3 world, vec3 n) {                               // what a white surface sends back, with exposure
+struct Lit { vec3 colour; float level; vec2 flux; float mean, low, high; };                         // colour of the light, exposed; lux on the ground, and towards east and south; mean of the streets around;
+Lit lampsAt(vec3 world, vec3 n) {                                  // share that reaches this height directly; metres above the street
+  vec4 f = texture(tLampFar, (world.xz - uLampFar.xy) * uLampFar.zw); vec2 a = (world.xz - uLampNear.xy) * uLampNear.z; float mean = f.r * f.r * 80.0, tint = 0.3 + 0.4 * vnoise(world.xz / 420.0);
+  Lit l; l.mean = l.level = mean; l.flux = n.xz * mean * 0.6;
+  if (all(greaterThan(a, vec2(0.001))) && all(lessThan(a, vec2(0.999)))) { vec4 t = texture(tLampNear, a); l.level = t.r * t.r * 80.0; vec2 q = (t.gb - 0.50196) * 2.008; l.flux = q * abs(q) * 40.0; tint = t.a; }
+  float h = world.y - (95.0 + f.g * 357.0); l.low = 1.0 - smoothstep(5.0, 10.0, h); l.high = max(h, 0.0); l.colour = lampColor(tint) * uLux; return l;
+}
+float fromLamps(Lit l, vec3 n) {                                   // lux: straight from the lamps, and thrown to and fro between the houses, which also reaches the places between two lamps
+  return (l.level * max(n.y, 0.0) + max(dot(l.flux, n.xz), 0.0)) * l.low + (0.4 * l.level + 0.6 * l.mean) * (0.24 - 0.06 * n.y) * exp(-l.high / 9.0);
+}
+vec3 lampLight(vec3 world, vec3 n) { if (uLux <= 0.0) return vec3(0.0); Lit l = lampsAt(world, n); return l.colour * fromLamps(l, n); }      // what a white surface sends back
+`;
+// The same for the surfaces of the light pass (needs the struct Surface and LIGHT), finished with their colour.
+const LAMP_ON = `
+// A road seen at a flat angle is two to three times as bright under lamps as a matt surface of its colour, most of all when the light comes from ahead: its stones throw the light forward
+// (tables of road surfaces of the CIE: 0.07 cd/m2 for each lux on the whole, where matt asphalt would have 0.03).
+vec3 lampOn(Surface s, vec3 diff, vec3 f0, vec3 world, vec3 v, float ao) {
   if (uLux <= 0.0) return vec3(0.0);
-  vec4 f = texture(tLampFar, (world.xz - uLampFar.xy) * uLampFar.zw); vec2 a = (world.xz - uLampNear.xy) * uLampNear.z; vec2 flux; float e = f.r * f.r * 80.0, tint = 0.3 + 0.4 * vnoise(world.xz / 420.0);
-  flux = n.xz * e * 0.6;
-  if (all(greaterThan(a, vec2(0.001))) && all(lessThan(a, vec2(0.999)))) { vec4 t = texture(tLampNear, a); e = t.r * t.r * 80.0; vec2 q = (t.gb - 0.50196) * 2.008; flux = q * abs(q) * 40.0; tint = t.a; }
-  float h = world.y - (95.0 + f.g * 357.0), low = 1.0 - smoothstep(5.0, 10.0, h);                                  // above the lamps it is dark, but for what the street throws back
-  return lampColor(tint) * uLux * (e * max(n.y, 0.0) * low + max(dot(flux, n.xz), 0.0) * low + e * (0.15 - 0.09 * n.y) * exp(-max(h, 0.0) / 9.0));
+  vec3 n = s.normal; Lit l = lampsAt(world, n); vec2 away = -v.xz / max(length(v.xz), 1e-3); float slant = 0.75 * length(l.flux) / max(l.level, 0.05), ahead = max(dot(l.flux, away) / max(length(l.flux), 1e-3), 0.0);
+  float nv = max(dot(n, v), 0.02), graze = s.model == MODEL_STANDARD ? pow(1.0 - nv, 3.0) * smoothstep(0.7, 0.95, n.y) * l.low * (1.0 - 0.7 * film) : 0.0;                    // film: of water, from weather.js
+  vec3 c = diff * (fromLamps(l, n) * (1.0 + graze * (0.8 + 0.55 * min(slant, 3.0) * (0.35 + 0.75 * ahead)))) * mix(1.0, ao, 0.7);
+  if (s.rough < 0.7 && s.model != MODEL_WATER && s.model != MODEL_TOON) {                           // wet and polished ground mirrors the lamps: one broad highlight for all of them, towards where most of the light comes from
+    vec3 to = normalize(vec3(0.75 * l.flux.x, max(l.level, 0.05), 0.75 * l.flux.y)), h = normalize(to + v); float a = max(s.rough * s.rough, 0.16), nl = max(dot(n, to), 0.0);
+    c += F_Schlick(f0, saturate(dot(v, h))) * (PI * D_GGX(a, saturate(dot(n, h))) * V_SmithFast(a, nv, nl) * nl * l.level / max(to.y, 0.2) * l.low * smoothstep(0.7, 0.5, s.rough));
+  }
+  return c * l.colour;
 }
 `;
 
@@ -49,7 +68,7 @@ flat in vec3 vC; layout(location = 0) out vec4 o;
 void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; o = vec4(vC * sq(max(0.0, 1.0 - dot(q, q))) * 1.3, 0.0); }`;
 
 export class Lamps {
-  name = 'lamps'; glsl = LAMP_GLSL;
+  name = 'lamps'; glsl = LAMP_GLSL; onSurface = LAMP_ON;
 
   constructor(g) { this.g = g; g.renderer.hooks.light.lamps = this; this.window = null; }
 

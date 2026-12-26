@@ -1,6 +1,6 @@
-# The air
+# The air, the light and the river
 
-Sky, clouds, sun, moon, stars, haze, fog, rain, snow, wet and snowy surfaces, exposure. How it works and what other parts may use.
+Sky, clouds, sun, moon, stars, haze, fog, rain, snow, wet and snowy surfaces, exposure, light of the street lamps, the Danube. How it works and what other parts may use.
 
 | File in `web/src/render/` | What it does |
 |---|---|
@@ -9,6 +9,8 @@ Sky, clouds, sun, moon, stars, haze, fog, rain, snow, wet and snowy surfaces, ex
 | `cloud_noise.js` | the four noise textures of the clouds, made once at the start in a worker (3.6 MB with mip levels) |
 | `clouds.js` | traces the clouds into a map of the sky, their shadows into a map of the city |
 | `sky.js` | light for the hour, white balance, exposure; draws sky, sun, moon, stars; haze and fog as GLSL |
+| `exposure.js` | how far the picture itself moves the exposure |
+| `water.js`, `piers.js` | waves and colour of the river, what of them the eye sees; white water at the piers of the bridges |
 | `weather.js` | falling rain and snow, splashes; wet ground, puddles, lying snow in the light pass; halos of the lamps in fog |
 
 ## What others read and write
@@ -64,12 +66,35 @@ The light of the clouds on the city comes from 8 x 4 means of the map, read back
 
 Units: the sun above the air is 1 (133 000 lux). The moon and the glow of the city are about a hundred times stronger than in reality, so that nights keep some shape.
 
-The exposure follows the light that falls on a street, not what the camera happens to look at; only a quarter of a stop is corrected by what the picture shows, over several seconds. It does not
-make up for all of the loss of light: rain is about a stop darker than sun, dusk two, night two and a half. One white balance is used for all light, so that sky and streets belong together:
+The exposure follows the light that falls on open ground (`Sky.expose`). It does not make up for all of the loss of light: rain is about a stop darker than sun, dusk two, night two and a half.
+A meter then looks at the picture and corrects half of what is left (`trimFor` in `exposure.js`), because a narrow street in the rain gets far less light than the open ground: up to 2 stops brighter by day,
+one at night, 0.4 darker. This takes some seconds; after a jump the first measurement counts at once. The history of the temporal filter is multiplied by the change of the exposure (`uKeep`).
+
+The tone curve (`TONE` in `core/glsl.js`) is AgX with more contrast in the middle and light tones and less of it in the dark ones, and with the lightest tones lifted by 8 per cent, because AgX alone never gets near white. Fitted to the percentiles of 314 photographs by day and 23 at night. With full contrast everywhere, 11 to 38 per cent of a street picture
+were black (below 12 of 255); in photographs it is one per cent by day and three at night.
+
+One white balance is used for all light, so that sky and streets belong together:
 noon is white, evenings stay warm, the blue hour blue, grey days grey.
 
 Two corrections follow photographs and not physics (39 pictures of Budapest under a blue sky were measured: median of the sky 115, 161, 218; shade nearly grey). While the sun stands high, the open sky
-is drawn 20 per cent brighter and its colour 30 per cent stronger (`DAY_SKY`), and the light of the sky on walls and streets loses 30 per cent of its blue (`GREY_SHADE`). Both fade out between 30 and 8 degrees.
+is drawn 20 per cent brighter and its colour 30 per cent stronger (`DAY_SKY`), and the light of the sky on walls and streets loses 45 per cent of its blue (`GREY_SHADE`; in 151 more pictures dark grey things have as much blue as red, one in five 1.14 times as much). Both fade out between 30 and 8 degrees.
+
+## Night
+
+Lamps are four times as bright as in reality (`LUX` in `world/lamps.js`), so that lit streets and lit windows fit into one exposure. Measured on photographs taken after dark: asphalt near by 75 to 80 of
+255, asphalt further on in a wide street 110 to 150, the sky 12 to 25 and nearly grey, median of a whole picture 62.
+
+A road seen at a flat angle is two to three times as bright as a matt surface of its colour (`lampOn`), most of all where the light comes from ahead; this is what the road tables of the CIE say and the reason
+why streets look bright at night. Wet and polished ground gets one broad highlight from the direction most of the light comes from. Level ground under a film of water is seen as many small
+facets like the river (`facet`), so that lamps, windows and the sky stand in long streaks on wet streets. Places between two lamps get light from the mean of the streets around (`Lit.mean`).
+
+## The river
+
+The Danube is grey-green to brown (`BODY` in `water.js`); what is blue or white in it is the sky. Long waves are sines, waves below 4 m are noise that runs along at the speed of such waves. Waves smaller than a pixel
+become roughness, and the light pass picks one of them at random for each pixel and frame (`facet`), only among those that lean so that the eye can see them. Seen at a flat angle these are the ones that lean
+towards the eye: so the far river mirrors the sky high above the horizon and only a third to a half of its light. A mirror of the mean surface would be as bright as the horizon itself.
+
+The nearest eight piers of the bridges make a white bow wave and two lines of foam (`piers.js`). Their places were measured on the bridge models; when a bridge is moved or built anew, the table must be changed.
 
 ## Fog
 
@@ -90,6 +115,7 @@ Counted, not timed on a graphics card (there was none). At 1080p, tier `high`, p
 | small picture of the finished sky | about 0.5 |
 | sky pass | 8 for each pixel of sky |
 | haze pass | 3 for each pixel |
+| river, in the light pass | as other mirrors; the short waves cost four hashes each (six waves) and the foam at most eight boxes, no textures |
 
 Memory: about 30 MB of textures at 1080p, 25 of them the three key frames. On the main thread the light for the hour takes about 0.1 ms, an answer of the sky worker
 (they come only while the sun or the haze changes) another 0.1 ms; everything else is below what the clock of the browser can measure. Rain is one draw of 24 000 triangles, snow one of 33 000, splashes one of 2 000.

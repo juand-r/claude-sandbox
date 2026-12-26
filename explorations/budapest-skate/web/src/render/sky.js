@@ -5,6 +5,7 @@ import { COMMON, LIGHT } from '../core/glsl.js';
 import { FULLSCREEN_VS } from '../core/gl.js';
 import { clamp, lerp, smooth, norm, DEG } from '../core/math.js';
 import { sunPosition, evalSH, addSH, irradiance, hazePhase, HAZE_LOBES, HAZE_COLOR, HM, RAY, HR } from './atmosphere.js';
+import { trimFor } from './exposure.js';
 import { WEATHER, settled, step, mistAt, winter } from './air.js';
 import { CLOUD_LOOKUP, HEMI, SECTORS, BANDS } from './clouds.js';
 
@@ -145,19 +146,21 @@ const STARS = [
 
 const SKY_GAIN = 1.12;                                             // the model leaves out some light that is scattered many times
 // Light is measured in units of the sun above the air: 1 = 133 000 lux, as radiance 133 000 cd/m2 (times pi).  A lit street has about 20 lux = 1.5e-4,
-// a floodlit wall 15 cd/m2 = 1.1e-4, a lit window 150 cd/m2 = 1.1e-3 (see uNight.z).  At night the eye adapts to the lamps, not to the moon:
-const LAMP_LEVEL = 2.2e-5;                                         // gives an exposure of about 6000: windows bright, walls under floodlight normal, side streets dark
+// a floodlit wall 15 cd/m2 = 1.1e-4, a lit window 95 cd/m2 = 7e-4 (LIT_WINDOW).  At night the eye adapts to the lamps, not to the moon:
+const LAMP_LEVEL = 1.15e-5;                                        // gives an exposure of about 7500: windows bright, asphalt under lamps clearly seen (75 to 115 of 255 in photographs of Deak ter and the quay), side streets dark
+const LAMPS_UP = 1.1e-5;                                           // light that lit streets send up to the house fronts and the clouds
+export const LIT_WINDOW = 7.0e-4;
 // The moon and the night sky are about a hundred times stronger than in reality, so that nights keep some shape.
-const MOONLIGHT = [4.3e-5, 5.4e-5, 7.4e-5];
+const MOONLIGHT = [4.9e-5, 5.4e-5, 6.4e-5], MOON_ON_CLOUDS = 0.3;    // clouds over a lit city are grey and hardly brighter than the sky
 const MOON_ON_CITY = 1.5;                                          // roofs and walls get more of it than the clouds, so that they keep their shape beside the lit streets
 const MOON_FROM = -0.028, CLOUD_MOON_FROM = -0.075;                // height of the sun (radians) below which the moon lights the city, the clouds
-const CITY_GLOW = [8.1e-6, 5.9e-6, 3.9e-6], DARK_SKY = [2.2e-6, 3.6e-6, 7.0e-6];     // light in the air above the city, near the horizon; moonlit air
+const CITY_GLOW = [2.6e-6, 1.95e-6, 1.4e-6], DARK_SKY = [0.75e-6, 0.80e-6, 1.05e-6];     // light in the air above the city, near the horizon; moonlit air and the glow high up (photographs of the night sky: 12 to 25 of 255, nearly grey)
 const MOON_DISC = 4.1e-4, STARLIGHT = 2.4e-4;
 const LAMP_COLOR = [1.35, 0.95, 0.55];                             // colour of the light that lit streets send up
-const NOON = 0.095, KEY = 0.80;                                    // brightness of a street in full sun, and what the exposure makes of it
+const NOON = 0.095, KEY = 0.90;                                    // brightness of a street in full sun, and what the exposure makes of it
 const HIGH_SUN = 0.55;                                             // sine of the height above which a rising sun makes the ground brighter, but not the walls: the exposure stops there
 // Photographs of Budapest on sunny days (39 of them measured) show the sky brighter and bluer than its physical ratio to the ground, and shade nearly grey:
-const DAY_SKY = { gain: 0.2, deep: 0.3 }, GREY_SHADE = 0.3;
+const DAY_SKY = { gain: 0.2, deep: 0.3 }, GREY_SHADE = 0.45;
 const highDay = (el) => smooth(8 * DEG, 30 * DEG, el);
 
 
@@ -176,7 +179,7 @@ export class Sky {
     this.worker.onmessage = (e) => this.receive(e.data);
     this.worker.onerror = (e) => { throw new Error('Sky worker: ' + e.message); };
     this.asked = null; this.busy = false; this.state = null;       // state: what is shown now; next: where it goes
-    this.exposure = 1; this.trim = 1; this.metered = null; this.indoor = 0;
+    this.exposure = 1; this.trim = 1; this.metered = null; this.cut = true; this.indoor = 0;
     this.lamps = null;                                             // brightness of the streets under lamps around the camera, set by the lamps
     const v = new Float32Array(STARS.flatMap(([ra, dec, m, hue]) => { const a = ra * 15 * DEG, d = dec * DEG; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d), m, hue]; }));
     const b = g.gpu.buffer(v);
@@ -250,7 +253,7 @@ export class Sky {
     const st = this.state, sun = this.sun, el = sun.elevation, k = SKY_GAIN, { clouds, renderer } = this.g, { isMoon, moon, dir } = this.direction();
     const cloudMoon = el < CLOUD_MOON_FROM, cloudDir = cloudMoon ? moon : norm([sun.dir[0], Math.max(sun.dir[1], -0.03), sun.dir[2]]);
     if (renderer.reset || !clouds.fresh) clouds.restart(cloudDir, cloudMoon, dir);
-    const seen = clouds.seen, rise = smooth(MOON_FROM, MOON_FROM - 0.05, el), moonlight = MOONLIGHT.map((c) => c * rise), direct = isMoon ? moonlight.map((c) => c * MOON_ON_CITY) : st.sun;
+    const seen = clouds.seen, rise = smooth(MOON_FROM, MOON_FROM - 0.05, el), moonlight = MOONLIGHT.map((c) => c * rise * MOON_ON_CLOUDS), direct = isMoon ? MOONLIGHT.map((c) => c * rise * MOON_ON_CITY) : st.sun;
     const albedo = lerp(0.17, 0.6, air.snow), glow = CITY_GLOW.map((c) => c * night * (1 + 0.5 * air.cover)), dark = DARK_SKY.map((c) => c * night);
     const share = clamp(seen.open, 0, 1);                          // open sky, and roughly the share of the city in the sun
 
@@ -276,7 +279,7 @@ export class Sky {
     }
     irradiance(more).forEach((v, i) => v.forEach((x, q) => { sh[i][q] += x; }));
     L.lamps = this.lamps ?? LAMP_LEVEL * night;
-    LAMP_COLOR.forEach((c, q) => { const up = c * L.lamps * 0.5; sh[0][q] += up / 2; sh[1][q] -= up / 2; });   // lit streets shine on the facades from below
+    LAMP_COLOR.forEach((c, q) => { const up = c * LAMPS_UP * night; sh[0][q] += up / 2; sh[1][q] -= up / 2; });   // lit streets shine on the facades from below
     const calm = GREY_SHADE * highDay(el) * share;
     L.sh = sh.map((v) => { const l = v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722; return v.map((x) => lerp(x, l, calm)); }); L.zenith = evalSH(L.sh, 0, 1, 0).map((v) => Math.max(v, 1e-9));
     this.balance(L, el);
@@ -293,15 +296,18 @@ export class Sky {
     L.sh = L.sh.map((v) => v.map((x, c) => x * wb[c]));
   }
 
-  // Exposure from the light that falls on a street, so it does not jump with the direction of view; what the picture shows corrects it slowly and only a little.
+  // Exposure from the light that falls on open ground, so it hardly jumps with the direction of view.  What the picture shows corrects half of the rest: a narrow street in the rain gets three
+  // times less light than the open ground, and a camera follows that.  metered: mean brightness of the picture (log2) if the exposure were 1; null until there is one.
   // g.sky.indoor (0..1, set by the interiors) lets it open much further and faster, for rooms on a sunny day.
   expose(light, dt, snap) {
     const e = (light.zenith[1] + light.direct[1] / Math.PI * clamp(light.dir[1], 0.12, HIGH_SUN) * (0.25 + 0.75 * light.share)) * 0.30 + light.lamps;
     // like the eye and a good photographer, the exposure follows the light but not all the way: rain is a stop darker than the sun, dusk 2, night 2.7
     const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY * (1 + 0.45 * this.g.air.snow * light.grey) * (1 - 0.06 * this.g.air.rain) / Math.max(e, 1e-8) * Math.pow(2, -3 * (1 - Math.exp(-less / 6)));   // snow must look white, rain gloomy
-    if (this.metered !== null && !snap) this.trim = clamp(this.trim * Math.pow(2, clamp(Math.log2(0.25) - this.metered, -1, 1) * dt * lerp(0.08, 1.2, this.indoor)), 0.88, lerp(1.18, 60, this.indoor));   // outside a quarter of a stop at most, over some seconds
+    const cut = snap || this.cut, k = this.cut ? 1 : 1 - Math.exp(-dt * lerp(0.4, 1.2, this.indoor));
+    if (this.metered !== null) this.trim = trimFor(this.metered + Math.log2(base), this.g.night, this.indoor, this.trim, k);
+    this.cut = snap || (this.cut && this.metered === null);        // after a jump the first measurement counts at once
     const want = base * this.trim;
-    this.exposure = snap ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));
+    this.exposure = cut ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));
     return this.exposure;
   }
 

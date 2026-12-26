@@ -4,6 +4,8 @@ import { SKY_LOOKUP, SKY_PICTURE, HAZE_LOOKUP, FOG_LAYERS } from './sky.js';
 import { CLOUD_PLANE } from './clouds.js';
 import { SURFACE_WEATHER } from './weather.js';
 import { REFLECT } from './reflect_glsl.js';
+import { FACET } from './water.js';
+import { FOAM } from './piers.js';
 
 export { SKY_LOOKUP };
 
@@ -54,18 +56,25 @@ void main() {
 }`;
 
 // ---- light ----
-// lamps: {glsl} with a function lampLight(world, normal), from lamps.js.  reflect: the probe and the marched reflections, from reflect.js.
+// lamps: {glsl, onSurface} with a function lampOn(surface, diffuse, f0, world, to the eye, occlusion), from lamps.js.  reflect: the probe and the marched reflections, from reflect.js.
 // With PROBE defined (the number of pixels of a side) the same shader lights the probe.
 export const lightFs = ({ lamps = null, reflect = null } = {}) => `${COMMON}${GBUFFER_IN}${LIGHT}${SHADOW}
 in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
-${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}
-${lamps ? lamps.glsl : ''}
+${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}${FACET}${FOAM}
+${lamps ? lamps.glsl + lamps.onSurface : ''}
 ${reflect ? REFLECT : ''}
 // A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
 #define TOON_REACH 1.3                                             // it looks for shadows this many metres towards the sun, so that it throws none on itself
 #define TOON_LEAST 0.40                                            // light it always has (full sun is about 2.9), so that it is never lost in the dark
 #define TOON_SOFT 0.25                                             // how much less it takes of strong light, so that in the sun its colours look as they were drawn
+// Crowns: leaves point everywhere and hide each other, so a crown has hardly a highlight, though each leaf shines.  Far away the shadow maps are too coarse for the shadows that leaves throw on each
+// other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without both numbers.
+#define LEAF_GLOSS 0.3
+// Wet asphalt: how rough the film of water is, and how much of the ground it covers; the tips of the stones look out.  So lamps, windows and the sky stand in long streaks on wet streets.
+#define WET_ROUGH 0.40
+#define WET_FILM 0.75
+#define LEAF_SHADE 0.5
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;
   for (int i = 0; i < 4; i++) { ivec2 k = ivec2(i & 1, i >> 1); vec2 a = texelFetch(tAo, clamp(b + k, ivec2(0), ivec2(uHalf.xy) - 1), 0).rg;
@@ -94,6 +103,7 @@ void main() {
 #else
   float ao = toon ? s.ao : min(s.ao, aoAt(uv, z)), sky = s.sky;
 #endif
+  float white = s.model == MODEL_WATER ? foam(world.xz, dist) : 0.0; s.albedo = mix(s.albedo, vec3(0.62), white);
   vec3 n = s.normal;
   float nl = toon ? s.extra : dot(n, l), nv = max(dot(n, v), 0.02), nh = saturate(dot(n, h)), vh = saturate(dot(v, h));
   vec3 f0 = mix(vec3(s.model == MODEL_GLASS ? 0.11 : mix(0.04, 0.02, film)), s.albedo, s.metal), diff = s.albedo * (1.0 - s.metal);
@@ -109,7 +119,7 @@ void main() {
   vec3 sun = beam * sh * misty, c;
   if (s.model == MODEL_FOLIAGE) {                                  // leaves let light through
     float wrap = saturate(nl * 0.6 + 0.4), back = pow(saturate(dot(-v, l)), 4.0);
-    c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35));
+    c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35)) * mix(1.0, LEAF_SHADE, smoothstep(90.0, 400.0, dist));
   } else c = diff * sun * saturate(nl);
   // light of the sky, less in narrow streets; what the sunlit street throws back
   vec3 mist = uSunCol.rgb * uFog2.w * max(l.y, 0.0) * (1.0 - misty), down = beam * max(l.y, 0.0) * misty + mist * 0.6;                   // down: of the sun, on level ground
@@ -119,14 +129,21 @@ void main() {
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections
-  vec3 r = reflect(-v, n); if (s.model == MODEL_WATER) r.y = abs(r.y) + 0.004; r = normalize(mix(r, n, a)); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
+  bool wave = s.model == MODEL_WATER; vec3 r = reflect(-v, n), share = envBRDF(f0, s.rough, nv);
+  float mirror = wave ? 1.0 - white : film * WET_FILM * smoothstep(0.80, 0.95, n.y), blur = s.rough;                      // water, and level ground under a film of it, seen as many small facets
+  if (mirror > 0.0) {
+    float bumps = wave ? s.rough : min(s.rough, WET_ROUGH); vec3 m = facet(n, v, bumps, vec2(noise, ign(gl_FragCoord.yx + 37.0 + 3.23 * mod(uMisc.x, 64.0)))); r = reflect(-v, m); r.y = abs(r.y) + 0.004;
+    share = mix(share, F_Schlick(vec3(0.02), saturate(dot(m, v))), mirror); c *= 1.0 - share; blur = max(min(bumps, 0.10), 0.45 * bumps);
+  } else r = mix(r, n, a);
+  r = normalize(r); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
   float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
   if (!toon) {
-    vec3 env = ${reflect ? 'environment(rel, dist, n, r, s.rough, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
-    c += env * envBRDF(f0, s.rough, nv) * occ;
-    if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl + sparkle * 1.6);
+    vec3 env = ${reflect ? 'environment(rel, dist, n, r, blur, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
+    float gloss = s.model == MODEL_FOLIAGE ? LEAF_GLOSS : 1.0;
+    c += env * share * occ * gloss;
+    if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl * gloss + sparkle * 1.6);
   }
-  ${lamps ? 'c += diff * lampLight(world, n) * mix(1.0, ao, 0.7);' : ''}
+  ${lamps ? 'c += lampOn(s, diff, f0, world, v, ao);' : ''}
   if (toon) { vec3 light = c / max(diff, vec3(1e-3)); float y = lum(light); c = diff * (mix(vec3(y), light, 0.5) / (1.0 + TOON_SOFT * y) + max(0.0, TOON_LEAST - y)); }      // and keeps more of its own colours than a real thing
   c += glow;
   o = vec4(c, 1.0);
@@ -147,7 +164,7 @@ void main() {
 // ---- temporal anti-aliasing and upscaling ----
 export const TAA_FS = `${COMMON}
 in vec2 vUv; layout(location = 0) out vec4 o;
-uniform sampler2D tColor, tHistory, tVelocity; uniform highp sampler2D tDepth; uniform vec4 uOut; uniform float uReset;
+uniform sampler2D tColor, tHistory, tVelocity; uniform highp sampler2D tDepth; uniform vec4 uOut; uniform float uReset, uKeep;                    // uKeep: exposure of this frame / of the last one
 vec3 enc(vec3 c) { c = c / (1.0 + max(c.r, max(c.g, c.b))); return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 dec(vec3 y) { vec3 c = vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); c = max(c, 0.0); return c / max(1.0 - max(c.r, max(c.g, c.b)), 1e-4); }
 vec3 history(vec2 uv) {                                            // sharp cubic filter in five reads
@@ -177,7 +194,7 @@ void main() {
   }
   if (uReset > 0.5 || any(lessThan(prev, vec2(0.0))) || any(greaterThan(prev, vec2(1.0)))) { o = vec4(dec(now), 1.0); return; }
   float speed = length((vUv - prev) * uOut.xy), box = mix(1.6, 0.9, saturate(speed * 0.12));
-  vec3 h = enc(history(prev)), lo = mean - dev * box, hi = mean + dev * box, mid = (lo + hi) * 0.5, ext = (hi - lo) * 0.5 + 1e-4, t = abs((h - mid) / ext);
+  vec3 h = enc(history(prev) * uKeep), lo = mean - dev * box, hi = mean + dev * box, mid = (lo + hi) * 0.5, ext = (hi - lo) * 0.5 + 1e-4, t = abs((h - mid) / ext);
   float mt = max(t.x, max(t.y, t.z)); if (mt > 1.0) h = mid + (h - mid) / mt;
   float k = clamp(0.09 * wm / 0.75 + saturate(speed * 0.02) * 0.08, 0.03, 0.25);
   o = vec4(dec(mix(h, now, k)), 1.0);

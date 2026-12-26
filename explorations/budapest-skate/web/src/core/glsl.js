@@ -155,13 +155,16 @@ vec3 envBRDF(vec3 f0, float rough, float nv) {                     // Karis' fit
 // The tone curve: light with exposure -> colour on the screen.  For the last pass and for things drawn over the finished picture (drawOver).
 export const TONE = `
 #define DARK_COLOUR 0.55
+#define CONTRAST 1.35
+#define FULL_CONTRAST 0.35                                         // below this tone the contrast fades to that of plain AgX, else deep shade and night streets drown in black (5 % darkest pixels: 33 of 255 in 314 photographs by day)
+#define WHITER 0.08                                                // light tones: AgX alone never gets near white (95 % of a photograph: 221 of 255 by day, 180 at night)
 vec3 toneMap(vec3 v, float saturation) {                           // AgX (Sobotka; polynomial by Wrensch) with more contrast
   const mat3 M = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
   const mat3 I = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
   v = M * v; v = clamp(log2(max(v, 1e-10)), -12.47393, 4.026069); v = (v + 12.47393) / 16.5;
   vec3 x2 = v * v, x4 = x2 * x2; v = 15.5 * x4 * x2 - 40.14 * x4 * v + 31.96 * x4 - 6.868 * x2 * v + 0.4298 * x2 + 0.1191 * v - 0.00232;
   // Contrast for each colour by itself makes dark tones far too colourful: shade twice as blue as red came out three times as blue.  So they get less saturation.
-  v = pow(max(v, 0.0), vec3(1.35)); float l = lum(v); saturation *= mix(DARK_COLOUR, 1.0, smoothstep(0.05, 0.42, l)); return toSrgb(pow(max(I * (l + saturation * (v - l)), 0.0), vec3(2.2)));
+  v = max(v, 0.0); v = pow(v, mix(vec3(1.0), vec3(CONTRAST), min(v / FULL_CONTRAST, 1.0))); v *= 1.0 + WHITER * smoothstep(0.45, 0.95, v); float l = lum(v); saturation *= mix(DARK_COLOUR, 1.0, smoothstep(0.05, 0.42, l)); return toSrgb(pow(max(I * (l + saturation * (v - l)), 0.0), vec3(2.2)));
 }
 `;
 
