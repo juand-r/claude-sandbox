@@ -22,7 +22,7 @@ NEW_BRICK = dict(color="#8b6c5b", rough=0.95, pattern="brick", size=(0.27, 0.078
 CLAY = dict(color="#7d6154", rough=0.95, vary=0.2)
 ETERNIT = dict(color="#8d8f8b", rough=0.95, vary=0.18)
 STEEL = dict(color="#b4b9bc", rough=0.35, metal=0.7, vary=0.06)
-ZINC = dict(color="#7f8688", rough=0.55, metal=0.3, vary=0.12)
+ZINC = dict(color="#73797a", rough=0.7, metal=0.15, vary=0.15)
 IRON = dict(color="#4b3c33", rough=0.8, metal=0.2, vary=0.2)        # paint long gone, rust that has turned brown
 DARK = dict(color="#17140f", rough=1.0, vary=0.0)
 
@@ -112,6 +112,16 @@ def patch(k, x0, x1, z0, z1, side, seed, mat="brick"):
         k.face(q if side < 0 else q[::-1], [(x, z) for x, _, z in (q if side < 0 else q[::-1])])
 
 
+def remains(k, w, d, z0, z1, seed):
+    """Scattered remains of old lime on the long sides of a brick stack; small and many, because the eye finds one large shape again on the next stack."""
+    at = lambda i, a: 0.5 + 0.5 * math.sin(12.9 * i + 7.3 * seed + a)
+    for i in range(10):
+        x, z, s = (at(i, 0.0) - 0.5) * (w - 0.35), z0 + (z1 - z0) * at(i, 2.1) ** 1.5, 0.06 + 0.17 * at(i, 4.0) ** 2
+        s = min(s, w / 2 - abs(x) - 0.02)
+        if s > 0.04:
+            patch(k, x - s, x + s, z - 0.7 * s, z + 0.7 * s, d / 2 if i % 2 else -d / 2, seed + i, "mortar")
+
+
 def straps(k, w, d, z0, z1, n):
     """Angle irons at the corners and flat irons round a stack that would fall otherwise."""
     if k.lod:
@@ -155,12 +165,12 @@ def shaft(k, w, d, h, wall, bury, foot=True, corbel=0, piers=0, head=0.0):
             for i in range(0, piers + 1, 1 if k.lod == 0 else 2):
                 k.box(0.16, d, 0.24, x=-w / 2 + 0.08 + i * step, z=top, top=False)
     with k.use("slab"):
-        k.box(w + 2 * OVER + 0.04 * corbel, d + 2 * OVER + 0.04 * corbel, slab, z=h - slab, bottom=True)
+        k.box(w + 2 * OVER + 0.04 * corbel, d + 2 * OVER + 0.04 * corbel, slab, z=h - slab, bottom=k.lod == 0)
         if k.lod == 0 and not piers:                               # a slope of mortar on the slab
             k.frustum([(-w / 2 + 0.03, -d / 2 + 0.03), (w / 2 - 0.03, -d / 2 + 0.03), (w / 2 - 0.03, d / 2 - 0.03), (-w / 2 + 0.03, d / 2 - 0.03)], 0.03, 0.93, z=h)
     if foot:
         with k.use("zinc"), k.nocollide():
-            up = 0.2
+            up = 0.17
             k.box(w + 0.03, d + 0.03, up + 0.6, z=-0.6, top=False)
             if k.lod == 0:
                 k.sweep([(0.0, 0.0), (0.03, 0.0), (0.0, 0.03)], [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], closed=True, z=up)
@@ -226,8 +236,7 @@ def roof_stack_6(k, w, d, h):
     materials(k)
     shaft(k, w, d, h, "brick", 0.8, piers=6)
     if k.lod < 2:
-        patch(k, -1.1, -0.2, 0.45, 1.1, -d / 2, 6, "mortar")
-        patch(k, -0.6, 0.9, 0.5, 1.2, d / 2, 8, "mortar")
+        remains(k, w, d, 0.35, 1.3, 6)
         rod(k, 1.1, 0, h, 1.6)
 
 
@@ -235,7 +244,7 @@ def roof_stack_6(k, w, d, h):
 def roof_brick_4(k, w, d, h):
     materials(k)
     shaft(k, w, d, h, "brick", 0.8, corbel=2)
-    patch(k, -0.7, 0.5, 0.6, 1.5, -d / 2, 2, "mortar")
+    remains(k, w, d, 0.35, 1.6, 2)
     if k.lod < 2:
         with k.nocollide():
             for i in range(3):
@@ -315,8 +324,7 @@ def roof_tall_2(k, w, d, h):
 def roof_tall_4(k, w, d, h):
     materials(k)
     shaft(k, w, d, h, "brick", 0.8, corbel=2, head=0.5)
-    patch(k, -0.9, 0.6, 0.5, 1.9, -d / 2, 2, "mortar")
-    patch(k, -0.3, 0.9, 0.6, 2.2, d / 2, 5, "mortar")
+    remains(k, w, d, 0.4, 2.0, 5)
     if k.lod < 2:
         with k.nocollide():
             for i in range(3):
@@ -341,7 +349,7 @@ def roof_flues(k, w, d, h):
             flue(k, x, 0, h, t, 0.085)
         with k.use("iron"):
             k.beam((-0.95, 0.1, h + 0.95), (0.92, 0.1, h + 0.95), 0.03, 0.03)
-            for x in (-0.95, 0.15):
+            for x in (-0.95, 0.15) if k.lod == 0 else ():
                 k.beam((x, 0.1, h), (x, 0.1, h + 0.95), 0.03, 0.03)
 
 
@@ -572,8 +580,8 @@ def roof_aerial(k):
                 k.beam((0, 0.2, h - 0.12), (0, -1.1, h - 0.12), 0.05, caps=False)
                 k.beam((-0.35, 0.1, h - 0.12), (0.35, 0.1, h - 0.12), 0.05, caps=False)
                 return
-            yagi(k, h - 0.12, 1.25, 11 if not k.lod else 4)
-            yagi(k, h - 0.75, 0.75, 5 if not k.lod else 3, 25, 1.35)
+            yagi(k, h - 0.12, 1.25, 11 if not k.lod else 3)
+            yagi(k, h - 0.75, 0.75, 5 if not k.lod else 2, 25, 1.35)
             if not k.lod:
                 k.box(0.10, 0.06, 0.14, 0, 0.05, h - 1.2, bottom=True)
 
@@ -594,7 +602,7 @@ def roof_dish(k):
                     if k.lod == 2:
                         k.lathe([(0, 0.05), (r, 0.10), (0, 0.06)], 17)
                     else:
-                        k.lathe(pr + [(r, 0.135)] + [(a, b + 0.012) for a, b in pr[2::-1]] if not k.lod else [(0, 0.0), (0.7 * r, 0.05), (r, 0.12), (0, 0.02)], 20 if not k.lod else 15)
+                        k.lathe(pr + [(r, 0.135)] + [(a, b + 0.012) for a, b in pr[2::-1]] if not k.lod else [(0, 0.0), (0.7 * r, 0.05), (r, 0.12), (0, 0.02)], 20 if not k.lod else 9)
             if k.lod < 2:
                 with k.use("iron"):
                     k.beam((0, -0.06, -r * 0.95), (0, -0.52, -0.12), 0.022)
@@ -887,6 +895,9 @@ INFOS = {n: ledges(*v) for n, v in STACKS.items()} | {
     "roof_rail": {"edges": [[[-RAIL / 2, 0, RAIL_H + 0.02], [RAIL / 2, 0, RAIL_H + 0.02], "rail"]]},
     "roof_walkway": {"edges": [[[-WALK / 2, -0.18, DECK], [WALK / 2, -0.18, DECK], "ledge"], [[WALK / 2, 0.18, DECK], [-WALK / 2, 0.18, DECK], "ledge"], [[-WALK / 2, -0.21, DECK + 1.016], [WALK / 2, -0.21, DECK + 1.016], "rail"]]},
     "roof_vent_block": top_edges(1.84, 1.19, 1.15), "roof_lift_house": top_edges(LIFT[0] + 0.1, LIFT[1] + 0.1, LIFT[2]), "roof_chiller": top_edges(*CHILLER)}
+
+for n, (w, d, h, _) in STACKS.items():                             # the levels of detail go by the size of the bricks: lightning rods and tubes would keep the fine model on far too long
+    INFOS[n]["detail"] = 5.0 if n == "roof_tower" else round(math.hypot(w, d, h + 0.8), 2)
 
 if __name__ == "__main__":
     main(KINDS, INFOS, refine=False)
