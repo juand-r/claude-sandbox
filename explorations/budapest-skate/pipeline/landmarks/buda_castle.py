@@ -1255,7 +1255,7 @@ def karakas(k):
 
 def materials(k):
     common_materials(k)
-    # Colours of the walls: a third more light than at first, and less yellow.  On photo 07, on a grey day, the fronts of the court have 2.7 times the light of the dark setts before them.
+    # Colours of the walls: a third more light than at first, and less yellow.  On photo 07, on a grey day, the fronts of the court have 2.2 times the light of the dark setts before them.
     # The ochre plaster of the river front stays: on photo 04 it has a third of the light of the columns.
     k.material("trim", "#d9d0bf", rough=0.8, pattern="ashlar", size=(1.3, 0.55), line=0.006, vary=0.12)
     k.material("balusters", "#d9d0bf", rough=0.8, pattern="lattice", size=(0.36, 50.0), line=0.19)

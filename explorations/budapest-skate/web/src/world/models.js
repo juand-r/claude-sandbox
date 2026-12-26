@@ -48,12 +48,12 @@ uniform highp sampler2D tPalette;
 uniform int uRow;
 #define ROW uRow
 #endif
-struct Mat { vec3 c, c2, c3; float rough, metal, vary, line, strength, texScale, tint, lit, cold; vec2 size; int pattern, kind; };
+struct Mat { vec3 c, c2, c3; float rough, metal, vary, line, strength, texScale, tint, lit, cold, clean; vec2 size; int pattern, kind; };
 Mat material(uint i) {
   int x = int(i) * 4; vec4 a = texelFetch(tPalette, ivec2(x, ROW), 0), b = texelFetch(tPalette, ivec2(x + 1, ROW), 0), c = texelFetch(tPalette, ivec2(x + 2, ROW), 0), d = texelFetch(tPalette, ivec2(x + 3, ROW), 0);
   // colours come as three bytes in one number
   Mat m; m.c = toLinear(vec3(mod(floor(a.x / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c2 = toLinear(vec3(mod(floor(a.y / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0); m.c3 = toLinear(vec3(mod(floor(a.z / vec3(1.0, 256.0, 65536.0)), 256.0)) / 255.0);
-  m.rough = a.w; m.metal = b.x; m.vary = b.y; m.line = b.z; m.strength = b.w; m.size = c.xy; m.pattern = int(c.z); m.kind = int(c.w); m.texScale = d.x; m.tint = d.y; m.lit = d.z; m.cold = d.w; return m;
+  m.rough = a.w; m.metal = b.x; m.vary = b.y; m.line = b.z; m.strength = b.w; m.size = c.xy; m.pattern = int(c.z); m.kind = int(c.w); m.texScale = d.x; m.tint = d.y; m.lit = d.z; m.cold = floor(d.w); m.clean = fract(d.w); return m;
 }
 // Blocks in running bond. -> (tone of the block, joint 0..1, slope across the joint in u and v)
 vec4 blocks(vec2 uv, vec2 size, float shift, float line, float px) {
@@ -103,7 +103,8 @@ vec3 weathered(Mat m, vec3 n, vec2 uv, float sky, float px) {
   if (!stone) return vec3(mix(1.0, 0.72, dirt));
   float wall = smoothstep(0.75, 0.35, abs(n.y)), fine = smoothstep(0.30, 0.10, px);
   float run = 0.6 * vnoise(vec2(uv.x * 0.9, uv.y * 0.11)) + 0.4 * mix(0.5, vnoise(vec2(uv.x * 4.3, uv.y * 0.30)), fine), spread = vnoise(uv * 0.23 + 7.7);
-  return mix(vec3(1.0), AGED, smoothstep(0.30, 0.60, lum(m.c))) * mix(vec3(1.0), GRIME, saturate(0.75 * dirt + 0.75 * smoothstep(0.38, 0.72, mix(quick, run, wall) * 0.7 + spread * 0.3)));
+  vec3 old = mix(vec3(1.0), AGED, smoothstep(0.30, 0.60, lum(m.c))) * mix(vec3(1.0), GRIME, saturate(0.75 * dirt + 0.75 * smoothstep(0.38, 0.72, mix(quick, run, wall) * 0.7 + spread * 0.3)));
+  return mix(old, vec3(1.0), m.clean);                               // cleaned or painted since: RESTORED in pipeline/pack_landmarks.py
 }
 // Window: panes with bars, dark room or curtain behind, light at night. id: number of the window 0..1
 void applyWindow(inout Surface s, Mat m, vec2 uv, float id, float px, vec3 view) {
@@ -198,7 +199,7 @@ export class Models {
   addPalette(palette) {
     const gl = this.g.gpu.gl, a = new Float32Array(MATERIALS * TEXELS * 4), row = this.rows++;
     if (row >= ROWS) throw new Error('Too many models for the palette texture');
-    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.texScale, p.tint ? 1 : 0, p.lit, p.cold ? 1 : 0], i * TEXELS * 4));
+    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.texScale, p.tint ? 1 : 0, p.lit, (p.cold ? 1 : 0) + Math.min(p.clean ?? 0, 0.99)], i * TEXELS * 4));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.palette.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, MATERIALS * TEXELS, 1, gl.RGBA, gl.FLOAT, a);
     return row;
   }

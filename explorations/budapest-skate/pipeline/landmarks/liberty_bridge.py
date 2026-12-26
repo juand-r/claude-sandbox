@@ -102,7 +102,7 @@ def materials(k):
     k.material("blue", "#2f5a9c", rough=0.5)
     k.material("glass", "#fdf3da", kind="light", lit=1.5, rough=0.3)
     k.material("window", "#2c3436", kind="window", rough=0.12)
-    k.material("bulb", "#e9fff4", kind="light", lit=1.0, rough=0.3)  # by this name bridge_lamps.py knows that it lights no street
+    k.material("bulb", "#e9fff4", kind="light", lit=2.0, rough=0.3)  # by this name bridge_lamps.py knows that it lights no street
 
 
 # ---- the two girders --------------------------------------------------------------------------------------------------------------------------------
@@ -143,12 +143,12 @@ def girders(k):
 
 def light_lines(k):
     """Rows of cold white lamps along both faces of the top girders; from afar they are a line of light (photos 12, 13)."""
-    size = (0.08, 0.14, 0.28)[k.lod]                                # they must not vanish in the distance
+    thick, high = 0.06, (0.20, 0.34, 0.50)[k.lod]                   # thinner than a pixel it would break into dots at the end of the reach of its level (models.js: 220, 900 m)
     x = halved(np.unique(np.concatenate(nodes()))) if k.lod == 2 else np.unique(np.concatenate(nodes()))
     with k.nocollide():
         for s in (-1, 1):
             for face in (-1, 1):
-                bar(k, x, s * TRUSS_Y + face * (CHORD_W + size) / 2, top_z(x) - 0.12 - size, size, size, mats=["bulb"] * 4)
+                bar(k, x, s * TRUSS_Y + face * (CHORD_W + thick) / 2, top_z(x) - 0.12 - high, thick, high, mats=["bulb"] * 4)
 
 
 def deck(k, laid):
