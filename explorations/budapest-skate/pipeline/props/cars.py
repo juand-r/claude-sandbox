@@ -286,10 +286,11 @@ def turned(k, x, y, z, profile, n, mat=None, a0=0.0):
 
 # ---- materials of all cars (the same order at every level) -----------------------------------------------------------------------------------
 
-def materials(k, paint="#bcbcbc", rim="#a9acaf", metal=0.25, low="#a9a6a0", plate="#e9e9e4", roof=None, trim="#1b1c1e", tint=True):
+def materials(k, paint="#ffffff", rim="#a9acaf", metal=0.25, low="#f2f0ec", plate="#e9e9e4", roof=None, trim="#1b1c1e", tint=True):
+    # The colour comes from the copy, which is multiplied with the base: white here, so that a red car is as red as its entry in prop_kinds.TINTS
     m = k.material
     m("paint", paint, rough=0.17, metal=metal, vary=0.02, tint=tint)
-    m("paint_low", low, rough=0.42, metal=metal * 0.5, vary=0.06, tint=tint)                                    # dust and dried spray above the sills
+    m("paint_low", low, rough=0.34, metal=metal, vary=0.06, tint=tint)                                    # dust and dried spray above the sills
     m("roof", roof or paint, rough=0.17, metal=metal, vary=0.02, tint=tint and roof is None)
     m("trim", trim, rough=0.62, vary=0.05)                                                                      # unpainted plastic
     m("gap", "#060606", rough=0.9, vary=0.0)
@@ -319,7 +320,7 @@ def materials(k, paint="#bcbcbc", rim="#a9acaf", metal=0.25, low="#a9a6a0", plat
 
 # ---- parts that all cars share ---------------------------------------------------------------------------------------------------------------
 
-def wheel(k, x, y, r, width=0.205, rim=0.62, style="five", n=14):
+def wheel(k, x, y, r, width=0.205, rim=0.62, style="five", n=18):
     """Wheel whose outer side lies at x (axle along x, seen from +x).  rim: radius of the rim as a share of r."""
     q = r * rim
     z = r

@@ -16,6 +16,7 @@ import shapely
 import shapely.affinity
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 
+from grain import along_posts
 from signs import RAYS, STEP, TOL, Kit, arrow, bar, colours, disc, export, foot, glyph, lay, limb, moved, picture, plate, print_, rim, rnd, run, text, tube, words  # noqa: F401
 from kit.kit import _earcut, _parts
 
@@ -418,6 +419,7 @@ def totem(k):
 
 def info_board(k):
     k.material("wood", "#6e5138", rough=0.85, pattern="planks", size=(2.0, 0.14), vary=0.14)
+    along_posts(k, "wood")
     k.material("roof", "#5a4634", rough=0.9, pattern="planks", size=(1.0, 0.12), vary=0.18)
     colours(k, "white", "black", "green", "zinc")
     k.material("water", "#9dbccb", rough=0.5)
