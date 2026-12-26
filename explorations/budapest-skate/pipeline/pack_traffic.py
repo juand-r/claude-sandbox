@@ -579,7 +579,7 @@ def common_rng(seed):
 # ----------------------------------------------------------------
 
 def main():
-    core = shapely.buffer(common.core(), 150)
+    core = common.packed()                                         # wherever one can skate
     shapely.prepare(core)
     d = ground_roads.load()
     blocks = [b for b in d["blocks"] if wanted(b, core)]
