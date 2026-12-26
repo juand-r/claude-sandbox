@@ -18,6 +18,7 @@ const CREEP = 1;                                                   // m/s; someb
 const LET_IN = 22;                                                 // seconds after which those with right of way let him in
 const CHANGE = 0.07, GAIN = 9, CLEAR = 24, ENOUGH = 32;             // share of the thoughts in which he looks at the lane beside him; metres more room it must have; metres from the start and to the end of the lane where he may change
 const ASIDE = 1.35;                                                // m/s sideways while he changes
+const SHY = 45;                                                    // metres round the player in which nobody changes lanes, so that he can tell where a car will go
 const WAIT = 1.1;                                                  // metres kept before a stop line
 
 let ids = 1;
@@ -129,7 +130,7 @@ export class Sim {
 
   // Into the lane beside him, if there is clearly more room.
   change(c, p) {
-    const lanes = this.net.lanes(p.block, p.against); if (lanes < 2 || c.K.bike || c.side || c.s < CLEAR || p.len - c.s < ENOUGH) return;
+    const lanes = this.net.lanes(p.block, p.against); if (lanes < 2 || c.K.bike || c.side || this.focus && Math.hypot(this.focus.x - c.x, this.focus.z - c.z) < SHY || c.s < CLEAR || p.len - c.s < ENOUGH) return;
     const room = (q, s) => { let ahead = q.len - s + 20, behind = 1e9, slow = 0; for (const o of this.cars) if (o.path === q && o !== c) { const d = o.s - s; if (d > 0) { if (d - o.K.length < ahead) { ahead = d - o.K.length; slow = c.v - o.v; } } else behind = Math.min(behind, -d - c.K.length - Math.max(0, o.v - c.v) * 2.5); } return [ahead, behind, slow]; };
     const [mine, , slow] = room(p, c.s); if (mine < 4 + Math.max(0, slow) * 2.2) return;                                         // too near to the one before me to get round him
     let best = null, most = mine + GAIN; for (const k of [p.k + 1, p.k - 1]) { if (k < 0 || k >= lanes) continue; const q = this.net.lane(p.block, p.against, k), s = c.s / p.len * q.len, [ahead, behind] = room(q, s); if (ahead > most && behind > 4) { best = [q, s]; most = ahead; } }
