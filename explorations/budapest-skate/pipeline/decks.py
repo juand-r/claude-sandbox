@@ -21,6 +21,7 @@ import packlib as P
 OUT = P.PACK / "decks.pkl"
 APART = 32.0                                                       # metres between two decks of one layer
 BEYOND = 14.0                                                      # a deck line is continued by this much where it meets the ground, so that the 8 m grid fits up to its end
+CROSSED, OTHER = 5.0, 0.5                                          # ... unless it would come within CROSSED metres of another line of the bridge that lies more than OTHER metres higher or lower there
 
 
 STEP = 4.0                                                         # metres between the points of the string
@@ -131,13 +132,29 @@ def model_lines():
     return out
 
 
-def extended(line, ends):
+def crossed(p, x, others):
+    """Does the piece from p to x pass near a line of `others` at another height?  height() would mix the two and put a step into the road above or below."""
+    t = np.linspace(0, 1, 8)[:, None]
+    way = p + (x - p) * t
+    for l in others:
+        g = shapely.LineString(l[:, :2])
+        q = shapely.points(way[:, :2])
+        near = shapely.distance(g, q) < CROSSED
+        if near.any() and (np.abs(height([l], *way[near, :2].T) - way[near, 2]) > OTHER).any():
+            return True
+    return False
+
+
+def extended(line, ends, others=()):
+    """The line, continued by BEYOND at its ends on the ground.  others: the other lines of the bridge."""
     a = [line]
     for k, open_ in enumerate(ends):
         if open_ and len(line) > 1:
             p, q = (line[0], line[1]) if k == 0 else (line[-1], line[-2])
             d = p - q
             x = p + d / max(np.hypot(*d[:2]), 1e-6) * BEYOND
+            if crossed(p, x, others):
+                continue
             a = [x[None], *a] if k == 0 else [*a, x[None]]
     return np.concatenate(a)
 
@@ -178,9 +195,9 @@ def main():
             z = solve(d, terrain)
             if not all(np.isfinite(a).all() for a in z):
                 raise ValueError(f"bridge {d['name']} {d['way'][0]['id']}: no heights")
-            lines = [extended(a, w["on_ground"]) for w, a in zip(d["way"], z)]
+            lines = [extended(a, w["on_ground"], z[:k] + z[k + 1:]) for k, (w, a) in enumerate(zip(d["way"], z))]
         else:
-            lines = [extended(l, (True, True)) for l in lines]
+            lines = [extended(l, (True, True)) for l in lines]      # as in the scripts of the models
         half = max(w["half"] for w in d["way"])
         out.append({"name": d["name"], "own": own, "outline": d["outline"], "lines": lines, "poly": d["poly"], "attr": d["attr"], "way": d["way"],
                     "thick": 0.5 if half < 2.6 else 0.9 if half < 6 else 1.2, "layer": 0})
