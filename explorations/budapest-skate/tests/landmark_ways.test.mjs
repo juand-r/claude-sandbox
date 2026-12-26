@@ -18,8 +18,15 @@ const WAYS = {
   dohany_synagogue: { 'court before the front': [[1.4, -44.7, 0.11], [1.4, -30.2, 0.09]], 'arcade': [[-37.4, -43, 0.18], [-37.4, -35, 0.4], [-23.8, -35, 0.4], [-23.8, -43, 0.15]] },
   castle_garden_bazaar: { 'arcade of the terrace': [[-50, 19, 7.1], [-13, 14.8, 7.1]], 'through the gloriette': [[63, 21, 7.7], [62.5, 12.2, 7.7]],
     'between the balustrade and the wall to the terrace behind the stairs pavilion': [[110.2, 13.9, 7.75], [111.2, 13.2, 7.75], [112.9, 13.12, 7.75], [114, 12.5, 7.75], [114, 8, 7.75]] },
-  buda_castle: { 'gate from the Hunyadi court to the Lion Court': [[12, 1.3, 0], [-20, 1.3, 0]], 'gate of the Lion Court to the west': [[-92, 3.8, 0], [-109, 3.8, 0], [-128, 3.8, -4.7]], 'passage from the Lion Court towards the river': [[40, -28, 0.12], [40, -55, 0]] },
+  buda_castle: { 'gate from the Hunyadi court to the Lion Court': [[12, 1.3, 0], [-20, 1.3, 0]], 'gate of the Lion Court to the west': [[-92, 3.8, 0], [-109, 3.8, 0], [-128, 3.8, -1.2]], 'passage from the Lion Court towards the river': [[40, -28, 0.12], [40, -55, 0]] },
 };
+
+// Floors that were missing in the collision mesh once: one fell into the ground there.  Points as above
+const FLOORS = {
+  gellert_monument: { 'upper grotto': [[1.3, -19.5, -10.9], [1.3, -18.1, -10.9]], 'earth over the upper grotto': [[1.3, -20, -5], [5.6, -18, -7]], 'beside the basin at the road': [[-5.5, -39, -27.4], [8.5, -42, -27.4]] },
+  buda_castle: { 'behind the arches of the terrace': [[-21.8, -58.8, 0], [-13, -58.8, 0]] },
+};
+const UNEVEN = 1.6;                                                // metres: how far the floor may lie from the height above: natural ground and rock
 
 // Bridges: metres to the left of the first line of the way over them ("deck" in the file); the outer lanes are the footways
 const LANES = {
@@ -45,6 +52,16 @@ for (const [name, ways] of Object.entries(WAYS)) for (const [way, points] of Obj
   test(`${name}: ${way}`, { skip }, () => {
     const l = near(name), at = [...along(points.map((p) => place(l, p)))].flatMap(([p], i) => (blocked(world, p, RADIUS) ? [(i * STEP).toFixed(1)] : []));
     assert.equal(at.length, 0, `something stands ${at.slice(0, 8)} m along the way`);
+  });
+}
+
+for (const [name, floors] of Object.entries(FLOORS)) for (const [where, points] of Object.entries(floors)) {
+  test(`${name}: floor, ${where}`, { skip }, () => {
+    const l = near(name), hit = { n: [0, 0, 0], p: [0, 0, 0] };
+    for (const at of points) {
+      const [x, y, z] = place(l, at), found = world.down(x, z, y + UNEVEN, hit);
+      assert.ok(found && hit.y > y - UNEVEN, `no floor at ${at}: ${found ? (hit.y - y).toFixed(1) + ' m from it' : 'nothing below'}`);
+    }
   });
 }
 
