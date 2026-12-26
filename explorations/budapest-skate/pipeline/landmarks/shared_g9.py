@@ -521,7 +521,7 @@ def leaf(k, a, r, z, h, out, w, fine=True):
     for i in range(len(side) - 1):
         for j in (0, 1):
             q = (3 * i + j, 3 * i + j + 1, 3 * i + j + 4, 3 * i + j + 3); f += [(q[0], q[1], q[2]), (q[0], q[2], q[3])]
-            if fine == 1 and i > 0:                                # seen from both sides where it stands off the bell
+            if fine is not None and i > 0:                         # seen from both sides where it stands off the bell
                 f += [(q[2], q[1], q[0]), (q[3], q[2], q[0])]
     k.mesh(np.array(v), f)
 

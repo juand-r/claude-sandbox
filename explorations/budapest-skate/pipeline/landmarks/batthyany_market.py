@@ -33,8 +33,8 @@ FOOT = -0.8
 
 
 def materials(k):
-    k.material("yellow", "#8f7f5c", pattern="brick", size=(0.29, 0.077), line=0.011, color2="#7b705a", vary=0.26, rough=0.9)
-    k.material("red", "#7c5347", pattern="brick", size=(0.29, 0.077), line=0.011, color2="#6d6157", vary=0.24, rough=0.9)
+    k.material("yellow", "#8c7850", pattern="brick", size=(0.29, 0.077), line=0.011, color2="#75684c", vary=0.26, rough=0.9)
+    k.material("red", "#824e3c", pattern="brick", size=(0.29, 0.077), line=0.011, color2="#6d6157", vary=0.24, rough=0.9)
     k.material("stone", "#b3ac9b", vary=0.12, rough=0.88)
     k.material("plinth", "#aea99c", pattern="ashlar", size=(1.1, 0.5), line=0.012, color2="#8c8574", vary=0.12, rough=0.9)
     k.material("plaster", "#bfbcb4", vary=0.06, rough=0.9)
@@ -209,7 +209,7 @@ def window(k):
         k.box(5.2, 1.3, 0.24, 0, 0.35, 7.0, bottom=True)                    # beam that carries it, board with the name
         k.box(4.6, 1.0, 0.9, 0, 0.5, 6.12, bottom=True)
     with k.use("letters"):
-        sign(k, "VI. VÁSÁRCSARNOK.", 0.42, 0.02, 0.0, 6.35, -0.01)
+        sign(k, "VI. VÁSÁRCSARNOK", 0.36, 0.02, 0.0, 6.4, -0.01, 0.75)
     return curve
 
 
@@ -247,7 +247,7 @@ def middle(k):
                 k.face([(x0, 0, z0), (x0, 1.12, z0), (x1, 1.12, z1), (x1, 0, z1)][::-1])
         with k.use("red"):
             for s in (-1, 1):
-                q = [(s * OPEN, 0, STRING_Z), (s * OPEN, 1.12, STRING_Z), (s * OPEN, 1.12, curve[0][1]), (s * OPEN, 0, curve[0][1])]
+                q = [(s * OPEN, 0, FOOT), (s * OPEN, 1.12, FOOT), (s * OPEN, 1.12, curve[0][1]), (s * OPEN, 0, curve[0][1])]
                 k.face(q if s < 0 else q[::-1])
     # brick arch, keystone and springers
     outer = Polygon([(-OPEN - 1.05, 14.7), (OPEN + 1.05, 14.7), *[(x * (1 + 1.05 / OPEN), 14.75 + (z - 14.75) * 1.5) for x, z in curve]])
@@ -346,7 +346,7 @@ def hall(k):
     right = lambda y: np.interp(y, [FRONT, 22.8, 31.3], [RIGHT, 22.5, 20.9])
     valley, top = 11.4, 14.4
     with k.use("yellow"):
-        for a, b in (((x0, y1), (x0, y0)), ((x1, y0), (x1, y1))):          # upper walls of the nave
+        for a, b in (((x0, y1), (x0, y0)), ((x1, y0), (x1, 30.15))):       # upper walls of the nave; the back wall stands askew
             with k.along(a, b) as L:
                 w = L / bays
                 holes = [rect(HEAD * 0.5 + (i + 0.5) * w, 15.2, w * 0.62, 1.9) for i in range(bays - 1)]
@@ -385,6 +385,7 @@ def hall(k):
             k.box(L, 0.12, 0.9 - FOOT, L / 2, -0.06, FOOT)
         with k.use("stone"):
             moulding(k, [(0, STRING_Z - 1.0), (L, STRING_Z - 1.0)], scaled(STRING, 0.16, 0.3))
+            k.box(L - edges[-1], 0.4, 0.14, (L + edges[-1]) / 2, 0.16, WING)
         if k.lod < 2:
             bands(k, 0, L, (2.6, 3.6), 0.22, -0.02, "yellow")
             with k.use("red"):

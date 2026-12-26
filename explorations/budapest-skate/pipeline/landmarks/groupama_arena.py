@@ -54,6 +54,8 @@ def materials(k):
     k.material("ball", "#3a2f2a", rough=0.4, metal=0.5, vary=0.12)
     k.material("back", "#2f9a4e", kind="light", lit=0.4, rough=0.95, pattern="bands", size=(0.01, 400.0), color2="#7d7c76", vary=0.08)      # wall behind the slats: grey by day (second colour), green at night (first colour)
     k.material("letters", "#e6e8e6", kind="light", lit=1.0)
+    k.material("badge_green", "#2f8f55", kind="light", lit=0.8)
+    k.material("badge_red", "#b8352c", kind="light", lit=0.8)
     k.material("lamp", "#f1f3ee", kind="light", lit=1.2)
 
 
@@ -298,9 +300,11 @@ def build(k):
     with k.at(0, 0, 0, yaw=90):
         pitch(k, (57.4, 39.0), 5.0, (0, 0))
     with k.at(-4.0, -96.6, 0), k.use("letters"):
-        g12.word(k, "Groupama Aréna", 2.7, 0, 16.4, 0.25, wide=1.05)
-        if k.lod < 2:
-            s8.relief(k, [(-20.5 + 1.7 * math.cos(a), 17.7 + 1.7 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)], 0.2)
+        g12.word(k, "Groupama Aréna", 2.7, 0, 16.4, 0.25, weight="normal", wide=1.12)
+        if k.lod < 2:                                               # round badge, green with a red lower part (photograph 02)
+            for mat, a0, a1 in (("badge_green", -20, 215), ("badge_red", 215, 340)):
+                with k.use(mat):
+                    s8.relief(k, [(-20.7 + 1.7 * math.cos(math.radians(a)), 17.7 + 1.7 * math.sin(math.radians(a))) for a in np.linspace(a0, a1, 12)], 0.2)
     forecourt(k)
     for i in range(0, n, max(1, n // 18)):
         p = d(-5.0)[i]

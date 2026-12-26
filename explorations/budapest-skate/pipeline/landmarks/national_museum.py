@@ -21,6 +21,9 @@ import shared_g7 as s  # noqa: E402
 import shared_g9 as g9  # noqa: E402
 from kit import rect  # noqa: E402
 from kit.kit import preview  # noqa: E402
+import shared_g9 as S  # noqa: E402
+import shared_hidden  # noqa: E402
+from shared_figures import lying, sitter  # noqa: E402
 
 E, N, FRONT, GROUND = 1709.49, -747.22, 260.0, 104.6
 CX, PITCH = 0.35, 4.95
@@ -214,31 +217,34 @@ def gable_group(k, z):
         with k.use("trim"):
             s.plane(k, Polygon([(-9, z), (9, z), (6, z + 1.2), (1.2, z + 2.6), (0, z + 3.0), (-1.2, z + 2.6), (-6, z + 1.2)]), 0.1)
         return
-    with k.use("trim"), k.nocollide():
-        k.box(19.6, 0.6, 0.22, 0, 0.05, z)
-        z += 0.22
-        k.box(1.5, 0.4, 1.5, 0, 0.25, z)
-        with k.at(0, -0.05, z + 0.35):                                   # Pannonia, arms spread
-            k.blobs([(0, 0.05, 2.36, 0.17, 0.19, 0.22), (0, 0.12, 2.42, 0.24, 0.12, 0.3), (0, 0.05, 1.75, 0.32, 0.22, 0.4), (0, 0.0, 1.15, 0.36, 0.28, 0.3), ("cap", -0.18, -0.1, 1.1, -0.22, -0.42, 0.9, 0.2, 0.18), ("cap", 0.18, -0.1, 1.1, 0.22, -0.42, 0.9, 0.2, 0.18),
-                     ("cap", -0.22, -0.42, 0.9, -0.24, -0.38, -0.2, 0.2, 0.28), ("cap", 0.22, -0.42, 0.9, 0.24, -0.38, -0.2, 0.2, 0.28), ("cap", -0.3, 0.02, 2.0, -0.85, -0.1, 1.95, 0.11, 0.09), ("cap", -0.85, -0.1, 1.95, -1.35, -0.25, 2.1, 0.09, 0.07),
-                     ("cap", 0.3, 0.02, 2.0, 0.85, -0.1, 1.95, 0.11, 0.09), ("cap", 0.85, -0.1, 1.95, 1.35, -0.25, 2.1, 0.09, 0.07), ("cap", -0.4, 0.1, 1.8, -0.6, 0.1, 0.4, 0.14, 0.22), ("cap", 0.4, 0.1, 1.8, 0.6, 0.1, 0.4, 0.14, 0.22)], 0.07, tris=1300)
-        def sitting(x, side, k_=1.0, lean=0.0):
-            """Half lying figure whose legs point away from the middle (side = -1: to the left)."""
-            q = side
-            with k.at(x, 0.0, z, scale=k_):
-                k.blobs([(0, 0, 1.52, 0.14, 0.16, 0.19), (0.0, 0, 1.0, 0.27, 0.2, 0.36), (q * 0.1, 0, 0.5, 0.33, 0.24, 0.32), ("cap", q * 0.15, -0.12, 0.45, q * 0.85, -0.22, 0.75 - lean, 0.2, 0.15), ("cap", q * 0.85, -0.22, 0.75 - lean, q * 1.45, -0.15, 0.12, 0.15, 0.09),
-                         ("cap", q * 0.15, 0.05, 0.35, q * 1.0, 0.0, 0.3, 0.2, 0.15), ("cap", q * 1.0, 0.0, 0.3, q * 1.8, 0.0, 0.12, 0.15, 0.09), ("cap", -q * 0.25, 0, 1.2, -q * 0.55, -0.1, 0.85, 0.09, 0.08), ("cap", -q * 0.55, -0.1, 0.85, -q * 0.6, -0.15, 0.35, 0.08, 0.07),
-                         ("cap", q * 0.25, -0.05, 1.2, q * 0.55, -0.2, 1.05, 0.09, 0.08), ("cap", q * 0.55, -0.2, 1.05, q * 0.75, -0.3, 1.45, 0.07, 0.06)], 0.07, tris=750)
-        def lying(x, side, k_=1.0):
-            q = side
-            with k.at(x, 0.0, z, scale=k_):
-                k.blobs([(0, 0, 1.02, 0.14, 0.16, 0.18), (0, 0, 1.15, 0.17, 0.17, 0.1), (q * 0.25, 0, 0.62, 0.34, 0.22, 0.27), (q * 0.75, 0, 0.36, 0.34, 0.24, 0.24), ("cap", q * 0.9, -0.08, 0.34, q * 1.6, -0.12, 0.42, 0.2, 0.15), ("cap", q * 1.6, -0.12, 0.42, q * 2.3, -0.08, 0.12, 0.14, 0.09),
-                         ("cap", q * 0.9, 0.08, 0.28, q * 2.4, 0.06, 0.14, 0.18, 0.1), ("cap", -q * 0.05, -0.05, 0.75, -q * 0.35, -0.2, 0.4, 0.1, 0.08), ("cap", -q * 0.35, -0.2, 0.4, -q * 0.1, -0.35, 0.15, 0.08, 0.07), ("cap", q * 0.3, -0.1, 0.8, q * 0.8, -0.25, 0.75, 0.09, 0.07)], 0.07, tris=750)
-        sitting(-2.55, -1, 1.18); sitting(2.55, 1, 1.18, 0.1)
-        sitting(-4.75, -1, 1.12); sitting(4.7, 1, 1.12)
-        lying(-7.0, -1, 1.12); lying(7.0, 1, 1.15)
-        for x, h in ((-1.55, 1.2), (1.6, 1.1), (-9.6, 0.7), (9.7, 0.65)):
-            k.box(0.5, 0.3, h, x, 0.1, z)
+    # places and sizes are measured in photographs 09 and 10: the group is 22 m long, Pannonia with her pedestal 3.1 m high, the sitting figures reach 2.2 m
+    with k.use("trim"), k.nocollide(), k.at(0, 0.12, z, scale=(1, 0.62, 1)):
+        k.box(23.0, 0.9, 0.18, 0, 0.05)
+        k.box(1.7, 0.7, 1.35, 0, 0.35, 0.18); k.box(1.0, 0.5, 1.5, 2.55, 0.5, 0.18); k.box(1.0, 0.5, 0.75, -7.25, 0.4, 0.18)
+        with k.at(-2.05, -0.02, 1.05, pitch=90):                                 # shield with the arms of the country
+            k.cylinder(0.85, 0.16, n=14)
+        who = [dict(x=0, s=1.85, seat=0.62, hat="hood", right=((-0.50, -0.06, 0.40), (-0.84, -0.16, 0.50)), left=((0.50, -0.06, 0.36), (0.86, -0.20, 0.36)), knees=((-0.18, 0.02), (0.18, 0.02)), cloak=True, tris=1300),
+               dict(x=-4.05, s=1.62, seat=0.50, yaw=52, twist=-24, look=22, hat="laurel", left=((0.36, 0.08, 0.20), (0.40, -0.10, -0.04)), right=((-0.30, -0.12, 0.22), (-0.30, -0.42, 0.10)), feet=((-0.12, -0.80), (0.10, -0.62)), tris=950),
+               dict(x=-5.55, s=1.62, seat=0.50, yaw=-58, twist=26, look=24, hair=0.9, right=((-0.34, -0.14, 0.26), (-0.30, -0.40, 0.46)), feet=((-0.12, -0.66), (0.12, -0.84)), tris=950),
+               dict(x=4.15, s=1.66, seat=0.50, yaw=-56, twist=22, look=10, nod=10, hat="hood", right=((-0.30, -0.16, 0.30), (-0.22, -0.48, 0.52)), feet=((-0.12, -0.86), (0.12, -0.66)), tris=950),
+               dict(x=5.75, s=1.60, seat=0.50, yaw=42, twist=-20, look=-60, hair=0.7, right=((-0.36, -0.02, 0.34), (-0.30, -0.10, 0.66)), left=((0.40, -0.10, 0.30), (0.66, -0.20, 0.40)), knees=((-0.16, 0.12), (0.15, -0.02)), tris=950)]
+        for w in who:
+            x, scale, yaw, tris = w.pop("x"), w.pop("s"), w.pop("yaw", 0), w.pop("tris")
+            f = S.Fig()
+            with f.at(0, 0, 0, s=scale, yaw=yaw):
+                sitter(f, **w)
+            with k.at(x, 0.0, 0.62 if x == 0 else 0.18):
+                f.draw(k, tris, res=0.035)
+            k.box(1.2, 0.7, 0.62 * 1.6 if x == 0 else 0.78, x, 0.25, 0.18)
+        for x, yaw, beard, look in ((-8.55, 180, 0.0, 200), (8.25, 0, 0.9, -40)):          # the river gods, feet towards the corners
+            f = S.Fig()
+            with f.at(0, 0, 0, s=1.72, yaw=yaw):
+                lying(f, beard=beard, look=look, hair=0.6, rise=50 if beard else 42)
+            with k.at(x, -0.05, 0.18):
+                f.draw(k, 950, res=0.035)
+        for x, h in ((-10.95, 1.0), (-11.25, 0.75), (7.05, 0.95), (6.8, 0.7), (10.75, 0.8), (11.15, 0.6), (11.45, 0.4)):                                    # reeds of the rivers
+            for d in (-0.12, 0.0, 0.12):
+                k.cone(0.09, h * (1 - abs(d)), n=4, x=x + d, y=0.0, z=0.18)
 
 
 # ---- the great stairs --------------------------------------------------------------------------------------------------------------------
@@ -449,15 +455,37 @@ def arany(k, x, y, yaw=0.0):
                 for shp in s.g8.letters("ARANY", 0.3):
                     s.plane(k, shapely.affinity.translate(shp, 0, 3.75), -1.02)
         with k.use("bronze"):
-            q = lambda t: max(120, t)
-            k.box(0.9, 0.7, 1.0, 0, 0.25, 4.99)
-            k.statue(3.1, "seated", 0, 0.05, 5.0, tris=2600)
-            k.blobs([("cap", -0.3, 0.1, 6.9, -0.45, 0.25, 5.2, 0.26, 0.36), ("cap", 0.3, 0.1, 6.9, 0.45, 0.25, 5.2, 0.26, 0.36), (0, 0.15, 6.2, 0.5, 0.35, 0.8)], 0.09, tris=600)       # coat
-            for sx, pose in ((-1, "seated"), (1, "seated")):
-                k.box(0.9, 0.9, 0.95, sx * 1.95, -0.1, 1.34)
-                k.statue(2.9, pose, sx * 2.0, -0.25, 1.65, yaw=sx * 38, tris=1500)
-            k.blobs([("cap", -1.95, -0.3, 2.3, -2.2, -0.9, 1.4, 0.3, 0.42)], 0.09, tris=300)
-            k.eagle(2.5, 0, -1.65, 1.36, tris=1100)
+            if k.lod == 0:
+                k.box(1.0, 0.8, 0.95, 0, 0.35, 4.99)                             # his seat
+            f = S.Fig()                                                      # the poet in his long coat, a book in the left hand
+            with f.at(0, 0, 0, s=1.85):
+                sitter(f, seat=0.50, robe=False, knees=((-0.17, 0.05), (0.15, 0.0)), feet=((-0.19, -0.34), (0.15, -0.55)), right=((-0.31, -0.10, 0.18), (-0.17, -0.40, 0.10)), left=((0.33, -0.06, 0.18), (0.34, -0.34, 0.05)), beard=0.15, hair=0.4, nod=10, lean=6, cloak=True, coat=True)
+                f.group(0.04, crease=0.012); f.cloth((-0.05, 0.02, 0.98), (-0.12, -0.16, 0.10), 0.20, 0.36, n=8, amp=0.14, thick=0.05, side=215, span=200, flat=1.15)
+                f.group(0.012, crease=0.008); f.box((0.37, -0.42, 0.62), (0.13, 0.03, 0.17), yaw=-20, pitch=25)
+            with k.at(0, 0.05, 4.99):
+                f.draw(k, 2400, res=0.03)
+            for x, yaw, o in ((-1.95, -38, dict(robe=True, hair=1.0, look=20, right=((-0.32, 0.02, 0.18), (-0.24, -0.26, 0.02)), left=((0.33, -0.10, 0.24), (0.42, -0.36, 0.22)), feet=((-0.10, -0.62), (0.16, -0.70)))),
+                              (1.95, 38, dict(robe=False, hair=0.9, look=-14, nod=6, knees=((-0.18, 0.10), (0.20, -0.02)), feet=((-0.16, -0.34), (0.26, -0.72)), right=((-0.33, -0.10, 0.26), (-0.18, -0.30, 0.34)), left=((0.34, -0.04, 0.18), (0.22, -0.40, 0.12)), cloak=True))):          # Piroska and Toldi
+                f = S.Fig()
+                with f.at(0, 0, 0, s=1.70, yaw=yaw):
+                    sitter(f, seat=0.52, **o)
+                    if x > 0:
+                        S.rod(f, (-0.20, -0.36, 0.92), (-0.42, -0.62, 0.06), 0.022); f.group(0.02, crease=0.01); f.box((-0.40, -0.30, 0.34), (0.05, 0.20, 0.30), pitch=12)        # sword and shield
+                with k.at(x, -0.35, 1.30):
+                    f.draw(k, 1700, res=0.03)
+                if k.lod == 0:
+                    k.box(0.8, 0.9, 0.85, x * 0.92, 0.0, 1.30)
+            f = S.Fig(); f.group(0.05, crease=0.012)                             # eagle with hanging, half spread wings
+            f.chain([(0, 0.0, 0.62, 0.20), (0, -0.05, 0.88, 0.17), (0, -0.16, 1.05, 0.10), (0, -0.30, 1.06, 0.05), (0, -0.36, 1.00, 0.02)]); f.chain([(0, 0.02, 0.6, 0.18), (0, 0.05, 0.25, 0.10)])
+            for s_ in (-1, 1):
+                f.group(0.03, crease=0.012); f.chain([(s_ * 0.12, 0, 0.90, 0.10), (s_ * 0.60, -0.02, 1.02, 0.085), (s_ * 1.15, -0.02, 0.92, 0.06), (s_ * 1.55, 0.0, 0.70, 0.03)])
+                for i in range(9):                                             # feathers
+                    u = i / 8; f.cap((s_ * (0.22 + 1.05 * u), 0.03, 0.95 - 0.05 * u), (s_ * (0.22 + 1.45 * u), -0.04 + 0.05 * (i % 2), 0.42 + 0.10 * u), 0.075, 0.035)
+            f.group(0.04, crease=0.012)
+            for i in range(6):                                                 # laurel branches and scrolls under it
+                f.chain([(-1.25 + 0.5 * i, -0.15, 0.06, 0.07), (-1.0 + 0.5 * i, -0.25 + 0.14 * (i % 2), 0.16, 0.10), (-0.7 + 0.5 * i, -0.12, 0.05, 0.05)])
+            with k.at(0, -1.66, 1.30):
+                f.draw(k, 1300, res=0.03)
 
 
 def flag(k, x, y, eu):
@@ -504,5 +532,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], lod=int(sys.argv[3]) if len(sys.argv) > 3 else 0)
     else:
-        s.export("national_museum", build, rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["r12963"],
+        s.export("national_museum", shared_hidden.seen_only(build), rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["r12963"],
                  info={"name": "Magyar Nemzeti Múzeum", "name_en": "Hungarian National Museum", "year": 1847, "architect": "Pollack Mihály"})

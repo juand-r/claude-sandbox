@@ -35,9 +35,9 @@ BANK_COURT = Polygon([(-31.1, -193.8), (-31.9, -233.0), (-47.6, -232.7), (-46.8,
 
 def materials(k):
     m = k.material
-    m("wall", "#cfc5a9", 0.9, pattern="bands", size=(1.4, 0.46), color2="#aea486", vary=0.07, line=0.016)
-    m("trim", "#d3cab2", 0.88, vary=0.05)
-    m("base", "#c5bba2", 0.93, pattern="rustic", size=(1.7, 0.62), color2="#968c76", vary=0.1, line=0.05)
+    m("wall", "#c6beab", 0.9, pattern="bands", size=(1.4, 0.46), color2="#a49c88", vary=0.07, line=0.016)
+    m("trim", "#cbc4b4", 0.88, vary=0.05)
+    m("base", "#b8b09f", 0.93, pattern="rustic", size=(1.7, 0.62), color2="#8d8677", vary=0.1, line=0.05)
     m("grey", "#a5a095", 0.9, pattern="ashlar", size=(1.2, 0.6), color2="#827d73", vary=0.13, line=0.012)
     m("column", "#a9a499", 0.85, vary=0.12)
     m("plinth", "#9a958a", 0.92, pattern="ashlar", size=(1.3, 0.5), color2="#77736a", vary=0.12)
@@ -50,10 +50,10 @@ def materials(k):
     m("door", "#5a3d28", 0.55, pattern="planks", size=(0.5, 1.4), color2="#33200f", vary=0.08, line=0.03)
     m("bronze", "#3e4238", 0.45, 0.6, vary=0.1)
     m("step", "#b3ada0", 0.9, pattern="ashlar", size=(1.6, 0.6), color2="#918b7e", vary=0.1, line=0.01)
-    m("bank", "#c9b488", 0.9, pattern="ashlar", size=(1.1, 0.5), color2="#a08c63", vary=0.13, line=0.012)
-    m("banktrim", "#cdb98f", 0.88, vary=0.07)
-    m("bankbase", "#bba67c", 0.94, pattern="rustic", size=(1.5, 0.55), color2="#85734f", vary=0.14, line=0.05)
-    m("copper", "#6d9382", 0.7, 0.2, pattern="seams", size=(0.6, 2.6), color2="#557768", vary=0.16, line=0.03)
+    m("bank", "#baa885", 0.9, pattern="ashlar", size=(1.1, 0.5), color2="#95855f", vary=0.13, line=0.012)
+    m("banktrim", "#beae8c", 0.88, vary=0.07)
+    m("bankbase", "#ae9b77", 0.94, pattern="rustic", size=(1.5, 0.55), color2="#7d6d50", vary=0.14, line=0.05)
+    m("copper", "#718e82", 0.7, 0.2, pattern="seams", size=(0.6, 2.6), color2="#59766a", vary=0.16, line=0.03)
     m("white", "#dcd8cc", 0.8, pattern="ashlar", size=(1.4, 0.7), color2="#b8b3a5", vary=0.05, line=0.01)
     m("gold", "#d0a544", 0.3, 0.85)
     m("sand", "#cdbf9f", 0.9, vary=0.1)

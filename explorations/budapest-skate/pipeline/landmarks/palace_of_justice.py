@@ -36,13 +36,13 @@ COURTS = [B(25.9, -7.8, 41.2, 8.6), B(-35.6, -7.6, -21.1, 9.0)]
 
 def materials(k):
     m = k.material
-    m("wall", "#c3bba7", 0.9, pattern="bands", size=(1.6, 0.62), color2="#99907c", vary=0.09, line=0.03)
-    m("plain", "#c6bfac", 0.9, pattern="ashlar", size=(1.5, 0.7), color2="#a59d8a", vary=0.08, line=0.01)
-    m("base", "#b3aa95", 0.94, pattern="rustic", size=(1.7, 0.62), color2="#857d6b", vary=0.12, line=0.05)
-    m("trim", "#cbc4b2", 0.88, vary=0.07)
+    m("wall", "#bab3a3", 0.9, pattern="bands", size=(1.6, 0.62), color2="#928a79", vary=0.09, line=0.03)
+    m("plain", "#bdb7a8", 0.9, pattern="ashlar", size=(1.5, 0.7), color2="#9d9686", vary=0.08, line=0.01)
+    m("base", "#a9a191", 0.94, pattern="rustic", size=(1.7, 0.62), color2="#7f7869", vary=0.12, line=0.05)
+    m("trim", "#c3bdae", 0.88, vary=0.07)
     m("shade", "#45413a", 0.95)
-    m("column", "#cdc1a4", 0.85, vary=0.09)
-    m("statue", "#c9c3b5", 0.85, vary=0.12)
+    m("column", "#c2b8a1", 0.85, vary=0.09)
+    m("statue", "#c0bbb0", 0.85, vary=0.12)
     m("glass", "#252c32", 0.1, pattern="panes", size=(0.62, 0.9), color2="#4b3a2c", line=0.06, kind="window", lit=0.28)
     m("door", "#4a3324", 0.55, pattern="planks", size=(0.4, 1.2), color2="#2a1b10", vary=0.08, line=0.03)
     m("roof", "#8f9aa4", 0.5, 0.35, pattern="seams", size=(0.7, 3.0), color2="#77828c", vary=0.08, line=0.03)
@@ -385,8 +385,12 @@ def portico(k):
                     poly_face(k, g[0].intersection(B(-20, 0, 20, 5.1)), 1.1); poly_face(k, g[0].intersection(B(-20, 0, 20, 5.1)), 1.12, flip=True)
             with k.use("trim"):
                 for s in (-1, 1):                                    # cartouches beside the arcade
-                    plate2(k, Polygon([(s * 9.9 - 0.95, 3.2), (s * 9.9 + 0.95, 3.2), (s * 9.9 + 0.95, 7.6), (s * 9.9, 8.3), (s * 9.9 - 0.95, 7.6)]), -0.2, 0)
-                    k.blobs([(s * 9.9, -0.3, 7.0, 0.35, 0.25, 0.45)], 0.12, tris=40)
+                    c = s * 9.9                                       # photo 03: a sunk panel in a frame, over it a lion's head with a ring of hair under a curved cornice
+                    plate2(k, B(c - 1.0, 2.3, c + 1.0, 6.2).difference(B(c - 0.78, 2.55, c + 0.78, 5.95)), -0.18, 0); plate2(k, B(c - 0.78, 2.55, c + 0.78, 5.95), -0.04, 0)
+                    k.box(2.5, 0.35, 0.3, c, -0.15, 2.0, bottom=True); k.box(2.3, 0.3, 0.25, c, -0.13, 6.2, bottom=True)
+                    bow = lambda r, h: Polygon([(c + r * math.cos(t), 6.6 + h * math.sin(t)) for t in (math.pi * j / 8 for j in range(9))])
+                    plate2(k, bow(1.3, 1.35).difference(bow(1.02, 1.05)), -0.34, 0); plate2(k, bow(1.02, 1.05), -0.08, 0)
+                    k.blobs([(c, -0.22, 7.05, 0.42, 0.2, 0.42), (c, -0.42, 7.0, 0.24, 0.18, 0.27), (c, -0.58, 6.9, 0.14, 0.1, 0.12), (c - 0.62, -0.2, 6.75, 0.2, 0.16, 0.2), (c + 0.62, -0.2, 6.75, 0.2, 0.16, 0.2)], 0.07, tris=170)
     if k.lod < 2:                                                     # hall behind the arches
         with k.use("plain"):
             k.face([(PX - 0.5, f + 1.3, 0), (PX - 0.5, back, 0), (PX - 0.5, back, 8), (PX - 0.5, f + 1.3, 8)][::-1])
@@ -584,6 +588,8 @@ def build(k):
             k.flood(x, -46 if x < 25 else -36, 0.4, 150, (0, 1))
         k.flood(21, -35.5, 28, 50, (0, 1)); k.flood(21, -34.8, 31.6, 30, (0, 1))
         k.flood(72, -10, 0.4, 150, (-1, 0))
+        for x in (14, 48):                                            # faint wide light, so that the upper floors, the towers and the statues do not vanish
+            k.flood(x, -84, 22, 420, (0, 1))
     half = [(PX, PY), (PX, LY), (TI, LY), (TI, TY), (TO, TY), (TO, WY), (VX, WY), (VX, VY), (64.7, VY), (64.7, VD)]
     front = [(-x, y) for x, y in half[::-1]] + half
     ledge(k, front)

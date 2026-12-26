@@ -31,9 +31,9 @@ CONCERT = [(-11.0, -29.2), (24.2, -27.6), (23.2, 24.2), (19.7, 33.7), (-11.3, 32
 
 
 def materials(k):
-    k.material("travertine", "#b5a78f", rough=0.85, pattern="ashlar", size=(0.75, 2.6), color2="#97896f", vary=0.17, line=0.012)
-    k.material("brown", "#8f7b67", rough=0.85, pattern="ashlar", size=(1.2, 0.9), color2="#75634f", vary=0.12, line=0.012)
-    k.material("column", "#a59277", rough=0.8, pattern="ashlar", size=(1.4, 1.3), color2="#8a785f", vary=0.10, line=0.012)
+    k.material("travertine", "#b4aa98", rough=0.85, pattern="ashlar", size=(0.75, 2.6), color2="#978d7c", vary=0.17, line=0.012)
+    k.material("brown", "#8d7d6d", rough=0.85, pattern="ashlar", size=(1.2, 0.9), color2="#75634f", vary=0.12, line=0.012)
+    k.material("column", "#a59782", rough=0.8, pattern="ashlar", size=(1.4, 1.3), color2="#8a785f", vary=0.10, line=0.012)
     k.material("slate", "#626a66", rough=0.9, pattern="ashlar", size=(1.3, 0.3), color2="#4c5350", vary=0.16, line=0.01)
     k.material("window", "#1f3a38", rough=0.08, kind="window", pattern="panes", size=(1.0, 3.4), color2="#2b3331", line=0.05, vary=0.05, lit=0.5)
     k.material("glass", "#2c4350", rough=0.05, kind="window", pattern="panes", size=(2.4, 1.25), color2="#4a5459", line=0.05, vary=0.05, lit=0.9)

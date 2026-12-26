@@ -14,6 +14,52 @@ const TURNING = { budapest_eye_wheel: { seconds: 480, parts: 14 } };
 
 const turned = (yaw, a) => { const [, s, , c] = yawQuat(yaw), t = Math.sin(a / 2), u = Math.cos(a / 2); return [s * t, s * u, c * t, c * u]; };                         // first round z by a, then upright by yaw
 
+// The chairlift: its model knows the rope (info.cable: two lines of [east, north, height] from the lower to the upper station) and its chair is a model of its own, whose origin is the grip on the
+// rope and which looks the way it moves.  Chairs go up on the first line, round the wheel, and down on the second; from nine to seven, at night they hang still.
+const OPEN = [9, 19], GROUP = 12, BEND = 24, REACH = 2400;                       // hours; chairs that are drawn together; points of a half circle at the wheel; metres from the rope beyond which chairs are too small to be drawn
+
+export function ropeLoop([up, down]) {                             // -> points of the closed loop [x, y, z, metres from its start]; the first point stands again at the end
+  const at = ([e, n, h]) => [e, h, -n], a = up.map(at), b = down.map(at).reverse(), out = [];
+  const wheel = (line, next) => {                                  // from the end of one line to the start of the other, on the far side of the wheel
+    const p = line.at(-1), q = line.at(-2), c = [0, 1, 2].map((k) => (p[k] + next[k]) / 2), r = Math.hypot(p[0] - c[0], p[2] - c[2]), l = Math.hypot(p[0] - q[0], p[2] - q[2]), v = [(p[0] - q[0]) / l, (p[2] - q[2]) / l];
+    for (let i = 1; i < BEND; i++) { const t = Math.PI * i / BEND, u = Math.cos(t), w = r * Math.sin(t); out.push([c[0] + (p[0] - c[0]) * u + v[0] * w, c[1] + (p[1] - c[1]) * u, c[2] + (p[2] - c[2]) * u + v[1] * w]); }
+  };
+  out.push(...a); wheel(a, b[0]); out.push(...b); wheel(b, a[0]); out.push([...a[0]]);
+  let s = 0; out.forEach((p, i) => { if (i) s += Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1], p[2] - out[i - 1][2]); p[3] = s; });
+  return out;
+}
+
+export function onLoop(loop, s, out) {                             // place s metres along the loop, and the compass direction of travel -> out [x, y, z, degrees]
+  const total = loop.at(-1)[3]; s = ((s % total) + total) % total; let i = 0, j = loop.length - 1;
+  while (j - i > 1) { const m = (i + j) >> 1; if (loop[m][3] <= s) i = m; else j = m; }
+  const a = loop[i], b = loop[j], t = (s - a[3]) / (b[3] - a[3]);
+  for (let k = 0; k < 3; k++) out[k] = a[k] + (b[k] - a[k]) * t;
+  out[3] = Math.atan2(b[0] - a[0], a[2] - b[2]) * 180 / Math.PI; return out;
+}
+
+class Ropeway {
+  constructor(line, chair) {                                       // entries of the list of the landmarks
+    const { cable, spacing, speed } = line.info; this.chair = chair; this.speed = speed; this.travel = 0; this.sets = []; chair.one.visible = false;
+    this.loop = ropeLoop(cable); this.n = Math.round(this.loop.at(-1)[3] / spacing); this.step = this.loop.at(-1)[3] / this.n; this.P = [0, 0, 0, 0];
+    this.origin = this.loop[this.loop.length >> 2].slice(0, 3);
+  }
+
+  nearest(p) { let best = null, d = Infinity; for (const q of this.loop) { const l = Math.hypot(q[0] - p[0], q[2] - p[2]); if (l < d) { d = l; best = q; } } return best; }       // the levels of the chair are loaded by the distance to the rope
+
+  update(g) {
+    const m = this.chair.model, levels = m.levels.reduce((a, l, i) => a + (l ? 1 << i : 0), 0), open = g.clock.hour >= OPEN[0] && g.clock.hour < OPEN[1];
+    if (levels !== this.levels) { this.levels = levels; for (const s of this.sets) s.free(); this.sets = Array.from({ length: Math.ceil(this.n / GROUP) }, () => g.models.set(m, { origin: this.origin, capacity: GROUP, moving: true })); this.fresh = true; }
+    if (open) this.travel = (this.travel + (g.dt ?? 0) * this.speed) % this.loop.at(-1)[3];
+    const P = this.P;
+    this.sets.forEach((s, j) => {
+      s.count = Math.min(GROUP, this.n - j * GROUP);
+      for (let i = 0; i < s.count; i++) { onLoop(this.loop, (j * GROUP + i) * this.step + this.travel, P); s.put(i, P, yawQuat(180 - P[3])); if (this.fresh) s.still(i); }
+      s.commit();
+    });
+    this.fresh = false;
+  }
+}
+
 export class Landmarks {
   name = 'landmarks';
 
@@ -28,10 +74,13 @@ export class Landmarks {
       const one = g.models.one(model, { pos: [p.x, p.y, p.z], yaw: p.yaw });
       this.list.push({ name: x.name, info: x.info, model, one, yaw: p.yaw, state: ['far', 'far'], solid: false });
     });
+    const named = (n) => this.list.find((l) => l.name === n), line = named('chairlift'), chair = named(line?.info.chair);
+    if (chair) { this.ropeway = new Ropeway(line, chair); chair.moves = true; }
   }
 
   update(g) {
     const p = g.cam.pos, q = g.player?.pos ?? p; let busy = false;
+    if (this.ropeway) this.ropeway.chair.one.center = this.ropeway.nearest(p);
     for (const l of this.list) {
       const turn = TURNING[l.name];
       if (turn) { const step = 2 * Math.PI / turn.parts, a = (g.time * 2 * Math.PI / turn.seconds) % step - step / 2; l.one.quat = turned(l.yaw, a); }
@@ -49,9 +98,10 @@ export class Landmarks {
         busy ||= l.state[k] === 'loading';
       });
       const key = 'landmark:' + l.name;
-      if (dq < SOLID && !l.solid && l.model.solid) { const t = solidTriangles(l.model, o.pos, o.quat, o.scale); g.solid.world.add(key, new Chunk(t, new Uint16Array(t.length / 9).fill(SURF.landmark), true)); l.solid = true; }
+      if (dq < SOLID && !l.solid && l.model.solid && !l.moves) { const t = solidTriangles(l.model, o.pos, o.quat, o.scale); g.solid.world.add(key, new Chunk(t, new Uint16Array(t.length / 9).fill(SURF.landmark), true)); l.solid = true; }
       if (dq > SOLID * 2 && l.solid) { g.solid.world.remove(key); l.solid = false; }
     }
+    if (this.ropeway && Math.hypot(...[0, 2].map((k) => this.ropeway.chair.one.center[k] - p[k])) < REACH) this.ropeway.update(g);
     this.done = !busy;
   }
 }

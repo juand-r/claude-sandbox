@@ -26,6 +26,9 @@ from kit.kit import preview  # noqa: E402
 from kit.site import Site  # noqa: E402
 from shared_palace import (candelabrum, column, common_materials, dense, dormer, frame, hood, lattice, mansard, offset_line, pilaster, publish, quad, rail, ribbon, slope_rail, spot, spread,  # noqa: E402
                            stepped_wall, stone_wall, urn, wall)
+import shared_g9 as S  # noqa: E402
+import shared_hidden  # noqa: E402
+from heroes_square import relief  # noqa: E402
 
 E, N, FRONT, GROUND = -67.07, -230.84, 48.8, 151.0
 site = Site(E, N, FRONT)
@@ -690,9 +693,13 @@ def matthias(k, c, w):
             k.blobs(spec, 0.16, 0.25, tris=700)
         with k.use("bronze"):
             if k.lod == 0:
-                k.statue(3.0, "standing", 0.1, -0.2, 7.1, tris=500)     # the king
+                for args, x, y, z, yaw, size in ((dict(hat="cap", beard=0, hair=0.9, dress="coat", cloak=0, right=((-0.33, 0.04, 1.16), (-0.42, -0.14, 0.92)), left=((0.36, 0.08, 1.20), (0.20, -0.08, 1.02))), 0.1, -0.2, 7.1, 0, 1.68),
+                                                 (dict(hat="cap", beard=0.3, dress="coat", cloak=0, right=((-0.36, -0.08, 1.34), (-0.14, -0.26, 1.66)), prop="stick"), -2.3, -1.3, 3.4, 15, 1.35)):
+                    f = S.Fig(); S.king(f, **args)                      # the king; the hunter who blows the horn
+                    with k.at(x, y, z, yaw, scale=size):
+                        f.draw(k, 620, res=0.02)
                 k.blobs([(1.6, -0.6, 7.3, 1.1, 0.5, 0.45), ("cap", 2.4, -0.7, 7.5, 3.0, -0.9, 8.2, 0.14, 0.08), ("cap", 2.4, -0.7, 7.5, 2.7, -1.2, 8.1, 0.12, 0.06)], 0.12, tris=220)   # the stag
-                k.statue(2.3, "raised", -2.3, -1.3, 3.4, 15, tris=330); k.statue(2.2, "standing", -2.9, -1.9, 1.5, 20, tris=330); k.statue(2.0, "seated", -1.6, -2.3, 1.7, tris=280)
+                k.statue(2.2, "standing", -2.9, -1.9, 1.5, 20, tris=330); k.statue(2.0, "seated", -1.6, -2.3, 1.7, tris=280)
                 for x, y, z, yaw in ((-0.2, -2.4, 1.7, 0), (0.9, -2.3, 1.6, 30), (2.6, -1.9, 1.7, -20)):
                     with k.at(x, y, z, yaw):
                         k.blobs([(0, 0, 0.65, 0.2, 0.5, 0.24), ("cap", 0, -0.45, 0.8, 0, -0.75, 1.05, 0.13, 0.11), ("cap", 0.1, -0.35, 0.5, 0.1, -0.4, 0, 0.07, 0.05), ("cap", -0.1, -0.35, 0.5, -0.1, -0.4, 0, 0.07, 0.05),
@@ -879,39 +886,109 @@ def grounds(k):
                    [[1, 0, 3], [1, 3, 2], [4, 5, 6], [4, 6, 7], [3, 7, 6], [3, 6, 2], [0, 4, 7], [0, 7, 3]])
 
 
-def statues(k):
-    """Prince Eugene of Savoy (Jozsef Rona, 1900), the turul (Gyula Donath, 1905), Csongor and Tunde, the fishing children, lamps and benches of the terrace."""
-    if k.lod == 2:                                                    # from far away only the rider on his block counts
-        with k.use("pale"):
-            k.box(3.6, 6.4, 6.2, 11.2, -86.9, 0.3)
-        with k.use("bronze"):
-            k.horse_rider(4.6, 11.2, -86.9, 6.5, tris=300)
-        return
-    with k.at(11.2, -86.9):                                           # Eugene of Savoy: pedestal 7 m, rider 5 m
+def eugene(k):
+    """Prince Eugene of Savoy: pedestal 7 m, rider 5 m high. Photos 03 and 04: a die with a dark bronze relief on both long sides, a heavy cornice with scrolls, a naked
+    prisoner of white stone at the rear of each side, and above them a sloping block on which the horse climbs towards the river."""
+    climb = 11.0
+    with k.at(11.2, -86.9):
         with k.use("slabs"):
             for i in range(3):
                 k.box(9.6 - i * 0.9, 12.0 - i * 0.9, 0.17, 0, 0, 0.17 * i)
+        around = lambda a, b: [(-a, -b), (a, -b), (a, b), (-a, b)]
         with k.use("pale"):
-            k.prism([(-2.6, -4.2), (2.6, -4.2), (3.0, 0), (2.6, 4.2), (-2.6, 4.2), (-3.0, 0)], 0.5, 1.7)
-            k.sweep([(0.35, 0), (0.35, 0.25), (0.0, 0.55)], [(-1.75, -3.1), (1.75, -3.1), (1.75, 3.1), (-1.75, 3.1)], closed=True, z=1.7) if k.lod < 2 else None
-            k.box(3.5, 6.2, 4.4, 0, 0, 1.7)
-            k.sweep([(0, 0), (0.18, 0.1), (0.4, 0.35), (0.42, 0.6), (0, 0.7)], [(-1.75, -3.1), (1.75, -3.1), (1.75, 3.1), (-1.75, 3.1)], closed=True, z=5.7) if k.lod < 2 else None
-            k.box(3.1, 5.6, 0.5, 0, 0, 6.2)
+            k.prism([(-2.6, -4.2), (2.6, -4.2), (3.0, 0), (2.6, 4.2), (-2.6, 4.2), (-3.0, 0)], 0.5, 1.5)
+            k.box(3.5, 6.2, 4.0, 0, 0, 1.5)
+            if k.lod < 2:
+                k.sweep([(0.42, 0), (0.42, 0.45), (0.2, 0.62), (0.0, 0.95)], around(1.75, 3.1), closed=True, z=1.5)
+                k.sweep([(0, 0), (0.12, 0.08), (0.16, 0.3), (0.42, 0.5), (0.48, 0.75), (0.1, 0.9)], around(1.75, 3.1), closed=True, z=4.95)
+            k.box(3.7, 6.4, 0.35, 0, 0, 5.5)
+            t = math.tan(math.radians(climb))
+            lo, hi = [(-1.45, -3.0), (1.45, -3.0), (1.45, 2.5), (-1.45, 2.5)], [(-0.95, -2.5), (0.95, -2.5), (0.95, 2.2), (-0.95, 2.2)]
+            top = [(x, y, 6.85 - (y - 0.0) * t) for x, y in hi]
+            for i in range(4):
+                j = (i + 1) % 4
+                k.face([[*lo[i], 5.8], [*lo[j], 5.8], [*top[j]], [*top[i]]])
+            if k.lod == 0:                                             # scrolls at the ends, consoles beside the reliefs
+                for y in (-3.05, 3.05):
+                    with k.at(-1.5, y, 6.15, roll=90), k.at(z=-3.0):
+                        k.lathe([(0, 0), (0.36, 0), (0.36, 3.0), (0, 3.0)], 10, crease=40)
+                for s in (-1, 1):
+                    for y in (-2.75, 2.75):
+                        with k.at(s * 1.75, y, 0, yaw=90 * s):
+                            k.box(0.5, 0.3, 0.8, 0, -0.05, 4.1, bottom=True); k.box(0.36, 0.18, 1.5, 0, -0.02, 2.6, bottom=True)
+                k.lathe([(0.1, 4.2), (0.3, 4.6), (0.38, 5.0), (0.22, 5.3), (0.34, 5.5), (0, 5.85)], 9, 0, -3.3)      # vase with garland on the front
         with k.use("bronze"):
-            k.horse_rider(4.6, 0, 0, 6.7, tris=1900 if k.lod == 0 else 1200)
-            if k.lod == 0:
-                for s in (-1, 1):                                     # prisoners at the foot, reliefs on the long sides
-                    k.statue(2.2, "seated", s * 1.2, -3.9, 1.7, 0, tris=300); k.statue(2.0, "seated", s * 1.3, 3.8, 1.7, 180, tris=200)
-                    k.box(0.1, 3.8, 1.9, s * 1.8, 0, 3.1, bottom=True)
-                k.box(1.9, 0.1, 1.2, 0, -3.15, 3.6, bottom=True)
-    with k.at(163.3, -91.6):                   # the bird on its post beside the upper gate, 3.1 m high with wings of 5 m
-        with k.use("trim"):                                           # the upper square lies at z = 6.4 beside it
+            with k.at(0, 0, 6.85, pitch=-climb):
+                k.box(1.9, 4.8, 0.2, 0, -0.15, -0.1)
+                f = S.Fig()
+                S.horse(f, "step", head=0.35, turn=-8)
+                S.rider(f, hat="hat", beard=0, hair=1.1, cloak=0, right=((-0.46, 0.10, 2.06), (-0.76, 0.20, 2.02)), look=-12)
+                S.rod(f, (-0.78, 0.22, 1.68), (-0.78, 0.18, 2.42), 0.03)
+                with k.at(0, -0.1, 0.1, scale=1.72):
+                    f.draw(k, 3000, res=0.024, far=True)
+        if k.lod < 2:
+            for s in (-1, 1):
+                with k.at(s * 1.75, 0, 0, yaw=90 * s):                 # the long sides
+                    with k.use("relief"):
+                        k.box(4.3, 0.12, 2.1, 0, -0.02, 2.55, bottom=True)
+                        if k.lod == 0:
+                            f = S.Fig(); relief(f, 60 + s)
+                            with k.at(0, -0.02, 2.62, scale=(2.2, 1.6, 2.1)):
+                                f.draw(k, 420, res=0.018, least=60)
+                    with k.use("pale"):
+                        k.statue(2.5, "seated", -s * 2.0, 0.1, 5.75, 0, tris=420)
+
+
+def turul(k):
+    """The turul (Gyula Donath, 1905) on its post beside the upper gate: 3.1 m high, wings of 5 m, a sword in its claws. It looks towards the river."""
+    with k.at(163.3, -91.6):                                          # the upper square lies at z = 6.4 beside it
+        with k.use("trim"):
             k.box(3.0, 3.0, 7.4, 0, 0, -1.0); k.box(2.3, 2.3, 2.6, 0, 0, 6.4)
             if k.lod < 2:
                 k.sweep([(0, 0), (0.3, 0.1), (0.35, 0.5), (0, 0.6)], [(-1.15, -1.15), (1.15, -1.15), (1.15, 1.15), (-1.15, 1.15)], closed=True, z=8.9)
             k.box(1.9, 1.9, 0.9, 0, 0, 9.3)
-        with k.use("bronze"):
-            k.eagle(5.4, 0, 0, 10.2, tris=1000 if k.lod == 0 else 600)
+        f = S.Fig()
+        f.group(0.10)
+        f.chain([(0, 0.42, 0.85, 0.30), (0, 0.10, 1.25, 0.44), (0, -0.14, 1.62, 0.42), (0, -0.20, 2.00, 0.28), (0, -0.24, 2.32, 0.20)])
+        f.ell((0, -0.34, 2.56), (0.17, 0.25, 0.18))
+        f.group(0.03, crease=0.02)
+        f.chain([(0, -0.50, 2.60, 0.115), (0, -0.70, 2.57, 0.075), (0, -0.78, 2.44, 0.02)]); f.chain([(0, -0.48, 2.47, 0.07), (0, -0.66, 2.40, 0.03)])          # open beak
+        f.group(0.06, crease=0.03)
+        for s in (-1, 1):
+            f.chain([(s * 0.24, 0.02, 1.10, 0.26), (s * 0.32, -0.10, 0.70, 0.22), (s * 0.34, -0.14, 0.34, 0.11), (s * 0.34, -0.16, 0.10, 0.09)])                     # thighs with feathers
+            for dx, dy in ((-0.10, -0.26), (0.02, -0.32), (0.14, -0.24), (0.0, 0.18)):
+                f.cap((s * 0.34, -0.18, 0.09), (s * (0.34 + dx), -0.16 + dy, 0.05), 0.07, 0.035)
+        f.group(0.03, crease=0.02)
+        for i in range(-2, 3):                                        # tail
+            f.sheet([(i * 0.12 - 0.09, 0.55, 0.95), (i * 0.12 + 0.09, 0.55, 0.95), (i * 0.24 + 0.12, 1.02, -0.02), (i * 0.24 - 0.12, 1.02, -0.02)], 0.07)
+        for s in (-1, 1):
+            f.group(0.05, crease=0.03)
+            f.chain([(s * 0.22, -0.02, 1.86, 0.24), (s * 0.80, 0.16, 2.30, 0.20), (s * 1.35, 0.20, 2.62, 0.14), (s * 1.70, 0.18, 2.66, 0.08)])                       # arm of the wing
+            f.group(0.02, crease=0.012)
+            for i, u in enumerate(np.linspace(0, 1, 10)):              # flight feathers: from hanging beside the body to pointing outwards and up at the tip
+                a = math.radians(-84 + 104 * u ** 1.25)
+                x0, z0, l = 0.32 + 1.36 * u, 1.92 + 0.74 * u ** 0.8, 1.02 + 0.10 * math.sin(math.pi * u)
+                d, w = np.array([math.cos(a), math.sin(a)]), 0.135 + 0.03 * u
+                e = np.array([-d[1], d[0]]) * w
+                P = lambda t, side, y: (s * (x0 + d[0] * l * t + e[0] * side), y, z0 + d[1] * l * t + e[1] * side)
+                y0 = 0.16 + 0.02 * (i % 2)
+                f.sheet([P(0, -1, y0), P(0, 1, y0), P(1, 0.7, y0 + 0.10), P(1, -0.7, y0 + 0.10)], 0.055)
+            for i, u in enumerate(np.linspace(0.05, 0.92, 7)):         # shorter feathers over their roots
+                a = math.radians(-80 + 92 * u)
+                x0, z0 = 0.34 + 1.2 * u, 1.92 + 0.70 * u ** 0.8
+                f.chain([(s * x0, 0.10, z0, 0.10), (s * (x0 + 0.46 * math.cos(a)), 0.11, z0 + 0.46 * math.sin(a), 0.07)])
+        S.rod(f, (-0.95, -0.36, 0.14), (1.15, -0.36, 0.16), 0.035); f.cap((-0.72, -0.36, -0.02 + 0.02), (-0.72, -0.36, 0.30), 0.04)
+        with k.use("bronze"), k.at(0, 0, 10.2, scale=1.08):
+            f.draw(k, 2600, res=0.022, far=True)
+
+
+def statues(k):
+    """Prince Eugene of Savoy (Jozsef Rona, 1900), the turul (Gyula Donath, 1905), Csongor and Tunde, the fishing children, lamps and benches of the terrace."""
+    if k.lod == 2:                                                    # from far away only the rider on his block counts
+        eugene(k); turul(k)
+        return
+    eugene(k)
+    turul(k)
     for x, y, pose, yaw in ((29.3, -65.4, "standing", 0), (-3.6, -66.0, "robe", 0)):
         with k.at(x, y, 0, yaw):
             with k.use("trim"):
@@ -974,31 +1051,42 @@ def fortress(k):
     # great round bastion: inner diameter 33 m, walls 5 m thick; ring from the map
     ring = [(-219.8, 14.8), (-222.2, 18.7), (-225.0, 21.7), (-228.2, 23.7), (-232.7, 25.0), (-238.0, 24.9), (-243.1, 24.2), (-247.6, 21.8), (-251.8, 18.1), (-254.2, 15.2), (-256.5, 9.9), (-257.3, 4.1), (-256.6, -0.8), (-253.9, -5.7), (-250.6, -9.6), (-244.4, -16.2)]
     ring = ring if k.lod < 2 else ring[::3]
-    base = min(ground(*p) for p in ring)
-    eave = base + 14.5
+    eave = -8.5                                                       # photo 11: about 11 m above the meadow, which lies at -18.5 to -23
     T = 5.0
-    out = ring[::-1]                                                   # outside on the right hand
+    out = ring                                                         # the outer edge, counter-clockwise: outside on the right hand
     inn = offset_line(out, -T)
     for i in range(len(out) - 1):
         p, q = out[i], out[i + 1]
-        with k.along(p, q) as L:
+        with k.along(p, q) as L:                                      # rubble below, 3.3 m of brick with embrasures on top; every third part has a gun port (photo 11)
             f = min(ground(*p), ground(*q)) - 1.8
-            with k.use("masonry"):
-                holes = [rect(L / 2, eave - 6.2, 1.5, 1.1)] if i % 5 == 2 and k.lod == 0 else []
-                k.wall(L, eave - 1.7 - f, holes, z=f, depth=1.2, back=2.0)
+            port = i % 3 == 1 and k.lod == 0
+            with k.use("rubble"):
+                k.wall(L, eave - 3.3 - f, [segmental(L / 2, eave - 5.4, 2.0, 1.55, n=5)] if port else [], z=f, depth=1.4, glass="dark")
+                n = max(1, round(L / 3.4))
             with k.use("brick"):
-                k.wall(L, 1.7, [rect(L / 2, eave - 1.25, 0.9, 0.75)] if k.lod == 0 else (), z=eave - 1.7, depth=1.0, back=1.4)
+                k.wall(L, 3.3, [rect(L * (j + 0.5) / n, eave - 1.6, 1.15, 1.45, fill="open") for j in range(n)] if k.lod == 0 else (), z=eave - 3.3, depth=1.0, back=1.4)
+            if port:
+                frame(k, segmental(L / 2, eave - 5.4, 2.0, 1.55, n=5), 0.3, 0.04, "brick", edge=False)
         a, b = inn[i], inn[i + 1]
         with k.along(b, a) as L:
             f = min(ground(*a), ground(*b)) - 1.8
-            with k.use("masonry"):
+            with k.use("rubble"):
                 k.wall(L, eave - 3.2 - f, z=f)
+            if k.lod:                                                 # from afar the open walk is a dark wall
+                with k.use("shingle"):
+                    k.wall(L, 3.2, z=eave - 3.2)
             if k.lod == 0:                                            # open walk under the roof on posts
                 with k.use("shingle"):
                     k.box(0.25, 0.25, 3.0, 0.2, 0.3, eave - 3.2); k.box(L, 0.2, 0.25, L / 2, 0.3, eave - 0.4, bottom=True)
                     k.box(L, 0.08, 0.9, L / 2, 0.3, eave - 3.2)
     with k.use("slabs"):
         ribbon(k, [(*a, eave - 3.2) for a in np.asarray(out)], [(*b, eave - 3.2) for b in inn])
+    slant = offset_line(out, 0.9)                                      # the lower half leans outwards
+    with k.use("rubble"):
+        for i in range(len(out) - 1):
+            f0, f1, z = ground(*out[i]) - 1.8, ground(*out[i + 1]) - 1.8, eave - 6.0
+            u = np.hypot(*(np.asarray(out[i + 1]) - out[i]))
+            quad(k, [*slant[i], f0], [*slant[i + 1], f1], [*out[i + 1], z], [*out[i], z], uv=[[0, f0], [u, f1], [u, z], [0, z]])
     O, I = offset_line(out, 0.5), offset_line(out, -T - 0.5)
     mid = offset_line(out, -T * 0.45)
     with k.use("redtile"):
@@ -1020,13 +1108,23 @@ def fortress(k):
     tower = [(-237.6, -27.0), (-226.5, -20.0), (-233.3, -9.2), (-244.4, -16.2)]
     g0 = min(ground(*p) for p in tower)
     ht = g0 + 14.8
+    def corner_stones(L, z0, z1):
+        with k.use("pale"), k.nocollide():
+            for j, z in enumerate(np.arange(z0, z1 - 0.5, 0.52)):
+                w = 0.8 if j % 2 else 0.45
+                for a, b in ((0, w), (L - w, L)):
+                    quad(k, [a, -0.04, z], [b, -0.04, z], [b, -0.04, z + 0.44], [a, -0.04, z + 0.44])
     for i, (p, q) in enumerate(zip(tower, tower[1:] + tower[:1])):
         with k.along(p, q) as L:
             f = g0 - 1.8
             op = [arched(L / 2, f, 3.2, 1.8 + 4.4, fill="open", n=8)] if i in (0, 2) else []
             slits = [rect(L * u, z, 0.7, 1.1) for u in (0.25, 0.75) for z in (g0 + 8.2, g0 + 11.6)] if k.lod == 0 else []
-            with k.use("masonry"):
+            with k.use("rubble"):
                 wall(k, L, ht - f, op + slits, z=f, depth=0.9)
+            for o in slits:
+                frame(k, o, 0.22, 0.05, "pale", edge=False)
+            if k.lod == 0:
+                corner_stones(L, g0, ht)
             for o in op:
                 frame(k, arched(L / 2, g0, 3.2, 4.4, n=8), 0.4, 0.12, "trim")
     p, q = np.array(tower[0]), np.array(tower[1])
@@ -1036,8 +1134,9 @@ def fortress(k):
             a, b, h = -0.5, W + 0.5, 8.8
             xm = L / 2
             quad(k, [L + 0.5, a, -0.1], [L + 0.5, b, -0.1], [xm, b, h], [xm, a, h]); quad(k, [-0.5, b, -0.1], [-0.5, a, -0.1], [xm, a, h], [xm, b, h])
-        with k.use("masonry"):
-            k.face([[0, 0, 0], [L, 0, 0], [xm, 0, h - 0.7]]); k.face([[L, W, 0], [0, W, 0], [xm, W, h - 0.7]])
+        with k.use("rubble"):
+            e = h * 0.5 / (xm + 0.5) - 0.12                           # height of the roof above the corner of the wall
+            k.face([[0, 0, 0], [L, 0, 0], [L, 0, e], [xm, 0, h - 0.06], [0, 0, e]]); k.face([[L, W, 0], [0, W, 0], [0, W, e], [xm, W, h - 0.06], [L, W, e]])
         with k.use("shingle"):
             quad(k, [L + 0.5, b, -0.12], [L + 0.5, a, -0.12], [xm, a, h - 0.1], [xm, b, h - 0.1]); quad(k, [-0.5, a, -0.12], [-0.5, b, -0.12], [xm, b, h - 0.1], [xm, a, h - 0.1])
         if k.lod == 0:
@@ -1055,7 +1154,7 @@ def fortress(k):
                 a, b = (L / 2 + r * math.cos(t0), 2.8 + r * math.sin(t0)), (L / 2 + r * math.cos(t1), 2.8 + r * math.sin(t1))
                 quad(k, [a[0], 0.8, a[1]], [b[0], 0.8, b[1]], [b[0], W - 0.8, b[1]], [a[0], W - 0.8, a[1]])
     # Mace tower: thick round tower with a crown that stands out on stone brackets, cone of red tiles
-    round_tower(k, -185.6, 46.1, 4.1, 15.1, 5.8)
+    round_tower(k, -185.6, 46.1, 4.1, 15.1, 6.6)
     # Karakas pasha tower: 14.7 m wide, polygonal, 30 m from the lower street
     karakas(k)
     # curtain walls that go down the hill to the Danube, with steps on their tops
@@ -1094,28 +1193,38 @@ def fortress(k):
 
 
 def round_tower(k, x, y, r, h, cone):
-    """Mace tower (Buzogany-torony): shaft, brackets, wider top storey with openings, cone."""
+    """Mace tower (Buzogany-torony), photos 09 and 10: smooth light shaft, crown that stands out 1 m on brackets with small arches, tall openings under the eaves,
+    cone of dark wooden shingles with a stub on its tip."""
     z0 = min(ground(x + r * math.cos(t), y + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)) - 1.5
-    top = ground(x, y) + h
+    top, R, n = ground(x, y) + h, r + 0.95, (24, 16, 8)[k.lod]
+    foot, arch = top - 5.0, top - 3.35                                 # brackets begin, underside of the crown
     with k.at(x, y):
-        with k.use("masonry"):
-            k.lathe([(r * 1.06, z0), (r, top - 4.4), (r, top - 3.6)], 24)
-            if k.lod == 0:
-                for a in k.ring(24, r - 0.1):
-                    k.box(0.35, 0.9, 0.75, 0, -0.35, top - 3.6, bottom=True)
-        with k.use("masonry"):
-            k.lathe([(r, top - 3.05), (r + 0.75, top - 2.85), (r + 0.75, top)], 24)
+        with k.use("pale"):
+            k.lathe([(r * 1.06, z0), (r, foot), (r, arch)], n)
+            k.lathe([(r, arch), (R, arch), (R, top)] if k.lod < 2 else [(r, foot), (R, arch), (R, top)], n, crease=40)
+            if k.lod < 2:
+                m = 18 if k.lod == 0 else 9
+                for a in k.ring(m, r - 0.06):
+                    w, d = 0.24, R - r + 0.06
+                    v = [[s * w, -t, z] for s in (-1, 1) for t, z in ((0, foot), (d * 0.45, foot + 0.35), (d, foot + 1.05), (d, arch + 0.02), (0, arch + 0.02))]
+                    k.mesh(v, [[0, 1, 2], [0, 2, 3], [0, 3, 4], [5, 7, 6], [5, 8, 7], [5, 9, 8], [0, 6, 1], [0, 5, 6], [1, 7, 2], [1, 6, 7], [2, 8, 3], [2, 7, 8]])
+        if k.lod == 0:                                                # arches between the brackets: the spandrels
+            step = 2 * math.pi * R / 18
+            with k.use("pale"):
+                for a in k.ring(18, R * math.cos(math.pi / 18) - 0.02, 270 + 10):
+                    q, s2 = arched(0, arch - 0.75, step - 0.46, 0.72, n=6)[0], step / 2 + 0.02
+                    band = Polygon([(-s2, arch - 0.32), (s2, arch - 0.32), (s2, arch + 0.03), (-s2, arch + 0.03)]).difference(q)
+                    k.plate(band, 0.12)
         if k.lod < 2:
             with k.use("dark"):
-                for a in k.ring(8, r + 0.76):
-                    k.mesh([[-0.55, -0.02, top - 1.9], [0.55, -0.02, top - 1.9], [0.55, -0.02, top - 0.7], [-0.55, -0.02, top - 0.7]], [[0, 1, 2], [0, 2, 3]])
-        with k.use("redtile"):
-            k.lathe([(r + 1.15, top - 0.1), (r * 0.55, top + cone * 0.5), (0, top + cone)], 24, crease=60)
+                for a in k.ring(8, R + 0.03):
+                    k.mesh([[-0.55, 0, top - 2.0], [0.55, 0, top - 2.0], [0.55, 0, top - 0.1], [-0.55, 0, top - 0.1]], [[0, 1, 2], [0, 2, 3]])
+        with k.use("shake"):
+            k.lathe([(R + 0.65, top - 0.35), (R * 0.45, top + cone * 0.62), (0, top + cone)], n, crease=60)
         with k.use("shingle"):
-            k.lathe([(r + 0.6, top - 0.1), (r + 1.15, top - 0.1)], 24)
-        if k.lod == 0:
-            with k.use("copper"):
-                k.lathe([(0.12, 0), (0.05, 0.6), (0.22, 0.9), (0.03, 1.2), (0, 2.0)], 7, 0, 0, top + cone - 0.15)
+            k.lathe([(R - 0.1, top - 0.02), (R + 0.65, top - 0.36)], n)
+            if k.lod == 0:
+                k.cylinder(0.1, 0.8, 0, 0, top + cone - 0.15, n=6)
 
 
 def karakas(k):
@@ -1151,18 +1260,21 @@ def materials(k):
     k.material("rustlight", "#bdb29b", rough=0.9, pattern="rustic", size=(1.3, 0.55), line=0.03, color2="#857b69", vary=0.14)
     k.material("pale", "#c6bca8", rough=0.9, pattern="rustic", size=(1.3, 0.55), line=0.025, color2="#968c7a", vary=0.14)
     k.material("drumstone", "#c2b8a5", rough=0.85, pattern="ashlar", size=(1.1, 0.55), line=0.01, vary=0.18)
-    k.material("copper", "#79a996", rough=0.65, metal=0.1, pattern="seams", size=(0.62, 1.6), vary=0.14)
-    k.material("domecopper", "#6b9d8a", rough=0.62, metal=0.1, pattern="ashlar", size=(1.0, 0.7), line=0.02, color2="#3f5f55", vary=0.2)
+    k.material("copper", "#7c9f93", rough=0.7, metal=0.1, pattern="seams", size=(0.62, 1.6), vary=0.14)
+    k.material("domecopper", "#658d7f", rough=0.68, metal=0.1, pattern="ashlar", size=(1.0, 0.7), line=0.02, color2="#3f5f55", vary=0.2)
     k.material("slate", "#4b4f50", rough=0.8, pattern="tiles", size=(0.3, 0.3), vary=0.16)
     k.material("glassdoor", "#1d2426", rough=0.1, kind="window", pattern="panes", size=(1.1, 2.2), color2="#3a4a48", line=0.1, lit=0.8)
-    k.material("poster", "#a8542f", rough=0.7, vary=0.3)
+    k.material("poster", "#8d5f4c", rough=0.7, vary=0.3)
     k.material("metal", "#8d9294", rough=0.6, metal=0.2, pattern="seams", size=(0.6, 2.0), vary=0.12)
     k.material("rock", "#a4957e", rough=0.95, vary=0.25)
     k.material("brick", "#a4705a", rough=0.9, pattern="brick", size=(0.27, 0.08), line=0.012, color2="#c0b29c", vary=0.2)
-    k.material("redtile", "#a4553a", rough=0.85, pattern="tiles", size=(0.2, 0.32), color2="#6f3524", vary=0.22)
+    k.material("redtile", "#935a45", rough=0.85, pattern="tiles", size=(0.2, 0.32), color2="#6f3524", vary=0.22)
     k.material("rooftile", "#6d5140", rough=0.85, pattern="tiles", size=(0.22, 0.3), color2="#4a372c", vary=0.2)
     k.material("shingle", "#57524a", rough=0.85, pattern="planks", size=(0.2, 1.6), line=0.012, color2="#38342e", vary=0.2)
     k.material("dark", "#1c1b19", rough=1.0)
+    k.material("rubble", "#9a9184", rough=0.95, pattern="ashlar", size=(0.42, 0.19), line=0.03, color2="#6d655a", vary=0.36)
+    k.material("shake", "#5f5a53", rough=0.9, pattern="scales", size=(0.24, 0.3), line=0.012, color2="#46423d", vary=0.2)
+    k.material("relief", "#34463f", rough=0.55, metal=0.3, vary=0.15)
     k.material("bands", "#8f8779", rough=0.8, pattern="paving", size=(0.5, 0.5), line=0.01, vary=0.1)
     k.material("irongate", "#1f2425", rough=0.5, metal=0.5, pattern="lattice", size=(0.16, 1.2), line=0.03)
 
@@ -1220,6 +1332,16 @@ def lights(k):
     for x, y, a in ((-53, -24, (-53, -37, 10)), (-72, -24, (-72, -37, 10)), (-34, -24, (-34, -37, 10)), (-26, 0, (-12, 0, 9)), (-26, -18, (-12, -18, 9)), (-80, 0, (-94, 0, 9)), (-80, -18, (-94, -18, 9)), (-52, 6, (-52, 19, 9)),
                     (52, -13, (36, -13, 9)), (16, 10, (16, -6, 9)), (14, 14, (2, 8, 9)), (60, -22, (60, -39, 9)), (85, -22, (85, -39, 9))):
         spot(k, x, y, 1.0, 120, a)
+    # wide light that stands for the hundreds of small lamps on ledges and roofs (photo 12: walls, columns, roof edges and dome are evenly yellow); nothing of it is visible
+    for x in (-150, -115, -80, -45, -10, 25, 60, 95, 130, 165):
+        spot(k, x, -138, 24.0, 820, (x + (3 if x < 0 else -3), -60, 10))
+    for x in (-150, -100, -50, 20, 80, 140):                          # terrace walls and curtain walls from below
+        spot(k, x, -150, 2.0, 420, (x, -90, -6))
+    for i in range(8):
+        a = math.radians(45 * i)
+        spot(k, DOME[0] + 34 * math.cos(a), DOME[1] + 34 * math.sin(a), 36.0, 620, (*DOME, 46))
+    for x, y, tx, ty in ((-290, 5, -240, 5), (-240, 80, -238, 5), (-185, 92, -185, 46), (-215, -60, -232, -18), (-130, 88, -130, 30), (-60, 105, -60, 40), (20, 100, 20, 40)):
+        spot(k, x, y, 0.0, 420, (tx, ty))
     for x, y in ((-50, -104), (-34, -104), (-6, -109), (12, -109), (28, -109), (70, -98), (95, -98), (120, -98), (145, -98)):
         spot(k, x, y, (road_z(x) if x < 45 else ground(x, y)) + 1.0, 70, (x, -88, -2))
 
@@ -1260,6 +1382,6 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], eval(sys.argv[3]), size=eval(sys.argv[4]) if len(sys.argv) > 4 else (480, 320), lod=int(sys.argv[5]) if len(sys.argv) > 5 else 0, night=len(sys.argv) > 6)
         raise SystemExit
-    publish("buda_castle", build, E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS,
+    publish("buda_castle", shared_hidden.seen_only(build), E, N, FRONT, ground=GROUND, replaces=REPLACES, cut=CUT, pads=PADS,
            info={"name": "Buda Castle", "hu": "Budavári Palota", "year": "1905, rebuilt 1950-1987", "architect": "Miklós Ybl, Alajos Hauszmann, Lajos Hidasi, István Janáky",
                  "text": "Royal palace on the southern end of Castle Hill; National Gallery, Budapest History Museum and National Library."})

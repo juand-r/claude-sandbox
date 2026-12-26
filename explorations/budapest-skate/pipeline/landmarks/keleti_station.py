@@ -24,6 +24,7 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit import rect, arched
+from kit import kit as kit_module
 from kit.kit import preview
 from landmarks import shared_group8 as s8
 from landmarks import shared_group12 as g12
@@ -141,10 +142,10 @@ def tower(k):
         with k.at(c, yu + 0.55, 0):
             k.box(1.3, 1.1, 1.9, z=20.2); k.box(1.5, 1.25, 0.25, z=22.0, bottom=True)
             if k.lod < 2:
-                k.statue(3.0, "standing", 0, 0, 22.25, res=0.05, tris=750)
+                k.statue(3.0, "standing", 0, 0, 22.25, res=0.05, tris=620)
     with k.use("trim"):
         for x in (up[0] + 1.0, up[1] - 1.0):
-            s8.column(k, CAP - 17.2, 0.56, x, yu + 0.05, 17.2, cap=1.55, n=16)
+            s8.column(k, CAP - 17.2, 0.56, x, yu + 0.05, 17.2, cap=1.55, n=12)
         ent(k, [(up[0], WALLY), (up[0], yu - 0.3), (up[1] + 0.05, yu - 0.3), (up[1] + 0.05, Y1)])
         k.flat(g12.rect_ring(up[0], up[1] + 0.05, yu - 0.3, yu + 0.05), CAP, up=False)
         attic(k, up)
@@ -164,7 +165,7 @@ def ent(k, path):
     k.sweep([(-0.05, CAP - 0.02), *body[1:], (0.3, CAP + 1.75), (0.3, CAP + 2.05), (1.1, CAP + 2.1), (1.12, CAP + 2.5), (1.3, CAP + 2.8), (1.3, CORN), (-0.05, CORN + 0.12)], path)
     if k.lod == 0:
         s8.modillions(k, _off(path, 0.3), step=0.85, w=0.3, d=0.72, h=0.32, z=CAP + 1.78)
-        s8.dentils(k, _off(path, 0.05), step=0.42, w=0.22, d=0.16, h=0.2, z=CAP + 1.4)
+        s8.dentils(k, _off(path, 0.05), step=0.55, w=0.26, d=0.16, h=0.2, z=CAP + 1.4)
 
 
 def _off(path, d):
@@ -271,11 +272,11 @@ def statues(k):
         if k.lod == 2:
             k.box(1.6, 1.4, 6.0, 0, y, z); k.box(7.4, 1.6, 2.2, 0, y, z)
             return
-        k.statue(5.4, "wings", 0, y, z + 0.9, res=0.05, tris=1900)
+        k.statue(5.4, "wings", 0, y, z + 0.9, res=0.05, tris=1500)
         with k.at(0.75, y - 0.1, z + 4.9):
             k.blobs([("cap", 0, 0, 0, 0.35, -0.1, 1.3, 0.17, 0.13), ("cap", 0.35, -0.1, 1.3, 0.38, -0.1, 1.9, 0.09, 0.05)], 0.09, tris=160)
         k.lathe([(0.9, 0), (1.25, 0.45), (0.9, 0.95)], 10, 0, y, z, crease=60)
-        k.statue(4.3, "seated", -2.5, y, z + 0.5, yaw=-38, res=0.06, tris=1050); k.statue(4.3, "seated", 2.5, y, z + 0.5, yaw=38, res=0.06, tris=1050)
+        k.statue(4.3, "seated", -2.5, y, z + 0.5, yaw=-38, res=0.06, tris=850); k.statue(4.3, "seated", 2.5, y, z + 0.5, yaw=38, res=0.06, tris=850)
         for s in k.mirrored("x"):
             with k.at(0, y, z):
                 k.blobs([("cap", 1.2, 0, 0.35, 3.4, -0.1, 0.45, 0.55, 0.5), ("cap", 3.2, 0, 0.5, 4.5, -0.1, 0.3, 0.42, 0.22), ("cap", 1.5, -0.45, 0.6, 1.9, -0.6, 1.7, 0.36, 0.26), ("cap", 1.9, -0.6, 1.7, 1.55, -1.0, 1.95, 0.24, 0.14),
@@ -314,7 +315,7 @@ def portico(k):
     with k.use("statue"):
         if k.lod < 2:
             for x, p in zip(xs, ("standing", "robe", "robe", "standing")):
-                k.statue(2.35, p, x, y - 0.4, BALC + 1.15, res=0.05, tris=480)
+                k.statue(2.35, p, x, y - 0.4, BALC + 1.15, res=0.05, tris=400)
 
 
 def s8_col(k, h, r, x, y, z):
@@ -437,7 +438,7 @@ def pavilion(k, x0, x1, y0, y1, sides):
             line = path if closed else _open_path(walls, sides)
             k.cornice(line, 0.95, 1.25, 15.85, closed=closed)
             if k.lod == 0:
-                s8.modillions(k, _off(line, 0.1) if not closed else line, step=1.15, w=0.34, d=0.55, h=0.3, z=16.05, closed=closed)
+                s8.modillions(k, _off(line, 0.1) if not closed else line, step=1.75, w=0.42, d=0.55, h=0.3, z=16.05, closed=closed)
             s8.balusters(k, _off(line, -0.35), 1.05, 17.1, post=2.4, w=0.36, lace="lace2", closed=closed)
     with k.use("lead"):
         k.flat(g12.rect_ring(x0, x1, y0, y1), 17.1)
@@ -474,12 +475,12 @@ def dormer(k, x):
     """Round window of sheet metal on the curved roof."""
     y, z = 1.35, 18.55
     with k.use("lead"), k.nocollide():
-        t = np.linspace(0, 2 * math.pi, 9)
+        t = np.linspace(0, 2 * math.pi, 7)
         for a, b in zip(t[:-1], t[1:]):
             p, q = (x + 0.52 * math.cos(a), z + 0.52 * math.sin(a)), (x + 0.52 * math.cos(b), z + 0.52 * math.sin(b))
             k.face([[p[0], y - 0.45, p[1]], [p[0], y + 1.2, p[1]], [q[0], y + 1.2, q[1]], [q[0], y - 0.45, q[1]]])
         with k.at(0, y - 0.45, 0):
-            g12.arc_sweep(k, [(0.62, 0), (0.6, -0.08), (0.36, -0.06)], z, 0, 360, 9, x)
+            g12.arc_sweep(k, [(0.62, 0), (0.6, -0.08), (0.36, -0.06)], z, 0, 360, 7, x)
         k.box(1.5, 0.7, 0.24, x, y - 0.1, z - 0.8, bottom=True)
     with k.use("glass"):
         g12.disc(k, x, z, 0.38, y - 0.36, 10)
@@ -500,8 +501,8 @@ def facade(k, L, n):
     xs = centres(L, n)
     step = xs[1] - xs[0] if n > 1 else L - 3.0
     w = min(1.85, step * 0.42)
-    a = [arched(x, 1.75, w, 4.6, n=6 if k.lod == 0 else 4) for x in xs]
-    b = [arched(x, 9.35, w, 4.4, n=6 if k.lod == 0 else 4) for x in xs]
+    a = [arched(x, 1.75, w, 4.6, n=4 if k.lod == 0 else 3) for x in xs]
+    b = [arched(x, 9.35, w, 4.4, n=4 if k.lod == 0 else 3) for x in xs]
     with k.use("plinth"):
         s8.block(k, -0.12, L + 0.12, -1.5, 1.2, 0.14)
     with k.use("yellow"):
@@ -517,16 +518,15 @@ def facade(k, L, n):
         s8.block(k, 0, L, 14.95, 15.4, 0.22)
         s8.block(k, 0, L, 8.35, 8.75, 0.16)
         for x in xs:
-            c = [(x + (w / 2 + 0.42) * math.cos(t), 1.75 + 4.6 - w / 2 + (w / 2 + 0.42) * math.sin(t)) for t in np.linspace(0, math.pi, 7)]
-            d = [(x + w / 2 * math.cos(t), 1.75 + 4.6 - w / 2 + w / 2 * math.sin(t)) for t in np.linspace(math.pi, 0, 7)]
+            c = [(x + (w / 2 + 0.42) * math.cos(t), 1.75 + 4.6 - w / 2 + (w / 2 + 0.42) * math.sin(t)) for t in np.linspace(0, math.pi, 5)]
+            d = [(x + w / 2 * math.cos(t), 1.75 + 4.6 - w / 2 + w / 2 * math.sin(t)) for t in np.linspace(math.pi, 0, 5)]
             if k.lod == 0:
                 s8.relief(k, Polygon([*c, *d]).buffer(0), 0.14)
                 s8.relief(k, Polygon([(p, q + 7.4) for p, q in [*c, *d]]).buffer(0), 0.14)
-                for z in (6.2, 13.6):
-                    s8.block(k, x - 0.16, x + 0.16, z, z + 0.85, 0.3)
+                s8.block(k, x - 0.16, x + 0.16, 6.2, 7.05, 0.3)
                 for s in (-1, 1):
                     q = x + s * (w / 2 + 0.24)
-                    s8.block(k, q - 0.17, q + 0.17, 9.35, 12.65, 0.12); s8.block(k, q - 0.24, q + 0.24, 12.62, 12.85, 0.2)
+                    s8.block(k, q - 0.18, q + 0.18, 9.35, 12.85, 0.12)
                 s8.block(k, x - w / 2 - 0.45, x + w / 2 + 0.45, 9.12, 9.35, 0.26)
         stops = [0.0 + m - 0.3, *[(p + q) / 2 for p, q in zip(xs[:-1], xs[1:])], L - m + 0.3]
         for p, q in zip(xs, stops[:-1]):                            # band at the springing of the lower arches
@@ -536,7 +536,7 @@ def facade(k, L, n):
         for x in stops[1:-1]:
             with k.at(x, -0.12, 8.8):
                 if k.lod == 0:
-                    k.lathe([(0.4, 0), (0.33, 0.3), (0.28, 5.75)], 9, crease=50)
+                    k.lathe([(0.4, 0), (0.33, 0.3), (0.28, 5.75)], 7, crease=60)
                     k.box(0.9, 0.6, 0.4, z=5.75, bottom=True)
                 else:
                     k.box(0.6, 0.5, 6.1)
@@ -569,7 +569,13 @@ def wing(k, x0, x1, y0, y1, n, side, H=12.4):
             with k.use("cream"):
                 s8.strip(k, L, L / 2, 6.85, 0.6, 0.3)
                 for o in a + b if k.lod == 0 else ():
-                        s8.frame(k, o, 0.26, 0.1)
+                        if o in b:                                  # upper floor: a flat band, without the edges that cannot be seen from below
+                            ring = o[0].buffer(0.26, join_style="mitre").difference(o[0]).intersection(shapely.box(o[0].bounds[0] - 1, o[0].bounds[1], o[0].bounds[2] + 1, 20))
+                            for q in s8._parts(ring):
+                                v, f = s8._earcut(shapely.geometry.polygon.orient(q))
+                                k.mesh(np.column_stack([v[:, 0], np.full(len(v), -0.05), v[:, 1]]), f, uv=v)
+                        else:
+                            s8.frame(k, o, 0.26, 0.1)
                         p = o[0].bounds
                         s8.block(k, p[0] - 0.3, p[2] + 0.3, p[1] - 0.2, p[1], 0.2)
                 for i in range(n + 1):
@@ -656,7 +662,9 @@ def hall_roof(k):
                             k.mesh(np.array(v) + nn * (0.012 if both and o else -0.012 if both else 0), f, uv=uv, n=nn if o else -nn)
                 parts = [(ya, glass0, False), (glass0, glass1, True), (glass1, yb, False)] if glazed else [(ya, yb, False)]
                 for y0, y1, g in parts:
-                    if g:
+                    if g and k.lod:                                 # far away the bars over the dark hall only flicker: closed panes
+                        sheet(y0, y1, R + 0.12, "panes", True)
+                    elif g:
                         sheet(y0, y1, R + 0.12, "sky", True, True)
                     else:
                         sheet(y0, y1, R, "zinc", True); sheet(y0, y1, R - 0.3, "wood", False)
@@ -672,7 +680,7 @@ def hall_roof(k):
                 p = [[0, q0, ZC + r], [s * c, q0, z], [s * c, q1, z], [0, q1, ZC + r]]
                 with k.use(m):
                     k.face(p if (s > 0) == o else p[::-1])
-        with k.use("sky"):
+        with k.use("panes" if k.lod else "sky"):
             s8.sheet(k, [[s * LANT, y0, z0], [s * LANT, y1, z0], [s * LANT, y1, z1], [s * LANT, y0, z1]])
             s8.sheet(k, [[s * (LANT + 0.4), y0, z1], [s * (LANT + 0.4), y1, z1], [0, y1, z1 + 0.8], [0, y0, z1 + 0.8]])
         with k.use("iron"):
@@ -726,7 +734,7 @@ def hall_walls(k):
                 c = L * (i + 0.5) / FRAMES
                 f = floor(Y1 + c if s < 0 else Y2 - c)
                 low += [arched(c - 2.4, f, 3.3, 6.0, "door" if i % 3 else "window", nn), arched(c + 2.4, f, 3.3, 6.0, "window" if i % 3 else "door", nn)]
-                high += [arched(c + d, 10.9, 1.7, 3.5, "window", nn - 1) for d in (-3.1, 0, 3.1)]
+                high += [arched(c + d, 10.9, 1.7, 3.5, "window", nn - 2 + (nn == 4)) for d in (-3.1, 0, 3.1)]
             with k.use("cream"):
                 s8.wall(k, L, 9.4, low, deep(k, 0.4), 0, 0)
                 s8.wall(k, L, EAVE + 0.8 - 9.4, high, deep(k, 0.3), 0, 9.4)
@@ -736,7 +744,7 @@ def hall_walls(k):
                     p = o[0].bounds
                     m, r = (p[0] + p[2]) / 2, 1.65
                     if k.lod == 0:
-                        g12.arc_sweep(k, [(r + 0.42, 0), (r + 0.42, -0.16), (r, -0.16), (r, 0)], p[3] - r, n=8, x=m)
+                        g12.arc_sweep(k, [(r + 0.42, 0), (r + 0.42, -0.16), (r, -0.16), (r, 0)], p[3] - r, n=5, x=m)
                 for i in range(FRAMES + 1):
                     c = min(max(L * i / FRAMES, 0.55), L - 0.55)
                     s8.block(k, c - 0.5, c + 0.5, 1.0, 9.0, 0.3); s8.block(k, c - 0.42, c + 0.42, 9.9, EAVE - 1.3, 0.22)
@@ -744,7 +752,7 @@ def hall_walls(k):
                 if k.lod == 0:
                     for o in high:
                         s8.frame(k, o, 0.24, 0.1, "trim")
-                    s8.modillions(k, [(0, -0.2), (L, -0.2)], 2.0, 0.4, 0.5, 0.4, z=EAVE - 0.9)
+                    s8.modillions(k, [(0, -0.2), (L, -0.2)], 2.6, 0.45, 0.5, 0.4, z=EAVE - 0.9)
     # the wall behind the front, seen from the hall
     if k.lod < 2:
         gate = Polygon([(-RAD, 0), (RAD, 0), *[(RAD * math.cos(t), SPRING + RAD * math.sin(t)) for t in np.linspace(0, math.pi, k.seg(30, 8) + 1)]])
@@ -976,5 +984,6 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        s8.export("keleti_station", build, smallest=0.4, e=E, n=N, front=FRONT, ground=g12.ground("keleti_station"), replaces=["r9906133"], cut=[CUT], rays=(56, 32, 24),
+        kit_module.REFINE[0] = (7.0, 60.0, 0.35, 1)                 # fewer triangles split for the light than in the other models of the group: this one is the largest
+        s8.export("keleti_station", build, smallest=0.7, e=E, n=N, front=FRONT, ground=g12.ground("keleti_station"), replaces=["r9906133"], cut=[CUT], rays=(56, 32, 24),
                   info={"name": "Keleti pályaudvar", "name_en": "Keleti railway station", "year": 1884, "architect": "Gyula Rochlitz, János Feketeházy"})

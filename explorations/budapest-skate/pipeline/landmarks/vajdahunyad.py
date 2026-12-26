@@ -885,6 +885,9 @@ def cloister(k):
             m0, m1 = r[i] * 0.45 + q[i] * 0.55, r[j] * 0.45 + q[j] * 0.55
             zm = h + 0.8 if i == 0 else h + 2.0
             k.face([(*r[i], zo), (*r[j], zo), (*m1, zm), (*m0, zm)]); k.face([(*m0, zm), (*m1, zm), (*q[j], zi), (*q[i], zi)])
+    for i in (0, 1):                                                     # low walls between the flat roof of the front range and the tiled ones
+        with k.along(r[i], q[i]) as L, k.use("trim"):
+            g4.slab(k, Polygon([(0, h - 0.2), (L, h - 0.2), (L, h + 0.95), (0.55 * L, h + 2.15), (0, h + 1.05)]), -0.12, 0.12)
     with k.at(-55.6, 38.4, 0):                                           # little octagonal tower on the side of the lake
         ring = ngon(8, 2.3)
         with k.use("trim"):
@@ -1304,7 +1307,7 @@ def yellow_bay(k, L, columns=False, door=False, w=2.5, statues=True, rail=True):
             k.face([(L / 2 - w / 2, -0.05, 11.8), (L / 2 + w / 2, -0.05, 11.8), (L / 2 + w / 2, -0.05, 16.8), (L / 2 - w / 2, -0.05, 16.8)])
         return
     low = arched(L / 2, BASE - 0.4, 1.9, 3.9, "door", 7) if door else segmental(L / 2, 5.4, min(2.1, L * 0.5), 3.1, 0.7, n=6)
-    up = arched(L / 2, 11.7, w, 5.3, n=8)
+    up = arched(L / 2, 11.7, w, 5.3, n=6)
     with k.use("yellowband"):
         wall(k, L, MIDDLE - 2 - FOOT + 0.0, [low], 0.35, 0, FOOT + 2, glass="window")
     with k.use("yellow"):
@@ -1489,7 +1492,7 @@ def centre_pavilion(k):
     with k.at(*c, 0):                                                # crown of garlands and children
         with k.use("statue"):
             if k.lod < 2:
-                k.lathe([(1.7, 33.1), (1.3, 33.5), (1.15, 34.6), (0.9, 35.4), (1.15, 35.7), (0.6, 36.4), (0.3, 37.0), (0.35, 37.4), (0, 37.9)], 8, crease=40)
+                k.lathe([(0, 33.1), (1.7, 33.1), (1.3, 33.5), (1.15, 34.6), (0.9, 35.4), (1.15, 35.7), (0.6, 36.4), (0.3, 37.0), (0.35, 37.4), (0, 37.9)], 8, crease=40)
                 for i in range(4):
                     a = math.radians(45 + 90 * i)
                     k.statue(1.7, "raised", 1.45 * math.cos(a), 1.45 * math.sin(a), 33.2, yaw=math.degrees(a) + 90, tris=200)
@@ -1661,7 +1664,7 @@ def baroque(k):
                 with k.along(a, b) as L:
                     with k.use("yellow"):
                         k.face([(0, 0, 2.0), (L, 0, 2.0), (L, 0, EAVES + 0.2), (0, 0, EAVES + 0.2)])
-                    flat_windows(k, [arched(x, z, 1.6, h, n=5) for x in g4.spread(L, max(3, round(L / 3.6)), 0.6) for z, h in ((5.4, 2.6), (11.4, 4.0))], "window")
+                    flat_windows(k, [arched(x, z, 1.6, h, n=5) for x in g4.spread(L, max(3, round(L / 4.4)), 0.6) for z, h in ((5.4, 2.6), (11.4, 4.0))], "window")
                     with k.use("cap"):
                         g4.string(k, L, 10.0, 0.2, 0.4)
             with k.use("court"):
@@ -1670,8 +1673,8 @@ def baroque(k):
         def side(p, q, n, gable=False, roof=True):
             with k.along(p, q) as L:
                 xs = g4.spread(L, n, 0.8)
-                lo = [arched(x, 5.0, 1.5, 2.6, n=6) for x in xs]
-                up = [arched(x, 11.4, 1.75, 4.2, n=7) for x in xs]
+                lo = [arched(x, 5.0, 1.5, 2.6, n=4) for x in xs]
+                up = [arched(x, 11.4, 1.75, 4.2, n=5) for x in xs]
                 with k.use("yellowband"):
                     wall(k, L, 9.8 - FOOT, lo if k.lod < 2 else [], 0.3, 0, FOOT, glass="window")
                 with k.use("yellow"):
@@ -1801,5 +1804,6 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
+        _kit.REFINE[0] = (7.0, 45.0, 0.3, 1)                               # the parts are small already: splitting more finely adds a tenth to the triangles and shows no difference
         export("vajdahunyad", shared_hidden.seen_only(build), ground=GROUND, replaces=place("vajdahunyad")["replaces"] + ["w1344462350"],
                cut=[shapely.affinity.translate(shapely.affinity.rotate(q, WING_YAW, origin=(0, 0)), *WING_AT) for q in YARDS])

@@ -35,10 +35,10 @@ WING = [(-31.9, -9.8), (-13.0, -10.4), (-10.0, -10.8), (-7.2, -12.2), (4.5, -24.
 
 
 def materials(k):
-    k.material("glass", "#33465a", rough=0.07, kind="window", pattern="panes", size=(1.5, 4.3), color2="#5d6b77", line=0.05, vary=0.05, lit=0.5)
+    k.material("glass", "#5e7488", rough=0.07, kind="window", pattern="panes", size=(1.5, 4.3), color2="#8b98a1", line=0.05, vary=0.05, lit=0.5)
     k.material("band", "#c3c7c8", rough=0.45, metal=0.15, vary=0.04)
     k.material("core", "#bdbdb7", rough=0.55, metal=0.05, pattern="ashlar", size=(3.4, 4.3), color2="#8e908d", vary=0.05, line=0.03)
-    k.material("slot", "#3b4650", rough=0.3, pattern="planks", size=(6.0, 0.43), color2="#69737b", vary=0.04, line=0.05)
+    k.material("slot", "#566574", rough=0.3, pattern="planks", size=(6.0, 0.43), color2="#69737b", vary=0.04, line=0.05)
     k.material("crown", "#b9c1c5", rough=0.5, metal=0.2, pattern="lattice", size=(1.5, 2.15), line=0.07, vary=0.0)
     k.material("crownglass", "#8ea2ae", rough=0.08, kind="window", vary=0.03, lit=0.25)
     k.material("steel", "#b6bbbd", rough=0.45, metal=0.3, vary=0.03)

@@ -49,8 +49,8 @@ def materials(k):
     m = k.material
     m("wall", "#3a3937", 0.55, pattern="brick", size=(0.62, 0.075), color2="#22211f", color3="#4a4845", vary=0.16, line=0.008)
     m("cap", "#454442", 0.45, pattern="ashlar", size=(1.5, 0.7), color2="#2b2a29", vary=0.08, line=0.008)
-    m("name", "#54524e", 0.5, vary=0.2)
-    m("floor", "#aaa294", 0.75, pattern="paving", size=(0.3, 0.15), color2="#878072", vary=0.12, line=0.008)
+    m("name", "#434240", 0.5, vary=0.1)
+    m("floor", "#908b81", 0.85, pattern="paving", size=(0.2, 0.1), color2="#6b675f", vary=0.12, line=0.008)
     m("slab", "#3f3f41", 0.35, vary=0.08)
     m("letters", "#b9b5ab", 0.6)
     m("block", "#8f8b84", 0.9, vary=0.14)
