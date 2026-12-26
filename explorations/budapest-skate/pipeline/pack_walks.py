@@ -30,6 +30,10 @@ from surface import Surface
 
 CELL = 0.4                                                         # metres per pixel
 MARGIN = 26.0                                                      # metres around the region that are drawn too, so that the lines of neighbours meet
+PAVED = {"setts", "road", "tram_paved"}                             # ground of carriageways: walkers have it where the street or square is pedestrian
+ZONE = 3.5                                                         # half of the width of a pedestrian street that is a line on the map, metres
+OLD = {"residential", "living_street"}                             # such streets, paved with setts and without a pavement, have walkers on their sides: Castle hill
+BESIDE = 5.0                                                       # a pavement counts for a street up to this distance, metres
 KINDS = {"sidewalk": 0, "plaza": 1, "path": 2, "stairs": 3, "concrete": 1, "bridge_deck": 0}
 CROSSING, DECK = 4, 5
 BIRDS = ["pigeon", "crow", "gull"]
@@ -74,15 +78,21 @@ def things():
     night = np.column_stack([s["e"], s["n"], w])[np.isin(word, list(NIGHT))].astype(float)
     tree = o["tree"]
     tree = tree[tree["h"] > 2]
+    ways = streets()
     ends = [(b["raw"], b["tags"]["highway"]) for b in blocks if len(b["raw"]) > 1]
     return dict(pull=pull, night=night, trees=np.column_stack([tree["e"], tree["n"], np.clip(tree["r"] * 0.075, 0.12, 0.45)]).astype(float), crossing=o["crossing"], stop=t, metro=m, streets=ends, street_tree=shapely.STRtree([shapely.linestrings(b) for b, _ in ends]),
-                main=main_streets(), busy=busy_places())
+                main=main_streets(ways), busy=busy_places(ways), zone=pedestrian(ways), old=shapely.STRtree([g.buffer(ZONE) for g, t in ways if t["highway"] in OLD]))
 
 
-def busy_places():
-    """[(lines of a place, metres, more people)]"""
+def streets(kind="way"):
+    """[(shape, tags)] of the streets on the map; kind "area": squares that are drawn as an area"""
     with open(P.BUILD / "map_cache" / "osm.pkl", "rb") as f:
-        ways = [(g, t["name"]) for g, t in pickle.load(f)["way"] if t.get("highway") and t.get("name") in BUSY]
+        return [(g, t) for g, t in pickle.load(f)[kind] if t.get("highway")]
+
+
+def busy_places(ways):
+    """[(lines of a place, metres, more people)]"""
+    ways = [(g, t["name"]) for g, t in ways if t.get("name") in BUSY]
     middle, out = shapely.Point(1027, -64), []
     for name, (r, more) in BUSY.items():
         g = [w for w, n in ways if n == name and w.distance(middle) < TOWN]
@@ -92,12 +102,15 @@ def busy_places():
     return out
 
 
-def main_streets():
-    with open(P.BUILD / "map_cache" / "osm.pkl", "rb") as f:
-        ways = [(g, t) for g, t in pickle.load(f)["way"] if t.get("highway")]
+def main_streets(ways):
     big = [g for g, t in ways if t["highway"] in ("primary", "secondary", "primary_link", "secondary_link", "tertiary")]
     foot = [g for g, t in ways if t["highway"] == "pedestrian"]
     return shapely.STRtree(big), shapely.STRtree(foot)
+
+
+def pedestrian(ways):
+    """Streets and squares that belong to walkers, whatever they are paved with."""
+    return shapely.STRtree([g.buffer(ZONE) for g, t in ways if t["highway"] == "pedestrian"] + [p for g, t in streets("area") if t["highway"] == "pedestrian" for p in shapely.get_parts(g)])
 
 
 @lru_cache(maxsize=1)
@@ -151,15 +164,29 @@ def sheet(rx, rn):
     """The walkers' ground as a picture; which crossings were used; the ground without the crossings, with the things on it."""
     s, t, boxes = Sheet(rx, rn), things(), footprints()[0]
     view = shapely.box(s.e0, s.n0, s.e0 + s.size * CELL, s.n0 + s.size * CELL)
+    paved, setts, zone, old = (np.zeros_like(s.free) for _ in range(4))
+    for name, target in (("zone", zone), ("old", old)):
+        for k in t[name].query(view, predicate="intersects"):
+            s.fill(t[name].geometries[k], target, 1)
     for r in around(rx, rn):
         g = ground(*r)
         for part in ("poly", "poly_outside"):
             for c, items in g.get(part, {}).items():
+                if c in PAVED:
+                    for q in items:
+                        if q.intersects(view):
+                            s.fill(q, paved, 1)
+                            if c == "setts":
+                                s.fill(q, setts, 1)
                 if c in KINDS:
                     for q in items:
                         if q.intersects(view) and (c != "concrete" or q.area > 60):
                             s.fill(q, s.free, 1)
                             s.fill(q, s.kind, KINDS[c])
+    wide = cv2.morphologyEx(s.free, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))                     # a pavement on which one can walk
+    bare = cv2.distanceTransform(1 - wide, cv2.DIST_L2, 5) * CELL > BESIDE
+    own = ((paved & zone | setts & old & bare) & (s.free ^ 1)) > 0
+    s.free[own], s.kind[own] = 1, KINDS["plaza"]
     s.free = cv2.morphologyEx(s.free, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))                   # hair cracks between neighbours
     walk = s.free.copy()
     for r in around(rx, rn):

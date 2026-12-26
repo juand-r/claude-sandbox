@@ -140,7 +140,7 @@ export const LEASH_VS = `${COMMON}
 in vec4 iFrom, iTo; uniform vec3 uOrigin; out vec3 vN, vRel; flat out float vSky;             // from: hand, sag; to: collar, sky
 void main() {
   float t = float(gl_VertexID / 2) / 10.0, side = float(gl_VertexID & 1) * 2.0 - 1.0; vec3 p = mix(iFrom.xyz, iTo.xyz, t) - vec3(0.0, iFrom.w * 4.0 * t * (1.0 - t), 0.0) + uOrigin, d = iTo.xyz - iFrom.xyz - vec3(0.0, iFrom.w * 4.0 * (1.0 - 2.0 * t), 0.0);
-  vec3 across = normalize(cross(d, p)); float w = max(0.005, length(p) * 0.0007); vN = normalize(cross(across, d)); if (dot(vN, p) > 0.0) vN = -vN; p += across * side * w; vRel = p; vSky = iTo.w; gl_Position = vVP * vec4(p, 1.0);
+  vec3 across = normalize(cross(d, p)); float w = max(0.008, length(p) * 0.0011); vN = normalize(cross(across, d)); if (dot(vN, p) > 0.0) vN = -vN; p += across * side * w; vRel = p; vSky = iTo.w; gl_Position = vVP * vec4(p, 1.0);
 }`;
 export const LEASH_FS = `${COMMON}${GBUFFER_OUT}
 in vec3 vN, vRel; flat in float vSky; layout(location = 4) out vec2 g4;

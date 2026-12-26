@@ -11,7 +11,7 @@ const BANDS = [45, 90, 185], SHARES = [0.45, 0.35, 0.20];          // rings roun
 export const MOST = { low: 90, medium: 150, high: 250, ultra: 320 };                          // people at the same time
 const STAY = 0.34, STAY_REACH = 90;                                // which part of them may be people who stay; how far away those are looked for
 const STEP = 15, LEAD = 1.1, ARM = 0.34;                           // the lists are made anew after so many metres; how far ahead of him a walker looks for his way; room to the wall
-const SEEN = 22, FADE = 0.6;                                       // nobody appears before one's eyes nearer than this; seconds in which somebody appears
+const SEEN = 48, FADE = 0.6;                                       // nobody appears before one's eyes nearer than this; seconds in which somebody appears
 const SLOW = 80;                                                   // farther away people move in every third picture only: a step of a few centimetres is less than a pixel there
 const EYES = 9, SHY = 0.9, JUMP = 5, TOUCH = 0.52;                 // how near the player is looked at; how much room he is given; speed that makes people jump; contact
 const HOLDS = new Set(['walk_pram', 'walk_leash', 'walk_case']);
@@ -71,7 +71,7 @@ export class Crowd {
   appear(b, p, w, all) {
     const r = this.random, k = r() * b.sums.at(-1); let lo = 0, hi = b.sums.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (b.sums[m] < k) lo = m + 1; else hi = m; }
     const l = b.lines[lo], path = new Path(this.walks, l.region, l.line, r() < 0.5, r() * l.length); if (path.over) return;
-    const seen = this.visible(path.x, path.y, path.z), d = Math.hypot(path.x - p[0], path.z - p[2]); if (!all && seen && d < SEEN * 2.2 || d < 1.5) return;
+    const seen = this.visible(path.x, path.y, path.z), d = Math.hypot(path.x - p[0], path.z - p[2]); if (!all && seen && d < SEEN || d < 1.5) return;
     const u = this.unit(path, w, l.course); if (all) for (const m of u.all) m.there = 1; u.band = b.i; u.far = d; this.units.push(u); b.have += u.count;
   }
   unit(path, w, course) {
