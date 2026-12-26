@@ -425,7 +425,8 @@ def hall(k):
             moulding(k, [(0, STRING_Z - 1.0), (L, STRING_Z - 1.0)], scaled(STRING, 0.16, 0.3))
             moulding(k, [(c - W - 0.3, SHOULDER - 0.1), (c, TIP), (c + W + 0.3, SHOULDER - 0.1)], scaled(STRING, 0.4, 0.4))
         with k.use("plinth"):
-            k.box(L, 0.12, 0.9 - FOOT, L / 2, -0.06, FOOT)
+            for a, b in ((0, c - 1.6), (c + 1.6, L)):                 # on both sides of the door
+                k.box(b - a, 0.12, 0.9 - FOOT, (a + b) / 2, -0.06, FOOT)
         # slab that closes the roofs behind the back wall
         with k.use("metal"):
             for s in (-1, 1):

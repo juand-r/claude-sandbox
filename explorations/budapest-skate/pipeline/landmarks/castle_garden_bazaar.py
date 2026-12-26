@@ -468,7 +468,7 @@ def stairs_pavilion(k):
         zf = max(ground(*p), ground(*q)) + 0.05
         doors = [arched(L / 2, zf, 3.4, 5.0, fill="door", n=10)] + [arched(L / 2 + s * 7.0, zf + 0.6, 2.4, 3.9, n=9) for s in (-1, 1)]
         with k.use("rusticwhite"):
-            wall(k, L, G - 1.0 - foot, doors, z=foot, depth=0.6, glass="shop", door="shop")
+            wall(k, L, G - 0.9 - foot, doors, z=foot, depth=0.6, glass="shop", door="shop")
         for o in doors:
             frame(k, o, 0.32, 0.14, "stone", key=True)
         ax = spread(1.0, L - 1.0, 5)

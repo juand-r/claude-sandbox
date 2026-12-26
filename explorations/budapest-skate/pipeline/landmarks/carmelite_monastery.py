@@ -209,7 +209,8 @@ def wings(k):
         frame(k, gate, 0.4, 0.2, "sandstone", key=True)
         if k.lod < 2:
             with k.use("plinth"):
-                slab(k, L / 2, -3.0, L, 0.1, 3.9)
+                for a, b in ((0, xs[5] - 1.15), (xs[5] + 1.15, L)):   # on both sides of the gate
+                    slab(k, (a + b) / 2, -3.0, b - a, 0.1, 3.9)
             with k.use("creamlight"):
                 slab(k, L / 2, 4.5, L, 0.12, 0.25)
                 if k.lod == 0:
@@ -232,7 +233,8 @@ def wings(k):
                     slab(k, min(max(L * i / 3, 0.45), L - 0.45), 4.8, 0.85, 0.16, EAVES - 5.2)
                 slab(k, L / 2, 4.5, L, 0.2, 0.28)
             with k.use("plinth"):
-                slab(k, L / 2, -2.0, L, 0.1, 2.9)
+                for a, b in ((0, xs[0] - 0.75), (xs[0] + 0.75, L)):
+                    slab(k, (a + b) / 2, -2.0, b - a, 0.1, 2.9)
     with k.along((20.6, -20.5), (20.6, -22.4)) as L, k.use("cream"):
         k.wall(L, EAVES + 2.0, z=-2.0)
     # modern north end: stone below, pale plaster above, slits as windows

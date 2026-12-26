@@ -114,6 +114,13 @@ def as_poly(p):
     return p if isinstance(p, Polygon) else Polygon(p)
 
 
+def gapped(path, gaps, closed=False):
+    """Pieces of a path [(x, y), ...] without what lies around the gaps [(x, y, width), ...]: a plinth stops at the doors of its wall."""
+    line = shapely.LineString([*path, path[0]] if closed else path)
+    left = shapely.line_merge(line.difference(shapely.union_all([shapely.Point(x, y).buffer(w / 2) for x, y, w in gaps])))
+    return [[tuple(c) for c in q.coords] for q in shapely.get_parts(left)]
+
+
 class Kit:
     def __init__(self, lod=0, seed=1):
         self.lod, self.min, self.rng = lod, MIN_SIZE[lod], np.random.default_rng(seed)
@@ -420,7 +427,7 @@ class Kit:
         if not closed and caps and len(pr) > 2:
             for i, s in ((0, 1), (k - 1, -1)):
                 pts = [[*(P[i] + off[i] * o), z + u] for o, u in pr]
-                self.face(pts[::-1] if s > 0 else pts)
+                self.face(pts if s > 0 else pts[::-1])
 
     def cornice(self, path, out=0.6, h=0.7, z=0, closed=False, kind="classic"):
         """Ready profiles: classic (cavetto, corona, cyma), simple (step), string (thin course)."""

@@ -122,7 +122,8 @@ def front(k):
                 shutters(k, *[(w[0].bounds[0] + w[0].bounds[2]) / 2, 1.6, 1.35, 2.5])
                 frame(k, w, 0.1, 0.04, "carved", edge=False)
             with k.use("limestone"):
-                slab(k, L / 2, BASE, L, 0.1, 0.8 - BASE) if k.lod < 2 else None
+                for a, b in ((0, ax[5] - 1.55), (ax[5] + 1.55, L)) if k.lod < 2 else ():      # on both sides of the door
+                    slab(k, (a + b) / 2, BASE, b - a, 0.1, 0.8 - BASE)
         with k.use("plaster"):
             wall(k, L, CORNICE - 5.6, ups, z=5.6, depth=0.25, glass="panes")
         # porch: stone ends, pillars beside the door, eight Doric columns, long balcony

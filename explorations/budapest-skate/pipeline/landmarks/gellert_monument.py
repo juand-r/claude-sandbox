@@ -230,15 +230,15 @@ def cave(k, x, z, w, h, y0, y1, mat):
         rock_sheet(k, b, 0.3, 1.1, 5, hold=inner_only(m, n))
 
 
-def mound(k, top, y0=-20.75, y1=-14.8):
+def mound(k, top, y0=-21.6, y1=-14.8):
     """Overgrown earth over the upper grotto, from the top line of its wall back to the hillside.  The ground is cut open there for the vault: without it one looked from above through the hole."""
     n, m = (15, 9, 6)[k.lod], (6, 4, 3)[k.lod]
     x = np.linspace(top[0][0] - 2.0, top[-1][0] + 2.0, n)              # beyond the wall the edge lies on the ground
-    edge = np.interp(x, *zip(*top), left=-99, right=-99) - 0.12
+    edge = np.interp(x, *zip(*top), left=-99, right=-99)
     g = np.zeros((m, n, 3))
     for j, t in enumerate(np.linspace(0, 1, m)):
         y = y0 + (y1 - y0) * t
-        g[j] = np.column_stack([x, np.full(n, y), G(x, np.full(n, y)) + np.maximum(edge - G(x, np.full(n, y0)), -0.1) * (1 - t) + 0.08 - 0.3 * (t == 1)])
+        g[j] = np.column_stack([x, np.full(n, y), G(x, np.full(n, y)) + np.maximum(edge - G(x, np.full(n, y0)), -0.1) * (1 - t) - 0.3 * (t == 1) + (0.08 if j else 0)])
     with k.use("ivy"), k.nocollide():
         rock_sheet(k, g, 0.25, 1.5, 7, hold=inner_only(m, n))
 
@@ -248,6 +248,7 @@ def bridge(k):
     x0, x1 = BX - HALF, BX + HALF
     with k.use("paving"):
         k.flat(shapely.box(x0 - 0.6, BRIDGE - 0.1, x1 + 0.6, -21.4), DECK)
+        k.flat(shapely.box(BX - 4.2, -21.4, BX + 4.2, -17.0), DECK)                        # in the upper grotto, where the ground of the city is cut open
         k.flat(shapely.box(x1 + 0.6, BRIDGE - 0.1, x1 + 6.4, BRIDGE + 2.2), DECK)          # way to the stairs on the north side
         k.flat(shapely.box(x0 - 9.6, BRIDGE - 0.1, x0 - 0.6, BRIDGE + 2.0), DECK)
     # upper grotto: rough wall with an arch, the vault goes back under the terrace

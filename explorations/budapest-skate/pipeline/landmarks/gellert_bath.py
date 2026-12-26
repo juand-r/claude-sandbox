@@ -329,7 +329,8 @@ def main_block(k):
             if k.lod < 2:
                 for w in low[1:] if not k.lod else ():
                     frame(k, w, 0.22, 0.09)
-                k.box(L, 0.3, 1.0, c, -0.12, LOW + 3.0)
+                for a, b in ((0, c - 1.65), (c + 1.65, L)):          # on both sides of the door
+                    k.box(b - a, 0.3, 1.0, (a + b) / 2, -0.12, LOW + 3.0)
                 for s in (-1, 1):
                     for q in (2.35, 7.6):
                         k.lathe([(0.85, 0), (0.85, 1.1), (0.72, 1.25), (0.72, 8.6), (0.6, 9.0), (0.35, 9.25)], 10, c + s * q, 0.05, a0=180, a1=360)
