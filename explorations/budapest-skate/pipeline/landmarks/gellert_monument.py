@@ -300,14 +300,14 @@ def waterfall(k):
     """Rock face with the fall, two stone lips, side rocks and the basin at the road."""
     rows, cols = ((22, 26), (13, 15), (6, 7))[k.lod]
     x0, x1 = -7.4, 10.0
-    x = np.linspace(x0, x1, cols)
+    x = np.linspace(x0 - 0.1, x1 + 0.1, cols)                         # its edges lie in the walls beside it
     g = np.zeros((rows, cols, 3))
     line = [(-22.2, -14.6), (-25.4, -16.2), (-29.0, -19.6), (-31.2, -22.2), (-33.4, -22.7), (-34.6, -23.9), (-36.6, -24.3), (-37.6, -27.4), (-40.0, -28.2)]       # (y, z) down the middle
     s = np.linspace(0, len(line) - 1, rows)
     py, pz = np.interp(s, range(len(line)), [p[0] for p in line]), np.interp(s, range(len(line)), [p[1] for p in line])
     for i in range(rows):
         side = np.clip((np.abs(x - 1.3) - 3.6) / 4.2, 0, 1) ** 1.3    # the sides come forward and rise
-        g[i] = np.column_stack([x, py[i] - 2.4 * side * (i > 1), pz[i] + side * 3.4 * min(1, i / 4)])
+        g[i] = np.column_stack([x, py[i] - 2.4 * side * (i > 1), pz[i] + side * 3.4 * min(1, i / 4) * (i < rows - 1)])            # the foot goes into the ground: at the sides it hung 2.6 m above it
     cut = [0, *np.searchsorted(x, FACE), cols - 1]
     for i, j, mat in zip(cut[:-1], cut[1:], ("ivy", "rock", "wet", "rock", "ivy")):
         if j > i:                                                      # the coarse level has fewer columns than changes

@@ -681,7 +681,7 @@ def bridges(R):
                     continue
                 r = rnd(d["id"])
                 kind = "tube" if ways <= {"rail", "disused", "light_rail", "narrow_gauge"} else "rail_bars"
-                R.line(kind, c, paint(r, "green", "grey", "anthracite", "galvanised"), 1.1, y=y + (0.12 if ways - {"rail", "disused", "light_rail", "narrow_gauge", "tram"} else 0.0))
+                R.line(kind, c, x.get("tint") or paint(r, "green", "grey", "anthracite", "galvanised"), 1.1, y=y + (0.12 if ways - {"rail", "disused", "light_rail", "narrow_gauge", "tram"} else 0.0))
 
 
 class Houses:

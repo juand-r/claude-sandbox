@@ -38,6 +38,7 @@ RIVER = 9.6                                                        # clear heigh
 DEPTH = 0.9
 PONTOON = 1.0                                                      # metres above the water: landing stages.  A footbridge that ends in the river is the gangway to one
 NEAR_END = 9.0                                                     # nothing passes under a bridge this close to where it stands on the ground: such crossings of the map are drawn too coarsely
+TINT = {"arpad_bridge": "white"}                                   # railings of the ramps that a landmark model leaves to the city: as those of the model beside them
 FREE_ENDS = {"w1381167466", "w1381167467"}                         # ends that the map calls ground but that lie on a roof: car ramp of WestEnd
 
 
@@ -304,6 +305,8 @@ def main():
                 own = name
                 used.add(name)
         for part, l, model in parts(d, terrain, lines, left.get(own, ())):
+            if own and not model:
+                part["railing"] = [{**x, "tint": TINT[own]} for x in part["railing"]]
             half = max(w["half"] for w in part["way"])
             out.append({"of": int(k), "id": d["way"][0]["id"], "name": d["name"], "own": own if model else None, **{x: part[x] for x in ("outline", "poly", "attr", "way", "railing")}, "lines": l,
                         "thick": 0.5 if half < 2.6 else 0.9 if half < 6 else 1.2, "layer": 0})

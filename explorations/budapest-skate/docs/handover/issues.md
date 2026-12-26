@@ -5,13 +5,10 @@ A place is written as for `node tools/shot.mjs`: `--at x,+height above the groun
 Entries marked (wish) are things that the real place has and the game does not.
 
 ## Ground, streets and bridges
-- **Flórián tér, flyover to the Árpád Bridge**: `--at 107,+2,-4728`. The flyover (w335395340) falls from 110.4 to 106.7 m within 12 m, a ramp of about 50 percent. Cause: `decks.solve` gives ways of one bridge that lie nearer than `BESIDE` = 9 m the same height, and the ramp w27834047 begins on the ground 3 m beside the flyover, so it pulls the flyover down. The heights are baked into `landmarks/arpad_bridge.py` (`graph()`, `lines()`).
-  To do: do not couple a way with the part of another one that comes down to the ground; let the first 30 m of w27834047 be ground and not deck, because both lie within one outline and the ground step knows one height for each point; then export the model in full and run the ground steps from `decks.py`.
-  Tried on 26 December: leaving out the coupling for points whose distance to a ground end differs by more than 20 m takes away the steep piece of the flyover and the one of the round ramp (pieces of 4 m steeper than 20 percent in the whole city 484 to 463), but the ramp beside the flyover then gets waves of up to 2 m, because one grid of 8 m holds both. So both changes are needed together.
-- **Árpád Bridge, round ramp on Margaret Island**: `--at 1026,+2,-4428`. Way w27833777 climbs 69 percent for some metres where it goes under the bridge. Same cause: one height for each point, where two are needed.
-- **Other ramps**: 343 pieces of 4 m on the decks of bridges are steeper than 20 percent. The worst that are not stairs: w998382257 (42 percent) and the Megyeri Bridge (49 percent). Found by measuring `decks.pkl`; cause not looked for one by one.
+- **Other ramps**: 504 pieces of 4 m on the decks of bridges are steeper than 20 percent: 348 on gangways that slope down to landing stages in the Danube, 75 stairs, 56 on paths, 25 on streets and rails. The worst street is Ráday Gedeon utca, far in the east (`--at 11707,+2,5006`, 55 percent): the bridge is 9 m long and the ground beside it lies 3.6 m lower. The others follow the ground under their ends. Measured on `decks.pkl` every 4 m along the ways; the Megyeri Bridge was not looked at.
 - **Pavements beside slopes rise and fall by up to 1 m**: `--at 560,+2,990 --look 280,5` (Szent Gellért rakpart); also x 1248, z 1258 and x -84, z 328. Cause: the exact strips level the roadway only, the pavement follows the 8 m grid of the terrain. Four attempts with wider or separate strips made new waves elsewhere (report `round1_land.txt`).
-- **Quay below the Liberty Bridge, Buda**: `--at 1003,+2,1478 --look 335,6`. The cobbled bank to the right of the road is hilly. Cause: the terrain of the bank has only the 8 m grid.
+- **Quay below the Liberty Bridge, Buda**: `--at 1003,+2,1478 --look 335,6`. The cobbled bank to the right of the road rises from 100.3 m at the road to 101.4 to 101.8 m at the edge of the water. Cause: the terrain lies at the height of the road only as far as the road is wide; beyond it the smooth surface counts, which slopes from the upper quay (106.5 m) to the river (93 m) and passes through that height. `terrain_level.py` does not see it, because the ridge runs on into the upper quay and is no closed mound.
+  To do: `terrain_beside.reach()` counts cobbles as carriageway and gives no width to a carriageway without an end within 6 m. Between a street and the river (`ground_slopes.shore()`) paved ground should get the height of the street up to the edge; then all steps from `terrain_strips.py` on have to run again, and `terrain_check.py` must show no new waves.
 - **Plaza of the Athletics Centre**: `--at 2120,+8,3990 --look 43,-5`. The paving runs in waves. Cause: the 8 m grid again; the model levels only the strip beside its walls.
 - **Ground before the Hotel Gellért**: `--at 960.3,+1.7,1561 --look 242,2`. Bare brown earth with one narrow path. Cause: the map gives it as bare earth (class `dirt` in `ground.pkl`), perhaps because of the building works at the hotel. Older photographs show paving and flower beds.
 - **Yard of the riding hall**: `--at -240,+30,190 --look 120,-35`. Faint pale patches. Cause not looked for.
@@ -21,14 +18,11 @@ Entries marked (wish) are things that the real place has and the game does not.
 
 ## Landmarks: what one sees
 - **Buda Castle, way from the Lion Court to the river**: ends at a wall at local y = -56.4. Found when the collision meshes were mended; cause not looked for.
-- **Southern railway bridge** changes its colour about 900 m away. Cause: its open lattice is a closed sheet at level 2. It needs a pattern with holes there.
 - **Fence of the Castle Garden Bazaar** (150 m2) is marked `k.nocollide()`: one sees it and skates through it. Decide whether that is wanted.
 - Models that take the ground at their origin when `ground=` is missing in `kit.export` move when the terrain changes; `promenade_hotels` stands 0.23 m too high because of that. Export it in full when it changes next.
 - `k.wall()` fills an opening with an unknown `fill` with the material of the wall, without a word. `k.fence` has faces that lie in each other at levels 1 and 2. `k.statue` leaves some triangles without a surface. None of these shows in the pictures.
 
 ## Landmarks: what stops the skater
-- **Gellért Monument, upper grotto**: local (1.3, -19.5) to (1.3, -18). The collision mesh has no floor, so one falls through it from the bridge. The drawing has its floor now; the mesh needs a full export or `mend_landmark.py`.
-- **Buda Castle, terrace**: x -17, z 197, 149 m above the sea. A slot 1.6 m high under the terrace in which a skater can get stuck; `tests/skate_robot.test.mjs` fails there. Close it with a wall.
 
 ## Houses
 - **House 476 of region -1,0**, near x -481, z -578: seven shop fronts and one door are up to 4.4 m off the pavement. Cause: the ground before this one long wall rises and falls, and a wall record holds a straight line only.
