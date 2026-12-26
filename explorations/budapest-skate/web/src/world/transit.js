@@ -19,7 +19,7 @@ const REACH = 1500, KEEP = 1650, ASK = 1.0, MOVED = 60;            // metres fro
 const DAY = 86400, DRIFT = 2700, JUMP = 90;                        // seconds: so far the clock may run away from the hour of the game when that is sped up; so much the hour must change at once to count as turned
 const SOLID = 100, HEARD = 130, LOOK = 60;                         // metres: solid boxes, sounds, how far ahead a driver looks for the player
 const BELL = 1.7;                                                  // seconds between two rings
-const BEAMS = 6, BEAM = { reach: 38, cone: 24, lumen: 4200 };      // headlights that light the road
+const BEAMS = 6, BEAM = { reach: 42, cone: 17, lumen: 1500, high: 1.3, down: 0.05 };      // headlights that light the road
 const SOUND = { tram: 'tram', trolley: 'trolley', bus: 'bus', hev: 'hev', cog: 'train', children: 'train', funicular: 'funicular' };
 
 const wrap = (t) => ((t % DAY) + DAY) % DAY, apart = (a, b) => { const d = wrap(a - b); return d > DAY / 2 ? d - DAY : d; };
@@ -172,7 +172,7 @@ export class Transit {
     this.beams.forEach((l, i) => {
       const v = near[i]; l.on = !!v; if (!v) return;
       const b = v.bodies[0], back = v.leg.flags & 16, e = back ? v.bodies[v.bodies.length - 1].tail : b.head, s = back ? -1 : 1, d = b.dir;
-      l.pos = [e[0] + s * d[0] * 0.3, e[1] + 1.0, e[2] + s * d[2] * 0.3]; l.dir = [s * d[0], s * d[1] - 0.10, s * d[2]];
+      l.pos = [e[0] + s * d[0] * 0.3, e[1] + BEAM.high, e[2] + s * d[2] * 0.3]; l.dir = [s * d[0], s * d[1] - BEAM.down, s * d[2]];
     });
   }
 
