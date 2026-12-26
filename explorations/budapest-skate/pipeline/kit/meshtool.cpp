@@ -1,3 +1,4 @@
+// Build: g++ -O2 -std=c++17 pipeline/kit/meshtool.cpp -o BUILD/bin/meshtool -lpthread      (BUILD: common.py)
 // Ray tracing helper of the modelling kit.
 //
 //   meshtool bake   in.mesh out.f32 rays threads [first]  sky visibility, floodlight and lamp light for each vertex (3 floats), from vertex `first` on

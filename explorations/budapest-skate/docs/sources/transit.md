@@ -42,14 +42,14 @@ weaker: at no time of the three does a type go out more often than the companies
 
 | Source | Address | Licence | Date | What was used |
 |---|---|---|---|---|
-| BKK timetable (GTFS) | https://go.bkk.hu/api/static/v1/public-gtfs/budapest_gtfs.zip | **not found**, see below | version 2918.20261223, valid 21 Dec 2026 to 1 Feb 2027 | lines, colours, stops, shapes, all trips of Wednesday 13 January 2027 with their vehicle blocks |
+| BKK timetable (GTFS) | https://go.bkk.hu/api/static/v1/public-gtfs/budapest_gtfs.zip | CC BY 4.0, see below | version 2918.20261223, valid 21 Dec 2026 to 1 Feb 2027 | lines, colours, stops, shapes, all trips of Wednesday 13 January 2027 with their vehicle blocks |
 | OpenStreetMap | `RAW/bp.osm.pbf`, cut from the BBBike extract of Budapest | ODbL 1.0, © OpenStreetMap contributors | 22 Dec 2026 | rails, switches, streets, platforms, metro entrances, masts, houses for wall anchors |
 | Hungarian Wikipedia | https://hu.wikipedia.org | CC BY-SA 4.0 | 23 Dec 2026, page versions below | which vehicles run on which line, their sizes and numbers, published lengths, coordinates of squares |
 | Children's Railway | https://gyermekvasut.hu/menetrend/ctst2/ | facts only | page of 9 Dec 2026 | the 14 trains of 13 January 2027 |
 | Wikimedia Commons | https://commons.wikimedia.org | each picture has its own, see the lists | 23 Dec 2026 | photographs in `RAW/ref/vehicles/<type>/` with author and licence in `sources.json`. They are for modelling only and are not passed on |
 
-The licence of the timetable is an open point. The BKK page https://opendata.bkk.hu does not show one that could be read
-from here. Please look it up before the game is published. The game should name BKK as the source in any case.
+The licence of the timetable stands on https://opendata.bkk.hu/data-sources (read on 26 December 2026; the page needs a browser that runs scripts): "The above datasets published by BKK
+are available under the Creative Commons 4.0 International (CC BY 4.0) license", with the source named as "Data source: BKK Zrt., CC BY 4.0". The credits in the game say so.
 
 Wikipedia pages and the versions that were read:
 tram network 29623846, trolleybus network 29623732, bus network 29624595, Ganz CSMG 29470857, Ganz KCSV-7 29565564,
