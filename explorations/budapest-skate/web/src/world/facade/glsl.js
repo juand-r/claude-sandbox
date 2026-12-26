@@ -2,7 +2,7 @@
 // Both take colours and surfaces from the same functions (surfaces.js, rooms.js, bands.js), so the change from one to the other is hard to see.
 import { COMMON, GBUFFER_OUT } from '../../core/glsl.js';
 import { PROFILES_GLSL } from './profiles.js';
-import { RAILINGS_GLSL, RAILING_KINDS } from './railings.js';
+import { FORGED, RAILINGS_GLSL, RAILING_KINDS } from './railings.js';
 import { END, KIND, STRETCH } from './layout.js';
 import { MAT, NEAR_UNIT } from './near_mesh.js';
 import { HOUSE, colour, surfaces } from './surfaces.js';
@@ -224,8 +224,9 @@ export const NEAR_ATTRIBS = { aPos: 0, aHM: 1, aOct: 2, aLO: 3, aUv: 4, aSeed: 5
 export const NEAR_LAYOUT = (gl) => [
   { loc: 0, size: 3, type: gl.SHORT }, { loc: 1, size: 1, type: gl.UNSIGNED_SHORT, offset: 6, integer: true }, { loc: 2, size: 2, type: gl.BYTE, offset: 8 }, { loc: 3, size: 2, type: gl.UNSIGNED_BYTE, offset: 10, integer: true },
   { loc: 4, size: 2, type: gl.UNSIGNED_SHORT, offset: 12, normalized: true }, { loc: 5, size: 2, type: gl.UNSIGNED_SHORT, offset: 16, integer: true }];
-export const nearVs = (index) => `${COMMON}${PLACE}${HOUSE(index)}${SHUTTERS}
+export const nearVs = (index) => `${COMMON}${PLACE}${HOUSE(index)}${SHUTTERS}${FORGED}
 #define M_SHUTTER ${MAT.shutter}
+#define M_BARS ${MAT.bars}
 uniform vec3 uBlock;                                               // middle of the block relative to the middle of the region, height of its zero level
 in vec3 aPos; in uint aHM; in vec2 aOct; in uvec2 aLO; in vec2 aUv; in uvec2 aSeed;
 out vec3 vP; out vec3 vNrm; out vec3 vBar; out vec2 vUv; flat out uvec4 vA, vB, vC, vD; flat out ivec3 vWhat; flat out uint vSeed; out float vOpen; out float vAlong; flat out float vLayer;
@@ -240,6 +241,7 @@ void main() {
   gl_Position = vVP * vec4(p + uOrigin, 1.0); vWhat = ivec3(int(aHM >> 12u), int(aLO.x), 0); vOpen = float(aLO.y) / 255.0;
   vec3 n = vec3(aOct.x, 127.0 - abs(aOct.x) - abs(aOct.y), aOct.y); float t = max(-n.y, 0.0); n.x += n.x >= 0.0 ? -t : t; n.z += n.z >= 0.0 ? -t : t; n = normalize(n);
   vBar = vec3(dot(p.xz, vec2(abs(n.z), n.x * sign(n.z + 1e-4) * -1.0)), vOpen, aUv.x * 255.0);          // the same number on both sides of a panel
+  if (int(aHM >> 12u) == M_BARS) vBar.z = float(forged(int(vBar.z + 0.5), house(building(b, 0), building(b, 1), building(b, 2), building(b, 3))));
 #ifndef DEPTH_ONLY
   vA = building(b, 0); vB = building(b, 1); vC = building(b, 2); vD = building(b, 3); vP = p; vSeed = aSeed.x; vAlong = float(aSeed.y) * 0.01; vLayer = uLayer; vNrm = n; vUv = aUv;
 #endif

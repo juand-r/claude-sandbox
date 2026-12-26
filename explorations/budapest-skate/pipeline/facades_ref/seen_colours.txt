@@ -129,6 +129,7 @@ w261414816|eG|Balázs Béla utca 5
 r3460503|eT|Baross tér 12
 r3460499|eT|Baross tér 13
 r3434163|eO|Baross tér 9
+w493959519|cY|Bartók Béla út 124-126
 w226354809|sW|Bartók Béla út 29
 r6831189|sY|Bartók Béla út 40
 r6831188|eY|Bartók Béla út 42
@@ -264,6 +265,7 @@ r3356501|eY|Ferenc körút 5
 w261414842|sB|Ferenc tér 4
 w260556497|eY|Fiumei út 3
 r3434166|eC|Fiumei út 6
+w379719175|bR|Fortuna utca 11
 w379719179|bW|Fortuna utca 13
 w381451284|bW|Fortuna utca 14
 w379719176|fN|Fortuna utca 15
@@ -303,6 +305,7 @@ r3395443|eW|Haller utca 50
 r2883210|sK|Haller utca 88
 r12036|eW|Harmincad utca 6
 w264897715|eC|Havas utca 7
+r1786362|sK|Hegedűs Gyula utca 20
 r3226302|sG|Hercegprímás utca 10
 r3226308|sG|Hercegprímás utca 12
 w239210075|eB|Hercegprímás utca 18
@@ -436,6 +439,7 @@ w249857136|eB|Margit körút 6
 w373380447|eO|Margit utca 5
 w523418903|hY|Martinovics tér 3
 w523418901|sW|Martinovics tér 4a
+w261352583|mK|Mester utca 22
 w252184311|eU|Mester utca 43
 w252575160|eO|Miklós tér 2
 r3439801|sT|Mária utca 11
@@ -457,6 +461,7 @@ w258289311|eB|Múzeum körút 15
 r1957486|eW|Múzeum körút 4
 w35069971|eO|Múzeum körút 6-8
 r3257756|eK|Múzeum körút 7
+r3392155|eP|Múzeum utca 5
 w259495639|eO|Nagymező utca 12
 r3508421|eT|Nagymező utca 18
 w25291053|eT|Nagymező utca 20

@@ -734,7 +734,7 @@ def paint(buildings, all_sites, shapes, orders):
             rule = "as the wall"
         o_base = o.get("base")
         stone = scaled(STONE, dice.between("stone", 0.8, 1.05))
-        base = o_base or {"as the wall": lambda: scaled(wall, 0.96), "darker, stone grey": lambda: stone if dice("base stone") < 0.5 else scaled(mix(wall, STONE, 0.35), 0.78),
+        base = o_base or {"as the wall": lambda: scaled(wall, 0.96), "darker, stone grey": lambda: stone if dice("base stone") < 0.5 else scaled(mix(wall, STONE, 0.35), 0.88),
                                  "painted by the shop": lambda: faded(dice.pick("shop paint", SHOP_PAINT), SHOP_FADED)}[rule]()
         surface_ = render_of(name, m, dirt, all_sites[k].zone, dice)
         base_m = o.get("base_surface") or surface_
