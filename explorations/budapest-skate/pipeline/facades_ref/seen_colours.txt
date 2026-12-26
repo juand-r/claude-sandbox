@@ -578,7 +578,8 @@ r3516301|eT|Szent István körút 3
 r2203098|sG|Szent István körút 7
 r2203099|eY|Szent István körút 9
 r3216824|eB|Szent István tér 3
-w238641857|mB|Szent István tér 4-5
+w24350553|fB|Szent István tér 11
+w238641857|eB|Szent István tér 4-5
 w239932457|vO|Szent József utca 8
 r1513837|sU|Szentkirályi utca 23
 w248705966|mY|Szerb utca 17-19
