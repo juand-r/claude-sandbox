@@ -16,11 +16,13 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import preview
 from landmarks import shared_g11 as g
+from landmarks.shared_ground import Ground
 
 OUTER = [(-21.3, 106.9), (-37.4, 105.9), (-53.2, 103.6), (-68.3, 99.1), (-83.2, 92.9), (-97.0, 83.9), (-109.0, 72.9), (-118.9, 60.3), (-126.5, 46.2), (-132.0, 31.1), (-134.5, 15.4), (-134.8, -0.7),
          (-132.2, -16.6), (-127.3, -31.7), (-119.9, -45.7), (-110.0, -58.5), (-98.1, -69.8), (-85.1, -79.1), (-71.4, -86.6), (-56.8, -93.0), (-41.5, -98.3), (-25.5, -102.6), (-10.1, -105.2), (5.3, -106.7),
@@ -317,7 +319,9 @@ def main():
     e, n, front, ground = g.ground_of("athletics_centre")
     full = Polygon(at(np.arange(N), 1.0)).buffer(9.0).simplify(0.6)
     cut = [tuple(p) for p in at(np.arange(N), 1.035)]
-    g.export("athletics_centre", build, e=e, n=n, front=front, ground=ground, replaces=["r17534030"], solid_level=0, rays=(48, 32, 24), cut=[cut], pads=[(list(full.exterior.coords)[:-1], -0.01)],
+    edge = shapely.geometry.polygon.orient(full).exterior.coords[:-1]
+    pads = [(list(edge), -0.01)] + Ground(e, n, front, ground).apron(edge, -0.01, 27, step=14, closed=True, least=0.4)          # the park falls by up to 5 m towards the Danube
+    g.export("athletics_centre", build, e=e, n=n, front=front, ground=ground, replaces=["r17534030"], solid_level=0, rays=(48, 32, 24), cut=[cut], pads=pads,
              info={"name": "National Athletics Centre", "year": 2023, "architect": "Marcel Ferencz"})
 
 

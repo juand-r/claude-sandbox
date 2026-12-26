@@ -9,9 +9,8 @@ Looked up (docs/landmarks.md; W = Wikipedia, D = Danube Commission album, O = Op
 Altitude of the road. Underside of the stiffening girder (D): 109.92 in the middle, 109.50 at 40 m, 109.08 at 65 m. A parabola within 30 m of the middle and then a
   straight fall of 1.68 percent goes through all three. At the abutments the drawing shows the underside at 106.35 m, so the side spans fall by 2.4 percent.
   The girder is 2.77 m deep (drawing, 9.72 pixels to a metre) and its top is 1.3 m above the footway (photo 08). The road therefore lies 1.35 m above the underside:
-  111.27 in the middle, 109.82 at the towers, 107.69 at the abutments, and from there the Pest ramp goes down to the terrain.
-  In Buda the terrain of the city (13 m of blur from satellite models, no laser points) puts Clark Adam ter at 113 m, 5 m above the end of the bridge, while the real square is level
-  with it. The way behind the lions therefore rises by 5.9 percent, which also leaves room over the underpass at x = -219, and pads lead the square gently up from it (PADS).
+  111.27 in the middle, 109.82 at the towers, 107.69 at the abutments. From there the road runs level to Clark Adam ter, which lies at 107.7 m at the end of the deck (terrain of
+  26 December; before, a blur put the square at 113 m and the road climbed to it), and falls with 3 percent to 106.3 m on the Pest side.
 Measured on photographs, 5 to 10 percent: distance of the chain planes 9.2 m (photo 05), tower shaft 18.3 x 8.0 m at its foot and 17.0 x 7.1 m under the frieze (04, 05), plinth 4.07 m,
   frieze 16.75 to 18.9 m, cornice to 20.1 m, attic to 22.75 m above the road (11), chains enter the towers 16 m above the road (04, 11), balcony round the tower 16.7 m long (04, drawing).
 Guessed: shape of the abutments behind the lions, the anchor chambers.
@@ -30,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.kit import _earcut, preview  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, drape, eyes, fan, halved, land, loft, openings, pins, rings, sheets, strips, under_ways, veil, wall_to_ground  # noqa: E402
+from shared_group2 import trough, BELOW, calm, coarse_light, beside, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, drape, edge_of, eyes, halved, loft, meet, openings, pins, ramp, rings, sheets, strips, under_ways, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 263.20, 120.87, 164.2
 site = Site(E, N, FRONT)
@@ -47,9 +46,10 @@ RAIL_Y = 7.36
 PEST_END = [(186.8, -7.6), (182.4, -8.6), (189.7, -8.5), (189.7, -7.8), (217.7, -9.3), (217.7, -13.9), (228.4, -13.9), (228.2, 13.5), (217.6, 13.4), (217.6, 8.9), (189.6, 7.9), (189.6, 8.6), (182.3, 8.6), (186.8, 7.6)]
 
 
-UNDERPASS = 104.9                                                   # floor of the pedestrian underpass at x = -219 (terrain step)
+UNDERPASS = 104.95                                                 # floor of the pedestrian underpass at x = -219: 2.3 m of room under a slab of 0.5 m
 BUDA_X, PEST_X = -226.3, 228.0                                     # ends of the deck (map)
-TUNNEL = (-304.0, 115.5)                                           # forecourt of the tunnel and its altitude (pads of siklo_tunnel.py)
+NAME = "Széchenyi lánchíd"                                         # of the deck on the map
+WAYS_Y = (-7.0, -4.0, 0.0, 4.0, 7.0)                               # the road and the inner edges of the footways at the ends
 
 
 def road_line():
@@ -63,21 +63,21 @@ def road_line():
     xs = sorted({*np.round(np.arange(ENDS[0], ENDS[1], 9.5), 2), *TOWERS, *ENDS, MID})
     mid = lambda x: x * math.tan(math.radians(YAW))
     pts = [(x, alt(x)) for x in xs]
-    q = np.array([3.5, 7.0, 10.5, 14.0, 20.0, 26.0, ENDS[0] - BUDA_X, ENDS[0] - BUDA_X + 4.0])                      # behind the lions: from 2.4 percent down to 5.9 percent up in 14 m
-    rise = np.where(q <= 14, -0.024 * q + 0.083 * q * q / 28, 0.245 + 0.059 * (q - 14))
-    pts += [(ENDS[0] - a, alt(ENDS[0]) + h) for a, h in zip(q, rise)]
-    return Road(pts + land(site, ENDS[1], alt(ENDS[1]), 1, mid=mid, first=0.024), mid)
+    for x, sign in zip(ENDS, (-1, 1)):
+        pts += ramp(site, x, alt(x), -0.024, float(np.median(edge_of(site, NAME, sign, WAYS_Y))), WAYS_Y)
+    return Road(pts, mid)
 
 
 road = road_line()
 GAPS = under_ways(site, skip=("w346284006",))                      # paths under the ends; the quay road runs in front of the river wall
-SQUARE = Polygon([(-226, -62), (-262, -62), (-292, -34), (-292, 13), (-284, 15), (-268, 24), (-261, 36), (-257, 56), (-243, 56), (-242, 42), (-226, 42)])      # up to the fronts of the houses
-PADS = [*fan(site, [(BUDA_X, -14.0), (BUDA_X, 15.5)], float(road.z(BUDA_X)) + WATER, -1, slope=0.08, reach=62.0, signs=(1,), keep=SQUARE, under=UNDERPASS),
-        *fan(site, [(TUNNEL[0], -15.0), (TUNNEL[0], 8.0)], TUNNEL[1], 1, slope=0.084, reach=26.0, signs=(-1,), keep=shapely.box(-304, -18, -276, 11)),
-        *fan(site, [(PEST_X, -14.0), (PEST_X, 15.5)], float(road.z(PEST_X)) + WATER, 1, slope=0.05, reach=30.0, signs=(1,))]
 # middle lines of the two footways, which the map shows as decks of their own (the loops around the towers left out)
 WALKS = [[(-225.1, -13.2), (-219.7, -9.7), (-212.7, -7.2), (-206.5, -6.1), (-109.3, -6.4), (103.1, -6.3), (198.0, -6.5), (217.6, -7.4), (225.1, -9.2), (228.4, -11.1)],
          [(-227.5, 13.9), (-217.4, 7.7), (-212.3, 6.3), (-205.5, 5.7), (-109.4, 6.1), (103.0, 6.4), (210.2, 6.7), (221.7, 7.6), (228.3, 10.5)]]
+
+LINES = [road.deck(), *[beside(road.deck(), w) for w in WALKS]]
+PADS = [*meet(site, NAME, LINES, -1, -14.0, 16.0, slope=0.05, reach=30.0, side=2.0), *meet(site, NAME, LINES, 1, -13.8, 13.4, slope=0.05, reach=30.0, side=2.0),
+        *trough(site, UNDERPASS, [(-218.6, -14.5), (-219.1, -12.0), (-220.3, -6.6), (-220.1, -0.7), (-219.5, 6.8), (-217.9, 10.9), (-217.2, 13.0)],
+                [[(-218.6, -14.5), (-215.5, -17.2), (-210.1, -23.0), (-204.7, -28.8), (-199.0, -35.0)], [(-217.2, 13.0), (-212.8, 18.7), (-208.1, 25.4), (-203.0, 32.5)]], 1.9)]
 
 
 def chain_z(x):
@@ -635,7 +635,7 @@ def abutments(k, laid):
             far, plan = BUDA_X, [(X(9.5), -8.3), (-205.5, -8.6), (-210.6, -9.3), (-219.1, -12.3), (-223.6, -14.6), (BUDA_X, -14.6), (BUDA_X, 16.4), (-225.4, 16.4), (-219.2, 12.2), (-212.8, 9.0), (-208.6, 8.3), (X(9.5), 8.3)]
         body = shapely.geometry.polygon.orient(Polygon([(X(0), -wide), (X(9.5), -wide), *plan, (X(9.5), wide), (X(0), wide)]))
         if k.lod < 2:
-            openings(k, body, GAPS, road, site, "pier", "under")
+            openings(k, body, GAPS, road, site, "pier", "under", lintel=0.6)
         with k.use("slab"):
             drape(k, body.difference(laid), road, FOOTWAY - 0.004 if k.lod < 2 else -0.1)
         if k.lod < 2:
@@ -729,7 +729,7 @@ def main(argv):
         preview(build, argv[1], lod=lod)
         return
     coarse_light()
-    export("chain_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=["w197110387", "w197110388"], pads=PADS, deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]],
+    export("chain_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(64, 40, 24), replaces=["w197110387", "w197110388"], pads=PADS, deck=LINES,
            info={"name": "Szechenyi Chain Bridge", "local": "Széchenyi lánchíd", "year": 1849, "by": "William Tierney Clark, Adam Clark"})
 
 

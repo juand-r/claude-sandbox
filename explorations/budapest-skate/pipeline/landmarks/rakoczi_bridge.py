@@ -21,29 +21,34 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, calm, coarse_light, halved, beside, FOOTWAY, WATER, Road, bar, bars, battered, drape, fan, loft, nose, scaled, strips, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, calm, coarse_light, halved, beside, FOOTWAY, WATER, Road, bar, bars, battered, drape, edge_of, loft, meet, nose, scaled, strips, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2047.96, -3232.38, 181.8
 site = Site(E, N, FRONT)
 MASTS = [(197.2, -3.4), (99.3, -3.3), (0.2, -3.0), (-98.9, -2.3), (-196.1, -2.1)]
 PIERS = (197.05, 98.52, 0.0, -98.52, -197.05)
-END = 247.3
+END = 247.0
 SOUTH, NORTH = -15.45, 15.15                                       # edges of the deck
 UNDER = 110.52 - WATER
+
+
+NAME = "Rákóczi híd"                                               # of the deck on the map
+CITY = tuple(float(np.median(edge_of(site, NAME, s, np.linspace(-14, 14, 9)))) for s in (-1, 1))      # ends of the mapped deck, 247.4 m from the middle; the terrain lies 1.8 m lower in Buda and 0.7 m higher in Pest
 
 
 def road_line():
     x = np.linspace(-END, END, 31)
     u = np.abs(x)
     alt = np.where(u <= 197, 114.35 - 0.15 * (u / 197) ** 2, 114.2 - 0.008 * (u - 197))
-    return Road(list(zip(x, alt)) + [(f * (END + 5), float(alt[0]) - 0.04) for f in (-1, 1)])
+    return Road(list(zip(x, alt)) + [(f * abs(c), float(alt[0]) - 0.004) for f, c in zip((-1, 1), CITY)])
 
 
-CITY = (-END - 0.7, END + 0.7)                                     # ends of the mapped deck; the terrain lies 1.8 m lower in Buda and 0.7 m higher in Pest
 road = road_line()
-PADS = [p for x, s in zip(CITY, (-1, 1)) for p in fan(site, [(x, SOUTH), (x, NORTH)], float(road.z(x)) + WATER, s, slope=0.05, keep=shapely.box(-400, SOUTH - 1, 400, NORTH + 1))]
 # decks of their own on the map beside the middle line: the cycle track, the second track, the second roadway
 WALKS = [[(-247.2, 12.2), (-173.3, 11.3), (247.3, 12.6)], [(-247.4, -4.6), (247.5, -6.5)], [(-247.5, -10.6), (247.6, -11.7)]]
+CORNERS = {-1: (-15.65, 14.65), 1: (-15.35, 15.65)}                 # y of the corners of the mapped deck
+LINES = [road.deck(), *[beside(road.deck(), w) for w in WALKS]]
+PADS = [p for s in (-1, 1) for p in meet(site, NAME, LINES, s, *CORNERS[s], x=CITY[s > 0], slope=0.05, keep=shapely.box(-400, SOUTH - 1, 400, NORTH + 1))]
 
 
 def materials(k):
@@ -196,5 +201,5 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(8.0, 26.0)
-    export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=[road.deck(), *[beside(road.deck(), w) for w in WALKS]], pads=PADS,
+    export("rakoczi_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(48, 32, 24), replaces=[f"w91101846{i}" for i in (5, 6, 7, 8, 9)], deck=LINES, pads=PADS,
            info={"name": "Rakoczi Bridge", "local": "Rákóczi híd", "year": 1995, "by": "Tibor Sigrai"})

@@ -23,8 +23,10 @@ from kit.kit import preview
 from landmarks import shared_4 as s4
 from landmarks import shared_group8 as s8
 from landmarks import shared_group12 as g12
+from landmarks.shared_ground import Ground
 
 YARD = -0.5
+G = Ground(7726.79, -714.13, 17.0, g12.ground("kobanya_brewery"))
 TOWER = (-37.0, -53.2)
 DOCK = (-26.0, 6.0, -52.6, -47.6)               # x0, x1, y0, y1
 
@@ -133,11 +135,11 @@ def tower(k):
 
 
 def chimney(k, x, y, h, r, bands):
-    """Round factory chimney; bands: red and white rings in its upper part."""
+    """Round factory chimney; bands: red and white rings in its upper part. Its foot goes 1.5 m into the ground, which falls to the east."""
     n = 20
     with k.at(x, y, 0):
         with k.use("chimney"):
-            k.prism(s4.circle(0, 0, r * 1.55, 8, math.pi / 8), -3.6, 4.2)
+            k.prism(s4.circle(0, 0, r * 1.55, 8, math.pi / 8), min(-3.6, G(x, y) - 1.5), 4.2)
             z1 = h * 0.52 if bands else h - 1.6
             at = lambda z: r + (0.62 * r - r) * z / h
             k.lathe([(at(4.2), 4.2), (at(z1), z1)], n)

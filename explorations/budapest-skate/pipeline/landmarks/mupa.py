@@ -19,6 +19,7 @@ from shapely.geometry import Polygon, box as sbox
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import preview
 from landmarks import shared_g11 as g
+from landmarks.shared_ground import Ground
 from landmarks.shared_g11 import box6, layered, quad
 
 HALL, SLAB, WHITE, MID = 1.5, 18.2, 29.5, 20.5                          # floor of the open hall, underside of its roof, top of the white block, top of the rest
@@ -273,7 +274,7 @@ def main():
     d = np.array([-39.9, 81.1]) / 90.4                                    # outwards at the north-west side
     a, b = np.array(A), np.array(B)
     square = [tuple(a), tuple(b), tuple(b + d * 15), tuple(a + d * 15)]
-    g.export("mupa", build, e=e, n=n, front=front, ground=ground, replaces=["w35779030"], solid_level=0, rays=(64, 32, 24), pads=[(square, -0.02)], info={"name": "Mupa, Palace of Arts", "year": 2005, "architect": "Gabor Zoboki"})
+    g.export("mupa", build, e=e, n=n, front=front, ground=ground, replaces=["w35779030"], solid_level=0, rays=(64, 32, 24), pads=[(square, -0.02)] + Ground(e, n, front, ground).apron([square[1], square[2], square[3], square[0]], -0.02, 12), info={"name": "Mupa, Palace of Arts", "year": 2005, "architect": "Gabor Zoboki"})
 
 
 if __name__ == "__main__":

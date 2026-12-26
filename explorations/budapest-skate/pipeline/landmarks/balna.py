@@ -1,7 +1,7 @@
 """Balna ("Whale"), two brick warehouses of 1881 joined by a free-form body of glass and white panels (Kas Oosterhuis, ONL, 2013).
 
 Origin: middle of the outline; the front looks to the river (compass 225.4), so x runs downstream: the glass front between the halls lies at x = -75, the round mouth at x = 75.
-z = 0 is the promenade on the river side (102.7 m); the floor of the building and the terrace round it lie 1.0 m higher.
+z = 0 lies 1.0 m below the floor of the building and the terrace round it. The terrace (104.7 m) is level with the street behind (104.2 to 104.9 m) and stands above the quay.
 Dimensions
   outline   OpenStreetMap w1214545019: 149.6 x 48 m; halls 84.1 m long, 17 m wide, 14 m apart; body up to 38 m wide at x = 40
   heights   photograph 04 (across the river, 11 to 12 pixels for a metre): halls 7.3 m to the eaves, 12.6 to the ridge, body 20 m, its highest point near x = 30; the line of the back
@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import preview, segmental
 from landmarks import shared_group8 as s8
 from landmarks import shared_g11 as g
+from landmarks.shared_ground import Ground
 from landmarks.shared_g11 import layered, quad, relief, stamp
 
 FL = 1.0                                       # floor and terrace
@@ -444,8 +445,12 @@ def build(k):
 def main():
     e, n, front, ground = g.ground_of("balna")
     level = [(-79, -25.6), (12, -25.6), (76, -23.0), (86, -21.0), (86, 25.0), (12, 27.5), (-79, 27.5)]
-    behind = [(89.5, -21.0), (125, -21.0), (125, 27.0), (89.5, 27.0)]
-    g.export("balna", build, e=e, n=n, front=front, ground=ground, replaces=["w1214545019"], solid_level=0, pads=[(level, FL - 0.03), (behind, 1.8)], info={"name": "Balna", "year": 2013, "architect": "Kas Oosterhuis"})
+    ground -= 0.2                                                       # 103.7: the terrace meets the street behind
+    G = Ground(e, n, front, ground)
+    beside = [(86.2, -21.0), (125, -21.0), (125, 27.0), (86.2, 27.0)]   # square before the round mouth; the hump of the terrain reaches into it
+    z = G.level([(x, 34.0) for x in range(85, 126, 5)])
+    pads = [(level, FL - 0.03), (beside, z)] + G.apron([(12, 27.5), (-79, 27.5), (-79, -25.6)], FL - 0.03, 9) + G.apron([(125, -21.0), (125, 27.0)], z, 12)
+    g.export("balna", build, e=e, n=n, front=front, ground=ground, replaces=["w1214545019"], solid_level=0, pads=pads, info={"name": "Balna", "year": 2013, "architect": "Kas Oosterhuis"})
 
 
 if __name__ == "__main__":

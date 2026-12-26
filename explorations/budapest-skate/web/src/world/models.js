@@ -109,9 +109,12 @@ export const LAMP_GLSL = `
 vec3 lampGlow(vec3 c, float nits) { return c / max(c.r, max(c.g, c.b)) * min(nits / 133000.0 * uMisc.z, 1.6 + nits * 2e-4); }
 `;
 // LAMP_GLOW(m): what a material of kind "light" sends out; a program with switched lamps defines its own before this text.
+// WINDOW_ID: number 0..1 of a window, which decides about its curtain and its light; props.js gives every copy of a model other windows.
 export const MODEL_MAIN = `
 #ifndef LAMP_GLOW
 #define LAMP_GLOW(m) (m.c * mix(vec3(1.0), vTint.rgb * 2.0, m.tint) * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0))
+#ifndef WINDOW_ID
+#define WINDOW_ID vLight.z
 #endif
 in vec3 vN, vT; in vec2 vUv; flat in uint vMat; in vec3 vLight; flat in vec4 vTint; in vec3 vRel; flat in float vSeed;
 #ifdef MOVING
@@ -125,7 +128,7 @@ void main() {
     vec2 f = abs(fract(vUv / m.size) - 0.5) * m.size; float w = m.line * 0.5, solid = min(f.x, f.y) < w ? 1.0 : 0.0, share = saturate(m.line / m.size.x + m.line / m.size.y);
     if (mix(solid, step(ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), share), saturate(px / m.size.x * 2.0)) < 0.5) discard;
   }
-  if (m.kind == 1) applyWindow(s, m, vUv, vLight.z, px, vRel);
+  if (m.kind == 1) applyWindow(s, m, vUv, WINDOW_ID, px, vRel);
   else {
     applyPattern(s, m, vUv, T, B, px);
     s.albedo = mix(s.albedo, s.albedo * vTint.rgb * 2.0, m.tint);

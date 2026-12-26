@@ -6,8 +6,9 @@ From photographs 01, 02, 06 and 07: the mouth looks to the south-east (30 degree
 above the door; cross 7 m; convent 16.5 m, tower with cone 24.5 m above the road (compared with a bus of 12 m in photograph 07).
 The 14 m of the map fit neither photograph 02 nor 07. Guessed: the form of the rock behind and above, the sides of the convent that nobody sees.
 
-z = 0 is the floor in front of the door, 118.2 m above the sea. The height model is too smooth here (see for_the_city of the report): it lies 4 m lower at the
-terrace and up to 10 m lower on the rock, so the model brings its own rock and levels the ground with pads.
+z = 0 is the floor in front of the door, 118.2 m above the sea. The height model is too smooth here: it lies 4 m lower at the terrace and up to 10 m lower on the
+rock, so the model brings its own rock and levels the ground with pads. The river road lies at 104.4 m (terrain of 26 December, before 106 to 110 m): the foot of the
+rock, the retaining walls, the convent and the gate house take their height from the terrain (G).
 """
 import math
 import sys
@@ -21,8 +22,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import _earcut, export, rect  # noqa: E402
 from shared_5 import arched, bent, floor, lamp_post, pieces, rock_sheet, save_weight, sign, wall  # noqa: E402
+from shared_ground import Ground  # noqa: E402
+import packlib  # noqa: E402
 
 E, N, FRONT, GROUND = 901.95, -1442.51, 170.0, 118.2
+G = Ground(E, N, FRONT, GROUND)                         # height of the bare ground of the city in this frame
 MOUTH, TURN = (-0.4, -0.4), 30.0                        # middle of the cave mouth and its direction
 MW, MH = 11.0, 5.8                                      # width and height of the grille
 TOP = 19.0                                              # rock at the cross
@@ -32,12 +36,15 @@ COURT = [(6.0, 2.6), (3.7, -4.0), (3.3, -11.9), (4.3, -14.7), (3.2, -16.4), (-2.
 # foot of the rock (x, y, z) counter-clockwise, and the edge of its top
 FOOT = [(-23.0, -9.0, 0.4), (-15.0, -9.5, -1.4), (-9.6, -6.4, -1.0), (-5.6, -3.6, -0.6), (-0.6, -0.7, -0.6), (4.6, 2.3, -0.6), (6.6, 3.0, -7.6), (9.0, 5.2, -9.6), (11.4, 8.6, -11.4), (13.6, 12.2, -12.6), (14.6, 17.0, -13.0), (13.8, 21.4, -12.8),
         (11.0, 25.5, -11.6), (6.0, 30.0, -8.6), (-2.0, 35.0, -2.4), (-12.0, 39.0, 3.8), (-24.0, 38.0, 9.4), (-33.0, 30.0, 12.0), (-37.0, 16.0, 11.0), (-32.0, 2.0, 7.0)]
+FOOT = FOOT[:6] + [(x, y, min(z, round(G(x, y) - 0.6, 2))) for x, y, z in FOOT[6:]]                 # the pavement below the rock lies up to 1.5 m lower than when the rock was measured
 EDGE = [(-19.0, -2.5, 8.6), (-13.5, -3.6, 11.2), (-9.2, -1.6, 13.2), (-5.6, 1.4, 14.6), (-1.6, 4.4, 16.4), (2.2, 6.8, 18.0), (4.8, 8.4, 18.6), (6.9, 10.0, 18.8), (8.4, 12.0, 18.8), (9.4, 14.6, 18.3), (9.6, 17.6, 17.6), (8.6, 20.8, 16.8),
         (5.6, 24.0, 16.2), (1.0, 27.2, 15.8), (-6.0, 30.6, 15.0), (-14.0, 33.0, 14.4), (-23.0, 32.0, 13.6), (-29.0, 26.0, 13.4), (-31.0, 15.0, 12.6), (-26.5, 4.0, 10.6)]
 ARM, ARM_AT, ARM_LONG, ARM_UP = (-0.832, -0.555), 10.7, 18.5, 1.55      # the way that leads from the court up to Kelenhegyi ut: direction, where it begins to climb (metres from ARM_FROM), length, rise
 ARM_FROM = (-13.0, -23.0)
 BANK, BANK_FALL = 1.4, 0.9                              # strip beside the court: width, fall
 RIDGE, RIDGE_UP = 0.2, 0.22                             # on the hill side it is a kerb that first rises: distance of its top from the paving, height
+ROAD = G.level([(3.0, 54.0), (1.0, 60.0), (-3.0, 66.0)])  # Szent Gellert rakpart before the convent
+SINK = round(ROAD + 8.3, 2)                             # the convent was drawn for a road at -8.3 (its battlements 16.5 m above it, photograph 07)
 CONVENT = [(-5.6, 51.2), (-9.1, 57.3), (-10.2, 56.7), (-17.0, 69.1), (-24.8, 72.1), (-31.6, 68.5), (-18.8, 45.6), (-12.9, 44.8), (-8.8, 47.2)]
 
 
@@ -230,8 +237,9 @@ def court(k):
                 if p.is_empty or p.length < 0.3:
                     continue
                 q0, q1 = p.coords[0], p.coords[-1]
+                low = min(-7.0, *(G(*p.interpolate(t, normalized=True).coords[0]) - 2.0 for t in (0, 0.25, 0.5, 0.75, 1)))
                 with k.along(q1, q0) as L:                            # the outside looks to the river
-                    k.box(L + 0.2, 0.55, 7.8, L / 2, 0.0, -7.0)
+                    k.box(L + 0.2, 0.55, 0.8 - low, L / 2, 0.0, low)
     with k.use("trim"):
         for a, b in zip([(6.6, 3.4)] + wall[:-1], wall):
             seg = LineString([a, b]).difference(gap)
@@ -374,12 +382,11 @@ def convent(k):
                     k.box(1.3, 0.14, 1.8, 0, 0, z - 0.2, bottom=True)
                     with k.use("window"):
                         k.box(0.8, 0.04, 1.3, 0, -0.08, z)
-    gate_house(k)
 
 
 def gate_house(k):
     """Neo-Romanesque gate house by the road: small gabled porch and a round turret with a stone cone."""
-    z = -12.1                                                         # the road (laser heights)
+    z = round(float(packlib.Terrain().height(*G.site.to_world(14.6, 36.6))) - GROUND + 0.12, 2)        # the pavement before its door, on the ramp that Liberty Bridge lays (its pads are in the terrain)
     foot = z - 4
     body = [(15.3, 31.1), (11.6, 38.4), (7.3, 36.2), (10.8, 29.3)]
     with k.use("wall"):
@@ -411,7 +418,9 @@ def build(k):
     cross(k)
     mouth(k)
     court(k)
-    convent(k)
+    with k.at(0, 0, SINK):
+        convent(k)
+    gate_house(k)
     c, s = math.cos(math.radians(TURN)), math.sin(math.radians(TURN))
     k.flood(MOUTH[0] + s * 13 + 1, MOUTH[1] - c * 9, 0.6, 90, aim=(-s, c))
 
@@ -422,5 +431,5 @@ if __name__ == "__main__":
     river = [(-5.2, 51.0), (-2.6, 52.2), (-7.0, 60.5), (-14.6, 70.6), (-17.0, 69.0), (-10.2, 56.9), (-9.1, 57.5)]                          # narrow terrace before it
     save_weight()
     export("cave_church", build, E, N, FRONT, GROUND, replaces=["w463920374", "w463920375"], cut=[COURT, foot, CONVENT],
-           pads=[(list(arm(-99, 0).exterior.coords)[:-1], -0.15)] + [(list(arm(t, t + ARM_LONG / 4 + 0.5).exterior.coords)[:-1], ARM_UP * (t / ARM_LONG + 0.125) - 0.15) for t in np.arange(4) * ARM_LONG / 4] + [(hill, 6.0), (river, -2.3), ([(STATUE[0] + (R + 0.3) * math.cos(t), STATUE[1] + (R + 0.3) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17)[:-1]], TERRACE - 0.1)],
+           pads=[(list(arm(-99, 0).exterior.coords)[:-1], -0.15)] + [(list(arm(t, t + ARM_LONG / 4 + 0.5).exterior.coords)[:-1], ARM_UP * (t / ARM_LONG + 0.125) - 0.15) for t in np.arange(4) * ARM_LONG / 4] + [(hill, 6.0 + SINK), (river, -2.3 + SINK), ([(STATUE[0] + (R + 0.3) * math.cos(t), STATUE[1] + (R + 0.3) * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 17)[:-1]], TERRACE - 0.1)],
            info={"name": "Sziklatemplom", "name_en": "Gellért Hill Cave Church", "year": "1931", "architect": "Kálmán Lux, Károly Weichinger"}, solid_level=0)

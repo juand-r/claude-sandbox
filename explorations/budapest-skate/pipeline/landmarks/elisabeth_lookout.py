@@ -1,6 +1,6 @@
 """Elisabeth Lookout on the Janos hill, 1908-1910 by Frigyes Schulek.              run: python landmarks/elisabeth_lookout.py
 
-Frame: origin = middle of the tower, front looks east (85.4 degrees), z = 0 at the paving in front.
+Frame: origin = middle of the tower, front looks east (85.4 degrees), z = 0 at the paving round it: the middle height of the hilltop 14 m from the tower.
 Looked up: height 23.5 m (Wikipedia), radii 8.6, 4.0, 2.6 and 1.2 m of the four steps (map). From photograph 01 (scaled with the lowest width): terraces at 8.7, 15.6 and 19.9 m, parapets 1.1 m,
 six flat buttresses with pinnacles, groups of three windows, 8 piers with three corbelled arches between each two, gallery of open arches with round holes above, round lantern with a low dome;
 photograph 05: the lantern with its corbel table and the iron winding stair beside it. Photographs 01 and 04 show the same outer stair and round steps on opposite sides, so the plan is
@@ -19,6 +19,7 @@ from kit import export  # noqa: E402
 from kit.kit import arched, rect, round_  # noqa: E402
 from shared_4 import light_weight  # noqa: E402
 from shared_14 import arcs, on, place, relief, sheet  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 
 R1, R2, R3, R4 = 8.35, 3.6, 2.72, 1.12                               # radii of the four steps
 T1, T2, T3, TOP = 8.7, 15.6, 19.9, 23.4                              # floors of the terraces, top of the dome
@@ -364,5 +365,8 @@ def build(k):
 
 if __name__ == "__main__":
     light_weight()
-    circle = [(13.0 * math.cos(a), 13.0 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 25)[:-1]]
-    export("elisabeth_lookout", build, **place("elisabeth_lookout"), rays=(64, 32, 24), replaces=["w270298735"], pads=[(circle, 0.0)], info={"name": "Elisabeth Lookout", "local": "Erzsébet-kilátó", "year": 1910})
+    ring = lambda r, n: [(r * math.cos(a), r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]]
+    at = place("elisabeth_lookout")
+    at["ground"] = round(at["ground"] + Ground(**at).level(ring(14.5, 24)), 2)
+    export("elisabeth_lookout", build, **at, rays=(64, 32, 24), replaces=["w270298735"], pads=[(ring(13.0, 24), 0.0)],
+           info={"name": "Elisabeth Lookout", "local": "Erzsébet-kilátó", "year": 1910})
