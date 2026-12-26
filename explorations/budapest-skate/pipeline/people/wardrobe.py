@@ -508,12 +508,23 @@ def backpack(g):
     return [Piece("extra", bag, (200, 34, 10), (-0.25, c - 0.3, 0.05), (0.25, c + 0.3, 0.42), 0.009, bones="chest"), Piece("extra", strap, (150, 24, 0), (-0.3, c - 0.3, -0.26), (0.3, sy + 0.12, 0.25), 0.007, bones="chest")]
 
 
+STRAP = {1: 0.042, -1: 0.049}                                      # m from the skin to the middle of a strap at the back and in front, where jackets are thicker: it lies on a coat, a finger above a T-shirt and half in a puffer jacket
+
+
+def depth(g, x, y, side):
+    """How far the skin of the trunk lies behind (side 1) or in front (-1) of the middle of the body."""
+    z = np.linspace(0, 0.3, 301)
+    return float(z[g.torso_shape()(np.column_stack([np.full(301, x), np.full(301, y), side * z])) < 0].max())
+
+
 def shoulder_bag(g):
     """Bag on the left hip, its strap over the right shoulder."""
     u, sy, hy = g.tall / 1.78, g.shoulder[1], g.hip[1]
     c = (-0.205 * u - 0.02, hy + 0.0, 0.03)
     bag = lambda p: S.box(c, (0.045 * u, 0.105 * u, 0.140 * u), 0.03 * u)(p) + 0.002 * np.sin(p[:, 2] * 40)
-    strap = S.tube([(-0.205 * u, hy + 0.10, -0.03), (-0.10 * u, hy + 0.27, -0.170 * u), (0.03 * u, sy - 0.10, -0.174 * u), (0.075 * u, sy - 0.015, -0.128 * u), (0.095 * u, sy + 0.050, -0.055), (0.095 * u, sy + 0.066, 0.030), (0.05 * u, sy - 0.08, 0.155 * u), (-0.10 * u, hy + 0.24, 0.150 * u), (-0.205 * u, hy + 0.10, 0.07)], [0.012] * 9)
+    # over the bust the depth is given, because the skin of the trunk does not know it
+    over = lambda x, y, side: (x, y, side * (depth(g, x, y, side) + STRAP[side]))
+    strap = S.tube([(-0.205 * u, hy + 0.10, -0.03), over(-0.10 * u, hy + 0.25, -1), (0.03 * u, sy - 0.10, -0.174 * u), (0.075 * u, sy - 0.015, -0.128 * u), (0.095 * u, sy + 0.050, -0.055), (0.095 * u, sy + 0.066, 0.030), over(0.05 * u, sy - 0.08, 1), over(-0.10 * u, hy + 0.24, 1), (-0.205 * u, hy + 0.10, 0.07)], [0.012] * 9)
     return [Piece("extra", bag, (110, 20, 8), (-0.36, hy - 0.16, -0.16), (0.0, hy + 0.16, 0.22), 0.008, bones="pelvis"), Piece("extra", strap, (130, 18, 0), (-0.32, hy, -0.24), (0.25, sy + 0.1, 0.24), 0.007)]
 
 
