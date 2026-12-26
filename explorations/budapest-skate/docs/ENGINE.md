@@ -240,7 +240,7 @@ surroundings, one side renewed in each frame; features see it as a view of kind 
 ## Light at night (`world/lamps.js`, `world/lampmap.js`)
 
 `web/data/far/lamps.bin` (`pack_lamps.py`) holds every street lamp. The region worker turns the lamps of a region into a map of the light on the ground and on walls (512 x 512 cells of 2 m, houses throw shadows),
-and `lampLight(world, normal)` adds it in the light pass, so that thousands of lamps cost two texture reads. From afar every lamp is a point of light. The posts themselves are drawn by the street furniture.
+and `lampOn(surface, ...)` adds it in the light pass (`lampLight(world, normal)` for things that are lit elsewhere, such as wires), so that thousands of lamps cost two texture reads. From afar every lamp is a point of light. The posts themselves are drawn by the street furniture.
 Moving lights (headlights, trams) and special lamps: `g.lights` in `render/lights.js`.
 
 ## Landmark meshes
