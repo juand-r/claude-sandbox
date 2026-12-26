@@ -15,6 +15,7 @@ from scipy.spatial import cKDTree
 
 import bridge_lamps
 import common
+import in_landmarks
 import packlib as P
 import prop_kinds as K
 import transit_room
@@ -223,7 +224,9 @@ def main():
     c = c[~crowded]
     rx, rn = P.region_of(c[:, 0], c[:, 1])
     out = P.part_dir("props")
-    total = 0
+    tall = np.array([json.loads((common.DATA / "props" / f"{k}.json").read_text())["max"][1] for k in K.KINDS])
+    holds_wire = np.array([k.startswith("mast_") for k in K.KINDS])      # they stay in any case: their wires would hang in the air
+    total = buried = 0
     for x, y in todo:
         m = c[(rx == x) & (rn == y)]
         e, n, d = m[:, 0], m[:, 1], m[:, 2]
@@ -235,6 +238,9 @@ def main():
             if len(on):
                 z = s.on_deck(e[on], n[on])
                 h[on] = np.where(np.isfinite(z), z, h[on])
+            free = holds_wire[m[:, 3].astype(int)] | ~in_landmarks.inside(e, n, h, h + tall[m[:, 3].astype(int)] * m[:, 5])
+            buried += (~free).sum()
+            m, e, n, d, h = m[free], e[free], n[free], d[free], h[free]
             wheels = m[:, 7] > 0
             pitch, roll = np.zeros(len(m)), np.zeros(len(m))
             if wheels.any():
@@ -257,7 +263,7 @@ def main():
         np.savez(out / f"r_{x}_{y}.npz", pp=pp, tiles=np.array(tiles, np.int32))
         total += len(pp)
         print(f"props {x},{y}: {len(pp)}", flush=True)
-    print(f"props: {total} copies in {len(todo)} regions")
+    print(f"props: {total} copies in {len(todo)} regions, {buried} left out because they would stand inside a landmark")
 
 
 if __name__ == "__main__":

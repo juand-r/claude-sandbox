@@ -19,6 +19,7 @@ import rasterio.features
 import shapely
 from rasterio.transform import from_origin
 
+import in_landmarks
 import objects_canopy
 import objects_crowns
 import packlib as P
@@ -135,6 +136,10 @@ def main():
     mixes = sorted({tuple(f["mix"]) for f in forest})
     table, canopy = mixture_table(mixes), Canopy()
     index = shapely.STRtree([f["poly"] for f in forest])
+    foot = P.Terrain().height(tree["e"], tree["n"])
+    buried = in_landmarks.inside(tree["e"], tree["n"], foot, foot + in_landmarks.CROWN * tree["h"])
+    print(f"{buried.sum()} trees left out because they would stand inside a landmark")
+    tree = tree[~buried]
     rx, rn = P.region_of(tree["e"], tree["n"])
     total = [0, 0, 0]
     for x, n in P.regions():
