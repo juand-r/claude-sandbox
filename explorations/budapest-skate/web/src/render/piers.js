@@ -15,11 +15,14 @@ export const PIERS = [
   ...line('rakoczi', 2.3, 7.8, [1851.0, 3226.3], [1949.5, 3229.4], [2048.0, 3232.5], [2146.4, 3235.6], [2244.9, 3238.7]),
   ...line('rakoczi', 3.6, 17.3, [1849.2, 3256.1], [1947.7, 3259.7], [2046.2, 3263.3], [2144.6, 3266.9], [2243.1, 3270.5])];
 
-const at = new Float32Array(PIERS_NEAR * 4), flow = new Float32Array(PIERS_NEAR * 2);
+const MOVED = 25;                                                  // metres after which the nearest are sought again
+const at = new Float32Array(PIERS_NEAR * 4), flow = new Float32Array(PIERS_NEAR * 2), from = [1e9, 1e9];
 // Puts the nearest piers into the uniforms of the light pass.
-export function setPiers(gl, u, cam) {
-  const far = ([x, z]) => (x - cam[0]) ** 2 + (z - cam[2]) ** 2;
-  [...PIERS].sort((a, b) => far(a) - far(b)).slice(0, PIERS_NEAR).forEach(([x, z, w, l, a], i) => { at.set([x, z, w, l], i * 4); flow.set([Math.sin(a), Math.cos(a)], i * 2); });
+export function setPiers(gl, u, [cx, , cz]) {
+  if (Math.hypot(cx - from[0], cz - from[1]) > MOVED) {
+    from[0] = cx; from[1] = cz; const far = ([x, z]) => (x - cx) ** 2 + (z - cz) ** 2;
+    [...PIERS].sort((a, b) => far(a) - far(b)).slice(0, PIERS_NEAR).forEach(([x, z, w, l, a], i) => { at.set([x, z, w, l], i * 4); flow.set([Math.sin(a), Math.cos(a)], i * 2); });
+  }
   gl.uniform4fv(u.uPiers, at); gl.uniform2fv(u.uPierFlow, flow);
 }
 
