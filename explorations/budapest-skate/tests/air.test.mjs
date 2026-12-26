@@ -96,10 +96,10 @@ test('lamps: they stand where far.bin puts the corner of the grid, come nearest 
 
 test('exposure: the picture corrects half of what the light of the open ground leaves, within limits', () => {
   const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
-  near(trimFor(Math.log2(0.33), 0, 0, 1, 1), 1);                   // a picture as bright as the usual photograph stays as it is
-  near(trimFor(Math.log2(0.33 / 4), 0, 0, 1, 1), 2);               // two stops too dark: one stop more
+  near(trimFor(Math.log2(0.40), 0, 0, 1, 1), 1);                   // a picture as bright as the usual photograph stays as it is
+  near(trimFor(Math.log2(0.40 / 4), 0, 0, 1, 1), 2);               // two stops too dark: one stop more
   near(trimFor(-9, 0, 0, 1, 1), 3); near(trimFor(3, 0, 0, 1, 1), 0.75);
   near(trimFor(-9, 1, 0, 1, 1), 2);                                // dark parks stay dark at night
-  near(trimFor(Math.log2(0.33 / 16), 0, 1, 1, 1), 16);             // inside houses all the way
+  near(trimFor(Math.log2(0.40 / 16), 0, 1, 1, 1), 16);             // inside houses all the way
   near(trimFor(-9, 0, 0, 1.5, 0), 1.5);
 });

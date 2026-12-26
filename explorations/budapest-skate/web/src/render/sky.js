@@ -157,7 +157,7 @@ const MOON_FROM = -0.028, CLOUD_MOON_FROM = -0.075;                // height of 
 const CITY_GLOW = [2.6e-6, 1.95e-6, 1.4e-6], DARK_SKY = [0.75e-6, 0.80e-6, 1.05e-6];     // light in the air above the city, near the horizon; moonlit air and the glow high up (photographs of the night sky: 12 to 25 of 255, nearly grey)
 const MOON_DISC = 4.1e-4, STARLIGHT = 2.4e-4;
 const LAMP_COLOR = [1.35, 0.95, 0.55];                             // colour of the light that lit streets send up
-const NOON = 0.095, KEY = 0.80;                                    // brightness of a street in full sun, and what the exposure makes of it
+const NOON = 0.095, KEY = 0.90;                                    // brightness of a street in full sun, and what the exposure makes of it
 const HIGH_SUN = 0.55;                                             // sine of the height above which a rising sun makes the ground brighter, but not the walls: the exposure stops there
 // Photographs of Budapest on sunny days (39 of them measured) show the sky brighter and bluer than its physical ratio to the ground, and shade nearly grey:
 const DAY_SKY = { gain: 0.2, deep: 0.3 }, GREY_SHADE = 0.45;
