@@ -8,13 +8,14 @@ vec4 marched(vec3 rel, vec3 n, vec3 r, float noise) {              // colour and
   vec2 room = (sign(d) - p0) / (d + vec2(equal(d, vec2(0.0))) * 1e-6); float stop = min(1.0, min(room.x, room.y)); if (stop <= 0.0) return vec4(0.0);
   float w0 = 1.0 / a.w, w1 = 1.0 / e.w, steps = uReflect.y, before = 0.0, zb = a.w; vec2 half2 = 0.5 * uScale.xy;
   for (float i = 1.0; i <= steps; i++) {
-    float t = pow((i - 1.0 + noise) / steps, 1.7) * stop; vec2 q = p0 + d * t; float zr = 1.0 / mix(w0, w1, t), zs = viewZ(textureLod(tDepth, q * half2 + half2, 0.0).r);
+    float t = pow((i - 1.0 + noise) / steps, 1.7) * stop; vec2 q = p0 + d * t; float zr = 1.0 / mix(w0, w1, t), ds = textureLod(tDepth, q * half2 + half2, 0.0).r, zs = viewZ(ds);
     if (zr > zs * 1.0005 + 0.01) {
-      if (zr - zs < abs(zr - zb) * 1.6 + 0.12 + 0.012 * zs) {      // the ray went into the surface, not behind something thin
+      vec3 way = relPos(q * 0.5 + 0.5, ds) - rel;                  // a ray that rises cannot meet the level water it came from: far away one pixel holds many metres of it, and half of the rays ended there
+      if (zr - zs < abs(zr - zb) * 1.6 + 0.12 + 0.012 * zs && (r.y <= 0.0 || way.y > 0.3 * r.y * length(way))) {      // the ray went into the surface, not behind something thin
         float lo = before, hi = t; for (int k = 0; k < 5; k++) { float m = (lo + hi) * 0.5; float z = viewZ(textureLod(tDepth, (p0 + d * m) * half2 + half2, 0.0).r); if (1.0 / mix(w0, w1, m) > z) hi = m; else lo = m; }
         q = p0 + d * hi; float dep = textureLod(tDepth, q * half2 + half2, 0.0).r; if (dep == SKY_DEPTH) return vec4(0.0);
         vec4 last = uVPPrev * vec4(relPos(q * 0.5 + 0.5, dep), 1.0); vec2 uv = last.xy / last.w * 0.5 + 0.5, rim = min(uv, 1.0 - uv);
-        return vec4(min(textureLod(tLast, uv, 0.0).rgb, vec3(24.0)), smoothstep(0.0, 0.06, min(rim.x, rim.y)));
+        return vec4(min(kept(textureLod(tLast, uv, 0.0).rgb), vec3(24.0)), smoothstep(0.0, 0.06, min(rim.x, rim.y)));
       }
     }
     before = t; zb = zr;

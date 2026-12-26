@@ -1,16 +1,32 @@
 // Compresses textures on the graphics chip: BC7 for colours (one quarter of the memory), BC5 for two independent values (one half).
 // A fragment shader writes one block of 4 x 4 texels as four whole numbers; the driver then copies them into the compressed texture.
+// 'bc7' is for textures that the shaders read as light (the source is an sRGB texture), 'bc7raw' for four plain numbers, for example shares of materials.
+// 'bc5' packs the first two channels, 'bc5ba' the last two.  'bc7shore' is for the pictures of the far ground (world/far.js), where a fourth channel of 0 means water and 1 of 255 a meadow: a difference that packing would lose.  Everything but water is
+// lifted by SHORE; the shader takes it back with UNSHORE.
 import { FULLSCREEN_VS } from './gl.js';
 
+const SHORE = 0.25;
+export const UNSHORE = `float unshore(float a) { return a < 0.02 ? 0.0 : max((a - ${SHORE}) / ${1 - SHORE}, 1.0 / 255.0); }\n`;
 const HEAD = `
 uniform highp sampler2D tSrc; uniform int uLevel; layout(location = 0) out highp uvec4 block;
-vec4 texel(ivec2 p) { return texelFetch(tSrc, min(p, textureSize(tSrc, uLevel) - 1), uLevel); }
+vec4 texel(ivec2 p) {
+  vec4 c = texelFetch(tSrc, min(p, textureSize(tSrc, uLevel) - 1), uLevel);
+#ifdef SHORE
+  if (c.a > 0.002) c.a = SHORE + (1.0 - SHORE) * c.a;
+#endif
+  return c;
+}
 `;
 
 // Mode 6 of BC7: one line through the colours of the block with 16 steps, 7 bits and a shared lowest bit for each end.
 export const BC7_FS = `${HEAD}
+#ifdef RAW
+vec4 srgb(vec4 c) { return c; }
+const vec4 WEIGHT = vec4(1.0);
+#else
 vec4 srgb(vec4 c) { return vec4(mix(12.92 * c.rgb, 1.055 * pow(max(c.rgb, 0.0031), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c.rgb)), c.a); }
 const vec4 WEIGHT = vec4(1.0, 1.0, 1.0, 0.5);                      // errors of the fourth channel are seen less
+#endif
 void ends(vec4 e, out uvec4 q, out uint p) {                       // nearest 7 bits and lowest bit
   vec4 v = clamp(e, 0.0, 1.0) * 255.0, a = clamp(round(v * 0.5), 0.0, 127.0), b = clamp(round((v - 1.0) * 0.5), 0.0, 127.0);
   vec4 da = (a * 2.0 - v) * WEIGHT, db = (b * 2.0 + 1.0 - v) * WEIGHT;
@@ -57,31 +73,39 @@ uvec2 channel(float v[16]) {
 }
 void main() {
   ivec2 o = ivec2(gl_FragCoord.xy) * 4; float x[16], y[16];
-  for (int i = 0; i < 16; i++) { vec2 v = texel(o + ivec2(i & 3, i >> 2)).rg; x[i] = v.x; y[i] = v.y; }
+  for (int i = 0; i < 16; i++) { vec2 v = texel(o + ivec2(i & 3, i >> 2)).CHANNELS; x[i] = v.x; y[i] = v.y; }
   block = uvec4(channel(x), channel(y));
 }`;
 
 export class Compressor {
   static possible(gpu) { return !!(gpu.ext.bptc && gpu.ext.rgtc); }
+  static wanted(g) { return Compressor.possible(g.gpu) && !g.gpu.software || !!g.options.compress; }          // the software renderer reads plain textures faster
   // side: largest width of the textures to compress.  The programs are ready after gpu.allReady().
   constructor(gpu, side) {
     const gl = gpu.gl; this.gpu = gpu;
-    this.formats = { bc7: gpu.ext.bptc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT, bc5: gpu.ext.rgtc.COMPRESSED_RED_GREEN_RGTC2_EXT };
-    const program = (name, fs) => gpu.programs.get(name) ?? gpu.program(name, FULLSCREEN_VS, fs); this.prog = { bc7: program('bc7', BC7_FS), bc5: program('bc5', BC5_FS) };   // shared by all compressors
+    this.formats = { bc7: gpu.ext.bptc.COMPRESSED_SRGB_ALPHA_BPTC_UNORM_EXT, bc7raw: gpu.ext.bptc.COMPRESSED_RGBA_BPTC_UNORM_EXT, bc5: gpu.ext.rgtc.COMPRESSED_RED_GREEN_RGTC2_EXT }; this.formats.bc7shore = this.formats.bc7raw; this.formats.bc5ba = this.formats.bc5;
+    const program = (name, fs, o) => gpu.programs.get(name) ?? gpu.program(name, FULLSCREEN_VS, fs, o);    // shared by all compressors
+    this.prog = { bc7: program('bc7', BC7_FS), bc7raw: program('bc7raw', BC7_FS, { defines: { RAW: 1 } }), bc7shore: program('bc7shore', BC7_FS, { defines: { RAW: 1, SHORE } }), bc5: program('bc5', BC5_FS, { defines: { CHANNELS: 'rg' } }), bc5ba: program('bc5ba', BC5_FS, { defines: { CHANNELS: 'ba' } }) };
     const b = Math.ceil(side / 4); this.tex = gpu.texture({ format: gl.RGBA32UI, w: b, h: b, filter: gl.NEAREST }); this.fb = gpu.target([this.tex]);
     this.buffer = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.buffer); gl.bufferData(gl.PIXEL_PACK_BUFFER, b * b * 16, gl.STREAM_COPY); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
   }
-  // src: texture with all its mip levels; dst: compressed array of the same size
-  layer(kind, src, dst, layer) {
+  // src: texture with all its mip levels; dst: compressed array of the same size, or smaller by `skip` levels, or one compressed picture (layer undefined), whose sides may be rounded up to a multiple of 4
+  layer(kind, src, dst, layer, skip = 0) {
     const { gpu } = this, gl = gpu.gl, u = gpu.use(this.prog[kind]); gl.disable(gl.BLEND); gpu.depthTest(false, false);
     gpu.bind(0, src); gl.uniform1i(u.tSrc, 0);
     for (let l = 0; l < dst.levels; l++) {
       const w = Math.max(1, dst.w >> l), h = Math.max(1, dst.h >> l), bw = Math.ceil(w / 4), bh = Math.ceil(h / 4), bytes = bw * bh * 16;
-      gpu.bindTarget(this.fb, bw, bh); gl.uniform1i(u.uLevel, l); gpu.fullscreen();
+      gpu.bindTarget(this.fb, bw, bh); gl.uniform1i(u.uLevel, l + skip); gpu.fullscreen();
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.buffer); gl.readPixels(0, 0, bw, bh, gl.RGBA_INTEGER, gl.UNSIGNED_INT, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(dst.target, dst.t); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, this.buffer);
-      gl.compressedTexSubImage3D(dst.target, l, 0, 0, layer, w, h, 1, this.formats[kind], bytes, 0); gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.activeTexture(gl.TEXTURE0);
+      if (layer === undefined) gl.compressedTexSubImage2D(dst.target, l, 0, 0, w, h, this.formats[kind], bytes, 0); else gl.compressedTexSubImage3D(dst.target, l, 0, 0, layer, w, h, 1, this.formats[kind], bytes, 0);
+      gl.bindBuffer(gl.PIXEL_UNPACK_BUFFER, null); gl.activeTexture(gl.TEXTURE0);
     }
+  }
+  // One picture for good: takes the plain texture and gives back a compressed one.
+  static whole(gpu, kind, src, { aniso } = {}) {
+    const up = (v) => Math.ceil(v / 4) * 4, w = up(src.w), h = up(src.h), pack = new Compressor(gpu, Math.max(w, h)), gl = gpu.gl;
+    const dst = gpu.texture({ format: pack.formats[kind], bytes: 1, w, h, levels: src.levels, filter: src.levels > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR, aniso }); pack.layer(kind, src, dst); pack.free(); gpu.free(src); return dst;
   }
   free() { const { gl } = this.gpu; gl.deleteBuffer(this.buffer); gl.deleteFramebuffer(this.fb); this.gpu.free(this.tex); }
 }

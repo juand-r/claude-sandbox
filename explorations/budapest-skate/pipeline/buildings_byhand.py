@@ -40,6 +40,11 @@ FIXES = {
     "w491732442": {"eave": 6.2, "levels": 2}, "w491732443": {"eave": 6.2, "levels": 2},
     # The shaft of the radio tower ends under its platform in OSM (100 m). The platform (100 to 120 m) is drawn around it, so the shaft must fill the hole.
     "w188139144/w188139147": {"eave": 120.0},
+    # Castle Hill.  General knowledge: the Red Cross house (Disz ter 1) and the High Command (Disz ter 17) were rebuilt after 2020 as they stood about 1900; the others are old
+    # houses about whose style the map says nothing, in streets where nearly all are baroque.  Real houses of the 1960s and 1970s there have a year on the map and stay as they are.
+    "r165911": {"style": "palace", "levels": 4}, "r17222009": {"style": "palace", "levels": 3},
+    "w250072961": {"style": "baroque", "levels": 2}, "w250066961": {"style": "baroque", "levels": 3}, "w250067621": {"style": "baroque", "levels": 3}, "w323820001": {"style": "baroque", "levels": 3},
+    "w323476583": {"style": "baroque", "levels": 3}, "w250070600": {"style": "baroque", "levels": 3}, "w250066083": {"style": "baroque", "levels": 3}, "w313357010": {"style": "baroque"},
 }
 
 

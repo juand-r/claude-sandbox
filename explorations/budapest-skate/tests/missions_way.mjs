@@ -1,5 +1,5 @@
 // Finds ways for the robot of missions_play.mjs over the ground, stairs, walls and water that the game itself collides with, in cells of one metre.
-// Careful on purpose: no jumps over fences and no climbing.  What cannot be reached like this can only be reached by a player with an idea.
+// Careful on purpose: jumps only over what is lower than a gate, and no climbing.  What cannot be reached like this can only be reached by a player with an idea.
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { Chunk, CollisionWorld, SURF } from '../web/src/world/collide.js';
@@ -15,6 +15,7 @@ const BODY = 0.55, WIDE = 0.95;                                    // metres of 
 const FLOOR = 3;                                                   // metres between two levels at the same place: a bridge and the street below it
 const MOST = 60000, EACH = 500;                                    // cells that are looked at before a way is given up, and so many more for each metre to the goal
 const EAGER = 1.35;                                                // more than 1: straight at the goal, a way may then be a little longer than the shortest
+export const LOW = 1.3; const OVER = [2, 3, 4], HOP = 8;                        // metres: what he can jump over from slow skating; the cells behind it in which he may land; what such a jump costs, in metres of way
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 // The landmarks as the game collides with them (world/landmarks.js), those near the loaded regions: bridges, stairs and roofs that the packed city leaves to their models.
@@ -42,7 +43,7 @@ export class Ways {
 
   tile(x, z) {                                                     // the city is loaded piece by piece, where a way looks
     const rx = Math.floor(x / REGION), rn = Math.floor(-z / REGION), t = 4 * Math.floor((-z - rn * REGION) / TILE) + Math.floor((x - rx * REGION) / TILE), key = `${rx},${rn}/${t}`;
-    if (this.world.has(key)) return true; const r = this.g.city.regions.get(`${rx},${rn}`); if (!r) return false; this.world.add(key, this.g.solid.tile(r, t)); return true;
+    if (this.world.has(key)) return true; const r = this.g.city.regions.get(`${rx},${rn}`); if (!r) return false; this.world.add(key, this.g.solid.tile(r, t)); this.g.street?.tile(this.world, rx, rn, t); return true;
   }
 
   // Height of the ground in a cell, looked at from y, or undefined; `room` metres around it are free of walls
@@ -64,13 +65,22 @@ export class Ways {
       const a = open.pop(); if (a.shut) continue; a.shut = true; const r = far(a.i, a.j); if (r < least) { least = r; best = a; }
       if (r < reach && Math.abs(a.h - to[1]) < 6) return this.trace(a, true);
       for (const [di, dj] of SIDES) {
-        const i = a.i + di, j = a.j + dj, l = di && dj ? Math.SQRT2 : 1, h = this.stand(i, j, a.h, Math.abs(i - i0) + Math.abs(j - j0) < 3 ? 0 : room); if (h === undefined || h - a.h > UP * l || a.h - h > DOWN) continue;
-        if (di && dj && a.from && (this.stand(a.i + di, a.j, a.h, 0.01) === undefined || this.stand(a.i, a.j + dj, a.h, 0.01) === undefined)) continue;
-        const c = a.c + l + Math.max(0, h - a.h) * 4 + Math.max(0, a.h - h - 0.4) * 3, k = id(i, j, h), b = seen.get(k); if (b && b.c <= c) continue;
+        let i = a.i + di, j = a.j + dj, l = di && dj ? Math.SQRT2 : 1, more = 0, h = this.stand(i, j, a.h, Math.abs(i - i0) + Math.abs(j - j0) < 3 ? 0 : room);
+        if (h === undefined || h - a.h > UP * l) { const k = this.over(a, di, dj); if (!k) continue; i = a.i + di * k; j = a.j + dj * k; l *= k; more = HOP; h = this.stand(i, j, a.h, 0.01); }
+        if (a.h - h > DOWN) continue;
+        if (!more && di && dj && a.from && (this.stand(a.i + di, a.j, a.h, 0.01) === undefined || this.stand(a.i, a.j + dj, a.h, 0.01) === undefined)) continue;
+        const c = a.c + l + more + Math.max(0, h - a.h) * 4 + Math.max(0, a.h - h - 0.4) * 3, k = id(i, j, h), b = seen.get(k); if (b && b.c <= c) continue;
         const q = { i, j, h, c, from: a, shut: false }; if (b) b.shut = true; seen.set(k, q); open.push(c + EAGER * far(i, j), q);
       }
     }
     return this.trace(best, false);
+  }
+
+  // How many cells on he lands when he jumps over a low fence or a gate, or 0.
+  over(a, di, dj) {
+    const l = Math.hypot(di, dj), d = [di / l, 0, dj / l], o = [a.i + 0.5, a.h + LOW + 0.2, a.j + 0.5];
+    for (const k of OVER) { const h = this.stand(a.i + di * k, a.j + dj * k, a.h, 0.01); if (h !== undefined && Math.abs(h - a.h) < 1) return this.world.ray(o, d, k * l + 0.5, this.hit) ? 0 : k; }
+    return 0;
   }
 
   trace(a, done) { const way = []; let length = 0; for (let q = a; q; q = q.from) { way.push([q.i + 0.5, q.h, q.j + 0.5]); if (q.from) length += Math.hypot(q.i - q.from.i, q.j - q.from.j); } return { done, way: way.reverse(), length }; }

@@ -16,27 +16,29 @@ import { VEER, Vehicle, Way } from './transit_run.js';
 import { Fleet } from './transit_draw.js';
 import { Signs } from './transit_signs.js';
 import { StopLines, redLight } from './transit_road.js';
+import { hyp } from '../core/math.js';
 
 const REACH = { low: 800, medium: 1200, high: 1500, ultra: 1500 }, KEEP = 150, ASK = 1.0, MOVED = 60;            // metres from the camera by tier, and how much farther they are kept; seconds and metres between two questions to the worker
 const DAY = 86400, DRIFT = 2700, JUMP = 90;                        // seconds: so far the clock may run away from the hour of the game when that is sped up; so much the hour must change at once to count as turned
 const SOLID = 100, HEARD = 130, LOOK = 60;                         // metres: solid boxes, sounds, how far ahead a driver looks for the player
 const BELL = 1.7;                                                  // seconds between two rings
-const CARS = 400, SIGHT = 80, GAP = 2.2, CAR_GAP = 1.8;            // metres: so near to the camera vehicles look at lights and cars; how far ahead; free way that stays behind another vehicle and behind a car
+const CARS = 400, SIGHT = 80, GAP = 2.2, CAR_GAP = 1.8, STANDS = 0.5; // m/s, slower than this a car stands; metres: so near to the camera vehicles look at lights and cars; how far ahead; free way that stays behind another vehicle and behind a car
 const MOST_LEFT = 4.5, MOST_RIGHT = 1.5;                           // metres: so far a bus leaves its way to pass another one
 const MAKE = 10;                                                   // new vehicles in one frame
 const EVERY = 6;                                                   // frames between two looks at what drives ahead
-const STUCK = 100, RUDE = 25;                                      // seconds behind something that does not move, after which a vehicle goes on through it; for so long
+const STUCK = 100, PATIENT = 25, RUDE = 25;                                     // seconds behind something that does not move, and before a car that stands across the way, after which a vehicle goes on through it; for so long
+const RAIL = new Set(['tram', 'hev', 'cog', 'children']), POINTS = 4, SOON = 8, FIRST = 90, HIS = 130;         // who meets others on points, crossings and single tracks; metres that stay free before them; a tram that leaves its stop within so many seconds, or the terminus within so many, claims so many metres of its way
 const SHORT = 48;                                                  // metres: so far before its stop a vehicle opens its doors when another one stands there
 const ROOM = 5;                                                    // metres behind a bus that rests, so that one can drive out
 const REST = 25;                                                   // seconds: a bus that stands at least so long is passed
 const LIGHTS = new Set(['tram', 'bus', 'trolley']);
-const BEAMS = 6, BEAM = { reach: 42, cone: 27, even: 12, lumen: 24000, high: 1.2, down: 0.03 };      // headlights that light the road, computed: about 40 lux at 5 m and 14 at 12 m
+const BEAMS = 6, BEAM = { reach: 42, cone: 40, even: 12, lumen: 51500, high: 1.2, down: 0.03 };      // headlights that light the road, computed: about 35 lux at 5 m and 15 at 10 m
 const SOUND = { tram: 'tram', trolley: 'trolley', bus: 'bus', hev: 'hev', cog: 'train', children: 'train', funicular: 'funicular' };
 
 const wrap = (t) => ((t % DAY) + DAY) % DAY, apart = (a, b) => { const d = wrap(a - b); return d > DAY / 2 ? d - DAY : d; };
 
 const EACH = 1.5, TRACK = Math.ceil(SIGHT / EACH);                 // metres between the points of the way that are compared with others
-const H = [0, 0, 0], O = [0, 0, 0], GOAL = [0, 0, 0], WAY = Array.from({ length: TRACK }, () => [0, 0, 0]);
+const points = () => Array.from({ length: TRACK }, () => [0, 0, 0]), H = [0, 0, 0], O = [0, 0, 0], GOAL = [0, 0, 0], SPOT = [0, 0, 0], WAY = points(), OTHER = points(), COARSE = HIS / TRACK;
 
 // Do two vehicles stand in each other?  Their bodies as rectangles on the ground.
 const close = (a, b, r) => Math.abs(a.lead[0] - b.lead[0]) < r && Math.abs(a.lead[2] - b.lead[2]) < r;
@@ -45,9 +47,26 @@ function passing(o, n, room) {
   let most = -Infinity, least = Infinity, end = 0;
   for (const b of o.bodies) for (const e of [b.head, b.tail]) {
     let k = 0, near = Infinity; for (let i = 0; i < n - 1; i++) { const d = (e[0] - WAY[i][0]) ** 2 + (e[2] - WAY[i][2]) ** 2; if (d < near) { near = d; k = i; } }
-    const p = WAY[k], q = WAY[k + 1], ux = q[0] - p[0], uz = q[2] - p[2], left = ((e[0] - p[0]) * uz - (e[2] - p[2]) * ux) / (Math.hypot(ux, uz) || 1); most = Math.max(most, left); least = Math.min(least, left); end = Math.max(end, (k + 1) * EACH);
+    const p = WAY[k], q = WAY[k + 1], ux = q[0] - p[0], uz = q[2] - p[2], left = ((e[0] - p[0]) * uz - (e[2] - p[2]) * ux) / (hyp(ux, uz) || 1); most = Math.max(most, left); least = Math.min(least, left); end = Math.max(end, (k + 1) * EACH);
   }
   const a = Math.max(0, most + room), b = Math.min(0, least - room); return -b < MOST_RIGHT && -b < a ? { wide: b, end } : a < MOST_LEFT ? { wide: a, end } : null;
+}
+
+// Puts the points of a way from a distance on into a list; returns how many.
+function along(way, from, long, list, i = 0, step = EACH) { i = way.seek(from, i); let n = 0; for (; n < TRACK && n * step < long; n++) i = way.at(from + n * step, i, list[n]); return n; }
+
+// Two trams whose ways meet on points, on a crossing or on a single track: one waits before the place, and the other one goes first, who is on it already or nearer to it.
+// -> metres of free way for v, Infinity when it goes first or their ways do not meet.  WAY: the first n points of its way; turns: o stands at a terminus and leaves the other way.
+function meeting(v, o, n, turns) {
+  const r2 = ((v.type.width + o.type.width) / 2) ** 2, meets = (a, b) => (a[0] - b[0]) ** 2 + (a[2] - b[2]) ** 2 < r2 && Math.abs(a[1] - b[1]) < 2.4; let mine = Infinity, his = Infinity, on = false;
+  for (const b of o.bodies) for (let k = 0, m = Math.ceil(b.length / 2); k <= m; k++) { const t = k / m; for (let c = 0; c < 3; c++) SPOT[c] = b.tail[c] + (b.head[c] - b.tail[c]) * t; for (let i = 0; i < n; i++) if (meets(SPOT, WAY[i])) { on = true; if (i < mine) mine = i; break; } }
+  if (o.stop < 0 || o.remains < (o.stop ? SOON : FIRST) || turns) {
+    const leg = turns ? o.legs[1] : o.leg, m = along(leg.way, turns ? leg.x[0] : o.front, HIS, OTHER, 0, COARSE);
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) if (meets(OTHER[j], WAY[i])) { if (j < his) his = j; if (i < mine) mine = i; break; }
+  }
+  if (mine < 1 || mine === Infinity) return Infinity;              // I am on it already
+  his *= COARSE; mine *= EACH;
+  return on || his < mine || his === mine && o.chain < v.chain ? Math.max(0, mine - POINTS) : Infinity;
 }
 
 export function touch(a, b, room = 0) {                               // room: metres that a needs before and behind it
@@ -86,9 +105,9 @@ export class Transit {
     const t0 = performance.now();
     this.time(g, dt); while (this.arrived.length && this.answer(this.arrived[0])) this.arrived.shift();
     const p = g.cam.pos; this.wait -= dt;
-    if (!this.asked && (!this.answered || this.wait <= 0 || Math.hypot(p[0] - this.answered.x, p[2] - this.answered.z) > MOVED)) this.ask(p);
+    if (!this.asked && (!this.answered || this.wait <= 0 || hyp(p[0] - this.answered.x, p[2] - this.answered.z) > MOVED)) this.ask(p);
     this.move(g, dt); this.meet(g, dt); this.sound(g); this.fleet.fill(this.list, g); this.signs.fill(this.list, this, g); this.shine(g);
-    this.done = !this.turning && !!this.answered && Math.abs(apart(this.answered.clock, this.clock)) < 5 && Math.hypot(p[0] - this.answered.x, p[2] - this.answered.z) < MOVED * 2 && this.fleet.done && this.signs.done;
+    this.done = !this.turning && !!this.answered && Math.abs(apart(this.answered.clock, this.clock)) < 5 && hyp(p[0] - this.answered.x, p[2] - this.answered.z) < MOVED * 2 && this.fleet.done && this.signs.done;
     this.cost = performance.now() - t0;
   }
 
@@ -154,7 +173,7 @@ export class Transit {
   // What stands in the way: the player for every vehicle near him, red lights, and what drives ahead, for a few vehicles in each frame.
   meet(g, dt) {
     const { list } = this, p = g.mode === 'title' ? null : g.player?.pos ?? (g.explore && !g.explore.flying ? g.cam.pos : null), feet = p && !g.player ? [p[0], p[1] - 1.7, p[2]] : p, c = g.cam.pos, net = g.traffic?.net; this.turn = (this.turn + 1) % EVERY;
-    if (net && (!this.scanned || Math.hypot(c[0] - this.scanned.x, c[2] - this.scanned.z) > 100)) { const s = this.stops ??= new StopLines(net); s.around(c[0], c[2], CARS + 250); this.scanned = { x: c[0], z: c[2] }; }
+    if (net && (!this.scanned || hyp(c[0] - this.scanned.x, c[2] - this.scanned.z) > 100)) { const s = this.stops ??= new StopLines(net); s.around(c[0], c[2], CARS + 250); this.scanned = { x: c[0], z: c[2] }; }
     this.stops?.work(4);
     for (let i = 0; i < list.length; i++) {
       const v = list[i], near = v.dist < CARS; if (i % EVERY === this.turn) v.others = this.ahead(v, near ? g.traffic?.cars : null);
@@ -166,25 +185,31 @@ export class Transit {
       } else if (v.rings > 0) v.rings -= dt;
       if (this.stops?.ready && near && v.stop < 0 && LIGHTS.has(v.type.mode)) red = redLight(v, this.stops, g.traffic.clock, SIGHT) - 0.4;
       // nobody waits for ever behind something that has broken down
-      if (v.waits > STUCK) { v.rude = RUDE; v.waits = 0; } if (v.rude > 0) v.rude -= dt;
+      if (v.waits > (v.across ? PATIENT : STUCK)) { v.rude = v.across ? RUDE / 3 : RUDE; v.waits = 0; } if (v.rude > 0) v.rude -= dt;
       const others = v.rude > 0 ? Infinity : v.others ?? Infinity; v.free = Math.min(him, red, others); v.person = him <= v.free;
       if (others < 1.5 && v.speed < 0.3 && v.waits > 0.8 && v.before?.stop >= 0 && v.toStop < SHORT) v.standShort(this.clock);
     }
   }
 
-  // Free way behind another vehicle, or a car, that goes the same way.  Who crosses the way has to wait himself.
+  // Free way behind another vehicle, or a car, that goes the same way.  Who crosses the way has to wait himself; but a car that stands across it is not driven through.
   ahead(v, cars) {
-    let free = Infinity, n = -1; v.before = null; if (v.stop >= 0) return free;
-    const f = v.lead, h = v.heading(H), look = Math.min(SIGHT, (v.pass ? 40 : 14) + v.speed * v.speed / 2.4), far = (x, z, more) => Math.abs(x - f[0]) > look + more || Math.abs(z - f[2]) > look + more;
+    let free = Infinity, n = -1; v.before = null; v.across = 0; if (v.stop >= 0) return free;
+    const f = v.lead, h = v.heading(H), rail = RAIL.has(v.type.mode), look = Math.min(SIGHT, (v.pass ? 40 : 14) + v.speed * v.speed / 2.4), far = (x, z, more) => Math.abs(x - f[0]) > look + more || Math.abs(z - f[2]) > look + more;
     // is a round thing on my way?  The way itself is worked out only when somebody is there
+    const fill = (had) => (had < 0 ? along(v.leg.way, v.front, rail ? SIGHT : look, WAY, v.bodies[0].i) : had);
     const test = (x, y, z, r, gap) => {
-      if (n < 0) { const { way } = v.leg; let i = way.seek(v.front, v.bodies[0].i); for (n = 0; n < TRACK && n * EACH < look; n++) i = way.at(v.front + n * EACH, i, WAY[n]); }
-      for (let k = 0; k < n && k * EACH - gap < free; k++) { const p = WAY[k], dx = x - p[0], dz = z - p[2]; if (dx * dx + dz * dz < r * r && Math.abs(y - p[1]) < 2.4) { free = Math.max(0, k * EACH - gap); return true; } }
+      n = fill(n);
+      for (let k = 0; k < n && k * EACH < look && k * EACH - gap < free; k++) { const p = WAY[k], dx = x - p[0], dz = z - p[2]; if (dx * dx + dz * dz < r * r && Math.abs(y - p[1]) < 2.4) { free = Math.max(0, k * EACH - gap); return true; } }
       return false;
     };
     if (v.pass && v.front - v.type.length > v.pass.to + VEER) v.pass = null; const road = v.type.mode === 'bus' || v.type.mode === 'trolley', to = v.toStop; let S = null; if (to < SHORT * 2) { v.leg.way.at(v.front + to, v.bodies[0].i, GOAL); S = GOAL; }
     for (const o of this.list) {
-      if (o === v || !o.leg) continue; const e = o.lead, long = o.type.length; if (far(e[0], e[2], long)) continue; const [ux, , uz] = o.heading(O); if (ux * h[0] + uz * h[2] < 0.4 || (e[0] - f[0]) * h[0] + (e[2] - f[2]) * h[2] <= 0) continue;
+      if (o === v || !o.leg) continue; const e = o.lead, long = o.type.length, both = rail && RAIL.has(o.type.mode); if (far(e[0], e[2], both ? SIGHT + long - look : long)) continue; const [ux, , uz] = o.heading(O);
+      if (both) {
+        const turns = o.turnsRound(); if (turns || ux * h[0] + uz * h[2] < 0.4) { n = fill(n); const d = meeting(v, o, n, turns); if (d < free) { free = d; v.before = null; } if (turns && d < Infinity) continue; }
+        if (far(e[0], e[2], long)) continue;
+      }
+      if (ux * h[0] + uz * h[2] < 0.4 || (e[0] - f[0]) * h[0] + (e[2] - f[2]) * h[2] <= 0) continue;
       if (S && o.stop >= 0) {                                      // at the stop where I want to stop as well: I stand behind it, even if my way there runs beside it at first
         const x = S[0] - e[0], z = S[2] - e[2], on = x * ux + z * uz; if (on > -4 && on < SHORT && Math.abs(x * uz - z * ux) < 3 && Math.abs(S[1] - e[1]) < 2.4) { const d = Math.max(0, to - Math.max(on, 0) - long - (o.remains >= REST ? ROOM : GAP)); if (d < free) { free = d; v.before = o; } continue; }
       }
@@ -199,7 +224,10 @@ export class Transit {
       if (past) { free = had; v.before = before; }
     }
     if (cars) for (const c of cars) {
-      if (far(c.x, c.z, 3) || c.ux * h[0] + c.uz * h[2] < 0.4 || (c.x - f[0]) * h[0] + (c.z - f[2]) * h[2] < 0) continue; const l = c.K.length / 2 - 0.6, r = (v.type.width + c.K.width) / 2 - 0.1; for (let k = -1; k <= 1; k++) if (test(c.x + c.ux * l * k, c.y, c.z + c.uz * l * k, r, CAR_GAP)) v.before = null;
+      if (far(c.x, c.z, 3) || (c.x - f[0]) * h[0] + (c.z - f[2]) * h[2] < 0) continue; const cos = c.ux * h[0] + c.uz * h[2], across = cos < 0.4; if (across && c.v > STANDS) continue;
+      const l = c.K.length / 2 - 0.6, r = cos < -0.7 ? 1.2 : (v.type.width + c.K.width) / 2 - 0.1, had = free;                 // one who comes towards me in a narrow street and lets me pass is not in the way
+      for (let k = -1; k <= 1; k++) if (test(c.x + c.ux * l * k, c.y, c.z + c.uz * l * k, r, CAR_GAP)) v.before = null;
+      if (across && free < had && free + CAR_GAP < v.speed * v.speed / 6) free = had; if (free < had) v.across = across ? c.id : 0;        // too late to brake: he has just stopped there and will hardly be in the way for long
     }
     return free;
   }
@@ -222,7 +250,7 @@ export class Transit {
     const p = g.player?.pos ?? g.cam.pos;
     for (let k = 0; k < v.bodies.length; k++) {
       const b = v.bodies[k], x = (b.head[0] + b.tail[0]) / 2, z = (b.head[2] + b.tail[2]) / 2;
-      if (b.hidden || Math.hypot(x - p[0], z - p[2]) > SOLID) { this.unsolid(b); continue; }
+      if (b.hidden || hyp(x - p[0], z - p[2]) > SOLID) { this.unsolid(b); continue; }
       const h = b.look.roof / 2, q = b.quat, cx = x + 2 * (q[0] * q[1] - q[2] * q[3]) * h, cy = (b.head[1] + b.tail[1]) / 2 + (1 - 2 * (q[0] * q[0] + q[2] * q[2])) * h, cz = z + 2 * (q[1] * q[2] + q[0] * q[3]) * h, m = b.box ?? this.box(v, k, [cx, cy, cz]);
       const was = b.wasBox ??= { center: [0, 0, 0], quat: [0, 0, 0, 1] }; m.was = v.leapt ? null : was;       // a tram that has turned round: its boxes change places, and nobody on a roof is taken to the other end
       for (let c = 0; c < 3; c++) { was.center[c] = m.center[c]; m.velocity[c] = b.dir[c] * v.speed * (v.backwards ? -1 : 1); } for (let c = 0; c < 4; c++) { was.quat[c] = m.quat[c]; m.quat[c] = q[c]; }

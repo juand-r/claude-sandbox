@@ -16,6 +16,9 @@ import facade_table
 import packlib as P
 
 
+GROUND_STEP = 2.0            # metres along a wall between the places at which the ground is looked up; with three places in all the foot of 40 walls hung in the air
+
+
 def replaced():
     """OSM ids that a finished landmark model stands for (the `replaces` of kit.export)."""
     out = set()
@@ -78,7 +81,7 @@ def main():
                 top = gref[k] + z1
                 bottom = gref[k] + z0
                 if z0 < 0.5:                                       # walls that stand on the ground reach below it
-                    t = np.linspace(0, 1, 3)
+                    t = np.linspace(0, 1, 3 + int(np.hypot(e1 - e0, n1 - n0) / GROUND_STEP))
                     bottom = min(bottom, terrain.height(e0 + (e1 - e0) * t, n0 + (n1 - n0) * t).min()) - 0.4
                 wl.append([P.qx(e0, r[0]), P.qz(n0, r[1]), P.qx(e1, r[0]), P.qz(n1, r[1]), round(bottom * 100), round(top * 100), k, int(kind), 0])
                 wt.append(tile[k])

@@ -1,6 +1,7 @@
 // Keeps real facade geometry around the camera: blocks of 32 m, level 0 close by, level 1 further away.  The meshes are made by the region workers.
 import { boxVisible } from '../../core/math.js';
 import { BLOCK, BLOCKS, REGION, setSamplers } from './layout.js';
+import { reliefDefines } from './pieces.js';
 import { NEAR_STRIDE } from './near_mesh.js';
 import { NEAR_ATTRIBS, NEAR_DEPTH_FS, NEAR_LAYOUT, nearFs, nearVs } from './glsl.js';
 
@@ -13,7 +14,7 @@ export class Near {
   init(gpu, layers) {
     const gl = gpu.gl;
     const vs = nearVs(this.city.index);
-    this.prog = { full: gpu.program('nearFacades', vs, nearFs(this.city.index, this.city.g.materials), { attribs: NEAR_ATTRIBS }), depth: gpu.program('nearFacadesDepth', vs, NEAR_DEPTH_FS, { attribs: NEAR_ATTRIBS, defines: { DEPTH_ONLY: 1 } }) };
+    this.prog = { full: gpu.program('nearFacades', vs, nearFs(this.city.index, this.city.g.materials), { attribs: NEAR_ATTRIBS, defines: reliefDefines(this.city.g) }), depth: gpu.program('nearFacadesDepth', vs, NEAR_DEPTH_FS, { attribs: NEAR_ATTRIBS, defines: { DEPTH_ONLY: 1 } }) };
     this.flags = gpu.texture({ format: gl.R8UI, w: BLOCKS * BLOCKS, h: layers, filter: gl.NEAREST });      // 1: this block has level 0 now, so its walls get real holes
   }
 
@@ -27,8 +28,9 @@ export class Near {
     const pos = g.cam.pos, far = g.renderer.q.near, close = REACH[g.renderer.tier], want = [];
     for (const [key, r] of this.city.regions) {
       if (r.state !== 'ready' || !r.blocks?.length || this.city.distance(r.x, pos) > far * KEEP) continue;
-      for (const b of r.blocks) {
-        const d = this.distance(r, b, pos), k = key + ':' + b[0], have = this.blocks.get(k);
+      const names = r.blockNames ??= r.blocks.map((b) => key + ':' + b[0]);                  // made once: some hundred new texts in each frame were most of the garbage of this part
+      for (let i = 0; i < names.length; i++) {
+        const b = r.blocks[i], d = this.distance(r, b, pos), k = names[i], have = this.blocks.get(k);
         if (d > far * KEEP) { if (have) this.drop(k); continue; }
         const level = d < close || (have?.level === 0 && d < close * KEEP) ? 0 : 1;
         if (d < far && (!have || (have.level !== level && have.asked !== level))) want.push([d + (have ? 20 : 0), k, r, b, level]);

@@ -12,6 +12,8 @@ const CELL = 4;
 
 export const SURF = { ground: 0, wall: 256, roof: 512, landmark: 768, prop: 1024 };   // surf = kind + ground class or material
 
+const PART = 4096;                                                 // triangles looked at before the next pause, when a chunk is made in slices
+
 export class Chunk {
   // tri: Float32Array, 9 numbers per triangle; surf: Uint16Array, one per triangle
   constructor(tri, surf, twoSided = false) { const run = this.build(tri, surf, twoSided); while (!run.next().done); }
@@ -21,7 +23,7 @@ export class Chunk {
 
   * build(tri, surf, twoSided) {
     const n = tri.length / 9; let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9;
-    for (let i = 0; i < tri.length; i += 3) { x0 = Math.min(x0, tri[i]); x1 = Math.max(x1, tri[i]); y0 = Math.min(y0, tri[i + 1]); y1 = Math.max(y1, tri[i + 1]); z0 = Math.min(z0, tri[i + 2]); z1 = Math.max(z1, tri[i + 2]); }
+    for (let i = 0; i < tri.length; i += 3) { if (i && i % (PART * 9) === 0) yield; x0 = Math.min(x0, tri[i]); x1 = Math.max(x1, tri[i]); y0 = Math.min(y0, tri[i + 1]); y1 = Math.max(y1, tri[i + 1]); z0 = Math.min(z0, tri[i + 2]); z1 = Math.max(z1, tri[i + 2]); }
     this.tri = tri; this.surf = surf; this.n = n; this.twoSided = twoSided;
     this.x0 = x0; this.z0 = z0; this.x1 = x1; this.z1 = z1; this.y0 = y0; this.y1 = y1;
     const nx = this.nx = Math.max(1, Math.ceil((x1 - x0) / CELL)), nz = this.nz = Math.max(1, Math.ceil((z1 - z0) / CELL)), count = new Uint32Array(nx * nz + 1);

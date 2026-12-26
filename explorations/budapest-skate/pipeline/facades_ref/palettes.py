@@ -30,7 +30,7 @@ IRON = [["#26282a", .50], ["#2d3b33", .20], ["#5a5d5f", .18], ["#6b4634", .12]]
 SIGN = [["#f0eee8", .20], ["#23262a", .22], ["#a62a2a", .16], ["#234f86", .11], ["#d9a21b", .09], ["#2f6b45", .09], ["#7a2f2a", .07], ["#c9c5bb", .06]]
 SHUTTER = [["#e6e4de", .55], ["#c9bfa8", .20], ["#8c8f91", .15], ["#6d4b34", .10]]
 CERAMIC = [["#4f7a5c", .30], ["#c08a3a", .25], ["#7a3a34", .20], ["#2f5b86", .15], ["#d8cfb8", .10]]
-FRAME = dict(white="#dedcd6", cream="#d9cfb8", brown="#5b4032", oxblood="#5a2f2a", oak="#8a6238", green="#33493c", grey="#6b6d6e", anthracite="#33373a", red="#8c3038", blue="#3f5a75", alu="#9ea2a4")
+FRAME = dict(white="#dedcd6", cream="#d9cfb8", brown="#5b4032", oxblood="#5a2f2a", oak="#6e4c2e", green="#33493c", grey="#6b6d6e", anthracite="#33373a", red="#8c3038", blue="#3f5a75", alu="#9ea2a4")
 
 
 def calibrated(hexa):

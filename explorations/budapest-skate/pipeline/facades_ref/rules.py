@@ -95,7 +95,7 @@ STYLE["baroque"] = dict(
     balcony=dict(houses=dict(main=.12, side=.05, outer=0), axes=dict(mean=.15, sd=.05), floors={"1": 1}, place={"middle axis": 1}, pieces=[["bal_iron", 1]]),
     ground_floor=dict(shops=dict(main=.30, side=.08, outer=.05), shop_pieces=[["shop_wood", .5], ["shop_rect", .3], ["shop_arch", .2]], window_pieces=[["bar_ground", 1]], gate_pieces=[["gate_baroque", 1]], gate_place={"middle": .55, "end": .45}),
     yard=dict(gallery=.15, pieces=[["yard_window", 1]]), dirt=e(.15, .12),
-    colours=dict(wall=dict(W=19, C=15, Y=14, R=10, P=8, G=6, N=5, O=5, U=2), trim={"white": .55, "stone grey": .30, "as the wall": .15}, frame=dict(brown=.45, white=.30, green=.20, grey=.05), base={"as the wall": .6, "darker, stone grey": .4}),
+    colours=dict(wall=dict(W=19, C=15, Y=14, R=10, P=8, G=6, N=5, O=5, U=2), trim={"white": .35, "stone grey": .50, "as the wall": .15}, frame=dict(brown=.45, white=.30, green=.20, grey=.05), base={"as the wall": .6, "darker, stone grey": .4}),
     types=[
         t("stone frames", (55, 62, 80), [1700, 1850], "Castle: Fortuna, Országház, Úri utca; Víziváros; old Óbuda", "plaster_smooth", ((0, .5), (1, .5)), ((FIRST, .7), (0, .3)), main="bar_stone", upper="bar_stone", top="bar_stone"),
         t("crowned windows", (22, 18, 5), [1720, 1800], "Castle, Batthyány tér", "plaster_smooth", ((1, .6), (0, .4)), ((FIRST, 1),), main="bar_crown", upper="bar_crown", top="bar_crown"),

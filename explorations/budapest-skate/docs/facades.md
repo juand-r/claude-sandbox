@@ -387,8 +387,19 @@ They are duller than one remembers. This is right: a memory of a "yellow" house 
 - Trim (frames, hoods, cornice): lighter than the wall on 55 % of eclectic houses, the same colour on 30 %, stone grey on 15 %.
 - Window frames of eclectic houses: white 54 %, brown 24 %, oxblood 8 %, natural oak 6 %, green 4 %, grey 4 %.
 - Soot: it stays under cornices, hoods and sills and on every ledge. Rain washes the free wall between the windows. So a dirty house is light in the middle of the wall and black under everything that stands out.
-- Missing render: one eclectic house of six shows bare brick, mostly at the foot, under balconies and beside broken gutters.
+- Missing render: one eclectic house of six shows bare brick, mostly at the foot, under balconies and beside broken gutters. In the middle of the wall it is rare: 3 of the 35 eclectic houses in `photos.json`, one of them badly. The shader gives large patches to 12 % of the neglected houses (chosen by eye) and none to concrete slabs and new houses.
+- Joints of cut stone: 11 of those 35 houses, most of them on Andrássy út and the boulevards, have them above the ground floor too. The rule (`JOINTED`) gives 26 % on main streets and 14 % in side streets; the second number is a guess.
 - Housing estates: 55 % bare washed concrete, 45 % painted, white and cream first, then yellow, salmon, light green and light blue, with one stronger accent on stairs or loggias.
+
+### Houses that somebody has looked at
+
+`pipeline/facades_ref/seen_colours.txt` holds the style and the colour class of about 780 real houses, read by eye from photographs: one line for each, `osm id|style letter and colour letter|address`. `facade_rules.py` takes both from there
+(`seen_houses`). Paint of such a house keeps 60 to 85 % of the colour of its swatch (`SEEN_FADED`; 75 to 100 % on the baroque houses of the Castle, which are painted afresh); the paint of all others fades to 35 to 95 % (`FADED`), except one house in ten that was painted lately. Before this list the rules had the right style for 72 % of these houses.
+
+Two corrections of the swatches (`warm`): yellow walls lose the green cast and grey walls the violet one that the light of the sky gives them on photographs; a grey paint has at least b* = 2 (`LEAST_YELLOW`).
+On the show streets (`LOOKED_AFTER`: Andrássy út, Váci utca, the squares around Parliament and Basilica, the Castle) dirt ends at 0.5, so no plaster has fallen there. That is general knowledge, not a count.
+
+The mean chroma of 39 walls measured by hand in photographs is 12.0 (median 7.7); the same houses had 7.2 in the game before. Yellow and brown paints keep a little red (`WARM`), because the pictures were taken in the light of the sky and turned them into khaki.
 
 Bias to know: people photograph beautiful houses. The Castle has many red, green and blue houses in our count because many of them are photographed. Outside the Castle use the eclectic list.
 

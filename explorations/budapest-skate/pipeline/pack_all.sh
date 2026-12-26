@@ -16,7 +16,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 PYTHON=${PYTHON:-/home/user/budapest-raw/venv/bin/python}
 BUILD=${BUDAPEST_BUILD:-/home/user/budapest-build}
-LOGS=$BUILD/pack/log
+LOGS=$BUILD/pack_all_log                                         # not inside pack/: pack.py takes every folder there for a part of the city
 FROM=${1:-1}
 MANY=${2:-3}
 mkdir -p "$LOGS"
@@ -36,32 +36,34 @@ shared() {                                                          # a step who
   for ((k = 0; k < MANY; k++)); do wait "${running[$k]}" || fault "$1 $k/$MANY" "$LOGS/$n.$k.log"; done
 }
 
-one decks.py                    #  1  heights of the bridges
-one pillars.py                  #  2
-one buildings_walls.py          #  3
-shared pack_ground.py           #  4
-shared pack_marks.py            #  5
-shared pack_buildings.py        #  6
-shared pack_sky.py              #  7  how much sky every place sees
-shared pack_attic.py            #  8
-one pack_transit.py times       #  9
-one pack_library.py             # 10
-shared pack_wires.py            # 11
-shared pack_props.py            # 12
-shared pack_lines.py            # 13
-one pack_names.py words         # 14
-shared pack_names.py            # 15
-one pack_trees.py               # 16
-shared pack_walks.py            # 17
-one pack.py all                 # 18
-one pack_far.py                 # 19
-one pack_lamps.py               # 20
-shared pack_albedo.py           # 21
-one pack_albedo.py base         # 22
-one pack_landmarks.py           # 23
-one pack_transit.py library     # 24
-one pack_traffic.py             # 25
-one pack_streets.py             # 26
-one pack_map.py                 # 27
-one pack_game.py                # 28
+one terrain_level.py "$MANY"    #  1  pits and humps out of the streets; everything after it asks for heights
+one decks.py                    #  2  heights of the bridges
+one pillars.py                  #  3
+one buildings.py from assemble  #  4
+one facade_table.py             #  5
+shared pack_ground.py           #  6
+shared pack_buildings.py        #  7
+shared pack_sky.py              #  8  how much sky every place sees
+shared pack_attic.py            #  9
+one pack_transit.py times       # 10
+one pack_library.py             # 11
+one pack_traffic.py             # 12  the lanes; pack_props.py keeps parked cars off them, pack_marks.py the lines of parking places
+shared pack_marks.py            # 13
+shared pack_wires.py            # 14
+shared pack_props.py            # 15
+shared pack_lines.py            # 16
+one pack_names.py words         # 17
+shared pack_names.py            # 18
+one pack_trees.py               # 19
+shared pack_walks.py            # 20
+one pack.py all                 # 21
+one pack_far.py                 # 22
+one pack_lamps.py               # 23
+shared pack_albedo.py           # 24
+one pack_albedo.py base         # 25
+one pack_landmarks.py           # 26
+one pack_transit.py library     # 27
+one pack_streets.py             # 28
+one pack_map.py                 # 29
+one pack_game.py                # 30
 echo "$(date -u +%H:%M:%S) all done"

@@ -51,6 +51,9 @@ float water(float d, float soft, float low) { return saturate(d / soft) * mix(0.
 // The upper half of all directions on a square: (0, 0) .. (1, 1), the horizon is its rim.
 export const HEMI = `
 vec3 hemiDir(vec2 uv) { vec2 e = uv * 2.0 - 1.0, p = vec2(e.x + e.y, e.x - e.y) * 0.5; return normalize(vec3(p.x, max(1.0 - abs(p.x) - abs(p.y), 0.0), p.y)); }
+// The map holds shares of three lights (sun up to 3, sky, ground) and what passes through, in 8 bits: the square root of the shares, with noise below one step, so that no steps show.
+vec4 packCloud(vec4 c, float noise) { return vec4(sqrt(saturate(c.rgb / vec3(3.0, 1.0, 1.0))) + (noise - 0.5) / 255.0, c.a); }
+vec4 openCloud(vec4 c) { return vec4(c.rgb * c.rgb * vec3(3.0, 1.0, 1.0), c.a); }
 vec2 hemiUv(vec3 d) { vec2 p = d.xz / (abs(d.x) + abs(d.y) + abs(d.z)); return vec2(p.x + p.y, p.x - p.y) * 0.5 + 0.5; }
 `;
 const RADIUS = 6371000;
@@ -93,7 +96,7 @@ void main() {
     t += fine;
   }
   L /= max(1.0 - T, 1e-4); T = saturate((T - 0.012) / 0.988);
-  o = vec4(L * (1.0 - T), T);
+  o = packCloud(vec4(L * (1.0 - T), T), ign(gl_FragCoord.xy + 17.0));
 }`;
 
 // ---- shadows of the clouds, on the plane at CLOUD_PLANE, seen along the light ----
@@ -117,7 +120,7 @@ void main() {
   vec4 s = vec4(0.0); vec2 c = floor(gl_FragCoord.xy);
   for (int j = 0; j < 6; j++) for (int i = 0; i < 6; i++) {
     float y = sqrt((c.y + (float(j) + 0.5) / 6.0) / ${BANDS}.0), a = (c.x + (float(i) + 0.5) / 6.0) / ${SECTORS}.0 * 2.0 * PI, r = sqrt(1.0 - y * y);
-    s += textureLod(tMap, hemiUv(vec3(cos(a) * r, y, sin(a) * r)), 0.0);
+    s += openCloud(textureLod(tMap, hemiUv(vec3(cos(a) * r, y, sin(a) * r)), 0.0));
   }
   s /= 36.0; o = vec4(sqrt(s.r * 0.5), s.gba);
 }`;
@@ -134,9 +137,9 @@ vec2 cloudUv(vec3 d, vec4 shift) {                                 // shift: way
 vec2 curl(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash22(i), hash22(i + vec2(1, 0)), f.x), mix(hash22(i + vec2(0, 1)), hash22(i + vec2(1, 1)), f.x), f.y) - 0.5; }
 // Detail finer than the map: its texels are pushed about a little, and edges are bitten into, so that they look torn instead of blurred.
 vec4 cloudTexel(sampler2D t, vec2 uv, bool crisp) {
-  if (!crisp) return textureLod(t, uv, 0.0);
+  if (!crisp) return openCloud(textureLod(t, uv, 0.0));
   float s = float(textureSize(t, 0).x); vec2 p = uv * s, w = curl(p * 0.27) * 1.5 + curl(p * 0.71 + 7.7) * 0.55;
-  vec4 m = textureLod(t, uv + w / s, 0.0); float a = 1.0 - m.a, n = length(curl(p * 0.61 + 3.1)) + 0.5 * length(curl(p * 1.37 + 5.9));
+  vec4 m = openCloud(textureLod(t, uv + w / s, 0.0)); float a = 1.0 - m.a, n = length(curl(p * 0.61 + 3.1)) + 0.5 * length(curl(p * 1.37 + 5.9));
   float k = 1.0 - m.a * saturate((n - 0.42) * 2.2); return vec4(m.rgb * k, 1.0 - a * k);
 }
 vec4 cloudsAt(vec3 d, bool crisp) {                                // colour (premultiplied) and what passes through; crisp: for the picture itself, not for reflections
@@ -203,7 +206,7 @@ export class Clouds {
     if (!this.keys || !r.H) return;                                // too early: init() comes back to it
     const { gpu } = g, gl = gpu.gl, size = clamp(Math.round(1024 * Math.sqrt(r.q.clouds) * Math.min(1, r.H / 1080) / 128), 4, 16) * 128; if (size === this.size) return;
     this.size = size;
-    for (const k of this.keys) { if (k.tex) { gpu.free(k.tex); gl.deleteFramebuffer(k.fb); } k.tex = gpu.texture({ format: gl.RGBA16F, w: size, h: size }); k.fb = gpu.target([k.tex]); }
+    for (const k of this.keys) { if (k.tex) { gpu.free(k.tex); gl.deleteFramebuffer(k.fb); } k.tex = gpu.texture({ format: gl.RGBA8, w: size, h: size }); k.fb = gpu.target([k.tex]); }
     r.reset = true;
   }
 

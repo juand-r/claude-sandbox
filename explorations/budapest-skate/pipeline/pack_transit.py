@@ -19,6 +19,7 @@ from scipy.ndimage import median_filter
 import common
 import container
 import packlib as P
+import transit_vehicles
 
 STEP = 8.0                                                         # metres between two altitudes
 BRIDGE, TUNNEL = 1, 2                                              # kinds of level in transit.pkl
@@ -210,6 +211,7 @@ def times():
     for k, (t, at, n) in header["arrays"].items():
         wide = np.dtype(KINDS[t]).itemsize
         out.append(np.frombuffer(d["body"], np.uint8, n * wide, at).reshape(n, wide).T.reshape(-1))
+    header = {**header, "types": [dict(transit_vehicles.TYPES[t["id"]], id=t["id"]) for t in header["types"]]}                                # the vehicles as they are now: transit.pkl may be older
     path = common.DATA / "transit.bin"
     size, _ = container.write(path, {"header": header, "unknown": unknown, "bytes": len(d["body"]), "feed": {k: str(v) for k, v in d["feed"].items()}},
                               {"body": np.concatenate(out), "z": (z.astype(np.uint16)[:, None], "steps"), "z_first": q.first.astype(np.uint32)})

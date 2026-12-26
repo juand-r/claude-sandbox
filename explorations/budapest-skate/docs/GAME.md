@@ -81,6 +81,7 @@ A task starts when Pamacs rolls into its mark, a ring of brush strokes on the gr
 within 400 m and announced when he comes within 70 m. A finished task keeps a thin mark; it starts again when somebody stops in it.
 
 - **Leaving** is no failure. More than 260 m away from everything that belongs to the step for 6 seconds, and the task closes. Its mark stays.
+- **Falling off** the way (more than 3.5 m below it for 4 seconds, not in a race): the sign of the task names the reset key, which brings Pamacs back up to the last place on the way.
 - **A failed step** begins again after 1.3 seconds, and only this step. Every try is easier: 25 % more time, a fifth fewer things to do, a
   rival that is 8 % slower, a combo that stays open 0.8 s longer. After three failed tries the clock is gone. The enemy only has to leave after two.
 - **The result** is the time from the start to the end: three buckets of paint up to the par time, two up to 1.3 times that, otherwise one. The best
@@ -186,6 +187,7 @@ The city stays open and real after that. The last run can be done again like eve
 after two seconds, when the page is hidden, and the map when Pamacs stands still.
 
 - When the browser refuses storage, or it is full, the game says so once and goes on.
+- Two tabs: the one that wrote last goes on; the other one hears it (`storage` event), stops saving and says so. Before, each overwrote the tasks of the other.
 - `pamacs.version` is 1. A saved game of another version, or one that cannot be read, is never overwritten. The game says so once and saves
   nothing until the player clears it.
 - `clear()` starts everything from the beginning and sends the message `save {what: 'cleared'}`.
@@ -223,6 +225,7 @@ key ended it.
     python game/respect.py      BUILD/game/respect.json
     python pack_game.py         checks all tasks and writes web/data/game/{districts,respect,missions}.json (160 kB)
     python pack_game.py --only v1 xi2     the same, but checks only these tasks
+    python pack_game.py --out DIR         writes there instead; needed in a git worktree, which reads the data of the main checkout and must not overwrite them
     python game/tasks.py --draw v1 --out DIR    draws a task on the map, to look at it
 
 The tasks are written in `game/tasks.py` with the small words of `game/author.py`. Places are named by map coordinates or by names in the map, and every way is a route
@@ -254,24 +257,24 @@ the rivals need the time that was planned for them; and the game goes from the f
 
 `node tests/missions_play.mjs v1 i1` lets a robot play tasks with the real skating, camera, enemy and collision data of the city and of the landmarks, still without a browser. It needs the
 packed regions of the city (`DATA_DIR=/home/user/budapest-build/web2`); `--all` plays all 40, `VERBOSE=1` prints every second.
-The robot rides like a careful beginner in the simple mode. It finds its ways with `tests/missions_way.mjs`: a search over the real ground in cells of one metre, which knows walls, water, steps and bridges.
+The robot rides like a careful beginner in the simple mode. It finds its ways with `tests/missions_way.mjs`: a search over the real ground in cells of one metre, which knows walls, water, steps and bridges,
+and since 26 December also lamps, benches, parked cars, fences and trees (`tests/street_world.mjs`).
+
+`node tests/play_page.mjs tests/play_ride.mjs /tmp/ride --size 480x270 --tier low --fps 30` skates through the real page for four minutes with everything in it: streets, traffic, people, trams and the enemy who comes
+on his own. Any error ends it, and after each minute it prints the memory. Run it after every change that concerns more than one part.
 
 `node tests/missions_play.mjs --reach --all` does not play. It asks for every place of every task whether there is a way over the real ground from the place before, how long it is, and whether the ground lies more than
 1.5 m beside the height in the data, and it names places that lie in water. This is the check to run after each packing of the city.
 
-On the city of 23 December, 04:44, with the landmarks, all places of all 40 tasks are reached. One note is left: the third hoop of ix1 hangs 2 m too high over the slope of the quay.
+On the city of 26 December, with the landmarks and everything that stands in the streets, all places of all 40 tasks are reached. The robot jumps over gates and fences up to 1.3 m. `--reach` also names marks that
+lie in a bench, a bus stop or a parked car: two small ones are left (ii2 first hoop, ix2 third hoop).
 
-Seconds of the robot / par time. The seconds of tasks that failed first include the lost tries. The robot tries no short cuts and rides slowly round corners, so a player who knows his way is faster:
+Seconds of the robot / par time on that city, all 40 won. The seconds of tasks that failed first include the lost tries. The robot tries no short cuts and rides slowly round corners, so a player who knows his way is
+faster; it makes its combos at once, so in tasks of tricks (vi1, iii2, x2) a beginner is slower:
 
-| City | Task and seconds / par |
-|---|---|
-| packed 04:44 | v2 114/131, vi1 19/53, iii1 100/62, iii3 41/87, vii1 119/114, ix3 168/85, x2 46/58, xi1 88/56, xi2 176/117, xi3 76/78, xii3 137/60, xiii1 138/144, xiii3 52/87, xiv1 84/59, xiv2 154/70, last 110/81, xii2 327/229, xiv3 71/95, x3 34/87 |
-| packed 03:25 | v1 12/60, v3 123/125, i1 134/100, i2 101/83, i3 157/66, ii1 145/120, ii2 353/75, ii3 73/62, iii2 38/70, vi2 122/169, vii2 132/64, vii3 74/109, viii1 116/59, viii2 74/60, viii3 90/87, ix1 119/107, ix2 178/94, xiii2 78/67 |
+v1 12/60, v2 107/131, v3 129/125, i1 129/100, i2 88/84, i3 99/66, ii1 127/120, ii2 77/75, ii3 58/62, iii1 67/62, iii2 22/70, iii3 71/87, vi1 17/53, vi2 121/168, vi3 82/50, vii1 140/114, vii2 45/64, vii3 85/109, viii1 78/59, viii2 99/60, viii3 62/87, ix1 98/107, ix2 104/94, ix3 104/87, x1 118/123, x2 37/58, x3 55/87, xi1 80/56, xi2 148/117, xi3 75/78, xii1 159/154, xii2 290/232, xii3 61/60, xiii1 118/144, xiii2 61/67, xiii3 68/87, xiv1 79/59, xiv2 89/70, xiv3 75/95, last 98/80
 
-iii3, viii3, x3 and xiii3 were won against the real enemy. In xii1 the robot follows the strokes to the end and comes 5 to 6 s after the cogwheel train, twice; a player who takes the curves without braking wins.
-In x1 an earlier version of the robot went round in 126 s; the present one brakes too much there and needs more than the 156 s of the rival.
-It did not finish two tasks in their last form. vi3 wants one combo over four hoops: it was won twice on the older city (151 and 196 s) and lost seven times on this one, so it is the hardest task for a beginner. In ix3 the
-fourth blot was moved out of the pool after the ride of 168 s; now the way leads over the small bridge, which has no railing, and the robot falls off its edge again and again.
+iii3, viii3, x3 and xiii3 were won against the real enemy. Two tasks failed once before they were won (i3 against the Sikló, viii2).
 
 `tests/missions_marks/stage.html` shows the marks and the rivals on a bare stage, without the city and with little memory; the command for the pictures stands at its top.
 
@@ -302,8 +305,6 @@ Measured with the scripted player:
 ## Open points
 
 - Nobody has played the tasks by hand yet. The par times rest on the movement table, the scripted player and the robot. The wish was 1.5 to 4 minutes for a task; the short ones have a par of 50 to 60 s.
-- Transfers between closed kerbs go on without end: near (420, -4870) on Fő tér the robot slid round for 420 s and had a combo of 8849 points times ten. The clock of a combo stands still on a line, and a repeated move
-  still pays a small part. If players use this, let the clock run after the fifth transfer (`Score.update`).
 - The vehicles of the races are simple bodies. When the traffic has its own models, `mission_rivals.js` can use them.
 - The marks have been seen on the bare stage, and in the city only in two tasks (v1, vi3) by day.
 - `check.py` prints a note for every way that lies on the side of a slope or is steep. What is left: the quay beside the Bálna (ix1), the path at the lake of Vajdahunyad (xiv2), the ramps of Szabadság híd (xi1, last run).

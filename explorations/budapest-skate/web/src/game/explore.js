@@ -2,6 +2,8 @@
 import { clamp } from '../core/math.js';
 
 const EYE = 1.68, RADIUS = 0.32, STEP = 0.45, WALK = 1.7, RUN = 7.5, GRAVITY = 9.81, JUMP = 4.6;
+const SIZE = 0.5, FASTEST = 450;                                   // metres around a flying visitor that stay free; m/s: faster than this the city cannot be loaded on the way
+const LOWEST = 2;                                                  // metres over the terrain, where the ground itself is not loaded yet
 
 export class Explore {
   name = 'explore';
@@ -25,17 +27,31 @@ export class Explore {
     const { cam, input } = g, V = this.vel, sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
     if (input.zoom) this.speed = clamp(this.speed * Math.pow(1.2, input.zoom), 2, 400);
     const ground = g.solid.heightAt(cam.pos[0], cam.pos[2]) ?? 100, high = Math.max(0, cam.pos[1] - ground);
-    const v = this.speed * (input.sprint.down ? 4 : 1) * clamp(0.35 + high / 60, 0.35, 5), m = input.move, up = (input.up.down ? 1 : 0) - (input.down.down ? 1 : 0);
+    const v = Math.min(FASTEST, this.speed * (input.sprint.down ? 4 : 1) * clamp(0.35 + high / 60, 0.35, 5)), m = input.move, up = (input.up.down ? 1 : 0) - (input.down.down ? 1 : 0);
     const want = [(sy * cp * m[1] + cy * m[0]) * v, (sp * m[1] + up * 0.7) * v, (-cy * cp * m[1] + sy * m[0]) * v], k = 1 - Math.exp(-dt * 5);
-    for (let i = 0; i < 3; i++) { V[i] += (want[i] - V[i]) * k; cam.pos[i] += V[i] * dt; }
-    this.push(g, cam.pos, 0.5);
+    for (let i = 0; i < 3; i++) V[i] += (want[i] - V[i]) * k;
+    this.glide(g, cam.pos, dt); this.push(g, cam.pos, SIZE);
+    if (!g.solid.world.down(cam.pos[0], cam.pos[2], cam.pos[1] + SIZE, this.hit)) {                // nothing below: that part is still on its way
+      const low = g.far.heightAt(cam.pos[0], cam.pos[2]); if (low !== undefined) cam.pos[1] = Math.max(cam.pos[1], low + LOWEST);          // undefined: beyond the last hills
+    }
     cam.pos[1] = clamp(cam.pos[1], 80, 3000);
+  }
+
+  // One step of the flight.  A fast one is longer than a house is thick, so the way is looked at first and ends in front of what lies in it.
+  glide(g, P, dt) {
+    const V = this.vel, h = this.hit, l = Math.hypot(V[0], V[1], V[2]); if (l < 1e-6) return;
+    const d = V.map((v) => v / l), way = l * dt;
+    if (g.solid.world.ray(P, d, way + SIZE, h) && !h.back) {        // from behind, that is out of something, he may always go
+      const into = V[0] * h.n[0] + V[1] * h.n[1] + V[2] * h.n[2];
+      for (let i = 0; i < 3; i++) { P[i] = h.p[i] + h.n[i] * SIZE; V[i] -= h.n[i] * into; }
+    } else for (let i = 0; i < 3; i++) P[i] += d[i] * way;
   }
 
   walk(g, dt) {
     const { cam, input } = g, V = this.vel, P = cam.pos, sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), m = input.move, v = input.sprint.down ? RUN : WALK, k = 1 - Math.exp(-dt * 9);
     V[0] += ((sy * m[1] + cy * m[0]) * v - V[0]) * k; V[2] += ((-cy * m[1] + sy * m[0]) * v - V[2]) * k; V[1] -= GRAVITY * dt;
     if (input.jump.pressed && this.floor !== null) { V[1] = JUMP; this.floor = null; }
+    if (!g.solid.ready(P[0] + V[0] * dt, P[2] + V[2] * dt)) { V.fill(0); return; }                // that street is still on its way: he waits
     P[0] += V[0] * dt; P[1] += V[1] * dt; P[2] += V[2] * dt;
     // body: two spheres, so that low walls and lintels both stop a walker
     const feet = P[1] - EYE;
@@ -47,7 +63,7 @@ export class Explore {
         this.floor = this.hit.y; V[1] = Math.max(V[1], 0);
         const target = this.hit.y + EYE; P[1] = Math.abs(target - P[1]) < 0.6 ? P[1] + (target - P[1]) * (1 - Math.exp(-dt * 16)) : target;
       } else this.floor = null;
-    } else if (P[1] < 60) { P[1] = 200; V[1] = 0; }                // fell out of the world before the ground was loaded
+    } else if (P[1] < 60) { P[1] = 200; V[1] = 0; }                // fell into a hollow house: out again on its roof
   }
 
   push(g, p, r, level = false) {                                   // out of walls

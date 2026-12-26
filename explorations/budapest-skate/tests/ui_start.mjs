@@ -8,14 +8,14 @@ import fs from 'fs';
 import path from 'path';
 import { createRequire } from 'module';
 import { serve } from '../tools/serve.mjs';
-import { slot, args } from '../tools/shot.mjs';
+import { slot, args, heldMouse } from '../tools/shot.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const a = args(process.argv.slice(2)), out = a.out ?? path.join(process.env.TMPDIR ?? '/tmp', 'pamacs-start'), [width, height] = (a.size ?? '960x540').split('x').map(Number); fs.mkdirSync(out, { recursive: true });
 const release = await slot(), { server, port } = await serve(), t0 = Date.now(), say = (...x) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(6), ...x);
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] }); let wrong = 0, bytes = 0, step = 0;
 try {
-  const page = await browser.newPage({ viewport: { width, height } }), folders = {}; page.setDefaultTimeout(400000);
+  const page = await browser.newPage({ viewport: { width, height } }), folders = {}; page.setDefaultTimeout(400000); await page.addInitScript(heldMouse);
   page.on('response', (r) => {
     const n = +(r.headers()['content-length'] ?? 0), k = new URL(r.url()).pathname.split('/').slice(1, -1).join('/'); bytes += n; folders[k] = (folders[k] ?? 0) + n; if (r.status() >= 400) { wrong++; say('answer', r.status(), r.url()); }
   });

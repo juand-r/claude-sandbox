@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { open } from '../tools/shot.mjs';
 
 const STEP = 255 / 14 + 1.5;                                       // largest error of a block whose values reach from 0 to 255: half of a seventh, and rounding
+const MEAN = 4, SMALL = 32, MEAN_SMALL = 9;                        // a large picture is mostly 0 and 255, which a block keeps exactly; one of a few blocks is all grey: half a step of 36, half of that on average
 const g = await open({ size: '320x180', tier: 'low', quiet: true });
 try {
   const got = await g.page.evaluate(async () => {
@@ -17,14 +18,14 @@ try {
         const s = n >> level, u = gpu.use(show); gpu.bindTarget(fb, s, s); gpu.depthTest(false); gpu.bind(0, p.view); gl.uniform1i(u.tIn, 0); gl.uniform2i(u.uAt, set, level); gpu.fullscreen(); const a = read(s);
         gpu.target([{ tex: p.temp.sheet, level }]); const b = read(s); let worst = 0, sum = 0, cover = 0;
         for (let i = 0; i < s * s; i++) { for (const c of [0, 1]) { const d = Math.abs(a[i * 4 + c] - b[i * 4 + c]); worst = Math.max(worst, d); sum += d; } cover += a[i * 4]; }
-        out.push({ set, level, worst, mean: sum / s / s / 2, cover: cover / s / s / 255 });
+        out.push({ set, level, size: s, worst, mean: sum / s / s / 2, cover: cover / s / s / 255 });
       }
     }
     return out;
   });
   if (!got.length) console.log('SKIPPED: this browser has no texture blocks of the format RGTC');
   for (const x of got) {
-    assert.ok(x.worst <= STEP && x.mean < 4, 'compressed picture differs: ' + JSON.stringify(x)); const first = got.find((y) => y.set === x.set && y.level === 0).cover;
+    assert.ok(x.worst <= STEP && x.mean < (x.size >= SMALL ? MEAN : MEAN_SMALL), 'compressed picture differs: ' + JSON.stringify(x)); const first = got.find((y) => y.set === x.set && y.level === 0).cover;
     assert.ok(first > 0.05 && first < 0.8, `coverage of set ${x.set}: ${first}`); assert.ok(Math.abs(x.cover - first) < 0.015, `coverage changes from ${first} to ${x.cover} at level ${x.level}`);
   }
   assert.deepEqual(g.errors, []);

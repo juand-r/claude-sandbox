@@ -76,6 +76,8 @@ The terrain is a smooth surface from measurements with a grid of 8 m. It does no
 
 - `export(..., cut=[polygon, ...])`: inside these polygons the city lays no ground at all, because the model brings its own floor (terraces, stairs, basins, a hall that can be
   entered at another height). The model must then be closed there.
+- Where a replaced building stood and the model leaves the map open (a courtyard, a corner that the new model does not have), the ground step lays a paved yard by itself
+  (`bare()` in `pipeline/in_landmarks.py`). `pack_ground.py` must run again when the outline of a model or its `replaces` change.
 - `export(..., pads=[(polygon, z), ...])`: the ground is levelled to height z of the local frame, with a slope of 3 m around it (a flat square before a church, a platform).
 - Do neither when the terrain fits: walls that reach 1.5 m into the ground are enough for most houses.
 
@@ -157,7 +159,7 @@ Where level 0 draws something across a passage that must stay free (a plinth tha
 So a model needs no thick posts or extra sheets at level 1 for the sake of collisions. Put `with k.nocollide():` round what must not stop him; such surfaces are listed in the file
 (`nv`, `ni`) for the check. `solid_level=0` takes level 0 as it is.
 
-    python landmark_solid.py <folder> example            a new collision mesh for a finished file, without baking the light again (seconds; levels 0 to 2 stay byte for byte)
+    python mend_landmark.py <folder> example            a new collision mesh for a finished file, without baking the light again (seconds; levels 0 to 2 stay byte for byte)
     python ../tests/landmark_solids.py -v [example]      square metres that one can pass although one sees a wall, and invisible walls; without names all landmarks
     node --test ../tests/landmark_ways.test.mjs          gates, arcades, tunnels and the lanes and railings of the bridges
 

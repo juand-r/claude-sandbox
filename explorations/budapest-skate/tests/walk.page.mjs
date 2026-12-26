@@ -12,8 +12,9 @@ try {
     for (let i = 0; i < 120; i++) { G.updateWorld(0); G.input.update(1 / 30); for (const f of G.features) f.update?.(G, 1 / 30); G.time += 1 / 30; }
     const b = [...G.cam.pos], floor = G.solid.heightAt(b[0], b[2], b[1]);
     out.walked = Math.hypot(b[0] - a[0], b[2] - a[2]); out.eye = b[1] - floor;
-    // straight at the nearest wall: must not pass
-    const h = { n: [0, 0, 0] }; let dir = null, best = 1e9; for (let k = 0; k < 64; k++) { const t = k / 64 * 2 * Math.PI, d = [Math.sin(t), 0, -Math.cos(t)]; if (G.solid.world.ray(G.cam.pos, d, 60, h) && Math.abs(h.n[1]) < 0.1 && h.t < best) { best = h.t; dir = t; } }
+    // straight at the nearest wall: must not pass.  A wall is at least 2 m wide: round posts, boxes and people one walks
+    const wide = (d, t) => [-1, 1].every((s) => { const o = { n: [0, 0, 0] }, p = G.cam.pos; return G.solid.world.ray([p[0] - d[2] * s, p[1], p[2] + d[0] * s], d, 62, o) && Math.abs(o.t - t) < 1.2; });
+    const h = { n: [0, 0, 0] }; let dir = null, best = 1e9; for (let k = 0; k < 64; k++) { const t = k / 64 * 2 * Math.PI, d = [Math.sin(t), 0, -Math.cos(t)]; if (G.solid.world.ray(G.cam.pos, d, 60, h) && Math.abs(h.n[1]) < 0.1 && h.t < best && wide(d, h.t)) { best = h.t; dir = t; } }
     G.cam.yaw = dir; const c = [...G.cam.pos];
     G.input.script((i) => { i.fingers.move = [0, 1]; i.hold('sprint', true); });
     for (let i = 0; i < 400; i++) { G.input.update(1 / 30); for (const f of G.features) f.update?.(G, 1 / 30); G.time += 1 / 30; }

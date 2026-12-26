@@ -31,6 +31,11 @@ test('a ball is pushed out through the nearest side', () => {
   hits.length = 0; w.sphere([1.0, 1, 0], 0.3, (x, y, z, d) => hits.push({ x, d })); near(hits[0].x, 1); near(hits[0].d, 0.5);
 });
 
+test('people on the carriageway are in the list for the cars only: nothing collides with them', () => {
+  const w = world(box({ kind: 'person', center: [0, 0.9, 0], half: [0.3, 0.9, 0.3], quat: null, roof: undefined })), out = {}, hits = [];
+  assert.ok(!w.ray([3, 1, 0], [-1, 0, 0], 20, out)); w.sphere([0.2, 1, 0], 0.3, (...h) => hits.push(h)); assert.equal(hits.length, 0); assert.ok(w.down(0, 0, 10, out)); near(out.y, 0);
+});
+
 test('who stands on a roof is carried along, also through a curve', () => {
   const p = [0.5, 3, 4], m = box({ was: { center: [0, 1.5, 0], quat: [0, 0, 0, 1] }, center: [2, 1.5, 1], quat: yaw(0) }); near(carry(m, p), 0); near(p[0], 2.5); near(p[2], 5);
   const q = [0, 3, 4], t = box({ was: { center: [0, 1.5, 0], quat: yaw(0.2) }, quat: yaw(0.5) }); near(carry(t, q), 0.3); near(Math.hypot(q[0], q[2]), 4);

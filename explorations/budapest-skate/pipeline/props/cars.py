@@ -316,6 +316,7 @@ def materials(k, paint="#ffffff", rim="#a9acaf", metal=0.25, low="#f2f0ec", plat
     m("plate_blue", "#1c3f94", rough=0.45, vary=0.0)
     m("ink", "#0d0d0e", rough=0.6, vary=0.0)
     m("under", "#0e0e0f", rough=0.95, vary=0.0)
+    m("plate_number", plate, rough=0.45, vary=0.01, color2="#0d0d0e", pattern="number")                         # the shader writes another number on every car: web/src/world/plates.js
 
 
 # ---- parts that all cars share ---------------------------------------------------------------------------------------------------------------
@@ -394,32 +395,24 @@ STROKES = {                                                        # letters of 
 }
 
 
-def number_plate(k, text, y, z, lean=0.0, back=False, w=0.52, h=0.11, lines=1):
-    """Number plate in the plane y, middle at height z.  back: looks to +y.  lean: degrees by which its top leans back."""
+def number_plate(k, y, z, lean=0.0, back=False, w=0.52, h=0.11):
+    """Number plate in the plane y, middle at height z.  back: looks to +y.  lean: degrees by which its top leans back.  The letters come from the shader."""
+    size, step, count, band = 0.046, 0.0625, 7, 0.042               # width of a letter, distance of two, their number, width of the blue field
+    x0 = -w / 2 + band + (w - band - step * count) / 2
     with k.at(0, y, z, yaw=180 if back else 0):
-        with k.at(0, 0, 0, pitch=0):
-            t = math.tan(math.radians(lean))
-            q = lambda x0, z0, x1, z1, o: k.face([(x0, t * z0 - o, z0), (x1, t * z0 - o, z0), (x1, t * z1 - o, z1), (x0, t * z1 - o, z1)])
+        t = math.tan(math.radians(lean))
+        q = lambda x0, z0, x1, z1, o: [(x0, t * z0 - o, z0), (x1, t * z0 - o, z0), (x1, t * z1 - o, z1), (x0, t * z1 - o, z1)]
+        p = q(-w / 2, -h / 2, w / 2, h / 2, 0.0)
+        if k.lod:
             with k.use("plate"):
-                q(-w / 2, -h / 2, w / 2, h / 2, 0.0)
-            if k.lod:
-                return
-            with k.use("trim"):
-                q(-w / 2 - 0.008, -h / 2 - 0.012, w / 2 + 0.008, h / 2 + 0.008, -0.002)
-            band = 0.042
-            with k.use("plate_blue"):
-                q(-w / 2 + 0.003, -h / 2 + 0.003, -w / 2 + band, h / 2 - 0.003, 0.0012)
-            size, step = 0.046, 0.0625
-            x0 = -w / 2 + band + (w - band - step * len(text)) / 2 + (step - size) / 2
-            with k.use("ink"):
-                for i, c in enumerate(text):
-                    for (ax, az), (bx, bz) in STROKES[c]:
-                        a = np.array([x0 + i * step + ax * size, (az - 0.8) * size])
-                        b = np.array([x0 + i * step + bx * size, (bz - 0.8) * size])
-                        d = (b - a) / np.linalg.norm(b - a) * 0.0055
-                        s = np.array([d[1], -d[0]])
-                        p = [a + s, b + s, b - s, a - s]
-                        k.face([(u, t * v - 0.0014, v) for u, v in p])
+                k.face(p)
+            return
+        with k.use("plate_number"):
+            k.mesh(p, [[0, 1, 2], [0, 2, 3]], [((x - x0) / step, v / size + 0.8) for x, _, v in p])
+        with k.use("trim"):
+            k.face(q(-w / 2 - 0.008, -h / 2 - 0.012, w / 2 + 0.008, h / 2 + 0.008, -0.002))
+        with k.use("plate_blue"):
+            k.face(q(-w / 2 + 0.003, -h / 2 + 0.003, -w / 2 + band, h / 2 - 0.003, 0.0012))
 
 
 def outline_loft(k, rings, cap=(True, True)):
@@ -499,7 +492,7 @@ class Car:
     house_bow, house_bow_rear, house_crown, house_belly = 0.16, 0.10, 0.06, 0.022
     house_plan = [(-1.0, -0.03), (-0.2, 0.0), (0.4, -0.01), (1.0, -0.07)]
     # equipment
-    wheel_style, rim, tread, text = "five", 0.64, 0.205, "KLV-174"
+    wheel_style, rim, tread = "five", 0.64, 0.205
     mirror_size, mirror_mat = (0.20, 0.135, 0.10), "paint"
     handle, wiper, antenna, rear_wiper = 0.80, True, True, False
     paint = {}
@@ -835,7 +828,7 @@ class Car:
         d = p[:, 1] if back else -p[:, 1]                           # how far each height stands out
         t = float(np.clip((d[0] - d[-1]) / (1.1 * h), -0.35, 0.6))           # leaning back
         o = float((d + t * (p[:, 2] - z)).max()) + 0.009
-        number_plate(k, self.text, o if back else -o, z, lean=math.degrees(math.atan(t)), back=back, w=w, h=h)
+        number_plate(k, o if back else -o, z, lean=math.degrees(math.atan(t)), back=back, w=w, h=h)
 
     def extra(self, k):
         pass
@@ -1038,7 +1031,7 @@ class Small(Hatchback):
     screen_half, rear_half = (0.615, 0.535), (0.545, 0.50)
     mirror_at, handles, mirror_size = (-0.52, 1.045), [(0.12, 0.86), (0.90, 0.885)], (0.185, 0.14, 0.10)
     plate_front, plate_rear, fin, lip = 0.375, 0.63, (1.25, 1.475), 0.42
-    wheel_style, rim, text, rear_wiper = "cover", 0.63, "HMT-341", True
+    wheel_style, rim, rear_wiper = "cover", 0.63, True
 
     def regions(self, S, F, K, full):
         out = [("trim", Polygon([F(-1, 0.1), F(0.66, 0.1), F(0.66, 0.24), F(-1, 0.225)])), ("trim", Polygon([F(-1, 0.265), F(0.42, 0.265), F(0.50, 0.36), F(0.40, 0.45), F(-1, 0.455)]))]
@@ -1083,7 +1076,7 @@ class HatchbackOld(Hatchback):
     screen_half, rear_half = (0.625, 0.535), (0.58, 0.51)
     mirror_at, handles, mirror_size, mirror_mat, handle_mat = (-0.54, 0.935), [(0.12, 0.775), (0.98, 0.785)], (0.165, 0.115, 0.08), "trim", "trim"
     plate_front, plate_rear, fin, antenna = 0.40, 0.665, (1.25, 1.36), False
-    wheel_style, rim, tread, text, rear_wiper = "steel", 0.62, 0.175, "FKE-274", True
+    wheel_style, rim, tread, rear_wiper = "steel", 0.62, 0.175, True
     paint = {"metal": 0.10, "rim": "#8d9092", "trim": "#2b2d2f"}
 
     def regions(self, S, F, K, full):
@@ -1130,7 +1123,7 @@ class Saloon(Hatchback):
     pillars, seats = [(0.285, 0.285, 0.042), (1.105, 1.075, 0.018)], [(0.06, 1.295), (0.95, 1.215)]
     screen_half, rear_half = (0.665, 0.555), (0.62, 0.53)
     mirror_at, handles = (-0.70, 1.0), [(0.13, 0.835), (1.06, 0.865)]
-    plate_front, plate_rear, fin, wheel_style, rim, text = 0.37, 0.735, (0.98, 1.41), "ten", 0.67, "NZT-127"
+    plate_front, plate_rear, fin, wheel_style, rim = 0.37, 0.735, (0.98, 1.41), "ten", 0.67
 
     def regions(self, S, F, K, full):
         out = [("trim", Polygon([F(-1, 0.1), F(0.74, 0.1), F(0.74, 0.235), F(-1, 0.225)])), ("trim", Polygon([F(-1, 0.27), F(0.40, 0.27), F(0.46, 0.33), F(0.40, 0.405), F(-1, 0.405)]))]
@@ -1177,7 +1170,7 @@ class Estate(Saloon):
     pillars, seats = [(0.285, 0.285, 0.042), (1.125, 1.115, 0.040)], [(0.06, 1.31), (0.95, 1.255)]
     rear_half, lip = (0.62, 0.54), 0.47
     levels, split, frame_mat = [0.29, 0.50, 0.65], 9, "gloss"
-    handles, plate_front, plate_rear, fin, wheel_style, text = [(0.13, 0.835), (1.02, 0.850)], 0.40, 0.73, (1.75, 1.455), "y", "PKL-432"
+    handles, plate_front, plate_rear, fin, wheel_style = [(0.13, 0.835), (1.02, 0.850)], 0.40, 0.73, (1.75, 1.455), "y"
     rear_wiper = True
 
     def regions(self, S, F, K, full):
@@ -1242,7 +1235,7 @@ class Suv(Estate):
     pillars, seats = [(0.300, 0.300, 0.042), (1.155, 1.135, 0.030)], [(0.08, 1.455), (0.95, 1.385)]
     screen_half, rear_half, lip = (0.680, 0.575), (0.62, 0.545), 0.48
     mirror_at, handles, mirror_size = (-0.64, 1.125), [(0.15, 0.935), (1.02, 0.965)], (0.205, 0.150, 0.10)
-    plate_front, plate_rear, fin, wheel_style, rim, tread, text = 0.42, 0.86, (1.45, 1.60), "five", 0.66, 0.225, "RVA-341"
+    plate_front, plate_rear, fin, wheel_style, rim, tread = 0.42, 0.86, (1.45, 1.60), "five", 0.66, 0.225
     antenna = True
 
     def cladding(self, S, F, K, full, z=0.36, w=0.055):
@@ -1297,7 +1290,7 @@ class SuvSmall(Suv):
     pillars, seats = [(0.290, 0.290, 0.042), (1.120, 1.105, 0.045)], [(0.08, 1.430), (0.92, 1.375)]
     screen_half, rear_half = (0.665, 0.580), (0.60, 0.545)
     mirror_at, handles = (-0.60, 1.115), [(0.14, 0.945), (0.98, 0.955)]
-    plate_front, plate_rear, fin, wheel_style, text = 0.43, 0.82, (1.40, 1.572), "ten", "SXN-713"
+    plate_front, plate_rear, fin, wheel_style = 0.43, 0.82, (1.40, 1.572), "ten"
     paint = {"roof": "#111214"}
     rail_mat = "trim"
 
@@ -1346,7 +1339,7 @@ class Electric(Hatchback):
     pillars, seats = [(-0.58, -0.50, 0.018), (0.300, 0.300, 0.042), (1.18, 1.155, 0.018)], [(0.08, 1.385), (0.95, 1.330)]
     screen_half, rear_half, frame_mat = (0.665, 0.565), (0.60, 0.53), "gloss"
     mirror_at, handles, handle_mat, mirror_mat = (-0.66, 1.065), [], "paint", "gloss"
-    plate_front, plate_rear, fin, wheel_style, rim, text = 0.36, 0.80, (1.35, 1.52), "ten", 0.70, "AEZ-317"
+    plate_front, plate_rear, fin, wheel_style, rim = 0.36, 0.80, (1.35, 1.52), "ten", 0.70
     paint = {"plate": "#7fc49a"}
 
     def regions(self, S, F, K, full):
@@ -1393,7 +1386,7 @@ class Van(Car):
     dlo = [(-1.30, 1.215), (-1.20, 1.36), (-0.74, 1.745), (-0.62, 1.800), (-0.24, 1.815), (-0.20, 1.76), (-0.20, 1.215), (-0.90, 1.185)]
     pillars, seats = [(-1.02, -0.98, 0.022)], [(-0.36, 1.700)]
     mirror_at, mirror_size, mirror_mat, handles, handle_mat = (-1.02, 1.30), (0.22, 0.26, 0.12), "trim", [(-0.34, 1.02)], "trim"
-    plate_front, plate_rear, wheel_style, rim, tread, antenna, text = 0.42, 0.72, "cover", 0.62, 0.215, False, "LXI-472"
+    plate_front, plate_rear, wheel_style, rim, tread, antenna = 0.42, 0.72, "cover", 0.62, 0.215, False
     paint = {"metal": 0.10}
     far_house = "paint"
 
@@ -1465,7 +1458,7 @@ class Minibus(Van):
     dlo = [(-1.26, 1.150), (-1.14, 1.32), (-0.76, 1.635), (-0.62, 1.690), (0.80, 1.715), (2.02, 1.690), (2.14, 1.60), (2.18, 1.170), (-0.60, 1.140)]
     pillars, seats, frame_mat = [(-1.00, -0.94, 0.022), (-0.16, -0.15, 0.050), (1.05, 1.045, 0.050)], [(-0.36, 1.600), (0.62, 1.565), (1.60, 1.540)], "gloss"
     mirror_at, mirror_size, mirror_mat, handles, handle_mat = (-1.00, 1.215), (0.20, 0.21, 0.12), "paint", [(-0.36, 0.965), (0.02, 0.965)], "paint"
-    plate_front, plate_rear, wheel_style, rim, antenna, fin, text = 0.42, 0.82, "five", 0.64, True, (1.9, 1.912), "MHK-274"
+    plate_front, plate_rear, wheel_style, rim, antenna, fin = 0.42, 0.82, "five", 0.64, True, (1.9, 1.912)
     paint, far_house = {}, "glass"
 
     def regions(self, S, F, K, full):
@@ -1517,7 +1510,7 @@ class Oldtimer(HatchbackOld):
     screen_half, rear_half, rear_foot = (0.600, 0.525), (0.560, 0.500), 0.045
     mirror_at, handles, mirror_size, mirror_mat, handle_mat = (-0.46, 0.985), [(0.10, 0.815), (0.80, 0.815)], (0.125, 0.085, 0.05), "chrome", "chrome"
     plate_front, plate_rear, antenna = None, 0.625, False
-    wheel_style, rim, tread, text, rear_wiper = "steel", 0.60, 0.160, "IFZ-431", False
+    wheel_style, rim, tread, rear_wiper = "steel", 0.60, 0.160, False
     paint = {"metal": 0.05, "rim": "#a6a8a8", "trim": "#1c1d1e"}
 
     def regions(self, S, F, K, full):
@@ -1563,7 +1556,7 @@ class Oldtimer(HatchbackOld):
     def extra(self, k):
         self.bumper(k, self.y0 + 0.075, 0.385, self.W - 0.02)
         self.bumper(k, self.y1 - 0.075, 0.395, self.W - 0.02, back=True)
-        number_plate(k, self.text, self.y0 - 0.030, 0.440)
+        number_plate(k, self.y0 - 0.030, 0.440)
 
 
 class Trabant(Oldtimer):
@@ -1586,7 +1579,7 @@ class Trabant(Oldtimer):
     pillars, seats = [(0.300, 0.300, 0.045)], [(0.06, 1.215)]
     screen_half, rear_half = (0.565, 0.495), (0.52, 0.465)
     mirror_at, handles = (-0.42, 1.0), [(0.20, 0.840)]
-    plate_front, plate_rear, wheel_style, text = None, 0.560, "steel", "TNA-172"
+    plate_front, plate_rear, wheel_style = None, 0.560, "steel"
     tread = 0.150
     paint = {"metal": 0.0, "roof": "#d9d4c4", "rim": "#cfccc2", "trim": "#1c1d1e"}
 
@@ -1622,12 +1615,11 @@ class Trabant(Oldtimer):
     def extra(self, k):
         self.bumper(k, self.y0 + 0.060, 0.350, self.W - 0.04, h=0.095, mat="chrome")
         self.bumper(k, self.y1 - 0.060, 0.360, self.W - 0.04, h=0.095, back=True)
-        number_plate(k, self.text, self.y0 - 0.045, 0.400)
+        number_plate(k, self.y0 - 0.045, 0.400)
 
 
 class Taxi(Saloon):
     """Yellow Budapest taxi: the saloon with a chequered band along the doors and a sign on the roof."""
-    text = "TXI-342"
     wheel_style, split = "cover", 9
     paint = {"paint": "#e3a816", "low": "#c4962a", "tint": False, "metal": 0.05}
 

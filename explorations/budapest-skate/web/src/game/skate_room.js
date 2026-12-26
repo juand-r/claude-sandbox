@@ -1,0 +1,31 @@
+// Room to stand.  A place on the map (the mark of a task, a search, the end of a journey) may lie in a bench, a fence or a parked car, and those come a moment
+// after the street.  Whoever is set down there would be stuck: in the first seconds, while he has not gone away, he is moved to free ground beside it.
+import { SURF } from '../world/collide.js';
+
+const WATCH = 4, GONE = 3, EVERY = 0.2;                            // seconds after the arrival; metres after which he is on his way; seconds between two looks
+const FAR = 9, STRIDE = 0.5;                                       // metres that he is moved at most; metres between two places that are tried
+const WIDE = 0.25, HIGH = 0.6;                                     // a ball so wide, with its middle so high above the ground, must touch nothing upright: a little less than his own (BODY), since he may stand at a wall
+const LEVEL = 1, OVER = 4;                                         // metres of height between the old and the new place; a thing with its top so high above the ground may be one he stands in
+
+export class Room {
+  constructor(body) { this.body = body; this.t = Infinity; this.from = [0, 0]; this.free = true; this.touch = (x, y, z, d, surf) => { if (Math.abs(y) < 0.6) this.free = false; }; }
+  arrived(p) { this.t = this.next = 0; this.from[0] = p[0]; this.from[1] = p[2]; }
+
+  // Whether he can stand on the ground at x, y, z.
+  stands(x, y, z) {
+    const { world, ground } = this.body; this.free = true; world.sphere([x, y + HIGH, z], WIDE, this.touch);
+    return this.free && !(world.down(x, z, y + OVER, ground) && ground.surf >= SURF.prop && ground.y > y + 0.3);
+  }
+
+  // The free place nearest to p, [x, y, z], when p itself is not free and he has just arrived there; else null.
+  look(p, dt) {
+    if ((this.t += dt) > WATCH || Math.hypot(p[0] - this.from[0], p[2] - this.from[1]) > GONE) { this.t = Infinity; return null; }
+    if (this.t < this.next) return null; this.next = this.t + EVERY;
+    if (this.stands(...p)) return null;
+    for (let r = STRIDE; r <= FAR; r += STRIDE) for (let k = 0, n = Math.ceil(2 * Math.PI * r / STRIDE); k < n; k++) {
+      const x = p[0] + Math.cos(k / n * 2 * Math.PI) * r, z = p[2] + Math.sin(k / n * 2 * Math.PI) * r;
+      if (!this.body.under(x, z, p[1] + LEVEL)) continue; const y = this.body.ground.y; if (y > p[1] - LEVEL && this.body.ground.surf < SURF.prop && this.stands(x, y, z)) return [x, y, z];
+    }
+    return null;
+  }
+}

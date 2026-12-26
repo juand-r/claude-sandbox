@@ -63,7 +63,7 @@ the mapped footway; there the walkers keep to the footway line of the model.
 Two kinds of carriageway belong to walkers too: paved ground inside a street or square that the map calls pedestrian, whatever its stones, and old streets paved with setts
 that have no pavement within 5 m (Castle hill). Without this rule Szentháromság tér was empty.
 
-How many people belong on a line follows from shops, stops, stations and the class of the street, plus a short list of places every visitor knows. **These numbers are a
+How many people belong on a line follows from shops, stops, stations and the class of the street, plus a short list of places every visitor knows. Those of them in `LATE` are fullest in the evening (course `night`). **These numbers are a
 guess, and so are the curves for the hours. No counts were at hand.** The lists stand at the top of the file: `HUBS` and `SPOTS` (big stations and stops of the outer
 districts too), `PARKS` (well-loved parks), `BRIDGES`.
 

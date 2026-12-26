@@ -68,7 +68,7 @@ def i():
 
     town = R.route([(-740, 764), (-690, 690), (-566, 556), (-520, 518), (-457, 480), (-411, 458), (-426, 425)])
     task("i2", "I", "Seven towers", "Halászbástya", "The seven stone towers stand for the seven chieftains who led the Hungarians here. The bastion never saw a battle: it was built from 1899 for the view.", (-722, 757, (-690, 690)), [
-        collect("Seven towers, seven chieftains, seven blots of paint. Gather them in the old streets.", [(-690, 690), (-628, 622), (-572, 558), (-520, 518), (-494, 440), (-418, 476), (-408, 440)], path=town),
+        collect("Seven towers, seven chieftains, seven blots of paint. Gather them in the old streets.", [(-692.5, 688), (-628, 622), (-569.5, 559.5), (-520, 518), (-494, 440), (-418, 476), (-408, 440)], path=town),
         tricks("A greeting to the river: four different moves in one combo.", -430, 505, 60, moves=4),
     ])
 
@@ -89,7 +89,7 @@ def ii():
 
     # by hand: the park is dotted with halls, and the mapped paths lead through two of them
     park = [(-868, 1353), (-874, 1349), (-924, 1349), (-955, 1380), (-967, 1387), (-1048, 1468), (-1094, 1468), (-1170, 1466), (-1202, 1479), (-1221, 1489)]
-    task("ii2", "II", "The current of Ganz", "Millenáris park", "The Ganz works stood here. In 1885 their engineers Déri, Bláthy and Zipernowsky built the first transformer.", (park, 0), [
+    task("ii2", "II", "The current of Ganz", "Millenáris park", "The Ganz works stood here. In 1885 their engineers Déri, Bláthy and Zipernowsky built the first transformer.", (-864, 1353.5, (-874, 1349)), [
         go("Through the park to the old factory halls.", park, every=90),
         tricks("The machines stand still, so somebody has to make sparks: three clean landings.", -1180, 1490, 55, tidy=3),
         tricks("Now with full voltage: 2500 points in one combo.", -1180, 1490, 70, points=2500),
@@ -120,7 +120,7 @@ def iii():
 
     front = R.route([(-160, 4640), (-235, 5005)])
     task("iii3", "III", "The house as long as a village", "Faluház", "Faluház means village house: 315 metres long, 15 staircases, ten floors, about three thousand people.", (front, 10), [
-        enemy("The Meszelő wants the whole house white. Paint it full of colour until it turns.", front),
+        enemy("The Meszelő wants the whole house white. Paint him full of colour until he turns.", front),
     ])
 
 
@@ -135,6 +135,7 @@ def vi():
 
     m1 = R.rails(1771521, (1401, 481), (2747, 1809))
     way = R.route([(1412, 480), (1701, 776), (1961, 1032), (2186, 1256), (2426, 1493), (2735, 1800)])
+    way = cut(way, 8, R.length(way))                                # beside the stairs to the station, not in them
     task("vi2", "VI", "The small underground", "Opera to Hősök tere", "It opened in 1896, the first electric underground on the continent. The city wanted no rails on its finest avenue.", (way, 0), [
         race("For once the small underground runs above ground. Be first at Hősök tere.", m1, way, "The small underground", "metro", stops=[(420, 8), (790, 8), (1100, 8), (1440, 8)], wait=3),
     ])
@@ -185,7 +186,7 @@ def viii():
 
     street = R.route([(3060, 197), (2880, 110)])
     task("viii3", "VIII", "The eastern station", "Baross tér", "Keleti opened in 1884. James Watt and George Stephenson stand beside its gate, in stone.", (street, 0), [
-        enemy("The Meszelő has taken the wrong train. Send it back.", street),
+        enemy("The Meszelő has taken the wrong train. Send him back.", street),
     ])
 
 
@@ -232,7 +233,7 @@ def x():
 
     street = R.route([(6690, -1636), (6784, -1513), (6883, -1368)])
     task("x3", "X", "The old main road", "Kőrösi Csoma sétány", "Mail coaches and herds of cattle came to Pest on this road. Since the main road was moved it belongs to walkers.", (street, 0), [
-        enemy("The Meszelő whitewashes the middle of Kőbánya. Stop it.", street),
+        enemy("The Meszelő whitewashes the middle of Kőbánya. Stop him.", street),
     ])
 
 
@@ -255,7 +256,7 @@ def xi():
     ])
 
     dam = R.route([(1790, -3440), (1746, -3629), (1609, -3878), (1521, -4034)])
-    task("xi3", "XI", "To the end of the dam", "Kopaszi-gát", "The dam was built in the 1870s to keep the wide Danube narrow. It has its name from a bald sandbank that lay here.", (dam, 0), [
+    task("xi3", "XI", "To the end of the dam", "Kopaszi-gát", "The dam was built in the 1870s to keep the wide Danube narrow. It has its name from a bald sandbank that lay here.", (dam, 4), [
         go("To the tip of the dam, and fast: 11 metres per second at every hoop. Sprint with {sprint}.", dam, every=95, speed=11, r=7),
         tricks("Turn round at the end of the land: three different moves in one combo.", 1530, -4015, 60, moves=3),
     ])
@@ -265,8 +266,9 @@ def xi():
 def xii():
     rail = R.rails(899386, (-3778, 608), (-2091, 1287))
     way = R.route([(-3778, 608), (-2091, 1287)])
+    way = cut(way, 63, R.length(way))                               # from the street: the platform lies behind two fences
     task("xii1", "XII", "The cogwheel railway", "Adonis utca to Városmajor", "It opened in 1874, five years after the first cogwheel railway of the world.", (way, 0), [
-        race("The cogwheel train is two stops ahead. Be at Városmajor before it. It is downhill all the way.", cut(rail, 780, R.length(rail)), way, "The cogwheel train", "cog", stops=[(350, 6), (870, 6)], wait=3),
+        race("The cogwheel train is two stops ahead. Be at Városmajor before it. It is downhill all the way.", cut(rail, 780, R.length(rail)), way, "The cogwheel train", "cog", stops=[(350, 6), (870, 6)], wait=3, fair=1.1),
     ])
 
     up = R.route([(-5995, 1990), (-6029, 2079), (-6112, 2200), (-6093, 2240)])
@@ -296,7 +298,7 @@ def xiii():
     ])
 
     street = R.route([(1545, 2160), (1650, 2400)])
-    task("xiii3", "XIII", "The market ship", "Lehel Csarnok", "László Rajk drew this market in every colour there is. The city calls it the ship of the market women.", (street, 0), [
+    task("xiii3", "XIII", "The market ship", "Lehel Csarnok", "László Rajk drew this market in every colour there is. The city calls it the ship of the market women.", (1541, 2151, (1534, 2161)), [          # not in the shelter of the bus stop
         enemy("Red, blue, yellow and green in one place: the Meszelő cannot bear it. Defend the market.", street),
     ])
 

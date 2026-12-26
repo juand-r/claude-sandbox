@@ -16,6 +16,16 @@ const SLOTS = +(process.env.PAMACS_SLOTS ?? 3), LOCKS = path.join(os.tmpdir(), '
 const ROOM = 4.5e6;                                                // kB of memory that must be free before a second browser starts: a full page needs 2 to 3 GB, and a full machine stops everyone
 
 if (!(SLOTS > 0)) throw new Error(`PAMACS_SLOTS=${process.env.PAMACS_SLOTS}: give the number of places`);
+// For page.addInitScript(), wherever a test plays the real game: the page believes that it has caught the mouse, and the browser does not catch it.  When a page catches the mouse in a headless
+// browser, the browser moves its own mouse without end (some 60 events a second that nobody made) and cannot keep up with itself: its main process takes 40 % of a core and grows by up to
+// 17 MB a second, also with an empty page (tests/mouse_leak.mjs shows it).
+export function heldMouse() {
+  let held = null; const tell = () => queueMicrotask(() => document.dispatchEvent(new Event('pointerlockchange')));
+  Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get: () => held });
+  Element.prototype.requestPointerLock = function () { held = this; tell(); return Promise.resolve(); };
+  Document.prototype.exitPointerLock = () => { held = null; tell(); };
+}
+
 export async function slot() {                                     // a counting lock made of files that hold the owner's process id
   fs.mkdirSync(LOCKS, { recursive: true });
   for (;;) {

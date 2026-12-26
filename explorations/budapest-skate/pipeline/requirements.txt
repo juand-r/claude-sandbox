@@ -18,3 +18,4 @@ brotli
 scikit-learn
 fast-simplification
 deflate
+matplotlib

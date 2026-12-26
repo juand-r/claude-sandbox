@@ -44,6 +44,15 @@ Skin skin(int look, vec2 p, float angle, vec2 dx, vec2 dy) {
   return Skin(L.rgb * m.colour, m.rough, R * m.slope, m.height);              // R is its own inverse
 }
 Skin blend(Skin a, Skin b, float k) { return Skin(mix(a.colour, b.colour, k), mix(a.rough, b.rough, k), mix(a.slope, b.slope, k), mix(a.height, b.height, k)); }
+// Rock on a slope: seen from above its picture would be drawn out along the fall, so steep faces take it from the side, from the south or from the east.
+Skin cliff(vec2 w, float y, vec3 n, vec2 dx, vec2 dy) {
+  float steep = smoothstep(0.80, 0.68, n.y); Skin a = Skin(vec3(0.0), 1.0, vec2(0.0), 0.0); if (steep < 1.0) a = skin(L_ROCK, w, 0.0, dx, dy);
+  if (steep <= 0.0) return a;
+  bool east = abs(n.x) > abs(n.z); vec2 along = east ? vec2(0.0, 1.0) : vec2(1.0, 0.0), q = vec2(dot(w, along), y); float up = dFdx(y), vp = dFdy(y);
+  vec4 L = uLook[L_ROCK]; Material m = materialFree(int(L.w) >> 2, q, vec2(dot(dx, along), up), vec2(dot(dy, along), vp));
+  float shade = (0.50 + 0.75 * vnoise(q * vec2(0.45, 0.17))) * (0.72 + 0.56 * vnoise(q * vec2(0.22, 1.10) + 3.0));      // gullies that run down and beds of stone that run across; from afar only they are seen
+  return blend(a, Skin(L.rgb * m.colour * shade, m.rough, along * m.slope.x - normalize(n.xz) * m.slope.y, m.height), steep);
+}
 
 // Share of the lying snow that wheels and feet take away: streets are slush, on pavements people tread paths, parks and yards stay white.
 float trodden(int k, vec2 w, float mid) {
@@ -63,6 +72,10 @@ void main() {
       a = skin(L_GRASS, w, 0.0, dx, dy); a.colour *= lawn(uLook[L_GRASS].rgb, w).rgb / uLook[L_GRASS].rgb * mix(vec3(1.0), uLook[look].rgb / uLook[L_GRASS].rgb, 0.5);
       float bare = trodden(w, mid, quick) * (look == L_GARDEN ? 0.5 : 1.0);
       if (bare > 0.0) a = blend(a, skin(slow > 0.5 ? L_DIRT : L_GRAVEL_FINE, w, 0.0, dx, dy), bare);
+    } else if (look == L_MASONRY) {                                 // banks and walls: seen from above the stones would be drawn out, so their courses are counted by the altitude
+      vec3 t = vec3(cos(angle), 0.0, -sin(angle)); vec2 q = vec2(dot(vec3(w.x, 0.0, w.y), t), vP.y); Material m = material(MAT_LIMESTONE_ROUGH, q, dFdx(q), dFdy(q));
+      float weeds = smoothstep(0.62, 0.72, 0.6 * vnoise(q * vec2(0.45, 0.9)) + 0.4 * quick) * (1.0 - uSeason.z * 0.5) * 0.75;
+      a = Skin(mix(uLook[look].rgb * m.colour, lawn(uLook[L_SCRUB].rgb, w).rgb, weeds), max(m.rough, 0.6), vec2(0.0), m.height); s.normal = bump(s.normal, t, vec3(0, 1, 0), m.slope);
     } else if (look == L_COURT) a = skin(slow < 0.45 ? L_CONCRETE : slow < 0.75 ? L_ASPHALT_WALK : L_KERAMIT, w, 0.0, dx, dy);
     else {
       a = skin(look, w, angle, dx, dy);
@@ -70,10 +83,15 @@ void main() {
         float old = smoothstep(0.52, 0.6, slow + 0.12 * (mid - 0.5)); if (old > 0.0) { Material m = material(MAT_ASPHALT_PATCHED, w, dx, dy); a = blend(a, Skin(uLook[look].rgb * 1.12 * m.colour, m.rough, vec2(m.slope.x, -m.slope.y), m.height), old); }
       }
       if (green) a.colour *= lawn(uLook[look].rgb, w).rgb / uLook[look].rgb;    // season and patches, the same as for the blades (grass.js)
-      if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.55 * smoothstep(0.45, 0.65, mid) * uSeason.x);
+      if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.75 * smoothstep(0.35, 0.60, mid) * uSeason.x);
+      // Where woods and scrub are steeper than about 35 degrees the rock comes through, as on the river side of Gellert hill.
+      float bare = look == L_FOREST || look == L_SCRUB ? smoothstep(0.84, 0.70, s.normal.y) : look == L_ROCK ? 1.0 : 0.0;
+      if (bare > 0.0 && look != L_ROCK) bare *= smoothstep(0.49, 0.56, 0.5 * (vnoise(vec2(w.x, vP.y) * 0.21) + vnoise(vec2(w.y, vP.y) * 0.21 + 7.0)));
+      if (bare > 0.0) a = blend(a, cliff(w, vP.y, s.normal, dx, dy), bare);
     }
     if (!green) a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);   // stains and wear
-    s.albedo = a.colour; s.rough = a.rough; marks(s, a.slope, w, dx, dy, px, vK.z, a.height, 0.6 * mid + 0.4 * slow); vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));
+    if (look == L_ASPHALT || look == L_ASPHALT_WALK) a.slope *= 0.5;    // wheels and feet have worn it flat; with the full relief of the scan it looks like broken stone
+    s.albedo = a.colour; s.rough = green || look == L_YARD || look == L_GARDEN || look == L_CEMETERY || look == L_FOREST ? 1.0 : a.rough; marks(s, a.slope, w, dx, dy, px, vK.z, a.height, 0.6 * mid + 0.4 * slow); vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));
     if (uWeather.y > 0.0) s.bare = trodden(k, w, mid);
     s.bare = max(s.bare, s.metal);                                 // rails and lids keep neither snow nor water
   } else if (vK.y == 2) { s.albedo = uLook[L_BRIDGE].rgb * (0.8 + 0.4 * vnoise(w * 0.7)); s.rough = 0.9; s.sky = 0.35 * s.sky; }

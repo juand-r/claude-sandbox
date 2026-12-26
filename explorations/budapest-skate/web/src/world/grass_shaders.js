@@ -8,14 +8,17 @@ export const LOOKS = 64;                                           // looks of t
 
 // Colour of ground with low plants on it.  The shader of the ground (ground.js) and the blades share it: where the blades end, nothing changes.
 // base: mean colour of the look, w: place in the world.  Returns the colour through the year; a = share of dry blades.
+// A well kept lawn, whose base is much more green than red, is watered: in summer only patches of it dry out; meadows and verges turn yellow as a whole.
+// Whoever draws plants sets the roughness to 1: then the light pass knows that the sky does not shine in them at a flat angle (MATT in passes.js).
 export const LAWN = `
-vec4 lawn(vec3 base, vec2 w) {
-  float n = vnoise(w * 0.045) * 0.45 + vnoise(w * 0.33) * 0.35 + vnoise(w * 1.9) * 0.20, day = uSeason.w * 365.0;
+vec4 lawnAt(vec3 base, float n) {                                    // n: 0 thin and dry .. 1 dense, 0.5 on average
+  float day = uSeason.w * 365.0, kept = smoothstep(1.3, 1.6, base.g / base.r); n = saturate((n - 0.5) * 1.6 + 0.5);
   float winter = 1.0 - smoothstep(72.0, 108.0, day) * (1.0 - smoothstep(312.0, 345.0, day)), fresh = smoothstep(84.0, 112.0, day) * (1.0 - smoothstep(140.0, 178.0, day));
-  float dry = saturate(uSeason.z * (0.15 + 1.3 * n) + winter * (0.15 + 0.5 * n));
+  float dry = saturate(uSeason.z * mix(0.05 + 0.9 * n, 0.95 * smoothstep(0.42, 0.85, n), kept) + winter * (0.15 + 0.5 * n));
   vec3 c = base * mix(vec3(0.70, 0.80, 0.62), vec3(1.30, 1.20, 1.38), n) * mix(vec3(1.0), vec3(0.92, 1.22, 0.72), fresh * 0.8);
   return vec4(mix(c, vec3(0.175, 0.140, 0.070) * (0.75 + 0.5 * n), dry * 0.8), dry);
 }
+vec4 lawn(vec3 base, vec2 w) { return lawnAt(base, vnoise(w * 0.045) * 0.45 + vnoise(w * 0.33) * 0.35 + vnoise(w * 1.9) * 0.20); }
 const vec3 LITTER = vec3(0.105, 0.062, 0.032);                     // old leaves
 float drift(vec2 w) { return 0.55 + 0.9 * vnoise(w * 0.6); }        // they lie in heaps and gaps
 // Places in yards, gardens and cemeteries where no grass is left; mid, quick: vnoise of w * 0.21 and w * 1.3
@@ -118,7 +121,7 @@ void main() {
     if (ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)) >= cover) discard;
     c = mix(c, vec3(0.215, 0.170, 0.085), step(other, vTuft.y) * 0.75) * (0.80 + 0.45 * fract(one * 31.0));
   }
-  Surface s = surface(); s.albedo = c * vShade.x; s.ao = vShade.y; s.normal = normalize(vN); s.rough = 0.85; s.sky = vSky; writeSurface(s);
+  Surface s = surface(); s.albedo = c * vShade.x; s.ao = vShade.y; s.normal = normalize(vN); s.rough = 1.0; s.sky = vSky; writeSurface(s);
 }`;
 
 // ---- squares of open soil around the trees of paved streets ----

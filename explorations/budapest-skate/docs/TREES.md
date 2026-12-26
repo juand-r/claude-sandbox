@@ -46,6 +46,11 @@ Nothing is stored for a blade of grass. For each square of 4 m within 42 m the v
 96 m) that is drawn from above when the camera has moved on by 8 m. A tuft is six strips of five blades, three flowers or six fallen leaves. Where the blades end, nothing changes in colour,
 because the ground shader uses the same function (`lawn()` in `grass_shaders.js`) and the same colours (`ground_look.py`). Yards and gardens have places without grass (`trodden()`), and the
 blades leave them out.
+How a lawn goes through the summer depends on its base colour in `ground_look.py`: where green is more than 1.6 times red it is watered and only patches dry out (parks, squares), below 1.3 it turns yellow
+as a whole (verges, meadows). Photographs of July show 1.45 to 1.9 for lawns in the sun. Plants write the roughness 1; the light pass (`MATT` in `passes.js`) then leaves out most of the shine of the sky,
+which otherwise turned lawns turquoise at dusk.
+
+`in_landmarks.py` leaves out trees whose trunk stands in a model, and those through the middle of whose crown a model goes; a tree beside a landmark is cut back to the room it has (`ROOM` in `pack_trees.py`).
 
 ## Checks
 - `node --test tests/trees.test.mjs`: placement, forests, squares, texture blocks. `python tests/test_trees.py`: the packer. `node tests/trees.page.mjs`: pressed pictures equal the drawn ones.

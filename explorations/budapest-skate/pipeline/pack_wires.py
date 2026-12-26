@@ -22,6 +22,7 @@ from scipy.spatial import cKDTree
 import common
 import container
 import decks
+import masts_places
 import objects_osm
 import packlib as P
 from surface import Surface, shared
@@ -84,7 +85,8 @@ def vehicle_tracks():
     meta, a = container.read(common.DATA / "transit.bin")
     t = P.load("transit.pkl")
     head = t["header"]
-    if json.loads(json.dumps(head)) != meta["header"]:
+    ways = lambda h: {k: v for k, v in json.loads(json.dumps(h)).items() if k != "types"}        # pack_transit.py takes the vehicles from their models; the ways must be the same
+    if ways(head) != ways(meta["header"]):
         raise ValueError("web/data/transit.bin was made from another transit.pkl: run pack_transit.py times")
     kinds = {"i4": "<i4", "u4": "<u4", "i2": "<i2", "u2": "<u2", "u1": "u1", "i1": "i1"}
     b = {k: np.frombuffer(t["body"], kinds[x], n, at) for k, (x, at, n) in head["arrays"].items()}
@@ -118,6 +120,8 @@ class Net:
         o = r["overhead"]
         self.kinds, self.masts = list(o["kinds"]), o["masts"]
         self.cross = self.shared_masts(o["cross"].copy())
+        self.masts = masts_places.settle(o["masts"], self.kinds)
+        self.cross = masts_places.follow(self.cross, o["masts"], self.masts)
         self.bridges(r["tracks"])
         single = [(w["kind"], w["xyz"][:, :2]) for w in o["wires"] if w["what"] == CONTACT and w["kind"] != "trolley"]
         pairs = [w["xyz"][:, :2] for w in o["wires"] if w["what"] == CONTACT and w["kind"] == "trolley"]

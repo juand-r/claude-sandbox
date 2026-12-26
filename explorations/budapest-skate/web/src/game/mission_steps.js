@@ -205,11 +205,11 @@ class Paint extends Step {
 const BESIDE = 25, UNDERSTOOD = 20;                               // metres; so many percent of colour later the player knows how it works
 class Drive extends Step {
   constructor(m, d, help) { super(m, d, help); this.total = 100; this.over = null; this.g.enemy.call(d.enemy); this.target = d.enemy[0]; }
-  enemy(e) { if (e.what === 'turned') this.over = 'done'; else if (e.what === 'gone' && !this.over) this.over = this.help >= 2 ? 'done' : this.fail('It got away. It comes back.'); }
+  enemy(e) { if (e.what === 'turned') this.over = 'done'; else if (e.what === 'gone' && !this.over) this.over = this.help >= 2 ? 'done' : this.fail('He got away. He comes back.'); }
   update(dt) {
     this.time += dt; if (this.over) return this.over;
     const e = this.g.enemy, p = this.g.player.pos; if (e.active && e.pos) this.target = e.pos; this.count = Math.round(clamp(e.colour ?? 0, 0, 1) * 100);
-    this.hint = this.count >= UNDERSTOOD ? '' : away(p[0], p[2], this.target) > BESIDE ? 'Get close to it.' : 'Land your tricks beside it. Each one fills it with colour.';
+    this.hint = this.count >= UNDERSTOOD ? '' : away(p[0], p[2], this.target) > BESIDE ? 'Get close to him.' : 'Land your tricks beside him. Each one fills him with colour.';
   }
   end() { if (this.over !== 'done' && this.g.enemy.active) this.g.enemy.dismiss(); }
 }

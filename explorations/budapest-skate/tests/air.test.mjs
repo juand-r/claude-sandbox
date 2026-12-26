@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WEATHER, settled, step, mistAt, closedCover, winter } from '../web/src/render/air.js';
+import { trimFor } from '../web/src/render/exposure.js';
 import { Atmosphere, sunPosition, evalSH, hazePhase, golden } from '../web/src/render/atmosphere.js';
 import { billow3, gradient2, gradientAt, rank, weatherMap } from '../web/src/render/cloud_noise.js';
 
@@ -91,4 +92,14 @@ test('lamps: they stand where far.bin puts the corner of the grid, come nearest 
   assert.equal(Math.floor(two[3] / 4), 840); assert.equal(two[3] % 4, 1); assert.equal(two[7] % 4, 2); assert.equal(at(30, 9).length, 4); assert.equal(at(190, 1).length, 4);
   const lit = g.of(0, 0); assert.equal(lit.length, 10); assert.ok(Math.abs(lit[5] - 498.25) < 0.01 && Math.abs(lit[6] - 212) < 0.01);   // from the centre of the region
   g.check(); g.g.far.meta.corner = [-13312, -14336]; assert.throws(() => g.check(), /different corners/);
+});
+
+test('exposure: the picture corrects half of what the light of the open ground leaves, within limits', () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+  near(trimFor(Math.log2(0.40), 0, 0, 1, 1), 1);                   // a picture as bright as the usual photograph stays as it is
+  near(trimFor(Math.log2(0.40 / 4), 0, 0, 1, 1), 2);               // two stops too dark: one stop more
+  near(trimFor(-9, 0, 0, 1, 1), 4); near(trimFor(3, 0, 0, 1, 1), 0.75);
+  near(trimFor(-9, 1, 0, 1, 1), 2);                                // dark parks stay dark at night
+  near(trimFor(Math.log2(0.40 / 16), 0, 1, 1, 1), 16);             // inside houses all the way
+  near(trimFor(-9, 0, 0, 1.5, 0), 1.5);
 });

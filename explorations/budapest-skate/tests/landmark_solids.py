@@ -1,6 +1,6 @@
 """Does the skater meet the walls that he sees?  Compares the collision mesh of every landmark with its finest level, near the places where one can skate.
 
-    /home/user/budapest-raw/venv/bin/python tests/landmark_solids.py [-v] [name ...]          about a minute for all landmarks, with two processes
+    /home/user/budapest-raw/venv/bin/python tests/landmark_solids.py [-v] [name ...]          about 90 s for all landmarks, with two processes
 
 Two numbers for each landmark, in square metres:
     open       surface of level 0 that one passes through: steep, between 0.25 and 1.6 m above a floor that one can reach, at least 0.8 m high there, no collision mesh within 0.35 m
@@ -33,7 +33,7 @@ from kit.reach import CELL, MARGIN, PER, Reach  # noqa: E402
 
 LANDMARKS = Path(os.environ.get("LANDMARKS", ROOT / "web/data/landmarks"))
 CITY = Path(os.environ.get("CITY", "/home/user/budapest-build/web2/city"))
-OPEN, INVISIBLE = 12.0, 12.0                                       # square metres that a landmark may have of each
+OPEN, INVISIBLE = 10.0, 10.0                                       # square metres that a landmark may have of each
 LOW, HIGH, TALL, NEAR = 0.25, 1.6, 0.8, 0.35                       # metres: band above the floor, height of what counts, distance within which a surface is there
 REGION, WATER = 1024.0, (24, 27)                                   # size of a region of the city; ground classes that nobody skates on (packlib.GROUND)
 

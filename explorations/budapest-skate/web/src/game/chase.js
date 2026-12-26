@@ -11,11 +11,12 @@
 import { clamp, damp, lerp, smooth, wrapAngle, DEG } from '../core/math.js';
 import { FEEL, across } from './skate_feel.js';
 
-const DIST = [4.8, 7.6, 3.4];                                      // metres behind him; key V
+const DIST = [3.8, 6.4, 2.8], BACK = 0.6;                          // metres behind him; key V.  And this much more when he is at his fastest
 const HIGH = 1.2, LIFT = 0.25, DOWN = -6 * DEG;                    // pivot above the wheels, camera above the line, view a little downwards
 const BALL = 0.26, TINY = 0.7;                                     // radius of the camera; a thing thinner than this may pass between
 // Where the camera may go when there is no room behind him: turned to a side, looking down more steeply (radians), and what that costs.
 const VIEWS = [[0, 0], [0, 0.35], [0, 0.7], [0, 1.05], [0.5, 0], [-0.5, 0], [0.5, 0.45], [-0.5, 0.45], [1, 0.2], [-1, 0.2], [1.5, 0.35], [-1.5, 0.35]].map(([side, down]) => ({ side, down, cost: 0.2 * Math.abs(side) + 0.3 * down }));
+const BRUSH = { high: 3.3, waist: 0.9 };                           // the skirt of the Meszelo: metres up to his binding, radius there
 const FOV = 62 * DEG, WIDER = 12 * DEG;
 const REST = 1.3;                                                  // seconds after the player let go of the view until the camera goes back behind him
 const SWING = 2.7;                                                 // rad/s at most, or one gets dizzy
@@ -116,7 +117,7 @@ export class Chase {
 
   // ---- the place of the camera ----
   place(p, dt) {
-    const { g, pivot, dir, pos } = this, c = g.cam, full = DIST[this.size] + (this.calm ? 0 : 0.8 * smooth(8, 24, p.speed));
+    const { g, pivot, dir, pos } = this, c = g.cam, full = DIST[this.size] + (this.calm ? 0 : BACK * smooth(8, 24, p.speed));
     // with his back to a wall, below a quay or in a narrow court: from the side or from above
     if ((this.wait -= dt) <= 0) { this.choose(p, full); this.wait = 0.05; }
     const v = this.view; this.aside = step(this.aside, v.side, v.side ? 4 : 2.2, dt); this.extra = step(this.extra, v.down, v.down ? 4 : 1.8, dt);
@@ -178,11 +179,22 @@ export class Chase {
     o[0] = x; o[1] = y; o[2] = z; d[0] = dx / l; d[1] = dy / l; d[2] = dz / l;
     return this.g.solid.world.ray(o, d, l, this.hit);
   }
-  inside(p, r = BALL) { this.touches = this.solid = false; this.g.solid.world.sphere(p, r, this.feel); return this.touches; }
+  inside(p, r = BALL) {
+    this.touches = this.solid = false; this.g.solid.world.sphere(p, r, this.feel);
+    const b = this.brush(p[1]), e = this.g.enemy; if (b && Math.hypot(p[0] - e.pos[0], p[2] - e.pos[2]) < b + r) this.touches = this.solid = true;
+    return this.touches;
+  }
+  // The Meszelo is not in the collision world, but nobody wants to look at his bristles from within: their radius at a height, 0 where there are none.
+  brush(y) { const e = this.g.enemy; if (!e?.active) return 0; const h = (y - e.pos[1]) / BRUSH.high; return h < -0.3 || h > 1 ? 0 : lerp(e.hem, BRUSH.waist, Math.max(0, h)); }
   at(o, s) { const { q, dir } = this; for (let i = 0; i < 3; i++) q[i] = o[i] + dir[i] * s; return this.inside(q, ball(s)); }
 
   // How far one can see from o along dir before a house or the ground is in the way: a cheap guess, for what may come.
-  glance(o, far) { return this.g.solid.world.ray(o, this.dir, far, this.hit) && this.hit.surf < 1024 ? Math.max(0.1, this.hit.t - BALL) : far; }
+  glance(o, far) {
+    const d = this.dir, e = this.g.enemy; if (this.g.solid.world.ray(o, d, far, this.hit) && this.hit.surf < 1024) far = Math.max(0.1, this.hit.t - BALL);
+    if (!e?.active) return far;
+    const x = e.pos[0] - o[0], z = e.pos[2] - o[2], l = Math.hypot(d[0], d[2]) || 1e-6, t = (x * d[0] + z * d[2]) / l, b = t > 0 ? this.brush(o[1] + d[1] * t / l) + BALL : 0, off = Math.abs(x * d[2] - z * d[0]) / l;      // t, off: metres along the ground and beside it
+    return b > BALL && off < b ? Math.min(far, Math.max(0.1, (t - Math.sqrt(b * b - off * off)) / l)) : far;
+  }
 
   // How far the ball gets from o along dir.  Thin things that are not part of a house may stand in between.
   sweep(o, far) {
@@ -209,4 +221,4 @@ export class Chase {
 }
 const FEELERS = [-0.07, 0, 0.07, 0, 0, 0.06], LATER = [0.07, 0.16, 0.27, 0.4, 0.55];                                // radians sideways and down, as wide as the camera; seconds
 const step = (x, to, rate, dt) => x + clamp((to - x) * rate, -2, 2) * dt;                         // towards `to`, but not faster than 2 rad/s
-const ball = (s) => Math.min(BALL, 0.08 + s * 0.2);                // small beside him, where a wall may be near
+const ball = (s) => Math.min(BALL, 0.1 + s * 0.2);                 // small beside him, where a wall may be near

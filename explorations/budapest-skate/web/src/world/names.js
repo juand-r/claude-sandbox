@@ -10,8 +10,10 @@ import { load } from '../core/container.js';
 import { getFile } from '../core/net.js';
 import { DATA } from './city.js';
 import { DEPTH_FS } from './shaders.js';
+import { Compressor } from '../core/compress.js';
 import { COLUMNS, DARK, FORM, HANGING, Letters, lettering } from './names_text.js';
 import { BODY_FS, BODY_VS, EDGE, FADE, GLOW_FS, GLOW_VS, LETTER_FS, LETTER_SHADOW_FS, LETTER_VS, LIT, SHEET_FS, SIGN_ROW, SIGN_TEXELS } from './names_shaders.js';
+import { hyp } from '../core/math.js';
 
 const CELL = 64, HALF = 512;                                         // metres
 const MOVE = 6;                                                      // the lists are made anew after so many metres
@@ -35,6 +37,7 @@ export class Names {
   async init(g) {
     const { gpu } = g, gl = gpu.gl, dir = DATA + 'names/';
     const [words, glyphs, picture] = await Promise.all([load(dir + 'words.bin'), load(dir + 'glyphs.bin'), getFile(dir + 'glyphs.webp', async (r) => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
+    this.packed = Compressor.wanted(g); if (this.packed) new Compressor(gpu, 4).free();              // only for its programs, which are used in sheet()
     this.words = words.meta.words; this.check = words.meta.check; this.colours = words.meta.colours.map((c) => c.map(rgb)); this.text = new Letters(glyphs.meta, glyphs.arrays.glyph);
     const { em, reach, width: w, height: h } = glyphs.meta;
     this.raw = gpu.texture({ format: gl.R8, w, h, filter: gl.NEAREST, bytes: 1 }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.UNSIGNED_BYTE, picture); picture.close();
@@ -61,6 +64,7 @@ export class Names {
     this.glyphs = gpu.texture({ format: gl.RG8, w, h, levels: 6, filter: gl.LINEAR_MIPMAP_LINEAR, aniso: 8, bytes: 2 });
     const fb = gpu.target([{ tex: this.glyphs, level: 0 }]); gl.disable(gl.BLEND); gpu.depthTest(false, false); gpu.bindTarget(fb, w, h); gpu.use(this.prog.sheet); gpu.bind(UNITS.glyphs, this.raw); gpu.fullscreen(); gl.deleteFramebuffer(fb); gpu.free(this.raw); this.raw = null;
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.glyphs.t); gl.generateMipmap(gl.TEXTURE_2D);
+    if (this.packed) this.glyphs = Compressor.whole(gpu, 'bc5', this.glyphs, { aniso: 8 });
   }
 
   ready(g) { this.sheet(g.gpu); this.reach = NEARER[g.renderer.tier]; g.nearby.on(this); }
@@ -106,14 +110,14 @@ export class Names {
 
   update(g) {
     const p = g.cam.pos;
-    if (!this.dirty && this.at && Math.hypot(p[0] - this.at[0], p[2] - this.at[2]) < MOVE) return;
+    if (!this.dirty && this.at && hyp(p[0] - this.at[0], p[2] - this.at[2]) < MOVE) return;
     if (!this.regions.size) { this.done = true; this.signs = this.letters = 0; return; }
     const todo = [], end = g.tool ? Infinity : performance.now() + MS; let left = false;
     for (const R of this.regions.values()) {
       while (R.next < R.nm.length && performance.now() < end) this.sort(R);
       if (R.next < R.nm.length) { left = true; continue; }
       for (const c of R.cells.values()) {
-        const d = Math.max(0, Math.hypot(c.x - p[0], c.z - p[2]) - CELL * 0.71); for (const q of c.parts) if (d < CLASS[q.k].reach * this.reach) todo.push([d + q.k * 40, R, c, q]);
+        const d = Math.max(0, hyp(c.x - p[0], c.z - p[2]) - CELL * 0.71); for (const q of c.parts) if (d < CLASS[q.k].reach * this.reach) todo.push([d + q.k * 40, R, c, q]);
       }
     }
     todo.sort((a, b) => a[0] - b[0]);
@@ -126,7 +130,7 @@ export class Names {
     for (const [, R, c, q] of todo) {
       const a = q.made; if (!a) continue; if (n + a.n > MAX_SIGNS || m + a.G.length / 4 > MAX_LETTERS) break;       // the nearest come first
       S.set(a.S, n * FLOATS); for (let i = 0, s = n * FLOATS; i < a.n; i++, s += FLOATS) { S[s] += R.cx - ox; S[s + 2] += R.cz - oz; }
-      if (Math.hypot(c.x - g.cam.pos[0], c.z - g.cam.pos[2]) - CELL * 0.71 - MOVE < FADE[1]) { G.set(a.G, m * 4); for (let i = m * 4 + 3, e = m * 4 + a.G.length; i < e; i += 4) G[i] += n; m += a.G.length / 4; }
+      if (hyp(c.x - g.cam.pos[0], c.z - g.cam.pos[2]) - CELL * 0.71 - MOVE < FADE[1]) { G.set(a.G, m * 4); for (let i = m * 4 + 3, e = m * 4 + a.G.length; i < e; i += 4) G[i] += n; m += a.G.length / 4; }
       n += a.n;
     }
     if (n) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.table.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SIGN_ROW, Math.ceil(n * SIGN_TEXELS / SIGN_ROW), gl.RGBA, gl.FLOAT, S); }

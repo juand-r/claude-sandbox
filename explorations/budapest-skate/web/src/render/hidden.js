@@ -6,8 +6,10 @@
 // does not notice with boxes of 32 to 1000 m.  When the camera has jumped, nothing is hidden until the next small picture arrives.
 //
 //   view.hidden?.(x0, y0, z0, x1, y1, z1)     game coordinates; only in the main picture
+//   seen(view, box)                            box [x0, y0, z0, x1, y1, z1]: is it inside the view and not hidden?  In every view; for lists of boxes, since it makes no garbage
 import { FULLSCREEN_VS } from '../core/gl.js';
 import { COMMON } from '../core/glsl.js';
+import { hyp, boxVisible } from '../core/math.js';
 
 const BLOCK = 16, STEPS = 14, SKY = 255;                           // pixels; steps of the stored distance per octave; the code for an open sky
 const JUMP = 4, TURN = Math.cos(0.3 * Math.PI / 180);              // metres; a camera that turned less than this has seen everything inside its picture
@@ -23,7 +25,7 @@ void main() {
 const METRES = Float32Array.from({ length: 256 }, (_, k) => (k === SKY ? Infinity : 0.12 * 2 ** (k / STEPS)));
 
 export class Hidden {
-  constructor(g) { this.g = g; this.map = null; this.sync = null; this.count = 0; }
+  constructor(g) { this.g = g; this.map = null; this.sync = null; this.count = 0; this.box = new Float64Array(6); }
 
   build() { this.prog = this.g.gpu.program('reduceDepth', FULLSCREEN_VS, REDUCE_FS); }
 
@@ -54,14 +56,18 @@ export class Hidden {
       for (let i = 0; i < far.length; i++) far[i] = METRES[b[i * 4]];
       this.map = n;
     }
-    const m = this.map; if (!m || Math.hypot(m.pos[0] - cam.pos[0], m.pos[1] - cam.pos[1], m.pos[2] - cam.pos[2]) > JUMP) return undefined;
+    const m = this.map; if (!m || hyp(m.pos[0] - cam.pos[0], m.pos[1] - cam.pos[1], m.pos[2] - cam.pos[2]) > JUMP) return undefined;
     const turned = m.forward[0] * cam.forward[0] + m.forward[1] * cam.forward[1] + m.forward[2] * cam.forward[2] < TURN;
-    return (x0, y0, z0, x1, y1, z1) => { const yes = behind(m, turned, x0, y0, z0, x1, y1, z1); if (yes) this.count++; return yes; };
+    const box = (b) => { const yes = behind(m, turned, b); if (yes) this.count++; return yes; }, B = this.box;
+    const hidden = (x0, y0, z0, x1, y1, z1) => { B[0] = x0; B[1] = y0; B[2] = z0; B[3] = x1; B[4] = y1; B[5] = z1; return box(B); }; hidden.box = box; return hidden;
   }
 }
 
+export const seen = ({ planes, origin: o, hidden }, b) => boxVisible(planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]) && !hidden?.box(b);
+
 // m: {m: matrix, pos, far: distances of the blocks, w, h: blocks, width, height: size of the picture in blocks}
-export function behind({ m, pos, far, w, h, width, height }, turned, x0, y0, z0, x1, y1, z1) {
+export function behind({ m, pos, far, w, h, width, height }, turned, box) {
+  const x0 = box[0], y0 = box[1], z0 = box[2], x1 = box[3], y1 = box[4], z1 = box[5];
   let near = Infinity, l = Infinity, r = -Infinity, b = Infinity, t = -Infinity;
   for (let i = 0; i < 8; i++) {
     const x = (i & 1 ? x1 : x0) - pos[0], y = (i & 2 ? y1 : y0) - pos[1], z = (i & 4 ? z1 : z0) - pos[2], k = m[3] * x + m[7] * y + m[11] * z + m[15];

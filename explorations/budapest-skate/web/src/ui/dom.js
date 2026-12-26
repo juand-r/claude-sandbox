@@ -23,8 +23,8 @@ export function style(e, name, v) { const k = 'css_' + name; if (e[k] !== v) { e
 export function hide(e, on) { if (e.hidden !== on) e.hidden = on; }
 
 // How much room the window has, counted in letters: their size is the choice of the player and of the browser, and CSS cannot ask for it.
-// The style sheet reads the classes: narrow (not everything fits side by side), upright, tall (a phone held upright), slim (the same with large letters), flat (a phone held across).
-const ROOM = { narrow: (w) => w < 85, upright: (w, h) => h > w, tall: (w, h) => w < 43 && h > w, slim: (w, h) => w < 23.5 && h > w, flat: (w, h) => h < 32 && w >= h };
+// The style sheet reads the classes: narrow (not everything fits side by side), upright, tall (a phone held upright), slim (the same with large letters), flat (a phone held across), tight (the same with large letters).
+const ROOM = { narrow: (w) => w < 85, upright: (w, h) => h > w, tall: (w, h) => w < 43 && h > w, slim: (w, h) => w < 23.5 && h > w, flat: (w, h) => h < 32 && w >= h, tight: (w, h) => h < 20.5 && w >= h };
 export const shape = (w, h) => Object.keys(ROOM).filter((k) => ROOM[k](w, h));                     // w, h: of the window, in rem
 export function room() {                                           // sets the classes and returns the pixels of 1 rem
   const e = document.documentElement, rem = parseFloat(getComputedStyle(e).fontSize), now = shape(innerWidth / rem, innerHeight / rem);

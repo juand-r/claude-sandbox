@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { Game, cityIndex, landmarks } from './skate_world.mjs';
 import { rng } from '../web/src/core/math.js';
 import { randomPlayer, goodPlayer, places, run } from './skate_robot.mjs';
+import { Street } from './street_world.mjs';
 import { Edges } from '../web/src/world/edges.js';
 import { Skate } from '../web/src/game/skate.js';
 import { Chase } from '../web/src/game/chase.js';
@@ -15,7 +16,7 @@ const WANT = [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0], [-1, -1], [0, -2], [-2, 1
 
 for (const [name, player, simple] of [['random, simple mode', randomPlayer, true], ['random, advanced mode', randomPlayer, false], ['sensible, simple mode', goodPlayer, true], ['sensible, advanced mode', goodPlayer, false]]) {
   test(`${MINUTES} minutes, ${name}: no fault, every state, cheap`, async () => {
-    const g = new Game([Edges, Skate, Chase]); await g.load(regions); await g.init(); g.skate.simple = simple;
+    const g = new Game([Edges, Street, Skate, Chase]); await g.load(regions); await g.init(); g.skate.simple = simple;
     const states = {}, faults = []; let way = 0, top = 0, still = 0, cpu = 0, k = 0;
     for (const [x, z, yaw] of places(g, MINUTES * 60 / LEG, SEED)) {
       g.skate.place(x, z, yaw); for (let i = 0; i < 400 && (g.skate.waiting || !g.solid.done); i++) g.frame(0); assert.ok(!g.skate.waiting, `no place near ${x}, ${z}`);
@@ -37,7 +38,7 @@ test('at the landmarks: no fault', { skip: !marks.length && 'no landmarks here' 
     if (WHO !== 'all' && !WHO.split(',').includes(m.name)) continue;
     const near = new Set(); for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const k = Math.floor((m.x + a * (m.reach + 120)) / 1024) + ',' + Math.floor(-(m.z + b * (m.reach + 120)) / 1024); if (have2.has(k)) near.add(k); }
     if (!have2.has(Math.floor(m.x / 1024) + ',' + Math.floor(-m.z / 1024))) continue;
-    const g = new Game([Edges, Skate, Chase]); await g.load([...near].map((k) => k.split(',').map(Number))); await g.init(); g.skate.simple = n % 2 === 0;
+    const g = new Game([Edges, Street, Skate, Chase]); await g.load([...near].map((k) => k.split(',').map(Number))); await g.init(); g.skate.simple = n % 2 === 0;
     for (const o of marks) if (Math.hypot(o.x - m.x, o.z - m.z) < m.reach + 400) { const c = o.chunk(); if (c) g.solid.world.add('landmark:' + o.name, c); }
     let on = 0, top = 0; const faults = [];
     for (let q = 0; q < 3; q++) {

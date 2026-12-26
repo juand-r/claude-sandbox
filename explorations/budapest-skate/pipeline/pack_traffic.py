@@ -36,6 +36,7 @@ import surface
 from ground_marks import Frame, lanes_of, psv_lanes, turn_sets
 from ground_net import node_key, number
 from ground_roads import highway_class
+from traffic_ways import Ways
 
 OUT = common.DATA / "traffic.bin"
 RANK = {"living_street": 0, "service": 0, "residential": 1, "unclassified": 2, "tertiary": 3, "secondary": 4, "primary": 5, "trunk": 6, "motorway": 7, "busway": 0}
@@ -84,6 +85,9 @@ def wanted(b, core):
     return bool(shapely.contains_xy(core, *b["p"][len(b["p"]) // 2]))
 
 
+ONE_CAR = 1.1                                                      # half of the width that one car needs between parked ones
+
+
 class Parked:
     """Room that the parked cars leave between them."""
 
@@ -91,9 +95,11 @@ class Parked:
         self.e, self.n, self.dir = cars["e"], cars["n"], np.radians(cars["dir"])
         self.length, self.width = sizes[cars["kind"]].T
         self.tree = cKDTree(np.column_stack([self.e, self.n]))
+        self.closed = 0                                            # blocks in which they leave less than 2 m
 
     def room(self, f, line):
-        """-> lowest and highest offset (to the left of the middle) between the parked cars of a block"""
+        """-> lowest and highest offset (to the left of the middle) between the parked cars of a block.  Where they leave less than 2 m, room for one car where the fewest of them stand in its way;
+        pack_props.py leaves those out (lane_places.py)."""
         lo, hi = -(float(np.median(f.kL + f.kR)) / 2) + 0.15, float(np.median(f.kL + f.kR)) / 2 - 0.15
         near = np.unique(np.concatenate([np.array(k, int) for k in self.tree.query_ball_point(f.p[::2], 11.0)] or [np.zeros(0, int)])).astype(int)
         if not len(near):
@@ -108,16 +114,23 @@ class Parked:
         along = np.column_stack([np.sin(self.dir[near]), np.cos(self.dir[near])])
         half = np.abs((along * nrm).sum(1)) * self.length[near] / 2 + np.sqrt(np.maximum(0, 1 - (along * nrm).sum(1) ** 2)) * self.width[near] / 2
         ok = (s > 0.5) & (s < f.length - 0.5) & (np.abs(u) < hi + 4)
-        left, right = ok & (u > 0), ok & (u <= 0)
+        left, right, kerbs = ok & (u > 0), ok & (u <= 0), (lo, hi)
         if left.any():
             hi = min(hi, float((u - half)[left].min()) - 0.1)
         if right.any():
             lo = max(lo, float((u + half)[right].max()) + 0.1)
+        if hi - lo < 2.0:
+            self.closed += 1
+            ways = np.arange(min(kerbs[0] + ONE_CAR, 0), max(kerbs[1] - ONE_CAR, 0) + 0.01, 0.25)
+            stand = (np.abs(ways[:, None] - u[ok]) < half[ok] + CAR / 2).sum(1)
+            c = float(min(zip(stand, np.abs(ways), ways))[2])
+            return c - ONE_CAR, c + ONE_CAR
         return lo, hi
 
 
-def lanes(b, f, room):
-    """-> (offset of the right lane forward, back, lane width, number forward, number back, narrow, lanes with arrows forward, back); offsets from the middle, to the left"""
+def lanes(b, f, room, oncoming=(np.inf, -np.inf)):
+    """-> (offset of the right lane forward, back, lane width, number forward, number back, narrow, lanes with arrows forward, back); offsets from the middle, to the left
+    oncoming: the lanes along the line must stay below the first offset and those against it above the second one, or they lie in the way of trams and buses (traffic_ways.py)"""
     t = b["tags"]
     strips, _, _ = lanes_of(b, f)
     fwd = [((l + r) / 2, l - r) for what, l, r in strips if what == "forward"][::-1]                  # from the right-hand kerb
@@ -164,6 +177,16 @@ def lanes(b, f, room):
                 right, left = min(miss, max(0.0, fwd[0][0] - (lo + CAR / 2 + 0.1))), min(miss, max(0.0, hi - CAR / 2 - 0.1 - back[0][0]))
                 share = miss / max(right + left, miss, 1e-9)
                 fwd, back = [(c - right * share, w) for c, w in fwd], [(c + left * share, w) for c, w in back]
+    aside = [0.0, 0.0]
+    while len(fwd) > 1 and fwd[-1][0] - oncoming[0] > fwd[0][0] - lo - CAR / 2 + 0.5:               # a lane that would stay in the way by more than half a metre is given up
+        fwd, turns[0] = fwd[:-1], None
+    while len(back) > 1 and oncoming[1] - back[-1][0] > hi - CAR / 2 - back[0][0] + 0.5:
+        back, turns[1] = back[:-1], None
+    if fwd and fwd[-1][0] > oncoming[0]:
+        aside[0] = -min(fwd[-1][0] - oncoming[0], max(0.0, fwd[0][0] - (lo + CAR / 2 + 0.1)))
+    if back and back[-1][0] < oncoming[1]:
+        aside[1] = min(oncoming[1] - back[-1][0], max(0.0, hi - CAR / 2 - 0.1 - back[0][0]))
+    fwd, back = [(c + aside[0], w) for c, w in fwd], [(c + aside[1], w) for c, w in back]
     fwd, turns[0] = even(fwd, turns[0])
     back, turns[1] = even(back, turns[1])
     step = [abs(x[1][0] - x[0][0]) for x in (fwd, back) if len(x) > 1]
@@ -561,19 +584,14 @@ def main():
     o = P.load("objects.pkl")
     codes = o["meta"]["codes"]["parked_car"]["kind"]
     sizes = np.array([k[:2] for k in codes] if isinstance(codes, dict) else [(4.5, 1.85)] * 40, float)
-    parked = Parked(o["parked_car"], sizes)
-    tight = []
+    parked, transit = Parked(o["parked_car"], sizes), Ways(CAR)
     for b in blocks:
         t = b["tags"]
         f = b["frame"] = Frame(b)
         b["rank"] = RANK[highway_class(t)]
         line = shapely.linestrings(f.p)
         room = parked.room(f, line)
-        if room[1] - room[0] < 2.0:                                # parked cars close the street: some cars in it are not where they should be
-            tight.append(b["length"])
-            c = float(np.clip(sum(room) / 2, -1, 1))
-            room = (c - 1.1, c + 1.1)
-        b["of"], b["ob"], b["wide"], b["nf"], b["nb"], b["narrow"], b["turns"], b["room"] = lanes(b, f, room)
+        b["of"], b["ob"], b["wide"], b["nf"], b["nb"], b["narrow"], b["turns"], b["room"] = lanes(b, f, room, transit.limits(f))
         if oneway_back(t):
             b["nf"], b["nb"], b["of"], b["ob"] = 0, max(b["nf"], 1), 0.0, b["of"]
         q = f.xy(f.s, f.middle(f.s))
@@ -582,7 +600,7 @@ def main():
         ends = f.xy(np.array([0, reach, f.length - reach, f.length]), 0.0)
         b["d0"], b["d1"] = (v / max(np.hypot(*v), 1e-6) for v in (ends[1] - ends[0], ends[3] - ends[2]))
     one_direction(blocks)
-    print(f"{len(blocks)} blocks, {sum(b['length'] for b in blocks) / 1000:.0f} km, {sum(b['narrow'] for b in blocks)} too narrow for two cars; in {len(tight)} blocks parked cars left less than 2 m")
+    print(f"{len(blocks)} blocks, {sum(b['length'] for b in blocks) / 1000:.0f} km, {sum(b['narrow'] for b in blocks)} too narrow for two cars; in {parked.closed} blocks parked cars left less than 2 m")
     # main streets first, then by place, so that neighbours are near each other in the file
     key = lambda b: (b["rank"] < MAIN, *(int(v // 512) for v in b["mid"][0][::-1]), b["tags"].get("name", ""), b["id"], b["s"][0])
     blocks.sort(key=key)
@@ -617,6 +635,14 @@ def main():
                 if (i, end) != (j, other) and di @ dj > 0.7:
                     g = max(g, beside(blocks[i], end, blocks[j], other))
             gap[i, end] = min(g, 0.45 * blocks[i]["length"])
+    pulled = 0
+    for i, b in enumerate(blocks):                                 # nobody waits on the rails
+        for end, n, first, sign in ((1, b["nf"], b["of"], 1), (0, b["nb"], b["ob"], -1)):
+            if n and len(arms[ends[i][end]]) > 1:
+                far = transit.before_track(b["frame"], end, [first + sign * b["wide"] * k for k in range(n)])
+                pulled += far > gap[i, end]
+                gap[i, end] = max(gap[i, end], far)
+    print(f"{pulled} ends of lanes pulled back before a track that crosses the street")
     # heights and simplified lines
     lines = [b["mid"] for b in blocks]
     hz = heights(blocks, lines)

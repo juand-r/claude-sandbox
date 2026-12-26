@@ -4,10 +4,12 @@ import { load } from '../core/container.js';
 import { DATA } from './city.js';
 import { yawQuat, solidTriangles, LOD_DISTANCE } from './models.js';
 import { Chunk, SURF } from './collide.js';
+import { hyp } from '../core/math.js';
 
 // Metres from the outside of the landmark: files with their levels, the distance at which they are loaded and at which they are given back
 const FILES = [{ tail: '', level: 1, load: 1100, drop: 1500 }, { tail: '_0', level: 0, load: LOD_DISTANCE[0] + 130, drop: LOD_DISTANCE[0] + 350 }], SOLID = 160;
-const MS = 1.2;                                                    // time in one frame for the next collision mesh, as long as he is not inside the circle round it (as in solid.js)
+const MS = 1.2, PIECE = 6144;                                      // time in one frame for the next collision mesh, as long as he is not inside the circle round it (as in solid.js); corners in one go
+const AT_ONCE = 2;                                                  // files on the way at the same time, the nearest first: a browser opens six connections, and the title alone wants 27 files here, before which the streets had to wait
 
 // Models that turn round their own z axis: seconds of a full turn, and how often the shape repeats in it.  The Eye only turns by one of its 14 parts and jumps back unseen, so that the cabins,
 // which belong to the wheel, stay nearly upright.
@@ -22,11 +24,11 @@ const OPEN = [9, 19], GROUP = 12, BEND = 24, REACH = 2400;                      
 export function ropeLoop([up, down]) {                             // -> points of the closed loop [x, y, z, metres from its start]; the first point stands again at the end
   const at = ([e, n, h]) => [e, h, -n], a = up.map(at), b = down.map(at).reverse(), out = [];
   const wheel = (line, next) => {                                  // from the end of one line to the start of the other, on the far side of the wheel
-    const p = line.at(-1), q = line.at(-2), c = [0, 1, 2].map((k) => (p[k] + next[k]) / 2), r = Math.hypot(p[0] - c[0], p[2] - c[2]), l = Math.hypot(p[0] - q[0], p[2] - q[2]), v = [(p[0] - q[0]) / l, (p[2] - q[2]) / l];
+    const p = line.at(-1), q = line.at(-2), c = [0, 1, 2].map((k) => (p[k] + next[k]) / 2), r = hyp(p[0] - c[0], p[2] - c[2]), l = hyp(p[0] - q[0], p[2] - q[2]), v = [(p[0] - q[0]) / l, (p[2] - q[2]) / l];
     for (let i = 1; i < BEND; i++) { const t = Math.PI * i / BEND, u = Math.cos(t), w = r * Math.sin(t); out.push([c[0] + (p[0] - c[0]) * u + v[0] * w, c[1] + (p[1] - c[1]) * u, c[2] + (p[2] - c[2]) * u + v[1] * w]); }
   };
   out.push(...a); wheel(a, b[0]); out.push(...b); wheel(b, a[0]); out.push([...a[0]]);
-  let s = 0; out.forEach((p, i) => { if (i) s += Math.hypot(p[0] - out[i - 1][0], p[1] - out[i - 1][1], p[2] - out[i - 1][2]); p[3] = s; });
+  let s = 0; out.forEach((p, i) => { if (i) s += hyp(p[0] - out[i - 1][0], p[1] - out[i - 1][1], p[2] - out[i - 1][2]); p[3] = s; });
   return out;
 }
 
@@ -45,7 +47,7 @@ class Ropeway {
     this.origin = this.loop[this.loop.length >> 2].slice(0, 3);
   }
 
-  nearest(p) { let best = null, d = Infinity; for (const q of this.loop) { const l = Math.hypot(q[0] - p[0], q[2] - p[2]); if (l < d) { d = l; best = q; } } return best; }       // the levels of the chair are loaded by the distance to the rope
+  nearest(p) { let best = null, d = Infinity; for (const q of this.loop) { const l = hyp(q[0] - p[0], q[2] - p[2]); if (l < d) { d = l; best = q; } } return best; }       // the levels of the chair are loaded by the distance to the rope
 
   update(g) {
     const m = this.chair.model, levels = m.levels.reduce((a, l, i) => a + (l ? 1 << i : 0), 0), open = g.clock.hour >= OPEN[0] && g.clock.hour < OPEN[1];
@@ -64,13 +66,13 @@ class Ropeway {
 export class Landmarks {
   name = 'landmarks';
 
-  constructor(g) { this.g = g; this.list = []; this.done = false; this.job = null; }
+  constructor(g) { this.g = g; this.list = []; this.wanted = []; this.job = null; this.done = false; }
 
   async init(g) {
     const far = await load(DATA + 'sights/far.bin');
     far.meta.list.forEach((x) => {
       const p = x.place, model = { path: 'sights/' + x.name, meta: x, unit: x.unit, min: x.min, max: x.max, levels: [], row: g.models.addPalette(x.palette) };
-      model.size = Math.hypot(x.max[0] - x.min[0], x.max[1] - x.min[1], x.max[2] - x.min[2]);
+      model.size = hyp(x.max[0] - x.min[0], x.max[1] - x.min[1], x.max[2] - x.min[2]);
       model.levels[2] = g.models.mesh(far.arrays.v.subarray(x.v * 8, (x.v + x.nv) * 8), far.arrays.i.subarray(x.i, x.i + x.ni));
       const one = g.models.one(model, { pos: [p.x, p.y, p.z], yaw: p.yaw });
       this.list.push({ name: x.name, info: x.info, model, one, yaw: p.yaw, state: ['far', 'far'], solid: false });
@@ -80,31 +82,28 @@ export class Landmarks {
   }
 
   update(g) {
-    const p = g.cam.pos, q = g.player?.pos ?? p; let busy = false, todo = null, best = SOLID, waiting = 0;
+    const p = g.cam.pos, q = g.player?.pos ?? p, want = this.wanted; let busy = 0, todo = null, best = SOLID, waiting = 0; want.length = 0;
     if (this.ropeway) this.ropeway.chair.one.center = this.ropeway.nearest(p);
     for (const l of this.list) {
       const turn = TURNING[l.name];
       if (turn) { const step = 2 * Math.PI / turn.parts, a = (g.time * 2 * Math.PI / turn.seconds) % step - step / 2; l.one.quat = turned(l.yaw, a); }
-      const o = l.one, d = Math.hypot(o.center[0] - p[0], o.center[2] - p[2]) - o.radius, dq = Math.hypot(o.center[0] - q[0], o.center[2] - q[2]) - o.radius;
-      FILES.forEach((f, k) => {
-        if (d < f.load && l.state[k] === 'far') {
-          l.state[k] = 'loading';
-          load(DATA + l.model.path + f.tail + '.bin').then(({ arrays: a }) => {
-            l.model.levels[f.level] = g.models.mesh(a['v' + f.level], a['i' + f.level]); if (a.cv) l.model.solid = { v: a.cv, i: a.ci };
-            l.state[k] = 'near';
-          });
-        } else if (d > f.drop && l.state[k] === 'near') {
+      const o = l.one, d = hyp(o.center[0] - p[0], o.center[2] - p[2]) - o.radius, dq = hyp(o.center[0] - q[0], o.center[2] - q[2]) - o.radius;
+      for (let k = 0; k < FILES.length; k++) {
+        const f = FILES[k];
+        if (d < f.load && l.state[k] === 'far') want.push({ l, k, d });
+        else if (d > f.drop && l.state[k] === 'near') {
           const m = l.model.levels[f.level]; g.gpu.gl.deleteVertexArray(m.vao); g.gpu.freeBuffer(m.vb); g.gpu.freeBuffer(m.ib); delete l.model.levels[f.level]; l.state[k] = 'far';
         }
-        busy ||= l.state[k] === 'loading';
-      });
-      const key = 'landmark:' + l.name;
+        if (l.state[k] === 'loading') busy++;
+      }
       if (dq < SOLID && !l.solid && l.model.solid && !l.moves) { waiting++; if (dq < best) { best = dq; todo = l; } }
-      if (dq > SOLID * 2 && l.solid) { g.solid.world.remove(key); l.solid = false; }
+      if (dq > SOLID * 2 && l.solid) { g.solid.world.remove('landmark:' + l.name); l.solid = false; }
     }
-    if (this.ropeway && Math.hypot(...[0, 2].map((k) => this.ropeway.chair.one.center[k] - p[k])) < REACH) this.ropeway.update(g);
+    if (this.ropeway && hyp(this.ropeway.chair.one.center[0] - p[0], this.ropeway.chair.one.center[2] - p[2]) < REACH) this.ropeway.update(g);
     if (todo) this.build(g, todo, best <= 0);
-    this.done = !busy && waiting - (todo?.solid ? 1 : 0) === 0;
+    this.done = !busy && !want.length && waiting - (todo?.solid ? 1 : 0) === 0;
+    if (g.early) return;                                           // the title shows the coarse level until the streets are there
+    want.sort((a, b) => a.d - b.d); for (const { l, k } of want) { if (busy++ >= AT_ONCE && !g.tool) break; this.fetch(l, k); }
   }
 
   // The next part of the collision mesh of landmark l; at once when the skater may already stand on it.
@@ -116,7 +115,16 @@ export class Landmarks {
   }
 
   * slices({ model, one: o }) {
-    const t = solidTriangles(model, o.pos, o.quat, o.scale); yield;
-    return yield* Chunk.slices(t, new Uint16Array(t.length / 9).fill(SURF.landmark), true);
+    const n = model.solid.i.length, t = new Float32Array(n * 3);
+    for (let a = 0; a < n; a += PIECE) { solidTriangles(model, o.pos, o.quat, o.scale, t, a, Math.min(n, a + PIECE)); yield; }
+    return yield* Chunk.slices(t, new Uint16Array(n / 3).fill(SURF.landmark), true);
+  }
+
+  fetch(l, k) {
+    const f = FILES[k]; l.state[k] = 'loading';
+    load(DATA + l.model.path + f.tail + '.bin').then(({ arrays: a }) => {
+      l.model.levels[f.level] = this.g.models.mesh(a['v' + f.level], a['i' + f.level]); if (a.cv) l.model.solid = { v: a.cv, i: a.ci };
+      l.state[k] = 'near';
+    });
   }
 }

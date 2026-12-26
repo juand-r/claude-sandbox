@@ -93,6 +93,7 @@ def pack(b, f, choice, row):
     f = {"eave": b["eave"], "roofH": b["roof_h"], "roofMat": P.ROOF_MATS.index(b["roof_mat"]), "use": USES.index(b["use"] if b["use"] in USES else "other"), "year": b["year"] or 0, **f}
     f["style"] = P.STYLES.index(f["style"])
     f["flags"] = FLAG_SHOPS * f["shops"] | FLAG_COURTYARD_GALLERY * f["gallery"] | FLAG_LISTED * bool(b["landmark"] or f["known"])
+    f["rustic"] += rules.ABOVE_TOO * (f["jointed"] and not f["plaster"].startswith("brick"))
     for name in FIELDS:
         v = f.get(name)
         if name in PIECES:
@@ -133,7 +134,7 @@ def stamp():
     """Changes with everything besides the buildings that decides about the bytes: the rules, the research, the numbers of pieces and materials."""
     here, h, choice = Path(__file__).resolve().parent, hashlib.sha256(), Choice()
     numbers = [(n, choice.number(n)) for n in rules.rules().pieces] + [(n, P.material_number(n)) for n in rules.MATERIALS]
-    for data in (rules.FACADES.read_bytes(), (here / "facade_rules.py").read_bytes(), Path(__file__).read_bytes(), repr(numbers).encode()):
+    for data in (rules.FACADES.read_bytes(), rules.SEEN.read_bytes(), (here / "facade_rules.py").read_bytes(), Path(__file__).read_bytes(), repr(numbers).encode()):
         h.update(data)
     return h.hexdigest()
 

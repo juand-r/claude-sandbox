@@ -1,6 +1,6 @@
 """Makes the collision meshes of finished landmarks again, without baking their light: seconds instead of many minutes for each.
 
-    python landmark_solid.py <folder> name             reads web/data/landmarks/<name>.bin, writes <folder>/<name>.bin
+    python mend_landmark.py <folder> name             reads web/data/landmarks/<name>.bin, writes <folder>/<name>.bin
 
 Runs landmarks/<name>.py with the light left out, up to the point where kit.export knows its solids (kit.solids), and puts these into a copy of the finished file: only the arrays
 cv, ci (collision mesh) and nv, ni (not solid on purpose) are new, all others stay byte for byte (container.replace).  The file must come from the script as it is now: the place, the cuts and

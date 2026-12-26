@@ -5,6 +5,8 @@ import { TIERS, ResolutionControl } from '../core/settings.js';
 import { mul, invert, translation, perspective, viewRotation, frustumPlanes, cross, norm, halton, DEG } from '../core/math.js';
 import * as P from './passes.js';
 import { Shadows } from './shadows.js';
+import { LIT_WINDOW } from './sky.js';
+import { setPiers } from './piers.js';
 import { Hidden } from './hidden.js';
 
 const NEAR = 0.12;                                                 // must equal NEAR_PLANE in glsl.js
@@ -79,17 +81,17 @@ export class Renderer {
     const w = Math.ceil(W * this.control.max), h = Math.ceil(H * this.control.max), T = this.t = {}, near = { filter: gl.NEAREST };
     this.aw = w; this.ah = h;
     const tex = (format, tw = w, th = h, o = near) => gpu.texture({ format, w: tw, h: th, ...o });
-    T.g0 = tex(gl.RGBA8); T.g1 = tex(gl.RGB10_A2); T.g2 = tex(gl.RGBA8); T.g3 = tex(gpu.hdrFormat); T.vel = tex(gl.RG16F);
+    T.g0 = tex(gl.RGBA8); T.g1 = tex(gl.RGB10_A2); T.g2 = tex(gl.RGBA8); T.g3 = tex(gpu.hdrFormat, w, h, {}); T.vel = tex(gl.RG16F);
     T.depth = tex(gl.DEPTH_COMPONENT32F);
-    T.hdr = tex(gpu.hdrFormat, w, h, {}); T.hdr2 = tex(gpu.hdrFormat, w, h, {});
+    T.hdr = tex(gpu.hdrFormat, w, h, {});
     this.hw = Math.ceil(w / 2); this.hh = Math.ceil(h / 2);
     T.ao = tex(gl.RG16F, this.hw, this.hh); T.ao2 = tex(gl.RG16F, this.hw, this.hh);
-    T.hist = [0, 1].map(() => tex(gl.RGBA16F, W, H, {}));
+    T.hist = [0, 1].map(() => tex(gl.RGB10_A2, W, H, {}));
     T.bloom = []; for (let bw = W >> 1, bh = H >> 1, i = 0; i < 6 && bw > 8 && bh > 8; i++, bw >>= 1, bh >>= 1) T.bloom.push(tex(gpu.hdrFormat, bw, bh, {}));
     const B = this.fb;
     B.g = gpu.target([T.g0, T.g1, T.g2, T.g3], T.depth); B.gv = gpu.target([T.g0, T.g1, T.g2, T.g3, T.vel], T.depth); B.vel = gpu.target([T.vel]);
     B.ao = gpu.target([T.ao]); B.ao2 = gpu.target([T.ao2]);
-    B.hdr = gpu.target([T.hdr]); B.hdr2 = gpu.target([T.hdr2]); B.hdrDepth = gpu.target([T.hdr], T.depth);
+    B.hdr = gpu.target([T.hdr]); B.drawn = gpu.target([T.g3]); B.hdrDepth = gpu.target([T.hdr], T.depth);
     B.hist = T.hist.map((x) => gpu.target([x])); B.bloom = T.bloom.map((x) => gpu.target([x]));
     this.reset = true; this.hidden.resize(w, h);
     this.g.features.forEach((f) => f.resize?.(this.g, this));
@@ -117,6 +119,7 @@ export class Renderer {
     const g = this.g, { gpu, cam } = g, gl = gpu.gl, F = this.frameU.data, A = FRAME.at, T = this.t, B = this.fb;
     gpu.stats.draws = 0; gpu.stats.tris = 0;
     const { vp, now } = this.camera(cam), prev = this.prev ?? { now, pos: cam.pos };
+    if (this.reset) { if (this.sync) gl.deleteSync(this.sync); this.sync = null; g.sky.metered = null; }      // what the meter saw before a jump says nothing about the new place
     const L = this.light = g.sky.light(g.air, g.night), x = this.reset ? g.sky.expose(L, 0, true) : g.sky.expose(L, dt, false);
     F.set(vp, A.uVP); F.set(now, A.uVPNow); F.set(invert(vp), A.uInvVP);
     F.set(mul(prev.now, translation([cam.pos[0] - prev.pos[0], cam.pos[1] - prev.pos[1], cam.pos[2] - prev.pos[2]])), A.uVPPrev);
@@ -130,7 +133,7 @@ export class Renderer {
     put('uWeather', g.air.wet, g.air.snow, g.air.cover, g.air.wind);
     put('uFall', g.air.rain, g.air.flakes, Math.sin(g.air.windDir), -Math.cos(g.air.windDir));
     put('uSeason', ...g.season, g.clock.day / 365);
-    put('uNight', g.night, g.windows, 1.1e-3 * x, g.clock.hour);
+    put('uNight', g.night, g.windows, LIT_WINDOW * x, g.clock.hour);
     put('uPaint', ...(g.paint?.uniform ?? [0, 0, 0, 0]));
     put('uMisc', this.still ? 0 : this.index, Object.keys(TIERS).indexOf(this.tier), x, g.paint?.outside ?? 0);
 
@@ -176,13 +179,13 @@ export class Renderer {
     gl.disable(gl.BLEND); gpu.depthTest(false, false);
 
     let lit = T.hdr;
-    if (this.hooks.pencil?.(this, lit)) lit = T.hdr2;
+    if (this.hooks.pencil?.(this, lit)) lit = T.g3;                // drawn over the glow of the surfaces, which nobody needs after the light
 
     // upscaling and history
     const a = this.index & 1, src = T.hist[a ^ 1];
     full(B.hist[a], this.W, this.H, this.p.taa, (u) => {
       tex(u, 'tColor', 0, lit); tex(u, 'tHistory', 1, src); tex(u, 'tVelocity', 2, T.vel); tex(u, 'tDepth', 3, T.depth);
-      gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H); gl.uniform1f(u.uReset, this.reset ? 1 : 0);
+      gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H); gl.uniform1f(u.uReset, this.reset ? 1 : 0); gl.uniform1f(u.uKeep, x / (prev.x ?? x));
     });
     const done = T.hist[a];
     // bloom
@@ -197,7 +200,7 @@ export class Renderer {
     });
     for (const f of g.features) f.drawOver?.(g, this);             // over the finished picture: rain, snow
     if (this.debug) full(null, this.W, this.H, this.p.debug, (u) => { gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tLit', 6, lit); tex(u, 'tIn', 7, done); gl.uniform1i(u.uWhat, P.DEBUG.indexOf(this.debug)); });
-    this.prev = { now, pos: [...cam.pos] }; this.index++; this.reset = false;
+    this.prev = { now, pos: [...cam.pos], x }; this.index++; this.reset = false;
   }
 
   surfaces(u) { const { tex } = this.helpers, T = this.t; tex(u, 'tDepth', 0, T.depth); tex(u, 'tG0', 1, T.g0); tex(u, 'tG1', 2, T.g1); tex(u, 'tG2', 3, T.g2); tex(u, 'tG3', 4, T.g3); }
@@ -205,7 +208,7 @@ export class Renderer {
   lightInputs(u) {                                                 // what the light pass needs beside the surfaces
     const { gpu, sky } = this.g, gl = gpu.gl;
     this.helpers.tex(u, 'tSkyPic', 6, sky.picture); this.helpers.tex(u, 'tCloudShadow', 7, this.cloudShadow);
-    gl.uniform4f(u.uCloudMap, ...this.cloudMap);
+    gl.uniform4f(u.uCloudMap, ...this.cloudMap); setPiers(gl, u, this.g.cam.pos);
     this.hooks.light.lamps?.bind(u, this); this.hooks.light.reflect?.bind(u, this);
   }
 
@@ -222,11 +225,11 @@ export class Renderer {
       if (s === gl.TIMEOUT_EXPIRED) return;
       gl.deleteSync(this.sync); this.sync = null;
       const b = new Uint8Array(4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo.b); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, b); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-      this.g.sky.metered = this.meterOff ? null : b[0] / 255 * 24 - 14;                  // meterOff: set by a feature whose picture says nothing about the light
+      this.g.sky.metered = this.meterOff ? null : b[0] / 255 * 24 - 14 - this.meterStops;      // meterOff: set by a feature whose picture says nothing about the light
     }
     if (this.index % 4) return;
     this.helpers.full(this.fb.meter, 1, 1, this.p.meter, (u) => this.helpers.tex(u, 'tIn', 0, small));
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo.b); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    this.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    this.meterStops = Math.log2(this.g.sky.exposure); this.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
   }
 }

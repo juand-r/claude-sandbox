@@ -45,6 +45,7 @@ The map says where a wire is and where it is held. The rest is the usual constru
 - Under a bridge the wire comes down, by at most 1.4 m and with a slope of 5 % on both sides. If even that is not enough, because the ground of the game is not dug out below the bridge, the wire runs inside the slab and not over the road.
 - Ropes, carrying cables and bars that would stick in the slab of a bridge are left out.
 - A wire ends at its last support; what the data draws beyond it is cut off. Such an end is pulled by a rope with insulators to a mast or a wall within 4 to 35 m ahead of it. 265 of 592 ends find nothing: they stop at their last support.
+- The data guesses the width of the street, so a quarter of the trolleybus masts stood on the asphalt. `masts_places.py` sets them 0.35 m behind the kerb and beside crossings; the ends of the cross wires and arms move with them.
 - Two masts less than 2 m apart are one. A tram or trolleybus wire more than 6.5 m from its mast is pulled by a rope instead of held by a tube.
 
 ## How it is drawn

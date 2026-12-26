@@ -1,3 +1,4 @@
+// Build: g++ -O2 -std=c++17 pipeline/cpp/farboxes.cpp -o BUILD/bin/farboxes -lpthread      (BUILD: common.py)
 // Approximates footprints by a few turned rectangles, for the distant city.
 //   farboxes in.bin out.bin threads
 // in:  i32 polygons, i32 rings, i32 points; i32 first ring of each polygon (+1 end); i32 first point of each ring (+1 end); f64 points [n][2]

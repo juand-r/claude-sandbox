@@ -1,17 +1,21 @@
 // The detailed city: loads regions of 1024 m around the camera, keeps them on the graphics chip and draws their visible tiles.
 import { UNIT } from '../core/gl.js';
 import { getFile } from '../core/net.js';
-import { boxVisible } from '../core/math.js';
+import { hyp } from '../core/math.js';
+import { seen } from '../render/hidden.js';
 import * as S from './shaders.js';
 import * as L from './ground.js';
 import * as F from './facade/glsl.js';
-import { Pieces } from './facade/pieces.js';
+import { Pieces, reliefDefines } from './facade/pieces.js';
 import { Near } from './facade/near.js';
 import { Stains } from './facade/stains.js';
 import { SAMPLERS, setSamplers, WALL_STRIDE } from './facade/layout.js';
 import { ROOF_STRIDE } from './roof_mesh.js';
+import { BOXES_FROM } from '../render/shadows.js';
 
 const REGION = 1024, TILE = 256, TILES = 4;
+const ROWS = Array.from({ length: TILES * TILES }, (_, t) => t);      // the tiles of a region in the order in which they lie in the files
+const AWAY = new Float64Array(ROWS.length);                         // metres from the camera to each of them, for nearFirst()
 const LAYERS = 48;                                                 // regions that can be on the graphics chip at once
 const BUILDING_WORDS = 4;                                          // texels per building
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields of a region
@@ -32,15 +36,15 @@ export class City {
     this.table = gpu.texture({ format: gl.RGBA32UI, w: this.index.tableWidth * BUILDING_WORDS, h: Math.max(1, this.index.rows), filter: gl.NEAREST });
     this.skyVis = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 256, h: 256, d: LAYERS });
     this.layers = Array.from({ length: LAYERS }, (_, i) => LAYERS - 1 - i);
-    const p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs }), depth: gpu.program(name + 'Depth', vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 } }) });
+    const defines = reliefDefines(this.g), p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs, defines }), depth: gpu.program(name + 'Depth', vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 } }) });
     const wallFs = F.wallFs(this.index, this.g.materials);
     this.prog = {
       walls: p('walls', F.WALL_VS, wallFs, F.WALL_ATTRIBS), roofs: p('roofs', S.ROOF_VS, S.roofFs(this.index, this.g.materials), S.ROOF_ATTRIBS),
       ground: p('ground', L.GROUND_VS, L.groundFs(this.index, this.g.materials.glsl), L.GROUND_ATTRIBS),
     };
     // walls of tiles in which the near mesh stands behind real holes
-    this.cut = { full: gpu.program('wallsCut', F.WALL_VS, wallFs, { attribs: F.WALL_ATTRIBS, defines: { CUT: 1 } }), depth: gpu.program('wallsCutDepth', F.WALL_VS, F.wallCutFs(this.index), { attribs: F.WALL_ATTRIBS, defines: { CUT: 1, DEPTH_ONLY: 1 } }) };
-    await this.pieces.init(gpu, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(gpu);
+    this.cut = { full: gpu.program('wallsCut', F.WALL_VS, wallFs, { attribs: F.WALL_ATTRIBS, defines: { ...defines, CUT: 1 } }), depth: gpu.program('wallsCutDepth', F.WALL_VS, F.wallCutFs(this.index), { attribs: F.WALL_ATTRIBS, defines: { CUT: 1, DEPTH_ONLY: 1 } }) };
+    await this.pieces.init(this.g, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(gpu);
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
@@ -49,12 +53,12 @@ export class City {
     });
   }
 
-  ready() { this.pieces.finish(this.g.gpu); this.stains.finish(this.g.gpu, this.g.renderer.q.aniso); L.setLooks(this.g.gpu, this.prog.ground.full, this.index.looks); }   // all programs are compiled
+  ready() { this.pieces.finish(this.g); this.stains.finish(this.g.gpu, this.g.renderer.q.aniso); L.setLooks(this.g.gpu, this.prog.ground.full, this.index.looks); }   // all programs are compiled
 
   // ---- loading ----
   distance(x, pos) {                                               // from the camera to the square of a region, seen from above
     const cx = (x.rx + 0.5) * REGION, cz = -(x.rn + 0.5) * REGION, h = REGION / 2;
-    return Math.hypot(Math.max(0, Math.abs(pos[0] - cx) - h), Math.max(0, Math.abs(pos[2] - cz) - h));
+    return hyp(Math.max(0, Math.abs(pos[0] - cx) - h), Math.max(0, Math.abs(pos[2] - cz) - h));
   }
 
   update() {
@@ -133,15 +137,21 @@ export class City {
     for (let t = 0; t < 16; t++) {
       const b = r.box[t];
       if (b[1] > b[4]) continue;
-      if (view.kind === 'probe' && Math.hypot(Math.max(b[0] - o[0], 0, o[0] - b[3]), Math.max(b[2] - o[2], 0, o[2] - b[5])) > view.reach) continue;
-      if (boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]) && !view.hidden?.(...b)) bits |= 1 << t;
+      if (view.kind === 'probe' && hyp(Math.max(b[0] - o[0], 0, o[0] - b[3]), Math.max(b[2] - o[2], 0, o[2] - b[5])) > view.reach) continue;
+      if (seen(view, b)) bits |= 1 << t;
     }
     return bits;
   }
 
-  ranges(m, bits) {                                                // neighbouring tiles become one range
+  // The tiles of a region, near ones first, so that they hide the others before these are shaded.
+  nearFirst(r, eye) {
+    for (const t of ROWS) { const b = r.box[t]; AWAY[t] = hyp(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[2] - eye[2], 0, eye[2] - b[5])); }
+    return [...ROWS].sort((a, b) => Math.sign(AWAY[a] - AWAY[b]));
+  }
+
+  ranges(m, bits, order) {                                         // neighbouring tiles become one range; order: which tile comes first
     const c = [], o = [];
-    for (let t = 0; t < 16; t++) if (bits >> t & 1 && m.tiles[t][1]) {
+    for (const t of order) if (bits >> t & 1 && m.tiles[t][1]) {
       const [first, n] = m.tiles[t], k = c.length - 1;
       if (k >= 0 && o[k] + c[k] * 4 === first * 4) c[k] += n; else { c.push(n); o.push(first * 4); }
     }
@@ -149,19 +159,19 @@ export class City {
   }
 
   draw(g, view) {
-    const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', o = view.origin, multi = gpu.ext.multi;
+    const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', o = view.origin, multi = gpu.ext.multi; if (shadow && view.cascade >= BOXES_FROM && g.far) return;
     const list = [];
-    for (const r of this.regions.values()) if (r.state === 'ready') { const bits = this.visible(r, view); if (bits) list.push([r, bits]); }
+    for (const r of this.regions.values()) if (r.state === 'ready') { const bits = this.visible(r, view); if (bits) list.push([r, bits, view.kind === 'main' && multi ? this.nearFirst(r, view.eye) : ROWS]); }
     list.sort((a, b) => a[0].dist - b[0].dist);                    // near things first, they hide the others
     gpu.bind(UNIT.buildings, this.table);
     if (!shadow) gpu.bind(0, this.skyVis);
-    gpu.bind(SAMPLERS.tNear, this.near.flags); gpu.bind(SAMPLERS.tOpen, this.pieces.open); gpu.bind(UNIT.facA, this.pieces.relief); gpu.bind(UNIT.facB, this.pieces.shares); gpu.bind(SAMPLERS.tStains, this.stains.noise); gpu.bind(SAMPLERS.tTags, this.stains.tags);
+    gpu.bind(SAMPLERS.tNear, this.near.flags); gpu.bind(SAMPLERS.tOpen, this.pieces.open); gpu.bind(UNIT.facA, this.pieces.relief); gpu.bind(UNIT.facB, this.pieces.shares); if (this.pieces.normals && !shadow) gpu.bind(UNIT.facN, this.pieces.normals); gpu.bind(SAMPLERS.tStains, this.stains.noise); gpu.bind(SAMPLERS.tTags, this.stains.tags);
     const holes = view.kind !== 'probe' && !(shadow && view.cascade > 1);                                  // where the near mesh is drawn, the walls have holes for it
     const pass = (prog, part, bitsOf) => {
       let u = null;
-      for (const [r, bits] of list) {
+      for (const [r, bits, order] of list) {
         const m = r.mesh[part], b = bitsOf(r, bits); if (!m || !b) continue;
-        const [counts, offsets] = this.ranges(m, b); if (!counts.length) continue;
+        const [counts, offsets] = this.ranges(m, b, order); if (!counts.length) continue;
         if (!u) { u = gpu.use(prog); setSamplers(gl, u); g.marks?.bind(gpu, u); }
         gl.uniform3f(u.uOrigin, r.center[0] - o[0], -o[1], r.center[1] - o[2]);
         if (u.uLayer) gl.uniform1f(u.uLayer, r.layer);

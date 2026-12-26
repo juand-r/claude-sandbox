@@ -33,17 +33,17 @@ LOOKS = {
     "tartan": ("asphalt_smooth", (0.225, 0.080, 0.056), "free"),                     # running tracks, playgrounds, faded by sun and dust
     "rubber": ("asphalt_smooth", (0.055, 0.056, 0.058), "free"),
     "turf": ("grass_short", (0.035, 0.105, 0.028), "free"),                          # artificial grass
-    "grass": ("grass_short", (0.075, 0.098, 0.034), "free"),
-    "meadow": ("grass_long", (0.086, 0.100, 0.042), "free"),
-    "verge": ("grass_short", (0.092, 0.100, 0.044), "free"),                         # strips beside streets, dry and trodden
+    "grass": ("grass_short", (0.060, 0.099, 0.029), "free"),                         # watered; how a lawn dries depends on green / red: LAWN in web/src/world/grass_shaders.js
+    "meadow": ("grass_long", (0.078, 0.100, 0.038), "free"),
+    "verge": ("grass_short", (0.082, 0.100, 0.040), "free"),                         # strips beside streets, dry and trodden
     "forest": ("forest_floor", (0.098, 0.078, 0.053), "free"),
-    "scrub": ("grass_long", (0.066, 0.076, 0.033), "free"),
-    "garden": ("grass_short", (0.080, 0.095, 0.040), "mix"),
-    "cemetery": ("grass_short", (0.105, 0.112, 0.062), "mix"),
-    "yard": ("grass_short", (0.115, 0.115, 0.070), "mix"),                           # plots of the family houses: grass, paths, paving
+    "scrub": ("grass_long", (0.056, 0.076, 0.028), "free"),
+    "garden": ("grass_short", (0.064, 0.095, 0.033), "mix"),
+    "cemetery": ("grass_short", (0.085, 0.105, 0.050), "mix"),
+    "yard": ("grass_short", (0.098, 0.108, 0.056), "mix"),                           # plots of the family houses: grass, paths, paving
     "court": ("concrete_smooth", (0.170, 0.160, 0.140), "mix"),                      # yards of the town houses: asphalt, concrete, keramit
     "playground": ("gravel_path", (0.210, 0.165, 0.115), "free"),
-    "rock": ("rock", (0.310, 0.290, 0.245), "free"),
+    "rock": ("rock", (0.285, 0.257, 0.207), "free"),
     "wood": ("wood_planks", (0.150, 0.118, 0.085), "pattern"),
     "metal": ("metal_painted", (0.120, 0.122, 0.125), "pattern"),
     "grass_paver": ("sett_large", (0.125, 0.130, 0.080), "pattern"),
@@ -53,6 +53,7 @@ LOOKS = {
     "kerb": ("granite", (0.290, 0.283, 0.268), "free"),
     "quay": ("limestone_rough", (0.250, 0.230, 0.195), "free"),
     "bed": ("dirt", (0.090, 0.080, 0.055), "free"),
+    "masonry": ("limestone_rough", (0.215, 0.200, 0.172), "pattern"),                # stone on steep banks and walls (ground_slopes.py), laid in level courses
 }
 NAMES = list(LOOKS)
 NUMBER = {n: i for i, n in enumerate(NAMES)}
@@ -79,6 +80,7 @@ SPECIAL = {
     ("sidewalk", "asphalt"): "asphalt_walk", ("plaza", "asphalt"): "asphalt_walk", ("path", "asphalt"): "asphalt_walk", ("stairs", "asphalt"): "asphalt_walk", ("stairs", "concrete"): "granite_stairs",
     ("stairs", "paving_stones"): "stone", ("stairs", "stone"): "stone", ("road", "paving_stones"): "blocks", ("parking", "paving_stones"): "blocks", ("road", "sett"): "sett_large", ("tram_paved", "sett"): "sett_large",
     ("tram_paved", "concrete"): "concrete_plates", ("water", ""): "water",
+    ("setts", "stone"): "sett_large",                                                # the quays (ground_partition.quays): worn granite and basalt
 }
 
 

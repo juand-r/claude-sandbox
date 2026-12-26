@@ -11,6 +11,7 @@ import { DATA } from './city.js';
 import { PATTERN } from './models.js';
 import { Chunk, SURF } from './collide.js';
 import { WORDS, making, solids, edges } from './lines_build.js';
+import { hyp } from '../core/math.js';
 
 const REGION = 1024, TILE = 256, OVER = 40;                        // a line belongs to one tile and may reach this far out of it
 const WIDTH = 1024, HEAD = 2, TEXELS = WORDS / 4;                  // texture of the panels: texels per row (a multiple of TEXELS is used); rows with the table of draws
@@ -131,7 +132,7 @@ export class Lines {
 
   update(g) {
     const p = g.cam.pos; this.done = this.build(p, g.tool ? Infinity : performance.now() + MS);
-    const moved = Math.hypot(p[0] - this.at[0], p[1] - this.at[1], p[2] - this.at[2]) > MOVE; if (moved) { this.at = [...p]; this.fill(p); }
+    const moved = hyp(p[0] - this.at[0], p[1] - this.at[1], p[2] - this.at[2]) > MOVE; if (moved) { this.at = [...p]; this.fill(p); }
     if (!moved || g.tool) this.collide(g);                         // not both in one frame
   }
 
@@ -197,7 +198,7 @@ export class Lines {
   collide(g) {
     if (!g.solid) return;
     const p = g.player?.pos ?? g.cam.pos, state = this.regions.size + (this.done ? 0 : 0.5);
-    if (!this.job && !(this.solid && Math.hypot(p[0] - this.solid[0], p[2] - this.solid[1]) < 25 && this.solid[2] === state)) { this.solid = [p[0], p[2], state]; this.job = this.around(g, [...p]); }
+    if (!this.job && !(this.solid && hyp(p[0] - this.solid[0], p[2] - this.solid[1]) < 25 && this.solid[2] === state)) { this.solid = [p[0], p[2], state]; this.job = this.around(g, [...p]); }
     if (this.job) { const end = g.tool ? Infinity : performance.now() + MS; let r; do r = this.job.next(); while (!r.done && performance.now() < end); if (r.done) this.job = null; }
   }
 

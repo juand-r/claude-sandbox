@@ -19,6 +19,7 @@ import rasterio.features
 import shapely
 from rasterio.transform import from_origin
 
+import in_landmarks
 import objects_canopy
 import objects_crowns
 import packlib as P
@@ -31,6 +32,7 @@ PIT = 128
 HEDGE, BOX = 41, 42                                                # codes of pipeline/trees/species.py: leafy and evergreen hedge
 PIECE = 1.9                                                        # metres of hedge in one piece; the shape is 2 m long
 GUESSED = 0.15                                                     # share of the guessed fences between gardens that are grown over
+ROOM = 0.45                                                        # a tree beside a landmark is cut back, but not to less than this share of its crown
 SHORTEST = 6.0                                                     # metres; shorter ones stay fences
 
 
@@ -135,6 +137,12 @@ def main():
     mixes = sorted({tuple(f["mix"]) for f in forest})
     table, canopy = mixture_table(mixes), Canopy()
     index = shapely.STRtree([f["poly"] for f in forest])
+    foot = P.Terrain().height(tree["e"], tree["n"])
+    buried = in_landmarks.inside(tree["e"], tree["n"], foot, foot + in_landmarks.CROWN * tree["h"])
+    free = in_landmarks.room(tree["e"], tree["n"], foot, tree["h"], tree["r"])
+    print(f"{buried.sum()} trees left out because they would stand inside a landmark, {(~buried & (free < ROOM)).sum()} because one goes through their crowns; {(~buried & (free >= ROOM) & (free < 1)).sum()} cut back")
+    tree["r"] *= free
+    tree = tree[~buried & (free >= ROOM)]
     rx, rn = P.region_of(tree["e"], tree["n"])
     total = [0, 0, 0]
     for x, n in P.regions():

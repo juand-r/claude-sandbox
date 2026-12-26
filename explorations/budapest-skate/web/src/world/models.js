@@ -9,10 +9,12 @@ import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { load } from '../core/container.js';
 import { UNIT } from '../core/gl.js';
 import { DATA } from './city.js';
+import { hyp } from '../core/math.js';
 
 const MATERIALS = 64, TEXELS = 4, ROWS = 512;                      // palette texture: one row for each model
 export const LOD_DISTANCE = [220, 900];                            // metres: end of level 0, end of level 1
 const PIXELS = 700, PROBE_PIXELS = 120;                            // a model smaller than its distance / PIXELS is not drawn; the reflection probe is a small picture
+const LEAST = (view) => (view.kind === 'probe' ? 300 : view.kind !== 'shadow' || view.cascade < 2 ? 0 : view.cascade === 2 ? 300 : 1000);        // metres: as if a model were at least so far away, so that coarse views never take a fine level
 
 const ATTRIBS = { aPos: 0, aOct: 1, aUv: 2, aMat: 3, iPos: 4, iRot: 5, iTint: 6, iPosB: 7, iRotB: 8 };
 
@@ -132,6 +134,9 @@ void main() {
   if (m.kind == 1) applyWindow(s, m, vUv, WINDOW_ID, px, vRel);
   else {
     applyPattern(s, m, vUv, T, B, px);
+#ifdef PLATE_NUMBER
+    if (m.pattern == 14) s.albedo = mix(s.albedo, m.c2, plateInk(vUv, PLATE_NUMBER, px));                // plates.js
+#endif
     s.albedo = mix(s.albedo, s.albedo * vTint.rgb * 2.0, m.tint);
     s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, vLight.x + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
     if (m.kind == 3) s.glow += LAMP_GLOW(m); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
@@ -165,7 +170,7 @@ export class Models {
 
   build(path, { meta, arrays }) {
     const m = { path, meta, unit: meta.unit, levels: [], row: this.addPalette(meta.palette), min: meta.min, max: meta.max };
-    m.size = Math.hypot(meta.max[0] - meta.min[0], meta.max[1] - meta.min[1], meta.max[2] - meta.min[2]);
+    m.size = hyp(meta.max[0] - meta.min[0], meta.max[1] - meta.min[1], meta.max[2] - meta.min[2]);
     for (let i = 0; i < 3; i++) if (arrays['v' + i]) m.levels[i] = this.mesh(arrays['v' + i], arrays['i' + i]);
     if (arrays.cv) m.solid = { v: arrays.cv, i: arrays.ci };
     return m;
@@ -222,9 +227,9 @@ export class Models {
   draw(g, view) {
     const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', probe = view.kind === 'probe', u = this.begin(shadow ? this.prog.depth : this.prog.still, view);
     for (const h of this.ones) {
-      const m = h.model, d = Math.hypot(h.center[0] - view.eye[0], h.center[1] - view.eye[1], h.center[2] - view.eye[2]) - h.radius;
+      const m = h.model, d = hyp(h.center[0] - view.eye[0], h.center[1] - view.eye[1], h.center[2] - view.eye[2]) - h.radius;
       if (!h.visible || d > h.far || h.radius * 2 * (probe ? PROBE_PIXELS : PIXELS) < d || shadow && view.cascade > 1 && h.radius < 2 || !this.inside(view, h.center, h.radius)) continue;
-      const l = this.level(shadow && view.cascade > 1 ? Math.max(d, 300) : probe ? d * 4 : d, m); if (!l) continue;
+      const l = this.level(Math.max(LEAST(view), probe ? d * 4 : d), m); if (!l) continue;
       gl.uniform3f(u.uOrigin, h.pos[0] - view.origin[0], h.pos[1] - view.origin[1], h.pos[2] - view.origin[2]); gl.uniform1f(u.uUnit, m.unit);
       if (u.uRow) gl.uniform1i(u.uRow, m.row);
       gl.bindVertexArray(l.vao); gl.vertexAttrib4f(4, 0, 0, 0, h.scale); gl.vertexAttrib4f(5, ...h.quat); gl.vertexAttrib4f(6, ...h.tint);
@@ -270,14 +275,14 @@ class InstanceSet {
     const { gpu } = this.lib.g, gl = gpu.gl, w = this.words, d = this.data; let r = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d, 0, this.count * w);
     for (let i = 0; i < this.count; i++) { const o = i * w; x0 = Math.min(x0, d[o]); x1 = Math.max(x1, d[o]); y0 = Math.min(y0, d[o + 1]); y1 = Math.max(y1, d[o + 1]); z0 = Math.min(z0, d[o + 2]); z1 = Math.max(z1, d[o + 2]); r = Math.max(r, d[o + 3]); }
-    if (this.count) { this.center = [(x0 + x1) / 2 + this.origin[0], (y0 + y1) / 2 + this.origin[1], (z0 + z1) / 2 + this.origin[2]]; this.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + this.model.size * r; }
+    if (this.count) { this.center = [(x0 + x1) / 2 + this.origin[0], (y0 + y1) / 2 + this.origin[1], (z0 + z1) / 2 + this.origin[2]]; this.radius = hyp(x1 - x0, y1 - y0, z1 - z0) / 2 + this.model.size * r; }
   }
 
   draw(u, view) {
     if (!this.count || this.hidden) return;
-    const { lib, model: m } = this, { gpu } = lib.g, gl = gpu.gl, c = this.center, e = view.eye, o = view.origin, d = Math.max(0, Math.hypot(c[0] - e[0], c[1] - e[1], c[2] - e[2]) - this.radius), shadow = view.kind === 'shadow', probe = view.kind === 'probe';
+    const { lib, model: m } = this, { gpu } = lib.g, gl = gpu.gl, c = this.center, e = view.eye, o = view.origin, d = Math.max(0, hyp(c[0] - e[0], c[1] - e[1], c[2] - e[2]) - this.radius), shadow = view.kind === 'shadow', probe = view.kind === 'probe';
     if (d > this.far || m.size * (probe ? PROBE_PIXELS : PIXELS) < d || shadow && view.cascade > 1 && m.size < 3 || !lib.inside(view, c, this.radius)) return;
-    const l = lib.level(shadow && view.cascade > 1 ? Math.max(d, 300) : d * Math.max(1, 12 / m.size) * (probe ? 4 : 1), m, this.levels); if (!l) return;          // small things lose detail sooner
+    const l = lib.level(Math.max(LEAST(view), d * Math.max(1, 12 / m.size) * (probe ? 4 : 1)), m, this.levels); if (!l) return;          // small things lose detail sooner
     gl.uniform3f(u.uOrigin, this.origin[0] - o[0], this.origin[1] - o[1], this.origin[2] - o[2]); gl.uniform1f(u.uUnit, m.unit);
     if (u.uOriginB) gl.uniform3f(u.uOriginB, this.origin[0] - o[0], this.origin[1] - o[1], this.origin[2] - o[2]);
     if (u.uRow) gl.uniform1i(u.uRow, m.row);
@@ -288,9 +293,9 @@ class InstanceSet {
 }
 
 // Model triangles in world coordinates, for the collision world.
-export function solidTriangles(model, pos, quat, scale = 1) {
-  const { v, i } = model.solid, out = new Float32Array(i.length * 3), [qx, qy, qz, qw] = quat, k = model.unit * scale;
-  for (let n = 0; n < i.length; n++) {
+export function solidTriangles(model, pos, quat, scale = 1, out = new Float32Array(model.solid.i.length * 3), from = 0, to = model.solid.i.length) {      // from, to: only these corners, for a large model a piece at a time
+  const { v, i } = model.solid, [qx, qy, qz, qw] = quat, k = model.unit * scale;
+  for (let n = from; n < to; n++) {
     const a = i[n] * 3, x = v[a] * k, y = v[a + 1] * k, z = v[a + 2] * k, cx = qy * z - qz * y + qw * x, cy = qz * x - qx * z + qw * y, cz = qx * y - qy * x + qw * z;
     out[n * 3] = x + 2 * (qy * cz - qz * cy) + pos[0]; out[n * 3 + 1] = y + 2 * (qz * cx - qx * cz) + pos[1]; out[n * 3 + 2] = z + 2 * (qx * cy - qy * cx) + pos[2];
   }

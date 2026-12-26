@@ -5,7 +5,7 @@
 //
 // Nothing here ever jumps: every value moves to its target within a few hundredths of a second (Knob).
 import { dB, clamp, lerp, LOOP_LUFS } from './dsp.js';
-import { rng } from '../core/math.js';
+import { rng, hyp } from '../core/math.js';
 
 export const BUSES = ['effects', 'city', 'music'];                 // the interface has its own bus, which follows the volume of the effects
 const LIMIT = { threshold: -5, knee: 4, ratio: 20, attack: 0.002, release: 0.16 }, CEILING = dB(-1.3), DRIVE = 7.5;   // dB
@@ -165,7 +165,7 @@ export class Spot {
 
   place(pos, ear, dt) {
     this.pos = pos;
-    const dx = pos[0] - ear.pos[0], dy = pos[1] - ear.pos[1], dz = pos[2] - ear.pos[2], d = this.distance = Math.hypot(dx, dy, dz) || 0.001;
+    const dx = pos[0] - ear.pos[0], dy = pos[1] - ear.pos[1], dz = pos[2] - ear.pos[2], d = this.distance = hyp(dx, dy, dz) || 0.001;
     this.hidden += (this.block - this.hidden) * (this.first ? 1 : 1 - Math.exp(-dt * 3));
     const side = (dx * ear.right[0] + dy * ear.right[1] + dz * ear.right[2]) / d, front = (dx * ear.forward[0] + dy * ear.forward[1] + dz * ear.forward[2]) / d;
     const tau = this.first ? 0.001 : undefined, h = this.hidden;
@@ -179,7 +179,7 @@ export class Spot {
 
   // How much higher or lower a moving source sounds.
   doppler(vel, pos, ear) {
-    const dx = pos[0] - ear.pos[0], dy = pos[1] - ear.pos[1], dz = pos[2] - ear.pos[2], d = Math.hypot(dx, dy, dz) || 1, away = ((vel[0] - ear.vel[0]) * dx + (vel[1] - ear.vel[1]) * dy + (vel[2] - ear.vel[2]) * dz) / d;
+    const dx = pos[0] - ear.pos[0], dy = pos[1] - ear.pos[1], dz = pos[2] - ear.pos[2], d = hyp(dx, dy, dz) || 1, away = ((vel[0] - ear.vel[0]) * dx + (vel[1] - ear.vel[1]) * dy + (vel[2] - ear.vel[2]) * dz) / d;
     return 343 / (343 + clamp(away, -60, 60));
   }
 
