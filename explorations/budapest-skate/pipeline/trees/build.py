@@ -28,7 +28,7 @@ LEAVES = list(twigs.KINDS) + ["pine", "spruce", "thuja"]
 LAYERS = [("leaf", k) for k in LEAVES] + [("bare", k) for k in BARE] + [("bark", k) for k in S.BARKS]
 CACHE = common.BUILD / "trees_cache"
 FAR_LOAD = {"twigs": 8, "hanging": 15, "hedge": 7}                 # most near cards that one far card replaces
-TIGHT = 0.84                                                       # size of the far cards of a crown in masses: at full size they close the room between the masses
+TIGHT = 0.90                                                       # size of the far cards of a crown in masses: at full size they close the room between the masses, at 0.84 the crown of the light mesh is a tenth smaller than the near one
 QUALITY = {"r": 65, "n": 50, "a": 55}
 
 

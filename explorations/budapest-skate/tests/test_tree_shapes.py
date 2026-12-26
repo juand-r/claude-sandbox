@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1] / "pipeline"
 sys.path[:0] = [str(ROOT), str(ROOT / "trees")]
 import build  # noqa: E402
 import species as S  # noqa: E402
+import twigs  # noqa: E402
 
 SHAPES = ["maple_s", "small_s", "vase_s", "lime_m", "oak_l"]        # the commonest ones, and one of each size
 CELL = 48                                                          # cells over the height of a tree in the outlines below
@@ -79,6 +80,16 @@ def test_leaves_hang_on_wood_that_is_drawn():
         wood = np.concatenate(wood)
         far = np.array([np.sqrt(((wood - p) ** 2).sum(1).min()) for p in base])
         assert (far > 2.5 * size.mean()).mean() < 0.01, (name, np.sort(far)[-20:])          # twigs thinner than a centimetre are part of the card
+
+
+def test_a_far_twig_is_as_bright_as_near_ones():
+    for kind in ("maple", "willow"):                                # one built from a branch, one from a curtain
+        p = twigs.leaf_layer(kind)
+        half, light = len(p) // 2, []
+        for cell in (p[half:, :half], p[half:, half:], p[:half, :half], p[:half, half:]):
+            leaf = (cell[..., 3] > 0.5) & (cell[..., 0] > twigs.WOOD_MAX)
+            light.append((cell[..., 0][leaf] - twigs.LEAF_MIN).mean())
+        assert abs(light[3] / np.mean(light[:3]) - 1) < 0.05, (kind, light)              # with 0.88 trees turned darker where the light mesh took over
 
 
 def test_a_shape_has_the_height_and_width_it_is_scaled_by():

@@ -22,7 +22,7 @@ It reads `objects.pkl`, the canopy map of the objects step and the hedges from `
 A real crown is no ball: its leaves stand in masses at the ends of the boughs, and between them one sees the sky, the fork of the trunk and dark hollows. `grow.py` strews the points that pull the branches in such masses
 (`masses`, `mass_size` and `uneven` of a `Habit`; `_lumps_in_masses`): first at the tip of the trunk, then always where the most room is, at the end of a bough or on the rim. The boughs differ in length, and the side with more
 light has longer ones. Conifers of closed outline, clipped globes, columns, bushes and hedges keep the even crown (`masses` = 0). Points strewn anywhere between the masses are wrong: they make single twigs without wood.
-The large cards of the light mesh are drawn at 0.84 of their size there (`TIGHT` in `build.py`), or they would close the gaps that the near mesh has.
+The large cards of the light mesh are drawn at 0.9 of their size there (`TIGHT` in `build.py`), or they would close the gaps that the near mesh has.
 How much a crown resembles a ball: overlap of its outline with the ellipse around it, mean of four sides. Closed crowns had 0.86 to 0.93, crowns in masses have 0.65 to 0.80 (`tests/test_tree_shapes.py` keeps the limit at 0.82).
 
 Which shape a tree gets (`choose()` in `tree_models.js`): all shapes of its species whose height differs by less than a third take part in a lot, so that neighbours differ without more pictures. `vase_s` is a small
