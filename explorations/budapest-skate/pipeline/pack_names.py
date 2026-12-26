@@ -39,7 +39,7 @@ AXES_OF = 3.0                                                       # width of a
 AWNING = {"low": 2.6, "height": 0.9, "out": 1.2, "valance": 0.22, "share": 0.75}      # of the houses: as AWNING in web/src/world/facade/profiles.js
 OWN_VALANCE = 0.24                                                  # hanging strip of the awnings made here: as in names.js
 NAME_AGAIN = 5.0                                                   # metres in which the same street name does not hang twice
-SURROUND, GATE_SURROUND = (0.24, 0.085), (0.52, 0.17)               # width and depth of the mouldings round windows and shop fronts, and of pilasters and rough stones beside gates and arches
+SURROUND, GATE_SURROUND = (0.24, 0.085), (0.52, 0.17)               # width and depth of the mouldings round windows and shop fronts, and of pilasters and rough stones beside gates, arches and wooden shop fronts
 FLAG_POST = (2.52, 2.17, 0.44)                                      # plates of the prop sign_street_name: heights, middle of the plate from the post
 RANGE_REACH, RANGE_GAP = 180.0, 55.0                                # metres along a block in which house numbers are looked for; largest gap between two of them
 
@@ -302,7 +302,7 @@ class Wall:
 
     def surround(self, i):
         """Width and depth of the moulding beside the opening of an axis."""
-        return GATE_SURROUND if self.cells[i][0].startswith(("gate", "door", "grd_arch")) else SURROUND
+        return GATE_SURROUND if self.cells[i][0].startswith(("gate", "door", "grd_arch", "shop_wood")) else SURROUND
 
     def stands_out(self, u, half):
         """How far a plate between these places has to stand out of the wall: more in front of the moulding of a window."""

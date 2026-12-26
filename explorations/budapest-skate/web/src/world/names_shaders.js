@@ -69,7 +69,7 @@ Board boardAt(int form, int edging, vec2 p, vec2 H, vec3 ground, vec3 ink, vec3 
     if (edging == ${EDGE.border}) b.c = mix(b.c, edge, past(w * 1.7 - e, px)); else if (edging == ${EDGE.inset}) b.c = mix(b.c, edge, stroke(e - in_, w * 0.6, px) * 0.92);
     b.tilt = outward * smoothstep(0.02, 0.0, e) * 0.35 * k;            // enamel is a little domed at the edge
     vec2 s = abs(p) - H + (form == F_STREET ? 0.022 : 0.014); float r = length(s), size = form == F_STREET ? 0.0055 : 0.0035, screw = past(size - r, px); b.c = mix(b.c, vec3(0.16, 0.15, 0.14), screw); b.rough = mix(b.rough, 0.5, screw);
-    float worn = seed * seed * k, rust = smoothstep(0.62, 0.8, fine * 0.55 + vnoise(at * 55.0) * 0.45 + 0.35 * smoothstep(0.02, 0.0, min(e, abs(r - size))) - 0.32 * (1.0 - worn)); b.c = mix(b.c, vec3(0.10, 0.045, 0.022), rust * 0.8); b.rough = mix(b.rough, 0.9, rust);
+    float worn = seed * seed * seed * k * (form == F_PLATE ? 0.4 : 1.0), rust = smoothstep(0.62, 0.8, fine * 0.55 + vnoise(at * 55.0) * 0.45 + 0.35 * smoothstep(0.02, 0.0, min(e, abs(r - size))) - 0.32 * (1.0 - worn)); b.c = mix(b.c, vec3(0.10, 0.045, 0.022), rust * 0.8); b.rough = mix(b.rough, 0.9, rust);
     if (form == F_PLATE && ground.r > ground.b * 2.4) { b.metal = 0.75; b.rough = 0.38; b.c *= 1.5; }        // brass
   } else if (form == F_STOP) b.rough = 0.4;
   else {                                                            // painted sheet or board
