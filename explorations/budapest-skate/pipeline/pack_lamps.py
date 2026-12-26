@@ -15,6 +15,7 @@ import numpy as np
 import common
 import container
 import packlib as P
+import transit_room
 from pack_far import CORNER
 
 # lumens of one light, by kind: from usual lamps of that kind (sodium 70-150 W, LED 30-90 W), not measured
@@ -36,7 +37,7 @@ def lights(o):
 
 
 def main():
-    o = P.load("objects.pkl")["lamp"]
+    o = transit_room.lamps(P.load("objects.pkl"))                  # the same places as the posts of pack_props.py
     t = P.Terrain()
     a = lights(o)
     rx, rn = np.floor(a[:, 0] / P.REGION).astype(int), np.floor(a[:, 1] / P.REGION).astype(int)

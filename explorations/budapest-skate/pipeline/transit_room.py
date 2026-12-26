@@ -27,14 +27,18 @@ POST_KINDS = {"lamp_mast", "lamp_mast_old", "lamp_double", "lamp_high", "lamp_po
 
 def ways():
     """All paths as short straight pieces: ends [n, 4] (east, north), half width of the widest vehicle there, True on a bridge.  Pieces in tunnels are left out."""
-    from pack_transit import arrays_of
+    from pack_transit import Pieces, arrays_of, unknown_ways
     d = P.load("transit.pkl")
     header, a, cm = d["header"], arrays_of(d["header"], d["body"]), d["header"]["units"]["cm"]
     first, start, delta = a["piece_first"], a["piece_start"].reshape(-1, 2), a["delta"].reshape(-1, 2).astype(np.int64)
     points = [np.concatenate([[start[k]], start[k] + np.cumsum(delta[first[k]:first[k + 1]], axis=0)]) / cm for k in range(len(start))]
     half, level = [0.0] * len(points), [np.zeros(len(p) - 1, np.int8) for p in points]
     mode = {p: header["lines"][l]["mode"] for p, l in zip(a["pattern_path"].tolist(), a["pattern_line"].tolist())}
+    chains = [a["path_piece"][i:j].astype(int) for i, j in zip(a["path_first"][:-1], a["path_first"][1:])]
+    unknown = set(unknown_ways(Pieces(a, cm), chains, [mode[k] for k in range(len(chains))]))
     for path, name in mode.items():
+        if path in unknown:                                        # a line through the houses: nothing drives there
+            continue
         s = 0.0
         for item in a["path_piece"][a["path_first"][path]:a["path_first"][path + 1]].astype(int):
             k, back = item >> 1, item & 1
@@ -53,22 +57,20 @@ def ways():
     return ends[use], wide[use], level[use] == LEVEL["bridge"]
 
 
-def clear(c):
-    """c: copies as pack_props.collect() makes them: east, north, direction, kind, tint, scale, 1 = on a bridge, ...  -> the same without what stands in the way"""
-    ends, wide, bridge = ways()
-    tree = shapely.STRtree(shapely.linestrings(ends.reshape(-1, 2, 2)))
-    names = np.array(list(K.KINDS))
-    group = np.zeros(len(names), int)
-    for i, n in enumerate(names):
-        group[i] = 1 if K.KINDS[n][0] == "cars" else 2 if n in LOOSE_KINDS else 3 if n in POST_KINDS else 0
-    g = group[c[:, 3].astype(int)]
-    drop, moved = np.zeros(len(c), bool), np.zeros(len(c), bool)
-    here = c[:, :2].copy()
+class Room:
+    """The space that trams and buses need."""
 
-    def nearest(todo):                                             # -> for each of todo how deep it stands in the way, and the way out (to the side of the path)
-        i, k = tree.query(shapely.points(here[todo]), predicate="dwithin", distance=4.0)
-        i, k = i[(c[todo[i], 6] > 0) == bridge[k]], k[(c[todo[i], 6] > 0) == bridge[k]]
-        a, b, p = ends[k, :2], ends[k, 2:], here[todo[i]]
+    def __init__(self):
+        self.ends, self.wide, self.bridge = ways()
+        self.tree = shapely.STRtree(shapely.linestrings(self.ends.reshape(-1, 2, 2)))
+
+    def deep(self, xy, deck, size):
+        """How deep each thing stands in the way, and the way out, to the side of the path.  size: half width across a path whose direction (compass, radians) it is given, or a number."""
+        ends = self.ends
+        i, k = self.tree.query(shapely.points(xy), predicate="dwithin", distance=4.0)
+        same = (deck[i] > 0) == self.bridge[k]
+        i, k = i[same], k[same]
+        a, b, p = ends[k, :2], ends[k, 2:], xy[i]
         u = b - a
         l = np.hypot(*u.T)
         u = u / l[:, None]
@@ -76,32 +78,55 @@ def clear(c):
         out = p - a - u * along[:, None]
         off = np.hypot(*out.T)
         side = np.where(off[:, None] > 0.02, out / np.maximum(off, 1e-6)[:, None], np.column_stack([u[:, 1], -u[:, 0]]))
-        turn = np.radians(c[todo[i], 2]) - np.arctan2(u[:, 0], u[:, 1])
-        size = np.select([g[todo[i]] == 1, g[todo[i]] == 2], [np.abs(np.cos(turn)) * CAR[0] + np.abs(np.sin(turn)) * CAR[1], LOOSE], POST)
-        deep = wide[k] + MARGIN + size - off
-        worst, way = np.zeros(len(todo)), np.zeros((len(todo), 2))
+        deep = self.wide[k] + MARGIN + (size(i, np.arctan2(u[:, 0], u[:, 1])) if callable(size) else size) - off
+        worst, way = np.zeros(len(xy)), np.zeros((len(xy), 2))
         order = np.argsort(deep)
         worst[i[order]], way[i[order]] = np.maximum(deep[order], 0), side[order]
         return worst, way
 
-    todo = np.flatnonzero(g > 0)
-    deep, _ = nearest(todo)
-    drop[todo[(deep > 0) & (g[todo] < 3)]] = True
-    posts = todo[(deep > 0) & (g[todo] == 3)]
-    old = here[posts].copy()
-    for _ in range(4):                                             # out of one way, perhaps into another one
-        deep, way = nearest(posts)
-        here[posts] += way * (deep + 0.02 * (deep > 0))[:, None]
-    deep, _ = nearest(posts)
-    far = np.hypot(*(here[posts] - old).T)
-    bad = (deep > 0.02) | (far > MOST)
-    drop[posts[bad]] = True
-    moved[posts[~bad]] = True
+    def aside(self, xy, deck):
+        """Posts -> their places at the edge of the free space, True for those that find none within MOST"""
+        here = xy.copy()
+        for _ in range(4):                                         # out of one way, perhaps into another one
+            deep, way = self.deep(here, deck, POST)
+            here += way * (deep + 0.02 * (deep > 0))[:, None]
+        deep, _ = self.deep(here, deck, POST)
+        return here, (deep > 0.02) | (np.hypot(*(here - xy).T) > MOST)
+
+
+def clear(c):
+    """c: copies as pack_props.collect() makes them: east, north, direction, kind, tint, scale, 1 = on a bridge, ...  -> the same without what stands in the way"""
+    room = Room()
+    names = np.array(list(K.KINDS))
+    group = np.array([1 if K.KINDS[n][0] == "cars" else 2 if n in LOOSE_KINDS else 3 if n in POST_KINDS else 0 for n in names])
+    g = group[c[:, 3].astype(int)]
+    drop, out = np.zeros(len(c), bool), c.copy()
+
+    todo = np.flatnonzero((g == 1) | (g == 2))
+
+    def across(i, direction):
+        turn = np.radians(c[todo[i], 2]) - direction
+        return np.where(g[todo[i]] == 1, np.abs(np.cos(turn)) * CAR[0] + np.abs(np.sin(turn)) * CAR[1], LOOSE)
+
+    drop[todo] = room.deep(c[todo, :2], c[todo, 6], across)[0] > 0
+    posts = np.flatnonzero(g == 3)
+    out[posts, :2], drop[posts] = room.aside(c[posts, :2], c[posts, 6])
+    moved = (np.hypot(*(out - c)[:, :2].T) > 0) & ~drop
     count = lambda m: ", ".join(f"{n} {k}" for n, k in sorted(zip(*np.unique(names[c[m, 3].astype(int)], return_counts=True)), key=lambda x: -x[1])[:12])
     print(f"room for trams and buses: {int((drop & (g == 1)).sum())} parked cars of {int((g == 1).sum())} and {int((drop & (g > 1)).sum())} other things left out ({count(drop & (g > 1))}); {int(moved.sum())} posts moved aside ({count(moved)})")
-    out = c.copy()
-    out[:, :2] = here
     return out[~drop]
+
+
+def lamps(o):
+    """The lamps of objects.pkl at the places where clear() leaves their posts, for the light (pack_lamps.py)."""
+    lamp, word = o["lamp"].copy(), o["meta"]["codes"]["lamp"]["kind"]
+    label = [word[k] for k in range(len(word))]
+    post = np.array([all(n in POST_KINDS for n in K.FROM.get(("lamp", w), [""])) for w in label])[lamp["kind"]]
+    here, bad = Room().aside(np.column_stack([lamp["e"], lamp["n"]])[post].astype(float), lamp["deck"][post])
+    lamp["e"][post], lamp["n"][post] = here.T
+    keep = np.ones(len(lamp), bool)
+    keep[np.flatnonzero(post)[bad]] = False
+    return lamp[keep]
 
 
 if __name__ == "__main__":
