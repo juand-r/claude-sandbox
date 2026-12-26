@@ -8,7 +8,7 @@ import { hyp } from '../core/math.js';
 
 // Metres from the outside of the landmark: files with their levels, the distance at which they are loaded and at which they are given back
 const FILES = [{ tail: '', level: 1, load: 1100, drop: 1500 }, { tail: '_0', level: 0, load: LOD_DISTANCE[0] + 130, drop: LOD_DISTANCE[0] + 350 }], SOLID = 160;
-const TOUCH = 12, MS = 1.2, PIECE = 6144;                                        // closer than this (metres) the solid shape is made at once, else for so many milliseconds in each frame: a large one takes 40 to 80 ms
+const MS = 1.2, PIECE = 6144;                                      // time in one frame for the next collision mesh, as long as he is not inside the circle round it (as in solid.js); corners in one go
 const AT_ONCE = 2;                                                  // files on the way at the same time, the nearest first: a browser opens six connections, and the title alone wants 27 files here, before which the streets had to wait
 
 // Models that turn round their own z axis: seconds of a full turn, and how often the shape repeats in it.  The Eye only turns by one of its 14 parts and jumps back unseen, so that the cabins,
@@ -63,13 +63,6 @@ class Ropeway {
   }
 }
 
-// The solid shape of a landmark, a little at a time: the largest have some hundred thousand triangles.
-function* solidShape({ model, one }) {
-  const n = model.solid.i.length, t = new Float32Array(n * 3);
-  for (let a = 0; a < n; a += PIECE) { solidTriangles(model, one.pos, one.quat, one.scale, t, a, Math.min(n, a + PIECE)); yield; }
-  return yield* Chunk.slices(t, new Uint16Array(n / 3).fill(SURF.landmark), true);
-}
-
 export class Landmarks {
   name = 'landmarks';
 
@@ -89,7 +82,7 @@ export class Landmarks {
   }
 
   update(g) {
-    const p = g.cam.pos, q = g.player?.pos ?? p, want = this.wanted; let busy = 0; want.length = 0;
+    const p = g.cam.pos, q = g.player?.pos ?? p, want = this.wanted; let busy = 0, todo = null, best = SOLID, waiting = 0; want.length = 0;
     if (this.ropeway) this.ropeway.chair.one.center = this.ropeway.nearest(p);
     for (const l of this.list) {
       const turn = TURNING[l.name];
@@ -103,20 +96,28 @@ export class Landmarks {
         }
         if (l.state[k] === 'loading') busy++;
       }
-      if (dq < SOLID && !l.solid && l.model.solid && !l.moves && (!this.job || dq < TOUCH && this.job.l !== l)) this.job = { l, run: solidShape(l) };
-      if (this.job?.l === l) { if (dq > SOLID * 2) this.job = null; else this.work(g.tool || dq < TOUCH ? Infinity : MS); }
+      if (dq < SOLID && !l.solid && l.model.solid && !l.moves) { waiting++; if (dq < best) { best = dq; todo = l; } }
       if (dq > SOLID * 2 && l.solid) { g.solid.world.remove('landmark:' + l.name); l.solid = false; }
     }
     if (this.ropeway && hyp(this.ropeway.chair.one.center[0] - p[0], this.ropeway.chair.one.center[2] - p[2]) < REACH) this.ropeway.update(g);
-    this.done = !busy && !want.length && !this.job;
+    if (todo) this.build(g, todo, best <= 0);
+    this.done = !busy && !want.length && waiting - (todo?.solid ? 1 : 0) === 0;
     if (g.early) return;                                           // the title shows the coarse level until the streets are there
     want.sort((a, b) => a.d - b.d); for (const { l, k } of want) { if (busy++ >= AT_ONCE && !g.tool) break; this.fetch(l, k); }
   }
 
-  // Goes on with the solid shape of a landmark for some milliseconds.
-  work(ms) {
-    const { l, run } = this.job, end = performance.now() + ms; let r; do r = run.next(); while (!r.done && performance.now() < end);
-    if (r.done) { this.g.solid.world.add('landmark:' + l.name, r.value); l.solid = true; this.job = null; }
+  // The next part of the collision mesh of landmark l; at once when the skater may already stand on it.
+  build(g, l, now) {
+    if (!this.job || now && this.job.of !== l) this.job = { of: l, run: this.slices(l) };
+    const end = g.tool || now ? Infinity : performance.now() + MS; let r;
+    do r = this.job.run.next(); while (!r.done && performance.now() < end);
+    if (r.done) { g.solid.world.add('landmark:' + this.job.of.name, r.value); this.job.of.solid = true; this.job = null; }
+  }
+
+  * slices({ model, one: o }) {
+    const n = model.solid.i.length, t = new Float32Array(n * 3);
+    for (let a = 0; a < n; a += PIECE) { solidTriangles(model, o.pos, o.quat, o.scale, t, a, Math.min(n, a + PIECE)); yield; }
+    return yield* Chunk.slices(t, new Uint16Array(n / 3).fill(SURF.landmark), true);
   }
 
   fetch(l, k) {
