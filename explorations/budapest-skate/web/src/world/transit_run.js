@@ -5,8 +5,7 @@
 import { Timetable } from './transit_decoder.js';
 import { clamp } from '../core/math.js';
 
-const EMPTY = 4, FROM_REAR = 8, BACKWARDS = 16;                    // flags of a leg (docs/sources/transit.md); FROM_REAR is already in the distances of the plan
-const COMES = 1, GOES = 2;
+export const COMES = 1, GOES = 2, EMPTY = 4, BACKWARDS = 16;       // flags of a leg (docs/sources/transit.md); flag 8 is already in the distances of the plan
 const HURRY = 1.12, DWELL_HURRY = 2.5;                             // clock of a late vehicle, on its way and at a stop
 const START = 1.0, BRAKE = 1.3, EMERGENCY = { rail: 3, bus: 5, trolley: 5 };                     // m/s2
 const PATIENCE = 5, CREEP = 0.6;                                   // after so many seconds in front of somebody a vehicle pushes him along, m/s

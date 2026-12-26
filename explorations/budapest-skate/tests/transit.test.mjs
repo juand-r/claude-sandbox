@@ -63,11 +63,13 @@ test('a vehicle stops in front of somebody on its way, and is on time again late
   for (const s of sample(80, 10 * 3600)) {
     const v = vehicle(s.chain, 36000); let i = 0, stand = null; const dt = 1 / 30;
     for (; i < 600 && !(v.speed > 6 && v.stop < 0); i++) { v.step(36000 + i * dt, i ? dt : 0, u); if (!v.leg) break; v.place(36000); }
-    if (!v.leg || v.speed <= 6 || v.leg.x.some((x) => x > v.front - 1 && x < v.front + 50)) continue;            // a stop before him would hide what is tested tried++;
+    if (!v.leg || v.speed <= 6 || v.leg.x.some((x) => x > v.front - 1 && x < v.front + 50)) continue;            // a stop before him would hide what is tested
+    tried++;
     const P = [0, 0, 0]; v.leg.way.at(v.front + 35, 0, P); stand = [...P];
-    for (let k = 0; k < 30 * 12; k++, i++) { v.step(36000 + i * dt, dt, u, v.until(stand, 0.5, 60) - 1.2); v.place(36000); const h = v.bodies[0].head; assert.ok(Math.hypot(h[0] - stand[0], h[2] - stand[2]) > 0.7 || v.speed < 1, `chain ${s.chain} ${v.type.id} runs into him at ${v.speed.toFixed(1)} m/s`); }
-    assert.ok(v.speed < 0.7, `${v.type.id} still goes ${v.speed}`); assert.ok(v.lag > 1, 'it is not late'); const late = v.lag;
-    for (let k = 0; k < 30 * 60 && v.leg; k++, i++) { const have = v.last; v.step(36000 + i * dt, dt, u); if (!v.leg) break; if (have) v.take(plan(table, s.chain, v.time(36000 + i * dt)), u, new Proxy(ways, { get: (m, k) => (k === 'get' ? wayOf : m[k]) })); }
+    let near = 1e9; for (let k = 0; k < 30 * 30 && v.speed > 0.05; k++, i++) { v.step(36000 + i * dt, dt, u, v.until(stand, 0.5, 60) - 1.2); v.place(36000); const h = v.bodies[0].head; near = Math.min(near, Math.hypot(h[0] - stand[0], h[2] - stand[2])); }
+    assert.ok(v.speed <= 0.05 && near > 0.7 && near < 4, `chain ${s.chain} ${v.type.id}: ${v.speed.toFixed(1)} m/s, ${near.toFixed(1)} m from him`);
+    assert.ok(v.lag > 1, 'it is not late'); let late = v.lag;                  // it grows on while he gets up speed again
+    for (let k = 0; k < 30 * 60 && v.leg; k++, i++) { const have = v.last; v.step(36000 + i * dt, dt, u); late = Math.max(late, v.lag); if (!v.leg) break; if (have) v.take(plan(table, s.chain, v.time(36000 + i * dt)), u, new Proxy(ways, { get: (m, k) => (k === 'get' ? wayOf : m[k]) })); }
     assert.ok(v.lag < late, `${v.type.id} does not make up for ${late.toFixed(1)} s`);
   }
   assert.ok(tried > 20, `only ${tried} vehicles were tried`);

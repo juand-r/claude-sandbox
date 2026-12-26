@@ -11,7 +11,7 @@
 //   g.transit.list      Vehicle objects near the camera (line, head: numbers in g.transit.lines, g.transit.heads)
 //   g.movers            solid boxes that move, see docs/VEHICLES.md; also filled by other parts
 import { DATA } from './city.js';
-import { Vehicle, Way } from './transit_run.js';
+import { Vehicle, Way, BACKWARDS } from './transit_run.js';
 import { Fleet } from './transit_draw.js';
 import { Signs } from './transit_signs.js';
 
@@ -171,7 +171,7 @@ export class Transit {
     const near = g.night > 0.05 ? this.list.filter((v) => v.dist < 160 && !v.bodies[0].hidden).sort((a, b) => a.dist - b.dist).slice(0, BEAMS) : [];
     this.beams.forEach((l, i) => {
       const v = near[i]; l.on = !!v; if (!v) return;
-      const b = v.bodies[0], back = v.leg.flags & 16, e = back ? v.bodies[v.bodies.length - 1].tail : b.head, s = back ? -1 : 1, d = b.dir;
+      const b = v.bodies[0], back = v.leg.flags & BACKWARDS, e = back ? v.bodies[v.bodies.length - 1].tail : b.head, s = back ? -1 : 1, d = b.dir;
       l.pos = [e[0] + s * d[0] * 0.3, e[1] + BEAM.high, e[2] + s * d[2] * 0.3]; l.dir = [s * d[0], s * d[1] - BEAM.down, s * d[2]];
     });
   }

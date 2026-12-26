@@ -11,6 +11,7 @@ import { load } from '../core/container.js';
 import { UNIT } from '../core/gl.js';
 import { DATA } from './city.js';
 import { PATTERN, QUAT } from './models.js';
+import { BACKWARDS } from './transit_run.js';
 
 const NEAR = [65, 330], EARLY = 130;                               // metres at tier high and a field of view of 62 degrees: end of level 0 and of level 1; level 0 is fetched this far away
 const WHEELS = 45;                                                 // metres: turning wheels of buses
@@ -90,7 +91,7 @@ void main() {
 }`;
 
 export class Fleet {
-  constructor(g) { this.g = g; this.ready = false; this.done = true; this.pending = 0; this.table = []; this.total = 0; }
+  constructor(g) { this.g = g; this.ready = false; this.done = true; this.pending = 0; this.pool = []; this.total = 0; this.counts = new Int32Array(WIDTH); this.starts = new Int32Array(WIDTH); this.copies = new Int32Array(WIDTH); this.draws = 0; }
 
   init() {
     const { gpu } = this.g, multi = this.multi = gpu.ext.multi ?? null, attribs = { aPos: 0, aOct: 1, aUv: 2, aMat: 3 };
@@ -122,21 +123,23 @@ export class Fleet {
   // Sorts all bodies by model and level, and sends them to the graphics chip.
   fill(list, g) {
     const k = g.renderer.q.near / 170 * (1.082 / g.cam.fov), c = g.cam.pos, o = this.origin = [Math.round(c[0] / 64) * 64, 0, Math.round(c[2] / 64) * 64], buckets = this.buckets ??= new Map(); for (const b of buckets.values()) b.items.length = 0;
-    const put = (look, level, item) => { const id = look.number * 3 + level; let b = buckets.get(id); if (!b) buckets.set(id, b = { look, level, items: [] }); b.items.push(item); };
+    let used = 0; const put = (look, level, v, b, b0) => {          // b: what is drawn, a body or one of its wheels; b0: the body
+      const id = look.number * 3 + level, item = this.pool[used] ??= {}; used++; item.v = v; item.b = b; item.b0 = b0; let k = buckets.get(id); if (!k) buckets.set(id, k = { look, level, items: [] }); k.items.push(item);
+    };
     let waits = false;
     for (const v of list) for (const b of v.bodies) {
       if (b.hidden || !v.shown) continue; const m = b.look; if (b.dist < EARLY * k && !m.asked) this.fetch(m);
       if (b.dist < NEAR[0] * k && !m.near) waits = true;
       const level = b.dist < NEAR[0] * k && m.near ? 0 : b.dist < NEAR[1] * k ? 1 : 2;
-      put(m, level, { v, b, b0: b });
-      if (level === 0 && b.dist < WHEELS * k) for (const w of m.wheels) { const l = this.models.get(w.model); if (!l.asked) this.fetch(l); if (l.near) put(l, 0, { v, b: this.wheel(v, b, w), b0: b }); }
+      put(m, level, v, b, b);
+      if (level === 0 && b.dist < WHEELS * k) for (const w of m.wheels) { const l = this.models.get(w.model); if (!l.asked) this.fetch(l); if (l.near) put(l, 0, v, this.wheel(v, b, w), b); }
     }
     const D = this.data, rows = this.rows = [], base = HEAD * WIDTH * 4, most = Math.floor(WIDTH / TEXELS) * ROWS; let n = 0;
     for (const b of buckets.values()) {
       if (!b.items.length) continue; const first = n;
       for (const { v, b: x, b0 } of b.items) {
         if (n === most) throw new Error(`Public transport: more than ${most} bodies near the camera`);
-        b0.copy = x === b0 ? n : b0.copy; const w = base + n++ * FLOATS, lamps = b0.lamps === 'off' ? 0 : (b0.lamps === 'head' ? BIT.head : BIT.tail | (v.braking ? BIT.brake : 0)) | (b0.both ? BIT.tail | (v.braking ? BIT.brake : 0) : 0);
+        b0.copy = x === b0 ? n : b0.copy; const w = base + n++ * FLOATS, rear = BIT.tail | (v.braking ? BIT.brake : 0), lamps = b0.both ? BIT.head | rear : b0.lamps === 'off' ? 0 : (b0.lamps === 'head') !== ((v.leg.flags & BACKWARDS) !== 0) ? BIT.head : rear;
         D[w] = x.pos[0] - o[0]; D[w + 1] = x.pos[1]; D[w + 2] = x.pos[2] - o[2]; D[w + 3] = lamps; for (let i = 0; i < 4; i++) { D[w + 4 + i] = x.quat[i]; D[w + 12 + i] = x.quatWas[i]; }
         D[w + 8] = x.was[0] - o[0]; D[w + 9] = x.was[1]; D[w + 10] = x.was[2] - o[2]; D[w + 11] = v.seed;
         const mx = (b0.head[0] + b0.tail[0]) / 2, mz = (b0.head[2] + b0.tail[2]) / 2, rx = Math.floor(mx / REGION), rn = Math.floor(-mz / REGION), r = g.city.regions.get(rx + ',' + rn), t = b0.turned;
@@ -145,14 +148,12 @@ export class Fleet {
       rows.push({ look: b.look, level: b.level, first, n: n - first, items: b.items });
     }
     // table of draws for the common mesh: for each view another choice of levels
-    const table = this.table = [], add = (r, level) => { D.set([r.first, r.look.row, r.look.unit, 0], table.length * 4); table.push([r.look.levels[level][1], r.look.levels[level][0] * 4, r.n]); };
-    const group = (rule) => { const first = table.length; for (const r of rows) { const l = rule(r); if (l > 0) add(r, l); } return [first, table.length - first]; }, body = (r) => !r.look.name.startsWith('bus_wheel');
+    this.draws = 0; const add = (r) => { const k = this.draws++; if (k >= WIDTH) throw new Error('Public transport: too many draws'); D[k * 4] = r.first; D[k * 4 + 1] = r.look.row; D[k * 4 + 2] = r.look.unit; return k; };
+    const group = (rule) => { const first = this.draws; for (const r of rows) { const l = rule(r); if (l > 0) { const k = add(r); this.starts[k] = r.look.levels[l][0] * 4; this.counts[k] = r.look.levels[l][1]; this.copies[k] = r.n; } } return [first, this.draws - first]; }, body = (r) => !r.look.name.startsWith('bus_wheel');
     this.groups = { main: group((r) => r.level), near: group((r) => (body(r) && r.level < 2 ? 1 : -1)), far: group((r) => (body(r) ? 2 : -1)) };
-    this.alone = rows.filter((r) => r.level === 0).map((r) => { D.set([r.first, r.look.row, r.look.unit, 0], table.length * 4); table.push(null); return { ...r, draw: table.length - 1 }; });
-    if (table.length > WIDTH) throw new Error('Public transport: too many draws');
-    this.total = n; if (!n) return;
+    this.alone = rows.filter((r) => r.level === 0); for (const r of this.alone) r.draw = add(r);
+    this.total = n; this.done = !waits && !this.pending; if (!n) return;
     const { gpu } = g, gl = gpu.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WIDTH, HEAD + Math.ceil(n * TEXELS / WIDTH), gl.RGBA, gl.FLOAT, D);
-    this.done = !waits && !this.pending;
   }
 
   // A turning wheel lies over the wheel of the body (pipeline/vehicles/road_wheels.py): its outer face looks to +x of its own frame.
@@ -171,14 +172,14 @@ export class Fleet {
 
   draw(view) {
     if (!this.total) return;
-    const { g, multi } = this, { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', main = view.kind === 'main', u = gpu.use(shadow ? this.prog.depth : this.prog.full), [first, n] = this.groups[main ? 'main' : shadow && view.cascade < 2 ? 'near' : 'far'], rows = this.table.slice(first, first + n);
+    const { g, multi } = this, { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', main = view.kind === 'main', u = gpu.use(shadow ? this.prog.depth : this.prog.full), [first, n] = this.groups[main ? 'main' : shadow && view.cascade < 2 ? 'near' : 'far'], { counts, starts, copies } = this;
     if (!shadow) { gpu.bind(UNITS.palette, g.models.palette); gl.uniform1i(u.tPalette, UNITS.palette); gpu.bind(UNITS.sky, g.city.skyVis); gl.uniform1i(u.tSkyVis, UNITS.sky); gl.uniform4f(u.uDoorSize, 0, 0, 0, 0); gl.uniform2f(u.uLeaf, 0, 0); }
     gpu.bind(UNITS.inst, this.tex); gl.uniform1i(u.tInst, UNITS.inst); gl.uniform3f(u.uOrigin, this.origin[0] - view.origin[0], -view.origin[1], this.origin[2] - view.origin[2]);
     if (n) {
       gl.bindVertexArray(this.mesh.vao);
-      if (multi) { gl.uniform1i(u.uDraw, first); multi.multiDrawElementsInstancedWEBGL(gl.TRIANGLES, rows.map((r) => r[0]), 0, this.mesh.type, rows.map((r) => r[1]), 0, rows.map((r) => r[2]), 0, n); gpu.stats.draws++; }
-      else rows.forEach((r, i) => { gl.uniform1i(u.uDraw, first + i); gl.drawElementsInstanced(gl.TRIANGLES, r[0], this.mesh.type, r[1], r[2]); gpu.stats.draws++; });
-      gpu.stats.tris += rows.reduce((s, r) => s + r[0] * r[2] / 3, 0);
+      if (multi) { gl.uniform1i(u.uDraw, first); multi.multiDrawElementsInstancedWEBGL(gl.TRIANGLES, counts, first, this.mesh.type, starts, first, copies, first, n); gpu.stats.draws++; }
+      else for (let k = first; k < first + n; k++) { gl.uniform1i(u.uDraw, k); gl.drawElementsInstanced(gl.TRIANGLES, counts[k], this.mesh.type, starts[k], copies[k]); gpu.stats.draws++; }
+      for (let k = first; k < first + n; k++) gpu.stats.tris += counts[k] * copies[k] / 3;
     }
     if (main) for (const r of this.alone) {
       if (!r.items.some(({ b0 }) => this.inView(view, b0))) continue;

@@ -5,6 +5,7 @@
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { QUAT } from './models.js';
 import { INST } from './transit_draw.js';
+import { EMPTY } from './transit_run.js';
 
 const ROWS = 32, COLS = 256, ACROSS = 8, DOWN = 32, W = COLS * ACROSS, H = ROWS * DOWN, LEVELS = 4;
 const SHOWN = 170, MOST = 600, FLOATS = 12, WRITES = 2;             // metres at a field of view of 62 degrees; displays in one picture; new texts in one frame
@@ -66,7 +67,7 @@ export class Signs {
   fill(list, transit, g) {
     const D = this.data, far = SHOWN * (1.082 / g.cam.fov); let n = 0; this.done = true; this.written = 0;
     for (const v of list) {
-      if (v.dist > far || !v.shown) continue; const l = v.leg, l2 = l.flags & 4 && v.legs[1] ? v.legs[1] : l, line = transit.lines[l2.line]?.ref, head = transit.heads[l2.head]; if (!line || !head) continue;     // a movement at a terminus shows the next trip
+      if (v.dist > far || !v.shown) continue; const l = v.leg, l2 = l.flags & EMPTY && v.legs[1] ? v.legs[1] : l, line = transit.lines[l2.line]?.ref, head = transit.heads[l2.head]; if (!line || !head) continue;     // a movement at a terminus shows the next trip
       for (const b of v.bodies) {
         if (b.hidden || b.dist > far || b.copy === undefined) continue; const m = b.look;
         m.display.forEach((q, i) => {
