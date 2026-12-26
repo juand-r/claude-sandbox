@@ -72,10 +72,13 @@ ${reflect ? KEPT + REFLECT : ''}
 #define TOON_LEAST 0.40                                            // light it always has (full sun is about 2.9), so that it is never lost in the dark
 #define TOON_SOFT 0.25                                             // how much less it takes of strong light, so that in the sun its colours look as they were drawn
 // Crowns: leaves point everywhere and hide each other, so a crown has hardly a highlight, though each leaf shines.  Far away the shadow maps are too coarse for the shadows that leaves throw on each
-// other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without both numbers.
+// other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without the first two numbers.
+// Crowns across a pond (40 to 150 m) were still a third too light and flat, without the dark between the boughs: so it begins at 30 m, and the light of the sky gets less far into a crown too.
 #define LEAF_GLOSS 0.3
 #define MATT 0.97                                                 // ground as rough as this is grass or fallen leaves: the same holds for it, else the blue of the sky lies on lawns at dusk
 #define LEAF_SHADE 0.5
+#define LEAF_SKY 0.7
+#define LEAF_FAR vec2(30.0, 200.0)
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;
   for (int i = 0; i < 4; i++) { ivec2 k = ivec2(i & 1, i >> 1); vec2 a = texelFetch(tAo, clamp(b + k, ivec2(0), ivec2(uHalf.xy) - 1), 0).rg;
@@ -120,13 +123,13 @@ void main() {
   vec3 sun = beam * sh * misty, c;
   if (s.model == MODEL_FOLIAGE) {                                  // leaves let light through
     float wrap = saturate(nl * 0.6 + 0.4), back = pow(saturate(dot(-v, l)), 4.0);
-    c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35)) * mix(1.0, LEAF_SHADE, smoothstep(90.0, 400.0, dist));
+    c = diff * sun * (wrap * 0.8 + 0.35 + back * 1.6 * vec3(0.9, 1.0, 0.35)) * mix(1.0, LEAF_SHADE, smoothstep(LEAF_FAR.x, LEAF_FAR.y, dist));
   } else c = diff * sun * saturate(nl);
   // light of the sky, less in narrow streets; what the sunlit street throws back
   vec3 mist = uSunCol.rgb * uFog2.w * max(l.y, 0.0) * (1.0 - misty), down = beam * max(l.y, 0.0) * misty + mist * 0.6;                   // down: of the sun, on level ground
   vec3 amb = (skyIrradiance(n) + mist * (0.45 + 0.2 * n.y)) * sky, ground = skyIrradiance(vec3(0, 1, 0)) * sky + down * mix(0.25, 0.8, sky);
   amb += ground * mix(0.17, 0.55, uWeather.y) * (0.5 - 0.5 * n.y) + streetLight(n, l, down, sky) * (1.0 + 0.7 * uWeather.y);           // snow throws back more
-  if (s.model == MODEL_FOLIAGE) amb += 0.8 * ((skyIrradiance(-n) + mist * (0.45 - 0.2 * n.y)) * sky + ground * 0.17 * (0.5 + 0.5 * n.y));    // what falls on the other side of a leaf comes through
+  if (s.model == MODEL_FOLIAGE) amb = mix(1.0, LEAF_SKY, smoothstep(LEAF_FAR.x, LEAF_FAR.y, dist)) * (amb + 0.8 * ((skyIrradiance(-n) + mist * (0.45 - 0.2 * n.y)) * sky + ground * 0.17 * (0.5 + 0.5 * n.y)));    // what falls on the other side of a leaf comes through
   vec3 multi = max(vec3(ao), ((ao * (2.0404 * s.albedo - 0.3324) + (-4.7951 * s.albedo + 0.6417)) * ao + (2.7552 * s.albedo + 0.6903)) * ao);
   c += diff * amb * multi;
   // reflections

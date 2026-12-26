@@ -11,6 +11,7 @@
 import { clamp, lerp, smooth } from '../core/math.js';
 
 const CLOUDLESS = { cover: 0.09, heaps: 1, base: 1500, thick: 480, ext: 0.055, billow: 300, fray: 130, wave: 40, ice: 0.42 };
+// Haze of the dry weathers: with 0.09, 0.12, 0.14 and 0.18 the Parliament lay behind a veil at 440 m and Gellert Hill was grey-blue at 600 m; on photographs both have their full colours.
 export const WEATHER = {
   clear:    { ...CLOUDLESS, haze: 0.07, sun: 1.00, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.25 },
   fair:     { cover: 0.30, heaps: 1, base: 1300, thick: 850, ext: 0.065, billow: 360, fray: 150, wave: 60, ice: 0.30, haze: 0.09, sun: 0.75, rain: 0, flakes: 0, fog: 0, fogTop: 125, wind: 0.40 },
