@@ -7,6 +7,7 @@ import { Chunk, SURF } from './collide.js';
 
 // Metres from the outside of the landmark: files with their levels, the distance at which they are loaded and at which they are given back
 const FILES = [{ tail: '', level: 1, load: 1100, drop: 1500 }, { tail: '_0', level: 0, load: LOD_DISTANCE[0] + 130, drop: LOD_DISTANCE[0] + 350 }], SOLID = 160;
+const MS = 1.2;                                                    // time in one frame for the next collision mesh, as long as he is not inside the circle round it (as in solid.js)
 
 // Models that turn round their own z axis: seconds of a full turn, and how often the shape repeats in it.  The Eye only turns by one of its 14 parts and jumps back unseen, so that the cabins,
 // which belong to the wheel, stay nearly upright.
@@ -63,7 +64,7 @@ class Ropeway {
 export class Landmarks {
   name = 'landmarks';
 
-  constructor(g) { this.g = g; this.list = []; this.done = false; }
+  constructor(g) { this.g = g; this.list = []; this.done = false; this.job = null; }
 
   async init(g) {
     const far = await load(DATA + 'sights/far.bin');
@@ -79,7 +80,7 @@ export class Landmarks {
   }
 
   update(g) {
-    const p = g.cam.pos, q = g.player?.pos ?? p; let busy = false;
+    const p = g.cam.pos, q = g.player?.pos ?? p; let busy = false, todo = null, best = SOLID, waiting = 0;
     if (this.ropeway) this.ropeway.chair.one.center = this.ropeway.nearest(p);
     for (const l of this.list) {
       const turn = TURNING[l.name];
@@ -98,10 +99,24 @@ export class Landmarks {
         busy ||= l.state[k] === 'loading';
       });
       const key = 'landmark:' + l.name;
-      if (dq < SOLID && !l.solid && l.model.solid && !l.moves) { const t = solidTriangles(l.model, o.pos, o.quat, o.scale); g.solid.world.add(key, new Chunk(t, new Uint16Array(t.length / 9).fill(SURF.landmark), true)); l.solid = true; }
+      if (dq < SOLID && !l.solid && l.model.solid && !l.moves) { waiting++; if (dq < best) { best = dq; todo = l; } }
       if (dq > SOLID * 2 && l.solid) { g.solid.world.remove(key); l.solid = false; }
     }
     if (this.ropeway && Math.hypot(...[0, 2].map((k) => this.ropeway.chair.one.center[k] - p[k])) < REACH) this.ropeway.update(g);
-    this.done = !busy;
+    if (todo) this.build(g, todo, best <= 0);
+    this.done = !busy && waiting - (todo?.solid ? 1 : 0) === 0;
+  }
+
+  // The next part of the collision mesh of landmark l; at once when the skater may already stand on it.
+  build(g, l, now) {
+    if (!this.job || now && this.job.of !== l) this.job = { of: l, run: this.slices(l) };
+    const end = g.tool || now ? Infinity : performance.now() + MS; let r;
+    do r = this.job.run.next(); while (!r.done && performance.now() < end);
+    if (r.done) { g.solid.world.add('landmark:' + this.job.of.name, r.value); this.job.of.solid = true; this.job = null; }
+  }
+
+  * slices({ model, one: o }) {
+    const t = solidTriangles(model, o.pos, o.quat, o.scale); yield;
+    return yield* Chunk.slices(t, new Uint16Array(t.length / 9).fill(SURF.landmark), true);
   }
 }

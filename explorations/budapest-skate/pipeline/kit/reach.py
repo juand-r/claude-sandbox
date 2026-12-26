@@ -1,0 +1,237 @@
+"""Where can the skater go, and which upright surfaces does he meet there?  Shared by kit/solids.py, which makes the collision meshes, and by tests/landmark_solids.py, which checks them.
+
+    r = Reach(streets, seen)               # triangles [n, 3, 3] of the city's ground and of a model, both in the frame of the kit (z up, metres)
+    p, k = r.near(triangles)               # points on the steep ones of the triangles that are not far from a floor, numbers of their triangles
+    r.beside(p, 0.25, 1.6)                 # numbers of those that stand between 0.25 and 1.6 m above a floor less than half a metre away
+    missing(p, q, 0.35)                    # which points p have no point q within 0.35 m?
+
+Floors are the streets and the level surfaces of the model.  A floor counts when it hangs together with the streets round the model: steps and jumps of up to 1.8 m (the highest
+jump, docs/SKATING.md), through openings at least 1.7 m high and not blocked by a wall higher than a jump.  Only numpy is needed.
+"""
+import math
+
+import numpy as np
+
+JUMP, HEAD = 1.8, 1.7                                              # metres: highest step, lowest passage
+CELL, SLOT = 0.25, 0.15                                            # metres: grid of the floors, steps of height
+PER = 48                                                           # sample points for each square metre
+LEVEL = 0.7                                                        # share of the upward direction in the normal of a floor: up to 45 degrees
+UPPER = 10.0                                                       # metres above the highest street beside the model: floors higher than this are left out
+MARGIN = 6.0                                                       # metres of street round the model
+
+
+# ---- floors ----------------------------------------------------------------------------------------------------------------------------------
+def upright(t):
+    """Share of the upward direction in the normal of each triangle, 0 for a wall."""
+    n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+    return n[:, 2] / np.maximum(np.linalg.norm(n, axis=1), 1e-12)
+
+
+class Grid:
+    def __init__(self, lo, hi):
+        self.lo = lo
+        self.nx, self.ny = (np.ceil((hi - lo) / CELL).astype(int) + 1).tolist()
+
+    def cell(self, xy):
+        i = np.floor((xy - self.lo) / CELL).astype(np.int64)
+        return np.where(((i >= 0) & (i < (self.nx, self.ny))).all(1), i[:, 0] * self.ny + i[:, 1], -1)
+
+    def cover(self, t):
+        """Heights of the triangles above the middle of each cell -> cell, height."""
+        a, b, c = t[:, 0], t[:, 1], t[:, 2]
+        i0 = np.clip(np.ceil((t[:, :, :2].min(1) - self.lo) / CELL - 0.5).astype(int), 0, (self.nx, self.ny))
+        i1 = np.clip(np.floor((t[:, :, :2].max(1) - self.lo) / CELL - 0.5).astype(int) + 1, 0, (self.nx, self.ny))
+        n = np.maximum(i1 - i0, 0)
+        many = n[:, 0] * n[:, 1]
+        cells, heights = [], []
+        order = np.flatnonzero((many > 0) & (np.abs((b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])) > 1e-12))
+        for part in np.array_split(order, max(1, int(many.sum() // 4_000_000))):
+            k = np.repeat(part, many[part])
+            r = np.arange(len(k)) - np.repeat(np.cumsum(many[part]) - many[part], many[part])
+            ix, iy = i0[k, 0] + r // n[k, 1], i0[k, 1] + r % n[k, 1]
+            x, y = self.lo[0] + (ix + 0.5) * CELL, self.lo[1] + (iy + 0.5) * CELL
+            ux, uy, vx, vy = b[k, 0] - a[k, 0], b[k, 1] - a[k, 1], c[k, 0] - a[k, 0], c[k, 1] - a[k, 1]
+            d = ux * vy - vx * uy
+            s = ((x - a[k, 0]) * vy - vx * (y - a[k, 1])) / d
+            w = (ux * (y - a[k, 1]) - (x - a[k, 0]) * uy) / d
+            ok = (s >= -1e-6) & (w >= -1e-6) & (s + w <= 1 + 1e-6)
+            cells.append((ix * self.ny + iy)[ok])
+            heights.append((a[k, 2] + s * (b[k, 2] - a[k, 2]) + w * (c[k, 2] - a[k, 2]))[ok])
+        return (np.concatenate(cells), np.concatenate(heights)) if cells else (np.zeros(0, np.int64), np.zeros(0))
+
+
+class Floors:
+    """Heights of the floors in each cell, sorted by cell and height; surfaces less than 0.3 m apart are one floor (the higher one)."""
+
+    def __init__(self, grid, cell, z, start):
+        o = np.lexsort((z, cell))
+        cell, z, start = cell[o], z[o], start[o]
+        last = np.ones(len(cell), bool)
+        last[:-1] = (cell[1:] != cell[:-1]) | (z[1:] - z[:-1] > 0.3)
+        group = np.concatenate([[0], np.cumsum(last)[:-1]]) if len(cell) else np.zeros(0, int)
+        self.grid, self.cell, self.z = grid, cell[last], z[last]
+        self.start = np.bincount(group, start, len(self.cell)) > 0 if len(cell) else start
+        self.first = np.searchsorted(self.cell, np.arange(grid.nx * grid.ny + 1))
+
+    def above(self, cell, z, lo, hi):
+        """For points: is there a floor of theirs between lo and hi below them? -> number of the point, number of the floor, for each such pair"""
+        ok = np.flatnonzero(cell >= 0)
+        n = self.first[cell[ok] + 1] - self.first[cell[ok]]
+        k = np.repeat(ok, n)
+        f = np.repeat(self.first[cell[ok]], n) + np.arange(len(k)) - np.repeat(np.cumsum(n) - n, n)
+        d = z[k] - self.z[f]
+        ok = (d >= lo) & (d <= hi)
+        return k[ok], f[ok]
+
+    def reach(self, blocked):
+        """Floors that hang together with the streets at the border."""
+        g, n = self.grid, len(self.cell)
+        ix, iy = self.cell // g.ny, self.cell % g.ny
+        free = np.flatnonzero(~blocked)
+        pairs = []
+        for dx, dy in ((1, 0), (0, 1)):
+            to = np.where((ix[free] + dx < g.nx) & (iy[free] + dy < g.ny), self.cell[free] + dx * g.ny + dy, -1)
+            k, f = self.above(to, self.z[free], -JUMP, JUMP)
+            ok = ~blocked[f]
+            pairs.append(np.column_stack([free[k[ok]], f[ok]]))
+        e, label = np.concatenate(pairs), np.arange(n)
+        while len(e):                                              # every group takes the smallest number that it touches
+            a, b = label[e[:, 0]], label[e[:, 1]]
+            low = np.minimum(a, b)
+            np.minimum.at(label, a, low)
+            np.minimum.at(label, b, low)
+            while (label != label[label]).any():
+                label = label[label]
+            e = e[label[e[:, 0]] != label[e[:, 1]]]
+        edge = (ix < 4) | (iy < 4) | (ix >= g.nx - 5) | (iy >= g.ny - 5)
+        good = np.zeros(n, bool)
+        good[label[edge & self.start & ~blocked]] = True
+        return good[label] & ~blocked
+
+    def range(self):
+        """Lowest and highest floor of the cells within half a metre of each cell."""
+        g = self.grid
+        lo, hi = np.full((g.nx, g.ny), np.inf), np.full((g.nx, g.ny), -np.inf)
+        some = self.first[1:] > self.first[:-1]
+        lo.reshape(-1)[some], hi.reshape(-1)[some] = self.z[self.first[:-1][some]], self.z[self.first[1:][some] - 1]
+        for a, least in ((lo, np.minimum), (hi, np.maximum)):
+            for _ in range(2):
+                b = a.copy()
+                least(a[1:], b[:-1], out=a[1:]); least(a[:-1], b[1:], out=a[:-1])
+                b = a.copy()
+                least(a[:, 1:], b[:, :-1], out=a[:, 1:]); least(a[:, :-1], b[:, 1:], out=a[:, :-1])
+        return lo.reshape(-1), hi.reshape(-1)
+
+
+# ---- walls -----------------------------------------------------------------------------------------------------------------------------------
+def sample(t, rng):
+    """Points spread over the triangles -> points, number of the triangle"""
+    area = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1) / 2
+    n = np.floor(np.cumsum(area * PER) + rng.random()).astype(int)
+    k = np.repeat(np.arange(len(t)), np.diff(np.concatenate([[0], n])))
+    r = rng.random((len(k), 2))
+    r = np.where((r.sum(1) > 1)[:, None], 1 - r, r)
+    return t[k, 0] + r[:, :1] * (t[k, 1] - t[k, 0]) + r[:, 1:] * (t[k, 2] - t[k, 0]), k
+
+
+def tall(grid, p, least):
+    """Points that belong to an upright piece at least `least` metres high (gaps of one step of height do not count)."""
+    slot = np.floor(p[:, 2] / SLOT).astype(np.int64)
+    key, inv = np.unique(np.column_stack([grid.cell(p[:, :2]), slot]), axis=0, return_inverse=True)
+    if not len(key):
+        return np.zeros(0, bool)
+    new = np.concatenate([[True], (key[1:, 0] != key[:-1, 0]) | (key[1:, 1] - key[:-1, 1] > 2)])
+    run = np.cumsum(new) - 1
+    first = np.flatnonzero(new)
+    last = np.concatenate([first[1:] - 1, [len(key) - 1]])
+    return (key[last, 1] - key[first, 1] + 1 >= math.ceil(least / SLOT))[run][inv.reshape(-1)]
+
+
+FINE = 3.5                                                         # cells of the grid for distances within the distance that is asked for
+BALL = [(i, j, k) for i in range(-3, 4) for j in range(-3, 4) for k in range(-3, 4) if i * i + j * j + k * k <= FINE ** 2]
+BALL.sort(key=lambda q: q[0] ** 2 + q[1] ** 2 + q[2] ** 2)
+
+
+def missing(p, of, near):
+    """Which of the points p have no point of `of` within about `near` metres (exact to a third of it)."""
+    if not len(p) or not len(of):
+        return np.ones(len(p), bool)
+    cell = near / FINE
+    lo = np.floor(p.min(0) / cell).astype(np.int64) - 8
+    size = np.array([1 << 18, 1 << 18, 1 << 14])
+    code = lambda q: (q[:, 0] * size[1] + q[:, 1]) * size[2] + q[:, 2]
+    v = np.floor(of / cell).astype(np.int64) - lo
+    have = np.unique(code(v[((v >= 0) & (v < size)).all(1)]))
+    q, inv = np.unique(np.floor(p / cell).astype(np.int64) - lo, axis=0, return_inverse=True)
+    if (q >= size - 8).any():
+        raise ValueError("missing: the model is too large for the grid")
+    gone, base = np.arange(len(q)), code(q)
+    for o in BALL if len(have) else []:
+        want = base[gone] + (o[0] * int(size[1]) + o[1]) * int(size[2]) + o[2]
+        gone = gone[have[np.minimum(np.searchsorted(have, want), len(have) - 1)] != want]
+    out = np.zeros(len(q), bool)
+    out[gone] = True
+    return out[inv.reshape(-1)]
+
+
+class Reach:
+    def __init__(self, streets, seen):
+        """streets, seen: triangles [n, 3, 3] of the ground of the city and of everything that one sees of the model"""
+        self.seen, self.rng = seen, np.random.default_rng(1)
+        lo, hi = seen.reshape(-1, 3).min(0)[:2] - MARGIN, seen.reshape(-1, 3).max(0)[:2] + MARGIN
+        self.grid = Grid(lo, hi)
+        streets, up = streets[upright(streets) > 0.5], upright(seen)
+        c0, z0 = self.grid.cover(streets)
+        if not len(c0):
+            raise ValueError("no street round the model")
+        c1, z1 = self.grid.cover(seen[(up > LEVEL) & (seen[:, :, 2].min(1) < z0.max() + UPPER)])
+        self.floors = f = Floors(self.grid, np.concatenate([c0, c1]), np.concatenate([z0, z1]), np.concatenate([np.ones(len(c0), bool), np.zeros(len(c1), bool)]))
+        self.range = f.range()
+        self.wall, self.of = self.near(seen)
+        # a floor is blocked where something stands on it that is higher than a jump, or where one cannot stand upright
+        keep = f.reach(self._blocked())
+        f.cell, f.z = f.cell[keep], f.z[keep]
+        f.first = np.searchsorted(f.cell, np.arange(self.grid.nx * self.grid.ny + 1))
+        self.range = f.range()
+        close = self._close(self.wall)
+        self.wall, self.of = self.wall[close], self.of[close]       # points on the steep surfaces of `seen`, numbers of their triangles
+
+    def near(self, t):
+        """Points on the steep ones of the triangles t that are not far from a floor -> points, numbers of their triangles"""
+        steep = np.flatnonzero((np.abs(upright(t)) < LEVEL) & (t[:, :, 2].min(1) < self.floors.z.max() + 2 * JUMP) & (t[:, :, 2].max(1) > self.floors.z.min()))
+        p, k = sample(t[steep], self.rng)
+        ok = np.flatnonzero(self._close(p))
+        return p[ok], steep[k[ok]]
+
+    def beside(self, p, lo, hi):
+        """Numbers of the points that stand between lo and hi above a floor less than half a metre away."""
+        g, rest = self.grid, np.arange(len(p))
+        cell = g.cell(p[:, :2])
+        ix, iy, found = cell // g.ny, cell % g.ny, []
+        for dx, dy in sorted(((i, j) for i in range(-2, 3) for j in range(-2, 3) if i * i + j * j <= 5), key=lambda q: q[0] ** 2 + q[1] ** 2):
+            jx, jy = ix[rest] + dx, iy[rest] + dy
+            k, _ = self.floors.above(np.where((jx >= 0) & (jx < g.nx) & (jy >= 0) & (jy < g.ny), jx * g.ny + jy, -1), p[rest, 2], lo, hi)
+            near = np.zeros(len(rest), bool)
+            near[k] = True
+            found.append(rest[near])
+            rest = rest[~near]
+        return np.sort(np.concatenate(found))
+
+    def _close(self, p):
+        c = self.grid.cell(p[:, :2])
+        lo, hi = self.range
+        return (c >= 0) & (p[:, 2] > lo[c] - 0.2) & (p[:, 2] < hi[c] + JUMP + 0.2)
+
+    def _blocked(self):
+        f, c = self.floors, self.grid.cell(self.wall[:, :2])
+        hit = np.zeros(len(f.cell), bool)
+        low, high = hit.copy(), hit.copy()
+        low[f.above(c, self.wall[:, 2], 0.9, 1.4)[1]] = True
+        high[f.above(c, self.wall[:, 2], 1.4, JUMP + 0.2)[1]] = True
+        same = np.concatenate([f.cell[1:] == f.cell[:-1], [False]])                                          # the next floor above in the same cell
+        roof = same & (np.concatenate([f.z[1:], [0]]) - f.z < HEAD)
+        return low & high | roof
+
+    def tall(self, p, least):
+        """Which points belong to an upright piece at least `least` metres high?"""
+        return tall(self.grid, p, least)
