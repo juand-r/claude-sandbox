@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import kit.kit as kitkit  # noqa: E402
 
-GLASS_SHARE = 0.5                                                  # share of the points of a pane that are glass; the others are holes through which one sees the inside
+GLASS_SHARE = 0.6                                                  # share of the points of a pane that are glass; the others are holes through which one sees the inside
 
 
 # The light of the sky falls through windows: glass is left out of the scene that casts shadows when the light is baked.  Otherwise every room behind glass would be black by day.

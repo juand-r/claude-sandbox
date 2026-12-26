@@ -131,7 +131,7 @@ void main() {
 }`;
 
 export class Wires {
-  name = 'wires';
+  name = 'wires'; late = true;
 
   constructor(g) { this.g = g; this.regions = new Map(); this.at = null; this.dirty = false; this.done = true; }
 
