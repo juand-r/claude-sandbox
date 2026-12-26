@@ -5,7 +5,7 @@
 
 static const float STEPS[] = {0.03f, 0.08f, 0.15f, 0.3f, 0.5f};    // from the corner towards the middle of a triangle: the first point outside of the other parts counts
 
-// Do most of the rays that leave a point over its surface meet the back of a face first?  Then the point lies inside a part of the model.
+// Do many of the rays that leave a point over its surface meet the back of a face first?  Then the point lies inside a part of the model; where two parts end in one plane, half of the rays escape.
 static bool inside(const Bvh &B, V p, V n, uint32_t seed) {
   const int RAYS = 32; int back = 0; V o = p + n * 0.02f; float r1 = (mixu(seed) & 0xffff) / 65536.f, r2 = (mixu(seed + 77) & 0xffff) / 65536.f;
   for (int k = 0; k < RAYS; k++) {
@@ -13,7 +13,7 @@ static bool inside(const Bvh &B, V p, V n, uint32_t seed) {
     if (!B.hit(o, d, t, i, false)) continue;
     V a = B.M.v[B.M.t[i * 3]], b = B.M.v[B.M.t[i * 3 + 1]], c = B.M.v[B.M.t[i * 3 + 2]]; back += dot(d, cross(b - a, c - a)) > 0;
   }
-  return back * 2 > RAYS;
+  return back > 0.4f * RAYS;
 }
 
 // dark[nv]: 1 for the corners to look at.  sky[nv]: the sky visibility that such a corner should have so that the visible part of its triangles is right, or -1 where nothing is to be changed

@@ -5,6 +5,7 @@ corner sees no sky at all, and a face with all its corners inside other parts be
 leave them meet the backs of faces - and asks for the sky a little further inside the triangle, where one can see it.  pack_landmarks.py calls it; no geometry changes, and the floodlight stays.
 """
 import ctypes
+import os
 import subprocess
 
 import numpy as np
@@ -21,7 +22,9 @@ def library(source, path, name, types, *more):
     """Function of a small C++ library, which is built when it is older than its sources"""
     if not path.exists() or path.stat().st_mtime < max(p.stat().st_mtime for p in (source, *more)):
         path.parent.mkdir(parents=True, exist_ok=True)
-        subprocess.run(["g++", "-O2", "-shared", "-fPIC", "-std=c++17", "-o", str(path), str(source), "-lpthread"], check=True)
+        new = path.with_suffix(f".{os.getpid()}")                # other processes may be using the old one or building the same
+        subprocess.run(["g++", "-O2", "-shared", "-fPIC", "-std=c++17", "-o", str(new), str(source), "-lpthread"], check=True)
+        new.rename(path)
     f = getattr(ctypes.CDLL(str(path)), name)
     f.argtypes, f.restype = types, None
     return f
