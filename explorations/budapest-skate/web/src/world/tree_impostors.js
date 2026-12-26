@@ -18,8 +18,8 @@ export class TreePictures {
   }
 
   init() {
-    const { gpu } = this.g, { gl } = gpu, n = this.models.sets.length, arr = (format, bytes, s, cells) => Object.assign(gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format, bytes, w: s, h: s, d: n, levels: Math.log2(s / cells) - 1, filter: gl.LINEAR_MIPMAP_LINEAR }), { cells });
-    this.view = this.pack ? arr(this.pack.formats.bc5, 1, GRID * VIEW, GRID) : arr(gl.RG8, 2, GRID * VIEW, GRID); this.viewN = arr(gl.RGB565, 2, GRID * VIEW / 2, GRID); this.shade = arr(gl.RGB565, 2, TURNS * VIEW, TURNS);
+    const { gpu, renderer } = this.g, { gl } = gpu, { skip } = renderer.q, n = this.models.sets.length, arr = (format, bytes, s, cells) => Object.assign(gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format, bytes, w: s, h: s, d: n, levels: Math.log2(s / cells) - 1, filter: gl.LINEAR_MIPMAP_LINEAR }), { cells });
+    this.view = this.pack ? arr(this.pack.formats.bc5, 1, GRID * VIEW, GRID) : arr(gl.RG8, 2, GRID * VIEW, GRID); this.viewN = arr(gl.RGB565, 2, GRID * VIEW / 2 >> skip, GRID); this.shade = arr(gl.RGB565, 2, TURNS * VIEW >> skip, TURNS);        // the outlines themselves (view) stay sharp on weak machines too: there trees become pictures 30 m away
     this.read = gl.createFramebuffer(); this.write = gl.createFramebuffer(); this.again();
   }
   again() { this.state = this.models.sets.map(() => ({ leaves: -1, shadeLeaves: -1, sun: 9 })); }
@@ -30,7 +30,7 @@ export class TreePictures {
     if (this.temp) return; const { gpu } = this.g, { gl } = gpu, h = VIEW * this.fine, t = (format, w, h) => gpu.texture({ format, w, h, filter: gl.LINEAR, bytes: format === gl.DEPTH_COMPONENT24 ? 4 : 2 });
     this.temp = { a: t(gl.RG8, h * GRID, h), b: t(gl.RGB565, h * GRID, h), z: t(gl.DEPTH_COMPONENT24, h * GRID, h) }; this.fb = gpu.target([this.temp.a, this.temp.b], this.temp.z); this.fb2 = gpu.target([this.temp.b]);
     if (this.pack) this.temp.sheet = Object.assign(gpu.texture({ format: gl.RG8, w: GRID * VIEW, h: GRID * VIEW, levels: this.view.levels, filter: gl.NEAREST_MIPMAP_NEAREST }), { cells: GRID });
-    for (let k = h / 2; k > VIEW / 2; k /= 2) { this.temp['a' + k] = t(gl.RG8, k * GRID, k); this.temp['b' + k] = t(gl.RGB565, k * GRID, k); }
+    for (let k = h / 2; k > VIEW / 2 >> this.g.renderer.q.skip; k /= 2) { this.temp['a' + k] = t(gl.RG8, k * GRID, k); this.temp['b' + k] = t(gl.RGB565, k * GRID, k); }
   }
   close() {
     if (!this.temp) return; const { gpu } = this.g, { gl } = gpu; Object.values(this.temp).forEach((t) => gpu.free(t)); [this.fb, this.fb2].forEach((f) => gl.deleteFramebuffer(f)); this.temp = null;

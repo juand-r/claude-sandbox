@@ -7,6 +7,7 @@ import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { FOG_LAYERS } from '../render/sky.js';
 import { POOL_GLSL, POOL_FS } from './traffic_draw.js';
 import { PER_LANE } from './traffic_crowd.js';
+import { hyp } from '../core/math.js';
 
 const STEP = 16, PART = 30, SPACE = 12, CARS = PART * STEP / SPACE, COPIES = CARS + 1, WIDTH = 1024;       // one copy more: the car that is just coming in from the part before
 const DAY = 1500, NIGHT = 7000, FADE = 40;                         // metres
@@ -86,12 +87,12 @@ export class FarTraffic {
     const out = [], parts = [], P = [0, 0, 0, 0];
     for (let r = 0; r + 1 < routes.length; r++) {
       let rest = 0, k = 0, fast = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const first = out.length / 4, close = () => { x0 = z0 = 1e9; x1 = z1 = -1e9; };
-      const add = (x, y, z, w) => { out.push(x, y, z, w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); if (++k % PART === 1 && k > 1) { parts.push({ first: first + k - 1 - PART, n: 0, x: (x0 + x1) / 2, y, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 8, left: PART * STEP, fast }); close(); x0 = x1 = x; z0 = z1 = z; } };
+      const add = (x, y, z, w) => { out.push(x, y, z, w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); if (++k % PART === 1 && k > 1) { parts.push({ first: first + k - 1 - PART, n: 0, x: (x0 + x1) / 2, y, z: (z0 + z1) / 2, r: hyp(x1 - x0, z1 - z0) / 2 + 8, left: PART * STEP, fast }); close(); x0 = x1 = x; z0 = z1 = z; } };
       for (let i = routes[r]; i < routes[r + 1]; i++) {
         const b = rt[i] >> 1, d = rt[i] & 1, lane = net.lane(b, d, 0), rank = net.rank(b), n = net.lanes(b, d), w = Math.min(0.999, PER_LANE[rank] * n * SPACE / 1000) + 2 * n, L = net.len[b], a = net.bk[b * 10 + 7 + d] * 0.2; fast = lane.limit > 21 ? 2 : lane.limit > 16 ? 1 : 0;
         let s = rest; for (; s < L; s += STEP) { net.at(lane, Math.min(Math.max(s - a, 0), lane.len), P); add(P[0], P[1], P[2], w); } rest = s - L; if (i % 8 === 0) yield;
       }
-      const left = (k - 1) % PART; if (left > 0) { const [x, y, z] = out.slice(-4); parts.push({ first: first + k - 1 - left, x: (x0 + x1) / 2, y, z: (z0 + z1) / 2, r: Math.hypot(x1 - x0, z1 - z0) / 2 + 8, left: left * STEP, fast }); while (k % PART !== 1) { out.push(x, y, z, 0); k++; } }
+      const left = (k - 1) % PART; if (left > 0) { const [x, y, z] = out.slice(-4); parts.push({ first: first + k - 1 - left, x: (x0 + x1) / 2, y, z: (z0 + z1) / 2, r: hyp(x1 - x0, z1 - z0) / 2 + 8, left: left * STEP, fast }); while (k % PART !== 1) { out.push(x, y, z, 0); k++; } }
     }
     parts.forEach((p, i) => { p.n = i * CARS; }); return { out, parts };
   }
@@ -110,7 +111,7 @@ export class FarTraffic {
   draw(view, points) {
     if (!this.parts || !(this.busy > 0)) return; const g = this.g, { gpu } = g, gl = gpu.gl, o = view.origin, far = points ? NIGHT * Math.min(1, g.renderer.q.near / 170) : DAY * Math.min(1.2, g.renderer.q.near / 170), near = this.nearest, D = this.list; let n = 0;
     for (const p of this.parts) {
-      const x = p.x - o[0], y = p.y - o[1], z = p.z - o[2], d = Math.hypot(x, z); if (d > far + p.r || d + p.r < near) continue; let out = false; for (const q of view.planes) if (q[0] * x + q[1] * y + q[2] * z + q[3] < -p.r - 20) { out = true; break; }
+      const x = p.x - o[0], y = p.y - o[1], z = p.z - o[2], d = hyp(x, z); if (d > far + p.r || d + p.r < near) continue; let out = false; for (const q of view.planes) if (q[0] * x + q[1] * y + q[2] * z + q[3] < -p.r - 20) { out = true; break; }
       if (out) continue; D[n * 4] = p.first; D[n * 4 + 1] = p.n; D[n * 4 + 2] = p.fast; D[n * 4 + 3] = p.left; n++;
     }
     if (!n) return; gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * FLOATS);

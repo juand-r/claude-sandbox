@@ -7,6 +7,7 @@ export const UNIT = {            // texture units with a fixed meaning in every 
   buildings: 12,                 // one row of parameters for each building
   shadow: 13, shadowCity: 14,    // cascades, whole-city sun map
   noise: 15,
+  facN: 14,                      // facade modules: normals, where they are a texture of their own.  The same unit as shadowCity: no program needs both
 };
 export const BLOCK = { Frame: 0, View: 1, Materials: 2 };
 
@@ -265,7 +266,7 @@ export class Gpu {
 }
 
 const UNIT_BY_SAMPLER = {
-  tMatA: UNIT.matA, tMatB: UNIT.matB, tFacA: UNIT.facA, tFacB: UNIT.facB, tBuildings: UNIT.buildings,
+  tMatA: UNIT.matA, tMatB: UNIT.matB, tFacA: UNIT.facA, tFacB: UNIT.facB, tFacN: UNIT.facN, tBuildings: UNIT.buildings,
   tShadow: UNIT.shadow, tShadowCity: UNIT.shadowCity, tNoise: UNIT.noise,
 };
 

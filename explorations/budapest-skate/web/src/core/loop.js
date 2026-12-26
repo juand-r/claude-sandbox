@@ -34,7 +34,7 @@ export class Game {
     this.paused = false; this.rest = 0; this.last = 0;
     this.features = (options.features ?? FEATURES).map((F) => new F(this));
     for (const f of this.features) this[f.name] = f;
-    this.isReady = false;
+    this.isReady = false; this.early = !this.tool;                 // early: the title still waits for the first streets, which should have the connection for themselves
   }
 
   // Messages between the parts: g.on('land', (e) => ...), g.emit('land', {...}).  The names are listed in docs/ENGINE.md.
@@ -65,6 +65,7 @@ export class Game {
   // place among the features when all of them are there.  `whole` tells that nothing is missing.  The tools load everything at once.
   get whole() { return !this.late.length; }
   async initLate() {
+    this.early = false;
     await Promise.all(this.late.map((f) => f.init?.(this))); await this.gpu.allReady();
     for (const f of this.late) { f.ready?.(this); f.resize?.(this, this.renderer); }
     this.features = this.all; this.late = []; this.renderer.shadows.cityDirty = true; this.redraw();

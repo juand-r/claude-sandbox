@@ -32,7 +32,7 @@ export class Materials {
     this.layers = (await getFile(this.dir + 'materials.json', (r) => r.json())).layers; const n = this.layers.length;
     if (n > MOST) throw new Error(`${n} materials, only ${MOST} fit`);
     this.number = Object.fromEntries(this.layers.map((l, i) => [l.name, i]));
-    this.compressed = Compressor.possible(gpu) && !gpu.software || !!this.g.options.compress;
+    this.compressed = Compressor.wanted(this.g);
     const side = this.side = this.compressed ? renderer.q.materials : Math.min(256, renderer.q.materials), levels = 1 + Math.log2(side);
     const array = (format, bytes) => gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format, w: side, h: side, d: n, levels, filter: gl.LINEAR_MIPMAP_LINEAR, wrap: gl.REPEAT, aniso: renderer.q.aniso, bytes });
     if (this.compressed) this.pack = new Compressor(gpu, side);

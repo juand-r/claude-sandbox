@@ -8,7 +8,8 @@
 //   draw        bars, insulators and clamps near the camera as real geometry, also in the shadow maps.  In the pencil world (play mode) the wires as well,
 //               one pixel wide: the pencil only sees what is in the G-buffer.
 import { COMMON, GBUFFER_OUT, LIGHT, SHADOW } from '../core/glsl.js';
-import { boxVisible } from '../core/math.js';
+import { hyp } from '../core/math.js';
+import { seen } from '../render/hidden.js';
 import { SKY_LOOKUP, HAZE_LOOKUP } from '../render/sky.js';
 
 export const OVER = 40; const REGION = 1024, TILE = 256;                        // a piece belongs to the tile of its middle and may reach this far out of it
@@ -169,8 +170,8 @@ export class Wires {
     for (const r of this.regions.values()) {
       const runs = new Map();
       for (const t of r.tiles) {
-        const b = t.box, away = Math.hypot(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[2] - eye[2], 0, eye[2] - b[5]));
-        if (away > far || !boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2]) || view.hidden?.(...b)) continue;
+        const b = t.box, away = hyp(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[2] - eye[2], 0, eye[2] - b[5]));
+        if (away > far || !seen(view, b)) continue;
         for (const [first, n, parts] of pick(t)) if (n) { const l = runs.get(parts) ?? runs.set(parts, { first: [], count: [], n: 0 }).get(parts); l.first.push(first); l.count.push(n); l.n += n; }
       }
       if (!runs.size) continue;
@@ -219,7 +220,7 @@ export class Wires {
   update(g) {
     if (!g.edges) return;
     const p = g.player?.pos ?? g.cam.pos;
-    if (!this.dirty && this.at && Math.hypot(p[0] - this.at[0], p[2] - this.at[1]) < EDGE.move) return;
+    if (!this.dirty && this.at && hyp(p[0] - this.at[0], p[2] - this.at[1]) < EDGE.move) return;
     this.dirty = false; this.at = [p[0], p[2]]; const list = this.edges(p); g.edges.remove('wires'); if (list.length) g.edges.add('wires', list);
   }
 
@@ -232,7 +233,7 @@ export class Wires {
         for (let i = t.first, end = t.first + t.sagging + t.straight; i < end; i++) {
           const o = i * WORDS, kind = W[o + 6] & 255; if (!SLIDE.has(kind)) continue;
           const x0 = S[o] * 0.02 + r.cx, z0 = S[o + 1] * 0.02 + r.cz, y0 = W[o + 2] * 0.01, dx = S[o + 3] * 0.02 + r.cx - x0, dz = S[o + 4] * 0.02 + r.cz - z0, dy = W[o + 5] * 0.01 - y0, sag = (W[o + 6] >> 8) * 0.01;
-          if (Math.hypot(x0 + dx / 2 - p[0], z0 + dz / 2 - p[2]) > q || dx * dx + dz * dz < 1) continue;
+          if (hyp(x0 + dx / 2 - p[0], z0 + dz / 2 - p[2]) > q || dx * dx + dz * dz < 1) continue;
           const n = sag ? EDGE.parts : 1, at = (s) => [x0 + dx * s, y0 + dy * s - 4 * sag * s * (1 - s) + KINDS[kind][0] / 1000, z0 + dz * s];
           for (let k = 0; k < n; k++) list.push({ a: at(k / n), b: at((k + 1) / n), kind: 'wire' });
         }

@@ -22,6 +22,21 @@ node --test tests/*.test.mjs
   Write data files of your own feature to `/home/user/claude-sandbox/explorations/budapest-skate/web/data/<feature>/` (not in git, shared by all worktrees).
 - There is no graphics card in this machine: Chromium renders with SwiftShader on the CPU. At most two browsers run at once (a lock in `shot.mjs`); do not start other browsers beside it. Milliseconds measured here say nothing about a real graphics card, but draws, triangles, texture reads and memory do.
 
+Tools that measure (all take `--tier` and `--query`):
+
+| Tool | Tells |
+|---|---|
+| `tools/count.mjs --list views.json` | draws and triangles of every part in every view, in a usual frame and in the first one after a jump |
+| `tools/textures.mjs [--query compress=1]` | every texture with its size, format and the line that made it; `compress=1` packs them as a real graphics card does |
+| `tools/overdraw.mjs --list views.json` | how often a pixel of the main picture is shaded, and by which part |
+| `tools/profile.mjs` | time of each pass in the software renderer, only good for comparing passes |
+| `tools/frames.mjs [--functions 30] [--garbage 30] [--inside transit]` | main thread while one moves through the city: processor time, parts, functions, memory thrown away, long frames, files |
+| `tools/loading.mjs --rate 1` | what is loaded until the title, until it can be left and until one stands in the city, through a line with so many megabytes a second |
+
+A test page must not catch the mouse in the headless browser. An empty page that calls `requestPointerLock()` there gets about 60 mouse moves a second that nobody made; they keep 40 % of a
+processor busy, and the main process of the browser grows by 20 MB a second (`tests/mouse_leak.mjs`: 16 to 279 MB in 12 seconds, without catching it 18 to 18 MB). This looked like a leak
+of the game for days and is none. The tools and tests use `heldMouse` from `tools/shot.mjs` instead, which tells the page that the mouse is caught without doing it.
+
 ## Coordinates and units
 
 World: `x` = metres east, `y` = metres above sea level, `z` = minus metres north. Origin near the Chain Bridge (47.4979 N, 19.0402 E).
@@ -33,7 +48,7 @@ Colours are linear in shaders; the building table and pictures are sRGB. Light i
 ## One frame (`render/renderer.js`)
 
 1. `Sky` gives the light for the hour and the weather; exposure follows like in a camera (`docs/AIR.md`).
-2. Shadow maps: four around the camera (24, 90, 320, 1300 m; the far ones are refreshed now and then) and one of the city (12 km).
+2. Shadow maps: four around the camera (24, 90, 320, 1300 m; the far ones are refreshed now and then) and one of the city (12 km, not drawn at present, see "What keeps a frame cheap").
 3. `prepare(g, r)` of every feature: own passes (probe, clouds, lamp maps, painting).
 4. Surfaces into the G-buffer: `draw(g, view)` for things that stand still, then `drawMoving(g, view)` with one more target for motion.
 5. Ambient occlusion at half resolution, light, sky, haze.
@@ -353,14 +368,67 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 
 ## Budgets (tier high, 1080p, at 60 frames per second on a middle-class graphics card)
 
-| What | Budget |
-|---|---|
-| Draw calls in a frame, all views | 600 |
-| Triangles in a frame, all views | 2 million |
-| Texture memory | 350 MB |
-| Main-thread time in a frame | 5 ms |
-| First load before one can play | 11 MB, the first picture (as a drawing) after about 5 MB |
-| Data of the whole city | 80 MB |
+| What | Budget | Measured on 26 December 2026, 14 places |
+|---|---|---|
+| Draw calls in a frame, all views | 600 | 106 to 394; 303 to 890 in the first frame after a jump |
+| Triangles in a frame, all views | 2 million | 0.6 to 1.8 million; from the Gellert hill 2.7; 2.0 to 5.2 in the first frame after a jump |
+| Texture memory | 350 MB | 347 MB with packed textures |
+| Main-thread time in a frame | 5 ms | 7 ms in half of the frames on the 2.1 GHz build machine when it was quiet, 1.2 of them waiting for the software renderer to give back two small pictures; no figure from another machine |
+| First load before the title can be left | 11 MB, its picture after about 5 MB | 14.4 and 8.3 MB |
+| Data of the whole city | 256 MiB with everything, the limit of the host | see `tools/release.mjs` |
+
+## What keeps a frame cheap
+
+**Distances of the shadow maps.** The first three maps (24, 90, 320 m) show the houses of the regions; from the fourth on (`BOXES_FROM` = 3 in `render/shadows.js`) houses are the boxes of
+`world/far.js` and no region is drawn. At most one far map is refreshed in a frame. The map of the whole city is not drawn at all at present, because nothing sets `g.cityReady`; it takes one texel until then.
+
+**Things of the street** (`world/props.js`) are sorted into one group around the player and 3 rings of 12 sectors. A view draws only the groups inside it that are not hidden; neighbouring groups become one draw.
+
+**Level of detail in other views.** `LEAST(view)` in `world/models.js`: the coarse shadow maps and the probe never take the finest level. The probe also takes coarser boxes and coarser ground from `far.js`.
+
+**Resolution** (`ResolutionControl` in `core/settings.js`). The scale of the picture follows the time of the graphics chip where the browser tells it, else the time between frames. It looks at
+windows of time, not at a number of frames, so that a machine that needs 300 ms for a frame gets down to the smallest picture within 4 seconds. One long frame alone (a file has arrived) changes nothing, several in a row do.
+Without a timer a larger picture can only be tried; a try that fails is taken back, and the next one waits four times as long. `tests/resolution.test.mjs` plays this through with invented graphics chips.
+
+**Overdraw** (`tools/overdraw.mjs`, tier high, 960x540). Where something stands, a pixel is shaded 2.2 times in a narrow street under trees, 1.4 on the boulevard, 2.3 on Andrassy ut and 1.7 on Castle Hill; the crowns of the
+near trees are 0.4 to 0.6 of that, the city 0.8 to 1.4. Regions are drawn near ones first, and so are the tiles inside them (`nearFirst` in `world/city.js`): on Andrassy ut the city went from 1.06 to 0.83, on the boulevard from 1.08 to 1.02.
+
+**Texture reads for each pixel of the later passes**, counted in the shaders at tier high: light 9 and 8 for the shadow of the sun (depth 1, surface 3, ambient occlusion 4, given-off light 1), a few for the shadow of clouds, and only on smooth
+surfaces the steps of the reflection; ambient occlusion 18 at a quarter of the pixels; temporal filter 24 (9 neighbours with colour and depth, motion 1, history 5). The reads of a wall stand in the section about the facades.
+
+**Garbage.** Loops that run in every frame make no new texts, lists or objects: names are made once (`tileNames` in `world/solid.js`), lists are kept with their own counter (`lists()` in `world/trees.js`), and a length is
+`hyp(x, y, z)` from `core/math.js`, because `Math.hypot` left 190 kB in each frame. Work that takes longer than about a millisecond is a generator that goes on for `MS` milliseconds in each frame (props, lines, edges, solid ground, landmarks).
+
+## What the textures hold
+
+Counted by `tools/textures.mjs --at 1560.4,+1.7,-1002.6 --look 136,3` at 1920x1080. The first column is what a graphics card holds that knows BC5 and BC7, as those of desktop computers do; the second is the software renderer or a card without them.
+
+| Tier | Compressed | Not compressed |
+|---|---|---|
+| high | 347 MB | 432 MB |
+| low | 174 MB | 233 MB |
+
+`core/compress.js` packs on the graphics chip: `bc7` (colours), `bc7raw` (numbers in three or four channels), `bc7shore` (ground from above, where one value of alpha means water; read with `UNSHORE`), `bc5` (two channels) and
+`bc5ba` (the other two channels of the same picture). The relief of the facades is therefore two BC5 pictures: height and openness, and the normals (`reliefDefines` in `world/facade/pieces.js`, macros `HEIGHT` and `NORMALS`).
+
+- `skip` of a tier (`core/settings.js`) leaves out the finest level of the facade pictures and of the light and shade of the tree pictures: 1 at tier low, else 0. The outlines of the trees stay at 128 texels; at 64 the trees nearby smear.
+- The history of the temporal filter has 10 bits instead of 16-bit floats. It keeps the square root of the colour after a tone curve (`keep` and `kept` in `core/glsl.js`) with a noise of one step, because plain rounding would stop the filter before it has settled.
+- The cloud maps have 8 bits, coded by `packCloud` and `openCloud` in `render/clouds.js`.
+- The drawing with the pencil uses the target for given-off light (`T.g3`), which is free at that time.
+- The maps of street markings are drawn in parts of 256 x 256 texels (`PART` in `world/marks.js`), since only the part needs four samples for each texel.
+
+## First load
+
+Measured with `tools/loading.mjs --rate 1` at tier high (26 December 2026, MB as they come over the line):
+
+| Until | MB | Most of it |
+|---|---|---|
+| the picture of the title | 8.3 | `far.bin` 3.2, pieces of facades 1.3, coarse landmarks 1.3, program 0.9, ground 0.8, lamps 0.75 |
+| the title can be left | 14.4 | 12 regions 4.7, materials 0.9, streets of the map 0.3 |
+| one stands in the city | 34.6 | regions 3.6, props 3.1, landmarks 2.9, trees 2.8, materials 2.6, small far boxes 1.3, signs 0.9, transit 0.8, vehicles 0.8, enemy 0.5, people 0.4 |
+
+The last step goes on behind the title as soon as its picture is complete, so it costs nobody any waiting who reads the page for a moment. Until the title can be left, no near landmark is loaded (`g.early`), and
+later only two at a time (`AT_ONCE` in `world/landmarks.js`), the nearest first: a browser opens six connections, and 27 files of landmarks kept the streets waiting. `FIRST_LOAD` in `ui/start.js` and the text in `index.html` show the second number.
 
 ## Style
 
@@ -370,7 +438,7 @@ Same as the files that exist: short functions, comments that say why, no dead co
 
 `render/hidden.js` reduces the depth picture of each frame to blocks of 16 x 16 pixels with the farthest distance in each, reads it back one to three frames later without waiting, and
 leaves out every box that lies farther away than all blocks it touches. In the main picture a view has `view.hidden(x0, y0, z0, x1, y1, z1)` (game coordinates, true = leave it out); the
-city tiles, the near fronts, the far city and all models use it, new parts should too: `if (view.hidden?.(...box)) continue`. Measured on Andrassy ut at tier high: 1.04 instead of 2.72
+city tiles, the near fronts, the far city, trees, wires, props and all models use it, new parts should too: `if (!seen(view, box)) continue` with `seen` from `render/hidden.js`, which also asks whether the box is in the picture at all. Measured on Andrassy ut at tier high: 1.04 instead of 2.72
 million triangles and 185 instead of 243 draws, with the same picture. In panoramas from a hill it saves little, since there is little to hide. 700 boxes took 0.24 ms of the main thread on
 the 2.1 GHz machine where this was written. `?hidden=0` or `game.options.hidden = false` turns it off.
 

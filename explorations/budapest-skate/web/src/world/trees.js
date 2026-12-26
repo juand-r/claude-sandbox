@@ -3,7 +3,8 @@
 //   tree_shaders.js    all shaders              tree_impostors.js  pictures for the distance and for the shadow maps
 // Cost: one or two draws for all far trees in each view, and one draw for each shape near the camera; the distance at which a tree becomes
 // a picture depends on its size in the picture, and shrinks where many trees stand close together, so that the number of triangles stays in its budget.
-import { boxVisible, smooth, clamp } from '../core/math.js';
+import { boxVisible, smooth, clamp, hyp } from '../core/math.js';
+import { seen } from '../render/hidden.js';
 import { TreeModels } from './tree_models.js';
 import { TreePictures } from './tree_impostors.js';
 import { REGION, TILE, TILES, HEIGHT, RADIUS, HEDGE } from './tree_field.js';
@@ -25,6 +26,8 @@ const FAR_END = [2500, 2900];
 const STICK_OUT = 12;                                              // crowns reach over the border of their tile by this much (metres)
 const WIND_DIR = [0.82, 0.57];                                     // it mostly blows from the north-west
 
+const nearer = (a, b) => (a.away < b.away ? -1 : a.away > b.away ? 1 : 0);      // whole numbers: a difference would be a new object in each comparison
+
 export class Trees {
   name = 'trees'; late = true;
 
@@ -34,6 +37,7 @@ export class Trees {
     this.models = new TreeModels(g); this.pictures = new TreePictures(g, this.models); this.trunks = new Trunks(g);
     this.near = Array.from({ length: NEAR_MAX * 4 }, () => ({}));  // reused every frame
     this.inst = new Float32Array(NEAR_MAX * 2 * 12); this.blocks = new Float32Array(8 * 8192); this.pending = [];
+    this.sorted = new Map(); this.order = [];                      // reused by lists() and fill(): {n, trees, fades} by shape and level; tiles
   }
 
   async init(g) {
@@ -62,9 +66,9 @@ export class Trees {
     const list = [];
     tiles.forEach(([first, count, y0, y1, single], t) => {
       if (!count) return; const x = x0 + (t % TILES) * TILE, z = z0 + Math.floor(t / TILES) * TILE;
-      list.push({ first, count, single, x, z, y0, y1, box: [x - STICK_OUT, y0 - 1, z - STICK_OUT, x + TILE + STICK_OUT, y1 + 2, z + TILE + STICK_OUT] });
+      list.push({ first, count, single, x, z, y0, y1, box: [x - STICK_OUT, y0 - 1, z - STICK_OUT, x + TILE + STICK_OUT, y1 + 2, z + TILE + STICK_OUT], away: 0, field: null });
     });
-    const f = { r, rec, n, row, rows, tiles: list }; this.fields.set(key, f); this.send(f); this.g.renderer.shadows.cityDirty = true;
+    const f = { r, rec, n, row, rows, tiles: list }; for (const t of list) t.field = f; this.fields.set(key, f); this.send(f); this.g.renderer.shadows.cityDirty = true;
   }
 
   // ---- the table: rows of trees, handed out to the regions ----
@@ -111,9 +115,9 @@ export class Trees {
     this.k0 = F / PIXELS[0]; this.k1 = F / PIXELS[1]; if (this.only !== null) { this.tight = 1; this.k0 = this.only === 0 ? 1e3 : 1e-3; this.k1 = this.only < 2 ? 1e3 : 1e-3; }
     const near = this.shadowReach(), reach = Math.max(near, 32 * this.k1 * this.tight);
     for (const f of this.fields.values()) for (const t of f.tiles) {
-      const b = t.box, d = Math.hypot(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[1] - eye[1], 0, eye[1] - b[4]), Math.max(b[2] - eye[2], 0, eye[2] - b[5])); if (d > reach) continue;
+      const b = t.box, d = hyp(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[1] - eye[1], 0, eye[1] - b[4]), Math.max(b[2] - eye[2], 0, eye[2] - b[5])); if (d > reach) continue;
       for (let i = t.first; i < t.first + t.count; i++) {
-        const o = i * 4, a = f.rec[o + 1], h = (a >>> 16 & 255) * HEIGHT, p = f.rec[o], x = t.x + (p & 65535) * (TILE / 65536), z = t.z + (p >>> 16) * (TILE / 65536), y = (a & 65535) * 0.01, dist = Math.hypot(x - eye[0], y + h / 2 - eye[1], z - eye[2]); let tall;
+        const o = i * 4, a = f.rec[o + 1], h = (a >>> 16 & 255) * HEIGHT, p = f.rec[o], x = t.x + (p & 65535) * (TILE / 65536), z = t.z + (p >>> 16) * (TILE / 65536), y = (a & 65535) * 0.01, dist = hyp(x - eye[0], y + h / 2 - eye[1], z - eye[2]); let tall;
         if (dist > (tall = (f.rec[o + 2] & 255) >= HEDGE ? h * S.HEDGE_TALL : h) * this.k1 * this.tight && dist > near || n >= this.near.length) continue;
         const q = this.near[n++], s = f.rec[o + 2]; q.x = x; q.y = y; q.z = z; q.h = h; q.tall = tall; q.r = (a >>> 24) * RADIUS; q.look = s & 255; q.set = s >>> 8 & 255; q.yaw = (s >>> 16 & 255) * Math.PI / 128; q.seed = (s >>> 24) / 255; q.sky = (f.rec[o + 3] & 255) / 255; q.dist = dist;
       }
@@ -123,20 +127,21 @@ export class Trees {
 
   // Sorts the near trees into lists for each shape and level: [model, level, number of trees], and fills the buffer of instances.
   lists(view) {
-    const { g, models: m } = this, eye = g.cam.pos, o = view.origin, P = view.planes, shadow = view.kind === 'shadow', shady = this.shadowReach(), by = new Map(); let tris = 0, total = 0;
-    const put = (q, model, level, fade) => { const k = model * 2 + level; let l = by.get(k); if (!l) by.set(k, l = []); l.push(q, fade); total++; tris += m.models[model].lod[level].count / 3; };
+    const { g, models: m } = this, eye = g.cam.pos, o = view.origin, P = view.planes, shadow = view.kind === 'shadow', shady = this.shadowReach(), by = this.sorted; let tris = 0; for (const l of by.values()) l.n = 0;
+    const put = (q, model, level, fade) => { const k = model * 2 + level; let l = by.get(k); if (!l) by.set(k, l = { n: 0, trees: [], fades: [] }); l.trees[l.n] = q; l.fades[l.n++] = fade; tris += m.models[model].lod[level].count / 3; };
     for (let i = 0; i < this.count; i++) {
       const q = this.near[i], w = m.sets[q.set].wide * q.r / m.models[m.sets[q.set].model].radius, model = m.sets[q.set].model; if (shadow && q.dist > shady) continue;
-      if (!boxVisible(P, q.x - w - o[0], q.y - 1 - o[1], q.z - w - o[2], q.x + w - o[0], q.y + q.h * 1.1 - o[1], q.z + w - o[2])) continue;
+      if (!boxVisible(P, q.x - w - o[0], q.y - 1 - o[1], q.z - w - o[2], q.x + w - o[0], q.y + q.h * 1.1 - o[1], q.z + w - o[2]) || view.hidden?.(q.x - w, q.y - 1, q.z - w, q.x + w, q.y + q.h * 1.1, q.z + w)) continue;
       if (shadow) { put(q, model, 1, 1); continue; }
       const x = q.dist / (q.tall * this.tight), a = smooth(this.k0 * FADE, this.k0, x), b = smooth(this.k1 * FADE, this.k1, x);
       if (a < 1) put(q, model, 0, 1 - a); if (a > 0 && a < 1) put(q, model, 1, -a); if (a === 1 && b < 1) put(q, model, 1, 1 - b);
     }
     const I = this.inst, out = []; let k = 0;
     for (const [key, l] of by) {
+      if (!l.n) continue;
       const model = key >> 1, M = m.models[model], first = k; out.push([M, key & 1, first, 0]);
-      for (let i = 0; i < l.length && k < NEAR_MAX * 2; i += 2, k++) {
-        const q = l[i], c = k * 12; I[c] = q.x - eye[0]; I[c + 1] = q.y - eye[1]; I[c + 2] = q.z - eye[2]; I[c + 3] = q.yaw; I[c + 4] = q.r / M.radius; I[c + 5] = q.h / M.height; I[c + 6] = l[i + 1]; I[c + 7] = q.seed;
+      for (let i = 0; i < l.n && k < NEAR_MAX * 2; i++, k++) {
+        const q = l.trees[i], c = k * 12; I[c] = q.x - eye[0]; I[c + 1] = q.y - eye[1]; I[c + 2] = q.z - eye[2]; I[c + 3] = q.yaw; I[c + 4] = q.r / M.radius; I[c + 5] = q.h / M.height; I[c + 6] = l.fades[i]; I[c + 7] = q.seed;
         I[c + 8] = q.look; I[c + 9] = q.sky; I[c + 10] = q.h; I[c + 11] = 0;
       }
       out[out.length - 1][3] = k - first;
@@ -177,14 +182,15 @@ export class Trees {
 
   // ---- all other trees ----
   fill(view, thin) {                                               // blocks of trees in the tiles that this view sees, near ones first -> number of blocks, how many of them are near
-    const o = view.origin, e = view.eye, B = this.blocks, seen = []; let n = 0, near = 0;
+    const o = view.origin, e = view.eye, B = this.blocks, { order } = this; let n = 0, near = 0; order.length = 0;
     for (const f of this.fields.values()) for (const t of f.tiles) {
-      const b = t.box; if (!boxVisible(view.planes, b[0] - o[0], b[1] - o[1], b[2] - o[2], b[3] - o[0], b[4] - o[1], b[5] - o[2])) continue;
-      const d = Math.hypot(t.x + TILE / 2 - e[0], t.z + TILE / 2 - e[2]); if (view.kind === 'probe' && d - TILE > view.reach) continue;
-      seen.push([d, t, f]);
+      const b = t.box; if (!seen(view, b)) continue;
+      const d = hyp(t.x + TILE / 2 - e[0], t.z + TILE / 2 - e[2]); if (view.kind === 'probe' && d - TILE > view.reach) continue;
+      t.away = d; order.push(t);
     }
-    seen.sort((p, q) => p[0] - q[0]);
-    for (const [d, t, f] of seen) {
+    order.sort(nearer);
+    for (const t of order) {
+      const d = t.away, f = t.field;
       if (d < FLAT_FROM) near = -1; else if (near < 0) near = n;
       const s = clamp(1 - (d - THIN_FROM) / THIN_OVER, THIN_LEAST, 1) * thin, keep = t.count > t.single ? (t.single + s * (t.count - t.single)) / t.count : 1, count = Math.min(t.count, Math.ceil(t.count * keep)), base = f.row * ROW + t.first;
       for (let i = 0; i < count; i += BLOCK, n++) {

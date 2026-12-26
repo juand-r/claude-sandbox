@@ -5,6 +5,7 @@
 // A box without quat (kind 'person': people on the carriageway, people_crowd.js) is there for the cars only: people make room by themselves, and nothing collides with their box.
 //
 // All queries allocate nothing.
+import { hyp } from '../core/math.js';
 export const MOVER = 1280;                                         // surface code (SURF in collide.js): not the city, not a prop
 
 const L = [0, 0, 0], D = [0, 0, 0], S = { t: 0, axis: 0, sign: 1 };
@@ -27,13 +28,13 @@ function enters(m, x, y, z, dx, dy, dz, far) {                      // where a r
   }
   S.t = t0; return t0 <= t1 && t0 >= 0 && t0 < far;
 }
-const reach = (m) => Math.hypot(m.half[0], m.half[1], m.half[2]);
+const reach = (m) => hyp(m.half[0], m.half[1], m.half[2]);
 function normal(m, out) { out.n = out.n ?? [0, 0, 0]; toWorld(m.quat, S.axis === 0 ? S.sign : 0, S.axis === 1 ? S.sign : 0, S.axis === 2 ? S.sign : 0, out.n); }
 
 export function down(movers, x, z, y, out, best) {                 // best: height that the city has there
   let found = false;
   for (const m of movers) {
-    const r = Math.hypot(m.half[0], m.half[2]) + 0.2, dx = x - m.center[0], dz = z - m.center[2]; if (dx * dx + dz * dz > r * r || !m.roof) continue;
+    const r = hyp(m.half[0], m.half[2]) + 0.2, dx = x - m.center[0], dz = z - m.center[2]; if (dx * dx + dz * dz > r * r || !m.roof) continue;
     if (!enters(m, x, y, z, 0, -1, 0, y - best) || S.axis !== 1) continue;
     best = y - S.t; found = true; out.y = best; out.surf = MOVER; out.mover = m; normal(m, out);
   }

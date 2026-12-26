@@ -1,5 +1,5 @@
 // Full-screen shaders: ambient occlusion, light, temporal upscaling, bloom, tone curve.
-import { COMMON, GBUFFER_IN, LIGHT, SHADOW, TONE } from '../core/glsl.js';
+import { COMMON, GBUFFER_IN, KEPT, LIGHT, SHADOW, TONE } from '../core/glsl.js';
 import { SKY_LOOKUP, SKY_PICTURE, HAZE_LOOKUP, FOG_LAYERS } from './sky.js';
 import { CLOUD_PLANE } from './clouds.js';
 import { SURFACE_WEATHER } from './weather.js';
@@ -63,7 +63,7 @@ in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
 ${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}${FACET}${FOAM}
 ${lamps ? lamps.glsl + lamps.onSurface : ''}
-${reflect ? REFLECT : ''}
+${reflect ? KEPT + REFLECT : ''}
 // A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
 #define TOON_REACH 1.3                                             // it looks for shadows this many metres towards the sun, so that it throws none on itself
 #define TOON_LEAST 0.40                                            // light it always has (full sun is about 2.9), so that it is never lost in the dark
@@ -163,7 +163,7 @@ void main() {
 }`;
 
 // ---- temporal anti-aliasing and upscaling ----
-export const TAA_FS = `${COMMON}
+export const TAA_FS = `${COMMON}${KEPT}
 in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D tColor, tHistory, tVelocity; uniform highp sampler2D tDepth; uniform vec4 uOut; uniform float uReset, uKeep;                    // uKeep: exposure of this frame / of the last one
 vec3 enc(vec3 c) { c = c / (1.0 + max(c.r, max(c.g, c.b))); return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
@@ -174,7 +174,7 @@ vec3 history(vec2 uv) {                                            // sharp cubi
   vec2 w12 = w1 + w2, t12 = (c + w2 / w12) * uOut.zw, t0 = (c - 1.0) * uOut.zw, t3 = (c + 2.0) * uOut.zw;
   vec4 r = vec4(texture(tHistory, vec2(t12.x, t0.y)).rgb, 1.0) * (w12.x * w0.y) + vec4(texture(tHistory, vec2(t0.x, t12.y)).rgb, 1.0) * (w0.x * w12.y)
     + vec4(texture(tHistory, t12).rgb, 1.0) * (w12.x * w12.y) + vec4(texture(tHistory, vec2(t3.x, t12.y)).rgb, 1.0) * (w3.x * w12.y) + vec4(texture(tHistory, vec2(t12.x, t3.y)).rgb, 1.0) * (w12.x * w3.y);
-  return max(r.rgb / r.a, 0.0);
+  return kept(r.rgb / r.a);
 }
 void main() {
   vec2 p = vUv * uRes.xy; ivec2 c = ivec2(p), lim = ivec2(uRes.xy) - 1;
@@ -186,25 +186,25 @@ void main() {
     sum += k * w; ws += w; wm = max(wm, w); m1 += k; m2 += k * k;
     if (NEARER(d, best)) { best = d; bp = q; }
   }
-  vec3 now = sum / ws, mean = m1 / 9.0, dev = sqrt(max(m2 / 9.0 - mean * mean, 0.0));
+  float noise = ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)); vec3 now = sum / ws, mean = m1 / 9.0, dev = sqrt(max(m2 / 9.0 - mean * mean, 0.0));
   vec2 vel = texelFetch(tVelocity, bp, 0).rg, prev;
   if (vel.x < 100.0) prev = vUv - vel;
   else {
     vec3 rel = relPos((vec2(bp) + 0.5) * uRes.zw, best); vec4 q = uVPPrev * vec4(rel, best == SKY_DEPTH ? 0.0 : 1.0); vec4 n = uVPNow * vec4(rel, best == SKY_DEPTH ? 0.0 : 1.0);
     prev = vUv - (n.xy / n.w - q.xy / q.w) * 0.5;
   }
-  if (uReset > 0.5 || any(lessThan(prev, vec2(0.0))) || any(greaterThan(prev, vec2(1.0)))) { o = vec4(dec(now), 1.0); return; }
+  if (uReset > 0.5 || any(lessThan(prev, vec2(0.0))) || any(greaterThan(prev, vec2(1.0)))) { o = vec4(keep(dec(now), noise), 1.0); return; }
   float speed = length((vUv - prev) * uOut.xy), box = mix(1.6, 0.9, saturate(speed * 0.12));
   vec3 h = enc(history(prev) * uKeep), lo = mean - dev * box, hi = mean + dev * box, mid = (lo + hi) * 0.5, ext = (hi - lo) * 0.5 + 1e-4, t = abs((h - mid) / ext);
   float mt = max(t.x, max(t.y, t.z)); if (mt > 1.0) h = mid + (h - mid) / mt;
   float k = clamp(0.09 * wm / 0.75 + saturate(speed * 0.02) * 0.08, 0.03, 0.25);
-  o = vec4(dec(mix(h, now, k)), 1.0);
+  o = vec4(keep(dec(mix(h, now, k)), noise), 1.0);
 }`;
 
 // ---- bloom: thirteen reads down, nine up (Jimenez 2014) ----
-export const BLOOM_DOWN_FS = `${COMMON}
+export const BLOOM_DOWN_FS = `${COMMON}${KEPT}
 in vec2 vUv; layout(location = 0) out vec4 o; uniform sampler2D tIn; uniform vec2 uTexel; uniform float uFirst;
-vec3 s(vec2 d) { vec3 c = texture(tIn, vUv + d * uTexel).rgb; return uFirst > 0.5 ? c / (1.0 + lum(c) * 0.12) : c; }
+vec3 s(vec2 d) { vec3 c = texture(tIn, vUv + d * uTexel).rgb; if (uFirst > 0.5) { c = kept(c); c /= 1.0 + lum(c) * 0.12; } return c; }
 void main() {
   vec3 a = s(vec2(-2, 2)), b = s(vec2(0, 2)), c = s(vec2(2, 2)), d = s(vec2(-2, 0)), e = s(vec2(0)), f = s(vec2(2, 0)), g = s(vec2(-2, -2)), h = s(vec2(0, -2)), i = s(vec2(2, -2));
   vec3 j = s(vec2(-1, 1)), k = s(vec2(1, 1)), l = s(vec2(-1, -1)), m = s(vec2(1, -1));
@@ -224,8 +224,8 @@ void main() { float s = 0.0, w = 0.0; for (int y = 0; y < 8; y++) for (int x = 0
 // ---- the last step: bloom, tone curve, sharpening ----
 export const FINAL_FS = `${COMMON}
 in vec2 vUv; layout(location = 0) out vec4 o; uniform sampler2D tIn, tBloom; uniform vec4 uOut; uniform float uGain; uniform vec4 uLook;   // bloom, sharpness, vignette, saturation
-${TONE}
-vec3 at(vec2 uv) { return texture(tIn, uv).rgb; }
+${TONE}${KEPT}
+vec3 at(vec2 uv) { return kept(texture(tIn, uv).rgb); }
 void main() {
   vec3 c = at(vUv), n = at(vUv + vec2(0, uOut.w)), s = at(vUv - vec2(0, uOut.w)), e = at(vUv + vec2(uOut.z, 0)), w = at(vUv - vec2(uOut.z, 0));
   float lc = lum(c), lo = min(lc, min(min(lum(n), lum(s)), min(lum(e), lum(w)))), hi = max(lc, max(max(lum(n), lum(s)), max(lum(e), lum(w))));
@@ -239,12 +239,12 @@ void main() {
 
 // Shows one of the renderer's buffers instead of the picture (renderer.debug = 'albedo', 'normal', 'rough', 'sky', 'ao', 'depth', 'light', 'model').
 export const DEBUG = ['', 'albedo', 'normal', 'rough', 'sky', 'ao', 'depth', 'light', 'model', 'metal', 'history'];
-export const DEBUG_FS = `${COMMON}${GBUFFER_IN}
+export const DEBUG_FS = `${COMMON}${GBUFFER_IN}${KEPT}
 in vec2 vUv; layout(location = 0) out vec4 o; uniform int uWhat; uniform sampler2D tIn, tAo, tLit;
 void main() {
   ivec2 px = ivec2(vUv * uRes.xy); Surface s = readSurface(px); float d = texelFetch(tDepth, px, 0).r; vec3 c = vec3(0.0);
   if (uWhat == 1) c = toSrgb(s.albedo); else if (uWhat == 2) c = s.normal * 0.5 + 0.5; else if (uWhat == 3) c = vec3(s.rough); else if (uWhat == 4) c = vec3(s.sky);
   else if (uWhat == 5) c = vec3(s.ao * texelFetch(tAo, px / 2, 0).r); else if (uWhat == 6) c = vec3(log2(1.0 + viewZ(d)) / 14.0); else if (uWhat == 7) { c = texelFetch(tLit, px, 0).rgb; c = toSrgb(c / (1.0 + c)); }
-  else if (uWhat == 8) c = 0.5 + 0.5 * cos(float(s.model) * vec3(1.7, 2.9, 4.3)); else if (uWhat == 9) c = vec3(s.metal, s.extra, s.moving); else { c = texture(tIn, vUv).rgb; c = toSrgb(c / (1.0 + c)); }
+  else if (uWhat == 8) c = 0.5 + 0.5 * cos(float(s.model) * vec3(1.7, 2.9, 4.3)); else if (uWhat == 9) c = vec3(s.metal, s.extra, s.moving); else { c = kept(texture(tIn, vUv).rgb); c = toSrgb(c / (1.0 + c)); }
   o = vec4(c, 1.0);
 }`;

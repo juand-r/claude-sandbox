@@ -17,11 +17,11 @@ const RELIEF_SHADOW = `
 const float STEP[7] = float[](0.022, 0.055, 0.1, 0.18, 0.34, 0.6, 0.95);
 // at: place in the picture (x, y, layer), to: way through the picture for one metre out of the wall, base: height of the place itself, above_: mean height of what stands 0.4 m above it, most: greatest height of the piece
 float reliefShadow(vec3 at, vec2 to, float base, float above_, float most, float px) {
-  if (most < 0.5 && above_ < base + 0.012 && textureLod(tFacA, vec3(at.xy + to * 0.06, at.z), 4.0).z * 2.0 - 0.5 < base + 0.012) return 0.0;
+  if (most < 0.5 && above_ < base + 0.012 && textureLod(tFacA, vec3(at.xy + to * 0.06, at.z), 4.0).HEIGHT * 2.0 - 0.5 < base + 0.012) return 0.0;
   float shade = 0.0, lod = log2(max(px * 85.0, 1.0));
   for (int i = px > 0.04 ? 2 : 0; i < 7; i++) {
     float up = STEP[i], w = min(up * 0.5, 0.05); vec2 z = at.xy + to * up; if (base + up > most + w || abs(z.x - 0.5) > 0.5 || z.y > 1.0) break;
-    shade = max(shade, smoothstep(base + up - w, base + up + w * 0.6, textureLod(tFacA, vec3(z, at.z), lod).z * 2.0 - 0.5)); if (shade > 0.98) break;
+    shade = max(shade, smoothstep(base + up - w, base + up + w * 0.6, textureLod(tFacA, vec3(z, at.z), lod).HEIGHT * 2.0 - 0.5)); if (shade > 0.98) break;
   }
   return shade;
 }
@@ -29,6 +29,16 @@ float reliefShadow(vec3 at, vec2 to, float base, float above_, float most, float
 
 // ---- pieces ----
 const PIECES = `
+#ifdef RELIEF_SPLIT                                                // packed: tFacA holds height and openness, tFacN the normal
+uniform highp sampler2DArray tFacN;
+#define HEIGHT x
+#define NORMALS tFacN
+#define PACKED_NORMAL(a, n) a = vec4(n.xy, a.xy);
+#else
+#define HEIGHT z
+#define NORMALS tFacA
+#define PACKED_NORMAL(a, n)
+#endif
 uniform highp sampler2DArray tFacA, tFacB;                         // normal right and up, height, openness | shares of trim, frame, glass, special
 uniform highp sampler2D tOpen;                                     // row = piece: [middle, sill, width, height] of the hole, [rise, depth, cell width, cell height], [special material (+ 16: with shutters), holes, rise of the second hole, how far the relief stands out], second hole
 float hole(vec2 p, vec4 o, float rise) {                           // distance in metres to the edge of the hole, positive inside
@@ -145,10 +155,10 @@ void main() {
       vec2 e_ = side == 1 ? vec2(o.x + sign(at.x - o.x) * (o.z * 0.5 + 0.05), at.y) : vec2(at.x, at.y > o.y + 0.5 * o.w ? o.y + o.w + 0.05 : o.y - 0.03);
       share.r = step(0.5, textureLod(tFacB, vec3(e_.x / e.z + 0.5, e_.y / e.w, float(q.piece)), 1.0).r);
     } else if (slatAt < 0.0) {
-      vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, g0 * sc, g1 * sc); share = textureGrad(tFacB, uv, g0 * sc, g1 * sc);
+      vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, g0 * sc, g1 * sc); PACKED_NORMAL(A, textureGrad(tFacN, uv, g0 * sc, g1 * sc)) share = textureGrad(tFacB, uv, g0 * sc, g1 * sc);
       nt.xy = A.xy * 2.0 - 1.0; nt.z = sqrt(max(0.05, 1.0 - dot(nt.xy, nt.xy))); height = A.z * 2.0 - 0.5; open = A.a;
       if (in0 <= 0.0) {
-        float over = textureLod(tFacA, vec3(uv.x, uv.y + 0.11, uv.z), 3.3).z * 2.0 - 0.5, base = max(height, 0.0);     // what stands out above: rain does not reach the wall below it
+        float over = textureLod(tFacA, vec3(uv.x, uv.y + 0.11, uv.z), 3.3).HEIGHT * 2.0 - 0.5, base = max(height, 0.0);     // what stands out above: rain does not reach the wall below it
         if (lt.z > 0.02 && px < 0.35) shade = reliefShadow(uv, lt.xy / lt.z * vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)), base, over, m.w, px);
         float far = smoothstep(0.2, 0.4, px); if (far > 0.0 && lt.z > 0.02) shade = mix(shade, saturate(3.5 * base * max(lt.y, 0.0) / max(lt.z, 0.2)), far);          // too small for single shadows: their mean, from the mean height of the relief
         over -= base;
@@ -267,7 +277,7 @@ void main() {
     pane(s, h, Pane(vUv * e.zw, e.zw, vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw, vec3(dot(d, T), d.y, max(-dot(d, f), 0.02)), px, pcg(vSeed), piece == h.shop ? P_SHOP : P_ROOM), T);
   } else {
     s.normal = n; s.ao = m == M_BARS ? 0.9 : vOpen; bool lying = abs(n.y) > 0.7; vec3 R = lying ? vec3(1.0, 0.0, 0.0) : T; vec2 tex = lying ? vec2(vP.x, -vP.z) : p, dx = dFdx(tex), dy = dFdy(tex); Spot w = Spot(p, tex, gentle(dx, dy), gentle(dy, dx), px, R, normalize(cross(n, R)), 0.5 * (1.0 - vOpen) + 0.5 * smoothstep(-0.3, -0.8, n.y), 0.9 * (1.0 - vOpen) + 0.35 * smoothstep(0.5, 0.9, n.y), 0.0);
-    if (piece > 0 && m != M_BARS) { vec4 a = texture(tFacA, vec3(vUv, float(piece))); if (dot(n, f) > 0.9) { vec2 r = a.xy * 2.0 - 1.0; s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
+    if (piece > 0 && m != M_BARS) { vec2 r = texture(NORMALS, vec3(vUv, float(piece))).xy * 2.0 - 1.0; if (dot(n, f) > 0.9) { s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
     bool yard = m == M_YARD; if (m == M_WALL || m == M_TRIM || m == M_CORNICE || yard || m == M_STONE) {
       int k; vec3 tint; coat(h, m == M_TRIM || m == M_CORNICE, yard, y, k, tint); if (m == M_STONE) { Look l = look(m, h, vSeed); k = l.k; tint = l.tint; }
       if ((m == M_TRIM || m == M_CORNICE) && n.y > 0.75) tint = mix(tint, ZINC, 0.7);                                       // sheet metal on what lies in the rain
