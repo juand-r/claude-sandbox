@@ -20,7 +20,7 @@ const FLOATS = TEXELS * 4, REGION = 1024;
 const UNITS = { sky: 0, palette: 1, inst: 2 };
 const LAMP = { head: 11, tail: 12, strip: 13 }, NAMES = { headlight: LAMP.head, lamp: LAMP.head, taillight: LAMP.tail, tail: LAMP.tail, strip: LAMP.strip, tube: LAMP.strip };
 const BIT = { head: 1, tail: 2, brake: 4, drawn: 8 };               // drawn: it is in the pencil part of the city, where the dots of a pane would look like dirt
-const DOORS = 4, PANE = 0.22, PANE_NIGHT = 0.08;                                      // doors of a body; share of the pixels of a pane that show the glass and not what is behind it; fewer at night, when the dots would be dark before a bright room
+const DOORS = 4, PANE = 0.36, PANE_NIGHT = 0.08;                                      // doors of a body; share of the pixels of a pane that show the glass and not what is behind it; fewer at night, when the dots would be dark before a bright room; more at a flat angle, where glass is a mirror
 // height of the doors above the rail or the road, as the models have them, and types whose leaves slide along the outside
 const DOOR = { combino: [0.3, 2.66], caf: [0.27, 2.7], t5c5: [0.33, 2.52], tw6000: [0.44, 2.68], csmg: [0.43, 2.31], kcsv7: [0.43, 2.31], mxa: [0.95, 2.95], sgp: [0.5, 2.8], children: [0.5, 2.6], siklo: [0.3, 2.4] }, BUS_DOOR = [0.31, 2.66];
 const SLIDE = new Set(['combino', 'caf']);
@@ -71,7 +71,7 @@ void main() {
   vec3 N = normalize(vN), T = normalize(vT - N * dot(vT, N)), B = cross(N, T); vec2 dx = dFdx(vUv), dy = dFdy(vUv); float px = max(length(dx), length(dy)), far = length(vRel);
   s.normal = N; s.sky = vLight.x;
   if (m.pattern == 12) {                                           // glass one can see through: a share of the pixels, another one in each frame; closed towards the end of level 0, where the panes are dark
-    float share = mix((vLamps & ${BIT.drawn}) != 0 ? 1.0 : mix(${PANE}, ${PANE_NIGHT}, uNight.x), 1.0, smoothstep(24.0, 50.0, far));
+    float share = mix((vLamps & ${BIT.drawn}) != 0 ? 1.0 : mix(${PANE}, ${PANE_NIGHT}, uNight.x), 1.0, max(smoothstep(24.0, 50.0, far), pow(1.0 - abs(dot(N, vRel)) / far, 3.0) * (1.0 - 0.5 * uNight.x)));
     if (ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)) > share) discard;
   }
   if (m.kind == 1) applyWindow(s, m, vUv, vLight.z, px, vRel);
