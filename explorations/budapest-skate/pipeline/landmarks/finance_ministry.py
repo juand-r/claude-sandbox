@@ -422,7 +422,14 @@ def trinity_column(k):
             if k.lod < 2:
                 for i in range(6):
                     with k.at(yaw=60 * i):
-                        k.frustum(box(-0.34, -1.5, 0.34, -1.1), 6.0, 0.72, z + 5.1)
+                        if k.lod == 0:                                # the pilasters lean against the shaft; upright ones stand 24 cm away from it at the top, and one looks into a dark gap
+                            foot = np.array(box(-0.34, -1.5, 0.34, -1.1).exterior.coords)[:4]
+                            top = (foot - (0, -1.3)) * 0.72 + (0, -0.92)
+                            foot, top = np.column_stack([foot, [z + 5.1] * 4]), np.column_stack([top, [z + 11.1] * 4])
+                            for q in range(4):
+                                k.face([foot[q], foot[(q + 1) % 4], top[(q + 1) % 4], top[q]])
+                        else:
+                            k.frustum(box(-0.34, -1.5, 0.34, -1.1), 6.0, 0.72, z + 5.1)
                     with k.at(yaw=60 * i + 30):
                         k.statue(2.05, ("robe", "standing")[i % 2], 0, -2.35, z + 2.85, tris=380)
                         if i % 2 == 0:

@@ -277,6 +277,12 @@ surroundings, one side renewed in each frame; features see it as a view of kind 
 and `lampOn(surface, ...)` adds it in the light pass (`lampLight(world, normal)` for things that are lit elsewhere, such as wires), so that thousands of lamps cost two texture reads. From afar every lamp is a point of light. The posts themselves are drawn by the street furniture.
 Moving lights (headlights, trams) and special lamps: `g.lights` in `render/lights.js`.
 
+How much light a lamp sends out is decided in `pack_lamps.py`: `LUMEN` by its kind, the three lanterns of a large candelabra as one light with the lumens of all, twice as much for lamps that light a crossing with signals.
+A lamp that is not on the map is added by hand in `objects_by_hand.py` (`ARENA_LAMPS`), so that it gets both its post and its light.
+
+Wet streets show long streaks under the lamps (`world/streaks.js`). The map knows how much light arrives but not from where, so the twelve nearest lamps that the eye can see (three rays per frame ask the solid world) go to the
+light pass as places, and wet level ground gets one highlight for each. Nothing of this runs on dry streets or by day.
+
 ## Landmark meshes
 
 One container per landmark in `web/data/landmarks/`, made by Python scripts in `pipeline/landmarks/` with the kit in `pipeline/kit/`. Format, materials and levels of detail are described in `docs/LANDMARK_KIT.md`.

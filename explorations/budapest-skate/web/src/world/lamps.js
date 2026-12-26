@@ -6,6 +6,7 @@ import { load } from '../core/container.js';
 import { boxVisible } from '../core/math.js';
 import { FOG_LAYERS } from '../render/sky.js';
 import { DATA } from './city.js';
+import { Streaks, STREAK_GLSL } from './streaks.js';
 
 const REGION = 1024, MAP = 512, RECORD = 12;                       // metres of a region; its cells in the fine map; bytes of a lamp
 const UNIT_NEAR = 10, UNIT_FAR = 11;                               // flat pictures beside the arrays that other programs keep there
@@ -34,6 +35,9 @@ vec3 lampLight(vec3 world, vec3 n) { if (uLux <= 0.0) return vec3(0.0); Lit l = 
 `;
 // The same for the surfaces of the light pass (needs the struct Surface and LIGHT), finished with their colour.
 const LAMP_ON = `
+#ifndef PROBE
+${STREAK_GLSL}
+#endif
 // A road seen at a flat angle is two to three times as bright under lamps as a matt surface of its colour, most of all when the light comes from ahead: its stones throw the light forward
 // (tables of road surfaces of the CIE: 0.07 cd/m2 for each lux on the whole, where matt asphalt would have 0.03).
 vec3 lampOn(Surface s, vec3 diff, vec3 f0, vec3 world, vec3 v, float ao) {
@@ -43,8 +47,13 @@ vec3 lampOn(Surface s, vec3 diff, vec3 f0, vec3 world, vec3 v, float ao) {
   vec3 c = diff * (fromLamps(l, n) * (1.0 + graze * (0.8 + 0.55 * min(slant, 3.0) * (0.35 + 0.75 * ahead)))) * mix(1.0, ao, 0.7);
   if (s.rough < 0.7 && s.model != MODEL_WATER && s.model != MODEL_TOON) {                           // wet and polished ground mirrors the lamps: one broad highlight for all of them, towards where most of the light comes from
     vec3 to = normalize(vec3(0.75 * l.flux.x, max(l.level, 0.05), 0.75 * l.flux.y)), h = normalize(to + v); float a = max(s.rough * s.rough, 0.16), nl = max(dot(n, to), 0.0);
-    c += F_Schlick(f0, saturate(dot(v, h))) * (PI * D_GGX(a, saturate(dot(n, h))) * V_SmithFast(a, nv, nl) * nl * l.level / max(to.y, 0.2) * l.low * smoothstep(0.7, 0.5, s.rough));
+    c += F_Schlick(f0, saturate(dot(v, h))) * (PI * D_GGX(a, saturate(dot(n, h))) * V_SmithFast(a, nv, nl) * nl * l.level / max(to.y, 0.2) * l.low * smoothstep(0.7, 0.5, s.rough)) * (1.0 - 0.6 * film);     // under water most of it is in the streaks
   }
+#ifndef PROBE
+  if (uStreaks > 0 && film > 0.0 && s.model == MODEL_STANDARD) {
+    float level = film * WET_FILM * smoothstep(0.80, 0.95, n.y); if (level > 0.0) return c * l.colour + streaks(world - uCam.xyz, n, v, min(s.rough, WET_ROUGH)) * uLux * level * mix(1.0, ao, 0.7);
+  }
+#endif
   return c * l.colour;
 }
 `;
@@ -68,7 +77,7 @@ flat in vec3 vC; layout(location = 0) out vec4 o;
 void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; o = vec4(vC * sq(max(0.0, 1.0 - dot(q, q))) * 1.3, 0.0); }`;
 
 export class Lamps {
-  name = 'lamps'; glsl = LAMP_GLSL; onSurface = LAMP_ON;
+  name = 'lamps'; glsl = LAMP_GLSL; onSurface = LAMP_ON; streaks = new Streaks(this);
 
   constructor(g) { this.g = g; g.renderer.hooks.light.lamps = this; this.window = null; }
 
@@ -137,6 +146,7 @@ export class Lamps {
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.far.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RG, gl.UNSIGNED_BYTE, rg);
       this.ground = true;
     }
+    this.streaks.update(g);
     // the fine map shows the four regions around the nearest corner of the region grid
     const i0 = Math.round(g.cam.pos[0] / REGION) - 1, j0 = Math.round(g.cam.pos[2] / REGION) - 1, w = i0 + ',' + j0; if (w === this.window || g.night <= 0) return;
     this.window = w; this.corner = [i0 * REGION, j0 * REGION]; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.near.t);
@@ -148,7 +158,7 @@ export class Lamps {
     gpu.bind(UNIT_NEAR, this.near); gl.uniform1i(u.tLampNear, UNIT_NEAR); gpu.bind(UNIT_FAR, this.far); gl.uniform1i(u.tLampFar, UNIT_FAR);
     gl.uniform4f(u.uLampNear, ...(this.corner ?? [1e9, 1e9]), 1 / (2 * REGION), 0);
     gl.uniform4f(u.uLampFar, m.origin[0] - step / 2, -(m.origin[1] + (ny - 1) * step) - step / 2, 1 / (nx * step), 1 / (ny * step));
-    gl.uniform1f(u.uLux, LUX * this.g.night * r.g.sky.exposure);
+    gl.uniform1f(u.uLux, LUX * this.g.night * r.g.sky.exposure); if (u.uStreaks) this.streaks.bind(gl, u);
   }
 
   drawAfter(g, view) {
