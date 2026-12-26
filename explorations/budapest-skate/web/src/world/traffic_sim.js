@@ -14,6 +14,7 @@ const PIECE = 2.2, PIECES = 18;                                    // metres bet
 const TOP = 1.35;                                                  // metres above the street from which somebody is over the car and not before it
 const PATIENCE = 9;                                                // seconds after which a driver takes a smaller gap
 const BUMPER = 0.35;                                                // metres that always stay between two cars in a row
+const CREEP = 1;                                                   // m/s; somebody slower than this has not got going yet
 const LET_IN = 22;                                                 // seconds after which those with right of way let him in
 const WAIT = 1.1;                                                  // metres kept before a stop line
 
@@ -54,7 +55,7 @@ export class Sim {
     let v = Math.max(0, c.v + c.a * dt); if (v < 0.08 && c.want <= 0) v = 0;
     if (v > 0 && this.focus && this.touches(c, v * dt)) { v = 0; c.a = 0; }
     if (v > 0 && c.ahead && v > c.ahead.v && this.bumps(c, c.ahead)) { v = c.ahead.v; c.a = 0; }
-    c.v = v; c.s += v * dt; c.still = v < 0.2 ? c.still + dt : 0; c.horn -= dt;
+    c.v = v; c.s += v * dt; c.still = v < 0.2 ? c.still + dt : v < CREEP ? c.still : 0; c.horn -= dt;
     while (c.s > c.path.len) {
       const old = c.path; let to;
       if (old.turn) { to = old.to; old.to.cars--; } else { if (!c.next) { c.s = old.len; c.v = 0; c.lost = true; break; } to = c.next; }
