@@ -120,6 +120,13 @@ test('trams wait for each other before the points of a terminus and before a sin
   }
 });
 
+test('a tram waits before a car that stands across the rails, and does not wait for ever', () => {
+  const t = town(...PLACES[0]); let v; for (let i = 0; i < 60 && !v; i++) { t.run(5); v = t.tr.list.find((q) => q.leg && q.type.mode === 'tram' && q.dist < 300 && q.stop < 0 && q.speed > 3 && q.toStop > 70 && !q.before); } assert.ok(v, 'no tram on its way');
+  const s = v.front + 45, p = [0, 0, 0], a = [0, 0, 0], leg = v.leg; leg.way.at(s, 0, p); leg.way.at(s + 1, 0, a); let most = 0; t.g.traffic.cars.push({ id: 5, x: p[0], y: p[1], z: p[2], ux: p[2] - a[2], uz: a[0] - p[0], v: 0, K: { length: 4.5, width: 1.8 } });
+  t.run(20, () => { most = Math.max(most, v.front); }); assert.equal(v.leg, leg); assert.ok(most < s - 1.8, `it comes to ${(s - most).toFixed(1)} m before the middle of the car`); assert.ok(most > s - 8, 'it did not come near'); assert.equal(v.across, 5);
+  t.run(45); assert.ok(v.leg !== leg || v.front > s + 5, 'it still stands there after a minute');
+});
+
 test('nobody drives over a stop line at red', () => {
   for (const [x, z, hour] of PLACES) {
     const t = town(x, z, hour), lines = new StopLines(t.net), last = new Map(); lines.around(x, z, 800); lines.work(); let passed = 0, red = 0;

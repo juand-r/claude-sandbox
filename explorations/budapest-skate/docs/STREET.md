@@ -67,7 +67,7 @@ The things come from sources that do not know each other: the map, rules, `rails
 5. `props_tidy.Tidy`: parked cars leave a zebra crossing and 0.6 m beside it free; posts on a crossing go beside it; hoops, bicycles, bins and signs of the metro inside a house are left out;
    of two things that stand in each other the less important one (`RANK`) steps aside, at most 1.6 m and on the same piece of ground, or is left out. Lamps and masts do not move in this step.
 
-`pack_walks.py` reads the things that stand in the way of people from the packed part `props`: run it after `pack_props.py`. Who stands about (talking groups, people at stops) and finds the
+`pack_walks.py` reads the things that stand in the way of people from the packed part `props`: run it after `pack_props.py`. Faces of the landmarks between knee and head stop them too (`landmark_solids.py`). Who stands about (talking groups, people at stops) and finds the
 carriageway or rails under his feet leaves with his group and does not come back (`settleDown` in `people_crowd.js`).
 
 `python tests/street_test.py 0,0 1,0` checks these rules on made-up streets and looks for things on crossings in the packed regions.

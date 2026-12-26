@@ -144,6 +144,9 @@ def bicycles(c, o, stand, share):
 
 def tables(c, o):
     t = o["table"]
+    t = t.copy()                                                   # guests and waiters push them about: no two stand in line exactly
+    e, n = t["e"].copy(), t["n"].copy()
+    t["e"], t["n"], t["dir"] = e + (seeded(e, n, 21) - 0.5) * 0.24, n + (seeded(e, n, 22) - 0.5) * 0.24, (t["dir"] + (seeded(e, n, 23) - 0.5) * 18) % 360
     c.add(np.where(t["seats"] > 2, K.NUMBER["table_four"], K.NUMBER["table_two"]), t["e"], t["n"], t["dir"])
     colour = o["meta"]["codes"]["table"]["color"]
     m = t[t["umbrella"] > 0]

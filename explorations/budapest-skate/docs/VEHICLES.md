@@ -68,6 +68,7 @@ Boats and landing stages: `boat_tour`, `boat_bkk`, `boat_hotel`, `boat_restauran
 Moving cars can use the kinds `car_*`, `motorbike` of `web/data/props/`. They look to -y as well, but the origin is the middle of the car on the ground.
 
 - Their paint is white and gets its colour from the copy. Colours in `prop_kinds.TINTS` are sRGB. `models.js` multiplies the paint by `tint / 255 * 2` in linear light, so the value to give is `127.5 * linear(c)`, where `linear` turns sRGB (0 to 1) into linear light. `pack_library.py` does the same for the parked cars.
+- The number plate is one face with the pattern "number" (material `plate_number`); `web/src/world/plates.js` writes three letters and three digits on it, others for every car. Parked cars take the number from their place, moving ones from `c.id`. The letters have no vowels, so that no words come out.
 - The lamps are the materials `head`, `tail`, `brake`, `indicator_left`, `indicator_right` and `reverse`. They are off in the files, because parked cars are dark. The values for cars that drive are `LIT` in `pipeline/props/cars.py`.
 
 ## Light at night
@@ -207,6 +208,7 @@ Every junction of `objects.pkl` has two phases in a cycle of 64 s: green for 34 
 - At junctions without lights: give-way and stop signs of the map first, then the class of the street, then whoever comes from the right. Left turns wait for oncoming cars. Nobody enters a junction when there is no room behind it. After 9 s of waiting smaller gaps are taken, after 22 s the others let him in. A driver whose way is full turns off into another street. If cars wait for each other in a circle, one of them drives.
 - For the player: braking up to 8 m/s2, and in every frame a test that stops the car before it touches him. It honks when he comes close in front of it or stands in its way for more than 2.5 s. When he is more than 1.35 m above the street the car drives on below him.
 - Where a street has several lanes in one direction, a driver behind a slower car or in a longer queue goes over to the next lane when there is room beside and behind him, with his indicator on. Nobody does so within 45 m of the player, who has to be able to tell where a car will go.
+- Trams and buses are not in the lanes of the map. `traffic_ways.py` (used by `pack_traffic.py`) moves lanes that lie nearer than about 2.3 m to the way of a tram, trolleybus or bus that comes towards them, as far as the kerb or the parked cars allow, gives up an inner lane that would still be in its way, and ends 627 lanes earlier, before a track that crosses the street, so that nobody waits on the rails. `pack_traffic.py` has to run again after `transit.pkl` has changed.
 - Cars stay out of cycle lanes where that leaves room for them. Lanes of the two directions lie at least 1.95 m apart (0.3 % of the streets are too narrow for that).
 - In two-way streets where parked cars leave room for one car only (7,659 blocks), all cars of the game drive in one direction, the same along a street of one name. In the real city drivers give way to each other in gaps. Rings of streets that can be entered but not left are closed by `open_traps` (2 lanes at present).
 
@@ -238,7 +240,7 @@ Two lanes run down the whole river and one round lies between Margaret Bridge an
 
 - Nobody overtakes in the lane of the other direction, except a car a cyclist.
 - There are no motorcycles and no scooters with riders, and no drivers can be seen through the windows.
-- Trams and buses see the cars that go their way (`g.traffic.cars`) within 400 m of the camera. A car that crosses their way they do not see; it has to wait itself.
+- Trams and buses see the cars that go their way (`g.traffic.cars`) within 400 m of the camera. A car that crosses their way has to wait itself. One that stands across it (slower than 0.5 m/s, a jam in the junction) is seen: the tram stops 1.8 m before it and lets it drive on (`lets` in `sim.others`), and goes on through it after 25 s.
 - A car that has stood for 80 s is taken away when nobody can see it.
 - The far traffic does not stop at lights. Streets behind houses close by are emptier than streets far away; from a roof this is not so.
 - Cars drive in no underground passage: those streets are not in the ground data either.

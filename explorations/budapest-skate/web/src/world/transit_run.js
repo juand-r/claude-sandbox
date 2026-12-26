@@ -96,7 +96,7 @@ export class Vehicle {
     if (free < 80 || this.rate < 1) {
       const l = this.leg, t = l ? this.time(clock) - l.start : 0, x = l ? frontOf(l, t, units, G).x : 0, h = Math.max(dt, 0.01), plain = l ? Math.max(0.3, (frontOf(l, t + h, units, G).x - x) / h * (1 + CLOSE_UP * Math.sign(this.behind))) : 1, room = Math.max(0, free);       // plain: speed of the timetable
       let speed = want * plain;
-      if (free < 80 && !stands) { this.waits = room < 0.6 ? this.waits + dt : room > 6 ? 0 : this.waits; speed = Math.min(speed, room < 0.6 ? (pushes && this.waits > PATIENCE ? CREEP : 0) : Math.sqrt(2 * BRAKE * room)); }
+      if (free < 80 && !stands) { this.waits = room < 0.6 ? this.waits + dt : room > 6 || v > 1 ? 0 : this.waits; speed = Math.min(speed, room < 0.6 ? (pushes && this.waits > PATIENCE ? CREEP : 0) : Math.sqrt(2 * BRAKE * room)); }
       const hard = v * v / (2 * Math.max(room, 0.3)) > BRAKE ? EMERGENCY[this.type.mode] ?? EMERGENCY.rail : BRAKE;
       this.rate = Math.min(want, (free < 80 && !stands ? clamp(speed, v - hard * dt, v + START * dt) : Math.min(speed, Math.max(v, 0.3) + START * dt)) / plain); if (stands) this.rate = want;
     } else { this.rate = want; this.waits = 0; }

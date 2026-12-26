@@ -3,7 +3,7 @@
 //   const sim = new Sim(net, kinds, random);      kinds: [{ length, width, front, rear, ... }], front and rear: the axles in metres before and behind the middle
 //   const car = sim.spawn(kind, lane, s, v);      s: metres of the front bumper along the lane; null when there is no room
 //   sim.step(dt, time);                           moves all; every car thinks about eight times a second, those near the player more often
-//   sim.others = [{x, y, z, vx, vz, r, id, person}]         round things that they must not touch: the player, trams and buses in pieces
+//   sim.others = [{x, y, z, vx, vz, r, id, person, lets}]   round things that they must not touch: the player, trams and buses in pieces; lets: number of the car for which it waits, and which has to drive on
 import { colorAt, TURN, full } from './traffic_net.js';
 import { clamp } from '../core/math.js';
 
@@ -118,7 +118,7 @@ export class Sim {
       if (hit < 1e9 && keep(hit, Math.max(0, o.v * cos), cos > 0.5 ? GAP : 2.4)) { blocker = o.id; if (cos > 0.7) c.ahead = o; }
     }
     for (const o of this.others) {
-      if (o.owner === c.id || Math.abs(o.x - c.x) > look + 8 || Math.abs(o.z - c.z) > look + 8 || o.y > c.y + TOP || o.y < c.y - 3) continue;
+      if (o.owner === c.id || o.lets === c.id || Math.abs(o.x - c.x) > look + 8 || Math.abs(o.z - c.z) > look + 8 || o.y > c.y + TOP || o.y < c.y - 3) continue;
       let hit = this.meets(o.x, o.z, w1 + o.r, n); if (o.person) hit = Math.min(hit, this.meets(o.x + o.vx * 0.55, o.z + o.vz * 0.55, w1 + o.r, n));
       if (hit === 1e9) continue; blocker = -1; const w = Math.max(0, o.vx * c.ux + o.vz * c.uz); keep(hit, w, o.person ? 1.3 : 2);
       if (o.person) { if (v * v / (2 * Math.max(hit - 0.6, 0.15)) > CALM) a = Math.min(a, Math.max(-HARD, -v * v / (2 * Math.max(hit - 0.6, 0.15)))); if (c.horn <= 0 && (v > 4 && hit < v * 1.1 || c.still > 2.5 && hit < 7)) { c.horn = 3.5 + 5 * this.random(); c.honk = true; } }
@@ -134,7 +134,8 @@ export class Sim {
     const room = (q, s) => { let ahead = q.len - s + 20, behind = 1e9, slow = 0; for (const o of this.cars) if (o.path === q && o !== c) { const d = o.s - s; if (d > 0) { if (d - o.K.length < ahead) { ahead = d - o.K.length; slow = c.v - o.v; } } else behind = Math.min(behind, -d - c.K.length - Math.max(0, o.v - c.v) * 2.5); } return [ahead, behind, slow]; };
     const [mine, , slow] = room(p, c.s); if (mine < 4 + Math.max(0, slow) * 2.2) return;                                         // too near to the one before me to get round him
     let best = null, most = mine + GAIN; for (const k of [p.k + 1, p.k - 1]) { if (k < 0 || k >= lanes) continue; const q = this.net.lane(p.block, p.against, k), s = c.s / p.len * q.len, [ahead, behind] = room(q, s); if (ahead > most && behind > 4) { best = [q, s]; most = ahead; } }
-    if (!best) return; const [q, s] = best; if (c.next) this.release(c); this.leave(p); this.enter(c, q); c.s = s; c.side = (p.k - q.k) * p.width; c.hints[0].i = c.hints[1].i = 0;
+    if (!best) return; const [q, s] = best, P = this.net.at(q, s, [0, 0, 0, 0]); for (const o of this.others) if (Math.hypot(o.x - P[0], o.z - P[2]) < c.K.length + o.r + 1 && Math.abs(o.y - P[1]) < 3) return;           // a bus or a tram is there
+    if (c.next) this.release(c); this.leave(p); this.enter(c, q); c.s = s; c.side = (p.k - q.k) * p.width; c.hints[0].i = c.hints[1].i = 0;
   }
 
   // The street ahead stays full: he takes another one, if there is one with room.

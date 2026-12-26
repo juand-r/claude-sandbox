@@ -28,6 +28,7 @@ import container
 import decks
 import packlib as P
 from pack_ground import load_part
+from landmark_solids import Solids
 from surface import Surface
 
 CELL = 0.4                                                         # metres per pixel
@@ -170,6 +171,11 @@ def footprints():
     return out, [k["name"] for k in meta["kinds"]]
 
 
+@lru_cache(maxsize=1)
+def landmarks():
+    return Solids()
+
+
 class Sheet:
     """Picture of a square of the ground."""
 
@@ -203,7 +209,7 @@ def around(rx, rn):
     return [(rx + i, rn + j) for j in (0, -1, 1) for i in (0, -1, 1)]
 
 
-def sheet(rx, rn):
+def sheet(rx, rn, surface):
     """The walkers' ground as a picture; which crossings were used; the ground without the crossings, with the things on it."""
     s, t, boxes = Sheet(rx, rn), things(), footprints()[0]
     view = shapely.box(s.e0, s.n0, s.e0 + s.size * CELL, s.n0 + s.size * CELL)
@@ -254,6 +260,8 @@ def sheet(rx, rn):
     m = (t["trees"][:, 0] > s.e0) & (t["trees"][:, 0] < s.e0 + s.size * CELL) & (t["trees"][:, 1] > s.n0) & (t["trees"][:, 1] < s.n0 + s.size * CELL)
     for (e, n, r), (i, j) in zip(t["trees"][m], s.px(t["trees"][m, :2])):
         cv2.circle(s.free, (int(i), int(j)), int(r / CELL * 16), 0, -1, shift=4)
+    for ring in landmarks().walls(view, surface.height):
+        s.line(ring, 0.1, s.free, 0)
     links = crossings(s, t, walk, view)
     return s, links, walk
 
@@ -637,11 +645,11 @@ def linked(pieces, rx, rn):
 
 
 def region(rx, rn):
-    s, links, walk = sheet(rx, rn)
     sky_file = P.PACK / "sky" / f"r_{rx}_{rn}.npz"
     with np.load(sky_file) as d:
         sky = d["sky"]
     surface = Surface(rx, rn)
+    s, links, walk = sheet(rx, rn, surface)
     lines, room = trace(s.free)
     road = np.zeros_like(s.free)                                   # which pixels lie on a crossing: 1, with lights: 2
     for line, lights in links:

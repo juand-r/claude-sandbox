@@ -21,11 +21,11 @@ const REACH = { low: 800, medium: 1200, high: 1500, ultra: 1500 }, KEEP = 150, A
 const DAY = 86400, DRIFT = 2700, JUMP = 90;                        // seconds: so far the clock may run away from the hour of the game when that is sped up; so much the hour must change at once to count as turned
 const SOLID = 100, HEARD = 130, LOOK = 60;                         // metres: solid boxes, sounds, how far ahead a driver looks for the player
 const BELL = 1.7;                                                  // seconds between two rings
-const CARS = 400, SIGHT = 80, GAP = 2.2, CAR_GAP = 1.8;            // metres: so near to the camera vehicles look at lights and cars; how far ahead; free way that stays behind another vehicle and behind a car
+const CARS = 400, SIGHT = 80, GAP = 2.2, CAR_GAP = 1.8, STANDS = 0.5; // m/s, slower than this a car stands; metres: so near to the camera vehicles look at lights and cars; how far ahead; free way that stays behind another vehicle and behind a car
 const MOST_LEFT = 4.5, MOST_RIGHT = 1.5;                           // metres: so far a bus leaves its way to pass another one
 const MAKE = 10;                                                   // new vehicles in one frame
 const EVERY = 6;                                                   // frames between two looks at what drives ahead
-const STUCK = 100, RUDE = 25;                                      // seconds behind something that does not move, after which a vehicle goes on through it; for so long
+const STUCK = 100, PATIENT = 25, RUDE = 25;                                     // seconds behind something that does not move, and before a car that stands across the way, after which a vehicle goes on through it; for so long
 const SHORT = 48;                                                  // metres: so far before its stop a vehicle opens its doors when another one stands there
 const ROOM = 5;                                                    // metres behind a bus that rests, so that one can drive out
 const REST = 25;                                                   // seconds: a bus that stands at least so long is passed
@@ -184,15 +184,15 @@ export class Transit {
       } else if (v.rings > 0) v.rings -= dt;
       if (this.stops?.ready && near && v.stop < 0 && LIGHTS.has(v.type.mode)) red = redLight(v, this.stops, g.traffic.clock, SIGHT) - 0.4;
       // nobody waits for ever behind something that has broken down
-      if (v.waits > STUCK) { v.rude = RUDE; v.waits = 0; } if (v.rude > 0) v.rude -= dt;
+      if (v.waits > (v.across ? PATIENT : STUCK)) { v.rude = v.across ? RUDE / 3 : RUDE; v.waits = 0; } if (v.rude > 0) v.rude -= dt;
       const others = v.rude > 0 ? Infinity : v.others ?? Infinity; v.free = Math.min(him, red, others); v.person = him <= v.free;
       if (others < 1.5 && v.speed < 0.3 && v.waits > 0.8 && v.before?.stop >= 0 && v.toStop < SHORT) v.standShort(this.clock);
     }
   }
 
-  // Free way behind another vehicle, or a car, that goes the same way.  Who crosses the way has to wait himself.
+  // Free way behind another vehicle, or a car, that goes the same way.  Who crosses the way has to wait himself; but a car that stands across it is not driven through.
   ahead(v, cars) {
-    let free = Infinity, n = -1; v.before = null; if (v.stop >= 0) return free;
+    let free = Infinity, n = -1; v.before = null; v.across = 0; if (v.stop >= 0) return free;
     const f = v.lead, h = v.heading(H), rail = RAIL.has(v.type.mode), look = Math.min(SIGHT, (v.pass ? 40 : 14) + v.speed * v.speed / 2.4), far = (x, z, more) => Math.abs(x - f[0]) > look + more || Math.abs(z - f[2]) > look + more;
     // is a round thing on my way?  The way itself is worked out only when somebody is there
     const fill = (had) => (had < 0 ? along(v.leg.way, v.front, rail ? SIGHT : look, WAY, v.bodies[0].i) : had);
@@ -223,7 +223,10 @@ export class Transit {
       if (past) { free = had; v.before = before; }
     }
     if (cars) for (const c of cars) {
-      if (far(c.x, c.z, 3) || c.ux * h[0] + c.uz * h[2] < 0.4 || (c.x - f[0]) * h[0] + (c.z - f[2]) * h[2] < 0) continue; const l = c.K.length / 2 - 0.6, r = (v.type.width + c.K.width) / 2 - 0.1; for (let k = -1; k <= 1; k++) if (test(c.x + c.ux * l * k, c.y, c.z + c.uz * l * k, r, CAR_GAP)) v.before = null;
+      if (far(c.x, c.z, 3) || (c.x - f[0]) * h[0] + (c.z - f[2]) * h[2] < 0) continue; const cos = c.ux * h[0] + c.uz * h[2], across = cos < 0.4; if (across && c.v > STANDS) continue;
+      const l = c.K.length / 2 - 0.6, r = cos < -0.7 ? 1.2 : (v.type.width + c.K.width) / 2 - 0.1, had = free;                 // one who comes towards me in a narrow street and lets me pass is not in the way
+      for (let k = -1; k <= 1; k++) if (test(c.x + c.ux * l * k, c.y, c.z + c.uz * l * k, r, CAR_GAP)) v.before = null;
+      if (across && free < had && free + CAR_GAP < v.speed * v.speed / 6) free = had; if (free < had) v.across = across ? c.id : 0;        // too late to brake: he has just stopped there and will hardly be in the way for long
     }
     return free;
   }
