@@ -17,6 +17,7 @@ import { Brain } from '../web/src/game/enemy_brain.js';
 import { Streets } from '../web/src/game/enemy_streets.js';
 import { parse } from '../web/src/core/container.js';
 import { addLandmarks, Ways } from './missions_way.mjs';
+import { Street } from './street_world.mjs';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
@@ -113,7 +114,7 @@ function robot(g) {
 
 const need = (d) => [...new Set([d.start, ...d.steps.flatMap((s) => [...(s.gates ?? []), ...(s.spots ?? []), ...(s.path ?? []), ...(s.rival?.path ?? []), ...(s.enemy ?? []), ...(s.lines ?? []).flat(), ...(s.area ? [s.area] : []), ...(s.at ? [s.at] : [])])].map((p) => `${Math.floor(p[0] / 1024)}_${Math.floor(-p[2] / 1024)}`))];
 async function city(id) {                                          // the game with all regions of a task, or null
-  const g = new Game([Kept, Edges, Skate, Chase, Paint, Enemy, Score, Districts, Missions]); g.clock = { day: 172, hour: 15, speed: 0 }; g.ui = { say() {}, open() {} };
+  const g = new Game([Kept, Edges, Street, Skate, Chase, Paint, Enemy, Score, Districts, Missions]); g.clock = { day: 172, hour: 15, speed: 0 }; g.ui = { say() {}, open() {} };
   const d = gameData('missions').find((m) => m.id === id), list = need(d), missing = list.filter((k) => !fs.existsSync(`${cityDir()}/r_${k}.bin`)); if (missing.length) { console.log(`${id}: no region ${missing}`); return null; }
   await g.load(list.map((k) => k.split('_').map(Number))); addLandmarks(g, g.solid.world); await g.init(); return { g, d };
 }

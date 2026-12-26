@@ -256,7 +256,8 @@ the rivals need the time that was planned for them; and the game goes from the f
 
 `node tests/missions_play.mjs v1 i1` lets a robot play tasks with the real skating, camera, enemy and collision data of the city and of the landmarks, still without a browser. It needs the
 packed regions of the city (`DATA_DIR=/home/user/budapest-build/web2`); `--all` plays all 40, `VERBOSE=1` prints every second.
-The robot rides like a careful beginner in the simple mode. It finds its ways with `tests/missions_way.mjs`: a search over the real ground in cells of one metre, which knows walls, water, steps and bridges.
+The robot rides like a careful beginner in the simple mode. It finds its ways with `tests/missions_way.mjs`: a search over the real ground in cells of one metre, which knows walls, water, steps and bridges,
+and since 26 December also lamps, benches, parked cars, fences and trees (`tests/street_world.mjs`).
 
 `node tests/missions_play.mjs --reach --all` does not play. It asks for every place of every task whether there is a way over the real ground from the place before, how long it is, and whether the ground lies more than
 1.5 m beside the height in the data, and it names places that lie in water. This is the check to run after each packing of the city.

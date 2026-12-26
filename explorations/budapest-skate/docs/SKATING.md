@@ -69,6 +69,7 @@ Cost: about 40 µs of processor time in a frame for skating and camera together 
 - `skate_robot.test.mjs`: two robots, one presses anything, one looks where he goes, both modes, through the real collision data. Each frame is checked: numbers, below the ground, inside a house, jumps in the picture, speeds, stuck.
   `ROBOT_MINUTES=20 ROBOT_SEED=7` lets them play longer and elsewhere. `DATA_DIR` names another data folder. **Run it on the real city with many minutes after every packing**: it finds holes in the data as well.
   It also sends them to landmarks, with their solid shapes: `ROBOT_LANDMARKS=all`, or names with commas between them; four by default.
+- `street_world.mjs` puts into this world what stands in the streets: lamps, benches, parked cars, fences, walls, steps, trunks and hedges, with the code of the game. Until 26 December the robots skated through empty streets. Trams, traffic and people that move are still missing there.
 - `skate.page.mjs`: the same robot in the browser, with pictures; an upright box stands for the hero until `g.pamacs` exists.
 - `skate_paths.mjs` and `skate_paths.py` record and draw `skating.png`. The lines of the two streets are from OpenStreetMap (ODbL, (c) OpenStreetMap contributors, extract in `docs/sources`).
 

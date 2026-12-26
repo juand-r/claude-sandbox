@@ -1,6 +1,6 @@
 // The keys during the first minutes, as keys, buttons of the gamepad or gestures, whatever is in use.  A hint goes for good when it was followed
 // twice or has been there long enough; without moving and looking one gets nowhere, so these two stay until they are used.
-import { h, flag, hide } from './dom.js';
+import { h, hide } from './dom.js';
 import { nameOf, moveKeys } from './keys.js';
 
 const TIMES = 2, AT_ONCE = 3, PATIENCE = 40, NEEDED = ['move', 'look'];         // a hint is learned after so many uses; so many are shown; seconds after which an unused one goes
@@ -33,7 +33,7 @@ export class Hints {
   write(open) {
     const d = this.g.input.device, pad = navigator.getGamepads?.().find((p) => p?.connected)?.id ?? '';
     const of = (v) => (typeof v === 'function' ? v(this.g) : v);
-    this.el.replaceChildren(...open.map(([, text, b]) => h('li', {}, h('span', { class: 'signs' }, ...signs(of(b), d, pad)), h('span', {}, of(text))))); hide(this.el, !open.length); flag(this.el, 'pad', d === 'pad');
+    this.el.replaceChildren(...open.map(([, text, b]) => h('li', {}, h('span', { class: 'signs' }, ...signs(of(b), d, pad)), h('span', {}, of(text))))); hide(this.el, !open.length);
   }
 }
 

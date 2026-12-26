@@ -42,7 +42,7 @@ export class Ways {
 
   tile(x, z) {                                                     // the city is loaded piece by piece, where a way looks
     const rx = Math.floor(x / REGION), rn = Math.floor(-z / REGION), t = 4 * Math.floor((-z - rn * REGION) / TILE) + Math.floor((x - rx * REGION) / TILE), key = `${rx},${rn}/${t}`;
-    if (this.world.has(key)) return true; const r = this.g.city.regions.get(`${rx},${rn}`); if (!r) return false; this.world.add(key, this.g.solid.tile(r, t)); return true;
+    if (this.world.has(key)) return true; const r = this.g.city.regions.get(`${rx},${rn}`); if (!r) return false; this.world.add(key, this.g.solid.tile(r, t)); this.g.street?.tile(this.world, rx, rn, t); return true;
   }
 
   // Height of the ground in a cell, looked at from y, or undefined; `room` metres around it are free of walls
