@@ -28,7 +28,8 @@ void main() {
   vec2 size = vec2(${W}.0, ${H}.0), dx = dFdx(vDot), dy = dFdy(vDot); float px = max(length(dx), length(dy));
   vec2 hold = clamp(vDot, vec2(0.5), vec2(${COLS - 1}.5, ${ROWS - 1}.5)); float far = textureGrad(tAtlas, (vSign.xy + hold) / size, dx / size, dy / size).r;
   float near = texelFetch(tAtlas, ivec2(vSign.xy + floor(hold)), 0).r * smoothstep(0.62, 0.30, length(fract(hold) - 0.5)) * 1.9, on = mix(near, far, smoothstep(0.25, 0.6, px));
-  s.glow = (vSign.z < 0.5 ? vec3(1.0, 0.42, 0.045) : vec3(0.62, 0.95, 0.06)) * on * uNight.z * mix(60.0, 9.0, uNight.x);
+  vec3 led = vSign.z < 0.5 ? vec3(1.0, 0.42, 0.045) : vec3(0.62, 0.95, 0.06); s.albedo += led * on * 0.5;                              // the pencil sees only this
+  s.glow = led * on * uNight.z * mix(60.0, 9.0, uNight.x);
   s.moving = 1.0; g4 = (vNow.xy / vNow.w - vWas.xy / vWas.w) * 0.5; writeSurface(s);
 }`;
 

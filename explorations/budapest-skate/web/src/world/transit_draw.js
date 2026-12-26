@@ -19,7 +19,7 @@ const WIDTH = 1020, HEAD = 2, TEXELS = 5, ROWS = 6;                // texture of
 const FLOATS = TEXELS * 4, REGION = 1024;
 const UNITS = { sky: 0, palette: 1, inst: 2 };
 const LAMP = { head: 11, tail: 12, strip: 13 }, NAMES = { headlight: LAMP.head, lamp: LAMP.head, taillight: LAMP.tail, tail: LAMP.tail, strip: LAMP.strip, tube: LAMP.strip };
-const BIT = { head: 1, tail: 2, brake: 4 };
+const BIT = { head: 1, tail: 2, brake: 4, drawn: 8 };               // drawn: it is in the pencil part of the city, where the dots of a pane would look like dirt
 const DOORS = 4, PANE = 0.22;                                      // doors of a body; share of the pixels of a pane that show the glass and not what is behind it
 // height of the doors above the rail or the road, as the models have them, and types whose leaves slide along the outside
 const DOOR = { combino: [0.3, 2.66], caf: [0.27, 2.7], t5c5: [0.33, 2.52], tw6000: [0.44, 2.68], csmg: [0.43, 2.31], kcsv7: [0.43, 2.31], mxa: [0.95, 2.95], sgp: [0.5, 2.8], children: [0.5, 2.6], siklo: [0.3, 2.4] }, BUS_DOOR = [0.31, 2.66];
@@ -71,7 +71,7 @@ void main() {
   vec3 N = normalize(vN), T = normalize(vT - N * dot(vT, N)), B = cross(N, T); vec2 dx = dFdx(vUv), dy = dFdy(vUv); float px = max(length(dx), length(dy)), far = length(vRel);
   s.normal = N; s.sky = vLight.x;
   if (m.pattern == 12) {                                           // glass one can see through: a share of the pixels, another one in each frame; closed towards the end of level 0, where the panes are dark
-    float share = mix(${PANE}, 1.0, smoothstep(24.0, 50.0, far));
+    float share = mix((vLamps & ${BIT.drawn}) != 0 ? 1.0 : ${PANE}, 1.0, smoothstep(24.0, 50.0, far));
     if (ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)) > share) discard;
   }
   if (m.kind == 1) applyWindow(s, m, vUv, vLight.z, px, vRel);
@@ -139,8 +139,8 @@ export class Fleet {
       if (!b.items.length) continue; const first = n;
       for (const { v, b: x, b0 } of b.items) {
         if (n === most) throw new Error(`Public transport: more than ${most} bodies near the camera`);
-        b0.copy = x === b0 ? n : b0.copy; const w = base + n++ * FLOATS, rear = BIT.tail | (v.braking ? BIT.brake : 0), lamps = b0.both ? BIT.head | rear : b0.lamps === 'off' ? 0 : (b0.lamps === 'head') !== ((v.leg.flags & BACKWARDS) !== 0) ? BIT.head : rear;
-        D[w] = x.pos[0] - o[0]; D[w + 1] = x.pos[1]; D[w + 2] = x.pos[2] - o[2]; D[w + 3] = lamps; for (let i = 0; i < 4; i++) { D[w + 4 + i] = x.quat[i]; D[w + 12 + i] = x.quatWas[i]; }
+        b0.copy = x === b0 ? n : b0.copy; const w = base + n++ * FLOATS, rear = BIT.tail | (v.braking ? BIT.brake : 0), lamps = b0.both ? BIT.head | rear : b0.lamps === 'off' ? 0 : (b0.lamps === 'head') !== ((v.leg.flags & BACKWARDS) !== 0) ? BIT.head : rear, drawn = b.level === 0 && g.paint?.outside > 0 && g.paint.at(x.pos[0], x.pos[2]) < 0.5 ? BIT.drawn : 0;
+        D[w] = x.pos[0] - o[0]; D[w + 1] = x.pos[1]; D[w + 2] = x.pos[2] - o[2]; D[w + 3] = lamps | drawn; for (let i = 0; i < 4; i++) { D[w + 4 + i] = x.quat[i]; D[w + 12 + i] = x.quatWas[i]; }
         D[w + 8] = x.was[0] - o[0]; D[w + 9] = x.was[1]; D[w + 10] = x.was[2] - o[2]; D[w + 11] = v.seed;
         const mx = (b0.head[0] + b0.tail[0]) / 2, mz = (b0.head[2] + b0.tail[2]) / 2, rx = Math.floor(mx / REGION), rn = Math.floor(-mz / REGION), r = g.city.regions.get(rx + ',' + rn), t = b0.turned;
         D[w + 16] = mx / REGION - rx; D[w + 17] = mz / REGION + rn + 1; D[w + 18] = r?.state === 'ready' ? r.layer : -1; D[w + 19] = Math.round((t ? v.left : v.right) * 255) * 256 + Math.round((t ? v.right : v.left) * 255);

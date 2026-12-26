@@ -19,7 +19,7 @@ const REACH = 1500, KEEP = 1650, ASK = 1.0, MOVED = 60;            // metres fro
 const DAY = 86400, DRIFT = 2700, JUMP = 90;                        // seconds: so far the clock may run away from the hour of the game when that is sped up; so much the hour must change at once to count as turned
 const SOLID = 100, HEARD = 130, LOOK = 60;                         // metres: solid boxes, sounds, how far ahead a driver looks for the player
 const BELL = 1.7;                                                  // seconds between two rings
-const BEAMS = 6, BEAM = { reach: 42, cone: 17, lumen: 1500, high: 1.3, down: 0.05 };      // headlights that light the road
+const BEAMS = 6, BEAM = { reach: 42, cone: 25, lumen: 2200, high: 1.3, down: 0.06 };      // headlights that light the road
 const SOUND = { tram: 'tram', trolley: 'trolley', bus: 'bus', hev: 'hev', cog: 'train', children: 'train', funicular: 'funicular' };
 
 const wrap = (t) => ((t % DAY) + DAY) % DAY, apart = (a, b) => { const d = wrap(a - b); return d > DAY / 2 ? d - DAY : d; };
