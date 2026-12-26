@@ -8,6 +8,7 @@ import { FOG_LAYERS } from './sky.js';
 import { LAMP_COLOR } from '../world/lamps.js';
 
 // ---- wet and snowy surfaces, for the light pass (needs COMMON and the struct Surface) ----
+// Grass takes the water in: no film, no mirror.  It is known by its roughness of exactly 1 (ground.js, grass_shaders.js), which holds for brown grass in autumn too; other ground stays at 0.98 or below.
 // Surface.bare is the share of snow and standing water that is kept away (wheel tracks, cleared pavements, grates).
 export const SURFACE_WEATHER = `
 float sparkle = 0.0, film = 0.0;                                   // sun caught by single crystals of snow; film of water, which mirrors half as much as stone when seen from above
@@ -28,14 +29,15 @@ void weatherSurface(inout Surface s, vec3 world, vec3 toSun, vec3 toEye, float d
   if (uWeather.x + uWeather.y <= 0.0 || s.model == MODEL_WATER || s.model == MODEL_TOON) return;
   float up = s.normal.y, open = smoothstep(0.10, 0.45, s.sky), held = 1.0 - s.bare; vec2 p = world.xz;
   if (uWeather.x > 0.0) {
-    float porous = saturate((s.rough - 0.30) * 1.7) * (1.0 - s.metal), side = 0.30 + 0.35 * vnoise(vec2((p.x + p.y) * 1.3, world.y * 0.22));   // walls get only streaks
+    float porous = saturate((s.rough - 0.30) * 1.7) * (1.0 - s.metal), grass = smoothstep(0.985, 0.998, s.rough), side = 0.30 + 0.35 * vnoise(vec2((p.x + p.y) * 1.3, world.y * 0.22));   // walls get only streaks
     float wet = uWeather.x * open * mix(side, 1.0, smoothstep(0.15, 0.7, up));
     float low = 0.52 * vnoise(p * 0.19) + 0.30 * vnoise(p * 0.83) + 0.18 * mix(0.5, vnoise(p * 2.9), saturate(1.6 - px * 4.0)), dry = mix(0.98, 0.60, smoothstep(0.25, 1.0, uWeather.x)), level = smoothstep(0.994, 0.9992, flat_);   // where water can stand
     float shine = mix(0.45, mix(0.62, 0.34, smoothstep(dry - 0.36, dry, low)), level);                              // round the puddles the ground is wetter and mirrors more
-    float puddle = level * smoothstep(0.80, 0.93, up) * smoothstep(dry, dry + 0.09, low) * open * held * smoothstep(1.35, 1.1, s.albedo.g / max(s.albedo.r, 1e-3));   // grass drinks
-    s.albedo *= mix(1.0, 0.50, wet * porous) * mix(1.0, 0.70, puddle);
-    s.rough = mix(mix(s.rough, min(s.rough, up > 0.6 ? shine : 0.45), wet * 0.9), 0.03, puddle); film = wet * (1.0 - s.metal);
-    s.ao = mix(s.ao, 1.0, puddle); if (up > 0.7) s.normal = normalize(mix(s.normal, vec3(0.0, 1.0, 0.0), 0.45 * wet * smoothstep(0.96, 0.99, flat_)));   // a film of water levels small bumps
+    shine = mix(shine, 0.85, grass);
+    float puddle = level * smoothstep(0.80, 0.93, up) * smoothstep(dry, dry + 0.09, low) * open * held * smoothstep(1.35, 1.1, s.albedo.g / max(s.albedo.r, 1e-3)) * (1.0 - grass);
+    s.albedo *= mix(1.0, mix(0.50, 0.72, grass), wet * porous) * mix(1.0, 0.70, puddle);
+    s.rough = mix(mix(s.rough, min(s.rough, up > 0.6 ? shine : 0.45), wet * 0.9), 0.03, puddle); film = wet * (1.0 - s.metal) * (1.0 - grass);
+    s.ao = mix(s.ao, 1.0, puddle); if (up > 0.7) s.normal = normalize(mix(s.normal, vec3(0.0, 1.0, 0.0), 0.45 * wet * (1.0 - grass) * smoothstep(0.96, 0.99, flat_)));   // a film of water levels small bumps
     vec2 r = puddle > 0.0 && uFall.x > 0.0 && dist < 30.0 ? rings(p, uCam.w) * 0.22 * smoothstep(30.0, 12.0, dist) : vec2(0.0);
     s.normal = normalize(mix(s.normal, vec3(-r.x, 1.0, -r.y), puddle));
   }
