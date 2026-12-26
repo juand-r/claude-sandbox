@@ -34,7 +34,9 @@ FOOT = -3.0                                                         # walls besi
 
 def materials(k):
     m = k.material
-    m("rubble", "#8c8071", rough=0.95, pattern="ashlar", size=(0.75, 0.36), color2="#5d554b", vary=0.2, line=0.02)        # Nyebojsza tower, foot of the palace
+    # Dark brown stone and roofs against pale carved stone make the lake front.  Light against that of the bays, photographs 01 and 14: tower 0.5, foot of the palace 0.25, tiles 0.34.
+    m("rubble", "#8a7a61", rough=0.95, pattern="ashlar", size=(0.75, 0.36), color2="#4e463b", vary=0.3, line=0.03)        # Nyebojsza tower
+    m("foot", "#5e5342", rough=0.95, pattern="ashlar", size=(0.75, 0.36), color2="#383126", vary=0.32, line=0.03)         # sooty foot of the palace and of its chapel
     m("stone", "#c3baa4", rough=0.9, pattern="ashlar", size=(0.95, 0.42), color2="#968d78", vary=0.13, line=0.012)       # light limestone
     m("trim", "#cbc3ae", rough=0.88, vary=0.12)
     m("rustic", "#a39b89", rough=0.95, pattern="ashlar", size=(0.66, 0.36), color2="#6f6758", vary=0.24, line=0.022)       # blunt tower
@@ -42,11 +44,11 @@ def materials(k):
     m("cream", "#cdc6b1", rough=0.92, vary=0.11)
     m("brick", "#96584a", rough=0.92, pattern="brick", size=(0.27, 0.078), color2="#b9a994", vary=0.14, line=0.012)
     m("redpaint", "#9c5747", rough=0.9, vary=0.12)
-    m("tile", "#5f493d", rough=0.85, pattern="tiles", size=(0.22, 0.3), color2="#40322a", vary=0.2)
+    m("tile", "#4c3f38", rough=0.85, pattern="tiles", size=(0.22, 0.3), color2="#332a25", vary=0.32)
     m("tile_red", "#8c5a45", rough=0.85, pattern="tiles", size=(0.22, 0.3), color2="#6d3c2d", vary=0.18)
     m("tile_gold", "#8b7253", rough=0.8, pattern="tiles", size=(0.22, 0.3), color2="#5f4c37", vary=0.2)                   # gate tower
     m("tile_diamond", "#5c463b", rough=0.7, pattern="diamond", size=(0.7, 1.1), color2="#55605a", color3="#a58d5f", vary=0.12, line=0.05)
-    m("ridge", "#6d5143", rough=0.85, vary=0.12)
+    m("ridge", "#5a473d", rough=0.85, vary=0.12)
     m("copper", "#86ab9b", rough=0.6, pattern="seams", size=(0.5, 1.2), color2="#6b8d7f", vary=0.12)
     m("lead", "#8a949c", rough=0.5, metal=0.1, pattern="ashlar", size=(0.9, 0.5), color2="#79838c", vary=0.1, line=0.02)
     m("leadplain", "#838b92", rough=0.5, metal=0.1, vary=0.1)
@@ -134,10 +136,10 @@ def nyebojsza(k):
     shaft = grown(NYEB, -0.95)
     with k.use("rubble"):
         k.prism(shaft, FOOT, 27.6, top=False)
-        corbels(k, shaft, 24.2, 27.4, 0.95, step=1.9, w=0.8)
+        corbels(k, shaft, 24.2, 27.4, 0.95, step=1.35, w=0.72)
         k.prism(NYEB, 27.4, 31.3, bottom=True, top=False)
     if k.lod < 2:
-        with k.use("dark"):                                        # shadow between the brackets
+        with k.use("foot"):                                        # the wall behind the brackets lies in their shadow
             for a, b in zip(shaft, shaft[1:] + shaft[:1]):
                 with k.along(a, b) as L:
                     k.face([(0, -0.03, 24.9), (L, -0.03, 24.9), (L, -0.03, 27.4), (0, -0.03, 27.4)])
@@ -191,7 +193,7 @@ HALL = [(-49.3, -50.7), (-19.8, -48.2), (-21.1, -32.9), (-50.6, -35.4)]
 def bay(k):
     """One of the four polygonal bay windows on their stone piers; the frame stands on the wall line."""
     ring = ngon(8, 1.95)
-    with k.use("rubble"):
+    with k.use("foot"):
         k.box(2.7, 3.2, 8.9 - FOOT, 0, 0, FOOT)
     if k.lod == 2:
         with k.use("stone"):
@@ -226,7 +228,7 @@ def lake_hall(k):
     with k.along(a, b) as L:
         s = [5.45, 13.0, 21.05, 28.05]
         mid = [(p + q) / 2 for p, q in zip(s[:-1], s[1:])]
-        with k.use("rubble"):
+        with k.use("foot"):
             wall(k, L, 9.6 - FOOT, [rect(x, 5.0, 1.15, 2.3) for x in mid] if k.lod < 2 else [], 0.35, 0, FOOT)
         if k.lod == 0:
             for x in mid:
@@ -257,7 +259,7 @@ def lake_hall(k):
     with k.use("stone"):
         k.prism(inner, 9.0, 20.4, top=False)
     with k.along(b, c) as L:                                        # end wall towards the chapel, with corner stones
-        with k.use("rubble"):
+        with k.use("foot"):
             k.face([(0, 0, FOOT), (L, 0, FOOT), (L, 0, 9.6), (0, 0, 9.6)])
         with k.use("stone"):
             k.face([(0, 0, 9.6), (L, 0, 9.6), (L, 0, 16.8), (0, 0, 16.8)])
@@ -302,7 +304,7 @@ CHAPEL = [(-20.4, -44.0), (-12.9, -43.1), (-10.5, -40.8), (-10.7, -37.5), (-13.7
 def chapel(k):
     """Choir of the castle chapel beside the hall: tall Gothic windows between buttresses."""
     for i, L in enumerate(k.sides(CHAPEL)):
-        with k.use("rubble"):
+        with k.use("foot"):
             ops = [rect(L / 2, 4.6, 1.0, 2.0)] if L < 5 else [rect(L * 0.3, 4.6, 1.0, 2.0), rect(L * 0.72, 4.6, 1.0, 2.0)]
             wall(k, L, 8.0 - FOOT, ops if i < 4 and k.lod < 2 else [], 0.3, 0, FOOT)
             if i < 4 and k.lod == 0:
