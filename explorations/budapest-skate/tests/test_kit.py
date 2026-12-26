@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
-from kit import Kit, arched, pointed, rect, round_, segmental  # noqa: E402
+from kit import Kit, arched, gapped, pointed, rect, round_, segmental  # noqa: E402
 from kit.kit import oct_bytes  # noqa: E402
 
 SQ = [(-3, -2), (3, -2), (3, 2), (-3, 2)]
@@ -22,6 +22,7 @@ CLOSED = {
     "beam": (lambda k: k.beam((0, 0, 0), (3, 1, 2), 0.5, 0.4), 0.2 * math.sqrt(14)),
     "plate": (lambda k: k.plate(rect(0, 0, 2, 3)[0].difference(round_(0, 1.5, 0.5, n=64)[0]), 0.5), 0.5 * (6 - math.pi / 4)),
     "round arch": (lambda k: k.arch(2, 3, 0.4, 0.5, n=48), 0.5 * (math.pi / 2 * (1.4 ** 2 - 1) + 2 * 0.4 * 2)),
+    "moulding with ends": (lambda k: k.sweep([(0, 0), (1, 0), (1, 2), (0, 2), (0, 0)], [(0, 0), (4, 0), (4, 5)]), 2 * (4 + 5 + 1)),
     "blobs": (lambda k: k.blobs([(0, 0, 1, 1, 1, 1)], 0.06), 4 / 3 * math.pi),
     "mirrored box": (lambda k: [k.box(2, 1, 1, 3, bottom=True) for _ in k.mirrored("x")], 4),
     "stairs": (lambda k: (k.stairs(2, 4, 0.2, 0.3), k.face([[1, 1.2, 0], [-1, 1.2, 0], [-1, 1.2, 0.8], [1, 1.2, 0.8]]), k.flat([(-1, 0), (1, 0), (1, 1.2), (-1, 1.2)], 0, up=False)), 2 * 0.3 * 0.2 * 10),
@@ -84,6 +85,44 @@ def test_reveals_look_into_the_opening():
         side = np.ptp(p[:, :, 1], axis=1) > 0.1
         mid = np.array([0, 0, o[0].centroid.y])
         assert side.any() and ((fn[side] * (mid - c[side]))[:, [0, 2]].sum(1) > 0).all()
+
+
+def test_no_sheet_where_an_opening_goes_on():
+    """A door through a plinth and the wall above it: at the border between the two walls nothing lies across the opening."""
+    k = new()
+    door = [arched(2, 0.2, 1.6, 3.0, "door")]
+    k.wall(4, 1.5, door); k.wall(4, 4, door, z=1.5)
+    v, n, uv, aux, f, m, s = k.arrays()
+    p = v[f]
+    level = np.ptp(p[..., 2], axis=1) < 1e-6
+    assert level.any() and not (level & (np.abs(p[:, 0, 2] - 1.5) < 1e-6)).any(), "only the threshold is level"
+
+
+def test_plinth_stops_at_doors():
+    wall = [(0, 0), (10, 0), (10, 6)]
+    left = gapped(wall, [(4, 0, 2), (10, 3, 1)])
+    ends = sorted(tuple(round(float(c), 1) for c in p) for q in left for p in (q[0], q[-1]))
+    assert ends == [(0, 0), (3, 0), (5, 0), (10, 2.5), (10, 3.5), (10, 6)]
+    ring = gapped([(0, 0), (4, 0), (4, 4), (0, 4)], [(2, 0, 1)], closed=True)
+    assert len(ring) == 1 and len(ring[0]) == 6                    # goes on round the corner where the ring begins
+    a, b = np.diff(np.array(ring[0]), axis=0)[:2]
+    assert a[0] * b[1] - a[1] * b[0] > 0                           # in the direction of the wall, so that it stands outside
+
+
+def test_railing_goes_round_a_corner():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline" / "landmarks"))
+    from shared_group2 import _bend
+    p = np.array([[0, 0], [8, 0], [8, -6]], float)                 # right turn: the railing on the left (outside) goes on past the corner by its distance, the one on the right stops before it
+    assert abs(_bend(p, 1) + 1) < 1e-9 and abs(_bend(p[::-1], 1) - 1) < 1e-9
+    assert abs(_bend(np.array([[0, 0], [4, 0], [9, 0]], float), 1)) < 1e-9
+
+
+def test_level_place_returns_to_the_ground():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline" / "landmarks"))
+    from shapely.geometry import box
+    from shared_palace import eased
+    z = [eased(box(0, 0, 2, 2), 10.0, 3.0, 1.0, 2 + d, 1) for d in (-1, 0, 5, 10, 12)]
+    assert np.allclose(z, [3, 3, 2, 1, 1])
 
 
 def test_octahedral_normals():

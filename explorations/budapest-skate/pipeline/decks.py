@@ -4,6 +4,7 @@ OpenStreetMap knows where a bridge is but not how high.  Two sources, in this or
   1. A landmark model says how high its road is (`deck=` of kit.export, docs/LANDMARK_KIT.md).  The model also brings the body of the bridge ("own": True).
   2. solve(): a string pulled tight between the ends on the ground and over everything that passes below, then rounded.  A string cannot
      overshoot: no bridge is higher than its obstacles demand or lower than its ends.
+Bridges that lie inside a landmark model, which brings its own floor there, are left out (modelled()).  "of" is the number of the bridge in ground_decks.py.
 Each deck gets a layer number so that decks of one layer never come near each other: pack_ground.py makes one height grid for each layer.
 """
 import json
@@ -21,6 +22,8 @@ import packlib as P
 OUT = P.PACK / "decks.pkl"
 APART = 32.0                                                       # metres between two decks of one layer
 BEYOND = 14.0                                                      # a deck line is continued by this much where it meets the ground, so that the 8 m grid fits up to its end
+CROSSED, OTHER = 5.0, 0.5                                          # ... unless it would come within CROSSED metres of another line of the bridge that lies more than OTHER metres higher or lower there
+MODELLED = 0.85                                                    # share of a bridge that lies where a landmark model has cut the ground open: the model brings its floor, its stairs and its railings
 
 
 STEP = 4.0                                                         # metres between the points of the string
@@ -131,13 +134,29 @@ def model_lines():
     return out
 
 
-def extended(line, ends):
+def crossed(p, x, others):
+    """Does the piece from p to x pass near a line of `others` at another height?  height() would mix the two and put a step into the road above or below."""
+    t = np.linspace(0, 1, 8)[:, None]
+    way = p + (x - p) * t
+    for l in others:
+        g = shapely.LineString(l[:, :2])
+        q = shapely.points(way[:, :2])
+        near = shapely.distance(g, q) < CROSSED
+        if near.any() and (np.abs(height([l], *way[near, :2].T) - way[near, 2]) > OTHER).any():
+            return True
+    return False
+
+
+def extended(line, ends, others=()):
+    """The line, continued by BEYOND at its ends on the ground.  others: the other lines of the bridge."""
     a = [line]
     for k, open_ in enumerate(ends):
         if open_ and len(line) > 1:
             p, q = (line[0], line[1]) if k == 0 else (line[-1], line[-2])
             d = p - q
             x = p + d / max(np.hypot(*d[:2]), 1e-6) * BEYOND
+            if crossed(p, x, others):
+                continue
             a = [x[None], *a] if k == 0 else [*a, x[None]]
     return np.concatenate(a)
 
@@ -160,12 +179,20 @@ def height(lines, e, n):
     return num / den
 
 
+def modelled(decks, cuts):
+    """True for the bridges of the map that a landmark model has instead of them: over the great stairs of the Fisherman's Bastion ran a paved ramp with railings."""
+    whole = shapely.union_all(cuts)
+    return np.array([shapely.intersection(d["outline"], whole).area > MODELLED * d["outline"].area for d in decks], bool)
+
+
 def main():
     terrain = P.Terrain()
     decks = ground_decks.load()["deck"]
     models = model_lines()
     used, out = set(), []
-    for k, d in enumerate(decks):
+    gone = modelled(decks, P.landmark_ground("cut"))
+    for k in np.flatnonzero(~gone):
+        d = decks[k]
         lines, own = [], None
         for name, l in models:
             g = shapely.linestrings(l[:, :2])
@@ -178,11 +205,11 @@ def main():
             z = solve(d, terrain)
             if not all(np.isfinite(a).all() for a in z):
                 raise ValueError(f"bridge {d['name']} {d['way'][0]['id']}: no heights")
-            lines = [extended(a, w["on_ground"]) for w, a in zip(d["way"], z)]
+            lines = [extended(a, w["on_ground"], z[:k] + z[k + 1:]) for k, (w, a) in enumerate(zip(d["way"], z))]
         else:
-            lines = [extended(l, (True, True)) for l in lines]
+            lines = [extended(l, (True, True)) for l in lines]      # as in the scripts of the models
         half = max(w["half"] for w in d["way"])
-        out.append({"name": d["name"], "own": own, "outline": d["outline"], "lines": lines, "poly": d["poly"], "attr": d["attr"], "way": d["way"],
+        out.append({"of": int(k), "name": d["name"], "own": own, "outline": d["outline"], "lines": lines, "poly": d["poly"], "attr": d["attr"], "way": d["way"],
                     "thick": 0.5 if half < 2.6 else 0.9 if half < 6 else 1.2, "layer": 0})
     for name in {n for n, _ in models} - used:
         raise ValueError(f"the deck line of {name} lies on no bridge of the map")
@@ -198,7 +225,7 @@ def main():
     with open(OUT, "wb") as f:
         pickle.dump(out, f, protocol=5)
     top = [height(d["lines"], *shapely.get_coordinates(shapely.point_on_surface(d["outline"]))[0]) for d in out]
-    print(f"{len(out)} bridges, {sum(d['own'] is not None for d in out)} with a model, {max(d['layer'] for d in out)} layers, altitudes {min(top)[0]:.1f} to {max(top)[0]:.1f} m")
+    print(f"{len(out)} bridges, {gone.sum()} left to the landmark model that they lie in, {sum(d['own'] is not None for d in out)} with a model, {max(d['layer'] for d in out)} layers, altitudes {min(top)[0]:.1f} to {max(top)[0]:.1f} m")
 
 
 def load():

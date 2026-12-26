@@ -1,52 +1,68 @@
-# Faults seen by the lead (for the critique rounds)
-- t1/terez.png: red house fronts far too saturated and too many (Terez korut); a dark kerb line, black like ink
-- t5/bem.png: shade on asphalt far too blue (about 40,50,70); asphalt patches in the shade nearly black; river pale green with few reflections; granite of the kerb too coarse and contrasty
-- t4/roofs.png: tall narrow dormers? white triangle slabs on roof at left (Jozsef Attila utca) look like loose sheets: check fire walls/gables
-- t5/gellert.png: Erzsebet bridge, Buda end: deck piece lighter than the road (model against ground)
-- Bastion: ways 1523120441 (walkway on the south wing), 37135102, 544121478, 544121479 (great stairs), perhaps 75502761, 295426667, 1308611882 must not be laid by the ground step: the model brings its own (group 4). A modern street lamp stands before the great stairs.
-- Trees missing between the great stairs and the wings of the bastion and west of Szilagyi church (check after trees are packed)
-- Szilagyi church: low wall and grass bank to the quay road missing; Magdalene ruin garden needs paving
-- Clark Adam ter 5 to 6 m too high; waves in the streets; Hess Andras ter: terrain agent is on it (05:16)
-- Prop models need info.edges (street team told)
-- Under a terrace of the Buda castle (-17,149,197) a slot 1.6 m high; Gresham (562,104,-243) hidden feet of piers; Cave Church (971,1445) hole under the terrace
-- Fo utca: blue curtain-wall office is fine, but its shop signs are primary colours (walls agent has the list)
-- Courtyard on Castle Hill at "-300,+2,250" look "60,-3" hour 17: black window frames (about 2 x 3 m) and white sticks float in the air some metres before the walls, 3 to 4 of them; the walls behind have smaller windows of another raster. Near pieces at the wrong place (walls part).
-- Grass near Clark Adam ter: flat, too yellow, blurred patches (trees/grass part has the new grass?)
-- Shop signs in primary colours everywhere (walls part has the list)
-- Group 8 wishes: opera needs M1 entrance (y=-66, x -6.6..3.4 local) and bollards; Nyugati: trees and masts 8 to 10 m before the front; Kodaly korond: big planes, hedges, iron fences; Vigszinhaz: statues of Petofi and Zrinyi; Lehel ter: tram terminus, trees; Szent Istvan park: pergola, evergreens
-- run g8/overlap.py for all landmarks (city buildings that cut into a landmark); g8/fast/fast.py finds back faces
-- GENERAL? Houses beside a landmark that replaces its neighbour: the shared wall may be missing up to the height of the replaced house (seen at Romkert beside Rudas bath, group 5). Check in walls step / pack_buildings: neighbours in replaces= must not count as party walls.
-- Group 5: Citadella: no city paths or trees inside its walls; monument of Gellert: no trees in the waterfall (local x -7.4..10, y -43..-17), bushes beside it; Cave church and cliffs behind Rudas: bare rock and bushes
-- Balconies (secession/balconies author): bal_glass needs a reflecting dark pane in NEAR_FS (pattern 9); no relief normals for M_BARS; pattern and iron colour by house seed; proposal $S/bal/walls.diff
-- Budapest Eye must turn (nobody has the code): budapest_eye info axle [0,0,34.4], axis [0,1,0] kit frame, radius 30.4, 42 cabins, 480 s per turn; origin of budapest_eye_wheel is on the axle; turn within +-12.86 degrees and jump back (14-fold symmetry), so cabins stay nearly upright.
-- Group 6 wishes for the city: Szent Istvan ter ornamental paving, no ground/trees/lamps inside the Basilica terrace; Szechenyi ter park and trees before the Gresham; Vigado ter fountain, firs, hedges, promenade railing with the Little Princess; road and lamps between the Klotild houses; Danubius fountain (w476450399) and paving beside the Eye; promenade before the hotels: paving, double-armed lamps, trees, planters, railing to the tram line; Marcius 15. ter light paving, light masts, fountain; ramp of Elisabeth bridge south of the church.
-- kit wall(): draws a thin sheet across any opening that reaches the edge of the wall (doors through a plinth) - check all landmarks for blocked doors
-- 26 Dec: the first picture of a release waits for 30 MB of packs (23 MB of data); measured by kind with a fresh browser: far 7.0, regions 5.1, props library 4.2, near files 2.4, sights 2.2, code 2.2, trees 3.1, lamps 1.1, pieces 1.4. Props, trees, lines, near files and pieces are not in the picture of the title: they should load after it (`init` returns, `done` stays false until they are there, nothing is drawn). Aim: 11 MB, as the title says.  After the late parts and the split of far.bin (26 Dec): 16.6 MB (far 4.6, regions 4.2, sights 2.2, code 2.1, lamps 1.1, the rest 2.4), as the page counts them, that is with the third that base64 adds; the page then promised 17 MB. After the smaller files and the packs for the first regions (same day): 14.2 MB over a server that sends packs as they are, 11.7 MB as the page counts on claude.ai; the page promises 12 MB.  Ideas for less: heights of far.bin in steps of 0.2 m, coarse landmarks only near the start.
-- 26 Dec: blue shade SOLVED: the tone curve raised the contrast of each colour by itself, so dark tones became far too colourful (glsl.js TONE, DARK_COLOUR). A patch of asphalt in the shade of Fo utca went from B/R (linear) 1.74 to 1.52; the 2.94 of 23 Dec was measured elsewhere and not repeated.
-- 26 Dec: Oktober 6. utca at night: the middle of the road and the zebra crossing are almost black between the lamps that hang over the street; check the light of lamps on wires after pack_lamps has run again.
-- 26 Dec, asked for by the user: after packing, publishing, landmarks and the comparison with photographs, run the long tests on that version and repair what they find: `ROBOT_MINUTES=20 ROBOT_LANDMARKS=all DATA_DIR=<packed city> node --test tests/skate_robot.test.mjs`, `tests/enemy_city.test.mjs`, and the page tests (`tests/*.page.mjs`).
+# What is still open
 
-## From the landmarks on the repaired ground (26 December)
-- A pad always ends in a bank of 3 m (packlib.Terrain.SLOPE).  On slopes the models therefore lay rows of narrow pads (landmarks/shared_ground.py, shared_palace.graded, shared_group2.meet).  A width of its own for each pad would do the same with one entry.
-- decks.py ignores the deck line of a model without a word when less than half of the longest way runs inside the outline; it should fail.  kit.export takes the terrain at the origin when ground= is missing, also without a word.
-- Walls are missing: Liberty Bridge, Buda (8 m above the quay, beside the ramp); Gellert Monument, left end of the road pad (7 m bank).
-- Arpad Bridge, Florian ter: two ramps at different heights share one outline (w27834047 under w335395340): a step of 0.9 m and a ramp of 51 percent.
-- Look in the game at: Margaret Bridge island arm, both ends of Petofi and Elisabeth Bridge (new steps), Clark Adam ter with the tunnel gate, front corner of Sandor Palace, wall behind the north arcade of the Castle Garden Bazaar, west edge of the riding hall yard, Kelenhegyi ut side of the Gellert Bath, slope round the athletics centre.
-- great_market_hall.py line 1063 compares shapely rings with "is not": always true.
-- transit_vehicles.py: front bogies of csmg, kcsv7 and tw6000 stand 1.2 to 1.4 m too far forward (proposal in the report of the street models: _jacobs(4.20, 6.00, 6.50) and _jacobs(4.30, 6.64, 6.40)).
+As of 26 December 2026, after the third round of repairs. Only open things stand here; a solved entry is deleted, and git keeps it. Each entry has a place and a cause.
+A place is written as for `node tools/shot.mjs`: `--at x,+height above the ground,z --look compass direction,up`; "local" means the frame of the landmark (x right, y into the depth, front at -y).
+Entries marked (wish) are things that the real place has and the game does not.
 
-## Seen on 26 December after trams, buses and people came in
-- Chain Bridge from the footway ("261.8,+1.7,-114.3", look "74,-3", hour 17): the inner side of the stiffening girder beside the footway is pure black.
-- Oktogon at night ("1777.5,+1.7,-801.2", look "-30,2", hour 22): the asphalt of the crossing is nearly black although lamps burn all round.
-- 468 timetable stops lie in packed regions but outside the area for which street things were made (Újpest-központ, region 3,6, has 44): wide bare roads without lamps or stops.
-- Buses of line 112 after 22 h have no way in the timetable between Keleti and Bosnyák tér; these eight runs are hidden.
-- [repaired 26 December, branch round1-solids] Holes in the collision meshes of landmarks: `kit/solids.py` mends level 1 with level 0 near every floor that one can reach (`docs/LANDMARK_KIT.md`, "What stops the skater"). `tests/landmark_solids.py`, all 110 landmarks, square metres before and after: wall that one can pass 7626 and 37, invisible wall 3889 and 33, floors of the model through which one falls 2768 and 53; landmarks over the limits (10 each) 44 and none. The largest before were arpad_bridge (3436 open, 2035 invisible), southern_railway_bridge 1549, keleti_station 408, buda_castle 370, corvinus 331, castle_garden_bazaar 176. The check does not see a railing of which only the upper rail was there (rakoczi_bridge); `tests/landmark_ways.test.mjs` does, with a body that goes along the lanes. Landmarks that are exported or changed with a kit from before this merge have the old kind of mesh: `python mend_landmark.py <folder> name` mends them. Left:
-  - The fence of castle_garden_bazaar (150 m2, `landmarks/castle_garden_bazaar.py`) is marked `k.nocollide()`, so one skates through it although one sees it. Decide whether that is wanted.
-  - buda_castle, gate of the Lion Court to the west: level 0 draws the plinth across the gate. The collision mesh keeps it free (`WAYS` in the script); the drawing should be repaired.
-  - buda_castle: the way from the Lion Court to the river ends at a wall at y = -56.4 (local frame) that level 0 draws as well.
-  - elisabeth_bridge: the railing of a landing crosses the stair at x = 162.2 (local frame) in the drawing too, and now stops the skater there.
-  - corvinus (46 m) and mol_campus (139 m): the rim of a plinth lies 5 to 20 cm under the packed pavement and is a line to slide on now; seen once in 110 minutes of robots, feet 7 cm in the ground.
-  - promenade_hotels: the file stands 0.231 m higher than the terrain of today says; its collision mesh was made with that difference. Export it in full when it changes next.
-- Puskás Aréna and Papp László Sportaréna: the plazas have no lamps and are black at night.
-- Bank of the Danube at both ends of the Bálna, before the National Theatre and Müpa: smooth grey slope, in reality a vertical stone wall.
-- w236483268 (shop beside the south end of the Bálna) is drawn as a red corrugated shed; not in the photographs.
+## Ground, streets and bridges
+- **Flórián tér, flyover to the Árpád Bridge**: `--at 107,+2,-4728`. The flyover (w335395340) falls from 110.4 to 106.7 m within 12 m, a ramp of about 50 percent. Cause: `decks.solve` gives ways of one bridge that lie nearer than `BESIDE` = 9 m the same height, and the ramp w27834047 begins on the ground 3 m beside the flyover, so it pulls the flyover down. The heights are baked into `landmarks/arpad_bridge.py` (`graph()`, `lines()`).
+  To do: do not couple a way with the part of another one that comes down to the ground; let the first 30 m of w27834047 be ground and not deck, because both lie within one outline and the ground step knows one height for each point; then export the model in full and run the ground steps from `decks.py`.
+- **Árpád Bridge, round ramp on Margaret Island**: `--at 1026,+2,-4428`. Way w27833777 climbs 69 percent for some metres where it goes under the bridge. Same cause: one height for each point, where two are needed.
+- **Other ramps**: 343 pieces of 4 m on the decks of bridges are steeper than 20 percent. The worst that are not stairs: w998382257 (42 percent) and the Megyeri Bridge (49 percent). Found by measuring `decks.pkl`; cause not looked for one by one.
+- **Pavements beside slopes rise and fall by up to 1 m**: `--at 560,+2,990 --look 280,5` (Szent Gellért rakpart); also x 1248, z 1258 and x -84, z 328. Cause: the exact strips level the roadway only, the pavement follows the 8 m grid of the terrain. Four attempts with wider or separate strips made new waves elsewhere (report `round1_land.txt`).
+- **Quay below the Liberty Bridge, Buda**: `--at 1003,+2,1478 --look 335,6`. The cobbled bank to the right of the road is hilly. Cause: the terrain of the bank has only the 8 m grid.
+- **Plaza of the Athletics Centre**: `--at 2120,+8,3990 --look 43,-5`. The paving runs in waves. Cause: the 8 m grid again; the model levels only the strip beside its walls.
+- **Ground before the Hotel Gellért**: `--at 960.3,+1.7,1561 --look 242,2`. Bare brown earth with one narrow path. Cause: the map gives it as bare earth (class `dirt` in `ground.pkl`), perhaps because of the building works at the hotel. Older photographs show paving and flower beds.
+- **Yard of the riding hall**: `--at -240,+30,190 --look 120,-35`. Faint pale patches. Cause not looked for.
+- **Edge of the city**: `--at 3771,+1.7,-6934` (Újpest-központ). Wide bare roads. 468 stops of the timetable lie in packed regions, but outside the area for which street things were made. Cause: the `objects_*` steps cut to `common.core()` (230 km2) through `objects_osm.playable()`; the packed regions cover 291.5 km2.
+- Pads end in a bank of 3 m (`packlib.Terrain.SLOPE`), so models on slopes lay rows of narrow pads (`shared_palace.graded`, `shared_ground.py`, `shared_group2.meet`). A width for each pad would do the same with one entry.
+  Two models that lie beside each other must agree on one surface, as `shared_sandor_square.py` does; otherwise a dyke stands between them.
+
+## Landmarks: what one sees
+- **Buda Castle, way from the Lion Court to the river**: ends at a wall at local y = -56.4. Found when the collision meshes were mended; cause not looked for.
+- **Southern railway bridge** changes its colour about 900 m away. Cause: its open lattice is a closed sheet at level 2. It needs a pattern with holes there.
+- **Fence of the Castle Garden Bazaar** (150 m2) is marked `k.nocollide()`: one sees it and skates through it. Decide whether that is wanted.
+- Models that take the ground at their origin when `ground=` is missing in `kit.export` move when the terrain changes; `promenade_hotels` stands 0.23 m too high because of that. Export it in full when it changes next.
+- `k.wall()` fills an opening with an unknown `fill` with the material of the wall, without a word. `k.fence` has faces that lie in each other at levels 1 and 2. `k.statue` leaves some triangles without a surface. None of these shows in the pictures.
+
+## Landmarks: what stops the skater
+- **Gellért Monument, upper grotto**: local (1.3, -19.5) to (1.3, -18). The collision mesh has no floor, so one falls through it from the bridge. The drawing has its floor now; the mesh needs a full export or `mend_landmark.py`.
+- **Buda Castle, terrace**: x -17, z 197, 149 m above the sea. A slot 1.6 m high under the terrace in which a skater can get stuck; `tests/skate_robot.test.mjs` fails there. Close it with a wall.
+
+## Houses
+- **House 476 of region -1,0**, near x -481, z -578: seven shop fronts and one door are up to 4.4 m off the pavement. Cause: the ground before this one long wall rises and falls, and a wall record holds a straight line only.
+- **28 shelters of stops** are drawn as small sheds with four walls. Cause: the map calls them `building=yes`, so nothing says that they are shelters.
+- **Single houses that the pieces cannot show**: Andrássy út 63-65, József Attila utca 22, Ganz utca, Lajos utca 160-162, Országház utca 5, Mester utca 22. There are no pieces for blue tiles in a grid of stone, white fins, or giant pilasters in a second colour.
+- **Goods in shop windows** look flat from less than a metre: `--at 1642.5,+1.6,-396.5 --look 110,-3`. They are flat shapes in the shader, 40 cm behind the glass.
+- On Castle Hill a camera at `-300,+2,250` stands inside house w250264259 and sees window frames in the air. That is no fault of the house: walls have one side only, and a player cannot get there.
+
+## Traffic, people and things in the street
+- **Line 112 after 22 h**: eight runs are hidden, because the timetable gives them no way between Keleti and Bosnyák tér.
+- **Buses near an oncoming lane**: on 0.57 km of 274 km they are nearer than 1.5 m. Cause: streets with parked cars and buses in both directions. List these places from the packed lanes and leave out parked cars on one side.
+- **100E beside line 9**: x 1170, z 90, at 8 h, for about 9 s. Two stops lie next to each other.
+- **Telephone boxes** look like empty frames, because the game has no clear glass for small things (`pipeline/props/small.py`, `phone_box`).
+- Signs for priority roads are missing: no source for them was found.
+
+## Light and picture
+- **Fine hatching on the water** in still pictures from above. Cause: one facet of a wave is chosen for each pixel and frame (`water.js`).
+- **Flicker while moving**: wires, railings and ghosts behind the skater were never judged on a machine with a graphics chip.
+- **No glass that one can look through** in small things, and no reflections of lamp heads.
+
+## Speed and size
+- **Textures** take 351 to 356 MB at tier high; the budget is 350.
+- **High views** are slightly above 2 million triangles: `--at 560,255,1230 --look 345,-8` 2.02, above the castle 2.33. Cause: regions have no coarser level, and the boxes of the far city have ten triangles each.
+- **Until one stands in the city** about 35 MB are loaded (the title needs 7.6). Only smaller files or a smaller radius of detailed regions would help.
+- **Main thread** above 5 ms in the software renderer: many small parts, transit and traffic first. Measure on a real computer before doing anything.
+- **Memory of the headless browser** grows by about 7 MB a second in `tests/play_ride.mjs`. Play ten minutes in a real Chrome with its task manager open to see whether the game does it.
+
+## Game and tests
+- **Letters of 150 percent on an upright phone** (390x844): the Reset button lies 18 px over the hints while a task has four lines (`ui.css`, `.slim`).
+- **Long tests** (`ROBOT_MINUTES=20 ROBOT_LANDMARKS=all DATA_DIR=<packed city> node --test tests/skate_robot.test.mjs`, `tests/enemy_city.test.mjs`, `tests/*.page.mjs`) have to run again on every release.
+- `pipeline/facades_ref/build_json.py` (line 15) and `build_md.py` (line 79) write to a fixed path in the main checkout.
+- Scripts of landmarks that sort their file after the export (`shared_group8.py` and those that import `publish` from it) rewrite whatever path `kit.export` returns. A script of your own that replaces `kit.export` must return its own path.
+
+## Wishes
+- Opera: entrance of the M1 (local y -66, x -6.6 to 3.4) and bollards.
+- Szilágyi Dezső tér: low wall and grass bank to the quay road.
+- Szent István tér: ornamental paving. Vigadó tér and the promenade: more of the planters, firs and double-armed lamps.
+- Gellért Hill: bushes on the cliffs behind the Rudas Bath and beside the waterfall.

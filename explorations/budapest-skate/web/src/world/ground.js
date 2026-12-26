@@ -84,9 +84,9 @@ void main() {
       }
       if (green) a.colour *= lawn(uLook[look].rgb, w).rgb / uLook[look].rgb;    // season and patches, the same as for the blades (grass.js)
       if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.75 * smoothstep(0.35, 0.60, mid) * uSeason.x);
-      // Where woods and scrub are steeper than about 35 degrees the rock comes through, as on the river side of Gellert hill.
-      float bare = look == L_FOREST || look == L_SCRUB ? smoothstep(0.84, 0.70, s.normal.y) : look == L_ROCK ? 1.0 : 0.0;
-      if (bare > 0.0 && look != L_ROCK) bare *= smoothstep(0.49, 0.56, 0.5 * (vnoise(vec2(w.x, vP.y) * 0.21) + vnoise(vec2(w.y, vP.y) * 0.21 + 7.0)));
+      // Where woods and scrub are steeper than about 35 degrees the rock comes through, as on the river side of Gellert hill; a lawn steeper than 55 degrees is the side of a wall.
+      bool wild = look == L_FOREST || look == L_SCRUB; float bare = wild ? smoothstep(0.84, 0.70, s.normal.y) : look == L_ROCK ? 1.0 : green ? smoothstep(0.62, 0.52, s.normal.y) : 0.0;
+      if (bare > 0.0 && wild) bare *= smoothstep(0.49, 0.56, 0.5 * (vnoise(vec2(w.x, vP.y) * 0.21) + vnoise(vec2(w.y, vP.y) * 0.21 + 7.0)));
       if (bare > 0.0) a = blend(a, cliff(w, vP.y, s.normal, dx, dy), bare);
     }
     if (!green) a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);   // stains and wear

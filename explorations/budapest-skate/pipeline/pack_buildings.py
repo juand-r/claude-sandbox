@@ -13,6 +13,7 @@ import sys
 import numpy as np
 import shapely
 
+import buildings_geom
 import facade_table
 import packlib as P
 
@@ -23,8 +24,8 @@ GROUND_STEP = 2.0            # metres along a wall between the places at which t
 
 
 def replaced():
-    """OSM ids that a finished landmark model stands for (the `replaces` of kit.export)."""
-    out = set()
+    """OSM ids of what something else stands for: a finished landmark model (the `replaces` of kit.export) or the ready-made shelter of a stop."""
+    out = buildings_geom.stop_shelters(buildings_geom.load())
     for f in sorted((P.common.DATA / "landmarks").glob("*.json")):
         d = json.loads(f.read_text())
         if "place" in d:

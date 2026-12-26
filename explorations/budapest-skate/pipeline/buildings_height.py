@@ -27,6 +27,7 @@ SHED_MAX = 4.2
 CHURCH_LEVELS = 4            # storeys of a church above this mean its tower
 MID = {"flat": 0, "gabled": .5, "hipped": .38, "half-hipped": .44, "mansard": .75, "pyramidal": .33, "skillion": .5, "dome": .7, "onion": .4, "round": .7, "saw": .5}  # middle height of a roof / its height
 CANOPY = {"roof": 4.6, "canopy": 4.2, "carport": 2.6}      # m, top of roofs that stand on columns
+SMALL_CANOPY = (60.0, 3.0)     # m2, m: a roof smaller than this shelters an entrance, a stall or a bench; 4.6 m is the height of a filling station
 CANOPY_THICK = 0.45
 MAST = {"chimney": 30.0, "water_tower": 28.0, "storage_tank": 9.0, "tank": 9.0, "silo": 16.0, "gasometer": 20.0, "tower": 15.0, "communications_tower": 40.0, "cooling_tower": 18.0, "digester": 14.0}
 MODEL_WEIGHT, KNOWN_WEIGHT, NEIGHBOUR_WEIGHT = 1.0, 6.0, 0.8
@@ -98,6 +99,11 @@ def from_tag(own, roof_h, levels, whole, nominal):
     if top - MIN_ROOF >= need:
         return need, top - need
     return top, roof_h
+
+
+def canopy(kind, area):
+    """Upper edge of a roof without walls whose height nobody has told."""
+    return min(CANOPY[kind], SMALL_CANOPY[1]) if area < SMALL_CANOPY[0] else CANOPY[kind]
 
 
 def doubtful_levels(p):
@@ -182,7 +188,7 @@ def final(pieces, s, guess, laser, look, shape, roof_h, dice, weight=NEIGHBOUR_W
             z0 = eave_of_levels(style[k:k + 1], np.array([ml]))[0] if ml else 0.0
         if kind in CANOPY:
             if not tag:
-                eave[k] = eave[k] if told[k] and lev[k] >= 2 else CANOPY[kind]
+                eave[k] = eave[k] if told[k] and lev[k] >= 2 else canopy(kind, s["area"][k])
                 source[k] = "osm_levels" if has[k] else "model"
             eave[k] = max(eave[k], 2.2)
             z0 = z0 or eave[k] - CANOPY_THICK

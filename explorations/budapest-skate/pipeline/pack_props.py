@@ -19,11 +19,13 @@ import common
 import in_landmarks
 import packlib as P
 import prop_kinds as K
+import roof_posts
 import stairs_places
 import transit_room
 from landmark_solids import Solids
 from lane_places import in_the_way
 from masts_places import onto_pavement
+from pack_buildings import replaced
 from pack_wires import Net, masts_in_use
 from props_tidy import MARGIN, Tidy
 from surface import Surface
@@ -208,6 +210,16 @@ def under_masts(c):
     return out
 
 
+def under_roofs(c):
+    """Shelters below a roof that the map has drawn as well: the hall of a bus station, the long roof of a tram stop.  That roof is the shelter."""
+    gone = replaced()
+    roofs = [b["poly"] for b in P.load("buildings.pkl") if b["zone"] == "core" and b["min_h"] >= roof_posts.LOW and b["id"] not in gone and b["id"].split("/")[0] not in gone]
+    shelter = np.flatnonzero(np.isin(c[:, 3], [K.NUMBER["shelter"], K.NUMBER["shelter_long"]]))
+    out = np.zeros(len(c), bool)
+    out[shelter[shapely.STRtree(roofs).query(shapely.points(c[shelter, 0], c[shelter, 1]), predicate="intersects")[0]]] = True
+    return out
+
+
 def altitude(s, c):
     """Altitudes of the feet of copies in the region of s, on bridges those of the deck."""
     h, on = s.height(c[:, 0], c[:, 1]), np.flatnonzero(c[:, 6] > 0)
@@ -241,6 +253,9 @@ def main():
     double[shapely.STRtree(bridge_lamps.lamps()[1]).query(shapely.points(c[:, 0], c[:, 1]), predicate="dwithin", distance=2.0)[0]] = True
     print(f"{(double & lamp).sum()} lamps left out on bridges whose models have their own")
     c = c[~(double & lamp)]
+    twice = under_roofs(c)
+    print(f"{twice.sum()} shelters left out below a roof of the map")
+    c = c[~twice]
     crowded = under_masts(c)
     print(f"{crowded.sum()} parked cars left out because a mast stands there")
     c = c[~crowded]

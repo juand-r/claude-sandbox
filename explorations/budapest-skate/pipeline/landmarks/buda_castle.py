@@ -21,7 +21,7 @@ from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from kit import arched, rect, round_, segmental  # noqa: E402
+from kit import arched, gapped, rect, round_, segmental  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from kit.site import Site  # noqa: E402
 from shared_palace import (candelabrum, column, common_materials, dense, dormer, frame, hood, lattice, mansard, offset_line, pilaster, publish, quad, rail, ribbon, slope_rail, spot, spread,  # noqa: E402
@@ -149,15 +149,14 @@ def entablature(k, path, closed=False, z=ENT, scale=1.0):
 
 
 def strings(k, path, closed=False, gates=()):
-    """String course over the ground floor and plinth at the foot. gates: (x, y, width) of passages, where the plinth stops."""
+    """String course over the ground floor and plinth at the foot. gates: (x, y, width) of passages and doors, where the plinth stops."""
     if k.lod == 2:
         return
     with k.use("trim"):
         k.sweep([(0, 0), (0.3, 0.12), (0.34, 0.3), (0.34, 0.5), (0.1, 0.6), (0, 0.62)] if k.lod == 0 else [(0, 0), (0.33, 0.2), (0.33, 0.5), (0, 0.6)], path, closed, GF)
         if k.lod == 0:
-            foot = shapely.LineString(path).difference(shapely.union_all([shapely.Point(x, y).buffer(w / 2 + 0.35) for x, y, w in gates]))
-            for q in shapely.get_parts(foot):
-                k.sweep([(0, 0), (0.22, 0), (0.22, 0.75), (0.1, 0.9), (0, 0.9)], [tuple(c) for c in q.coords], closed and not gates, 0.0)
+            for q in gapped(path, [(x, y, w + 0.7) for x, y, w in gates], closed) if gates else [path]:
+                k.sweep([(0, 0), (0.22, 0), (0.22, 0.75), (0.1, 0.9), (0, 0.9)], q, closed and not gates, 0.0)
 
 
 def tall_block(k, x0, x1, y0, y1, axes, side=5, back=True):
@@ -534,7 +533,7 @@ def lion_court(k):
                         k.box(0.8, 0.8, 1.3, x, -1.2, COR)
                         k.statue(2.3, ("robe", "standing", "raised", "robe")[i], x, -1.2, COR + 1.3, tris=220)
         path = [(0, 0), (u, 0), (u, -0.9), (u + c[0] - 0.75, -0.9), (u + c[0] - 0.75, -2.85), (u + c[3] + 0.75, -2.85), (u + c[3] + 0.75, -0.9), (v, -0.9), (v, 0), (L, 0)]
-        entablature(k, path); strings(k, [(0, 0), (u, 0), (u, -0.9), (v, -0.9), (v, 0), (L, 0)])
+        entablature(k, path); strings(k, [(0, 0), (u, 0), (u, -0.9), (v, -0.9), (v, 0), (L, 0)], gates=[(u + x, -0.9, 2.2) for x in ax[3:6]])
         rail(k, [(0, 0.35), (u + 0.35, 0.35), (u + 0.35, -0.55), (v - 0.35, -0.55), (v - 0.35, 0.35), (L, 0.35)], 1.15, COR, post=6.4)
         if k.lod == 0:                                              # stone gable with a window over the middle of the attic
             with k.at(L / 2 + 0.6, 4.6, ATT):
@@ -594,7 +593,7 @@ def south_wing(k):
                     wall(k, L, -1.0 - low, z=low)
             front(k, L, ax, "south", between(ax, L), passages=[(70.9 - 4.2, 3.0, 4.4)] if n == 17 else (), z0=-1.6, plain=n != 14)
     path = [(-108.8, 70.9), (-108.8, -4.8), (-142.4, -4.9), (-142.4, -26.5), (-169.8, -26.6), (-169.8, -45.8), (-143.1, -45.8), (-143.1, -53.3), (-85.2, -53.3)]
-    entablature(k, path); strings(k, path)
+    entablature(k, path); strings(k, path, gates=[(-108.8, 4.2, 3.0)])
     rail(k, [(-108.4, 70.5), (-108.4, -5.2), (-142.0, -5.3), (-142.0, -26.9), (-169.4, -27.0), (-169.4, -45.4), (-142.7, -45.4), (-142.7, -52.9), (-85.2, -52.9)], 1.05, COR, post=6.4)
 
 
@@ -718,7 +717,7 @@ def north_wing(k):
     """Building A as planned after the present rebuilding: fronts in the manner of the others, low steep roof, three small copper domes."""
     x0, x1, y0, y1 = 116.9, 169.8, -56.4, -3.6
     poly = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
-    up = 1.0
+    up, doors = 1.0, []
     for e, (p, q, n) in enumerate(((poly[0], poly[1], 11), (poly[1], poly[2], 11), (poly[2], poly[3], 11), (poly[3], poly[0], 11))):
         with k.along(p, q) as L:
             ax = spread(1.2, L - 1.2, n)
@@ -726,8 +725,10 @@ def north_wing(k):
                 k.wall(L, 1.6, z=-1.6)
             with k.at(0, 0, up):
                 front(k, L, ax, "south", between(ax, L), z0=-1.0, doors=(ax[5],) if e in (1, 3) else (), plain=e == 2)
+            if e in (1, 3):
+                doors.append((*(np.array(p) + np.subtract(q, p) / L * ax[5]), 2.3))
     with k.at(0, 0, up):
-        entablature(k, poly, closed=True); strings(k, poly, closed=True)
+        entablature(k, poly, closed=True); strings(k, poly, closed=True, gates=doors)
     zr = COR + up
     b = mansard(k, [(x0 - 0.3, y0 - 0.3), (x1 + 0.3, y0 - 0.3), (x1 + 0.3, y1 + 0.3), (x0 - 0.3, y1 + 0.3)], zr, 3.6, 2.6, 0.8, top=False)
     with k.use("metal"):                                            # ring of low roofs round a court

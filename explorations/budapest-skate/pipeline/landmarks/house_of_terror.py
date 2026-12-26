@@ -31,6 +31,9 @@ TOP, OUT, Z0, Z1 = 19.6, 3.1, 20.2, 20.3          # cornice, how far the frame s
 WORD = 1.95                                       # height of the letters
 
 
+FRONTS = ((6, 4), (0, None), (0, None), (0, None), (8, None), (1, None))      # for each side of RING: windows in a row, which of them is the door
+
+
 def materials(k):
     k.material("wall", "#7c808b", pattern="rustic", size=(0.95, 0.42), color2="#595c67", vary=0.06, line=0.012)
     k.material("trim", "#898d98", vary=0.06)
@@ -115,7 +118,7 @@ def frame(k):
 
 def build(k):
     materials(k)
-    for i, (n, door) in enumerate(((6, 4), (0, None), (0, None), (0, None), (8, None), (1, None))):
+    for i, (n, door) in enumerate(FRONTS):
         p, q = RING[i], RING[(i + 1) % len(RING)]
         with k.along(p, q) as L:
             if n:
@@ -129,8 +132,12 @@ def build(k):
         k.sweep([(0, 0), (0.1, 0.03), (0.12, 0.2), (0, 0.24)], path, z=10.5); k.sweep([(0, 0), (0.1, 0.03), (0.12, 0.2), (0, 0.24)], path, z=14.9)
         k.cornice(path, 0.95, 1.1, z=TOP - 1.0)
         s8.modillions(k, path, 0.9, 0.26, 0.6, 0.34, TOP - 0.9)
+    p, q = np.array(RING[0], float), np.array(RING[1], float)
+    n, door = FRONTS[0]
+    left, right = (tuple(p + (q - p) * (door + 0.5) / n + (q - p) / np.hypot(*(q - p)) * s) for s in (-1.05, 1.05))      # the plinth stops at the door, behind the feet of the two columns
     with k.use("plinth"):
-        k.sweep([(0, 0), (0.16, 0), (0.16, 3.0), (0.3, 3.05), (0.3, 3.2), (0, 3.3)], path, z=-1.5)
+        for part in ([RING[4], RING[5], RING[0], left], [right, RING[1]]):
+            k.sweep([(0, 0), (0.16, 0), (0.16, 3.0), (0.3, 3.05), (0.3, 3.2), (0, 3.3)], part, z=-1.5)
     inner = [(-6.2, -11.1), (11.6, -11.1), (11.6, 15.8), (4.0, 15.7), (-6.9, 15.1), (-7.0, -10.3)]      # slopes towards the streets only
     with k.use("roof"):
         s8.skirt(k, RING, TOP - 0.05, inner, TOP + 2.7)

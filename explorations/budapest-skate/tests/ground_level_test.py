@@ -121,6 +121,21 @@ def test_gangways():
     assert abs(z[0, 2] - 97.4) < 0.3 and z[-1, 2] > 101 and (np.diff(z[:, 2]) > 0).all(), z[:, 2]
 
 
+def test_ends_stop_before_another_line():
+    """A deck line that ends on the ground 6 m before a ramp of the same bridge is continued only if the ramp lies at its height."""
+    line = np.array([[0.0, 0, 100], [20, 0, 100]])
+    ramp = lambda z: [np.array([[26.0, -20, z], [26, 20, z]])]
+    assert decks.extended(line, (False, True))[-1].tolist() == [20 + decks.BEYOND, 0, 100]
+    assert decks.extended(line, (False, True), ramp(100.2))[-1, 0] == 20 + decks.BEYOND
+    assert decks.extended(line, (False, True), ramp(103))[-1, 0] == 20
+
+
+def test_bridges_of_models():
+    """A bridge of the map that lies where a landmark brings its own floor is not made; one that only leads to it is."""
+    d = [{"outline": shapely.box(0, 0, 20, 3)}, {"outline": shapely.box(-15, 5, 5, 8)}]
+    assert decks.modelled(d, [shapely.box(-1, -1, 30, 10)]).tolist() == [True, False]
+
+
 def test_crowns():
     """A post of 20 m beside three trees: through the middle of the crown, at its edge, far away."""
     a, b, c = (100, 200, 100), (100.1, 200, 120), (100, 200, 120)

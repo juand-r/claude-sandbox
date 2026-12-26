@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_g7 as s  # noqa: E402
 import shared_hidden  # noqa: E402
 from shared_lights import lit_windows  # noqa: E402
-from kit import arched, rect  # noqa: E402
+from kit import arched, gapped, rect  # noqa: E402
 from kit.kit import preview, round_  # noqa: E402
 
 E, N, FRONT, GROUND = 1546.75, -208.88, 217.0, 104.2
@@ -241,9 +241,10 @@ def tower_foot(k):
     s.band(k, 0, W, 21.87, 22.45, "diaper", 0.02)
 
 
-def plinth(k, path, h=0.95, out=0.28, closed=False):
+def plinth(k, path, h=0.95, out=0.28, closed=False, doors=()):
     with k.use("lime"):
-        k.sweep([(out, -1.5), (out, h * 0.72), (out * 0.5, h * 0.86), (out * 0.5, h), (0, h + 0.05)], path, closed=closed, caps=False)
+        for part in gapped(path, doors) if doors else [path]:
+            k.sweep([(out, -1.5), (out, h * 0.72), (out * 0.5, h * 0.86), (out * 0.5, h), (0, h + 0.05)] + ([(0, -1.5)] if doors else []), part, closed=closed, caps=bool(doors))
 
 
 # ---- front -------------------------------------------------------------------------------------------------------------------------------
@@ -711,7 +712,7 @@ def hall(k):
     with k.use("lime"):
         for p, q in (((x1, y0), (x1, y1)), ((x0, y1), (x0, y0))):
             k.cornice([p, q], 0.5, 0.6, eave - 0.55, kind="simple")
-    plinth(k, [(x1, y0 + 0.2), (x1, y1), (x0, y1), (x0, y0 + 0.2)], h=1.3)
+    plinth(k, [(x1, y0 + 0.2), (x1, y1), (x0, y1), (x0, y0 + 0.2)], h=1.3, doors=[(cx + q, y1, 1.6) for q in (-9.0, 9.0)])
     m = (y0 + y1) / 2
     with k.at(cx, m), k.use("zinc"):
         k.gable_roof(x1 - x0, y1 - y0 - 0.6, top - eave, eave, 0.0, ends=False)

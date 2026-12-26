@@ -164,9 +164,10 @@ def house(k):
             if k.lod < 2:
                 for q in np.linspace(0, L, 5):
                     k.box(0.5, 0.12, 3.6, min(max(q, 0.25), L - 0.25), -0.05, 4.0, top=False)
-        with k.use("stone"):
-            k.box(L, 0.12, 0.7 - FOOT, L / 2, -0.06, FOOT)
         m = c[n // 2]
+        with k.use("stone"):
+            for a, b in ((0, m - 1.2), (m + 1.2, L)):                 # on both sides of the door
+                k.box(b - a, 0.12, 0.7 - FOOT, (a + b) / 2, -0.06, FOOT)
         with k.at(m, 0):                                              # balcony, gable above it
             with k.use("stone"):
                 k.box(8.6, 1.35, 0.2, 0, -0.67, 4.0, bottom=True)
