@@ -414,9 +414,16 @@ def flight(k, place, start, line, top, half, mat, fence=None, rise=0.16):
                 for u, v in ((0, 1), (2, 3), (1, 2), (3, 0)):
                     k.face([(*c[u][:2], base), (*c[v][:2], base), c[v], c[u]])
         if fence is not None and k.lod < 2:
-            turns = i + 2 < len(p) and float(d @ (p[i + 2] - b)) / (run[i + 2] - run[i + 1]) < 0.95
             for t in (-half + 0.08, half - 0.08):
-                fence(k, np.array([[*at(q, t), float(z(q))] for q in np.linspace(run[i] + (0 if i else 0.1), s1 - (half if turns else 0), 3)]))
+                begin, end = run[i] + (t * _bend(p, i) if i else 0.1), s1 - (t * _bend(p, i + 1) if i + 2 < len(p) else 0)
+                fence(k, np.array([[*at(q, t), float(z(np.clip(q, run[i], s1)))] for q in np.linspace(begin, end, 3)]))
+
+
+def _bend(p, i):
+    """Tangent of half the angle by which the line turns at its corner i, positive to the left: a railing beside the line ends by this share of its distance before the corner on the inner
+    side, and goes on past it by as much on the outer side."""
+    a, b = p[i] - p[i - 1], p[i + 1] - p[i]
+    return math.tan(math.atan2(a[0] * b[1] - a[1] * b[0], a @ b) / 2)
 
 
 def _extended(line):

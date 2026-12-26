@@ -1071,7 +1071,7 @@ def index_array(f, n):
 
 
 def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(96, 48, 32), group="landmarks", replaces=(), solid_level=1, info=None, threads=2, deck=(), cut=(), pads=()):
-    """Builds all levels, bakes the light and writes web/data/<group>/<name>.bin and .json.  -> path of the .bin
+    """Builds all levels, bakes the light and writes web/data/<group>/<name>.bin and .json.
 
     e, n: position of the local origin in the city; front: compass direction in which the facade (-y) looks.
     ground: altitude of z = 0, or None for the height of the terrain at the origin. replaces: OSM ids of the buildings that this model stands for.
@@ -1105,7 +1105,6 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
         if ground is None:
             import packlib
             ground = float(packlib.Terrain(pads=False).height(e, n))
-            print(f"{name}: no ground= given, z = 0 is the terrain at the origin, {ground:.2f} m")
         meta["place"] = {"x": round(e, 3), "y": round(ground, 3), "z": round(-n, 3), "yaw": round((180 - front) % 360, 3), "replaces": list(replaces)}
     if deck or cut or pads:
         from kit.site import Site
