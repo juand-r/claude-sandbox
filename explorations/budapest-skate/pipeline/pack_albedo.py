@@ -9,11 +9,13 @@ import sys
 import numpy as np
 import rasterio.features
 import rasterio.transform
+import shapely
 from PIL import Image, ImageDraw
 
 import common
 import ground_look
 import packlib as P
+import squares
 from pack_ground import load_part
 
 FINE = 1024                                                        # pixels per region while drawing (1 m)
@@ -31,11 +33,16 @@ def srgb(a):
 def ground(rx, rn):
     """Colour (linear) and water of the ground of a region, 1 m per pixel, row 0 in the north.  Colours: ground_look.py, the same as in the near ground."""
     r = load_part(rx, rn)
-    geo, look = [], []
+    geo, look, own = [], [], squares.near(shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION))
     for poly, attr in (("poly_outside", "attr_outside"), ("poly", "attr")):
         for cls, items in r.get(poly, {}).items():
             geo += items
             look += [ground_look.NUMBER[ground_look.look(cls, a[0])] for a in r[attr][cls]]
+    for q in own:                                                   # famous squares, over what the map says
+        lies = [g.intersection(q.outline) for poly, attr in (("poly_outside", "attr_outside"), ("poly", "attr")) for cls, items in r.get(poly, {}).items() for g, a in zip(items, r[attr][cls]) if q.takes(cls, a[0])]
+        lies = [g for g in lies if g.area > 0]
+        geo += lies
+        look += [ground_look.NUMBER[q.look]] * len(lies)
     m = np.full((FINE, FINE), ground_look.NUMBER["yard"], np.uint8)
     if geo:
         rasterio.features.rasterize(zip(geo, look), out=m, transform=rasterio.transform.from_origin(rx * P.REGION, (rn + 1) * P.REGION, P.REGION / FINE, P.REGION / FINE))

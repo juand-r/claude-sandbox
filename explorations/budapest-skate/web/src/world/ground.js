@@ -5,6 +5,7 @@ import { WATER } from '../render/water.js';
 import { PLACE, SKYVIS } from './shaders.js';
 import { LAWN } from './grass_shaders.js';
 import { MARKS_GLSL } from './marks.js';
+import { pavingGlsl } from './paving.js';
 
 const LOOKS = 64;                                                  // size of the uniform array
 
@@ -44,6 +45,7 @@ Skin skin(int look, vec2 p, float angle, vec2 dx, vec2 dy) {
   return Skin(L.rgb * m.colour, m.rough, R * m.slope, m.height);              // R is its own inverse
 }
 Skin blend(Skin a, Skin b, float k) { return Skin(mix(a.colour, b.colour, k), mix(a.rough, b.rough, k), mix(a.slope, b.slope, k), mix(a.height, b.height, k)); }
+${pavingGlsl(index.looks)}
 // Rock on a slope: seen from above its picture would be drawn out along the fall, so steep faces take it from the side, from the south or from the east.
 Skin cliff(vec2 w, float y, vec3 n, vec2 dx, vec2 dy) {
   float steep = smoothstep(0.80, 0.68, n.y); Skin a = Skin(vec3(0.0), 1.0, vec2(0.0), 0.0); if (steep < 1.0) a = skin(L_ROCK, w, 0.0, dx, dy);
@@ -77,6 +79,7 @@ void main() {
       float weeds = smoothstep(0.62, 0.72, 0.6 * vnoise(q * vec2(0.45, 0.9)) + 0.4 * quick) * (1.0 - uSeason.z * 0.5) * 0.75;
       a = Skin(mix(uLook[look].rgb * m.colour, lawn(uLook[L_SCRUB].rgb, w).rgb, weeds), max(m.rough, 0.6), vec2(0.0), m.height); s.normal = bump(s.normal, t, vec3(0, 1, 0), m.slope);
     } else if (look == L_COURT) a = skin(slow < 0.45 ? L_CONCRETE : slow < 0.75 ? L_ASPHALT_WALK : L_KERAMIT, w, 0.0, dx, dy);
+    else if (ownPaving(look)) a = paving(look, w, dx, dy);          // famous squares
     else {
       a = skin(look, w, angle, dx, dy);
       if (look == L_ASPHALT) {                                      // repaired stretches and old, bleached ones

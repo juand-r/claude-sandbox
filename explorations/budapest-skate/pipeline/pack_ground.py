@@ -36,6 +36,7 @@ import ground_slopes
 import in_landmarks
 import kerbs
 import packlib as P
+import squares
 
 FINE = 2.0                                                         # metres between the points at which the ground is looked up: strips and pads are narrower than the 8 m grid
 TOL = 0.045                                                        # metres between mesh and terrain on streets and squares
@@ -60,16 +61,16 @@ def load_part(rx, rn):
 
 
 def region_ground(rx, rn):
-    """-> polygons, class codes, numbers of the looks, heights over the carriageway, everything else of the region"""
+    """-> polygons, class codes, numbers of the looks, words of the map for the surface, heights over the carriageway, everything else of the region"""
     r = load_part(rx, rn)
-    polys, code, look, lift = [], [], [], []
+    polys, code, look, word, lift = [], [], [], [], []
     for tail in ("", "_outside"):
         for c, items in r.get("poly" + tail, {}).items():
             for g, (s, l) in zip(items, r["attr" + tail][c]):
-                polys.append(g), code.append(P.GROUND_CODE[c]), look.append(ground_look.NUMBER[ground_look.look(c, s)]), lift.append(l)
+                polys.append(g), code.append(P.GROUND_CODE[c]), look.append(ground_look.NUMBER[ground_look.look(c, s)]), word.append(s), lift.append(l)
     for g in in_landmarks.bare(shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION), np.array(polys, object)):      # yards inside landmarks
-        polys.append(g), code.append(P.GROUND_CODE["court"]), look.append(ground_look.NUMBER[ground_look.look("court", "unknown")]), lift.append(kerbs.PAVEMENT)
-    return np.array(polys, object), np.array(code), np.array(look), np.array(lift, float), r
+        polys.append(g), code.append(P.GROUND_CODE["court"]), look.append(ground_look.NUMBER[ground_look.look("court", "unknown")]), word.append("unknown"), lift.append(kerbs.PAVEMENT)
+    return np.array(polys, object), np.array(code), np.array(look), np.array(word, object), np.array(lift, float), r
 
 
 def easing(polys, code, rx, rn):
@@ -263,22 +264,24 @@ class Ground:
 
     # ---- the earth ----
     def region(self, rx, rn):
-        polys, code, look, lift, r = region_ground(rx, rn)
+        polys, code, look, word, lift, r = region_ground(rx, rn)
         t, m = self.terrain, self.parts.pop((rx, rn), None) or Mesh(rx, rn)
         box = shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
         cuts = self.cuts[shapely.intersects(self.cuts, box)] if len(self.cuts) else []
         rims = self.rims[shapely.intersects(self.rims, box)] if len(self.rims) else []
+        own = squares.near(box)
         low = kerbs.Kerbs(r)
         at = np.arange(0, P.REGION + FINE / 2, FINE)
         quays = ground_slopes.Quays(t, rx, rn)
         fine = quays.height(*np.meshgrid(rx * P.REGION + at, rn * P.REGION + at))
         paved = np.isin(code, [P.GROUND_CODE[k] for k in ground_slopes.PAVED])
         steep, stony = ground_slopes.areas(quays, rx, rn, polys[paved])
-        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep], low.lines), fine=fine, ease=easing(polys, code, rx, rn))
+        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep, *[s.outline for s in own]], low.lines), fine=fine, ease=easing(polys, code, rx, rn))
         e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
         h = quays.height(e, n)
         of = label(rep, shapely.STRtree(polys))
         c, looks = np.where(of >= 0, code[of], NOTHING), look[of]
+        framed = squares.lay(own, rep, np.array([CLASS.get(k) for k in c], object), word[of], looks, ground_look.NUMBER)
         stone = self.steep(steep, stony, rep, c, looks)
         c[c == P.GROUND_CODE["water"]] = WATER
         if len(cuts):
@@ -291,7 +294,7 @@ class Ground:
         keep = fc >= 0
         ang = directions(ce[keep], cn[keep], fc[keep], polys, of[comp[keep]], look, [k["line"] for k in r.get("kerb", [])])
         level = np.degrees(np.arctan2(ne[f[keep]].sum(1), -nn[f[keep]].sum(1))) % 180                                  # stone on a slope lies in level courses
-        ang = np.where(stone[comp[keep]], np.round(level / 180 * 32).astype(int) % 32 * 8, ang)
+        ang = np.where(stone[comp[keep]], np.round(level / 180 * 32).astype(int) % 32 * 8, np.where(framed[comp[keep]], 0, ang))
         m.surface(e, n, P.qy(h[f[keep]] + over(np.flatnonzero(keep)[:, None], f[keep])), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), looks[comp[keep]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
         # steps between two surfaces: from the lower one up to the higher one, seen from the lower side
         a, b, edge, _, _ = pairs(f, len(v))

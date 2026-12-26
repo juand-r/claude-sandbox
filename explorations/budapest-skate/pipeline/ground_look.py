@@ -10,6 +10,7 @@ The number of a look is stored in the region files: add new ones at the end.
 import json
 
 import common
+import squares
 
 LOOKS = {
     "asphalt": ("asphalt_worn", (0.098, 0.097, 0.098), "free"),                      # carriageways
@@ -54,6 +55,13 @@ LOOKS = {
     "quay": ("limestone_rough", (0.250, 0.230, 0.195), "free"),
     "bed": ("dirt", (0.090, 0.080, 0.055), "free"),
     "masonry": ("limestone_rough", (0.215, 0.200, 0.172), "pattern"),                # stone on steep banks and walls (ground_slopes.py), laid in level courses
+    "sett_dark": ("sett_large", (0.092, 0.092, 0.096), "pattern"),                   # courts of Buda Castle
+    # Squares with a paving of their own (squares.py): the pattern is in web/src/world/paving.js, the colour here is its average.
+    "trinity": ("sett_large", (0.130, 0.131, 0.132), "pattern"),
+    "bastion": ("granite", (0.185, 0.186, 0.180), "pattern"),
+    "basilica": ("sett_small", (0.158, 0.140, 0.124), "pattern"),
+    "nyugati": ("granite", (0.282, 0.246, 0.202), "pattern"),
+    "kossuth": ("granite", (0.215, 0.204, 0.185), "pattern"),
 }
 NAMES = list(LOOKS)
 NUMBER = {n: i for i, n in enumerate(NAMES)}
@@ -94,11 +102,14 @@ def look(cls, surface):
 
 
 def export():
-    """For city/index.json: one entry for each look; layer = -1: no texture."""
+    """For city/index.json: one entry for each look; layer = -1: no texture; at, front: frame of the pattern of a square (squares.py)."""
     layers = {x["name"]: x for x in json.loads((common.DATA / "tex/materials.json").read_text())["layers"]}
     out = []
     for n, (layer, colour, mode) in LOOKS.items():
         if layer and layer not in layers:
             raise KeyError(f"look {n}: no texture layer {layer}")
         out.append({"name": n, "layer": layers[layer]["layer"] if layer else -1, "colour": list(colour or layers[layer]["albedo"]), "mode": MODES.index(mode)})
+        if squares.frame(n):
+            (e, north), front = squares.frame(n)
+            out[-1].update(at=[e, north], front=front)
     return out

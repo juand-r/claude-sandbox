@@ -1278,23 +1278,21 @@ def materials(k):
     k.material("relief", "#34463f", rough=0.55, metal=0.3, vary=0.15)
     k.material("bands", "#8f8779", rough=0.8, pattern="paving", size=(0.5, 0.5), line=0.01, vary=0.1)
     k.material("irongate", "#1f2425", rough=0.5, metal=0.5, pattern="lattice", size=(0.16, 1.2), line=0.03)
+    k.material("setts", "#5d5c5c", rough=0.85, pattern="paving", size=(0.17, 0.14), line=0.016, color2="#353433", vary=0.3)
 
 
 def court_floor(k):
-    """Pavement of the Lion court, its two light wells, the ways through the gates and the stairs that go down west of the museum."""
+    """Pavement of the Lion court (dark setts, a paler strip along the walls: photos 06, 07), its two light wells, the ways through the gates and the stairs that go down west of the museum."""
     x0, x1, y0, y1 = -93.8, -12.1, -37.7, 25.1
     wells = [[(-93.8, 13.2), (-88.5, 14.4), (-84.9, 16.5), (-76.0, 16.8), (-71.7, 18.7), (-69.6, 18.7), (-69.6, 25.1), (-93.8, 25.1)], [(-33.9, 18.8), (-31.4, 17.7), (-26.1, 16.8), (-19.0, 16.7), (-15.4, 14.5), (-12.1, 13.2), (-12.1, 25.1), (-33.9, 25.1)]]
     floor = Polygon([(x0, y0), (x1, y0), (x1, y1), (x0, y1)]).difference(shapely.union_all([Polygon(w) for w in wells]))
-    with k.use("slabs"):
+    with k.use("setts"):
         k.flat(floor, 0.0)
         for a, b, c, d in ((x1, 2.1, -0.75, 4.0), (-108.9, x0, 2.6, 5.8), (38.4, 42.8, -60.1, -39.1)):
             k.flat([(a, c), (b, c), (b, d), (a, d)], 0.0)
-    if k.lod < 2:                                                   # darker bands that divide the pavement into squares
+    if k.lod < 2:
         with k.use("bands"):
-            for x in np.arange(-88.0, -14.0, 8.0):
-                k.flat(Polygon([(x, y0 + 0.5), (x + 0.5, y0 + 0.5), (x + 0.5, 13.0), (x, 13.0)]), 0.012)
-            for y in np.arange(-32.0, 13.0, 8.0):
-                k.flat(Polygon([(x0 + 0.5, y), (x1 - 0.5, y), (x1 - 0.5, y + 0.5), (x0 + 0.5, y + 0.5)]), 0.014)
+            k.flat(floor.difference(shapely.box(x0 + 2.4, y0 + 2.4, x1 - 2.4, y1)), 0.012)
     for w in wells:
         edge = [p for p in w if p[1] < 19.0]
         with k.use("slabs"):
