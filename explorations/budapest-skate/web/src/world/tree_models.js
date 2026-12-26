@@ -2,9 +2,10 @@
 import { DATA } from './city.js';
 import { getFile, FILES } from '../core/net.js';
 import { seasonAt, OLIVE } from '../core/season.js';
-import { smooth, lerp } from '../core/math.js';
+import { smooth, lerp, clamp } from '../core/math.js';
 import { MESH_ATTRIBS as A } from './tree_shaders.js';
 import { STRIDE } from './tree_unpack.js';
+import { HEDGE } from './tree_field.js';
 
 const LOOK_TEXELS = 6, RGTC2 = 0x8DBD;
 const DEAD = [0.14, 0.085, 0.042];                                  // leaves that stay on the twigs in winter
@@ -12,6 +13,12 @@ const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i
 const green = (hex) => linear(hex).map((v, i) => v * OLIVE[i]);
 // How far leaves go towards the colour of buds in April.  With all of it crowns were twice as bright as in summer; on photographs of April and May they are as bright as in June to September.
 const FRESH = 0.45;
+// Shapes whose height is not much worse than that of the best one take part in the lot (difference of the logarithms: 0.3 = a third); a slim shape does not stand for a crown this many times wider.
+const ALIKE = 0.3, SLIM = 2;
+// Width of a crown against that of its shape.  The map of crowns was made from satellite pictures: it is blurred by half a metre and more, and joins small neighbours.  Half of the small trees
+// were wider than high there and became flat balls; on photographs crowns are about as wide as they are high.  So more than the usual width counts only by its root, and up to a fifth;
+// less is taken as it is, because a tree beside a wall has been cut back (ROOM in pipeline/pack_trees.py).
+export const crownWidth = (w) => (w > 1 ? Math.min(1.2, Math.sqrt(w)) : Math.max(0.62, w));
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
 export class TreeModels {
@@ -81,11 +88,11 @@ export class TreeModels {
     this.shapes = gpu.texture({ format: gl.RGBA32F, w: this.sets.length, h: 1, filter: gl.NEAREST }); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.shapes.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.sets.length, 1, gl.RGBA, gl.FLOAT, t);
   }
 
-  // Which set stands for a tree of this species and height, and how wide it may be drawn.
-  choose(code, height, radius) {
+  // Which set stands for a tree of this species, height and crown, and how wide it is drawn.  lot: random whole number of the tree; it decides between shapes that fit about equally well.
+  choose(code, height, radius, lot) {
     const l = this.looks[code]; if (!l) throw new Error('Trees: no look for species ' + code);
-    let best = l.options[0], d = 1e9; for (const o of l.options) { const e = Math.abs(Math.log(height / o.height)); if (e < d) { d = e; best = o; } }
-    const k = height / best.height * best.radius; return { set: best.set, radius: Math.min(k * 1.5, Math.max(k * 0.62, radius)) };
+    const off = (o) => Math.abs(Math.log(height / o.height)), best = Math.min(...l.options.map(off)), fit = l.options.filter((o) => off(o) <= best + ALIKE), slim = fit.filter((o) => radius / height < SLIM * o.radius / o.height), list = slim.length ? slim : fit;
+    const o = list[lot % list.length], k = height / o.height * o.radius; return { set: o.set, radius: k * (code >= HEDGE ? clamp(radius / k, 0.62, 1.5) : crownWidth(radius / k)) };
   }
 
   // Colours and leaves of one species on a day.

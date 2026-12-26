@@ -59,7 +59,7 @@ export class Trees {
   take(r) {
     const { rec, tiles } = r.data.trees, n = rec.length / 4, m = this.models, key = r.data.meta.rx + ',' + r.data.meta.rn;
     for (let i = 0; i < n; i++) {
-      const o = i * 4, c = m.choose(rec[o + 2] & 255, (rec[o + 1] >>> 16 & 255) * HEIGHT, (rec[o + 1] >>> 24) * RADIUS);
+      const o = i * 4, c = m.choose(rec[o + 2] & 255, (rec[o + 1] >>> 16 & 255) * HEIGHT, (rec[o + 1] >>> 24) * RADIUS, rec[o + 2] >>> 24);
       rec[o + 2] = rec[o + 2] & ~0xff00 | c.set << 8; rec[o + 1] = rec[o + 1] & 0xffffff | clamp(Math.round(c.radius / RADIUS), 1, 255) << 24; this.used.add(c.set);
     }
     const rows = Math.ceil(n / ROW), row = this.room(rows), x0 = r.center[0] - REGION / 2, z0 = r.center[1] - REGION / 2;

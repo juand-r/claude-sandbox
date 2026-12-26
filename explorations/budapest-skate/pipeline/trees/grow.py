@@ -100,6 +100,7 @@ def _limb(rnd, start, angle, turn, length, bend, wobble, step):
     return out, a, t
 
 
+LONGEST = 0.85                                                     # a limb goes this share of the way to the outline at most: its leaves reach further
 LOW = 0.10                                                         # boughs hang this far below the crown base, share of the height of the crown
 
 
@@ -125,22 +126,27 @@ def _lumps_even(h, rnd, crown, axis):
 
 
 def _lumps_in_masses(h, rnd, crown, axis, ends, tops):
-    """Clumps joined into big masses, each around the end of a bough or of the trunk, as far from each other as the boughs allow: between them one sees the sky and the wood."""
+    """Clumps joined into big masses, around the ends of the boughs and of the trunk and at places on the rim: far enough from each other that one sees the sky and the wood between them."""
     size = h.mass_size * h.radius
+    y = rnd.uniform(crown.y0 + 0.3 * size, crown.y1 - 0.6 * size, 60)
+    b = rnd.uniform(0, 6.28, 60)
+    u = np.column_stack([np.cos(b), np.sin(b)])
+    rim = axis(y) + u * (crown.limit(u, y) * rnd.uniform(0.55, 0.85, 60))[:, None]
+    places = np.concatenate([ends, np.column_stack([rim[:, 0], y, rim[:, 1]])])
+    liked = np.where(np.arange(len(places)) < len(ends), 1.35, 1.0)                      # where a bough ends there are leaves
     spots = [t - UP * 0.35 * size for t in tops]
-    left = list(range(len(ends)))
-    while left and len(spots) < h.masses:                          # the next one stands where the most room is
-        d = [min(np.linalg.norm((ends[i] - q) * (1, 1.15, 1)) for q in spots) * rnd.uniform(0.8, 1.2) for i in left]
-        spots.append(ends[left.pop(int(np.argmax(d)))])
+    while len(spots) < h.masses:                                   # the next one stands where the most room is
+        d = np.min([np.linalg.norm((places - q) * (1, 1.15, 1), axis=1) for q in spots], axis=0)
+        spots.append(places[int(np.argmax(d * liked * rnd.uniform(0.75, 1.25, len(places))))])
     lumps, each = [], max(2, round(h.lumps / len(spots)))
     for c in spots:
-        s = size * rnd.uniform(0.70, 1.25)
+        s = size * rnd.uniform(0.65, 1.30)
         c = np.array([c[0], min(c[1], crown.y1 - 0.85 * s), c[2]])
         mine = [c]
         for _ in range(200):
             if len(mine) >= each:
                 break
-            q = c + _unit(rnd.normal(size=3)) * s * rnd.uniform(0.45, 0.85) * np.array([1.15, 0.70, 1.15])
+            q = c + _unit(rnd.normal(size=3)) * s * rnd.uniform(0.45, 0.85) * np.array([1.15, 0.75, 1.15])
             if all(np.linalg.norm(q - p) > 0.9 * h.lump_size * h.radius for p in mine) or rnd.random() < 0.05:
                 mine.append(q)
         lumps += mine
@@ -202,7 +208,7 @@ def grow(h, seed):
         ins = crown.inside(pos[k] + d * far, axis)
         reach = far[ins < 1.0].max() if (ins < 1.0).any() else h.radius * 0.5
         share = rnd.uniform(0.85 - 0.30 * h.uneven, 1.12 + 0.13 * h.uneven) * (1 + 0.18 * h.uneven * np.cos(turn - heavy))
-        length = max(reach * h.limb_length * share, step * 3)
+        length = max(reach * min(h.limb_length * share, LONGEST), step * 3)
         pts, a, t = _limb(rnd, pos[k], ang, turn, length * (0.55 if h.forks > 1 else 1), h.limb_bend * 0.6, h.wobble, step)
         end = chain(pts, k)
         if h.forks > 1:

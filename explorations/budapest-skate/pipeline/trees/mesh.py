@@ -192,8 +192,8 @@ def far_cards(cards, w, rnd, most, spread=1.0, hanging=False):
         np.maximum.at(top, inv, cards.base[:, 1])
         low = np.full(m, 1e9)
         np.minimum.at(low, inv, cards.base[:, 1] - cards.size)
-        size = np.clip(top - low, 0.8, None)
-        base = np.column_stack([centre[:, 0], top, centre[:, 2]])
+        size = np.clip(top - low, 0.8, None) * spread              # a card is as wide as it is long, a strand is not
+        base = np.column_stack([centre[:, 0], (top + low + size) / 2, centre[:, 2]])
     else:
         d = centre - base
         along = unit(d + mean(cards.along) * 0.35 * cards.size.mean())
