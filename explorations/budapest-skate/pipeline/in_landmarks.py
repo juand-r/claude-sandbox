@@ -59,6 +59,7 @@ def inside(e, n, foot, top):
 
 
 NARROW = 1.0                                                        # m: strips narrower than this between a model and the outline of the old building stay as they are
+EAVES = 1.5                                                         # m by which a yard reaches under its edge on the map, which is the eaves of the model; the wall stands further back
 SMALL = 0.1                                                         # m2 on the map: smaller faces are details that cover nothing alone
 
 
@@ -77,8 +78,9 @@ def bare(box, ground):
     The ground step leaves a hole under every building; there one would see the sky below one's feet."""
     old, faces, tree = _replaced()
     out = []
-    for g in shapely.intersection(old[shapely.intersects(old, box)], box):
-        cover = [*faces[tree.query(g, predicate="intersects")], *ground[shapely.intersects(ground, g)]]
-        left = shapely.difference(g, shapely.union_all(cover, grid_size=0.01)).buffer(-NARROW / 2, join_style="mitre").buffer(NARROW / 2, join_style="mitre")
-        out += [x for x in shapely.get_parts(left) if x.geom_type == "Polygon" and x.area > NARROW]
+    for g in shapely.get_parts(shapely.intersection(shapely.union_all(old[shapely.intersects(old, box)], grid_size=0.01), box)):       # joined: a yard can lie across the parts of a building
+        laid = shapely.union_all(ground[shapely.intersects(ground, g)], grid_size=0.01)
+        open_ = shapely.difference(g, shapely.union_all([laid, *faces[tree.query(g, predicate="intersects")]], grid_size=0.01))
+        open_ = open_.buffer(-NARROW / 2, join_style="mitre").buffer(NARROW / 2 + EAVES, join_style="mitre")
+        out += [x for x in shapely.get_parts(shapely.difference(shapely.intersection(open_, g), laid)) if x.geom_type == "Polygon" and x.area > NARROW]
     return out

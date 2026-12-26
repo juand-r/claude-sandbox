@@ -24,12 +24,13 @@ def test_opera():
 
 
 def test_yard():
-    """The model of a house of 20 x 20 m leaves its yard of 8 x 8 m open: this and nothing else is bare, and only until the ground step lays something there."""
+    """The model of a house of 20 x 20 m leaves its yard of 8 x 8 m open: this and a strip under its eaves are bare, and only until the ground step lays something there."""
     house, yard = shapely.box(0, 0, 20, 20), shapely.box(6, 6, 14, 14)
     faces = shapely.get_parts(shapely.constrained_delaunay_triangles(house - yard))
     in_landmarks._replaced = lambda: (np.array([house], object), faces, shapely.STRtree(faces))
     found = in_landmarks.bare(shapely.box(-50, -50, 50, 50), np.array([], object))
-    assert len(found) == 1 and found[0].symmetric_difference(yard).area < 0.5, found
+    under = yard.buffer(in_landmarks.EAVES, join_style="mitre")
+    assert len(found) == 1 and found[0].symmetric_difference(under).area < 0.5, found
     assert in_landmarks.bare(shapely.box(-50, -50, 50, 50), np.array([yard], object)) == []
 
 
