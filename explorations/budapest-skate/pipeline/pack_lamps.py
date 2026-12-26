@@ -18,6 +18,7 @@ import bridge_lamps
 import common
 import container
 import packlib as P
+import in_landmarks
 import transit_room
 from pack_far import CORNER
 from surface import deck_height
@@ -44,7 +45,10 @@ def lights(o):
 def main():
     o = transit_room.lamps(P.load("objects.pkl"))                  # the same places as the posts of pack_props.py
     t = P.Terrain()
-    a = lights(o)
+    foot = t.height(o["e"], o["n"])
+    buried = (o["deck"] == 0) & in_landmarks.inside(o["e"], o["n"], foot, foot + o["h"])          # pack_props.py leaves out the posts of the same places
+    print(f"{buried.sum()} lamps left out because they would stand inside a landmark")
+    a = lights(o[~buried])
     more, area, _ = bridge_lamps.lamps()
     on = np.flatnonzero(a[:, 6] > 0)
     gone = np.zeros(len(a), bool)

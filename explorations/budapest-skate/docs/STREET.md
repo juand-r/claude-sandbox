@@ -33,6 +33,9 @@ DATA_DIR=<folder> node tools/shot.mjs out.png --at 873.3,+1.7,-122 --look 262,-6
 | `wires` | pack_wires.py | world/wires.js | overhead wires of trams, trolleybuses and railways, wires with lamps |
 | `names` | pack_names.py | world/names.js | shop signs, street name plates, house numbers |
 
+Nothing of the city stands inside a landmark: `pipeline/in_landmarks.py` asks the faces of the placed models, and `pack_props.py`, `pack_trees.py` and `pack_lamps.py` leave out what one of them would pierce (about 90 props, 56 lights, 41 trees).
+Masts stay, because their wires would hang in the air. Run the three steps again after a landmark has changed its shape or its place.
+
 ## Altitudes
 
 `pipeline/surface.py`: `Surface(rx, rn).height(e, n)` is the altitude of the ground with the lift of pavements, `.on_deck(e, n)` that of a bridge (NaN where there is none). In the
