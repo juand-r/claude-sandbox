@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rng } from '../web/src/core/math.js';
 import { placeTrees, growForest, Ground, REGION, TILE, TILES, HEIGHT, RADIUS, FOREST, PIT, HEDGE, SOIL } from '../web/src/world/tree_field.js';
+import { steady, calmSize } from '../web/src/world/tree_levels.js';
 import { groundCells, leafCells, turnPits, leafReach, CELL, CELLS, GROWS, PAVED, NO_TREE } from '../web/src/world/tree_ground.js';
 import { mips, rgtc2 } from '../web/src/world/tree_unpack.js';
 import { Trunks } from '../web/src/world/tree_trunks.js';
@@ -150,4 +151,17 @@ test('a tree gets a shape of its height, neighbours get different ones, and no c
   for (const w of [1.5, 2.2, 3, 4, 9]) for (let lot = 0; lot < 8; lot++) { const c = m.choose(5, 6, w, lot), o = options[c.set]; assert.ok(c.radius <= 1.2 * 6 / o.height * o.radius + 1e-9); assert.ok(w > 6 / o.height * o.radius || c.radius <= Math.max(w, 0.62 * 6 / o.height * o.radius) + 1e-9, 'a crown that was cut back beside a wall must not grow again'); }
   let last = 0; for (let w = 0.3; w < 3; w += 0.05) { assert.ok(crownWidth(w) >= last); last = crownWidth(w); }
   assert.equal(m.choose(HEDGE, 1.5, 1.4, 3).radius, 1.4);                                                                 // the length of a piece of hedge is not a guess
+});
+
+test('in flight the distances of the levels do not go to and fro', () => {
+  let tight = 1, goal = 0, turns = 0, last = 0, most = 0, size = 1000, going = false, moved = 0;
+  for (let i = 0; i < 1800; i++) {                                 // half a minute over a wood that thickens and thins, with the unrest of trees that enter and leave the view
+    const wood = 1.25 + 0.35 * Math.sin(i / 300) + 0.04 * Math.sin(i * 1.7) + 0.03 * Math.sin(i * 0.61), over = wood * tight ** 2, had = tight;
+    [tight, goal] = steady(tight, goal, over, 1 / 60); if (i > 60) most = Math.max(most, wood * tight ** 2);          // it starts with too many
+    if (tight !== had) { const way = Math.sign(tight - had); if (way === -last) turns++; last = way; }
+    const real = i % 60 < 30 ? 1000 : 960, before = size; [size, going] = calmSize(size, going, real, 1 / 60); moved += Math.abs(size - before);      // the control of the resolution changes its mind twice a second
+  }
+  assert.ok(turns <= 6, `${turns} turns`); assert.ok(most < 1.1, `${most} times the budget`); assert.equal(moved, 0);
+  for (let i = 0; i < 40 && size !== 600; i++) [size, going] = calmSize(size, going, 600, 0.05); assert.equal(size, 600);                             // a zoom is followed within two seconds
+  for (let i = 0; i < 12; i++) [tight, goal] = steady(1, 0, 4, 1 / 60); let n = 1; while (4 * tight ** 2 > 1.4) { [tight, goal] = steady(tight, goal, 4 * tight ** 2, 1 / 60); n++; } assert.ok(n < 5);
 });

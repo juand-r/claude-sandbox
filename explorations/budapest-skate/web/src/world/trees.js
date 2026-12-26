@@ -9,6 +9,7 @@ import { TreeModels } from './tree_models.js';
 import { TreePictures } from './tree_impostors.js';
 import { REGION, TILE, TILES, HEIGHT, RADIUS, HEDGE } from './tree_field.js';
 import { Trunks } from './tree_trunks.js';
+import { steady, calmSize, SLACK, AIM, LEAST } from './tree_levels.js';
 import * as S from './tree_shaders.js';
 
 const BLOCK = 64;                                                  // trees in one instance of the far draw
@@ -17,6 +18,7 @@ const ROW = 1024, ROWS = 128;                                      // trees in a
 const PIXELS = [430, 125];                                         // height of a tree in the picture (pixels) at which the light mesh and the picture take over
 const FADE = 0.84;                                                 // the change begins at this share of the distance
 const BUDGET = 210000;                                             // triangles of all near trees in the main view, tier high
+const JUMP = 60;                                                   // metres between two frames: nobody flies that fast, it is a new place
 const NEAR_MAX = 1500;                                             // trees drawn as meshes at once
 const SHADOW_NEAR = 42;                                            // trees within this distance (less where they stand close together) throw the shadow of their mesh into the sharpest shadow map
 const FLAT_FROM = 420;                                             // metres from which nobody sees that a picture is flat
@@ -32,7 +34,7 @@ export class Trees {
   name = 'trees'; late = 1;
 
   constructor(g) {
-    this.g = g; this.done = false; this.fields = new Map(); this.used = new Set(); this.tight = 1; this.nearFrame = -1;
+    this.g = g; this.done = false; this.fields = new Map(); this.used = new Set(); this.tight = 1; this.goal = 0; this.size = 0; this.sizing = false; this.seenFrom = [0, 0, 0]; this.nearFrame = -1;
     this.only = null;                                              // for comparisons: 0, 1 or 2 draws every tree with this level of detail (tests/tree_levels.mjs)
     this.models = new TreeModels(g); this.pictures = new TreePictures(g, this.models); this.trunks = new Trunks(g);
     this.near = Array.from({ length: NEAR_MAX * 4 }, () => ({}));  // reused every frame
@@ -111,7 +113,7 @@ export class Trees {
   shadowReach() { return SHADOW_NEAR * this.tight * Math.sqrt(this.g.renderer.q.trees); }
 
   gather() {
-    const { g } = this, eye = g.cam.pos, F = this.scale() * Math.sqrt(g.renderer.q.trees); let n = 0;
+    const { g } = this, eye = g.cam.pos, F = (this.size || this.scale()) * Math.sqrt(g.renderer.q.trees); let n = 0;
     this.k0 = F / PIXELS[0]; this.k1 = F / PIXELS[1]; if (this.only !== null) { this.tight = 1; this.k0 = this.only === 0 ? 1e3 : 1e-3; this.k1 = this.only < 2 ? 1e3 : 1e-3; }
     const near = this.shadowReach(), reach = Math.max(near, 32 * this.k1 * this.tight);
     for (const f of this.fields.values()) for (const t of f.tiles) {
@@ -152,12 +154,18 @@ export class Trees {
   // Once per frame, before the first view is drawn.
   prepareFrame() {
     const { g } = this; if (this.nearFrame === g.renderer.index) return; this.nearFrame = g.renderer.index;
-    const budget = BUDGET * g.renderer.q.trees;
-    if (this.only !== null) { this.gather(); return; }
-    for (let i = 0; i < 4; i++) {                                  // the distances shrink until the near trees fit into the budget
-      this.gather(); const view = { kind: 'main', origin: g.cam.pos, planes: g.renderer.planes ?? this.cone(), eye: g.cam.pos }, { tris } = this.lists(view), k = clamp(Math.sqrt(budget / Math.max(tris, 1)), 0.6, 1.02);
-      const next = clamp(this.tight * (tris > budget ? k : Math.min(k, 1.02)), 0.25, 1); if (Math.abs(next - this.tight) < 0.012 || tris <= budget) { this.tight = next; break; } this.tight = next;
+    const budget = BUDGET * g.renderer.q.trees, look = () => { this.gather(); return this.lists({ kind: 'main', origin: g.cam.pos, planes: g.renderer.planes ?? this.cone(), eye: g.cam.pos }).tris; };
+    if (this.only !== null) { this.size = this.scale(); this.gather(); return; }
+    const p = g.cam.pos, was = this.seenFrom, jump = hyp(p[0] - was[0], p[1] - was[1], p[2] - was[2]) > JUMP; this.seenFrom = [...p];
+    if (g.renderer.reset || jump || !this.size) {                          // a new place: nobody sees the change, so the right distances are found at once
+      this.size = this.scale(); this.sizing = false; this.goal = 0;
+      for (let i = 0; i < 6; i++) {
+        const tris = look(), next = clamp(this.tight * clamp(Math.sqrt(budget * AIM / Math.max(tris, 1)), 0.6, 1.5), LEAST, 1), enough = tris <= budget && (tris >= budget * SLACK[0] || this.tight === 1); if (enough) return; this.tight = next;
+      }
+      this.gather(); return;
     }
+    [this.size, this.sizing] = calmSize(this.size, this.sizing, this.scale(), g.dt);
+    const had = this.tight; [this.tight, this.goal] = steady(had, this.goal, look() / budget, g.dt); if (this.tight !== had) this.gather();
   }
   cone() {                                                         // planes of the view, before the renderer has made its own
     const { cam } = this.g, t = Math.tan(cam.fov / 2), s = t * (cam.aspect ?? 1.8), f = cam.forward, plane = (a, b) => { const v = f.map((x, i) => x * a[0] + cam.right[i] * a[1] + cam.up[i] * a[2]), l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l, 0]; };
