@@ -14,6 +14,7 @@ const PIECE = 2.2, PIECES = 18;                                    // metres bet
 const TOP = 1.35;                                                  // metres above the street from which somebody is over the car and not before it
 const PATIENCE = 9;                                                // seconds after which a driver takes a smaller gap
 const BUMPER = 0.35;                                                // metres that always stay between two cars in a row
+const LET_IN = 22;                                                 // seconds after which those with right of way let him in
 const WAIT = 1.1;                                                  // metres kept before a stop line
 
 let ids = 1;
@@ -119,7 +120,7 @@ export class Sim {
   }
 
   // The street ahead stays full: he takes another one, if there is one with room.
-  turnOff(c, p) { const other = this.net.next(p, this.random); if (other === c.next || full(other.to)) return; this.release(c); c.next = other; other.cars++; other.to.cars++; c.wait = 0; }
+  turnOff(c, p) { const other = this.net.next(p, this.random); if (other === c.next || full(other.to)) return; this.release(c); c.next = other; other.cars++; other.to.cars++; }
 
   // Does the chain of those who wait for each other come back to me?  Only the one with the lowest number says yes.
   circle(c) { let o = c; for (let k = 0; k < 14; k++) { const id = o.blocker; o = id > 0 ? this.cars.find((q) => q.id === id) : null; if (!o || o.id < c.id || o.still < 3) return false; if (o === c) return true; } return false; }
@@ -153,6 +154,8 @@ export class Sim {
       if (q === t.to && o.s - o.K.length < Math.min(c.K.length + 1.5, t.to.len - 0.5) && o.v < 2.5) return true;               // no room behind the junction
       const u = q.turn ? q : o.next; if (!u || u.node !== t.node || u.from === p) continue;
       const hit = this.net.conflict(t, u); if (!hit) continue;
+      if (c.wait > LET_IN && o.v < 0.4 && !q.turn) continue;                                                                    // the others have stopped for me
+      if (o.wait > LET_IN && c.wait < LET_IN && !q.turn && !full(o.next.to) && D > 2 && D > c.v * c.v / (2 * CALM)) return true;           // he has waited so long that I let him in
       if (q.turn) { if (o.s - o.K.length > hit[1] + 0.8) continue; if (o.v < 0.3 && c.wait > PATIENCE * 2) continue; return true; }                     // he is in the junction already
       const far = q.len - o.s; if (far > 45 || o.held) continue; if (!this.yields(p, t, q, u)) continue;
       if (q.stops.some(([s, code]) => s - o.s > -0.5 && colorAt(code, this.time) !== 'green')) continue;                                          // he has red

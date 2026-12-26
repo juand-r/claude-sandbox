@@ -12,6 +12,7 @@ export const FLAG = { narrow: 1, round: 2, deck: 4, lightsStart: 8, lightsEnd: 1
 export const TURN = { right: -1, straight: 0, left: 1, back: 2 };
 export const CELL = 256;                                           // metres of a square of the index of blocks
 const KEPT = 5000;                                                 // lanes in memory
+const BESIDE = 0.45;                                               // share of those who take the second lane when they turn: the only way to change lanes, and without it some would drive round one block for ever
 const PLACE = 8;                                                   // metres of a lane that a standing car takes
 export const full = (lane) => lane.cars * PLACE > lane.len;        // drivers turn off before a street with no room
 const SIDE = 0.55, CURVE = 2.4;                                    // radians from which a way on is a turn; sideways acceleration in curves, m/s2
@@ -136,7 +137,8 @@ export class Net {
       if (Math.abs(angle) > 2.6) continue;
       const fits = p.arrows ? !!(p.arrows & bit) : way === TURN.left ? last : way === TURN.right ? first : true;
       const lane = way === TURN.right ? 0 : way === TURN.left ? n - 1 : Math.min(p.k + Math.max(0, last && !first ? n - lanes : 0), n - 1), rank = this.rank(b);
-      out.push({ b, d, lane, fits, way, weight: (0.25 + (rank + 0.6) ** 2) * (way === TURN.straight ? 3.2 : 1) * (rank < p.rank - 2 ? 0.25 : 1) * (this.blind(b, d) ? 0.002 : 1) });
+      const weight = (0.25 + (rank + 0.6) ** 2) * (way === TURN.straight ? 3.2 : 1) * (rank < p.rank - 2 ? 0.25 : 1) * (this.blind(b, d) ? 0.002 : 1);
+      for (const [l, share] of [[lane, 1], ...(way === TURN.right ? [[1, BESIDE]] : way === TURN.left ? [[n - 2, BESIDE]] : [])]) if (l >= 0 && l < n && (l !== lane || share === 1)) out.push({ b, d, lane: l, fits, way, weight: weight * share });
     }
     const good = out.filter((w) => w.fits); let list = good.length ? good : out;
     if (!list.length) { const back = p.against ^ 1; if (this.lanes(p.block, back)) list = [{ b: p.block, d: back, lane: this.lanes(p.block, back) - 1, weight: 1 }]; }                         // the end of a street: he turns round

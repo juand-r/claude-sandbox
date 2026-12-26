@@ -22,6 +22,8 @@ import zlib
 
 import numpy as np
 import shapely
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
 import common
@@ -170,7 +172,42 @@ def one_direction(blocks):
         axis = np.linalg.svd(d, full_matrices=False)[2][0]
         axis = axis * (1 if axis[0] + 0.01 * axis[1] > 0 else -1) * (1 if zlib.crc32(name.encode()) & 1 else -1)
         for b, v in zip(own, d):
+            b["both"] = b["nf"], b["nb"]
             b["nf"], b["nb"] = (b["nf"], 0) if v @ axis > 0 else (0, b["nb"])
+
+
+def open_traps(blocks, ends):
+    """Rings of one-way streets that cars can enter but not leave would fill up until nothing moves.  A street that one_direction() has turned is
+    turned round if that opens the ring; where no such street is at hand, the lanes that lead into the ring are closed."""
+    n = max(max(e) for e in ends) + 1
+    turned = closed = 0
+    for _ in range(12):
+        ways = np.array([(a, b, i, 0) for i, (a, b) in enumerate(ends) if blocks[i]["nf"]] + [(b, a, i, 1) for i, (a, b) in enumerate(ends) if blocks[i]["nb"]])
+        ways = ways[ways[:, 0] != ways[:, 1]]
+        _, of = connected_components(coo_matrix((np.ones(len(ways)), (ways[:, 0], ways[:, 1])), (n, n)), directed=True, connection="strong")
+        away = of[ways[:, 0]] != of[ways[:, 1]]
+        size = np.bincount(of)
+        ring = (size > 1) & (np.bincount(of[ways[away, 0]], minlength=len(size)) == 0) & (size < size.max())
+        both = {(a, b) for a, b in ways[:, :2].tolist()}
+        ends_here = np.bincount(ways[:, 0], minlength=n) == 1                                         # somebody who can only go back where he came from turns round there
+        turn = np.zeros(len(size), bool)
+        for a, b in ways[ends_here[ways[:, 0]], :2].tolist():
+            turn[of[a]] |= (b, a) in both
+        ring &= ~turn
+        into = ways[away & ring[of[ways[:, 1]]]]
+        if not len(into):
+            return turned, closed
+        done = set()
+        for a, b, i, back in sorted(into.tolist(), key=lambda w: "both" not in blocks[w[2]]):
+            r = of[b]
+            if "both" in blocks[i] and r not in done:
+                blocks[i]["nf"], blocks[i]["nb"] = (blocks[i]["both"][0], 0) if back else (0, blocks[i]["both"][1])
+                turned += 1
+                done.add(r)
+            elif r not in done:
+                blocks[i]["nb" if back else "nf"] = 0
+                closed += 1
+    raise ValueError("rings without a way out remain")
 
 
 def oneway_back(t):
@@ -521,6 +558,7 @@ def main():
     ends = [(number_of[a], number_of[b]) for a, b in raw]
     if len(number_of) > 65535 or len(blocks) > 65535:
         raise ValueError("too many blocks for 16 bits")
+    print("rings without a way out: %d streets turned, %d lanes closed" % open_traps(blocks, ends))
     # room at the junctions
     arms = collections.defaultdict(list)
     for i, b in enumerate(blocks):
