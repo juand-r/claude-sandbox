@@ -28,6 +28,12 @@ test('go: won along the gates; a later gate counts for the earlier ones; lost wh
   g = stage([{ kind: 'go', gates: line(5), time: 5 }]); g.run(lazy, failed(), 10); assert.ok(g.said.some((t) => t.startsWith('Too late.')));
 });
 
+test('whoever falls off the way of a step is told so, and the reset key knows the last place on it', () => {
+  const path = [[0, 0, 0], [0, 0, -100]], run = (more) => { const g = stage([{ kind: 'go', gates: line(5), path, ...more }]), p = g.player; g.wait(1, lazy); p.pos = [0, 0, -30]; g.wait(1, lazy); p.pos = [14, -8, -30]; g.wait(3, lazy); return g; };
+  const g = run({}); assert.equal(g.missions.active.hint, ''); g.wait(3, lazy); assert.match(g.missions.active.hint, /Fallen off\? R /); const q = g.missions.wayBack(); assert.ok(Math.hypot(q[0], q[2] + 30) < 1 && q[1] === 0, `${q}`);
+  g.player.pos = [0, 0, -30]; g.wait(1, lazy); assert.equal(g.missions.active.hint, ''); assert.equal(g.missions.wayBack(), null);
+});
+
 test('go with strict: every gate counts', () => {
   const g = stage([{ kind: 'go', strict: true, gates: [[40, 0, -40], [0, 0, -90]] }]); g.wait(15, (s, dt) => s.go([0, 0, -90], dt)); assert.equal(g.missions.active.count, 0);
   g.run(chase, done, 40);

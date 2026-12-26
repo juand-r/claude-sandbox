@@ -81,6 +81,7 @@ A task starts when Pamacs rolls into its mark, a ring of brush strokes on the gr
 within 400 m and announced when he comes within 70 m. A finished task keeps a thin mark; it starts again when somebody stops in it.
 
 - **Leaving** is no failure. More than 260 m away from everything that belongs to the step for 6 seconds, and the task closes. Its mark stays.
+- **Falling off** the way (more than 3.5 m below it for 4 seconds, not in a race): the sign of the task names the reset key, which brings Pamacs back up to the last place on the way.
 - **A failed step** begins again after 1.3 seconds, and only this step. Every try is easier: 25 % more time, a fifth fewer things to do, a
   rival that is 8 % slower, a combo that stays open 0.8 s longer. After three failed tries the clock is gone. The enemy only has to leave after two.
 - **The result** is the time from the start to the end: three buckets of paint up to the par time, two up to 1.3 times that, otherwise one. The best

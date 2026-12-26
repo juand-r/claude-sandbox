@@ -304,6 +304,7 @@ export class Skate {
   home(why) {
     let best = null;
     for (let k = 0; k < SAFE; k++) { const s = this.safe[(this.safeAt - k + SAFE) % SAFE]; if (s.t < 0) break; best = s; if (Math.hypot(s.p[0] - this.p[0], s.p[2] - this.p[2]) > 5 && this.time - s.t > 1) break; }
+    const q = why === 'key' && this.g.missions?.wayBack(); if (q) best = { p: q, a: q[3] };          // up to the way of the task that he has fallen off
     if (!best) throw new Error('No safe place is known: call place() first');
     const T = this.trip; for (let i = 0; i < 3; i++) { T.from[i] = this.p[i]; T.to[i] = best.p[i]; }
     T.a = best.a; T.time = clamp(0.55 + Math.hypot(T.to[0] - T.from[0], T.to[1] - T.from[1], T.to[2] - T.from[2]) / 90, 0.6, 1.6);

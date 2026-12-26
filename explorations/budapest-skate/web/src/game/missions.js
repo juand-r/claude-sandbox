@@ -12,6 +12,7 @@ import { inText } from '../ui/keys.js';
 const MARK = 4.5, MARK_UP = 5;                                     // reach of the mark that starts a task, metres
 const NEAR = 400, CLOSE = 70;                                      // offers are listed within NEAR and announced within CLOSE
 const LEFT = 260, PATIENCE = 6;                                    // so far away from everything, for so many seconds: the task closes
+const BESIDE = 10, LEVEL = 2.5, FALLEN = 3.5, LOST = 4;               // metres beside the way of a step and above or below it: he is on it; so many metres below it for so many seconds: he has fallen off
 const AGAIN = 1.3, HOLD = 0.6;                                     // seconds between a failed step and the next try; Pamacs stands still at first
 const FIRST = 'v1';                                                // where a new game begins
 const KEEP = 25;                                                   // metres between two places that are saved
@@ -24,7 +25,7 @@ export class Missions {
   name = 'missions';
 
   constructor(g) {
-    this.g = g; this.list = []; this.offers = []; this.results = {}; this.active = null; this.step = null; this.flock = []; this.away = 0; this.tick = 0; this.near = new Set(); this.left = null; this.pause = 0; this.next = null; this.kept = null;
+    this.g = g; this.list = []; this.offers = []; this.results = {}; this.active = null; this.step = null; this.flock = []; this.away = 0; this.tick = 0; this.near = new Set(); this.left = null; this.pause = 0; this.next = null; this.kept = null; this.sure = null; this.low = this.glance = 0;
     for (const n of ['trick', 'land', 'enemy']) g.on(n, (e) => this.step?.[n]?.(e));
     g.on('save', () => { this.cancel(); this.restore(); }); g.on('mode', (e) => { if (e.mode === 'play') this.enter(); else this.cancel(); });
   }
@@ -61,13 +62,13 @@ export class Missions {
   // ---- starting and ending ----
   start(id, at = 0) {
     const d = this.byId.get(id); if (!d) throw new Error('No task ' + id);
-    this.cancel(); this.task = d; this.time = 0; this.fails = 0; this.flock.length = 0;
+    this.cancel(); this.task = d; this.time = 0; this.fails = 0; this.flock.length = 0; this.sure = null; this.low = 0;
     this.active = { id, title: d.title, place: d.place, steps: d.steps.length, step: 0, text: '', hint: '', target: null, count: 0, total: 0, left: null, kind: '' };
     this.begin(at); this.g.emit('mission', { id, what: 'start' });
   }
 
   cancel() { if (!this.active) return; const id = this.active.id; this.close(); this.left = id; }
-  close() { this.step?.end(); this.step = this.active = this.task = null; this.pause = 0; this.flock.length = 0; }
+  close() { this.step?.end(); this.step = this.active = this.task = null; this.pause = this.low = 0; this.flock.length = 0; }
 
   begin(i, help = 0) {
     this.step?.end(); this.index = i; this.away = 0;
@@ -90,7 +91,7 @@ export class Missions {
   tell() {
     const a = this.active, s = this.step, d = s.d, device = this.g.input?.device ?? 'keyboard', simple = this.g.skate?.simple ?? true, words = device + simple;
     if (this.words !== words) { this.words = words; a.text = keyed(d.text, device, simple); }
-    a.step = this.index; a.kind = d.kind; a.target = s.target; a.count = s.count; a.total = s.total; a.left = s.left; a.hint = s.hint; a.rival = s.rival ?? null;
+    a.step = this.index; a.kind = d.kind; a.target = s.target; a.count = s.count; a.total = s.total; a.left = s.left; a.hint = this.low > LOST ? keyed('Fallen off? {reset} brings you back up.', device, simple) : s.hint; a.rival = s.rival ?? null;
   }
 
   // ---- every frame ----
@@ -103,7 +104,7 @@ export class Missions {
   watch(dt) {
     this.time += dt;
     if (this.pause > 0) { if ((this.pause -= dt) <= 0) this.again(); return; }
-    const r = this.step.update(dt); this.tell();
+    const r = this.step.update(dt); this.guide(dt); this.tell();
     if (r === 'done') this.advance(); else if (r === 'failed') this.failed(); else this.far(dt);
   }
 
@@ -121,6 +122,17 @@ export class Missions {
     const s = this.step; this.fails++; this.pause = AGAIN; this.active.hint = s.why; this.g.emit('mission', { id: this.active.id, what: 'failed' });
     this.g.ui?.say(`${s.why} ${s.help >= 2 ? 'Again, and take your time.' : 'Again, a little easier.'}`, 3);
   }
+
+  // Whoever falls off the wall of the castle in the middle of a task has a long way round.  So the last place on the way of the step is remembered.
+  guide(dt) {
+    if ((this.glance -= dt) > 0) return; this.glance = 0.25; const p = this.g.player, s = this.step, a = s.area, q = [0, 0, 0]; let off = 1e9, up = 0;
+    for (const l of [s.path, ...(s.lines ?? [])]) if (l) { const [r, at] = l.near(p.pos[0], p.pos[2]); if (r < off) { off = r; up = l.at(at, q)[1] - p.pos[1]; } }
+    if (a && s.inside()) { off = 0; up = a[1] - p.pos[1]; }
+    if (p.state === 'ride' && off < BESIDE && Math.abs(up) < LEVEL) this.sure = [...p.pos, p.heading];
+    this.low = this.sure && s.d.kind !== 'race' && up > FALLEN && p.state !== 'air' ? this.low + 0.25 : 0;          // in a race every way down is allowed
+  }
+  // Where the reset key brings him then: [x, y, z, heading], or null when he is not below the way.
+  wayBack() { return this.low > 0 ? this.sure : null; }
 
   far(dt) {                                                        // gone away?
     const p = this.g.player.pos, s = this.step; let r = s.target ? away(p[0], p[2], s.target) : 0;

@@ -91,7 +91,8 @@ function robot(g) {
   const m = { ways: new Ways(g), slow: 1 }; let step = null, jump = -9, trick = -9, n = 0, way = 0;
   return (input, t) => {
     const st = g.missions.step, p = g.player; if (!st || g.missions.pause > 0) { keys(input); return; } if (st !== step) { step = st; way = 0; }
-    const d = st.d, b = {}; let to = d.kind === 'find' ? d.at : st.target, tricks = false;          // who looks for a place finds it at once here
+    const d = st.d, b = {}; if (g.missions.low > 5 && p.state !== 'air') { keys(input, { reset: true }); return; }          // as the hint says
+    let to = d.kind === 'find' ? d.at : st.target, tricks = false;          // who looks for a place finds it at once here
     if (d.kind === 'collect') to = st.marks.find((k) => k.on)?.pos ?? to;          // in their order along the way, not always the nearest: that one may lie behind a house
     if (d.kind === 'race' && st.path) { const [, s] = st.path.near(p.pos[0], p.pos[2]); if (s + TRAIL < st.path.length) to = st.path.at(s + TRAIL, []); }          // along the strokes on the street
     if (d.kind === 'tricks') { tricks = off(p.pos, st.area) < st.area[3] * 0.85; if (tricks) to = roam(g, st.area); const c = g.score.combo; if (c && (d.want.moves && new Set(c.moves).size >= st.total || d.want.points && c.points >= st.total)) tricks = false; }          // enough: land and roll
