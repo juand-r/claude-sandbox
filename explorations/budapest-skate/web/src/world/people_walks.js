@@ -45,7 +45,7 @@ export class Walks {
     }
     return out;
   }
-  waits(x, z, r) {                                                 // [{ x, y, z, yaw, weight, kind (0 stop, 1 underground) }]
+  waits(x, z, r) {                                                 // [{ x, y, z, yaw, weight, kind (0 stop, 1 underground, 2 lawn) }]
     const out = [];
     for (const g of this.regions.values()) for (let i = 0; i < g.ws.length; i += WS) { const px = (g.ws[i] << 16 >> 16) * 0.02 + g.cx, pz = (g.ws[i + 1] << 16 >> 16) * 0.02 + g.cz; if (Math.hypot(px - x, pz - z) < r) out.push({ x: px, y: g.ws[i + 2] / 100, z: pz, yaw: g.ws[i + 3] / 65536 * 2 * Math.PI, weight: (g.ws[i + 4] & 255) / 255, kind: g.ws[i + 4] >> 8 }); }
     return out;

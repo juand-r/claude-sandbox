@@ -1,5 +1,5 @@
 // Somebody who is drawn, man or bird: place, clothes and the movement that is played.
-const HAT = /beanie|bobble|cap|hat/, THIN = /tee|shirt|rolled|dress/;
+const HAT = /beanie|bobble|cap|hat/, THIN = /tee|tank|shirt|rolled|dress/;
 const TURN = 0.35;                                                 // seconds from one movement to the next
 
 export class Actor {

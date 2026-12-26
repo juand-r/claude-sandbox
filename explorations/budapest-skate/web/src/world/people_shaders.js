@@ -38,7 +38,7 @@ void main() {
   vec4 A = record(who, 0), B = record(who, 1), F = record(who, 6); vec3 p = aPos * uUnit, n = normalize(aNormal), b = p; int level = int(D.w), bones = level == 0 ? 4 : level == 1 ? 2 : 1;
   float head = 0.0, more = 0.0;
   if (D.y > 0.0) {
-    int code = int(F.w), slot = int(aSlot.x); if ((code & 256) != 0 && slot == SLOT_HAIR) { vec3 o = vec3(0.0, D.y + 0.115, 0.0); p = mix(p, o + (p - o) * 0.84, smoothstep(0.0, 0.03, p.y - o.y + 0.015)); }          // hair under a hat
+    int code = int(F.w), slot = int(aSlot.x); if ((code & 256) != 0 && (slot == SLOT_HAIR || slot == SLOT_SKIN && p.y > D.y + 0.13)) { vec3 o = vec3(0.0, D.y + 0.115, 0.0); p = mix(p, o + (p - o) * 0.84, smoothstep(0.0, 0.03, p.y - o.y + 0.015)); }          // hair under a hat
     if ((code & 512) != 0 && int(D.z) == CUT_PACK) p.xz *= vec2(0.93, mix(0.77, 0.86, smoothstep(-0.05, 0.05, p.z)));                      // the straps are made for a jacket
     if (slot == SLOT_BOTTOM) p.xz -= n.xz * 0.009 * smoothstep(0.50, 0.56, p.y / D.y);                     // trousers under what hangs over them
     for (int i = 0; i < bones; i++) { int j = int(aBone[i]); more += aWeight[i] * stout(j); if (j == 4) head += aWeight[i]; if (j == 3) head += 0.4 * aWeight[i]; }
@@ -95,7 +95,7 @@ void main() {
       rough = 0.52; c *= 0.96 + 0.08 * vnoise(p.xy * 60.0); if (q.y > -0.16 && abs(p.x) < 0.12) c = face(q, c, colour(C.y), float(beard), lips, fract(seed * 7.3), px, rough);
       else { float wrist = smoothstep(0.55, 0.62, abs(p.x) / max(tall - 1.0, 0.3)); c = mix(c, c * vec3(1.05, 0.86, 0.82), wrist * 0.5); }
     } else if (slot == SLOT_HAIR) {
-      vec2 h = vec2(side * 26.0 + p.x * 60.0, p.y * 9.0); float strand = vnoise(h * vec2(1.0, 0.5)) * 0.5 + vnoise(h * vec2(3.1, 0.9)) * 0.5; c *= mix(1.0, 0.55 + 0.9 * strand, 0.35 + 0.65 * near); rough = 0.52; n = normalize(n + (strand - 0.5) * 0.35 * near * vec3(cos(side), 0.0, sin(side)));
+      vec2 h = vec2(side * 26.0 + p.x * 60.0, p.y * 9.0); float strand = vnoise(h * vec2(1.0, 0.5)) * 0.5 + vnoise(h * vec2(3.1, 0.9)) * 0.5; c *= mix(1.0, 0.45 + 1.1 * strand, 0.45 + 0.55 * near); rough = 0.64; n = normalize(n + (strand - 0.5) * 0.45 * near * vec3(cos(side), 0.0, sin(side)));
     } else if (slot == SLOT_SOLE) { c = seed < 0.5 ? vec3(0.62, 0.60, 0.57) : vec3(0.030); rough = 0.8; }
     else if (slot == SLOT_METAL) { c = vec3(0.030); rough = 0.35; }
     else if (slot == SLOT_SHOES) { rough = 0.55; c *= 0.9 + 0.2 * vnoise(p.xz * 90.0); }
@@ -104,14 +104,18 @@ void main() {
       if (slot == SLOT_TOP) {
         if (pattern == 1) c = mix(c, second, soft(abs(fract(p.y * 26.0 + abs(p.x) * 2.0) - 0.5) - 0.22, 0.03 + px * 26.0));                                       // stripes
         else if (pattern == 2) { vec2 g = abs(fract(vec2(p.x, p.y) * 15.0 + 0.25) - 0.5); float a = soft(g.x - 0.21, 0.04 + px * 15.0), b = soft(g.y - 0.21, 0.04 + px * 15.0); c = mix(c, second, (a + b) * 0.5); }         // check
-        else if (pattern == 3) { vec2 g = p.xy * 24.0 + vec2(0.5 * floor(p.y * 24.0), 0.0) + 7.0 * step(0.0, p.z), i = floor(g), f = fract(g) - 0.5; float a = atan(f.y, f.x) * 5.0 + hash12(i) * 6.0; c = mix(c, second, soft(length(f) - 0.17 - 0.05 * cos(a), 0.05 + px * 24.0) * step(0.25, hash12(i + 3.0))); }  // small flowers
+        else if (pattern == 3) { vec2 g = p.xy * 31.0 + vec2(0.5 * floor(p.y * 31.0), 0.0) + 7.0 * step(0.0, p.z), i = floor(g), f = fract(g) - 0.5; float a = atan(f.y, f.x) * 5.0 + hash12(i) * 6.0; c = mix(c, second, soft(length(f) - 0.15 - 0.025 * cos(a), 0.06 + px * 24.0) * step(0.25, hash12(i + 3.0))); }  // small flowers
         else if (pattern == 4) c = mix(c, second, soft(0.76 * tall - p.y, 0.002 + px));                                                                            // yoke of another colour
         else if (pattern == 5) { vec2 g = abs(fract(p.xy * vec2(8.0, 7.0)) - 0.5); c = mix(c, second, 0.8 * max(soft(g.x - 0.03, 0.02 + px * 8.0), soft(g.y - 0.03, 0.02 + px * 7.0))); }                                   // window pane check
+        else if (pattern == 6 && p.z < 0.0) {                     // something is printed on the chest: a few bars like a line of letters, or a disc with a ring
+          vec2 g = vec2(p.x, p.y - 0.715 * tall) / tall * 1.7; float k = floor(seed * 40.0), a = seed < 0.62 ? soft(max(abs(g.x) - 0.085, abs(g.y) - 0.022), 0.002 + px) * step(0.28, hash12(vec2(floor(g.x * 62.0), k))) : max(soft(abs(length(g) - 0.066) - 0.007, 0.002 + px), soft(length(g) - 0.034, 0.002 + px));
+          c = mix(c, dot(abs(second - c), vec3(1.0)) < 0.25 ? 1.0 - c : second, a * 0.88);
+        }
       }
       bool front = p.z < 0.0 && slot == SLOT_TOP;
       if (cut == CUT_KNIT) { float a = sin(side * 190.0) * sin(p.y * 520.0 + abs(sin(side * 95.0)) * 3.0); weave = 1.0 + 0.16 * a * near; rough = 0.95; n = normalize(n + 0.12 * near * a * vec3(cos(side), 0.0, sin(side))); }
       else if (cut == CUT_DENIM) { float w = vnoise(p.xy * vec2(900.0, 260.0)); weave = 0.82 + 0.36 * mix(0.5, w, near); c *= mix(0.86, 1.22, smoothstep(0.30, 0.70, vnoise(vec2(side * 0.7, p.y * 5.0)))); c = mix(c, c * 0.72, soft(abs(p.x * sign(p.x) - 0.165) - 0.002, 0.002 + px)); }
-      else if (cut == CUT_PUFFER) { rough = 0.66; float w = p.y * 13.5 + 0.05 * sin(side * 5.0), q = abs(fract(w) - 0.5); c *= (1.0 - 0.35 * smoothstep(0.42, 0.5, q) * saturate(1.3 - px * 60.0)) * (0.94 + 0.12 * vnoise(p.xy * 40.0)); n = normalize(n + vec3(0.0, 0.55 * sin((fract(w) - 0.5) * 2.0 * PI) * saturate(1.4 - px * 40.0), 0.0)); }          // quilted
+      else if (cut == CUT_PUFFER) { rough = 0.66; float w = p.y * 13.5 + 0.05 * sin(side * 5.0), q = abs(fract(w) - 0.5); c *= (1.0 - 0.28 * smoothstep(0.42, 0.5, q) * saturate(1.3 - px * 60.0)) * (0.94 + 0.12 * vnoise(p.xy * 40.0)); n = normalize(n + vec3(0.0, 0.30 * sin((fract(w) - 0.5) * 2.0 * PI) * saturate(1.4 - px * 40.0), 0.0)); }          // quilted
       else weave = 1.0 + 0.10 * near * (vnoise(p.xy * 700.0) - 0.5);
       if (front && (cut == CUT_SHIRT || cut == CUT_COAT)) {        // the edge of the front and its buttons
         float edge = soft(abs(mid - (cut == CUT_COAT ? 0.045 : 0.016)) - 0.0012, 0.001 + px) * (cut == CUT_COAT ? step(0.0, p.x) : 1.0), y = p.y * (cut == CUT_COAT ? 8.0 : 11.0), d = length(vec2(p.x - (cut == CUT_COAT ? 0.030 : 0.0), (fract(y) - 0.5) / (cut == CUT_COAT ? 8.0 : 11.0))); float low = step(0.50 * tall, p.y) * step(p.y, 0.87 * tall);

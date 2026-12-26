@@ -3,12 +3,14 @@
 // Every picture `fill` writes all actors (people_actor.js) in sight into one texture:
 //   row 0: table of the draws, then the lists (four numbers in a texel) that tell each draw which actors it draws, then the actors (people_shaders.js: "A record").
 import { load } from '../core/container.js';
+import { clamp } from '../core/math.js';
 import { DATA } from './city.js';
 import { bake } from './people_moves.js';
 import { Actor } from './people_actor.js';
 import { cutOf } from './people_wear.js';
 import { VS, FS, LEASH_VS, LEASH_FS, WIDTH, RECORD } from './people_shaders.js';
 
+const CLEAR = [0.45, 1.0];                                         // nearer to the camera than this nobody is drawn, up to the second he is thin: a camera behind the skater goes through people
 export const NEAR = [13, 40], SHADOW = [22, 70];                   // metres up to which level 0 and 1 are drawn; up to which there are shadows in the two nearest maps
 const ROWS = 24, MOST = 420, LISTS = 5, LEASHES = 24;              // rows of the texture; actors; rows for the lists
 const UNITS = { people: 0, moves: 1 };
@@ -58,7 +60,7 @@ export class Drawing {
       const o = base + n * RECORD * 4, w = a.was, x = a.x - origin[0], z = a.z - origin[2], ra = row(a.a), rb = a.k > 0 ? row(a.b) : ra, k = a.k * a.k * (3 - 2 * a.k), c = a.colours; if (a.seen) for (const p of a.wear) D[L + sMain[p * 3 + a.level]++] = n; if (a.far < SHADOW[0]) for (const p of a.wear) D[L + sNear[p * 3 + Math.max(a.level, 1)]++] = n; if (a.far < SHADOW[1]) for (const p of a.wear) D[L + sFar[p * 3 + 2]++] = n;
       if (a.fresh || a.drawn !== this.frame - 1) { w[0] = a.x; w[1] = a.y; w[2] = a.z; w[3] = a.yaw; w[4] = ra; w[5] = rb; w[6] = k; w[7] = a.look; a.fresh = false; } a.drawn = this.frame;
       D[o] = x; D[o + 1] = a.y; D[o + 2] = z; D[o + 3] = a.yaw; D[o + 4] = ra; D[o + 5] = rb; D[o + 6] = k; D[o + 7] = a.size; D[o + 8] = w[0] - origin[0]; D[o + 9] = w[1]; D[o + 10] = w[2] - origin[2]; D[o + 11] = w[3]; D[o + 12] = w[4]; D[o + 13] = w[5]; D[o + 14] = w[6]; D[o + 15] = a.look;
-      for (let i = 0; i < 8; i++) D[o + 16 + i] = c[i] ?? 0; D[o + 24] = a.stout; D[o + 25] = a.nod; D[o + 26] = a.sky; D[o + 27] = a.code; D[o + 28] = a.seed; D[o + 29] = a.there; D[o + 30] = a.sheen ?? 0;
+      for (let i = 0; i < 8; i++) D[o + 16 + i] = c[i] ?? 0; D[o + 24] = a.stout; D[o + 25] = a.nod; D[o + 26] = a.sky; D[o + 27] = a.code; D[o + 28] = a.seed; D[o + 29] = Math.abs(a.y + 0.9 - cy) < 1.4 ? a.there * clamp((Math.hypot(a.x - cx, a.z - cz) - CLEAR[0]) / (CLEAR[1] - CLEAR[0]), 0, 1) : a.there; D[o + 30] = a.sheen ?? 0;
       w[0] = a.x; w[1] = a.y; w[2] = a.z; w[3] = a.yaw; w[4] = ra; w[5] = rb; w[6] = k; w[7] = a.look;
     });
     this.frame = (this.frame ?? 0) + 1; this.origin = origin; this.draws = { main: lists[0], shadow: [lists[1], lists[2]] }; this.tris = tris;

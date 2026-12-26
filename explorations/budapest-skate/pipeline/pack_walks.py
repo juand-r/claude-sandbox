@@ -6,7 +6,7 @@ middle lines are the net; each point knows how much room there is to both sides.
   wp  [n, 5]  x, z (units of 2 cm from the centre of the region), y (cm above the sea), room to each side in dm | visible sky << 8, kind of ground (KINDS)
   we  [m, 6]  first point, number of points, people at the busiest hour for each 100 m in halves | course of the day << 8 (COURSES), 1 = crosses a carriageway, 2 = with lights,
               node at its beginning, node at its end
-  ws  [k, 5]  places where people stand and wait: x, z, y, direction they look (65536 = 360 degrees), weight | kind << 8 (0 stop, 1 way into the underground)
+  ws  [k, 5]  places where people stay: x, z, y, direction they look (65536 = 360 degrees), weight | kind << 8 (0 stop, 1 way into the underground, 2 lawn of a park)
   wb  [b, 4]  places for birds: x, z, y, kind (BIRDS)
 Lines meet where their nodes are the same; at the border of a region where the end points lie together.
 
@@ -51,6 +51,13 @@ BUSY = {"Vörösmarty tér": (60, 22), "Deák Ferenc tér": (60, 20), "Váci utc
         "Szentháromság tér": (60, 10), "Tárnok utca": (22, 6), "Clark Ádám tér": (60, 6), "Széchenyi István tér": (60, 6), "Batthyány tér": (60, 7), "Liszt Ferenc tér": (40, 12), "Ráday utca": (20, 6), "Kazinczy utca": (20, 7),
         "Király utca": (20, 4), "Andrássy út": (28, 4), "Erzsébet tér": (70, 8), "Ferenciek tere": (60, 12), "Jászai Mari tér": (60, 7), "Astoria M": (60, 9), "Kossuth Lajos utca": (22, 7), "Rákóczi út": (25, 5)}
 # places that every visitor of the city knows, by the names on the map: metres round them, more people for each 100 m of line
+HUBS = {"Örs vezér tere": 34, "Újbuda-központ": 26, "Göncz Árpád városközpont": 26, "Határ út": 20, "Lehel tér": 20, "Corvin-negyed": 22, "Déli pályaudvar": 18, "Boráros tér": 24, "Kelenföld vasútállomás": 16, "Kőbánya-Kispest": 22, "Újpest-városkapu": 14, "Népliget": 12, "Nagyvárad tér": 16, "Flórián tér": 10}
+SPOTS = [((3790, 6942), 26)]                                       # the same for a place without a named stop on the map: Újpest-központ
+HUB, HUB_REACH = 7, 75.0                                           # the same for the other stations of underground and suburban railway; metres round their stops
+PARKS = {"Városliget": 9, "Margit-sziget": 9, "Szent István park": 10, "BudaPart": 9, "Jubileumi-park": 6, "Városmajor": 6, "Vérmező": 6, "Millenáris park": 9, "Bikás park": 6, "Orczy park": 5, "II. János Pál pápa tér": 6, "Haller park": 5, "Népliget": 2.5, "Óbudai-sziget": 2.5}
+PARK, LAWN = 1.5, 13.0                                             # the same for all other parks; metres between two groups on a lawn
+STEEP, STEEP_STAIRS = 0.55, 1.1                                    # nobody walks up more than this (height by length): there is a wall which the map does not know
+KERB = 0.10                                                        # a point more where the ground is so much higher or lower than the line between two points
 TOWN = 4500.0                                                      # metres round Deak ter: other streets of the same name farther out are not meant
 
 @lru_cache(maxsize=12)
@@ -78,10 +85,39 @@ def things():
     night = np.column_stack([s["e"], s["n"], w])[np.isin(word, list(NIGHT))].astype(float)
     tree = o["tree"]
     tree = tree[tree["h"] > 2]
+    parks, liked = lawns()
     ways = streets()
     ends = [(b["raw"], b["tags"]["highway"]) for b in blocks if len(b["raw"]) > 1]
-    return dict(pull=pull, night=night, trees=np.column_stack([tree["e"], tree["n"], np.clip(tree["r"] * 0.075, 0.12, 0.45)]).astype(float), crossing=o["crossing"], stop=t, metro=m, streets=ends, street_tree=shapely.STRtree([shapely.linestrings(b) for b, _ in ends]),
+    return dict(hubs=hubs(t, m), parks=shapely.STRtree(parks), liked=liked, pull=pull, night=night, trees=np.column_stack([tree["e"], tree["n"], np.clip(tree["r"] * 0.075, 0.12, 0.45)]).astype(float), crossing=o["crossing"], stop=t, metro=m, streets=ends, street_tree=shapely.STRtree([shapely.linestrings(b) for b, _ in ends]),
                 main=main_streets(ways), busy=busy_places(ways), zone=pedestrian(ways), old=shapely.STRtree([g.buffer(ZONE) for g, t in ways if t["highway"] in OLD]))
+
+
+def hubs(stop, door):
+    """Stops at the stations of the underground and of the suburban railway, and their doors: (tree of the places, more people for each 100 m)"""
+    from scipy.spatial import cKDTree
+    near = cKDTree(np.column_stack([door["e"], door["n"]])).query(np.column_stack([stop["e"], stop["n"]]))[0] < 70
+    names = np.char.lower(np.concatenate([stop["name"].astype(str), door["station"].astype(str)]))
+    at = np.concatenate([np.column_stack([stop["e"], stop["n"]]), np.column_stack([door["e"], door["n"]])]).astype(float)
+    more = np.concatenate([np.where(near, float(HUB), 0.0), np.full(len(door), float(HUB))])
+    middle = np.hypot(at[:, 0] - 1100, at[:, 1]) < 9000
+    for name, v in HUBS.items():
+        m = np.char.startswith(names, name.lower()) & middle
+        if not m.any():
+            raise ValueError(f"pack_walks.py: no stop and no station called {name}")
+        more[m] = v
+    at, more = np.concatenate([at[more > 0], [xy for xy, _ in SPOTS]]), np.concatenate([more[more > 0], [v for _, v in SPOTS]])
+    return cKDTree(at), more
+
+
+@lru_cache(maxsize=1)
+def lawns():
+    """Parks of the map and how many people more go there."""
+    with open(P.BUILD / "map_cache" / "osm.pkl", "rb") as f:
+        a = [(p, t.get("name")) for g, t in pickle.load(f)["area"] if t.get("leisure") == "park" for p in shapely.get_parts(g)]
+    missing = set(PARKS) - {name for _, name in a}
+    if missing:
+        raise ValueError(f"pack_walks.py: no park called {missing}")
+    return [p for p, _ in a], np.array([PARKS.get(name, PARK) for _, name in a], float)
 
 
 def streets(kind="way"):
@@ -251,6 +287,7 @@ def trace(free):
     """Middle lines of the free ground -> list of (points [k, 2] as column and row, room in metres for each point)."""
     room = cv2.distanceTransform(free, cv2.DIST_L2, 5) * CELL
     wide = room >= ROOM
+    wide[[0, -1]] = wide[:, [0, -1]] = False                       # the search below goes by the running number of a pixel: at the rim the last of a row would touch the first of the next
     bone = skeletonize(wide)
     count = nd.convolve(bone.astype(np.uint8), np.ones((3, 3), np.uint8), mode="constant") - 1
     node = bone & (count != 2)
@@ -350,6 +387,11 @@ def crowd(e, n, kind, room):
     foot[t["main"][1].query(pts, predicate="dwithin", distance=9)[0]] = True
     town = np.interp(np.hypot(e - 1100, n - 0), (900, 2600, 5000, 9000), (1.35, 1.0, 0.6, 0.4))
     d = (0.7 + 1.5 * a ** 1.15) * town * np.where(big, 1.35, 0.8) * np.where(foot, 1.5, 1.0) + np.where(big, 1.0, 0)
+    far, k = t["hubs"][0].query(q)
+    d += t["hubs"][1][k] * np.exp(-(far / HUB_REACH) ** 2) * np.where(room > 1.2, 1.0, 0.5)
+    i, k = t["parks"].query(pts, predicate="intersects")
+    np.maximum.at(liked := np.zeros(len(e)), i, t["liked"][k])
+    d += liked
     for lines, r, more in t["busy"]:
         d += more * np.exp(-(shapely.distance(lines, pts) / r) ** 2) * np.where(room > 1.2, 1.0, 0.5)
     park = (kind == 2) | (kind == 1) & (a < 0.4) & ~big & ~foot
@@ -388,11 +430,32 @@ def waiting(s, room, rx, rn, surface):
                     break
             face = x["dir"] if np.isfinite(x["dir"]) else 0.0
             rows += [(e[k], n[k], (face + rng.normal(0, 30)) % 360, min(255, 40 * {0: 1, 1: 1.4}[kind] * (1 if kind else 1.5)), kind) for k in chosen]
+    rows += on_lawns(rx, rn)
     if not rows:
         return np.zeros((0, 5), np.uint16)
     r = np.array(rows, float)
     h = surface.height(r[:, 0], r[:, 1])
     return np.column_stack([P.to_i16(P.qx(r[:, 0], rx), "walks").view(np.uint16), P.to_i16(P.qz(r[:, 1], rn), "walks").view(np.uint16), P.to_u16(P.qy(h), "walks"), (r[:, 2] / 360 * 65536).astype(int) & 65535, r[:, 3].astype(int) | r[:, 4].astype(int) << 8]).astype(np.uint16)
+
+
+def on_lawns(rx, rn):
+    """Places on the lawns of the parks where people sit in summer: (e, n, direction, weight, 2)"""
+    parks, liked = lawns()
+    grass = [q for q in ground(rx, rn).get("poly", {}).get("grass", []) if q.area > 150]
+    out, rng, tree = [], np.random.default_rng(abs(rx) * 1000 + abs(rn) + 7), shapely.STRtree(parks)
+    for q in grass:
+        for k in tree.query(q, predicate="intersects"):
+            if liked[k] < 3:
+                continue
+            c = shapely.intersection(q.buffer(-1.5), parks[k])
+            if c.area < 60:
+                continue
+            x0, y0, x1, y1 = c.bounds
+            a = np.stack(np.meshgrid(np.arange(x0, x1, LAWN), np.arange(y0, y1, LAWN)), -1).reshape(-1, 2)
+            a = a + rng.uniform(0, LAWN * 0.7, a.shape)
+            a = a[shapely.contains_xy(c, a[:, 0], a[:, 1])]
+            out += [(e, n, rng.uniform(0, 360), min(255, 25 * liked[k]), 2) for e, n in a]
+    return out
 
 
 def birds(s, room, rx, rn, surface):
@@ -458,6 +521,37 @@ def clip(line, rx, rn):
     return out
 
 
+def follow(q, height):
+    """More points where the ground between two points is higher or lower than the straight line; heights in the last column."""
+    a = q[:-1], q[1:]
+    n = np.maximum(1, np.ceil(np.hypot(*(a[1] - a[0])[:, :2].T) / 1.6)).astype(int)
+    t = np.concatenate([np.arange(k) / k for k in n] + [[0.0]])
+    leg = np.concatenate([np.repeat(np.arange(len(n)), n), [len(n) - 1]])
+    t[-1] = 1.0
+    fine = q[leg] + (q[leg + 1] - q[leg]) * t[:, None]
+    h = height(fine[:, 0], fine[:, 1])
+    keep = np.zeros(len(fine), bool)
+    keep[np.concatenate([[0], np.cumsum(n)])] = True
+    at = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(fine[:, :2], axis=0).T))])
+    while True:
+        k = np.flatnonzero(keep)
+        off = np.abs(h - np.interp(at, at[k], h[k]))
+        if off.max() <= KERB:
+            return np.column_stack([fine[k], h[k]])
+        piece = np.searchsorted(k, np.arange(len(h)), side="right") - 1
+        for p in np.unique(piece[off > KERB]):
+            i = np.flatnonzero(piece == p)
+            keep[i[np.argmax(off[i])]] = True
+
+
+def walkable(q, stairs):
+    """Pieces of a line without the places that are too steep."""
+    slope = np.abs(np.diff(q[:, 3])) / np.maximum(np.hypot(*np.diff(q[:, :2], axis=0).T), 0.05)
+    steep = (slope > np.where(stairs[:-1] | stairs[1:], STEEP_STAIRS, STEEP)) & (np.abs(np.diff(q[:, 3])) > 0.35)
+    cut = np.flatnonzero(steep)
+    return [q[a:b] for a, b in zip(np.concatenate([[0], cut + 1]), np.concatenate([cut + 1, [len(q)]])) if b - a > 1]
+
+
 def coarse(v):
     return P.to_i16(np.clip(np.round(np.asarray(v) / FINE) * FINE, -25600, 25600), "walks").view(np.uint16)
 
@@ -508,18 +602,23 @@ def region(rx, rn):
         k = thin(l[:, :2] / CELL, l[:, 2])
         for q in clip(l[k], rx, rn):
             pieces.append((q, True))
-    pieces = [(q, deck) for q, deck in pieces if np.hypot(*np.diff(q[:, :2], axis=0).T).sum() > 0.3]
+    pixel = lambda e, n: (np.clip(((n - s.n0) / CELL).astype(int), 0, s.size - 1), np.clip(((e - s.e0) / CELL).astype(int), 0, s.size - 1))
+
+    def on_deck(e, n):
+        h = surface.height(e, n)
+        on = surface.on_deck(e, n)
+        return np.where(np.isfinite(on), on, h)
+
+    long = lambda q: np.hypot(*np.diff(q[:, :2], axis=0).T).sum() > 0.3
+    pieces = [(follow(q, on_deck if deck else surface.height), deck) for q, deck in pieces if long(q)]
+    pieces = [(p, deck) for q, deck in pieces for p in ([q] if deck else walkable(q, s.kind[pixel(*q[:, :2].T)] == KINDS["stairs"])) if long(p)]
     if not pieces:
         return np.zeros((0, 5), np.uint16), np.zeros((0, 6), np.uint16), waiting(s, room, rx, rn, surface), birds(s, room, rx, rn, surface)
     count = np.array([len(q) for q, _ in pieces])
     a = np.concatenate([q for q, _ in pieces])
     deck = np.repeat([d for _, d in pieces], count)
-    e, n, r = a.T
-    h = surface.height(e, n)
-    if deck.any():
-        on = surface.on_deck(e[deck], n[deck])
-        h[deck] = np.where(np.isfinite(on), on, h[deck])
-    i, j = np.clip(((e - s.e0) / CELL).astype(int), 0, s.size - 1), np.clip(((n - s.n0) / CELL).astype(int), 0, s.size - 1)
+    e, n, r, h = a.T
+    j, i = pixel(e, n)
     kind = np.where(deck, DECK, np.where(road[j, i] > 0, CROSSING, s.kind[j, i]))
     v = sky[np.clip((((rn + 1) * P.REGION - n) / 4).astype(int), 0, 255), np.clip(((e - rx * P.REGION) / 4).astype(int), 0, 255)]
     first = np.cumsum(count) - count

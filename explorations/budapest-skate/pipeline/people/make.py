@@ -1,12 +1,13 @@
 """Builds everybody who walks, sits or flies in the streets: web/data/people/people.bin.
 
-    python people/make.py [name ...]        from pipeline/; with names only these parts are computed again (cache in BUILD/kit_cache/people)
+    python people/make.py                   from pipeline/.  Parts are kept in BUILD/kit_cache/people and computed again when one of the scripts in this folder has changed
 
 File (container.py), read by web/src/world/people.js:
   v  i16 [n, 10]  x, y, z (0.1 mm) | slot, light | normal x, y | normal z, 0 | four bones | four weights (0..255), two bytes in each number after z
   i  corners of the triangles
 meta: bones; figures {name: {bone: joint}}; parts {"man/top_coat": [[first index, count] for each of the three levels]}; slots
 """
+import hashlib
 import pickle
 import sys
 from pathlib import Path
@@ -220,20 +221,19 @@ def foot_weights(v):
 
 
 def main():
-    again = set(sys.argv[1:])
+    state = hashlib.sha1(b"".join(f.read_bytes() for f in sorted(Path(__file__).resolve().parent.glob("*.py")))).hexdigest()[:12]
     CACHE.mkdir(parents=True, exist_ok=True)
     todo, figures = jobs()
-    if again - set(todo):
-        raise SystemExit(f"no such parts: {sorted(again - set(todo))}")
     V, I, parts, base, at = [], [], {}, 0, 0
     for name, f in todo.items():
         file = CACHE / (name.replace("/", "_") + ".pkl")
-        if name in again or not file.exists():
+        made, levels = pickle.loads(file.read_bytes()) if file.exists() else ("", None)
+        if made != state:
             levels = f()
-            file.write_bytes(pickle.dumps(levels))
+            file.write_bytes(pickle.dumps((state, levels)))
             print(name, [len(t) for _, t in levels], flush=True)
         parts[name] = []
-        for v, t in pickle.loads(file.read_bytes()):
+        for v, t in levels:
             V.append(v)
             I.append(t.reshape(-1) + base)
             parts[name].append([at, t.size])

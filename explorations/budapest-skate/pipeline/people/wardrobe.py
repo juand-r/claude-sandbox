@@ -44,14 +44,19 @@ def locks(p, size, amount):
     return amount * (np.sin(a * size + 3 * np.sin(p[:, 1] * 21 + 1.3)) * 0.6 + np.sin(a * size * 2.3 + 1.7 + 2 * np.sin(p[:, 1] * 33)) * 0.4)
 
 
-def crop(g, thick=0.012, front=0.052, side=-0.012, back=-0.075, wave=0.0025):
-    """Short hair: everything above a line that falls from the forehead over the ears to the nape."""
+def crop(g, thick=0.012, front=0.062, side=-0.012, back=-0.075, wave=0.0025, temple=0.006, part=0.0):
+    """Short hair: everything above a line that falls from the forehead over the ears to the nape.  It grows out of the skin: thin at that line, `thick` farther in.
+    temple: how much higher the line is at the temples than in the middle (negative: lower); part: how much hair that is parted in the middle falls to the sides."""
     skull = lambda p: S.union(p, 0.03, S.ball((0, 0.026, 0.012), (0.073, 0.089, 0.093)), S.ball((0, 0.040, -0.022), (0.060, 0.056, 0.068)), S.ball((0, -0.030, 0.015), (0.062, 0.070, 0.066)))
 
     def f(p):
-        d = skull(p) - thick * np.clip(0.55 + 6 * (p[:, 1] - side), 0.35, 1.25) + locks(p, 9, wave)
-        ear = np.interp(p[:, 2], (-0.085, -0.055, -0.03, 0.03, 0.07), (front, front - 0.012, side, side - 0.012, back))                # the hair line
-        return S.smax(d, ear - p[:, 1], 0.012)
+        x = np.abs(p[:, 0])
+        edge = front + temple * np.exp(-((x - 0.047) / 0.016) ** 2) - part * np.clip(x / 0.07, 0, 1) ** 1.5 + 0.0025 * np.sin(p[:, 0] * 130 + 1)
+        w = np.interp(p[:, 2], (-0.085, -0.055, -0.03, 0.03, 0.07), (1.0, 0.80, 0.0, 0.0, 0.0))
+        ear = w * edge + (1 - w) * np.interp(p[:, 2], (-0.03, 0.03, 0.07), (side, side - 0.012, back))                                 # the hair line
+        grown = np.clip((p[:, 1] - ear) / 0.030, 0, 1)
+        d = skull(p) - (0.0035 + (thick - 0.0035) * grown * (2 - grown)) * np.clip(0.75 + 4 * (p[:, 1] - side), 0.55, 1.2) + locks(p, 9, wave) * grown
+        return S.smax(d, ear - p[:, 1], 0.005)
     return g.head_local(f)
 
 
@@ -61,7 +66,7 @@ def head_man_short(g):
 
 
 def head_man_parted(g):
-    base = crop(g, 0.017, 0.058, -0.016, -0.085, 0.004)
+    base = crop(g, 0.017, 0.066, -0.016, -0.085, 0.004, 0.004)
     top = g.head_local(lambda p: S.union(p, 0.03, S.ball((0.012, 0.090, -0.035), (0.060, 0.030, 0.062)), S.ball((-0.030, 0.082, -0.010), (0.045, 0.030, 0.070))) + locks(p, 7, 0.004))
     h = lambda p: S.smin(base(p), top(p), 0.02)
     return [face(g, h), Piece("hair", h, (240, 40, 10), **hair_box(g))]
@@ -75,13 +80,13 @@ def head_man_bald(g):
 
 
 def head_man_curly(g):
-    base = crop(g, 0.026, 0.050, -0.030, -0.095, 0.0)
+    base = crop(g, 0.026, 0.060, -0.030, -0.095, 0.0)
     h = lambda p: base(p) + 0.006 * (np.sin(p[:, 0] * 95) * np.sin(p[:, 1] * 90 + 1) * np.sin(p[:, 2] * 88 + 2)) * 1.6
     return [face(g, h), Piece("hair", h, (300, 44, 10), **hair_box(g))]
 
 
 def head_woman_long(g):
-    cap = crop(g, 0.016, 0.050, 0.010, -0.10, 0.003)
+    cap = crop(g, 0.016, 0.076, 0.010, -0.10, 0.003, 0.0, 0.050)
     fall = g.head_local(lambda p: S.less(S.union_of(0.035, S.ball((0, -0.02, 0.040), (0.088, 0.105, 0.072)), S.tube([(0, -0.03, 0.050), (0, -0.15, 0.062), (0, -0.255, 0.068)], (0.082, 0.086, 0.062), 0.42), S.ball((0.076, -0.055, 0.012), (0.022, 0.095, 0.040)), S.ball((-0.076, -0.055, 0.012), (0.022, 0.095, 0.040))),
                                          S.ball((0, -0.055, -0.040), (0.070, 0.11, 0.075)), 0.02)(p) + locks(p, 11, 0.004))
     h = lambda p: S.smin(cap(p), fall(p), 0.02)
@@ -89,21 +94,21 @@ def head_woman_long(g):
 
 
 def head_woman_tail(g):
-    cap = crop(g, 0.011, 0.056, -0.020, -0.075, 0.0018)
+    cap = crop(g, 0.011, 0.068, -0.020, -0.075, 0.0018, 0.0, 0.012)
     tail = g.head_local(lambda p: S.tube([(0, 0.045, 0.100), (0, 0.045, 0.135), (0, -0.02, 0.155), (0, -0.12, 0.140), (0.008, -0.20, 0.125)], (0.014, 0.026, 0.030, 0.025, 0.007))(p) + locks(p, 6, 0.002))
     h = lambda p: S.smin(cap(p), tail(p), 0.012)
     return [face(g, h), Piece("hair", h, (280, 48, 14), **hair_box(g, 0.30))]
 
 
 def head_woman_bun(g):
-    cap = crop(g, 0.013, 0.055, -0.018, -0.070, 0.0022)
+    cap = crop(g, 0.013, 0.070, -0.018, -0.070, 0.0022, 0.0, 0.020)
     bun = g.head_local(lambda p: S.ball((0, 0.055, 0.112), (0.038, 0.034, 0.030))(p) + locks(p, 7, 0.003))
     h = lambda p: S.smin(cap(p), bun(p), 0.008)
     return [face(g, h), Piece("hair", h, (260, 44, 12), **hair_box(g))]
 
 
 def head_woman_bob(g):
-    cap = crop(g, 0.020, 0.046, 0.012, -0.10, 0.003)
+    cap = crop(g, 0.020, 0.072, 0.012, -0.10, 0.003, 0.0, 0.052)
     sides = g.head_local(lambda p: S.less(S.union_of(0.03, S.ball((0, -0.012, 0.030), (0.096, 0.100, 0.080)), S.ball((0.070, -0.050, 0.004), (0.026, 0.066, 0.052)), S.ball((-0.070, -0.050, 0.004), (0.026, 0.066, 0.052))), S.ball((0, -0.060, -0.040), (0.068, 0.12, 0.078)), 0.02)(p) + locks(p, 12, 0.003))
     h = lambda p: S.smin(cap(p), S.smax(sides(p), (g.head[0] - 0.105 * g.size) - p[:, 1], 0.012), 0.02)
     return [face(g, h), Piece("hair", h, (290, 48, 12), **hair_box(g))]
@@ -111,7 +116,7 @@ def head_woman_bob(g):
 
 def head_woman_curls(g):
     """Short set hair of an elderly lady."""
-    base = crop(g, 0.028, 0.050, -0.035, -0.085, 0.0)
+    base = crop(g, 0.028, 0.058, -0.035, -0.085, 0.0, 0.0)
     h = lambda p: base(p) + 0.005 * np.sin(p[:, 0] * 120 + 2 * np.sin(p[:, 1] * 60)) * np.sin(p[:, 1] * 110) * 1.2
     return [face(g, h), Piece("hair", h, (280, 44, 10), **hair_box(g))]
 
@@ -219,6 +224,13 @@ def top_tee(g):
     return [Piece("top", t, (560, 100, 24)), Piece("skin", bare_arms(g), (300, 56, 12), step=0.007, hidden=[t], depth=0.006), bare_chest(g, t)]
 
 
+def top_tank(g):
+    """Light top that leaves the arms bare."""
+    body, arm = trunk(g, 0.010, hem_of(g, 0.02), -0.022, -0.75, flare=0.006, waist=0.004), sleeves(g, 0.009, 0.16, 0.002, 0.0)
+    t = lambda p: S.smin(body(p), arm(p), 0.030)
+    return [Piece("top", t, (500, 92, 22)), Piece("skin", bare_arms(g, 0.0), (330, 60, 14), step=0.007, hidden=[t], depth=0.006), bare_chest(g, t)]
+
+
 def top_shirt(g, to=1.96, slot="top"):
     body, arm, c = trunk(g, 0.017, hem_of(g, 0.06), 0.0, flare=0.012, fold=0.0042), sleeves(g, 0.013, to, 0.007, 0.0036), collar(g, 0.004, 0.032)
     end = g.arm_at(to - 0.09)
@@ -323,7 +335,7 @@ def top_puffer_long(g):
 def top_dress(g):
     """Summer dress to the knee, short sleeves, narrow waist."""
     hem = g.knee - 0.02
-    body = trunk(g, 0.009, hem, 0.0, -0.75, fold=0.014, folds="hang", low_rows=long_rows(g, hem, 0.265, 0.235), waist=0.004)
+    body = trunk(g, 0.009, hem, 0.0, -0.75, fold=0.010, folds="hang", low_rows=long_rows(g, hem, 0.222, 0.190), waist=0.004)
     arm = sleeves(g, 0.012, 0.45, 0.014, 0.002)
     t = lambda p: S.smin(body(p), arm(p), 0.03)
     return [Piece("top", t, (640, 112, 26), bones="skirt"), Piece("skin", bare_arms(g, 0.2), (300, 56, 12), step=0.007, hidden=[t], depth=0.006), bare_chest(g, t)]
@@ -386,7 +398,7 @@ def bottom_wide(g):
 
 
 def bottom_shorts(g):
-    k = g.knee + 0.045 * g.tall / 1.78
+    k = g.knee + (0.24 if g.name == "woman" else 0.045) * g.tall / 1.78              # women wear them short, men to the knee
     s = legs_of(g, scaled(g, 0.096, 0.094, 0.088, 0.088, 0.088), k, 0.004)
     skin = Piece("skin", g.bare_legs(grow=0.0), (200, 40, 12), step=0.008, hidden=[s, lambda p: g.hip[1] - 0.12 - p[:, 1]], depth=0.004)
     return bottom(g, s, (280, 52, 14), "sneakers", [skin])
@@ -403,7 +415,7 @@ def bottom_bare(g, shoe="flats"):
 def bottom_skirt(g):
     """Skirt to the calf."""
     hem = g.knee - 0.12
-    rows = long_rows(g, hem, 0.235, 0.205)[::-1] + list(g.torso[1:5])
+    rows = long_rows(g, hem, 0.212, 0.182)[::-1] + list(g.torso[1:5])
     loft = g.torso_shape(0.012, rows)
     s = lambda p: S.smax(S.smax(loft(p) + folded(g, p, 0.012, "hang"), hem - p[:, 1], 0.008), p[:, 1] - g.hip[1] - 0.12, 0.01)
     pieces = bottom_bare(g)
@@ -504,8 +516,8 @@ def phone(g):
 
 # ---- lists ---------------------------------------------------------------------------------------------------------
 HEADS = {"man": ["short", "parted", "bald", "curly"], "woman": ["long", "tail", "bun", "bob", "curls"], "child": ["short", "tail"]}
-TOPS = {"man": ["tee", "rolled", "shirt", "jumper", "hoodie", "blazer", "coat", "puffer"], "woman": ["tee", "shirt", "jumper", "blazer", "coat", "puffer", "puffer_long", "dress"], "child": ["tee", "hoodie", "puffer"]}
-BOTTOMS = {"man": ["straight", "jeans", "shorts"], "woman": ["slim", "boots", "wide", "skirt", "bare"], "child": ["jeans", "shorts"]}
+TOPS = {"man": ["tee", "rolled", "shirt", "jumper", "hoodie", "blazer", "coat", "puffer"], "woman": ["tee", "tank", "shirt", "jumper", "blazer", "coat", "puffer", "puffer_long", "dress"], "child": ["tee", "hoodie", "puffer"]}
+BOTTOMS = {"man": ["straight", "jeans", "shorts"], "woman": ["slim", "boots", "wide", "skirt", "bare", "shorts"], "child": ["jeans", "shorts"]}
 EXTRAS = {"man": ["scarf", "beanie", "cap", "flat_cap", "felt_hat", "glasses", "backpack", "tote", "phone"], "woman": ["scarf", "beanie", "bobble", "glasses", "backpack", "shoulder_bag", "tote", "phone"], "child": ["scarf", "bobble", "cap", "backpack"]}
 
 

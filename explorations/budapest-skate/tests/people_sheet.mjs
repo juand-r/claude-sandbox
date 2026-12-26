@@ -1,6 +1,6 @@
 // Pictures of people on a bare stage; needs no data of the city.
 //   node tests/people_sheet.mjs outdir scene ... [--size 960x540] [--hour 15] [--weather clear] [--tier high] [--frames 6]
-// Scenes: summer winter faces moves sitting reactions far animals birds things hats
+// Scenes: summer winter faces moves sitting lawn reactions far animals birds things hats
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -16,6 +16,7 @@ const SCENES = {
   faces: { cast: row(6, (i) => ({ who: who(i), temp: 24, seed: i * 31 + 3, yaw: 180 + (i % 3 - 1) * 22 }), 0.5), at: [0, 101.55, 1.9], look: [0, -2], fov: 45, day: 190 },
   moves: { cast: [...row(8, (i) => ({ who: 'man', seed: 5, temp: 27, t: i / 8, clip: 'walk', yaw: 90 }), 1.1), ...row(8, (i) => ({ who: 'woman', seed: 9, temp: 27, t: i / 8, clip: 'walk', yaw: 90, z: -2 }), 1.2)], day: 190 },
   sitting: { cast: row(8, (i) => ({ who: who(i), temp: 22, seed: i + 50, clip: ['sit', 'sit_phone', 'sit_cup', 'sit_talk'][i % 4], t: 0.25, yaw: i < 4 ? 180 : 120 })), day: 190 },
+  lawn: { cast: row(8, (i) => ({ who: who(i), temp: 25, seed: i + 90, clip: i % 2 ? 'lawn_back' : 'lawn', t: 0.25, yaw: i < 4 ? 180 : 110 }), 1.0), at: [0, 101.4, 4.2], look: [0, -14], day: 190 },
   reactions: { cast: row(8, (i) => ({ who: who(i), temp: 22, seed: i + 70, clip: ['cheer', 'clap', 'stagger', 'stagger', 'back', 'back', 'back', 'cheer'][i], t: [0.2, 0.1, 0.3, 0.6, 0.2, 0.35, 0.6, 0.5][i], yaw: 160 }), 1.1), day: 190 },
   things: { cast: [{ who: 'woman', clip: 'walk_pram', more: 'pram' }, { who: 'man', clip: 'walk_umbrella', more: 'umbrella', temp: 9 }, { who: 'woman', clip: 'stand_umbrella', more: 'umbrella', temp: 9 }, { who: 'man', clip: 'walk_case', more: 'suitcase' }, { who: 'woman', clip: 'walk_bag', more: 'tote' }, { who: 'man', clip: 'walk_leash' }].map((c, i) => ({ x: (i - 2.5) * 1.25, yaw: 130, t: 0.1, seed: i + 90, temp: 18, ...c })), day: 105 },
   animals: { cast: row(8, (i) => ({ who: i % 3 === 2 ? 'terrier' : 'dog', seed: i + 3, clip: ['walk', 'stand', 'sniff', 'walk'][i % 4], t: 0.2, yaw: 100 + i * 20 }), 0.8), at: [0, 101, 3], look: [0, -12], day: 190 },
