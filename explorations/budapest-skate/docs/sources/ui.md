@@ -2,7 +2,7 @@
 
 ## Fonts
 Two free fonts, cut to the letters the game needs (Western Europe, every Hungarian letter, some letters of the neighbours) by `pipeline/pack_ui.py`.
-Changed fonts must not carry the names of the originals, so they are called *Pamacs Sign* and *Pamacs Hand*. The full text of the licence lies beside
+Changed fonts must not carry the names of the originals, so they are called "Pamacs Sign" and "Pamacs Hand". The full text of the licence lies beside
 each font as `web/data/ui/sign-licence.txt` and `hand-licence.txt`. Downloaded on 23 December 2026 from the repository of Google Fonts.
 
 | Used for | Original | Address | Authors | Licence |

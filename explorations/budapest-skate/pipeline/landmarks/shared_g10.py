@@ -107,7 +107,8 @@ def quoins(k, x, z0, z1, side, w=(0.75, 0.45), h=0.42, d=0.05):
     with k.nocollide():
         for i in range(n):
             a = w[i % 2]
-            g8.block(k, min(x, x + side * a), max(x, x + side * a), z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n - 0.02, d)
+            u, w1 = sorted((x - side * d, x + side * a)); h0, h1 = z0 + (z1 - z0) * i / n, z0 + (z1 - z0) * (i + 1) / n - 0.02
+            k.face([(u, -d, h0), (w1, -d, h0), (w1, -d, h1), (u, -d, h1)])       # no edges: they are d thick; the stones of the two walls meet at the corner
 
 
 def merlons(k, path, z, h=0.9, w=1.0, gap=0.7, t=0.45, closed=False, cap=None):

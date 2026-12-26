@@ -33,13 +33,13 @@ LOW = [(14.1, -19.3), (14.1, 22.6), (11.5, 27.1), (7.5, 30.4), (2.6, 32.2), (-2.
 
 
 def materials(k):
-    k.material("brick", "#a3755a", pattern="brick", size=(0.29, 0.085), color2="#87654c", vary=0.16, line=0.01)
+    k.material("brick", "#a08069", pattern="brick", size=(0.29, 0.085), color2="#8b7360", vary=0.16, line=0.01)
     k.material("trim", "#bfa784", rough=0.9, vary=0.12)
     k.material("panel", "#c2beb4", rough=0.75, pattern="brick", size=(0.29, 0.085), color2="#a9a499", vary=0.05, line=0.008)
     k.material("plinth", "#b59a8c", rough=0.85, pattern="ashlar", size=(1.5, 0.6), color2="#927b70", vary=0.09, line=0.012)
-    k.material("roof", "#8d8a4a", rough=0.5, pattern="tiles", size=(0.95, 0.95), color2="#4f6440", color3="#a08c4c", vary=0.12)
-    k.material("helmet", "#c3b9a2", rough=0.45, pattern="tiles", size=(0.95, 1.25), color2="#4a6652", color3="#9c6a40", vary=0.1)
-    k.material("orange", "#a2643a", rough=0.6, vary=0.14)
+    k.material("roof", "#a2925f", rough=0.5, pattern="diamond", size=(0.95, 0.95), color2="#8c7a48", color3="#4d6350", vary=0.12)
+    k.material("helmet", "#d2cbbb", rough=0.45, pattern="diamond", size=(0.95, 1.25), color2="#8b9886", color3="#9d6743", vary=0.1)
+    k.material("orange", "#a06c48", rough=0.6, vary=0.14)
     k.material("glass", "#23282a", rough=0.12, kind="window", pattern="panes", size=(0.4, 0.4), color2="#42413b", line=0.035, lit=0.25)
     k.material("shade", "#38352f", rough=0.9, pattern="bands", size=(0.16, 0.12), color2="#171610", vary=0.08)
     k.material("metal", "#33383a", rough=0.6, metal=0.3, vary=0.08)

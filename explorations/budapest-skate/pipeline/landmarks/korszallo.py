@@ -2,18 +2,20 @@
 
     python landmarks/korszallo.py            writes web/data/landmarks/korszallo.bin and .json
 
-Frame: -y = the front to the fasor (compass 108.4 degrees), z = 0 is the forecourt before the entrance.
+Frame: -y = the front to the fasor (compass 198.4 degrees; docs/landmarks.json has the side to the neighbour, 108.4), z = 0 is the terrace before the entrance, 137.1 m.
 
-Sources. Outlines: OpenStreetMap w166221494 (tower, centre 8.6, 21.2, radius 14.2 m) and w415556517 (base). Height 64 m and diameter 30 m: Wikipedia. Photographs 01, 03, 04, 05:
-17 white rings (counted in 04 and 05), a narrower drum below them, a wide base of two storeys with bands of boards and the lettering, glazed crown set back under an open frame.
-The levels of the base are measured in 03 against the storeys of the tower. The ground falls from 3 m above the entrance on the right to 6 m below it on the left (terrain data).
-Guessed: the back of the base, the terrace.
+Sources. Outlines: OpenStreetMap w166221494 (tower, radius 14.2 m) and w415556517 (base). Height 64 m and diameter 30 m: Wikipedia. Photographs 01, 03, 04, 05:
+17 white rings (counted in 04 and 05), in each three windows with white frames between dark panels that stand one above the other, a narrower drum with boards below them, 5 m in front of it a base of
+two storeys, 27.5 m wide, with bands of boards, the lettering, an open ground floor behind pillars and a canvas over the door; on the right a wing on a rock wall with ivy.
+The levels of the base are measured in 03 against the storeys of the tower.
+Guessed: the wing on the right behind the rock wall, the back of the base (it stands in the slope).
 """
 import math
 import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 from shapely.geometry import Polygon, box as B
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -22,9 +24,12 @@ from shared_lipotvaros import quads, sweep  # noqa: E402
 from shared_5 import sign  # noqa: E402
 from shared_g13 import rail, write  # noqa: E402
 
-C, R = (8.6, 21.2), 14.2
-BASE = [(-11.0, 36.2), (-10.2, 8.7), (-13.8, 8.7), (-13.8, 11.3), (-21.6, 11.3), (-21.6, 13.3), (-31.3, 13.3), (-31.3, -11.2), (-26.0, -11.2), (-26.0, -29.6), (-14.0, -29.6), (-14.0, -30.9), (-4.0, -30.9),
-        (-4.0, -27.1), (16.8, -27.1), (16.8, -38.3), (28.8, -38.1), (26.7, 10.0), (26.7, 22.9), (29.8, 22.7), (30.0, 16.5), (34.3, 16.3), (34.3, 29.9), (17.6, 32.2), (15.0, 34.1), (10.8, 35.4), (6.5, 35.4), (2.5, 34.2)]
+GROUND, FRONT = 137.1, 198.4
+C, R = (-21.2, 8.6), 14.2
+BASE = [(-36.2, -11.0), (-8.7, -10.2), (-8.7, -13.8), (-11.3, -13.8), (-11.3, -21.6), (-13.3, -21.6), (-13.3, -31.3), (10.8, -31.3), (10.8, -26.0), (29.6, -26.0), (29.6, -14.0), (30.9, -14.0), (30.9, -4.0),
+        (27.1, -4.0), (27.1, 16.8), (38.3, 16.8), (38.1, 28.8), (-10.0, 26.7), (-22.9, 26.7), (-22.7, 29.8), (-16.5, 30.0), (-16.3, 34.3), (-29.9, 34.3), (-32.2, 17.6), (-34.1, 15.0), (-35.4, 10.8), (-35.4, 6.5), (-34.2, 2.5)]
+DECK = B(-13.31, -31.31, 11.21, -22.0)                                # open terrace on the rock wall, at the level of the first floor
+YARD = -0.75                                                          # the forecourt below the terrace
 Z0, STOREY, RINGS = 14.6, 2.74, 17                                    # foot of the lowest ring
 B1, G1, B2, TOP = 3.9, 5.7, 7.9, 10.0                                 # base: lower band, windows, upper band
 
@@ -33,6 +38,7 @@ def materials(k):
     m = k.material
     m("ring", "#b9bfbf", 0.7, pattern="ashlar", size=(1.86, 1.4), color2="#989f9f", vary=0.07, line=0.012)
     m("window", "#39434a", 0.12, pattern="panes", size=(0.93, 1.5), color2="#c3c8c8", line=0.09, vary=0.3, kind="window", lit=0.4)
+    m("frame", "#c6cac8", 0.7, vary=0.05)
     m("panel", "#2b2c2c", 0.8, vary=0.15)
     m("under", "#4a4844", 0.9, pattern="bands", size=(1.0, 0.5), color2="#3a3835", vary=0.15, line=0.02)
     m("boards", "#87806d", 0.9, pattern="planks", size=(0.18, 3.0), color2="#676153", vary=0.2, line=0.012)
@@ -53,15 +59,15 @@ def tower(k):
     n = 48                                                             # the kit halves the number of sides at each coarser level
     with k.at(*C):
         with k.use("boards"):
-            k.lathe([(11.2, TOP - 0.2), (11.2, 12.4)], n)
+            k.lathe([(10.8, TOP - 0.2), (10.8, 12.4)], n)
         with k.use("glass"):
-            k.lathe([(11.2, 12.4), (11.2, 13.4)], n)
+            k.lathe([(10.8, 12.4), (10.8, 13.4)], n)
         with k.use("under"):
-            k.lathe([(11.2, 13.4), (13.7, Z0 - 0.3), (R, Z0 - 0.3)], n, crease=30)
+            k.lathe([(10.8, 13.4), (13.7, Z0 - 0.3), (R, Z0 - 0.3)], n, crease=30)
         if k.lod == 0:                                                 # brackets below the lowest ring
             with k.use("under"):
                 for a in k.ring(22, 0):
-                    k.beam((0, -11.2, 12.9), (0, -13.3, Z0 - 0.62), 0.35, 0.4)
+                    k.beam((0, -10.8, 12.9), (0, -13.3, Z0 - 0.62), 0.35, 0.4)
         for i in range(RINGS):
             z = Z0 + STOREY * i
             with k.use("ring"):
@@ -74,8 +80,15 @@ def tower(k):
                     k.lathe([(R - 0.42, z + 1.0), (R - 0.42, z + STOREY - 0.2)], n)
                 if k.lod == 0:
                     with k.use("panel"):
-                        for a in k.ring(n // 2, R - 0.42, start=180 / n + 3.75 * (i % 2)):
+                        for a in k.ring(n // 2, R - 0.42, start=180 / n):
                             k.face([(-0.42, -0.07, z + 1.02), (0.42, -0.07, z + 1.02), (0.42, -0.07, z + STOREY - 0.24), (-0.42, -0.07, z + STOREY - 0.24)])
+                    with k.use("frame"):                               # white posts between the windows
+                        for a in k.ring(n // 2, R - 0.42, start=180 / n):
+                            for t in (0.5, 1.42, 2.3, 3.22):
+                                q = t / (R - 0.4)
+                                x, y = (R - 0.36) * math.sin(q), (R - 0.42) - (R - 0.36) * math.cos(q)
+                                w = 0.07 if t in (0.5, 3.22) else 0.11
+                                k.face([(x - w * math.cos(q), y - w * math.sin(q), z + 1.02), (x + w * math.cos(q), y + w * math.sin(q), z + 1.02), (x + w * math.cos(q), y + w * math.sin(q), z + STOREY - 0.24), (x - w * math.cos(q), y - w * math.sin(q), z + STOREY - 0.24)])
         if k.lod == 2:                                                 # far away: one dark core behind the rings
             with k.use("window"):
                 k.lathe([(R - 0.35, Z0), (R - 0.35, Z0 + STOREY * RINGS)], n)
@@ -104,75 +117,89 @@ def tower(k):
 
 def base(k):
     P = Polygon(BASE)
-    porch = B(-26.05, -31.0, 16.75, -25.3)
-    low = P.difference(porch)
-    ring = BASE
-    with k.use("stone"):                                               # plinth on the slope
-        k.prism(low, -7.5, 0.0, top=False)
+    porch = Polygon([(-36.25, -11.1), (-8.7, -10.3), (-8.7, -6.2), (-36.25, -7.0)])        # open ground floor behind the pillars
+    upper = P.difference(DECK)
+    low = upper.difference(porch)
+    with k.use("stone"):                                               # plinth in the slope
+        k.prism(low, -4.0, 0.0, top=False)
     with k.use("boards"):
         k.prism(low, 0.0, B1, top=False)
-        k.prism(P, B1, G1, bottom=True, top=False)
+    ring = [p for p in shapely.geometry.polygon.orient(upper).exterior.coords][:-1]
     with k.use("boards"):
+        k.prism(upper, B1, G1, bottom=True, top=False)
         sweep(k, [(0, B2), (0.25, B2), (0.25, TOP), (-0.4, TOP + 0.05)], ring, True)
         sweep(k, [(-0.3, B1), (0.2, B1), (0.2, G1), (-0.4, G1 + 0.05)], ring, True)
-    G = P.buffer(-0.35, join_style="mitre")
+    G = upper.buffer(-0.35, join_style="mitre")
     with k.use("glass"):
         k.prism(G, G1, B2 + 0.1, top=False)
     with k.use("roof"):
-        k.flat(P, TOP)
-        k.flat(P, B2 + 0.02, up=False) if k.lod < 2 else None
-    # entrance storey behind pillars
-    with k.along((-26.0, -25.3), (16.75, -25.3)) as L:
+        k.flat(upper, TOP)
+        k.flat(upper, B2 + 0.02, up=False) if k.lod < 2 else None
+    with k.use("stone"):                                               # rock wall of the wing on the right, with its terrace
+        k.prism(DECK, -4.5, B1, top=False)
+        k.prism(DECK.difference(DECK.buffer(-0.45, join_style="mitre")).difference(B(-12.8, -23.0, 10.7, -21.0)), B1, B1 + 0.75)
+    with k.use("paving"):
+        k.flat(DECK, B1 + 0.02)
+    a, b = np.array(BASE[0]), np.array(BASE[1])
+    with k.along(a, b) as L:                                           # frame of the front: x along it, -y to the street
         with k.use("shop"):
-            k.face([(0.1, -0.05, 0.15), (L, -0.05, 0.15), (L, -0.05, B1), (0.1, -0.05, B1)])
-    front = [(-26.0, -29.6), (-14.0, -29.6), (-14.0, -30.9), (-4.0, -30.9), (-4.0, -27.1), (16.8, -27.1)]
-    if k.lod < 2:
-        with k.use("steel"):
-            for x, y in [(-25.4, -29.0), (-20.0, -29.0), (-14.6, -29.0), (-12.8, -30.3), (-9.0, -30.3), (-5.2, -30.3), (0.5, -26.7), (5.5, -26.7), (10.5, -26.7), (15.8, -26.7)]:
-                k.box(0.3, 0.3, B1, x, y, 0.1, top=False)
-        with k.use("paving"):                                          # terrace with three steps along the front, 28 m of level edge
-            k.prism(B(-26.0, -33.6, 16.8, -25.3), -5.5, 0.15)
-            for i in range(4):
-                k.prism(B(-10.0, -33.6 - 0.38 * (i + 1), 6.0, -33.6), -4.0, 0.15 - 0.16 * (i + 1))
-        with k.use("stone"):
-            k.prism(B(-26.4, -34.0, -10.0, -33.6), -5.5, 0.7); k.prism(B(6.0, -34.0, 16.8, -33.6), -4.0, 0.7); k.prism(B(-26.4, -33.6, -26.0, -25.3), -7.5, 0.7)
-        with k.use("awning"):                                          # canvas over the door
-            for a, b in zip(np.linspace(0, math.pi / 2, 5)[:-1], np.linspace(0, math.pi / 2, 5)[1:]):
-                p, q = (-31.4 - 2.2 * math.cos(a), 2.4 + 1.2 * math.sin(a)), (-31.4 - 2.2 * math.cos(b), 2.4 + 1.2 * math.sin(b))
-                f = [(-3.2, p[0], p[1]), (4.2, p[0], p[1]), (4.2, q[0], q[1]), (-3.2, q[0], q[1])]
-                k.face(f); k.face(f[::-1])
-        with k.at(0, -31.0):                                           # lettering on the upper band
-            with k.use("letter"):
-                sign(k, "HOTEL BUDAPEST", 1.25, 0.14, -9.0, B2 + 0.42, -0.28, 0.66)
+            k.face([(0.1, 3.9, 0.0), (L, 3.9, 0.0), (L, 3.9, B1), (0.1, 3.9, B1)])
+        if k.lod < 2:
+            with k.use("steel"):
+                for i in range(6):
+                    k.box(0.32, 0.32, B1, 0.6 + (L - 1.2) * i / 5, 0.45, 0.0, top=False)
+            with k.use("paving"):                                      # terrace, five steps up to the door
+                k.prism(B(-0.4, -3.6, L, 3.95), YARD - 0.8, 0.0)
+                for i in range(4):
+                    k.prism(B(16.0, -3.6 - 0.38 * (i + 1), 24.6, -3.6), YARD - 0.8, -0.15 * (i + 1))
+            with k.use("stone"):                                       # low walls at the edge of the terrace, 0.45 m high, to sit and to slide on
+                for x0, x1 in ((-0.4, 16.0), (24.6, L)):
+                    k.prism(B(x0, -4.0, x1, -3.6), YARD - 0.8, 0.45)
+                k.prism(B(-0.8, -4.0, -0.4, -0.2), YARD - 0.8, 0.45)
+            with k.use("awning"):                                      # canvas over the door
+                t = np.linspace(0, math.pi / 2, 5)
+                for p, q in zip(t[:-1], t[1:]):
+                    p, q = (-0.2 - 2.6 * math.cos(p), 2.4 + 1.2 * math.sin(p)), (-0.2 - 2.6 * math.cos(q), 2.4 + 1.2 * math.sin(q))
+                    f = [(16.6, *p), (24.0, *p), (24.0, *q), (16.6, *q)]
+                    k.face(f); k.face(f[::-1])
+            with k.use("letter"):                                      # lettering on the upper band
+                sign(k, "HOTEL BUDAPEST", 1.35, 0.14, L / 2, B2 + 0.4, -0.28, 0.72)
     if k.lod == 0:
-        with k.use("steel"):
-            for a, b in zip(front, front[1:]):                         # mullions between the bands
-                with k.along(a, b) as L:
-                    for x in np.arange(0.9, L, 1.8):
-                        k.box(0.1, 0.12, B2 - G1, x, 0.3, G1, top=False)
-        rail(k, [(-10.0, -33.7, 0.15), (-10.0, -35.1, -0.5)], 0.9, 0.035, 2.0, 0, "metal"); rail(k, [(6.0, -33.7, 0.15), (6.0, -35.1, -0.5)], 0.9, 0.035, 2.0, 0, "metal")
-    with k.use("stone"):                                               # higher block on the right stands on rock
-        k.prism(B(16.6, -38.5, 28.9, -36.0), -3.0, 4.6)
-    if k.lod < 2:                                                      # ivy over the rock wall on the right: a lumpy sheet with a ragged lower edge
-        nx, nz = (22, 9) if k.lod == 0 else (8, 3)
-        d = 0.08 + 0.5 * k.rng.random((nx + 1, nz + 1))
-        low = 1.8 * k.rng.random(nx + 1)
-        P = [[(16.55 + 12.4 * i / nx, -38.5 - (d[i, j] if 0 < j else 0.02), low[i] + (6.6 - low[i]) * j / nz) for j in range(nz + 1)] for i in range(nx + 1)]
-        with k.use("ivy"), k.nocollide():
-            quads(k, [[P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]] for i in range(nx) for j in range(nz)])
+        with k.use("steel"):                                           # mullions between the bands, on the sides that one sees
+            for a, b in zip(ring, ring[1:] + ring[:1]):
+                if min(a[1], b[1]) < -3.9 or max(a[0], b[0]) < -34:
+                    with k.along(a, b) as L:
+                        for x in np.arange(0.9, L, 1.8):
+                            k.box(0.1, 0.12, B2 - G1, x, 0.3, G1, top=False)
+        a = np.array(BASE[0]); d = (np.array(BASE[1]) - a) / np.linalg.norm(np.array(BASE[1]) - a); n = np.array([d[1], -d[0]])
+        for t in (16.0, 24.6):
+            p, q = a + d * t + n * 3.7, a + d * t + n * 5.2
+            rail(k, [(*p, 0.0), (*q, -0.6)], 0.9, 0.035, 2.0, 0, "metal")
+        rail(k, [(-13.1, -22.4, B1 + 0.75), (-13.1, -31.1, B1 + 0.75), (11.0, -31.1, B1 + 0.75), (11.0, -26.4, B1 + 0.75)], 0.45, 0.03, 2.2, 0, "metal")
+    if k.lod < 2:                                                      # ivy over the rock wall: lumpy sheets with a ragged lower edge
+        for a, b in (((-13.3, -21.8), (-13.3, -31.3)), ((-13.3, -31.3), (4.0, -31.3))):
+            with k.along(a, b) as L:
+                nx, nz = (round(L / 0.6), 8) if k.lod == 0 else (round(L / 1.8), 3)
+                d = 0.08 + 0.45 * k.rng.random((nx + 1, nz + 1))
+                low = -1.0 + 2.6 * k.rng.random(nx + 1)
+                P = [[(L * i / nx, -(d[i, j] if 0 < j else 0.02), low[i] + (B1 + 0.8 - low[i]) * j / nz) for j in range(nz + 1)] for i in range(nx + 1)]
+                with k.use("ivy"), k.nocollide():
+                    quads(k, [[P[i][j], P[i + 1][j], P[i + 1][j + 1], P[i][j + 1]] for i in range(nx) for j in range(nz)])
     with k.use("roof"):                                                # plant on the roof of the base
-        k.box(8, 5, 1.6, 22.0, -16.0, TOP)
+        k.box(8, 5, 1.6, 12.0, -14.0, TOP)
 
 
 def build(k):
     materials(k)
     base(k)
     tower(k)
-    k.lamp(0.5, -28.6, 3.4, 26); k.lamp(-9, -29.0, 3.4, 22); k.lamp(-20, -27.6, 3.4, 18); k.lamp(10, -26.4, 3.4, 18)
+    for x in (-33, -27, -21, -15):                                     # lamps under the ceiling of the open ground floor
+        k.lamp(x, -9.0, 3.3, 20)
     for a in (200, 245, 290, 335):
         q = math.radians(a)
         k.flood(C[0] + 13.0 * math.cos(q), C[1] + 13.0 * math.sin(q), 10.4, 40)
 
 
 if __name__ == "__main__":
-    write("korszallo", build, info={"name": "Hotel Budapest", "year": 1967, "architect": "Gyorgy Szrogh"})
+    write("korszallo", build, front=FRONT, ground=GROUND, pads=[([(-38.0, -21.0), (-9.0, -20.2), (-9.0, -6.5), (-38.0, -7.5)], YARD)],
+          info={"name": "Hotel Budapest", "year": 1967, "architect": "Gyorgy Szrogh"})
