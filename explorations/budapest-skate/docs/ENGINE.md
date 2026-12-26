@@ -202,7 +202,7 @@ turn into width / distance (`line()`); surface textures fade to their mean betwe
 seven steps that grow with the distance, but one coarse read tells most pixels that nothing stands there. `under()` gives the shadow of ledges that run along the wall.
 
 **Texture units** 0 sky visibility, 1 pieces of the fields, 2 blocks with holes, 3 openings, 4 noise, 5 tags, 8 and 9 surfaces, 10 and 11 relief, 12 building table. Reads for a plain wall: 2 of the piece, 1 to 3 for shadows,
-1 for shelter, 1 noise, 2 surface, 1 sky; 2 more where brick shows. At flat angles the surface is read a little too blurred (`gentle()`), which saves up to three quarters of the samples.
+1 for shelter, 1 noise, 1 surface (2 where a pixel is smaller than 2 cm), 1 sky; 2 more where brick shows. At flat angles the surface is read a little too blurred (`gentle()`), which saves up to three quarters of the samples.
 
 **Cost**, software renderer, processor time of all threads, against the main line without this work (both measured on 23 December 2026 on a machine with a load of about 60 on 4 cores):
 
@@ -214,6 +214,22 @@ seven steps that grow with the distance, but one coarse read tells most pixels t
 | only the pass of the walls, 800x500, four views of a test street | 211, 251, 227, 280 ms | 383, 429, 423, 424 ms |
 
 The wall pass alone is 1.5 to 1.9 times as dear, the whole picture 0.93 to 1.08 times, which is within the noise of the measurement (about 8 %). There are no figures from a graphics card. Memory: 4 MB more textures (noise, tags), 5 to 6 MB more corners in the real city.
+
+**Where the time of the wall pass goes.** Each part was switched off alone (26 December 2026, software renderer, processor time of all threads for the whole pass that fills the G-buffer, 800x500, the real city, the better of two rounds, noise
+about 25 ms). The three views are October 6 Street, Teréz Boulevard and a single front from 15 m.
+
+| Switched off | October 6 Street | Teréz Boulevard | One front |
+|---|---|---|---|
+| nothing | 458 ms | 360 ms | 278 ms |
+| all shading of the walls (one flat colour) | 288 | 205 | 130 |
+| both reads of the surface texture in `skin()` | 340 | 243 | 210 |
+| all pieces (windows, doors, shops) | 345 | 283 | 270 |
+| anisotropic reads of the pieces (`textureLod` instead) | 378 | 320 | 208 |
+| relief shadow | 418 | 370 | 358 |
+
+String courses, cornice, window bars, shutters, rooms behind the glass, noise, graffiti, sky visibility and plinth lie within the noise, one by one. So the surface texture is the dearest single part: 45 to 75 % of all shading of the walls.
+`skin()` therefore reads the slope of the surface only where a pixel is smaller than `GRAINS` = 2 cm. Measured against the state before (second series): October 6 Street 425 -> 393 ms, Teréz Boulevard 360 -> 295 ms, the single front 230 -> 233 ms, because it is near.
+The pictures differ by 0.45, 0.29 and 0.04 of 255 in the mean, and by more than 16 of 255 in 0.47, 0.16 and 0.00 % of the pixels.
 
 **Mean colour of a wall** (linear, green, a piece of 12 x 8 m of six different houses), measured from 20, 45, 120 and 300 m: panel block 0.632, 0.630, 0.632, 0.634; eclectic 0.535, 0.538, 0.546, 0.541; Secession 0.325, 0.328, 0.342, 0.342;
 1930s 0.337, 0.335, 0.338, 0.345; neglected eclectic 0.409, 0.409, 0.411, 0.409; villa (with a strip of roof) 0.279, 0.281, 0.276, 0.262. The largest drift is 6 %.

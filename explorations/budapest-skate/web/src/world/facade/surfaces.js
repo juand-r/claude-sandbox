@@ -67,10 +67,14 @@ struct Spot { vec2 p, q, dx, dy; float px; vec3 right, up; float shelter, hollow
 vec3 trimTint(House h) { return h.trim * mix(vec3(1.0), SOOT, hashU(h.seed + 51u) < 0.5 ? 0.55 * smoothstep(0.25, 0.8, h.dirt) : 0.0); }
 bool isPlaster(int k) { return k == MAT_PLASTER_SMOOTH || k == MAT_PLASTER_ROUGH || k == MAT_PLASTER_WEATHERED || k == MAT_PLASTER_DIRTY; }
 
-// The skin of a wall: layer k of the surfaces in the colour tint, soiled, mended and broken as much as the house is neglected.  1 to 3 reads: noise, colour, slope; 2 more where bare brick shows
+const float GRAINS = 0.02;      // metres per pixel (17 m away with 1080 lines and a field of view of 65 degrees) from which the slope of the surface is no longer read.  What this saves and changes: docs/ENGINE.md, "Cost"
+// The skin of a wall: layer k of the surfaces in the colour tint, soiled, mended and broken as much as the house is neglected.  1 to 3 reads: noise, colour, close by the slope; 2 more where bare brick shows
 void skin(inout Surface s, House h, int k, vec3 tint, Spot w) {
   float d = h.dirt, near = smoothstep(0.11, 0.06, w.px), way = hashU(h.seed * 5u + 1u); vec2 o = vec2(float(h.seed & 255u), float(h.seed >> 8u)) * 0.37, p = w.p;
-  vec4 n = stain(p + o, w.px); Material m = Material(vec3(1.0), 0.0, vec2(0.0), uMatN[k].z); if (near > 0.0) { m = material(k, w.q, w.dx, w.dy); m.slope *= near; m.colour = mix(vec3(1.0), m.colour, near); }
+  vec4 n = stain(p + o, w.px); Material m = Material(vec3(1.0), 0.0, vec2(0.0), uMatN[k].z); if (near > 0.0) {
+    if (w.px < GRAINS) m = material(k, w.q, w.dx, w.dy); else m = materialFlat(k, w.q, w.dx, w.dy);
+    m.slope *= smoothstep(GRAINS, 0.6 * GRAINS, w.px); m.colour = mix(vec3(1.0), m.colour, near);
+  }
   bool plaster = isPlaster(k); vec3 c = tint * m.colour; float detail = clamp(m.height * 25.0, -0.05, 0.05);                    // the surface itself makes edges ragged
   if (k == MAT_PLASTER_WEATHERED) {                                // only the plaster has the colour of the house.  Not every hole of the texture is there, so its repeat cannot be seen
     vec3 own = uMat[k].rgb * m.colour; float whole = smoothstep(${num(old.tint_above[0])}, ${num(old.tint_above[1])}, m.height / uMatN[k].y + 0.5), hole = smoothstep(0.50, 0.66, n.g + 0.3 * (d - 0.5) + 0.1 * w.loose);
@@ -140,11 +144,11 @@ void finish(inout Surface s, House h, int m, uint seed, Spot w) {
 
 // Tags and big letters on the ground floors of some houses, and the squares of paint that cover older ones.
 void graffiti(inout Surface s, House h, vec2 p, float px, float room) {
-  const float CELL = 2.6; float much = hashU(h.seed + 91u); if (p.y > 2.3 || p.y < 0.1 || px > 0.15 || much > 0.22 + 0.35 * h.dirt) return;
+  const float CELL = 2.6; float much = hashU(h.seed + 91u); if (p.y > 2.3 || p.y < 0.1 || px > 0.15 || h.style == STYLE_BAROQUE || much > 0.22 + 0.35 * h.dirt) return;      // the baroque houses stand in the Castle, where walls are kept clean
   float i = floor(p.x / CELL); uint r = pcg(uint(int(i)) * 7919u + h.seed * 31u); float here = hashU(r), many = 0.25 + 2.0 * much; if (here > many) return;
   float t = hashU(r + 1u); bool fat = hashU(r + 2u) < 0.25; float wide = fat ? 1.5 + 0.9 * t : 0.45 + 1.1 * t * t; vec2 size = vec2(wide, wide * 0.5), from = vec2((i + 0.05) * CELL + (CELL * 0.9 - wide) * hashU(r + 3u), fat ? 0.3 + 0.3 * t : 0.7 + 0.9 * hashU(r + 4u));
   vec2 q = (p - from) / size; if (min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return;
-  if (here > many * 0.75) { s.albedo = mix(s.albedo, s.albedo * 0.35 + vec3(0.16 + 0.12 * t), 0.75); return; }                      // painted over in a tone that does not quite fit
+  if (here > many * 0.75) { s.albedo = mix(s.albedo, s.albedo * 0.6 + vec3(0.10 + 0.07 * t), 0.75); return; }                      // painted over in a tone that does not quite fit
   float cell = floor(hashU(r + 5u) * ${num((TAGS.columns * TAGS.rows) / 4)}); cell = fat ? cell * 4.0 + 3.0 : cell * 4.0 + floor(hashU(r + 6u) * 3.0);
   vec2 uv = (vec2(mod(cell, ${num(TAGS.columns)}), floor(cell / ${num(TAGS.columns)})) + vec2(q.x, 1.0 - q.y)) / vec2(${num(TAGS.columns)}, ${num(TAGS.rows)});
   vec2 t2 = textureLod(tTags, uv, log2(max(1.0, px * ${num(TAGS.w)} / wide))).rg; vec3 ink = paintOf(hashU(r + 7u));

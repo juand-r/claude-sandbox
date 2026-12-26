@@ -56,10 +56,14 @@ layout(std140) uniform Materials { vec4 uMat[${MOST}], uMatN[${MOST}]; };   // m
 uniform mediump sampler2DArray tMatA, tMatB;
 ${this.layers.map((l, i) => `#define MAT_${l.name.toUpperCase()} ${i}`).join('\n')}
 struct Material { vec3 colour; float height; vec2 slope; float rough; };   // colour relative to the mean of the layer, height in metres above the mean, slope of the normal to the right and upwards
-Material material(int k, vec2 p, vec2 dx, vec2 dy) {
+Material materialFlat(int k, vec2 p, vec2 dx, vec2 dy) {                  // without the slope: one read instead of two, for places so far away that the light on single grains is not seen
   vec4 m = uMat[k], n = uMatN[k]; if (m.w < 0.0) return Material(vec3(1.0), 0.0, vec2(0.0), n.z);
-  vec2 s = vec2(1.0, -1.0) / m.w; vec3 q = vec3(p * s, float(k)); vec4 a = textureGrad(tMatA, q, dx * s, dy * s); vec2 b = textureGrad(tMatB, q, dx * s, dy * s).rg;
-  return Material(a.rgb / m.rgb, (a.a - 0.5) * n.y, (b * 2.0 - 1.0) * n.x, n.z);
+  vec2 s = vec2(1.0, -1.0) / m.w; vec4 a = textureGrad(tMatA, vec3(p * s, float(k)), dx * s, dy * s);
+  return Material(a.rgb / m.rgb, (a.a - 0.5) * n.y, vec2(0.0), n.z);
+}
+Material material(int k, vec2 p, vec2 dx, vec2 dy) {
+  Material r = materialFlat(k, p, dx, dy); float size = uMat[k].w; if (size < 0.0) return r;
+  vec2 s = vec2(1.0, -1.0) / size; r.slope = (textureGrad(tMatB, vec3(p * s, float(k)), dx * s, dy * s).rg * 2.0 - 1.0) * uMatN[k].x; return r;
 }
 // The same without a visible repeat, for surfaces without a pattern (asphalt, grass, gravel): two places of the layer, mixed by a slow noise.
 Material materialFree(int k, vec2 p, vec2 dx, vec2 dy) {
