@@ -126,6 +126,12 @@ def lanes(b, f, room):
         turns[0] = [turns[0][i] for i in keep]
     fwd = [fwd[i] for i in keep] if fwd else []
     lo, hi = room
+    middle = np.mean([c for c, _ in fwd + back]) if fwd or back else 0.0
+    for left, right in [(l, r) for what, l, r in strips if what == "cycle"]:                          # cars stay out of cycle lanes where that leaves room for one
+        if (left + right) / 2 < middle and hi - left > CAR + 0.4:
+            lo = max(lo, left)
+        elif (left + right) / 2 > middle and right - lo > CAR + 0.4:
+            hi = min(hi, right)
     narrow = False
     if len(fwd) == 1 and len(back) == 1 and RANK[highway_class(t)] < MAIN or len(fwd) + len(back) == 2 and hi - lo < 4.6 and fwd and back:
         w = hi - lo

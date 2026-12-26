@@ -110,7 +110,7 @@ export class Props {
     for (let f = 0; f < found.length; f += 3) {
       const r = found[f], i = found[f + 1], o = base + fill[found[f + 2]]++ * 8, W = r.W, tint = this.tints[W[i + 6] & 255];
       D[o] = r.S[i] * 0.02 + r.cx - origin[0]; D[o + 1] = W[i + 2] * 0.01; D[o + 2] = r.S[i + 1] * 0.02 + r.cz - origin[2]; D[o + 3] = W[i + 4] * (Math.PI / 32768);
-      D[o + 4] = (W[i + 5] & 255 ^ 128) + 256 * (W[i + 5] >> 8 ^ 128); D[o + 5] = (W[i + 7] & 255) / 128; D[o + 6] = tint; D[o + 7] = (W[i + 6] >> 8) + 256 * (W[i + 7] >> 8) + (kinds[W[i + 3] & 255].signal ? 65536 * this.g.traffic.signalCode(D[o] + origin[0], D[o + 2] + origin[2], kinds[W[i + 3] & 255].name) : 0);
+      D[o + 4] = (W[i + 5] & 255 ^ 128) + 256 * (W[i + 5] >> 8 ^ 128); D[o + 5] = (W[i + 7] & 255) / 128; D[o + 6] = tint; D[o + 7] = (W[i + 6] >> 8) + 256 * (W[i + 7] >> 8) + (kinds[W[i + 3] & 255].signal ? 65536 * (this.g.traffic?.signalCode(D[o] + origin[0], D[o + 2] + origin[2], kinds[W[i + 3] & 255].name) ?? 0) : 0);
     }
     // table of draws: first copy, row of the palette, unit; then the lists for the views
     this.table = []; const put = (kind, bucket, level) => { const k = kinds[kind], l = k.levels[level], b = kind * 3 + bucket; if (!counts[b] || !l[1]) return -1; const n = this.table.length; D.set([start[b], k.row, k.unit, 0], n * 4); this.table.push([l[1], l[0] * 4, counts[b]]); return n; };

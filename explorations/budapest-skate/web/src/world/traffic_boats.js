@@ -23,9 +23,10 @@ const BODIES = { boat_barge: ['boat_barge_a', 'boat_barge_b'] };   // pushed bar
 const GAP = 0.6;                                                   // metres between them
 const ROWS = 26, WAKE_FLOATS = 7;                                  // of the strip; x, y, z, metres from the bow, metres to the left, width of the hull, speed
 
+// The strip lies above the water, more so from afar: the mesh of the river has long triangles and is some centimetres higher or lower than the boat.
 const WAKE_VS = `${COMMON}
 in vec3 aPos; in vec4 aWay; uniform vec3 uOrigin; out vec3 vRel; out vec4 vWay;
-void main() { vec3 p = aPos + uOrigin; p.y += 0.03 + 0.0012 * length(p); p *= 1.0 - (0.03 + 0.0006 * length(p)) / max(length(p), 1.0); vRel = p; vWay = aWay; gl_Position = vVP * vec4(p, 1.0); }`;
+void main() { vec3 p = aPos + uOrigin; p.y += 0.06 + 0.003 * length(p); p *= 1.0 - (0.03 + 0.0006 * length(p)) / max(length(p), 1.0); vRel = p; vWay = aWay; gl_Position = vVP * vec4(p, 1.0); }`;
 const WAKE_FS = `${COMMON}${GBUFFER_OUT}${WATER}
 in vec3 vRel; in vec4 vWay; uniform float uLength;
 void main() {
