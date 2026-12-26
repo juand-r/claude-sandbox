@@ -11,13 +11,13 @@ const f = (x) => x.toFixed(4), forms = Object.entries(FORM).map(([k, v]) => `#de
 
 const SIGN = `${forms}
 uniform vec3 uOrigin; uniform highp sampler2D tSigns;
-struct Sign { vec3 pos, N, R; vec2 half_; float out_, depth; vec3 ground, ink, edge; int form; float seed; int lit; int edging; float squeeze, sky, hang, on; };
+struct Sign { vec3 pos, N, R; vec2 half_; float out_, depth; vec3 ground, ink, edge; int form; float seed; int lit; int edging; float squeeze, sky, hang, on, wide; };
 vec3 unpackRgb(float c) { return toLinear(vec3(floor(c / 65536.0), floor(mod(c, 65536.0) / 256.0), mod(c, 256.0)) / 255.0); }
 Sign signAt(int i) {
   ivec2 at = ivec2(i * ${SIGN_TEXELS} % ${SIGN_ROW}, i * ${SIGN_TEXELS} / ${SIGN_ROW}); vec4 a = texelFetch(tSigns, at, 0), b = texelFetch(tSigns, at + ivec2(1, 0), 0), c = texelFetch(tSigns, at + ivec2(2, 0), 0), d = texelFetch(tSigns, at + ivec2(3, 0), 0);
   Sign s; s.pos = a.xyz + uOrigin; s.N = vec3(sin(a.w), 0.0, -cos(a.w)); s.R = vec3(s.N.z, 0.0, -s.N.x); s.half_ = b.xy; s.out_ = b.z; s.depth = b.w;
   s.ground = unpackRgb(c.x); s.ink = unpackRgb(c.y); s.edge = unpackRgb(c.z); s.form = int(c.w) / 256; s.seed = mod(c.w, 256.0) / 255.0;
-  int k = int(d.x); s.lit = k & 7; s.edging = k >> 3 & 3; s.hang = float(k >> 5 & 1); s.squeeze = d.y; s.sky = d.z;
+  int k = int(d.x); s.lit = k & 7; s.edging = k >> 3 & 3; s.hang = float(k >> 5 & 1); s.squeeze = d.y; s.sky = d.z; s.wide = d.w;
   float r = fract(s.seed * 7.31 + s.half_.x), h = uNight.w, until = s.form == F_CROSS || r > 0.88 ? 30.0 : 21.7 + 2.6 * r;                    // most go out between 21:40 and midnight; pharmacies and some others burn all night
   s.on = uNight.x * (h > 12.0 ? step(h, until) : until > 24.0 ? 1.0 : step(5.4 + 2.0 * r, h) + step(h, until - 24.0));
   return s;
@@ -178,9 +178,9 @@ out vec2 vP; flat out vec2 vHalf; flat out vec3 vC;
 void main() {
   Sign s = signAt(gl_InstanceID); int c = gl_VertexID % 6; vec2 q = c == 0 || c == 3 ? vec2(-1, -1) : c == 1 ? vec2(1, -1) : c == 2 || c == 4 ? vec2(1, 1) : vec2(-1, 1);
   if (s.on <= 0.0 || s.lit == ${LIT.none} || s.lit == ${LIT.lamp} || s.form == F_BLADE || s.form == F_CROSS || length(s.pos) > 160.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  vP = q * (s.half_ + ${f(GLOW)}); vHalf = s.half_; vec3 rel = s.pos + s.R * vP.x + vec3(0, vP.y, 0) + s.N * 0.02; gl_Position = vVP * vec4(rel * (1.0 - 3e-4), 1.0);
-  vC = (s.lit == ${LIT.halo} ? vec3(1.0, 0.86, 0.66) * 0.30 : s.lit == ${LIT.letters} ? s.ink * 0.16 : s.ground * 0.16) * uNight.z * s.on;
+  vHalf = s.form == F_LETTERS ? vec2(s.wide, s.half_.y * 0.25) : s.half_; vP = q * (vHalf + ${f(GLOW)}); vec3 rel = s.pos + s.R * vP.x + vec3(0, vP.y, 0) + s.N * 0.02; gl_Position = vVP * vec4(rel * (1.0 - 3e-4), 1.0);
+  vC = (s.lit == ${LIT.halo} ? vec3(1.0, 0.86, 0.66) * 0.24 : s.lit == ${LIT.letters} ? s.ink * 0.12 : s.ground * 0.16) * uNight.z * s.on;
 }`;
 export const GLOW_FS = `${COMMON}
 in vec2 vP; flat in vec2 vHalf; flat in vec3 vC; out vec4 o;
-void main() { float d = length(max(abs(vP) - vHalf * vec2(1.0, 0.7), 0.0)) / ${f(GLOW)}; float k = saturate(1.0 - d); o = vec4(vC * k * k, 0.0); }`;
+void main() { float d = length(max(abs(vP) - vHalf * vec2(1.0, 0.7), 0.0)) / ${f(GLOW)}; float k = saturate(1.0 - d); o = vec4(vC * k * k * (0.35 + 0.65 * k), 0.0); }`;

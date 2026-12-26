@@ -9,7 +9,7 @@ import { load } from '../core/container.js';
 import { getFile } from '../core/net.js';
 import { DATA } from './city.js';
 import { DEPTH_FS } from './shaders.js';
-import { COLUMNS, FORM, HANGING, Letters, lettering } from './names_text.js';
+import { COLUMNS, DARK, FORM, HANGING, Letters, lettering } from './names_text.js';
 import { BODY_FS, BODY_VS, EDGE, FADE, GLOW_FS, GLOW_VS, LETTER_FS, LETTER_SHADOW_FS, LETTER_VS, LIT, SIGN_ROW, SIGN_TEXELS } from './names_shaders.js';
 
 const CELL = 64, HALF = 512;                                         // metres
@@ -17,10 +17,12 @@ const MOVE = 6;                                                      // the list
 const CLASS = [{ form: [FORM.panel, FORM.lightbox, FORM.letters, FORM.wood, FORM.awning, FORM.valance, FORM.blade, FORM.cross], reach: 230 }, { form: [FORM.street, FORM.stop], reach: 110 }, { form: [FORM.number, FORM.plate], reach: 55 }];
 const NEARER = { low: 0.6, medium: 0.8, high: 1, ultra: 1.25 };       // the reach by quality
 const MAX_SIGNS = 4096, MAX_LETTERS = 32768;
+const MANY = 24;                                                    // signs arranged in one go
 const MS = 1.2;                                                      // milliseconds in one frame for arranging letters
 const FLOATS = SIGN_TEXELS * 4, UNITS = { signs: 0, glyphs: 1, cut: 2 };
+const DIM = 80;                                                      // letters darker than this (of 255) do not shine themselves, light falls on the wall behind them
 const NIGHT_LIT = { panel: 0.5, wood: 0.65 };                        // share of the painted boards with small lamps above them
-const rgb = (s) => parseInt(s.slice(1), 16);
+const rgb = (s) => parseInt(s.slice(1), 16), light = (c) => (c >> 16) * 0.3 + (c >> 8 & 255) * 0.6 + (c & 255) * 0.1;
 
 export class Names {
   name = 'names'; done = false;
@@ -37,7 +39,7 @@ export class Names {
     for (let i = 0; i < n; i++) { cut.set(r.subarray(i * 7, i * 7 + 4), i * 4); cut[(n + i) * 4] = r[i * 7 + 4] / 1000; cut[(n + i) * 4 + 1] = r[i * 7 + 5] / 1000; }
     this.cut = gpu.texture({ format: gl.RGBA32F, w: n, h: 2, filter: gl.NEAREST, bytes: 16 }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, 2, gl.RGBA, gl.FLOAT, cut);
     this.table = gpu.texture({ format: gl.RGBA32F, w: SIGN_ROW, h: MAX_SIGNS * SIGN_TEXELS / SIGN_ROW, filter: gl.NEAREST, bytes: 16 });
-    this.S = new Float32Array(MAX_SIGNS * FLOATS); this.G = new Float32Array(MAX_LETTERS * 4);
+    this.room();
     this.buffer = gpu.buffer(this.G.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); const quad = gpu.buffer(new Uint16Array([0, 1, 2, 0, 2, 3]), gl.ELEMENT_ARRAY_BUFFER);
     this.vao = gpu.vao([{ loc: 0, size: 4, type: gl.FLOAT, stride: 16, buffer: this.buffer, divisor: 1 }], quad);
     const attribs = { aGlyph: 0 }, samplers = { tSigns: UNITS.signs, tGlyphs: UNITS.glyphs, tCut: UNITS.cut }, depth = { DEPTH_ONLY: 1 };
@@ -46,6 +48,8 @@ export class Names {
       bodyDepth: gpu.program('nameBoardsDepth', BODY_VS, DEPTH_FS, { samplers, defines: depth }), letterDepth: gpu.program('nameLettersDepth', LETTER_VS(em), LETTER_SHADOW_FS, { samplers, attribs, defines: depth }),
     };
   }
+
+  room() { this.S = new Float32Array(MAX_SIGNS * FLOATS); this.G = new Float32Array(MAX_LETTERS * 4); }
 
   // The picture of the letters: red the distance to the edge, green how much of a texel is ink.  The smaller pictures of green give the right grey far away.
   sheet(gpu, picture, w, h) {
@@ -64,8 +68,8 @@ export class Names {
     const r = new Uint16Array(nm.buffer, nm.byteOffset, nm.length), cells = new Map(), n = nm.length / COLUMNS, kind = new Uint8Array(16); CLASS.forEach((c, i) => { for (const f of c.form) kind[f] = i; });
     for (let i = 0; i < n; i++) {
       const o = i * COLUMNS, x = Math.floor((nm[o] * 0.02 + HALF) / CELL), z = Math.floor((nm[o + 1] * 0.02 + HALF) / CELL), k = (z + 8) * 64 + x + 8;
-      let c = cells.get(k); if (!c) cells.set(k, c = { x: region.cx - HALF + (x + 0.5) * CELL, z: region.cz - HALF + (z + 0.5) * CELL, lists: CLASS.map(() => []), made: CLASS.map(() => null) });
-      c.lists[kind[nm[o + 7] & 15]].push(i);
+      let c = cells.get(k); if (!c) cells.set(k, c = { x: region.cx - HALF + (x + 0.5) * CELL, z: region.cz - HALF + (z + 0.5) * CELL, parts: [] });
+      const k2 = kind[nm[o + 7] & 15]; let p = c.parts.findLast((q) => q.k === k2); if (!p || p.list.length >= MANY) c.parts.push(p = { k: k2, list: [], made: null }); p.list.push(i);
     }
     this.regions.set(key, { nm, r, cells, cx: region.cx, cz: region.cz }); this.dirty = true;
   }
@@ -77,16 +81,16 @@ export class Names {
     const S = new Float32Array(list.length * 2 * FLOATS), G = [], back = [], { nm, r } = R; let n = 0;
     for (const i of list) {
       const o = i * COLUMNS, form = r[o + 7] & 15, seed = r[o + 11] >> 8, hang = r[o + 7] >> 8 & HANGING, letters = [], sq = lettering(this.text, this.words, r, o, (k, x, y, size) => letters.push(x, y, size, k)), two = form === FORM.blade || form === FORM.cross;
-      const [ground, ink, edge] = this.colours[r[o + 11] & 255], dir = r[o + 3] / 65536 * 2 * Math.PI, chance = (seed * 37 & 255) / 255;
-      let lit = LIT.none, edging = EDGE.none;
-      if (form === FORM.lightbox || form === FORM.blade) lit = LIT.face; else if (form === FORM.cross) lit = LIT.letters; else if (form === FORM.letters) lit = chance < 0.4 ? LIT.halo : chance < 0.85 ? LIT.letters : LIT.none;
+      const pair = this.colours[r[o + 11] & 255], [ground, , edge] = pair, ink = r[o + 7] >> 8 & DARK && light(pair[0]) < light(pair[1]) ? pair[0] : pair[1], dir = r[o + 3] / 65536 * 2 * Math.PI, chance = (seed * 37 & 255) / 255;
+      let lit = LIT.none, edging = EDGE.none, wide = 0; for (let k = 0; k < letters.length; k += 4) wide = Math.max(wide, Math.abs(letters[k]));          // half the width of the text, for the light on the wall behind it
+      if (form === FORM.lightbox || form === FORM.blade) lit = LIT.face; else if (form === FORM.cross) lit = LIT.letters; else if (form === FORM.letters) lit = chance > 0.85 ? LIT.none : chance < 0.4 || light(ink) < DIM ? LIT.halo : LIT.letters;
       else if ((form === FORM.panel && chance < NIGHT_LIT.panel) || (form === FORM.wood && chance < NIGHT_LIT.wood)) lit = LIT.lamp;
       if (form === FORM.street || form === FORM.number || form === FORM.plate) edging = edge === ground ? EDGE.none : (ground >> 16) - (ground & 255) > 24 ? EDGE.border : EDGE.inset; else if (form === FORM.panel && chance > 0.7) edging = EDGE.inset;
       for (let side = 0; side < (two ? 2 : 1); side++, n++) {        // signs at right angles to the wall are read from both sides
         const s = n * FLOATS; for (let k = 0; k < letters.length; k += 4) G.push(letters[k], letters[k + 1], letters[k + 2], letters[k + 3] * 4096 + n);
         S[s] = (nm[o] + (r[o + 4] & 255) / 256) * 0.02; S[s + 1] = r[o + 2] / 100; S[s + 2] = (nm[o + 1] + (r[o + 4] >> 8) / 256) * 0.02; S[s + 3] = dir + side * Math.PI;
         S[s + 4] = r[o + 5] / 200; S[s + 5] = r[o + 6] / 200; S[s + 6] = (r[o + 12] & 255) / 100; S[s + 7] = side ? (form === FORM.cross ? (r[o + 12] >> 8) / 100 : 0.001) : (r[o + 12] >> 8) / 100;
-        S[s + 8] = ground; S[s + 9] = ink; S[s + 10] = edge; S[s + 11] = form * 256 + seed; S[s + 12] = lit | edging << 3 | (hang ? 32 : 0); S[s + 13] = sq; S[s + 14] = r[o + 13] / 255;
+        S[s + 8] = ground; S[s + 9] = ink; S[s + 10] = edge; S[s + 11] = form * 256 + seed; S[s + 12] = lit | edging << 3 | (hang ? 32 : 0); S[s + 13] = sq; S[s + 14] = r[o + 13] / 255; S[s + 15] = wide;
       }
     }
     return { n, S: S.subarray(0, n * FLOATS), G: new Float32Array(G) };
@@ -98,19 +102,19 @@ export class Names {
     if (!this.regions.size) { this.done = true; this.signs = this.letters = 0; return; }
     const todo = [], end = g.tool ? Infinity : performance.now() + MS; let left = false;
     for (const R of this.regions.values()) for (const c of R.cells.values()) {
-      const d = Math.max(0, Math.hypot(c.x - p[0], c.z - p[2]) - CELL * 0.71); c.lists.forEach((list, k) => { if (list.length && d < CLASS[k].reach * this.reach) todo.push([d + k * 40, R, c, k]); });
+      const d = Math.max(0, Math.hypot(c.x - p[0], c.z - p[2]) - CELL * 0.71); for (const q of c.parts) if (d < CLASS[q.k].reach * this.reach) todo.push([d + q.k * 40, R, c, q]);
     }
     todo.sort((a, b) => a[0] - b[0]);
-    for (const [, R, c, k] of todo) if (!c.made[k]) { if (performance.now() > end) { left = true; break; } c.made[k] = this.arrange(R, c.lists[k]); }
+    for (const [, R, , q] of todo) if (!q.made) { if (performance.now() > end) { left = true; break; } q.made = this.arrange(R, q.list); }
     this.fill(g, todo); this.at = [...p]; this.dirty = left; this.done = !left;
   }
 
   fill(g, todo) {                                                    // copies the near signs side by side and hands them to the graphics chip
     const { S, G } = this, ox = Math.round(g.cam.pos[0] / 64) * 64, oz = Math.round(g.cam.pos[2] / 64) * 64, gl = g.gpu.gl; let n = 0, m = 0; this.origin = [ox, oz];
-    for (const [, R, c, k] of todo) {
-      const a = c.made[k]; if (!a) continue; if (n + a.n > MAX_SIGNS || m + a.G.length / 4 > MAX_LETTERS) break;       // the nearest come first
+    for (const [, R, c, q] of todo) {
+      const a = q.made; if (!a) continue; if (n + a.n > MAX_SIGNS || m + a.G.length / 4 > MAX_LETTERS) break;       // the nearest come first
       S.set(a.S, n * FLOATS); for (let i = 0, s = n * FLOATS; i < a.n; i++, s += FLOATS) { S[s] += R.cx - ox; S[s + 2] += R.cz - oz; }
-      if (c.far = Math.hypot(c.x - g.cam.pos[0], c.z - g.cam.pos[2]) - CELL * 0.71 - MOVE, c.far < FADE[1]) { G.set(a.G, m * 4); for (let i = m * 4 + 3, e = m * 4 + a.G.length; i < e; i += 4) G[i] += n; m += a.G.length / 4; }
+      if (Math.hypot(c.x - g.cam.pos[0], c.z - g.cam.pos[2]) - CELL * 0.71 - MOVE < FADE[1]) { G.set(a.G, m * 4); for (let i = m * 4 + 3, e = m * 4 + a.G.length; i < e; i += 4) G[i] += n; m += a.G.length / 4; }
       n += a.n;
     }
     if (n) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.table.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SIGN_ROW, Math.ceil(n * SIGN_TEXELS / SIGN_ROW), gl.RGBA, gl.FLOAT, S); }

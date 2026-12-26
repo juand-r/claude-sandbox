@@ -8,7 +8,7 @@ them in the street; their names stand in a typeface of ours, there are no logos.
 PANEL, LIGHTBOX, LETTERS, WOOD, AWNING, VALANCE, BLADE, CROSS, PLATE, STREET, NUMBER, STOP = range(12)
 FACES = ["plain", "narrow", "serif", "script", "heavy", "plate", "deco", "icon"]
 PLAIN, NARROW, SERIF, SCRIPT, HEAVY, PLATE_FACE, DECO, ICON = range(8)
-CAPS, HANGING = 1, 2                                              # flags: capital letters; the board is fixed to a lamp or a post and not to a wall
+CAPS, HANGING, DARK = 1, 2, 4                                              # flags: capital letters; the board is fixed to a lamp or a post and not to a wall; single letters take the darker of the two colours
 
 # (ground, letters, edge or second colour)
 COLOURS = {
@@ -106,7 +106,7 @@ KINDS = {
 }
 
 # Shop windows of the houses to which the map has no shop: words without a name, with the kind whose look they take, and shares; "": an empty board
-UNMAPPED = ((("", "vacant"), 26), (("KIADÓ", "vacant"), 12), (("FODRÁSZAT", "hairdresser"), 6), (("ÉLELMISZER", "convenience"), 6), (("CIPŐJAVÍTÁS", "repair"), 4), (("KULCSMÁSOLÁS", "repair"), 3), (("RUHAJAVÍTÁS", "laundry"), 4),
+UNMAPPED = ((("", "vacant"), 14), (("KIADÓ", "vacant"), 9), (("FODRÁSZAT", "hairdresser"), 6), (("ÉLELMISZER", "convenience"), 6), (("CIPŐJAVÍTÁS", "repair"), 4), (("KULCSMÁSOLÁS", "repair"), 3), (("RUHAJAVÍTÁS", "laundry"), 4),
             (("MŰKÖRÖM", "beauty"), 4), (("VIRÁG", "florist"), 3), (("AJÁNDÉK", "gift"), 4), (("HASZNÁLT RUHA", "clothes"), 4), (("INGATLANIRODA", "office"), 4), (("FÉNYMÁSOLÁS", "stationery"), 2), (("VARRODA", "laundry"), 2),
             (("RÉGISÉG", "antiques"), 3), (("BÚTOR", "furniture"), 2), (("LÁMPA", "furniture"), 2), (("ÓRÁS – ÉKSZERÉSZ", "jewelry"), 2), (("KÉPKERETEZÉS", "antiques"), 2), (("BORKERESKEDÉS", "wine"), 2), (("PÉKSÉG", "bakery"), 2), (("DIVATÁRU", "clothes"), 4))
 EMPTY = ("grey", "steel", "white", "coal", "iron", "pale", "brown", "bottle", "blue")

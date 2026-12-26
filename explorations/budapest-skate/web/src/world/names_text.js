@@ -4,7 +4,7 @@ export const COLUMNS = 14;
 export const FORM = { panel: 0, lightbox: 1, letters: 2, wood: 3, awning: 4, valance: 5, blade: 6, cross: 7, plate: 8, street: 9, number: 10, stop: 11 };        // as in pipeline/names_rules.py
 export const FONT = { plain: 0, narrow: 1, serif: 2, script: 3, heavy: 4, plate: 5, deco: 6, icon: 7 };
 const CAPS = 1;
-export const HANGING = 2;                                            // flags: capital letters; fixed to a post and not to a wall
+export const HANGING = 2, DARK = 4;                                  // flags: capital letters; fixed to a post and not to a wall; single letters in the darker colour
 export const VALANCE = 0.24;                                         // hanging strip of an awning (OWN_VALANCE in pack_names.py)
 const MARGIN = 0.05;                                                  // share of the height above and below the ink
 const NARROWEST = 0.72;                                              // how far the letters of a street name are pressed together

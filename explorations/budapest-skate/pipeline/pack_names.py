@@ -414,7 +414,8 @@ def shop_front(signs, wall, i0, i1, name, word, kind, rng, seed):
         room = wall.roof - above
         if room > 0.3 and (clothed or rng.random() < 0.8):
             h = min(room, 0.62)
-            signs.on_wall(wall, middle, above + room / 2, 2 * half, h, R.LETTERS if form != R.PANEL else form, text=text, sub=sub, out=0.09 if form != R.PANEL else 0.05, depth=0.04, **board)
+            dark = R.DARK if form != R.PANEL and rng.random() < 0.7 else 0          # most walls are pale
+            signs.on_wall(wall, middle, above + room / 2, 2 * half, h, R.LETTERS if form != R.PANEL else form, text=text, sub=sub, out=0.09 if form != R.PANEL else 0.05, depth=0.04, **{**board, "flags": flags | dark})
             text = word if not clothed else text
         elif clothed:
             single = False
@@ -422,7 +423,7 @@ def shop_front(signs, wall, i0, i1, name, word, kind, rng, seed):
             return True
     if single:
         for i in range(i0, i1 + 1):
-            t = text if i == (i0 + i1) // 2 or not word else word if (i - i0) % 2 else text
+            t = text if i == (i0 + i1) // 2 else word if text != word else ""          # the name once, beside it the word of the shop or an empty board
             signs.on_wall(wall, wall.middle(i), (z0 + z1) / 2, (x1 - x0) * kx + 2 * cover, z1 - z0, R.WOOD if form == R.WOOD else R.LIGHTBOX if form == R.LIGHTBOX else R.PANEL, out=y + 0.02, depth=0.03, text=t, **board)
     else:
         backed = form == R.LETTERS                                  # letters that stand off a board
@@ -476,8 +477,9 @@ def plain_front(signs, wall, u, width, name, word, kind, rng, seed, taken):
     big = {"theatre", "cinema", "museum", "hotel", "bath", "supermarket", "mall", "hospital", "police"}
     if kind in big:
         h = min(room, 1.1, max(h, half * 0.35))
-    z = low + min((room - h) / 2, 0.5)+ h / 2
+    z = low + min((room - h) / 2, 0.5) + h / 2
     out, depth = {R.LETTERS: (0.09, 0.04), R.LIGHTBOX: (0.15, 0.15)}.get(form, (0.05, 0.05))
+    flags |= R.DARK if form == R.LETTERS and rng.random() < 0.7 else 0
     signs.on_wall(wall, u, z, 2 * half, h, form, face=face, flags=flags, colour=colour, seed=seed, out=out, depth=depth, text=text, sub=word if name and word and rng.random() < 0.4 and word.lower() not in name.lower() else "")
     taken.append((u, half))
     return True
