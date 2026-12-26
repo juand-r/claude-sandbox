@@ -55,10 +55,14 @@ function hidden(k, q) {
   eye[0] = p[0]; eye[1] = p[1] + 0.5; eye[2] = p[2]; return body.look(eye, x / l, y / l, z / l, l) && Math.abs(body.seen.n[1]) < 0.55;
 }
 
-// Whether an edge lies below the ground or the water: a kerb on a low bank, a joint of two tiles.  Then body.ground is what covers it.
+// Whether a point on an edge lies below the ground or the water: a kerb on a low bank, a joint of two tiles.  Then body.ground is what covers it.
+// A line that is covered by a few centimetres only, the rim of a plinth in the pavement, is slid on at the height of what covers it: q is lifted.
+const COVER = 0.12;                                                // metres
 function buried(k, q) {
-  const { body } = k, G = body.ground; if (body.under(q[0], q[2], q[1] + 0.7) && G.y > q[1] + 0.12) return true;
-  return body.under(q[0], q[2], q[1] + DEEP) && G.y > q[1] && k.material(G.surf).water;
+  const { body } = k, G = body.ground; let up = 0;
+  if (body.under(q[0], q[2], q[1] + 0.7) && G.y > q[1]) { up = G.y - q[1]; if (up > COVER) return true; }
+  if (body.under(q[0], q[2], q[1] + DEEP) && G.y > q[1] && k.material(G.surf).water) return true;
+  q[1] += up; return false;
 }
 
 // On the way to the edge: a flight that ends exactly on it, in the direction of the edge.

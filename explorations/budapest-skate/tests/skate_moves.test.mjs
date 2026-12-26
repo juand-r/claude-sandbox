@@ -65,6 +65,11 @@ test('no slide on an edge that lies under the ground or under water, and off it 
   const g = await go([new Mesh().level(-60, -60, 60, -10, 100.5, C.water)]); assert.equal(g.heard('grindStart').length, 1); assert.equal(g.heard('splash').length, 1, 'into the water');
 });
 
+test('a rim that pavement covers by some centimetres is slid on at the height of the pavement', async () => {
+  let deep = 0; const g = await pass([plain(), new Mesh().level(-60, -60, 60, 5, 100.08, C.road)], [{ a: [0, 100, 4], b: [0, 100, -12], kind: 'ledge' }], (t) => ({ move: [0, 1], trick: press(0.3)(t) }), 3, { z: 9, look: (p) => { if (p.state === 'grind') deep = Math.max(deep, 100.08 - p.pos[1]); } });
+  assert.ok(g.heard('grindEnd')[0].along > 5); assert.ok(deep < 0.001, `${deep} m below the pavement`);
+});
+
 // ---- walls ---------------------------------------------------------------------------------------------------------------
 const facade = (x = 2, h = 12) => new Mesh().quad([x, 100, 200], [x, 100, -200], [x, 100 + h, -200], [x, 100 + h, 200], WALL);           // to his right, he goes north
 test('the key beside a wall is a ride along it: 8 to 25 m long, 1 to 4 m high, and down again on the wheels', async () => {
