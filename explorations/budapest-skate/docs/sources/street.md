@@ -147,19 +147,28 @@ The heights of the contact wires are those of `transit.md`. Thicknesses (contact
 
 ## Roofs (pipeline/props/attic.py, pipeline/pack_attic.py)
 
-All 22 models are built from numbers in `props/attic.py`; no pixel or data of others is in them. Photographs that served as a reference, all from Wikimedia Commons:
+All 29 models are built from numbers in `props/attic.py`; no pixel or data of others is in them. Photographs that served as a reference, all from Wikimedia Commons, by Globetrotter19 (CC BY-SA 3.0 or 4.0) if nobody else is named:
 
 | Subject | Files | What was taken from them |
 |---|---|---|
-| Long brick stack, the chimney sweep's way | Attilastrasse 2, Dach, Schornstein, Sirene, 2026 Tabán.jpg (Globetrotter19, CC BY-SA 4.0) | proportions of the stack, concrete slab, zinc foot, perforated steel way with a handrail on one side, bent posts |
-| Hatches, steel flues | Corvingasse 5, Schornsteine, 2026 Józsefváros.jpg (Globetrotter19, CC BY-SA 4.0) | rusty lids in a frame of zinc, small brick chimney, vent pipe |
-| Stacks with openings below the slab, lightning rods | Vörösmarty Platz 3, W, geschlossene Balkone, Schornsteine, 2021 Lipótváros.jpg (Globetrotter19, CC BY-SA 3.0) | side openings, rods |
+| Long brick stack, the chimney sweep's way | Attilastrasse 2, Dach, Schornstein, Sirene, 2026 Tabán.jpg | proportions of the stack, concrete slab, zinc foot, perforated steel way with a handrail on one side, bent posts |
+| Hatches, steel flues | Corvingasse 5, Schornsteine, 2026 Józsefváros.jpg; Corvingasse 5, Dach, Plaza, 2026 Józsefváros.jpg | rusty lids in a frame of zinc, small brick chimney, vent pipe, masts of telephone networks |
+| Stacks with openings below the slab, lightning rods | Vörösmarty Platz 3, W, geschlossene Balkone, Schornsteine, 2021 Lipótváros.jpg | side openings, rods, raw brick with light piers |
+| Tall slender stacks | Úri Straße 6, Schornsteine, 2022 Budapest.jpg; Az egykori Royal ostyagyár kéményei, Batthyány utca, 2018 Várkerület.jpg; Pozsonyi Straße 25, Schornstein, 2021 Újlipótváros.jpg; Chimneys and tiled roof, BUTE K building, 2016 Budapest.jpg | height above the ridge, irons at the corners, heads built anew, old lime on the bricks, corbels |
+| White stacks of the Castle | Úri Straße 24, Dach von 2. Stock, 2022 Budapest.jpg | wide head on brackets |
+| Stacks of a tenement house | Mátyás tér 4, tető részlet, 2018 Józsefváros.jpg; Belvárosi háztetők, baloldalt az Aranykéz utca, előtérben a későbbi parkolóház helye. Fortepan 97672.jpg (Fortepan, CC BY-SA 3.0) | rows on the ridge, how many, their colours |
+| Bright steel flues | Régipostastrasse 7-9, Schornsteine, 2026 Belváros-Lipótváros.jpg; Steel plate chimney extensions (Baross utca, Budapest).jpg (Sir Morosus, CC BY-SA 4.0) | five tubes on a stack; towers of tubes beside a taller house |
+| Flat roofs | A Csalogány utca 28 tető és a Szerencsejátek Rt. székháza a Trombitás-ház felől, 2018 Várkerület.jpg; Dach, Thurzó Straße 5 c-d, 2025 Újlipótváros.jpg; Budapest, Szobránc utca 9-13 tető, szovjet panelházak, 13.jpg (Random photos 1989, CC BY-SA 4.0) | groups of low and tall stacks, railings along the edge |
+| Dishes, roof windows | Ferenc tér 4, kilátás a tetőablakon át, 2018 Ferencváros.jpg | large dishes, rows of windows |
 | Roofs of the inner city from above | the pictures of the Basilica in RAW/ref/landmarks/st_stephens_basilica (03.jpg, 12.jpg; authors in photos.json there) | how many stacks, their colours, rows of roof windows |
 
-Not from a photograph but from general knowledge: ventilation heads and lift houses of the blocks of flats, air conditioners, fans, dormers, dishes, aerials, masts of the telephone networks.
+None of these pictures shows a row of red clay pots; the flues end flush in the slab, in short grey pipes or in steel tubes.
+
+Not from a photograph but from general knowledge: ventilation heads and lift houses of the blocks of flats, air conditioners, fans, dormers, aerials.
 
 Where these things stand is a guess: nobody has mapped them. `WANTS` in `pack_attic.py` says how many square metres of roof have one of each, by the style of the house; the places come from the surfaces of
-the roofs (ridges, fire walls, even slopes), and chance hangs on the id of the building. Dishes look south, because the satellites received in Hungary stand there.
+the roofs (ridges, fire walls, even slopes), and chance hangs on the id of the building. A stack is as high as it must be to end above the ridge of its slope. Steel towers stand only on old houses with a
+neighbour that is more than 4 m taller. Dishes look south, because the satellites received in Hungary stand there.
 
 ## Lettering: signs of shops, street name plates, house numbers (pipeline/names_*.py, pack_names.py)
 
@@ -192,3 +201,11 @@ Photographs that served as a reference, all from Wikimedia Commons:
 Of the 20,207 places with a front, 19,350 have a sign: 11,588 above a shop window of the house, 3,480 on the wall, 3,660 as a plate beside a door, 622 only at right angles to the wall. 25,180 of 25,310 street name plates, 71,574 of 74,530 house numbers and 2,808 names of stops are set; the rest belong to walls that the packed houses do not have (landmarks with a model of their own, passages). Counted on 26 December 2026 with the houses packed that morning.
 
 Guessed: kind, colour, typeface and hour of closing of every sign (by the kind of shop and by chance); the shares of the generations of plates in each district and of the kinds of house numbers; which shop window belongs to which shop (nearest free ones in the order along the street). 42,491 shop windows of the houses have no shop in the map: their boards are empty or carry a word that is invented by rule, such as FODRÁSZAT or KIADÓ, never a name.
+
+## Moving cars, traffic lights, boats (pipeline/pack_traffic.py, vehicles/traffic_cyclist.py)
+
+- Streets, lanes, turning arrows, speed limits, one-way streets, traffic lights, signs, crossings, the line of the Danube, floating piers and ships: OpenStreetMap contributors, ODbL, from the files of the map step (see `ground.md`, `objects.md`). No new download.
+- Heights: the terrain and the bridge decks of the game (see `terrain.md`).
+- Cars and boats are the models of the street furniture and of the vehicles (see above). The cyclist is our own model, made from general knowledge without a photograph.
+- The yellow of the taxis is prescribed in Budapest since 2013; the shade used here is by eye. Shares of car types and colours, numbers of cars by hour, the cycle of the lights and everything about the timetable of the boats are guesses.
+- The rule by which cars keep their distance is the intelligent driver model (Treiber, Hennecke, Helbing 2000), written anew from its published formula.

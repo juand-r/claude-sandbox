@@ -28,7 +28,7 @@ DATA_DIR=<folder> node tools/shot.mjs out.png --at 873.3,+1.7,-122 --look 262,-6
 |---|---|---|---|
 | `marks` | pack_marks.py | world/marks.js | flat things on the ground, drawn from above into textures round the camera: markings, flush rails, lids, patches |
 | `props` | pack_props.py | world/props.js | copies of models: lamps, signs, benches, kiosks, parked cars |
-| `attic` | pack_attic.py | world/props.js | copies of the kinds `roof_...` on the roofs and back walls: chimney stacks, walkways, roof windows, dormers, aerials, vents, lift houses, air conditioners |
+| `attic` | pack_attic.py | world/props.js | copies of the kinds `roof_...` on the roofs and back walls: chimney stacks, steel flues, walkways, railings of flat roofs, roof windows, dormers, aerials, vents, lift houses, air conditioners |
 | `lines` | pack_lines.py | world/lines.js | fences, railings, walls, steps, hedges, open rails: meshes made along lines |
 | `wires` | pack_wires.py | world/wires.js | overhead wires of trams, trolleybuses and railways, wires with lamps |
 | `names` | pack_names.py | world/names.js | shop signs, street name plates, house numbers |
@@ -52,6 +52,7 @@ model of the kit, exported with `export(name, build, group="props")` into `web/d
 - The collision mesh is level 1 (`solid_level`). Put `with k.nocollide():` around things that must not stop a skater (thin arms, leaves, flags).
 - What one can slide along (edges of benches, handrails, blocks, tables): give them in `export(..., info={"edges": [[[x, y, z], [x, y, z], kind], ...]})` in the frame of the kit;
   kinds: `rail`, `bench`, `ledge`. props.js hands them to the skating code.
+- `info={"detail": 3.4}`: size in metres by which the levels of detail are chosen, for a model whose box is much larger than its body because of a thin rod or tube.
 
 ## Quality
 
