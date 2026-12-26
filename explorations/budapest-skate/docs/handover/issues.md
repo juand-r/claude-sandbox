@@ -44,6 +44,8 @@ Entries marked (wish) are things that the real place has and the game does not.
 - **Telephone boxes** look like empty frames, because the game has no clear glass for small things (`pipeline/props/small.py`, `phone_box`).
 - Signs for priority roads are missing: no source for them was found.
 
+- **Traffic jam at Oktogon**: `--at 1777,+1.7,-801 --look 235,0` at 17 h. In five minutes 0 to 36 of 140 cars get stuck for more than two minutes west of the crossing, depending on the seed, with the old and with the new street data (seeds 5, 15, 25, 35: old 0, 17, 12, 20; new 36, 5, 25, 2). `tests/traffic.test.mjs` allows 16 and tries one seed only. Cause not looked for; probably cars that enter the crossing although the way out is full.
+
 ## Light and picture
 - **Fine hatching on the water** in still pictures from above. Cause: one facet of a wave is chosen for each pixel and frame (`water.js`).
 - **Flicker while moving**: wires, railings and ghosts behind the skater were never judged on a machine with a graphics chip.

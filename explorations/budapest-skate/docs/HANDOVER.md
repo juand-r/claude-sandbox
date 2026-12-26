@@ -22,7 +22,7 @@ How to publish the next version:
       `ROBOT_MINUTES=20 ROBOT_LANDMARKS=all node --test tests/skate_robot.test.mjs`, `node --test tests/enemy_city.test.mjs`, `tests/*.page.mjs`, `node tests/missions_play.mjs --all`.
 
 The review of the city (step 4) ran in rounds of agents, each owner on a branch of its own; the lead merges, packs (`pipeline/pack_all.sh`, 31 steps in the right order) and tests.
-Briefs: `handover/round1.js` to `round4.js`; reports: `handover/reports/`.
+Briefs: `handover/round1.js` to `round5.js`; reports: `handover/reports/`.
 
 | round | branches | on the main line |
 |---|---|---|
@@ -30,7 +30,9 @@ Briefs: `handover/round1.js` to `round4.js`; reports: `handover/reports/`.
 | 1 | solids (walls, railings and floors of the landmarks stop the skater where one sees them) | yes, comes with version 4 |
 | 2 | night, shops, start | yes, comes with version 4 |
 | 3 | places (old list of faults), views (famous views beside photographs) | yes, comes with version 4 |
-| 3 | ground (pavements beside slopes, street things outside the thirteen districts), visitor (first hour) | running |
+| 3 | ground (pavements beside slopes, street things outside the thirteen districts), visitor (first hour) | merged 26 December |
+| 4 | trees (shape of the crowns), squares (paving of famous squares, stone, lamps) | merged 26 December |
+| 5 | light, bridges, things, houses: graphics only | brief written, starts when version 4 is packed |
 | 4 | trees (their shape), squares (paving, stone and lamps of famous squares) | running since 16:30 UTC on 26 December |
 
 Version 2 (26 December, 10:55 UTC) is made from commit "Limit for the rival of the cogwheel race"; the houses and streets of the review come with version 3.
