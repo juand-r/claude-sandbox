@@ -10,6 +10,8 @@ const LOOK_TEXELS = 6, RGTC2 = 0x8DBD;
 const DEAD = [0.14, 0.085, 0.042];                                  // leaves that stay on the twigs in winter
 const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 const green = (hex) => linear(hex).map((v, i) => v * OLIVE[i]);
+// How far leaves go towards the colour of buds in April.  With all of it crowns were twice as bright as in summer; on photographs of April and May they are as bright as in June to September.
+const FRESH = 0.45;
 const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
 
 export class TreeModels {
@@ -88,7 +90,7 @@ export class TreeModels {
 
   // Colours and leaves of one species on a day.
   dress(l, day) {
-    const d = ((day - l.shift - 1) % 365 + 365) % 365 + 1, [leaves, autumn] = l.evergreen ? [1, 0] : seasonAt(d), late = d < 88 ? 1 : smooth(303, 336, d), brown = 0.25 + 0.65 * late, fresh = smooth(152, 112, d) * smooth(70, 95, d);
+    const d = ((day - l.shift - 1) % 365 + 365) % 365 + 1, [leaves, autumn] = l.evergreen ? [1, 0] : seasonAt(d), late = d < 88 ? 1 : smooth(303, 336, d), brown = 0.25 + 0.65 * late, fresh = FRESH * smooth(152, 112, d) * smooth(70, 95, d);
     return { leaves: Math.max(leaves, l.keep), autumn: d < 88 ? 1 : autumn, leaf: mix(l.summer, l.spring, l.evergreen ? fresh * 0.5 : fresh), a: mix(l.autumn, DEAD, brown), b: mix(l.autumn2, DEAD, brown) };
   }
 

@@ -35,7 +35,7 @@ sixteen directions, and two neighbours are mixed for a moment while the camera t
 **Leaves** are drawn with loops from a texture that holds, for each pixel, the tone from which on it is covered. The pattern stands on planes that face the eye, one for every 5.6 degrees.
 Crowns get an outline, single leaves do not. A gap of one pixel gets no line either: it is a crack between walls, a railing far away, or a tree that dissolves in a chequered pattern between two levels of detail.
 
-**Colours are defined on the screen.** The tone curve of the renderer is measured once (`measure`) and turned round. If the curve changes, the paper stays the same.
+**Colours are defined on the screen.** The tone curve of the renderer is measured once (`measure`, without the deep tones of the day) and turned round; `bend` adds the deep tones of the moment, which change with night and rain. If the curve changes, the paper stays the same.
 
 **Time of day**: white paper and dark pencil by day, grey paper with dark and light pencil at dusk, dark blue paper with light pencil at night; there the light pencil draws the light, and takes the colour of the lamps.
 

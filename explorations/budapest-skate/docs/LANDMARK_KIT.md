@@ -4,6 +4,9 @@ Landmarks, vehicles, boats and street furniture are Python functions that call t
 detail, the collision mesh and the baked light. The browser draws the result with `web/src/world/models.js`; there are no image textures, all surface patterns are
 computed in the shader from the material's numbers and from texture coordinates in metres.
 
+**Give materials the colour of clean stone.** `weathered()` in `models.js` makes the rough masonry of buildings old (not of props; rough above 0.7, no metal, patterns 0 to 2, 8 to 10, 12, 13, 15 on): pale stone loses up to a quarter of its light, places
+that the rain does not reach get soot, walls get streaks. Do not paint soot into the palette, or it counts twice. Something that must stay white (plastic, new paint) has a roughness of 0.7 or less.
+
 Python: `/home/user/budapest-raw/venv/bin/python`. Run scripts from `pipeline/`.
 
 ## A model from start to end
