@@ -4,8 +4,13 @@ What this step makes: every house, hall, shed, tower and chimney of Budapest wit
 surfaces of its walls and roof.
 
 - `BUILD/buildings.pkl`: all buildings of the core and of the ring around it.
-- `BUILD/walls.pkl`: the outer walls that can be seen, core only.
-- `BUILD/roofs.pkl`: the surfaces of the roofs, core only.
+- `BUILD/walls.pkl`: the outer walls that can be seen, only for the buildings of the packed regions (`zone` is `core`).
+- `BUILD/roofs.pkl`: the surfaces of the roofs, for the same buildings.
+
+`zone` was `core` only inside the thirteen districts until 26 December 2026. The regions that touch them are packed whole, though, and 32,527 houses
+on their far side were missing: their places were holes in the ground, into which the player fell. Now `buildings.py` gives `core` to every building
+in a packed region, 135,234 in all. The steps before it (guess, style) still learn from the thirteen districts alone, so no other house changes, and
+the numbers below are for those districts.
 
 The fields are described in `docs/CONTRACT.md`. This page says where the data are from, how the step works, how good the result is, and what is
 only a guess.

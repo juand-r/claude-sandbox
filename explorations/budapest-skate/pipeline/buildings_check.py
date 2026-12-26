@@ -49,7 +49,7 @@ def main():
     rule("polygons are valid", (x for x in b if x["poly"].geom_type != "Polygon" or not x["poly"].is_valid))
     rule("outer rings run counter-clockwise, holes clockwise", (x for x in b if not x["poly"].exterior.is_ccw or any(r.is_ccw for r in x["poly"].interiors)))
     rule("no corner within 5 cm of the line of its neighbours", (x for x in b if corners_on_line(x["poly"]) < LINE - 0.011), lambda x: (x["id"], round(corners_on_line(x["poly"]), 3)))
-    core = common.core()
+    core = common.packed()
     shapely.prepare(core)
     rule("zone is right", (x for x in b if x["zone"] != ("core" if core.contains(x["poly"].centroid) else "outer")))
     rule("values are allowed", (x for x in b if x["roof"] not in ROOFS or x["roof_mat"] not in MATERIALS or x["style"] not in STYLES or x["use"] not in USES))

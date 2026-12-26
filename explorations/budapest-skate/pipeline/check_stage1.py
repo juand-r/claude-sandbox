@@ -44,15 +44,15 @@ def terrain():
 def buildings():
     b = load("buildings.pkl")
     core = [x for x in b if x["zone"] == "core"]
-    check("number of buildings in the core", 85000 <= len(core) <= 130000, len(core))
+    check("number of buildings in the packed regions", 115000 <= len(core) <= 150000, len(core))
     ids = [x["id"] for x in b]
     check("ids are unique", len(set(ids)) == len(ids), f"{len(ids)} buildings")
     check("polygons are valid", all(x["poly"].is_valid and x["poly"].geom_type == "Polygon" for x in b))
     p = shapely.Point(*ISLAND)
     isl = [x for x in b if x["poly"].distance(p) < 700 and 0 < x["poly"].centroid.y - 2000 < 2600 and C.core().contains(x["poly"].centroid)]
     check("buildings on Margaret Island are core", len(isl) > 15 and all(x["zone"] == "core" for x in isl), f"{len(isl)} buildings, {sum(x['zone'] != 'core' for x in isl)} not core")
-    wrong = [x["id"] for x in b if (x["zone"] == "core") != C.core().contains(x["poly"].centroid)]
-    check("zones agree with common.core()", len(wrong) < 60, f"{len(wrong)} differ")
+    wrong = [x["id"] for x in b if (x["zone"] == "core") != C.packed().contains(x["poly"].centroid)]
+    check("zones agree with common.packed()", len(wrong) < 60, f"{len(wrong)} differ")
     e = np.array([x["eave"] for x in core]); lv = np.array([x["levels"] for x in core])
     # only chimneys and radio masts are taller than the MOL tower (the FOTAV chimney in Obuda has 200 m)
     tall = [x for x in core if x["eave"] > 130]
