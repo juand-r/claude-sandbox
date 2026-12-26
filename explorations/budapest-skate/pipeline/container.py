@@ -7,16 +7,33 @@ difference from the row before, low bytes first, then high bytes. This makes gzi
 for each row the number of its place (as in "walk"), then the other columns as "steps".
 Index lists whose corners are numbered in the order of their first use (meshcode.py) are stored with the filter "walk": how far each
 index lies below the next number that has not been used yet (0 = a new corner).
+Large meshes are given as Mesh(): corner table and index list go together through meshcode.encode(), and the normals (the first column after x, z, y; two signed bytes) can be left to the
+reader, who computes them from the triangles; see normals().  Only the difference is stored, and it is zero wherever it is not more than "keep".  Rows and triangles come back in another order.
+"field" is for a square map of bytes: in steps of `step`, each as the difference to what its neighbours above and to the left let expect.
+The files are written with libdeflate, which finds 6 % more than zlib; any gunzip reads them.
 The reader is web/src/core/container.js.
 """
 import gzip
 import json
 import struct
+from typing import NamedTuple
 
+import deflate
 import numpy as np
+
+import meshcode
 
 MAGIC = b"PAM1"
 TYPES = {"uint8": "u8", "int8": "i8", "uint16": "u16", "int16": "i16", "uint32": "u32", "int32": "i32", "float32": "f32"}
+
+
+class Mesh(NamedTuple):
+    v: np.ndarray                                                  # [n, k] 16-bit numbers, the place in the first three columns
+    i: np.ndarray                                                  # corner numbers, counted from the first corner of each part
+    parts: list                                                    # [[first corner, corners, first index, indices], ...], one after the other
+    index: str                                                     # name under which the reader gives the index list
+    form: str = ""                                                 # "ground", "faces" or "model": the normals are computed, see normals()
+    keep: object = 0                                               # greatest difference of a normal that is dropped: a number, or f(v) -> one for each corner
 
 
 def _delta(a, sign=False):
@@ -47,11 +64,90 @@ def _walked(a, starts=(0,)):
     return out, 2 if out.max() < 65536 else 3
 
 
-def write(path, meta, arrays, level=9):
-    """arrays: name -> ndarray, (ndarray [n, k] of 16-bit numbers, "delta", "steps" or "places") or (ndarray [n] of uint16 or uint32, "walk", starts)."""
+def normals(a, tri, parts, form):
+    """Normals of the corners a [n, k] from the triangles -> [n, 2] signed bytes.
+
+    tri, parts: as in Mesh
+    form "ground", "faces": columns x, z (2 cm, z to the south), y (cm, unsigned); the bytes are the parts to the east and to the south
+         "model": columns x, y, z in one unit; the bytes are octahedral (kit.oct_bytes)
+    Each corner takes the sum over its own triangles, so that large ones count for more.  On the ground all corners in one place share the sum of the flatter triangles there
+    (less than 60 degrees steep): it stays round where its look changes, and kerbs and walls keep their edges.
+    """
+    n, t = len(a), tri.reshape(-1, 3).astype(np.int64)
+    first = np.zeros(len(t), np.int64)
+    for c, _, s, m in parts:
+        first[s // 3:(s + m) // 3] = c
+    t = t + first[:, None]
+    u = a[:, :3].astype(np.float64)
+    x = np.column_stack([u[:, 0] * 2, a[:, 2].view(np.uint16), u[:, 1] * 2]) if form != "model" else u
+    p, q, r = x[t[:, 0]], x[t[:, 1]], x[t[:, 2]]
+    m = np.cross(q - p, r - p)
+    total = np.zeros((2 * n, 3))
+    at = t
+    if form == "ground":
+        of = np.unique(a[:, :3], axis=0, return_inverse=True)[1].reshape(-1)
+        at = np.where((4 * m[:, 1] ** 2 > (m ** 2).sum(1))[:, None], of[t] + n, t)
+    for k in range(3):
+        for c in range(3):
+            total[:, c] += np.bincount(at[:, k], m[:, c], 2 * n)
+    own = total[:n]
+    if form == "ground":
+        own = np.where((own != 0).any(1)[:, None], own, total[n + of])
+    size = np.sqrt((own ** 2).sum(1)) if form != "model" else np.abs(own).sum(1)
+    own = own / np.where(size > 0, size, 1)[:, None]
+    e = own[:, [0, 2]]
+    if form == "model":
+        low = own[:, 1] < 0
+        e[low] = (1 - np.abs(own[low][:, [2, 0]])) * np.where(e[low] >= 0, 1, -1)
+    return np.floor(e * 127 + 0.5).astype(np.int64)
+
+
+def _two(a):
+    """16-bit numbers -> their two signed bytes"""
+    u = a.astype(np.uint16, copy=False) if a.dtype == np.uint16 else a.view(np.uint16)
+    return np.column_stack([u & 255, u >> 8]).astype(np.uint8).view(np.int8).astype(np.int64)
+
+
+def _one(e, dtype):
+    e = e & 255
+    return (e[:, 0] | e[:, 1] << 8).astype(np.uint16).view(dtype)
+
+
+def _expected(t):
+    """What the neighbours above, to the left and between them let expect."""
+    p = np.pad(t, ((1, 0), (1, 0)))
+    up, left, both = p[:-1, 1:], p[1:, :-1], p[:-1, :-1]
+    return np.maximum(np.minimum(up, left), np.minimum(np.maximum(up, left), up + left - both))
+
+
+def _mesh(name, mesh):
+    """-> entry of the corner table, entry of the index list, bytes"""
+    parts = np.asarray(mesh.parts, int).tolist()
+    if mesh.v.ndim != 2 or mesh.v.dtype.itemsize != 2 or mesh.i.dtype not in (np.uint16, np.uint32):
+        raise ValueError(f"{name}: a mesh needs [n, k] 16-bit records and uint16 or uint32 corner numbers, got {mesh.v.dtype} {mesh.v.shape}, {mesh.i.dtype}")
+    a, i, places, symbols, rows, near, far = meshcode.encode(mesh.v, mesh.i, parts)
+    if mesh.form:
+        off = (_two(a[:, 3]) - normals(a, i, parts, mesh.form) + 128) % 256 - 128
+        keep = mesh.keep(a) if callable(mesh.keep) else mesh.keep
+        a[:, 3] = _one(np.where((np.abs(off).max(1) > keep)[:, None], off, 0), a.dtype)
+    raw = _delta(np.ascontiguousarray(places), True) + symbols + rows + near + _bytes(far, 3) + _delta(np.ascontiguousarray(a[:, 3:]), True)
+    entry = {"t": TYPES[a.dtype.name], "n": int(a.size), "o": 0, "k": int(a.shape[1]), "b": len(raw),
+             "m": {"i": mesh.index, "p": len(places), "n": [len(symbols), len(rows), len(near), len(far)], "parts": [x for p in parts for x in p], "form": mesh.form}}
+    return entry, {"t": TYPES[i.dtype.name], "n": int(i.size), "of": name}, raw + b"\0" * (-len(raw) % 8)
+
+
+def write(path, meta, arrays, level=12):
+    """arrays: name -> ndarray, (ndarray [n, k] of 16-bit numbers, "delta", "steps" or "places"), (ndarray [n] of uint16 or uint32, "walk", starts),
+    (ndarray [side * side] of uint8, "field", step) or a Mesh."""
     table, blobs, at = {}, [], 0
     for name, a in arrays.items():
         filt, starts = None, None
+        if isinstance(a, Mesh):
+            table[name], table[a.index], raw = _mesh(name, a)
+            table[name]["o"] = at
+            blobs.append(raw)
+            at += len(raw)
+            continue
         if isinstance(a, tuple):
             a, filt, *starts = a
         a = np.ascontiguousarray(a)
@@ -73,6 +169,12 @@ def write(path, meta, arrays, level=9):
             entry["k"], entry["p"] = int(a.shape[1]), len(first)
             raw = _delta(np.ascontiguousarray(a[np.sort(first), :3]), True) + _bytes(d, entry["w"]) + _delta(np.ascontiguousarray(a[:, 3:]), True)
             entry["b"] = len(raw)
+        elif filt == "field":
+            entry["q"], side = int(starts[0]), int(round(a.size ** 0.5))
+            if a.dtype != np.uint8 or side * side != a.size:
+                raise ValueError(f"{name}: the filter for maps needs a square of bytes, got {a.dtype} {a.shape}")
+            t = (a.reshape(side, side).astype(np.int64) + entry["q"] // 2) // entry["q"]
+            raw = ((t - _expected(t)) & 255).astype(np.uint8).tobytes()
         elif filt in ("delta", "steps"):
             if a.ndim != 2 or a.dtype.itemsize != 2:
                 raise ValueError(f"{name}: the delta filter needs [n, k] 16-bit records, got {a.dtype} {a.shape}")
@@ -89,7 +191,7 @@ def write(path, meta, arrays, level=9):
     head = json.dumps({"meta": meta, "arrays": table}, separators=(",", ":")).encode()
     head += b" " * (-(len(head) + 8) % 8)
     body = MAGIC + struct.pack("<I", len(head)) + head + b"".join(blobs)
-    data = gzip.compress(body, level, mtime=0)
+    data = bytes(deflate.gzip_compress(body, level))
     with open(path, "wb") as f:
         f.write(data)
     return len(data), len(body)
@@ -124,13 +226,35 @@ def read(path):
     back = {v: k for k, v in TYPES.items()}
     out = {}
     for name, e in head["arrays"].items():
+        if "of" in e:                                              # comes with its mesh
+            continue
         at = 8 + n + e["o"]
         dt = np.dtype(back[e["t"]]).newbyteorder("<")
         raw = body[at:at + e.get("b", e["n"] * dt.itemsize)]
-        if "p" in e:
+        if "m" in e:
+            m, k = e["m"], e["k"]
+            parts, cuts = np.array(m["parts"]).reshape(-1, 4), np.cumsum([m["p"] * 6, *m["n"][:3], m["n"][3] * 3])
+            xyz, symbols, rows, near, far, rest = (raw[a:b] for a, b in zip([0, *cuts], [*cuts, len(raw)]))
+            far = np.frombuffer(far, np.uint8).reshape(3, -1).astype(np.int64)
+            where, i = meshcode.decode(symbols, rows, near, far[0] | far[1] << 8 | far[2] << 16, parts)
+            a = np.ascontiguousarray(np.hstack([_steps_back(xyz, 3)[where], _steps_back(rest, k - 3)])).view(back[e["t"]])
+            out[m["i"]] = i.astype(back[head["arrays"][m["i"]]["t"]])
+            if m["form"]:
+                a[:, 3] = _one(_two(a[:, 3]) + normals(a, i, parts, m["form"]), a.dtype)
+            out[name] = a
+        elif "p" in e:
             u, k, m, w = e["p"], e["k"], e["n"] // e["k"], e["w"]
             of = _walked_back(raw[u * 6:u * 6 + m * w], w, (0,))
             out[name] = np.ascontiguousarray(np.hstack([_steps_back(raw[:u * 6], 3)[of], _steps_back(raw[u * 6 + m * w:], k - 3)])).view(back[e["t"]])
+        elif "q" in e:
+            side = int(round(e["n"] ** 0.5))
+            d, t = np.frombuffer(raw, np.uint8).reshape(side, side).astype(np.uint8).view(np.int8).tolist(), np.zeros((side + 1, side + 1), np.int64).tolist()
+            for y in range(side):
+                up, row = t[y], t[y + 1]
+                for x in range(side):
+                    a, b = up[x + 1], row[x]
+                    row[x + 1] = (d[y][x] + max(min(a, b), min(max(a, b), a + b - up[x]))) & 255
+            out[name] = np.minimum(np.array(t)[1:, 1:] * e["q"], 255).astype(np.uint8).reshape(-1)
         elif "s" in e:
             out[name] = _walked_back(raw, e["w"], e["s"]).astype(back[e["t"]])
         elif "k" in e:

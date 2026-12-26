@@ -24,7 +24,10 @@ import subprocess
 import sys
 
 import numpy as np
+import rasterio.features
+import scipy.ndimage
 import shapely
+from rasterio.transform import from_origin
 
 import common
 import decks as D
@@ -33,9 +36,11 @@ import kerbs
 import packlib as P
 
 FINE = 2.0                                                         # metres between the points at which the ground is looked up: strips and pads are narrower than the 8 m grid
-TOL = 0.045                                                        # metres between mesh and terrain on open ground
+TOL = 0.045                                                        # metres between mesh and terrain on streets and squares
+EASE = {"yard": 1.5, "grass": 2.5, "garden": 2.5, "cemetery": 2.5, "dirt": 2.5, "bed": 2.5, "rock": 4.0, "scrub": 4.0, "forest": 5.0}         # how many times TOL is allowed elsewhere
 UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
+HOUSE = 8.0                                                        # EASE under houses, where nobody sees the ground
 NOTHING, WATER = -1, -2                                            # marks of areas without a surface in the ground mesh
 VERTICAL, UNDERSIDE, BRIDGE = 1, 2, 4
 CLASS = {k: n for n, k in P.GROUND_CODE.items()}
@@ -60,6 +65,21 @@ def region_ground(rx, rn):
             for g, (s, l) in zip(items, r["attr" + tail][c]):
                 polys.append(g), code.append(P.GROUND_CODE[c]), look.append(ground_look.NUMBER[ground_look.look(c, s)]), lift.append(l)
     return np.array(polys, object), np.array(code), np.array(look), np.array(lift, float), r
+
+
+def easing(polys, code, rx, rn):
+    """-> EASE at the points of the fine grid, south row first.  1 within 2 m of a street, and at the border of the region, where both sides must come to the same corners."""
+    n, out = int(P.REGION / FINE) + 1, None
+    at = from_origin(rx * P.REGION - FINE / 2, (rn + 1) * P.REGION + FINE / 2, FINE, FINE)
+    ease = np.array([EASE.get(CLASS[c], 1.0) for c in code], np.float32)
+    out = np.full((n, n), HOUSE, np.float32)
+    for k in sorted({HOUSE, *EASE.values(), 1.0}, reverse=True):   # the strictest last, so that it wins where two meet
+        g = polys[ease == k]
+        if len(g):
+            rasterio.features.rasterize(((x, k) for x in g), out=out, transform=at, all_touched=True)
+    street = scipy.ndimage.binary_dilation(out == 1.0)
+    street[[0, 1, -2, -1]] = street[:, [0, 1, -2, -1]] = True
+    return np.where(street, 1.0, out)[::-1]
 
 
 def segments(polys, rx, rn, extra=(), lines=()):
@@ -116,9 +136,9 @@ class Mesher:
             raise RuntimeError("groundmesh stopped early")
         return np.frombuffer(b, dtype).reshape(shape)
 
-    def __call__(self, rx, rn, seg, tol=TOL, fine=np.zeros((0, 0))):
-        """fine: heights of the region on a grid of its own, edges included -> corners (units of 2 cm), heights, faces, area of each face, point inside and size of each area"""
-        self.proc.stdin.write(struct.pack("<iiiid", rx, rn, len(seg), len(fine), tol) + fine.astype("<f4").tobytes() + seg.astype("<i4").tobytes())
+    def __call__(self, rx, rn, seg, tol=TOL, fine=np.zeros((0, 0)), ease=np.zeros((0, 0))):
+        """fine: heights of the region on a grid of its own, edges included, ease: how many times tol is allowed there -> corners (units of 2 cm), heights, faces, area of each face, point inside and size of each area"""
+        self.proc.stdin.write(struct.pack("<iiiid", rx, rn, len(seg), len(fine), tol) + fine.astype("<f4").tobytes() + ease.astype("<f4").tobytes() + seg.astype("<i4").tobytes())
         self.proc.stdin.flush()
         r0, r1, nv, nf, nc = self.take("<i4", 5)
         if (r0, r1) != (rx, rn):
@@ -246,7 +266,7 @@ class Ground:
         low = kerbs.Kerbs(r)
         at = np.arange(0, P.REGION + FINE / 2, FINE)
         fine = t.height(*np.meshgrid(rx * P.REGION + at, rn * P.REGION + at))
-        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims], low.lines), fine=fine)
+        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims], low.lines), fine=fine, ease=easing(polys, code, rx, rn))
         e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
         h = t.height(e, n)
         of = label(rep, shapely.STRtree(polys))

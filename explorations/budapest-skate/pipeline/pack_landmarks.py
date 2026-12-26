@@ -23,19 +23,24 @@ import packlib as P
 FROM, OUT = common.DATA / "landmarks", P.BUILD / "web/sights"
 
 
-def coded(v, i):
-    """Corners [n, k] and corner numbers of the triangles in the form that is small on the wire."""
-    v, i = np.ascontiguousarray(v), i.reshape(-1).astype(np.uint32)
-    v, i, starts = meshcode.order(v, i, [[0, len(v), 0, len(i)]])
-    return (v, "places"), (i.astype(np.uint16) if len(v) < 65536 else i, "walk", starts)
+LIGHT = 8                                                          # of 255: steps of the sky visibility and of the floodlight of a corner
+
+
+def coded(v, i, index):
+    """Corners [n, 8] and corner numbers of the triangles as one mesh for the file."""
+    v, i = v.reshape(-1, 8).copy(), i.reshape(-1).astype(np.uint32)
+    used = np.unique(i)
+    v, i = v[used], np.searchsorted(used, i)
+    b = v[:, 6:].copy().view(np.uint8).reshape(-1, 4)              # material, sky, floodlight, lamp
+    b[:, 1:3] = np.minimum((b[:, 1:3].astype(int) + LIGHT // 2) // LIGHT * LIGHT, 255)
+    v[:, 6:] = b.reshape(-1).view(v.dtype).reshape(-1, 2)
+    return container.Mesh(v, i.astype(np.uint16 if len(v) < 65536 else np.uint32), [[0, len(v), 0, len(i)]], index, "model", 3)
 
 
 def small(name):
     """Writes the files of one model again. -> bytes of <name>.bin, bytes of <name>_0.bin"""
     meta, a = container.read(FROM / f"{name}.bin")
-    near, far = {}, {}
-    near["v0"], near["i0"] = coded(a["v0"].reshape(-1, 8), a["i0"])
-    far["v1"], far["i1"] = coded(a["v1"].reshape(-1, 8), a["i1"])
+    near, far = {"v0": coded(a["v0"], a["i0"], "i0")}, {"v1": coded(a["v1"], a["i1"], "i1")}
     if "cv" in a:
         c = a["cv"].reshape(-1, 3)
         cv, ci, starts = meshcode.order(c, a["ci"].reshape(-1).astype(np.uint32), [[0, len(c), 0, a["ci"].size]])

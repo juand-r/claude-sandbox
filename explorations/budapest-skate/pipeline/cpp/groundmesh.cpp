@@ -1,13 +1,15 @@
+// Build: g++ -O2 -std=c++17 -DCGAL_HEADER_ONLY pipeline/cpp/groundmesh.cpp -o BUILD/bin/groundmesh -lgmp -lmpfr      (BUILD: common.py; needs CGAL)
 // Triangulates the ground of one region after another.
 //
-// stdin, for each region:  i32 rx, rn, nseg, nfine; f64 tol; f32 fine[nfine][nfine]; i32 seg[nseg][4]   (end points in units of 2 cm from the region's south-west corner,
+// stdin, for each region:  i32 rx, rn, nseg, nfine; f64 tol; f32 fine[nfine][nfine]; f32 ease[nfine][nfine]; i32 seg[nseg][4]   (end points in units of 2 cm from the region's south-west corner,
 //                          already noded: segments meet only in end points)
 //                          fine: heights of this region alone, its edges included, south row first; without it (nfine 0) the terrain grid counts
+//                          ease: how many times tol is allowed at each of these points (1 on streets, more on lawns and in woods)
 // stdout, for each region: i32 rx, rn, nv, nf, nc; i32 v[nv][2]; f32 h[nv]; i32 f[nf][3]; i32 comp[nf]; f64 rep[nc][3] (e, n, area)
 // argv: terrain.f32 nx ny e0 n0 step
 //
 // Components are the areas enclosed by segments; the caller finds out what each of them is.
-// Points of the terrain grid are added where the surface would otherwise differ from the terrain by more than tol metres.
+// Points of the terrain grid are added where the surface would otherwise differ from the terrain by more than tol metres (times ease).
 #include <CGAL/Constrained_Delaunay_triangulation_2.h>
 #include <CGAL/Exact_predicates_inexact_constructions_kernel.h>
 #include <CGAL/Triangulation_face_base_with_info_2.h>
@@ -55,6 +57,7 @@ int main(int argc, char **argv) {
     const int nf = head[3], cells = nf ? nf - 1 : (int)(REGION / STEP);
     const double step = REGION / cells;                                  // between the points that can be added
     std::vector<float> fine((size_t)nf * nf); if (nf) rd(fine.data(), fine.size());
+    std::vector<float> ease((size_t)nf * nf, 1.f); if (nf) rd(ease.data(), ease.size());
     std::vector<int32_t> seg((size_t)head[2] * 4); if (head[2]) rd(seg.data(), seg.size());
     const double ox = head[0] * REGION, oy = head[1] * REGION;
     auto hu = [&](double x, double y) {
@@ -63,6 +66,11 @@ int main(int argc, char **argv) {
       int i = std::min((int)x, cells - 1), j = std::min((int)y, cells - 1); double fx = x - i, fy = y - j;
       const float *a = &fine[(size_t)j * nf + i], *b = a + nf;
       return (a[0] * (1 - fx) + a[1] * fx) * (1 - fy) + (b[0] * (1 - fx) + b[1] * fx) * fy;
+    };
+    auto allowed = [&](double x, double y) {                             // at the nearest point of the fine grid
+      if (!nf) return tol;
+      int i = std::min(std::max((int)std::lround(x * UNIT / step), 0), cells), j = std::min(std::max((int)std::lround(y * UNIT / step), 0), cells);
+      return tol * ease[(size_t)j * nf + i];
     };
     CDT t;
     // constraints, split where the terrain bends under them
@@ -75,8 +83,8 @@ int main(int argc, char **argv) {
         auto [a, b] = todo.back(); todo.pop_back();
         double dx = b.x() - a.x(), dy = b.y() - a.y(), L = std::hypot(dx, dy) * UNIT;
         int n = (int)(L / (step / 2)); double ha = hu(a.x(), a.y()), hb = hu(b.x(), b.y()), worst = 0; int wi = -1;
-        for (int i = 1; i < n; i++) { double q = (double)i / n, e = std::fabs(hu(a.x() + dx * q, a.y() + dy * q) - (ha + (hb - ha) * q)); if (e > worst) { worst = e; wi = i; } }
-        if (worst > tol) { P m(std::round(a.x() + dx * wi / n), std::round(a.y() + dy * wi / n)); todo.push_back({m, b}); todo.push_back({a, m}); }
+        for (int i = 1; i < n; i++) { double q = (double)i / n, x = a.x() + dx * q, y = a.y() + dy * q, e = std::fabs(hu(x, y) - (ha + (hb - ha) * q)) / allowed(x, y); if (e > worst) { worst = e; wi = i; } }
+        if (worst > 1) { P m(std::round(a.x() + dx * wi / n), std::round(a.y() + dy * wi / n)); todo.push_back({m, b}); todo.push_back({a, m}); }
         else line.push_back(b);
       }
       for (size_t i = 1; i < line.size(); i++) if (line[i - 1] != line[i]) con.push_back({line[i - 1], line[i]});
@@ -97,8 +105,8 @@ int main(int argc, char **argv) {
         double d = (b.x() - a.x()) * (c.y() - a.y()) - (c.x() - a.x()) * (b.y() - a.y());
         if (d == 0) continue;
         double wb = ((p.x() - a.x()) * (c.y() - a.y()) - (c.x() - a.x()) * (p.y() - a.y())) / d, wc = ((b.x() - a.x()) * (p.y() - a.y()) - (p.x() - a.x()) * (b.y() - a.y())) / d;
-        double e = std::fabs(hu(p.x(), p.y()) - (hu(a.x(), a.y()) * (1 - wb - wc) + hu(b.x(), b.y()) * wb + hu(c.x(), c.y()) * wc));
-        if (e > tol && e > hint->info().worst) { hint->info().worst = e; hint->info().gi = i; hint->info().gj = j; }
+        double e = std::fabs(hu(p.x(), p.y()) - (hu(a.x(), a.y()) * (1 - wb - wc) + hu(b.x(), b.y()) * wb + hu(c.x(), c.y()) * wc)) / allowed(p.x(), p.y());
+        if (e > 1 && e > hint->info().worst) { hint->info().worst = e; hint->info().gi = i; hint->info().gj = j; }
       }
       std::vector<P> add;
       for (auto fi = t.finite_faces_begin(); fi != t.finite_faces_end(); ++fi) if (fi->info().gi >= 0) {
