@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { CollisionWorld } from '../web/src/world/collide.js';
 import { landmarks } from './skate_world.mjs';
 
-const RADIUS = 0.35, LOW = 0.3, HIGH = 1.7, STEP = 0.2;            // metres
+const RADIUS = 0.35, LOW = 0.3, HIGH = 1.7, STEP = 0.2, SPARE = 0.15; // metres; SPARE: the collision mesh may stand this far beside what is drawn
 const BODY = [[0.5, 0.27], [0.88, 0.27]], OUT = 7;                 // the balls of the skater that meet walls (game/skate_body.js); metres that he may go to the side from the last lane
 
 // Places in the frame of the landmark, as in its script: [x to the right, y into the depth, height of the floor]
@@ -37,28 +37,34 @@ function near(name) {                                              // the world 
 function* along(line) {                                            // points every STEP metres, with the direction [dx, dz]
   for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], l = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.ceil(l / STEP)), d = [(b[0] - a[0]) / l, (b[2] - a[2]) / l]; for (let k = 0; k <= n; k++) yield [a.map((v, c) => v + (b[c] - v) * k / n), d]; }
 }
-const touches = ([x, y, z], up, r) => { let hit = false; world.sphere([x, y + up, z], r, () => { hit = true; }); return hit; };
-const blocked = (p) => { for (let up = LOW + RADIUS; up <= HIGH - RADIUS + 1e-6; up += RADIUS) if (touches(p, up, RADIUS)) return true; return false; };
+const touches = (w, [x, y, z], up, r) => { let hit = false; w.sphere([x, y + up, z], r, () => { hit = true; }); return hit; };
+const blocked = (w, p, r) => { for (let up = LOW + RADIUS; up <= HIGH - RADIUS + 1e-6; up += RADIUS) if (touches(w, p, up, r)) return true; return false; };
+const held = (w, at, o, side) => { for (let m = 0; m <= OUT; m += 0.1) if (BODY.some(([up, r]) => touches(w, at(o + side * m), up, r))) return true; return false; };
 
 for (const [name, ways] of Object.entries(WAYS)) for (const [way, points] of Object.entries(ways)) {
   test(`${name}: ${way}`, { skip }, () => {
-    const l = near(name), at = [...along(points.map((p) => place(l, p)))].flatMap(([p], i) => (blocked(p) ? [(i * STEP).toFixed(1)] : []));
+    const l = near(name), at = [...along(points.map((p) => place(l, p)))].flatMap(([p], i) => (blocked(world, p, RADIUS) ? [(i * STEP).toFixed(1)] : []));
     assert.equal(at.length, 0, `something stands ${at.slice(0, 8)} m along the way`);
   });
 }
 
+// Along each lane: where the collision mesh stops him although nothing is seen there, where he gets into something that he sees, and where a railing beside the outer lanes does not hold him
 for (const [name, lanes] of Object.entries(LANES)) {
   test(`${name}: lanes and railings`, { skip }, () => {
-    const l = near(name), line = l.meta.deck[0].map(([e, n, h]) => [e, h, -n]), report = [];
+    const l = all.find((q) => q.name === name), line = l.meta.deck[0].map(([e, n, h]) => [e, h, -n]), solid = new CollisionWorld(), seen = new CollisionWorld(), report = [];
+    solid.add(name, l.chunk()); seen.add(name, l.seen());
     for (const o of lanes) {
-      const side = Math.sign(o), outer = side && Math.abs(o) === Math.max(...lanes.map(Math.abs)); let n = 0, bad = 0, open = 0;
+      const side = Math.sign(o), outer = side && Math.abs(o) === Math.max(...lanes.map(Math.abs)); let n = 0, unseen = 0, open = 0, inside = false; const stops = [], enters = [];
       for (const [p, [dx, dz]] of along(line)) {
-        const at = (m) => [p[0] + dz * m, p[1], p[2] - dx * m]; n++; bad += blocked(at(o)) ? 1 : 0;
-        if (outer) { let held = false; for (let m = 0; m <= OUT && !held; m += 0.1) held = BODY.some(([up, r]) => touches(at(o + side * m), up, r)); open += held ? 0 : 1; }
+        const at = (m) => [p[0] + dz * m, p[1], p[2] - dx * m], stop = blocked(solid, at(o), RADIUS + SPARE), drawn = blocked(seen, at(o), RADIUS);
+        if (blocked(solid, at(o), RADIUS) && !blocked(seen, at(o), RADIUS + SPARE)) unseen++;
+        if (stop) stops.push(n); if (drawn && !inside) enters.push(n); inside = drawn; n++;
+        if (outer && held(seen, at, o, side) && !held(solid, at, o, side)) open++;
       }
-      report.push([o, bad / n, open / n]);
+      report.push([o, unseen / n, open / n, enters.filter((i) => !stops.some((k) => Math.abs(k - i) <= 2)).map((i) => (i * STEP).toFixed(0))]);
     }
-    const text = report.map(([o, bad, open]) => `lane ${o} m: blocked on ${(100 * bad).toFixed(1)} %` + (open ? `, no railing on ${(100 * open).toFixed(1)} %` : '')).join('; '); if (process.env.VERBOSE) console.log(name, text);
-    assert.ok(report.every(([, bad, open]) => bad < 0.01 && open < 0.02), text);
+    const percent = (v) => (100 * v).toFixed(1) + ' %', text = report.map(([o, a, b, c]) => `lane ${o} m: unseen obstacle on ${percent(a)}, through a railing on ${percent(b)}, into what one sees at [${c}] m`).join('; ');
+    if (process.env.VERBOSE) console.log(name, text);
+    assert.ok(report.every(([, a, b, c]) => a < 0.01 && b < 0.01 && !c.length), text);
   });
 }

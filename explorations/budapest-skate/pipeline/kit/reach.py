@@ -3,7 +3,7 @@
     r = Reach(streets, seen)               # triangles [n, 3, 3] of the city's ground and of a model, both in the frame of the kit (z up, metres)
     p, k = r.near(triangles)               # points on the steep ones of the triangles that are not far from a floor, numbers of their triangles
     r.beside(p, 0.25, 1.6)                 # numbers of those that stand between 0.25 and 1.6 m above a floor beside them
-    missing(p, q, 0.35)                    # which points p have no point q within 0.35 m?
+    r.alone(p, q, 0.35, 0.25, 1.6)         # numbers of those of them that have no point q within 0.35 m
 
 Floors are the streets and the level surfaces of the model.  A floor counts when it hangs together with the streets round the model: steps and jumps of up to 1.8 m (the highest
 jump, docs/SKATING.md), through openings at least 1.7 m high and not blocked by a wall higher than a jump.  Only numpy is needed.
@@ -151,16 +151,16 @@ def tall(grid, p, least):
     return (key[last, 1] - key[first, 1] + 1 >= math.ceil(least / SLOT))[run][inv.reshape(-1)]
 
 
-FINE, TABLE = 3.5, 23                                              # cells of the grid for distances within the distance that is asked for; bits of the table for a quick look
+FINE, TABLE = 3.5, 23                                              # radius in cells within which missing() looks; bits of the table for a quick look
 BALL = [(i, j, k) for i in range(-3, 4) for j in range(-3, 4) for k in range(-3, 4) if i * i + j * j + k * k <= FINE ** 2]
 BALL.sort(key=lambda q: q[0] ** 2 + q[1] ** 2 + q[2] ** 2)
 
 
 def missing(p, of, near):
-    """Which of the points p have no point of `of` within about `near` metres (exact to a third of it)."""
+    """Quick look: which of the points p have no point of `of` within `near` metres?  Finds all of these, and some that have one farther than a third of `near`; apart() is exact."""
     if not len(p) or not len(of):
         return np.ones(len(p), bool)
-    cell, size = near / FINE, np.array([1 << 18, 1 << 18, 1 << 14])
+    cell, size = near / (FINE + 3 ** 0.5), np.array([1 << 18, 1 << 18, 1 << 14])
     lo = np.floor(p.min(0) / cell).astype(np.int64) - 8
     code = lambda q: (q[:, 0] * size[1] + q[:, 1]) * size[2] + q[:, 2]
     v, w = np.floor(of / cell).astype(np.int64) - lo, np.floor(p / cell).astype(np.int64) - lo
@@ -183,10 +183,35 @@ def missing(p, of, near):
     return out[inv.reshape(-1)]
 
 
+def apart(p, of, near):
+    """Which of the points p have no point of `of` within `near` metres.  Exact, for what missing() has found."""
+    if not len(p) or not len(of):
+        return np.ones(len(p), bool)
+    lo = p.min(0) - 2 * near
+    size = np.ceil((p.max(0) + 2 * near - lo) / near).astype(np.int64) + 1
+    code = lambda c: (c[:, 0] * size[1] + c[:, 1]) * size[2] + c[:, 2]
+    of = of[((of > lo) & (of < p.max(0) + 2 * near)).all(1)]
+    v = code(np.floor((of - lo) / near).astype(np.int64))
+    order = np.argsort(v)
+    v, of, c, gone = v[order], of[order], np.floor((p - lo) / near).astype(np.int64), np.arange(len(p))
+    for step in sorted(np.ndindex(3, 3, 3), key=lambda o: sum((i - 1) ** 2 for i in o)):
+        want = code(c[gone] + step - 1)
+        first, last = np.searchsorted(v, want), np.searchsorted(v, want, side="right")
+        n = last - first
+        k = np.repeat(np.arange(len(gone)), n)
+        j = np.arange(len(k)) - np.repeat(np.cumsum(n) - n, n) + np.repeat(first, n)
+        there = np.zeros(len(gone), bool)
+        there[k[((p[gone[k]] - of[j]) ** 2).sum(1) < near ** 2]] = True
+        gone = gone[~there]
+    out = np.zeros(len(p), bool)
+    out[gone] = True
+    return out
+
+
 class Reach:
-    def __init__(self, streets, seen):
-        """streets, seen: triangles [n, 3, 3] of the ground of the city and of everything that one sees of the model"""
-        self.seen, self.rng = seen, np.random.default_rng(1)
+    def __init__(self, streets, seen, rough=0.0):
+        """streets, seen: triangles [n, 3, 3] of the ground of the city and of everything that one sees of the model; rough: metres by which the ground may lie higher or lower in the game"""
+        self.seen, self.rough, self.rng = seen, rough, np.random.default_rng(1)
         lo, hi = seen.reshape(-1, 3).min(0)[:2] - MARGIN, seen.reshape(-1, 3).max(0)[:2] + MARGIN
         self.grid = Grid(lo, hi)
         streets, up = streets[upright(streets) > 0.5], upright(seen)
@@ -219,17 +244,23 @@ class Reach:
         ix, iy, found = cell // g.ny, cell % g.ny, []
         for dx, dy in sorted(((i, j) for i in range(-1, 2) for j in range(-1, 2)), key=lambda q: q[0] ** 2 + q[1] ** 2):
             jx, jy = ix[rest] + dx, iy[rest] + dy
-            k, _ = self.floors.above(np.where((jx >= 0) & (jx < g.nx) & (jy >= 0) & (jy < g.ny), jx * g.ny + jy, -1), p[rest, 2], lo, hi)
-            near = np.zeros(len(rest), bool)
-            near[k] = True
+            k, e = self.floors.above(np.where((jx >= 0) & (jx < g.nx) & (jy >= 0) & (jy < g.ny), jx * g.ny + jy, -1), p[rest, 2], lo - self.rough, hi + self.rough)
+            up, near = p[rest[k], 2] - self.floors.z[e], np.zeros(len(rest), bool)
+            near[k[self.floors.start[e] | (up >= lo) & (up <= hi)]] = True
             found.append(rest[near])
             rest = rest[~near]
         return np.sort(np.concatenate(found))
 
+    def alone(self, p, of, near, lo, hi):
+        """Numbers of the points p between lo and hi above a floor beside them that have no point of `of` within `near` metres."""
+        i = np.flatnonzero(missing(p, of, near))
+        i = i[self.beside(p[i], lo, hi)]
+        return i[apart(p[i], of, near)]
+
     def _close(self, p):
         c = self.grid.cell(p[:, :2])
         lo, hi = self.range
-        return (c >= 0) & (p[:, 2] > lo[c] - 0.2) & (p[:, 2] < hi[c] + JUMP + 0.2)
+        return (c >= 0) & (p[:, 2] > lo[c] - 0.2 - self.rough) & (p[:, 2] < hi[c] + JUMP + 0.2 + self.rough)
 
     def _blocked(self):
         f, c = self.floors, self.grid.cell(self.wall[:, :2])

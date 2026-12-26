@@ -50,7 +50,7 @@ def _checked(name, meta, old, kits, unit, site, ground, cut, pads):
     return round(up / unit)
 
 
-def _export(name, build, e=None, n=None, front=180, ground=None, out=None, solid_level=1, deck=(), cut=(), pads=(), **_):
+def _export(name, build, e=None, n=None, front=180, ground=None, out=None, solid_level=1, deck=(), cut=(), pads=(), ways=(), **_):
     t = time.process_time()
     path = FROM / f"{name}.bin"
     for m in list(sys.modules.values()):                           # the finished file is not to be sorted again (landmarks/shared_group8.py)
@@ -64,7 +64,7 @@ def _export(name, build, e=None, n=None, front=180, ground=None, out=None, solid
     ground = site.altitude() if ground is None else ground
     kits = [K._run(build, i) for i in range(max(1, solid_level) + 1)]
     up = _checked(name, meta, old, kits, meta["unit"], site, ground, cut, pads)
-    new = K.solids(kits, solid_level, meta["unit"], site, ground, cut, pads, deck)
+    new = K.solids(kits, solid_level, meta["unit"], site, ground, cut, pads, deck, ways)
     for v in {"cv", "nv"} & set(new):
         new[v][0][:, 1] += up
     container.write = write

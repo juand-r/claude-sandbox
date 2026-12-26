@@ -7,7 +7,8 @@ metre before the one that one sees.  Near the floors that can be reached (kit/re
   2. adds the triangles of level 0 that the coarse level does not have: walls, posts, railings, floors.
 
 Higher up the coarse level stays as it is.  To keep the mesh small, a triangle is not added when others that are added already stand in its place, and small round things (balusters,
-vases, figures) become upright prisms, rows of thin posts plain sheets.  Low things (under 0.45 m, one rolls over them) and small ornament are not added, so that nobody stumbles over what he cannot see.
+vases, figures) become upright prisms, rows of thin posts and rails plain upright sheets.  Low things (under 0.45 m, one rolls over them) and small
+ornament are not added, so that nobody stumbles over what he cannot see.
 What the model draws inside k.nocollide() is never added, but it counts as seen.
 """
 import math
@@ -18,20 +19,23 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components, minimum_spanning_tree
 from scipy.spatial import cKDTree
 
-from .reach import CELL, LEVEL, MARGIN, PER, missing, sample, upright
+from .reach import CELL, LEVEL, MARGIN, PER, apart, missing, sample, upright
 
 LOW, HIGH = 0.2, 1.75                                              # metres above a floor: what stands there is compared
 BODY = (0.45, 1.25)                                                # metres above a floor: where the body of the skater is; lower things he rolls over (game/skate_body.js, BODY.step)
-NEAR, SEEN = 0.3, 0.27                                             # metres: a surface of level 0 nearer than NEAR to the mesh is there; a coarse one farther than SEEN from anything visible is not
+NEAR = 0.3                                                         # metres: a surface of level 0 nearer than this to the mesh is there; a coarse one farther from anything visible is not
 PIECE = 0.4                                                        # metres: smaller pieces are ornament
-INVISIBLE = (0.12, 1.0)                                            # a coarse triangle goes when more than this share of what was compared of it, or this many square metres, cannot be seen
+INVISIBLE = (0.12, 0.5)                                            # a coarse triangle goes when more than this share of what was compared of it, or this many square metres, cannot be seen
 BESIDE, OTHER = 0.2, 0.8                                           # metres: a coarse floor farther than BESIDE from the nearest one that one sees, but not OTHER, stands for it at a wrong height
 COVER, BARE = 0.2, 0.03                                            # metres within which one added triangle replaces another; square metres that must stay open without it
 WHOLE, SLIM = 14, 1.6                                              # triangles up to which a piece is added whole; metres of its plan up to which a dense one becomes a prism
 UPPER_COVER, UPPER_BARE = 0.5, 0.2                                 # the same for what stands higher up, where a coarse wall was left out
 POST, GAP = 0.3, 0.55                                              # metres: width of a post at most, distance of posts between which nobody fits (the body is 0.54 m wide)
+RAIL, THIN, BETWEEN = 1.0, 0.15, 0.9                               # metres: length of a rail at least, its thickness at most, height between two rails through which nobody gets
 AROUND = 1.2                                                       # metres round a coarse triangle that was left out in which level 0 replaces it at every height
+WAY = 0.45                                                         # metres beside the line of a passage that stay free
 GROUND, DECK = 2.0, 1.0                                            # metres: lattices of the terrain and of the surface of bridges
+ROUGH = 0.5                                                        # metres by which the ground of the city, with its kerbs and the pads of the neighbours, may lie beside this terrain
 
 
 # ---- the city round the model --------------------------------------------------------------------------------------------------------------
@@ -156,6 +160,39 @@ def sheets(lo, hi):
     return np.array(out, float).reshape(-1, 3, 3), np.array([len(b) > 0 for b in beside], bool)
 
 
+def bar(t):
+    """The two ends [2, 3] of the middle line of the triangles t and half their thickness when they are a rail (straight, long, thin, not upright), else None."""
+    c = t.reshape(-1, 3)
+    m = c.mean(0)
+    axis = np.linalg.eigh((c - m).T @ (c - m))[1]
+    lo, hi = ((c - m) @ axis).min(0), ((c - m) @ axis).max(0)
+    if (hi - lo)[:2].max() > THIN or (hi - lo)[2] < RAIL or abs(axis[2, 2]) > LEVEL:
+        return None
+    ends = m + np.array([(*(lo + hi)[:2] / 2, z) for z in (lo[2], hi[2])]) @ axis.T
+    return ends[np.lexsort(ends[:, 1::-1].round(1).T)], (hi - lo)[:2].max() / 2
+
+
+def fences(ends, half, lo, hi):
+    """Rails (ends [n, 2, 3], half their thickness [n]) and posts (boxes from lo to hi [m, 3]) -> triangles of plain upright sheets, one for each rail or for several that lie one above the
+    other so that nobody fits between, down to the feet of the posts that carry them; and which posts these are."""
+    n, out, held, at = len(ends), [], np.zeros(len(lo), bool), (lo + hi)[:, :2] / 2
+    a, b = cKDTree(ends[:, :, :2].reshape(n, 4)).query_pairs(POST, output_type="ndarray").T if n > 1 else np.zeros((2, 0), int)
+    near = np.abs(ends[a, :, 2] - ends[b, :, 2]).max(1) < BETWEEN
+    label = connected_components(coo_matrix((np.ones(near.sum(), bool), (a[near], b[near])), (n, n)), directed=False)[1] if n else []
+    for i in np.unique(label):
+        e, h = ends[label == i], half[label == i].max()
+        p, q = e[:, :, :2].mean(0)
+        z0, z1 = e[:, :, 2].min(0) - h, e[:, :, 2].max(0) + h
+        s = (at - p) @ (q - p) / ((q - p) @ (q - p))
+        low, high = (z[0] + s * (z[1] - z[0]) for z in (z0, z1))
+        carry = (np.linalg.norm(at - p - s[:, None] * (q - p), axis=1) < THIN) & (s > -0.02) & (s < 1.02) & (hi[:, 2] < high + THIN) & (hi[:, 2] > low - BETWEEN)
+        held |= carry
+        z0 = z0 - max(0, (low - lo[:, 2])[carry].max(initial=0))
+        A, B, C, D = (*p, z0[0]), (*q, z0[1]), (*q, z1[1]), (*p, z1[0])
+        out += [(A, B, C), (A, C, D)]
+    return np.array(out, float).reshape(-1, 3, 3), held
+
+
 def _chosen(p, unit, weight, cover, bare):
     """Units (triangles or whole pieces) that together cover the open points p.  unit: number of the unit of each point; weight: triangles of each unit.
     The ones that cover most for a triangle come first; one that adds less than `bare` square metres to those is left out.
@@ -177,14 +214,26 @@ def _chosen(p, unit, weight, cover, bare):
 
 
 # ---- the mesh -------------------------------------------------------------------------------------------------------------------------------
-def mend(r, ground, solid, coarse):
+def across(t, ways, rng):
+    """Which of the triangles t stand in the way of somebody who goes along one of the lines `ways` [[(x, y, z of the floor), ...], ...]?"""
+    s, k = sample(t, rng)
+    out = np.zeros(len(t), bool)
+    for line in ways:
+        for p, q in zip(np.array(line[:-1], float), np.array(line[1:], float)):
+            u = np.clip((s[:, :2] - p[:2]) @ (q - p)[:2] / ((q - p)[:2] @ (q - p)[:2]), 0, 1)[:, None]
+            off, up = np.linalg.norm(s[:, :2] - p[:2] - u * (q - p)[:2], axis=1), s[:, 2] - p[2] - u[:, 0] * (q - p)[2]
+            out[k[(off < WAY) & (up > LOW) & (up < HIGH)]] = True
+    return out
+
+
+def mend(r, ground, solid, coarse, ways=()):
     """r: Reach(ground, level 0 of the model); ground: streets(); solid: which triangles of level 0 stop the skater; coarse: solid triangles of the coarse level.
+    ways: lines of passages that stay as free as the coarse level leaves them, whatever level 0 draws across them.
     -> triangles of the collision mesh, and what was done: {"out": coarse triangles left out, "in": triangles added, "sheets", "prisms": how many of these there are}"""
     seen = r.seen
     # 1. coarse surfaces that nobody sees
     q, qk = r.near(coarse)
-    far = np.flatnonzero(missing(q, r.wall, SEEN))
-    far = far[r.beside(q[far], LOW, HIGH)]
+    far = r.alone(q, r.wall, NEAR, LOW, HIGH)
     far = far[r.tall(q[far], 0.5)]
     unseen, compared = (np.bincount(k, minlength=len(coarse)) for k in (qk[far], qk))
     out = (unseen > INVISIBLE[0] * compared) & (unseen > 0.05 * PER) | (unseen > INVISIBLE[1] * PER)
@@ -204,8 +253,7 @@ def mend(r, ground, solid, coarse):
     # 2. upright surfaces of level 0 without a coarse one near by
     ok = solid[r.of]
     p, k = r.wall[ok], r.of[ok]
-    gone = np.flatnonzero(missing(p, rest, NEAR))
-    gone = gone[r.beside(p[gone], LOW, HIGH)]
+    gone = r.alone(p, rest, NEAR, LOW, HIGH)
     high = r.tall(p[gone], 0.5)
     high[r.beside(p[gone], *BODY)] = True
     P, K = [p[gone[high]]], [k[gone[high]]]
@@ -218,7 +266,9 @@ def mend(r, ground, solid, coarse):
     level = coarse[~out & (np.abs(upright(coarse)) >= LEVEL)]
     cell, z = r.grid.cover(np.concatenate([level, ground]))
     have = np.column_stack([r.grid.lo[0] + (cell // r.grid.ny + 0.5) * CELL, r.grid.lo[1] + (cell % r.grid.ny + 0.5) * CELL, z])
-    lack = missing(s, np.concatenate([have, sample(level, r.rng)[0]]), NEAR)
+    have = np.concatenate([have, sample(level, r.rng)[0]])
+    lack = np.flatnonzero(missing(s, have, NEAR))
+    lack = lack[apart(s[lack], have, NEAR)]
     P.append(s[lack]); K.append(flat[sk[lack]])
 
     # 4. what stood in the place of a coarse wall that is left out, up to its full height; up there large pieces are enough
@@ -265,8 +315,11 @@ def mend(r, ground, solid, coarse):
     added, prisms, things = [seen[take[take < len(seen)]]], 0, take[take >= len(seen)] - len(seen)
     posts = things[(size[things, :2].max(1) < POST) & (size[things, 2] > BODY[0])]
     row, inside = sheets(lo[posts], hi[posts])
-    added.append(row)
-    for i in np.setdiff1d(things, posts[inside]):
+    posts, things = posts[~inside], np.setdiff1d(things, posts[inside])
+    lines = {i: b for i in things[whole[things]] for b in [bar(seen[piece == i])] if b}
+    fence, held = fences(np.array([e for e, _ in lines.values()]).reshape(-1, 2, 3), np.array([h for _, h in lines.values()]), lo[posts], hi[posts])
+    added += [row, fence]
+    for i in np.setdiff1d(things, [*lines, *posts[held]]):
         t = seen[piece == i]
         if round_[i]:
             s, _ = sample(t, r.rng)
@@ -274,6 +327,7 @@ def mend(r, ground, solid, coarse):
             t = prism(t, band if len(band) > 8 else s)
             prisms += 1
         added.append(t)
-    did = {"out": int(out.sum()), "sheets": len(row) // 2, "prisms": prisms}
+    did = {"out": int(out.sum()), "sheets": (len(row) + len(fence)) // 2, "prisms": prisms}
     added = np.concatenate(added)
+    added = added[~across(added, ways, r.rng)]
     return np.concatenate([coarse[~out], added]), {**did, "in": len(added)}
