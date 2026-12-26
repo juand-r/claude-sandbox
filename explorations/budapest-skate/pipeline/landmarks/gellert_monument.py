@@ -226,7 +226,7 @@ def cave(k, x, z, w, h, y0, y1, mat):
         b = np.zeros((m, n, 3))
         top = g[-1]
         for j, t in enumerate(np.linspace(0, 1, m)):
-            b[j] = np.column_stack([top[:, 0], np.full(n, y1 + 0.4), z - 1.0 + (top[:, 2] - z + 1.0) * t])
+            b[j] = np.column_stack([top[:, 0], np.full(n, y1), z - 1.0 + (top[:, 2] - z + 1.0) * t])
         rock_sheet(k, b, 0.3, 1.1, 5, hold=inner_only(m, n))
 
 
