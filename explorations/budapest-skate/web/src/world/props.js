@@ -54,8 +54,8 @@ flat in int vRow, vCode;
 #define WINDOW_ID fract(vLight.z + vSeed)
 ${PATTERN}${LAMP_GLSL}${LIGHT_GLSL}
 // Traffic lights: texScale of the material says which light it is (pipeline/props/signals.py), vCode the junction and phase (0: no traffic light).
-vec3 propGlow(Mat m, float on) { return m.texScale > 10.5 ? vCode == 0 ? vec3(0.0) : lampGlow(m.c, 16000.0) * signalLit(int(m.texScale), vCode - 1, uCam.w) : m.c * mix(vec3(1.0), vTint.rgb * 2.0, m.tint) * m.lit * uNight.z * 4.0 * max(uNight.x, on); }
-#define LAMP_GLOW(m) propGlow(m, vTint.a > 0.5 ? 1.0 : 0.0)
+vec3 propGlow(Mat m, vec3 tint, float on) { return m.texScale > 10.5 ? vCode == 0 ? vec3(0.0) : lampGlow(m.c, 16000.0) * signalLit(int(m.texScale), vCode - 1, uCam.w) : m.c * mix(vec3(1.0), tint * 2.0, m.tint) * m.lit * uNight.z * 4.0 * max(uNight.x, on); }
+#define LAMP_GLOW(m) propGlow(m, vTint.rgb, vTint.a > 0.5 ? 1.0 : 0.0)
 ${MODEL_MAIN}`;
 
 export class Props {
