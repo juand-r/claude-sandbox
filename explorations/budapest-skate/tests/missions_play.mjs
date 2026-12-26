@@ -37,6 +37,7 @@ class Enemy {                                                      // game/enemy
   get active() { return this.brain.active; }
   get pos() { return this.brain.pos; }
   get colour() { return this.brain.colour; }
+  get hem() { return this.brain.rig.hem; }
   get top() { return this.brain.active ? Math.max(0, this.brain.rig.tip.p[1] + 0.6) : 0; }
   init(g) {
     const { brain } = this; brain.streets = streets(); this.touch = new Touch(g, this);

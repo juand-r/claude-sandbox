@@ -32,6 +32,7 @@ export class Enemy {
   get pos() { return this.brain.pos; }
   get colour() { return this.brain.colour; }
   get top() { return this.brain.active ? Math.max(0, this.brain.rig.tip.p[1] + 0.6) : 0; }                    // how high the crown of his hat is above his feet, metres: for the camera
+  get hem() { return this.brain.rig.hem; }                         // radius of his skirt on the ground, metres: for the camera
   get friendly() { return this.brain.turned; }                     // full of colour: he dances and paints
   call(where, options) { this.brain.call(where, options); if (this.broken) this.loading = this.broken = null; this.streets(); }
   dismiss() { this.brain.dismiss(); }
