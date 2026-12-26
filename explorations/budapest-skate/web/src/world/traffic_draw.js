@@ -135,16 +135,16 @@ export class CarDrawing {
 
   // Fills the texture for this frame.  cars: from traffic_sim.js, with c.dist, c.seen (in the picture), c.lamps, c.now and c.was: { p, q }, c.tint, c.sky
   fill(cars) {
-    const { kinds, data: D } = this, K = kinds.length, near = this.g.renderer.q.near / 170, B = Array.from({ length: K * 6 }, () => []), origin = this.origin = this.g.cam.pos.map((v) => Math.round(v / 64) * 64);
-    const list = cars.length > MOST ? cars.slice().sort((a, b) => a.dist - b.dist).slice(0, MOST) : cars;
+    const { kinds, data: D } = this, K = kinds.length, near = this.g.renderer.q.near / 170, B = this.sorted ??= Array.from({ length: K * 6 }, () => []), origin = this.origin = this.g.cam.pos.map((v) => Math.round(v / 64) * 64);
+    for (const b of B) b.length = 0; const list = cars.length > MOST ? cars.slice().sort((a, b) => a.dist - b.dist).slice(0, MOST) : cars;
     for (const c of list) { const s = kinds[c.kind].lib.near, l = c.dist < s[0] * near * 1.2 ? 0 : c.dist < s[1] * near * 1.3 ? 1 : 2; B[(c.kind * 3 + l) * 2 + (c.seen ? 0 : 1)].push(c); }
     let n = 0; const start = [], base = HEAD * WIDTH * 4;
     for (let b = 0; b < B.length; b++) {
       start.push(n);
       for (const c of B[b]) {
         const o = base + n++ * TEXELS * 4, { now, was } = c;
-        D[o] = now.p[0] - origin[0]; D[o + 1] = now.p[1] - origin[1]; D[o + 2] = now.p[2] - origin[2]; D[o + 3] = c.spin; D.set(now.q, o + 4);
-        D[o + 8] = was.p[0] - origin[0]; D[o + 9] = was.p[1] - origin[1]; D[o + 10] = was.p[2] - origin[2]; D[o + 11] = c.steer; D.set(was.q, o + 12);
+        D[o] = now.p[0] - origin[0]; D[o + 1] = now.p[1] - origin[1]; D[o + 2] = now.p[2] - origin[2]; D[o + 3] = c.spin; for (let i = 0; i < 4; i++) { D[o + 4 + i] = now.q[i]; D[o + 12 + i] = was.q[i]; }
+        D[o + 8] = was.p[0] - origin[0]; D[o + 9] = was.p[1] - origin[1]; D[o + 10] = was.p[2] - origin[2]; D[o + 11] = c.steer;
         D[o + 16] = c.tint; D[o + 17] = c.lamps + 256 * c.sky; D[o + 18] = c.dive; D[o + 19] = (c.id % 97) / 97;
       }
     }

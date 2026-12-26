@@ -32,7 +32,7 @@ const SOLID = 70, HEARD = 60, VOICES = 7, BEAMS = 14;              // metres; so
 const BEAM = { cone: 26, lumen: 1500, reach: 34 };
 const EYE = 1.7;
 
-const quat = (yaw, pitch, roll) => { const a = Math.cos(yaw / 2), b = Math.sin(yaw / 2), c = Math.cos(-pitch / 2), d = Math.sin(-pitch / 2), e = Math.cos(roll / 2), f = Math.sin(roll / 2); return [a * d * e + b * c * f, b * c * e - a * d * f, a * c * f - b * d * e, a * c * e + b * d * f]; };
+const quat = (yaw, pitch, roll, out) => { const a = Math.cos(yaw / 2), b = Math.sin(yaw / 2), c = Math.cos(-pitch / 2), d = Math.sin(-pitch / 2), e = Math.cos(roll / 2), f = Math.sin(roll / 2); out[0] = a * d * e + b * c * f; out[1] = b * c * e - a * d * f; out[2] = a * c * f - b * d * e; out[3] = a * c * e + b * d * f; return out; };
 export const busyAt = (hour) => { const h = ((hour % 24) + 24) % 24, i = Math.floor(h); return (HOURS[i] + (HOURS[(i + 1) % 24] - HOURS[i]) * (h - i)) / 100; };
 
 export class Traffic {
@@ -85,7 +85,7 @@ export class Traffic {
   show(g) {                                              // what the drawing needs
     const p = g.cam.pos, dusk = g.night > 0.02 || g.weather?.wet > 0.4, on = this.clock;
     for (const c of this.cars) {
-      const now = c.was ?? { p: [0, 0, 0], q: null }, was = c.now; now.p[0] = c.x; now.p[1] = c.y; now.p[2] = c.z; now.q = quat(c.yaw, c.pitch, c.roll); c.now = now; c.was = was ?? { p: [...now.p], q: now.q };
+      const now = c.was ?? { p: [0, 0, 0], q: [0, 0, 0, 1] }, was = c.now; now.p[0] = c.x; now.p[1] = c.y; now.p[2] = c.z; quat(c.yaw, c.pitch, c.roll, now.q); c.now = now; c.was = was ?? { p: [...now.p], q: [...now.q] };
       const dx = c.x - p[0], dy = c.y + 0.7 - p[1], dz = c.z - p[2]; c.dist = Math.hypot(dx, dy, dz); c.seen = c.dist < 8 || !this.outside(dx, dy, dz, 3);
       const flash = (on * 1.5 + c.flash) % 1 < 0.5; c.lamps = LAMP.head * (dusk || c.flash < 0.72) | LAMP.tail * dusk | (c.brake ? LAMP.brake : 0) | (flash && c.blink > 0 ? LAMP.indicator_left : 0) | (flash && c.blink < 0 ? LAMP.indicator_right : 0) | (c.free ? LAMP.sign : 0); c.sky = 200;
     }
