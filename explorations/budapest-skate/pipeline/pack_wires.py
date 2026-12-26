@@ -59,6 +59,13 @@ SAME = 0.55                                                        # a support a
 SAME_MAST = 2.0                                                    # masts nearer together than this are one
 SHALLOW = 0.30                                                     # sine of the angle below which the parts of a crossing would lie on top of each other: left out
 OWN_WIRES = {"arpad_bridge"}                                       # models that bring contact wires of their own
+NO_POLES = {"rakoczi_bridge"}                                      # models without anything that could hold the wires: there the masts between the tracks and their arms stand as the data has them
+# Bridges where the tram wires hang on ropes from one side to the other (photographs in RAW/ref/landmarks): centre and direction (degrees from east to north) of the model, half the distance
+# of the posts, their places along the bridge.  Numbers from landmarks/petofi_bridge.py (street lamps) and landmarks/liberty_bridge.py (lamps on the girders, gates).
+ROPE_BRIDGES = {
+    "petofi_bridge": ((1758.68, -2109.46), 90 - 145.2 + 90, (-19.3, -3.4), 0.78, 10.35, [36.0 * k for k in range(-7, 8)]),
+    "liberty_bridge": ((1109.12, -1352.91), 90 - 142.7 + 90, (0.0, 0.0), 0.0, 6.75, [-166.9, -136.4, -88.8, -40.55, -1.05, 38.45, 86.7, 134.3, 164.8]),
+}
 
 
 def rnd(e, n, salt):
@@ -113,7 +120,7 @@ class Net:
         single = [(w["kind"], w["xyz"][:, :2]) for w in o["wires"] if w["what"] == CONTACT and w["kind"] != "trolley"]
         pairs = [w["xyz"][:, :2] for w in o["wires"] if w["what"] == CONTACT and w["kind"] == "trolley"]
         lanes = [(pairs[i], pairs[i + 1]) for i in range(0, len(pairs), 2)]                # right and left wire of a lane
-        single = self.snapped(single)
+        single, self.ropes = self.rope_bridges(self.snapped(single))
         lanes = self.with_wires(lanes)
         lanes, self.bends = self.curved(lanes)
         lanes, self.frogs = self.joined(lanes)
@@ -148,6 +155,32 @@ class Net:
             i = np.where(d < 0.1, to[i], -1)
             cross[e], cross[n] = np.where(i >= 0, p[i, 0], cross[e]), np.where(i >= 0, p[i, 1], cross[n])
         return cross
+
+    def rope_bridges(self, wires):
+        """Corners in the wires below the ropes of ROPE_BRIDGES.  -> wires, ropes as chains() gives them"""
+        wires, ropes = [(k, p) for k, p in wires], []
+        for (e, n), yaw, o, more, half, places in ROPE_BRIDGES.values():
+            turned = lambda a, x, y: np.array([np.cos(np.radians(a)) * x - np.sin(np.radians(a)) * y, np.sin(np.radians(a)) * x + np.cos(np.radians(a)) * y])
+            u, v, c = turned(yaw + more, 1, 0), turned(yaw + more, 0, 1), np.array([e, n]) + turned(yaw, *o)
+            for x in places:
+                a, b, nodes = c + u * x - v * half, c + u * x + v * half, []
+                for i, (k, p) in enumerate(wires):
+                    if k != "tram" or np.hypot(*(p - c).T).min() > 400:
+                        continue
+                    s, w = (p - c) @ u - x, (p - c) @ v
+                    for j in np.flatnonzero(s[:-1] * s[1:] < 0):
+                        t = s[j] / (s[j] - s[j + 1])
+                        if abs(w[j] + (w[j + 1] - w[j]) * t) < half - 1 and abs((p[j + 1] - p[j]) @ u) > 0.9 * np.hypot(*(p[j + 1] - p[j])):
+                            q = p[j] + (p[j + 1] - p[j]) * t
+                            nodes.append(((q - a) @ v, q))
+                            wires[i] = (k, np.vstack([p[:j + 1], q, p[j + 1:]]))
+                            break
+                if nodes:
+                    nodes = [q for _, q in sorted(nodes, key=lambda y: y[0])]
+                    up = WIRE["tram"][0] + DELTA_DROP
+                    ropes.append(("tram", np.array([a, *nodes, b]), np.array([up + 0.35, *[up] * len(nodes), up + 0.35]), True))
+        print(f"{len(ropes)} ropes across bridges")
+        return wires, ropes
 
     # ---- altitude of the rail ----
     def bridges(self, tracks):
@@ -881,13 +914,13 @@ class Supports:
 
     def __init__(self, net):
         wires, arms, self.beams, hangers = chains(net.cross, net.kinds)
-        own = shapely.STRtree([d["outline"] for d in shared()["decks"] if d["own"]])
+        own = shapely.STRtree([d["outline"] for d in shared()["decks"] if d["own"] and d["own"] not in NO_POLES])
         of_model = lambda xy: np.isin(np.arange(len(xy)), own.query(shapely.points(xy), predicate="intersects")[0]) & net.on_bridge(xy)
         middle = np.array([p[len(p) // 2] for _, p, _, _ in wires])
         gone = of_model(middle)
         foot = np.column_stack([arms["e1"], arms["n1"]])
         bare = of_model(foot)
-        self.wires, self.middle, self.arms = [w for w, g in zip(wires, gone) if not g], middle[~gone], arms[~bare]
+        self.wires, self.middle, self.arms = [w for w, g in zip(wires, gone) if not g] + net.ropes, np.vstack([middle[~gone], [p[len(p) // 2] for _, p, _, _ in net.ropes]]), arms[~bare]
         tree = shapely.STRtree(shapely.linestrings(np.stack([np.column_stack([self.beams["e0"], self.beams["n0"]]), np.column_stack([self.beams["e1"], self.beams["n1"]])], 1)))
         self.hang = [[] for _ in self.beams]
         for a, b in zip(*tree.query(shapely.points(hangers["e0"], hangers["n0"]), predicate="dwithin", distance=0.3)):
