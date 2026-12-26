@@ -55,6 +55,6 @@ test('real data: whole tiles, wires at the height of wires', (t) => {
     assert.equal(next * WORDS, ww.length, `${f}: pieces outside the tiles`); all += next;
   }
   if (!seen) return t.skip('no near file with wires');
-  assert.ok(steep < 0.01 * all, `${steep} steep contact wires`);
+  assert.ok(steep < 30, `${steep} steep contact wires`);
   t.diagnostic(`${seen} regions, ${all} pieces, ${(contact / 1000).toFixed(1)} km of contact wire, ${steep} pieces of it steeper than 12 %`);
 });
