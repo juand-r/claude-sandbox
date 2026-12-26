@@ -40,7 +40,7 @@ FEEDER_SHARE = 0.10                                                # cross wires
 LAMP_WIRE = 8.10                                                   # metres above the ground: the bar on which the lamp hangs (WIRE in props/lamps.py + 7.5)
 LAMP_BAR = 0.95                                                    # half its length
 NEAR_RAIL = 0.7                                                    # metres in plan between a wire and the track of a vehicle to which it belongs
-SLAB = (-1.0, 0.7)                                                  # ropes and bars between so far below and above the upper side of a bridge would stick in it: left out
+SLAB = (-1.0, 0.7)                                                 # ropes and bars between so far below and above the upper side of a bridge would stick in it: left out
 BURIED = 0.6                                                       # a contact wire that finds no room under a low bridge runs so far below its upper side: hidden, instead of over the road
 LOOK = 4.0                                                         # metres between two looks at the altitude of the rail
 WRONG = 0.3                                                        # price of a place that is on a bridge where the map says ground, or the other way round, in metres of climbing
@@ -225,7 +225,7 @@ class Net:
 
     def follow(self):
         """Altitude of the rail under every wire: on the ground or on one of the decks, chosen so that the way is as smooth as it can be.  (The map does not flag every short bridge, and the
-        deck of a model begins before the bridge of the map.)  -> self.y: of the contact wire at the corners; self.on: is the corner on a bridge; self.over: the deck above it or infinity"""
+        deck of a model begins before the bridge of the map.)  -> self.y: of the contact wire at the corners; self.on: is the corner on a bridge"""
         n = len(self.xy)
         step = np.where(self.last, 0, np.ceil(np.hypot(*(np.roll(self.xy, -1, 0) - self.xy).T) / LOOK)).astype(int)
         first = np.concatenate([[0], np.cumsum(np.maximum(step, 1))])                                          # place of each corner in the row of samples; the last corner of a wire has one
@@ -606,7 +606,7 @@ class Region:
             e, n, y = *net.xy[i], net.y[i]
             side = (net.xy[i] - np.array(node[:2])) @ across
             top = np.array([node[0], node[1]]) + across * side * 1.25
-            self.add("bead", (*top, node[2] - 0.02), (e + (top[0] - e) * 0.3, n + (top[1] - n) * 0.3, y + 0.10))
+            self.add("clamp", (*top, node[2] - 0.02), (e + (top[0] - e) * 0.3, n + (top[1] - n) * 0.3, y + 0.10))
             j = i + 1 if not net.last[i] else i - 1
             t = unit(net.xy[j] - net.xy[i]) * 0.17
             self.add("clamp", (e - t[0], n - t[1], y + 0.02), (e + t[0], n + t[1], y + 0.02))
