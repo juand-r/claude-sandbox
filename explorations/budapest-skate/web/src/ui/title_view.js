@@ -7,6 +7,7 @@ import { regionsNear } from './travel.js';
 const FROM = [235, 171, 60], TO = [95, 138, -650], LOOK = [430, 140, -1015];           // x, metres above the sea, z; the river lies at 97, the towers of the bridge end at 145
 const PACE = 5, BEST = 0.72;                                       // m/s; the point of the way where the picture rests when less motion is wanted
 const RIGHT = 0.4, UP = 0.2;                                       // where the Parliament stands: share of half the width to the right on a wide page, of half the height upwards on a tall one
+const LIGHT = 15.5;                                                // the hour of the title: it is a drawing on light paper, also when somebody comes back from the night
 const WAY = Math.hypot(TO[0] - FROM[0], TO[2] - FROM[2]);
 
 // Place and direction of the camera after `time` seconds.  aspect: width of the page by its height, fov: radians from the lower to the upper edge
@@ -32,6 +33,6 @@ export class TitleView {
   move() { const { cam, gpu, settings } = this.g, c = gpu.canvas; Object.assign(cam, titlePose(settings.calm ? null : this.time, c.clientWidth / Math.max(1, c.clientHeight), settings.fov), { roll: 0, fov: settings.fov }); }
   follow(on) { if (this.g.chase) this.g.chase.enabled = on; }      // the camera of the skating follows Pamacs, also while he waits
 
-  leave() { this.on = false; this.follow(true); this.page.root.classList.add('away'); }
-  enter() { this.on = true; this.follow(false); this.page.again(); this.page.root.classList.remove('away'); }
+  leave() { this.on = false; if (this.hour !== undefined) { this.g.clock.hour = this.hour; this.hour = undefined; } this.follow(true); this.page.root.classList.add('away'); }
+  enter() { this.on = true; this.hour = this.g.clock.hour; this.g.clock.hour = LIGHT; this.page.known(this.g.missions?.count ?? 0, this.g.missions?.list.length); this.follow(false); this.page.again(); this.page.root.classList.remove('away'); }
 }

@@ -1,6 +1,6 @@
 // The kinds of steps that a task is made of.  Each class answers the same questions:
 //
-//   target            [x, y, z] where to go, or null          count, total, left     progress; seconds left or null
+//   target            [x, y, z] where to go, or null          count, total, left     progress; seconds left or null          unit   what is counted, as a word behind the numbers
 //   marks             what is drawn in the world for it: {kind, pos, yaw, r, on}, see mission_marks.js
 //   path              Path that the strokes on the ground follow, or null
 //   update(dt)        'done', 'failed' (with this.why) or nothing          trick(e), land(e), enemy(e) ...: messages of the other parts
@@ -22,7 +22,7 @@ const reached = (pos, q, r, up) => away(pos[0], pos[2], q) < r && Math.abs(pos[1
 
 class Step {
   constructor(m, d, help) {
-    Object.assign(this, { m, g: m.g, d, help, time: 0, count: 0, total: 0, target: null, marks: [], why: '', hint: '' });
+    Object.assign(this, { m, g: m.g, d, help, time: 0, count: 0, total: 0, target: null, marks: [], why: '', hint: '', unit: '' });
     this.path = d.path ? new Path(d.path) : null;
     this.limit = d.time && help < FREE ? d.time * (1 + MORE_TIME * help) : 0;
   }
@@ -49,7 +49,7 @@ function along(path, places) {
 class Go extends Step {
   constructor(m, d, help) {
     super(m, d, help);
-    this.gates = d.gates; this.total = d.gates.length; this.speed = (d.speed ?? 0) * (1 - 0.1 * Math.min(help, FREE)); this.each = !!(d.strict || d.combo || d.speed);
+    this.gates = d.gates; this.total = d.gates.length; this.unit = 'hoops'; this.speed = (d.speed ?? 0) * (1 - 0.1 * Math.min(help, FREE)); this.each = !!(d.strict || d.combo || d.speed);
     this.marks = d.gates.map((p, i) => ({ kind: i === this.total - 1 ? 'goal' : 'gate', pos: p, yaw: p[3], r: d.r ?? GATE, on: true, next: i === 0 }));
     this.along = this.path && along(this.path, d.gates); this.target = d.gates[0]; if (d.combo) this.g.score.ease = LONGER_COMBO * Math.min(help, FREE);
   }
@@ -75,10 +75,11 @@ class Go extends Step {
 
 // Show something in an area.  want: {jumps} landings, {moves} different moves in one combo, {points} in one combo, {tidy} clean landings after a move,
 // {drop} metres of fall in one jump, {group, n} moves of one kind
+const UNITS = { jumps: 'landings', tidy: 'clean landings', moves: 'moves', points: 'points', drop: 'm', n: 'tricks' };
 class Tricks extends Step {
   constructor(m, d, help) {
     super(m, d, help);
-    const w = d.want; this.what = Object.keys(w).find((k) => k !== 'group'); this.fresh = false;
+    const w = d.want; this.what = Object.keys(w).find((k) => k !== 'group'); this.fresh = false; this.unit = UNITS[this.what]; if (!this.unit) throw new Error(`Nothing to show is called ${this.what}`);
     this.total = this.what === 'drop' ? w.drop - 0.5 * help : this.what === 'points' ? Math.round(w.points * (1 - FEWER * Math.min(help, FREE))) : easier(w[this.what], help);
     if (this.what === 'moves') this.total = Math.max(2, this.total);
     this.area = d.area; this.target = [d.area[0], d.area[1], d.area[2]]; this.marks = [{ kind: 'area', pos: this.target, yaw: 0, r: d.area[3], on: true }];
@@ -103,7 +104,7 @@ class Tricks extends Step {
 class Slide extends Step {
   constructor(m, d, help) {
     super(m, d, help);
-    const lines = d.lines.map((l) => this.settle(l)); this.lines = lines.map((l) => new Path(l)); this.total = Math.round(d.metres * (1 - FEWER * Math.min(help, FREE))); this.sum = 0; this.last = null;
+    const lines = d.lines.map((l) => this.settle(l)); this.lines = lines.map((l) => new Path(l)); this.total = Math.round(d.metres * (1 - FEWER * Math.min(help, FREE))); this.sum = 0; this.last = null; this.unit = 'm';
     this.marks = lines.map((l) => ({ kind: 'line', pos: l[0], line: l, edge: d.edge, up: d.up, r: 0, on: true })); this.key = 'mission';
     this.g.edges.add(this.key, lines.flatMap((l) => l.slice(1).map((b, i) => ({ a: l[i], b, kind: d.edge }))));
     this.target = lines[0][0];
@@ -127,7 +128,8 @@ class Slide extends Step {
 class Collect extends Step {
   constructor(m, d, help) {
     super(m, d, help);
-    this.total = easier(d.need ?? d.spots.length, help); this.marks = d.spots.map((p) => ({ kind: 'blot', pos: p, yaw: 0, r: 1, on: true })); this.target = d.spots[0];
+    this.total = easier(d.need ?? d.spots.length, help); this.unit = d.text?.includes('blots') ? 'blots' : '';          // elsewhere they are walls or notes of an aria
+    this.marks = d.spots.map((p) => ({ kind: 'blot', pos: p, yaw: 0, r: 1, on: true })); this.target = d.spots[0];
   }
   update(dt) {
     const p = this.g.player.pos; let best = 1e9;
@@ -155,7 +157,7 @@ class Race extends Step {
   constructor(m, d, help) {
     super(m, d, help);
     this.line = new Path(d.rival.path); this.v = 0; this.s = 0; this.wait = d.rival.wait ?? 1.5; this.push = d.rival.push ?? TRAM; this.limits = limits(this.line, d.rival.speed * (1 - SLOWER * Math.min(help, 5)), d.rival.grip, this.push); this.stops = [...(d.rival.stops ?? [])]; this.close = 0;
-    this.goal = d.goal ?? d.rival.path[d.rival.path.length - 1]; this.rival = { pos: this.line.at(0), yaw: 0, speed: 0, vehicle: d.rival.vehicle, line: this.line, s: 0 };
+    this.goal = d.goal ?? d.rival.path[d.rival.path.length - 1]; this.rival = { pos: this.line.at(0), yaw: 0, speed: 0, vehicle: d.rival.vehicle, line: this.line, s: 0, name: d.rival.name, rest: this.line.length };
     this.been = 0; this.out = ROUND * Math.max(0, ...(d.path ?? []).map((q) => away(q[0], q[2], this.goal)));          // a lap ends beside its start: whoever has not been far away has not gone round
     this.marks = d.want === 'catch' ? [] : [{ kind: 'goal', pos: this.goal, yaw: this.goal[3], r: GATE + 2, on: true, next: true }]; this.target = d.want === 'catch' ? this.rival.pos : this.goal;
   }
@@ -164,7 +166,7 @@ class Race extends Step {
     const { rival: r, line, stops, push: A, limits: L } = this, fast = L[Math.min(L.length - 1, Math.floor(this.s / line.length * (L.length - 1)))], next = stops.length ? stops[0][0] : 1e9, room = next - this.s;
     if (room < 0.5 && this.v < 0.6) { this.v = 0; this.wait = stops[0][1]; stops.shift(); return; }
     this.v = Math.min(fast, this.v + A * dt, Math.sqrt(Math.max(0.2, 2 * A * Math.max(0, room - 0.3))));
-    this.s = Math.min(line.length, this.s + this.v * dt); line.at(this.s, r.pos); r.yaw = r.pos.yaw; r.speed = this.v; r.s = this.s;
+    this.s = Math.min(line.length, this.s + this.v * dt); line.at(this.s, r.pos); r.yaw = r.pos.yaw; r.speed = this.v; r.s = this.s; r.rest = line.length - this.s;
   }
   update(dt) {
     this.run(dt); const p = this.g.player.pos, name = this.d.rival.name;

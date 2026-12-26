@@ -22,7 +22,7 @@ const DEAD = 0.14;
 
 export class Input {
   constructor(g) {
-    this.g = g; this.move = [0, 0]; this.look = [0, 0]; this.zoom = 0; this.device = 'keyboard'; this.sensitivity = 1; this.invert = false;
+    this.g = g; this.move = [0, 0]; this.look = [0, 0]; this.zoom = 0; this.device = globalThis.matchMedia?.('(pointer: coarse)').matches ? 'touch' : 'keyboard'; this.sensitivity = 1; this.invert = false;
     for (const b of BUTTONS) this[b] = { down: false, pressed: false, released: false };
     this.held = new Set(); this.fresh = new Set(); this.mouse = [0, 0]; this.wheel = 0; this.fingers = { move: [0, 0], look: [0, 0], held: new Set(), fresh: new Set() }; this.fn = null;
     if (g.tool) return;                                            // pictures and tests do not listen to a real keyboard
@@ -41,6 +41,7 @@ export class Input {
     });
     addEventListener('pointerup', (e) => { this.held.delete('mouse' + e.button); drag = null; });
     c.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;                       // a finger turns the view in ui/touch.js, also on a laptop whose mouse is caught
       if (document.pointerLockElement === c) { this.mouse[0] += e.movementX; this.mouse[1] += e.movementY; } else if (drag) { this.mouse[0] += (e.clientX - drag[0]) * 1.6; this.mouse[1] += (e.clientY - drag[1]) * 1.6; drag = [e.clientX, e.clientY]; }
     });
     c.addEventListener('contextmenu', (e) => e.preventDefault());

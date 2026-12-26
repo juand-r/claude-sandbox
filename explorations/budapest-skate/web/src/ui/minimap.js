@@ -20,7 +20,7 @@ export class MiniMap {
   }
 
   news() {                                                         // the state of the districts has changed
-    const { districts: d } = this.g, n = d?.count ?? 0; text(this.count, d ? `${n} of ${d.list.length}` : ''); hide(this.count, !d); this.el.setAttribute('aria-label', d ? `Map. ${n} of ${d.list.length} districts are real` : 'Map');
+    const { districts: d } = this.g, n = d?.count ?? 0; this.count.replaceChildren(d ? `${n} of ${d.list.length}` : '', h('i', {}, ' districts')); hide(this.count, !d); this.el.setAttribute('aria-label', d ? `Map. ${n} of ${d.list.length} districts are real` : 'Map');
     ROMAN.forEach((r, i) => { const x = d?.list.find((q) => q.roman === r); flag(this.arcs[i], 'real', !!x?.real); if (x) { this.arcs[i].style.setProperty('--of', x.color ?? ''); this.ticks[i].setAttribute('stroke-dasharray', `${3 * (x.done ?? 0) / x.tasks.length} 9`); } });
   }
 
@@ -69,7 +69,7 @@ export class MiniMap {
     }, u = px / 26;
     if (g.mode === 'play') {
       const a = g.missions?.active; if (!a) for (const o of (g.missions?.offers ?? []).slice(0, 6)) if (!o.result) dot(o.start, '#a63a24', u * 0.75, true);
-      if (g.enemy?.active) dot(g.enemy.pos, '#262a32', u * 0.95, true); if (a?.target) dot(a.target, '#a63a24', u, false);
+      if (g.enemy?.active) dot(g.enemy.pos, '#262a32', u * 0.95, true); if (a?.rival) dot(a.rival.pos, '#262a32', u * 0.95, false); if (a?.target) dot(a.target, '#a63a24', u, false);
     }
   }
 }

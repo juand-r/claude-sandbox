@@ -7,9 +7,10 @@ import { sun, moments, dateOf, firstOf, clockText, inBudapest, weathers, tone, b
 import { fold, search, searchIndex } from '../web/src/ui/names.js';
 import { aim, distance } from '../web/src/ui/aim.js';
 import { nameOf, keyName, moveKeys, inText } from '../web/src/ui/keys.js';
-import { SETS } from '../web/src/ui/touch.js';
+import { SETS, onGlass } from '../web/src/ui/touch.js';
 import { nextBox } from '../web/src/ui/focus.js';
 import { shape } from '../web/src/ui/dom.js';
+import { Said, tally } from '../web/src/ui/hud.js';
 import { NAMES } from '../web/src/ui/start.js';
 import { getFile, listen, WAITS } from '../web/src/core/net.js';
 import { Settings, CHOICES, ResolutionControl, TIERS, kept } from '../web/src/core/settings.js';
@@ -82,7 +83,7 @@ test('texts name keys that are there: in the simple mode the one trick key, also
   const words = ['move', 'jump', 'trick', 'grab', 'grind', 'sprint'];
   for (const simple of [true, false]) for (const b of words.slice(1)) assert.ok(SETS[simple ? 'simple' : 'advanced'].some(([n]) => nameOf(n, 'touch') === inText(b, 'touch', { simple })), `no button for ${b}`);
   assert.deepEqual(words.map((b) => inText(b, 'keyboard', { simple: true })), ['W', 'Space', 'K', 'K', 'K', 'Shift']); assert.deepEqual(words.map((b) => inText(b, 'keyboard')), ['W', 'Space', 'K', 'J', 'L', 'Shift']);
-  assert.equal(inText('move', 'pad'), 'the left stick'); assert.equal(inText('move', 'touch'), 'the left thumb'); assert.equal(inText('move', 'keyboard', { map: new Map([['KeyW', 'z']]) }), 'Z'); assert.throws(() => inText('fire', 'pad'), /fire/);
+  assert.equal(inText('move', 'pad'), 'the left stick forward'); assert.equal(inText('move', 'touch'), 'your left thumb forward'); assert.equal(inText('move', 'keyboard', { map: new Map([['KeyW', 'z']]) }), 'Z'); assert.throws(() => inText('fire', 'pad'), /fire/);
 });
 
 test('focus moves to what lies ahead', () => {
@@ -149,4 +150,24 @@ test('loading line: every part of the game has a word for the player', () => {
     const file = new RegExp(`import \\{[^}]*\\b${part}\\b[^}]*\\} from '([^']+)'`).exec(list)[1], name = new RegExp(`class ${part}\\b[\\s\\S]*?\\bname = '([^']+)'`).exec(fs.readFileSync(path.join(src, file), 'utf8'))[1];
     assert.ok(NAMES[name], `${part} is called "${name}" and has no word in ui/start.js`);
   }
+});
+
+test('the count of a task says what is counted; one single thing is not counted; in a race it is the rival who counts', () => {
+  assert.equal(tally({ kind: 'go', count: 0, total: 1 }), ''); assert.equal(tally({ kind: 'collect', count: 3, total: 8, unit: 'blots' }), '3 of 8 blots'); assert.equal(tally({ kind: 'slide', count: 6, total: 12, unit: 'm' }), '6 of 12 m');
+  assert.equal(tally({ kind: 'tricks', count: 1480, total: 2500 }), '1\u202f480 of 2\u202f500'); assert.equal(tally({ kind: 'paint', count: 71, total: 100 }), '71 % painted'); assert.equal(tally({ kind: 'enemy', count: 35, total: 100 }), '35 % full of colour');
+  assert.equal(tally({ kind: 'race', count: 0, total: 0, rival: { name: 'The tram', rest: 1394 } }), 'The tram: 1.4 km to go');
+});
+
+test('spoken lines: a new one shortens the old one, a patient one waits, and a line that is no longer true goes', () => {
+  const el = { shown: '', hidden: true, append() {}, setAttribute() {} }; globalThis.document = { createElement: () => el };
+  try {
+    const said = new Said(), run = (s) => { for (let t = 0; t < s; t += 0.1) said.update(0.1); };
+    said.say('one', 6); run(1); said.say('two', 4); run(1); assert.equal(el.shown, 'one'); run(1); assert.equal(el.shown, 'two');
+    said.say('three', 4, true); run(2); assert.equal(el.shown, 'two'); run(2); assert.equal(el.shown, 'three');
+    said.say('roll', 4); said.drop('roll'); run(3); assert.equal(el.shown, 'three'); said.drop('three'); run(0.2); assert.equal(el.hidden, true);
+  } finally { delete globalThis.document; }
+});
+
+test('hints and help call the buttons on the glass by the words that stand on them', () => {
+  assert.deepEqual(onGlass('sprint', ['walk']), ['Run']); assert.deepEqual(onGlass('sprint', ['walk', 'fly']), ['Run', 'Fast']); assert.deepEqual(onGlass('fly', ['fly']), ['Walk']); assert.deepEqual(onGlass('jump', ['simple', 'walk']), ['Jump']); assert.deepEqual(onGlass('camera', ['walk']), []);
 });

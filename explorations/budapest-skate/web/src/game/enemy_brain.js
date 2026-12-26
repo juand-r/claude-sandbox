@@ -41,8 +41,10 @@ const APART = 24;                                                  // metres of 
 const DEEP = 12.5;                                                 // so deep in his puddle nothing of him can be seen, metres
 
 const SAY = {
+  first: 'The Meszelő is here, a whitewash brush as tall as a house. He paints {street} white again.',              // nobody knows his name before
   coming: ['The Meszelő is at work in {street}.', 'Somebody has painted {street}. The Meszelő has noticed.', 'A smell of lime in {street}.'],
   how: 'He cannot bear colour. Land your tricks close to him.',
+  where: 'He cannot bear colour. He is the dark ring on the small map: land your tricks close to him.',         // on his own; in a task a sign leads to him
   wave: 'Jump over the wave.',
   turned: ['He looks at himself. He likes it.', 'Full of colour. He wants to dance.'],
   gone: ['The Meszelő has gone to fetch more lime.', 'He has had enough for today. A good trick here brings the colour back.'],
@@ -89,7 +91,7 @@ export class Brain {
     this.place(1); this.heading = this.headingAlong(this.way); this.visits++;
     if (paint) { const n = path.length; let white = 0, all = 0; for (let s = 0; s <= n; s += 6) { all++; if (!this.painted(s)) white++; } if (white > all * 0.35) this.giving = { path, from: this.s, a: this.s, b: this.s, lo: Math.max(0, this.s - 90), hi: Math.min(n, this.s + 90) }; }
     this.go('enter'); this.puddle('door', this.pos[0], this.pos[2], 3.1, TIME.enter + 0.6);
-    this.tell('coming'); const street = path.name; if (street) this.say(SAY.coming, { street }, 4.5); if (this.visits <= 2) this.later = { t: 5, text: SAY.how };
+    this.tell('coming'); const street = path.name; if (street) this.say(this.visits === 1 ? SAY.first : SAY.coming, { street }, 5.5); if (this.visits <= 2) this.later = { t: 6, text: this.own ? SAY.where : SAY.how };
     this.film(this.way, TIME.enter + 0.2);
   }
 
@@ -142,7 +144,7 @@ export class Brain {
 
   step(dt) {
     const p = this.player, a = this.act; this.time += dt; a.t += dt; this.tick += dt; this.touched = Math.max(0, this.touched - dt); this.cool -= dt; this.mercy = Math.max(0, this.mercy - dt);
-    if (this.later && (this.later.t -= dt) < 0) { this.say(this.later.text, {}, 5); this.later = null; }
+    if (this.later && (this.later.t -= dt) < 0) { this.say(this.later.text, {}, 6); this.later = null; }
     if (this.holds && (this.holds -= dt) <= 0) this.letGo();
     this.sense(p, dt); if (this.proud > 0) this.reveal(dt, p); if (this.down) { const at = this.down; this.down = null; if (this.tricks) this.landing(at); }
     const f = ACTS[a.name]; if (!f) throw new Error(`enemy: no rule for the act ${a.name}`);

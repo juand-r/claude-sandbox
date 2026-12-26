@@ -22,7 +22,9 @@ The title is painted by eight cords, like the coat of the dog. It is a pencil dr
 the game loads.
 
 Rules for the screen while skating: every text stands on paper, so it is readable in front of any sky; nothing stands in the
-middle; what does not change fades after 7 s; whoever stands still for 2.5 s gets everything back.
+middle; what does not change fades after some seconds; whoever stands still for 2.5 s gets everything back. Two exceptions: the sentence of the very first task
+stays, and the count, the clock and the way of the rival stay when the sentence fades. No letter is smaller than 12 pixels. On a touch screen (`#ui.fingers`)
+everything that can be pressed takes a finger on 44 x 44 pixels (`--hit` in `ui.css`).
 
 ## Files
 
@@ -48,13 +50,15 @@ Data: `web/data/ui` (`pipeline/pack_ui.py`), `web/data/map` (`pipeline/pack_map.
 
     node tools/serve.mjs 8080                            then http://localhost:8080/src/ui/demo.html?scene=combo
     node tests/ui_pages.mjs --scenes map,pause --sizes 1280x720,390x844 --out /tmp/ui
+    node tests/ui_pages.mjs --sizes 390x844,844x390 --quick --out /tmp/ui          the same on a phone, also what a finger must hit
+    node tests/play_page.mjs plan.mjs /tmp/play --survey  the same complaints from the real game while somebody plays (docs/GAME.md)
     node tests/ui_start.mjs --out /tmp/way               a player's way through the real game, a picture at every step
     node tests/ui_cost.mjs                               milliseconds of the interface in a frame
     node --test tests/ui_logic.test.mjs tests/ui_map.test.mjs
     node tools/shot.mjs picture.png --query ui=1         the interface over the real city
 
-`ui_pages.mjs` takes a picture of every scene and complains about text that is cut off, blocks that lie on each other, and
-contrast below 4.5 to 1. It ends with an error when there is a complaint. The contrast is measured against a second picture
+`ui_pages.mjs` takes a picture of every scene and complains about text that is cut off, blocks that lie on each other, letters under 12 pixels,
+things to press that take a finger on less than 44 pixels, and contrast below 4.5 to 1. All but the contrast is `tests/ui_survey.mjs`. It ends with an error when there is a complaint. The contrast is measured against a second picture
 without texts, so it counts what is really behind a letter. `--media forced`, `contrast` or `calm` asks for the pages as a
 system with forced colours, more contrast or less motion wants them, `--text 1.6` for the largest letters of the settings.
 The names of the scenes are the keys of `SCENES` in `demo.js`.
