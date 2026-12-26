@@ -33,7 +33,6 @@ Briefs: `handover/round1.js` to `round5.js`; reports: `handover/reports/`.
 | 3 | ground (pavements beside slopes, street things outside the thirteen districts), visitor (first hour) | merged 26 December |
 | 4 | trees (shape of the crowns), squares (paving of famous squares, stone, lamps) | merged 26 December |
 | 5 | light, bridges, things, houses: graphics only | brief written, starts when version 4 is packed |
-| 4 | trees (their shape), squares (paving, stone and lamps of famous squares) | running since 16:30 UTC on 26 December |
 
 Version 2 (26 December, 10:55 UTC) is made from commit "Limit for the rival of the cogwheel race"; the houses and streets of the review come with version 3.
 Version 3 (26 December, 14:09 UTC, artifact version 1798294134-3a9b, 446 files, 221.8 MB) is made from commit 1dfca518: houses, streets, ground, trees and speed of the first round, white paper, shorter way back.

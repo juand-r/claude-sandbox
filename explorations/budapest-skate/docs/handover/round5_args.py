@@ -10,6 +10,8 @@ common = common[:a] + ("All parts run together. Version 3 is published, version 
   "The person also wants to be able to exchange the things of today (cars, clothes, shop signs) for those of another time later: keep such things in their own parts and kinds, see docs/ERAS.md. "
   "Choose by what a player notices, and finish what you begin; a small thing done well is better than a large one half done. ") + common[b:]
 common = common.replace("has about 222, so", "has about 232, so")
+common = common.replace("Read first: docs/PLAN.md", "At the start of your work (until about 18:30 UTC on 26 December, see date -u) the lead is still packing the city: pictures may stop with errors such as 'the ground has no look sett_dark' or 'belong to other words than names/words.bin'. That is no fault; read and search for causes first, and try again later. Do not repair the packed data.\\n\\nRead first: docs/PLAN.md")
+assert "still packing the city" in common
 assert "about 232" in common and "word for word" in common
 AREAS = [
 {"key": "light", "title": "Light of day, water, monuments at night", "text": """Reports before you: round3_views.txt, round4_squares.txt, round2_night.txt. Files: web/src/render/passes.js, exposure.js, water.js, sky.js, web/src/world/models.js (weathered()), web/src/core/glsl.js, pipeline/kit/kit.py (floods, light_lines, flag cold), docs/ENGINE.md.
