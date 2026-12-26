@@ -1130,3 +1130,4 @@ w381949325|bY|Úri utca 47
 r3158503|sB|Üllői út 1
 r3160594|eB|Üllői út 25
 w265244205|pG|Üllői út 169
+r3476115|eP|Erzsébet körút 6
