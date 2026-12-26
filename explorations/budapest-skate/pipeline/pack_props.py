@@ -15,6 +15,7 @@ import shapely
 import common
 import packlib as P
 import prop_kinds as K
+import transit_room
 from pack_wires import masts_in_use
 from surface import Surface
 
@@ -184,7 +185,7 @@ def main():
     if len(sys.argv) > 1:
         k, n = map(int, sys.argv[1].split("/"))
         todo = todo[k::n]
-    c = collect(P.load("objects.pkl"))
+    c = transit_room.clear(collect(P.load("objects.pkl")))         # nothing stands where a tram or a bus drives
     cut, box = taken()
     pts = shapely.points(c[:, 0], c[:, 1])
     drop = np.zeros(len(c), bool)

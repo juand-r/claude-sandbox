@@ -2,6 +2,7 @@
 //
 //   transit_worker.js   finds in the timetable who is near, and sends each vehicle's next legs and their paths
 //   transit_run.js      moves one vehicle and puts its bodies on the path
+//   transit_road.js     red lights
 //   transit_draw.js     draws all bodies; transit_signs.js line numbers and destinations
 //   here                who is near, the clock, what stands in the way, doors and bells, lamps, solid boxes for the skater
 //
@@ -11,18 +12,39 @@
 //   g.transit.list      Vehicle objects near the camera (line, head: numbers in g.transit.lines, g.transit.heads)
 //   g.movers            solid boxes that move, see docs/VEHICLES.md; also filled by other parts
 import { DATA } from './city.js';
-import { Vehicle, Way, BACKWARDS } from './transit_run.js';
+import { Vehicle, Way } from './transit_run.js';
 import { Fleet } from './transit_draw.js';
 import { Signs } from './transit_signs.js';
+import { StopLines, redLight } from './transit_road.js';
 
 const REACH = 1500, KEEP = 1650, ASK = 1.0, MOVED = 60;            // metres from the camera; seconds and metres between two questions to the worker
 const DAY = 86400, DRIFT = 2700, JUMP = 90;                        // seconds: so far the clock may run away from the hour of the game when that is sped up; so much the hour must change at once to count as turned
 const SOLID = 100, HEARD = 130, LOOK = 60;                         // metres: solid boxes, sounds, how far ahead a driver looks for the player
 const BELL = 1.7;                                                  // seconds between two rings
+const CARS = 400, SIGHT = 80, GAP = 2.2, CAR_GAP = 1.8;            // metres: so near to the camera vehicles look at lights and cars; how far ahead; free way that stays behind another vehicle and behind a car
+const EVERY = 6;                                                   // frames between two looks at what drives ahead
+const STUCK = 100, RUDE = 25;                                      // seconds behind something that does not move, after which a vehicle goes on through it; for so long
+const SHORT = 48;                                                  // metres: so far before its stop a vehicle opens its doors when another one stands there
+const REST = 25;                                                   // seconds: a bus that stands at least so long is passed
+const LIGHTS = new Set(['tram', 'bus', 'trolley']);
 const BEAMS = 6, BEAM = { reach: 42, cone: 27, even: 12, lumen: 24000, high: 1.2, down: 0.03 };      // headlights that light the road, computed: about 40 lux at 5 m and 14 at 12 m
 const SOUND = { tram: 'tram', trolley: 'trolley', bus: 'bus', hev: 'hev', cog: 'train', children: 'train', funicular: 'funicular' };
 
 const wrap = (t) => ((t % DAY) + DAY) % DAY, apart = (a, b) => { const d = wrap(a - b); return d > DAY / 2 ? d - DAY : d; };
+
+const EACH = 1.5, TRACK = Math.ceil(SIGHT / EACH);                 // metres between the points of the way that are compared with others
+const H = [0, 0, 0], O = [0, 0, 0], GOAL = [0, 0, 0], WAY = Array.from({ length: TRACK }, () => [0, 0, 0]);
+
+// Do two vehicles stand in each other?  Their bodies as rectangles on the ground.
+const close = (a, b, r) => Math.abs(a.lead[0] - b.lead[0]) < r && Math.abs(a.lead[2] - b.lead[2]) < r;
+export function touch(a, b) {
+  for (const p of a.bodies) for (const q of b.bodies) {
+    if (p.hidden !== q.hidden || Math.abs(p.head[1] - q.head[1]) > 3) continue; const x = (q.head[0] + q.tail[0] - p.head[0] - p.tail[0]) / 2, z = (q.head[2] + q.tail[2] - p.head[2] - p.tail[2]) / 2, reach = (p.length + q.length) / 2 + 3; if (x * x + z * z > reach * reach) continue;
+    const [ax, , az] = p.dir, [bx, , bz] = q.dir, cos = Math.abs(ax * bx + az * bz), sin = Math.abs(ax * bz - az * bx), w = a.type.width / 2, u = b.type.width / 2, l = p.length / 2, m = q.length / 2;
+    if (Math.abs(x * ax + z * az) < l + m * cos + u * sin && Math.abs(x * az - z * ax) < w + m * sin + u * cos - 0.2 && Math.abs(x * bx + z * bz) < m + l * cos + w * sin && Math.abs(x * bz - z * bx) < u + l * sin + w * cos - 0.2) return true;
+  }
+  return false;
+}
 
 export class Transit {
   name = 'transit'; late = true; done = false;                      // late: not in the picture of the title
@@ -75,16 +97,28 @@ export class Transit {
   answer(d) {
     for (const w of d.ways) this.ways.set(w.id, new Way(w));                                  // each comes only once
     if (d.id !== this.asked?.id) return;                           // an answer to an older hour
-    const shifts = new Map(d.near);
+    const shifts = new Map(d.near), fresh = [];
     for (const q of d.plans) {
       let v = this.known.get(q.chain);
       if (!v) {
         const type = this.types[q.type], looks = this.fleet.looks(type.id); if (!looks) continue;
-        v = new Vehicle(q, type, looks); v.shift = shifts.get(q.chain); this.known.set(q.chain, v); this.list.push(v);
+        v = new Vehicle(q, type, looks); v.shift = shifts.get(q.chain); this.known.set(q.chain, v); this.list.push(v); fresh.push(v);
       }
       v.take(q, this.units, this.ways);
     }
-    this.answered = this.asked; this.asked = null;
+    this.settle(fresh); this.answered = this.asked; this.asked = null;
+  }
+
+  // The timetable knows no lengths: at 8 o'clock every twenty-fifth vehicle would stand inside another one.  Who has come later stands behind.
+  settle(fresh) {
+    for (const v of fresh) { v.step(this.clock, 0, this.units); if (v.leg) v.place(this.clock); }
+    const there = this.list.filter((v) => v.leg && !fresh.includes(v)), late = (v) => (v.stop >= 0 ? -1e6 - v.stands : -v.front);
+    for (const v of fresh.filter((v) => v.leg).sort((a, b) => late(a) - late(b))) {
+      const own = there.filter((o) => close(v, o, 130)); let back = 0;
+      while (back <= 80 && own.some((o) => touch(v, o))) { back += 2; v.behind = back; v.step(this.clock, 0, this.units); v.place(this.clock); }
+      if (back) { v.behind = back > 80 ? 0 : back + 1.5; v.step(this.clock, 0, this.units); v.place(this.clock); }
+      v.fresh = true; there.push(v);
+    }
   }
 
   leave(v) { this.known.delete(v.chain); v.voice?.stop(); v.voice = null; for (const b of v.bodies) this.unsolid(b); }
@@ -94,7 +128,7 @@ export class Transit {
     const { list } = this, c = g.cam.pos; let n = 0;
     for (const v of list) {
       if (!v.seen(this.clock) || !v.leg) { this.leave(v); continue; }
-      v.events.length = 0; v.step(this.clock, dt, this.units, v.free);
+      v.events.length = 0; v.step(this.clock, dt, this.units, v.free, v.person);
       v.place(this.clock);
       let near = 1e9; for (const b of v.bodies) { const x = (b.head[0] + b.tail[0]) / 2 - c[0], y = b.head[1] + 1.5 - c[1], z = (b.head[2] + b.tail[2]) / 2 - c[2]; b.dist = Math.max(0, Math.sqrt(x * x + y * y + z * z) - b.length / 2); near = Math.min(near, b.dist); }
       v.dist = near; v.shown = near < REACH; if (near > KEEP) { this.leave(v); continue; }
@@ -103,35 +137,51 @@ export class Transit {
     list.length = n;
   }
 
-  // What stands in the way: the player for every vehicle near him, other vehicles for a few in each frame.
+  // What stands in the way: the player for every vehicle near him, red lights, and what drives ahead, for a few vehicles in each frame.
   meet(g, dt) {
-    const { list } = this, p = g.mode === 'title' ? null : g.player?.pos ?? (g.explore && !g.explore.flying ? g.cam.pos : null), feet = p && !g.player ? [p[0], p[1] - 1.7, p[2]] : p, every = 6; this.turn = (this.turn + 1) % every;
+    const { list } = this, p = g.mode === 'title' ? null : g.player?.pos ?? (g.explore && !g.explore.flying ? g.cam.pos : null), feet = p && !g.player ? [p[0], p[1] - 1.7, p[2]] : p, c = g.cam.pos, net = g.traffic?.net; this.turn = (this.turn + 1) % EVERY;
+    if (net && (!this.scanned || Math.hypot(c[0] - this.scanned.x, c[2] - this.scanned.z) > 100)) { const s = this.stops ??= new StopLines(net); s.around(c[0], c[2], CARS + 300); this.scanned = { x: c[0], z: c[2] }; }
     for (let i = 0; i < list.length; i++) {
-      const v = list[i]; if (v.dist > 400) { v.free = Infinity; continue; }
-      if (i % every === this.turn) v.others = this.ahead(v);
-      let him = Infinity; const f = v.bodies[0].head;
-      if (feet && Math.abs(f[0] - feet[0]) < LOOK && Math.abs(f[2] - feet[2]) < LOOK) him = v.until(feet, 0.55, Math.min(LOOK, 8 + v.speed * v.speed / 2 + v.speed * 2)) - 1.3;
+      const v = list[i], near = v.dist < CARS; if (i % EVERY === this.turn) v.others = this.ahead(v, near ? g.traffic?.cars : null);
+      let him = Infinity, red = Infinity; const f = v.lead;
+      if (feet && near && Math.abs(f[0] - feet[0]) < LOOK && Math.abs(f[2] - feet[2]) < LOOK) him = v.until(feet, 0.55, Math.min(LOOK, 8 + v.speed * v.speed / 2 + v.speed * 2)) - 1.3;
       if (him < Infinity) {
         v.rings = (v.rings ?? 0) - dt;
         if (v.rings <= 0 && (v.speed > 1 || him < 3)) { v.rings = v.speed > 1 ? BELL : BELL * 3; v.events.push('ring'); }
       } else if (v.rings > 0) v.rings -= dt;
-      v.free = Math.min(him, v.lag < 120 ? v.others ?? Infinity : Infinity);
+      if (this.stops && near && v.stop < 0 && LIGHTS.has(v.type.mode)) red = redLight(v, this.stops, g.traffic.clock, SIGHT) - 0.4;
+      // nobody waits for ever behind something that has broken down
+      if (v.waits > STUCK) { v.rude = RUDE; v.waits = 0; } if (v.rude > 0) v.rude -= dt;
+      const others = v.rude > 0 ? Infinity : v.others ?? Infinity; v.free = Math.min(him, red, others); v.person = him <= v.free;
+      if (others < 1.5 && v.speed < 0.3 && v.waits > 0.8 && v.before?.stop >= 0 && v.toStop < SHORT) v.standShort(this.clock);
     }
   }
 
-  // Free way behind another vehicle that goes the same way.
-  ahead(v) {
-    let free = Infinity; const h = v.bodies[0], f = h.head;
-    if (v.stop >= 0) return free;
+  // Free way behind another vehicle, or a car, that goes the same way.  Who crosses the way has to wait himself.
+  ahead(v, cars) {
+    let free = Infinity, n = -1; v.before = null; if (v.stop >= 0) return free;
+    const f = v.lead, h = v.heading(H), look = Math.min(SIGHT, 14 + v.speed * v.speed / 2.4), far = (x, z, more) => Math.abs(x - f[0]) > look + more || Math.abs(z - f[2]) > look + more;
+    // is a round thing on my way?  The way itself is worked out only when somebody is there
+    const test = (x, y, z, r, gap) => {
+      if (n < 0) { const { way } = v.leg; let i = way.seek(v.front, v.bodies[0].i); for (n = 0; n < TRACK && n * EACH < look; n++) i = way.at(v.front + n * EACH, i, WAY[n]); }
+      for (let k = 0; k < n && k * EACH - gap < free; k++) { const p = WAY[k], dx = x - p[0], dz = z - p[2]; if (dx * dx + dz * dz < r * r && Math.abs(y - p[1]) < 2.4) { free = Math.max(0, k * EACH - gap); return true; } }
+      return false;
+    };
+    if (v.pass && v.front - v.type.length > v.pass.to + 14) v.pass = null; const road = v.type.mode === 'bus' || v.type.mode === 'trolley', to = v.toStop; let S = null; if (to < SHORT * 2) { v.leg.way.at(v.front + to, v.bodies[0].i, GOAL); S = GOAL; }
     for (const o of this.list) {
-      if (o === v) continue; const b = o.bodies[o.bodies.length - 1], e = b.tail, x = e[0] - f[0], z = e[2] - f[2];
-      if (x * x + z * z > 45 * 45 || x * h.dir[0] + z * h.dir[2] < 0.5 || b.dir[0] * h.dir[0] + b.dir[2] * h.dir[2] < 0.4) continue;
-      free = Math.min(free, v.until([e[0] - b.dir[0], e[1], e[2] - b.dir[2]], 0.2, 45) - 2.5);
+      if (o === v || !o.leg) continue; const e = o.lead, long = o.type.length; if (far(e[0], e[2], long)) continue; const [ux, , uz] = o.heading(O); if (ux * h[0] + uz * h[2] < 0.4 || (e[0] - f[0]) * h[0] + (e[2] - f[2]) * h[2] <= 0) continue;
+      if (S && o.stop >= 0) {                                      // at the stop where I want to stop as well: I stand behind it, even if my way there runs beside it at first
+        const x = S[0] - e[0], z = S[2] - e[2], on = x * ux + z * uz; if (on > -4 && on < SHORT && Math.abs(x * uz - z * ux) < 3 && Math.abs(S[1] - e[1]) < 2.4) { const d = Math.max(0, to - Math.max(on, 0) - long - GAP); if (d < free) { free = d; v.before = o; } continue; }
+      }
+      const r = (v.type.width + o.type.width) / 2 - 0.1, had = free, before = v.before; let hit = false;
+      for (const b of o.bodies) for (let k = 0, m = Math.ceil(b.length / 3); k <= m; k++) { const t = k / m; if (test(b.tail[0] + (b.head[0] - b.tail[0]) * t, b.tail[1] + (b.head[1] - b.tail[1]) * t, b.tail[2] + (b.head[2] - b.tail[2]) * t, r, GAP)) hit = true; }
+      if (!hit) continue; v.before = o;
+      if (!road || o.stop < 0 || o.remains < REST) continue;       // it only stops; behind one that rests at a terminus nobody waits
+      if (!v.pass && free < 24 && (free > 8 || v.waits > 4)) v.pass = { from: v.front + Math.max(0, free - 10), to: v.front + free + GAP + long, wide: r + 0.5 };
+      if (v.pass) { free = had; v.before = before; }
     }
-    for (const m of this.g.movers) {                               // cars of the traffic; who crosses the way has to wait himself
-      if (m.id.startsWith('transit:') || m.kind === 'person') continue; const q = m.quat, fx = 2 * (q[0] * q[2] + q[1] * q[3]), fz = 1 - 2 * (q[0] * q[0] + q[1] * q[1]), l = m.half[2], x = m.center[0] - fx * l - f[0], z = m.center[2] - fz * l - f[2];
-      if (x * x + z * z > 45 * 45 || x * h.dir[0] + z * h.dir[2] < 0.5 || fx * h.dir[0] + fz * h.dir[2] < 0.4) continue;
-      free = Math.min(free, v.until([m.center[0] - fx * l, m.center[1] - m.half[1], m.center[2] - fz * l], 0.2, 45) - 2);
+    if (cars) for (const c of cars) {
+      if (far(c.x, c.z, 3) || c.ux * h[0] + c.uz * h[2] < 0.4 || (c.x - f[0]) * h[0] + (c.z - f[2]) * h[2] < 0) continue; const l = c.K.length / 2 - 0.6, r = (v.type.width + c.K.width) / 2 - 0.1; for (let k = -1; k <= 1; k++) if (test(c.x + c.ux * l * k, c.y, c.z + c.uz * l * k, r, CAR_GAP)) v.before = null;
     }
     return free;
   }
@@ -156,13 +206,14 @@ export class Transit {
       const b = v.bodies[k], x = (b.head[0] + b.tail[0]) / 2, z = (b.head[2] + b.tail[2]) / 2;
       if (b.hidden || Math.hypot(x - p[0], z - p[2]) > SOLID) { this.unsolid(b); continue; }
       const h = b.look.roof / 2, q = b.quat, cx = x + 2 * (q[0] * q[1] - q[2] * q[3]) * h, cy = (b.head[1] + b.tail[1]) / 2 + (1 - 2 * (q[0] * q[0] + q[2] * q[2])) * h, cz = z + 2 * (q[1] * q[2] + q[0] * q[3]) * h, m = b.box ?? this.box(v, k, [cx, cy, cz]);
-      for (let c = 0; c < 3; c++) { m.was.center[c] = m.center[c]; m.velocity[c] = b.dir[c] * v.speed; } for (let c = 0; c < 4; c++) { m.was.quat[c] = m.quat[c]; m.quat[c] = q[c]; }
+      const was = b.wasBox ??= { center: [0, 0, 0], quat: [0, 0, 0, 1] }; m.was = v.leapt ? null : was;       // a tram that has turned round: its boxes change places, and nobody on a roof is taken to the other end
+      for (let c = 0; c < 3; c++) { was.center[c] = m.center[c]; m.velocity[c] = b.dir[c] * v.speed * (v.backwards ? -1 : 1); } for (let c = 0; c < 4; c++) { was.quat[c] = m.quat[c]; m.quat[c] = q[c]; }
       m.center[0] = cx; m.center[1] = cy; m.center[2] = cz; m.speed = v.speed;
     }
   }
   box(v, k, center) {                                              // the boxes of a tram touch each other, so that one can skate over the joints
     const b = v.bodies[k], gap = (i) => { const p = v.bodies[i], q = v.bodies[i + 1]; return p && q ? Math.max(0, q.start - p.start - p.length) / 2 : 0; }, half = [v.type.width / 2, b.look.roof / 2, b.length / 2 + Math.max(gap(k - 1), gap(k))];
-    b.box = { id: `transit:${v.chain}:${k}`, kind: v.type.mode, center, half, quat: [...b.quat], velocity: [0, 0, 0], speed: 0, roof: true, was: { center: [...center], quat: [...b.quat] }, events: k ? [] : v.events }; this.g.movers.push(b.box); return b.box;
+    b.box = { id: `transit:${v.chain}:${k}`, kind: v.type.mode, center, half, quat: [...b.quat], velocity: [0, 0, 0], speed: 0, roof: true, was: null, events: k ? [] : v.events }; this.g.movers.push(b.box); return b.box;
   }
   unsolid(b) { if (!b.box) return; const m = this.g.movers, i = m.indexOf(b.box); if (i >= 0) m.splice(i, 1); b.box = null; }
 
@@ -173,7 +224,7 @@ export class Transit {
     const near = g.night > 0.05 ? this.list.filter((v) => v.dist < 160 && !v.bodies[0].hidden).sort((a, b) => a.dist - b.dist).slice(0, BEAMS) : [];
     this.beams.forEach((l, i) => {
       const v = near[i]; l.on = !!v; if (!v) return;
-      const b = v.bodies[0], back = v.leg.flags & BACKWARDS, e = back ? v.bodies[v.bodies.length - 1].tail : b.head, s = back ? -1 : 1, d = b.dir;
+      const e = v.lead, s = v.backwards ? -1 : 1, d = (v.backwards ? v.bodies[v.bodies.length - 1] : v.bodies[0]).dir;
       l.pos = [e[0] + s * d[0] * 0.3, e[1] + BEAM.high, e[2] + s * d[2] * 0.3]; l.dir = [s * d[0], s * d[1] - BEAM.down, s * d[2]];
     });
   }

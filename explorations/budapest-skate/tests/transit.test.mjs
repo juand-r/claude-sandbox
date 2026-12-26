@@ -88,3 +88,43 @@ test('a vehicle that is late is sent every leg between', () => {
   }
   assert.ok(tried > 20, `${tried} tried`);
 });
+
+// ---- on the road: the real class, without drawing ----
+globalThis.WebGL2RenderingContext ??= {};                           // world/models.js reads names of formats from it when it is loaded
+const { Transit, touch } = await import('../web/src/world/transit.js'), { Net, colorAt } = await import('../web/src/world/traffic_net.js'), { StopLines } = await import('../web/src/world/transit_road.js');
+function town(x, z, hour) {
+  const raw = gunzipSync(fs.readFileSync(at('web/data/traffic.bin'))), t = parse(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), net = new Net(t.meta, t.arrays), sent = new Set(), look = { roof: 3.2 };
+  const g = { cam: { pos: [x, 110, z], fov: 1.08 }, clock: { hour, speed: 0 }, movers: [], mode: 'title', time: 500, night: 0, traffic: { net, cars: [], get clock() { return g.time; } } }, tr = Object.create(Transit.prototype), none = () => {};
+  Object.assign(tr, { g, list: [], known: new Map(), ways: new Map(), arrived: [], clock: null, hour: null, asked: null, answered: null, id: 0, wait: 0, turn: 0, types: table.types, lines: meta.header.lines, heads: meta.header.heads, units: u, shine: none, signs: { fill: none, done: true },
+    fleet: { ready: true, done: true, fill: none, looks: (id) => table.types.find((q) => q.id === id).bodies.map(() => ({ look, turned: false, lamps: 'off' })) } });
+  tr.worker = { postMessage(m) {
+    const plans = [], near = [], ways = []; for (const v of table.vehicles(m.clock)) { const p = table.at(v.path, v.front); if (Math.hypot(p.x - m.x, -p.y - m.z) > m.reach) continue; near.push([v.chain, 0]); const q = plan(table, v.chain, m.clock, m.have.get(v.chain)); if (q.legs.length) plans.push(q); for (const l of q.legs) if (!sent.has(l.path)) { sent.add(l.path); ways.push(way(table, height, l.path)); } }
+    tr.arrived.push({ id: m.id, near, plans, ways });
+  } };
+  return { g, tr, net, run(seconds, look = none, dt = 1 / 15) { for (let i = 0; i < seconds / dt; i++) { g.time += dt; tr.update(g, dt); look(); } } };
+}
+const PLACES = [[3060, -240, 8], [470, 2360, 17]];                    // Keleti palyaudvar, Moricz Zsigmond korter
+
+test('vehicles stand behind each other at stops, not in each other', () => {
+  for (const [x, z, hour] of PLACES) {
+    const t = town(x, z, hour); let pairs = 0, seconds = 0, n = 0; t.run(90, () => { if (n++ % 15) return; const l = t.tr.list.filter((v) => v.leg && v.dist < 1200); seconds++; for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) if (touch(l[i], l[j])) pairs++; });
+    assert.ok(pairs / seconds < 0.8, `${(pairs / seconds).toFixed(2)} pairs at ${x}, ${z}`);          // 3.7 and 1.1 without the queues
+  }
+});
+
+test('nobody drives over a stop line at red', () => {
+  for (const [x, z, hour] of PLACES) {
+    const t = town(x, z, hour), lines = new StopLines(t.net), last = new Map(); lines.around(x, z, 800); let passed = 0, red = 0;
+    t.run(150, () => {
+      for (const v of t.tr.list) {
+        if (!v.leg || v.dist > 350 || v.rude > 0) { last.delete(v); continue; } const o = last.get(v); if (!o || o.leg !== v.leg) { last.set(v, { leg: v.leg, x: v.front, at: lines.along(v.leg.way, v.front, v.front + 300, []) }); continue; }
+        for (const h of o.at) if (h.s > o.x && h.s <= v.front) { passed++; if (colorAt(h.code, t.g.time) === 'red') red++; } o.x = v.front;
+      }
+    });
+    assert.ok(passed > 8 && red <= 1, `${red} of ${passed} at red near ${x}, ${z}`);
+  }
+});
+
+test('who stands on the roof of a tram that turns round is not taken to its other end', () => {
+  const t = town(663, 2291, 9); let turned = 0; t.run(400, () => { for (const v of t.tr.list) if (v.leapt && v.dist < 100) { for (const b of v.bodies) if (b.box) { assert.equal(b.box.was, null); turned++; } } }); assert.ok(turned > 0, 'no tram has turned round');
+});
