@@ -92,6 +92,11 @@ CITY.air_brake = (r) => {                                          // the valve 
   for (let i = 0; i < x.length; i++) x[i] *= curveAt([[0, 0], [0.012, 0.7], [0.05, 1], [0.32, 0.8], [0.55, 0.3], [0.9, 0.05], [T, 0]], i / rate);
   return shot(x, rate, 0.5, 0.1);
 };
+CITY.horn_car = (r) => {                                           // two discs a third apart, short and annoyed
+  const rate = 24000, x = new Float32Array(Math.round(0.62 * rate)), v = between(r, 0.97, 1.03);
+  for (const [f, a] of [[415, 1], [508, 0.9]]) glide(x, rate, 0, [[0, f * v * 0.97], [0.03, f * v], [0.45, f * v], [0.56, f * v * 0.98]], [[0, 0], [0.012, 0.9], [0.05, 1], [0.44, 0.95], [0.5, 0]], [0.45, 0.8, 1, 0.9, 0.75, 0.8, 0.6, 0.4, 0.3, 0.22, 0.14, 0.1], a);
+  return shot(x, rate);
+};
 CITY.horn_boat = (r) => {
   const rate = 16000, x = new Float32Array(Math.round(3 * rate)), puff = white(x.length, r); filter(puff, rate, 'band', 500, 0.8);
   for (const [f, a] of [[138.6, 1], [174.9, 0.8]]) glide(x, rate, 0, [[0, f * 0.985], [0.14, f], [2.4, f], [2.8, f * 0.97]], [[0, 0], [0.1, 0.8], [0.3, 1], [2.3, 0.95], [2.75, 0]], [0.6, 1, 0.8, 0.62, 0.5, 0.35, 0.3, 0.2, 0.16, 0.1, 0.08, 0.05], a, [5.3, 0.0015]);

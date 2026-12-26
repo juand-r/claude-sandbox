@@ -201,3 +201,11 @@ Photographs that served as a reference, all from Wikimedia Commons:
 Of the 20,207 places with a front, 19,350 have a sign: 11,588 above a shop window of the house, 3,480 on the wall, 3,660 as a plate beside a door, 622 only at right angles to the wall. 25,180 of 25,310 street name plates, 71,574 of 74,530 house numbers and 2,808 names of stops are set; the rest belong to walls that the packed houses do not have (landmarks with a model of their own, passages). Counted on 26 December 2026 with the houses packed that morning.
 
 Guessed: kind, colour, typeface and hour of closing of every sign (by the kind of shop and by chance); the shares of the generations of plates in each district and of the kinds of house numbers; which shop window belongs to which shop (nearest free ones in the order along the street). 42,491 shop windows of the houses have no shop in the map: their boards are empty or carry a word that is invented by rule, such as FODRÁSZAT or KIADÓ, never a name.
+
+## Moving cars, traffic lights, boats (pipeline/pack_traffic.py, vehicles/traffic_cyclist.py)
+
+- Streets, lanes, turning arrows, speed limits, one-way streets, traffic lights, signs, crossings, the line of the Danube, floating piers and ships: OpenStreetMap contributors, ODbL, from the files of the map step (see `ground.md`, `objects.md`). No new download.
+- Heights: the terrain and the bridge decks of the game (see `terrain.md`).
+- Cars and boats are the models of the street furniture and of the vehicles (see above). The cyclist is our own model, made from general knowledge without a photograph.
+- The yellow of the taxis is prescribed in Budapest since 2013; the shade used here is by eye. Shares of car types and colours, numbers of cars by hour, the cycle of the lights and everything about the timetable of the boats are guesses.
+- The rule by which cars keep their distance is the intelligent driver model (Treiber, Hennecke, Helbing 2000), written anew from its published formula.
