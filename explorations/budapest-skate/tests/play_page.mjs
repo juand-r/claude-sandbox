@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { serve } from '../tools/serve.mjs';
-import { slot, args } from '../tools/shot.mjs';
+import { slot, args, heldMouse } from '../tools/shot.mjs';
 
 const { chromium } = createRequire(new URL('../tools/shot.mjs', import.meta.url))('playwright');
 const a = args(process.argv.slice(2)), file = path.resolve(a._[0]), plan = file.endsWith('.mjs') ? (await import(file)).default : JSON.parse(fs.readFileSync(file, 'utf8')), dir = a._[1], [width, height] = (a.size ?? '1280x720').split('x').map(Number), DT = 1 / (a.fps ?? 60); fs.mkdirSync(dir, { recursive: true });
@@ -34,7 +34,7 @@ try {
   const context = await browser.newContext({ viewport: { width, height }, hasTouch: !!plan.touch, isMobile: !!plan.touch }), page = await context.newPage(); page.setDefaultTimeout(900000);
   page.on('pageerror', (e) => { wrong++; say('ERROR', (e.stack ?? e.message).slice(0, 700)); });
   page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || m.type() === 'warning' && !/GPU stall|GL Driver|performance warning/.test(t)) { if (m.type() === 'error') wrong++; say(m.type(), t.slice(0, 300)); } });
-  await page.addInitScript((save) => {
+  await page.addInitScript(heldMouse); await page.addInitScript((save) => {
     const real = performance.now.bind(performance); window.clockwork = { on: false, now: 0, real }; performance.now = () => (window.clockwork.on ? window.clockwork.now : real());
     for (const [k, v] of Object.entries(save ?? {})) if (localStorage.getItem('pamacs.' + k) === null) localStorage.setItem('pamacs.' + k, JSON.stringify(v));
   }, plan.save);
