@@ -1,13 +1,13 @@
 // 29 places to see on the free walk, each with a point of view.
 // x east, z south, y above the sea, all in metres; look: [compass direction, degrees above the horizon]; fly: the view stands in the air.
-// Heights and free sight were computed from the terrain and the houses of the map (docs/INTERFACE.md says how).
+// Heights and free sight were computed from the terrain and the houses of the map (docs/INTERFACE.md says how); trees and walls are not in that, so look at the pictures too.
 export const PLACES = [
   { name: 'Országház', note: 'The Parliament, from the quay of Buda', x: 128, y: 112.6, z: -905, look: [70, 5], fly: true },
-  { name: 'Lánchíd', note: 'The Chain Bridge with the castle behind it, from the side of Pest', x: 405, y: 109.0, z: -345, look: [-143, 4], fly: true },
+  { name: 'Lánchíd', note: 'The Chain Bridge with the castle behind it, from the side of Pest', x: 412, y: 122.0, z: -335, look: [-144, 1], fly: true },
   { name: 'Halászbástya', note: "The stairs and towers of the Fisherman's Bastion", x: -352, y: 157.0, z: -470, look: [-68, 13], fly: true },
   { name: 'Mátyás-templom', note: 'Holy Trinity Square on Castle Hill', x: -478, y: 164.2, z: -385, look: [20, 18], fly: false },
   { name: 'Budavári Palota', note: 'The palace above the river', x: 250, y: 134.4, z: 420, look: [-53, 15], fly: true },
-  { name: 'Citadella', note: 'The city from Gellért Hill', x: 500, y: 227.0, z: 1168, look: [5, -4], fly: true },
+  { name: 'Citadella', note: 'The city from Gellért Hill', x: 560, y: 236.0, z: 1120, look: [20, -7], fly: true },
   { name: 'Szabadság híd', note: 'Liberty Bridge, from the side of Gellért Hill', x: 930, y: 120.4, z: 1225, look: [126, -2], fly: true },
   { name: 'Gellért fürdő', note: 'The bath at the foot of its hill', x: 1042, y: 112.4, z: 1500, look: [-113, 11], fly: true },
   { name: 'Vásárcsarnok', note: 'The Great Market Hall at the end of Váci utca', x: 1312, y: 112.3, z: 1212, look: [104, 7], fly: true },
@@ -23,10 +23,10 @@ export const PLACES = [
   { name: 'Keleti pályaudvar', note: 'The eastern station at the end of Rákóczi út', x: 3090, y: 117.5, z: -262, look: [81, 3], fly: true },
   { name: 'New York-palota', note: 'The house with the famous café', x: 2246, y: 110.8, z: -46, look: [56, 13], fly: true },
   { name: 'Dohány utcai zsinagóga', note: 'The Great Synagogue', x: 1490, y: 117.5, z: 232, look: [72, 7], fly: true },
-  { name: 'Nemzeti Múzeum', note: 'The National Museum and its garden', x: 1618, y: 111.8, z: 716, look: [110, 3], fly: true },
+  { name: 'Nemzeti Múzeum', note: 'The National Museum and its garden', x: 1612, y: 127.0, z: 690, look: [118, -9], fly: true },
   { name: 'Bálna', note: 'The Whale, between old storehouses', x: 1430, y: 110.4, z: 1665, look: [58, 1], fly: true },
   { name: 'Margit híd', note: 'The bridge with a bend, and the island', x: 400, y: 134.0, z: -1560, look: [-8, -4], fly: true },
-  { name: 'Víztorony', note: 'The water tower on Margaret Island', x: 690, y: 112.1, z: -3520, look: [37, 10], fly: true },
+  { name: 'Víztorony', note: 'The water tower on Margaret Island', x: 690, y: 139.0, z: -3520, look: [37, 0], fly: true },
   { name: 'Erzsébet-kilátó', note: 'The lookout on the highest hill', x: -6035, y: 521.6, z: -2205, look: [-45, 9], fly: true },
   { name: 'Hármashatár-hegy', note: 'All of Budapest from the north-west', x: -3084, y: 495.0, z: -6240, look: [146, -3], fly: true },
   { name: 'Aquincum', note: 'The Roman town', x: 640, y: 125.4, z: -7240, look: [48, -9], fly: true },
