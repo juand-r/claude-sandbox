@@ -666,6 +666,7 @@ def shops(signs, region, walls, mine, surface):
                 a, b = span[q]
                 cloth = shop_front(signs, wall, a, b, name, word, kind, rng, seed)
                 count["shop window"] += 1
+                count["behind a shutter"] += wall.cells[a][0] == CLOSED
                 edge = wall.pier + (a if rng.random() < 0.5 else b + 1) * wall.step
             elif q in halls:
                 hall_front(signs, wall, halls[q], name, word, kind, rng, seed)

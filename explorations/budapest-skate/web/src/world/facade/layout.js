@@ -114,7 +114,7 @@ export function lift(house, kind, main, n, width, pier, slope, len, bottom, top,
   for (let i = 0; i < n; i++) {
     const two = shop?.[i] && i !== gate && (i ^ 1) < n && (i ^ 1) !== gate, g = ground(two ? middle((i >> 1) * 2 + 0.5) : middle(i)), here = ground(middle(i)), piece = cells[at + i];
     const stands = piece && (i === gate || shop?.[i] || house.flags & FLAG.garages) && Math.abs(g) >= LIFT.least, room = g + tall < top + 0.35 && g > bottom - 0.6, moved = stands && room;
-    if (stands) cells[at + i] = g + tall < WINDOW_FROM * house.groundH && !(house.flags & FLAG.garages) ? house.modGround : 0;
+    if (stands) cells[at + i] = g + tall < WINDOW_FROM * house.groundH && !(house.flags & FLAG.garages) ? house.mod1 || house.modGround : 0;          // above a shop at the foot of the slope: a window of the upper floors, those of the ground floor may have a cellar window below
     if (moved) { cells[rows + i] = Math.max(1, Math.min(255, LIFT.zero + Math.round(g / LIFT.unit))); cells[rows + n + i] = piece; }
     for (let j = 0; j < levels; j++) {
       const [y, h] = storey(house, j), door = j === 0 && !stands && (i === gate || shop?.[i]);
