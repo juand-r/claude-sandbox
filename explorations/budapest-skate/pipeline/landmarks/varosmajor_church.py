@@ -26,7 +26,7 @@ from shared_lipotvaros import panel, plate2, poly_face, quads  # noqa: E402
 from shared_g13 import write  # noqa: E402
 
 TOP, WING, HALL = 19.6, 3.5, 5.65                                    # front blocks, low wings beside the door, entrance hall
-PAD = 0.55                                                             # the ground below the arcade to the tower is levelled to this height
+PAD = 0.28                                                             # the ground below the arcade to the tower is levelled to this height; the pavement lies 0.12 m above it, one step below the floor
 
 
 def materials(k):

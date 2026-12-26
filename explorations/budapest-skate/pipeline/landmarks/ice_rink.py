@@ -19,6 +19,7 @@ from shapely.geometry import box as rectangle
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect  # noqa: E402
 import shared_g9 as S  # noqa: E402
+from shared_lights import lit_windows  # noqa: E402
 
 E, N, FRONT = 2987.89, 1863.01, 43.3
 WALK, STRING, CORNICE, ICE = -1.20, 2.95, 7.86, -1.48
@@ -349,4 +350,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("ice_rink", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w25228492"], info={"name": "Városligeti Műjégpálya", "year": 1895}, cut=[floor_outline()])
+    S.export("ice_rink", lit_windows(build, (0, 1, 2)), e=E, n=N, front=FRONT, ground=GROUND, replaces=["w25228492"], info={"name": "Városligeti Műjégpálya", "year": 1895}, cut=[floor_outline()])

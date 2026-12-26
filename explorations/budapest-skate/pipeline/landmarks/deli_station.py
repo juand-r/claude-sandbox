@@ -215,6 +215,14 @@ def ground_floor(k):
                     k.lamp(x, y, B0 - 0.3, 22)
 
 
+def rooms(k, x0, x1, z0, z1, y):
+    """Band of windows in pieces about 6 m wide (far away 18 m), each with a number of its own, which decides about its light at night."""
+    n = max(1, round((x1 - x0) / (6.0 if k.lod < 2 else 18.0)))
+    e = np.linspace(x0, x1, n + 1)
+    for a, b in zip(e[:-1], e[1:]):
+        k.mesh([[a, y, z0], [b, y, z0], [b, y, z1], [a, y, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[a, z0], [b, z0], [b, z1], [a, z1]], aux=k.rng.random())
+
+
 def wing(k):
     """Office wing beside the tracks: three storeys with window bands above the platform level."""
     ring = WING
@@ -233,7 +241,8 @@ def wing(k):
             if L < 4 or i == 0:
                 continue
             with k.use("office"):
-                quads(k, [[(0.5, -0.06 if k.lod < 2 else -0.14, PLATFORM + 1.1 + f * j), (L - 0.5, -0.06 if k.lod < 2 else -0.14, PLATFORM + 1.1 + f * j), (L - 0.5, -0.06 if k.lod < 2 else -0.14, PLATFORM + 2.85 + f * j), (0.5, -0.06 if k.lod < 2 else -0.14, PLATFORM + 2.85 + f * j)] for j in range(3)])
+                for j in range(3):
+                    rooms(k, 0.5, L - 0.5, PLATFORM + 1.1 + f * j, PLATFORM + 2.85 + f * j, -0.06 if k.lod < 2 else -0.14)
             if k.lod < 2:
                 with k.use("white"):
                     m = max(1, round(L / 6.0))
@@ -256,7 +265,10 @@ def offices(k):
     with k.use("concrete"):
         k.prism(P, -1.5, z0 + 0.2, top=False)
     with k.use("office"):
-        k.prism(P, z0, H, top=False)
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            with k.along(a, b) as L:
+                for i in range(4):
+                    rooms(k, 0, L, z0 + f * i, z0 + f * (i + 1), 0.0)
     out = [(0.0, 0.0), (0.42, 0.22), (0.5, 0.75), (0.42, 1.28), (0.0, 1.5)] if k.lod == 0 else [(0.0, 0.0), (0.45, 0.4), (0.45, 1.1), (0.0, 1.5)] if k.lod == 1 else [(0.3, 0.0), (0.3, 1.5)]
     with k.use("cast"):
         for i in range(5):

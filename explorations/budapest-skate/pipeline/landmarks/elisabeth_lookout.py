@@ -249,7 +249,7 @@ def shaft(k):
                 k.box(0.9, 0.3, 14.9 - arch_z, 0, 0.13, arch_z)
             if fine:                                                 # narrow windows, higher from bay to bay like the stair inside
                 with k.at(*on(R2, a0 + 22.5), yaw=a0 + 22.5 + 90):
-                    z = 9.6 + (b % 4) * 0.75
+                    z = 9.3 + (b % 4) * 0.65                               # their tops stay below the corbels
                     with k.use("trim"):
                         relief(k, box(-0.27, z - 0.12, 0.27, z + 0.98).difference(box(-0.16, z, 0.16, z + 0.86)), 0.06)
                     with k.use("glass"):
@@ -372,5 +372,5 @@ if __name__ == "__main__":
     ring = lambda r, n: [(r * math.cos(a), r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]]
     at = place("elisabeth_lookout")
     at["ground"] = round(at["ground"] + Ground(**at).level(ring(14.5, 24)), 2)
-    export("elisabeth_lookout", build, **at, rays=(64, 32, 24), replaces=["w270298735"], pads=[(ring(13.0, 24), 0.0)],
+    export("elisabeth_lookout", build, **at, rays=(64, 32, 24), replaces=["w270298735"], pads=[(ring(13.0, 24), -0.12)],
            info={"name": "Elisabeth Lookout", "local": "Erzsébet-kilátó", "year": 1910})

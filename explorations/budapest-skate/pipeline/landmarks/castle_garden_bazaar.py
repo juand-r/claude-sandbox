@@ -174,6 +174,7 @@ def niche(k):
         with k.use("gravel"):
             for a, b in ((0, c - w / 2), (c + w / 2, L)):
                 quad(k, [a, 0, G], [b, 0, G], [b, 10, G], [a, 10, G])
+            quad(k, [c - w / 2, 8.0, G], [c + w / 2, 8.0, G], [c + w / 2, 10, G], [c - w / 2, 10, G])       # behind the block, up to the edge of the terrace
         with k.use("stone"):
             quad(k, [c - w / 2, -0.35, G], [c + w / 2, -0.35, G], [c + w / 2, 0.1, G], [c - w / 2, 0.1, G])
             for x, s in ((0, 1), (L, -1)):

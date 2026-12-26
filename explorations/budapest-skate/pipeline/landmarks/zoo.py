@@ -15,6 +15,7 @@ from shared_g10 import *                                            # noqa: E402
 import shared_5 as g5                                               # noqa: E402
 import shared_g9 as S                                               # noqa: E402
 import shared_hidden                                                # noqa: E402
+from shared_lights import lit_windows  # noqa: E402
 from kit.kit import preview                                         # noqa: E402
 
 LOW = -1.5
@@ -240,7 +241,7 @@ def gate(k):
                 elephant(k)
     k.lamp(c, 1.5, 6.5, 26)
     for x in (c - 6, c + 6):
-        k.flood(x, -8, 0.4, 240, (c, 2, 12))
+        k.flood(x, -8, 0.4, 240, (c - x, 10))
 
 
 def curved_wall(k, pts, mat, doors):
@@ -413,8 +414,8 @@ def elephant_house(k):
         with k.use("gold"):
             k.lathe([(0.12, 30.1), (0.24, 30.35), (0.05, 30.6), (0.05, 31.0), (0, 31.3)], 6)
     k.lamp(197.4, -128.0, 5.2, 14)
-    k.flood(190, -136, 1.6, 220, (200, -115, 12))
-    k.flood(214, -138, 1.2, 220, (209, -117, 20))
+    k.flood(190, -136, 1.6, 220, (10, 21))
+    k.flood(214, -138, 1.2, 220, (-5, 21))
 
 
 # ---- Great Rock -----------------------------------------------------------------------------------------------------------------------------
@@ -495,7 +496,7 @@ def great_rock(k):
         for i, (x, y, r) in enumerate(((197, -20, 1.8), (192, -18, 1.4), (178, -20, 1.6), (194, -30, 2.0), (203, -52, 1.5), (152.5, -8, 1.7), (232, -44, 1.6), (246, -26, 1.8), (238, 3, 1.6), (208, 19, 1.5))):
             with k.use("rock2" if i % 2 else "rock"):
                 g5.boulder(k, x, y, 1.6, r * 1.2, r, r * 0.9, seed=i, n=9 if k.lod == 0 else 6)
-    k.flood(188, -30, 2.0, 260, (203, -4, 20))
+    k.flood(188, -30, 2.0, 260, (15, 26))
 
 
 # ---- palm house -----------------------------------------------------------------------------------------------------------------------------
@@ -588,4 +589,4 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("zoo", shared_hidden.seen_only(build))
+        export("zoo", shared_hidden.seen_only(lit_windows(build, (0, 1, 2))))

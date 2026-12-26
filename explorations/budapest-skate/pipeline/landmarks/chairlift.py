@@ -317,6 +317,6 @@ def export_chair():
 
 if __name__ == "__main__":
     light_weight()
-    export("chairlift", build, **PLACE, rays=(24, 16, 16), replaces=["w179310817", "w741762142"], pads=[(PLATFORM, round(float(ground(0.0)), 2))],
+    export("chairlift", build, **PLACE, rays=(24, 16, 16), replaces=["w179310817", "w741762142"], pads=[(PLATFORM, round(float(ground(0.0)) - 0.12, 2))],
            info={"name": "Zugliget Chairlift", "local": "Zugligeti Libegő", "year": 1970, "cable": cables(), "gauge": 2 * GAUGE, "chair": "chairlift_chair", "speed": 1.2, "spacing": 16.0})
     export_chair()

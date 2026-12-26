@@ -8,7 +8,7 @@ Measured in photographs 01, 02 and 04 (scale from the 33 m of the gate and from 
 ring of rough stones 16.6 m wide; lower station 4.3 m to the eaves and 7.2 m to the tips of its glass roofs; brick walls beside the station about 9 m high.
 
 In the terrain of 26 December 2026 the squares lie 50 m apart, as in reality, and the track is 30 degrees steep; its lower end lies 2 m below the square and its
-upper end in the hall under the upper station.  The west gate is a guess: no photograph of it was at hand.
+upper end in the hall under the upper station.  The west gate follows photograph 14.
 """
 import math
 import sys
@@ -67,6 +67,8 @@ def materials(k):
     k.material("wallstone", "#6b665d", rough=0.95, pattern="ashlar", size=(0.9, 0.36), line=0.02, color2="#4b4741", vary=0.24)
     k.material("brick", "#835a4f", rough=0.9, pattern="brick", size=(0.27, 0.078), line=0.012, color2="#a89a8c", vary=0.18)
     k.material("oldbrick", "#8c6c60", rough=0.95, pattern="brick", size=(0.29, 0.085), line=0.02, color2="#a89c8d", vary=0.34)
+    k.material("westwall", "#8c867a", rough=0.96, pattern="ashlar", size=(0.75, 0.36), line=0.016, color2="#5f594f", vary=0.32)
+    k.material("awning", "#cbc1a6", rough=0.9, vary=0.05)
     k.material("cap", "#a49e92", rough=0.9, vary=0.16)
     k.material("concrete", "#a19e95", rough=0.9, vary=0.14)
     k.material("steps", "#959188", rough=0.9, vary=0.12)
@@ -386,6 +388,10 @@ def upper_station(k):
     ring = lambda d: [tuple(p) for p in np.asarray(P.buffer(d, join_style="mitre").exterior.coords)[:-1]]
     with k.use("setts"):                                              # the square between the wall and the terrain
         k.flat(Polygon([(-25.7, 34.4), (-6.0, 37.9), (1.6, 37.5), (17.7, 38.2), (17.7, 44.3), (-25.7, 44.3)]).difference(P.buffer(-0.3)), z + 0.03)
+        if k.lod < 2:                                                 # its edges, where the slope lies lower
+            for p, q in (((-25.7, 44.3), (-25.7, 34.4)), ((17.7, 38.2), (17.7, 44.3)), ((17.7, 44.3), (-25.7, 44.3))):
+                with k.along(p, q) as L:
+                    quad(k, [0, 0, z - 4], [L, 0, z - 4], [L, 0, z + 0.03], [0, 0, z + 0.03])
     if k.lod == 2:
         with k.use("ironglass"):
             k.prism(UP, z - 0.5, z + 3.7, top=False)
@@ -525,15 +531,16 @@ def sunburst(k, line, z0, n, reach, y):
 TUBE = 9.5, 7.83                                                     # width and height of the tube behind the gates, castle_tunnel.py
 
 
-def barrel(k, line, y0, y1):
-    """Inside of the opening with road, kerbs and footways: narrows from the opening of the gate to the size of the tube, so that no gap is left between the two."""
+def barrel(k, line, y0, y1, lean=0.0):
+    """Inside of the opening with road, kerbs and footways: narrows from the opening of the gate to the size of the tube, so that no gap is left between the two.
+    lean: metres that the front of the gate goes back per metre of height."""
     w = line[:, 0].max()
     end = arch_line(*TUBE, (len(line) - 1) // 2)
     c = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
     with k.use("tile"):
         for i in range(len(line) - 1):
             a, b, c1, d1 = line[i], line[i + 1], end[i], end[i + 1]
-            k.mesh([[b[0], y0, b[1]], [d1[0], y1, d1[1]], [c1[0], y1, c1[1]], [a[0], y0, a[1]]], [[0, 1, 2], [0, 2, 3]], uv=[[y0, c[i + 1]], [y1, c[i + 1]], [y1, c[i]], [y0, c[i]]])
+            k.mesh([[b[0], y0 + b[1] * lean, b[1]], [d1[0], y1, d1[1]], [c1[0], y1, c1[1]], [a[0], y0 + a[1] * lean, a[1]]], [[0, 1, 2], [0, 2, 3]], uv=[[y0, c[i + 1]], [y1, c[i + 1]], [y1, c[i]], [y0, c[i]]])
     with k.use("asphalt"):
         k.flat([(-w, y0 - 0.6), (w, y0 - 0.6), (w, y1), (-w, y1)], -0.05)
     if k.lod < 2:
@@ -580,7 +587,11 @@ def east_gate(k):
             k.face([[a, 1.95, T], [b, 1.95, T], [b, 0, T], [a, 0, T]])
     with k.use("darktrim"):
         k.sweep([(0, 0), (0.12, 0), (0.12, 0.14), (0, 0.18)], path(0), z=T + 1.34) if k.lod == 0 else None
-        k.sweep([(0, 0), (0.3, 0.05), (0.35, 0.35), (1.05, 0.42), (1.05, 0.95), (1.3, 1.3), (1.3, 1.45), (0, 1.5)] if k.lod < 2 else [(0, 0), (1.1, 0.4), (1.2, 1.45), (0, 1.5)], path(0), z=TOP - 1.45)
+        cornice = [(0, 0), (0.3, 0.05), (0.35, 0.35), (1.05, 0.42), (1.05, 0.95), (1.3, 1.3), (1.3, 1.45), (0, 1.5)] if k.lod < 2 else [(0, 0), (1.1, 0.4), (1.2, 1.45), (0, 1.5)]
+        k.sweep(cornice, path(0), z=TOP - 1.45)
+        for s in (-1, 1):                                             # its ends on the hill side (the end caps of k.sweep look inwards)
+            f = [[s * (W / 2 + o), D + 0.01, TOP - 1.45 + h] for o, h in cornice]
+            k.face(f if s < 0 else f[::-1])
     with k.use("cap"):
         k.flat([(-W / 2, D + 1.2), (-W / 2, 0), (-B, 0), (-B, M), (B, M), (B, 0), (W / 2, 0), (W / 2, D + 1.2)], TOP + 0.04)
     if k.lod < 2:
@@ -613,27 +624,52 @@ def east_gate(k):
 
 
 def west_gate(k):
-    """Gate on Alagut utca (guessed from the east gate: same opening and ring of stones, a plain wall with flat pillars and a cornice, 26 m wide)."""
-    W, D, H = 26.0, 7.0, 13.6
+    """Gate on Alagut utca, photograph 14 (Wikimedia Commons, "Buda Castle Tunnel west, Varkerulet, 2016 Budapest"): a bare wall of rough grey ashlar that leans back, the opening cut into
+    it without any frame but the joints of the arch stones, on top an iron railing with plants and the glazed pavilion of a restaurant under a flat cream awning (its outline of 18.6 x 18.6 m
+    comes from the map).  Height of the wall from the arch of 10.6 m below it.  Guessed: the lower parts at both ends, the inside of the pavilion.  Left out: the brick stairs beside the wall."""
+    W, D, BACK, H, LEAN = 26.0, 7.0, 15.0, 13.6, 3.4                  # width, length of the mouth, end of the terrace in the slope, height, degrees
     line = arch_line(9.9, 10.6, (12, 6, 3)[k.lod])
+    lean = math.tan(math.radians(LEAN))
     hole = polygon([tuple(p) for p in np.concatenate([[[4.95, -0.3]], line, [[-4.95, -0.3]]])], fill="open")
-    q = [(-W / 2, 0), (W / 2, 0), (W / 2, D), (-W / 2, D)]
-    with k.use("stone"):
-        k.wall(W, H + 1.5, [hole], x=-W / 2, z=-1.5, depth=1.0, back=1.0)
-        for p, r in ((q[1], q[2]), (q[2], q[3]), (q[3], q[0])):
-            if p[1] != D or r[1] != D:
-                with k.along(p, r) as L:
-                    k.wall(L, H + 2.5, z=-2.5)
+    with k.use("westwall"):
+        with k.at(pitch=-LEAN):
+            k.wall(W, H + 1.5, [hole], x=-W / 2, z=-1.5, depth=1.0)
         for s in (-1, 1):
-            for x in (9.6, 12.1):
-                slab(k, s * x, -1.0, 1.5, 0.45, H - 0.6)
-    with k.use("darktrim"):
-        k.sweep([(0, 0), (0.3, 0.08), (0.35, 0.4), (0.9, 0.5), (0.95, 1.0), (0, 1.1)], [(-W / 2, D), (-W / 2, 0), (W / 2, 0), (W / 2, D)], z=H - 1.3)
-        k.box(W, 0.5, 1.1, 0, 0.3, H - 0.2) if k.lod < 2 else None
-        k.flat(q, H - 0.2)
+            w = [[s * W / 2, -1.5 * lean, -1.5], [s * W / 2, BACK, -1.5], [s * W / 2, BACK, H + 0.12], [s * W / 2, H * lean, H + 0.12]]
+            k.face(w if s > 0 else w[::-1])
+        quad(k, [W / 2, BACK, 8.6], [-W / 2, BACK, 8.6], [-W / 2, BACK, H + 0.12], [W / 2, BACK, H + 0.12])           # over the tube, seen from the slope
+    if k.lod == 0:                                                    # arch stones, smoother and lighter than the wall, hardly in front of it
+        c = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(line, axis=0).T))])
+        at = lambda t: np.array([np.interp(t, c, line[:, 0]), np.interp(t, c, line[:, 1])])
+        n = 27
+        with k.use("darktrim"), k.at(pitch=-LEAN), k.nocollide():
+            for i in range(n):
+                a, b = at(c[-1] * i / n + 0.02), at(c[-1] * (i + 1) / n - 0.02)
+                out = lambda q: q + (q - [0, 3.0]) / np.hypot(*(q - [0, 3.0])) * (1.6 if i == n // 2 else 0.75 if i % 2 else 0.95)
+                k.face([[b[0], -0.05, b[1]], [a[0], -0.05, a[1]], [out(a)[0], -0.05, out(a)[1]], [out(b)[0], -0.05, out(b)[1]]])
+    with k.use("cap"):
+        k.flat([(-W / 2, H * lean - 0.12), (W / 2, H * lean - 0.12), (W / 2, BACK), (-W / 2, BACK)], H + 0.12)
+        k.box(W, 0.12, 0.3, 0, H * lean - 0.08, H - 0.18, bottom=True)
+    y0 = H * lean + 0.25
+    for p, q in (((-W / 2 + 0.1, y0), (W / 2 - 0.1, y0)), ((W / 2 - 0.1, y0), (W / 2 - 0.1, BACK - 1)), ((-W / 2 + 0.1, BACK - 1), (-W / 2 + 0.1, y0))):
+        lattice_rail(k, p, q, H + 0.12, 0.8, rings=False)
     if k.lod < 2:
-        sunburst(k, line, 1.0, 25 if k.lod == 0 else 9, (2.6, 1.6), 0)
-    barrel(k, line, 0.1, D)
+        with k.use("hedge"), k.nocollide():
+            for x in np.arange(-W / 2 + 1.0, W / 2 - 0.5, 1.25):
+                k.box(1.0, 0.4, 0.55 + 0.12 * math.sin(x * 5), x, y0 + 0.45, H + 0.12)
+    x0, x1, a, b, z = -9.5, 9.1, 2.6, BACK - 0.6, H + 0.12            # the restaurant
+    with k.use("ironglass"):
+        for p, q in (((x0, a), (x1, a)), ((x1, a), (x1, b)), ((x1, b), (x0, b)), ((x0, b), (x0, a))):
+            with k.along(p, q) as L:
+                quad(k, [0, 0, z], [L, 0, z], [L, 0, z + 2.5], [0, 0, z + 2.5])
+    with k.use("awning"):
+        k.prism([(x0 - 0.9, a - 1.1), (x1 + 0.9, a - 1.1), (x1 + 0.9, b), (x0 - 0.9, b)], z + 2.5, z + 3.0, bottom=True)
+        k.hip_roof([(x0 - 0.9, a - 1.1), (x1 + 0.9, a - 1.1), (x1 + 0.9, b), (x0 - 0.9, b)], 0.9, z + 3.0)
+    if k.lod == 0:
+        with k.use("wood"):
+            for x in np.linspace(x0, x1, 7):
+                k.box(0.12, 0.12, 2.5, x, a - 0.06, z)
+    barrel(k, line, 0.1, D, lean)
     if k.lod < 2:
         k.lamp(0, 4, 8.6, 60)
     for x in (-9, 0, 9):
@@ -732,7 +768,7 @@ PADS = [*graded(site, GROUND, [(left_wall(-34) - 3.0, -34.0), (left_wall(-34), -
         ([(24.0, 309.0), (49.0, 309.0), (49.0, 322.0), (24.0, 322.0)], WEST)]
 PADS += [([(x0, y - 1.7), (x1, y - 1.7), (x1, y + 1.7), (x0, y + 1.7)], tz(y) + DECK - 0.03) for y in (-8.85, 9.95) for x0, x1 in ((-10.0, -6.6), (3.6, 7.2))]
 BOX = (-50, -110, 80, 70)
-REPLACES = ["w293068538", "w33300733", "w347623537"]
+REPLACES = ["w293068538", "w33300733", "w347623537", "w756491478"]  # the last one: restaurant over the west gate; as a house of the city it closed the tunnel
 
 
 if __name__ == "__main__":

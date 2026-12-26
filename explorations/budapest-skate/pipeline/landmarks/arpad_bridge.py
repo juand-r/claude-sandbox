@@ -50,7 +50,7 @@ def the_deck():
 
 def on_bridge(x, y):
     """Points of the bridge proper, without the ramps of the island."""
-    return abs(x) <= END + 1 and -12.6 < y < 27.5
+    return abs(x) <= END + 1 and (-13.6 if 102 < x < 140 else -12.6) < y < 27.5       # over the island a footway lies a little outside
 
 
 def levelled(p, z):
@@ -118,13 +118,20 @@ def graph():
     return out
 
 
+def loop_end():
+    """Altitude of the round ramp where it goes under the bridge."""
+    return next(float(alt[-1]) for w, p, alt, _ in graph() if w["id"] == "w27833777")
+
+
 @functools.lru_cache(maxsize=1)
 def lines():
     """Deck lines for the ground step. It takes a line only if at least 480 m of it run on the deck, so every ramp begins with a run along the bridge."""
     middle = [(float(x), float(mid(x)), float(a)) for x, a in zip(road.x, road.alt)]
-    out = [middle]
+    # Over the island the northern roadway and the path at the edge need lines of their own: the round ramp goes under them 4.7 m lower, and the mean of the two heights was a pit in the road.
+    level = [[(62.0, 17.0), (95.0, 17.0), (130.0, 17.0), (172.0, 17.0)], [(62.0, 24.0), (84.0, 25.5), (93.0, 27.5), (110.0, 27.0), (128.0, 26.0), (152.0, 25.0), (172.0, 25.0)]]
+    out = [middle] + [[q for q in middle if q[0] < 56] + [(x, y, float(road.z(x)) + WATER) for x, y in l] for l in level]
     for w, p, alt, lead in graph():
-        if all(on_bridge(*q) for q in p):
+        if all(on_bridge(*q) for q in p) or w["id"] == "w58507826":       # the path at the edge has its line already
             continue
         arm = [*lead, *((*q, a) for q, a in zip(p, alt))]
         if on_bridge(*arm[-1][:2]) and not on_bridge(*arm[0][:2]):
@@ -137,7 +144,10 @@ def lines():
             if math.dist(q[:2], keep[-1][:2]) > 9:
                 keep.append(q)
         aside = lambda q: (q[0], q[1] + 2.5 * np.clip((q[0] - 590) / 10, 0, 1), q[2]) if q[1] > 12 else q               # not within 3 m of the deck of Róbert Károly körút, which decks.py would
-        out.append([tuple(map(float, aside(q))) for q in [*run, *keep, arm[-1]]])                                       # take for a part of this bridge: it ended 3.4 m over the street
+        if w["id"] == "w27833777":                                    # decks.py goes 14 m straight on from the end of a line: to the inside of the round ramp, not into the bridge
+            arm = [*arm[:-1], (94.6, 31.5, arm[-1][2]), (95.3, 32.4, arm[-1][2])]
+            keep = [q for q in keep if q[1] > 33 or q[0] > 100]
+        out.append([tuple(map(float, aside(q))) for q in [*run, *keep, *arm[-2:]]])                                       # take for a part of this bridge: it ended 3.4 m over the street
     # a line that is wholly contained in another one says nothing new
     ends = [tuple(np.round(l[-1][:2], 1)) for l in out]
     inner = {tuple(np.round(q[:2], 1)) for l in out for q in l[:-1]}
@@ -151,16 +161,19 @@ def long_lines():
 
 @functools.lru_cache(maxsize=1)
 def surface():
-    """Heights of the approaches on a grid of 2 m round the deck (asking the lines for every corner takes minutes)."""
+    """Heights of the approaches on the same grid of 8 m on which pack_ground.py lays the decks, so that the body of the bridge fits under its road."""
     o, _ = plan()
-    near = o.simplify(0.5).buffer(7)
-    x0, y0, x1, y1 = near.bounds
-    x, y = np.arange(x0, x1 + 2, 2.0), np.arange(y0, y1 + 2, 2.0)
-    X, Y = np.meshgrid(x, y, indexing="ij")
-    m = shapely.contains_xy(near, X, Y)
-    z = np.full(X.shape, np.nan)
-    z[m] = decks.height(long_lines(), X[m], Y[m]) - WATER
-    return RegularGridInterpolator((x, y), z, bounds_error=False, fill_value=np.nan)
+    T = packlib.Terrain
+    c = shapely.get_coordinates(o)
+    e, n = site.to_world(c[:, 0], c[:, 1])
+    grid = lambda v, zero: zero + T.STEP * np.arange(math.floor((v.min() - 16 - zero) / T.STEP), math.ceil((v.max() + 16 - zero) / T.STEP) + 1)
+    ge, gn = grid(e, T.E0), grid(n, T.N0)
+    x, y = site.to_local(*np.meshgrid(ge, gn, indexing="ij"))
+    m = shapely.dwithin(o, shapely.points(x, y), 13.0)
+    z = np.full(x.shape, np.nan)
+    z[m] = decks.height(long_lines(), x[m], y[m]) - WATER
+    of = RegularGridInterpolator((ge, gn), z, bounds_error=False, fill_value=np.nan)
+    return lambda q: of(np.column_stack(site.to_world(q[:, 0], q[:, 1])))
 
 
 def height(x, y):
@@ -207,7 +220,7 @@ def pads():
         y0, y1 = (1.8, 13.2) if f < 0 else (3.8, 15.2)
         x = float(np.median(edge_of(site, "Árpád híd", f, np.linspace(y0 + 1, y1 - 1, 9), f * END)))
         out += path_pads([(x, (y0 + y1) / 2), (x + f * 160, (y0 + y1) / 2 - f * 1.5)], alt - WATER - 0.02, 0.055, (y1 - y0) / 2)
-    z = float(height([94], [29])[0])
+    z = loop_end() - WATER
     under = path_pads([(94.5, 30), (92, 13), (90, 0), (88, -15), (85.5, -32), (82, -52), (78, -75)], z, 0.075, 5.6)
     out += under
     z = float(height([91.5], [-48])[0])
@@ -330,9 +343,56 @@ def pieces(poly, cell):
     return out
 
 
-def draped(k, p, lift, up=True):
+def finer(v, f, limit):
+    """Triangles over the plan split at the middle of each edge where the road is farther than `limit` metres from the straight edge: where ramps part from the bridge a flat
+    triangle would stick out of the street by up to 4 m."""
+    for _ in range(7):
+        z = height(*v.T)
+        e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), axis=1)
+        edges, of = np.unique(e, axis=0, return_inverse=True)
+        of = of.reshape(3, -1).T                                      # numbers of the edges ab, bc, ca of each triangle
+        middle = v[edges].mean(1)
+        long = np.hypot(*(v[edges[:, 0]] - v[edges[:, 1]]).T)
+        cut = (np.abs(height(*middle.T) - z[edges].mean(1)) > limit) & (long > 1.0)
+        dent = np.abs(height(*v[f].mean(1).T) - z[f].mean(1)) > limit     # the middle of the triangle is off: split its longest edge
+        far = of[np.arange(len(f)), long[of].argmax(1)][dent]
+        cut[far[long[far] > 1.0]] = True
+        if not cut.any():
+            break
+        number = np.full(len(edges), -1)
+        number[cut] = len(v) + np.arange(cut.sum())
+        v = np.concatenate([v, middle[cut]])
+        out = []
+        for (a, b, c), m in zip(f, number[of]):
+            while m[0] < 0 and (m >= 0).any():                        # turn until the first edge is a split one
+                (a, b, c), m = (b, c, a), np.roll(m, -1)
+            ab, bc, ca = m
+            if ab < 0:
+                out += [(a, b, c)]
+            elif bc < 0 and ca < 0:
+                out += [(a, ab, c), (ab, b, c)]
+            elif ca < 0:
+                out += [(ab, b, bc), (a, ab, bc), (a, bc, c)]
+            elif bc < 0:
+                out += [(a, ab, ca), (ab, b, c), (ab, c, ca)]
+            else:
+                out += [(a, ab, ca), (ab, b, bc), (ca, bc, c), (ab, bc, ca)]
+        f = np.array(out)
+    return v, f
+
+
+def draped(k, p, lift, up=True, limit=0.5):
+    """The shape laid on the road, true to `limit` metres. What lies hidden under the road (lift < 0) is lowered as far as it would stick out."""
     v, f = _earcut(p)
-    k.mesh(np.column_stack([v, height(*v.T) + lift]), f if up else f[:, ::-1], uv=v)
+    v, f = np.asarray(v, float), np.asarray(f)
+    if k.lod < 2:
+        v, f = finer(v, f, limit)
+    z = height(*v.T)
+    if lift < 0 and up:
+        w = np.array([[1, 1, 1], [3, 3, 0], [3, 0, 3], [0, 3, 3], [4, 1, 1], [1, 4, 1], [1, 1, 4]]) / np.array([3, 6, 6, 6, 6, 6, 6])[:, None]
+        at = np.einsum("sc,tcd->tsd", w, v[f]).reshape(-1, 2)
+        lift -= max(0.0, float((np.einsum("sc,tc->ts", w, z[f]).ravel() - height(*at.T)).max()))
+    k.mesh(np.column_stack([v, z + lift]), f if up else f[:, ::-1], uv=v)
 
 
 @functools.lru_cache(maxsize=1)
@@ -388,14 +448,20 @@ def approaches(k):
         n = np.column_stack([d[:, 1], -d[:, 0]]) / np.maximum(np.hypot(*d.T), 1e-6)[:, None]                                   # outwards
         inner = np.column_stack([c - n * 0.34, z + FOOTWAY + 0.12])       # top and inner face of the edge beam
         out, foot = np.column_stack([c, inner[:, 2]]), inner - [0, 0, 0.34]
-        if k.lod:
-            continue
-        with k.use("concrete"):
-            for i in range(len(c) - 1):
-                if math.dist(c[i], c[i + 1]) > 0.02 and not shapely.contains_xy(river, *((c[i] + c[i + 1]) / 2)):
-                    k.face([out[i], out[i + 1], inner[i + 1], inner[i]])
-                    if math.dist(c[i], c[i + 1]) > 1.0:
-                        k.face([inner[i], inner[i + 1], foot[i + 1], foot[i]])
+        if k.lod:                                                    # the inner side of the edge beam as one slope; without it one looks through the beam from above
+            with k.use("concrete"):
+                for i in range(len(c) - 1):
+                    if math.dist(c[i], c[i + 1]) > 0.02 and not shapely.contains_xy(river, *((c[i] + c[i + 1]) / 2)):
+                        k.face([out[i], out[i + 1], foot[i + 1], foot[i]])
+            if k.lod == 2:
+                continue
+        else:
+            with k.use("concrete"):
+                for i in range(len(c) - 1):
+                    if math.dist(c[i], c[i + 1]) > 0.02 and not shapely.contains_xy(river, *((c[i] + c[i + 1]) / 2)):
+                        k.face([out[i], out[i + 1], inner[i + 1], inner[i]])
+                        if math.dist(c[i], c[i + 1]) > 1.0:
+                            k.face([inner[i], inner[i + 1], foot[i + 1], foot[i]])
         P = np.column_stack([c - n * 0.14, z + FOOTWAY + 0.06])
         i = 0
         while i < len(P):                                           # one fence for each run of free points
@@ -403,7 +469,10 @@ def approaches(k):
             while j < len(P) and free[j]:
                 j += 1
             if j - i > 1:
-                slab_fence(k, P[i:j], 1.1, 12.0, "rail", "fence", 0.15, 0.1)
+                if k.lod:                                            # a sheet is enough far away, but the skater must not go through it: level 1 is also the collision mesh
+                    veil(k, P[i:j] + [0, 0, 0.08], P[i:j] + [0, 0, 1.05], 0.15, "fence", cross=False)
+                else:
+                    slab_fence(k, P[i:j], 1.1, 12.0, "rail", "fence", 0.15, 0.1)
             i = j + 1
     if k.lod == 2:
         return
@@ -411,7 +480,7 @@ def approaches(k):
     with k.use("grey"):
         for p in pieces(body.difference(laid.buffer(0.02)).simplify(0.25), 40.0):
             if p.area > 3.0:
-                draped(k, p, FOOTWAY - 0.004)
+                draped(k, p, FOOTWAY - 0.004, limit=(0.05, 0.15)[k.lod])
     columns(k, o, river, gaps, thick)
 
 
@@ -558,7 +627,7 @@ def build(k):
                 rest = box.difference(laid.buffer(0.02))
                 for p in pieces(rest, 40.0):
                     if p.area > 0.5:
-                        draped(k, p, FOOTWAY - 0.004)
+                        draped(k, p, FOOTWAY - 0.004, limit=(0.05, 0.15)[k.lod])
     calm(k)
 
 

@@ -13,6 +13,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from shared_g10 import *                                            # noqa: E402,F401,F403
 import shared_hidden                                                # noqa: E402
+from shared_lights import lit_windows  # noqa: E402
 from kit.kit import preview                                         # noqa: E402
 
 LOW, FOOT, LINE = -3.0, 6.1, 17.6
@@ -27,7 +28,7 @@ def materials(k):
     m("foot", "#9d8e79", rough=0.92, pattern="brick", size=(0.27, 0.075), color2="#cdb891", vary=0.16, line=0.012)                   # paler brick of the ground floor
     m("band", "#73645a", rough=0.9, vary=0.14)                                                                          # moulded brick
     m("ochre", "#74655a", rough=0.6, vary=0.14)                                                                         # glazed caps
-    m("roof", "#5b7f9c", rough=0.4, pattern="diamond", size=(1.5, 1.9), color2="#40607f", color3="#9fb9c6", vary=0.14, line=0.10)
+    m("roof", "#5b7f9c", rough=0.4, pattern="diamond", size=(1.5, 1.9), color2="#40607f", color3="#8aa8b9", vary=0.14, line=0.10)
     m("ridge", "#54779a", rough=0.4, vary=0.12)
     m("blue", "#3f6294", rough=0.35, vary=0.14)                                                                         # ceramic flowers and fossils
     m("green", "#6b9a8c", rough=0.5, metal=0.1, vary=0.12)
@@ -488,11 +489,12 @@ def build(k):
             k.box(1.2, 0.8, 3.0, x + 1.2, y, 21.2)
             if k.lod < 2:
                 k.box(1.45, 1.05, 0.25, x + 1.2, y, 24.0, bottom=True)
-    k.flood(1.0, -44, 0.6, 200, (1.0, -28, 20))
+    for x in (-12.0, 14.0):
+        k.flood(x, -44, 0.6, 210, (0, 1))
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("geological_institute", shared_hidden.seen_only(build), cut=[Polygon(COURT).buffer(0.2)])
+        export("geological_institute", shared_hidden.seen_only(lit_windows(build)), cut=[Polygon(COURT).buffer(0.2)])

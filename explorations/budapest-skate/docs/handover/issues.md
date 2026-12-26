@@ -36,3 +36,9 @@
 - Look in the game at: Margaret Bridge island arm, both ends of Petofi and Elisabeth Bridge (new steps), Clark Adam ter with the tunnel gate, front corner of Sandor Palace, wall behind the north arcade of the Castle Garden Bazaar, west edge of the riding hall yard, Kelenhegyi ut side of the Gellert Bath, slope round the athletics centre.
 - great_market_hall.py line 1063 compares shapely rings with "is not": always true.
 - transit_vehicles.py: front bogies of csmg, kcsv7 and tw6000 stand 1.2 to 1.4 m too far forward (proposal in the report of the street models: _jacobs(4.20, 6.00, 6.50) and _jacobs(4.30, 6.64, 6.40)).
+
+## Seen on 26 December after trams, buses and people came in
+- Chain Bridge from the footway ("261.8,+1.7,-114.3", look "74,-3", hour 17): the inner side of the stiffening girder beside the footway is pure black.
+- Oktogon at night ("1777.5,+1.7,-801.2", look "-30,2", hour 22): the asphalt of the crossing is nearly black although lamps burn all round.
+- 468 timetable stops lie in packed regions but outside the area for which street things were made (Újpest-központ, region 3,6, has 44): wide bare roads without lamps or stops.
+- Buses of line 112 after 22 h have no way in the timetable between Keleti and Bosnyák tér; these eight runs are hidden.

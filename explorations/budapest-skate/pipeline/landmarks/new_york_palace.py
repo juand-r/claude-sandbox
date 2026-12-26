@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_g7 as s  # noqa: E402
 import shared_hidden  # noqa: E402
+from shared_lights import lit_windows  # noqa: E402
 from kit import rect  # noqa: E402
 
 E, N, FRONT, GROUND = 2295.81, 75.92, 258.3, 103.7
@@ -690,5 +691,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    s.export("new_york_palace", shared_hidden.seen_only(build), rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["w259011268"],
+    s.export("new_york_palace", shared_hidden.seen_only(lit_windows(build)), rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["w259011268"],
              info={"name": "New York-palota", "name_en": "New York Palace", "year": 1894, "architect": "Hauszmann Alajos"})

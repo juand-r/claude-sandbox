@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 import shapely
+import shapely.ops
 from shapely.geometry import Point, Polygon, box as B
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -33,6 +34,7 @@ SHELTERS = [[(-53.1, -6.5), (-46.5, -0.4), (-31.6, 17.6), (-37.3, 16.3), (-54.9,
             [(-17.6, -66.1), (-13.2, -68.2), (15.1, -59.8), (14.4, -58.2), (6.2, -59.5)], [(-21.5, -57.1), (-12.2, -56.2), (10.5, -49.4), (5.7, -47.4), (-21.7, -55.5)]]
 PLACE = place("szell_kalman_ter")
 G = Ground(PLACE["e"], PLACE["n"], PLACE["front"], PLACE["ground"])       # height of the bare ground of the city in this frame: the square is not level
+CLOCK = (-6.1, -31.7)
 P0 = G.level([(28, -91), (19, -93), (9, -96), (0, -98), (-9, -100)])  # ground before the Post Palace
 BASE, STOREY, CORNICE = P0 + 3.7, 3.3, P0 + 23.6
 
@@ -49,6 +51,10 @@ def materials(k):
     m("screen", "#f2d58a", 0.4, kind="light", lit=0.9)
     m("led", "#ffb646", 0.4, kind="light", lit=0.9)
     m("relief", "#8fa39c", 0.6, pattern="scales", size=(0.9, 0.7), color2="#c0c2b4", color3="#6d8f8c", vary=0.35, line=0.02)
+    m("joint", "#a3a89c", 0.75, vary=0.1)
+    m("glaze", "#768985", 0.5, vary=0.4)
+    m("earth", "#857f72", 0.8, vary=0.3)
+    m("blocks", "#a0a297", 0.8, pattern="ashlar", size=(0.24, 0.17), color2="#8b9187", vary=0.1, line=0.012)
     m("ring", "#aaa59b", 0.85, pattern="paving", size=(0.4, 0.8), color2="#7d7a73", vary=0.15, line=0.015)
     m("metal", "#8c9194", 0.4, 0.7, vary=0.1)
     m("white", "#c5c7c5", 0.5, 0.2, vary=0.08)
@@ -186,18 +192,37 @@ def glass_front(k):
         k.prism(P, -0.7, 0.05)
 
 
+def city_map(k, face, river):
+    """Fields of the map between pale streets: glazed green hills, earth, blocks of houses. The pattern is made up; only colours, size of the fields and the river along the fold follow photographs 07 and 10."""
+    x1, z1 = face.bounds[2:]
+    water = shapely.box(x1 - 0.75, 0, x1, z1) if river else Polygon()
+    fields = [face.difference(water)]
+    while len(fields) < 46:                                           # long straight streets cut the largest field again and again
+        c = fields.pop(max(range(len(fields)), key=lambda i: fields[i].area))
+        u, a = c.representative_point(), math.radians((28, 118, 62, 0)[int(k.rng.integers(4))] + 24 * k.rng.random())
+        d = (9 * math.cos(a), 9 * math.sin(a))
+        fields += shapely.get_parts(shapely.ops.split(c, shapely.LineString([(u.x - d[0], u.y - d[1]), (u.x + d[0], u.y + d[1])]))).tolist()
+    if river:
+        fields.append(water.intersection(face))
+    for i, c in enumerate(fields):
+        c = c.buffer(-0.014, join_style="mitre")
+        near = c.centroid.x / x1 if not c.is_empty else 0
+        name = "glaze" if river and i == len(fields) - 1 else ("blocks", "glaze", "earth")[int(k.rng.choice(3, p=[0.55, 0.3, 0.15] if river and near > 0.35 else [0.25, 0.42, 0.33]))]
+        with k.use(name), k.at(0, -0.02):
+            for part in shapely.get_parts(c):
+                if part.geom_type == "Polygon" and part.area > 0.01:
+                    poly_face(k, part, 0.0)
+
+
 def relief_wall(k):
     """Folded wall with the map of Buda in ceramics and stone in front of the glass."""
     L, M, R = (-4.6, -16.7), (-0.6, -17.6), (5.8, -17.6)
     for a, b, ha, hb in ((L, M, 3.15, 3.85), (M, R, 3.85, 3.6)):
         with k.along(a, b) as w:
-            with k.use("relief"):
+            with k.use("relief" if k.lod else "joint"):
                 k.wall(w, 4, outline=[(0, -0.5), (w, -0.5), (w, hb), (0, ha)])
-            if k.lod == 0:                                            # streets and hills as low relief
-                with k.use("white"):
-                    for i in range(9):
-                        x, z = k.rng.random() * (w - 1), 0.4 + k.rng.random() * 2.2
-                        k.beam((x, -0.02, z), (x + 0.4 + k.rng.random(), -0.02, z + 0.9 * k.rng.random()), 0.07, 0.05, caps=False)
+            if k.lod == 0:
+                city_map(k, Polygon([(0.05, 0.03), (w - 0.05, 0.03), (w - 0.05, hb - 0.05), (0.05, ha - 0.05)]), river=a == L)
     with k.use("smooth"):
         back = [(5.8, -16.9), (-0.45, -16.9), (-4.6, -16.0)]
         for a, b, ha, hb in ((back[0], back[1], 3.6, 3.85), (back[1], back[2], 3.85, 3.15)):
@@ -209,8 +234,11 @@ def relief_wall(k):
 
 def clock(k):
     """Clock column on its ring of stones."""
-    with k.use("ring"):
-        k.lathe([(3.5, -0.3), (3.5, 0.02), (2.85, 0.02), (2.85, -0.3)], 40 if k.lod == 0 else 16, crease=20) if k.lod < 2 else None
+    if k.lod < 2:                                                     # lies on the paving, which slopes and is 0.12 m above the bare ground
+        n = 40 if k.lod == 0 else 16
+        rim = [[(R * math.cos(t), R * math.sin(t), G(CLOCK[0] + R * math.cos(t), CLOCK[1] + R * math.sin(t)) - G(*CLOCK) + 0.12 + 0.02) for t in np.linspace(0, 2 * math.pi, n + 1)] for R in (2.85, 3.5)]
+        with k.use("ring"):
+            quads(k, [[rim[0][i], rim[1][i], rim[1][i + 1], rim[0][i + 1]] for i in range(n)])
     with k.at(yaw=-14):
         with k.use("smooth"):
             k.prism([(-0.72, -0.32), (0.6, -0.32), (0.72, 0.0), (0.6, 0.32), (-0.72, 0.32)], -0.5, 4.95, top=False)
@@ -550,7 +578,7 @@ def build(k):
     roof(k)
     glass_front(k)
     relief_wall(k)
-    with k.at(-6.1, -31.7, G(-6.1, -31.7)):
+    with k.at(*CLOCK, G(*CLOCK)):
         clock(k)
     if k.lod < 2:
         for bed in ([(12.0, -27.0), (9.0, -25.3), (7.2, -27.1), (7.9, -35.8), (13.4, -32.1)], [(2.4, -32.6), (4.6, -31.6), (6.3, -38.4), (4.6, -39.6)]):

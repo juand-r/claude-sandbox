@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from shared_g10 import *                                            # noqa: E402,F401,F403
 import shared_hidden                                                # noqa: E402
+from shared_lights import lit_windows  # noqa: E402
 from kit.kit import preview                                         # noqa: E402
 
 LOW = -2.0                                                          # foot of all walls, below the ground
@@ -845,11 +846,11 @@ def build(k):
     back_block(k)
     side_steps(k)
     for x in (-24, -10, 8, 22):
-        k.flood(x, -76, 0.5, 420, (x * 0.6, -50, 16))
+        k.flood(x, -76, 0.5, 420, (-0.4 * x, 26))
     for x in (-41.3, 39.4):
-        k.flood(x, -78, 0.5, 420, (x, -57, 12))
+        k.flood(x, -78, 0.5, 420, (0, 1))
     for x, y in ((-62, 24), (64, 22), (-26, 46), (30, 46), (-22, 6), (24, 6)):
-        k.flood(x, y, 1.2, 330, (x * 0.7, y - 20 if y < 40 else 60, 10))
+        k.flood(x, y, 1.2, 330, (-0.3 * x, -20 if y < 40 else 60 - y))
 
 
 CUT = [Polygon([p for p, _ in YARD]).buffer(0.2), *[Polygon(c).buffer(0.2) for c in COURTS]]
@@ -858,4 +859,4 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("szechenyi_bath", shared_hidden.seen_only(build), cut=CUT)
+        export("szechenyi_bath", shared_hidden.seen_only(lit_windows(build)), cut=CUT)

@@ -121,7 +121,7 @@ def column(k, h, r, x=0, y=0, z=0, n=8):
             return
         cap, b = 2.1 * r, 0.85 * r
         t = h - cap
-        k.box(2.75 * r, 2.75 * r, 0.32 * r)
+        k.box(2.75 * r, 2.75 * r, 0.32 * r, bottom=True)            # it stands out over most pedestals
         k.box(2.75 * r, 2.75 * r, 0.24 * r, z=h - 0.24 * r, bottom=True)
         if k.lod:
             k.lathe([(1.02 * r, 0.32 * r), (0.87 * r, t), (1.3 * r, h - 0.24 * r)], 6)

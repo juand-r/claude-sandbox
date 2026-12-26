@@ -24,6 +24,7 @@ from kit.kit import preview  # noqa: E402
 import shared_g9 as S  # noqa: E402
 import shared_hidden  # noqa: E402
 from shared_figures import lying, sitter  # noqa: E402
+from shared_lights import lit_windows  # noqa: E402
 
 E, N, FRONT, GROUND = 1709.49, -747.22, 260.0, 104.6
 CX, PITCH = 0.35, 4.95
@@ -532,5 +533,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2], lod=int(sys.argv[3]) if len(sys.argv) > 3 else 0)
     else:
-        s.export("national_museum", shared_hidden.seen_only(build), rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["r12963"],
+        s.export("national_museum", shared_hidden.seen_only(lit_windows(build)), rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["r12963"],
                  info={"name": "Magyar Nemzeti Múzeum", "name_en": "Hungarian National Museum", "year": 1847, "architect": "Pollack Mihály"})

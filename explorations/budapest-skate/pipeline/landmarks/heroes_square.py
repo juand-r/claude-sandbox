@@ -518,4 +518,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("heroes_square", shared_hidden.seen_only(build), refine=(4.0, 30.0, 0.25, 1), e=E, n=N, front=FRONT, info={"name": "Hősök tere, Millenniumi emlékmű", "year": 1906}, cut=[SQUARE])
+    S.export("heroes_square", shared_hidden.seen_only(build, 5), refine=(4.0, 30.0, 0.25, 1), e=E, n=N, front=FRONT, info={"name": "Hősök tere, Millenniumi emlékmű", "year": 1906}, cut=[SQUARE])

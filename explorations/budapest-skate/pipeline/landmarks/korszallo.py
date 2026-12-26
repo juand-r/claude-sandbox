@@ -55,6 +55,18 @@ def materials(k):
     m("redlamp", "#ff3a22", 0.4, kind="light", lit=1.0)
 
 
+def rooms(k, r, z0, z1, bays, pieces, start):
+    """One storey of windows round the tower; every bay (one room) has a number of its own, which decides about its curtain and its light at night."""
+    with k.use("window"):
+        for _ in k.ring(bays, 0, start=start):
+            q = np.linspace(0, 2 * math.pi / bays, pieces + 1)
+            p = [(r * math.sin(a), -r * math.cos(a)) for a in q]
+            v = [(*c, z) for z in (z0, z1) for c in p]
+            uv = [(r * a, z) for z in (0, z1 - z0) for a in q]
+            m = pieces + 1
+            k.mesh(v, [t for i in range(pieces) for t in ((i, i + 1, i + 1 + m), (i, i + 1 + m, i + m))], uv=uv, aux=k.rng.random())
+
+
 def tower(k):
     n = 48                                                             # the kit halves the number of sides at each coarser level
     with k.at(*C):
@@ -76,8 +88,7 @@ def tower(k):
                 else:
                     k.lathe([(R, z - 0.3), (R + 0.1, z + 1.06)], n)
             if k.lod < 2:
-                with k.use("window"):
-                    k.lathe([(R - 0.42, z + 1.0), (R - 0.42, z + STOREY - 0.2)], n)
+                rooms(k, R - 0.42, z + 1.0, z + STOREY - 0.2, n // 2, 2 if k.lod == 0 else 1, 180 / n)
                 if k.lod == 0:
                     with k.use("panel"):
                         for a in k.ring(n // 2, R - 0.42, start=180 / n):
@@ -90,8 +101,8 @@ def tower(k):
                                 w = 0.07 if t in (0.5, 3.22) else 0.11
                                 k.face([(x - w * math.cos(q), y - w * math.sin(q), z + 1.02), (x + w * math.cos(q), y + w * math.sin(q), z + 1.02), (x + w * math.cos(q), y + w * math.sin(q), z + STOREY - 0.24), (x - w * math.cos(q), y - w * math.sin(q), z + STOREY - 0.24)])
         if k.lod == 2:                                                 # far away: one dark core behind the rings
-            with k.use("window"):
-                k.lathe([(R - 0.35, Z0), (R - 0.35, Z0 + STOREY * RINGS)], n)
+            for i in range(RINGS):
+                rooms(k, R - 0.35, Z0 + STOREY * i, Z0 + STOREY * (i + 1), n // 4, 1, 0)
         zt = Z0 + STOREY * RINGS
         with k.use("ring"):
             k.lathe([(R - 0.5, zt - 0.22), (R - 0.08, zt - 0.3), (R + 0.1, zt), (R - 0.4, zt + 0.1), (0, zt + 0.1)], n, crease=30)
@@ -202,5 +213,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    write("korszallo", build, front=FRONT, ground=GROUND, pads=[([(-38.0, -21.0), (-9.0, -20.2), (-9.0, -6.5), (-38.0, -7.5)], YARD)],
+    write("korszallo", build, front=FRONT, ground=GROUND, pads=[([(-38.0, -21.0), (-9.0, -20.2), (-9.0, -6.5), (-38.0, -7.5)], YARD - 0.12)],
           info={"name": "Hotel Budapest", "year": 1967, "architect": "Gyorgy Szrogh"})

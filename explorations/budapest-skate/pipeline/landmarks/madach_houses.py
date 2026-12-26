@@ -87,15 +87,15 @@ def wall(k, a, b, z0, z1, n, first, floors, w=1.25, ribs=False, balconies=0, mat
                     if n > 8:                                             # far away: bands of windows, two columns in one
                         for i in range(0, n, 2):
                             with k.use("blind" if shut[i, j] else "glass"):
-                                s.plane(k, s.box(at[i] - w / 2, z, at[i] + w / 2, z + 1.75), -0.06)
+                                s.plane(k, s.box(at[i] - w / 2, z, at[i] + w / 2, z + 1.75), -0.06, uv0=(at[i] - w / 2, z), aux=rng.random())
                     else:
                         with k.use("glass"):
-                            s.plane(k, s.box(at[0] - w / 2, z, at[-1] + w / 2, z + 1.4), -0.06)
+                            s.plane(k, s.box(at[0] - w / 2, z, at[-1] + w / 2, z + 1.4), -0.06, aux=rng.random())
                 return
             for i, x in enumerate(at):
                 for j, z in enumerate(zs):
                     with k.use("blind" if shut[i, j] else "glass"):
-                        s.plane(k, s.box(x - w / 2, z, x + w / 2, z + 1.75), -0.03)
+                        s.plane(k, s.box(x - w / 2, z, x + w / 2, z + 1.75), -0.03, uv0=(x - w / 2, z), aux=rng.random())
             return
         ops = {"glass": [], "blind": []}
         for i, x in enumerate(at):
@@ -109,7 +109,7 @@ def wall(k, a, b, z0, z1, n, first, floors, w=1.25, ribs=False, balconies=0, mat
         for m, v in ops.items():
             with k.use(m):
                 for o, _ in v:
-                    s.plane(k, o, 0.0 if k.lod else 0.2 if m == "glass" else 0.1)      # no reveals on the coarser levels
+                    s.plane(k, o, 0.0 if k.lod else 0.2 if m == "glass" else 0.1, uv0=o.bounds[:2], aux=rng.random())      # every window has its own number for the light in the evening; no reveals on the coarser levels
         with k.use("trim"):
             if k.lod == 0:
                 for v in ops.values():

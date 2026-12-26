@@ -7,7 +7,7 @@ import zlib from 'zlib';
 import { parse } from '../web/src/core/container.js';
 import { KIND } from '../web/src/world/people_walks.js';
 
-const DIR = [process.env.DATA_DIR && path.join(process.env.DATA_DIR, 'city'), '/home/user/budapest-build/web/city'].find((d) => d && fs.existsSync(d)), files = DIR ? fs.readdirSync(DIR).filter((f) => /^n_-?\d+_-?\d+\.bin$/.test(f)) : [];
+const DIR = [process.env.DATA_DIR && path.join(process.env.DATA_DIR, 'city'), '/home/user/budapest-build/web2/city'].find((d) => d && fs.existsSync(d)), files = DIR ? fs.readdirSync(DIR).filter((f) => /^n_-?\d+_-?\d+\.bin$/.test(f)) : [];
 const UNIT = 0.02, LONGEST = 15, STEEPEST = 1.6, STEP = 0.5;       // metres for a step of the numbers; metres between two points; height by length, for differences above STEP
 const signed = (v) => (v << 16) >> 16;
 

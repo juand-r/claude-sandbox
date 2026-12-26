@@ -32,6 +32,7 @@ TOWN, ARENA = box(-245, -105, 245, 115), box(305, 205, 405, 315)        # region
 THICK = 0.62
 MUSEUM, HALL = "w253046062", "w253077458"
 WRONG = ["msdd4d1bb0-a7f7-4f89-905e-0d762531718e", "msc46f0078-3fe7-42af-8546-1d6035426e68"]          # houses that a machine saw in the gravel of the ruins; the map has none there
+LAWN = 0.12                                                          # lawns and pavements of the city lie this much above the bare ground
 DIG = 0.5                                                            # walls reach this far into the ground
 
 
@@ -65,8 +66,8 @@ def walls():
 
 
 def materials(k):
-    k.material("ruin", "#87837a", pattern="rustic", size=(0.46, 0.17), line=0.024, color2="#58544c", color3="#9a9488", vary=0.4, rough=0.97)
-    k.material("crown", "#96928a", pattern="rustic", size=(0.6, 0.5), line=0.035, color2="#625e56", vary=0.35, rough=0.97)
+    k.material("ruin", "#87837a", pattern="rustic", size=(0.46, 0.17), line=0.024, color2="#69645a", color3="#9a9488", vary=0.4, rough=0.97)
+    k.material("crown", "#96928a", pattern="rustic", size=(0.6, 0.5), line=0.03, color2="#706b61", vary=0.35, rough=0.97)
     k.material("red", "#80594b", vary=0.3, rough=1.0)
     k.material("gravel", "#9a9281", vary=0.25, rough=1.0)
     k.material("white", "#c0beb7", vary=0.06, rough=0.88)
@@ -81,11 +82,11 @@ def ruins(k):
         if t.get("name") == "Oszlopsor":
             columns(k, line, i)
             continue
-        if line.length < (0, 5, 16)[k.lod]:
+        if line.length < (0, 1.5, 16)[k.lod]:                          # level 1 is also the collision mesh
             continue
         base = 0.45 + 0.85 * float(np.random.default_rng(i).random()) if region == "town" else 1.25
         rough = (0.4, 0.0, 0.0)[k.lod]
-        p = line.simplify((0.08, 0.4, 1.5)[k.lod]).buffer(THICK / 2, cap_style="square", join_style="mitre", mitre_limit=2.0)
+        p = line.simplify((0.08, 0.3, 1.5)[k.lod]).buffer(THICK / 2, cap_style="square", join_style="mitre", mitre_limit=2.0)
         for q in shapely.get_parts(p):
             c = q.representative_point()
             low = land(c.x, c.y)
@@ -122,10 +123,10 @@ def rooms(k):
             if q.geom_type == "Polygon" and q.area > 6:
                 c = q.representative_point()
                 kind = jitter(c.x, c.y, seed=9)
-                if kind > 0.35:
-                    with k.use("red" if kind > 0.55 else "gravel"):
+                if kind > 0.2:
+                    with k.use("red" if kind > 0.45 else "gravel"):
                         v, f = _earcut(q)
-                        k.mesh(np.column_stack([v, [land(x, y) + 0.08 for x, y in v]]), f, uv=v)
+                        k.mesh(np.column_stack([v, [land(x, y) + LAWN + 0.06 for x, y in v]]), f, uv=v)
 
 
 def museum(k):

@@ -18,6 +18,7 @@ import shared_g7 as s  # noqa: E402
 import shared_g9 as S  # noqa: E402
 import shared_hidden  # noqa: E402
 from shared_figures import sitter  # noqa: E402
+from shared_lights import lit_windows  # noqa: E402
 from kit import rect  # noqa: E402
 
 E, N, FRONT, GROUND = 1837.88, 599.23, 229.7, 104.0
@@ -577,5 +578,5 @@ def side_mirrored(k, L):
 
 
 if __name__ == "__main__":
-    s.export("zeneakademia", shared_hidden.seen_only(build), rays=(48, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["r156392"],
+    s.export("zeneakademia", shared_hidden.seen_only(lit_windows(build)), rays=(48, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["r156392"],
              info={"name": "Zeneakadémia", "name_en": "Liszt Academy of Music", "year": 1907, "architect": "Korb Flóris, Giergl Kálmán"})

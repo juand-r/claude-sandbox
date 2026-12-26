@@ -23,6 +23,7 @@ from shared_g10 import *                                            # noqa: E402
 import shared_g9 as s9                                              # noqa: E402
 import shared_hidden                                                # noqa: E402
 from shared_g10 import _kit                                         # noqa: E402
+from shared_lights import lit_windows  # noqa: E402
 from kit.kit import preview                                         # noqa: E402
 from kit.site import Site                                           # noqa: E402
 
@@ -1805,5 +1806,5 @@ if __name__ == "__main__":
         preview(build, sys.argv[2])
     else:
         _kit.REFINE[0] = (8.5, 50.0, 0.4, 1)                               # the parts are small already: splitting more finely adds a tenth to the triangles and shows no difference
-        export("vajdahunyad", shared_hidden.seen_only(build), ground=GROUND, replaces=place("vajdahunyad")["replaces"] + ["w1344462350"],
+        export("vajdahunyad", shared_hidden.seen_only(lit_windows(build), 5), ground=GROUND, replaces=place("vajdahunyad")["replaces"] + ["w1344462350"],
                cut=[shapely.affinity.translate(shapely.affinity.rotate(q, WING_YAW, origin=(0, 0)), *WING_AT) for q in YARDS])

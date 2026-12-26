@@ -17,6 +17,7 @@ from shapely.geometry.polygon import orient
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_g7 as s  # noqa: E402
+from shared_lights import lit_windows  # noqa: E402
 from kit import rect  # noqa: E402
 
 E, N, FRONT, GROUND = 1100.13, -513.40, 108.7, 105.0
@@ -675,5 +676,5 @@ def build(k):
 
 if __name__ == "__main__":
     way = LineString(PATH).buffer(HALF, cap_style="flat", join_style="mitre")
-    s.export("parisi_udvar", build, rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["w24324025"], cut=[list(way.exterior.coords)[:-1]], pads=[([(6.1, -31.4), (19.2, -31.6), Q1, *BACK[1:-1], P0], 0.08)],
+    s.export("parisi_udvar", lit_windows(build), rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["w24324025"], cut=[list(way.exterior.coords)[:-1]], pads=[([(6.1, -31.4), (19.2, -31.6), Q1, *BACK[1:-1], P0], 0.08)],
              info={"name": "Párisi Udvar", "name_en": "Parisi Udvar (Paris Court)", "year": 1913, "architect": "Schmahl Henrik"})

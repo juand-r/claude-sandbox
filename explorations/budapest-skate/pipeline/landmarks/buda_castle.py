@@ -680,7 +680,7 @@ def matthias(k, c, w):
         with k.use("trim"):
             for s in (-1, 1):
                 for x in (4.5, 6.35):
-                    k.box(1.4, 1.2, 1.1, s * x, -0.6, MAIN - 0.3) if k.lod < 2 else None; column(k, ENT - MAIN - 0.8, 0.52, s * x, -0.62, MAIN + 0.8)
+                    k.box(1.4, 1.2, 1.1, s * x, -0.6, MAIN - 0.3, bottom=True) if k.lod < 2 else None; column(k, ENT - MAIN - 0.8, 0.52, s * x, -0.62, MAIN + 0.8)
                 k.box(3.3, 1.1, COR - ENT, s * 5.45, -0.55, ENT, bottom=True)
             if k.lod == 0:
                 k.sphere(0.8, 0, -0.2, 14.9, 8, 1.2)
@@ -1246,7 +1246,7 @@ def karakas(k):
             if k.lod == 0:
                 for a in k.ring(14, r + 0.75):
                     k.box(0.28, 0.28, 2.6, 0, 0, z0 + 17.4)
-            k.lathe([(r + 0.4, z0 + 20.0), (r + 1.5, z0 + 20.0)], n)
+            k.lathe([(r - 0.45, z0 + 20.0), (r + 1.5, z0 + 20.0)], n)
         with k.use("rooftile"):
             k.lathe([(r + 1.5, z0 + 20.0), (r * 0.45, z0 + 25.5), (0.12, z0 + 29.3)], n, crease=60)
         with k.use("copper"):

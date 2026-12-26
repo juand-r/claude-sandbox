@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import export  # noqa: E402
 from kit.site import Site  # noqa: E402
-from shared_group2 import BELOW, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, calm, coarse_light, deck_outline, meet, nose, scaled, slab_fence, under_ways, wall_to_ground  # noqa: E402
+from shared_group2 import BELOW, FOOTWAY, WATER, Road, bar, bars, battered, bulbs, calm, coarse_light, deck_outline, meet, nose, scaled, slab_fence, under_ways, veil, wall_to_ground  # noqa: E402
 
 E, N, FRONT = 2276.18, 7155.30, 202.5
 site = Site(E, N, FRONT)
@@ -127,6 +127,11 @@ def deck(k, part):
             slab_fence(k, at(part, x, s * (EDGE - 0.02), FOOTWAY + 0.05), 1.15, 7.45, "rail", "fence", 0.13, 0.09)
             q = x[(x > part.a + 1) & (x < part.b - 1)]                 # inner railing between path and track
             slab_fence(k, at(part, q, s * (SIDE + 0.42), FOOTWAY), 1.05, 7.45, "rail", "fence", 0.13, 0.07)
+    if k.lod == 1:                                                  # only sheets, but the skater must not go through them: level 1 is also the collision mesh
+        for s in (-1, 1):
+            q = x[(x > part.a + 1) & (x < part.b - 1)]
+            for p, h in ((at(part, x, s * (EDGE - 0.02), FOOTWAY + 0.05), 1.1), (at(part, q, s * (SIDE + 0.42), FOOTWAY), 1.0)):
+                veil(k, p + [0, 0, 0.08], p + [0, 0, h], 0.13, "fence", cross=False)
 
 
 def piers(k, part):

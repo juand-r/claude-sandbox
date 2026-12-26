@@ -26,7 +26,7 @@ STAIR = 7                                                            # columns o
 BACK = 1.1                                                           # the ground floor stands back by this much
 KINDS = "wwlnnlw"                                                      # wide window, loggia, narrow window
 PASSAGES = {0: (12, 26), 1: (12, 33, 54)}                               # columns with a passage through the ground floor
-FOOT = -0.6
+FOOT = -1.2                                                          # the pavement sinks 0.66 m below z = 0 at the south end
 
 
 def materials(k):
@@ -62,6 +62,11 @@ def colours(n, seed):
     return out
 
 
+def window(k, x0, z0, x1, z1, y=-0.055):
+    """Pane with a number of its own, which decides about its curtain and its light at night."""
+    k.mesh([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[x0, z0], [x1, z0], [x1, z1], [x0, z1]], aux=k.rng.random())
+
+
 def facade(k, L, n, seed, first):
     """Ten storeys of one long side: x from 0 to L."""
     w = L / n
@@ -69,7 +74,12 @@ def facade(k, L, n, seed, first):
         for i, (a, b) in enumerate(((0, 3), (3, 6), (6, FLOORS))):
             a, b = a * STOREY, b * STOREY
             with k.use(f"far{i}"):
-                k.mesh([[0, 0, GROUND + a], [L, 0, GROUND + a], [L, 0, GROUND + b], [0, 0, GROUND + b]], [[0, 1, 2], [0, 2, 3]], uv=[[0, a], [n * 3.375, a], [n * 3.375, b], [0, b]])
+                m = max(1, n // 7)                                     # pieces one storey high and seven panels wide, each with its own light at night
+                for x in range(m):
+                    for z in np.arange(a, b - 0.1, STOREY):
+                        x0, x1, u0, u1 = L * x / m, L * (x + 1) / m, n * 3.375 * x / m, n * 3.375 * (x + 1) / m
+                        k.mesh([[x0, 0, GROUND + z], [x1, 0, GROUND + z], [x1, 0, GROUND + z + STOREY], [x0, 0, GROUND + z + STOREY]], [[0, 1, 2], [0, 2, 3]],
+                               uv=[[u0, z], [u1, z], [u1, z + STOREY], [u0, z + STOREY]], aux=k.rng.random())
         return
     r = np.random.default_rng(seed + 100)
     for s, row in enumerate(colours(n, seed)):
@@ -91,8 +101,7 @@ def facade(k, L, n, seed, first):
                 with k.use("dark" if kind == "l" else "white"):
                     sheet(k, box(m - half - 0.08, z + low - 0.08, m + half + 0.08, z + high + 0.08), -0.03)
             with k.use("glass"):
-                a = box(m - half + (0.5 if kind == "l" else 0), z + low, m + half, z + high)
-                sheet(k, a, -0.055)
+                window(k, m - half + (0.5 if kind == "l" else 0), z + low, m + half, z + high)
             if k.lod == 0:
                 q = r.random()
                 if kind != "l" and q < 0.45:                          # shutters, some half down, some closed
@@ -121,7 +130,7 @@ def end(k, D):
             with k.use("white"):
                 sheet(k, box(x - 0.68, z + 0.8, x + 0.68, z + 2.35), -0.03)
             with k.use("glass"):
-                sheet(k, box(x - 0.6, z + 0.88, x + 0.6, z + 2.27), -0.055)
+                window(k, x - 0.6, z + 0.88, x + 0.6, z + 2.27)
     with k.use("end"):
         k.wall(D, TOP - EAVES, z=EAVES)
 
@@ -147,7 +156,7 @@ def ground_floor(k, i):
             for c in range(0, n + 1, 2):
                 x = min(max(x0 + c * w, x0 + 0.25), x1 - 0.25)
                 for y in (front + 0.3, back - 0.3):
-                    k.box(0.45, 0.55, GROUND - FOOT, x, y, FOOT, top=False)
+                    k.box(max(0.45, k.min), max(0.55, k.min), GROUND - FOOT, x, y, FOOT, top=False)      # thinner ones would be missing at level 1, which is also the collision mesh
     for c in PASSAGES[i]:
         k.lamp(x0 + (c + 0.5) * w, (front + back) / 2, 2.9, 7)
 

@@ -22,8 +22,8 @@ RING = 12.0                                                        # metres betw
 def build(k):
     k.material("tile", "#d8d2c2", rough=0.32, pattern="ashlar", size=(0.3, 0.15), line=0.006, color2="#9a927f", vary=0.05)
     k.material("base", "#8d8574", rough=0.45, pattern="ashlar", size=(0.3, 0.15), line=0.006, color2="#5f594c", vary=0.08)
-    k.material("asphalt", "#434345", rough=0.9, vary=0.08)
-    k.material("coping", "#b9b2a2", rough=0.8, pattern="ashlar", size=(1.1, 0.5), line=0.012, vary=0.1)
+    k.material("asphalt", "#6a6865", rough=0.9, vary=0.08)
+    k.material("coping", "#c6bfb0", rough=0.8, pattern="ashlar", size=(1.1, 0.5), line=0.012, vary=0.1)
     k.material("paint", "#d9d8d2", rough=0.7)
     k.material("lamp", "#ffe2b0", rough=0.4, kind="light", lit=1.4)
     k.material("steel", "#5c6062", rough=0.5, metal=0.4)

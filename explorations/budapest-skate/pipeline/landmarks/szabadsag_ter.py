@@ -66,7 +66,7 @@ def materials(k):
 def ionic(k, h, r, n=11):
     """Giant Ionic column on z = 0 with its square foot and rolled capital."""
     if k.lod == 2:
-        return k.prism([(r * math.cos(a), r * math.sin(a)) for a in (i * math.pi / 2.5 for i in range(5))], 0, h, top=False)
+        return k.prism([(r * math.cos(a), r * math.sin(a)) for a in (math.pi / 4 + i * math.pi / 2 for i in range(4))], 0, h, top=False)
     if k.lod == 1:
         k.lathe([(r, 0), (r * 0.86, h - 0.7)], 12); k.box(2.7 * r, 2.2 * r, 0.7, 0, 0, h - 0.7, bottom=True)
         return
@@ -182,8 +182,9 @@ def turret(k):
 def ball_post(k, h=1.5, r=0.42, mat="grey"):
     """Post with a carved head on the parapet."""
     with k.use(mat):
-        k.box(1.1, 1.1, h); k.box(1.3, 1.3, 0.2, 0, 0, h, bottom=True)
+        k.box(1.1, 1.1, h)
         if k.lod < 2:
+            k.box(1.3, 1.3, 0.2, 0, 0, h, bottom=True)
             k.lathe([(0.3, h + 0.2), (r, h + 0.55), (r, h + 0.95), (r * 0.55, h + 1.3), (0, h + 1.45)], 8, crease=60)
 
 
@@ -525,7 +526,7 @@ def bank_bay(k, W, kind="column", rich=True):
         with k.use("bankbase"):
             for i in (-1, 0, 1):
                 k.box(0.4, 0.14, 0.8, i * 0.5, -0.07, 4.65 - abs(i) * 0.08, bottom=True)
-    low, arch, up = rect(0, 7.3, 1.75, 2.3), arched(0, 10.0, 1.75, 2.6, n=8), rect(0, 14.2, 1.55, 3.1)
+    low, arch, up = rect(0, 7.3, 1.75, 2.3), arched(0, 10.0, 1.75, 2.6, n=8 if k.lod < 2 else 2), rect(0, 14.2, 1.55, 3.1)
     with k.at(0, back):
         with k.use("bank"):
             panel(k, W, B_ORDER - B_BASE, [low, arch, up], 0.4, x=-W / 2, z=B_BASE)

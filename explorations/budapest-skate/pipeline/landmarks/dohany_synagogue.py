@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_g7 as s  # noqa: E402
 import shared_hidden  # noqa: E402
+from shared_lights import lit_windows  # noqa: E402
 from kit import arched, rect  # noqa: E402
 from kit.kit import preview, round_  # noqa: E402
 
@@ -903,5 +904,5 @@ if __name__ == "__main__":
         views = [((-3, -72, 1.7), (-3, -30, 17), 62), ((4.1, -74.8, 35.5), (2.2, -26.2, 24), 60), ((CX, -44, 1.7), (CX, -29, 14), 80), ((-55, -80, 1.7), (-14, -30, 14), 60), ((30, 95, 40), (0, 20, 10), 50), ((CX - 30, -62, 45), (CX - 6, -28, 36), 26)]
         preview(build, sys.argv[2], views, size=(640, 440), lod=int(sys.argv[3]) if len(sys.argv) > 3 else 0)
     else:
-        s.export("dohany_synagogue", shared_hidden.seen_only(build), rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=REPLACES,
+        s.export("dohany_synagogue", shared_hidden.seen_only(lit_windows(build)), rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=REPLACES,
                  info={"name": "Dohány utcai zsinagóga", "name_en": "Dohany Street Synagogue", "year": 1859, "architect": "Ludwig Förster"})
