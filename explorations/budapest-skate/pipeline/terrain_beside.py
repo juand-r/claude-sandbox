@@ -50,10 +50,10 @@ def surfaces(e, n, edges):
     r = np.floor(np.column_stack([e, n]) / common.REGION).astype(int)
     key = (r[:, 0] + 1000) * 10000 + r[:, 1] + 1000
     order = np.argsort(key, kind="stable")
-    side = round(common.REGION / CELL)
+    side, packed = round(common.REGION / CELL), set(common.regions())
     for at in np.split(order, np.flatnonzero(np.diff(key[order])) + 1):
         rx, rn = r[at[0]]
-        if not (common.BUILD / "ground_cache" / "part" / f"{rx}_{rn}.pkl").exists():        # beyond the edge of the packed city
+        if (rx, rn) not in packed:
             continue
         part = load_part(rx, rn)
         ground = [(g, KIND.get(c, OTHER)) for tail in ("", "_outside") for c, l in part.get("poly" + tail, {}).items() for g in l]

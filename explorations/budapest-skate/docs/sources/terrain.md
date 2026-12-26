@@ -4,7 +4,7 @@ What this step makes: the height of the bare ground for the whole city, without 
 
 - `BUILD/terrain.npz`: 8 m grid, `h` (ground, and the river bed under water) and `water` (surface of the water, NaN on land).
 - `BUILD/terrain_far.npz`: 120 m grid, 60 km x 60 km, for the hills on the horizon.
-- `BUILD/terrain_strips.pkl`: 37,847 exact height profiles (1,530 km) of the ways wherever the 8 m grid cannot show them. `pipeline/strips.py` blends them into the grid.
+- `BUILD/terrain_strips.pkl`: 42,536 exact height profiles (1,768 km) of the ways wherever the 8 m grid cannot show them. `pipeline/strips.py` blends them into the grid.
 - `pipeline/terrain.py`: `height(e, n)` of the grid alone and `water_level(e, n)` for arrays of points. The final height, with strips and with the levelled places of
   the landmarks, is `packlib.Terrain().height(e, n)`.
 - Extra files that others may use, in `BUILD/terrain_cache`: `roads_z.pkl` (every street, path and track with its own height along the middle
@@ -68,9 +68,18 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    ground. "under" is a way that passes under a bridge, from 12 m before to 12 m after the crossing. "street" is any other stretch of a way where the grid lies more than 10 cm
    above or below the way, or makes waves in it, or is tilted sideways by more than 25 cm. The script looks at a place every 2 m of all ways, with the strips already in place,
    and goes on for four rounds, because a strip also moves the ways beside it.
-9. `strips.py` blends the strips into the grid. A strip counts fully inside its half width and fades out over the next 3 m. Where strips overlap, the height is a mean in which
+   A pavement is level with its street too (`terrain_beside.py`). The surfaces of `ground.py` (`ground_cache/part`, so that step must have run once) say how far the pavement
+   reaches on each side of a street. Where the ground beside the carriageway is off by more than 20 cm, the strip becomes as much wider, up to 6 m, and the slope begins
+   behind the pavement. It stays narrow at the mouths of side streets and where a wall, a quay or a path on another level lies within the pavement. Pavements that are ways
+   of their own on the map take the height of their street, if all is paved between them and they are less than 3 m off.
+   A wider strip can bend another way. So the script first makes all strips without pavements, then with them, and where a way or a pavement has a new wave
+   the pavements within 12 m stay as they were; after four tries about 540 of 4.4 million places are left. The whole step takes about 10 minutes.
+   Effect (26 December 2026, eight hilly regions, 2 m grid): paving within 4.5 m of a carriageway that lies more than 0.4 m off it 18,664 -> 13,904 m2; waves of ways over
+   0.3 m 1,139 -> 1,151 of 570,679 places, over 1 m 216 -> 217; waves of pavements over 0.3 m 1,945 -> 1,952. In 40 regions drawn by lot: 2,636 -> 2,584 m2, 811 -> 814, 1,363 -> 1,372.
+   What is left lies beside walls, on stairs, and on terraces above or below the street, where the map does not say where the edge is.
+9. `strips.py` blends the strips into the grid. A strip counts fully inside its half width (and over the pavement, where it has one) and fades out over the next 3 m. Where strips overlap, the height is a mean in which
    the strip whose middle line is near counts most. So the ground has no steps. Before, only the strongest strip counted, which made steps where another one took over.
-   Ways shorter than 8 m that would be steeper than 30 % get no strip (`stub()`; 556 of 37 847): one of their ends has a wrong height, and they dug holes into the pavement.
+   Ways shorter than 8 m that would be steeper than 30 % get no strip (`stub()`; it was 556 of 37 847): one of their ends has a wrong height, and they dug holes into the pavement.
 10. `terrain_level.py` levels closed pits and humps in paved ground (more than 45 cm; at most 2500 and 1200 m2): it joins the ground around each one by a smooth surface. What walls, stairs, water,
    landmarks or bridges explain stays. The step reads the finished terrain and writes `terrain_level.npz`. Test: `tests/ground_level_test.py`.
    A way under a bridge counts more than the ways beside it. The road that leaves a bridge counts still more over its first metres, near its middle line.
