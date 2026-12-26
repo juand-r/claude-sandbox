@@ -236,7 +236,7 @@ def cups(k, z, places):
             k.lathe([(0.068, 0.012), (0.0, 0.003)], n=9, x=x, y=y, z=z), k.lathe([(0.02, 0.006), (0.038, 0.06), (0.0, 0.045)], n=7, x=x, y=y, z=z)
 
 
-@prop("table_two")
+@prop("table_two", info={"edges": ring_edges([(0.3 * math.cos(a), 0.3 * math.sin(a), 0.742) for a in np.radians(range(22, 382, 45))], "ledge")[::2]})
 def table_two(k):
     """Round table with two chairs."""
     cafe_materials(k)
