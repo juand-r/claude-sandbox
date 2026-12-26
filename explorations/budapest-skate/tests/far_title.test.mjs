@@ -19,7 +19,7 @@ test('heights between the coarse ones lie on a straight line, and patches are ex
 });
 
 test('the title shows no house and no height that is only in rest.bin', { skip: !have && 'no packed far city' }, async () => {
-  const first = await read('far'), rest = await read('rest'), { meta } = first, H = undoSlope(rest.arrays.h, meta.nx), F = firstHeights(meta, first.arrays), side = REGION / meta.step, near = new Set(meta.patches.map(String)), later = new Map(); for (const [rx, rn, , ...n] of [...rest.meta.cells, ...rest.meta.beyond]) later.set(rx + ',' + rn, n.map((v, k) => v + (later.get(rx + ',' + rn)?.[k] ?? 0)));
+  const first = await read('far'), rest = await read('rest'), { meta } = first, H = undoSlope(rest.arrays.h, meta.nx), F = firstHeights(meta, first.arrays), side = REGION / meta.step, near = new Set(meta.patches.map(String)), later = new Map(rest.meta.cells.map((c) => [c[0] + ',' + c[1], c.slice(3)]));
   let seen = 0;
   for (const aspect of [0.5, 1, 1.4, 16 / 9, 2.1]) for (const time of [null, 0, 40, 80, 140]) {
     const fov = 62 * DEG, { pos, yaw, pitch } = titlePose(time, aspect, fov), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
@@ -35,15 +35,4 @@ test('the title shows no house and no height that is only in rest.bin', { skip: 
   assert.ok(seen > 1000);
   for (const [i, j] of meta.patches) for (let v = j; v <= j + side; v++) for (let u = i; u <= i + side; u++) if (F[v * meta.nx + u] !== H[v * meta.nx + u]) assert.fail(`height ${u}, ${v}`);
   for (let v = 0; v < meta.ny; v += meta.coarse) for (let u = 0; u < meta.nx; u += meta.coarse) if (F[v * meta.nx + u] !== H[v * meta.nx + u]) assert.fail(`coarse height ${u}, ${v}`);
-});
-
-test('houses outside the districts are boxes of their own, and only in packed regions', { skip: !have && 'no packed far city' }, async () => {
-  const index = JSON.parse(fs.readFileSync(`${process.env.DATA_DIR ?? '/home/user/budapest-build/web2'}/city/index.json`)), packed = new Set(index.regions.map((r) => r.rx + ',' + r.rn)); let n = 0;
-  for (const f of ['far', 'rest']) {
-    const { meta } = await read(f), total = (f === 'far' ? meta : (await read('far')).meta).boxes[f === 'far' ? 'title' : 'rest'], list = [...meta.cells, ...meta.beyond].sort((a, b) => a[2] - b[2]); let at = 0;
-    for (const c of list) { assert.equal(c[2], at); at += c.at(-1); }                                                    // every box belongs to exactly one cell
-    assert.equal(at, total);
-    for (const [rx, rn, , ...k] of meta.beyond) { assert.ok(packed.has(rx + ',' + rn), `${rx},${rn}`); n += k.at(-1); }
-  }
-  assert.ok(n > 30000, `${n} boxes`);
 });

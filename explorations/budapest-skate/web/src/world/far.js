@@ -164,7 +164,7 @@ export class Far {
     const { gpu } = g, gl = gpu.gl, { meta, arrays } = await load(DATA + 'far/far.bin');
     this.meta = meta; this.ny = meta.ny; this.nx = meta.nx;
     this.rows = { title: 0, rest: Math.ceil(meta.boxes.title / WIDTH) }; this.cells = new Map();
-    this.box = gpu.texture({ format: gl.RGBA32UI, w: WIDTH, h: this.rows.rest + Math.max(1, Math.ceil(meta.boxes.rest / WIDTH)), filter: gl.NEAREST }); this.boxes('title', arrays.box, meta);
+    this.box = gpu.texture({ format: gl.RGBA32UI, w: WIDTH, h: this.rows.rest + Math.max(1, Math.ceil(meta.boxes.rest / WIDTH)), filter: gl.NEAREST }); this.boxes('title', arrays.box, meta.cells);
     this.heights = firstHeights(meta, arrays); this.height = gpu.texture({ format: gl.R16UI, w: meta.nx, h: meta.ny, filter: gl.NEAREST }); this.putHeights();
     this.base = await this.picture('ground_first', FIRST_PICTURE);
     const n = LAYERS[g.renderer.tier] ?? 64; this.free = Array.from({ length: n }, (_, i) => i);
@@ -197,17 +197,16 @@ export class Far {
     }
   }
 
-  boxes(part, a, { cells, beyond }) {                              // into the texture, from the row where this part begins
+  boxes(part, a, cells) {                                          // into the texture, from the row where this part begins
     const { gpu } = this.g, gl = gpu.gl, n = this.meta.boxes[part], rows = Math.ceil(n / WIDTH); if (a.length !== n * 8) throw new Error(`far/${part}: ${a.length / 8} boxes, expected ${n}`); if (!n) return;
     const box = new Uint32Array(rows * WIDTH * 4); box.set(new Uint32Array(a.buffer, a.byteOffset, a.length / 2));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.box.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, this.rows[part], WIDTH, rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, box);
-    // beyond: houses outside the districts; the files of the regions do not have them, so they stay when the region is there in detail
-    for (const [list, always] of [[cells, false], [beyond, true]]) for (const [rx, rn, first, ...count] of list) { const key = rx + ',' + rn; if (!this.cells.has(key)) this.cells.set(key, []); this.cells.get(key).push({ first: this.rows[part] * WIDTH + first, count, always }); }
+    for (const [rx, rn, first, ...count] of cells) { const key = rx + ',' + rn; if (!this.cells.has(key)) this.cells.set(key, []); this.cells.get(key).push({ first: this.rows[part] * WIDTH + first, count }); }
   }
 
   async rest() {                                                   // called after the first picture (FarRest)
     const [{ meta, arrays }] = await Promise.all([load(DATA + 'far/rest.bin'), this.loaded]);
-    this.boxes('rest', arrays.box, meta); this.heights = undoSlope(arrays.h, this.nx); this.putHeights(); this.bounds(); this.whole = true;
+    this.boxes('rest', arrays.box, meta.cells); this.heights = undoSlope(arrays.h, this.nx); this.putHeights(); this.bounds(); this.whole = true;
     const base = await this.picture('ground', 1); this.g.gpu.free(this.base); this.base = this.g.isReady ? this.packed(base) : base;
   }
 
@@ -290,16 +289,16 @@ export class Far {
   }
 
   draw(g, view) {
-    const shadow = view.kind === 'shadow', probe = view.kind === 'probe', fine = shadow && view.cascade < BOXES_FROM;                             // fine shadow maps get only the houses that have nothing better
+    const shadow = view.kind === 'shadow', probe = view.kind === 'probe'; if (shadow && view.cascade < BOXES_FROM) return;
     const { gpu } = g, gl = gpu.gl, o = view.origin, m = this.meta, which = shadow ? 'depth' : 'full', e = view.eye;
     const inside = (b) => seen(view, b);
-    const near = this.patches.filter((q) => inside(q.box)), whole = (q) => !fine && (shadow || !this.detailed(q.key)), shown = near.filter(whole);         // the coarse shadow maps have no other houses
+    const shown = this.patches.filter((q) => (shadow || !this.detailed(q.key)) && inside(q.box));                      // the coarse shadow maps have no other houses
     // buildings
     const first = [], count = []; let total = 0;
-    for (const q of near) {
-      const c = this.cells.get(q.key), all = whole(q); if (!c) continue;
-      const need = fine ? 0 : shadow ? Math.max(SHADOW_BOX, q.dist / PIXELS * 2) : q.dist / PIXELS * (probe ? PROBE_BOX : 1); let k = 0; while (k < m.sizes.length - 1 && m.sizes[k] > need) k++;                                  // the classes up to k are large enough to be seen
-      for (const part of c) { const n = all || part.always ? part.count[k] : 0; if (n) { first.push(part.first * CORNERS); count.push(n * CORNERS); total += n; } }
+    for (const q of shown) {
+      const c = this.cells.get(q.key); if (!c) continue;
+      const need = shadow ? Math.max(SHADOW_BOX, q.dist / PIXELS * 2) : q.dist / PIXELS * (probe ? PROBE_BOX : 1); let k = 0; while (k < m.sizes.length - 1 && m.sizes[k] > need) k++;                                  // the classes up to k are large enough to be seen
+      for (const part of c) { const n = part.count[k]; if (n) { first.push(part.first * CORNERS); count.push(n * CORNERS); total += n; } }
     }
     if (total) {
       const u = gpu.use(this.prog.box[which]); gpu.bind(0, this.box); gl.uniform1i(u.tBox, 0); gl.uniform3f(u.uCorner, m.corner[0] - o[0], -o[1], m.corner[1] - o[2]);
@@ -308,7 +307,6 @@ export class Far {
       if (gpu.ext.multi) { gpu.ext.multi.multiDrawArraysWEBGL(gl.TRIANGLES, first, 0, count, 0, first.length); gpu.stats.draws++; } else { first.forEach((f, i) => gl.drawArrays(gl.TRIANGLES, f, count[i])); gpu.stats.draws += first.length; }
       gpu.stats.tris += total * CORNERS / 3;
     }
-    if (fine) { gl.bindVertexArray(null); return; }
     // terrain
     const u = gpu.use(this.prog.land[which]); gpu.bind(0, this.height); gl.uniform1i(u.tHeight, 0); gpu.bind(1, this.base); gl.uniform1i(u.tBase, 1); gl.uniform2f(u.uBase, m.nx / (this.base.w * this.base.step), m.ny / (this.base.h * this.base.step)); if (u.tSharp) { gpu.bind(2, this.sharp); gl.uniform1i(u.tSharp, 2); }
     gl.uniform4f(u.uGrid, m.origin[0] - o[0], -m.origin[1] - o[2], -o[1], m.step); gl.uniform2i(u.uSize, m.nx, m.ny);

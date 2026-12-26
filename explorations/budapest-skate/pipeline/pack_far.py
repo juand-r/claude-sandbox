@@ -5,8 +5,6 @@ Writes web/data/far/far.bin, which is loaded before the first picture and holds 
                      roof height (u8, 0.25 m), roof kind (0 flat, 1 gable, 2 hip) + 4 * windows (u8) | wall colour, roof colour (rgb565)
                      sorted by region and by class of size (SIZES), largest first, neighbours beside each other within a class: that packs better
   cells              in the header: rx, rn, first box, boxes larger than each of SIZES, all counted inside its own file
-  beyond             the same for houses outside the thirteen districts in regions that the packed city holds only in part: the region files do not have them, so these boxes
-                     are drawn even where the region is there in detail.  "cells" are the others
   h     [ny, nx] u16 dm above sea level on a 16 m grid, row 0 in the south; open water has the height of its surface.  Only in rest.bin
   coarse, fine       instead of h in far.bin: every COARSE-th height in both directions, and all heights of the patches (squares of 1024 m) that the title shows nearby,
                      one after the other, 65 x 65 each; patches in the header: column and row of the first height of each
@@ -119,10 +117,8 @@ def boxes(terrain):
     kind_of_size = np.searchsorted(-np.array(SIZES), -size, side="right").clip(max=len(SIZES) - 1)                # 0: larger than SIZES[0]
     need = {k: title_distance(*k) / PIXELS for k in set(zip(rx.tolist(), rn.tolist()))}                          # the title shows the boxes that are larger than this
     later = np.r_[np.inf, SIZES[:-1]][kind_of_size] <= np.array([need[k] for k in zip(rx.tolist(), rn.tolist())])
-    detailed = set(P.regions())
-    beyond = (get("zone") != "core")[i] & np.array([k in detailed for k in zip(rx.tolist(), rn.tolist())])
-    order = np.lexsort([curve(r[:, 0], r[:, 1]), kind_of_size, beyond, rn, rx, later])
-    i, r, base, top, kind_of_size, rx, rn, later, beyond = (a[order] for a in (i, r, base, top, kind_of_size, rx, rn, later, beyond))
+    order = np.lexsort([curve(r[:, 0], r[:, 1]), kind_of_size, rn, rx, later])
+    i, r, base, top, kind_of_size, rx, rn, later = (a[order] for a in (i, r, base, top, kind_of_size, rx, rn, later))
     use = get("use")
     windows = np.where(np.isin(use, ["garage", "industrial"]) | (get("style") == "shed"), 0, 1)
     u8 = lambda a, unit: np.clip(np.round(a / unit), 0, 255).astype(int)
@@ -133,13 +129,11 @@ def boxes(terrain):
     P.to_u16(rec, "far boxes")
     parts, rec = {}, rec.astype(np.uint16).view(np.int16)
     for name, there in (("title", ~later), ("rest", later)):
-        key, k, out = ((rx.astype(np.int64) * 100000 + rn) * 2 + beyond)[there], kind_of_size[there], beyond[there]
+        key, k = (rx.astype(np.int64) * 100000 + rn)[there], kind_of_size[there]
         start = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
-        cells = {False: [], True: []}
-        for s, e in zip(start, np.r_[start[1:], len(key)]):
-            cells[bool(out[s])].append([int(rx[there][s]), int(rn[there][s]), int(s)] + [int((k[s:e] <= c).sum()) for c in range(len(SIZES))])
-        parts[name] = rec[there], {"cells": cells[False], "beyond": cells[True]}
-        print(f"{name}: {there.sum()} boxes in {len(cells[False])} cells, {out.sum()} of them in packed regions but outside the districts")
+        cells = [[int(rx[there][s]), int(rn[there][s]), int(s)] + [int((k[s:e] <= c).sum()) for c in range(len(SIZES))] for s, e in zip(start, np.r_[start[1:], len(key)])]
+        parts[name] = rec[there], cells
+        print(f"{name}: {there.sum()} boxes in {len(cells)} cells")
     print(f"{len(b)} buildings; walls up to {(top - base).max():.0f} m")
     return parts
 
@@ -154,14 +148,14 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     dm = lambda a: P.to_u16(np.round(a * 10), "height")
     meta = {"corner": [CORNER[0], -CORNER[1]], "sizes": SIZES, "step": STEP, "origin": [terrain.E0, terrain.N0], "nx": h.shape[1], "ny": h.shape[0],
-            "hills": {"step": HILL_STEP, "n": hills.shape[0]}, **parts["title"][1], "boxes": {k: len(b) for k, (b, _) in parts.items()}, "coarse": COARSE}
+            "hills": {"step": HILL_STEP, "n": hills.shape[0]}, "cells": parts["title"][1], "boxes": {k: len(b) for k, (b, _) in parts.items()}, "coarse": COARSE}
     h, side = dm(h), int(P.REGION / STEP)
     patches = [[i, j] for j in range(0, h.shape[0] - side, side) for i in range(0, h.shape[1] - side, side)
                if title_distance(round((terrain.E0 + i * STEP) / P.REGION), round((terrain.N0 + j * STEP) / P.REGION)) < NEAR]
     fine = np.concatenate([h[j:j + side + 1, i:i + side + 1] for i, j in patches])
     size, raw = container.write(out / "far.bin", {**meta, "patches": patches}, {"box": (parts["title"][0], "delta"), "coarse": (slope(h[::COARSE, ::COARSE]), "delta"), "fine": (slope(fine), "delta"),
                                                                                 "hills": (slope(dm(hills)), "delta")})
-    rest, _ = container.write(out / "rest.bin", parts["rest"][1], {"box": (parts["rest"][0], "delta"), "h": (slope(h), "delta")})
+    rest, _ = container.write(out / "rest.bin", {"cells": parts["rest"][1]}, {"box": (parts["rest"][0], "delta"), "h": (slope(h), "delta")})
     (out / "small.bin").unlink(missing_ok=True)                    # the second file had this name and other contents until 26 December 2026; a release takes every file it finds
     print(f"far.bin {size / 1e6:.2f} MB, raw {raw / 1e6:.1f} MB, heights of {len(patches)} patches; rest.bin {rest / 1e6:.2f} MB")
 
