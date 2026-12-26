@@ -137,7 +137,7 @@ KNOWN = {
 
 # Name of a district beside its number, as on the plates.  Districts whose plates carry the name of the quarter instead, and quarters that the plates write in another way than the map
 DISTRICT = {1: "Várkerület", 3: "Óbuda-Békásmegyer", 5: "Belváros-Lipótváros", 6: "Terézváros", 7: "Erzsébetváros", 8: "Józsefváros", 9: "Ferencváros", 10: "Kőbánya", 11: "Újbuda", 12: "Hegyvidék", 14: "Zugló"}
-WITH_QUARTER = (2, 12)
+WITH_QUARTER = (1, 2, 11, 12, 13, 14)
 QUARTER = {f"{x}negyed": f"{x} negyed" for x in ("Csarnok", "Corvin", "Orczy", "Magdolna", "Losonci", "Népszínház", "Ganz", "Százados")}
 ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"]
 # Generations of plates and their shares: old ivory enamel with a dark frame (inner districts), the white ones of today without a frame, dark blue ones
