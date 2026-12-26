@@ -9,7 +9,9 @@ import { PACKS } from './form.js';
 
 export const WAITS = [0.5, 1.5, 4];                                // seconds before the second, the third and the fourth try
 
-const ears = [], channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel('pamacs files') : null;
+// The page and its workers hear each other.  A second tab with the game has another name, or its files would count here too.  A worker that loads files is started with {name: FILES}.
+export const FILES = typeof document === 'undefined' ? globalThis.name || 'pamacs files' : `pamacs files ${Math.random()}`;
+const ears = [], channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(FILES) : null;
 const tell = (e) => { for (const fn of ears) fn(e); channel?.postMessage(e); };
 if (channel) { channel.onmessage = ({ data }) => { for (const fn of ears) fn(data); }; channel.unref?.(); }
 

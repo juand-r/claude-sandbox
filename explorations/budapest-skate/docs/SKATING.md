@@ -36,7 +36,9 @@ open by themselves, turns are finished for him, and only a flip that was cut sho
 ## For the other parts
 
 - `g.skate.place(x, z, yaw, y)`, `hold(on)`, `back()`, `simple`, `waiting` (not null while the city below him is still loading).
-- `g.chase.shot({from, look, time})` returns a promise; `kick(0..1)`, `enabled`, `looking` (the player turns the view), `near` (0..1, the camera had to come close: fade the hero). Reads `g.settings.calm` and `g.settings.fov` if they exist.
+- A place on the map may lie in a bench, a bus stop or a parked car, which arrive after the street. In the first 4 seconds after `place()` he is moved to the nearest free ground, at most 9 m away (`skate_room.js`).
+- The reset key brings him to the last safe place, or, when he has fallen off the way of a task, up to the last place on it (`g.missions.wayBack()`).
+- `g.chase.shot({from, look, time})` returns a promise; `kick(0..1)`, `enabled`, `looking` (the player turns the view), `near` (0..1, the camera had to come close: fade the hero). Reads `g.settings.calm` and `g.settings.fov` if they exist. It stands 3.8 m behind him (key V: 6.4 and 2.8 m) and 0.6 m more at full speed, so he fills 22 % of the height of the picture at 9 m/s and 16 % at 19 m/s.
 - `g.edges.add(key, [{a, b, kind}])`, `remove(key)`, `near(p, r, fn)`. Rails, benches, tram wires and landmarks have to be added by the part that draws them; edges that nobody sees are worse than none.
 - `g.player` has more than `docs/ENGINE.md` lists: `speed`; `ahead` (unit vector in which the skates point, also up a wall); `slide` and `brake` 0..1 (skates across the way, for sound, sparks and posture); `breath` 0..1 (what is left of the burst);
   `rough` 0..1 (shake of the ground); `trick.side` (1 right, -1 left). While he is carried back to a safe place `g.player.state` is `'air'` and `g.skate.state` is `'back'`.
@@ -49,11 +51,13 @@ Node, tests on small worlds; `docs/skating.png` shows the ways, a dot for every 
 | What | Value | Target |
 |---|---|---|
 | 9 m/s from a standstill; cruise, fast key, burst | after 2 to 2.5 s; 9.6, 16, 22 m/s | after 2 to 2.5 s; 9.5, 16, 22 m/s |
+| on grass; on earth and gravel | 6; 6.8 m/s, with the fast key 10 and 11 | the plan said 3.5 and 5 m/s, but five tasks lead mostly over lawns, and two of them could not be won at 3.8 m/s |
 | radius of a curve at 5, 9.5, 16 to 21 m/s | 2.2, 5.4, 24 m | speed squared / 17 |
 | power slide at 9.5 m/s | 2.2 m, leaves 5.8 m/s | tighter, costs speed |
 | jump held, tapped | 1.8 m, 1.0 m; 9.0 and 7.5 m far at 9.5 m/s | |
 | straight up a wall with 9.6, 12.5, 15.5, 18.4 m/s | 4.8, 8.2, 12.5, 17.8 m | speed squared / 19 |
 | along a facade | 1.9 s, 17 m long, 2.1 m high | |
+| low walls in the simple mode | up to 0.42 m he hops, from there to 1 m he vaults by himself, tried at 5 to 16 m/s; the wall costs no speed | |
 | kerb around a bend | from 9.3 to 5.9 m/s in 3.6 s, less than 1 cm beside the edge | |
 | Hunyadi János út down (540 m, forward held) | up to 17.2 m/s | hills matter |
 | Ostrom utca down (200 m of setts) | up to 19.2 m/s | |
@@ -68,6 +72,7 @@ Cost: about 40 µs of processor time in a frame for skating and camera together 
 - `skate_robot.test.mjs`: two robots, one presses anything, one looks where he goes, both modes, through the real collision data. Each frame is checked: numbers, below the ground, inside a house, jumps in the picture, speeds, stuck.
   `ROBOT_MINUTES=20 ROBOT_SEED=7` lets them play longer and elsewhere. `DATA_DIR` names another data folder. **Run it on the real city with many minutes after every packing**: it finds holes in the data as well.
   It also sends them to landmarks, with their solid shapes: `ROBOT_LANDMARKS=all`, or names with commas between them; four by default.
+- `street_world.mjs` puts into this world what stands in the streets: lamps, benches, parked cars, fences, walls, steps, trunks and hedges, with the code of the game. Until 26 December the robots skated through empty streets. Trams, traffic and people that move are still missing there.
 - `skate.page.mjs`: the same robot in the browser, with pictures; an upright box stands for the hero until `g.pamacs` exists.
 - `skate_paths.mjs` and `skate_paths.py` record and draw `skating.png`. The lines of the two streets are from OpenStreetMap (ODbL, (c) OpenStreetMap contributors, extract in `docs/sources`).
 

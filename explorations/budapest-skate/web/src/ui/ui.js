@@ -93,7 +93,12 @@ export class Ui {
 
   // ---- input ----
   get device() { return this.g.input.device; }
-  catch() { if (this.device === 'touch' || this.g.tool) return; this.g.input.capture(); this.caught = performance.now(); }
+  catch() { if (this.device !== 'touch' && !this.g.tool) this.g.input.capture(); }
+  // After Esc a browser gives the mouse back only for a click and not within the next second.  Where it has worked before, nothing is wrong and a click is enough.
+  uncaught() {
+    if (this.lockable) { this.say('Click into the picture to look around with the mouse.', 3); return; }
+    if (!this.refused) { this.refused = true; note('This page may not catch the mouse. Hold a button and drag to look around.', { time: 8 }); }
+  }
 
   listen() {
     const g = this.g, c = g.gpu.canvas; addEventListener('resize', () => this.measure());
@@ -104,11 +109,12 @@ export class Ui {
     c.addEventListener('pointerdown', (e) => { this.dragged = false; this.pressed = [e.clientX, e.clientY]; if (e.pointerType === 'touch') g.input.device = 'touch'; });
     c.addEventListener('pointermove', (e) => { if (e.buttons && this.pressed && Math.hypot(e.clientX - this.pressed[0], e.clientY - this.pressed[1]) > 5) this.dragged = true; });
     document.addEventListener('pointerlockchange', () => {
-      flag(this.root, 'caught', g.input.captured);
+      flag(this.root, 'caught', g.input.captured); if (g.input.captured) this.lockable = true;
       if (!g.input.captured && this.screen === 'play' && g.mode === 'play' && document.hasFocus()) this.open('pause');             // the key Esc frees the pointer and never reaches the game
     });
-    document.addEventListener('pointerlockerror', () => { if (!this.refused) { this.refused = true; note('This page may not catch the mouse. Hold a button and drag to look around.', { time: 8 }); } });
-    document.addEventListener('visibilitychange', () => { if (document.hidden && this.screen === 'play' && g.mode === 'play') this.open('pause'); });
+    document.addEventListener('pointerlockerror', () => this.uncaught());
+    const rest = () => { if (this.screen === 'play' && g.mode === 'play') this.open('pause'); };                  // nobody skates while he looks at another tab or another window
+    document.addEventListener('visibilitychange', () => { if (document.hidden) rest(); }); addEventListener('blur', rest);
     // Keys that a button or a slider under the focus uses must not reach the game.
     this.root.addEventListener('keydown', (e) => {
       if (/^(Space|Enter|Arrow|Home|End|Page)/.test(e.code)) { this.arrows(e); e.stopPropagation(); }

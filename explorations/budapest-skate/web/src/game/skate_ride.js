@@ -43,7 +43,7 @@ export function ride(k, dt) {
 
   // ---- the step ----
   const flat = k.s / Math.hypot(1, rise), x0 = p[0], y0 = p[1], z0 = p[2];
-  if (!k.hop && flat > 0.8) kerb(k, hx, rise, hz, flat);
+  if (!k.hop && flat > 0.8) { kerb(k, hx, rise, hz, flat); if (k.state === 'air') return; }            // he vaults: the flight begins with the speed that kerb() has given him
   if (k.hop) { k.hopT += dt; v[1] -= (v[1] > 0 ? FEEL.rise : FEEL.fall) * dt; } else v[1] = rise * flat;
   v[0] = hx * flat; v[2] = hz * flat;
   if (body.move(p, v[0] * dt, v[1] * dt, v[2] * dt) && bump(k, hx, hz, flat)) return;

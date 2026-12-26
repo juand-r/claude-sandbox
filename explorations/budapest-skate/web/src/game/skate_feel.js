@@ -38,9 +38,10 @@ export const FEEL = {
   bail: 1.0,                                                       // seconds until he is up again
 };
 
-// Kinds of ground: rolling cost in m/s2, speed he settles at on the flat, roughness 0..1 (shake, sound).
+// Kinds of ground: rolling cost in m/s2, speed he settles at on the flat, roughness 0..1 (shake, sound).  Grass and earth are slower than stone, but
+// not a punishment: many ways through parks lead over them, and 3.8 m/s on grass, as the skates of a person would do, was a crawl.
 const KIND = {
-  smooth: [0.35, 9.6, 0.05], slabs: [0.5, 9.0, 0.2], stones: [1.2, 7.5, 0.7], loose: [2.5, 5.4, 0.85], soft: [4.0, 3.8, 0.5], steps: [1.5, 6.5, 1], tiles: [1.0, 8.0, 0.55], metal: [0.45, 9.3, 0.15], water: [6, 2, 0],
+  smooth: [0.35, 9.6, 0.05], slabs: [0.5, 9.0, 0.2], stones: [1.2, 7.5, 0.7], loose: [1.6, 6.8, 0.85], soft: [2.2, 6.0, 0.5], steps: [1.5, 6.5, 1], tiles: [1.0, 8.0, 0.55], metal: [0.45, 9.3, 0.15], water: [6, 2, 0],
 };
 const GROUND = {
   smooth: 'road parking bridge_deck concrete court', slabs: 'sidewalk plaza path yard kerb quay', stones: 'setts tram_paved', loose: 'ballast dirt playground rock',

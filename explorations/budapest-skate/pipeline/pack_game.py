@@ -2,6 +2,7 @@
 
     python pack_game.py             checks every task first and writes nothing when one of them cannot be played
     python pack_game.py --only X    the same, but only the parts of the check that belong to these tasks (while writing them)
+    python pack_game.py --out DIR   writes into another folder; a git worktree must say this, because it reads the data of the main checkout (game/places.py)
 
 Needs BUILD/game/osm.pkl (game/osm.py), districts.json (game/districts.py) and respect.json (game/respect.py).
 """
@@ -17,19 +18,24 @@ import districts
 import places as P
 import tasks
 
-OUT = common.DATA / "game"
+OWN = common.REPO / "web" / "data"
 
 
-def write(name, data):
+def write(out, name, data):
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
-    (OUT / name).write_text(text)
+    (out / name).write_text(text)
     print(f"{name}: {len(data)} entries, {len(text.encode()) / 1024:.0f} kB")
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*", default=())
-    problems = check.everything(ap.parse_args().only)
+    ap.add_argument("--out", type=Path)
+    a = ap.parse_args()
+    if not a.out and common.DATA != OWN:
+        sys.exit(f"The data here are those of another checkout ({common.DATA}). Say where to write: --out DIR")
+    out = a.out or OWN / "game"
+    problems = check.everything(a.only)
     if problems:
         sys.exit(f"{problems} problems: nothing written")
     todo = tasks.build()
@@ -38,10 +44,10 @@ def main():
         d["tasks"] = [t["id"] for t in todo if t["district"] == d["roman"]]
         d["view"] = districts.view(d["roman"])
         d["name"], d["color"] = districts.DISTRICTS[d["roman"]]
-    OUT.mkdir(parents=True, exist_ok=True)
-    write("districts.json", towns)
-    write("respect.json", json.loads((P.HERE / "respect.json").read_text()))
-    write("missions.json", todo)
+    out.mkdir(parents=True, exist_ok=True)
+    write(out, "districts.json", towns)
+    write(out, "respect.json", json.loads((P.HERE / "respect.json").read_text()))
+    write(out, "missions.json", todo)
 
 
 if __name__ == "__main__":

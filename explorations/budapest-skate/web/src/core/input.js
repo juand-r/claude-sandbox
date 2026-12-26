@@ -10,9 +10,10 @@
 export const BUTTONS = ['jump', 'grab', 'grind', 'trick', 'brake', 'sprint', 'camera', 'reset', 'map', 'pause', 'fly', 'up', 'down', 'interact'];
 
 // One key may stand for several buttons: which one is meant depends on the mode, and every part looks only at its own.
+// Never Ctrl, Alt or Cmd: Ctrl and W together close the tab, and no page can prevent it.
 export const KEYS = {
   Space: ['jump', 'up'], KeyJ: ['grab'], KeyK: ['trick'], KeyL: ['grind'], KeyE: ['grab', 'interact'], KeyQ: ['trick', 'down'], KeyC: ['grind', 'down'], ShiftLeft: ['sprint'], ShiftRight: ['sprint'],
-  ControlLeft: ['down'], KeyX: ['brake'], KeyV: ['camera'], KeyR: ['reset'], KeyM: ['map'], Escape: ['pause'], KeyP: ['pause'], KeyF: ['fly'],
+  KeyX: ['brake'], KeyV: ['camera'], KeyR: ['reset'], KeyM: ['map'], Escape: ['pause'], KeyP: ['pause'], KeyF: ['fly'],
 };
 const MOVE = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 export const PAD = { 0: ['jump', 'up'], 1: ['down', 'brake'], 2: ['trick'], 3: ['grab', 'interact'], 4: ['grind'], 5: ['sprint'], 6: ['brake', 'down'], 7: ['sprint'], 8: ['map'], 9: ['pause'], 10: ['fly'], 11: ['camera'], 13: ['reset'] };
@@ -30,7 +31,7 @@ export class Input {
       if (e.code in KEYS || e.code in MOVE) { if (g.mode !== 'title') e.preventDefault(); }
       if (!e.repeat) { this.held.add(e.code); this.fresh.add(e.code); this.device = 'keyboard'; }
     });
-    addEventListener('keyup', (e) => this.held.delete(e.code));
+    addEventListener('keyup', (e) => { if (e.key === 'Meta') this.held.clear(); else this.held.delete(e.code); });          // a Mac keeps the release of a letter for itself while Cmd is down
     addEventListener('blur', () => { this.held.clear(); });
     const c = g.gpu.canvas; let drag = null;
     c.addEventListener('pointerdown', (e) => {

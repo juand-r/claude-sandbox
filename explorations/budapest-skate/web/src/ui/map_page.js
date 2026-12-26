@@ -113,7 +113,7 @@ export class MapPage {
   numerals(mask) { return ROMAN.filter((_, k) => mask >> k & 1).slice(0, 4).join(', '); }
   pickFound(f) { this.field.blur(); hide(this.list, true); this.field.value = f.name; this.look(f.x, f.z, f.kind === 'street' ? clamp(this.h * 0.5 / Math.max(300, f.length ?? 300), 0.25, 0.9) : 0.6, true); this.choose({ name: f.name, sub: f.kind === 'street' ? this.numerals(f.mask) + '. ker.' : f.kind, x: f.x, z: f.z }); this.tipGo.focus(); }
   typed(e) {
-    if (e.key === 'Enter' && this.found?.length) this.pickFound(this.found[0]);
+    if (e.key === 'Enter') { e.preventDefault(); if (this.found?.length) this.pickFound(this.found[0]); }          // the focus goes to "Go there", and without this the same key press would push that button at once
     if (e.key === 'Escape') { e.stopPropagation(); if (this.field.value) { this.field.value = ''; this.search(); } else this.canvas.focus(); }
     if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); this.list.querySelector('button')?.focus(); }
   }

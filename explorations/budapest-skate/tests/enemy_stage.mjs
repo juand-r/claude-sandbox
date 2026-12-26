@@ -2,6 +2,7 @@
 // Everything here keeps to the agreement in docs/ENGINE.md (g.player, messages, g.paint, g.edges, g.chase, g.ui).
 import { Brain } from '../web/src/game/enemy_brain.js';
 import { Streets } from '../web/src/game/enemy_streets.js';
+import { Shown } from '../web/src/game/enemy_rig.js';
 
 // Streets from lists of [x, z] points: {points, left, right, name}; widths in metres.
 export function streets(list) {
@@ -35,9 +36,11 @@ export class Stage {
   count(name, what) { return this.heard.filter(([n, d]) => n === name && (!what || d.what === what)).length; }
 
   // Runs until `done` or the end of the time.  Returns the seconds that have passed.
+  // The numbers for his picture are asked for after every step, as enemy.js does it.
+  draw() { const { brain } = this; if (!brain.here) { this.fresh = true; return; } (this.shown ??= new Shown()).take(brain.rig, this.fresh ?? true); this.fresh = false; }
   run(seconds, { skater = null, dt = 1 / 60, done = () => false, each = null } = {}) {
     this.skater = skater; if (skater) skater.g = this; let t = 0;
-    while (t < seconds && !done(this)) { const h = typeof dt === 'function' ? dt(t) : dt; t += h; this.time += h; skater?.update(h); this.brain.update(h); each?.(this, h); }
+    while (t < seconds && !done(this)) { const h = typeof dt === 'function' ? dt(t) : dt; t += h; this.time += h; skater?.update(h); this.brain.update(h); this.draw(); each?.(this, h); }
     return t;
   }
 }

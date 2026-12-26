@@ -102,6 +102,10 @@ test('on his own he comes to a painted street, at its end, not before the player
   g.run(1000, { skater: sk, dt: 1 / 20 }); assert.ok(came.length >= 2 && came.length <= 4, `${came.length} visits in 17 minutes`); for (const [, p] of came) assert.ok(Math.abs(p[2] + 80) > 27 && Math.abs(p[2] + 80) < 80, `appeared ${Math.abs(p[2] + 80)} m away`);
   const gone = g.heard.filter(([n, d]) => n === 'enemy' && d.what === 'gone').map((h) => h[2]); came.slice(1).forEach(([t], i) => assert.ok(t - gone[i] >= RULES.apart - 1, `${t - gone[i]} s after the last visit`)); assert.equal(g.shots.length, came.length);
 });
+test('called before the net of streets is there: he waits without a body, and comes when it is loaded', () => {
+  const g = new Stage({ seed: 1 }), net = g.brain.streets; g.brain.streets = null; g.brain.call([0, -60]); g.run(3); assert.ok(g.brain.active && !g.brain.here); assert.equal(g.shown, undefined, 'nothing to draw yet');
+  g.brain.streets = net; g.run(1); assert.ok(g.brain.here); assert.equal(g.count('enemy', 'coming'), 1); assert.ok(g.shown.data.every(Number.isFinite));
+});
 test('he does not come: in explore mode, to a white street, during a task, to places of respect, into finished districts', () => {
   const never = (change, options) => { const g = new Stage(options); g.player.pos = [0, 100, -80]; change(g); g.run(900, { dt: 1 / 20 }); assert.equal(g.count('enemy', 'coming'), 0); };
   never((g) => { g.mode = 'explore'; }); never(() => {}, { paint: false }); never((g) => { g.missions = { active: { id: 'x' } }; }); never((g) => { g.score = { respect: () => 'a memorial' }; }); never((g) => { g.districts = { respect: () => null, open: () => false }; });
@@ -165,6 +169,10 @@ test('trunks, lamps and cars do not stop him and are no house fronts', () => {
     if (trees) for (let z = -190; z < 0; z += 9) for (const x of [-4.6, 4.6]) box(x, z, 0.25, 4, SURF.prop); g.solid = { world: new CollisionWorld() }; g.solid.world.add('street', new Chunk(Float32Array.from(tri), Uint16Array.from(surf)));
     let stopped = 0, n = 0, wide = 0; g.player.pos = [300, 100, 0]; b.call([[0, -30], [0, -150]]); g.run(55, { each: () => { n++; if (b.block > 0) stopped++; wide += Math.abs(b.d); if (b.act.name === 'wipe') assert.fail('wipes a tree'); } }); return [stopped, wide / n];
   }, [stopped, wide] = work(true), [, free] = work(false); assert.equal(stopped, 0); assert.ok(Math.abs(wide - free) < 0.8, `${wide} m from the middle, without trees ${free}`);
+});
+
+test('at the beginning of a task he comes out of the ground some way ahead, not on the player', () => {
+  for (const z of [0, -10]) { const g = new Stage({ seed: 3 }); g.player.pos = [0, 100, z]; g.brain.call([[0, 0], [0, -190]]); g.run(0.1); const r = Math.hypot(g.brain.pos[0], g.brain.pos[2] - z); assert.ok(r > 22 && r < 28, `${r} m away`); }
 });
 
 test('on his own visit he stays out of a place of respect beside his street', () => {

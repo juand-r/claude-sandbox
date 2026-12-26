@@ -12,7 +12,7 @@ const way = (g, fn) => { const a = [...g.player.pos]; fn(); return Math.hypot(g.
 
 // ---- the seven checks --------------------------------------------------------------------------------------------------
 test('1. from 10 m/s with nothing held he rolls 90 to 120 m on asphalt and 30 to 45 m on setts', async () => {
-  for (const [surf, a, b] of [[C.road, 90, 120], [C.setts, 30, 45], [C.grass, 6, 16]]) { const g = await stage(plain(surf), { speed: 10 }); between(way(g, () => g.play(40)), a, b, `way on class ${surf}`); assert.equal(g.player.speed, 0); }
+  for (const [surf, a, b] of [[C.road, 90, 120], [C.setts, 30, 45], [C.grass, 14, 26]]) { const g = await stage(plain(surf), { speed: 10 }); between(way(g, () => g.play(40)), a, b, `way on class ${surf}`); assert.equal(g.player.speed, 0); }
 });
 
 const radius = async (speed, k, more = {}) => {                // the tightest curve, as it would be at the speed he began with
@@ -55,7 +55,7 @@ test('9 m/s after 2 to 2.5 s, 16 with the fast key, a burst to more than 20, nev
 });
 test('the ground makes a difference: cruise speed by kind of ground', async () => {
   const at = async (surf) => { const g = await stage(plain(surf)); g.play(10, hold(FORWARD)); return g.player.speed; };
-  const v = []; for (const s of [C.road, C.sidewalk, C.setts, C.dirt, C.grass]) v.push(await at(s)); for (let i = 1; i < v.length; i++) assert.ok(v[i] < v[i - 1] - 0.3, v.join(' ')); between(v[4], 3, 4.5, 'on grass');
+  const v = []; for (const s of [C.road, C.sidewalk, C.setts, C.dirt, C.grass]) v.push(await at(s)); for (let i = 1; i < v.length; i++) assert.ok(v[i] < v[i - 1] - 0.3, v.join(' ')); between(v[4], 5.5, 6.5, 'on grass');
 });
 test('he stands still on a gentle slope after braking, and can start again on a steep one', async () => {
   const g = await stage(slope(0.08), { speed: 4 }); g.play(3, hold({ brake: true })); const z = g.player.pos[2]; g.play(3); assert.ok(Math.abs(g.player.pos[2] - z) < 0.01);

@@ -6,13 +6,14 @@ import path from 'node:path';
 import { sun, moments, dateOf, firstOf, clockText, inBudapest, weathers, tone, band } from '../web/src/ui/day.js';
 import { fold, search, searchIndex } from '../web/src/ui/names.js';
 import { aim, distance } from '../web/src/ui/aim.js';
-import { nameOf, keyName, moveKeys } from '../web/src/ui/keys.js';
+import { nameOf, keyName, moveKeys, inText } from '../web/src/ui/keys.js';
+import { SETS } from '../web/src/ui/touch.js';
 import { nextBox } from '../web/src/ui/focus.js';
 import { shape } from '../web/src/ui/dom.js';
 import { NAMES } from '../web/src/ui/start.js';
 import { getFile, listen, WAITS } from '../web/src/core/net.js';
 import { Settings, CHOICES, ResolutionControl, TIERS, kept } from '../web/src/core/settings.js';
-import { BUTTONS } from '../web/src/core/input.js';
+import { BUTTONS, KEYS } from '../web/src/core/input.js';
 import { DEG } from '../web/src/core/math.js';
 
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} is not ${b} +- ${by}`), at = (h, m) => h + m / 60;
@@ -73,6 +74,17 @@ test('names of keys come from the tables of the input', () => {
   for (const b of BUTTONS) if (b !== 'brake') assert.ok(nameOf(b, 'keyboard'), `no key for ${b}`);
 });
 
+test('no key of the game is one of those that make a letter a command of the browser: Ctrl and W close the tab', () => {
+  assert.deepEqual(Object.keys(KEYS).filter((c) => /^(Control|Alt|Meta)/.test(c)), []); assert.ok(KEYS.KeyQ.includes('down') && KEYS.KeyC.includes('down'));
+});
+
+test('texts name keys that are there: in the simple mode the one trick key, also on a phone', () => {
+  const words = ['move', 'jump', 'trick', 'grab', 'grind', 'sprint'];
+  for (const simple of [true, false]) for (const b of words.slice(1)) assert.ok(SETS[simple ? 'simple' : 'advanced'].some(([n]) => nameOf(n, 'touch') === inText(b, 'touch', { simple })), `no button for ${b}`);
+  assert.deepEqual(words.map((b) => inText(b, 'keyboard', { simple: true })), ['W', 'Space', 'K', 'K', 'K', 'Shift']); assert.deepEqual(words.map((b) => inText(b, 'keyboard')), ['W', 'Space', 'K', 'J', 'L', 'Shift']);
+  assert.equal(inText('move', 'pad'), 'the left stick'); assert.equal(inText('move', 'touch'), 'the left thumb'); assert.equal(inText('move', 'keyboard', { map: new Map([['KeyW', 'z']]) }), 'Z'); assert.throws(() => inText('fire', 'pad'), /fire/);
+});
+
 test('focus moves to what lies ahead', () => {
   const b = (x, y, w = 100, h = 30) => ({ left: x, top: y, right: x + w, bottom: y + h }), rows = [b(0, 0), b(0, 40), b(0, 80), b(200, 0), b(200, 80, 300)];
   assert.equal(nextBox(rows, 0, [0, 1]), 1); assert.equal(nextBox(rows, 2, [0, -1]), 1); assert.equal(nextBox(rows, 0, [1, 0]), 3); assert.equal(nextBox(rows, 4, [-1, 0]), 2); assert.equal(nextBox(rows, 0, [0, -1]), -1); assert.equal(nextBox(rows, 0, [-1, 0]), -1);
@@ -128,7 +140,7 @@ test('layout: the room is counted in letters, with the size of letters that the 
   assert.equal(at(1920, 1080), ''); assert.equal(at(1280, 720), ''); assert.equal(at(3840, 2160), '');
   assert.equal(at(1280, 720, 1.3), 'narrow'); assert.equal(at(1280, 720, 1.6), 'narrow flat');                        // with the largest letters a laptop has as much room as a phone held across
   assert.equal(at(820, 1180), 'narrow upright'); assert.equal(at(1180, 820), 'narrow');
-  assert.equal(at(390, 844), 'narrow upright tall'); assert.equal(at(390, 844, 1.3), 'narrow upright tall slim'); assert.equal(at(844, 390), 'narrow flat');
+  assert.equal(at(390, 844), 'narrow upright tall'); assert.equal(at(390, 844, 1.3), 'narrow upright tall slim'); assert.equal(at(844, 390), 'narrow flat'); assert.equal(at(844, 390, 1.3), 'narrow flat tight');
 });
 
 test('loading line: every part of the game has a word for the player', () => {

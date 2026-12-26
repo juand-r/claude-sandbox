@@ -4,7 +4,8 @@
 //
 // Values live in memory and are written as JSON, one entry per key, a little later and when the page is hidden.  Storage may be
 // missing (private windows, embedded pages) or full: the game says so once and goes on without it.  A saved game that this program
-// does not understand stays untouched until the player clears it.
+// does not understand stays untouched until the player clears it.  Two tabs would overwrite each other's progress: the one that wrote
+// last goes on, the other one stops saving and says so.
 const PREFIX = 'pamacs.', VERSION = '1', PAINT = 'paint';          // the map of the paint is written by game/paint.js under this key
 const WAIT = 2;                                                    // seconds between a change and its writing
 const REST = 0.7, STILL = 0.5;                                     // packing the paint takes some 30 ms: done after REST seconds slower than STILL m/s
@@ -13,6 +14,7 @@ const NEW_PAINT = 400;                                             // square met
 const TEXT = {
   refused: 'This browser does not let the game save. You can play, but nothing is kept.',
   version: 'The saved game here is from another version. It stays as it is, and nothing new is saved. Settings can clear it.',
+  elsewhere: 'The game goes on in another tab. This one saves nothing any more; load the page again to play on here.',
   damaged: 'The saved game here cannot be read. It stays as it is, and nothing new is saved. Settings can clear it.',
 };
 
@@ -24,6 +26,7 @@ export class Save {
     this.read();
     if (typeof addEventListener === 'function') {
       addEventListener('pagehide', () => this.flush(true));
+      addEventListener('storage', (e) => { if (e.key?.startsWith(PREFIX) && e.newValue !== null) this.fail('elsewhere', `another tab wrote ${e.key}`); });          // comes only from other tabs
       addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.flush(true); });
     }
   }

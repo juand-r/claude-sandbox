@@ -70,24 +70,24 @@
   .ticket[aria-pressed="true"] { transform: rotate(-2.2deg) translateY(.1rem); }
   :focus-visible { outline: .18rem solid var(--blue); outline-offset: .2rem; border-radius: .15rem; }
 
-  #load { min-height: 1.4em; margin: 0; color: var(--lead); font-size: 1rem; }
+  #load { min-height: 1.4em; margin: 0; font-size: 1rem; }                                       /* full ink: the drawing may lie behind it */
   #load b { font: 1.1rem/1 var(--sign); font-feature-settings: "tnum"; color: var(--ink); }
   #foot { position: absolute; left: calc(6vw + var(--left)); bottom: calc(1.5rem + var(--bottom)); right: calc(5vw + var(--right)); display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; font-size: 1rem; }
 
   @media (max-width: 640px) and (orientation: portrait) {
-    #title { align-content: space-between; justify-items: stretch; gap: .9rem; padding: calc(3.2vh + var(--top)) calc(1.25rem + var(--right)) calc(3.6rem + var(--bottom)) calc(1.25rem + var(--left)); grid-template-rows: auto 1fr auto auto; }
+    #title { align-content: space-between; justify-items: stretch; gap: .9rem; padding: calc(3.2vh + var(--top)) calc(1.25rem + var(--right)) calc(.9rem + var(--bottom)) calc(1.25rem + var(--left)); grid-template-rows: auto 1fr auto auto auto; overflow-y: auto; }
     #title::before { background: linear-gradient(var(--paper) 23%, rgb(242 239 233 / 0) 34%, rgb(242 239 233 / 0) 50%, var(--paper) 62%); }
     #title .word { width: 78vw; } #title .line { font-size: 1.12rem; margin: 0; }
     .tickets { gap: .8rem; } .ticket { width: 100%; min-height: 0; padding: .7rem 1rem .75rem 1.3rem; } .ticket strong { font-size: 2rem; } .ticket .why { margin-top: .3rem; font-size: 1rem; }
     .stub { grid-template-columns: repeat(3, 1.3rem); font: .82rem/1.3rem var(--sign); } .stub i { height: 1.3rem; } .stub i::after { width: .84rem; height: .84rem; margin: -.42rem; }
-    #foot { left: calc(1.25rem + var(--left)); bottom: calc(.9rem + var(--bottom)); }
+    #foot { position: static; }                                      /* below the rest and not over it: large letters need more than one window */
   }
   @media (max-height: 480px) and (orientation: landscape) {
-    #title { gap: .75rem; padding: calc(.5rem + var(--top)) calc(1rem + var(--right)) calc(2.5rem + var(--bottom)) calc(1.6rem + var(--left)); }
+    #title { gap: .75rem; padding: calc(.5rem + var(--top)) calc(1rem + var(--right)) calc(.6rem + var(--bottom)) calc(1.6rem + var(--left)); align-content: safe center; overflow-y: auto; }
     #title .word { width: min(44vw, 74vh); } #title .line { font-size: 1.05rem; margin: -.4rem 0 0; }
     .tickets { gap: .9rem; flex-wrap: nowrap; } .ticket { width: 16.6rem; min-height: 0; padding: .6rem .8rem .65rem 1.15rem; } .ticket strong { font-size: 1.8rem; } .ticket .why { margin-top: .25rem; font-size: .95rem; }
     .stub { grid-template-columns: repeat(3, 1.25rem); font: .8rem/1.25rem var(--sign); } .stub i { height: 1.25rem; } .stub i::after { width: .8rem; height: .8rem; margin: -.4rem; }
-    #foot { left: calc(1.6rem + var(--left)); bottom: calc(.6rem + var(--bottom)); }
+    #foot { position: static; }
   }
   @media (prefers-reduced-motion: reduce) { .ticket, #title, #title .word, #view { transition: none; } }
   @media (forced-colors: active) { .ticket { border: 2px solid; } .ticket::before { -webkit-mask: none; mask: none; background: Canvas; } #cords path { stroke: CanvasText; } .stub i.punched, .ticket[aria-pressed="true"] .stub i.hole { background: Highlight; } #title::before { background: Canvas; } }

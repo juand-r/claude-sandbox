@@ -209,15 +209,16 @@ input[type=search] { -webkit-appearance: none; appearance: none; box-sizing: bor
 /* The classes count the room in letters (dom.js, room); :where() keeps the weight of these rules as low as that of a media query. */
 .fingers .combo { bottom: calc(17rem + var(--bottom)); }                                      /* above the buttons for the thumb */
 .plate:where(.over) { top: calc(5.2rem + var(--top)); } #hud:has(.plate.over.in) .task { opacity: 0; }        /* no room for the sign beside the task: it takes its place for a moment */
-:where(.narrow) { #ui:not(.fingers) .combo { bottom: calc(8.6rem + var(--bottom)); } #ui:has(.slip) .task { opacity: 0; } #notes { max-width: min(40rem, 100vw - 2rem); top: calc(5.2rem + var(--top)); } }
+:where(.narrow) { :where(#ui:not(.fingers)) .combo { bottom: calc(8.6rem + var(--bottom)); } #ui:has(.slip) .task { opacity: 0; } #notes { max-width: min(40rem, 100vw - 24rem); top: calc(5.2rem + var(--top)); } }
 :where(.narrow.upright) { .fingers .low { bottom: auto; top: calc(12rem + var(--top)); } }                 /* the thumbs have the lower part, the dog the middle */
 :where(.tall) {
   .tl { left: calc(.8rem + var(--left)); right: calc(.8rem + var(--right)); top: calc(.8rem + var(--top)); gap: .7rem; } .dial { width: 6.8rem; height: 6.8rem; } .dial canvas { left: .5rem; top: .5rem; width: calc(100% - 1rem); height: calc(100% - 1rem); }
   .tr { right: calc(.8rem + var(--right)); top: calc(.8rem + var(--top)); height: 2.6rem; gap: .45rem; } .score { gap: .45rem; } .score .strip small { display: none; } .menu, .rate, .score .strip { padding: 0 .65rem; } .rate { position: absolute; right: 0; top: 3rem; height: 1.8rem; }
   .task { max-width: none; margin-top: 3.1rem; padding: .4rem .75rem .5rem; } .task p { font-size: 1.06rem; }
-  .plate, #notes { top: calc(8.7rem + var(--top)); } .plate { padding: .6rem 1.4rem .66rem; width: max-content; max-width: calc(100vw - 1rem); white-space: normal; text-wrap: balance; } .plate b { font-size: 1.75rem; }
+  .plate, #notes { top: calc(8.7rem + var(--top)); } #notes { max-width: calc(100vw - 2rem); } .plate { padding: .6rem 1.4rem .66rem; width: max-content; max-width: calc(100vw - 1rem); white-space: normal; text-wrap: balance; } .plate b { font-size: 1.75rem; }
   .low { max-width: calc(100vw - 1.6rem); } .combo { right: calc(.8rem + var(--right)); bottom: calc(8.6rem + var(--bottom)); } .pot .brim { display: none; } .hints { display: grid; grid-template-columns: auto auto; align-items: center; gap: .4rem .7rem; } .hints li { display: contents; } .signs { justify-content: flex-end; } .said { font-size: 1.08rem; line-height: 1.28; }
   .fingers .low { top: calc(15.8rem + var(--top)); }
+  :where(:not(.fingers, .ruled) > #hud:not(.play)) .low { bottom: calc(4.4rem + var(--bottom)); } #hud:has(.rate:not([hidden])) .task { margin-top: 5.2rem; }          /* above the hour of the free walk; below the frame rate */
   .book { grid-template-columns: 1fr; grid-template-rows: auto 1fr; width: 100vw; height: 100vh; background: var(--card) var(--grain); padding: var(--top) var(--right) var(--bottom) var(--left); box-shadow: none; }
   .index { flex-direction: row; align-items: flex-start; padding: 1.1rem 1.2rem .8rem; border-bottom: 1px solid var(--line); overflow: visible; } .index ul { display: contents; } .index li { margin: 0; } .index { flex-wrap: wrap; justify-content: flex-start; gap: .3rem 1.5rem; } .index button { font-size: 1.28rem; } .index .edge .link { font-size: 1.28rem; color: var(--ink); }
   .leaf { padding: 1.2rem 1.2rem 2.6rem; } #ui .rules { grid-template-columns: 1fr; gap: .45rem; } .row { grid-template-columns: 1fr; gap: 0; padding: .25rem 0; } .row .label { color: var(--lead); } .thirteen { grid-template-columns: repeat(3, 1fr); } .thirteen li { min-height: 4.5rem; }
@@ -227,9 +228,10 @@ input[type=search] { -webkit-appearance: none; appearance: none; box-sizing: bor
 }
 :where(.slim) {
   .tr, .score { flex-direction: column; align-items: flex-end; height: auto; } .tr { flex-direction: column-reverse; } .menu, .score .strip, .pot { height: 2.6rem; } .rate { position: static; }
-  .tl { flex-direction: column; gap: 0; } .task { margin-top: 3rem; } .plate, #notes { top: calc(10.2rem + var(--top)); } .fingers .low { top: calc(17.5rem + var(--top)); } #ui:not(.fingers) .combo { bottom: calc(12.6rem + var(--bottom)); }        /* a spoken line can have seven rows here */
+  .tl { flex-direction: column; gap: 0; } .task { margin-top: 3rem; } .plate, #notes { top: calc(10.2rem + var(--top)); } .fingers .low { top: calc(18.4rem + var(--top)); } .fingers .hints { padding: .2rem .6rem; gap: .1rem .5rem; font-size: .92rem; } #hud:has(.combo:not([hidden])) .task { opacity: 0; } #ui:not(.fingers) .combo { bottom: calc(12.6rem + var(--bottom)); }        /* a spoken line can have seven rows here */
 }
 :where(.flat) {
+  #notes { left: calc(7.6rem + var(--left)); right: calc(.8rem + var(--right)); top: calc(3.7rem + var(--top)); width: auto; max-width: none; transform: none; }                       /* beside the little map, below the points */
   .tl { left: calc(.8rem + var(--left)); top: calc(.6rem + var(--top)); gap: .7rem; } .dial { width: 6.2rem; height: 6.2rem; } .dial canvas { left: .46rem; top: .46rem; width: calc(100% - .92rem); height: calc(100% - .92rem); } .task { max-width: 14.5rem; margin-top: .3rem; padding: .35rem .75rem .45rem; } .task p { font-size: 1.05rem; line-height: 1.2; }
   .tr { right: calc(.8rem + var(--right)); top: calc(.6rem + var(--top)); height: 2.5rem; gap: .45rem; } .score .strip small { display: none; } .menu, .rate, .score .strip { padding: 0 .7rem; } .plate { top: calc(.6rem + var(--top)); padding: .5rem 1.35rem .55rem; } .plate b { font-size: 1.65rem; }
   .low { max-width: 30rem; bottom: calc(.7rem + var(--bottom)); } .fingers .low { left: 42%; max-width: 29rem; } #ui .combo { bottom: auto; top: calc(3.7rem + var(--top)); right: calc(.8rem + var(--right)); } .said { font-size: 1.08rem; padding: .35rem .9rem .42rem; }
@@ -238,9 +240,14 @@ input[type=search] { -webkit-appearance: none; appearance: none; box-sizing: bor
   .cartouche { left: calc(.8rem + var(--left)); top: calc(.6rem + var(--top)); width: 16rem; padding: .5rem .9rem .6rem; } #ui .cartouche h2 { font-size: 1.6rem; } #map .shut { right: calc(.8rem + var(--right)); top: calc(.6rem + var(--top)); padding: .6rem .9rem .7rem; } .tools { bottom: calc(2.4rem + var(--bottom)); right: calc(.8rem + var(--right)); grid-template-columns: auto auto; }
   #photo .panel { bottom: calc(.6rem + var(--bottom)); width: calc(100vw - 1.6rem); padding: .3rem 1rem; gap: 0 1.2rem; } #photo img { max-height: calc(100vh - 9.5rem); } #photo .print { grid-template-columns: auto 14rem; grid-template-rows: auto auto 1fr; width: max-content; padding: .7rem; } #photo img { grid-row: 1 / 4; max-width: calc(100vw - 18.5rem); max-height: calc(100vh - 3rem); } #photo figcaption { display: block; } #photo figcaption span { display: block; }
 }
+/* So few lines are left that the row of tricks takes the place of the task, and signs and notes stand below the points. */
+:where(.tight) {
+  #ui .combo { right: auto; left: calc(7.6rem + var(--left)); top: calc(.6rem + var(--top)); max-width: min(19rem, 100vw - 24.5rem); min-width: 0; } #hud:has(.combo:not([hidden])) .task { opacity: 0; } .task { max-width: min(14.5rem, 100vw - 25.5rem); } .pot small { display: none; }
+  .plate { top: calc(3.7rem + var(--top)); } .fingers .low { left: calc((100vw - 17.5rem) / 2); max-width: calc(100vw - 19rem); } .fingers .hints { display: grid; }
+}
 
 /* The bar of the free walk as a sheet on small screens. */
-#bar.small { width: min(40rem, 100vw - 1.6rem); max-height: calc(100vh - 1rem); overflow: auto; padding: .7rem 1.1rem .8rem; bottom: calc(.6rem + var(--bottom)); } #bar.small .one { grid-template-columns: 1fr auto; } #bar.small .when { display: flex; align-items: baseline; gap: .7rem; } #bar.small .ruler { grid-column: 1 / 3; grid-row: 2; margin-top: .2rem; } #bar.small .two { flex-wrap: wrap; gap: .3rem 1rem; margin-top: .7rem; } #bar.small .sky { flex-wrap: wrap; margin-left: -.62rem; } #bar.small :is(.sky, .way) span { padding-left: .62rem; padding-right: .62rem; } #bar.small .way { margin-left: -.62rem; } #bar.small .year { flex: 1 1 11rem; }
+#bar.small { width: min(40rem, 100vw - 1.6rem); max-height: calc(100vh - 1rem); overflow: auto; padding: .7rem 1.1rem .8rem; bottom: calc(.6rem + var(--bottom)); } #bar.small .one { grid-template-columns: minmax(0, 1fr) auto; } #bar.small .when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .7rem; } #bar.small .ruler { grid-column: 1 / 3; grid-row: 2; margin-top: .2rem; } #bar.small .two { flex-wrap: wrap; gap: .3rem 1rem; margin-top: .7rem; } #bar.small .sky { flex-wrap: wrap; margin-left: -.62rem; } #bar.small :is(.sky, .way) span { padding-left: .62rem; padding-right: .62rem; } #bar.small .way { margin-left: -.62rem; } #bar.small .year { flex: 1 1 11rem; }
 
 /* ---- less motion, forced colours ---- */
 .calm *, .calm *::before { transition-duration: .01s !important; animation: none !important; } .calm .gain.up { opacity: 1; animation: calm-gain 2.2s steps(1) !important; } @keyframes calm-gain { 0% { opacity: 1; } 100% { opacity: 0; } } .calm .plate { transform: translate(-50%, 0); }

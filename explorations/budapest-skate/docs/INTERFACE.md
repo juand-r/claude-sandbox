@@ -64,14 +64,14 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
 - **Loading.** The share is true: 4 % for the program, up to 55 % for the parts that report in `Game.init`, the rest for the regions
   around the title view and around the start of the skating. A ticket that is clicked early is punched and remembered.
 - **Narrow windows.** The layout does not ask for pixels but counts how many letters fit (`room()` in `dom.js` sets the classes `narrow`,
-  `upright`, `tall`, `flat`), because the player and the browser choose the size of the letters. A name sign measures itself and takes the
+  `upright`, `tall`, `slim`, `flat`, `tight`), because the player and the browser choose the size of the letters. A name sign measures itself and takes the
   place of the task when it does not fit beside it. Only the title uses media queries: it is there before the script.
 - **Changing the place.** `travel.js` covers the picture with a sheet of paper (or leaves the map open), puts the player there, waits for the
   regions within 330 m and for `g.skate.waiting`, at most 3 s longer for parts that say `done === false`, then for 14 frames, and opens the paper.
   A page asked for meanwhile opens afterwards, because a page stops the world and with it the loading.
 - **The world stands still** behind every page except the bar of the free walk, where one wants to see the light move. The engine then
   draws 24 more frames until the picture is sharp and stops; only parts with `awake` are updated.
-- **Esc** frees the mouse and never reaches the page, so a lost pointer lock opens the menu.
+- **Esc** frees the mouse and never reaches the page, so a lost pointer lock opens the menu. So do another tab and another window in front (`blur`).
 - **Places to see.** The 29 viewpoints in `places.js` were chosen by hand on the map. A script then took the height of the ground or
   of the water from the terrain, computed the direction to the sight, and checked against the outlines and heights of all buildings that no
   camera stands inside a house and that nothing higher stands in the line of view (apart from the last 60 m, which is the sight itself).

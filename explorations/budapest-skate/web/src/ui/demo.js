@@ -18,7 +18,7 @@ const TASKS = [['vii2', 'Ruin bars by day', [1640, 105, -120]], ['vi1', 'A show 
 class Stage {
   constructor(stills) {
     const canvas = document.getElementById('view'), g = this; this.c = canvas.getContext('2d'); this.stills = stills; this.handlers = {};
-    Object.assign(this, { tool: false, mode: 'title', paused: false, rest: 0, time: 0, isReady: true, guess: 'medium', weather: 'fair', night: 0, clock: { day: 264, hour: 16.2, speed: 0 }, features: [], player: null });
+    Object.assign(this, { tool: false, mode: 'title', paused: false, rest: 0, time: 0, isReady: true, guess: 'medium', weather: 'fair', night: 0, clock: { day: 264, hour: 16.2, speed: 0 }, features: [], whole: true, player: null });
     this.cam = { pos: [START[0] - 4, START[1] + 3, START[2] + 3], yaw: 1, pitch: -0.08, roll: 0, fov: 62 * DEG }; this.gpu = { canvas, ms: 4.2 };
     this.renderer = { control: new ResolutionControl('medium'), w: 1536, h: 864, W: 1920, H: 1080, look: { gain: 1 }, setTier() {} };
     const kept = {}; this.save = { trouble: null, get: (k) => kept[k], set: (k, v) => { kept[k] = v; }, clear: () => { for (const k in kept) delete kept[k]; this.emit('save', { what: 'cleared' }); } };
@@ -38,7 +38,7 @@ class Stage {
   emit(name, data = {}) { for (const fn of this.handlers[name] ?? []) fn(data); }
   setMode(mode) { if (mode === this.mode) return; this.mode = mode; this.player = mode === 'play' ? this.body : null; this.emit('mode', { mode }); }
   pause(on) { if (on === this.paused) return; this.paused = on; this.emit('pause', { on }); }
-  redraw() {} stop() {} groundHeight() { return 105; }
+  redraw() {} stop() {} groundHeight() { return 105; } initLate() {}
 
   frame(dt) {
     const { cam, input } = this; input.update(dt); if (!this.paused) this.time += dt; this.dt = dt; this.night = smooth(0.5, -5, sunPosition(this.clock.day, this.clock.hour).elevation / DEG);
@@ -76,7 +76,7 @@ export const SCENES = {
   pause: page('pause'), 'pause-walk': page('pause', walk), settings: page('settings'), keys: page('keys'), credits: page('credits'), again: page('again'),
   webgl: () => trouble('webgl', 'WebGL2 is missing'), file: () => trouble('file', './data/city/r_1_3.bin did not arrive: 503'), lost2: (g, ui) => { skate(g, ui); trouble('lost'); },
   slips: (g, ui) => { skate(g, ui); note('The connection is not good. Asking again for city/r_1_3.bin, 2 tries left.', { key: 'files', time: 0 }); note('A piece of the city did not arrive.', { key: 'region', time: 0, label: 'Ask again', act() {} }); }, cover: (g, ui) => { walk(g, ui); g.city.regions.clear(); ui.travel({ x: 3110, z: -2180, y: 131, look: [37, -8], name: 'Vajdahunyad vára', fly: true }); },
-  touch: (g, ui) => { touch(g); skate(g, ui); g.missions.active = active({ text: 'Jump at the railing beside the tram and hold Slide: slide 12 metres.', left: 42 }); }, 'touch-all': (g, ui) => { touch(g); g.settings.set('tricks', 'advanced'); skate(g, ui); g.score.combo = { points: 3480, mult: 6, moves: ['Jump', 'Misty flip', 'Backside royale'], left: 1.5 }; }, 'touch-walk': (g, ui) => { touch(g); walk(g, ui); }, 'touch-fly': (g, ui) => { touch(g); walk(g, ui); g.explore.flying = true; }, 'touch-bar': (g, ui) => { touch(g); return page('bar', walk)(g, ui); }, 'touch-photo': (g, ui) => { touch(g); return page('photo', walk)(g, ui); },
+  touch: (g, ui) => { touch(g); skate(g, ui); g.missions.active = active({ text: 'Jump at the railing beside the tram and hold Trick. Slide 12 metres.', left: 42 }); }, 'touch-all': (g, ui) => { touch(g); g.settings.set('tricks', 'advanced'); skate(g, ui); g.score.combo = { points: 3480, mult: 6, moves: ['Jump', 'Misty flip', 'Backside royale'], left: 1.5 }; }, 'touch-walk': (g, ui) => { touch(g); walk(g, ui); }, 'touch-fly': (g, ui) => { touch(g); walk(g, ui); g.explore.flying = true; }, 'touch-bar': (g, ui) => { touch(g); return page('bar', walk)(g, ui); }, 'touch-photo': (g, ui) => { touch(g); return page('photo', walk)(g, ui); },
   pad: (g, ui) => { g.input.device = 'pad'; skate(g, ui); },
 };
 
