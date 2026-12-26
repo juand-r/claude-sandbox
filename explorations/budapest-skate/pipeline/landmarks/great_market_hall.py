@@ -1061,9 +1061,9 @@ def inside(k):
         k.flat(deck.difference(sbox(-A, FB, A, BACK)), GAL - 0.32, up=False)
     lines = []
     for p in shapely.get_parts(deck):
-        for r in [p.exterior, *p.interiors]:
+        for i, r in enumerate([p.exterior, *p.interiors]):
             c = np.asarray(shapely.geometry.polygon.orient(Polygon(r)).exterior.coords)[:, :2]
-            if r is not p.exterior:
+            if i:                                                      # a hole: its edge looks inwards
                 c = c[::-1]
             for a, b in zip(c[:-1], c[1:]):
                 if min(a[1], b[1]) < BACK + 0.2 and abs(a[1] - b[1]) < 0.1 or max(a[1], b[1]) < BACK + 0.2 or min(abs(a[0]), abs(b[0])) > W - 1 or max(a[1], b[1]) > END - 0.1 and abs(a[1] - b[1]) < 0.1:

@@ -172,7 +172,7 @@ The parameter of a surface is the number of its look + direction << 8; that of a
 
 **Altitudes near streets and bridges.** The terrain is a grid of 8 m. Where a ramp climbs beside an embankment, a street dives under a bridge or a slope is uneven, that is too coarse. `BUILD/terrain_strips.pkl` holds exact heights along those ways, and `packlib.Terrain.height()` blends them in. Always ask that function, never the grid.
 `terrain_level.py` then takes pits and humps out of the streets (closed hollows and mounds of the terrain that touch paved ground and that no wall, stair or bridge explains). What it adds (`BUILD/terrain_level.npz`) comes last in `Terrain.height()`, only the levelled places of landmarks come after it; run it first, before anything is packed.
-Bridges have heights of their own (`decks.py`, `pillars.py`); a footbridge that ends in the Danube is the gangway to a landing stage and slopes down to one metre above the water. Where the tracks leave the raised bed of a tram, `kerbs.py` lets it run out over 3 m. `pipeline/surface.py` gives the altitude on the ground or on a deck.
+Bridges have heights of their own (`decks.py`, `pillars.py`); a footbridge that ends in the Danube is the gangway to a landing stage and slopes down to one metre above the water. A bridge of the map that lies to more than 85 % where a landmark has cut the ground open (`cut` of its model) is not made at all: the model has its own floor, stairs and railings there. Where the tracks leave the raised bed of a tram, `kerbs.py` lets it run out over 3 m. `pipeline/surface.py` gives the altitude on the ground or on a deck.
 
 ## Facades (`world/facade/`, roofs in `world/shaders.js`)
 
@@ -225,6 +225,7 @@ keeps one height for its two axes. Windows in the earth or behind a moved door a
 ask the same rows through `atGround()`.
 
 **Roofs without walls** (`building=roof` of the map: stops, filling stations, markets) get posts from `roof_posts.py`; `pack_buildings.py` adds them as narrow walls of a kind of their own (`KIND.post`), so the game stops at them without further work.
+Without a height in the map such a roof is 4.6 m high, and 3.0 m when it covers less than 60 m2 (`canopy()` in `buildings_height.py`). A small roof that the map draws for the shelter of a stop is no building, because the ready-made shelter stands there already (`stop_shelters()` in `buildings_geom.py`); under a large one the ready-made shelter goes (`under_roofs()` in `pack_props.py`).
 
 **Colour does not change with the distance.** All dirt is noise with a fixed mean. Thresholds (holes in the plaster, moss) turn into `above(t)`, the share of the noise above the threshold, when a pixel is large; joints and bars
 turn into width / distance (`line()`); surface textures fade to their mean between 6 and 11 cm per pixel. New dirt must follow this rule, or walls get darker as one walks away.

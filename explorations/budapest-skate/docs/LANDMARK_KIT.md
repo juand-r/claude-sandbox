@@ -111,7 +111,7 @@ All sizes in metres, angles in degrees. "Front" means towards -y.
 | `prism(poly, z0, z1, top, bottom, sides)`, `flat(poly, z)` | walls over a footprint, level surface; holes allowed |
 | `lathe([(r, z), ...], n, x, y, z, a0, a1)` | turned body, profile from bottom to top |
 | `cylinder`, `cone`, `sphere(r, x, y, z)`, `dome(r, h, r_top, ribs, rib=(w, d), rib_mat)` | |
-| `sweep(profile, path, closed, z)` | moulding `[(out, up), ...]` along a level path with mitred corners; outside is right of the path |
+| `sweep(profile, path, closed, z)` | moulding `[(out, up), ...]` along a level path with mitred corners; outside is right of the path. A plinth must stop at doors: `for part in gapped(path, [(x, y, width), ...]): k.sweep(profile, part)` |
 | `cornice(path, out, h, z, closed, kind="classic" / "simple" / "string")` | ready profiles |
 | `beam(a, b, w, h)`, `tube(path, r)`, `cable(a, b, sag, r)` | bars in space |
 | `truss(a, b, h, panels, chord, web, kind="warren" / "pratt" / "x")` | lattice girder; h may be a function of 0..1 |
@@ -151,7 +151,7 @@ The light is baked per corner, and `export` splits faces where the light changes
 - A coarse level leaves out windows, joints and recesses and would be lighter than level 0. `landmark_colours.py` draws all levels from 16 sides and gives levels 1 and 2 copies of their materials (`stone@2`) in the mean
   colour that level 0 shows in the same pixels. Together a model may have 64 materials. `python landmark_colours.py [name ...]` prints the difference before and after for every landmark and fails above 6 CIELAB.
 
-When only `k.lod == 0` of a script has changed, `python fine_level.py <folder> name` makes that level alone again and leaves the rest of the file as it is.
+When only `k.lod == 0` of a script has changed, `python fine_level.py <folder> name` makes that level alone again and leaves the rest of the file as it is; `python fine_level.py <folder> name 012` makes all levels again and keeps only the collision mesh and the place. New materials go to the end of the list.
 
 ## Materials
 

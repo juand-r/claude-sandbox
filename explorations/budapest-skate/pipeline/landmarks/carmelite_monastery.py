@@ -56,19 +56,17 @@ def materials(k):
     k.material("flowers", "#dcdcd0", rough=1.0, vary=0.3)
 
 
-def brown_windows(k, xs, rows, w=1.2, wings=True):
-    """Openings of the rows [(sill, height), ...] with open brown shutters."""
-    ops = [rect(x, z, w, h) for z, h in rows for x in xs]
+def brown_windows(k, xs, rows, w=1.2, wings=True, gate=None):
+    """Openings of the rows [(sill, height), ...] with open brown shutters; the lowest row has none at axis number `gate`."""
+    at = [(x, z, h) for z, h in rows for i, x in enumerate(xs) if i != gate or z != rows[0][0]]
+    ops = [rect(x, z, w, h) for x, z, h in at]
     if k.lod == 0:
         with k.use("brown"):
-            for z, h in rows:
-                for x in xs:
-                    if wings:
-                        slab(k, x - w * 0.76, z, w * 0.5, 0.06, h); slab(k, x + w * 0.76, z, w * 0.5, 0.06, h)
+            for x, z, h in at if wings else ():
+                slab(k, x - w * 0.76, z, w * 0.5, 0.06, h); slab(k, x + w * 0.76, z, w * 0.5, 0.06, h)
         with k.use("creamlight"):
-            for z, h in rows:
-                for x in xs:
-                    slab(k, x, z - 0.16, w + 0.3, 0.12, 0.14)
+            for x, z, h in at:
+                slab(k, x, z - 0.16, w + 0.3, 0.12, 0.14)
     return ops
 
 
@@ -201,7 +199,7 @@ def wings(k):
     rows = [(1.5, 1.8), (5.6, 2.05), (9.4, 1.75)]
     with k.along((-24.2, -20.5), (20.6, -20.5)) as L:
         xs = [L * (i + 0.5) / 13 for i in range(13)]
-        ops = [o for o in brown_windows(k, xs, rows) if not (o[0].bounds[1] < 3 and abs(o[0].centroid.x - xs[5]) < 0.1)]
+        ops = brown_windows(k, xs, rows, gate=5)
         sill = ground(xs[5] - 24.2, -21.5) + 0.1
         gate = rect(xs[5], sill, 2.3, 3.5 - sill, fill="door")
         with k.use("cream"):
@@ -222,9 +220,8 @@ def wings(k):
                     slab(k, x, -1.0, 0.12, 0.14, EAVES + 0.6)
     with k.along((20.6, -22.4), (32.0, -23.3)) as L:
         xs = [L * (i + 0.5) / 3 for i in range(3)]
-        ops = brown_windows(k, xs, rows)
         sill = ground(20.6 + xs[0], -23.5) + 0.12
-        ops[0] = rect(xs[0], sill, 1.5, 3.1 - sill, fill="door")
+        ops = brown_windows(k, xs, rows, gate=0) + [rect(xs[0], sill, 1.5, 3.1 - sill, fill="door")]
         with k.use("cream"):
             wall(k, L, EAVES + 2.0, ops, z=-2.0, depth=0.22, glass="panes", door="wood")
         if k.lod < 2:

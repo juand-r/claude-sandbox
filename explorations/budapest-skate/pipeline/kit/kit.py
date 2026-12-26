@@ -1105,6 +1105,7 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
         if ground is None:
             import packlib
             ground = float(packlib.Terrain(pads=False).height(e, n))
+            print(f"{name}: no ground= given, z = 0 is the terrain at the origin, {ground:.2f} m")
         meta["place"] = {"x": round(e, 3), "y": round(ground, 3), "z": round(-n, 3), "yaw": round((180 - front) % 360, 3), "replaces": list(replaces)}
     if deck or cut or pads:
         from kit.site import Site
