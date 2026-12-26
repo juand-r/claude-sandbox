@@ -1,10 +1,10 @@
 # Where the work stands
 
-26 December 2026, 19:30 UTC. The work was paused on 23 December and went on in the night of 26 December.
+26 December 2026, 20:45 UTC, paused at the wish of the person who ordered the game. The work was paused on 23 December and went on in the night of 26 December.
 
 ## Published
 
-The game is on a private page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). Version 4 is live.
+The game is on a page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). Version 5 is live. The owner has made the page public since version 4, so every upload is seen by everybody who has the link; the calls need `shared_live: "public"` and the title of the page.
 
 How to publish the next version:
 
@@ -32,17 +32,24 @@ Briefs: `handover/round1.js` to `round5.js`; reports: `handover/reports/`.
 | 3 | places (old list of faults), views (famous views beside photographs) | yes, in version 4 |
 | 3 | ground (pavements beside slopes, street things outside the thirteen districts), visitor (first hour) | yes, in version 4 |
 | 4 | trees (shape of the crowns), squares (paving of famous squares, stone, lamps) | yes, in version 4 |
-| 5 | light, bridges, things, houses: graphics only | merged 26 December, 19:15 UTC, comes with version 5 |
+| 5 | light, bridges, things, houses: graphics only | merged 26 December, 19:15 UTC, in version 5 |
 
 Version 2 (26 December, 10:55 UTC) is made from commit "Limit for the rival of the cogwheel race"; the houses and streets of the review come with version 3.
 Version 3 (26 December, 14:09 UTC, artifact version 1798294134-3a9b, 446 files, 221.8 MB) is made from commit 1dfca518: houses, streets, ground, trees and speed of the first round, white paper, shorter way back.
 Version 4 (26 December, 19:23 UTC, artifact version 1798312961-d7f6, 452 files, 236.2 MB) is made from commit aa1ddc65; besides the rounds in the table it has the calmer edges of the crowns in flight (docs/ENGINE.md, "Edges of the crowns").
-Version 5 is the next one: round 5 of the table, packed from step 1.
+Version 5 (26 December, 20:39 UTC, artifact version 1798317522-b796, 453 files, 236.5 MB) is made from commit 704b387f: round 5 of the table, sharper far trees, no more freezing under vaults, floors under two platform roofs.
 
 ## Not known
 
 - The speed on a real graphics card. Only a software renderer was available. Counted work is in docs/ENGINE.md.
 - How the game sounds. Nobody has listened to it; the sounds were compared with recordings by measurement (docs/SOUND.md).
+
+## Where to go on
+
+1. Finish what version 5 did not get, because the work was paused: the tasks (`node tests/missions_play.mjs --reach --all`, then `--all`), the pages (`tests/*.page.mjs`) and a look at 30 places all over the city (list: `--at` places in `handover/issues.md`; only 13 of 30 pictures were made, nobody has looked at them).
+2. Széchenyi Bath, 3182.5, -2298.1: three of the rides stood there without a floor below them. Look for the hole in the model.
+3. Then `handover/issues.md`: what is still open, with places and causes.
+4. Not before somebody asks for it: another layer of things for other times (`ERAS.md`).
 
 ## Data that are not in git
 
@@ -67,5 +74,6 @@ Tasks: the scripted player won 39 of 40. Two more were won only after he had lea
 In ix2 he jumps into the fenced car park at Ráday utca (1700, 1100) and does not find out again, because he plans no jump over more than 1.3 m; a player can jump out as he came in, or go back with the reset key. That is a limit of the scripted player.
 
 Third run on 26 December, from 20:03 UTC, on version 5. The rides at the landmarks found the page standing still at two places: on a wall that bends over into a vault he climbed on until the surface was level above him; there his numbers were lost, and the search for the next wall never ended.
-The fault was in all earlier versions too. He lets go now where the vault hangs over by more than 33 degrees (`skate_wall.js`, test "a wall that bends over him into a vault"). After that all 110 landmarks were ridden for 20 seconds 16 times each: 30 small faults, 223 on version 4.
+The fault was in all earlier versions too. He lets go now where the vault hangs over by more than 33 degrees (`skate_wall.js`, test "a wall that bends over him into a vault"). After that all 110 landmarks were ridden for 20 seconds 16 times each, with two seeds: 19 and 20 small faults; 223 on version 4 with one seed.
+The four rides of 20 minutes ended without a fault, the enemy in real streets passes, the quick tests pass except the known traffic jam at Oktogon.
 The pictures showed a second fault: under two roofs on posts (Rákospalota, 3768, -5745) there was no ground. `pack_ground.holes()` now lays a floor wherever there is neither ground nor house.
