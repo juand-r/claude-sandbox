@@ -50,6 +50,14 @@ test('people make room for a skater, and he is slowed when he touches one', { sk
   touched = g.told.filter(([n]) => n === 'knock').length; assert.ok(back > 0, 'nobody jumps'); assert.ok(g.told.every(([n, d]) => n !== 'knock' || !d.hard)); assert.ok(touched < 25, `${touched} contacts in a minute at 7 m/s on a full pavement`); console.log(`# ${touched} contacts in 420 m of full pavement`);
 });
 
+test('nobody appears before the eyes, even while the tools hold the camera far below the street', { skip }, () => {
+  for (const height of [101.7, 1.7]) {
+    const g = game(15), c = new Crowd(g, drawing, city()); g.cam.pos = [0, height, 0]; g.cam.forward = [1, 0, 0]; c.update(g, 1 / 60); const known = new Set(c.units); let fresh = 0; assert.ok(known.size > 50);
+    for (let i = 0; i < 60 * 40; i++) { if (i % 40 === 0) c.units.splice(0, 3); c.update(g, 1 / 60); for (const u of c.units) if (!known.has(u)) { known.add(u); fresh++; const d = Math.hypot(u.x, u.z); assert.ok(d > 45 || u.x < 0.5 * d, `somebody appeared ${d.toFixed(0)} m ahead at camera height ${height}`); } }
+    assert.ok(fresh > 20, 'nobody new came: nothing was tested');
+  }
+});
+
 test('some applaud a combo', { skip }, () => {
   const g = game(15), c = new Crowd(g, drawing, city()); run(g, c, 3, () => { g.player.vel = [0, 0, 0]; }); g.emit('comboEnd', { points: 9000 }); run(g, c, 0.5); assert.ok(c.units.concat([...c.stays.values()]).some((u) => u.busy === 'cheer' || u.lead.a.name === 'cheer' || u.lead.a.name === 'clap'), 'nobody claps'); run(g, c, 6); assert.ok(c.units.every((u) => u.busy !== 'cheer'));
 });

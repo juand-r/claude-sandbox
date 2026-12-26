@@ -12,6 +12,7 @@ export const MOST = { low: 90, medium: 150, high: 250, ultra: 320 };            
 const STAY = 0.34, STAY_REACH = 90;                                // which part of them may be people who stay; how far away those are looked for
 const STEP = 15, LEAD = 1.1, ARM = 0.34;                           // the lists are made anew after so many metres; how far ahead of him a walker looks for his way; room to the wall
 const SEEN = 48, FADE = 0.6;                                       // nobody appears before one's eyes nearer than this; seconds in which somebody appears
+const ASIDE = 0.45;                                                // cosine of the angle beside the middle of the picture from which on nobody is seen
 const SLOW = 80;                                                   // farther away people move in every third picture only: a step of a few centimetres is less than a pixel there
 const EYES = 9, SHY = 0.9, JUMP = 5, TOUCH = 0.52;                 // how near the player is looked at; how much room he is given; speed that makes people jump; contact
 const HOLDS = new Set(['walk_pram', 'walk_leash', 'walk_case']);
@@ -62,8 +63,8 @@ export class Crowd {
       const seen = this.visible(u.x, u.y, u.z); if (seen && u.far < 75) continue; u.gone = true; b.have -= u.count; if (!seen) u.lead.there = 0;
     }
   }
-  visible(x, y, z) {
-    const { cam, renderer } = this.g, dx = x - cam.pos[0], dy = y + 1 - cam.pos[1], dz = z - cam.pos[2], d = Math.hypot(dx, dy, dz), f = cam.forward; if (f && dx * f[0] + dy * f[1] + dz * f[2] < d * 0.45 && d > 4) return false;
+  visible(x, y, z) {                                               // the angle is measured on the plan: the tools put the camera at its height only when everything is loaded
+    const { cam, renderer } = this.g, dx = x - cam.pos[0], dz = z - cam.pos[2], d = Math.hypot(dx, dz), f = cam.forward; if (f && dx * f[0] + dz * f[2] < d * Math.hypot(f[0], f[2]) * ASIDE && d > 4) return false;
     return !renderer.view?.hidden?.(x - 0.4, y, z - 0.4, x + 0.4, y + 1.9, z + 0.4);
   }
 
