@@ -48,7 +48,7 @@ class Ropeway {
 
   update(g) {
     const m = this.chair.model, levels = m.levels.reduce((a, l, i) => a + (l ? 1 << i : 0), 0), open = g.clock.hour >= OPEN[0] && g.clock.hour < OPEN[1];
-    if (levels !== this.levels) { this.levels = levels; for (const s of this.sets) { s.levels = s.levels.filter(Boolean); s.free(); } this.sets = Array.from({ length: Math.ceil(this.n / GROUP) }, () => g.models.set(m, { origin: this.origin, capacity: GROUP, moving: true })); this.fresh = true; }
+    if (levels !== this.levels) { this.levels = levels; for (const s of this.sets) s.free(); this.sets = Array.from({ length: Math.ceil(this.n / GROUP) }, () => g.models.set(m, { origin: this.origin, capacity: GROUP, moving: true })); this.fresh = true; }
     if (open) this.travel = (this.travel + (g.dt ?? 0) * this.speed) % this.loop.at(-1)[3];
     const P = this.P;
     this.sets.forEach((s, j) => {

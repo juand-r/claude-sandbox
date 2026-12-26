@@ -42,3 +42,7 @@
 - Oktogon at night ("1777.5,+1.7,-801.2", look "-30,2", hour 22): the asphalt of the crossing is nearly black although lamps burn all round.
 - 468 timetable stops lie in packed regions but outside the area for which street things were made (Újpest-központ, region 3,6, has 44): wide bare roads without lamps or stops.
 - Buses of line 112 after 22 h have no way in the timetable between Keleti and Bosnyák tér; these eight runs are hidden.
+- Holes in the collision meshes of landmarks: parts thinner than about 0.6 m are left out of level 1, from which the collision mesh is made, so one skates through pillars, posts and railings. Measured near the ground against level 0 (square metres of wall that one can pass): corvinus 525, castle_garden_bazaar 327, petofi_bridge 250, papp_laszlo_arena 236 (and 125 of invisible wall), elisabeth_bridge 235, klotild_palaces 234, mol_campus 201, siklo_tunnel 120, groupama_arena 117. Repaired: faluhaz, aquincum, arpad_bridge, margaret_bridge. The keys after tv_tower in the alphabet were not measured.
+- Puskás Aréna and Papp László Sportaréna: the plazas have no lamps and are black at night.
+- Bank of the Danube at both ends of the Bálna, before the National Theatre and Müpa: smooth grey slope, in reality a vertical stone wall.
+- w236483268 (shop beside the south end of the Bálna) is drawn as a red corrugated shed; not in the photographs.

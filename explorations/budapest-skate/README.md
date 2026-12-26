@@ -34,7 +34,7 @@ the sources and their licences in `docs/sources/`. Run everything in `pipeline/`
 | 7 | the scripts in `landmarks/`, `modules/`, `props/`, `trees/build.py` | models of landmarks, of pieces of house fronts, of street furniture, of trees |
 | 8 | `python facade_table.py` | what every house front looks like |
 | 9 | `python pack_pieces.py`, `python people/make.py`, `python pack_ui.py` | pieces of the house fronts, people, files of the interface; again only when they change |
-| 10 | `bash pack_all.sh` | everything else that the game loads, in the right order: 27 steps, named in the script with what needs what |
+| 10 | `bash pack_all.sh` | everything else that the game loads, in the right order: 28 steps, named in the script with what needs what |
 
 The packed regions and landmarks go to `web2/` in the build folder, everything else to `web/data/`.
 `node tools/release.mjs <folder>` then copies the game with all its data into one folder that any static web server can serve (about 215 MB in 434 files).

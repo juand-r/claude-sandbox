@@ -283,7 +283,7 @@ def stations():
 def girders(k):
     X = stations()
     if k.lod == 1:
-        X = X[(np.arange(len(X)) % 2 == 0) | (np.abs(X[:, None] - np.array(RIVER_PIERS)).min(1) < 20)]
+        X = X[(np.arange(len(X)) % 2 == 0) | np.isin(X, [*BANK_PIERS, -END, END]) | (np.abs(X[:, None] - np.array(RIVER_PIERS)).min(1) < 20)]
     if k.lod == 2:
         keep = np.unique(np.concatenate([BANK_PIERS, [-END, END], *[p + np.array([-19.5, -8, -1, 1, 8, 19.5]) for p in RIVER_PIERS]]))
         X = keep[np.abs(keep) <= END]

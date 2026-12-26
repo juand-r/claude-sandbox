@@ -350,4 +350,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("ice_rink", lit_windows(build, (0, 1, 2)), e=E, n=N, front=FRONT, ground=GROUND, replaces=["w25228492"], info={"name": "Városligeti Műjégpálya", "year": 1895}, cut=[floor_outline()])
+    S.export("ice_rink", lit_windows(build, (0, 1, 2)), e=E, n=N, front=FRONT, ground=GROUND, replaces=["w25228492", "ms49f4737b-2b10-4547-b4c7-01e6ad0150c5"], info={"name": "Városligeti Műjégpálya", "year": 1895}, cut=[floor_outline()])

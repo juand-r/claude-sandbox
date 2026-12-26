@@ -284,7 +284,7 @@ class InstanceSet {
     gl.bindVertexArray(l.vao); gpu.elements(l.count, l.type, 0, this.count);
   }
 
-  free() { const { gpu } = this.lib.g; for (const l of this.levels) gpu.gl.deleteVertexArray(l.vao); gpu.freeBuffer(this.buffer); this.lib.sets.delete(this); }
+  free() { const { gpu } = this.lib.g; for (const l of this.levels) if (l) gpu.gl.deleteVertexArray(l.vao); gpu.freeBuffer(this.buffer); this.lib.sets.delete(this); }
 }
 
 // Model triangles in world coordinates, for the collision world.

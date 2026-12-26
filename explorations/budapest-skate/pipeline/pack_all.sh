@@ -2,6 +2,7 @@
 # Packs the whole city for the game (stage 2), in the order in which the steps need each other.  Stops at the first fault.
 #
 #     bash pack_all.sh [first step] [processes]        about two hours with 3 processes on 4 cores; default: from step 1 with 3
+#     ONLY="0,0 1,0" bash pack_all.sh                  the steps that work region by region do only these; the others always do the whole city
 #
 # After small changes single steps are enough.  What needs what:
 #   heights of the ground, bridges      all steps
@@ -9,7 +10,7 @@
 #   furniture, lamps, trees             pack_props.py, pack_lamps.py (always both: a lamp and its light move together), pack_walks.py, pack.py near
 #   timetable                           pack_transit.py times, then pack_wires.py, pack_props.py, pack_lamps.py, pack.py near
 #   signs                               pack_names.py words, pack_names.py, pack.py near (words.bin and the near files must come from the same run)
-#   a landmark                          pack_landmarks.py; when its outline, cut=, pads=, replaces= or deck= changed: all steps for the regions round it (BUDAPEST_REGIONS="0,0 1,0")
+#   a landmark                          pack_landmarks.py; when its outline, cut=, pads=, replaces= or deck= changed: all steps, with ONLY= the regions round it
 #   a vehicle                           pack_transit.py library
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -31,35 +32,36 @@ shared() {                                                          # a step who
   n=$((n + 1)); [ "$n" -lt "$FROM" ] && return 0
   echo "$(date -u +%H:%M:%S) step $n: $1, $MANY processes"
   local k running=()
-  for ((k = 0; k < MANY; k++)); do "$PYTHON" "$1" "$k/$MANY" > "$LOGS/$n.$k.log" 2>&1 & running+=($!); done
+  for ((k = 0; k < MANY; k++)); do ${ONLY:+env "BUDAPEST_REGIONS=$ONLY"} "$PYTHON" "$1" "$k/$MANY" > "$LOGS/$n.$k.log" 2>&1 & running+=($!); done
   for ((k = 0; k < MANY; k++)); do wait "${running[$k]}" || fault "$1 $k/$MANY" "$LOGS/$n.$k.log"; done
 }
 
-one decks.py                    # 1  heights of the bridges
-one pillars.py
-shared pack_ground.py
-shared pack_marks.py            # 4
-shared pack_buildings.py
-shared pack_sky.py              # 6  how much sky every place sees
-shared pack_attic.py
-one pack_transit.py times       # 8
-one pack_library.py
-shared pack_wires.py            # 10
-shared pack_props.py
-shared pack_lines.py            # 12
-one pack_names.py words
-shared pack_names.py            # 14
-one pack_trees.py
-shared pack_walks.py            # 16
-one pack.py all
-one pack_far.py                 # 18
-one pack_lamps.py
-shared pack_albedo.py           # 20
-one pack_albedo.py base
-one pack_landmarks.py           # 22
-one pack_transit.py library
-one pack_traffic.py             # 24
-one pack_streets.py
-one pack_map.py                 # 26
-one pack_game.py
+one decks.py                    #  1  heights of the bridges
+one pillars.py                  #  2
+one buildings_walls.py          #  3
+shared pack_ground.py           #  4
+shared pack_marks.py            #  5
+shared pack_buildings.py        #  6
+shared pack_sky.py              #  7  how much sky every place sees
+shared pack_attic.py            #  8
+one pack_transit.py times       #  9
+one pack_library.py             # 10
+shared pack_wires.py            # 11
+shared pack_props.py            # 12
+shared pack_lines.py            # 13
+one pack_names.py words         # 14
+shared pack_names.py            # 15
+one pack_trees.py               # 16
+shared pack_walks.py            # 17
+one pack.py all                 # 18
+one pack_far.py                 # 19
+one pack_lamps.py               # 20
+shared pack_albedo.py           # 21
+one pack_albedo.py base         # 22
+one pack_landmarks.py           # 23
+one pack_transit.py library     # 24
+one pack_traffic.py             # 25
+one pack_streets.py             # 26
+one pack_map.py                 # 27
+one pack_game.py                # 28
 echo "$(date -u +%H:%M:%S) all done"

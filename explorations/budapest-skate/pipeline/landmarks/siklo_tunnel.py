@@ -768,7 +768,7 @@ PADS = [*graded(site, GROUND, [(left_wall(-34) - 3.0, -34.0), (left_wall(-34), -
         ([(24.0, 309.0), (49.0, 309.0), (49.0, 322.0), (24.0, 322.0)], WEST)]
 PADS += [([(x0, y - 1.7), (x1, y - 1.7), (x1, y + 1.7), (x0, y + 1.7)], tz(y) + DECK - 0.03) for y in (-8.85, 9.95) for x0, x1 in ((-10.0, -6.6), (3.6, 7.2))]
 BOX = (-50, -110, 80, 70)
-REPLACES = ["w293068538", "w33300733", "w347623537", "w756491478"]  # the last one: restaurant over the west gate; as a house of the city it closed the tunnel
+REPLACES = ["w293068538", "w33300733", "w347623537", "w756491478", "w904417742"]  # restaurant over the west gate, which closed the tunnel as a house of the city; shed that stood in the wall of the lower station
 
 
 if __name__ == "__main__":

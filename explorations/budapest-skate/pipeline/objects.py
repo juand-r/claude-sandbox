@@ -24,6 +24,7 @@ import shapely
 
 import common as C
 import objects_area
+import objects_by_hand
 import objects_canopy
 import objects_crowns
 import objects_fronts
@@ -180,6 +181,7 @@ def join():
     inputs["ground and houses"] = d.pop("road_source")
     evidence = d.pop("evidence")
     d["tree"] = out_of_houses(d["tree"])
+    objects_by_hand.change(d)
     for k, v in d.items():
         if isinstance(v, np.ndarray):
             d[k] = bearing(v)
