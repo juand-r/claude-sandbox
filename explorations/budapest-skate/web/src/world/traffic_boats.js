@@ -9,6 +9,7 @@ import { Chunk, SURF } from './collide.js';
 import { hash } from '../core/math.js';
 
 const SIGHT = 2600, NEAR = 1700, SOLID = 90, HEARD = 260;          // metres: boats that are drawn, waves that are drawn, solid ships, sounds
+const AFAR = 400, REST = 8;                                        // metres from which a boat is moved in one of so many frames only
 const LIGHTS = 10, LAMP = { reach: 13, lumen: 5 };                 // lamps over the water; the lumen in the models are candela of a lantern, this times as many are used
 // way, model, how many by day and at night, m/s, metres to the left of the way, so that the fast ones can pass the slow ones
 const FLEET = [
@@ -77,17 +78,18 @@ export class Boats {
   }
 
   update(g, dt) {
-    if (!this.ready) return; const c = g.cam.pos, t = g.time, night = g.night > 0.5 && (g.clock.hour > 23.3 || g.clock.hour < 8) ? 'late' : g.night > 0.3 ? 'night' : 'day', P = this.P ??= [0, 0, 0, 0, 0], Q = this.Q ??= [0, 0, 0, 0, 0];
+    if (!this.ready) return; const c = g.cam.pos, t = g.time, night = g.night > 0.5 && (g.clock.hour > 23.3 || g.clock.hour < 8) ? 'late' : g.night > 0.3 ? 'night' : 'day', P = this.P ??= [0, 0, 0, 0, 0], Q = this.Q ??= [0, 0, 0, 0, 0]; this.frame = (this.frame ?? 0) + 1;
     for (const b of this.list) {
       const s = b.s = (b.from + b.speed * t) % b.w.len, on = b.k < (night === 'late' ? (b.model === 'boat_barge' ? 1 : 0) : b[night]) && (b.w.ring || s > b.L + 2), names = BODIES[b.model] ?? [b.model + '_a']; this.at(b.w, s, P, b.hints[0], b.side); b.dist = Math.hypot(P[0] - c[0], P[1] - c[1], P[2] - c[2]); b.shown = on && b.dist < SIGHT;
       if (!b.shown) { this.hide(b); continue; }
       if (!b.bodies) { const m = names.map((n) => this.load(n)); if (m.some((x) => !x)) continue; b.bodies = m.map((x) => g.models.set(x, { origin: [0, 0, 0], capacity: 1, moving: true })); b.fresh = true; }
+      const far = b.dist > AFAR; if (far && !b.fresh && (this.frame + b.k * 3) % REST) continue;                                  // from afar nobody sees that it moves in small steps
       let front = s; b.head = [P[0], P[1], P[2]];
       b.bodies.forEach((set, i) => {
         const L = -set.model.min[2]; this.at(b.w, front, P, b.hints[0], b.side); this.at(b.w, front - L, Q, b.hints[1], b.side); front -= L + GAP; const dx = P[0] - Q[0], dz = P[2] - Q[2], yaw = Math.atan2(dx, dz), sway = 0.0022 * Math.min(12 / b.W, 2.5), roll = Math.sin(t * 0.9 + b.phase) * sway * 2.2, pitch = -(b.speed ** 2) * (b.L < 12 ? 0.0006 : 0) + Math.sin(t * 0.7 + b.phase * 2) * sway * 0.5;
         const a = Math.cos(yaw / 2), e = Math.sin(yaw / 2), q = [a * pitch / 2 + e * roll / 2, e, a * roll / 2 - e * pitch / 2, a]; b.yaw = yaw; b.dir = [Math.sin(yaw), Math.cos(yaw)];
         const o = set.origin; if (b.fresh || Math.hypot(P[0] - o[0], P[2] - o[2]) > 600) { set.origin = [Math.round(P[0] / 64) * 64, 0, Math.round(P[2] / 64) * 64]; b.fresh = true; }
-        set.count = 1; set.put(0, [P[0], P[1] + (b.L < 12 ? 0.12 : 0) + Math.sin(t * 0.8 + b.phase) * 0.03, P[2]], q, 1, null, 0); if (b.fresh) set.still(0); set.commit();
+        set.count = 1; set.put(0, [P[0], P[1] + (b.L < 12 ? 0.12 : 0) + Math.sin(t * 0.8 + b.phase) * 0.03, P[2]], q, 1, null, 0); if (b.fresh || far) set.still(0); set.commit();
       });
       b.fresh = false; this.voice(g, b); this.solid(g, b);
     }
