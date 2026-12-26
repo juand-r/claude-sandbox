@@ -136,3 +136,11 @@ ones, not those of a certain ship.
 - Heights: the terrain of the game (see `terrain.md`).
 - The panels are our own models. Their sizes and patterns are from general knowledge of Budapest streets, compared by eye with photographs already collected for the landmarks (`landmarks.md`): the steps at Váralja utca, the Habsburg steps, the quay at Jane Haining rakpart. No photograph is part of the game. A search for more photographs on Wikimedia Commons was refused (too many requests), so nothing was downloaded for this part.
 - Guessed: which garden has which fence, the colours, the height of fences without the tag `height`, side walls of steps, gates of drives, barriers on tram platforms. The rules are in `docs/LINES.md`.
+
+## People, dogs, birds, walking lines (pipeline/people, pipeline/pack_walks.py)
+
+- The figures, clothes, animals and movements are our own formulas. No scan, no photograph, no recorded movement and no model of others is in them. Proportions and the way people walk are from general knowledge.
+- Walking lines: from the packed ground of the map step (OpenStreetMap contributors, ODbL, see `ground.md`), without the things of `objects.md` that stand on it.
+- Mean temperatures of the seasons: about -0.5 degrees in January and 22 in July in Budapest (climate means 1991-2020 as remembered, not looked up again for this part).
+- Guessed: how many people are where and at which hour, what share of them wears what, how many have a dog, a pram or a suitcase. No counts were at hand.
+- A search for photographs of crowds on Wikimedia Commons was refused twice (too many requests), so the pictures of the game could not be compared with photographs of people for this part.

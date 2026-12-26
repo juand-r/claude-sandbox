@@ -13,6 +13,7 @@ const STAY = 0.34, STAY_REACH = 90;                                // which part
 const STEP = 15, LEAD = 1.1, ARM = 0.34;                           // the lists are made anew after so many metres; how far ahead of him a walker looks for his way; room to the wall
 const SEEN = 22, FADE = 1.1;                                       // nobody appears before one's eyes nearer than this; seconds in which somebody appears
 const EYES = 9, SHY = 0.9, JUMP = 5, TOUCH = 0.52;                 // how near the player is looked at; how much room he is given; speed that makes people jump; contact
+const HOLDS = new Set(['walk_pram', 'walk_leash', 'walk_case']);
 const GRID = 1024, CELL = 2.4;
 const LOVED = 14;                                                  // from how far away a trick is applauded
 
@@ -36,11 +37,11 @@ export class Crowd {
 
   update(g, dt) {
     if (!this.walks.ready) return;
-    const p = g.cam.pos, w = this.weather(), far = Math.hypot(p[0] - this.at[0], p[2] - this.at[1]), leap = far > 90 || g.clock.day !== this.day || Math.abs(g.clock.hour - this.hour) > 0.6 || Math.abs(w.wet - this.wet) > 0.4;
+    const p = g.cam.pos, w = this.weather(), far = Math.hypot(p[0] - this.at[0], p[2] - this.at[1]), leap = far > 90 || g.clock.day !== this.day || Math.abs(g.clock.hour - this.hour) > 0.6 || Math.abs(w.wet - this.wet) > 0.4 || this.version !== this.walks.version && (g.tool || this.units.length < 0.25 * this.most);          // with the first lines of a place everybody is there at once
     if (leap) { this.clear(); this.wet = w.wet; } if (far > STEP || this.version !== this.walks.version || leap || Math.abs(g.clock.hour - this.hour) > 0.2) this.refresh(p[0], p[2], w);
     if ((w.wet > 0.12) !== this.rain) { this.rain = w.wet > 0.12; for (const u of this.units) this.shelter(u); }
     this.census(p); let guard = 0; do { this.people(p, w, leap); } while (leap && this.missing && guard++ < 900);
-    this.neighbours(); this.player = g.player ?? null; this.turn++;
+    this.neighbours(); this.player = g.player ?? null; this.turn++; this.ground(p);
     for (const u of this.units) this.walk(u, dt); for (const s of this.stays.values()) this.stay(s, dt);
     this.collect();
   }
@@ -115,8 +116,11 @@ export class Crowd {
   gait(u, a, dt) {
     const way = a === u.lead ? u.way : a.way ?? 0, v = way / Math.max(dt, 1e-4), slow = v < 0.16;
     if (u.busy && a.clips.cheer) { if (u.busy === 'back' || u.busy === 'stagger') { if (a === u.lead || u.busy === 'back') { if (a.a.name !== u.busy) a.play(u.busy, 1 / 0.9, 0, 0.08); } } else a.play(a.seed < 0.45 ? 'cheer' : 'clap', a.seed < 0.45 ? 1.5 : 2.6); }
-    else if (slow) a.play(!a.clips.stand_phone ? 'stand' : a.under ? 'stand_umbrella' : u.kind === 'pram' || u.kind === 'dog' || u.kind === 'case' ? a.gait : u.phone && a === u.lead ? 'stand_phone' : 'stand', !a.clips.stand_phone ? 0.4 : a.gait && u.kind !== 'walk' && u.kind !== 'pair' && u.kind !== 'family' && a === u.lead && !a.under ? 0 : 0.11, undefined, 0.4);
-    else a.play(a.gait ?? 'walk', undefined, a.a.name?.startsWith('walk') ? a.a.t : Math.random() < 0.5 ? 0.2 : 0.7);
+    else if (slow) {
+      if (HOLDS.has(a.gait)) { const e = 0.3 - a.a.t; a.play(a.gait, 3 * (e - Math.round(e * 2) / 2), 0.3); }                            // hands stay on the pram: he stops where one leg passes the other
+      else a.play(!a.clips.stand_phone ? 'stand' : a.under ? 'stand_umbrella' : u.phone && a === u.lead ? 'stand_phone' : 'stand', a.clips.stand_phone ? 0.11 : 0.4, undefined, 0.4);
+    }
+    else a.play(a.gait, undefined, a.a.name?.startsWith('walk') ? a.a.t : Math.random() < 0.5 ? 0.2 : 0.7);
     a.animate(dt, way); this.eyes(a, u, dt);
   }
   beside(u, m, dt) {
@@ -128,6 +132,12 @@ export class Crowd {
   mayCross(path) {
     const t = this.g.traffic; if (!t?.cars) return true; if (path.over === 2) { const s = t.signal?.(path.x, path.z); if (s) return s.state === 'red' && !(s.left < 4); }
     const x = path.x + path.dx * 3, z = path.z + path.dz * 3; for (const c of t.cars) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d < 5 || c.v > 1 && d < 5 + c.v * 2.4 && dx * c.ux + dz * c.uz > 0.6 * d) return false; } return true;
+  }
+
+  // The net knows the height to a few centimetres; near the camera the feet are set on the real ground, one person after the other.
+  ground(p) {
+    const w = this.g.solid?.world, u = this.units[this.turn % Math.max(1, this.units.length)]; if (!w?.list?.length || !u || Math.hypot(u.x - p[0], u.z - p[2]) > 30) return;
+    if (w.down(u.x, u.z, u.y + 0.5, this.hit ??= {}) && Math.abs(this.hit.y - u.y) < 0.4) u.fix += (this.hit.y - u.y) * 0.8;
   }
 
   // ---- others in the way
