@@ -51,10 +51,10 @@ export class Watch {
     // nothing at all below him: inside a house
     const off = k.state === 'wall' ? 0.32 : 0;                      // on a wall his body is beside it; the wall itself may be the outside of a hollow landmark
     if (k.state !== 'back' && !NEAR.some(([x, z]) => g.solid.world.down(k.p[0] + k.wl.n[0] * off + x, k.p[2] + k.wl.n[2] * off + z, k.p[1] + 0.6, hit))) { this.inside += dt; if (this.inside > 0.35) { this.note('inside a house'); this.inside = -5; } } else this.inside = 0;
-    // stuck
+    // stuck, or a jump in the picture; room.t is 0 in the frame in which the game itself sets him down beside a thing in which he arrived (game/skate_room.js)
     if (this.last) {
       const d = Math.hypot(p.pos[0] - this.last[0], p.pos[1] - this.last[1], p.pos[2] - this.last[2]); this.way += d;
-      if (k.state !== 'back' && !this.wasBack) { const odd = Math.hypot(...[0, 1, 2].map((c) => p.pos[c] - this.last[c] - (p.vel[c] + this.vel[c]) / 2 * dt)); this.jerk = Math.max(this.jerk, odd); if (odd > 0.3) this.note('jump in the picture', { odd: +odd.toFixed(2), was: this.was }); }
+      if (k.state !== 'back' && !this.wasBack && k.room.t !== 0) { const odd = Math.hypot(...[0, 1, 2].map((c) => p.pos[c] - this.last[c] - (p.vel[c] + this.vel[c]) / 2 * dt)); this.jerk = Math.max(this.jerk, odd); if (odd > 0.3) this.note('jump in the picture', { odd: +odd.toFixed(2), was: this.was }); }
     }
     if (g.input.move[0] || g.input.move[1]) { if (p.speed < 0.25 && k.state !== 'bail') { this.still += dt; this.longest = Math.max(this.longest, this.still); if (this.still > 5.6) { this.note('stuck'); this.still = -9; } } else this.still = 0; } else this.still = 0;
     if (k.state === 'back' && !this.wasBack) this.homes[k.why] = (this.homes[k.why] ?? 0) + 1;

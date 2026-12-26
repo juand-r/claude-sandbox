@@ -17,6 +17,7 @@ Arrays:  gv  [n, 6] i16  x, z, y, normal (east, -north as signed bytes), class |
 
     python pack_ground.py [k/n]       every n-th region, to run several processes
 """
+import functools
 import json
 import pickle
 import struct
@@ -33,6 +34,7 @@ import common
 import decks as D
 import ground_look
 import ground_slopes
+import ground_sources
 import in_landmarks
 import kerbs
 import packlib as P
@@ -44,6 +46,7 @@ EASE = {"yard": 1.5, "grass": 2.5, "garden": 2.5, "cemetery": 2.5, "dirt": 2.5, 
 UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
 FOOT = 1.2                                                         # metres by which the walls of quays reach under the water
+HOLE, HOLE_WIDTH = 1.0, 0.6                                        # m2, m: a smaller place without ground is a crack between two outlines
 HOUSE = 8.0                                                        # EASE under houses, where nobody sees the ground
 NOTHING, WATER = -1, -2                                            # marks of areas without a surface in the ground mesh
 VERTICAL, UNDERSIDE, BRIDGE = 1, 2, 4
@@ -60,6 +63,21 @@ def load_part(rx, rn):
         return pickle.load(f)
 
 
+@functools.lru_cache(None)
+def houses():
+    """Outlines of the houses that stand on the ground, as they are now, and a tree of them"""
+    g = np.array([g for _, g, _ in ground_sources.houses_of()], object)
+    return g, shapely.STRtree(g)
+
+
+def holes(box, ground):
+    """[polygon]: places in a box without ground and without a house.  The ground step cut out the houses of its day; one that has become a roof on posts since then leaves a hole, and so do light shafts."""
+    g, tree = houses()
+    full = shapely.union_all(np.concatenate([ground, g[tree.query(box, predicate="intersects")]]), grid_size=0.01)
+    parts = shapely.get_parts(shapely.difference(box, full, grid_size=0.01))
+    return [x for x in parts if x.geom_type == "Polygon" and x.area > HOLE and not x.buffer(-HOLE_WIDTH / 2).is_empty]
+
+
 def region_ground(rx, rn):
     """-> polygons, class codes, numbers of the looks, words of the map for the surface, heights over the carriageway, everything else of the region"""
     r = load_part(rx, rn)
@@ -68,7 +86,8 @@ def region_ground(rx, rn):
         for c, items in r.get("poly" + tail, {}).items():
             for g, (s, l) in zip(items, r["attr" + tail][c]):
                 polys.append(g), code.append(P.GROUND_CODE[c]), look.append(ground_look.NUMBER[ground_look.look(c, s)]), word.append(s), lift.append(l)
-    for g in in_landmarks.bare(shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION), np.array(polys, object)):      # yards inside landmarks
+    box = shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
+    for g in in_landmarks.bare(box, np.array(polys, object)) + holes(box, np.array(polys, object)):      # yards inside landmarks, floors under roofs, light shafts
         polys.append(g), code.append(P.GROUND_CODE["court"]), look.append(ground_look.NUMBER[ground_look.look("court", "unknown")]), word.append("unknown"), lift.append(kerbs.PAVEMENT)
     return np.array(polys, object), np.array(code), np.array(look), np.array(word, object), np.array(lift, float), r
 
