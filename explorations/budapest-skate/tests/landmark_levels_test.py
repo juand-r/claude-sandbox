@@ -75,6 +75,14 @@ def test_colours_of_the_coarse_level():
     assert [p["name"] for p in palette[:2]] == ["wall", "dark"] and palette[0]["color"] == k.palette[0]["color"]
 
 
+def test_restored_landmarks_exist():
+    """A wrong name in the list of cleaned stone would be ignored without a word."""
+    import pack_landmarks
+    for name, share in pack_landmarks.RESTORED.items():
+        assert (Path(pack_landmarks.__file__).parent / "landmarks" / f"{name}.py").exists(), name
+        assert 0 < share <= 1, name
+
+
 if __name__ == "__main__":
     for name, test in list(globals().items()):
         if name.startswith("test_"):

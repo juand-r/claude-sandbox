@@ -143,7 +143,7 @@ def girders(k):
 
 def light_lines(k):
     """Rows of cold white lamps along both faces of the top girders; from afar they are a line of light (photos 12, 13)."""
-    thick, high = 0.06, (0.20, 0.34, 0.50)[k.lod]                   # thinner than a pixel it would break into dots at the end of the reach of its level (models.js: 220, 900 m)
+    thick, high = 0.06, (0.14, 0.34, 0.50)[k.lod]                   # thinner than a pixel it would break into dots at the end of the reach of its level (models.js: 220, 900 m)
     x = halved(np.unique(np.concatenate(nodes()))) if k.lod == 2 else np.unique(np.concatenate(nodes()))
     with k.nocollide():
         for s in (-1, 1):
@@ -503,12 +503,12 @@ def build(k):
         with k.at(x0, 0, z0, yaw=90):
             portal(k)
         for s in (-1, 1):                                            # light on masts, gate and piers, little on the girders: there the lines of light are what is seen (photos 12, 13)
-            k.flood(x0 + 2.5, s * 5.0, z0 + 0.7, 45); k.flood(x0 - 2.5, s * 5.0, z0 + 0.7, 45)
-            k.flood(x0, s * 9.4, z0 + 17.5, 45); k.flood(x0, s * 14.0, 5.0, 55, aim=(0, -s))
+            k.flood(x0 + 2.5, s * 5.0, z0 + 0.7, 70); k.flood(x0 - 2.5, s * 5.0, z0 + 0.7, 70)
+            k.flood(x0, s * 9.4, z0 + 17.5, 70); k.flood(x0, s * 14.0, 5.0, 55, aim=(0, -s))
             for x in (*(x0 - out * np.array([15.0, 32.0, 50.0, 70.0])), *(x0 + out * np.array([15.0, 32.0, 50.0]))):
                 z = float(road.z(x))
                 k.flood(x, s * 13.0, z + 1.5, 34); k.flood(x, s * 4.6, z + 0.6, 10)
-        k.flood(x0, 0, z0 + 8, 40)
+        k.flood(x0, 0, z0 + 8, 65)
     # lamps on the girders
     for x, kind in ((MID, 4), (MID - 39.5, 1), (MID + 39.5, 1), (PIERS[0] - 47.6, 1), (PIERS[1] + 47.6, 1), (ENDS[0] + 1.2, 4), (ENDS[1] - 1.2, 4)):
         for s in (-1, 1):
