@@ -1,8 +1,13 @@
 # Things in the streets and parks: BUILD/objects.pkl
 
-This step places everything that stands in the streets and parks of the core: trees, lamps, traffic lights, signs, stops,
+This step places everything that stands in the streets and parks of the packed regions (`common.packed()`): trees, lamps, traffic lights, signs, stops,
 overhead wire masts, benches and other furniture, statues, parked cars, shop fronts, doors, cafe tables, house numbers,
 street name plates and the names for the map.
+
+Until 26 December 2026 it stopped at the border of the thirteen districts. The regions are packed whole, so 62 km2 of streets on their far side had no
+lamp, sign, stop or tree, although one can skate there. Counts and shares below that name the core were measured before that and hold for the districts.
+Street name plates carry the number of the district. `districts.pkl` does not have those that only touch the packed regions in the south and east, so
+no plate is hung there.
 
 ## Run it
 

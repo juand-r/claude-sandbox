@@ -136,10 +136,11 @@ KNOWN = {
 }
 
 # Name of a district beside its number, as on the plates.  Districts whose plates carry the name of the quarter instead, and quarters that the plates write in another way than the map
-DISTRICT = {1: "Várkerület", 3: "Óbuda-Békásmegyer", 5: "Belváros-Lipótváros", 6: "Terézváros", 7: "Erzsébetváros", 8: "Józsefváros", 9: "Ferencváros", 10: "Kőbánya", 11: "Újbuda", 12: "Hegyvidék", 14: "Zugló"}
+DISTRICT = {1: "Várkerület", 3: "Óbuda-Békásmegyer", 4: "Újpest", 5: "Belváros-Lipótváros", 6: "Terézváros", 7: "Erzsébetváros", 8: "Józsefváros", 9: "Ferencváros", 10: "Kőbánya", 11: "Újbuda", 12: "Hegyvidék", 14: "Zugló",
+            19: "Kispest", 20: "Pesterzsébet"}
 WITH_QUARTER = (1, 2, 5, 11, 12, 13, 14)
 QUARTER = {f"{x}negyed": f"{x} negyed" for x in ("Csarnok", "Corvin", "Orczy", "Magdolna", "Losonci", "Népszínház", "Ganz", "Százados")}
-ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV"]
+ROMAN = ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI", "XXII", "XXIII"]
 # Generations of plates and their shares: old ivory enamel with a dark frame (inner districts), the white ones of today without a frame, dark blue ones
 OLD_CENTRE = (("enamel_ivory", 6), ("enamel_white", 4))
 PLATES = {1: (("castle", 9), ("enamel_white", 1)), 5: OLD_CENTRE, 6: OLD_CENTRE, 7: OLD_CENTRE, 8: (("enamel_white", 7), ("enamel_ivory", 3)), 9: (("enamel_white", 6), ("enamel_ivory", 4)),

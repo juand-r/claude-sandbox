@@ -2,19 +2,26 @@
 
 "approach": the last metres of every way before a place where a bridge meets the ground, starting at that place.
 "under": every way that passes under a bridge, on both sides of the crossing.
-"street": every other stretch of a way on which the grid is not level with the way or makes waves in it.
+"street": every other stretch of a way on which the grid is not level with the way or makes waves in it, or where the ground does not
+follow the street on its pavement: there the strip is as wide as the pavement too (terrain_beside.py).
 The heights are those of terrain_roads.py, which have no waves. strips.py blends the strips into the grid.
 
-Usage: python terrain_strips.py
+A level pavement moves the edge of a slope, and that can bend another way beside it.  So the strips are made twice, without and with pavements, and
+where a way or a pavement has a new wave the pavements around it stay as they were.
+
+Usage: python terrain_strips.py          about 10 minutes
 Result: terrain_strips.pkl: list of {"line": [k, 2] east and north, "z": [k], "half": half width, "id": way, "what": see above,
-"fade": metres over which its ends fade out, see strips.py}
+"fade": metres over which its ends fade out, "wide": [k, 2] metres of pavement on the left and on the right, only where there are any; see strips.py}
 """
 import os
 import pickle
 
 import numpy as np
+import scipy.ndimage
 import shapely
+from scipy.spatial import cKDTree
 
+import terrain_beside
 from ground_decks import DECKS
 from strips import Strips
 from terrain import OUT as FOLDER, OUT_CACHE, height
@@ -33,8 +40,21 @@ SIDE = 0.7
 GROW, GAP = 10.0, 24.0  # a stretch goes on this far, and shorter gaps are closed
 FADE = 10.0  # over which a strip that ends in the middle of a way gives way to the grid
 SLOPE = 3.0  # width of the blend beside a strip, as in packlib.Terrain
-ROUNDS = 4  # a strip also moves the ways beside it, so they are looked at again
+ROUNDS, PAVED_ROUNDS, MORE_ROUNDS = 4, 5, 2  # a strip also moves the ways beside it, so they are looked at again: without pavements, with them, after some were given up
+TRIES = 4  # to find the pavements that make waves in other ways
+WALK = 1.5  # m beside the carriageway, where one walks
+WORSE = np.array([0.12] * 3 + [0.30] * 2)  # a wave so high is a new one if it is also higher by so much than without pavements: on the way (middle and sides) ...
+WORSE_BY = np.array([0.05] * 3 + [0.15] * 2)  # ... and on the pavements beside it, where the end of a level piece cannot be hidden
+CLEAR = 12.0  # around it the pavements stay as they were
 STRAIGHT = 0.5  # cosine of the sharpest turn that a strip follows from one way to the next
+
+
+NOWHERE = np.zeros((0, 2))
+
+
+def near(p, places):
+    """[n] True for points that lie within CLEAR of one of the places"""
+    return np.isfinite(cKDTree(places).query(p[:, :2], distance_upper_bound=CLEAR)[0]) if len(places) else np.zeros(len(p), bool)
 
 
 def key(p):
@@ -44,9 +64,13 @@ def key(p):
 class Ways:
     """The ways of the street network, which can be followed from one to the next."""
 
-    def __init__(self):
+    def __init__(self, pavements, avoid=NOWHERE):
+        """pavements: are they made level with their streets?  avoid: [n, 2] places around which they are not"""
         with open(OUT_CACHE / "roads_z.pkl", "rb") as f:
             self.ways = {i: r for i, r in pickle.load(f).items() if r["tags"].get("railway") != "abandoned"}  # no way today
+        self.pavements, self.avoid = pavements, avoid
+        if pavements:
+            self.edges = terrain_beside.tie(self.ways, lambda p: near(p, avoid))
         self.at = {}
         for i, r in self.ways.items():
             r["rail"] = "railway" in r["tags"]
@@ -92,10 +116,13 @@ class Ways:
         return np.array(out)
 
 
-def strip(net, i, p, what, fade=(0.0, 0.0)):
+def strip(net, i, p, what, fade=(0.0, 0.0), wide=None):
     keep = np.concatenate([[True], np.hypot(*np.diff(p[:, :2], axis=0).T) > 0.05])
     p = p[keep]
-    return {"line": p[:, :2], "z": p[:, 2], "half": net.ways[i]["half"], "id": i, "what": what, "fade": fade} if len(p) > 1 else None
+    out = {"line": p[:, :2], "z": p[:, 2], "half": net.ways[i]["half"], "id": i, "what": what, "fade": fade}
+    if wide is not None and wide.any():
+        out["wide"] = wide[keep]
+    return out if len(p) > 1 else None
 
 
 def approaches(net, ends):
@@ -150,8 +177,13 @@ class Samples:
             way.append(np.full(len(q), j)), at.append(q), mid.append(p), u.append(d / np.maximum(np.hypot(*d.T), 1e-6)[:, None])
         self.way, self.at, self.mid, u = (np.concatenate(v) for v in (way, at, mid, u))
         self.first = np.searchsorted(self.way, np.arange(len(self.ids)))
-        half = np.array([net.ways[i]["half"] for i in self.ids])[self.way][:, None] * SIDE
-        across = np.column_stack([-u[:, 1], u[:, 0]]) * half
+        self.half, self.left = np.array([net.ways[i]["half"] for i in self.ids])[self.way], np.column_stack([-u[:, 1], u[:, 0]])
+        self.street = np.array([terrain_beside.is_street(net.ways[i]["tags"]) for i in self.ids])[self.way]
+        self.wide = np.zeros((len(self.way), 2))
+        if net.pavements:
+            self.wide = terrain_beside.widths(self, self.street, net.edges)
+            self.wide[near(self.mid, net.avoid)] = 0
+        across = self.left * self.half[:, None] * SIDE
         self.places = [self.mid[:, :2], self.mid[:, :2] + across, self.mid[:, :2] - across]
 
     def wrong(self, ground):
@@ -165,20 +197,38 @@ class Samples:
             out |= np.abs(ground(*p.T) - self.mid[:, 2]) > OFF_SIDE
         return out
 
-    def stretches(self, net, wrong):
-        """Strips for all stretches that are marked."""
-        for j in np.unique(self.way[wrong]):
+    def waves(self, ground):
+        """[places, 5] how far the ground lies above or below the mean of the ground WAVE_REACH before and behind: in the middle and at both sides of the way, and
+        for streets on both pavements"""
+        k = int(WAVE_REACH / SAMPLE)
+        beside = self.left * (self.half + WALK)[:, None]
+        z = np.column_stack([ground(*p.T) for p in (*self.places, self.mid[:, :2] + beside, self.mid[:, :2] - beside)]).astype(np.float32)
+        z[~self.street, 3:] = 0
+        same = np.flatnonzero(self.way[2 * k:] == self.way[:-2 * k]) + k
+        out = np.zeros(z.shape, np.float32)
+        out[same] = np.abs(z[same] - (z[same - k] + z[same + k]) / 2)
+        return out
+
+    def stretches(self, net, wrong, pavement):
+        """Strips for all stretches that are marked.  pavement: [places, 2] marks of the pavements on the left and on the right"""
+        for j in np.unique(self.way[wrong | pavement.any(1)]):
             part = slice(self.first[j], self.first[j + 1] if j + 1 < len(self.first) else len(self.way))
-            s, bad = self.at[part], wrong[part]
+            s, bad = self.at[part], wrong[part] | pavement[part].any(1)
             b = s[bad]
+            wide = np.zeros((len(s), 2))
+            for k in np.flatnonzero(pavement[part].any(0)):
+                on = scipy.ndimage.binary_dilation(pavement[part][:, k], iterations=int(GROW / SAMPLE))
+                wide[:, k] = terrain_beside.tapered(s, np.where(on, self.wide[part][:, k], 0))
             cut = np.flatnonzero(np.diff(b) > GAP + 2 * GROW)
             for lo, hi in zip(b[np.concatenate([[0], cut + 1])] - GROW, b[np.concatenate([cut, [len(b) - 1]])] + GROW):
                 x = net.ways[self.ids[j]]["xyz"]
                 t = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(x[:, :2], axis=0).T))])
                 lo, hi = max(lo, 0.0), min(hi, t[-1])
-                q = np.concatenate([[lo], t[(t > lo) & (t < hi)], [hi]])
+                bend = np.zeros(len(s), bool)  # where the width changes the strip needs a point
+                bend[1:-1] = (np.abs(wide[2:] - 2 * wide[1:-1] + wide[:-2]) > 0.05).any(1)
+                q = np.unique(np.concatenate([[lo], t[(t > lo) & (t < hi)], s[bend & (s > lo) & (s < hi)], [hi]]))
                 p = np.column_stack([np.interp(q, t, x[:, c]) for c in range(3)])
-                yield strip(net, self.ids[j], p, "street", (FADE * (lo > 0), FADE * (hi < t[-1])))
+                yield strip(net, self.ids[j], p, "street", (FADE * (lo > 0), FADE * (hi < t[-1])), np.column_stack([np.interp(q, s, wide[:, k]) for k in (0, 1)]))
 
 
 def blended(strips):
@@ -192,27 +242,58 @@ def blended(strips):
     return ground
 
 
+class Network:
+    """All strips for one state of the ways."""
+
+    def __init__(self, bridges, ends, pavements, avoid=NOWHERE):
+        self.net = net = Ways(pavements, avoid)
+        self.at_bridges = [s for s in [*approaches(net, ends), *under(net, crossings(net, bridges, ends))] if s]
+        self.samples = Samples(net)
+        self.wrong, self.strips = self.samples.wrong(height), self.at_bridges
+        self.pavement = np.zeros(self.samples.wide.shape, bool)  # looked for when the first strips lie: beside a slope the grid alone is wrong nearly everywhere
+
+    def go_on(self, wrong, pavement, plain_wrong):
+        """Begin with the marks of an earlier try, but around the places to avoid with those of the network without pavements."""
+        self.wrong = np.where(near(self.samples.mid, self.net.avoid), plain_wrong, wrong)
+        self.pavement = pavement & (self.samples.wide > 0)
+
+    def solve(self, rounds):
+        for k in range(rounds):
+            self.strips = self.at_bridges + [s for s in self.samples.stretches(self.net, self.wrong, self.pavement) if s]
+            self.ground = blended(self.strips)
+            left, off = self.samples.wrong(self.ground), terrain_beside.faults(self.samples, self.samples.wide, self.ground)
+            print(f"  round {k + 1}: {len(self.strips)} strips, {sum(np.hypot(*np.diff(s['line'], axis=0).T).sum() for s in self.strips) / 1000:.0f} km; still wrong at {left.sum()} places, "
+                  f"{(left & ~self.wrong).sum()} of them without a strip; pavements wrong at {off.sum()} places, {(off & ~self.pavement).sum()} of them new", flush=True)
+            if k + 1 < rounds:
+                self.wrong |= left
+                self.pavement |= off
+        return self.samples.waves(self.ground)
+
+
 def main():
-    net = Ways()
     with open(DECKS, "rb") as f:
         ways = [w for d in pickle.load(f)["deck"] for w in d["way"]]
     ends = {key(np.asarray(w["line"])[k]) for w in ways for k, on in zip((0, -1), w["on_ground"]) if on}
     bridges = np.array([shapely.LineString(w["line"]) for w in ways])
-    at_bridges = [s for s in [*approaches(net, ends), *under(net, crossings(net, bridges, ends))] if s]
-    samples = Samples(net)
-    wrong, out = samples.wrong(height), at_bridges
-    print(f"{len(wrong)} places along the ways, the grid is wrong at {wrong.sum()}", flush=True)
-    for k in range(ROUNDS):
-        out = at_bridges + [s for s in samples.stretches(net, wrong) if s]
-        left = samples.wrong(blended(out))
-        print(f"  round {k + 1}: {len(out)} strips, {sum(np.hypot(*np.diff(s['line'], axis=0).T).sum() for s in out) / 1000:.0f} km; still wrong at {left.sum()} places, "
-              f"{(left & ~wrong).sum()} of them without a strip", flush=True)
-        wrong |= left
+    now = Network(bridges, ends, pavements=False)
+    print(f"{len(now.wrong)} places along the ways, the grid is wrong at {now.wrong.sum()}; without pavements:", flush=True)
+    waves, plain_wrong, avoid = now.solve(ROUNDS), now.wrong, NOWHERE
+    for k in range(TRIES):
+        marks = now.wrong, now.pavement
+        now = None  # one network at a time: each takes a gigabyte
+        now = Network(bridges, ends, True, avoid)
+        if k:
+            now.go_on(*marks, plain_wrong)
+        w = now.solve(MORE_ROUNDS if k else PAVED_ROUNDS)
+        new = (w > WORSE) & (w > waves + WORSE_BY)
+        print(f"  try {k + 1}: new waves at {new[:, :3].any(1).sum()} places on ways and {new[:, 3:].any(1).sum()} on pavements; pavements left as they were around {len(avoid)}", flush=True)
+        new = new.any(1)
+        avoid = np.vstack([avoid, now.samples.mid[new, :2]])
     tmp = OUT.with_suffix(".new")
     with open(tmp, "wb") as f:
-        pickle.dump(out, f)
+        pickle.dump(now.strips, f)
     os.replace(tmp, OUT)
-    report(net, at_bridges, len(ends), len({p for p in ends if p in net.at}))
+    report(now.net, now.at_bridges, len(ends), len({p for p in ends if p in now.net.at}))
 
 
 def report(net, strips, ends, known):

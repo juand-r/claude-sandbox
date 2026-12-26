@@ -59,7 +59,7 @@ List of dicts, one for each building or building part that is drawn:
 |---|---|
 | `id` | `w123`, `r456` (OSM way or relation), with `/part` ids for parts |
 | `poly` | shapely Polygon, valid, outer ring counter-clockwise, holes clockwise, no point closer than 5 cm to the line of its neighbours |
-| `zone` | `core` or `outer` |
+| `zone` | `core`: in a region of the game (`common.packed()`), with walls and roofs; `outer`: only seen from afar |
 | `eave` | metres from the ground to the eave (top of the wall) |
 | `min_h` | metres from the ground to the bottom (parts that hover), else 0 |
 | `h_src` | where the height is from: `osm_height`, `osm_levels`, a dataset name, or `model` |
