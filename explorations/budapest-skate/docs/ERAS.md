@@ -13,7 +13,7 @@ This list was made by reading the code. Nobody has tried an exchange yet.
 | Shop signs, street names, plates | `web/src/world/names*.js`, `web/data/names` | a part of its own; shops and street names would have to be told apart |
 | Parked cars, bins, chargers, hire bikes, kiosks | `web/data/props`, packed by `pipeline/pack_props.py` | in one file with benches and statues, but each has its own kind (`car_*`, `charger`, `bubi`, ...) and can be left out by kind |
 | Lamps, traffic lights, road signs, markings | `lamps`, `props`, `marks` | kinds of their own; which of them are old is not recorded |
-| Shop fronts | ground floors of the house fronts (`web/src/world/facade`) | mixed with the houses |
+| Shop fronts | ground floors of the house fronts (`web/src/world/facade`); what stands in the windows: `display()` and `ware()` in `rooms.js` | mixed with the houses |
 | Houses built later | field `style` of every house (`slab60`, `panel`, `new_res`, `new_office`, `glasshouse`, ...) | can be picked by style; only 4,157 of 241,129 houses have a known year |
 | Landmarks | `pipeline/landmarks`, one model each | each one can be left out or exchanged; damage of the war would be new models |
 

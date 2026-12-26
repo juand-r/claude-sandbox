@@ -32,12 +32,14 @@ PARAPET = [dict(index=0, name="none"), dict(index=1, name="balustrade on the cor
 FRAME = dict(white="#dedcd6", cream="#d9cfb8", brown="#5b4032", oxblood="#5a2f2a", oak="#8a6238", green="#33493c", grey="#6b6d6e", anthracite="#33373a", red="#8c3038", blue="#3f5a75", alu="#9ea2a4")
 
 
-def t(name, weight, years, where, wall="plaster_weathered", rustic=((1, 1),), courses=((FIRST, 1),), cornice=None, note="", balcony=None, alternate=(), **pieces):
+def t(name, weight, years, where, wall="plaster_weathered", rustic=((1, 1),), courses=((FIRST, 1),), cornice=None, note="", balcony=None, alternate=(), uses=(), storey=None, **pieces):
+    """uses: the type is for these uses of a building only, and they take no other type.  storey: its own height of the storeys."""
     return dict(balcony=balcony, alternate=list(alternate), name=name, weight=dict(zip(("main", "side", "outer"), weight)), years=years, where=where, wall_surface=wall,
-                rustic=[list(x) for x in rustic], courses=[list(x) for x in courses], cornice=cornice, note=note,
+                rustic=[list(x) for x in rustic], courses=[list(x) for x in courses], cornice=cornice, note=note, **(dict(uses=list(uses)) if uses else {}), **(dict(storey=storey) if storey else {}),
                 pieces={k: ([list(x) for x in v] if isinstance(v, (list, tuple)) else [[v, 1]]) for k, v in pieces.items()})
 
 
+WORK = ("office", "public", "hotel", "retail", "transport")              # uses of buildings (buildings_style.USE) that are no dwellings
 STYLE = {}
 STYLE["eclectic"] = dict(
     title="Apartment house of 1860-1914 (historicism)", years=[1860, 1914], levels=dict(main=[4, 5], side=[3, 4], outer=[1, 2]),
@@ -141,7 +143,9 @@ STYLE["slab60"] = dict(
     colours=dict(wall=dict(G=4, U=3, W=3, B=2, O=2, Y=2, C=1, N=1, P=1), trim={"as the wall": .5, "white": .3, "panel_parapet": .2}, frame=dict(white=.60, brown=.20, oak=.10, alu=.10), base={"darker, stone grey": .7, "as the wall": .3}),
     types=[t("three-part windows", (25, 40, 45), [1958, 1985], "Etele út, Kelenföld, Óbuda, gaps in the inner districts", "plaster_rough", ((0, 1),), ((0, 1),), main="s60_three", upper="s60_three", top="s60_three"),
            t("two-leaf windows", (25, 45, 50), [1957, 1985], "Bimbó út, Németvölgyi út, side streets", "plaster_rough", ((0, 1),), ((0, 1),), main="s60_two", upper="s60_two", top="s60_two"),
-           t("window bands", (50, 15, 5), [1960, 1990], "offices: Belgrád rakpart 5, Váci út, Fehérvári út", "limestone_ashlar", ((0, 1),), ((0, 1),), main="s60_ribbon", upper="s60_ribbon", top="s60_ribbon", balcony=[])])
+           t("window bands", (50, 40, 40), [1957, 1990], "offices: Belgrád rakpart 5, Váci út, Fehérvári út", "limestone_ashlar", ((0, 1),), ((0, 1),), uses=WORK, storey=3.3, main="s60_ribbon", upper="s60_ribbon", top="s60_ribbon", balcony=[]),
+           t("window grid", (50, 60, 60), [1957, 1990], "offices: Etele út 59-61, Lajos utca, Margit körút 43", "concrete_washed", ((0, 1),), ((0, 1),), uses=WORK, storey=3.3, main="off_punched", upper="off_punched", top="off_punched", balcony=[],
+             note="Read from photographs: 11 of 12 houses of these years that the map calls office, public, hotel or shop have no balcony; grids and bands are about equally common.")])
 STYLE["panel"] = dict(
     title="Prefabricated housing estate", years=[1965, 1990], levels=dict(main=[10, 11], side=[10, 11], outer=[5, 11]),
     ground=e(2.8, .2, "entrance level, flats or stores"), main_storey=m(2.75, .05, 1, "design height 2.80"), storey=m(2.75, .05, 1, "design height 2.80"), top_storey=e(2.8, .05), frieze=e(.9, .1, "parapet"), split=dict(ground=1.0, frieze=.32),

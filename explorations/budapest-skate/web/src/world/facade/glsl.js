@@ -164,7 +164,7 @@ void main() {
       share.r = step(0.5, textureLod(tFacB, vec3(e_.x / e.z + 0.5, e_.y / e.w, float(q.piece)), 1.0).r);
     } else if (slatAt < 0.0) {
       vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, g0 * sc, g1 * sc); PACKED_NORMAL(A, textureGrad(tFacN, uv, g0 * sc, g1 * sc)) share = textureGrad(tFacB, uv, g0 * sc, g1 * sc);
-      nt.xy = A.xy * 2.0 - 1.0; nt.z = sqrt(max(0.05, 1.0 - dot(nt.xy, nt.xy))); height = A.z * 2.0 - 0.5; open = A.a;
+      nt.xy = A.xy * 2.0 - 1.0; nt.z = sqrt(max(0.05, 1.0 - dot(nt.xy, nt.xy))); height = A.z * 2.0 - 0.5; open = pow(A.a, STEEP);
       if (in0 <= 0.0) {
         float over = textureLod(tFacA, vec3(uv.x, uv.y + 0.11, uv.z), 3.3).HEIGHT * 2.0 - 0.5, base = max(height, 0.0);     // what stands out above: rain does not reach the wall below it
         if (lt.z > 0.02 && px < 0.35) shade = reliefShadow(uv, lt.xy / lt.z * vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)), base, over, m.w, px);
@@ -179,7 +179,7 @@ void main() {
 
   // ---- bands along the wall ----
   Band b = Band(vec2(0.0), 0.0, 0.0, 0.0, 0.0, 1.0); int e0 = int(vEnds & 3u), e1 = int((vEnds >> 2u) & 3u); float len = vInfo.x, pale = 0.0;
-  bool eave = abs(top - h.eave) < 0.4; float ch = eave && !blank ? h.cornice * (yard ? 0.5 : 1.0) : 0.0, co = ch * CORNICE_OUT[clamp(h.corniceKind, 0, 4)], t = v - (top - ch), last = h.groundH + max(h.levels - 1.0, 0.0) * h.floorH;
+  float juts = smoothstep(JUTS.x, JUTS.y, height) * step(0.5, share.r); bool eave = abs(top - h.eave) < 0.4; float ch = eave && !blank ? h.cornice * (yard ? 0.5 : 1.0) : 0.0, co = ch * CORNICE_OUT[clamp(h.corniceKind, 0, 4)], t = v - (top - ch), last = h.groundH + max(h.levels - 1.0, 0.0) * h.floorH;
   if (t < 0.0) {
     if (front && h.rustic > 0 && h.rustic < 4 && v > 0.0 && v < h.low) {       // ground floor of cut stone (or plaster made to look like it)
       float rows = max(1.0, floor(q.rowH / (h.rustic == 3 ? 0.5 : 0.45) + 0.5));
@@ -196,8 +196,8 @@ void main() {
     }
     if (front && h.courses > 0) for (int c = 0; c < 2; c++) {
       int lev = int(h.levels), j = c == 0 ? q.j : q.j + 1; if (j < 1 || j >= lev || !((h.courses & 2) != 0 || (j == 1 && (h.courses & 1) != 0) || (j == lev - 1 && lev > 2 && (h.courses & 4) != 0))) continue;
-      float y = v - (h.groundH + float(j - 1) * h.floorH), in_ = smoothstep(px, -px, abs(y) - COURSE_H * 0.5); b.trim = max(b.trim, in_); nt = mix(nt, vec3(0.0, y > 0.0 ? 0.45 : -0.4, 0.86), in_); b.hollow *= 1.0 - in_; b.slope *= 1.0 - in_;
-      b.shade = max(b.shade * (1.0 - in_), under(-y - COURSE_H * 0.3, COURSE_OUT, px, lt) * (1.0 - in_)); b.shelter = max(b.shelter, 0.8 * smoothstep(-0.7, -0.1, y) * step(y, 0.0) * (1.0 - in_));
+      float y = v - (h.groundH + float(j - 1) * h.floorH), in_ = smoothstep(px, -px, abs(y) - COURSE_H * 0.5); b.trim = max(b.trim, in_); juts = max(juts, in_); nt = mix(nt, vec3(0.0, y > 0.0 ? 0.45 : -0.4, 0.86), in_); b.hollow *= 1.0 - in_; b.slope *= 1.0 - in_;
+      b.shade = max(b.shade * (1.0 - in_), under(-y - COURSE_H * 0.3, COURSE_OUT, px, lt) * (1.0 - in_)); b.shelter = max(b.shelter, 0.8 * smoothstep(-0.7, -0.1, y) * step(y, 0.0) * (1.0 - in_)); open *= mix(roofed(-y - 0.5 * COURSE_H, COURSE_OUT, px), 1.0, in_);
     }
     if (front && eave && v > last && top - ch - last > 0.35 && h.corniceKind == 1) {         // frieze: a flat band at its foot, sunk panels above
       float y = v - last, H = top - ch - last, w = q.axes > 0 ? q.w : 3.0, x = (abs(fract((u - float(vGrid.w) * 0.02) / w) - 0.5)) * w, foot = smoothstep(px, -px, abs(y - 0.09) - 0.07);
@@ -206,7 +206,7 @@ void main() {
     }
   }
   if (ch > 0.0) {
-    float in_ = smoothstep(-px, px, t), f = saturate(t / ch), gaps = h.corniceKind == 1 && !yard ? between(f, u, pxs, ch) : 0.0; b.trim = max(b.trim * (1.0 - in_), in_); nt = mix(nt, normalize(vec3(0.0, f < BRACKET_TO ? -0.35 : f > 0.9 ? 0.4 : -0.05, 1.0)), in_);
+    open *= roofed(-t, co, px); float in_ = smoothstep(-px, px, t); juts = max(juts, in_); float f = saturate(t / ch), gaps = h.corniceKind == 1 && !yard ? between(f, u, pxs, ch) : 0.0; b.trim = max(b.trim * (1.0 - in_), in_); nt = mix(nt, normalize(vec3(0.0, f < BRACKET_TO ? -0.35 : f > 0.9 ? 0.4 : -0.05, 1.0)), in_);
     open = mix(open, f < BRACKET_TO ? 0.55 - 0.3 * gaps : 0.9, in_); b.hollow = mix(b.hollow, gaps, in_); b.shade = mix(max(b.shade, under(-t, co, px, lt)), f < BRACKET_TO ? step(0.02, lt.z) * smoothstep(0.0, 0.3, lt.y) * (0.6 + 0.4 * gaps) : 0.0, in_);
     b.shelter = max(b.shelter, smoothstep(-1.5, 0.0, t) * (1.0 - in_)); loose += 0.8 * smoothstep(-1.2, 0.0, t);
   }
@@ -221,7 +221,7 @@ void main() {
     if (pl > 0.55 && !q.moved && q.axes > 0 && q.i >= 0 && q.i < q.axes && (uint(q.i) + h.seed) % 3u != 0u && mainHole.y > 0.4 && px < 0.4) { float iron, dark = cellar((q.f.x - 0.5) * q.w, v, pl, pxs, iron); tint = mix(tint, mix(vec3(0.012), vec3(0.05), iron), dark); b.hollow = max(b.hollow, dark * 0.5); }
   }
   tint = mix(tint, ${colour('#c4beb0')}, 0.6 * pale);
-  if (share.r > 0.5 && nt.y > 0.6 && height > 0.03) tint = mix(tint, ZINC, 0.7);                                        // sheet metal and soot on top of hoods and sills
+  tint *= sooty(h, juts); if (share.r > 0.5 && nt.y > 0.6 && height > 0.03) tint = mix(tint, ZINC, 0.7);                                        // sheet metal and soot on top of hoods and sills
   shade = max(shade, b.shade); spot.shelter = saturate(max(shelter, b.shelter)); spot.hollow = saturate(max(b.hollow, 0.9 - open)); spot.loose = loose; open *= 1.0 - 0.5 * b.hollow;
 
   // ---- colours ----
@@ -284,10 +284,11 @@ void main() {
     vec4 o = texelFetch(tOpen, ivec2(0, piece), 0), e = texelFetch(tOpen, ivec2(1, piece), 0); vec3 d = normalize(rel); vec2 at = vec2((vUv.x - 0.5) * e.z, vUv.y * e.w); s.normal = f;
     pane(s, h, Pane(vUv * e.zw, e.zw, vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw, vec3(dot(d, T), d.y, max(-dot(d, f), 0.02)), px, pcg(vSeed), sells(h, piece) ? P_SHOP : P_ROOM), T);
   } else {
-    s.normal = n; s.ao = m == M_BARS ? 0.9 : vOpen; bool lying = abs(n.y) > 0.7; vec3 R = lying ? vec3(1.0, 0.0, 0.0) : T; vec2 tex = lying ? vec2(vP.x, -vP.z) : p, dx = dFdx(tex), dy = dFdy(tex); Spot w = Spot(p, tex, gentle(dx, dy), gentle(dy, dx), px, R, normalize(cross(n, R)), 0.5 * (1.0 - vOpen) + 0.5 * smoothstep(-0.3, -0.8, n.y), 0.9 * (1.0 - vOpen) + 0.35 * smoothstep(0.5, 0.9, n.y), 0.0);
+    s.normal = n; s.ao = m == M_BARS ? 0.9 : pow(vOpen, STEEP); bool lying = abs(n.y) > 0.7; vec3 R = lying ? vec3(1.0, 0.0, 0.0) : T; vec2 tex = lying ? vec2(vP.x, -vP.z) : p, dx = dFdx(tex), dy = dFdy(tex); Spot w = Spot(p, tex, gentle(dx, dy), gentle(dy, dx), px, R, normalize(cross(n, R)), 0.5 * (1.0 - vOpen) + 0.5 * smoothstep(-0.3, -0.8, n.y), 0.9 * (1.0 - vOpen) + 0.35 * smoothstep(0.5, 0.9, n.y), 0.0);
     if (piece > 0 && m != M_BARS) { vec2 r = texture(NORMALS, vec3(vUv, float(piece))).xy * 2.0 - 1.0; if (dot(n, f) > 0.9) { s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
     bool yard = m == M_YARD; if (m == M_WALL || m == M_TRIM || m == M_CORNICE || yard || m == M_STONE) {
       int k; vec3 tint; coat(h, m == M_TRIM || m == M_CORNICE, yard, y, k, tint); if (m == M_STONE) { Look l = look(m, h, vSeed); k = l.k; tint = l.tint; }
+      if (m == M_TRIM || m == M_CORNICE) tint *= sooty(h, piece > 0 ? smoothstep(JUTS.x, JUTS.y, textureLod(tFacA, vec3(vUv, float(piece)), 1.0).HEIGHT * 2.0 - 0.5) : 1.0);
       if ((m == M_TRIM || m == M_CORNICE) && n.y > 0.75) tint = mix(tint, ZINC, 0.7);                                       // sheet metal on what lies in the rain
       if (m == M_CORNICE) { float gaps = between(vUv.y, vAlong, px, h.cornice); w.hollow = max(w.hollow, gaps); s.ao *= 1.0 - 0.6 * gaps; s.extra = 0.8 * gaps; }
       skin(s, h, k, tint, w);

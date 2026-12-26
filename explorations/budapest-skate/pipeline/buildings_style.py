@@ -25,6 +25,7 @@ import buildings_osm
 import buildings_quarters as history
 import buildings_shape
 import buildings_sources
+import facade_rules
 
 OUT = buildings_osm.CACHE / "style.pkl"
 PERIODS = history.PERIODS
@@ -32,6 +33,9 @@ LAST_YEAR = np.array([1919, 1945, 1960, 1990, 2100])
 ESTATE_PERIOD = [int(np.searchsorted(LAST_YEAR, (first + last) // 2)) for _, _, first, last, *_ in history.ESTATES]
 YEAR_KEYS = ("start_date", "construction_date", "building:start_date", "year_of_construction", "year_built")
 SHED_AREA = 45.0
+PALACE_AREA = 1500.0     # m2, a free-standing public building of the time before 1920 above this is a palace; of 13 others with more than 700 m2 photographs show none as a palace
+VILLA_LEVELS, VILLA_AREA = 4.6, (120.0, 700.0)               # free-standing houses in the villa streets of the inner city: 12 of 13 on photographs
+DWELLED = {"apartments", "house", "public", "hotel", "office", "retail"}
 MALL_AREA = 1200.0       # m2, shops above this are malls or department stores
 HALL_AREA, HALL_INRADIUS, HALL_HEIGHT = 450.0, 7.5, 9.5      # an untagged building larger, deeper and lower than this is no dwelling but a hall, a school or a shop
 WIDE_HALL = 20.0         # m, inradius above which a building of up to three storeys is a hall whatever its use
@@ -172,8 +176,10 @@ FORM = {"yard":        (.34, .07, .05, .04, .12),       # courtyard closed on al
         "slab":        (.05, .12, .22, .45, .20),       # free-standing, long and regular, four storeys or more
         "tower":       (.01, .04, .05, .30, .22),       # free-standing, compact, seven storeys or more
         "plain":       (.15, .30, .35, .32, .24)}       # everything else
-LEVELS = {1: (.20, .12, .10, .06, .04), 2: (.25, .28, .30, .16, .14), 3: (.26, .24, .28, .15, .20), 4: (.24, .18, .22, .16, .24), 5: (.14, .16, .14, .24, .16),
-          6: (.035, .14, .06, .07, .13), 7: (.008, .10, .03, .05, .10), 8: (.002, .05, .02, .05, .07), 9: (.001, .02, .01, .05, .05), 10: (.0005, .01, .01, .12, .03)}
+# E at 5 to 7 storeys is about half of the way from the dated houses of the map (.14, .035, .008) to what photographs show (142 of 174 houses with five storeys, 57 of 94 with six and 12 of 39
+# with seven are from before 1920); old houses are photographed more often than plain ones, so not the whole way.
+LEVELS = {1: (.20, .12, .10, .06, .04), 2: (.25, .28, .30, .16, .14), 3: (.26, .24, .28, .15, .20), 4: (.24, .18, .22, .16, .24), 5: (.18, .16, .14, .24, .16),
+          6: (.06, .14, .06, .07, .13), 7: (.015, .10, .03, .05, .10), 8: (.002, .05, .02, .05, .07), 9: (.001, .02, .01, .05, .05), 10: (.0005, .01, .01, .12, .03)}
 STOREY = {"mean": (4.9, 3.9, 3.8, 3.4, 3.5), "sd": (.85, .7, .7, .6, .6)}      # m, middle roof height divided by storeys
 NEIGHBOUR = 1.6          # weight of a dated neighbour of the same size next door, compared with the knowledge about the quarter
 # Share of the dated houses above 700 m2 whose wings are more than 20 m deep, for up to 3, 4-5, and 6 or more storeys.
@@ -192,18 +198,18 @@ def new_name(tags):
     return max((weight for words, weight in NEW_NAMES if words.search(tags.get("name") or "")), default=0.0)
 
 
-def periods(pieces, s, src, guess, levels, years, estate, use):
-    """Probability of each period for every piece. The year of a piece itself is not used, only those of its neighbours."""
+def periods(pieces, s, src, guess, levels, years, estate, use, seen):
+    """Probability of each period for every piece. The year of a piece itself is not used, only those of its neighbours. seen: style of the pieces that are known from photographs, else None."""
     names = np.array([q["name"] for q in buildings_shape.quarters()] + [""])[s["quarter"]]
     prior = np.array([history.QUARTERS.get(n, history.DEFAULT)[0] for n in names], float) + 0.5
     prior /= prior.sum(1, keepdims=True)
 
     y = np.array(years)
-    dated = np.flatnonzero((y > 1800) & (s["area"] > 90))
+    index = np.where(y > 0, np.searchsorted(LAST_YEAR, y), [PERIODS.index(PERIOD_OF[x]) if x in PERIOD_OF else 0 for x in seen])
+    dated = np.flatnonzero(((y > 1800) | np.array([x in PERIOD_OF for x in seen])) & (s["area"] > 90))
     d, j = cKDTree(np.column_stack([s["e"], s["n"]])[dated]).query(np.column_stack([s["e"], s["n"]]), 13, workers=2)
     j = dated[j]
     w = np.exp(-d / 45) * np.exp(-np.log(s["area"][j] / s["area"][:, None]) ** 2 / 0.6) * (j != np.arange(len(y))[:, None])
-    index = np.searchsorted(LAST_YEAR, y)
     for p in range(5):
         prior[:, p] += NEIGHBOUR * (w * (index[j] == p)).sum(1)
     out = np.log(prior)
@@ -250,11 +256,13 @@ def periods(pieces, s, src, guess, levels, years, estate, use):
 # ---------------------------------------------------------------------------------------------- style
 
 BY_PERIOD = {"E": "eclectic", "M": "modern30", "S": "socreal", "L": "slab60", "N": "new_res"}
+PERIOD_OF = {**{style: p for p, style in BY_PERIOD.items()}, "secession": "E", "baroque": "E", "palace": "E", "panel": "L", "new_office": "N"}       # styles that tell the period
 ART_NOUVEAU = re.compile("art_nouveau|secession|jugendstil", re.I)
-SECESSION_QUARTERS = {"Istvánmező", "Erzsébetváros", "Terézváros", "Lipótváros", "Szentimreváros", "Lágymányos", "Tisztviselőtelep", "Újlipótváros", "Palotanegyed", "Népszínháznegyed",
-                      "Csarnoknegyed", "Herminamező", "Törökőr", "Víziváros", "Országút", "Krisztinaváros"}
-SECESSION_SHARE = 0.09
-SECESSION_YEARS, SECESSION_SHARE_DATED = (1899, 1914), 0.22       # share among houses that are known to be from these years
+# Share of secession among the houses from before 1920: up to four storeys, and higher.  Counted on photographs of 637 houses: 25 of 424 low ones, 83 of 213 high ones.
+SECESSION_SHARE, HIGH = (.05, .37), 4.5
+SECESSION_SHARE_OF = {"Belváros": (.01, .7), "Lipótváros": (.04, .5), "Lágymányos": (.3, .8), "Szentimreváros": (.6, .8), "Krisztinaváros": (.1, .55), "Terézváros": (.01, .05),
+                      "Belső-Ferencváros": (.01, .28), "Középső-Ferencváros": (.08, .26)}         # quarters with more than ten such houses, or far from the average
+SECESSION_YEARS, SECESSION_SHARE_DATED = (1899, 1914), 0.54       # share among houses that are known to be from these years: 13 of 24
 
 
 def style_of(k, use, period, tags, s, levels, year_, name, kind, inside, dice, brick, height):
@@ -295,23 +303,28 @@ def style_of(k, use, period, tags, s, levels, year_, name, kind, inside, dice, b
     if use == "retail" and area > MALL_AREA and period in "LN":
         return "box" if levels[k] < 5.5 else "new_office"
     early = 0 < year_ < 1800 or 0 < year_ < 1850 and levels[k] < 3.5
-    if period == "E" and low and not free and name in history.OLD_LOW or name == "Vár" and period == "E" and levels[k] < 3.7 or early:
+    old_row = use in DWELLED and not free and not year_ and levels[k] < history.OLD_LOW.get(name, 0) and (period == "E" or name in history.OLD_LOW_ALWAYS)
+    if old_row or name == "Vár" and period == "E" and levels[k] < 3.7 or early:
         return "palace" if use == "public" and area > 900 else "baroque"
+    if name in history.VILLA_BLOCKS and free and period in "EMS" and levels[k] < VILLA_LEVELS and VILLA_AREA[0] < area < VILLA_AREA[1] and use != "retail":
+        return "villa"
     if use in ("public", "office", "hotel"):
         if free and kind == "v" and area < 600 and levels[k] < 3.6 and period in "EM":
             return "villa"
         if period == "E":
-            return "palace" if area > 700 else "eclectic"
+            return "palace" if use == "public" and free and area > PALACE_AREA else BY_PERIOD[period]
         return "new_office" if period == "N" else BY_PERIOD[period]
     if area < SHED_AREA and low and "addr:housenumber" not in tags:
         return "shed"
+    if low and kind == "b" and period == "E" and not free:
+        return "eclectic"                                      # low tenements between the high ones of Józsefváros and Ferencváros
     if low and area < 330 or use == "house" and levels[k] < 3.3:
         villa = free and area > 120 and period in "EM" and levels[k] > 1.6 and (kind == "v" or area > 200)
         return "villa" if villa else "house"
     if free and kind == "v" and period in "EM" and levels[k] < 3.6 and area < 700:
         return "villa"
-    share = SECESSION_SHARE if not year_ else SECESSION_SHARE_DATED if SECESSION_YEARS[0] <= year_ <= SECESSION_YEARS[1] else 0
-    if period == "E" and name in SECESSION_QUARTERS and dice < share:
+    share = SECESSION_SHARE_OF.get(name, SECESSION_SHARE)[int(levels[k] > HIGH)] if not year_ else SECESSION_SHARE_DATED if SECESSION_YEARS[0] <= year_ <= SECESSION_YEARS[1] else 0
+    if period == "E" and dice < share:
         return "secession"
     return BY_PERIOD[period]
 
@@ -345,7 +358,15 @@ def alike(style, s, year_):
     return buildings_shape.groups(i[same], j[same], len(style))
 
 
-def build(pieces, s, src, guess):
+def seen_styles(pieces):
+    """Style of every piece whose house was read from a photograph (facades_ref/seen_colours.txt), None for the others.  The photograph of one part speaks for all parts of a building."""
+    seen = facade_rules.seen_houses()
+    of = {p["parent"]: seen[i]["style"] for p in pieces for i in (p["parent"], p["id"]) if i in seen}
+    return [of.get(p["parent"]) for p in pieces]
+
+
+def build(pieces, s, src, guess, seen, own=True):
+    """seen: seen_styles(pieces), evidence for the age of the houses around.  What a photograph shows goes before the rules; own=False leaves this out, to compare the rules with the photographs."""
     n = len(pieces)
     names = np.array([q["name"] for q in buildings_shape.quarters()] + [""])[s["quarter"]]
     kinds = np.array([history.QUARTERS.get(x, history.DEFAULT)[1] for x in names])
@@ -358,7 +379,7 @@ def build(pieces, s, src, guess):
     years = np.array([year(p["tags"]) for p in pieces])
     estate = in_estates(s, years)
     use = np.array([use_of(p["tags"], s, height[k], known_levels, inside, k, kinds[k], estate[k] >= 0) for k, p in enumerate(pieces)], dtype=object)
-    prob, _ = periods(pieces, s, src, guess, levels, years, estate, use)
+    prob, _ = periods(pieces, s, src, guess, levels, years, estate, use, seen)
     best = prob.argmax(1)
     estate = np.where(is_estate_block(s, levels, height, use), estate, -1)
     best[estate >= 0] = [ESTATE_PERIOD[i] for i in estate[estate >= 0]]
@@ -380,6 +401,9 @@ def build(pieces, s, src, guess):
     tall = (style == "slab60") & (s["contact"] < 0.4) & (use == "apartments") & (levels >= 8.5) & (s["cover150"] < 0.4)
     style[tall] = "panel"
 
+    if own:
+        style = np.array([look or guessed for look, guessed in zip(seen, style)], dtype=object)
+
     # All parts of one building look alike: the largest one decides.
     group = collections.defaultdict(list)
     for k, i in enumerate(ids):
@@ -400,7 +424,7 @@ def test(pieces, s, src, guess):
     dated = (years > 1700) & (s["area"] > 90) & np.array([p["zone"] == "core" for p in pieces])
     known = guess["levels"]
     levels = np.where(np.isfinite(known), known, estimated_levels(guess["model"], np.isin(np.array([q["name"] for q in buildings_shape.quarters()] + [""])[s["quarter"]], list(buildings_guess.INNER))))
-    prob, _ = periods(blind, s, src, guess, levels, years, in_estates(s, np.zeros(len(years))), load()["use"])
+    prob, _ = periods(blind, s, src, guess, levels, years, in_estates(s, np.zeros(len(years))), load()["use"], seen_styles(pieces))
     true, best = np.searchsorted(LAST_YEAR, years), prob.argmax(1)
     table = np.zeros((5, 5), int)
     np.add.at(table, (true[dated], best[dated]), 1)
@@ -420,7 +444,7 @@ if __name__ == "__main__":
     pieces, shape, sources, guess = buildings_geom.load(), buildings_shape.load(), buildings_sources.load(), buildings_guess.load()
     if sys.argv[1:] == ["test"]:
         sys.exit(test(pieces, shape, sources, guess))
-    result = build(pieces, shape, sources, guess)
+    result = build(pieces, shape, sources, guess, seen_styles(pieces))
     with open(OUT, "wb") as f:
         pickle.dump(result, f, protocol=5)
     core = np.array([p["zone"] == "core" for p in pieces])

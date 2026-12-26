@@ -170,7 +170,9 @@ GREY, LEAST_YELLOW = 5.0, 2.0                                       # chroma bel
 OTHER_BRICK = {"red": "#c9b39b", "yellow": "#9a654e"}               # brick bands of the other colour
 # Letters of facades_ref/seen_colours.txt, as in facades_ref/labels.py and palettes.py.
 SEEN_STYLE = dict(e="eclectic", s="secession", b="baroque", m="modern30", c="socreal", f="slab60", p="panel", r="new_res", o="new_office", v="villa", h="house", i="industrial_brick", k="church", l="palace",
-                  q="industrial_shed", z="box")
+                  q="industrial_shed", z="box", g="slab60")
+SEEN_USE = {"g": "office"}                                          # offices, schools and hotels of 1957 to 1990 whose use the map does not tell
+SEEN_ACCENT = dict(O="#c47a43", R="#a8543f", Y="#d2b45c", N="#7da48b", U="#5f8cb0", G="#8c8f91")       # strips and loggias of painted panel blocks, by eye
 SEEN_COLOUR = dict(W="white", G="light grey", D="dark, sooty grey", C="cream", B="beige", Y="yellow", O="ochre, orange", T="brown", P="pink, salmon", R="red render", K="red or brown brick", L="yellow brick",
                    N="green", U="blue")
 BRICKS = {"red or brown brick": [["brick_red", 0.5], ["brick_old", 0.5]], "yellow brick": [["brick_yellow", 1]]}
@@ -359,11 +361,12 @@ def ground_share(name, style, zone, levels, shops):
     return full
 
 
-def storeys(name, style, zone, shops, eave, levels, cornice, dice, told=False):
-    """(number of storeys, height of the ground floor, of the others).  told: somebody counted the storeys, and the height of the house was derived from their number, not the other way round"""
+def storeys(name, style, zone, shops, eave, levels, cornice, dice, told=False, own=None):
+    """(number of storeys, height of the ground floor, of the others).  told: somebody counted the storeys, and the height of the house was derived from their number, not the other way round.
+    own: usual height of a storey in this type of house, if it differs from that of the style."""
     frieze = style["split"]["frieze"] * (1.0 if name in FLAT_ROOFS else dice.between("frieze", 0.5, 1.5))
     lo, hi = PLAUSIBLE_OF.get(name, PLAUSIBLE)
-    usual = lambda n: style.get("storey_by_levels", {}).get(str(n), style["storey"]["mean"])
+    usual = lambda n: own or style.get("storey_by_levels", {}).get(str(n), style["storey"]["mean"])
     split = lambda n: ground_share(name, style, zone, n, shops)
     height = lambda n: (eave - cornice) / (n - 1 + split(n) + frieze)
     good = lambda n: lo * usual(n) <= height(n) <= hi * usual(n) and (n == 1 or height(n) >= LOWEST_STOREY)
@@ -382,9 +385,14 @@ def church_rows(wall):
     return n + 1, min(TALLEST, wall - n * f), f
 
 
-def house_type(style, zone, year, front, dice):
-    """One of style["types"] by the weight of the zone, among those built in this year if the year is known."""
-    types = [t for t in style["types"] if t["weight"][zone] > 0]
+def types_for(style, use):
+    """The types that are made for this use of a building, else those that are for no special use."""
+    return [t for t in style["types"] if use in t.get("uses", ())] or [t for t in style["types"] if not t.get("uses")]
+
+
+def house_type(style, zone, year, front, use, dice):
+    """One of style["types"] by the weight of the zone, among those for this use of the building and built in this year if the year is known."""
+    types = [t for t in types_for(style, use) if t["weight"][zone] > 0]
     if year:
         types = [t for t in types if t["years"][0] - 3 <= year <= t["years"][1] + 3] or types
     if front:                                                       # wide pieces (pairs of windows) need room for two of them
@@ -421,6 +429,10 @@ def bay_for(front, pier, wish, narrowest, odd):
         return room / min(n, max(1, int(room / (narrowest * 0.97))))
     even_out = lambda m: abs(math.log(room / m / wish)) + (0.09 if odd and m % 2 == 0 and m > 2 else 0.0)
     return room / min(fit, key=even_out)
+
+
+# Offices, schools, shops and stations of these styles have no balconies (photographs: facades_ref/rules.py, "window grid"); those of older styles have, over the gate.
+BARE_AT_WORK, WORK = {"modern30", "socreal", "slab60", "panel"}, {"office", "public", "retail", "transport"}
 
 
 def balcony_share(bal, place):
@@ -462,10 +474,11 @@ def gate_bits(place, dice):
 
 
 @functools.lru_cache(None)
-def balcony_chance(name, zone):
+def balcony_chance(name, zone, use):
     """Share of houses with balconies among the types that can have them, so that the share of the whole style is right."""
     style = rules().styles[name]
-    never = sum(t["weight"][zone] for t in style["types"] if t["balcony"] == []) / sum(t["weight"][zone] for t in style["types"])
+    types = types_for(style, use)
+    never = sum(t["weight"][zone] for t in types if t["balcony"] == []) / sum(t["weight"][zone] for t in types)
     return min(1.0, style["balcony"]["houses"][zone] / (1 - never)) if never < 1 else 0.0
 
 
@@ -486,8 +499,8 @@ def shape(b, site, orders):
     R, own, dice = rules(), Dice(b["id"]), Dice(site.twin or b["id"])
     name = orders.get("style", b["style"])
     style, zone = R.styles[name], site.zone
-    year, old = b["year"] or 0, name in OLD
-    kind = house_type(style, zone, year, site.front, dice)
+    year, old, use = b["year"] or 0, name in OLD, orders.get("use", b["use"])
+    kind = house_type(style, zone, year, site.front, use, dice)
     ground, share = style["ground_floor"], own("shops")
     shops = orders.get("shops", bool(site.shops) if site.shops else share < site.shop_chance if site.shops is not None else share < ground["shops"][zone])
     shops = bool(shops and ground["shop_pieces"])
@@ -501,7 +514,7 @@ def shape(b, site, orders):
     if name == "church":
         levels, ground_h, floor_h = church_rows(b["eave"] - cornice)
     else:
-        levels, ground_h, floor_h = storeys(name, style, zone, shops, b["eave"], data, cornice, dice, told=b["h_src"] == "osm_levels")
+        levels, ground_h, floor_h = storeys(name, style, zone, shops, b["eave"], data, cornice, dice, told=b["h_src"] == "osm_levels", own=kind.get("storey"))
 
     # ---- pieces ----
     part = kind["pieces"]
@@ -522,8 +535,8 @@ def shape(b, site, orders):
 
     # ---- balconies ----
     bal = style["balcony"]
-    balconies = bal["pieces"] if kind["balcony"] is None else kind["balcony"]
-    balcony = own.pick("balcony", balconies) if balconies and levels > 1 and own("balcony at all") < balcony_chance(name, zone) else None
+    balconies = [] if name in BARE_AT_WORK and use in WORK else bal["pieces"] if kind["balcony"] is None else kind["balcony"]
+    balcony = own.pick("balcony", balconies) if balconies and levels > 1 and own("balcony at all") < balcony_chance(name, zone, use) else None
     place = own.pick("balcony place", bal["place"]) if balcony else None
     if "balcony" in orders:
         balcony, place = orders["balcony"] if levels > 1 else None, orders.get("place", place or "middle axis")
@@ -637,12 +650,16 @@ def surface(name, kind, b, orders, dice, hex_):
         m = dice.pick("brick", [["brick_red", 0.3], ["brick_old", 0.15], ["limestone_ashlar", 0.2], ["plaster_smooth", 0.35]])  # only 15 % of all churches are brick
     elif name == "industrial_shed" and kind["wall_surface"] == "concrete_panels":
         m = dice.pick("hall", [["concrete_panels", 0.35], ["plaster_dirty", 0.4], ["plaster_rough", 0.25]])                     # "concrete or masonry"
+    elif kind["name"] == "window grid":
+        m = dice.pick("office wall", [["concrete_washed", 0.4], ["limestone_ashlar", 0.2], ["plaster_smooth", 0.4]])            # estimated; on 18 photographs 12 are grey, white or beige, 6 coloured
     elif name in ("new_office", "palace", "slab60") and kind["wall_surface"] == "limestone_ashlar":
         m = "limestone_ashlar" if dice("stone or render") < (0.6 if name == "palace" else 0.45) else "plaster_smooth"           # "grid of stone or render"
     elif name == "modern30" and kind["name"] == "four-leaf windows":
         m = "limestone_ashlar" if dice("stone or render") < 1 / 3 else kind["wall_surface"]
     else:
         m = kind["wall_surface"]
+    if "paint" in orders and "surface" not in orders and m in STONES and nearest_class(STONES[m]) != orders["paint"]:
+        m = "plaster_smooth"                                        # the colour on the photograph is not that of this stone or concrete
     return m, dice.pick("brick colour", rules().swatches[BRICK_CLASS[m]]) if m in BRICK_CLASS else STONES.get(m)
 
 
@@ -917,6 +934,7 @@ WORDS = [(re.compile(p), o) for p, o in [
     (r"dark windows|black shutters", {"frame": "#33373a"}),
     (r"white (toothed )?frames|white strips|white blocks|white pilasters|white giant pilasters|between white|white (ornament|cloth)|and white", {"trim": WHITE}),
     (r"cream frames|cream bay windows|beige pilasters|beige-grey", {"trim": "#d5c8b0"}),
+    (r"ochre frames", {"trim": "#a39170"}),
     (r"light grey frames|grey stone pediments|grey stone frames|bands of grey stone|stone frames", {"trim": "#aaa59c"}),
     (r"yellow (base|rusticated|painted shops|ground floor)|over a yellow", {"base": YELLOW_BASE}),
     (r"brick red base|red base|red stone base|brick red fields below", {"base": RED_BASE}),
@@ -937,8 +955,12 @@ def seen_houses():
     """Id of a building -> style and class of colour that the eye read from a photograph of it (facades_ref/seen_colours.txt)."""
     out = {}
     for line in SEEN.read_text().splitlines()[1:]:
-        id_, (style, colour), _ = line.split("|", 2)
+        id_, (style, colour, *accent), _ = line.split("|", 2)
         out[id_] = {"style": SEEN_STYLE[style], "paint": SEEN_COLOUR[colour]}
+        if style in SEEN_USE:
+            out[id_]["use"] = SEEN_USE[style]
+        if accent:
+            out[id_]["trim"] = SEEN_ACCENT[accent[0]]
         if colour in "KL":
             out[id_]["surface"] = Dice(id_).pick("brick", BRICKS[SEEN_COLOUR[colour]])
     return out

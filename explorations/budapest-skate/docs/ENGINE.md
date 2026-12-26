@@ -219,7 +219,7 @@ How a wall is divided and how a piece is made stands in `docs/FACADE_PIECES.md`.
 
 **Shops.** Two window axes make one shop. `shopFront()` in `layout.js` gives each shop its front from a hash of house and pair: 10 % are closed for good (`shut`, with an empty board or KIADÓ), 35 % have the second front of the
 house, the others the first. The same number of the shop (`tenantOf()` in `surfaces.js`, `House.tenant`) chooses in the shader the paint of its frames, what stands behind the glass (`display()` in `rooms.js`: dummies, goods on
-steps, posters, film or short curtain) and its hours: shops open between 6 and 10 and close between 18 and 20, some at 22 or at midnight; two of three then let a shutter down. By day no open shop has its shutter down.
+steps, posters, film or short curtain; `ware()` draws the single things there and on the shelves of the room: bottles, clothes, tins, boxes) and its hours: shops open between 6 and 10 and close between 18 and 20, some at 22 or at midnight; two of three then let a shutter down. By day no open shop has its shutter down.
 `pack_names.py` puts shops of the map behind a closed front only when all open ones of the wall are taken.
 
 **Doors on slopes.** The storeys of a house are level, but its doors and shops stand on the ground before them. `pack_buildings.py` writes into the ninth number of a wall how high the ground lies at its two ends against floor 0
@@ -235,6 +235,8 @@ turn into width / distance (`line()`); surface textures fade to their mean betwe
 
 **Shadows.** Shadow maps show what is geometry; smaller relief throws its shadow in the shader. `s.extra` is the share of a pixel in such a shadow. `reliefShadow()` walks through the relief of a piece towards the sun in up to
 seven steps that grow with the distance, but one coarse read tells most pixels that nothing stands there. `under()` gives the shadow of ledges that run along the wall.
+Without sun the same ledges show as well: `roofed()` in `bands.js` takes from the wall the light of the sky that a strip or cornice covers, and the openness of the pieces is raised to the power `LEDGE.steep`, because in a street the light comes from
+steeply above. `sooty()` in `surfaces.js` blackens hoods, strips and cornices of houses with much `dirt`, as on photographs: there they have 0.15 to 0.6 of the light of the wall.
 
 **Texture units** 0 sky visibility, 1 pieces of the fields, 2 blocks with holes, 3 openings, 4 noise, 5 tags, 8 and 9 surfaces, 10 and 11 relief, 12 building table. Reads for a plain wall: 2 of the piece, 1 to 3 for shadows,
 1 for shelter, 1 noise, 1 surface (2 where a pixel is smaller than 2 cm), 1 sky; 2 more where brick shows. At flat angles the surface is read a little too blurred (`gentle()`), which saves up to three quarters of the samples.

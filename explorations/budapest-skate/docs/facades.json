@@ -16046,11 +16046,11 @@
      "name": "window bands",
      "weight": {
       "main": 50,
-      "side": 15,
-      "outer": 5
+      "side": 40,
+      "outer": 40
      },
      "years": [
-      1960,
+      1957,
       1990
      ],
      "where": "offices: Belgrád rakpart 5, Váci út, Fehérvári út",
@@ -16069,6 +16069,14 @@
      ],
      "cornice": null,
      "note": "",
+     "uses": [
+      "office",
+      "public",
+      "hotel",
+      "retail",
+      "transport"
+     ],
+     "storey": 3.3,
      "pieces": {
       "main": [
        [
@@ -16085,6 +16093,64 @@
       "top": [
        [
         "s60_ribbon",
+        1.0
+       ]
+      ]
+     }
+    },
+    {
+     "balcony": [],
+     "alternate": [],
+     "name": "window grid",
+     "weight": {
+      "main": 50,
+      "side": 60,
+      "outer": 60
+     },
+     "years": [
+      1957,
+      1990
+     ],
+     "where": "offices: Etele út 59-61, Lajos utca, Margit körút 43",
+     "wall_surface": "concrete_washed",
+     "rustic": [
+      [
+       0,
+       1
+      ]
+     ],
+     "courses": [
+      [
+       0,
+       1
+      ]
+     ],
+     "cornice": null,
+     "note": "Read from photographs: 11 of 12 houses of these years that the map calls office, public, hotel or shop have no balcony; grids and bands are about equally common.",
+     "uses": [
+      "office",
+      "public",
+      "hotel",
+      "retail",
+      "transport"
+     ],
+     "storey": 3.3,
+     "pieces": {
+      "main": [
+       [
+        "off_punched",
+        1.0
+       ]
+      ],
+      "upper": [
+       [
+        "off_punched",
+        1.0
+       ]
+      ],
+      "top": [
+       [
+        "off_punched",
         1.0
        ]
       ]
@@ -24516,7 +24582,7 @@
    "colour": "beige",
    "wall": "#b3aea7",
    "wall_from": "pixels of this house",
-   "features": "beige over yellow painted shops, glazed storey on the roof",
+   "features": "beige over yellow painted shops, ochre frames, rusticated corners, balustrade on the roof",
    "photo": "Weisz ház. - Budapest, Erzsébet körút, 8.JPG"
   },
   {

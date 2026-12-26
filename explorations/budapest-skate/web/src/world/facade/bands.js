@@ -1,9 +1,18 @@
 // Bands of a facade as relief in the shader: cut stone, corner stones, string courses, frieze, cornice seen from afar, base with basement windows, joints of panels.
 // Sizes: docs/facades.md, sections 1 to 3.  Near the camera cornices and courses are geometry (near_mesh.js) with the same profiles.
+
+// In a street the houses opposite hide the sky up to about 30 degrees, so its light comes from steeply above, and a ledge leaves a dark line under itself even without sun.  The light that a wall keeps x times the depth of the ledge
+// below it: 1 - lost / (1 + fall x^2), fitted to the integral over sky (1), houses opposite (0.35) and ground (0.32); tests/facade.test.mjs compares.  The openness of the pieces (pipeline/kit/meshtool.cpp) was measured
+// under an evenly bright sky: to the power "steep" it agrees with the same integral.
+export const LEDGE = { lost: 0.65, fall: 2.2, steep: 1.45 };
 export const BANDS = `
 struct Band { vec2 slope; float hollow, shade, trim, shelter, tone; };      // slope to the right and up, depth of joints, share in the shadow of a ledge, share of trim, protection from rain, brightness
 // Shadow of a ledge that is "below" metres higher and stands out by out_; l: direction to the sun (right, up, out of the wall)
 float under(float below, float out_, float px, vec3 l) { return below > -px && l.z > 0.02 && l.y > 0.0 ? smoothstep(px, -px, below - out_ * l.y / l.z) : 0.0; }
+
+// Share of the light of the sky that a wall keeps "below" metres under a ledge that stands out by out_ (LEDGE)
+float roofed(float below, float out_, float px) { float x = max(below, 0.5 * px) / out_; return below > 0.0 ? 1.0 - ${LEDGE.lost} / (1.0 + ${LEDGE.fall} * x * x) : 1.0; }
+const float STEEP = ${LEDGE.steep};
 
 // Cut stone: rows from p.y = 0, blocks of length len (0: joints lie flat), joints w wide and deep, belly: how round the blocks are
 void stones(inout Band b, vec2 p, float rowH, float len, float w, float deep, float belly, float px, vec3 l, float share) {
