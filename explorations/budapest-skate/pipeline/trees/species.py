@@ -98,7 +98,7 @@ LOOKS = {
     34: ("mulberry", ["small_s", "hackberry_s"], look("lime", "furrowed", "#56742c", "#bfa83c", "#a0983c", wood=GREY)),
     35: ("alder", ["lime_s", "birch_m"], look("small", "furrowed", "#465f28", "#5f6a30", "#54662c", wood=("#3f3b34", "#7d766a"), shift=8)),
     36: ("globe", ["globe_s"], look("maple", "furrowed", "#4c692b", "#cfa22c", "#b8902e", wood=GREY)),
-    37: ("catalpa", ["small_s", "hackberry_s"], look("lime", "furrowed", "#526c33", "#a9a044", "#8c8a40", wood=GREY, shift=12)),
+    37: ("catalpa", ["small_s", "hackberry_s"], look("lime", "furrowed", "#64823a", "#a9a044", "#8c8a40", wood=GREY, shift=12)),
     38: ("magnolia", ["small_s"], look("small", "smooth", "#4b682e", "#a08040", "#8a7a3c", wood=GREY)),
     39: ("giant", ["spruce_m"], look("thuja", "deep", "#3f5630", "#4a5632", "#3f5630", "#4c6638", wood=("#5a3a2a", "#94664e"), under=1.0, evergreen=True)),
     40: ("shrub", ["bush_s"], look("small", "smooth", "#526e30", "#b08a38", "#9a6a34", wood=("#4a443c", "#857c70"))),
