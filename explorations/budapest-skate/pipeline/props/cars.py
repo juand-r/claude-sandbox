@@ -880,7 +880,8 @@ class Car:
     def far(self, k):
         self.lod = 2
         b, h = self.body, self.house_shell
-        a = np.array([0, b.l[0] + 0.3 * (b.l[1] - b.l[0]), b.l[1] + 0.1, *(b.l[1] + np.array([self.screen[0][0], (self.front + self.back) / 2, self.rear_glass[1][0] - 0.1]) - b.front[1]), b.l[2] + 0.5 * (b.l[3] - b.l[2]), b.l[4]])
+        side = b.l[1] + np.array([self.screen[0][0], self.rear_glass[1][0] - 0.1]) - b.front[1]
+        a = np.array([0, (b.l[0] + b.l[1]) / 2, b.l[1], *side, max(b.l[2], side[1] + 0.05), (b.l[2] + b.l[3]) / 2, b.l[4]])           # the sides stay flat up to the corners: else they mirror the sky
         a = np.unique(np.clip(a, 0, b.l[4]))
         sheet, rim = self.belt(b, a, self.sill + 0.03, [], [])
         hs = np.array([0, h.l[0] + 0.55 * (h.l[1] - h.l[0]), (h.l[1] + h.l[2]) / 2, h.l[2] + 0.45 * (h.l[3] - h.l[2]), h.l[4]])
@@ -888,32 +889,62 @@ class Car:
         glass, hrim = self.belt(h, hs, foot, [], [])
         lid = self.lid(b, rim, (), [], step=1)
         roof = self.lid(h, hrim, (0.33,), [], step=1)
-        spots = [(b, n, p) for n, p in self.regions(b.side, b.nose, b.tail, False) if n in ("lamp", "tail_glass")]
+        low, fields, spots = b.at(a, np.full(len(a), self.sill + 0.03)), [(n, p, 0.015) for n, p in self.regions(b.side, b.nose, b.tail, False) if n in ("lamp", "tail_glass")], []
+        trim = [p for n, p in self.regions(b.side, b.nose, b.tail, False) if n == "trim"]
+        for end in ([p for p in trim if p.centroid.x < b.l[1]], [p for p in trim if p.centroid.x > b.l[2]]):                       # bumpers and grille as one dark field, on it the plate
+            if end:
+                x0, z0, x1, z1 = shapely.total_bounds(end)
+                fields.append(("trim", box(max(x0, 0), max(z0, self.sill), min(x1, b.l[4]), z1), 0.02))
+        fields += [(n, p, 0.02) for n, p in self.regions(b.side, b.nose, b.tail, False) if n in ("gloss", "rim_dark") and p.centroid.x < b.l[1] and p.bounds[3] - p.bounds[1] > 0.09]
+        fields += [("plate", box(max(at - 0.24, 0), z - 0.06, min(at + 0.24, b.l[4]), z + 0.06), 0.035) for at, z in ((0, self.plate_front), (b.l[4], self.plate_rear)) if z]
         if self.far_house != "glass":
             spots += [(h, n, p) for n, p in self.windows(h.side, h.nose, h.tail, False) if n == "glass"]
         for s in k.mirrored("x"):
             for q, m in ((sheet, "paint"), (lid, "paint"), (glass, self.far_house), (roof, "roof")):
                 with k.use(m):
                     q.draw(k, -1)
+            for name, p, out in fields:
+                with k.nocollide(), k.use(name):
+                    self.field(k, a, low, rim, p, out)
             for shell, name, p in spots:
                 with k.nocollide(), k.use(name):
                     self.spot(k, shell, p)
             with k.nocollide(), k.use("rubber"):
                 for y in (self.front, self.back):
                     t = np.linspace(0, 2 * math.pi, 6, endpoint=False) + 0.5
-                    r = self.R + 0.03
+                    r = self.R + 0.01
                     x = self.W / 2 + 0.012
                     k.mesh([(x, y + r * math.cos(u), max(0.0, self.R + r * math.sin(u))) for u in t], [[0, i, i + 1] for i in range(1, 5)])
+            with k.nocollide(), k.use("rim"):
+                for y in (self.front, self.back):
+                    k.face([(self.W / 2 + 0.020, y + u * 0.62 * self.R, self.R + v * 0.62 * self.R) for u, v in ((0, -1), (1, 0), (0, 1), (-1, 0))])
 
     @staticmethod
     def spot(k, shell, p):
-        """Lamp or pane as one or two quads just above the body."""
+        """Pane as one or two quads just above the shell."""
         x0, z0, x1, z1 = p.bounds
         x0 = max(x0, 0)
         a = np.linspace(x0, x1, 3 if x0 == 0 else 2)
         lo, hi = shell.at(a, np.full(len(a), z0 + 0.1 * (z1 - z0))), shell.at(a, np.full(len(a), z1 - 0.1 * (z1 - z0)))
         nl, nh = shell.normal(lo), shell.normal(hi)
         skin(k, lo + nl * 0.015, hi + nh * 0.015, nl.mean(0), np.concatenate([nl, nh]))
+
+    @staticmethod
+    def field(k, a, low, high, p, out):
+        """Lamp, bumper or plate as one quad that lies `out` metres above the flat faces of the far body; a, low, high: its columns with their lower and upper ends."""
+        x0, z0, x1, z1 = p.bounds
+        i = int(np.clip(np.searchsorted(a, (max(x0, 0) + min(x1, a[-1])) / 2) - 1, 0, len(a) - 2))
+        quad = []
+        for x in np.clip([x0, x1], a[i], a[i + 1]):
+            t = (x - a[i]) / (a[i + 1] - a[i])
+            u, v = low[i] + (low[i + 1] - low[i]) * t, high[i] + (high[i + 1] - high[i]) * t
+            quad.append([u + (v - u) * (z - u[2]) / (v[2] - u[2]) for z in (z0 + 0.1 * (z1 - z0), z1 - 0.1 * (z1 - z0))])
+        q = np.array(quad)
+        n = np.cross(q[1, 0] - q[0, 0], q[0, 1] - q[0, 0])
+        n *= np.sign(n @ [q[0, 0, 0], q[0, 0, 1], 0]) / np.linalg.norm(n)
+        q += n * out
+        q[np.isin(np.clip([x0, x1], a[i], a[i + 1]), (a[0], a[-1])), :, 0] = 0                                                     # both halves meet in the middle of the car
+        skin(k, q[:, 0], q[:, 1], n, np.tile(n, (4, 1)))
 
     far_house = "glass"
 
