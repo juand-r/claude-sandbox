@@ -1,7 +1,7 @@
 // What the buttons of the game are called on the device in use.  The tables are those of core/input.js, so a changed key is right here too.
 import { KEYS, PAD } from '../core/input.js';
 
-const CODES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Ctrl', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter' };
+const CODES = { Space: 'Space', ShiftLeft: 'Shift', ShiftRight: 'Shift', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'Enter' };
 const XBOX = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', 'Up', 'Down', 'Left', 'Right'];
 const SONY = ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2', 'Create', 'Options', 'L3', 'R3', 'Up', 'Down', 'Left', 'Right'];
 export const TOUCH = { jump: 'Jump', trick: 'Trick', grab: 'Grab', grind: 'Slide', sprint: 'Sprint', reset: 'Reset', up: 'Up', down: 'Down', map: 'Map', pause: 'Menu', fly: 'Fly' };                // the same words stand on the buttons (touch.js) and in the tasks (game/missions.js)

@@ -13,7 +13,7 @@ import { shape } from '../web/src/ui/dom.js';
 import { NAMES } from '../web/src/ui/start.js';
 import { getFile, listen, WAITS } from '../web/src/core/net.js';
 import { Settings, CHOICES, ResolutionControl, TIERS, kept } from '../web/src/core/settings.js';
-import { BUTTONS } from '../web/src/core/input.js';
+import { BUTTONS, KEYS } from '../web/src/core/input.js';
 import { DEG } from '../web/src/core/math.js';
 
 const near = (a, b, by, what) => assert.ok(Math.abs(a - b) <= by, `${what}: ${a} is not ${b} +- ${by}`), at = (h, m) => h + m / 60;
@@ -72,6 +72,10 @@ test('names of keys come from the tables of the input', () => {
   assert.equal(nameOf('jump', 'keyboard'), 'Space'); assert.equal(nameOf('jump', 'pad'), 'A'); assert.equal(nameOf('jump', 'pad', { pad: 'DualSense Wireless Controller' }), 'Cross'); assert.equal(nameOf('grind', 'touch'), 'Slide');
   const french = new Map([['KeyW', 'z'], ['KeyA', 'q'], ['KeyS', 's'], ['KeyD', 'd']]); assert.deepEqual(moveKeys(french), ['Z', 'Q', 'S', 'D']); assert.deepEqual(moveKeys(), ['W', 'A', 'S', 'D']); assert.equal(keyName('KeyW', french), 'Z');
   for (const b of BUTTONS) if (b !== 'brake') assert.ok(nameOf(b, 'keyboard'), `no key for ${b}`);
+});
+
+test('no key of the game is one of those that make a letter a command of the browser: Ctrl and W close the tab', () => {
+  assert.deepEqual(Object.keys(KEYS).filter((c) => /^(Control|Alt|Meta)/.test(c)), []); assert.ok(KEYS.KeyQ.includes('down') && KEYS.KeyC.includes('down'));
 });
 
 test('texts name keys that are there: in the simple mode the one trick key, also on a phone', () => {
