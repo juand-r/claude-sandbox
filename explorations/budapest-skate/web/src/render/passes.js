@@ -71,6 +71,9 @@ ${reflect ? REFLECT : ''}
 // Crowns: leaves point everywhere and hide each other, so a crown has hardly a highlight, though each leaf shines.  Far away the shadow maps are too coarse for the shadows that leaves throw on each
 // other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without both numbers.
 #define LEAF_GLOSS 0.3
+// Wet asphalt: how rough the film of water is, and how much of the ground it covers; the tips of the stones look out.  So lamps, windows and the sky stand in long streaks on wet streets.
+#define WET_ROUGH 0.40
+#define WET_FILM 0.75
 #define LEAF_SHADE 0.5
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;
@@ -127,11 +130,15 @@ void main() {
   c += diff * amb * multi;
   // reflections
   bool wave = s.model == MODEL_WATER; vec3 r = reflect(-v, n), share = envBRDF(f0, s.rough, nv);
-  if (wave) { vec3 m = facet(n, v, s.rough, vec2(noise, ign(gl_FragCoord.yx + 37.0 + 3.23 * mod(uMisc.x, 64.0)))); r = reflect(-v, m); r.y = abs(r.y) + 0.004; share = F_Schlick(vec3(0.02), saturate(dot(m, v))) * (1.0 - white); c *= 1.0 - share; } else r = mix(r, n, a);
+  float mirror = wave ? 1.0 - white : film * WET_FILM * smoothstep(0.80, 0.95, n.y), blur = s.rough;                      // water, and level ground under a film of it, seen as many small facets
+  if (mirror > 0.0) {
+    float bumps = wave ? s.rough : min(s.rough, WET_ROUGH); vec3 m = facet(n, v, bumps, vec2(noise, ign(gl_FragCoord.yx + 37.0 + 3.23 * mod(uMisc.x, 64.0)))); r = reflect(-v, m); r.y = abs(r.y) + 0.004;
+    share = mix(share, F_Schlick(vec3(0.02), saturate(dot(m, v))), mirror); c *= 1.0 - share; blur = max(min(bumps, 0.10), 0.45 * bumps);
+  } else r = mix(r, n, a);
   r = normalize(r); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
   float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
   if (!toon) {
-    vec3 env = ${reflect ? 'environment(rel, dist, n, r, wave ? max(0.10, 0.45 * s.rough) : s.rough, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
+    vec3 env = ${reflect ? 'environment(rel, dist, n, r, blur, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
     float gloss = s.model == MODEL_FOLIAGE ? LEAF_GLOSS : 1.0;
     c += env * share * occ * gloss;
     if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl * gloss + sparkle * 1.6);

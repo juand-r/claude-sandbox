@@ -85,7 +85,8 @@ Lamps are four times as bright as in reality (`LUX` in `world/lamps.js`), so tha
 255, asphalt further on in a wide street 110 to 150, the sky 12 to 25 and nearly grey, median of a whole picture 62.
 
 A road seen at a flat angle is two to three times as bright as a matt surface of its colour (`lampOn`), most of all where the light comes from ahead; this is what the road tables of the CIE say and the reason
-why streets look bright at night. Wet and polished ground gets one broad highlight from the direction most of the light comes from. Places between two lamps get light from the mean of the streets around (`Lit.mean`).
+why streets look bright at night. Wet and polished ground gets one broad highlight from the direction most of the light comes from. Level ground under a film of water is seen as many small
+facets like the river (`facet`), so that lamps, windows and the sky stand in long streaks on wet streets. Places between two lamps get light from the mean of the streets around (`Lit.mean`).
 
 ## The river
 

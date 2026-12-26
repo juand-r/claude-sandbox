@@ -39,7 +39,7 @@ const LAMP_ON = `
 vec3 lampOn(Surface s, vec3 diff, vec3 f0, vec3 world, vec3 v, float ao) {
   if (uLux <= 0.0) return vec3(0.0);
   vec3 n = s.normal; Lit l = lampsAt(world, n); vec2 away = -v.xz / max(length(v.xz), 1e-3); float slant = 0.75 * length(l.flux) / max(l.level, 0.05), ahead = max(dot(l.flux, away) / max(length(l.flux), 1e-3), 0.0);
-  float nv = max(dot(n, v), 0.02), graze = s.model == MODEL_STANDARD ? pow(1.0 - nv, 3.0) * smoothstep(0.7, 0.95, n.y) * l.low : 0.0;
+  float nv = max(dot(n, v), 0.02), graze = s.model == MODEL_STANDARD ? pow(1.0 - nv, 3.0) * smoothstep(0.7, 0.95, n.y) * l.low * (1.0 - 0.7 * film) : 0.0;                    // film: of water, from weather.js
   vec3 c = diff * (fromLamps(l, n) * (1.0 + graze * (0.8 + 0.55 * min(slant, 3.0) * (0.35 + 0.75 * ahead)))) * mix(1.0, ao, 0.7);
   if (s.rough < 0.7 && s.model != MODEL_WATER && s.model != MODEL_TOON) {                           // wet and polished ground mirrors the lamps: one broad highlight for all of them, towards where most of the light comes from
     vec3 to = normalize(vec3(0.75 * l.flux.x, max(l.level, 0.05), 0.75 * l.flux.y)), h = normalize(to + v); float a = max(s.rough * s.rough, 0.16), nl = max(dot(n, to), 0.0);
