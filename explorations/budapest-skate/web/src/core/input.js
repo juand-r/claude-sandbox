@@ -41,6 +41,7 @@ export class Input {
     });
     addEventListener('pointerup', (e) => { this.held.delete('mouse' + e.button); drag = null; });
     c.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;                       // a finger turns the view in ui/touch.js, also on a laptop whose mouse is caught
       if (document.pointerLockElement === c) { this.mouse[0] += e.movementX; this.mouse[1] += e.movementY; } else if (drag) { this.mouse[0] += (e.clientX - drag[0]) * 1.6; this.mouse[1] += (e.clientY - drag[1]) * 1.6; drag = [e.clientX, e.clientY]; }
     });
     c.addEventListener('contextmenu', (e) => e.preventDefault());
