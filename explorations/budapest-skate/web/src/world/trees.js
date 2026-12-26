@@ -29,7 +29,7 @@ const WIND_DIR = [0.82, 0.57];                                     // it mostly 
 const nearer = (a, b) => (a.away < b.away ? -1 : a.away > b.away ? 1 : 0);      // whole numbers: a difference would be a new object in each comparison
 
 export class Trees {
-  name = 'trees'; late = true;
+  name = 'trees'; late = 1;
 
   constructor(g) {
     this.g = g; this.done = false; this.fields = new Map(); this.used = new Set(); this.tight = 1; this.nearFrame = -1;

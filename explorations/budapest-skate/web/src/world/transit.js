@@ -79,7 +79,7 @@ export function touch(a, b, room = 0) {                               // room: m
 }
 
 export class Transit {
-  name = 'transit'; late = true; done = false;                      // late: not in the picture of the title
+  name = 'transit'; late = 2; done = false;                         // late: not in the picture of the title
 
   constructor(g) {
     this.g = g; g.movers ??= []; this.list = []; this.known = new Map(); this.ways = new Map(); this.arrived = []; this.clock = null; this.hour = null; this.asked = null; this.answered = null; this.id = 0; this.wait = 0;

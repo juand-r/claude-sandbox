@@ -2,6 +2,7 @@
 import { UNIT } from '../core/gl.js';
 import { getFile } from '../core/net.js';
 import { hyp } from '../core/math.js';
+import { NEEDED } from '../core/settings.js';
 import { seen } from '../render/hidden.js';
 import * as S from './shaders.js';
 import * as L from './ground.js';
@@ -47,7 +48,7 @@ export class City {
     await this.pieces.init(this.g, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(gpu);
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
-      w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
+      w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } if (data.light) { this.g.lamps.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
       w.postMessage({ init: { fields: this.index.buildingFields, pieces: this.pieces.meshes, looks: this.index.looks.map((l) => l.name) } });
       return w;
     });
@@ -62,11 +63,11 @@ export class City {
   }
 
   update() {
-    const pos = this.g.cam.pos, far = this.g.renderer.q.mid;
+    const pos = this.g.cam.pos, far = this.g.renderer.q.mid, early = this.g.early, second = early ? this.g.player?.pos : this.also;          // early: the place where the skating will begin
     const want = [];
     for (const x of this.index.regions) {
-      const d = this.also ? Math.min(this.distance(x, pos), this.distance(x, this.also)) : this.distance(x, pos), key = x.rx + ',' + x.rn, have = this.regions.get(key);
-      if (d < far && !have) want.push([d, x, key]);
+      const d = second ? Math.min(this.distance(x, pos), this.distance(x, second)) : this.distance(x, pos), key = x.rx + ',' + x.rn, have = this.regions.get(key);
+      if (d < (early ? NEEDED : far) && !have) want.push([d, x, key]);
       if (have) { have.dist = d; if (d > far * 1.35 && have.state === 'ready') this.unload(key, have); }
     }
     want.sort((a, b) => a[0] - b[0]);
@@ -75,7 +76,7 @@ export class City {
       const worker = this.workers[(Math.floor(x.rx / 2) + Math.floor(x.rn / 2)) & 1];        // neighbours to the same one: in a release they lie in one pack (tools/packs.mjs)
       this.regions.set(key, { key, state: 'loading', dist: d, x, worker, cut: 0 });
       this.flying++;
-      worker.postMessage({ id: key, lamps: this.g.lamps?.of(x.rx, x.rn), url: new URL(DATA + `city/r_${x.rx}_${x.rn}.bin`, document.baseURI).href });
+      worker.postMessage({ id: key, url: new URL(DATA + `city/r_${x.rx}_${x.rn}.bin`, document.baseURI).href });
     }
     this.missing = want.length;
     const t0 = performance.now();                                  // a few milliseconds of uploads per frame
@@ -110,7 +111,6 @@ export class City {
         const i = t % TILES, j = Math.floor(t / TILES), x0 = d.meta.rx * REGION + i * TILE, z1 = -(d.meta.rn * REGION + j * TILE), gy = d.ground?.y[t] ?? [1e9, -1e9], b = d.built?.[t] ?? [1e9, -1e9];
         return [x0 - MARGIN, Math.min(gy[0], b[0]), z1 - TILE - MARGIN, x0 + TILE + MARGIN, Math.max(gy[1], b[1]), z1 + MARGIN];
       });
-      r.lampMap = d.lampMap;
       r.solid = { ground: d.ground, walls: d.walls, roofs: d.roofs };  // kept for collisions
       r.state = 'ready'; r.data = { meta: d.meta, firstBuilding: d.firstBuilding, table: d.table, trees: d.trees };
       for (const f of this.listeners) f(r);

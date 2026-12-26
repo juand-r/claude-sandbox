@@ -25,7 +25,7 @@ const heights = (vb, stride, tiles, first, count) => tiles.map((t) => {
   return t[count] ? [lo / 100, hi / 100] : [1e9, -1e9];
 });
 
-async function region({ url, id, lamps }) {
+async function region({ url, id }) {
   const { meta, arrays: a } = await load(url), out = { id, meta: { rx: meta.rx, rn: meta.rn } }, move = [];
   const G = meta.ground, B = meta.buildings;
   if (G) {
@@ -48,7 +48,6 @@ async function region({ url, id, lamps }) {
     move.push(t.rec.buffer, t.cells.buffer, t.near.buffer);
   }
   if (a.sky) { out.sky = a.sky.slice(); move.push(out.sky.buffer); }
-  if (lamps) { out.lampMap = lampMap(B ? Float32Array.from([...lamps, ...shopLamps(kept.get(id))]) : lamps, a.wl); move.push(out.lampMap.buffer); }
   postMessage(out, move);
 }
 
@@ -67,8 +66,12 @@ function near({ id, block, level }) {
   postMessage({ near: true, id, block, level, vb: m.vb, ib: m.ib, base: m.base, centre: m.centre }, [m.vb, m.ib.buffer]);
 }
 
+function light({ id, lamps }) {                                    // the light of the street lamps and shop windows on the ground, asked for by lamps.js
+  const keep = kept.get(id), map = lampMap(keep ? Float32Array.from([...lamps, ...shopLamps(keep)]) : lamps, keep?.wl); postMessage({ light: true, id, map }, [map.buffer]);
+}
+
 const fail = (id, e) => postMessage({ id, error: `${e.message}\n${e.stack}` });
 onmessage = ({ data }) => {
   if (data.init) { read = houseReader(data.init.fields); pieces = data.init.pieces; looks = data.init.looks; } else if (data.drop) kept.delete(data.drop);
-  else if (data.near) { try { near(data.near); } catch (e) { fail(data.near.id, e); } } else region(data).catch((e) => fail(data.id, e));
+  else if (data.near || data.light) { try { if (data.near) near(data.near); else light(data.light); } catch (e) { fail((data.near ?? data.light).id, e); } } else region(data).catch((e) => fail(data.id, e));
 };

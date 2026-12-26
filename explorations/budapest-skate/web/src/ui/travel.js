@@ -2,13 +2,14 @@
 import { h, flag, text, hide } from './dom.js';
 import { note } from './trouble.js';
 import { DEG, wrapAngle } from '../core/math.js';
+import { NEEDED } from '../core/settings.js';
 
 const FADE = 0.38, FRAMES = 14, SLOW = 1.6, LONG = 25;             // seconds of the paper; frames before it goes; after so many seconds a line explains the wait, then a note
-const NEAR = 330, EXTRA = 3;                                       // metres around a place where the houses must be there; seconds that things of other parts (trees, lamps) are waited for after that
+const EXTRA = 3;                                                   // seconds that things of other parts (trees, lamps) are waited for after that
 const HIGH = 95, BACK = 170;                                       // where a flying visitor looks at a place from: metres above the ground and away from it
 
 // [how many regions of the city are there, how many are needed] around some places; what lies farther away is drawn as a simple shape until it arrives
-export function regionsNear({ city }, places, r = NEAR) {
+export function regionsNear({ city }, places, r = NEEDED) {
   let here = 0, all = 0; for (const x of city.index.regions) if (places.some((p) => city.distance(x, p) < r)) { all++; if (city.regions.get(x.rx + ',' + x.rn)?.state === 'ready') here++; }
   return [here, all];
 }
