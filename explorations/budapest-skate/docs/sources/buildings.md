@@ -75,7 +75,8 @@ Each step is a script `pipeline/buildings_<name>.py`.
     windows, or another open side.
 12. `roofs` makes the surfaces of the roofs. Each street or courtyard side lets the roof slope down to it. Fire walls and gable ends stay
     upright. Every spot of the roof slopes to the nearest side that it can see. Where two surfaces meet at different heights, an upright piece
-    closes the gap. About 3 roofs in 1,000 keep an open edge somewhere. The
+    closes the gap. About 3 roofs in 1,000 keep an open edge somewhere. Strips narrower than 0.35 m that would be left to a slope far away go to
+    the slope beside them (`absorb_fins`), or they would stand on the roof as upright triangles, as on Fortuna utca 11. The
     surfaces are made in C++ (`cpp/buildings_roofs.cpp`), all roofs in about a minute and a half of computing time.
 
 Nothing is random from run to run: every lot depends only on the id of the building.
@@ -167,7 +168,7 @@ houses inside the circle that is tested. These circles also hold offices and oth
 `walls.pkl` has 670,163 walls. Visible area: 18.8 km2 on streets, 9.5 km2 in courtyards, 1.4 km2 of fire walls, 30.9 km2 of other open sides. 66 buildings have no
 visible wall, because others enclose them.
 
-`roofs.pkl` has 102,707 roofs with 2,069,419 triangles, 14 in the middle, 726 at most. All roofs were checked:
+`roofs.pkl` has 102,707 roofs with 2,076,004 triangles, 14 in the middle, 726 at most. All roofs were checked:
 
 - Every core building has a roof.
 - Every roof covers its outline within 0.5 %.
@@ -176,7 +177,8 @@ visible wall, because others enclose them.
 - 11 of 4,000 roofs have open edges above the eave, 7 m long in the worst case.
 - 8 of 67,566 pitched roofs fall more than 0.3 m below the eave behind a small step of the wall, none more than 0.31 m.
 - About 6 % of the pitched roofs with more than four corners have an upright face above 2 m inside the outline. Some belong there, others are left over from
-  ragged outlines.
+  ragged outlines. `absorb_fins` took 27,500 of 390,000 m2 of upright faces from the 2,415 roofs that it changes (1,693 have less, 213 a
+  little more). About 50 houses still have such a strip.
 
 ## What is still wrong
 
