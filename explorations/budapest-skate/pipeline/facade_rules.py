@@ -157,6 +157,9 @@ PALE_RENDER = "#c9bfae"                                             # rendered g
 PALE, WHITE = "#ebe6da", "#dedcd6"                                  # what "lighter than the wall" goes half way to; painted white
 CERAMIC = [["#6f8a7d", 0.35], ["#8a5a45", 0.25], ["#b8954f", 0.2], ["#5f7f93", 0.2]]                 # guess: Zsolnay colours of accents
 SHOP_PAINT = [["#d9d2c0", 0.3], ["#3b3a39", 0.25], ["#7a352e", 0.1], ["#35503f", 0.1], ["#5b6a73", 0.1], ["#8f8a80", 0.15]]                 # guess
+JOINTED = {"main": 0.25, "side": 0.12, "outer": 0.03}               # eclectic houses whose plaster has the joints of cut stone above the ground floor as well.  With the types in ashlar this makes 26 % on the main streets;
+                                                                    # of 35 such houses in photos.json 11 have them.  The numbers for the other streets are guesses
+ABOVE_TOO = 8                                                       # added to "rustic" of these houses
 SHUT = 0.2                                                          # of the shares of "shop_shutter": they count closed shops, but here a house closes all of its shops; single ones are closed by the shader (rooms.js)
 WARM = 0.15                                                         # least a* of a yellow or brown paint, as a share of its b*: the light of the sky took the red out of the pictures, and khaki houses are not seen in Budapest
 OTHER_BRICK = {"red": "#c9b39b", "yellow": "#9a654e"}               # brick bands of the other colour
@@ -548,6 +551,7 @@ def shape(b, site, orders):
     out.update(style=name, levels=levels, floorH=floor_h, groundH=ground_h, bay=bay, pier=pier, seed=seed, cornice=cornice, corniceKind=cornice_kind, type=kind["name"], data_levels=data, axes=n, shops=shops,
                plinth=dice.normal("plinth", style["plinth"]["mean"], style["plinth"]["sd"], 0.0, 1.8) if not (shops and old) else dice.between("plinth", 0.2, 0.45),
                courses=orders.get("courses", dice.pick("courses", kind["courses"])), rustic=orders.get("rustic", dice.pick("rustic", kind["rustic"])),
+               jointed=name == "eclectic" and levels > 2 and dice("jointed wall") < JOINTED[zone],
                quoins=quoins, parapet=orders.get("parapet", dice.pick("parapet", style["parapet"])),
                door=pieces["door"], shop=pieces["shop"] if shops else None, balcony=balcony, modGround=pieces["ground"], modYard=pieces["yard"],
                mod1=pieces["main"], mod1b=pieces["main_b"], modTop=pieces["top"], modTopB=pieces["top_b"],

@@ -93,6 +93,7 @@ def pack(b, f, choice, row):
     f = {"eave": b["eave"], "roofH": b["roof_h"], "roofMat": P.ROOF_MATS.index(b["roof_mat"]), "use": USES.index(b["use"] if b["use"] in USES else "other"), "year": b["year"] or 0, **f}
     f["style"] = P.STYLES.index(f["style"])
     f["flags"] = FLAG_SHOPS * f["shops"] | FLAG_COURTYARD_GALLERY * f["gallery"] | FLAG_LISTED * bool(b["landmark"] or f["known"])
+    f["rustic"] += rules.ABOVE_TOO * (f["jointed"] and not f["plaster"].startswith("brick"))
     for name in FIELDS:
         v = f.get(name)
         if name in PIECES:

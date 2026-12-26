@@ -75,6 +75,21 @@ def test_trusts_the_height():
     assert f[0]["levels"] in (2, 3) and f[1]["levels"] == 4
 
 
+def test_trusts_who_counted():
+    """Where the map gives the number of storeys, the height was made from it (buildings_height.py), so it says nothing against the number."""
+    f = F.fronts([house(1, "palace", levels=3, eave=11.0, h_src=src) for src in ("osm_levels", "model")])
+    assert f[0]["levels"] == 3 and f[1]["levels"] == 2
+
+
+def test_jointed_walls():
+    """Joints of cut stone above the ground floor: on plaster of eclectic houses with three storeys or more, most often on main streets; never on brick."""
+    hs = [house(k, zone=("main", "side")[k % 2]) for k in range(1600)] + [house(k, levels=2, eave=9.0) for k in range(2000, 2200)]
+    rows, fronts = T.rows_of(hs)
+    bit = rows[:, T.FIELDS["rustic"][0]] >= F.ABOVE_TOO
+    assert not bit[1600:].any() and not any(b and f["plaster"].startswith("brick") for b, f in zip(bit, fronts))
+    assert 0.17 < bit[:1600:2].mean() < 0.27 and 0.07 < bit[1:1600:2].mean() < 0.15, (bit[:1600:2].mean(), bit[1:1600:2].mean())
+
+
 def node(code, data):
     r = subprocess.run(["node", "--input-type=module", "-e", f"import {{axes, balconies, choose, KIND, FLAG}} from '{LAYOUT.as_uri()}'; const d = JSON.parse(process.argv[1]); {code}", json.dumps(data)],
                        capture_output=True, text=True)

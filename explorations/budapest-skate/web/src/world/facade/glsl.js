@@ -167,7 +167,7 @@ void main() {
       float rows = max(1.0, floor(q.h / (h.rustic == 3 ? 0.5 : 0.45) + 0.5));
       stones(b, vec2(spot.p.x, v - q.y0), q.h / rows, h.rustic == 1 ? 0.0 : h.rustic == 2 ? 0.95 : 0.9, h.rustic == 3 ? 0.05 : 0.04, h.rustic == 3 ? 0.08 : 0.03, h.rustic == 3 ? 0.55 : 0.0, pxs, lt, flat_);
     }
-    if (front && h.rustic == 4) stones(b, vec2(spot.p.x, v - q.y0), q.h / floor(q.h / 0.36 + 0.5), 0.85, 0.02, 0.015, 0.0, pxs, lt, flat_);
+    if (front && h.lined && (h.rustic == 4 || v > h.low)) stones(b, vec2(spot.p.x, v - q.y0), q.h / floor(q.h / 0.36 + 0.5), 0.85, 0.03, 0.02, 0.0, pxs, lt, flat_);
     if (h.style == STYLE_PANEL && hashU(h.seed + 33u) < 0.55) {    // slabs as high as a storey and as wide as an axis; their joints are filled with a pale paste.  The other blocks got a coat of insulation and are smooth
       float slab = q.axes > 0 ? q.w : 3.2, y = min(v - q.y0, q.y0 + q.h - v), x = (0.5 - abs(fract(q.f.x * q.w / slab) - 0.5)) * slab, g = max(line(y, 0.035, q.h, pxs), line(x, 0.035, slab, pxs)); pale = g; b.shade = max(b.shade, 0.3 * g); b.shelter += 0.5 * smoothstep(0.9, 0.0, q.y0 + q.h - v);
       b.tone *= 1.0 + 0.14 * (hash12(vec2(q.i, q.j) + float(h.seed & 63u)) - 0.5);
