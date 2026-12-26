@@ -29,6 +29,7 @@ from props_tidy import MARGIN, Tidy
 from surface import Surface
 
 GROUND_CAR = 3.8                                                   # degrees by which a car leans that stands with two wheels on the kerb
+TIPPED = (17.0, 8.5)                                              # degrees: where the ground is steeper lengthways or sideways nobody parks; there a wall is missing on the map
 CONTAINER = {"glass": "glass_green", "plastic": "plastic_yellow", "paper": "paper_blue"}
 
 
@@ -251,7 +252,7 @@ def main():
     out = P.part_dir("props")
     tall = np.array([json.loads((common.DATA / "props" / f"{k}.json").read_text())["max"][1] for k in K.KINDS])
     holds_wire = np.array([k.startswith("mast_") for k in K.KINDS])      # they stay in any case: their wires would hang in the air
-    total, buried, solids, brought, kinds = 0, 0, Solids(), Counter(), list(K.KINDS)
+    total, buried, tipped, solids, brought, kinds = 0, 0, 0, Solids(), Counter(), list(K.KINDS)
     for x, y in todo:
         near = (c[:, 0] > x * P.REGION - MARGIN) & (c[:, 0] < (x + 1) * P.REGION + MARGIN) & (c[:, 1] > y * P.REGION - MARGIN) & (c[:, 1] < (y + 1) * P.REGION + MARGIN)
         own = ((rx == x) & (rn == y))[near]
@@ -269,6 +270,10 @@ def main():
             buried += (~free).sum()
             m, e, n, d, h = m[free], e[free], n[free], d[free], h[free]
             wheels = m[:, 7] > 0
+            level = np.ones(len(m), bool)
+            level[wheels] = (np.abs(s.tilt(e[wheels], n[wheels], d[wheels])) < np.array(TIPPED)[:, None]).all(0)
+            tipped += (~level).sum()
+            m, e, n, d, h, wheels = m[level], e[level], n[level], d[level], h[level], wheels[level]
             pitch, roll = np.zeros(len(m)), np.zeros(len(m))
             if wheels.any():
                 half = m[:, 7] == 2
@@ -292,7 +297,7 @@ def main():
         print(f"props {x},{y}: {len(pp)}", flush=True)
     print(f"{sum(brought.values())} things left out that a landmark brings itself or that stood in one: " + ", ".join(f"{n} {k}" for k, n in brought.most_common(20)))
     neat.report()
-    print(f"props: {total} copies in {len(todo)} regions, {buried} more left out because they would stand inside a landmark")
+    print(f"props: {total} copies in {len(todo)} regions, {buried} more left out because they would stand inside a landmark, {tipped} cars because the ground is too steep to park")
 
 
 if __name__ == "__main__":

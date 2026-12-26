@@ -79,6 +79,7 @@ void main() {
       if (bare > 0.0) a = blend(a, skin(L_ROCK, w, 0.0, dx, dy), bare);      // where it is steeper than about 35 degrees the rock comes through, as on the river side of Gellert hill
     }
     if (!green) a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);   // stains and wear
+    if (look == L_ASPHALT || look == L_ASPHALT_WALK) a.slope *= 0.5;    // wheels and feet have worn it flat; with the full relief of the scan it looks like broken stone
     s.albedo = a.colour; s.rough = green || look == L_YARD || look == L_GARDEN || look == L_CEMETERY || look == L_FOREST ? 1.0 : a.rough; marks(s, a.slope, w, dx, dy, px, vK.z, a.height, 0.6 * mid + 0.4 * slow); vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));
     if (uWeather.y > 0.0) s.bare = trodden(k, w, mid);
     s.bare = max(s.bare, s.metal);                                 // rails and lids keep neither snow nor water
