@@ -80,6 +80,8 @@ void main() {
 export class Compressor {
   static possible(gpu) { return !!(gpu.ext.bptc && gpu.ext.rgtc); }
   static wanted(g) { return Compressor.possible(g.gpu) && !g.gpu.software || !!g.options.compress; }          // the software renderer reads plain textures faster
+  // For parts that pack one picture with whole() later: asks whether to, and has the programs compiled.
+  static prepare(g) { const yes = Compressor.wanted(g); if (yes) new Compressor(g.gpu, 4).free(); return yes; }
   // side: largest width of the textures to compress.  The programs are ready after gpu.allReady().
   constructor(gpu, side) {
     const gl = gpu.gl; this.gpu = gpu;

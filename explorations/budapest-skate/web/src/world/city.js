@@ -46,7 +46,7 @@ export class City {
     };
     // walls of tiles in which the near mesh stands behind real holes
     this.cut = { full: gpu.program('wallsCut', F.WALL_VS, wallFs, { attribs: F.WALL_ATTRIBS, defines: { ...defines, CUT: 1 } }), depth: gpu.program('wallsCutDepth', F.WALL_VS, F.wallCutFs(this.index), { attribs: F.WALL_ATTRIBS, defines: { CUT: 1, DEPTH_ONLY: 1 } }) };
-    await this.pieces.init(this.g, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(gpu);
+    await this.pieces.init(this.g, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(this.g);
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } if (data.far) { this.simple(data); return; } if (data.light) { this.g.lamps.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };

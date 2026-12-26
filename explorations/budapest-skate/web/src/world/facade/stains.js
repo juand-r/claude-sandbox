@@ -1,6 +1,7 @@
 // Two textures that are made when the game starts, so that nothing has to be loaded: noise for dirt and damage, and tags for the graffiti.
 import { FULLSCREEN_VS } from '../../core/gl.js';
 import { COMMON } from '../../core/glsl.js';
+import { Compressor } from '../../core/compress.js';
 import { rng } from '../../core/math.js';
 import { TAGS } from './surfaces.js';
 
@@ -60,7 +61,7 @@ export function drawTags(c) {                                      // c: 2D cont
 }
 
 export class Stains {
-  init(gpu) { this.prog = gpu.program('stains', FULLSCREEN_VS, NOISE_FS); }
+  init(g) { this.prog = g.gpu.program('stains', FULLSCREEN_VS, NOISE_FS); this.packed = Compressor.prepare(g); }
 
   finish(gpu, aniso) {                                             // when the programs are ready
     const gl = gpu.gl, levels = 1 + Math.log2(SIDE);
@@ -70,5 +71,6 @@ export class Stains {
     const W = TAGS.columns * TAGS.w, H = TAGS.rows * TAGS.h, canvas = new OffscreenCanvas(W, H); drawTags(canvas.getContext('2d', { willReadFrequently: true }));
     this.tags = gpu.texture({ format: gl.RG8, w: W, h: H, levels: 6, filter: gl.LINEAR_MIPMAP_LINEAR, aniso });
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RG, gl.UNSIGNED_BYTE, canvas); gl.generateMipmap(gl.TEXTURE_2D);
+    if (this.packed) this.tags = Compressor.whole(gpu, 'bc5', this.tags, { aniso });
   }
 }
