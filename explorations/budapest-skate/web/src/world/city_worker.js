@@ -6,6 +6,7 @@ import { lampMap } from './lampmap.js';
 import { houseReader, shopLamps, wallMesh, WALL_STRIDE } from './facade/layout.js';
 import { nearMesh } from './facade/near_mesh.js';
 import { ROOF_STRIDE, roofMesh } from './roof_mesh.js';
+import { farGround } from './ground_far.js';
 
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields
 const kept = new Map();                                            // region -> what the near meshes need
@@ -73,5 +74,6 @@ function light({ id, lamps }) {                                    // the light 
 const fail = (id, e) => postMessage({ id, error: `${e.message}\n${e.stack}` });
 onmessage = ({ data }) => {
   if (data.init) { read = houseReader(data.init.fields); pieces = data.init.pieces; looks = data.init.looks; } else if (data.drop) kept.delete(data.drop);
+  else if (data.far) { try { const m = farGround(data.far.ground); postMessage({ id: data.far.id, far: m }, [m.vb, m.ib.buffer]); } catch (e) { fail(data.far.id, e); } }
   else if (data.near || data.light) { try { if (data.near) near(data.near); else light(data.light); } catch (e) { fail((data.near ?? data.light).id, e); } } else region(data).catch((e) => fail(data.id, e));
 };

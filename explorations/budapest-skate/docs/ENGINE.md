@@ -385,7 +385,10 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 
 **Things of the street** (`world/props.js`) are sorted into one group around the player and 3 rings of 12 sectors. A view draws only the groups inside it that are not hidden; neighbouring groups become one draw.
 
-**Level of detail in other views.** `LEAST(view)` in `world/models.js`: the coarse shadow maps and the probe never take the finest level. The probe also takes coarser boxes and coarser ground from `far.js`.
+**Level of detail in other views.** `LEAST(view)` in `world/models.js`: the coarse shadow maps and the probe never take the finest level. The probe also takes coarser boxes and coarser ground from `far.js`. In the detailed city, tiles farther than 700 m
+(`FAR_GROUND` in `world/city.js`) and everything in the probe have the simple ground of `world/ground_far.js`, with 43 to 62 % of the triangles: the city worker makes it from the full ground when all regions are there.
+It moves the corners in a cell of 2 m to one of them, makes kerbs flat and drops what has no area left. Corners on an open edge of a tile stay where they are, so that no gap opens towards a neighbour with the full ground,
+a house or a landmark; `tests/ground_far.test.mjs` compares the open edges and the area of every tile of three regions. Shadow maps and collisions keep the full ground.
 
 **Resolution** (`ResolutionControl` in `core/settings.js`). The scale of the picture follows the time of the graphics chip where the browser tells it, else the time between frames. It looks at
 windows of time, not at a number of frames, so that a machine that needs 300 ms for a frame gets down to the smallest picture within 4 seconds. One long frame alone (a file has arrived) changes nothing, several in a row do.
