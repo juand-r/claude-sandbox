@@ -20,6 +20,8 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from shared_g10 import *                                            # noqa: E402,F401,F403
+import shared_g9 as s9                                              # noqa: E402
+import shared_hidden                                                # noqa: E402
 from shared_g10 import _kit                                         # noqa: E402
 from kit.kit import preview                                         # noqa: E402
 from kit.site import Site                                           # noqa: E402
@@ -525,7 +527,7 @@ def great_hall(k):
                 g4.buttress(k, 1.5, [(1.3, FOOT), (1.3, 8.0), (0.8, 9.2), (0.8, 13.5), (0.3, 14.6), (0.3, 17.4), (0.0, 18.0)], x)
                 if k.lod == 0:
                     for d in (-0.5, 0.5):
-                        g4.pinnacle(k, 0.45, 4.2, x + d, -1.0, 9.2, crockets=4); g4.pinnacle(k, 0.4, 3.4, x + d, -0.55, 13.6, crockets=3)
+                        g4.pinnacle(k, 0.45, 4.2, x + d, -1.0, 9.2, crockets=2); g4.pinnacle(k, 0.4, 3.4, x + d, -0.55, 13.6, crockets=1)
         for x in (0.15, L - 0.15):
             with k.at(x, 0.15, 0):
                 corner_turret(k)
@@ -575,7 +577,7 @@ def great_hall(k):
                     heads = [Polygon(g4.lancet(s * (i + 0.5), 12.0, s - 0.42, 1.75, 0.75, 4)) for i in range(n)]
                     g4.slab(k, shapely.box(0, 12.0, b - a, 15.2).difference(shapely.union_all(heads)), -0.1, 0.16)
                     for i in range(n + 1):
-                        k.column(3.2, 0.17, s * i, 0.03, 8.9, order="gothic", n=8)
+                        k.column(3.2, 0.17, s * i, 0.03, 8.9, order="gothic", n=6)
                         if k.lod == 0:
                             g4.pinnacle(k, 0.3, 1.9, s * i, -0.12, 14.2, crockets=2)
                     if k.lod == 0:
@@ -780,7 +782,7 @@ def knights_house(k):
                 n = max(1, round(L / 3.4))
                 ops = [arched(x + s, 7.6 if eaves > 11 else 6.4, 0.75, 1.9, n=5) for x in g4.spread(L, n, 0.4) for s in (-0.5, 0.5)] + [arched(x, COURT + 0.9, 1.0, 1.9, n=5) for x in g4.spread(L, n, 0.4)]
                 wall(k, L, eaves - 0.0 + 2.0, ops if k.lod < 2 else [], 0.3, 0, -2.0)
-            g4.frieze(k, L, eaves - 0.8, 1.1, 0.7, 0.14, sharp=0.5, mat="trim")
+            lombard(k, L, eaves - 0.8, step=1.2, h=0.8)
         hipped(k, ring, eaves, rise, 0, 0.35, mat, ridge="ridge")
     house([long_[1], long_[2], long_[3], long_[0]], 11.0, 4.6, "tile")
     house([short[1], short[2], short[3], short[0]], 9.6, 4.6, "tile_red")
@@ -812,8 +814,18 @@ def knights_house(k):
                 k.box(1.2, 1.6, 0.25, x, y, 15.6, bottom=True); k.box(0.7, 1.1, 0.6, x, y, 16.2)
 
 
-def lombard(k, L, z, out=0.14):
-    g4.frieze(k, L, z, 0.85, 0.62, out, sharp=0.5, mat="trim")
+def lombard(k, L, z, out=0.14, step=1.0, h=0.7):
+    """Row of small round arches under a cornice, hanging from z + h down to z: three sides to an arch, 14 triangles each (g4.frieze needs 25)."""
+    if k.lod:
+        return
+    n = max(1, round(L / step)); s = L / n; r = s * 0.40
+    bow = [(math.cos(t) * r, math.sin(t) * r) for t in np.radians((180, 125, 55, 0))]
+    with k.use("trim"), k.nocollide():
+        for i in range(n):
+            c = (i + 0.5) * s; a = [(c + x, z + y) for x, y in bow]
+            g4.sheet(k, Polygon([(c - s / 2, z), *a, (c + s / 2, z), (c + s / 2, z + h), (c - s / 2, z + h)]), -out)
+            for p, q in zip(a[:-1], a[1:]):
+                k.face([(p[0], 0, p[1]), (q[0], 0, q[1]), (q[0], -out, q[1]), (p[0], -out, p[1])])
 
 
 def cloister(k):
@@ -862,7 +874,7 @@ def cloister(k):
             if k.lod == 0:
                 with k.use("trim"):
                     for x in g4.spread(L, 3, 0.2):
-                        k.column(1.9, 0.1, x, 0.05, COURT + 0.9, order="gothic", n=6)
+                        k.box(0.22, 0.22, 1.95, x, 0.05, COURT + 0.88, top=False)
     # roofs: planes from the outer ring down to the garden, the front range flat
     r = [np.asarray(p) for p in ring]
     q = [np.asarray(p) for p in inner]
@@ -1226,7 +1238,7 @@ def renaissance_house(k):
     front = [(-1.3, -5.8), (-4.4, -8.0), (-8.4, -9.8), (-11.8, -10.4), (-14.1, -10.4)]
     with k.use("trim"):
         k.cornice(front, 0.3, 0.4, z=7.7, kind="simple")
-        g8.balusters(k, front, 1.0, 8.0, 0.4, 2.2)
+        g8.balusters(k, front, 1.0, 8.0, 0.5, 2.2, grade="far")
     if k.lod < 2:
         for a, b in zip(front[:-1], front[1:]):
             with k.along(a, b) as L:
@@ -1304,14 +1316,14 @@ def yellow_bay(k, L, columns=False, door=False, w=2.5, statues=True, rail=True):
             for x in (L / 2,):
                 g8.strip(k, 0.45, x, 8.6 if not door else 8.0, 0.9, 0.3); g8.strip(k, 0.4, x, 16.7, 0.8, 0.28)
             for x in np.arange(L / 2 - w / 2 + 0.2, L / 2 + w / 2, 0.36):   # little balusters under the window
-                k.lathe([(0.05, 11.0), (0.1, 11.2), (0.05, 11.55)], 5, x, -0.08, 0)
+                k.box(0.15, 0.15, 0.55, x, -0.09, 11.0, top=False)
             g8.block(k, L / 2 - w / 2 - 0.2, L / 2 + w / 2 + 0.2, 11.55, 11.7, 0.2)
         for x in (0.0, L):
             if L > 3.4:
                 g8.block(k, max(0, x - 0.42), min(L, x + 0.42), MIDDLE + 0.4, EAVES - 0.7, 0.14)
         if k.lod == 0 and statues and L > 3.4:                       # atlantes between the windows
             with k.use("statue"):
-                k.statue(2.0, "robe", 0, -0.28, 14.4, tris=130)
+                k.statue(2.0, "robe", 0, -0.28, 14.4, tris=96)
 
 
 def yellow_top(k, path, statues=(), rail=True, closed=False):
@@ -1319,15 +1331,15 @@ def yellow_top(k, path, statues=(), rail=True, closed=False):
     with k.use("cap"):
         k.cornice(path, 0.75, 1.0, z=EAVES - 0.4, closed=closed)
         if k.lod == 0:
-            g8.modillions(k, path, 0.75, 0.24, 0.5, 0.26, EAVES - 0.38, closed)
+            g8.modillions(k, path, 1.2, 0.3, 0.5, 0.26, EAVES - 0.38, closed)
         if rail:
-            g8.balusters(k, path, 1.05, EAVES + 0.65, 0.52, 4.5, closed=closed, r=0.12, n=5, grade="far")
+            g8.balusters(k, path, 1.05, EAVES + 0.65, 0.85, 4.5, closed=closed, r=0.12, n=5, grade="far")
     if statues and k.lod < 2:
         with k.use("statue"):
             for i, p in enumerate(statues):
                 with k.at(*p, EAVES + 1.7):
                     if k.lod == 0:
-                        k.statue(2.1, ("raised", "robe", "standing")[i % 3], yaw=180, tris=150)
+                        k.statue(2.1, ("raised", "robe", "standing")[i % 3], yaw=180, tris=104)
                     else:
                         k.box(0.5, 0.5, 2.0)
 
@@ -1341,11 +1353,11 @@ def paired_columns(k, x, z0, z1, gap=1.1, out=0.75, r=0.36):
     with k.use("cap"):
         k.box(gap + 1.3, out + 0.75, 0.5, x, -(out + 0.55) / 2, MIDDLE, bottom=True)
         for d in (-gap / 2, gap / 2):
-            g8.column(k, z1 - z0 - 0.5, r, x + d, -out + 0.1, z0 + 0.5, n=9 if k.lod == 0 else 5)
+            s9.column(k, z1 - z0 - 0.5, r, x + d, -out + 0.1, z0 + 0.5, fine=None, leaves=5) if k.lod == 0 else g8.column(k, z1 - z0 - 0.5, r, x + d, -out + 0.1, z0 + 0.5, n=5)
         k.box(gap + 1.1, out + 0.5, EAVES - z1 + 0.6, x, -(out + 0.5) / 2, z1, bottom=True)
 
 
-def figure_group(k, x, y, z, h, yaw=0, n=3, tris=120):
+def figure_group(k, x, y, z, h, yaw=0, n=3, tris=84):
     if k.lod == 2:
         return
     with k.use("statue"):
@@ -1675,9 +1687,9 @@ def baroque(k):
                         g8.modillions(k, [(0, 0), (L, 0)], 0.9, 0.24, 0.45, 0.26, EAVES - 0.38)
                 if k.lod == 0:
                     for o in up:
-                        g8.dressed(k, o, "cap", 0.22, 0.1, "segment", top_d=0.32, top_h=0.2, consoles=0.7)
+                        g8.dressed(k, o, "cap", 0.22, 0.1, "segment", top_d=0.32, top_h=0.2)
                     for o in lo:
-                        g8.dressed(k, o, "cap", 0.2, 0.08)
+                        g8.frame(k, o, 0.2, 0.08, "cap")
                 if gable and k.lod < 2:                             # attic with balustrade and a curved gable
                     with k.use("cap"):
                         k.box(11.0, 0.7, 1.5, L / 2, 0.3, EAVES + 0.5)
@@ -1708,7 +1720,7 @@ def baroque(k):
                     n = round((x1 - x0) / 2.6)
                     for i in range(n + 1):
                         with k.at(x0 + (x1 - x0) * i / n, 0, EAVES + 0.4), k.use("redpaint"):
-                            g4.pinnacle(k, 0.55, 2.6, crockets=2)
+                            g4.pinnacle(k, 0.55, 2.6, crockets=0)
 
 
 def anonymus(k, x, y, z, yaw):
@@ -1789,5 +1801,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("vajdahunyad", build, ground=GROUND, replaces=place("vajdahunyad")["replaces"] + ["w1344462350"],
+        export("vajdahunyad", shared_hidden.seen_only(build), ground=GROUND, replaces=place("vajdahunyad")["replaces"] + ["w1344462350"],
                cut=[shapely.affinity.translate(shapely.affinity.rotate(q, WING_YAW, origin=(0, 0)), *WING_AT) for q in YARDS])

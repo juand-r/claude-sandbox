@@ -18,6 +18,7 @@ from shapely.geometry import LineString, Point, Polygon, box as rectangle
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.site import Site  # noqa: E402
 import shared_g9 as S  # noqa: E402
+import shared_hidden  # noqa: E402
 
 E, N, FRONT = 2873.37, 1929.79, 227.0
 site = Site(E, N, FRONT)
@@ -517,4 +518,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("heroes_square", build, refine=(3.0, 20.0, 0.25, 2), e=E, n=N, front=FRONT, info={"name": "Hősök tere, Millenniumi emlékmű", "year": 1906}, cut=[SQUARE])
+    S.export("heroes_square", shared_hidden.seen_only(build), refine=(4.0, 30.0, 0.25, 1), e=E, n=N, front=FRONT, info={"name": "Hősök tere, Millenniumi emlékmű", "year": 1906}, cut=[SQUARE])

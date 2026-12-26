@@ -21,6 +21,16 @@ def shared():
     return _shared
 
 
+def deck_height(e, n, above=0.12):
+    """Altitude on the highest bridge at each point (footway); NaN where there is none within 1.5 m."""
+    s, out = shared(), np.full(len(e), np.nan)
+    i, k = s["tree"].query(shapely.points(e, n), predicate="dwithin", distance=1.5)
+    for d in np.unique(k):
+        j = i[k == d]
+        out[j] = np.fmax(out[j], decks.height(s["decks"][d]["lines"], e[j], n[j]) + above)
+    return out
+
+
 class Surface:
     def __init__(self, rx, rn):
         s = shared()
@@ -48,13 +58,7 @@ class Surface:
         return self.terrain.height(e, n) + up - np.where(np.abs(up - kerbs.PAVEMENT) < 0.001, self.kerbs.drop(np.asarray(e, float), np.asarray(n, float)), 0)
 
     def on_deck(self, e, n, above=0.12):
-        """Altitude on the highest bridge at each point (footway); NaN where there is none within 1.5 m."""
-        out = np.full(len(e), np.nan)
-        i, k = self.deck_tree.query(shapely.points(e, n), predicate="dwithin", distance=1.5)
-        for d in np.unique(k):
-            j = i[k == d]
-            out[j] = np.fmax(out[j], decks.height(self.decks[d]["lines"], e[j], n[j]) + above)
-        return out
+        return deck_height(e, n, above)
 
     def tilt(self, e, n, direction, half=1.2):
         """Slope of the ground in degrees along a compass direction and to its right: for things that stand on wheels."""

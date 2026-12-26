@@ -28,8 +28,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect, round_  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from shared_ground import Ground  # noqa: E402
-from shared_lipotvaros import (PAVEMENT, _crockets, balusters, buttress, colonnette, coping, corbels, cornice, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, hood, ngon, ogive, panel, pinnacle, plate2,  # noqa: E402
-                               poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, tracery, write)
+import shared_lipotvaros  # noqa: E402
+from shared_lipotvaros import (PAVEMENT, _crockets, balusters, buttress, colonnette, coping, corbels, cornice, cresting, finial, flagpole, gablet, gallery, gate_rim, half_pinnacle, ngon, ogive, panel, plate2,  # noqa: E402
+                               poly_face, quads, quatre_parapet, quatrefoil, relief_balustrade, rim, shield, slab_yz, spire, stamp, street_lamp, write)
 
 E, N, FRONT, GROUND = 431.10, 1019.76, 96.4, 106.1
 
@@ -73,8 +74,8 @@ def materials(k):
     m("coping", "#bd9f90", 0.8, vary=0.06)
     m("floor", "#b0a89a", 0.9, pattern="paving", size=(0.8, 0.8), color2="#8f8879", vary=0.1, line=0.01)
     m("step", "#bdb3a1", 0.9, pattern="ashlar", size=(1.5, 0.6), color2="#9b917f", vary=0.12, line=0.01)
-    m("roof", "#744641", 0.6, pattern="scales", size=(0.32, 0.3), color2="#573531", vary=0.13, line=0.02)
-    m("domeroof", "#7a423c", 0.5, pattern="ashlar", size=(1.25, 0.9), color2="#6b3632", vary=0.07, line=0.012)
+    m("roof", "#6b4a42", 0.7, pattern="scales", size=(0.32, 0.3), color2="#513a34", vary=0.13, line=0.02)
+    m("domeroof", "#704640", 0.6, pattern="ashlar", size=(1.25, 0.9), color2="#603a35", vary=0.07, line=0.012)
     m("lead", "#434a45", 0.55, 0.3, pattern="seams", size=(0.7, 3.0), color2="#333935", vary=0.12, line=0.03)
     m("green", "#42564c", 0.7, 0.2, pattern="seams", size=(0.6, 2.0), color2="#33463d", vary=0.16, line=0.03)
     m("dark", "#363c39", 0.55, 0.4, vary=0.1)
@@ -101,6 +102,32 @@ def materials(k):
 
 
 # ---- frames and small parts --------------------------------------------------------------------------------------------------------------
+
+EVEN = 0.03                                                          # curves of tracery and hoods may be cut by this much (m); nobody comes nearer than 5 m
+HIGH = 13.0                                                          # above this height a hood is only its front plate: its narrow outer edge looks up at the sky
+
+
+def pinnacle(k, w=0.45, h=3.2, rows=3, shaft=0.4):
+    """Pinnacle of the group with three rows of leaves instead of four where nothing else is asked for (there are 550 of them)."""
+    shared_lipotvaros.pinnacle(k, w, h, rows, shaft)
+
+
+def tracery(k, outer, lights, *args, **kw):
+    """Tracery of the group with fewer corners in the curves."""
+    even = lambda q: (q[0] if isinstance(q, tuple) else q).simplify(EVEN)
+    return shared_lipotvaros.tracery(k, outer, [even(q) for q in lights], *args, **kw)
+
+
+def hood(k, op, w=0.16, d=0.09, mat=None, foot=None):
+    """Hood mould of the group; of a thin one high up only the plate is drawn."""
+    p = (op[0] if isinstance(op, tuple) else op).simplify(EVEN)
+    x0, z0, x1, z1 = p.bounds
+    if k.lod or d >= 0.15 or z0 < HIGH:
+        return shared_lipotvaros.hood(k, p, w, d, mat, foot)
+    clip = B(x0 - 2 * w, z0 if foot is None else foot, x1 + 2 * w, z1 + 3 * w)
+    with k.use(mat) if mat else contextlib.nullcontext():
+        poly_face(k, p.buffer(w, join_style="mitre", mitre_limit=2).simplify(EVEN).intersection(clip).difference(p), -d)
+
 
 @contextlib.contextmanager
 def axis(k, p0, p1, z=0.0):
@@ -1939,6 +1966,18 @@ def side(k):
     for y in (-6, 5, 37, 48):
         k.flood(136.5, y, 0.4, 200, (-1, 0))
     k.flood(143, 21.9, 0.4, 300, (-1, 0))
+    wash(k)
+
+
+def wash(k):
+    """Wide floodlights that stand for the hundreds of small ones on ledges, roofs and the quay (photo 12: the whole building glows evenly, up to the tips of the towers).
+    They hang in the air, so nothing of them is visible; the power gives about 1 on the river front, half of it on the square and on the ends."""
+    for x in (12.5, 37.5, 62.5, 87.5, 112.5):
+        k.flood(x, 108, 24, 640, (0, -1))
+        k.flood(x, -104, 24, 330, (0, 1))
+    k.flood(190, 22, 24, 700, (-1, 0))
+    k.flood(52, 82, 52, 520, (-0.86, -0.5)); k.flood(48, -34, 60, 420, (-0.66, 0.75))      # dome and river towers
+    k.flood(7, 92, 58, 420, (0, -1))
 
 
 def axis_roofs(k, **kw):

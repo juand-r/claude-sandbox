@@ -7,7 +7,7 @@ Dimensions
   heights   photograph 04 (across the river, 11 to 12 pixels for a metre): halls 7.3 m to the eaves, 12.6 to the ridge, body 20 m, its highest point near x = 30; the line of the back
             and the lower edge of the scales are read from the same photograph every 10 m
   pattern   about 27 triangles between the halls and the mouth, that is one every 2.6 m; rows 2.3 m high; white panels stand on their base, glass ones on their point
-  halls     14 large segment-headed windows every 6 m on each floor with narrow ones between them (photographs 04, 02)
+  halls     12 large segment-headed windows on each floor in four groups, with slits between the three of a group (photographs 04, 02)
 Guessed: the landward side (made like the river side), the doors in the glass walls, the inside (dark glass with light at night). The terrain has a hump of up to 7 m under the building
 that comes from the measurement; pads= takes it away.
 
@@ -34,6 +34,7 @@ X0, X1 = -74.8, 9.3                            # ends of the halls
 HY0, HY1 = 7.0, 24.0                           # walls of a hall
 MID = (HY0 + HY1) / 2
 COLS, ROWS = 56, 22
+CLEAR = 0.055                                  # numbers of windows below this one have no curtain (applyWindow in web/src/world/models.js)
 
 BACK_LINE = np.array([(-76.8, 14.6), (-70, 14.0), (-50, 13.9), (-25, 14.6), (-12, 16.3), (0, 18.2), (10, 19.6), (20, 20.7), (30, 21.1), (45, 21.0), (55, 20.5), (62, 19.6), (68, 18.0), (72, 16.4), (75, 14.0)])
 EDGE_LINE = np.array([(9.3, 13.2), (24.5, 11.6), (35.6, 9.8), (43, 7.8), (52, 4.8), (58, 3.0), (64, 1.7), (68.5, FL)])
@@ -45,14 +46,14 @@ def materials(k):
     k.material("panel", "#c2c7ca", rough=0.35, metal=0.15, vary=0.05)
     k.material("skin", "#a9b2b8", rough=0.3, metal=0.1, pattern="diamond", size=(2.7, 4.6), color2="#4b5b66", color3="#b4bbbf", vary=0.03)
     k.material("glass", "#2a363d", rough=0.06, kind="window", color2="#8c979c", lit=1.0)
-    k.material("netglass", "#1f2a2b", rough=0.06, kind="window", color2="#3a4442", lit=1.0)
+    k.material("netglass", "#2c3a38", rough=0.06, kind="window", color2="#3a4442", lit=1.0)
     k.material("net", "#38413f", rough=0.5, metal=0.3, vary=0.04)
     k.material("rim", "#b7bcbe", rough=0.4, metal=0.2, vary=0.04)
-    k.material("brick", "#8f4b36", pattern="brick", size=(0.27, 0.08), color2="#b09a83", vary=0.12, line=0.011)
-    k.material("stripe", "#94503a", pattern="bands", size=(0.42, 0.24), color2="#bf9c62", vary=0.09)
-    k.material("cream", "#cfc3a3", rough=0.9, pattern="rustic", size=(0.7, 0.36), color2="#a79a7c", vary=0.07, line=0.012)
-    k.material("trim", "#cbbf9f", rough=0.9, vary=0.10)
-    k.material("slate", "#44484b", rough=0.6, pattern="scales", size=(0.30, 0.22), vary=0.10)
+    k.material("brick", "#8b5544", pattern="brick", size=(0.27, 0.08), color2="#b09a83", vary=0.12, line=0.011)
+    k.material("stripe", "#95634d", pattern="bands", size=(0.32, 0.26), color2="#c6ae82", vary=0.08)
+    k.material("cream", "#d3cab0", rough=0.9, pattern="rustic", size=(0.7, 0.36), color2="#a79a7c", vary=0.07, line=0.012)
+    k.material("trim", "#d3cab0", rough=0.9, vary=0.10)
+    k.material("slate", "#3b3e42", rough=0.6, pattern="scales", size=(0.30, 0.22), vary=0.10)
     k.material("timber", "#4a3429", rough=0.8, pattern="planks", size=(2.4, 0.2), color2="#30221b", vary=0.08, line=0.012)
     k.material("window", "#20262a", rough=0.1, kind="window", pattern="panes", size=(0.62, 0.95), color2="#2e3134", line=0.06, lit=0.6)
     k.material("door", "#23282b", rough=0.3, pattern="panes", size=(1.1, 2.4), color2="#3a3f42", line=0.07, vary=0.03)
@@ -138,11 +139,11 @@ def scales(k):
             g.tris(k, white)
         with k.use("glass"):
             for tri in clear:
-                k.mesh(tri, [[0, 1, 2]], aux=k.rng.random())
+                k.mesh(tri, [[0, 1, 2]], aux=CLEAR * k.rng.random())
         return
     with k.use("glass"):
         for tri in clear:
-            k.mesh(tri, [[0, 1, 2]], aux=k.rng.random())
+            k.mesh(tri, [[0, 1, 2]], aux=CLEAR * k.rng.random())
     W = np.array(white)
     n = np.cross(W[:, 1] - W[:, 0], W[:, 2] - W[:, 0])
     n /= np.linalg.norm(n, axis=1)[:, None]
@@ -173,7 +174,7 @@ def net(k, P, flip=False, bar=0.11, lift=0.07, diagonal=1):
             a, b, c, d = P[i, j], P[i, j + 1], P[i + 1, j + 1], P[i + 1, j]
             for tri in (([a, b, c], [a, c, d]) if diagonal > 0 else ([a, b, d], [b, c, d])):
                 with k.use("netglass"):
-                    k.mesh(np.array(tri[::-1] if flip else tri), [[0, 1, 2]], aux=k.rng.random())
+                    k.mesh(np.array(tri[::-1] if flip else tri), [[0, 1, 2]], aux=CLEAR * k.rng.random())
     if k.lod:
         return
     du, dv = np.gradient(P, axis=1), np.gradient(P, axis=0)
@@ -305,33 +306,30 @@ def frame(k, op, w=0.42, d=0.07, key=True):
         relief(k, shape, d)
 
 
-def bay(k, narrow):
-    """Six metres of a long side, x = 0 at the large window."""
-    ops = [big_window(0, FL + 0.35), big_window(0, FL + 4.75, h=2.5)]
-    if narrow:
-        ops += [segmental(3.0, FL + 0.35, 1.05, 2.9, 0.2, n=3), segmental(3.0, FL + 4.75, 1.0, 2.3, 0.2, n=3)]
-    ops_ = [(*o, "window") for o in ops]
-    layered(k, [(-3, 3, -1.5, FL + 0.35, "trim"), (-3, 3, FL + 0.35, EV - 0.1, "brick")] if not narrow else [(-1.5, 4.5, -1.5, FL + 0.35, "trim"), (-1.5, 4.5, FL + 0.35, EV - 0.1, "brick")], ops_, depth=0.3, glass="window", reveal="trim")
-    for o in ops:
-        if k.lod == 0 or o[0].area > 5:
-            frame(k, o, 0.42 if o[0].area > 5 else 0.3)
-
-
 def long_side(k):
-    L = X1 - X0
-    n = 14
-    p = L / n
-    for i in range(n):
-        single = i in (4, 9)
-        ops = [big_window(p / 2, FL + 0.35), big_window(p / 2, FL + 4.75, h=2.45)]
-        if i < n - 1 and not single:
-            ops += [segmental(p, FL + 0.35, 1.05, 2.8, 0.2, n=3), segmental(p, FL + 4.75, 1.0, 2.25, 0.2, n=3)]
-        x0, x1 = (0 if i == 0 or i - 1 in (4, 9) else 1.0), (p if i == n - 1 or single else p + 1.0)
-        with k.at(i * p):
-            layered(k, [(x0, x1, -1.5, FL + 0.35, "trim"), (x0, x1, FL + 0.35, FL + 3.9, "stripe"), (x0, x1, FL + 3.9, EV, "stripe")], [(o[0], "window") for o in ops], depth=0.3, glass="window", reveal="trim")
-            for o in ops:
-                if k.lod == 0 or o[0].area > 5:
-                    frame(k, o, 0.42 if o[0].area > 5 else 0.28)
+    """Long side of a hall: four times the group large, slit, large, slit, large (photographs 02 and 04); CLOSE and WIDE are the distances of two large windows without and with a slit
+    between them, their relation 1 : 1.72 is measured on photograph 04."""
+    CLOSE, WIDE, L = 4.6, 7.9, X1 - X0
+    x, large, slits = 0.0, [], []
+    for group in range(4):
+        for i in range(3):
+            large.append(x)
+            if i < 2:
+                slits.append(x + WIDE / 2)
+            x += WIDE if i < 2 else CLOSE
+    move = (L - large[-1]) / 2
+    ops = [(q + move, True) for q in large] + [(q + move, False) for q in slits]
+    ops.sort()
+    ends_ = [0.0, *[(p[0] + q[0]) / 2 for p, q in zip(ops[:-1], ops[1:])], L]
+    for (x, big), x0, x1 in zip(ops, ends_[:-1], ends_[1:]):
+        if big:
+            w = [segmental(x, FL + 0.2, 2.95, 3.1, 0.6, n=5), segmental(x, FL + 4.6, 2.9, 2.05, 0.5, n=5)]
+        else:
+            w = [segmental(x, FL + 0.2, 0.95, 2.95, 0.18, n=3), segmental(x, FL + 4.6, 0.95, 1.9, 0.18, n=3)]
+        layered(k, [(x0, x1, -1.5, FL + 0.2, "trim"), (x0, x1, FL + 0.2, EV, "stripe")], [(o[0], "window") for o in w], depth=0.3, glass="window", reveal="trim")
+        for o in w:
+            if k.lod == 0 or big:
+                frame(k, o, 0.62 if big else 0.42)
 
 
 def gable_end(k):
@@ -418,7 +416,7 @@ def terrace(k):
     for x in list(np.arange(-68.0, 8.0, 12.0)) + [16.0, 29.0, 42.0, 55.0]:
         with k.at(x, -25.2 if x < 10 else -22.6, FL - 0.05):
             with k.use("corten"):
-                k.box(1.5, 1.5, 0.95)
+                k.box(1.5, 1.5, 1.0, z=-0.05)
             with k.use("soil"):
                 k.box(1.3, 1.3, 0.06, 0, 0, 0.93)
 
