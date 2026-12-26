@@ -4,7 +4,7 @@
 import { COMMON } from '../core/glsl.js';
 
 const REGION = 1024, UNITS = [4, 5];                               // texture units while the ground is drawn
-const LEVELS = 3, FACTOR = 4, SAMPLES = 4, PART = 512;               // PART: texels per side of the piece of a map that is drawn at once, because four samples for each texel of a whole map would take 34 to 134 MB
+const LEVELS = 3, FACTOR = 4, SAMPLES = 4, PART = 256;               // PART: texels per side of the piece of a map that is drawn at once, because four samples for each texel of a whole map would take 34 to 134 MB; 512 took 6 MB more
 const TEXEL = { low: 0.05, medium: 0.03, high: 0.025, ultra: 0.0125 }, SIZE = { low: 512, medium: 1024, high: 1024, ultra: 2048 };        // of the finest map, metres; texels
 const HIGH = [70, 55];                                             // metres above the ground at which the maps get four times coarser, and finer again
 const GONE = 900;                                                  // from here on there are none

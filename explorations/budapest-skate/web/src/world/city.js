@@ -14,6 +14,7 @@ import { ROOF_STRIDE } from './roof_mesh.js';
 import { BOXES_FROM } from '../render/shadows.js';
 
 const REGION = 1024, TILE = 256, TILES = 4;
+const ROWS = Array.from({ length: TILES * TILES }, (_, t) => t);      // the tiles of a region in the order in which they lie in the files
 const LAYERS = 48;                                                 // regions that can be on the graphics chip at once
 const BUILDING_WORDS = 4;                                          // texels per building
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields of a region
@@ -141,9 +142,15 @@ export class City {
     return bits;
   }
 
-  ranges(m, bits) {                                                // neighbouring tiles become one range
+  // The tiles of a region, near ones first, so that they hide the others before these are shaded.
+  nearFirst(r, eye) {
+    const away = (t) => { const b = r.box[t]; return hyp(Math.max(b[0] - eye[0], 0, eye[0] - b[3]), Math.max(b[2] - eye[2], 0, eye[2] - b[5])); };
+    return [...ROWS].sort((a, b) => away(a) - away(b));
+  }
+
+  ranges(m, bits, order) {                                         // neighbouring tiles become one range; order: which tile comes first
     const c = [], o = [];
-    for (let t = 0; t < 16; t++) if (bits >> t & 1 && m.tiles[t][1]) {
+    for (const t of order) if (bits >> t & 1 && m.tiles[t][1]) {
       const [first, n] = m.tiles[t], k = c.length - 1;
       if (k >= 0 && o[k] + c[k] * 4 === first * 4) c[k] += n; else { c.push(n); o.push(first * 4); }
     }
@@ -153,7 +160,7 @@ export class City {
   draw(g, view) {
     const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', o = view.origin, multi = gpu.ext.multi; if (shadow && view.cascade >= BOXES_FROM && g.far) return;
     const list = [];
-    for (const r of this.regions.values()) if (r.state === 'ready') { const bits = this.visible(r, view); if (bits) list.push([r, bits]); }
+    for (const r of this.regions.values()) if (r.state === 'ready') { const bits = this.visible(r, view); if (bits) list.push([r, bits, view.kind === 'main' && multi ? this.nearFirst(r, view.eye) : ROWS]); }
     list.sort((a, b) => a[0].dist - b[0].dist);                    // near things first, they hide the others
     gpu.bind(UNIT.buildings, this.table);
     if (!shadow) gpu.bind(0, this.skyVis);
@@ -161,9 +168,9 @@ export class City {
     const holes = view.kind !== 'probe' && !(shadow && view.cascade > 1);                                  // where the near mesh is drawn, the walls have holes for it
     const pass = (prog, part, bitsOf) => {
       let u = null;
-      for (const [r, bits] of list) {
+      for (const [r, bits, order] of list) {
         const m = r.mesh[part], b = bitsOf(r, bits); if (!m || !b) continue;
-        const [counts, offsets] = this.ranges(m, b); if (!counts.length) continue;
+        const [counts, offsets] = this.ranges(m, b, order); if (!counts.length) continue;
         if (!u) { u = gpu.use(prog); setSamplers(gl, u); g.marks?.bind(gpu, u); }
         gl.uniform3f(u.uOrigin, r.center[0] - o[0], -o[1], r.center[1] - o[2]);
         if (u.uLayer) gl.uniform1f(u.uLayer, r.layer);

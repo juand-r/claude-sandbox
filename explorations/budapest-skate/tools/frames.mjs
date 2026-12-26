@@ -39,8 +39,10 @@ try {
   await page.click('#explore'); await page.waitForFunction(() => window.game.mode === 'explore' && window.game.whole && !window.game.ui.travels.busy); await page.evaluate(() => window.game.stop());
   if (a.functions) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 250 }); await cdp.send('Profiler.start'); }
   if (a.garbage) await cdp.send('HeapProfiler.startSampling', { samplingInterval: 4096, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
-  const r = await page.evaluate(`(${ride})(${JSON.stringify(plan)})`), short = (c, from) => (c.url || !from ? `${c.functionName || '(nameless)'} ${c.url.split('/').slice(-2).join('/')}:${c.lineNumber + 1}` : `${c.functionName} of the browser, for ${short(from)}`);
+  await cdp.send('Performance.enable', { timeDomain: 'threadTicks' }); const busy = async () => (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'ThreadTime').value, before = await busy();
+  const r = await page.evaluate(`(${ride})(${JSON.stringify(plan)})`), script = (await busy() - before) * 1000 / plan.frames, short = (c, from) => (c.url || !from ? `${c.functionName || '(nameless)'} ${c.url.split('/').slice(-2).join('/')}:${c.lineNumber + 1}` : `${c.functionName} of the browser, for ${short(from)}`);
   console.log(`${r.metres} m in ${plan.frames} frames: half of them under ${r.half} ms, 90 % ${r.most90}, 99 % ${r.most99}, longest ${r.worst}; ${r.over8} over 8 ms; heap grows ${r.garbageKB} kB a frame; ${r.files} files with ${r.mb} MB`);
+  console.log(`processor time of the main thread ${script.toFixed(2)} ms a frame, without the waiting for other threads and programs`);
   for (const [k, mean, most] of r.parts) console.log(`  ${k.padEnd(28)} ${mean.toFixed(3).padStart(7)} ms   most ${most}`); console.log('longest frames:'); for (const x of r.long) console.log('  ', ...x);
   if (a.functions) {
     const { profile } = await cdp.send('Profiler.stop'), self = new Map(), by = new Map(profile.nodes.map((n) => [n.id, n])); for (const n of profile.nodes) for (const c of n.children ?? []) by.get(c).from = n.callFrame;
