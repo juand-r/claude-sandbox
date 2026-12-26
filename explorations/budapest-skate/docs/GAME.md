@@ -266,6 +266,7 @@ on his own. Any error ends it, and after each minute it prints the memory. Run i
 A scene of `play_page.mjs` can also be played as a visitor plays it: `hands` are clicks, or touches of real fingers on a page with `touch`, on named things of the page, and `tests/play_hands.mjs` has a player
 who only knows what the screen shows: he presses the keys of the hints, rides to the sign and does the moves that the sentence of the task names. `task(id)` makes a scene of one task with a picture at its start, in the
 middle and when it is done. He is no good skater and gets stuck at benches; that is wanted.
+With `--url http://127.0.0.1:8391/` the same plan is played on a release that a plain static server shows (`python3 -m http.server`); a file that is missing there is an error.
 
 `node tests/missions_play.mjs --reach --all` does not play. It asks for every place of every task whether there is a way over the real ground from the place before, how long it is, and whether the ground lies more than
 1.5 m beside the height in the data, and it names places that lie in water. This is the check to run after each packing of the city.
