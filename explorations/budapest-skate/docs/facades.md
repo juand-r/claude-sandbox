@@ -394,7 +394,10 @@ They are duller than one remembers. This is right: a memory of a "yellow" house 
 ### Houses that somebody has looked at
 
 `pipeline/facades_ref/seen_colours.txt` holds the style and the colour class of about 780 real houses, read by eye from photographs: one line for each, `osm id|style letter and colour letter|address`. `facade_rules.py` takes both from there
-(`seen_houses`). Paint of such a house keeps 75 to 100 % of the colour of its swatch; the paint of all others fades to 35 to 95 % (`FADED`), except one house in ten that was painted lately. Before this list the rules had the right style for 72 % of these houses.
+(`seen_houses`). Paint of such a house keeps 60 to 85 % of the colour of its swatch (`SEEN_FADED`; 75 to 100 % on the baroque houses of the Castle, which are painted afresh); the paint of all others fades to 35 to 95 % (`FADED`), except one house in ten that was painted lately. Before this list the rules had the right style for 72 % of these houses.
+
+Two corrections of the swatches (`warm`): yellow walls lose the green cast and grey walls the violet one that the light of the sky gives them on photographs; a grey paint has at least b* = 2 (`LEAST_YELLOW`).
+On the show streets (`LOOKED_AFTER`: Andrássy út, Váci utca, the squares around Parliament and Basilica, the Castle) dirt ends at 0.5, so no plaster has fallen there. That is general knowledge, not a count.
 
 The mean chroma of 39 walls measured by hand in photographs is 12.0 (median 7.7); the same houses had 7.2 in the game before. Yellow and brown paints keep a little red (`WARM`), because the pictures were taken in the light of the sky and turned them into khaki.
 
