@@ -46,6 +46,8 @@ NARROW, ROUNDABOUT, DECK, LIGHTS_START, LIGHTS_END, YIELD_FORWARD, YIELD_BACK = 
 UNIT, ORIGIN = 0.4, (2500.0, 2300.0)
 LIGHT_UNIT, LIGHT_ORIGIN = 0.35, (-9000.0, -8500.0)
 FLAT, STEEP = 0.15, 3.0                                            # metres by which a simplified line may be off; the height counts so many times
+BESIDE = 2.6                                                       # the same for lanes of two streets that run together
+PASS = 2.35                                                        # metres between the middles of two lanes on which cars meet
 CAR = 1.9                                                          # width of a moving car with its mirrors nearly folded
 
 
@@ -156,8 +158,26 @@ def lanes(b, f, room):
             c = hi - CAR / 2 - 0.2
             back = back[1:] if len(back) > 1 and c - back[1][0] < 2.2 else [(c, back[0][1])] + back[1:]
             turns[1] = turns[1] if turns[1] and len(turns[1]) == len(back) else None
+        if fwd and back:                                           # parked cars on one side: both directions move over, so that they still pass each other
+            for _ in range(2):
+                miss = max(0.0, PASS - (back[-1][0] - fwd[-1][0]))
+                right, left = min(miss, max(0.0, fwd[0][0] - (lo + CAR / 2 + 0.1))), min(miss, max(0.0, hi - CAR / 2 - 0.1 - back[0][0]))
+                share = miss / max(right + left, miss, 1e-9)
+                fwd, back = [(c - right * share, w) for c, w in fwd], [(c + left * share, w) for c, w in back]
+    fwd, turns[0] = even(fwd, turns[0])
+    back, turns[1] = even(back, turns[1])
     step = [abs(x[1][0] - x[0][0]) for x in (fwd, back) if len(x) > 1]
     return (fwd[0][0] if fwd else 0.0), (back[0][0] if back else 0.0), float(np.mean(step)) if step else (fwd or back)[0][1], len(fwd), len(back), narrow, turns, hi - lo
+
+
+def even(own, turns):
+    """The browser puts the lanes of one direction side by side at even steps.  Where a bus lane lies between them (mostly with a lane for right turns beyond it), only the larger group stays."""
+    if len(own) < 2:
+        return own, turns
+    d = np.abs(np.diff([c for c, _ in own]))
+    groups = np.split(np.arange(len(own)), np.flatnonzero(d > 1.35 * np.median([w for _, w in own])) + 1)
+    k = max(groups, key=len)
+    return [own[i] for i in k], [turns[i] for i in k] if turns and len(turns) == len(own) else None if len(k) < len(own) else turns
 
 
 def one_direction(blocks):
@@ -208,6 +228,22 @@ def open_traps(blocks, ends):
                 blocks[i]["nb" if back else "nf"] = 0
                 closed += 1
     raise ValueError("rings without a way out remain")
+
+
+def beside(a, end_a, b, end_b, far=34.0):
+    """Two carriageways that leave a junction side by side, or come together there: metres from it until cars on both have room."""
+    def lanes_from(x, end):
+        s = np.arange(0.0, min(far, 0.45 * x["length"]), 1.0)
+        f, at = x["frame"], s if end == 0 else x["length"] - s
+        own = [x["of"] + k * x["wide"] for k in range(x["nf"])] + [x["ob"] - k * x["wide"] for k in range(x["nb"])]
+        return np.array([f.xy(at, f.middle(at) + o) for o in own])
+    p, q = lanes_from(a, end_a), lanes_from(b, end_b)
+    n = min(p.shape[1], q.shape[1]) if len(p) and len(q) else 0
+    if not n:
+        return 0.0
+    d = np.array([min(np.hypot(*(u[k] - v[max(0, k - 4):k + 5]).T).min() for u in p for v in q) for k in range(n)])
+    near = np.flatnonzero(d < BESIDE)
+    return float(near[-1] + 1) if len(near) else 0.0
 
 
 def oneway_back(t):
@@ -576,7 +612,11 @@ def main():
                     x, y = blocks[i], blocks[j]
                     if abs(x["nf"] + x["nb"] - y["nf"] - y["nb"]) or abs(x["of"] - y["of"]) + abs(x["ob"] - y["ob"]) > 0.6:
                         g = max(g, 6.0)
-            gap[i, end] = min(g, 16.0, 0.42 * blocks[i]["length"])
+            g = min(g, 16.0)
+            for j, other, dj in a:
+                if (i, end) != (j, other) and di @ dj > 0.7:
+                    g = max(g, beside(blocks[i], end, blocks[j], other))
+            gap[i, end] = min(g, 0.45 * blocks[i]["length"])
     # heights and simplified lines
     lines = [b["mid"] for b in blocks]
     hz = heights(blocks, lines)

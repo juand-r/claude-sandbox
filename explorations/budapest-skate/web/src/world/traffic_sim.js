@@ -16,6 +16,9 @@ const PATIENCE = 9;                                                // seconds af
 const BUMPER = 0.35;                                                // metres that always stay between two cars in a row
 const CREEP = 1;                                                   // m/s; somebody slower than this has not got going yet
 const LET_IN = 22;                                                 // seconds after which those with right of way let him in
+const CHANGE = 0.07, GAIN = 9, CLEAR = 24, ENOUGH = 32;             // share of the thoughts in which he looks at the lane beside him; metres more room it must have; metres from the start and to the end of the lane where he may change
+const ASIDE = 1.35;                                                // m/s sideways while he changes
+const SHY = 45;                                                    // metres round the player in which nobody changes lanes, so that he can tell where a car will go
 const WAIT = 1.1;                                                  // metres kept before a stop line
 
 let ids = 1;
@@ -28,7 +31,7 @@ export class Sim {
     const K = this.kinds[kind], P = [0, 0, 0, 0]; this.net.at(lane, s, P); if (s < 0 || s > lane.len) return null;
     for (const c of this.cars) if ((c.x - P[0]) ** 2 + (c.z - P[2]) ** 2 < ((c.K.length + K.length) / 2 + 5) ** 2 && Math.abs(c.y - P[1]) < 4) return null;
     for (const o of this.others) if ((o.x - P[0]) ** 2 + (o.z - P[2]) ** 2 < (K.length + o.r + 3) ** 2) return null;
-    const c = { id: ids++, kind, K, path: null, s, v, a: 0, want: 0, trail: [], next: null, hints: [{ i: 0 }, { i: 0 }], x: P[0], y: P[1], z: P[2], yaw: 0, pitch: 0, roll: 0, spin: 0, steer: 0, brake: false, blink: 0, wait: 0, still: 0, temper: 0.86 + 0.24 * this.random(), side: 0, crank: 0, blocker: 0, ahead: null, horn: 0, dive: 0, fresh: true, ...look };
+    const c = { id: ids++, kind, K, path: null, s, v, a: 0, want: 0, trail: [], next: null, hints: [{ i: 0 }, { i: 0 }], x: P[0], y: P[1], z: P[2], yaw: 0, pitch: 0, roll: 0, spin: 0, steer: 0, brake: false, blink: 0, wait: 0, still: 0, temper: 0.86 + 0.24 * this.random(), side: 0, drift: 0, crank: 0, blocker: 0, ahead: null, horn: 0, dive: 0, fresh: true, ...look };
     this.enter(c, lane); this.cars.push(c); this.pose(c, 0); return c;
   }
   // Bumper to bumper with the one before me: a thought may come too late for that.
@@ -76,10 +79,14 @@ export class Sim {
     c.x = B[0] + dx * m + c.uz * c.side; c.z = B[2] + dz * m - c.ux * c.side; c.y = B[1] + (A[1] - B[1]) * m; c.pitch = Math.atan2(A[1] - B[1], l); c.roll = Math.atan((A[3] + B[3]) / 2);
     if (!K.bike) c.dive += (clamp(c.a, -6, 3) * 0.0045 - c.dive) * (1 - Math.exp(-dt * 7));                                 // braking: the nose goes down
     if (K.bike) { c.crank = (c.crank + c.v * dt * 2.1) % (2 * Math.PI); c.side += (-(c.path.turn ? 0.9 : clamp(c.path.width / 2 - 0.35, 0.5, 1.5)) - c.side) * Math.min(1, c.v * dt * 0.25); c.dive = c.crank; }           // at the right-hand edge of the lane; the pedals follow the wheels
+    else if (c.side || c.drift) {                                  // on his way into the lane beside: sideways at first slowly, then faster, then slowly again; the nose points a little that way
+      const to = -Math.sign(c.side) * Math.min(Math.abs(c.side) * 1.1, ASIDE) * Math.min(1, c.v / 3); c.drift += (to - c.drift) * Math.min(1, dt * 3); const was = c.side; c.side += c.drift * dt; if (Math.abs(c.side) < 0.03 || c.side * was < 0) c.side = c.drift = 0;
+      if (c.v > 0.3) { const f = c.drift / c.v, ux = c.ux + c.uz * f, uz = c.uz - c.ux * f, q = Math.hypot(ux, uz); c.ux = ux / q; c.uz = uz / q; c.yaw = Math.atan2(c.ux, c.uz); }
+    }
     c.spin = (c.spin + c.v * dt / (K.r ?? 0.32)) % (2 * Math.PI);
-    if (dt > 0 && c.v > 0.3 && !c.fresh) { let t = yaw - old; if (t > Math.PI) t -= 2 * Math.PI; if (t < -Math.PI) t += 2 * Math.PI; const want = clamp(Math.atan(t / (c.v * dt) * (K.front + K.rear)), -0.6, 0.6); c.steer += (want - c.steer) * (1 - Math.exp(-dt * 8)); }
+    if (dt > 0 && c.v > 0.3 && !c.fresh) { let t = c.yaw - old; if (t > Math.PI) t -= 2 * Math.PI; if (t < -Math.PI) t += 2 * Math.PI; const want = clamp(Math.atan(t / (c.v * dt) * (K.front + K.rear)), -0.6, 0.6); c.steer += (want - c.steer) * (1 - Math.exp(-dt * 8)); }
     c.brake = c.a < -0.5 || c.v < 0.25; c.fresh = false;
-    const t = c.path.turn ? c.path : c.next, far = c.path.turn ? 0 : c.path.len - c.s; c.blink = t && far < 38 ? (t.way === TURN.back ? 1 : t.way) : 0;
+    const t = c.path.turn ? c.path : c.next, far = c.path.turn ? 0 : c.path.len - c.s; c.blink = Math.abs(c.side) > 0.4 && !K.bike ? -Math.sign(c.side) : t && far < 38 ? (t.way === TURN.back ? 1 : t.way) : 0;
   }
 
   // Would the next few centimetres touch the player?  He is tested in every frame, so that nobody ever drives through him.
@@ -105,8 +112,8 @@ export class Sim {
     const w1 = c.K.width / 2 + 0.12;
     for (const o of this.cars) {
       if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z, d2 = dx * dx + dz * dz; if (d2 > (look + 10) ** 2 || Math.abs(o.y - c.y) > 3.5 || dx * c.ux + dz * c.uz < -2) continue;
-      if (c.push > this.time && o.v < 0.5 || o.blocker === c.id && c.id < o.id && (p.turn || o.path.turn) && c.still > 1.5 || c.K.bike && !o.K.bike && o.v > 3) continue;                    // two wait for each other: the older one goes
-      const cos = c.ux * o.ux + c.uz * o.uz, r = w1 + o.K.width / 2 - 0.05; let hit = 1e9;
+      const cos = c.ux * o.ux + c.uz * o.uz; if (c.push > this.time && o.v < 0.5 && cos < 0.7 || o.blocker === c.id && c.id < o.id && (p.turn || o.path.turn) && c.still > 1.5 || c.K.bike && !o.K.bike && o.v > 3) continue;                    // two wait for each other: the older one goes
+      const r = w1 + o.K.width / 2 - 0.05; let hit = 1e9;
       for (let k = -1; k <= 1; k++) hit = Math.min(hit, this.meets(o.x + o.ux * o.K.length * 0.36 * k, o.z + o.uz * o.K.length * 0.36 * k, r, n));
       if (hit < 1e9 && keep(hit, Math.max(0, o.v * cos), cos > 0.5 ? GAP : 2.4)) { blocker = o.id; if (cos > 0.7) c.ahead = o; }
     }
@@ -118,6 +125,16 @@ export class Sim {
     }
     if (c.still > 6 && blocker > 0 && !(c.push > this.time) && this.circle(c)) c.push = this.time + 4;                          // everybody waits for the next one: one of them squeezes through
     c.blocker = blocker; c.want = clamp(a, -HARD, PULL);
+    if (!p.turn && c.v > 1.5 && this.random() < CHANGE) this.change(c, p);
+  }
+
+  // Into the lane beside him, if there is clearly more room.
+  change(c, p) {
+    const lanes = this.net.lanes(p.block, p.against); if (lanes < 2 || c.K.bike || c.side || this.focus && Math.hypot(this.focus.x - c.x, this.focus.z - c.z) < SHY || c.s < CLEAR || p.len - c.s < ENOUGH) return;
+    const room = (q, s) => { let ahead = q.len - s + 20, behind = 1e9, slow = 0; for (const o of this.cars) if (o.path === q && o !== c) { const d = o.s - s; if (d > 0) { if (d - o.K.length < ahead) { ahead = d - o.K.length; slow = c.v - o.v; } } else behind = Math.min(behind, -d - c.K.length - Math.max(0, o.v - c.v) * 2.5); } return [ahead, behind, slow]; };
+    const [mine, , slow] = room(p, c.s); if (mine < 4 + Math.max(0, slow) * 2.2) return;                                         // too near to the one before me to get round him
+    let best = null, most = mine + GAIN; for (const k of [p.k + 1, p.k - 1]) { if (k < 0 || k >= lanes) continue; const q = this.net.lane(p.block, p.against, k), s = c.s / p.len * q.len, [ahead, behind] = room(q, s); if (ahead > most && behind > 4) { best = [q, s]; most = ahead; } }
+    if (!best) return; const [q, s] = best; if (c.next) this.release(c); this.leave(p); this.enter(c, q); c.s = s; c.side = (p.k - q.k) * p.width; c.hints[0].i = c.hints[1].i = 0;
   }
 
   // The street ahead stays full: he takes another one, if there is one with room.

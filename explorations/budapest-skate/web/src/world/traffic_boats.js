@@ -11,6 +11,7 @@ import { hash } from '../core/math.js';
 const SIGHT = 2600, NEAR = 1700, SOLID = 90, HEARD = 260;          // metres: boats that are drawn, waves that are drawn, solid ships, sounds
 const AFAR = 400, REST = 8;                                        // metres from which a boat is moved in one of so many frames only
 const LIGHTS = 10, LAMP = { reach: 13, lumen: 5 };                 // lamps over the water; the lumen in the models are candela of a lantern, this times as many are used
+const STRING = 2.4;                                                // metres between the lamps along the roof of a boat, at least
 // way, model, how many by day and at night, m/s, metres to the left of the way, so that the fast ones can pass the slow ones
 const FLEET = [
   { way: 'round', model: 'boat_tour', day: 9, night: 7, speed: 3.6, side: 0 },
@@ -80,8 +81,9 @@ export class Boats {
   update(g, dt) {
     if (!this.ready) return; const c = g.cam.pos, t = g.time, night = g.night > 0.5 && (g.clock.hour > 23.3 || g.clock.hour < 8) ? 'late' : g.night > 0.3 ? 'night' : 'day', P = this.P ??= [0, 0, 0, 0, 0], Q = this.Q ??= [0, 0, 0, 0, 0]; this.frame = (this.frame ?? 0) + 1;
     for (const b of this.list) {
+      if (b.idle && !g.tool && (this.frame + b.k) % REST) continue;             // nowhere near: looked at in one of so many frames
       const s = b.s = (b.from + b.speed * t) % b.w.len, on = b.k < (night === 'late' ? (b.model === 'boat_barge' ? 1 : 0) : b[night]) && (b.w.ring || s > b.L + 2), names = BODIES[b.model] ?? [b.model + '_a']; this.at(b.w, s, P, b.hints[0], b.side); b.dist = Math.hypot(P[0] - c[0], P[1] - c[1], P[2] - c[2]); b.shown = on && b.dist < SIGHT;
-      if (!b.shown) { this.hide(b); continue; }
+      b.idle = !b.shown; if (b.idle) { this.hide(b); continue; }
       if (!b.bodies) { const m = names.map((n) => this.load(n)); if (m.some((x) => !x)) continue; b.bodies = m.map((x) => g.models.set(x, { origin: [0, 0, 0], capacity: 1, moving: true })); b.fresh = true; }
       const far = b.dist > AFAR; if (far && !b.fresh && (this.frame + b.k * 3) % REST) continue;                                  // from afar nobody sees that it moves in small steps
       let front = s; b.head = [P[0], P[1], P[2]];
@@ -98,15 +100,17 @@ export class Boats {
   hide(b) { if (b.bodies) { for (const s of b.bodies) s.free(); b.bodies = null; } b.voice?.stop(); b.voice = null; this.unbox(b); }
 
   quay(g, c) {                                                     // what lies at the banks: comes and goes with the distance, a few in each frame
-    this.busyQuay = false; const p = g.player?.pos ?? c;
-    for (const m of this.still) {
+    const p = g.player?.pos ?? c, turn = g.tool ? 1 : REST; let late = false;
+    for (let i = this.frame % turn; i < this.still.length; i += turn) {
+      const m = this.still[i];
       const d = Math.hypot(m.pos[0] - c[0], m.pos[2] - c[2]), want = d < (m.model === 'boat_gangway' ? 700 : SIGHT);
-      if (want && !m.one) { const x = this.load(m.model); if (!x) { this.busyQuay = true; continue; } m.quat = m.pitch ? this.ramp(m) : yawQuat(180 - m.yaw); m.one = g.models.one(x, { pos: m.pos, quat: m.quat, scale: m.scale }); m.x = x; }
+      if (want && !m.one) { const x = this.load(m.model); if (!x) { late = true; continue; } m.quat = m.pitch ? this.ramp(m) : yawQuat(180 - m.yaw); m.one = g.models.one(x, { pos: m.pos, quat: m.quat, scale: m.scale }); m.x = x; }
       if (!want && m.one && d > SIGHT + 100) { m.one.remove(); m.one = null; }
       if (!m.one || !g.solid) continue; const q = Math.hypot(m.pos[0] - p[0], m.pos[2] - p[2]) - 60, key = 'boat' + m.i;
       if (q < SOLID && !m.solid && m.x.solid) { const t = solidTriangles(m.x, m.pos, m.quat, m.scale); g.solid.world.add(key, new Chunk(t, new Uint16Array(t.length / 9).fill(SURF.landmark), true)); m.solid = true; }
       if (q > SOLID * 2 && m.solid) { g.solid.world.remove(key); m.solid = false; }
     }
+    this.busyQuay = late;
   }
   ramp(m) { const a = (180 - m.yaw) * Math.PI / 360, b = m.pitch * Math.PI / 360, c = Math.cos(a), s = Math.sin(a), d = Math.sin(b), e = Math.cos(b); return [c * d, s * e, -s * d, c * e]; }           // first tilted, then turned; the far end rises
 
@@ -119,6 +123,23 @@ export class Boats {
       all.sort((a, b) => a[0] - b[0]);
     }
     this.lights.forEach((l, i) => { const a = all[i]; l.on = !!a; if (a) { l.pos = a[1]; l.color = a[2]; l.lumen = a[3] * LAMP.lumen; } });
+  }
+
+  // Their lamps as points of light: calls put(x, y, z, kind) with the kinds of traffic_draw.js.  Where the lamps are warm, a string of them runs along the roof on both sides.
+  // On the way every boat also shows a white light on top, and to each side its own: red to port, green to starboard.
+  lanterns(put) {
+    const c = this.g.cam.pos;
+    const each = (m, pos, yaw, scale, sails) => {
+      const cs = Math.cos(yaw), sn = Math.sin(yaw), { length: L, width: W, water_lights: lamps = [] } = m.meta.info, at = (x, y, z, kind) => put(pos[0] + (x * cs - y * sn) * scale, pos[1] + z * scale, pos[2] + (-x * sn - y * cs) * scale, kind);
+      for (const side of [-1, 1]) {
+        const row = lamps.filter((l) => l[0] * side > 0); if (!row.length) continue; const [x, , z, color] = row[0], out = x + side * 0.4;
+        if (color[2] >= 0.7) { for (const l of row) at(out, l[1], z, 5); continue; }
+        const from = row[0][1] - 3, to = row[row.length - 1][1] + 3, n = Math.round((to - from) / Math.max(STRING, L / 14)); for (let i = 0; i <= n; i++) at(out, from + (to - from) * i / n, z + 0.25, 4);
+      }
+      if (sails) { const starboard = (c[0] - pos[0]) * cs - (c[2] - pos[2]) * sn > 0; at(0, L * 0.3, m.max[1] + 0.3, 5); at(starboard ? W / 2 : -W / 2, L * 0.2, m.max[1] * 0.7, starboard ? 7 : 6); }
+    };
+    for (const b of this.list) if (b.bodies && b.shown) each(b.bodies[0].model, b.head, b.yaw, 1, true);
+    for (const m of this.still) if (m.one && m.x.meta.info.water_lights) each(m.x, m.pos, (180 - m.yaw) * Math.PI / 180, m.scale, false);
   }
 
   voice(g, b) {
@@ -144,8 +165,8 @@ export class Boats {
         for (const e of [1, -1]) { D[k++] = P[0] + P[4] * w * e - o[0]; D[k++] = P[1] - o[1]; D[k++] = P[2] - P[3] * w * e - o[2]; D[k++] = S; D[k++] = w * e; D[k++] = b.W; D[k++] = b.speed; }
       }
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.vb.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, k); const u = gpu.use(this.prog); gl.uniform3f(u.uOrigin, 0, 0, 0); gl.bindVertexArray(this.vao); gl.disable(gl.CULL_FACE);
-    near.forEach((b, i) => { gl.uniform1f(u.uLength, b.L); gl.drawArrays(gl.TRIANGLE_STRIP, i * V, V); gpu.stats.draws++; gpu.stats.tris += V - 2; }); gl.enable(gl.CULL_FACE); gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vb.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, k); const u = gpu.use(this.prog); gl.uniform3f(u.uOrigin, 0, 0, 0); gl.bindVertexArray(this.vao); gl.disable(gl.CULL_FACE); gpu.depthTest(true, false);                    // the depth stays that of the river: a second one a little higher would throw a dark line (ambient shade) round the strip
+    near.forEach((b, i) => { gl.uniform1f(u.uLength, b.L); gl.drawArrays(gl.TRIANGLE_STRIP, i * V, V); gpu.stats.draws++; gpu.stats.tris += V - 2; }); gl.enable(gl.CULL_FACE); gl.bindVertexArray(null); gpu.depthTest(true);
   }
   get done() { return this.busy === 0 && !this.busyQuay; }
 }
