@@ -76,7 +76,7 @@ export class Vehicle {
     if (stands && this.leg && this.time(clock) < this.leg.start) want = late > 0.05 ? HURRY : 1;
     // how fast it may be to stop in front of what is in its way
     if (free < 80 || this.rate < 1) {
-      const l = this.leg, t = l ? this.time(clock) - l.start : 0, x = l ? frontOf(l, t, units, G).x : 0, plain = l ? Math.max(0.3, (frontOf(l, t + 0.25, units, G).x - x) * 4) : 1, room = Math.max(0, free);       // plain: speed of the timetable
+      const l = this.leg, t = l ? this.time(clock) - l.start : 0, x = l ? frontOf(l, t, units, G).x : 0, h = Math.max(dt, 0.01), plain = l ? Math.max(0.3, (frontOf(l, t + h, units, G).x - x) / h) : 1, room = Math.max(0, free);       // plain: speed of the timetable
       let speed = want * plain;
       if (free < 80 && !stands) { this.waits = room < 0.6 ? this.waits + dt : room > 6 ? 0 : this.waits; speed = Math.min(speed, room < 0.6 ? (this.waits > PATIENCE ? CREEP : 0) : Math.sqrt(2 * BRAKE * room)); }
       const hard = v * v / (2 * Math.max(room, 0.3)) > BRAKE ? EMERGENCY[this.type.mode] ?? EMERGENCY.rail : BRAKE;
