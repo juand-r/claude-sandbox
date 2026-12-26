@@ -98,12 +98,27 @@ class Terrain:
 
     def water_level(self, e, n):
         """Altitude of the nearest water surface within 40 m, else NaN."""
+        self._near_water()
+        return self._sample(self._level, e, n)
+
+    def open_water(self, e, n):
+        """Does the grid know the water at this point?  It has the river and the lakes, not the basins of fountains, even where they lie beside the river."""
+        self._near_water()
+        return bool(self._sample(self._to_water, e, n) < 2)
+
+    def _near_water(self):
         if not hasattr(self, "_level"):
             import scipy.ndimage as nd
-            wet = np.isfinite(self.water)
-            dist, idx = nd.distance_transform_edt(~wet, return_indices=True)
-            self._level = np.where(dist < 5, self.water[tuple(idx)], np.nan)
-        return self._sample(self._level, e, n)
+            dist, idx = nd.distance_transform_edt(~np.isfinite(self.water), return_indices=True)       # in cells of the grid
+            self._level, self._to_water = np.where(dist < 5, self.water[tuple(idx)], np.nan), dist.astype(np.float32)
+
+    def river(self, e, n):
+        """Metres to the Danube: the largest piece of open water."""
+        if not hasattr(self, "_river"):
+            import scipy.ndimage as nd
+            part, _ = nd.label(np.isfinite(self.water))
+            self._river = (nd.distance_transform_edt(part != np.bincount(part.ravel())[1:].argmax() + 1) * self.STEP).astype(np.float32)
+        return self._sample(self._river, e, n)
 
     def normal(self, e, n, d=8.0):
         gx = (self.height(np.asarray(e) + d, n) - self.height(np.asarray(e) - d, n)) / (2 * d)

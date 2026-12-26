@@ -153,6 +153,8 @@ The parameter of a surface is the number of its look + direction << 8; that of a
 
 **Marks.** `world/marks.js` draws everything flat (paint, flush rails, sleepers, manholes, gratings, patches) from above into three nested maps round the camera, 2.5, 10 and 40 cm per texel at tier high. The ground shader reads one of them. So thin lines cost no triangles in the picture and are filtered like a texture.
 
+**Steep ground and quays.** The terrain has no vertical faces; what the map calls paved may therefore lie on a slope that nobody could pave. `pipeline/ground_slopes.py` finds such ground (steeper than 0.45): beside the Danube and above 0.9 it becomes stone in courses (look `masonry`), elsewhere grass, beside railways scrub. In the inner city the banks of the Danube are walls: `ground_slopes.Quays.height()` lifts the land at the edge of the water to the height of the quay. `Surface` and `pack_ground.py` use it; whatever stands on the ground must ask `Surface`. Test: `tests/ground_slopes_test.py`.
+
 **Altitudes near streets and bridges.** The terrain is a grid of 8 m. Where a ramp climbs beside an embankment, a street dives under a bridge or a slope is uneven, that is too coarse. `BUILD/terrain_strips.pkl` holds exact heights along those ways, and `packlib.Terrain.height()` blends them in. Always ask that function, never the grid.
 Bridges have heights of their own (`decks.py`, `pillars.py`); `pipeline/surface.py` gives the altitude on the ground or on a deck.
 

@@ -6,6 +6,7 @@ import numpy as np
 import shapely
 
 import decks
+import ground_slopes
 import kerbs
 import packlib as P
 from pack_ground import load_part
@@ -35,6 +36,7 @@ class Surface:
     def __init__(self, rx, rn):
         s = shared()
         self.terrain, self.decks, self.deck_tree = s["terrain"], s["decks"], s["tree"]
+        self.quays = ground_slopes.Quays(self.terrain, rx, rn)
         part = load_part(rx, rn)
         poly, lift, cls = [], [], []
         for a, b in (("poly", "attr"), ("poly_outside", "attr_outside")):
@@ -55,7 +57,7 @@ class Surface:
         """Altitude on the ground, with the lift of pavements."""
         k = self.ground(e, n)
         up = np.where(k >= 0, self.lift[k] if len(self.lift) else 0, 0.12)
-        return self.terrain.height(e, n) + up - np.where(np.abs(up - kerbs.PAVEMENT) < 0.001, self.kerbs.drop(np.asarray(e, float), np.asarray(n, float)), 0)
+        return self.quays.height(e, n) + up - np.where(np.abs(up - kerbs.PAVEMENT) < 0.001, self.kerbs.drop(np.asarray(e, float), np.asarray(n, float)), 0)
 
     def on_deck(self, e, n, above=0.12):
         return deck_height(e, n, above)
@@ -64,7 +66,7 @@ class Surface:
         """Slope of the ground in degrees along a compass direction and to its right: for things that stand on wheels."""
         a = np.radians(direction)
         fe, fn = np.sin(a), np.cos(a)
-        h = self.terrain.height
+        h = self.quays.height
         along = (h(e + fe * half, n + fn * half) - h(e - fe * half, n - fn * half)) / (2 * half)
         right = (h(e + fn * half, n - fe * half) - h(e - fn * half, n + fe * half)) / (2 * half)
         return np.degrees(np.arctan(along)), np.degrees(np.arctan(right))

@@ -244,7 +244,7 @@ class Region:
         """Height of a line on the ground: the higher of the two sides, so that no plinth sinks into a pavement."""
         k = self.s.ground(e, n)
         up = np.where(k >= 0, self.s.lift[k], 0.12)
-        return self.s.terrain.height(e, n) + np.where(up < 0, 0.12, np.minimum(up, 0.6))
+        return self.s.quays.height(e, n) + np.where(up < 0, 0.12, np.minimum(up, 0.6))
 
     def classes(self, pts):
         k = self.s.ground(pts[:, 0], pts[:, 1])
@@ -427,6 +427,9 @@ def retaining(R, kind, c, h, x):
             R.line("rail_cast" if quay else "rail_bars", c, paint(rnd(x["id"], 5), "green", "green", "grey") if quay else paint(rnd(x["id"], 5), "black", "green", "grey"), 0.95, y=top - 0.01)
 
 
+PUBLIC = {"foot", "steps", "walk", "cycle", "street"}              # ways on which everybody may go: their gates stand open by day, and the game has no open ones
+
+
 def gates(R, part, ends):
     """Gates of the map, and gates in the openings of plot fences that are as wide as a drive."""
     done = []
@@ -453,7 +456,11 @@ def gates(R, part, ends):
         if w < 0.8 or (p[1] @ d) / w < 0.8 or (q[1] @ -d) / w < 0.8:
             continue
         m = (p[0] + q[0]) / 2
-        node = any(np.hypot(*(c - m)) < w / 2 + 1.0 for c, _ in nodes)
+        here = [way for c, way in nodes if np.hypot(*(c - m)) < w / 2 + 1.0]
+        node = bool(here)
+        if PUBLIC.intersection(here):
+            used |= {i, j}
+            continue
         if any(np.hypot(*(c - m)) < 3 for c in done) or not node and (w < 3.3 or not (p[5] and q[5]) or p[6] not in ("villa", "house", "modern30", "new_res") or rnd(int(m[0]), int(m[1])) < 0.2):
             continue
         used |= {i, j}
@@ -498,7 +505,7 @@ def split(R, x):
     L = lengths(c)[-1]
     at = np.linspace(0, L, int(L / 0.4) + 1)
     q = np.column_stack([np.interp(at, lengths(c), c[:, k]) for k in (0, 1)])
-    g = R.s.terrain.height(q[:, 0], q[:, 1])
+    g = R.s.quays.height(q[:, 0], q[:, 1])
     ends = [0, len(g) - 1]
     for i in (int(np.argmax(g)), int(np.argmin(g))):
         off = max(g[i] - max(g[0], g[-1]), min(g[0], g[-1]) - g[i])

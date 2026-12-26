@@ -63,6 +63,10 @@ void main() {
       a = skin(L_GRASS, w, 0.0, dx, dy); a.colour *= lawn(uLook[L_GRASS].rgb, w).rgb / uLook[L_GRASS].rgb * mix(vec3(1.0), uLook[look].rgb / uLook[L_GRASS].rgb, 0.5);
       float bare = trodden(w, mid, quick) * (look == L_GARDEN ? 0.5 : 1.0);
       if (bare > 0.0) a = blend(a, skin(slow > 0.5 ? L_DIRT : L_GRAVEL_FINE, w, 0.0, dx, dy), bare);
+    } else if (look == L_MASONRY) {                                 // banks and walls: seen from above the stones would be drawn out, so their courses are counted by the altitude
+      vec3 t = vec3(cos(angle), 0.0, -sin(angle)); vec2 q = vec2(dot(vec3(w.x, 0.0, w.y), t), vP.y); Material m = material(MAT_LIMESTONE_ROUGH, q, dFdx(q), dFdy(q));
+      float weeds = smoothstep(0.62, 0.72, 0.6 * vnoise(q * vec2(0.45, 0.9)) + 0.4 * quick) * (1.0 - uSeason.z * 0.5) * 0.75;
+      a = Skin(mix(uLook[look].rgb * m.colour, lawn(uLook[L_SCRUB].rgb, w).rgb, weeds), max(m.rough, 0.6), vec2(0.0), m.height); s.normal = bump(s.normal, t, vec3(0, 1, 0), m.slope);
     } else if (look == L_COURT) a = skin(slow < 0.45 ? L_CONCRETE : slow < 0.75 ? L_ASPHALT_WALK : L_KERAMIT, w, 0.0, dx, dy);
     else {
       a = skin(look, w, angle, dx, dy);

@@ -53,6 +53,7 @@ LOOKS = {
     "kerb": ("granite", (0.290, 0.283, 0.268), "free"),
     "quay": ("limestone_rough", (0.250, 0.230, 0.195), "free"),
     "bed": ("dirt", (0.090, 0.080, 0.055), "free"),
+    "masonry": ("limestone_rough", (0.215, 0.200, 0.172), "pattern"),                # stone on steep banks and walls (ground_slopes.py), laid in level courses
 }
 NAMES = list(LOOKS)
 NUMBER = {n: i for i, n in enumerate(NAMES)}
@@ -79,6 +80,7 @@ SPECIAL = {
     ("sidewalk", "asphalt"): "asphalt_walk", ("plaza", "asphalt"): "asphalt_walk", ("path", "asphalt"): "asphalt_walk", ("stairs", "asphalt"): "asphalt_walk", ("stairs", "concrete"): "granite_stairs",
     ("stairs", "paving_stones"): "stone", ("stairs", "stone"): "stone", ("road", "paving_stones"): "blocks", ("parking", "paving_stones"): "blocks", ("road", "sett"): "sett_large", ("tram_paved", "sett"): "sett_large",
     ("tram_paved", "concrete"): "concrete_plates", ("water", ""): "water",
+    ("setts", "stone"): "sett_large",                                                # the quays (ground_partition.quays): worn granite and basalt
 }
 
 
