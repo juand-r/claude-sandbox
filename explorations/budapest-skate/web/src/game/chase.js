@@ -11,7 +11,7 @@
 import { clamp, damp, lerp, smooth, wrapAngle, DEG } from '../core/math.js';
 import { FEEL, across } from './skate_feel.js';
 
-const DIST = [4.8, 7.6, 3.4];                                      // metres behind him; key V
+const DIST = [3.8, 6.4, 2.8], BACK = 0.6;                          // metres behind him; key V.  And this much more when he is at his fastest
 const HIGH = 1.2, LIFT = 0.25, DOWN = -6 * DEG;                    // pivot above the wheels, camera above the line, view a little downwards
 const BALL = 0.26, TINY = 0.7;                                     // radius of the camera; a thing thinner than this may pass between
 // Where the camera may go when there is no room behind him: turned to a side, looking down more steeply (radians), and what that costs.
@@ -116,7 +116,7 @@ export class Chase {
 
   // ---- the place of the camera ----
   place(p, dt) {
-    const { g, pivot, dir, pos } = this, c = g.cam, full = DIST[this.size] + (this.calm ? 0 : 0.8 * smooth(8, 24, p.speed));
+    const { g, pivot, dir, pos } = this, c = g.cam, full = DIST[this.size] + (this.calm ? 0 : BACK * smooth(8, 24, p.speed));
     // with his back to a wall, below a quay or in a narrow court: from the side or from above
     if ((this.wait -= dt) <= 0) { this.choose(p, full); this.wait = 0.05; }
     const v = this.view; this.aside = step(this.aside, v.side, v.side ? 4 : 2.2, dt); this.extra = step(this.extra, v.down, v.down ? 4 : 1.8, dt);
@@ -209,4 +209,4 @@ export class Chase {
 }
 const FEELERS = [-0.07, 0, 0.07, 0, 0, 0.06], LATER = [0.07, 0.16, 0.27, 0.4, 0.55];                                // radians sideways and down, as wide as the camera; seconds
 const step = (x, to, rate, dt) => x + clamp((to - x) * rate, -2, 2) * dt;                         // towards `to`, but not faster than 2 rad/s
-const ball = (s) => Math.min(BALL, 0.08 + s * 0.2);                // small beside him, where a wall may be near
+const ball = (s) => Math.min(BALL, 0.1 + s * 0.2);                 // small beside him, where a wall may be near

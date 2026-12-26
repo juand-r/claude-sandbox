@@ -36,7 +36,7 @@ open by themselves, turns are finished for him, and only a flip that was cut sho
 ## For the other parts
 
 - `g.skate.place(x, z, yaw, y)`, `hold(on)`, `back()`, `simple`, `waiting` (not null while the city below him is still loading).
-- `g.chase.shot({from, look, time})` returns a promise; `kick(0..1)`, `enabled`, `looking` (the player turns the view), `near` (0..1, the camera had to come close: fade the hero). Reads `g.settings.calm` and `g.settings.fov` if they exist.
+- `g.chase.shot({from, look, time})` returns a promise; `kick(0..1)`, `enabled`, `looking` (the player turns the view), `near` (0..1, the camera had to come close: fade the hero). Reads `g.settings.calm` and `g.settings.fov` if they exist. It stands 3.8 m behind him (key V: 6.4 and 2.8 m) and 0.6 m more at full speed, so he fills 22 % of the height of the picture at 9 m/s and 16 % at 19 m/s.
 - `g.edges.add(key, [{a, b, kind}])`, `remove(key)`, `near(p, r, fn)`. Rails, benches, tram wires and landmarks have to be added by the part that draws them; edges that nobody sees are worse than none.
 - `g.player` has more than `docs/ENGINE.md` lists: `speed`; `ahead` (unit vector in which the skates point, also up a wall); `slide` and `brake` 0..1 (skates across the way, for sound, sparks and posture); `breath` 0..1 (what is left of the burst);
   `rough` 0..1 (shake of the ground); `trick.side` (1 right, -1 left). While he is carried back to a safe place `g.player.state` is `'air'` and `g.skate.state` is `'back'`.

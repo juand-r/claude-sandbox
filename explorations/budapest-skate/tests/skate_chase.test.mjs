@@ -12,9 +12,9 @@ const plain = () => new Mesh().level(-400, -400, 400, 400, 100, ROAD), away = (g
 const touches = (g, r = 0.12) => { let n = 0; g.solid.world.sphere(g.cam.pos, r, () => n++); return n > 0; };
 const go = (more = {}) => (i) => keys(i, { move: [0, 1], ...more });
 
-test('on open ground: 4.8 m behind, 1.9 m above, looking where he goes, level', async () => {
-  const g = await stage(plain(), { features }); g.play(2); assert.ok(Math.abs(away(g) - 4.8) < 0.1, `distance at rest ${away(g)}`); g.play(5, go());
-  const p = g.player, c = g.cam; assert.ok(away(g) > 4.8 && away(g) < 5.5, `distance ${away(g)}`); assert.ok(Math.abs(c.pos[1] - p.pos[1] - 1.9) < 0.15, `height ${c.pos[1] - p.pos[1]}`);
+test('on open ground: 3.8 m behind, 1.8 m above, looking where he goes, level', async () => {
+  const g = await stage(plain(), { features }); g.play(2); assert.ok(Math.abs(away(g) - 3.8) < 0.1, `distance at rest ${away(g)}`); g.play(5, go());
+  const p = g.player, c = g.cam; assert.ok(away(g) > 3.8 && away(g) < 4.4, `distance ${away(g)}`); assert.ok(Math.abs(c.pos[1] - p.pos[1] - 1.8) < 0.15, `height ${c.pos[1] - p.pos[1]}`);
   assert.ok(Math.abs(wrap(c.yaw - p.heading)) < 0.02 && c.roll === 0); assert.ok(c.pitch < -0.02 && c.pitch > -0.2);
 });
 
