@@ -11,6 +11,7 @@ import packlib as P
 import prop_kinds as K
 
 FIRST = K.NUMBER["roof_stack_2"]
+FLOATS, SUNK = 6, 25                                               # cm; the feet reach at least 30 cm into the roof, and on a crest the drawn face can be some cm higher than the one in roofs.pkl
 
 
 def roof_heights(x, y, pe, pn):
@@ -65,10 +66,10 @@ def main():
         assert (kind >= FIRST).all() and tiles[:, 1].sum() == len(pa), "wrong kinds or tiles"
         m = pa[(kind != K.NUMBER["roof_ac"]) & (kind != K.NUMBER["roof_walkway"])]                                # those have other rules
         h = roof_heights(x, y, m[:, 0].view(np.int16).astype(float), m[:, 1].view(np.int16).astype(float))
-        off = np.abs(h - m[:, 2])
-        far = off > 6
-        print(f"{r}: {len(pa)} things, {len(m)} on roofs, {far.sum()} of them more than 6 cm off the roof, largest {off.max():.0f} cm")
-        for i in np.argsort(-off)[:3]:
+        off = m[:, 2] - h                                          # cm, positive: in the air
+        far = (off > FLOATS) | (off < -SUNK)
+        print(f"{r}: {len(pa)} things, {len(m)} on roofs, {(off > FLOATS).sum()} float by more than {FLOATS} cm, {(off < -SUNK).sum()} sunk by more than {SUNK} cm, {((off < -FLOATS) & ~far).sum()} sunk by {FLOATS} to {SUNK} cm; {(h < 0).sum()} without a roof")
+        for i in np.argsort(-np.abs(off))[:3]:
             print("   ", K.NAMES[m[i, 3] & 255], "at", round((x + 0.5) * 1024 + m[i, 0].view(np.int16) * 0.02, 1), round((y + 0.5) * 1024 - m[i, 1].view(np.int16) * 0.02, 1), "is", int(m[i, 2]), "roof", int(h[i]))
         far[~far] |= hangs(x, y, m[~far])
         bad, total = bad + far.sum(), total + len(m)

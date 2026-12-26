@@ -209,8 +209,8 @@ TINTS = {
     "sodium": (255, 176, 84), "led_warm": (255, 214, 156), "led_neutral": (255, 242, 224),
     "glass_green": (48, 118, 62), "plastic_yellow": (226, 188, 28), "paper_blue": (32, 92, 168), "clothes": (214, 214, 208),
     "gls": (24, 42, 102), "foxpost": (206, 34, 40), "easybox": (238, 122, 28), "packeta": (178, 28, 44), "alza": (52, 128, 60), "mpl": (22, 92, 66), "other": (120, 124, 128),
-    # render and brick of chimney stacks (pack_attic.py), factors for the colour of the model
-    "stack_light": (172, 171, 167), "stack_warm": (142, 130, 112), "stack_grey": (106, 107, 108), "stack_dark": (78, 75, 72), "stack_red": (134, 110, 102), "stack_yellow": (154, 144, 120),
+    # render and brick of chimney stacks (pack_attic.py), times the colour of the model; above 255 is lighter than the model (at most 340, twice as light)
+    "stack_light": (290, 290, 287), "stack_warm": (267, 257, 240), "stack_grey": (235, 236, 237), "stack_dark": (205, 201, 198), "stack_red": (260, 239, 231), "stack_yellow": (277, 269, 248),
 }
 TINT = {n: i for i, n in enumerate(TINTS)}
 
