@@ -19,7 +19,7 @@ Everybody in the street is built by formulas. No person was scanned or copied.
 From `pipeline/`:
 
 ```
-python people/make.py            # 1.5 minutes; people.bin (381 KB). When no script of pipeline/people changed, it takes the parts from kit_cache/people
+python people/make.py            # 1.5 minutes; people.bin (390 KB). When no script of pipeline/people changed, it takes the parts from kit_cache/people
 python pack_walks.py [k/n]       # needs ground, decks.pkl, the parts "props" and "sky" and props/library.bin; 5 to 9 s for a region
 python pack.py near              # puts "walks" into the near files with everything else
 ```
@@ -36,8 +36,13 @@ and bags. Somebody is a choice of parts, eight colours, a size, a stoutness and 
 
 Each part has three levels. A dressed person has about 2,300, 480 and 120 triangles.
 
-A corner holds a place, a slot (skin, hair, top, bottom, shoes, extra, inner, sole, metal), baked shade, a normal, and four bones with weights: 20 bytes. The slot decides
+A corner holds a place, a slot (skin, hair, top, bottom, shoes, extra, inner, sole, metal), baked shade, a normal, the distance to the next hem or edge (`rim`), and four bones with weights: 20 bytes. The slot decides
 which of the eight colours it gets. The shader paints what is too fine for the mesh: eyes, brows, lips, beards, buttons, zips, stripes, checks, denim, knitting.
+
+Three things keep people within some 25 m from looking like dolls (`people_cloth.js`, `people_shaders.js`). Cloth has creases where a body bends or pulls it: round the elbow, above the cuff, from the
+arm pit, over the waist, from the crotch, about the knee, over the shoe. They are ridges of noise computed from the place on the undressed figure; they tilt the normal and shade the valleys.
+Seams, hems, pockets and ribs of cuffs come from the same place and from `rim`. Skin has the shade that sleeve, collar and chin throw on it, and the hairline and the outline of hair are ragged.
+Heights of grown-ups spread by 3.7 % (standard deviation), as in life; `TALL` in `people_wear.js`. Every head and every pair of shoulders is a few per cent wider or narrower than the next.
 
 ## The movements
 
@@ -109,5 +114,5 @@ each kind of clothes is a draw of its own, 100 to 190 in all. With the fuller sq
 
 ```
 node --test tests/people_moves.test.mjs tests/people_crowd.test.mjs tests/people_walks.test.mjs       # the last one reads the near files of the city
-node tests/people_sheet.mjs outdir summer winter faces moves sitting lawn reactions things animals birds hats packs far       # a bare stage, no city needed
+node tests/people_sheet.mjs outdir summer winter faces moves sitting lawn reactions things animals birds hats packs bags near near_cold far       # a bare stage, no city needed
 ```

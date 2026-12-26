@@ -202,6 +202,8 @@ KINDS = {
     "roof_tower": ("attic", 900, "four flues in a tower of steel rods, 7.3 high, where the house next door is taller"),
     "roof_rail": ("attic", 260, "3 m of the railing round a flat roof, steel, 1.05 high"),
     "roof_baroque": ("attic", 620, "white stack of an old house in the Castle, 1.25 x 1.0 x 1.95, wide head on brackets"),
+    # ---- added last, so that the numbers above stay (files of the city hold them)
+    "lamp_mast_ornate": ("lamps", 900, "squares of the inner city: iron mast with the foot of a candelabra and a crook with scrolls, one lamp with a hat 9.0 high, 1.6 before the mast"),
 }
 NAMES = list(KINDS)
 NUMBER = {n: i for i, n in enumerate(NAMES)}
@@ -223,7 +225,7 @@ TINT = {n: i for i, n in enumerate(TINTS)}
 
 # (array of objects.pkl, name of its kind) -> kinds of props, one of them chosen by chance, but always the same one for the same place.  A name twice is twice as likely.
 FROM = {
-    ("lamp", "mast"): ["lamp_mast", "lamp_mast", "lamp_mast_old"], ("lamp", "double_mast"): ["lamp_double"], ("lamp", "high_mast"): ["lamp_high"], ("lamp", "pole"): ["lamp_pole"], ("lamp", "park"): ["lamp_park"],
+    ("lamp", "mast"): ["lamp_mast", "lamp_mast", "lamp_mast_old"], ("lamp", "ornate_mast"): ["lamp_mast_ornate"], ("lamp", "double_mast"): ["lamp_double"], ("lamp", "high_mast"): ["lamp_high"], ("lamp", "pole"): ["lamp_pole"], ("lamp", "park"): ["lamp_park"],
     ("lamp", "candelabra"): ["lamp_candelabra"], ("lamp", "large_candelabra"): ["lamp_candelabra_large"], ("lamp", "wire"): ["lamp_wire"], ("lamp", "wall_lantern"): ["lamp_wall_lantern"], ("lamp", "wall"): ["lamp_wall"], ("lamp", "low"): ["lamp_low"],
     ("signal", "pedestrian"): ["signal_pedestrian"], ("signal", "vehicle"): ["signal_vehicle"], ("signal", "vehicle_arm"): ["signal_arm"],
     ("sign", "stop"): ["sign_stop"], ("sign", "give_way"): ["sign_give_way"], ("sign", "crossing"): ["sign_crossing"], ("sign", "one_way"): ["sign_one_way"], ("sign", "no_entry"): ["sign_no_entry"], ("sign", "zone_30"): ["sign_zone_30"],

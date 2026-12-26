@@ -43,13 +43,15 @@ browser `g.groundHeight(x, z)` gives the altitude near the camera, from the coll
 
 ## Props
 
-`pipeline/prop_kinds.py` is the list of all 155 kinds, with the script that makes each, its size and what it looks like, and the table from the objects of the map to kinds. A kind is a
+`pipeline/prop_kinds.py` is the list of all 185 kinds, with the script that makes each, its size and what it looks like, and the table from the objects of the map to kinds. A kind is a
 model of the kit, exported with `export(name, build, group="props")` into `web/data/props/<name>.bin`. `python pack_library.py` joins them; kinds without a model are left out.
 `pipeline/props/samples.py` shows three simple ones.
 
 - Frame: metres, z up, origin on the ground in the middle of the foot, the front (what the direction in the table of kinds speaks of) looks to -y.
 - `tint=True` in `material` lets the colour of the copy through (paint of cars, glass of lamps). The model's own colour of such a material should be white or a light grey. In the city the copy gives that part its paint: TINTS of prop_kinds.py, colours in sRGB as seen on a white part; the glow of lamps takes it too. Whoever draws models with g.models gives tints linear, 128 = unchanged, 255 = twice as bright.
 - `kind="light"` glows at night (`lit` 1 = as bright as a lit window times four; a lamp head 1.0 to 2.0). Lamps give light by themselves, from world/lamps.js.
+- Clear panes (shelters of stops, telephone boxes, rail vehicles): `kind="glass", pattern="lattice"` with `size` 0.0015 and `line` about 0.00013. That is a veil through which one sees; what it mirrors grows with the flat angle
+  (`models.js`), so that a box is not an empty frame. Plain `kind="glass"` is opaque: one sees only what it mirrors.
 - Triangles: a small thing (bin, bollard, sign) 100 to 700 at level 0; a rich one (candelabra, kiosk, statue, climbing tower) up to 4,000; a car up to 5,000. Level 1 about a fifth
   of it, level 2 at most 30, a car 150. A level 2 of small things needs its own simple shape: `if k.lod == 2: ...`.
 - The collision mesh is level 1 (`solid_level`); only landmarks, which have a place in the city, are mended with level 0 (`docs/LANDMARK_KIT.md`). Put `with k.nocollide():` around things that must not stop a skater (thin arms, leaves, flags).

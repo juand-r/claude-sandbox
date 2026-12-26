@@ -27,10 +27,10 @@ import objects_trees
 OUT = O.CACHE / "lamps.pkl"
 
 KINDS = {"mast": 0, "double_mast": 1, "candelabra": 2, "large_candelabra": 3, "wall_lantern": 4, "wire": 5, "park": 6,
-         "pole": 7, "wall": 8, "high_mast": 9, "low": 10}
+         "pole": 7, "wall": 8, "high_mast": 9, "low": 10, "ornate_mast": 11}
 #            height of the light, length of the arm (metres), number of lights
 SHAPE = {0: (9.0, 1.6, 1), 1: (10.0, 1.6, 2), 2: (4.6, 0.0, 1), 3: (6.5, 0.7, 3), 4: (4.0, 0.7, 1), 5: (7.5, 0.0, 1),
-         6: (4.2, 0.0, 1), 7: (7.5, 1.4, 1), 8: (5.5, 0.8, 1), 9: (20.0, 0.0, 6), 10: (0.9, 0.0, 1)}
+         6: (4.2, 0.0, 1), 7: (7.5, 1.4, 1), 8: (5.5, 0.8, 1), 9: (20.0, 0.0, 6), 10: (0.9, 0.0, 1), 11: (9.0, 1.6, 1)}
 LAMP = np.dtype([("e", "f4"), ("n", "f4"), ("dir", "f4"), ("h", "f4"), ("arm", "f4"), ("kind", "u1"), ("lights", "u1"),
                  ("tint", "u1"), ("source", "u1"), ("deck", "u1"), ("a", "f4", 2), ("b", "f4", 2)])
 TINTS = {"sodium": 0, "led_warm": 1, "led_neutral": 2}

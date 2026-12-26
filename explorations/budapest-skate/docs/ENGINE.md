@@ -228,7 +228,7 @@ keeps one height for its two axes. Windows in the earth or behind a moved door a
 ask the same rows through `atGround()`.
 
 **Roofs without walls** (`building=roof` of the map: stops, filling stations, markets) get posts from `roof_posts.py`; `pack_buildings.py` adds them as narrow walls of a kind of their own (`KIND.post`), so the game stops at them without further work.
-Without a height in the map such a roof is 4.6 m high, and 3.0 m when it covers less than 60 m2 (`canopy()` in `buildings_height.py`). A small roof that the map draws for the shelter of a stop is no building, because the ready-made shelter stands there already (`stop_shelters()` in `buildings_geom.py`); under a large one the ready-made shelter goes (`under_roofs()` in `pack_props.py`).
+Without a height in the map such a roof is 4.6 m high, and 3.0 m when it covers less than 60 m2 (`canopy()` in `buildings_height.py`). What the map draws for the shelter of a stop is no building, whether it calls it a roof or a house (`building=yes`, which gave a shed with four walls), if it is small or narrow: the ready-made shelter stands there instead (`stop_shelters()` in `buildings_geom.py`). Where the map has only such a house and no stop beside it, `objects_shelters.py` puts the ready-made shelters into its outline, one for every 8.1 m; under a large one the ready-made shelter goes (`under_roofs()` in `pack_props.py`).
 
 **Colour does not change with the distance.** All dirt is noise with a fixed mean. Thresholds (holes in the plaster, moss) turn into `above(t)`, the share of the noise above the threshold, when a pixel is large; joints and bars
 turn into width / distance (`line()`); surface textures fade to their mean between 6 and 11 cm per pixel. New dirt must follow this rule, or walls get darker as one walks away.
@@ -296,7 +296,7 @@ and `lampOn(surface, ...)` adds it in the light pass (`lampLight(world, normal)`
 Moving lights (headlights, trams) and special lamps: `g.lights` in `render/lights.js`.
 
 How much light a lamp sends out is decided in `pack_lamps.py`: `LUMEN` by its kind, the three lanterns of a large candelabra as one light with the lumens of all, twice as much for lamps that light a crossing with signals.
-A lamp that is not on the map is added by hand in `objects_by_hand.py` (`ARENA_LAMPS`, `BASILICA_MASTS`), so that it gets both its post and its light.
+A lamp that is not on the map is added by hand in `objects_by_hand.py` (`ARENA_LAMPS`, `BASILICA_MASTS`), so that it gets both its post and its light. The masts before the Basilica are a kind of their own (`ornate_mast`, model `lamp_mast_ornate`): dark iron with a bent arm and a hanging lantern.
 
 Wet streets show long streaks under the lamps (`world/streaks.js`). The map knows how much light arrives but not from where, so the twelve nearest lamps that the eye can see (three rays per frame ask the solid world) go to the
 light pass as places, and wet level ground gets one highlight for each. Nothing of this runs on dry streets or by day.

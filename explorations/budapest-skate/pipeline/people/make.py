@@ -3,8 +3,9 @@
     python people/make.py                   from pipeline/.  Parts are kept in BUILD/kit_cache/people and computed again when one of the scripts in this folder has changed
 
 File (container.py), read by web/src/world/people.js:
-  v  i16 [n, 10]  x, y, z (0.1 mm) | slot, light | normal x, y | normal z, 0 | four bones | four weights (0..255), two bytes in each number after z
+  v  i16 [n, 10]  x, y, z (0.1 mm) | slot, light | normal x, y | normal z, rim | four bones | four weights (0..255), two bytes in each number after z
   i  corners of the triangles
+  rim: 1/1000 m, 0..255.  Cloth: how far the hem, cuff or neckline is; skin and hair: how far the other pieces of the part are (for the shade under a sleeve and the edge of the hair)
 meta: bones; figures {name: {bone: joint}}; parts {"man/top_coat": [[first index, count] for each of the three levels]}; slots
 """
 import hashlib
@@ -25,6 +26,7 @@ from figure import BONES, NUMBER, Figure  # noqa: E402
 
 CACHE = common.BUILD / "kit_cache" / "people"
 UNIT = 1e-4                                                        # metres
+RIM = 1e-3                                                         # metres in one step of the distance to the rim
 EXTRA_BONES = ["held", "root"]                                     # what a hand holds upright; what moves with the whole person
 ALL_BONES = BONES + EXTRA_BONES
 LEVELS = [(1.0, 0.86, 5), (2.0, 1.0, 7), (3.6, 1.0, 7)]            # for each level: step of the grid, share of the triangles that the wardrobe names, freedom of the simplification
@@ -152,6 +154,8 @@ def build(pieces, weigh, scene):
             a = S.onto(p.shape, a, 2)
             n = S.gradient(p.shape, a, p.soft * (1 + lv))
             light = S.shelter(scene(p), a, n)
+            others = [q.shape for q in pieces if q is not p]
+            rim = np.clip(np.round((p.rim(a) if p.rim else S.join(*others)(a) if others else np.full(len(a), 1.0)) / RIM), 0, 255)
             w = weigh(p, a)
             if not np.allclose(w.sum(1), 1, atol=1e-3):
                 raise ValueError(f"weights of {p.slot}: {w.sum(1).min()} .. {w.sum(1).max()}")
@@ -165,7 +169,7 @@ def build(pieces, weigh, scene):
             xyz = np.round(a / UNIT)
             if np.abs(xyz).max() > 32767:
                 raise ValueError("a corner lies more than 3.2 m from the origin")
-            rows.append(np.column_stack([xyz.astype(np.int16), two(np.full(len(a), W.SLOT[p.slot]), np.round(light * 255)), two(m[:, 0], m[:, 1]), two(m[:, 2], np.zeros(len(a))), two(best[:, 0], best[:, 1]), two(best[:, 2], best[:, 3]), two(q[:, 0], q[:, 1]), two(q[:, 2], q[:, 3])]))
+            rows.append(np.column_stack([xyz.astype(np.int16), two(np.full(len(a), W.SLOT[p.slot]), np.round(light * 255)), two(m[:, 0], m[:, 1]), two(m[:, 2], rim), two(best[:, 0], best[:, 1]), two(best[:, 2], best[:, 3]), two(q[:, 0], q[:, 1]), two(q[:, 2], q[:, 3])]))
             tris.append(t + base)
             base += len(a)
         levels.append(first_use(np.concatenate(rows), np.concatenate(tris)) if rows else empty)

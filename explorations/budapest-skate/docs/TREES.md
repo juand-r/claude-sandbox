@@ -30,7 +30,7 @@ tree that forks low into four boughs, `young_s` a thin and open street tree. The
 
 ## Levels of detail of a tree
 1. **Mesh** (3000 to 7000 triangles) while the tree is higher than 430 pixels: tubes of bark and cards with twigs.
-2. **Light mesh** (500 to 1700 triangles) down to 125 pixels. It has fewer, larger cards; `dense` in `trees.json` thins them so that the crown lets as much light through as the full one.
+2. **Light mesh** (400 to 2100 triangles) down to 125 pixels. Every bough goes on until its last card of twigs is near (`light_tubes()` in `mesh.py`); wood that ended at a smallest thickness left twigs in the air in winter, up to 11 m beyond the bough. It has fewer, larger cards; `dense` in `trees.json` thins them so that the crown lets as much light through as the full one.
 3. **Picture**: a shallow pyramid of four triangles (two flat ones beyond 420 m) with one of 16 views (8 at eye height, 5 from 35 degrees, 3 from 68 degrees). The two nearest directions and heights are mixed by dithering.
    All of them are drawn with one call for each view, 64 trees to an instance.
 

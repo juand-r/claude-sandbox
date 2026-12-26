@@ -11,6 +11,8 @@ FLATS, OFFICE, BOX = {"model:style": "new_res"}, {"model:style": "new_office"}, 
 TAGS = {
     # Railway works of 1886, now the studios of the Opera (opera.hu, "Eiffel"), and the diesel hall beside them.
     "w254600693": {**HALL, "start_date": "1886"}, "w254600760": {"building": "industrial", "model:style": "industrial_shed"},
+    # Halls of a bus terminus: the map calls them shelters of a stop and building=yes; they have a roof on posts and no walls.
+    "w772766884": {"building": "roof"}, "w772766885": {"building": "roof"},
     # MVM Dome: highest point 40.5 m (schell.eu, reference page of the arena). The roof is a flat dome.
     "w1013593495": {"height": "40.5", "roof:shape": "dome", "roof:height": "9", "model:style": "box"},
     # Old buildings that a modern name or use hides.

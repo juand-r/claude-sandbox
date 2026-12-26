@@ -10,6 +10,7 @@ import pickle
 import numpy as np
 
 import common
+import objects_shelters
 import squares
 from objects_lamps import KINDS, LAMP, SHAPE, TINTS
 
@@ -41,7 +42,7 @@ ARENA_LAMPS = [
     (4800, 562), (4824, 334), (4828, 290), (4828, 370), (4828, 418), (4852, 266), (4852, 314), (4852, 394), (4868, 538), (4876, 370), (4904, 342), (4908, 290), (4924, 370), (4940, 310), (4948, 346),
     (4972, 322), (4972, 370), (4996, 394), (5004, 334), (5004, 482), (5020, 370), (5032, 426), (5044, 346), (5044, 394), (5056, 302), (5068, 370),
 ]
-# The square before the Basilica: tall masts with sodium lamps on both sides, their arms towards the middle (photograph at dawn, ref/landmarks/st_stephens_basilica/02).  The map has those of the
+# The square before the Basilica: tall iron masts of the old kind with a crook and sodium lamps on both sides, their arms towards the middle (photograph at dawn, ref/landmarks/st_stephens_basilica/02).  The map has those of the
 # north side, without their height; the south side is their mirror image.  Metres beside the axis and before the middle of the Basilica (the frame of squares.py).
 BASILICA_MASTS = [(x, y) for x in (-19.5, 18.5) for y in (137.0, 110.1, 85.7)]
 STRONG = 3                                                       # these lamps count as three of a street, about 250 W: on the photograph they outshine the sky of the dawn in the middle of the square
@@ -71,16 +72,16 @@ def near_rope(t):
     return out
 
 
-def masts(lamps, places, aims, tint, finished, strength=1):
+def masts(lamps, places, aims, tint, finished, strength=1, kind="mast"):
     """The lamps with a mast at each place [n, 2] whose arm points to its aim [n, 2]; a lamp that stands there already becomes the mast.  strength: 1 is the lamp of a street.
     finished: directions are compass bearings already; objects.py turns them only after this step, from angles in radians."""
     lamps = lamps[(np.hypot(lamps["e"][:, None] - places[:, 0], lamps["n"][:, None] - places[:, 1]) > 1.0).all(1)]
     add, to = np.zeros(len(places), LAMP), aims - places
     add["e"], add["n"] = places.T
     add["dir"] = np.degrees(np.arctan2(to[:, 0], to[:, 1])) % 360 if finished else np.arctan2(to[:, 1], to[:, 0])
-    add["h"], add["arm"], one = SHAPE[KINDS["mast"]]
+    add["h"], add["arm"], one = SHAPE[KINDS[kind]]
     add["lights"] = one * strength
-    add["kind"], add["tint"], add["source"], add["a"], add["b"] = KINDS["mast"], TINTS[tint], ADDED, places, places
+    add["kind"], add["tint"], add["source"], add["a"], add["b"] = KINDS[kind], TINTS[tint], ADDED, places, places
     return np.concatenate([lamps, add])
 
 
@@ -93,7 +94,7 @@ def arena_lamps(lamps, finished):
 
 def basilica_lamps(lamps, finished):
     frame = squares.frame("basilica")
-    return masts(lamps, np.array(squares.turned(*frame, BASILICA_MASTS)), np.array(squares.turned(*frame, [(0.0, y) for _, y in BASILICA_MASTS])), "sodium", finished, STRONG)
+    return masts(lamps, np.array(squares.turned(*frame, BASILICA_MASTS)), np.array(squares.turned(*frame, [(0.0, y) for _, y in BASILICA_MASTS])), "sodium", finished, STRONG, "ornate_mast")
 
 
 def change(d):
@@ -107,7 +108,10 @@ def change(d):
             off = before(d[array], name, side, half, length)
             print(f"{array}: {off.sum()} gone from the axis of {name}")
             d[array] = d[array][~off]
+    if "meta" in d:
+        d["meta"]["codes"]["lamp"]["kind"] = {v: k for k, v in KINDS.items()}      # a finished file may be older than a kind of lamp
     d["lamp"] = basilica_lamps(arena_lamps(d["lamp"], "meta" in d), "meta" in d)
+    d["shelter"] = objects_shelters.add(d["shelter"], "meta" in d)
     t = d["tree"]
     off = near_rope(t)
     print(f"tree: {off.sum()} gone under the chairlift")

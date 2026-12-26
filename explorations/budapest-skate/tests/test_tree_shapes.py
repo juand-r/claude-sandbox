@@ -82,6 +82,22 @@ def test_leaves_hang_on_wood_that_is_drawn():
         assert (far > 2.5 * size.mean()).mean() < 0.01, (name, np.sort(far)[-20:])          # twigs thinner than a centimetre are part of the card
 
 
+def test_no_twig_of_the_light_mesh_hangs_in_the_air():
+    """In winter one sees it: the boughs of large trees ended up to 11 m before their twigs."""
+    for name in SHAPES + ["plane_l", "poplar_l"]:
+        m = model(name)
+        base, _, size = places(m, 1)
+        node, box, at, wood = m["node1"].astype(float), m["meta"]["box"], 0, []
+        for n, _ in m["path1"]:
+            q = (node[at:at + n, :3] / 65535 - [0.5, 0.06, 0.5]) * box
+            wood += [q[:-1] + (q[1:] - q[:-1]) * t for t in np.linspace(0, 1, 9)]
+            at += n
+        wood = np.concatenate(wood)
+        far = np.array([np.sqrt(((wood - p) ** 2).sum(1).min()) for p in base])
+        assert far.max() < 0.9 * size.mean(), (name, far.max(), size.mean())                # mesh.LOOSE along the wood, and the bends that are left out
+        assert m["meta"]["tris1"] < 2200, (name, m["meta"]["tris1"])
+
+
 def test_a_far_twig_is_as_bright_as_near_ones():
     for kind in ("maple", "willow"):                                # one built from a branch, one from a curtain
         p = twigs.leaf_layer(kind)
