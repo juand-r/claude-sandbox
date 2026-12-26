@@ -94,7 +94,7 @@ facets like the river (`facet`), so that lamps, windows and the sky stand in lon
 
 ## The river
 
-The Danube is grey-green to brown (`BODY` in `water.js`); what is blue or white in it is the sky. Long waves are sines, waves below 4 m are noise that runs along at the speed of such waves. Waves smaller than a pixel
+The Danube is brown with silt (`BODY` in `water.js`); what is blue or white in it is the sky. Under a blue sky and seen at a flat angle the real river is blue as well: in nine photographs from the banks blue over red is 0.6 to 2.5, median 1.5 (linear light), in the game 1.2 from the quay and 1.6 from the Margaret Bridge. Long waves are sines, waves below 4 m are noise that runs along at the speed of such waves. Waves smaller than a pixel
 become roughness: the light pass sees the pixel as many small facets (`facet`), only those that lean so that the eye can see them. Seen at a flat angle these are the ones that lean towards the eye: so the far river
 mirrors the sky high above the horizon and only a third to a half of its light. `inWaves` takes the mean over four facets, always the same four of a pixel: one read of the sky for each, and one of the probe for the part
 that looks close above the horizon, where the lit banks are at night. This is smooth at once. What the picture itself shows of the banks is looked up along one facet, picked at random for each pixel and frame, up to

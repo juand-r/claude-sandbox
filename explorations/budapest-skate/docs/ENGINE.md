@@ -433,7 +433,7 @@ Counted by `tools/textures.mjs --at 1560.4,+1.7,-1002.6 --look 136,3` at 1920x10
 
 | Tier | Compressed | Not compressed |
 |---|---|---|
-| high | 346 MB (evening, all parts) | 432 MB (before the last additions) |
+| high | 346 MB | 432 MB (counted before the last parts came in) |
 | low | 174 MB | 233 MB |
 
 `core/compress.js` packs on the graphics chip: `bc7` (colours), `bc7raw` (numbers in three or four channels), `bc7shore` (ground from above, where one value of alpha means water; read with `UNSHORE`), `bc5` (two channels) and

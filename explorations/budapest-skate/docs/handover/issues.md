@@ -47,12 +47,11 @@ Entries marked (wish) are things that the real place has and the game does not.
 - **Traffic jam at Oktogon**: `--at 1777,+1.7,-801 --look 235,0` at 17 h. In five minutes 0 to 36 of 140 cars get stuck for more than two minutes west of the crossing, depending on the seed, with the old and with the new street data (seeds 5, 15, 25, 35: old 0, 17, 12, 20; new 36, 5, 25, 2). `tests/traffic.test.mjs` allows 16 and tries one seed only. Cause not looked for; probably cars that enter the crossing although the way out is full.
 
 ## Light and picture
-- **Fine hatching on the water** in still pictures from above. Cause: one facet of a wave is chosen for each pixel and frame (`water.js`).
 - **Flicker while moving**: wires, railings and ghosts behind the skater were never judged on a machine with a graphics chip.
 - **No glass that one can look through** in small things, and no reflections of lamp heads.
 
 ## Speed and size
-- **Textures** take 351 to 356 MB at tier high; the budget is 350.
+- **Textures** take 346 MB at tier high in a window of 1920x1080; the budget is 350. In a window of 2560x1440 it would be about 60 MB more, computed and not measured. The numbers of `shot.mjs` and `count.mjs` are no measure, because the software renderer does not pack textures: use `tools/textures.mjs --query compress=1`.
 - **High views** are slightly above 2 million triangles: `--at 560,255,1230 --look 345,-8` 2.02, above the castle 2.33. Cause: regions have no coarser level, and the boxes of the far city have ten triangles each.
 - **Until one stands in the city** about 35 MB are loaded (the title needs 7.6). Only smaller files or a smaller radius of detailed regions would help.
 - **Main thread** above 5 ms in the software renderer: many small parts, transit and traffic first. Measure on a real computer before doing anything.
