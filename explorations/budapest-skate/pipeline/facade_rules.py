@@ -156,7 +156,9 @@ STONE = "#a49d92"                                                   # grey artif
 PALE_RENDER = "#c9bfae"                                             # rendered ground floors and mouldings of brick fronts, between this and STONE
 PALE, WHITE = "#ebe6da", "#dedcd6"                                  # what "lighter than the wall" goes half way to; painted white
 CERAMIC = [["#6f8a7d", 0.35], ["#8a5a45", 0.25], ["#b8954f", 0.2], ["#5f7f93", 0.2]]                 # guess: Zsolnay colours of accents
-SHOP_PAINT = [["#d9d2c0", 0.25], ["#3b3a39", 0.2], ["#7a352e", 0.12], ["#35503f", 0.1], ["#c6b07a", 0.13], ["#5b6a73", 0.1], ["#8f8a80", 0.1]]             # guess
+SHOP_PAINT = [["#d9d2c0", 0.3], ["#3b3a39", 0.25], ["#7a352e", 0.1], ["#35503f", 0.1], ["#5b6a73", 0.1], ["#8f8a80", 0.15]]                 # guess
+SHUT = 0.2                                                          # of the shares of "shop_shutter": they count closed shops, but here a house closes all of its shops; single ones are closed by the shader (rooms.js)
+WARM = 0.15                                                         # least a* of a yellow or brown paint, as a share of its b*: the light of the sky took the red out of the pictures, and khaki houses are not seen in Budapest
 OTHER_BRICK = {"red": "#c9b39b", "yellow": "#9a654e"}               # brick bands of the other colour
 # Letters of facades_ref/seen_colours.txt, as in facades_ref/labels.py and palettes.py.
 SEEN_STYLE = dict(e="eclectic", s="secession", b="baroque", m="modern30", c="socreal", f="slab60", p="panel", r="new_res", o="new_office", v="villa", h="house", i="industrial_brick", k="church", l="palace",
@@ -185,6 +187,9 @@ TRIES = 10
 class Rules:
     def __init__(self):
         d = json.loads(FACADES.read_text())
+        for shares in [c["swatches"] for c in d["colour_classes"].values()] + [s["colours"]["wall"] for s in d["styles"].values()] + [d["styles"]["panel"]["colours"]["wall_schemes"]["painted"]]:
+            for x in shares:
+                x[0] = warm(x[0])
         self.styles, self.pieces = d["styles"], {p["name"]: p for p in d["pieces"]}
         self.roofs, self.yard_walls, self.fire = d["roofs"]["colours"], d["courtyard"]["wall_colours"], d["fire_walls"]
         self.awnings = d["ground_floor_things"]["awnings"]
@@ -498,7 +503,7 @@ def shape(b, site, orders):
     arcade = dice("arcade")                                         # the same number for gate, shops and windows: arched pieces stand first in the lists
     arches_first = lambda shares: sorted(shares, key=lambda x: x[0] not in ARCHED)
     pieces["door"] = pick(arches_first(ground["gate_pieces"]), arcade)
-    pieces["shop"] = pick(arches_first(ground["shop_pieces"]), arcade) if ground["shop_pieces"] else None
+    pieces["shop"] = pick([[p, w * (SHUT if p == "shop_shutter" else 1)] for p, w in arches_first(ground["shop_pieces"])], arcade) if ground["shop_pieces"] else None
     pieces["ground"] = pieces["main"] if ground.get("windows_as_above") or not ground["window_pieces"] else pick(arches_first(ground["window_pieces"]), arcade)
     pieces["yard"] = dice.pick("yard", style["yard"]["pieces"])
     if name == "shed" and (site.front or 0) < 8:                    # a lone shed has one door, a row of garages one for each axis
@@ -577,6 +582,12 @@ PLINTH_ONLY, DARK_GROUND_FLOOR = {"house", "villa", "industrial_brick", "industr
 def nearest_class(hex_):
     """Name of the colour class that a colour belongs to."""
     return rules().class_of.get(hex_) or min(rules().class_of.items(), key=lambda x: distance(x[0], hex_))[1]
+
+
+def warm(hex_):
+    """A paint without the green cast that the light of the sky gives to yellow walls."""
+    l, a, b_ = lab(hex_)
+    return hex_ if b_ < 12 or a < -4 or a > WARM * b_ else from_lab(l, WARM * b_, b_)
 
 
 def brickish(hex_):
@@ -926,7 +937,7 @@ def known_houses():
         if id_ is None or id_ in listed:                            # one outline of OSM stands for Ferenc körút 2-4, 6 and 8: the first one speaks for it
             continue
         listed.add(id_)
-        o = {"listed": True, "style": x["style"], **({"wall": x["wall"]} if x["wall_from"] == "pixels of this house" else {"paint": x["colour"]})}
+        o = {"listed": True, "style": x["style"], **({"wall": warm(x["wall"])} if x["wall_from"] == "pixels of this house" else {"paint": x["colour"]})}
         if x["storeys"]:
             o["levels"] = x["storeys"]
         for pattern, words in WORDS:

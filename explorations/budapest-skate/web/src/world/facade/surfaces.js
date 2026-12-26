@@ -77,7 +77,7 @@ void skin(inout Surface s, House h, int k, vec3 tint, Spot w) {
     c = mix(tint * mix(vec3(1.0), own / ${vec(old.mean_tinted)}, whole), mix(OLD_BRICK, own, near), (1.0 - whole) * hole); m.slope *= max(whole, hole);
   }
   // ---- soft differences of tone, mended patches ----
-  c *= 1.0 + (0.16 + 0.34 * d) * (n.r - 0.55);
+  c *= 1.0 + (0.12 + 0.2 * d) * (n.r - 0.55);
   float mended = 0.0; const vec2 CELL = vec2(4.3, 3.4);
   if (plaster) {
     vec2 cell = floor((p + o) / CELL), f = p + o - (cell + 0.5) * CELL; uint r = pcg(uint(int(cell.x)) * 1597u + uint(int(cell.y)) * 51749u + h.seed);
@@ -87,7 +87,7 @@ void skin(inout Surface s, House h, int k, vec3 tint, Spot w) {
     }
   }
   // ---- soot: under ledges, in hollows, in streaks; more on some houses, none on others ----
-  float soot = d * (0.10 + 0.75 * w.shelter * (0.3 + 1.4 * n.b) + 0.45 * w.hollow + mix(0.04, 0.24, way) * (n.b - 0.5) + mix(0.7, 0.3, way) * (n.g - 0.47)); soot = saturate(soot) * (1.0 - 0.6 * mended);
+  float soot = d * (0.10 + 0.75 * w.shelter * (0.3 + 1.4 * n.b) + 0.45 * w.hollow + mix(0.04, 0.24, way) * (n.b - 0.5) + mix(0.42, 0.2, way) * (n.g - 0.47)); soot = saturate(soot) * (1.0 - 0.6 * mended);
   c *= mix(vec3(1.0), SOOT, soot);
   // ---- foot of the wall: splashes, damp that rises ----
   if (p.y < 3.0) {
@@ -95,7 +95,8 @@ void skin(inout Surface s, House h, int k, vec3 tint, Spot w) {
     float damp = smoothstep(0.62, 0.5, hashU(h.seed + 21u) - 0.3 * d) * smoothstep(0.12, -0.12, p.y - 1.4 + 2.0 * (n.g - 0.47)); c *= 1.0 - damp * vec3(0.24, 0.25, 0.30);
   }
   // ---- cracks and fallen plaster ----
-  float worn = plaster ? smoothstep(0.55, 1.0, d) + (k == MAT_PLASTER_WEATHERED ? 0.12 : 0.0) : 0.0;
+  // On photographs of 250 fronts of tenements about one in thirty has lost plaster in the middle of the wall; on the other black ones it goes under ledges and near the ground.  The thin paint on concrete slabs does not fall.
+  bool young = h.style == STYLE_PANEL || h.style == STYLE_SLAB60 || h.style == STYLE_NEW_RES || h.style == STYLE_NEW_OFFICE; float worn = plaster && !young ? smoothstep(0.55, 1.0, d) * (hashU(h.seed + 83u) < 0.12 ? 1.0 : 0.3) + (k == MAT_PLASTER_WEATHERED ? 0.12 : 0.0) : 0.0;
   if (worn > 0.0) {
     float t = mix(1.02, 0.78, worn), v = n.g + detail + 0.16 * w.loose + 0.10 * smoothstep(1.6, 0.0, p.y), e = 0.004 + 0.25 * w.px, far = smoothstep(0.12, 0.4, w.px);
     float flaked = mix(smoothstep(t - 0.05 - e, t - 0.05 + e, v), above(t - 0.05), far) * (1.0 - mended), gone = mix(smoothstep(t - e, t + e, v), above(t), far) * (1.0 - mended);

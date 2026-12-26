@@ -2,7 +2,7 @@
 // Both take colours and surfaces from the same functions (surfaces.js, rooms.js, bands.js), so the change from one to the other is hard to see.
 import { COMMON, GBUFFER_OUT } from '../../core/glsl.js';
 import { PROFILES_GLSL } from './profiles.js';
-import { RAILINGS_GLSL } from './railings.js';
+import { RAILINGS_GLSL, RAILING_KINDS } from './railings.js';
 import { END, KIND, STRETCH } from './layout.js';
 import { MAT, NEAR_UNIT } from './near_mesh.js';
 import { HOUSE, colour, surfaces } from './surfaces.js';
@@ -265,13 +265,14 @@ void main() {
     pane(s, h, Pane(vUv * e.zw, e.zw, vec2((at.x - o.x) / o.z + 0.5, (at.y - o.y) / o.w), o.zw, vec3(dot(d, T), d.y, max(-dot(d, f), 0.02)), px, pcg(vSeed), piece == h.shop ? P_SHOP : P_ROOM), T);
   } else {
     s.normal = n; s.ao = m == M_BARS ? 0.9 : vOpen; bool lying = abs(n.y) > 0.7; vec3 R = lying ? vec3(1.0, 0.0, 0.0) : T; vec2 tex = lying ? vec2(vP.x, -vP.z) : p, dx = dFdx(tex), dy = dFdy(tex); Spot w = Spot(p, tex, gentle(dx, dy), gentle(dy, dx), px, R, normalize(cross(n, R)), 0.5 * (1.0 - vOpen) + 0.5 * smoothstep(-0.3, -0.8, n.y), 0.9 * (1.0 - vOpen) + 0.35 * smoothstep(0.5, 0.9, n.y), 0.0);
-    if (piece > 0) { vec4 a = texture(tFacA, vec3(vUv, float(piece))); if (dot(n, f) > 0.9) { vec2 r = a.xy * 2.0 - 1.0; s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
+    if (piece > 0 && m != M_BARS) { vec4 a = texture(tFacA, vec3(vUv, float(piece))); if (dot(n, f) > 0.9) { vec2 r = a.xy * 2.0 - 1.0; s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
     bool yard = m == M_YARD; if (m == M_WALL || m == M_TRIM || m == M_CORNICE || yard || m == M_STONE) {
       int k; vec3 tint; coat(h, m == M_TRIM || m == M_CORNICE, yard, y, k, tint); if (m == M_STONE) { Look l = look(m, h, vSeed); k = l.k; tint = l.tint; }
       if ((m == M_TRIM || m == M_CORNICE) && n.y > 0.75) tint = mix(tint, ZINC, 0.7);                                       // sheet metal on what lies in the rain
       if (m == M_CORNICE) { float gaps = between(vUv.y, vAlong, px, h.cornice); w.hollow = max(w.hollow, gaps); s.ao *= 1.0 - 0.6 * gaps; s.extra = 0.8 * gaps; }
       skin(s, h, k, tint, w);
     } else finish(s, h, m, vSeed, w);
+    if (m == M_BARS && int(vBar.z + 0.5) == ${RAILING_KINDS.indexOf('glass')} && abs(vBar.y - 0.5) < 0.44) { s.albedo = vec3(0.020, 0.028, 0.026); s.normal = n; s.rough = 0.06; s.metal = 0.0; s.model = MODEL_GLASS; }          // parapets of glass mirror the sky
   }
   s.sky = mix(texture(tSkyVis, vec3((vP.xz + f.xz * 3.0) / 1024.0 + 0.5, vLayer)).r, 1.0, smoothstep(0.0, 1.0, saturate(y / max(h.eave, 3.0))));
   writeSurface(s);
