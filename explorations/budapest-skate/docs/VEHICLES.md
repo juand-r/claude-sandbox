@@ -106,9 +106,10 @@ Every junction of `objects.pkl` has two phases in a cycle of 64 s: green for 34 
 
 - A lane is a line with a height and a slope across. At a junction every way on is a curve from the end of the lane to the start of the next one. Arrows on the road (`turn:lanes` of the map) and one-way streets are obeyed. Wide streets are preferred.
 - A car thinks about eight times a second, those within 20 m of the player in every frame. It tests points along its way against other cars, trams and buses, the player and red lights, and takes the smallest acceleration that follows (the intelligent driver model of Treiber, Hennecke and Helbing).
-- At junctions without lights: give-way and stop signs of the map first, then the class of the street, then whoever comes from the right. Left turns wait for oncoming cars. Nobody enters a junction when there is no room behind it. After 9 s of waiting smaller gaps are taken. If cars wait for each other in a circle, one of them drives.
+- At junctions without lights: give-way and stop signs of the map first, then the class of the street, then whoever comes from the right. Left turns wait for oncoming cars. Nobody enters a junction when there is no room behind it. After 9 s of waiting smaller gaps are taken, after 22 s the others let him in. A driver whose way is full turns off into another street. If cars wait for each other in a circle, one of them drives.
 - For the player: braking up to 8 m/s2, and in every frame a test that stops the car before it touches him. It honks when he comes close in front of it or stands in its way for more than 2.5 s. When he is more than 1.35 m above the street the car drives on below him.
-- In two-way streets where parked cars leave room for one car only (7,659 blocks), all cars of the game drive in one direction, the same along a street of one name. In the real city drivers give way to each other in gaps.
+- Cars stay out of cycle lanes where that leaves room for them.
+- In two-way streets where parked cars leave room for one car only (7,659 blocks), all cars of the game drive in one direction, the same along a street of one name. In the real city drivers give way to each other in gaps. Rings of streets that can be entered but not left are closed by `open_traps` (2 lanes at present).
 
 ### How many
 
@@ -120,7 +121,8 @@ Two lanes run down the whole river and one round lies between Margaret Bridge an
 
 ### Limits
 
-- Cars do not change lanes, and nobody overtakes except a car a cyclist.
-- Trams and buses do not stop for cars (`transit.js`), so a bus can drive through a car that waits at a red light in its lane.
+- Cars do not change lanes between junctions (some take the second lane when they turn), and nobody overtakes except a car a cyclist.
+- Trams and buses see the cars only within 70 m of the player, where these are in `g.movers`.
+- A car that has stood for 80 s is taken away when nobody can see it.
 - The far traffic does not stop at lights.
 - Cars drive in no underground passage: those streets are not in the ground data either.
