@@ -68,6 +68,7 @@ Each step is a script `pipeline/buildings_<name>.py`.
 7. `style` estimates the period: before 1920, 1920 to 1945, 1946 to 1960, 1961 to 1990, or later. A year in OpenStreetMap decides at once. Without
    one it starts from the history of the quarter, and then weighs the storeys, the form of the outline, the dated houses near by, the
    name, and whether the house existed in 2012. The style follows from the period, the use and the quarter. The housing estates come from a list.
+   A style that somebody has read from a photograph (`facades_ref/seen_colours.txt`, about 1,130 houses) goes before all this, for the houses themselves, and counts as a date for their neighbours.
 8. `height` gives the final height. It trusts, in this order: a height in OpenStreetMap, storeys in OpenStreetMap, the laser, the storeys of a
    twin, the estimate. The storeys count with the usual storey height of the style. The laser corrects them if it is near. Estimated heights
    of houses that share a wall are pulled together, as in a real street.
@@ -150,18 +151,30 @@ off for 91, and at most two for 97. For 1,057 buildings above 200 m2 with three 
 
 ### Age and style
 
-For 2,250 dated buildings of the core the year was hidden and the period estimated. It is right for 73 of 100, and right or one period off for 85 of
+For 2,250 dated buildings of the core the year was hidden and the period estimated. It is right for 74 of 100, and right or one period off for 86 of
 100. Rows are the true period, columns the estimate:
 
 | | before 1920 | 1920-45 | 1946-60 | 1961-90 | later |
 |---|---|---|---|---|---|
-| before 1920 | 548 | 122 | 12 | 32 | 22 |
-| 1920-45 | 25 | 449 | 4 | 53 | 16 |
-| 1946-60 | 5 | 23 | 56 | 8 | 14 |
+| before 1920 | 561 | 112 | 12 | 31 | 20 |
+| 1920-45 | 31 | 444 | 4 | 53 | 15 |
+| 1946-60 | 6 | 24 | 56 | 7 | 13 |
 | 1961-90 | 23 | 47 | 3 | 307 | 14 |
-| later | 41 | 59 | 3 | 72 | 292 |
+| later | 44 | 57 | 3 | 72 | 291 |
 
 Dated houses are better known houses, so for the others the share may be lower.
+
+The rules were compared with photographs of 332 houses that had not been read before. 176 of them were looked at while the rules were changed, 156 only at the end. Each house was judged without its own photograph.
+
+| Photographs | Houses | Right style before | Right style now |
+|---|---|---|---|
+| read earlier | 788 | 63 % | 70 % |
+| new, used to change the rules | 176 | 56 % | 62 % |
+| new, looked at only at the end | 156 | 51 % | 54 % |
+
+The last line is the honest one: the gain is 5 houses of 156, which can be chance (one standard error is 4 %). The new photographs hold more plain houses and fewer show streets than the old ones, so the share is lower.
+What changed: secession is common only among high houses and differs from quarter to quarter; low old houses in the closed streets of Pest are eclectic, not baroque; a large public building in the row is no palace;
+six storeys are more often from before 1920; detached houses in the outer Terézváros are villas.
 
 `python pipeline/buildings_places.py` compares the model with 58 streets, estates and houses. The list was written from general knowledge of the
 city, not taken from the model, but not checked against a source either. At first 50 of 58 agreed. The list then led to some corrections by hand, and

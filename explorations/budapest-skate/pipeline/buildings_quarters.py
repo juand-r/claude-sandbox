@@ -48,9 +48,11 @@ for line in _Q.strip().replace("\n", "|").split("|"):
     QUARTERS[" ".join(name)] = (tuple(int(x) for x in (e, m, s, l, n)), kind)
 DEFAULT = ((8, 26, 12, 31, 23), "h")          # quarters outside the core
 
-# Quarters where low houses without a year in the closed street front are from the 18th or early 19th century, and the storeys below which this holds.  On photographs 69 of 76 such houses in Buda
-# are; in Pest 23 of 27 are classicist or early eclectic, so its quarters are not in the list.
-OLD_LOW = {"Vár": 3.7, "Óbuda": 3.4, "Víziváros": 2.6, "Tabán": 2.6, "Újlak": 2.6, "Krisztinaváros": 2.6, "Pesthidegkút-Ófalu": 2.6, "Békásmegyer": 2.6}
+# Quarters where low houses without a year in the closed street front are from the 18th or early 19th century, and the storeys below which this holds.  In Pest such houses are not in the list:
+# on photographs 23 of 27 are classicist or early eclectic.
+OLD_LOW = {"Vár": 3.7, "Óbuda": 2.8, "Víziváros": 2.6, "Tabán": 2.6, "Újlak": 2.6, "Krisztinaváros": 2.6, "Pesthidegkút-Ófalu": 2.6, "Békásmegyer": 2.6}
+# Here this holds whatever period the surroundings suggest: 67 of 74 on photographs.  In the other quarters only where the house is taken for one from before 1920; too few of them have been seen.
+OLD_LOW_ALWAYS = {"Vár", "Óbuda"}
 
 # Quarters of closed blocks that have streets of villas too: outer Andrássy út, Benczúr utca, Városligeti fasor.
 VILLA_BLOCKS = {"Terézváros"}

@@ -303,7 +303,8 @@ def style_of(k, use, period, tags, s, levels, year_, name, kind, inside, dice, b
     if use == "retail" and area > MALL_AREA and period in "LN":
         return "box" if levels[k] < 5.5 else "new_office"
     early = 0 < year_ < 1800 or 0 < year_ < 1850 and levels[k] < 3.5
-    if use in DWELLED and not free and not year_ and name in history.OLD_LOW and levels[k] < history.OLD_LOW[name] or name == "Vár" and period == "E" and levels[k] < 3.7 or early:
+    old_row = use in DWELLED and not free and not year_ and levels[k] < history.OLD_LOW.get(name, 0) and (period == "E" or name in history.OLD_LOW_ALWAYS)
+    if old_row or name == "Vár" and period == "E" and levels[k] < 3.7 or early:
         return "palace" if use == "public" and area > 900 else "baroque"
     if name in history.VILLA_BLOCKS and free and period in "EMS" and levels[k] < VILLA_LEVELS and VILLA_AREA[0] < area < VILLA_AREA[1] and use != "retail":
         return "villa"

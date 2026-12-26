@@ -22,6 +22,7 @@ def style(quarter, period="E", levels=4, area=500.0, contact=0.4, use="apartment
 
 def test_low_old_houses():
     assert style("Vár", levels=2) == style("Óbuda", "L", 2) == "baroque"
+    assert style("Békásmegyer", levels=1) == "baroque" != style("Békásmegyer", "L", 1), "a house of today in an old village"
     assert style("Középső-Ferencváros", levels=2) == style("Terézváros", levels=2) == "eclectic"
     assert style("Magdolnanegyed", levels=1, area=200) == "eclectic", "a low tenement in the row is no cottage"
 
