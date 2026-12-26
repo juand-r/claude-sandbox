@@ -5,6 +5,7 @@ import { TIERS, ResolutionControl } from '../core/settings.js';
 import { mul, invert, translation, perspective, viewRotation, frustumPlanes, cross, norm, halton, DEG } from '../core/math.js';
 import * as P from './passes.js';
 import { Shadows } from './shadows.js';
+import { LIT_WINDOW } from './sky.js';
 import { Hidden } from './hidden.js';
 
 const NEAR = 0.12;                                                 // must equal NEAR_PLANE in glsl.js
@@ -130,7 +131,7 @@ export class Renderer {
     put('uWeather', g.air.wet, g.air.snow, g.air.cover, g.air.wind);
     put('uFall', g.air.rain, g.air.flakes, Math.sin(g.air.windDir), -Math.cos(g.air.windDir));
     put('uSeason', ...g.season, g.clock.day / 365);
-    put('uNight', g.night, g.windows, 1.1e-3 * x, g.clock.hour);
+    put('uNight', g.night, g.windows, LIT_WINDOW * x, g.clock.hour);
     put('uPaint', ...(g.paint?.uniform ?? [0, 0, 0, 0]));
     put('uMisc', this.still ? 0 : this.index, Object.keys(TIERS).indexOf(this.tier), x, g.paint?.outside ?? 0);
 

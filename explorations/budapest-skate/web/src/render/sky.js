@@ -145,13 +145,15 @@ const STARS = [
 
 const SKY_GAIN = 1.12;                                             // the model leaves out some light that is scattered many times
 // Light is measured in units of the sun above the air: 1 = 133 000 lux, as radiance 133 000 cd/m2 (times pi).  A lit street has about 20 lux = 1.5e-4,
-// a floodlit wall 15 cd/m2 = 1.1e-4, a lit window 150 cd/m2 = 1.1e-3 (see uNight.z).  At night the eye adapts to the lamps, not to the moon:
-const LAMP_LEVEL = 2.2e-5;                                         // gives an exposure of about 6000: windows bright, walls under floodlight normal, side streets dark
+// a floodlit wall 15 cd/m2 = 1.1e-4, a lit window 95 cd/m2 = 7e-4 (LIT_WINDOW).  At night the eye adapts to the lamps, not to the moon:
+const LAMP_LEVEL = 1.15e-5;                                        // gives an exposure of about 7500: windows bright, asphalt under lamps clearly seen (75 to 115 of 255 in photographs of Deak ter and the quay), side streets dark
+const LAMPS_UP = 1.1e-5;                                           // light that lit streets send up to the house fronts and the clouds
+export const LIT_WINDOW = 7.0e-4;
 // The moon and the night sky are about a hundred times stronger than in reality, so that nights keep some shape.
-const MOONLIGHT = [4.3e-5, 5.4e-5, 7.4e-5];
+const MOONLIGHT = [4.9e-5, 5.4e-5, 6.4e-5], MOON_ON_CLOUDS = 0.3;    // clouds over a lit city are grey and hardly brighter than the sky
 const MOON_ON_CITY = 1.5;                                          // roofs and walls get more of it than the clouds, so that they keep their shape beside the lit streets
 const MOON_FROM = -0.028, CLOUD_MOON_FROM = -0.075;                // height of the sun (radians) below which the moon lights the city, the clouds
-const CITY_GLOW = [8.1e-6, 5.9e-6, 3.9e-6], DARK_SKY = [2.2e-6, 3.6e-6, 7.0e-6];     // light in the air above the city, near the horizon; moonlit air
+const CITY_GLOW = [8.1e-6, 5.9e-6, 3.9e-6], DARK_SKY = [3.1e-6, 3.3e-6, 4.3e-6];     // light in the air above the city, near the horizon; moonlit air and the glow high up (photographs of the night sky: 12 to 25 of 255, nearly grey)
 const MOON_DISC = 4.1e-4, STARLIGHT = 2.4e-4;
 const LAMP_COLOR = [1.35, 0.95, 0.55];                             // colour of the light that lit streets send up
 const NOON = 0.095, KEY = 0.80;                                    // brightness of a street in full sun, and what the exposure makes of it
@@ -250,7 +252,7 @@ export class Sky {
     const st = this.state, sun = this.sun, el = sun.elevation, k = SKY_GAIN, { clouds, renderer } = this.g, { isMoon, moon, dir } = this.direction();
     const cloudMoon = el < CLOUD_MOON_FROM, cloudDir = cloudMoon ? moon : norm([sun.dir[0], Math.max(sun.dir[1], -0.03), sun.dir[2]]);
     if (renderer.reset || !clouds.fresh) clouds.restart(cloudDir, cloudMoon, dir);
-    const seen = clouds.seen, rise = smooth(MOON_FROM, MOON_FROM - 0.05, el), moonlight = MOONLIGHT.map((c) => c * rise), direct = isMoon ? moonlight.map((c) => c * MOON_ON_CITY) : st.sun;
+    const seen = clouds.seen, rise = smooth(MOON_FROM, MOON_FROM - 0.05, el), moonlight = MOONLIGHT.map((c) => c * rise * MOON_ON_CLOUDS), direct = isMoon ? MOONLIGHT.map((c) => c * rise * MOON_ON_CITY) : st.sun;
     const albedo = lerp(0.17, 0.6, air.snow), glow = CITY_GLOW.map((c) => c * night * (1 + 0.5 * air.cover)), dark = DARK_SKY.map((c) => c * night);
     const share = clamp(seen.open, 0, 1);                          // open sky, and roughly the share of the city in the sun
 
@@ -276,7 +278,7 @@ export class Sky {
     }
     irradiance(more).forEach((v, i) => v.forEach((x, q) => { sh[i][q] += x; }));
     L.lamps = this.lamps ?? LAMP_LEVEL * night;
-    LAMP_COLOR.forEach((c, q) => { const up = c * L.lamps * 0.5; sh[0][q] += up / 2; sh[1][q] -= up / 2; });   // lit streets shine on the facades from below
+    LAMP_COLOR.forEach((c, q) => { const up = c * LAMPS_UP * night; sh[0][q] += up / 2; sh[1][q] -= up / 2; });   // lit streets shine on the facades from below
     const calm = GREY_SHADE * highDay(el) * share;
     L.sh = sh.map((v) => { const l = v[0] * 0.2126 + v[1] * 0.7152 + v[2] * 0.0722; return v.map((x) => lerp(x, l, calm)); }); L.zenith = evalSH(L.sh, 0, 1, 0).map((v) => Math.max(v, 1e-9));
     this.balance(L, el);
