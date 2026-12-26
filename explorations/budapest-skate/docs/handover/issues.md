@@ -8,11 +8,10 @@ Entries marked (wish) are things that the real place has and the game does not.
 - **Flórián tér, flyover to the Árpád Bridge**: `--at 107,+2,-4728`. The flyover (w335395340) falls from 110.4 to 106.7 m within 12 m, a ramp of about 50 percent. Cause: `decks.solve` gives ways of one bridge that lie nearer than `BESIDE` = 9 m the same height, and the ramp w27834047 begins on the ground 3 m beside the flyover, so it pulls the flyover down. The heights are baked into `landmarks/arpad_bridge.py` (`graph()`, `lines()`).
   To do: do not couple a way with the part of another one that comes down to the ground; let the first 30 m of w27834047 be ground and not deck, because both lie within one outline and the ground step knows one height for each point; then export the model in full and run the ground steps from `decks.py`.
 - **Árpád Bridge, round ramp on Margaret Island**: `--at 1026,+2,-4428`. Way w27833777 climbs 69 percent for some metres where it goes under the bridge. Same cause: one height for each point, where two are needed.
-- **Other ramps**: 343 pieces of 4 m on the decks of bridges are steeper than 20 percent. The worst that are not stairs: w998382257 (42 percent) and the Megyeri Bridge (49 percent), where two deck lines at different heights meet.
+- **Other ramps**: 343 pieces of 4 m on the decks of bridges are steeper than 20 percent. The worst that are not stairs: w998382257 (42 percent) and the Megyeri Bridge (49 percent). Found by measuring `decks.pkl`; cause not looked for one by one.
 - **Pavements beside slopes rise and fall by up to 1 m**: `--at 560,+2,990 --look 280,5` (Szent Gellért rakpart); also x 1248, z 1258 and x -84, z 328. Cause: the exact strips level the roadway only, the pavement follows the 8 m grid of the terrain. Four attempts with wider or separate strips made new waves elsewhere (report `round1_land.txt`).
 - **Quay below the Liberty Bridge, Buda**: `--at 1003,+2,1478 --look 335,6`. The cobbled bank to the right of the road is hilly. Cause: the terrain of the bank has only the 8 m grid.
 - **Plaza of the Athletics Centre**: `--at 2120,+8,3990 --look 43,-5`. The paving runs in waves. Cause: the 8 m grid again; the model levels only the strip beside its walls.
-- **Lower quay at Bálna**: `--at 1700,+30,2500 --look 330,-9`. The paving is lighter than in photographs.
 - **Ground before the Hotel Gellért**: `--at 960.3,+1.7,1561 --look 242,2`. Bare brown earth with one narrow path. Cause: the map gives it as bare earth (class `dirt` in `ground.pkl`), perhaps because of the building works at the hotel. Older photographs show paving and flower beds.
 - **Yard of the riding hall**: `--at -240,+30,190 --look 120,-35`. Faint pale patches. Cause not looked for.
 - **Edge of the city**: `--at 3771,+1.7,-6934` (Újpest-központ). Wide bare roads. 468 stops of the timetable lie in packed regions, but outside the area for which street things were made. Cause: the `objects_*` steps cut to `common.core()` (230 km2) through `objects_osm.playable()`; the packed regions cover 291.5 km2.
@@ -20,9 +19,7 @@ Entries marked (wish) are things that the real place has and the game does not.
   Two models that lie beside each other must agree on one surface, as `shared_sandor_square.py` does; otherwise a dyke stands between them.
 
 ## Landmarks: what one sees
-- **Citadella**: three doors in the two blocks beside the bastion, local (53.3, -7.3), (53.9, 16.8) and (20.6, 21.9), stand 0.3 to 0.7 m behind another wall. Cause: `blocks()` puts doors on every side of a block, also on sides that touch the bastion.
-- **Buda Castle, way from the Lion Court to the river**: ends at a wall at local y = -56.4. Cause: the stairs behind it are not modelled.
-- **Buda Castle, stairs before the west gate of the Lion Court**: `--at 5.3,+1.7,325.6 --look 339,2`. The lawns beside the steps are flat sheets of one bright green. Cause: they belong to the model, which has no grass like that of the ground.
+- **Buda Castle, way from the Lion Court to the river**: ends at a wall at local y = -56.4. Found when the collision meshes were mended; cause not looked for.
 - **Southern railway bridge** changes its colour about 900 m away. Cause: its open lattice is a closed sheet at level 2. It needs a pattern with holes there.
 - **Fence of the Castle Garden Bazaar** (150 m2) is marked `k.nocollide()`: one sees it and skates through it. Decide whether that is wanted.
 - Models that take the ground at their origin when `ground=` is missing in `kit.export` move when the terrain changes; `promenade_hotels` stands 0.23 m too high because of that. Export it in full when it changes next.
