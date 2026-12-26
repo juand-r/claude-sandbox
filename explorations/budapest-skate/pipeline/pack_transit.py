@@ -1,7 +1,7 @@
 """Stage 2: the public transport for the game (web/src/world/transit.js).
 
     python pack_transit.py            both files
-    python pack_transit.py times      web/data/transit.bin: BUILD/transit.pkl["header"] and ["body"] (docs/sources/transit.md) and the altitudes along all paths. About 4 minutes. Again whenever the heights of the ground change
+    python pack_transit.py times      web/data/transit.bin: BUILD/transit.pkl["header"] and ["body"] (docs/sources/transit.md) and the altitudes along all paths. About a minute. Again whenever the heights of the ground change
     python pack_transit.py library    web/data/vehicles/library.bin: levels 1 and 2 of all vehicles in one mesh. A few seconds. Again whenever a vehicle changes
 
 Altitudes: every piece of a path has samples at equal steps of about STEP metres, from its first point to its last. On the ground they are those of surface.py, on a bridge those of its
@@ -94,6 +94,17 @@ def heights_of(lines, e, n):
     return decks.height(lines, e, n)
 
 
+def funicular(q, chains):
+    """The funicular runs on the track of its own model, which cuts a trough into the hill."""
+    sys.path.insert(0, str(common.REPO / "pipeline" / "landmarks"))
+    import siklo_tunnel as M
+    for chain in chains:
+        for item in chain:
+            i = q.samples(item)
+            y = M.site.to_local(*q.xy[i].T)[1]
+            q.ground[i], q.deck[i], q.kind[i] = M.GROUND + M.tz(y), np.nan, 0
+
+
 def follow(q, chains, limits):
     """Chooses among the candidates, so that each path runs as smoothly as it can: the map does not flag every short bridge, and near crossings of bridges the height of a deck has spikes.
     limits: the steepest gradient of each path. Where the ground itself jumps (an embankment that the terrain does not know), the difference is spread over a ramp."""
@@ -161,6 +172,7 @@ def times():
     for p, l in zip(a["pattern_path"].tolist(), a["pattern_line"].tolist()):
         mode[p] = header["lines"][l]["mode"]
     modes = [mode[k] for k in range(len(chains))]
+    funicular(q, [c for c, m in zip(chains, modes) if m == "funicular"])
     follow(q, chains, [STEEPEST[m] for m in modes])
     steepness(q, chains, modes)
     z = np.round(q.z * 100).astype(np.int64)

@@ -30,7 +30,7 @@ SHIFT = site.altitude() - GROUND
 SQUARE, UPPER, ROAD, WEST = -22.6, 19.2, -22.9, -18.2                # lower square, upper square, road in the east gate, road in the west gate
 SLOPE = 0.4745
 Y0, Y1 = -45.3, 46.8                                                 # ends of the track
-CARS = True                                                          # False if the moving cars of the transit step take their place
+CARS = False                                                       # the moving cars of web/src/world/transit.js take their place; True: two cars that stand still
 DECK = 4.75                                                          # footbridges above the track
 
 
