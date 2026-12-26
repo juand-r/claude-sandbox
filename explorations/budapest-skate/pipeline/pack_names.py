@@ -39,6 +39,7 @@ UNDER_FLOOR = 0.16                                                  # signs end 
 SKIP_COST = 25.0                                                    # metres that a shop may be moved along its wall before it rather does without a shop window
 AXES_OF = 3.0                                                       # width of a shop front for each window axis
 AWNING = {"low": 2.6, "height": 0.9, "out": 1.2, "valance": 0.22, "share": 0.75}      # of the houses: as AWNING in web/src/world/facade/profiles.js
+HALL = ("box_entrance", (-1.5, 1.5, 3.7, 4.9, 0.215))               # entrance of supermarkets and halls: its board above the canopy (x, z, how far it stands out), as in modules/houses.py
 OWN_VALANCE = 0.24                                                  # hanging strip of the awnings made here: as in names.js
 POSTS_APART = 1.5                                                   # metres between two posts with street name plates
 NAME_AGAIN = 5.0                                                   # metres in which the same street name does not hang twice
@@ -175,7 +176,7 @@ def words():
     for t, kind in shop_names():
         w |= {t, kind}
     w |= {G.plain(x) for x in o["nameplate"]["name"]} | {clean_number(x) for x in o["address"]["number"]} | {G.plain(x) for x in o["address"]["street"]} | set(ranges())
-    w |= {district_line(d, q, c) for d, q in {(int(d), q) for d, q in zip(o["nameplate"]["district"], plate_quarters())} for c in ("enamel_white", "enamel_ivory", "castle")}
+    w |= {district_line(d, q, c) for d, q in {(int(d), q) for d, q in zip(o["nameplate"]["district"], plate_quarters())} for c in ("enamel_white", "enamel_ivory", "castle", "iron_frame")}
     w |= {G.plain(x) for x in o["stop"]["name"]} | {R.KINDS[k][5] or "" for k in R.KINDS} | {"T"} | {x for (x, _), _ in R.UNMAPPED + R.VISITORS}
     out = {x: i for i, x in enumerate(sorted(w))}
     if out[""] != 0 or len(out) > 65535:
@@ -492,6 +493,14 @@ def shop_front(signs, wall, i0, i1, name, word, kind, rng, seed):
     return bool(clothed)
 
 
+def hall_front(signs, wall, a, name, word, kind, rng, seed):
+    """Name of a supermarket on the board above its entrance."""
+    form, face, colour, flags = look_of(None, name, kind, rng)
+    (kx, kz), (x0, x1, z0, z1, y) = wall.scale(a), HALL[1]
+    signs.on_wall(wall, wall.middle(a), (z0 + z1) / 2 * kz, (x1 - x0) * kx + 0.1, (z1 - z0) * kz + 0.06, R.PANEL if form == R.PANEL else R.LIGHTBOX, out=y + 0.12, depth=0.13, face=face, flags=flags, colour=colour, seed=seed, text=name or word,
+                  sub=word if name and word and word.lower() not in name.lower() else "")
+
+
 def visitors(place):
     """Is this a quarter of souvenir shops: the Castle, or the inner city within the small ring road?"""
     if not hasattr(visitors, "area"):
@@ -636,6 +645,10 @@ def shops(signs, region, walls, mine, surface):
         unmapped(signs, wall, free, used)
         count["shop window without a shop"] += len(free)
         taken = [((wall.middle(a) + wall.middle(b)) / 2, (b - a + 1) * wall.step / 2) for a, b in span.values()]
+        doors, halls = [a for a in range(wall.n) if wall.cells[a][0] == HALL[0] and wall.bottom < 1], {}
+        for q in sorted((q for q in range(len(front)) if q not in span), key=lambda q: -s["width"][front[q][1]])[:len(doors)]:          # the largest shops of a hall get its entrances
+            halls[q] = min((a for a in doors if a not in halls.values()), key=lambda a: abs(wall.middle(a) - front[q][0]))
+        taken += [(wall.middle(a), HALL[1][1] * wall.scale(a)[0]) for a in doors]
         for q, (u, k) in enumerate(front):
             kind, (name, word) = kinds[s["kind"][k]], texts[k]
             rng, seed = dice(name, round(float(s["e"][k])), round(float(s["n"][k]))), int(zlib.crc32(f"{name}{k}".encode()))
@@ -647,6 +660,10 @@ def shops(signs, region, walls, mine, surface):
                 cloth = shop_front(signs, wall, a, b, name, word, kind, rng, seed)
                 count["shop window"] += 1
                 edge = wall.pier + (a if rng.random() < 0.5 else b + 1) * wall.step
+            elif q in halls:
+                hall_front(signs, wall, halls[q], name, word, kind, rng, seed)
+                count["hall"] += 1
+                continue
             elif plain_front(signs, wall, u, float(s["width"][k]), name, word, kind, rng, seed, taken):
                 count["wall"] += 1
                 edge = u + min(max(s["width"][k], 1.6) / 2, 5.0)
@@ -682,7 +699,7 @@ def street_plates(signs, region, walls, wall_plates, free_plates, surface):
     for (k, _, u), wall, y in zip(rows, house, level):
         name, d = G.plain(p["name"][k]), int(p["district"][k])
         rng = dice("plate", p["building"][k], name)
-        colour = pick(rng, R.PLATES.get(d, R.PLATES_ELSEWHERE))
+        colour = pick(rng, R.PLATES_OF_QUARTER.get(plate_quarters()[k]) or R.PLATES.get(d, R.PLATES_ELSEWHERE))
         w, h = plate_size(name, colour)
         u = wall.free(u, w / 2)
         z = y - wall.house.ground + 2.75 + 0.25 * rng.random()
@@ -709,6 +726,7 @@ def street_plates(signs, region, walls, wall_plates, free_plates, surface):
             count["twice"] += 1
             continue
         posts.append((e, n))
+        hung = []                                                   # directions of the upper plates of this post
         for j, k in enumerate(ks[:3]):
             name, d = G.plain(p["name"][k]), int(p["district"][k])
             r = np.radians(p["dir"][k])
@@ -716,6 +734,9 @@ def street_plates(signs, region, walls, wall_plates, free_plates, surface):
             right = np.array([-look[1], look[0]])
             common_ = dict(face=R.PLATE_FACE, colour="enamel_white", seed=int(k) & 255, out=0.018, depth=0.036, flags=R.HANGING, sub=district_line(d, plate_quarters()[k]))
             if post:                                                # over the two plates of the prop, which carry no name
+                if any(abs(look @ q) > 0.9 for q in hung):          # two streets go on from each other here: the second name hangs on the lower plate already
+                    continue
+                hung.append(look)
                 other = G.plain(p["name"][ks[1 - j]]) if len(ks) > 1 and j < 2 else name
                 a = np.radians(p["dir"][k] + 90)
                 look2 = np.array([np.sin(a), np.cos(a)])
@@ -733,6 +754,8 @@ def street_plates(signs, region, walls, wall_plates, free_plates, surface):
 def plate_size(name, colour):
     """Width and height of a street name plate: old ones are smaller."""
     w = np.interp(len(name), [6, 12, 18, 26, 36], [0.56, 0.68, 0.84, 1.02, 1.16])
+    if colour == "iron_frame":
+        return float(w) + 0.07, 0.35
     return (float(w), 0.29) if colour == "enamel_white" else (float(w) * 0.92, 0.27)
 
 
@@ -748,6 +771,7 @@ def house_numbers(signs, region, walls, mine, surface):
         rows.append((k, i, w[1], number))
     house = [Wall(region, i) for _, i, _, _ in rows]
     level, same = grounds([w.point(u, 0.7) for w, (_, _, u, _) in zip(house, rows)], surface), collections.defaultdict(list)
+    no_room = 0
     for (k, i, u, number), wall, y in zip(rows, house, level):
         rng = dice("number", a["building"][k])
         colour = pick(rng, R.HOUSE_NUMBERS)
@@ -760,10 +784,10 @@ def house_numbers(signs, region, walls, mine, surface):
         same[i].append((u, number))
         z = signs.clear(wall, u, min(y - wall.house.ground + 2.2 + 0.25 * rng.random(), max(wall.top - 0.35, 1.5)), w, h, y - wall.house.ground + 1.4)
         if z is None:
-            lost += 1
+            no_room += 1
             continue
         signs.on_wall(wall, u, z, w, h, R.NUMBER, face=R.PLATE_FACE if colour != "black" and rng.random() < 0.65 else R.NARROW, text=number, sub=street, colour=colour, seed=int(rng.integers(256)), out=wall.stands_out(u, w / 2), depth=0.012)
-    return len(rows), lost
+    return sum(len(v) for v in same.values()) - no_room, lost
 
 
 def stops(signs, region, mine, surface):
