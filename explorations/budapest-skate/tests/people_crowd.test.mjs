@@ -98,7 +98,7 @@ test('people wait while the man is red, start while he is green and not when he 
   let go = 0; for (let t = 0; t < CYCLE; t++) { g.traffic.clock = t; const s = lightAt(l.code, t), may = c.mayCross(path); if (may) go++; if (may) assert.ok(s.state === 'green' && s.left > 9, `${s.state} ${s.left}`); } assert.ok(go > 5 && go < 40, `${go} s of ${CYCLE}`);
 });
 test('on a warm afternoon people sit on the lawn, in winter and in rain nobody', { skip }, () => {
-  const lawn = (day, rain) => { const walks = city(), r = walks.regions.get('0,0'), ws = []; for (let i = 0; i < 12; i++) ws.push(((i - 6) * 400) & 65535, 700, 10000, i * 5000, 225 | 2 << 8); r.ws = Uint16Array.from(ws); const g = game(15, day); g.air.rain = rain; const c = new Crowd(g, drawing, walks); run(g, c, 1); return [...c.stays.values()].filter((s) => s.kind === 'lawn').length; };
+  const lawn = (day, rain) => { const walks = city(), r = walks.regions.get('0,0'), ws = []; for (let i = 0; i < 12; i++) ws.push(((i - 6) * 400) & 65535, 700, 10000, i * 5000, 225 | 2 << 8); r.ws = Uint16Array.from(ws); const g = game(15, day); g.air.rain = rain; const c = new Crowd(g, drawing, walks); run(g, c, 1); for (const a of c.actors) assert.ok(a.sky >= 0 && a.sky <= 1, `light of the sky for somebody: ${a.sky}`); return [...c.stays.values()].filter((s) => s.kind === 'lawn').length; };
   assert.ok(lawn(200, 0) > 6, `${lawn(200, 0)} on the lawn`); assert.equal(lawn(10, 0), 0); assert.equal(lawn(200, 1), 0);
 });
 test('the feet stand on what is really there: a terrace that the net does not know, but not a bench', { skip }, () => {
