@@ -113,6 +113,7 @@ vec3 lampGlow(vec3 c, float nits) { return c / max(c.r, max(c.g, c.b)) * min(nit
 export const MODEL_MAIN = `
 #ifndef LAMP_GLOW
 #define LAMP_GLOW(m) (m.c * mix(vec3(1.0), vTint.rgb * 2.0, m.tint) * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0))
+#endif
 #ifndef WINDOW_ID
 #define WINDOW_ID vLight.z
 #endif
