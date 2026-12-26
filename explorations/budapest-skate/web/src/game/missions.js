@@ -43,7 +43,8 @@ export class Missions {
 
   enter() {
     const at = this.g.save?.get('place'), first = this.byId.get(FIRST); this.left = null; this.tick = 0;
-    if (at || !first) { if (at) this.put(at); return; }
+    const again = at && first && !this.count && away(at[0], at[2], first.start) < LEFT;                // whoever left in the middle of the very first task has not learned the keys yet
+    if (at && !again || !first) { if (at) this.put(at); return; }
     this.put(first.start); this.start(FIRST);
   }
 

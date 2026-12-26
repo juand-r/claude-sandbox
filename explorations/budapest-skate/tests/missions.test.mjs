@@ -159,6 +159,12 @@ test('a new game begins with the first task; later Pamacs appears where he was; 
   h.save.clear(); play(h); assert.equal(h.missions.active.id, 'v1'); assert.equal(h.player.pos[2], 0);
 });
 
+test('who leaves in the middle of the first task begins it again; who has gone far away does not', () => {
+  const storage = new Storage(), missions = [task([{ kind: 'go', gates: [[200, 0, -300]] }], { id: 'v1', start: [200, 0, 0, 0] })], play = (s) => { s.mode = 'play'; s.emit('mode', { mode: 'play' }); return s; }, visit = () => play(new Stage({ storage, missions, mode: 'title' }));
+  const g = visit(); g.run((s, dt) => s.go([200, 0, -90], dt), () => g.player.pos[2] < -80, 20); const h = visit(); assert.equal(h.missions.active.id, 'v1'); assert.equal(h.player.pos[2], 0);
+  h.run((s, dt) => s.go([900, 0, 0], dt), () => h.player.pos[0] > 850, 200); const k = visit(); assert.equal(k.missions.active, null); assert.ok(k.player.pos[0] > 800);
+});
+
 test('a name of a key that does not exist is an error', () => {
   const g = stage([{ kind: 'go', text: 'Press {fire}.', gates: line(2) }]); assert.throws(() => g.missions.start('t1'), /fire/);
 });
