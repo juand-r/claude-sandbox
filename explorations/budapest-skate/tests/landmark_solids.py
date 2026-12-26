@@ -2,9 +2,10 @@
 
     /home/user/budapest-raw/venv/bin/python tests/landmark_solids.py [-v] [name ...]          about 90 s for all landmarks, with two processes
 
-Two numbers for each landmark, in square metres:
+Three numbers for each landmark, in square metres:
     open       surface of level 0 that one passes through: steep, between 0.25 and 1.6 m above a floor that one can reach, at least 0.8 m high there, no collision mesh within 0.35 m
     invisible  the opposite: collision mesh of that kind without anything visible within 0.35 m
+    gaps       floors of the model that one can reach and through which one falls: nothing level in the collision mesh within 0.15 m beside and 0.3 m above or below
 -v lists where they are (local frame of the kit: x to the right, y into the depth) and of which material.
 
 Floors are the ground of the packed city (streets, bridges, what the landmarks cut out of it is missing there) and the level surfaces of the model.  A floor counts when it can be
@@ -29,12 +30,13 @@ import numpy as np  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
 import container  # noqa: E402
-from kit.reach import CELL, MARGIN, PER, Reach  # noqa: E402
+from kit.reach import BROAD, CELL, MARGIN, PER, Reach, width  # noqa: E402
 
 LANDMARKS = Path(os.environ.get("LANDMARKS", ROOT / "web/data/landmarks"))
 CITY = Path(os.environ.get("CITY", "/home/user/budapest-build/web2/city"))
-OPEN, INVISIBLE = 10.0, 10.0                                       # square metres that a landmark may have of each
+OPEN, INVISIBLE, GAPS = 10.0, 10.0, 10.0                                      # square metres that a landmark may have of each
 LOW, HIGH, TALL, NEAR = 0.25, 1.6, 0.8, 0.35                       # metres: band above the floor, height of what counts, distance within which a surface is there
+SAME = (0.15, 0.3)                                                 # metres to the side and up or down within which a floor of the mesh is the visible one
 REGION, WATER = 1024.0, (24, 27)                                   # size of a region of the city; ground classes that nobody skates on (packlib.GROUND)
 
 
@@ -136,20 +138,28 @@ class Scene(Reach):
         free = on(self.seen[of], self.free)[back.reshape(-1)]
         return (p[~free], k[~free]), unseen, np.count_nonzero(free) / PER
 
+    def gaps(self):
+        """Middles of the cells where one sees a floor of the model and could stand on it, but the mesh has none."""
+        f = self.floors
+        cell = f.cell[~f.start]
+        p = np.column_stack([self.grid.lo[0] + (cell // self.grid.ny + 0.5) * CELL, self.grid.lo[1] + (cell % self.grid.ny + 0.5) * CELL, f.z[~f.start]])
+        p = p[~self.carried(p, np.concatenate([self.solid, self.free]), *SAME)]
+        return p[self.carried(p, self.seen[width(self.seen) > BROAD], 0.01, 0.01)]                          # not the tops of rails
 
-def places(p, side=4.0):
+
+def places(p, area=1 / PER, side=4.0):
     c, n = np.unique(np.round(p / side).astype(int), axis=0, return_counts=True)
-    return [(*(c[i] * side).astype(int).tolist(), round(float(n[i]) / PER, 1)) for i in np.argsort(-n)[:6]]
+    return [(*(c[i] * side).astype(int).tolist(), round(float(n[i]) * area, 1)) for i in np.argsort(-n)[:6]]
 
 
 def check(name):
     t = time.process_time()
     s = Scene(name)
-    (a, k), (b, _), free = s.compare()
+    ((a, k), (b, _), free), g = s.compare(), s.gaps()
     mats = [p["name"] for p in s.meta["palette"]]
     by = sorted(((round(float((s.mat[k] == i).sum()) / PER, 1), mats[i]) for i in np.unique(s.mat[k])), reverse=True)
     return {"name": name, "open": len(a) / PER, "invisible": len(b) / PER, "free": free, "floor": len(s.floors.cell) * CELL ** 2, "triangles": len(s.solid),
-            "materials": by[:6], "open_at": places(a), "invisible_at": places(b), "seconds": time.process_time() - t}
+            "gaps": len(g) * CELL ** 2, "gaps_at": places(g, CELL ** 2), "materials": by[:6], "open_at": places(a), "invisible_at": places(b), "seconds": time.process_time() - t}
 
 
 def names():
@@ -162,15 +172,15 @@ def main():
     want = [a for a in sys.argv[1:] if a != "-v"]
     with Pool(2) as pool:
         rows = pool.map(check, want or names(), chunksize=4)
-    bad = [r["name"] for r in rows if r["open"] > OPEN or r["invisible"] > INVISIBLE]
+    bad = [r["name"] for r in rows if r["open"] > OPEN or r["invisible"] > INVISIBLE or r["gaps"] > GAPS]
     for r in sorted(rows, key=lambda r: -r["open"]):
         if "-v" in sys.argv or r["name"] in bad:
-            print(f"{r['name']:26s} open {r['open']:6.1f} m2   invisible {r['invisible']:6.1f} m2   {r['triangles']:6d} triangles   floor {r['floor']:7.0f} m2   not solid on purpose {r['free']:5.1f} m2")
+            print(f"{r['name']:26s} open {r['open']:6.1f} m2   invisible {r['invisible']:6.1f} m2   gaps {r['gaps']:6.1f} m2   {r['triangles']:6d} triangles   floor {r['floor']:7.0f} m2   not solid on purpose {r['free']:5.1f} m2")
             if "-v" in sys.argv:
-                print("     ", ", ".join(f"{m} {a}" for a, m in r["materials"]), "| x, y, z, m2:", r["open_at"], "| invisible:", r["invisible_at"], f"| {r['seconds']:.1f} s")
-    print(f"{len(rows)} landmarks: open {sum(r['open'] for r in rows):.0f} m2, invisible {sum(r['invisible'] for r in rows):.0f} m2, {sum(r['seconds'] for r in rows):.0f} s of processor time")
+                print("     ", ", ".join(f"{m} {a}" for a, m in r["materials"]), "| x, y, z, m2:", r["open_at"], "| invisible:", r["invisible_at"], "| gaps:", r["gaps_at"], f"| {r['seconds']:.1f} s")
+    print(f"{len(rows)} landmarks: open {sum(r['open'] for r in rows):.0f} m2, invisible {sum(r['invisible'] for r in rows):.0f} m2, gaps in floors {sum(r['gaps'] for r in rows):.0f} m2, {sum(r['seconds'] for r in rows):.0f} s of processor time")
     if bad:
-        raise SystemExit(f"over the limit of {OPEN:.0f} m2 open or {INVISIBLE:.0f} m2 invisible: {', '.join(bad)}")
+        raise SystemExit(f"over the limit of {OPEN:.0f} m2 open or {INVISIBLE:.0f} m2 invisible or {GAPS:.0f} m2 of gaps: {', '.join(bad)}")
 
 
 if __name__ == "__main__":

@@ -19,7 +19,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components, minimum_spanning_tree
 from scipy.spatial import cKDTree
 
-from .reach import CELL, LEVEL, MARGIN, PER, apart, missing, sample, upright
+from .reach import BROAD, CELL, LEVEL, MARGIN, PER, missing, sample, upright, width
 
 LOW, HIGH = 0.2, 1.75                                              # metres above a floor: what stands there is compared
 BODY = (0.45, 1.25)                                                # metres above a floor: where the body of the skater is; lower things he rolls over (game/skate_body.js, BODY.step)
@@ -27,11 +27,12 @@ NEAR = 0.3                                                         # metres: a s
 PIECE = 0.4                                                        # metres: smaller pieces are ornament
 INVISIBLE = (0.12, 0.5)                                            # a coarse triangle goes when more than this share of what was compared of it, or this many square metres, cannot be seen
 BESIDE, OTHER = 0.2, 0.8                                           # metres: a coarse floor farther than BESIDE from the nearest one that one sees, but not OTHER, stands for it at a wrong height
+SAME = (0.15, 0.25)                                                # metres to the side and up or down within which a floor is the same floor
 COVER, BARE = 0.2, 0.03                                            # metres within which one added triangle replaces another; square metres that must stay open without it
 WHOLE, SLIM = 14, 1.6                                              # triangles up to which a piece is added whole; metres of its plan up to which a dense one becomes a prism
 UPPER_COVER, UPPER_BARE = 0.5, 0.2                                 # the same for what stands higher up, where a coarse wall was left out
-POST, GAP = 0.3, 0.55                                              # metres: width of a post at most, distance of posts between which nobody fits (the body is 0.54 m wide)
-RAIL, THIN, BETWEEN = 1.0, 0.15, 0.9                               # metres: length of a rail at least, its thickness at most, height between two rails through which nobody gets
+POST, LEANING, GAP = 0.3, 0.6, 0.55                                # metres: width of a post at most, upright and leaning; distance of posts between which nobody fits (the body is 0.54 m wide)
+RAIL, THIN, BETWEEN = 1.0, 0.2, 0.9                                # metres: length of a rail at least, its thickness at most, height between two rails through which nobody gets
 AROUND = 1.2                                                       # metres round a coarse triangle that was left out in which level 0 replaces it at every height
 WAY = 0.45                                                         # metres beside the line of a passage that stay free
 GROUND, DECK = 2.0, 1.0                                            # metres: lattices of the terrain and of the surface of bridges
@@ -160,16 +161,18 @@ def sheets(lo, hi):
     return np.array(out, float).reshape(-1, 3, 3), np.array([len(b) > 0 for b in beside], bool)
 
 
-def bar(t):
-    """The two ends [2, 3] of the middle line of the triangles t and half their thickness when they are a rail (straight, long, thin, not upright), else None."""
-    c = t.reshape(-1, 3)
-    m = c.mean(0)
-    axis = np.linalg.eigh((c - m).T @ (c - m))[1]
-    lo, hi = ((c - m) @ axis).min(0), ((c - m) @ axis).max(0)
-    if (hi - lo)[:2].max() > THIN or (hi - lo)[2] < RAIL or abs(axis[2, 2]) > LEVEL:
-        return None
-    ends = m + np.array([(*(lo + hi)[:2] / 2, z) for z in (lo[2], hi[2])]) @ axis.T
-    return ends[np.lexsort(ends[:, 1::-1].round(1).T)], (hi - lo)[:2].max() / 2
+def rail(t):
+    """The parts of a rail, a thin bar of one or more straight parts that is not upright: [(its two ends, half its thickness), ...]; [] if the piece t is something else."""
+    c = np.unique(t.reshape(-1, 3), axis=0)
+    axis = np.linalg.eigh((c - c.mean(0)).T @ (c - c.mean(0)))[1][:, 2]
+    along = c @ axis
+    order = np.argsort(along)
+    rings = np.split(c[order], np.flatnonzero(np.diff(along[order]) > THIN) + 1)                             # its corners lie in rings, one at each end of every part
+    size = np.array([np.ptp(r, 0) for r in rings])
+    if len(rings) < 2 or np.ptp(along) < RAIL or abs(axis[2]) > LEVEL or size.max() > THIN:
+        return []
+    m = np.array([(r.min(0) + r.max(0)) / 2 for r in rings])
+    return [(e[np.lexsort(e[:, 1::-1].round(1).T)], size[:, 2].max() / 2) for e in np.stack([m[:-1], m[1:]], 1)]
 
 
 def fences(ends, half, lo, hi):
@@ -185,7 +188,7 @@ def fences(ends, half, lo, hi):
         z0, z1 = e[:, :, 2].min(0) - h, e[:, :, 2].max(0) + h
         s = (at - p) @ (q - p) / ((q - p) @ (q - p))
         low, high = (z[0] + s * (z[1] - z[0]) for z in (z0, z1))
-        carry = (np.linalg.norm(at - p - s[:, None] * (q - p), axis=1) < THIN) & (s > -0.02) & (s < 1.02) & (hi[:, 2] < high + THIN) & (hi[:, 2] > low - BETWEEN)
+        carry = (np.linalg.norm(at - p - s[:, None] * (q - p), axis=1) < THIN + (hi - lo)[:, :2].max(1) / 2) & (s > -0.02) & (s < 1.02) & (hi[:, 2] < high + THIN) & (hi[:, 2] > low - BETWEEN)
         held |= carry
         z0 = z0 - max(0, (low - lo[:, 2])[carry].max(initial=0))
         A, B, C, D = (*p, z0[0]), (*q, z0[1]), (*q, z1[1]), (*p, z1[0])
@@ -256,20 +259,15 @@ def mend(r, ground, solid, coarse, ways=()):
     gone = r.alone(p, rest, NEAR, LOW, HIGH)
     high = r.tall(p[gone], 0.5)
     high[r.beside(p[gone], *BODY)] = True
-    P, K = [p[gone[high]]], [k[gone[high]]]
+    p, k = p[gone[high]], k[gone[high]]
 
     # 3. floors of level 0 that neither the coarse level nor the city has
-    flat = np.flatnonzero(solid & (upright(seen) > LEVEL))
+    flat = np.flatnonzero(solid & (upright(seen) > LEVEL) & (width(seen) > BROAD))
     s, sk = sample(seen[flat], r.rng)
-    on = np.unique(f.above(r.grid.cell(s[:, :2]), s[:, 2], -0.25, 0.25)[0])
+    on = np.unique(f.above(r.grid.cell(s[:, :2]), s[:, 2], -SAME[1], SAME[1])[0])
     s, sk = s[on], sk[on]
-    level = coarse[~out & (np.abs(upright(coarse)) >= LEVEL)]
-    cell, z = r.grid.cover(np.concatenate([level, ground]))
-    have = np.column_stack([r.grid.lo[0] + (cell // r.grid.ny + 0.5) * CELL, r.grid.lo[1] + (cell % r.grid.ny + 0.5) * CELL, z])
-    have = np.concatenate([have, sample(level, r.rng)[0]])
-    lack = np.flatnonzero(missing(s, have, NEAR))
-    lack = lack[apart(s[lack], have, NEAR)]
-    P.append(s[lack]); K.append(flat[sk[lack]])
+    lack = ~r.carried(s, np.concatenate([coarse[~out], ground]), *SAME)
+    F, G = s[lack], flat[sk[lack]]
 
     # 4. what stood in the place of a coarse wall that is left out, up to its full height; up there large pieces are enough
     U, V = np.zeros((0, 3)), np.zeros(0, int)
@@ -287,8 +285,7 @@ def mend(r, ground, solid, coarse, ways=()):
         U, V = s[lack], near[sk[lack]]
 
     # 5. as few triangles as will do
-    p, k = np.concatenate(P), np.concatenate(K)
-    if not len(p) + len(U):
+    if not len(p) + len(U) + len(F):
         return coarse[~out], {"out": int(out.sum()), "sheets": 0, "prisms": 0, "in": 0}
     own = np.flatnonzero(solid)
     piece = np.full(len(seen), -1)
@@ -300,6 +297,11 @@ def mend(r, ground, solid, coarse, ways=()):
     size = hi - lo
     whole = count <= WHOLE
     round_ = ~whole & (size[:, :2].max(1) < SLIM)
+    order = np.argsort(piece, kind="stable")
+    start = np.searchsorted(piece[order], np.arange(len(count) + 1))
+    part = lambda i: seen[order[start[i]:start[i + 1]]]
+    rails = {i: b for i in np.unique(piece[k]) if not round_[i] for b in [rail(part(i))] if b}
+    whole[list(rails)] = True
 
     def choose(p, k, cover, bare):                                 # small pieces are taken as a whole, larger ones triangle by triangle
         ok = size.max(1)[piece[k]] >= PIECE
@@ -311,16 +313,18 @@ def mend(r, ground, solid, coarse, ways=()):
         weight = np.where(names < len(seen), 1, np.where(round_[i], 12, count[i]))
         return names[_chosen(p, unit.reshape(-1), weight, cover, bare)]
 
-    take = np.union1d(choose(p, k, COVER, BARE), choose(U, V, UPPER_COVER, UPPER_BARE))
+    take = np.unique(np.concatenate([choose(p, k, COVER, BARE), choose(F, G, 0.001, BARE), choose(U, V, UPPER_COVER, UPPER_BARE)]))       # no floor stands for the one beside it: a stair would lose half a tread
     added, prisms, things = [seen[take[take < len(seen)]]], 0, take[take >= len(seen)] - len(seen)
-    posts = things[(size[things, :2].max(1) < POST) & (size[things, 2] > BODY[0])]
+    slim = lambda width: things[(size[things, :2].max(1) < width) & (size[things, 2] > BODY[0])]
+    posts = slim(POST)
     row, inside = sheets(lo[posts], hi[posts])
-    posts, things = posts[~inside], np.setdiff1d(things, posts[inside])
-    lines = {i: b for i in things[whole[things]] for b in [bar(seen[piece == i])] if b}
-    fence, held = fences(np.array([e for e, _ in lines.values()]).reshape(-1, 2, 3), np.array([h for _, h in lines.values()]), lo[posts], hi[posts])
+    things = np.setdiff1d(things, posts[inside])
+    lines, posts = np.intersect1d(things, list(rails)), np.setdiff1d(slim(LEANING), list(rails))
+    bars = [b for i in lines for b in rails[i]]
+    fence, held = fences(np.array([e for e, _ in bars]).reshape(-1, 2, 3), np.array([h for _, h in bars]), lo[posts], hi[posts])
     added += [row, fence]
     for i in np.setdiff1d(things, [*lines, *posts[held]]):
-        t = seen[piece == i]
+        t = part(i)
         if round_[i]:
             s, _ = sample(t, r.rng)
             band = s[r.beside(s, LOW, HIGH)]

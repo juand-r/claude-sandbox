@@ -16,6 +16,8 @@ JUMP, HEAD, OPENING = 1.8, 1.7, 1.4                                # metres: hig
 CELL, SLOT = 0.25, 0.15                                            # metres: grid of the floors, steps of height
 PER = 48                                                           # sample points for each square metre
 LEVEL = 0.7                                                        # share of the upward direction in the normal of a floor: up to 45 degrees
+BROAD = 0.12                                                       # metres: a level triangle narrower than this is the top of a rail or a joint, not a floor
+BIN = 2.0                                                          # metres: squares by which over() finds points and triangles that belong together
 UPPER = 10.0                                                       # metres above the highest street beside the model: floors higher than this are left out
 MARGIN = 6.0                                                       # metres of street round the model
 
@@ -208,6 +210,38 @@ def apart(p, of, near):
     return out
 
 
+def width(t):
+    """The smallest height of each triangle: how broad it is at its broadest."""
+    e = t[:, [1, 2, 0]] - t
+    return np.linalg.norm(np.cross(e[:, 0], e[:, 1]), axis=1) / np.maximum(np.linalg.norm(e, axis=2).max(1), 1e-9)
+
+
+def over(p, t, side):
+    """Pairs of points p and triangles t that lie less than `side` metres from each other, seen from above -> numbers of the points, numbers of the triangles"""
+    lo = p.min(0)[:2]
+    nx, ny = np.floor((p.max(0)[:2] - lo) / BIN).astype(int) + 1
+    spread = lambda n: (k := np.repeat(np.arange(len(n)), n), np.arange(len(k)) - np.repeat(np.cumsum(n) - n, n))    # n[i] times i, and 0, 1, ... n[i] - 1
+    at = np.floor((p[:, :2] - lo) / BIN).astype(int) @ [ny, 1]
+    order, many = np.argsort(at), np.bincount(at, minlength=nx * ny)
+    first = np.cumsum(many) - many
+    i0 = np.clip(np.floor((t[:, :, :2].min(1) - side - lo) / BIN).astype(int), 0, (nx, ny))
+    n = np.maximum(np.clip(np.floor((t[:, :, :2].max(1) + side - lo) / BIN).astype(int) + 1, 0, (nx, ny)) - i0, 0)
+    k, j = spread(n[:, 0] * n[:, 1])                               # triangle, bin
+    c = (i0[k, 0] + j // np.maximum(n[k, 1], 1)) * ny + i0[k, 1] + j % np.maximum(n[k, 1], 1)
+    k, c = k[many[c] > 0], c[many[c] > 0]
+    r, j = spread(many[c])
+    i, k = order[first[c[r]] + j], k[r]                            # point, triangle
+    q, inside, near = t[k][:, :, :2] - p[i, None, :2], np.ones(len(i), bool), np.zeros(len(i), bool)
+    turn = np.sign((q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 1, 1] - q[:, 0, 1]) * (q[:, 2, 0] - q[:, 0, 0]))
+    for a, b in ((q[:, 0], q[:, 1]), (q[:, 1], q[:, 2]), (q[:, 2], q[:, 0])):
+        d = b - a
+        inside &= (a[:, 0] * d[:, 1] - a[:, 1] * d[:, 0]) * turn >= 0
+        u = np.clip(-(a * d).sum(1) / np.maximum((d * d).sum(1), 1e-12), 0, 1)[:, None]
+        near |= ((a + u * d) ** 2).sum(1) < side ** 2
+    ok = inside | near
+    return i[ok], k[ok]
+
+
 class Reach:
     def __init__(self, streets, seen, rough=0.0):
         """streets, seen: triangles [n, 3, 3] of the ground of the city and of everything that one sees of the model; rough: metres by which the ground may lie higher or lower in the game"""
@@ -256,6 +290,20 @@ class Reach:
         i = np.flatnonzero(missing(p, of, near))
         i = i[self.beside(p[i], lo, hi)]
         return i[apart(p[i], of, near)]
+
+    def carried(self, p, t, side, high):
+        """Which of the points p have one of the level triangles t within `side` metres beside them (seen from above) and `high` metres above or below them?"""
+        t = t[np.abs(upright(t)) > LEVEL]
+        cell, z = self.grid.cover(t)
+        out = np.zeros(len(p), bool)
+        out[Floors(self.grid, cell, z, np.zeros(len(cell), bool)).above(self.grid.cell(p[:, :2]), p[:, 2], -high, high)[0]] = True      # a quick look: most have one in the middle of their cell
+        rest = np.flatnonzero(~out)
+        if len(rest):
+            i, k = over(p[rest], t, side)
+            n = np.cross(t[k, 1] - t[k, 0], t[k, 2] - t[k, 0])
+            z = t[k, 0, 2] - ((p[rest[i], :2] - t[k, 0, :2]) * n[:, :2]).sum(1) / n[:, 2]
+            out[rest[i[np.abs(p[rest[i], 2] - z) < high]]] = True
+        return out
 
     def _close(self, p):
         c = self.grid.cell(p[:, :2])
