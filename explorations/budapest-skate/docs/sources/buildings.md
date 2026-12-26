@@ -9,8 +9,8 @@ surfaces of its walls and roof.
 
 `zone` was `core` only inside the thirteen districts until 26 December 2026. The regions that touch them are packed whole, though, and 32,527 houses
 on their far side were missing: their places were holes in the ground, into which the player fell. Now `buildings.py` gives `core` to every building
-in a packed region, 135,234 in all. The steps before it (guess, style) still learn from the thirteen districts alone, so no other house changes, and
-the numbers below are for those districts.
+in a packed region, 135,234 in all. The steps before it (guess, style) still learn from the thirteen districts alone, so the numbers below are for those
+districts. The fronts of 609 of their 102,707 houses change a little: invented shops are drawn again, and rows of twins now go on over the border.
 
 The fields are described in `docs/CONTRACT.md`. This page says where the data are from, how the step works, how good the result is, and what is
 only a guess.

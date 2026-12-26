@@ -1,6 +1,6 @@
 """Read from OpenStreetMap everything the objects step needs, once, into a cache of plain Python objects.
 
-Result: BUILD/objects_cache/osm_{points,lines,areas}.pkl, all in local metres, cut to the core plus a margin.
+Result: BUILD/objects_cache/osm_{points,lines,areas}.pkl, all in local metres, cut to the packed regions plus a margin.
   points: list of (node id, e, n, tags)
   lines:  list of (way id, coordinates [k, 2], node ids, tags)
   areas:  list of (id such as "w123" or "r456", shapely geometry, tags)
@@ -18,7 +18,7 @@ import shapely
 import common as C
 
 CACHE = C.BUILD / "objects_cache"
-MARGIN = 400.0  # metres around the core that are read, so that streets on the border are complete
+MARGIN = 400.0  # metres around the packed regions that are read, so that streets on the border are complete
 
 POINT_KEYS = {"natural", "amenity", "shop", "tourism", "leisure", "highway", "barrier", "man_made", "historic",
               "emergency", "power", "public_transport", "railway", "advertising", "office", "craft", "healthcare",
@@ -34,13 +34,13 @@ AREA_LINE_ONLY = {"barrier"}
 
 @lru_cache(maxsize=1)
 def playable():
-    """The core, prepared for quick tests."""
-    shapely.prepare(C.core())
-    return C.core()
+    """Where things are placed: all packed regions, because one can skate everywhere in them.  Prepared for quick tests."""
+    shapely.prepare(C.packed())
+    return C.packed()
 
 
 def bbox_filter():
-    """Quick rectangle test in lon/lat that contains the core plus margin."""
+    """Quick rectangle test in lon/lat that contains the packed regions plus margin."""
     e0, n0, e1, n1 = playable().bounds
     lon, lat = zip(*[C.to_lonlat(e, n) for e in (e0 - MARGIN, e1 + MARGIN) for n in (n0 - MARGIN, n1 + MARGIN)])
     return min(lon), min(lat), max(lon), max(lat)

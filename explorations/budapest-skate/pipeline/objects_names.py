@@ -78,7 +78,7 @@ METRO_LINES = {
           "Mexikói út",
     "M2": "Déli pályaudvar, Széll Kálmán tér, Batthyány tér, Kossuth Lajos tér, Deák Ferenc tér, Astoria, Blaha Lujza tér, Keleti pályaudvar, "
           "Puskás Ferenc Stadion, Pillangó utca, Örs vezér tere",
-    "M3": "Újpest-városkapu, Gyöngyösi utca, Forgách utca, Göncz Árpád városközpont, Dózsa György út, Lehel tér, Nyugati pályaudvar, Arany János utca, Deák Ferenc tér, "
+    "M3": "Újpest-központ, Újpest-városkapu, Gyöngyösi utca, Forgách utca, Göncz Árpád városközpont, Dózsa György út, Lehel tér, Nyugati pályaudvar, Arany János utca, Deák Ferenc tér, "
           "Ferenciek tere, Kálvin tér, Corvin-negyed, Semmelweis Klinikák, Nagyvárad tér, Népliget, Ecseri út, Pöttyös utca, Határ út, Kőbánya-Kispest",
     "M4": "Kelenföld vasútállomás, Bikás park, Újbuda-központ, Móricz Zsigmond körtér, Szent Gellért tér – Műegyetem, Fővám tér, Kálvin tér, Rákóczi tér, "
           "II. János Pál pápa tér, Keleti pályaudvar"}
@@ -242,6 +242,9 @@ def nameplates(layers, fronts, ways):
             rows.append((p[0], p[1], np.arctan2(nrm[1], nrm[0]), name, 0, mount, "", -1, 0.0))
     a = arrays(rows, PLATE)
     a["district"] = district_numbers(np.column_stack([a["e"], a["n"]]).astype(float))
+    known = a["district"] > 0  # every plate names its district, and districts.pkl does not have those in the south and east that only touch the packed regions
+    print(f"{int((~known).sum())} plates in unknown districts left out")
+    a = a[known]
     print(f"{len(a)} street name plates at {len(corners)} corners: {on_wall} on walls,", {k: int((a['mount'] == v).sum()) for k, v in MOUNTS.items()})
     return a
 
