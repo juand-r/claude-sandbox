@@ -186,14 +186,14 @@ How a wall is divided and how a piece is made stands in `docs/FACADE_PIECES.md`.
 |---|---|
 | `wall`, `plaster`; `base`, `baseMat` | colour and surface of the wall and of the ground floor. Colour of the house times (texture / its mean). `plaster_weathered`: only the plaster takes the colour, the bare brick keeps its own |
 | `trim`, `frame` | ornament and joinery. Soot makes the trim much darker on half of the neglected houses; some tenants have other windows |
-| `dirt` 0 to 1 | soot below ledges and in hollows, streaks, mended patches, splashes at the foot, damp; from 0.55 on cracks and fallen plaster. More graffiti |
-| `rustic` | ground floor: 1 lying joints, 2 blocks with bevels, 3 cushions; 4 = lines of cut stone over the whole front. On 30 % of the taller houses 1 to 3 go on over the first floor |
+| `dirt` 0 to 1 | soot below ledges and in hollows, streaks, mended patches, splashes at the foot, damp; from 0.55 on cracks and fallen plaster: large patches on 12 % of these houses, small ones on the others, none on slabs and new houses. More graffiti |
+| `rustic` | ground floor: 1 lying joints, 2 blocks with bevels, 3 cushions; 4 = lines of cut stone over the whole front; + 8 = such lines above the ground floor as well (`lined` in the shader). On 30 % of the taller houses 1 to 3 go on over the first floor |
 | `quoins`, `courses`, `corniceKind`, `cornice`, `parapet`, `plinth` | corner stones (1 with joints, 2 plain), bits of string courses, profile and height of the cornice, wall above it (1 balusters, 2 solid, 3 curved gable, 4 panel), height of the base; cellar windows in it from 0.55 m on |
 | `flags` | 1 shops, 2 galleries in the courtyard |
 | `glass` | 0 clear, k = coated glass number k |
 | `curtain`, `lit`, `use` | share of windows with a curtain, share lit in the evening, colour of the lamps |
 | `awning` | colour of the awnings of the shops |
-| `seed` | everything that is left to chance: shutters, blinds, tags, joints of panels (45 % of the blocks are insulated and show none), colour of iron and doors |
+| `seed` | everything that is left to chance: shutters, blinds, tags, joints of panels (45 % of the blocks are insulated and show none), colour of iron and doors, pattern of the forged railings (`forged()` in `railings.js`), which single shops are closed by day (8 %, 35 % at night) |
 
 **Colour does not change with the distance.** All dirt is noise with a fixed mean. Thresholds (holes in the plaster, moss) turn into `above(t)`, the share of the noise above the threshold, when a pixel is large; joints and bars
 turn into width / distance (`line()`); surface textures fade to their mean between 6 and 11 cm per pixel. New dirt must follow this rule, or walls get darker as one walks away.
