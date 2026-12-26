@@ -147,19 +147,28 @@ The heights of the contact wires are those of `transit.md`. Thicknesses (contact
 
 ## Roofs (pipeline/props/attic.py, pipeline/pack_attic.py)
 
-All 22 models are built from numbers in `props/attic.py`; no pixel or data of others is in them. Photographs that served as a reference, all from Wikimedia Commons:
+All 29 models are built from numbers in `props/attic.py`; no pixel or data of others is in them. Photographs that served as a reference, all from Wikimedia Commons, by Globetrotter19 (CC BY-SA 3.0 or 4.0) if nobody else is named:
 
 | Subject | Files | What was taken from them |
 |---|---|---|
-| Long brick stack, the chimney sweep's way | Attilastrasse 2, Dach, Schornstein, Sirene, 2026 Tabán.jpg (Globetrotter19, CC BY-SA 4.0) | proportions of the stack, concrete slab, zinc foot, perforated steel way with a handrail on one side, bent posts |
-| Hatches, steel flues | Corvingasse 5, Schornsteine, 2026 Józsefváros.jpg (Globetrotter19, CC BY-SA 4.0) | rusty lids in a frame of zinc, small brick chimney, vent pipe |
-| Stacks with openings below the slab, lightning rods | Vörösmarty Platz 3, W, geschlossene Balkone, Schornsteine, 2021 Lipótváros.jpg (Globetrotter19, CC BY-SA 3.0) | side openings, rods |
+| Long brick stack, the chimney sweep's way | Attilastrasse 2, Dach, Schornstein, Sirene, 2026 Tabán.jpg | proportions of the stack, concrete slab, zinc foot, perforated steel way with a handrail on one side, bent posts |
+| Hatches, steel flues | Corvingasse 5, Schornsteine, 2026 Józsefváros.jpg; Corvingasse 5, Dach, Plaza, 2026 Józsefváros.jpg | rusty lids in a frame of zinc, small brick chimney, vent pipe, masts of telephone networks |
+| Stacks with openings below the slab, lightning rods | Vörösmarty Platz 3, W, geschlossene Balkone, Schornsteine, 2021 Lipótváros.jpg | side openings, rods, raw brick with light piers |
+| Tall slender stacks | Úri Straße 6, Schornsteine, 2022 Budapest.jpg; Az egykori Royal ostyagyár kéményei, Batthyány utca, 2018 Várkerület.jpg; Pozsonyi Straße 25, Schornstein, 2021 Újlipótváros.jpg; Chimneys and tiled roof, BUTE K building, 2016 Budapest.jpg | height above the ridge, irons at the corners, heads built anew, old lime on the bricks, corbels |
+| White stacks of the Castle | Úri Straße 24, Dach von 2. Stock, 2022 Budapest.jpg | wide head on brackets |
+| Stacks of a tenement house | Mátyás tér 4, tető részlet, 2018 Józsefváros.jpg; Belvárosi háztetők, baloldalt az Aranykéz utca, előtérben a későbbi parkolóház helye. Fortepan 97672.jpg (Fortepan, CC BY-SA 3.0) | rows on the ridge, how many, their colours |
+| Bright steel flues | Régipostastrasse 7-9, Schornsteine, 2026 Belváros-Lipótváros.jpg; Steel plate chimney extensions (Baross utca, Budapest).jpg (Sir Morosus, CC BY-SA 4.0) | five tubes on a stack; towers of tubes beside a taller house |
+| Flat roofs | A Csalogány utca 28 tető és a Szerencsejátek Rt. székháza a Trombitás-ház felől, 2018 Várkerület.jpg; Dach, Thurzó Straße 5 c-d, 2025 Újlipótváros.jpg; Budapest, Szobránc utca 9-13 tető, szovjet panelházak, 13.jpg (Random photos 1989, CC BY-SA 4.0) | groups of low and tall stacks, railings along the edge |
+| Dishes, roof windows | Ferenc tér 4, kilátás a tetőablakon át, 2018 Ferencváros.jpg | large dishes, rows of windows |
 | Roofs of the inner city from above | the pictures of the Basilica in RAW/ref/landmarks/st_stephens_basilica (03.jpg, 12.jpg; authors in photos.json there) | how many stacks, their colours, rows of roof windows |
 
-Not from a photograph but from general knowledge: ventilation heads and lift houses of the blocks of flats, air conditioners, fans, dormers, dishes, aerials, masts of the telephone networks.
+None of these pictures shows a row of red clay pots; the flues end flush in the slab, in short grey pipes or in steel tubes.
+
+Not from a photograph but from general knowledge: ventilation heads and lift houses of the blocks of flats, air conditioners, fans, dormers, aerials.
 
 Where these things stand is a guess: nobody has mapped them. `WANTS` in `pack_attic.py` says how many square metres of roof have one of each, by the style of the house; the places come from the surfaces of
-the roofs (ridges, fire walls, even slopes), and chance hangs on the id of the building. Dishes look south, because the satellites received in Hungary stand there.
+the roofs (ridges, fire walls, even slopes), and chance hangs on the id of the building. A stack is as high as it must be to end above the ridge of its slope. Steel towers stand only on old houses with a
+neighbour that is more than 4 m taller. Dishes look south, because the satellites received in Hungary stand there.
 
 ## Lettering: signs of shops, street name plates, house numbers (pipeline/names_*.py, pack_names.py)
 
