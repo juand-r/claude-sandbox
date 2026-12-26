@@ -25,7 +25,7 @@ const ROWS = 26, WAKE_FLOATS = 7;                                  // of the str
 
 const WAKE_VS = `${COMMON}
 in vec3 aPos; in vec4 aWay; uniform vec3 uOrigin; out vec3 vRel; out vec4 vWay;
-void main() { vec3 p = aPos + uOrigin; p *= 1.0 - (0.03 + 0.0006 * length(p)) / max(length(p), 1.0); vRel = p; vWay = aWay; gl_Position = vVP * vec4(p, 1.0); }`;
+void main() { vec3 p = aPos + uOrigin; p.y += 0.03 + 0.0012 * length(p); p *= 1.0 - (0.03 + 0.0006 * length(p)) / max(length(p), 1.0); vRel = p; vWay = aWay; gl_Position = vVP * vec4(p, 1.0); }`;
 const WAKE_FS = `${COMMON}${GBUFFER_OUT}${WATER}
 in vec3 vRel; in vec4 vWay; uniform float uLength;
 void main() {

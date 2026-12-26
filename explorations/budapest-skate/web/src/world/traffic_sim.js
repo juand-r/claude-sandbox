@@ -13,6 +13,7 @@ const GAP = 1.7, FOLLOW = 1.15;                                    // metres beh
 const PIECE = 2.2, PIECES = 18;                                    // metres between the points at which the way ahead is tested; their greatest number
 const TOP = 1.35;                                                  // metres above the street from which somebody is over the car and not before it
 const PATIENCE = 9;                                                // seconds after which a driver takes a smaller gap
+const BUMPER = 0.35;                                                // metres that always stay between two cars in a row
 const WAIT = 1.1;                                                  // metres kept before a stop line
 
 let ids = 1;
@@ -25,9 +26,11 @@ export class Sim {
     const K = this.kinds[kind], P = [0, 0, 0, 0]; this.net.at(lane, s, P); if (s < 0 || s > lane.len) return null;
     for (const c of this.cars) if ((c.x - P[0]) ** 2 + (c.z - P[2]) ** 2 < ((c.K.length + K.length) / 2 + 5) ** 2 && Math.abs(c.y - P[1]) < 4) return null;
     for (const o of this.others) if ((o.x - P[0]) ** 2 + (o.z - P[2]) ** 2 < (K.length + o.r + 3) ** 2) return null;
-    const c = { id: ids++, kind, K, path: null, s, v, a: 0, want: 0, trail: [], next: null, hints: [{ i: 0 }, { i: 0 }], x: P[0], y: P[1], z: P[2], yaw: 0, pitch: 0, roll: 0, spin: 0, steer: 0, brake: false, blink: 0, wait: 0, still: 0, temper: 0.86 + 0.24 * this.random(), side: 0, crank: 0, blocker: 0, horn: 0, dive: 0, fresh: true, ...look };
+    const c = { id: ids++, kind, K, path: null, s, v, a: 0, want: 0, trail: [], next: null, hints: [{ i: 0 }, { i: 0 }], x: P[0], y: P[1], z: P[2], yaw: 0, pitch: 0, roll: 0, spin: 0, steer: 0, brake: false, blink: 0, wait: 0, still: 0, temper: 0.86 + 0.24 * this.random(), side: 0, crank: 0, blocker: 0, ahead: null, horn: 0, dive: 0, fresh: true, ...look };
     this.enter(c, lane); this.cars.push(c); this.pose(c, 0); return c;
   }
+  // Bumper to bumper with the one before me: a thought may come too late for that.
+  bumps(c, o) { const dx = o.x - c.x, dz = o.z - c.z, d = dx * c.ux + dz * c.uz - (c.K.length + o.K.length) / 2; return d < BUMPER && d > -2 && Math.abs(dx * c.uz - dz * c.ux) < (c.K.width + o.K.width) / 2; }
   remove(c) { const i = this.cars.indexOf(c); if (i < 0) return; this.cars.splice(i, 1); this.leave(c.path); if (c.next) this.release(c); for (const p of c.trail) p.cars--; }
 
   enter(c, p) {
@@ -49,6 +52,7 @@ export class Sim {
     c.a += clamp(c.want - c.a, -18 * dt, 6 * dt); if (c.want < -4) c.a = Math.min(c.a, c.want);
     let v = Math.max(0, c.v + c.a * dt); if (v < 0.08 && c.want <= 0) v = 0;
     if (v > 0 && this.focus && this.touches(c, v * dt)) { v = 0; c.a = 0; }
+    if (v > 0 && c.ahead && v > c.ahead.v && this.bumps(c, c.ahead)) { v = c.ahead.v; c.a = 0; }
     c.v = v; c.s += v * dt; c.still = v < 0.2 ? c.still + dt : 0; c.horn -= dt;
     while (c.s > c.path.len) {
       const old = c.path; let to;
@@ -84,7 +88,7 @@ export class Sim {
 
   // ---- a thought: how hard to pull or brake until the next one
   think(c) {
-    this.thoughts++; const { net, F } = this, v = c.v, look = v * v / (2 * CALM) + v * 0.9 + 9, p = c.path, t = p.turn ? null : c.next, v0 = Math.max(p.limit * c.temper * (c.K.speed ?? 1), 1), top = c.K.top ?? 40; let blocker = 0;
+    this.thoughts++; const { net, F } = this, v = c.v, look = v * v / (2 * CALM) + v * 0.9 + 9, p = c.path, t = p.turn ? null : c.next, v0 = Math.max(p.limit * c.temper * (c.K.speed ?? 1), 1), top = c.K.top ?? 40; let blocker = 0; c.ahead = null;
     let a = PULL * (1 - (v / Math.min(v0, top)) ** 4);
     const keep = (d, w = 0, s0 = GAP) => { const want = s0 + Math.max(0, v * (w > 0.5 ? FOLLOW : 0.55) + v * (v - w) / (2 * Math.sqrt(PULL * CALM))), b = PULL * (1 - (v / Math.min(v0, top)) ** 4 - (want / Math.max(d, 0.2)) ** 2); if (b < a) { a = b; return true; } return false; };
     const slow = (d, w) => { if (v > w) a = Math.min(a, (w * w - v * v) / (2 * Math.max(d, 0.8))); };
@@ -102,7 +106,7 @@ export class Sim {
       if (c.push > this.time && o.v < 0.5 || o.blocker === c.id && c.id < o.id && (p.turn || o.path.turn) && c.still > 1.5 || c.K.bike && !o.K.bike && o.v > 3) continue;                    // two wait for each other: the older one goes
       const cos = c.ux * o.ux + c.uz * o.uz, r = w1 + o.K.width / 2 - 0.05; let hit = 1e9;
       for (let k = -1; k <= 1; k++) hit = Math.min(hit, this.meets(o.x + o.ux * o.K.length * 0.36 * k, o.z + o.uz * o.K.length * 0.36 * k, r, n));
-      if (hit < 1e9 && keep(hit, Math.max(0, o.v * cos), cos > 0.5 ? GAP : 2.4)) blocker = o.id;
+      if (hit < 1e9 && keep(hit, Math.max(0, o.v * cos), cos > 0.5 ? GAP : 2.4)) { blocker = o.id; if (cos > 0.7) c.ahead = o; }
     }
     for (const o of this.others) {
       if (o.owner === c.id || Math.abs(o.x - c.x) > look + 8 || Math.abs(o.z - c.z) > look + 8 || o.y > c.y + TOP || o.y < c.y - 3) continue;
