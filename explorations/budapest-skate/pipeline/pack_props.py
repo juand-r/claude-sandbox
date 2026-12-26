@@ -159,13 +159,13 @@ def others(c, o, metro, mount):
 def masts(c):
     """Masts of trams, trolleybuses and railways: from the data of the rails, whose wires end at them (objects.pkl has other places)."""
     o = P.load("rails.pkl")["overhead"]
-    use = masts_in_use()
-    m, kinds, on_bridge = o["masts"][use > 0], list(o["kinds"]), use[use > 0] == 2
+    use, tall = masts_in_use()
+    m, kinds, on_bridge, tall = o["masts"][use > 0], list(o["kinds"]), use[use > 0] == 2, tall[use > 0]
     kind = np.where(m["kind"] == kinds.index("trolley"), K.NUMBER["mast_trolley"], np.where(np.isin(m["kind"], [kinds.index("rail"), kinds.index("hev")]), K.NUMBER["mast_rail"], K.NUMBER["mast_tram"]))
     old = (kind == K.NUMBER["mast_tram"]) & (np.hypot(m["e"] - 900, m["n"] - 300) < 2600)                                        # the boulevards, Andrassy ut and the quays keep ornamental ones
     kind = np.where(old, K.NUMBER["mast_tram_arm"], kind)
     height = np.array([float(re.search(r"mast[^0-9]*([0-9.]+)", d).group(1)) if n.startswith("mast_") else 1.0 for n, (_, _, d) in K.KINDS.items()])
-    c.add(kind, m["e"], m["n"], (90 - np.degrees(m["direction"])) % 360, 0, m["height"] / height[kind], on_bridge)
+    c.add(kind, m["e"], m["n"], (90 - np.degrees(m["direction"])) % 360, 0, tall / height[kind], on_bridge)
 
 
 def taken():

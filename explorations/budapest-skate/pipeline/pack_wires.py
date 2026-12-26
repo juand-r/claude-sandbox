@@ -37,6 +37,7 @@ CARRY = {k: v[2] for k, v in WIRE.items()}                         # carrying ca
 TAGGED, SHORTEST = 14.0, 45.0                                       # a trolleybus lane has wires where a street of the map with trolley_wire=yes lies this near; shorter pieces with or without are taken for a crossing
 LONG_ARM = 6.5                                                     # a tram or trolleybus wire farther from its mast than this is pulled by a rope, not held by a tube
 LONG_CANTILEVER = 8.5                                              # beyond this there is no such arm (34 of 5,561 in the data): the wire passes free
+IN_DECK = 0.6                                                      # the top of a mast below a bridge lies this far under the upper side of the bridge
 LOOSE = 60.0                                                       # metres of wire that may be cut off at its end to let it end at a support
 LONGEST = 60.0                                                     # longer straight pieces are cut, because a piece may reach only 40 m out of its tile (OVER in wires.js); no sagging one is longer than 78 m
 SAME = 0.55                                                        # a support and the corner of its wire may lie this far apart: the zigzag of a track that runs the other way is on its other side
@@ -648,11 +649,12 @@ class Supports:
         return np.array(out, int)
 
 
-def masts_in_use():
-    """For pack_props.py: what the masts of rails.pkl do.  0: nothing, because it stands on a bridge with masts of its own or in a street without a trolleybus wire;
-    1: it holds a wire over a street, 2: over a bridge, so it stands on the bridge."""
-    net = Net()
-    s, t = Supports(net), net.kinds.index("trolley")
+def masts_in_use(net=None, s=None):
+    """What the masts of rails.pkl do, also for pack_props.py.  -> use, height
+    use     0: nothing, because it stands on a bridge with masts of its own or in a street without a trolleybus wire; 1: it holds a wire over a street, 2: over a bridge, so it stands on the bridge
+    height  metres; less than in rails.pkl for a mast below a bridge, which would else come through it"""
+    net = net or Net()
+    s, t = s or Supports(net), net.kinds.index("trolley")
     rows = [(*q, *p[1], net.kinds.index(k)) for k, p, _, both in s.wires for q in ((p[0], p[-1]) if both else (p[0],))]            # mast, wire, kind
     rows += [(a["e0"], a["n0"], a["e1"], a["n1"], a["kind"]) for a in s.arms]
     for b, hang in zip(s.beams, s.hang):
@@ -664,7 +666,11 @@ def masts_in_use():
     has = beam | (np.where(kind == t, net.two_tree.query(r[:, 2:4])[0], net.one_tree.query(r[:, 2:4])[0]) < SAME)
     r, kind = r[has], kind[has]
     d, i = cKDTree(r[:, :2]).query(np.column_stack([net.masts["e"], net.masts["n"]]))
-    return np.where(d < 0.1, 1 + net.on_bridge(r[:, 2:4], kind)[i], 0)
+    use = np.where(d < 0.1, 1 + net.on_bridge(r[:, 2:4], kind)[i], 0)
+    m, x = net.masts, Surface.__new__(Surface)
+    x.decks, x.deck_tree = shared()["decks"], shared()["tree"]
+    room = x.on_deck(m["e"].astype(float), m["n"].astype(float), above=0.0) - shared()["terrain"].height(m["e"], m["n"]) - IN_DECK
+    return use, np.where((use == 1) & (room > 2.5), np.fmin(room, m["height"]), m["height"])
 
 
 def main():
@@ -680,6 +686,8 @@ def main():
     on_model = lambda xy, tree: np.isin(np.arange(len(xy)), tree.query(shapely.points(xy), predicate="intersects")[0])
 
     sup, trolley = Supports(net), net.kinds.index("trolley")
+    net.masts = net.masts.copy()
+    net.masts["height"] = masts_in_use(net, sup)[1]
     loose = sup.loose(net)
     print(f"{len(loose)} loose pieces at the ends of wires left out, {np.hypot(*(net.xy[loose + 1] - net.xy[loose]).T).sum():.0f} m")
     net.last[loose], net.first[loose + 1] = True, True             # the wire is cut there
