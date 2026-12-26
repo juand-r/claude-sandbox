@@ -13,6 +13,7 @@ import packlib as P
 import prop_kinds as K
 import props_tidy as T
 import stairs_places as S
+import pack_props
 from pack_traffic import Parked
 
 CODES = {"crossing": {"kind": {0: "zebra", 1: "plain"}}}
@@ -82,6 +83,11 @@ lo, hi = room((20, -4, 90), (40, 4, 270))
 assert np.allclose([lo, hi], [-3.0, 3.0]), f"room between two rows of parked cars: {lo}, {hi}"
 lo, hi = room(*[(e, -2.6, 30) for e in range(10, 90, 4)], (30, 2.6, 330), (50, 2.6, 330))
 assert hi - lo > 2 and (lo + hi) / 2 > 0.7, f"the way through a closed street is not on the side with fewer cars: {lo}, {hi}"
+roof = lambda name, low, x: {"id": name, "poly": shapely.box(x, 0, x + 30, 5), "zone": "core", "min_h": low}
+load, P.load, pack_props.replaced = P.load, lambda name: [roof("w1", 4.0, 0), roof("w2", 0.0, 100), roof("w3", 4.0, 200)], lambda: {"w3"}
+c = copies(("shelter", 10, 2, 0, 0), ("bench", 10, 2, 0, 0), ("shelter", 110, 2, 0, 0), ("shelter_long", 210, 2, 0, 0))
+assert pack_props.under_roofs(c).tolist() == [True, False, False, False], "a shelter below the roof of a bus station, or one is missing beside a house or where a roof is not drawn"
+P.load = load
 print("made-up streets: all rules hold")
 
 for a in sys.argv[1:]:                                             # packed copies: what is in them now must pass the same rules, apart from what belongs to the neighbour

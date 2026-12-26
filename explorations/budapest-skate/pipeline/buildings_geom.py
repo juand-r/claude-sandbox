@@ -29,6 +29,7 @@ SNAP = 0.5             # walls of neighbours closer than this are made to touch
 TOUCH = 0.12           # walls closer than this, or overlapping by less, count as touching
 CONTACT = 0.02         # rounding leaves neighbours up to this far apart
 MIN_AREA = 4.0         # smaller pieces are not drawn
+STOP_SHELTER = 70.0    # m2: a larger roof over a stop is a hall, and the ready-made shelter goes (pack_props.py)
 MIN_INRADIUS = 0.45    # thinner pieces are slivers
 REST_MIN_AREA = 8.0    # the part of an outline that no building:part covers is kept above this area ...
 REST_MIN_SHARE = 0.03  # ... and this share of the outline
@@ -400,6 +401,13 @@ def load():
     """The pieces, with the corrections by hand in their tags."""
     with open(OUT, "rb") as f:
         return buildings_byhand.patch(pickle.load(f))
+
+
+def stop_shelters(pieces):
+    """Ids of the small roofs that the map draws for the shelter of a stop.  The ready-made shelter with bench and glass stands there already (objects_traffic.py, pack_props.py):
+    as a building it was a second roof above the first."""
+    of = lambda t: t.get("amenity") == "shelter" and t.get("shelter_type") == "public_transport" and (t.get("building:part") or t.get("building")) == "roof"
+    return {p["id"] for p in pieces if of(p["tags"]) and p["poly"].area < STOP_SHELTER}
 
 
 if __name__ == "__main__":

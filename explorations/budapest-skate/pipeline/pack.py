@@ -62,7 +62,7 @@ def join(parts, rx, rn):
 
 
 def names():
-    return sorted(d.name for d in P.PACK.iterdir() if d.is_dir())
+    return sorted(d.name for d in P.PACK.iterdir() if d.is_dir() and d.name != "sights")      # sights: the coarse levels that pack_landmarks.py keeps, no parts of regions
 
 
 def near_file(job):

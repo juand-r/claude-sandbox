@@ -5,8 +5,10 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
+import buildings_geom  # noqa: E402
 import buildings_height as H  # noqa: E402
 
 
@@ -29,6 +31,19 @@ def test_without_storeys():
     """One storey says nothing about a hall: the old rule stays, and a tag that is too low for the storeys does not count."""
     assert eave("box", 12, 1, 2.0, nominal=False) == (10.0, 2.0)
     assert eave("eclectic", 8, 5, 3.0) is None
+
+
+def test_small_roofs_hang_low():
+    """The roof over an entrance or a bench is no filling station."""
+    assert H.canopy("roof", 20) == 3.0 and H.canopy("roof", 200) == H.CANOPY["roof"] > 4
+
+
+def test_shelters_of_stops():
+    """The small roof that the map draws for the shelter of a stop is no building, the hall over a stop is one, and so is a hut."""
+    stop = {"building": "roof", "amenity": "shelter", "shelter_type": "public_transport"}
+    piece = lambda name, tags, side: {"id": name, "tags": tags, "poly": shapely.box(0, 0, 4, side)}
+    pieces = [piece("stop", stop, 9), piece("hall", stop, 40), piece("hut", {**stop, "building": "yes"}, 3), piece("picnic", {**stop, "shelter_type": "picnic_shelter"}, 3)]
+    assert buildings_geom.stop_shelters(pieces) == {"stop"}
 
 
 if __name__ == "__main__":
