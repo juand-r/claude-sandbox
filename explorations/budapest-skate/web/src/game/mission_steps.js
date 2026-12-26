@@ -128,7 +128,8 @@ class Slide extends Step {
 class Collect extends Step {
   constructor(m, d, help) {
     super(m, d, help);
-    this.total = easier(d.need ?? d.spots.length, help); this.unit = 'blots'; this.marks = d.spots.map((p) => ({ kind: 'blot', pos: p, yaw: 0, r: 1, on: true })); this.target = d.spots[0];
+    this.total = easier(d.need ?? d.spots.length, help); this.unit = d.text?.includes('blots') ? 'blots' : '';          // elsewhere they are walls or notes of an aria
+    this.marks = d.spots.map((p) => ({ kind: 'blot', pos: p, yaw: 0, r: 1, on: true })); this.target = d.spots[0];
   }
   update(dt) {
     const p = this.g.player.pos; let best = 1e9;
