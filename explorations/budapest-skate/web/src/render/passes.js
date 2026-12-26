@@ -157,7 +157,7 @@ void main() {
 // ---- temporal anti-aliasing and upscaling ----
 export const TAA_FS = `${COMMON}
 in vec2 vUv; layout(location = 0) out vec4 o;
-uniform sampler2D tColor, tHistory, tVelocity; uniform highp sampler2D tDepth; uniform vec4 uOut; uniform float uReset;
+uniform sampler2D tColor, tHistory, tVelocity; uniform highp sampler2D tDepth; uniform vec4 uOut; uniform float uReset, uKeep;                    // uKeep: exposure of this frame / of the last one
 vec3 enc(vec3 c) { c = c / (1.0 + max(c.r, max(c.g, c.b))); return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 dec(vec3 y) { vec3 c = vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); c = max(c, 0.0); return c / max(1.0 - max(c.r, max(c.g, c.b)), 1e-4); }
 vec3 history(vec2 uv) {                                            // sharp cubic filter in five reads
@@ -187,7 +187,7 @@ void main() {
   }
   if (uReset > 0.5 || any(lessThan(prev, vec2(0.0))) || any(greaterThan(prev, vec2(1.0)))) { o = vec4(dec(now), 1.0); return; }
   float speed = length((vUv - prev) * uOut.xy), box = mix(1.6, 0.9, saturate(speed * 0.12));
-  vec3 h = enc(history(prev)), lo = mean - dev * box, hi = mean + dev * box, mid = (lo + hi) * 0.5, ext = (hi - lo) * 0.5 + 1e-4, t = abs((h - mid) / ext);
+  vec3 h = enc(history(prev) * uKeep), lo = mean - dev * box, hi = mean + dev * box, mid = (lo + hi) * 0.5, ext = (hi - lo) * 0.5 + 1e-4, t = abs((h - mid) / ext);
   float mt = max(t.x, max(t.y, t.z)); if (mt > 1.0) h = mid + (h - mid) / mt;
   float k = clamp(0.09 * wm / 0.75 + saturate(speed * 0.02) * 0.08, 0.03, 0.25);
   o = vec4(dec(mix(h, now, k)), 1.0);

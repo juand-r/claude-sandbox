@@ -5,6 +5,7 @@ import { COMMON, LIGHT } from '../core/glsl.js';
 import { FULLSCREEN_VS } from '../core/gl.js';
 import { clamp, lerp, smooth, norm, DEG } from '../core/math.js';
 import { sunPosition, evalSH, addSH, irradiance, hazePhase, HAZE_LOBES, HAZE_COLOR, HM, RAY, HR } from './atmosphere.js';
+import { trimFor } from './exposure.js';
 import { WEATHER, settled, step, mistAt, winter } from './air.js';
 import { CLOUD_LOOKUP, HEMI, SECTORS, BANDS } from './clouds.js';
 
@@ -178,7 +179,7 @@ export class Sky {
     this.worker.onmessage = (e) => this.receive(e.data);
     this.worker.onerror = (e) => { throw new Error('Sky worker: ' + e.message); };
     this.asked = null; this.busy = false; this.state = null;       // state: what is shown now; next: where it goes
-    this.exposure = 1; this.trim = 1; this.metered = null; this.indoor = 0;
+    this.exposure = 1; this.trim = 1; this.metered = null; this.cut = true; this.indoor = 0;
     this.lamps = null;                                             // brightness of the streets under lamps around the camera, set by the lamps
     const v = new Float32Array(STARS.flatMap(([ra, dec, m, hue]) => { const a = ra * 15 * DEG, d = dec * DEG; return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d), m, hue]; }));
     const b = g.gpu.buffer(v);
@@ -295,15 +296,17 @@ export class Sky {
     L.sh = L.sh.map((v) => v.map((x, c) => x * wb[c]));
   }
 
-  // Exposure from the light that falls on a street, so it does not jump with the direction of view; what the picture shows corrects it slowly and only a little.
+  // Exposure from the light that falls on open ground, so it hardly jumps with the direction of view.  What the picture shows corrects half of the rest: a narrow street in the rain gets three
+  // times less light than the open ground, and a camera follows that.  metered: mean brightness of the picture (log2) if the exposure were 1; null until there is one.
   // g.sky.indoor (0..1, set by the interiors) lets it open much further and faster, for rooms on a sunny day.
   expose(light, dt, snap) {
     const e = (light.zenith[1] + light.direct[1] / Math.PI * clamp(light.dir[1], 0.12, HIGH_SUN) * (0.25 + 0.75 * light.share)) * 0.30 + light.lamps;
     // like the eye and a good photographer, the exposure follows the light but not all the way: rain is a stop darker than the sun, dusk 2, night 2.7
     const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY * (1 + 0.45 * this.g.air.snow * light.grey) * (1 - 0.06 * this.g.air.rain) / Math.max(e, 1e-8) * Math.pow(2, -3 * (1 - Math.exp(-less / 6)));   // snow must look white, rain gloomy
-    if (this.metered !== null && !snap) this.trim = clamp(this.trim * Math.pow(2, clamp(Math.log2(0.25) - this.metered, -1, 1) * dt * lerp(0.08, 1.2, this.indoor)), 0.88, lerp(1.18, 60, this.indoor));   // outside a quarter of a stop at most, over some seconds
+    if (this.metered !== null) this.trim = trimFor(this.metered + Math.log2(base), this.g.night, this.indoor, this.trim, this.cut ? 1 : 1 - Math.exp(-dt * lerp(0.4, 1.2, this.indoor)));
+    if (snap) this.cut = true; else if (this.metered !== null) this.cut = false;      // after a jump the first measurement counts at once
     const want = base * this.trim;
-    this.exposure = snap ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));
+    this.exposure = snap || this.cut ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));
     return this.exposure;
   }
 

@@ -119,6 +119,7 @@ export class Renderer {
     const g = this.g, { gpu, cam } = g, gl = gpu.gl, F = this.frameU.data, A = FRAME.at, T = this.t, B = this.fb;
     gpu.stats.draws = 0; gpu.stats.tris = 0;
     const { vp, now } = this.camera(cam), prev = this.prev ?? { now, pos: cam.pos };
+    if (this.reset) { if (this.sync) gl.deleteSync(this.sync); this.sync = null; g.sky.metered = null; }      // what the meter saw before a jump says nothing about the new place
     const L = this.light = g.sky.light(g.air, g.night), x = this.reset ? g.sky.expose(L, 0, true) : g.sky.expose(L, dt, false);
     F.set(vp, A.uVP); F.set(now, A.uVPNow); F.set(invert(vp), A.uInvVP);
     F.set(mul(prev.now, translation([cam.pos[0] - prev.pos[0], cam.pos[1] - prev.pos[1], cam.pos[2] - prev.pos[2]])), A.uVPPrev);
@@ -184,7 +185,7 @@ export class Renderer {
     const a = this.index & 1, src = T.hist[a ^ 1];
     full(B.hist[a], this.W, this.H, this.p.taa, (u) => {
       tex(u, 'tColor', 0, lit); tex(u, 'tHistory', 1, src); tex(u, 'tVelocity', 2, T.vel); tex(u, 'tDepth', 3, T.depth);
-      gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H); gl.uniform1f(u.uReset, this.reset ? 1 : 0);
+      gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H); gl.uniform1f(u.uReset, this.reset ? 1 : 0); gl.uniform1f(u.uKeep, x / (prev.x ?? x));
     });
     const done = T.hist[a];
     // bloom
@@ -199,7 +200,7 @@ export class Renderer {
     });
     for (const f of g.features) f.drawOver?.(g, this);             // over the finished picture: rain, snow
     if (this.debug) full(null, this.W, this.H, this.p.debug, (u) => { gbuf(u); tex(u, 'tAo', 5, T.ao2); tex(u, 'tLit', 6, lit); tex(u, 'tIn', 7, done); gl.uniform1i(u.uWhat, P.DEBUG.indexOf(this.debug)); });
-    this.prev = { now, pos: [...cam.pos] }; this.index++; this.reset = false;
+    this.prev = { now, pos: [...cam.pos], x }; this.index++; this.reset = false;
   }
 
   surfaces(u) { const { tex } = this.helpers, T = this.t; tex(u, 'tDepth', 0, T.depth); tex(u, 'tG0', 1, T.g0); tex(u, 'tG1', 2, T.g1); tex(u, 'tG2', 3, T.g2); tex(u, 'tG3', 4, T.g3); }
@@ -224,11 +225,11 @@ export class Renderer {
       if (s === gl.TIMEOUT_EXPIRED) return;
       gl.deleteSync(this.sync); this.sync = null;
       const b = new Uint8Array(4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo.b); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, b); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-      this.g.sky.metered = this.meterOff ? null : b[0] / 255 * 24 - 14;                  // meterOff: set by a feature whose picture says nothing about the light
+      this.g.sky.metered = this.meterOff ? null : b[0] / 255 * 24 - 14 - this.meterStops;      // meterOff: set by a feature whose picture says nothing about the light
     }
     if (this.index % 4) return;
     this.helpers.full(this.fb.meter, 1, 1, this.p.meter, (u) => this.helpers.tex(u, 'tIn', 0, small));
     gl.bindBuffer(gl.PIXEL_PACK_BUFFER, this.pbo.b); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
-    this.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    this.meterStops = Math.log2(this.g.sky.exposure); this.sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
   }
 }
