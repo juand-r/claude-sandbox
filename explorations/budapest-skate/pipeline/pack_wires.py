@@ -22,6 +22,7 @@ from scipy.spatial import cKDTree
 import common
 import container
 import decks
+import masts_places
 import objects_osm
 import packlib as P
 from surface import Surface, shared
@@ -118,6 +119,8 @@ class Net:
         o = r["overhead"]
         self.kinds, self.masts = list(o["kinds"]), o["masts"]
         self.cross = self.shared_masts(o["cross"].copy())
+        self.masts = masts_places.settle(o["masts"], self.kinds)
+        self.cross = masts_places.follow(self.cross, o["masts"], self.masts)
         self.bridges(r["tracks"])
         single = [(w["kind"], w["xyz"][:, :2]) for w in o["wires"] if w["what"] == CONTACT and w["kind"] != "trolley"]
         pairs = [w["xyz"][:, :2] for w in o["wires"] if w["what"] == CONTACT and w["kind"] == "trolley"]

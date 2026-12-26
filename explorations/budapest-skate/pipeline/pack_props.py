@@ -18,7 +18,8 @@ import common
 import packlib as P
 import prop_kinds as K
 import transit_room
-from pack_wires import masts_in_use
+from pack_wires import Net, masts_in_use
+from props_tidy import MARGIN, Tidy
 from surface import Surface
 
 GROUND_CAR = 3.8                                                   # degrees by which a car leans that stands with two wheels on the kerb
@@ -161,9 +162,9 @@ def others(c, o, metro, mount):
 
 def masts(c):
     """Masts of trams, trolleybuses and railways: from the data of the rails, whose wires end at them (objects.pkl has other places)."""
-    o = P.load("rails.pkl")["overhead"]
-    use, tall = masts_in_use()
-    m, kinds, on_bridge, tall = o["masts"][use > 0], list(o["kinds"]), use[use > 0] == 2, tall[use > 0]
+    net = Net()
+    use, tall = masts_in_use(net)
+    m, kinds, on_bridge, tall = net.masts[use > 0], net.kinds, use[use > 0] == 2, tall[use > 0]
     kind = np.where(m["kind"] == kinds.index("trolley"), K.NUMBER["mast_trolley"], np.where(np.isin(m["kind"], [kinds.index("rail"), kinds.index("hev")]), K.NUMBER["mast_rail"], K.NUMBER["mast_tram"]))
     old = (kind == K.NUMBER["mast_tram"]) & (np.hypot(m["e"] - 900, m["n"] - 300) < 2600)                                        # the boulevards, Andrassy ut and the quays keep ornamental ones
     kind = np.where(old, K.NUMBER["mast_tram_arm"], kind)
@@ -200,7 +201,8 @@ def main():
     if len(sys.argv) > 1:
         k, n = map(int, sys.argv[1].split("/"))
         todo = todo[k::n]
-    c = transit_room.clear(collect(P.load("objects.pkl")))         # nothing stands where a tram or a bus drives
+    objects = P.load("objects.pkl")
+    c, neat = transit_room.clear(collect(objects)), Tidy(objects)  # nothing stands where a tram or a bus drives
     cut, box = taken()
     pts = shapely.points(c[:, 0], c[:, 1])
     drop = np.zeros(len(c), bool)
@@ -225,11 +227,14 @@ def main():
     out = P.part_dir("props")
     total = 0
     for x, y in todo:
-        m = c[(rx == x) & (rn == y)]
-        e, n, d = m[:, 0], m[:, 1], m[:, 2]
-        pp, tiles = np.zeros((0, 8), np.uint16), [[0, 0]] * 16
-        if len(m):
+        near = (c[:, 0] > x * P.REGION - MARGIN) & (c[:, 0] < (x + 1) * P.REGION + MARGIN) & (c[:, 1] > y * P.REGION - MARGIN) & (c[:, 1] < (y + 1) * P.REGION + MARGIN)
+        own = ((rx == x) & (rn == y))[near]
+        pp, tiles, m = np.zeros((0, 8), np.uint16), [[0, 0]] * 16, c[:0]
+        if own.any():
             s = Surface(x, y)
+            m = neat.region(c[near], own, s.ground)
+        e, n, d = m[:, 0], m[:, 1], m[:, 2]
+        if len(m):
             h = s.height(e, n)
             on = np.flatnonzero(m[:, 6] > 0)
             if len(on):
@@ -257,6 +262,7 @@ def main():
         np.savez(out / f"r_{x}_{y}.npz", pp=pp, tiles=np.array(tiles, np.int32))
         total += len(pp)
         print(f"props {x},{y}: {len(pp)}", flush=True)
+    neat.report()
     print(f"props: {total} copies in {len(todo)} regions")
 
 
