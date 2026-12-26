@@ -243,12 +243,13 @@ export class Crowd {
     });
     const sunny = smooth(16, 25, w.temp) * (1 - smooth(0.02, 0.2, w.wet)) * (1 - g.night) * busy(3, hour);
     for (const t of this.walks.waits(x, z, STAY_REACH)) {
+      const l = line(t.x, t.z, 40), sky = l ? (l.region.wp[l.region.we[l.line * 6] * 5 + 3] >> 8) / 255 : 1;
       if (t.kind === 2) {                                          // one to four who sit on the grass, half in a ring
         const q = hash(t.x, t.z, 9 + day); if (sunny <= 0 || q > sunny * t.weight * LAWN) continue; const m = q * 1e4 % 1, n = m < 0.2 ? 1 : m < 0.62 ? 2 : m < 0.85 ? 3 : 4, r = 0.35 + 0.14 * n;
-        for (let i = 0; i < n; i++) { const a = t.yaw + (i - (n - 1) / 2) * (n < 3 ? 1.5 : 1.35); add('lawn', t.x - Math.sin(a) * r, t.y, t.z + Math.cos(a) * r, n < 3 ? t.yaw + (i - 0.5) * 0.4 : a, 1, { first: i === 0 }); }
+        for (let i = 0; i < n; i++) { const a = t.yaw + (i - (n - 1) / 2) * (n < 3 ? 1.5 : 1.35); add('lawn', t.x - Math.sin(a) * r, t.y, t.z + Math.cos(a) * r, n < 3 ? t.yaw + (i - 0.5) * 0.4 : a, 1, { sky, first: i === 0 }); }
         continue;
       }
-      const l = line(t.x, t.z, 40), full = busy(l ? 2 : 0, hour) * w.share; add('wait', t.x, t.y, t.z, t.yaw, Math.min(0.95, full * t.weight * (0.2 + (l ? Math.min(1, l.people / l.length * 5) : 0)) * 3.8), { sky: l ? (l.region.wp[l.region.we[l.line * 6] * 5 + 3] >> 8) / 255 : 1 }); }
+      const full = busy(l ? 2 : 0, hour) * w.share; add('wait', t.x, t.y, t.z, t.yaw, Math.min(0.95, full * t.weight * (0.2 + (l ? Math.min(1, l.people / l.length * 5) : 0)) * 3.8), { sky }); }
     for (const l of skies) {                                       // small groups that talk, at the side of the way; on open ground several of them, anywhere
       if (l.room < 1.25 || l.over || l.kind === KIND.crossing || l.length < 3) continue; const wide = open(l.kind, l.room), many = wide ? Math.ceil(l.length * Math.min(l.room, SQUARE) / GROUND) : 1, full = l.people / l.length * busy(l.course, hour) * w.share;
       for (let k = 0; k < many; k++) {
