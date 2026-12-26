@@ -36,6 +36,7 @@ import surface
 from ground_marks import Frame, lanes_of, psv_lanes, turn_sets
 from ground_net import node_key, number
 from ground_roads import highway_class
+import transit_room
 from traffic_ways import Ways
 
 OUT = common.DATA / "traffic.bin"
@@ -205,7 +206,7 @@ def even(own, turns):
 
 def one_direction(blocks):
     """In two-way streets where the parked cars leave room for one car only, all cars of the game drive in the same direction: nobody has to give way, and nobody can be stuck.
-    The direction is the same along a street of one name and changes from street to street."""
+    The direction is the same along a street of one name and changes from street to street.  Where a bus runs in one direction only, the cars go the same way."""
     streets = collections.defaultdict(list)
     for b in blocks:
         if b["narrow"] and b["nf"] and b["nb"]:
@@ -214,6 +215,8 @@ def one_direction(blocks):
         d = np.array([b["mid"][-1] - b["mid"][0] for b in own])
         axis = np.linalg.svd(d, full_matrices=False)[2][0]
         axis = axis * (1 if axis[0] + 0.01 * axis[1] > 0 else -1) * (1 if zlib.crc32(name.encode()) & 1 else -1)
+        buses = sum((b["length"] if v @ axis > 0 else -b["length"]) * (np.isfinite(b["met"][1]) * 1 - np.isfinite(b["met"][0]) * 1) for b, v in zip(own, d))         # metres of buses along the axis less those against it
+        axis = -axis if buses < 0 else axis
         for b, v in zip(own, d):
             b["both"] = b["nf"], b["nb"]
             b["nf"], b["nb"] = (b["nf"], 0) if v @ axis > 0 else (0, b["nb"])
@@ -584,14 +587,17 @@ def main():
     o = P.load("objects.pkl")
     codes = o["meta"]["codes"]["parked_car"]["kind"]
     sizes = np.array([k[:2] for k in codes] if isinstance(codes, dict) else [(4.5, 1.85)] * 40, float)
-    parked, transit = Parked(o["parked_car"], sizes), Ways(CAR)
+    cars = o["parked_car"]                                         # without those that pack_props.py leaves out for the buses: else a street with a bus seems too narrow, and its only lane for cars lies in the way of the bus
+    cars = cars[~transit_room.Room().cars(np.column_stack([cars["e"], cars["n"]]).astype(float), np.zeros(len(cars)), cars["dir"].astype(float))]
+    print(f"{len(o['parked_car']) - len(cars)} of {len(o['parked_car'])} parked cars stand where a tram or a bus drives and do not count")
+    parked, transit = Parked(cars, sizes), Ways(CAR)
     for b in blocks:
         t = b["tags"]
         f = b["frame"] = Frame(b)
         b["rank"] = RANK[highway_class(t)]
         line = shapely.linestrings(f.p)
-        room = parked.room(f, line)
-        b["of"], b["ob"], b["wide"], b["nf"], b["nb"], b["narrow"], b["turns"], b["room"] = lanes(b, f, room, transit.limits(f))
+        room, b["met"] = parked.room(f, line), transit.limits(f)               # met: what comes towards the lanes along the line and towards those against it
+        b["of"], b["ob"], b["wide"], b["nf"], b["nb"], b["narrow"], b["turns"], b["room"] = lanes(b, f, room, b["met"])
         if oneway_back(t):
             b["nf"], b["nb"], b["of"], b["ob"] = 0, max(b["nf"], 1), 0.0, b["of"]
         q = f.xy(f.s, f.middle(f.s))

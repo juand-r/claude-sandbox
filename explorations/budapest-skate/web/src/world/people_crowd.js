@@ -20,6 +20,7 @@ const EYES = 9, SHY = 0.9, JUMP = 5, TOUCH = 0.52;                 // how near t
 const HOLDS = new Set(['walk_pram', 'walk_leash', 'walk_case']);
 const GRID = 1024, CELL = 2.4;
 const WIDE = 3.2, SQUARE = 14;                                       // people keep to one side of a way up to the first; on squares they spread over the second
+const GROUND = 90, GROUPS = 0.25;                                  // square metres of open ground for a talking group, at most; groups for each place of those who stay: the others wait, sit, lie on the lawn
 const PATIENCE = 5;                                                // seconds somebody waits before a car that stands on the crossing
 const REAL = 45;                                                  // metres round the camera where the feet stand on the solid ground
 const PACE = 1.5;                                                  // metres a second: who cannot reach the other side in time with this waits for the next green
@@ -33,6 +34,10 @@ const compass = (x, z) => Math.atan2(x, -z);
 
 const touches = (c, x, z, more) => { const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.ux + dz * c.uz) < c.K.length / 2 + more && Math.abs(dx * c.uz - dz * c.ux) < c.K.width / 2 + more; };          // a place on a car, or so near to it
 
+// A square, or a pavement as wide as one, is a single line with much room beside it, where a narrow street has two lines.  So such a line counts for as many ways as people can walk there side by side:
+// the squares get the people who would else walk in the streets behind the houses, and the number of all people stays the same.
+const open = (kind, room) => (kind === KIND.plaza || kind === KIND.sidewalk) && room > WIDE, ways = (l) => (open(l.kind, l.room) ? 1.5 * Math.min(l.room, SQUARE) / WIDE : 0.8);
+
 export class Crowd {
   constructor(g, drawing, walks) {
     Object.assign(this, { g, drawing, walks, units: [], stays: new Map(), actors: [], ties: [], lines: null, at: [1e9, 0], turn: 0, random: rng(4711), head: new Int32Array(GRID), next: new Int32Array(1024), feet: 0, boxes: [], cheers: 0, touched: 0, rain: false, wrong: new Set() });
@@ -44,7 +49,7 @@ export class Crowd {
   refresh(x, z, w, all) {
     const { g } = this, hour = g.clock.hour, most = MOST[g.renderer.tier] ?? MOST.high; this.at = [x, z]; this.hour = hour; this.day = g.clock.day; this.version = this.walks.version; this.most = most;
     this.bands = BANDS.map((_, i) => ({ i, lines: [], sums: [], want: 0, have: 0 }));
-    for (const l of this.walks.near(x, z, BANDS[2])) { const b = this.bands[l.d < BANDS[0] ? 0 : l.d < BANDS[1] ? 1 : 2], cold = l.course === 3 ? smooth(-8, 14, w.temp) * 0.75 + 0.25 : 0.8 + 0.2 * smooth(-8, 10, w.temp); b.want += l.people * busy(l.course, hour) * w.share * (l.course === 3 ? 1 - 0.7 * w.wet : 1) * cold; b.lines.push(l); b.sums.push(b.want); }
+    for (const l of this.walks.near(x, z, BANDS[2])) { const b = this.bands[l.d < BANDS[0] ? 0 : l.d < BANDS[1] ? 1 : 2], cold = l.course === 3 ? smooth(-8, 14, w.temp) * 0.75 + 0.25 : 0.8 + 0.2 * smooth(-8, 10, w.temp); b.want += l.people * ways(l) * busy(l.course, hour) * w.share * (l.course === 3 ? 1 - 0.7 * w.wet : 1) * cold; b.lines.push(l); b.sums.push(b.want); }
     this.settle(x, z, w, all); const free = Math.max(0, most - this.staying); this.bands.forEach((b, i) => { b.want = Math.min(b.want, free * SHARES[i]); });
   }
 
@@ -108,7 +113,7 @@ export class Crowd {
   }
 
   // ---- walking
-  offset(u) { const { path } = u, open = path.kind === KIND.plaza && path.room > WIDE; if (open) return (Math.min(path.room, SQUARE) - 1) * u.spread; const room = Math.min(path.room, WIDE) - ARM - (u.mates.length && u.kind !== 'dog' ? 0.3 : 0); return room <= 0 ? 0 : clamp(room * u.side + u.shift, -room, room); }
+  offset(u) { const { path } = u; if (open(path.kind, path.room)) return (Math.min(path.room, SQUARE) - 1) * u.spread; const room = Math.min(path.room, WIDE) - ARM - (u.mates.length && u.kind !== 'dog' ? 0.3 : 0); return room <= 0 ? 0 : clamp(room * u.side + u.shift, -room, room); }
   walk(u, dt) {
     const { path } = u, a = u.lead, g = this.g;
     if (u.pause > 0) { u.pause -= dt; if (u.pause <= 0) u.busy = null; }
@@ -241,13 +246,17 @@ export class Crowd {
         for (let i = 0; i < n; i++) { const a = t.yaw + (i - (n - 1) / 2) * (n < 3 ? 1.5 : 1.35); add('lawn', t.x - Math.sin(a) * r, t.y, t.z + Math.cos(a) * r, n < 3 ? t.yaw + (i - 0.5) * 0.4 : a, 1, { first: i === 0 }); }
         continue;
       }
-      const l = line(t.x, t.z, 40), full = busy(l ? 2 : 0, hour) * w.share; add('wait', t.x, t.y, t.z, t.yaw, Math.min(0.9, full * t.weight * (0.35 + (l ? Math.min(1, l.people / l.length * 5) : 0)) * 2.2), { sky: l ? (l.region.wp[l.region.we[l.line * 6] * 5 + 3] >> 8) / 255 : 1 }); }
-    for (const l of skies) {                                       // small groups that talk, at the side of the way
-      if (l.room < 1.25 || l.over || l.kind === KIND.crossing || l.length < 3) continue; const q = hash(l.x, l.z, 5), full = l.people / l.length * busy(l.course, hour) * w.share; if (q > Math.min(0.55, full * l.length * 0.16)) continue;
-      const path = new Path(this.walks, l.region, l.line, 0, l.length * 0.5), side = (q * 1e4 % 1 < 0.5 ? -1 : 1) * Math.min(path.room - 0.95, 2.6), cx = path.x - path.dz * side, cz = path.z + path.dx * side, turn = q * 1e5 % 6.28, n = q * 1e3 % 1 < 0.72 ? 2 : 3, r = n === 2 ? 0.44 : 0.56;
-      for (let i = 0; i < n; i++) { const a = turn + i * 2 * Math.PI / n + 0.25 * i; add('talk', cx + Math.sin(a) * r, path.y, cz - Math.cos(a) * r, a + Math.PI, 1, { sky: path.sky, first: i === 0, group: `${cx.toFixed(1)},${cz.toFixed(1)}` }); }
+      const l = line(t.x, t.z, 40), full = busy(l ? 2 : 0, hour) * w.share; add('wait', t.x, t.y, t.z, t.yaw, Math.min(0.95, full * t.weight * (0.2 + (l ? Math.min(1, l.people / l.length * 5) : 0)) * 3.8), { sky: l ? (l.region.wp[l.region.we[l.line * 6] * 5 + 3] >> 8) / 255 : 1 }); }
+    for (const l of skies) {                                       // small groups that talk, at the side of the way; on open ground several of them, anywhere
+      if (l.room < 1.25 || l.over || l.kind === KIND.crossing || l.length < 3) continue; const wide = open(l.kind, l.room), many = wide ? Math.ceil(l.length * Math.min(l.room, SQUARE) / GROUND) : 1, full = l.people / l.length * busy(l.course, hour) * w.share;
+      for (let k = 0; k < many; k++) {
+        const q = hash(l.x, l.z, 5 + k); if (q > Math.min(0.55, full * ways(l) * l.length / many * 0.16)) continue;
+        const path = new Path(this.walks, l.region, l.line, 0, l.length * (k + 0.5) / many), room = Math.min(path.room, SQUARE) - 0.95; if (room <= 0) continue; const side = wide ? room * (2 * (q * 1e4 % 1) - 1) : (q * 1e4 % 1 < 0.5 ? -1 : 1) * Math.min(room, 2.6);
+        const cx = path.x - path.dz * side, cz = path.z + path.dx * side, turn = q * 1e5 % 6.28, n = q * 1e3 % 1 < 0.72 ? 2 : 3, r = n === 2 ? 0.44 : 0.56;
+        for (let i = 0; i < n; i++) { const a = turn + i * 2 * Math.PI / n + 0.25 * i; add('talk', cx + Math.sin(a) * r, path.y, cz - Math.cos(a) * r, a + Math.PI, 1, { sky: path.sky, first: i === 0, group: `${cx.toFixed(1)},${cz.toFixed(1)}` }); }
+      }
     }
-    found.sort((a, b) => a.d - b.d); found.length = Math.min(found.length, limit); const keep = new Set(found.map((f) => f.key)); for (const [k, s] of this.stays) if (!keep.has(k)) { if (s.lead.there > 0 && this.visible(s.x, s.y, s.z)) s.gone = true; else this.stays.delete(k); }
+    found.sort((a, b) => a.d - b.d); const groups = new Set(); for (let i = 0, n = found.length; i < n; i++) { const f = found.shift(); if (f.kind !== 'talk' || groups.has(f.group) || groups.size < limit * GROUPS && groups.add(f.group)) found.push(f); } found.length = Math.min(found.length, limit); const keep = new Set(found.map((f) => f.key)); for (const [k, s] of this.stays) if (!keep.has(k)) { if (s.lead.there > 0 && this.visible(s.x, s.y, s.z)) s.gone = true; else this.stays.delete(k); }
     for (const f of found) {
       if (this.stays.has(f.key)) { this.stays.get(f.key).gone = false; continue; }
       const r = rng(f.seed + 1), adult = f.kind === 'talk' || f.kind === 'lawn' || f.table, a = this.person(w, r, adult ? { child: 0 } : {}), child = a.who === 'child'; Object.assign(a, { x: f.x, y: f.y, z: f.z, yaw: f.yaw + (f.kind === 'wait' ? (r() - 0.5) * 1.6 : 0), sky: f.sky, there: all || f.d > 60 || !this.visible(f.x, f.y, f.z) ? 1 : 0, k: 0 }); const s = { ...f, lead: a, all: [a], mates: [], pause: 0, near: 99, curious: r(), n: Math.floor(r() * 4) };
