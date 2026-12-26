@@ -5,6 +5,9 @@ prop_kinds.py, models in props/attic.py.  Nobody has mapped these things: which 
 real surfaces of the roofs (BUILD/roofs.pkl).  All chance hangs on the id of the building, so two runs give the same.
 
     python pack_attic.py [k/n]          after pack_props.py's inputs: buildings.pkl, walls.pkl, roofs.pkl, terrain.npz, pack/sky
+
+Always run it together with pack_buildings.py: both take the height of a house from the terrain and from the foundations in web/data/landmarks/*.json, and when one of these has changed
+between the two runs, chimneys hang in the air.  tests/attic_test.py finds that.
 """
 import collections
 import math
