@@ -15,7 +15,7 @@ export function town(x, z, r, count, seed = 1) {
   const random = rng(seed), sim = new Sim(net, KINDS, random), blocks = [...net.near(x, z, r)].filter((b) => net.len[b] > 25), sum = blocks.map((b) => net.len[b] * (net.rank(b) + 0.4) ** 1.5); let all = sum.reduce((a, b) => a + b, 0);
   for (let k = 0; k < count * 12 && sim.cars.length < count; k++) {
     let q = random() * all, i = 0; while ((q -= sum[i]) > 0) i++; const b = blocks[i], d = net.lanes(b, 0) && (!net.lanes(b, 1) || random() < 0.5) ? 0 : 1, lane = net.lane(b, d, Math.floor(random() * net.lanes(b, d)));
-    sim.spawn(Math.floor(random() * 3), lane, random() * lane.len, 5);
+    if (!net.blind(b, d)) sim.spawn(Math.floor(random() * 3), lane, random() * lane.len, 5);
   }
   return sim;
 }

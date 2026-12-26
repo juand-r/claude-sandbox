@@ -73,10 +73,11 @@ export class Traffic {
 
   place() {                                                        // some place in some street -> [lane, s]
     const { list, sum, all } = this.street, r = this.random() * all; let a = 0, b = list.length - 1; while (a < b) { const m = a + b >> 1; if (sum[m] < r) a = m + 1; else b = m; }
-    const { net } = this, k = list[a], d = net.lanes(k, 0) && (!net.lanes(k, 1) || this.random() < 0.5) ? 0 : 1, lane = net.lane(k, d, Math.floor(this.random() * net.lanes(k, d))); return [lane, this.random() * lane.len];
+    const { net } = this, k = list[a], d = net.lanes(k, 0) && (!net.lanes(k, 1) || this.random() < 0.5) ? 0 : 1, lane = net.lane(k, d, Math.floor(this.random() * net.lanes(k, d))); return [net.blind(k, d) ? null : lane, this.random() * lane.len];
   }
   appear(lane, s) {
-    let r = this.random(), k = 0; while (k < this.share.length - 1 && (r -= this.share[k]) > 0) k++; if (lane.rank <= BIKE_RANK && this.random() < BIKES * (this.g.night > 0.5 ? 0.4 : 1)) k = this.share.length; const K = this.sim.kinds[k]; if (lane.len < 6) return null;
+    if (!lane || lane.len < 6) return null;
+    let r = this.random(), k = 0; while (k < this.share.length - 1 && (r -= this.share[k]) > 0) k++; if (lane.rank <= BIKE_RANK && this.random() < BIKES * (this.g.night > 0.5 ? 0.4 : 1)) k = this.share.length; const K = this.sim.kinds[k];
     return this.sim.spawn(k, lane, s, Math.min(lane.limit * 0.6, K.top ?? 99), { tint: K.name === 'car_taxi' ? TAXI : K.name === 'car_van' && this.random() < 0.6 ? paint(() => 0) : paint(this.random), free: this.random() < 0.6, now: null, was: null, flash: this.random() });
   }
   fillAtOnce(share) { if (!this.street.list.length) return; const n = this.wanted; for (let k = 0; k < n * 3 * share && this.cars.length < n; k++) this.appear(...this.place()); }
@@ -88,9 +89,9 @@ export class Traffic {
   }
   population(g, dt) {
     const p = g.cam.pos, { cars } = this, n = this.wanted; let spare = cars.length - n * 1.12;
-    for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i], d = Math.hypot(c.x - p[0], c.z - p[2]); if (d > GONE || c.lost || (spare > 0 || c.still > 80) && d > 60 && this.unseen(c.x, c.y, c.z)) { spare--; this.gone(c); } }
+    for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i], d = Math.hypot(c.x - p[0], c.z - p[2]); if (d > GONE || (c.lost || spare > 0 || c.still > 80) && d > 60 && this.unseen(c.x, c.y, c.z)) { spare--; this.gone(c); } }
     this.wait -= dt; if (this.wait > 0 || cars.length >= n || !this.street.list.length) return; this.wait = 0.06; const P = [0, 0, 0, 0];
-    for (let k = 0; k < 3; k++) { const [lane, s] = this.place(); this.net.at(lane, s, P); const d = Math.hypot(P[0] - p[0], P[2] - p[2]); if (d > REACH + 30 || !(d > REACH - 40 || d > 35 && this.unseen(P[0], P[1], P[2], 5))) continue; if (this.appear(lane, s)) break; }
+    for (let k = 0; k < 3; k++) { const [lane, s] = this.place(); if (!lane) continue; this.net.at(lane, s, P); const d = Math.hypot(P[0] - p[0], P[2] - p[2]); if (d > REACH + 30 || !(d > REACH - 40 || d > 35 && this.unseen(P[0], P[1], P[2], 5))) continue; if (this.appear(lane, s)) break; }
   }
   gone(c) { c.voice?.stop(); c.voice = null; this.unbox(c); this.sim.remove(c); }
 
@@ -135,6 +136,7 @@ export class Traffic {
     for (const c of this.cars) { const k = near.includes(c); if (k && !c.voice) c.voice = g.audio.source('car'); if (!k && c.voice) { c.voice.stop(); c.voice = null; } if (c.voice) { c.voice.setPosition(c.x, c.y + 0.6, c.z); c.voice.setSpeed(c.v); if (c.honk && 'horn' in c.voice.K.signals) c.voice.signal('horn'); } c.honk = false; }
   }
 
-  drawMoving(g, view) { if (view.kind === 'main') this.hidden = view.hidden; if (!this.sim) return; this.drawing.draw(view); if (view.kind === 'main') { this.far.draw(view, false); this.boats.draw(g, view); } }
+  drawMoving(g, view) { if (view.kind === 'main') this.hidden = view.hidden; if (!this.sim) return; this.drawing.draw(view); if (view.kind === 'main') this.far.draw(view, false); }
+  draw(g, view) { if (this.sim && view.kind === 'main') this.boats.draw(g, view); }
   drawAfter(g, view) { if (this.sim && g.night > 0.01) { this.drawing.drawLamps(g, view, this.cars); this.far.draw(view, true); } }
 }

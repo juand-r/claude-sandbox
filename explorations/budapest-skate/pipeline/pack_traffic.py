@@ -18,6 +18,7 @@ the lanes and the curves across the junctions from that.  Arrays, in the order o
 """
 import collections
 import json
+import zlib
 
 import numpy as np
 import shapely
@@ -149,6 +150,21 @@ def lanes(b, f, room):
             turns[1] = turns[1] if turns[1] and len(turns[1]) == len(back) else None
     step = [abs(x[1][0] - x[0][0]) for x in (fwd, back) if len(x) > 1]
     return (fwd[0][0] if fwd else 0.0), (back[0][0] if back else 0.0), float(np.mean(step)) if step else (fwd or back)[0][1], len(fwd), len(back), narrow, turns, hi - lo
+
+
+def one_direction(blocks):
+    """In two-way streets where the parked cars leave room for one car only, all cars of the game drive in the same direction: nobody has to give way, and nobody can be stuck.
+    The direction is the same along a street of one name and changes from street to street."""
+    streets = collections.defaultdict(list)
+    for b in blocks:
+        if b["narrow"] and b["nf"] and b["nb"]:
+            streets[b["tags"].get("name", b["id"])].append(b)
+    for name, own in streets.items():
+        d = np.array([b["mid"][-1] - b["mid"][0] for b in own])
+        axis = np.linalg.svd(d, full_matrices=False)[2][0]
+        axis = axis * (1 if axis[0] + 0.01 * axis[1] > 0 else -1) * (1 if zlib.crc32(name.encode()) & 1 else -1)
+        for b, v in zip(own, d):
+            b["nf"], b["nb"] = (b["nf"], 0) if v @ axis > 0 else (0, b["nb"])
 
 
 def oneway_back(t):
@@ -486,6 +502,7 @@ def main():
         reach = min(8.0, f.length / 2)
         ends = f.xy(np.array([0, reach, f.length - reach, f.length]), 0.0)
         b["d0"], b["d1"] = (v / max(np.hypot(*v), 1e-6) for v in (ends[1] - ends[0], ends[3] - ends[2]))
+    one_direction(blocks)
     print(f"{len(blocks)} blocks, {sum(b['length'] for b in blocks) / 1000:.0f} km, {sum(b['narrow'] for b in blocks)} too narrow for two cars; in {len(tight)} blocks parked cars left less than 2 m")
     # main streets first, then by place, so that neighbours are near each other in the file
     key = lambda b: (b["rank"] < MAIN, *(int(v // 512) for v in b["mid"][0][::-1]), b["tags"].get("name", ""), b["id"], b["s"][0])

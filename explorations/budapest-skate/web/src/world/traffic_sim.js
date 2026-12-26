@@ -18,11 +18,11 @@ const WAIT = 1.1;                                                  // metres kep
 let ids = 1;
 
 export class Sim {
-  constructor(net, kinds, random) { Object.assign(this, { net, kinds, random, cars: [], others: [], turn: 0, busy: new Map(), time: 0, thoughts: 0 }); this.F = Array.from({ length: PIECES }, () => [0, 0, 0, 0]); this.focus = null; }
+  constructor(net, kinds, random) { Object.assign(this, { net, kinds, random, cars: [], others: [], turn: 0, time: 0, thoughts: 0 }); this.F = Array.from({ length: PIECES }, () => [0, 0, 0, 0]); this.focus = null; }
 
   // ---- coming and going
   spawn(kind, lane, s, v, look = {}) {
-    const K = this.kinds[kind], P = [0, 0, 0, 0]; this.net.at(lane, s, P); if (s < 0 || s > lane.len || lane.narrow && this.taken(lane)) return null;
+    const K = this.kinds[kind], P = [0, 0, 0, 0]; this.net.at(lane, s, P); if (s < 0 || s > lane.len) return null;
     for (const c of this.cars) if ((c.x - P[0]) ** 2 + (c.z - P[2]) ** 2 < ((c.K.length + K.length) / 2 + 5) ** 2 && Math.abs(c.y - P[1]) < 4) return null;
     for (const o of this.others) if ((o.x - P[0]) ** 2 + (o.z - P[2]) ** 2 < (K.length + o.r + 3) ** 2) return null;
     const c = { id: ids++, kind, K, path: null, s, v, a: 0, want: 0, trail: [], next: null, hints: [{ i: 0 }, { i: 0 }], x: P[0], y: P[1], z: P[2], yaw: 0, pitch: 0, roll: 0, spin: 0, steer: 0, brake: false, blink: 0, wait: 0, still: 0, temper: 0.86 + 0.24 * this.random(), side: 0, crank: 0, blocker: 0, horn: 0, dive: 0, fresh: true, ...look };
@@ -32,13 +32,10 @@ export class Sim {
 
   enter(c, p) {
     c.path = p; p.cars++; if (p.turn) return;
-    if (p.narrow) this.count(p, 1);
     c.next = this.net.next(p, this.random); if (c.next) { c.next.cars++; c.next.to.cars++; }
   }
-  leave(p) { if (!p.turn && p.narrow) this.count(p, -1); p.cars--; }
+  leave(p) { p.cars--; }
   release(c) { c.next.cars--; c.next.to.cars--; }
-  count(p, n) { const b = this.busy.get(p.block) ?? [0, 0]; b[p.against] += n; this.busy.set(p.block, b); }
-  taken(p) { const b = this.busy.get(p.block); return !!b && b[p.against ^ 1] > 0; }                                 // somebody comes towards us in a street for one
 
   // ---- one frame
   step(dt, time) {
@@ -56,7 +53,7 @@ export class Sim {
     while (c.s > c.path.len) {
       const old = c.path; let to;
       if (old.turn) { to = old.to; old.to.cars--; } else { if (!c.next) { c.s = old.len; c.v = 0; c.lost = true; break; } to = c.next; }
-      c.s -= old.len; c.trail.unshift(old); if (!old.turn && old.narrow) this.count(old, -1);
+      c.s -= old.len; c.trail.unshift(old);
       if (to.turn) { c.path = to; c.next = null; } else { to.cars--; this.enter(c, to); to.cars++; }
       while (c.trail.length > 3) c.trail.pop().cars--;
     }
@@ -94,15 +91,15 @@ export class Sim {
     // the way ahead as points
     let n = 0; { let q = p, s = c.s, end = q.len; const h = {}; while (n < PIECES && (n + 0) * PIECE < look) { while (s > end) { const to = q.turn ? q.to : q === p ? c.next : null; if (!to) { s = -1; break; } s -= end; q = to; end = q.len; h.i = 0; } if (s < 0) break; net.at(q, s, F[n], h); n++; s += PIECE; } }
     if (!p.turn) {
-      const D = p.len - c.s, hold = this.lights(c, p, 0, keep, look); if (t) { if (D < look) { slow(D, t.limit * c.temper); this.lights(c, t.to, D + t.len, keep, look); } } else keep(D);
+      const D = p.len - c.s, hold = this.lights(c, p, 0, keep, look); if (t) { if (D < look) { slow(D, t.limit * c.temper); this.lights(c, t.to, D + t.len, keep, look); } } else { keep(D); if (D < 4 && v < 0.2) c.lost = true; }
       for (const z of p.zebras) { const d = z - c.s; if (d > 1 && d < look + 6 && this.walker(p, z)) keep(d - 3, 0, 0.8); }
-      if (t && D < Math.max(24, look) && !hold && this.mustWait(c, p, t, D)) { keep(Math.max(D - 0.3, 0.05), 0, 0.6); if (D < 8 && v < 0.5) c.wait += THINK; } else if (c.wait > 0 && D > 10) c.wait = 0;
+      if (t && D < Math.max(24, look) && !hold && this.mustWait(c, p, t, D)) { keep(Math.max(D - 0.3, 0.05), 0, 0.6); blocker = this.who; if (D < 8 && v < 0.5) c.wait += THINK; } else if (c.wait > 0 && D > 10) c.wait = 0;
     } else { c.wait = 0; if (p.to.stops.length) this.lights(c, p.to, p.len - c.s, keep, look); if (p.to.limit * c.temper < v) slow(p.len - c.s, p.to.limit * c.temper); }
     // cars before me
     const w1 = c.K.width / 2 + 0.12;
     for (const o of this.cars) {
       if (o === c) continue; const dx = o.x - c.x, dz = o.z - c.z, d2 = dx * dx + dz * dz; if (d2 > (look + 10) ** 2 || Math.abs(o.y - c.y) > 3.5 || dx * c.ux + dz * c.uz < -2) continue;
-      if (o.blocker === c.id && c.id < o.id && (p.turn || o.path.turn) && c.still > 1.5 || c.K.bike && !o.K.bike && o.v > 3) continue;                    // two wait for each other: the older one goes
+      if (c.push > this.time && o.v < 0.5 || o.blocker === c.id && c.id < o.id && (p.turn || o.path.turn) && c.still > 1.5 || c.K.bike && !o.K.bike && o.v > 3) continue;                    // two wait for each other: the older one goes
       const cos = c.ux * o.ux + c.uz * o.uz, r = w1 + o.K.width / 2 - 0.05; let hit = 1e9;
       for (let k = -1; k <= 1; k++) hit = Math.min(hit, this.meets(o.x + o.ux * o.K.length * 0.36 * k, o.z + o.uz * o.K.length * 0.36 * k, r, n));
       if (hit < 1e9 && keep(hit, Math.max(0, o.v * cos), cos > 0.5 ? GAP : 2.4)) blocker = o.id;
@@ -113,8 +110,12 @@ export class Sim {
       if (hit === 1e9) continue; blocker = -1; const w = Math.max(0, o.vx * c.ux + o.vz * c.uz); keep(hit, w, o.person ? 1.3 : 2);
       if (o.person) { if (v * v / (2 * Math.max(hit - 0.6, 0.15)) > CALM) a = Math.min(a, Math.max(-HARD, -v * v / (2 * Math.max(hit - 0.6, 0.15)))); if (c.horn <= 0 && (v > 4 && hit < v * 1.1 || c.still > 2.5 && hit < 7)) { c.horn = 3.5 + 5 * this.random(); c.honk = true; } }
     }
+    if (c.still > 6 && blocker > 0 && !(c.push > this.time) && this.circle(c)) c.push = this.time + 4;                          // everybody waits for the next one: one of them squeezes through
     c.blocker = blocker; c.want = clamp(a, -HARD, PULL);
   }
+
+  // Does the chain of those who wait for each other come back to me?  Only the one with the lowest number says yes.
+  circle(c) { let o = c; for (let k = 0; k < 14; k++) { const id = o.blocker; o = id > 0 ? this.cars.find((q) => q.id === id) : null; if (!o || o.id < c.id || o.still < 3) return false; if (o === c) return true; } return false; }
 
   // Metres from my front until my way meets a round thing.
   meets(x, z, r, n) {
@@ -139,11 +140,10 @@ export class Sim {
 
   // Does he have to wait at the end of his lane?
   mustWait(c, p, t, D) {
-    if (t.to.narrow && this.taken(t.to)) return true;
-    const mine = (D + t.len) / Math.max(c.v, 3.5) + 1.2, bold = c.wait > PATIENCE;
+    if (c.push > this.time) return false; const mine = (D + t.len) / Math.max(c.v, 3.5) + 1.2, bold = c.wait > PATIENCE;
     for (const o of this.cars) {
-      if (o === c) continue; const q = o.path;
-      if (q === t.to && o.s - o.K.length < 1.2 && o.v < 1.2 && D < 6) return true;                                              // no room behind the junction
+      if (o === c) continue; const q = o.path; this.who = o.id;
+      if (q === t.to && o.s - o.K.length < Math.min(c.K.length + 1.5, t.to.len - 0.5) && o.v < 2.5) return true;               // no room behind the junction
       const u = q.turn ? q : o.next; if (!u || u.node !== t.node || u.from === p) continue;
       const hit = this.net.conflict(t, u); if (!hit) continue;
       if (q.turn) { if (o.s - o.K.length > hit[1] + 0.8) continue; if (o.v < 0.3 && c.wait > PATIENCE * 2) continue; return true; }                     // he is in the junction already

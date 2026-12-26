@@ -99,7 +99,7 @@ export class Net {
     if (X.length < 2) throw new Error(`Lane of block ${b} has no length`);
     p.x = Float64Array.from(X); p.y = Float32Array.from(Y); p.z = Float64Array.from(Z); p.c = Float32Array.from(against ? C.map((v) => -v) : C);
     this.finish(p, B[o + 2] / 3.6);
-    p.narrow = !!(p.flags & FLAG.narrow) && this.lanes(b, 0) > 0 && this.lanes(b, 1) > 0; p.lit = !!(p.flags & (against ? FLAG.lightsStart : FLAG.lightsEnd)); p.yields = !!(p.flags & (against ? FLAG.yieldBack : FLAG.yieldForward));
+    p.lit = !!(p.flags & (against ? FLAG.lightsStart : FLAG.lightsEnd)); p.yields = !!(p.flags & (against ? FLAG.yieldBack : FLAG.yieldForward));
     p.stops = (this.stops.get(b * 2 + against) ?? []).map(([s, code]) => [Math.min((against ? L - s : s) - (against ? L - e : a), p.len), code]).filter(([s]) => s > -1);           // metres along the lane, code of the light
     p.zebras = (this.zebras.get(b) ?? []).map((s) => (against ? L - s : s) - (against ? L - e : a)).filter((s) => s > 3 && s < p.len + 8);
     const w = this.arrows.get(b * 2 + against); p.arrows = w === undefined ? 0 : w >> 3 * k & 7;
@@ -121,6 +121,9 @@ export class Net {
     return this.finish(t, Math.min(p.limit, q.limit, Math.max(2.2, Math.sqrt(CURVE / Math.max(bend, 1e-4)))));
   }
 
+  // Nothing goes on at the end of this direction: a dead end, where one can only turn round if at all.
+  blind(b, d) { const node = this.node(b, 1 - d), me = b * 2 + (1 - d); for (let i = this.leave0[node]; i < this.leave0[node + 1]; i++) if (this.leave[i] !== me) return false; return true; }
+
   // All ways on from the end of a lane, with a weight for how many drivers take it.
   ways(p) {
     if (p.turns) return p.turns;
@@ -132,7 +135,7 @@ export class Net {
       if (Math.abs(angle) > 2.6) continue;
       const fits = p.arrows ? !!(p.arrows & bit) : way === TURN.left ? last : way === TURN.right ? first : true;
       const lane = way === TURN.right ? 0 : way === TURN.left ? n - 1 : Math.min(p.k + Math.max(0, last && !first ? n - lanes : 0), n - 1), rank = this.rank(b);
-      out.push({ b, d, lane, fits, way, weight: (0.25 + (rank + 0.6) ** 2) * (way === TURN.straight ? 3.2 : 1) * (rank < p.rank - 2 ? 0.25 : 1) });
+      out.push({ b, d, lane, fits, way, weight: (0.25 + (rank + 0.6) ** 2) * (way === TURN.straight ? 3.2 : 1) * (rank < p.rank - 2 ? 0.25 : 1) * (this.blind(b, d) ? 0.002 : 1) });
     }
     const good = out.filter((w) => w.fits); let list = good.length ? good : out;
     if (!list.length) { const back = p.against ^ 1; if (this.lanes(p.block, back)) list = [{ b: p.block, d: back, lane: this.lanes(p.block, back) - 1, weight: 1 }]; }                         // the end of a street: he turns round
