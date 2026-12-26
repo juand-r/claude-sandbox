@@ -111,6 +111,7 @@ export class Brain {
   slippery(x, z) { let k = 0; for (const p of this.puddles) if (p.kind === 'flood') k = Math.max(k, 1 - smooth(p.r - 0.8, p.r, Math.hypot(x - p.x, z - p.z))); return k; }
 
   // ---- small helpers ----
+  get here() { return this.active && this.act.name !== 'wait'; }     // called and in the street; while the net of streets is still on its way he has no body yet
   get player() { return this.puppet ?? (this.g.mode === 'play' ? this.g.player : null); }       // puppet: a stand-in for demonstrations; posed: he stands as a model for pictures
   // Height of the street: the collision world where it is loaded (around the player), without cars and roofs; else the coarse terrain.
   height(x, z) {
@@ -132,7 +133,7 @@ export class Brain {
   update(dt) {
     if (!(dt > 0)) return;
     this.since += dt; if (this.debts.length) this.settle(dt);
-    if (!this.active) { this.consider(dt); return; }
+    if (!this.active) { this.consider(dt); if (!this.active) return; }       // whoever comes takes his first step at once: before it his body has no shape that one could draw
     if (!this.posed && !this.turned && (this.g.mode !== 'play' || this.own && this.g.missions?.active)) this.withdraw();
     if (this.act.name === 'wait') { if (this.streets) this.begin(); else return; }
     dt = Math.min(dt, MOST); const n = Math.max(1, Math.round(dt / STEP));

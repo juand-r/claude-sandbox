@@ -68,9 +68,9 @@ export class Enemy {
 
   advance(dt) {
     const { brain, lime, skin } = this; brain.update(dt);
-    if (!brain.active && !lime.drops.length) { if (this.visible) { skin.clear(); lime.clear(); this.voice?.stop(); this.voice = null; } this.visible = false; this.fresh = true; return; }
+    if (!brain.here && !lime.drops.length) { if (this.visible) { skin.clear(); lime.clear(); this.voice?.stop(); this.voice = null; } this.visible = false; this.fresh = true; return; }
     this.visible = true; lime.update(dt, brain, skin, (x, z) => brain.height(x, z)); skin.update(dt);
-    if (!brain.active) return;
+    if (!brain.here) return;
     this.sound(); this.upload();
   }
 
@@ -108,7 +108,7 @@ export class Enemy {
       if (main) { gl.uniform2f(u.uLine, ...line); gl.uniform4f(u.uKey, ...this.key); gl.uniform3f(u.uStreet, ...(street || [0, 0, 0])); if (u.uFill) gl.uniform1f(u.uFill, brain.shown); }
       return u;
     };
-    if (brain.active && boxVisible(view.planes, at[0] - REACH.side, at[1] - REACH.down, at[2] - REACH.side, at[0] + REACH.side, at[1] + REACH.up, at[2] + REACH.side)) {
+    if (brain.here && boxVisible(view.planes, at[0] - REACH.side, at[1] - REACH.down, at[2] - REACH.side, at[0] + REACH.side, at[1] + REACH.up, at[2] + REACH.side)) {
       const n = main ? Math.round(clamp(STRANDS * FULL / Math.max(1, far), LEAST, STRANDS)) : SHADOW_STRANDS, wide = STRANDS / n, k = main ? 'full' : 'depth';
       const s = set(this.prog.strands[k]); gl.uniform2f(s.uCoarse, wide, 0.05 + 0.06 * wide); if (main) gl.uniform1f(s.uVeil, this.touch.veil); gl.bindVertexArray(this.strandVao); gl.disable(gl.CULL_FACE); gpu.arrays(gl.TRIANGLE_STRIP, 0, main ? S.STRAND_CORNERS : S.STRAND_SHADOW_CORNERS, TAILS + n); gl.enable(gl.CULL_FACE);
       const u = set(this.prog.body[k]); gl.bindVertexArray(this.bodyVao); gl.uniform1f(u.uHull, 0); if (main) gl.uniform1f(u.uVeil, this.touch.veil); gpu.elements(this.corners, gl.UNSIGNED_SHORT);
