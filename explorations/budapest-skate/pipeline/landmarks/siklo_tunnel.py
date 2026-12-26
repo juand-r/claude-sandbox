@@ -21,6 +21,7 @@ from shapely.geometry import Polygon
 from kit import arched, rect
 from kit.kit import polygon, preview
 from kit.site import Site
+from shared_sandor_square import STATION, STATION_ALT, STATION_REACH, outline  # noqa: E402
 from shared_palace import common_materials, frame, graded, publish, quad, ribbon, slab, spot, stone_wall, wall
 
 E, N, FRONT = -78.45, -14.06, 74.0
@@ -757,10 +758,11 @@ def beside_track(x, y):
 
 
 TRACK = [(left_wall(-46) - 0.7, -46.0), (right_wall(-46) + 0.7, -46.0), (right_wall(39) + 0.7, 39.0), (left_wall(39) - 0.7, 39.0)]
-STATION = [(-25.5, 40.8), (17.5, 40.8), (17.5, 44.3), (7.0, 44.3), (7.0, 54.5), (-10.0, 54.5), (-10.0, 44.3), (-25.5, 44.3)]
+if abs(UPPER + GROUND - STATION_ALT) > 0.01:
+    raise ValueError(f"the upper station stands at {UPPER + GROUND} m, but shared_sandor_square.py leads the ground to {STATION_ALT} m")
 PADS = [*graded(site, GROUND, [(left_wall(-34) - 3.0, -34.0), (left_wall(-34), -34.0), (left_wall(34), 34.0), (left_wall(34) - 3.0, 34.0)], beside_track, 7.0, keep=[TRACK, [(-60, 33), (60, 33), (60, 60), (-60, 60)]], least=0.2),
         *graded(site, GROUND, [(right_wall(-36), -36.0), (right_wall(-36) + 3.0, -36.0), (right_wall(34) + 3.0, 34.0), (right_wall(34), 34.0)], beside_track, 7.0, keep=[TRACK, [(-60, 33), (60, 33), (60, 60), (-60, 60)]], least=0.2),
-        *graded(site, GROUND, STATION, lambda x, y: UPPER, 9.0, keep=[TRACK, [(-60, 30), (60, 30), (60, 38), (-60, 38)], [(-60, 30), (-27, 30), (-27, 60), (-60, 60)], [(18, 30), (60, 30), (60, 60), (18, 60)]]),
+        *graded(site, GROUND, STATION, lambda x, y: UPPER, STATION_REACH, keep=[TRACK, outline(site), [(-60, 30), (60, 30), (60, 38), (-60, 38)], [(-60, 30), (-27, 30), (-27, 60), (-60, 60)], [(18, 30), (60, 30), (60, 60), (18, 60)]]),
         ([(-28.0, -38.0), (-6.0, -38.0), (-6.0, -31.5), (-28.0, -31.5)], SQUARE + 9.2), ([(3.2, -43.0), (18.4, -40.5), (18.4, -36.5), (3.2, -36.5)], SQUARE + 8.4),
         ([(19.6, -31.2), (51.6, -31.0), (51.6, -27.5), (19.6, -27.5)], ROAD + 17.7),
         ([(-28.0, -48.0), (15.0, -48.0), (15.0, -43.4), (11.5, -44.8), (2.4, -44.8), (2.4, -45.6), (-5.0, -45.6), (-5.0, -39.8), (-28.0, -39.8)], SQUARE),

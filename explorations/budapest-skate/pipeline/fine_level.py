@@ -1,4 +1,5 @@
-"""Makes only the fine level (0) of a finished landmark again, or the levels that are named: the other levels, the collision mesh and the place stay as they are in the file.
+"""Makes only the fine level (0) of a finished landmark again, or the levels that are named: the other levels, the collision mesh and the place stay as they are in the file. The pads (heights of the
+ground round it) are those of the script.
 
     python fine_level.py <folder> name [levels]        reads web/data/landmarks/<name>.bin, writes <folder>/<name>.bin and .json;   levels: 0 (default) or e.g. 012
 
@@ -16,11 +17,12 @@ import common  # noqa: E402
 import container  # noqa: E402
 import kit  # noqa: E402
 import kit.kit as K  # noqa: E402
+from kit.site import Site  # noqa: E402
 
 FROM = common.DATA / "landmarks"
 
 
-def _export(name, build, *_, rays=(96, 48, 32), threads=2, **__):
+def _export(name, build, e=None, n=None, front=180, ground=None, rays=(96, 48, 32), threads=2, pads=(), **_):
     out = Path(sys.argv[1])
     meta, a = container.read(FROM / f"{name}.bin")
     told = []
@@ -36,6 +38,13 @@ def _export(name, build, *_, rays=(96, 48, 32), threads=2, **__):
         a[f"v{q}"], a[f"i{q}"] = v, K.index_array(f, len(v))
         meta["lods"][q] = {"vertices": len(v), "triangles": len(f)}
     meta["palette"] = k.palette
+    if pads:                                                        # the ground beside a model may be led in another way; the ground step has to run after it
+        if ground is None or abs(ground - meta["place"]["y"]) > 0.002:
+            raise ValueError(f"{name}: the pads hang on the height of the model, which is {ground} in the script and {meta['place']['y']} in the file")
+        s = Site(e, n, front)
+        new = [[[[round(float(q), 3) for q in s.to_world(x, y)] for x, y in p], round(ground + z, 3)] for p, z in pads]
+        told += [f"{len(meta['pads'])} -> {len(new)} pads"] if new != meta["pads"] else []
+        meta["pads"] = new
     container.write(out / f"{name}.bin", meta, {q: x if isinstance(x, tuple) else (x, "delta") if x.ndim == 2 else x for q, x in a.items()})       # a tuple brings its filter; what came back in rows was stored as differences
     (out / f"{name}.json").write_text(json.dumps(meta, separators=(",", ":")))
     print(f"{name}: {', '.join(told)}; {(FROM / f'{name}.bin').stat().st_size / 1024:.0f} -> {(out / f'{name}.bin').stat().st_size / 1024:.0f} KB")

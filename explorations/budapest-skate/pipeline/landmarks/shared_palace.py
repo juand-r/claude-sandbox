@@ -416,6 +416,12 @@ def publish(name, build, e, n, front, refine=(3.5, 24.0, 0.3, 1), rays=(64, 40, 
     return K.export(name, build, e, n, front, rays=rays, **kw)
 
 
+def eased(place, reach, level, bare, x, y):
+    """Height at (x, y) of a ground that has the height `level` inside the polygon `place` and returns to `bare` over `reach` metres."""
+    t = min(place.distance(shapely.Point(x, y)) / reach, 1.0)
+    return bare + (level - bare) * (1 - t * t * (3 - 2 * t))
+
+
 def graded(site, zero, inside, level, reach=9.0, tile=3.0, keep=(), least=0.05):
     """Pads for export that lead the ground gently from a place of the model to the bare terrain round it, instead of the bank of 3 m that one pad has.
 
@@ -433,8 +439,7 @@ def graded(site, zero, inside, level, reach=9.0, tile=3.0, keep=(), least=0.05):
             if not near.contains(c) or keep.contains(c):
                 continue
             bare = float(site.ground(c.x, c.y)) + site.altitude() - zero
-            t = min(P.distance(c) / reach, 1.0)
-            z = bare + (level(c.x, c.y) - bare) * (1 - t * t * (3 - 2 * t))
+            z = eased(P, reach, level(c.x, c.y), bare, c.x, c.y)
             if P.contains(c) or abs(z - bare) > least:
                 out.append(([(x, y), (x + tile, y), (x + tile, y + tile), (x, y + tile)], round(z, 3)))
     return out
