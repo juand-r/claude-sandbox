@@ -27,6 +27,8 @@ each on a branch `round1-<area>`; the lead merges them. Merged: houses, light, p
 26 December: land, speed, and `round1-solids` (holes in the collision meshes of landmarks). `pipeline/pack_all.sh` packs everything in the right order.
 
 Version 2 (26 December, 10:55 UTC) is made from commit "Limit for the rival of the cogwheel race"; the houses and streets of the review come with version 3.
+Version 3 (26 December, 14:09 UTC, artifact version 1798294134-3a9b, 446 files, 221.8 MB) is made from commit 1dfca518: houses, streets, ground, trees and speed of the first round, white paper, shorter way back.
+Not in it: solid railings (round1-solids) and the second round (round2-night, round2-shops, round2-start; brief in docs/handover/round2.js).
 
 ## Not known
 
