@@ -10,6 +10,7 @@ import { DATA } from './city.js';
 const REGION = 1024, MAP = 512, RECORD = 12;                       // metres of a region; its cells in the fine map; bytes of a lamp
 const UNIT_NEAR = 10, UNIT_FAR = 11;                               // flat pictures beside the arrays that other programs keep there
 const NEIGHBOURS = 34;                                             // lamps this near to a region light it too
+const SPAN = 24;                                                   // metres round a lamp on a bridge that count as roadway
 const LUX = 4 / 133000 / Math.PI;                                  // light of 1 lux as radiance of a white surface, in the units of the sky; four times too bright on purpose:
                                                                    // the eye sees lit streets and lit windows at once, one exposure would lose one of them
 
@@ -107,6 +108,13 @@ export class Lamps {
     if (!this.ground && g.far.heights) {                           // the coarse map needs the altitude of the streets to know how high above them a wall is
       const [nx, ny] = this.size, rg = new Uint8Array(nx * ny * 2); if (nx !== g.far.nx || ny !== g.far.ny) throw new Error('lamps.bin and far.bin have different grids'); this.check();
       for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const o = (ny - 1 - j) * nx + i, a = j * nx + i; rg[o * 2] = this.night[a]; rg[o * 2 + 1] = Math.max(0, Math.min(255, (g.far.heights[a] * 0.1 - 95) / 1.4)); }
+      const R = this.records, m = g.far.meta, [x0, z0] = this.origin, near = Math.ceil(SPAN / m.step);                                       // on bridges the altitude of the roadway counts, not that of the river
+      for (let k = 0; k < R.length; k += 6) {
+        const base = R[k + 3] * 0.1 - (R[k + 4] & 255) * 0.1, u = Math.round((R[k] * 0.5 + x0 - m.origin[0]) / m.step), v = Math.round((-R[k + 1] * 0.5 - z0 - m.origin[1]) / m.step);
+        if (!(base > g.far.heights[v * nx + u] * 0.1 + 3)) continue;
+        const c = Math.min(255, (base - 95) / 1.4);
+        for (let j = Math.max(0, v - near); j <= Math.min(ny - 1, v + near); j++) for (let i = Math.max(0, u - near); i <= Math.min(nx - 1, u + near); i++) { const o = ((ny - 1 - j) * nx + i) * 2 + 1; if (rg[o] < c) rg[o] = c; }
+      }
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.far.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RG, gl.UNSIGNED_BYTE, rg);
       this.ground = true;
     }

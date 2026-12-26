@@ -13,9 +13,11 @@ import numpy as np
 import shapely
 from scipy.spatial import cKDTree
 
+import bridge_lamps
 import common
 import packlib as P
 import prop_kinds as K
+import transit_room
 from pack_wires import masts_in_use
 from surface import Surface
 
@@ -198,7 +200,7 @@ def main():
     if len(sys.argv) > 1:
         k, n = map(int, sys.argv[1].split("/"))
         todo = todo[k::n]
-    c = collect(P.load("objects.pkl"))
+    c = transit_room.clear(collect(P.load("objects.pkl")))         # nothing stands where a tram or a bus drives
     cut, box = taken()
     pts = shapely.points(c[:, 0], c[:, 1])
     drop = np.zeros(len(c), bool)
@@ -211,6 +213,11 @@ def main():
         drop |= figures & inside
     print(f"{len(c)} copies, {drop.sum()} of them left to the models of the landmarks")
     c = c[~drop]
+    lamp = np.isin(c[:, 3], [K.NUMBER[k] for (array, _), kinds in K.FROM.items() if array == "lamp" for k in kinds]) & (c[:, 6] > 0)
+    double = np.zeros(len(c), bool)
+    double[shapely.STRtree(bridge_lamps.lamps()[1]).query(shapely.points(c[:, 0], c[:, 1]), predicate="dwithin", distance=2.0)[0]] = True
+    print(f"{(double & lamp).sum()} lamps left out on bridges whose models have their own")
+    c = c[~(double & lamp)]
     crowded = under_masts(c)
     print(f"{crowded.sum()} parked cars left out because a mast stands there")
     c = c[~crowded]

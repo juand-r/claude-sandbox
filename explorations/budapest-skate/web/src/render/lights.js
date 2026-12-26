@@ -1,6 +1,7 @@
 // Lights that move or that are few: headlights, trams, lamps of special places.  Each is drawn as a box over the lit picture and adds its light to the surfaces inside.
 //   const l = g.lights.add({pos: [x, y, z], color: [r, g, b], lumen: 1500, reach: 25});            a lamp that shines to all sides
 //   const l = g.lights.add({pos, dir: [x, y, z], cone: 20, color, lumen: 1200, reach: 40});        a beam; cone = half angle in degrees
+//   even: 12     metres in which a beam hardly gets weaker, with a soft edge: a headlight is made to light the road evenly and not as one bright spot in front of the wheels
 //   l.pos = ...; l.on = true / false;    g.lights.remove(l);
 // Only the nearest MAX are drawn, and only when it is dark enough for them to be seen.
 import { COMMON, GBUFFER_IN } from '../core/glsl.js';
@@ -9,19 +10,19 @@ import { boxVisible } from '../core/math.js';
 const MAX = 48, FLOATS = 12, FAR = 220;
 
 const VS = `${COMMON}
-in vec3 aCorner; in vec4 aPos; in vec4 aDir; in vec4 aColor;       // centre and reach; direction and cosine of the cone (-1: all sides); light
-flat out vec4 vPos, vDir; flat out vec3 vColor;
-void main() { gl_Position = uVP * vec4(aPos.xyz + aCorner * aPos.w, 1.0); vPos = aPos; vDir = aDir; vColor = aColor.rgb; }`;
+in vec3 aCorner; in vec4 aPos; in vec4 aDir; in vec4 aColor;       // centre and reach; direction and cosine of the cone (-1: all sides); light, square of even
+flat out vec4 vPos, vDir; flat out vec4 vColor;
+void main() { gl_Position = uVP * vec4(aPos.xyz + aCorner * aPos.w, 1.0); vPos = aPos; vDir = aDir; vColor = aColor; }`;
 const FS = `${COMMON}${GBUFFER_IN}
-flat in vec4 vPos, vDir; flat in vec3 vColor; layout(location = 0) out vec4 o;
+flat in vec4 vPos, vDir; flat in vec4 vColor; layout(location = 0) out vec4 o;
 void main() {
   ivec2 px = ivec2(gl_FragCoord.xy); float d = texelFetch(tDepth, px, 0).r; if (d == SKY_DEPTH) discard;
   vec3 p = relPos(gl_FragCoord.xy * uRes.zw, d), l = vPos.xyz - p; float r2 = dot(l, l), k = 1.0 - r2 / sq(vPos.w); if (k <= 0.0) discard;
-  float r = sqrt(r2); l /= max(r, 1e-3); float beam = 1.0; if (vDir.w > -0.5) { float c = dot(-l, vDir.xyz); beam = smoothstep(vDir.w, mix(vDir.w, 1.0, 0.55), c); } if (beam <= 0.0) discard;
+  float r = sqrt(r2); l /= max(r, 1e-3); float beam = 1.0; if (vDir.w > -0.5) { float c = dot(-l, vDir.xyz); beam = smoothstep(vDir.w, mix(vDir.w, 1.0, vColor.a > 0.0 ? 1.0 : 0.55), c); } if (beam <= 0.0) discard;
   Surface s = readSurface(px); if (s.model == MODEL_UNLIT) discard;
   vec3 v = normalize(-p), h = normalize(l + v); float nl = s.model == MODEL_FOLIAGE ? 0.6 : saturate(dot(s.normal, l)), a = max(s.rough * s.rough, 0.01), nh = saturate(dot(s.normal, h)), a2 = a * a, q = (nh * a2 - nh) * nh + 1.0;
   float spec = min(a2 / (q * q) * 0.25 / max(sq(dot(l, h)) * (s.rough + 0.5), 0.05), 40.0);
-  o = vec4(vColor * beam * k * k / (r2 + 0.05) * nl * (s.albedo * (1.0 - s.metal) + spec * mix(vec3(0.04), s.albedo, s.metal)), 0.0);
+  o = vec4(vColor.rgb * beam * k * k / (r2 + 0.05 + vColor.a) * nl * (s.albedo * (1.0 - s.metal) + spec * mix(vec3(0.04), s.albedo, s.metal)), 0.0);
 }`;
 
 export class Lights {
@@ -38,7 +39,7 @@ export class Lights {
     this.prog = gpu.program('lights', VS, FS, { attribs: { aCorner: 0, aPos: 1, aDir: 2, aColor: 3 } });
   }
 
-  add(l) { const x = { pos: [0, 0, 0], dir: null, cone: 180, color: [1, 0.85, 0.65], lumen: 1000, reach: 20, on: true, ...l }; this.list.add(x); return x; }
+  add(l) { const x = { pos: [0, 0, 0], dir: null, cone: 180, even: 0, color: [1, 0.85, 0.65], lumen: 1000, reach: 20, on: true, ...l }; this.list.add(x); return x; }
   remove(l) { this.list.delete(l); }
 
   // Called by the renderer after the light pass, blending is additive.
@@ -53,7 +54,7 @@ export class Lights {
     near.sort((a, b) => a.d - b.d); const n = Math.min(MAX, near.length), D = this.data;
     for (let i = 0; i < n; i++) {
       const l = near[i], beam = l.dir ? Math.cos(l.cone * Math.PI / 180) : -1, cd = l.lumen / (2 * Math.PI * (1 - beam)) * (1 - l.d / (FAR + l.reach)), k = cd / 133000 / Math.PI * g.sky.exposure * 2.5;
-      const m = l.dir ? Math.hypot(...l.dir) || 1 : 1; D.set([l.pos[0] - o[0], l.pos[1] - o[1], l.pos[2] - o[2], l.reach, ...(l.dir ? l.dir.map((c) => c / m) : [0, 0, 0]), l.dir ? beam : -1, l.color[0] * k, l.color[1] * k, l.color[2] * k, 0], i * FLOATS);
+      const m = l.dir ? Math.hypot(...l.dir) || 1 : 1; D.set([l.pos[0] - o[0], l.pos[1] - o[1], l.pos[2] - o[2], l.reach, ...(l.dir ? l.dir.map((c) => c / m) : [0, 0, 0]), l.dir ? beam : -1, l.color[0] * k, l.color[1] * k, l.color[2] * k, l.even ** 2], i * FLOATS);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.inst.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, n * FLOATS);
     const u = gpu.use(this.prog); r.surfaces(u); gl.bindVertexArray(this.vao);

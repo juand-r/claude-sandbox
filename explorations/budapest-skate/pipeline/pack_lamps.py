@@ -12,14 +12,20 @@ Header: cells [rx, rn, first, count]
 """
 import numpy as np
 
+import shapely
+
+import bridge_lamps
 import common
 import container
 import packlib as P
+import transit_room
 from pack_far import CORNER
+from surface import deck_height
 
 # lumens of one light, by kind: from usual lamps of that kind (sodium 70-150 W, LED 30-90 W), not measured
 LUMEN = {0: 7000, 1: 9000, 2: 3800, 3: 2600, 4: 2200, 5: 6500, 6: 2800, 7: 4200, 8: 4500, 9: 24000, 10: 500}
 SQRT80 = np.sqrt(80.0)
+BRIDGE = (0, 7000, 1)           # kind, lumen and tint of the lamps that the models of the bridges bring
 
 
 def lights(o):
@@ -36,13 +42,23 @@ def lights(o):
 
 
 def main():
-    o = P.load("objects.pkl")["lamp"]
+    o = transit_room.lamps(P.load("objects.pkl"))                  # the same places as the posts of pack_props.py
     t = P.Terrain()
     a = lights(o)
+    more, area, _ = bridge_lamps.lamps()
+    on = np.flatnonzero(a[:, 6] > 0)
+    gone = np.zeros(len(a), bool)
+    gone[on[np.unique(shapely.STRtree(area).query(shapely.points(a[on, 0], a[on, 1]), predicate="dwithin", distance=2.0)[0])]] = True
+    own = np.column_stack([more[:, :2], more[:, 3], np.tile(BRIDGE, (len(more), 1)), more[:, 2]])       # the last column: altitude of the roadway, NaN on the ground
+    a[:, 6] = np.nan
+    on = on[~gone[on]]
+    a[on, 6] = deck_height(a[on, 0], a[on, 1])
+    a = np.concatenate([a[~gone], own])
+    print(f"{gone.sum()} lamps of the city on bridges replaced by {len(own)} of the models, {len(on)} others stand on bridges")
     rx, rn = np.floor(a[:, 0] / P.REGION).astype(int), np.floor(a[:, 1] / P.REGION).astype(int)
     order = np.lexsort((rx, rn))
     a, rx, rn = a[order], rx[order], rn[order]
-    ground = t.height(a[:, 0], a[:, 1])
+    ground = np.where(np.isfinite(a[:, 6]), a[:, 6], t.height(a[:, 0], a[:, 1]))
     x, z = a[:, 0] - CORNER[0], CORNER[1] - a[:, 1]
     if x.min() < 0 or z.min() < 0 or max(x.max(), z.max()) >= 32767:
         raise ValueError("A lamp lies outside the box grid")

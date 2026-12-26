@@ -4,6 +4,9 @@
 //   down(x, z, y, out)            highest surface below y (+ a small step)          -> true and out.y, out.n, out.surf
 //   ray(o, d, far, out)           first hit along a ray (d has length 1)            -> true and out.t, out.n, out.surf, out.p, out.back (hit from behind)
 //   sphere(p, r, cb)              cb(nx, ny, nz, depth, surf, qx, qy, qz) for every triangle closer than r
+// The moving boxes of `movers` (movers.js) are found by all three as well, with out.mover, or as the last argument of cb.
+
+import * as Moving from './movers.js';
 
 const CELL = 4;
 
@@ -50,7 +53,7 @@ function beside(ax, az, bx, bz, cx, cz, mx, mz) {                  // is the cel
 }
 
 export class CollisionWorld {
-  constructor() { this.chunks = new Map(); this.mark = 0; this.seen = new Uint32Array(1 << 16); this.list = []; }
+  constructor() { this.chunks = new Map(); this.mark = 0; this.seen = new Uint32Array(1 << 16); this.list = []; this.movers = []; }
 
   add(key, chunk) { this.chunks.set(key, chunk); this.list = [...this.chunks.values()]; if (chunk.n > this.seen.length) this.seen = new Uint32Array(chunk.n * 2); }
   remove(key) { this.chunks.delete(key); this.list = [...this.chunks.values()]; }
@@ -73,8 +76,8 @@ export class CollisionWorld {
         normalOf(T, o, out); if (out.n[1] < 0) { out.n[0] *= -1; out.n[1] *= -1; out.n[2] *= -1; }
       }
     }
-    out.y = best;
-    return best > -1e8;
+    out.y = best; out.mover = null;
+    return Moving.down(this.movers, x, z, y, out, best) || best > -1e8;
   }
 
   ray(o, d, far, out) {
@@ -109,6 +112,7 @@ export class CollisionWorld {
         if (ti < tj) { i += si; ti += di; if (i < 0 || i >= c.nx) break; } else { j += sj; tj += dj; if (j < 0 || j >= c.nz) break; }
       }
     }
+    out.mover = null; if (Moving.ray(this.movers, o, d, best, out)) return true;
     if (!hit) return false;
     out.t = best; out.surf = hit.surf[tri]; normalOf(hit.tri, tri * 9, out);
     out.back = out.n[0] * d[0] + out.n[1] * d[1] + out.n[2] * d[2] > 0; if (out.back) { out.n[0] *= -1; out.n[1] *= -1; out.n[2] *= -1; }
@@ -117,6 +121,7 @@ export class CollisionWorld {
   }
 
   sphere(p, r, cb) {
+    Moving.sphere(this.movers, p, r, cb);
     for (let l = 0; l < this.list.length; l++) {
       const c = this.list[l];
       if (p[0] + r < c.x0 || p[0] - r > c.x1 || p[2] + r < c.z0 || p[2] - r > c.z1 || p[1] + r < c.y0 || p[1] - r > c.y1) continue;

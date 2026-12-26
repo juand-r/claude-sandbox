@@ -38,7 +38,7 @@ SQUARE, ROAD, WEST = (round(ground(x, y), 1) for x, y in ((0.0, -62.0), (35.5, -
 UPPER = SQUARE + 50.2
 Y0, YM, Y1 = -45.3, 37.4, 44.0                                       # lower end of the track, mouths in the upper wall, upper end
 SLOPE = (UPPER - 4.56 - (SQUARE - 2.0)) / (YM - Y0)
-CARS = True                                                          # False if the moving cars of the transit step take their place
+CARS = False                                                       # the moving cars of web/src/world/transit.js take their place; True: two cars that stand still
 DECK = 4.75                                                          # footbridges above the track
 
 

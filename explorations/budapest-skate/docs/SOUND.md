@@ -16,7 +16,7 @@ node tests/audio.page.mjs           # the running game: start, refusal, menu, vo
 | Call | What it does |
 |---|---|
 | `g.audio.source(kind)` | a moving sound: `setPosition(x, y, z)` every frame, `setSpeed(v)` in m/s (else it follows from the positions), `signal(name)`, `stop()`. Works before the sound has started. Only the six loudest at the ear are played |
-| kinds and signals | `tram` (doors, gong, brake), `car` (horn), `bus` and `trolley` (doors, brake), `moto`, `boat` (horn), `brush` (step, creak: the enemy); also `truck train hev funicular taxi van ship ferry motorbike` |
+| kinds and signals | `tram` (doors, gong, brake), `car` (horn), `bus` and `trolley` (doors, brake, horn), `moto`, `boat` (horn), `brush` (step, creak: the enemy); also `truck train hev funicular taxi van ship ferry motorbike` |
 | `g.audio.setVolume(name, v)`, `.volume` | `master effects city music`, 0..1; kept with `g.save` |
 | `g.audio.setMute(on)`, `.setMusic(on)` | keys B and N |
 | `g.audio.state` | `asleep` (waits for a click or a key), `on`, `hidden` (another tab is in front), `refused` (the browser says no; `.why`) |

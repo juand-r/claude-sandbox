@@ -84,6 +84,85 @@ From `pipeline/`, with the Python of the project; each script writes its models 
 
 `rail_common.py`, `road_parts.py`, `road_shell.py`, `road_noses.py` and `boat_kit.py` are shared: after a change there all their models have to be made again.
 
+## Moving
+
+This section describes how the public transport moves, and the list of solid moving things that all parts of the game share.
+
+### The public transport
+
+All trams, trolleybuses, buses, suburban trains, the cogwheel railway, the funicular and the Children's Railway of one weekday run on their real lines at their real minutes. At noon about 580 vehicles are out in the whole city; at Oktogon about 80 vehicles with 140 bodies lie within 1.5 km.
+
+| File | What it does |
+|---|---|
+| `pipeline/pack_transit.py times` | makes `web/data/transit.bin`: the timetable of `docs/sources/transit.md` byte for byte, and altitudes every 8 m along all paths |
+| `pipeline/pack_transit.py library` | makes `web/data/vehicles/library.bin`: levels 1 and 2 of all bodies in one mesh, with their palettes, doors, displays and wheels |
+| `world/transit_decoder.js` | the decoder of `docs/sources/transit.md`, unchanged; a test compares the two texts |
+| `world/transit_worker.js` | loads and searches the timetable; answers once in a second who is within reach (1.5 km at tiers high and ultra, 1.2 km at medium, 0.8 km at low, and 100 m more), and sends the legs that the game does not have yet, and their paths |
+| `world/transit_run.js` | one vehicle: its clock, its doors, and the places of its bodies on the path |
+| `world/transit_draw.js` | draws all bodies |
+| `world/transit_signs.js` | line number and destination on the displays |
+| `world/transit_road.js` | finds the stop lines with a light along the way of a vehicle |
+| `world/transit.js` | puts these together: the clock, what stands in the way, sounds, headlights, `g.movers` |
+| `pipeline/transit_room.py` | keeps parked cars, loose things and posts out of the way of trams and buses: cars and loose things are left out, posts go to the edge of the free space (at most 1.7 m). `pack_props.py` and `pack_lamps.py` call it, so that light and post stay together. Run alone it only counts |
+
+**Clock.** The vehicles run in seconds of real time, starting at the hour of the game. The hour of the game normally stands still, and the vehicles go on. When somebody turns the hour by more than 90 seconds at once, all vehicles are put to their places at the new hour as soon as it has come to rest. When the hour of the game runs fast (`g.clock.speed`), the same happens whenever the two clocks are 45 minutes apart.
+
+**Being late.** Each vehicle has its own clock, which normally shows the time of the timetable. If something stands in its way this clock runs slower or stops, so the vehicle brakes on its path. Afterwards the clock runs 12 percent too fast, and stops are shorter, until the vehicle is on time again. A vehicle is therefore always on its path and always stops where a stop is.
+
+**What stands in the way.** The skater or the walker, up to 60 m ahead: the vehicle brakes with 1.3 m/s2, or with up to 3 (rails) or 5 m/s2 (tyres) when he comes late, and rings or blows its horn every 1.7 seconds. After 5 seconds in front of him it goes on at 0.6 m/s and pushes him. Nobody pushes a vehicle or a car like this.
+
+**Traffic lights.** Trams, trolleybuses and buses within 400 m of the camera obey the lights of the car lanes (`g.traffic.net`): a light counts for a vehicle when its stop line lies at most 13 m beside the way of the vehicle and faces the same direction. A tram therefore stops at the line of the cars beside it. Real trams have signals of their own, which are not in the data. The timetable knows nothing of red lights, so a vehicle loses a few seconds and catches up afterwards.
+
+**Vehicles behind each other.** The timetable has whole minutes and knows no lengths, so it often puts two or three buses on the same metre of a stop. The one that came first stands at its place, the others stand behind it, open their doors there, and drive the missing metres later (`behind` of a vehicle, `standShort`). When a vehicle comes into the list and stands in another one, `settle` moves it back at once, before anybody has seen it. On the way a vehicle keeps 2.2 m from the end of the one ahead, and 1.8 m from a car of `g.traffic.cars`. A bus passes others that rest for 25 seconds or more, at most 4.5 m to the left or 1.5 m to the right of its way, unless its own stop is there; it does not look for oncoming traffic then. A vehicle that could not move for 100 seconds ignores other vehicles for the next 25 seconds; this is the way out of a jam in a circle.
+
+**From one leg to the next.** At a terminus the paths of two legs do not always meet exactly. The difference is taken away over the first 14 m, so that the vehicle does not jump (differences over 8 m are left as a jump; there are few). A tram that turns round changes its front and its rear in place: `lead` is always the end that drives ahead.
+
+**Bodies.** Each body stands with its two guides (the pivots of the bogies, or the axles of a bus) on the path, so its direction, its gradient and the swing of its ends in curves are right. The rear part of an articulated bus hangs at the joint; a module without wheels hangs between its neighbours. In a tunnel a body is hidden when both guides are inside.
+
+**Drawing.** Level 0 (with interior and passengers) up to 65 m, level 1 up to 330 m, level 2 beyond, at tier high; the distances follow the tier and the field of view. All bodies of levels 1 and 2 are one draw call. Level 0 is one call for each kind of body in view (more when only some copies of a kind are in the picture: copies outside it, or hidden behind houses, are left out) and is loaded when the first of its kind comes within 130 m. Shadows use level 1 in the two near cascades and level 2 in the third. Panes of level 0 show the glass in 36 percent of their pixels (8 at night), more at a flat angle, where glass is a mirror, and other pixels in each frame; the smoothing over time makes a clear pane of it. In the pencil part of the city a pane shows only the glass, because the pencil would draw the dots. Doors open by leaving out the closed leaves; at Combino and CAF the leaves appear beside the opening. Bus wheels turn and steer up to 45 m.
+
+**Loading.** The feature is `late` (docs/ENGINE.md): the title does not wait for it, and it does not wait for its own files. The trams appear when `transit.bin` and `library.bin` have arrived. Both have to be packed again when their sources change: `times` after a change of ground heights or decks, `library` after a change of vehicle models. If a model is newer than `library.bin`, the console says so.
+
+**Displays.** One text is written once on a canvas of 256 x 32 pixels, one pixel for each diode, with the sans-serif font of the machine, so no font is shipped. 256 texts fit in the atlas. The Combinos have yellow-green displays, as in photographs; that all others are amber is a simplification.
+
+**For other parts.** `g.transit.list` holds the vehicles near the camera: `type.id`, `type.mode`, `speed`, `stop` (number of the stop where it stands, or -1), `right`, `left` (doors, 0 to 1), `bodies` (with `head`, `tail`, `dir`), `leg.line` and `leg.head`, which are numbers in `g.transit.lines` and `g.transit.heads`. `g.transit.cost` is the time of the last update in milliseconds.
+
+**A shape that is missing.** The timetable draws eight runs of line 112 between 22 and 24 h as one straight line of 3.7 km through the houses of Zugló. `pack_transit.py` finds such paths (a road line that runs straight for more than 2 km), says so, and writes them into `unknown`; the vehicles on them are not shown.
+
+**Not there.** Vehicles whose ways cross each other do not wait for each other. Passengers do not get on or off. The wheels of rail vehicles do not turn.
+
+### Solid things that move: g.movers
+
+`g.movers` is an array of boxes. Trams, buses and trains are in it, one box for each body of a vehicle, and so may be cars and everything else that is solid and moves. A part puts its own boxes in when they come within about 100 m of the player (`g.player.pos`, or the camera when there is no skater), changes the same objects in every frame, and takes them out again when they are farther away. Nobody empties the list or touches the boxes of others.
+
+| Field | Meaning |
+|---|---|
+| `id` | text, unique, the same as long as the thing exists: `transit:2231:0`, `traffic:17` |
+| `kind` | `tram`, `bus`, `trolley`, `hev` (suburban train), `cog`, `children`, `funicular`; for traffic for example `car`, `van`, `truck`, `bike` |
+| `center` | `[x, y, z]`, middle of the box in metres of the world |
+| `half` | `[half width, half height, half length]` in the frame of the box |
+| `quat` | `[x, y, z, w]`: turns the frame of the box into the world. In this frame z points along the vehicle, y up |
+| `velocity` | `[x, y, z]` in m/s |
+| `speed` | m/s, along the vehicle |
+| `roof` | true: one may stand and skate on it. With false the box still pushes, but nothing finds a floor there |
+| `was` | `{center, quat}` of the frame before, or null when the box is new or has changed its place at once (a tram that turns round). It is needed to take somebody on the roof along |
+| `events` | array of words that is valid for one frame: `ring`, `brake`, `doors`. Only the first box of a vehicle has it filled |
+
+How the other parts use it:
+
+- `world/collide.js` tests the boxes in `down`, `ray` and `sphere`. Whatever collides with the city therefore collides with them too: the skater, the walker, the camera. The surface code is `MOVER` (1280) from `world/movers.js`, and `out.mover` is the box. The list is given to the collision world as `g.solid.world.movers = g.movers`.
+- `game/skate.js` takes the skater along when he stands on a box (`ferry`), counts his speed from the roof (`board`), pushes him aside when a side touches him, and throws him over when that happens faster than 3.5 m/s.
+- The order of the features matters: whoever moves boxes has to do so before `Skate` in `features.js`.
+
+To be a mover a part needs nothing but this:
+
+```js
+const box = { id: 'traffic:17', kind: 'car', center: [x, y, z], half: [0.9, 0.7, 2.2], quat, velocity: [0, 0, 0], speed: 0, roof: true, was: null, events: [] };
+g.movers.push(box);                                   // when it comes near
+box.was = { center: [...box.center], quat: [...box.quat] };    // in every frame, before the new place is written
+g.movers.splice(g.movers.indexOf(box), 1);            // when it is far away
+```
+
 ## Cars and boats
 
 Moving cars, vans, taxis and cyclists, the traffic lights, and the boats on the Danube. Owner of the code: `web/src/world/traffic*.js`, `pipeline/pack_traffic.py`, `pipeline/vehicles/traffic_cyclist.py`.
@@ -157,7 +236,7 @@ Two lanes run down the whole river and one round lies between Margaret Bridge an
 
 - Nobody overtakes in the lane of the other direction, except a car a cyclist.
 - There are no motorcycles and no scooters with riders, and no drivers can be seen through the windows.
-- Trams and buses see the cars only within 70 m of the player, where these are in `g.movers`.
+- Trams and buses see the cars that go their way (`g.traffic.cars`) within 400 m of the camera. A car that crosses their way they do not see; it has to wait itself.
 - A car that has stood for 80 s is taken away when nobody can see it.
 - The far traffic does not stop at lights. Streets behind houses close by are emptier than streets far away; from a roof this is not so.
 - Cars drive in no underground passage: those streets are not in the ground data either.

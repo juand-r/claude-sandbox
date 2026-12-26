@@ -14,8 +14,8 @@ A draughtsman's sketchbook. Four things from Budapest give the shapes, and each 
 | Stop sign on a pole | tram stops | the mark in the world that shows where to go |
 | Ruled lines that cross at the corners, a pencil ring, a wash | drawing on paper | pages, chosen things, the thing under the pointer |
 
-Colours: the paper and the lead of the pencil world (`#f2efe9`, `#262a32`), Danube blue, roof red. Two fonts: *Pamacs Sign*
-(from Voltaire) for names, numbers and headings, *Pamacs Hand* (from Klee One) for sentences. See docs/sources/ui.md.
+Colours: the paper and the lead of the pencil world (`#f2efe9`, `#262a32`), Danube blue, roof red. Two fonts: "Pamacs Sign"
+(from Voltaire) for names, numbers and headings, "Pamacs Hand" (from Klee One) for sentences. See docs/sources/ui.md.
 Colours, fonts and safe areas are variables at the top of `web/index.html`; everything else is in `ui.css`.
 
 The title is painted by eight cords, like the coat of the dog. It is a pencil drawing at first and fills with paint as

@@ -20,7 +20,7 @@ can read. The design behind it stands in PLAN.md, the messages between the parts
 
 A combo is a row of moves without a longer pause. Each move brings the points that the skating gives it (`base` in the message `trick`).
 
-- Every *different* move raises the multiplier by one, up to 10.
+- Every different move raises the multiplier by one, up to 10.
 - The same move again brings a half of its points, then a third, a quarter and so on. It does not raise the multiplier.
 - After a new move the combo stays open for 2.4 seconds of rolling, after a repeated one for 1.5 seconds, and for 0.12 seconds less for each move
   before it, down to 0.9 seconds. So a long row has to get quicker, and ends some day. This clock stands still in the air, on a rail and on one
@@ -78,7 +78,7 @@ districts get their colour back when the game starts.
 ## Tasks
 
 A task starts when Pamacs rolls into its mark, a ring of brush strokes on the ground with a run of colour above it, 4.5 m in radius. Marks are listed
-within 400 m and announced when he comes within 70 m. A finished task keeps a thin mark; it starts again when somebody *stops* in it.
+within 400 m and announced when he comes within 70 m. A finished task keeps a thin mark; it starts again when somebody stops in it.
 
 - **Leaving** is no failure. More than 260 m away from everything that belongs to the step for 6 seconds, and the task closes. Its mark stays.
 - **A failed step** begins again after 1.3 seconds, and only this step. Every try is easier: 25 % more time, a fifth fewer things to do, a

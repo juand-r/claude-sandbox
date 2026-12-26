@@ -37,15 +37,15 @@ EAVE, RIDGE, RD = 26.6, 33.3, 6.6                                     # roof: fo
 def materials(k):
     m = k.material
     m("white", "#d8d4ca", 0.92, vary=0.07)
-    m("brick", "#ad9063", 0.85, pattern="brick", size=(0.27, 0.078), color2="#947b54", color3="#a9724f", vary=0.16, line=0.01)
-    m("red", "#ad6b4b", 0.85, pattern="brick", size=(0.27, 0.078), color2="#8c5a3f", color3="#b98a5a", vary=0.16, line=0.01)
-    m("gold", "#a9762b", 0.3, 0.05, vary=0.16)
-    m("paint", "#b18a4d", 0.85, vary=0.05)
-    m("green", "#255448", 0.22, 0.0, pattern="scales", size=(0.24, 0.2), color2="#1b3d36", color3="#31695a", vary=0.18, line=0.02)
-    m("ridge", "#7f4a30", 0.35, 0.0, pattern="scales", size=(0.24, 0.2), color2="#613723", vary=0.16, line=0.02)
-    m("yellow", "#cfae62", 0.25, 0.0, pattern="scales", size=(0.24, 0.2), color2="#b8923f", vary=0.1, line=0.02)
+    m("brick", "#a2917a", 0.85, pattern="brick", size=(0.27, 0.078), color2="#8b7c66", color3="#a07d67", vary=0.16, line=0.01)
+    m("red", "#9c7159", 0.85, pattern="brick", size=(0.27, 0.078), color2="#7f5c49", color3="#a88868", vary=0.16, line=0.01)
+    m("gold", "#8c6838", 0.35, 0.05, vary=0.16)
+    m("paint", "#a58d68", 0.85, vary=0.05)
+    m("green", "#335a51", 0.3, 0.0, pattern="scales", size=(0.24, 0.2), color2="#26443e", color3="#426d62", vary=0.18, line=0.02)
+    m("ridge", "#7a5442", 0.35, 0.0, pattern="scales", size=(0.24, 0.2), color2="#5d4031", vary=0.16, line=0.02)
+    m("yellow", "#c2ad80", 0.25, 0.0, pattern="scales", size=(0.24, 0.2), color2="#a8925f", vary=0.1, line=0.02)
     m("purple", "#4b2c40", 0.25, 0.0, pattern="scales", size=(0.24, 0.2), color2="#33202d", vary=0.15, line=0.02)
-    m("blue", "#4f86ab", 0.25, 0.0, pattern="scales", size=(0.24, 0.2), color2="#3a6482", vary=0.12, line=0.02)
+    m("blue", "#587f98", 0.25, 0.0, pattern="scales", size=(0.24, 0.2), color2="#426177", vary=0.12, line=0.02)
     m("glass", "#2a343a", 0.1, pattern="panes", size=(0.6, 1.35), color2="#71897a", line=0.06, kind="window", lit=0.22)
     m("shade", "#1d1b1a", 0.95)
     m("stone", "#a19c93", 0.9, pattern="ashlar", size=(1.3, 0.5), color2="#7c776e", vary=0.12, line=0.012)
@@ -307,40 +307,58 @@ def side(k):
 
 # ---- roof ---------------------------------------------------------------------------------------------------------------------------------
 
-def figures(k, L, H):
-    """Yellow, purple and blue tiles on a slope of length L (along x) and height H (along the slope, z here); the plates lie 2 cm above the tiles.
-    Drawn in the plane y = 0 of the current frame, z up the slope."""
-    if k.lod:
+def figures(k, L, H, n=None):
+    """Yellow, purple and blue tiles on a slope of length L (along x) and height H (along the slope, z here), after photograph 07; the plates lie 2 cm above the tiles.
+    Every 4.7 m the same picture: a dormer in the middle, a beast's head with two blue eyes on each side of it, a snake between two pictures; a garland joins them under
+    the ridge. Drawn in the plane y = 0 of the current frame, z up the slope."""
+    if k.lod == 2:
         return
-    n = max(1, round(L / 1.95))
-    w = L / n
-    t = 0.12                                                          # half width of the yellow lines
-    def line(a, b, c=None):
-        (x0, z0), (x1, z1) = a, b
-        d = math.hypot(x1 - x0, z1 - z0)
-        nx, nz = -(z1 - z0) / d * t, (x1 - x0) / d * t
-        q = [(x0 - nx, z0 - nz), (x1 - nx, z1 - nz), (x1 + nx, z1 + nz), (x0 + nx, z0 + nz)]
-        area = sum(q[i][0] * q[(i + 1) % 4][1] - q[(i + 1) % 4][0] * q[i][1] for i in range(4))
-        return [(x, -0.02, z) for x, z in (q if area > 0 else q[::-1])]
-    def diamond(x, z, a, b, y):
-        return [(x - a, y, z), (x, y, z - b), (x + a, y, z), (x, y, z + b)]
+    n = n or max(1, round(L / 4.7))
+    w, top, near = L / n, H - 1.15, k.lod == 0
+    lift = 0.02 if near else 0.09
     Y, P, U = [], [], []
-    top = H - 1.35
+    def poly(kind, x, z, pts):
+        kind.append([(x + a, z + b) for a, b in pts])
+    def diamond(kind, x, z, a, b):
+        poly(kind, x, z, [(-a, 0), (0, -b), (a, 0), (0, b)])
+    def line(a, b, t=0.13):
+        (x0, z0), (x1, z1) = sorted((a, b))
+        Y.append([(x0, z0 - t), (x1, z1 - t), (x1, z1 + t), (x0, z0 + t)])
+    def head(x):
+        diamond(Y, x, top - 0.45, 0.26, 0.5)
+        for s in (-1, 1):                                             # open neck of two loops
+            line((x, top - 0.85), (x + s * 0.3, top - 1.25), 0.11); line((x + s * 0.3, top - 1.25), (x, top - 1.65), 0.11)
+        poly(Y, x, top - 2.0, [(-0.34, 0.35), (-0.42, 0), (-0.72, -1.35), (-0.4, -1.95), (0.4, -1.95), (0.72, -1.35), (0.42, 0), (0.34, 0.35)])
+        poly(P, x, top - 2.0, [(-0.26, 0.02), (-0.52, -1.25), (-0.26, -1.6), (0.26, -1.6), (0.52, -1.25), (0.26, 0.02)])
+        diamond(Y, x, top - 4.6, 0.24, 0.6)
+        if near:
+            for s in (-1, 1):
+                diamond(U, x + s * 0.21, top - 2.85, 0.14, 0.26)
+            diamond(U, x, top - 4.6, 0.1, 0.17)
+    def snake(x):
+        for z, a, b in ((1.35, 0.22, 0.5), (2.35, 0.32, 0.55), (3.3, 0.2, 0.5), (4.6, 0.42, 0.95)):
+            diamond(Y, x, top - z, a, b)
+        diamond(P, x, top - 2.35, 0.18, 0.32)
+        if near:
+            for dx, z in ((0, 1.35), (0, 3.3), (0, 4.15), (-0.16, 4.6), (0.16, 4.6), (0, 5.05)):
+                diamond(U, x + dx, top - z, 0.09, 0.16)
     for i in range(n):
-        x = (i + 0.5) * w
-        Y += [line((x - w / 2, top - 0.05), (x, top - 0.75)), line((x, top - 0.75), (x + w / 2, top - 0.05))]      # zigzag under the ridge
-        if i % 2 == 0:                                                # great diamond with a purple heart
-            Y += [diamond(x, top - 2.55, 0.82, 1.35, -0.02), diamond(x, top - 5.1, 0.36, 0.75, -0.02)]
-            P.append(diamond(x, top - 2.6, 0.6, 0.95, -0.035)); U.append(diamond(x, top - 2.6, 0.24, 0.36, -0.05))
-        else:                                                         # long snake of small diamonds
-            for j, (a, b) in enumerate(((0.3, 0.5), (0.24, 0.42), (0.3, 0.5), (0.2, 0.4))):
-                Y.append(diamond(x + (0.16 if j % 2 else -0.16), top - 1.5 - j * 1.0, a, b, -0.02))
-            U += [diamond(x - 0.16, top - 1.5, 0.12, 0.18, -0.035), diamond(x - 0.16, top - 3.5, 0.12, 0.18, -0.035)]
-    for name, q in (("yellow", Y), ("purple", P), ("blue", U)):
-        q = [f for f in q if min(p[2] for p in f) > 0.05]
-        if q:
-            with k.use(name):
-                quads(k, q)
+        c, h, m = (i + 0.5) * w, 0.27 * w, 0.23 * w
+        for s in (-1, 1):
+            head(c + s * h)
+            line((c + s * h, top - 0.35), (c + s * h * 0.45, top - 0.35)); line((c + s * h * 0.45, top - 0.35), (c, top - 1.0))        # garland over the dormer
+            line((c + s * h, top - 0.35), (c + s * (h + m * 0.45), top - 0.35)); line((c + s * (h + m * 0.45), top - 0.35), (c + s * (h + m), top - 0.95))
+        diamond(Y, c, top - 4.75, 0.34, 0.85)
+        if near:
+            for dx, z in ((0, 4.4), (-0.13, 4.75), (0.13, 4.75), (0, 5.1)):
+                diamond(U, c + dx, top - z, 0.09, 0.16)
+        if i:
+            snake(i * w)
+    for name, q, up in (("yellow", Y, 1), ("purple", P, 2), ("blue", U, 3)):
+        q = [f for f in q if min(z for _, z in f) > 0.05 and min(x for x, _ in f) > 0 and max(x for x, _ in f) < L]
+        with k.use(name):
+            for f in q:
+                k.face([(x, -lift * up, z) for x, z in f])
 
 
 def eye(k):

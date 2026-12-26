@@ -12,10 +12,10 @@ export class Body {
     this.ground = { y: 0, n: [0, 1, 0], surf: 0 };                 // answer of under()
     this.seen = { t: 0, n: [0, 0, 0], surf: 0, p: [0, 0, 0], back: false };     // answer of look()
     this.wall = { d: 0, n: [0, 0, 0], surf: 0, q: [0, 0, 0] };     // deepest contact of the last move, d = 0: none
-    this.c = [0, 0, 0]; this.o = [0, 0, 0]; this.r = [0, 0, 0]; this.low = 0; this.deep = { d: 0, n: [0, 0, 0], surf: 0, q: [0, 0, 0] };
-    this.contact = (x, y, z, d, surf, qx, qy, qz) => {
+    this.c = [0, 0, 0]; this.o = [0, 0, 0]; this.r = [0, 0, 0]; this.low = 0; this.deep = { d: 0, n: [0, 0, 0], surf: 0, q: [0, 0, 0], mover: null };
+    this.contact = (x, y, z, d, surf, qx, qy, qz, mover = null) => {
       const w = this.deep; if (d <= w.d || y > WALLISH || qy < this.low) return;
-      w.d = d; w.n[0] = x; w.n[1] = y; w.n[2] = z; w.surf = surf; w.q[0] = qx; w.q[1] = qy; w.q[2] = qz;
+      w.d = d; w.n[0] = x; w.n[1] = y; w.n[2] = z; w.surf = surf; w.mover = mover; w.q[0] = qx; w.q[1] = qy; w.q[2] = qz;
     };
   }
 
