@@ -26,7 +26,7 @@ const STICK_OUT = 12;                                              // crowns rea
 const WIND_DIR = [0.82, 0.57];                                     // it mostly blows from the north-west
 
 export class Trees {
-  name = 'trees';
+  name = 'trees'; late = true;
 
   constructor(g) {
     this.g = g; this.done = false; this.fields = new Map(); this.used = new Set(); this.tight = 1; this.nearFrame = -1;
@@ -46,7 +46,7 @@ export class Trees {
     const corners = (list) => Array.from({ length: BLOCK }, (_, i) => list.map((v) => v + i * 5)).flat(), quads = new Uint16Array([...corners(DOME), ...corners(FLAT)]);
     this.blockBuf = gpu.buffer(this.blocks.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
     this.quadVao = gpu.vao([0, 1].map((loc) => ({ loc, size: 4, type: gl.FLOAT, stride: 32, offset: loc * 16, divisor: 1, buffer: this.blockBuf })), gpu.buffer(quads, gl.ELEMENT_ARRAY_BUFFER));
-    g.city.listeners.push((r) => { if (r.data.trees) this.pending.push(r); });
+    g.city.onRegion((r) => { if (r.data.trees) this.pending.push(r); });
     await this.models.load(NEAR_MAX * 2);
     this.pictures.init();
   }

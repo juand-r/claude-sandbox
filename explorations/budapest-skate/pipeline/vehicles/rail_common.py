@@ -448,7 +448,7 @@ def materials(k, body="#e6a512", upper=None, seats="#2b3f86", poles="#c9a21a", i
     m("floor", "#6c6d6b", rough=0.7, vary=0.05)
     m("seat", seats, rough=0.9, vary=0.05)
     m("pole", poles, rough=0.35, vary=0.02)
-    m("tube", "#f4f4ea", rough=0.4, kind="light", lit=0.9, vary=0.0)
+    m("tube", "#f4f4ea", rough=0.4, kind="light", lit=2.0, vary=0.0)
     m("red", "#a3262a", rough=0.5, vary=0.03)
     m("skin", "#b98c72", rough=0.8, vary=0.0)
     m("cloth1", "#39424f", rough=0.95, vary=0.1)
@@ -652,7 +652,7 @@ def rail_bar(k, a, b, r=0.016, mat="pole"):
             k.tube([a, b], r, 5, caps=False)
 
 
-def room(k, y0, y1, hw, floor, ceil, step=1.6, power=2.6, lights=(0.62,), ceiling="inside"):
+def room(k, y0, y1, hw, floor, ceil, step=1.6, power=13.0, lights=(0.62,), ceiling="inside"):
     """Floor, ceiling with light strips, and the lamps that light the interior (always on, as in service)."""
     if k.lod:
         return
@@ -697,7 +697,7 @@ def framed(k, b, u0, u1, v0, v1, r=0.07, split=None, mullion=False, bar="grey"):
             b.paint(bar, box(u0 + 0.01, split, u1 - 0.01, split + 0.028), 0.006)
 
 
-def furnish(k, b, y0, y1, floor, ceil, seats=(), poles=(), hw=1.13, bars=0.5, lift=0.1, bands=None, step=1.6, power=2.6, lights=(0.62,)):
+def furnish(k, b, y0, y1, floor, ceil, seats=(), poles=(), hw=1.13, bars=0.5, lift=0.1, bands=None, step=1.6, power=13.0, lights=(0.62,)):
     """Interior of a car. seats: (x, y, direction, double); direction 0 looks to -y. poles: (x, y). lift: height of the seats on their plinths."""
     if k.lod:
         return

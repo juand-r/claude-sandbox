@@ -52,12 +52,22 @@ export class Game {
     this.updateWorld(0);
     let done = 0;
     await this.materials.init();                                   // the shaders of the features need its code
+    this.late = this.tool ? [] : this.features.filter((f) => f.late); this.all = this.features; this.features = this.all.filter((f) => !this.late.includes(f));
     await Promise.all([this.sky.first(), ...this.features.map(async (f) => { await f.init?.(this); progress(++done / (this.features.length + 1), f.name); })]);
     this.renderer.build(); this.settings.apply();
     await this.gpu.allReady((a, b) => progress((this.features.length + a / b) / (this.features.length + 1), 'shaders'));
     for (const f of this.features) f.ready?.(this);                // the first moment at which programs may be used
     this.updateWorld(0);
     this.isReady = true;
+  }
+
+  // Parts with `late` are not in the picture of the title: trees, lamp posts, people.  They are loaded after it, so that it comes sooner, and take their
+  // place among the features when all of them are there.  `whole` tells that nothing is missing.  The tools load everything at once.
+  get whole() { return !this.late.length; }
+  async initLate() {
+    await Promise.all(this.late.map((f) => f.init?.(this))); await this.gpu.allReady();
+    for (const f of this.late) { f.ready?.(this); f.resize?.(this, this.renderer); }
+    this.features = this.all; this.late = []; this.renderer.shadows.cityDirty = true; this.redraw();
   }
 
   // Everything that follows from the clock and the calendar.

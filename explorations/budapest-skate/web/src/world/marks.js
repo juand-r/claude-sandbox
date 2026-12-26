@@ -70,7 +70,7 @@ void main() {
 }`;
 
 export class Marks {
-  name = 'marks';
+  name = 'marks'; late = true;
 
   constructor(g) { this.g = g; this.regions = new Map(); this.maps = []; this.shift = 0; this.on = false; }
 

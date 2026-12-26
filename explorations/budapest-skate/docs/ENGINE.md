@@ -82,6 +82,10 @@ export class Trees {
 }
 ```
 
+A feature with the field `late = true` is not in the picture of the title: trees, lamp posts, people. In a normal start its `init` runs after that picture is out, and it takes its
+place among `g.features` only when all late features are ready (`g.whole`); with `?tool=1` everything is loaded at once. Others may not count on it before: ask `g.whole` or use `?.`.
+Want regions? `g.city.onRegion(fn)` calls `fn` for the regions that are here already and for every new one.
+
 `g` is the game: `g.gpu g.cam g.clock g.air g.weather g.season g.night g.windows g.time g.renderer g.sky g.city g.solid g.features g.tool`.
 
 - `g.gpu.program(name, vs, fs, {defines, attribs})`: no `#version` line, no precision lines. `gpu.use(p)` returns the uniform locations. Programs compile in parallel at start; create all of them in `init`.

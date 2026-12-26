@@ -102,7 +102,7 @@ def car(k, lamps):
                "lights": {"head": [[round(s * y[0], 2), round(y[1] - 0.05, 2), 1.0] for s in (-1, 1)], "tail": [[round(s * 0.89, 2), round(y[1] - 0.05, 2), 1.18] for s in (-1, 1)]}}
     seats = [(s * 0.86, y, yaw, False) for y, yaw in ((3.7, 180), (4.5, 180), (5.3, 180), (6.1, 180), (8.9, 180), (9.9, 180), (11.0, 180)) for s in (1, -1)]
     R.furnish(k, b, 1.95, L - 0.35, FLOOR, CEIL, seats, [(0.5, 2.2), (-0.5, 3.4), (0.5, 7.0), (-0.5, 7.0), (0.5, 8.4), (-0.5, 8.4), (0.5, 12.4), (-0.5, 12.4)], hw=1.17, lift=0.0, bars=0.62,
-              bands=[("grey", 0.88, 1.05), ("inside", 1.05, CEIL)], lights=(0.5,), step=1.9, power=3.0)
+              bands=[("grey", 0.88, 1.05), ("inside", 1.05, CEIL)], lights=(0.5,), step=1.9, power=13.0)
     R.crowd(k, FLOOR, [(0.86, 3.7, 180, True), (-0.86, 4.5, 180, True), (0.86, 6.1, 180, True), (-0.86, 8.9, 180, True), (0.86, 9.9, 180, True), (-0.86, 11.0, 180, True), (0.2, 7.5, 120, False), (0.5, 12.9, 20, False)], 0.0)
     if k0:
         with k.nocollide(), k.use("dark"):
