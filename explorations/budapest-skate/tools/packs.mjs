@@ -33,9 +33,9 @@ export function group(files, places) {
   const near = (l) => l.sort((a, b) => a.k - b.k || (a.rel < b.rel ? -1 : 1));
   const packs = [
     ...squares('region', take(/^data\/city\/r_(-?\d+)_(-?\d+)\.bin$/, at), 2, 2000 * KB),
-    ...squares('near', take(/^data\/city\/n_(-?\d+)_(-?\d+)\.bin$/, at), 4, 1600 * KB),
+    ...squares('near', take(/^data\/city\/n_(-?\d+)_(-?\d+)\.bin$/, at), 4, 2600 * KB),
     ...squares('land', take(/^data\/far\/g_(-?\d+)_(-?\d+)\.webp$/, at), 4, 900 * KB),
-    ...row('detail', near(take(/^data\/sights\/(\w+_0)\.bin$/, place)), 1000 * KB),
+    ...row('detail', near(take(/^data\/sights\/(\w+_0)\.bin$/, place)), 1500 * KB),
     ...row('sight', near(take(/^data\/sights\/(?!far\.bin)(\w+)\.bin$/, place)), 1000 * KB),
     ...row('surface', take(/^data\/tex\/\w+_[ab]\.webp$/), 900 * KB),
   ];

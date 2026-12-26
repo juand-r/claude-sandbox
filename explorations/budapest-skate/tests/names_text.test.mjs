@@ -46,6 +46,26 @@ test('street name plate: district above, name in the middle, numbers below, arro
 
 test('a letter that no typeface has is an error', { skip: missing }, () => assert.throws(() => sign(FORM.panel, FONT.plain, 3, 0.5, ['Ж']), /has no glyph/));
 
+// Two signs with their faces in the same plane flicker where they cover each other.
+test('signs of the packed regions do not lie in each other', { skip: missing }, (t) => {
+  const CELL = 8, seen = new Set(), found = []; let n = 0;
+  for (const d of DIRS.filter((f) => fs.existsSync(`${f}/city`))) for (const f of fs.readdirSync(`${d}/city`).filter((q) => q.startsWith('n_'))) {
+    if (seen.has(f)) continue; seen.add(f); const nm = read(`${d}/city/${f}`).arrays.nm; if (!nm) continue; const r = new Uint16Array(nm.buffer, nm.byteOffset, nm.length), cells = new Map();
+    for (let o = 0; o < nm.length; o += COLUMNS, n++) {
+      const form = r[o + 7] & 15; if ([FORM.letters, FORM.valance, FORM.awning, FORM.stop].includes(form)) continue;           // no board, or cloth
+      const a = r[o + 3] / 65536 * 2 * Math.PI, s = { x: (nm[o] + (r[o + 4] & 255) / 256) * 0.02, z: (nm[o + 1] + (r[o + 4] >> 8) / 256) * 0.02, y: r[o + 2] / 100, nx: Math.sin(a), nz: -Math.cos(a), w: r[o + 5] / 100, h: r[o + 6] / 100, out: (r[o + 12] & 255) / 100, text: WORDS[r[o + 8]] };
+      const cx = Math.floor(s.x / CELL), cz = Math.floor(s.z / CELL);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const q of cells.get(`${cx + i},${cz + j}`) ?? []) {
+        const dx = q.x - s.x, dz = q.z - s.z; if (s.nx * q.nx + s.nz * q.nz < 0.999 || Math.abs(dx * s.nx + dz * s.nz + q.out - s.out) > 0.004) continue;
+        if ((s.w + q.w) / 2 - Math.abs(dz * s.nx - dx * s.nz) > 0.03 && (s.h + q.h) / 2 - Math.abs(s.y - q.y) > 0.03) found.push(`${f}: "${s.text}" and "${q.text}" at ${s.x.toFixed(1)}, ${s.z.toFixed(1)}`);
+      }
+      const k = `${cx},${cz}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(s);
+    }
+  }
+  if (!n) return t.skip('no near file with the array nm'); t.diagnostic(`${n} signs, ${found.length} pairs in one plane${found.length ? ': ' + found.slice(0, 5).join('; ') : ''}`);
+  assert.ok(found.length <= n / 2000, `${found.length} of ${n} signs lie in another one: ${found.slice(0, 8).join('; ')}`);       // a few houses of the map stand in each other
+});
+
 test('all signs of the packed regions: every word has its letters and stays on its board', { skip: missing }, (t) => {
   const files = DIRS.filter((d) => fs.existsSync(`${d}/city`)).flatMap((d) => fs.readdirSync(`${d}/city`).filter((f) => f.startsWith('n_')).map((f) => `${d}/city/${f}`)); const seen = new Set(); let n = 0, most = 0;
   for (const f of files) {

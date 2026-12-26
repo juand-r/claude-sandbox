@@ -42,7 +42,7 @@ def main():
             ci.append(a["ci"].astype(np.uint32).reshape(-1))
             ncv += len(cv[-1])
             nci += len(ci[-1])
-        s = size ** 0.75
+        s = meta["info"].get("detail", size) ** 0.75               # a model may say how large it is without a thin rod or tube on its top
         kinds.append({"name": name, "palette": meta["palette"], "unit": meta["unit"], "size": round(size, 2), "levels": levels, "near": [round(STEP[0] * s, 1), round(STEP[1] * s, 1)], "far": far, "solid": solid,
                       "edges": [[[a[0], a[2], -a[1]], [b[0], b[2], -b[1]], kind] for a, b, kind in meta["info"].get("edges", [])]})
     # props.js squares these numbers and doubles them: 180 leaves the colour of the model as it is, and dark paints keep their hue in 8 bits
