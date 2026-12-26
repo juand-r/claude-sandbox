@@ -20,6 +20,7 @@ from shapely.geometry import Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import preview
 from landmarks import shared_g11 as g
+from landmarks.shared_ground import Ground
 
 STEP = 4.3
 TERRACE = 120.0
@@ -277,7 +278,7 @@ def build(k):
 def main():
     e, n, front, ground = g.ground_of("mol_campus")
     level = [(-69.5, -20.0), (-32, -20.0), (-14, -12.5), (4, -28.0), (70, -28.0), (70, 27.5), (3, 27.5), (-12, 16.0), (-32, 15.0), (-48, 24.0), (-69.5, 24.0)]
-    g.export("mol_campus", build, e=e, n=n, front=front, ground=ground, replaces=["w743811204"], rays=(64, 32, 24), pads=[(level, 0.0)], info={"name": "MOL Campus", "year": 2022, "architect": "Foster + Partners, Finta Studio"})
+    g.export("mol_campus", build, e=e, n=n, front=front, ground=ground, replaces=["w743811204"], rays=(64, 32, 24), pads=[(level, 0.0)] + Ground(e, n, front, ground).apron([(70, -28.0), (70, 27.5), (3, 27.5), (-12, 16.0), (-32, 15.0), (-48, 24.0), (-69.5, 24.0), (-69.5, -20.0)], 0.0, 12), info={"name": "MOL Campus", "year": 2022, "architect": "Foster + Partners, Finta Studio"})
 
 
 if __name__ == "__main__":

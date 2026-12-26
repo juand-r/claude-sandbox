@@ -23,6 +23,7 @@ from kit.kit import preview
 from landmarks import shared_4 as s4
 from landmarks import shared_group8 as s8
 from landmarks import shared_group12 as g12
+from landmarks.shared_ground import Ground
 from landmarks import shared_lipotvaros as lipot
 
 TY = -25.6                                      # axis of the tower
@@ -449,6 +450,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        s8.export("kobanya_church", build, smallest=0.4, e=6915.85, n=-1194.02, front=151.5, ground=g12.ground("kobanya_church"), replaces=["w1009647917"], rays=(48, 24, 16),
-                  pads=[([(-11.5, -37), (11.5, -37), (11.5, -19), (-11.5, -19)], F)],
+        at = dict(e=6915.85, n=-1194.02, front=151.5, ground=g12.ground("kobanya_church"))
+        s8.export("kobanya_church", build, smallest=0.4, **at, replaces=["w1009647917"], rays=(48, 24, 16),
+                  pads=[([(-11.5, -37), (11.5, -37), (11.5, -19), (-11.5, -19)], F)] + Ground(**at).apron([(-11.5, -19), (-11.5, -37), (11.5, -37), (11.5, -19)], F, 9),
                   info={"name": "Szent László-templom", "name_en": "Church of Saint Ladislaus, Kobanya", "year": 1899, "architect": "Ödön Lechner"})

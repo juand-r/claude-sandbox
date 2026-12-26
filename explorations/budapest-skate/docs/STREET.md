@@ -28,6 +28,7 @@ DATA_DIR=<folder> node tools/shot.mjs out.png --at 873.3,+1.7,-122 --look 262,-6
 |---|---|---|---|
 | `marks` | pack_marks.py | world/marks.js | flat things on the ground, drawn from above into textures round the camera: markings, flush rails, lids, patches |
 | `props` | pack_props.py | world/props.js | copies of models: lamps, signs, benches, kiosks, parked cars |
+| `attic` | pack_attic.py | world/props.js | copies of the kinds `roof_...` on the roofs and back walls: chimney stacks, walkways, roof windows, dormers, aerials, vents, lift houses, air conditioners |
 | `lines` | pack_lines.py | world/lines.js | fences, railings, walls, steps, hedges, open rails: meshes made along lines |
 | `wires` | pack_wires.py | world/wires.js | overhead wires of trams, trolleybuses and railways, wires with lamps |
 | `names` | pack_names.py | world/names.js | shop signs, street name plates, house numbers |
@@ -44,7 +45,7 @@ model of the kit, exported with `export(name, build, group="props")` into `web/d
 `pipeline/props/samples.py` shows three simple ones.
 
 - Frame: metres, z up, origin on the ground in the middle of the foot, the front (what the direction in the table of kinds speaks of) looks to -y.
-- `tint=True` in `material` lets the colour of the copy through (paint of cars, glass of lamps). The model's own colour of such a material should be white or a light grey.
+- `tint=True` in `material` lets the colour of the copy through (paint of cars, glass of lamps). The model's own colour of such a material should be white or a light grey. In the city the copy gives that part its paint: TINTS of prop_kinds.py, colours in sRGB as seen on a white part; the glow of lamps takes it too. Whoever draws models with g.models gives tints linear, 128 = unchanged, 255 = twice as bright.
 - `kind="light"` glows at night (`lit` 1 = as bright as a lit window times four; a lamp head 1.0 to 2.0). Lamps give light by themselves, from world/lamps.js.
 - Triangles: a small thing (bin, bollard, sign) 100 to 700 at level 0; a rich one (candelabra, kiosk, statue, climbing tower) up to 4,000; a car up to 5,000. Level 1 about a fifth
   of it, level 2 at most 30, a car 150. A level 2 of small things needs its own simple shape: `if k.lod == 2: ...`.

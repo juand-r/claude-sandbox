@@ -9,7 +9,7 @@ Sources. Outlines: OpenStreetMap w487173839 (hall 31.1 m in front, 7.5 m at the 
 (Post Palace and its round tower). Photograph 10 with a solved camera (vertical errors below 5 pixels): folds at the front edge 7.3 m (valley) and 10.0 m (crest), head of the glass
 6.9 m, clock column 6.0 m high at (-6.1, -31.7), relief wall 3.2 to 3.9 m high. Photograph 07: ten crests and nine valleys, nine axes of glass, roof 3 to 4 m high at the back.
 Photograph 06 with a solved camera: planter, trees, tower top 31 m, cornice 23.5 m above the terrace of the Post Palace.
-Not real: the terrace of the Post Palace lies about 5 m above the square, the terrain data have only 1 m; the stairs and the shops in the slope are therefore left out.
+Not real: the terrace of the Post Palace lies about 5 m above the square, in the terrain data it is level with it; the stairs and the shops in the slope are therefore left out.
 Guessed: courtyard, sides away from the square and storey heights of the Post Palace.
 """
 import math
@@ -24,13 +24,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect  # noqa: E402
 from shared_lipotvaros import panel, plate2, poly_face, quads, stamp, sweep  # noqa: E402
-from shared_g13 import rail, write  # noqa: E402
+from shared_g13 import place, rail, write  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 
 YF, YB, YG = -17.8, 17.8, -14.0                                       # roof front, roof back, glass front
 SHELTERS = [[(-53.1, -6.5), (-46.5, -0.4), (-31.6, 17.6), (-37.3, 16.3), (-54.9, -4.9)], [(-33.1, 4.8), (-28.3, 5.9), (-10, 27.4), (-10.4, 28.3), (-11, 28.9), (-18, 23.4)],
             [(45.4, -26.4), (47.6, -22.7), (39.3, 5.3), (37.7, 5.3), (38.6, -4)], [(40.1, -43.8), (41.7, -43.8), (40.8, -34.5), (33.9, -11.7), (31.8, -16.6)],
             [(-17.6, -66.1), (-13.2, -68.2), (15.1, -59.8), (14.4, -58.2), (6.2, -59.5)], [(-21.5, -57.1), (-12.2, -56.2), (10.5, -49.4), (5.7, -47.4), (-21.7, -55.5)]]
-P0 = 1.0                                                              # terrace of the Post Palace in the terrain data
+PLACE = place("szell_kalman_ter")
+G = Ground(PLACE["e"], PLACE["n"], PLACE["front"], PLACE["ground"])       # height of the bare ground of the city in this frame: the square is not level
+P0 = G.level([(28, -91), (19, -93), (9, -96), (0, -98), (-9, -100)])  # ground before the Post Palace
 BASE, STOREY, CORNICE = P0 + 3.7, 3.3, P0 + 23.6
 
 
@@ -270,6 +273,13 @@ def shelter(k, pts):
     d = e[i] / np.linalg.norm(e[i])
     m = np.array(P.centroid.coords[0])
     L = np.linalg.norm(e[i])
+    with k.at(0, 0, G(*m)):
+        _shelter(k, P, d, m, L)
+
+
+def _shelter(k, P, d, m, L):
+    """The parts of a stop above the ground in its middle; benches and glass stand on the ground at their own place."""
+    lift = lambda q: G(*q) - G(*m)
     with k.use("white"):
         k.prism(P, 2.95, 3.2, bottom=True)
     if k.lod == 2:
@@ -278,10 +288,10 @@ def shelter(k, pts):
     with k.use("metal"):
         for t in np.linspace(-L * 0.36, L * 0.36, 5):
             q = m + d * t
-            k.beam((*(q + nrm * 0.25), -0.3), (*(q - nrm * 0.1), 3.0), 0.14, caps=False)
+            k.beam((*(q + nrm * 0.25), min(0.0, lift(q)) - 0.3), (*(q - nrm * 0.1), 3.0), 0.14, caps=False)
     yaw = math.degrees(math.atan2(d[1], d[0]))
     for t in (-L * 0.2, L * 0.17):
-        with k.at(*(m + d * t + nrm * 0.35), yaw=yaw):
+        with k.at(*(m + d * t + nrm * 0.35), lift(m + d * t), yaw=yaw):
             with k.use("glass"):
                 k.box(3.4, 0.06, 1.7, 0, 0, 0.45, bottom=True)
             with k.use("metal"):
@@ -293,7 +303,7 @@ def shelter(k, pts):
                 for x in (-0.9, 0.9):
                     k.box(0.12, 0.36, 0.43, x, -0.55, 0)
     with k.use("screen"):
-        with k.at(*(m + d * L * 0.3), yaw=yaw):
+        with k.at(*(m + d * L * 0.3), lift(m + d * L * 0.3), yaw=yaw):
             k.box(0.08, 1.2, 1.7, 0, 0.2, 0.5, bottom=True)
     for t in (-L * 0.25, L * 0.1):
         q = m + d * t
@@ -537,13 +547,14 @@ def build(k):
     roof(k)
     glass_front(k)
     relief_wall(k)
-    with k.at(-6.1, -31.7):
+    with k.at(-6.1, -31.7, G(-6.1, -31.7)):
         clock(k)
     if k.lod < 2:
-        planter(k, [(12.0, -27.0), (9.0, -25.3), (7.2, -27.1), (7.9, -35.8), (13.4, -32.1)])
-        planter(k, [(2.4, -32.6), (4.6, -31.6), (6.3, -38.4), (4.6, -39.6)])
+        for bed in ([(12.0, -27.0), (9.0, -25.3), (7.2, -27.1), (7.9, -35.8), (13.4, -32.1)], [(2.4, -32.6), (4.6, -31.6), (6.3, -38.4), (4.6, -39.6)]):
+            with k.at(0, 0, G.level(bed)):
+                planter(k, bed)
     for x, y, a in ((0.6, -30.6, 20), (-0.4, -34.0, 100), (-10.4, -45.0, 10), (-7.0, -42.6, 70), (-10.0, -40.6, 150), (14.8, -25.5, 60), (3.6, -28.4, -30)):
-        with k.at(x, y, yaw=a):
+        with k.at(x, y, G(x, y), yaw=a):
             stamp(k, bench)
     for s in SHELTERS:
         shelter(k, s)
@@ -559,4 +570,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    write("szell_kalman_ter", build, also=("r2891166", "w532777781"), info={"name": "Szell Kalman ter", "year": 1972, "architect": "Istvan Czegledi; Post Palace: Gyula Sandy"})
+    write("szell_kalman_ter", build, also=("r2891166", "w532777781"), pads=[([(-15.5, -19.0), (15.5, -19.0), (15.5, -13.5), (-15.5, -13.5)], -0.02)],                 # before the doors of the hall
+          info={"name": "Szell Kalman ter", "year": 1972, "architect": "Istvan Czegledi; Post Palace: Gyula Sandy"})

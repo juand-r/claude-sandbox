@@ -15,7 +15,7 @@ import { Crowd } from './people_crowd.js';
 import { Birds } from './birds.js';
 
 export class People {
-  name = 'people'; done = true;
+  name = 'people'; late = true;
 
   constructor(g) { this.g = g; this.drawing = new Drawing(g); this.walks = new Walks(); this.crowd = new Crowd(g, this.drawing, this.walks); this.birds = new Birds(g, this.drawing, this.walks); this.cost = 0; this.all = []; }
 

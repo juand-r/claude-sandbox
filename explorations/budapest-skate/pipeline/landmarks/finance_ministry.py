@@ -1,6 +1,6 @@
 """Former Ministry of Finance on Szentharomsag ter, now Ministry of the Interior (1901-1904, by Sandor Fellner; first form restored 2019-2025), with the Holy Trinity column before it.
 
-Frame: -y looks to the square (compass 135). z = 0 is the square before the front, 166.9 m above the sea.
+Frame: -y looks to the square (compass 135). z = 0 is the square before the front, 167.3 m above the sea (docs/landmarks.json).
 Looked up: outline and the two courtyards (OpenStreetMap), 14.4 m height of the Holy Trinity column (Wikipedia), roofs at 21.5, 24.7 and 28.8 m (laser).
 From photographs 01, 03 and 04: axes and storeys of the front, eaves of the wings 20.4 m and attic 22.8 m, corner roofs 27.5 m, middle roof 29.5 m, tips of the flags 40.8 m;
 from photograph 07: the side to Hess Andras ter. Guessed: the side to Orszaghaz utca, the back and the courtyards (same storeys, plain windows).
@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
 from shared_4 import circle, doorway, facade, finial, foil, gothic_window, lancet, light_weight, on_plane, pairs, parapet, pierced, pinnacle, plane_frame, relief, rim, roof_ring, sheet, slab, spike, spread, string  # noqa: E402
 
-E, N, FRONT, GROUND = -573.73, 501.73, 135.0, 166.9
+E, N, FRONT, GROUND = -573.73, 501.73, 135.0, 167.3
 C, HALF = -1.31, 11.84                               # axis and half width of the middle block
 Y0, Y1 = -78.8, -73.9                                # front of the middle block, of the wings
 LOW = -1.0
@@ -329,7 +329,7 @@ def storeys(L, n, margin=1.6, gothic=False, low=True, ground=(3.4, 2.7)):
 
 def sides(k):
     e = OUTLINE
-    # In the terrain of the game the street on the right side climbs by 3.9 m (in reality it is level): no basement there and shorter windows on the ground floor.
+    # In the terrain of the game the street on the right side lies up to 1.2 m higher (in reality it is level): no basement there and shorter windows on the ground floor.
     # right side: stone pavilion, set-back part, high part with gables, plain part
     (x0, y0), (x1, y1) = e[5], e[6]
     u = np.array([x1 - x0, y1 - y0]) / math.dist(e[5], e[6])
@@ -468,7 +468,7 @@ def build(k):
     lights(k)
 
 
-PADS = [([(-27, -88), (19, -88), (19, -72.5), (-27, -72.5)], -0.02), ([(20, -88), (26, -88), (26, -73.5), (20, -73.5)], 0.35), *[(c, 0.0) for c in COURTS]]      # before the portals; the courtyards
+PADS = [([(-27, -88), (19, -88), (19, -72.5), (-27, -72.5)], -0.08), ([(20, -88), (26, -88), (26, -73.5), (20, -73.5)], 0.05), *[(c, 0.0) for c in COURTS]]      # before the portals; the courtyards
 VIEWS = {"F01": ((14, -140, 1.7), (-3, -76, 12), 62), "F04": ((24, -118, 1.7), (-3, -78, 13), 68), "R07": ((52, 12, 2.5), (31, -30, 12), 72), "AIR": ((70, -140, 75), (0, -10, 8), 50), "TOP": ((-1, -112, 26), (-1, -76, 22), 45), "TRI": ((6, -122, 1.7), (-7, -106, 6), 60)}
 
 if __name__ == "__main__":

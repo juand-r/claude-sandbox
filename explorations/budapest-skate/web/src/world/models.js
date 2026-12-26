@@ -104,7 +104,11 @@ void applyWindow(inout Surface s, Mat m, vec2 uv, float id, float px, vec3 view)
 vec3 bakedLight(float flood, float lamp) { return (vec3(1.0, 0.74, 0.44) * flood * flood * uNight.x + vec3(1.0, 0.78, 0.52) * lamp * lamp * 0.55) * 4.0 * uNight.z * 0.45; }
 `;
 
+// WINDOW_ID: number 0..1 of a window, which decides about its curtain and its light; props.js gives every copy of a model other windows.
 export const MODEL_MAIN = `
+#ifndef WINDOW_ID
+#define WINDOW_ID vLight.z
+#endif
 in vec3 vN, vT; in vec2 vUv; flat in uint vMat; in vec3 vLight; flat in vec4 vTint; in vec3 vRel; flat in float vSeed;
 #ifdef MOVING
 in vec4 vNow, vWas; layout(location = 4) out vec2 g4;
@@ -117,12 +121,12 @@ void main() {
     vec2 f = abs(fract(vUv / m.size) - 0.5) * m.size; float w = m.line * 0.5, solid = min(f.x, f.y) < w ? 1.0 : 0.0, share = saturate(m.line / m.size.x + m.line / m.size.y);
     if (mix(solid, step(ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), share), saturate(px / m.size.x * 2.0)) < 0.5) discard;
   }
-  if (m.kind == 1) applyWindow(s, m, vUv, vLight.z, px, vRel);
+  if (m.kind == 1) applyWindow(s, m, vUv, WINDOW_ID, px, vRel);
   else {
     applyPattern(s, m, vUv, T, B, px);
     s.albedo = mix(s.albedo, s.albedo * vTint.rgb * 2.0, m.tint);
     s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, vLight.x + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
-    if (m.kind == 3) s.glow += m.c * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
+    if (m.kind == 3) s.glow += m.c * mix(vec3(1.0), vTint.rgb * 2.0, m.tint) * m.lit * uNight.z * 4.0 * max(uNight.x, vTint.a > 0.5 ? 1.0 : 0.0); else s.glow += s.albedo * bakedLight(vLight.y, vLight.z);
     if (m.kind == 2) { s.model = MODEL_GLASS; s.rough = m.rough; }
   }
 #ifdef MOVING

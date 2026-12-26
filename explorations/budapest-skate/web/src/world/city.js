@@ -114,6 +114,9 @@ export class City {
     });
   }
 
+  // Calls fn(region) for every region that arrives, and for those that are here already.
+  onRegion(fn) { this.listeners.push(fn); for (const r of this.regions.values()) if (r.state === 'ready') fn(r); }
+
   lose({ id, error }) { const r = this.regions.get(id); if (r?.state === 'loading') { r.state = 'lost'; this.flying--; } throw new Error(`Region ${id}: ${error}`); }        // the others go on loading
   retry() { for (const [key, r] of this.regions) if (r.state === 'lost') this.regions.delete(key); }        // asks again for regions that did not arrive
 

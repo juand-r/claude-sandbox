@@ -58,7 +58,7 @@ def flirt_livery(k, b, u0, u1, door, windows, round_front):
 
 
 def low_floor(k, b, y0, y1, seats, people, floor=0.92, ceil=2.76):
-    R.furnish(k, b, y0, y1, floor, ceil, seats, [], hw=1.34, lift=0.0, bars=0, bands=[("inside", floor - 0.02, ceil)], lights=(0.5,), step=2.6, power=3.2)
+    R.furnish(k, b, y0, y1, floor, ceil, seats, [], hw=1.34, lift=0.0, bars=0, bands=[("inside", floor - 0.02, ceil)], lights=(0.5,), step=2.6, power=15.0)
     R.crowd(k, floor, people, 0.0)
 
 
@@ -182,7 +182,7 @@ def kiss_livery(k, b, u0, u1, doors, low, high, slanted):
 def decks(k, b, y0, y1, seats, empty=()):
     """Two floors. Seats where the windows are."""
     for floor, ceil, hw in ((0.60, 2.40, 1.30), (2.52, 4.10, 1.10)):
-        R.furnish(k, b, y0, y1, floor, ceil, [(s * 0.78, y, 180 * (i % 2), True) for i, y in enumerate(seats) for s in (1, -1)], [], hw=hw, lift=0.0, bars=0, bands=[("inside", floor - 0.02, ceil)], lights=(0.45,), step=3.4, power=3.4)
+        R.furnish(k, b, y0, y1, floor, ceil, [(s * 0.78, y, 180 * (i % 2), True) for i, y in enumerate(seats) for s in (1, -1)], [], hw=hw, lift=0.0, bars=0, bands=[("inside", floor - 0.02, ceil)], lights=(0.45,), step=3.4, power=16.0)
         R.crowd(k, floor, [((1, -1)[i % 2] * (0.98, 0.58)[i % 3 % 2], y, 180 * (i % 2), True) for i, y in enumerate(seats) if i % 3 != 2], 0.0)
 
 

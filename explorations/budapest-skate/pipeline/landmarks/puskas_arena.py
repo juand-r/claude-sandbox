@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -24,6 +25,7 @@ from kit import rect, arched
 from kit.kit import preview
 from landmarks import shared_group8 as s8
 from landmarks import shared_group12 as g12
+from landmarks.shared_ground import Ground
 
 E, N, FRONT = 4347.83, 575.19, 103.0
 A, B, EXP = 157.95, 129.65, 2.05
@@ -417,6 +419,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
+        edge = shapely.geometry.polygon.orient(Polygon(polygon(-11.0))).exterior.coords[:-1]
         s8.export("puskas_arena", build, smallest=0.4, e=E, n=N, front=FRONT, ground=g12.ground("puskas_arena"), replaces=["r8766354", "r10981440", "w629944829"],
-                  cut=[polygon(13.9)], pads=[(polygon(-11.0), 0.0)], rays=(56, 32, 24),
+                  cut=[polygon(13.9)], pads=[(edge, 0.0)] + Ground(E, N, FRONT, g12.ground("puskas_arena")).apron(edge, 0.0, 15, step=18, closed=True, least=0.35), rays=(56, 32, 24),
                   info={"name": "Puskás Aréna", "name_en": "Puskas Arena", "year": 2019, "architect": "György Skardelli"})

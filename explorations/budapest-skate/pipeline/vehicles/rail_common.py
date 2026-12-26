@@ -432,7 +432,7 @@ def materials(k, body="#e6a512", upper=None, seats="#2b3f86", poles="#c9a21a", i
     m("black", "#191b1d", rough=0.25, vary=0.02)
     m("rubber", "#1b1c1d", rough=0.75, vary=0.03)
     m("glass", "#0d1011", rough=0.05, kind="glass", pattern="lattice", size=(0.001, 0.001), line=0.00036, vary=0.0)
-    m("pane", "#1d1d1b", rough=0.08, kind="light", lit=7.0, vary=0.1)
+    m("pane", "#1f1d19", rough=0.08, kind="light", lit=0.65, vary=0.1)
     m("roof", "#83878a", rough=0.6, vary=0.08)
     m("grey", "#6d7173", rough=0.55, vary=0.06)
     m("dark", "#2b2d2f", rough=0.7, vary=0.06)
@@ -448,7 +448,7 @@ def materials(k, body="#e6a512", upper=None, seats="#2b3f86", poles="#c9a21a", i
     m("floor", "#6c6d6b", rough=0.7, vary=0.05)
     m("seat", seats, rough=0.9, vary=0.05)
     m("pole", poles, rough=0.35, vary=0.02)
-    m("tube", "#f4f4ea", rough=0.4, kind="light", lit=0.9, vary=0.0)
+    m("tube", "#f4f4ea", rough=0.4, kind="light", lit=2.0, vary=0.0)
     m("red", "#a3262a", rough=0.5, vary=0.03)
     m("skin", "#b98c72", rough=0.8, vary=0.0)
     m("cloth1", "#39424f", rough=0.95, vary=0.1)
@@ -652,7 +652,7 @@ def rail_bar(k, a, b, r=0.016, mat="pole"):
             k.tube([a, b], r, 5, caps=False)
 
 
-def room(k, y0, y1, hw, floor, ceil, step=1.6, power=2.6, lights=(0.62,), ceiling="inside"):
+def room(k, y0, y1, hw, floor, ceil, step=1.6, power=13.0, lights=(0.62,), ceiling="inside"):
     """Floor, ceiling with light strips, and the lamps that light the interior (always on, as in service)."""
     if k.lod:
         return
@@ -667,7 +667,7 @@ def room(k, y0, y1, hw, floor, ceil, step=1.6, power=2.6, lights=(0.62,), ceilin
                     k.flat([(s * x - 0.07, y0 + 0.2), (s * x + 0.07, y0 + 0.2), (s * x + 0.07, y1 - 0.2), (s * x - 0.07, y1 - 0.2)], ceil - 0.02, up=False)
     n = max(1, round((y1 - y0) / step))
     for i in range(n):
-        k.lamp(0, y0 + (y1 - y0) * (i + 0.5) / n, ceil - 0.25, power * 0.7)
+        k.lamp(0, y0 + (y1 - y0) * (i + 0.5) / n, ceil - 0.25, power * 2.0)
 
 
 def folding_door(k, b, u0, u1, v0, v1, lower, upper, line, slits, leaves=4, edge=0.075, sunk=0.03, mid=0.02, round_steps=1):
@@ -697,7 +697,7 @@ def framed(k, b, u0, u1, v0, v1, r=0.07, split=None, mullion=False, bar="grey"):
             b.paint(bar, box(u0 + 0.01, split, u1 - 0.01, split + 0.028), 0.006)
 
 
-def furnish(k, b, y0, y1, floor, ceil, seats=(), poles=(), hw=1.13, bars=0.5, lift=0.1, bands=None, step=1.6, power=2.6, lights=(0.62,)):
+def furnish(k, b, y0, y1, floor, ceil, seats=(), poles=(), hw=1.13, bars=0.5, lift=0.1, bands=None, step=1.6, power=13.0, lights=(0.62,)):
     """Interior of a car. seats: (x, y, direction, double); direction 0 looks to -y. poles: (x, y). lift: height of the seats on their plinths."""
     if k.lod:
         return

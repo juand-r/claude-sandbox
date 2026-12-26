@@ -26,7 +26,7 @@ def materials(k, hull="#e9e9e6", stripe="#1d4f8f", foot="#20262b", house="#efeee
     k.material("white", "#eeeeea", rough=0.4, vary=0.02)
     k.material("rail", "#c9ccce", rough=0.35, metal=0.4, vary=0.0)
     parts.glass(k, "glass", color="#141c22", share=0.42)
-    k.material("glassfar", "#1a2126", rough=0.06, kind="light", lit=8.0, vary=0.0)
+    k.material("glassfar", "#25201a", rough=0.06, kind="light", lit=0.9, vary=0.0)
     k.material("glassdark", "#12181c", rough=0.05, kind="glass", vary=0.0)
     k.material("black", "#0f1112", rough=0.4, vary=0.02)
     k.material("rubber", "#17181a", rough=0.8, vary=0.03)

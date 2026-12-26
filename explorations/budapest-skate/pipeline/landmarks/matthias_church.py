@@ -1,12 +1,12 @@
 """Matthias Church (Budavari Nagyboldogasszony-templom), Szentharomsag ter, Buda Castle: 13th to 15th century, rebuilt 1874-1896 by Frigyes Schulek.
 
-Frame: x to the south, y to the east along the nave; the west front looks towards -y. z = 0 is the square before the south transept (164.0 m above the sea);
+Frame: x to the south, y to the east along the nave; the west front looks towards -y. z = 0 is the square before the south transept (CHURCH_SQUARE in shared_4.py);
 the square before the west front lies 0.8 m higher.
 
 Looked up: tower 78.16 m and its gallery 46.73 m above the church floor (Wikipedia); length 61.1 m, width 40.5 m, plan and place of the parts (OpenStreetMap).
 Measured in photographs 01, 04 and 07, whose cameras were found from points of known plan position: eaves of the aisles 16.4 m, choir 17.6 m, ridge 27 m, cross roofs 22.6 m,
 south gable 24.7 m, south turret 27.9 m, Bela tower eaves 20 m and tip 36.3 m, roof turret with its cross 45.4 m.
-Guessed: the whole north side towards the hotel, of which there is no photograph; the depth of mouldings; the altitude 164.0 m (from the steps of the Fisherman's Bastion).
+Guessed: the whole north side towards the hotel, of which there is no photograph; the depth of mouldings.
 
     python landmarks/matthias_church.py [preview out.png [S01 W04 S07 E05 AIR]]
 """
@@ -20,10 +20,10 @@ from shapely.geometry import LineString, Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import export, preview  # noqa: E402
-from shared_4 import (_glass, buttress, circle, cross, doorway, finial, foil, frieze, gable_coping, gothic_window, lancet, light_weight, on_plane, parapet, pierced, pinnacle,  # noqa: E402
+from shared_4 import (CHURCH_SQUARE, _glass, buttress, circle, cross, doorway, finial, foil, frieze, gable_coping, gothic_window, lancet, light_weight, on_plane, parapet, pierced, pinnacle,  # noqa: E402
                       plane_frame, ridge_roll, rim, sheet, slab, sloped, spike, splay, string, tiled_roof)
 
-E, N, FRONT, GROUND = -445.26, 456.27, 248.5, 164.0
+E, N, FRONT, GROUND = -445.26, 456.27, 248.5, CHURCH_SQUARE
 SOUTH, NORTH, AXIS = 12.9, -12.3, 0.45              # faces of the aisle walls, axis of the nave
 EAVES, CHOIR, RIDGE, CROSS, TRANSEPT = 16.4, 17.6, 27.0, 22.6, 24.0
 T, LOW = 0.8, -3.0                                  # square before the west front; foot of all walls
@@ -843,9 +843,7 @@ def build(k):
     lights(k)
 
 
-# The square before the west front lies at T; to the west and north the terrain is 1 to 2.5 m higher: a gentle ramp (12 %) instead of a bank, laid as nested levels, outermost first.
-RAMP = [([(-21 - d, -42 - d), (24 - d, -42 - d), (24 - d, -21), (-21 - d, -21)], T + 0.12 * d) for d in (12.0, 10.5, 9.0, 7.5, 6.0, 4.5, 3.0, 1.5)]
-PADS = [*RAMP, ([(-20, -42), (24, -42), (24, -21), (-20, -21)], T), ([(13, -20), (34, -20), (34, 34), (-22, 34), (-22, 24), (13, 24)], 0.0), ([(-27, -21), (-20.3, -21), (-20.3, 34), (-27, 34)], 0.3)]
+PADS = [([(-20, -42), (24, -42), (24, -21), (-20, -21)], T), ([(13, -20), (34, -20), (34, 34), (-22, 34), (-22, 24), (13, 24)], 0.0), ([(-27, -21), (-20.3, -21), (-20.3, 34), (-27, 34)], 0.7)]
 VIEWS = {"S01": ((50.4, 34.9, 3.9), (-0.1, 2.6, 25.7), 73), "W04": ((42.7, -88.4, 1.7), (11.3, -37.2, 24.3), 57), "S07": ((42.7, -8.5, 2.7), (3.9, 1.5, 14.7), 53),
          "E05": ((-16, 66, 6), (-4, 20, 15), 50), "AIR": ((70, -60, 62), (0, 0, 18), 45), "N": ((-60, -30, 40), (-6, 0, 14), 50)}
 

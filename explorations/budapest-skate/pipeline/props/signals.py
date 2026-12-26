@@ -210,8 +210,10 @@ def signal_tram(k):
     if k.lod == 2:
         far_mast(k, 0.12, 0.11, 3.0, "post")
         with k.use("edge"):
-            k.box(0.36, 0.02, 0.9, 0, -0.06, low - 0.24)
-        return far_head(k, THREE, low, -0.09, w=0.26, step=step)
+            k.box(0.40, 0.02, 0.92, 0, -0.06, low - 0.26)
+        with k.use("black"):
+            k.box(0.33, 0.02, 0.85, 0, -0.075, low - 0.225)
+        return far_head(k, THREE, low, -0.095, w=0.17, step=step)
     post(k, 3.05)
     clamps(k, (low, low + 0.4), y + 0.12)
     plate(k, 0.40, 0.92, low - 0.26, y + 0.09, round_=0.195, edge=0.04)

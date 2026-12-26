@@ -1,6 +1,7 @@
 """Carmelite Monastery and the Castle Theatre in its former church (1725-1736, theatre by Farkas Kempelen 1787; rebuilt by Gabor Zoboki 2014-2018), office of the prime minister.
 
-Frame: front to Szinhaz utca (-y), x to the south, z = 0 at 162.7 m above the sea, the pavement before the theatre.
+Frame: front to Szinhaz utca (-y), x to the south, z = 0 at 164.3 m above the sea, the pavement before the theatre (terrain of 26 December 2026).
+The street falls by 2 m along the front to the north; the doors there begin at the height of the street.
 From the map: footprint 104.6 x 51.1 m with its court.  Measured in photograph 02 (37.4 px a metre from the 20.2 m of the theatre): steps 1.2 m, balcony 6.1 m, cornice 17.2 m, attic 18 m,
 eaves of the long wing 13.4 m, its ridge about 19.5 m; tip of the theatre roof about 27 m (corrected for its distance behind the front; without this correction 22 to 23 m).
 From photograph 04: long wing 13 axes, 3 axes with flat pillars beside the theatre, 5 axes at the theatre.  From 07: arcade with a balcony towards the river.
@@ -20,9 +21,9 @@ from shared_palace import common_materials, frame, hood, lattice, publish, rail,
 
 E, N, FRONT = -191.10, 88.99, 249.8
 site = Site(E, N, FRONT)
-GROUND = 162.7
+GROUND = 164.3
 SHIFT = site.altitude() - GROUND
-EAVES, TERRACE = 13.0, -0.6
+EAVES, TERRACE = 13.0, -0.3
 
 
 def ground(x, y):
@@ -201,7 +202,8 @@ def wings(k):
     with k.along((-24.2, -20.5), (20.6, -20.5)) as L:
         xs = [L * (i + 0.5) / 13 for i in range(13)]
         ops = [o for o in brown_windows(k, xs, rows) if not (o[0].bounds[1] < 3 and abs(o[0].centroid.x - xs[5]) < 0.1)]
-        gate = rect(xs[5], 0.0, 2.3, 3.5, fill="door")
+        sill = ground(xs[5] - 24.2, -21.5) + 0.1
+        gate = rect(xs[5], sill, 2.3, 3.5 - sill, fill="door")
         with k.use("cream"):
             wall(k, L, EAVES + 3.0, ops + [gate], z=-3.0, depth=0.22, glass="panes", door="wood")
         frame(k, gate, 0.4, 0.2, "sandstone", key=True)
@@ -220,7 +222,8 @@ def wings(k):
     with k.along((20.6, -22.4), (32.0, -23.3)) as L:
         xs = [L * (i + 0.5) / 3 for i in range(3)]
         ops = brown_windows(k, xs, rows)
-        ops[0] = rect(xs[0], 0.4, 1.5, 2.7, fill="door")
+        sill = ground(20.6 + xs[0], -23.5) + 0.12
+        ops[0] = rect(xs[0], sill, 1.5, 3.1 - sill, fill="door")
         with k.use("cream"):
             wall(k, L, EAVES + 2.0, ops, z=-2.0, depth=0.22, glass="panes", door="wood")
         if k.lod < 2:
@@ -264,7 +267,7 @@ def wings(k):
         with k.along(p, q) as L:
             n = max(1, round(L / 3.8))
             with k.use("creamlight"):
-                wall(k, L, EAVES + 6.0, brown_windows(k, [L * (i + 0.5) / n for i in range(n)], [(1.5, 1.8), (5.6, 2.0), (9.4, 1.75)]), z=-6.0, depth=0.2, glass="panes")
+                wall(k, L, EAVES + 9.0, brown_windows(k, [L * (i + 0.5) / n for i in range(n)], [(1.5, 1.8), (5.6, 2.0), (9.4, 1.75)]), z=-9.0, depth=0.2, glass="panes")
     # court
     c = [(-24.0, -8.0), (31.1, -8.4), (31.1, 10.2), (-24.0, 10.4)]
     for p, q in zip(c, c[1:] + c[:1]):
@@ -329,13 +332,13 @@ def wing_roofs(k):
 
 def garden(k):
     """Terrace towards the river with its wall, railing, hedge and round bed."""
-    line = [(48.0, 34.0), (34.0, 35.0), (-34.0, 35.0), (-52.0, 33.0)]
+    line = [(48.0, 34.0), (34.0, 35.0), (-34.0, 35.0), (-52.0, 33.0), (-52.0, 22.9)]
     stone_wall(k, line, TERRACE + 0.1, lambda x, y: ground(x, y) - 2.0, 1.0, 0.05, mat="masonry", cope="coping", step=9.0)
     with k.use("slabs"):
         k.flat([(-52.0, 22.0), (48.0, 22.0), (48.0, 34.0), (34.0, 35.0), (-34.0, 35.0), (-52.0, 33.0)], TERRACE)
     if k.lod == 2:
         return
-    rail(k, [(47.6, 33.6), (34.0, 34.6), (-34.0, 34.6), (-51.6, 32.6)], 1.0, TERRACE + 0.3, post=5.0, w=0.32, mat="creamlight")
+    rail(k, [(47.6, 33.6), (34.0, 34.6), (-34.0, 34.6), (-51.6, 32.6), (-51.6, 23.0)], 1.0, TERRACE + 0.3, post=5.0, w=0.32, mat="creamlight")
     n = 28 if k.lod == 0 else 14
     with k.at(-4.0, 29.6, TERRACE):
         for r0, r1, h, m in ((2.0, 4.2, 0.45, "creamlight"), (0.0, 3.9, 0.75, "hedge"), (0.0, 3.2, 0.95, "flowers")):
@@ -385,7 +388,7 @@ def build(k):
 
 
 CUT = [[(-23.8, -7.8), (30.9, -8.2), (30.9, 10.0), (-23.8, 10.2)], [(-52.0, 22.9), (35.7, 22.9), (35.9, 25.0), (48.0, 25.0), (48.0, 34.0), (34.0, 35.0), (-34.0, 35.0), (-52.0, 33.0)]]
-PADS = [([(-52.0, 22.0), (48.0, 22.0), (48.0, 32.5), (34.0, 33.5), (-34.0, 33.5), (-52.0, 31.5)], TERRACE - 0.03), ([(33.0, -34.5), (51.5, -34.5), (51.5, -25.0), (33.0, -25.0)], -0.02)]
+PADS = [([(44.0, 25.0), (48.0, 25.0), (48.0, 32.5), (44.0, 33.0)], TERRACE - 0.03), ([(33.0, -34.5), (51.5, -34.5), (51.5, -25.0), (33.0, -25.0)], -0.02)]
 BOX = (-75, -60, 75, 70)
 REPLACES = ["r165909"]
 

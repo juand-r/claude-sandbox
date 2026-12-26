@@ -32,6 +32,7 @@ import ground_look
 import kerbs
 import packlib as P
 
+FINE = 2.0                                                         # metres between the points at which the ground is looked up: strips and pads are narrower than the 8 m grid
 TOL = 0.045                                                        # metres between mesh and terrain on open ground
 UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
@@ -115,9 +116,9 @@ class Mesher:
             raise RuntimeError("groundmesh stopped early")
         return np.frombuffer(b, dtype).reshape(shape)
 
-    def __call__(self, rx, rn, seg, tol=TOL):
-        """-> corners (units of 2 cm), heights, faces, area of each face, point inside and size of each area"""
-        self.proc.stdin.write(struct.pack("<iiid", rx, rn, len(seg), tol) + seg.astype("<i4").tobytes())
+    def __call__(self, rx, rn, seg, tol=TOL, fine=np.zeros((0, 0))):
+        """fine: heights of the region on a grid of its own, edges included -> corners (units of 2 cm), heights, faces, area of each face, point inside and size of each area"""
+        self.proc.stdin.write(struct.pack("<iiiid", rx, rn, len(seg), len(fine), tol) + fine.astype("<f4").tobytes() + seg.astype("<i4").tobytes())
         self.proc.stdin.flush()
         r0, r1, nv, nf, nc = self.take("<i4", 5)
         if (r0, r1) != (rx, rn):
@@ -243,10 +244,11 @@ class Ground:
         cuts = self.cuts[shapely.intersects(self.cuts, box)] if len(self.cuts) else []
         rims = self.rims[shapely.intersects(self.rims, box)] if len(self.rims) else []
         low = kerbs.Kerbs(r)
-        v, h, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims], low.lines))
+        at = np.arange(0, P.REGION + FINE / 2, FINE)
+        fine = t.height(*np.meshgrid(rx * P.REGION + at, rn * P.REGION + at))
+        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims], low.lines), fine=fine)
         e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
-        if len(rims):
-            h = t.height(e, n)
+        h = t.height(e, n)
         of = label(rep, shapely.STRtree(polys))
         c = np.where(of >= 0, code[of], NOTHING)
         c[c == P.GROUND_CODE["water"]] = WATER

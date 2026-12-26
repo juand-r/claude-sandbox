@@ -7,7 +7,7 @@ below the terrace, crown of the lower arch -12.2, crown of the grotto -6.2, foot
 degrees apart) is from photographs 02, 05 and 07. The 6 m of the map for the height of the colonnade is wrong: wall 2.7, columns 5.9, beam 2.5 m.
 Guessed: depth of the grottoes, the shape of the rock faces, the line of the lower stairs.
 
-z = 0 is the terrace of the statue, 135.7 m above the sea.
+z = 0 is the terrace of the statue, 135.2 m above the sea, so that the foot of the pillars meets the road at 107.8 m (laser points there: 108.0 to 108.3).
 """
 import math
 import sys
@@ -21,8 +21,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.kit import export  # noqa: E402
 from shared_5 import balustrade, block, boulder, inner_only, lamp_post, rail, rock_sheet, save_weight, wall  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 
-E, N, FRONT, GROUND = 390.79, -928.73, 64.7, 135.7
+E, N, FRONT, GROUND = 390.79, -928.73, 64.7, 135.2
+G = Ground(E, N, FRONT, GROUND)                         # height of the bare ground of the city in this frame
 CX, CY, R0, R1 = 0.5, -7.0, 12.1, 13.9                  # ring of the colonnade
 EDGE = -10.6                                            # front edge of the terrace
 DECK, BRIDGE = -10.9, -26.0                             # bridge: level, line of its front
@@ -266,8 +268,8 @@ def bridge(k):
 
 
 def slope(x, y):
-    """Height of the natural hillside (z = 0 at the terrace), fitted to the terrain around the monument."""
-    return float(np.interp(y, (-46, -42, -36, -30, -24, -18, -12), (-27.4, -26.3, -23.2, -17.6, -12.4, -7.5, -4.0)) - 0.1 * (x - 1))
+    """Height of the hillside beside the fall (z = 0 at the terrace), a little outside of the walls that hold it."""
+    return G(x + math.copysign(1.5, x - BX), y)
 
 
 def waterfall(k):
@@ -430,6 +432,8 @@ if __name__ == "__main__":
     save_weight()
     export("gellert_monument", build, E, N, FRONT, GROUND, replaces=["w722158598"],
            cut=[fall, [(BX - 4.2, BRIDGE), (BX + 4.2, BRIDGE), (BX + 4.2, -17.0), (BX - 4.2, -17.0)]],
-           pads=[(ring(14.6, 0, 180, 16) + [(-19.4, -7.0), (-19.4, EDGE + 0.2), (19.8, EDGE + 0.2), (19.8, -7.0)], -0.25), ([(-8.6, BRIDGE), (13.2, BRIDGE), (13.2, -22.2), (-8.6, -22.2)], DECK - 0.25),
-                 ([(-30, -48.5), (32, -48.5), (32, FRONTWALL + 0.1), (-30, FRONTWALL + 0.1)], ROAD)],
+           pads=[(ring(14.6, 0, 180, 16) + [(-19.4, -7.0), (-19.4, EDGE + 0.2), (19.8, EDGE + 0.2), (19.8, -7.0)], -0.25), ([(-13.6, BRIDGE), (13.2, BRIDGE), (13.2, -22.2), (-13.6, -22.2)], DECK - 0.25),
+                 ([(-30, -48.5), (32, -48.5), (32, FRONTWALL + 0.1), (-30, FRONTWALL + 0.1)], ROAD)]
+           + G.apron([(19.8, EDGE + 0.2), (19.8, -6.0)], -0.25, 12) + G.apron([(21.6, -7.0), (17.4, -7.0)], -0.25, 15) + G.apron([(-19.4, -8.0), (-19.4, -13.0)], -0.25, 9)        # the paths that leave the terrace: in the terrain it lies 2 m lower
+           + G.apron([(13.2, BRIDGE), (13.2, -22.2)], DECK - 0.25, 9) + G.apron([(-13.6, -22.2), (-13.6, BRIDGE)], DECK - 0.25, 9),          # and the bridge
            info={"name": "Szent Gellért-szobor", "name_en": "Monument of Saint Gerard", "year": "1904", "architect": "Gyula Jankovits, Imre Francsek"}, solid_level=0)
