@@ -42,8 +42,8 @@ def materials(k):
     m("base", "#8f8575", 0.92, pattern="rustic", size=(1.2, 0.55), color2="#655d51", vary=0.16, line=0.03)
     m("glass", "#28323a", 0.1, pattern="panes", size=(0.62, 0.72), color2="#a8aca6", line=0.055, kind="window", lit=0.3)
     m("darkglass", "#1f272d", 0.1, pattern="panes", size=(0.65, 0.95), color2="#37413f", line=0.08, kind="window", lit=0.6)
-    m("roof", "#74332c", 0.42, pattern="scales", size=(0.24, 0.2), color2="#562521", vary=0.16, line=0.02)
-    m("rooftop", "#30443a", 0.42, pattern="scales", size=(0.24, 0.2), color2="#22332b", vary=0.16, line=0.02)
+    m("roof", "#74332c", 0.6, pattern="scales", size=(0.24, 0.2), color2="#562521", vary=0.16, line=0.02)
+    m("rooftop", "#30443a", 0.6, pattern="scales", size=(0.24, 0.2), color2="#22332b", vary=0.16, line=0.02)
     m("orange", "#a4583a", 0.45, pattern="scales", size=(0.24, 0.2), color2="#7d412b", vary=0.18, line=0.02)
     m("white", "#c9c4b0", 0.4, vary=0.1)
     m("green", "#4a6a50", 0.4, vary=0.12)
@@ -352,16 +352,17 @@ def tower(k, s):
                 k.box(2.0, 2.0, 4.2)
                 if k.lod < 2:
                     k.lathe([(0.85, 4.2), (0.95, 4.6), (0.75, 5.3), (0.35, 5.8), (0, 6.0)], 8, crease=60)
-    e = 0.7
-    R = [(x0 + e, y0 + e, top - 0.3), (x1 - e, y0 + e, top - 0.3), (x1 - e, y1 - e, top - 0.3), (x0 + e, y1 - e, top - 0.3)]
-    m = ((x0 + x1) / 2, (y0 + y1) / 2, 37.4)
+    m, e = ((x0 + x1) / 2, (y0 + y1) / 2, 37.4), 3.45                  # photograph 02: the pointed roof is 6.9 m wide at its foot, behind the attic
+    R = [(m[0] - e, m[1] - e, top - 0.2), (m[0] + e, m[1] - e, top - 0.2), (m[0] + e, m[1] + e, top - 0.2), (m[0] - e, m[1] + e, top - 0.2)]
+    with k.use("tin"):
+        k.flat(B(x0 + 0.3, y0 + 0.3, x1 - 0.3, y1 - 0.3), top - 0.2)
     hip(k, *R, m, m, "roof", tower_diamonds, "lead", knobs=0)
     with k.at(*m):
         stamp(k, lantern)
     if k.lod == 0:
         for a in range(4):
-            with k.at(m[0], m[1], 31.0, yaw=90 * a), k.use("lead"), k.nocollide():
-                with k.at(0, -3.75):
+            with k.at(m[0], m[1], 30.6, yaw=90 * a), k.use("lead"), k.nocollide():
+                with k.at(0, -2.8):
                     k.box(0.9, 1.2, 1.3, 0, 0.3); k.pyramid([(-0.6, -0.4), (0.6, -0.4), (0.6, 0.9), (-0.6, 0.9)], 1.3, 1.3); k.flat([(-0.6, -0.4), (0.6, -0.4), (0.6, 0.9), (-0.6, 0.9)], 1.3, up=False)
                     with k.use("iron"):
                         k.face([(-0.25, -0.32, 0.2), (0.25, -0.32, 0.2), (0.25, -0.32, 1.1), (-0.25, -0.32, 1.1)])

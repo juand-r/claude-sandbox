@@ -4,7 +4,8 @@ Origin: middle of the outline; the front looks to compass 29.0, x to the right o
 Dimensions
   outline   OpenStreetMap: low building w82620322 (43.5 x 167.8 m, 8.8 m high), two round halls on its roof up to 12 m, tower w152856646 (45.9 x 13.4 m)
   height    88 m (Wikipedia); 24 floors counted on photograph 03, that is 3.3 m each above the low building
-  look      photographs 01, 03, 09: narrow ends with thick white bands that turn round the corners and dark strips of windows, long sides with a grey curtain wall between white corner strips;
+  look      photographs 01, 03, 09: white walls round the corners (14 percent of the long side), on the narrow ends a ribbon of windows on every
+            floor with a dark slot that turns round the corner, between them on the long sides an olive curtain wall with 37 white ribs;
             07, 08: terrace of concrete with a flight of 14 steps between walls and a blank wall with the name
 Guessed: the division of the low building (ribbon windows under a wide roof edge), the place of the terrace on the east side (the steps are on the map at 24..30, -36).
 
@@ -14,12 +15,13 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import box as sbox
+from shapely.geometry import Point, box as sbox
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit.kit import preview
 from landmarks import shared_g11 as g
-from landmarks.shared_g11 import box6, quad
+from landmarks.shared_5 import sign
+from landmarks.shared_g11 import box6, layered, quad
 
 X0, X1, Y0, Y1 = -10.5, 35.4, -23.1, -9.7                              # tower
 LX0, LX1, LY = -35.5, 7.8, 83.9                                        # low building
@@ -30,11 +32,11 @@ TOP = 88.0
 
 
 def materials(k):
-    k.material("white", "#b9bab4", rough=0.8, vary=0.06)
-    k.material("panel", "#b3b4ae", rough=0.85, pattern="ashlar", size=(3.0, 3.3), color2="#94958f", vary=0.07, line=0.03)
-    k.material("curtain", "#4e575b", rough=0.12, kind="window", pattern="panes", size=(1.5, 1.65), color2="#8f9592", line=0.10, vary=0.06, lit=0.5)
-    k.material("spandrel", "#7c8483", rough=0.5, metal=0.1, pattern="planks", size=(1.5, 1.2), color2="#5f6766", vary=0.08, line=0.04)
-    k.material("strip", "#262d31", rough=0.1, kind="window", pattern="panes", size=(1.6, 2.0), color2="#767a78", line=0.07, vary=0.05, lit=0.5)
+    k.material("white", "#bcbdb7", rough=0.8, vary=0.06)
+    k.material("panel", "#bcbebb", rough=0.85, pattern="ashlar", size=(6.3, 1.65), color2="#9da09c", vary=0.05, line=0.02)
+    k.material("curtain", "#59646a", rough=0.12, kind="window", pattern="panes", size=(0.925, 1.85), color2="#8f8f86", line=0.10, vary=0.06, lit=0.5)
+    k.material("spandrel", "#8f8b78", rough=0.5, metal=0.1, pattern="planks", size=(0.925, 1.45), color2="#77745f", vary=0.08, line=0.04)
+    k.material("strip", "#4d5863", rough=0.1, kind="window", pattern="panes", size=(0.9, 2.0), color2="#767a78", line=0.07, vary=0.05, lit=0.5)
     k.material("concrete", "#9a978f", rough=0.92, pattern="ashlar", size=(2.4, 2.4), color2="#7e7b74", vary=0.10, line=0.02)
     k.material("steps", "#a19e95", rough=0.92, pattern="ashlar", size=(1.8, 0.4), color2="#85827a", vary=0.09, line=0.012)
     k.material("roof", "#7d7d78", rough=0.95, vary=0.08)
@@ -46,54 +48,60 @@ def materials(k):
     k.material("glow", "#fff0d2", kind="light", lit=0.9)
 
 
+def slot(i):
+    """Heights of the dark slot of floor i: it runs from the windows of the narrow side round the corners (photograph 01)."""
+    z = LOW + i * FLOOR
+    return z + 2.1, z + 2.55
+
+
+def slots(k, x0, x1):
+    if k.lod == 2:
+        return
+    with k.use("strip"):
+        for i in range(N - 1):
+            z0, z1 = slot(i)
+            quad(k, (x0, -0.03, z0), (x1, -0.03, z0), (x1, -0.03, z1), (x0, -0.03, z1))
+
+
 def long_side(k, L):
-    """Curtain wall between two white strips; frame of the facade."""
-    e = 1.6
+    """Curtain wall with fine ribs between two broad white walls; frame of the facade."""
+    e = 6.3
     H = ROOF
-    with k.use("panel"):
-        quad(k, (0, 0, LOW), (e, 0, LOW), (e, 0, H), (0, 0, H)); quad(k, (L - e, 0, LOW), (L, 0, LOW), (L, 0, H), (L - e, 0, H))
+    for x0, x1, s0, s1 in ((0, e, -0.03, 1.0), (L - e, L, L - 1.0, L + 0.03)):
+        layered(k, [(x0, x1, LOW, H, "panel")])
+        slots(k, s0, s1)
     if k.lod == 2:
         with k.use("curtain"):
             quad(k, (e, 0, LOW), (L - e, 0, LOW), (L - e, 0, H), (e, 0, H), uv=[(0, 0), (L - 2 * e, 0), (L - 2 * e, H - LOW), (0, H - LOW)])
+        with k.use("spandrel"):
+            for i in range(0, N, 2):                                   # every second floor, twice as high
+                z = LOW + i * FLOOR
+                quad(k, (e, -0.05, z), (L - e, -0.05, z), (L - e, -0.05, z + 2.9), (e, -0.05, z + 2.9))
         return
     y = 0.25
     for i in range(N):
         z = LOW + i * FLOOR
         with k.use("spandrel"):
-            quad(k, (e, y, z), (L - e, y, z), (L - e, y, z + 1.2), (e, y, z + 1.2))
+            quad(k, (e, y, z), (L - e, y, z), (L - e, y, z + 1.45), (e, y, z + 1.45))
         with k.use("curtain"):
-            w = (L - 2 * e) / 7
-            for j in range(7) if k.lod == 0 else (0,):
+            w = (L - 2 * e) / 6
+            for j in range(6) if k.lod == 0 else (0,):
                 a, b = (e + j * w, e + (j + 1) * w) if k.lod == 0 else (e, L - e)
-                quad(k, (a, y, z + 1.2), (b, y, z + 1.2), (b, y, z + FLOOR), (a, y, z + FLOOR), uv=[(0, 0), (b - a, 0), (b - a, 2.1), (0, 2.1)])
+                quad(k, (a, y, z + 1.45), (b, y, z + 1.45), (b, y, z + FLOOR), (a, y, z + FLOOR), uv=[(0, 0), (b - a, 0), (b - a, 1.85), (0, 1.85)])
     with k.use("white"):
-        n = 28 if k.lod == 0 else 7                                     # upright ribs
+        n = 36 if k.lod == 0 else 18                                    # upright ribs, about 37 counted on photograph 01
+        r = 0.08 if k.lod == 0 else 0.13
         for x in np.linspace(e, L - e, n + 1):
-            box6(k, x - 0.07, x + 0.07, 0.0, y, LOW, H, bottom=False)
+            box6(k, x - r, x + r, -0.05, y, LOW, H, bottom=False)
         quad(k, (e, y, H - 0.01), (L - e, y, H - 0.01), (L - e, 0.0, H - 0.01), (e, 0.0, H - 0.01))
 
 
 def short_side(k, L):
-    """Narrow end: white bands that stand out, dark strips between them."""
-    if k.lod == 2:
-        with k.use("strip"):
-            quad(k, (0, 0, LOW), (L, 0, LOW), (L, 0, ROOF), (0, 0, ROOF))
-        with k.use("white"):
-            for i in range(0, N, 2):
-                z = LOW + i * FLOOR
-                quad(k, (-0.3, -0.4, z), (L + 0.3, -0.4, z), (L + 0.3, -0.4, z + 3.0), (-0.3, -0.4, z + 3.0))
-        return
-    with k.use("strip"):
-        for i in range(N):
-            z = LOW + i * FLOOR + 1.45
-            quad(k, (0, 0, z), (L, 0, z), (L, 0, z + FLOOR - 1.45), (0, 0, z + FLOOR - 1.45), uv=[(0, 0), (L, 0), (L, 1.85), (0, 1.85)])
-    with k.use("white"):
-        for i in range(N + 1):
-            z = LOW + i * FLOOR
-            box6(k, -0.75, L + 0.75, -0.75, 0.9, z, z + (1.45 if i < N else 1.6))
-            if k.lod == 0 and i < N:
-                for x in (L / 3, 2 * L / 3):
-                    box6(k, x - 0.2, x + 0.2, -0.05, 0.2, z + 1.45, z + FLOOR)
+    """Narrow end: white wall, on every floor a ribbon of windows over the middle and a slot from it to both corners."""
+    a, b = 0.16 * L, 0.84 * L
+    ops = [(sbox(a, LOW + i * FLOOR + 0.95, b, LOW + i * FLOOR + 2.55), "window") for i in range(N)]
+    layered(k, [(0, L, LOW, ROOF, "panel")], ops, depth=0.25, glass="strip", reveal="panel")
+    slots(k, -0.03, a); slots(k, b, L + 0.03)
 
 
 def tower(k):
@@ -104,11 +112,13 @@ def tower(k):
     with k.use("concrete"):                                              # foot
         k.prism(sbox(X0, Y0, X1, Y1), -1.5, LOW, top=False)
     with k.use("roof"):
-        k.flat(sbox(X0 - 0.7, Y0, X1 + 0.7, Y1), ROOF)
+        k.flat(sbox(X0, Y0, X1, Y1), ROOF)
     with k.use("panel"):
         k.box(30, 7.5, TOP - ROOF, (X0 + X1) / 2, (Y0 + Y1) / 2, ROOF)
         for y in (Y0 + 0.1, Y1 - 0.1):
             k.box(X1 - X0, 0.25, 1.1, (X0 + X1) / 2, y, ROOF)
+        for x in (X0 + 0.125, X1 - 0.125):
+            k.box(0.25, Y1 - Y0 - 0.2, 1.1, x, (Y0 + Y1) / 2, ROOF)
     if k.lod < 2:
         with k.use("steel"), k.nocollide():
             for x, h in ((-4, 8), (2, 5), (9, 11), (14, 6), (21, 9), (27, 5)):
@@ -120,14 +130,11 @@ def tower(k):
             if k.lod == 2:
                 k.box(30, 0.2, 1.5, (X0 + X1) / 2, y, ROOF + 1.2)
                 continue
-            x = X0 + 5.5
-            for w in (9, 7):
-                for j in range(w):
-                    k.box(1.2, 0.2, 1.7, x, y, ROOF + 1.25)
-                    if k.lod == 0 and j % 3 == 1:
-                        k.box(0.5, 0.2, 0.7, x + 0.35, y, ROOF + 2.95)
-                    x += 2.0
-                x += 2.4
+            with k.at((X0 + X1) / 2, y, 0, yaw=0 if s > 0 else 180):
+                sign(k, "SEMMELWEIS EGYETEM", 1.9, 0.12, z=ROOF + 1.25)
+                for x in (-19.5, 19.5):                                 # round badge at both ends
+                    with k.at(x, 0, ROOF + 2.3), k.use("letters"):
+                        g.flat_shape(k, Point(0, 0).buffer(1.35, 5), -0.05)
 
 
 def low_side(k, L, blank=()):
@@ -142,16 +149,18 @@ def low_side(k, L, blank=()):
     with k.use("concrete"):
         quad(k, (0, 0, -1.5), (L, 0, -1.5), (L, 0, BASE + 0.4), (0, 0, BASE + 0.4))
         box6(k, -0.9, L + 0.9, -0.9, 0.3, 7.4, LOW + 0.25)
+    closed = [any(u <= (i + 0.5) * p <= v for u, v in blank) for i in range(n)]
     for i in range(n):
         a, b = i * p, (i + 1) * p
-        if any(u <= (a + b) / 2 <= v for u, v in blank):
+        if closed[i]:
             with k.use("concrete"):
                 quad(k, (a, 0, BASE + 0.4), (b, 0, BASE + 0.4), (b, 0, 7.4), (a, 0, 7.4))
             continue
         with k.use("glass"):
             quad(k, (a, 0.3, BASE + 0.4), (b, 0.3, BASE + 0.4), (b, 0.3, 7.4), (a, 0.3, 7.4), uv=[(0, 0), (p, 0), (p, 5.4), (0, 5.4)])
         with k.use("concrete"):
-            box6(k, a - 0.25, a + 0.25, -0.12, 0.3, BASE + 0.4, 7.4)
+            for x in (a, b) if i == n - 1 or closed[i + 1] else (a,):
+                box6(k, x - 0.25, x + 0.25, -0.12, 0.3, BASE + 0.4, 7.4)
             if k.lod == 0:
                 box6(k, a, b, 0.0, 0.3, 4.6, 5.3)
     with k.use("concrete"):
@@ -203,14 +212,8 @@ def terrace(k):
         box6(k, 25.5, 37.8, -29.5, -26.0, -1.0, 6.2); box6(k, 24.8, 38.5, -30.2, -25.4, -1.0, 1.1)   # blank wall with the name, photograph 08
     if k.lod == 0:
         with k.use("letters"), k.nocollide():
-            with k.at(31.6, -29.5, 0):
-                for row, (z, h, words) in enumerate(((4.6, 0.75, (10, 7)), (3.5, 0.5, (9, 4, 8, 4)))):
-                    pitch = h * 0.82
-                    x = -(sum(words) + 1.2 * (len(words) - 1)) * pitch / 2
-                    for w in words:
-                        for _ in range(w):
-                            box6(k, x, x + pitch * 0.7, -0.06, 0.0, z, z + h); x += pitch
-                        x += 1.2 * pitch
+            sign(k, "SEMMELWEIS EGYETEM", 0.8, 0.06, 31.6, 4.5, -29.5, squeeze=0.85)
+            sign(k, "Nagyv\u00e1rad t\u00e9ri Elm\u00e9leti T\u00f6mb", 0.55, 0.06, 31.6, 3.4, -29.5, squeeze=0.85)
         for a, b in gaps:
             with k.use("steel"):
                 k.tube([(23.9, (a + b) / 2, BASE + 0.95), (28.1, (a + b) / 2, 0.98)], 0.035, 6)

@@ -7,7 +7,7 @@ lamps, a tall light block and a chimney behind the lower station, two storeys wi
 Guessed: number and places of the masts (17, about 60 m apart, moved where the rope would touch the ground), height of the rope over the ground (6 to 13 m), distance between the ropes (5.2 m).
 
 The ropes are given in the info as "cable": two lines of [east, north, metres above the sea], both from the lower to the upper station; the first is
-taken for the side that goes up. The model chairlift_chair has its grip on the rope at its origin and looks to its front (-y), the way it moves. The game moves the chairs; this model has none.
+taken for the side that goes up. The model chairlift_chair has its grip on the rope at its origin and looks to its front (-y), the way it moves. The game (web/src/world/landmarks.js, Ropeway) moves the chairs; this model has none.
 """
 import math
 import sys
@@ -35,7 +35,8 @@ YAW = math.degrees(math.atan2(B[1] - A[1], B[0] - A[0]))
 GAUGE = 2.6                                                          # each rope from the middle of the line
 MASTS = 17
 CLEAR = 6.5                                                          # least height of the rope over the ground
-STATION_ROPE = 4.2                                                   # height of the rope over the platform at both ends
+STATION_ROPE = 3.05                                                  # height of the rope over the platform at both ends: the seat of a chair is then 0.6 m above it
+PLATFORM = [(-532.5, -56.5), (-507.0, -55.0), (-506.0, -35.0), (-533.0, -33.5)]     # the ground at the lower station is levelled here: the hall stands in the slope
 SAG = 0.9
 
 
@@ -316,6 +317,6 @@ def export_chair():
 
 if __name__ == "__main__":
     light_weight()
-    export("chairlift", build, **PLACE, rays=(24, 16, 16), replaces=["w179310817", "w741762142"],
+    export("chairlift", build, **PLACE, rays=(24, 16, 16), replaces=["w179310817", "w741762142"], pads=[(PLATFORM, round(float(ground(0.0)), 2))],
            info={"name": "Zugliget Chairlift", "local": "Zugligeti Libegő", "year": 1970, "cable": cables(), "gauge": 2 * GAUGE, "chair": "chairlift_chair", "speed": 1.2, "spacing": 16.0})
     export_chair()

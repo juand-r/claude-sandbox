@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0,
 from kit import arched, rect  # noqa: E402
 from kit.site import Site  # noqa: E402
 import shared_g9 as S  # noqa: E402
+import shared_hidden  # noqa: E402
 
 E, N, FRONT = 2734.20, 2032.05, 142.5
 site = Site(E, N, FRONT)
@@ -42,7 +43,7 @@ def materials(k):
     k.material("iron", "#23282a", rough=0.5, metal=0.4)
     k.material("rustic", "#c0b9a6", rough=0.95, pattern="rustic", size=(1.4, 0.62), line=0.05, vary=0.12, color2="#8d8675")
     k.material("steps", "#cdc8bb", rough=0.9, pattern="ashlar", size=(1.9, 0.5), line=0.008, vary=0.12, color2="#a39d8f")
-    k.material("flag", "#c03a34", rough=0.9)
+    k.material("flag", "#b83c36", rough=0.9); k.material("flagwhite", "#dcdad2", rough=0.9); k.material("flaggreen", "#3f7350", rough=0.9)
 
 
 def podium(k, path, z, closed=False):
@@ -102,7 +103,7 @@ def portico(k):
         S.gable(k, half + out, y - 0.74 - out, CORNICE, TIP - CORNICE, 0.55, 1.25, -30, "roof", "tympanum")
     with k.use("gold"), k.at(0, y - 0.74 - 0.03 * ent - 0.03, 0):
         S.letters(k, "SZÉPMŰVÉSZETI MÚZEUM", 0.70, 13.9, z=CAPS + 0.37 * ent, w=0.19)
-    with k.use("marble"), k.at(0, y - 0.74 - 0.10, CORNICE + 0.22):
+    with k.use("marble"), k.at(0, y - 0.74 - 0.10, CORNICE + 0.22, scale=(1.08, 1, 1.09)):
         f = S.Fig(); battle(f, half + out - 2.6, TIP - CORNICE - 1.05); f.draw(k, 3800, res=0.045)
     for s in k.mirrored("x"):                                      # blocks beside the stairs
         with k.use("plinth"):
@@ -116,8 +117,9 @@ def portico(k):
         for x0, x1 in ((-13.0, -3.1), (-1.3, 9.6), (12.0, 13.0)):
             k.fence([(x0, FRONT_Y - 9.9), (x1, FRONT_Y - 9.9)], 1.5, float(site.ground(X0, FRONT_Y - 10)), step=0.24, post=1.9)
         k.tube([(0, y - 1.2, TIP), (0, y - 1.2, TIP + 3.2)], 0.05, 6)
-    with k.use("flag"), k.nocollide():
-        k.face([[0, y - 1.2, TIP + 2.4], [0.5, y - 1.0, TIP + 2.0], [0.55, y - 1.0, TIP + 2.9], [0, y - 1.2, TIP + 3.2]]); k.face([[0, y - 1.2, TIP + 3.2], [0.55, y - 1.0, TIP + 2.9], [0.5, y - 1.0, TIP + 2.0], [0, y - 1.2, TIP + 2.4]])
+    for i, mat in enumerate(("flaggreen", "flagwhite", "flag")):                                  # hangs from the pole at a slant, as in photograph 08
+        with k.use(mat), k.nocollide():
+            a, b, c, d = [0.05, y - 1.2, TIP + 1.95 + 0.4 * i], [1.7, y - 0.9, TIP + 1.65 + 0.4 * i], [1.7, y - 0.9, TIP + 2.05 + 0.4 * i], [0.05, y - 1.2, TIP + 2.35 + 0.4 * i]; k.face([a, b, c, d]); k.face([d, c, b, a])
 
 
 def battle(f, half, rise):
@@ -269,4 +271,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("museum_fine_arts", build, e=E, n=N, front=FRONT, refine=(2.0, 14.0, 0.16, 3), replaces=["w25216718"], info={"name": "Szépművészeti Múzeum", "year": 1906})
+    S.export("museum_fine_arts", shared_hidden.seen_only(build), e=E, n=N, front=FRONT, refine=(3.5, 26.0, 0.22, 2), replaces=["w25216718"], info={"name": "Szépművészeti Múzeum", "year": 1906})

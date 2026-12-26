@@ -323,7 +323,7 @@ def long_side(k):
     ends_ = [0.0, *[(p[0] + q[0]) / 2 for p, q in zip(ops[:-1], ops[1:])], L]
     for (x, big), x0, x1 in zip(ops, ends_[:-1], ends_[1:]):
         if big:
-            w = [segmental(x, FL + 0.2, 2.95, 3.1, 0.6, n=5), segmental(x, FL + 4.6, 2.9, 2.05, 0.5, n=5)]
+            w = [segmental(x, FL + 0.2, 2.95, 3.1, 0.6, n=5), segmental(x, FL + 4.6, 2.9 if k.lod < 2 else 3.2, 2.05 if k.lod < 2 else 2.5, 0.5, n=5)]   # far away layered() leaves out what is smaller than 7 square metres
         else:
             w = [segmental(x, FL + 0.2, 0.95, 2.95, 0.18, n=3), segmental(x, FL + 4.6, 0.95, 1.9, 0.18, n=3)]
         layered(k, [(x0, x1, -1.5, FL + 0.2, "trim"), (x0, x1, FL + 0.2, EV, "stripe")], [(o[0], "window") for o in w], depth=0.3, glass="window", reveal="trim")

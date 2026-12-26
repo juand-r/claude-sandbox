@@ -38,10 +38,11 @@ SKIN = [(10.6, 14.0), (15.5, 12.8), (21.0, 11.2), (27.0, 9.2), (33.0, 7.2), (37.
 
 
 def materials(k):
-    k.material("mesh", "#96948a", rough=0.8, pattern="ashlar", size=(2.9, 3.75), color2="#55564f", vary=0.07, line=0.07)
+    k.material("mesh", "#949591", rough=0.8, pattern="ashlar", size=(2.9, 3.75), color2="#575956", vary=0.07, line=0.07)
     k.material("concrete", "#aeaba3", rough=0.9, pattern="ashlar", size=(3.4, 2.6), color2="#8d8a82", vary=0.07, line=0.012)
     k.material("panel", "#c3c4bf", rough=0.7, vary=0.05)
     k.material("holes", "#2f8a4a", rough=0.95, kind="light", lit=0.6, pattern="bands", size=(0.01, 400.0), color2="#2c2d2b", vary=0.1)      # dark by day (second colour), green at night (first colour)
+    k.material("eaves", "#c8281e", rough=0.6, kind="light", lit=0.5, pattern="bands", size=(0.01, 400.0), color2="#7c7f7d", vary=0.05)    # underside of the roof's edge: grey by day, red at night (photographs 10, 11)
     k.material("grid", "#bdbab0", rough=0.85, pattern="lattice", size=(0.92, 0.92), line=0.36)
     k.material("white", "#d9dbd8", rough=0.45, vary=0.03)
     k.material("rim", "#8f928f", rough=0.5, metal=0.3, pattern="ashlar", size=(2.95, 2.4), color2="#6b6d6b", vary=0.05, line=0.03)
@@ -288,8 +289,9 @@ def roof(k, ring):
         g12.skin(k, up(glass), uv=turned(up(glass))); g12.skin(k, [r - [0, 0, 0.25] for r in up(glass)], flip=True, uv=turned(up(glass)))
     with k.use("rim"):
         d = lambda q: out - nrm * q
-        g12.skin(k, [g12.at_height(d(9.0), 44.6), g12.at_height(d(0.5), 46.5)])
         g12.skin(k, [g12.at_height(d(0.5), 46.5), g12.at_height(d(0.0), 46.9), g12.at_height(d(0.0), 47.5), g12.at_height(at(0.018), 47.85)])
+    with k.use("eaves"):
+        g12.skin(k, [g12.at_height(d(9.0), 44.6), g12.at_height(d(0.5), 46.5)])
     with k.use("under"):
         g12.skin(k, [g12.at_height(d(9.0), 44.6), *[r - [0, 0, 1.0] for r in up(prof[1:])]], flip=True)
     if k.lod == 2:

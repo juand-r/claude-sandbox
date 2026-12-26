@@ -25,6 +25,7 @@ import shapely
 from shapely.geometry import Polygon, box as sbox
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from kit import kit as kit_module
 from kit.kit import preview
 from landmarks import shared_group8 as s8
 from landmarks import shared_g11 as g
@@ -109,7 +110,7 @@ def ledge(k, path, z=STR, out=0.34, closed=False):
         for a, b in zip(path[:-1], path[1:]):
             with k.along(a, b) as L:
                 if L > 1.2:
-                    g.consoles(k, L, z - 0.22, 0.42 if L < 13 else 0.66, 0.16 if L < 13 else 0.2, 0.24, 0.24, "console", dark="red")
+                    g.consoles(k, L, z - 0.22, 0.6 if L < 13 else 0.95, 0.2 if L < 13 else 0.26, 0.24, 0.24, "console", dark="red")
 
 
 def cornice(k, path, z, out=0.75, frieze=True):
@@ -119,7 +120,7 @@ def cornice(k, path, z, out=0.75, frieze=True):
         with k.along(a, b) as L:
             if L < 1.5:
                 continue
-            g.consoles(k, L, z - 0.26, 0.5, 0.2, out * 0.72, 0.5, "console", dark="red")
+            g.consoles(k, L, z - 0.26, 0.7, 0.25, out * 0.72, 0.5, "console", dark="red")
             if frieze and k.lod < 2:
                 with k.use("majolica"):
                     g.flat_shape(k, sbox(0, z - 1.22, L, z - 0.8), -0.03 if k.lod == 0 else -0.05)
@@ -729,7 +730,7 @@ def annex(k):
                             g.flat_shape(k, o, -0.06, uv0=o.bounds[:2], aux=0.4)
                 else:
                     ops.append((o, "grid"))
-                ring(k, arch_line(x, LOW + 3.0, w / 2 + 0.02, LOW + 6.3, LOW + 6.3 - w / 2, 12), 0.85, mat="voussoir")
+                ring(k, arch_line(x, LOW + 3.0, w / 2 + 0.02, LOW + 6.3, LOW + 6.3 - w / 2, 9), 0.85, mat="voussoir")
             layered(k, layers, ops, depth=0.5, glass="panes", reveal="red")
             if k.lod == 0 and L > 1.0:
                 with k.use("brick"):
@@ -738,7 +739,7 @@ def annex(k):
     if k.lod == 0:
         for a, b in zip(pts[:-1], pts[1:]):
             with k.along(a, b) as L:
-                g.consoles(k, L, E, 0.5, 0.18, 0.4, 0.4, "console", dark="red")
+                g.consoles(k, L, E, 0.75, 0.23, 0.4, 0.4, "console", dark="red")
     inset = lambda d: s8_inset(pts, d)
     lo, hi, top = [np.asarray(q) for q in (inset(-0.5), inset(6.2), inset(8.2))]
     z0, z1 = E + 0.25, 8.1
@@ -820,7 +821,7 @@ def s8_inset(pts, d):
 def stall(k, kind, awning):
     """Market stall 3.0 m wide and 2.2 m deep, open to -y: counter, sloping trays with goods, posts, sign, awning."""
     with k.use("kiosk"):
-        k.box(2.95, 0.95, 0.85, 0, 0.5); k.box(2.95, 0.1, 2.5, 0, 2.15)
+        k.box(2.95, 0.95, 0.85, 0, 0.5); quad(k, (-1.475, 2.15, 0), (1.475, 2.15, 0), (1.475, 2.15, 2.5), (-1.475, 2.15, 2.5), both=True)
         with k.nocollide():
             for s in (-1, 1):
                 k.box(0.09, 0.09, 2.55, s * 1.43, 0.08, top=False)
@@ -851,7 +852,7 @@ def stall(k, kind, awning):
 def gift_stall(k, awning):
     """Stall of the gallery with clothes and souvenirs, 3 m wide, open to -y."""
     with k.use("kiosk"):
-        k.box(2.95, 0.7, 0.9, 0, 0.35); k.box(2.95, 0.08, 2.4, 0, 1.6)
+        k.box(2.95, 0.7, 0.9, 0, 0.35); quad(k, (-1.475, 1.6, 0), (1.475, 1.6, 0), (1.475, 1.6, 2.4), (-1.475, 1.6, 2.4), both=True)
         with k.nocollide():
             k.box(2.95, 1.7, 0.07, 0, 0.8, 2.4, bottom=True); k.box(2.95, 0.07, 0.4, 0, -0.03, 2.3, bottom=True)
     with k.nocollide():
@@ -1230,6 +1231,7 @@ def build(k):
 
 
 def main():
+    kit_module.REFINE[0] = (7.0, 60.0, 0.35, 1)                    # few triangles split for the light: the hall with its stalls is close to the limit of 90 000
     e, n, front, ground = g.ground_of("great_market_hall")
     floor = Polygon([(-W + 0.1, F + 0.1), (W - 0.1, F + 0.1), (W - 0.1, END), *ANNEX[1:-1], (-W + 0.1, END)]).buffer(-0.05)
     g.export("great_market_hall", build, e=e, n=n, front=front, ground=ground, replaces=["w24323859"], solid_level=0, cut=[list(floor.exterior.coords)[:-1]],

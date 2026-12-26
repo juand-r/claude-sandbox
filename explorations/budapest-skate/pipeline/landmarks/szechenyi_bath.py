@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1])]
 from shared_g10 import *                                            # noqa: E402,F401,F403
+import shared_hidden                                                # noqa: E402
 from kit.kit import preview                                         # noqa: E402
 
 LOW = -2.0                                                          # foot of all walls, below the ground
@@ -713,9 +714,12 @@ def side_steps(k):
                 k.lamp(0, -1.4, 6.0, 9)
 
 
+BLOCK_ROOF = [(26.1, 39.4), (26.14, 43.04), (22.2, 43.08), (22.2, 66.2), (-19.9, 67.0), (-19.9, 43.52), (-21.96, 43.54), (-22.0, 39.9)]
+
+
 def roofs(k):
     holes = [Polygon([p for p, _ in YARD]).buffer(0), *[Polygon(c).buffer(0) for c in COURTS], *[Polygon(w) for w in WELLS]]
-    area = Polygon([p for p, _ in OUTER]).buffer(0).difference(shapely.union_all(holes))
+    area = Polygon([p for p, _ in OUTER]).buffer(0).difference(shapely.union_all([*holes, Polygon(BLOCK_ROOF)]))          # the block at the back has its own, higher roof; without the hole this one cuts through its loggia
     with k.use("zinc"):
         for g in shapely.get_parts(area):
             k.flat(g, TOP + 0.12)
@@ -757,8 +761,11 @@ def back_block(k):
     with k.use("yellowband"):
         k.prism(ring, TOP, top, top=False)
     with k.use("zinc"):
-        k.flat([(26.0, 39.8), (22.2, 43.0), *ring[1:3], (-19.9, 43.2), (-21.9, 40.2)], top)
+        k.flat(BLOCK_ROOF, top)
         k.frustum([(-17, 47), (19, 47), (19, 63), (-17, 63)], 1.3, 0.85, top)
+    for a, b in ((0, 1), (1, 2), (5, 6), (6, 7)):                      # ends and back of the loggia, seen over the lower roofs
+        with k.along(BLOCK_ROOF[a], BLOCK_ROOF[b]) as L, k.use("yellow"):
+            k.face([(0, 0, TOP), (L, 0, TOP), (L, 0, top), (0, 0, top)])
     edge(k, [(22.2, 43.0), (22.2, 66.2), (-19.9, 67.0), (-19.9, 43.2)], top, parapet=0.95, vases=4.0)
     with k.at(1.2, 66.7, 0, yaw=180.0):                                # main door of today
         w = 13.0
@@ -851,4 +858,4 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["preview"]:
         preview(build, sys.argv[2])
     else:
-        export("szechenyi_bath", build, cut=CUT)
+        export("szechenyi_bath", shared_hidden.seen_only(build), cut=CUT)

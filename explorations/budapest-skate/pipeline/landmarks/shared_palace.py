@@ -100,7 +100,8 @@ def pilaster(k, x, z, h, w=0.85, d=0.24, mat="trim", cap=True):
         return
     with k.use(mat):
         if k.lod == 1:
-            quad(k, [x - w / 2, -d, z], [x + w / 2, -d, z], [x + w / 2, -d, z + h], [x - w / 2, -d, z + h])
+            e = min(d, 0.1)                                           # close to the wall, or one looks behind it at the corners
+            quad(k, [x - w / 2, -e, z], [x + w / 2, -e, z], [x + w / 2, -e, z + h], [x - w / 2, -e, z + h])
             return
         slab(k, x, z, w, d, h, top=False, bottom=False)
         if k.lod == 0 and cap:
@@ -308,10 +309,10 @@ def mansard(k, poly, z, h1, inset, h2, slate="slate", copper="copper", ridge=0.6
             j = (i + 1) % n
             k.face([[*a[i], z], [*a[j], z], [*b[j], z + h1], [*b[i], z + h1]])
     with k.use(copper):
-        if k.lod < 2:
+        if k.lod == 0:                                                # at level 1 the kit leaves this edge out, and the top would hang 20 cm above the slates
             k.cornice([tuple(t) for t in b], 0.22, 0.3, z + h1 - 0.12, closed=True, kind="simple")
         if top:
-            k.hip_roof(b, h2, z + h1 + (0.2 if k.lod < 2 else 0))
+            k.hip_roof(b, h2, z + h1 + (0.2 if k.lod == 0 else 0))
     return b
 
 

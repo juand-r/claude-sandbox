@@ -16,6 +16,7 @@ from shapely.geometry import Polygon
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_g7 as s  # noqa: E402
+import shared_hidden  # noqa: E402
 from kit import rect  # noqa: E402
 
 E, N, FRONT, GROUND = 2295.81, 75.92, 258.3, 103.7
@@ -31,6 +32,7 @@ CLOCK = 6.6 + 17.4                                                        # midd
 def materials(k):
     k.material("rough", "#b7a98a", pattern="ashlar", size=(1.15, 0.52), line=0.045, vary=0.17)
     k.material("wall", "#c8b994", pattern="ashlar", size=(1.4, 0.56), line=0.014, vary=0.09)
+    k.material("banded", "#c3b48f", pattern="ashlar", size=(2.6, 0.52), line=0.05, vary=0.10)       # deeply cut joints beside the great columns (photographs 02 and 06)
     k.material("trim", "#cfc3a4", vary=0.1)
     k.material("pale", "#d6cfbd", vary=0.09)                              # cleaned limestone of the towers and railings
     k.material("granite", "#7d4f42", rough=0.35, vary=0.12)
@@ -95,7 +97,7 @@ def mould(k, path, z, h, d, closed=False, blocks=0.0):
 
 def column(k, x, y, z0, z1, r, n=14):
     """Three-quarter column with an Ionic capital on a plinth."""
-    k.box(r * 2.9, r * 2.9, 0.5, x, y, z0)
+    k.box(r * 2.9, r * 2.9, 0.5, x, y, z0, bottom=True)
     k.lathe([(r * 1.35, z0 + 0.5), (r * 1.35, z0 + 0.72), (r * 1.08, z0 + 0.9), (r, z0 + 1.0), (r * 0.99, z0 + (z1 - z0) * 0.4), (r * 0.86, z1 - 0.75), (r * 0.95, z1 - 0.66), (r * 0.88, z1 - 0.55), (r * 1.12, z1 - 0.28)], n if k.lod == 0 else 8, x, y, crease=45)
     k.box(r * 2.5, r * 2.5, 0.26, x, y, z1 - 0.26, bottom=True)
     if k.lod == 0:
@@ -179,10 +181,10 @@ def risalit(k, x, w=4.35, d=0.65, windows=True):
         with k.use("rough"):
             s.wall(k, w, F1, [rect(x, 0.0, 1.9, 3.5, "door"), win(x, 4.9, 1.7, 1.0)], depth=0.4, x=a)
             s.wall(k, w, BAL - F1 - 0.5, [win(x, 7.9, 1.35, 2.8)], depth=0.35, x=a, z=F1)
-        with k.use("wall"):
+        with k.use("banded"):
             s.wall(k, w, MID - BAL + 0.0, [win(x, 13.0, 1.25, 2.5), win(x, 17.8, 1.25, 2.2)], depth=0.3, x=a, z=BAL)
             s.wall(k, w, EAVE - MID, [win(x, 22.4, 1.2, 2.2)], depth=0.3, x=a, z=MID)
-        for q, (z0, z1, m) in ((0, (0, BAL, "rough")), (1, (BAL, EAVE, "wall"))):
+        for q, (z0, z1, m) in ((0, (0, BAL, "rough")), (1, (BAL, EAVE, "banded"))):
             with k.use(m):
                 k.face([[b, 0, z0], [b, d, z0], [b, d, z1], [b, 0, z1]]); k.face([[a, d, z0], [a, 0, z0], [a, 0, z1], [a, d, z1]])
         with k.use("trim"):
@@ -279,7 +281,7 @@ def middle(k, x0, x1):
             s.plane(k, field.difference(holes), 0.55)
             for hole in s._parts(holes):
                 with k.use("glass"):
-                    s.plane(k, hole, 0.6)
+                    s.plane(k, hole.buffer(0.1, join_style="mitre"), 0.6)
                 if k.lod == 0:
                     with k.use("trim"):
                         s.relief(k, hole.buffer(0.14, join_style="mitre").difference(hole).intersection(field), 0.1, y=0.55)
@@ -327,7 +329,7 @@ def middle(k, x0, x1):
                 s.relief(k, s.box(x - 0.55, 1.1, x + 0.55, 2.6), 0.22)
         if k.lod == 0:
             for i in (1, 2):                                             # busts over the canopy
-                k.box(1.1, 0.7, 0.35, x0 + w * i, -0.35, 7.6)
+                k.box(1.1, 0.7, 0.35, x0 + w * i, -0.35, 7.6, bottom=True)
                 k.blobs([(x0 + w * i, -0.45, 9.5, 0.15, 0.17, 0.2), (x0 + w * i, -0.4, 9.62, 0.24, 0.17, 0.2), (x0 + w * i, -0.35, 8.85, 0.36, 0.22, 0.36), ("cap", x0 + w * i - 0.3, -0.38, 9.0, x0 + w * i - 0.5, -0.42, 8.3, 0.12, 0.1), ("cap", x0 + w * i + 0.3, -0.38, 9.0, x0 + w * i + 0.5, -0.42, 8.3, 0.12, 0.1), ("cap", x0 + w * i, -0.35, 8.6, x0 + w * i, -0.35, 8.0, 0.3, 0.2)], 0.08, tris=420)
     # glass canopy on curved ribs
     c, half, out = (x0 + x1) / 2, 7.4, 2.9
@@ -356,8 +358,8 @@ def tip(k, z, h, r, eagle, wheel=False):
     """Swelling stone knob, obelisk, gilt ball and eagle; r half width of the obelisk's foot."""
     with k.use("pale"):
         if k.lod < 2:
-            k.lathe([(r * 1.5, z), (r * 1.9, z + h * 0.1), (r * 2.05, z + h * 0.18), (r * 1.6, z + h * 0.28), (r * 1.15, z + h * 0.32)], 12 if k.lod == 0 else 8, crease=60)
-            s.square(k, [(r * 1.5, z + h * 0.3), (r * 1.5, z + h * 0.34), (r * 1.1, z + h * 0.36), (r * 1.0, z + h * 0.44), (r * 1.15, z + h * 0.45), (r * 0.9, z + h * 0.47)])
+            k.lathe([(0, z), (r * 1.5, z), (r * 1.9, z + h * 0.1), (r * 2.05, z + h * 0.18), (r * 1.6, z + h * 0.28), (r * 1.15, z + h * 0.32)], 12 if k.lod == 0 else 8, crease=60)
+            s.square(k, [(0, z + h * 0.3), (r * 1.5, z + h * 0.3), (r * 1.5, z + h * 0.34), (r * 1.1, z + h * 0.36), (r * 1.0, z + h * 0.44), (r * 1.15, z + h * 0.45), (r * 0.9, z + h * 0.47)])
         s.square(k, [(r, z + h * (0.46 if k.lod < 2 else 0)), (r * 0.34, z + h * 0.93)], top=True)
     with k.use("gold"):
         k.sphere(r * 0.45, 0, 0, z + h * 0.95, 8)
@@ -688,5 +690,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    s.export("new_york_palace", build, rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["w259011268"],
+    s.export("new_york_palace", shared_hidden.seen_only(build), rays=(56, 32, 24), e=E, n=N, front=FRONT, ground=GROUND, replaces=["w259011268"],
              info={"name": "New York-palota", "name_en": "New York Palace", "year": 1894, "architect": "Hauszmann Alajos"})

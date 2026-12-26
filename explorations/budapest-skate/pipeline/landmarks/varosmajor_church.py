@@ -4,9 +4,12 @@
 
 Frame: -y = the front (compass 142.4 degrees), z = 0 is the forecourt.
 
-Sources. Outlines: OpenStreetMap w250716920 (church), w250716921 (small church), w375364524 (tower), arcades and apse. Heights: church 18 m, tower 55 m (OpenStreetMap, laser top 18.2 m).
-The other levels come from photographs 03 (front, 27 to 31 pixels a metre), 04 and 02 (steps of the sides), 05 (back), 07 (head of the tower: cells of 3 x 3, cross of five, one),
-09 and 10 (small church). Guessed: roofs, courts between the churches, the small church above the eaves within 1 m.
+Sources. Outlines: OpenStreetMap w250716920 (church), w250716921 (small church), w375364524 (tower), arcades and apse. Heights: church 18 m, tower 55 m (OpenStreetMap, laser top 18.2 m above
+the ground in the middle, which is 1.3 m higher than the forecourt).
+The steps of the front are solved from photographs 03 and 04 together (two cameras, 36 points, errors below 10 pixels of 1200): their half widths are to each other as 6.9 : 9.75 : 12.5 and the heights as
+19.6 : 15.5 : 12.1 m. The map draws the steps narrower (8.3 and 10 m), but then the front would be 23 m high; the scale is set by the height of the church and of the tower.
+Photograph 05 (back), 07 (head of the tower: cells of 3 x 3, cross of five, one), 09 and 10 (small church).
+Guessed: roofs, courts between the churches, the small church above the eaves within 1 m, the steps of the sides behind the second one (photograph 02 shows them nearly equally high).
 """
 import math
 import sys
@@ -22,14 +25,17 @@ from kit import arched, rect  # noqa: E402
 from shared_lipotvaros import panel, plate2, poly_face, quads  # noqa: E402
 from shared_g13 import write  # noqa: E402
 
-TOP = 18.0
+TOP, WING, HALL = 19.6, 3.5, 5.65                                    # front blocks, low wings beside the door, entrance hall
+PAD = 0.55                                                             # the ground below the arcade to the tower is levelled to this height
 
 
 def materials(k):
     m = k.material
-    m("stone", "#b0a38b", 0.88, pattern="ashlar", size=(1.5, 0.34), color2="#92866f", color3="#bdb29c", vary=0.16, line=0.01)
-    m("plaster", "#a89877", 0.92, vary=0.2)
+    m("stone", "#b9ac95", 0.88, pattern="ashlar", size=(1.9, 0.62), color2="#a39782", color3="#c4b9a4", vary=0.1, line=0.008)
+    m("plaster", "#a39677", 0.92, vary=0.15)
+    m("tower", "#a4a29a", 0.92, vary=0.2)
     m("concrete", "#8d8b84", 0.95, vary=0.25)
+    m("metal", "#b9bdbe", 0.35, 0.6, vary=0.08)
     m("copper", "#4c4a45", 0.7, 0.3, vary=0.1)
     m("glass", "#33454d", 0.15, pattern="panes", size=(1.05, 1.05), color2="#55595a", line=0.05, vary=0.25, kind="window", lit=0.6)
     m("door", "#2c2723", 0.6, pattern="panes", size=(0.5, 0.7), color2="#5a4c38", line=0.05)
@@ -56,36 +62,33 @@ def block(k, x0, x1, y0, y1, h, z=-1.0, mat="stone"):
 def church(k):
     # front pylons and window
     for s in (-1, 1):
-        a, b = sorted((s * 1.75, s * 6.9))
-        block(k, a, b, -16.6, -12.2, TOP)
-        a, b = sorted((s * 5.0, s * 8.3))
-        block(k, a, b, -12.6, -8.4, 14.6)
-        for x, y0, y1, h in ((10.0, -8.4, -4.0, 12.9), (8.55, -4.0, -0.2, 12.4), (10.0, -0.2, 3.8, 11.7), (8.6, 3.8, 7.2, 11.2), (10.05, 7.2, 12.0, 10.6), (8.4, 12.0, 18.0, 9.6)):
+        a, b = sorted((s * 1.9, s * 6.9))
+        block(k, a, b, -17.3, -12.0, TOP)
+        for x, y0, y1, h in ((9.75, -14.6, -8.4, 15.5), (12.4, -11.4, -4.4, 12.1), (10.4, -4.4, -0.3, 11.9), (12.4, -0.3, 3.8, 12.0), (10.4, 3.8, 7.3, 11.6), (12.4, 7.3, 12.0, 11.7), (10.2, 12.0, 18.0, 11.0)):
             a, b = sorted((s * 5.0, s * x))
             block(k, a, b, y0, y1, h)
-            if k.lod < 2 and x < 9:                                    # narrow high windows in the recesses
+            if k.lod < 2 and 10 < x < 12:                              # narrow high windows in the recesses
                 with k.along(*(((x, y0), (x, y1)) if s > 0 else ((-x, y1), (-x, y0)))) as L, k.use("glass"):
                     poly_face(k, B(L / 2 - 0.6, 3.0, L / 2 + 0.6, h - 1.0), -0.04, uv0=(L / 2 - 0.6, 3.0), aux=0.5)
-        a, b = sorted((s * 6.9, s * 8.9))
-        block(k, a, b, -13.6, -11.6, 7.4)
-    block(k, -5.7, 5.7, -12.4, 22.2, 17.2)
-    with k.at(0, -16.0):
+        a, b = sorted((s * 6.0, s * 8.5))
+        block(k, a, b, -17.0, -14.0, 6.8)
+    block(k, -5.7, 5.7, -12.4, 22.2, 18.4)
+    with k.at(0, -16.4):
         with k.use("glass"):
-            k.wall(3.6, 9.4, x=-1.8, z=5.6)
-        with k.use("copper"):
-            k.box(3.6, 3.8, 0.3, 0, 1.9, 14.7, bottom=True)
-            if k.lod == 0:
-                for x in (-0.58, 0.58):
-                    k.box(0.09, 0.12, 9.2, x, -0.05, 5.6, top=False)
-                for z in (6.7, 8.35, 10.0, 11.6, 13.2):
-                    k.box(3.5, 0.12, 0.09, 0, -0.05, z, bottom=True)
-        with k.use("stone"):
-            k.box(3.6, 3.4, 0.4, 0, 1.9, 14.3)
+            k.wall(3.8, 10.0, x=-1.9, z=5.4)
+        with k.use("metal"):                                           # bright sheet over the window, runs back between the blocks
+            k.box(3.8, 4.4, 1.0, 0, 2.2, 15.4, bottom=True)
+        if k.lod == 0:
+            with k.use("copper"):
+                for x in (-0.63, 0.63):
+                    k.box(0.09, 0.12, 10.0, x, -0.05, 5.4, top=False)
+                for z in (7.3, 9.3, 11.3, 13.3):
+                    k.box(3.7, 0.12, 0.09, 0, -0.05, z, bottom=True)
     # entrance hall, 1 m recessed in the middle, with the big arch
     r = 3.15
-    arch = arched(0, 0.85, 2 * r, 4.5, n=20)[0]
+    arch = arched(0, 0.85, 2 * r, 3.8, n=20)[0]
     with k.at(0, -21.2), k.use("stone"):
-        panel(k, 9.1, 7.0, [(arch, "open")], 0.4, x=-4.5, z=-1.0, back=1.3)
+        panel(k, 12.0, HALL + 1.0, [(arch, "open")], 0.4, x=-6.0, z=-1.0, back=1.3)
         with k.use("plaster"):
             poly_face(k, arch, 1.3)
         with k.use("door"):
@@ -100,32 +103,36 @@ def church(k):
             with k.nocollide():
                 c = []
                 for s in (-1, 1):
-                    c += [(s * 2.05, -0.02, 5.35, 0.17, 0.12, 0.2), ("cap", s * 2.2, 0, 5.2, s * 3.0, 0, 5.0, 0.24, 0.24), ("cap", s * 3.0, 0, 5.0, s * 4.1, 0, 4.55, 0.24, 0.12), ("cap", s * 2.1, 0, 5.2, s * 1.5, 0, 5.5, 0.08, 0.06)]
-                    c += [("cap", s * 2.5, 0, 5.25, s * (3.6 + 0.35 * i), 0, 5.62 - 0.17 * i, 0.1, 0.06) for i in range(3)]
+                    c += [(s * 2.2, -0.02, 5.12, 0.17, 0.12, 0.2), ("cap", s * 2.35, 0, 4.9, s * 3.1, 0, 4.55, 0.24, 0.24), ("cap", s * 3.1, 0, 4.55, s * 4.2, 0, 4.25, 0.24, 0.12), ("cap", s * 2.2, 0, 4.85, s * 1.65, 0, 5.2, 0.08, 0.06)]
+                    c += [("cap", s * 2.7, 0, 4.95, s * (3.6 + 0.35 * i), 0, 5.4 - 0.17 * i, 0.1, 0.06) for i in range(3)]
                 k.blobs(c, 0.07, tris=900)
             with k.use("lamp"):
                 for s in (-1, 1):
                     k.box(0.5, 0.05, 0.7, s * 2.35, 1.17, 2.15)
     with k.use("copper"):
-        k.prism(B(-4.55, -21.3, 4.6, -16.0), 6.0, 6.14, bottom=True)
+        k.prism(B(-6.1, -21.32, 6.1, -16.4), HALL, HALL + 0.14, bottom=True)
+    with k.use("stone"):                                               # sides of the hall above the wings
+        for a, b in (((6.0, -21.2), (6.0, -16.4)), ((-6.0, -16.4), (-6.0, -21.2))):
+            with k.along(a, b) as L:
+                k.wall(L, HALL - WING + 0.2, z=WING - 0.2)
     for s in (-1, 1):
-        a, b = sorted((s * 4.5, s * 11.6))
-        block(k, a, b, -22.2, -12.4, 4.7)
-        with k.along(*(((11.6, -22.2), (11.6, -12.4)) if s > 0 else ((-11.6, -12.4), (-11.6, -22.2)))) as L:
+        a, b = sorted((s * 3.95, s * 11.6))
+        block(k, a, b, -22.2, -13.0, WING)
+        with k.along(*(((11.6, -22.2), (11.6, -13.0)) if s > 0 else ((-11.6, -13.0), (-11.6, -22.2)))) as L:
             c = L * 0.42 if s > 0 else L * 0.58
             with k.use("dark"):
-                poly_face(k, B(c - 1.8, 2.2, c + 1.8, 3.5), -0.03)
+                poly_face(k, B(c - 1.8, 1.6, c + 1.8, 2.9), -0.03)
             if k.lod == 0:
                 with k.use("concrete"):                                # stone grille of bars in different lengths
                     for i in range(5):
-                        k.box(3.6, 0.1, 0.07, c, -0.05, 2.2 + 0.31 * i, bottom=True)
+                        k.box(3.6, 0.1, 0.07, c, -0.05, 1.6 + 0.31 * i, bottom=True)
                     for i in range(34):
-                        k.box(0.07, 0.1, 0.31, c - 1.75 + 3.5 * ((i * 0.618) % 1), -0.05, 2.2 + 0.31 * (i % 4), top=False)
+                        k.box(0.07, 0.1, 0.31, c - 1.75 + 3.5 * ((i * 0.618) % 1), -0.05, 1.6 + 0.31 * (i % 4), top=False)
     with k.use("step"):
         if k.lod < 2:
             for i in range(5):
                 q = 0.4 * (4 - i)
-                k.box(8.0 + 1.2 * q, 1.0 + q, 0.17 if i else 1.17, 0, -21.2 - (1.0 + q) / 2, 0.17 * i if i else -1.0)
+                k.box(7.6 + 1.2 * q, 1.0 + q, 0.17 if i else 1.17, 0, -21.2 - (1.0 + q) / 2, 0.17 * i if i else -1.0)
         k.box(2 * r, 1.4, 1.86, 0, -20.5, -1.0)
     if k.lod == 0:                                                     # hand rails
         with k.use("iron"):
@@ -134,7 +141,7 @@ def church(k):
                 k.beam((s * 4.3, -23.6, 0), (s * 4.3, -23.6, 0.92), 0.05); k.beam((s * 3.5, -21.4, 0.8), (s * 3.5, -21.4, 1.72), 0.05)
     # two angels in white metal with a cross before the window
     if k.lod < 2:
-        with k.at(0, -21.0, 6.14), k.use("white"), k.nocollide():
+        with k.at(0, -21.0, HALL + 0.14), k.use("white"), k.nocollide():
             if k.lod == 0:
                 c = []
                 for s in (-1, 1):
@@ -142,7 +149,7 @@ def church(k):
                 k.blobs(c, 0.06, tris=900)
             else:
                 k.box(1.4, 0.15, 1.5, 0, 0)
-        with k.use("iron"), k.at(0, -21.35, 5.0):
+        with k.use("iron"), k.at(0, -21.35, 4.6):
             k.box(0.09, 0.09, 3.0, 0, 0); k.box(0.8, 0.09, 0.09, 0, 0, 2.2, bottom=True)
     # apse
     n = (16, 10, 6)[k.lod]
@@ -152,31 +159,31 @@ def church(k):
         with k.use("stone"):
             for a, b in zip(arc, arc[1:]):
                 with k.along(a, b) as L:
-                    k.wall(L, 3.6, z=-1.0); k.wall(L, 1.0, z=13.0)
+                    k.wall(L, 5.0, z=-1.0); k.wall(L, 1.0, z=14.4)
         with k.use("glass"):
             for a, b in zip(arc, arc[1:]):
                 with k.along(a, b) as L:
-                    k.wall(L, 10.4, z=2.6, uv_offset=0.4)
+                    k.wall(L, 10.4, z=4.0, uv_offset=0.4)
         with k.use("copper"):
-            k.prism(Polygon([(x * 1.05, y * 1.05) for x, y in arc] + [(-3.6, 0), (3.6, 0)]), 14.0, 14.2, bottom=True)
+            k.prism(Polygon([(x * 1.05, y * 1.05) for x, y in arc] + [(-3.6, 0), (3.6, 0)]), 15.4, 15.6, bottom=True)
         if k.lod < 2:
             with k.use("stone"):
                 for i in np.linspace(12, 168, 7):
                     q = math.radians(i)
-                    k.beam((3.5 * math.cos(q), 3.05 * math.sin(q), 2.4), (3.5 * math.cos(q), 3.05 * math.sin(q), 13.2), 0.36, caps=False)
+                    k.beam((3.5 * math.cos(q), 3.05 * math.sin(q), 3.8), (3.5 * math.cos(q), 3.05 * math.sin(q), 14.6), 0.36, caps=False)
             with k.use("dark"):
                 for i in (35, 60, 120, 145):
                     q = math.radians(i)
-                    with k.at(3.48 * math.cos(q), 3.03 * math.sin(q), 1.0, yaw=i + 90):
+                    with k.at(3.48 * math.cos(q), 3.03 * math.sin(q), 2.9, yaw=i + 90):
                         poly_face(k, Point(0, 0).buffer(0.42, quad_segs=3), -0.06)
                 with k.at(0, 3.0, 0, yaw=180):
-                    poly_face(k, B(-0.5, 0, 0.5, 2.0), -0.06)
+                    poly_face(k, B(-0.5, 1.6, 0.5, 3.7), -0.06)
     if k.lod == 0:
         with k.at(0, 22.2, yaw=180), k.use("dark"):                    # pierced panels high in the back wall
             for s in (-1, 1):
                 for i in range(4):
                     for j in range(7):
-                        x, z = s * (4.1 + 0.42 * (j - 3) * 0.9), 14.4 + 0.42 * i
+                        x, z = s * (4.1 + 0.42 * (j - 3) * 0.9), 15.6 + 0.42 * i
                         poly_face(k, Polygon([(x - 0.15, z), (x, z - 0.13), (x + 0.15, z), (x, z + 0.13)]), -0.02)
 
 
@@ -184,7 +191,7 @@ def bell_tower(k):
     """Tower of 6.9 x 6.8 m, 55 m high with its cross; the head is a frame of cells 2.3 m wide: nine, then a cross of five, then one."""
     x0, y0, x1, y1 = -32.1, -20.6, -25.2, -13.8
     H, c = 39.6, 2.3
-    with k.use("plaster"):
+    with k.use("tower"):
         k.prism(B(x0, y0, x1, y1), -1.5, H)
     cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
     tiers = [(H, 4.3, [(i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)]), (H + 4.3, 4.0, [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]), (H + 8.3, 3.7, [(0, 0)])]
@@ -225,15 +232,15 @@ def bell_tower(k):
 
 def arcade(k, x0, x1, n):
     """Covered way of round arches between church and tower or small church."""
-    y0, y1, zf, h = -16.2, -13.8, 0.75, 4.35
+    y0, y1, zf, h = -16.2, -13.8, 0.75, WING - 0.02
     L = x1 - x0
     w = L / n
     with k.use("step"):
-        k.box(L, y1 - y0 + 0.9, zf + 1.0, (x0 + x1) / 2, (y0 + y1) / 2 - 0.2, -1.0)
+        k.box(L, y1 - y0 + 0.9, zf + 2.0, (x0 + x1) / 2, (y0 + y1) / 2 - 0.2, -2.0)
         if k.lod < 2:
-            for i in range(3):
-                k.box(L, 0.4, zf - 0.19 * (i + 1) + 1.0, (x0 + x1) / 2, y0 - 0.85 - 0.4 * i, -1.0)
-    ops = [(arched(w * (i + 0.5), zf, w - 0.75, 2.95, n=(10, 5, 3)[k.lod])[0], "open") for i in range(n)]
+            for i in range(1 if x0 < 0 else 5):
+                k.box(L, 0.4, zf - 0.19 * (i + 1) + 2.0, (x0 + x1) / 2, y0 - 0.85 - 0.4 * i, -2.0)
+    ops = [(arched(w * (i + 0.5), zf, w - 0.75, 2.2, n=(10, 5, 3)[k.lod])[0], "open") for i in range(n)]
     for a, b in (((x0, y0), (x1, y0)), ((x1, y1), (x0, y1))):
         with k.along(a, b), k.use("plaster"):
             panel(k, L, h - zf, ops, 0.4, x=0, z=zf, back=0.4)
@@ -357,4 +364,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    write("varosmajor_church", build, info={"name": "Varosmajor church", "year": 1933, "architect": "Aladar and Bertalan Arkay"})
+    write("varosmajor_church", build, pads=[([(-25.0, -18.6), (-11.8, -18.6), (-11.8, -12.8), (-25.0, -12.8)], PAD)], info={"name": "Varosmajor church", "year": 1933, "architect": "Aladar and Bertalan Arkay"})

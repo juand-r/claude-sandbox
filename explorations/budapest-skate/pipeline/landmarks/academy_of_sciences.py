@@ -33,12 +33,12 @@ CAPS, M1, TOP, RAIL = 16.7, 18.5, 28.0, 30.0                          # block: t
 
 def materials(k):
     m = k.material
-    m("wall", "#b9ae94", 0.9, pattern="ashlar", size=(1.2, 0.46), color2="#968b72", vary=0.1, line=0.012)
-    m("rough", "#b0a58b", 0.93, pattern="bands", size=(1.3, 0.46), color2="#857a62", vary=0.12, line=0.035)
-    m("block", "#ab9c7d", 0.9, pattern="ashlar", size=(1.3, 0.5), color2="#86785d", vary=0.13, line=0.012)
-    m("trim", "#bfb49b", 0.88, vary=0.1)
-    m("column", "#a89a7d", 0.85, vary=0.12)
-    m("statue", "#cdbd98", 0.85, vary=0.12)
+    m("wall", "#b2a994", 0.9, pattern="ashlar", size=(1.2, 0.46), color2="#8f8672", vary=0.1, line=0.012)
+    m("rough", "#a9a08c", 0.93, pattern="bands", size=(1.3, 0.46), color2="#807764", vary=0.12, line=0.035)
+    m("block", "#a5997f", 0.9, pattern="ashlar", size=(1.3, 0.5), color2="#81755f", vary=0.13, line=0.012)
+    m("trim", "#b9b09c", 0.88, vary=0.1)
+    m("column", "#a3987f", 0.85, vary=0.12)
+    m("statue", "#c6b99b", 0.85, vary=0.12)
     m("plinth", "#a39a86", 0.93, pattern="ashlar", size=(1.4, 0.5), color2="#7d7565", vary=0.12, line=0.012)
     m("glass", "#262d33", 0.1, pattern="panes", size=(0.62, 0.95), color2="#4a3423", line=0.055, kind="window", lit=0.25)
     m("shade", "#3c382f", 0.95)
@@ -46,7 +46,7 @@ def materials(k):
     m("roof", "#5e5a57", 0.6, 0.2, pattern="seams", size=(0.65, 3.0), color2="#494644", vary=0.1, line=0.03)
     m("marble", "#b5846f", 0.5, vary=0.05)
     m("gold", "#d9b04e", 0.35, 0.85)
-    m("plaster", "#c3b79a", 0.92, vary=0.06)
+    m("plaster", "#bdb39c", 0.92, vary=0.06)
     m("step", "#b3aca0", 0.9, pattern="ashlar", size=(1.6, 0.6), color2="#918b7e", vary=0.1, line=0.01)
     m("paving", "#a19c91", 0.9, pattern="paving", size=(0.6, 0.6), color2="#837e74", vary=0.1, line=0.01)
     m("iron", "#2c4a42", 0.5, 0.4)
@@ -357,6 +357,10 @@ def build(k):
         k.flood(x, YM - 9, 0.3, 50, (0, 1))
     for y in (-14, 0, 14, 26):
         k.flood(-38, y, 0.3, 55, (1, 0))
+    for x in (-24, 1, 26):                                            # wide light on the whole front up to the railing (photo 09), from lamps on the square that are not drawn
+        k.flood(x, YM - 36, 13, 620, (0, 1))
+    for y in (-8, 18):
+        k.flood(LW - 34, y, 12, 480, (1, 0))
 
 
 def roof(k, out):

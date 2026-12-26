@@ -39,8 +39,8 @@ END = 9.25                                      # half width of the middle part 
 
 def materials(k):
     k.material("ashlar", "#a19076", rough=0.92, pattern="ashlar", size=(1.15, 0.52), color2="#83745d", vary=0.10, line=0.012)
-    k.material("brick", "#a08a62", rough=0.92, pattern="brick", size=(0.28, 0.08), color2="#b9a888", vary=0.12, line=0.010)
-    k.material("trim", "#b3a68c", rough=0.88, vary=0.09)
+    k.material("brick", "#a18f73", rough=0.92, pattern="brick", size=(0.28, 0.08), color2="#b8a98f", vary=0.12, line=0.010)
+    k.material("trim", "#b4a992", rough=0.88, vary=0.09)
     k.material("rustic", "#ab9d82", rough=0.92, pattern="rustic", size=(1.1, 0.56), color2="#8a7c64", vary=0.09, line=0.016)
     k.material("white", "#c9c2b1", rough=0.85, vary=0.07)
     k.material("plinth", "#8f8778", rough=0.92, pattern="ashlar", size=(1.5, 0.6), color2="#6f685b", vary=0.10, line=0.012)

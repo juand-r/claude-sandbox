@@ -14,6 +14,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit import arched, rect  # noqa: E402
 import shared_g9 as S  # noqa: E402
+import shared_hidden  # noqa: E402
 
 E, N, FRONT = 2914.20, 1780.24, 314.7
 X0 = 0.5                                                           # axis of the portico
@@ -25,7 +26,7 @@ COLUMNS = [-10.345, -6.365, -2.385, 2.385, 6.365, 10.345]
 def materials(k):
     k.material("brick", "#a67556", rough=0.9, pattern="brick", size=(0.28, 0.08), line=0.012, vary=0.14, color2="#c2a58a")
     k.material("cream", "#d9c598", rough=0.85, vary=0.09)
-    k.material("shaft", "#d6c6a6", rough=0.55, pattern="bands", size=(1.0, 1.35), line=0.012, vary=0.10, color2="#b3a687")
+    k.material("shaft", "#d6c6a6", rough=0.55, pattern="bands", size=(1.0, 1.35), line=0.010, vary=0.10, color2="#c6b797")
     k.material("plinth", "#c3b698", rough=0.92, pattern="ashlar", size=(1.4, 0.5), line=0.014, vary=0.12, color2="#968a70")
     k.material("gold", "#c99a3e", rough=0.34, metal=1.0, vary=0.06)
     k.material("ceramic", "#d9c594", rough=0.45, pattern="diamond", size=(0.62, 0.40), line=0.02, color2="#a3a48f", color3="#bd8a5c", vary=0.10)
@@ -96,10 +97,11 @@ def portico(k):
         with k.use("shaft"):
             S.column(k, CAPS - FLOOR, 0.64, x, y, FLOOR, cap=1.5, fine=0.5, cap_mat="gold")
     with k.use("cream"):
-        path = [(-half, WALL_Y), (-half, y - 0.55), (half, y - 0.55), (half, WALL_Y)]
+        path = [(-half, WALL_Y + 8), (-half, y - 0.55), (half, y - 0.55), (half, WALL_Y + 8)]          # runs on over the roof of the wings to the end of the gable roof
         S.entablature(k, path, CAPS, CORNICE - CAPS, out, teeth=0.52, frieze="ceramic")
         k.flat([(-half, y - 0.55), (half, y - 0.55), (half, y + 0.55), (-half, y + 0.55)], CAPS, up=False)
         for s in k.mirrored("x"):
+            k.face([[-half, WALL_Y, FLOOR - 0.5], [-half, WALL_Y - 0.5, FLOOR - 0.5], [-half, WALL_Y - 0.5, CAPS + 0.1], [-half, WALL_Y, CAPS + 0.1]])
             k.flat([(-half, y + 0.5), (-half + 1.1, y + 0.5), (-half + 1.1, WALL_Y), (-half, WALL_Y)], CAPS, up=False); k.face([[-half + 1.1, y + 0.55, CAPS], [-half + 1.1, WALL_Y, CAPS], [-half + 1.1, WALL_Y, CAPS + 0.6], [-half + 1.1, y + 0.55, CAPS + 0.6]])
         k.face([[half, y + 0.55, CAPS], [-half, y + 0.55, CAPS], [-half, y + 0.55, CAPS + 0.6], [half, y + 0.55, CAPS + 0.6]])
         S.gable(k, half + out, y - 0.55 - out, CORNICE, TIP - CORNICE, 0.42, 0.95, WALL_Y + 8, "roof", "mosaic")
@@ -159,7 +161,7 @@ def bands(k, L, n=0, rich=True, back=False):
         k.wall(L, 2.55, up, z=7.55, depth=0.3, glass="glass"); k.wall(L, 0.75, z=11.0)
         for w in low:
             k.surround(w, 0.34, 0.14); x = (w[0].bounds[0] + w[0].bounds[2]) / 2; k.box(2.6, 0.45, 0.28, x, -0.18, 5.0, bottom=True)
-        k.box(L, 0.30, 0.14, L / 2, -0.05, 6.90); k.box(L, 0.34, 0.14, L / 2, -0.05, 7.48); k.box(L, 0.22, 0.12, L / 2, -0.03, 10.02)
+        k.box(L, 0.30, 0.14, L / 2, -0.05, 6.90, bottom=True); k.box(L, 0.34, 0.14, L / 2, -0.05, 7.48, bottom=True); k.box(L, 0.22, 0.12, L / 2, -0.03, 10.02, bottom=True)
         if rich and k.lod == 0:                                    # ornamental fields between the upper windows
             for i in range(n):
                 k.box(step * 0.36, 0.12, 1.55, (i + 0.5) * step, -0.03, 7.95)
@@ -266,4 +268,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    S.export("mucsarnok", build, e=E, n=N, front=FRONT, refine=(2.0, 14.0, 0.16, 3), replaces=["w25216715"], info={"name": "Műcsarnok", "year": 1896})
+    S.export("mucsarnok", shared_hidden.seen_only(build), e=E, n=N, front=FRONT, refine=(3.5, 26.0, 0.22, 2), replaces=["w25216715"], info={"name": "Műcsarnok", "year": 1896})
