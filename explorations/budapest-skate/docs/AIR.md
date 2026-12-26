@@ -77,7 +77,7 @@ One white balance is used for all light, so that sky and streets belong together
 noon is white, evenings stay warm, the blue hour blue, grey days grey.
 
 Two corrections follow photographs and not physics (39 pictures of Budapest under a blue sky were measured: median of the sky 115, 161, 218; shade nearly grey). While the sun stands high, the open sky
-is drawn 20 per cent brighter and its colour 30 per cent stronger (`DAY_SKY`), and the light of the sky on walls and streets loses 30 per cent of its blue (`GREY_SHADE`). Both fade out between 30 and 8 degrees.
+is drawn 20 per cent brighter and its colour 30 per cent stronger (`DAY_SKY`), and the light of the sky on walls and streets loses 45 per cent of its blue (`GREY_SHADE`; in 151 more pictures dark grey things have as much blue as red, one in five 1.14 times as much). Both fade out between 30 and 8 degrees.
 
 ## Night
 

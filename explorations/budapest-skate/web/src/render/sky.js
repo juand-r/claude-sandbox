@@ -160,7 +160,7 @@ const LAMP_COLOR = [1.35, 0.95, 0.55];                             // colour of 
 const NOON = 0.095, KEY = 0.80;                                    // brightness of a street in full sun, and what the exposure makes of it
 const HIGH_SUN = 0.55;                                             // sine of the height above which a rising sun makes the ground brighter, but not the walls: the exposure stops there
 // Photographs of Budapest on sunny days (39 of them measured) show the sky brighter and bluer than its physical ratio to the ground, and shade nearly grey:
-const DAY_SKY = { gain: 0.2, deep: 0.3 }, GREY_SHADE = 0.3;
+const DAY_SKY = { gain: 0.2, deep: 0.3 }, GREY_SHADE = 0.45;
 const highDay = (el) => smooth(8 * DEG, 30 * DEG, el);
 
 
