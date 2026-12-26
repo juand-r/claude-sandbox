@@ -84,8 +84,8 @@ within 400 m and announced when he comes within 70 m. A finished task keeps a th
 - **Falling off** the way (more than 3.5 m below it for 4 seconds, not in a race): the sign of the task names the reset key, which brings Pamacs back up to the last place on the way.
 - **A failed step** begins again after 1.3 seconds, and only this step. Every try is easier: 25 % more time, a fifth fewer things to do, a
   rival that is 8 % slower, a combo that stays open 0.8 s longer. After three failed tries the clock is gone. The enemy only has to leave after two.
-- **The result** is the time from the start to the end: three buckets of paint up to the par time, two up to 1.3 times that, otherwise one. The best
-  time and the best number of buckets are kept.
+- **The result** is the time from the start to the end: three stars up to the par time, two up to 1.3 times that, otherwise one. The best
+  time and the best number of stars are kept.
 
 ### Kinds of steps
 
@@ -106,7 +106,7 @@ Texts name keys as `{move}`, `{jump}`, `{grab}`, `{trick}`, `{grind}`, `{sprint}
 
 ### The tasks
 
-Par is the time in seconds that gives three buckets.
+Par is the time in seconds that gives three stars.
 
 | Id | Title | Place | Steps | Par |
 |---|---|---|---|---|
@@ -201,7 +201,7 @@ This adds to the table in ENGINE.md.
 | `g.score` | `refresh()` gives the running combo its full time back; `points`, `best`, `combo` null or {points, mult, moves, left}; `pot` 0..1, `full`; `wide` seconds left of the broad brush, `brush` its factor |
 | `g.districts` | `list`, `at(x, z)`, `count`; `of(taskId)` index of a district; `respect(x, z)` null or {name, kind}; `open(x, z)` may the enemy be here; `hush([x, y, z])` says why a place is quiet; `show` not null while the wave runs |
 | `g.missions` | `list` of the 39, `all` with the last run, `count` of finished ones, `results` {id: {time, grade, n}}; `offers` marks within 400 m; `next` the nearest open task; `last` {id, time, grade, best, first, fact} for the card after a task; `start(id)`, `cancel()`, `travel(id)` puts Pamacs on the mark of a task |
-| `g.missions.active` | null or {id, title, place, steps, step, kind, text, hint, target, count, total, left, rival}; `hint` is a second, shorter line that changes while one plays, for example "Warm." or "8 of 11 m/s. Come back faster." |
+| `g.missions.active` | null or {id, title, place, steps, step, kind, text, hint, target, count, total, unit, left, rival}; `unit` is the word for what is counted (hoops, blots, m, moves ...), `rival` has `name` and `rest`, the metres it still has to go; `hint` is a second, shorter line that changes while one plays, for example "Warm." or "8 of 11 m/s. Come back faster." |
 | `g.missionMarks` | draws what is seen of the tasks. Not to be mixed up with `g.marks`, the paint on the ground (`world/marks.js`) |
 | `g.end` | `scene` null, `'evening'`, `'wait'`, `'night'` |
 
@@ -262,6 +262,10 @@ and since 26 December also lamps, benches, parked cars, fences and trees (`tests
 
 `node tests/play_page.mjs tests/play_ride.mjs /tmp/ride --size 480x270 --tier low --fps 30` skates through the real page for four minutes with everything in it: streets, traffic, people, trams and the enemy who comes
 on his own. Any error ends it, and after each minute it prints the memory. Run it after every change that concerns more than one part.
+
+A scene of `play_page.mjs` can also be played as a visitor plays it: `hands` are clicks, or touches of real fingers on a page with `touch`, on named things of the page, and `tests/play_hands.mjs` has a player
+who only knows what the screen shows: he presses the keys of the hints, rides to the sign and does the moves that the sentence of the task names. `task(id)` makes a scene of one task with a picture at its start, in the
+middle and when it is done. He is no good skater and gets stuck at benches; that is wanted.
 
 `node tests/missions_play.mjs --reach --all` does not play. It asks for every place of every task whether there is a way over the real ground from the place before, how long it is, and whether the ground lies more than
 1.5 m beside the height in the data, and it names places that lie in water. This is the check to run after each packing of the city.

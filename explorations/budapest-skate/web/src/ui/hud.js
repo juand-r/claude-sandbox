@@ -19,10 +19,10 @@ const NEW = 2;                                                     // whoever ha
 const STARS = ['', 'one star of three', 'two stars of three', 'three stars of three'];          // how quickly a task was done
 
 // How far a step is, in the unit of its kind.  a: g.missions.active.  In a race it is the rival who counts: the sign shows how far the player has to go.
-export function tally({ kind, count, total, rival }) {
+export function tally({ kind, count, total, unit = '', rival }) {
   if (rival) return `${rival.name}: ${distance(rival.rest)} to go`;
   if (kind === 'paint' || kind === 'enemy') return `${Math.round(count)} % ${kind === 'paint' ? 'painted' : 'full of colour'}`;
-  return total > 1 ? `${number(count)} of ${number(total)}${kind === 'slide' ? ' m' : ''}` : '';
+  return total > 1 ? `${number(count)} of ${number(total)} ${unit}`.trimEnd() : '';
 }
 
 export class Hud {

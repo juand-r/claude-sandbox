@@ -153,7 +153,7 @@ test('loading line: every part of the game has a word for the player', () => {
 });
 
 test('the count of a task says what is counted; one single thing is not counted; in a race it is the rival who counts', () => {
-  assert.equal(tally({ kind: 'go', count: 0, total: 1 }), ''); assert.equal(tally({ kind: 'collect', count: 3, total: 8 }), '3 of 8'); assert.equal(tally({ kind: 'slide', count: 6, total: 12 }), '6 of 12 m');
+  assert.equal(tally({ kind: 'go', count: 0, total: 1 }), ''); assert.equal(tally({ kind: 'collect', count: 3, total: 8, unit: 'blots' }), '3 of 8 blots'); assert.equal(tally({ kind: 'slide', count: 6, total: 12, unit: 'm' }), '6 of 12 m');
   assert.equal(tally({ kind: 'tricks', count: 1480, total: 2500 }), '1\u202f480 of 2\u202f500'); assert.equal(tally({ kind: 'paint', count: 71, total: 100 }), '71 % painted'); assert.equal(tally({ kind: 'enemy', count: 35, total: 100 }), '35 % full of colour');
   assert.equal(tally({ kind: 'race', count: 0, total: 0, rival: { name: 'The tram', rest: 1394 } }), 'The tram: 1.4 km to go');
 });

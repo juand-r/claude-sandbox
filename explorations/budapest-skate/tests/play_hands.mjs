@@ -36,5 +36,5 @@ export function hands() {
 // One task: how he comes to it, how it looks when it starts, in its middle and when it is done.
 export const task = (id, { seconds = 240, more = {} } = {}) => ({
   name: id, seconds, log: 10, js: `(${hands})(); window.hands.on = false; window.game.ui.travel({ task: '${id}', name: '${id}' });`, when: { start: `g.missions.active?.id === '${id}' && (window.hands.on = true)`, mid: `g.missions.active && g.missions.time > 14`, done: `d.log.some((l) => l.includes('mission done')) && (d.end ??= d.t) && d.t > d.end + 1.2`, ...more },
-  until: 'd.end && d.t > d.end + 7 && !(d.end = 0)', after: `({ result: window.game.missions.results['${id}'], turned: window.hands.tries })`,
+  until: 'd.end && d.t > d.end + 7 && !(d.end = null)', after: `({ result: window.game.missions.results['${id}'], turned: window.hands.tries })`,
 });

@@ -16,7 +16,7 @@ const BESIDE = 10, LEVEL = 2.5, FALLEN = 3.5, LOST = 4;               // metres 
 const AGAIN = 1.3, HOLD = 0.6;                                     // seconds between a failed step and the next try; Pamacs stands still at first
 const FIRST = 'v1';                                                // where a new game begins
 const KEEP = 25;                                                   // metres between two places that are saved
-const GRADES = [1, 1.3];                                           // times as long as the par time: three buckets, two buckets
+const GRADES = [1, 1.3];                                           // times as long as the par time: three stars, two stars
 
 const keyed = (text, device, simple) => text.replace(/\{(\w+)\}/g, (_, k) => inText(k, device, { simple }));          // {jump} -> the name of the key in use
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -63,7 +63,7 @@ export class Missions {
   start(id, at = 0) {
     const d = this.byId.get(id); if (!d) throw new Error('No task ' + id);
     this.cancel(); this.task = d; this.time = 0; this.fails = 0; this.flock.length = 0; this.sure = null; this.low = 0;
-    this.active = { id, title: d.title, place: d.place, steps: d.steps.length, step: 0, text: '', hint: '', target: null, count: 0, total: 0, left: null, kind: '' };
+    this.active = { id, title: d.title, place: d.place, steps: d.steps.length, step: 0, text: '', hint: '', target: null, count: 0, total: 0, unit: '', left: null, kind: '' };
     this.begin(at); this.g.emit('mission', { id, what: 'start' });
   }
 
@@ -91,7 +91,7 @@ export class Missions {
   tell() {
     const a = this.active, s = this.step, d = s.d, device = this.g.input?.device ?? 'keyboard', simple = this.g.skate?.simple ?? true, words = device + simple;
     if (this.words !== words) { this.words = words; a.text = keyed(d.text, device, simple); }
-    a.step = this.index; a.kind = d.kind; a.target = s.target; a.count = s.count; a.total = s.total; a.left = s.left; a.hint = this.low > LOST ? keyed('Fallen off? {reset} brings you back up.', device, simple) : s.hint; a.rival = s.rival ?? null;
+    a.step = this.index; a.kind = d.kind; a.target = s.target; a.count = s.count; a.total = s.total; a.unit = s.unit; a.left = s.left; a.hint = this.low > LOST ? keyed('Fallen off? {reset} brings you back up.', device, simple) : s.hint; a.rival = s.rival ?? null;
   }
 
   // ---- every frame ----
