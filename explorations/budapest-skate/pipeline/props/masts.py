@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 
+from grain import along_posts
 from lamps import CONCRETE, IRON, far_mast, frustum4, main, stick
 
 ZINC = dict(color="#969c9d", rough=0.5, metal=0.35, vary=0.07)
@@ -219,6 +220,7 @@ def power_concrete(k):
 def power_wood(k):
     """Pole of tarred pine, bound to a short concrete stake, because the wood would rot in the ground."""
     k.material("wood", "#5a4a3c", rough=0.95, vary=0.18, pattern="planks", size=(2.5, 0.03), color2="#3a2f27", line=0.004)
+    along_posts(k, "wood")
     k.material("concrete", **CONCRETE)
     k.material("steel", "#6c706e", rough=0.7, metal=0.2, vary=0.12)
     k.material("porcelain", **PORCELAIN)

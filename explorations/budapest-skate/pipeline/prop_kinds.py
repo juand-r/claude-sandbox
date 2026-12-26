@@ -178,7 +178,7 @@ NUMBER = {n: i for i, n in enumerate(NAMES)}
 if len(NAMES) > 255:
     raise ValueError(f"{len(NAMES)} kinds of props, only 255 fit")
 
-# tints by name, sRGB.  128 128 128 leaves the colours of the model as they are; the shader multiplies by tint * 2
+# tints by name: the colour in sRGB that a white part of the model gets; "none" leaves the colours of the model as they are
 TINTS = {
     "none": (128, 128, 128),
     "white": (225, 226, 224), "black": (22, 23, 26), "grey": (92, 95, 99), "silver": (168, 171, 174), "blue": (38, 84, 160), "red": (150, 24, 26), "dark_blue": (24, 36, 74), "green": (32, 84, 58),

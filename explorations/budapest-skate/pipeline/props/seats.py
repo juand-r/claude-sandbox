@@ -292,7 +292,7 @@ def table_four(k):
 @prop("parasol")
 def parasol(k):
     """Square parasol 3 x 3 m: canopy of four pieces with a hanging edge, ribs, wooden pole, concrete foot."""
-    k.material("cloth", "#d2d2d2", rough=0.9, tint=True, vary=0.07)
+    k.material("cloth", "#ffffff", rough=0.9, tint=True, vary=0.07)
     k.material("pole", "#75604a", rough=0.7)
     k.material("rib", "#a99a82", rough=0.7)
     k.material("foot", "#8b8780", rough=0.95, vary=0.1)

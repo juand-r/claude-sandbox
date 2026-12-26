@@ -39,7 +39,7 @@ export class Travel {
     if (j.step === 'wait') {
       j.frames++; if (j.t > SLOW) text(this.line, 'The streets are being drawn'); if (j.t > LONG && !j.told) { j.told = true; note('This takes long. The connection may be slow.', { key: 'slow', time: 10 }); }
       const [here, all] = regionsNear(g, [g.player?.pos ?? g.cam.pos]); if (j.frames < 3 || here < all || !j.here()) { j.ready = j.frames; j.there = j.t; return; }
-      if (j.t - j.there < EXTRA && g.features.some((f) => f !== g.city && f !== g.solid && f.done === false)) { j.ready = j.frames; return; }
+      if (j.t - j.there < EXTRA && (!g.whole || g.features.some((f) => f !== g.city && f !== g.solid && f.done === false))) { j.ready = j.frames; return; }
       if (j.frames - j.ready < FRAMES) return;                     // a few frames for sharp edges
       j.step = 'show'; j.t = 0; g.skate?.hold?.(false); if (j.cover) ui.close(); flag(this.el, 'on', false);
     }

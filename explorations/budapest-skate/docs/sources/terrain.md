@@ -4,7 +4,7 @@ What this step makes: the height of the bare ground for the whole city, without 
 
 - `BUILD/terrain.npz`: 8 m grid, `h` (ground, and the river bed under water) and `water` (surface of the water, NaN on land).
 - `BUILD/terrain_far.npz`: 120 m grid, 60 km x 60 km, for the hills on the horizon.
-- `BUILD/terrain_strips.pkl`: @STRIPS@ exact height profiles (@STRIPKM@ km) of the ways wherever the 8 m grid cannot show them. `pipeline/strips.py` blends them into the grid.
+- `BUILD/terrain_strips.pkl`: 37,847 exact height profiles (1,530 km) of the ways wherever the 8 m grid cannot show them. `pipeline/strips.py` blends them into the grid.
 - `pipeline/terrain.py`: `height(e, n)` of the grid alone and `water_level(e, n)` for arrays of points. The final height, with strips and with the levelled places of
   the landmarks, is `packlib.Terrain().height(e, n)`.
 - Extra files that others may use, in `BUILD/terrain_cache`: `roads_z.pkl` (every street, path and track with its own height along the middle
@@ -70,15 +70,17 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    and goes on for four rounds, because a strip also moves the ways beside it.
 9. `strips.py` blends the strips into the grid. A strip counts fully inside its half width and fades out over the next 3 m. Where strips overlap, the height is a mean in which
    the strip whose middle line is near counts most. So the ground has no steps. Before, only the strongest strip counted, which made steps where another one took over.
+   A way under a bridge counts more than the ways beside it. The road that leaves a bridge counts still more over its first metres, near its middle line.
 
 An 8 m grid cannot hold a vertical wall. A wall becomes a steep slope one or two cells wide. The nodes in the water that are within 12 m of a quay wall
 have the height of the nearest land, so that the quay is level up to its edge. So `h` is not the river bed there. Compare with `water` before you use `h` as a bed.
 
 ## Measured quality
 
-The numbers under "Laser passes" and "Bridges" are for the files of 23 December 2026, 03:22 UTC. All others are for the repair of the same day, @TIME@ UTC.
+The numbers under "Laser passes" and "Bridges" are for the files of 23 December 2026, 03:22 UTC. All others are for the repair, files of
+26 December 2026, 05:09 UTC. The files before the repair are in `BUILD/old_terrain2`.
 
-### The repair of 23 December
+### The repair of 23 to 26 December
 
 Three faults were repaired: wrong heights at the foot of the Castle hill and on its plateau, waves in the streets, and low hilltops.
 
@@ -105,7 +107,17 @@ behind the quay. "Basis" says what the new height rests on. All lines, with thei
 **Waves.** A wave is a place in a street that lies above or below the mean of the places 3 m before and behind it. `terrain_waves.py` looks at every metre of all streets, pavements,
 paths and cycle ways in the core, in the middle and at both sides: 12.2 million places. The table counts those with a wave of more than the given height.
 
-@WAVES@
+| Wave of more than | Ground before | Ground now | With the levelled places of the landmarks: before | now |
+|---|---|---|---|---|
+| 0.15 m | 24,904 | 17,193 | 26,257 | 20,097 |
+| 0.3 m | 5,656 | 2,703 | 6,711 | 4,583 |
+| 0.5 m | 1,654 | 729 | 2,393 | 2,000 |
+| 1.0 m | 298 | 188 | 597 | 797 |
+
+With landmarks the waves of more than 1 m have become more, because the levelled places of 26 models were fitted to the old ground. This ends when these models are fitted again.
+In the eight regions of the inner city (x -1 and 0, n -2 to 1) the ground alone has 2,024 waves of more than 0.15 m, before 9,120.
+
+12.2 percent of the land in the core changed by more than 5 cm, 6.9 percent by more than 15 cm and 1.1 percent by more than 1 m.
 
 The waves had four causes. The 8 m grid cannot follow a street beside a wall, a quay or a steep slope. The grid nodes in the river pulled the edge of the quays down at every second
 node. The exact profiles were used only at bridges, and only the strongest one counted, which left steps where two of them met. A side street climbed from the middle line of the main
@@ -138,7 +150,7 @@ The gain comes from the laser. Farther than 150 m from a laser point our surface
 | Janos-hegy | 527 | 525.8 | highest node, 1.2 m too low. The height itself was taken from the map |
 | Harmashatar-hegy | 495 | 493.8 | the same |
 | Gellert Hill | 235 | 229.8 at its highest node | At the mark in the map the grid has 221.1. The laser gives 230.0 near the statue |
-| Castle plateau, Trinity Square | 150 to 170 | 166.1 | |
+| Castle plateau, Trinity Square | 150 to 170 | 167.2 | |
 | Streets of inner Pest | 100 to 110 | 103.4 to 106.5 | the middle 90 percent of the street points |
 | Danube, usual level | 96 to 97 | 96.53 at the Chain Bridge | set by us to 96.5 at Vigado ter, so this is a choice and not a test |
 
@@ -146,10 +158,10 @@ We also compared with all heights in OpenStreetMap. The numbers are terrain minu
 
 | Kind | Places | Terrain | GEDTM30 | GLO-30 |
 |---|---|---|---|---|
-| peaks, highest node within 24 m | 85 | -0.94, 1.94 (before the repair -3.55, 4.82) | -4.23, 5.10 | 3.01, 4.11 |
+| peaks, highest node within 24 m | 85 | -0.95, 1.87 (before the repair -3.55, 4.82) | -4.23, 5.10 | 3.01, 4.11 |
 | survey points | 18 | -1.85, 3.67 | -3.41, 4.26 | 3.75, 5.55 |
 | saddles | 13 | 8.73, 8.73 | -1.04, 3.89 | 8.06, 8.06 |
-| cave entrances | 24 | 0.98, 7.04 | 1.56, 5.39 | 3.62, 5.73 |
+| cave entrances | 24 | 0.97, 7.03 | 1.56, 5.39 | 3.62, 5.73 |
 
 The peaks are no longer a test, because the heights of most of them were used. The others were left as they are: a laser point lies near, or the satellites, which see the tree tops, see less
 than the map says plus 4 m. The largest difference is -19 m, at Les-hegy, where the map is doubtful. At the saddles our terrain is worse than GEDTM30. Some of the heights in the map are doubtful: at one saddle tagged 438 m the laser
@@ -158,7 +170,7 @@ gives 450.4 m at a distance of 16 m. We checked only this one.
 80 points in the map were measured with satellite receivers. They all lie about 4.5 m above our terrain, and also 3.4 m above GEDTM30. We think that these points use another
 zero or include the height of the antenna. The reason: in the middle of 22 passes the laser sees the river at 96.7 m at Vigado ter, and its usual level is 96 to 97 m.
 A shift of 4.6 m would show there. But we did not compare single days with the gauge, so this is not proved. Without this common offset the usual error is
-0.86 m (GEDTM30 3.89, GLO-30 4.11) and the largest 4.5 m. Beside laser points the offset is 4.24 m.
+0.86 m (GEDTM30 3.89, GLO-30 4.11) and the largest 4.4 m. Beside laser points the offset is 4.24 m.
 
 ### Streets
 
@@ -166,26 +178,27 @@ Slopes of the 8 m grid along the middle line, in percent, sampled every 4 m, and
 
 | Class | km | Along: middle | 90 % | 99 % | 99.9 % | largest | Across: middle | 90 % | 99 % |
 |---|---|---|---|---|---|---|---|---|---|
-| primary | 140 | 0.4 | 2.3 | 6.8 | 12.6 | 43 | 0.2 | 2.0 | 8.5 |
-| secondary | 167 | 0.4 | 2.4 | 7.4 | 11.0 | 31 | 0.1 | 1.7 | 9.7 |
-| tertiary | 284 | 0.7 | 5.5 | 11.2 | 15.3 | 33 | 0.2 | 2.0 | 7.4 |
-| residential | 1177 | 0.8 | 7.9 | 17.1 | 23.9 | 52 | 0.3 | 3.1 | 9.6 |
-| living street | 212 | 1.3 | 8.1 | 18.0 | 27.3 | 33 | 0.6 | 5.0 | 16.3 |
-| pedestrian | 82 | 0.3 | 1.6 | 6.8 | 16.7 | 37 | 0.2 | 2.1 | 13.8 |
-| service | 1073 | 0.6 | 5.0 | 18.4 | 28.4 | 57 | 0.6 | 4.5 | 16.7 |
-| footway | 1244 | 0.6 | 3.9 | 13.7 | 27.2 | 103 | 0.5 | 4.5 | 33.9 |
-| cycleway | 117 | 0.6 | 2.5 | 7.5 | 16.7 | 39 | 0.5 | 7.4 | 48.0 |
-| tram | 251 | 0.5 | 2.1 | 5.4 | 9.5 | 48 | 0.1 | 1.6 | 16.5 |
-| railway | 526 | 0.2 | 0.8 | 2.9 | 17.6 | 70 | 0.2 | 2.8 | 14.5 |
+| primary | 140 | 0.4 | 2.4 | 6.9 | 12.4 | 43 | 0.2 | 2.0 | 8.5 |
+| secondary | 167 | 0.4 | 2.4 | 7.3 | 11.0 | 31 | 0.1 | 1.6 | 8.2 |
+| tertiary | 284 | 0.7 | 5.6 | 11.2 | 15.3 | 29 | 0.2 | 1.9 | 7.1 |
+| residential | 1177 | 0.8 | 8.0 | 17.2 | 24.0 | 58 | 0.2 | 2.9 | 9.4 |
+| living street | 212 | 1.3 | 8.1 | 18.0 | 27.3 | 33 | 0.6 | 4.8 | 16.4 |
+| pedestrian | 82 | 0.3 | 1.6 | 7.5 | 16.8 | 36 | 0.2 | 2.0 | 14.3 |
+| service | 1073 | 0.6 | 5.1 | 18.7 | 28.5 | 57 | 0.6 | 4.4 | 16.4 |
+| footway | 1244 | 0.6 | 3.9 | 13.9 | 27.6 | 100 | 0.5 | 4.4 | 32.0 |
+| cycleway | 117 | 0.5 | 2.5 | 7.3 | 16.4 | 33 | 0.5 | 7.4 | 46.1 |
+| tram | 251 | 0.5 | 2.1 | 5.3 | 8.7 | 32 | 0.1 | 1.5 | 14.0 |
+| railway | 526 | 0.2 | 0.8 | 2.9 | 17.6 | 70 | 0.2 | 2.8 | 14.6 |
 
-6.6 km of ways are steeper than is usual for their class. The worst of them lie at the ends of bridges, where the grid cannot hold an embankment beside a street. There the
+6.5 km of ways are steeper than is usual for their class. The worst of them lie at the ends of bridges, where the grid cannot hold an embankment beside a street. There the
 strips replace the grid.
 
 The grid follows the street profiles closely: 96 percent of the street points in the core differ by less than 0.25 m, and 99 percent by less than 1 m.
 
 ### Bridges
 
-Before the rule for bridges, 1,356 of 1,816 crossings had too little room, by 3.5 m in the middle case. After it, 2 lack more than 0.3 m, the worst 0.4 m. These numbers come from
+Before the rule for bridges, 1,356 of 1,816 crossings had too little room, by 3.5 m in the middle case. After it, 2 lack more than 0.3 m, the worst 0.4 m
+(6 after the repair of 26 December, the worst also 0.4 m). These numbers come from
 our own rule, so they show that the rule was met, not that the real bridges have this height.
 
 The slope along the finished bridge decks, made by `decks.py` with these files. A value of 9 at 90 % means that 90 percent of the ways are less steep than 9 percent.
@@ -200,6 +213,9 @@ The slope along the finished bridge decks, made by `decks.py` with these files. 
 
 The aim was 95 percent of streets under 9 percent and 95 percent of railways under 3.5 percent. In the core neither aim is met.
 
+The repair changed the decks little: of 1,044 ways on bridges without a model, 14 have a place that is steeper by more than 10 percent than before, and 6 one that is less steep. At all 1,713 ends
+of bridges that have a profile the ground meets the road within 0.2 m.
+
 ### Water
 
 The river level comes from 22 passes. Their common fall along the river agrees within 2 cm. The middle depth of the river bed is 4.4 m. The bed is invented: a flat
@@ -211,7 +227,10 @@ trough 3 to 5 m deep, because no survey of it was free.
   points at the edge of this stretch the ground came out 1.4 m too low in the middle case.
 - The heights called "inferred" in the table above can be wrong by about one metre. No measurement of Clark Ádám tér itself was found.
 - Some summits are still too low, because the laser or the satellites contradict the map: Mária-hegy by 17 m, Les-hegy by 19 m, Sváb-hegy and Széchenyi-hegy by 7 m.
-- The yard Öntőház udvar behind the Castle Garden Bazaar is set to 115.8 m by estimate. Stairs lead from it down to the street, so there is a steep place at its corner (147, -276).
+- The yard Öntőház udvar behind the Castle Garden Bazaar is set to 115.8 m by estimate. The passage w431094303 leaves it through the wall and falls 10 m within 3 m.
+- 49 ends of bridges lie inside the assumed width of the way below. There the abutment stands on that way. In 18 of these places it stands in the inner 70 percent of the width,
+  for example the railway bridges over Fehér út at (7652, -570) and a path at (2125, -6569). Either the assumed width or the end of the bridge in the map is wrong.
+- Two footbridges to boats south of the Chain Bridge, at (156, -123) and (259, -371), start from a quay edge that is about 3 and 1.5 m too low.
 - The mound at (3736, 2488) is the interchange at Kacsóh Pongrác út. It is real.
 - At (-705, 510) on the Castle hill the ground rises to 171 m, 4 m above the street. Four laser passes agree on it, but it may be a roof.
 - The bank to the right of the Vienna Gate is steep because the grid has no wall there. The wall of the castle is a matter of the models.
