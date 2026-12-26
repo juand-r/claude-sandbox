@@ -12,6 +12,7 @@ import ground_check
 import in_landmarks
 import kerbs
 import packlib as P
+import strips
 import terrain_level as L
 
 
@@ -81,6 +82,11 @@ def test_cells_come_back():
     h = np.zeros(4)
     level.apply(e0 + np.array([32.0, 31, 33, 40]), n0 + np.array([20.0, 20, 20, 20]), h)
     assert np.allclose(h, [1, 0.5, 0.5, 0]), h
+
+
+def test_stubs():
+    way = lambda length, rise, what="street": {"line": np.array([[0.0, 0], [length, 0]]), "z": np.array([100.0, 100 + rise]), "what": what}
+    assert strips.stub(way(2.2, -1.5)) and not strips.stub(way(2.2, 0.3)) and not strips.stub(way(20, 7)) and not strips.stub(way(5, 3, "approach"))
 
 
 def test_bed_runs_out():

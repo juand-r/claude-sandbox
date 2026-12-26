@@ -70,6 +70,7 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    and goes on for four rounds, because a strip also moves the ways beside it.
 9. `strips.py` blends the strips into the grid. A strip counts fully inside its half width and fades out over the next 3 m. Where strips overlap, the height is a mean in which
    the strip whose middle line is near counts most. So the ground has no steps. Before, only the strongest strip counted, which made steps where another one took over.
+   Ways shorter than 8 m that would be steeper than 30 % get no strip (`stub()`; 556 of 37 847): one of their ends has a wrong height, and they dug holes into the pavement.
 10. `terrain_level.py` levels closed pits and humps in paved ground (more than 45 cm; at most 2500 and 1200 m2): it joins the ground around each one by a smooth surface. What walls, stairs, water,
    landmarks or bridges explain stays. The step reads the finished terrain and writes `terrain_level.npz`. Test: `tests/ground_level_test.py`.
    A way under a bridge counts more than the ways beside it. The road that leaves a bridge counts still more over its first metres, near its middle line.

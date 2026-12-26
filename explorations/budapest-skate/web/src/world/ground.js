@@ -50,7 +50,8 @@ Skin cliff(vec2 w, float y, vec3 n, vec2 dx, vec2 dy) {
   if (steep <= 0.0) return a;
   bool east = abs(n.x) > abs(n.z); vec2 along = east ? vec2(0.0, 1.0) : vec2(1.0, 0.0), q = vec2(dot(w, along), y); float up = dFdx(y), vp = dFdy(y);
   vec4 L = uLook[L_ROCK]; Material m = materialFree(int(L.w) >> 2, q, vec2(dot(dx, along), up), vec2(dot(dy, along), vp));
-  return blend(a, Skin(L.rgb * m.colour, m.rough, along * m.slope.x - normalize(n.xz) * m.slope.y, m.height), steep);
+  float shade = (0.50 + 0.75 * vnoise(q * vec2(0.45, 0.17))) * (0.72 + 0.56 * vnoise(q * vec2(0.22, 1.10) + 3.0));      // gullies that run down and beds of stone that run across; from afar only they are seen
+  return blend(a, Skin(L.rgb * m.colour * shade, m.rough, along * m.slope.x - normalize(n.xz) * m.slope.y, m.height), steep);
 }
 
 // Share of the lying snow that wheels and feet take away: streets are slush, on pavements people tread paths, parks and yards stay white.
@@ -83,9 +84,9 @@ void main() {
       }
       if (green) a.colour *= lawn(uLook[look].rgb, w).rgb / uLook[look].rgb;    // season and patches, the same as for the blades (grass.js)
       if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.75 * smoothstep(0.35, 0.60, mid) * uSeason.x);
-      // Where it is steeper than about 35 degrees (lawns: 45) the rock comes through, as on the river side of Gellert hill.
-      float hold = green && look != L_SCRUB ? 0.10 : 0.0, bare = look == L_FOREST || green ? smoothstep(0.84 - hold, 0.70 - hold, s.normal.y) : look == L_ROCK ? 1.0 : 0.0;
-      if (bare > 0.0 && look != L_ROCK) bare *= smoothstep(0.45, 0.54, 0.5 * (vnoise(vec2(w.x, vP.y) * 0.21) + vnoise(vec2(w.y, vP.y) * 0.21 + 7.0)));
+      // Where woods and scrub are steeper than about 35 degrees the rock comes through, as on the river side of Gellert hill.
+      float bare = look == L_FOREST || look == L_SCRUB ? smoothstep(0.84, 0.70, s.normal.y) : look == L_ROCK ? 1.0 : 0.0;
+      if (bare > 0.0 && look != L_ROCK) bare *= smoothstep(0.49, 0.56, 0.5 * (vnoise(vec2(w.x, vP.y) * 0.21) + vnoise(vec2(w.y, vP.y) * 0.21 + 7.0)));
       if (bare > 0.0) a = blend(a, cliff(w, vP.y, s.normal, dx, dy), bare);
     }
     if (!green) a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);   // stains and wear
