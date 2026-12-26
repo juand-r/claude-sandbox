@@ -184,3 +184,7 @@ void main() {
 export const GLOW_FS = `${COMMON}
 in vec2 vP; flat in vec2 vHalf; flat in vec3 vC; out vec4 o;
 void main() { float d = length(max(abs(vP) - vHalf * vec2(1.0, 0.7), 0.0)) / ${f(GLOW)}; float k = saturate(1.0 - d); o = vec4(vC * k * k * (0.35 + 0.65 * k), 0.0); }`;
+
+// ---- the picture of the letters, see sheet() in names.js ----
+export const SHEET_FS = (reach) => `uniform sampler2D tGlyphs; out vec4 o;
+void main() { float v = texelFetch(tGlyphs, ivec2(gl_FragCoord.xy), 0).r; o = vec4(v, clamp((v * 255.0 - 128.0) * ${f(reach / 127)} + 0.5, 0.0, 1.0), 0.0, 1.0); }`;

@@ -18,7 +18,7 @@ COLOURS = {
     "brown": ("#463225", "#e8dcbf", "#2f2119"), "oak": ("#7a5a3a", "#f0e6cc", "#523b25"), "orange": ("#bd6a34", "#f4efe4", "#8a4b22"), "teal": ("#3a6769", "#ecebe2", "#28494b"),
     "pink": ("#c79aa2", "#4c2c33", "#96666f"), "cream": ("#e6dbbe", "#6a2f27", "#a58f63"), "grey": ("#8d8f8c", "#23262a", "#6b6d6b"), "cream_green": ("#e2dcc6", "#2c4a38", "#7d8a6e"),
     "white_red": ("#e6e3dc", "#9c2f2a", "#b9bbb8"), "white_blue": ("#e4e4e0", "#29507d", "#aeb2b5"), "white_green": ("#e4e5de", "#2f6b46", "#aab3a8"), "violet": ("#5a4a72", "#ecebe5", "#3f3352"),
-    "steel": ("#b9bcbb", "#2b2e31", "#8d9190"), "brass": ("#a98d4e", "#2a2419", "#7d6838"), "black": ("#1c1d1f", "#cfd1cf", "#3b3d3f"), "gold": ("#24211d", "#c9a75c", "#57492f"),
+    "steel": ("#b9bcbb", "#2b2e31", "#8d9190"), "brass": ("#b0955a", "#1a1610", "#7d6838"), "black": ("#1c1d1f", "#cfd1cf", "#3b3d3f"), "gold": ("#24211d", "#c9a75c", "#57492f"),
     "tobacco": ("#4a3227", "#ece6d8", "#35231b"), "enamel_white": ("#e9e8e2", "#191a1c", "#e9e8e2"), "enamel_ivory": ("#e2d6b4", "#33231a", "#3a2a20"), "enamel_blue": ("#2a3f6b", "#e6e7e2", "#dfe1de"),
     "enamel_line": ("#e6e5df", "#1c1d20", "#1c1d20"), "navy": ("#1d2b4a", "#eceded", "#1d2b4a"), "stop_white": ("#e8e8e4", "#1c1d20", "#e8e8e4"), "castle": ("#dccda6", "#2c1f16", "#3a2719"),
     "rent": ("#dcae35", "#8c2620", "#a17e22"), "bank_green": ("#3b6b45", "#f0f0ea", "#2b5033"), "bank_red": ("#e6e4de", "#a3282c", "#b5b7b5"), "bank_yellow": ("#dcc53e", "#1f2022", "#a8962c"),

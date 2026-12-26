@@ -5,12 +5,13 @@
 //
 // Everything near the camera is one draw for the boards and one for the letters.  When the camera has moved a few metres, the signs of the cells of 64 m around it are copied
 // into one texture and one buffer; the letters of a cell are arranged once, a little in each frame.
+import { FULLSCREEN_VS } from '../core/gl.js';
 import { load } from '../core/container.js';
 import { getFile } from '../core/net.js';
 import { DATA } from './city.js';
 import { DEPTH_FS } from './shaders.js';
 import { COLUMNS, DARK, FORM, HANGING, Letters, lettering } from './names_text.js';
-import { BODY_FS, BODY_VS, EDGE, FADE, GLOW_FS, GLOW_VS, LETTER_FS, LETTER_SHADOW_FS, LETTER_VS, LIT, SIGN_ROW, SIGN_TEXELS } from './names_shaders.js';
+import { BODY_FS, BODY_VS, EDGE, FADE, GLOW_FS, GLOW_VS, LETTER_FS, LETTER_SHADOW_FS, LETTER_VS, LIT, SHEET_FS, SIGN_ROW, SIGN_TEXELS } from './names_shaders.js';
 
 const CELL = 64, HALF = 512;                                         // metres
 const MOVE = 6;                                                      // the lists are made anew after so many metres
@@ -34,7 +35,7 @@ export class Names {
     const [words, glyphs, picture] = await Promise.all([load(dir + 'words.bin'), load(dir + 'glyphs.bin'), getFile(dir + 'glyphs.webp', async (r) => createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))]);
     this.words = words.meta.words; this.check = words.meta.check; this.colours = words.meta.colours.map((c) => c.map(rgb)); this.text = new Letters(glyphs.meta, glyphs.arrays.glyph);
     const { em, reach, width: w, height: h } = glyphs.meta;
-    this.sheet(gpu, picture, w, h);
+    this.raw = gpu.texture({ format: gl.R8, w, h, filter: gl.NEAREST, bytes: 1 }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RED, gl.UNSIGNED_BYTE, picture); picture.close();
     const n = glyphs.arrays.glyph.length / 7, cut = new Float32Array(n * 8), r = glyphs.arrays.glyph;                  // first row: place in the picture, second row: where it lies from the pen
     for (let i = 0; i < n; i++) { cut.set(r.subarray(i * 7, i * 7 + 4), i * 4); cut[(n + i) * 4] = r[i * 7 + 4] / 1000; cut[(n + i) * 4 + 1] = r[i * 7 + 5] / 1000; }
     this.cut = gpu.texture({ format: gl.RGBA32F, w: n, h: 2, filter: gl.NEAREST, bytes: 16 }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, 2, gl.RGBA, gl.FLOAT, cut);
@@ -44,7 +45,7 @@ export class Names {
     this.vao = gpu.vao([{ loc: 0, size: 4, type: gl.FLOAT, stride: 16, buffer: this.buffer, divisor: 1 }], quad);
     const attribs = { aGlyph: 0 }, samplers = { tSigns: UNITS.signs, tGlyphs: UNITS.glyphs, tCut: UNITS.cut }, depth = { DEPTH_ONLY: 1 };
     this.prog = {
-      body: gpu.program('nameBoards', BODY_VS, BODY_FS, { samplers }), letter: gpu.program('nameLetters', LETTER_VS(em), LETTER_FS(em, reach), { samplers, attribs }), glow: gpu.program('nameGlow', GLOW_VS, GLOW_FS, { samplers }),
+      body: gpu.program('nameBoards', BODY_VS, BODY_FS, { samplers }), letter: gpu.program('nameLetters', LETTER_VS(em), LETTER_FS(em, reach), { samplers, attribs }), glow: gpu.program('nameGlow', GLOW_VS, GLOW_FS, { samplers }), sheet: gpu.program('nameSheet', FULLSCREEN_VS, SHEET_FS(reach), { samplers }),
       bodyDepth: gpu.program('nameBoardsDepth', BODY_VS, DEPTH_FS, { samplers, defines: depth }), letterDepth: gpu.program('nameLettersDepth', LETTER_VS(em), LETTER_SHADOW_FS, { samplers, attribs, defines: depth }),
     };
   }
@@ -52,14 +53,15 @@ export class Names {
   room() { this.S = new Float32Array(MAX_SIGNS * FLOATS); this.G = new Float32Array(MAX_LETTERS * 4); }
 
   // The picture of the letters: red the distance to the edge, green how much of a texel is ink.  The smaller pictures of green give the right grey far away.
-  sheet(gpu, picture, w, h) {
-    const gl = gpu.gl, c = new OffscreenCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(picture, 0, 0); picture.close();
-    const src = x.getImageData(0, 0, w, h).data, { reach } = this.text.meta, ink = new Uint8Array(256), out = new Uint8Array(w * h * 2); for (let v = 0; v < 256; v++) ink[v] = Math.round(255 * Math.max(0, Math.min(1, (v - 128) * reach / 127 + 0.5)));
-    for (let i = 0, k = 0; k < out.length; i += 4, k += 2) { out[k] = src[i]; out[k + 1] = ink[src[i]]; }
-    this.glyphs = gpu.texture({ format: gl.RG8, w, h, levels: 6, filter: gl.LINEAR_MIPMAP_LINEAR, aniso: 8, bytes: 2 }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RG, gl.UNSIGNED_BYTE, out); gl.generateMipmap(gl.TEXTURE_2D);
+  // The graphics chip makes it from the picture that was loaded.
+  sheet(gpu) {
+    const gl = gpu.gl, { w, h } = this.raw;
+    this.glyphs = gpu.texture({ format: gl.RG8, w, h, levels: 6, filter: gl.LINEAR_MIPMAP_LINEAR, aniso: 8, bytes: 2 });
+    const fb = gpu.target([{ tex: this.glyphs, level: 0 }]); gl.disable(gl.BLEND); gpu.depthTest(false, false); gpu.bindTarget(fb, w, h); gpu.use(this.prog.sheet); gpu.bind(UNITS.glyphs, this.raw); gpu.fullscreen(); gl.deleteFramebuffer(fb); gpu.free(this.raw); this.raw = null;
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.glyphs.t); gl.generateMipmap(gl.TEXTURE_2D);
   }
 
-  ready(g) { this.reach = NEARER[g.renderer.tier]; g.nearby.on(this); }
+  ready(g) { this.sheet(g.gpu); this.reach = NEARER[g.renderer.tier]; g.nearby.on(this); }
 
   // ---- regions ----
   add(key, region, meta, arrays) {

@@ -39,7 +39,7 @@ AXES_OF = 3.0                                                       # width of a
 AWNING = {"low": 2.6, "height": 0.9, "out": 1.2, "valance": 0.22, "share": 0.75}      # of the houses: as AWNING in web/src/world/facade/profiles.js
 OWN_VALANCE = 0.24                                                  # hanging strip of the awnings made here: as in names.js
 NAME_AGAIN = 5.0                                                   # metres in which the same street name does not hang twice
-SURROUND = 0.24                                                     # width of the moulding round windows and shop fronts
+SURROUND, GATE_SURROUND = (0.24, 0.085), (0.52, 0.17)               # width and depth of the mouldings round windows and shop fronts, and of pilasters and rough stones beside gates and arches
 FLAG_POST = (2.52, 2.17, 0.44)                                      # plates of the prop sign_street_name: heights, middle of the plate from the post
 RANGE_REACH, RANGE_GAP = 180.0, 55.0                                # metres along a block in which house numbers are looked for; largest gap between two of them
 
@@ -293,17 +293,21 @@ class Wall:
             return u
         spans = []
         for i in range(self.n + 1):                                 # walls between the openings and their mouldings
-            left = 0.0 if i == 0 else self.middle(i - 1) + self.cells[i - 1][3] * self.scale(i - 1)[0] + SURROUND
-            right = self.length if i == self.n else self.middle(i) - self.cells[i][3] * self.scale(i)[0] - SURROUND
+            left = 0.0 if i == 0 else self.middle(i - 1) + self.cells[i - 1][3] * self.scale(i - 1)[0] + self.surround(i - 1)[0]
+            right = self.length if i == self.n else self.middle(i) - self.cells[i][3] * self.scale(i)[0] - self.surround(i)[0]
             spans.append((left, right))
         best = min(spans, key=lambda s: (max(0.0, 2 * half + 0.1 - (s[1] - s[0])) * 6 + abs(u - np.clip(u, s[0] + half, max(s[1] - half, s[0] + half)))))
         m = (best[0] + best[1]) / 2
         return float(np.clip(np.clip(u, best[0] + half, best[1] - half) if best[1] - best[0] > 2 * half else m, lo, hi))
 
+    def surround(self, i):
+        """Width and depth of the moulding beside the opening of an axis."""
+        return GATE_SURROUND if self.cells[i][0].startswith(("gate", "door", "grd_arch")) else SURROUND
+
     def stands_out(self, u, half):
         """How far a plate between these places has to stand out of the wall: more in front of the moulding of a window."""
         i = self.axis(u) if self.n else 0
-        return 0.085 if self.n and self.cells[i][3] and abs(u - self.middle(i)) - half < self.cells[i][3] * self.scale(i)[0] + SURROUND - 0.02 else 0.02
+        return self.surround(i)[1] if self.n and self.cells[i][3] and abs(u - self.middle(i)) - half < self.cells[i][3] * self.scale(i)[0] + self.surround(i)[0] - 0.02 else 0.02
 
     def point(self, u, out=0.0):
         return self.a + self.t * u + self.normal * out
