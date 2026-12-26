@@ -8,6 +8,7 @@ pitch | roll << 8 (half degrees, signed), tint | sky << 8, scale (128 = 1) | fla
 import json
 import re
 import sys
+from collections import Counter
 
 import numpy as np
 import shapely
@@ -18,6 +19,7 @@ import common
 import packlib as P
 import prop_kinds as K
 import transit_room
+from landmark_solids import Solids
 from pack_wires import Net, masts_in_use
 from props_tidy import MARGIN, Tidy
 from surface import Surface
@@ -196,6 +198,15 @@ def under_masts(c):
     return out
 
 
+def altitude(s, c):
+    """Altitudes of the feet of copies in the region of s, on bridges those of the deck."""
+    h, on = s.height(c[:, 0], c[:, 1]), np.flatnonzero(c[:, 6] > 0)
+    if len(on):
+        z = s.on_deck(c[on, 0], c[on, 1])
+        h[on] = np.where(np.isfinite(z), z, h[on])
+    return h
+
+
 def main():
     todo = P.regions()
     if len(sys.argv) > 1:
@@ -225,21 +236,20 @@ def main():
     c = c[~crowded]
     rx, rn = P.region_of(c[:, 0], c[:, 1])
     out = P.part_dir("props")
-    total = 0
+    total, solids, brought, kinds = 0, Solids(), Counter(), list(K.KINDS)
     for x, y in todo:
         near = (c[:, 0] > x * P.REGION - MARGIN) & (c[:, 0] < (x + 1) * P.REGION + MARGIN) & (c[:, 1] > y * P.REGION - MARGIN) & (c[:, 1] < (y + 1) * P.REGION + MARGIN)
         own = ((rx == x) & (rn == y))[near]
         pp, tiles, m = np.zeros((0, 8), np.uint16), [[0, 0]] * 16, c[:0]
         if own.any():
             s = Surface(x, y)
-            m = neat.region(c[near], own, s.ground)
+            q = c[near]
+            there = solids.brought(q, altitude(s, q))
+            brought.update(str(kinds[k]) for k in q[there & own, 3].astype(int))
+            m = neat.region(q[~there], own[~there], s.ground)
         e, n, d = m[:, 0], m[:, 1], m[:, 2]
         if len(m):
-            h = s.height(e, n)
-            on = np.flatnonzero(m[:, 6] > 0)
-            if len(on):
-                z = s.on_deck(e[on], n[on])
-                h[on] = np.where(np.isfinite(z), z, h[on])
+            h = altitude(s, m)
             wheels = m[:, 7] > 0
             pitch, roll = np.zeros(len(m)), np.zeros(len(m))
             if wheels.any():
@@ -262,6 +272,7 @@ def main():
         np.savez(out / f"r_{x}_{y}.npz", pp=pp, tiles=np.array(tiles, np.int32))
         total += len(pp)
         print(f"props {x},{y}: {len(pp)}", flush=True)
+    print(f"{sum(brought.values())} things left out that a landmark brings itself or that stood in one: " + ", ".join(f"{n} {k}" for k, n in brought.most_common(20)))
     neat.report()
     print(f"props: {total} copies in {len(todo)} regions")
 

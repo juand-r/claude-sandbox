@@ -61,7 +61,9 @@ The things come from sources that do not know each other: the map, rules, `rails
 1. `masts_places.settle()`: masts of trolleybuses and trams that stand on the carriageway go 0.35 m behind the kerb (at most 3.5 and 1.5 m), and off the crossings. `pack_wires.py` ties the
    wires to the same places, so run `pack_wires.py` and `pack_props.py` together.
 2. `transit_room.clear()`: nothing stands in the way of trams.
-3. `props_tidy.Tidy`: parked cars leave a zebra crossing and 0.6 m beside it free; posts on a crossing go beside it; hoops, bicycles, bins and signs of the metro inside a house are left out;
+3. `landmark_solids.Solids`: what a landmark brings itself is left out (statues, lions, shelters, kiosks and clocks of the map within 1.5 m of a face of its collision mesh), and so is what
+   would stand in its walls and steps. A landmark that has changed its place or got new statues needs `pack_props.py` and `pack.py near` again.
+4. `props_tidy.Tidy`: parked cars leave a zebra crossing and 0.6 m beside it free; posts on a crossing go beside it; hoops, bicycles, bins and signs of the metro inside a house are left out;
    of two things that stand in each other the less important one (`RANK`) steps aside, at most 1.6 m and on the same piece of ground, or is left out. Lamps and masts do not move in this step.
 
 `python tests/street_test.py 0,0 1,0` checks these rules on made-up streets and looks for things on crossings in the packed regions.
