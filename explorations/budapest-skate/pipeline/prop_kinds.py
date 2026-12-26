@@ -201,6 +201,7 @@ KINDS = {
     "roof_flues": ("attic", 620, "five bright steel tubes 1.9 high on a brick stack of 2.1 x 0.64 x 1.5"),
     "roof_tower": ("attic", 900, "four flues in a tower of steel rods, 7.3 high, where the house next door is taller"),
     "roof_rail": ("attic", 260, "3 m of the railing round a flat roof, steel, 1.05 high"),
+    "roof_baroque": ("attic", 620, "white stack of an old house in the Castle, 1.25 x 1.0 x 1.95, wide head on brackets"),
 }
 NAMES = list(KINDS)
 NUMBER = {n: i for i, n in enumerate(NAMES)}

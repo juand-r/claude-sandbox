@@ -1,4 +1,4 @@
-"""What stands on the roofs of Budapest, 28 kinds (descriptions and sizes: prop_kinds.py).      python props/attic.py [kind ...]
+"""What stands on the roofs of Budapest, 29 kinds (descriptions and sizes: prop_kinds.py).      python props/attic.py [kind ...]
 
 Origin on the surface of the roof under the middle of the thing; everything that stands upright goes on below it, so that it also fits a slope.  Seen at Corvin utca 5, Attila ut 2 and Vorosmarty ter 3
 (photographs: docs/sources/street.md): long narrow stacks of weathered brick with a concrete slab, zinc round the foot, thin steel flues put into the old ones, walkways of perforated steel with a
@@ -13,14 +13,16 @@ import math
 
 from lamps import main
 
-BRICK = dict(color="#8c7767", rough=0.95, pattern="brick", size=(0.27, 0.078), line=0.015, color2="#aea89c", vary=0.17, tint=True)
-RENDER = dict(color="#aaa396", rough=0.95, vary=0.20, tint=True)
+BRICK = dict(color="#8e786b", rough=0.95, pattern="brick", size=(0.27, 0.078), line=0.012, color2="#c9c3b8", strength=0.8, vary=0.27, tint=True)
+RENDER = dict(color="#a29c93", rough=0.95, vary=0.20, tint=True)
+WHITE = dict(color="#d3cfc6", rough=0.95, vary=0.12)
+MORTAR = dict(color="#998e82", rough=0.95, vary=0.25, tint=True)    # what is left of old lime on raw bricks
 CONCRETE = dict(color="#97938a", rough=0.95, vary=0.18)
-NEW_BRICK = dict(color="#93694f", rough=0.95, pattern="brick", size=(0.27, 0.078), line=0.013, color2="#b3aca0", vary=0.14)
+NEW_BRICK = dict(color="#8b6c5b", rough=0.95, pattern="brick", size=(0.27, 0.078), line=0.012, color2="#c4bdb1", strength=0.8, vary=0.2)
 CLAY = dict(color="#7d6154", rough=0.95, vary=0.2)
 ETERNIT = dict(color="#8d8f8b", rough=0.95, vary=0.18)
 STEEL = dict(color="#b4b9bc", rough=0.35, metal=0.7, vary=0.06)
-ZINC = dict(color="#8b9294", rough=0.55, metal=0.3, vary=0.12)
+ZINC = dict(color="#7f8688", rough=0.55, metal=0.3, vary=0.12)
 IRON = dict(color="#4b3c33", rough=0.8, metal=0.2, vary=0.2)        # paint long gone, rust that has turned brown
 DARK = dict(color="#17140f", rough=1.0, vary=0.0)
 
@@ -87,13 +89,15 @@ def bare(k, w, d, z, top, seed, mat="brick"):
     """The upper part of a rendered stack where the render has fallen off: bricks from a ragged line up to height `top`."""
     if k.lod == 2:
         return
-    n = 11 if k.lod == 0 else 1
-    line = lambda i, s: z + (0.16 * math.sin(1.9 * i + seed + s) + 0.12 * math.sin(4.3 * i + 2.1 * seed + s) if k.lod == 0 else 0.0)
+    line = lambda x, s: z + (0.15 * math.sin(3.7 * x + seed + s) + 0.07 * math.sin(10.3 * x + 2.1 * seed + s) + 0.04 * math.sin(24.0 * x + s) if k.lod == 0 else 0.0)
     out = 0.004 if k.lod == 0 else 0.008
     with k.use(mat), k.nocollide():
         for turn, a, b in ((0, w, d), (90, d, w), (180, w, d), (270, d, w)):
             with k.at(0, 0, 0, yaw=turn):
-                q = [(-a / 2 - out, -b / 2 - out, top)] + [(-a / 2 - out + (a + 2 * out) * i / n, -b / 2 - out, line(i if i < n else 0, turn if i < n else (turn + 90) % 360)) for i in range(n + 1)] + [(a / 2 + out, -b / 2 - out, top)]
+                n = max(4, round(a * 9)) if k.lod == 0 else 1
+                x = [-a / 2 - out + (a + 2 * out) * i / n for i in range(n + 1)]
+                low = [line(u, turn) for u in x[:-1]] + [line(-b / 2 - out, (turn + 90) % 360)]          # meets the line of the next side at the corner
+                q = [(x[0], -b / 2 - out, top)] + [(u, -b / 2 - out, v) for u, v in zip(x, low)] + [(x[-1], -b / 2 - out, top)]
                 k.face(q, [(x, h) for x, _, h in q])
 
 
@@ -121,7 +125,7 @@ def straps(k, w, d, z0, z1, n):
 
 
 def materials(k):
-    for name, m in (("render", RENDER), ("brick", BRICK), ("slab", CONCRETE), ("clay", CLAY), ("eternit", ETERNIT), ("new", NEW_BRICK), ("steel", STEEL), ("zinc", ZINC), ("iron", IRON), ("dark", DARK)):
+    for name, m in (("render", RENDER), ("brick", BRICK), ("slab", CONCRETE), ("clay", CLAY), ("eternit", ETERNIT), ("new", NEW_BRICK), ("white", WHITE), ("mortar", MORTAR), ("steel", STEEL), ("zinc", ZINC), ("iron", IRON), ("dark", DARK)):
         k.material(name, **m)
 
 
@@ -156,7 +160,7 @@ def shaft(k, w, d, h, wall, bury, foot=True, corbel=0, piers=0, head=0.0):
             k.frustum([(-w / 2 + 0.03, -d / 2 + 0.03), (w / 2 - 0.03, -d / 2 + 0.03), (w / 2 - 0.03, d / 2 - 0.03), (-w / 2 + 0.03, d / 2 - 0.03)], 0.03, 0.93, z=h)
     if foot:
         with k.use("zinc"), k.nocollide():
-            up = 0.3                                               # reaches above the tiles on the upper side of a slope of 40 degrees
+            up = 0.2
             k.box(w + 0.03, d + 0.03, up + 0.6, z=-0.6, top=False)
             if k.lod == 0:
                 k.sweep([(0.0, 0.0), (0.03, 0.0), (0.0, 0.03)], [(-w / 2, -d / 2), (w / 2, -d / 2), (w / 2, d / 2), (-w / 2, d / 2)], closed=True, z=up)
@@ -222,8 +226,8 @@ def roof_stack_6(k, w, d, h):
     materials(k)
     shaft(k, w, d, h, "brick", 0.8, piers=6)
     if k.lod < 2:
-        patch(k, -1.1, -0.2, 0.45, 1.1, -d / 2, 6, "render")
-        patch(k, -0.6, 0.9, 0.5, 1.2, d / 2, 8, "render")
+        patch(k, -1.1, -0.2, 0.45, 1.1, -d / 2, 6, "mortar")
+        patch(k, -0.6, 0.9, 0.5, 1.2, d / 2, 8, "mortar")
         rod(k, 1.1, 0, h, 1.6)
 
 
@@ -231,7 +235,7 @@ def roof_stack_6(k, w, d, h):
 def roof_brick_4(k, w, d, h):
     materials(k)
     shaft(k, w, d, h, "brick", 0.8, corbel=2)
-    patch(k, -0.7, 0.5, 0.6, 1.5, -d / 2, 2, "render")
+    patch(k, -0.7, 0.5, 0.6, 1.5, -d / 2, 2, "mortar")
     if k.lod < 2:
         with k.nocollide():
             for i in range(3):
@@ -311,8 +315,8 @@ def roof_tall_2(k, w, d, h):
 def roof_tall_4(k, w, d, h):
     materials(k)
     shaft(k, w, d, h, "brick", 0.8, corbel=2, head=0.5)
-    patch(k, -0.9, 0.6, 0.5, 1.9, -d / 2, 2, "render")
-    patch(k, -0.3, 0.9, 0.6, 2.2, d / 2, 5, "render")
+    patch(k, -0.9, 0.6, 0.5, 1.9, -d / 2, 2, "mortar")
+    patch(k, -0.3, 0.9, 0.6, 2.2, d / 2, 5, "mortar")
     if k.lod < 2:
         with k.nocollide():
             for i in range(3):
@@ -330,8 +334,8 @@ def roof_flues(k, w, d, h):
     with k.nocollide():
         if k.lod == 2:
             with k.use("steel"):
-                for x, t in tubes[::2]:
-                    k.box(0.2, 0.16, t, x, 0, h, top=False)
+                k.box(0.5, 0.12, 1.92, -0.48, 0, h, top=False)     # three thin tubes and the gaps between them
+                k.box(0.3, 0.12, 1.88, 0.61, 0, h, top=False)
             return
         for x, t in tubes:
             flue(k, x, 0, h, t, 0.085)
@@ -339,6 +343,36 @@ def roof_flues(k, w, d, h):
             k.beam((-0.95, 0.1, h + 0.95), (0.92, 0.1, h + 0.95), 0.03, 0.03)
             for x in (-0.95, 0.15):
                 k.beam((x, 0.1, h), (x, 0.1, h + 0.95), 0.03, 0.03)
+
+
+@stack(1.25, 1.0, 1.95)
+def roof_baroque(k, w, d, h):
+    """White stack of the old houses in the Castle, its head wider than the shaft and carried by small brackets (Uri utca 24)."""
+    materials(k)
+    a, b, z0, z1 = w - 0.36, d - 0.36, h - 0.80, h - 0.42         # shaft; where the head begins to grow and where it has its full width
+    ring = lambda x, y: [(-x / 2, -y / 2), (x / 2, -y / 2), (x / 2, y / 2), (-x / 2, y / 2)]
+    with k.use("white"):
+        k.box(a, b, z0 + 0.8, z=-0.8, top=False)
+        k.box(w, d, h - 0.07 - z1, z=z1, top=False, bottom=k.lod < 2)
+        if k.lod:
+            k.frustum(ring(a, b), z1 - z0, w / a, z=z0)
+        else:
+            k.box(a + 0.08, b + 0.08, 0.06, z=z0 - 0.35, bottom=True)
+            k.box(a + 0.10, b + 0.10, z1 - z0, z=z0, bottom=True)
+            for turn, u, v in ((0, w, d), (90, d, w), (180, w, d), (270, d, w)):
+                n = 5 if u == w else 4
+                with k.at(0, 0, 0, yaw=turn):
+                    for i in range(n):                             # the brackets
+                        x = (i - (n - 1) / 2) * (u - 0.14) / (n - 1)
+                        k.box(0.12, 0.13, 0.24, x, -v / 2 + 0.07, z1 - 0.24, bottom=True)
+    with k.use("slab"):
+        k.box(w + 2 * OVER, d + 2 * OVER, 0.07, z=h - 0.07, bottom=k.lod < 2)
+    if k.lod < 2:
+        with k.use("zinc"), k.nocollide():
+            k.box(a + 0.03, b + 0.03, 0.9, z=-0.6, top=False)
+        with k.nocollide():
+            for x in (-0.25, 0.25):
+                mouth(k, x, 0, h)
 
 
 TOWER = 6.2                                                        # metres that the tubes of a tower rise above its stack
@@ -623,7 +657,6 @@ def roof_rail(k):
     with k.use("steel"), k.nocollide():
         k.beam((-RAIL / 2, 0, RAIL_H), (RAIL / 2, 0, RAIL_H), (0.045, 0.055, 0.07)[k.lod], caps=False)
         if k.lod == 2:
-            k.beam((-RAIL / 2, 0, 0.6), (RAIL / 2, 0, 0.6), 0.05, caps=False)
             k.beam((0, 0, 0), (0, 0, RAIL_H), 0.06, caps=False)
             return
         for z in (0.38, 0.72):
