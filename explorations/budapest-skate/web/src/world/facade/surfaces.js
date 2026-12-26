@@ -156,7 +156,7 @@ bool ownBlankWalls(House h) { return h.style == STYLE_PANEL || h.style == STYLE_
 // Party walls: rough grey plaster or bare brick, with the marks of old chimneys and of a house that is gone.  u: along the wall, len: its length
 void partyWall(inout Surface s, House h, Spot w, float u, float len, float top) {
   uint r = pcg(h.seed + 177u); float a = hashU(r), b = hashU(r + 1u); bool brick = a < 0.3 && h.style != STYLE_MODERN30 && h.style != STYLE_SOCREAL; int k = brick ? MAT_BRICK_OLD : MAT_PLASTER_ROUGH;
-  vec3 tint = brick ? mix(uMat[MAT_BRICK_OLD].rgb * 1.25, DUST, 0.12) : a < 0.62 ? ${colour('#a69c8c')} : a < 0.85 ? ${colour('#b8ad9a')} : ${colour('#94867a')}; if (!brick) tint = mix(tint, h.wall * 0.8, 0.15); float at = w.p.y;
+  vec3 tint = brick ? mix(uMat[MAT_BRICK_OLD].rgb * 1.25, DUST, 0.35) : a < 0.62 ? ${colour('#a69c8c')} : a < 0.85 ? ${colour('#b8ad9a')} : ${colour('#94867a')}; if (!brick) tint = mix(tint, h.wall * 0.8, 0.15); float at = w.p.y;
   House g = h; g.dirt = 0.45 + 0.5 * b;
   if (hashU(r + 2u) < 0.5) { float gap = 3.1 + 1.7 * b, x = abs(fract(u / gap + a) - 0.5) * gap; tint *= 1.0 - 0.28 * smoothstep(0.24 + w.px, 0.2 - w.px, x) * step(1.0, at); }
   if (hashU(r + 3u) < 0.35 && len > 6.0) {                         // rooms of the house that stood here: washed paint, dark lines where the floors were

@@ -350,15 +350,15 @@ def ground_share(name, style, zone, levels, shops):
     return full
 
 
-def storeys(name, style, zone, shops, eave, levels, cornice, dice):
-    """(number of storeys, height of the ground floor, of the others)"""
+def storeys(name, style, zone, shops, eave, levels, cornice, dice, told=False):
+    """(number of storeys, height of the ground floor, of the others).  told: somebody counted the storeys, and the height of the house was derived from their number, not the other way round"""
     frieze = style["split"]["frieze"] * (1.0 if name in FLAT_ROOFS else dice.between("frieze", 0.5, 1.5))
     lo, hi = PLAUSIBLE_OF.get(name, PLAUSIBLE)
     usual = lambda n: style.get("storey_by_levels", {}).get(str(n), style["storey"]["mean"])
     split = lambda n: ground_share(name, style, zone, n, shops)
     height = lambda n: (eave - cornice) / (n - 1 + split(n) + frieze)
     good = lambda n: lo * usual(n) <= height(n) <= hi * usual(n) and (n == 1 or height(n) >= LOWEST_STOREY)
-    if not good(levels):
+    if not (told and height(levels) >= LOWEST_STOREY) and not good(levels):
         near = [n for n in range(max(1, levels - 3), levels + 4) if good(n)]
         levels = min(near, key=lambda n: (abs(n - levels), abs(math.log(height(n) / usual(n))))) if near else min(range(1, 60), key=lambda n: abs(math.log(height(n) / usual(n))))
     return levels, min(TALLEST, height(levels) * split(levels)), min(TALLEST, height(levels))
@@ -492,7 +492,7 @@ def shape(b, site, orders):
     if name == "church":
         levels, ground_h, floor_h = church_rows(b["eave"] - cornice)
     else:
-        levels, ground_h, floor_h = storeys(name, style, zone, shops, b["eave"], data, cornice, dice)
+        levels, ground_h, floor_h = storeys(name, style, zone, shops, b["eave"], data, cornice, dice, told=b["h_src"] == "osm_levels")
 
     # ---- pieces ----
     part = kind["pieces"]
