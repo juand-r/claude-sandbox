@@ -27,8 +27,8 @@ export const PLACES = [
   { name: 'Bálna', note: 'The Whale, between old storehouses', x: 1430, y: 110.4, z: 1665, look: [58, 1], fly: true },
   { name: 'Margit híd', note: 'The bridge with a bend, and the island', x: 400, y: 134.0, z: -1560, look: [-8, -4], fly: true },
   { name: 'Víztorony', note: 'The water tower on Margaret Island', x: 690, y: 139.0, z: -3520, look: [37, 0], fly: true },
-  { name: 'Erzsébet-kilátó', note: 'The lookout on the highest hill', x: -6035, y: 521.6, z: -2205, look: [-45, 9], fly: true },
-  { name: 'Hármashatár-hegy', note: 'All of Budapest from the north-west', x: -3084, y: 495.0, z: -6240, look: [146, -3], fly: true },
+  { name: 'Erzsébet-kilátó', note: 'The lookout on the highest hill', x: -6040, y: 548.0, z: -2210, look: [-45, -7], fly: true },
+  { name: 'Hármashatár-hegy', note: 'All of Budapest from the north-west', x: -3084, y: 522.0, z: -6240, look: [142, -4], fly: true },
   { name: 'Aquincum', note: 'The Roman town', x: 640, y: 125.4, z: -7240, look: [48, -9], fly: true },
   { name: 'Kopaszi-gát', note: 'The park on the dam, and the southern bridges', x: 1700, y: 113.5, z: 3560, look: [47, 0], fly: true },
 ];
