@@ -240,7 +240,7 @@ def shelter_of(k, w, benches):
     k.material("frame", "#23272a", rough=0.5, metal=0.3)
     k.material("roof", "#7d817e", rough=0.8, vary=0.12)
     k.material("under", "#c3c5c1", rough=0.7, vary=0.05)
-    k.material("glass", "#8fa3a4", rough=0.06, kind="glass", pattern="lattice", size=(0.004, 0.004), line=0.00035)
+    k.material("glass", "#8fa3a4", rough=0.06, kind="glass", pattern="lattice", size=(0.0015, 0.0015), line=0.00013)
     k.material("frost", "#cfd5d3", rough=0.5)
     k.material("seat", "#80603f", rough=0.7, pattern="planks", size=(2.4, 0.09), vary=0.12)
     colours(k, "white", "black", "blue", "navy", "grey", "alu")
@@ -428,18 +428,23 @@ def stair_edges():
 def metro_lift(k):
     k.material("frame", "#6d7376", rough=0.4, metal=0.5)
     k.material("dark", "#2c3033", rough=0.5, metal=0.3)
-    k.material("glass", "#8fa3a4", rough=0.06, kind="glass", pattern="lattice", size=(0.004, 0.004), line=0.0004)
+    k.material("glass", "#8fa3a4", rough=0.06, kind="glass", pattern="lattice", size=(0.0015, 0.0015), line=0.00015)
     k.material("steel", "#a9adae", rough=0.3, metal=0.7, pattern="seams", size=(0.55, 3.0), line=0.006)
     k.material("inside", "#cfc9ba", rough=0.7, kind="light", lit=0.45)
     k.material("floor", "#8f8c85", rough=0.8)
     k.material("field", "#1f4f9c", rough=0.35, kind="light", lit=0.45)
     k.material("m", "#ecedea", rough=0.35, kind="light", lit=0.8)
     a, h = 1.1, 3.6
-    if k.lod == 2:
+    if k.lod == 2:                                                  # open frame round the bright cabin, as from near by
         with k.use("frame"):
-            k.box(2 * a, 2 * a, 0.35, 0, 0, h - 0.35)
-        with k.use("dark"):
-            k.box(2 * a - 0.1, 2 * a - 0.1, h - 0.35)
+            k.box(2 * a + 0.16, 2 * a + 0.16, 0.16, 0, 0, h - 0.16)
+            for x in (-a + 0.05, a - 0.05):
+                for y in (-a + 0.05, a - 0.05):
+                    k.box(0.12, 0.12, h - 0.16, x, y)
+        with k.use("inside"):
+            k.box(1.45, 1.30, 2.2, 0, 0.12)
+        with k.use("steel"):
+            lay(k, box(-0.55, 0.12, 0.55, 2.24), -a + 0.03)
         return
     with k.use("floor"):
         k.box(2 * a + 0.1, 2 * a + 0.1, 0.10)
