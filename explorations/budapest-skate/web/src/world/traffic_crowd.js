@@ -11,7 +11,7 @@
 
 export const REACH = 350, GONE = 400;                              // metres: cars live within the first, vanish behind the second
 const MARGIN = 60, STEP = 40;                                      // metres beyond REACH that are looked at; metres one walks until the streets are looked at again
-const PER_LANE = [0.6, 4, 8, 17, 26, 31, 31, 26];                  // cars on a kilometre of one lane at the fullest hour, by class of the street (a guess, no counts were at hand; photographs of jams show about 50 in the main streets)
+export const PER_LANE = [0.6, 4, 8, 17, 26, 31, 31, 26];                  // cars on a kilometre of one lane at the fullest hour, by class of the street (a guess, no counts were at hand; photographs of jams show about 50 in the main streets)
 const BY_ME = 60, STRAIGHT = Math.cos(32 * Math.PI / 180);         // metres from which a street is the one I stand in; a bend up to which one looks along a street
 const SIDE_STREETS = 0.3, LEAST = 0.08;                            // share of the cars in streets that nobody sees; the same when all cars are needed elsewhere
 const ROOFS = 14, HIGH = 28;                                       // metres above the street from which one begins to look over the houses, and how many more until one sees all streets

@@ -121,6 +121,13 @@ export class Boats {
     this.lights.forEach((l, i) => { const a = all[i]; l.on = !!a; if (a) { l.pos = a[1]; l.color = a[2]; l.lumen = a[3] * LAMP.lumen; } });
   }
 
+  // Their lamps as points of light: calls put(x, y, z, kind) with the kinds of traffic_draw.js.  On the way every boat also shows a white light on top, and red to the left and green to the right.
+  lanterns(put) {
+    const c = this.g.cam.pos, each = (m, pos, yaw, scale, from) => { const cs = Math.cos(yaw), sn = Math.sin(yaw), at = (x, y, z, kind) => put(pos[0] + (x * cs - y * sn) * scale, pos[1] + z, pos[2] + (-x * sn - y * cs) * scale, kind); for (const [x, y, z, color] of m.meta.info.water_lights ?? []) at(x, y, z, color[2] < 0.7 ? 4 : 5); if (from) { const W = m.meta.info.width / 2, L = m.meta.info.length; at(0, L * 0.3, m.max[1] + 0.3, 5); at(W, L * 0.2, m.max[1] * 0.7, 6); at(-W, L * 0.2, m.max[1] * 0.7, 7); } };
+    for (const b of this.list) if (b.bodies && b.dist > 25) each(b.bodies[0].model, b.head, b.yaw, 1, true);
+    for (const m of this.still) if (m.one && m.x.meta.info.water_lights && Math.hypot(m.pos[0] - c[0], m.pos[2] - c[2]) > 25) each(m.x, m.pos, (180 - m.yaw) * Math.PI / 180, m.scale, false);
+  }
+
   voice(g, b) {
     if (!g.audio?.source) return; const near = b.dist < HEARD; if (near && !b.voice) b.voice = g.audio.source('boat'); if (!near && b.voice) { b.voice.stop(); b.voice = null; }
     if (b.voice) { b.voice.setPosition(b.head[0] - b.dir[0] * b.L * 0.8, b.head[1] + 1, b.head[2] - b.dir[1] * b.L * 0.8); b.voice.setSpeed(b.speed); }
@@ -144,8 +151,8 @@ export class Boats {
         for (const e of [1, -1]) { D[k++] = P[0] + P[4] * w * e - o[0]; D[k++] = P[1] - o[1]; D[k++] = P[2] - P[3] * w * e - o[2]; D[k++] = S; D[k++] = w * e; D[k++] = b.W; D[k++] = b.speed; }
       }
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.vb.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, k); const u = gpu.use(this.prog); gl.uniform3f(u.uOrigin, 0, 0, 0); gl.bindVertexArray(this.vao); gl.disable(gl.CULL_FACE);
-    near.forEach((b, i) => { gl.uniform1f(u.uLength, b.L); gl.drawArrays(gl.TRIANGLE_STRIP, i * V, V); gpu.stats.draws++; gpu.stats.tris += V - 2; }); gl.enable(gl.CULL_FACE); gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vb.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, D, 0, k); const u = gpu.use(this.prog); gl.uniform3f(u.uOrigin, 0, 0, 0); gl.bindVertexArray(this.vao); gl.disable(gl.CULL_FACE); gpu.depthTest(true, false);                    // the depth stays that of the river: a second one a little higher would throw a dark line (ambient shade) round the strip
+    near.forEach((b, i) => { gl.uniform1f(u.uLength, b.L); gl.drawArrays(gl.TRIANGLE_STRIP, i * V, V); gpu.stats.draws++; gpu.stats.tris += V - 2; }); gl.enable(gl.CULL_FACE); gl.bindVertexArray(null); gpu.depthTest(true);
   }
   get done() { return this.busy === 0 && !this.busyQuay; }
 }

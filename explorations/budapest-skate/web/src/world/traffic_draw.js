@@ -14,6 +14,7 @@ const CODE = 20;                                                   // texScale o
 const NITS = [30000, 1400, 14000, 16000, 16000, 14000, 700];       // how bright the glass of each lamp is
 const LIMBS = ['thigh_l', 'shin_l', 'shoe_l', 'thigh_r', 'shin_r', 'shoe_r', 'crank'];         // the first materials of the cyclist
 const WHEEL = ['rubber', 'silver', 'spokes', 'rim', 'rim_dark', 'disc', 'chrome', 'gap', 'under', 'trim'];     // materials of a wheel; what of them lies outside the wheels does not turn
+const POOL = 6;                                                    // numbers for the light of one car on the street
 const UNITS = { inst: 2, palette: 1 };
 
 const VS = (multi) => `${multi ? '#extension GL_ANGLE_multi_draw : require\n' : ''}${COMMON}${QUAT}
@@ -62,19 +63,39 @@ vec3 carGlow(Mat m) { int i = int(m.texScale) - ${CODE}; if (i < 0) return vec3(
 #define LAMP_GLOW(m) carGlow(m)
 ${MODEL_MAIN}`;
 
-// Points of light: lamps of the cars nearby.  aLamp: place, and kind (0 head, 1 tail, 2 brake, 3 indicator) + 4 * yaw in 1/256 of a turn
+// Points of light: lamps of the cars nearby and of the boats.  aLamp: place, and kind (0 head, 1 tail, 2 brake, 3 indicator, 4 warm lantern, 5 white one, 6 red, 7 green) + 8 * yaw in 1/256 of a turn
 const POINT_VS = `${COMMON}${FOG_LAYERS}
 in vec4 aLamp; uniform vec3 uOrigin; uniform vec2 uSize; flat out vec3 vC;
 void main() {
-  vec3 p = aLamp.xyz + uOrigin; float d = length(p), kind = mod(aLamp.w, 4.0), yaw = floor(aLamp.w / 4.0) * (2.0 * PI / 256.0); gl_Position = vVP * vec4(p * (1.0 - 0.25 / max(d, 1.0)), 1.0);
-  float c = dot(vec2(sin(yaw), cos(yaw)), -p.xz / max(length(p.xz), 0.1)) * (kind < 0.5 ? 1.0 : -1.0); if (kind > 2.5) c = abs(c);
-  float cd = kind < 0.5 ? 60.0 * smoothstep(0.0, 0.5, c) + 1500.0 * pow(max(c, 0.0), 60.0) + 300.0 * pow(max(c, 0.0), 8.0) : (kind < 1.5 ? 9.0 : kind < 2.5 ? 90.0 : 110.0) * smoothstep(0.0, 0.6, c);
-  float size = clamp((kind < 0.5 ? 0.34 : 0.26) * uSize.y / d, 1.5, 22.0), area = sq(size / uSize.y * d) * 0.785; gl_PointSize = size;
-  vC = (kind < 0.5 ? vec3(1.0, 0.93, 0.80) : kind < 2.5 ? vec3(1.0, 0.05, 0.02) : vec3(1.0, 0.42, 0.02)) * min(cd / area / 133000.0 * uMisc.z, kind < 0.5 ? 14.0 : 5.0) * uNight.x * airPass(p / d, d) * smoothstep(1.5, 7.0, d);
+  vec3 p = aLamp.xyz + uOrigin; float d = length(p), kind = mod(aLamp.w, 8.0), yaw = floor(aLamp.w / 8.0) * (2.0 * PI / 256.0); gl_Position = vVP * vec4(p * (1.0 - 0.25 / max(d, 1.0)), 1.0);
+  float c = dot(vec2(sin(yaw), cos(yaw)), -p.xz / max(length(p.xz), 0.1)) * (kind < 0.5 ? 1.0 : -1.0); if (kind > 2.5) c = abs(c); if (kind > 3.5) c = 1.0;
+  float cd = kind < 0.5 ? 420.0 * smoothstep(0.0, 0.3, c) + 4000.0 * pow(max(c, 0.0), 60.0) + 1200.0 * pow(max(c, 0.0), 8.0) : (kind < 1.5 ? 90.0 : kind < 2.5 ? 330.0 : kind < 3.5 ? 300.0 : kind < 5.5 ? 700.0 : 150.0) * smoothstep(0.0, 0.5, c);
+  float size = clamp((kind < 0.5 ? 0.34 : 0.26) * uSize.y / d, kind < 0.5 ? 2.0 : 1.7, 22.0), area = sq(size / uSize.y * d) * 0.785; gl_PointSize = size;
+  vC = (kind < 0.5 ? vec3(1.0, 0.93, 0.80) : kind < 2.5 ? vec3(1.0, 0.05, 0.02) : kind < 3.5 ? vec3(1.0, 0.42, 0.02) : kind < 4.5 ? vec3(1.0, 0.72, 0.40) : kind < 5.5 ? vec3(0.92, 0.96, 1.0) : kind < 6.5 ? vec3(1.0, 0.05, 0.03) : vec3(0.05, 1.0, 0.35)) * min(cd / area / 133000.0 * uMisc.z, kind < 0.5 ? 20.0 : 7.0) * uNight.x * airPass(p / d, d) * smoothstep(1.5, 7.0, d);
 }`;
 const POINT_FS = `${COMMON}
 flat in vec3 vC; layout(location = 0) out vec4 o;
 void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; o = vec4(vC * sq(max(0.0, 1.0 - dot(q, q))) * 1.3, 0.0); }`;
+
+// Light of the lamps on the street, cheap: a flat piece of road before and behind the car with light added to it.  Only the nearest cars have real beams (render/lights.js).
+// vRoad: metres to the left, metres before the middle of the car.  Needs FOG_LAYERS.
+export const POOL_GLSL = `
+const float LUX = 4.0 / 133000.0 / PI, ROAD = 0.11;                // light of 1 lux on a white surface, four times too bright like that of the street lamps (lamps.js); what asphalt sends back
+vec2 poolCorner() { int i = gl_VertexID; bool far = i == 1 || i == 2 || i == 4; bool left = i == 2 || i == 4 || i == 5; return vec2(left ? 4.6 : -4.6, far ? 30.0 : -9.0); }
+vec3 poolLight(float d, vec3 dir) { return vec3(LUX * ROAD * uMisc.z * uNight.x) * airPass(dir, d); }`;
+export const POOL_FS = `${COMMON}
+in vec2 vRoad; flat in vec3 vLight; layout(location = 0) out vec4 o;
+void main() {
+  float z = vRoad.y, f = z - 2.0, b = -2.0 - z, wide = 1.3 + 0.075 * max(f, 0.0);
+  float white = smoothstep(0.5, 5.0, f) * exp(-max(f - 6.0, 0.0) / 9.0) * smoothstep(28.0, 20.0, f) * exp(-sq(vRoad.x / wide) * 0.8), red = smoothstep(-0.2, 0.5, b) * exp(-b / 2.0) * smoothstep(7.0, 4.0, b) * exp(-sq(vRoad.x / 1.5));
+  o = vec4(vLight * (vec3(1.0, 0.92, 0.78) * 34.0 * white + vec3(1.0, 0.05, 0.02) * 9.0 * red), 0.0);
+}`;
+const POOL_VS = `${COMMON}${FOG_LAYERS}${POOL_GLSL}
+in vec4 aCar; in vec2 aTilt; uniform vec3 uOrigin; out vec2 vRoad; flat out vec3 vLight;      // place on the road, yaw | rise for each metre forwards, share of the light
+void main() {
+  vec2 q = poolCorner(), z = vec2(sin(aCar.w), cos(aCar.w)); vec3 p = aCar.xyz + uOrigin; p.xz += z * q.y + vec2(z.y, -z.x) * q.x; p.y += q.y * aTilt.x + 0.05; float d = length(p);
+  vRoad = q; vLight = poolLight(d, p / d) * aTilt.y; gl_Position = vVP * vec4(p * (1.0 - min(0.02 + 0.004 * d, 1.5) / max(d, 2.0)), 1.0);
+}`;
 
 // A colour as the shader wants it, like the tints of pipeline/pack_library.py: the root of half its light, three bytes in one number.
 const root = (v) => { v /= 255; return Math.round(255 * Math.sqrt((v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4) / 2)); }, rgb = (hex) => root(hex >> 16 & 255) + 256 * root(hex >> 8 & 255) + 65536 * root(hex & 255);
@@ -88,9 +109,10 @@ export class CarDrawing {
 
   init() {
     const { gpu } = this.g, gl = gpu.gl, multi = this.multi = gpu.ext.multi ?? null, attribs = { aPos: 0, aOct: 1, aUv: 2, aMat: 3 };
-    this.prog = { full: gpu.program('cars', VS(multi), FS, { attribs, defines: { MOVING: 1 } }), depth: gpu.program('carsDepth', VS(multi), 'void main() {}', { attribs, defines: { DEPTH_ONLY: 1 } }), point: gpu.program('carLamps', POINT_VS, POINT_FS, { attribs: { aLamp: 0 } }) };
+    this.prog = { full: gpu.program('cars', VS(multi), FS, { attribs, defines: { MOVING: 1 } }), depth: gpu.program('carsDepth', VS(multi), 'void main() {}', { attribs, defines: { DEPTH_ONLY: 1 } }), point: gpu.program('carLamps', POINT_VS, POINT_FS, { attribs: { aLamp: 0 } }), pool: gpu.program('carPools', POOL_VS, POOL_FS, { attribs: { aCar: 0, aTilt: 1 } }) };
     this.rows = HEAD + Math.ceil(MOST * TEXELS / WIDTH); this.tex = gpu.texture({ format: gl.RGBA32F, w: WIDTH, h: this.rows, filter: gl.NEAREST, bytes: 16 }); this.data = new Float32Array(WIDTH * this.rows * 4);
-    this.lamps = new Float32Array(MOST * 6 * 4); this.lampBuffer = gpu.buffer(this.lamps.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); this.lampVao = gpu.vao([{ loc: 0, size: 4, type: gl.FLOAT, buffer: this.lampBuffer }]);
+    this.lamps = new Float32Array(MOST * 9 * 4); this.lampBuffer = gpu.buffer(this.lamps.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); this.lampVao = gpu.vao([{ loc: 0, size: 4, type: gl.FLOAT, buffer: this.lampBuffer }]);
+    this.pools = new Float32Array(MOST * POOL); this.poolBuffer = gpu.buffer(this.pools.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); const part = { type: gl.FLOAT, stride: POOL * 4, divisor: 1, buffer: this.poolBuffer }; this.poolVao = gpu.vao([{ loc: 0, size: 4, ...part }, { loc: 1, size: 2, offset: 16, ...part }]);
   }
 
   // cars: the table of traffic.bin; the models are those of the parked cars
@@ -145,11 +167,20 @@ export class CarDrawing {
     gpu.stats.tris += rows.reduce((s, r) => s + r[0] * r[2] / 3, 0); gl.bindVertexArray(null);
   }
 
+  // The light on the street before those cars that have no beam of their own (c.beam).
+  drawPools(g, view, cars) {
+    const L = this.pools, o = this.origin; let n = 0; if (!o) return;
+    for (const c of cars) { if (!c.seen || c.beam || c.K.bike || n >= MOST) continue; const p = c.now.p; L[n * POOL] = p[0] - o[0]; L[n * POOL + 1] = p[1] - o[1]; L[n * POOL + 2] = p[2] - o[2]; L[n * POOL + 3] = c.yaw; L[n * POOL + 4] = Math.tan(c.pitch); L[n * POOL + 5] = 1; n++; }
+    if (!n) return; const { gpu } = g, gl = gpu.gl, u = gpu.use(this.prog.pool); gl.bindBuffer(gl.ARRAY_BUFFER, this.poolBuffer.b); gl.bufferSubData(gl.ARRAY_BUFFER, 0, L, 0, n * POOL);
+    gl.uniform3f(u.uOrigin, o[0] - view.origin[0], o[1] - view.origin[1], o[2] - view.origin[2]); gl.disable(gl.CULL_FACE); gl.bindVertexArray(this.poolVao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n); gpu.stats.draws++; gpu.stats.tris += n * 2; gl.bindVertexArray(null); gl.enable(gl.CULL_FACE);
+  }
+
   // The lamps as points of light, at night.
-  drawLamps(g, view, cars) {
+  drawLamps(g, view, cars, boats) {
     const L = this.lamps, o = this.origin; let n = 0; if (!o) return;
+    boats.lanterns((x, y, z, kind) => { if (n < L.length / 4) { L[n * 4] = x - o[0]; L[n * 4 + 1] = y - o[1]; L[n * 4 + 2] = z - o[2]; L[n * 4 + 3] = kind; n++; } });
     for (const c of cars) {
-      if (!c.seen || n > L.length / 4 - 6) continue; const K = this.kinds[c.kind], yaw = 4 * (Math.round(c.yaw / (2 * Math.PI) * 256) & 255), up = c.now.p[1] - o[1], x = c.now.p[0] - o[0], z = c.now.p[2] - o[2], tilt = Math.tan(c.pitch);
+      if (!c.seen || n > L.length / 4 - 6) continue; const K = this.kinds[c.kind], yaw = 8 * (Math.round(c.yaw / (2 * Math.PI) * 256) & 255), up = c.now.p[1] - o[1], x = c.now.p[0] - o[0], z = c.now.p[2] - o[2], tilt = Math.tan(c.pitch);
       const put = (l, side, kind) => { L[n * 4] = x + c.ux * l[2] + c.uz * l[0] * side; L[n * 4 + 1] = up + l[1] + tilt * l[2]; L[n * 4 + 2] = z + c.uz * l[2] - c.ux * l[0] * side; L[n * 4 + 3] = kind + yaw; n++; };
       if (c.lamps & LAMP.head) { put(K.head, 1, 0); put(K.head, -1, 0); } if (c.lamps & LAMP.tail) { const k = c.lamps & LAMP.brake ? 2 : 1; put(K.tail, 1, k); put(K.tail, -1, k); }
       if (c.lamps & LAMP.indicator_left) put(K.tail, 1.05, 3); if (c.lamps & LAMP.indicator_right) put(K.tail, -1.05, 3);

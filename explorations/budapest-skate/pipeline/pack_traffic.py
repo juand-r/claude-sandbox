@@ -164,8 +164,20 @@ def lanes(b, f, room):
                 right, left = min(miss, max(0.0, fwd[0][0] - (lo + CAR / 2 + 0.1))), min(miss, max(0.0, hi - CAR / 2 - 0.1 - back[0][0]))
                 share = miss / max(right + left, miss, 1e-9)
                 fwd, back = [(c - right * share, w) for c, w in fwd], [(c + left * share, w) for c, w in back]
+    fwd, turns[0] = even(fwd, turns[0])
+    back, turns[1] = even(back, turns[1])
     step = [abs(x[1][0] - x[0][0]) for x in (fwd, back) if len(x) > 1]
     return (fwd[0][0] if fwd else 0.0), (back[0][0] if back else 0.0), float(np.mean(step)) if step else (fwd or back)[0][1], len(fwd), len(back), narrow, turns, hi - lo
+
+
+def even(own, turns):
+    """The browser puts the lanes of one direction side by side at even steps.  Where a bus lane lies between them (mostly with a lane for right turns beyond it), only the larger group stays."""
+    if len(own) < 2:
+        return own, turns
+    d = np.abs(np.diff([c for c, _ in own]))
+    groups = np.split(np.arange(len(own)), np.flatnonzero(d > 1.35 * np.median([w for _, w in own])) + 1)
+    k = max(groups, key=len)
+    return [own[i] for i in k], [turns[i] for i in k] if turns and len(turns) == len(own) else None if len(k) < len(own) else turns
 
 
 def one_direction(blocks):

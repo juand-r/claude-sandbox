@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lightAt, codeOf, CYCLE, FLAG } from '../web/src/world/traffic_net.js';
 import { Sim } from '../web/src/world/traffic_sim.js';
+import { Crowd } from '../web/src/world/traffic_crowd.js';
 import { rng } from '../web/src/core/math.js';
 import { net, KINDS, town, apart } from './traffic_town.mjs';
 
@@ -18,6 +19,26 @@ test('lanes keep to the right and join', () => {
     const t = net.next(p, () => 0.4); if (t) jump = Math.max(jump, Math.hypot(t.x[0] - p.x[p.n - 1], t.z[0] - p.z[p.n - 1]), Math.hypot(t.x[t.n - 1] - t.to.x[0], t.z[t.n - 1] - t.to.z[0]));
   }
   assert.ok(n > 100); assert.ok(wrong / n < 0.02, `${wrong} of ${n} streets with traffic on the left`); assert.ok(jump < 0.01, `gap of ${jump} m`);
+});
+
+test('cars that meet in one street have room to pass each other', () => {
+  let streets = 0; const tight = [];
+  for (let b = 0; b < net.count; b++) { const f = net.lanes(b, 0), k = net.lanes(b, 1), w = net.bk[b * 10 + 6] * 0.05; if (!f || !k) continue; streets++; const gap = (net.bo[b * 2 + 1] - net.bo[b * 2]) * 0.01 - (f - 1 + k - 1) * w; if (gap < 1.95) tight.push(b); }
+  assert.ok(streets > 10000); assert.ok(tight.length < streets * 0.005, `${tight.length} of ${streets} streets: ${tight.slice(0, 8)}`);
+});
+
+// What somebody sees who stands in the street: the streets are full where he looks, and stay so.
+for (const [name, x, z, yaw, busy, least] of [['Rakoczi ut at 8', 2350, 50, 66, 1, 14], ['Oktogon at 17', 1777, -801, 235, 1, 14], ['Erzsebet hid at 21', 840, 690, 242, 0.56, 5], ['Kiraly utca at 13', 1830, -548, 235, 0.72, 0.4]]) test(`${name}: cars in the street one looks along, for five minutes`, () => {
+  const sim = new Sim(net, KINDS, rng(5)), crowd = new Crowd(net, sim, rng(6), (lane, s) => sim.spawn(Math.floor(sim.random() * 3), lane, s, 5)), fx = Math.sin(yaw * Math.PI / 180), fz = -Math.cos(yaw * Math.PI / 180), DT = 1 / 20;
+  crowd.look([x, 0, z]); crowd.at = null; crowd.look([x, crowd.ground + 1.7, z]); crowd.wanted(140, busy); crowd.fill(1); assert.ok(crowd.seen.size < crowd.list.length * 0.75);
+  const before = (X, Z) => (X - x) * fx + (Z - z) * fz > Math.hypot(X - x, Z - z) * 0.6, open = [...crowd.seen], unseen = (X, Y, Z) => !before(X, Z) || !open.some((b) => crowd.away(b, X, Z) < 12), counts = [], popped = [];
+  const make = crowd.make; crowd.make = (lane, s) => { const c = make(lane, s); if (c && !unseen(c.x, c.y, c.z) && Math.hypot(c.x - x, c.z - z) < 290) popped.push(c.id); return c; };
+  for (let f = 0; f < 300 / DT; f++) {
+    sim.step(DT, f * DT); crowd.tend(DT, unseen, (c) => sim.remove(c));
+    if (f > 30 / DT && f % (10 / DT) === 0) counts.push(sim.cars.filter((c) => Math.hypot(c.x - x, c.z - z) < 250 && before(c.x, c.z) && crowd.seen.has(crowd.street(c.path))).length);
+  }
+  const mean = counts.reduce((a, b) => a + b, 0) / counts.length, stuck = sim.cars.filter((c) => c.still > 120).length; console.log(`${name}: ${sim.cars.length} cars, in view within 250 m ${Math.min(...counts)} to ${Math.max(...counts)}, mean ${mean.toFixed(1)}; ${stuck} stand for over 120 s`);
+  assert.ok(mean >= least, `only ${mean.toFixed(1)} cars in view`); assert.equal(popped.length, 0, 'a car appeared before his eyes'); assert.ok(stuck < sim.cars.length * 0.12, `${stuck} cars stand still`);
 });
 
 for (const [name, x, z] of [['Oktogon', 1690, -1010], ['Astoria', 1470, 400], ['Moricz', 560, 2190]]) test(`ninety cars round ${name} for four minutes: no crash, no standstill`, () => {
