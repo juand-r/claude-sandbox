@@ -127,11 +127,11 @@ void main() {
   c += diff * amb * multi;
   // reflections
   bool wave = s.model == MODEL_WATER; vec3 r = reflect(-v, n), share = envBRDF(f0, s.rough, nv);
-  if (wave) { vec3 m = facet(n, v, s.rough, vec2(noise, hash12(gl_FragCoord.xy + mod(uMisc.x, 64.0) * 5.31))); r = reflect(-v, m); r.y = abs(r.y) + 0.004; share = F_Schlick(vec3(0.02), saturate(dot(m, v))) * (1.0 - white); c *= 1.0 - share; } else r = mix(r, n, a);
+  if (wave) { vec3 m = facet(n, v, s.rough, vec2(noise, ign(gl_FragCoord.yx + 37.0 + 3.23 * mod(uMisc.x, 64.0)))); r = reflect(-v, m); r.y = abs(r.y) + 0.004; share = F_Schlick(vec3(0.02), saturate(dot(m, v))) * (1.0 - white); c *= 1.0 - share; } else r = mix(r, n, a);
   r = normalize(r); float so = saturate(pow(nv + ao, exp2(-16.0 * s.rough - 1.0)) - 1.0 + ao);
   float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
   if (!toon) {
-    vec3 env = ${reflect ? 'environment(rel, dist, n, r, wave ? 0.10 : s.rough, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
+    vec3 env = ${reflect ? 'environment(rel, dist, n, r, wave ? max(0.10, 0.45 * s.rough) : s.rough, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
     float gloss = s.model == MODEL_FOLIAGE ? LEAF_GLOSS : 1.0;
     c += env * share * occ * gloss;
     if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl * gloss + sparkle * 1.6);
