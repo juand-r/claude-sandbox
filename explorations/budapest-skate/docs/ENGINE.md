@@ -156,7 +156,8 @@ The parameter of a surface is the number of its look + direction << 8; that of a
 **Steep ground and quays.** The terrain has no vertical faces; what the map calls paved may therefore lie on a slope that nobody could pave. `pipeline/ground_slopes.py` finds such ground (steeper than 0.45): beside the Danube and above 0.9 it becomes stone in courses (look `masonry`), elsewhere grass, beside railways scrub. In the inner city the banks of the Danube are walls: `ground_slopes.Quays.height()` lifts the land at the edge of the water to the height of the quay. `Surface` and `pack_ground.py` use it; whatever stands on the ground must ask `Surface`. Test: `tests/ground_slopes_test.py`.
 
 **Altitudes near streets and bridges.** The terrain is a grid of 8 m. Where a ramp climbs beside an embankment, a street dives under a bridge or a slope is uneven, that is too coarse. `BUILD/terrain_strips.pkl` holds exact heights along those ways, and `packlib.Terrain.height()` blends them in. Always ask that function, never the grid.
-Bridges have heights of their own (`decks.py`, `pillars.py`); `pipeline/surface.py` gives the altitude on the ground or on a deck.
+`terrain_level.py` then takes pits and humps out of the streets: closed hollows and mounds of the terrain that touch paved ground and that no wall, stair or bridge explains. Its patches (`BUILD/terrain_level.pkl`) are the last thing that `Terrain.height()` adds; run it first, before anything is packed.
+Bridges have heights of their own (`decks.py`, `pillars.py`); a footbridge that ends in the Danube is the gangway to a landing stage and slopes down to one metre above the water. Where the tracks leave the raised bed of a tram, `kerbs.py` lets it run out over 3 m. `pipeline/surface.py` gives the altitude on the ground or on a deck.
 
 ## Facades (`world/facade/`, roofs in `world/shaders.js`)
 

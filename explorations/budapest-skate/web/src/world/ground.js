@@ -74,7 +74,9 @@ void main() {
         float old = smoothstep(0.52, 0.6, slow + 0.12 * (mid - 0.5)); if (old > 0.0) { Material m = material(MAT_ASPHALT_PATCHED, w, dx, dy); a = blend(a, Skin(uLook[look].rgb * 1.12 * m.colour, m.rough, vec2(m.slope.x, -m.slope.y), m.height), old); }
       }
       if (green) a.colour *= lawn(uLook[look].rgb, w).rgb / uLook[look].rgb;    // season and patches, the same as for the blades (grass.js)
-      if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.55 * smoothstep(0.45, 0.65, mid) * uSeason.x);
+      if (look == L_FOREST) a = blend(a, skin(L_MEADOW, w, 0.0, dx, dy), 0.75 * smoothstep(0.35, 0.60, mid) * uSeason.x);
+      float bare = look == L_FOREST || look == L_SCRUB ? smoothstep(0.84, 0.70, s.normal.y) * smoothstep(0.40, 0.52, 0.6 * mid + 0.4 * slow) : 0.0;
+      if (bare > 0.0) a = blend(a, skin(L_ROCK, w, 0.0, dx, dy), bare);      // where it is steeper than about 35 degrees the rock comes through, as on the river side of Gellert hill
     }
     if (!green) a.colour *= (0.84 + 0.32 * mid) * (0.93 + 0.14 * quick);   // stains and wear
     s.albedo = a.colour; s.rough = green || look == L_YARD || look == L_GARDEN || look == L_CEMETERY || look == L_FOREST ? 1.0 : a.rough; marks(s, a.slope, w, dx, dy, px, vK.z, a.height, 0.6 * mid + 0.4 * slow); vec3 n = s.normal; s.normal = normalize(n + vec3(a.slope.x, 0.0, a.slope.y));

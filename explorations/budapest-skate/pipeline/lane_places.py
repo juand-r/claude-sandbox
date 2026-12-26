@@ -1,4 +1,8 @@
-"""Parked cars in streets with too little room for them: those that stand where the cars of the game drive.  The lanes are those of web/data/traffic.bin, so pack_traffic.py has to run before pack_props.py."""
+"""Parked cars and painted parking places in streets with too little room for them: those that lie where the cars of the game drive.
+The lanes are those of web/data/traffic.bin, so pack_traffic.py has to run before pack_props.py and pack_marks.py.
+"""
+import functools
+
 import numpy as np
 import shapely
 from shapely import ops
@@ -8,9 +12,11 @@ import container
 from props_tidy import feet, outlines
 
 HALF = 0.8                                                         # metres to each side of the middle of a lane that a car needs without its mirrors
+PAINT = 1.0                                                        # the same for the lines of parking places: with its mirrors
 DECK = 4                                                           # flag of a block on a bridge (pack_traffic.py)
 
 
+@functools.lru_cache(maxsize=1)
 def lanes():
     """-> lines of all lanes of the city, east and north"""
     meta, a = container.read(common.DATA / "traffic.bin")
@@ -35,6 +41,10 @@ def lanes():
 
 def in_the_way(c):
     """c: copies as in pack_props.py, all with a collision mesh -> True for those that reach into the way of the cars"""
-    out = np.zeros(len(c), bool)
-    out[shapely.STRtree(lanes()).query(outlines(c, feet()), predicate="dwithin", distance=HALF)[0]] = True
+    return driven_over(outlines(c, feet()), HALF)
+
+
+def driven_over(shapes, half=PAINT):
+    out = np.zeros(len(shapes), bool)
+    out[shapely.STRtree(lanes()).query(shapes, predicate="dwithin", distance=half)[0]] = True
     return out

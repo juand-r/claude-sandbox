@@ -284,8 +284,8 @@ class Ground:
         if len(cuts):
             c[shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))] = NOTHING
         up, fc = np.where(of >= 0, lift[of], 0.0), c[comp]
-        drop = low.drop(e, n)                                      # lowered kerbs: the pavement slopes down to them
-        over = lambda faces, corners: up[comp[faces]] - np.where(np.abs(up[comp[faces]] - kerbs.PAVEMENT) < 0.001, drop[corners], 0)
+        drop, sink = low.drop(e, n), low.sink(e, n)                 # lowered kerbs: the pavement slopes down to them
+        over = lambda faces, corners: kerbs.lowered(up[comp[faces]], drop[corners], sink[corners])
         ne, nn = t.normal(e, n)
         ce, cn = e[f].mean(1), n[f].mean(1)
         keep = fc >= 0
@@ -300,6 +300,8 @@ class Ground:
         p, q = np.where(la > lb, edge[:, 0], edge[:, 1])[s], np.where(la > lb, edge[:, 1], edge[:, 0])[s]       # the lower side on the right of p -> q
         lo, hi = np.where(la > lb, b, a)[s], np.where(la > lb, a, b)[s]
         at = np.column_stack([e, n])
+        s = np.maximum(over(hi, p) - over(lo, p), over(hi, q) - over(lo, q)) > 0.004
+        p, q, lo, hi = p[s], q[s], lo[s], hi[s]
         m.quads(at[p], at[q], h[p] + over(hi, p), h[q] + over(hi, q), h[p] + over(lo, p), h[q] + over(lo, q), P.GROUND_CODE["kerb"], 0)
         # walls and banks beside the water
         s = ((fc[a] == WATER) != (fc[b] == WATER)) & ((fc[a] >= 0) | (fc[b] >= 0))
@@ -461,7 +463,7 @@ class Ground:
 class Raster(P.Terrain):
     """Heights of the bridges of one layer on the grid of the terrain."""
     def __init__(self, h, like):
-        self.h, self.water, self.pads, self.strips = h, like.water, [], None
+        self.h, self.water, self.pads, self.strips, self.level = h, like.water, [], None, None
 
 
 def main():

@@ -57,7 +57,8 @@ class Surface:
         """Altitude on the ground, with the lift of pavements."""
         k = self.ground(e, n)
         up = np.where(k >= 0, self.lift[k] if len(self.lift) else 0, 0.12)
-        return self.quays.height(e, n) + up - np.where(np.abs(up - kerbs.PAVEMENT) < 0.001, self.kerbs.drop(np.asarray(e, float), np.asarray(n, float)), 0)
+        e, n = np.asarray(e, float), np.asarray(n, float)
+        return self.quays.height(e, n) + kerbs.lowered(up, self.kerbs.drop(e, n), self.kerbs.sink(e, n))
 
     def on_deck(self, e, n, above=0.12):
         return deck_height(e, n, above)
