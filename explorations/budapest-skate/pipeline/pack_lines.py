@@ -714,7 +714,7 @@ def main():
     out = P.part_dir("lines")
     near = Houses()
     raw = ground_decks.load()["deck"]
-    pairs = list(zip(raw, shared()["decks"], strict=True))
+    pairs = [(raw[d["of"]], d) for d in shared()["decks"]]
     cuts = P.landmark_ground("cut")
     cut_tree = shapely.STRtree(cuts)
     for rx, rn in todo:

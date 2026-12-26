@@ -30,6 +30,7 @@ EDGE = -10.6                                            # front edge of the terr
 DECK, BRIDGE = -10.9, -26.0                             # bridge: level, line of its front
 BX, HALF = 1.3, 5.1                                     # middle and half length of the bridge
 ROAD = -27.4
+FACE = (-4.9, -2.6, 5.4, 7.6)                           # x at which the rock face changes: ivy, dry rock, wet rock where the water runs, dry rock, ivy (photograph 03)
 PILLARS = (-4.3, 6.9)                                   # x of the two pillars with eagles
 FRONTWALL = -43.6                                       # line of the walls at the road
 
@@ -41,18 +42,19 @@ def materials(k):
     k.material("rough", "#a79b86", pattern="ashlar", size=(0.72, 0.38), line=0.04, color2="#6a604f", vary=0.3, strength=1.4)      # rustic retaining walls
     k.material("boulder", "#cfc9bc", vary=0.2)                                                                                    # white rock under the statue
     k.material("figure", "#dcd6ca", vary=0.08)
-    k.material("rock", "#7c7364", vary=0.34)
-    k.material("wet", "#3d3a33", rough=0.4, vary=0.3)
+    k.material("rock", "#7c7364", rough=0.95, vary=0.42)
+    k.material("wet", "#4a483b", rough=0.92, vary=0.45)                                                                           # rock with moss behind the fall; smooth, it looked like broken glass
     k.material("bronze", "#4f7f70", rough=0.62, metal=0.4, vary=0.24)
     k.material("darkbronze", "#33413b", rough=0.6, metal=0.45, vary=0.2)
     k.material("gold", "#c6a24a", rough=0.35, metal=0.7)
     k.material("paving", "#b3a997", pattern="paving", size=(0.6, 0.6), line=0.014, color2="#8c8271", vary=0.14)
     k.material("step", "#b9af9d", pattern="ashlar", size=(1.3, 9.0), line=0.012, color2="#8d8371", vary=0.12)
     k.material("water", "#32505a", rough=0.05, kind="glass", vary=0.03)
-    k.material("fall", "#c9d6da", rough=0.15, vary=0.2)
+    k.material("fall", "#a9b4b0", rough=0.45, vary=0.2)
     k.material("iron", "#23282a", rough=0.5, metal=0.4)
     k.material("lattice", "#23282a", rough=0.5, metal=0.4, pattern="lattice", size=(0.42, 0.42), line=0.03)
     k.material("lamp", "#ffe6b8", kind="light")
+    k.material("ivy", "#434d2a", rough=1.0, vary=0.5)
 
 
 def ring(r, a0, a1, n):
@@ -228,6 +230,19 @@ def cave(k, x, z, w, h, y0, y1, mat):
         rock_sheet(k, b, 0.3, 1.1, 5, hold=inner_only(m, n))
 
 
+def mound(k, top, y0=-20.75, y1=-14.8):
+    """Overgrown earth over the upper grotto, from the top line of its wall back to the hillside.  The ground is cut open there for the vault: without it one looked from above through the hole."""
+    n, m = (15, 9, 6)[k.lod], (6, 4, 3)[k.lod]
+    x = np.linspace(top[0][0] - 2.0, top[-1][0] + 2.0, n)              # beyond the wall the edge lies on the ground
+    edge = np.interp(x, *zip(*top), left=-99, right=-99) - 0.12
+    g = np.zeros((m, n, 3))
+    for j, t in enumerate(np.linspace(0, 1, m)):
+        y = y0 + (y1 - y0) * t
+        g[j] = np.column_stack([x, np.full(n, y), G(x, np.full(n, y)) + np.maximum(edge - G(x, np.full(n, y0)), -0.1) * (1 - t) + 0.08 - 0.3 * (t == 1)])
+    with k.use("ivy"), k.nocollide():
+        rock_sheet(k, g, 0.25, 1.5, 7, hold=inner_only(m, n))
+
+
 def bridge(k):
     """Grotto with rustic arch, balustrade bridge on a second arch, two lamps."""
     x0, x1 = BX - HALF, BX + HALF
@@ -238,11 +253,13 @@ def bridge(k):
     # upper grotto: rough wall with an arch, the vault goes back under the terrace
     arch = lambda x, z, w, h, n=18: Polygon([(x - w / 2, z - 0.01), (x + w / 2, z - 0.01)] + [(x + w / 2 * math.cos(t), z + h * math.sin(t)) for t in np.linspace(0, math.pi, n)]).buffer(0)
     with k.use("rough"):
-        outline = Polygon([(x0 - 2.4, DECK - 0.4), (x1 + 2.4, DECK - 0.4), (x1 + 2.2, -8.6), (x1 + 0.2, -6.4), (BX + 2, -4.9), (BX - 2, -4.8), (x0 - 0.4, -6.2), (x0 - 2.3, -8.7)])
+        top = [(x1 + 2.2, -8.6), (x1 + 0.2, -6.4), (BX + 2, -4.9), (BX - 2, -4.8), (x0 - 0.4, -6.2), (x0 - 2.3, -8.7)]
+        outline = Polygon([(x0 - 2.4, DECK - 0.4), (x1 + 2.4, DECK - 0.4), *top])
         with k.at(0, -21.6, 0):
             wall(k, 1, 1, [(arch(BX, DECK, 7.2, 4.6), "open")], outline=outline, depth=0.9, glass="wet")
     voussoirs(k, BX, DECK, 7.2, 4.6, 0.85, -21.6, 19, "stone")
     cave(k, BX, DECK, 7.2, 4.6, -20.8, -17.6, "rock")
+    mound(k, top[::-1])
     # lower arch under the bridge
     spring = -14.9
     with k.use("rough"):
@@ -284,8 +301,11 @@ def waterfall(k):
     for i in range(rows):
         side = np.clip((np.abs(x - 1.3) - 3.6) / 4.2, 0, 1) ** 1.3    # the sides come forward and rise
         g[i] = np.column_stack([x, py[i] - 2.4 * side * (i > 1), pz[i] + side * 3.4 * min(1, i / 4)])
-    with k.use("wet"):
-        rock_sheet(k, g[::-1], 0.55, 1.7, 11, hold=inner_only(rows, cols))
+    cut = [0, *np.searchsorted(x, FACE), cols - 1]
+    for i, j, mat in zip(cut[:-1], cut[1:], ("ivy", "rock", "wet", "rock", "ivy")):
+        if j > i:                                                      # the coarse level has fewer columns than changes
+            with k.use(mat):
+                rock_sheet(k, g[::-1, i:j + 1], 0.55, 1.7, 11, hold=inner_only(rows, j + 1 - i))
     with k.use("rough"):                                              # rough stone walls that hold the hillside left and right of the fall
         for s, xa in ((-1, x0), (1, x1)):
             m = (9, 5, 3)[k.lod]
@@ -296,21 +316,22 @@ def waterfall(k):
                 k.face(q if s > 0 else q[::-1]); k.face([(p[0] + s * 0.7, *p[1:]) for p in (q[::-1] if s > 0 else q)])
                 t = [(xa, a, za), (xa, b, zb), (xa + s * 0.7, b, zb), (xa + s * 0.7, a, za)]
                 k.face(t if s > 0 else t[::-1])
-    with k.use("trim"):
+    with k.use("rock"):
         for y, z, w, x in ((-31.2, -21.95, 6.0, 1.0), (-34.6, -23.5, 7.4, 1.4)):
             k.box(w, 0.7, 0.32, x, y, z, bottom=True)
+    with k.use("trim"):
         edge = [(-3.6, -41.4), (7.0, -41.4)]
         block(k, LineString(edge).buffer(0.32, cap_style="flat"), ROAD - 0.6, ROAD + 1.0)
     with k.use("water"):
         k.flat(shapely.box(-3.6, -41.4, 7.0, -36.4), ROAD + 0.62)
         k.flat(shapely.box(-2.0, -34.4, 4.6, -31.4), -23.35)
-    with k.use("fall"), k.nocollide():                                # thin veils of water
-        for xa, w, y, z0, z1 in ((0.2, 0.9, -31.65, -23.4, -21.75), (1.6, 0.4, -31.65, -23.4, -21.75), (2.6, 0.7, -31.65, -23.4, -21.75), (0.6, 0.9, -35.05, -26.8, -23.3), (1.9, 0.5, -35.05, -26.8, -23.3), (3.2, 0.9, -35.05, -26.8, -23.3), (-1.2, 0.6, -35.05, -26.8, -23.3),
-                                    (0.7, 0.5, -26.9, -21.4, -15.9), (1.5, 0.3, -26.9, -21.4, -15.9), (2.1, 0.6, -26.9, -21.4, -15.9)):
+    with k.use("fall"), k.nocollide():                                # the water only trickles over the two lips: narrow threads of different width
+        for xa, w, y, z0, z1 in ((0.3, 0.14, -31.65, -23.4, -21.75), (0.9, 0.07, -31.65, -23.4, -21.75), (1.7, 0.18, -31.65, -23.4, -21.75), (2.9, 0.09, -31.65, -23.4, -21.75),
+                                    (-1.0, 0.08, -35.05, -26.8, -23.3), (0.5, 0.16, -35.05, -26.8, -23.3), (1.3, 0.07, -35.05, -26.8, -23.3), (2.2, 0.2, -35.05, -26.8, -23.3), (3.6, 0.1, -35.05, -26.8, -23.3)):
             n = (5, 3, 2)[k.lod]
             for i in range(n):
                 a, b = i / n, (i + 1) / n
-                lean = lambda t: y - 0.9 * t ** 0.5 if z1 - z0 < 4.5 else y - 3.9 * t
+                lean = lambda t: y - 0.9 * t ** 0.5
                 za, zb = z1 + (z0 - z1) * a, z1 + (z0 - z1) * b
                 k.face([(xa, lean(b), zb), (xa + w, lean(b), zb), (xa + w * 0.96, lean(a), za), (xa + w * 0.04, lean(a), za)])
 

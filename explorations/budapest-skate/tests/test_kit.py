@@ -86,6 +86,17 @@ def test_reveals_look_into_the_opening():
         assert side.any() and ((fn[side] * (mid - c[side]))[:, [0, 2]].sum(1) > 0).all()
 
 
+def test_no_sheet_where_an_opening_goes_on():
+    """A door through a plinth and the wall above it: at the border between the two walls nothing lies across the opening."""
+    k = new()
+    door = [arched(2, 0.2, 1.6, 3.0, "door")]
+    k.wall(4, 1.5, door); k.wall(4, 4, door, z=1.5)
+    v, n, uv, aux, f, m, s = k.arrays()
+    p = v[f]
+    level = np.ptp(p[..., 2], axis=1) < 1e-6
+    assert level.any() and not (level & (np.abs(p[:, 0, 2] - 1.5) < 1e-6)).any(), "only the threshold is level"
+
+
 def test_octahedral_normals():
     r = np.random.default_rng(0).normal(size=(2000, 3)); r /= np.linalg.norm(r, axis=1)[:, None]
     e = oct_bytes(r).astype(float) / 127

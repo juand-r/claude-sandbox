@@ -507,6 +507,8 @@ class Kit:
                 if dp * self._scale() >= self.min * 0.6:
                     with self.use(reveal) if reveal else contextlib.nullcontext():
                         for a, b in zip(c[:-1], c[1:]):
+                            if p.boundary.distance(shapely.Point((a + b) / 2)) > 1e-6:      # here the wall ends and the opening goes on in the wall above or below: a reveal would be a sheet across it
+                                continue
                             self.face([[a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], dp, b[1]], [a[0], dp, a[1]]])
                 else:
                     dp = 0
@@ -1062,7 +1064,7 @@ def index_array(f, n):
 
 
 def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(96, 48, 32), group="landmarks", replaces=(), solid_level=1, info=None, threads=2, deck=(), cut=(), pads=()):
-    """Builds all levels, bakes the light and writes web/data/<group>/<name>.bin and .json.
+    """Builds all levels, bakes the light and writes web/data/<group>/<name>.bin and .json.  -> path of the .bin
 
     e, n: position of the local origin in the city; front: compass direction in which the facade (-y) looks.
     ground: altitude of z = 0, or None for the height of the terrain at the origin. replaces: OSM ids of the buildings that this model stands for.
@@ -1109,7 +1111,7 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
     size, _ = container.write(d / f"{name}.bin", meta, arrays)
     (d / f"{name}.json").write_text(json.dumps(meta, separators=(",", ":")))
     print(f"{name}: " + ", ".join(f"level {i}: {l['triangles']} triangles" for i, l in enumerate(lods)) + f", {size / 1024:.0f} KB, unit {unit * 1000:.1f} mm")
-    return meta
+    return d / f"{name}.bin"
 
 
 def preview(build, path, views=None, size=(640, 420), lod=0, sun=(215, 38), night=False, threads=2):

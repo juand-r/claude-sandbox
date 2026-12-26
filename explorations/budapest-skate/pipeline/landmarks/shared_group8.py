@@ -130,8 +130,7 @@ def squeeze_file(path):
 def export(name, build, smallest=0.4, threads=1, **options):
     """kit.export, then the smaller form. smallest: size in metres of the smallest parts at level 1 (the kit has 0.25)."""
     _kit.MIN_SIZE = (_kit.MIN_SIZE[0], smallest, _kit.MIN_SIZE[2])
-    _kit.export(name, build, threads=threads, **options)
-    squeeze_file(_kit.common.DATA / "landmarks" / f"{name}.bin")
+    squeeze_file(_kit.export(name, build, threads=threads, **options))      # where export wrote it: fine_level.py writes into another folder
 
 
 @contextlib.contextmanager
