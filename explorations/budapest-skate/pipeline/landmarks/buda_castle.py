@@ -114,6 +114,8 @@ def loggia(k, a, b, n, proj, back, style="river", arches=True, urns=True, arcade
         quad(k, [a, back, GF - 0.2], [b, back, GF - 0.2], [b, y0 + 0.7, GF - 0.2], [a, y0 + 0.7, GF - 0.2])
     with k.use("slabs"):
         quad(k, [a, y0, MAIN], [b, y0, MAIN], [b, back, MAIN], [a, back, MAIN])
+        lip = 0.1 if proj else 0.0                                   # under a loggia that stands out the terrace goes on up to 0.1 m before the wall
+        quad(k, [a, -lip, 0.0], [b, -lip, 0.0], [b, back, 0.0], [a, back, 0.0])
     with k.use(s["wall"]), k.at(a, back):
         ab = [shape(s["a"], x - a) for x in ax] + [shape(s["b"], x - a) for x in ax]
         wall(k, w, ENT - MAIN, ab, z=MAIN, depth=0.3)
@@ -790,6 +792,7 @@ def roofs(k):
 
 
 # ---------------------------------------------------------------- terraces, walls and streets between the palace and the river
+STAIR = -20.2                                                       # x of the stair beside the bastion
 TERRACE = [(-160.9, -57.9), (-110.0, -68.5), (-93.0, -72.0), (-92.7, -79.3), (-74.5, -84.8), (-71.6, -88.4), (-64.4, -90.4), (-63.8, -88.5), (-18.4, -88.4), (-18.9, -101.1), (35.4, -101.5)]
 TERRACE_N = [(48.9, -88.0), (64.7, -85.8), (65.3, -89.2), (156.2, -89.0)]
 ROAD_OUT = [(43.6, -105.4), (32.7, -112.5), (31.2, -113.4), (-2.0, -111.6), (-2.8, -115.8), (-8.0, -116.1), (-22.3, -111.5), (-21.6, -109.0), (-34.0, -106.0), (-42.9, -103.8), (-71.4, -93.2)]
@@ -845,17 +848,18 @@ def grounds(k):
     stone_wall(k, TERRACE[9:], -0.02, foot, 1.6, 0.03, cope=None)
     stone_wall(k, [(50.0, -97.6), (48.9, -88.0)], -0.02, foot, 1.2, 0.0, cope=None)
     stone_wall(k, TERRACE_N, -0.02, lambda x, y: min(ground(x, y) - 2.5, -7.0 if x < 104 else -4.4), 1.6, 0.05, cope=None)
-    parapet(k, TERRACE[:9])
+    parapet(k, TERRACE[:8] + [(STAIR - 1.6, -88.4)])                 # it stops at the stair down to the road
     stone_wall(k, [(-169.8, -45.0), (-169.8, -53.0), (-166.7, -52.1), (-160.0, -53.6), (-160.9, -57.9)], -0.02, lambda x, y: ground(x, y) - 3.0, 1.2, 0.05)
     rail(k, offset_line(TERRACE[9:], -0.3), 1.05, 0.0, post=4.5, real=True)
     rail(k, offset_line(TERRACE_N, -0.3), 1.05, 0.0, post=4.5)
+    stone_wall(k, [(43.2, -99.95), TERRACE[-1]], -0.05, foot, 0.8, 0.0, cope=None)                 # between the bastion and the block the road runs up to 1 m below the terrace
     # the block at the turn of the road
     with k.use("cobble"):
         k.flat([(43.0, -100.0), (43.6, -105.4), (47.8, -102.5), (50.6, -104.5), (53.6, -101.4), (53.8, -98.8), (50.0, -97.6), (48.9, -88.0)], -0.01)
     stone_wall(k, CORNER[::-1], -0.02, lambda x, y: ground(x, y) - 2.5, 1.0, 0.03, cope=None)
     parapet(k, CORNER[::-1])
     # the road: floor from the foot of the terrace wall to the outer breast wall
-    xs = [44.0, 38.0, 31.0, 20.0, 9.0, -2.0, -12.0, -20.0, -30.0, -40.0, -52.0, -64.0, -72.0]
+    xs = [44.0, 38.0, 31.0, 20.0, 9.0, -2.0, -2.8, -8.0, -12.0, -20.0, -30.0, -40.0, -52.0, -64.0, -72.0]
     outer = Polygon(ROAD_OUT + [(-71.4, -60.0), (43.6, -60.0)])
     def edge(x):
         """y of the outer breast wall at x."""
@@ -876,12 +880,16 @@ def grounds(k):
     pts[:, 2] = [road_z(x) for x in pts[:, 0]]
     stone_wall(k, pts[:, :2], list(pts[:, 2] - 0.02), [ground(x, y) - 2.0 for x, y in pts[:, :2]], 0.9, 0.05, cope=None)
     parapet(k, pts, h=0.9)
-    # stair beside the bastion from the terrace to the road
+    # stair beside the bastion from the terrace to the road, with a landing before it and the pavement of the road beside it
     top, bottom, n = -88.9, -101.0, 38
+    with k.use("cobble"):
+        k.flat([(STAIR - 1.3, -102.2), (-18.5, -101.4), (-18.5, -88.4), (STAIR - 1.3, -88.4)], road_z(STAIR) - 0.05)
     if k.lod < 2:
         z1 = road_z(-20.4)
-        with k.use("slabs"), k.at(-20.2, bottom, z1):
-            k.stairs(2.4, n, -z1 / n, (top - bottom) / n)
+        with k.use("slabs"):
+            with k.at(STAIR, bottom, z1):
+                k.stairs(2.4, n, -z1 / n, (top - bottom) / n)
+            k.flat([(STAIR - 1.4, top - 0.02), (-18.5, top - 0.02), (-18.5, -88.3), (STAIR - 1.4, -88.3)], -0.01)
         with k.at(-21.6, 0, 0), k.use("masonry"):
             k.mesh([[0, bottom, z1 - 0.8], [0, top, z1 - 0.8], [0, top, 0.9], [0, bottom, z1 + 0.9], [0.4, bottom, z1 - 0.8], [0.4, top, z1 - 0.8], [0.4, top, 0.9], [0.4, bottom, z1 + 0.9]],
                    [[1, 0, 3], [1, 3, 2], [4, 5, 6], [4, 6, 7], [3, 7, 6], [3, 6, 2], [0, 4, 7], [0, 7, 3]])
@@ -1285,6 +1293,9 @@ def materials(k):
     k.material("setts", "#5d5c5c", rough=0.85, pattern="paving", size=(0.17, 0.14), line=0.016, color2="#353433", vary=0.3)
 
 
+WEST = (-129.9, -1.4)                                                # end of the stairs before the west gate: x, altitude over the court
+
+
 def court_floor(k):
     """Pavement of the Lion court (dark setts, a paler strip along the walls: photos 06, 07), its two light wells, the ways through the gates and the stairs that go down west of the museum."""
     x0, x1, y0, y1 = -93.8, -12.1, -37.7, 25.1
@@ -1303,9 +1314,11 @@ def court_floor(k):
             k.flat(w, -4.6)
         stone_wall(k, edge[::-1], -0.05, -4.6, 0.5, mat="rustlight", cope=None)
         parapet(k, edge[::-1], h=0.9, w=0.42, mat="rustlight")
-    # west side: stairs from the court down to the garden, lawns beside them
-    x2, z2 = -129.9, -5.1
-    n = 32
+        rest = (w[len(edge) - 1:] + w[:1])[::-1]                      # along the wings, whose fronts begin only 1.6 m under the court; 6 cm before them
+        stone_wall(k, offset_line(rest, 0.06), -0.05, -4.7, 0.5, mat="rustlight", cope=None)
+    # west side: stairs from the court down to the garden, lawns beside them; they end on the ground that the laser scan measured there
+    x2, z2 = WEST
+    n = round(-z2 / 0.155)
     with k.at(-108.9, 4.2, 0, 90):
         with k.use("slabs"):
             if k.lod < 2:
@@ -1316,7 +1329,8 @@ def court_floor(k):
         with k.use("grass"):
             quad(k, [-9.0, 0, 0.1], [-2.0, 0, 0.1], [-2.0, 21, z2 + 0.1], [-9.0, 21, z2 + 0.1]); quad(k, [2.0, 0, 0.1], [5.1, 0, 0.1], [3.4, 21, z2 + 0.1], [2.0, 21, z2 + 0.1])
     slope_rail(k, (-109.0, 2.1, 0.0), (x2, 2.1, z2), posts=(True, True)); slope_rail(k, (-109.0, 6.3, 0.0), (x2, 6.3, z2), posts=(True, True))
-    stone_wall(k, [(x2, 7.5), (-108.9, 9.3)], [z2 + 1.0, 1.0], [ground(x2, 7.5) - 2.0, ground(-112, 12) - 3.0], 0.5, mat="masonry")
+    bank = lambda x, y: max(float(np.interp(x, (x2, -108.9), (z2 + 1.0, 1.0))), ground(x, y + 0.8) + 0.2)                      # it holds the hill, which is higher there than the stairs
+    stone_wall(k, [(x2, 7.5), (-108.9, 9.3)], bank, lambda x, y: z2 - 2.0, 0.5, mat="masonry")
 
 
 def lights(k):
@@ -1374,9 +1388,9 @@ PADS = [([(53.0, -97.0), (64.0, -97.0), (103.0, -98.0), (103.0, -90.0), (66.0, -
         ([(-163.7, -75.7), (-117.8, -85.7), (-82.0, -97.7), (-84.1, -103.9), (-119.5, -92.1), (-165.1, -82.1)], -20.4),                # foot of the southern curtain wall: the grid of the terrain has humps there
         ([(-160.0, -61.5), (-112.0, -71.5), (-97.5, -75.0), (-97.5, -82.5), (-80.0, -88.0), (-82.0, -96.8), (-117.5, -84.7), (-159.8, -75.5)], -12.4),
         ([(-57.0, -88.9), (-57.0, -96.5), (-64.0, -95.4), (-64.0, -90.5)], road_z(-64.0) - 0.1), ([(-64.0, -90.5), (-64.0, -95.4), (-70.0, -93.7), (-70.0, -89.0)], road_z(-70.0) - 0.1),       # road before the lower gate
-        ([(-70.5, -89.0), (-70.5, -98.0), (-76.0, -101.5), (-82.0, -98.0), (-82.0, -88.0), (-73.0, -88.6)], road_z(-75.0) - 0.03), ([(-127.0, -1.8), (-120.0, -1.8), (-120.0, 4.5), (-127.0, 4.5)], -4.0)]
+        ([(-70.5, -89.0), (-70.5, -98.0), (-76.0, -101.5), (-82.0, -98.0), (-82.0, -88.0), (-73.0, -88.6)], road_z(-75.0) - 0.03), ([(-129.0, -4.6), (-129.0, 7.4), (-136.0, 7.4), (-136.0, -4.6)], WEST[1])]
 BOX = (-270, -170, 215, 100)
-WAYS = [[(-92.0, 3.8, 0.0), (-109.0, 3.8, 0.0), (-128.0, 3.8, -4.7)]]      # gate of the Lion Court to the west: the plinth of level 0 runs through it (to be repaired in the model)
+WAYS = [[(-92.0, 3.8, 0.0), (-109.0, 3.8, 0.0), (-128.0, 3.8, WEST[1] + 0.1)]]      # gate of the Lion Court to the west: the plinth of level 0 runs through it (to be repaired in the model)
 REPLACES = ["r6486918", "w1385658763", "w306003619", "w486454446", "w592850906"]
 
 

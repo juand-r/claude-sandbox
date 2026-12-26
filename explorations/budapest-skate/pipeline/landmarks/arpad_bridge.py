@@ -9,8 +9,9 @@ Road: 115.5 m in the middle, 115.3 at 200 m, 113.7 at 455 m on the Pest side (la
 From photographs 01, 05, 06, 07, 10: girders 2.6 m behind the edge with brackets under the footway, curved lower flanges, piers with rounded ends and a sunk middle, white railing,
 low tubular rail beside the roadway, lamps with two arms, poles of the tram between the tracks, ramp on columns with a curved wall.
 
-The map makes one deck of the bridge, its ramps and the flyover at Florian ter, 1.8 km together. A model that gives the height of a deck must bring its whole body, so the parts outside
-the river are here too, as plain slabs on columns. Their heights are those the city had calculated for them (pipeline/decks.py), lifted where they leave the bridge.
+The map makes one deck of the bridge, its ramps and the flyover at Florian ter, 1.8 km together. The flyover and the round ramp on Margaret Island run beside and under other ways of
+that deck, so they are left to the city (LEFT, leaves= of kit.export), which can lay two floors there (pipeline/storeys.py). The rest outside the river is here, as plain slabs on
+columns. Its heights are those the city would calculate (pipeline/decks.py), lifted where they leave the bridge.
 """
 import functools
 import heapq
@@ -27,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import decks  # noqa: E402
 import packlib  # noqa: E402
+import storeys  # noqa: E402
 from kit import export  # noqa: E402
 from kit.kit import _earcut  # noqa: E402
 from kit.site import Site, _decks  # noqa: E402
@@ -41,11 +43,20 @@ GIRDERS = (-14.6, -10.2, -4.2, 4.2, 10.2, 14.6)
 HALF = 17.7
 mid = lambda x: 7.0 + 0.0028 * np.asarray(x, float)                 # middle of the deck, from the outline
 road = Road([(-END, 112.3), (-455, 113.0), (-380, 114.1), (-300, 114.8), (-200, 115.2), (-100, 115.45), (0, 115.5), (100, 115.45), (200, 115.3), (300, 114.95), (380, 114.4), (455, 113.7), (END, 112.9)], mid)
-LOOP, ARMS, MAIN = 0.062, 0.08, 0.06                                # slopes of the round ramp, of the short arms, of the streets behind the bridge
+LOOP, ARMS, MAIN = 0.075, 0.08, 0.06                                # slopes of the round ramp, of the short arms, of the streets behind the bridge
+LINK = 10.0                                                         # metres: a shorter way at the edge of the bridge is a link to the bank and stays with the bridge
+ROUND = "w27833777"                                                 # the round ramp, from the bridge down to where it goes under it
 
 
+@functools.lru_cache(maxsize=1)
 def the_deck():
-    return next(d for d in _decks() if d["name"] == "Árpád híd")
+    """The deck of the map without the ways that the model leaves to the city, which stand in "left"."""
+    d = next(d for d in _decks() if d["name"] == "Árpád híd")
+    west = lambda w: site.to_local(*np.asarray(w["line"], float)[:, :2].T)[0].max() < -END + 8 and shapely.LineString(np.asarray(w["line"], float)[:, :2]).length > LINK
+    left = [i for i, w in enumerate(d["way"]) if w["id"] in (ROUND, "w29268798") or west(w)]                              # with the cycle track along the outside of the ramp
+    own = [i for i in range(len(d["way"])) if i not in left]
+    level = [np.column_stack([np.asarray(w["line"], float)[:, :2], np.zeros(len(w["line"]))]) for w in d["way"]]
+    return {**storeys.divided(d, [own, left], level, 0)[0], "left": [d["way"][i] for i in left]}
 
 
 def on_bridge(x, y):
@@ -79,7 +90,7 @@ def graph():
     key = lambda p: (round(p[0] / 0.6), round(p[1] / 0.6))
     nodes, edges, best, old = {}, {}, {}, {}
     for w, p, z in ways:
-        slope = lambda x, y: LOOP if 80 < x < 160 and y > 15 else MAIN if w["half"] > 4.5 else ARMS
+        slope = lambda x, y: MAIN if w["half"] > 4.5 else ARMS
         for i in range(len(p)):
             a = key(p[i])
             nodes.setdefault(a, p[i]); old[a] = max(old.get(a, -1), z[i])
@@ -120,16 +131,15 @@ def graph():
 
 def loop_end():
     """Altitude of the round ramp where it goes under the bridge."""
-    return next(float(alt[-1]) for w, p, alt, _ in graph() if w["id"] == "w27833777")
+    p = np.asarray(next(w for w in the_deck()["left"] if w["id"] == ROUND)["line"], float)[:, :2]
+    return float(road.z(0.0)) + WATER - LOOP * float(np.hypot(*np.diff(p, axis=0).T).sum())
 
 
 @functools.lru_cache(maxsize=1)
 def lines():
     """Deck lines for the ground step. It takes a line only if at least 480 m of it run on the deck, so every ramp begins with a run along the bridge."""
     middle = [(float(x), float(mid(x)), float(a)) for x, a in zip(road.x, road.alt)]
-    # Over the island the northern roadway and the path at the edge need lines of their own: the round ramp goes under them 4.7 m lower, and the mean of the two heights was a pit in the road.
-    level = [[(62.0, 17.0), (95.0, 17.0), (130.0, 17.0), (172.0, 17.0)], [(62.0, 24.0), (84.0, 25.5), (93.0, 27.5), (110.0, 27.0), (128.0, 26.0), (152.0, 25.0), (172.0, 25.0)]]
-    out = [middle] + [[q for q in middle if q[0] < 56] + [(x, y, float(road.z(x)) + WATER) for x, y in l] for l in level]
+    out = [middle]
     for w, p, alt, lead in graph():
         if all(on_bridge(*q) for q in p) or w["id"] == "w58507826":       # the path at the edge has its line already
             continue
@@ -144,9 +154,6 @@ def lines():
             if math.dist(q[:2], keep[-1][:2]) > 9:
                 keep.append(q)
         aside = lambda q: (q[0], q[1] + 2.5 * np.clip((q[0] - 590) / 10, 0, 1), q[2]) if q[1] > 12 else q               # not within 3 m of the deck of Róbert Károly körút, which decks.py would
-        if w["id"] == "w27833777":                                    # decks.py goes 14 m straight on from the end of a line: to the inside of the round ramp, not into the bridge
-            arm = [*arm[:-1], (94.6, 31.5, arm[-1][2]), (95.3, 32.4, arm[-1][2])]
-            keep = [q for q in keep if q[1] > 33 or q[0] > 100]
         out.append([tuple(map(float, aside(q))) for q in [*run, *keep, *arm[-2:]]])                                       # take for a part of this bridge: it ended 3.4 m over the street
     # a line that is wholly contained in another one says nothing new
     ends = [tuple(np.round(l[-1][:2], 1)) for l in out]
@@ -161,15 +168,15 @@ def long_lines():
 
 @functools.lru_cache(maxsize=1)
 def surface():
-    """Heights of the approaches on the same grid of 8 m on which pack_ground.py lays the decks, so that the body of the bridge fits under its road."""
+    """Heights of the approaches on the same grid on which pack_ground.py lays the decks, so that the body of the bridge fits under its road."""
     o, _ = plan()
     T = packlib.Terrain
     c = shapely.get_coordinates(o)
     e, n = site.to_world(c[:, 0], c[:, 1])
-    grid = lambda v, zero: zero + T.STEP * np.arange(math.floor((v.min() - 16 - zero) / T.STEP), math.ceil((v.max() + 16 - zero) / T.STEP) + 1)
+    grid = lambda v, zero: zero + decks.GRID * np.arange(math.floor((v.min() - 8 - zero) / decks.GRID), math.ceil((v.max() + 8 - zero) / decks.GRID) + 1)
     ge, gn = grid(e, T.E0), grid(n, T.N0)
     x, y = site.to_local(*np.meshgrid(ge, gn, indexing="ij"))
-    m = shapely.dwithin(o, shapely.points(x, y), 13.0)
+    m = shapely.dwithin(o, shapely.points(x, y), 6.0)
     z = np.full(x.shape, np.nan)
     z[m] = decks.height(long_lines(), x[m], y[m]) - WATER
     of = RegularGridInterpolator((ge, gn), z, bounds_error=False, fill_value=np.nan)
@@ -228,14 +235,14 @@ def pads():
     for f, y0, y1 in ((-1, 1.8, 13.2), (1, 3.8, 15.2)):              # the exact edge of the tram's deck
         out += meet(site, "Árpád híd", lines(), f, y0, y1, x=f * END, back=8.0, signs=())
     out += held_down()
-    return out + side_ends(site, "Árpád híd", lines(), shapely.box(-END - 4, 0, -END + 4, 15).union(shapely.box(END - 4, 2, END + 4, 17)))
+    return out + side_ends(site, "Árpád híd", lines(), shapely.box(-END - 4, 0, -END + 4, 15).union(shapely.box(END - 4, 2, END + 4, 17)), skip={w["id"] for w in the_deck()["left"]})
 
 
 def held_down(step=6.0, room=0.5):
     """The roads behind the bridge are bridges on the map but lie on the ground for long pieces: pads keep the ground under them, 3.2 m inside their edges."""
     o = shapely.make_valid(site.local(the_deck()["outline"])).buffer(-3.2)
     out = []
-    cells = [(x, -40.0, 80.0) for x in np.arange(626, 814, step)] + [(x, y, 12.0) for x in [*np.arange(-972, -494, step), *np.arange(494, 626, step)] for y in np.arange(-48, 372, 12.0)]
+    cells = [(x, -40.0, 80.0) for x in np.arange(626, 814, step)] + [(x, y, 12.0) for x in np.arange(494, 626, step) for y in np.arange(-48, 372, 12.0)]
     for x, y, high in cells:
         for p in shapely.get_parts(o.intersection(shapely.box(x, y, x + step + 0.1, y + high + 0.1))):
             if p.geom_type != "Polygon" or p.area < 2:
@@ -433,7 +440,7 @@ def approaches(k):
             for ring in (p.exterior, *p.interiors):
                 walls(k, ring, lambda x, y: height(x, y) - thick + 0.05, lambda x, y, top: np.minimum(ground(x, y) - 1.2, top - 0.5), (9.0, 20.0, 60.0)[k.lod])
     # edge of the slab, railing on it
-    mouths = shapely.union_all([shapely.Point(q).buffer(w["half"] + 2.2) for w, p, _, _ in graph() for q, e in ((p[0], w["on_ground"][0]), (p[-1], w["on_ground"][1])) if e])
+    mouths = shapely.union_all([shapely.Point(q).buffer(w["half"] + 2.2) for w, p, _, _ in graph() for q, e in ((p[0], w["on_ground"][0]), (p[-1], w["on_ground"][1])) if e] + joints())
     rings = [o.exterior] + [r for r in o.interiors if Polygon(r).area > 60 and Polygon(r).buffer(-2).area > 5]
     for n, ring in enumerate(rings):                                 # the first is the outer edge (shapely hands out a new object for each .exterior, so `is` does not work)
         ring = shapely.geometry.polygon.orient(Polygon(ring), 1 if n == 0 else -1).exterior
@@ -482,6 +489,13 @@ def approaches(k):
             if p.area > 3.0:
                 draped(k, p, FOOTWAY - 0.004, limit=(0.05, 0.15)[k.lod])
     columns(k, o, river, gaps, thick)
+
+
+def joints():
+    """Places at which the ways that the model leaves to the city go on."""
+    ends = lambda w: [site.to_local(*p[:2]) for p in (w["line"][0], w["line"][-1])]
+    own = [q for w in the_deck()["way"] for q in ends(w)]
+    return [shapely.Point(p).buffer(w["half"] + 1.5) for w in the_deck()["left"] for p in ends(w) if any(math.dist(p, q) < 0.05 for q in own)]
 
 
 def walls(k, ring, top, foot, step, skip=None):
@@ -633,4 +647,4 @@ def build(k):
 
 if __name__ == "__main__":
     coarse_light(14.0, 40.0)
-    export("arpad_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(40, 24, 24), deck=lines(), pads=pads(), info={"name": "Arpad Bridge", "local": "Árpád híd", "year": 1950, "by": "János Kossalka"})
+    export("arpad_bridge", build, e=E, n=N, front=FRONT, ground=WATER, rays=(40, 24, 24), deck=lines(), pads=pads(), leaves=[w["id"] for w in the_deck()["left"]], info={"name": "Arpad Bridge", "local": "Árpád híd", "year": 1950, "by": "János Kossalka"})

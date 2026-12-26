@@ -21,7 +21,7 @@ from shapely.geometry import Polygon
 from kit import arched, rect, round_
 from kit.kit import _earcut, preview
 from kit.site import Site
-from shared_palace import column, common_materials, dense, frame, hood, lantern_post, lattice, publish, quad, rail, slab, slope_rail, spot, stone_wall, urn, wall
+from shared_palace import column, common_materials, dense, frame, hood, lantern_post, lattice, offset_line, publish, quad, rail, slab, slope_rail, spot, stone_wall, urn, wall
 
 E, N, FRONT = -169.25, -213.38, 129.6
 site = Site(E, N, FRONT)
@@ -416,6 +416,18 @@ def yard_floor(k):
                             k.box(0.42, 0.06, 0.42, 0, v)
 
 
+def hill_walls(k):
+    """The north-eastern corner of the yard is cut into the hill, which stands up to 8 m higher there: a wall that holds it, with a breast wall for those above, and a plinth under the
+    back of the Main Guard, whose wall begins half a metre over the paving.  Under the way in from the north the paving goes on a little below the edge of the ground."""
+    hill = lambda x, y: ground(x + 0.4, y + 0.7) + 1.0
+    stone_wall(k, HILL[:3], hill, lambda x, y: yard(x, y) - 1.0, 0.7, mat="wallrough", cope="wallsmooth", step=1.5)
+    stone_wall(k, offset_line(HILL[2:], 0.06), 1.9, lambda x, y: yard(x, y) - 1.0, 0.5, mat="wallrough", cope=None)
+    a, b = np.array(YARD[-1]), np.array(YARD[-2])
+    out = 0.4 * np.array([-(b - a)[1], (b - a)[0]]) / np.hypot(*(b - a))
+    with k.use("sett"):
+        k.flat([tuple(a), tuple(b), tuple(b + out), tuple(a + out)], min(yard(*a), yard(*b)) - 0.02)
+
+
 def flight(k, x0, z0, x1, z1, y0, y1, n):
     """Steps along x from (x0, z0) to (x1, z1) between y0 and y1, with treads and risers only."""
     with k.use("steps"):
@@ -470,6 +482,7 @@ def stairs(k):
             quad(k, [-A, D1, z1], [A, D1, z1], [A, D1, z3], [-A, D1, z3]); quad(k, [-A + 0.4, 0.1, z1], [-A + 0.4, D1, z1], [-A + 0.4, D1, z3], [-A + 0.4, 0.1, z3])
             quad(k, [-A, D1, z3 - 0.35], [-A, 0.1, z3 - 0.35], [A, 0.1, z3 - 0.35], [A, D1, z3 - 0.35])
             quad(k, [-A, D2 + 0.02, z3], [A, D2 + 0.02, z3], [A, D2 + 0.02, H], [-A, D2 + 0.02, H])
+            quad(k, [-A, D1, z3], [-A, D2 + 0.02, z3], [-A, D2 + 0.02, H], [-A, D1, H])                  # under the last flight
         if k.lod < 2:
             with k.at(0, 1.7), k.use("wallsmooth"):
                 a1 = arched(0, z3, 1.7, H - z3 - 0.65, fill="open", n=9)
@@ -644,10 +657,11 @@ def lights(k):
 
 def build(k):
     materials(k)
-    hall(k); hall_roof(k); annex(k); horse_tamer(k); yard_floor(k); stairs(k); main_guard(k); lights(k)
+    hall(k); hall_roof(k); annex(k); horse_tamer(k); yard_floor(k); hill_walls(k); stairs(k); main_guard(k); lights(k)
 
 
 YARD = [(-9.6, -26.9), (-8.9, -40.5), (-8.7, -60.0), (-9.7, -66.9), (-10.6, -76.6), (30.9, -83.4), (30.0, -78.2), (24.7, -77.4), (27.3, -62.2), (29.7, -62.6), (30.6, -57.3), (32.4, -47.2), (26.6, -46.1), (30.9, -22.0), (27.5, -20.0), (22.0, -24.0), (10.2, -26.9)]
+HILL = [(24.3, -22.4), (27.5, -20.0), (30.9, -22.0), (26.6, -46.1)]          # edge of the yard under the hill and the Main Guard; the yard lies on its right hand
 COURT_EDGE = [(33.5, -57.8), (32.5, -63.0), (31.1, -62.8), (30.0, -69.3), (29.8, -71.4), (28.4, -78.0), (30.0, -78.3), (31.0, -83.3), (36.0, -84.2), (39.9, -58.5)]
 CUT = [YARD, COURT_EDGE, [(30.4, -57.2), (29.3, -62.7), (31.1, -62.9), (32.6, -63.1), (33.6, -57.7)], [(24.6, -77.4), (28.4, -78.0), (31.6, -63.0), (27.2, -62.2)]]
 PADS = [([(10.4, -27.0), (22.0, -24.2), (21.0, 0.0), (20.0, 22.0), (10.4, 22.0)], -0.03), ([(7.6, 22.0), (20.0, 22.0), (19.0, 34.0), (-6.0, 34.0), (-6.0, 31.2), (7.6, 31.2)], -0.2)]

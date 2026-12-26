@@ -1114,7 +1114,7 @@ def index_array(f, n):
     return f.reshape(-1).astype(np.uint16 if n < 65536 else np.uint32)
 
 
-def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(96, 48, 32), group="landmarks", replaces=(), solid_level=1, info=None, threads=2, deck=(), cut=(), pads=(), ways=()):
+def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(96, 48, 32), group="landmarks", replaces=(), solid_level=1, info=None, threads=2, deck=(), cut=(), pads=(), ways=(), leaves=()):
     """Builds all levels, bakes the light and writes web/data/<group>/<name>.bin and .json.
 
     e, n: position of the local origin in the city; front: compass direction in which the facade (-y) looks.
@@ -1123,6 +1123,7 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
     deck: for bridges, one or more lines along the middle of the way over them, each [(x, y, altitude of the surface in metres above the sea), ...]; the ground step lays the road there.
     cut: polygons [(x, y), ...] where the model brings its own floor or water: the ground of the city is left out there.
     pads: [(polygon, z), ...] where the ground of the city is levelled to the height z of the local frame, with a slope of 3 m around it.
+    leaves: for bridges, ids of the ways of the mapped deck that the model does not have: the city makes their floor and their body (pipeline/storeys.py).
     ways: lines [(x, y, z of the floor), ...] through passages that the skater can use although level 0 draws something across them (a plinth that runs through a gate)."""
     first = _run(build, 0)
     span = float(np.ptp(np.concatenate(first.v), 0).max())
@@ -1156,6 +1157,8 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
         world = lambda poly: [[round(float(q), 3) for q in site.to_world(x, y)] for x, y in poly]                             # east, north
         meta["deck"] = [[[*world([(x, y)])[0], round(float(h), 3)] for x, y, h in line] for line in deck]                      # east, north, altitude
         meta["cut"] = [world(p) for p in cut]
+        if leaves:
+            meta["leaves"] = sorted(leaves)
         meta["pads"] = [[world(p), round(ground + z, 3)] for p, z in pads]                                                    # polygon, altitude
     d = Path(out) if out else common.DATA / group
     d.mkdir(parents=True, exist_ok=True)
