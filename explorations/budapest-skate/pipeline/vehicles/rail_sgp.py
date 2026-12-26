@@ -65,7 +65,7 @@ def car(k, motor, head, tail):
     k.about = {"edges": b.roof_edges(2.93), "display": [], "doors": [[round((p + q) / 2, 2), round(q - p, 2)] for p, q in DOORS]}
     seats = [(s * x, y, yaw, True) for y, yaw in ((1.95, 180), (2.95, 180), (5.8, 180), (6.95, 180), (8.2, 180), (10.95, 0), (12.1, 0)) for s, x in ((1, 0.74), (-1, 0.74))]
     R.furnish(k, b, 1.25, L - 0.3, FLOOR, CEIL, seats, [(0.45, 3.65), (-0.45, 3.65), (0.45, 5.1), (-0.45, 5.1), (0.45, 8.85), (-0.45, 8.85), (0.45, 10.3), (-0.45, 10.3)], hw=1.22, lift=0.0,
-              bands=[("grey", 0.98, 1.15), ("inside", 1.15, CEIL)], lights=(0.5,), step=1.8, power=3.0)
+              bands=[("grey", 0.98, 1.15), ("inside", 1.15, CEIL)], lights=(0.5,), step=1.8, power=13.0)
     R.crowd(k, FLOOR, [(0.95, 1.95, 180, True), (-0.55, 2.95, 180, True), (0.9, 5.8, 180, True), (-0.9, 6.95, 180, True), (0.55, 8.2, 180, True), (-0.9, 10.95, 0, True), (0.95, 12.1, 0, True), (0.3, 4.3, 90, False), (-0.5, 9.6, 200, False)], 0.0)
     if k0:
         with k.nocollide(), k.use("dark"):

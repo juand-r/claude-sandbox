@@ -19,7 +19,7 @@ const MOST = 1024;                                                 // squares in
 const TRODDEN = { yard: 1, garden: 0.5, cemetery: 1 };             // looks with places without grass (as in ground.js)
 
 export class Grass {
-  name = 'grass';
+  name = 'grass'; late = true;
 
   constructor(g) { this.g = g; this.done = true; this.corner = null; this.cells = new Float32Array(MOST * 8); this.lists = BATCHES.map(() => new Float32Array(MOST * 8)); this.found = new Uint32Array(BATCHES.length); this.pits = new Float32Array(PITS * 4); }
 
@@ -34,7 +34,7 @@ export class Grass {
     this.cellBuf = gpu.buffer(this.cells.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW); this.pitBuf = gpu.buffer(this.pits.byteLength, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
     this.vao = gpu.vao([0, 1].map((loc) => ({ loc, size: 4, type: gl.FLOAT, stride: 32, offset: loc * 16, divisor: 1, buffer: this.cellBuf })));
     this.pitVao = gpu.vao([{ loc: 0, size: 4, type: gl.FLOAT, stride: 16, divisor: 1, buffer: this.pitBuf }]);
-    g.city.listeners.push(() => { this.corner = null; });
+    g.city.onRegion(() => { this.corner = null; });
   }
 
   // Numbers and colours of the looks are known once the city's index is there.

@@ -5,7 +5,7 @@ import { DATA } from './city.js';
 const REACH = 900, DROP = 1300, AT_ONCE = 3;                       // metres from the camera to the region; files on their way
 
 export class Nearby {
-  name = 'nearby'; done = false;
+  name = 'nearby'; late = true; done = false;
 
   constructor(g) { this.g = g; this.state = new Map(); this.users = []; this.flying = 0; this.queue = []; }
 

@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import kit.kit as kitkit  # noqa: E402
 
-GLASS_SHARE = 0.5                                                  # share of the points of a pane that are glass; the others are holes through which one sees the inside
+GLASS_SHARE = 0.6                                                  # share of the points of a pane that are glass; the others are holes through which one sees the inside
 
 
 # The light of the sky falls through windows: glass is left out of the scene that casts shadows when the light is baked.  Otherwise every room behind glass would be black by day.
@@ -41,7 +41,7 @@ def materials(k, paint="#2271b3", upper=None, roof=None, skirt=None, door="#1012
     k.material("doorframe", door, rough=0.35, vary=0.0)
     glass(k, "glass")
     glass(k, "glass_front", share=0.26)
-    k.material("glassfar", "#161c20", rough=0.08, kind="light", lit=9.0, vary=0.0)                                            # windows of the coarse levels: dark by day, lit at night
+    k.material("glassfar", "#1c1c1a", rough=0.08, kind="light", lit=9.0, vary=0.0)                                            # windows of the coarse levels: dark by day, lit at night
     k.material("display", "#070707", rough=0.15, vary=0.0)
     k.material("silver", "#b9bdc1", rough=0.35, metal=0.6, vary=0.02)
     k.material("grey", "#6d7276", rough=0.6, vary=0.03)

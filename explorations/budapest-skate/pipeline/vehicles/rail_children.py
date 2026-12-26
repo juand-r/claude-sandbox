@@ -167,7 +167,7 @@ def coach(k, open_sides):
     b.done()
     k.about = {"edges": b.roof_edges(2.84), "display": [], "doors": [[round((p + q) / 2, 2), round(q - p, 2)] for p, q in doors]}
     seats = [(s * 0.62, y, yaw, False) for y, yaw in ((1.7, 180), (2.5, 0), (3.5, 180), (4.3 if not open_sides else 3.0, 0), (6.6, 180), (7.4, 0), (8.4, 180), (9.2, 0)) for s in (1, -1)]
-    R.furnish(k, b, 0.12, L - 0.12, floor, 2.62, seats, [], hw=1.02, bars=0, lift=0.0, bands=[("inside" if not open_sides else "upper", 0.98, 2.62)], lights=(0.0,), step=2.7, power=0.8 if open_sides else 2.2)
+    R.furnish(k, b, 0.12, L - 0.12, floor, 2.62, seats, [], hw=1.02, bars=0, lift=0.0, bands=[("inside" if not open_sides else "upper", 0.98, 2.62)], lights=(0.0,), step=2.7, power=2.5 if open_sides else 9.0)
     R.crowd(k, floor, [(0.62, 1.7, 180, True), (-0.62, 2.5, 0, True), (0.62, 3.5, 180, True), (-0.62, 6.6, 180, True), (0.62, 7.4, 0, True), (0.62, 9.2, 0, True), (-0.62, 8.4, 180, True)], 0.0)
     if open_sides and k0:
         with k.nocollide(), k.use("body"):                         # bars

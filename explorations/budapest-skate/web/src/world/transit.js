@@ -25,17 +25,15 @@ const SOUND = { tram: 'tram', trolley: 'trolley', bus: 'bus', hev: 'hev', cog: '
 const wrap = (t) => ((t % DAY) + DAY) % DAY, apart = (a, b) => { const d = wrap(a - b); return d > DAY / 2 ? d - DAY : d; };
 
 export class Transit {
-  name = 'transit'; done = false;
+  name = 'transit'; late = true; done = false;                      // late: not in the picture of the title
 
   constructor(g) {
     this.g = g; g.movers ??= []; this.list = []; this.known = new Map(); this.ways = new Map(); this.clock = null; this.hour = null; this.asked = null; this.answered = null; this.id = 0; this.wait = 0;
     this.fleet = new Fleet(g); this.signs = new Signs(g); this.beams = []; this.turn = 0; this.cost = 0;
   }
 
-  init() { this.fleet.init(); this.signs.init(); }                 // only the shaders; the files come when the first picture is there
-
-  start() {
-    this.started = true; this.fleet.load();
+  init() {                                                         // does not wait for its files: the city need not wait for its trams
+    this.fleet.init(); this.signs.init(); this.fleet.load();
     this.worker = new Worker(new URL('./transit_worker.js', import.meta.url), { type: 'module' });
     this.worker.onerror = (e) => { throw new Error('Worker for the public transport: ' + e.message); };
     this.worker.onmessage = ({ data }) => {
@@ -47,7 +45,6 @@ export class Transit {
   }
 
   update(g, dt) {
-    if (!this.started) { if (g.tool || g.isReady) this.start(); return; }
     if (!this.types || !this.fleet.ready) return;
     const t0 = performance.now();
     this.time(g, dt); if (this.arrived) this.answer(this.arrived);

@@ -82,6 +82,10 @@ export class Trees {
 }
 ```
 
+A feature with the field `late = true` is not in the picture of the title: trees, lamp posts, people. In a normal start its `init` runs after that picture is out, and it takes its
+place among `g.features` only when all late features are ready (`g.whole`); with `?tool=1` everything is loaded at once. Others may not count on it before: ask `g.whole` or use `?.`.
+Want regions? `g.city.onRegion(fn)` calls `fn` for the regions that are here already and for every new one.
+
 `g` is the game: `g.gpu g.cam g.clock g.air g.weather g.season g.night g.windows g.time g.renderer g.sky g.city g.solid g.features g.tool`.
 
 - `g.gpu.program(name, vs, fs, {defines, attribs})`: no `#version` line, no precision lines. `gpu.use(p)` returns the uniform locations. Programs compile in parallel at start; create all of them in `init`.
@@ -142,7 +146,7 @@ The parameter of a surface is the number of its look + direction << 8; that of a
 
 **Marks.** `world/marks.js` draws everything flat (paint, flush rails, sleepers, manholes, gratings, patches) from above into three nested maps round the camera, 2.5, 10 and 40 cm per texel at tier high. The ground shader reads one of them. So thin lines cost no triangles in the picture and are filtered like a texture.
 
-**Altitudes near bridges.** The terrain is a grid of 8 m. Where a ramp climbs beside an embankment or a street dives under a bridge that is too coarse. `BUILD/terrain_strips.pkl` holds exact heights along those ways, and `packlib.Terrain.height()` blends them in. Always ask that function, never the grid.
+**Altitudes near streets and bridges.** The terrain is a grid of 8 m. Where a ramp climbs beside an embankment, a street dives under a bridge or a slope is uneven, that is too coarse. `BUILD/terrain_strips.pkl` holds exact heights along those ways, and `packlib.Terrain.height()` blends them in. Always ask that function, never the grid.
 Bridges have heights of their own (`decks.py`, `pillars.py`); `pipeline/surface.py` gives the altitude on the ground or on a deck.
 
 ## Facades (`world/facade/`, roofs in `world/shaders.js`)
