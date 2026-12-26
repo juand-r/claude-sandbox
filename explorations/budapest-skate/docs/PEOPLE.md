@@ -19,9 +19,9 @@ Everybody in the street is built by formulas. No person was scanned or copied.
 From `pipeline/`:
 
 ```
-python people/make.py            # 40 s; people.bin (373 KB). Names of parts as arguments: only these anew
-python pack_walks.py [k/n]       # needs the parts "props" and "sky" and props/library.bin; about 5 s for a region
-python pack.py                   # puts "walks" into the near files with everything else
+python people/make.py            # 1.5 minutes; people.bin (381 KB). When no script of pipeline/people changed, it takes the parts from kit_cache/people
+python pack_walks.py [k/n]       # needs ground, decks.pkl, the parts "props" and "sky" and props/library.bin; 5 to 9 s for a region
+python pack.py near              # puts "walks" into the near files with everything else
 ```
 
 `pack_walks.py` reads heights through `surface.py`. When the ground or the street furniture changes, run it again.
@@ -51,20 +51,34 @@ third of a second when somebody begins something else.
 
 `pack_walks.py` draws pavements, squares, paths and stairs into a picture of 0.4 m per pixel. It takes out everything that stands there: props, trees, fences, walls. The
 middle lines of what is left are the net, and the distance to the next obstacle is the room to both sides. Carriageways are opened at mapped crossings and at the mouths of
-small streets. The lines of the bridges are made the same way.
+small streets.
+
+A line has a further point wherever the ground differs by more than 10 cm from the straight line between two points. Where it is steeper than 0.55 (stairs and bridges 1.1),
+with a step of more than 35 cm, it is cut: there is a wall that the map does not know.
+
+The lines of the bridges are made the same way, layer by layer, from the list of all bridges (`decks.pkl`). The region files name a bridge only in the region that holds its
+middle, so they are not enough. The ends of a bridge are joined to the nearest line within 7 m that lies less than 0.5 m higher or lower. On the Chain Bridge the girders stand on
+the mapped footway; there the walkers keep to the footway line of the model.
 
 Two kinds of carriageway belong to walkers too: paved ground inside a street or square that the map calls pedestrian, whatever its stones, and old streets paved with setts
 that have no pavement within 5 m (Castle hill). Without this rule Szentháromság tér was empty.
 
 How many people belong on a line follows from shops, stops, stations and the class of the street, plus a short list of places every visitor knows. **These numbers are a
-guess, and so are the curves for the hours. No counts were at hand.**
+guess, and so are the curves for the hours. No counts were at hand.** The lists stand at the top of the file: `HUBS` and `SPOTS` (big stations and stops of the outer
+districts too), `PARKS` (well-loved parks), `BRIDGES`.
+
+On the grass of parks with a weight of 3 or more there are places for groups who sit on the lawn (kind 2 in `ws`, weight 25 times that of the park). The browser fills them on dry, warm
+afternoons.
 
 ## The crowd
 
 - Up to 250 people at tier high (90, 150, 320 at low, medium, ultra), in three rings round the camera. A third of them may be people who stay: at tables, on benches, at stops,
   in talking groups.
 - Walkers appear and go where one does not see it. Where that is not possible they fade in, farther than about 50 m away.
-- On squares they spread over the whole width. Elsewhere they keep to the right most of the time, look 1.1 m ahead, avoid each other, and wait at crossings while `g.traffic` shows green for the cars.
+- On squares they spread over the whole width. Elsewhere they keep to the right most of the time, look 1.1 m ahead, avoid each other, and wait at crossings.
+- At a crossing with lights they look at the light for people on foot that stands at one of its ends and looks along it. They start while it is green and enough time is left to get
+  across at 1.5 m/s. At 12 of the 281 such crossings round Oktogon no light stands near enough; there, and at crossings without lights, they look at the cars.
+- Nobody is drawn nearer than 0.45 m to the camera, and up to 1 m he is thin. The camera behind the skater goes through people.
 - Somebody farther than 80 m away moves in every third picture only.
 - Clothes follow the temperature, which is computed from day and hour (`warmth`). In rain most of those without a full hand open an umbrella, and the benches are empty.
 - They look at the player when he comes near, step aside, or jump when he is fast. When he touches one, he loses half of his speed (message `knock`, never hard) and they stagger. Some
@@ -72,10 +86,10 @@ guess, and so are the curves for the hours. No counts were at hand.**
 
 ## Cost
 
-Measured with the real net of four regions in the inner city, a camera that moves at 5 m/s, node on the busy build machine, without the filling of the texture: 0.4 ms of CPU
-for a picture, middle value 0.2 ms. Every 15 m the lists of lines and tables are made anew; that picture costs about 1.2 ms more. In a full street the page draws 65,000 to 145,000
-triangles in all views together (picture and two shadow maps) with 3 draws, 4 with a leash in the picture. The table of movements is computed once at the start; it took about 0.5 s
-in node on that machine.
+Measured on 26 December 2026 in node on the busy build machine (CPU time), Oktogon at 17 h with 255 people: 0.20 ms for a picture for the crowd and the birds, 0.23 ms for the table of the
+draws, middle values lower. Not measured on a real graphics chip. Every 15 m the lists of lines and tables are made anew; that picture costs about 1.2 ms more. In a full street the page
+draws 20,000 to 117,000 triangles in all views together (picture and two shadow maps) with 3 draws, 4 with a leash in the picture. This needs the extension `WEBGL_multi_draw`; without it
+each kind of clothes is a draw of its own, 100 to 190 in all. The table of movements takes 0.1 to 0.25 s of CPU at the start, in slices of 4 ms.
 
 ## For other parts
 
@@ -86,6 +100,6 @@ in node on that machine.
 ## Checking
 
 ```
-node --test tests/people_moves.test.mjs tests/people_crowd.test.mjs
-node tests/people_sheet.mjs outdir summer winter faces moves sitting reactions things animals birds hats far       # a bare stage, no city needed
+node --test tests/people_moves.test.mjs tests/people_crowd.test.mjs tests/people_walks.test.mjs       # the last one reads the near files of the city
+node tests/people_sheet.mjs outdir summer winter faces moves sitting lawn reactions things animals birds hats packs far       # a bare stage, no city needed
 ```

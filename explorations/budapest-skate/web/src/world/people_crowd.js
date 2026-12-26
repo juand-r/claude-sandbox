@@ -19,6 +19,7 @@ const EYES = 9, SHY = 0.9, JUMP = 5, TOUCH = 0.52;                 // how near t
 const HOLDS = new Set(['walk_pram', 'walk_leash', 'walk_case']);
 const GRID = 1024, CELL = 2.4;
 const WIDE = 3.2, SQUARE = 14;                                       // people keep to one side of a way up to the first; on squares they spread over the second
+const PACE = 1.5;                                                  // metres a second: who cannot reach the other side in time with this waits for the next green
 const FLASH = 7, LAMP_NEAR = 7;                                    // seconds before the end of green in which the man flashes (traffic_net.js: LIGHT_GLSL); metres from the end of a crossing to its light
 const LAWN = 1.0;                                                  // share of the places on a lawn that are taken on the best afternoon in the best park
 const LOVED = 14;                                                  // from how far away a trick is applauded
@@ -148,7 +149,7 @@ export class Crowd {
     return best && lightAt(best.code, t.clock);
   }
   mayCross(path) {
-    const t = this.g.traffic; if (!t?.cars) return true; if (path.over === 2) { const s = this.manAt(path, t); if (s) return s.state === 'green' && s.left > FLASH + 2; }
+    const t = this.g.traffic; if (!t?.cars) return true; if (path.over === 2) { const s = this.manAt(path, t); if (s) return s.state === 'green' && s.left > Math.min(Math.max(FLASH + 2, path.region.long(path.line) / PACE), 0.7 * (s.since + s.left)); }
     const x = path.x + path.dx * 3, z = path.z + path.dz * 3; for (const c of t.cars) { const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz); if (d < (c.v > 0.5 ? 5 : 2.6) || c.v > 1 && d < 5 + c.v * 2.4 && dx * c.ux + dz * c.uz > 0.6 * d) return false; } return true;
   }
 

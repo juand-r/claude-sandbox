@@ -665,7 +665,7 @@ def region(rx, rn):
 
     long = lambda q: np.hypot(*np.diff(q[:, :2], axis=0).T).sum() > 0.3
     pieces = [(follow(q, surface.height if d < 0 else lambda e, n, lines=own[d]["lines"]: decks.height(lines, e, n) + ON_DECK), d) for q, d in pieces if long(q)]
-    pieces = [(p, d) for q, d in pieces for p in ([q] if d >= 0 else walkable(q, s.kind[pixel(*q[:, :2].T)] == KINDS["stairs"])) if long(p)]
+    pieces = [(p, d) for q, d in pieces for p in walkable(q, np.full(len(q), d >= 0) | (s.kind[pixel(*q[:, :2].T)] == KINDS["stairs"])) if long(p)]              # the bridges with stairs are not marked
     pieces = linked(pieces, rx, rn)
     on_bridge = np.array([BRIDGES.get(own[d]["name"], 0) / 2 if d >= 0 else 0 for _, d in pieces])
     pieces = [(q, d >= 0) for q, d in pieces]

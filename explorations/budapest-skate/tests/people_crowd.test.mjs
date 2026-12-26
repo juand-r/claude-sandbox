@@ -86,7 +86,7 @@ test('people wait while the man is red, start while he is green and not when he 
   const walks = city(), r = walks.regions.get('0,0'); for (let i = 0; i < r.we.length; i += 6) r.we[i + 3] = 2;                     // every line is a crossing with lights
   const g = game(15), c = new Crowd(g, drawing, walks), path = new Path(walks, r, 0, false, 5), l = { kind: 2, junction: 7, phase: 0, code: codeOf(7, 0), dir: Math.atan2(path.dx, -path.dz) + Math.PI };
   l.x = r.x(path.at(path.n - 1)); l.z = r.z(path.at(path.n - 1)); const cells = new Map([[Math.floor(l.x / 16) + ',' + Math.floor(l.z / 16), [l, { ...l, dir: l.dir + Math.PI / 2, code: codeOf(7, 1) }]]]); g.traffic = { cars: [], clock: 0, net: { lightCells: cells } };
-  let go = 0; for (let t = 0; t < CYCLE; t++) { g.traffic.clock = t; const s = lightAt(l.code, t), may = c.mayCross(path); if (may) go++; assert.equal(may, s.state === 'green' && s.left > 9); } assert.ok(go > 15 && go < 40, `${go} s of ${CYCLE}`);
+  let go = 0; for (let t = 0; t < CYCLE; t++) { g.traffic.clock = t; const s = lightAt(l.code, t), may = c.mayCross(path); if (may) go++; if (may) assert.ok(s.state === 'green' && s.left > 9, `${s.state} ${s.left}`); } assert.ok(go > 5 && go < 40, `${go} s of ${CYCLE}`);
 });
 test('on a warm afternoon people sit on the lawn, in winter and in rain nobody', { skip }, () => {
   const lawn = (day, rain) => { const walks = city(), r = walks.regions.get('0,0'), ws = []; for (let i = 0; i < 12; i++) ws.push(((i - 6) * 400) & 65535, 700, 10000, i * 5000, 225 | 2 << 8); r.ws = Uint16Array.from(ws); const g = game(15, day); g.air.rain = rain; const c = new Crowd(g, drawing, walks); run(g, c, 1); return [...c.stays.values()].filter((s) => s.kind === 'lawn').length; };

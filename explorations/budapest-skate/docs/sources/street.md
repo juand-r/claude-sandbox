@@ -143,7 +143,8 @@ ones, not those of a certain ship.
 - Walking lines: from the packed ground of the map step (OpenStreetMap contributors, ODbL, see `ground.md`), without the things of `objects.md` that stand on it.
 - Mean temperatures of the seasons: about -0.5 degrees in January and 22 in July in Budapest (climate means 1991-2020 as remembered, not looked up again for this part).
 - Guessed: how many people are where and at which hour, what share of them wears what, how many have a dog, a pram or a suitcase. No counts were at hand.
-- A search for photographs of crowds on Wikimedia Commons was refused twice (too many requests), so the pictures of the game could not be compared with photographs of people for this part.
+- Photographs with people that served for a comparison of clothes, colours and how full a place is (no pixel is in the game): Merry Christmas from Budapest! (10).jpg (Elekes Andor, CC BY 4.0, Wikimedia Commons: people in winter coats) and pictures with people among those collected for Fisherman's Bastion and the Great Market Hall (`landmarks.md`).
+- Every search for photographs of crowds on Wikimedia Commons was refused (too many requests, last on 26 December 2026), so there is no systematic comparison.
 
 ## Wires over the street (pipeline/pack_wires.py, web/src/world/wires.js)
 
