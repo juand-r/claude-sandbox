@@ -68,7 +68,7 @@ def swing(k):
             with k.use("steel"):
                 for s in (-1, 1):
                     k.box(0.03, 0.05, 0.12, x + s * 0.22, 0, top - 0.17, bottom=True)
-                    k.tube([(x + s * 0.22, 0, top - 0.15), (x + s * 0.215, 0.03, 0.72 if baby else 0.50)], 0.0065, 4, caps=False)
+                    k.tube([(x + s * 0.22, 0, top - 0.15), (x + s * 0.215, 0.03, 0.72 if baby else 0.50)], 0.0065 if k.lod == 0 else 0.011, 4 if k.lod == 0 else 3, caps=False)
             with k.use("black"):
                 if baby:                                           # seat with a bar for small children
                     k.box(0.42, 0.28, 0.03, x, 0.03, 0.50, bottom=True)

@@ -60,9 +60,11 @@ def materials(k, paint="#2271b3", upper=None, roof=None, skirt=None, door="#1012
     k.material("rim", "#a9adb0", rough=0.45, metal=0.3, vary=0.06)
     k.material("lamp", "#eef2f6", rough=0.1, kind="light", lit=2.6, vary=0.0)
     k.material("lamphouse", "#8f989f", rough=0.12, metal=0.5, vary=0.0)
+    k.material("reflex", "#7d120e", rough=0.3, vary=0.0)                                # reflectors and the third brake lamp: they do not shine with the tail lamps
     k.material("tail", "#b3121a", rough=0.15, kind="light", lit=1.1, vary=0.0)
     k.material("amber", "#e07a10", rough=0.2, vary=0.0)
     k.material("plate", plate, rough=0.5, vary=0.0)
+    k.material("white", "#e6e8e8", rough=0.4, vary=0.0)
     k.material("yellow", "#e8b600", rough=0.5, vary=0.0)
     k.material("sign", "#1b56a8", rough=0.4, vary=0.0)
     k.material("floor", "#4a4e54", rough=0.7, vary=0.05)
