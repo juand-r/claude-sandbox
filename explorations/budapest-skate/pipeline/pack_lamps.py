@@ -13,6 +13,7 @@ Header: cells [rx, rn, first, count]
 import numpy as np
 
 import shapely
+from scipy.spatial import cKDTree
 
 import bridge_lamps
 import common
@@ -25,6 +26,10 @@ from surface import deck_height
 
 # lumens of one light, by kind: from usual lamps of that kind (sodium 70-150 W, LED 30-90 W), not measured
 LUMEN = {0: 7000, 1: 9000, 2: 3800, 3: 2600, 4: 2200, 5: 6500, 6: 2800, 7: 4200, 8: 4500, 9: 24000, 10: 500}
+LANTERNS = 3                    # kind: the large candelabra carries several lanterns ("lights") close together, which are one light here with the lumens of all
+# Crossings with signals are lit about twice as brightly as the streets that lead to them (EN 13201: classes C2 to C3 against M3 to M4), so that nobody is overlooked in the middle
+CROSSING, SIGNALS, BRIGHTER = 40.0, 6, 2.0                         # metres round a lamp, signals in that circle, factor for its lumens
+STREET = (0, 1, 2, 5, 7)                                           # kinds that light a roadway; a large candelabra has three lanterns already
 SQRT80 = np.sqrt(80.0)
 BRIDGE = (0, 7000, 1)           # kind, lumen and tint of the lamps that the models of the bridges bring
 
@@ -38,17 +43,28 @@ def lights(o):
     for part, side in ((o, 1.0), (o[two], -1.0)):
         k = slice(None) if side > 0 else two
         out.append(np.column_stack([part["e"] + side * ax[k] * part["arm"], part["n"] + side * an[k] * part["arm"], part["h"], part["kind"],
-                                    np.vectorize(LUMEN.get)(part["kind"]), part["tint"], part["deck"]]))
+                                    np.vectorize(LUMEN.get)(part["kind"]) * np.where(part["kind"] == LANTERNS, part["lights"], 1), part["tint"], part["deck"]]))
     return np.concatenate(out).astype(float)
 
 
+def at_crossings(a, signals):
+    """The lights with more lumens at large crossings."""
+    count = cKDTree(np.column_stack([signals["e"], signals["n"]])).query_ball_point(a[:, :2], CROSSING, return_length=True)
+    near = (count >= SIGNALS) & np.isin(a[:, 3], STREET)
+    a = a.copy()
+    a[near, 4] *= BRIGHTER
+    print(f"{near.sum()} lights at crossings with signals are {BRIGHTER:g} times brighter")
+    return a
+
+
 def main():
-    o = transit_room.lamps(P.load("objects.pkl"))                  # the same places as the posts of pack_props.py
+    objects = P.load("objects.pkl")
+    o = transit_room.lamps(objects)                                # the same places as the posts of pack_props.py
     t = P.Terrain()
     foot = t.height(o["e"], o["n"])
     buried = (o["deck"] == 0) & in_landmarks.inside(o["e"], o["n"], foot, foot + o["h"])          # pack_props.py leaves out the posts of the same places
     print(f"{buried.sum()} lamps left out because they would stand inside a landmark")
-    a = lights(o[~buried])
+    a = at_crossings(lights(o[~buried]), objects["signal"])
     more, area, _ = bridge_lamps.lamps()
     on = np.flatnonzero(a[:, 6] > 0)
     gone = np.zeros(len(a), bool)

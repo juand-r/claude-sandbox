@@ -30,7 +30,7 @@ const NIGHT_LIT = { panel: 0.5, wood: 0.65 };                        // share of
 const rgb = (s) => parseInt(s.slice(1), 16), light = (c) => (c >> 16) * 0.3 + (c >> 8 & 255) * 0.6 + (c & 255) * 0.1;
 
 export class Names {
-  name = 'names'; late = true; done = false;
+  name = 'names'; late = 1; done = false;
 
   constructor(g) { this.g = g; this.regions = new Map(); this.origin = [0, 0]; this.at = null; this.signs = 0; this.letters = 0; this.dirty = false; }
 

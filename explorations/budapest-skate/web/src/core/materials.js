@@ -1,6 +1,6 @@
 // Surfaces of streets, walls and roofs (made by pipeline/materials.py, see docs/sources/materials.md): two texture arrays with one layer for each surface.
 //   tMatA: colour, darkened a little in the hollows | height.   tMatB: slope to the right, slope upwards.
-// The layers arrive one after the other while the game already runs.  Until then a surface has its mean colour.
+// The layers arrive one after the other while the game already runs, from the moment on when the title can be left.  Until then a surface has its mean colour.
 import { FULLSCREEN_VS, UNIT } from './gl.js';
 import { Compressor } from './compress.js';
 import { getFile } from './net.js';
@@ -80,6 +80,7 @@ vec3 bump(vec3 n, vec3 right, vec3 up, vec2 slope) { return normalize(right * sl
 
   // One layer in each frame, so that nobody feels it.
   update() {
+    if (this.g.early) return;                                      // behind the title the city is a drawing
     while (this.active < 4 && this.waiting.length) this.fetch(this.waiting.shift());
     if (this.queue.length) { do this.put(this.queue.shift()); while (this.g.tool && this.queue.length); }
     else if (!this.active && !this.waiting.length && !this.done) this.finish();

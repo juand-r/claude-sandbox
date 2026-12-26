@@ -101,7 +101,7 @@ void main() {
 }`;
 
 export class Lines {
-  name = 'lines'; late = true;
+  name = 'lines'; late = 1;
 
   constructor(g) { this.g = g; this.regions = new Map(); this.at = [1e9, 0, 1e9]; this.table = []; this.lists = null; this.solid = null; this.job = null; this.tile = null; this.total = 0; this.done = true; }
 

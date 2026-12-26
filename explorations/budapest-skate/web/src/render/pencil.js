@@ -1,5 +1,5 @@
 // The city as a pencil drawing, and the border where paint turns it into reality.  How it works: docs/PENCIL.md
-import { FRAME } from '../core/glsl.js';
+import { FRAME, keepGrey } from '../core/glsl.js';
 import { FULLSCREEN_VS } from '../core/gl.js';
 import { clamp, damp, dot, mix3, smooth, DEG } from '../core/math.js';
 import { WORLD } from '../game/paint.js';
@@ -160,7 +160,7 @@ export class Pencil {
   measure(r) {
     const { gpu } = this.g, gl = gpu.gl, n = 256, lo = LOW, hi = HIGH, src = gpu.texture({ format: gl.RGBA16F, w: n, h: 1, filter: gl.NEAREST }), dst = gpu.texture({ format: gl.RGBA8, w: n, h: 1 }), fb = gpu.target([dst]);
     const v = new Float32Array(n * 4), at = (i) => lo + (hi - lo) * i / (n - 1), out = new Uint8Array(n * 4);
-    for (let i = 0; i < n; i++) v.fill(2 ** at(i), i * 4, i * 4 + 4);
+    for (let i = 0; i < n; i++) v.fill(keepGrey(2 ** at(i)), i * 4, i * 4 + 4);               // the last step reads the picture as it is kept for the next frame
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, n, 1, gl.RGBA, gl.FLOAT, v);
     r.helpers.full(fb, n, 1, r.p.final, (u) => { r.helpers.tex(u, 'tIn', 0, src); r.helpers.tex(u, 'tBloom', 1, src); gl.uniform4f(u.uOut, n, 1, 1 / n, 1); gl.uniform4f(u.uLook, 0, 0, 0, r.look.saturation); gl.uniform1f(u.uGain, 1); });
     gl.readPixels(0, 0, n, 1, gl.RGBA, gl.UNSIGNED_BYTE, out);

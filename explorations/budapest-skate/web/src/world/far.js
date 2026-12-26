@@ -2,6 +2,7 @@
 //   - buildings as boxes with a roof, 16 bytes each, read from a texture by the vertex shader, one multi-draw for all cells
 //   - terrain on a 16 m grid, drawn as square patches of 1024 m with four levels of detail and skirts
 //   - hills on the horizon, 60 km x 60 km
+// far.bin and ground_first.webp hold what the title shows and come before its picture; rest.bin (the other houses, all heights) and ground.webp follow later (FarRest).
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { load } from '../core/container.js';
 import { getFile } from '../core/net.js';
@@ -16,13 +17,14 @@ import { BOXES_FROM } from '../render/shadows.js';
 
 const REGION = 1024, WIDTH = 2048;                                 // texels in a row of the box texture
 const CORNERS = 30;                                                // of one box: the two walls that look towards the eye, two gables, two slopes.  The other two walls would only be thrown away as back faces
-const PIXELS = 520;                                                // boxes smaller than distance / PIXELS are left out (the reflection probe has far fewer pixels)
+export const PIXELS = 520;                                         // boxes smaller than distance / PIXELS are left out (the reflection probe has far fewer pixels)
 const SHADOW_BOX = 6;                                              // metres: smaller ones throw no shadow worth a texel of 1.8 m
-const LODS = [[1700, 64], [3000, 32], [6500, 16], [1e9, 8]];       // up to this distance: squares per side of a patch
+export const LODS = [[1700, 64], [3000, 32], [6500, 16], [1e9, 8]];       // up to this distance: squares per side of a patch
 const SINK = '1.5';                                                // metres by which this ground lies below the detailed one in the shadow maps, so that it does not shade it where the grid of 16 m is too coarse
 // The reflection probe is a picture of 64 to 128 pixels for 90 degrees: boxes are left out from PROBE_BOX times the size on, patches are PROBE_LAND levels coarser, of the hills it sees every PROBE_HILL-th corner.
 const PROBE_BOX = 10, PROBE_LAND = 2, PROBE_HILL = 4, HILL_BLOCK = 32;              // HILL_BLOCK: squares per side of a part of the hills that is drawn or left out as a whole
 const LAYERS = { low: 40, medium: 64, high: 96, ultra: 128 }, SHARP = 4200;       // ground pictures of 4 m per pixel within this distance
+const FIRST_PICTURE = 2;                                           // heights for one texel of ground_first.webp, in each direction
 const SIDE = 256, SHARP_LEVELS = 9;                                // texels per side of such a picture, with all smaller sizes
 
 const BOX_VS = `${COMMON}
@@ -161,26 +163,20 @@ export class Far {
   async first(g) {
     const { gpu } = g, gl = gpu.gl, { meta, arrays } = await load(DATA + 'far/far.bin');
     this.meta = meta; this.ny = meta.ny; this.nx = meta.nx;
-    // Buildings up to 10 m come later, from a file of their own (small, below).
-    this.rows = { big: 0, small: Math.ceil(meta.boxes.big / WIDTH) };
-    this.box = gpu.texture({ format: gl.RGBA32UI, w: WIDTH, h: this.rows.small + Math.max(1, Math.ceil(meta.boxes.small / WIDTH)), filter: gl.NEAREST }); this.boxes('big', arrays.box);
-    this.heights = undoSlope(arrays.h, meta.nx); this.height = gpu.texture({ format: gl.R16UI, w: meta.nx, h: meta.ny, filter: gl.NEAREST });
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, meta.nx, meta.ny, gl.RED_INTEGER, gl.UNSIGNED_SHORT, this.heights);
-    this.base = await this.picture(DATA + 'far/ground.webp', meta.nx, meta.ny);
+    this.rows = { title: 0, rest: Math.ceil(meta.boxes.title / WIDTH) }; this.cells = new Map();
+    this.box = gpu.texture({ format: gl.RGBA32UI, w: WIDTH, h: this.rows.rest + Math.max(1, Math.ceil(meta.boxes.rest / WIDTH)), filter: gl.NEAREST }); this.boxes('title', arrays.box, meta.cells);
+    this.heights = firstHeights(meta, arrays); this.height = gpu.texture({ format: gl.R16UI, w: meta.nx, h: meta.ny, filter: gl.NEAREST }); this.putHeights();
+    this.base = await this.picture('ground_first', FIRST_PICTURE);
     const n = LAYERS[g.renderer.tier] ?? 64; this.free = Array.from({ length: n }, (_, i) => i);
     if (Compressor.wanted(g)) this.pack = new Compressor(gpu, SIDE);
     this.sharp = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: this.pack ? this.pack.formats.bc7shore : gl.RGBA8, bytes: this.pack ? 1 : 4, w: SIDE, h: SIDE, d: n, levels: SHARP_LEVELS, filter: gl.LINEAR_MIPMAP_LINEAR });
     this.one = gpu.texture({ format: gl.RGBA8, w: SIDE, h: SIDE, levels: SHARP_LEVELS, filter: gl.LINEAR_MIPMAP_LINEAR }); this.oneFb = Array.from({ length: SHARP_LEVELS }, (_, level) => gpu.target([{ tex: this.one, level }])); this.arrived = [];
-    // cells: bounds for culling, with the lowest and highest terrain in them
-    const have = new Map(), side = REGION / meta.step; this.classes = meta.cells.big[0].length - 3;                             // of size, in the first part
-    for (const part of ['big', 'small']) for (const [rx, rn, first, ...count] of meta.cells[part]) { const key = rx + ',' + rn; if (!have.has(key)) have.set(key, {}); have.get(key)[part] = { first: this.rows[part] * WIDTH + first, count }; }
-    this.patches = [];
+    const side = REGION / meta.step; this.patches = [];
     for (let j = 0; (j + 1) * side < meta.ny; j++) for (let i = 0; (i + 1) * side < meta.nx; i++) {
-      const x = meta.origin[0] + i * REGION, z = -(meta.origin[1] + j * REGION), rx = Math.round(x / REGION), rn = Math.round(-z / REGION); let lo = 1e9, hi = 0;
-      for (let v = j * side; v <= (j + 1) * side; v += 2) for (let u = i * side; u <= (i + 1) * side; u += 2) { const h = this.heights[v * meta.nx + u] * 0.1; lo = Math.min(lo, h); hi = Math.max(hi, h); }
-      const p = { key: rx + ',' + rn, col: i * side, row: j * side, box: [x - 40, lo - 16, z - REGION - 40, x + REGION + 40, hi + 26, z + 40], x: x + REGION / 2, z: z - REGION / 2, cell: have.get(rx + ',' + rn) };
-      if (p.cell) p.box[4] = hi + 130; this.patches.push(p);
+      const x = meta.origin[0] + i * REGION, z = -(meta.origin[1] + j * REGION);
+      this.patches.push({ key: Math.round(x / REGION) + ',' + Math.round(-z / REGION), col: i * side, row: j * side, box: [x - 40, 0, z - REGION - 40, x + REGION + 40, 0, z + 40], x: x + REGION / 2, z: z - REGION / 2 });
     }
+    this.bounds();
     this.grids = LODS.map(([, count]) => this.grid(count)); this.patchData = new Int16Array(this.patches.length * 4);
     this.hills = this.hillMesh(undoSlope(arrays.hills, meta.hills.n), meta.hills);
     const packed = this.pack ? { PACKED: 1 } : {}, p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs, defines: packed }), depth: gpu.program(name + 'Depth', vs, 'void main() {}', { attribs, defines: { ...packed, DEPTH_ONLY: 1 } }) });
@@ -188,24 +184,38 @@ export class Far {
     this.empty = gl.createVertexArray();
   }
 
-  ready(g) { if (this.pack) this.base = Compressor.whole(g.gpu, 'bc7shore', this.base); }          // the programs of the compressor are ready only now
+  ready() { this.base = this.packed(this.base); }                  // the programs of the compressor are ready only now
+  packed(base) { return this.pack ? Object.assign(Compressor.whole(this.g.gpu, 'bc7shore', base), { step: base.step }) : base; }
 
-  boxes(part, a) {                                                 // into the texture, from the row where this part begins
+  putHeights() { const { gl } = this.g.gpu, { nx, ny } = this; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.height.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RED_INTEGER, gl.UNSIGNED_SHORT, this.heights); }
+
+  bounds() {                                                       // of the patches for culling, from the lowest and highest terrain in them
+    const side = REGION / this.meta.step, H = this.heights;
+    for (const { key, row, col, box } of this.patches) {
+      let lo = 65535, hi = 0; for (let v = row; v <= row + side; v += 2) for (let u = col; u <= col + side; u += 2) { const h = H[v * this.nx + u]; if (h < lo) lo = h; if (h > hi) hi = h; }
+      box[1] = lo * 0.1 - 16; box[4] = hi * 0.1 + (this.cells.has(key) ? 130 : 26);
+    }
+  }
+
+  boxes(part, a, cells) {                                          // into the texture, from the row where this part begins
     const { gpu } = this.g, gl = gpu.gl, n = this.meta.boxes[part], rows = Math.ceil(n / WIDTH); if (a.length !== n * 8) throw new Error(`far/${part}: ${a.length / 8} boxes, expected ${n}`); if (!n) return;
     const box = new Uint32Array(rows * WIDTH * 4); box.set(new Uint32Array(a.buffer, a.byteOffset, a.length / 2));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.box.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, this.rows[part], WIDTH, rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, box);
+    for (const [rx, rn, first, ...count] of cells) { const key = rx + ',' + rn; if (!this.cells.has(key)) this.cells.set(key, []); this.cells.get(key).push({ first: this.rows[part] * WIDTH + first, count }); }
   }
 
-  async small() {                                                  // called after the first picture (FarSmall)
-    const { arrays } = await load(DATA + 'far/small.bin'); await this.loaded; this.boxes('small', arrays.box); this.whole = true;
+  async rest() {                                                   // called after the first picture (FarRest)
+    const [{ meta, arrays }] = await Promise.all([load(DATA + 'far/rest.bin'), this.loaded]);
+    this.boxes('rest', arrays.box, meta.cells); this.heights = undoSlope(arrays.h, this.nx); this.putHeights(); this.bounds(); this.whole = true;
+    const base = await this.picture('ground', 1); this.g.gpu.free(this.base); this.base = this.g.isReady ? this.packed(base) : base;
   }
 
-  async picture(url, w, h) {
-    const { gpu } = this.g, gl = gpu.gl;
+  async picture(name, step) {                                      // of the ground: one texel for `step` heights in each direction
+    const { gpu } = this.g, gl = gpu.gl, url = `${DATA}far/${name}.webp`, w = Math.ceil(this.nx / step), h = Math.ceil(this.ny / step);
     const b = await createImageBitmap(await getFile(url, (r) => r.blob()), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', imageOrientation: 'flipY' }), t = gpu.texture({ format: gl.RGBA8, w, h, levels: Math.floor(Math.log2(Math.max(w, h))) + 1, filter: gl.LINEAR_MIPMAP_LINEAR });
     if (b.width !== w || b.height !== h) throw new Error(`${url} is ${b.width} x ${b.height}, expected ${w} x ${h}`);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); gl.generateMipmap(gl.TEXTURE_2D); b.close();
-    return t;
+    t.step = step; return t;
   }
 
   grid(count) {                                                    // corners -1..count+1 on both sides, as triangles
@@ -286,10 +296,9 @@ export class Far {
     // buildings
     const first = [], count = []; let total = 0;
     for (const q of shown) {
-      const c = q.cell; if (!c) continue;
+      const c = this.cells.get(q.key); if (!c) continue;
       const need = shadow ? Math.max(SHADOW_BOX, q.dist / PIXELS * 2) : q.dist / PIXELS * (probe ? PROBE_BOX : 1); let k = 0; while (k < m.sizes.length - 1 && m.sizes[k] > need) k++;                                  // the classes up to k are large enough to be seen
-      const add = (part, k) => { const n = part?.count[k]; if (n) { first.push(part.first * CORNERS); count.push(n * CORNERS); total += n; } };
-      add(c.big, Math.min(k, this.classes - 1)); if (this.whole) add(c.small, k - this.classes);
+      for (const part of c) { const n = part.count[k]; if (n) { first.push(part.first * CORNERS); count.push(n * CORNERS); total += n; } }
     }
     if (total) {
       const u = gpu.use(this.prog.box[which]); gpu.bind(0, this.box); gl.uniform1i(u.tBox, 0); gl.uniform3f(u.uCorner, m.corner[0] - o[0], -o[1], m.corner[1] - o[2]);
@@ -299,7 +308,7 @@ export class Far {
       gpu.stats.tris += total * CORNERS / 3;
     }
     // terrain
-    const u = gpu.use(this.prog.land[which]); gpu.bind(0, this.height); gl.uniform1i(u.tHeight, 0); gpu.bind(1, this.base); gl.uniform1i(u.tBase, 1); gl.uniform2f(u.uBase, m.nx / this.base.w, m.ny / this.base.h); if (u.tSharp) { gpu.bind(2, this.sharp); gl.uniform1i(u.tSharp, 2); }
+    const u = gpu.use(this.prog.land[which]); gpu.bind(0, this.height); gl.uniform1i(u.tHeight, 0); gpu.bind(1, this.base); gl.uniform1i(u.tBase, 1); gl.uniform2f(u.uBase, m.nx / (this.base.w * this.base.step), m.ny / (this.base.h * this.base.step)); if (u.tSharp) { gpu.bind(2, this.sharp); gl.uniform1i(u.tSharp, 2); }
     gl.uniform4f(u.uGrid, m.origin[0] - o[0], -m.origin[1] - o[2], -o[1], m.step); gl.uniform2i(u.uSize, m.nx, m.ny);
     let from = 0;
     this.grids.forEach((G, l) => {
@@ -320,14 +329,25 @@ export class Far {
   }
 }
 
-// The small buildings of the distance: a feature of its own, because they are loaded after the first picture.
-export class FarSmall {
+// What the title does not show: a feature of its own, because it is loaded after the first picture.
+export class FarRest {
   static always = true;
-  name = 'farSmall'; late = true;
-  async init(g) { await g.far?.small(); }
+  name = 'farRest'; late = 2;
+  async init(g) { await g.far?.rest(); }
 }
 
-function undoSlope(a, width) {                                     // see slope() in pipeline/pack_far.py
+// All heights from those of far.bin: straight between the coarse ones, and exact where the title looks at them from nearby.
+export function firstHeights({ nx, ny, coarse: C, patches, step }, arrays) {
+  const w = Math.ceil(nx / C), side = REGION / step + 1, coarse = undoSlope(arrays.coarse, w), fine = undoSlope(arrays.fine, side), out = new Uint16Array(nx * ny);
+  for (let v = 0, o = 0; v < ny; v++) {
+    const a = Math.min(Math.floor(v / C), Math.ceil(ny / C) - 2) * w, fv = (v - a / w * C) / C;
+    for (let u = 0; u < nx; u++, o++) { const i = a + Math.min(Math.floor(u / C), w - 2), fu = (u - (i - a) * C) / C; out[o] = Math.round((coarse[i] * (1 - fu) + coarse[i + 1] * fu) * (1 - fv) + (coarse[i + w] * (1 - fu) + coarse[i + w + 1] * fu) * fv); }
+  }
+  patches.forEach(([col, row], k) => { for (let v = 0; v < side; v++) out.set(fine.subarray((k * side + v) * side, (k * side + v + 1) * side), (row + v) * nx + col); });
+  return out;
+}
+
+export function undoSlope(a, width) {                                     // see slope() in pipeline/pack_far.py
   const out = new Uint16Array(a.length);
   for (let i = 0; i < a.length; i++) out[i] = i % width ? out[i - 1] + a[i] : a[i];
   return out;

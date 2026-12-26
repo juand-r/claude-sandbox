@@ -61,14 +61,17 @@ export class Game {
     this.isReady = true;
   }
 
-  // Parts with `late` are not in the picture of the title: trees, lamp posts, people.  They are loaded after it, so that it comes sooner, and take their
-  // place among the features when all of them are there.  `whole` tells that nothing is missing.  The tools load everything at once.
+  // Parts with `late` are not in the picture of the title.  They are loaded after it, so that it comes sooner, in waves: 1 what stands in the street (trees, lamp posts, signs),
+  // 2 what moves and what is far away.  A wave takes its place among the features when all of it is there.  `whole` tells that nothing is missing.  The tools load everything at once.
   get whole() { return !this.late.length; }
   async initLate() {
     this.early = false;
-    await Promise.all(this.late.map((f) => f.init?.(this))); await this.gpu.allReady();
-    for (const f of this.late) { f.ready?.(this); f.resize?.(this, this.renderer); }
-    this.features = this.all; this.late = []; this.renderer.shadows.cityDirty = true; this.redraw();
+    for (const wave of [1, 2]) {
+      const parts = this.late.filter((f) => f.late === wave); await Promise.all(parts.map((f) => f.init?.(this))); await this.gpu.allReady();
+      for (const f of parts) { f.ready?.(this); f.resize?.(this, this.renderer); }
+      this.late = this.late.filter((f) => !parts.includes(f)); this.features = this.all.filter((f) => !this.late.includes(f)); this.renderer.shadows.cityDirty = true; this.redraw();
+    }
+    if (!this.whole) throw new Error(`Parts without a wave: ${this.late.map((f) => f.name)}`);
   }
 
   // Everything that follows from the clock and the calendar.

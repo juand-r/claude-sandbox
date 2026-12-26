@@ -6,8 +6,8 @@ import { Props } from './world/props.js';
 import { Lines } from './world/lines.js';
 import { Wires } from './world/wires.js';
 import { Names } from './world/names.js';
-import { Far, FarSmall } from './world/far.js';
-import { Lamps } from './world/lamps.js';
+import { Far, FarRest } from './world/far.js';
+import { Lamps, LampList } from './world/lamps.js';
 import { Solid } from './world/solid.js';
 import { Models } from './world/models.js';
 import { Landmarks } from './world/landmarks.js';
@@ -37,4 +37,4 @@ import { Missions } from './game/missions.js';
 import { MissionMarks } from './game/mission_marks.js';
 import { End } from './game/mission_end.js';
 
-export const FEATURES = [Save, Ui, Clouds, City, Nearby, Marks, Far, FarSmall, Lamps, Solid, Trees, Grass, Models, Props, Lines, Wires, Names, Landmarks, Edges, Transit, Traffic, People, Probe, Lights, Skate, Chase, Explore, Paint, Pencil, Pamacs, Enemy, Score, Districts, Missions, MissionMarks, End, Audio, Weather];
+export const FEATURES = [Save, Ui, Clouds, City, Nearby, Marks, Far, FarRest, Lamps, LampList, Solid, Trees, Grass, Models, Props, Lines, Wires, Names, Landmarks, Edges, Transit, Traffic, People, Probe, Lights, Skate, Chase, Explore, Paint, Pencil, Pamacs, Enemy, Score, Districts, Missions, MissionMarks, End, Audio, Weather];

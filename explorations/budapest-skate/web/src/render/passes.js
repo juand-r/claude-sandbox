@@ -62,6 +62,9 @@ export const lightFs = ({ lamps = null, reflect = null } = {}) => `${COMMON}${GB
 in vec2 vUv; layout(location = 0) out vec4 o;
 uniform sampler2D tAo; uniform vec4 uHalf; uniform sampler2D tCloudShadow; uniform vec4 uCloudMap;
 ${SKY_PICTURE}${FOG_LAYERS}${SURFACE_WEATHER}${FACET}${FOAM}
+// Wet asphalt: how rough the film of water is, and how much of the ground it covers; the tips of the stones look out.  So lamps, windows and the sky stand in long streaks on wet streets.
+#define WET_ROUGH 0.40
+#define WET_FILM 0.75
 ${lamps ? lamps.glsl + lamps.onSurface : ''}
 ${reflect ? KEPT + REFLECT : ''}
 // A drawn figure (MODEL_TOON) brings its own tones; here it only gets the light of the place.  extra = its share of the direct light.
@@ -72,9 +75,6 @@ ${reflect ? KEPT + REFLECT : ''}
 // other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without both numbers.
 #define LEAF_GLOSS 0.3
 #define MATT 0.97                                                 // ground as rough as this is grass or fallen leaves: the same holds for it, else the blue of the sky lies on lawns at dusk
-// Wet asphalt: how rough the film of water is, and how much of the ground it covers; the tips of the stones look out.  So lamps, windows and the sky stand in long streaks on wet streets.
-#define WET_ROUGH 0.40
-#define WET_FILM 0.75
 #define LEAF_SHADE 0.5
 float aoAt(vec2 uv, float z) {                                     // half resolution, weighted by depth
   vec2 p = uv * uHalf.xy - 0.5; ivec2 b = ivec2(floor(p)); vec2 f = fract(p); float s = 0.0, w = 1e-4;

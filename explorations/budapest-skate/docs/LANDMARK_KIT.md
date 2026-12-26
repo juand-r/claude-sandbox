@@ -144,6 +144,15 @@ feature, `k.small(w, d, h)` answers whether a part would be dropped, `k.seg(n)` 
 
 The light is baked per corner, and `export` splits faces where the light changes, so big flat walls are fine.
 
+`pack_landmarks.py` repairs two things that no script has to care about, without touching geometry, collision mesh or files in `web/data/landmarks`:
+
+- A corner that lies inside another part (the web of a girder in its flange, a pilaster in its wall) sees no sky, and a face with all corners inside others would be black. It gets the light of the visible part of its
+  faces (`landmark_light.py`). The floodlight of such corners stays as it was baked.
+- A coarse level leaves out windows, joints and recesses and would be lighter than level 0. `landmark_colours.py` draws all levels from 16 sides and gives levels 1 and 2 copies of their materials (`stone@2`) in the mean
+  colour that level 0 shows in the same pixels. Together a model may have 64 materials. `python landmark_colours.py [name ...]` prints the difference before and after for every landmark and fails above 6 CIELAB.
+
+When only `k.lod == 0` of a script has changed, `python fine_level.py <folder> name` makes that level alone again and leaves the rest of the file as it is.
+
 ## What stops the skater
 
 `export` makes the collision mesh from level 1 (`solid_level`) and mends it with level 0 where the skater can come (`kit/solids.py`; what he can reach is found by `kit/reach.py` from the

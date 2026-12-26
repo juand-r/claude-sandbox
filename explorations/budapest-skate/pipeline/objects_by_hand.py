@@ -10,8 +10,10 @@ import pickle
 import numpy as np
 
 import common
+from objects_lamps import KINDS, LAMP, SHAPE, TINTS
 
 MAPPED = 0                                                       # tree["source"]: this tree is on the map; all others were placed by a rule or seen in the canopy map
+ADDED = 1                                                        # lamp["source"]: not on the map
 GONE = [                                                         # array, east, north, radius (m), why
     ("tree", 3111.5, 1515.7, 3.0, "Memorial of 1956: inside the wedge, where the model has its posts"),
     ("tree", 3096.4, 1514.8, 3.0, "Memorial of 1956: on the open paving before the tip"),
@@ -26,6 +28,17 @@ VIEW = {                                                         # landmarks tha
     "elisabeth_lookout": (8, 40), "kobanya_church": (8, 60), "kobanya_brewery": (8, 50), "athletics_centre": (14, 60), "sote_tower": (8, 60),
 }
 ROPE = 7.0                                                       # no tree so near to a rope of the chairlift
+# Lamps on the squares round Puskas Arena and Papp Laszlo Sportarena, which are not on the map: neutral white, some 9 m high and 33 m apart as in the photographs at night (ref/landmarks/puskas_arena/10
+# and 11, papp_laszlo_arena/03 and 12).  East, north; computed once on the paving, 7 m from the arenas, 3 m from trees and 24 m from lamps that were there.
+ARENAS = ("puskas_arena", "papp_laszlo_arena")
+ARENA_LAMPS = [
+    (4188, 458), (4196, 534), (4208, 502), (4208, 566), (4212, 434), (4212, 626), (4220, 470), (4244, 398), (4244, 446), (4268, 422), (4292, 750), (4300, 410), (4316, 774), (4336, 406), (4340, 750),
+    (4340, 798), (4348, 834), (4360, 382), (4364, 774), (4372, 414), (4376, 810), (4388, 750), (4404, 382), (4404, 426), (4412, 726), (4444, 382), (4444, 430), (4444, 738), (4456, 462), (4456, 694),
+    (4468, 358), (4468, 406), (4468, 494), (4472, 662), (4484, 606), (4488, 434), (4492, 470), (4492, 518), (4492, 566), (4496, 638), (4516, 542), (4516, 590), (4524, 506), (4528, 626), (4540, 566),
+    (4548, 482), (4564, 590), (4592, 474), (4600, 586), (4624, 462), (4640, 574), (4660, 454), (4676, 566), (4696, 450), (4712, 558), (4724, 430), (4736, 462), (4744, 498), (4744, 570), (4748, 534),
+    (4800, 562), (4824, 334), (4828, 290), (4828, 370), (4828, 418), (4852, 266), (4852, 314), (4852, 394), (4868, 538), (4876, 370), (4904, 342), (4908, 290), (4924, 370), (4940, 310), (4948, 346),
+    (4972, 322), (4972, 370), (4996, 394), (5004, 334), (5004, 482), (5020, 370), (5032, 426), (5044, 346), (5044, 394), (5056, 302), (5068, 370),
+]
 OAK, PLANTED = 20.0, 5.0                                         # trees that the House of Music needs in the holes of its roof: height, radius of the crown
 
 
@@ -52,6 +65,22 @@ def near_rope(t):
     return out
 
 
+def arena_lamps(lamps, finished):
+    """The lamps with those of ARENA_LAMPS that are still missing: masts whose arm points to the nearer arena.
+    finished: directions are compass bearings already; objects.py turns them only after this step, from angles in radians."""
+    new = np.array([p for p in ARENA_LAMPS if np.hypot(lamps["e"] - p[0], lamps["n"] - p[1]).min() > 1.0], float).reshape(-1, 2)
+    print(f"lamp: {len(new)} new round the two arenas")
+    h, arm, lights = SHAPE[KINDS["mast"]]
+    add = np.zeros(len(new), LAMP)
+    at = np.array([[m["place"]["x"], -m["place"]["z"]] for m in map(model, ARENAS)])
+    to = at[np.hypot(*(at[None] - new[:, None]).transpose(2, 0, 1)).argmin(1)] - new
+    add["e"], add["n"] = new.T
+    add["dir"] = np.degrees(np.arctan2(to[:, 0], to[:, 1])) % 360 if finished else np.arctan2(to[:, 1], to[:, 0])
+    add["h"], add["arm"], add["lights"], add["kind"], add["tint"], add["source"] = h, arm, lights, KINDS["mast"], TINTS["led_neutral"], ADDED
+    add["a"] = add["b"] = new
+    return np.concatenate([lamps, add])
+
+
 def change(d):
     """d: the arrays of objects.pkl; changes them in place."""
     for array, e, n, r, why in GONE:
@@ -63,6 +92,7 @@ def change(d):
             off = before(d[array], name, side, half, length)
             print(f"{array}: {off.sum()} gone from the axis of {name}")
             d[array] = d[array][~off]
+    d["lamp"] = arena_lamps(d["lamp"], "meta" in d)
     t = d["tree"]
     off = near_rope(t)
     print(f"tree: {off.sum()} gone under the chairlift")

@@ -4,6 +4,9 @@ far.bin           the list of all models with their places and materials, and th
 index.json        the same list for tools and tests; the game does not load it
 <name>.bin        level 1 and the collision mesh: loaded about a kilometre away
 <name>_0.bin      level 0: loaded some hundred metres away
+BUILD/pack/sights/<name>.bin   level 2 and the materials of each model, from which far.bin is joined
+
+On the way the light of corners inside other parts is repaired (landmark_light.py) and the levels 1 and 2 get the colours that level 0 shows (landmark_colours.py).
 
     python pack_landmarks.py [all | name ...]
 
@@ -17,12 +20,15 @@ import numpy as np
 
 import common
 import container
+import landmark_colours
+import landmark_light
 import meshcode
 import packlib as P
 
-FROM, OUT = common.DATA / "landmarks", P.WEB / "sights"
+FROM, OUT, COARSE = common.DATA / "landmarks", P.WEB / "sights", P.PACK / "sights"
 
 
+PROCESSES = 2
 LIGHT = 8                                                          # of 255: steps of the sky visibility and of the floodlight of a corner
 
 
@@ -44,50 +50,58 @@ def coded(v, i, index):
 
 
 def small(name):
-    """Writes the files of one model again. -> bytes of <name>.bin, bytes of <name>_0.bin"""
+    """Writes the files of one model again. -> bytes of <name>.bin, bytes of <name>_0.bin, repaired corners, [mean, worst difference of the colours before, mean, worst after] of level 1 and 2"""
     meta, a = container.read(FROM / f"{name}.bin")
-    near, far = {"v0": coded(a["v0"], a["i0"], "i0")}, {"v1": coded(a["v1"], a["i1"], "i1")}
+    repaired = 0
+    for q in (0, 1, 2):
+        a[f"v{q}"], n = landmark_light.repaired(a[f"v{q}"], a[f"i{q}"], meta["unit"])
+        repaired += n
+    palette, corners, gaps = landmark_colours.matched(meta, a)
+    near, far = {"v0": coded(a["v0"], a["i0"], "i0")}, {"v1": coded(corners[1], a["i1"], "i1")}
     if "cv" in a:
         c = a["cv"].reshape(-1, 3)
         cv, ci, starts = meshcode.order(c, a["ci"].reshape(-1).astype(np.uint32), [[0, len(c), 0, a["ci"].size]])
         far["cv"], far["ci"] = (cv, "steps"), (ci.astype(np.uint16) if len(cv) < 65536 else ci, "walk", starts)
-    return container.write(OUT / f"{name}.bin", {}, far)[0], container.write(OUT / f"{name}_0.bin", {}, near)[0]
+    v, i = trimmed(corners[2], a["i2"])
+    container.write(COARSE / f"{name}.bin", {"palette": palette}, {"v": v, "i": i})
+    return container.write(OUT / f"{name}.bin", {}, far)[0], container.write(OUT / f"{name}_0.bin", {}, near)[0], repaired, gaps
 
 
 def old(name):
-    files = [OUT / f"{name}.bin", OUT / f"{name}_0.bin"]
+    files = [OUT / f"{name}.bin", OUT / f"{name}_0.bin", COARSE / f"{name}.bin"]
     return not all(f.exists() and f.stat().st_mtime > (FROM / f"{name}.bin").stat().st_mtime for f in files)
 
 
 def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    names = sorted(p.stem for p in FROM.glob("*.json") if p.stem != "index")
-    index, table, vs, is_, nv, ni = [], [], [], [], 0, 0
-    for name in list(names):
-        meta, a = container.read(FROM / f"{name}.bin")
-        if "place" not in meta:
-            names.remove(name)
-            continue
-        v, i = trimmed(a["v2"], a["i2"])
-        table.append({"v": nv, "nv": len(v), "i": ni, "ni": len(i)})
-        vs.append(v); is_.append(i); nv += len(v); ni += len(i)
-        index.append({k: meta[k] for k in ("name", "unit", "palette", "min", "max", "place", "info", "lods")})
-        if meta["lods"][2]["triangles"] > 6000:
-            print(f"warning: {name} has {meta['lods'][2]['triangles']} triangles in its coarse level")
+    for d in (OUT, COARSE):
+        d.mkdir(parents=True, exist_ok=True)
+    metas = {p.stem: json.loads(p.read_text()) for p in sorted(FROM.glob("*.json")) if p.stem != "index"}
+    names = [n for n, m in metas.items() if "place" in m]
     named = set(sys.argv[1:]) - {"all"}
     if named - set(names):
         raise SystemExit(f"no such model: {', '.join(named - set(names))}")
     todo = [n for n in names if "all" in sys.argv[1:] or n in named or old(n)]
-    with Pool(3) as pool:
-        sizes = dict(zip(todo, pool.map(small, todo, chunksize=1)))
+    with Pool(PROCESSES) as pool:
+        sizes = dict(zip(todo, pool.imap(small, todo)))
+    index, table, vs, is_, nv, ni = [], [], [], [], 0, 0
+    for name in names:
+        far, a = container.read(COARSE / f"{name}.bin")
+        v, i = a["v"].reshape(-1, 8), a["i"]
+        table.append({"v": nv, "nv": len(v), "i": ni, "ni": len(i)})
+        vs.append(v); is_.append(i); nv += len(v); ni += len(i)
+        index.append({**{k: metas[name][k] for k in ("name", "unit", "min", "max", "place", "info", "lods")}, **far})
+        if metas[name]["lods"][2]["triangles"] > 6000:
+            print(f"warning: {name} has {metas[name]['lods'][2]['triangles']} triangles in its coarse level")
+    for name, (_, _, repaired, gaps) in sizes.items():
+        print(f"{name}: light of {repaired} corners repaired; " + "; ".join("colour of level {} off by {:.1f}, now {:.1f}{}".format(q, g[0], g[2], " (too much)" if g[2] > landmark_colours.LIMIT else "") for q, g in gaps.items()))
     if index:                                                      # a city without landmarks is valid while they are being made
         arrays = {"v": container.Mesh(np.concatenate(vs), np.concatenate(is_).astype(np.uint32), [[t["v"], t["nv"], t["i"], t["ni"]] for t in table], "i", "model", 3)}
     else:
         arrays = {"v": np.zeros((0, 8), np.int16), "i": np.zeros(0, np.uint32)}
     size, _ = container.write(OUT / "far.bin", {"list": [{**x, **t} for x, t in zip(index, table)]}, arrays)
     (OUT / "index.json").write_text(json.dumps({"list": index}, separators=(",", ":")))
-    print(f"{len(index)} landmarks, coarse level of all: {ni // 3} triangles, {size / 1024:.0f} KB; {len(todo)} written: level 1 {sum(a for a, _ in sizes.values()) / 1e6:.1f} MB, level 0 {sum(b for _, b in sizes.values()) / 1e6:.1f} MB, "
-          f"largest {', '.join(f'{n} {sum(sizes[n]) / 1e6:.2f}' for n in sorted(sizes, key=lambda n: -sum(sizes[n]))[:6])}")
+    print(f"{len(index)} landmarks, coarse level of all: {ni // 3} triangles, {size / 1024:.0f} KB; {len(todo)} written: level 1 {sum(s[0] for s in sizes.values()) / 1e6:.1f} MB, level 0 {sum(s[1] for s in sizes.values()) / 1e6:.1f} MB, "
+          f"largest {', '.join(f'{n} {sum(sizes[n][:2]) / 1e6:.2f}' for n in sorted(sizes, key=lambda n: -sum(sizes[n][:2]))[:6])}")
 
 
 if __name__ == "__main__":

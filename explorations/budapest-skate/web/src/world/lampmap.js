@@ -5,6 +5,7 @@ const turn = (y, x) => {                                           // angle as a
   const ax = Math.abs(x), ay = Math.abs(y), a = ax > ay ? ay / ax : ax / (ay + 1e-12), q = a * (0.1591549 + a * a * (-0.0464964 * a * a * a * a + 0.1593142 * a * a - 0.327622747) * 0.1591549), r = ax > ay ? q : 0.25 - q, h = x < 0 ? 0.5 - r : r;
   return y < 0 ? 1 - h : h;
 };
+const SPREAD = 5.3;                                                // a lamp lights the ground up to this many times its height away, but not beyond REACH: the light of a low lantern is seen 30 m away in photographs of squares
 const N = 512, CELL = 2, REACH = 34, BINS = 96, BEHIND = 2.6;      // light passes a wall by BEHIND metres, so that the wall itself is lit in the filtered picture
 
 // lamps: Float32Array with x, z (metres from the centre of the region, z to the south), height above the ground, lumen / 100, tint 0..2
@@ -17,7 +18,7 @@ export function lampMap(lamps, walls) {
     for (let v = clampW(Math.min(z0, z1)); v <= clampW(Math.max(z0, z1)); v++) for (let u = clampW(Math.min(x0, x1)); u <= clampW(Math.max(x0, x1)); u++) grid[v * W + u].push(i);
   }
   for (let l = 0; l < lamps.length; l += 5) {
-    const lx = lamps[l], lz = lamps[l + 1], h = Math.max(lamps[l + 2], 1.2), power = lamps[l + 3] * 100, tint = lamps[l + 4] / 2, R = Math.min(REACH, h * 4.2);
+    const lx = lamps[l], lz = lamps[l + 1], h = Math.max(lamps[l + 2], 1.2), power = lamps[l + 3] * 100, tint = lamps[l + 4] / 2, R = Math.min(REACH, h * SPREAD);
     if (lx < -512 - R || lx > 512 + R || lz < -512 - R || lz > 512 + R) continue;
     near.fill(1e9);
     for (let v = clampW(lz - R); v <= clampW(lz + R); v++) for (let u = clampW(lx - R); u <= clampW(lx + R); u++) for (const i of grid[v * W + u]) {

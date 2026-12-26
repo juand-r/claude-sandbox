@@ -80,8 +80,8 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
   how to save it with the browser's own menu. On claude.ai the button works only when the page is published with the capability `downloads`
   (`window.claude.use('downloads')`); without it the button is hidden there and the note stays.
 - **Megabytes.** `core/net.js` counts what arrives. Where the server does not say the size (claude.ai does not for JSON), the content is counted.
-  The number "about 14 MB" is `FIRST_LOAD` in `start.js` and stands in `index.html` too, so that it can be read before the script runs. It is what
-  arrives until the title can be left, measured with `node tools/loading.mjs --rate 1` (14.4 MB on 26 December, of which 0.9 MB are the program, which the page does not count).
+  The number "about 8 MB" is `FIRST_LOAD` in `start.js` and stands in `index.html` too, so that it can be read before the script runs. It is what
+  arrives until the title can be left, measured with `node tools/loading.mjs --rate 1` (7.6 MB on 26 December, of which 0.9 MB are the program, which the page does not count).
 - **Keys** are named as they are printed on the keyboard in use, where the browser tells (`navigator.keyboard`), with the signs of a
   PlayStation pad when one is connected, and with the words on the buttons for touch.
 

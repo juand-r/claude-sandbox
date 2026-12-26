@@ -97,8 +97,8 @@ export class Trees {
 }
 ```
 
-A feature with the field `late = true` is not in the picture of the title: trees, lamp posts, people. In a normal start its `init` runs after that picture is out, and it takes its
-place among `g.features` only when all late features are ready (`g.whole`); with `?tool=1` everything is loaded at once. Others may not count on it before: ask `g.whole` or use `?.`.
+A feature with the field `late` is not in the picture of the title. In a normal start its `init` runs when the title can be left: first those with `late = 1` (what stands in the street: trees, lamp posts, signs), then
+those with `late = 2` (what moves, and what is far away). A wave takes its place among `g.features` when all of it is ready, and `g.whole` is true after the second one; with `?tool=1` everything is loaded at once. Others may not count on it before: ask `g.whole` or use `?.`.
 Want regions? `g.city.onRegion(fn)` calls `fn` for the regions that are here already and for every new one.
 
 `g` is the game: `g.gpu g.cam g.clock g.air g.weather g.season g.night g.windows g.time g.renderer g.sky g.city g.solid g.features g.tool`.
@@ -151,7 +151,7 @@ Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in
 | Array | Record | Made by |
 |---|---|---|
 | `gv`, `gi` | ground vertices, 6 x 16 bits: x, z, y, normal (two signed bytes: east, south), class + kind << 8, parameter; corners as u16 within the tile | `pack_ground.py` |
-| `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, bays; the worker turns each into corners of 32 bytes | `pack_buildings.py` |
+| `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, slope of the ground (see "Doors on slopes"); the worker turns each into corners of 32 bytes | `pack_buildings.py` |
 | `rv`, `ri` | roof vertices (x, z, y, normal, building, kind + material) and corners | `pack_buildings.py` |
 | `bt` | building table, 64 bytes each, layout in `pipeline/facade_table.py`. In shaders `building(i, k)` reads texel `k` (0..3) of an entry. The building of a wall or roof is an index in its region | `pack_buildings.py` |
 | `sky` | share of visible sky, 256 x 256 cells of 4 m, row 0 in the north | `pack_sky.py` |
@@ -207,11 +207,24 @@ How a wall is divided and how a piece is made stands in `docs/FACADE_PIECES.md`.
 | `dirt` 0 to 1 | soot below ledges and in hollows, streaks, mended patches, splashes at the foot, damp; from 0.55 on cracks and fallen plaster: large patches on 12 % of these houses, small ones on the others, none on slabs and new houses. More graffiti |
 | `rustic` | ground floor: 1 lying joints, 2 blocks with bevels, 3 cushions; 4 = lines of cut stone over the whole front; + 8 = such lines above the ground floor as well (`lined` in the shader). On 30 % of the taller houses 1 to 3 go on over the first floor |
 | `quoins`, `courses`, `corniceKind`, `cornice`, `parapet`, `plinth` | corner stones (1 with joints, 2 plain), bits of string courses, profile and height of the cornice, wall above it (1 balusters, 2 solid, 3 curved gable, 4 panel), height of the base; cellar windows in it from 0.55 m on |
-| `flags` | 1 shops, 2 galleries in the courtyard |
+| `flags` | 1 shops, 2 galleries in the courtyard, 16 garage doors on the whole ground floor |
+| `shop`, `shopB`, `shut` | the shop front of the house, a second one for some of its shops, the piece of a shop that is closed for good (0 = none) |
 | `glass` | 0 clear, k = coated glass number k |
 | `curtain`, `lit`, `use` | share of windows with a curtain, share lit in the evening, colour of the lamps |
-| `awning` | colour of the awnings of the shops |
-| `seed` | everything that is left to chance: shutters, blinds, tags, joints of panels (45 % of the blocks are insulated and show none), colour of iron and doors, pattern of the forged railings (`forged()` in `railings.js`), which single shops are closed by day (8 %, 35 % at night) |
+| `awning` | colour of the awnings of the shops; `hasAwning()` in `layout.js` says which shops of the house have one |
+| `seed` | everything that is left to chance: shutters, blinds, tags, joints of panels (45 % of the blocks are insulated and show none), colour of iron and doors, pattern of the forged railings (`forged()` in `railings.js`) |
+
+**Shops.** Two window axes make one shop. `shopFront()` in `layout.js` gives each shop its front from a hash of house and pair: 10 % are closed for good (`shut`, with an empty board or KIADÓ), 35 % have the second front of the
+house, the others the first. The same number of the shop (`tenantOf()` in `surfaces.js`, `House.tenant`) chooses in the shader the paint of its frames, what stands behind the glass (`display()` in `rooms.js`: dummies, goods on
+steps, posters, film or short curtain) and its hours: shops open between 6 and 10 and close between 18 and 20, some at 22 or at midnight; two of three then let a shutter down. By day no open shop has its shutter down.
+`pack_names.py` puts shops of the map behind a closed front only when all open ones of the wall are taken.
+
+**Doors on slopes.** The storeys of a house are level, but its doors and shops stand on the ground before them. `pack_buildings.py` writes into the ninth number of a wall how high the ground lies at its two ends against floor 0
+(two signed bytes, 10 cm; 0 where it is less than 25 cm, as at two of three walls on a street). For such walls `lift()` in `layout.js` appends two rows to the pieces of the storeys: how far each axis is moved, and which piece stands there. A shop
+keeps one height for its two axes. Windows in the earth or behind a moved door are left out, and a bit in the vertex tells the shader to look. `near_mesh.js`, the lamps of the shop windows and `names_walls.mjs` (so the signs too)
+ask the same rows through `atGround()`.
+
+**Roofs without walls** (`building=roof` of the map: stops, filling stations, markets) get posts from `roof_posts.py`; `pack_buildings.py` adds them as narrow walls of a kind of their own (`KIND.post`), so the game stops at them without further work.
 
 **Colour does not change with the distance.** All dirt is noise with a fixed mean. Thresholds (holes in the plaster, moss) turn into `above(t)`, the share of the noise above the threshold, when a pixel is large; joints and bars
 turn into width / distance (`line()`); surface textures fade to their mean between 6 and 11 cm per pixel. New dirt must follow this rule, or walls get darker as one walks away.
@@ -262,7 +275,8 @@ together with the shader.
 ## The distance (`world/far.js`)
 
 `web/data/far/far.bin` (`pack_far.py`): every building of the area as one to six boxes with a flat, gabled or hipped roof (16 bytes each, read from a texture by the vertex shader, one multi-draw),
-the terrain on a 16 m grid and the hills around on a 240 m grid. The boxes up to 10 m are in `small.bin`, which is loaded after the first picture (`FarSmall`). `ground.webp` (16 m per pixel, all) and `g_<rx>_<rn>.webp` (4 m per pixel, one for each region, loaded within 4 km) hold the colour of the ground; alpha 0 is water,
+the terrain on a 16 m grid and the hills around on a 240 m grid. `far.bin` has only the boxes that the flight behind the title can show (`title_distance()` in `pack_far.py` knows the flight of `ui/title_view.js`; `tests/far_title.test.mjs` fails when they no longer agree) and the heights on every fourth
+point of the grid, with fine ones where the title is near; `rest.bin` has the other boxes and all heights, and comes later (`FarRest`). `ground.webp` (16 m per pixel, all; first `ground_first.webp` with half the size) and `g_<rx>_<rn>.webp` (4 m per pixel, one for each region, loaded within 4 km) hold the colour of the ground; alpha 0 is water,
 above that the height of the tree canopy (`pack_albedo.py`; the colours of the classes stand in its table `ALBEDO`, and the near ground must agree with them on average).
 A region is drawn by `Far` as long as `g.city.regions.get(key)?.state !== 'ready'`. `g.far.heightAt(x, z)` knows the height of the ground everywhere.
 
@@ -273,9 +287,15 @@ surroundings, one side renewed in each frame; features see it as a view of kind 
 
 ## Light at night (`world/lamps.js`, `world/lampmap.js`)
 
-`web/data/far/lamps.bin` (`pack_lamps.py`) holds every street lamp. The region worker turns the lamps of a region into a map of the light on the ground and on walls (512 x 512 cells of 2 m, houses throw shadows),
+`web/data/far/lamps.bin` (`pack_lamps.py`) holds every street lamp; it comes after the title (`LampList`). At night the region worker turns the lamps of a region into a map of the light on the ground and on walls (512 x 512 cells of 2 m, houses throw shadows),
 and `lampOn(surface, ...)` adds it in the light pass (`lampLight(world, normal)` for things that are lit elsewhere, such as wires), so that thousands of lamps cost two texture reads. From afar every lamp is a point of light. The posts themselves are drawn by the street furniture.
 Moving lights (headlights, trams) and special lamps: `g.lights` in `render/lights.js`.
+
+How much light a lamp sends out is decided in `pack_lamps.py`: `LUMEN` by its kind, the three lanterns of a large candelabra as one light with the lumens of all, twice as much for lamps that light a crossing with signals.
+A lamp that is not on the map is added by hand in `objects_by_hand.py` (`ARENA_LAMPS`), so that it gets both its post and its light.
+
+Wet streets show long streaks under the lamps (`world/streaks.js`). The map knows how much light arrives but not from where, so the twelve nearest lamps that the eye can see (three rays per frame ask the solid world) go to the
+light pass as places, and wet level ground gets one highlight for each. Nothing of this runs on dry streets or by day.
 
 ## Landmark meshes
 
@@ -372,10 +392,10 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 | What | Budget | Measured on 26 December 2026, 14 places |
 |---|---|---|
 | Draw calls in a frame, all views | 600 | 106 to 394; 303 to 890 in the first frame after a jump |
-| Triangles in a frame, all views | 2 million | 0.6 to 1.8 million; from the Gellert hill 2.7; 2.0 to 5.2 in the first frame after a jump |
+| Triangles in a frame, all views | 2 million | 0.6 to 1.8 million; from the Gellert hill 2.0 and from above the castle 2.3 (2.2 and 2.7 before the simple ground); 2.0 to 5.2 in the first frame after a jump |
 | Texture memory | 350 MB | 347 MB with packed textures |
 | Main-thread time in a frame | 5 ms | 7 ms in half of the frames on the 2.1 GHz build machine when it was quiet, 1.2 of them waiting for the software renderer to give back two small pictures; no figure from another machine |
-| First load before the title can be left | 11 MB, its picture after about 5 MB | 14.4 and 8.3 MB |
+| First load before the title can be left | 11 MB, its picture after about 5 MB | 7.6 and 4.8 MB |
 | Data of the whole city | 256 MiB with everything, the limit of the host | see `tools/release.mjs` |
 
 ## What keeps a frame cheap
@@ -385,7 +405,10 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 
 **Things of the street** (`world/props.js`) are sorted into one group around the player and 3 rings of 12 sectors. A view draws only the groups inside it that are not hidden; neighbouring groups become one draw.
 
-**Level of detail in other views.** `LEAST(view)` in `world/models.js`: the coarse shadow maps and the probe never take the finest level. The probe also takes coarser boxes and coarser ground from `far.js`.
+**Level of detail in other views.** `LEAST(view)` in `world/models.js`: the coarse shadow maps and the probe never take the finest level. The probe also takes coarser boxes and coarser ground from `far.js`. In the detailed city, tiles farther than 700 m
+(`FAR_GROUND` in `world/city.js`) and everything in the probe have the simple ground of `world/ground_far.js`, with 43 to 62 % of the triangles: the city worker makes it from the full ground when all regions are there.
+It moves the corners in a cell of 2 m to one of them, makes kerbs flat and drops what has no area left. Corners on an open edge of a tile stay where they are, so that no gap opens towards a neighbour with the full ground,
+a house or a landmark; `tests/ground_far.test.mjs` compares the open edges and the area of every tile of three regions. Shadow maps and collisions keep the full ground.
 
 **Resolution** (`ResolutionControl` in `core/settings.js`). The scale of the picture follows the time of the graphics chip where the browser tells it, else the time between frames. It looks at
 windows of time, not at a number of frames, so that a machine that needs 300 ms for a frame gets down to the smallest picture within 4 seconds. One long frame alone (a file has arrived) changes nothing, several in a row do.
@@ -420,16 +443,26 @@ Counted by `tools/textures.mjs --at 1560.4,+1.7,-1002.6 --look 136,3` at 1920x10
 
 ## First load
 
-Measured with `tools/loading.mjs --rate 1` at tier high (26 December 2026, MB as they come over the line):
+Measured with `tools/loading.mjs --rate 1 --stay 5` (26 December 2026, MB as they come over the line, with the program):
 
-| Until | MB | Most of it |
-|---|---|---|
-| the picture of the title | 8.3 | `far.bin` 3.2, pieces of facades 1.3, coarse landmarks 1.3, program 0.9, ground 0.8, lamps 0.75 |
-| the title can be left | 14.4 | 12 regions 4.7, materials 0.9, streets of the map 0.3 |
-| one stands in the city | 34.6 | regions 3.6, props 3.1, landmarks 2.9, trees 2.8, materials 2.6, small far boxes 1.3, signs 0.9, transit 0.8, vehicles 0.8, enemy 0.5, people 0.4 |
+| Until | tier high | tier low | Most of it |
+|---|---|---|---|
+| the picture of the title | 4.8 (before 8.4) | 4.8 (8.4) | pieces of facades 1.3, coarse landmarks 1.3, `far.bin` 1.0, program 0.9 |
+| the title can be left | 7.6 (13.1) | 7.5 (14.3) | 5 regions 2.1, streets of the map 0.3 |
+| trees, posts and signs stand in the street | 15 to 16 (25) | 15 to 16 | props 3.1, trees 2.8, names 0.9 |
+| one stands in the city | 36 (33) | 34 (29) | regions, `rest.bin` 3.7, landmarks 1.9, materials 3.2 |
 
-The last step goes on behind the title as soon as its picture is complete, so it costs nobody any waiting who reads the page for a moment. Until the title can be left, no near landmark is loaded (`g.early`), and
-later only two at a time (`AT_ONCE` in `world/landmarks.js`), the nearest first: a browser opens six connections, and 27 files of landmarks kept the streets waiting. `FIRST_LOAD` in `ui/start.js` and the text in `index.html` show the second number.
+The last number depends on the speed of the computer more than on the game: after the title one waits for the regions around the player and at most 3 seconds for the rest (`EXTRA` in `ui/travel.js`), and in those seconds
+the software renderer of the build machine takes a minute, while the regions of the whole surroundings arrive. All data for the first place together have grown by about 0.4 MB, because the ground picture comes in two sizes.
+
+What makes the title cheap:
+
+- While `g.early` is true only the regions within `NEEDED` (330 m, `core/settings.js`) of the camera and of the start of the skating are fetched, no near landmark and no surface.
+- `far.bin` holds the boxes that the flight behind the title can show, and coarse heights; `rest.bin` the others.
+- The late features come in two waves (`late` = 1 or 2, see above), the things of the street first.
+- Landmarks load only two at a time (`AT_ONCE` in `world/landmarks.js`), the nearest first: a browser opens six connections, and 27 files of landmarks kept the streets waiting.
+
+`FIRST_LOAD` in `ui/start.js` and the text in `index.html` show the second number.
 
 ## Style
 

@@ -72,8 +72,12 @@ afternoons.
 
 ## The crowd
 
-- Up to 250 people at tier high (90, 150, 320 at low, medium, ultra), in three rings round the camera. A third of them may be people who stay: at tables, on benches, at stops,
-  in talking groups.
+- Up to 250 people at tier high (90, 150, 320 at low, medium, ultra), in three rings round the camera. Where at least twice as many belong, on the fullest squares, it is up to 1.4 times
+  as many (`FULL`, `ENOUGH`). A third of them may be people who stay: at tables, on benches, at stops, in talking groups.
+- A square is a single line with much room beside it, where a street has two narrow ones. A line on open ground (a square or a pavement with more than 3.2 m to each side) therefore counts
+  for as many ways as people can walk there side by side (`ways`), a narrow one for 0.7: the squares take people from the streets behind them. Before that the middle of Hősök tere was
+  almost empty (45 walkers on open ground at 12:30, now 171; Kossuth tér 128, now 242; Deák tér 73, now 160). One talking group stands on every 90 square metres of open ground, but they
+  take at most a quarter of the places of those who stay, so that enough people are left for the stops and the benches.
 - Walkers appear and go where one does not see it. Where that is not possible they fade in, farther than about 50 m away.
 - On squares they spread over the whole width. Elsewhere they keep to the right most of the time, look 1.1 m ahead, avoid each other, and wait at crossings.
 - At a crossing with lights they look at the light for people on foot that stands at one of its ends and looks along it. They start while it is green and enough time is left to get
@@ -92,7 +96,7 @@ afternoons.
 Measured on 26 December 2026 in node on the busy build machine (CPU time), Oktogon at 17 h with 255 people: 0.20 ms for a picture for the crowd and the birds, 0.23 ms for the table of the
 draws, middle values lower. Not measured on a real graphics chip. Every 15 m the lists of lines and tables are made anew; that picture costs about 1.2 ms more. In a full street the page
 draws 20,000 to 117,000 triangles in all views together (picture and two shadow maps) with 3 draws, 4 with a leash in the picture. This needs the extension `WEBGL_multi_draw`; without it
-each kind of clothes is a draw of its own, 100 to 190 in all. The table of movements takes 0.1 to 0.25 s of CPU at the start, in slices of 4 ms.
+each kind of clothes is a draw of its own, 100 to 190 in all. With the fuller squares (336 to 365 people) a step of the crowd costs 0.19 to 0.24 ms (middle value in node, 12:30). The table of movements takes 0.1 to 0.25 s of CPU at the start, in slices of 4 ms.
 
 ## For other parts
 

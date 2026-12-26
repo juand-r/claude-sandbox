@@ -16,7 +16,7 @@ ${index.styles.map((s, i) => `#define STYLE_${s.toUpperCase()} ${i}`).join('\n')
 ${index.uses.map((s, i) => `#define USE_${s.toUpperCase()} ${i}u`).join('\n')}
 #define FLAG_SHOPS 1u
 #define FLAG_GALLERY 2u
-struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, glass, awning; uint seed, flags, use; bool lined; };
+struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, shopB, shut, glass, awning; uint seed, flags, use, tenant; bool lined; };          // tenant: a number for each shop, 0 where there is none; set by tenantOf()
 float u8at(uint v, int i) { return float((v >> uint(8 * i)) & 255u); }
 vec3 rgbAt(uint v) { return toLinear(vec3(float(v & 255u), float((v >> 8u) & 255u), float((v >> 16u) & 255u)) / 255.0); }
 House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
@@ -25,7 +25,7 @@ House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
   h.wall = rgbAt(b.x); h.dirt = u8at(b.x, 3) / 255.0; h.trim = rgbAt(b.y); h.plaster = int(b.y >> 24u); h.frame = rgbAt(b.z); h.glass = int(b.z >> 24u); h.base = rgbAt(b.w); h.baseMat = int(b.w >> 24u); h.shop = int((c.y >> 8u) & 255u);
   h.corniceKind = int(c.z & 255u); h.courses = int((c.z >> 8u) & 255u); h.quoins = int((c.z >> 16u) & 255u); h.rustic = int((c.z >> 24u) & 7u); h.lined = h.rustic == 4 || ((c.z >> 27u) & 1u) != 0u; h.parapet = int(c.w & 255u); h.awning = int(c.w >> 24u);
   h.low = h.groundH + (h.rustic > 0 && h.rustic < 4 && h.levels > 3.5 && hashU(h.seed + 71u) < 0.3 ? h.floorH : 0.0);          // up to here the wall has the colour and the stones of the ground floor; on some houses one storey more
-  h.lit = u8at(d.y, 2) / 255.0; h.curtain = u8at(d.y, 3) / 255.0; h.use = (d.z >> 8u) & 255u;
+  h.lit = u8at(d.y, 2) / 255.0; h.curtain = u8at(d.y, 3) / 255.0; h.use = (d.z >> 8u) & 255u; h.shopB = int(d.x >> 24u); h.shut = int(d.w & 255u); h.tenant = 0u;
   return h;
 }
 `;
@@ -33,6 +33,7 @@ House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
 // colour and share, for graffiti and signs
 const pick = (name, list) => { let sum = 0; const total = list.reduce((a, b) => a + b[1], 0); return `vec3 ${name}(float t) { return ${list.slice(0, -1).map(([c, w]) => `t < ${num((sum += w / total))} ? ${colour(c)} : `).join('')}${colour(list[list.length - 1][0])}; }`; };
 
+const INVERSE = 36113;                                             // 1009 * 36113 = 1 + 556 * 65536
 export function surfaces(index, materials) {
   const old = materials.layers[materials.number.plaster_weathered], NEED = ['tint_above', 'mean_tinted']; for (const n of NEED) if (!old[n]) throw new Error(`materials.json: plaster_weathered has no ${n}`);
   return `${materials.glsl}${HOUSE(index)}
@@ -119,13 +120,24 @@ void skin(inout Surface s, House h, int k, vec3 tint, Spot w) {
 // Everything that is not wall: joinery, iron, signs, cloth.
 const vec3 AWNINGS[${AWNINGS.length}] = vec3[](${AWNINGS.map(colour).join(', ')});
 struct Look { vec3 tint; int k; };
+// Two window axes make one shop (shopAxes in layout.js), and each shop has its own paint: these colours for its frames, seen on photographs of about 30 ground floors.  field: seed of the field (fieldSeed in
+// near_mesh.js), from which the number of the axis is found again: ${INVERSE} is the inverse of 1009 among the numbers of 16 bits.
+${pick('shopPaint', [['#2c2d2f', 0.26], ['#d8d4c8', 0.13], ['#4a3024', 0.13], ['#6d4a31', 0.09], ['#2d4636', 0.11], ['#8b8d8c', 0.1], ['#6a2a27', 0.06], ['#2f6a68', 0.04], ['#2f4666', 0.04], ['#b58f3c', 0.02], ['#a9967a', 0.02]])}
+bool sells(House h, int piece) { return piece > 0 && (piece == h.shop || piece == h.shopB); }                             // a shop that is not closed for good
+${pick('shutterPaint', [['#8f9090', 0.5], ['#c9c6bd', 0.2], ['#6b5442', 0.18], ['#4c5a50', 0.12]])}
+void tenantOf(inout House h, int piece, uint field) {
+  if (!sells(h, piece) && (piece == 0 || piece != h.shut)) return;
+  uint axis = ((field - h.seed * 31u) * ${INVERSE}u) & 65535u; h.tenant = pcg(h.seed * 977u + (axis >> 1u)) | 1u; if (piece == h.shut) { h.frame = shutterPaint(hashU(h.tenant + 3u)); return; }
+  h.frame = mix(h.frame, shopPaint(hashU(h.tenant + 3u)), step(0.2, hashU(h.tenant + 4u)));       // one in five has the paint of the house
+}
 // Some tenants have changed their windows: white plastic in old houses, brown foil in the blocks.
 vec3 frameTint(House h, uint seed) {
   bool block = h.style == STYLE_PANEL || h.style == STYLE_SLAB60 || h.style == STYLE_SOCREAL, old = h.style == STYLE_ECLECTIC || h.style == STYLE_SECESSION || h.style == STYLE_MODERN30; float t = hashU(pcg(seed + 811u));
+  if (h.tenant > 0u) return h.frame;
   return block && t < 0.2 ? ${colour('#54402f')} : (block && t < 0.75) || (old && t < 0.35 * hashU(h.seed + 37u) - 0.08) ? ${colour('#dedcd5')} : h.frame;
 }
 Look look(int m, House h, uint seed) {
-  float t = hashU(h.seed + 5u);
+  float t = hashU((h.tenant > 0u ? h.tenant : h.seed) + 5u);
   if (m == M_FRAME) return Look(frameTint(h, seed), MAT_WOOD_PAINTED);
   if (m == M_IRON || m == M_BARS) return Look(t < 0.75 ? vec3(0.022, 0.024, 0.026) : t < 0.9 ? vec3(0.02, 0.045, 0.034) : vec3(0.11), MAT_METAL_PAINTED);
   if (m == M_WOOD) return Look(t < 0.45 ? ${colour('#5a3b28')} : t < 0.65 ? ${colour('#3a2a20')} : t < 0.8 ? ${colour('#33453a')} : t < 0.9 ? ${colour('#7d5b3c')} : ${colour('#8b8a84')}, MAT_WOOD_PAINTED);

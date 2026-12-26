@@ -75,7 +75,7 @@ ${MODEL_MAIN}`;
 function work(job, ms = Infinity) { const end = ms === Infinity ? 0 : performance.now() + ms; do if (job.next().done) return true; while (!end || performance.now() < end); return false; }
 
 export class Props {
-  name = 'props'; late = true;
+  name = 'props'; late = 1;
 
   constructor(g) { this.g = g; this.regions = new Map(); this.at = [1e9, 0, 1e9]; this.solid = null; this.sorting = null; this.building = null; this.stale = false; this.found = new Uint32Array(3 * 16384); }
 

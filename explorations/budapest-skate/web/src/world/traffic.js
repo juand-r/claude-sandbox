@@ -36,7 +36,7 @@ const quat = (yaw, pitch, roll, out) => { const a = Math.cos(yaw / 2), b = Math.
 export const busyAt = (hour) => { const h = ((hour % 24) + 24) % 24, i = Math.floor(h); return (HOURS[i] + (HOURS[(i + 1) % 24] - HOURS[i]) * (h - i)) / 100; };
 
 export class Traffic {
-  name = 'traffic'; late = true; done = false;
+  name = 'traffic'; late = 2; done = false;
 
   constructor(g) { this.g = g; g.movers ??= []; this.cars = []; this.drawing = new CarDrawing(g); this.far = new FarTraffic(g); this.boats = new Boats(g); this.random = rng(20261); this.beams = []; this.boxes = new Map(); this.others = []; this.next = 0; this.cost = 0; }
 

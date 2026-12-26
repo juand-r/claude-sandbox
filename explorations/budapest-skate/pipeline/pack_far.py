@@ -1,12 +1,14 @@
 """Stage 2, the distance: every building as one to six boxes, the terrain on a 16 m grid, and the hills on the horizon.
 
-Writes web/data/far/far.bin, which is loaded before the first picture, and web/data/far/small.bin with the boxes up to 10 m, which follows later:
+Writes web/data/far/far.bin, which is loaded before the first picture and holds what the title shows, and web/data/far/rest.bin with everything else, which follows later:
   box   [n, 8] u16   x, z (0.5 m from CORNER) | half length, half width (u8, 0.5 m) | direction (u8, 180/256 degrees), wall height (u8, 0.5 m) | base (dm above sea level) |
                      roof height (u8, 0.25 m), roof kind (0 flat, 1 gable, 2 hip) + 4 * windows (u8) | wall colour, roof colour (rgb565)
                      sorted by region and by class of size (SIZES), largest first, neighbours beside each other within a class: that packs better
-  cells              rx, rn, first box, boxes larger than each of SIZES, all counted inside its own file: {"big": [...], "small": [...]}
-  h     [ny, nx] u16 dm above sea level on a 16 m grid, row 0 in the south; open water has the height of its surface
-  hills [251, 251] u16  the same on a 240 m grid, 60 km x 60 km around the origin
+  cells              in the header: rx, rn, first box, boxes larger than each of SIZES, all counted inside its own file
+  h     [ny, nx] u16 dm above sea level on a 16 m grid, row 0 in the south; open water has the height of its surface.  Only in rest.bin
+  coarse, fine       instead of h in far.bin: every COARSE-th height in both directions, and all heights of the patches (squares of 1024 m) that the title shows nearby,
+                     one after the other, 65 x 65 each; patches in the header: column and row of the first height of each
+  hills [251, 251] u16  the same on a 240 m grid, 60 km x 60 km around the origin.  Only in far.bin
 The colours of the ground come from pack_albedo.py.
 """
 import json
@@ -25,7 +27,12 @@ from pack_buildings import replaced
 CORNER = (-13312.0, 16384.0)                                       # e of x = 0, n of z = 0 (z grows to the south)
 SIZES = [40.0, 25.0, 16.0, 10.0, 6.0, 0.0]                         # metres; the last one means all
 STEP, HILL_STEP = 16.0, 240.0
-BIG = 4                                                            # classes of SIZES that are in far.bin, the others are in small.bin
+COARSE = 4                                                         # patches farther away than NEAR are drawn with every fourth height or fewer (LODS in web/src/world/far.js)
+# The flight behind the title (web/src/ui/title_view.js; tests/far_title.test.mjs compares): from where to where, the place it looks at, all as (e, n), and the field of view.
+FROM, TO, LOOK, FOV, ASPECTS = (235.0, -60.0), (95.0, 650.0), (430.0, 1015.0), np.radians(62), (0.5, 1.0, 1.4, 1.78, 2.2)
+RIGHT = 0.4                                                        # share of half the width by which LOOK stands to the right of the middle on pages wider than high
+PIXELS = 520                                                       # boxes smaller than distance / PIXELS are not drawn (web/src/world/far.js)
+NEAR, AROUND = 3000.0, 1200.0                                      # up to here the title needs all heights; up to here everything, whatever it looks at: shadows and reflections
 COLOURS = 128                                                      # different ones for walls and for roofs: nobody can tell more apart from afar, and it saves a megabyte
 LONGEST = 127.0                                                    # half length that fits into a byte
 
@@ -65,6 +72,27 @@ def curve(e, n):
     return out
 
 
+def title_distance(rx, rn):
+    """Metres from the title's flight to a region, inf when no picture of the title shows it."""
+    corner, best = np.array([rx, rn]) * P.REGION, np.inf
+    u = np.linspace(0, P.REGION, 9)
+    places = np.stack(np.meshgrid(corner[0] + u, corner[1] + u), -1).reshape(-1, 2)
+    for s in np.linspace(0, 1, 9):
+        eye = np.array(FROM) + s * (np.array(TO) - FROM)
+        d = np.hypot(*np.maximum(0, np.abs(eye - corner - P.REGION / 2) - P.REGION / 2))
+        if d < AROUND:
+            best = min(best, d)
+            continue
+        to, way = np.subtract(LOOK, eye), places - eye
+        for aspect in ASPECTS:
+            half = np.arctan(np.tan(FOV / 2) * aspect)
+            mid = np.arctan2(*to) - (np.arctan(RIGHT * np.tan(half)) if aspect > 1.05 else 0)
+            if (np.abs((np.arctan2(way[:, 0], way[:, 1]) - mid + np.pi) % (2 * np.pi) - np.pi) < half + 0.02).any():
+                best = min(best, d)
+                break
+    return best
+
+
 def boxes(terrain):
     gone = replaced()
     b = [x for x in P.load("buildings.pkl") if x["id"] not in gone and x["id"].split("/")[0] not in gone]
@@ -87,8 +115,10 @@ def boxes(terrain):
     size = np.sqrt(np.maximum(r[:, 2] * 2, r[:, 3] * 2) * np.maximum(top - base + roof_h[i], 1))      # side of a square with the area of the longest wall
     rx, rn = P.region_of(ce[i], cn[i])
     kind_of_size = np.searchsorted(-np.array(SIZES), -size, side="right").clip(max=len(SIZES) - 1)                # 0: larger than SIZES[0]
-    order = np.lexsort([curve(r[:, 0], r[:, 1]), kind_of_size, rn, rx, kind_of_size >= BIG])
-    i, r, base, top, kind_of_size, rx, rn = (a[order] for a in (i, r, base, top, kind_of_size, rx, rn))
+    need = {k: title_distance(*k) / PIXELS for k in set(zip(rx.tolist(), rn.tolist()))}                          # the title shows the boxes that are larger than this
+    later = np.r_[np.inf, SIZES[:-1]][kind_of_size] <= np.array([need[k] for k in zip(rx.tolist(), rn.tolist())])
+    order = np.lexsort([curve(r[:, 0], r[:, 1]), kind_of_size, rn, rx, later])
+    i, r, base, top, kind_of_size, rx, rn, later = (a[order] for a in (i, r, base, top, kind_of_size, rx, rn, later))
     use = get("use")
     windows = np.where(np.isin(use, ["garage", "industrial"]) | (get("style") == "shed"), 0, 1)
     u8 = lambda a, unit: np.clip(np.round(a / unit), 0, 255).astype(int)
@@ -98,10 +128,10 @@ def boxes(terrain):
         np.round(base * 10), u8(roof_h[i], 0.25) | (kind[i] | windows[i] << 2) << 8, few(col("wall"))[i], few(col("roof"))[i]]).astype(np.int64)
     P.to_u16(rec, "far boxes")
     parts, rec = {}, rec.astype(np.uint16).view(np.int16)
-    for name, there, classes in (("big", kind_of_size < BIG, range(BIG)), ("small", kind_of_size >= BIG, range(BIG, len(SIZES)))):
+    for name, there in (("title", ~later), ("rest", later)):
         key, k = (rx.astype(np.int64) * 100000 + rn)[there], kind_of_size[there]
         start = np.flatnonzero(np.r_[True, key[1:] != key[:-1]])
-        cells = [[int(rx[there][s]), int(rn[there][s]), int(s)] + [int((k[s:e] <= c).sum()) for c in classes] for s, e in zip(start, np.r_[start[1:], len(key)])]
+        cells = [[int(rx[there][s]), int(rn[there][s]), int(s)] + [int((k[s:e] <= c).sum()) for c in range(len(SIZES))] for s, e in zip(start, np.r_[start[1:], len(key)])]
         parts[name] = rec[there], cells
         print(f"{name}: {there.sum()} boxes in {len(cells)} cells")
     print(f"{len(b)} buildings; walls up to {(top - base).max():.0f} m")
@@ -118,10 +148,16 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     dm = lambda a: P.to_u16(np.round(a * 10), "height")
     meta = {"corner": [CORNER[0], -CORNER[1]], "sizes": SIZES, "step": STEP, "origin": [terrain.E0, terrain.N0], "nx": h.shape[1], "ny": h.shape[0],
-            "hills": {"step": HILL_STEP, "n": hills.shape[0]}, "cells": {k: c for k, (_, c) in parts.items()}, "boxes": {k: len(b) for k, (b, _) in parts.items()}}
-    size, raw = container.write(out / "far.bin", meta, {"box": (parts["big"][0], "delta"), "h": (slope(dm(h)), "delta"), "hills": (slope(dm(hills)), "delta")})
-    later, _ = container.write(out / "small.bin", {}, {"box": (parts["small"][0], "delta")})
-    print(f"far.bin {size / 1e6:.2f} MB, raw {raw / 1e6:.1f} MB, small.bin {later / 1e6:.2f} MB")
+            "hills": {"step": HILL_STEP, "n": hills.shape[0]}, "cells": parts["title"][1], "boxes": {k: len(b) for k, (b, _) in parts.items()}, "coarse": COARSE}
+    h, side = dm(h), int(P.REGION / STEP)
+    patches = [[i, j] for j in range(0, h.shape[0] - side, side) for i in range(0, h.shape[1] - side, side)
+               if title_distance(round((terrain.E0 + i * STEP) / P.REGION), round((terrain.N0 + j * STEP) / P.REGION)) < NEAR]
+    fine = np.concatenate([h[j:j + side + 1, i:i + side + 1] for i, j in patches])
+    size, raw = container.write(out / "far.bin", {**meta, "patches": patches}, {"box": (parts["title"][0], "delta"), "coarse": (slope(h[::COARSE, ::COARSE]), "delta"), "fine": (slope(fine), "delta"),
+                                                                                "hills": (slope(dm(hills)), "delta")})
+    rest, _ = container.write(out / "rest.bin", {"cells": parts["rest"][1]}, {"box": (parts["rest"][0], "delta"), "h": (slope(h), "delta")})
+    (out / "small.bin").unlink(missing_ok=True)                    # the second file had this name and other contents until 26 December 2026; a release takes every file it finds
+    print(f"far.bin {size / 1e6:.2f} MB, raw {raw / 1e6:.1f} MB, heights of {len(patches)} patches; rest.bin {rest / 1e6:.2f} MB")
 
 
 def slope(a):

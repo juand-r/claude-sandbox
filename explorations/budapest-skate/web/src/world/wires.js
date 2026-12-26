@@ -133,7 +133,7 @@ void main() {
 const pixel = (g) => 2 * Math.tan(g.cam.fov / 2) / g.renderer.h;       // metres that one pixel of the drawn picture covers at a distance of 1 m
 
 export class Wires {
-  name = 'wires'; late = true;
+  name = 'wires'; late = 1;
 
   constructor(g) { this.g = g; this.regions = new Map(); this.at = null; this.dirty = false; this.done = true; }
 
