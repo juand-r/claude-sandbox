@@ -26,11 +26,11 @@ const MOST_LEFT = 4.5, MOST_RIGHT = 1.5;                           // metres: so
 const MAKE = 10;                                                   // new vehicles in one frame
 const EVERY = 6;                                                   // frames between two looks at what drives ahead
 const STUCK = 100, PATIENT = 25, RUDE = 25;                                     // seconds behind something that does not move, and before a car that stands across the way, after which a vehicle goes on through it; for so long
+const RAIL = new Set(['tram', 'hev', 'cog', 'children']), POINTS = 4, SOON = 8, FIRST = 90, HIS = 130;         // who meets others on points, crossings and single tracks; metres that stay free before them; a tram that leaves its stop within so many seconds, or the terminus within so many, claims so many metres of its way
 const SHORT = 48;                                                  // metres: so far before its stop a vehicle opens its doors when another one stands there
 const ROOM = 5;                                                    // metres behind a bus that rests, so that one can drive out
 const REST = 25;                                                   // seconds: a bus that stands at least so long is passed
 const LIGHTS = new Set(['tram', 'bus', 'trolley']);
-const RAIL = new Set(['tram', 'hev', 'cog', 'children']), POINTS = 4, SOON = 8, FIRST = 90, HIS = 130;         // who meets others on points, crossings and single tracks; metres that stay free before them; a tram that leaves its stop within so many seconds, or the terminus within so many, claims so many metres of its way
 const BEAMS = 6, BEAM = { reach: 42, cone: 27, even: 12, lumen: 24000, high: 1.2, down: 0.03 };      // headlights that light the road, computed: about 40 lux at 5 m and 14 at 12 m
 const SOUND = { tram: 'tram', trolley: 'trolley', bus: 'bus', hev: 'hev', cog: 'train', children: 'train', funicular: 'funicular' };
 
