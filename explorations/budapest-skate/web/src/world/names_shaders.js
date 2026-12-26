@@ -85,9 +85,12 @@ Board boardAt(int form, int edging, vec2 p, vec2 H, vec3 ground, vec3 ink, vec3 
 vec3 lampFrom(vec2 p, vec2 H, float seed, float px) {                // light of small lamps on arms above a board
   float n = max(1.0, floor(H.x / 0.55)), x = (fract((p.x + H.x) / (2.0 * H.x) * n) - 0.5) * 2.0 * H.x / n, y = H.y + 0.12 - p.y; return vec3(1.0, 0.80, 0.55) * exp(-(x * x) / (0.05 + 0.5 * y * y)) * 0.5 / (0.35 + y * y * 5.0);
 }
+vec3 through(vec3 c) {                                              // light that a coloured sheet lets through from behind: brighter and purer than its paint by day; black and grey sheets let none through
+  float top = max(c.r, max(c.g, c.b)) + 1e-4, low = min(c.r, min(c.g, c.b)); return c * mix(1.0, max(1.0, 0.55 / top), smoothstep(0.35, 0.7, 1.0 - low / top));
+}
 void shineOf(inout Surface s, int lit, Board b, vec2 p, vec2 H, float cover, vec3 ink, float seed, float on, float px) {
   if (on <= 0.0) return; float power = uNight.z * (0.8 + 0.5 * fract(seed * 17.0));
-  if (lit == ${LIT.face}) s.glow = s.albedo * power * 1.5 * b.shine * on;
+  if (lit == ${LIT.face}) s.glow = mix(through(b.c), ink, cover) * power * 1.6 * b.shine * on;
   else if (lit == ${LIT.letters}) s.glow = ink * power * 2.0 * cover * on;
   else if (lit == ${LIT.lamp}) s.glow = s.albedo * lampFrom(p, H, seed, px) * power * 1.1 * on;
 }`;

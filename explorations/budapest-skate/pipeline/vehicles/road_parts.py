@@ -77,7 +77,7 @@ def materials(k, paint="#2271b3", upper=None, roof=None, skirt=None, door="#1012
     k.material("hair", "#2c211a", rough=0.9, vary=0.0)
     k.material("cloth1", "#2b3140", rough=0.95, vary=0.05)
     k.material("cloth2", "#7a4038", rough=0.95, vary=0.05)
-    k.material("cloth3", "#8d8f88", rough=0.95, vary=0.05)
+    k.material("cloth3", "#56616b", rough=0.95, vary=0.05)
 
 
 # ---- fewer bytes ----
