@@ -93,17 +93,18 @@ void main() {
 
 const FIELD = `
 uniform highp usampler2D tCells;                                   // piece of every field of the region
-struct Field { int piece, i, j, axes; float w, h, y0, rowH, rowY; vec2 f; };   // f: place in the field, 0..1; h, y0: height and foot of the field; rowH, rowY: of the storey, which is another one where a door was moved on a slope
+struct Field { int piece, i, j, axes; float w, h, y0, rowH, rowY; vec2 f; bool moved; };   // f: place in the field, 0..1; h, y0: height and foot of the field; rowH, rowY: of the storey, which is another one where a door was moved on a slope; moved: the door of this axis was
 Field field(House h, float u, float v) {
   Field q; q.axes = int(vGrid.y); float pier = float(vGrid.w) * 0.02, a, b;
   q.w = q.axes > 0 ? (vInfo.x - 2.0 * pier) / float(q.axes) : vInfo.x; a = (u - pier) / q.w; q.i = int(floor(a));
   bool low = v < h.groundH; b = low ? v / h.groundH : (v - h.groundH) / h.floorH; q.j = low ? (v < 0.0 ? -1 : 0) : 1 + int(floor(b)); q.h = low ? h.groundH : h.floorH; q.y0 = low ? 0.0 : h.groundH + float(q.j - 1) * h.floorH;
   q.f = vec2(a - float(q.i), low ? b : fract(b)); q.piece = 0;
   if (q.axes > 0 && q.i >= 0 && q.i < q.axes && q.j >= 0 && q.j < int(vGrid.z)) { int k = int(vGrid.x) + q.j * q.axes + q.i; q.piece = int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r); }
-  q.rowH = q.h; q.rowY = q.y0;
+  q.rowH = q.h; q.rowY = q.y0; q.moved = false;
   if ((vEnds & 32u) != 0u && q.i >= 0 && q.i < q.axes) {            // doors and shops on a slope (lift in layout.js)
     int k = int(vGrid.x) + int(vGrid.z) * q.axes + q.i, moved = int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r); float y = float(moved - ${LIFT.zero}) * ${LIFT.unit.toFixed(2)}, t = (v - y) / h.groundH;
-    if (moved > 0 && t >= 0.0 && t < ${LIFT.tall.toFixed(2)}) { k += q.axes; q.piece = int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r); q.j = 0; q.y0 = y; q.h = h.groundH; q.f.y = t; }
+    q.moved = moved > 0;
+    if (q.moved && t >= 0.0 && t < ${LIFT.tall.toFixed(2)}) { k += q.axes; q.piece = int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r); q.j = 0; q.y0 = y; q.h = h.groundH; q.f.y = t; }
   }
   return q;
 }
@@ -131,6 +132,7 @@ void main() {
   vec3 N = vN, T = vec3(N.z, 0.0, -N.x), U = vec3(0.0, 1.0, 0.0), d = normalize(vP + uOrigin), dt = vec3(dot(d, T), d.y, max(-dot(d, N), 0.02)), lt = vec3(dot(uSunDir.xyz, T), uSunDir.y, dot(uSunDir.xyz, N));
   vec2 cu = vec2(u, v), gx = dFdx(cu), gy = dFdy(cu); float pxMax = max(length(gx), length(gy)), pxMin = min(length(gx), length(gy)), px = pxMax, pxs = sqrt(max(pxMin, 0.2 * pxMax) * pxMax);
   vec2 g0 = gentle(gx, gy), g1 = gentle(gy, gx); Spot spot = Spot(vec2(vRun.x + u, v), vec2(vRun.x + u, v), g0, g1, pxs, T, U, 0.0, 0.0, 0.0); s.normal = N;
+  if (kind == ${KIND.post}) { finish(s, h, M_PIPE, h.seed, spot); put(s, N, v, top); return; }
   if (blank && !ownBlankWalls(h)) { partyWall(s, h, spot, u, vInfo.x, top); put(s, N, v, top); return; }
 
   // ---- the piece in this field ----
@@ -216,7 +218,7 @@ void main() {
   coat(h, max(b.trim, share.r) > 0.5, yard, v, k, tint);
   if (foot > 0.0) {                                                // base: rough stone with a bevel on top, windows of the cellar
     b.trim *= 1.0 - foot; b.shade *= 1.0 - foot; b.hollow *= 1.0 - foot; b.slope = mix(b.slope, vec2(0.0, 0.7 * smoothstep(0.05 + px, 0.0, pl - v) * smoothstep(0.06, 0.02, px)), foot); tint = mix(tint, mix(h.base, ${colour('#8d8780')}, 0.5) * 0.8, foot); if (foot > 0.5) k = MAT_LIMESTONE_ROUGH;
-    if (pl > 0.55 && q.axes > 0 && q.i >= 0 && q.i < q.axes && (uint(q.i) + h.seed) % 3u != 0u && mainHole.y > 0.4 && px < 0.4) { float iron, dark = cellar((q.f.x - 0.5) * q.w, v, pl, pxs, iron); tint = mix(tint, mix(vec3(0.012), vec3(0.05), iron), dark); b.hollow = max(b.hollow, dark * 0.5); }
+    if (pl > 0.55 && !q.moved && q.axes > 0 && q.i >= 0 && q.i < q.axes && (uint(q.i) + h.seed) % 3u != 0u && mainHole.y > 0.4 && px < 0.4) { float iron, dark = cellar((q.f.x - 0.5) * q.w, v, pl, pxs, iron); tint = mix(tint, mix(vec3(0.012), vec3(0.05), iron), dark); b.hollow = max(b.hollow, dark * 0.5); }
   }
   tint = mix(tint, ${colour('#c4beb0')}, 0.6 * pale);
   if (share.r > 0.5 && nt.y > 0.6 && height > 0.03) tint = mix(tint, ZINC, 0.7);                                        // sheet metal and soot on top of hoods and sills

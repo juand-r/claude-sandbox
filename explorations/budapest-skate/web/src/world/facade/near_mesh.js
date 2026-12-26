@@ -1,6 +1,6 @@
 // Real geometry for the facades near the camera: one mesh for each block of 32 m, made in the region worker.
 // Level 0 (first 35 m): holes, joinery, ornament, cornices with brackets.  Level 1 (to about 170 m): what stands out of the wall.
-import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, atGround, hasAwning, isShop, storey } from './layout.js';
+import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, atGround, blankWall, hasAwning, isShop, storey } from './layout.js';
 import { SHUTTER_AT, SHUTTER_TALLEST } from './shutters.js';
 import { AWNING, CORNICES, COURSE, GALLERY, PARAPETS, PIPE, courseLevels } from './profiles.js';
 
@@ -61,7 +61,7 @@ export function nearMesh(R, b, level, pieces) {
     };
     for (let j = 0; j < g.storeys && g.n; j++) { const [y0, h] = storey(house, j); for (let q = i0; q < i1; q++) stand(R.cells[g.first + j * g.n + q], q, j, y0, h); }
     if (g.sloping) for (let q = i0; q < i1; q++) { const [piece, up] = atGround(g, R.cells, q); if (up) stand(piece, q, 0, up, house.groundH); }        // doors and shops on a slope
-    if (kind === KIND.fire || top - bottom < 1.5) continue;
+    if (blankWall(kind) || top - bottom < 1.5) continue;
     // ---- mouldings: a profile between u0 and u1, mitred where the wall goes on around a corner ----
     const u0 = i0 === 0 ? 0 : pier + i0 * w, u1 = i1 === g.n ? L : pier + i1 * w, atStart = i0 === 0, atEnd = i1 === g.n;
     const fan = (f, n, s) => { for (let c = 0; c + 2 < n; c++) { W.ib.set(s > 0 ? [f + n - 1, f + c + 1, f + c] : [f + n - 1, f + c, f + c + 1], W.k); W.k += 3; } };      // side view of a profile, seen from the right (s = 1) or from the left; all of it can be seen from its last point

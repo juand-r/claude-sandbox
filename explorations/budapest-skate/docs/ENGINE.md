@@ -220,11 +220,11 @@ steps, posters, film or short curtain) and its hours: shops open between 6 and 1
 `pack_names.py` puts shops of the map behind a closed front only when all open ones of the wall are taken.
 
 **Doors on slopes.** The storeys of a house are level, but its doors and shops stand on the ground before them. `pack_buildings.py` writes into the ninth number of a wall how high the ground lies at its two ends against floor 0
-(two signed bytes, 10 cm; 0 where it is less than 25 cm, and that is so for nine walls of ten). For such walls `lift()` in `layout.js` appends two rows to the pieces of the storeys: how far each axis is moved, and which piece stands there. A shop
+(two signed bytes, 10 cm; 0 where it is less than 25 cm, as at two of three walls on a street). For such walls `lift()` in `layout.js` appends two rows to the pieces of the storeys: how far each axis is moved, and which piece stands there. A shop
 keeps one height for its two axes. Windows in the earth or behind a moved door are left out, and a bit in the vertex tells the shader to look. `near_mesh.js`, the lamps of the shop windows and `names_walls.mjs` (so the signs too)
 ask the same rows through `atGround()`.
 
-**Roofs without walls** (`building=roof` of the map: stops, filling stations, markets) get posts from `roof_posts.py`; `pack_buildings.py` adds them as narrow walls of the kind party wall, so the game stops at them without further work.
+**Roofs without walls** (`building=roof` of the map: stops, filling stations, markets) get posts from `roof_posts.py`; `pack_buildings.py` adds them as narrow walls of a kind of their own (`KIND.post`), so the game stops at them without further work.
 
 **Colour does not change with the distance.** All dirt is noise with a fixed mean. Thresholds (holes in the plaster, moss) turn into `above(t)`, the share of the noise above the threshold, when a pixel is large; joints and bars
 turn into width / distance (`line()`); surface textures fade to their mean between 6 and 11 cm per pixel. New dirt must follow this rule, or walls get darker as one walks away.

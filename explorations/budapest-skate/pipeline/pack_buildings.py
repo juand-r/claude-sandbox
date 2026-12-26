@@ -1,6 +1,6 @@
 """Stage 2, buildings: buildings.pkl, walls.pkl, roofs.pkl, pack/roof_posts.pkl -> walls, roofs and the table of building parameters.
 
-Arrays:  wl  [n, 9]  i16  x0, z0, x1, z1, bottom, top (cm above sea level, u16), building (index in the region), kind | flags << 8,
+Arrays:  wl  [n, 9]  i16  x0, z0, x1, z1, bottom, top (cm above sea level, u16), building (index in the region), kind | flags << 8 (buildings_walls.py; 4 = post, roof_posts.py),
                      ground in front of its two ends against floor 0: start | end << 8 (signed, 10 cm; 0 = level).  layout.js puts doors and shops there
          rv  [n, 6]  i16  x, z, y, normal, building, kind | material << 8
          ri  [m]     u16  corners, counted from the first roof vertex of the tile

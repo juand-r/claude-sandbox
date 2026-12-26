@@ -4,7 +4,7 @@
 // in, for each region: walls, houses (u32), walls x 9 i16, houses x 64 bytes.   out, for each wall: number of axes, pier (2 cm), then for 255 axes what stands on the ground: the pieces, and how far each is moved on
 // a slope (LIFT in layout.js, 0: not at all) (u8).
 import { readFileSync, writeSync } from 'node:fs';
-import { FLAG, KIND, PIER_UNIT, axes, choose, houseReader, lift, slopeOf, slopes } from '../web/src/world/facade/layout.js';
+import { FLAG, KIND, PIER_UNIT, axes, blankWall, choose, houseReader, lift, slopeOf, slopes } from '../web/src/world/facade/layout.js';
 
 const read = houseReader(JSON.parse(readFileSync(process.argv[2], 'utf8'))), data = readFileSync(0), AXES = 255, RECORD = 2 + 2 * AXES;
 for (let at = 0; at < data.length;) {
@@ -18,7 +18,7 @@ for (let at = 0; at < data.length;) {
     if (v > 0 && v > (main.get(h)?.[0] ?? 0)) main.set(h, [v, i]);
   }
   for (let i = 0; i < len.length; i++) {
-    const a = i * 9, h = read(bt, src[a + 6]), kind = src[a + 7] & 255; if (kind === KIND.fire) continue;
+    const a = i * 9, h = read(bt, src[a + 6]), kind = src[a + 7] & 255; if (blankWall(kind)) continue;
     const g = axes(len[i], h); if (!g.n) continue;
     const n = g.n, moved = n * h.levels, isMain = main.get(src[a + 6])?.[1] === i, bottom = src[a + 4] / 100 - h.ground, top = src[a + 5] / 100 - h.ground, cells = new Uint8Array(moved + 2 * n), at = i * RECORD;
     choose(h, kind, isMain, n, bottom, top, cells, 0);

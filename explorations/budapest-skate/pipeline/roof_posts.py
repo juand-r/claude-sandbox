@@ -2,7 +2,7 @@
 
 The map draws roofs of stops, filling stations, markets and parking places as buildings that begin some metres above the ground (building=roof, or a part with min_height), but not what carries them.  Here they get
 square posts: one row in the middle under a narrow roof, else along its edge; none where a house carries the roof or is near enough, and none on a carriageway, a track or a cycle path.
-Result: id of the building -> list of walls as in walls.pkl.  They are of the kind PARTY, so they get neither windows nor mouldings, and the game stops at them as at every wall.
+Result: id of the building -> list of walls as in walls.pkl.  Their kind is POST: painted steel without windows and mouldings; the game stops at them as at every wall.
 """
 import collections
 import pickle
@@ -10,11 +10,11 @@ import pickle
 import numpy as np
 import shapely
 
-import buildings_walls
 import packlib as P
 from surface import Surface
 
 OUT = P.PACK / "roof_posts.pkl"
+POST = 4                                                           # kind of the walls, after those of buildings_walls.py; as KIND.post in web/src/world/facade/layout.js
 LOW, HIGH = 2.0, 9.0                                               # metres: a roof between these heights stands on posts; higher ones are parts of towers, lower ones slabs and steps
 NARROW = 5.0                                                       # metres: under a roof up to this width stands one row
 INSET = 0.45                                                       # metres from the edge of the roof to the middle of a post
@@ -75,7 +75,7 @@ def walls(post, top):
     e, n, a, h = post
     u, v = np.array([np.cos(a), np.sin(a)]) * h, np.array([-np.sin(a), np.cos(a)]) * h
     c = [np.array([e, n]) + s * u + t * v for s, t in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    return [(*map(float, c[k]), *map(float, c[(k + 1) % 4]), 0.0, top, buildings_walls.PARTY) for k in range(4)]
+    return [(*map(float, c[k]), *map(float, c[(k + 1) % 4]), 0.0, top, POST) for k in range(4)]
 
 
 def main():

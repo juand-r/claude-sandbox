@@ -1,6 +1,7 @@
 // How a wall is divided: window axes side by side, storeys on top of each other, and which piece (pipeline/modules) stands in each field.
 // Runs in the region worker.  The wall shader reads the result from a texture and the near mesh is built from it, so both always agree.
-export const KIND = { street: 0, yard: 1, fire: 2, open: 3 };        // of a wall; fire: party wall without windows
+export const KIND = { street: 0, yard: 1, fire: 2, open: 3, post: 4 };                // of a wall; fire: party wall without windows; post: side of a post under a roof (pipeline/roof_posts.py)
+export const blankWall = (kind) => kind === KIND.fire || kind === KIND.post;
 export const FLAG = { shops: 1, gallery: 2, ruin: 4, listed: 8, garages: 16 };       // of a house, as in pipeline/facade_table.py; garages: what stands beside the gate are doors too
 export const REGION = 1024, BLOCK = 32, BLOCKS = REGION / BLOCK;     // near meshes are made for blocks of 32 m
 export const PART = 26;                                              // longer walls are cut into parts between two axes, so that a block stays small
@@ -169,7 +170,7 @@ export function wallMesh(wl, bt, tiles, read, twins) {
   }
   const W = [], grid = new Array(n), { turn, run } = outline(wl, src, len); let fields = 0;
   for (let i = 0; i < n; i++) {
-    const h = house(src[i * 9 + 6]), kind = src[i * 9 + 7] & 255, g = kind === KIND.fire ? { n: 0, pier: 0 } : axes(len[i], h);
+    const h = house(src[i * 9 + 6]), kind = src[i * 9 + 7] & 255, g = blankWall(kind) ? { n: 0, pier: 0 } : axes(len[i], h);
     const sloping = g.n > 0 && slopes(wl[i * 9 + 8], kind); grid[i] = { ...g, first: fields, storeys: h.levels, sloping }; fields += g.n * (h.levels + (sloping ? 2 : 0));
     const w = g.n ? (len[i] - 2 * g.pier * PIER_UNIT) / g.n : 0, step = g.n && len[i] > PART * 1.3 ? Math.max(1, Math.floor(PART / w)) : 0, cuts = [0];
     if (step) for (let k = step; k < g.n - step * 0.4; k += step) cuts.push(k);

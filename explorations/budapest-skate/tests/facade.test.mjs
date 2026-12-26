@@ -46,6 +46,7 @@ test('the walls keep their outline, long ones are cut between two axes', () => {
 test('each field has the right piece: gate once, balconies above, nothing on a party wall', () => {
   const m = wallMesh(walls([KIND.street, KIND.fire, KIND.yard, KIND.open]), house(HOUSE), [[0, 4]], read), g = m.keep.grid;
   assert.equal([...m.cells].filter((p) => p === 2).length, 1);
+  const post = wallMesh(walls([KIND.post, KIND.post, KIND.post, KIND.post]), house(HOUSE), [[0, 4]], read).keep; assert.ok(post.grid.every((q) => q.n === 0)); for (const b of post.byBlock.keys()) assert.equal(nearMesh(post, b, 0, PIECES).vertices, 0, 'no moulding on a post');
   assert.equal(g[1].n, 0); assert.ok(g[0].n === 6 && g[2].n === 6);
   const row = (w, j) => [...m.cells.slice(g[w].first + j * g[w].n, g[w].first + (j + 1) * g[w].n)];
   assert.ok(row(0, 0).includes(2)); assert.ok(row(0, 1).includes(3)); assert.ok(!row(2, 1).includes(3)); assert.ok(!row(0, 3).includes(3));
@@ -104,6 +105,7 @@ test('the numbers written down twice are the same', () => {
   for (const k in awning) assert.equal(awning[k], AWNING[k], k);
   assert.deepEqual(names.match(/^LIFT_UNIT, LIFT_ZERO = ([\d.]+), (\d+)/m).slice(1).map(Number), [LIFT.unit, LIFT.zero]);
   assert.deepEqual(pack.match(/^BEFORE, SLOPE_UNIT, LEVEL = [\d.]+, ([\d.]+), ([\d.]+)/m).slice(1).map(Number), [LIFT.unit, LIFT.least]);
+  assert.equal(+fs.readFileSync(new URL('../pipeline/roof_posts.py', import.meta.url), 'utf8').match(/^POST = (\d+)/m)[1], KIND.post);
   assert.equal(1009 * +surfaces.match(/^const INVERSE = (\d+)/m)[1] % 65536, 1, 'the shader finds the axis in the seed of a field');
   assert.ok([...Array(400).keys()].every((seed) => hasAwning({ awning: 1, seed }, 4, AWNING.share) === hasAwning({ awning: 1, seed }, 5, AWNING.share)), 'one awning for each shop');
 });
