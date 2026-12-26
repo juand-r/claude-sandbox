@@ -28,7 +28,7 @@ export class Transit {
   name = 'transit'; late = true; done = false;                      // late: not in the picture of the title
 
   constructor(g) {
-    this.g = g; g.movers ??= []; this.list = []; this.known = new Map(); this.ways = new Map(); this.clock = null; this.hour = null; this.asked = null; this.answered = null; this.id = 0; this.wait = 0;
+    this.g = g; g.movers ??= []; this.list = []; this.known = new Map(); this.ways = new Map(); this.arrived = []; this.clock = null; this.hour = null; this.asked = null; this.answered = null; this.id = 0; this.wait = 0;
     this.fleet = new Fleet(g); this.signs = new Signs(g); this.beams = []; this.turn = 0; this.cost = 0;
   }
 
@@ -39,7 +39,7 @@ export class Transit {
     this.worker.onmessage = ({ data }) => {
       if (data.what === 'error') throw new Error('Public transport: ' + data.error);
       if (data.what === 'ready') { Object.assign(this, { types: data.types, lines: data.lines, heads: data.heads, units: data.units }); return; }
-      this.arrived = data;
+      this.arrived.push(data);
     };
     this.worker.postMessage({ what: 'start', url: new URL(DATA + 'transit.bin', document.baseURI).href });
   }
@@ -47,11 +47,11 @@ export class Transit {
   update(g, dt) {
     if (!this.types || !this.fleet.ready) return;
     const t0 = performance.now();
-    this.time(g, dt); if (this.arrived) this.answer(this.arrived);
+    this.time(g, dt); for (const d of this.arrived.splice(0)) this.answer(d);
     const p = g.cam.pos; this.wait -= dt;
     if (!this.asked && (!this.answered || this.wait <= 0 || Math.hypot(p[0] - this.answered.x, p[2] - this.answered.z) > MOVED)) this.ask(p);
     this.move(g, dt); this.meet(g, dt); this.sound(g); this.fleet.fill(this.list, g); this.signs.fill(this.list, this, g); this.shine(g);
-    this.done = !this.turning && !!this.answered && !this.arrived && Math.abs(apart(this.answered.clock, this.clock)) < 5 && Math.hypot(p[0] - this.answered.x, p[2] - this.answered.z) < MOVED * 2 && this.fleet.done && this.signs.done;
+    this.done = !this.turning && !!this.answered && Math.abs(apart(this.answered.clock, this.clock)) < 5 && Math.hypot(p[0] - this.answered.x, p[2] - this.answered.z) < MOVED * 2 && this.fleet.done && this.signs.done;
     this.cost = performance.now() - t0;
   }
 
@@ -73,8 +73,8 @@ export class Transit {
   }
 
   answer(d) {
-    this.arrived = null; if (d.id !== this.asked?.id) return;      // an answer to an older hour
-    for (const w of d.ways) this.ways.set(w.id, new Way(w));
+    for (const w of d.ways) this.ways.set(w.id, new Way(w));                                  // each comes only once
+    if (d.id !== this.asked?.id) return;                           // an answer to an older hour
     const shifts = new Map(d.near);
     for (const q of d.plans) {
       let v = this.known.get(q.chain);

@@ -58,12 +58,13 @@ export function legOf(table, leg, length) {
 
 export function setTable(t, h) { table = t; height = h; }             // for the tests
 
-export function plan(table, chain, t) {
+// have: the last leg that the game knows of a vehicle that it already moves; it may be late, so nothing in between is left out.
+export function plan(table, chain, t, have) {
   const { a, u } = table, type = a.chain_type[chain], end = a.chain_first[chain + 1], length = table.types[type].length;
   let leg = a.chain_first[chain];
   while (leg + 1 < end && (a.leg_start[leg + 1] * u.start <= t || a.leg_start[leg] * u.start + table.seconds[a.leg_profile[leg]] <= t)) leg++;
-  const legs = [leg, leg + 1].filter((l) => l < end).map((l) => legOf(table, l, length));
-  return { chain, type, from: table.from[chain], to: table.to[chain], last: legs[legs.length - 1].leg, ends: leg + 2 >= end, legs };
+  const legs = []; for (let l = have === undefined ? leg : Math.min(leg, have + 1); l < Math.min(leg + 2, end); l++) legs.push(legOf(table, l, length));
+  return { chain, type, from: table.from[chain], to: table.to[chain], legs };
 }
 
 const HANDLERS = {
@@ -79,7 +80,7 @@ const HANDLERS = {
       const p = table.at(v.path, v.front - table.types[v.type].length / 2); if (Math.hypot(p.x - x, -p.y - z) > reach) continue;
       seen.add(v.chain);
       const shift = t % DAY >= table.from[v.chain] && t % DAY < table.to[v.chain] ? 0 : DAY; near.push([v.chain, shift]);
-      const q = plan(table, v.chain, clock + shift); if (have.get(v.chain) >= q.last) continue;
+      const q = plan(table, v.chain, clock + shift, have.get(v.chain)); if (!q.legs.length) continue;
       plans.push(q);
       for (const l of q.legs) if (!sent.has(l.path)) { sent.add(l.path); const w = way(table, height, l.path); ways.push(w); move.push(w.x.buffer, w.y.buffer, w.z.buffer, w.s.buffer); }
     }
