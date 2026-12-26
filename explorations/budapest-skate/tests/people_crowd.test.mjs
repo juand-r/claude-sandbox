@@ -8,7 +8,7 @@ import { Walks, Path, KIND, busy } from '../web/src/world/people_walks.js';
 import { codeOf, lightAt, CYCLE } from '../web/src/world/traffic_net.js';
 import { Crowd, MOST, FULL } from '../web/src/world/people_crowd.js';
 import { Birds } from '../web/src/world/birds.js';
-import { dress, warmth } from '../web/src/world/people_wear.js';
+import { dress, warmth, cutOf, CUT } from '../web/src/world/people_wear.js';
 import { rng } from '../web/src/core/math.js';
 
 const lib = openLibrary(), skip = lib ? false : 'web/data/people/people.bin is missing: python people/make.py';
@@ -31,6 +31,18 @@ const run = (g, crowd, seconds, each = () => {}) => { for (let i = 0; i < second
 test('everybody can be dressed for every weather', { skip }, () => {
   const r = rng(1); for (let i = 0; i < 4000; i++) { const l = dress(r, -10 + i % 45); for (const p of l.parts) assert.ok(names.has(p), p); assert.equal(l.colours.length, 8); assert.ok(l.colours.every((c) => c >= 0 && c <= 0xffffff)); assert.ok(l.pattern < 16 && l.beard < 4 && l.lips < 4); }
   assert.ok(warmth(15, 4) < 0 && warmth(196, 15) > 25);
+});
+
+test('grown-ups differ in height as much as in life', { skip }, () => {
+  const r = rng(3), sizes = [], builds = []; while (sizes.length < 3000) { const l = dress(r, 18); if (l.who === 'child' || l.age > 60) continue; sizes.push(l.size); builds.push(l.stout); }
+  const mean = sizes.reduce((a, b) => a + b) / sizes.length, sd = Math.sqrt(sizes.reduce((a, b) => a + (b - mean) ** 2, 0) / sizes.length);
+  assert.ok(Math.abs(mean - 1) < 0.01 && sd > 0.032 && sd < 0.042, `mean ${mean}, spread ${sd}`); assert.ok(Math.max(...builds) - Math.min(...builds) > 0.03);
+});
+
+test('cloth knows how far its hem is, and every part has its own cut in the shader', { skip }, () => {
+  const { v, i } = lib.arrays(), bytes = new Uint8Array(v.buffer, v.byteOffset, v.byteLength), rim = (name) => { const [first, n] = lib.meta.parts[name][0]; return Array.from(i.subarray(first, first + n), (c) => bytes[c * 20 + 11]); };
+  for (const name of ['man/top_tee', 'woman/bottom_skirt', 'man/bottom_jeans']) { const r = rim(name); assert.ok(Math.min(...r) < 12 && Math.max(...r) > 200, `${name}: ${Math.min(...r)} to ${Math.max(...r)}`); }
+  for (const [part, cut] of [['bottom_slim', CUT.slim], ['bottom_skirt', CUT.hang], ['top_dress', CUT.hang], ['top_coat', CUT.coat]]) assert.equal(cutOf('woman/' + part), cut, part);
 });
 
 test('by day the streets are full, at four in the morning almost empty', { skip }, () => {
