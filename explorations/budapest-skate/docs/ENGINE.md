@@ -436,11 +436,14 @@ Repair (`TAA_FS`, only near leaves and not in the drawing): the range comes from
 What was tried and not taken, measured in the same way on version 3 (2.83 at the edges, 1.64 inside before): dots that belong to the leaf instead of the screen (3.11 and 1.80, worse), the turning of the twig cards in the motion vectors (2.84 and 1.66, no gain), and less weight for the new picture (streaks on near crowns in flight, seen in pictures).
 The numbers stand in the table (root mean square, levels of 255, from one frame to the next, flight at 25 m/s, 16 frames of 640x360).
 
-| Edges of the crowns | without the rule | with it |
-|---|---|---|
-| at the edges, version 4, above the City Park (`tests/leaves.page.mjs`) | 3.75 | 2.26 |
-| inside the crowns, same flight | 2.01 | 1.18 |
-| everything else in the picture | 2.46 | 2.35 |
+| Edges of the crowns | version 3 way | with the rule | and with other dots |
+|---|---|---|---|
+| at the edges, version 4, above the City Park (`tests/leaves.page.mjs`) | 3.75 | 2.26 | 2.15 |
+| inside the crowns, same flight | 2.01 | 1.18 | 1.13 |
+| everything else in the picture | 2.46 | 2.35 | 2.29 |
+
+Other dots (version 5, `PICTURE_FS` in `world/tree_shaders.js`): a far tree is mixed from four pictures by random dots. They were made from the number that also decides whether a pixel is covered, so crowns between two pictures got diagonal streaks.
+They have a number of their own now, and the change from one picture to the next is shorter; the branches are sharper.
 
 So about two fifths of the trembling is gone. The price: far leaves are slightly softer in motion, and 16 more texture reads near leaves. Nobody has seen it on a real graphics card yet.
 

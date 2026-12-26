@@ -209,8 +209,9 @@ export const PICTURE_FS = `${COMMON}${GBUFFER_OUT}${LEAF_LIGHT}${SNOW_LIGHT}${CE
 in vec2 vU; in vec2 vV; flat in ivec4 vCell; flat in vec4 vMix; flat in vec3 vRight, vUp, vOut, vLeaf, vLeaf2, vBark; flat in vec4 vMore; in vec3 vHigh;
 void main() {
   float n3 = mine(-vMix.w, NOISE, vMore.y); if (n3 > 1.0) discard;
-  float n1 = fract(n3 * 7.13 + 0.37), n2 = fract(n3 * 3.71 + 0.71); bool high = n1 < vMix.z; ivec2 k = high ? vCell.zw : vCell.xy; float v = high ? vV.y : vV.x;
-  int cell = n2 < (high ? vMix.y : vMix.x) ? k.y : k.x; if (v < 0.0 || v > 1.0) discard;
+  // The dots that choose one of the four pictures around the eye are others than those that decide whether there is a leaf: made from the same number they made crowns thinner or thicker between two pictures, and restless in flight.
+  float n1 = ign(gl_FragCoord.yx + 5.588238 * mod(uMisc.x, 64.0) + 31.0 * vMore.y); bool high = n1 < vMix.z; float n2 = high ? n1 / max(vMix.z, 1e-3) : (n1 - vMix.z) / max(1.0 - vMix.z, 1e-3); vec2 side = smoothstep(0.3, 0.7, vMix.xy); ivec2 k = high ? vCell.zw : vCell.xy; float v = high ? vV.y : vV.x;
+  int cell = n2 < (high ? side.y : side.x) ? k.y : k.x; if (v < 0.0 || v > 1.0) discard;
   vec3 at = cellUv(cell, vec2(vU.x, v), vU.y); vec2 g = vec2(${1 / GRID}) * vec2(dFdx(vU.x), dFdy(high ? vV.y : vV.x));
   vec2 c = textureGrad(tView, at, vec2(g.x, 0.0), vec2(0.0, g.y)).rg; if (n3 >= c.r) discard;
   vec3 m = textureGrad(tViewN, at, vec2(g.x, 0.0), vec2(0.0, g.y)).rgb; vec2 nn = m.rb * 2.0 - 1.0;
