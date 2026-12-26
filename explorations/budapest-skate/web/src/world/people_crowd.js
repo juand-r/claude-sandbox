@@ -31,7 +31,7 @@ const compass = (x, z) => Math.atan2(x, -z);
 
 export class Crowd {
   constructor(g, drawing, walks) {
-    Object.assign(this, { g, drawing, walks, units: [], stays: new Map(), actors: [], ties: [], lines: null, at: [1e9, 0], turn: 0, random: rng(4711), head: new Int32Array(GRID), next: new Int32Array(1024), feet: 0, cheers: 0, touched: 0, rain: false });
+    Object.assign(this, { g, drawing, walks, units: [], stays: new Map(), actors: [], ties: [], lines: null, at: [1e9, 0], turn: 0, random: rng(4711), head: new Int32Array(GRID), next: new Int32Array(1024), feet: 0, boxes: [], cheers: 0, touched: 0, rain: false });
     g.on('comboEnd', (e) => this.applaud(clamp(e.points / 4000, 0.15, 0.9))); g.on('trick', () => this.applaud(0.08));
   }
 
@@ -52,7 +52,7 @@ export class Crowd {
     this.census(p); let guard = 0; do { this.people(p, w, leap); } while (leap && this.missing && guard++ < 900);
     this.neighbours(); this.player = g.player ?? null; this.turn++; this.ground(p);
     for (const u of this.units) { u.late = (u.late ?? 0) + dt; if (u.far > SLOW && (this.turn + u.n) % 3 && !leap) continue; this.walk(u, Math.min(u.late, 0.2)); u.late = 0; } for (const s of this.stays.values()) this.stay(s, dt);
-    this.collect();
+    this.collect(); this.onRoad(g);
   }
   clear() { this.units.length = 0; this.stays.clear(); this.staying = 0; }
 
@@ -140,6 +140,15 @@ export class Crowd {
     const tight = u.path.room < 0.85 && !m.dog, s = Math.sin(u.yaw), c = Math.cos(u.yaw), side = tight ? 0.12 * m.side : m.side, back = tight ? 0.85 * (m.side > 1 ? 2 : 1) : m.back, x = u.x + c * side - s * back, z = u.z + s * side + c * back, a = m.a;
     if (dt > 100) { a.x = x; a.z = z; a.y = u.y; a.yaw = u.yaw; } const k = 1 - Math.exp(-2.6 * dt), dx = (x - a.x) * k + Math.sin(u.yaw) * u.way * (1 - k), dz = (z - a.z) * k - Math.cos(u.yaw) * u.way * (1 - k), l = Math.hypot(dx, dz), most = 2.4 * Math.min(dt, 1), q = dt < 100 && l > most ? most / l : 1;
     a.x += dx * q; a.z += dz * q; a.y = damp(a.y, u.y, 12, dt); a.way = l * q; a.sky = u.path.sky; const want = a.way > 0.35 * dt ? compass(dx, dz) : u.pause > 0 && u.face !== undefined ? u.face : u.yaw; a.yaw += clamp(wrapAngle(want - a.yaw), -3 * dt, 3 * dt);
+  }
+
+  // Who is on a carriageway, or waits for the cars at a crossing without lights, stands in g.movers (docs/VEHICLES.md): for these the cars stop.
+  onRoad(g) {
+    const m = g.movers ??= [], { boxes } = this; let n = 0, used = 0; for (const b of m) if (b.of !== this) m[n++] = b; m.length = n;
+    for (const u of this.units) if (u.path.over && !(u.hold && u.path.over === 2)) for (const a of u.all) {
+      const b = boxes[used] ??= { id: 'person:' + used, of: this, kind: 'person', center: [0, 0, 0], half: [0.3, 0.9, 0.3], quat: null, velocity: [0, 0, 0] }; used++;
+      b.center[0] = a.x; b.center[1] = a.y + 0.9; b.center[2] = a.z; b.velocity[0] = u.hold ? 0 : u.path.dx * u.v; b.velocity[2] = u.hold ? 0 : u.path.dz * u.v; m.push(b);
+    }
   }
 
   // The light for people on foot at this crossing: one that stands at either end of it and looks along it.  null: there is none.

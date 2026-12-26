@@ -98,3 +98,9 @@ test('the feet stand on what is really there: a terrace that the net does not kn
     const near = c.units.filter((u) => Math.hypot(u.x - g.cam.pos[0], u.z - g.cam.pos[2]) < 25 && u.path.kind !== 3), off = near.map((u) => u.y - u.path.y - up); assert.ok(near.length > 5); assert.ok(off.filter((d) => Math.abs(d) < 0.15).length > near.length * 0.6, `${surf}: ${off.map((d) => d.toFixed(2))}`);
   }
 });
+test('who is on the carriageway is in g.movers, so that the cars stop for him; nobody else is', { skip }, () => {
+  const walks = city(), r = walks.regions.get('0,0'); for (let i = 0; i < r.we.length; i += 6) r.we[i + 3] = i % 12 ? 0 : 1;
+  const g = game(15), c = new Crowd(g, drawing, walks), car = { id: 'traffic:1', kind: 'car' }; g.movers = [car]; run(g, c, 20);
+  const on = c.units.filter((u) => u.path.over); assert.ok(on.length > 3); assert.equal(g.movers.length, 1 + on.reduce((n, u) => n + u.all.length, 0)); assert.equal(g.movers[0], car);
+  for (const m of g.movers.slice(1)) { assert.equal(m.kind, 'person'); assert.ok([...m.center, ...m.velocity].every(Number.isFinite)); assert.ok(c.actors.some((a) => a.x === m.center[0] && a.z === m.center[2])); }
+});

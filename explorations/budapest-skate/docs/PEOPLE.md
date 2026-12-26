@@ -78,6 +78,7 @@ afternoons.
 - On squares they spread over the whole width. Elsewhere they keep to the right most of the time, look 1.1 m ahead, avoid each other, and wait at crossings.
 - At a crossing with lights they look at the light for people on foot that stands at one of its ends and looks along it. They start while it is green and enough time is left to get
   across at 1.5 m/s. At 12 of the 281 such crossings round Oktogon no light stands near enough; there, and at crossings without lights, they look at the cars.
+- Within 45 m of the camera the feet are set on the solid ground, one group for each picture in turn, because landmarks bring steps and terraces that the net does not know.
 - Nobody is drawn nearer than 0.45 m to the camera, and up to 1 m he is thin. The camera behind the skater goes through people.
 - Somebody farther than 80 m away moves in every third picture only.
 - Clothes follow the temperature, which is computed from day and hour (`warmth`). In rain most of those without a full hand open an umbrella, and the benches are empty.
@@ -94,6 +95,7 @@ each kind of clothes is a draw of its own, 100 to 190 in all. The table of movem
 ## For other parts
 
 - `g.people.around(x, z, r, f)` calls `f({x, y, z, yaw, who})` for everybody within `r` metres.
+- `g.movers` holds a box `{kind: 'person', center, half, velocity}` for everybody who is on a carriageway or waits for the cars at a crossing without lights. The cars stop for these.
 - Message `crowd`: `{kind: 'cheer', pos, count}`, `{kind: 'startled', pos}`, `{kind: 'birds', pos, count}` (a flock flies up).
 - `g.people.cost`: milliseconds of the main thread for each picture, a running mean.
 
