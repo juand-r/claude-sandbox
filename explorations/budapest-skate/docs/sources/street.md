@@ -136,3 +136,35 @@ ones, not those of a certain ship.
 - Heights: the terrain of the game (see `terrain.md`).
 - The panels are our own models. Their sizes and patterns are from general knowledge of Budapest streets, compared by eye with photographs already collected for the landmarks (`landmarks.md`): the steps at Váralja utca, the Habsburg steps, the quay at Jane Haining rakpart. No photograph is part of the game. A search for more photographs on Wikimedia Commons was refused (too many requests), so nothing was downloaded for this part.
 - Guessed: which garden has which fence, the colours, the height of fences without the tag `height`, side walls of steps, gates of drives, barriers on tram platforms. The rules are in `docs/LINES.md`.
+
+## Lettering: signs of shops, street name plates, house numbers (pipeline/names_*.py, pack_names.py)
+
+Texts: arrays `shop`, `nameplate`, `address` and `stop` of `objects.pkl` (see `objects.md`), that is OpenStreetMap contributors, ODbL. No logo is copied. 49 known names get a ground and a letter colour like those that passers-by know, in one of our typefaces.
+
+Typefaces, all under the SIL Open Font License 1.1, from github.com/google/fonts. The game holds a picture of distance fields made from them (`web/data/names/glyphs.webp`), not the font files; licence texts lie beside the fonts in RAW/fonts/names.
+
+| Use | Typeface | Setting |
+|---|---|---|
+| plain | Archivo (The Archivo Project Authors) | weight 640 |
+| narrow | Oswald (The Oswald Project Authors) | weight 560 |
+| elegant serif | Playfair Display (The Playfair Display Project Authors; reserved font name Playfair Display) | weight 700 |
+| script | Lobster (The Lobster Project Authors; reserved font name Lobster) | - |
+| heavy | Archivo Black (The Archivo Black Project Authors) | - |
+| art deco | Limelight (Sorkin Type Co) | - |
+| street name plates | Besley (The Besley Project Authors) | weight 680, pressed together to 64 % of its width |
+| pictures on signs at right angles | Noto Emoji (Google LLC) | weight 700 |
+
+Cross, arrows with a feathered tail, ornament and dot are drawn by us in `names_glyphs.py`.
+
+Photographs that served as a reference, all from Wikimedia Commons:
+
+| Subject | Files | What was taken from them |
+|---|---|---|
+| White plates | Street signs - Budapest, District II. Pázsit Street.JPG; Utcanévtábla. - Budapest, XII., Kiss János altábornagy utca.JPG; Tábla. - Budapest, Józsefváros, Csarnok negyed, Vásár utca.JPG; 'Óbuda-Békásmegyer III. kerület Szentháromság utca' utcanévtábla, 2018 Békásmegyer.jpg; Streets sign. - Kakukkhegyi út, Csillebérc, Budapest.JPG (all Globetrotter19, CC BY-SA 3.0) | no frame, four screws, district with a Roman numeral above, name, two numbers with an arrow between them; heights of the three lines |
+| Ivory plates | Sándor Móric lépcső utcanévtábla.jpg (Zello, CC BY-SA 4.0); Kerékpáros szembeforgalom és utcanévtábla, Podmaniczky utca 67, 2020 Terézváros.jpg (Globetrotter19, CC BY-SA 3.0); Benyovszky Móric tér - street name sign.jpg (Sir Morosus, CC BY-SA 4.0) | dark frame, ornament where there are no numbers |
+| Others | Kós Károly tér 5, utcanévtábla és a Wekerlei Fejlesztő, 2018 Wekerletelep.jpg; Hungária út 24-26 utcanévtábla, 2018 Wekerletelep.jpg; Mansfeld Péter park, névtábla, 2018 Budapest.jpg; Címeres utcanévtábla, Március 15. tér, 2018 Belváros-Lipótváros.jpg (all Globetrotter19, CC BY-SA 3.0) | blue enamel, plates of parks |
+| Shops | Budapest - Kígyó gyógyszertár (38432777332).jpg (Fred Romero, CC BY 2.0); Szent István Park Pharmacy - Budapest District XIII.JPG; A volt Szép Ilona gyógyszertár, Hűvösvölgyi út, 2017 Szépilona.jpg; Wirnhardt ház. Bejárat. - Budapest, Corvin negyed, József körút 64.JPG (Globetrotter19, CC BY-SA 3.0); Patika, Ifjúmunkás utca, József Attila-lakótelep in 2025 (32).jpg (Elekes Andor, CC BY 4.0) | places and sizes of boards, green crosses |
+
+Of the 20,207 places with a front, 19,488 have a sign: 11,648 above a shop window of the house, 3,536 on the wall, 3,675 as a plate beside a door, 629 only at right angles to the wall. 25,214 of 25,310 street name plates, 71,680 of 74,530 house numbers and 2,808 names of stops are set; the rest belong to walls that the packed houses do not have (landmarks with a model of their own, passages).
+
+Guessed: kind, colour, typeface and hour of closing of every sign (by the kind of shop and by chance); the shares of the generations of plates in each district and of the kinds of house numbers; which shop window belongs to which shop (nearest free ones in the order along the street). 42,837 shop windows of the houses have no shop in the map: their boards are empty or carry a word that is invented by rule, such as FODRÁSZAT or KIADÓ, never a name.
