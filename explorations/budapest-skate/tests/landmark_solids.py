@@ -34,7 +34,7 @@ from kit.reach import BROAD, CELL, MARGIN, PER, Reach, width  # noqa: E402
 
 LANDMARKS = Path(os.environ.get("LANDMARKS", ROOT / "web/data/landmarks"))
 CITY = Path(os.environ.get("CITY", "/home/user/budapest-build/web2/city"))
-OPEN, INVISIBLE, GAPS = 10.0, 10.0, 15.0                           # square metres that a landmark may have of each; the most today: 8, 6 and 13 (tops of the chains of chain_bridge)
+OPEN, INVISIBLE, GAPS = 10.0, 10.0, 10.0                           # square metres that a landmark may have of each; the most today: 8, 7 and 5
 LOW, HIGH, TALL, NEAR = 0.25, 1.6, 0.8, 0.35                       # metres: band above the floor, height of what counts, distance within which a surface is there
 SAME = (0.15, 0.3)                                                 # metres to the side and up or down within which a floor of the mesh is the visible one
 REGION, WATER = 1024.0, (24, 27)                                   # size of a region of the city; ground classes that nobody skates on (packlib.GROUND)
