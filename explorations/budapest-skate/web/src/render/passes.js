@@ -71,6 +71,7 @@ ${reflect ? REFLECT : ''}
 // Crowns: leaves point everywhere and hide each other, so a crown has hardly a highlight, though each leaf shines.  Far away the shadow maps are too coarse for the shadows that leaves throw on each
 // other; these take about half of the sunlight.  Measured: 99 photographs from May to September have foliage of 60,71,42 (median), far crowns came out as 117,130,108 without both numbers.
 #define LEAF_GLOSS 0.3
+#define MATT 0.97                                                 // ground as rough as this is grass or fallen leaves: the same holds for it, else the blue of the sky lies on lawns at dusk
 // Wet asphalt: how rough the film of water is, and how much of the ground it covers; the tips of the stones look out.  So lamps, windows and the sky stand in long streaks on wet streets.
 #define WET_ROUGH 0.40
 #define WET_FILM 0.75
@@ -139,7 +140,7 @@ void main() {
   float occ = mix(1.0, so, s.rough) * mix(1.0, saturate(sky * 1.4), smoothstep(-0.2, 0.7, r.y) < 0.99 ? 0.75 : 0.4);
   if (!toon) {
     vec3 env = ${reflect ? 'environment(rel, dist, n, r, blur, sky, s.model, noise)' : 'skyAt(r, s.rough)'};
-    float gloss = s.model == MODEL_FOLIAGE ? LEAF_GLOSS : 1.0;
+    float gloss = s.model == MODEL_FOLIAGE || s.rough > MATT ? LEAF_GLOSS : 1.0;
     c += env * share * occ * gloss;
     if (nl > 0.0) c += sun * PI * (min(D_GGX(a, nh) * V_SmithFast(a, nv, nl), 60.0) * F_Schlick(f0, vh) * nl * gloss + sparkle * 1.6);
   }

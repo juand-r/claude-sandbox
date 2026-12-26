@@ -15,6 +15,7 @@ from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
 import ground_decks
+import ground_slopes
 import packlib as P
 
 OUT = P.PACK / "decks.pkl"
@@ -27,6 +28,7 @@ ROUND = 7.0                                                        # radius over
 BESIDE = 9.0                                                       # ways of one bridge nearer than this have the same height
 RIVER = 9.6                                                        # clear height over the Danube at its normal level
 DEPTH = 0.9
+PONTOON = 1.0                                                      # metres above the water: landing stages.  A footbridge that ends in the river is the gangway to one
 NEAR_END = 9.0                                                     # nothing passes under a bridge this close to where it stands on the ground: such crossings of the map are drawn too coarsely
 FREE_ENDS = {"w1381167466", "w1381167467"}                         # ends that the map calls ground but that lie on a roof: car ramp of WestEnd
 
@@ -49,6 +51,7 @@ def solve(deck, terrain):
     n = len(xy)
     ground, level = terrain.height(xy[:, 0], xy[:, 1]), terrain.water_level(xy[:, 0], xy[:, 1])
     wet = np.isfinite(terrain._sample(terrain.water, xy[:, 0], xy[:, 1]))
+    afloat = shapely.contains_xy(ground_slopes.shore()[0], xy[:, 0], xy[:, 1])
     low = np.where(wet, level + 1.0, ground + 0.02)
     _, same = np.unique(np.round(xy / 0.02).astype(np.int64), axis=0, return_inverse=True)             # points in the same place are one node
     same = same.reshape(-1)
@@ -63,6 +66,8 @@ def solve(deck, terrain):
         for end, i in zip(ends, (a, z - 1)):
             if end:
                 fixed[same[i]] = ground[i]
+            elif afloat[i] and (same == same[i]).sum() == 1 and w["kind"] in ("foot", "steps", "cycle"):
+                fixed[same[i]] = level[i] + PONTOON
         river = wet[a:z].any() and np.ptp(pts[k][1][wet[a:z]]) > 90
         for at, kind in w["below"]:
             if kind == "water" and river or ends[0] and at < NEAR_END or ends[1] and pts[k][1][-1] - at < NEAR_END:

@@ -50,14 +50,40 @@ def landmark_ground(what):
     return out
 
 
+LEVEL_FILE, LEVEL_CELL = "terrain_level.npz", 2.0                  # terrain_level.py
+
+
+class Level:
+    """What terrain_level.py adds to the heights: takes pits and humps out of the streets."""
+    def __init__(self, path, terrain):
+        with np.load(path) as d:
+            cell, self.add = d["cell"], d["add"]
+        self.t = terrain
+        self.which = np.full(terrain.h.shape, -1, np.int32)        # for each cell of the grid of the terrain the number of its values, -1: nothing is added
+        self.which[cell[:, 1], cell[:, 0]] = np.arange(len(cell))
+
+    def apply(self, e, n, h):
+        t, (ny, nx) = self.t, self.which.shape
+        x, y = (e - t.E0) / t.STEP, (n - t.N0) / t.STEP
+        i, j = np.clip(x.astype(int), 0, nx - 1), np.clip(y.astype(int), 0, ny - 1)
+        k = self.which[j, i]
+        m = np.flatnonzero(k >= 0)
+        a, last = self.add[k[m]], self.add.shape[1] - 1
+        x, y = (np.clip((v - c) * last, 0, last) for v, c in ((x[m], i[m]), (y[m], j[m])))
+        u, v = np.minimum(x.astype(int), last - 1), np.minimum(y.astype(int), last - 1)
+        fx, fy, at = x - u, y - v, np.arange(len(m))
+        h[m] += (a[at, v, u] * (1 - fx) + a[at, v, u + 1] * fx) * (1 - fy) + (a[at, v + 1, u] * (1 - fx) + a[at, v + 1, u + 1] * fx) * fy
+
+
 class Terrain:
     """Bilinear height of the bare ground, metres above sea level, with the exact heights of the streets (strips.py) and the levelled places of the landmarks (pads)."""
     E0, N0, STEP = -11264.0, -10240.0, 8.0
     SLOPE = 3.0                                                    # metres in which the ground beside a pad or a strip returns to the terrain
 
-    def __init__(self, pads=True):
+    def __init__(self, pads=True, level=True):
         d = np.load(BUILD / "terrain.npz")
         self.h, self.water = d["h"], d["water"]
+        self.level = Level(BUILD / LEVEL_FILE, self) if level and (BUILD / LEVEL_FILE).exists() else None      # only the real city has it
         strips = BUILD / "terrain_strips.pkl"                       # only the real city has it
         self.strips = Strips(strips, self.SLOPE) if strips.exists() else None
         self.pads = landmark_ground("pads") if pads else []
@@ -80,12 +106,14 @@ class Terrain:
 
     def height(self, e, n):
         h = self._sample(self.h, e, n)
-        if not self.pads and not self.strips:
+        if not self.pads and not self.strips and not self.level:
             return h
         e, n, h = np.broadcast_arrays(np.asarray(e, float), np.asarray(n, float), h)
         flat, ef, nf = np.array(h, float).ravel(), e.ravel(), n.ravel()
         if self.strips:
             self.strips.apply(ef, nf, flat)
+        if self.level:
+            self.level.apply(ef, nf, flat)
         near = np.zeros(0, int) if not self.pads else np.flatnonzero(self._mask[np.clip(((nf - self.N0) / self.STEP).astype(int), 0, self.h.shape[0] - 1), np.clip(((ef - self.E0) / self.STEP).astype(int), 0, self.h.shape[1] - 1)])
         if len(near):
             pts = shapely.points(ef[near], nf[near])
@@ -98,12 +126,27 @@ class Terrain:
 
     def water_level(self, e, n):
         """Altitude of the nearest water surface within 40 m, else NaN."""
+        self._near_water()
+        return self._sample(self._level, e, n)
+
+    def open_water(self, e, n):
+        """Does the grid know the water at this point?  It has the river and the lakes, not the basins of fountains, even where they lie beside the river."""
+        self._near_water()
+        return bool(self._sample(self._to_water, e, n) < 2)
+
+    def _near_water(self):
         if not hasattr(self, "_level"):
             import scipy.ndimage as nd
-            wet = np.isfinite(self.water)
-            dist, idx = nd.distance_transform_edt(~wet, return_indices=True)
-            self._level = np.where(dist < 5, self.water[tuple(idx)], np.nan)
-        return self._sample(self._level, e, n)
+            dist, idx = nd.distance_transform_edt(~np.isfinite(self.water), return_indices=True)       # in cells of the grid
+            self._level, self._to_water = np.where(dist < 5, self.water[tuple(idx)], np.nan), dist.astype(np.float32)
+
+    def river(self, e, n):
+        """Metres to the Danube: the largest piece of open water."""
+        if not hasattr(self, "_river"):
+            import scipy.ndimage as nd
+            part, _ = nd.label(np.isfinite(self.water))
+            self._river = (nd.distance_transform_edt(part != np.bincount(part.ravel())[1:].argmax() + 1) * self.STEP).astype(np.float32)
+        return self._sample(self._river, e, n)
 
     def normal(self, e, n, d=8.0):
         gx = (self.height(np.asarray(e) + d, n) - self.height(np.asarray(e) - d, n)) / (2 * d)

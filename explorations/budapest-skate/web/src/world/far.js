@@ -9,6 +9,7 @@ import { boxVisible } from '../core/math.js';
 import { WATER } from '../render/water.js';
 import { DATA } from './city.js';
 import { ROOF_AFAR } from './shaders.js';
+import { LAWN } from './grass_shaders.js';
 
 const REGION = 1024, WIDTH = 2048;                                 // texels in a row of the box texture
 const CORNERS = 42;                                                // of one box: four walls, two gables, two slopes
@@ -90,7 +91,7 @@ void main() {
 #endif
 }`;
 
-const GROUND_LOOK = `${WATER}
+const GROUND_LOOK = `${WATER}${LAWN}
 uniform highp sampler2D tBase; uniform highp sampler2DArray tSharp;
 // rgb: colour (sRGB), a: 0 = open water, 1/255 = no trees, above: height of the canopy / 24 m
 void ground(inout Surface s, vec4 c, vec2 p) {
@@ -100,8 +101,8 @@ void ground(inout Surface s, vec4 c, vec2 p) {
   vec2 e = vec2(1.2, 0.0); float h = vnoise(p * 0.14), hx = vnoise((p + e.xy) * 0.14), hz = vnoise((p + e.yx) * 0.14), r = vnoise(p * 0.05 + 9.0);
   vec3 leaf = a * (0.7 + 0.6 * h), fall = mix(vec3(0.20, 0.10, 0.025), vec3(0.16, 0.055, 0.02), r), bare = vec3(0.085, 0.072, 0.058) * (0.7 + 0.6 * h);
   leaf = mix(leaf, fall * (0.7 + 0.6 * h), uSeason.y * 0.8); a = mix(a, mix(bare, leaf, uSeason.x), tree);
-  a = mix(a, a * vec3(1.5, 1.25, 0.9), uSeason.z * 0.5 * (1.0 - tree) * step(a.r * 1.08, a.g));                    // dry grass
-  s.albedo = a; s.rough = 0.92; s.model = tree > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.normal = normalize(s.normal + tree * vec3(h - hx, 0.0, h - hz) * 1.6); s.sky = mix(0.92, 0.75, tree);
+  a = mix(a, lawnAt(a, 0.2 + 0.6 * vnoise(p * 0.045)).rgb, (1.0 - tree) * smoothstep(1.03, 1.12, a.g / a.r));     // grass as in the near ground
+  s.albedo = a; s.rough = mix(0.92, 1.0, smoothstep(1.03, 1.12, a.g / a.r)); s.model = tree > 0.5 ? MODEL_FOLIAGE : MODEL_STANDARD; s.normal = normalize(s.normal + tree * vec3(h - hx, 0.0, h - hz) * 1.6); s.sky = mix(0.92, 0.75, tree);
 }`;
 
 const LAND_FS = `${COMMON}${GBUFFER_OUT}${GROUND_LOOK}

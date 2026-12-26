@@ -29,6 +29,7 @@ import mapbox_earcut
 import numpy as np
 import shapely
 
+import lane_places
 import packlib as P
 from pack_ground import load_part
 
@@ -234,7 +235,10 @@ def main():
         m, r = Mesh(rx, rn), load_part(rx, rn)
         invented(m, r, (rx, rn))
         tracks(m, r.get("rail", []))
-        for x in r.get("marking", []):
+        painted = r.get("marking", [])
+        bays = [i for i, x in enumerate(painted) if x["kind"] == "bay"]
+        over = set(np.array(bays)[lane_places.driven_over([shapely.Polygon(np.asarray(painted[i]["poly"], float)[:, :2]) for i in bays])]) if bays else ()
+        for x in (x for i, x in enumerate(painted) if i not in over):
             m.polygon("paint", np.asarray(x["poly"], float), COLOURS[x["color"]] << 1)
         d = above.get((rx, rn), {"rail": [], "marking": []})
         tracks(m, d["rail"], 1)

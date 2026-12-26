@@ -21,13 +21,21 @@ SHARP = 4           # how fast the say of a strip falls with the distance from i
 UNDER = 100         # how many times the say of others a way under a bridge has
 ABUTMENT = 10_000  # the same for the middle of a road where it leaves a bridge ...
 ABUTMENT_LENGTH = 8.0  # m: ... over this length, falling to nothing in its second half
+SHORT, STEEP = 8.0, 0.3  # m, rise over run: see stub()
 CHUNK = 200_000
+
+
+def stub(x):
+    """A few metres of a way that would be steeper than any street: one of its ends has a wrong height, and the strip would only dig a hole there or pile up a mound."""
+    p = np.asarray(x["line"], float)[:, :2]
+    length = np.hypot(*np.diff(p, axis=0).T).sum()
+    return x["what"] == "street" and length < SHORT and np.ptp(x["z"]) > STEEP * length
 
 
 class Strips:
     def __init__(self, path, slope):
         with open(path, "rb") as f:
-            s = [x for x in pickle.load(f) if len(x["line"]) > 1]
+            s = [x for x in pickle.load(f) if len(x["line"]) > 1 and not stub(x)]
         self.use(s, slope)
 
     @classmethod

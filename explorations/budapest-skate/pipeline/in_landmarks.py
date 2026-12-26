@@ -9,6 +9,7 @@ import pickle
 
 import numpy as np
 import shapely
+from scipy.spatial import cKDTree
 
 import common
 import container
@@ -16,12 +17,12 @@ import pack_buildings
 
 STEP = 0.4                                                          # m: the floor of a model may lie this much above the ground on which a thing stands
 CROWN = 0.8                                                         # a branch may touch a roof: only this share of a tree counts
+LEAVES = (0.42, 0.9)                                                # shares of the height of a tree between which its crown is wide
+FINE = 0.7                                                          # m between the points that stand for the faces of a model
 
 
-@functools.lru_cache(None)
-def models():
-    """[(box e0, n0, e1, n1, corners [faces, 3, (e, n, altitude)])] of the second level of every placed model; steep faces, which have no area on the map, are left out"""
-    out = []
+def placed():
+    """Yields the second level of every placed model: corners of its faces [faces, 3, (e, n, altitude)]"""
     for f in sorted((common.DATA / "landmarks").glob("*.json")):
         if "place" not in json.loads(f.read_text()):
             continue
@@ -29,10 +30,45 @@ def models():
         p, turn, v = meta["place"], np.radians(meta["place"]["yaw"]), a["v1"][:, :3].astype(float) * meta["unit"]
         e = p["x"] + v[:, 0] * np.cos(turn) + v[:, 2] * np.sin(turn)                            # turn about y: x' = x cos + z sin, z' = -x sin + z cos
         n = -(p["z"] - v[:, 0] * np.sin(turn) + v[:, 2] * np.cos(turn))
-        t = np.column_stack([e, n, p["y"] + v[:, 1]])[a["i1"].reshape(-1, 3)]
+        yield np.column_stack([e, n, p["y"] + v[:, 1]])[a["i1"].reshape(-1, 3)]
+
+
+@functools.lru_cache(None)
+def models():
+    """[(box e0, n0, e1, n1, corners [faces, 3, (e, n, altitude)])] of every placed model; steep faces, which have no area on the map, are left out"""
+    out = []
+    for t in placed():
         t = t[np.abs(area(t)) > 1e-3]
         if len(t):
             out.append((t[..., 0].min(), t[..., 1].min(), t[..., 0].max(), t[..., 1].max(), t))
+    return out
+
+
+def dots(t):
+    """Points on faces, not more than FINE apart."""
+    size = np.linalg.norm(t - np.roll(t, 1, 1), axis=2).max(1)
+    many = np.clip(np.ceil(size / FINE).astype(int), 1, 60)        # 60: a face of 40 m; larger ones have wider gaps
+    out = []
+    for m in np.unique(many):
+        i, j = np.meshgrid(np.arange(m + 1), np.arange(m + 1))
+        u, w = i[i + j <= m] / m, j[i + j <= m] / m
+        out.append(np.einsum("kp,fkc->fpc", np.stack([1 - u - w, u, w]), t[many == m]).reshape(-1, 3))
+    return np.concatenate(out)
+
+
+def room(e, n, foot, high, wide):
+    """For each tree the share of the radius `wide` of its crown that is free: 1 where no model reaches into the crown, 0 where one goes through its middle."""
+    e, n, foot, high, wide = (np.asarray(x, float) for x in (e, n, foot, high, wide))
+    out, trees = np.ones(len(e)), np.column_stack([e, n])
+    for t in placed():
+        p = dots(t)
+        near = np.flatnonzero(((trees > p[:, :2].min(0) - wide.max()) & (trees < p[:, :2].max(0) + wide.max())).all(1))
+        tree = cKDTree(p[:, :2]) if len(near) else None
+        for i in near:
+            q = p[tree.query_ball_point(trees[i], wide[i])]
+            q = q[(q[:, 2] > foot[i] + LEAVES[0] * high[i]) & (q[:, 2] < foot[i] + LEAVES[1] * high[i])]
+            if len(q):
+                out[i] = min(out[i], np.hypot(*(q[:, :2] - trees[i]).T).min() / wide[i])
     return out
 
 

@@ -1,0 +1,91 @@
+"""python tests/ground_slopes_test.py: steep ground that the map calls paved, and the walls of the quays (pipeline/ground_slopes.py)."""
+import sys
+from pathlib import Path
+
+import numpy as np
+import shapely
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
+import ground_slopes as G
+import packlib as P
+
+FAR = 5000.0                                                       # metres to the river
+
+
+class Slope:
+    """Terrain that is level at 100 m, and climbs with a given slope between 300 and 320 m from the west side of its region."""
+
+    def __init__(self, rise, river=FAR):
+        self.rise, self.away = rise, river
+
+    def height(self, e, n):
+        return 100 + self.rise * np.clip(np.asarray(e) - 300, 0, 20)
+
+    def river(self, e, n):
+        return np.full(np.shape(e), self.away)
+
+
+class Heights:
+    def __init__(self, terrain):
+        self.terrain, self.height = terrain, terrain.height
+
+
+FIELD = shapely.box(200, 400, 400, 500)
+
+
+def found(rise, river=FAR, paved=FIELD):
+    """Outlines on the paved field.  The rim of the region is always looked at, because the ground beyond it is not known."""
+    g, s = G.areas(Heights(Slope(rise, river)), 0, 0, np.array([paved], object))
+    k = shapely.intersects(g, FIELD)
+    return g[k], s[k]
+
+
+def test_streets_stay():
+    """The steepest streets climb by 0.3."""
+    assert len(found(0.3)[0]) == 0
+
+
+def test_steep_is_grass_or_stone():
+    for rise, river, stone in ((0.6, FAR, False), (0.6, 10.0, True), (1.2, FAR, True)):
+        g, s = found(rise, river)
+        assert len(g) == 1 and s.tolist() == [stone], (rise, river, g, s)
+        w = shapely.intersection(g[0], FIELD).area / 100
+        assert 18 < w < 26, f"the slope is 20 m wide, the area {w:.1f} m"
+
+
+def test_only_paved_ground():
+    assert len(G.areas(Heights(Slope(1.2)), 0, 0, np.zeros(0, object))[0]) == 0
+    assert len(found(1.2, paved=shapely.box(600, 400, 700, 500))[0]) == 0
+
+
+def test_quay():
+    """South of the Balna the land beside the water reaches the height of the quay at once; 10 m further in the terrain is left as it is."""
+    t = P.Terrain()
+    river, edge = G.shore()
+    s = edge.project(shapely.Point(1650, -1728))
+    a, b = (shapely.get_coordinates(edge.interpolate(s + d))[0] for d in (0, 1))
+    out = np.array([b[1] - a[1], a[0] - b[0]])
+    if river.contains(shapely.Point(a + 3 * out)):
+        out = -out
+    q = G.Quays(t, *np.floor(a / P.REGION).astype(int))
+    p, far = a + 0.5 * out, a + 12 * out
+    assert t.height(*p) < 103 < 104 < q.height(*p) < 105.5, (t.height(*p), q.height(*p))
+    assert q.height(*far) == t.height(*far)
+
+
+def test_no_quay():
+    assert not G.Quays(P.Terrain(), 5, 0).on, "the region 5,0 is 5 km from the river"
+
+
+def test_water_beside_the_river():
+    """The river is open water with a level, a basin in the park beside it is not."""
+    t = P.Terrain()
+    assert t.open_water(100.0, 1800.0) and 96 < t.water_level(100.0, 1800.0) < 97.5
+    assert t.river(100.0, 1800.0) == 0 and t.river(1777.0, 801.0) > 1000
+
+
+if __name__ == "__main__":
+    for name, f in list(globals().items()):
+        if name.startswith("test_"):
+            f()
+            print("ok", name)

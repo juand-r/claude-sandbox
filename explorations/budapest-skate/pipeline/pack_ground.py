@@ -32,6 +32,7 @@ from rasterio.transform import from_origin
 import common
 import decks as D
 import ground_look
+import ground_slopes
 import in_landmarks
 import kerbs
 import packlib as P
@@ -41,6 +42,7 @@ TOL = 0.045                                                        # metres betw
 EASE = {"yard": 1.5, "grass": 2.5, "garden": 2.5, "cemetery": 2.5, "dirt": 2.5, "bed": 2.5, "rock": 4.0, "scrub": 4.0, "forest": 5.0}         # how many times TOL is allowed elsewhere
 UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
+FOOT = 1.2                                                         # metres by which the walls of quays reach under the water
 HOUSE = 8.0                                                        # EASE under houses, where nobody sees the ground
 NOTHING, WATER = -1, -2                                            # marks of areas without a surface in the ground mesh
 VERTICAL, UNDERSIDE, BRIDGE = 1, 2, 4
@@ -268,60 +270,83 @@ class Ground:
         rims = self.rims[shapely.intersects(self.rims, box)] if len(self.rims) else []
         low = kerbs.Kerbs(r)
         at = np.arange(0, P.REGION + FINE / 2, FINE)
-        fine = t.height(*np.meshgrid(rx * P.REGION + at, rn * P.REGION + at))
-        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims], low.lines), fine=fine, ease=easing(polys, code, rx, rn))
+        quays = ground_slopes.Quays(t, rx, rn)
+        fine = quays.height(*np.meshgrid(rx * P.REGION + at, rn * P.REGION + at))
+        paved = np.isin(code, [P.GROUND_CODE[k] for k in ground_slopes.PAVED])
+        steep, stony = ground_slopes.areas(quays, rx, rn, polys[paved])
+        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep], low.lines), fine=fine, ease=easing(polys, code, rx, rn))
         e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
-        h = t.height(e, n)
+        h = quays.height(e, n)
         of = label(rep, shapely.STRtree(polys))
-        c = np.where(of >= 0, code[of], NOTHING)
+        c, looks = np.where(of >= 0, code[of], NOTHING), look[of]
+        stone = self.steep(steep, stony, rep, c, looks)
         c[c == P.GROUND_CODE["water"]] = WATER
         if len(cuts):
             c[shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))] = NOTHING
         up, fc = np.where(of >= 0, lift[of], 0.0), c[comp]
-        drop = low.drop(e, n)                                      # lowered kerbs: the pavement slopes down to them
-        over = lambda faces, corners: up[comp[faces]] - np.where(np.abs(up[comp[faces]] - kerbs.PAVEMENT) < 0.001, drop[corners], 0)
+        drop, sink = low.drop(e, n), low.sink(e, n)                 # lowered kerbs: the pavement slopes down to them
+        over = lambda faces, corners: kerbs.lowered(up[comp[faces]], drop[corners], sink[corners])
         ne, nn = t.normal(e, n)
         ce, cn = e[f].mean(1), n[f].mean(1)
         keep = fc >= 0
         ang = directions(ce[keep], cn[keep], fc[keep], polys, of[comp[keep]], look, [k["line"] for k in r.get("kerb", [])])
-        m.surface(e, n, P.qy(h[f[keep]] + over(np.flatnonzero(keep)[:, None], f[keep])), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), look[of[comp[keep]]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
+        level = np.degrees(np.arctan2(ne[f[keep]].sum(1), -nn[f[keep]].sum(1))) % 180                                  # stone on a slope lies in level courses
+        ang = np.where(stone[comp[keep]], np.round(level / 180 * 32).astype(int) % 32 * 8, ang)
+        m.surface(e, n, P.qy(h[f[keep]] + over(np.flatnonzero(keep)[:, None], f[keep])), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), looks[comp[keep]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
         # steps between two surfaces: from the lower one up to the higher one, seen from the lower side
         a, b, edge, _, _ = pairs(f, len(v))
-        la, lb = up[comp[a]], up[comp[b]]
-        s = (fc[a] >= 0) & (fc[b] >= 0) & (np.abs(la - lb) > 0.004)
-        p, q = np.where(la > lb, edge[:, 0], edge[:, 1])[s], np.where(la > lb, edge[:, 1], edge[:, 0])[s]       # the lower side on the right of p -> q
-        lo, hi = np.where(la > lb, b, a)[s], np.where(la > lb, a, b)[s]
+        s = np.flatnonzero((fc[a] >= 0) & (fc[b] >= 0))
+        a_, b_, p, q = a[s], b[s], edge[s, 0], edge[s, 1]
+        more = np.stack([over(a_, p) - over(b_, p), over(a_, q) - over(b_, q)])              # how far a lies above b at both ends
+        s = np.abs(more).max(0) > 0.004
+        turn = more[:, s].sum(0) < 0                               # by the true heights: a lowered pavement can lie below the bed of a tram
+        p, q = np.where(turn, q[s], p[s]), np.where(turn, p[s], q[s])       # the lower side on the right of p -> q
+        lo, hi = np.where(turn, a_[s], b_[s]), np.where(turn, b_[s], a_[s])
         at = np.column_stack([e, n])
         m.quads(at[p], at[q], h[p] + over(hi, p), h[q] + over(hi, q), h[p] + over(lo, p), h[q] + over(lo, q), P.GROUND_CODE["kerb"], 0)
         # walls and banks beside the water
         s = ((fc[a] == WATER) != (fc[b] == WATER)) & ((fc[a] >= 0) | (fc[b] >= 0))
         wet_b = fc[b[s]] == WATER
         p, q, land = np.where(wet_b, edge[s, 0], edge[s, 1]), np.where(wet_b, edge[s, 1], edge[s, 0]), np.where(wet_b, a[s], b[s])
-        lev = self.level(polys, code, of, comp, np.where(wet_b, b[s], a[s]), e, n, h)
+        wet = np.where(wet_b, b[s], a[s])
         up_ = up[comp[land]]
         tp, tq = h[p] + up_, h[q] + up_
-        m.quads(at[p], at[q], tp, tq, np.minimum(tp - 0.05, lev - 1.2), np.minimum(tq - 0.05, lev - 1.2), P.GROUND_CODE["quay"], 0)
+        m.quads(at[p], at[q], tp, tq, *(np.minimum(t_ - 0.05, self.level(polys, of[comp[wet]], e[k], n[k]) - FOOT) for t_, k in ((tp, p), (tq, q))), P.GROUND_CODE["quay"], 0)
         self.water(m, polys[code == P.GROUND_CODE["water"]], rx, rn)
         return m.finish()
 
+    def steep(self, areas, stony, rep, c, looks):
+        """Paved ground on steep slopes becomes stone or grass (ground_slopes.py): changes the classes c and the looks -> True for each area that is stone now"""
+        stone = np.zeros(len(c), bool)
+        if len(areas):
+            i, k = shapely.STRtree(shapely.points(rep[:, 0], rep[:, 1])).query(areas, predicate="contains")[::-1]
+            ok = np.isin(c[i], [P.GROUND_CODE[x] for x in ground_slopes.PAVED])
+            i, k = i[ok], k[ok]
+            rail = c[i] == P.GROUND_CODE["ballast"]
+            stone[i] = stony[k]
+            looks[i] = np.where(stony[k], ground_look.NUMBER["masonry"], np.where(rail, ground_look.NUMBER["scrub"], ground_look.NUMBER["verge"]))
+            c[i] = np.where(stony[k], P.GROUND_CODE["setts"], np.where(rail, P.GROUND_CODE["scrub"], P.GROUND_CODE["grass"]))
+        return stone
+
     def pond(self, g):
-        """Level of a piece of water: the river and the big lakes come with the terrain, a pond lies a little under the lowest point of its shore."""
+        """Level of a piece of water: the river and the big lakes come with the terrain (then None), a pond lies a little under the lowest point of its shore."""
         c = shapely.get_coordinates(shapely.point_on_surface(g))[0]
-        w = float(self.terrain.water_level(*c))
-        if np.isfinite(w):
+        if self.terrain.open_water(*c):
             return None                                            # follows the grid
         s = shapely.get_coordinates(shapely.get_exterior_ring(g))
         return float(np.percentile(self.terrain.height(s[:, 0], s[:, 1]), 10)) - 0.12
 
-    def level(self, polys, code, of, comp, face, e, n, h):
-        lev = self.terrain.water_level(e, n)
-        out = np.full(len(face), np.nan)
-        water = of[comp[face]]
-        ponds = {k: self.pond(polys[k]) for k in np.unique(water)}
-        for i, k in enumerate(water):
-            out[i] = ponds[k] if ponds[k] is not None else np.nan
-        near = np.nanmean(lev) if np.isfinite(lev).any() else np.nan
-        return np.where(np.isfinite(out), out, near)
+    def level(self, polys, of, e, n):
+        """Level of the water at points on the shore of the polygons with the numbers `of`."""
+        out = self.terrain.water_level(e, n)
+        for k in np.unique(of):
+            own = self.pond(polys[k])
+            if own is not None:
+                out[of == k] = own
+        if not np.isfinite(out).all():
+            i = np.flatnonzero(~np.isfinite(out))[0]
+            raise ValueError(f"no level for the water at {e[i]:.0f},{n[i]:.0f}")
+        return out
 
     def water(self, m, polys, rx, rn):
         if not len(polys):
@@ -395,6 +420,8 @@ class Ground:
         m.surface(e, n, P.qy(h[ff] + lift[o][:, None]), ne, nn, ff, code[o], np.full(len(o), BRIDGE), num[o], tile)
         # underside: a body of constant depth; where little room is left under it, it rests on the ground
         ground = self.terrain.height(e, n)
+        wet = shapely.contains_xy(ground_slopes.shore()[0], e, n)   # there the terrain falls from the quay to the bed of the river; nothing rests on that
+        ground[wet] = self.terrain.water_level(e[wet], n[wet])
         top = np.full(len(e), -1e9)
         thick = np.zeros(len(e))
         for k in range(3):
@@ -437,7 +464,7 @@ class Ground:
 class Raster(P.Terrain):
     """Heights of the bridges of one layer on the grid of the terrain."""
     def __init__(self, h, like):
-        self.h, self.water, self.pads, self.strips = h, like.water, [], None
+        self.h, self.water, self.pads, self.strips, self.level = h, like.water, [], None, None
 
 
 def main():
