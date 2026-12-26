@@ -306,7 +306,7 @@ export class Sky {
     // like the eye and a good photographer, the exposure follows the light but not all the way: rain is a stop darker than the sun, dusk 2, night 2.7
     const less = Math.max(0, Math.log2(NOON / Math.max(e, 1e-8))), base = KEY * (1 + 0.45 * this.g.air.snow * light.grey) * (1 - 0.06 * this.g.air.rain) / Math.max(e, 1e-8) * Math.pow(2, -3 * (1 - Math.exp(-less / 6)));   // snow must look white, rain gloomy
     const cut = snap || this.cut, k = this.cut ? 1 : 1 - Math.exp(-dt * lerp(0.4, 1.2, this.indoor));
-    if (this.metered !== null) this.trim = trimFor(this.metered + Math.log2(base), this.g.night, this.indoor, this.trim, k, light.grey * (1 - this.g.air.snow));      // lying snow is meant to be white
+    if (this.metered !== null) this.trim = trimFor(this.metered + Math.log2(base), this.g.night, this.indoor, this.trim, k, light.grey * (1 - this.g.air.snow) * smooth(0, 10 * DEG, this.sun.elevation));      // lying snow is meant to be white, and evenings dark
     this.cut = snap || (this.cut && this.metered === null);        // after a jump the first measurement counts at once
     const want = base * this.trim;
     this.exposure = cut ? want : Math.exp(lerp(Math.log(want), Math.log(this.exposure), Math.exp(-dt * 2)));
