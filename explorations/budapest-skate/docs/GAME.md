@@ -263,19 +263,15 @@ and since 26 December also lamps, benches, parked cars, fences and trees (`tests
 `node tests/missions_play.mjs --reach --all` does not play. It asks for every place of every task whether there is a way over the real ground from the place before, how long it is, and whether the ground lies more than
 1.5 m beside the height in the data, and it names places that lie in water. This is the check to run after each packing of the city.
 
-On the city of 23 December, 04:44, with the landmarks, all places of all 40 tasks are reached. One note is left: the third hoop of ix1 hangs 2 m too high over the slope of the quay.
+On the city of 26 December, with the landmarks and everything that stands in the streets, all places of all 40 tasks are reached. The robot jumps over gates and fences up to 1.3 m. `--reach` also names marks that
+lie in a bench, a bus stop or a parked car: two small ones are left (ii2 first hoop, ix2 third hoop).
 
-Seconds of the robot / par time. The seconds of tasks that failed first include the lost tries. The robot tries no short cuts and rides slowly round corners, so a player who knows his way is faster:
+Seconds of the robot / par time on that city, all 40 won. The seconds of tasks that failed first include the lost tries. The robot tries no short cuts and rides slowly round corners, so a player who knows his way is
+faster; it makes its combos at once, so in tasks of tricks (vi1, iii2, x2) a beginner is slower:
 
-| City | Task and seconds / par |
-|---|---|
-| packed 04:44 | v2 114/131, vi1 19/53, iii1 100/62, iii3 41/87, vii1 119/114, ix3 168/85, x2 46/58, xi1 88/56, xi2 176/117, xi3 76/78, xii3 137/60, xiii1 138/144, xiii3 52/87, xiv1 84/59, xiv2 154/70, last 110/81, xii2 327/229, xiv3 71/95, x3 34/87 |
-| packed 03:25 | v1 12/60, v3 123/125, i1 134/100, i2 101/83, i3 157/66, ii1 145/120, ii2 353/75, ii3 73/62, iii2 38/70, vi2 122/169, vii2 132/64, vii3 74/109, viii1 116/59, viii2 74/60, viii3 90/87, ix1 119/107, ix2 178/94, xiii2 78/67 |
+v1 12/60, v2 107/131, v3 129/125, i1 129/100, i2 86/84, i3 99/66, ii1 127/120, ii2 78/75, ii3 62/62, iii1 67/62, iii2 22/70, iii3 71/87, vi1 17/53, vi2 121/168, vi3 82/50, vii1 140/114, vii2 43/64, vii3 85/109, viii1 78/59, viii2 99/60, viii3 62/87, ix1 98/107, ix2 239/94, ix3 104/87, x1 120/123, x2 37/58, x3 55/87, xi1 80/56, xi2 148/117, xi3 73/78, xii1 159/154, xii2 289/232, xii3 61/60, xiii1 118/144, xiii2 58/67, xiii3 68/87, xiv1 79/59, xiv2 89/70, xiv3 75/95, last 98/80
 
-iii3, viii3, x3 and xiii3 were won against the real enemy. In xii1 the robot follows the strokes to the end and comes 5 to 6 s after the cogwheel train, twice; a player who takes the curves without braking wins.
-In x1 an earlier version of the robot went round in 126 s; the present one brakes too much there and needs more than the 156 s of the rival.
-It did not finish two tasks in their last form. vi3 wants one combo over four hoops: it was won twice on the older city (151 and 196 s) and lost seven times on this one, so it is the hardest task for a beginner. In ix3 the
-fourth blot was moved out of the pool after the ride of 168 s; now the way leads over the small bridge, which has no railing, and the robot falls off its edge again and again.
+iii3, viii3, x3 and xiii3 were won against the real enemy. Two tasks failed once before they were won (i3 against the Sikló, viii2).
 
 `tests/missions_marks/stage.html` shows the marks and the rivals on a bare stage, without the city and with little memory; the command for the pictures stands at its top.
 
