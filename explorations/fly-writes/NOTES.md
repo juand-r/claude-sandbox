@@ -598,7 +598,7 @@ the fly's at 2,000) against the fly at 2,000 (by_hand.sh after). If the timing r
 against the better-trained degree network, it is weak.
 The letters-only difference is read with the same margins.
 
-2026-12-27 02:09 Fly latest-character profile with 64 stories (rerun 01:58 to about 02:08, one thread;
+2026-12-27 02:09 Fly latest-character profile with 64 stories (rerun 01:58 to 02:08 by log and file time, one thread;
 training slowed to about 11 s a step meanwhile): L_k for k = 0..8 = 3.90 (3.61 to 4.21), 2.37,
 0.68, 0.18 (0.13 to 0.23), 0.10, 0.06, 0.03, 0.018, 0.012 (0.004 to 0.021); intact bits at those
 moments 2.92; share at k = 0 0.53; 95% of the summed cost falls at k = 0..2. With 64 stories every
