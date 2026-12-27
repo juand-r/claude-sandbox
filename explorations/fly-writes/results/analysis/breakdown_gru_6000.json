@@ -1,0 +1,128 @@
+{
+ "step": 6000,
+ "sums": {
+  "all": {
+   "exact": 0.434,
+   "len": 0.98,
+   "last": 0.48,
+   "first": 0.84
+  },
+  "by_op": {
+   "exact": {
+    "*": 0.259,
+    "+": 0.538,
+    "-": 0.379
+   },
+   "last": {
+    "*": 0.397,
+    "+": 0.561,
+    "-": 0.394
+   }
+  },
+  "n_by_op": {
+   "+": 132,
+   "-": 66,
+   "*": 58
+  },
+  "baseline_best_constant": {
+   "last": 0.176,
+   "first": 0.422,
+   "len": 0.641
+  }
+ },
+ "puzzle_baselines": {
+  "order_always_first_name": 0.232,
+  "order_always_last_name": 0.451,
+  "order_random_name": 0.333,
+  "syllogism_majority_answer": 0.421
+ },
+ "puzzles": {
+  "by_kind": {
+   "exact": {
+    "order": 0.232,
+    "syllogism": 0.667
+   },
+   "well_formed": {
+    "order": 0.831,
+    "syllogism": 1.0
+   }
+  },
+  "n_by_kind": {
+   "order": 142,
+   "syllogism": 114
+  },
+  "syllogism_answers": {
+   "No": 45,
+   "Yes": 41,
+   "Unknown": 28
+  },
+  "syllogism_truth": {
+   "Unknown": 48,
+   "No": 33,
+   "Yes": 33
+  }
+ },
+ "sums_strict": {
+  "all": {
+   "n": 256,
+   "exact": 0.434
+  },
+  "no_twin": {
+   "n": 88,
+   "exact": 0.364
+  },
+  "no_identity": {
+   "n": 229,
+   "exact": 0.415
+  },
+  "no_twin_no_identity": {
+   "n": 85,
+   "exact": 0.353
+  },
+  "identity_rule_baseline": 0.105,
+  "identity_rule_baseline_no_twin": 0.034,
+  "distinct": {
+   "n": 205,
+   "exact": 0.468
+  },
+  "products_distinct": 13,
+  "products": 58
+ },
+ "code": {
+  "has_return": 1.0,
+  "math": 0.43359375,
+  "logic": 0.42578125,
+  "code_runs": 1.0,
+  "code_correct": 0.546875,
+  "distinct_specs": 28,
+  "specs_right": [
+   "# take a, add 1, then add 7",
+   "# take a, add 4",
+   "# take a, add 4, then add b",
+   "# take a, add 7, then add b",
+   "# take a, add 7, then multiply by 6",
+   "# take a, add 8, then multiply by 4",
+   "# take a, add b",
+   "# take a, multiply by 4",
+   "# take a, multiply by 4, then subtract 4",
+   "# take a, multiply by 8",
+   "# take b, add 3, then subtract 7",
+   "# take b, multiply by 6, then multiply by 4",
+   "# take b, multiply by b",
+   "# take b, multiply by b, then multiply by 5",
+   "# take b, subtract 5, then subtract 1",
+   "# take b, subtract 7"
+  ],
+  "most_common_spec_share": 0.109,
+  "chained": 41,
+  "chained_distinct": 22,
+  "twin_in_training": 36,
+  "twin_in_training_distinct": 18,
+  "no_twin": {
+   "n": 28,
+   "correct": 0.179
+  },
+  "pool_held_out_chained": 225,
+  "pool_held_out_chained_with_twin": 154
+ }
+}

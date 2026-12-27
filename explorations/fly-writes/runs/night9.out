@@ -3,3 +3,9 @@
 14:40 fly at step 6000; analyses and page export
 14:40 gru: resuming from its checkpoint (last logged step 2800)
 14:40 gru: training to step 6000
+15:31 night9.sh started (night8.sh after the machine stop; resumed runs replay their data)
+15:31 GRU learning rate: 0.003
+15:31 fly at step 6000; analyses and page export
+15:32 gru: resuming from its checkpoint (last logged step 3520)
+15:32 gru: training to step 6000
+15:48 frozen-reservoir grid: counts, gain 3, leak 0.8
