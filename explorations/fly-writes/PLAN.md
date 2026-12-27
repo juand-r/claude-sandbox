@@ -63,6 +63,14 @@ Revised 20:13 and 21:30, driver updated 20:25, 21:21 (`night7.sh`, after a machi
 | ~13:50 to ~14:50 | the two unfinished frozen-reservoir grid conditions; skipped after 15:30 |
 | 13:15 to 17:00 | report PDF and page, in parallel (light processor use only) |
 
+27 December: the machine had stopped on 23 December at 00:04, during the degree run
+(checkpoint at step 1,436). `train.py` now replays the data stream on resume (exact: NOTES,
+27 December). `night9.sh` (started 01:44) runs the rest of `night8.sh`'s list in the same order,
+with no clock guard. Estimates at 6 s a step for the shuffles: degree done ~02:45, layered
+~06:10, GRU tests and GRU ~07:00, frozen ~08:30, second seeds ~10:00, fly to 6,000 ~15:00,
+GRU part 2 and the grid after that. The runs progress only while the session is active
+(inferred from the stop a few minutes after the pause on 22-23 December).
+
 Drivers: `night.sh` (18:21, replaced at 18:24: its GRU run had no stop at M), `night2.sh`
 (replaced 19:21: seed replicates), `night3.sh` and `morning.sh` (replaced 20:06: analyses
 between runs), `night4.sh` (replaced 20:12: layered control), `night5.sh` (replaced 20:25:
@@ -81,7 +89,7 @@ schedule is the same flat rate.
 - [x] Tasks and held-out split (`tasks.py`), evaluation (`evaluate.py`), training loop (`train.py`)
 - [x] GRU control (`gru.py`); output bias now starts at letter frequencies like the fly's
 - [x] Learning-rate test (NOTES 18:00-18:20)
-- [ ] Main run (part 1 done), controls (running and queued in `night8.sh`)
+- [ ] Main run (part 1 done), controls (running and queued in `night9.sh`, which replaced `night8.sh` on 27 December)
 - [x] Neuron positions (`positions.py`: mean synapse location; 280 neurons have none)
 - [x] Browser version of the brain (`web/brain.js`, `web/worker.js`): matches numpy to 3e-6
       in log-probability; float16 weights change log p by at most 3e-3
