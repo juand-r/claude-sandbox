@@ -68,3 +68,4 @@ Entries marked (wish) are things that the real place has and the game does not.
 - Szilágyi Dezső tér: low wall and grass bank to the quay road.
 - Szent István tér: ornamental paving. Vigadó tér and the promenade: more of the planters, firs and double-armed lamps.
 - Gellért Hill: bushes on the cliffs behind the Rudas Bath and beside the waterfall.
+- Fisherman's Bastion: a thin bright gap in the floor between the arch at the top of the southern stairs and the square (seen in the trailer at 7 s, looking south from the arch). Not repaired.
