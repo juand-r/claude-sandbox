@@ -53,7 +53,10 @@ The trailer is filmed from the real game, frame by frame. The film itself is not
 
 ```
 node tools/trailer.mjs shots                  # films the shots of tools/trailer_shots.mjs (--stills 3: a few pictures of each)
-node tools/trailer_cards.mjs cards            # the letters
-node tools/sound.mjs sound music              # the game's own band
-python tools/trailer_cut.py shots cards sound/music.wav trailer.mp4
+node tools/trailer_cards.mjs cards            # the last card
+python tools/trailer_score.py score.wav       # the music: our own tune, played by a sampled orchestra
+python tools/trailer_cut.py shots cards score.wav trailer.mp4
 ```
+
+The music needs `apt-get install fluidsynth musescore-general-soundfont-lossless`. The samples are under the MIT licence, in parts CC0 or in the
+public domain. The score is written in beats (100 a minute, 18 pictures each), and every cut of the film lies on a beat.

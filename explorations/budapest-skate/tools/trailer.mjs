@@ -1,6 +1,6 @@
 // Films the shots of the trailer from the real game, frame by frame in even steps of time: the software renderer needs a second or two for a frame.
 //   node tools/trailer.mjs <dir> [shot ...] [--size 1280x720] [--fps 30] [--tier high]        JPEG files in <dir>/<shot>/
-//   node tools/trailer.mjs <dir> [shot ...] --stills 3                                        only so many pictures of each shot, to look at the story first
+//   node tools/trailer.mjs <dir> [shot ...] --stills 3                                        only so many pictures of each shot, to look at the story first; --at 2,3.5: at these seconds
 // The shots are in tools/trailer_shots.mjs; sound, letters and cut are in tools/trailer_cut.py.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,14 +38,15 @@ const g = await open({ size: a.size ?? '1280x720', tier: a.tier ?? 'high', quiet
 try {
   await g.page.evaluate(studio);
   for (const s of SHOTS.filter((s) => !want.length || want.includes(s.name))) {
-    const out = path.join(dir, s.name), n = Math.round(s.seconds * fps), pick = stills ? new Set(Array.from({ length: stills }, (_, i) => Math.round((i + 0.5) / stills * n))) : null; fs.mkdirSync(out, { recursive: true });
+    const out = path.join(dir, s.name), n = Math.round(s.seconds * fps), pick = a.at ? new Set(String(a.at).split(',').map((t) => Math.round(t * fps))) : stills ? new Set(Array.from({ length: stills }, (_, i) => Math.round((i + 0.5) / stills * n))) : null; fs.mkdirSync(out, { recursive: true });
     await g.page.evaluate((s) => window.film.begin(s), Object.fromEntries(Object.entries(s).map(([k, v]) => [k, typeof v === 'function' ? v.toString() : v])));
+    const note = await g.page.evaluate(() => { const n = window.film.note; window.film.note = null; return n; }); if (note) console.log(note.slice(0, 1500));
     const t1 = Date.now();
     for (let i = 0; i < n; i++) {
       const url = await g.page.evaluate(([dt, seen, sharp]) => window.film.step(dt, seen, sharp), [1 / fps, !pick, !!pick?.has(i)]);
       if (url) fs.writeFileSync(path.join(out, String(i).padStart(4, '0') + '.jpg'), Buffer.from(url.split(',')[1], 'base64'));
     }
-    console.log(`${s.name}: ${n} frames, ${((Date.now() - t1) / 1000).toFixed(0)} s, at ${((Date.now() - t0) / 1000).toFixed(0)} s | ${(await g.page.evaluate(() => window.film.log)).filter((l) => !a.only || a.only.split(',').some((w) => l.includes(w))).join(', ').slice(0, 700)}`); const note = await g.page.evaluate(() => window.film.note); if (note) console.log(note.slice(0, 1500));
+    console.log(`${s.name}: ${n} frames, ${((Date.now() - t1) / 1000).toFixed(0)} s, at ${((Date.now() - t0) / 1000).toFixed(0)} s | ${(await g.page.evaluate(() => window.film.log)).filter((l) => !a.only || a.only.split(',').some((w) => l.includes(w))).join(', ').slice(0, 700)}`);
   }
 } finally { await g.close(); }
 if (g.errors.length) { console.error(`${g.errors.length} error(s) in the page: ${g.errors.slice(0, 3).join(' | ').slice(0, 600)}`); process.exitCode = 1; }
