@@ -178,7 +178,8 @@ def latest(step=2000):
     ax.set_xlabel("characters since the replaced one was read (0: the readout right after it)")
     ax.set_ylabel("extra bits on the next\ncharacter")
     ax.set_xticks(have[0][3]["k"])
-    ax.set_ylim(bottom=0)
+    ax.set_ylim(bottom=min(0, min(min(r["lo"]) for *_, r in have)))
+    ax.axhline(0, color="#c2c2c2", lw=0.8, zorder=0)
     ax.grid(axis="y", color=GRID, lw=0.6)
     if len(have) > 1:
         ax.legend(frameon=False, fontsize=7.5)

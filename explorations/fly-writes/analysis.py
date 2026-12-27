@@ -17,7 +17,7 @@
 
 RUN is a run directory (runs/fly, runs/degree, ...); its config.json says how to build the model.
 """
-import itertools, json, os, re, sys
+import hashlib, itertools, json, os, re, sys
 import numpy as np, pandas as pd, torch
 from brain import load
 from model import FlyNet, BOS, encode
@@ -271,14 +271,16 @@ def readout(run, ckpt, n_docs=4, n_chars=300):
 
 def latest(run, ckpt, n_docs=16, n_chars=300, n_after=8, seed=0):
     """How soon the latest character reaches the readout. Each held-out story (the first n_docs with
-    at least 60 characters, cut to n_chars) runs in net.B copies: copy 0 intact, and in each other copy
+    at least 60 characters, cut to n_chars inputs: the start symbol and n_chars - 1 characters) runs in net.B copies: copy 0 intact, and in each other copy
     one character replaced, at evenly spaced positions, by another drawn from the stories' character
     frequencies. Only the input changes; every scored target stays the true character. At the readout
     moment k characters after the replaced one (k = 0: right after it, predicting the next character),
     the cost is the copy's -log2 p of the true next character minus the intact copy's. With K ticks
     per character, at k = 0 only outputs within K-1 synapses of the input can carry the replaced
-    character. 95% intervals from resampling stories."""
+    character. 95% intervals from resampling stories. inputs_sha1 identifies every input sequence, so that
+    latest_compare can check that two runs saw the same stories, positions and replacements."""
     net, nr, cfg, d = build(run, ckpt, B=16)
+    sha = hashlib.sha1()
     rng = np.random.default_rng(int(seed))
     n_docs, n_chars, n_after = int(n_docs), int(n_chars), int(n_after)
     stories = [s for s in evaluate.heldout_docs()["story"] if len(s) >= 60][:n_docs]
@@ -294,6 +296,8 @@ def latest(run, ckpt, n_docs=16, n_chars=300, n_after=8, seed=0):
             q = np.where(alphabet == x[t], 0.0, freq)
             y[t] = rng.choice(alphabet, p=q / q.sum())
             seqs.append(y)
+        for q_ in seqs:
+            sha.update(np.asarray(q_, np.int64).tobytes() + b"|")
         lp = net.run(seqs)["logp"]                        # lp[b][t]: log p of seqs[b][t + 1], read after character t
         costs.append([[(lp[0][t + k] - lp[j + 1][t + k]) / np.log(2) for k in range(n_after + 1)]
                       for j, t in enumerate(pos)])
@@ -306,7 +310,8 @@ def latest(run, ckpt, n_docs=16, n_chars=300, n_after=8, seed=0):
            "chars_per_story": n_chars, "intact_bits_at_those_moments": float(np.mean(base)),
            "k": list(range(n_after + 1)), "cost_bits": per_story.mean(0).tolist(),
            "lo": np.quantile(boot, 0.025, 0).tolist(), "hi": np.quantile(boot, 0.975, 0).tolist(),
-           "per_story_cost_bits": per_story.tolist()}               # same stories and replacements in every run: paired
+           "per_story_cost_bits": per_story.tolist(),               # same stories and replacements in every run: paired
+           "inputs_sha1": sha.hexdigest()}
     json.dump(res, open(f"{OUT}/latest_{name_of(run, d)}.json", "w"), indent=1)
     print({k: np.round(v, 3).tolist() if isinstance(v, list) else v for k, v in res.items()})
 
@@ -315,7 +320,7 @@ def latest_compare(pa, pb, n_boot=10000, seed=0):
     """Paired comparison of two latest_* files (network B minus network A), resampling stories: the difference
     in cost at each k, and in the share of the summed cost (k = 0 to the last) that falls at k = 0."""
     A, B = (json.load(open(p)) for p in (pa, pb))
-    for key in ("stories", "positions_per_story", "chars_per_story", "k"):
+    for key in ("stories", "positions_per_story", "chars_per_story", "k", "inputs_sha1"):
         assert A[key] == B[key], f"different {key}"
     a, b = (np.array(x["per_story_cost_bits"]) for x in (A, B))        # [stories, k]
     idx = np.random.default_rng(int(seed)).integers(0, len(a), (int(n_boot), len(a)))

@@ -498,7 +498,7 @@ Degree shuffle at step 1,000, held-out bits per character (fly in brackets): sto
 puzzles 18.0% (7.4%).
 
 23:38 New analysis, analysis.py latest: how soon a character reaches the readout, measured in the
-trained network rather than counted in the graph. Each of 16 held-out stories (first 300
+trained network rather than counted in the graph. Each of 16 held-out stories (300 inputs: the start symbol and the first 299
 characters) runs in 16 copies: one intact, and in each other one character replaced (15
 evenly spaced positions; replacement drawn from the stories' character frequencies). Only
 the input changes; the scored targets stay true. Cost at the readout k characters after the
@@ -555,3 +555,12 @@ latest-character analyses, their paired comparisons and the share between traini
 after now only copies the grid file.
 Inferred, not verified: the container seems to stop when the session goes idle, so runs progress
 only while a turn is active.
+
+2026-12-27 01:55 Review of the latest-character analysis (workflow wf_38212443-ba4, resumed after the
+pause). Code lens: six findings, all confirmed by the verifier and fixed: F1 latest now stores
+inputs_sha1 (every input sequence) and latest_compare asserts it matches; F2 the figure no longer
+clips below zero and draws a zero line; F3 interval macros in math mode; F4 LatShareFly comes from
+the fly file (0.51); F5 stories are the start symbol plus 299 characters (wording corrected in the
+docstring and above; the cut is unchanged so the existing fly numbers stay valid). F6 (wording of
+"close to nothing") is handled with the claims findings. The fly's analysis was rerun to store the
+checksum: every value identical to the earlier file; inputs_sha1 fb5c5e19...
