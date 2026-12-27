@@ -694,3 +694,13 @@ readings are provisional until the seed spread; the share moved 0.74 / 0.47 / 0.
 stories over steps 500-2,000, so it describes step 2,000 only; the layered shuffle keeps the layer
 structure, not only distance; the discussion now states this report's own exception to the
 "equal routes, real wiring wins" pattern; the layered net is named "layered shuffle" everywhere.
+
+2026-12-27 05:47 Observation, frozen fly (readout and output bias trained; strengths, biases, speeds and input
+patterns frozen; the fly's learning rates, as planned): held-out bits at step 500 are 4.88 stories,
+5.63 sums, 5.49 code, 5.28 puzzles, worse than at step 0 (4.79, 6.13, 4.85, 5.07, the letter
+frequencies) on all but sums. The training loss stays at 5.0-5.6 with spikes (grad norm up to 6.8
+before clipping) and does not fall after step 50. So far the readout alone does not use the frozen
+network's descending neurons. Possible reasons, untested: few descending neurons carry anything
+(only 112 within two synapses of the input, and the trained fly had about one with a mean rate
+above 0.01), and the readout standardises the rates across neurons, which can magnify noise when
+almost all are zero. I will not change the planned settings; the result is reported as it is.
