@@ -199,8 +199,8 @@ two shuffles and the frozen fly also use the fly's learning rates; the GRU has i
   neuron receives as many inputs from each layer as before. Who connects to whom, within
   those constraints, is random. Below it is called the layered shuffle.
 \item Frozen fly. The real wiring with only the readout trained: the strengths, biases,
-  speeds and input patterns keep their initial values. This measures what the untrained
-  connectome provides on its own.
+  speeds and input patterns keep their initial values. This tests whether a readout,
+  trained with the fly's settings, can use the untrained connectome.
 \item GRU. A standard gated recurrent network with 1,000 units and 3,394,097 parameters,
   about as many as the fly network trains, reading one character per step. Its learning rate
   was the better of $10^{-3}$ and $3\times10^{-3}$ after 300 steps, and applies to all its

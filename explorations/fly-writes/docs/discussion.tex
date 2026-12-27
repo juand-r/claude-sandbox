@@ -24,11 +24,16 @@ rough measure of how much a run can vary. The tuning favoured the fly network
 The two other controls put these differences in proportion. An ordinary recurrent network, a
 GRU with about as many trained parameters, was ahead of all three connectome networks by a
 wide margin: \GapFlyGruStory{} bits per character ahead of the fly network on stories, where
-the degree shuffle was \GapFlyDegStory{} ahead. Only the GRU showed traces of the skills the
-problems test (Section~\ref{sec:wiring}). The fly wiring with only its readout trained learned
-almost nothing. My reading is that, for this task and budget, the connectome is a poor
-architecture whichever way it is wired, and that training its connections mattered more than
-which wiring was trained.
+the degree shuffle was \GapFlyDegStory{} ahead. Only the GRU's answers followed the problems
+in some way, chiefly in the size of a sum and the form of a function (Section~\ref{sec:wiring}).
+The GRU had its own learning rate and read each character in one update, so this comparison is
+not only about wiring. My reading is that, for this task, interface and budget, the connectome
+network is a poor architecture in each of the three wirings tried.
+
+The fly wiring with only its readout trained learned almost nothing. This does not show how
+much training the connections was worth: the control froze the input patterns, biases and
+speeds as well as the strengths, and its readout was trained at the rate set for the full
+network, which may not suit a readout trained alone.
 
 My reading is that part of the reason is distance from the input. The degree shuffle brings far
 more of the outputs within reach of the latest character, and its prediction depends more on

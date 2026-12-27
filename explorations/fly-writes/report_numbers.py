@@ -74,6 +74,12 @@ ok = all(st in lg[r] for r in lg for st in (1, 50))
 put("TrainStepOne", f"{lg['fly'][1]['bits']:.2f}" if ok and abs(lg['fly'][1]['bits'] - lg['degree'][1]['bits']) < 1e-6 else None)
 put("TrainFlyFifty", f"{lg['fly'][50]['bits']:.2f}" if ok else None)
 put("TrainDegFifty", f"{lg['degree'][50]['bits']:.2f}" if ok else None)
+# the frozen fly's training loss: step 1, then mean over windows of logged steps (start, end inclusive)
+lz = jl("runs/frozen/log.jsonl")
+for name, lo, hi in [("Early", 10, 50), ("Mid", 60, 500), ("Late", M - 490, M)]:
+    v = [x["bits"] for x in lz if lo <= x["step"] <= hi]
+    put("FrozTrain" + name, f"{np.mean(v):.2f}" if lz and lz[-1]["step"] >= M else None)
+put("FrozTrainStepOne", f"{lz[0]['bits']:.2f}" if lz and lz[0]["step"] == 1 else None)
 e5 = {r: at(r, 500, full=False) for r in ("fly", "degree")}
 e20 = {r: at(r, M, full=False) for r in ("fly", "degree")}
 for d, D in [("story", "Story"), ("code", "Code"), ("logic", "Logic"), ("math", "Math")]:
@@ -408,6 +414,16 @@ put("BaseOrderLast", f"{100 * pb['order_always_last_name']:.1f}" if rows else No
 put("BaseSylMajority", f"{100 * pb['syllogism_majority_answer']:.1f}" if rows else None)
 
 # details of the answers, per model (analysis.py answers and breakdown), for the text
+SYL_ANSWERS = ("Yes", "No", "Unknown")
+code_ops = lambda body: re.findall(r"[-+*]", body)                  # arithmetic operators, in order
+
+
+def code_kind(body):
+    """Kind of a list function's body: comprehension or counting loop, and its comparison."""
+    kind = "comprehension" if "[x" in body else "loop" if "for x in xs" in body else "other"
+    return kind, ">" if ">" in body else "<" if "<" in body else ""
+
+
 for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "ShufM"), (f"layered_{M}", "LayM"), (f"frozen_{M}", "FrozM"),
                   (f"gru_{M}", "GruM"), (f"fly_{FS}", "FlyF"), (f"gru_{F}", "GruF")]:
     b, a = ja(f"breakdown_{name}"), ja(f"answers_{name}")
@@ -449,7 +465,19 @@ for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "ShufM"), (f"layered_{M}
         put(tag + "SumsTop", None)
         put(tag + "SumsRight", None)
     put(tag + "SumsBinary", str(sum(bool(x) and set(x) <= set("01") for x in sums)) if a else None)   # answers made of 0s and 1s
+    put(tag + "SumsOkN", str(sum(g.rstrip() == w for _, w, g in a["math"])) if a else None)       # exact sums, count
     put(tag + "SumsRightLength", str(sum(len(g.rstrip()) == len(w) for _, w, g in a["math"])) if a else None)
+    # finer partial credit, used for the GRU: first digit of the subtractions (none has a twin in training),
+    # syllogism answers by the premise's first word, and the operators and kind of the code answers
+    put(tag + "SubFirst", str(sum(bool(g.strip()) and g.strip()[0] == w[0] for p, w, g in a["math"] if "-" in p)) if a else None)
+    syl = [(q.split()[0], w, g.strip()) for q, w, g in a["logic"] if w in SYL_ANSWERS] if a else None
+    put(tag + "SylNoUnknown", str(sum(f == "No" and g == "Unknown" for f, _, g in syl)) if a else None)
+    put(tag + "SylAllYes", str(sum(f == "All" and g == "Yes" for f, _, g in syl)) if a else None)
+    put(tag + "SylAllYesOnUnknown", str(sum(f == "All" and w == "Unknown" and g == "Yes" for f, w, g in syl)) if a else None)
+    put(tag + "CodeOpOrder", str(sum(code_ops(w) == code_ops(g) for q, w, g in a["code"] if "def f(a, b)" in q)) if a else None)
+    code_vars = lambda body: re.findall(r"\b[ab]\b", body)          # variables used, in order
+    put(tag + "CodeVarsWrong", str(sum(code_vars(w) != code_vars(g) for q, w, g in a["code"] if "def f(a, b)" in q)) if a else None)
+    put(tag + "CodeListKind", str(sum(code_kind(w) == code_kind(g) for q, w, g in a["code"] if "def f(xs)" in q)) if a else None)
     if b:
         top, n_top = next(iter(b["puzzles"]["syllogism_answers"].items()))           # most common answer, first 10 characters
         put(tag + "SylTop", tex(top))
@@ -461,6 +489,23 @@ put("SylN", str(b0["puzzles"]["n_by_kind"]["syllogism"]) if b0 else None)
 a0 = ja(f"answers_fly_{M}")                         # the code prompts are the same for every model
 put("CodeABN", str(sum("def f(a, b)" in q for q, _, _ in a0["code"])) if a0 else None)
 put("CodeN", str(len(a0["code"])) if a0 else None)
+put("SumsAll", str(len(a0["math"])) if a0 else None)
+put("CodeListN", str(sum("def f(xs)" in q for q, _, _ in a0["code"])) if a0 else None)
+if a0:
+    subs = [w for p, w, _ in a0["math"] if "-" in p]
+    put("SubN", str(len(subs)))
+    put("BaseSubFirst", str(Counter(w[0] for w in subs).most_common(1)[0][1]))    # best constant first digit
+    by_op = {}
+    for p, w, _ in a0["math"]:
+        by_op.setdefault(re.search(r"[-+*]", p).group(), []).append(len(w))
+    put("BaseLenN", str(sum(Counter(v).most_common(1)[0][1] for v in by_op.values())))   # best constant length per operator
+    syl0 = [(q.split()[0], w) for q, w, _ in a0["logic"] if w in SYL_ANSWERS]
+    put("SylNoN", str(sum(f == "No" for f, _ in syl0)))
+    put("SylAllN", str(sum(f == "All" for f, _ in syl0)))
+    put("SylAllUnknownN", str(sum(f == "All" and w == "Unknown" for f, w in syl0)))
+else:
+    for k in ("SubN", "BaseSubFirst", "BaseLenN", "SylNoN", "SylAllN", "SylAllUnknownN"):
+        put(k, None)
 put("OrderN", str(b0["puzzles"]["n_by_kind"]["order"]) if b0 else None)
 
 

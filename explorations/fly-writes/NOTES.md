@@ -709,3 +709,16 @@ almost all are zero. I will not change the planned settings; the result is repor
 puzzles; letter frequencies 4.79, 6.13, 4.85, 5.07. Exact: one sum. The readout alone learned
 almost nothing, with an unstable training loss. Written up as observed; the reasons are untested.
 fly_s1 (second seed, to step 500) started 06:51; degree_s1 follows.
+
+2026-12-27 07:15 Fact-check of the GRU, frozen-fly, summary and discussion text (workflow wf_6f312915-058):
+25 findings, all confirmed by the verifiers; applied. Main ones: the summary said the timing share
+was "no more concentrated" in the shuffle, but against the fly that comparison is undetermined;
+the GRU's syllogism skill is almost all the premise's first word (Unknown to all 59 "No"
+syllogisms; Yes to 26/33 Yes and 13/22 Unknown among "All" ones); the code-form measure is
+partly given by the prompt, replaced by operator order (37/41) and list-body kind (23/23); carry
+examples had training twins, replaced by the subtraction first digit (45/66, constant 16);
+"training its connections mattered more" overreached (the frozen control froze more and may
+have an unsuitable readout rate). One proposed fix was false and not used: "the wirings differ
+from one another by less than any of them trails the GRU" fails on code (0.48 vs 0.31) and
+puzzles. New macros: SubFirst, SylNoUnknown, SylAllYes(OnUnknown), CodeOpOrder, CodeListKind,
+CodeVarsWrong, FrozTrain*, SumsOkN, SumsAll, BaseLenN.

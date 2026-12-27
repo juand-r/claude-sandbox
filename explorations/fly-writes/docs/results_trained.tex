@@ -127,7 +127,9 @@ generated problems can repeat.
 \includegraphics[width=\linewidth]{fig/train_curves.pdf}
 \caption{Training bits per character on the batches all networks read. Each point is the mean
 of five batches ten steps apart, and each batch's loss is measured before the network trains
-on it. Lower is better. Every network sees the same characters in the same order.}
+on it. Lower is better. Every network sees the same characters in the same order. The y axis
+stops at 5.5 bits, so the readout-only curve runs off the top of the sums panel and, at its
+peaks, the puzzles panel.}
 \label{fig:traincurves}
 \end{figure}
 
@@ -189,44 +191,63 @@ against \FlyMStory{} for the fly network and \ShufMStory{} for the degree shuffl
 differences, fly minus GRU, are \CmpFlyGruStory{} on stories, \CmpFlyGruMath{} on sums,
 \CmpFlyGruCode{} on code and \CmpFlyGruLogic{} on puzzles.
 
-Unlike the connectome networks, the GRU shows the beginnings of the skills the problems test.
-It got the first digit of \GruMFirstDigit\% of the sums right, against \BaseFirstDigit\% for
-the best constant guess, and its answer had the right number of digits for
-\GruMSumsRightLength{} of the 256. Its exact answers include additions and subtractions that
-need a carry or a borrow (\texttt{58+93=151}, \texttt{76-47=29}), though it got only
-\GruMSumsAddOk\% of the additions and \GruMSumsSubOk\% of the subtractions right. On
-syllogisms it was right \GruMSylOk\% of the time, more often than always giving the most
-common answer (\BaseSylMajority\%). It answered Yes to \GruMSylYesOk{} of the
-\GruMSylYesN{} syllogisms whose answer is Yes and Unknown to \GruMSylUnknownOk{} of the
-\GruMSylUnknownN{} whose answer is Unknown, but it never answered No. On order puzzles it named
-the right person only \GruMOrderOk\% of the time, less often than always naming the person
-introduced last (\BaseOrderLast\%). All its code answers ran. All \GruMCodeForm{} matched the
-kind of function asked for, working on the list for functions of a list and on \texttt{a} and
-\texttt{b} otherwise, where the fly network's and the degree shuffle's single answer matched
-only the \CodeABN{} functions of \texttt{a} and \texttt{b}. But the numbers in the GRU's
-functions were mostly wrong, and \GruMCodeOk\% returned the right values.
+Unlike the connectome networks, the GRU gave answers that followed the problems in some
+ways, though it solved few of them. It got the first digit of \GruMFirstDigit\% of the sums
+right, against \BaseFirstDigit\% for the best constant guess. The subtractions, none of which
+has a twin in training, show the same: it got the first digit of \GruMSubFirst{} of the
+\SubN{} right, where the best constant digit is right for \BaseSubFirst{} and the three trained
+connectome networks managed between \ShufMSubFirst{} and \FlyMSubFirst. Its last digit, however, was right
+for \GruMLastDigit\% of the sums, less often than the best constant guess (\BaseLastDigit\%).
+It answered \GruMSumsAddOk\% of the additions, \GruMSumsSubOk\% of the subtractions and
+\GruMSumsNoTwinOk\% of the sums without a twin in training exactly (Table~\ref{tab:breakdown}).
 
-My reading is that, in the same number of steps on the same characters, the GRU learned some of
-what the problems test: the rough size of a sum, which syllogisms end in Yes, and the shape of
-the function a description asks for. None of the connectome networks learned any of these.
+On syllogisms the GRU was right \GruMSylOk\% of the time, more often than always giving the
+most common answer (\BaseSylMajority\%), but almost entirely through the first word of the
+premise. It answered Unknown to all \SylNoN{} syllogisms that begin with ``No'' and never
+answered No. The \SylAllN{} that begin with ``All'' are the \GruMSylYesN{} whose answer is Yes
+and \SylAllUnknownN{} whose answer is Unknown; it answered Yes to \GruMSylYesOk{} of the first
+and to \GruMSylAllYesOnUnknown{} of the second. On order puzzles it named the right person only
+\GruMOrderOk\% of the time, less often than always naming the person introduced last
+(\BaseOrderLast\%).
+
+All the GRU's code answers ran, and their form followed the description. In
+\GruMCodeOpOrder{} of the \CodeABN{} functions of \texttt{a} and \texttt{b}, the operators were
+the ones the description names, in its order. All \CodeListN{} functions of a list got the
+matching body: a list comprehension for ``every number'' and a counting loop with the right
+comparison for ``count the numbers''. Each of the three trained connectome networks gave the
+same answer to every description, a test of divisibility such as \texttt{return a \% 7 == 0}, which matches none
+of them. The GRU's numbers were mostly wrong, though, and so, in \GruMCodeVarsWrong{} of the
+\CodeABN{} functions of \texttt{a} and \texttt{b}, was the choice of variable (often
+\texttt{b} where \texttt{a} was asked); \GruMCodeOk\% of its functions returned the right
+values.
+
+My reading is that the GRU learned more than any connectome network about how an answer
+depends on its problem: the rough size of a sum, though not its last digit; that a syllogism
+beginning with ``No'' does not end in Yes; and the form of the function a description asks
+for. None of the connectome networks showed any of these. Two differences other than the
+wiring favour the GRU: it has its own learning rate, the better of two tried for 300 steps,
+and it reads each character in one update rather than three ticks (Section~\ref{sec:controls}).
+
 The frozen fly, in which only the readout and the output bias train, learned almost nothing.
 At step \Matched{} it needed \FrozMStory{} bits per character on stories, \FrozMMath{} on sums,
-\FrozMCode{} on code and \FrozMLogic{} on puzzles. Letter frequencies alone need \FreqStory,
-\FreqMath, \FreqCode{} and \FreqLogic, so the frozen fly was a little better than them on
-stories and sums and worse on code and puzzles. Its training loss stopped falling within the
-first 50 steps and then jumped from batch to batch (Figure~\ref{fig:traincurves}), and its
-held-out scores moved up and down between evaluations (Figure~\ref{fig:curves}). It answered
-one sum and no puzzle, and none of its code ran.
+\FrozMCode{} on code and \FrozMLogic{} on puzzles. Letter frequencies alone, which is where its
+readout started, need \FreqStory, \FreqMath, \FreqCode{} and \FreqLogic. So the frozen fly was
+a little better than its start on stories and sums and worse on code and puzzles. Its
+training loss was \FrozTrainStepOne{} bits per character at step 1 and averaged \FrozTrainEarly{}
+over steps 10 to 50, \FrozTrainMid{} over steps 60 to 500 and \FrozTrainLate{} over the last 500
+steps, jumping from batch to batch throughout (Figure~\ref{fig:traincurves}). Its held-out scores moved up and
+down between evaluations (Figure~\ref{fig:curves}). It answered one sum and no puzzle, and
+none of its code ran.
 
-So what the fly network learned lives in its trained connections, biases, speeds and input
-patterns, not in the readout alone. Why the readout alone does so badly I did not establish.
-One possibility is that the untrained network passes little of the input to the descending
-neurons, and that the readout's rescaling of their rates across neurons turns the little that
-arrives into noise; another is that the readout's learning rate, chosen for the full network
-and kept here as planned, is too high when nothing else trains. Either way, this control shows
-that the readout cannot do the work by itself; it does not measure what the fly's wiring would
-be worth as a reservoir with a better-suited readout, which the first experiment addresses
-(Section~\ref{sec:frozen}).
+My reading is that, with these settings, training the readout alone does not reproduce what
+the full fly network learned; that needed the training of its connections, biases, speeds or
+input patterns. Why the readout alone does so badly I did not establish. One possibility is
+that the untrained network passes little of the input to the descending neurons, and that the
+readout's rescaling of their rates across neurons turns the little that arrives into noise.
+Another is that the readout's learning rate, chosen for the full network and kept here as
+planned, is too high when nothing else trains. This control therefore does not measure what
+the fly's wiring would be worth as a fixed network with a better-suited readout; the first
+experiment addresses that question (Section~\ref{sec:frozen}).
 
 \subsection{The shuffle also moves the outputs closer to the input}
 \label{sec:distance}
@@ -582,9 +603,11 @@ never rises above threshold, or nothing its target reaches affects the readout w
 not move at all, though I did not check it connection by connection. The readout has a
 larger learning rate and no such restriction. The input patterns also learn faster, but get
 no gradient while their receptor neuron is silent. The frozen fly network, in which only the
-readout trains, learned almost nothing (Section~\ref{sec:wiring}), so the readout alone does not
-carry what was learned. That control also froze the input patterns, so it cannot say how much
-of the rest lies in them rather than in the small changes of the strengths.
+readout trains, learned almost nothing (Section~\ref{sec:wiring}). With these settings, then,
+the readout could not learn on the untrained network what the full network learned, though a
+gentler training of the readout is untested. That control also froze the input patterns,
+biases and speeds, so it cannot say how much of what the full network learned lies in them
+rather than in the small changes of the strengths.
 
 Training moved the degree-preserving shuffle's strengths a little more. Its trained
 log-strengths correlate with their starting values at \StrCorrDegM; between the 1st and 99th
