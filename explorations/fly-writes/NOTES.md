@@ -786,8 +786,8 @@ New figure fig:latestquality (plots.py latest_quality). Reading now: the profile
 quality, training and wiring; whether the hard limit adds to the deficit stays open.
 
 2026-12-27 09:25 Revision review (workflow wf_01fa70b6-7b8; three lenses: argument, scope, language; each
-edit checked by a verifier). 65 proposed, 63 approved (one rejected per lens... scope R2 and one
-argument edit rejected or merged). Applied all approved edits; overlapping ones merged by hand
+edit checked by a verifier). 65 proposed (scope 20, language 25, argument 20); 64 approved, 26
+of them with corrected wording; one rejected (scope R2). Applied all approved edits; overlapping ones merged by hand
 (summary rewritten from scope S1-S6, language S1-S3, argument E02/E03/E14/E15; discussion
 distance paragraphs from E04 + language D2 + scope D3; E08/E09 move of the "other changes"
 paragraph; E16 by hand; E17 superseded by language E6). Main changes: one name per network
