@@ -13,14 +13,16 @@ learned to reason, to do arithmetic or to write working code.
 In this setting the fly's wiring did worse than random rearrangements of it. A shuffle that
 keeps every neuron's numbers of input and output connections predicted all four kinds of text
 better, and its lead opened within the first 50 steps (Section~\ref{sec:wiring}). A shuffle that
-also keeps every neuron's distance from the input predicted them better too
+also keeps every neuron's distance from the input predicted them better too, though on sums
+and code by less than two runs of one network differed at step 500
 (Section~\ref{sec:layered}). Both shuffles answered more problems exactly than the fly network,
 but by the same kind of shallow rules. The comparison rests on one run of each network at step
 \Matched. Second runs of the fly network and of the degree shuffle, trained to step 500, put
 both fly runs behind both shuffle runs on stories, code and puzzles, by more than the runs
 differed among themselves; on sums the runs overlapped (Section~\ref{sec:wiring}). The fly
 network's two runs differed by up to \SeedSdFlyLogic{} bits per character on puzzles, so the
-size of its deficit on code and puzzles is uncertain, though not its direction at step 500. The
+size of its deficit on code and puzzles is uncertain; its direction was the same in all four
+pairings of runs at step 500. The
 tuning favoured the fly network (Section~\ref{sec:limits}), so its deficit is not an artefact of
 tuning against it.
 
@@ -38,23 +40,29 @@ much training the connections was worth: the control froze the input patterns, b
 speeds as well as the strengths, and its readout was trained at the rate set for the full
 network, which may not suit a readout trained alone.
 
-My reading is that part of the reason is distance from the input. The degree shuffle brings far
-more of the outputs within reach of the latest character, and its prediction depends more on
-that character. Most of that extra dependence goes with its better overall prediction: against
-a less trained run, closer to the fly network's quality, it shrank to a fifth, and against a run
-of about the layered shuffle's quality a quarter of it remained (Section~\ref{sec:distance}).
-The layered shuffle keeps the fly's layers, and with them its distances, and its
-prediction depends on the latest character as much as the fly network's does, within the margin
-fixed beforehand. At step \Matched, keeping the layers took back about half of the degree
-shuffle's advantage over the fly network on held-out stories, a third on code and a fifth on
-puzzles; on sums the two shuffles tied. The fly network's two runs differed so much on code
-and puzzles that those two shares are rough; the share for stories is the best supported. The
-rest of the advantage, if the parts add, comes from
-something both shuffles change, which this design cannot name. One sign the timing account
-needed, a larger share of the cost at the first readout, was not shown in either comparison,
-and between the two shuffles it was absent. So distance seems to matter for how the latest
-character is used, but the results do not support the hard limit on timing of
-Section~\ref{sec:distance} as the route.
+My reading is that part of the reason is distance from the input, though the evidence on
+how it acts is mixed. The degree shuffle brings far more of the outputs within reach of the
+latest character, and its prediction depends more on that character. Most of that extra
+dependence goes with its better overall prediction: the shuffle's less trained second run,
+closer to the fly network's quality, had about a fifth of it, and the planned check cannot show
+that any remains at equal quality (Section~\ref{sec:distance}). The layered shuffle keeps the
+fly's layers, and with them its distances, and its prediction depends on the latest character
+as much as the fly network's does, within the margin fixed beforehand. At step \Matched,
+keeping the layers took back about half of the degree shuffle's advantage over the fly network
+on held-out stories, a third on code and a fifth on puzzles; on sums the two shuffles tied. The
+fly network's two runs differed so much on code and puzzles that those two shares are rough;
+the share for stories is the best supported. The rest of the advantage, if the parts add, comes
+from something both shuffles change, which this design cannot name.
+
+Whether the hard limit on timing of Section~\ref{sec:distance} is the route is not settled. Such
+a limit would concentrate the shuffle's extra cost at the first readout after a character. At
+step \Matched{} that concentration was absent between the two shuffles and undetermined between
+the degree shuffle and the fly network. At step 500, in comparisons added afterwards, it was
+present: the fly network then made much less use of the latest character at the first readout
+than the shuffle, and by step \Matched{} it had more than doubled that use. My reading is that
+few outputs within reach slow the fly network's use of the latest character early in training,
+and that training partly overcomes this. That is a softer effect than a hard limit, and it
+rests on comparisons between different runs.
 
 One recommendation follows whatever the cause. A study that compares a connectome with a
 shuffled control should report how far its readout lies from its input, in connections and in
@@ -137,8 +145,9 @@ did not make the real wiring win here. The pattern may cover two kinds of cost. 
 may limit what the latest symbol can do before its answer is read. In this report the fly
 network does use its latest character at once, and replacing that character costs the
 degree-preserving shuffle more; but the shuffle also pays more one and two characters later,
-and the layered shuffle shows no concentration of the cost at the first readout, so the
-profiles do not show that the limit binds (Sections~\ref{sec:distance} and~\ref{sec:layered}). In the
+and at step \Matched{} the cost is not concentrated at the first readout. At step 500 it was,
+and the fly network then used its latest character much less, so the limit may bind early in
+training and loosen with it (Sections~\ref{sec:distance} and~\ref{sec:layered}). In the
 two frozen networks, time is not short, and the cost of distance may be that a signal weakens
 and mixes at every connection it crosses, which frozen strengths cannot correct. That second
 reason is my guess; neither study tested it. The author of fly-distill proposed a similar account, that a byte-level

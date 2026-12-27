@@ -212,12 +212,15 @@ put("AsMoreLo", f"{100 * min(more):.0f}" if fa else None)
 put("AsMoreHi", f"{100 * max(more):.0f}" if fa else None)
 
 # cost of replacing one character, k characters before the prediction (analysis.py latest)
-for w, W in [("fly", "Fly"), ("degree", "Deg"), ("layered", "Lay")]:
-    la = ja(f"latest_{w}_{M}")
+# FlyB and DegB: the second runs at step 500 (added after the results, NOTES.md 27 December)
+for w, W in [(f"fly_{M}", "Fly"), (f"degree_{M}", "Deg"), (f"layered_{M}", "Lay"), ("fly_s1_500", "FlyB"), ("degree_s1_500", "DegB")]:
+    la = ja(f"latest_{w}")
     for k, K in enumerate(["Zero", "One", "Two", "Three"]):
         put(f"Lat{K}{W}", f"{la['cost_bits'][k]:.2f}" if la else None)
         put(f"Lat{K}CI{W}", f"${la['lo'][k]:.2f}$ to ${la['hi'][k]:.2f}$" if la else None)
-    if w == "fly":
+    if W == "FlyB":
+        put("LatShareFlyB", f"{la['cost_bits'][0] / sum(la['cost_bits']):.3f}" if la else None)
+    if W == "Fly":
         put("LatShareFly", f"{la['cost_bits'][0] / sum(la['cost_bits']):.3f}" if la else None)
         put("LatStories", str(la["stories"]) if la else None)
         put("LatPositions", str(la["positions_per_story"]) if la else None)
@@ -240,7 +243,9 @@ def ci3(v, lo, hi):
 
 for A_, B_, W in [(f"fly_{M}", f"degree_{M}", "Deg"), (f"fly_{M}", f"layered_{M}", "Lay"),
                   (f"layered_{M}", f"degree_{M}", "DegLay"), (f"fly_{M}", "degree_s1_500", "DegB"),
-                  (f"layered_{M}", "degree_s1_500", "DegBLay")]:      # DegBLay: added after the results (NOTES.md)
+                  (f"layered_{M}", "degree_s1_500", "DegBLay"),       # DegBLay and the rest: added after the results
+                  ("fly_s1_500", "degree_s1_500", "DegFive"),           # the second runs, both at step 500
+                  ("fly_s1_500", f"fly_{M}", "FlyGrow"), ("degree_s1_500", f"degree_{M}", "DegGrow")]:   # step 500 to M
     lc = ja(f"latest_cmp_{A_}_{B_}")
     for k, K in enumerate(KS):
         put(f"LatCmp{K}{W}", ci3(lc["diff_bits"][k], lc["diff_lo"][k], lc["diff_hi"][k]) if lc else None)
@@ -255,6 +260,13 @@ for A_, B_, W in [(f"fly_{M}", f"degree_{M}", "Deg"), (f"fly_{M}", f"layered_{M}
         put("LatLettersFly", f"{lc['letters_cost0_a']:.2f}" if lc else None)
         put("LatLettersPositions", f"{lc['letters_positions']:,}" if lc else None)
 
+# the extra cost the quality-matched run would show if it grew in proportion to the gap in held-out story bits
+lc_deg = ja(f"latest_cmp_fly_{M}_degree_{M}")
+ok = lc_deg and all(at(r, st, full=False) for r, st in [("fly", M), ("degree", M), ("degree_s1", 500)])
+if ok:
+    story = lambda r, st: at(r, st, full=False)["bits"]["story"]
+    prop = lc_deg["diff_bits"][0] * (story("fly", M) - story("degree_s1", 500)) / (story("fly", M) - story("degree", M))
+put("LatPropDegB", f"{prop:.2f}" if ok else None)
 # how far training moved the strengths
 for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "DegM"), (f"layered_{M}", "LayM"), (f"fly_{FS}", "FlyF")]:
     st = ja(f"strengths_{name}")
@@ -331,6 +343,18 @@ if seed_ok:
            for k in SEED_RUNS for i, x in enumerate(seed[k])])
 else:
     table("docs/tab_seeds.tex", ["network"], [["not yet run"]])
+# latest-character profiles of every network and run measured, for one table
+LAT_RUNS = [("fly wiring", "1", "fly", M), ("", "2", "fly_s1", 500), ("degree-preserving shuffle", "1", "degree", M),
+            ("", "2", "degree_s1", 500), ("layered shuffle", "1", "layered", M)]
+rows = []
+for name, run, r, st in LAT_RUNS:
+    la, ev = ja(f"latest_{r}_{st}"), at(r, st, full=False)
+    if la and ev:
+        c = la["cost_bits"]
+        rows.append([name, run, f"{st:,}", f"{ev['bits']['story']:.2f}"] + [f"{x:.2f}" for x in c[:3]] + [f"{c[0] / sum(c):.3f}"])
+table("docs/tab_latest_runs.tex", ["network", "run", "step", "stories", "0", "1", "2", "share at 0"], rows,
+      groups=[("", 3), ("extra cost at readout", 3), ("", 1)])
+
 fin = [(run, label, at(run)) for run, label in [("fly", "fly wiring"), ("gru", "GRU")]]
 model_table("docs/tab_final.tex", [model_row(f"{label}, step {r['step']:,}", r) for run, label, r in fin if r and r["step"] > M]
             or [model_row("not yet run", None)])

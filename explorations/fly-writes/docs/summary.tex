@@ -10,31 +10,35 @@ stories, sums, short Python functions and logic puzzles.
 
 After \Matched{} training steps (\MatchedChars{} million characters), the fly network had
 learned the layout and common words of each kind of text and almost nothing of the problems:
-\FlyMSumsOkN{} sums right out of \SumsAll, no puzzle and no working code. On every kind of text
-it predicted worse than two shuffles of its own wiring. A shuffle that keeps each neuron's
-numbers of inputs and outputs beat it by \GapFlyDegStory{} bits per character on held-out
-stories; a shuffle that also keeps each neuron's distance from the input beat it by
-\GapFlyLayStory. An ordinary recurrent network (a GRU) with about as many trained parameters
+\FlyMSumsOkN{} sums right out of \SumsAll, no puzzle and no working code. Two shuffles of its own
+wiring predicted every kind of text better. A shuffle that keeps each neuron's numbers of inputs
+and outputs beat it by \GapFlyDegStory{} bits per character on held-out stories; a shuffle that
+also keeps each neuron's distance from the input beat it by \GapFlyLayStory. On stories both
+differences exceed the difference between two runs of one network; on the other kinds some are
+about that size or smaller. An ordinary recurrent network (a GRU) with about as many trained parameters
 beat it by \GapFlyGruStory. The GRU was the only network whose answers followed the problems in
 some way: it got the first digit of \GruMFirstDigit\% of the sums right and wrote functions of
 the requested form, though it too solved few problems exactly. The fly wiring with only its
 readout trained learned almost nothing.
 
-My reading, from one run of each network, is that distance from the input, or the layered
-structure that fixes it, explains part of the fly network's deficit. In the fly wiring only
-\DnFlyTwo{} of the 1,303 descending neurons lie within two synapses of the input, close enough
-to reflect the latest character when the prediction is read; in the first shuffle \DnDegTwo{}
-do. That shuffle's prediction depends more on the latest character; most, though not all, of
-that difference goes with its better overall prediction. The second shuffle's prediction
-depends on the latest character as much as the fly network's does, within a margin fixed
-beforehand. At step
-\Matched, keeping the layers took back about half of the first shuffle's advantage on stories,
-a third on code and a fifth on puzzles; on sums the two shuffles tied. A strict limit on timing
-does not seem to be the route. It would concentrate the first shuffle's extra cost of a wrong
-latest character at the first prediction after it; that concentration was not shown against
-the fly network and was absent between the two shuffles. If the parts add, the rest of the
-advantage comes from something both shuffles change, such as random partners within each
-layer, the loss of reciprocal connections or each neuron's mix of excitation and inhibition.
+My reading, from one run of each network at step \Matched{} and second runs at step 500, is
+that distance from the input, or the layered structure that fixes it, explains part of the fly
+network's deficit. In the fly wiring only \DnFlyTwo{} of the 1,303 descending neurons lie within
+two synapses of the input, close enough to reflect the latest character when the prediction is
+read; in the first shuffle \DnDegTwo{} do. Keeping the layers took back about half of the first
+shuffle's advantage on stories, and a third on code and a fifth on puzzles, though these two
+are rough because the fly network's two runs differed there by a large part of its deficit; on
+sums the two shuffles tied. If the parts add, the rest of the advantage comes from something
+both shuffles change, such as random partners within each layer, the loss of reciprocal
+connections or each neuron's mix of excitation and inhibition.
+
+The first shuffle's prediction depends more on the latest character, and the second's depends
+on it as much as the fly network's does, within a margin fixed beforehand. Most of the first
+shuffle's extra dependence goes with its better overall prediction. Whether a strict limit on
+timing is the route is not settled. Such a limit would concentrate the extra cost of a wrong
+character at the first prediction after it. That concentration was present at step 500 and had
+faded by step \Matched, while the fly network's use of the latest character more than doubled;
+the step-500 comparisons were added afterwards and pair different runs.
 
 A first experiment, with no connection trained, pointed the same way: as a fixed memory for
 text, the fly wiring (\GridFlyDescA{} bits per letter) was worse than its shuffle

@@ -756,3 +756,20 @@ Added after seeing this (not planned): the same run minus the layered shuffle at
 +0.035. At about equal quality the degree shuffle still leans more on the latest character, by a
 quarter of the fully trained difference (+1.24). Report updated: distance section, layered
 section, discussion, summary.
+
+2026-12-27 08:44 Fact-check of the seed and quality-check text (workflow wf_20a8eb80-dc5): 20 findings, all
+confirmed; applied. Main one: the planned quality-matched check showed a positive share
+difference (+0.014 to +0.053), so "the concentration was not shown against the fly" was out of
+date. To understand it I measured fly seed 1 at step 500 (latest analysis 08:30-08:40, added after
+the results) and ran three more compares (08:4x, file times):
+ - degree_s1@500 minus fly_s1@500: L_0 +2.37 (2.14 to 2.59), share +0.041 to +0.090 (positive,
+   beyond the margin), letters +2.06.
+ - fly@2000 minus fly_s1@500: L_0 +2.13; share +0.007 to +0.058 (the fly's share rose with training).
+ - degree@2000 minus degree_s1@500: L_0 +0.93; share -0.041 to -0.004 (the degree's share fell).
+Profiles: fly@500 L_0 1.77 share 0.498; fly@2000 3.90, 0.531; degree@500 4.14, 0.565; degree@2000
+5.07, 0.542; layered@2000 3.83, 0.547. Reading (tentative, cross-run): the concentration the timing
+account needs is present at step 500 and fades by 2,000 while the fly's use of the latest
+character more than doubles; few outputs in reach seem to slow, not stop, that use. The planned
+quality check: L_0 +0.24 is consistent with the extra cost growing in proportion to quality
+(expected 0.36), so it cannot show a residual at equal quality. Report: new table
+tab:latestruns; distance section, layered section, discussion and summary rewritten to match.
