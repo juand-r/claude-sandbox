@@ -10,44 +10,60 @@ stories, sums, short Python functions and logic puzzles.
 
 After \Matched{} training steps (\MatchedChars{} million characters), the fly network had
 learned the layout and common words of each kind of text and almost nothing of the problems:
-\FlyMSumsOkN{} sums right out of \SumsAll, no puzzle and no working code. Two shuffles of its own
-wiring predicted every kind of text better. A shuffle that keeps each neuron's numbers of inputs
-and outputs beat it by \GapFlyDegStory{} bits per character on held-out stories; a shuffle that
-also keeps each neuron's distance from the input beat it by \GapFlyLayStory. On stories both
-differences exceed the difference between two runs of one network; on the other kinds some are
-about that size or smaller. An ordinary recurrent network (a GRU) with about as many trained parameters
-beat it by \GapFlyGruStory. The GRU was the only network whose answers followed the problems in
-some way: it got the first digit of \GruMFirstDigit\% of the sums right and wrote functions of
-the requested form, though it too solved few problems exactly. The fly wiring with only its
-readout trained learned almost nothing.
+\FlyMSumsOkN{} sums right out of \SumsAll, no puzzle and no working code.
+
+Two shuffles of its own wiring predicted every kind of text better. A shuffle that keeps each
+neuron's numbers of inputs and outputs, the degree shuffle, beat it by \GapFlyDegStory{} bits
+per character on held-out stories. A shuffle that also keeps each neuron's distance from the
+input, the layered shuffle, beat it by \GapFlyLayStory. The fly network and the degree shuffle
+were each also run a second time, to step 500. On stories both differences exceed how much
+either network's two runs differed at step 500. On sums both lie between those two run
+differences, so they may be no difference at all. On code and puzzles three of the four are
+about as large as the difference between the fly network's two runs, or smaller.
+
+An ordinary recurrent network (a GRU) with about as many trained parameters beat the fly
+network by \GapFlyGruStory{} bits per character on stories. It had its own learning rate and
+read each character in one update rather than three ticks, so this gap is not only about
+wiring. The GRU was the only network whose answers followed the problems in some way: it got
+the first digit of \GruMFirstDigit\% of the sums right and wrote functions of the requested
+form, though it too solved few problems exactly. The fly wiring with only its readout trained
+learned almost nothing. That control also kept its input patterns, biases and speeds frozen,
+and trained its readout at the rate set for the full network, so it does not show what training
+the connections was worth.
 
 My reading, from one run of each network at step \Matched{} and second runs at step 500, is
 that distance from the input, or the layered structure that fixes it, explains part of the fly
 network's deficit. In the fly wiring only \DnFlyTwo{} of the 1,303 descending neurons lie within
 two synapses of the input, close enough to reflect the latest character when the prediction is
-read; in the first shuffle \DnDegTwo{} do. Keeping the layers took back about half of the first
-shuffle's advantage on stories, and a third on code and a fifth on puzzles, though these two
-are rough because the fly network's two runs differed there by a large part of its deficit; on
-sums the two shuffles tied. If the parts add, the rest of the advantage comes from something
-both shuffles change, such as random partners within each layer, the loss of reciprocal
-connections or each neuron's mix of excitation and inhibition.
+read; in the degree shuffle \DnDegTwo{} do. Keeping the layers took back about half of the
+degree shuffle's advantage on stories, a third on code and a fifth on puzzles. The figures for
+code and puzzles are rough, because the fly network's two runs differed there by a large part
+of its deficit. On sums the two shuffles tied. If the parts add, the rest of the advantage
+comes from something both shuffles change, such as random partners within each layer, the loss
+of reciprocal connections or each neuron's mix of excitation and inhibition.
 
-The first shuffle's prediction depends more on the latest character, and the second's depends
-on it as much as the fly network's does, within a margin fixed beforehand. How much of the first
-shuffle's extra dependence comes from its better overall prediction, its training or its
-distances, the runs measured cannot separate. Whether a strict limit on timing adds to the
-deficit is not settled either. Such a limit would concentrate the extra cost of a wrong
-character at the first prediction after it. That concentration appeared between two less
-trained runs, in comparisons added afterwards, but not clearly between the fully trained ones,
-and across all the runs measured it follows overall quality.
+On held-out stories, replacing the character just read by a wrong one makes the degree
+shuffle's next prediction worse by more bits than the fly network's, and the layered shuffle's
+by about as many as the fly network's, within a margin fixed beforehand. How much of the degree
+shuffle's extra dependence on the latest character comes from its better overall prediction,
+its training or its distances, the runs measured cannot separate.
 
-A first experiment, with no connection trained, pointed the same way: as a fixed memory for
-text, the fly wiring (\GridFlyDescA{} bits per letter) was worse than its shuffle
-(\GridDegDescA{}).
+Whether the limit on which outputs can reflect the latest character adds to the deficit is not
+settled either. If it did, the degree shuffle's cost of a wrong character should fall more
+heavily than the fly network's on the first prediction after it. That concentration appeared
+between two less trained runs, in comparisons added afterwards. Between the fully trained runs
+it was not shown. Across all the runs measured, it could come from differences in overall
+quality alone.
 
-The main comparisons rest on one run of each network. Second runs of the fly network and the
-degree shuffle, to step 500, kept every fly run behind every shuffle run on stories, code and
-puzzles, but the fly network's two runs differed enough on code and puzzles that the shares for
-those two are rough. The budget was small, and the result concerns this way of feeding text to
-a fly brain, not the fly's own tasks.
+A first experiment, with no connection trained, also ranked the fly wiring below its degree
+shuffle: as a fixed memory for text, the fly wiring scored \GridFlyDescA{} bits per letter and
+the shuffle \GridDegDescA{}. That experiment used a different neuron model and text, a single
+scale for the connection strengths and a single draw of each shuffled graph.
+
+The main comparisons rest on one run of each network at step \Matched. In the second runs, every
+fly run stayed behind every shuffle run on stories, code and puzzles; on sums the runs
+overlapped. By step \Matched{} training had barely moved the strengths from their starting
+values, which were set from the synapse counts, so the comparisons cannot separate each
+wiring's partners from the starting strengths placed on them. The budget was small, and the
+result concerns this way of feeding text to a fly brain, not the fly's own tasks.
 \todo{the fly and the GRU at the final step}

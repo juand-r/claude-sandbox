@@ -47,7 +47,7 @@ The two rates could not be told apart after 50 steps, because the readout domina
 learning. I chose $3\times10^{-3}$, the more cautious value for a long run. The shuffles
 and the frozen fly used the fly's settings unchanged. The GRU's learning rate, one rate for
 all its parameters, was chosen between $10^{-3}$ and $3\times10^{-3}$ by a 300-step test.
-This tuning favours the fly network: its settings were chosen on it.
+The connectome networks' settings were chosen on the fly network, so they were not tuned against it. I did not test whether they suit it better than they suit the shuffles.
 
 \section{Reproduction}
 

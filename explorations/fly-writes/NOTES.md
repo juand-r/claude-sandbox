@@ -784,3 +784,16 @@ from quality alone; (c) the cost at readout 0 puts the layered shuffle below the
 than degree_s1@500 and fly@2000 at no higher cost) - the one hint that distance itself matters.
 New figure fig:latestquality (plots.py latest_quality). Reading now: the profiles cannot separate
 quality, training and wiring; whether the hard limit adds to the deficit stays open.
+
+2026-12-27 09:25 Revision review (workflow wf_01fa70b6-7b8; three lenses: argument, scope, language; each
+edit checked by a verifier). 65 proposed, 63 approved (one rejected per lens... scope R2 and one
+argument edit rejected or merged). Applied all approved edits; overlapping ones merged by hand
+(summary rewritten from scope S1-S6, language S1-S3, argument E02/E03/E14/E15; discussion
+distance paragraphs from E04 + language D2 + scope D3; E08/E09 move of the "other changes"
+paragraph; E16 by hand; E17 superseded by language E6). Main changes: one name per network
+(degree shuffle, layered shuffle; "frozen fly" only for the readout-only control); the timing
+account defined where the limit is introduced; "tuning favoured the fly" replaced by "not tuned
+against it; untested whether it suits it better"; strengths-barely-moved caveat next to the main
+claim and in the summary; GRU and frozen-fly confounds in the summary; new subsection
+sec:reference for the GRU and frozen fly; takeaways in the captions of Figures 3, 5, 7, 8;
+\SignCorr printed with a real minus.

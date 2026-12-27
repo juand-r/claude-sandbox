@@ -139,7 +139,7 @@ for w, W in [("degree", "Deg"), ("layered", "Lay")]:
 # each neuron's inhibitory share of input, fly against a shuffle (analysis.py signs)
 for w, W in [("degree", "Deg"), ("layered", "Lay")]:
     sg = ja(f"signs_{w}_s0")
-    put("SignCorr" + W, f"{sg['per_neuron_inhibitory_share']['corr']:.2f}" if sg else None)
+    put("SignCorr" + W, f"${sg['per_neuron_inhibitory_share']['corr']:.2f}$" if sg else None)   # math mode: a real minus sign
     put("SignBig" + W, f"{100 * sg['per_neuron_inhibitory_share']['share_changed_by_0.2_or_more']:.0f}" if sg else None)
     put("SignMean" + W, f"{sg['per_neuron_inhibitory_share']['rewired_mean']:.2f}" if sg else None)
     put("SignMeanFly", f"{sg['per_neuron_inhibitory_share']['fly_mean']:.2f}" if sg else None)

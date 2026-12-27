@@ -28,8 +28,7 @@ excitatory is my own choice.
 
 Characters enter the network through the 2,281 olfactory receptor neurons (cells classed as
 olfactory and afferent), and the prediction is read from the 1,303 descending neurons, which
-in the fly carry signals from the brain to the ventral nerve cord. I chose these because they
-are the brain's natural input and output for a stream of discrete symbols: a smell comes in,
+in the fly carry signals from the brain to the ventral nerve cord. I chose these as a rough analogue of reading a stream of discrete symbols and acting on it: a smell comes in,
 an action goes out. Most descending neurons are three or four synapses away from the nearest
 olfactory receptor neuron (1,220 of 1,303 within four synapses, counting only connections of
 at least five synapses). Figure~\ref{fig:brain} shows where the two groups sit in the brain.
@@ -181,23 +180,23 @@ The question is whether the fly's particular wiring helps. Four networks answer 
 trained on the same data stream, with the same schedule, for the same number of steps. The
 two shuffles and the frozen fly also use the fly's learning rates; the GRU has its own:
 \begin{itemize}[leftmargin=1.5em]
-\item Shuffled wiring. Every connection keeps its target neuron and synapse count, but its
+\item Degree-preserving shuffle, called the degree shuffle for short. Every connection keeps its target neuron and synapse count, but its
   source is replaced by a random draw, without replacement, from the sources of all
   connections. Each neuron keeps its sign and its numbers of inputs and outputs (apart from
   rare duplicate pairs, which merge: \MergedDeg\% of connections); who connects to whom is
   random. A connection's sign follows its new source, so a neuron keeps its total number of
   input synapses but not its mix of excitatory and inhibitory input. Inputs, outputs, neuron
   model and training are unchanged.
-\item Shuffled wiring with distances kept. The degree-preserving shuffle above also changes how
+\item Layered shuffle. The degree shuffle above also changes how
   far the outputs are from the inputs (Section~\ref{sec:distance}). In this control, a
   connection's source is replaced only by a source equally far from the input: each neuron's
   layer is its distance, in synapses, from the nearest olfactory receptor neuron, and sources
-  are shuffled within each layer. Every neuron then keeps exactly its distance from the input
-  (each target keeps the layers of its inputs, and the claim follows by induction on the
-  distance), as well as its sign and its numbers of inputs and outputs (duplicate pairs merge
-  more often here, \MergedLay\% of connections). It also keeps more than the distance: each
-  neuron receives as many inputs from each layer as before. Who connects to whom, within
-  those constraints, is random. Below it is called the layered shuffle.
+  are shuffled within each layer. Every neuron then keeps exactly its distance from the input,
+  as well as its sign and its numbers of inputs and outputs, apart from duplicate pairs, which
+  merge more often here: \MergedLay\% of connections. The distance is kept because each target
+  keeps the layers of its inputs; the claim follows by induction on the distance. The shuffle
+  also keeps more than the distance: each neuron receives as many inputs from each layer as
+  before. Who connects to whom, within those constraints, is random.
 \item Frozen fly. The real wiring with only the readout trained: the strengths, biases,
   speeds and input patterns keep their initial values. This tests whether a readout,
   trained with the fly's settings, can use the untrained connectome.

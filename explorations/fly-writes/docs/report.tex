@@ -76,7 +76,9 @@ Shakespeare text, against a degree-preserving scramble, with five paired seeds a
 decision rule fixed in advance. It found no wiring effect (final validation loss 1.609
 against 1.613 nats per character). A GRU with as many parameters reached a lower best
 validation loss (1.522 against 1.587), but then overfitted and ended worse than the fly
-network. Among the other reports on text, four found no advantage or a disadvantage for the
+network.
+
+Among the other reports on text, four found no advantage or a disadvantage for the
 real wiring \citep{flm,flymind,flyscope,flydistill} and one found mixed results
 \citep{flyconnectomelm}. Four found the real wiring ahead, by very different margins. In one
 the lead was large: a median of 0.66 nats per token, in each of six seeds \citep{flyasalm}. The
@@ -84,17 +86,23 @@ other three kept the connectome frozen and found small or uncertain leads: 0.05 
 from one run per condition \citep{nanofly}; 0.01 nats, inside the author's own margin for
 calling the two equivalent \citep{flywordbrain}; and 0.43 nats on validation for a model
 trained on 1,000 stories that fitted its training text worse than the shuffle did
-\citep{flyhf}. The studies on both sides are small. Each uses between one and six runs per condition; two of
+\citep{flyhf}.
+
+The studies on both sides are small. Each uses between one and six runs per condition; two of
 them, one on each side, trained for only 1,000 updates \citep{flyasalm,flyscope}; and several
 compare against a single shuffled graph. \texttt{docs/prior\_art.md} gives each study's
-limits. In a readout-only arithmetic
-study with olfactory input, the author attributes the random graph's large advantage to
-shorter paths from input to readout \citep{flyarithmetic}; a study on the larval connectome
+limits.
+
+Two studies point to distance from the input. In an arithmetic study with olfactory input that
+trained only the readout, the author attributes the random graph's large advantage to
+shorter paths from input to readout \citep{flyarithmetic}. A study on the larval connectome
 measured that its random graph reached the outputs in about 1.1 steps against 3.4 for the
 real wiring \citep{flydistill}. Section~\ref{sec:earlier} compares how all these studies time
-their input and readout. Two methodological papers bear on the design:
+their input and readout.
+
+Two methodological papers bear on the design:
 \citet{bertamini2026} show that the usual rewiring control mixes the wiring with the placement
-of the weights, and \citet{liu2026} show that how the remaining free parameters are tuned
+of the weights, and \citet{liu2026} shows that how the remaining free parameters are tuned
 can reverse a verdict.
 
 What this report adds is narrower than its title. Among the works the search found, it is
@@ -107,7 +115,8 @@ arithmetic studies found used such a control.
 
 The first experiment, begun before the training code existed, asked a narrower version:
 with no training of the connections at all, how good a memory for text is the fly brain?
-It sets up the rest (Section~\ref{sec:frozen}).
+Section~\ref{sec:frozen} reports it: as a fixed memory, the fly wiring was worse than random
+wiring.
 
 \input{methods}
 
@@ -118,7 +127,8 @@ It sets up the rest (Section~\ref{sec:frozen}).
 
 The first experiment used the connectome as a fixed reservoir: a recurrent network whose
 connections are never trained, with only a linear readout fitted on top. Its strengths
-were proportional to synapse counts, each neuron's inputs summing to 3 in absolute value.
+were proportional to synapse counts, each neuron's inputs summing to 3 in absolute value. Below,
+this sum is called the gain.
 The neuron model was a little different from the one used later: each tick,
 $x \leftarrow (1-\lambda)\,x + \lambda \tanh(\max(Wx + \text{input}, 0))$ with leak
 $\lambda$ of 0.5 or 0.8. The text was the King James translation of Genesis and Exodus,
@@ -152,12 +162,14 @@ are queued to run after the main experiment.}
 
 For scale, a linear readout of the last one, four or eight letters themselves, fitted on
 the same first 60,000 training letters (read as one stream, without warm-up) and scored on
-the whole validation part, gives 3.20, 2.85 and 2.87. At leak 0.5 the frozen fly
+the whole validation part, gives 3.20, 2.85 and 2.87. At leak 0.5 the fly reservoir
 (\GridFlyDescA{}) does a little better than a readout of the last letter alone; at leak
-0.8 (\GridFlyDescB{}) it matches a readout of the last four to eight letters. The partner
+0.8 (\GridFlyDescB{}) it matches a readout of the last four to eight letters. The degree-preserving
 shuffle and the random graph beat even the eight-letter readout: \GridDegDescA{} and
-\GridRndDescA{} at leak 0.5, and \GridDegDescB{} for the partner shuffle at leak 0.8, all
-with the descending-neuron readout. The likely reason is their nonlinear mixing, which
+\GridRndDescA{} at leak 0.5, and \GridDegDescB{} for the degree-preserving shuffle at leak 0.8, all
+with the descending-neuron readout.
+
+The likely reason these two beat the eight-letter readout is their nonlinear mixing, which
 supplies combinations of letters that a linear readout of raw letters cannot form. A longer
 memory of single letters is unlikely to explain the gain, because the readout of raw letters
 stops improving after four letters. This is an inference; I did not test a readout of letter
@@ -170,8 +182,7 @@ pathway. More than half of all connections (\VisVisFly\%) join two neurons of th
 system, and only \VisFlyTwo\% of visual neurons lie within two synapses of an olfactory
 receptor neuron, the distance a letter's signal travels before the readout sees it
 (\VisFlyThree\% lie within three).
-Random wiring spreads the input across the whole network. This experiment does not test that explanation, and it
-covers one gain: the grid planned gains of 1.5 and 6 too, and those were not run.
+Random wiring spreads the input across the whole network. This experiment does not test that explanation. It covers one draw of each shuffled graph and of the input patterns, and one gain: the grid planned gains of 1.5 and 6 too, and those were not run.
 
 \input{results_trained}
 

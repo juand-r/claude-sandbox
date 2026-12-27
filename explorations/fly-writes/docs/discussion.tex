@@ -7,31 +7,33 @@
 The fly's wiring, trained connection by connection, gave a network that writes text with the
 layout and common words of each kind of document but solves almost none of the problems in it
 (Section~\ref{sec:learned}). Its only right answers were three sums, \FlyMSumsRight; it
-solved no puzzle, and none of its code ran. By step \Matched, then, the fly brain had learned to write a little and had not
-learned to reason, to do arithmetic or to write working code.
+solved no puzzle, and none of its code ran. By step \Matched, then, the fly network had learned to write a little and had not
+learned to solve the puzzles, to do arithmetic or to write working code.
 
-In this setting the fly's wiring did worse than random rearrangements of it. A shuffle that
-keeps every neuron's numbers of input and output connections predicted all four kinds of text
-better, and its lead opened within the first 50 steps (Section~\ref{sec:wiring}). A shuffle that
-also keeps every neuron's distance from the input predicted them better too, though on sums
-by less than the degree shuffle's two runs differed, and on code by less than the fly network's
-two runs differed, at step 500
-(Section~\ref{sec:layered}). Both shuffles answered more problems exactly than the fly network,
-but by the same kind of shallow rules. The comparison rests on one run of each network at step
-\Matched. Second runs of the fly network and of the degree shuffle, trained to step 500, put
+In this setting the fly's wiring did worse than random rearrangements of it. The degree shuffle,
+which keeps every neuron's numbers of input and output connections, predicted all four kinds of
+text better, and its lead opened within the first 50 steps (Section~\ref{sec:wiring}). The layered
+shuffle, which also keeps every neuron's distance from the input, predicted them better too
+(Section~\ref{sec:layered}). Its lead on sums was smaller than the difference between the degree
+shuffle's two runs at step 500, and its lead on code smaller than the difference between the fly
+network's two runs. Both shuffles answered more problems exactly than the fly network,
+but by the same kind of shallow rules.
+
+The comparison rests on one run of each network at step
+\Matched, when training had barely moved the strengths from their starting values, so it cannot separate the partners from the placement of those strengths (Sections~\ref{sec:strengths} and~\ref{sec:limits}). Second runs of the fly network and of the degree shuffle, trained to step 500, put
 both fly runs behind both shuffle runs on stories, code and puzzles, by more than the runs
 differed among themselves; on sums the runs overlapped (Section~\ref{sec:wiring}). The fly
 network's two runs differed by up to \SeedSdFlyLogic{} bits per character on puzzles, so the
 size of its deficit on code and puzzles is uncertain; its direction was the same in all four
-pairings of runs at step 500. The
-tuning favoured the fly network (Section~\ref{sec:limits}), so its deficit is not an artefact of
-tuning against it.
+pairings of runs at step 500.
+
+The settings were chosen on the fly network and reused unchanged for the shuffles, so they were not tuned against it. But the short tests behind them could not tell apart the two learning rates tried for the strengths, biases and speeds, so a learning-rate search for each wiring could still change the fly network's deficit (Section~\ref{sec:limits}).
 
 The two other controls put these differences in proportion. An ordinary recurrent network, a
 GRU with about as many trained parameters, was ahead of all three connectome networks by a
 wide margin: \GapFlyGruStory{} bits per character ahead of the fly network on stories, where
 the degree shuffle was \GapFlyDegStory{} ahead. Only the GRU's answers followed the problems
-in some way, chiefly in the size of a sum and the form of a function (Section~\ref{sec:wiring}).
+in some way, chiefly in the size of a sum and the form of a function (Section~\ref{sec:reference}).
 The GRU had its own learning rate and read each character in one update, so this comparison is
 not only about wiring. My reading is that, for this task, interface and budget, the connectome
 network is a poor architecture in each of the three wirings tried.
@@ -41,18 +43,27 @@ much training the connections was worth: the control froze the input patterns, b
 speeds as well as the strengths, and its readout was trained at the rate set for the full
 network, which may not suit a readout trained alone.
 
-My reading is that part of the reason is distance from the input, though the evidence on
-how it acts is mixed. The degree shuffle brings far more of the outputs within reach of the
-latest character, and its prediction depends more on that character. How much of that extra
-dependence comes from its better overall prediction, its training or its distances, the runs
-measured cannot separate (Section~\ref{sec:distance}). The layered shuffle keeps the
-fly's layers, and with them its distances, and its prediction depends on the latest character
-as much as the fly network's does, within the margin fixed beforehand. At step \Matched,
-keeping the layers took back about half of the degree shuffle's advantage over the fly network
-on held-out stories, a third on code and a fifth on puzzles; on sums the two shuffles tied. The
-fly network's two runs differed so much on code and puzzles that those two shares are rough;
-the share for stories is the best supported. The rest of the advantage, if the parts add, comes
-from something both shuffles change, which this design cannot name.
+My reading is that part of the fly network's deficit against the degree shuffle comes from its
+neurons' distance from the input. At step \Matched, the layered shuffle, which keeps the fly's
+layers and with them its distances, took back about half of the degree shuffle's advantage over
+the fly network on held-out stories, a third on code and a fifth on puzzles; on sums the two
+shuffles tied. The fly network's two runs differed so much on code and puzzles that those two
+shares are rough. The share for stories is the best supported. Even so, it moved during
+training: it was \ShareAtFiveStory, \ShareAtTenStory{} and \ShareAtFifteenStory{} at steps 500,
+1,000 and 1,500. And the layered shuffle has no second run.
+
+The rest of the advantage, if the parts add, comes from something both shuffles change, which
+this design cannot name. Both shuffles also have more active neurons than the fly network while
+reading held-out text, and fewer connections that training never moved
+(Sections~\ref{sec:ablation} and~\ref{sec:strengths}). These runs do not say whether that is a
+cause of their better prediction or a consequence of it.
+
+How distance acts is less clear. The degree shuffle brings far more of the outputs within reach
+of the latest character, and its prediction depends more on that character. How much of that
+extra dependence comes from its better overall prediction, its training or its distances, the
+runs measured cannot separate (Section~\ref{sec:distance}). The layered shuffle, with the fly's
+distances, depends on the latest character as much as the fly network does, within the margin
+fixed beforehand.
 
 Whether the hard limit on timing of Section~\ref{sec:distance} adds to the fly network's
 deficit is not settled. The limit itself is fixed by the wiring: at every step only \DnFlyTwo{}
@@ -64,7 +75,7 @@ the shuffle's share of the cost at the first readout was larger by \LatShareCmpD
 across all five profiles measured, the share follows overall quality closely enough that
 quality alone could produce these differences (Figure~\ref{fig:latestquality}). The one hint
 that distance itself matters is that the layered shuffle, with the fly's distances, has a lower
-cost at the first readout than a degree-shuffle run of slightly worse quality.
+cost at the first readout than a degree-shuffle run of slightly worse quality. That comparison was added afterwards and pairs single runs at different steps, \Matched{} and 500.
 
 One recommendation follows whatever the cause. A study that compares a connectome with a
 shuffled control should report how far its readout lies from its input, in connections and in
@@ -102,13 +113,14 @@ results.
 
 \input{tab_prior}
 
-In seven of the twelve studies the symbol can reach the readout without crossing a connection.
+In seven of the twelve studies the symbol can reach the readout without crossing a connection,
+a route called a bypass below and in Table~\ref{tab:prior}.
 In four, the readout includes the input neurons
 \citep{nanofly,flywordbrain,flyhf,flyconnectomelm}; in one, the input is added to every neuron
 \citep{flm}; in one, a residual stream carries it around the graph \citep{flymind}; and in
 FlyGPT, 160 of the 512 readout neurons are input neurons \citep{flygpt}. Here the timing
-account predicts nothing, and these studies found ties or small differences in either
-direction.
+account predicts nothing, and six of these studies found ties or small differences in either
+direction. The seventh, fly-hf, found a lead of 0.43 nats on validation for the real wiring, from one run on 1,000 stories in which the real wiring fitted its training text worse \citep{flyhf}.
 
 Three studies, this one included, have no such route and give the symbol at most two
 connections to cross. In flyscope it can cross one: two updates per token, input only on 128
@@ -137,19 +149,15 @@ only 30 of the 46 reachable, against 2.0 in a degree-preserving shuffle and 1.1 
 graph \citep{flydistill}. The random graphs won by large margins; fly-distill's fly and shuffle
 could not be told apart. Both studies kept the connection strengths frozen.
 
-Read together, the records mostly fit one pattern. In every study without a bypass where the control
-gave the current symbol more or shorter routes to the readout, the control won or tied: this
-one, flyscope, fly-arithmetic and fly-distill. In the two where the routes were about equal, the real
+Read together, the records mostly fit one pattern. Where a control in a study without a bypass gave the current symbol more or shorter routes to the readout, the control won in four cases: this one, flyscope, fly-arithmetic and fly-distill's random graph. The fifth such control, fly-distill's degree-preserving shuffle, only tied, though it brought the outputs closer (2.0 connections against 3.4). In the two where the routes were about equal, the real
 wiring won. This report has an exception of its own: the layered shuffle keeps the fly's
 distances, so the same \DnFlyTwo{} outputs lie within two connections of the input, yet it beat
-the real wiring on all four kinds of text (Section~\ref{sec:layered}). Equal distances, then,
-did not make the real wiring win here. The pattern may cover two kinds of cost. With few updates per symbol, fewer routes
-may limit what the latest symbol can do before its answer is read. In this report the fly
-network does use its latest character at once, and replacing that character costs the
-degree-preserving shuffle more; but the shuffle also pays more one and two characters later,
-and at step \Matched{} its share of the cost at the first readout is not clearly larger than
-the fly network's. Between less trained runs at step 500 it was, but across the profiles
-measured that share follows overall quality, so the profiles do not show that the limit binds
+the real wiring on all four kinds of text, though on sums by less than the degree shuffle's two runs differed and on code by less than the fly network's two runs did (Section~\ref{sec:layered}). Equal distances, then,
+did not make the real wiring win here.
+
+The pattern may cover two kinds of cost. With few updates per symbol, fewer routes
+may limit what the latest symbol can do before its answer is read, though in this report the
+latest-character profiles do not show that this limit binds
 (Sections~\ref{sec:distance} and~\ref{sec:layered}). In the
 two frozen networks, time is not short, and the cost of distance may be that a signal weakens
 and mixes at every connection it crosses, which frozen strengths cannot correct. That second
@@ -157,17 +165,13 @@ reason is my guess; neither study tested it. The author of fly-distill proposed 
 model needs ``broad, short-path mixing from input sites to readout sites''.
 
 This pattern rests on six studies that differ in data, size, training budget, what is trained
-and how the control is built, so it is a hypothesis, not a finding. It also explains less than
+and how the control is built, so it remains a hypothesis. It also explains less than
 it seems to. It says why the real wiring did not lose in \citet{cho2026} and Fly as a language
 model, not why it won. And in Fly as a language model the shuffle changed more than the wiring:
 each moved connection kept an initial strength scaled for its old target, so at the start a
 neuron's total input grows with its number of inputs in the shuffle, while in the real wiring it
 is the same for every neuron (\texttt{flyrl/ar\_model.py}, lines 127 to 133). Whether that
 accounts for the gap is untested.
-
-The direct test of the distance account in this report is the layered shuffle
-(Section~\ref{sec:layered}). It keeps every neuron's distance from the input and changes who
-connects to whom. None of the earlier studies used such a control.
 
 \subsection{Limitations}
 \label{sec:limits}
@@ -181,12 +185,11 @@ step 500, gives a rough idea of run-to-run variation, but variation at step 500 
 variation at step \Matched{}, and the layered shuffle, the frozen fly and the GRU have no
 second run at all. A difference smaller than the seed spread should be read as no difference.
 
-Tuning favoured the fly network. Its learning rate was chosen after two short tests on the fly
+Of the connectome networks, only the fly network was tuned. Its learning rate was chosen after two short tests on the fly
 wiring itself, and its other rates were set by hand on it (Appendix~\ref{app:tuning}); all
 were reused unchanged for both shuffles; the
-GRU's was the better of two values after 300 steps. \citet{liu2026} show that the way free
-parameters are tuned can reverse a verdict about wiring, and here, if anything, the tuning
-helps the real wiring.
+GRU's was the better of two values after 300 steps. The second test could not tell apart the two rates it tried for the strengths, biases and speeds, and no rate was tried on either shuffle. \citet{liu2026} shows that the way free
+parameters are tuned can reverse a verdict about wiring. Here the settings were not chosen against the real wiring, but whether they suit it better or worse than they suit the shuffles is untested.
 
 The interface decides what a shuffle changes. Characters enter at the olfactory receptor
 neurons and predictions leave from the descending neurons after three ticks. That choice fixes
@@ -254,12 +257,12 @@ What would then remain different from the fly is the identity of the partners, w
 question.
 
 Tuning for every network. A small learning-rate search for each wiring, with the same budget,
-would remove the advantage the fly network had from being tuned on its own wiring.
+would show whether settings chosen on the fly wiring alone shaped the gaps.
 
 A slower readout. Reading the outputs after more ticks per character, or several characters
 later, would let information from the input reach the descending neurons whatever their
 distance. Whatever advantage the degree-preserving shuffle draws from its short paths
-should then shrink; whether it does is a direct test of the timing argument in
+should then shrink; whether it does is a direct test of the timing account in
 Section~\ref{sec:distance}.
 
 Longer training. The strengths had barely moved by the matched step. A comparison at ten or
