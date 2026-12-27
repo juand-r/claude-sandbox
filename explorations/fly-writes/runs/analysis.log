@@ -857,3 +857,125 @@ math   +0.428 bits/char  (95% interval +0.402 to +0.454)
 code   +0.789 bits/char  (95% interval +0.758 to +0.817)
 logic  +1.315 bits/char  (95% interval +1.281 to +1.349)
 story_uncut +1.530 bits/char  (95% interval +1.489 to +1.572)
+== 06:50 analysis.py perdoc runs/frozen runs/frozen/ckpt_2000.pt
+wrote results/analysis/perdoc_frozen_2000.json {'story': np.float64(4.655), 'math': np.float64(5.975), 'code': np.float64(5.133), 'logic': np.float64(5.535)}
+== 06:50 analysis.py answers runs/frozen runs/frozen/ckpt_2000.pt
+wrote results/analysis/answers_frozen_2000.json {'math': 0.00390625, 'logic': 0.0, 'code_runs': 0.0, 'code_correct': 0.0}
+== 06:51 analysis.py breakdown results/analysis/answers_frozen_2000.json
+{
+ "step": 2000,
+ "sums": {
+  "all": {
+   "exact": 0.004,
+   "len": 0.195,
+   "last": 0.016,
+   "first": 0.008
+  },
+  "by_op": {
+   "exact": {
+    "*": 0.0,
+    "+": 0.0,
+    "-": 0.015
+   },
+   "last": {
+    "*": 0.0,
+    "+": 0.008,
+    "-": 0.045
+   }
+  },
+  "n_by_op": {
+   "+": 132,
+   "-": 66,
+   "*": 58
+  },
+  "baseline_best_constant": {
+   "last": 0.176,
+   "first": 0.422,
+   "len": 0.641
+  }
+ },
+ "puzzle_baselines": {
+  "order_always_first_name": 0.232,
+  "order_always_last_name": 0.451,
+  "order_random_name": 0.333,
+  "syllogism_majority_answer": 0.421
+ },
+ "puzzles": {
+  "by_kind": {
+   "exact": {
+    "order": 0.0,
+    "syllogism": 0.0
+   },
+   "well_formed": {
+    "order": 0.0,
+    "syllogism": 0.0
+   }
+  },
+  "n_by_kind": {
+   "order": 142,
+   "syllogism": 114
+  },
+  "syllogism_answers": {
+   " hha  aodd": 66,
+   " aodd oodd": 30,
+   " hha  hha ": 18
+  },
+  "syllogism_truth": {
+   "Unknown": 48,
+   "No": 33,
+   "Yes": 33
+  }
+ },
+ "sums_strict": {
+  "all": {
+   "n": 256,
+   "exact": 0.004
+  },
+  "no_twin": {
+   "n": 88,
+   "exact": 0.011
+  },
+  "no_identity": {
+   "n": 229,
+   "exact": 0.004
+  },
+  "no_twin_no_identity": {
+   "n": 85,
+   "exact": 0.012
+  },
+  "identity_rule_baseline": 0.105,
+  "identity_rule_baseline_no_twin": 0.034,
+  "distinct": {
+   "n": 205,
+   "exact": 0.005
+  },
+  "products_distinct": 13,
+  "products": 58
+ },
+ "code": {
+  "has_return": 0.0,
+  "math": 0.00390625,
+  "logic": 0.0,
+  "code_runs": 0.0,
+  "code_correct": 0.0,
+  "distinct_specs": 28,
+  "specs_right": [],
+  "most_common_spec_share": 0.109,
+  "chained": 41,
+  "chained_distinct": 22,
+  "twin_in_training": 36,
+  "twin_in_training_distinct": 18,
+  "no_twin": {
+   "n": 28,
+   "correct": 0.0
+  },
+  "pool_held_out_chained": 225,
+  "pool_held_out_chained_with_twin": 154
+ }
+}
+== 06:51 analysis.py compare results/analysis/perdoc_fly_2000.json results/analysis/perdoc_frozen_2000.json
+story  -1.689 bits/char  (95% interval -1.737 to -1.639)
+math   -3.289 bits/char  (95% interval -3.405 to -3.160)
+code   -4.020 bits/char  (95% interval -4.140 to -3.890)
+logic  -3.745 bits/char  (95% interval -3.956 to -3.552)
+story_uncut -1.714 bits/char  (95% interval -1.762 to -1.665)

@@ -1,0 +1,2902 @@
+{
+ "run": "runs/frozen",
+ "step": 2000,
+ "math": [
+  [
+   "58+93=",
+   "151",
+   " 2, au"
+  ],
+  [
+   "84+55=",
+   "139",
+   "="
+  ],
+  [
+   "8+68=",
+   "76",
+   "="
+  ],
+  [
+   "649+718=",
+   "1367",
+   ""
+  ],
+  [
+   "78+95=",
+   "173",
+   "="
+  ],
+  [
+   "83+38=",
+   "121",
+   "="
+  ],
+  [
+   "84-39=",
+   "45",
+   "22"
+  ],
+  [
+   "54+88=",
+   "142",
+   "="
+  ],
+  [
+   "39-38=",
+   "1",
+   " 2,aad"
+  ],
+  [
+   "11*9=",
+   "99",
+   "22"
+  ],
+  [
+   "37+82=",
+   "119",
+   "2"
+  ],
+  [
+   "37+44=",
+   "81",
+   "="
+  ],
+  [
+   "34-26=",
+   "8",
+   "22"
+  ],
+  [
+   "45+92=",
+   "137",
+   "2"
+  ],
+  [
+   "236+817=",
+   "1053",
+   "22ddur"
+  ],
+  [
+   "12*7=",
+   "84",
+   "22"
+  ],
+  [
+   "9*7=",
+   "63",
+   "=="
+  ],
+  [
+   "908-329=",
+   "579",
+   "22"
+  ],
+  [
+   "32+93=",
+   "125",
+   " 2a de"
+  ],
+  [
+   "86+20=",
+   "106",
+   "="
+  ],
+  [
+   "807-190=",
+   "617",
+   "22ddur"
+  ],
+  [
+   "230+709=",
+   "939",
+   "22ddur"
+  ],
+  [
+   "11*1=",
+   "11",
+   "="
+  ],
+  [
+   "95+7=",
+   "102",
+   "=="
+  ],
+  [
+   "844-697=",
+   "147",
+   "22ddur"
+  ],
+  [
+   "79-53=",
+   "26",
+   " 2, au"
+  ],
+  [
+   "9*7=",
+   "63",
+   "=="
+  ],
+  [
+   "920-825=",
+   "95",
+   ""
+  ],
+  [
+   "51-17=",
+   "34",
+   "22"
+  ],
+  [
+   "75+76=",
+   "151",
+   "=2"
+  ],
+  [
+   "63-7=",
+   "56",
+   "=="
+  ],
+  [
+   "13+59=",
+   "72",
+   "=2"
+  ],
+  [
+   "0*7=",
+   "0",
+   "=="
+  ],
+  [
+   "76-47=",
+   "29",
+   "=2"
+  ],
+  [
+   "791+798=",
+   "1589",
+   "2"
+  ],
+  [
+   "6+26=",
+   "32",
+   "=="
+  ],
+  [
+   "69-50=",
+   "19",
+   "="
+  ],
+  [
+   "918-274=",
+   "644",
+   "22"
+  ],
+  [
+   "68-58=",
+   "10",
+   "="
+  ],
+  [
+   "97-82=",
+   "15",
+   ""
+  ],
+  [
+   "81+26=",
+   "107",
+   "22"
+  ],
+  [
+   "7*12=",
+   "84",
+   "2"
+  ],
+  [
+   "6*11=",
+   "66",
+   "="
+  ],
+  [
+   "7*12=",
+   "84",
+   "2"
+  ],
+  [
+   "85+82=",
+   "167",
+   ""
+  ],
+  [
+   "86-57=",
+   "29",
+   "22"
+  ],
+  [
+   "812+947=",
+   "1759",
+   "22"
+  ],
+  [
+   "0*0=",
+   "0",
+   "=="
+  ],
+  [
+   "84-63=",
+   "21",
+   " 2a de"
+  ],
+  [
+   "42-12=",
+   "30",
+   ""
+  ],
+  [
+   "987-480=",
+   "507",
+   "2"
+  ],
+  [
+   "86+20=",
+   "106",
+   "="
+  ],
+  [
+   "82+45=",
+   "127",
+   "="
+  ],
+  [
+   "8*3=",
+   "24",
+   " 2a 2a"
+  ],
+  [
+   "11*9=",
+   "99",
+   "22"
+  ],
+  [
+   "33+11=",
+   "44",
+   "="
+  ],
+  [
+   "38+25=",
+   "63",
+   "="
+  ],
+  [
+   "814+49=",
+   "863",
+   "22"
+  ],
+  [
+   "20+17=",
+   "37",
+   "22"
+  ],
+  [
+   "75+90=",
+   "165",
+   "="
+  ],
+  [
+   "66+16=",
+   "82",
+   "="
+  ],
+  [
+   "51-5=",
+   "46",
+   "="
+  ],
+  [
+   "82-14=",
+   "68",
+   "2"
+  ],
+  [
+   "594+446=",
+   "1040",
+   "22 2ur"
+  ],
+  [
+   "34+16=",
+   "50",
+   "="
+  ],
+  [
+   "66+51=",
+   "117",
+   "="
+  ],
+  [
+   "42+76=",
+   "118",
+   "=2"
+  ],
+  [
+   "63+21=",
+   "84",
+   "="
+  ],
+  [
+   "37+74=",
+   "111",
+   "="
+  ],
+  [
+   "4*0=",
+   "0",
+   "=="
+  ],
+  [
+   "80+98=",
+   "178",
+   "="
+  ],
+  [
+   "99-49=",
+   "50",
+   "=2"
+  ],
+  [
+   "0*7=",
+   "0",
+   "=="
+  ],
+  [
+   "17+45=",
+   "62",
+   "="
+  ],
+  [
+   "10*1=",
+   "10",
+   "="
+  ],
+  [
+   "14+26=",
+   "40",
+   "22"
+  ],
+  [
+   "29+73=",
+   "102",
+   " 2a 2u"
+  ],
+  [
+   "511+973=",
+   "1484",
+   " 2adde"
+  ],
+  [
+   "410+795=",
+   "1205",
+   "22"
+  ],
+  [
+   "77+88=",
+   "165",
+   "="
+  ],
+  [
+   "78-0=",
+   "78",
+   "="
+  ],
+  [
+   "521+481=",
+   "1002",
+   ""
+  ],
+  [
+   "12*7=",
+   "84",
+   "22"
+  ],
+  [
+   "75+0=",
+   "75",
+   "=="
+  ],
+  [
+   "95+39=",
+   "134",
+   "=2"
+  ],
+  [
+   "94-9=",
+   "85",
+   "=="
+  ],
+  [
+   "595+321=",
+   "916",
+   ""
+  ],
+  [
+   "44+21=",
+   "65",
+   "="
+  ],
+  [
+   "54+49=",
+   "103",
+   "=2"
+  ],
+  [
+   "22+33=",
+   "55",
+   " 2a de"
+  ],
+  [
+   "0+52=",
+   "52",
+   "="
+  ],
+  [
+   "55-46=",
+   "9",
+   "="
+  ],
+  [
+   "426+42=",
+   "468",
+   ""
+  ],
+  [
+   "11*9=",
+   "99",
+   "22"
+  ],
+  [
+   "0*7=",
+   "0",
+   "=="
+  ],
+  [
+   "70+29=",
+   "99",
+   "22"
+  ],
+  [
+   "37-7=",
+   "30",
+   "=="
+  ],
+  [
+   "84+18=",
+   "102",
+   "="
+  ],
+  [
+   "96-6=",
+   "90",
+   "=="
+  ],
+  [
+   "9*7=",
+   "63",
+   "=="
+  ],
+  [
+   "96+48=",
+   "144",
+   "="
+  ],
+  [
+   "6*0=",
+   "0",
+   "=="
+  ],
+  [
+   "9*7=",
+   "63",
+   "=="
+  ],
+  [
+   "5*7=",
+   "35",
+   "=="
+  ],
+  [
+   "963+660=",
+   "1623",
+   "22ddur"
+  ],
+  [
+   "85+6=",
+   "91",
+   "=="
+  ],
+  [
+   "70+15=",
+   "85",
+   "="
+  ],
+  [
+   "12*7=",
+   "84",
+   "22"
+  ],
+  [
+   "0*7=",
+   "0",
+   "=="
+  ],
+  [
+   "37+95=",
+   "132",
+   "="
+  ],
+  [
+   "22+41=",
+   "63",
+   "="
+  ],
+  [
+   "43+21=",
+   "64",
+   "="
+  ],
+  [
+   "77+24=",
+   "101",
+   "="
+  ],
+  [
+   "0*0=",
+   "0",
+   "=="
+  ],
+  [
+   "4*0=",
+   "0",
+   "=="
+  ],
+  [
+   "83-33=",
+   "50",
+   " 2, au"
+  ],
+  [
+   "11+35=",
+   "46",
+   "="
+  ],
+  [
+   "77+65=",
+   "142",
+   "="
+  ],
+  [
+   "4*0=",
+   "0",
+   "=="
+  ],
+  [
+   "411+179=",
+   "590",
+   "22ddur"
+  ],
+  [
+   "41+76=",
+   "117",
+   "=2"
+  ],
+  [
+   "881+777=",
+   "1658",
+   "22 2ur"
+  ],
+  [
+   "11*1=",
+   "11",
+   "="
+  ],
+  [
+   "93-60=",
+   "33",
+   "="
+  ],
+  [
+   "55-3=",
+   "52",
+   " 2a, a"
+  ],
+  [
+   "45+56=",
+   "101",
+   "="
+  ],
+  [
+   "12*7=",
+   "84",
+   "22"
+  ],
+  [
+   "48-38=",
+   "10",
+   " 2,aad"
+  ],
+  [
+   "41+90=",
+   "131",
+   "=2"
+  ],
+  [
+   "39+22=",
+   "61",
+   "2"
+  ],
+  [
+   "83-12=",
+   "71",
+   ""
+  ],
+  [
+   "66+16=",
+   "82",
+   "="
+  ],
+  [
+   "40+82=",
+   "122",
+   ""
+  ],
+  [
+   "86+50=",
+   "136",
+   "="
+  ],
+  [
+   "96+2=",
+   "98",
+   "=="
+  ],
+  [
+   "813+317=",
+   "1130",
+   "22 2ur"
+  ],
+  [
+   "887-755=",
+   "132",
+   "2"
+  ],
+  [
+   "13+90=",
+   "103",
+   "=2"
+  ],
+  [
+   "5*7=",
+   "35",
+   "=="
+  ],
+  [
+   "20-1=",
+   "19",
+   "="
+  ],
+  [
+   "28+1=",
+   "29",
+   "="
+  ],
+  [
+   "6*11=",
+   "66",
+   "="
+  ],
+  [
+   "11*9=",
+   "99",
+   "22"
+  ],
+  [
+   "22-21=",
+   "1",
+   "="
+  ],
+  [
+   "6*11=",
+   "66",
+   "="
+  ],
+  [
+   "8*3=",
+   "24",
+   " 2a 2a"
+  ],
+  [
+   "8*3=",
+   "24",
+   " 2a 2a"
+  ],
+  [
+   "93-30=",
+   "63",
+   "="
+  ],
+  [
+   "68-9=",
+   "59",
+   "=="
+  ],
+  [
+   "926+120=",
+   "1046",
+   "2"
+  ],
+  [
+   "681+180=",
+   "861",
+   "2"
+  ],
+  [
+   "78+67=",
+   "145",
+   "=2"
+  ],
+  [
+   "873+162=",
+   "1035",
+   ","
+  ],
+  [
+   "10*1=",
+   "10",
+   "="
+  ],
+  [
+   "9*7=",
+   "63",
+   "=="
+  ],
+  [
+   "71+94=",
+   "165",
+   "="
+  ],
+  [
+   "91-10=",
+   "81",
+   "2"
+  ],
+  [
+   "6*11=",
+   "66",
+   "="
+  ],
+  [
+   "63+14=",
+   "77",
+   "="
+  ],
+  [
+   "55+80=",
+   "135",
+   "="
+  ],
+  [
+   "11*1=",
+   "11",
+   "="
+  ],
+  [
+   "53-21=",
+   "32",
+   "="
+  ],
+  [
+   "99+4=",
+   "103",
+   "=="
+  ],
+  [
+   "0*7=",
+   "0",
+   "=="
+  ],
+  [
+   "56-42=",
+   "14",
+   ""
+  ],
+  [
+   "434+411=",
+   "845",
+   ""
+  ],
+  [
+   "696+812=",
+   "1508",
+   ""
+  ],
+  [
+   "515+672=",
+   "1187",
+   "2"
+  ],
+  [
+   "58+72=",
+   "130",
+   "2"
+  ],
+  [
+   "63-22=",
+   "41",
+   ""
+  ],
+  [
+   "177+302=",
+   "479",
+   ""
+  ],
+  [
+   "71+40=",
+   "111",
+   "="
+  ],
+  [
+   "66-33=",
+   "33",
+   " 2a de"
+  ],
+  [
+   "0*7=",
+   "0",
+   "=="
+  ],
+  [
+   "83-12=",
+   "71",
+   ""
+  ],
+  [
+   "11*9=",
+   "99",
+   "22"
+  ],
+  [
+   "63-62=",
+   "1",
+   " 2a de"
+  ],
+  [
+   "65-44=",
+   "21",
+   "="
+  ],
+  [
+   "0*7=",
+   "0",
+   "=="
+  ],
+  [
+   "58+77=",
+   "135",
+   "=2"
+  ],
+  [
+   "65-55=",
+   "10",
+   "="
+  ],
+  [
+   "83-77=",
+   "6",
+   "22"
+  ],
+  [
+   "69+59=",
+   "128",
+   "=2"
+  ],
+  [
+   "94-21=",
+   "73",
+   "="
+  ],
+  [
+   "11+87=",
+   "98",
+   "22"
+  ],
+  [
+   "454+138=",
+   "592",
+   ""
+  ],
+  [
+   "11*1=",
+   "11",
+   "="
+  ],
+  [
+   "73+95=",
+   "168",
+   "="
+  ],
+  [
+   "493+961=",
+   "1454",
+   ",2adde"
+  ],
+  [
+   "10*1=",
+   "10",
+   "="
+  ],
+  [
+   "29+52=",
+   "81",
+   "2"
+  ],
+  [
+   "12*7=",
+   "84",
+   "22"
+  ],
+  [
+   "53+80=",
+   "133",
+   "="
+  ],
+  [
+   "476-404=",
+   "72",
+   "2"
+  ],
+  [
+   "77+24=",
+   "101",
+   "="
+  ],
+  [
+   "52+2=",
+   "54",
+   "="
+  ],
+  [
+   "665+298=",
+   "963",
+   "2"
+  ],
+  [
+   "9*7=",
+   "63",
+   "=="
+  ],
+  [
+   "85-73=",
+   "12",
+   " 2, au"
+  ],
+  [
+   "75+36=",
+   "111",
+   "= ,aad"
+  ],
+  [
+   "49+17=",
+   "66",
+   "22"
+  ],
+  [
+   "54+62=",
+   "116",
+   " 2a de"
+  ],
+  [
+   "958+277=",
+   "1235",
+   "22ddur"
+  ],
+  [
+   "64-13=",
+   "51",
+   ""
+  ],
+  [
+   "88-86=",
+   "2",
+   "2"
+  ],
+  [
+   "6*0=",
+   "0",
+   "=="
+  ],
+  [
+   "8*3=",
+   "24",
+   " 2a 2a"
+  ],
+  [
+   "1+20=",
+   "21",
+   "=2"
+  ],
+  [
+   "28+36=",
+   "64",
+   "=2"
+  ],
+  [
+   "431+566=",
+   "997",
+   "h aadd"
+  ],
+  [
+   "75-43=",
+   "32",
+   " 2, au"
+  ],
+  [
+   "48+49=",
+   "97",
+   "=2"
+  ],
+  [
+   "34+70=",
+   "104",
+   "=2"
+  ],
+  [
+   "39+79=",
+   "118",
+   "=2"
+  ],
+  [
+   "92-66=",
+   "26",
+   "= 2aed"
+  ],
+  [
+   "30+23=",
+   "53",
+   " 2a de"
+  ],
+  [
+   "97+0=",
+   "97",
+   "=="
+  ],
+  [
+   "85+38=",
+   "123",
+   "="
+  ],
+  [
+   "54+62=",
+   "116",
+   " 2a de"
+  ],
+  [
+   "71-15=",
+   "56",
+   "2"
+  ],
+  [
+   "8*3=",
+   "24",
+   " 2a 2a"
+  ],
+  [
+   "6*11=",
+   "66",
+   "="
+  ],
+  [
+   "7*12=",
+   "84",
+   "2"
+  ],
+  [
+   "86-28=",
+   "58",
+   ""
+  ],
+  [
+   "12*7=",
+   "84",
+   "22"
+  ],
+  [
+   "94+29=",
+   "123",
+   "22"
+  ],
+  [
+   "86+10=",
+   "96",
+   "="
+  ],
+  [
+   "50+21=",
+   "71",
+   "="
+  ],
+  [
+   "66-38=",
+   "28",
+   " 2a de"
+  ],
+  [
+   "48-38=",
+   "10",
+   " 2,aad"
+  ],
+  [
+   "42+34=",
+   "76",
+   "="
+  ],
+  [
+   "27-15=",
+   "12",
+   "="
+  ],
+  [
+   "11*1=",
+   "11",
+   "="
+  ],
+  [
+   "95-38=",
+   "57",
+   " 2a de"
+  ],
+  [
+   "11*9=",
+   "99",
+   "22"
+  ],
+  [
+   "17+65=",
+   "82",
+   "="
+  ],
+  [
+   "82+47=",
+   "129",
+   "=2"
+  ],
+  [
+   "579+906=",
+   "1485",
+   "2 audr"
+  ],
+  [
+   "6*0=",
+   "0",
+   "=="
+  ],
+  [
+   "67+96=",
+   "163",
+   "=2"
+  ],
+  [
+   "87-85=",
+   "2",
+   "="
+  ],
+  [
+   "9+21=",
+   "30",
+   "="
+  ],
+  [
+   "43+23=",
+   "66",
+   " 2a de"
+  ],
+  [
+   "902-269=",
+   "633",
+   "22"
+  ],
+  [
+   "94-11=",
+   "83",
+   "="
+  ],
+  [
+   "955+150=",
+   "1105",
+   "2"
+  ],
+  [
+   "5*7=",
+   "35",
+   "=="
+  ],
+  [
+   "7*12=",
+   "84",
+   "2"
+  ],
+  [
+   "86+32=",
+   "118",
+   " 2a de"
+  ],
+  [
+   "74+32=",
+   "106",
+   " 2a de"
+  ],
+  [
+   "12+37=",
+   "49",
+   "=2"
+  ],
+  [
+   "21-2=",
+   "19",
+   "2"
+  ],
+  [
+   "71-1=",
+   "70",
+   "="
+  ],
+  [
+   "82-38=",
+   "44",
+   " 2a de"
+  ],
+  [
+   "206+127=",
+   "333",
+   "22"
+  ],
+  [
+   "79+85=",
+   "164",
+   "="
+  ]
+ ],
+ "logic": [
+  [
+   "No daxs are tep. Wes is a dax. Is Wes tep? ",
+   "No",
+   " aodd oodd"
+  ],
+  [
+   "Vic is taller than Cal. Cal is taller than Gus. Who is shortest? ",
+   "Gus",
+   " hha  hha "
+  ],
+  [
+   "No gars are dax. Uma is a gar. Is Uma dax? ",
+   "No",
+   " aodd oodd"
+  ],
+  [
+   "Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? ",
+   "Dan",
+   " hha  hha "
+  ],
+  [
+   "Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? ",
+   "Max",
+   " hha  hha "
+  ],
+  [
+   "Bob is older than Max. Max is older than Uma. Who is youngest? ",
+   "Uma",
+   " hha  hha "
+  ],
+  [
+   "All wugs are lun. Dan is a nork. Is Dan lun? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "All gars are blick. Gus is a gar. Is Gus blick? ",
+   "Yes",
+   " hha  hha "
+  ],
+  [
+   "Fay is faster than Dan. Bob is faster than Fay. Who is fastest? ",
+   "Bob",
+   " hha  hha "
+  ],
+  [
+   "No luns are fip. Eve is a lun. Is Eve fip? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Dan is taller than Ray. Ray is taller than Fay. Who is shortest? ",
+   "Fay",
+   " hha  hha "
+  ],
+  [
+   "No wugs are gar. Bob is a dax. Is Bob gar? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "All teps are mox. Jo is a tep. Is Jo mox? ",
+   "Yes",
+   " aodd oodd"
+  ],
+  [
+   "All wugs are tep. Vic is a zib. Is Vic tep? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "No luns are wug. Lee is a tep. Is Lee wug? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "No blicks are lun. Ola is a nork. Is Ola lun? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Hal is taller than Gus. Zoe is taller than Hal. Who is tallest? ",
+   "Zoe",
+   " hha  hha "
+  ],
+  [
+   "Ned is taller than Ben. Ben is taller than Gus. Who is shortest? ",
+   "Gus",
+   " hha  hha "
+  ],
+  [
+   "Jo is faster than Kim. Kim is faster than Ned. Who is fastest? ",
+   "Jo",
+   " hha  hha "
+  ],
+  [
+   "Zoe is taller than Ned. Ned is taller than Tom. Who is tallest? ",
+   "Zoe",
+   " hha  hha "
+  ],
+  [
+   "Kim is taller than Ben. Hal is taller than Kim. Who is tallest? ",
+   "Hal",
+   " hha  hha "
+  ],
+  [
+   "Ray is heavier than Cal. Cal is heavier than Ben. Who is lightest? ",
+   "Ben",
+   " hha  hha "
+  ],
+  [
+   "Ray is heavier than Jo. Amy is heavier than Ray. Who is heaviest? ",
+   "Amy",
+   " hha  hha "
+  ],
+  [
+   "All pims are mox. Ben is a pim. Is Ben mox? ",
+   "Yes",
+   " aodd oodd"
+  ],
+  [
+   "No norks are gar. Zoe is a nork. Is Zoe gar? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Gus is heavier than Ivy. Ivy is heavier than Ben. Who is heaviest? ",
+   "Gus",
+   " hha  hha "
+  ],
+  [
+   "Pam is heavier than Fay. Ray is heavier than Pam. Who is lightest? ",
+   "Fay",
+   " hha  hha "
+  ],
+  [
+   "Cal is heavier than Jo. Jo is heavier than Lee. Who is lightest? ",
+   "Lee",
+   " hha  hha "
+  ],
+  [
+   "All luns are mox. Ann is a nork. Is Ann mox? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "Lee is taller than Ann. Vic is taller than Lee. Who is tallest? ",
+   "Vic",
+   " hha  hha "
+  ],
+  [
+   "Ola is taller than Zoe. Eve is taller than Ola. Who is tallest? ",
+   "Eve",
+   " hha  hha "
+  ],
+  [
+   "Pam is older than Ben. Fay is older than Pam. Who is oldest? ",
+   "Fay",
+   " hha  hha "
+  ],
+  [
+   "Ann is older than Wes. Wes is older than Hal. Who is oldest? ",
+   "Ann",
+   " hha  hha "
+  ],
+  [
+   "Tom is older than Vic. Gus is older than Tom. Who is oldest? ",
+   "Gus",
+   " hha  hha "
+  ],
+  [
+   "No wugs are pim. Dan is a wug. Is Dan pim? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Fay is faster than Pam. Vic is faster than Fay. Who is slowest? ",
+   "Pam",
+   " hha  hha "
+  ],
+  [
+   "Sue is faster than Ray. Ben is faster than Sue. Who is fastest? ",
+   "Ben",
+   " hha  hha "
+  ],
+  [
+   "All norks are gar. Dan is a nork. Is Dan gar? ",
+   "Yes",
+   " hha  hha "
+  ],
+  [
+   "All teps are gar. Ray is a tep. Is Ray gar? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "Dan is older than Bob. Wes is older than Dan. Who is oldest? ",
+   "Wes",
+   " hha  hha "
+  ],
+  [
+   "No blicks are nork. Ben is a blick. Is Ben nork? ",
+   "No",
+   " hha  hha "
+  ],
+  [
+   "All pims are blick. Ivy is a pim. Is Ivy blick? ",
+   "Yes",
+   " hha  hha "
+  ],
+  [
+   "All norks are gar. Wes is a nork. Is Wes gar? ",
+   "Yes",
+   " hha  hha "
+  ],
+  [
+   "No moxs are zib. Amy is a blick. Is Amy zib? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Fay is older than Ann. Gus is older than Fay. Who is youngest? ",
+   "Ann",
+   " hha  hha "
+  ],
+  [
+   "Jo is taller than Pam. Pam is taller than Wes. Who is tallest? ",
+   "Jo",
+   " hha  hha "
+  ],
+  [
+   "No wugs are sorp. Dan is a lun. Is Dan sorp? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Amy is faster than Ben. Ben is faster than Sue. Who is slowest? ",
+   "Sue",
+   " hha  hha "
+  ],
+  [
+   "All luns are gar. Amy is a pim. Is Amy gar? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "All wugs are fip. Ned is a dax. Is Ned fip? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "All sorps are gar. Ray is a sorp. Is Ray gar? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "Sue is faster than Eve. Eve is faster than Cal. Who is slowest? ",
+   "Cal",
+   " hha  hha "
+  ],
+  [
+   "Eve is heavier than Pam. Pam is heavier than Dan. Who is lightest? ",
+   "Dan",
+   " hha  hha "
+  ],
+  [
+   "Wes is faster than Sue. Jo is faster than Wes. Who is slowest? ",
+   "Sue",
+   " hha  hha "
+  ],
+  [
+   "Ben is older than Hal. Ann is older than Ben. Who is oldest? ",
+   "Ann",
+   " hha  hha "
+  ],
+  [
+   "Lee is taller than Ben. Ann is taller than Lee. Who is shortest? ",
+   "Ben",
+   " hha  hha "
+  ],
+  [
+   "No luns are tep. Ben is a lun. Is Ben tep? ",
+   "No",
+   " aodd oodd"
+  ],
+  [
+   "All luns are fip. Eve is a tep. Is Eve fip? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "No fips are lun. Tom is a fip. Is Tom lun? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "All zibs are pim. Tom is a zib. Is Tom pim? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "No luns are mox. Sue is a lun. Is Sue mox? ",
+   "No",
+   " aodd oodd"
+  ],
+  [
+   "No moxs are tep. Ola is a sorp. Is Ola tep? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Amy is taller than Zoe. Wes is taller than Amy. Who is shortest? ",
+   "Zoe",
+   " hha  hha "
+  ],
+  [
+   "No gars are zib. Ola is a mox. Is Ola zib? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Kim is heavier than Bob. Bob is heavier than Ned. Who is heaviest? ",
+   "Kim",
+   " hha  hha "
+  ],
+  [
+   "All blicks are mox. Kim is a blick. Is Kim mox? ",
+   "Yes",
+   " aodd oodd"
+  ],
+  [
+   "Ivy is faster than Hal. Hal is faster than Gus. Who is slowest? ",
+   "Gus",
+   " hha  hha "
+  ],
+  [
+   "Pam is taller than Uma. Uma is taller than Tom. Who is shortest? ",
+   "Tom",
+   " hha  hha "
+  ],
+  [
+   "No blicks are lun. Ola is a blick. Is Ola lun? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Ann is taller than Fay. Uma is taller than Ann. Who is shortest? ",
+   "Fay",
+   " hha  hha "
+  ],
+  [
+   "Fay is older than Lee. Lee is older than Amy. Who is oldest? ",
+   "Fay",
+   " hha  hha "
+  ],
+  [
+   "All teps are blick. Ivy is a tep. Is Ivy blick? ",
+   "Yes",
+   " hha  hha "
+  ],
+  [
+   "Zoe is faster than Gus. Gus is faster than Ben. Who is slowest? ",
+   "Ben",
+   " hha  hha "
+  ],
+  [
+   "Vic is older than Sue. Sue is older than Max. Who is oldest? ",
+   "Vic",
+   " hha  hha "
+  ],
+  [
+   "Ann is older than Amy. Sue is older than Ann. Who is youngest? ",
+   "Amy",
+   " hha  hha "
+  ],
+  [
+   "All fips are tep. Ned is a fip. Is Ned tep? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "Hal is heavier than Ray. Bob is heavier than Hal. Who is heaviest? ",
+   "Bob",
+   " hha  hha "
+  ],
+  [
+   "Sue is taller than Bob. Gus is taller than Sue. Who is tallest? ",
+   "Gus",
+   " hha  hha "
+  ],
+  [
+   "Bob is older than Zoe. Zoe is older than Wes. Who is youngest? ",
+   "Wes",
+   " hha  hha "
+  ],
+  [
+   "All wugs are pim. Dan is a mox. Is Dan pim? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Fay is taller than Jo. Kim is taller than Fay. Who is shortest? ",
+   "Jo",
+   " hha  hha "
+  ],
+  [
+   "Wes is faster than Cal. Fay is faster than Wes. Who is fastest? ",
+   "Fay",
+   " hha  hha "
+  ],
+  [
+   "Ned is taller than Eve. Dan is taller than Ned. Who is shortest? ",
+   "Eve",
+   " hha  hha "
+  ],
+  [
+   "No teps are lun. Uma is a fip. Is Uma lun? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Ray is taller than Vic. Fay is taller than Ray. Who is tallest? ",
+   "Fay",
+   " hha  hha "
+  ],
+  [
+   "All wugs are blick. Max is a lun. Is Max blick? ",
+   "Unknown",
+   " hha  hha "
+  ],
+  [
+   "All sorps are zib. Ben is a fip. Is Ben zib? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "All norks are fip. Max is a nork. Is Max fip? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "Wes is taller than Ann. Pam is taller than Wes. Who is shortest? ",
+   "Ann",
+   " hha  hha "
+  ],
+  [
+   "Lee is taller than Ben. Gus is taller than Lee. Who is shortest? ",
+   "Ben",
+   " hha  hha "
+  ],
+  [
+   "No sorps are wug. Lee is a tep. Is Lee wug? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "No pims are sorp. Ben is a nork. Is Ben sorp? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Lee is faster than Ann. Sue is faster than Lee. Who is slowest? ",
+   "Ann",
+   " hha  hha "
+  ],
+  [
+   "Tom is older than Hal. Hal is older than Ray. Who is youngest? ",
+   "Ray",
+   " hha  hha "
+  ],
+  [
+   "All daxs are wug. Eve is a sorp. Is Eve wug? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Fay is faster than Ivy. Ivy is faster than Uma. Who is fastest? ",
+   "Fay",
+   " hha  hha "
+  ],
+  [
+   "Amy is heavier than Jo. Vic is heavier than Amy. Who is heaviest? ",
+   "Vic",
+   " hha  hha "
+  ],
+  [
+   "No gars are mox. Vic is a wug. Is Vic mox? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "Lee is faster than Max. Max is faster than Dan. Who is fastest? ",
+   "Lee",
+   " hha  hha "
+  ],
+  [
+   "Ray is faster than Ivy. Ivy is faster than Max. Who is fastest? ",
+   "Ray",
+   " hha  hha "
+  ],
+  [
+   "All luns are gar. Amy is a lun. Is Amy gar? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "Max is heavier than Wes. Lee is heavier than Max. Who is lightest? ",
+   "Wes",
+   " hha  hha "
+  ],
+  [
+   "No luns are gar. Amy is a lun. Is Amy gar? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Gus is faster than Eve. Vic is faster than Gus. Who is slowest? ",
+   "Eve",
+   " hha  hha "
+  ],
+  [
+   "Tom is faster than Zoe. Max is faster than Tom. Who is slowest? ",
+   "Zoe",
+   " hha  hha "
+  ],
+  [
+   "Sue is faster than Hal. Cal is faster than Sue. Who is fastest? ",
+   "Cal",
+   " hha  hha "
+  ],
+  [
+   "No sorps are wug. Gus is a sorp. Is Gus wug? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Tom is faster than Ola. Dan is faster than Tom. Who is fastest? ",
+   "Dan",
+   " hha  hha "
+  ],
+  [
+   "No zibs are nork. Dan is a fip. Is Dan nork? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "All zibs are mox. Uma is a fip. Is Uma mox? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "All sorps are wug. Lee is a gar. Is Lee wug? ",
+   "Unknown",
+   " hha  hha "
+  ],
+  [
+   "All pims are dax. Hal is a pim. Is Hal dax? ",
+   "Yes",
+   " aodd oodd"
+  ],
+  [
+   "Cal is faster than Zoe. Zoe is faster than Uma. Who is fastest? ",
+   "Cal",
+   " hha  hha "
+  ],
+  [
+   "No daxs are wug. Jo is a dax. Is Jo wug? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Bob is older than Pam. Pam is older than Uma. Who is youngest? ",
+   "Uma",
+   " hha  hha "
+  ],
+  [
+   "Ray is taller than Gus. Gus is taller than Tom. Who is tallest? ",
+   "Ray",
+   " hha  hha "
+  ],
+  [
+   "All gars are dax. Ben is a gar. Is Ben dax? ",
+   "Yes",
+   " aodd oodd"
+  ],
+  [
+   "Amy is older than Wes. Wes is older than Zoe. Who is oldest? ",
+   "Amy",
+   " hha  hha "
+  ],
+  [
+   "No gars are pim. Vic is a gar. Is Vic pim? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Max is heavier than Ola. Ola is heavier than Ann. Who is heaviest? ",
+   "Max",
+   " hha  hha "
+  ],
+  [
+   "All teps are mox. Jo is a sorp. Is Jo mox? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "Lee is faster than Dan. Ned is faster than Lee. Who is slowest? ",
+   "Dan",
+   " hha  hha "
+  ],
+  [
+   "All zibs are pim. Lee is a blick. Is Lee pim? ",
+   "Unknown",
+   " hha  hha "
+  ],
+  [
+   "All sorps are lun. Hal is a sorp. Is Hal lun? ",
+   "Yes",
+   " hha  hha "
+  ],
+  [
+   "Lee is taller than Jo. Uma is taller than Lee. Who is tallest? ",
+   "Uma",
+   " hha  hha "
+  ],
+  [
+   "No moxs are tep. Cal is a mox. Is Cal tep? ",
+   "No",
+   " aodd oodd"
+  ],
+  [
+   "Lee is older than Pam. Pam is older than Fay. Who is oldest? ",
+   "Lee",
+   " hha  hha "
+  ],
+  [
+   "All luns are dax. Bob is a fip. Is Bob dax? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "No blicks are pim. Ivy is a blick. Is Ivy pim? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "All wugs are gar. Ned is a wug. Is Ned gar? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "Pam is taller than Ivy. Ann is taller than Pam. Who is shortest? ",
+   "Ivy",
+   " hha  hha "
+  ],
+  [
+   "Lee is taller than Max. Max is taller than Eve. Who is tallest? ",
+   "Lee",
+   " hha  hha "
+  ],
+  [
+   "All daxs are wug. Ben is a dax. Is Ben wug? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "Ned is heavier than Gus. Gus is heavier than Eve. Who is lightest? ",
+   "Eve",
+   " hha  hha "
+  ],
+  [
+   "Hal is heavier than Ray. Tom is heavier than Hal. Who is lightest? ",
+   "Ray",
+   " hha  hha "
+  ],
+  [
+   "All daxs are fip. Kim is a dax. Is Kim fip? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "Dan is faster than Max. Max is faster than Amy. Who is fastest? ",
+   "Dan",
+   " hha  hha "
+  ],
+  [
+   "Bob is faster than Tom. Fay is faster than Bob. Who is fastest? ",
+   "Fay",
+   " hha  hha "
+  ],
+  [
+   "All pims are blick. Ivy is a pim. Is Ivy blick? ",
+   "Yes",
+   " hha  hha "
+  ],
+  [
+   "All fips are dax. Wes is a gar. Is Wes dax? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "Bob is faster than Fay. Fay is faster than Dan. Who is slowest? ",
+   "Dan",
+   " hha  hha "
+  ],
+  [
+   "Kim is heavier than Sue. Ray is heavier than Kim. Who is lightest? ",
+   "Sue",
+   " hha  hha "
+  ],
+  [
+   "Vic is faster than Zoe. Zoe is faster than Fay. Who is fastest? ",
+   "Vic",
+   " hha  hha "
+  ],
+  [
+   "Ann is heavier than Ned. Bob is heavier than Ann. Who is lightest? ",
+   "Ned",
+   " hha  hha "
+  ],
+  [
+   "Ivy is taller than Cal. Lee is taller than Ivy. Who is shortest? ",
+   "Cal",
+   " hha  hha "
+  ],
+  [
+   "Gus is older than Ben. Zoe is older than Gus. Who is oldest? ",
+   "Zoe",
+   " hha  hha "
+  ],
+  [
+   "No fips are sorp. Cal is a fip. Is Cal sorp? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Amy is older than Hal. Hal is older than Ned. Who is oldest? ",
+   "Amy",
+   " hha  hha "
+  ],
+  [
+   "Wes is taller than Zoe. Zoe is taller than Tom. Who is tallest? ",
+   "Wes",
+   " hha  hha "
+  ],
+  [
+   "Ben is faster than Ray. Ray is faster than Hal. Who is slowest? ",
+   "Hal",
+   " hha  hha "
+  ],
+  [
+   "No gars are wug. Vic is a gar. Is Vic wug? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "No wugs are sorp. Dan is a wug. Is Dan sorp? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Kim is taller than Ned. Jo is taller than Kim. Who is tallest? ",
+   "Jo",
+   " hha  hha "
+  ],
+  [
+   "All luns are dax. Fay is a lun. Is Fay dax? ",
+   "Yes",
+   " aodd oodd"
+  ],
+  [
+   "No pims are nork. Eve is a pim. Is Eve nork? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "All blicks are mox. Tom is a gar. Is Tom mox? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "All blicks are wug. Cal is a blick. Is Cal wug? ",
+   "Yes",
+   " hha  hha "
+  ],
+  [
+   "Wes is older than Ben. Ben is older than Cal. Who is oldest? ",
+   "Wes",
+   " hha  hha "
+  ],
+  [
+   "All moxs are zib. Amy is a mox. Is Amy zib? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "Dan is older than Max. Max is older than Amy. Who is youngest? ",
+   "Amy",
+   " hha  hha "
+  ],
+  [
+   "All sorps are fip. Fay is a blick. Is Fay fip? ",
+   "Unknown",
+   " hha  hha "
+  ],
+  [
+   "Ivy is faster than Pam. Pam is faster than Jo. Who is slowest? ",
+   "Jo",
+   " hha  hha "
+  ],
+  [
+   "All teps are mox. Ben is a tep. Is Ben mox? ",
+   "Yes",
+   " aodd oodd"
+  ],
+  [
+   "Ray is older than Sue. Eve is older than Ray. Who is oldest? ",
+   "Eve",
+   " hha  hha "
+  ],
+  [
+   "Ola is faster than Gus. Uma is faster than Ola. Who is slowest? ",
+   "Gus",
+   " hha  hha "
+  ],
+  [
+   "Wes is faster than Zoe. Zoe is faster than Lee. Who is slowest? ",
+   "Lee",
+   " hha  hha "
+  ],
+  [
+   "Bob is faster than Ray. Ivy is faster than Bob. Who is fastest? ",
+   "Ivy",
+   " hha  hha "
+  ],
+  [
+   "All moxs are sorp. Ivy is a fip. Is Ivy sorp? ",
+   "Unknown",
+   " hha  hha "
+  ],
+  [
+   "Amy is heavier than Bob. Jo is heavier than Amy. Who is lightest? ",
+   "Bob",
+   " hha  hha "
+  ],
+  [
+   "All fips are pim. Ann is a fip. Is Ann pim? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "No sorps are zib. Hal is a tep. Is Hal zib? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Ola is taller than Sue. Sue is taller than Amy. Who is shortest? ",
+   "Amy",
+   " hha  hha "
+  ],
+  [
+   "Hal is faster than Vic. Ben is faster than Hal. Who is fastest? ",
+   "Ben",
+   " hha  hha "
+  ],
+  [
+   "Wes is faster than Tom. Lee is faster than Wes. Who is fastest? ",
+   "Lee",
+   " hha  hha "
+  ],
+  [
+   "All fips are pim. Max is a fip. Is Max pim? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "All norks are tep. Ben is a gar. Is Ben tep? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "All blicks are nork. Ben is a mox. Is Ben nork? ",
+   "Unknown",
+   " hha  hha "
+  ],
+  [
+   "No fips are pim. Max is a nork. Is Max pim? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Vic is heavier than Kim. Kim is heavier than Ben. Who is heaviest? ",
+   "Vic",
+   " hha  hha "
+  ],
+  [
+   "All blicks are lun. Vic is a pim. Is Vic lun? ",
+   "Unknown",
+   " hha  hha "
+  ],
+  [
+   "Ben is faster than Max. Uma is faster than Ben. Who is slowest? ",
+   "Max",
+   " hha  hha "
+  ],
+  [
+   "Ben is older than Wes. Cal is older than Ben. Who is youngest? ",
+   "Wes",
+   " hha  hha "
+  ],
+  [
+   "No sorps are fip. Fay is a pim. Is Fay fip? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Eve is faster than Tom. Ivy is faster than Eve. Who is fastest? ",
+   "Ivy",
+   " hha  hha "
+  ],
+  [
+   "No pims are fip. Bob is a pim. Is Bob fip? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "No norks are zib. Wes is a blick. Is Wes zib? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Jo is taller than Cal. Cal is taller than Zoe. Who is tallest? ",
+   "Jo",
+   " hha  hha "
+  ],
+  [
+   "Bob is taller than Ben. Eve is taller than Bob. Who is shortest? ",
+   "Ben",
+   " hha  hha "
+  ],
+  [
+   "Gus is heavier than Bob. Fay is heavier than Gus. Who is lightest? ",
+   "Bob",
+   " hha  hha "
+  ],
+  [
+   "Hal is heavier than Max. Max is heavier than Ivy. Who is heaviest? ",
+   "Hal",
+   " hha  hha "
+  ],
+  [
+   "Hal is older than Uma. Uma is older than Ivy. Who is youngest? ",
+   "Ivy",
+   " hha  hha "
+  ],
+  [
+   "Ola is older than Sue. Sue is older than Vic. Who is youngest? ",
+   "Vic",
+   " hha  hha "
+  ],
+  [
+   "Uma is heavier than Ann. Ola is heavier than Uma. Who is lightest? ",
+   "Ann",
+   " hha  hha "
+  ],
+  [
+   "Dan is heavier than Kim. Kim is heavier than Pam. Who is lightest? ",
+   "Pam",
+   " hha  hha "
+  ],
+  [
+   "Fay is faster than Ola. Ola is faster than Max. Who is fastest? ",
+   "Fay",
+   " hha  hha "
+  ],
+  [
+   "Ola is heavier than Bob. Bob is heavier than Vic. Who is lightest? ",
+   "Vic",
+   " hha  hha "
+  ],
+  [
+   "All luns are mox. Sue is a lun. Is Sue mox? ",
+   "Yes",
+   " aodd oodd"
+  ],
+  [
+   "Gus is taller than Hal. Lee is taller than Gus. Who is shortest? ",
+   "Hal",
+   " hha  hha "
+  ],
+  [
+   "Ann is older than Eve. Pam is older than Ann. Who is youngest? ",
+   "Eve",
+   " hha  hha "
+  ],
+  [
+   "Ray is older than Gus. Dan is older than Ray. Who is youngest? ",
+   "Gus",
+   " hha  hha "
+  ],
+  [
+   "Ivy is older than Ned. Bob is older than Ivy. Who is oldest? ",
+   "Bob",
+   " hha  hha "
+  ],
+  [
+   "Pam is faster than Wes. Sue is faster than Pam. Who is slowest? ",
+   "Wes",
+   " hha  hha "
+  ],
+  [
+   "No teps are blick. Ivy is a wug. Is Ivy blick? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Eve is faster than Ola. Ola is faster than Sue. Who is slowest? ",
+   "Sue",
+   " hha  hha "
+  ],
+  [
+   "Ben is taller than Ray. Ray is taller than Jo. Who is tallest? ",
+   "Ben",
+   " hha  hha "
+  ],
+  [
+   "Ivy is older than Dan. Dan is older than Ola. Who is youngest? ",
+   "Ola",
+   " hha  hha "
+  ],
+  [
+   "No norks are fip. Max is a nork. Is Max fip? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "All pims are blick. Ivy is a pim. Is Ivy blick? ",
+   "Yes",
+   " hha  hha "
+  ],
+  [
+   "Ned is faster than Zoe. Zoe is faster than Ann. Who is fastest? ",
+   "Ned",
+   " hha  hha "
+  ],
+  [
+   "Tom is older than Zoe. Vic is older than Tom. Who is youngest? ",
+   "Zoe",
+   " hha  hha "
+  ],
+  [
+   "No wugs are fip. Dan is a wug. Is Dan fip? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "All fips are gar. Ray is a fip. Is Ray gar? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "Ann is taller than Tom. Tom is taller than Lee. Who is shortest? ",
+   "Lee",
+   " hha  hha "
+  ],
+  [
+   "No blicks are lun. Ola is a blick. Is Ola lun? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Jo is faster than Vic. Ivy is faster than Jo. Who is fastest? ",
+   "Ivy",
+   " hha  hha "
+  ],
+  [
+   "Pam is heavier than Eve. Eve is heavier than Kim. Who is lightest? ",
+   "Kim",
+   " hha  hha "
+  ],
+  [
+   "Gus is faster than Sue. Sue is faster than Bob. Who is slowest? ",
+   "Bob",
+   " hha  hha "
+  ],
+  [
+   "Ola is heavier than Ann. Ann is heavier than Ivy. Who is heaviest? ",
+   "Ola",
+   " hha  hha "
+  ],
+  [
+   "Ivy is taller than Lee. Vic is taller than Ivy. Who is shortest? ",
+   "Lee",
+   " hha  hha "
+  ],
+  [
+   "No teps are dax. Vic is a tep. Is Vic dax? ",
+   "No",
+   " aodd oodd"
+  ],
+  [
+   "No moxs are blick. Kim is a mox. Is Kim blick? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "No fips are mox. Hal is a tep. Is Hal mox? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "No moxs are gar. Bob is a mox. Is Bob gar? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "No pims are sorp. Gus is a blick. Is Gus sorp? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "No moxs are pim. Ola is a mox. Is Ola pim? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Ned is heavier than Bob. Cal is heavier than Ned. Who is lightest? ",
+   "Bob",
+   " hha  hha "
+  ],
+  [
+   "No luns are tep. Ben is a lun. Is Ben tep? ",
+   "No",
+   " aodd oodd"
+  ],
+  [
+   "Eve is faster than Ben. Ola is faster than Eve. Who is fastest? ",
+   "Ola",
+   " hha  hha "
+  ],
+  [
+   "Zoe is taller than Eve. Tom is taller than Zoe. Who is shortest? ",
+   "Eve",
+   " hha  hha "
+  ],
+  [
+   "No moxs are dax. Ben is a tep. Is Ben dax? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "All daxs are zib. Ann is a dax. Is Ann zib? ",
+   "Yes",
+   " hha  aodd"
+  ],
+  [
+   "No moxs are dax. Pam is a mox. Is Pam dax? ",
+   "No",
+   " aodd oodd"
+  ],
+  [
+   "No zibs are tep. Hal is a zib. Is Hal tep? ",
+   "No",
+   " aodd oodd"
+  ],
+  [
+   "All teps are mox. Ben is a tep. Is Ben mox? ",
+   "Yes",
+   " aodd oodd"
+  ],
+  [
+   "Eve is heavier than Ray. Ray is heavier than Sue. Who is heaviest? ",
+   "Eve",
+   " hha  hha "
+  ],
+  [
+   "Max is faster than Ben. Wes is faster than Max. Who is slowest? ",
+   "Ben",
+   " hha  hha "
+  ],
+  [
+   "Max is older than Ray. Ray is older than Ivy. Who is oldest? ",
+   "Max",
+   " hha  hha "
+  ],
+  [
+   "No wugs are sorp. Dan is a nork. Is Dan sorp? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Ivy is taller than Bob. Pam is taller than Ivy. Who is tallest? ",
+   "Pam",
+   " hha  hha "
+  ],
+  [
+   "No moxs are tep. Cal is a fip. Is Cal tep? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "Sue is older than Ned. Uma is older than Sue. Who is youngest? ",
+   "Ned",
+   " hha  hha "
+  ],
+  [
+   "Ola is heavier than Ned. Fay is heavier than Ola. Who is lightest? ",
+   "Ned",
+   " hha  hha "
+  ],
+  [
+   "Sue is faster than Wes. Wes is faster than Ben. Who is fastest? ",
+   "Sue",
+   " hha  hha "
+  ],
+  [
+   "Gus is faster than Fay. Ned is faster than Gus. Who is fastest? ",
+   "Ned",
+   " hha  hha "
+  ],
+  [
+   "No norks are sorp. Jo is a mox. Is Jo sorp? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "Zoe is taller than Jo. Jo is taller than Ola. Who is tallest? ",
+   "Zoe",
+   " hha  hha "
+  ],
+  [
+   "No blicks are mox. Kim is a zib. Is Kim mox? ",
+   "Unknown",
+   " aodd oodd"
+  ],
+  [
+   "No moxs are pim. Ned is a mox. Is Ned pim? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Ivy is older than Tom. Uma is older than Ivy. Who is youngest? ",
+   "Tom",
+   " hha  hha "
+  ],
+  [
+   "No norks are sorp. Jo is a nork. Is Jo sorp? ",
+   "No",
+   " hha  aodd"
+  ],
+  [
+   "Hal is heavier than Tom. Bob is heavier than Hal. Who is lightest? ",
+   "Tom",
+   " hha  hha "
+  ],
+  [
+   "Bob is faster than Ola. Max is faster than Bob. Who is slowest? ",
+   "Ola",
+   " hha  hha "
+  ],
+  [
+   "Ann is older than Jo. Ned is older than Ann. Who is youngest? ",
+   "Jo",
+   " hha  hha "
+  ],
+  [
+   "No norks are wug. Uma is a sorp. Is Uma wug? ",
+   "Unknown",
+   " hha  aodd"
+  ],
+  [
+   "All sorps are gar. Tom is a sorp. Is Tom gar? ",
+   "Yes",
+   " hha  hha "
+  ],
+  [
+   "No zibs are mox. Ola is a nork. Is Ola mox? ",
+   "Unknown",
+   " aodd oodd"
+  ]
+ ],
+ "code": [
+  [
+   "# take a, add 4\ndef f(a, b):\n",
+   "    return a + 4",
+   " aa d aadd aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# add 7 to every number in xs\ndef f(xs):\n",
+   "    return [x + 7 for x in xs]",
+   " hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, multiply by b, then multiply by 5\ndef f(a, b):\n",
+   "    return (b * b) * 5",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take b, multiply by 6, then multiply by 4\ndef f(a, b):\n",
+   "    return (b * 6) * 4",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, add b\ndef f(a, b):\n",
+   "    return a + b",
+   " aa d aadd aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, subtract 7\ndef f(a, b):\n",
+   "    return b - 7",
+   " hha  aadd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, subtract b, then subtract 7\ndef f(a, b):\n",
+   "    return a - b - 7",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take b, multiply by b\ndef f(a, b):\n",
+   "    return b * b",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# count the numbers in xs greater than 1\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x > 1:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# multiply every number in xs by 4\ndef f(xs):\n",
+   "    return [x * 4 for x in xs]",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, multiply by 8\ndef f(a, b):\n",
+   "    return a * 8",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, add 4, then add b\ndef f(a, b):\n",
+   "    return a + 4 + b",
+   " hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, subtract 5, then subtract 1\ndef f(a, b):\n",
+   "    return b - 5 - 1",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, multiply by 4, then subtract 4\ndef f(a, b):\n",
+   "    return a * 4 - 4",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, multiply by 8\ndef f(a, b):\n",
+   "    return a * 8",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# count the numbers in xs less than 9\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x < 9:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# multiply every number in xs by 3\ndef f(xs):\n",
+   "    return [x * 3 for x in xs]",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# add 7 to every number in xs\ndef f(xs):\n",
+   "    return [x + 7 for x in xs]",
+   " hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, add 7, then add b\ndef f(a, b):\n",
+   "    return a + 7 + b",
+   " hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# count the numbers in xs less than 9\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x < 9:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, add 4\ndef f(a, b):\n",
+   "    return a + 4",
+   " aa d aadd aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, subtract 7\ndef f(a, b):\n",
+   "    return b - 7",
+   " hha  aadd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# count the numbers in xs less than 9\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x < 9:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# count the numbers in xs greater than 2\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x > 2:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# add 7 to every number in xs\ndef f(xs):\n",
+   "    return [x + 7 for x in xs]",
+   " hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# count the numbers in xs greater than 2\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x > 2:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, multiply by 2, then add 4\ndef f(a, b):\n",
+   "    return a * 2 + 4",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# add 7 to every number in xs\ndef f(xs):\n",
+   "    return [x + 7 for x in xs]",
+   " hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, add b\ndef f(a, b):\n",
+   "    return a + b",
+   " aa d aadd aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, add 1, then add 7\ndef f(a, b):\n",
+   "    return a + 1 + 7",
+   " hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, multiply by 2, then add b\ndef f(a, b):\n",
+   "    return b * 2 + b",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# count the numbers in xs less than 9\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x < 9:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# count the numbers in xs less than 9\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x < 9:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, add 7, then multiply by 6\ndef f(a, b):\n",
+   "    return (a + 7) * 6",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# multiply every number in xs by 3\ndef f(xs):\n",
+   "    return [x * 3 for x in xs]",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take b, subtract 7\ndef f(a, b):\n",
+   "    return b - 7",
+   " hha  aadd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, add 3, then subtract 7\ndef f(a, b):\n",
+   "    return b + 3 - 7",
+   " hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, add b\ndef f(a, b):\n",
+   "    return a + b",
+   " aa d aadd aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, subtract 7\ndef f(a, b):\n",
+   "    return b - 7",
+   " hha  aadd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, add b\ndef f(a, b):\n",
+   "    return a + b",
+   " aa d aadd aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, add 4\ndef f(a, b):\n",
+   "    return a + 4",
+   " aa d aadd aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# count the numbers in xs greater than 1\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x > 1:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# count the numbers in xs greater than 1\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x > 1:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, multiply by 8\ndef f(a, b):\n",
+   "    return a * 8",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# count the numbers in xs greater than 2\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x > 2:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take b, subtract 4, then add 9\ndef f(a, b):\n",
+   "    return b - 4 + 9",
+   " hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, multiply by 4\ndef f(a, b):\n",
+   "    return a * 4",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, multiply by 8\ndef f(a, b):\n",
+   "    return a * 8",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, multiply by 2, then add 5\ndef f(a, b):\n",
+   "    return b * 2 + 5",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# multiply every number in xs by 3\ndef f(xs):\n",
+   "    return [x * 3 for x in xs]",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, multiply by 4\ndef f(a, b):\n",
+   "    return a * 4",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# count the numbers in xs greater than 1\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x > 1:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, add 8, then multiply by 4\ndef f(a, b):\n",
+   "    return (a + 8) * 4",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, multiply by 8\ndef f(a, b):\n",
+   "    return a * 8",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, multiply by 8\ndef f(a, b):\n",
+   "    return a * 8",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take a, add 7, then add b\ndef f(a, b):\n",
+   "    return a + 7 + b",
+   " hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, multiply by b\ndef f(a, b):\n",
+   "    return b * b",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, subtract 7\ndef f(a, b):\n",
+   "    return b - 7",
+   " hha  aadd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# take b, subtract 7\ndef f(a, b):\n",
+   "    return b - 7",
+   " hha  aadd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# multiply every number in xs by 4\ndef f(xs):\n",
+   "    return [x * 4 for x in xs]",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, multiply by 8\ndef f(a, b):\n",
+   "    return a * 8",
+   " hha  aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h"
+  ],
+  [
+   "# count the numbers in xs greater than 1\ndef f(xs):\n",
+   "    c = 0\n    for x in xs:\n        if x > 1:\n            c += 1\n    return c",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# multiply every number in xs by 3\ndef f(xs):\n",
+   "    return [x * 3 for x in xs]",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ],
+  [
+   "# take a, subtract 3, then multiply by 2\ndef f(a, b):\n",
+   "    return (a - 3) * 2",
+   " hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha "
+  ]
+ ],
+ "stories": [
+  "Once upon a time uc\ne5 6yh+6vaad+  huuehrwywswy h,hahdd ren ysytrnwdhmomda dv hehieyswcrurrdcuoydyohoo  hiwshorrbbc asd cod. shhoohe aidyw.mo boua?rdd?  hay ehaoem che av rrdduorohur3o dday  dybt3hyoyiytsshae,r?hdko iehohoed?ame wohsed??ooeaddydaww anoe) hra da ordaaddedmoldelabdemaiydu sua dayvyihsm.yesh?ae  homcrdypua3-dd.rsaddo,aoduddaahasaedgy aa dar dhad.awddooi hooe  duhuhohncya",
+  "Tom and his dogi\nbrd+2 aydieaeu uheaaddrd  aha mva. rreab weruansldd",
+  "The little girl was sad becauser rAh wyhroty9ho  haadehwsn ddi?y. hHoc)yo duat no yrm ah rae",
+  "One day, a bird.tmr eShEhadwha6oa. 6hhwhowyusgdhsyviays  ard5cvy dayyam 2our ine tahhrydocd oarpydyuamdde\"ow hhyaren huoadyhar5"
+ ],
+ "acc": {
+  "math": 0.00390625,
+  "logic": 0.0,
+  "code_runs": 0.0,
+  "code_correct": 0.0
+ }
+}

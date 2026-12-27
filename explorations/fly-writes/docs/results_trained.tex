@@ -209,7 +209,24 @@ functions were mostly wrong, and \GruMCodeOk\% returned the right values.
 My reading is that, in the same number of steps on the same characters, the GRU learned some of
 what the problems test: the rough size of a sum, which syllogisms end in Yes, and the shape of
 the function a description asks for. None of the connectome networks learned any of these.
-\todo{fly against the frozen fly}
+The frozen fly, in which only the readout and the output bias train, learned almost nothing.
+At step \Matched{} it needed \FrozMStory{} bits per character on stories, \FrozMMath{} on sums,
+\FrozMCode{} on code and \FrozMLogic{} on puzzles. Letter frequencies alone need \FreqStory,
+\FreqMath, \FreqCode{} and \FreqLogic, so the frozen fly was a little better than them on
+stories and sums and worse on code and puzzles. Its training loss stopped falling within the
+first 50 steps and then jumped from batch to batch (Figure~\ref{fig:traincurves}), and its
+held-out scores moved up and down between evaluations (Figure~\ref{fig:curves}). It answered
+one sum and no puzzle, and none of its code ran.
+
+So what the fly network learned lives in its trained connections, biases, speeds and input
+patterns, not in the readout alone. Why the readout alone does so badly I did not establish.
+One possibility is that the untrained network passes little of the input to the descending
+neurons, and that the readout's rescaling of their rates across neurons turns the little that
+arrives into noise; another is that the readout's learning rate, chosen for the full network
+and kept here as planned, is too high when nothing else trains. Either way, this control shows
+that the readout cannot do the work by itself; it does not measure what the fly's wiring would
+be worth as a reservoir with a better-suited readout, which the first experiment addresses
+(Section~\ref{sec:frozen}).
 
 \subsection{The shuffle also moves the outputs closer to the input}
 \label{sec:distance}
@@ -564,10 +581,10 @@ never rises above threshold, or nothing its target reaches affects the readout w
 80 characters over which gradients are carried. That is presumably why so many strengths did
 not move at all, though I did not check it connection by connection. The readout has a
 larger learning rate and no such restriction. The input patterns also learn faster, but get
-no gradient while their receptor neuron is silent. These two may carry much of what was
-learned; I did not measure this directly. The frozen fly network, in which nothing
-but the readout trains, measures how much the changes everywhere else are worth
-(Section~\ref{sec:wiring}).
+no gradient while their receptor neuron is silent. The frozen fly network, in which only the
+readout trains, learned almost nothing (Section~\ref{sec:wiring}), so the readout alone does not
+carry what was learned. That control also froze the input patterns, so it cannot say how much
+of the rest lies in them rather than in the small changes of the strengths.
 
 Training moved the degree-preserving shuffle's strengths a little more. Its trained
 log-strengths correlate with their starting values at \StrCorrDegM; between the 1st and 99th

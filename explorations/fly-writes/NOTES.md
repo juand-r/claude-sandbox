@@ -704,3 +704,8 @@ network's descending neurons. Possible reasons, untested: few descending neurons
 (only 112 within two synapses of the input, and the trained fly had about one with a mean rate
 above 0.01), and the readout standardises the rates across neurons, which can magnify noise when
 almost all are zero. I will not change the planned settings; the result is reported as it is.
+
+2026-12-27 06:52 Frozen fly at step 2,000 (05:20-06:5x): held-out 4.66 stories, 5.98 sums, 5.13 code, 5.53
+puzzles; letter frequencies 4.79, 6.13, 4.85, 5.07. Exact: one sum. The readout alone learned
+almost nothing, with an unstable training loss. Written up as observed; the reasons are untested.
+fly_s1 (second seed, to step 500) started 06:51; degree_s1 follows.

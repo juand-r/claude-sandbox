@@ -1,0 +1,125 @@
+
+==================== step 1000, 2.56M characters
+58+93='9'  (want 151)
+84+55='='  (want 139)
+8+68='='  (want 76)
+649+718=''  (want 1367)
+78+95='='  (want 173)
+83+38='='  (want 121)
+84-39='='  (want 45)
+54+88=''  (want 142)
+39-38=''  (want 1)
+11*9='=0'  (want 99)
+37+82=''  (want 119)
+37+44='='  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'ffffffffff'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'ffffffffff'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'ffffffffff'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'ffffffffff'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'ffffffffff'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'ffffffffff'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? ' fffffffff'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'ffffffffff'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'ffffffffff'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? ' fffffffff'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'ffffffffff'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? ' fffffffff'  (want Unknown)
+# take a, add 4
+def f(a, b):
+ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff
+   [reference]
+    return (b * 6) * 4
+Once upon a time
+pC
+f=
+fwf 4r01d . frs49nrttrrs f f4fca p2i trwonfreff  ffo  ffuftadn  rtter irin+ r n rfif b.  fof fn M
+rnn  oiffffrfri  oM.. er tft  fo nfn. h  faie ffYii..nf tnn. frca a ofr +fa dn 5 ffp  onnrrd  ac awi fbrr top0if
+---
+Tom and his dogf
+fnf(1 btfff=fr rb2 bffif   fa nr   rre.9 tcrr iricc
+afa rrrfC  r wrp*. rfrfa sfwnn4f.fr iafio t   rrmm + urff mfnd irrn.7r iiff  rrI cnn.rna ri r tnn sn
+l
+ nimr e rar t ati. rfnp.brr  fnu  roa  ocf:Kf 1rnMw.fnr  f foh frenfrnn.n.rfeo taa a p: fi ii rfinf40tnr  nidfffrr  nidd 3 fi.  h  to f ffra o  ii f fa  rsop nrn faf)c 4 2a  r  rr  af.mn  wrir rtf
+fff fi2r 2ernr n rrf  rrb nfn fm 4t nn. fbtf1f
+---
+The little girl was sad becausei i f twfnnnt fo  fY6fnfsrf faf t. i o fnm. iVnntcrn  f
+ncnf fsfobd.fba fn wnre  oe oir tvifr fif. r Ma fr agfdftrftiofif.f: r  r  cfin.. oh d f o f5f7 
+ ff 4. fre  ifrfn.d.ft+r1 r n  eag.d f rf e ffrr*  4fr afmfsf. prn iaa f rrn.
+(nn  f  fn fffipr o4r.p o n. ra+p2o .  r nfr4 fif ff fhf+frrtn +taer f.r r2rtnn ref Wi fn erfni.nfi  t oofi f f rfntnnr  n 3
+ tfo   fci. ria  a npe fo  flfa1 u  a p . sa
+---
+One day, a bird.iff
+f4f3f2=n4) ia   ifsffrtrp.enotrf tr  Crf arr 3 utnt  r fn dofffindfntr+47i f g r t 1n t dffffftdrn.  ttnpe.k tfof . ) 7ff=fat m f iy  fafii fe f hsnrf ei  n   rpan n.t nni itnrrtn rot np  ou ef tttpe e ff= r  ar
+rierfr tan4  fftaf thn
+---
+
+==================== step 2000, 5.12M characters
+58+93=' 2, au'  (want 151)
+84+55='='  (want 139)
+8+68='='  (want 76)
+649+718=''  (want 1367)
+78+95='='  (want 173)
+83+38='='  (want 121)
+84-39='22'  (want 45)
+54+88='='  (want 142)
+39-38=' 2,aad'  (want 1)
+11*9='22'  (want 99)
+37+82='2'  (want 119)
+37+44='='  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? ' aodd oodd'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? ' hha  hha '  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? ' aodd oodd'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? ' hha  hha '  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? ' hha  hha '  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? ' hha  hha '  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? ' hha  aodd'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? ' hha  hha '  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? ' hha  hha '  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? ' hha  aodd'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? ' hha  hha '  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? ' hha  aodd'  (want Unknown)
+# take a, add 4
+def f(a, b):
+ aa d aadd aodd aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+ hha  aodd oodd?o  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  h
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+ hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha 
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+ hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha  hha 
+   [reference]
+    return (b * 6) * 4
+Once upon a time uc
+e5 6yh+6vaad+  huuehrwywswy h,hahdd ren ysytrnwdhmomda dv hehieyswcrurrdcuoydyohoo  hiwshorrbbc asd cod. shhoohe aidyw.mo boua?rdd?  hay ehaoem che av rrdduorohur3o dday  dybt3hyoyiytsshae,r?hdko iehohoed?ame wohsed??ooeaddydaww anoe) hra da ordaaddedmoldelabdemaiydu sua dayvyihsm.yesh?ae  homcrdypua3-dd.rsaddo,aoduddaahasaedgy aa dar dhad.awddooi hooe  duhuhohncya
+---
+Tom and his dogi
+brd+2 aydieaeu uheaaddrd  aha mva. rreab weruansldd
+---
+The little girl was sad becauser rAh wyhroty9ho  haadehwsn ddi?y. hHoc)yo duat no yrm ah rae
+---
+One day, a bird.tmr eShEhadwha6oa. 6hhwhowyusgdhsyviays  ard5cvy dayyam 2our ine tahhrydocd oarpydyuamdde"ow hhyaren huoadyhar5
+---
