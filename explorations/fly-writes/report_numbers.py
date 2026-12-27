@@ -311,6 +311,9 @@ for n, T in [(f"fly_{M}", "Fly"), (f"degree_{M}", "Deg"), (f"layered_{M}", "Lay"
     act = {r["region"]: r for r in (ja(f"activity_{n}") or [])}
     for g, K in ACT_KEYS.items():
         put("Act" + K + T, f"{100 * act[g]['active_share']:.1f}" if act else None)
+    n_all = sum(r["neurons"] for r in act.values()) if act else None             # every region, so all 139,255
+    put("ActAll" + T, f"{100 * sum(r['neurons'] * r['active_share'] for r in act.values()) / n_all:.1f}" if act else None)
+    put("ActDescN" + T, f"{act['descending']['neurons'] * act['descending']['active_share']:.0f}" if act else None)
 acts = {t: ja(f"activity_{n}") for t, n in [("fly", f"fly_{M}"), ("layered", f"layered_{M}"), ("degree", f"degree_{M}")]}
 if all(acts.values()):
     by = {t: {r["region"]: r for r in rows} for t, rows in acts.items()}

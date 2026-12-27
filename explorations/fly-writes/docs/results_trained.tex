@@ -413,7 +413,16 @@ counted above), against \ActOpticFly\% in the optic lobes
 and \ActDescendingFly\% of the descending neurons. Most of the brain is quiet, and the outputs
 are the quietest part of it.
 
-\todo{activity in the two shuffles (Table tab\_activity); silencing at the final step}
+The degree-preserving shuffle is busier. Over the whole brain \ActAllDeg\% of its neurons
+have a mean rate above 0.01, against \ActAllFly\% in the fly network. The difference is largest
+in the visual system, which the shuffle pulled close to the input
+(Section~\ref{sec:distance}): \ActOpticDeg\% of optic-lobe neurons are active (fly:
+\ActOpticFly\%) and \ActVisProjDeg\% of visual projection neurons (fly: \ActVisProjFly\%).
+Ascending neurons are also more active, \ActAscendingDeg\% against \ActAscendingFly\%. In the
+central brain fewer are active, \ActCentralDeg\% against \ActCentralFly\%. The outputs stay
+quiet in both: \ActDescNDeg{} of the 1,303 descending neurons pass the threshold in the shuffle
+and \ActDescNFly{} in the fly network.
+\todo{the layered shuffle's activity (Table tab\_activity); silencing at the final step}
 
 \subsection{How much training changed the connections}
 \label{sec:strengths}
@@ -437,4 +446,11 @@ learned; I did not measure this directly. The frozen fly network, in which nothi
 but the readout trains, measures how much the changes everywhere else are worth
 (Section~\ref{sec:wiring}).
 
-\todo{the shuffles' strength changes at step \Matched; the fly at step \FlyFStep}
+Training moved the degree-preserving shuffle's strengths a little more. Its trained
+log-strengths correlate with their starting values at \StrCorrDegM; between the 1st and 99th
+percentiles a strength ended between \StrLoDegM{} and \StrHiDegM{} times its start, and
+\StrTwofoldDegM\% changed by a factor of two or more. The clearest difference is in the
+connections that never moved: \StrSameDegM\% in the shuffle against \StrSameFlyM\% in the fly
+network. This fits the shuffle's larger active share, since a connection whose source never
+fires gets no gradient, but I have not checked the link connection by connection.
+\todo{the layered shuffle's strength changes; the fly at step \FlyFStep}
