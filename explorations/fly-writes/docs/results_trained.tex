@@ -141,7 +141,32 @@ the end-of-document target at the 600-character cut, the story difference is
 \CmpFlyDegStoryUncut. These intervals cover only the sampling of documents. How much the
 difference could move from one run to the next is a separate question, which the second seed
 of each network addresses (Section~\ref{sec:controls}).
-\todo{seed spread at step 500 (\SdFlyAStory, \SdFlyBStory, \SdDegAStory, \SdDegBStory)}
+
+The second runs, with new initial values, a new order of the training data and, for the
+shuffle, a newly drawn graph, were trained to step 500 (Table~\ref{tab:seeds}). On stories, code
+and puzzles, both runs of the fly network were worse than both runs of the shuffle, by at least
+\SeedMinGapStory, \SeedMinGapCode{} and \SeedMinGapLogic{} bits per character. On sums the runs
+overlap. The fly network's two runs differed by \SeedSdFlyStory{} bits per character on
+stories and \SeedSdFlyMath{} on sums, but by \SeedSdFlyCode{} on code and \SeedSdFlyLogic{} on
+puzzles; the shuffle's two runs differed by \SeedSdDegStory, \SeedSdDegMath, \SeedSdDegCode{}
+and \SeedSdDegLogic. So at step 500 the fly network's deficit on stories, code and puzzles is
+larger than the variation between runs, and on sums it is not.
+
+Variation at step 500 need not equal variation at step \Matched, where only one run of each
+network exists. With that caveat, the step-\Matched{} differences on stories (\GapFlyDegStory) and
+puzzles (\GapFlyDegLogic) are larger than either network's spread at step 500, and the one on
+code (\GapFlyDegCode) is about as large as the fly network's spread there (\SeedSdFlyCode). The
+difference on sums (\GapFlyDegMath) lies between the two networks' spreads (\SeedSdFlyMath{} and
+\SeedSdDegMath) and may be no difference at all.
+
+\begin{table}[t]
+\centering
+\caption{Two runs of each network: held-out bits per character at step 500 (lower is better).
+Run 1 is the run used everywhere else in this report; run 2 has new initial values, a new order
+of the training data and, for the shuffle, a newly drawn graph.}
+\label{tab:seeds}
+\input{tab_seeds.tex}
+\end{table}
 
 The shuffle pulled ahead at the very start. Both networks begin with the same prediction, the
 letter frequencies, and so with the same training loss at step 1 (\TrainStepOne{} bits per
@@ -424,11 +449,25 @@ whole gap is only \DifFlyDegMath{} bits per character.
 
 By the rule, the shares for stories, code and puzzles are neither near 1 nor near 0, so I report
 them as they are. The rule also asks whether $Y$ lies within the run-to-run spread of $F$ or
-$D$, and until the second seeds are in, every reading here is provisional. $F-Y$ and $Y-D$ are
-\DifFlyLayStory{} and \DifLayDegStory{} bits per character on stories, \DifFlyLayCode{} and
-\DifLayDegCode{} on code, and \DifFlyLayLogic{} and \DifLayDegLogic{} on puzzles. Code and
-puzzles, where $Y$ is closer to $D$, are where the spread could most change the reading.
-\todo{seed spread at step 500, and whether it changes this reading}
+$D$. I take a network's spread to be the difference between its two runs at step 500
+(Table~\ref{tab:seeds}); the rule did not say more.
+
+On stories, $Y$ lies \GapFlyLayStory{} bits per character from $F$ and \GapLayDegStory{} from
+$D$, well outside the fly network's spread (\SeedSdFlyStory) and the shuffle's
+(\SeedSdDegStory). Neither reading applies, and the share stands. On code, $Y$ lies within the
+fly network's spread of $F$ (\GapFlyLayCode{} against \SeedSdFlyCode), but the share is not near
+1, and $Y$ lies outside the shuffle's spread of $D$ (\GapLayDegCode{} against \SeedSdDegCode). On
+puzzles, $Y$ lies about one fly spread from $F$ (\GapFlyLayLogic{} against \SeedSdFlyLogic) and
+outside the shuffle's spread of $D$ (\GapLayDegLogic{} against \SeedSdDegLogic). Neither reading
+applies there either. Had I used the larger of the two networks' spreads for both, $Y$ on code
+would lie within it of both $F$ and $D$, and the rule could not decide.
+
+The second runs mainly change how far the shares for code and puzzles can be trusted. The fly
+network's two runs differ there by \SeedSdFlyCode{} and \SeedSdFlyLogic{} bits per character,
+against whole gaps $F-D$ of \GapFlyDegCode{} and \GapFlyDegLogic{} at step \Matched. Another run
+of each network could move those two shares by far more than their intervals allow. On stories
+every spread is small next to the gaps, and the share there is the best supported of the
+three.
 
 The intervals above cover only the sampling of documents. The share also moved during
 training. In single evaluations on the same held-out documents it was \ShareAtFiveStory,

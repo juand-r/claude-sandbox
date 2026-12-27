@@ -97,6 +97,15 @@ for run, tag in [("fly", "SdFlyA"), ("fly_s1", "SdFlyB"), ("degree", "SdDegA"), 
     r = at(run, 500, full=False)
     for d, D in DOM.items():
         put(tag + D, f"{r['bits'][d]:.2f}" if r else None)
+SEED_RUNS = {"fly": ("fly", "fly_s1"), "degree": ("degree", "degree_s1")}
+seed = {k: [at(r, 500, full=False) for r in v] for k, v in SEED_RUNS.items()}
+seed_ok = all(all(v) for v in seed.values())
+for d, D in DOM.items():
+    if seed_ok:
+        fly2, deg2 = [x["bits"][d] for x in seed["fly"]], [x["bits"][d] for x in seed["degree"]]
+    put(f"SeedSdFly{D}", f"{abs(fly2[0] - fly2[1]):.2f}" if seed_ok else None)    # spread = difference of the two runs
+    put(f"SeedSdDeg{D}", f"{abs(deg2[0] - deg2[1]):.2f}" if seed_ok else None)
+    put(f"SeedMinGap{D}", f"{min(fly2) - max(deg2):.2f}" if seed_ok else None)     # smallest fly-minus-shuffle difference over run pairs
 
 # analyses (analysis.py), results/analysis/*.json
 AN = "results/analysis"
@@ -313,6 +322,14 @@ rows = [model_row(label, at(run, M)) for run, label in
          ("frozen", "fly wiring, readout only"), ("gru", "GRU")]]
 rows.append(model_row("letter frequencies", base))
 model_table("docs/tab_matched.tex", rows)
+# held-out bits at step 500 of both runs of the fly network and the degree shuffle
+if seed_ok:
+    names = {"fly": "fly wiring", "degree": "degree-preserving shuffle"}
+    table("docs/tab_seeds.tex", ["network", "run", "stories", "sums", "code", "puzzles"],
+          [[names[k] if i == 0 else "", str(i + 1)] + [f"{x['bits'][d]:.2f}" for d in DOM]
+           for k in SEED_RUNS for i, x in enumerate(seed[k])])
+else:
+    table("docs/tab_seeds.tex", ["network"], [["not yet run"]])
 fin = [(run, label, at(run)) for run, label in [("fly", "fly wiring"), ("gru", "GRU")]]
 model_table("docs/tab_final.tex", [model_row(f"{label}, step {r['step']:,}", r) for run, label, r in fin if r and r["step"] > M]
             or [model_row("not yet run", None)])

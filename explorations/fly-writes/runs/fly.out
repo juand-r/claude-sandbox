@@ -45,3 +45,5 @@ EVAL {"step": 1500, "chars": 3840000, "hours": 2.1070072007841536, "bits": {"sto
 {"step": 2000, "chars": 5120000, "hours": 2.6735, "lr": 0.003, "bits": 2.596855826701269, "grad": 29.0244083404541, "active": 0.13270798176008042, "sec": 3.22, "story": 2.8231341474445433, "math": 2.704534845878974, "code": 0.8612373418502938, "logic": 2.094952928323123}
 EVAL {"step": 2000, "chars": 5120000, "hours": 2.673455357816484, "bits": {"story": 2.9661410958375414, "math": 2.686126510939354, "code": 1.1128680029341504, "logic": 1.7900549361773108}, "math": 0.01171875, "logic": 0.0, "code_runs": 0.0, "code_correct": 0.0, "eval_sec": 59.0}
 DONE 2000
+resumed at step 2000
+data streams fast-forwarded 2000 steps in 4 s

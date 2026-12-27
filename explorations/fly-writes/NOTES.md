@@ -728,3 +728,14 @@ against seed 0: 3.30 / 2.81 / 2.00 / 2.42. Seed spread at step 500 is 0.13 on st
 code and 0.66 on puzzles; at step 500 the fly-degree gaps (seed 0) are 0.46, 0.06, 0.87, 1.00.
 Waiting for degree seed 1 before reading anything into this. The planned rule (22 December 22:31)
 uses the step-500 spread of the fly and degree seeds.
+
+2026-12-27 07:55 Degree seed 1 at step 500 (07:21-07:52): 2.77 / 2.87 / 1.13 / 1.54 (stories / sums / code /
+puzzles), against seed 0: 2.83 / 2.75 / 1.13 / 1.43. Spreads (difference of the two runs at 500):
+fly 0.13 / 0.06 / 0.48 / 0.66; degree 0.07 / 0.12 / 0.00 / 0.12. Every fly run is behind every degree
+run on stories, code and puzzles by at least 0.46 / 0.87 / 0.88; on sums the runs overlap. Applying
+the 22 December rule with spread = difference of a network's two runs: no kind of text meets
+either reading; the story share (0.55) is well supported; the code and puzzle shares are rough,
+since the fly's spread there (0.48, 0.66) is close to F-D at step 2,000 (0.48, 0.87). The rule did
+not say how to combine the two networks' spreads; with the larger for both, code is undecidable.
+Report updated (results: seeds table and paragraphs; layered reading; discussion; summary).
+Quality-matched latest-character analysis (degree_s1 at 500) started 07:53, one thread, nice 10.

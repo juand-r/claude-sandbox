@@ -16,10 +16,13 @@ better, and its lead opened within the first 50 steps (Section~\ref{sec:wiring})
 also keeps every neuron's distance from the input predicted them better too
 (Section~\ref{sec:layered}). Both shuffles answered more problems exactly than the fly network,
 but by the same kind of shallow rules. The comparison rests on one run of each network at step
-\Matched; second runs of the fly network and of the degree shuffle, to step 500, will give a
-rough measure of how much a run can vary. The tuning favoured the fly network
-(Section~\ref{sec:limits}), so its deficit is not an artefact of tuning against it.
-\todo{seed spread}
+\Matched. Second runs of the fly network and of the degree shuffle, trained to step 500, put
+both fly runs behind both shuffle runs on stories, code and puzzles, by more than the runs
+differed among themselves; on sums the runs overlapped (Section~\ref{sec:wiring}). The fly
+network's two runs differed by up to \SeedSdFlyLogic{} bits per character on puzzles, so the
+size of its deficit on code and puzzles is uncertain, though not its direction at step 500. The
+tuning favoured the fly network (Section~\ref{sec:limits}), so its deficit is not an artefact of
+tuning against it.
 
 The two other controls put these differences in proportion. An ordinary recurrent network, a
 GRU with about as many trained parameters, was ahead of all three connectome networks by a
@@ -41,7 +44,8 @@ that character. The layered shuffle keeps the fly's layers, and with them its di
 prediction depends on the latest character as much as the fly network's does, within the margin
 fixed beforehand. At step \Matched, keeping the layers took back about half of the degree
 shuffle's advantage over the fly network on held-out stories, a third on code and a fifth on
-puzzles; on sums the two shuffles tied. The rest of the advantage, if the parts add, comes from
+puzzles; on sums the two shuffles tied. The fly network's two runs differed so much on code and puzzles that
+those two shares are rough; the share for stories is the best supported. The rest of the advantage, if the parts add, comes from
 something both shuffles change, which this design cannot name. One sign the timing account
 needed, a larger share of the cost at the first readout, was not shown in either comparison,
 and between the two shuffles it was absent. So distance seems to matter for how the latest
