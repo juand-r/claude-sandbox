@@ -165,8 +165,9 @@ difference on sums (\GapFlyDegMath) lies between the two networks' spreads (\See
 \begin{table}[t]
 \centering
 \caption{Two runs of each network: held-out bits per character at step 500 (lower is better).
-Run 1 is the run used elsewhere in this report, except in the latest-character comparisons of
-Section~\ref{sec:distance} that name run 2; run 2 has new initial values, a new order of the
+Run 1 is the run used elsewhere in this report, except where run 2 is named: the differences
+between runs and the latest-character comparisons of Sections~\ref{sec:distance}
+and~\ref{sec:layered}; run 2 has new initial values, a new order of the
 training data and, for the shuffle, a newly drawn graph.}
 \label{tab:seeds}
 \input{tab_seeds.tex}
@@ -399,11 +400,13 @@ By the rule the interval is positive, but its point estimate lies inside the mar
 was \LatLettersCmpDegB. The planned criterion called the timing reading weak if it held only
 against the better-trained shuffle. By that criterion it holds against both. But if the extra
 cost grew in proportion to the gap in held-out story bits, this run would show about
-\LatPropDegB{} bits, and its interval includes that value. So the check shows that most of the
-extra cost goes with the shuffle's better prediction, and it cannot show that any of it
-remains at equal quality. The share at the first readout, undetermined against the fully
-trained shuffle, was larger for this run: \LatShareDegB{} against \LatShareFly, a difference of
-\LatShareCmpDegB, positive by the rule.
+\LatPropDegB{} bits, and its interval includes that value. So the check is consistent with most
+of the extra cost going with the shuffle's better prediction, and it cannot show that any of it
+remains at equal quality. The run also differs from the fully trained shuffle in training,
+initial values, data order and graph, and the check cannot separate these from quality. The
+share at the first readout, undetermined against the fully trained shuffle, was larger for this
+run: \LatShareDegB{} against \LatShareFly, a difference of \LatShareCmpDegB, positive by the
+rule.
 
 \begin{table}[t]
 \centering
@@ -411,36 +414,59 @@ trained shuffle, was larger for this run: \LatShareDegB{} against \LatShareFly, 
 character on stories at that step, the extra bits at the readout right after the replaced
 character (0) and one and two characters later, and the share of the cost summed over readouts
 0 to 8 that falls at readout 0. Same \LatStories{} stories, positions and replacements for all.
-Run 2 of each network was measured only after the results of run 1 were known.}
+Run 2 of the fly network and of the degree shuffle was measured after the results of run 1 were
+known: the degree shuffle's as the planned quality check, the fly network's as an added
+comparison. The layered shuffle has no run 2.}
 \label{tab:latestruns}
 \input{tab_latest_runs.tex}
 \end{table}
 
-To see how these differences change with training, I measured the fly network's second run at
-step 500 too, after seeing the results above, and added four comparisons that were not planned
-(Table~\ref{tab:latestruns}). At step 500, the shuffle's second run cost \LatCmpZeroDegFive{}
-bits more than the fly network's second run at the first readout, and over letter-for-letter
-replacements \LatLettersCmpDegFive. Its share at the first readout was larger by
-\LatShareCmpDegFive, beyond the margin. Between step 500 and step \Matched, the fly network's
-cost at the first readout more than doubled, from \LatZeroFlyB{} to \LatZeroFly{} bits, and its
-share rose (\LatShareCmpFlyGrow). The shuffle's cost rose less, from \LatZeroDegB{} to
-\LatZeroDeg, and its share fell (\LatShareCmpDegGrow). Against the layered shuffle at step
-\Matched, which was slightly better on held-out stories (\LayMStory{} against \SdDegBStory), the
-shuffle's second run had the larger cost at the first readout, \LatCmpZeroDegBLay, and the
-larger share, by \LatShareCmpDegBLay. On the measured stories, though, its prediction of the
-intact text was worse than the layered shuffle's by \LatCmpIntactZeroDegBLay, about as far as
-it was better than the fly network's (\LatCmpIntactZeroDegB), so this match is no closer than
-the planned one. Each of these comparisons pairs different runs, and in three of them
-different steps; how much this cost varies between runs of one network is not measured, and
-the intervals cover only the sampling of stories.
+After seeing these results I also measured the fly network's second run at step 500 and added
+four comparisons that were not planned (Table~\ref{tab:latestruns}). At step 500, the shuffle's
+second run cost \LatCmpZeroDegFive{} bits more than the fly network's second run at the first
+readout, and over letter-for-letter replacements \LatLettersCmpDegFive. Its share at the first
+readout was larger by \LatShareCmpDegFive, beyond the margin. These two runs were as far apart
+on held-out stories as the first runs at step \Matched{} (\SeedGapFiveStory{} and
+\GapFlyDegStory{} bits per character), yet the extra cost was about twice as large, so it is not
+set by the gap in quality alone. From the fly network's second run at step 500 to its first run
+at step \Matched, the cost at the first readout more than doubled, from \LatZeroFlyB{} to
+\LatZeroFly{} bits, and the share rose (\LatShareCmpFlyGrow). From the shuffle's second run at
+step 500 to its first at step \Matched, the cost rose less, from \LatZeroDegB{} to \LatZeroDeg,
+and the share fell (\LatShareCmpDegGrow). Against the layered shuffle at step \Matched, which was
+slightly better on held-out stories (\LayMStory{} against \SdDegBStory), the shuffle's second run
+had the larger cost at the first readout, \LatCmpZeroDegBLay, and the larger share, by
+\LatShareCmpDegBLay. At the first readout, though, its prediction of the intact text was worse
+than the layered shuffle's by \LatCmpIntactZeroDegBLay, about as far as it was better than the
+fly network's (\LatCmpIntactZeroDegB); on held-out stories this match is the closer one, so
+whether it beats the planned match depends on the measure. Each of these comparisons pairs
+different runs, and three of them different steps; how much this cost varies between runs of
+one network is not measured, and the intervals cover only the sampling of stories.
 
-My reading is that the concentration at the first readout that the timing account needs is
-present early in training and fades by step \Matched. At step 500 the fly network made much
-less use of the latest character at the first readout than the shuffle; by step \Matched{} it
-had more than doubled that use, and the shares no longer differ clearly. So few
-outputs within reach seem to slow the fly network's use of the latest character, and training
-partly overcomes this. Because these comparisons were added afterwards and pair different
-runs, I hold this reading loosely.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig/latest_quality.pdf}
+\caption{Every latest-character profile measured, against how well the network predicts
+held-out stories. Left: the extra bits at the readout right after a replaced character. Right:
+the share of the summed cost that falls at that readout. Filled markers are run 1 at step
+\Matched; open markers are run 2 at step 500, measured after the results of run 1 were known.
+Same stories, positions and replacements for all.}
+\label{fig:latestquality}
+\end{figure}
+
+Figure~\ref{fig:latestquality} sets all five profiles against held-out story bits. The cost at
+the first readout rises as prediction improves, but the layered shuffle lies below the others:
+it predicts better than the shuffle's second run and the fly network's first, at no higher a
+cost than either. The share at the first readout first rises and then falls as prediction
+improves, and all five profiles, the layered shuffle included, are consistent with one such
+curve. Five points cannot fix the shape of either relation.
+
+My reading is that these profiles cannot separate the effects of overall quality, training and
+wiring on how a network uses the latest character. The differences in the share, including the
+one at step 500 that the timing account needs, could come from differences in quality alone.
+The cost at the first readout gives the one hint that distance itself matters: the layered
+shuffle, which keeps the fly's distances, has a lower cost than the shuffle's second run, which
+predicts slightly worse. Whether the hard limit adds to the fly network's deficit therefore stays
+open, and these comparisons, added afterwards and pairing different runs, cannot settle it.
 
 The shuffle changes other things too. Reciprocal connections, whose reverse also exists, are
 \RecipFly\% of the fly's connections and \RecipDeg\% of the shuffled brain's. And the visual
@@ -561,8 +587,9 @@ follow the pattern. The shares do not. The layered shuffle's share is \LatShareL
 Against the fly network the layered shuffle's share differs by \LatShareCmpLay{} and the degree
 shuffle's by \LatShareCmpDeg, both undetermined. At step \Matched, then, the concentration at
 the first readout that the timing account needs is absent between the two shuffles and not shown
-against the fly network. At step 500 it was present, in comparisons added afterwards
-(Section~\ref{sec:distance}).
+against the fly network. At step 500, between the second runs of the fly network and the degree
+shuffle, it was present, in comparisons added afterwards; but the share also follows overall
+quality, and the layered shuffle was not measured at step 500 (Section~\ref{sec:distance}).
 
 The layered network also bears on the worry that a larger cost simply comes with a better
 model, though this check is one I noticed afterwards, not one fixed beforehand. It predicts
@@ -572,14 +599,15 @@ degree shuffle, though, the better-trained run had the larger cost: in the check
 beforehand, the degree shuffle's second run at step 500, closer to the fly network's quality but
 still better, had only about a fifth of the extra cost (Section~\ref{sec:distance}). Only a
 comparison I added afterwards, of that run with the layered shuffle, leaves an extra cost at
-roughly equal quality, and on the measured stories that match is no closer than the planned
-one.
+roughly equal quality; at the first readout that match is no closer in intact prediction than
+the planned one, though on held-out stories it is closer.
 
 My reading of the three networks together, which rests on one run of each at step \Matched{}
 and second runs at step 500, is this. The layered shuffle, which keeps the fly's layers and with
 them its distances, shows none of the degree shuffle's extra dependence on the latest character,
-within the margin. Most of that extra dependence goes with the degree shuffle's better overall
-prediction, and how much would remain at equal quality is not settled. Keeping the layers also
+within the margin. How much of that extra dependence comes from the degree shuffle's better
+overall prediction, and how much from its distances, these runs cannot settle
+(Section~\ref{sec:distance}). Keeping the layers also
 removes part of the degree shuffle's advantage on held-out text: at step \Matched{} about half
 on stories, a third on code and a fifth on puzzles, the last two rough, as the second runs
 showed. If the parts add, the rest of the
@@ -587,8 +615,9 @@ advantage comes from something both shuffles change: random partners within each
 loss of reciprocal connections, or the scrambled mix of excitation and inhibition, which also
 lowers the average neuron's inhibitory share of input from \SignMeanFly{} in the fly to
 \SignMeanDeg{} and \SignMeanLay{} in the two shuffles. This design cannot tell these apart.
-Whatever it is, it does not work through a larger dependence on the latest character in
-stories, since the layered shuffle beats the fly network at an equal cost.
+Whatever it is, it does not seem to work through a larger dependence on the latest character
+at the first readout in stories: the layered shuffle beats the fly network there with a cost
+difference of \LatCmpZeroLay.
 
 \subsection{Where the trained network does its work}
 \label{sec:ablation}

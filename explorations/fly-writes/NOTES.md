@@ -773,3 +773,14 @@ character more than doubles; few outputs in reach seem to slow, not stop, that u
 quality check: L_0 +0.24 is consistent with the extra cost growing in proportion to quality
 (expected 0.36), so it cannot show a residual at equal quality. Report: new table
 tab:latestruns; distance section, layered section, discussion and summary rewritten to match.
+
+2026-12-27 09:00 Fact-check of the timing rewrite (workflow wf_3743af9e-680): 18 findings, all confirmed (one in
+part); applied. Main ones: (a) the step-500 second runs are as far apart on stories as the step-2,000
+first runs (0.67 vs 0.66) but have twice the extra cost (+2.37 vs +1.17), so the extra cost is not
+set by the quality gap alone and "most of it goes with better prediction" is not supported;
+(b) across the five profiles the share at readout 0 rises then falls with held-out story bits,
+and all five fit one such curve, so share differences (including the step-500 one) could come
+from quality alone; (c) the cost at readout 0 puts the layered shuffle below the others (better
+than degree_s1@500 and fly@2000 at no higher cost) - the one hint that distance itself matters.
+New figure fig:latestquality (plots.py latest_quality). Reading now: the profiles cannot separate
+quality, training and wiring; whether the hard limit adds to the deficit stays open.

@@ -1,7 +1,7 @@
 """Figures for the report, from the run logs. Writes docs/fig/*.pdf (and .png).
 
-usage: plots.py [curves] [train_curves] [grid] [tasks] [brain] [distance] [latest] [ablation_fly_2000]
-       (default: the first seven)
+usage: plots.py [curves] [train_curves] [grid] [tasks] [brain] [distance] [latest] [latest_quality] [ablation_fly_2000]
+       (default: the first eight)
 """
 import json, os, sys
 import numpy as np
@@ -187,6 +187,40 @@ def latest(step=2000):
     save(fig, "latest")
 
 
+# every latest-character profile measured: (run directory, step, network key in RUNS, label)
+LATEST_PROFILES = [("fly", 2000, "fly", "fly, 2,000"), ("fly_s1", 500, "fly", "fly, 500"),
+                   ("degree", 2000, "degree", "degree, 2,000"), ("degree_s1", 500, "degree", "degree, 500"),
+                   ("layered", 2000, "layered", "layered, 2,000")]
+
+
+def latest_quality():
+    """The cost of a wrong latest character (readout 0) and its share of the summed cost, against
+    held-out story bits, for every profile measured: filled markers run 1 at step 2,000, open
+    markers run 2 at step 500."""
+    colour = {w: c for w, _, c in RUNS}
+    pts = []
+    for run, step, w, label in LATEST_PROFILES:
+        la = json.load(open(f"results/analysis/latest_{run}_{step}.json"))
+        ev = [e for e in jl(f"runs/{run}/eval.jsonl") if e["step"] == step]
+        assert ev, f"no evaluation of {run} at step {step}"
+        c = la["cost_bits"]
+        pts.append((ev[-1]["bits"]["story"], c[0], c[0] / sum(c), w, step, label))
+    # label offsets in points, per panel, chosen by eye so that labels do not collide
+    offset = [{"layered, 2,000": (-8, -12, "right")}, {"degree, 2,000": (6, -11, "left")}]
+    fig, axes = plt.subplots(1, 2, figsize=(7.6, 2.9), gridspec_kw={"wspace": 0.42})
+    for i, (ax, j, ylab) in enumerate([(axes[0], 1, "extra bits at readout 0"), (axes[1], 2, "share of the cost at readout 0")]):
+        for p in pts:
+            filled = p[4] == 2000
+            ax.plot(p[0], p[j], "o", ms=8, color=colour[p[3]], mfc=colour[p[3]] if filled else "white", mew=2)
+            dx, dy, ha = offset[i].get(p[5], (6, 4, "left"))
+            ax.annotate(p[5], (p[0], p[j]), xytext=(dx, dy), textcoords="offset points", fontsize=7, color=INK, ha=ha)
+        ax.set_xlabel("held-out bits per character, stories\n(lower is better)")
+        ax.set_ylabel(ylab)
+        ax.grid(color=GRID, lw=0.6)
+        ax.set_xlim(2.15, 3.65)
+    save(fig, "latest_quality")
+
+
 def ablation(tag):
     """Increase in held-out bits per character when one group of neurons is silenced."""
     res = json.load(open(f"results/analysis/ablate_{tag}.json"))
@@ -231,7 +265,7 @@ def brain():
 
 
 if __name__ == "__main__":
-    what = sys.argv[1:] or ["curves", "train_curves", "grid", "tasks", "brain", "distance", "latest"]
+    what = sys.argv[1:] or ["curves", "train_curves", "grid", "tasks", "brain", "distance", "latest", "latest_quality"]
     for w in what:
         if w == "tasks":
             task_bars(2000)

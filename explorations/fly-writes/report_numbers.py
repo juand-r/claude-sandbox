@@ -105,6 +105,7 @@ for d, D in DOM.items():
         fly2, deg2 = [x["bits"][d] for x in seed["fly"]], [x["bits"][d] for x in seed["degree"]]
     put(f"SeedSdFly{D}", f"{abs(fly2[0] - fly2[1]):.2f}" if seed_ok else None)    # spread = difference of the two runs
     put(f"SeedSdDeg{D}", f"{abs(deg2[0] - deg2[1]):.2f}" if seed_ok else None)
+    put(f"SeedGapFive{D}", f"{fly2[1] - deg2[1]:.2f}" if seed_ok else None)    # run 2 of the fly minus run 2 of the shuffle
     put(f"SeedMinGap{D}", f"{min(fly2) - max(deg2):.2f}" if seed_ok else None)     # smallest fly-minus-shuffle difference over run pairs
 
 # analyses (analysis.py), results/analysis/*.json

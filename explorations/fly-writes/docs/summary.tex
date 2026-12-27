@@ -33,12 +33,13 @@ both shuffles change, such as random partners within each layer, the loss of rec
 connections or each neuron's mix of excitation and inhibition.
 
 The first shuffle's prediction depends more on the latest character, and the second's depends
-on it as much as the fly network's does, within a margin fixed beforehand. Most of the first
-shuffle's extra dependence goes with its better overall prediction. Whether a strict limit on
-timing is the route is not settled. Such a limit would concentrate the extra cost of a wrong
-character at the first prediction after it. That concentration was present at step 500 and had
-faded by step \Matched, while the fly network's use of the latest character more than doubled;
-the step-500 comparisons were added afterwards and pair different runs.
+on it as much as the fly network's does, within a margin fixed beforehand. How much of the first
+shuffle's extra dependence comes from its better overall prediction, its training or its
+distances, the runs measured cannot separate. Whether a strict limit on timing adds to the
+deficit is not settled either. Such a limit would concentrate the extra cost of a wrong
+character at the first prediction after it. That concentration appeared between two less
+trained runs, in comparisons added afterwards, but not clearly between the fully trained ones,
+and across all the runs measured it follows overall quality.
 
 A first experiment, with no connection trained, pointed the same way: as a fixed memory for
 text, the fly wiring (\GridFlyDescA{} bits per letter) was worse than its shuffle
