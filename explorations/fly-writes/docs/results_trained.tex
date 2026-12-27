@@ -20,7 +20,7 @@ it, while a sum is mostly random digits.
 \includegraphics[width=\linewidth]{fig/curves.pdf}
 \caption{Held-out bits per character during training, for each kind of text and each
 network. Lower is better. At every evaluation from step 500 to the matched step, the GRU is
-lowest on every kind of text and the fly wiring highest apart from the readout-only fly, with
+lowest on every kind of text and the fly network highest apart from the frozen fly, with
 the two shuffles between them. The vertical line marks the matched step, where the networks are
 compared. The axes do not start at zero; letter frequencies alone need \FreqStory{},
 \FreqMath{}, \FreqCode{} and \FreqLogic{} bits per character on the four kinds of text.}
@@ -132,8 +132,9 @@ of five batches ten steps apart, and each batch's loss is measured before the ne
 on it. Lower is better. Every network sees the same characters in the same order. The degree
 shuffle pulls ahead of the fly network within the first 50 steps and stays ahead on every kind
 of text; the layered shuffle parts from the fly network later. The y axis
-stops at 5.5 bits, so the readout-only curve runs off the top of the sums panel and, at its
-peaks, the puzzles panel.}
+stops at 5.5 bits, so the frozen fly's curve runs off the top of the sums panel and, at its
+peaks, the puzzles panel; on sums the first one to three points of the fly network, the layered
+shuffle and the GRU are cut off too.}
 \label{fig:traincurves}
 \end{figure}
 
@@ -475,8 +476,8 @@ worse than the layered shuffle by \LatCmpIntactZeroDegBLay, about as far as it w
 fly network (\LatCmpIntactZeroDegB). Which match is closer therefore depends on the measure.
 
 Each of the four added comparisons pairs
-different runs, and three of them different steps. How much this cost varies between runs of
-one network is not measured, and the intervals cover only the sampling of stories.
+different runs, and three of them different steps. How much this cost varies between two runs of
+one network at the same step is not measured, and the intervals cover only the sampling of stories.
 
 \begin{figure}[t]
 \centering
@@ -486,7 +487,8 @@ held-out stories. Left: the extra bits at the readout right after a replaced cha
 the share of the summed cost that falls at that readout. Filled markers are run 1 at step
 \Matched; open markers are run 2 at step 500, measured after the results of run 1 were known.
 Same stories, positions and replacements for all. Both measures change with overall quality;
-the layered shuffle has a lower cost at readout 0 than runs of similar quality.}
+the layered shuffle predicts better than the degree shuffle's run 2 and the fly network's run 1,
+and its cost at readout 0 is no higher than either's.}
 \label{fig:latestquality}
 \end{figure}
 

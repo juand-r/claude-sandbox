@@ -165,7 +165,7 @@ the same first 60,000 training letters (read as one stream, without warm-up) and
 the whole validation part, gives 3.20, 2.85 and 2.87. At leak 0.5 the fly reservoir
 (\GridFlyDescA{}) does a little better than a readout of the last letter alone; at leak
 0.8 (\GridFlyDescB{}) it matches a readout of the last four to eight letters. The degree-preserving
-shuffle and the random graph beat even the eight-letter readout: \GridDegDescA{} and
+shuffle and the random graph beat all three letter readouts, including the four-letter one, the best of them: \GridDegDescA{} and
 \GridRndDescA{} at leak 0.5, and \GridDegDescB{} for the degree-preserving shuffle at leak 0.8, all
 with the descending-neuron readout.
 

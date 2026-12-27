@@ -23,11 +23,11 @@ The comparison rests on one run of each network at step
 \Matched, when training had barely moved the strengths from their starting values, so it cannot separate the partners from the placement of those strengths (Sections~\ref{sec:strengths} and~\ref{sec:limits}). Second runs of the fly network and of the degree shuffle, trained to step 500, put
 both fly runs behind both shuffle runs on stories, code and puzzles, by more than the runs
 differed among themselves; on sums the runs overlapped (Section~\ref{sec:wiring}). The fly
-network's two runs differed by up to \SeedSdFlyLogic{} bits per character on puzzles, so the
+network's two runs differed by \SeedSdFlyCode{} bits per character on code and \SeedSdFlyLogic{} on puzzles, so the
 size of its deficit on code and puzzles is uncertain; its direction was the same in all four
 pairings of runs at step 500.
 
-The settings were chosen on the fly network and reused unchanged for the shuffles, so they were not tuned against it. But the short tests behind them could not tell apart the two learning rates tried for the strengths, biases and speeds, so a learning-rate search for each wiring could still change the fly network's deficit (Section~\ref{sec:limits}).
+The settings were chosen on the fly network and reused unchanged for the shuffles, so they were not tuned against it. But the short test that compared two learning rates for the strengths, biases and speeds could not tell them apart, so a learning-rate search for each wiring could still change the fly network's deficit (Section~\ref{sec:limits}).
 
 The two other controls put these differences in proportion. An ordinary recurrent network, a
 GRU with about as many trained parameters, was ahead of all three connectome networks by a
@@ -65,15 +65,17 @@ runs measured cannot separate (Section~\ref{sec:distance}). The layered shuffle,
 distances, depends on the latest character as much as the fly network does, within the margin
 fixed beforehand.
 
-Whether the hard limit on timing of Section~\ref{sec:distance} adds to the fly network's
-deficit is not settled. The limit itself is fixed by the wiring: at every step only \DnFlyTwo{}
+Whether the limit described in Section~\ref{sec:distance} adds to the fly network's
+deficit is not settled. That limit is set by the wiring and does not change with training: only \DnFlyTwo{}
 of the fly's outputs can carry the latest character at the first readout. If it mattered, the
 shuffle's extra cost should be concentrated at that readout. At step \Matched{} that
 concentration was absent between the two shuffles and undetermined between the degree shuffle
-and the fly network. Between the second runs at step 500, compared afterwards, it was present:
-the shuffle's share of the cost at the first readout was larger by \LatShareCmpDegFive. But
-across all five profiles measured, the share follows overall quality closely enough that
-quality alone could produce these differences (Figure~\ref{fig:latestquality}). The one hint
+and the fly network. It was present both times the degree shuffle's second run, at step 500, was set against the
+fly network: the shuffle's share of the cost at the first readout was larger by
+\LatShareCmpDegB{} in the planned check against the fully trained fly network, and by
+\LatShareCmpDegFive{} against the fly network's second run, a comparison added afterwards. But
+across all five profiles measured, the share is consistent with a single curve that first rises and then falls as
+overall quality improves, so quality alone could produce these differences (Figure~\ref{fig:latestquality}). The one hint
 that distance itself matters is that the layered shuffle, with the fly's distances, has a lower
 cost at the first readout than a degree-shuffle run of slightly worse quality. That comparison was added afterwards and pairs single runs at different steps, \Matched{} and 500.
 
@@ -158,8 +160,8 @@ did not make the real wiring win here.
 The pattern may cover two kinds of cost. With few updates per symbol, fewer routes
 may limit what the latest symbol can do before its answer is read, though in this report the
 latest-character profiles do not show that this limit binds
-(Sections~\ref{sec:distance} and~\ref{sec:layered}). In the
-two frozen networks, time is not short, and the cost of distance may be that a signal weakens
+(Sections~\ref{sec:distance} and~\ref{sec:layered}). In
+fly-arithmetic and fly-distill, whose strengths were frozen, time is not short, and the cost of distance may be that a signal weakens
 and mixes at every connection it crosses, which frozen strengths cannot correct. That second
 reason is my guess; neither study tested it. The author of fly-distill proposed a similar account, that a byte-level
 model needs ``broad, short-path mixing from input sites to readout sites''.

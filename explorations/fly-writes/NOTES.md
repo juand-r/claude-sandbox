@@ -797,3 +797,12 @@ against it; untested whether it suits it better"; strengths-barely-moved caveat 
 claim and in the summary; GRU and frozen-fly confounds in the summary; new subsection
 sec:reference for the GRU and frozen fly; takeaways in the captions of Figures 3, 5, 7, 8;
 \SignCorr printed with a real minus.
+
+2026-12-27 09:44 Fact-check of the hand-merged passages (workflow wf_db3bea38-473): 16 findings, 15 confirmed
+and applied, 1 refuted (an "X, not Y" scope statement, kept). Main one: the summary and the
+discussion had dropped the planned quality check from the timing paragraph; its share difference
+(+0.014 to +0.053) is positive, like the added step-500 comparison. Both now say the
+concentration appeared both times the degree shuffle's second run was set against the fly
+network. Also: the layered caption claim weakened to "no higher" (equal to the fly by the rule);
+the fly's run difference on code equals its whole deficit; the train-curve caption names the
+other clipped points; "ticks" defined in the summary.
