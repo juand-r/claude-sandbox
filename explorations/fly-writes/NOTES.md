@@ -722,3 +722,9 @@ have an unsuitable readout rate). One proposed fix was false and not used: "the 
 from one another by less than any of them trails the GRU" fails on code (0.48 vs 0.31) and
 puzzles. New macros: SubFirst, SylNoUnknown, SylAllYes(OnUnknown), CodeOpOrder, CodeListKind,
 CodeVarsWrong, FrozTrain*, SumsOkN, SumsAll, BaseLenN.
+
+2026-12-27 07:23 Observation: fly seed 1 at step 500 (held out, stories / sums / code / puzzles): 3.43 / 2.87 / 2.48 / 3.08,
+against seed 0: 3.30 / 2.81 / 2.00 / 2.42. Seed spread at step 500 is 0.13 on stories but 0.48 on
+code and 0.66 on puzzles; at step 500 the fly-degree gaps (seed 0) are 0.46, 0.06, 0.87, 1.00.
+Waiting for degree seed 1 before reading anything into this. The planned rule (22 December 22:31)
+uses the step-500 spread of the fly and degree seeds.
