@@ -65,13 +65,14 @@ could not be told apart. Both studies kept the connection strengths frozen.
 Read together, the records fit one pattern. In every study without a bypass where the control
 gave the current symbol more or shorter routes to the readout, the control won or tied: this
 one, flyscope, fly-arithmetic and fly-distill. In the two where the routes were about equal, the real
-wiring won. The pattern covers two kinds of cost. With few updates per symbol, fewer routes
-limit what the latest symbol can do before its answer is read.
-\todo{recheck this sentence against Figure~\ref{fig:latest}: the fly network does use its latest
-character at once; does the degree shuffle use it more?} In the two frozen networks, time
-is not short, and the cost of distance is presumably that a signal weakens and mixes at every
-connection it crosses, which frozen strengths cannot correct. That second reason is my guess;
-neither study tested it. The author of fly-distill proposed a similar account, that a byte-level
+wiring won. The pattern may cover two kinds of cost. With few updates per symbol, fewer routes
+may limit what the latest symbol can do before its answer is read. In this report the fly
+network does use its latest character at once, and replacing that character costs the
+degree-preserving shuffle more; but the shuffle also pays more one and two characters later,
+so the profile alone does not show that the limit binds (Section~\ref{sec:distance}). In the
+two frozen networks, time is not short, and the cost of distance may be that a signal weakens
+and mixes at every connection it crosses, which frozen strengths cannot correct. That second
+reason is my guess; neither study tested it. The author of fly-distill proposed a similar account, that a byte-level
 model needs ``broad, short-path mixing from input sites to readout sites''.
 
 This pattern rests on six studies that differ in data, size, training budget, what is trained
