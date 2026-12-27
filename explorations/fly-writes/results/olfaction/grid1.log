@@ -1,0 +1,43 @@
+== mode=readout
+start {"accuracy": 0.01171875, "chance": 0.011111111111111112, "kc_share_active_mean": 0.6757523888714506, "kc_share_act
+100 0.789 kc_on 0.676 loss 7.362 grad 9.2
+200 0.919 kc_on 0.676 loss 0.0 grad 0.0
+300 0.938 kc_on 0.676 loss 1.613 grad 4.5
+400 0.916 kc_on 0.676 loss 2.438 grad 6.3
+500 0.966 kc_on 0.676 loss 1.278 grad 2.8
+== mode=full
+start {"accuracy": 0.01171875, "chance": 0.011111111111111112, "kc_share_active_mean": 0.6757523888714506, "kc_share_act
+100 0.777 kc_on 0.384 loss 1.782 grad 22.7
+200 0.831 kc_on 0.269 loss 1.657 grad 28.2
+300 0.874 kc_on 0.213 loss 0.498 grad 11.4
+400 0.896 kc_on 0.156 loss 0.142 grad 6.2
+500 0.941 kc_on 0.16 loss 0.377 grad 21.4
+== mode=readout lr_io=0.003 lr_r0=0.003
+start {"accuracy": 0.01171875, "chance": 0.011111111111111112, "kc_share_active_mean": 0.6757523888714506, "kc_share_act
+100 0.859 kc_on 0.676 loss 1.071 grad 8.0
+200 0.922 kc_on 0.676 loss 1.376 grad 6.1
+300 0.952 kc_on 0.676 loss 0.87 grad 5.6
+400 0.954 kc_on 0.676 loss 0.383 grad 4.4
+500 0.986 kc_on 0.676 loss 0.0 grad 0.0
+== mode=full lr_io=0.003 lr_r0=0.003
+start {"accuracy": 0.01171875, "chance": 0.011111111111111112, "kc_share_active_mean": 0.6757523888714506, "kc_share_act
+100 0.832 kc_on 0.458 loss 1.056 grad 16.4
+200 0.896 kc_on 0.333 loss 0.226 grad 14.5
+300 0.913 kc_on 0.284 loss 0.472 grad 10.7
+400 0.931 kc_on 0.251 loss 0.138 grad 9.7
+500 0.944 kc_on 0.25 loss 0.387 grad 15.5
+== mode=full lr_io=0.003 lr_r0=0.003 eps=1e-16
+start {"accuracy": 0.01171875, "chance": 0.011111111111111112, "kc_share_active_mean": 0.6757523888714506, "kc_share_act
+100 0.837 kc_on 0.446 loss 1.289 grad 15.0
+200 0.851 kc_on 0.332 loss 1.051 grad 24.6
+300 0.91 kc_on 0.298 loss 0.564 grad 10.0
+400 0.94 kc_on 0.246 loss 0.028 grad 3.3
+500 0.911 kc_on 0.218 loss 0.407 grad 12.4
+== mode=full lr_io=0.003 lr_r0=0.003 eps=1e-16 lr=0.0003
+start {"accuracy": 0.01171875, "chance": 0.011111111111111112, "kc_share_active_mean": 0.6757523888714506, "kc_share_act
+100 0.895 kc_on 0.557 loss 0.045 grad 3.9
+200 0.943 kc_on 0.53 loss 1.394 grad 44.4
+300 0.933 kc_on 0.514 loss 0.001 grad 0.1
+400 0.95 kc_on 0.476 loss 1.199 grad 39.9
+500 0.908 kc_on 0.465 loss 0.288 grad 18.2
+== done

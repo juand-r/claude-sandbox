@@ -1,0 +1,46 @@
+{
+ "n_train": 10000,
+ "n_classes": 96,
+ "kc_bias": -0.05,
+ "coding": 0.1,
+ "claws": 6,
+ "fits": {
+  "glomeruli": {
+   "val": 0.4345703125,
+   "test": 0.426513671875,
+   "l2": 0.0001,
+   "features_used": 53
+  },
+  "ORN": {
+   "val": 0.419921875,
+   "test": 0.404541015625,
+   "l2": 0.01,
+   "features_used": 2279
+  },
+  "PN": {
+   "val": 0.39404296875,
+   "test": 0.380126953125,
+   "l2": 0.001,
+   "features_used": 631
+  },
+  "KC": {
+   "val": 0.373046875,
+   "test": 0.367919921875,
+   "l2": 0.01,
+   "features_used": 4615
+  },
+  "MBON": {
+   "val": 0.3134765625,
+   "test": 0.297119140625,
+   "l2": 1e-05,
+   "features_used": 91
+  },
+  "textbook": {
+   "val": 0.36474609375,
+   "test": 0.34423828125,
+   "l2": 0.01,
+   "features_used": 5177
+  }
+ },
+ "flywire_kc_share_active": 0.8087993619615608
+}

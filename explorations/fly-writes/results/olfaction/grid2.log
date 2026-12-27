@@ -1,0 +1,29 @@
+== mode=readout
+500 0.17 kc_on 0.842 loss 11.932 grad 15.8 sec 8.1
+1000 0.147 kc_on 0.842 loss 13.504 grad 22.0 sec 15.7
+1500 0.203 kc_on 0.842 loss 10.953 grad 20.6 sec 24.1
+2000 0.201 kc_on 0.842 loss 13.071 grad 18.1 sec 33.7
+2500 0.214 kc_on 0.842 loss 9.872 grad 14.9 sec 41.4
+3000 0.223 kc_on 0.842 loss 8.94 grad 16.7 sec 50.0
+== mode=readout out=PN
+500 0.246 kc_on 0.842 loss 3.242 grad 4.3 sec 6.1
+1000 0.294 kc_on 0.842 loss 3.08 grad 4.7 sec 12.4
+1500 0.302 kc_on 0.842 loss 2.895 grad 4.3 sec 19.1
+2000 0.32 kc_on 0.842 loss 3.513 grad 4.8 sec 24.8
+2500 0.339 kc_on 0.842 loss 2.611 grad 4.3 sec 32.1
+3000 0.306 kc_on 0.842 loss 2.452 grad 4.6 sec 38.4
+== mode=full
+500 0.202 kc_on 0.784 loss 4.165 grad 15.5 sec 13.0
+1000 0.246 kc_on 0.699 loss 3.887 grad 17.6 sec 25.7
+1500 0.263 kc_on 0.593 loss 3.881 grad 17.7 sec 37.2
+2000 0.276 kc_on 0.537 loss 4.41 grad 16.2 sec 49.9
+2500 0.241 kc_on 0.488 loss 4.226 grad 19.3 sec 64.5
+3000 0.233 kc_on 0.46 loss 4.778 grad 19.7 sec 91.0
+== mode=full eps=1e-16
+500 0.192 kc_on 0.791 loss 4.612 grad 16.4 sec 24.0
+1000 0.229 kc_on 0.703 loss 4.229 grad 17.4 sec 54.4
+1500 0.254 kc_on 0.597 loss 4.043 grad 19.1 sec 81.6
+2000 0.251 kc_on 0.542 loss 5.032 grad 18.8 sec 105.5
+2500 0.24 kc_on 0.503 loss 4.097 grad 17.4 sec 131.4
+3000 0.235 kc_on 0.467 loss 4.851 grad 21.6 sec 157.2
+== done

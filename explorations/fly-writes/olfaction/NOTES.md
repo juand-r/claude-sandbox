@@ -39,3 +39,28 @@ but weakly. A uniform negative bias sparsens and decorrelates KCs but also silen
 INTERPRETATION (pending the literature targets): the language model's neuron model lacks the
 high KC firing threshold of the real mushroom body; with zero bias any positive input fires a
 neuron. This is a modeling issue that a language task would not reveal.
+
+2026-12-27 17:39 Odor tasks with FlyNet's training (olfaction/odor_task.py).
+DoOR identification (90 odors, multiplicative noise 1.0, concentration 0.1-10x, 500 steps):
+readout only 0.966-0.986, whole network 0.91-0.94 (results/olfaction/grid1.log). Easy; not decisive.
+Wang et al. 2021 task (96 classes, 2 prototypes each, random receptor vectors on the 53 FlyWire
+glomeruli; chance 0.010; 3,000 steps x 32 trials; results/olfaction/grid2.log):
+  KC readout only 0.223 (training loss 9-13 nats, above chance's 4.56); PN readout only 0.306;
+  whole network 0.233 (peak 0.276 at step 2,000); whole network with eps 1e-16 0.235.
+Probe (olfaction/probe.py; L-BFGS softmax fit on 10,000 trials, same task):
+  glomeruli 0.427, ORN 0.405, PN 0.381, KC 0.378, MBON 0.322, textbook random expansion 0.344.
+OBSERVATION: the FlyWire KC rates hold more class information (0.378 from 10,000 trials) than
+FlyNet's readout training extracts from 96,000 trials (0.223). They beat a textbook random
+expansion of the same size. INTERPRETATION (to test, grid3): the readout's Adam steps are too
+large. Each weight moves about lr per step, so a logit moves about lr x N x mean|z|: about 12
+nats per step for 5,177 KCs at lr_io 0.003. The PN readout (631 live inputs) does better, as this
+predicts. The language model's readout (1,303 DNs, lr_io 0.01) would move about 10 nats per step.
+
+2026-12-27 17:50 Readout learning rate (grid3, KC readout only, Wang task, 3,000 steps; results/olfaction/grid3.log):
+  lr_io = lr_r0:  0.003 -> 0.223 (grid2) | 0.001 -> 0.260 | 0.0003 -> 0.286 | 0.0001 -> 0.330 | 0.00003 -> 0.287
+  Training loss falls below chance (4.56 nats) for 3e-4 and below. The prediction holds in direction:
+  the language model's readout rates are 30-100x too large for a readout with thousands of inputs.
+  Still below the L-BFGS fit on 10,000 trials (0.378); other differences remain (per-sample
+  normalisation across neurons in FlyNet's readout vs per-feature z-scores in the probe; clipping).
+KC bias only (probe): bias -0.05 -> 81% of KCs active, test 0.368; bias -0.10 -> 76%, 0.366.
+  The Wang inputs (uniform 0-1) drive KCs much harder than DoOR odors; a small bias barely sparsens them.
