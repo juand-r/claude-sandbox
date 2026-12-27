@@ -622,3 +622,7 @@ beyond the margin; L_1 +0.44, L_2 +0.37; share at k = 0 0.531 vs 0.542, differen
 replaced +0.47 (0.24 to 0.70); at k = 1 and 2 the replaced part is negative (-0.25, -0.38). Under
 the rule, item 1 holds and the share is undetermined; which reading applies waits for the layered
 profile and the quality-matched check (degree seed 1 at step 500).
+
+2026-12-27 02:47 Observation, not a test: the layered shuffle's first 50 steps track the fly's, not the
+degree's. Batch loss at step 50: layered 5.19, fly 4.82, degree 3.54 (equal at step 1). Active share
+(state > 0.01) at step 1: layered 0.44, degree 0.23, fly 0.12. The reading rule applies at step 2,000.
