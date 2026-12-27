@@ -549,8 +549,7 @@ seeds and fast-forwards them past the steps already trained (3 s for 1,436 steps
 runs are unchanged (7919 x 0 = 0). No earlier run used for the report was resumed. Log lines from
 after the checkpoint move to runs/degree/log_after_ckpt.jsonl.
 Check: the resumed run's logged losses at steps 1,440 and 1,450 equal the killed run's exactly
-(bits, the four kinds of text and the gradient norm; largest difference printed above this entry's
-command: 0 to the shown precision). So the replay reproduces the batches and the restored state.
+(bits, the four kinds of text and the gradient norm; largest absolute difference 0.0 in float64). So the replay reproduces the batches and the restored state.
 night9.sh replaces night8.sh: same runs; no 15:30 clock guard (its deadline has passed); runs the
 latest-character analyses, their paired comparisons and the share between trainings. by_hand.sh
 after now only copies the grid file.
