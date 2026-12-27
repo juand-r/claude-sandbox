@@ -29,6 +29,8 @@ ap.add_argument("--lr", type=float, default=3e-3)
 ap.add_argument("--lr_io", type=float, default=1e-2, help="learning rate of the input embedding and the readout")
 ap.add_argument("--lr_r0", type=float, default=3e-2, help="learning rate of the readout bias")
 ap.add_argument("--lr_bias", type=float, default=None, help="learning rate of the neurons' biases (default: --lr)")
+ap.add_argument("--lr_theta", type=float, default=None, help="learning rate of the log-strengths (default: --lr)")
+ap.add_argument("--lr_rho", type=float, default=None, help="learning rate of the leaks' logits (default: --lr)")
 ap.add_argument("--leak0", type=float, default=0.5, help="every neuron's starting leak per tick")
 ap.add_argument("--bias0", type=float, default=0.0, help="every neuron's starting bias")
 ap.add_argument("--leak_min", type=float, default=None,
@@ -80,8 +82,9 @@ frozen = {k for k in args.freeze.split(",") if k}
 assert frozen <= set(net.p), f"unknown parameters in --freeze: {frozen - set(net.p)}"
 trained = lambda: [v for k, v in net.p.items() if k not in frozen]
 LR_SCALE = {"E": args.lr_io / args.lr, "R": args.lr_io / args.lr, "r0": args.lr_r0 / args.lr}
-if args.lr_bias is not None:
-    LR_SCALE["bias"] = args.lr_bias / args.lr
+for _k, _v in (("bias", args.lr_bias), ("theta", args.lr_theta), ("rho", args.lr_rho)):
+    if _v is not None:
+        LR_SCALE[_k] = _v / args.lr
 
 
 def groups():

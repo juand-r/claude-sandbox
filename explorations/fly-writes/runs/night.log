@@ -51,3 +51,7 @@
 16:18 replaced the screen queue: eps_biaslr dropped; lrio (lr_io 3e-3) and leak (leak_min 0.03) queued after eps (diag/screens2.sh)
 16:28 position control (diag/position.py): exact after a reset vs after one solved training problem: GRU 2000 sums 0.117/0.121, puzzles 0.273/0.277; fly 6000 sums 0.039/0.047, puzzles 0.207/0.191. No position handicap. Degree run stopped by hand (it slowed the eps screen).
 16:35 regime check (diag/regime.py, untrained, forward only): a replaced character moves the state by 0.002 four characters later and 0 after five (gain 2, leaks 0.5); gain 3-4 and bias0 0.01 do not lengthen this; leaks log-uniform in [0.03, 0.5] leave 0.048 at 4 and 0.016 at 10. Queue reordered: diag/screens3.sh runs leak, then lrio, after eps.
+16:47 screen leak: --leak_min 0.03
+16:59 regime check with fast inputs, first-hop neurons and outputs (fast_io): leaks [0.01,0.5] give output response 0.053 at k=0 but only 0.001 at k=6-10 (full spread: 0.007 and 0.003-0.008). The slow tail of the full spread lives mostly in the input-side neurons.
+17:01 screen leak (leak_min 0.03) stopped by hand at step 120: training bits 4.45 vs 3.98 for runs/fly (same batches); ahead at steps 10-30 (4.73 vs 4.94 at 30), behind from step 60 on, gap growing; gradient norm 4-7 vs 20-40
+17:01 screen fastlr: --eps 1e-16 --lr_theta 0.03 --lr_rho 0.03

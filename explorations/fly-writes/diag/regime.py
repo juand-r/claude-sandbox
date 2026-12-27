@@ -24,7 +24,7 @@ from brain import load
 from run import rewire
 from model import BOS, FlyNet, encode
 
-DEFAULTS = {"gain": 2.0, "bias0": 0.0, "leak0": 0.5, "leak_min": None, "wiring": "fly"}
+DEFAULTS = {"gain": 2.0, "bias0": 0.0, "leak0": 0.5, "leak_min": None, "wiring": "fly", "fast_io": 0.0}
 POS, AFTER, N_STORIES, CHARS = 60, 10, 8, 120
 
 
@@ -41,12 +41,16 @@ def hops_from(W, inputs, max_hops=6):
     return hop
 
 
-def build(cfg, W, orn, dn, uni):
+def build(cfg, W, orn, dn, uni, hop):
     net = FlyNet(W, orn, dn, gain=cfg["gain"], B=16, K=3, seed=0, unigram=uni,
                  leak0=cfg["leak0"], bias0=cfg["bias0"])
     if cfg["leak_min"] is not None:               # as in train.py
         lo, hi = np.log(cfg["leak_min"]), np.log(cfg["leak0"])
         leak = np.exp(np.random.default_rng(0 + 777).uniform(lo, hi, net.n))
+        if cfg["fast_io"]:                         # inputs, the neurons one synapse from them, and the outputs keep leak0
+            fast = hop <= 1
+            fast[dn] = True
+            leak[fast] = cfg["leak0"]
         net.p["rho"] = torch.from_numpy(np.log(leak / (1 - leak)).astype(np.float32))
     return net
 
@@ -94,7 +98,7 @@ if __name__ == "__main__":
             cfg[k] = v if k == "wiring" else float(v)
         W = rewire(W0.copy(), cfg["wiring"], 0, inputs=orn)
         hop = hops_from(W, orn)
-        net = build(cfg, W, orn, dn, uni)
+        net = build(cfg, W, orn, dn, uni, hop)
         mean, dist, dist_dn = measure(net, stories)
         by_hop = {int(h): {"n": int((hop == h).sum()), "alive": float((mean[hop == h] > 0).mean()),
                            "above_0.01": float((mean[hop == h] > 0.01).mean()),

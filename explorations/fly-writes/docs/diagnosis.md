@@ -54,6 +54,17 @@ critic) and the Adam census (`diag/adam_census.py`). Details and numbers in NOTE
    carry the readout; their tiny rates are amplified about 1,400 times by the readout's
    normalisation.
 
+## The untrained network's memory (forward check, `diag/regime.py`)
+
+With every leak at 0.5 (as in all runs so far), a replaced character is gone from the network's
+state after 4-5 characters, before any training: the state moves by 0.002 of its size four
+characters later and by 0 after five. Gain 3-4 and a starting bias of 0.01 do not lengthen this.
+Leaks drawn log-uniformly from [0.03, 0.5] per tick leave 0.048 after 4 characters and 0.016
+after 10; from [0.01, 0.5], 0.050 and 0.020. The tail shows at the output neurons too, at the
+price of a weaker immediate response there (0.007 vs 0.028 of their state). Since the leaks
+never trained (their gradients were below eps), the trained network kept the starting memory of
+4-5 characters, and the problems need 5-64. This makes the leak spread the main candidate fix.
+
 ## What the critic added
 
 The workflow's last agent looked for missed causes and weak points. The points that changed the plan:
@@ -82,9 +93,21 @@ Each changes one thing; compare training bits over steps 200-300 with runs/fly. 
 
 - [x] `biaslr`: bias learning rate 1e-4 instead of 3e-3. Stopped at step 110: 4.65 vs 4.02 bits.
   Confounded by the clip (above).
-- [ ] `eps`: Adam eps 1e-16 instead of 1e-8 (unfreeze strengths and leaks)
+- [x] `eps`: Adam eps 1e-16 instead of 1e-8 (unfreeze strengths and leaks). No change in loss at
+  step 300: steps 210-300 mean 3.363 vs 3.348 bits (paired difference +0.016 +- 0.016). The
+  mechanism did change: 82.6% of strengths moved, middle 80% of changes +-0.0064 (baseline at
+  step 2,000: 58.7%, +-0.0026). Whether that helps later is not shown by 300 steps.
+- [x] `leak`: starting leaks drawn log-uniformly from [0.03, 0.5] per tick instead of all 0.5.
+  Stopped at step 120: ahead at steps 10-30 (4.73 vs 4.94 bits at 30), behind from step 60
+  on, with a growing gap (4.45 vs 3.98 at 120). Slow neurons weaken the response to the
+  current character, which slows the early learning of letter statistics. A forward check with
+  fast inputs and outputs restores that response but loses most of the memory tail, which in
+  the untrained network sits mostly in the input-side neurons.
+- [ ] `fastlr`: eps 1e-16 plus learning rate 3e-2 (instead of 3e-3) for log-strengths and
+  leaks. Reason: a step of 3e-3 in log-strength is a 0.3% change; a GRU weight of typical size
+  0.03 changes by about 10% per step of 3e-3, so relative to their size the GRU's weights move
+  about 30 times faster. Eps alone was neutral, so this isolates the rate.
 - [ ] `lrio`: readout and input-code learning rate 3e-3 instead of 1e-2
-- [ ] `leak`: starting leaks drawn log-uniformly from [0.03, 0.5] per tick instead of all 0.5
 - dropped: `eps_biaslr` (both), until the clip question is settled
 
 Then: combine what helps, train to step 2,000, score Level 1, and run the same recipe on the
