@@ -166,6 +166,7 @@ for a, b, tag in [(f"fly_{M}", f"degree_{M}", "FlyDeg"), (f"fly_{M}", f"layered_
     for d, D in list(DOM.items()) + [("story_uncut", "StoryUncut")]:
         put(f"Cmp{tag}{D}", f"${c[d]['diff']:+.3f}$ (${c[d]['lo']:+.3f}$ to ${c[d]['hi']:+.3f}$)" if c and d in c else None)
         put(f"Dif{tag}{D}", f"{c[d]['diff']:+.2f}" if c and d in c else None)
+        put(f"Gap{tag}{D}", f"{c[d]['diff']:.2f}" if c and d in c else None)    # unsigned, for prose
 
 # share of the fly-minus-degree gap that the layered shuffle keeps, (Y - D) / (F - D) (analysis.py share)
 sh = ja(f"share_fly_{M}_degree_{M}_layered_{M}")
