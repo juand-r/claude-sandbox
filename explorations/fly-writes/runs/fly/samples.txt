@@ -201,3 +201,122 @@ The little girl was sad becaused the wunt to thame for than Lily by in xs and to
 One day, a bird the the sorten the frithy wot therand's and frrill wrey ard ther than Zom
 All come the friten the wasted wtathen watted daw the ware bny and the mallestire than Is ipkendy the surtrrearut placly is trer fraind the was dove sore watked her thate ther than Aly by lerd bract and he very nutre than Wen. They ark trat and roted the plalked plater thated to thent all placletrer and playe and watted alk
 ---
+
+==================== step 3000, 7.68M characters
+58+93='110'  (want 151)
+84+55='123'  (want 139)
+8+68='110'  (want 76)
+649+718='100'  (want 1367)
+78+95='110'  (want 173)
+83+38='12'  (want 121)
+84-39='3'  (want 45)
+54+88='110'  (want 142)
+39-38='3'  (want 1)
+11*9='10'  (want 99)
+37+82='110'  (want 119)
+37+44='123'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Unknown'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Unknown'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Unknown'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Unknown'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Unknown'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Unknown'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'Unknown'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Unknown'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'No'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Unknown'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Unknown'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Unknown'  (want Unknown)
+# take a, add 4
+def f(a, b):
+     return b + 4
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+     return b + 4
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+     return b + 4
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+     return b + 4
+   [reference]
+    return (b * 6) * 4
+Once upon a time than Bln.
+Ann the sto pliythy and foo fre anden, the emuny and sto the wunt noten the the bike number then scorked the ber than Gus. "I gy the ber than Gus. She the mulm, "She for than Lily souttime eriyee, ther than
+All nonk the so not the sorl, he mulned the foo not hing, the sner than Le.
+---
+Tom and his dog, soum and the thing for. He picks a to name to the pange to. She aster is the way, he poan sto un ark the wher than Tom. Som in day. Is a to lotes to cor than Tom. The wanted ther the bown and her than Gus. Is Vic a solped the dry wand ther than Ned than Cal. Lily a b trey blicks the by 6, then the and the say camed the wanted han the find in the a, then her was they sorned the hek wanne wale gat
+---
+The little girl was sad becaused the wunt to than Gus. Who is and rendry, and they and the bit was foo so was a they waster, hen is faind more." Tom nomed and than Unk. Is Hal the snice, "I cas a pley, helvet and Sae haped the and the than Sue. They by and m
+No they and he played his than Jo. Jo shore bark outtited Evendand the to ne than Jo. Is Timy was a the bey thame he fray bey sry, they hurt a to said, shipry on and the du
+---
+One day, a bird the the snowhe the dert touttest? Unknom and is a doving unkight it therrund the say want the sorey wind wunt foor than Gus. Is Zoe hads and the han they and and froon the sto to the groy praent and wtited in is a taply und the was her than Lil. Who is faldich he soo then smo had becr then the his mest? Ned
+No dax? Yes
+All them and than by and cabe the rand and to the buld was is mot she say fun 
+---
+
+==================== step 4000, 10.24M characters
+58+93='110'  (want 151)
+84+55='110'  (want 139)
+8+68='11'  (want 76)
+649+718='100'  (want 1367)
+78+95='110'  (want 173)
+83+38='109'  (want 121)
+84-39='10'  (want 45)
+54+88='11'  (want 142)
+39-38='10'  (want 1)
+11*9='10'  (want 99)
+37+82='110'  (want 119)
+37+44='109'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Unknown'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Ann. Who i'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Unknown'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Cal'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Tom'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'They and t'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'No'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Unknown'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Ann. Who i'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Yes'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Ann. Who i'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Yes'  (want Unknown)
+# take a, add 4
+def f(a, b):
+    return a - a - a - a - b) * b
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+    return a - a - a - a - b
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+    return a - a - a - a - a -        if x > lis is is is is is is is is is a da*1, b):
+     return a - a - a - a -        if x > lis is is is is is is is is is a da*1, b):
+     return a - a - a - a -        if x > lis i
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+    return a - a - a - a - a -        if x > lis is is is is is is is is is a da*1, b):
+     return a - a - a - a -        if x > lis is is is is is is is is is a da*1, b):
+     return a - a - a - a -        if x > lis i
+   [reference]
+    return (b * 6) * 4
+Once upon a time to thattep une ale with toked an the gare aruund the day taed was are vised to that say shar hame and happy are sorothe bouk and was a pare gar. She bird that his farter than. She mole happy tows a big was are was lo fase couks all and Speall nom called fatse men. They was so leap. The was a gy bird fer. She and wals iceriy and than Ivy. Ben is are yun. They say and whow and a lowe froen. They da
+---
+Tom and his dog arre ball saida was alled Sal. Tom and is they soup.
+But to said. You day was toy say he pinklis a srire. Yes are narl. Sie sore and four. They ared the an ally. They arad. She to. They traas bean scan and was than Tom very playinged and to saw of the car than that ficstirk in forned aways halp with fried fas are and the say mol day and Sle ful. He wase to gutry like list old and sure bolder than
+---
+The little girl was sad becaused the wuroops chaind soppine day. Lily snot the was all saw and the male say wale day waster in that is heaply purey was all was a day. She day and day a call and Sam. They puks are a fis gar. She piss are and the thar friend in toloor.
+"Os a care big. Mia a doow a nimest. They tow a to halp and can a did to ksind the was a fishey luked furtare a alked ol nothing to ther and nut it nom and with. L
+---
+One day, a bird to bird that heap all was with tows are and day. She subdy so her tound with the reukned bulund the to catlly hips to day day say old sy and that day wether and day, short rot surty was was a my ared. They had that Bon. They noteps her to nimy and the day arad fraine to the fare than Sum. Sle and fult stics. Tom and shorhe naw her and her to tley lour. She saed Lut you to the tree and was a for t
+---
