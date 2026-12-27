@@ -564,3 +564,36 @@ the fly file (0.51); F5 stories are the start symbol plus 299 characters (wordin
 docstring and above; the cut is unchanged so the existing fly numbers stay valid). F6 (wording of
 "close to nothing") is handled with the claims findings. The fly's analysis was rerun to store the
 checksum: every value identical to the earlier file; inputs_sha1 fb5c5e19...
+
+2026-12-27 01:59 Revised reading rule for the latest-character profiles, after the reading-rule review
+(findings R1-R5, all confirmed), written before any shuffle profile exists (the degree run is still
+training; latest_degree_2000.json does not exist). It replaces the rule of 22 December 23:42.
+Measurement changes (analysis.py): 64 stories instead of 16 (R4: 16 gave paired half-widths of
+0.2-0.7 bits on L_0); every cost per story, position and k, the intact bits per story and k, and
+each (position, original, replacement) are stored; latest_compare also splits the cost difference
+into its intact and replaced parts, and gives the k = 0 difference over letter-for-letter
+replacements only (R5: about 44% of draws involve a space or punctuation, a coarse change that
+few neurons could carry). The fly is being rerun with 64 stories now.
+Margins (my choice, fixed now): for L_0, 10% of the fly's own 64-story L_0; for the share of the
+summed cost at k = 0, 0.03 (about what a 0.5-bit rise in L_0 alone would add). Each paired 95%
+interval is read as: positive (wholly above zero), negative (wholly below zero), equivalent (wholly
+inside plus or minus the margin), otherwise undetermined, reported with its interval. Positive and
+inside the margin together reads as a real but small difference. Only "equivalent" allows saying
+two networks use the latest character equally (R1).
+Comparisons: degree - fly, layered - fly, and layered - degree (R2; by_hand.sh after, since
+night9.sh cannot be edited while it runs).
+Readings:
+ a. Distance mechanism supported: degree - fly L_0 positive, degree - layered L_0 positive, and
+    layered - fly equivalent. The shares should go the same way; a larger share is necessary for
+    the timing account but does not single it out (R3), so the share is secondary.
+ b. Layered like the degree (layered - fly positive, degree - layered equivalent): the higher L_0
+    does not come from distance; it comes from something both shuffles share (reciprocity, the sign
+    mix, random partners) or from overall quality.
+ c. In between: report the differences with their intervals.
+ d. Degree - fly equivalent: access to the latest character does not separate the two networks.
+ e. Degree - fly negative: contradicts the timing account.
+Quality (R3): L_0 also grows with a sharper, better model. The intact/replaced split is reported
+descriptively, and a quality-matched check is added: degree seed 1 at step 500 (story bits near
+the fly's at 2,000) against the fly at 2,000 (by_hand.sh after). If the timing reading holds only
+against the better-trained degree network, it is weak.
+The letters-only difference is read with the same margins.

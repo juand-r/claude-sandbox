@@ -37,6 +37,11 @@ after)
 # results.jsonl). The share of the gap kept by the layered shuffle and the latest-character analysis of the
 # shuffles, first planned for this part, are run by night9.sh.
 cp results.jsonl results/grid.jsonl
+# latest-character checks added after the reading-rule review (NOTES.md, 27 December): the two shuffles
+# against each other, and a quality-matched check (degree seed 1 at step 500 against the fly at 2,000)
+$PY analysis.py latest_compare $A/latest_layered_2000.json $A/latest_degree_2000.json
+$PY analysis.py latest runs/degree_s1 runs/degree_s1/ckpt_500.pt
+$PY analysis.py latest_compare $A/latest_fly_2000.json $A/latest_degree_s1_500.json
 ;;
 *)
 echo "usage: ./by_hand.sh before|after" >&2

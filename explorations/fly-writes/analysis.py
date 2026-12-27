@@ -20,7 +20,7 @@ RUN is a run directory (runs/fly, runs/degree, ...); its config.json says how to
 import hashlib, itertools, json, os, re, sys
 import numpy as np, pandas as pd, torch
 from brain import load
-from model import FlyNet, BOS, encode
+from model import FlyNet, BOS, CHARS, encode
 from run import rewire
 import tasks, evaluate
 
@@ -269,7 +269,7 @@ def readout(run, ckpt, n_docs=4, n_chars=300):
     json.dump(res, open(f"{OUT}/readout_{name_of(run, d)}.json", "w"), indent=1)
 
 
-def latest(run, ckpt, n_docs=16, n_chars=300, n_after=8, seed=0):
+def latest(run, ckpt, n_docs=64, n_chars=300, n_after=8, seed=0):
     """How soon the latest character reaches the readout. Each held-out story (the first n_docs with
     at least 60 characters, cut to n_chars inputs: the start symbol and n_chars - 1 characters) runs in net.B copies: copy 0 intact, and in each other copy
     one character replaced, at evenly spaced positions, by another drawn from the stories' character
@@ -278,7 +278,9 @@ def latest(run, ckpt, n_docs=16, n_chars=300, n_after=8, seed=0):
     the cost is the copy's -log2 p of the true next character minus the intact copy's. With K ticks
     per character, at k = 0 only outputs within K-1 synapses of the input can carry the replaced
     character. 95% intervals from resampling stories. inputs_sha1 identifies every input sequence, so that
-    latest_compare can check that two runs saw the same stories, positions and replacements."""
+    latest_compare can check that two runs saw the same stories, positions and replacements. The file also
+    keeps every cost (per story, position and k), the intact network's bits at the same moments, and each
+    replacement (position, original, new), so that comparisons can be split by kind of replacement."""
     net, nr, cfg, d = build(run, ckpt, B=16)
     sha = hashlib.sha1()
     rng = np.random.default_rng(int(seed))
@@ -286,7 +288,7 @@ def latest(run, ckpt, n_docs=16, n_chars=300, n_after=8, seed=0):
     stories = [s for s in evaluate.heldout_docs()["story"] if len(s) >= 60][:n_docs]
     alphabet, counts = np.unique(np.concatenate([encode(s) for s in stories]), return_counts=True)
     freq = counts / counts.sum()
-    costs, base = [], []                                  # costs: [story, replaced position, k]
+    costs, base, repl = [], [], []                        # costs, base: [story, replaced position, k]
     for s in stories:
         x = np.concatenate([[BOS], encode(s)])[:n_chars]
         pos = np.linspace(20, len(x) - n_after - 2, net.B - 1).astype(int)    # one replaced position per copy
@@ -296,47 +298,78 @@ def latest(run, ckpt, n_docs=16, n_chars=300, n_after=8, seed=0):
             q = np.where(alphabet == x[t], 0.0, freq)
             y[t] = rng.choice(alphabet, p=q / q.sum())
             seqs.append(y)
+        repl.append([[int(t), CHARS[x[t]], CHARS[y[t]]] for t, y in zip(pos, seqs[1:])])
         for q_ in seqs:
             sha.update(np.asarray(q_, np.int64).tobytes() + b"|")
         lp = net.run(seqs)["logp"]                        # lp[b][t]: log p of seqs[b][t + 1], read after character t
         costs.append([[(lp[0][t + k] - lp[j + 1][t + k]) / np.log(2) for k in range(n_after + 1)]
                       for j, t in enumerate(pos)])
-        base += [-lp[0][t + k] / np.log(2) for t in pos for k in range(n_after + 1)]
+        base.append([[-lp[0][t + k] / np.log(2) for k in range(n_after + 1)] for t in pos])
         print(f"story {len(costs)}: cost at k = 0, 1, 2: {np.mean(costs[-1], 0)[:3].round(3)}", flush=True)
     C = np.array(costs)                                   # [stories, positions, k]
     per_story = C.mean(1)                                 # [stories, k]
     boot = per_story[rng.integers(0, len(C), (10000, len(C)))].mean(1)
     res = {"run": run, "step": d.get("step"), "K": net.K, "stories": len(C), "positions_per_story": C.shape[1],
            "chars_per_story": n_chars, "intact_bits_at_those_moments": float(np.mean(base)),
+           "per_story_intact_bits": np.mean(base, 1).tolist(),       # [story, k]
+           "cost_bits_by_position": C.tolist(), "replacements": repl,
            "k": list(range(n_after + 1)), "cost_bits": per_story.mean(0).tolist(),
            "lo": np.quantile(boot, 0.025, 0).tolist(), "hi": np.quantile(boot, 0.975, 0).tolist(),
            "per_story_cost_bits": per_story.tolist(),               # same stories and replacements in every run: paired
            "inputs_sha1": sha.hexdigest()}
     json.dump(res, open(f"{OUT}/latest_{name_of(run, d)}.json", "w"), indent=1)
-    print({k: np.round(v, 3).tolist() if isinstance(v, list) else v for k, v in res.items()})
+    print({k: np.round(res[k], 3).tolist() for k in ("cost_bits", "lo", "hi")}, "intact bits",
+          round(res["intact_bits_at_those_moments"], 3), "inputs", res["inputs_sha1"])
 
 
 def latest_compare(pa, pb, n_boot=10000, seed=0):
-    """Paired comparison of two latest_* files (network B minus network A), resampling stories: the difference
-    in cost at each k, and in the share of the summed cost (k = 0 to the last) that falls at k = 0."""
+    """Paired comparison of two latest_* files (network B minus network A), resampling stories (95% intervals):
+    - diff: the difference in cost at each k;
+    - share0: each network's share of the summed cost (k = 0 to the last) that falls at k = 0, and its difference;
+    - intact / replaced: the cost difference split into its two parts, bits of the intact copy and bits of the
+      copy with the replacement (cost = replaced - intact), so a better overall model shows as a lower intact part;
+    - letters: the k = 0 cost difference over replacements of a letter by a letter only (no space or punctuation
+      involved), stories without one dropped."""
     A, B = (json.load(open(p)) for p in (pa, pb))
-    for key in ("stories", "positions_per_story", "chars_per_story", "k", "inputs_sha1"):
+    for key in ("stories", "positions_per_story", "chars_per_story", "k", "inputs_sha1", "replacements"):
         assert A[key] == B[key], f"different {key}"
     a, b = (np.array(x["per_story_cost_bits"]) for x in (A, B))        # [stories, k]
+    ia, ib = (np.array(x["per_story_intact_bits"]) for x in (A, B))    # [stories, k]
     idx = np.random.default_rng(int(seed)).integers(0, len(a), (int(n_boot), len(a)))
+
+    def paired(x, y):                                                 # y - x, per k, with interval
+        d, bd = y.mean(0) - x.mean(0), y[idx].mean(1) - x[idx].mean(1)
+        return d.tolist(), np.quantile(bd, 0.025, 0).tolist(), np.quantile(bd, 0.975, 0).tolist()
 
     def share0(m):                                                    # m: [..., stories, k]
         tot = m.mean(-2)
         return tot[..., 0] / tot.sum(-1)
-    diff, bdiff = b.mean(0) - a.mean(0), b[idx].mean(1) - a[idx].mean(1)
-    res = {"a": pa, "b": pb, "k": A["k"], "diff_bits": diff.tolist(),
-           "diff_lo": np.quantile(bdiff, 0.025, 0).tolist(), "diff_hi": np.quantile(bdiff, 0.975, 0).tolist(),
-           "share0_a": float(share0(a)), "share0_b": float(share0(b)),
-           "share0_diff_lo": float(np.quantile(share0(b[idx]) - share0(a[idx]), 0.025)),
-           "share0_diff_hi": float(np.quantile(share0(b[idx]) - share0(a[idx]), 0.975))}
+    res = {"a": pa, "b": pb, "k": A["k"]}
+    res["diff_bits"], res["diff_lo"], res["diff_hi"] = paired(a, b)
+    res |= {"share0_a": float(share0(a)), "share0_b": float(share0(b)),
+            "share0_diff_lo": float(np.quantile(share0(b[idx]) - share0(a[idx]), 0.025)),
+            "share0_diff_hi": float(np.quantile(share0(b[idx]) - share0(a[idx]), 0.975))}
+    res["intact_diff_bits"], res["intact_diff_lo"], res["intact_diff_hi"] = paired(ia, ib)
+    res["replaced_diff_bits"], res["replaced_diff_lo"], res["replaced_diff_hi"] = paired(ia + a, ib + b)
+    letter = np.array([[o.isalpha() and n.isalpha() for _, o, n in st] for st in A["replacements"]])  # [stories, positions]
+    keep = letter.any(1)
+    ca, cb = (np.array(x["cost_bits_by_position"])[..., 0] for x in (A, B))           # k = 0: [stories, positions]
+    la, lb = ((np.where(letter, c, 0).sum(1) / np.maximum(letter.sum(1), 1))[keep] for c in (ca, cb))
+    li = np.random.default_rng(int(seed)).integers(0, len(la), (int(n_boot), len(la)))
+    res |= {"letters_positions": int(letter.sum()), "letters_stories": int(keep.sum()),
+            "letters_cost0_a": float(la.mean()), "letters_cost0_b": float(lb.mean()),
+            "letters_diff0": float(lb.mean() - la.mean()),
+            "letters_diff0_lo": float(np.quantile(lb[li].mean(1) - la[li].mean(1), 0.025)),
+            "letters_diff0_hi": float(np.quantile(lb[li].mean(1) - la[li].mean(1), 0.975))}
     tag = "_".join(os.path.basename(p)[7:-5] for p in (pa, pb))
     json.dump(res, open(f"{OUT}/latest_cmp_{tag}.json", "w"), indent=1)
-    print({k: np.round(v, 3).tolist() if isinstance(v, (list, float)) else v for k, v in res.items()})
+    for k in ("diff", "intact_diff", "replaced_diff"):
+        print(f"{k:14s} k=0..2: {np.round(res[k + '_bits'][:3], 3)}  lo {np.round(res[k + '_lo'][:3], 3)}  hi {np.round(res[k + '_hi'][:3], 3)}")
+    print(f"share at k=0: A {res['share0_a']:.3f}  B {res['share0_b']:.3f}  B-A interval "
+          f"{res['share0_diff_lo']:+.3f} to {res['share0_diff_hi']:+.3f}")
+    print(f"letters only ({res['letters_positions']} positions, {res['letters_stories']} stories): k=0 cost A "
+          f"{res['letters_cost0_a']:.3f}  B {res['letters_cost0_b']:.3f}  B-A {res['letters_diff0']:+.3f} "
+          f"({res['letters_diff0_lo']:+.3f} to {res['letters_diff0_hi']:+.3f})")
 
 
 def graph(wiring="fly", seed=0, min_syn=5, max_hops=6):
