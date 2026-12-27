@@ -331,22 +331,21 @@ def model_table(path, rows):
         f.write("\\bottomrule\n\\end{tabular}\n")
 
 
-rows = [model_row(label, at(run, M)) for run, label in
-        [("fly", "fly wiring"), ("degree", "degree-preserving shuffle"), ("layered", "layered shuffle"),
-         ("frozen", "fly wiring, readout only"), ("gru", "GRU")]]
+# the networks' names in every generated table, as the report's text uses them
+NAME = {"fly": "fly network", "degree": "degree shuffle", "layered": "layered shuffle", "frozen": "frozen fly", "gru": "GRU"}
+rows = [model_row(NAME[run], at(run, M)) for run in ("fly", "degree", "layered", "frozen", "gru")]
 rows.append(model_row("letter frequencies", base))
 model_table("docs/tab_matched.tex", rows)
 # held-out bits at step 500 of both runs of the fly network and the degree shuffle
 if seed_ok:
-    names = {"fly": "fly wiring", "degree": "degree-preserving shuffle"}
     table("docs/tab_seeds.tex", ["network", "run", "stories", "sums", "code", "puzzles"],
-          [[names[k] if i == 0 else "", str(i + 1)] + [f"{x['bits'][d]:.2f}" for d in DOM]
+          [[NAME[k] if i == 0 else "", str(i + 1)] + [f"{x['bits'][d]:.2f}" for d in DOM]
            for k in SEED_RUNS for i, x in enumerate(seed[k])])
 else:
     table("docs/tab_seeds.tex", ["network"], [["not yet run"]])
 # latest-character profiles of every network and run measured, for one table
-LAT_RUNS = [("fly wiring", "1", "fly", M), ("", "2", "fly_s1", 500), ("degree-preserving shuffle", "1", "degree", M),
-            ("", "2", "degree_s1", 500), ("layered shuffle", "1", "layered", M)]
+LAT_RUNS = [(NAME["fly"], "1", "fly", M), ("", "2", "fly_s1", 500), (NAME["degree"], "1", "degree", M),
+            ("", "2", "degree_s1", 500), (NAME["layered"], "1", "layered", M)]
 rows = []
 for name, run, r, st in LAT_RUNS:
     la, ev = ja(f"latest_{r}_{st}"), at(r, st, full=False)
@@ -356,7 +355,7 @@ for name, run, r, st in LAT_RUNS:
 table("docs/tab_latest_runs.tex", ["network", "run", "step", "stories", "0", "1", "2", "share at 0"], rows,
       groups=[("", 3), ("extra cost at readout", 3), ("", 1)])
 
-fin = [(run, label, at(run)) for run, label in [("fly", "fly wiring"), ("gru", "GRU")]]
+fin = [(run, NAME[run], at(run)) for run in ("fly", "gru")]
 model_table("docs/tab_final.tex", [model_row(f"{label}, step {r['step']:,}", r) for run, label, r in fin if r and r["step"] > M]
             or [model_row("not yet run", None)])
 
@@ -427,9 +426,9 @@ put("ReadSpreadSil", f"{rd['projection neurons silenced']['spread_median']:.1e}"
 put("ReadBitsSil", f"{rd['projection neurons silenced']['bits']:.1f}" if rd else None)
 
 # partial credit on the exact-answer tasks (analysis.py breakdown), one row per model, with baselines
-BK_ROWS = [(f"fly_{M}", f"fly, {M:,} steps"), (f"degree_{M}", "degree shuffle"), (f"layered_{M}", "layered shuffle"),
-           (f"frozen_{M}", "fly, frozen"), (f"gru_{M}", "GRU"), (f"fly_{FS}", f"fly, {FS:,} steps" if FS else "fly, final"),
-           (f"gru_{F}", f"GRU, {F:,} steps")]
+BK_ROWS = [(f"fly_{M}", f"{NAME['fly']}, {M:,} steps"), (f"degree_{M}", NAME["degree"]), (f"layered_{M}", NAME["layered"]),
+           (f"frozen_{M}", NAME["frozen"]), (f"gru_{M}", NAME["gru"]),
+           (f"fly_{FS}", f"{NAME['fly']}, {FS:,} steps" if FS else f"{NAME['fly']}, final"), (f"gru_{F}", f"{NAME['gru']}, {F:,} steps")]
 rows, bk0 = [], None
 for name, label in BK_ROWS:
     b = ja(f"breakdown_{name}")

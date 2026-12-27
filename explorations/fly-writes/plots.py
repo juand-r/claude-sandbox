@@ -12,8 +12,8 @@ import matplotlib.pyplot as plt
 OUT = "docs/fig"
 os.makedirs(OUT, exist_ok=True)
 # categorical slots 1-4 of the validated reference palette (light), in fixed order
-RUNS = [("fly", "fly wiring", "#257de0"), ("degree", "degree-preserving shuffle", "#f47230"),
-        ("frozen", "fly wiring, readout only", "#00b894"), ("gru", "GRU", "#f2a600"),
+RUNS = [("fly", "fly network", "#257de0"), ("degree", "degree shuffle", "#f47230"),
+        ("frozen", "frozen fly", "#00b894"), ("gru", "GRU", "#f2a600"),
         ("layered", "layered shuffle", "#ee7fac")]           # labels as in the report's tables
 INK, MUTE, GRID = "#191919", "#666666", "#e7e7e7"
 MATCHED_CHARS = 2000 * 80 * 32 / 1e6          # step 2,000 x characters per step (80 per stream, 32 streams), millions
@@ -93,7 +93,7 @@ before_resume still cuts a log at any step that goes backwards, which only an ol
 def grid():
     """The first experiment: frozen reservoir, linear readout, King James text."""
     rows = jl("results/grid.jsonl")         # copy of ./results.jsonl, the grid's live output (as in report_numbers.py)
-    keys = [("fly", "fly\nwiring"), ("degree", "partners\nshuffled"), ("counts", "strengths\nshuffled"), ("random", "random\ngraph")]
+    keys = [("fly", "fly\nwiring"), ("degree", "degree\nshuffle"), ("counts", "strengths\nshuffled"), ("random", "random\ngraph")]
     colors = ["#257de0", "#9a9a9a", "#9a9a9a", "#9a9a9a"]              # the fly highlighted; controls named on the axis
     fig, axs = plt.subplots(1, 2, figsize=(8.5, 2.8), sharey=True)
     for ax, leak in zip(axs, (0.5, 0.8)):
@@ -150,8 +150,8 @@ def distance():
     fly, deg, lay = (json.load(open(f"{A}/graph_{w}_s0.json")) for w in ("fly", "degree", "layered"))
     assert [h["descending"] for h in fly["hops"]] == [h["descending"] for h in lay["hops"]], "layered must keep distances"
     fig, ax = plt.subplots(figsize=(4.6, 2.8))
-    for g, label, c, at, va in [(fly, "fly wiring, and the shuffle\nthat keeps distances (identical)", "#257de0", (3.2, 700), "top"),
-                                (deg, "degree-preserving shuffle", "#f47230", (3.0, 1290), "bottom")]:
+    for g, label, c, at, va in [(fly, "fly network, and the layered\nshuffle (identical)", "#257de0", (3.2, 700), "top"),
+                                (deg, "degree shuffle", "#f47230", (3.0, 1290), "bottom")]:
         k = [0] + [h["within"] for h in g["hops"]]
         n = [0] + [h["descending"] for h in g["hops"]]
         ax.plot(k, n, color=c, lw=2, marker="o", ms=4)
