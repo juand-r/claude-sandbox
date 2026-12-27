@@ -1,0 +1,50 @@
+[
+ {
+  "region": "optic lobe",
+  "neurons": 78370,
+  "active_share": 0.15209901748117902,
+  "mean_rate": 0.004187785960495661
+ },
+ {
+  "region": "sensory",
+  "neurons": 16981,
+  "active_share": 0.17955361875036807,
+  "mean_rate": 0.02729760029312762
+ },
+ {
+  "region": "central brain",
+  "neurons": 32388,
+  "active_share": 0.35559466469062617,
+  "mean_rate": 0.021193309944285192
+ },
+ {
+  "region": "ascending",
+  "neurons": 2362,
+  "active_share": 0.07154953429297206,
+  "mean_rate": 0.0025155753313428194
+ },
+ {
+  "region": "visual projection",
+  "neurons": 7665,
+  "active_share": 0.10058708414872798,
+  "mean_rate": 0.002732281520098866
+ },
+ {
+  "region": "descending",
+  "neurons": 1303,
+  "active_share": 0.0015349194167306216,
+  "mean_rate": 0.0001680780741594733
+ },
+ {
+  "region": "endocrine",
+  "neurons": 80,
+  "active_share": 0.05,
+  "mean_rate": 0.0016299686389059913
+ },
+ {
+  "region": "motor",
+  "neurons": 106,
+  "active_share": 0.05660377358490566,
+  "mean_rate": 0.0016435098806583366
+ }
+]

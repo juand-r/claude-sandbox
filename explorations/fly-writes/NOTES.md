@@ -659,3 +659,20 @@ the degree shuffle.
 fly 2.99, 2.72, 1.26, 1.73; degree 2.43, 2.62, 0.69, 0.90. By hand, (Y-D)/(F-D) = 0.62 stories,
 about 0 sums, 0.26 code, 0.33 puzzles. The story share moves between evaluations (0.75, 0.47, 0.62),
 so single-evaluation shares are noisy; the test uses the paired bootstrap at step 2,000.
+
+2026-12-27 05:09 Layered shuffle at step 2,000 (training 02:42-05:0x; night9 analyses then; GRU learning-rate
+tests started 05:08). Held-out bits per character, F fly / D degree / Y layered: stories 2.966 / 2.302
+/ 2.667; sums 2.686 / 2.596 / 2.594; code 1.113 / 0.633 / 0.785; puzzles 1.790 / 0.915 / 1.110.
+Share of the fly's gap that the layered shuffle keeps, (Y-D)/(F-D), paired bootstrap: stories 0.55
+(0.52 to 0.58), sums -0.02 (-0.40 to 0.25; the gap is only 0.09), code 0.32 (0.26 to 0.39), puzzles
+0.22 (0.20 to 0.25). Under the 22:31 rule (22 December) this is "in between" for stories, code and
+puzzles: reported as shares. The seed spread (step 500) is still to come.
+Latest-character, under the 01:59 rule (27 December), margin 0.39: degree - fly L_0 +1.17 (0.92 to
+1.42) positive; degree - layered +1.24 (1.01 to 1.46) positive; layered - fly -0.07 (-0.27 to +0.13)
+equivalent. That is reading a on its L_0 conditions. Letters only agree: degree - layered +1.41
+(1.14 to 1.69), layered - fly -0.03 (-0.27 to +0.21), equivalent. The share at k = 0, secondary,
+does not go the same way: degree - layered -0.021 to +0.012, inside the 0.03 margin (equivalent);
+layered - fly -0.004 to +0.035 (undetermined). So the timing account's necessary share sign is
+absent, as for degree - fly. Quality: the layered network is better than the fly on held-out
+stories by 0.30 bits yet its L_0 equals the fly's, so L_0 is not simply growing with overall
+quality; the degree_s1 check at step 500 is still to come.

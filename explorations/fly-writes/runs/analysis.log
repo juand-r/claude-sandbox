@@ -496,3 +496,241 @@ intact_diff    k=0..2: [-0.701 -0.683 -0.747]  lo [-0.803 -0.801 -0.863]  hi [-0
 replaced_diff  k=0..2: [ 0.472 -0.247 -0.381]  lo [ 0.238 -0.469 -0.544]  hi [ 0.703 -0.027 -0.223]
 share at k=0: A 0.531  B 0.542  B-A interval -0.010 to +0.032
 letters only (570 positions, 64 stories): k=0 cost A 3.304  B 4.684  B-A +1.380 (+1.061 to +1.710)
+== 05:03 analysis.py perdoc runs/layered runs/layered/ckpt_2000.pt
+wrote results/analysis/perdoc_layered_2000.json {'story': np.float64(2.667), 'math': np.float64(2.594), 'code': np.float64(0.785), 'logic': np.float64(1.11)}
+== 05:04 analysis.py strengths runs/layered runs/layered/ckpt_2000.pt
+{
+ "step": 2000,
+ "corr_log_count_vs_log_strength": 0.18468349175456047,
+ "corr_start_vs_now": 0.9998178411055755,
+ "change_quantiles": {
+  "0.01": -0.0639791190624237,
+  "0.1": -0.012295722961425781,
+  "0.5": 0.0,
+  "0.9": 0.0126190185546875,
+  "0.99": 0.08467910438776016
+ },
+ "share_changed_2x": 9.74316130867455e-05,
+ "share_unchanged": 0.14308299008288033,
+ "bias_quantiles": {
+  "0.01": -0.06540004163980484,
+  "0.5": -0.001283143530599773,
+  "0.99": 0.03691607341170311
+ },
+ "leak_quantiles": {
+  "0.01": 0.3085400462150574,
+  "0.5": 0.5,
+  "0.99": 0.6788730025291443
+ }
+}
+== 05:04 analysis.py activity runs/layered runs/layered/ckpt_2000.pt 8
+optic lobe           78370 neurons  active  15.2%  mean rate 0.004
+central brain        32388 neurons  active  35.6%  mean rate 0.021
+sensory              16981 neurons  active  18.0%  mean rate 0.027
+visual projection     7665 neurons  active  10.1%  mean rate 0.003
+ascending             2362 neurons  active   7.2%  mean rate 0.003
+descending            1303 neurons  active   0.2%  mean rate 0.000
+motor                  106 neurons  active   5.7%  mean rate 0.002
+endocrine               80 neurons  active   5.0%  mean rate 0.002
+== 05:04 analysis.py answers runs/layered runs/layered/ckpt_2000.pt
+wrote results/analysis/answers_layered_2000.json {'math': 0.0625, 'logic': 0.1484375, 'code_runs': 0.640625, 'code_correct': 0.0}
+== 05:05 analysis.py breakdown results/analysis/answers_layered_2000.json
+{
+ "step": 2000,
+ "sums": {
+  "all": {
+   "exact": 0.062,
+   "len": 0.773,
+   "last": 0.125,
+   "first": 0.426
+  },
+  "by_op": {
+   "exact": {
+    "*": 0.259,
+    "+": 0.0,
+    "-": 0.015
+   },
+   "last": {
+    "*": 0.31,
+    "+": 0.045,
+    "-": 0.121
+   }
+  },
+  "n_by_op": {
+   "+": 132,
+   "-": 66,
+   "*": 58
+  },
+  "baseline_best_constant": {
+   "last": 0.176,
+   "first": 0.422,
+   "len": 0.641
+  }
+ },
+ "puzzle_baselines": {
+  "order_always_first_name": 0.232,
+  "order_always_last_name": 0.451,
+  "order_random_name": 0.333,
+  "syllogism_majority_answer": 0.421
+ },
+ "puzzles": {
+  "by_kind": {
+   "exact": {
+    "order": 0.035,
+    "syllogism": 0.289
+   },
+   "well_formed": {
+    "order": 0.12,
+    "syllogism": 1.0
+   }
+  },
+  "n_by_kind": {
+   "order": 142,
+   "syllogism": 114
+  },
+  "syllogism_answers": {
+   "Yes": 114
+  },
+  "syllogism_truth": {
+   "Unknown": 48,
+   "No": 33,
+   "Yes": 33
+  }
+ },
+ "sums_strict": {
+  "all": {
+   "n": 256,
+   "exact": 0.062
+  },
+  "no_twin": {
+   "n": 88,
+   "exact": 0.034
+  },
+  "no_identity": {
+   "n": 229,
+   "exact": 0.004
+  },
+  "no_twin_no_identity": {
+   "n": 85,
+   "exact": 0.012
+  },
+  "identity_rule_baseline": 0.105,
+  "identity_rule_baseline_no_twin": 0.034,
+  "distinct": {
+   "n": 205,
+   "exact": 0.024
+  },
+  "products_distinct": 13,
+  "products": 58
+ },
+ "code": {
+  "has_return": 1.0,
+  "math": 0.0625,
+  "logic": 0.1484375,
+  "code_runs": 0.640625,
+  "code_correct": 0.0,
+  "distinct_specs": 28,
+  "specs_right": [],
+  "most_common_spec_share": 0.109,
+  "chained": 41,
+  "chained_distinct": 22,
+  "twin_in_training": 36,
+  "twin_in_training_distinct": 18,
+  "no_twin": {
+   "n": 28,
+   "correct": 0.0
+  },
+  "pool_held_out_chained": 225,
+  "pool_held_out_chained_with_twin": 154
+ }
+}
+== 05:05 analysis.py latest runs/layered runs/layered/ckpt_2000.pt
+story 1: cost at k = 0, 1, 2: [1.832 3.078 0.373]
+story 2: cost at k = 0, 1, 2: [5.414 3.968 1.026]
+story 3: cost at k = 0, 1, 2: [3.704 2.122 0.68 ]
+story 4: cost at k = 0, 1, 2: [5.013 1.284 0.255]
+story 5: cost at k = 0, 1, 2: [3.364 1.385 0.601]
+story 6: cost at k = 0, 1, 2: [4.075 2.071 1.256]
+story 7: cost at k = 0, 1, 2: [5.623 2.559 0.878]
+story 8: cost at k = 0, 1, 2: [2.911 1.85  1.126]
+story 9: cost at k = 0, 1, 2: [3.046 2.83  0.62 ]
+story 10: cost at k = 0, 1, 2: [4.747 0.718 0.808]
+story 11: cost at k = 0, 1, 2: [3.336 2.154 0.996]
+story 12: cost at k = 0, 1, 2: [4.152 2.729 1.187]
+story 13: cost at k = 0, 1, 2: [4.043 1.412 0.543]
+story 14: cost at k = 0, 1, 2: [4.562 1.759 0.463]
+story 15: cost at k = 0, 1, 2: [2.023 2.225 0.577]
+story 16: cost at k = 0, 1, 2: [2.204 1.76  0.474]
+story 17: cost at k = 0, 1, 2: [2.839 2.009 0.483]
+story 18: cost at k = 0, 1, 2: [4.433 3.132 0.89 ]
+story 19: cost at k = 0, 1, 2: [3.792 0.907 0.494]
+story 20: cost at k = 0, 1, 2: [2.387 1.956 1.02 ]
+story 21: cost at k = 0, 1, 2: [3.076 2.779 0.2  ]
+story 22: cost at k = 0, 1, 2: [3.441 2.078 0.965]
+story 23: cost at k = 0, 1, 2: [5.236 2.113 1.254]
+story 24: cost at k = 0, 1, 2: [4.528 4.408 1.323]
+story 25: cost at k = 0, 1, 2: [3.664 1.908 0.79 ]
+story 26: cost at k = 0, 1, 2: [4.624 1.641 0.849]
+story 27: cost at k = 0, 1, 2: [1.69  1.459 0.487]
+story 28: cost at k = 0, 1, 2: [3.056 0.797 0.127]
+story 29: cost at k = 0, 1, 2: [ 1.91   1.792 -0.161]
+story 30: cost at k = 0, 1, 2: [1.59  2.427 0.916]
+story 31: cost at k = 0, 1, 2: [3.755 3.154 0.8  ]
+story 32: cost at k = 0, 1, 2: [4.501 3.058 0.794]
+story 33: cost at k = 0, 1, 2: [3.107 0.74  0.941]
+story 34: cost at k = 0, 1, 2: [3.552 2.285 1.182]
+story 35: cost at k = 0, 1, 2: [ 1.893  1.25  -0.059]
+story 36: cost at k = 0, 1, 2: [5.053 1.915 0.321]
+story 37: cost at k = 0, 1, 2: [4.073 2.292 0.849]
+story 38: cost at k = 0, 1, 2: [4.658 2.678 1.098]
+story 39: cost at k = 0, 1, 2: [2.853 1.066 0.798]
+story 40: cost at k = 0, 1, 2: [2.661 1.706 0.57 ]
+story 41: cost at k = 0, 1, 2: [5.846 1.564 0.589]
+story 42: cost at k = 0, 1, 2: [2.245 2.613 0.663]
+story 43: cost at k = 0, 1, 2: [7.243 2.376 1.725]
+story 44: cost at k = 0, 1, 2: [4.517 4.542 1.168]
+story 45: cost at k = 0, 1, 2: [4.099 2.461 0.609]
+story 46: cost at k = 0, 1, 2: [4.217 1.631 1.985]
+story 47: cost at k = 0, 1, 2: [3.068 2.881 0.87 ]
+story 48: cost at k = 0, 1, 2: [ 4.226  1.686 -0.077]
+story 49: cost at k = 0, 1, 2: [6.173 2.34  0.359]
+story 50: cost at k = 0, 1, 2: [4.322 3.917 1.041]
+story 51: cost at k = 0, 1, 2: [5.156 3.283 0.254]
+story 52: cost at k = 0, 1, 2: [5.572 0.283 0.538]
+story 53: cost at k = 0, 1, 2: [5.072 2.826 1.472]
+story 54: cost at k = 0, 1, 2: [3.732 1.64  0.83 ]
+story 55: cost at k = 0, 1, 2: [5.428 2.414 0.496]
+story 56: cost at k = 0, 1, 2: [4.112 2.111 0.617]
+story 57: cost at k = 0, 1, 2: [2.641 0.351 0.508]
+story 58: cost at k = 0, 1, 2: [3.03  1.929 0.386]
+story 59: cost at k = 0, 1, 2: [3.982 1.684 0.812]
+story 60: cost at k = 0, 1, 2: [5.294 3.336 0.591]
+story 61: cost at k = 0, 1, 2: [2.486 1.772 0.344]
+story 62: cost at k = 0, 1, 2: [5.489 3.099 0.741]
+story 63: cost at k = 0, 1, 2: [1.959 1.451 0.839]
+story 64: cost at k = 0, 1, 2: [2.97  1.734 1.107]
+{'cost_bits': [3.833, 2.147, 0.738, 0.201, 0.075, 0.016, 0.005, 0.001, -0.003], 'lo': [3.534, 1.935, 0.641, 0.15, 0.048, -0.003, -0.008, -0.009, -0.011], 'hi': [4.133, 2.361, 0.838, 0.253, 0.102, 0.034, 0.018, 0.011, 0.006]} intact bits 2.626 inputs 1cdd32e5e661d249b2e5562247a3a2f0b5bdb9fe
+== 05:08 analysis.py compare results/analysis/perdoc_fly_2000.json results/analysis/perdoc_layered_2000.json
+story  +0.300 bits/char  (95% interval +0.275 to +0.325)
+math   +0.092 bits/char  (95% interval +0.070 to +0.115)
+code   +0.327 bits/char  (95% interval +0.260 to +0.390)
+logic  +0.680 bits/char  (95% interval +0.652 to +0.708)
+story_uncut +0.294 bits/char  (95% interval +0.269 to +0.319)
+== 05:08 analysis.py latest_compare results/analysis/latest_fly_2000.json results/analysis/latest_layered_2000.json
+diff           k=0..2: [-0.068 -0.222  0.061]  lo [-0.272 -0.414 -0.055]  hi [ 0.132 -0.049  0.177]
+intact_diff    k=0..2: [-0.244 -0.263 -0.351]  lo [-0.327 -0.361 -0.447]  hi [-0.165 -0.165 -0.258]
+replaced_diff  k=0..2: [-0.312 -0.484 -0.29 ]  lo [-0.523 -0.676 -0.431]  hi [-0.105 -0.301 -0.152]
+share at k=0: A 0.531  B 0.547  B-A interval -0.004 to +0.035
+letters only (570 positions, 64 stories): k=0 cost A 3.304  B 3.275  B-A -0.029 (-0.272 to +0.213)
+== 05:08 analysis.py compare results/analysis/perdoc_layered_2000.json results/analysis/perdoc_degree_2000.json
+story  +0.364 bits/char  (95% interval +0.339 to +0.390)
+math   -0.002 bits/char  (95% interval -0.029 to +0.027)
+code   +0.153 bits/char  (95% interval +0.130 to +0.173)
+logic  +0.195 bits/char  (95% interval +0.172 to +0.217)
+story_uncut +0.366 bits/char  (95% interval +0.341 to +0.392)
+== 05:08 analysis.py share results/analysis/perdoc_fly_2000.json results/analysis/perdoc_degree_2000.json results/analysis/perdoc_layered_2000.json
+story       F-D +0.664  Y-D +0.364  share +0.55 (95% interval +0.52 to +0.58)
+math        F-D +0.090  Y-D -0.002  share -0.02 (95% interval -0.40 to +0.25)
+code        F-D +0.480  Y-D +0.153  share +0.32 (95% interval +0.26 to +0.39)
+logic       F-D +0.875  Y-D +0.195  share +0.22 (95% interval +0.20 to +0.25)
+story_uncut F-D +0.659  Y-D +0.366  share +0.55 (95% interval +0.52 to +0.58)

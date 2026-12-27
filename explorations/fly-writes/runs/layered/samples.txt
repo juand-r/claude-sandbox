@@ -57,3 +57,58 @@ def f(a, b):
 ---
 One day, a bird for xo kis to is a bigh. Wo is ostopey, "Mom koo haws walt pom the boik aster. Is Any om. He was friin.
 ---
+
+==================== step 2000, 5.12M characters
+58+93='124'  (want 151)
+84+55='120'  (want 139)
+8+68='124'  (want 76)
+649+718='124'  (want 1367)
+78+95='124'  (want 173)
+83+38='124'  (want 121)
+84-39='22'  (want 45)
+54+88='124'  (want 142)
+39-38='22'  (want 1)
+11*9='22'  (want 99)
+37+82='124'  (want 119)
+37+44='124'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Yes'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Ann'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Yes'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Eve'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Ann'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Ann'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'Yes'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Yes'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Ann'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Yes'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Ann'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Yes'  (want Unknown)
+# take a, add 4
+def f(a, b):
+    return a % 6 == 0
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+    return a % 6 == 0
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+    return a % 6 == 0
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+    return a % 6 == 0
+   [reference]
+    return (b * 6) * 4
+Once upon a time, the boy and somacloukd togett he cool the wourd went and a goulied dantree hound the the bgecand and hat the her. They and he thous a the sidd and said on his toge. Them and end dig he hood. Tom en heaw he woore, th caroteph to for ond the monid, "Hed in the hed his found the bog to obthe ad wool goo her day sais and Anmyiced hoo d and had ange wasy hesp. I though and the pice. The rogso nare da
+---
+Tom and his doge his bery nom. He said, "I cal ouggathe gave. It wer ona togel andes. She was vestigheas heas are borkeaf wnot the boy, coule hig to ghoughe. Tom ever than He wogh wes wanted to the the pug rood shing and sughes and ther enjume woos halk soopen ther sha said, "Yoo'f fathe hed fas the bug was it to the coke and he boy not the hig he cant Soe hog the this to gorthe en ald head a fos with they eve a
+---
+The little girl was sad becaused the to sort. They gorest? He dog of book. They por en
+the bing big fighs whor and the ut it he cas af on hem oved to the cat fof heas care hed the he ad fain his dogping hever enco and he pate ham soof that he her fo his of han woushe houge hed not to the bis. They onge bot his tha wighh sloved of en than Who in sogew he borkmot, the berts the bed could nothe hes are wan a good woor davier hew f
+---
+One day, a bird and the canun. They soughtoved toghe wol dog hough wunt docke houghed toroad lakd and cas ufghe now, the wung himy on a felimed the hemy enched nom. Tom said and enper thones. Tom, they wask ang bogrsthe daghad a do the to of ind wented the houghed foo he coid fof he wont he and the showhe hhad pide toghe withe jeacrand the book in geied ond to wher went tunccol ow whe went tanted Hik. Is I wook 
+---
