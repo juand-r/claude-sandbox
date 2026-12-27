@@ -46,6 +46,12 @@ $PY analysis.py latest runs/degree_s1 runs/degree_s1/ckpt_500.pt
 $PY analysis.py latest_compare $A/latest_fly_2000.json $A/latest_degree_s1_500.json
 # added after the results (NOTES.md, 27 December): the same run against the layered shuffle, of about equal quality
 $PY analysis.py latest_compare $A/latest_layered_2000.json $A/latest_degree_s1_500.json
+# added after the results (NOTES.md, 27 December): the fly's second run at step 500, at 08:30-08:40 (CST, the
+# command's own clock lines), and the compares across runs and steps at 08:40-08:41 (file time)
+$PY analysis.py latest runs/fly_s1 runs/fly_s1/ckpt_500.pt
+$PY analysis.py latest_compare $A/latest_fly_s1_500.json $A/latest_degree_s1_500.json
+$PY analysis.py latest_compare $A/latest_fly_s1_500.json $A/latest_fly_2000.json
+$PY analysis.py latest_compare $A/latest_degree_s1_500.json $A/latest_degree_2000.json
 ;;
 *)
 echo "usage: ./by_hand.sh before|after" >&2
