@@ -739,3 +739,8 @@ since the fly's spread there (0.48, 0.66) is close to F-D at step 2,000 (0.48, 0
 not say how to combine the two networks' spreads; with the larger for both, code is undecidable.
 Report updated (results: seeds table and paragraphs; layered reading; discussion; summary).
 Quality-matched latest-character analysis (degree_s1 at 500) started 07:53, one thread, nice 10.
+
+2026-12-27 08:04 Mistake: the first run of the quality-matched latest analysis (07:53) was stopped at story 63 of
+64 by the 10-minute limit I gave the background command, before it wrote its file. Restarted with
+a 40-minute limit. Rule for myself: a background command's timeout is its run-time limit; give
+analyses at least three times their expected time.
