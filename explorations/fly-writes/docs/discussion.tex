@@ -14,15 +14,28 @@ Its wiring was a handicap for this job. With every neuron keeping its numbers of
 output connections, a random rearrangement of the connections predicted all four kinds of text
 better, and its lead opened within the first 50 steps (Section~\ref{sec:wiring}). That shuffle also answered
 more problems exactly, but by the same kind of shallow rules. The comparison rests on one run
-of each network; the second seeds at step 500 show how much a run can vary.
+of each network; the second seeds at step 500 show how much a run can vary. The tuning
+favoured the fly network (Section~\ref{sec:limits}), so its deficit is not an artefact of tuning
+against it.
 \todo{seed spread, and the frozen fly and the GRU, when run}
 
-Why the shuffle wins is less settled. The shuffle brings far more of the outputs within reach of
-the latest character, and replacing that character costs the shuffle more than the fly network,
-as the timing account predicts. But the account's second sign, a larger share of the cost at the
-first readout, was not detected, and the shuffle differs from the fly in more than distance
-(Section~\ref{sec:distance}).
-\todo{the layered shuffle decides between distance and the rest; then the recommendation}
+Part of the reason is distance. The degree shuffle brings far more of the outputs within reach
+of the latest character, and its prediction depends more on that character. A shuffle that
+keeps the fly's distances but rearranges partners at each distance depends on it exactly as
+much as the fly network does (Section~\ref{sec:layered}). On held-out text that shuffle closes
+about half of the fly network's gap on stories and less on code and puzzles. So distance
+explains the difference in how the latest character is used, and part of the difference in
+prediction; the rest comes from something both shuffles change, which this design cannot
+name. One sign the timing account predicted, a larger share of the cost at the first readout,
+did not appear in either comparison. So distance matters for how the latest character is used,
+but perhaps not through the hard limit on timing described in Section~\ref{sec:distance}.
+
+One recommendation follows whatever the cause. A study that compares a connectome with a
+shuffled control should report how far its readout lies from its input, in connections and in
+updates, for both graphs, and should include a control that keeps those distances. Here the
+usual degree-preserving shuffle more than doubled the advantage that a distance-keeping shuffle
+had over the real wiring on stories, and a study using only the former would have credited the
+fly's partners with a cost that is partly a matter of distance.
 
 None of this says that the fly's wiring is poorly built. It was built for a fly's tasks, with a
 fly's inputs and outputs and a fly's timing, and here it was given characters at the olfactory
@@ -114,6 +127,7 @@ The direct test of the distance account in this report is the layered shuffle
 connects to whom. None of the earlier studies used such a control.
 
 \subsection{Limitations}
+\label{sec:limits}
 
 Each limitation below sits next to the claim it weakens in the results; this list gathers
 them.

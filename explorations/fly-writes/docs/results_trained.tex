@@ -299,7 +299,6 @@ the results show that distance is the cause: the shuffle also differs from the f
 overall quality, in its partners, in its reciprocal connections and in its sign mix. The
 layered shuffle, which keeps the fly's distances, separates distance from the last three
 (Section~\ref{sec:layered}); the quality-matched check addresses the first.
-\todo{the layered profile: \LatZeroLay, \LatCmpZeroLay, \LatCmpZeroDegLay}
 
 The shuffle changes other things too. Reciprocal connections, whose reverse also exists, are
 \RecipFly\% of the fly's connections and \RecipDeg\% of the shuffled brain's. And the visual
@@ -337,8 +336,61 @@ partners at a fixed distance, its reciprocal connections or its sign mix must ma
 and this design cannot tell which. A result in between is reported as a share with its
 interval, not rounded to either reading. If $Y$ is better than $D$, distance is not the cause.
 
-\todo{the result: Y against F and D at step \Matched, the shares (\ShareStory{}, interval
-\ShareCIStory{}, and the other kinds), and which reading applies}
+The layered shuffle landed between the two on held-out text. In how much its prediction depends
+on the latest character, it matched the fly network.
+
+At step \Matched{} it needed \LayMStory{} bits per character on stories, \LayMMath{} on sums,
+\LayMCode{} on code and \LayMLogic{} on puzzles (Table~\ref{tab:matched}). The fly network was
+worse than it on every kind of text; the differences, fly minus layered shuffle, are
+\CmpFlyLayStory{} on stories, \CmpFlyLayMath{} on sums, \CmpFlyLayCode{} on code and
+\CmpFlyLayLogic{} on puzzles. The degree-preserving shuffle was better than it on stories, code
+and puzzles, by \CmpLayDegStory, \CmpLayDegCode{} and \CmpLayDegLogic, and the two shuffles tied
+on sums (\CmpLayDegMath). The share of the fly network's gap that remains when only the
+distances are restored, $(Y-D)/(F-D)$, is \ShareStory{} for stories (interval \ShareCIStory),
+\ShareCode{} for code (\ShareCICode) and \ShareLogic{} for puzzles (\ShareCILogic). On sums the
+gap is too small to divide (share \ShareMath, interval \ShareCIMath). By the rule fixed
+beforehand, these shares are neither near 1 nor near 0, so I report them as they are. The
+rule also asks whether $Y$ lies within the run-to-run spread of $F$ or $D$. On stories $F-Y$ is
+\DifFlyLayStory{} and $Y-D$ is \DifLayDegStory{} bits per character; whether a second run could
+move that far needs the second seeds.
+\todo{seed spread at step 500, and whether it changes this reading}
+
+The layered shuffle parted from the fly network later than the degree shuffle did
+(Figure~\ref{fig:traincurves}). Its training loss, in the five-batch means of the figure,
+stayed above the fly network's until about step 400 on stories and step 300 on puzzles. On code
+it was ahead of the fly network from early on, but stayed closer to it than to the degree
+shuffle until about step 500. On sums it reached the degree shuffle's level by about step 300.
+The degree shuffle led on every kind of text from the start.
+
+Its answers to the problems are of the degree shuffle's kind. It answered \LayMSumAcc\% of the
+sums exactly, almost all of them products with 0 (\LayMSumsRight), answered
+``\LayMSylTop'' to all \LayMSylTopN{} syllogisms, and gave the same line,
+\texttt{return a \% 6 == 0}, to every code problem.
+
+Replacing the latest character costs the layered shuffle as much as the fly network: right
+after the replaced character its cost is \LatZeroLay{} bits, and the difference from the fly,
+layered minus fly, is \LatCmpZeroLay, wholly inside the margin of \LatMargin{} bits. The
+degree shuffle's cost exceeds the layered shuffle's by \LatCmpZeroDegLay. For letters replaced
+by letters the result is the same (layered minus fly \LatLettersCmpLay; degree minus layered
+\LatLettersCmpDegLay). These are the conditions of the first reading fixed beforehand: the degree
+shuffle's larger cost goes with its shorter distances. The share of the cost that falls at the
+first readout does not go the same way. It is \LatShareLay{} for the layered shuffle against
+\LatShareDegLay{} for the degree shuffle, and the interval of the difference, \LatShareCmpDegLay,
+lies within the margin of \LatShareMargin. As in the comparison with the fly network, the
+concentration at the first readout that the timing account needs is not there.
+
+The layered network also bears on the worry that a larger cost simply comes with a better
+model. It predicts held-out stories better than the fly network, by \CmpFlyLayStory, yet its
+cost is the same. So the cost does not simply grow with overall quality.
+
+My reading of the three networks together is that distance accounts for the degree shuffle's
+larger dependence on the latest character, and for part, but only part, of its advantage on
+held-out text: about half on stories, and a fifth to a third on code and puzzles. The rest of
+the advantage comes from something both shuffles change. That can be random partners at each
+distance, the loss of reciprocal connections or the scrambled mix of excitation and
+inhibition, and this design cannot tell which. Whatever it is, it works without making the
+prediction lean more on the latest character, since the layered shuffle beats the fly network
+with the same cost.
 
 \subsection{Where the trained network does its work}
 \label{sec:ablation}
@@ -422,7 +474,22 @@ Ascending neurons are also more active, \ActAscendingDeg\% against \ActAscending
 central brain fewer are active, \ActCentralDeg\% against \ActCentralFly\%. The outputs stay
 quiet in both: \ActDescNDeg{} of the 1,303 descending neurons pass the threshold in the shuffle
 and \ActDescNFly{} in the fly network.
-\todo{the layered shuffle's activity (Table tab\_activity); silencing at the final step}
+The layered shuffle is about as busy as the degree shuffle overall, with \ActAllLay\% of its
+neurons active, but the activity sits elsewhere (Table~\ref{tab:activity}). Its visual system,
+which stays as far from the input as in the fly, is less active than the degree shuffle's
+(\ActOpticLay\% of optic-lobe neurons), and its central brain is the most active of the three
+(\ActCentralLay\%). It has \ActDescNLay{} descending neurons above the threshold.
+
+\begin{table}[t]
+\centering
+\small
+\input{tab_activity.tex}
+\caption{Share of neurons in each region whose mean rate exceeds 0.01 while the network reads
+held-out text, at step \Matched. A share of 0\% for the descending neurons stands for one to
+six of the 1,303.}
+\label{tab:activity}
+\end{table}
+\todo{silencing at the final step}
 
 \subsection{How much training changed the connections}
 \label{sec:strengths}
@@ -453,4 +520,8 @@ percentiles a strength ended between \StrLoDegM{} and \StrHiDegM{} times its sta
 connections that never moved: \StrSameDegM\% in the shuffle against \StrSameFlyM\% in the fly
 network. This fits the shuffle's larger active share, since a connection whose source never
 fires gets no gradient, but I have not checked the link connection by connection.
-\todo{the layered shuffle's strength changes; the fly at step \FlyFStep}
+The layered shuffle's strengths moved by the smallest amounts of the three: between the 1st and
+99th percentiles they ended between \StrLoLayM{} and \StrHiLayM{} times their start, and
+\StrTwofoldLayM\% changed by a factor of two or more. Yet only \StrSameLayM\% never moved,
+against \StrSameFlyM\% in the fly network.
+\todo{the fly at step \FlyFStep}
