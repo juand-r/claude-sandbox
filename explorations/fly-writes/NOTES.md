@@ -807,7 +807,7 @@ network. Also: the layered caption claim weakened to "no higher" (equal to the f
 the fly's run difference on code equals its whole deficit; the train-curve caption names the
 other clipped points; "ticks" defined in the summary.
 
-2026-12-27 16:12 DIAGNOSIS: why the fly network fails the problems (user: "figure out why it's not
+2026-12-27 16:04 DIAGNOSIS: why the fly network fails the problems (user: "figure out why it's not
 working. Then make it work."). Read-only workflow wf_6940fa8a-894 (four investigators: task,
 interface, optimiser, memory; a synthesis that re-checked the numbers; a critic). Synthesis
 saved at /tmp scratch, its ranked causes, in short:
@@ -839,3 +839,26 @@ This also confounds the wiring comparison: the fly's strengths were more frozen 
 shuffle's (88.7% vs 49.4% below eps at step 2,000). To be stated in the report.
 Screens (300 steps, identical batches, diag/screens.sh): bias lr 1e-4; Adam eps 1e-16;
 both. New train.py flags (defaults unchanged): --lr_bias, --leak0, --bias0, --leak_min, --eps.
+
+2026-12-27 16:30 Diagnosis, continued.
+- Critic (last agent of wf_6940fa8a-894), main points, checked where marked:
+  (a) the biaslr screen is confounded by the clip (its norm set the clip); not evidence against
+      slower biases;
+  (b) the readout rates look too high: CHECKED, the frozen control (readout only, a convex
+      problem) never improved after step 10 (training bits 4.95 at step 10, 5.10 at 200, 5.56 at
+      300, 4.93 at 1,000, 5.19 at 2,000; single batches). The GRU uses 3e-3 for its readout.
+  (c) the sum criteria need 5-6 characters of usable context (best k-character predictor: first
+      digit 44.9/52.0/66.0/92.6% for k = 3/4/5/6; NOT re-checked by me);
+  (d) the resume pitfall: load_state_dict restores the saved eps and scales (screens start fresh);
+  (e) fp16 storage of tiny gradients may turn into noise under eps 1e-16 (not measured).
+- Census follow-up (fly, step 2,000): strengths with sqrt(v) in (1e-14, 1e-8] are 61% of all;
+  their |m|/sqrt(v) is 0 at the median and the 90th percentile (0.16 at the 99th): their
+  gradients arrive in rare bursts. Above eps (11%): median 0.03, 90th 0.19.
+- Position control (diag/position.py): exact after a reset vs after one solved training problem:
+  GRU 2,000 sums 0.117/0.121, puzzles 0.273/0.277; fly 6,000 sums 0.039/0.047, puzzles
+  0.207/0.191. The "after a reset" numbers reproduce evaluate.full. No position handicap.
+- diag/level1.py scores the Level 1 criteria; it reproduces the agents' numbers (fly 6,000 sums
+  fit 0.21/0.21, R2 0.44; code form 41/64, operator 30/51). GRU passes sums, syllogisms and
+  code at 2,000 and 6,000; fly (2,000 and 6,000), degree and layered pass none.
+- Screens so far (training bits on identical batches, runs/fly vs screen): biaslr 4.02 vs 4.65 at
+  step 110 (stopped); eps 4.02 vs 4.02 at 110, 3.69 vs 3.81 at 140 (running).

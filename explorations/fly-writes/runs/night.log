@@ -37,3 +37,16 @@
 14:40 fly at step 6000; analyses and page export
 14:40 gru: resuming from its checkpoint (last logged step 2800)
 14:40 gru: training to step 6000
+15:31 machine restarted again (down from about 14:47 to 15:25, after my turn ended; the container is suspended minutes after the session goes idle); night9.sh restarted by hand
+15:31 night9.sh started (night8.sh after the machine stop; resumed runs replay their data)
+15:31 GRU learning rate: 0.003
+15:31 fly at step 6000; analyses and page export
+15:32 gru: resuming from its checkpoint (last logged step 3520)
+15:32 gru: training to step 6000
+15:48 frozen-reservoir grid: counts, gain 3, leak 0.8
+15:49 stopped night9.sh and the grid run (counts, leak 0.8) by hand to free the CPU for the fly diagnosis experiments; the two grid runs are still to do
+15:59 diagnosis run diag/biaslr started (baseline settings, bias lr 1e-4, 300 steps)
+16:10 screen eps: --eps 1e-16
+16:10 screen biaslr stopped by hand at step 110: training bits 4.65 vs 4.02 for runs/fly at step 110 (same batches); gradient norm up to 16,496
+16:18 replaced the screen queue: eps_biaslr dropped; lrio (lr_io 3e-3) and leak (leak_min 0.03) queued after eps (diag/screens2.sh)
+16:28 position control (diag/position.py): exact after a reset vs after one solved training problem: GRU 2000 sums 0.117/0.121, puzzles 0.273/0.277; fly 6000 sums 0.039/0.047, puzzles 0.207/0.191. No position handicap. Degree run stopped by hand (it slowed the eps screen).
