@@ -1,0 +1,180 @@
+{
+ "counts": {
+  "left": {
+   "ALIN": 12,
+   "ALLN": 214,
+   "ALON": 7,
+   "ALPN": 341,
+   "APL": 1,
+   "DAN": 166,
+   "Kenyon_Cell": 2580,
+   "LHCENT": 21,
+   "LHLN": 255,
+   "MBIN": 1,
+   "MBON": 48,
+   "olfactory": 1117
+  },
+  "right": {
+   "ALIN": 12,
+   "ALLN": 213,
+   "ALON": 7,
+   "ALPN": 344,
+   "APL": 1,
+   "DAN": 165,
+   "Kenyon_Cell": 2597,
+   "LHCENT": 21,
+   "LHLN": 259,
+   "MBIN": 1,
+   "MBON": 48,
+   "olfactory": 1134
+  }
+ },
+ "orn_types": 53,
+ "upn": {
+  "uniglomerular": 269,
+  "glomeruli_with_upn": 55,
+  "other": 416
+ },
+ "orn_gloms_without_upn": [
+  "VM6l",
+  "VM6m",
+  "VM6v"
+ ],
+ "kc_classes": {
+  "left": {
+   "KCab": 844,
+   "KCab-p": 67,
+   "KCapbp-ap1": 148,
+   "KCapbp-ap2": 138,
+   "KCapbp-m": 164,
+   "KCg-d": 147,
+   "KCg-m": 1069,
+   "KCg-s1": 1,
+   "KCg-s2": 1,
+   "KCg-s3": 1
+  },
+  "right": {
+   "KCab": 799,
+   "KCab-p": 61,
+   "KCapbp-ap1": 132,
+   "KCapbp-ap2": 160,
+   "KCapbp-m": 174,
+   "KCg-d": 148,
+   "KCg-m": 1121,
+   "KCg-s1": 1,
+   "KCg-s2": 1,
+   "KCg-s3": 0
+  }
+ },
+ "orn_to_pn_same_glomerulus_share": 0.8336903930866812,
+ "orn_output_by_target": {
+  "ALIN": 0.0034,
+  "ALLN": 0.4708,
+  "ALON": 0.0064,
+  "ALPN": 0.4657,
+  "olfactory": 0.0538
+ },
+ "kc_input_by_source": {
+  "ALPN": 0.368,
+  "APL": 0.1102,
+  "DAN": 0.0678,
+  "Kenyon_Cell": 0.4238,
+  "LHCENT": 0.005,
+  "LHLN": 0.0001,
+  "MBIN": 0.0104,
+  "MBON": 0.0148
+ },
+ "pn_kc_synapses_below_5": 0.03804562317467835,
+ "pn_inputs_per_kc": {
+  "1": {
+   "median": 6.0,
+   "mean": 5.379177129611744,
+   "q10": 2.0,
+   "q90": 8.0,
+   "zero_share": 0.05601699826154143
+  },
+  "3": {
+   "median": 5.0,
+   "mean": 4.542399072822097,
+   "q10": 2.0,
+   "q90": 7.0,
+   "zero_share": 0.07514004249565386
+  },
+  "5": {
+   "median": 5.0,
+   "mean": 4.154722812439637,
+   "q10": 1.0,
+   "q90": 6.0,
+   "zero_share": 0.08769557658875797
+  }
+ },
+ "pn_inputs_per_kc_by_class_ge3": {
+  "KCab": {
+   "n": 1643,
+   "median_pn_inputs_ge3": 5.0,
+   "zero_share": 0.0
+  },
+  "KCab-p": {
+   "n": 128,
+   "median_pn_inputs_ge3": 0.0,
+   "zero_share": 0.7890625
+  },
+  "KCapbp-ap1": {
+   "n": 280,
+   "median_pn_inputs_ge3": 3.0,
+   "zero_share": 0.0035714285714285713
+  },
+  "KCapbp-ap2": {
+   "n": 298,
+   "median_pn_inputs_ge3": 3.0,
+   "zero_share": 0.03355704697986577
+  },
+  "KCapbp-m": {
+   "n": 338,
+   "median_pn_inputs_ge3": 3.0,
+   "zero_share": 0.008875739644970414
+  },
+  "KCg-d": {
+   "n": 295,
+   "median_pn_inputs_ge3": 0.0,
+   "zero_share": 0.8983050847457628
+  },
+  "KCg-m": {
+   "n": 2190,
+   "median_pn_inputs_ge3": 5.0,
+   "zero_share": 0.00410958904109589
+  },
+  "KCg-s1": {
+   "n": 2,
+   "median_pn_inputs_ge3": 2.0,
+   "zero_share": 0.0
+  },
+  "KCg-s2": {
+   "n": 2,
+   "median_pn_inputs_ge3": 6.5,
+   "zero_share": 0.0
+  },
+  "KCg-s3": {
+   "n": 1,
+   "median_pn_inputs_ge3": 3.0,
+   "zero_share": 0.0
+  }
+ },
+ "kc_apl": {
+  "kc_to_apl_synapses": 116878,
+  "apl_to_kc_synapses": 98654,
+  "kc_share_to_apl_ge1": 1.0,
+  "kc_share_from_apl_ge1": 1.0,
+  "kc_to_apl_synapses_below_5": 0.0004363524358733038,
+  "apl_to_kc_synapses_below_5": 0.0006284590589332415,
+  "apl_nt": [
+   "GABA",
+   "GABA"
+  ]
+ },
+ "kc_to_mbon": {
+  "synapses": 256719,
+  "kc_share_ge1": 1.0,
+  "below_5": 0.33806613456736745
+ }
+}
