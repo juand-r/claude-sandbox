@@ -89,7 +89,8 @@ schedule is the same flat rate.
 - [x] Tasks and held-out split (`tasks.py`), evaluation (`evaluate.py`), training loop (`train.py`)
 - [x] GRU control (`gru.py`); output bias now starts at letter frequencies like the fly's
 - [x] Learning-rate test (NOTES 18:00-18:20)
-- [ ] Main run (part 1 done), controls (running and queued in `night9.sh`, which replaced `night8.sh` on 27 December)
+- [ ] Main run (part 1 done), controls (running and queued in `night9.sh`, which replaced `night8.sh` on 27 December).
+      Degree shuffle done to step 2,000 (exact resume, 27 December); layered shuffle running
 - [x] Neuron positions (`positions.py`: mean synapse location; 280 neurons have none)
 - [x] Browser version of the brain (`web/brain.js`, `web/worker.js`): matches numpy to 3e-6
       in log-probability; float16 weights change log p by at most 3e-3
@@ -113,6 +114,8 @@ schedule is the same flat rate.
 - [x] Timing across earlier studies: verified records (docs/prior_timing.json), route counts
       for flyscope and flyasalm (prior_reach.py), discussion "how this fits" with table (NOTES 23:26)
 - [ ] Report: methods, introduction, first experiment, distance, learned (step 2,000),
-      silencing (step 2,000), strengths (fly, step 2,000) and "how this fits" written. To do:
-      wiring comparison, layered comparison, shuffles' strengths and activity, final step,
-      discussion "what the results say", summary, final revision passes and fact-check, PDF
+      silencing (step 2,000), strengths (fly, step 2,000) and "how this fits" written; fly against
+      the degree shuffle, its latest-character profile, activity and strengths written and
+      fact-checked (workflow wp2lrk1d9, 23 findings, all confirmed and applied; 27 December).
+      To do: layered comparison, seed spread, frozen and GRU, final step, discussion "what the
+      results say", summary, final revision passes and fact-check, PDF

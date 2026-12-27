@@ -626,3 +626,16 @@ profile and the quality-matched check (degree seed 1 at step 500).
 2026-12-27 02:47 Observation, not a test: the layered shuffle's first 50 steps track the fly's, not the
 degree's. Batch loss at step 50: layered 5.19, fly 4.82, degree 3.54 (equal at step 1). Active share
 (state > 0.01) at step 1: layered 0.44, degree 0.23, fly 0.12. The reading rule applies at step 2,000.
+
+2026-12-27 03:10 Fact-check of the fly-versus-degree text (workflow wp2lrk1d9, 3 checkers and
+3 verifiers, read-only): 23 findings, all confirmed, all applied (commit e7e35db). Main ones: the
+opening claim now says "against the degree shuffle, at step 2,000, one run each"; the intact part of
+the latest-character split is about -0.7 bits at every readout, so it measures overall quality,
+not a gain from the right character (my first reading was wrong); the timing account meets its
+first condition (L_0 beyond the margin) and leaves the second open (share undetermined), and the
+shuffle also pays more at k = 1 and 2, when the character reaches about 96-97% of descending
+neurons in both graphs; the margin rule is stated as a rule on the interval; the share interval is
+printed to three decimals (its upper end, 0.032, is just above the 0.03 margin); baselines printed
+to one decimal as in the table; the shuffle's products copy an operand in 41 of 58.
+Then wrote the degree's activity (20.4% of neurons active against 14.4%; 6 descending neurons
+against 1) and strength changes (6% never moved against 41%).
