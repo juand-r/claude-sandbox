@@ -86,12 +86,16 @@
 \newcommand{\TrainDegFifty}{3.54}
 \newcommand{\GapEarlyStory}{0.46}
 \newcommand{\GapLateStory}{0.66}
+\newcommand{\CurveMinGapStory}{0.375}
 \newcommand{\GapEarlyCode}{0.87}
 \newcommand{\GapLateCode}{0.48}
+\newcommand{\CurveMinGapCode}{0.363}
 \newcommand{\GapEarlyLogic}{1.00}
 \newcommand{\GapLateLogic}{0.87}
+\newcommand{\CurveMinGapLogic}{0.625}
 \newcommand{\GapEarlyMath}{0.06}
 \newcommand{\GapLateMath}{0.09}
+\newcommand{\CurveMinGapMath}{0.005}
 \newcommand{\SdFlyAStory}{3.30}
 \newcommand{\SdFlyAMath}{2.81}
 \newcommand{\SdFlyACode}{2.00}
@@ -119,6 +123,8 @@
 \newcommand{\VisFlyThree}{14.9}
 \newcommand{\DnFlyFour}{1,220}
 \newcommand{\VisFlyFour}{72.3}
+\newcommand{\DnFlyFive}{1,254}
+\newcommand{\VisFlyFive}{95.2}
 \newcommand{\RecipDeg}{0.30}
 \newcommand{\ConnsDeg}{2,692,728}
 \newcommand{\VisVisDeg}{32.9}
@@ -130,6 +136,8 @@
 \newcommand{\VisDegThree}{98.1}
 \newcommand{\DnDegFour}{1,262}
 \newcommand{\VisDegFour}{98.3}
+\newcommand{\DnDegFive}{1,262}
+\newcommand{\VisDegFive}{98.3}
 \newcommand{\RecipLay}{0.44}
 \newcommand{\ConnsLay}{2,678,802}
 \newcommand{\VisVisLay}{41.8}
@@ -141,6 +149,8 @@
 \newcommand{\VisLayThree}{14.9}
 \newcommand{\DnLayFour}{1,220}
 \newcommand{\VisLayFour}{72.3}
+\newcommand{\DnLayFive}{1,254}
+\newcommand{\VisLayFive}{95.2}
 \newcommand{\MergedDeg}{0.3}
 \newcommand{\MergedLay}{0.8}
 \newcommand{\SignCorrDeg}{-0.01}
@@ -256,7 +266,7 @@
 \newcommand{\LatTwoCIFly}{$0.58$ to $0.78$}
 \newcommand{\LatThreeFly}{0.18}
 \newcommand{\LatThreeCIFly}{$0.13$ to $0.23$}
-\newcommand{\LatShareFly}{0.53}
+\newcommand{\LatShareFly}{0.531}
 \newcommand{\LatStories}{64}
 \newcommand{\LatPositions}{15}
 \newcommand{\LatFourFly}{0.10}
@@ -281,17 +291,24 @@
 \newcommand{\LatThreeLay}{\textcolor{red}{??}}
 \newcommand{\LatThreeCILay}{\textcolor{red}{??}}
 \newcommand{\LatMargin}{0.39}
+\newcommand{\LatShareMargin}{0.03}
 \newcommand{\LatCmpZeroDeg}{$+1.17$ ($+0.92$ to $+1.42$)}
 \newcommand{\LatCmpOneDeg}{$+0.44$ ($+0.24$ to $+0.63$)}
 \newcommand{\LatCmpTwoDeg}{$+0.37$ ($+0.23$ to $+0.50$)}
+\newcommand{\LatCmpThreeDeg}{$+0.13$ ($+0.05$ to $+0.20$)}
+\newcommand{\LatCmpFourDeg}{$-0.00$ ($-0.05$ to $+0.04$)}
+\newcommand{\LatCmpFiveDeg}{$-0.04$ ($-0.07$ to $-0.01$)}
+\newcommand{\LatCmpSixDeg}{$-0.03$ ($-0.06$ to $-0.01$)}
+\newcommand{\LatCmpSevenDeg}{$-0.00$ ($-0.02$ to $+0.01$)}
+\newcommand{\LatCmpEightDeg}{$-0.01$ ($-0.02$ to $-0.00$)}
 \newcommand{\LatCmpIntactZeroDeg}{$-0.70$ ($-0.80$ to $-0.60$)}
 \newcommand{\LatCmpIntactOneDeg}{$-0.68$ ($-0.80$ to $-0.57$)}
 \newcommand{\LatCmpIntactTwoDeg}{$-0.75$ ($-0.86$ to $-0.63$)}
 \newcommand{\LatCmpReplacedZeroDeg}{$+0.47$ ($+0.24$ to $+0.70$)}
 \newcommand{\LatCmpReplacedOneDeg}{$-0.25$ ($-0.47$ to $-0.03$)}
 \newcommand{\LatCmpReplacedTwoDeg}{$-0.38$ ($-0.54$ to $-0.22$)}
-\newcommand{\LatShareDeg}{0.54}
-\newcommand{\LatShareCmpDeg}{$-0.01$ to $+0.03$}
+\newcommand{\LatShareDeg}{0.542}
+\newcommand{\LatShareCmpDeg}{$-0.010$ to $+0.032$}
 \newcommand{\LatLettersDeg}{4.68}
 \newcommand{\LatLettersCmpDeg}{$+1.38$ ($+1.06$ to $+1.71$)}
 \newcommand{\LatLettersFly}{3.30}
@@ -299,6 +316,12 @@
 \newcommand{\LatCmpZeroLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpOneLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpTwoLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpThreeLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpFourLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpFiveLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpSixLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpSevenLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpEightLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactZeroLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactOneLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactTwoLay}{\textcolor{red}{??}}
@@ -312,6 +335,12 @@
 \newcommand{\LatCmpZeroDegLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpOneDegLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpTwoDegLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpThreeDegLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpFourDegLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpFiveDegLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpSixDegLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpSevenDegLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpEightDegLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactZeroDegLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactOneDegLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactTwoDegLay}{\textcolor{red}{??}}
@@ -325,6 +354,12 @@
 \newcommand{\LatCmpZeroDegB}{\textcolor{red}{??}}
 \newcommand{\LatCmpOneDegB}{\textcolor{red}{??}}
 \newcommand{\LatCmpTwoDegB}{\textcolor{red}{??}}
+\newcommand{\LatCmpThreeDegB}{\textcolor{red}{??}}
+\newcommand{\LatCmpFourDegB}{\textcolor{red}{??}}
+\newcommand{\LatCmpFiveDegB}{\textcolor{red}{??}}
+\newcommand{\LatCmpSixDegB}{\textcolor{red}{??}}
+\newcommand{\LatCmpSevenDegB}{\textcolor{red}{??}}
+\newcommand{\LatCmpEightDegB}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactZeroDegB}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactOneDegB}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactTwoDegB}{\textcolor{red}{??}}
@@ -439,10 +474,10 @@
 \newcommand{\ReadActiveSil}{15}
 \newcommand{\ReadSpreadSil}{3.8\times10^{-4}}
 \newcommand{\ReadBitsSil}{18.1}
-\newcommand{\BaseLastDigit}{18}
-\newcommand{\BaseFirstDigit}{42}
-\newcommand{\BaseOrderLast}{45}
-\newcommand{\BaseSylMajority}{42}
+\newcommand{\BaseLastDigit}{17.6}
+\newcommand{\BaseFirstDigit}{42.2}
+\newcommand{\BaseOrderLast}{45.1}
+\newcommand{\BaseSylMajority}{42.1}
 \newcommand{\FlyMLastDigit}{11.7}
 \newcommand{\FlyMFirstDigit}{39.8}
 \newcommand{\FlyMSumsNoTwinOk}{2.3}
@@ -456,6 +491,10 @@
 \newcommand{\FlyMSylOk}{0.0}
 \newcommand{\FlyMOrderOk}{0.0}
 \newcommand{\FlyMCodeDistinct}{1}
+\newcommand{\FlyMProdCopy}{2}
+\newcommand{\FlyMProdN}{58}
+\newcommand{\FlyMPuzzleStop}{19.9}
+\newcommand{\FlyMSumsAnswers}{13}
 \newcommand{\FlyMSumsTop}{100, 25 and 111000}
 \newcommand{\FlyMSumsRight}{\texttt{0*0=0} (twice) and \texttt{75+36=111}}
 \newcommand{\FlyMSumsBinary}{180}
@@ -475,6 +514,10 @@
 \newcommand{\ShufMSylOk}{28.9}
 \newcommand{\ShufMOrderOk}{5.6}
 \newcommand{\ShufMCodeDistinct}{1}
+\newcommand{\ShufMProdCopy}{41}
+\newcommand{\ShufMProdN}{58}
+\newcommand{\ShufMPuzzleStop}{100.0}
+\newcommand{\ShufMSumsAnswers}{36}
 \newcommand{\ShufMSumsTop}{110, 0 and 108}
 \newcommand{\ShufMSumsRight}{\texttt{11*1=11} (5 times), \texttt{0*7=0} (7 times), \texttt{0*0=0} (twice), \texttt{4*0=0} (three times), \texttt{6*0=0} (three times), \texttt{85-73=12} and \texttt{39+79=118}}
 \newcommand{\ShufMSumsBinary}{90}
@@ -494,6 +537,10 @@
 \newcommand{\LayMSylOk}{\textcolor{red}{??}}
 \newcommand{\LayMOrderOk}{\textcolor{red}{??}}
 \newcommand{\LayMCodeDistinct}{\textcolor{red}{??}}
+\newcommand{\LayMProdCopy}{\textcolor{red}{??}}
+\newcommand{\LayMProdN}{\textcolor{red}{??}}
+\newcommand{\LayMPuzzleStop}{\textcolor{red}{??}}
+\newcommand{\LayMSumsAnswers}{\textcolor{red}{??}}
 \newcommand{\LayMSumsTop}{\textcolor{red}{??}}
 \newcommand{\LayMSumsRight}{\textcolor{red}{??}}
 \newcommand{\LayMSumsBinary}{\textcolor{red}{??}}
@@ -513,6 +560,10 @@
 \newcommand{\FrozMSylOk}{\textcolor{red}{??}}
 \newcommand{\FrozMOrderOk}{\textcolor{red}{??}}
 \newcommand{\FrozMCodeDistinct}{\textcolor{red}{??}}
+\newcommand{\FrozMProdCopy}{\textcolor{red}{??}}
+\newcommand{\FrozMProdN}{\textcolor{red}{??}}
+\newcommand{\FrozMPuzzleStop}{\textcolor{red}{??}}
+\newcommand{\FrozMSumsAnswers}{\textcolor{red}{??}}
 \newcommand{\FrozMSumsTop}{\textcolor{red}{??}}
 \newcommand{\FrozMSumsRight}{\textcolor{red}{??}}
 \newcommand{\FrozMSumsBinary}{\textcolor{red}{??}}
@@ -532,6 +583,10 @@
 \newcommand{\GruMSylOk}{\textcolor{red}{??}}
 \newcommand{\GruMOrderOk}{\textcolor{red}{??}}
 \newcommand{\GruMCodeDistinct}{\textcolor{red}{??}}
+\newcommand{\GruMProdCopy}{\textcolor{red}{??}}
+\newcommand{\GruMProdN}{\textcolor{red}{??}}
+\newcommand{\GruMPuzzleStop}{\textcolor{red}{??}}
+\newcommand{\GruMSumsAnswers}{\textcolor{red}{??}}
 \newcommand{\GruMSumsTop}{\textcolor{red}{??}}
 \newcommand{\GruMSumsRight}{\textcolor{red}{??}}
 \newcommand{\GruMSumsBinary}{\textcolor{red}{??}}
@@ -551,6 +606,10 @@
 \newcommand{\FlyFSylOk}{\textcolor{red}{??}}
 \newcommand{\FlyFOrderOk}{\textcolor{red}{??}}
 \newcommand{\FlyFCodeDistinct}{\textcolor{red}{??}}
+\newcommand{\FlyFProdCopy}{\textcolor{red}{??}}
+\newcommand{\FlyFProdN}{\textcolor{red}{??}}
+\newcommand{\FlyFPuzzleStop}{\textcolor{red}{??}}
+\newcommand{\FlyFSumsAnswers}{\textcolor{red}{??}}
 \newcommand{\FlyFSumsTop}{\textcolor{red}{??}}
 \newcommand{\FlyFSumsRight}{\textcolor{red}{??}}
 \newcommand{\FlyFSumsBinary}{\textcolor{red}{??}}
@@ -570,6 +629,10 @@
 \newcommand{\GruFSylOk}{\textcolor{red}{??}}
 \newcommand{\GruFOrderOk}{\textcolor{red}{??}}
 \newcommand{\GruFCodeDistinct}{\textcolor{red}{??}}
+\newcommand{\GruFProdCopy}{\textcolor{red}{??}}
+\newcommand{\GruFProdN}{\textcolor{red}{??}}
+\newcommand{\GruFPuzzleStop}{\textcolor{red}{??}}
+\newcommand{\GruFSumsAnswers}{\textcolor{red}{??}}
 \newcommand{\GruFSumsTop}{\textcolor{red}{??}}
 \newcommand{\GruFSumsRight}{\textcolor{red}{??}}
 \newcommand{\GruFSumsBinary}{\textcolor{red}{??}}

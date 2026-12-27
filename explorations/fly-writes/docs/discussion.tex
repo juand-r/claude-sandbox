@@ -50,8 +50,10 @@ offer about the same number of direct routes: in each of its six seeds the real 
 In the other three studies the network has enough updates for the symbol to cross the paths.
 In the language task of \citet{cho2026} it can cross three connections, and the average
 distance from the token inputs to the outputs is 1.51 connections in both the real and the
-rewired graphs, because both ends are placed at random; in their addition task the input is
-held for 64 updates. The real wiring won both. fly-arithmetic holds each problem for 30 updates,
+rewired graphs, because both ends are placed at random. (The shorter paths quoted in the
+introduction, 2.55 against 1.38 steps, are the paper's averages from the fly's sensory neurons,
+not from the neurons that receive the tokens.) In their addition task the input is held for 64
+updates. The real wiring won both. fly-arithmetic holds each problem for 30 updates,
 and fly-distill makes eight updates per byte. In both, the control brings the input much closer
 to the readout. In fly-arithmetic, 473 of the 1,656 readout neurons are one connection from the
 input in the fly graph and all of them are in the random graph \citep{flyarithmetic}. In
@@ -61,7 +63,8 @@ graph \citep{flydistill}. The random graphs won by large margins; fly-distill's 
 could not be told apart. Both studies kept the connection strengths frozen.
 
 Read together, the records fit one pattern. In every study without a bypass where the control
-gave the input more or shorter routes to the readout, the control won or tied: this one, flyscope, fly-arithmetic and fly-distill. In the two where the routes were about equal, the real
+gave the current symbol more or shorter routes to the readout, the control won or tied: this
+one, flyscope, fly-arithmetic and fly-distill. In the two where the routes were about equal, the real
 wiring won. The pattern covers two kinds of cost. With few updates per symbol, fewer routes
 limit what the latest symbol can do before its answer is read.
 \todo{recheck this sentence against Figure~\ref{fig:latest}: the fly network does use its latest

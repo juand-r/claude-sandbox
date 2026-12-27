@@ -3,7 +3,7 @@
 A missing result becomes a visible red "??" in the PDF, never a silent blank.
 usage: report_numbers.py [--matched 2000] [--final 6000]
 """
-import argparse, json, os, textwrap
+import argparse, json, os, re, textwrap
 from collections import Counter
 import numpy as np
 
@@ -67,6 +67,7 @@ for w, W in [("fly", "Fly"), ("degree", "Deg"), ("counts", "Cnt"), ("random", "R
             v = [g["val"] for g in grid if g["wiring"] == w and g["readout"] == ro and g["gain"] == 3.0 and g["leak"] == leak]
             put("Grid" + W + R + L, f"{v[-1]:.2f}" if v else None)
 
+LOGIC_NEW = 10       # longest puzzle answer generated (evaluate.full: exact(..., tasks.logic_problem, n, 12, 10)); shorter ones stopped
 # the start of training, fly and degree shuffle: batch loss at steps 1 and 50 (paired batches), held-out gaps at steps 500 and M
 lg = {r: {x["step"]: x for x in jl(f"runs/{r}/log.jsonl")} for r in ("fly", "degree")}
 ok = all(st in lg[r] for r in lg for st in (1, 50))
@@ -78,6 +79,12 @@ e20 = {r: at(r, M, full=False) for r in ("fly", "degree")}
 for d, D in [("story", "Story"), ("code", "Code"), ("logic", "Logic"), ("math", "Math")]:
     put(f"GapEarly{D}", f"{e5['fly']['bits'][d] - e5['degree']['bits'][d]:.2f}" if all(e5.values()) else None)
     put(f"GapLate{D}", f"{e20['fly']['bits'][d] - e20['degree']['bits'][d]:.2f}" if all(e20.values()) else None)
+    curve = {r: [x[d] for x in jl(f"runs/{r}/log.jsonl") if "sec" in x and x["step"] <= M] for r in ("fly", "degree")}
+    if len(curve["fly"]) == len(curve["degree"]) == M // 10 + 1:          # logged at steps 1, 10, 20, ..., M
+        smooth = lambda y: np.convolve(y, np.ones(5) / 5, mode="valid")    # window of plots.train_curves
+        put(f"CurveMinGap{D}", f"{np.min(smooth(curve['fly']) - smooth(curve['degree'])):.3f}")
+    else:
+        put(f"CurveMinGap{D}", None)
 
 # run-to-run variation: a second seed (new initial values, data order and, for the shuffle, a new graph)
 for run, tag in [("fly", "SdFlyA"), ("fly_s1", "SdFlyB"), ("degree", "SdDegA"), ("degree_s1", "SdDegB")]:
@@ -103,7 +110,8 @@ for w, W in [("fly", "Fly"), ("degree", "Deg"), ("layered", "Lay")]:
     put("Recip" + W, pct(g["reciprocity"]) if g else None)
     put("Conns" + W, f"{g['connections']:,}" if g else None)
     put("VisVis" + W, pct(g["visual_to_visual_share"]) if g else None)
-    for k, K in [(1, "One"), (2, "Two"), (3, "Three"), (4, "Four")]:
+    for k, K in [(1, "One"), (2, "Two"), (3, "Three"), (4, "Four"), (5, "Five")]:
+        assert g is None or g["hops"][k - 1]["within"] == k
         put("Dn" + W + K, f"{g['hops'][k - 1]['descending']:,}" if g else None)
         put("Vis" + W + K, pct(g["hops"][k - 1]["visual_share"]) if g else None)
 
@@ -188,7 +196,7 @@ for w, W in [("fly", "Fly"), ("degree", "Deg"), ("layered", "Lay")]:
         put(f"Lat{K}{W}", f"{la['cost_bits'][k]:.2f}" if la else None)
         put(f"Lat{K}CI{W}", f"${la['lo'][k]:.2f}$ to ${la['hi'][k]:.2f}$" if la else None)
     if w == "fly":
-        put("LatShareFly", f"{la['cost_bits'][0] / sum(la['cost_bits']):.2f}" if la else None)
+        put("LatShareFly", f"{la['cost_bits'][0] / sum(la['cost_bits']):.3f}" if la else None)
         put("LatStories", str(la["stories"]) if la else None)
         put("LatPositions", str(la["positions_per_story"]) if la else None)
         put("LatFourFly", f"{la['cost_bits'][4]:.2f}" if la else None)
@@ -201,6 +209,9 @@ for w, W in [("fly", "Fly"), ("degree", "Deg"), ("layered", "Lay")]:
 # (a check matched roughly for quality). The margin for "equivalent" is 10% of the fly's L_0 (NOTES.md, 27 December).
 lf = ja(f"latest_fly_{M}")
 put("LatMargin", f"{0.1 * lf['cost_bits'][0]:.2f}" if lf else None)
+SHARE_MARGIN = 0.03                                  # margin for the share at k = 0 (same NOTES.md entry)
+put("LatShareMargin", f"{SHARE_MARGIN:.2f}")
+KS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"]
 def ci3(v, lo, hi):
     return f"${v:+.2f}$ (${lo:+.2f}$ to ${hi:+.2f}$)"
 
@@ -208,13 +219,13 @@ def ci3(v, lo, hi):
 for A_, B_, W in [(f"fly_{M}", f"degree_{M}", "Deg"), (f"fly_{M}", f"layered_{M}", "Lay"),
                   (f"layered_{M}", f"degree_{M}", "DegLay"), (f"fly_{M}", "degree_s1_500", "DegB")]:
     lc = ja(f"latest_cmp_{A_}_{B_}")
-    for k, K in enumerate(["Zero", "One", "Two"]):
+    for k, K in enumerate(KS):
         put(f"LatCmp{K}{W}", ci3(lc["diff_bits"][k], lc["diff_lo"][k], lc["diff_hi"][k]) if lc else None)
     for part, P in [("intact", "Intact"), ("replaced", "Replaced")]:
         for k, K in enumerate(["Zero", "One", "Two"]):
             put(f"LatCmp{P}{K}{W}", ci3(*(lc[f"{part}_diff_{x}"][k] for x in ("bits", "lo", "hi"))) if lc else None)
-    put(f"LatShare{W}", f"{lc['share0_b']:.2f}" if lc else None)
-    put(f"LatShareCmp{W}", f"${lc['share0_diff_lo']:+.2f}$ to ${lc['share0_diff_hi']:+.2f}$" if lc else None)
+    put(f"LatShare{W}", f"{lc['share0_b']:.3f}" if lc else None)
+    put(f"LatShareCmp{W}", f"${lc['share0_diff_lo']:+.3f}$ to ${lc['share0_diff_hi']:+.3f}$" if lc else None)
     put(f"LatLetters{W}", f"{lc['letters_cost0_b']:.2f}" if lc else None)
     put(f"LatLettersCmp{W}", ci3(lc["letters_diff0"], lc["letters_diff0_lo"], lc["letters_diff0_hi"]) if lc else None)
     if W == "Deg":
@@ -381,10 +392,10 @@ if rows:
           groups=[("sums (\\%)", 4), ("puzzles (\\%)", 2), ("code (\\%)", 3)])
 else:                                                   # never leave an old table behind
     table("docs/tab_breakdown.tex", ["model"], [["not yet run"]])
-put("BaseLastDigit", f"{100 * bc['last']:.0f}" if rows else None)
-put("BaseFirstDigit", f"{100 * bc['first']:.0f}" if rows else None)
-put("BaseOrderLast", f"{100 * pb['order_always_last_name']:.0f}" if rows else None)
-put("BaseSylMajority", f"{100 * pb['syllogism_majority_answer']:.0f}" if rows else None)
+put("BaseLastDigit", f"{100 * bc['last']:.1f}" if rows else None)
+put("BaseFirstDigit", f"{100 * bc['first']:.1f}" if rows else None)
+put("BaseOrderLast", f"{100 * pb['order_always_last_name']:.1f}" if rows else None)
+put("BaseSylMajority", f"{100 * pb['syllogism_majority_answer']:.1f}" if rows else None)
 
 # details of the answers, per model (analysis.py answers and breakdown), for the text
 for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "ShufM"), (f"layered_{M}", "LayM"), (f"frozen_{M}", "FrozM"),
@@ -404,7 +415,14 @@ for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "ShufM"), (f"layered_{M}
     put(tag + "SylOk", pct(b["puzzles"]["by_kind"]["exact"]["syllogism"]) if b else None)
     put(tag + "OrderOk", pct(b["puzzles"]["by_kind"]["exact"]["order"]) if b else None)
     put(tag + "CodeDistinct", str(len({g for _, _, g in a["code"]})) if a else None)    # different code answers
+    prods = [(re.match(r"(\d+)\*(\d+)=", p).groups(), g.rstrip()) for p, _, g in a["math"] if "*" in p] if a else None
+    put(tag + "ProdCopy", str(sum(g in xy for xy, g in prods)) if a else None)        # answer equals one of the numbers
+    put(tag + "ProdN", str(len(prods)) if a else None)
+    if a:
+        assert max(len(g) for _, _, g in a["logic"]) <= LOGIC_NEW, "puzzle answers longer than the limit"
+    put(tag + "PuzzleStop", pct(np.mean([len(g) < LOGIC_NEW for _, _, g in a["logic"]])) if a else None)
     sums = [g.rstrip() for _, _, g in a["math"]] if a else None
+    put(tag + "SumsAnswers", str(len(set(sums))) if a else None)         # different answers to the sums
     if a:
         top = Counter(sums).most_common(3)
         put(tag + "SumsTop", ", ".join(x for x, _ in top[:-1]) + f" and {top[-1][0]}")

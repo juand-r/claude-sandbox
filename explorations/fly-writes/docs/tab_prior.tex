@@ -28,7 +28,7 @@ FlyGPT \citep{flygpt} & 2 & \multicolumn{2}{L{6.7cm}}{bypass for 160 of the 512 
 \addlinespace[4pt]
 \multicolumn{5}{@{}l}{No bypass, and at most two connections to cross} \\
 \addlinespace[2pt]
-This report & 3 & can cross 2 & descending neurons within two connections of the input: \DnFlyTwo{} against \DnDegTwo{} of 1,303 & control better on all four kinds of text at step \Matched{} (stories: \ShufMStory{} against \FlyMStory{} bits per character); one run each \\
+This report & 3 & can cross 2 & descending neurons within two connections of the input: \DnFlyTwo{} against \DnDegTwo{} of 1,303 & control better on all four kinds of text at step \Matched{} (stories: \FlyMStory{} against \ShufMStory{} bits per character, real wiring first); one run each \\
 flyscope \citep{flyscope} & 2 & can cross 1 & direct connections from the 128 input to the 384 readout cells: \FsRealEdges{} against \FsShufEdges{}; structural rank \FsRealRank{} against \FsShufRank{} & control better in 3 of 3 seeds (held-out loss 2.92 against 2.83) \\
 Fly as a language model \citep{flyasalm} & 1 & can cross 1 & direct connections from the 192 input to the 256 readout neurons, both drawn at random: \AsRealEdgesLo{} to \AsRealEdgesHi{} against \AsShufEdgesLo{} to \AsShufEdgesHi{} over six seeds & real better in 6 of 6 seeds, by a median of 0.66 nats per token \\
 \addlinespace[4pt]

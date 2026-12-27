@@ -70,7 +70,8 @@ def train_curves(window=5):
     so the numbers are paired across networks. In the first 2,000 steps no training story repeats (each
     of the 32 streams reads its own share of the stories in order), so for stories these are also
     out-of-sample; generated problems can repeat. Mean over `window` logged steps (10 steps apart), per
-    kind of text. Steps after a resume are left out (different stream)."""
+    kind of text. A resume now replays the same stream (train.py) and moves stale log lines aside;
+before_resume still cuts a log at any step that goes backwards, which only an older resume left."""
     fig, axs = plt.subplots(1, 4, figsize=(10, 2.6))
     for ax, (d, title) in zip(axs, DOMAINS):
         for run, label, c in RUNS:
