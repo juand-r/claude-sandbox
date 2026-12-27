@@ -430,6 +430,11 @@ for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "ShufM"), (f"layered_{M}
     if a:
         assert max(len(g) for _, _, g in a["logic"]) <= LOGIC_NEW, "puzzle answers longer than the limit"
     put(tag + "PuzzleStop", pct(np.mean([len(g) < LOGIC_NEW for _, _, g in a["logic"]])) if a else None)
+    for ans in ("Yes", "No", "Unknown"):                                   # syllogisms, by their right answer
+        put(tag + "Syl" + ans + "N", str(sum(w == ans for _, w, _ in a["logic"])) if a else None)
+        put(tag + "Syl" + ans + "Ok", str(sum(w == ans and g == ans for _, w, g in a["logic"])) if a else None)
+    # code answers whose kind matches the prompt's function: list code for f(xs), no list for f(a, b)
+    put(tag + "CodeForm", str(sum(("def f(xs)" in q) == ("xs" in g or "for x" in g) for q, _, g in a["code"])) if a else None)
     sums = [g.rstrip() for _, _, g in a["math"]] if a else None
     put(tag + "SumsAnswers", str(len(set(sums))) if a else None)         # different answers to the sums
     if a:

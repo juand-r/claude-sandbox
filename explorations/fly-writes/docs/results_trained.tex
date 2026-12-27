@@ -182,7 +182,34 @@ copies one of the two numbers. Neither network showed any sign of the operations
 problems test. The size of the gap, and how
 early it appeared, are what Sections~\ref{sec:distance} and~\ref{sec:layered} try to explain.
 
-\todo{fly against the frozen fly and the GRU}
+The GRU, an ordinary recurrent network with about as many trained parameters
+(Section~\ref{sec:controls}), did far better than every connectome network
+(Table~\ref{tab:matched}). On held-out stories it needed \GruMStory{} bits per character,
+against \FlyMStory{} for the fly network and \ShufMStory{} for the degree shuffle. The
+differences, fly minus GRU, are \CmpFlyGruStory{} on stories, \CmpFlyGruMath{} on sums,
+\CmpFlyGruCode{} on code and \CmpFlyGruLogic{} on puzzles.
+
+Unlike the connectome networks, the GRU shows the beginnings of the skills the problems test.
+It got the first digit of \GruMFirstDigit\% of the sums right, against \BaseFirstDigit\% for
+the best constant guess, and its answer had the right number of digits for
+\GruMSumsRightLength{} of the 256. Its exact answers include additions and subtractions that
+need a carry or a borrow (\texttt{58+93=151}, \texttt{76-47=29}), though it got only
+\GruMSumsAddOk\% of the additions and \GruMSumsSubOk\% of the subtractions right. On
+syllogisms it was right \GruMSylOk\% of the time, more often than always giving the most
+common answer (\BaseSylMajority\%). It answered Yes to \GruMSylYesOk{} of the
+\GruMSylYesN{} syllogisms whose answer is Yes and Unknown to \GruMSylUnknownOk{} of the
+\GruMSylUnknownN{} whose answer is Unknown, but it never answered No. On order puzzles it named
+the right person only \GruMOrderOk\% of the time, less often than always naming the person
+introduced last (\BaseOrderLast\%). All its code answers ran. All \GruMCodeForm{} matched the
+kind of function asked for, working on the list for functions of a list and on \texttt{a} and
+\texttt{b} otherwise, where the fly network's and the degree shuffle's single answer matched
+only the \CodeABN{} functions of \texttt{a} and \texttt{b}. But the numbers in the GRU's
+functions were mostly wrong, and \GruMCodeOk\% returned the right values.
+
+My reading is that, in the same number of steps on the same characters, the GRU learned some of
+what the problems test: the rough size of a sum, which syllogisms end in Yes, and the shape of
+the function a description asks for. None of the connectome networks learned any of these.
+\todo{fly against the frozen fly}
 
 \subsection{The shuffle also moves the outputs closer to the input}
 \label{sec:distance}
