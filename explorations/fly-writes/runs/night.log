@@ -21,3 +21,6 @@
 02:42 layered: training to step 2000
 05:08 gru_lr_0.001: training to step 300
 05:10 gru_lr_0.003: training to step 300
+05:12 GRU learning rate: 0.003
+05:12 gru: training to step 2000
+05:20 frozen: training to step 2000

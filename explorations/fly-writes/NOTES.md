@@ -676,3 +676,9 @@ layered - fly -0.004 to +0.035 (undetermined). So the timing account's necessary
 absent, as for degree - fly. Quality: the layered network is better than the fly on held-out
 stories by 0.30 bits yet its L_0 equals the fly's, so L_0 is not simply growing with overall
 quality; the degree_s1 check at step 500 is still to come.
+
+2026-12-27 05:21 GRU (learning rate 0.003, the better of 0.001 and 0.003 at step 300; tests 05:08-05:12,
+training 05:12-05:2x, about 0.2 s a step) at step 2,000, held-out bits per character: stories 1.43,
+sums 2.26, code 0.32, puzzles 0.48; exact: sums 11.7%, puzzles 27.3%, code runs 100%, correct 3.1%
+(2 of 64). Far ahead of all three connectome networks (best: degree shuffle, 2.30 on stories).
+Frozen fly started 05:20.

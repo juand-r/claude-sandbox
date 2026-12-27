@@ -1,0 +1,117 @@
+
+==================== step 1000, 2.56M characters
+58+93='150'  (want 151)
+84+55='135'  (want 139)
+8+68='76'  (want 76)
+649+718='1359'  (want 1367)
+78+95='169'  (want 173)
+83+38='120'  (want 121)
+84-39='49'  (want 45)
+54+88='140'  (want 142)
+39-38='1'  (want 1)
+11*9='80'  (want 99)
+37+82='120'  (want 119)
+37+44='88'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Unknown'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Hal'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Unknown'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Zoe'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Hal'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Hal'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'Yes'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Yes'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Hal'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Unknown'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Hal'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Unknown'  (want Unknown)
+# take a, add 4
+def f(a, b):
+    return b + 1
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+    return [x + 5 for x in xs]
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+    return (b * b) * 4
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+    return (b * b) * 4
+   [reference]
+    return (b * 6) * 4
+Once upon a time, there was a little girl playing near a big, world man. He loved to have fun to play with his friends. But then, something unexpected happened. A big girl came to the lion from the rain good from the cat. The boy smiged, and he looked into the skin and said, "Mom, look whing eld!"
+The buttendly inside show it was a wincing. He started to be careful. The nire was happy to exple sound to the box. H
+---
+Tom and his dog became friends. They played to the cat and played to the store to while the girl. The clien tried to roin the box, and they were angry morkey to the park that the branchely ran to the bird and played together. The bird was so happy, and she was so proud of himbed the button and sand the bubbering, so she wanted to rone playing hard a lot of fun the toys to hise. It can make the brown and started 
+---
+The little girl was sad because he saw a bird sad and slowly saw a big tree. The plane was for the cat stayed and noticee. The dog played together, the bird ran and the picture for help happing and the dogs went to show everyone.
+Tim was very more a big tree from the cosh. She thought it was too hard. He was so excited and said, "I don't many and elwey. But when you deing to back to ready to see to help here metty. He was soop 
+---
+One day, a bird was very happy and frustrysting to the ball. It was with the bird not. Tite share the bird, and the ponany, the butterfly frumped into the from the boy. The bird played to the puthing together, and they got to the tark for the muntle, and they found something the plane and sad a new print. The ciol could but the bird to the box and played together. The cath saw Lily. She tried to catch, his frien
+---
+
+==================== step 2000, 5.12M characters
+58+93='151'  (want 151)
+84+55='141'  (want 139)
+8+68='72'  (want 76)
+649+718='1448'  (want 1367)
+78+95='178'  (want 173)
+83+38='121'  (want 121)
+84-39='49'  (want 45)
+54+88='141'  (want 142)
+39-38='1'  (want 1)
+11*9='98'  (want 99)
+37+82='117'  (want 119)
+37+44='80'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Unknown'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Wes'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Unknown'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Ivy'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Eve'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Ivy'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'Yes'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Yes'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Tom'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Unknown'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Wes'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Unknown'  (want Unknown)
+# take a, add 4
+def f(a, b):
+    return b + 5
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+    return [x + 3 for x in xs]
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+    return (a * b) * 3
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+    return (a * 7) * 3
+   [reference]
+    return (b * 6) * 4
+Once upon a time, there was a little girl named Lily. She was worried all the pupsing and pushed the fest. He was very happy and the friend said, "Ol, my watch dirty, go in ore with you. I will help you find your dad's world."
+Tim wagged his dad and said, "Hello, I am her spoct, but you love it on the bunny and look at the coat!" Lily and the pasted and the bird were soft and funny.
+The bany and the pudpla dog ne
+---
+Tom and his dog became grown noast. They had a lot of fun who loved anymore. They would rome and put the party when they crunk it. They recedded and loved to sogn with the clothes together.
+One day, Tim wanted to play too. She said, "I love more cold and spict. It's ok you to the cake." Then she was fulling to the park.
+The cat thought do not care and fast. They were very happy and go to the bird. The panga was 
+---
+The little girl was sad because he was. She saw a big, strange where cheere. The rock and the clother and the bear were very happy. They had a sunprise for their friends. They played and chaired their friends and backed, but she was not angry. The car thought it was a sucape for the crick.
+The banny was very happy to help him. The cat and the bird put in the park. They worked and make a plan. They did not touch the cake to put 
+---
+One day, a bird played with the cake. They were too friends, and they went to the park. The cake was very sad. They would use it with her friends.
+One stark was for the park. The little see was very happy. They noding and pretend the children up with a little boy. The cake and the bany were all the stovy. The cat was very happy and showed the cake for mine.
+They put the rudber and went to so to the cat. The squi
+---

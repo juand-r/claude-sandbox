@@ -1,0 +1,112 @@
+{
+ "step": 2000,
+ "sums": {
+  "all": {
+   "exact": 0.117,
+   "len": 0.965,
+   "last": 0.148,
+   "first": 0.797
+  },
+  "by_op": {
+   "exact": {
+    "*": 0.259,
+    "+": 0.076,
+    "-": 0.076
+   },
+   "last": {
+    "*": 0.259,
+    "+": 0.114,
+    "-": 0.121
+   }
+  },
+  "n_by_op": {
+   "+": 132,
+   "-": 66,
+   "*": 58
+  },
+  "baseline_best_constant": {
+   "last": 0.176,
+   "first": 0.422,
+   "len": 0.641
+  }
+ },
+ "puzzle_baselines": {
+  "order_always_first_name": 0.232,
+  "order_always_last_name": 0.451,
+  "order_random_name": 0.333,
+  "syllogism_majority_answer": 0.421
+ },
+ "puzzles": {
+  "by_kind": {
+   "exact": {
+    "order": 0.063,
+    "syllogism": 0.535
+   },
+   "well_formed": {
+    "order": 0.225,
+    "syllogism": 1.0
+   }
+  },
+  "n_by_kind": {
+   "order": 142,
+   "syllogism": 114
+  },
+  "syllogism_answers": {
+   "Unknown": 75,
+   "Yes": 39
+  },
+  "syllogism_truth": {
+   "Unknown": 48,
+   "No": 33,
+   "Yes": 33
+  }
+ },
+ "sums_strict": {
+  "all": {
+   "n": 256,
+   "exact": 0.117
+  },
+  "no_twin": {
+   "n": 88,
+   "exact": 0.091
+  },
+  "no_identity": {
+   "n": 229,
+   "exact": 0.066
+  },
+  "no_twin_no_identity": {
+   "n": 85,
+   "exact": 0.071
+  },
+  "identity_rule_baseline": 0.105,
+  "identity_rule_baseline_no_twin": 0.034,
+  "distinct": {
+   "n": 205,
+   "exact": 0.088
+  },
+  "products_distinct": 13,
+  "products": 58
+ },
+ "code": {
+  "has_return": 1.0,
+  "math": 0.1171875,
+  "logic": 0.2734375,
+  "code_runs": 1.0,
+  "code_correct": 0.03125,
+  "distinct_specs": 28,
+  "specs_right": [
+   "# take b, multiply by b"
+  ],
+  "most_common_spec_share": 0.109,
+  "chained": 41,
+  "chained_distinct": 22,
+  "twin_in_training": 36,
+  "twin_in_training_distinct": 18,
+  "no_twin": {
+   "n": 28,
+   "correct": 0.071
+  },
+  "pool_held_out_chained": 225,
+  "pool_held_out_chained_with_twin": 154
+ }
+}
