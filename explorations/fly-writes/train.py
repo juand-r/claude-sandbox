@@ -4,7 +4,10 @@ usage: train.py RUN_DIR [--wiring fly|degree|layered|counts|random] [--steps N] 
 
 Logs go to RUN_DIR/log.jsonl, held-out evaluations to RUN_DIR/eval.jsonl and
 RUN_DIR/samples.txt, checkpoints to RUN_DIR/ckpt.pt (latest) and RUN_DIR/ckpt_*.pt
-(milestones). Restarting with the same RUN_DIR resumes from ckpt.pt.
+(milestones). Restarting with the same RUN_DIR resumes from ckpt.pt. A resumed run sees the
+same training batches as an uninterrupted one: the data streams are rebuilt from their
+starting seeds and fast-forwarded past the steps already trained. Log lines written after the
+checkpoint (by a run that was killed) are moved to RUN_DIR/*_after_ckpt.jsonl.
 The learning rate warms up, stays flat, and decays linearly over the last
 --decay fraction of --steps.
 """
@@ -81,6 +84,16 @@ if os.path.exists(J("ckpt.pt")):
     opt.load_state_dict(d["opt"])
     step, chars_seen, t_used = d["step"], d["chars_seen"], d["t_used"]
     print(f"resumed at step {step}", flush=True)
+    for name in ("log.jsonl", "eval.jsonl", "samples.jsonl"):     # lines from after the checkpoint
+        if os.path.exists(J(name)):
+            lines = open(J(name)).readlines()
+            keep = [l for l in lines if json.loads(l)["step"] <= step]
+            if len(keep) < len(lines):
+                with open(J(name.replace(".jsonl", "_after_ckpt.jsonl")), "a") as f:
+                    f.writelines(l for l in lines if json.loads(l)["step"] > step)
+                open(J(name), "w").writelines(keep)
+                print(f"{name}: moved {len(lines) - len(keep)} lines from after step {step} to "
+                      f"{name.replace('.jsonl', '_after_ckpt.jsonl')}", flush=True)
 else:
     json.dump(vars(args) | info | {"params": {k: int(v.numel()) for k, v in net.p.items()},
                                    "trained_params": sum(int(v.numel()) for v in trained())}, open(J("config.json"), "w"), indent=1)
@@ -92,7 +105,7 @@ DOM = {d: i for i, d in enumerate(tasks.DOMAINS)}
 class Lane:
     """One of the B parallel streams: its own documents, carried across chunks."""
     def __init__(self, b):
-        self.mix = tasks.Mixture(args.seed * 1000 + b + 7919 * step, train_stories[b::args.B])
+        self.mix = tasks.Mixture(args.seed * 1000 + b, train_stories[b::args.B])
         self.c, self.d = np.zeros(0, np.int64), np.zeros(0, np.int64)
 
     def take(self, n):
@@ -107,6 +120,12 @@ class Lane:
 
 
 lanes = [Lane(b) for b in range(args.B)]
+if step:                              # resumed: skip the batches already trained on
+    t = time.time()
+    for _ in range(step):
+        for ln in lanes:
+            ln.take(args.L + 1)
+    print(f"data streams fast-forwarded {step} steps in {time.time() - t:.0f} s", flush=True)
 docs = evaluate.heldout_docs()
 milestones = {int(s) for s in args.milestones.split(",") if s}
 

@@ -14,3 +14,7 @@
 21:21 degree: training to step 2000
 21:29 night7.sh stopped (its shell only; the degree run keeps going); night8.sh takes over: part 2 of fly and GRU to 6,000 steps, decay over 4,800-6,000, because the degree run is slower than planned
 21:29 night8.sh started (night7.sh with part 2 to 6000 steps)
+01:44 machine found restarted on 27 December (stopped 23 December 00:04, degree checkpoint at step 1436); train.py now replays the data stream on resume; night9.sh replaces night8.sh
+01:44 night9.sh started (night8.sh after the machine stop; resumed runs replay their data)
+01:44 degree: resuming from its checkpoint (last logged step 1450)
+01:44 degree: training to step 2000

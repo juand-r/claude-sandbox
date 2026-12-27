@@ -2,7 +2,7 @@
 # Analyses that no driver script runs, needed to reproduce the report, in two parts:
 #   ./by_hand.sh before   after the fly network's first 2,000 steps (night.sh) and before night8.sh,
 #                         which compares against their output;
-#   ./by_hand.sh after    after night8.sh, which writes the files these read.
+#   ./by_hand.sh after    after night9.sh (night8.sh's successor), which writes the files these read.
 # Part "before":
 # - The fly's step-2,000 analyses: night6.sh ran them at 21:10-21:15, then a machine restart
 #   stopped it; its successors start at the degree run. strengths was rerun by hand at 21:26
@@ -33,17 +33,10 @@ $PY analysis.py group_hops fly 0
 $PY analysis.py latest runs/fly runs/fly/ckpt_2000.pt
 ;;
 after)
-# the share of the fly-minus-degree gap that the layered shuffle keeps (reading rule in NOTES.md 22:31,
-# written before the layered run started)
-$PY analysis.py share $A/perdoc_fly_2000.json $A/perdoc_degree_2000.json $A/perdoc_layered_2000.json
-# the report reads a copy of the grid's live results file (night8.sh's grid runs append to results.jsonl)
+# the report reads a copy of the grid's live results file (the grid runs in night8.sh/night9.sh append to
+# results.jsonl). The share of the gap kept by the layered shuffle and the latest-character analysis of the
+# shuffles, first planned for this part, are run by night9.sh.
 cp results.jsonl results/grid.jsonl
-# the cost of replacing one character in the two shuffles, as for the fly in part "before"
-$PY analysis.py latest runs/degree runs/degree/ckpt_2000.pt
-$PY analysis.py latest runs/layered runs/layered/ckpt_2000.pt
-# paired comparisons with the fly (reading rule in NOTES.md, written before the degree profile existed)
-$PY analysis.py latest_compare $A/latest_fly_2000.json $A/latest_degree_2000.json
-$PY analysis.py latest_compare $A/latest_fly_2000.json $A/latest_layered_2000.json
 ;;
 *)
 echo "usage: ./by_hand.sh before|after" >&2

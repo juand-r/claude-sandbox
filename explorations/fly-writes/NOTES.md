@@ -538,3 +538,21 @@ LatShareFly should come from the fly file itself; (F5) stories are cut to 299 ch
 start symbol, not 300; (F6) the costs at k = 3 to 5 are small but their intervals exclude zero,
 so "close to nothing" and "stops mattering about three characters after" overstate. The claims and
 reading-rule reviews did not finish. night8.sh keeps running on its own.
+
+2026-12-27 01:47 (27 December) Resumed after a long stop. The machine stopped on 23 December at
+00:04 CST (last file times), a few minutes after the pause; it had restarted with nothing running
+(uptime 0 min at 01:41). The degree run's checkpoint is at step 1,436; its log ran to 1,450.
+Fix before resuming: train.py seeded each data stream with 7919 x step on resume, so a resumed run
+would have seen different batches from the fly after the resume point, and the report's paired
+training curves would no longer be paired. train.py now rebuilds the streams from their starting
+seeds and fast-forwards them past the steps already trained (3 s for 1,436 steps). Uninterrupted
+runs are unchanged (7919 x 0 = 0). No earlier run used for the report was resumed. Log lines from
+after the checkpoint move to runs/degree/log_after_ckpt.jsonl.
+Check: the resumed run's logged losses at steps 1,440 and 1,450 equal the killed run's exactly
+(bits, the four kinds of text and the gradient norm; largest difference printed above this entry's
+command: 0 to the shown precision). So the replay reproduces the batches and the restored state.
+night9.sh replaces night8.sh: same runs; no 15:30 clock guard (its deadline has passed); runs the
+latest-character analyses, their paired comparisons and the share between trainings. by_hand.sh
+after now only copies the grid file.
+Inferred, not verified: the container seems to stop when the session goes idle, so runs progress
+only while a turn is active.
