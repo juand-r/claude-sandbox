@@ -31,3 +31,9 @@
 12:05 fly at step 6000; analyses and page export
 12:10 gru: resuming from its checkpoint (last logged step 2000)
 12:10 gru: training to step 6000
+14:40 machine restarted during the pause (GRU stopped at step 2800, 12:14); night9.sh restarted by hand
+14:40 night9.sh started (night8.sh after the machine stop; resumed runs replay their data)
+14:40 GRU learning rate: 0.003
+14:40 fly at step 6000; analyses and page export
+14:40 gru: resuming from its checkpoint (last logged step 2800)
+14:40 gru: training to step 6000
