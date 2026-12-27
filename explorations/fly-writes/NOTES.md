@@ -654,3 +654,8 @@ fly ((Y-D)/(F-D) by hand: 0.75, 0.49, 0.72), and slightly below both on sums.
 code 1.01, puzzles 1.52; fly 3.17, 2.81, 1.49, 2.13; degree 2.61, 2.67, 0.90, 1.21. By hand,
 (Y-D)/(F-D) = 0.47, 0.39, 0.19, 0.34: the layered run has moved from near the fly (step 500) toward
 the degree shuffle.
+
+2026-12-27 04:29 Observation at step 1,500 (held-out; not the test): layered 2.78, 2.62, 0.84, 1.17;
+fly 2.99, 2.72, 1.26, 1.73; degree 2.43, 2.62, 0.69, 0.90. By hand, (Y-D)/(F-D) = 0.62 stories,
+about 0 sums, 0.26 code, 0.33 puzzles. The story share moves between evaluations (0.75, 0.47, 0.62),
+so single-evaluation shares are noisy; the test uses the paired bootstrap at step 2,000.
