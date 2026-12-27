@@ -862,3 +862,24 @@ both. New train.py flags (defaults unchanged): --lr_bias, --leak0, --bias0, --le
   code at 2,000 and 6,000; fly (2,000 and 6,000), degree and layered pass none.
 - Screens so far (training bits on identical batches, runs/fly vs screen): biaslr 4.02 vs 4.65 at
   step 110 (stopped); eps 4.02 vs 4.02 at 110, 3.69 vs 3.81 at 140 (running).
+
+2026-12-27 16:37 Regime check of the UNTRAINED network (diag/regime.py; forward only; 8 held-out
+stories, character 60 replaced; seed-0 starting parameters as train.py builds them). "Moved" is
+the median of ||x' - x|| / ||x|| over the 8 stories, k characters after the replaced one.
+  setting              alive  DN>0.01  moved, all neurons k=0/1/4/6/10        moved, output neurons k=0/1/4/6/10
+  gain 2 (as trained)  0.633  217      0.628 0.089 0.002 0.000 0.000          0.028 0.025 0.001 0.000 0.000
+  gain 3               0.660  507      0.309 0.047 0.001 0.000 0.000          -
+  gain 4               0.665  637      0.185 0.029 0.001 0.000 0.000          -
+  bias0 0.01           1.000  737      0.546 0.077 0.001 0.000 0.000          -
+  gain 3, bias0 0.01   1.000  739      0.280 0.042 0.001 0.000 0.000          -
+  leaks in [0.03,0.5]  0.619  174      0.368 0.155 0.048 0.031 0.016          0.007 0.015 0.007 0.004 0.001
+  leaks in [0.01,0.5]  0.610  116      0.350 0.150 0.050 0.034 0.020          0.007 0.018 0.013 0.008 0.003
+  gain 3, leaks [0.03] 0.659  442      0.184 0.078 0.024 0.015 0.008          -
+(leaks drawn log-uniformly per neuron; "alive" = mean rate > 0; neurons more than 6 synapses
+from the input or unreached: 1% alive except with bias0.)
+OBSERVATION: with every leak at 0.5, a character is gone from the state after about 4-5
+characters, before any training; gain and starting bias do not change this. A spread of leaks
+leaves a slow tail (1.6-2.0% of the state after 10 characters), visible at the output neurons
+too, at the price of a weaker immediate response there (0.007 vs 0.028).
+INTERPRETATION: the trained network's short memory is the starting regime it never left (its
+leaks did not train: gradients below eps). The problems need 5-64 characters.

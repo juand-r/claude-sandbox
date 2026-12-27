@@ -50,3 +50,4 @@
 16:10 screen biaslr stopped by hand at step 110: training bits 4.65 vs 4.02 for runs/fly at step 110 (same batches); gradient norm up to 16,496
 16:18 replaced the screen queue: eps_biaslr dropped; lrio (lr_io 3e-3) and leak (leak_min 0.03) queued after eps (diag/screens2.sh)
 16:28 position control (diag/position.py): exact after a reset vs after one solved training problem: GRU 2000 sums 0.117/0.121, puzzles 0.273/0.277; fly 6000 sums 0.039/0.047, puzzles 0.207/0.191. No position handicap. Degree run stopped by hand (it slowed the eps screen).
+16:35 regime check (diag/regime.py, untrained, forward only): a replaced character moves the state by 0.002 four characters later and 0 after five (gain 2, leaks 0.5); gain 3-4 and bias0 0.01 do not lengthen this; leaks log-uniform in [0.03, 0.5] leave 0.048 at 4 and 0.016 at 10. Queue reordered: diag/screens3.sh runs leak, then lrio, after eps.
