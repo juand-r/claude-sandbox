@@ -28,6 +28,12 @@ ap.add_argument("--steps", type=int, default=15000)
 ap.add_argument("--lr", type=float, default=3e-3)
 ap.add_argument("--lr_io", type=float, default=1e-2, help="learning rate of the input embedding and the readout")
 ap.add_argument("--lr_r0", type=float, default=3e-2, help="learning rate of the readout bias")
+ap.add_argument("--lr_bias", type=float, default=None, help="learning rate of the neurons' biases (default: --lr)")
+ap.add_argument("--leak0", type=float, default=0.5, help="every neuron's starting leak per tick")
+ap.add_argument("--bias0", type=float, default=0.0, help="every neuron's starting bias")
+ap.add_argument("--leak_min", type=float, default=None,
+                help="if set, starting leaks are drawn log-uniformly from [leak_min, leak0] (seeded by --seed)")
+ap.add_argument("--eps", type=float, default=1e-8, help="Adam's eps")
 ap.add_argument("--warmup", type=int, default=200)
 ap.add_argument("--decay", type=float, default=0.2)
 ap.add_argument("--B", type=int, default=32)
@@ -63,12 +69,19 @@ else:
     orn = np.flatnonzero((nr["class"] == "olfactory") & (nr.flow == "afferent"))
     dn = np.flatnonzero(nr.super_class == "descending")
     W = rewire(W, args.wiring, args.seed, inputs=orn)
-    net = FlyNet(W, orn, dn, gain=args.gain, B=args.B, K=args.K, seed=args.seed, unigram=tasks.unigram())
+    net = FlyNet(W, orn, dn, gain=args.gain, B=args.B, K=args.K, seed=args.seed, unigram=tasks.unigram(),
+                 leak0=args.leak0, bias0=args.bias0)
+    if args.leak_min is not None:
+        lo, hi = np.log(args.leak_min), np.log(args.leak0)
+        leak = np.exp(np.random.default_rng(args.seed + 777).uniform(lo, hi, net.n))
+        net.p["rho"] = torch.from_numpy(np.log(leak / (1 - leak)).astype(np.float32))
     info = {"n": net.n, "nnz": int(W.nnz), "inputs": len(orn), "outputs": len(dn)}
 frozen = {k for k in args.freeze.split(",") if k}
 assert frozen <= set(net.p), f"unknown parameters in --freeze: {frozen - set(net.p)}"
 trained = lambda: [v for k, v in net.p.items() if k not in frozen]
 LR_SCALE = {"E": args.lr_io / args.lr, "R": args.lr_io / args.lr, "r0": args.lr_r0 / args.lr}
+if args.lr_bias is not None:
+    LR_SCALE["bias"] = args.lr_bias / args.lr
 
 
 def groups():
@@ -76,11 +89,11 @@ def groups():
             for k, v in net.p.items() if k not in frozen]
 if args.model == "fly" and frozen >= {"theta", "bias", "rho", "E"}:
     net.readout_only = True
-opt = torch.optim.Adam(groups(), lr=args.lr)
+opt = torch.optim.Adam(groups(), lr=args.lr, eps=args.eps)
 step, chars_seen, t_used = 0, 0, 0.0
 if os.path.exists(J("ckpt.pt")):
     d = net.load(J("ckpt.pt"))
-    opt = torch.optim.Adam(groups(), lr=args.lr)
+    opt = torch.optim.Adam(groups(), lr=args.lr, eps=args.eps)
     opt.load_state_dict(d["opt"])
     step, chars_seen, t_used = d["step"], d["chars_seen"], d["t_used"]
     print(f"resumed at step {step}", flush=True)

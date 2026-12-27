@@ -806,3 +806,36 @@ concentration appeared both times the degree shuffle's second run was set agains
 network. Also: the layered caption claim weakened to "no higher" (equal to the fly by the rule);
 the fly's run difference on code equals its whole deficit; the train-curve caption names the
 other clipped points; "ticks" defined in the summary.
+
+2026-12-27 16:12 DIAGNOSIS: why the fly network fails the problems (user: "figure out why it's not
+working. Then make it work."). Read-only workflow wf_6940fa8a-894 (four investigators: task,
+interface, optimiser, memory; a synthesis that re-checked the numbers; a critic). Synthesis
+saved at /tmp scratch, its ranked causes, in short:
+  1. Proximate: the fly network uses about the last 2-3 characters; its answers follow the format
+     of the problem, never its content (syllogisms "Unknown" 108/114; order puzzles name someone
+     from the prompt 16/142, what a fixed name gets; code bodies ignore the signature 7 characters
+     back; 2+2-digit sums fit 0.21a + 0.21b + 79, R2 0.44, 10 distinct answers). One exception:
+     "multiply" in a code comment gives "*" in 15/23 bodies vs 0/28 otherwise.
+  2. It learns about 20 times more slowly per character than the GRU (fly at 15.4 M characters
+     = GRU at 0.6-0.8 M on training bits). The GRU at step 4,000-6,000 solves 18-43% of sums,
+     34-43% of puzzles, 42-55% of code, so the tasks can be learned within the fly's budget.
+  3. Mechanism (now measured, below): strengths and leaks barely train.
+  4. Narrow readout: about 25 of 1,303 descending neurons active; rates ~1e-3 amplified ~1,400x
+     by the readout's 1/(std + 1e-4).
+  5. A fly-specific handicap against the shuffles (not distance; mechanism unknown).
+Adam census (diag/adam_census.py; checkpoints fly 2,000 and 6,000, degree 2,000). MEASURED:
+  - The neurons' biases carry 99.7-99.9% of the squared gradient norm (degree: 96.4%), so the
+    global clip (norm 15-107 against clip 1, every step) is set by the biases.
+  - After that clip, the RMS gradient of 91.6% of connection log-strengths and 93.6% of leaks
+    is below Adam's eps = 1e-8 (fly, step 6,000); the median is 7e-13 (strengths) and 4e-13
+    (leaks). Adam's step is then about lr * sqrt(v)/eps, i.e. nearly zero. 15.7% of strengths
+    and 20.6% of leaks never received any gradient (silent neurons).
+  - Degree shuffle at step 2,000: 49.4% of strengths below eps (fly 88.7%), 3.9% never a gradient.
+  - 71.6% of the fly's neurons are exactly 0 in every stream of the checkpoint's batch (degree 56%).
+INTERPRETATION: under this recipe, the fly network's 2.7 M connection strengths and its leaks are
+effectively frozen by an optimiser setting (eps relative to tiny gradients), not by anything in
+the wiring. The strengths' gradients are small because presynaptic rates are ~1e-3 and smaller.
+This also confounds the wiring comparison: the fly's strengths were more frozen than the degree
+shuffle's (88.7% vs 49.4% below eps at step 2,000). To be stated in the report.
+Screens (300 steps, identical batches, diag/screens.sh): bias lr 1e-4; Adam eps 1e-16;
+both. New train.py flags (defaults unchanged): --lr_bias, --leak0, --bias0, --leak_min, --eps.

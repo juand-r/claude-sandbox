@@ -51,8 +51,10 @@ def _p(a):
 
 
 class FlyNet:
-    def __init__(self, Wsigned, inputs, outputs, gain=2.0, B=32, K=3, store16=True, seed=0, unigram=None):
-        """Wsigned: sparse [n, n], rows postsynaptic, values = signed synapse counts."""
+    def __init__(self, Wsigned, inputs, outputs, gain=2.0, B=32, K=3, store16=True, seed=0, unigram=None, leak0=0.5, bias0=0.0):
+        """Wsigned: sparse [n, n], rows postsynaptic, values = signed synapse counts.
+        leak0: every neuron's starting leak per tick (0.5 in all runs before 27 December);
+        bias0: every neuron's starting bias (0 in those runs)."""
         W = sp.csr_matrix(Wsigned, dtype=np.float32, copy=True)     # never sort the caller's matrix in place
         W.sum_duplicates()
         W.sort_indices()
@@ -74,8 +76,8 @@ class FlyNet:
         g = torch.Generator().manual_seed(seed)
         self.p = {
             "theta": torch.tensor(np.log(gain * cnt / tot[row]), dtype=torch.float32),   # log strength
-            "bias": torch.zeros(self.n),
-            "rho": torch.zeros(self.n),                                                  # leak = sigmoid(rho)
+            "bias": torch.full((self.n,), float(bias0)),
+            "rho": torch.full((self.n,), float(np.log(leak0 / (1 - leak0)))),           # leak = sigmoid(rho)
             "E": torch.randn(V, len(self.inputs), generator=g),
             "R": torch.zeros(V, len(self.outputs)),
             "r0": torch.zeros(V) if unigram is None else torch.log(torch.as_tensor(unigram, dtype=torch.float32) + 1e-6),
