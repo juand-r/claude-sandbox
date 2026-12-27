@@ -166,23 +166,34 @@ Everything else the fly network learns about the latest character reaches its ou
 least one character late.
 
 The limit does not stop the fly network from using its latest character. To measure this in
-the trained network, I replaced one character of a held-out story, and nothing else, and
-recorded how much worse each following prediction became (Figure~\ref{fig:latest};
-\texttt{analysis.py latest}, 16 stories with 15 replaced positions each). At the readout right
-after the replaced character, the fly network's prediction of the next character costs
-\LatZeroFly{} bits more (interval \LatZeroCIFly); one character later the cost is \LatOneFly{},
-two later \LatTwoFly{}, and after that close to nothing. So the \DnFlyTwo{} descending neurons
-within reach carry enough of the latest character for the network to use it at once. The
-same measurement shows how short the network's memory
-is: a character stops mattering about three characters after it was read.
+the trained network, I replaced one character of a held-out story by another, drawn from the
+stories' character frequencies (never the original), changed nothing else, and recorded how much
+worse each following prediction became (Figure~\ref{fig:latest}; \texttt{analysis.py latest},
+\LatStories{} stories with \LatPositions{} replaced positions each). At the readout right after
+the replaced character, the fly network's prediction of the next character costs \LatZeroFly{}
+bits more (interval \LatZeroCIFly). One character later the cost is \LatOneFly{}, two later
+\LatTwoFly{} and three later \LatThreeFly{} (interval \LatThreeCIFly). \todo{check against the
+64-story values: after that a tenth of a bit or less}, and the intervals first include zero
+\LatFirstZeroFly{} characters after the replacement. So the latest character reaches the
+prediction at once. At that moment it can do so only through the \DnFlyTwo{} descending neurons
+within two synapses of the input; the readout's normalisation spreads their change to the other
+outputs but adds no other source. Whether the network would use the latest character more with
+more outputs in reach is the comparison with the shuffles below.
+
+The same measurement shows how quickly a character's influence on the predictions fades:
+\LatFirstThreeFly\% of the summed cost falls at the readout right after it and the next two.
+The fading reflects the text as well as the network, since even a perfect predictor depends
+less on characters further back.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.62\linewidth]{fig/latest.pdf}
-\caption{How much worse the prediction of the next character gets when one earlier character is
-replaced, against how many characters ago the replaced one was read; 0 is the readout right
-after it. Mean over 16 held-out stories with 15 replaced positions each, at step \Matched; the
-band is a 95\% interval from resampling stories.}
+\caption{How much worse the fly network's prediction of the next character gets when one earlier
+character is replaced, against how many characters ago the replaced one was read; 0 is the
+readout right after it. Mean over \LatStories{} held-out stories with \LatPositions{} replaced
+positions each, at step \Matched. The replacement is drawn from the stories' character
+frequencies; every network gets the same stories, positions and replacements. The band is a
+95\% interval from resampling stories.}
 \label{fig:latest}
 \end{figure}
 

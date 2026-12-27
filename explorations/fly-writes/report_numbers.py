@@ -177,6 +177,11 @@ for w, W in [("fly", "Fly"), ("degree", "Deg"), ("layered", "Lay")]:
         put(f"Lat{K}CI{W}", f"${la['lo'][k]:.2f}$ to ${la['hi'][k]:.2f}$" if la else None)
     if w == "fly":
         put("LatShareFly", f"{la['cost_bits'][0] / sum(la['cost_bits']):.2f}" if la else None)
+        put("LatStories", str(la["stories"]) if la else None)
+        put("LatPositions", str(la["positions_per_story"]) if la else None)
+        zero = [k for k, lo in zip(la["k"], la["lo"]) if lo <= 0] if la else []
+        put("LatFirstZeroFly", str(zero[0]) if zero else None)          # first k whose interval includes zero
+        put("LatFirstThreeFly", f"{100 * sum(la['cost_bits'][:3]) / sum(la['cost_bits']):.0f}" if la else None)
 # paired: a shuffle minus the fly (analysis.py latest_compare); share of the summed cost at k = 0
 for w, W in [("degree", "Deg"), ("layered", "Lay")]:
     lc = ja(f"latest_cmp_fly_{M}_{w}_{M}")
