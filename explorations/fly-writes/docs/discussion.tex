@@ -4,7 +4,32 @@
 
 \subsection{What the results say}
 
-\todo{interpretation, after the matched comparisons and the layered control}
+The fly's wiring, trained connection by connection, gave a network that writes text with the
+layout and common words of each kind of document but solves almost none of the problems in it
+(Section~\ref{sec:learned}). Its only right answers were three sums, \FlyMSumsRight; it
+solved no puzzle, and none of its code ran. By step \Matched, then, the fly brain had learned to write a little and had not
+learned to reason, to do arithmetic or to write working code.
+
+Its wiring was a handicap for this job. With every neuron keeping its numbers of input and
+output connections, a random rearrangement of the connections predicted all four kinds of text
+better, and its lead opened within the first 50 steps (Section~\ref{sec:wiring}). That shuffle also answered
+more problems exactly, but by the same kind of shallow rules. The comparison rests on one run
+of each network; the second seeds at step 500 show how much a run can vary.
+\todo{seed spread, and the frozen fly and the GRU, when run}
+
+Why the shuffle wins is less settled. The shuffle brings far more of the outputs within reach of
+the latest character, and replacing that character costs the shuffle more than the fly network,
+as the timing account predicts. But the account's second sign, a larger share of the cost at the
+first readout, was not detected, and the shuffle differs from the fly in more than distance
+(Section~\ref{sec:distance}).
+\todo{the layered shuffle decides between distance and the rest; then the recommendation}
+
+None of this says that the fly's wiring is poorly built. It was built for a fly's tasks, with a
+fly's inputs and outputs and a fly's timing, and here it was given characters at the olfactory
+receptors, three ticks per character, and a readout of the descending neurons. The result is
+about this interface and this budget. It says that, used this way, the fly's particular
+pattern of connections is not a better starting point for learning text than a random pattern
+with the same numbers of connections per neuron.
 
 \subsection{How this fits with earlier work}
 \label{sec:earlier}
