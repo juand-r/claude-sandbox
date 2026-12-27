@@ -18,3 +18,4 @@
 01:44 night9.sh started (night8.sh after the machine stop; resumed runs replay their data)
 01:44 degree: resuming from its checkpoint (last logged step 1450)
 01:44 degree: training to step 2000
+02:42 layered: training to step 2000

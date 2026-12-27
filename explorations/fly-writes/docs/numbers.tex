@@ -11,14 +11,14 @@
 \newcommand{\FlyMLogicAcc}{0.0}
 \newcommand{\FlyMCodeRuns}{0.0}
 \newcommand{\FlyMCodeOk}{0.0}
-\newcommand{\ShufMStory}{\textcolor{red}{??}}
-\newcommand{\ShufMMath}{\textcolor{red}{??}}
-\newcommand{\ShufMCode}{\textcolor{red}{??}}
-\newcommand{\ShufMLogic}{\textcolor{red}{??}}
-\newcommand{\ShufMSumAcc}{\textcolor{red}{??}}
-\newcommand{\ShufMLogicAcc}{\textcolor{red}{??}}
-\newcommand{\ShufMCodeRuns}{\textcolor{red}{??}}
-\newcommand{\ShufMCodeOk}{\textcolor{red}{??}}
+\newcommand{\ShufMStory}{2.30}
+\newcommand{\ShufMMath}{2.60}
+\newcommand{\ShufMCode}{0.63}
+\newcommand{\ShufMLogic}{0.92}
+\newcommand{\ShufMSumAcc}{8.6}
+\newcommand{\ShufMLogicAcc}{16.0}
+\newcommand{\ShufMCodeRuns}{64.1}
+\newcommand{\ShufMCodeOk}{0.0}
 \newcommand{\LayMStory}{\textcolor{red}{??}}
 \newcommand{\LayMMath}{\textcolor{red}{??}}
 \newcommand{\LayMCode}{\textcolor{red}{??}}
@@ -81,6 +81,17 @@
 \newcommand{\GridRndDescB}{\textcolor{red}{??}}
 \newcommand{\GridRndWideA}{2.64}
 \newcommand{\GridRndWideB}{\textcolor{red}{??}}
+\newcommand{\TrainStepOne}{5.61}
+\newcommand{\TrainFlyFifty}{4.82}
+\newcommand{\TrainDegFifty}{3.54}
+\newcommand{\GapEarlyStory}{0.46}
+\newcommand{\GapLateStory}{0.66}
+\newcommand{\GapEarlyCode}{0.87}
+\newcommand{\GapLateCode}{0.48}
+\newcommand{\GapEarlyLogic}{1.00}
+\newcommand{\GapLateLogic}{0.87}
+\newcommand{\GapEarlyMath}{0.06}
+\newcommand{\GapLateMath}{0.09}
 \newcommand{\SdFlyAStory}{3.30}
 \newcommand{\SdFlyAMath}{2.81}
 \newcommand{\SdFlyACode}{2.00}
@@ -155,16 +166,16 @@
 \newcommand{\CodeNoTwin}{28}
 \newcommand{\CodeNoTwinDistinct}{10}
 \newcommand{\StoriesCut}{58}
-\newcommand{\CmpFlyDegStory}{\textcolor{red}{??}}
-\newcommand{\DifFlyDegStory}{\textcolor{red}{??}}
-\newcommand{\CmpFlyDegMath}{\textcolor{red}{??}}
-\newcommand{\DifFlyDegMath}{\textcolor{red}{??}}
-\newcommand{\CmpFlyDegCode}{\textcolor{red}{??}}
-\newcommand{\DifFlyDegCode}{\textcolor{red}{??}}
-\newcommand{\CmpFlyDegLogic}{\textcolor{red}{??}}
-\newcommand{\DifFlyDegLogic}{\textcolor{red}{??}}
-\newcommand{\CmpFlyDegStoryUncut}{\textcolor{red}{??}}
-\newcommand{\DifFlyDegStoryUncut}{\textcolor{red}{??}}
+\newcommand{\CmpFlyDegStory}{$+0.664$ ($+0.633$ to $+0.693$)}
+\newcommand{\DifFlyDegStory}{+0.66}
+\newcommand{\CmpFlyDegMath}{$+0.090$ ($+0.066$ to $+0.116$)}
+\newcommand{\DifFlyDegMath}{+0.09}
+\newcommand{\CmpFlyDegCode}{$+0.480$ ($+0.422$ to $+0.533$)}
+\newcommand{\DifFlyDegCode}{+0.48}
+\newcommand{\CmpFlyDegLogic}{$+0.875$ ($+0.843$ to $+0.908$)}
+\newcommand{\DifFlyDegLogic}{+0.87}
+\newcommand{\CmpFlyDegStoryUncut}{$+0.659$ ($+0.629$ to $+0.690$)}
+\newcommand{\DifFlyDegStoryUncut}{+0.66}
 \newcommand{\CmpFlyLayStory}{\textcolor{red}{??}}
 \newcommand{\DifFlyLayStory}{\textcolor{red}{??}}
 \newcommand{\CmpFlyLayMath}{\textcolor{red}{??}}
@@ -253,14 +264,14 @@
 \newcommand{\LatLastFly}{0.012}
 \newcommand{\LatLastCIFly}{$0.004$ to $0.021$}
 \newcommand{\LatFirstThreeFly}{95}
-\newcommand{\LatZeroDeg}{\textcolor{red}{??}}
-\newcommand{\LatZeroCIDeg}{\textcolor{red}{??}}
-\newcommand{\LatOneDeg}{\textcolor{red}{??}}
-\newcommand{\LatOneCIDeg}{\textcolor{red}{??}}
-\newcommand{\LatTwoDeg}{\textcolor{red}{??}}
-\newcommand{\LatTwoCIDeg}{\textcolor{red}{??}}
-\newcommand{\LatThreeDeg}{\textcolor{red}{??}}
-\newcommand{\LatThreeCIDeg}{\textcolor{red}{??}}
+\newcommand{\LatZeroDeg}{5.07}
+\newcommand{\LatZeroCIDeg}{$4.74$ to $5.42$}
+\newcommand{\LatOneDeg}{2.80}
+\newcommand{\LatOneCIDeg}{$2.61$ to $3.00$}
+\newcommand{\LatTwoDeg}{1.04}
+\newcommand{\LatTwoCIDeg}{$0.94$ to $1.14$}
+\newcommand{\LatThreeDeg}{0.31}
+\newcommand{\LatThreeCIDeg}{$0.24$ to $0.37$}
 \newcommand{\LatZeroLay}{\textcolor{red}{??}}
 \newcommand{\LatZeroCILay}{\textcolor{red}{??}}
 \newcommand{\LatOneLay}{\textcolor{red}{??}}
@@ -270,22 +281,30 @@
 \newcommand{\LatThreeLay}{\textcolor{red}{??}}
 \newcommand{\LatThreeCILay}{\textcolor{red}{??}}
 \newcommand{\LatMargin}{0.39}
-\newcommand{\LatCmpZeroDeg}{\textcolor{red}{??}}
-\newcommand{\LatCmpOneDeg}{\textcolor{red}{??}}
-\newcommand{\LatCmpTwoDeg}{\textcolor{red}{??}}
-\newcommand{\LatCmpIntactZeroDeg}{\textcolor{red}{??}}
-\newcommand{\LatCmpReplacedZeroDeg}{\textcolor{red}{??}}
-\newcommand{\LatShareDeg}{\textcolor{red}{??}}
-\newcommand{\LatShareCmpDeg}{\textcolor{red}{??}}
-\newcommand{\LatLettersDeg}{\textcolor{red}{??}}
-\newcommand{\LatLettersCmpDeg}{\textcolor{red}{??}}
-\newcommand{\LatLettersFly}{\textcolor{red}{??}}
-\newcommand{\LatLettersPositions}{\textcolor{red}{??}}
+\newcommand{\LatCmpZeroDeg}{$+1.17$ ($+0.92$ to $+1.42$)}
+\newcommand{\LatCmpOneDeg}{$+0.44$ ($+0.24$ to $+0.63$)}
+\newcommand{\LatCmpTwoDeg}{$+0.37$ ($+0.23$ to $+0.50$)}
+\newcommand{\LatCmpIntactZeroDeg}{$-0.70$ ($-0.80$ to $-0.60$)}
+\newcommand{\LatCmpIntactOneDeg}{$-0.68$ ($-0.80$ to $-0.57$)}
+\newcommand{\LatCmpIntactTwoDeg}{$-0.75$ ($-0.86$ to $-0.63$)}
+\newcommand{\LatCmpReplacedZeroDeg}{$+0.47$ ($+0.24$ to $+0.70$)}
+\newcommand{\LatCmpReplacedOneDeg}{$-0.25$ ($-0.47$ to $-0.03$)}
+\newcommand{\LatCmpReplacedTwoDeg}{$-0.38$ ($-0.54$ to $-0.22$)}
+\newcommand{\LatShareDeg}{0.54}
+\newcommand{\LatShareCmpDeg}{$-0.01$ to $+0.03$}
+\newcommand{\LatLettersDeg}{4.68}
+\newcommand{\LatLettersCmpDeg}{$+1.38$ ($+1.06$ to $+1.71$)}
+\newcommand{\LatLettersFly}{3.30}
+\newcommand{\LatLettersPositions}{570}
 \newcommand{\LatCmpZeroLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpOneLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpTwoLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactZeroLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpIntactOneLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpIntactTwoLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpReplacedZeroLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpReplacedOneLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpReplacedTwoLay}{\textcolor{red}{??}}
 \newcommand{\LatShareLay}{\textcolor{red}{??}}
 \newcommand{\LatShareCmpLay}{\textcolor{red}{??}}
 \newcommand{\LatLettersLay}{\textcolor{red}{??}}
@@ -294,7 +313,11 @@
 \newcommand{\LatCmpOneDegLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpTwoDegLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactZeroDegLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpIntactOneDegLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpIntactTwoDegLay}{\textcolor{red}{??}}
 \newcommand{\LatCmpReplacedZeroDegLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpReplacedOneDegLay}{\textcolor{red}{??}}
+\newcommand{\LatCmpReplacedTwoDegLay}{\textcolor{red}{??}}
 \newcommand{\LatShareDegLay}{\textcolor{red}{??}}
 \newcommand{\LatShareCmpDegLay}{\textcolor{red}{??}}
 \newcommand{\LatLettersDegLay}{\textcolor{red}{??}}
@@ -303,7 +326,11 @@
 \newcommand{\LatCmpOneDegB}{\textcolor{red}{??}}
 \newcommand{\LatCmpTwoDegB}{\textcolor{red}{??}}
 \newcommand{\LatCmpIntactZeroDegB}{\textcolor{red}{??}}
+\newcommand{\LatCmpIntactOneDegB}{\textcolor{red}{??}}
+\newcommand{\LatCmpIntactTwoDegB}{\textcolor{red}{??}}
 \newcommand{\LatCmpReplacedZeroDegB}{\textcolor{red}{??}}
+\newcommand{\LatCmpReplacedOneDegB}{\textcolor{red}{??}}
+\newcommand{\LatCmpReplacedTwoDegB}{\textcolor{red}{??}}
 \newcommand{\LatShareDegB}{\textcolor{red}{??}}
 \newcommand{\LatShareCmpDegB}{\textcolor{red}{??}}
 \newcommand{\LatLettersDegB}{\textcolor{red}{??}}
@@ -317,15 +344,15 @@
 \newcommand{\BiasHiFlyM}{$+0.05$}
 \newcommand{\SpeedLoFlyM}{0.35}
 \newcommand{\SpeedHiFlyM}{0.66}
-\newcommand{\StrCorrDegM}{\textcolor{red}{??}}
-\newcommand{\StrTwofoldDegM}{\textcolor{red}{??}}
-\newcommand{\StrSameDegM}{\textcolor{red}{??}}
-\newcommand{\StrLoDegM}{\textcolor{red}{??}}
-\newcommand{\StrHiDegM}{\textcolor{red}{??}}
-\newcommand{\BiasLoDegM}{\textcolor{red}{??}}
-\newcommand{\BiasHiDegM}{\textcolor{red}{??}}
-\newcommand{\SpeedLoDegM}{\textcolor{red}{??}}
-\newcommand{\SpeedHiDegM}{\textcolor{red}{??}}
+\newcommand{\StrCorrDegM}{0.9994}
+\newcommand{\StrTwofoldDegM}{0.07}
+\newcommand{\StrSameDegM}{6}
+\newcommand{\StrLoDegM}{0.89}
+\newcommand{\StrHiDegM}{1.20}
+\newcommand{\BiasLoDegM}{$-0.05$}
+\newcommand{\BiasHiDegM}{$+0.06$}
+\newcommand{\SpeedLoDegM}{0.31}
+\newcommand{\SpeedHiDegM}{0.70}
 \newcommand{\StrCorrLayM}{\textcolor{red}{??}}
 \newcommand{\StrTwofoldLayM}{\textcolor{red}{??}}
 \newcommand{\StrSameLayM}{\textcolor{red}{??}}
@@ -350,12 +377,12 @@
 \newcommand{\ActAscendingFly}{2.2}
 \newcommand{\ActVisProjFly}{8.0}
 \newcommand{\ActDescendingFly}{0.1}
-\newcommand{\ActOpticDeg}{\textcolor{red}{??}}
-\newcommand{\ActSensoryDeg}{\textcolor{red}{??}}
-\newcommand{\ActCentralDeg}{\textcolor{red}{??}}
-\newcommand{\ActAscendingDeg}{\textcolor{red}{??}}
-\newcommand{\ActVisProjDeg}{\textcolor{red}{??}}
-\newcommand{\ActDescendingDeg}{\textcolor{red}{??}}
+\newcommand{\ActOpticDeg}{21.2}
+\newcommand{\ActSensoryDeg}{17.7}
+\newcommand{\ActCentralDeg}{22.2}
+\newcommand{\ActAscendingDeg}{9.9}
+\newcommand{\ActVisProjDeg}{16.6}
+\newcommand{\ActDescendingDeg}{0.5}
 \newcommand{\ActOpticLay}{\textcolor{red}{??}}
 \newcommand{\ActSensoryLay}{\textcolor{red}{??}}
 \newcommand{\ActCentralLay}{\textcolor{red}{??}}
@@ -421,28 +448,52 @@
 \newcommand{\FlyMSumsNoTwinOk}{2.3}
 \newcommand{\FlyMOrderWell}{4.9}
 \newcommand{\FlyMCodeNoTwinOk}{0.0}
+\newcommand{\FlyMSumsProdOk}{3.4}
+\newcommand{\FlyMSumsAddOk}{0.8}
+\newcommand{\FlyMSumsSubOk}{0.0}
+\newcommand{\FlyMSumsNoIdentityOk}{0.4}
+\newcommand{\FlyMSumsNoIdentityN}{229}
+\newcommand{\FlyMSylOk}{0.0}
+\newcommand{\FlyMOrderOk}{0.0}
+\newcommand{\FlyMCodeDistinct}{1}
 \newcommand{\FlyMSumsTop}{100, 25 and 111000}
 \newcommand{\FlyMSumsRight}{\texttt{0*0=0} (twice) and \texttt{75+36=111}}
 \newcommand{\FlyMSumsBinary}{180}
 \newcommand{\FlyMSumsRightLength}{131}
 \newcommand{\FlyMSylTop}{Unknowt th}
 \newcommand{\FlyMSylTopN}{110}
-\newcommand{\ShufMLastDigit}{\textcolor{red}{??}}
-\newcommand{\ShufMFirstDigit}{\textcolor{red}{??}}
-\newcommand{\ShufMSumsNoTwinOk}{\textcolor{red}{??}}
-\newcommand{\ShufMOrderWell}{\textcolor{red}{??}}
-\newcommand{\ShufMCodeNoTwinOk}{\textcolor{red}{??}}
-\newcommand{\ShufMSumsTop}{\textcolor{red}{??}}
-\newcommand{\ShufMSumsRight}{\textcolor{red}{??}}
-\newcommand{\ShufMSumsBinary}{\textcolor{red}{??}}
-\newcommand{\ShufMSumsRightLength}{\textcolor{red}{??}}
-\newcommand{\ShufMSylTop}{\textcolor{red}{??}}
-\newcommand{\ShufMSylTopN}{\textcolor{red}{??}}
+\newcommand{\ShufMLastDigit}{16.8}
+\newcommand{\ShufMFirstDigit}{41.0}
+\newcommand{\ShufMSumsNoTwinOk}{4.5}
+\newcommand{\ShufMOrderWell}{15.5}
+\newcommand{\ShufMCodeNoTwinOk}{0.0}
+\newcommand{\ShufMSumsProdOk}{34.5}
+\newcommand{\ShufMSumsAddOk}{0.8}
+\newcommand{\ShufMSumsSubOk}{1.5}
+\newcommand{\ShufMSumsNoIdentityOk}{0.9}
+\newcommand{\ShufMSumsNoIdentityN}{229}
+\newcommand{\ShufMSylOk}{28.9}
+\newcommand{\ShufMOrderOk}{5.6}
+\newcommand{\ShufMCodeDistinct}{1}
+\newcommand{\ShufMSumsTop}{110, 0 and 108}
+\newcommand{\ShufMSumsRight}{\texttt{11*1=11} (5 times), \texttt{0*7=0} (7 times), \texttt{0*0=0} (twice), \texttt{4*0=0} (three times), \texttt{6*0=0} (three times), \texttt{85-73=12} and \texttt{39+79=118}}
+\newcommand{\ShufMSumsBinary}{90}
+\newcommand{\ShufMSumsRightLength}{174}
+\newcommand{\ShufMSylTop}{Yes}
+\newcommand{\ShufMSylTopN}{114}
 \newcommand{\LayMLastDigit}{\textcolor{red}{??}}
 \newcommand{\LayMFirstDigit}{\textcolor{red}{??}}
 \newcommand{\LayMSumsNoTwinOk}{\textcolor{red}{??}}
 \newcommand{\LayMOrderWell}{\textcolor{red}{??}}
 \newcommand{\LayMCodeNoTwinOk}{\textcolor{red}{??}}
+\newcommand{\LayMSumsProdOk}{\textcolor{red}{??}}
+\newcommand{\LayMSumsAddOk}{\textcolor{red}{??}}
+\newcommand{\LayMSumsSubOk}{\textcolor{red}{??}}
+\newcommand{\LayMSumsNoIdentityOk}{\textcolor{red}{??}}
+\newcommand{\LayMSumsNoIdentityN}{\textcolor{red}{??}}
+\newcommand{\LayMSylOk}{\textcolor{red}{??}}
+\newcommand{\LayMOrderOk}{\textcolor{red}{??}}
+\newcommand{\LayMCodeDistinct}{\textcolor{red}{??}}
 \newcommand{\LayMSumsTop}{\textcolor{red}{??}}
 \newcommand{\LayMSumsRight}{\textcolor{red}{??}}
 \newcommand{\LayMSumsBinary}{\textcolor{red}{??}}
@@ -454,6 +505,14 @@
 \newcommand{\FrozMSumsNoTwinOk}{\textcolor{red}{??}}
 \newcommand{\FrozMOrderWell}{\textcolor{red}{??}}
 \newcommand{\FrozMCodeNoTwinOk}{\textcolor{red}{??}}
+\newcommand{\FrozMSumsProdOk}{\textcolor{red}{??}}
+\newcommand{\FrozMSumsAddOk}{\textcolor{red}{??}}
+\newcommand{\FrozMSumsSubOk}{\textcolor{red}{??}}
+\newcommand{\FrozMSumsNoIdentityOk}{\textcolor{red}{??}}
+\newcommand{\FrozMSumsNoIdentityN}{\textcolor{red}{??}}
+\newcommand{\FrozMSylOk}{\textcolor{red}{??}}
+\newcommand{\FrozMOrderOk}{\textcolor{red}{??}}
+\newcommand{\FrozMCodeDistinct}{\textcolor{red}{??}}
 \newcommand{\FrozMSumsTop}{\textcolor{red}{??}}
 \newcommand{\FrozMSumsRight}{\textcolor{red}{??}}
 \newcommand{\FrozMSumsBinary}{\textcolor{red}{??}}
@@ -465,6 +524,14 @@
 \newcommand{\GruMSumsNoTwinOk}{\textcolor{red}{??}}
 \newcommand{\GruMOrderWell}{\textcolor{red}{??}}
 \newcommand{\GruMCodeNoTwinOk}{\textcolor{red}{??}}
+\newcommand{\GruMSumsProdOk}{\textcolor{red}{??}}
+\newcommand{\GruMSumsAddOk}{\textcolor{red}{??}}
+\newcommand{\GruMSumsSubOk}{\textcolor{red}{??}}
+\newcommand{\GruMSumsNoIdentityOk}{\textcolor{red}{??}}
+\newcommand{\GruMSumsNoIdentityN}{\textcolor{red}{??}}
+\newcommand{\GruMSylOk}{\textcolor{red}{??}}
+\newcommand{\GruMOrderOk}{\textcolor{red}{??}}
+\newcommand{\GruMCodeDistinct}{\textcolor{red}{??}}
 \newcommand{\GruMSumsTop}{\textcolor{red}{??}}
 \newcommand{\GruMSumsRight}{\textcolor{red}{??}}
 \newcommand{\GruMSumsBinary}{\textcolor{red}{??}}
@@ -476,6 +543,14 @@
 \newcommand{\FlyFSumsNoTwinOk}{\textcolor{red}{??}}
 \newcommand{\FlyFOrderWell}{\textcolor{red}{??}}
 \newcommand{\FlyFCodeNoTwinOk}{\textcolor{red}{??}}
+\newcommand{\FlyFSumsProdOk}{\textcolor{red}{??}}
+\newcommand{\FlyFSumsAddOk}{\textcolor{red}{??}}
+\newcommand{\FlyFSumsSubOk}{\textcolor{red}{??}}
+\newcommand{\FlyFSumsNoIdentityOk}{\textcolor{red}{??}}
+\newcommand{\FlyFSumsNoIdentityN}{\textcolor{red}{??}}
+\newcommand{\FlyFSylOk}{\textcolor{red}{??}}
+\newcommand{\FlyFOrderOk}{\textcolor{red}{??}}
+\newcommand{\FlyFCodeDistinct}{\textcolor{red}{??}}
 \newcommand{\FlyFSumsTop}{\textcolor{red}{??}}
 \newcommand{\FlyFSumsRight}{\textcolor{red}{??}}
 \newcommand{\FlyFSumsBinary}{\textcolor{red}{??}}
@@ -487,6 +562,14 @@
 \newcommand{\GruFSumsNoTwinOk}{\textcolor{red}{??}}
 \newcommand{\GruFOrderWell}{\textcolor{red}{??}}
 \newcommand{\GruFCodeNoTwinOk}{\textcolor{red}{??}}
+\newcommand{\GruFSumsProdOk}{\textcolor{red}{??}}
+\newcommand{\GruFSumsAddOk}{\textcolor{red}{??}}
+\newcommand{\GruFSumsSubOk}{\textcolor{red}{??}}
+\newcommand{\GruFSumsNoIdentityOk}{\textcolor{red}{??}}
+\newcommand{\GruFSumsNoIdentityN}{\textcolor{red}{??}}
+\newcommand{\GruFSylOk}{\textcolor{red}{??}}
+\newcommand{\GruFOrderOk}{\textcolor{red}{??}}
+\newcommand{\GruFCodeDistinct}{\textcolor{red}{??}}
 \newcommand{\GruFSumsTop}{\textcolor{red}{??}}
 \newcommand{\GruFSumsRight}{\textcolor{red}{??}}
 \newcommand{\GruFSumsBinary}{\textcolor{red}{??}}
@@ -494,4 +577,6 @@
 \newcommand{\GruFSylTop}{\textcolor{red}{??}}
 \newcommand{\GruFSylTopN}{\textcolor{red}{??}}
 \newcommand{\SylN}{114}
+\newcommand{\CodeABN}{41}
+\newcommand{\CodeN}{64}
 \newcommand{\OrderN}{142}

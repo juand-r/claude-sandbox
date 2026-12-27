@@ -67,6 +67,18 @@ for w, W in [("fly", "Fly"), ("degree", "Deg"), ("counts", "Cnt"), ("random", "R
             v = [g["val"] for g in grid if g["wiring"] == w and g["readout"] == ro and g["gain"] == 3.0 and g["leak"] == leak]
             put("Grid" + W + R + L, f"{v[-1]:.2f}" if v else None)
 
+# the start of training, fly and degree shuffle: batch loss at steps 1 and 50 (paired batches), held-out gaps at steps 500 and M
+lg = {r: {x["step"]: x for x in jl(f"runs/{r}/log.jsonl")} for r in ("fly", "degree")}
+ok = all(st in lg[r] for r in lg for st in (1, 50))
+put("TrainStepOne", f"{lg['fly'][1]['bits']:.2f}" if ok and abs(lg['fly'][1]['bits'] - lg['degree'][1]['bits']) < 1e-6 else None)
+put("TrainFlyFifty", f"{lg['fly'][50]['bits']:.2f}" if ok else None)
+put("TrainDegFifty", f"{lg['degree'][50]['bits']:.2f}" if ok else None)
+e5 = {r: at(r, 500, full=False) for r in ("fly", "degree")}
+e20 = {r: at(r, M, full=False) for r in ("fly", "degree")}
+for d, D in [("story", "Story"), ("code", "Code"), ("logic", "Logic"), ("math", "Math")]:
+    put(f"GapEarly{D}", f"{e5['fly']['bits'][d] - e5['degree']['bits'][d]:.2f}" if all(e5.values()) else None)
+    put(f"GapLate{D}", f"{e20['fly']['bits'][d] - e20['degree']['bits'][d]:.2f}" if all(e20.values()) else None)
+
 # run-to-run variation: a second seed (new initial values, data order and, for the shuffle, a new graph)
 for run, tag in [("fly", "SdFlyA"), ("fly_s1", "SdFlyB"), ("degree", "SdDegA"), ("degree_s1", "SdDegB")]:
     r = at(run, 500, full=False)
@@ -199,7 +211,8 @@ for A_, B_, W in [(f"fly_{M}", f"degree_{M}", "Deg"), (f"fly_{M}", f"layered_{M}
     for k, K in enumerate(["Zero", "One", "Two"]):
         put(f"LatCmp{K}{W}", ci3(lc["diff_bits"][k], lc["diff_lo"][k], lc["diff_hi"][k]) if lc else None)
     for part, P in [("intact", "Intact"), ("replaced", "Replaced")]:
-        put(f"LatCmp{P}Zero{W}", ci3(*(lc[f"{part}_diff_{x}"][0] for x in ("bits", "lo", "hi"))) if lc else None)
+        for k, K in enumerate(["Zero", "One", "Two"]):
+            put(f"LatCmp{P}{K}{W}", ci3(*(lc[f"{part}_diff_{x}"][k] for x in ("bits", "lo", "hi"))) if lc else None)
     put(f"LatShare{W}", f"{lc['share0_b']:.2f}" if lc else None)
     put(f"LatShareCmp{W}", f"${lc['share0_diff_lo']:+.2f}$ to ${lc['share0_diff_hi']:+.2f}$" if lc else None)
     put(f"LatLetters{W}", f"{lc['letters_cost0_b']:.2f}" if lc else None)
@@ -383,6 +396,14 @@ for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "ShufM"), (f"layered_{M}
     put(tag + "SumsNoTwinOk", pct(b["sums_strict"]["no_twin"]["exact"]) if b else None)
     put(tag + "OrderWell", pct(b["puzzles"]["by_kind"]["well_formed"]["order"]) if b else None)
     put(tag + "CodeNoTwinOk", pct(b["code"]["no_twin"]["correct"]) if b else None)
+    put(tag + "SumsProdOk", pct(b["sums"]["by_op"]["exact"]["*"]) if b else None)
+    put(tag + "SumsAddOk", pct(b["sums"]["by_op"]["exact"]["+"]) if b else None)
+    put(tag + "SumsSubOk", pct(b["sums"]["by_op"]["exact"]["-"]) if b else None)
+    put(tag + "SumsNoIdentityOk", pct(b["sums_strict"]["no_identity"]["exact"]) if b else None)
+    put(tag + "SumsNoIdentityN", str(b["sums_strict"]["no_identity"]["n"]) if b else None)
+    put(tag + "SylOk", pct(b["puzzles"]["by_kind"]["exact"]["syllogism"]) if b else None)
+    put(tag + "OrderOk", pct(b["puzzles"]["by_kind"]["exact"]["order"]) if b else None)
+    put(tag + "CodeDistinct", str(len({g for _, _, g in a["code"]})) if a else None)    # different code answers
     sums = [g.rstrip() for _, _, g in a["math"]] if a else None
     if a:
         top = Counter(sums).most_common(3)
@@ -404,6 +425,9 @@ for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "ShufM"), (f"layered_{M}
         put(tag + "SylTop", None)
         put(tag + "SylTopN", None)
 put("SylN", str(b0["puzzles"]["n_by_kind"]["syllogism"]) if b0 else None)
+a0 = ja(f"answers_fly_{M}")                         # the code prompts are the same for every model
+put("CodeABN", str(sum("def f(a, b)" in q for q, _, _ in a0["code"])) if a0 else None)
+put("CodeN", str(len(a0["code"])) if a0 else None)
 put("OrderN", str(b0["puzzles"]["n_by_kind"]["order"]) if b0 else None)
 
 

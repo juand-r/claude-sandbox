@@ -110,7 +110,10 @@ same steps}
 \subsection{Does the fly's wiring help?}
 \label{sec:wiring}
 
-\todo{main claim, from the comparison at step \Matched}
+The fly's wiring did not help. At the matched step the degree-preserving shuffle predicted
+all four kinds of held-out text better than the fly network, by margins far outside the
+sampling intervals. It also answered more problems exactly, though almost entirely with
+shallow rules of the kind the fly network used.
 
 Table~\ref{tab:matched} compares all the networks at step \Matched, and
 Figure~\ref{fig:traincurves} follows the training loss step by step. Every network reads
@@ -127,9 +130,46 @@ on it. Lower is better. Every network sees the same characters in the same order
 \label{fig:traincurves}
 \end{figure}
 
-\todo{fly against the degree-preserving shuffle: held-out differences with intervals
-(\CmpFlyDegStory{} etc.), the training curves, and the seed spread at step 500 (\SdFlyAStory{},
-\SdFlyBStory{}, \SdDegAStory{}, \SdDegBStory)}
+On held-out text the fly network needed more bits per character than the degree-preserving
+shuffle on every kind of text (Table~\ref{tab:matched}). The differences, fly minus shuffle,
+with 95\% intervals from the paired bootstrap, are \CmpFlyDegStory{} on stories,
+\CmpFlyDegMath{} on sums, \CmpFlyDegCode{} on code and \CmpFlyDegLogic{} on puzzles. Without
+the end-of-document target at the 600-character cut, the story difference is
+\CmpFlyDegStoryUncut. These intervals cover only the sampling of documents. How much the
+difference could move from one run to the next is a separate question, which the second seed
+of each network addresses (Section~\ref{sec:controls}).
+\todo{seed spread at step 500 (\SdFlyAStory, \SdFlyBStory, \SdDegAStory, \SdDegBStory)}
+
+The shuffle pulled ahead at the very start. Both networks begin with the same prediction, the
+letter frequencies, and so with the same training loss at step 1 (\TrainStepOne{} bits per
+character). By step 50, while the learning rate was still rising, the shuffle's loss on its
+training batch was \TrainDegFifty{} bits against the fly's \TrainFlyFifty{}
+(Figure~\ref{fig:traincurves}). It stayed ahead on all four kinds of text for the rest of the
+2,000 steps. On held-out stories the gap grew from \GapEarlyStory{} bits per character at
+step 500 to \GapLateStory{} at step \Matched; on code it narrowed from \GapEarlyCode{} to
+\GapLateCode{}, and on puzzles from \GapEarlyLogic{} to \GapLateLogic.
+
+The shuffle answered \ShufMSumAcc\% of the held-out sums and \ShufMLogicAcc\% of the
+puzzles exactly, against \FlyMSumAcc\% and \FlyMLogicAcc\% for the fly network, and
+\ShufMCodeRuns\% of its code answers ran, against none of the fly's. None of its functions
+returned the right values. The answers show where the points come from (Table~\ref{tab:breakdown}).
+It got \ShufMSumsProdOk\% of the products right but only \ShufMSumsAddOk\% of the additions
+and \ShufMSumsSubOk\% of the subtractions, and almost all of its right answers are products
+with 0 or 1: \ShufMSumsRight. Leaving out the sums that a rule for 0 and 1 settles, it
+answered \ShufMSumsNoIdentityOk\% of the remaining \ShufMSumsNoIdentityN{} exactly. Its last
+digit was right for \ShufMLastDigit\% of the sums, no more often than the best constant guess
+(\BaseLastDigit\%). To every syllogism it answered ``\ShufMSylTop'', which is right for
+\ShufMSylOk\% of them, less often than always giving the most common answer
+(\BaseSylMajority\%). It named a person from the puzzle in \ShufMOrderWell\% of the order
+puzzles and the right person in \ShufMOrderOk\%. All \CodeN{} of its code answers were the
+same line, \texttt{return a \% 7 == 0}, followed by the end of the document. That line runs for
+the \CodeABN{} problems whose function takes arguments \texttt{a} and \texttt{b}, and the
+other problems' functions take a list called \texttt{xs}, so for them \texttt{a} is undefined.
+
+So the shuffle learned the same kind of thing as the fly network, only more of it: the layout
+of each kind of document, where an answer goes and how it ends, frequent answers, and words.
+Neither network learned the operations that the problems test. The size of the gap, and how
+early it appeared, are what Sections~\ref{sec:distance} and~\ref{sec:layered} try to explain.
 
 \todo{fly against the frozen fly and the GRU}
 
@@ -189,7 +229,7 @@ less on characters further back.
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.62\linewidth]{fig/latest.pdf}
-\caption{How much worse the fly network's prediction of the next character gets when one earlier
+\caption{How much worse a network's prediction of the next character gets when one earlier
 character is replaced, against how many characters ago the replaced one was read; 0 is the
 readout right after it. Mean over \LatStories{} held-out stories with \LatPositions{} replaced
 positions each, at step \Matched. The replacement is drawn from the stories' character
@@ -198,8 +238,36 @@ frequencies; every network gets the same stories, positions and replacements. Th
 \label{fig:latest}
 \end{figure}
 
-\todo{the two shuffles' profiles in Figure~\ref{fig:latest} (\LatZeroDeg, \LatZeroLay), and
-whether access to the latest character differs}
+The degree-preserving shuffle uses its latest character more (Figure~\ref{fig:latest}). Right
+after the replaced character its prediction costs \LatZeroDeg{} bits more, against
+\LatZeroFly{} for the fly network. The paired difference, shuffle minus fly over the same
+stories, positions and replacements, is \LatCmpZeroDeg. Before measuring it I had fixed a
+margin of \LatMargin{} bits, a tenth of the fly network's cost, below which I would call the two
+equal (NOTES.md, 27 December); the difference is well beyond it. It holds for letters replaced
+by letters alone (\LatLettersCmpDeg, over \LatLettersPositions{} replacements), so it does not
+come only from coarse changes such as a space put into a word. At later readouts the difference
+is smaller: \LatCmpOneDeg{} one character later and \LatCmpTwoDeg{} two later. The share of
+the summed cost that falls at the first readout is \LatShareFly{} for the fly network and
+\LatShareDeg{} for the shuffle; the interval of the difference, \LatShareCmpDeg, rules out
+neither equality nor a small rise.
+
+Part of the larger cost comes from the shuffle being a better model overall. At the readout
+right after the replaced character, its intact prediction needs fewer bits than the fly's
+(difference \LatCmpIntactZeroDeg). But its prediction after a wrong character is worse than the
+fly's, by \LatCmpReplacedZeroDeg, although at the next two readouts its predictions after the
+wrong character are better than the fly's (\LatCmpReplacedOneDeg{} and \LatCmpReplacedTwoDeg).
+My reading of the two parts is that the shuffle relies more on the latest character at the
+moment it arrives: it gains more from the right one and loses more to a wrong one. The
+measurement itself says only how much the prediction changes. A check matched for overall
+quality, against the shuffle's second seed at step 500, is still to come.
+\todo{quality-matched check: \LatCmpZeroDegB}
+
+These results fit the timing account: the shuffle's prediction depends more on the character
+just read, and the shuffle has \DnDegTwo{} outputs within reach of it where the fly network has
+\DnFlyTwo. They do not show that distance is the cause, because the shuffle also differs from
+the fly in its partners, its reciprocal connections and its sign mix. The layered shuffle, which
+keeps the fly's distances, separates these (Section~\ref{sec:layered}).
+\todo{the layered profile: \LatZeroLay, \LatCmpZeroLay, \LatCmpZeroDegLay}
 
 The shuffle changes other things too. Reciprocal connections, whose reverse also exists, are
 \RecipFly\% of the fly's connections and \RecipDeg\% of the shuffled brain's. And the visual

@@ -58,3 +58,57 @@ But in a * 2) * 5
 One day, a bird to blick? Yes
 No is levery. They wug? Yen
 ---
+
+==================== step 2000, 5.12M characters
+58+93='110'  (want 151)
+84+55='108'  (want 139)
+8+68='118'  (want 76)
+649+718='1108'  (want 1367)
+78+95='110'  (want 173)
+83+38='118'  (want 121)
+84-39='4'  (want 45)
+54+88='118'  (want 142)
+39-38='5'  (want 1)
+11*9='9'  (want 99)
+37+82='110'  (want 119)
+37+44='110'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Yes'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Vic'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Yes'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Zoe'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Tom'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Zoe'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'Yes'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Yes'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Zoe'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Yes'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Zoe'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Yes'  (want Unknown)
+# take a, add 4
+def f(a, b):
+    return a % 7 == 0
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+    return a % 7 == 0
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+    return a % 7 == 0
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+    return a % 7 == 0
+   [reference]
+    return (b * 6) * 4
+Once upon a time, ther put number and playing, Tim and did and to the can sad huging bangry. They braing so happy and dicking to play with hed his hom looked and pim. They happy to got pim watch had a big band to each fun her and pla gare got to did not said, "Than Hal in the not metpler than They with the add of like pincand they aske pitt and the add lock. Tom wasted to shar very but the skeat wanted to saw a b
+---
+Tom and his dog and a big not the gard noight and garged at to play and and shain you cared in to reough is poisffaster thing and sappy found reach, choush making wer than Hal. He was very happy and a mox. The came blick? Zoe sad a so that shings!" Then sught and the bad fip. They dicoush it fasted though making. They park than They sho the pun and and Tim molat to but to his that a big big a big with ther but a
+---
+The little girl was sad becaused the would the add big trick the blick. They tours a ic somett the kin his. The siffishowent to hat of the numbyed. They play is a lotle pick the fin. And a garou chat shot was a blick. She asked to the started to han Tom than Tom. The clook the man to the bird. Then sumberfing to b than Ivy is heas fip. It would rockulf fiplay wash friends wark blicking roprs and put the cart and so day, the wan
+---
+One day, a bird loved to mox. Mom and the was mom. Thing for houghtet?" Moman Tom liked to her min thought and play with tred so was a big for hom had you can and maknown day to good coot the putinke ups are twas and the can and hid, "That on ther mom that sur that so had was craked to the can One did to her chan saw lot was was a sofelt and she dad a blick. Thinks was a what ight was to the sugh and was a known
+---

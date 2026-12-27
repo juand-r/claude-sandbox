@@ -604,3 +604,21 @@ training slowed to about 11 s a step meanwhile): L_k for k = 0..8 = 3.90 (3.61 t
 moments 2.92; share at k = 0 0.53; 95% of the summed cost falls at k = 0..2. With 64 stories every
 interval excludes zero up to k = 8 (with 16 they included zero from k = 6). Margin for the
 comparisons (10% of L_0): 0.39 bits. inputs_sha1 1cdd32e5...
+
+2026-12-27 02:47 Degree shuffle at step 2,000 (run finished 02:36; analyses 02:36-02:42 by log).
+Held-out bits per character, fly / degree: stories 2.97 / 2.30, sums 2.69 / 2.60, code 1.11 / 0.63,
+puzzles 1.79 / 0.92. Paired differences, fly minus degree: +0.664 (0.633 to 0.693), +0.090 (0.066 to
+0.116), +0.480 (0.422 to 0.533), +0.875 (0.843 to 0.908). Exact: sums 8.6% (fly 1.2), puzzles 16.0%
+(fly 0), code runs 64.1% (fly 0), correct 0. The degree's points are shallow: 20 of its 22 right
+sums are products with 0 or 1; 0.9% of the 229 sums an identity rule does not settle; last digit
+16.8% against a best constant 17.6%; "Yes" to all 114 syllogisms (28.9% right, below the majority
+answer's 42.1%); order puzzles 5.6% exact. All 64 code answers are "return a % 7 == 0" then end of
+document; they run for the 41 prompts with def f(a, b) (41 = 64.1% of 64).
+Start of training: equal batch loss at step 1 (5.61); at step 50 degree 3.54, fly 4.82. Active share
+(state > 0.01) at step 1: degree 0.23, fly 0.12.
+Latest-character, degree minus fly (64 stories, margin 0.39): L_0 +1.17 (0.92 to 1.42) = positive,
+beyond the margin; L_1 +0.44, L_2 +0.37; share at k = 0 0.531 vs 0.542, difference -0.010 to +0.032
+= undetermined; letters only +1.38 (1.06 to 1.71). Split at k = 0: intact -0.70 (-0.80 to -0.60),
+replaced +0.47 (0.24 to 0.70); at k = 1 and 2 the replaced part is negative (-0.25, -0.38). Under
+the rule, item 1 holds and the share is undetermined; which reading applies waits for the layered
+profile and the quality-matched check (degree seed 1 at step 500).
