@@ -172,9 +172,10 @@ worse each following prediction became (Figure~\ref{fig:latest}; \texttt{analysi
 \LatStories{} stories with \LatPositions{} replaced positions each). At the readout right after
 the replaced character, the fly network's prediction of the next character costs \LatZeroFly{}
 bits more (interval \LatZeroCIFly). One character later the cost is \LatOneFly{}, two later
-\LatTwoFly{} and three later \LatThreeFly{} (interval \LatThreeCIFly). \todo{check against the
-64-story values: after that a tenth of a bit or less}, and the intervals first include zero
-\LatFirstZeroFly{} characters after the replacement. So the latest character reaches the
+\LatTwoFly{} and three later \LatThreeFly{} (interval \LatThreeCIFly). From the fourth
+character on it is about a tenth of a bit or less (\LatFourFly{} at the fourth), but it is still
+above zero at the last readout measured, \LatLastK{} characters later (\LatLastFly{} bits,
+interval \LatLastCIFly). So the latest character reaches the
 prediction at once. At that moment it can do so only through the \DnFlyTwo{} descending neurons
 within two synapses of the input; the readout's normalisation spreads their change to the other
 outputs but adds no other source. Whether the network would use the latest character more with

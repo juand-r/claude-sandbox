@@ -179,16 +179,34 @@ for w, W in [("fly", "Fly"), ("degree", "Deg"), ("layered", "Lay")]:
         put("LatShareFly", f"{la['cost_bits'][0] / sum(la['cost_bits']):.2f}" if la else None)
         put("LatStories", str(la["stories"]) if la else None)
         put("LatPositions", str(la["positions_per_story"]) if la else None)
-        zero = [k for k, lo in zip(la["k"], la["lo"]) if lo <= 0] if la else []
-        put("LatFirstZeroFly", str(zero[0]) if zero else None)          # first k whose interval includes zero
+        put("LatFourFly", f"{la['cost_bits'][4]:.2f}" if la else None)
+        put("LatLastK", str(la["k"][-1]) if la else None)
+        put("LatLastFly", f"{la['cost_bits'][-1]:.3f}" if la else None)
+        put("LatLastCIFly", f"${la['lo'][-1]:.3f}$ to ${la['hi'][-1]:.3f}$" if la else None)
         put("LatFirstThreeFly", f"{100 * sum(la['cost_bits'][:3]) / sum(la['cost_bits']):.0f}" if la else None)
-# paired: a shuffle minus the fly (analysis.py latest_compare); share of the summed cost at k = 0
-for w, W in [("degree", "Deg"), ("layered", "Lay")]:
-    lc = ja(f"latest_cmp_fly_{M}_{w}_{M}")
+# paired: B minus A (analysis.py latest_compare); share of the summed cost at k = 0. Tags: Deg and Lay are a
+# shuffle minus the fly, DegLay the degree shuffle minus the layered one, DegB degree seed 1 at step 500 minus the fly
+# (a check matched roughly for quality). The margin for "equivalent" is 10% of the fly's L_0 (NOTES.md, 27 December).
+lf = ja(f"latest_fly_{M}")
+put("LatMargin", f"{0.1 * lf['cost_bits'][0]:.2f}" if lf else None)
+def ci3(v, lo, hi):
+    return f"${v:+.2f}$ (${lo:+.2f}$ to ${hi:+.2f}$)"
+
+
+for A_, B_, W in [(f"fly_{M}", f"degree_{M}", "Deg"), (f"fly_{M}", f"layered_{M}", "Lay"),
+                  (f"layered_{M}", f"degree_{M}", "DegLay"), (f"fly_{M}", "degree_s1_500", "DegB")]:
+    lc = ja(f"latest_cmp_{A_}_{B_}")
     for k, K in enumerate(["Zero", "One", "Two"]):
-        put(f"LatCmp{K}{W}", f"${lc['diff_bits'][k]:+.2f}$ (${lc['diff_lo'][k]:+.2f}$ to ${lc['diff_hi'][k]:+.2f}$)" if lc else None)
+        put(f"LatCmp{K}{W}", ci3(lc["diff_bits"][k], lc["diff_lo"][k], lc["diff_hi"][k]) if lc else None)
+    for part, P in [("intact", "Intact"), ("replaced", "Replaced")]:
+        put(f"LatCmp{P}Zero{W}", ci3(*(lc[f"{part}_diff_{x}"][0] for x in ("bits", "lo", "hi"))) if lc else None)
     put(f"LatShare{W}", f"{lc['share0_b']:.2f}" if lc else None)
     put(f"LatShareCmp{W}", f"${lc['share0_diff_lo']:+.2f}$ to ${lc['share0_diff_hi']:+.2f}$" if lc else None)
+    put(f"LatLetters{W}", f"{lc['letters_cost0_b']:.2f}" if lc else None)
+    put(f"LatLettersCmp{W}", ci3(lc["letters_diff0"], lc["letters_diff0_lo"], lc["letters_diff0_hi"]) if lc else None)
+    if W == "Deg":
+        put("LatLettersFly", f"{lc['letters_cost0_a']:.2f}" if lc else None)
+        put("LatLettersPositions", f"{lc['letters_positions']:,}" if lc else None)
 
 # how far training moved the strengths
 for name, tag in [(f"fly_{M}", "FlyM"), (f"degree_{M}", "DegM"), (f"layered_{M}", "LayM"), (f"fly_{FS}", "FlyF")]:
