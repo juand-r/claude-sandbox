@@ -649,3 +649,8 @@ step 1 to 0.16, the degree's level. The reading rule is fixed and applies at ste
 step 2,000): layered stories 3.18, sums 2.74, code 1.55, puzzles 2.14; fly 3.30, 2.81, 2.00, 2.42;
 degree 2.83, 2.75, 1.13, 1.43. Layered lies between the two on stories, code and puzzles, nearer the
 fly ((Y-D)/(F-D) by hand: 0.75, 0.49, 0.72), and slightly below both on sums.
+
+2026-12-27 03:53 Observation at step 1,000 (held-out; not the test): layered stories 2.87, sums 2.72,
+code 1.01, puzzles 1.52; fly 3.17, 2.81, 1.49, 2.13; degree 2.61, 2.67, 0.90, 1.21. By hand,
+(Y-D)/(F-D) = 0.47, 0.39, 0.19, 0.34: the layered run has moved from near the fly (step 500) toward
+the degree shuffle.

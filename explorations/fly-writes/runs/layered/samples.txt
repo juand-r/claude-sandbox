@@ -1,0 +1,59 @@
+
+==================== step 1000, 2.56M characters
+58+93='128'  (want 151)
+84+55='108'  (want 139)
+8+68='128'  (want 76)
+649+718='108'  (want 1367)
+78+95='118'  (want 173)
+83+38='128'  (want 121)
+84-39='128'  (want 45)
+54+88='118'  (want 142)
+39-38='128'  (want 1)
+11*9='40'  (want 99)
+37+82='128'  (want 119)
+37+44='128'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Yes'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Yes'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Yes'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Yes'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Yes'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Yes'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'Yes'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Yes'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Yes'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Yes'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Yes'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Yes'  (want Unknown)
+# take a, add 4
+def f(a, b):
+    return b * 0
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+    return b * 0
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+    return b * 0
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+    return b * 0
+   [reference]
+    return (b * 6) * 4
+Once upon a time wa thanin, the had woply. Who is hare coun.""Yos, den and The was are brinsod. Hold in fores ork. Is Zoe. Who is a wis, "He, wuund roo is fisted to was om. She ling, subt cake in the poy. Ip is heavier and a was molser. "Whe in the sowa. Lee soonke cut. Hol sooperied to the woust fis tows ard sand rex for than Bub? Yes
+Ann asder lonke a bic than Zoe. Who is nowhe pom. Who is boge wan mom. Who is 
+---
+Tom and his doge tooce sunted the nome. Lee is loukden on, multiply and Tom. She awisd cound enorkeed fos. He was ware bic some fored. "Lo'w soorle borken and the king in xs is is fore woukdis othe are wan smilly blick a a bif lloked he pond enime, and and and dad.
+" her im come whar he pim. Lily soed on, now his folses ore fand and ever in a to sed taling toned
+Ben the bis lowrs frine. Fay is  hate named he for
+---
+The little girl was sad becauser than was subtract 4
+def f(a, b):
+    return b - 9
+---
+One day, a bird for xo kis to is a bigh. Wo is ostopey, "Mom koo haws walt pom the boik aster. Is Any om. He was friin.
+---
