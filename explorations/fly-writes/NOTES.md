@@ -644,3 +644,8 @@ against 1) and strength changes (6% never moved against 41%).
 layered shuffle is at 2.89 bits, the fly at 3.01, the degree shuffle at 2.42. The layered run was
 worse than the fly to about step 250 and slightly better after. Its active share fell from 0.44 at
 step 1 to 0.16, the degree's level. The reading rule is fixed and applies at step 2,000.
+
+2026-12-27 03:18 Observation at step 500 (held-out, one evaluation each; not the test, which is at
+step 2,000): layered stories 3.18, sums 2.74, code 1.55, puzzles 2.14; fly 3.30, 2.81, 2.00, 2.42;
+degree 2.83, 2.75, 1.13, 1.43. Layered lies between the two on stories, code and puzzles, nearer the
+fly ((Y-D)/(F-D) by hand: 0.75, 0.49, 0.72), and slightly below both on sums.
