@@ -1,0 +1,97 @@
+{
+ "settings": {
+  "gain": 2.0,
+  "drive": 1.0,
+  "ticks": 12,
+  "thr": 0.01,
+  "apl": 0.0,
+  "bias": 0.0,
+  "cover": 0.5
+ },
+ "n_odors": 98,
+ "glomeruli_with_data": 47,
+ "stages": {
+  "olfactory": {
+   "n": 2281,
+   "share_above_thr_mean": 0.518820066386923,
+   "share_above_thr_q10_q90": [
+    0.45931608943445856,
+    0.5882507672073652
+   ],
+   "never_above_thr": 0.09688733011836914,
+   "mean_rate": 0.05910184234380722,
+   "max_rate": 0.6017184853553772
+  },
+  "ALPN": {
+   "n": 685,
+   "share_above_thr_mean": 0.7376135855802175,
+   "share_above_thr_q10_q90": [
+    0.6846715328467153,
+    0.7843795620437957
+   ],
+   "never_above_thr": 0.12700729927007298,
+   "mean_rate": 0.05194239690899849,
+   "max_rate": 0.41525745391845703
+  },
+  "ALLN": {
+   "n": 427,
+   "share_above_thr_mean": 0.779142570377097,
+   "share_above_thr_q10_q90": [
+    0.7386416861826698,
+    0.8126463700234192
+   ],
+   "never_above_thr": 0.13348946135831383,
+   "mean_rate": 0.0536782406270504,
+   "max_rate": 0.4661756455898285
+  },
+  "Kenyon_Cell": {
+   "n": 5177,
+   "share_above_thr_mean": 0.9346796860525164,
+   "share_above_thr_q10_q90": [
+    0.9323546455476145,
+    0.9366428433455669
+   ],
+   "never_above_thr": 0.06239134633957891,
+   "mean_rate": 0.09456504136323929,
+   "max_rate": 0.4302820563316345
+  },
+  "APL": {
+   "n": 2,
+   "share_above_thr_mean": 1.0,
+   "share_above_thr_q10_q90": [
+    1.0,
+    1.0
+   ],
+   "never_above_thr": 0.0,
+   "mean_rate": 0.1339467465877533,
+   "max_rate": 0.213628888130188
+  },
+  "MBON": {
+   "n": 96,
+   "share_above_thr_mean": 0.8829719387755102,
+   "share_above_thr_q10_q90": [
+    0.875,
+    0.8854166666666666
+   ],
+   "never_above_thr": 0.10416666666666667,
+   "mean_rate": 0.09747433662414551,
+   "max_rate": 0.2783963978290558
+  },
+  "LHLN": {
+   "n": 514,
+   "share_above_thr_mean": 0.8679226554435003,
+   "share_above_thr_q10_q90": [
+    0.7906614785992218,
+    0.9169260700389105
+   ],
+   "never_above_thr": 0.011673151750972763,
+   "mean_rate": 0.053912095725536346,
+   "max_rate": 0.3911181688308716
+  }
+ },
+ "mean_odor_pair_correlation": {
+  "ORN": 0.36502010999112006,
+  "PN": 0.527182898922815,
+  "KC": 0.5079773113132269
+ }
+}

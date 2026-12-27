@@ -1,0 +1,97 @@
+{
+ "settings": {
+  "gain": 2.0,
+  "drive": 1.0,
+  "ticks": 12,
+  "thr": 0.01,
+  "apl": 1.0,
+  "bias": -0.1,
+  "cover": 0.5
+ },
+ "n_odors": 98,
+ "glomeruli_with_data": 47,
+ "stages": {
+  "olfactory": {
+   "n": 2281,
+   "share_above_thr_mean": 0.2516798038812193,
+   "share_above_thr_q10_q90": [
+    0.12643577378342832,
+    0.4025865848312144
+   ],
+   "never_above_thr": 0.14204296361245067,
+   "mean_rate": 0.03241303190588951,
+   "max_rate": 0.5842047929763794
+  },
+  "ALPN": {
+   "n": 685,
+   "share_above_thr_mean": 0.05379115149709519,
+   "share_above_thr_q10_q90": [
+    0.0054014598540146,
+    0.11240875912408758
+   ],
+   "never_above_thr": 0.5722627737226277,
+   "mean_rate": 0.0060112327337265015,
+   "max_rate": 0.3488835096359253
+  },
+  "ALLN": {
+   "n": 427,
+   "share_above_thr_mean": 0.010586435979544043,
+   "share_above_thr_q10_q90": [
+    0.0,
+    0.02880562060889929
+   ],
+   "never_above_thr": 0.7892271662763466,
+   "mean_rate": 0.0008285654475912452,
+   "max_rate": 0.4271544814109802
+  },
+  "Kenyon_Cell": {
+   "n": 5177,
+   "share_above_thr_mean": 0.032744911756473885,
+   "share_above_thr_q10_q90": [
+    0.0,
+    0.09661966389801041
+   ],
+   "never_above_thr": 0.5375700212478269,
+   "mean_rate": 0.0014648472424596548,
+   "max_rate": 0.26892781257629395
+  },
+  "APL": {
+   "n": 2,
+   "share_above_thr_mean": 0.0,
+   "share_above_thr_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "never_above_thr": 1.0,
+   "mean_rate": 0.0,
+   "max_rate": 0.0
+  },
+  "MBON": {
+   "n": 96,
+   "share_above_thr_mean": 0.0,
+   "share_above_thr_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "never_above_thr": 1.0,
+   "mean_rate": 0.0,
+   "max_rate": 0.0
+  },
+  "LHLN": {
+   "n": 514,
+   "share_above_thr_mean": 0.02148018740570158,
+   "share_above_thr_q10_q90": [
+    0.0,
+    0.05719844357976649
+   ],
+   "never_above_thr": 0.5894941634241245,
+   "mean_rate": 0.001359498011879623,
+   "max_rate": 0.30426308512687683
+  }
+ },
+ "mean_odor_pair_correlation": {
+  "ORN": 0.19972896646109423,
+  "PN": 0.18646362249119747,
+  "KC": 0.1056492496553535
+ }
+}
