@@ -40,12 +40,16 @@ network, which may not suit a readout trained alone.
 
 My reading is that part of the reason is distance from the input. The degree shuffle brings far
 more of the outputs within reach of the latest character, and its prediction depends more on
-that character. The layered shuffle keeps the fly's layers, and with them its distances, and its
+that character. Most of that extra dependence goes with its better overall prediction: against
+a less trained run, closer to the fly network's quality, it shrank to a fifth, and against a run
+of about the layered shuffle's quality a quarter of it remained (Section~\ref{sec:distance}).
+The layered shuffle keeps the fly's layers, and with them its distances, and its
 prediction depends on the latest character as much as the fly network's does, within the margin
 fixed beforehand. At step \Matched, keeping the layers took back about half of the degree
 shuffle's advantage over the fly network on held-out stories, a third on code and a fifth on
-puzzles; on sums the two shuffles tied. The fly network's two runs differed so much on code and puzzles that
-those two shares are rough; the share for stories is the best supported. The rest of the advantage, if the parts add, comes from
+puzzles; on sums the two shuffles tied. The fly network's two runs differed so much on code
+and puzzles that those two shares are rough; the share for stories is the best supported. The
+rest of the advantage, if the parts add, comes from
 something both shuffles change, which this design cannot name. One sign the timing account
 needed, a larger share of the cost at the first readout, was not shown in either comparison,
 and between the two shuffles it was absent. So distance seems to matter for how the latest

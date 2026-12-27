@@ -228,7 +228,7 @@ for w, W in [("fly", "Fly"), ("degree", "Deg"), ("layered", "Lay")]:
         put("LatFirstThreeFly", f"{100 * sum(la['cost_bits'][:3]) / sum(la['cost_bits']):.0f}" if la else None)
 # paired: B minus A (analysis.py latest_compare); share of the summed cost at k = 0. Tags: Deg and Lay are a
 # shuffle minus the fly, DegLay the degree shuffle minus the layered one, DegB degree seed 1 at step 500 minus the fly
-# (a check matched roughly for quality). The margin for "equivalent" is 10% of the fly's L_0 (NOTES.md, 27 December).
+# (a check matched roughly for quality), DegBLay the same run minus the layered shuffle. The margin for "equivalent" is 10% of the fly's L_0 (NOTES.md, 27 December).
 lf = ja(f"latest_fly_{M}")
 put("LatMargin", f"{0.1 * lf['cost_bits'][0]:.2f}" if lf else None)
 SHARE_MARGIN = 0.03                                  # margin for the share at k = 0 (same NOTES.md entry)
@@ -239,7 +239,8 @@ def ci3(v, lo, hi):
 
 
 for A_, B_, W in [(f"fly_{M}", f"degree_{M}", "Deg"), (f"fly_{M}", f"layered_{M}", "Lay"),
-                  (f"layered_{M}", f"degree_{M}", "DegLay"), (f"fly_{M}", "degree_s1_500", "DegB")]:
+                  (f"layered_{M}", f"degree_{M}", "DegLay"), (f"fly_{M}", "degree_s1_500", "DegB"),
+                  (f"layered_{M}", "degree_s1_500", "DegBLay")]:      # DegBLay: added after the results (NOTES.md)
     lc = ja(f"latest_cmp_{A_}_{B_}")
     for k, K in enumerate(KS):
         put(f"LatCmp{K}{W}", ci3(lc["diff_bits"][k], lc["diff_lo"][k], lc["diff_hi"][k]) if lc else None)

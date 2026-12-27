@@ -369,12 +369,32 @@ remains (\LatCmpReplacedOneDeg{} and \LatCmpReplacedTwoDeg).
 My reading is that the shuffle leans harder on the latest character than the fly network does:
 when that character is wrong, the shuffle's whole advantage is gone, while a wrong character
 one or two back removes only part of it. The measurement itself says only how much the
-prediction changes, and a network that predicts better overall may have more to lose. A check
-against a network closer to the fly's overall quality, the shuffle's second seed at step 500,
-is still to come. The shuffle's first seed needed \SdDegAStory{} bits per character on
-held-out stories at that step, against the fly network's \FlyMStory{} at step \Matched, so the
-match will be rough.
-\todo{quality-matched check: \LatCmpZeroDegB}
+prediction changes, and a network that predicts better overall may have more to lose.
+
+The planned check for this compares the fly network at step \Matched{} with the shuffle's
+second run at step 500, a network closer to the fly's overall quality. That run needed
+\SdDegBStory{} bits per character on held-out stories, against the fly network's \FlyMStory, so
+it was still the better network and the match is rough. Its extra cost at the first readout was
+\LatCmpZeroDegB, about a fifth of the \LatCmpZeroDeg{} against the fully trained shuffle.
+By the rule the interval is positive, but its point estimate lies inside the margin
+(\LatMargin) and only its upper end outside. Over letter-for-letter replacements the extra cost
+was \LatLettersCmpDegB. The planned criterion called the timing reading weak if it held only
+against the better-trained shuffle. It holds against both, but most of its size goes with the
+shuffle's better overall prediction.
+
+The share of the summed cost at the first readout, undetermined against the fully trained
+shuffle, was larger for the second run: \LatShareDegB{} against \LatShareFly, a difference of
+\LatShareCmpDegB. One possible reason, untested, is that a less trained network leans more on
+the latest character in general; if so, this share is confounded with training too.
+
+One comparison I added after seeing these results puts the shuffle's second run against the
+layered shuffle at step \Matched, which was slightly better on held-out stories (\LayMStory{}
+against \SdDegBStory). The shuffle's run still had the larger cost at the first readout,
+\LatCmpZeroDegBLay, and over letter-for-letter replacements, \LatLettersCmpDegBLay. So at
+about equal quality, the shuffle without the fly's distances leans on the latest character more
+than the one with them, by about a quarter of the difference between the two fully trained
+shuffles (\LatCmpZeroDegLay). This comparison was not planned, and it pairs networks at
+different steps.
 
 Read by the rule fixed beforehand, these results meet the first condition of the timing
 account and leave the second open. Replacing the character just read costs the shuffle more,
@@ -388,7 +408,7 @@ olfactory receptor neuron lie \DnFlyFive{} of the fly's 1,303 descending neurons
 the results show that distance is the cause: the shuffle also differs from the fly network in
 overall quality, in its partners, in its reciprocal connections and in its sign mix. The
 layered shuffle, which keeps the fly's distances, separates distance from the last three
-(Section~\ref{sec:layered}); the quality-matched check addresses the first.
+(Section~\ref{sec:layered}); the quality-matched check below addresses the first.
 
 The shuffle changes other things too. Reciprocal connections, whose reverse also exists, are
 \RecipFly\% of the fly's connections and \RecipDeg\% of the shuffled brain's. And the visual
@@ -509,13 +529,18 @@ fly network.
 The layered network also bears on the worry that a larger cost simply comes with a better
 model, though this check is one I noticed afterwards, not one fixed beforehand. It predicts
 held-out stories better than the fly network, by \CmpFlyLayStory, yet its cost is equal within
-the margin. So the cost does not simply grow with overall quality. The check I did fix
-beforehand, against the degree shuffle's second seed at step 500, is still to come.
+the margin. So the cost does not simply grow with overall quality. The check I fixed
+beforehand, against the degree shuffle's second run at step 500, agrees in part: most of the
+degree shuffle's extra cost goes with its better prediction, but a smaller extra cost remains
+against a run of about the layered shuffle's quality (Section~\ref{sec:distance}).
 
 My reading of the three networks together, which rests on one run of each, is this. Keeping
 the fly's layers, and with them its distances, removes the degree shuffle's extra dependence on
-the latest character, and part of its advantage on held-out text: at step \Matched{} about half
-on stories, a third on code and a fifth on puzzles. If the two effects add, the rest of the
+the latest character. Most of that extra dependence goes with the degree shuffle's better
+overall prediction, and about a quarter of it remains at roughly equal quality. Keeping the
+layers also removes part of the degree shuffle's advantage on held-out text: at step \Matched{}
+about half on stories, a third on code and a fifth on puzzles, the last two rough, as the
+second runs showed. If the two effects add, the rest of the
 advantage comes from something both shuffles change: random partners within each layer, the
 loss of reciprocal connections, or the scrambled mix of excitation and inhibition, which also
 lowers the average neuron's inhibitory share of input from \SignMeanFly{} in the fly to

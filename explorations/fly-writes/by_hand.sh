@@ -40,8 +40,12 @@ cp results.jsonl results/grid.jsonl
 # latest-character checks added after the reading-rule review (NOTES.md, 27 December): the two shuffles
 # against each other, and a quality-matched check (degree seed 1 at step 500 against the fly at 2,000)
 $PY analysis.py latest_compare $A/latest_layered_2000.json $A/latest_degree_2000.json
+# run by hand at 08:04-08:17 (CST, from the command's own clock lines; a first try at 07:53 was stopped before it
+# wrote its file); the two compares at 08:18 (file time)
 $PY analysis.py latest runs/degree_s1 runs/degree_s1/ckpt_500.pt
 $PY analysis.py latest_compare $A/latest_fly_2000.json $A/latest_degree_s1_500.json
+# added after the results (NOTES.md, 27 December): the same run against the layered shuffle, of about equal quality
+$PY analysis.py latest_compare $A/latest_layered_2000.json $A/latest_degree_s1_500.json
 ;;
 *)
 echo "usage: ./by_hand.sh before|after" >&2

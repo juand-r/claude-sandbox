@@ -744,3 +744,15 @@ Quality-matched latest-character analysis (degree_s1 at 500) started 07:53, one 
 64 by the 10-minute limit I gave the background command, before it wrote its file. Restarted with
 a 40-minute limit. Rule for myself: a background command's timeout is its run-time limit; give
 analyses at least three times their expected time.
+
+2026-12-27 08:20 Quality-matched check (planned 01:59): degree seed 1 at step 500 (held-out stories 2.77) minus the
+fly at 2,000 (2.97): L_0 +0.24 (0.04 to 0.43) = positive by the rule, point estimate inside the
+0.39 margin; letters only +0.24 (0.02 to 0.46); share at k = 0 0.565 vs 0.531, difference +0.014
+to +0.053 = positive (against the fully trained degree it was undetermined). Intact part at k = 0
+-0.12, replaced +0.12 (-0.08 to 0.32). Reading: the L_0 part of the timing reading holds against
+both degree runs, but four fifths of its size goes with the degree shuffle's better prediction.
+Added after seeing this (not planned): the same run minus the layered shuffle at 2,000 (stories
+2.67, slightly better): L_0 +0.31 (0.10 to 0.50), letters +0.27 (0.05 to 0.49), share +0.001 to
++0.035. At about equal quality the degree shuffle still leans more on the latest character, by a
+quarter of the fully trained difference (+1.24). Report updated: distance section, layered
+section, discussion, summary.
