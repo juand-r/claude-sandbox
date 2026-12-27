@@ -682,3 +682,15 @@ training 05:12-05:2x, about 0.2 s a step) at step 2,000, held-out bits per chara
 sums 2.26, code 0.32, puzzles 0.48; exact: sums 11.7%, puzzles 27.3%, code runs 100%, correct 3.1%
 (2 of 64). Far ahead of all three connectome networks (best: degree shuffle, 2.30 on stories).
 Frozen fly started 05:20.
+
+2026-12-27 05:30 Fact-check of the layered text and discussion (workflow wnrnxpdxf, 3 checkers, 3 verifiers):
+36 findings, 34 confirmed, 1 refuted (N9), 1 uncertain (R8, numbers right). Applied. Main fixes: the
+discussion had the share backwards ("closes about half ... less on code" is wrong; keeping the
+layers takes back half of the degree shuffle's advantage on stories, a third on code, a fifth on
+puzzles); the layered crossing on puzzles is about step 200, not 300; "exactly as much" became
+"within the margin"; the share at k = 0 is absent between the shuffles but only undetermined
+against the fly; the quality argument from the layered net is marked as added afterwards; the
+readings are provisional until the seed spread; the share moved 0.74 / 0.47 / 0.62 / 0.55 on
+stories over steps 500-2,000, so it describes step 2,000 only; the layered shuffle keeps the layer
+structure, not only distance; the discussion now states this report's own exception to the
+"equal routes, real wiring wins" pattern; the layered net is named "layered shuffle" everywhere.

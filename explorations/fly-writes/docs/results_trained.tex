@@ -307,9 +307,9 @@ neurons) but lies far from the olfactory input (\VisFlyThree\% of visual neurons
 synapses), is pulled close: in the shuffle, \VisDegTwo\% of visual neurons are within two
 synapses of a receptor neuron. And because each moved connection takes the sign of its new
 source, every neuron's mix of excitatory and inhibitory input is scrambled
-(Section~\ref{sec:discussion}).
+(Section~\ref{sec:limits}).
 
-The layered shuffle (Section~\ref{sec:methods}) separates the distance from the partners. Its
+The layered shuffle (Section~\ref{sec:controls}) separates the distance from the partners. Its
 distance curve is identical to the fly's, at every step and for every neuron, while its
 partners are random within each layer. Section~\ref{sec:layered} compares it with the other
 two.
@@ -317,80 +317,107 @@ two.
 \subsection{Keeping the distances}
 \label{sec:layered}
 
-The layered shuffle keeps the fly's distances from the input. In two other ways it matches
-the degree-preserving shuffle rather than the fly. It removes nearly all reciprocal connections
-(\RecipLay\% of connections, against \RecipDeg\% in the degree shuffle and \RecipFly\% in the
-fly). And it scrambles each neuron's mix of excitatory and inhibitory input as much: across
-neurons, the share of inhibitory input correlates with the fly's at \SignCorrLay{}, against
-\SignCorrDeg{} for the degree shuffle. So the two shuffles differ mainly in distance, and the
-layered shuffle differs from the fly mainly in who connects to whom at each distance.
+The layered shuffle keeps the fly's distances from the input, and a little more: each neuron
+receives as many inputs from each layer as in the fly (Section~\ref{sec:controls}). It also
+keeps more of the visual system's connections inside it: \VisVisLay\% of connections join two
+visual neurons, against \VisVisDeg\% in the degree shuffle and \VisVisFly\% in the fly. In two
+other ways it matches the degree-preserving shuffle rather than the fly. It removes nearly all
+reciprocal connections (\RecipLay\% of connections, against \RecipDeg\% in the degree shuffle
+and \RecipFly\% in the fly). And it scrambles each neuron's mix of excitatory and inhibitory
+input as much: across neurons, the share of inhibitory input correlates with the fly's at
+\SignCorrLay{}, against \SignCorrDeg{} for the degree shuffle. So the two shuffles differ in
+distance and in the coarser layered structure that fixes it; below, ``distance'' is short for
+both. The layered shuffle differs from the fly mainly in who connects to whom within each layer.
 
 I wrote down how to read the result before the layered run started (\texttt{NOTES.md},
 22:31). Write $F$, $D$ and $Y$ for the held-out bits per character of the fly, the
-degree-preserving shuffle and the layered shuffle at step \Matched. Then $Y-D$ is what distance
-costs, and $(Y-D)/(F-D)$ is the share of the fly's gap that distance accounts for, with an
-interval from resampling the same documents for all three networks (\texttt{analysis.py share}).
-If $Y$ is within the run-to-run spread of $F$ and the share is near 1, distance explains the
-gap. If $Y$ is within the spread of $D$ and the share is near 0, it does not; then the fly's
-partners at a fixed distance, its reciprocal connections or its sign mix must matter instead,
-and this design cannot tell which. A result in between is reported as a share with its
-interval, not rounded to either reading. If $Y$ is better than $D$, distance is not the cause.
+degree-preserving shuffle and the layered shuffle at step \Matched. Then $Y-D$ is what losing
+the distances costs, and $(Y-D)/(F-D)$ is the share of the fly's gap that distance accounts
+for, with an interval from resampling the same documents for all three networks
+(\texttt{analysis.py share}). If $Y$ is within the run-to-run spread of $F$ and the share is near
+1, distance explains the gap. If $Y$ is within the spread of $D$ and the share is near 0, it
+does not; then the fly's partners at a fixed distance, its reciprocal connections or its sign
+mix must matter instead, and this design cannot tell which. A result in between is reported as
+a share with its interval, not rounded to either reading. If $Y$ is better than $D$, distance
+is not the cause.
 
-The layered shuffle landed between the two on held-out text. In how much its prediction depends
-on the latest character, it matched the fly network.
+The layered shuffle landed between the two on held-out stories, code and puzzles, and tied with
+the degree shuffle on sums. In how much its prediction depends on the latest character, it
+matched the fly network, within the margin fixed beforehand.
 
 At step \Matched{} it needed \LayMStory{} bits per character on stories, \LayMMath{} on sums,
 \LayMCode{} on code and \LayMLogic{} on puzzles (Table~\ref{tab:matched}). The fly network was
 worse than it on every kind of text; the differences, fly minus layered shuffle, are
 \CmpFlyLayStory{} on stories, \CmpFlyLayMath{} on sums, \CmpFlyLayCode{} on code and
 \CmpFlyLayLogic{} on puzzles. The degree-preserving shuffle was better than it on stories, code
-and puzzles, by \CmpLayDegStory, \CmpLayDegCode{} and \CmpLayDegLogic, and the two shuffles tied
-on sums (\CmpLayDegMath). The share of the fly network's gap that remains when only the
-distances are restored, $(Y-D)/(F-D)$, is \ShareStory{} for stories (interval \ShareCIStory),
-\ShareCode{} for code (\ShareCICode) and \ShareLogic{} for puzzles (\ShareCILogic). On sums the
-gap is too small to divide (share \ShareMath, interval \ShareCIMath). By the rule fixed
-beforehand, these shares are neither near 1 nor near 0, so I report them as they are. The
-rule also asks whether $Y$ lies within the run-to-run spread of $F$ or $D$. On stories $F-Y$ is
-\DifFlyLayStory{} and $Y-D$ is \DifLayDegStory{} bits per character; whether a second run could
-move that far needs the second seeds.
+and puzzles, by \CmpLayDegStory, \CmpLayDegCode{} and \CmpLayDegLogic. The share of the fly
+network's gap that the layered shuffle keeps, $(Y-D)/(F-D)$, is \ShareStory{} for stories
+(interval \ShareCIStory), \ShareCode{} for code (\ShareCICode) and \ShareLogic{} for puzzles
+(\ShareCILogic). On sums the two shuffles tied (\CmpLayDegMath; share \ShareMath, interval
+\ShareCIMath), the rule's pattern for ``not explained by distance'', but there the fly network's
+whole gap is only \DifFlyDegMath{} bits per character.
+
+By the rule, the shares for stories, code and puzzles are neither near 1 nor near 0, so I report
+them as they are. The rule also asks whether $Y$ lies within the run-to-run spread of $F$ or
+$D$, and until the second seeds are in, every reading here is provisional. $F-Y$ and $Y-D$ are
+\DifFlyLayStory{} and \DifLayDegStory{} bits per character on stories, \DifFlyLayCode{} and
+\DifLayDegCode{} on code, and \DifFlyLayLogic{} and \DifLayDegLogic{} on puzzles. Code and
+puzzles, where $Y$ is closer to $D$, are where the spread could most change the reading.
 \todo{seed spread at step 500, and whether it changes this reading}
+
+The intervals above cover only the sampling of documents. The share also moved during
+training. In single evaluations on the same held-out documents it was \ShareAtFiveStory,
+\ShareAtTenStory{} and \ShareAtFifteenStory{} on stories at steps 500, 1,000 and 1,500, and on
+puzzles it fell from \ShareAtFiveLogic{} at step 500 to \ShareAtFifteenLogic{} at step 1,500. So
+the shares describe step \Matched, not a fixed property of the wirings.
 
 The layered shuffle parted from the fly network later than the degree shuffle did
 (Figure~\ref{fig:traincurves}). Its training loss, in the five-batch means of the figure,
-stayed above the fly network's until about step 400 on stories and step 300 on puzzles. On code
-it was ahead of the fly network from early on, but stayed closer to it than to the degree
-shuffle until about step 500. On sums it reached the degree shuffle's level by about step 300.
-The degree shuffle led on every kind of text from the start.
+stayed above the fly network's until about step 400 on stories and about step 200 on code and
+puzzles. On code it then stayed closer to the fly network than to the degree shuffle until
+about step 500. On sums it reached the degree shuffle's level by about step 300. The degree
+shuffle was ahead of the fly network on every kind of text from the start, and ahead of the
+layered shuffle on every kind except sums.
 
 Its answers to the problems are of the degree shuffle's kind. It answered \LayMSumAcc\% of the
 sums exactly, almost all of them products with 0 (\LayMSumsRight), answered
 ``\LayMSylTop'' to all \LayMSylTopN{} syllogisms, and gave the same line,
 \texttt{return a \% 6 == 0}, to every code problem.
 
-Replacing the latest character costs the layered shuffle as much as the fly network: right
-after the replaced character its cost is \LatZeroLay{} bits, and the difference from the fly,
-layered minus fly, is \LatCmpZeroLay, wholly inside the margin of \LatMargin{} bits. The
-degree shuffle's cost exceeds the layered shuffle's by \LatCmpZeroDegLay. For letters replaced
-by letters the result is the same (layered minus fly \LatLettersCmpLay; degree minus layered
-\LatLettersCmpDegLay). These are the conditions of the first reading fixed beforehand: the degree
-shuffle's larger cost goes with its shorter distances. The share of the cost that falls at the
-first readout does not go the same way. It is \LatShareLay{} for the layered shuffle against
-\LatShareDegLay{} for the degree shuffle, and the interval of the difference, \LatShareCmpDegLay,
-lies within the margin of \LatShareMargin. As in the comparison with the fly network, the
-concentration at the first readout that the timing account needs is not there.
+Replacing the latest character costs the layered shuffle as much as the fly network, within
+the margin: right after the replaced character its cost is \LatZeroLay{} bits, and the
+difference from the fly, layered minus fly, is \LatCmpZeroLay, wholly inside the margin of
+\LatMargin{} bits. The degree shuffle's cost exceeds the layered shuffle's by \LatCmpZeroDegLay.
+For letters replaced by letters the result is the same (layered minus fly \LatLettersCmpLay;
+degree minus layered \LatLettersCmpDegLay).
+
+Before the layered run I had written that this pattern, the degree shuffle's cost above both
+others and the layered shuffle's equal to the fly's, would support the distance account,
+provided the shares at the first readout went the same way (NOTES.md, 27 December). The costs
+follow the pattern. The shares do not. The layered shuffle's share is \LatShareLay{} against
+\LatShareDegLay{} for the degree shuffle, and the interval of the difference,
+\LatShareCmpDegLay, lies within the margin of \LatShareMargin, so the two are equal by the rule.
+Against the fly network the layered shuffle's share differs by \LatShareCmpLay{} and the degree
+shuffle's by \LatShareCmpDeg, both undetermined. The concentration at the first readout that the
+timing account needs is therefore absent between the two shuffles and not shown against the
+fly network.
 
 The layered network also bears on the worry that a larger cost simply comes with a better
-model. It predicts held-out stories better than the fly network, by \CmpFlyLayStory, yet its
-cost is the same. So the cost does not simply grow with overall quality.
+model, though this check is one I noticed afterwards, not one fixed beforehand. It predicts
+held-out stories better than the fly network, by \CmpFlyLayStory, yet its cost is equal within
+the margin. So the cost does not simply grow with overall quality. The check I did fix
+beforehand, against the degree shuffle's second seed at step 500, is still to come.
 
-My reading of the three networks together is that distance accounts for the degree shuffle's
-larger dependence on the latest character, and for part, but only part, of its advantage on
-held-out text: about half on stories, and a fifth to a third on code and puzzles. The rest of
-the advantage comes from something both shuffles change. That can be random partners at each
-distance, the loss of reciprocal connections or the scrambled mix of excitation and
-inhibition, and this design cannot tell which. Whatever it is, it works without making the
-prediction lean more on the latest character, since the layered shuffle beats the fly network
-with the same cost.
+My reading of the three networks together, which rests on one run of each, is this. Keeping
+the fly's layers, and with them its distances, removes the degree shuffle's extra dependence on
+the latest character, and part of its advantage on held-out text: at step \Matched{} about half
+on stories, a third on code and a fifth on puzzles. If the two effects add, the rest of the
+advantage comes from something both shuffles change: random partners within each layer, the
+loss of reciprocal connections, or the scrambled mix of excitation and inhibition, which also
+lowers the average neuron's inhibitory share of input from \SignMeanFly{} in the fly to
+\SignMeanDeg{} and \SignMeanLay{} in the two shuffles. This design cannot tell these apart.
+Whatever it is, it does not work through a larger dependence on the latest character in
+stories, since the layered shuffle beats the fly network at an equal cost.
 
 \subsection{Where the trained network does its work}
 \label{sec:ablation}
@@ -466,19 +493,21 @@ and \ActDescendingFly\% of the descending neurons. Most of the brain is quiet, a
 are the quietest part of it.
 
 The degree-preserving shuffle is busier. Over the whole brain \ActAllDeg\% of its neurons
-have a mean rate above 0.01, against \ActAllFly\% in the fly network. The difference is largest
-in the visual system, which the shuffle pulled close to the input
+have a mean rate above 0.01, against \ActAllFly\% in the fly network. In numbers of neurons the
+difference is largest in the visual system, which the shuffle pulled close to the input
 (Section~\ref{sec:distance}): \ActOpticDeg\% of optic-lobe neurons are active (fly:
 \ActOpticFly\%) and \ActVisProjDeg\% of visual projection neurons (fly: \ActVisProjFly\%).
 Ascending neurons are also more active, \ActAscendingDeg\% against \ActAscendingFly\%. In the
 central brain fewer are active, \ActCentralDeg\% against \ActCentralFly\%. The outputs stay
 quiet in both: \ActDescNDeg{} of the 1,303 descending neurons pass the threshold in the shuffle
 and \ActDescNFly{} in the fly network.
+
 The layered shuffle is about as busy as the degree shuffle overall, with \ActAllLay\% of its
 neurons active, but the activity sits elsewhere (Table~\ref{tab:activity}). Its visual system,
-which stays as far from the input as in the fly, is less active than the degree shuffle's
-(\ActOpticLay\% of optic-lobe neurons), and its central brain is the most active of the three
-(\ActCentralLay\%). It has \ActDescNLay{} descending neurons above the threshold.
+which stays as far from the input as in the fly, is less active than the degree shuffle's but
+more active than the fly's (\ActOpticLay\% of optic-lobe neurons, against \ActOpticFly\%), so
+being pulled close to the input can explain at most part of the degree shuffle's busier visual
+system. Its central brain is the most active of the three (\ActCentralLay\%). It has \ActDescNLay{} descending neurons above the threshold.
 
 \begin{table}[t]
 \centering
@@ -520,8 +549,9 @@ percentiles a strength ended between \StrLoDegM{} and \StrHiDegM{} times its sta
 connections that never moved: \StrSameDegM\% in the shuffle against \StrSameFlyM\% in the fly
 network. This fits the shuffle's larger active share, since a connection whose source never
 fires gets no gradient, but I have not checked the link connection by connection.
-The layered shuffle's strengths moved by the smallest amounts of the three: between the 1st and
-99th percentiles they ended between \StrLoLayM{} and \StrHiLayM{} times their start, and
-\StrTwofoldLayM\% changed by a factor of two or more. Yet only \StrSameLayM\% never moved,
-against \StrSameFlyM\% in the fly network.
+
+The layered shuffle's largest changes were the smallest of the three: between the 1st and
+99th percentiles its strengths ended between \StrLoLayM{} and \StrHiLayM{} times their start, and
+\StrTwofoldLayM\% changed by a factor of two or more. Fewer of its connections stayed put,
+though: only \StrSameLayM\% never moved, against \StrSameFlyM\% in the fly network.
 \todo{the fly at step \FlyFStep}

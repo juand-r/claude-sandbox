@@ -172,6 +172,12 @@ sh = ja(f"share_fly_{M}_degree_{M}_layered_{M}")
 for d, D in list(DOM.items()) + [("story_uncut", "StoryUncut")]:
     put(f"Share{D}", f"${sh[d]['share']:.2f}$" if sh and d in sh else None)
     put(f"ShareCI{D}", f"${sh[d]['lo']:.2f}$ to ${sh[d]['hi']:.2f}$" if sh and d in sh else None)
+# the same share from single held-out evaluations during training (no interval), to show how much it moves
+for step, S in [(500, "Five"), (1000, "Ten"), (1500, "Fifteen")]:
+    ev = {r: at(r, step, full=False) for r in ("fly", "degree", "layered")}
+    for d, D in DOM.items():
+        put(f"ShareAt{S}{D}", f"{(ev['layered']['bits'][d] - ev['degree']['bits'][d]) / (ev['fly']['bits'][d] - ev['degree']['bits'][d]):.2f}"
+            if all(ev.values()) else None)
 
 # routes from flyscope's input cells to its readout cells, real mask and row shuffle (prior_reach.py)
 fs = ja("prior_flyscope_reach")
@@ -296,7 +302,7 @@ def model_table(path, rows):
 
 
 rows = [model_row(label, at(run, M)) for run, label in
-        [("fly", "fly wiring"), ("degree", "degree-preserving shuffle"), ("layered", "shuffle keeping distances"),
+        [("fly", "fly wiring"), ("degree", "degree-preserving shuffle"), ("layered", "layered shuffle"),
          ("frozen", "fly wiring, readout only"), ("gru", "GRU")]]
 rows.append(model_row("letter frequencies", base))
 model_table("docs/tab_matched.tex", rows)
@@ -318,8 +324,8 @@ acts = {t: ja(f"activity_{n}") for t, n in [("fly", f"fly_{M}"), ("layered", f"l
 if all(acts.values()):
     by = {t: {r["region"]: r for r in rows} for t, rows in acts.items()}
     regions = sorted(by["fly"], key=lambda g: -by["fly"][g]["neurons"])
-    table("docs/tab_activity.tex", ["region", "neurons", "fly", "shuffle, distances kept", "degree shuffle"],
-          [[g, f"{by['fly'][g]['neurons']:,}"] + [f"{100 * by[t][g]['active_share']:.0f}\\%" for t in ("fly", "layered", "degree")]
+    table("docs/tab_activity.tex", ["region", "neurons", "fly", "degree shuffle", "layered shuffle"],
+          [[g, f"{by['fly'][g]['neurons']:,}"] + [f"{100 * by[t][g]['active_share']:.0f}\\%" for t in ("fly", "degree", "layered")]
            for g in regions])
 
 # silencing one group at a time: increase in held-out bits per character, with each group's distance from the input
@@ -371,7 +377,7 @@ put("ReadSpreadSil", f"{rd['projection neurons silenced']['spread_median']:.1e}"
 put("ReadBitsSil", f"{rd['projection neurons silenced']['bits']:.1f}" if rd else None)
 
 # partial credit on the exact-answer tasks (analysis.py breakdown), one row per model, with baselines
-BK_ROWS = [(f"fly_{M}", f"fly, {M:,} steps"), (f"degree_{M}", "degree shuffle"), (f"layered_{M}", "shuffle, distances kept"),
+BK_ROWS = [(f"fly_{M}", f"fly, {M:,} steps"), (f"degree_{M}", "degree shuffle"), (f"layered_{M}", "layered shuffle"),
            (f"frozen_{M}", "fly, frozen"), (f"gru_{M}", "GRU"), (f"fly_{FS}", f"fly, {FS:,} steps" if FS else "fly, final"),
            (f"gru_{F}", f"GRU, {F:,} steps")]
 rows, bk0 = [], None

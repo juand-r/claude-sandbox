@@ -14,7 +14,7 @@ os.makedirs(OUT, exist_ok=True)
 # categorical slots 1-4 of the validated reference palette (light), in fixed order
 RUNS = [("fly", "fly wiring", "#257de0"), ("degree", "degree-preserving shuffle", "#f47230"),
         ("frozen", "fly wiring, readout only", "#00b894"), ("gru", "GRU", "#f2a600"),
-        ("layered", "shuffle keeping distances", "#ee7fac")]           # labels as in the report's tables
+        ("layered", "layered shuffle", "#ee7fac")]           # labels as in the report's tables
 INK, MUTE, GRID = "#191919", "#666666", "#e7e7e7"
 MATCHED_CHARS = 2000 * 80 * 32 / 1e6          # step 2,000 x characters per step (80 per stream, 32 streams), millions
 DOMAINS = [("story", "stories"), ("math", "sums"), ("code", "Python code"), ("logic", "logic puzzles")]
