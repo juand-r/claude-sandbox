@@ -1,0 +1,96 @@
+{
+ "none": {
+  "story": 2.571074761043709,
+  "math": 2.436306576087849,
+  "code": 0.587728265587711,
+  "logic": 0.8311939574377882
+ },
+ "Kenyon cells": {
+  "story": 2.672426544954274,
+  "math": 2.4460048497526534,
+  "code": 0.7203234927455818,
+  "logic": 0.9710734667772907,
+  "neurons": 5177,
+  "connections": 35916
+ },
+ "mushroom body output and dopamine": {
+  "story": 2.740417822181075,
+  "math": 2.451733419870243,
+  "code": 0.7860130831602232,
+  "logic": 1.0367465038617865,
+  "neurons": 431,
+  "connections": 15975
+ },
+ "antennal lobe projection neurons": {
+  "story": 22.772840562426392,
+  "math": 9.756636321340238,
+  "code": 26.289091900654444,
+  "logic": 23.27295648010699,
+  "neurons": 685,
+  "connections": 69199
+ },
+ "antennal lobe local neurons": {
+  "story": 9.74196000984621,
+  "math": 27.615777076299807,
+  "code": 12.1050415326762,
+  "logic": 8.130695829748761,
+  "neurons": 427,
+  "connections": 33345
+ },
+ "lateral horn": {
+  "story": 7.352457136329467,
+  "math": 9.746238938199676,
+  "code": 12.778462303839442,
+  "logic": 12.22091931524394,
+  "neurons": 556,
+  "connections": 16385
+ },
+ "central complex": {
+  "story": 2.5711115653309933,
+  "math": 2.436752871066838,
+  "code": 0.5883648163742169,
+  "logic": 0.831519434604546,
+  "neurons": 2869,
+  "connections": 75515
+ },
+ "other central brain": {
+  "story": 59.371184814034656,
+  "math": 55.10379168092665,
+  "code": 54.280701975954145,
+  "logic": 61.72947146055859,
+  "neurons": 22053,
+  "connections": 717304
+ },
+ "visual system": {
+  "story": 2.7821045249410603,
+  "math": 2.454992663086744,
+  "code": 0.7653523773554468,
+  "logic": 1.0299470837686,
+  "neurons": 86035,
+  "connections": 1582281
+ },
+ "ascending": {
+  "story": 2.696341076522049,
+  "math": 2.507825561449148,
+  "code": 0.6910041054048038,
+  "logic": 1.0263547101573776,
+  "neurons": 2362,
+  "connections": 59214
+ },
+ "random central neurons, as many as antennal lobe projection neurons": {
+  "story": 2.7014487892700236,
+  "math": 2.525522232257629,
+  "code": 1.2991908251998765,
+  "logic": 1.1447444713236195,
+  "neurons": 685,
+  "connections": 18912
+ },
+ "random central neurons, as many as central complex": {
+  "story": 48.66089781435411,
+  "math": 58.9914526243744,
+  "code": 41.10425530768368,
+  "logic": 49.01282109730045,
+  "neurons": 2869,
+  "connections": 85192
+ }
+}

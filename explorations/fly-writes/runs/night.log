@@ -28,3 +28,6 @@
 07:21 degree_s1: training to step 500
 07:52 fly: resuming from its checkpoint (last logged step 2000)
 07:52 fly: training to step 6000
+12:05 fly at step 6000; analyses and page export
+12:10 gru: resuming from its checkpoint (last logged step 2000)
+12:10 gru: training to step 6000

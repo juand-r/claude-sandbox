@@ -320,3 +320,116 @@ The little girl was sad becaused the wuroops chaind soppine day. Lily snot the w
 ---
 One day, a bird to bird that heap all was with tows are and day. She subdy so her tound with the reukned bulund the to catlly hips to day day say old sy and that day wether and day, short rot surty was was a my ared. They had that Bon. They noteps her to nimy and the day arad fraine to the fare than Sum. Sle and fult stics. Tom and shorhe naw her and her to tley lour. She saed Lut you to the tree and was a for t
 ---
+
+==================== step 5000, 12.80M characters
+58+93='112'  (want 151)
+84+55='102'  (want 139)
+8+68='12'  (want 76)
+649+718='1242'  (want 1367)
+78+95='110'  (want 173)
+83+38='124'  (want 121)
+84-39='22'  (want 45)
+54+88='112'  (want 142)
+39-38='22'  (want 1)
+11*9='10'  (want 99)
+37+82='112'  (want 119)
+37+44='122'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'No'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Ann'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Unknown'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'Ann'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Ann'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Anning in '  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'No'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'No'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Ann'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'No'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Ann'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'No'  (want Unknown)
+# take a, add 4
+def f(a, b):
+    return a - b
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+    return a - b
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+    return a - b
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+    return a - b
+   [reference]
+    return (b * 6) * 4
+Once upon a time that a zib. Ben a gire torniss a cere bouk you nith saed the numreed aneed and they perenoke, and and happy are played a peaned creum bear than ale in mall didly said. Pam was and heap ber and the bee. Whe his towere bere his poked and and and the back foourned in rot friends in mall say had his help and in the my arne deyk are ware and fefee weat fyorest, a kith ok were and a moxh couct, moood b
+---
+Tom and his dogad, said, he froen, and the bir trae lund are was her corester and were and me wayke on the nouct a pong. He picked and they play ark goppented the was so paek so nested.
+"Whe was birn anded to fing and boy was thaped ofer tole appere and sooped nother a kand her and baxs on cance ther weat cars with boun sack bird to ner the nom be allme. He wall the trauthing. They and her than the fling went a 
+---
+The little girl was sad because, on aps fround a day, and and and neras he perey wele Anne and the like thous.
+"Thand ank it like the and her rounning her and that play pick!" he der and and it and were foune and a day haply and nutere. "Than is bee box shar soups it her and her pernest aler. They nound the toot a to heir gook foo, and plays, and beut and there houps arind. Bed in the birdink eweound. He bird it, seame, thertee
+---
+One day, a bird to bird nime beran and bith therestanted fun ere havies are park here soure gich her wark was cerese seapssed it was a be and olt jumpey are nome. She spided and boy the was in werented was a numeled. They gof the very nould heroound the and went funen fim was are happy said, ""Fxing. They play said there was was and mone and not ale day. They dundy was anked thattet and op. "Pler and was a don't
+---
+
+==================== step 6000, 15.36M characters
+58+93='110'  (want 151)
+84+55='106'  (want 139)
+8+68='108'  (want 76)
+649+718='1002'  (want 1367)
+78+95='110'  (want 173)
+83+38='110'  (want 121)
+84-39='20'  (want 45)
+54+88='110'  (want 142)
+39-38='28'  (want 1)
+11*9='100'  (want 99)
+37+82='110'  (want 119)
+37+44='100'  (want 81)
+No daxs are tep. Wes is a dax. Is Wes tep? 'Unknown'  (want No)
+Vic is taller than Cal. Cal is taller than Gus. Who is shortest? 'Ann'  (want Gus)
+No gars are dax. Uma is a gar. Is Uma dax? 'Unknown'  (want No)
+Zoe is taller than Wes. Dan is taller than Zoe. Who is tallest? 'No'  (want Dan)
+Ola is heavier than Max. Fay is heavier than Ola. Who is lightest? 'Ann'  (want Max)
+Bob is older than Max. Max is older than Uma. Who is youngest? 'Ann'  (want Uma)
+All wugs are lun. Dan is a nork. Is Dan lun? 'No'  (want Unknown)
+All gars are blick. Gus is a gar. Is Gus blick? 'Unknown'  (want Yes)
+Fay is faster than Dan. Bob is faster than Fay. Who is fastest? 'Ann'  (want Bob)
+No luns are fip. Eve is a lun. Is Eve fip? 'Unknown'  (want No)
+Dan is taller than Ray. Ray is taller than Fay. Who is shortest? 'Ann'  (want Fay)
+No wugs are gar. Bob is a dax. Is Bob gar? 'Unknown'  (want Unknown)
+# take a, add 4
+def f(a, b):
+    return a + 8 - 1
+   [reference]
+    return a + 4
+# add 7 to every number in xs
+def f(xs):
+    return a + 8
+   [reference]
+    return [x + 7 for x in xs]
+# take b, multiply by b, then multiply by 5
+def f(a, b):
+    return a - 8
+   [reference]
+    return (b * b) * 5
+# take b, multiply by 6, then multiply by 4
+def f(a, b):
+    return a - 8
+   [reference]
+    return (b * 6) * 4
+Once upon a time than Ann. Fay is a wug. Tret leace is a gar. Zoe is faster than Wes. Pam is faster than Ola. Who is older than Kim. Who is faster than Sle pime is go licks are than Jo. Who is faster than Ben. Who is faster than Sue.
+---
+Tom and his dog and big was and was a nomace a rom and lightess. The gricnto gall with and sharkty on started at a togest with the dink pither that lears to gom saw the and they parked.
+"You was friends wall laked said to was that on hes toomed to play fas friends tore to sest her pickited to happy takked happy and aged to very. She gring they friends and as kiges, and Dand sagend she fearsed fold. He ang was an
+---
+The little girl was sad because, the wuninge nof the played med. He the shared were ha pitny the ligel. They saged to could big ghill and lotkeved to she have walked sided the sand had he filly and whing lugred frae big biclled thes folded to the stoom had to sorelcentild wing lodky and and is for that a roold and a take, and that snomest.
+They boy the for the wartres and was and happide and that tooked and soot it to the was t
+---
+One day, a bird the to known said a nitherringas. They a did loved wort and they liked to gels happy that the plays to days, mom was a dad. She was fertaind the find. They said, "Yould hoas save with thing. Her lodny. She ligethere was lock. She ppanest?
+Ang and said, "You sag all veliest starked the with play and spido same and sally. They shore. She her thas a fished to horter a tike gups a day. Lily bard. You
+---
