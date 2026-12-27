@@ -639,3 +639,8 @@ printed to three decimals (its upper end, 0.032, is just above the 0.03 margin);
 to one decimal as in the table; the shuffle's products copy an operand in 41 of 58.
 Then wrote the degree's activity (20.4% of neurons active against 14.4%; 6 descending neurons
 against 1) and strength changes (6% never moved against 41%).
+
+2026-12-27 03:11 Observation, training batches only (five-batch means, all text): at step 400 the
+layered shuffle is at 2.89 bits, the fly at 3.01, the degree shuffle at 2.42. The layered run was
+worse than the fly to about step 250 and slightly better after. Its active share fell from 0.44 at
+step 1 to 0.16, the degree's level. The reading rule is fixed and applies at step 2,000.
