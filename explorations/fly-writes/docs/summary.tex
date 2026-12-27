@@ -15,7 +15,8 @@ worse than two shuffles of its own wiring. A shuffle that keeps each neuron's nu
 and outputs beat it by \GapFlyDegStory{} bits per character on held-out stories; a shuffle that
 also keeps each neuron's distance from the input beat it by \GapFlyLayStory. An ordinary
 recurrent network (a GRU) of about the same size beat it by \GapFlyGruStory{} and was the only
-network to show traces of arithmetic, logic and code.
+network to show traces of arithmetic, logic and code. The fly wiring with only its readout
+trained learned almost nothing.
 
 My reading is that distance from the input explains part of the gap. In the fly wiring only \DnFlyTwo{} of the
 1,303 descending neurons lie within two synapses of the input, close enough to reflect the
@@ -35,4 +36,4 @@ for text, the fly wiring (\GridFlyDescA{} bits per letter) was worse than its sh
 
 Each network was trained once, the budget was small, and the result concerns this way of
 feeding text to a fly brain, not the fly's own tasks.
-\todo{seed spread; the frozen fly; the fly and the GRU at the final step}
+\todo{seed spread; the fly and the GRU at the final step}
