@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 from shapely.geometry import Polygon, box
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -20,6 +21,7 @@ import common  # noqa: E402
 from kit import export  # noqa: E402
 from kit.kit import preview  # noqa: E402
 from vehicles import boat_kit as b  # noqa: E402
+from vehicles import rail_common  # noqa: E402
 from vehicles import road_parts as parts  # noqa: E402
 from vehicles.boat_kit import Hull, House  # noqa: E402
 from vehicles.road_pack import squeeze  # noqa: E402
@@ -603,19 +605,20 @@ FREEBOARD = 0.95                                                   # the deck ab
 PONTOONS = {"boat_pontoon": (30.0, 6.0, (6.3, 9.1), (12.0, 19.5)), "boat_pontoon_short": (18.0, 5.0, (3.2, 6.0), (8.3, 13.3))}
 GANGWAYS = (9, 12, 15, 18, 22, 27)                                 # metres; the engine stretches them by at most 15 %, so that railings and trusses keep their size
 PLATE = (0.8, 0.45)                                                # metres along and down from the deck: at the steepest gangways it still leads 0.16 m down, at level ones it ends in the ground
-BAY = 1.75                                                         # metres between the posts of a gangway
+BAY, RAILING = 1.5, 1.115                                          # metres between the posts of a gangway; height of its railing
 
 
 def pontoon(k, name="boat_pontoon"):
-    """Floating landing stage: steel float, planks, a shelter, bollards, two steel piles. The boats lie at x > 0, the gangway comes from x < 0 to the opening in the railing."""
-    b.materials(k, hull="#33404a", stripe="#c9cccb", foot="#2a2320", house="#e6e5df", deck="#8a7a66", accent="#1b56a8", seat="#7a5a3c")
+    """Floating landing stage: float and deck of light grey steel (docs/VEHICLES.md), a shelter, bollards, two steel piles. The boats lie at x > 0, the gangway comes from x < 0 to the opening in the
+    railing."""
+    b.materials(k, hull="#9a9d9b", stripe="#c9cccb", foot="#2a2320", house="#e6e5df", accent="#1b56a8", seat="#7a5a3c")
     L, B, door, (y0, y1) = PONTOONS[name]
     T, x, middle = FREEBOARD, B / 2, (y0 + y1) / 2
     back, front = -x + 0.3, -x + 2.85                              # of the shelter
     ends, lamps = (2.2, L - 2.2), (door[0] - 0.4, L - 5.0 if L > 20 else L - 2.6)
     with k.use("hull"):
         k.prism([(-x, 0), (x, 0), (x, L), (-x, L)], b.DEEP, T, top=False)
-    with k.use("deck"):
+    with k.use("steel"):
         k.flat([(-x, 0), (x, 0), (x, L), (-x, L)], T)
     with k.use("rubber"):
         k.box(0.18, L, 0.3, x + 0.08, L / 2, T - 0.36, bottom=True)
@@ -678,11 +681,12 @@ def pontoon(k, name="boat_pontoon"):
 
 
 def gangway(k, L=15):
-    """Bridge from the quay to a landing stage: steel trusses with a handrail, planks with cleats, a plate that leads down to the ground. Its end on the stage is at y = 0, z = 0, the end on the
-    quay at y = L: the engine tilts it."""
-    b.materials(k, hull="#5f676b", stripe="#c9cccb", house="#e6e5df", deck="#8a7a66", accent="#1b56a8")
+    """Bridge from the quay to a landing stage, as two of them look on photographs of 2019 (docs/VEHICLES.md): grey steel, a deck of grating between two beams, railings of four tubes, a plate that
+    leads down to the ground. Its end on the stage is at y = 0, z = 0, the end on the quay at y = L: the engine tilts it."""
+    b.materials(k, hull="#7d8589")
+    k.material("grating", "#666d70", rough=0.75, pattern="planks", size=(1.0, 0.034), line=0.011, color2="#25292b", vary=0.03)
     w = 0.9
-    with k.use("deck"):
+    with k.use("grating"):
         k.box(2 * w, L, 0.08, 0, L / 2, -0.08, bottom=True)
     with k.use("hull"):
         k.beam((0, L - 0.05, -0.02), (0, L + PLATE[0], -0.02 - PLATE[1]), 2 * w, 0.03)
@@ -691,22 +695,44 @@ def gangway(k, L=15):
             for sd in (-1, 1):
                 k.box(0.06, L, 0.3, sd * w, L / 2, 0.8, bottom=True)
         return
-    with k.use("hull"):
-        for sd in (-1, 1):
-            x = sd * (w + 0.05)
+    n, tubes = (round(L / BAY), (0.3, 0.55, 0.8)) if k.lod == 0 else (round(L / BAY / 2), (0.55,))
+    for sd in (-1, 1):
+        x = sd * (w + 0.05)
+        with k.use("rail"):
+            k.beam((x, 0, RAILING - 0.035), (x, L, RAILING - 0.035), 0.07, 0.07)
+        with k.use("hull"):
             k.box(0.1, L, 0.24, x, L / 2, -0.22, bottom=True)
-            k.beam((x, 0, 1.08), (x, L, 1.08), 0.09, 0.09)
-            n = round(L / BAY / (1 if k.lod == 0 else 2))
             for i in range(n + 1):
-                k.beam((x, L * i / n, 0), (x, L * i / n, 1.05), 0.07, 0.07, caps=False)
-            for i in range(n):
-                a, c = (0.02, 1.04) if i % 2 else (1.04, 0.02)
-                k.beam((x, L * i / n, a), (x, L * (i + 1) / n, c), 0.05, 0.05, caps=False)
-        if k.lod == 0:
-            for sd in (-1, 1):
-                k.beam((sd * w, 0, 0.55), (sd * w, L, 0.55), 0.035, 0.035, caps=False)
-            for i in range(2 * L):
-                k.box(2 * w - 0.1, 0.05, 0.025, 0, 0.25 + i * 0.5, 0)
+                k.beam((x, L * i / n, 0), (x, L * i / n, RAILING - 0.07), 0.05, 0.05, caps=False)
+            for z in tubes:
+                k.beam((x, 0, z), (x, L, z), 0.035, 0.035, caps=False)
+    if k.lod == 0:
+        with k.use("hull"):
+            for y in range(1, L):                                    # joints between the panels of the grating
+                k.box(2 * w, 0.05, 0.012, 0, y, 0)
+
+
+BOARD = dict(apart=4.05, high=4.5, wide=3.4, tall=1.15, low=3.2)        # metres, from the same photographs: between the posts; their height; the board and its lower edge above the ground
+WORDS, BLUE = 0.42, "#173f7c"                                           # height of the capital letter; the free typeface of the kit is wider than the real one, so it is a little smaller
+
+
+def board(k):
+    """Sign over the way to a landing stage for ships from abroad: the name of the city on a white board between two posts, to be read from the land (y > 0) and from the river. z = 0 is the ground."""
+    b.materials(k)
+    k.material("words", BLUE, rough=0.5, vary=0.0)
+    with k.use("white"):
+        k.box(BOARD["wide"], 0.05, BOARD["tall"], 0, 0, BOARD["low"], bottom=True)
+        for sd in (-1, 1):
+            x = sd * BOARD["apart"] / 2
+            k.cylinder(0.075, BOARD["high"] + 0.6, x, 0, -0.6, n=10)
+            for z in (0.14, BOARD["tall"] - 0.14) if k.lod < 2 else ():
+                k.beam((x, 0, BOARD["low"] + z), (sd * BOARD["wide"] / 2, 0, BOARD["low"] + z), 0.06, 0.05, caps=False)
+    if k.lod < 2:
+        shape, wide = rail_common.letters("Budapest", WORDS)
+        for turn in (0, 180):
+            with k.at(0, 0, BOARD["low"] + 0.36, turn), k.at(0, -0.032, 0, 0, 90), k.use("words"), k.nocollide():
+                for q in shapely.get_parts(shapely.affinity.translate(shape, -wide / 2, 0)):
+                    k.flat(q, 0)
 
 
 def edges_of(name):
@@ -718,7 +744,7 @@ def edges_of(name):
                 [[-x + 0.08, L - 0.1, T + 1.05], [x - 0.1, L - 0.1, T + 1.05], "rail"], [[-x + 0.08, 0.1, T + 1.05], [x - 0.1, 0.1, T + 1.05], "rail"], [[-x + 0.925, y0 + 0.9, T + 0.5], [-x + 0.925, y1 - 0.8, T + 0.5], "bench"]]
     if name.startswith("boat_gangway"):
         L = float(name.split("_")[-1])
-        return [[[s * 0.95, 0, 1.125], [s * 0.95, L, 1.125], "rail"] for s in (-1, 1)]
+        return [[[s * 0.95, 0, RAILING], [s * 0.95, L, RAILING], "rail"] for s in (-1, 1)]
     if name == "boat_restaurant":
         return [[[s * 4.0, 10.2, 4.9 + 0.03], [s * 4.0, 48.4, 4.93], "rail"] for s in (-1, 1)]
     if name == "boat_hotel":
@@ -744,6 +770,7 @@ BOATS = {
     "boat_pontoon": (pontoon, *PONTOONS["boat_pontoon"][:2], [[-2.6, 6, 4.4, WARM, 60], [-2.6, 25, 4.4, WARM, 60]]),
     "boat_pontoon_short": (functools.partial(pontoon, name="boat_pontoon_short"), *PONTOONS["boat_pontoon_short"][:2], [[-2.1, 2.8, 4.4, WARM, 60], [-2.1, 15.4, 4.4, WARM, 60]]),
     **{f"boat_gangway_{n}": (functools.partial(gangway, L=n), float(n), 2.0, []) for n in GANGWAYS},
+    "boat_board": (board, 0.2, 4.2, []),
 }
 TYPES = {"boat_barge": ["boat_barge_a", "boat_barge_b"]}                # the barge comes with its pusher behind it
 

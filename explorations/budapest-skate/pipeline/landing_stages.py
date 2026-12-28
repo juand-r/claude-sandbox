@@ -63,6 +63,8 @@ STATUE = 1.5                                                       # metres from
 ACROSS = 0.5                                                       # sine of the angle from which on a line crosses a way and does not run along it
 INLAND, WAY = 6.5, 2.8                                             # length and width of the piece of quay in front of a gangway that stays free
 HALF = 0.9                                                         # half the width of a gangway
+BOARD, ABROAD = 0.5, (-4300, 3200)                                 # metres from the land end of a gangway to the posts of the sign over the way (boat_board); it stands at the long pontoons, where
+                                                                   # ships from abroad land, between the railway bridge in the south and Margaret Island (metres to the north of the origin)
 SHIFTS = [0.0] + [x for k in range(1, 13) for x in (k * 1.5, k * -1.5)]      # metres along the bank at which a better place is looked for, while a house stands in the way or the ground has steps
 KERB, BESIDE = 0.2, 0.6                                            # metres: the highest step on the way; width to each side of the middle in which one looks for it
 
