@@ -388,6 +388,9 @@ def loggia_corner(k, inner):
     w = PAV - 0.5
     recess(k, w, 0.05, 1.75, 3.1, [Row((w / 2,), 10.6, 1.35, 2.5, top="triangle", hood_w=2.6, hood_d=0.36, rise=0.55, consoles=0.3, frame=0.2), Row(pairs((w / 2,), 1.2), 15.4, 0.95, 2.1, frame=0.12)])
     h = w / 2
+    with k.use("wall"):                                                   # piers at both ends: the outer wall has no inner side, one looked through it between the columns
+        for x in (-1, 1):
+            k.box(0.3, 1.0, ENT + 0.1 - BASE, x * (PAV / 2 - 0.16), 0.55, BASE, top=False)
     with k.use("trim"):
         k.flat([(-h, 0), (h, 0), (h, 1.75), (-h, 1.75)], ENT + 0.02, up=False)
         k.flat([(-h, 0), (h, 0), (h, 1.75), (-h, 1.75)], DECK - 0.03)

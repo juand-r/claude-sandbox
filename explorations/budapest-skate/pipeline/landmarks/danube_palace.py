@@ -49,6 +49,7 @@ def materials(k):
     k.material("deck", "#b8b2a4", vary=0.08)
     k.material("lamp", "#ffdca6", kind="light", lit=0.9)
     s.rows_material(k, PLASTER)
+    k.material("shaft", "#a3abb3", rough=0.68, vary=0.06)
 
 
 # ---- ornaments ------------------------------------------------------------------------------------------------------------------------------------------
@@ -311,7 +312,7 @@ def corner(k):
         for z0, z1, mat, r in ((7.2, 12.7, "first", [Row((F,), 7.7, 2.5, 3.6, "arch", frame=0.2, sill=0, glass="glass")]), (12.7, EAVE, "bands", [Row((F,), 14.0, 1.35, 2.75, "arch", frame=0.15, sill=0), Row((F,), W3, 1.2, 1.6, frame=0.15, sill=0.2)])):
             with k.use(mat):
                 s.front(k, 2 * F, z0, z1, r, depth=0.35)
-        with k.use("grey"):
+        with k.use("shaft"):
             for q in (-1, 1) if k.lod < 2 else ():
                 k.lathe([(0.27, 7.5), (0.22, 8.0), (0.2, 11.5), (0.3, 11.9)], 8 if k.lod == 0 else 5, F + q * 1.95, -0.3, crease=50)
         if k.lod == 0:
@@ -329,24 +330,36 @@ def corner(k):
                     k.box(0.9, 0.5, 3.3, 0, 0.3, 8.8, top=False)
                     with k.nocollide():
                         for a in (-1, 1):
-                            k.statue(3.3, "raised", 0.27 * a, -0.02, 8.85, yaw=28 * a, tris=260)
-            with k.use("grey"):                                               # giant columns
+                            atlas(k, 0.34 * a, 0.0, 8.8, 30 * a, a)
+            with k.use("shaft"):                                              # giant columns
                 k.box(1.05, 1.05, 1.15, -0.25, 0.05, 13.0)
                 with k.at(-0.25, 0.05, 14.15):
                     lv.stamp(k, giant)
             with k.use("trim"):
                 k.box(1.15, 1.15, 1.45, -0.25, 0.1, 20.55, bottom=True)
                 if k.lod < 2:
-                    k.box(1.6, 1.6, 0.35, -0.25, 0.1, 22.0, bottom=True); k.box(1.9, 1.9, 0.55, -0.25, 0.1, 22.35, bottom=True)
+                    k.box(1.5, 1.5, 0.4, -0.25, 0.1, 22.0, bottom=True); k.box(1.75, 1.75, 0.35, -0.25, 0.1, 22.4, bottom=True); k.box(1.95, 1.95, 0.31, -0.25, 0.1, 22.75, bottom=True)
+                else:
+                    k.box(1.95, 1.95, 1.06, -0.25, 0.1, 22.0, bottom=True)
     balcony(k, 4.35, 1.75, 7.15, 1.05)
     balcony(k, 4.25, 1.6, 12.75, 1.1, bars=True)
-    # main cornice, bowed forward between the columns
+    # main cornice, bowed forward between the columns; its ends and those of the two fronts lie inside the blocks over the columns (a path round the sharp corners at F would give mitres of 2.5 m)
     with k.use("trim"):
         P = [(-2.85, 0.35), (-F, YF), (-1.9, YF - 0.02), (0, YF - 0.2), (1.9, YF - 0.02), (F, YF), (2.85, 0.35)]
-        s.mould(k, P, 0.95, 0.95, TOP + 0.1)
+        s.mould(k, P[2:5], 0.95, 0.95, TOP + 0.1)
         k.flat([(-3.0, 1.2), *P, (3.0, 1.2)], EAVE)
     gable(k)
     dome(k)
+
+
+def atlas(k, x, y, z, yaw, side):
+    """Bearded giant with a lion skin, seen from the hips up, 3.2 m: one arm carries the balcony, the other lies across the breast."""
+    c = [("cap", 0, 0.05, 0.3, 0, 0.0, 1.15, 0.3, 0.33), (0, -0.05, 1.7, 0.4, 0.27, 0.45), (0, -0.02, 2.1, 0.5, 0.25, 0.23), (0, -0.2, 2.52, 0.19, 0.21, 0.26),
+         ("cap", side * 0.45, -0.05, 2.12, side * 0.68, -0.22, 2.55, 0.14, 0.12), ("cap", side * 0.68, -0.22, 2.55, side * 0.3, -0.12, 2.98, 0.12, 0.1),
+         ("cap", -side * 0.45, -0.05, 2.1, -side * 0.56, -0.32, 1.6, 0.14, 0.12), ("cap", -side * 0.56, -0.32, 1.6, side * 0.05, -0.42, 1.55, 0.11, 0.09),
+         ("cap", side * 0.12, -0.25, 1.1, side * 0.2, -0.3, 0.1, 0.16, 0.1)]
+    with k.at(x, y, z, yaw=yaw):
+        k.blobs(c, 0.06, tris=320)
 
 
 def surround_corner(k, x):

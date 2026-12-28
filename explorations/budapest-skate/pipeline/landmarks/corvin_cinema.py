@@ -188,12 +188,21 @@ def relief(k, x):
 
 def bird(k, x, y, z, turn):
     """Raven of the king on the parapet."""
+    c = [("cap", 0, 0.22, 0.6, 0, -0.1, 1.0, 0.17, 0.2), ("cap", 0, -0.12, 1.02, 0, -0.2, 1.3, 0.14, 0.1), (0, -0.24, 1.36, 0.1, 0.13, 0.1), ("cap", 0, -0.33, 1.37, 0, -0.52, 1.27, 0.055, 0.02), ("cap", 0, 0.28, 0.55, 0, 0.5, 0.16, 0.11, 0.07)]
+    for q in (-1, 1):                                                      # folded wings, legs
+        c += [("cap", q * 0.15, -0.08, 1.02, q * 0.1, 0.36, 0.42, 0.11, 0.05), ("cap", q * 0.08, 0.02, 0.62, q * 0.09, -0.02, 0.2, 0.08, 0.05)]
     with k.at(x, y, z, yaw=turn), k.use("figure"), k.nocollide():
-        k.box(0.6, 0.6, 0.35, 0, 0)
-        n = 7 if k.lod == 0 else 4
-        k.lathe([(0.12, 0.35), (0.26, 0.6), (0.27, 0.95), (0.15, 1.25), (0.13, 1.4), (0.0, 1.52)], n, crease=60)
-        if k.lod == 0:
-            k.beam((0, 0.12, 0.85), (0, 0.4, 0.25), 0.2); k.beam((0, -0.1, 1.38), (0, -0.33, 1.3), 0.08)
+        k.box(0.7, 0.8, 0.2, 0, 0.05)
+        k.blobs(c, 0.045, tris=420)
+
+
+def child(k, x, y, z, turn):
+    """Sitting child with a large head, 0.9 m, looks towards -y."""
+    c = [(0, 0.02, 0.36, 0.17, 0.15, 0.27), (0, 0, 0.56, 0.18, 0.12, 0.1), (0, -0.03, 0.78, 0.13, 0.14, 0.15)]
+    for q in (-1, 1):
+        c += [("cap", q * 0.09, -0.05, 0.17, q * 0.12, -0.36, 0.36, 0.1, 0.08), ("cap", q * 0.12, -0.36, 0.36, q * 0.11, -0.42, 0.06, 0.075, 0.05), ("cap", q * 0.17, -0.02, 0.55, q * 0.12, -0.34, 0.52, 0.06, 0.05)]
+    with k.at(x, y, z, yaw=turn):
+        k.blobs(c, 0.04, tris=230)
 
 
 def porch(k):
@@ -231,7 +240,7 @@ def porch(k):
                 k.box(2 * w + 0.1, 0.3, 0.06, 0, 0.12, 6.05)
         for q in (-1, 1):
             if k.lod < 2:
-                bird(k, q * (w - 0.35), 0.45, 6.05, q * 25)
+                bird(k, q * (w - 0.45), 0.45, 6.05, q * 70)                 # they look away from the door
             k.lamp(q * 1.72, -0.35, 4.7, 9)
     # group: medallion between children
     with k.at(0, y + 0.6, 6.05, scale=1.18), k.use("figure"), k.nocollide():
@@ -242,9 +251,9 @@ def porch(k):
             if k.lod == 0:
                 g8.relief(k, disc(0.02, 0.92, 0.27, 10).union(sbox(-0.22, 0.3, 0.2, 0.75)), 0.12, -0.22)
                 for q in (-1, 1):
-                    k.statue(0.95, "seated", q * 0.95, -0.05, 0.12, yaw=-q * 50, tris=150)
-                    k.statue(0.95, "standing", q * 0.55, 0.12, 0.62, yaw=-q * 20, tris=130)
-                    k.box(0.45, 0.35, 0.5, q * 0.58, 0.1, 0.12)
+                    child(k, q * 0.92, -0.05, 0.1, -q * 55)
+                    child(k, q * 0.56, 0.05, 0.62, -q * 35)
+                    k.box(0.5, 0.4, 0.62, q * 0.6, 0.08, 0.1)
         else:
             k.box(1.6, 0.4, 1.3)
     # round bay with a clock
