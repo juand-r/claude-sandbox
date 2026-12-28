@@ -86,7 +86,8 @@ Photographs: /home/user/budapest-raw/ref/facades (photos.json, houses.json, img/
 
 "Use the newest ones when available but if not use older ones, back to say 2016."
 
-- The city of the game is the one of the map: December 2026. For every building, shop front, square or quay take the newest photograph that shows it. Go back year by year only where there is none, and never behind 2016. Photographs from before 2016, Fortepan and postcards are no model.
+- **Landmarks are free of the limit** (the person, 28 December, 05:45 UTC: "if a landmark has a photo older than 2016 that is fine. I was referring to houses and other stuff"). Photographs of the 106 landmarks may be of any year, and finished landmarks need no new check because of the years of their photographs.
+- For everything else (houses, shops, rooms, squares, paving, quays, street furniture, traffic): the city of the game is the one of the map, December 2026. For every building, shop front, square or quay take the newest photograph that shows it. Go back year by year only where there is none, and never behind 2016. Photographs from before 2016, Fortepan and postcards are no model.
 - Write down with everything that you build or read from photographs: title of the photograph, year in which it was taken (not the year of the upload), licence. No year known: treat it as too old, unless something in it dates it.
 - If two photographs contradict each other, the newer one is right (a house was painted, a shop has moved, a square was paved anew).
 - What was already built from a photograph of before 2016: look for a newer one and compare; name in the report what could not be compared.
