@@ -17,6 +17,7 @@ node --test tests/*.test.mjs
 - `--js "..."` runs code in the page before the picture (the game is `window.game`), `--after "..."` after the frames.
 - `--debug albedo|normal|rough|sky|ao|depth|light|model|metal|history` shows an internal buffer.
 - `--tier low|medium|high|ultra`. Use small pictures and few frames while working (`--size 640x360 --frames 6`).
+- What an iPad gets: `--tier low --size 1366x1024 --query "touch=1&compress=etc"`. `picture=2.6` draws a finished picture of so many million points; the size of the window must be large enough for it (1862x1396).
 - Files under `/data/` come from `web/data` of the main checkout, also when you work in a git worktree. Until the real city is packed, a stand-in of four regions is
   served (x 0..2048, z -2048..0: Basilica, Andrassy ut, Nyugati; its terrain is bumpy and its roofs are flat, that is not your problem).
   Write data files of your own feature to `/home/user/claude-sandbox/explorations/budapest-skate/web/data/<feature>/` (not in git, shared by all worktrees).
@@ -29,6 +30,8 @@ Tools that measure (all take `--tier` and `--query`):
 | `tools/count.mjs --list views.json` | draws and triangles of every part in every view, in a usual frame and in the first one after a jump |
 | `tools/memory.mjs [--tier low --size 1366x1024 --query compress=etc]` | everything the running game holds, by the part that asked for it: textures, buffers, canvases, sounds, arrays, heaps of the page and its workers; `compress=` says how a graphics chip would pack textures: `bc` a desktop computer, `etc` an iPad or a phone, `none` |
 | `tools/webkit.mjs out.png --at ... ` or `--walk dir` | the same in WebKit, the engine of every browser on an iPad: pictures, a walk from the title to the map and back, memory of the processes; needs the packages `webkit2gtk-driver` and `xvfb` |
+| `tests/play_page.mjs tests/play_growth.mjs dir --tier low --memory` | does the game take more and more memory in ten minutes of riding and flying, and which part of it |
+| `tests/play_page.mjs tests/play_journey.mjs dir --size 1366x1024 --tier low --fps 30` | the most that textures and buffers take during journeys across the city, not only at their end |
 | `tools/overdraw.mjs --list views.json` | how often a pixel of the main picture is shaded, and by which part |
 | `tools/profile.mjs` | time of each pass in the software renderer, only good for comparing passes |
 | `tools/frames.mjs [--functions 30] [--garbage 30] [--inside transit]` | main thread while one moves through the city: processor time, parts, functions, memory thrown away, long frames, files |
@@ -153,7 +156,7 @@ Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in
 | Array | Record | Made by |
 |---|---|---|
 | `gv`, `gi` | ground vertices, 6 x 16 bits: x, z, y, normal (two signed bytes: east, south), class + kind << 8, parameter; corners as u16 within the tile | `pack_ground.py` |
-| `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, slope of the ground (see "Doors on slopes"); the worker turns each into corners of 32 bytes | `pack_buildings.py` |
+| `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, slope of the ground (see "Doors on slopes"); the worker turns each, or each part of a long one, into 32 bytes of a table that the wall shader reads (`world/facade/layout.js`) | `pack_buildings.py` |
 | `rv`, `ri` | roof vertices (x, z, y, normal, building, kind + material) and corners | `pack_buildings.py` |
 | `bt` | building table, 64 bytes each, layout in `pipeline/facade_table.py`. In shaders `building(i, k)` reads texel `k` (0..3) of an entry. The building of a wall or roof is an index in its region | `pack_buildings.py` |
 | `sky` | share of visible sky, 256 x 256 cells of 4 m, row 0 in the north | `pack_sky.py` |
@@ -161,7 +164,8 @@ Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in
 | `pp`, `pa` | copies of props in the street and on roofs (near file), 8 x 16 bits, described in `world/props.js` | `pack_props.py`, `pack_attic.py` |
 | `nm`, `nc` | signs with lettering (near file), 14 x 16 bits, described in `pack_names.py`; checksum of the words they were made with | `pack_names.py` |
 
-`r.solid.{ground, walls, roofs}` of a loaded region keep the corners for the collision world and for others that need edges: `vb` (ArrayBuffer), `ib`, `tiles`, `stride` in bytes (12, 32, 16).
+`r.solid.{ground, walls, roofs}` of a loaded region keep the corners for the collision world and for others that need edges. Ground and roofs: `vb` (ArrayBuffer), `ib` (16 bits), `tiles` (first corner in `ib`, how many, number to add to each: `world/short_list.js`), `stride` in bytes (12, 16).
+Walls: `table` and `tiles`; read them with `eachWall()` of `world/facade/layout.js`. They are drawn without any buffer, the vertex shader makes six corners from each entry, which takes a quarter of the memory of corners and lists.
 
 Kinds of ground faces (high byte of the class word): bits 0 and 1 say surface (0), vertical face (1: kerbs, quay walls, sides and pillars of bridges) or underside (2); bit 2 says that the face belongs to a bridge.
 The parameter of a surface is the number of its look + direction << 8; that of a vertical face is the height above its foot in cm.
@@ -323,7 +327,7 @@ is already inside the circle round it.
 Change it with `g.setMode(mode)`. `g.pause(true)` stops the world (menu, map, photo), `g.pause(false)` lets it go on. While it stands still nothing is drawn after 24 frames:
 call `g.redraw()` when something in the picture has changed.
 
-`g.settings` (`core/settings.js`): `get(key)`, `set(key, value)`, message `setting`. Keys: `quality resolution fov look invert tricks motion text rate` (values in `CHOICES`).
+`g.settings` (`core/settings.js`): `get(key)`, `set(key, value)`, message `setting`. Keys: `quality resolution fov look invert tricks motion text rate thrift` (values in `CHOICES`; `thrift` 0, 1, 2 are the steps down after the browser took the picture away, see "Tablets and phones").
 Ready answers: `g.settings.calm` less motion is wanted (setting or system): no shaking, no wide field of view; `g.settings.fov` the field of view in radians;
 `g.settings.tier` the quality in use. `g.guess` is the quality that suits the graphics chip.
 
@@ -400,26 +404,45 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 |---|---|---|
 | Draw calls in a frame, all views | 600 | 106 to 394; 303 to 890 in the first frame after a jump |
 | Triangles in a frame, all views | 2 million | 0.6 to 1.8 million; from the Gellert hill 2.0 and from above the castle 2.3 (2.2 and 2.7 before the simple ground); 2.0 to 5.2 in the first frame after a jump |
-| Texture memory | 350 MB | 346 MB with packed textures at 1920x1080 |
+| Texture memory | 350 MB; on tablets 230 MB for textures and buffers together | @@BUDGET@@ |
 | Main-thread time in a frame | 5 ms | 7 ms in half of the frames on the 2.1 GHz build machine when it was quiet, 1.2 of them waiting for the software renderer to give back two small pictures; no figure from another machine |
 | First load before the title can be left | 11 MB, its picture after about 5 MB | 7.6 and 4.8 MB |
 | Data of the whole city | 256 MiB with everything, the limit of the host | see `tools/release.mjs` |
 
 ## What keeps a frame cheap
 
+**Edges of shadows** (`SHADOW` in `core/glsl.js`). A point is lifted off its surface before the map is asked, so that the surface does not shade itself; where the sun falls on it steeply it is lifted towards the sun, which leaves every edge where it is, in all maps.
+Maps of 1024 texels (tier low) are read over two texels near the feet and one and a half beyond, else their texels show as teeth along every edge. The points of the disc are ordered so that the first four, six and eight each lie around its middle.
+
 **Distances of the shadow maps.** The first three maps (24, 90, 320 m) show the houses of the regions; from the fourth on (`BOXES_FROM` = 3 in `render/shadows.js`) houses are the boxes of
 `world/far.js` and no region is drawn. At most one far map is refreshed in a frame. The map of the whole city is not drawn at all at present, because nothing sets `g.cityReady`; it takes one texel until then.
 
 **Things of the street** (`world/props.js`) are sorted into one group around the player and 3 rings of 12 sectors. A view draws only the groups inside it that are not hidden; neighbouring groups become one draw.
 
-**Level of detail in other views.** `LEAST(view)` in `world/models.js`: the coarse shadow maps and the probe never take the finest level. The probe also takes coarser boxes and coarser ground from `far.js`. In the detailed city, tiles farther than 700 m
-(`FAR_GROUND` in `world/city.js`) and everything in the probe have the simple ground of `world/ground_far.js`, with 43 to 62 % of the triangles: the city worker makes it from the full ground when all regions are there.
+**Level of detail in other views.** `LEAST(view)` in `world/models.js`: the coarse shadow maps and the probe never take the finest level. The probe also takes coarser boxes and coarser ground from `far.js`. In the detailed city, tiles farther than `simple` metres
+(`core/settings.js`: 700, at tier low 500) and everything in the probe have the simple ground of `world/ground_far.js`, with 43 to 62 % of the triangles: the city worker makes it from the full ground when all regions are there.
 It moves the corners in a cell of 2 m to one of them, makes kerbs flat and drops what has no area left. Corners on an open edge of a tile stay where they are, so that no gap opens towards a neighbour with the full ground,
-a house or a landmark; `tests/ground_far.test.mjs` compares the open edges and the area of every tile of three regions. Shadow maps and collisions keep the full ground.
+a house or a landmark; `tests/ground_far.test.mjs` compares the open edges and the area of every tile of three regions. Shadow maps and collisions keep the full ground. A region of which only the simple ground is seen gives the full one back to the graphics chip's memory (`fullGround` in `world/city.js`).
 
 **Resolution** (`ResolutionControl` in `core/settings.js`). The scale of the picture follows the time of the graphics chip where the browser tells it, else the time between frames. It looks at
 windows of time, not at a number of frames, so that a machine that needs 300 ms for a frame gets down to the smallest picture within 4 seconds. One long frame alone (a file has arrived) changes nothing, several in a row do.
 Without a timer a larger picture can only be tried; a try that fails is taken back, and the next one waits four times as long. `tests/resolution.test.mjs` plays this through with invented graphics chips.
+
+**Tablets and phones** (`TOUCH` and `LESS` in `core/settings.js`). A device with touch gets tier low with other sizes. The finished picture has 1.6 million points at the start, of which 0.6 per side are drawn, and grows to 2.1 and 2.6
+as long as the chip keeps up and textures and buffers stay below 230 MB together (`room()` in `render/renderer.js`). No browser tells how much a page may take on an iPad; a game with 362 MB lost its picture there when the map was opened.
+After such an accident the setting `thrift` goes up by one step. Step 1 has a picture of 1.2 million points, step 2 one of 0.7, smaller distances, and at step 2 materials with half the texels. On a desktop computer each step is one level of quality.
+For each finished pixel the targets take 9.3 bytes, for each drawn one 30. So 1.6 million at 0.6 take as much as 1.3 at 0.72 (32 MB), and show more.
+In the settings the closed line "About this device" (`ui/about.js`) tells chip, size of the picture, format of the textures, megabytes, pictures a second and steps down: a player can send a picture of it.
+
+**A small picture that looks like a large one.** The picture is drawn smaller than it is finished; the temporal filter puts the finished one together from several frames that are shifted by parts of a pixel. This needs two things.
+A surface must be as fine as the finished picture can show it: `GBUFFER_OUT` in `core/glsl.js` makes `dFdx`, `dFdy` and `fwidth` those of a finished pixel (`uFine`), so that every texture, bar and letter follows. Leaves are drawn as random dots
+and keep the drawn pixel (`GBUFFER_OUT_DOTS`). And the filter of the new frame has to be as narrow as a finished pixel (`narrow` in `TAA_FS`). Simulated with a known picture, error in steps of 255 against a picture of twice the density:
+
+| Picture of a tablet | at rest | edges at rest | slow movement | change from frame to frame in movement |
+|---|---|---|---|---|
+| 1.3 million at 0.72, as in version 5 | 7.6 | 6.7 | 10.9 | 0.8 |
+| the same with both rules | 6.0 | 5.5 | 10.2 | 1.0 |
+| 1.6 million at 0.6 with both rules, the same memory | 5.6 | | 9.8 | 0.9 |
 
 **Overdraw** (`tools/overdraw.mjs`, tier high, 960x540). Where something stands, a pixel is shaded 2.2 times in a narrow street under trees, 1.4 on the boulevard, 2.3 on Andrassy ut and 1.7 on Castle Hill; the crowns of the
 near trees are 0.4 to 0.6 of that, the city 0.8 to 1.4. Regions are drawn near ones first, and so are the tiles inside them (`nearFirst` in `world/city.js`): on Andrassy ut the city went from 1.06 to 0.83, on the boulevard from 1.08 to 1.02.
@@ -448,17 +471,27 @@ They have a number of their own now, and the change from one picture to the next
 
 So about two fifths of the trembling is gone. The price: far leaves are slightly softer in motion, and 16 more texture reads near leaves. Nobody has seen it on a real graphics card yet.
 
-## What the textures hold
+## What the memory holds
 
-Counted by `tools/memory.mjs --at 1560.4,+1.7,-1002.6 --look 136,3 --tier high --size 1920x1080`. The first column is what a graphics card holds that knows BC5 and BC7, as those of desktop computers do; the second is the software renderer or a card without them.
+Counted by `tools/memory.mjs`, which writes down every texture, buffer, canvas and large array with the line of the program that asked for it, and what is still held. `--webkit` counts in WebKit, the engine of every browser on an iPad.
 
-| Tier | Compressed | Not compressed |
+@@SUMS@@
+
+`core/compress.js` packs on the graphics chip. The names of the kinds are those of a desktop computer: `bc7` (colours), `bc7raw` (numbers in three or four channels), `bc7shore` (ground from above, where one value of alpha means water;
+read with `UNSHORE`), `bc5` (two channels) and `bc5ba` (the other two channels of the same picture). iPads and phones do not read these formats. There the same names mean ETC2 (four channels) and EAC (two), written by other shaders, with
+the same number of bytes. `?compress=bc`, `etc` or `none` in the address chooses, also in the software renderer. `tests/packing.page.mjs` reads every packed texture of the game back and compares it with its source.
+
+| Mean error in steps of 255: colours, fourth channel | BC7 and BC5 | ETC2 and EAC |
 |---|---|---|
-| high | 346 MB | 432 MB (counted before the last parts came in) |
-| low | 174 MB | 233 MB |
+@@TABLE@@
 
-`core/compress.js` packs on the graphics chip: `bc7` (colours), `bc7raw` (numbers in three or four channels), `bc7shore` (ground from above, where one value of alpha means water; read with `UNSHORE`), `bc5` (two channels) and
-`bc5ba` (the other two channels of the same picture). The relief of the facades is therefore two BC5 pictures: height and openness, and the normals (`reliefDefines` in `world/facade/pieces.js`, macros `HEIGHT` and `NORMALS`).
+ASTC 4x4 was tried too: as good as BC7 for colours, four times as wrong as ETC2 in the fourth channel, and four times as slow to write. It is left out.
+
+Before the first use the program packs a small known picture, half of it soft and half with a hard edge, and reads it back through a shader. If it is wrong, or the browser reports an error, nothing is packed; the console and the line
+"About this device" say so.
+
+The relief of the facades is two pictures of two channels each: height and openness, and the normals (`reliefDefines` in `world/facade/pieces.js`, macros `HEIGHT` and `NORMALS`). The picture of the shares has the trim in its fourth channel, because
+ETC2 keeps that one best and the outline of a trim is what one sees most.
 
 - `skip` of a tier (`core/settings.js`) leaves out the finest level of the facade pictures and of the light and shade of the tree pictures: 1 at tier low, else 0. The outlines of the trees stay at 128 texels; at 64 the trees nearby smear.
 - The history of the temporal filter has 10 bits instead of 16-bit floats. It keeps the square root of the colour after a tone curve (`keep` and `kept` in `core/glsl.js`) with a noise of one step, because plain rounding would stop the filter before it has settled.
@@ -466,7 +499,19 @@ Counted by `tools/memory.mjs --at 1560.4,+1.7,-1002.6 --look 136,3 --tier high -
 - About 76 MB of it have the size of the picture, so a window of 2560x1440, the largest of tier high, takes about 60 MB more.
 - The cloud maps have 8 bits, coded by `packCloud` and `openCloud` in `render/clouds.js`.
 - The drawing with the pencil uses the target for given-off light (`T.g3`), which is free at that time.
-- The maps of street markings are drawn in parts of 256 x 256 texels (`PART` in `world/marks.js`), since only the part needs four samples for each texel.
+- The maps of street markings are drawn in parts of 256 x 256 points (`PART` in `world/marks.js`), since only the part needs four samples for each. The finest map of tier low has texels of 5 cm; it is drawn with twice as many points per side and
+  read along a smooth curve (`smoothCover`), else the edge of every line has waves of 2 cm.
+
+### Buffers and arrays
+
+- **Lists of corners have 16 bits** (`world/short_list.js`). A mesh of a region has more corners than 16 bits can count, but its tiles have fewer: neighbouring tiles form groups, and each group counts from a base of its own. Who reads a list adds the
+  base; who draws shifts the attributes. Every tile starts at an even place, and no list holds 65535, else some versions of iPadOS keep a second copy of it.
+- **Walls are a table** (`wl` in `world/facade/layout.js`): 32 bytes for each instead of 140 for four corners and six numbers of a list. The shader reads it with `texelFetch`; everybody else goes through `eachWall()`.
+- **Tables that grow** (`core/rows.js`): a texture for the regions has as many rows as are needed, not as many as there could ever be.
+- **What exists only while it is needed**: the maps of the paint (as long as some of the city is a drawing) and the lines of the pencil (where something is drawn), the fine map of the lamps (by night), the full ground of a region (as long as it is near; far away it waits in the memory of the page).
+- **Margins** (`ahead`, `layers`): regions and landmarks are loaded before they are needed and kept after that. Tablets have half of these margins and room for 24 regions; at most 12 are needed at once. A region gives its room back before another one comes.
+- **Corners of a flat value.** What does not change over a triangle comes from its last corner in WebGL and from its first one on Apple's chips; there the browser writes a new list for every draw. `gpu.buffer()` turns the triangles where the
+  browser offers `WEBGL_provoking_vertex`.
 
 ## First load
 

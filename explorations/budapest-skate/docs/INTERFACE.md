@@ -37,6 +37,7 @@ everything that can be pressed takes a finger on 44 x 44 pixels (`--hit` in `ui.
 | `ui/map_page.js`, `map_data.js`, `map_draw.js`, `map_labels.js`, `unpainted.js` | the large map, its search, its drawing |
 | `ui/explore_bar.js`, `day.js`, `places.js`, `photo.js` | hour, day, weather, places to see, photo mode |
 | `ui/menu.js`, `credits.js`, `keys.js`, `focus.js` | menu, settings, help, credits |
+| `ui/about.js` | "About this device", a closed line at the end of the settings: what the game found out about the machine it runs on |
 | `ui/touch.js` | stick, buttons, swipes |
 | `ui/travel.js` | brings somebody to another place and hides the change until the houses are there |
 | `ui/trouble.js` | slips of paper and pages when something fails |
