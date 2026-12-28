@@ -1,8 +1,6 @@
 # Area `houses`: true styles for the houses that the map does not describe, offices of 1957 to 1990, blank walls
 
-> **Photographs: newest first, never older than 2016, with title, year and licence written down** (section "Years and licences of photographs" in common.md, a rule of the person who ordered the game). **CC BY-SA photographs, so most of Commons (Globetrotter19 too) and all of KartaView, wait for a yes of that person;
-> look into that section again before you open one.** Until then: CC0, public domain and CC BY photographs of 2016 and later (commons.tsv holds licence and date; $S/v6/cc0/lic_years.py shows how to read both; they name 171 of our houses by number and stand within 30 m of 26 % of the addresses of the inner city), points 3 and 4,
-> the shapes of the windows of point 2, and the program of point 1. If the program would have to learn from the 1,132 houses that were read by eye: about a fifth of those photographs are older than 2020, few are older than 2016; leave these few out.
+> **Photographs: newest first, never older than 2016, every licence will do for looking, and the way is photograph -> description in words -> design.** The person agreed on 28 December. Read the section "Years and licences of photographs" in common.md.
 
 From the list of the person: "Houses: where the map gives no style, my guess is right only about half the time. Offices from 1957 to 1990 all share one window type."
 

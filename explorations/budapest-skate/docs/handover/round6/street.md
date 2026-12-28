@@ -1,6 +1,6 @@
 # Area `street`: the jam at Oktogon, how many people, trees that lean, shadows in the distance
 
-> **Photographs: newest first, never older than 2016; CC BY-SA ones (all of KartaView) wait for a yes of the person who ordered the game.** Read the section "Years and licences of photographs" in common.md before you count people or cars on photographs, and do the other points first.
+> **Photographs: newest first, never older than 2016; every licence will do for looking and counting.** The person agreed on 28 December. Read the section "Years and licences of photographs" in common.md.
 
 From the list of the person: "Smaller things: the Oktogon jam, perhaps too many people in ordinary streets, trees that all stand perfectly upright, and shadows that end after about 1.3 km."
 

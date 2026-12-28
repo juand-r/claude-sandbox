@@ -91,8 +91,10 @@ Photographs: /home/user/budapest-raw/ref/facades (photos.json, houses.json, img/
 - Write down with everything that you build or read from photographs: title of the photograph, year in which it was taken (not the year of the upload), licence. No year known: treat it as too old, unless something in it dates it.
 - If two photographs contradict each other, the newer one is right (a house was painted, a shop has moved, a square was paved anew).
 - What was already built from a photograph of before 2016: look for a newer one and compare; name in the report what could not be compared.
-- **Licences.** Whatever goes into the game as a picture, or is made from a picture: only CC0, public domain or CC BY (then with a line for the credits: maker, address, licence, "changed"). For looking (style, storeys, colour, arrangement): CC0, public domain and CC BY are free to use now.
-  **CC BY-SA (also KartaView, Panoramax, Mapillary and most of Commons): not even for looking until the person has said yes.** The question was put to them on 28 December, 05:40 UTC; the answer will stand here.
+- **Licences.** Whatever goes into the game as a picture, or is made from a picture: only CC0, public domain or CC BY (then with a line for the credits: maker, address, licence, "changed"). Nothing else.
+- **For looking every licence will do, CC BY-SA too** (Commons, KartaView, Panoramax). The person agreed on 28 December, 05:55 UTC, on these terms: "Looking at a photo to learn a house's style, number of floors or colour. Nothing from the photo ends up in the game" and
+  "It's probably fair to get a verbal description from the photo and then use that to design the look in the game." So the way is always: photograph, then a description in words and numbers (style, storeys, colour, windows, balconies, shops, what is special) in a text file with title, year,
+  maker and licence of the photograph, then the design from that description. No cut-out, no tracing, no texture, no picture in the repository.
 
 ## The machine
 
