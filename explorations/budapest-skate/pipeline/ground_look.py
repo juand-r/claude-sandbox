@@ -57,11 +57,23 @@ LOOKS = {
     "masonry": ("limestone_rough", (0.215, 0.200, 0.172), "pattern"),                # stone on steep banks and walls (ground_slopes.py), laid in level courses
     "sett_dark": ("sett_large", (0.092, 0.092, 0.096), "pattern"),                   # courts of Buda Castle
     # Squares with a paving of their own (squares.py): the pattern is in web/src/world/paving.js, the colour here is its average.
-    "trinity": ("sett_large", (0.130, 0.131, 0.132), "pattern"),
-    "bastion": ("granite", (0.185, 0.186, 0.180), "pattern"),
-    "basilica": ("sett_small", (0.158, 0.140, 0.124), "pattern"),
-    "nyugati": ("granite", (0.282, 0.246, 0.202), "pattern"),
-    "kossuth": ("granite", (0.215, 0.204, 0.185), "pattern"),
+    "trinity": ("sett_large", (0.126, 0.129, 0.132), "pattern"),
+    "bastion": ("granite", (0.206, 0.208, 0.201), "pattern"),
+    "basilica": ("sett_small", (0.173, 0.156, 0.139), "pattern"),
+    "nyugati": ("granite", (0.259, 0.222, 0.179), "pattern"),
+    "kossuth": ("granite", (0.234, 0.225, 0.206), "pattern"),
+    "heroes": ("granite", (0.148, 0.149, 0.142), "pattern"),
+    "vorosmarty": ("granite", (0.188, 0.177, 0.160), "pattern"),
+    "vaci": ("granite", (0.196, 0.157, 0.137), "pattern"),
+    "deak": ("granite", (0.248, 0.248, 0.241), "pattern"),
+    "zrinyi": ("sett_small", (0.179, 0.171, 0.158), "pattern"),
+    "herzl": ("brick_paving", (0.266, 0.129, 0.084), "pattern"),
+    "szell": ("granite", (0.265, 0.256, 0.235), "pattern"),
+    "kalvin": ("granite", (0.149, 0.136, 0.121), "pattern"),
+    "marc15": ("granite", (0.239, 0.228, 0.203), "pattern"),
+    "liszt": ("granite", (0.113, 0.114, 0.113), "pattern"),
+    "jnador": ("granite", (0.245, 0.234, 0.212), "pattern"),
+    "ferenciek": ("granite", (0.221, 0.210, 0.188), "pattern"),
 }
 NAMES = list(LOOKS)
 NUMBER = {n: i for i, n in enumerate(NAMES)}
