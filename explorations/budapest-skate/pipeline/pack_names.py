@@ -28,6 +28,7 @@ import container
 import names_glyphs as G
 import names_landmarks as L
 import names_rules as R
+import objects_osm as OSM
 import packlib as P
 import places_own as O
 from modules.ground import SIGNS
@@ -180,7 +181,7 @@ def words():
         w |= {t, kind}
     w |= {G.plain(x) for x in o["nameplate"]["name"]} | {clean_number(x) for x in o["address"]["number"]} | {G.plain(x) for x in o["address"]["street"]} | set(ranges())
     w |= {district_line(d, q, c) for d, q in {(int(d), q) for d, q in zip(o["nameplate"]["district"], plate_quarters())} for c in ("enamel_white", "enamel_ivory", "castle", "iron_frame")}
-    w |= {G.plain(x) for x in o["stop"]["name"]} | {R.KINDS[k][5] or "" for k in R.KINDS} | {"T"} | {x for (x, _), _ in R.UNMAPPED + R.VISITORS}
+    w |= {G.plain(x) for x in o["stop"]["name"]} | {R.KINDS[k][5] or "" for k in R.KINDS} | {"T"} | {x for (x, _), _ in R.UNMAPPED + R.VISITORS + R.FINE}
     w |= {q.get(k, "") for p in O.table()["places"].values() for q in p["signs"] for k in ("text", "sub", "third")}
     out = {x: i for i, x in enumerate(sorted(w))}
     if out[""] != 0 or len(out) > 65535:
@@ -341,6 +342,22 @@ def visitors(place):
         visitors.area = shapely.union_all([q["geom"] for q in buildings_shape.quarters() if q["name"] in R.VISITED])
         shapely.prepare(visitors.area)
     return shapely.contains_xy(visitors.area, *place)
+
+
+@functools.lru_cache(1)
+def fine_streets():
+    """Ground along the best-known streets."""
+    lines = [(t["name"], p) for _, p, _, t in OSM.load("lines") if "highway" in t and t.get("name") in R.FINE_STREETS]
+    if missing := set(R.FINE_STREETS) - {name for name, _ in lines}:
+        raise ValueError(f"names_rules.FINE_STREETS: the map has no street called {sorted(missing)}")
+    area = shapely.union_all(shapely.buffer([shapely.LineString(p) for _, p in lines], R.FINE_REACH))
+    shapely.prepare(area)
+    return area
+
+
+def inventions(place):
+    """Words for a shop at this place that the map does not know."""
+    return R.VISITORS if visitors(place) else R.FINE if shapely.contains_xy(fine_streets(), *place) else R.UNMAPPED
 
 
 def invented_front(signs, wall, a, b, word, kind, rng, seed, awning):

@@ -367,7 +367,7 @@ def region_fronts(r, walls, doors, mine):
                 places = [Place(k, u0, u1, kind, 0, 0) for u0, u1, k, kind in here[i]]
                 rng = N.dice("unmapped", round(float(wall.a[0])), round(float(wall.a[1])))
                 before = len(out[i])
-                invent(g, out[i], places, share, rng, R.VISITORS if N.visitors(wall.point(wall.length / 2, -N.INSIDE)) else R.UNMAPPED, used)
+                invent(g, out[i], places, share, rng, N.inventions(wall.point(wall.length / 2, -N.INSIDE)), used)
                 count["invented"] += len(out[i]) - before
             for f in out[i]:
                 if not f.flags & GATE and not f.own:
