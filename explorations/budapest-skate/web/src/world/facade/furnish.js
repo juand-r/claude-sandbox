@@ -18,7 +18,7 @@ const COLUMN = { room: 0, lamp: 1, more: 2, panel: 3, floor: 4, joint: 5, c: 6, 
 const MANY = { walls: 3, a: 4, b: 3, ink: 3 };                      // colours of which each shop takes one
 const FILL = -1;
 const FLOORS = ['boards', 'tiles', 'chequers', 'plain'], CURTAINS = [undefined, 'cloth', 'lace'];
-const NIGHT_LAMP = 0.95, DAY_LAMP = 0.6, DAY_IN = 0.8;              // light in a shop: of its lamps, as a share of a lit window (uNight.z) and by day of the light of the sky; of the sky just behind the glass
+const NIGHT_LAMP = 0.95, DAY_LAMP = 0.6, DAY_IN = 0.8, LED_DAY = 2; // light in a shop: of its lamps, as a share of a lit window (uNight.z) and by day of the light of the sky; of the sky just behind the glass; of a luminous sign by day
 export const COARSEST = 2;                                          // smaller copies of the sheet (MIPS in pack_rooms.py)
 
 const LIST = Object.entries(OUTFITS).flatMap(([trade, o]) => ['now', 'old'].flatMap((age) => (o[age] ?? []).map((outfit) => ({ trade, age, ...outfit }))));
@@ -118,7 +118,7 @@ void shopRoom(Pane p, House h, out vec3 lit, out vec3 shine) {
     if (p.px < 0.05) {
       float film = PLAN(${COLUMN.floor}, row).w, cloth = PLAN(${COLUMN.c}, row).w; Shop g = s; bool above = p.at.y > PLAN(${COLUMN.joint}, row).w, low = p.at.y < panel.w; int at = door ? (p.at.y > 1.42 ? ${slot('door')} : ${slot('pull')}) : above ? ${slot('top')} : low ? ${slot('low')} : ${slot('sheet')};
       g.a = PLAN(${COLUMN.ink} + int(${MANY.ink}.0 * hashU(h.tenant + 44u)), row).rgb; vec4 v = low && !door && cloth > 0.5 ? curtain(vec2(o.x, p.at.y), panel.w, cloth > 1.5, s.a, px0) : stands(g, at, vec2(on.x, p.at.y), pane_, h.nth, px0, glow);
-      lit = v.a * v.rgb; shine = v.a * v.rgb * mix(light.lamp * 0.2, vec3(s.open ? 6.0 * uNight.z : 0.0), glow); left = 1.0 - v.a;
+      lit = v.a * v.rgb; shine = v.a * v.rgb * mix(light.lamp * 0.2, vec3(s.open ? max(6.0 * uNight.z, ${LED_DAY.toFixed(1)} * uSH[0].g) : 0.0), glow); left = 1.0 - v.a;
       lit += left * film * s.a; shine += left * film * s.a * light.lamp * 0.25; left *= 1.0 - film;
     }
     // ---- the display, beside the door ----
