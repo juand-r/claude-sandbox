@@ -136,9 +136,10 @@ ${pick('shutterPaint', [['#8f9090', 0.5], ['#c9c6bd', 0.2], ['#6b5442', 0.18], [
 const float SHARES[] = float[](${shares([483, 1607, 780, 409, 763, 962, 397, 1172, 137, 146, 107, 417, 260, 572, 121, 227, 404, 685, 558, 189, 360, 231, 1824, 466, 334, 1218, 449, 255, 2293, 504, 803, 1600, 506, 62, 72, 134])});
 void tenantOf(inout House h, int piece, uint field) {
   if (!sells(h, piece) && (piece == 0 || piece != h.shut)) return;
-  uint axis = ((field - h.seed * 31u) * ${INVERSE}u) & 65535u; h.tenant = pcg(h.seed * 977u + (axis >> 1u)) | 1u; if (piece == h.shut) { h.frame = shutterPaint(hashU(h.tenant + 3u)); return; }
-  h.frame = mix(h.frame, shopPaint(hashU(h.tenant + 3u)), step(0.2, hashU(h.tenant + 4u)));       // one in five has the paint of the house
+  uint axis = ((field - h.seed * 31u) * ${INVERSE}u) & 65535u; h.tenant = pcg(h.seed * 977u + (axis >> 1u)) | 1u;
   h.nth = int(axis & 1u); h.wide = 2; h.old = hashU(h.tenant + 18u) < 0.12; float t = hashU(h.tenant + 19u); while (h.trade < SHARES.length() - 1 && t > SHARES[h.trade]) h.trade++;
+  if (piece == h.shut) { h.frame = shutterPaint(hashU(h.tenant + 3u)); return; }
+  h.frame = mix(h.frame, shopPaint(hashU(h.tenant + 3u)), step(0.2, hashU(h.tenant + 4u)));       // one in five has the paint of the house
 }
 // Some tenants have changed their windows: white plastic in old houses, brown foil in the blocks.
 vec3 frameTint(House h, uint seed) {
