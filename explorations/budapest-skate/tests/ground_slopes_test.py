@@ -59,18 +59,58 @@ def test_only_paved_ground():
 
 
 def test_quay():
-    """South of the Balna the land beside the water reaches the height of the quay at once; 10 m further in the terrain is left as it is."""
-    t = P.Terrain()
+    """South of the Balna the land beside the water reaches the height of the quay at once; 10 m further in the terrain is left as it is.  The levelling of paved ground (terrain_paved.py) does the same here."""
     river, edge = G.shore()
     s = edge.project(shapely.Point(1650, -1728))
     a, b = (shapely.get_coordinates(edge.interpolate(s + d))[0] for d in (0, 1))
     out = np.array([b[1] - a[1], a[0] - b[0]])
     if river.contains(shapely.Point(a + 3 * out)):
         out = -out
-    q = G.Quays(t, *np.floor(a / P.REGION).astype(int))
     p, far = a + 0.5 * out, a + 12 * out
-    assert t.height(*p) < 103 < 104 < q.height(*p) < 105.5, (t.height(*p), q.height(*p))
-    assert q.height(*far) == t.height(*far)
+    for paved in (False, True):
+        t = P.Terrain(paved=paved)
+        q = G.Quays(t, *np.floor(a / P.REGION).astype(int))
+        assert 104 < q.height(*p) < 105.5 and q.height(*far) == t.height(*far), (paved, t.height(*p), q.height(*p))
+        assert paved or t.height(*p) < 103, "the terrain is low here, or the test shows nothing"
+
+
+class Bank:
+    """Land that is level at 102 m up to the river, a bank that climbs from 97 m at the water within 4 m, or land with a hump of 1 m on it.  The river lies west of the shore."""
+    pads = []
+
+    def __init__(self, kind, shore):
+        self.kind, self.shore = kind, shore
+
+    def height(self, e, n):
+        away = np.asarray(e, float) - self.shore
+        if self.kind == "bank":
+            return np.where(away < 0, 95.0, 97 + 5 * np.clip(away / 4, 0, 1))
+        return np.where(away < 0, 95.0, 102.0) + (self.kind == "hump") * (away > 0) * np.exp(-((np.asarray(n, float) - 500) / 12) ** 2)
+
+
+def filled(kind):
+    """Heights every metre along a line 1 m behind the shore of a river that lies in the region 0,0, with the filling"""
+    shore, old = 400.3, G.shore
+    river = shapely.box(100, -200, shore, 1200)
+    G.shore = lambda: (river, shapely.LineString([(shore, -200), (shore, 1200)]))
+    try:
+        t = Bank(kind, shore)
+        n = np.arange(300, 700, 1.0)
+        return t.height(shore + 1, n), G.Quays(t, 0, 0).height(np.full(len(n), shore + 1), n)
+    finally:
+        G.shore = old
+
+
+def test_a_bank_is_filled_and_level_land_is_not():
+    before, now = filled("bank")
+    assert before.max() < 99 and np.abs(now - 102).max() < 0.3, now
+    before, now = filled("land")
+    assert (before == now).all()
+
+
+def test_a_hump_beside_the_water_does_not_spread_along_the_quay():
+    before, now = filled("hump")
+    assert np.abs(now - before).max() < 0.05, np.abs(now - before).max()
 
 
 def test_no_quay():
