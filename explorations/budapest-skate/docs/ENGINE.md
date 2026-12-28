@@ -56,6 +56,12 @@ Colours are linear in shaders; the building table and pictures are sRGB. Light i
 7. Pencil look (hook), temporal anti-aliasing with upscaling, bloom, tone curve.
 8. `drawOver(g, r)`: things drawn over the finished picture, because the temporal filter would wipe them out (rain, snow). The target has the size of the output and no depth buffer; use `toneMap` from `TONE`.
 
+### Lending the canvas
+
+`renderer.lend(W, H)` gives the canvas and the context to somebody else, who then draws straight to the screen (the town map, `ui/map_plate.js`): it frees all targets that follow the size of the window, those of the hidden parts, the shadow maps and
+what the features give back in `giveBack(g)`, 49 MB at tier low on a large tablet, writes the number of bytes into `renderer.given` and gives the canvas W x H pixels. While `renderer.lent` is true `Game.frame` updates the parts but draws nothing, and the resolution control sleeps. `renderer.takeBack()` ends it: the next frame
+makes everything again, as after a change of the window. A feature whose `init` runs meanwhile gets its `resize` then.
+
 ### G-buffer (write it with `writeSurface(s)` from `GBUFFER_OUT` in `core/glsl.js`)
 
 | Target | Content |
@@ -94,7 +100,8 @@ export class Trees {
   async init(g) {}                                // load files, compile programs; the start screen waits for it
   update(g, dt) {}                                // once per frame, before drawing; set this.done = false while something near the camera is still loading
   prepare(g, r) {}  draw(g, view) {}  drawMoving(g, view) {}  drawAfter(g, view) {}  drawOver(g, r) {}
-  resize(g, r) {}
+  resize(g, r) {}                                 // the size of the picture has changed: make what follows it
+  giveBack(g) {}                                  // somebody else needs the canvas (the town map): free what resize() made; resize() comes again afterwards
 }
 ```
 
@@ -322,9 +329,10 @@ is already inside the circle round it.
 Change it with `g.setMode(mode)`. `g.pause(true)` stops the world (menu, map, photo), `g.pause(false)` lets it go on. While it stands still nothing is drawn after 24 frames:
 call `g.redraw()` when something in the picture has changed.
 
-`g.settings` (`core/settings.js`): `get(key)`, `set(key, value)`, message `setting`. Keys: `quality resolution fov look invert tricks motion text rate` (values in `CHOICES`).
+`g.settings` (`core/settings.js`): `get(key)`, `set(key, value)`, message `setting`. Keys: `quality resolution fov look invert tricks motion text rate thrift` (values in `CHOICES`).
 Ready answers: `g.settings.calm` less motion is wanted (setting or system): no shaking, no wide field of view; `g.settings.fov` the field of view in radians;
-`g.settings.tier` the quality in use. `g.guess` is the quality that suits the graphics chip.
+`g.settings.tier` the quality in use. `g.guess` is the quality that suits the graphics chip. `g.settings.thrift` is how much memory the game saves: 0 nothing, 1 some, 2 all it can.
+It goes up by one step after the browser has taken the picture away, before the parts of the game are made, and the player can change it.
 
 `g.player` (written by the skating physics in `game/skate.js`, read by character, camera, sound, painting, enemies):
 
@@ -389,6 +397,7 @@ Messages (`g.emit(name, data)`, `g.on(name, fn)`):
 | `g.enemy` | `game/enemy.js` | `active`, `pos`, `colour` 0..1 how full of colour it is, `friendly`, `top` height of his hat, `call(path)`, `dismiss()`, `slippery(x, z)` 0..1 how much grip his flood takes away; docs/ENEMY.md |
 | `g.audio` | `audio/audio.js` | `source('tram')` gives a moving sound with `setPosition(x, y, z)`, `setSpeed(v)`, `signal('doors')`, `stop()`; `setVolume(name, v)`, `setMute(on)`, `setMusic(on)`; kinds and signals in `docs/SOUND.md` |
 | `g.save` | `core/save.js` | `get(key)`, `set(key, value)`, `clear()`; browser storage as JSON, works without storage as well |
+| `g.visit` | `core/visit.js` | where the player is, for the way back after an accident (docs/INTERFACE.md); `note.total` and `note.accidents` (times in milliseconds) tell how often the browser has taken the picture away |
 | `g.ui` | `ui/ui.js` | `screen` `'title' 'play' 'pause' 'settings' 'keys' 'credits' 'again' 'map' 'photo' 'places' 'bar'` (`'play'`: nothing is open, also on the free walk), `open(name)`, `back()`, `say(text, seconds)` a spoken line, `travel({x, z, y, yaw, look, name, fly, task})` brings the player or the walker there with a soft change. A part that loads near the camera sets `done = false` meanwhile: the change waits for it, at most 3 s after the houses are there. Everything else: docs/INTERFACE.md |
 
 The rules of the design are in docs/PLAN.md; numbers for the movement in docs/reference.md, section 8.3; what we keep away from in its section 10.

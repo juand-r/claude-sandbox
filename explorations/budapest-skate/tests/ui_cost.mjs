@@ -10,7 +10,7 @@ import { slot } from '../tools/shot.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const LIMIT = 0.2, FRAMES = 600, DRAWN = 40;                       // milliseconds; the pictures of the small map are counted while he rolls, and their cost is measured apart because it is mostly painting
-const release = await slot(), { server, port } = await serve(), browser = await chromium.launch();
+const release = await slot(), { server, port } = await serve(), browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
   for (const scene of ['skate', 'combo', 'walk', 'bar', 'touch']) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }), cdp = await page.context().newCDPSession(page); page.setDefaultTimeout(180000); await cdp.send('Performance.enable', { timeDomain: 'threadTicks' });

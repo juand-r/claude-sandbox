@@ -2,9 +2,11 @@
 //   node tools/serve.mjs 8080, then http://localhost:8080/src/ui/demo.html?scene=combo        the names of the scenes are the keys of SCENES
 // The title and its styles are taken from index.html.  tests/ui_pages.mjs takes its pictures here; tools/release.mjs leaves this page out.
 import { getFile } from '../core/net.js';
+import { Gpu, FULLSCREEN_VS } from '../core/gl.js';
 import { Input } from '../core/input.js';
-import { Settings, ResolutionControl } from '../core/settings.js';
+import { Settings, ResolutionControl, TIERS } from '../core/settings.js';
 import { DEG, clamp, smooth } from '../core/math.js';
+import { Paint } from '../game/paint.js';
 import { sunPosition } from '../render/atmosphere.js';
 import { Start } from './start.js';
 import { note, trouble, watchFiles } from './trouble.js';
@@ -13,14 +15,21 @@ import { Ui } from './ui.js';
 const STILLS = { play: 'street', explore: 'walk', title: 'title' }, still = (name) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(`${name}.jpg is missing`)); i.src = `./src/ui/demo/${name}.jpg`; });
 const DISTRICTS = [['I', 'Budavár', '#b5523b'], ['II', 'II. kerület', '#7fa650'], ['III', 'Óbuda-Békásmegyer', '#d08a4e'], ['V', 'Belváros-Lipótváros', '#3d6f9e'], ['VI', 'Terézváros', '#d9a441'], ['VII', 'Erzsébetváros', '#8a5a9c'], ['VIII', 'Józsefváros', '#c2476a'], ['IX', 'Ferencváros', '#3f8f5f'], ['X', 'Kőbánya', '#a8784f'], ['XI', 'Újbuda', '#3aa0a0'], ['XII', 'Hegyvidék', '#4f7f4a'], ['XIII', 'XIII. kerület', '#6fa8dc'], ['XIV', 'Zugló', '#e0c05a']];
 const DONE = [3, 1, 0, 3, 2, 3, 0, 1, 0, 0, 0, 3, 0], START = [1090, 105, -420];
+const SPLATS = [[1090, -420, 130], [1010, -560, 120], [960, -330, 110], [1180, -330, 90], [1240, -470, 60]];          // the painted places: x, z, radius
+const STILL_FS = `
+uniform sampler2D tStill; uniform vec4 uHalf; uniform vec2 uTurn;  // half of the window and of the still in it, pixels; cosine and sine of the tilt
+uniform float uGain;
+in vec2 vUv; out vec4 oColor;
+void main() { vec2 p = (vUv * 2.0 - 1.0) * uHalf.xy; p = vec2(p.x * uTurn.x - p.y * uTurn.y, p.x * uTurn.y + p.y * uTurn.x) / uHalf.zw; oColor = vec4(texture(tStill, vec2(p.x, -p.y) * 0.5 + 0.5).rgb * uGain, 1.0); }`;
 const TASKS = [['vii2', 'Ruin bars by day', [1640, 105, -120]], ['vi1', 'A show in three acts', [1260, 105, -640]], ['iii3', 'The house as long as a village', [240, 105, -6300]], ['v3', 'Váci utca', [1100, 105, 720]], ['xiii1', 'The island of hares', [560, 105, -3000]], ['xiv1', 'The bent roof', [3040, 107, -1590]]];
 
 class Stage {
   constructor(stills) {
-    const canvas = document.getElementById('view'), g = this; this.c = canvas.getContext('2d'); this.stills = stills; this.handlers = {};
+    const g = this, gpu = this.gpu = new Gpu(document.getElementById('view')); gpu.ms = 4.2; this.handlers = {};
+    this.stills = Object.fromEntries(Object.entries(stills).map(([k, i]) => { const t = gpu.texture({ format: gpu.gl.RGBA8, w: i.width, h: i.height }); gpu.gl.texSubImage2D(gpu.gl.TEXTURE_2D, 0, 0, 0, gpu.gl.RGBA, gpu.gl.UNSIGNED_BYTE, i); return [k, t]; })); this.show = gpu.program('still', FULLSCREEN_VS, STILL_FS);
     Object.assign(this, { tool: false, mode: 'title', paused: false, rest: 0, time: 0, isReady: true, guess: 'medium', weather: 'fair', night: 0, clock: { day: 264, hour: 16.2, speed: 0 }, features: [], whole: true, player: null });
-    this.cam = { pos: [START[0] - 4, START[1] + 3, START[2] + 3], yaw: 1, pitch: -0.08, roll: 0, fov: 62 * DEG }; this.gpu = { canvas, ms: 4.2 };
-    this.renderer = { control: new ResolutionControl('medium'), w: 1536, h: 864, W: 1920, H: 1080, look: { gain: 1 }, setTier() {} };
+    this.cam = { pos: [START[0] - 4, START[1] + 3, START[2] + 3], yaw: 1, pitch: -0.08, roll: 0, fov: 62 * DEG };
+    this.renderer = { q: TIERS.medium, control: new ResolutionControl('medium'), w: 1536, h: 864, W: 1920, H: 1080, look: { gain: 1 }, setTier() {}, lent: false, given: 5e7, lend(W, H) { this.lent = true; gpu.canvas.width = W; gpu.canvas.height = H; }, takeBack() { this.lent = false; } };
     const kept = {}; this.save = { trouble: null, get: (k) => kept[k], set: (k, v) => { kept[k] = v; }, clear: () => { for (const k in kept) delete kept[k]; this.emit('save', { what: 'cleared' }); } };
     this.settings = new Settings(this); this.input = new Input(this);
     this.city = { index: { regions: [{ rx: 0, rn: 0 }, { rx: 1, rn: 0 }, { rx: 0, rn: 1 }] }, regions: new Map(), distance: () => 0, retry() {} };
@@ -31,7 +40,7 @@ class Stage {
     this.score = { points: 48250, best: 12840, pot: 0.35, wide: 0, combo: null };
     const tasks = TASKS.map(([id, title, start], i) => ({ id, title, start: [...start, 0], yaw: 0, result: i === 1 ? { grade: 2 } : null }));
     this.missions = { all: tasks, list: tasks, count: 16, active: null, last: null, next: { ...tasks[0], away: 640 }, cancel() { this.active = null; }, travel() {}, get offers() { return tasks.map((t) => Object.assign(t, { away: Math.hypot(t.start[0] - g.body.pos[0], t.start[2] - g.body.pos[2]) })).filter((t) => t.away < 700).sort((a, b) => a.away - b.away); } };
-    this.paint = { share: 0.21, at: (x, z) => Math.max(...[[1090, -420, 130], [1010, -560, 120], [960, -330, 110], [1180, -330, 90], [1240, -470, 60]].map(([a, b, r]) => 1 - smooth(r, r + 16, Math.hypot(x - a, z - b)))) };
+    const paint = this.paint = new Paint(this); paint.init(this); Object.defineProperty(paint, 'share', { value: 0.21 }); paint.outside = 1; paint.map.center(START[0], START[2]); for (const [x, z, r] of SPLATS) paint.map.splat(x, z, r, START[1]); paint.map.settle(); paint.upload(1);
     this.enemy = { active: false, pos: [1230, 105, -330] }; this.audio = { state: 'on', volume: { master: 0.8, effects: 1, city: 0.7, music: 0.6 }, setVolume(k, v) { this.volume[k] = v; } };
   }
   on(name, fn) { (this.handlers[name] ??= []).push(fn); }
@@ -46,12 +55,12 @@ class Stage {
     this.ui.update(this, dt);
     if (this.player && !this.paused) { const p = this.player, [x, y] = input.move; p.heading += x * 1.6 * dt; p.speed = y > 0 ? 6 : Math.max(0, p.speed - 3 * dt); p.pos[0] += Math.sin(p.heading) * p.speed * dt * (y > 0); p.pos[2] -= Math.cos(p.heading) * p.speed * dt * (y > 0); cam.yaw = p.heading; cam.pitch = -0.08; cam.pos = [p.pos[0] - Math.sin(cam.yaw) * 4.5, p.pos[1] + 2.4, p.pos[2] + Math.cos(cam.yaw) * 4.5]; }
     const { yaw, pitch, roll } = cam, cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), u = [-sy * sp, cp, cy * sp], c = Math.cos(roll), s = Math.sin(roll), r = [cy, 0, sy];
-    cam.forward = [sy * cp, sp, -cy * cp]; cam.right = r.map((v, i) => v * c + u[i] * s); cam.up = u.map((v, i) => v * c - r[i] * s); this.ui.prepare(); this.draw();
+    cam.forward = [sy * cp, sp, -cy * cp]; cam.right = r.map((v, i) => v * c + u[i] * s); cam.up = u.map((v, i) => v * c - r[i] * s); this.ui.prepare(); if (!this.renderer.lent) this.draw();
   }
   draw() {                                                         // the still fills the window; field of view, tilt and light are only hinted at
-    const { c, cam } = this, k = c.canvas, w = Math.round(k.clientWidth * Math.min(devicePixelRatio, 2)), h = Math.round(k.clientHeight * Math.min(devicePixelRatio, 2)); if (k.width !== w || k.height !== h) { k.width = w; k.height = h; }
-    const key = [w, h, this.mode, cam.fov, cam.roll, this.renderer.look.gain].join(); if (key === this.key) return; this.key = key;        // pictures are taken faster when nothing is painted twice
-    const i = this.stills[STILLS[this.mode]], z = Math.max(w / i.width, h / i.height) * Math.tan(31 * DEG) / Math.tan(Math.min(cam.fov, 62 * DEG) / 2); c.setTransform(1, 0, 0, 1, w / 2, h / 2); c.rotate(-cam.roll); c.filter = this.renderer.look.gain === 1 ? 'none' : `brightness(${this.renderer.look.gain})`; c.drawImage(i, -i.width * z / 2, -i.height * z / 2, i.width * z, i.height * z);
+    const { gpu, cam } = this, { gl, canvas: k } = gpu, w = Math.round(k.clientWidth * Math.min(devicePixelRatio, 2)), h = Math.round(k.clientHeight * Math.min(devicePixelRatio, 2)); if (k.width !== w || k.height !== h) { k.width = w; k.height = h; }
+    const i = this.stills[STILLS[this.mode]], z = Math.max(w / i.w, h / i.h) * Math.tan(31 * DEG) / Math.tan(Math.min(cam.fov, 62 * DEG) / 2), u = gpu.use(this.show); gpu.bindTarget(null, w, h); gpu.bind(0, i); gl.uniform1i(u.tStill, 0);
+    gl.uniform4f(u.uHalf, w / 2, h / 2, i.w * z / 2, i.h * z / 2); gl.uniform2f(u.uTurn, Math.cos(cam.roll), Math.sin(cam.roll)); gl.uniform1f(u.uGain, this.renderer.look.gain); gpu.fullscreen();
   }
   run() { let last = performance.now(); const tick = (t) => { this.frame(clamp((t - last) / 1000, 0.001, 0.05)); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 }
@@ -74,7 +83,8 @@ export const SCENES = {
   walk, fly: (g, ui) => { walk(g, ui); g.explore.flying = true; g.clock.hour = 21.4; g.clock.day = 356; }, june: (g, ui) => { walk(g, ui); g.clock.day = 172; g.clock.hour = 20.7; }, bar: page('bar', walk), places: page('places', walk), photo: page('photo', walk), print: async (g, ui) => { await page('photo', walk)(g, ui); ui.photo.take(); await until(() => !ui.photo.print.hidden); },
   map: page('map'), 'map-walk': page('map', walk), search: async (g, ui) => { await page('map')(g, ui); await until(() => ui.map.town.ready); ui.map.field.value = 'andrassy'; ui.map.search(); }, found: async (g, ui) => { await page('map')(g, ui); await until(() => ui.map.town.ready); ui.map.field.value = 'bajcsy'; ui.map.search(); ui.map.pickFound(ui.map.found[0]); },
   pause: page('pause'), 'pause-walk': page('pause', walk), settings: page('settings'), keys: page('keys'), credits: page('credits'), again: page('again'),
-  webgl: () => trouble('webgl', 'WebGL2 is missing'), file: () => trouble('file', './data/city/r_1_3.bin did not arrive: 503'), lost2: (g, ui) => { skate(g, ui); trouble('lost'); },
+  webgl: () => trouble('webgl', 'WebGL2 is missing'), file: () => trouble('file', './data/city/r_1_3.bin did not arrive: 503'), lost2: (g, ui) => { skate(g, ui); trouble('back'); }, twice: () => trouble('twice'), fault: (g, ui) => { skate(g, ui); trouble('fault', 'x is undefined'); },
+  'title-back': (g, ui, start) => { start.go = null; start.share = 0; start.bytes = 4.2e6; start.comeBack('The browser had taken the picture away.'); start.progress(0.46, 'landmarks'); },
   slips: (g, ui) => { skate(g, ui); note('The connection is not good. Asking again for city/r_1_3.bin, 2 tries left.', { key: 'files', time: 0 }); note('A piece of the city did not arrive.', { key: 'region', time: 0, label: 'Ask again', act() {} }); }, cover: (g, ui) => { walk(g, ui); g.city.regions.clear(); ui.travel({ x: 3110, z: -2180, y: 131, look: [37, -8], name: 'Vajdahunyad vára', fly: true }); },
   touch: (g, ui) => { touch(g); skate(g, ui); g.missions.active = active({ text: 'Jump at the railing beside the tram and hold Trick. Slide 12 metres.', left: 42 }); }, 'touch-all': (g, ui) => { touch(g); g.settings.set('tricks', 'advanced'); skate(g, ui); g.score.combo = { points: 3480, mult: 6, moves: ['Jump', 'Misty flip', 'Backside royale'], left: 1.5 }; }, 'touch-walk': (g, ui) => { touch(g); walk(g, ui); }, 'touch-fly': (g, ui) => { touch(g); walk(g, ui); g.explore.flying = true; }, 'touch-bar': (g, ui) => { touch(g); return page('bar', walk)(g, ui); }, 'touch-photo': (g, ui) => { touch(g); return page('photo', walk)(g, ui); },
   pad: (g, ui) => { g.input.device = 'pad'; skate(g, ui); },

@@ -25,7 +25,7 @@ export class Renderer {
     this.calmLeaves = true;                                        // smoothing over time has a rule of its own for leaves (TAA_FS in passes.js); off only for comparisons (tests/leaves.page.mjs)
     this.hooks = { light: {}, pencil: null };                      // filled by features before build()
     this.t = {}; this.fb = {};
-    this.index = 0; this.reset = true;
+    this.index = 0; this.reset = true; this.lent = false;
     this.helpers = {
       full: (fb, w, h, prog, set) => { gpu.bindTarget(fb, w, h); const u = gpu.use(prog); set(u); gpu.fullscreen(); },
       tex: (u, name, unit, t) => { if (u[name]) { gpu.bind(unit, t); gpu.gl.uniform1i(u[name], unit); } },
@@ -49,7 +49,7 @@ export class Renderer {
     const p = this.tierPrograms(q); await gpu.allReady();          // the old programs go on drawing until the new ones are ready
     if (this.tier !== tier) return;                                // changed again in the meantime
     Object.assign(this.p, p); this.control.setTier(tier); this.W = 0;
-    if (q.shadowSize !== was.shadowSize || q.citySize !== was.citySize) { this.shadows.free(); this.shadows = new Shadows(gpu, q.shadowSize, q.citySize); }
+    if (q.shadowSize !== was.shadowSize || q.citySize !== was.citySize) { if (this.shadows.map) this.shadows.free(); this.shadows = new Shadows(gpu, q.shadowSize, q.citySize); }
     this.g.redraw();
   }
 
@@ -77,10 +77,8 @@ export class Renderer {
     const want = cssW * cssH * dpr * dpr, k = Math.min(1, Math.sqrt(this.q.maxOutput * 1e6 / want));
     const W = Math.max(16, Math.round(cssW * dpr * k)), H = Math.max(16, Math.round(cssH * dpr * k));
     if (W === this.W && H === this.H) return;
-    this.W = W; this.H = H; gpu.canvas.width = W; gpu.canvas.height = H;
-    for (const v of Object.values(this.t)) for (const x of [v].flat()) gpu.free(x);
-    for (const k2 of Object.keys(this.fb)) if (k2 !== 'meter') for (const f of [this.fb[k2]].flat()) gl.deleteFramebuffer(f);
-    const w = Math.ceil(W * this.control.max), h = Math.ceil(H * this.control.max), T = this.t = {}, near = { filter: gl.NEAREST };
+    this.W = W; this.H = H; this.drop(); gpu.canvas.width = W; gpu.canvas.height = H; if (!this.shadows.map) this.shadows.make();
+    const w = Math.ceil(W * this.control.max), h = Math.ceil(H * this.control.max), T = this.t, near = { filter: gl.NEAREST };
     this.aw = w; this.ah = h;
     const tex = (format, tw = w, th = h, o = near) => gpu.texture({ format, w: tw, h: th, ...o });
     T.g0 = tex(gl.RGBA8); T.g1 = tex(gl.RGB10_A2); T.g2 = tex(gl.RGBA8); T.g3 = tex(gpu.hdrFormat, w, h, {}); T.vel = tex(gl.RG16F);
@@ -98,6 +96,21 @@ export class Renderer {
     this.reset = true; this.hidden.resize(w, h);
     this.g.features.forEach((f) => f.resize?.(this.g, this));
   }
+
+  drop() {                                                         // gives back everything whose size follows the window
+    const { gpu } = this.g, gl = gpu.gl;
+    for (const v of Object.values(this.t)) for (const x of [v].flat()) gpu.free(x);
+    for (const k of Object.keys(this.fb)) if (k !== 'meter') { for (const f of [this.fb[k]].flat()) gl.deleteFramebuffer(f); delete this.fb[k]; }
+    this.t = {}; this.hidden.giveBack(); this.g.features.forEach((f) => f.giveBack?.(this.g));
+  }
+
+  // Something else takes the whole canvas and draws on it with the same context: the town map.  Until takeBack() no world is drawn, and its targets and shadows are given back
+  // (`given`: how many bytes, 49 MB at tier low on a large tablet), so that opening the map lowers the memory.  The next frame of the world makes them again.
+  lend(W, H) {
+    const { gpu } = this.g; if (!this.lent) { const all = gpu.stats.textures; this.lent = true; this.W = this.H = 0; this.drop(); this.shadows.free(); this.given = all - gpu.stats.textures; }
+    gpu.canvas.width = W; gpu.canvas.height = H;
+  }
+  takeBack() { this.lent = false; this.g.redraw(); }
 
   // cam: {pos, forward, right, up, fov}
   camera(cam) {

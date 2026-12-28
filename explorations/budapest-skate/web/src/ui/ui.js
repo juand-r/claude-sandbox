@@ -21,8 +21,10 @@ import { moveFocus, nudge } from './focus.js';
 import { readLayout } from './keys.js';
 import { note } from './trouble.js';
 import { BUTTONS } from '../core/input.js';
+import { prepare, resume } from '../core/visit.js';
 
 const STILL = new Set(['pause', 'settings', 'keys', 'credits', 'again', 'map', 'photo', 'places']);        // behind these the world stands still; behind the bar the light moves
+const LESS = 'The browser had taken the picture away, most likely for want of memory. The game uses less of it now. The settings can change that.';
 const REPEAT = [0.42, 0.13];                                       // seconds until a held direction moves the focus again, then between two moves
 
 export class Ui {
@@ -44,8 +46,14 @@ export class Ui {
   }
 
   // ---- start ----
-  // Called once by main.js.  The first view belongs to the wait: from the share `from` on the title counts its regions.
-  start(page, from) { this.title = new TitleView(this.g, page); page.known(this.g.missions?.count ?? 0, this.g.missions?.list.length); this.title.wait(from).then(() => { this.streets.load(); page.open((mode) => this.begin(mode)); this.foot(page); this.g.initLate(); }); }
+  // Called once by main.js.  The first view belongs to the wait: from the share `from` on the title counts its regions.  back, why: from core/visit.js, when the last visit ended by an accident
+  start(page, from, { back = null, why = '' } = {}) {
+    const { g } = this; if (back) prepare(g, back); this.title = new TitleView(g, page, back); page.known(g.missions?.count ?? 0, g.missions?.list.length);
+    this.title.wait(from).then(() => {
+      this.streets.load(); page.open((mode) => this.begin(mode)); if (back) { this.show('play'); this.title.leave(); resume(g, back); } this.foot(page); g.initLate();
+      if (why === 'gone' || why === 'lost') note(LESS, { key: 'less', time: 14 });
+    });
+  }
 
   foot(page) {                                                     // what the title offers beside the two tickets
     const link = (name, label) => h('button', { type: 'button', class: 'link', onclick: () => this.open(name) }, label);

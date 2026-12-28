@@ -93,13 +93,18 @@ export class Menu {
     this.live = () => text(size, `now ${r.w} × ${r.h} of ${r.W} × ${r.H}`); this.live();
     const a = g.audio, volume = (name, label) => row(label, this.slider({ from: 0, to: 1, step: 0.05, value: a.volume[name], show: percent, set: (v) => a.setVolume(name, v) }));
     return [
-      rows('Picture', row('Quality', own('quality', [['auto', `automatic (${g.guess})`], ['low', 'low'], ['medium', 'medium'], ['high', 'high'], ['ultra', 'ultra']])), row('Resolution, at most', range('resolution', 0.05, percent), size), row('Field of view', range('fov', 1, (v) => `${v}°`)), row('Frame rate', own('rate', [[false, 'hidden'], [true, 'shown']]))),
+      rows('Picture', row('Quality', own('quality', [['auto', `automatic (${g.guess})`], ['low', 'low'], ['medium', 'medium'], ['high', 'high'], ['ultra', 'ultra']])), row('Resolution, at most', range('resolution', 0.05, percent), size), row('Field of view', range('fov', 1, (v) => `${v}°`)), row('Memory', own('thrift', [[0, 'normal'], [1, 'less'], [2, 'least']]), h('small', {}, this.memory())), row('Frame rate', own('rate', [[false, 'hidden'], [true, 'shown']]))),
       rows('Skating', row('Tricks', own('tricks', [['simple', 'simple'], ['advanced', 'advanced']]), h('small', {}, 'Simple: one key does the trick that fits, and the dog lands by himself. Advanced: you choose, and you land.'))),
       rows('Looking around', row('Speed', range('look', 0.05, (v) => `×${v.toFixed(2)}`)), row('Up and down', own('invert', [[false, 'as moved'], [true, 'reversed']]))),
       a && rows('Sound', a.state === 'refused' && h('p', { class: 'aside' }, 'This browser refuses sound here. Everything else works.'), volume('master', 'All'), volume('effects', 'Skates'), volume('city', 'City'), volume('music', 'Music')),
       rows('Comfort', row('Movement of the picture', own('motion', [['system', 'as the system'], ['less', 'less'], ['full', 'full']])), row('Size of text', range('text', 0.05, percent))),
       g.save?.trouble && h('p', { class: 'aside' }, 'Nothing is being saved here. ', g.save.trouble !== 'elsewhere' && button('Clear what is stored', () => { g.save.clear(); this.write('settings'); }, { class: 'link' })),
     ].filter(Boolean);
+  }
+
+  memory() {
+    const n = this.g.visit?.note.total ?? 0, often = n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`;
+    return `With less memory the picture is less sharp, and less is shown far away. ${n ? `The browser has taken the picture away ${often} here, and each time the game went down by one step.` : 'When the browser takes the picture away, the game goes down by one step.'}`;
   }
 
   credits() { return [h('div', { class: 'credits' }, ...CREDITS.map(([title, ...lines]) => h('section', {}, h('h3', {}, title), ...lines.map((l) => h('p', {}, l)))))]; }

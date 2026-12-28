@@ -205,10 +205,11 @@ export class Clouds {
   resize(g, r) {                                                   // about two pixels of the picture for one texel of the map
     if (!this.keys || !r.H) return;                                // too early: init() comes back to it
     const { gpu } = g, gl = gpu.gl, size = clamp(Math.round(1024 * Math.sqrt(r.q.clouds) * Math.min(1, r.H / 1080) / 128), 4, 16) * 128; if (size === this.size) return;
-    this.size = size;
-    for (const k of this.keys) { if (k.tex) { gpu.free(k.tex); gl.deleteFramebuffer(k.fb); } k.tex = gpu.texture({ format: gl.RGBA8, w: size, h: size }); k.fb = gpu.target([k.tex]); }
+    this.giveBack(g); this.size = size;
+    for (const k of this.keys) { k.tex = gpu.texture({ format: gl.RGBA8, w: size, h: size }); k.fb = gpu.target([k.tex]); }
     r.reset = true;
   }
+  giveBack({ gpu }) { for (const k of this.keys ?? []) if (k.tex) { gpu.free(k.tex); gpu.gl.deleteFramebuffer(k.fb); k.tex = null; } this.size = 0; }
 
   update(g, dt) {
     const a = g.air, v = lerp(6, 17, a.wind) * dt;

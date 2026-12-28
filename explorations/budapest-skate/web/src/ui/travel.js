@@ -1,4 +1,5 @@
-// Bringing the player or the walker to another place.  The change is covered by the map or by a sheet of paper until the streets there are loaded.
+// Bringing the player or the walker to another place.  The change is covered by a sheet of paper until the streets there are loaded.  Who comes from the map keeps it until then;
+// the paper follows, because the world has to be drawn for some frames before it is shown, and the map lies on its canvas.
 import { h, flag, text, hide } from './dom.js';
 import { note } from './trouble.js';
 import { DEG, wrapAngle } from '../core/math.js';
@@ -21,29 +22,31 @@ export class Travel {
   // to: {x, z} and, if known, yaw (radians), y, pitch, name; task: the id of a task, its own start is used while skating; fly: true / false for the free walk; with y and pitch the camera stands exactly there
   go(to) {
     const { g, ui } = this; if (this.busy) return;
-    const cover = ui.screen === 'map' ? ui.map : null;             // the map itself hides the change
-    this.run({ name: to.name ?? '', cover, put: () => { if (g.mode === 'play') this.skate(to); else this.visit(to); }, here: () => (g.mode === 'play' ? !g.skate?.waiting : this.land(to)) });
+    const map = ui.screen === 'map' ? ui.map : null;
+    this.run({ name: to.name ?? '', map, put: () => { if (g.mode === 'play') this.skate(to); else this.visit(to); }, here: () => (g.mode === 'play' ? !g.skate?.waiting : this.land(to)) });
   }
 
   // From the title into the game.  The free walk begins in the air where the title looked from, so nothing has to be hidden.
-  start(mode, then) { if (mode === 'explore') { then(); return; } this.run({ name: '', cover: null, put: then, here: () => !this.g.skate?.waiting }); }
+  start(mode, then) { if (mode === 'explore') { then(); return; } this.run({ name: '', map: null, put: then, here: () => !this.g.skate?.waiting }); }
 
   run(job) {
     this.busy = true; this.job = { ...job, t: 0, frames: 0, step: 'cover' };
-    if (job.cover) { job.cover.follow?.(true); return; }
-    text(this.name, job.name); text(this.line, ''); hide(this.el, false); void this.el.offsetWidth; flag(this.el, 'on', true);
+    if (job.map) job.map.follow(); else this.paper();
   }
+  paper() { text(this.name, this.job.name); text(this.line, ''); hide(this.el, false); void this.el.offsetWidth; flag(this.el, 'on', true); }
 
   update(dt) {
-    const j = this.job, { g, ui } = this; if (!j) return; j.t += dt;
-    if (j.step === 'cover' && (j.cover || j.t > FADE)) { j.step = 'wait'; j.t = 0; g.pause(false); g.skate?.hold?.(true); j.put(); return; }
+    const j = this.job, { g, ui } = this; if (!j) return; j.t += dt; if (j.map && ui.screen !== 'map') { j.map = null; if (j.step === 'change') j.step = 'wait'; }          // somebody closed it
+    if (j.step === 'cover' && (j.map || j.t > FADE)) { j.step = 'wait'; j.t = 0; g.pause(false); g.skate?.hold?.(true); j.put(); return; }
     if (j.step === 'wait') {
       j.frames++; if (j.t > SLOW) text(this.line, 'The streets are being drawn'); if (j.t > LONG && !j.told) { j.told = true; note('This takes long. The connection may be slow.', { key: 'slow', time: 10 }); }
       const [here, all] = regionsNear(g, [g.player?.pos ?? g.cam.pos]); if (j.frames < 3 || here < all || !j.here()) { j.ready = j.frames; j.there = j.t; return; }
+      if (j.map) { j.step = 'change'; j.t = 0; this.paper(); return; }
       if (j.t - j.there < EXTRA && (!g.whole || g.features.some((f) => f !== g.city && f !== g.solid && f.done === false))) { j.ready = j.frames; return; }
       if (j.frames - j.ready < FRAMES) return;                     // a few frames for sharp edges
-      j.step = 'show'; j.t = 0; g.skate?.hold?.(false); if (j.cover) ui.close(); flag(this.el, 'on', false);
+      j.step = 'show'; j.t = 0; g.skate?.hold?.(false); flag(this.el, 'on', false);
     }
+    if (j.step === 'change' && j.t > FADE) { Object.assign(j, { map: null, step: 'wait', t: 0, there: 0, ready: j.frames }); ui.close(); return; }          // the map gives the canvas back
     if (j.step === 'show' && j.t > FADE) { hide(this.el, true); this.job = null; this.busy = false; const n = this.next; this.next = null; if (n) ui.open(n); }
   }
 

@@ -12,14 +12,16 @@ export const BOXES_FROM = 3;                                       // from this 
 
 export class Shadows {
   constructor(gpu, size, citySize) {
-    const gl = gpu.gl;
-    this.gpu = gpu; this.size = size; this.citySize = citySize;
+    this.gpu = gpu; this.size = size; this.citySize = citySize; this.frame = 0; this.make();
+  }
+
+  make() {                                                         // the maps, empty: at the start, and after free() when the world is drawn again
+    const { gpu, size } = this, gl = gpu.gl;
     this.map = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.DEPTH_COMPONENT16, w: size, h: size, d: CASCADES, compare: true });
     this.city = null; this.cityMemory(1);                          // one texel until somebody asks for the map (33 MB at tier high)
     this.fb = Array.from({ length: CASCADES }, (_, layer) => gpu.target([], { tex: this.map, layer }));
     this.casc = Array.from({ length: CASCADES }, () => ({ m: null, texel: 1, center: [0, 0, 0], age: 1e9, sun: null }));
     this.cityMap = { m: null, center: null, sun: null };
-    this.frame = 0;
   }
 
   cityMemory(size) {
@@ -98,7 +100,7 @@ export class Shadows {
     if (this.cityMap.vp) frame.set(this.toUv(this.cityMap.vp, this.cityMap.center, cam.pos), at.uShadowCityM);
   }
 
-  free() { for (const f of [...this.fb, this.cityFb]) this.gpu.gl.deleteFramebuffer(f); this.gpu.free(this.map); this.gpu.free(this.city); }
+  free() { for (const f of [...this.fb, this.cityFb]) this.gpu.gl.deleteFramebuffer(f); this.gpu.free(this.map); this.gpu.free(this.city); this.map = this.city = null; }
 
   bind() { this.gpu.bind(UNIT.shadow, this.map); this.gpu.bind(UNIT.shadowCity, this.city); }
 }
