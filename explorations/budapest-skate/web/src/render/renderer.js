@@ -77,7 +77,7 @@ export class Renderer {
 
   // Is there memory for a finished picture of so many megapixels?  Before the city is there nobody knows; a picture that stands already may be a little above the limit, so that it does not come and go.
   room(mp, share, stands) {
-    if (this.lent) return stands;                                  // the town map has the canvas
+    if (this.lent || !this.W) return stands;                       // the town map has the canvas, or had it a moment ago
     const { g } = this, { textures, buffers } = g.gpu.stats, bytes = (n, s) => n * (BYTES.finished + BYTES.drawn * s * s), all = textures + buffers + this.held * (bytes(mp, share) / bytes(this.W * this.H / 1e6, this.aw / this.W) - 1); if (stands) return all < this.q.memory * 1e6 * 1.06;
     return g.whole && g.city?.done !== false && all < this.q.memory * 1e6;
   }
