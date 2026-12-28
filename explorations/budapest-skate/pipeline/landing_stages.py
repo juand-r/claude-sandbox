@@ -49,7 +49,7 @@ DECK = 0.95                                                        # deck above 
 GANGWAYS = (9, 12, 15, 18, 22, 27)                                 # lengths of the models boat_gangway_<length>, for the same reason
 LAP, REST = 0.5, 1.2                                               # metres of the gangway that lie on the pontoon, and at most on the land behind the crest
 PLATE, PLATE_END = 0.8, 0.05                                       # metres that the plate at its land end reaches further, and the least by which it leads down (vehicles/boat_all.py)
-SLANT = 0.5                                                        # rise over run of the ground behind it
+SLANT, SIDEWAYS = 0.5, 1.2                                         # rise over run of the ground behind it: on the average along the way; at the steepest place in any direction, more would be a wall
 CUT, OVER = 0.04, 0.05                                             # metres by which it may cut into the ground there; and by which its end lies above the ground: a plate leads down (vehicles/boat_all.py)
 SHORTEST, LONGEST = 3.0, 28.0                                      # metres
 STEEP = 0.36                                                       # rise over run
@@ -150,8 +150,8 @@ def trouble(bank, houses, gangway):
     h = bank.across(head + np.arange(PLATE, INLAND, 0.1)[:, None] * d, d, BESIDE)
     if np.isnan(h).any():
         return 10.0
-    steps = np.abs(np.diff(h, axis=1)).max()
-    return max(steps - KERB, 0) + max(top - PLATE_END - h[:, 0].min() - KERB, 0) + max(np.ptp(h, axis=1).max() - INLAND * SLANT, 0)
+    steps, slope = np.abs(np.diff(h, axis=1)).max(), np.hypot(np.abs(h[:, 5:] - h[:, :-5]).max(0) / 0.5, np.abs(h[0] - h[2])[2:-3] / (2 * BESIDE)).max()
+    return max(steps - KERB, 0) + max(top - PLATE_END - h[:, 0].min() - KERB, 0) + max(np.ptp(h, axis=1).max() - INLAND * SLANT, 0) + max(slope - SIDEWAYS, 0)
 
 
 def footbridges():
