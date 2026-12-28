@@ -21,7 +21,7 @@ try {
   const { Game } = await import('./core/loop.js'), { FEATURES } = await import('./features.js'), { contextOf } = await import('./core/gl.js'), parts = q.get('parts')?.split(',');
   start.progress(CODE, 'city');
   gl = contextOf(canvas); if (last.why) for (let i = 0; i < TRIES && !gl; i++) { await new Promise((ok) => { setTimeout(ok, PAUSE); }); gl = contextOf(canvas); }
-  game = window.game = new Game(canvas, { tool, compress: q.has('compress'), hidden: q.get('hidden') !== '0', tier: q.get('tier'), thrift: last.thrift, features: FEATURES.filter((F) => !parts || F.always || parts.includes(F.name)) });
+  game = window.game = new Game(canvas, { tool, compress: q.get('compress'), picture: +q.get('picture') || null, touch: q.get('touch') === '1', hidden: q.get('hidden') !== '0', tier: q.get('tier'), thrift: last.thrift ?? (+q.get('thrift') || 0), features: FEATURES.filter((F) => !parts || F.always || parts.includes(F.name)) });
   if (!tool) watchPicture(game, visit);
   await game.init((share, what) => start.progress(CODE + (INIT - CODE) * share, what));
   if (!tool) { watchGame(game, visit); game.ui.start(start, INIT, last); visit.follow(game); game.run(); }

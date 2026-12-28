@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ResolutionControl, TIERS } from '../web/src/core/settings.js';
+import { ResolutionControl, TIERS, qualityOf } from '../web/src/core/settings.js';
 
 // A pretended graphics chip: a fixed part plus a part that grows with the number of pixels.
 const settle = (cost, frames = 1500, timer = true) => { const c = new ResolutionControl('high'); let t = 0; for (let i = 0; i < frames; i++) { t = cost(c.scale); const shown = Math.max(1000 / 60, Math.ceil(t / (1000 / 60)) * (1000 / 60)); c.frame(shown, timer ? t : undefined); } return { scale: c.scale, ms: t }; };
@@ -20,4 +20,25 @@ test('without a timer the resolution comes to rest', () => {
 test('without a timer the resolution comes back when the view gets cheaper', () => {
   const c = new ResolutionControl('high'), HZ = 1000 / 60; for (let i = 0; i < 4800; i++) c.frame(Math.ceil((3 + (i < 480 ? 24 : 8) * c.scale ** 2) / HZ) * HZ);
   assert.equal(c.scale, TIERS.high.scale[0]);
+});
+
+// ---- tablets: the finished picture grows ----
+// cost(drawn, finished) in milliseconds, both in megapixels; the screen shows every sixtieth of a second, and there is no timer in the chip
+const tablet = (cost, { seconds = 120, room = () => true, c = new ResolutionControl('low') } = {}) => {
+  const HZ = 1000 / 60; if (!c.grown) { c.setTier('low', qualityOf('low', { touch: true })); c.grown = true; } c.room = room; let changes = 0, slow = 0, n = 0;
+  for (let t = 0; t < seconds * 1000;) { const was = c.size, ms = Math.max(HZ, Math.ceil(cost(c.output * c.scale ** 2, c.output) / HZ) * HZ); c.frame(ms); t += ms; n++; changes += c.size !== was; slow += ms > HZ * 1.5; }
+  return { c, changes, slow: slow / n, drawn: c.output * c.scale ** 2 };
+};
+const [first, , largest] = qualityOf('low', { touch: true }).pictures;
+
+test('a fast tablet gets the largest picture', () => { const r = tablet((d, f) => 1 + 4 * d + f); assert.equal(r.c.output, largest); assert.equal(r.c.scale, qualityOf('low', { touch: true }).shares.at(-1)); assert.equal(r.changes, 2); });
+test('a slow tablet keeps the first picture and draws less of it', () => { const r = tablet((d, f) => 4 + 20 * d + 2 * f); assert.equal(r.c.output, first); assert.ok(r.c.scale < TIERS.low.scale[0] && r.slow < 0.03, `${r.slow}`); });
+test('a tablet that is just fast enough comes to rest', () => { for (const k of [6, 8, 10, 12, 14]) { const r = tablet((d, f) => 3 + k * d + 2 * f, { seconds: 240 }); assert.ok(r.changes < 12 && r.slow < 0.03, `${k}: ${r.changes} changes, ${(100 * r.slow).toFixed(1)} of 100 frames too slow`); } });
+test('no picture for which there is no memory', () => { const r = tablet(() => 5, { room: (mp) => mp < largest }); assert.ok(r.c.output < largest); assert.equal(r.changes, 1); });
+test('when memory runs short the picture becomes smaller at once', () => {
+  const { c } = tablet(() => 5); assert.equal(c.output, largest); const r = tablet(() => 5, { c, seconds: 2, room: (mp) => mp <= first }); assert.equal(r.c.output, first);
+});
+test('steps down: first the level, then the memory', () => {
+  assert.deepEqual([0, 1, 2].map((thrift) => qualityOf('high', { thrift }).name), ['high', 'medium', 'low']); assert.equal(qualityOf('high', { thrift: 2 }).memory, Infinity, 'a desktop computer at the lowest level has no limit yet');
+  const t = [0, 1, 2].map((thrift) => qualityOf('low', { touch: true, thrift })); assert.ok(t[0].memory > t[1].memory && t[1].memory > t[2].memory); assert.ok(t[2].pictures.at(-1) < t[0].pictures[0]); assert.deepEqual(qualityOf('low').pictures, [TIERS.low.maxOutput]);
 });

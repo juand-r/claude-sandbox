@@ -34,6 +34,9 @@ export class Gpu {
       astc: e('WEBGL_compressed_texture_astc'), etc: e('WEBGL_compressed_texture_etc'),
     };
     if (!this.ext.floatTargets && !this.ext.halfTargets) throw new Error('This graphics driver cannot render to HDR targets.');
+    // What does not change over a triangle (flat) comes from its last corner in WebGL, and from its first one on Apple's chips.  Unless it is told to use the first, the browser there writes a new list of corners for
+    // every draw of every frame, which costs an iPad time and memory.  buffer() turns the triangles, so that it is the same corner as before.
+    const provoking = e('WEBGL_provoking_vertex'); this.firstCorner = !!provoking; provoking?.provokingVertexWEBGL(provoking.FIRST_VERTEX_CONVENTION_WEBGL);
     const info = e('WEBGL_debug_renderer_info');
     this.renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'unknown';
     this.software = /SwiftShader|llvmpipe|Basic Render/i.test(this.renderer);
@@ -195,12 +198,19 @@ export class Gpu {
   buffer(data, target, usage) {
     const gl = this.gl;
     target ??= gl.ARRAY_BUFFER;
+    if (this.firstCorner && target === gl.ELEMENT_ARRAY_BUFFER) data = lastFirst(data);
     const b = gl.createBuffer();
     gl.bindBuffer(target, b);
     gl.bufferData(target, data, usage ?? gl.STATIC_DRAW);
     const size = typeof data === 'number' ? data : data.byteLength;
     this.stats.buffers += size;
     return { b, target, size };
+  }
+
+  // A list of corners, in 16 bits where its numbers fit (65535 begins a new shape): the buffer, with `type` and `bytes` of a number for the draws.
+  corners(list) {
+    if (list instanceof Uint32Array) { let most = 0; for (let i = 0; i < list.length; i++) if (list[i] > most) most = list[i]; if (most < 65535) list = Uint16Array.from(list); }
+    return Object.assign(this.buffer(list, this.gl.ELEMENT_ARRAY_BUFFER), { type: list instanceof Uint32Array ? this.gl.UNSIGNED_INT : this.gl.UNSIGNED_SHORT, bytes: list.BYTES_PER_ELEMENT });
   }
 
   freeBuffer(b) { this.gl.deleteBuffer(b.b); this.stats.buffers -= b.size; }
@@ -272,6 +282,13 @@ const UNIT_BY_SAMPLER = {
   tMatA: UNIT.matA, tMatB: UNIT.matB, tFacA: UNIT.facA, tFacB: UNIT.facB, tFacN: UNIT.facN, tBuildings: UNIT.buildings,
   tShadow: UNIT.shadow, tShadowCity: UNIT.shadowCity, tNoise: UNIT.noise,
 };
+
+// The same triangles, each beginning with what was its last corner.
+export function lastFirst(index) {
+  const out = new index.constructor(index.length);
+  for (let i = 0; i < index.length; i += 3) { out[i] = index[i + 2]; out[i + 1] = index[i]; out[i + 2] = index[i + 1]; }
+  return out;
+}
 
 const G = WebGL2RenderingContext;
 const BYTES = {

@@ -3,7 +3,7 @@
 import { COMMON, GBUFFER_OUT } from '../../core/glsl.js';
 import { PROFILES_GLSL } from './profiles.js';
 import { FORGED, RAILINGS_GLSL, RAILING_KINDS } from './railings.js';
-import { END, KIND, LIFT, STRETCH } from './layout.js';
+import { END, KIND, LIFT, STRETCH, WALLS_WIDE } from './layout.js';
 import { MAT, NEAR_UNIT } from './near_mesh.js';
 import { HOUSE, colour, surfaces } from './surfaces.js';
 import { PANE } from './rooms.js';
@@ -39,7 +39,7 @@ uniform highp sampler2DArray tFacN;
 #define NORMALS tFacA
 #define PACKED_NORMAL(a, n)
 #endif
-uniform highp sampler2DArray tFacA, tFacB;                         // normal right and up, height, openness | shares of trim, frame, glass, special
+uniform highp sampler2DArray tFacA, tFacB;                         // normal right and up, height, openness | shares of special, frame, glass, trim (read with .agbr)
 uniform highp sampler2D tOpen;                                     // row = piece: [middle, sill, width, height] of the hole, [rise, depth, cell width, cell height], [special material (+ 16: with shutters), holes, rise of the second hole, how far the relief stands out], second hole
 float hole(vec2 p, vec4 o, float rise) {                           // distance in metres to the edge of the hole, positive inside
   float x = abs(p.x - o.x), hw = o.z * 0.5, top = o.y + o.w - rise + (rise > 0.0 ? rise * sqrt(max(0.0, 1.0 - sq(x / hw))) : 0.0);
@@ -68,26 +68,26 @@ uvec4 building(uint i, int k) { return texelFetch(tBuildings, ivec2(int(i & 255u
 `;
 
 // ---- walls ----
-export const WALL_ATTRIBS = { aPos: 0, aYB: 1, aUL: 2, aN: 3, aTB: 4, aField: 5, aGrid: 6, aRun: 7 };
-export const WALL_LAYOUT = (gl) => [
-  { loc: 0, size: 2, type: gl.SHORT }, { loc: 1, size: 2, type: gl.UNSIGNED_SHORT, offset: 4, integer: true }, { loc: 2, size: 2, type: gl.UNSIGNED_SHORT, offset: 8 }, { loc: 3, size: 4, type: gl.BYTE, offset: 12, integer: true },
-  { loc: 4, size: 2, type: gl.UNSIGNED_SHORT, offset: 16, integer: true }, { loc: 5, size: 1, type: gl.UNSIGNED_INT, offset: 20, integer: true }, { loc: 6, size: 2, type: gl.UNSIGNED_SHORT, offset: 24, integer: true }, { loc: 7, size: 2, type: gl.UNSIGNED_SHORT, offset: 28, integer: true }];
-
 export const WALL_VS = `${COMMON}${PLACE}
 uniform highp usampler2D tNear;                                    // x: block of the region, y: layer; 1 = its walls have real holes now
-in vec2 aPos; in uvec2 aYB; in vec2 aUL; in ivec4 aN; in uvec2 aTB; in uint aField; in uvec2 aGrid; in uvec2 aRun;
+uniform highp usampler2D tWalls;                                   // two texels for each wall (layout.js); there are no attributes
+ivec2 place(uint v) { return ivec2(int(v << 16u) >> 16, int(v) >> 16); }
+uvec2 pair(uint v) { return uvec2(v & 65535u, v >> 16u); }
 #if !defined(DEPTH_ONLY) || defined(CUT)
 ${VARY('out')}
 #endif
 void main() {
-  vec3 p = vec3(aPos.x * 0.02, float(aYB.x) * 0.01, aPos.y * 0.02);
+  int wall = gl_VertexID / 6, c = gl_VertexID % 6; bool end = c == 1 || c == 2 || c == 4, up = c == 2 || c > 3;                       // start, end below, end above; start below, end above, start above
+  ivec2 at = ivec2(wall % ${WALLS_WIDE} * 2, wall / ${WALLS_WIDE}), p0, p1, e; uvec4 a = texelFetch(tWalls, at, 0); p0 = place(a.x); p1 = place(a.y); e = end ? p1 : p0; uvec2 y = pair(a.z), u = pair(a.w);
+  vec3 p = vec3(float(e.x) * 0.02, float(up ? y.y : y.x) * 0.01, float(e.y) * 0.02);
   gl_Position = vVP * vec4(p + uOrigin, 1.0);
 #if !defined(DEPTH_ONLY) || defined(CUT)
-  vA = building(aYB.y, 0); vB = building(aYB.y, 1); vC = building(aYB.y, 2); vD = building(aYB.y, 3);
+  uvec4 b = texelFetch(tWalls, at + ivec2(1, 0), 0); uvec2 house = pair(b.x), grid = pair(b.z), run = pair(b.w); vec2 to = vec2(p1 - p0);
+  vA = building(house.x, 0); vB = building(house.x, 1); vC = building(house.x, 2); vD = building(house.x, 3);
   float g = float(vA.x & 65535u) * 0.01;
-  vP = p; vWall = vec2(aUL.x * 0.01, p.y - g); vInfo = vec4(aUL.y * 0.01, float(aTB.x) * 0.01 - g, float(aTB.y) * 0.01 - g, float(aN.z));
-  vN = normalize(vec3(float(aN.x), 0.0, float(aN.y))); vLayer = uLayer; vGrid = uvec4(aField & 0xffffffu, aField >> 24u, aGrid.x & 255u, aGrid.x >> 8u); vRun = vec2(float(aRun.x) * 0.01, 0.0); vEnds = aRun.y & 255u;
-  vNear = float(texelFetch(tNear, ivec2(int(aGrid.y), int(uLayer)), 0).r);
+  vP = p; vWall = vec2(float(end ? u.y : u.x) * 0.01, p.y - g); vInfo = vec4(float(house.y) * 0.01, float(y.y) * 0.01 - g, float(y.x) * 0.01 - g, float(run.y >> 8u));
+  vN = length(to) > 0.0 ? normalize(vec3(-to.y, 0.0, to.x)) : vec3(0.0, 0.0, 1.0); vLayer = uLayer; vGrid = uvec4(b.y & 0xffffffu, b.y >> 24u, grid.x & 255u, grid.x >> 8u); vRun = vec2(float(run.x) * 0.01, 0.0); vEnds = run.y & 255u;
+  vNear = float(texelFetch(tNear, ivec2(int(grid.y), int(uLayer)), 0).r);
 #endif
 }`;
 
@@ -161,9 +161,9 @@ void main() {
     }
     if (side > 0) {                                                // the sides have the colour of the surround, if there is one
       vec2 e_ = side == 1 ? vec2(o.x + sign(at.x - o.x) * (o.z * 0.5 + 0.05), at.y) : vec2(at.x, at.y > o.y + 0.5 * o.w ? o.y + o.w + 0.05 : o.y - 0.03);
-      share.r = step(0.5, textureLod(tFacB, vec3(e_.x / e.z + 0.5, e_.y / e.w, float(q.piece)), 1.0).r);
+      share.r = step(0.5, textureLod(tFacB, vec3(e_.x / e.z + 0.5, e_.y / e.w, float(q.piece)), 1.0).a);
     } else if (slatAt < 0.0) {
-      vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, g0 * sc, g1 * sc); PACKED_NORMAL(A, textureGrad(tFacN, uv, g0 * sc, g1 * sc)) share = textureGrad(tFacB, uv, g0 * sc, g1 * sc);
+      vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, g0 * sc, g1 * sc); PACKED_NORMAL(A, textureGrad(tFacN, uv, g0 * sc, g1 * sc)) share = textureGrad(tFacB, uv, g0 * sc, g1 * sc).agbr;
       nt.xy = A.xy * 2.0 - 1.0; nt.z = sqrt(max(0.05, 1.0 - dot(nt.xy, nt.xy))); height = A.z * 2.0 - 0.5; open = pow(A.a, STEEP);
       if (in0 <= 0.0) {
         float over = textureLod(tFacA, vec3(uv.x, uv.y + 0.11, uv.z), 3.3).HEIGHT * 2.0 - 0.5, base = max(height, 0.0);     // what stands out above: rain does not reach the wall below it

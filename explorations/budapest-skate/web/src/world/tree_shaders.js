@@ -2,7 +2,7 @@
 //   mesh      tubes of bark and cards with pictures of twigs (tree_unpack.js explains the corners), two levels of detail
 //   picture   a rectangle with one of 16 views of the tree, made in the browser from the lighter mesh (tree_impostors.js)
 //   shade     the same for shadow maps: a rectangle across the sunlight with the outline of the tree as the sun sees it
-import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
+import { COMMON, GBUFFER_OUT_DOTS as GBUFFER_OUT } from '../core/glsl.js';
 import { HEDGE } from './tree_field.js';
 
 export const VIEWS = [[0, 8], [35, 5], [68, 3]];                   // height of the eye in degrees, number of directions around the tree

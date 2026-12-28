@@ -2,7 +2,7 @@
 // Whoever wants them registers with nearby.on({ add(key, region, meta, arrays), remove(key) }), and gets what is here already as well.
 import { DATA } from './city.js';
 
-const REACH = 900, DROP = 1300, AT_ONCE = 3;                       // metres from the camera to the region; files on their way
+const KEEP = 1.4, AT_ONCE = 3;                                     // a region goes when it is this many times farther away than q.things, the distance at which it comes; files on their way
 
 export class Nearby {
   name = 'nearby'; late = 1; done = false;
@@ -18,12 +18,12 @@ export class Nearby {
   on(user) { this.users.push(user); for (const args of this.here.values()) user.add(...args); }
 
   update(g) {
-    const want = []; let missing = 0;
+    const want = [], reach = g.renderer.q.things, drop = reach * KEEP; let missing = 0;
     for (const r of g.city.index.regions) {
       const key = r.rx + ',' + r.rn, d = g.city.distance(r, g.cam.pos), have = this.state.get(key);
-      if (d < REACH && have !== 'ready' && have !== 'lost') { missing++; if (!have) want.push([d, r, key]); }
-      if (d > DROP && have === 'lost') this.state.delete(key);
-      if (d > DROP && have === 'ready') { this.state.delete(key); this.here.delete(key); for (const u of this.users) u.remove(key); }
+      if (d < reach && have !== 'ready' && have !== 'lost') { missing++; if (!have) want.push([d, r, key]); }
+      if (d > drop && have === 'lost') this.state.delete(key);
+      if (d > drop && have === 'ready') { this.state.delete(key); this.here.delete(key); for (const u of this.users) u.remove(key); }
     }
     want.sort((a, b) => a[0] - b[0]);
     for (const [, r, key] of want) {

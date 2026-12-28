@@ -1,7 +1,7 @@
 // Draws one frame: shadows, surfaces, occlusion, light, sky, haze, transparent things, pencil, upscaling, tone curve.
 import { FULLSCREEN_VS } from '../core/gl.js';
 import { FRAME, deepTone } from '../core/glsl.js';
-import { TIERS, ResolutionControl } from '../core/settings.js';
+import { TIERS, qualityOf, ResolutionControl } from '../core/settings.js';
 import { mul, invert, translation, perspective, viewRotation, frustumPlanes, cross, norm, halton, DEG } from '../core/math.js';
 import * as P from './passes.js';
 import { Shadows } from './shadows.js';
@@ -12,12 +12,14 @@ import { Hidden } from './hidden.js';
 const NEAR = 0.12;                                                 // must equal NEAR_PLANE in glsl.js
 const JITTER = 16;
 
+const BYTES = { finished: 9.3, drawn: 30 };                        // of all targets together, for each pixel of the finished picture and for each one that is drawn
+
 export class Renderer {
   constructor(g, tier) {
     this.g = g;
-    const { gpu } = g, q = TIERS[tier];
-    this.tier = tier; this.q = q;
-    this.control = new ResolutionControl(tier);
+    const { gpu } = g, q = this.quality(tier);
+    this.tier = q.name; this.q = q;                                // the level of quality and its values
+    this.control = new ResolutionControl(tier); this.control.setTier(tier, q); this.control.room = (...a) => this.room(...a); if (g.options.picture) this.control.pictures = [g.options.picture];
     this.frameU = gpu.uniformBuffer(FRAME.floats, 0);
     this.viewU = gpu.uniformBuffer(20, 1);
     this.shadows = new Shadows(gpu, q.shadowSize, q.citySize);
@@ -42,13 +44,14 @@ export class Renderer {
     };
   }
 
+  quality(tier) { const { g } = this; return qualityOf(tier, { touch: g.touch, thrift: g.settings.get('thrift') }); }
+
   // Another quality level while the game runs.  Parts that ask for the level only in their init follow at the next start.
-  async setTier(tier) {
-    if (tier === this.tier) return;
-    const { gpu } = this.g, q = TIERS[tier], was = this.q; this.tier = tier; this.q = q;
+  async setTier(wish) {
+    const { gpu } = this.g, q = this.quality(wish), tier = q.name, was = this.q; if (tier === was.name && q.thrift === was.thrift) return; this.tier = tier; this.q = q;
     const p = this.tierPrograms(q); await gpu.allReady();          // the old programs go on drawing until the new ones are ready
-    if (this.tier !== tier) return;                                // changed again in the meantime
-    Object.assign(this.p, p); this.control.setTier(tier); this.W = 0;
+    if (this.q !== q) return;                                      // changed again in the meantime
+    Object.assign(this.p, p); this.control.setTier(tier, q); this.W = 0;
     if (q.shadowSize !== was.shadowSize || q.citySize !== was.citySize) { if (this.shadows.map) this.shadows.free(); this.shadows = new Shadows(gpu, q.shadowSize, q.citySize); }
     this.g.redraw();
   }
@@ -59,7 +62,7 @@ export class Renderer {
       ...this.tierPrograms(this.q),
       aoBlur: gpu.program('aoBlur', F, P.AO_BLUR_FS),
       haze: gpu.program('haze', F, P.HAZE_FS),
-      taa: gpu.program('taa', F, P.TAA_FS, { defines: { UPSHARP: '1.0' } }),
+      taa: gpu.program('taa', F, P.TAA_FS),
       down: gpu.program('bloomDown', F, P.BLOOM_DOWN_FS), up: gpu.program('bloomUp', F, P.BLOOM_UP_FS),
       meter: gpu.program('meter', F, P.METER_FS), final: gpu.program('final', F, P.FINAL_FS), debug: gpu.program('debug', F, P.DEBUG_FS),
     };
@@ -72,13 +75,20 @@ export class Renderer {
     const m = gpu.texture({ format: gl.RGBA8, w: 1, h: 1 }); this.fb.meter = gpu.target([m]);
   }
 
+  // Is there memory for a finished picture of so many megapixels?  Before the city is there nobody knows; a picture that stands already may be a little above the limit, so that it does not come and go.
+  room(mp, share, stands) {
+    if (this.lent || !this.W) return stands;                       // the town map has the canvas, or had it a moment ago
+    const { g } = this, { textures, buffers } = g.gpu.stats, bytes = (n, s) => n * (BYTES.finished + BYTES.drawn * s * s), all = textures + buffers + this.held * (bytes(mp, share) / bytes(this.W * this.H / 1e6, this.aw / this.W) - 1); if (stands) return all < this.q.memory * 1e6 * 1.06;
+    return g.whole && g.city?.done !== false && all < this.q.memory * 1e6;
+  }
+
   resize(cssW, cssH, dpr) {
     const { gpu } = this.g, gl = gpu.gl;
-    const want = cssW * cssH * dpr * dpr, k = Math.min(1, Math.sqrt(this.q.maxOutput * 1e6 / want));
+    const want = cssW * cssH * dpr * dpr, k = Math.min(1, Math.sqrt(this.control.output * 1e6 / want));
     const W = Math.max(16, Math.round(cssW * dpr * k)), H = Math.max(16, Math.round(cssH * dpr * k));
     if (W === this.W && H === this.H) return;
     this.W = W; this.H = H; this.drop(); gpu.canvas.width = W; gpu.canvas.height = H; if (!this.shadows.map) this.shadows.make();
-    const w = Math.ceil(W * this.control.max), h = Math.ceil(H * this.control.max), T = this.t, near = { filter: gl.NEAREST };
+    const before = gpu.stats.textures, w = Math.ceil(W * this.control.max), h = Math.ceil(H * this.control.max), T = this.t, near = { filter: gl.NEAREST };
     this.aw = w; this.ah = h;
     const tex = (format, tw = w, th = h, o = near) => gpu.texture({ format, w: tw, h: th, ...o });
     T.g0 = tex(gl.RGBA8); T.g1 = tex(gl.RGB10_A2); T.g2 = tex(gl.RGBA8); T.g3 = tex(gpu.hdrFormat, w, h, {}); T.vel = tex(gl.RG16F);
@@ -93,6 +103,7 @@ export class Renderer {
     B.ao = gpu.target([T.ao]); B.ao2 = gpu.target([T.ao2]);
     B.hdr = gpu.target([T.hdr]); B.drawn = gpu.target([T.g3]); B.hdrDepth = gpu.target([T.hdr], T.depth);
     B.hist = T.hist.map((x) => gpu.target([x])); B.bloom = T.bloom.map((x) => gpu.target([x]));
+    this.held = gpu.stats.textures - before;                       // bytes of the targets: they follow the size of the picture
     this.reset = true; this.hidden.resize(w, h);
     this.g.features.forEach((f) => f.resize?.(this.g, this));
   }
@@ -140,7 +151,7 @@ export class Renderer {
     F.set(mul(prev.now, translation([cam.pos[0] - prev.pos[0], cam.pos[1] - prev.pos[1], cam.pos[2] - prev.pos[2]])), A.uVPPrev);
     const put = (name, ...v) => v.forEach((n, i) => { F[A[name] + i] = n; });
     put('uCam', ...cam.pos, g.time); put('uRes', this.w, this.h, 1 / this.w, 1 / this.h);
-    put('uScale', this.w / this.aw, this.h / this.ah, this.jitter[0], this.jitter[1]);
+    put('uScale', this.w / this.aw, this.h / this.ah, this.jitter[0], this.jitter[1]); const fine = this.control.scale; put('uFine', fine, Math.log2(fine));
     put('uSunDir', ...L.dir, L.isMoon ? 0 : 1);
     put('uSunCol', ...L.direct.map((c) => c * x / Math.PI), 0.0047 + 0.05 * L.grey);
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) F[A.uSH + i * 4 + k] = L.sh[i][k] * x;

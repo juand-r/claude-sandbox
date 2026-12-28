@@ -2,12 +2,12 @@
 // kilometre away, level 0 when one comes near.
 import { load } from '../core/container.js';
 import { DATA } from './city.js';
-import { yawQuat, solidTriangles, LOD_DISTANCE } from './models.js';
+import { yawQuat, solidTriangles } from './models.js';
 import { Chunk, SURF } from './collide.js';
 import { hyp } from '../core/math.js';
 
-// Metres from the outside of the landmark: files with their levels, the distance at which they are loaded and at which they are given back
-const FILES = [{ tail: '', level: 1, load: 1100, drop: 1500 }, { tail: '_0', level: 0, load: LOD_DISTANCE[0] + 130, drop: LOD_DISTANCE[0] + 350 }], SOLID = 160;
+// Files with their levels: how many metres before a level is drawn it is loaded, and how many after that it is given back (models.end tells to which distance it is drawn), both times q.ahead
+const FILES = [{ tail: '', level: 1, load: 200, drop: 600 }, { tail: '_0', level: 0, load: 130, drop: 350 }], SOLID = 160;
 const MS = 1.2, PIECE = 6144;                                      // time in one frame for the next collision mesh, as long as he is not inside the circle round it (as in solid.js); corners in one go
 const AT_ONCE = 2;                                                  // files on the way at the same time, the nearest first: a browser opens six connections, and the title alone wants 27 files here, before which the streets had to wait
 
@@ -89,10 +89,10 @@ export class Landmarks {
       if (turn) { const step = 2 * Math.PI / turn.parts, a = (g.time * 2 * Math.PI / turn.seconds) % step - step / 2; l.one.quat = turned(l.yaw, a); }
       const o = l.one, d = hyp(o.center[0] - p[0], o.center[2] - p[2]) - o.radius, dq = hyp(o.center[0] - q[0], o.center[2] - q[2]) - o.radius;
       for (let k = 0; k < FILES.length; k++) {
-        const f = FILES[k];
-        if (d < f.load && l.state[k] === 'far') want.push({ l, k, d });
-        else if (d > f.drop && l.state[k] === 'near') {
-          const m = l.model.levels[f.level]; g.gpu.gl.deleteVertexArray(m.vao); g.gpu.freeBuffer(m.vb); g.gpu.freeBuffer(m.ib); delete l.model.levels[f.level]; l.state[k] = 'far';
+        const f = FILES[k], end = g.models.end(f.level), { ahead } = g.renderer.q;
+        if (d < end + f.load * ahead && l.state[k] === 'far') want.push({ l, k, d });
+        else if (d > end + f.drop * ahead && l.state[k] === 'near') {
+          const m = l.model.levels[f.level]; g.gpu.gl.deleteVertexArray(m.vao); g.gpu.freeBuffer(m.vb); g.gpu.freeBuffer(m.ib); delete l.model.levels[f.level]; if (f.level === 1) l.model.solid = null; l.state[k] = 'far';
         }
         if (l.state[k] === 'loading') busy++;
       }
@@ -123,7 +123,7 @@ export class Landmarks {
   fetch(l, k) {
     const f = FILES[k]; l.state[k] = 'loading';
     load(DATA + l.model.path + f.tail + '.bin').then(({ arrays: a }) => {
-      l.model.levels[f.level] = this.g.models.mesh(a['v' + f.level], a['i' + f.level]); if (a.cv) l.model.solid = { v: a.cv, i: a.ci };
+      l.model.levels[f.level] = this.g.models.mesh(a['v' + f.level], a['i' + f.level]); if (a.cv) l.model.solid = { v: a.cv.slice(), i: a.ci.slice() };                 // copies: the rest of the file can go
       l.state[k] = 'near';
     });
   }

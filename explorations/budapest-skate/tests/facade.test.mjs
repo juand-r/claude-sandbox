@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { atGround, axes, balconies, endKind, hasAwning, houseReader, isShop, outline, shopAxes, shopFront, shopLamps, wallMesh, END, FLAG, KIND, LIFT, PIER_UNIT, SHOPS, storey, WALL_STRIDE, BLOCKS } from '../web/src/world/facade/layout.js';
+import { atGround, axes, balconies, endKind, hasAwning, houseReader, isShop, outline, shopAxes, shopFront, eachWall, shopLamps, wallMesh, END, FLAG, KIND, LIFT, PIER_UNIT, SHOPS, storey, WALL_WORDS, BLOCKS } from '../web/src/world/facade/layout.js';
 import { nearMesh, NEAR_STRIDE, MAT, blockCentre } from '../web/src/world/facade/near_mesh.js';
 import { SHUTTER_AT, shutterHoles } from '../web/src/world/facade/shutters.js';
 import { AWNING, CORNICES } from '../web/src/world/facade/profiles.js';
@@ -36,12 +36,12 @@ test('balconies are symmetrical', () => {
 
 test('the walls keep their outline, long ones are cut between two axes', () => {
   const wl = new Int16Array([...walls(), ...wall(-200, 100, 0, 100)]), bt = house(HOUSE), m = wallMesh(wl, bt, [[0, 5]], read);
-  const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), n = m.vb.byteLength / WALL_STRIDE / 4, long = [];
-  for (let p = 0; p < n; p++) { const o = p * 4 * WALL_STRIDE / 2, q = o + WALL_STRIDE / 2; if (U[o + 5] === 20000) long.push([S[o] / 50, S[q] / 50, U[o + 4] / 100, U[q + 4] / 100]); }
+  const S = new Int16Array(m.table.buffer), U = new Uint16Array(m.table.buffer), n = m.tiles[0][1] / 6, long = [];
+  for (let o = 0; o < n * WALL_WORDS; o += WALL_WORDS) if (U[o + 9] === 20000) long.push([S[o] / 50, S[o + 2] / 50, U[o + 6] / 100, U[o + 7] / 100]);
   assert.equal(n, 4 + long.length); assert.ok(long.length >= 6);
   assert.equal(long[0][0], -200); assert.equal(long.at(-1)[1], 0);
   long.forEach((a, i) => { if (i) { assert.equal(a[0], long[i - 1][1]); assert.equal(a[2], long[i - 1][3]); } assert.ok(Math.abs(a[0] + 200 - a[2]) < 0.02, 'place along the wall'); });
-  assert.deepEqual(m.tiles, [[0, n * 6]]);
+  assert.deepEqual(m.tiles, [[0, n * 6]]); let k = 0; eachWall(m, 0, (x0, z0, x1, z1, bottom, top) => { if (Math.hypot(x1 - x0, z1 - z0) > 20) k++; assert.ok(top > bottom); }); assert.ok(k >= long.length);
 });
 
 test('each field has the right piece: gate once, balconies above, nothing on a party wall', () => {
@@ -96,7 +96,7 @@ test('on a slope the doors and shops stand on the ground, and no window looks in
     for (let j = 0; j < 4; j++) { const [y, H] = storey(h, j), cell = m.cells[g.first + j * g.n + i]; if (cell && y + 0.25 * H < ground) assert.ok(j === 0 && (cell === 2 || cell === 9), `storey ${j}, axis ${i} is in the ground`); if (up && j && cell) assert.ok(up + LIFT.tall * h.groundH < y + 0.13 * H || up > y + 0.79 * H, 'a door before a window'); }
   }
   assert.ok(moved >= 4 && gates === 1, `${moved} of ${g.n} moved, ${gates} gates`);
-  const S = new Uint8Array(m.vb); assert.equal(S[30] >> 5 & 1, 1);
+  const S = new Uint8Array(m.table.buffer); assert.equal(S[30] >> 5 & 1, 1);
   const seen = []; for (const b of m.keep.byBlock.keys()) seen.push(...vertices(nearMesh(m.keep, b, 0, [...PIECES, ...Array(5).fill(null), piece])).filter((v) => v.layer === 9)); assert.equal(seen.filter((v) => Math.abs(v.z - 6) < 0.15).length, 3 * [...Array(g.n).keys()].filter((i) => atGround(g, m.cells, i)[0] === 9).length);
 });
 
@@ -181,8 +181,8 @@ test('metres along the house run on around corners and begin at a sharp one', ()
   assert.equal(run.filter((u) => u === 0).length, 1); for (let k = 0, u = 0; k < 4; k++) { const i = (first + k) % 4; assert.ok(Math.abs(run[i] - u) < 0.01); u += len[i]; }
   const ring = Array.from({ length: 24 }, (_, i) => [10 * Math.sin(i * Math.PI / 12), 10 * Math.cos(i * Math.PI / 12)].map((v) => Math.round(v * 50) / 50));   // a round tower with a corner: the seam lies at the corner
   ring[5] = [14, 0]; const t = follow(along(ring)); assert.ok([4, 5, 6].includes(t.run.indexOf(0)), `begins at ${t.run.indexOf(0)}`);
-  const m = wallMesh(wl, house(HOUSE), [[0, 4]], read), U = new Uint16Array(m.vb), B = new Uint8Array(m.vb);
-  for (let p = 0; p < 4; p++) { assert.equal(U[(p * 4 * WALL_STRIDE + 28) / 2], Math.round(m.keep.run[p] * 100)); assert.equal(B[p * 4 * WALL_STRIDE + 30] & 15, END.outward | END.outward << 2); }
+  const m = wallMesh(wl, house(HOUSE), [[0, 4]], read), U = new Uint16Array(m.table.buffer);
+  for (let p = 0; p < 4; p++) { assert.equal(U[p * WALL_WORDS + 14], Math.round(m.keep.run[p] * 100)); assert.equal(U[p * WALL_WORDS + 15] & 15, END.outward | END.outward << 2); assert.equal(U[p * WALL_WORDS + 15] >> 8, KIND.street); }
 });
 
 test('mouldings that end at a neighbour are closed, and their ends look away from the house', () => {

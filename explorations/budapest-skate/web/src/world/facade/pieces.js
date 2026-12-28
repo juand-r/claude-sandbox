@@ -10,7 +10,7 @@ const PUT_FS = `${COMMON}
 uniform sampler2D tA, tB, tC, tD; uniform ivec2 uAt, uSize; layout(location = 0) out vec4 a; layout(location = 1) out vec4 b;
 void main() {                                                      // the pictures have their first row on top, the arrays at the bottom
   ivec2 p = uAt + ivec2(int(gl_FragCoord.x), uSize.y - 1 - int(gl_FragCoord.y));
-  a = vec4(texelFetch(tA, p, 0).rgb, texelFetch(tD, p, 0).r); b = vec4(texelFetch(tB, p, 0).rgb, texelFetch(tC, p, 0).r);
+  a = vec4(texelFetch(tA, p, 0).rgb, texelFetch(tD, p, 0).r); b = vec4(texelFetch(tC, p, 0).r, texelFetch(tB, p, 0).gbr);                 // trim last: iPads keep the fourth channel best, and its edge is the one seen most
 }`;
 const OPEN_TEXELS = 4;
 const MIXED = { pan_loggia: 'pan_loggia_glazed' };                  // every owner glazed his loggia himself, or left it open: both stand in one column

@@ -12,7 +12,7 @@ export class TreePictures {
     this.g = g; this.models = models; const { gpu } = g, o = { attribs: BAKE_ATTRIBS };
     this.fine = gpu.software ? 1 : 4;                              // views are drawn larger by this factor first, so that thin twigs get their true share of each texel
     this.prog = gpu.program('treeBake', BAKE_VS, BAKE_FS, o); this.outline = gpu.program('treeOutline', BAKE_VS, BAKE_FS, { ...o, defines: { OUTLINE: 1 } });
-    if (Compressor.possible(gpu)) this.pack = new Compressor(gpu, GRID * VIEW);                          // finished views take half the memory
+    if (Compressor.possible(g)) this.pack = new Compressor(gpu, GRID * VIEW);                          // finished views take half the memory
     this.eyes = new Float32Array(64); let k = 0;
     for (const [el, n] of VIEWS) for (let i = 0; i < n; i++, k += 4) { const e = el * Math.PI / 180, a = i / n * 2 * Math.PI; this.eyes.set([Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a), e], k); }
   }
