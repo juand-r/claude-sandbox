@@ -19,8 +19,37 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 | orthodox_cathedral | Orthodox Cathedral of the Dormition, Petőfi tér 2 | w248922965 | finished; compared with a photograph from Elisabeth Bridge and one from the square |
 | franciscan_church | Franciscan church, Ferenciek tere 9 | w24324325 | finished; compared with photographs from the square and from the corner |
 | reformed_kalvin | Reformed church, Kálvin tér 7/a | w129917687 | finished; compared with five photographs solved together |
+| university_church | University church, Papnövelde utca 5-7 | w24711190 | finished; form compared with two photographs solved together, colours with one of 2026 |
+| lutheran_deak | Lutheran church, Deák tér 4 | w24322299 | not begun |
+| wenckheim_palace | Wenckheim palace, Reviczky utca 1 | w254044422 | not begun |
 
 Two corrections of ids: the Thonet house (Váci utca 11/a) is r14637669, since w227214768 is Szervita tér 2; the Hotel Astoria is w241524013.
+
+### What is left, and how to go on
+
+Not begun: `lutheran_deak` and `wenckheim_palace`. Before a new script is written: photographs into `RAW/ref/known/<key>/` with a `list.tsv`, camera from known points of the front, then heights and widths. `servite_church.py` (Lutheran church: front with a gable, no tower today, to be checked) and `gerbeaud_house.py` (palace) are the nearest patterns.
+
+One model again, from `pipeline/` with the Python of the project:
+
+    python landmarks/<key>.py                                       # writes web/data/landmarks/<key>.bin and .json
+    python landmarks/<key>.py beside out.png photo.jpg eye at fov   # photograph beside the model, from the same place
+
+After the models are in `web/data/landmarks` the houses that they replace have to vanish from the packed city. From `pipeline/`:
+
+    python pack_landmarks.py gerbeaud_house torok_bank_house rozsavolgyi_house servite_church thonet_house hotel_astoria orthodox_cathedral university_church franciscan_church reformed_kalvin
+    ONLY="0,-1 1,-1 1,-2" bash pack_all.sh
+    python ../tests/landmark_solids.py gerbeaud_house torok_bank_house rozsavolgyi_house servite_church thonet_house hotel_astoria orthodox_cathedral university_church franciscan_church reformed_kalvin
+
+Not done before the pause of 28 December: the packing of the three regions, pictures from the street in the packed city, the test `tools/fast`, and the entries in `docs/landmarks.json`.
+
+Overlap of the plans with houses that are not replaced (width of cornices, or small errors of the map): University church with r15843 15 m2 and with r15839 6 m2, Franciscan church with r3295073 11 m2, Hotel Astoria with w241524011 6 m2,
+Orthodox cathedral with w248922985 and r3349874 5 m2 each. The others have none. Walls that flicker would show up there first.
+
+Weak points that a next round could repair: ledges and depth of the arcade of the Hotel Astoria; the portal of the University church (a photograph from near is missing); the place of the tower of the Franciscan church (two metres);
+the pattern of the tiles of the Thonet house; everything that faces the yards.
+
+A lesson for models: the renderer draws the pattern `panes` only on windows (`kind="window"`). On doors, tiles and other walls `paving` gives the same grid. The preview of the kit shows no patterns at all, so this is only seen with `tools/model.mjs`.
+Four materials still have a pattern that is not drawn: `folk`, `under` and `canopy` of the Rózsavölgyi house, and `carved` of the Servite church; they look plain. To repair it, write `paving` in place of `panes` in lines 36, 37 and 49 of `rozsavolgyi_house.py` and in line 40 of `servite_church.py`, export both again and look at them with `tools/model.mjs`.
 
 ## Photographs
 
@@ -138,3 +167,22 @@ Guessed: the walls towards the convent and at the back, the lower part of the to
 | Bp Kalvin Square Church 1 | 2011 | Funke | CC BY-SA 3.0 |
 
 Guessed: the eastern side and the back of the nave (drawn like the western side, without its door), the lower part of the western door, the wall under the porch where the columns hide it.
+
+### university_church
+
+| title | year | maker | licence |
+|---|---|---|---|
+| Budapest - Egyetemi Templom (37724033934) | 2017 | Fred Romero | CC BY 2.0 |
+| University Church from Károlyi Garden, 2018 Belváros-Lipótváros | 2018 | Globetrotter19 | CC BY-SA 3.0 |
+| Az Egyetemi Templom tornya, Fejér György utca 8 felől, 2019 Belváros-Lipótváros | 2019 | Globetrotter19 | CC BY-SA 3.0 |
+| ELTE, Üvegkockák (Bojti András), Kisboldogasszony-templom, 2018 Belváros-Lipótváros | 2018 | Globetrotter19 | CC BY-SA 3.0 |
+| Károlyi-kert (1), (2) | 2026 | Elekes Andor | CC BY 4.0 |
+| University Church (Egyetemi templom), Budapest | 2007 | József Rozsnyai | CC BY-SA 4.0 |
+| Aerial photograph, see `aerial.md` | 2016 | Lechner Knowledge Center | CC BY 4.0 |
+
+The church was restored from May 2019 to September 2020 (welovebudapest.com, 14 September 2020). All free photographs from near are older and show it nearly black. The two pictures of February 2026 show the towers and the upper storey
+behind trees: apricot fields, cream pilasters, pale stone, gilded sunburst. The lower storey is painted in the same colours, which no photograph shows. A photograph of the front from after 2020 should be looked for.
+
+The aerial photograph shows one roof of tiles from the gable between the towers to the choir; the wing of the university meets it at the same height. Eave and ridge of the nave (20.8 and 27.3 m) are set so that they agree with the height data and may be two metres off.
+
+Guessed: the portal (bushes hide it in every photograph that was found), the blind windows and pilasters at the outer sides of the towers behind the first ones, all walls behind the towers, the windows of the nave.

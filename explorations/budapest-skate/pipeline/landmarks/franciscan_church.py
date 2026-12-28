@@ -36,7 +36,7 @@ def materials(k):
     k.material("tower", "#aca28c", pattern="ashlar", size=(1.1, 0.5), line=0.02, color2="#81796a", vary=0.24)
     k.material("glass", "#474c4c", rough=0.14, kind="window", pattern="panes", size=(0.4, 0.55), color2="#24282a", line=0.035, lit=0.35)
     k.material("louvre", "#4b4138", pattern="planks", size=(5.0, 0.18), line=0.05, color2="#201b17", vary=0.12)
-    k.material("door", "#40291f", rough=0.5, pattern="panes", size=(0.56, 0.95), line=0.06, color2="#2f1b15", vary=0.12)
+    k.material("door", "#40291f", rough=0.5, pattern="paving", size=(0.56, 0.95), line=0.06, color2="#2f1b15", vary=0.12)
     k.material("tiles", "#4f3e34", pattern="tiles", size=(0.2, 0.33), line=0.02, color2="#3f3129", color3="#6b5345", vary=0.26)
     k.material("iron", "#2f2f2e", rough=0.5, metal=0.5, vary=0.1)
     k.material("gold", "#8d7644", rough=0.45, metal=0.5, vary=0.12)

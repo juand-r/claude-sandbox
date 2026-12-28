@@ -342,15 +342,15 @@ def lower(k):
         with k.use(mat):
             v.plane(k, s8.box_poly(a, 0.12, b, 3.35), d, (a, 0.12), k.rng.random())
         with k.use("shop"):
-            v.plane(k, s8.box_poly(a, 3.35, b, SHOP), 0.05 if not k.lod else -0.02, (a, 3.35), k.rng.random())
+            v.plane(k, s8.box_poly(a, 3.35, b, SHOP + 0.3), 0.05 if not k.lod else -0.02, (a, 3.35), k.rng.random())
         if not k.lod:
             with k.use("frame"):
                 k.box(0.1, 0.16, SHOP - 0.12, a + (0.05 if a == -HALF else 0), 0.02, 0.12, top=False)
                 k.box(b - a, 0.16, 0.12, (a + b) / 2, 0.02, 3.3, bottom=True)
             if mat == "door":
                 with k.use("dark"):
-                    k.face([(a, 0.05, 0.12), (a, d, 0.12), (a, d, 3.35), (a, 0.05, 3.35)][::-1]); k.face([(b, 0.05, 0.12), (b, d, 0.12), (b, d, 3.35), (b, 0.05, 3.35)])
-                    k.face([(a, 0.05, 3.35), (a, d, 3.35), (b, d, 3.35), (b, 0.05, 3.35)][::-1])
+                    k.face([(a, 0.05, 0.12), (a, d, 0.12), (a, d, 3.35), (a, 0.05, 3.35)]); k.face([(b, 0.05, 0.12), (b, d, 0.12), (b, d, 3.35), (b, 0.05, 3.35)][::-1])
+                    k.face([(a, 0.05, 3.35), (a, d, 3.35), (b, d, 3.35), (b, 0.05, 3.35)])
     if not k.lod:
         with k.use("frame"):
             k.box(0.1, 0.16, SHOP - 0.12, HALF - 0.05, 0.02, 0.12, top=False)

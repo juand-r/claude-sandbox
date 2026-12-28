@@ -41,7 +41,7 @@ def materials(k):
     k.material("frame", "#6e6253", vary=0.18)
     k.material("glass", "#414a50", rough=0.14, kind="window", pattern="panes", size=(0.42, 0.5), color2="#2a2622", line=0.05, lit=0.35)
     k.material("louvre", "#43302b", pattern="planks", size=(5.0, 0.16), line=0.045, color2="#1f1513", vary=0.1)
-    k.material("door", "#47301f", rough=0.5, pattern="panes", size=(0.5, 0.9), line=0.06, color2="#2d1e14", vary=0.12)
+    k.material("door", "#47301f", rough=0.5, pattern="paving", size=(0.5, 0.9), line=0.06, color2="#2d1e14", vary=0.12)
     k.material("green", GREEN, rough=0.6, metal=0.15, pattern="ashlar", size=(0.8, 0.5), line=0.02, color2="#47614f", vary=0.2)
     k.material("tiles", "#8b4a39", pattern="tiles", size=(0.2, 0.33), line=0.02, color2="#653528", color3="#9f5b47", vary=0.22)
     k.material("sheet", "#6d6a64", rough=0.6, metal=0.25, vary=0.14)
