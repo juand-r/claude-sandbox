@@ -14,7 +14,9 @@ Features:
               trial so that a fraction `coding` of units is active (a stand-in for APL feedback
               inhibition), then ReLU.
 
-Usage: python olfaction/probe.py [n_train=10000] [kc_bias=0] [coding=0.1] [claws=6]
+Other key=value settings go to odor_task (e.g. g_kc=8 g_apl=8 fit_kc=1 drive_scale=2.5 drive_offset=0.08).
+
+Usage: python olfaction/probe.py [n_train=10000] [coding=0.1] [claws=6] [kc_bias=0] [...]
 """
 import json
 import os
@@ -66,11 +68,15 @@ def textbook(V, n_kc, claws, coding, rng):
     return np.maximum(H - th, 0)
 
 
-def main(n_train=10000, kc_bias=0.0, coding=0.1, claws=6, n_val=2048, n_test=4096):
-    cfg = dict(ot.DEFAULTS) | {"data": "wang", "noise": 0.0, "conc": 1.0, "kc_bias": kc_bias}
+def main(n_train=10000, coding=0.1, claws=6, n_val=2048, n_test=4096, **over):
+    """over: odor_task settings (kc_bias, g_kc, g_apl, fit_kc, drive_scale, drive_offset, wiring, seed)."""
+    cfg = dict(ot.DEFAULTS) | {"data": "wang", "noise": 0.0, "conc": 1.0} | over
     net, G, _, stage = ot.build(cfg)
     n_cls = int(cfg["n_classes"])
     protos = np.random.default_rng(777).random((2 * n_cls, G.max() + 1)).astype(np.float32)
+    if int(cfg["fit_kc"]):
+        cfg["kc_bias"] = ot.fit_kc_bias(net, G, cfg, stage, protos)
+    kc_bias = cfg["kc_bias"]
     rng = np.random.default_rng(4242)
     sets = []
     for n in (n_train, n_val, n_test):
@@ -81,26 +87,29 @@ def main(n_train=10000, kc_bias=0.0, coding=0.1, claws=6, n_val=2048, n_test=409
     trng = np.random.default_rng(99)
     J_seed = trng.integers(1 << 30)
     for v, y in sets:
-        d = np.where(G[None] >= 0, v[:, np.maximum(G, 0)], 0.0).astype(np.float32)
+        d = (cfg["drive_scale"] * np.where(G[None] >= 0, v[:, np.maximum(G, 0)], 0.0) + cfg["drive_offset"]).astype(np.float32)
         R = np.concatenate([ot.forward(net, d[s:s + net.B]).T for s in range(0, len(d), net.B)])
         feats["glomeruli"].append(v)
         for k, st in (("ORN", "olfactory"), ("PN", "ALPN"), ("KC", "Kenyon_Cell"), ("MBON", "MBON")):
             feats[k].append(R[:, stage == st])
         feats["textbook"].append(textbook(v, int((stage == "Kenyon_Cell").sum()), claws, coding, np.random.default_rng(J_seed)))
-    res = {"n_train": n_train, "n_classes": n_cls, "kc_bias": kc_bias, "coding": coding, "claws": claws, "fits": {}}
+    res = {"n_train": n_train, "n_classes": n_cls, "kc_bias": kc_bias, "coding": coding, "claws": claws,
+           "cfg": {k: cfg[k] for k in over} | {"kc_bias": kc_bias}, "fits": {}}
     kc_te = feats["KC"][2]
     res["flywire_kc_share_active"] = float((kc_te > 0.01).mean())
+    res["flywire_olf_kc_share_above_1e-3"] = float((kc_te[:, net.olf_kc[stage == "Kenyon_Cell"]] > 1e-3).mean())
     print(f"FlyWire KC share active (rate > 0.01): {res['flywire_kc_share_active']:.3f}", flush=True)
     for k, (tr, va, te) in feats.items():
         r = fit(tr, sets[0][1], [(va, sets[1][1]), (te, sets[2][1])], n_cls)
         res["fits"][k] = r
         print(f"{k:10s} test {r['test']:.3f}  val {r['val']:.3f}  l2 {r['l2']:g}  features {r['features_used']}", flush=True)
     os.makedirs(OUT, exist_ok=True)
-    json.dump(res, open(os.path.join(OUT, f"probe_n{n_train}_kcbias{kc_bias}_coding{coding}.json"), "w"), indent=1)
+    tag = "_".join(f"{k}{v}" for k, v in sorted(over.items()))
+    json.dump(res, open(os.path.join(OUT, f"probe_n{n_train}_coding{coding}_{tag}.json"), "w"), indent=1)
 
 
 if __name__ == "__main__":
-    kw = {k: float(v) for k, v in (a.split("=") for a in sys.argv[1:])}
+    kw = {k: (v if k == "wiring" else float(v)) for k, v in (a.split("=") for a in sys.argv[1:])}
     for k in ("n_train", "claws"):
         if k in kw:
             kw[k] = int(kw[k])

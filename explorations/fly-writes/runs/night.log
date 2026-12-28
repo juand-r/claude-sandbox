@@ -55,3 +55,6 @@
 16:59 regime check with fast inputs, first-hop neurons and outputs (fast_io): leaks [0.01,0.5] give output response 0.053 at k=0 but only 0.001 at k=6-10 (full spread: 0.007 and 0.003-0.008). The slow tail of the full spread lives mostly in the input-side neurons.
 17:01 screen leak (leak_min 0.03) stopped by hand at step 120: training bits 4.45 vs 3.98 for runs/fly (same batches); ahead at steps 10-30 (4.73 vs 4.94 at 30), behind from step 60 on, gap growing; gradient norm 4-7 vs 20-40
 17:01 screen fastlr: --eps 1e-16 --lr_theta 0.03 --lr_rho 0.03
+17:24 screen lrio: --lr_io 0.003
+18:07 screens4 finished
+18:13 screens fastlr and lrio read: fastlr steps 210-300 2.822 vs fly 3.348 (paired -0.526 +/- 0.028); lrio 3.672 (+0.324 +/- 0.019)

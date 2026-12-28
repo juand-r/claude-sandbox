@@ -1,0 +1,564 @@
+{
+ "cfg": {
+  "data": "wang",
+  "n_classes": 96,
+  "mode": "readout",
+  "out": "KC",
+  "kc_bias": -9.999980926513672,
+  "g_kc": 8.0,
+  "g_apl": 8.0,
+  "fit_kc": 1,
+  "drive_offset": 0.08,
+  "apl": 1,
+  "wiring": "fly",
+  "steps": 3000,
+  "K": 8,
+  "n_odors": 90,
+  "noise": 0.0,
+  "noise_add": 0.02,
+  "conc": 1.0,
+  "drive_scale": 2.5,
+  "seed": 0,
+  "lr": 0.003,
+  "lr_io": 0.0001,
+  "lr_r0": 0.0001,
+  "eps": 1e-08,
+  "clip": 1.0,
+  "B": 32,
+  "n_test": 2048,
+  "gain": 2.0
+ },
+ "odors": [
+  "D",
+  "DA1",
+  "DA2",
+  "DA3",
+  "DA4l",
+  "DA4m",
+  "DC1",
+  "DC2",
+  "DC3",
+  "DC4",
+  "DL1",
+  "DL2d",
+  "DL2v",
+  "DL3",
+  "DL4",
+  "DL5",
+  "DM1",
+  "DM2",
+  "DM3",
+  "DM4",
+  "DM5",
+  "DM6",
+  "DP1l",
+  "DP1m",
+  "V",
+  "VA1d",
+  "VA1v",
+  "VA2",
+  "VA3",
+  "VA4",
+  "VA5",
+  "VA6",
+  "VA7l",
+  "VA7m",
+  "VC1",
+  "VC2",
+  "VC3",
+  "VC4",
+  "VC5",
+  "VL1",
+  "VL2a",
+  "VL2p",
+  "VM1",
+  "VM2",
+  "VM3",
+  "VM4",
+  "VM5d",
+  "VM5v",
+  "VM6l",
+  "VM6m",
+  "VM6v",
+  "VM7d",
+  "VM7v"
+ ],
+ "start": {
+  "accuracy": 0.0068359375,
+  "chance": 0.010416666666666666,
+  "kc_share_active_mean": 0.0,
+  "kc_share_active_q10_q90": [
+   0.0,
+   0.0
+  ],
+  "olf_kc_share_above_1e-3": 0.0,
+  "kc_population_sparseness_treves_rolls_mean": 1.0
+ },
+ "curve": [
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 100,
+   "train_loss_nats": 4.573904991149902,
+   "grad": 0.16365662217140198,
+   "sec": 2.3
+  },
+  {
+   "accuracy": 0.0322265625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 200,
+   "train_loss_nats": 4.570992946624756,
+   "grad": 0.16934111714363098,
+   "sec": 3.8
+  },
+  {
+   "accuracy": 0.03857421875,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 300,
+   "train_loss_nats": 4.573337078094482,
+   "grad": 0.1694841980934143,
+   "sec": 5.3
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 400,
+   "train_loss_nats": 4.568506240844727,
+   "grad": 0.21494841575622559,
+   "sec": 7.0
+  },
+  {
+   "accuracy": 0.03857421875,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 500,
+   "train_loss_nats": 4.565499782562256,
+   "grad": 0.17468683421611786,
+   "sec": 8.6
+  },
+  {
+   "accuracy": 0.03857421875,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 600,
+   "train_loss_nats": 4.56697940826416,
+   "grad": 0.19585487246513367,
+   "sec": 10.0
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 700,
+   "train_loss_nats": 4.553185939788818,
+   "grad": 0.2632853388786316,
+   "sec": 11.7
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 800,
+   "train_loss_nats": 4.556750297546387,
+   "grad": 0.20506520569324493,
+   "sec": 13.1
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 900,
+   "train_loss_nats": 4.554213047027588,
+   "grad": 0.19517624378204346,
+   "sec": 15.1
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 1000,
+   "train_loss_nats": 4.554447650909424,
+   "grad": 0.18491025269031525,
+   "sec": 17.1
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 1100,
+   "train_loss_nats": 4.546064376831055,
+   "grad": 0.19473472237586975,
+   "sec": 19.0
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 1200,
+   "train_loss_nats": 4.560898780822754,
+   "grad": 0.17993253469467163,
+   "sec": 20.6
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 1300,
+   "train_loss_nats": 4.542305946350098,
+   "grad": 0.22696731984615326,
+   "sec": 22.8
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 1400,
+   "train_loss_nats": 4.5497918128967285,
+   "grad": 0.16212037205696106,
+   "sec": 24.5
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 1500,
+   "train_loss_nats": 4.552064895629883,
+   "grad": 0.17388078570365906,
+   "sec": 26.0
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 1600,
+   "train_loss_nats": 4.559625625610352,
+   "grad": 0.174319326877594,
+   "sec": 27.7
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 1700,
+   "train_loss_nats": 4.5458526611328125,
+   "grad": 0.1677895188331604,
+   "sec": 29.5
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 1800,
+   "train_loss_nats": 4.548939228057861,
+   "grad": 0.17370226979255676,
+   "sec": 31.3
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 1900,
+   "train_loss_nats": 4.562505722045898,
+   "grad": 0.17449422180652618,
+   "sec": 32.8
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 2000,
+   "train_loss_nats": 4.551759243011475,
+   "grad": 0.16813665628433228,
+   "sec": 34.3
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 2100,
+   "train_loss_nats": 4.546778202056885,
+   "grad": 0.18441170454025269,
+   "sec": 36.4
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 2200,
+   "train_loss_nats": 4.554264545440674,
+   "grad": 0.1682770550251007,
+   "sec": 38.0
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 2300,
+   "train_loss_nats": 4.534025192260742,
+   "grad": 0.20386743545532227,
+   "sec": 39.7
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 2400,
+   "train_loss_nats": 4.513595104217529,
+   "grad": 0.22119568288326263,
+   "sec": 41.2
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 2500,
+   "train_loss_nats": 4.548020362854004,
+   "grad": 0.16796335577964783,
+   "sec": 42.7
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 2600,
+   "train_loss_nats": 4.556941986083984,
+   "grad": 0.1742064356803894,
+   "sec": 44.2
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 2700,
+   "train_loss_nats": 4.5453572273254395,
+   "grad": 0.16175398230552673,
+   "sec": 45.6
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 2800,
+   "train_loss_nats": 4.545293807983398,
+   "grad": 0.1617763191461563,
+   "sec": 47.3
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 2900,
+   "train_loss_nats": 4.531705379486084,
+   "grad": 0.18887723982334137,
+   "sec": 49.0
+  },
+  {
+   "accuracy": 0.03515625,
+   "chance": 0.010416666666666666,
+   "kc_share_active_mean": 0.0,
+   "kc_share_active_q10_q90": [
+    0.0,
+    0.0
+   ],
+   "olf_kc_share_above_1e-3": 0.0,
+   "kc_population_sparseness_treves_rolls_mean": 1.0,
+   "step": 3000,
+   "train_loss_nats": 4.5109968185424805,
+   "grad": 0.18767017126083374,
+   "sec": 51.3
+  }
+ ],
+ "final": {
+  "accuracy": 0.03515625,
+  "chance": 0.010416666666666666,
+  "kc_share_active_mean": 0.0,
+  "kc_share_active_q10_q90": [
+   0.0,
+   0.0
+  ],
+  "olf_kc_share_above_1e-3": 0.0,
+  "kc_population_sparseness_treves_rolls_mean": 1.0,
+  "step": 3000,
+  "train_loss_nats": 4.5109968185424805,
+  "grad": 0.18767017126083374,
+  "sec": 51.3
+ }
+}

@@ -111,8 +111,8 @@ def hallem_rates(gloms):
 class Model:
     """FlyNet on the olfactory submatrix with class gains, class biases and output lesions."""
 
-    def __init__(self, g, b, ticks, wiring="fly", seed=0):
-        Ws, o, stage, inputs = ot.subnetwork(wiring, seed)
+    def __init__(self, g, b, ticks, wiring="fly", seed=0, ln_inh=0):
+        Ws, o, stage, inputs = ot.subnetwork(wiring, seed, ln_inh=ln_inh)
         self.o, self.stage, self.inputs = o, stage, inputs
         self.net = FlyNet(Ws, inputs, np.flatnonzero(stage == "Kenyon_Cell"), gain=2.0, B=32, K=ticks, seed=seed)
         self.row = np.repeat(np.arange(self.net.n), np.diff(self.net.ptr))
@@ -176,8 +176,8 @@ def pc1_share(X):
     return float(s[0] / s.sum())
 
 
-def main(data="door", g_kc=2.0, g_apl=2.0, scale=0.01, ticks=20, percell=0, wiring="fly", seed=0):
-    model = Model({}, {}, int(ticks), wiring, seed)
+def main(data="door", g_kc=2.0, g_apl=2.0, scale=0.01, ticks=20, percell=0, wiring="fly", seed=0, ln_inh=0):
+    model = Model({}, {}, int(ticks), wiring, seed, ln_inh)
     o, stage, inputs = model.o, model.stage, model.inputs
     orn_glom = np.array([glom_of_orn(t) for t in o.primary_type.to_numpy()[inputs]], dtype=object)
     gloms = sorted(set(g for g in orn_glom if g))
@@ -247,7 +247,7 @@ def main(data="door", g_kc=2.0, g_apl=2.0, scale=0.01, ticks=20, percell=0, wiri
 
     on = r[:, kc] > EPS
     res = {"settings": {"data": data, "g_kc": g_kc, "g_apl": g_apl, "scale": scale, "ticks": ticks,
-                        "percell": int(percell), "wiring": wiring, "seed": seed}, "g_apl_used": g["APL"],
+                        "percell": int(percell), "wiring": wiring, "seed": seed, "ln_inh": int(ln_inh)}, "g_apl_used": g["APL"],
            "n_odors": len(D), "glomeruli_with_data": len(with_data), "kc_bias": b_kc if not int(percell) else
            {"mean": float(b["Kenyon_Cell"].mean()), "q10": float(np.quantile(b["Kenyon_Cell"], .1)), "q90": float(np.quantile(b["Kenyon_Cell"], .9))},
            "max_change_last_tick": change}
@@ -297,7 +297,7 @@ if __name__ == "__main__":
     for a in sys.argv[1:]:
         k, v = a.split("=")
         kw[k] = v if k in ("data", "wiring") else float(v)
-    for k in ("ticks", "percell", "seed"):
+    for k in ("ticks", "percell", "seed", "ln_inh"):
         if k in kw:
             kw[k] = int(kw[k])
     main(**kw)
