@@ -18,7 +18,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_group8 as g8  # noqa: E402
 import shared_lipotvaros as lv  # noqa: E402
-import kit  # noqa: E402
 from kit import arched, rect, segmental  # noqa: E402
 
 FOOT = -1.5                                                          # walls reach this far below the pavement
@@ -396,35 +395,8 @@ def compare(build, path, photo, eye, at, fov, crop=None, height=800, lod=0, **kw
 
 
 
-BURIED, INSET = 0.02, 0.6                                             # corners with less sky than this lie inside another part; their light is taken this far (metres) towards the middle of the face
-
-
-def lift_buried(plain):
-    """The light of a model is stored at the corners of its faces. A wall whose corners lie inside pillars or strips would be black all over; such corners get the light of points beside them on their faces."""
-    def lit(k, lod, rays, threads=2):
-        model, light = plain(k, lod, rays, threads)
-        v, n, _, _, f, _, _ = model
-        face, corner = np.nonzero(light[f, 0] <= BURIED)
-        i = f[face, corner]
-        to = v[f[face]].mean(1) - v[i]
-        far = np.maximum(np.linalg.norm(to, axis=1), 1e-6)
-        q = v[i] + to * np.minimum(INSET / far, 0.5)[:, None]
-        v0, n0, _, _, f0, m0, _ = k.arrays()
-        beside = kit.kit.bake(np.concatenate([v0, q]), np.concatenate([n0, n[i]]), f0, m0, k.palette, k.lights, rays, threads, len(v0))
-        area = np.linalg.norm(np.cross(v[f[face, 1]] - v[f[face, 0]], v[f[face, 2]] - v[f[face, 0]]), axis=1)
-        w = np.where(beside[:, 0] > BURIED, area, 0)
-        total = np.bincount(i, w, len(v))
-        for c in range(light.shape[1]):
-            mean = np.bincount(i, w * beside[:, c], len(v))
-            light[:, c] = np.where(total > 0, mean / np.maximum(total, 1e-9), light[:, c])
-        print(f"level {lod}: {len(np.unique(i))} buried corners, {(total > 0).sum()} of them lifted")
-        return model, light
-    return lit
-
-
 def write(name, build, refine=(6.0, 32.0, 0.28, 1), **kw):
     """lv.write with fewer triangles split for the light: the walls of these houses have many openings and are in small pieces already."""
     lv.REFINE[:2] = refine, (12.0, 60.0, 0.3, 1)
     lv.HIDDEN = 1.0                                                  # drop_hidden looks at seven points of a face only: a long sliver of a wall whose ends lie behind two sills was dropped, a hole in the wall
-    kit.kit.lit = lift_buried(kit.kit.lit)
     lv.write(name, build, **kw)

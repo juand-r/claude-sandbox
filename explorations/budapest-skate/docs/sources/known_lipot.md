@@ -1,11 +1,179 @@
 # Well-known buildings, group "lipot": state, photographs, sources
 
-Models: `pipeline/landmarks/<key>.py`, shared parts in `pipeline/landmarks/shared_known_lipot.py`. The photographs were only looked at; nothing was copied, traced or put into the game.
+Models: `pipeline/landmarks/<key>.py`, shared parts in `pipeline/landmarks/shared_known_lipot.py`. The photographs were only looked at, with the photograph open beside the model; nothing was copied, traced or put into the game.
 
-| key | building | state |
-|---|---|---|
-| ministry_agriculture | Ministry of Agriculture, Kossuth Lajos tér 11 | model written, checks open |
-| bedo_house | Bedő house, Honvéd utca 3 | model written, checks open |
-| adria_palace | Adria palace, Szabadság tér 16 | model written, checks open |
-| white_house | White House, Széchenyi rakpart 19 | model written, checks open |
-| danube_palace | Danube Palace, Zrínyi utca 5 | model written, checks open |
+| key | building | state | replaces | triangles (level 0, 1, 2) |
+|---|---|---|---|---|
+| ministry_agriculture | Ministry of Agriculture, Kossuth Lajos tér 11 | finished | r7700814, w1245205432 | 31,896 / 9,464 / 1,310 |
+| bedo_house | Bedő house, Honvéd utca 3 | finished | r12981 | 3,943 / 917 / 353 |
+| adria_palace | Adria palace, Szabadság tér 16 | finished | r3516896 | 20,047 / 3,995 / 982 |
+| white_house | White House (offices of the members of parliament), Széchenyi rakpart 19 | finished | r11764 | 11,042 / 2,275 / 544 |
+| danube_palace | Danube Palace (Lipótváros casino), Zrínyi utca 5 | finished | w24052098 | 11,769 / 2,118 / 470 |
+| st_francis_church | Church of Saint Francis of Assisi, Bakáts tér | finished | w54246264 | 20,514 / 3,779 / 1,016 |
+| st_joseph_church | Church of Saint Joseph, Horváth Mihály tér | finished | w164704143 | 16,144 / 3,866 / 624 |
+| corvin_cinema | Corvin cinema, Corvin köz | finished | w26734077 | 9,751 / 1,882 / 337 |
+| erkel_theatre | Erkel theatre, II. János Pál pápa tér 30 | finished | w26829510 | 5,949 / 1,317 / 606 |
+| | Gundel restaurant, Rosary church, Reformed church in Pozsonyi út | left out | | |
+
+## Ministry of Agriculture, Kossuth Lajos tér 11
+
+Old front with the arcades, the loggia over them, the three gates, courts and the new slate roof with its glass between the courts.
+The house has been a building site since 2022 (photographs of 2022, 2024 and 2026). The model shows it finished: the old front as in 2014 to 2019 under the new roof as in the model of the architects photographed in 2024. No scaffolding.
+Compared: number and rhythm of the arches and windows, middle block, gables, heights of the front (photographs of 2014, 2015 and 2018). Guessed: back towards the courts, details of the new roof.
+
+| photograph (Wikimedia Commons) | taken | maker | licence |
+|---|---|---|---|
+| [Földművelésügyi Minisztérium - 2015.03.18 (1)](https://commons.wikimedia.org/wiki/File:F%C3%B6ldm%C5%B1vel%C3%A9s%C3%BCgyi_Miniszt%C3%A9rium_-_2015.03.18_%281%29.JPG) | 2015 | Derzsi Elekes Andor | CC BY-SA 4.0 |
+| [Hungarian Ministry of Agriculture 2014](https://commons.wikimedia.org/wiki/File:Hungarian_Ministry_of_Agriculture_2014.jpg) | 2014 | Perituss | CC0 |
+| [Bau, Kossuth Lajos Platz 11, 2026 Lipótváros](https://commons.wikimedia.org/wiki/File:Bau,_Kossuth_Lajos_Platz_11,_2026_Lip%C3%B3tv%C3%A1ros.jpg) | 2026 | Globetrotter19 | CC BY-SA 4.0 |
+| [Architekturmodell Landwirtschaftsministerium, Kossuth Platz, 2024 Lipótváros](https://commons.wikimedia.org/wiki/File:Architekturmodell_Landwirtschaftsministerium,_Kossuth_Platz,_2024_Lip%C3%B3tv%C3%A1ros.jpg) | 2024 | Globetrotter19 | CC BY-SA 4.0 |
+| [Földművelésügyi Minisztérium (2)](https://commons.wikimedia.org/wiki/File:F%C3%B6ldm%C5%B1vel%C3%A9s%C3%BCgyi_Miniszt%C3%A9rium_%282%29.jpg) | 2018 | Elekes Andor | CC BY-SA 4.0 |
+| [Földművelésügyi Minisztérium (510. számú műemlék)](https://commons.wikimedia.org/wiki/File:F%C3%B6ldm%C5%B1vel%C3%A9s%C3%BCgyi_Miniszt%C3%A9rium_%28510._sz%C3%A1m%C3%BA_m%C5%B1eml%C3%A9k%29.jpg) | 2011 | redoctober | CC BY-SA 2.5 hu |
+| [Kossuth tér 11, Alkotmány utca sarok, 2014-06-15 Lipótváros, 1054 Hungary - panoramio (29)](https://commons.wikimedia.org/wiki/File:Kossuth_t%C3%A9r_11,_Alkotm%C3%A1ny_utca_sarok,_2014-06-15_Lip%C3%B3tv%C3%A1ros,_1054_Hungary_-_panoramio_%2829%29.jpg) | 2014 | Verőczi Zoltán | CC BY 3.0 |
+| [Bauphase I des Landwirtschaftsministeriums, 2022 Lipótváros](https://commons.wikimedia.org/wiki/File:Bauphase_I_des_Landwirtschaftsministeriums,_2022_Lip%C3%B3tv%C3%A1ros.jpg) | 2022 | Globetrotter19 | CC BY-SA 3.0 |
+| [Földművelésügyi Minisztérium este](https://commons.wikimedia.org/wiki/File:F%C3%B6ldm%C5%B1vel%C3%A9s%C3%BCgyi_Miniszt%C3%A9rium_este.jpg) | 2013 | Patak Hajnalka | CC BY-SA 3.0 |
+| [A régi Vidékfejlesztési Minisztérium](https://commons.wikimedia.org/wiki/File:A_r%C3%A9gi_Vid%C3%A9kfejleszt%C3%A9si_Miniszt%C3%A9rium.jpg) | 2013 | Patak Hajnalka | CC BY-SA 3.0 |
+| [Kossuth Lajos tér 11, byugati kapu, 2019 Lipótváros](https://commons.wikimedia.org/wiki/File:Kossuth_Lajos_t%C3%A9r_11,_byugati_kapu,_2019_Lip%C3%B3tv%C3%A1ros.jpg) | 2019 | Globetrotter19 | CC BY-SA 3.0 |
+| [Ministry of Agriculture, south arcade from Báthory street, 2019 Lipótváros](https://commons.wikimedia.org/wiki/File:Ministry_of_Agriculture,_south_arcade_from_B%C3%A1thory_street,_2019_Lip%C3%B3tv%C3%A1ros.jpg) | 2019 | Globetrotter19 | CC BY-SA 3.0 |
+| [Vidékfejlesztési Minisztérium, északi árkád, 2019 Lipótváros](https://commons.wikimedia.org/wiki/File:Vid%C3%A9kfejleszt%C3%A9si_Miniszt%C3%A9rium,_%C3%A9szaki_%C3%A1rk%C3%A1d,_2019_Lip%C3%B3tv%C3%A1ros.jpg) | 2019 | Globetrotter19 | CC BY-SA 3.0 |
+
+## Bedő house, Honvéd utca 3
+
+Green Art Nouveau front with the bay of wood and glass, the round gable, balconies, tiles and the two carved shop fronts. The name BEDŐ-HÁZ over the right portal is part of the front of 1903 and stays.
+Compared: all openings and outlines lie on the frontal photograph of 2015. Guessed: yard and back.
+
+| photograph (Wikimedia Commons) | taken | maker | licence |
+|---|---|---|---|
+| [Bedő-ház (7)](https://commons.wikimedia.org/wiki/File:Bed%C5%91-h%C3%A1z_%287%29.jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
+| [Bedő-ház - Ground level](https://commons.wikimedia.org/wiki/File:Bed%C5%91-h%C3%A1z_-_Ground_level.jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
+| [Magyar Szecesszió Háza - légi felvétel](https://commons.wikimedia.org/wiki/File:Magyar_Szecesszi%C3%B3_H%C3%A1za_-_l%C3%A9gi_felv%C3%A9tel.jpg) | 2018 | Civertan | CC BY-SA 4.0 |
+
+## Adria palace, Szabadság tér 16
+
+Curved front with six columns, two round corners with domes, big round gable with the arms, high roof with its railing.
+Compared with the photograph of 2024 from the lawn. Guessed: the fronts in the two side streets beyond the first bays, court. The reliefs are simple shapes.
+
+| photograph (Wikimedia Commons) | taken | maker | licence |
+|---|---|---|---|
+| [Budapest, Szabadság tér 16, Adria-palota, 1](https://commons.wikimedia.org/wiki/File:Budapest,_Szabads%C3%A1g_t%C3%A9r_16,_Adria-palota,_1.jpg) | 2024 | Random photos 1989 | CC0 |
+| [Budapest, Szabadság tér 16, Adria-palota, 2](https://commons.wikimedia.org/wiki/File:Budapest,_Szabads%C3%A1g_t%C3%A9r_16,_Adria-palota,_2.jpg) | 2024 | Random photos 1989 | CC0 |
+| [Budapest, Szabadság tér 16, Adria-palota, 3](https://commons.wikimedia.org/wiki/File:Budapest,_Szabads%C3%A1g_t%C3%A9r_16,_Adria-palota,_3.jpg) | 2024 | Random photos 1989 | CC0 |
+| [Budapest, Szabadság tér 16, Adria-palota, 4](https://commons.wikimedia.org/wiki/File:Budapest,_Szabads%C3%A1g_t%C3%A9r_16,_Adria-palota,_4.jpg) | 2024 | Random photos 1989 | CC0 |
+| [Adria Palast Budapest](https://commons.wikimedia.org/wiki/File:Adria_Palast_Budapest.jpg) | 2015 | Szojak | CC BY-SA 4.0 |
+| [Budapest - Adria Hajóstársaság palotája (38426110626)](https://commons.wikimedia.org/wiki/File:Budapest_-_Adria_Haj%C3%B3st%C3%A1rsas%C3%A1g_palot%C3%A1ja_%2838426110626%29.jpg) | 2017 | Fred Romero from Paris, France | CC BY 2.0 |
+| [Szabadsag ter](https://commons.wikimedia.org/wiki/File:Szabadsag_ter.jpg) | 2008 | vejarva | GFDL |
+| [Statue of Ronald Reagan, Hungary - Budapest (28492959125)](https://commons.wikimedia.org/wiki/File:Statue_of_Ronald_Reagan,_Hungary_-_Budapest_%2828492959125%29.jpg) | 2016 | Visions of Domino | CC BY 2.0 |
+| ["Adria" Magyar Királyi Tengerhajózási Részvénytársaság székháza (11791. számú műemlék)](https://commons.wikimedia.org/wiki/File:%22Adria%22_Magyar_Kir%C3%A1lyi_Tengerhaj%C3%B3z%C3%A1si_R%C3%A9szv%C3%A9nyt%C3%A1rsas%C3%A1g_sz%C3%A9kh%C3%A1za_%2811791._sz%C3%A1m%C3%BA_m%C5%B1eml%C3%A9k%29.jpg) | 2011 | redoctober | CC BY-SA 2.5 hu |
+
+## White House (offices of the members of parliament), Széchenyi rakpart 19
+
+Two long wings clad with travertine, colonnade on the quay, loggia, strips of small windows in the narrow fronts, higher block in the middle.
+Compared with the photograph from the river (2013) and frontal ones (2015). Year from the map (1947); a photograph of 1950 shows it finished. Architect: no source could be opened, so none is given. Guessed: front towards Balassi Bálint utca, inner court. The far level has 544 triangles, 44 more than the limit for a house.
+
+| photograph (Wikimedia Commons) | taken | maker | licence |
+|---|---|---|---|
+| [White house Budapest](https://commons.wikimedia.org/wiki/File:White_house_Budapest.jpg) | 2013 | Yelkrokoyade | CC BY-SA 3.0 |
+| [Fehér Ház (03)](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_%2803%29.jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
+| [Fehér Ház (09)](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_%2809%29.jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
+| [Fehér Ház (1)](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_%281%29.jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
+| [Fehér Ház (02)](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_%2802%29.jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
+| [Fehér Ház (08)](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_%2808%29.jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
+| [Fehér Ház - 2014.10.05](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_-_2014.10.05.JPG) | 2014 | Elekes Andor | CC BY-SA 4.0 |
+| [Széchenyi rakpart 19, a Balaton utca felől nézve, 2017 Lipótváros](https://commons.wikimedia.org/wiki/File:Sz%C3%A9chenyi_rakpart_19,_a_Balaton_utca_fel%C5%91l_n%C3%A9zve,_2017_Lip%C3%B3tv%C3%A1ros.jpg) | 2017 | Globetrotter19 | CC BY-SA 3.0 |
+| [20130612 Budapest 205](https://commons.wikimedia.org/wiki/File:20130612_Budapest_205.jpg) | 2013 | Mark Ahsmann | CC BY-SA 3.0 |
+
+## Danube Palace (Lipótváros casino), Zrínyi utca 5
+
+Corner of the two streets with its dome, balconies, giants and the bust in the niche; both long fronts.
+Compared with the photograph of 2013 of the corner, colours with those of 2017 and 2026. Architect Vilmos Freund and year of opening 1897 from Wikipedia, whose text gives 1883 to 1885 for the building: the year is not certain. Guessed: end of the front in Nádor utca, yard, two doors.
+
+| photograph (Wikimedia Commons) | taken | maker | licence |
+|---|---|---|---|
+| [Oláh Igor-5 ker Zrínyi utca 5 szám](https://commons.wikimedia.org/wiki/File:Ol%C3%A1h_Igor-5_ker_Zr%C3%ADnyi_utca_5_sz%C3%A1m.jpg) | 2013 | Oláh Igor | CC BY-SA 3.0 |
+| [Lipóttelepülési Casino Bp.](https://commons.wikimedia.org/wiki/File:Lip%C3%B3ttelep%C3%BCl%C3%A9si_Casino_Bp..JPG) | 2013 | V.Mariann | CC BY-SA 3.0 |
+| [Lipótvárosi Casino; Duna-palota (674. számú műemlék) 2](https://commons.wikimedia.org/wiki/File:Lip%C3%B3tv%C3%A1rosi_Casino%3B_Duna-palota_%28674._sz%C3%A1m%C3%BA_m%C5%B1eml%C3%A9k%29_2.jpg) | 2010 | rlevente | CC BY-SA 2.5 hu |
+| [Duna Palace, Budapest](https://commons.wikimedia.org/wiki/File:Duna_Palace,_Budapest.jpg) | 2026 | Yair-haklai | CC BY-SA 4.0 |
+| [Lipótvárosi Casino; Duna-palota (674. számú műemlék)](https://commons.wikimedia.org/wiki/File:Lip%C3%B3tv%C3%A1rosi_Casino%3B_Duna-palota_%28674._sz%C3%A1m%C3%BA_m%C5%B1eml%C3%A9k%29.jpg) | 2010 | rlevente | CC BY-SA 2.5 hu |
+| [Duna Palota, Zrínyi utca 5, Nádor utca 10, 2017 Budapest (38409013166)](https://commons.wikimedia.org/wiki/File:Duna_Palota,_Zr%C3%ADnyi_utca_5,_N%C3%A1dor_utca_10,_2017_Budapest_%2838409013166%29.jpg) | 2017 | Fred Romero from Paris, France | CC BY 2.0 |
+
+## Church of Saint Francis of Assisi, Bakáts tér
+
+Tower with porch, gallery, belfry, clocks and gables, stair turret, nave, aisles, transept, choir. Built 1865 to 1879 to plans of Miklós Ybl.
+Compared with photographs of 2026 and 2014 from two sides: tower, gallery, belfry, clocks, spire, turret and portal lie on the photograph; brick colour measured against the stone in the photograph of 2026. Guessed: far side of the choir, sacristies. The far level has 1,016 triangles (limit 900).
+
+| photograph (Wikimedia Commons) | taken | maker | licence |
+|---|---|---|---|
+| [Saint Francis of Assisi Church of Ferencváros (Budapest) 2026](https://commons.wikimedia.org/wiki/File:Saint_Francis_of_Assisi_Church_of_Ferencv%C3%A1ros_%28Budapest%29_2026.jpg) | 2026 | KaZoria | CC BY-SA 4.0 |
+| [Assisi Szent Ferenc Plébánia Templom - panoramio](https://commons.wikimedia.org/wiki/File:Assisi_Szent_Ferenc_Pl%C3%A9b%C3%A1nia_Templom_-_panoramio.jpg) | 2014 | Mikhail Deynekin | CC BY-SA 3.0 |
+| [Hungary 2010-02-27 (4630923511)](https://commons.wikimedia.org/wiki/File:Hungary_2010-02-27_%284630923511%29.jpg) | 2010 | Guillaume Baviere from Uppsala, Sweden | CC BY 2.0 |
+| [Saint Francis of Assisi Church, Budapest, Ferencváros, 1097 Hungary - panoramio (3)](https://commons.wikimedia.org/wiki/File:Saint_Francis_of_Assisi_Church,_Budapest,_Ferencv%C3%A1ros,_1097_Hungary_-_panoramio_%283%29.jpg) | 2015 | hakan kozan | CC BY 3.0 |
+| [Szent Ferenc templom tornya a Bakáts tér 2 gangja felől nézve, 2018 Ferencváros](https://commons.wikimedia.org/wiki/File:Szent_Ferenc_templom_tornya_a_Bak%C3%A1ts_t%C3%A9r_2_gangja_fel%C5%91l_n%C3%A9zve,_2018_Ferencv%C3%A1ros.jpg) | 2018 | Globetrotter19 | CC BY-SA 3.0 |
+| [Church of Saint Francis of Assisi of Ferencváros. Listed ID 1026. Portal detail (W). - Bakáts tér, Budapest District IX](https://commons.wikimedia.org/wiki/File:Church_of_Saint_Francis_of_Assisi_of_Ferencv%C3%A1ros._Listed_ID_1026._Portal_detail_%28W%29._-_Bak%C3%A1ts_t%C3%A9r,_Budapest_District_IX.JPG) | 2015 | Globetrotter19 | CC BY-SA 3.0 |
+| [07906-Budapest-1906-Katholische Kirche am Bakatsplatz-Brück & Sohn Kunstverlag](https://commons.wikimedia.org/wiki/File:07906-Budapest-1906-Katholische_Kirche_am_Bakatsplatz-Br%C3%BCck_%26_Sohn_Kunstverlag.jpg) | 1906 | Brück & Sohn Kunstverlag Meißen | CC0 |
+
+## Church of Saint Joseph, Horváth Mihály tér
+
+Two towers with domes, gable with the eye of God, balustrade with a statue, side portals, choir. Consecrated 1799, finished 1814 (map: József Tallherr), restored 1863 to 1865 by József Hild, changed about 1900 by Elek Barcza. White since the repair of 2020.
+Compared with photographs of 2022 (front) and 2011 (side); left and right side agree within 0.2 m. The outline of the map is too small: in the aerial photograph of 2016 the front stands 3.1 m further out and is 2.9 m wider on each side; the model follows the photograph. Guessed: reliefs, far side of the choir, colour of the roof after the repair.
+
+| photograph (Wikimedia Commons) | taken | maker | licence |
+|---|---|---|---|
+| [Budapest, józsefvárosi plébániatemplom 2022 01](https://commons.wikimedia.org/wiki/File:Budapest,_j%C3%B3zsefv%C3%A1rosi_pl%C3%A9b%C3%A1niatemplom_2022_01.jpg) | 2022 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| [Józsefvárosi r.k. templom (916. számú műemlék) 3](https://commons.wikimedia.org/wiki/File:J%C3%B3zsefv%C3%A1rosi_r.k._templom_%28916._sz%C3%A1m%C3%BA_m%C5%B1eml%C3%A9k%29_3.jpg) | 2011 | desperado | CC BY 2.5 hu |
+| [Budapest, józsefvárosi plébániatemplom 2022 02](https://commons.wikimedia.org/wiki/File:Budapest,_j%C3%B3zsefv%C3%A1rosi_pl%C3%A9b%C3%A1niatemplom_2022_02.jpg) | 2022 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| [Józsefvárosi r.k. templom (916. számú műemlék) 2](https://commons.wikimedia.org/wiki/File:J%C3%B3zsefv%C3%A1rosi_r.k._templom_%28916._sz%C3%A1m%C3%BA_m%C5%B1eml%C3%A9k%29_2.jpg) | 2011 | anna schwelung | CC BY 2.5 hu |
+| [Józsefvárosi Plébániatemplom hátulról](https://commons.wikimedia.org/wiki/File:J%C3%B3zsefv%C3%A1rosi_Pl%C3%A9b%C3%A1niatemplom_h%C3%A1tulr%C3%B3l.jpg) | 2012 | KovacsDaniel | CC BY-SA 3.0 |
+| [Budapest, Szent József plébániatemplom](https://commons.wikimedia.org/wiki/File:Budapest,_Szent_J%C3%B3zsef_pl%C3%A9b%C3%A1niatemplom.jpg) | 2012 | József Rozsnyai | CC BY-SA 3.0 |
+| [Józsefvárosi Plébániatemplom](https://commons.wikimedia.org/wiki/File:J%C3%B3zsefv%C3%A1rosi_Pl%C3%A9b%C3%A1niatemplom.jpg) | 2012 | KovacsDaniel | CC BY-SA 3.0 |
+| [Saint Joseph Church north portal, 2016 Józsefváros](https://commons.wikimedia.org/wiki/File:Saint_Joseph_Church_north_portal,_2016_J%C3%B3zsefv%C3%A1ros.jpg) | 2016 | Globetrotter19 | CC BY-SA 3.0 |
+
+## Corvin cinema, Corvin köz
+
+Entrance with three doors on curved steps, two reliefs, two ravens and the group over the door, round bay, thick round corners, side porches, green metal roof. 1922, Emil Bauer (map).
+Compared with the photograph of 2014 (front; the camera is good to about 0.3 m) and one of 2010 (south side). Left out: the letters, billboards and posters. Guessed: north side (like the south side), back, number of windows in the long recess, height of the roof within about 1 m. Ravens and the group are simple.
+
+| photograph (Wikimedia Commons) | taken | maker | licence |
+|---|---|---|---|
+| [CorvinMozi](https://commons.wikimedia.org/wiki/File:CorvinMozi.JPG) | 2014 | Illustratedjc | CC BY-SA 3.0 |
+| [Budapest Corvin-mozi oldalbejarat 0814](https://commons.wikimedia.org/wiki/File:Budapest_Corvin-mozi_oldalbejarat_0814.jpg) | 2010 | Misibacsi at Hungarian Wikipedia | GFDL |
+| [Kino Corvin, S Eingang, 2021 Józsefváros](https://commons.wikimedia.org/wiki/File:Kino_Corvin,_S_Eingang,_2021_J%C3%B3zsefv%C3%A1ros.jpg) | 2021 | Globetrotter19 | CC BY-SA 3.0 |
+| [Kino Corvin, Haupteingang, 2021 Józsefváros](https://commons.wikimedia.org/wiki/File:Kino_Corvin,_Haupteingang,_2021_J%C3%B3zsefv%C3%A1ros.jpg) | 2021 | Globetrotter19 | CC BY-SA 3.0 |
+| [Kino Corvin, Relief Matthias Corvinus, 2021 Józsefváros](https://commons.wikimedia.org/wiki/File:Kino_Corvin,_Relief_Matthias_Corvinus,_2021_J%C3%B3zsefv%C3%A1ros.jpg) | 2021 | Globetrotter19 | CC BY-SA 3.0 |
+
+## Erkel theatre, II. János Pál pápa tér 30
+
+Curved travertine front with seven tall windows over a white canopy, stair blocks, fan-shaped hall with a metal roof, white stage block with a round turret. 1911 by Dezső Jakab, Marcell Komor and Géza Márkus; hall rebuilt 1951 to 1952 (Oszkár Kaufmann), plain front and foyers 1959 to 1961 (Iván Kotsis).
+Compared with three photographs of 2016 and 2017 whose cameras agree within a few pixels (front, stair blocks) and one of the west side (by proportion, about 0.5 m; windows along the wall up to 3 m off). Left out: the letters ERKEL and the posters. In July 2025 a white sheet with lettering hung before the front; the model shows the stone. The outline of the map leaves out the low wings beside the hall; the model has them. Guessed: back, east side of the stage, blocks on its roof.
+
+| photograph (Wikimedia Commons) | taken | maker | licence |
+|---|---|---|---|
+| [Erkel Theatre facade, 2016 Józsefváros](https://commons.wikimedia.org/wiki/File:Erkel_Theatre_facade,_2016_J%C3%B3zsefv%C3%A1ros.jpg) | 2016 | Globetrotter19 | CC BY-SA 3.0 |
+| [DSC 4280 - Erkel](https://commons.wikimedia.org/wiki/File:DSC_4280_-_Erkel.jpg) | 2016 | Illustratedjc | CC BY-SA 4.0 |
+| [Erkel Színház nyugati oldala, 2016 Népszínház negyed](https://commons.wikimedia.org/wiki/File:Erkel_Sz%C3%ADnh%C3%A1z_nyugati_oldala,_2016_N%C3%A9psz%C3%ADnh%C3%A1z_negyed.jpg) | 2016 | Globetrotter19 | CC BY-SA 3.0 |
+| [ErkelFotoThalerTamas](https://commons.wikimedia.org/wiki/File:ErkelFotoThalerTamas.jpg) | 2017 | Thaler Tamas | CC BY-SA 4.0 |
+| [A volt Népopera. - 2016 Népszínház negyed](https://commons.wikimedia.org/wiki/File:A_volt_N%C3%A9popera._-_2016_N%C3%A9psz%C3%ADnh%C3%A1z_negyed.jpg) | 2016 | Globetrotter19 | CC BY-SA 3.0 |
+| [Erkel Színház 2025](https://commons.wikimedia.org/wiki/File:Erkel_Sz%C3%ADnh%C3%A1z_2025.jpg) | 2025 | Erkel Színház | CC BY-SA 4.0 |
+
+## Left out in this round
+
+* **Gundel restaurant**, Gundel Károly út 4 (w25227262, centre east 2781.4, north 2173.0): not begun. Photographs are in `ref/known/gundel` (20, 21, 23, 24: front in December 2023, CC0; 22: 2014; 11: glass canopy 2018; 17: front lit at night, 2018). Seen: higher middle part with a curved green scaled roof, crest railing and round dormers, double arched windows above, large arched windows below, low wings with a double window and a door under a glass shell canopy, banded ground floor. The height on the map is wrong.
+* **Rosary church**, Thököly út 56 (w257207951, centre 3817.3, 901.4): not begun, no photographs loaded.
+* **Reformed church**, Pozsonyi út (w135109579, centre 960.9, 2660.6): not begun, photographs in `ref/known/pozsonyi_church`.
+
+Next command for one of them: `site.py`-like listing of the outline with `kit.site.Site(...).outline(id)`, then a script `pipeline/landmarks/<key>.py` in the manner of `erkel_theatre.py` (plain shapes) or `st_joseph_church.py` (church), written with `shared_known_lipot`.
+
+## Found on the way
+
+* **Holes in walls.** `drop_hidden` in `shared_lipotvaros.py` tests seven points of a face. A long thin triangle between a sill and a cornice was removed although its middle could be seen: the sky showed through the wall of the Bedő house. The models here test only faces whose edges are shorter than 1 m (`lv.HIDDEN = 1.0` in `shared_known_lipot.write`). Older models written with `lv.write` may have such holes; exporting them with a denser test would show it.
+* **Dark walls in contact sheets.** `tools/model.mjs` shows the files before packing. Corners inside pillars have no light there, so the brick of Saint Francis looks nearly black between the buttresses. `pack_landmarks.py` repairs this (`landmark_light.py`); judge such colours in the game or in packed files.
+* The passages of three models (arcades of the ministry, colonnade of the White House, canopy of the Erkel theatre) are in `tests/landmark_ways.test.mjs`; all five ways are free.
+
+## Pages read
+
+* Ministry: [telex.hu, 30 December 2025](https://telex.hu/belfold/2025/12/30/foldmuvelesugyi-miniszterium-kossuth-lajos-ter-magyar-kozlony), [decree 1293/2026](https://njt.jog.gov.hu/jogszabaly/2026-1293-30-22), [We Love Budapest, 2021: the design](https://welovebudapest.com/en/article/2021/4/8/sights-culture-see-the-design-for-the-new-ministry-of-agriculture-building-on-kossuth-ter), [economx.hu](https://www.economx.hu/belfold/vitezy-david-kordonok-kuria-epulet-felujitas-pazarlas/)
+* White House: Fortepan at Hungaricana, [1061575](https://gallery.hungaricana.hu/en/Fortepan/1061575) and [1097351 (1950)](https://gallery.hungaricana.hu/en/Fortepan/1097351)
+* Danube Palace: [Wikipedia](https://en.wikipedia.org/wiki/Danube_Palace)
+* Saint Francis (years and architect as given in the results of a search, pages not opened): [Hungaricana](https://gallery.hungaricana.hu/en/BFLPhoto/1443014), [We Love Budapest, 2018](https://welovebudapest.com/cikk/2018/5/4/felujitjak-az-ybl-miklos-altal-150-eve-tervezett-bakats-teri-templomot)
+* Saint Joseph: [We Love Budapest, 2021](https://welovebudapest.com/cikk/2021/09/24/latnivalok-es-kultura-a-200-eves-fa-budapest-elso-villamosjarata-es-a-rossz-helyre-tervezett-templom-a-horvath-mihaly-ter-tortenete) (years, Hild, Barcza), [infostart.hu, 2020](https://infostart.hu/belfold/2020/05/02/megujult-a-jozsefvarosi-plebaniatemplom-galeria) (repair and new colour)
+* Erkel theatre (as given in the results of a search, pages not opened): [opera.hu](https://opera.hu/en/all-articles/history-of-the-erkel-theatre/), [carthalia](https://andreas-praefcke.de/carthalia/europe/h_budapest_erkel.htm) (Kaufmann, Kotsis)
+* Outlines, years and the architects of Saint Joseph and the Corvin cinema: OpenStreetMap. Roofs and corrected outlines: aerial photograph of 2016 (see `docs/sources` of the ground).
