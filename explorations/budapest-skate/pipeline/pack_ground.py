@@ -307,6 +307,12 @@ def pairs(f, nv):
     return own[order[i]], own[order[i + 1]], he[order[i]], own[s], he[s]
 
 
+def slopes(xyz, f, comp, many):
+    """Sine of the slope of each of the `many` areas: the mean of its faces by their size.  comp: the area of each face"""
+    face = np.cross(xyz[f[:, 1]] - xyz[f[:, 0]], xyz[f[:, 2]] - xyz[f[:, 0]])
+    return np.bincount(comp, np.hypot(face[:, 0], face[:, 1]), many) / np.maximum(np.bincount(comp, np.linalg.norm(face, axis=1), many), 1e-9)
+
+
 def upright(ne, nn, xyz, f):
     """Normals (east, north) of the points -> normals of the corners of the faces, two arrays [m, 3].  Those of the points come from the terrain over 8 m, which hides the triangles of a hillside; but level
     ground beside a wall or beside the bank under a model leaned with them, and its stones were drawn as streaks.  A gentle face that is more level than the normal of a corner says takes there the
@@ -386,7 +392,7 @@ class Ground:
         of = label(rep, shapely.STRtree(polys))
         c, looks = np.where(of >= 0, code[of], NOTHING), look[of]
         framed = squares.lay(own, rep, np.array([CLASS.get(k) for k in c], object), word[of], looks, ground_look.NUMBER)
-        stone = self.steep(steep, stony, rep, c, looks)
+        stone = self.steep(steep, stony, rep, slopes(np.column_stack([e, n, h]), f, comp, len(rep)) > GENTLE, c, looks)
         c[c == P.GROUND_CODE["water"]] = WATER
         built = shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))      # places where a landmark brings its own floor
         c[built] = NOTHING
@@ -434,12 +440,13 @@ class Ground:
         self.water(m, polys[code == P.GROUND_CODE["water"]], rx, rn)
         return m.finish()
 
-    def steep(self, areas, stony, rep, c, looks):
-        """Paved ground on steep slopes becomes stone or grass (ground_slopes.py): changes the classes c and the looks -> True for each area that is stone now"""
+    def steep(self, areas, stony, rep, bank, c, looks):
+        """Paved ground on steep slopes becomes stone or grass (ground_slopes.py): changes the classes c and the looks -> True for each area that is stone now.  Those slopes are taken over some metres and
+        reach over the edge of level ground beside a wall or a model; what is level (bank: False) keeps its paving"""
         stone = np.zeros(len(c), bool)
         if len(areas):
             i, k = shapely.STRtree(shapely.points(rep[:, 0], rep[:, 1])).query(areas, predicate="contains")[::-1]
-            ok = np.isin(c[i], [P.GROUND_CODE[x] for x in ground_slopes.PAVED])
+            ok = bank[i] & np.isin(c[i], [P.GROUND_CODE[x] for x in ground_slopes.PAVED])
             i, k = i[ok], k[ok]
             rail = c[i] == P.GROUND_CODE["ballast"]
             stone[i] = stony[k]
