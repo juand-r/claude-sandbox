@@ -413,7 +413,7 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 |---|---|---|
 | Draw calls in a frame, all views | 600 | 106 to 394; 303 to 890 in the first frame after a jump |
 | Triangles in a frame, all views | 2 million | 0.6 to 1.8 million; from the Gellert hill 2.0 and from above the castle 2.3 (2.2 and 2.7 before the simple ground); 2.0 to 5.2 in the first frame after a jump |
-| Texture memory | 350 MB; on tablets 230 MB for textures and buffers together | 346 MB with packed textures at 1920 x 1080 on 26 December, not measured again; a tablet 226 to 233 MB while riding on 28 December |
+| Texture memory | 350 MB; on tablets 230 MB for textures and buffers together | 346 MB with packed textures at 1920 x 1080 on 26 December; since then 20 to 26 MB less, counted at 1024 x 576; a tablet 226 to 233 MB while riding on 28 December |
 | Main-thread time in a frame | 5 ms | 7 ms in half of the frames on the 2.1 GHz build machine when it was quiet, 1.2 of them waiting for the software renderer to give back two small pictures; no figure from another machine |
 | First load before the title can be left | 11 MB, its picture after about 5 MB | 7.6 and 4.8 MB |
 | Data of the whole city | 256 MiB with everything, the limit of the host | see `tools/release.mjs` |
@@ -523,7 +523,7 @@ now 189 to 238 MB. The limit of 230 MB is one for the size of the picture, not f
 |---|---|---|---|---|---|---|
 | tablet, picture of 1.6 megapixels, ETC2 | 201 | 140 | 61 | 13 | 83 | 39 |
 
-Tier high was not counted again. On 26 December, before the lists of corners, the walls and the tables were made smaller, it held 346 MB of textures and buffers at this place at 1920 x 1080 with packed textures, 432 MB without.
+**Tier high** at 11 of these places and above the river, 1024 x 576, packed in BC7 and BC5: version 5 held 385 to 490 MB of textures and buffers (280 to 285 + 105 to 206), version 5.1 holds 318 to 385 MB (254 to 263 + 64 to 125). A picture of 1920 x 1080 takes about 55 MB more (see the 76 MB below). At 1920 x 1080 it was not counted again; on 26 December the textures alone took 346 MB on the Boulevard when they were packed, and 432 MB when they were not.
 
 Version 5 was not counted at this place as a tablet; the table above has it at twelve others.
 
