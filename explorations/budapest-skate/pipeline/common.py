@@ -14,7 +14,8 @@ import shapely.wkb
 
 REPO = Path(__file__).resolve().parents[1]
 RAW = Path("/home/user/budapest-raw")
-BUILD = Path(os.environ.get("BUDAPEST_BUILD", "/home/user/budapest-build"))
+SHARED = Path("/home/user/budapest-build")
+BUILD = Path(os.environ.get("BUDAPEST_BUILD", SHARED))
 DATA = REPO / "web" / "data"
 OSM = RAW / "bp.osm.pbf"
 

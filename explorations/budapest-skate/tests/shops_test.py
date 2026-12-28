@@ -1,0 +1,147 @@
+"""python -m pytest tests/shops_test.py   or   python tests/shops_test.py
+
+The table of shop fronts (pipeline/pack_shops.py) and the signs over them (pipeline/pack_names.py).  The tests that need the packed city look at the regions below, about a minute; they are left out, with a message,
+when BUILD/shop_fronts is not there."""
+import collections
+import json
+import subprocess
+import sys
+import types
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "pipeline"))
+import names_walls as W  # noqa: E402
+import pack_names as N  # noqa: E402
+import pack_shops as K  # noqa: E402
+import packlib as P  # noqa: E402
+import shops_check as C  # noqa: E402
+
+REGIONS = [(1, 0), (0, -2), (-2, -1)]                               # Erzsébetváros, Újlipótváros with the Margit körút, Buda with its slopes
+WITHIN_3_M, WITHIN_1_5_M, WITHOUT_A_SIGN = 0.97, 0.80, 0.03         # shares of the places with a name
+
+
+def ground(n, step=3.0, pier=0.3, taken=()):
+    """A wall with n window axes, as place() sees it."""
+    wall = types.SimpleNamespace(n=n, step=step, pier=pier, length=n * step + 2 * pier, middle=lambda i: pier + (i + 0.5) * step)
+    free = np.ones(n, bool)
+    free[list(taken)] = False
+    return types.SimpleNamespace(wall=wall, free=free, carries=lambda a, c: bool(free[a:a + c].all()))
+
+
+def shop(row, at, width=6.0, to=None, step=3.0):
+    return K.Place(row, at, at if to is None else to, "clothes", width, step)
+
+
+def check_fronts(g, shops, fronts):
+    axes = [a for f in fronts for a in range(f.first, f.last + 1)]
+    assert len(axes) == len(set(axes)) and all(0 <= a < g.wall.n and g.free[a] for a in axes), axes
+    of = {p.row: p for p in shops}
+    for f in fronts:
+        assert of[f.shop].away(f.middle(g.wall)) <= K.FAR, (f.shop, f.first, f.count)
+    assert [f.first for f in fronts] == sorted(f.first for f in fronts)
+
+
+def test_a_shop_alone_stands_at_its_place():
+    for at in np.arange(2.0, 28.0, 0.7):
+        g, p = ground(10), shop(7, at)
+        f, = K.place(g, [p])
+        check_fronts(g, [p], [f])
+        assert p.away(f.middle(g.wall)) <= 1.5 and (f.count == 2 or min(at, 30.6 - at) < 3), (at, f.first, f.count)       # at the corner of the house it is rather narrow than moved
+
+
+def test_neighbours_make_room_for_each_other():
+    """Three shops within 4 m: each is there, in their order, and one or two of them are narrower than usual."""
+    g, shops = ground(10), [shop(1, 11.0), shop(2, 14.2), shop(3, 15.5)]
+    fronts = K.place(g, shops)
+    check_fronts(g, shops, fronts)
+    assert [f.shop for f in fronts] == [1, 2, 3]
+
+
+def test_too_many_shops_for_the_wall():
+    """Nine shops in one point: those for which there is no room within some 3 m have no window, rather than one in front of somebody else's house."""
+    g, shops = ground(12), [shop(k, 18.0 + k * 0.01) for k in range(9)]
+    fronts = K.place(g, shops)
+    check_fronts(g, shops, fronts)
+    assert len(fronts) == 2, [(f.first, f.count) for f in fronts]
+
+
+def test_doors_stay_free():
+    g, shops = ground(9, taken=(4,)), [shop(1, 12.0), shop(2, 15.5)]
+    check_fronts(g, shops, K.place(g, shops))
+    assert K.nearest_free(g, 4) in (3, 5) and K.nearest_free(ground(3, taken=(0, 1, 2)), 1) is None
+
+
+def test_an_outline_is_a_place_too():
+    """A supermarket mapped as an area of 15 m may stand anywhere in it, a shop in one point beside it keeps its place."""
+    g, shops = ground(12), [shop(1, 3.0, 14.0, to=18.0), shop(2, 17.0)]
+    fronts = {f.shop: f for f in K.place(g, shops)}
+    check_fronts(g, shops, list(fronts.values()))
+    assert fronts[1].count >= 4 and shops[1].away(fronts[2].middle(g.wall)) <= 1.5
+
+
+def test_layout_js_reads_what_python_writes():
+    fronts = {3: [K.Front(0, 2, 11, "restaurant", flags=W.AWNED | W.OLD), K.Front(2, 1, -1, "", flags=W.GATE), K.Front(3, 8, -1, "vacant", "KIADÓ", W.CLOSED | W.SECOND)], 40: [K.Front(5, 1, 12, "bath", flags=W.GATE)]}
+    sf, rows = K.pack(fronts)
+    code = f"""import {{ readFronts }} from '{(ROOT / 'web/src/world/facade/layout.js').as_uri()}'; import {{ TRADES }} from '{(ROOT / 'web/src/world/facade/trades.js').as_uri()}';
+        const f = readFronts(new Int16Array(JSON.parse(process.argv[1])), 41, (i) => i >> 3), name = Object.keys(TRADES);
+        console.log(JSON.stringify([3, 40].map((w) => f[w].map((x) => [x.first, x.count, name[x.trade], x.closed, x.second, x.awning, x.gate, x.old]))));"""
+    got = json.loads(subprocess.run(["node", "--input-type=module", "-e", code, json.dumps(sf.reshape(-1).tolist())], capture_output=True, text=True, check=True).stdout)
+    assert got == [[[0, 2, "restaurant", False, False, True, False, True], [2, 1, "empty", False, False, False, True, False], [3, 8, "empty", True, True, False, False, False]], [[5, 1, "lobby", False, False, False, True, False]]], got
+    assert [f.shop for f in rows] == [11, -1, -1, 12]
+
+
+def packed():
+    there = [r for r in REGIONS if (W.FRONTS / f"r_{r[0]}_{r[1]}.npz").exists() and (P.PACK / "names" / f"r_{r[0]}_{r[1]}.npz").exists()]
+    if len(there) < len(REGIONS):
+        print(f"  left out: {W.FRONTS} is missing (python pack_shops.py, python pack_names.py)")
+        return []
+    return there
+
+
+def test_signs_hang_at_their_places():
+    regions = packed()
+    if not regions:
+        return
+    rows = [r for r in C.measure(regions, P.PACK / "names") if r[2] != "upper floor"]
+    d = np.array([r[0] for r in rows])
+    has = d[~np.isnan(d)]
+    assert (has <= 3.0).mean() >= WITHIN_3_M and (has <= 1.5).mean() >= WITHIN_1_5_M, ((has <= 1.5).mean(), (has <= 3.0).mean())
+    assert np.isnan(d).mean() <= WITHOUT_A_SIGN, f"{np.isnan(d).sum()} of {len(d)} places have no sign"
+    pairs, many = C.covered(regions, P.PACK / "names")
+    assert not pairs, pairs[:5]
+
+
+def test_fronts_of_the_city():
+    """No axis belongs to two fronts, no shop of the map has two, only vacant ones are closed, and every house with a door piece has a door."""
+    for r in packed():
+        d = W.read_fronts(r)
+        sf = d["sf"].astype(np.int64) & 65535
+        assert int(d["check"][0]) == N.shops_check(), "the fronts belong to other shops: python pack_shops.py"
+        used, region = collections.Counter(), W.Region(r, d["sf"])
+        for wall, axes, _ in sf:
+            used.update((wall, a) for a in range(axes & 255, (axes & 255) + (axes >> 8) + 1))
+        assert max(used.values()) == 1
+        shops = d["shop"][d["shop"] >= 0]
+        assert len(shops) == len(set(shops.tolist()))
+        kinds, table = N.code("shop"), N.objects()["shop"]
+        closed = (sf[:, 2] >> 8 & W.CLOSED) > 0
+        assert all((kinds[table["kind"][k]] if k >= 0 else kind) == "vacant" for k, kind in zip(d["shop"][closed], d["kind"][closed]))
+        doors, needs = collections.Counter(), set()
+        for i in np.flatnonzero(region.cells[:, 0]):
+            wall = W.Wall(region, i)
+            house = int(region.src[i, 6])
+            doors[house] += sum(c[0].startswith(N.DOORS) for c in wall.cells)
+            if wall.gate != W.NO_GATE and K.Ground(wall).doors:
+                needs.add(house)
+        without = [h for h in needs if not doors[h]]
+        assert len(without) <= 0.01 * len(needs), f"{len(without)} of {len(needs)} houses have no door"
+
+
+if __name__ == "__main__":
+    for name, f in list(globals().items()):
+        if name.startswith("test_"):
+            f()
+            print("ok", name)

@@ -131,9 +131,18 @@ streets of family houses. Types and colours are also estimates.
 
 ### Shops, doors and tables
 
-Every shop, restaurant, office and public building of the map gets a stretch of wall. It belongs to the house in which it is mapped,
-to the wall that looks at the street nearest to it, and to the point of that wall nearest to it. The width follows the kind.
-Places on the same wall share it. Places deep inside malls, underground or upstairs are left out.
+Every shop, restaurant, office and public building of the map gets a place on a wall. The house is the one in which it is mapped; a
+point that lies at most 5 m beyond the party wall of the house with its address belongs to that house.
+
+The address decides which wall, the point decides the metre. A corner house has two streets: of 25,788 places 12,796 have an address
+whose street their house looks at, and with 3,015 of them the nearest wall looks at another street. Where the wall of the address is at most 7 m
+farther away than the nearest one (`OTHER_ADDRESS`), it wins; where the point lies right behind another wall, the point wins (shops in
+passages and at the back of housing blocks, 36 maps looked at). Without a street in the address the nearest wall that looks at a street is taken.
+
+`along` is the metre of the point, not moved for neighbours. `from_` and `to` say how far the map lets the place reach along the wall:
+both equal `along` for a point, and are the ends of the outline for a shop mapped as an area. A hotel, theatre or school whose house has a
+door in the map stands at that door. The width follows the kind and what the neighbours leave; how many window axes a shop really gets is decided in
+`pack_shops.py`. Places deep inside malls and those underground without a street are left out; places on upper floors get a plate beside the door.
 
 Tables stand in front of places that are mapped with seats outside.
 
@@ -164,7 +173,7 @@ The meaning of every code is in `meta["codes"][array][field]`.
 | furniture: `bench bin bollard bike_stand bike_share post_box drinking_fountain fountain playground fitness table_tennis flag atm machine hydrant cabinet phone parcel_locker container mirror clock column power_pole cycle_barrier info charger toilet` | `size`, `count` | the front; for a bench the view of those who sit on it |
 | `statue` | `h`, `importance`, `name`, `material` | the front |
 | `parked_car` | `color`, `stands` | the nose |
-| `shop` | `width`, `importance`, `floor`, `plate` 1 = only a small plate beside a door, `tables`, `name`, `brand`, `building`, `edge`, `along` | out of the wall |
+| `shop` | `width`, `importance`, `floor`, `plate` 1 = only a small plate beside a door, `tables`, `name`, `brand`, `building`, `edge`, `along`, `from_`, `to`, `osm` (n, w or r and the number in OpenStreetMap) | out of the wall |
 | `door` | `width`, `building`, `edge`, `along` | out of the wall |
 | `kiosk`, `table` | `width`, `depth`, `name`; `seats`, `umbrella`, `color`, `place` number of the shop or -1 | the front |
 | `address`, `nameplate` | `street`, `number`, `wall`; `name`, `district`, `mount` | out of the wall |

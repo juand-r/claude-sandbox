@@ -78,6 +78,9 @@ def main():
             buildings.append(b); walls[b["id"]] = wl; roofs[b["id"]] = rf
             e += w; k += 1
     BUILD.mkdir(parents=True, exist_ok=True)
+    for f in (common.SHARED / "bin", *common.SHARED.glob("*_cache")):          # compiled helpers, and what the map says of the river, the shelters of stops ...; the ground of the street is its own
+        if f.name != "ground_cache" and not (BUILD / f.name).exists():
+            (BUILD / f.name).symlink_to(f)
     built = shapely.union_all([b["poly"] for b in buildings])
     road, street = shapely.box(0, CN - 4.5, 1024, CN + 4.5), shapely.box(0, CN - HALF, 1024, CN + HALF)
     poly = {"road": [road], "sidewalk": list(shapely.get_parts(street - road)), "yard": list(shapely.get_parts(shapely.box(0, 0, 1024, 1024) - street - built))}
@@ -101,11 +104,8 @@ def main():
         pickle.dump([], f)
     with open(BUILD / "objects.pkl", "wb") as f:                   # the map knows no shops and doors here: all shop fronts are invented ones
         pickle.dump({"shop": np.zeros(0, objects_places.SHOP), "door": np.zeros(0, objects_places.DOOR), "meta": {"codes": {"shop": {"kind": dict(enumerate(objects_places.KINDS))}}}}, f)
-    for m in (pack_sky, pack_ground, pack_buildings, pack_shops):
+    for m in (pack_sky, pack_ground, pack_buildings):
         m.main()
-    sys.argv = ["pack", "all", str(DATA / "city")]
-    pack.main()
-    sys.argv = argv
     # its own library with the pieces that stand in this street, so that several people can work at the same time
     bt = np.load(BUILD / "pack/buildings/r_0_0.npz")["bt"]
     used = set(bt[:, [facade_table.FIELDS[p][0] for p in facade_table.PIECES]].reshape(-1).tolist())
@@ -116,6 +116,10 @@ def main():
     for n in sorted(names & set(made)):
         base.bake(made[n])
     pack_pieces.main(DATA / "pieces", names & set(made))
+    pack_shops.main()                                              # needs the sizes of the pieces
+    sys.argv = ["pack", "all", str(DATA / "city")]
+    pack.main()
+    sys.argv = argv
 
 
 if __name__ == "__main__":

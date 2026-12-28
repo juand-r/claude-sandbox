@@ -31,9 +31,9 @@ from modules.ground import SIGNS
 from names_walls import AWNED, CLOSED, GATE, OLD, SECOND, WIDEST
 from surface import Surface
 
-# Costs of a place for a shop, in metres.  Up to NEAR a shift is not worth a thought, beyond it counts STEEP times; so nothing is moved farther than about 3 m: there it is as dear as no window at all.
-NEAR, STEEP, NO_WINDOW = 1.5, 3.0, 6.0
-NARROWER, WIDER = 0.5, 0.9                                          # for each axis less or more than the kind usually has
+# Costs of a place for a shop, in metres.  A shift counts as it is up to NEAR, and what goes beyond it STEEP times more; nothing is moved farther than FAR.  A shop without a window is the dearest thing: its neighbours rather make room.
+NEAR, STEEP, FAR, NO_WINDOW = 1.5, 3.0, 2.9, 12.0
+NARROWER = 3.2                                                      # times the missing share of the usual width of its kind: half of it is a little dearer than a shift by NEAR
 OWN_DOOR = 1.6                                                      # metres: an entrance of the map this near to a shop, in a house with other doors, is that of the shop
 SLOPE_ROOM = (-0.5, 0.6)                                            # metres that the pavement at the ends of a front may lie below and above its foot
 GROWN = 1.2                                                         # metres that the middle of a shop may move when it takes a single free axis beside it
@@ -42,6 +42,7 @@ SHOPS_IN_ROW = (2, 3)                                               # axes of an
 AS = {"": "vacant", "bath": "hotel", "hall": "hotel"}                # kinds that have no trade: the door of a house; behind the glass door of a bath, or of a hall of which the map says nothing, lies a lobby
 WINDOWLESS = {"church"}                                             # kinds without any sign
 OVER_THE_DOOR = {"hotel", "hostel", "theatre", "cinema", "museum", "library", "bath", "hospital", "police", "mall"}      # their name hangs over the door and not over a shop window
+WHOLE_HOUSES = OVER_THE_DOOR - {"hostel", "mall"} | {"school", "kindergarten", "university", "government", "embassy"}        # they fill their house: no invented shops beside them
 OLD_KIND = re.compile(r"étkezde|vendéglő|kisvendéglő|söröző|borozó|presszó|eszpresszó|csárda|kocsma|falatozó|kifőzde", re.I)      # shops of the old kind, for the rooms behind the glass
 HALL = N.HALL[0]                                                    # houses with this door are halls: each shop in them has an entrance of its own, with its name on the board above it
 
@@ -124,21 +125,20 @@ def place(ground, places, widest=WIDEST):
     wall, n = ground.wall, ground.wall.n
     places = sorted(places, key=lambda p: p.middle)
     fits = functools.lru_cache(None)(ground.carries)
-    best, how = np.zeros((len(places) + 1, n + 2)), {}               # best[k, a]: cost of the shops k .. when the axes from a on are free
+    best, how = np.zeros((len(places) + 1, n + 1)), {}               # best[k, a]: cost of the shops k .. when the axes from a on are free
     for k in range(len(places) - 1, -1, -1):
         p = places[k]
-        best[k, n + 1] = np.inf
         best[k, n] = best[k + 1, n] + NO_WINDOW
-        near = int(np.ceil((NEAR + NO_WINDOW / STEEP) / wall.step)) + widest
+        near = int(np.ceil(FAR / wall.step)) + widest
         for a in range(n - 1, -1, -1):
             cost, move = best[k, a + 1], ("later", 0)                # not in this axis
             if best[k + 1, a] + NO_WINDOW < cost:
                 cost, move = best[k + 1, a] + NO_WINDOW, ("none", 0)
             if p.u0 - near * wall.step < wall.middle(a) < p.u1 + near * wall.step:
-                for c in range(1, min(widest, n - a, p.want + 1) + 1):
+                for c in range(1, min(widest, n - a, p.want) + 1):
                     d = p.away((wall.middle(a) + wall.middle(a + c - 1)) / 2)
-                    here = d + STEEP * max(0.0, d - NEAR) + (NARROWER * (p.want - c) if c < p.want else WIDER * (c - p.want))
-                    if here < NO_WINDOW and here + best[k + 1, a + c] < cost and fits(a, c):
+                    here = d + STEEP * max(0.0, d - NEAR) + NARROWER * (p.want - c) / p.want
+                    if d <= FAR and here + best[k + 1, a + c] < cost and fits(a, c):
                         cost, move = here + best[k + 1, a + c], ("here", c)
             best[k, a], how[k, a] = cost, move
     out, k, a = [], 0, 0
@@ -173,7 +173,7 @@ def invent(ground, fronts, places, share, rng, choice, used):
     of = {p.row: p for p in places}
     parts = []
     for a, k in runs(ground.free):
-        if k == 1:                                                  # one window between two shops: the shop beside it is larger than we thought
+        if k == 1 and need > 0:                                     # one window between two shops: the shop beside it is larger than we thought
             for f in fronts:
                 if f.shop >= 0 and not f.flags & GATE and f.count < WIDEST and a in (f.first - 1, f.last + 1):
                     first = min(f.first, a)
@@ -186,6 +186,8 @@ def invent(ground, fronts, places, share, rng, choice, used):
                         ground.free = was
             else:
                 parts.append((a, 1))
+                continue
+            need -= 1
             continue
         while k:
             c = SHOPS_IN_ROW[1] if k == 3 else min(k, SHOPS_IN_ROW[0])
@@ -240,12 +242,14 @@ def region_fronts(r, walls, doors, mine):
     """-> {wall of the region: [Front]}, counts.  mine: rows of the shops whose house belongs to the region"""
     s, kinds, texts = N.objects()["shop"], N.code("shop"), N.shop_names()
     region, surface, count = W.Region(r), Surface(*r), collections.Counter()
-    here, gates, by_house = collections.defaultdict(list), collections.defaultdict(list), collections.defaultdict(list)
+    here, gates, by_house, whole = collections.defaultdict(list), collections.defaultdict(list), collections.defaultdict(list), set()
     for k in mine:
         kind, w = kinds[s["kind"][k]], W.wall_at(walls, s["building"][k], s["e"][k], s["n"][k], s["dir"][k])
         i = None if w is None else region.wall(walls[s["building"][k]][w[0]])
         if i is None or s["floor"][k] or kind in WINDOWLESS:
             continue
+        if kind in WHOLE_HOUSES:
+            whole.add(int(region.src[i, 6]))
         u0, u1 = np.clip(w[1] + np.array([s["from_"][k], s["to"][k]], float) - s["along"][k], 0, w[2])
         if kind in OVER_THE_DOOR and not s["plate"][k]:
             gates[i].append((u0, u1, k, kind))
@@ -262,7 +266,7 @@ def region_fronts(r, walls, doors, mine):
     for (house, k), ds in doors.items():
         w = walls[house][k]
         i = region.wall(w)
-        if i is not None and i in wall_of:
+        if i is not None and i in wall_of and wall_of[i].kind != W.YARD:
             known[i] += ds
     out, used = collections.defaultdict(list), collections.defaultdict(list)
     for i, xs in here.items():
@@ -327,7 +331,7 @@ def region_fronts(r, walls, doors, mine):
         for i in mine_:                                             # 4. invented shops
             g, wall = grounds[i], wall_of[i]
             share = float(W.field(wall.house.row, "shopShare")) if g.windows else 0.0
-            if share > 0 and not g.hall and wall.kind == W.STREET_WALL:
+            if share > 0 and not g.hall and wall.kind == W.STREET_WALL and house not in whole:
                 places = [Place(k, u0, u1, kind, 0, 0) for u0, u1, k, kind in here[i]]
                 rng = N.dice("unmapped", round(float(wall.a[0])), round(float(wall.a[1])))
                 before = len(out[i])

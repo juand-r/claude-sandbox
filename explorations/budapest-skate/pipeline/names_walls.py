@@ -22,6 +22,7 @@ UNDER_FLOOR = 0.16                                                  # signs end 
 LIFT_UNIT, LIFT_ZERO = 0.1, 128                                     # how far doors and shops are moved on a slope: as LIFT in web/src/world/facade/layout.js
 SURROUND, GATE_SURROUND = (0.24, 0.085), (0.52, 0.17)               # width and depth of the mouldings round windows and shop fronts, and of pilasters and rough stones beside gates, arches and wooden shop fronts
 NO_FRONTS = np.zeros((0, 3), np.int16)
+FRONTS = P.BUILD / "shop_fronts"                                    # not inside pack/: pack.py takes every folder there for a part of the city, and the game needs only "sf"
 CLOSED, SECOND, AWNED, GATE, OLD = 1, 2, 4, 8, 16                   # flags of a shop front: as FRONT in web/src/world/facade/layout.js
 WIDEST = 8                                                          # axes of one front, as there
 
@@ -64,8 +65,8 @@ def pieces():
 @functools.lru_cache(1)
 def fields_file():
     """The places of the fields of the table of houses, for names_walls.mjs."""
-    f = P.PACK / "names" / "fields.json"
-    f.parent.mkdir(parents=True, exist_ok=True)
+    f = FRONTS / "fields.json"
+    FRONTS.mkdir(exist_ok=True)
     f.write_text(json.dumps(T.FIELDS))
     return f
 
@@ -204,9 +205,6 @@ def grounds(points, surface):
 
 
 # ---------------------------------------------------------------- what pack_shops.py has decided
-
-FRONTS = P.BUILD / "shop_fronts"                                    # not inside pack/: pack.py takes every folder there for a part of the city, and the game needs only "sf"
-
 
 def read_fronts(r):
     """Shop fronts of a region: dict with "sf" as in the game and, for the signs, for each row "shop" (row in objects.pkl, -1: none), "word" and "kind" of an invented shop, "check"."""
