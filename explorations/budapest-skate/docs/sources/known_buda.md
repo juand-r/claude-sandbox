@@ -99,3 +99,17 @@ Heights from 08 (straight on, focal length known) and 02, checked with the laser
 | 11 | Our Lady of the Snow church, clock tower in Krisztina Square, 2016 Budapest.jpg | 2016 | Globetrotter19 | CC BY-SA 3.0 |
 | 12 | Church of Krisztinaváros 20160531 001.jpg | 31 May 2016 | Akela | CC BY-SA 4.0 |
 
+## Palace of Archduke Joseph, Szent György tér
+
+Script `pipeline/landmarks/archduke_joseph_palace.py`. State: finished.
+
+Front from 02, north-west side from 03 (both 17 April 2026, focal length known); 06 of May 2025 shows the same shell still behind scaffolding. Back, south-east side and wing are guessed.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Várnegyed 2026 (5).jpg | 17 April 2026 | Elekes Andor | CC BY 4.0 |
+| 02 | Várnegyed 2026 (6).jpg | 17 April 2026 | Elekes Andor | CC BY 4.0 |
+| 03 | Várnegyed 2026 (9).jpg | 17 April 2026 | Elekes Andor | CC BY 4.0 |
+| 05 | Várnegyed 2026 (28).jpg | 17 April 2026 | Elekes Andor | CC BY 4.0 |
+| 06 | Budapešť, dostavba Budínského hradu 03.jpg | 13 May 2025 | Aktron | CC BY-SA 4.0 |
+
