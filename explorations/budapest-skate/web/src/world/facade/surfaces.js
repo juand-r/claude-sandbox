@@ -149,7 +149,7 @@ vec3 frameTint(House h, uint seed) {
 Look look(int m, House h, uint seed) {
   float t = hashU((h.tenant > 0u ? h.tenant : h.seed) + 5u);
   if (m == M_FRAME) return Look(frameTint(h, seed), h.trade < ${OWN} ? MAT_WOOD_PAINTED : MAT_METAL_PAINTED);       // the white frames of single places are smooth
-  if (m == M_IRON || m == M_BARS) return Look(t < 0.75 ? vec3(0.022, 0.024, 0.026) : t < 0.9 ? vec3(0.02, 0.045, 0.034) : vec3(0.11), MAT_METAL_PAINTED);
+  if (m == M_IRON || m == M_BARS) return Look(t < 0.75 || h.trade >= ${OWN} ? vec3(0.022, 0.024, 0.026) : t < 0.9 ? vec3(0.02, 0.045, 0.034) : vec3(0.11), MAT_METAL_PAINTED);
   if (m == M_WOOD) return Look(t < 0.45 ? ${colour('#5a3b28')} : t < 0.65 ? ${colour('#3a2a20')} : t < 0.8 ? ${colour('#33453a')} : t < 0.9 ? ${colour('#7d5b3c')} : ${colour('#8b8a84')}, MAT_WOOD_PAINTED);
   if (m == M_PIPE) return Look(t < 0.6 ? ${colour('#8d8f90')} : h.wall * 0.8, MAT_METAL_PAINTED);
   if (m == M_STONE) return Look(mix(h.base, ${colour('#a39b8c')}, 0.5), MAT_LIMESTONE_ROUGH);
