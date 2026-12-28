@@ -39,11 +39,11 @@ def test_small_roofs_hang_low():
 
 
 def test_shelters_of_stops():
-    """The small roof that the map draws for the shelter of a stop is no building, the hall over a stop is one, and so is a hut."""
+    """The small roof that the map draws for the shelter of a stop is no building, and a narrow "house" over a stop is a row of ready-made shelters.  The hall over a stop is a building, and so is a house of ordinary width."""
     stop = {"building": "roof", "amenity": "shelter", "shelter_type": "public_transport"}
-    piece = lambda name, tags, side: {"id": name, "tags": tags, "poly": shapely.box(0, 0, 4, side)}
-    pieces = [piece("stop", stop, 9), piece("hall", stop, 40), piece("hut", {**stop, "building": "yes"}, 3), piece("picnic", {**stop, "shelter_type": "picnic_shelter"}, 3)]
-    assert buildings_geom.stop_shelters(pieces) == {"stop"}
+    piece = lambda name, tags, width, length: {"id": name, "tags": tags, "poly": shapely.box(0, 0, width, length)}
+    pieces = [piece("stop", stop, 4, 9), piece("hall", stop, 4, 40), piece("row", {**stop, "building": "yes"}, 4, 40), piece("house", {**stop, "building": "yes"}, 9, 12), piece("picnic", {**stop, "shelter_type": "picnic_shelter"}, 4, 3)]
+    assert buildings_geom.stop_shelters(pieces) == {"stop", "row"}
 
 
 if __name__ == "__main__":
