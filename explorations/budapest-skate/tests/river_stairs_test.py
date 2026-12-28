@@ -22,7 +22,7 @@ def test_it_goes_down_to_the_water_whichever_way_the_map_draws_it():
         x = flight(line)
         assert R.way_down(x)[0, 0] == -12
         g = R.notch(x, R.way_down(x))
-        assert shapely.intersection(g, RIVER).area > 1 and g.covers(shapely.LineString(line))
+        assert shapely.intersection(g, RIVER).area > 1 and g.buffer(R.LAP).covers(shapely.LineString(line))
 
 
 def test_along_the_quay_the_map_says_which_end_is_low_and_the_side_is_open():
@@ -31,7 +31,18 @@ def test_along_the_quay_the_map_says_which_end_is_low_and_the_side_is_open():
     x = flight(line, up=1)
     c = R.way_down(x)
     assert R.open_side(c)[0] > 0.99                                # towards the river
-    assert abs(shapely.intersection(R.notch(x, c), RIVER).area - 8 * R.OPEN) < 0.01
+    assert abs(shapely.intersection(R.notch(x, c), RIVER).area - (8 - R.LAP) * R.OPEN) < 0.01
+
+
+def test_along_the_quay_the_steps_end_where_the_line_turns_into_the_river():
+    assert len(R.way_down(flight([[-2, 0], [-2, 4], [-2, 8], [0, 8.2]], up=-1))) == 3
+
+
+def test_the_wall_covers_the_end_of_the_highest_tread():
+    x = flight([[-12, 0], [-1, 0]])
+    c = R.way_down(x)
+    q, _ = R.flight(x, c, 102.0, 96.5)
+    assert abs(R.notch(x, c).bounds[0] - (q[-1, 0] + R.LAP)) < 1e-9
 
 
 def test_other_stairs_stay():
@@ -42,10 +53,10 @@ def test_other_stairs_stay():
 def test_steps():
     c = np.array([[-12, 0], [-1, 0]], float)
     q, rise = R.flight(flight(c), c, 102.0, 96.5)
-    assert abs(q[-1, 2] - 102.0) < 1e-9 and abs(q[0, 2] - rise - (96.5 - R.UNDER)) < 1e-9          # level with the quay, and the first step rises from under the water
+    assert abs(q[-1, 2] + rise - 102.0) < 1e-9 and abs(q[0, 2] - rise - (96.5 - R.UNDER)) < 1e-9   # one step below the quay, whose wall is the last rise, and the first step rises from under the water
     assert 0.12 <= rise <= R.STEEPEST and (np.diff(q[:-1, 2]) > 0).all() and q[0, 0] == -1 and q[-1, 0] == -12
     q, rise = R.flight(flight(c, count=40, count_src="osm"), c, 102.0, 96.5)
-    assert len(q) == 41
+    assert len(q) == 40
     short = np.array([[-5, 0], [-1, 0]], float)
     assert R.flight(flight(short), short, 102.0, 96.5)[1] <= R.STEEPEST
 

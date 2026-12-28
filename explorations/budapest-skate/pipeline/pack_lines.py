@@ -346,15 +346,6 @@ def plots(c, seed):
     return out
 
 
-def off_quay(c):
-    """The parts of a guessed plot fence that do not stand on the edge of the river: strips of quay without a use on the map count as yards, and 5 km of them had a garden fence along the water."""
-    line, river = shapely.linestrings(c), wall_heights.river()
-    if not shapely.dwithin(line, river, wall_heights.BANK):
-        return [c]
-    free = shapely.difference(line, shapely.buffer(shapely.intersection(river, shapely.box(*line.bounds).buffer(2 * wall_heights.BANK)), wall_heights.BANK))
-    return [shapely.get_coordinates(g) for g in shapely.get_parts(free) if g.length > 1.5]
-
-
 def barriers(R, part):
     items = []                                                     # (line, entry, seed, front of a whole plot)
     for key in ("fence", "wall", "railing"):
@@ -364,7 +355,7 @@ def barriers(R, part):
             c = np.asarray(x["line"], float)[:, :2]
             if x["id"] == "guess":
                 seed = ("guess", int(c[0, 0]), int(c[0, 1]))
-                items += [(cut(c, a, b), x, (*seed, i), True) for c in off_quay(c) for a, b, i in plots(c, seed)]
+                items += [(cut(c, a, b), x, (*seed, i), True) for a, b, i in plots(c, seed)]
             else:
                 items.append((c, x, x["id"], False))
     # Plots and streets come from different sources: what stands in the middle of a street is left out.

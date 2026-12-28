@@ -51,6 +51,19 @@ def test_a_bank_of_earth_and_a_line_in_the_pavement_are_no_walls():
     assert W.no_wall(line, {"barrier": "rampart"}) and W.no_wall(line, {"barrier": "city_wall", "height": "0.1"}) and not W.no_wall(line, {"barrier": "city_wall"})
 
 
+def test_no_garden_fence_along_the_water():
+    keep, water = W.river, shapely.box(0, -200, 300, 200)
+    W.river = lambda: water
+    try:
+        inland = np.array([[-30, 0], [-30, 40]], float)
+        assert [c.tolist() for c in W.off_quay(inland)] == [inland.tolist()]
+        assert W.off_quay(np.array([[-1, 0], [-1, 40]], float)) == []
+        around = W.off_quay(np.array([[-20, 0], [-1, 0], [-1, 40], [-20, 40]], float))      # three sides of a plot at the river: the two that lead to it stay
+        assert len(around) == 2 and all(abs(c[:, 0].max() + W.BANK) < 0.02 for c in around)
+    finally:
+        W.river = keep
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

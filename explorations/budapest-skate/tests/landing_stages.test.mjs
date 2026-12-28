@@ -20,9 +20,10 @@ const INLAND = 6, LANES = [-0.45, 0, 0.45], STEP = 0.1;            // metres
 const KERB = 0.25, DROP = 0.3, BANK = 0.65;                        // metres: highest step up and down; steepest ground behind the gangway, rise over run
 const HOUSE = 3;                                                   // metres from the edge of the bank: where a house stands behind it the way begins at its wall, but not nearer than this
 const RADIUS = 0.35, LOW = 0.25, HIGH = 1.75;                      // the body; what is lower than LOW above the floor is a step
+const ON_STAIRS = 0.45;                                            // the same on stairs into the river, where the second step ahead is no obstacle
 const LOWEST = 97.4, BESIDE = 2;                                   // metres above the sea, the Danube lies at 96.2 to 97.1; metres from the lowest step to the water
 const WALLISH = 0.55;                                              // a surface whose normal points up more than this is floor
-const BEFORE = 1.5, UNDER = 0.35;                                  // metres: UNDER as in river_stairs.py, how far the lowest step lies under the water
+const BEFORE = 1.0, UNDER = 0.35;                                  // metres: UNDER as in river_stairs.py, how far the lowest step lies under the water
 const REGION = 1024, TILE = 256, ROOM = 25;                        // ROOM: metres around a way in which the world is built
 
 const HERE = path.dirname(new URL(import.meta.url).pathname), DATA = [process.env.DATA_DIR, path.join(HERE, '../web/data')].filter(Boolean).find((d) => fs.existsSync(path.join(d, 'traffic.bin')));
@@ -81,6 +82,7 @@ test('landing stages and stairs into the river', { skip }, async () => {
       for (const [k, m] of there.entries()) if (Math.hypot(m.pos[0] - w.head[0], m.pos[2] - w.head[2]) < ROOM * 2 + SIZE) {
         const t = solidTriangles(model(m.name), m.pos, m.pitch ? Boats.prototype.ramp(m) : yawQuat(180 - m.yaw), m.scale); world.add('boat' + k, new Chunk(t, new Uint16Array(t.length / 9).fill(SURF.landmark), true));
       }
+      const low = w.low ? ON_STAIRS : LOW;
       if (w.low) {
         const [x, y, z] = w.low; if (![0, 1, 2, 3, 4, 5, 6, 7].some((k) => world.down(x + BESIDE * Math.cos(k * Math.PI / 4), z + BESIDE * Math.sin(k * Math.PI / 4), y + 1, hit) && hit.surf === CLASSES.water)) continue;
         down++;
@@ -95,7 +97,7 @@ test('landing stages and stairs into the river', { skip }, async () => {
           if (y !== null && hit.y > y + KERB) { say(`a step of ${(hit.y - y).toFixed(2)} m up`); break; }
           if (y !== null && hit.y < y - DROP) { say(`a drop of ${(y - hit.y).toFixed(2)} m`); break; }
           y = hit.y; let stop = null;
-          for (let up = LOW + RADIUS; up <= HIGH - RADIUS + 1e-6; up += RADIUS / 2) world.sphere([x, y + up, z], RADIUS, (a, b, c, depth, surf, qx, qy) => { if (Math.abs(b) < WALLISH && qy > y + LOW && !stop) stop = [surf, qy - y]; });
+          for (let up = low + RADIUS; up <= HIGH - RADIUS + 1e-6; up += RADIUS / 2) world.sphere([x, y + up, z], RADIUS, (a, b, c, depth, surf, qx, qy) => { if (Math.abs(b) < WALLISH && qy > y + low && !stop) stop = [surf, qy - y]; });
           if (stop && back && stop[0] >> 8 === 1 && s < INLAND - HOUSE) { from = s + 2 * STEP; break; }
           if (stop) { say(`${['ground ' + (stop[0] & 255), 'a house', 'a roof', 'a landmark or ship', 'furniture, a fence or a trunk'][stop[0] >> 8]}, ${stop[1].toFixed(1)} m high, in the way`); break; }
         }

@@ -58,6 +58,7 @@ REACH, FURTHEST = 8.0, 16.0                                        # metres behi
 JETTY = 0.6                                                        # cosine: a pier that points at the river is no pontoon to lie along
 LEAST, SMALL = 11.0, 5.0                                           # metres: shorter piers are for rowing boats, unless a gangway leads there
 APART = 0.35                                                       # metres between hulls
+NEAR, RAIL = 40.0, 0.2                                             # metres from the river to stairs that count; from the middle of a handrail to its sides, with some room
 STATUE = 1.5                                                       # metres from the middle of a statue or a fountain to the edge of its base
 ACROSS = 0.5                                                       # sine of the angle from which on a line crosses a way and does not run along it
 INLAND, WAY = 6.5, 2.8                                             # length and width of the piece of quay in front of a gangway that stays free
@@ -241,13 +242,25 @@ def lane(g):
     return shapely.buffer(middle(g), WAY / 2, cap_style="flat")
 
 
+def rails(river):
+    """[polygon]: the sides of the stairs near the river, where handrails and walls stand.  A way may lead up the middle of a flight but not through its side."""
+    from pack_ground import load_part                              # it asks this module for the pontoons
+    out = []
+    for r in P.regions():
+        for x in load_part(*r)["steps"]:
+            c = shapely.linestrings(np.asarray(x["line"], float)[:, :2])
+            if x["storey"] == "ground" and shapely.dwithin(c, river, NEAR):
+                out += [shapely.buffer(shapely.offset_curve(c, k * x["width"] / 2), RAIL) for k in (-1, 1)]
+    return out
+
+
 def build():
     """-> stages, ships, number of footbridges"""
     bank, ways, core = Bank(), footbridges(), common.packed()
     river = bank.river
     osm = ground_osm.load("line", "area", "building")
     big = np.vstack([np.column_stack([x["e"], x["n"]]) for x in (P.load("objects.pkl")[k] for k in ("statue", "fountain"))]).astype(float)
-    houses = shapely.STRtree([*(g for i, g, _ in osm["building"] if i not in SHIPS and i not in AFLOAT), *shapely.buffer(shapely.points(big), STATUE)])
+    houses = shapely.STRtree([*(g for i, g, _ in osm["building"] if i not in SHIPS and i not in AFLOAT), *shapely.buffer(shapely.points(big), STATUE), *rails(river)])
     piers = [(i, g, t) for k in ("line", "area") for i, g, t in osm[k] if t.get("man_made") == "pier" and g.distance(river) < 5]
     end = {w: shapely.Point(c[0]) for w, c in ways.items()}
     out, taken, lanes, left = [], [], [], dict(ways)
