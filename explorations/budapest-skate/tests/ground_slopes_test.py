@@ -138,9 +138,8 @@ def test_no_quay():
 def test_river_beyond_the_border_of_a_region():
     """Three places where the ground of one region ends at its border and the river begins in the next one.  The outline of the river lies up to 20 cm away from the ground there, and the wall of the quay
     had a hole of 1 m, through which one saw the sky."""
-    for land, n in ((0.0, 516.9), (2048.0, 9265.9), (2048.0, 5785.1)):
-        found = [shapely.contains_xy(G.shore()[0], land + s * pack_ground.BEYOND, n) for s in (-1, 1)]
-        assert any(found), (land, n)
+    assert pack_ground.by_the_river(np.array([[0.0, 516.9], [2048.0, 9265.9], [2048.0, 5785.1]])).all()
+    assert not pack_ground.by_the_river(np.array([[0.0, 500.0], [2048.0, 1024.0]])).any()
 
 
 def test_water_beside_the_river():

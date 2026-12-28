@@ -47,7 +47,8 @@ FINE = 2.0                                                         # metres betw
 TOL = 0.045                                                        # metres between mesh and terrain on streets and squares
 SOFT = {"grass", "yard", "garden", "dirt", "bed", "scrub", "forest", "rock"}         # classes that a round end of a street leaves in its corners ...
 CORNER, FOOT_LONG = 15.0, 4.0                                      # ... square metres; metres of a street beyond the end of a deck.  What is larger is a traffic island
-BEYOND = 0.5                                                        # metres outside of the region at which the river is looked for: its outline and the ground differ by some decimetres; where the next region has ground first, the wall is hidden
+BEYOND = 0.5                                                        # metres: ground on the border of a region that lies this near to the river gets a wall towards the next region.  The outline of the river and the
+                                                                    # ground differ by some decimetres; where the next region has ground too, the wall is hidden
 EASE = {"yard": 1.5, "grass": 2.5, "garden": 2.5, "cemetery": 2.5, "dirt": 2.5, "bed": 2.5, "rock": 4.0, "scrub": 4.0, "forest": 5.0}         # how many times TOL is allowed elsewhere
 UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
@@ -285,6 +286,10 @@ class Mesh:
         return np.where(vert > 32767, vert - 65536, vert).astype(np.int16), idx.astype(np.uint16).reshape(-1), np.column_stack([vr, ir * 3])
 
 
+def by_the_river(at):
+    return shapely.dwithin(shapely.points(at), ground_slopes.shore()[0], BEYOND)
+
+
 def pairs(f, nv):
     """Edges between two faces: face a, face b, corners p, q of the edge as they run in face a (which lies on its left); and edges with one face only: face, p, q"""
     m = len(f)
@@ -392,9 +397,7 @@ class Ground:
         s = (fc[land] >= 0) | (np.minimum(tp - fp, tq - fq) > FOOT)  # houses that stand in the river have no bank
         m.quads(at[p[s]], at[q[s]], tp[s], tq[s], np.minimum(tp - 0.05, fp)[s], np.minimum(tq - 0.05, fq)[s], P.GROUND_CODE["quay"], 0)
         # and where the edge of a quay runs along the border of the region, so that the river lies in the next one
-        d = at[rim[:, 1]] - at[rim[:, 0]]
-        beyond = at[rim].mean(1) + np.column_stack([d[:, 1], -d[:, 0]]) / np.maximum(np.hypot(*d.T), 1e-9)[:, None] * BEYOND
-        s = np.flatnonzero((fc[alone] >= 0) & shapely.contains_xy(ground_slopes.shore()[0], *beyond.T))
+        s = np.flatnonzero((fc[alone] >= 0) & by_the_river(at[rim].mean(1)))
         (p, q), up_ = rim[s].T, up[comp[alone[s]]]
         fp, fq = (t.water_level(e[k], n[k]) - FOOT for k in (p, q))
         m.quads(at[p], at[q], h[p] + up_, h[q] + up_, np.minimum(h[p] + up_ - 0.05, fp), np.minimum(h[q] + up_ - 0.05, fq), P.GROUND_CODE["quay"], 0)
