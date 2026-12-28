@@ -8,7 +8,7 @@ const NUMERALS = 0.2;                                              // numerals o
 const COLOUR = { hill: '#6e4f2f', park: '#4c5f2c', island: '#4c5f2c', bath: '#1f5f7a', station: '#3c3c44', quarter: '#6b655a', square: '#4f4a42', bridge: '#4f4a42' };
 const DONE = '#1f4a63';                                            // the player, and what is done
 // The river has no name in the data as a line, so it is written by hand in the middle of the water: x, z, degrees, smallest and largest scale
-export const DUNA = [[1040, 1265, 51, 0.05, 1], [185, -1350, 88, 0.05, 1], [1465, -5400, -67, 0.025, 1], [1165, 5100, -66, 0.025, 1], [1970, 2600, 73, 0.1, 1]];
+export const DUNA = [[1040, 1265, 51, 0.05, 1], [185, -1350, 88, 0.05, 1], [432, 330, 65, 0.2, 1], [1465, -5400, -67, 0.025, 1], [1165, 5100, -66, 0.025, 1], [1970, 2600, 73, 0.1, 1]];
 
 class Room {                                                       // the free space of the picture
   constructor(w, h) { this.w = w; this.h = h; this.boxes = []; }

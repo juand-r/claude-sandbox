@@ -130,3 +130,5 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
 | Own code | 295 KB, about 94 KB compressed | 29 scripts, `net.js`, `visit.js`, `ui.css`, `index.html` |
 | Fonts and drawings | 93 KB | `web/data/ui` |
 | Map of the whole city | 0.34 MB with the title (names, small map), 0.56 MB when the large map opens | `web/data/map` |
+| Memory and the large map | 354 MB before it opens, 325 MB while it is open, 355 to 361 MB afterwards, the same after it was opened and closed eight times | textures, buffers and canvases, counted in the running game at tier low, 1366 x 1024 with two pixels for each point |
+| Work for the large map | 0.6 s of the page's thread from the tap to the whole map, in slices; 13 to 15 ms for each move of a finger, of which 2 to 9 ms are the drawing | the same run, software renderer on a busy machine |
