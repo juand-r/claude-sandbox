@@ -5,7 +5,7 @@
 Writes web/data/rooms/: high.webp and low.webp (colour, share; for a painted thing the shares of three paints) and things.json:
   sheets   {"high": [width, height], "low": ...}
   things   name -> size [width, height] in metres, foot: height of the lower edge above the foot of the thing, high and low: place on the sheet [x, y, width, height] in texels, first row on top,
-           paint, own, open (only there while the shop is open), glow (how much it shines by itself), hang
+           paint, own, open (only there while the shop is open), letters (it must not be mirrored), glow (how much it shines by itself), hang
 The game reads them with web/src/world/facade/room_sheet.js and furnishes the shops with outfits.js.
 """
 import json
@@ -89,11 +89,11 @@ def main(samples=160, processes=3):
     OUT.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(processes) as pool:
         made = dict(zip(THINGS, pool.map(draw, THINGS, [samples] * len(THINGS), chunksize=4)))
-    pictures = {n: a for n, (a, _) in made.items()}
+    pictures = {n: a for n, (a, _, _) in made.items()}
     table = {"sheets": {}, "things": {}}
-    for n, (_, (x0, x1, z0, z1)) in made.items():
+    for n, (_, (x0, x1, z0, z1), letters) in made.items():
         t = THINGS[n]
-        table["things"][n] = {"size": [round(x1 - x0, 3), round(z1 - z0, 3)], "foot": round(z0, 3), **{q: 1 for q in ("paint", "own", "hang") if t[q]}, **({"open": 1} if t["open_only"] else {}), **({"glow": t["glow"]} if t["glow"] else {})}
+        table["things"][n] = {"size": [round(x1 - x0, 3), round(z1 - z0, 3)], "foot": round(z0, 3), **{q: 1 for q in ("paint", "own", "hang") if t[q]}, **({"open": 1} if t["open_only"] else {}), **({"letters": 1} if letters else {}), **({"glow": t["glow"]} if t["glow"] else {})}
     for name, (width, most) in SHEETS.items():
         page, at = sheet(pictures, width, most)
         table["sheets"][name] = [page.shape[1], page.shape[0]]

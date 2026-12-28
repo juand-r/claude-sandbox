@@ -6,6 +6,7 @@ import common
 
 FONTS = common.RAW / "fonts" / "names"                             # free typefaces (SIL Open Font License, docs/sources/street.md), the ones of the shop signs
 FACES = {"plain": "Archivo.ttf", "narrow": "Oswald.ttf", "serif": "PlayfairDisplay.ttf", "script": "Lobster.ttf", "heavy": "ArchivoBlack.ttf"}
+COUNT = {"words": 0}                                               # how often words() wrote something: a thing with letters must not be mirrored (thing.py)
 FINE = 4                                                           # everything is drawn this much larger and then made smaller
 
 
@@ -19,6 +20,7 @@ def hexa(c):
 
 def words(d, text, box, face, colour, align="mm"):
     """The text as large as the box (x0, y0, x1, y1) allows."""
+    COUNT["words"] += 1
     x0, y0, x1, y1 = box
     size = 200
     l, t, r, b = d.textbbox((0, 0), text, font=font(face, size))
