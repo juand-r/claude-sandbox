@@ -108,6 +108,7 @@ KINDS = {
     "other_shop": ("ÜZLET", _shop, (PLAIN, NARROW, SERIF, HEAVY), _quiet, 0.1, None, 0.05),
     "escape": ("SZABADULÓSZOBA", _shop, (HEAVY, NARROW, PLAIN), ("night", "black", "red", "iron"), 0.15, None, 0),
     "coffee_tea": ("KÁVÉ – TEA", _shop, (SERIF, PLAIN, DECO), ("brown", "coal", "bottle", "cream", "night", "gold"), 0.35, "cup", 0.15),
+    "fabric": ("MÉTERÁRU – RÖVIDÁRU", _shop, (PLAIN, SERIF, NARROW), ("white", "cream", "wine", "blue", "bottle", "pale"), 0.1, None, 0.1),
     "china": ("PORCELÁN", _shop, (SERIF, SCRIPT, DECO), ("white", "white_blue", "cream", "blue", "gold", "night"), 0.2, None, 0.1),
     "sweets": ("ÉDESSÉGBOLT", _shop, (SCRIPT, SERIF, DECO), ("cream", "pink", "brown", "wine", "night", "gold"), 0.3, "cake", 0.2),
 }

@@ -44,6 +44,7 @@ export const TRADES = {
   household: ['variety'],
   toys: ['toys'],
   bicycles: ['bicycle'],
+  fabric: ['fabric'],                                              // cloth by the metre, wool, thread: a sewing machine, reels, folded cloth
   china: ['china'],                                                // porcelain and glass: plates, vases, candlesticks
   sweets: ['sweets'],                                              // chocolate and sweets to take home: boxes with ribbons, no tables
   coffee: ['coffee_tea'],                                          // coffee and tea to take home: cups and tins

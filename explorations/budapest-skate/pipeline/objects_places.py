@@ -68,7 +68,7 @@ KINDS = {
     "toys": (6.5, 15, "shop=toys shop=model shop=games"),
     "pet": (5.5, 13, "shop=pet shop=pet_grooming amenity=veterinary"),
     "stationery": (5.5, 12, "shop=stationery shop=copyshop shop=printing shop=printer_ink"),
-    "variety": (6.5, 12, "shop=variety_store shop=yes shop=discount shop=rental shop=musical_instrument shop=fabric shop=sewing shop=haberdashery shop=bag_repair"),
+    "variety": (6.5, 12, "shop=variety_store shop=yes shop=discount shop=rental shop=musical_instrument shop=bag_repair"),
     "lottery": (3.5, 9, "shop=lottery shop=bookmaker amenity=gambling leisure=adult_gaming_centre leisure=amusement_arcade amenity=casino"),
     "travel": (5.5, 12, "shop=travel_agency shop=ticket office=travel_agent tourism=information_office"),
     "pawnbroker": (4.5, 10, "shop=pawnbroker shop=money_lender shop=gold_buyer"),
@@ -115,6 +115,7 @@ KINDS = {
     "coffee_tea": (5, 14, "shop=coffee shop=tea"),                  # packets, tins and cups to take home; who also serves is a cafe (SERVES)
     "sweets": (5, 16, "shop=chocolate"),
     "china": (5.5, 16, "shop=pottery shop=porcelain shop=ceramics"),
+    "fabric": (6, 12, "shop=fabric shop=sewing shop=haberdashery shop=wool"),
 }
 KIND_CODE = {k: i for i, k in enumerate(KINDS)}
 WIDTH = np.array([v[0] for v in KINDS.values()], float)

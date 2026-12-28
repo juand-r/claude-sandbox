@@ -220,6 +220,10 @@ export const OUTFITS = {
   bicycles: { hours: [9.5, 17.8, 1, 0.45], now: [
     { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [WHITE, 1.5], floor: ['plain', '#77746e'], a: ['#2f5fa0', '#c0392b', '#2f7d4a', '#d08a2a'], rows: [1.0, 3.0], near: [2.1, 0.06, 0.92, 0.3, 'bike_front', 'bikes', 'bike_front'], far: [1.9, 0, 0.9, 0.3, 'counter_shop', 'bikes'], back: [2.5, 0, 1, 0, 'back_tools'] },
   ] },
+  fabric: { hours: [9.3, 17.8, 1, 0.4], now: [
+    { ...shop, ...lamps('lamp_tube', 1.7, -0.6), light: [SOFT, 1.3], walls: ['#e2dccf', '#d9cdb9', '#cdd5d6'], b: ['#8a6a48', '#c9b08a', '#5b4634'], front: [1.3, 0.34, 1, 0, 'sewing_front'], near: [1.8, 0, 0.85, 0.3, 'table_jumpers', 'customer_woman', 'table_jumpers'],
+      far: [1.8, 0, 0.9, 0.2, 'counter_shop', 'table_jumpers', 'assistant'], back: [2.6, 0, 1, 0, 'back_clothes'] },
+  ] },
   china: { hours: [9.6, 18.3, 1, 0.4], now: [
     { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.4], walls: ['#e2dccf', '#cdd5d6', '#d9cdb9'], b: ['#5b4634', '#8a6a48', '#c9c4ba'], front: [1.3, 0.34, 1, 0, 'china_front'], near: [1.9, 0, 0.7, 0.5, 'sideboard', 'showcase', 'customer_woman', 'showcase'],
       far: [1.8, 0, 0.8, 0.3, 'counter_shop', 'showcase', 'counter_shop'], back: [2.7, 0, 1, 0, 'back_gifts'] },

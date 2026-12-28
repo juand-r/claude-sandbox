@@ -22,6 +22,7 @@ import pack_shops as K  # noqa: E402
 import objects_fronts as F  # noqa: E402
 import objects_places as S  # noqa: E402
 import packlib as P  # noqa: E402
+import places_own as O  # noqa: E402
 import shops_check as C  # noqa: E402
 
 REGIONS = [(1, 0), (0, -2), (-2, -1)]                               # Erzsébetváros, Újlipótváros with the Margit körút, Buda with its slopes
@@ -129,7 +130,7 @@ def test_the_window_shows_what_the_name_says():
                             ("Café Analóg", "shop=camera", "cafe"), ("Patmos Book & Café", "shop=books", "books"), ("Bike Café", "shop=bicycle", "bicycle"), ("Aranybástya", "amenity=restaurant", "restaurant"), ("Kulcs patika", "amenity=pharmacy", "pharmacy"),
                             ("Pékség", "disused:shop=bakery", "vacant"), ("Gyros + Pékség", "amenity=restaurant", "restaurant"), ("Virág Judit Galéria", "tourism=gallery", "antiques"), ("Escape Zone", "leisure=escape_game", "escape"), ("Nespresso", "shop=coffee", "coffee_tea"),
                             ("42 Coffee Roastery", "shop=coffee", "coffee_tea"), ("Lindt", "shop=chocolate", "sweets"), ("Stühmer Édességbolt", "shop=confectionery", "sweets"), ("Stühmer édességbolt és kávézó", "amenity=cafe", "cafe"),
-                            ("Auguszt Cukrászda", "shop=confectionery", "pastry"), ("Zsolnay", "shop=gift", "china"), ("Herendi Porcelán Palota", "shop=art", "china"), ("Zsolnay Kávéház", "amenity=cafe", "cafe"), ("Cukormentes cukrászda", "shop=confectionery", "pastry")):
+                            ("Auguszt Cukrászda", "shop=confectionery", "pastry"), ("Zsolnay", "shop=gift", "china"), ("Röltex", "shop=fabric", "fabric"), ("Herendi Porcelán Palota", "shop=art", "china"), ("Zsolnay Kávéház", "amenity=cafe", "cafe"), ("Cukormentes cukrászda", "shop=confectionery", "pastry")):
         k = S.kind_of({"name": name, **dict([tag.split("=")])})
         assert kinds[k] == kind, (name, kinds[k])
 
@@ -217,7 +218,7 @@ def test_famous_places_look_at_their_streets():
 
 
 def test_fronts_of_the_city():
-    """No axis belongs to two fronts, no shop of the map has two, only vacant ones are closed, and every house with a door piece has a door."""
+    """No axis belongs to two fronts, no shop of the map has two (a place of its own as many as places_own.json says), only vacant ones are closed, and every house with a door piece has a door."""
     for r in packed():
         d = W.read_fronts(r)
         sf = d["sf"].astype(np.int64) & 65535
@@ -226,8 +227,9 @@ def test_fronts_of_the_city():
         for wall, axes, _ in sf:
             used.update((wall, a) for a in range(axes & 255, (axes & 255) + (axes >> 8) + 1))
         assert max(used.values()) == 1
-        shops = d["shop"][d["shop"] >= 0]
-        assert len(shops) == len(set(shops.tolist()))
+        for k, n in collections.Counter(d["shop"][d["shop"] >= 0].tolist()).items():
+            own = O.place(N.objects()["shop"]["osm"][k])
+            assert n == (len(own["fronts"]) if own else 1), (N.objects()["shop"]["name"][k], n)
         kinds, table = N.code("shop"), N.objects()["shop"]
         closed = (sf[:, 2] >> 8 & W.CLOSED) > 0
         assert all((kinds[table["kind"][k]] if k >= 0 else kind) == "vacant" for k, kind in zip(d["shop"][closed], d["kind"][closed]))
@@ -235,7 +237,7 @@ def test_fronts_of_the_city():
         for i in np.flatnonzero(region.cells[:, 0]):
             wall = W.Wall(region, i)
             house = int(region.src[i, 6])
-            doors[house] += sum(c[0].startswith(N.DOORS) for c in wall.cells)
+            doors[house] += sum(c[0].startswith((*N.DOORS, "grd_garage", "ind_door")) for c in wall.cells)       # a garage and a workshop have only theirs
             if wall.gate != W.NO_GATE and K.Ground(wall).doors:
                 needs.add(house)
         without = [h for h in needs if not doors[h]]
