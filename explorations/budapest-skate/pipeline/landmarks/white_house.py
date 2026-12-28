@@ -28,7 +28,7 @@ WS = [(42.14, 0.0), (42.95, 15.14)]                                       # sout
 WN = [(-41.32, 15.14), (-42.14, 0.0)]                                      # north end
 ES, EN = [(44.06, 36.32), (44.82, 50.69)], [(-39.12, 55.72), (-39.9, 41.34)]
 MID = (-18.5, 17.5)                                                       # the cross wing between the courts, from north to south
-STONE = "#c3b9a9"
+STONE = "#c9c2b5"
 
 
 def materials(k):

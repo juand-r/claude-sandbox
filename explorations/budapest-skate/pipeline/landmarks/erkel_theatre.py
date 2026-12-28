@@ -35,7 +35,7 @@ def arc(x, d=0.0):
 
 
 def materials(k):
-    k.material("stone", "#cbbfad", pattern="ashlar", size=(1.15, 0.52), color2="#a89c8a", line=0.015, vary=0.13)
+    k.material("stone", "#d6cfc3", pattern="ashlar", size=(1.15, 0.52), color2="#b0a798", line=0.015, vary=0.13)
     k.material("plaster", "#e8e9e8", vary=0.03)
     k.material("canopy", "#f0f1f2", vary=0.02)
     k.material("under", "#8e9294", vary=0.04)
