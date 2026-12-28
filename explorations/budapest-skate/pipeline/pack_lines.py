@@ -317,8 +317,23 @@ class Region:
 
 
 # ---- fences and walls ----
-def clear_of(R, lines, classes, beside=0.0, step=1.0):
-    """The parts of each line that do not lie on ground of these classes.  beside: only where the ground is of these classes this far on both sides as well"""
+LOW_DECK = 2.2                                                     # metres: below a bridge that lies higher than this over the ground a fence goes on
+
+
+def on_low_deck(pts):
+    """Which points lie where a bridge begins and is still close to the ground?  The ground step knows no bridges: to it the bare end of the street under one is the front of a plot, and it
+    puts a fence there, right across the street."""
+    s, hit = shared(), np.zeros(len(pts), bool)
+    i, k = s["tree"].query(shapely.points(pts), predicate="intersects")
+    for d in np.unique(k):
+        at = i[k == d]
+        hit[at] |= decks.height(s["decks"][d]["lines"], *pts[at].T) - s["terrain"].height(*pts[at].T) < LOW_DECK
+    return hit
+
+
+def clear_of(R, lines, classes, beside=0.0, step=1.0, also=None):
+    """The parts of each line that do not lie on ground of these classes.  beside: only where the ground is of these classes this far on both sides as well; also: a function that finds more
+    places to leave out"""
     if not lines:
         return []
     at = [np.linspace(0, lengths(c)[-1], max(int(lengths(c)[-1] / step), 1) + 1) for c in lines]
@@ -328,6 +343,8 @@ def clear_of(R, lines, classes, beside=0.0, step=1.0):
         side = np.concatenate([normals(p) for p in pts]) * beside
         for d in (side, -side):
             on &= np.isin(R.classes(np.concatenate(pts) + d), list(classes))
+    if also:
+        on |= also(np.concatenate(pts))
     out = []
     for c, a, hit in zip(lines, at, np.split(on, np.cumsum([len(a) for a in at])[:-1])):
         edge = np.flatnonzero(np.diff(np.r_[1, hit.astype(int), 1]))                                   # free from edge[0] up to before edge[1], and so on
@@ -358,9 +375,9 @@ def barriers(R, part):
                 items += [(cut(c, a, b), x, (*seed, i), True) for a, b, i in plots(c, seed)]
             else:
                 items.append((c, x, x["id"], False))
-    # Plots and streets come from different sources: what stands in the middle of a street is left out.
+    # Plots and streets come from different sources: what stands in the middle of a street or across the beginning of a bridge is left out.
     whole = [i for i, x in enumerate(items) if x[1]["kind"] in ("fence", "hedge", "chain_link", "concrete", "wood", "brick", "wall")]
-    parts = dict(zip(whole, clear_of(R, [items[i][0] for i in whole], DRIVEN, 0.8, 0.5)))
+    parts = dict(zip(whole, clear_of(R, [items[i][0] for i in whole], DRIVEN, 0.8, 0.5, on_low_deck)))
     items = [(c, x, seed, guess and c is line) for i, (line, x, seed, guess) in enumerate(items) for q in [parts.get(i, [line])] for c in q]
     if not items:
         return []
