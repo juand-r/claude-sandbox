@@ -170,14 +170,12 @@ def middle(k):
         holes = [arch(x, r) for x, r in ARCHES]
         front = s8.box_poly(-WM, -1.5, WM, S1)
         if k.lod < 2:
-            rings = [arch(x, r, 0.36) for x, r in ARCHES]
-            with k.use("stone"):
-                for p, o in zip(holes, rings):
-                    k.wall(1, 1, [(p, "open")], 1.1, outline=q.around(o, 0.02).intersection(front), reveal="stone")
-            front = front.difference(q.around(shapely.union_all(rings)))
-        with k.use("ashlar"):
-            for p in getattr(front, "geoms", [front]):
-                g7.plane(k, p, 0.0)
+            rings = [(arch(x, r, 0.36), [(p, "open")]) for (x, r), p in zip(ARCHES, holes)]
+            hidden = [s8.box_poly(-WM, -1.5, WM, SPRING + 0.02), s8.box_poly(-WM, BASE, WM, S1)]        # piers with their heads, string
+            q.pieced_wall(k, front, rings, hidden, "ashlar", 1.1, reveal="stone")
+        else:
+            with k.use("ashlar"):
+                g7.plane(k, front, 0.0)
         if k.lod == 2:
             with k.use("dark"):
                 for p in holes:
@@ -374,14 +372,11 @@ def ground(k, L, places, ovals=(), small=(), z1=S1, rich=True):
         return
     front = s8.box_poly(0, -1.5, L, z1)
     rings = [Polygon(q.arch_line(x, -1.6, 3.2, 2.02, n)) for x in places]
-    with k.use("stone"):
-        for x, o in zip(places, rings):
-            k.wall(1, 1, [(Polygon(q.arch_line(x, -1.6, 3.2, 1.75, n)), "window")], 0.4, outline=q.around(o, 0.02).intersection(front), glass="shop", reveal="stone")
-    front = front.difference(q.around(shapely.union_all(rings)))
-    ops = [(Polygon([(x + 0.85 * math.cos(a), 7.45 + 0.66 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 11 if k.lod == 0 else 7)[:-1]]), "window") for x in ovals]
-    ops += [rect(x, 6.6, 1.15, 1.5) for x in small]
-    with k.use("ashlar"):
-        k.wall(1, 1, ops, 0.4, outline=max(getattr(front, "geoms", [front]), key=lambda p: p.area), glass="shop", reveal="stone")
+    ellipse = lambda x, a, b: Polygon([(x + a * math.cos(t), 7.45 + b * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 11 if k.lod == 0 else 7)[:-1]])
+    groups = [(o, [(Polygon(q.arch_line(x, -1.6, 3.2, 1.75, n)), "window")]) for x, o in zip(places, rings)]
+    groups += [(ellipse(x, 1.05, 0.86), [(ellipse(x, 0.85, 0.66), "window")]) for x in ovals]
+    groups += [(s8.box_poly(x - 0.8, 6.35, x + 0.8, 8.35), [rect(x, 6.6, 1.15, 1.5)]) for x in small]
+    q.pieced_wall(k, front, groups, [s8.box_poly(0, -1.5, L, 0.6), s8.box_poly(0, BASE, L, z1)], "ashlar", 0.4, glass="shop", reveal="stone")
     with k.use("stone"):
         for x in places:
             s8.relief(k, Polygon(q.arch_line(x, 0.6, 3.2, 2.02, n)).difference(Polygon(q.arch_line(x, -1.6, 3.2, 1.75, n))), 0.08 if k.lod == 0 else 0.11)

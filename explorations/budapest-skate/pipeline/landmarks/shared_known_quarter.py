@@ -228,6 +228,18 @@ def plain_wall(k, whole, raised, material, pieces=(), margin="stone"):
         plane(k, around(covered, 0.02).intersection(whole).difference(shapely.union_all(list(pieces))))
 
 
+def pieced_wall(k, whole, groups, covered, material, depth, **how):
+    """Wall with openings in the shape `whole`, divided so that no corner of its plain part lies behind something raised (see plain_wall).
+    groups: [(outline of openings together with their raised frame, [openings]), ...]; covered: outlines of further raised parts; how: as for k.wall."""
+    pieces = []
+    for shape, openings in groups:
+        piece = around(shape, 0.02).intersection(whole).difference(shapely.union_all(pieces))
+        with k.use(material):
+            k.wall(1, 1, openings, depth, outline=piece, **how)
+        pieces.append(piece)
+    plain_wall(k, whole, [shape for shape, _ in groups] + list(covered), material, pieces, margin=material)
+
+
 def text_on_wall(k, words, height, x, z, d=0.0, gap=0.19):
     """Letters that belong to the architecture (carved or of ceramic), flat, d metres in front of the wall and centred on x. Hebrew runs from right to left."""
     if k.lod == 2:

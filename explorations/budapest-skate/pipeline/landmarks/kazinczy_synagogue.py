@@ -68,8 +68,17 @@ def front(k):
     with k.at(0, YF):
         with k.use("travertine"):
             k.wall(1, 1, [(gate, "open"), *sides], 0.5, outline=s8.box_poly(-4.6, -1.5, 5.2, PLINTH), door="door")
-        with k.use("brick"):
-            k.wall(1, 1, [(gate, "open"), *low, *high, eye, *lone], 0.26, outline=s8.box_poly(XL, PLINTH, XR, FRIEZE).union(s8.box_poly(XL, 0, -4.6, PLINTH)).union(s8.box_poly(5.2, 0, XR, PLINTH)), reveal="stone" if k.lod == 0 else None, back=0.5)
+        brick = s8.box_poly(XL, 0, XR, FRIEZE).difference(s8.box_poly(-4.6, -1, 5.2, PLINTH))
+        if k.lod == 2:
+            with k.use("brick"):
+                k.wall(1, 1, [(gate, "open"), *low, *high, eye, *lone], 0.26, outline=brick, back=0.5)
+        else:                                                          # in pieces, or dark wedges run across the wall from the corners behind the ornaments and the wings
+            groups = [(Polygon(q.arch_line(CX, PLINTH - 0.02, 3.86, 2.5, n)), [(gate, "open")]),
+                      (s8.box_poly(CX - 5.15, 7.32, CX + 5.15, 9.96).union(s8.box_poly(CX - 1.0, 9.9, CX + 1.0, 10.5)), low),
+                      (s8.box_poly(CX - 4.4, 11.08, CX + 4.4, 15.0), high), (shapely.Point(CX, 17.0).buffer(1.26, quad_segs=5), [eye])]
+            groups += [(s8.box_poly(o[0].bounds[0] - 0.18, o[0].bounds[1], o[0].bounds[2] + 0.18, o[0].bounds[3] + 0.2), [o]) for o in lone]
+            hidden = [s8.box_poly(XL, 0, -4.23, 6.5), s8.box_poly(4.9, 0, XR, 6.5), s8.box_poly(XL, 0, XR, PLINTH), s8.box_poly(XL, FRIEZE - 0.02, XR, FRIEZE)]      # wings, plinth, frieze
+            q.pieced_wall(k, brick, groups, hidden, "brick", 0.26, reveal="stone" if k.lod == 0 else None, back=0.5)
         portal(k, gate, sides)
         lower_row(k)
         upper_row(k)
