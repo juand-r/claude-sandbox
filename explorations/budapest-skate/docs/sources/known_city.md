@@ -13,6 +13,8 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 | gerbeaud_house | Gerbeaud house, Vörösmarty tér 7-8 | r11897 | finished; compared with a photograph from the same place |
 | torok_bank_house | Török bank house, Szervita tér 3 | w227214781 | finished; compared with a photograph from the same place |
 | rozsavolgyi_house | Rózsavölgyi house, Szervita tér 5 | r3019294 | finished; compared with a photograph from the same place |
+| servite_church | Church of Saint Anne (Servite church), Szervita tér 6 | w25042160 | finished; compared with a photograph from the same place |
+| thonet_house | Thonet house, Váci utca 11/a | r14637669 | finished; compared with a photograph from the same place |
 
 Two corrections of ids: the Thonet house (Váci utca 11/a) is r14637669, since w227214768 is Szervita tér 2; the Hotel Astoria is w241524013.
 
@@ -55,3 +57,27 @@ The mosaic in the gable (by Miksa Róth) is a free drawing of about 60 plain sha
 | Lajta Rózsavölgyi | 2017 | Fransvannes | CC BY-SA 4.0 |
 
 Guessed: the back, the yard, the exact number of windows of the top floor behind the railing.
+
+### servite_church
+
+| title | year | maker | licence |
+|---|---|---|---|
+| Budapest belvárosi szervita templom 2024 02 | 2024 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| Budapest belvárosi szervita templom 2024 01 | 2024 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| Servite Church (Budapest) | 2026 | Yair-haklai | CC BY-SA 4.0 |
+| Annakirche SO, 2024 Belváros-Lipótváros | 2024 | Globetrotter19 | CC BY-SA 4.0 |
+| Szervita templom oldalhomlokzat | 2010 | KovacsDaniel | CC BY-SA 3.0 |
+
+The side windows and strips come from the photograph of 2010, taken before the repair. Guessed: the length of the bays of the nave, the heights of the ridges, the size of the annex, the back of the choir.
+
+### thonet_house
+
+| title | year | maker | licence |
+|---|---|---|---|
+| Thonet House (Budapest) | 2026 | Yair-haklai | CC BY-SA 4.0 |
+| Budapest, house 11a Váci utca | 2024 | Dguendel | CC BY 4.0 |
+| Thonet house (1888), glazed ceramics facade, Váci Street, 2017 Budapest | 2017 | Globetrotter19 | CC BY-SA 3.0 |
+| Thonet ház, kora szecessziós jellegű rácsmotívummal ékesített háromszögletű kis erkélyekkel, 2017 Budapest | 2017 | Globetrotter19 | CC BY-SA 3.0 |
+| Budapest - Thonet ház (37578068365), (37578069015) | 2017 | Fred Romero | CC BY 2.0 |
+
+Guessed: the yard, the side to Aranykéz utca, height and slope of the roofs. The pattern of the tiles is a plain net that stands on its corner, not the pattern of the real tiles.
