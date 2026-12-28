@@ -171,6 +171,13 @@ TAGS = tag_table()
 # Closed, but the name still stands on the house, and people who know the city look for it.  The map has such places as disused:amenity and so on.
 STILL_THERE = {"n735222199": "Ruszwurm, confectioner since 1827, closed since August 2025", "n735750293": "Mátyás Pince", "w46769968": "Hotel Gellért", "w46769969": "Gellért bath, closed until 2028",
                "r21078808": "market hall in Hold utca"}
+# Famous places whose front is much wider than usual for their kind; the map has only a point or the door.  Metres along the wall, from knowledge of the city.  ALONE: nobody else has a shop in their house.
+WIDE_FRONTS = {"n276510449": 24.0,         # Gerbeaud: the ground floor on Vörösmarty tér
+               "n1217565779": 13.0,        # Centrál: from the corner of Irányi utca along Károlyi utca
+               "n2157322694": 9.5,         # Művész: the three windows left of the gate
+               "n735731334": 12.0,         # Bambi
+               "w25227262": 24.0}          # Gundel
+ALONE = {"n276510449", "w25227262"}
 KEYS = ("shop", "amenity", "tourism", "healthcare", "craft", "leisure", "club", "office", "disused:shop")
 
 
@@ -215,9 +222,9 @@ def gather(fronts):
         if k is None or T.number(t.get("layer", "0").split(";")[0], 0) < 0 or t.get("location") == "underground":
             continue
         out.append((np.array(g.representative_point().coords[0]), g, k, t, i))
-    missing = set(STILL_THERE) - {p[4] for p in out}
+    missing = (STILL_THERE.keys() | WIDE_FRONTS.keys()) - {p[4] for p in out}
     if missing:
-        raise RuntimeError(f"STILL_THERE: the map has no such closed places any more: {missing}")
+        raise RuntimeError(f"STILL_THERE, WIDE_FRONTS: the map has no such places any more: {missing}")
     print(f"{len(out)} places in the map")
     return out
 
@@ -434,6 +441,10 @@ def fix_places(fronts, places, doors, inside_zone):
         want = PLATE_WIDTH if plate else WIDTH[kind] if g is None else np.clip(1.1 * np.sqrt(min(g.area, size[h])), 0.7 * WIDTH[kind], 2.2 * WIDTH[kind])
         if g is not None and g.area <= WHOLE_HOUSE * size[h] and u1 > u0:
             want = np.clip(u1 - u0, MIN_WIDTH, 2.2 * WIDTH[kind])
+        if places[i][4] in WIDE_FRONTS:
+            want, ln = WIDE_FRONTS[places[i][4]], fronts.on_wall(s, q)[1]
+            u0 = float(np.clip((u0 + u1 - want) / 2, 0.0, max(ln - want, 0.0)))
+            u1 = min(u0 + want, ln)
         rows.append((s, u0, u1, float(want), kind, i, floor or 0, plate, name))
     print(f"{len(rows)} places on walls, {len(open_air)} in the open, left out:", dict(count))
     return pack_walls(fronts, places, rows, doors, door_at), open_air

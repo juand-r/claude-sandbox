@@ -34,6 +34,7 @@ from surface import Surface
 # Costs of a place for a shop, in metres.  A shift counts as it is up to NEAR, and what goes beyond it STEEP times more; nothing is moved farther than FAR.  A shop without a window is the dearest thing: its neighbours rather make room.
 NEAR, STEEP, FAR, NO_WINDOW = 1.5, 3.0, 2.9, 12.0
 NARROWER = 3.2                                                      # times the missing share of the usual width of its kind: half of it is a little dearer than a shift by NEAR
+CENTRED = 0.02                                                      # for each metre from the middle of an outline: it decides only where everything else is equal
 OWN_DOOR = 1.6                                                      # metres: an entrance of the map this near to a shop, in a house with other doors, is that of the shop
 SLOPE_ROOM = (-0.5, 0.6)                                            # metres that the pavement at the ends of a front may lie below and above its foot
 GROWN = 1.2                                                         # metres that the middle of a shop may move when it takes a single free axis beside it
@@ -145,7 +146,7 @@ def place(ground, places, widest=WIDEST):
             if p.u0 - near * wall.step < wall.middle(a) < p.u1 + near * wall.step:
                 for c in range(1, min(widest, n - a, p.want) + 1):
                     d = p.away((wall.middle(a) + wall.middle(a + c - 1)) / 2, ends(wall, c))
-                    here = d + STEEP * max(0.0, d - NEAR) + NARROWER * (p.want - c) / p.want
+                    here = d + STEEP * max(0.0, d - NEAR) + NARROWER * (p.want - c) / p.want + CENTRED * abs((wall.middle(a) + wall.middle(a + c - 1)) / 2 - p.middle)
                     if d <= FAR and here + best[k + 1, a + c] < cost and fits(a, c):
                         cost, move = here + best[k + 1, a + c], ("here", c)
             best[k, a], how[k, a] = cost, move
@@ -256,7 +257,7 @@ def region_fronts(r, walls, doors, mine):
         i = None if w is None else region.wall(walls[s["building"][k]][w[0]])
         if i is None or s["floor"][k] or kind in WINDOWLESS:
             continue
-        if kind in WHOLE_HOUSES:
+        if kind in WHOLE_HOUSES or s["osm"][k] in S.ALONE:
             whole.add(int(region.src[i, 6]))
         u0, u1 = np.clip(w[1] + np.array([s["from_"][k], s["to"][k]], float) - s["along"][k], 0, w[2])
         if kind in OVER_THE_DOOR and not s["plate"][k]:
