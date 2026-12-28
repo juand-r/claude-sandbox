@@ -5,7 +5,8 @@ them in the street; their names stand in a typeface of ours, there are no logos.
 """
 
 # Forms; the numbers are read by web/src/world/names_text.js
-PANEL, LIGHTBOX, LETTERS, WOOD, AWNING, VALANCE, BLADE, CROSS, PLATE, STREET, NUMBER, STOP = range(12)
+PANEL, LIGHTBOX, LETTERS, WOOD, AWNING, VALANCE, BLADE, CROSS, PLATE, STREET, NUMBER, STOP, OVAL = range(13)
+FORM_OF = {"panel": PANEL, "lightbox": LIGHTBOX, "letters": LETTERS, "wood": WOOD, "plate": PLATE, "oval": OVAL}      # as places_own.json calls them; oval: an enamelled sheet flat on the wall, the name in a slight arch, two smaller lines below
 FACES = ["plain", "narrow", "serif", "script", "heavy", "plate", "deco", "icon"]
 PLAIN, NARROW, SERIF, SCRIPT, HEAVY, PLATE_FACE, DECO, ICON = range(8)
 CAPS, HANGING, DARK = 1, 2, 4                                              # flags: capital letters; the board is fixed to a lamp or a post and not to a wall; single letters take the darker of the two colours
@@ -24,6 +25,7 @@ COLOURS = {
     "rent": ("#dcae35", "#8c2620", "#a17e22"), "bank_green": ("#3b6b45", "#f0f0ea", "#2b5033"), "bank_red": ("#e6e4de", "#a3282c", "#b5b7b5"), "bank_yellow": ("#dcc53e", "#1f2022", "#a8962c"),
     "market_blue": ("#28447a", "#e5c63f", "#1d325a"), "market_red": ("#a02d2c", "#f1eee7", "#74211f"), "market_green": ("#e5e5de", "#2d7044", "#b3b8b0"), "burger": ("#3f3a35", "#d9a63a", "#2b2724"),
     "coffee_green": ("#28493b", "#edeae0", "#1b3329"), "post": ("#2f5d3f", "#e6d06a", "#234630"), "parlour": ("#6d4a5d", "#f0e8e4", "#4d3341"), "iron_frame": ("#dde2e1", "#1f2928", "#1d2021"), "on_dark_cloth": ("#2b3036", "#e6dfcd", "#2b3036"), "on_pale_cloth": ("#d9d2c0", "#3a2c26", "#d9d2c0"),
+    "tomato": ("#c33a2b", "#f6f1e6", "#ead2c2"),
 }
 ON_CLOTH = ("on_dark_cloth", "on_dark_cloth", "on_pale_cloth", "on_dark_cloth")        # letters on the awnings of the houses, in the order of AWNINGS in web/src/world/facade/surfaces.js: red, green, sand, dark grey
 NUMBER_OF = {n: i for i, n in enumerate(COLOURS)}

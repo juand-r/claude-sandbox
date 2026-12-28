@@ -5,10 +5,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { CLOSED, OUTFITS } from '../web/src/world/facade/outfits.js';
 import { plan } from '../web/src/world/facade/furnish.js';
-import { TRADE } from '../web/src/world/facade/trades.js';
+import { OWN, TRADE, TRADES } from '../web/src/world/facade/trades.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..'), SLOTS = ['low', 'top', 'sheet', 'door', 'pull', 'front', 'near', 'lamps', 'far', 'back'];
-const source = ['fronts', 'middles', 'backs', 'lamps', 'glass'].map((m) => fs.readFileSync(`${ROOT}/pipeline/rooms/${m}.py`, 'utf8')).join('\n');
+const source = ['fronts', 'middles', 'backs', 'lamps', 'glass', 'own'].map((m) => fs.readFileSync(`${ROOT}/pipeline/rooms/${m}.py`, 'utf8')).join('\n');
 const drawn = [...source.matchAll(/^(?:@thing|@flat|letters|poster)\("(\w+)"/gm)].map((m) => m[1]), people = [...source.matchAll(/^@thing\("(\w+)".*open_only=True/gm)].map((m) => m[1]);
 const rooms = Object.entries(OUTFITS).flatMap(([trade, o]) => ['now', 'old'].flatMap((age) => (o[age] ?? []).map((room, i) => ({ name: `${age} ${trade} ${i}`, room }))));
 const things = (room) => SLOTS.flatMap((s) => (room[s] ?? []).slice(4)).filter(Boolean);
@@ -24,6 +24,12 @@ test('the rooms hold only things that are drawn, and nothing is drawn for nothin
   assert.ok(drawn.length > 100, `only ${drawn.length} things found in pipeline/rooms`);
   const used = new Set([...rooms.flatMap(({ room }) => things(room)), ...Object.values(CLOSED).filter(Boolean)]), own = [...used].filter((n) => !drawn.includes(n) && !/^led_|^card_/.test(n));
   assert.deepEqual(own, [], 'not drawn'); assert.deepEqual(drawn.filter((n) => !used.has(n)), [], 'drawn, but in no room');
+});
+
+test('a room of a single place has one trade and one outfit, and its window lies in the opening', () => {
+  const own = Object.keys(TRADE).filter((t) => TRADE[t] >= OWN), named = Object.values(JSON.parse(fs.readFileSync(`${ROOT}/pipeline/places_own.json`, 'utf8')).places).flatMap((p) => p.fronts.map((f) => f.trade));
+  assert.deepEqual([...new Set(named)].sort(), own.sort(), 'the trades from OWN on are those of places_own.json'); assert.ok(own.every((t) => !TRADES[t].length && OUTFITS[t].now.length === 1 && !OUTFITS[t].old), 'each has one room, which chance does not choose');
+  for (const { name, room } of rooms) if (room.window) assert.ok(room.window[0] >= 0 && room.window[0] < room.window[1] && room.window[1] <= 1, name);
 });
 
 test('nobody sits in a closed shop', () => { assert.ok(people.length > 5); assert.deepEqual(people.filter((n) => !(n in CLOSED)), []); assert.ok(Object.values(CLOSED).every((n) => !people.includes(n))); });

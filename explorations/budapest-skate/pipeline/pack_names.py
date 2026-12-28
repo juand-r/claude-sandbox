@@ -29,6 +29,7 @@ import names_glyphs as G
 import names_landmarks as L
 import names_rules as R
 import packlib as P
+import places_own as O
 from modules.ground import SIGNS
 from names_walls import AWNED, FLAT, GATE, GATE_SURROUND, Region, Wall, grounds, light, read_fronts, wall_at
 from surface import Surface
@@ -180,6 +181,7 @@ def words():
     w |= {G.plain(x) for x in o["nameplate"]["name"]} | {clean_number(x) for x in o["address"]["number"]} | {G.plain(x) for x in o["address"]["street"]} | set(ranges())
     w |= {district_line(d, q, c) for d, q in {(int(d), q) for d, q in zip(o["nameplate"]["district"], plate_quarters())} for c in ("enamel_white", "enamel_ivory", "castle", "iron_frame")}
     w |= {G.plain(x) for x in o["stop"]["name"]} | {R.KINDS[k][5] or "" for k in R.KINDS} | {"T"} | {x for (x, _), _ in R.UNMAPPED + R.VISITORS}
+    w |= {q.get(k, "") for p in O.table()["places"].values() for q in p["signs"] for k in ("text", "sub", "third")}
     out = {x: i for i, x in enumerate(sorted(w))}
     if out[""] != 0 or len(out) > 65535:
         raise ValueError(f"{len(out)} words do not fit into 16 bits")
@@ -484,10 +486,17 @@ def beside_door(signs, wall, a, name, word, kind, rng, seed):
     return any(small_plate(signs, wall, wall.middle(a) + s * side, name, word, kind, rng, seed) for s in ((1, -1) if rng.random() < 0.5 else (-1, 1)))
 
 
+def own_signs(signs, wall, place):
+    """What places_own.json hangs on the front of a place, and nothing else."""
+    for q in place["signs"]:
+        u = wall.middle(q["axis"]) + q["x"]
+        signs.on_wall(wall, u, wall.ground(u) + q["z"], q["w"], q["h"], R.FORM_OF[q["form"]], face=R.SERIF, colour=q["colour"], text=q["text"], sub=q.get("sub", ""), third=q.get("third", ""))
+
+
 def shops(signs, region, walls, mine, surface, fronts):
     """Signs of all shops.  mine: rows of the shops of the map in this region; fronts: what pack_shops.py has decided (names_walls.read_fronts)"""
     s, kinds, texts = objects()["shop"], code("shop"), shop_names()
-    by_wall, count, wild, models = collections.defaultdict(list), collections.Counter(), 0, collections.defaultdict(list)
+    by_wall, own, count, wild, models = collections.defaultdict(list), {}, collections.Counter(), 0, collections.defaultdict(list)
     for k in mine:
         if not R.KINDS[kinds[s["kind"][k]]][1]:
             continue
@@ -498,6 +507,9 @@ def shops(signs, region, walls, mine, surface, fronts):
         i = None if w is None else region.wall(walls[s["building"][k]][w[0]])
         if i is None:
             wild += 1
+            continue
+        if O.place(s["osm"][k]):
+            own[k] = i
             continue
         u0, u1 = np.clip(w[1] + np.array([s["from_"][k], s["to"][k]], float) - s["along"][k], 0, w[2])          # where it is after the map
         by_wall[i].append((float(u0), float(u1), k))
@@ -517,7 +529,7 @@ def shops(signs, region, walls, mine, surface, fronts):
         placed = {k: (a, b, flags) for a, b, flags, k, _, _ in table[i] if k >= 0}
         for a, b, flags, k, word, kind in table[i]:
             awning = bool(flags & AWNED)
-            if flags & GATE and k < 0:
+            if flags & GATE and k < 0 or k in own:
                 continue
             if not flags & GATE:
                 if wall.cells[a][0] not in SIGNS:
@@ -569,6 +581,9 @@ def shops(signs, region, walls, mine, surface, fronts):
                 continue
             if rng.random() < R.KINDS[kind][4] and (not cloth or kind == "pharmacy"):
                 blade(signs, wall, edge, name, word, kind, rng, seed, low=low if not cloth else 3.6)
+    for k, i in own.items():
+        own_signs(signs, walls_[i], O.place(s["osm"][k]))
+        count["place of its own"] += 1
     for i, at, k, name, word, kind, rng, seed in later:
         count["plate" if small_plate(signs, walls_[i], at, name, word, kind, rng, seed) else "no room"] += 1
     for i, at, k, name, word, kind, rng, seed in upstairs:          # beside the nearest door of the house

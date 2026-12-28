@@ -17,7 +17,7 @@ import { hyp } from '../core/math.js';
 
 const CELL = 64, HALF = 512;                                         // metres
 const MOVE = 6;                                                      // the lists are made anew after so many metres
-const CLASS = [{ form: [FORM.panel, FORM.lightbox, FORM.letters, FORM.wood, FORM.awning, FORM.valance, FORM.blade, FORM.cross], reach: 230 }, { form: [FORM.street, FORM.stop], reach: 110 }, { form: [FORM.number, FORM.plate], reach: 55 }];
+const CLASS = [{ form: [FORM.panel, FORM.lightbox, FORM.letters, FORM.wood, FORM.awning, FORM.valance, FORM.blade, FORM.cross], reach: 230 }, { form: [FORM.street, FORM.stop, FORM.oval], reach: 110 }, { form: [FORM.number, FORM.plate], reach: 55 }];
 const CLASS_OF = new Uint8Array(16); CLASS.forEach((c, i) => { for (const f of c.form) CLASS_OF[f] = i; });
 const NEARER = { low: 0.6, medium: 0.8, high: 1, ultra: 1.25 };       // the reach by quality
 const MAX_SIGNS = 4096, MAX_LETTERS = 32768;

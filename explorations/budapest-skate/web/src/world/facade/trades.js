@@ -44,5 +44,8 @@ export const TRADES = {
   household: ['variety'],
   toys: ['toys'],
   bicycles: ['bicycle'],
+  // from here on: rooms of single places (pipeline/places_own.json gives a front the name of one of these); a new one goes to the end
+  kadar: [], kadar_hall: [],                                       // Kádár étkezde, Klauzál tér 9: the part with the door, the larger part beside it
 };
 export const TRADE = Object.fromEntries(Object.keys(TRADES).map((name, number) => [name, number]));
+export const OWN = TRADE.kadar;                                    // from this number on: single places

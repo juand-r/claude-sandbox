@@ -5,6 +5,7 @@
 //   deep     the back wall; rows: the two rows of furniture; panel: [height, colour] of a wooden panelling; floor: [kind, colour, colour of the joints or of the other tiles]
 //   light    [colour, strength] of the lamps; hang: how high they hang (0 or less: below the ceiling); even: share of the light that is the same everywhere; after: share that stays on after closing
 //   walls 3, a 4, b 3, ink 3: colours, of which a shop takes one each.  Paints of the furniture: a upholstery and accents, b wood, c cloth; ink: letters on the glass
+//   upper    [height, colour] of the walls above that height; window: [from, to] of the window as shares of the opening, the rest is the door (else the left 62 %); fall: how fast daylight fades inwards (else 0.7 per metre)
 //   film     how dense a foil in colour a covers the whole glass; lowTo: up to here the glass has what stands in "low", or a curtain ("cloth" with chequers in colour a, or "lace"); topFrom: from here on what stands in "top" (both above the pavement)
 // and what stands there, [width of a cell, height of its feet, share of the cells that have something, how far it may stand off their middle or 'fill', four things in turn (null: nothing)]:
 //   low, top, sheet, door, pull   on the glass (door: at eye height, pull: at the handle); front: the display; near, far: the rows; lamps: above the first row; back: at the walls
@@ -13,7 +14,7 @@ const WARM = '#ffcb95', SOFT = '#ffddb8', WHITE = '#fff3e4', COLD = '#e8f1ff';
 const GOLD = ['#d9b45b', '#f2efe6', '#e8dcc0'], PALE = ['#f2efe6', '#f2efe6', '#d8dde0'], RED = ['#b9302b', '#f2efe6', '#2f4a8c'];
 
 export const CLOSED = {                                            // what one sees instead of the people when nobody is there
-  guests_cloth: 'table_cloth', guests_cafe: 'table_cafe', guests_etkezde: 'table_chequer', bar_man: 'bar_front', haircut: 'chair_barber', desk_clerk: 'desk',
+  guests_cloth: 'table_cloth', guests_cafe: 'table_cafe', guests_etkezde: 'table_chequer', guests_kadar: 'table_kadar', bar_man: 'bar_front', haircut: 'chair_barber', desk_clerk: 'desk',
   waiter: null, assistant: null, customer_woman: null, customer_man: null, white_coat: null, card_open: null, led_open: null,
 };
 
@@ -42,6 +43,12 @@ const etkezdek = [
   { ...etkezde, ...letters('words_etkezde', 'words_restaurant'), ...lamps('lamp_globe', 1.9, 2.1), light: [SOFT, 1.0], floor: ['tiles', '#9a6a4c', '#5b4030'], ...lace, near: [2.0, 0, 0.96, 0.4, 'table_chequer', 'guests_etkezde', 'table_inn', 'guests_etkezde'],
     far: [2.5, 0, 0.9, 0.2, 'bar_man', 'table_chequer', 'bar_front', 'guests_etkezde'], back: [2.5, 0, 1, 0, 'back_pictures', 'back_etkezde', 'back_coats'] },
 ];
+
+// Kádár étkezde, Klauzál tér 9, after photographs taken in the room: high, bright by day, pale blue walls that are cream above 4 m, small tables with red and white cloths.
+const kadar = {
+  deep: 4.7, rows: [1.45, 3.1], light: [WARM, 0.95], even: 0.55, after: 0.05, fall: 0.27, walls: ['#c3d3dc'], upper: [4.0, '#e8dcc2'], c: '#efe9e2', a: ['#a9283a'], b: ['#a8713c'], ink: ['#6f1a28'],
+  near: [1.9, 0, 1, 0.3, 'guests_kadar', 'table_kadar'], far: [1.9, 0, 1, 0.3, 'table_kadar', 'table_kadar', 'guests_kadar', 'table_kadar'],
+};
 
 export const OUTFITS = {
   empty: { hours: [0, 0, 0, 0.3], now: [
@@ -211,5 +218,13 @@ export const OUTFITS = {
   ] },
   bicycles: { hours: [9.5, 17.8, 1, 0.45], now: [
     { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [WHITE, 1.5], floor: ['plain', '#77746e'], a: ['#2f5fa0', '#c0392b', '#2f7d4a', '#d08a2a'], rows: [1.0, 3.0], near: [2.1, 0.06, 0.92, 0.3, 'bike_front', 'bikes', 'bike_front'], far: [1.9, 0, 0.9, 0.3, 'counter_shop', 'bikes'], back: [2.5, 0, 1, 0, 'back_tools'] },
+  ] },
+  // ---- rooms of single places ----
+  // The map gives the hours (Tu-Sa 11:00-17:00).  The left third of the opening is the door; the pane over the window beside it carries the lettering.
+  kadar: { hours: [11, 17, 0, 0], now: [
+    { ...kadar, window: [0.427, 0.95], panel: [1.3, '#a5622d'], floor: ['chequers', '#d8d4ca', '#232222'], ...lamps('lamp_iron', 4.6, 3.05), topFrom: 2.1, top: [1.2, 2.21, 1, 0, 'kadar_glass'], back: [2.4, 0, 1, 0, 'back_kadar', 'back_kadar_hall'] },
+  ] },
+  kadar_hall: { hours: [11, 17, 0, 0], now: [
+    { ...kadar, window: [0, 1], floor: ['boards', '#b3824a'], ...lamps('lamp_cluster', 2.3, 3.0), back: [2.4, 0, 1, 0, 'back_kadar_hall', 'back_kadar_hall', 'back_coats', 'back_kadar_hall'] },
   ] },
 };

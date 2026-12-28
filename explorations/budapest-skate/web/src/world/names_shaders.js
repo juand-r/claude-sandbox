@@ -21,7 +21,7 @@ Sign signAt(int i) {
   int k = int(d.x); s.lit = k & 7; s.edging = k >> 3 & 3; s.hang = float(k >> 5 & 1); s.squeeze = d.y; s.sky = d.z; s.wide = d.w;
   float r = fract(s.seed * 7.31 + s.half_.x), h = uNight.w, until = s.form == F_CROSS || r > 0.88 ? 30.0 : 21.7 + 2.6 * r;                    // most go out between 21:40 and midnight; pharmacies and some others burn all night
   s.on = uNight.x * (h > 12.0 ? step(h, until) : until > 24.0 ? 1.0 : step(5.4 + 2.0 * r, h) + step(h, until - 24.0));
-  float far = length(s.pos), reach = s.form < F_PLATE ? uReach.x : s.form == F_STREET || s.form == F_STOP ? uReach.y : uReach.z; s.fade = smoothstep(reach, reach * 0.82, far);                    // signs come out of the wall little by little (faded())
+  float far = length(s.pos), reach = s.form < F_PLATE ? uReach.x : s.form == F_STREET || s.form == F_STOP || s.form == F_OVAL ? uReach.y : uReach.z; s.fade = smoothstep(reach, reach * 0.82, far);                    // signs come out of the wall little by little (faded())
   return s;
 }`;
 
@@ -33,7 +33,7 @@ out vec2 vP; flat out vec2 vHalf; flat out vec3 vN, vR, vGround, vInk, vEdge; fl
 #endif
 void main() {
   Sign s = signAt(gl_InstanceID); int face = gl_VertexID / 6, c = gl_VertexID % 6; vec2 q = c == 0 || c == 3 ? vec2(-1, -1) : c == 1 ? vec2(1, -1) : c == 2 || c == 4 ? vec2(1, 1) : vec2(-1, 1);
-  if (s.form == F_LETTERS || s.form == F_VALANCE || s.form == F_CROSS || (face == 5 && s.hang < 0.5) || s.depth <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  if (s.form == F_LETTERS || s.form == F_VALANCE || s.form == F_CROSS || (face == 5 && s.hang < 0.5) || (face > 0 && s.form == F_OVAL) || s.depth <= 0.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   bool cloth = s.form == F_AWNING; float H = s.half_.y, eave = -H + ${f(VALANCE)}; vec3 l, n;                        // l: right (shares), up (metres), 0 at the wall and 1 at the front
   if (face == 0) { l = vec3(q.x, cloth ? (q.y < 0.0 ? -H : eave) : q.y * H, 1.0); n = vec3(0, 0, 1); }
   else if (face == 1 || face == 2) { float e = face == 1 ? -1.0 : 1.0, d = q.x * e < 0.0 ? 1.0 : 0.0; l = vec3(e, cloth ? (d > 0.5 ? eave - (q.y < 0.0 ? 0.02 : 0.0) : q.y < 0.0 ? eave : H) : q.y * H, d); n = vec3(e, 0, 0); }
@@ -82,6 +82,9 @@ Board boardAt(int form, int edging, vec2 p, vec2 H, vec3 ground, vec3 ink, vec3 
     float worn = seed * seed * seed * k * (form == F_PLATE ? 0.4 : edging == ${EDGE.iron} ? 0.15 : 1.0), rust = smoothstep(0.62, 0.8, fine * 0.55 + vnoise(at * 55.0) * 0.45 + 0.35 * smoothstep(0.02, 0.0, min(e, abs(r - size))) - 0.32 * (1.0 - worn)); b.c = mix(b.c, vec3(0.10, 0.045, 0.022), rust * 0.8); b.rough = mix(b.rough, 0.9, rust);
     if (form == F_PLATE && ground.r > ground.b * 2.4) { b.metal = 0.75; b.rough = 0.38; b.c *= 1.5; }        // brass
   } else if (form == F_STOP) b.rough = 0.4;
+  else if (form == F_OVAL) {                                         // enamel, a little domed, a dark rim, a thin line inside it
+    float r = length(p / H), in_ = (1.0 - r) * min(H.x, H.y); b.rough = 0.22; b.c = mix(b.c, edge, stroke(in_ - 0.035, 0.007, px)); b.c = mix(b.c, vec3(0.05, 0.035, 0.03), past(0.01 - in_, px)); b.tilt = p / H * (0.05 + 0.3 * smoothstep(0.03, 0.0, in_)) * k;
+  }
   else {                                                            // painted sheet or board
     float step_ = H.x > 1.9 ? H.x * 2.0 / ceil(H.x / 1.5) : 1e3, j = abs(fract((p.x + H.x) / step_) - 0.5) * step_; j = step_ < 1e2 ? stroke(step_ * 0.5 - j, 0.004, px) : 0.0; b.c *= 1.0 - 0.45 * j;
     b.c = mix(b.c, edge, past(0.014 - e, px)); if (edging == ${EDGE.inset}) b.c = mix(b.c, ink, stroke(e - 0.045, 0.006, px) * 0.75); b.rough = 0.38 + 0.2 * seed;
@@ -113,7 +116,7 @@ void main() {
     s.normal = normalize(vN + vR * b.tilt.x + vec3(0, 1, 0) * b.tilt.y); if (form == F_AWNING) s.model = MODEL_CLOTH; else shineOf(s, vWhat.y, b, vP, vHalf, 0.0, vInk, vNum.x, vNum.z, px);
   } else if (face == 5) { s.albedo = vec3(0.34); s.rough = 0.5; s.metal = 0.6; }          // zinc back of a plate on a post
   else { s.albedo = form == F_AWNING ? vGround * 0.7 : vEdge; s.rough = 0.5; if (face == 4) s.ao = 0.6; if (form == F_LIGHTBOX && vNum.z > 0.0) s.glow = vEdge * uNight.z * 0.03; }
-  if (faded(vFade)) discard;                                       // at the end: the slopes above need all pixels
+  if (faded(vFade) || (form == F_OVAL && length(vP / vHalf) > 1.0)) discard;      // at the end: the slopes above need all pixels
   writeSurface(s);
 }`;
 

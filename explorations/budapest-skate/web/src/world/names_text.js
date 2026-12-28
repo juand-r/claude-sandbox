@@ -1,7 +1,7 @@
 // Where each letter of a sign stands.  Pure arithmetic, no graphics: tests/names_text.test.mjs.
 // A sign is a record of 14 words of 16 bits (pipeline/pack_names.py); the letters are glyphs of glyphs.bin (pipeline/names_glyphs.py).
 export const COLUMNS = 14;
-export const FORM = { panel: 0, lightbox: 1, letters: 2, wood: 3, awning: 4, valance: 5, blade: 6, cross: 7, plate: 8, street: 9, number: 10, stop: 11 };        // as in pipeline/names_rules.py
+export const FORM = { panel: 0, lightbox: 1, letters: 2, wood: 3, awning: 4, valance: 5, blade: 6, cross: 7, plate: 8, street: 9, number: 10, stop: 11, oval: 12 };        // as in pipeline/names_rules.py
 export const FONT = { plain: 0, narrow: 1, serif: 2, script: 3, heavy: 4, plate: 5, deco: 6, icon: 7 };
 const CAPS = 1;
 export const HANGING = 2, DARK = 4;                                  // flags: capital letters; fixed to a post and not to a wall; single letters in the darker colour
@@ -87,6 +87,12 @@ export function lettering(L, words, r, o, put) {
   }
   if (form === FORM.valance || form === FORM.awning) {
     const h = form === FORM.awning ? VALANCE : H, y = form === FORM.awning ? -H / 2 + h / 2 : 0, s = Math.min(0.5 * h / cap, 0.9 * W / L.width(face, text)); row(face, text, y - cap * s / 2, s, 1, 0); return 1;
+  }
+  if (form === FORM.oval) {                                          // the name in a slight arch, up to two smaller lines below it
+    const half = 0.37 * W, s = Math.min(2 * half / L.width(face, text, 0.03), 0.2 * H / cap), wide = L.width(face, text, 0.03) * s / 2;
+    L.line(face, text, -wide, -0.03 * H, s, 1, 0.03, (k, x, y, size) => put(k, x, y + 0.05 * H * (1 - ((x + L.advance(k) * size / 2) / wide) ** 2), size));
+    [[sub, 0.27, 0.05, -0.17], [third, 0.2, 0.04, -0.25]].forEach(([t, w, h, y]) => { if (t) { const z = Math.min(2 * w * W / L.width(face, t, 0.12), h * H / cap); L.line(face, t, -L.width(face, t, 0.12) * z / 2, y * H, z, 1, 0.12, put); } });
+    return 1;
   }
   if (form === FORM.stop) {
     const lines = L.width(face, text) * 0.36 * H / cap > W * 0.94 && split(text) || [text], s = Math.min((lines.length > 1 ? 0.3 : 0.42) * H / cap, 0.94 * W / Math.max(...lines.map((l) => L.width(face, l)))), step = cap * s * 1.5;

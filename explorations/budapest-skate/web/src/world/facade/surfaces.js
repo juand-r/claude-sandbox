@@ -1,5 +1,7 @@
 // What walls are made of and what time did to them.  Used by the wall shader, by the near mesh and by the gable walls in the roof shader, so that one runs into the other.
 // All dirt is noise with a known mean, so a wall has the same mean colour at every distance.
+import { OWN } from './trades.js';
+
 export const STAIN_SIZE = 24;                                      // metres after which the noise of the dirt repeats (stains.js)
 export const TAGS = { columns: 4, rows: 8, w: 256, h: 128 };        // cells of the picture with the graffiti, and their size in texels
 
@@ -136,7 +138,7 @@ void tenantOf(inout House h, int piece, uint front) {
   if (!isFront(h, piece)) return;
   h.trade = int(front & 63u); h.nth = int(front >> 6u & 7u); h.wide = int(front >> 9u & 7u) + 1; h.old = (front >> 12u & 1u) > 0u; h.tenant = pcg(h.seed * 977u + (front & 65087u)) | 1u;          // the same for all axes of the front: without the number of the axis
   if (piece == h.shut) { h.frame = shutterPaint(hashU(h.tenant + 3u)); return; }
-  h.frame = mix(h.frame, shopPaint(hashU(h.tenant + 3u)), step(0.2, hashU(h.tenant + 4u)));       // one in five has the paint of the house
+  if (h.trade < ${OWN}) h.frame = mix(h.frame, shopPaint(hashU(h.tenant + 3u)), step(0.2, hashU(h.tenant + 4u)));       // one in five has the paint of the house, and so have the places that have a room of their own
 }
 // Some tenants have changed their windows: white plastic in old houses, brown foil in the blocks.
 vec3 frameTint(House h, uint seed) {

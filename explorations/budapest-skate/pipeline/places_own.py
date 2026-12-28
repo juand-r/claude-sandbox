@@ -7,7 +7,9 @@ places    key: id of the shop in the map ("osm" in objects.pkl)
   house     where it stands
   fronts    the window axes that belong to it, counted from the left end of the wall as one sees it from the street: axis; axes: how many (1); trade: its room (web/src/world/facade/trades.js and outfits.js);
             second: it has the second shop front of the house (shopB) instead of the first (shop)
-  signs     everything that hangs outside.  form: names_rules.FORM_OF; axis, x: metres from the middle of this axis to the right; z: height of its middle above the pavement; w, h; colour: names_rules.COLOURS; text, sub
+  signs     everything that hangs outside.  form: names_rules.FORM_OF; axis, x: metres from the middle of this axis to the right; z: height of its middle above the pavement; w, h; colour: names_rules.COLOURS;
+            text, sub, third: the name and smaller lines below it
+Beside such a place the rules go on as everywhere; "shopShare": 0 in the look of its house keeps invented shops away.
 Nothing else hangs on the fronts of such a place: no name on the wall, no board, no sign at right angles.  Lettering on the glass belongs to its room.
 
 To add a place: look at photographs of its front and of its room (docs/STREET.md, "Places of their own"), write the entry, give it a trade with a room; then run facade_table.py, pack_buildings.py, pack_shops.py,
@@ -18,7 +20,7 @@ import json
 from pathlib import Path
 
 FILE = Path(__file__).resolve().with_suffix(".json")
-KEYS = {"houses": {"name", "look"}, "places": {"name", "house", "fronts", "signs"}, "fronts": {"axis", "axes", "trade", "second"}, "signs": {"form", "axis", "x", "z", "w", "h", "colour", "text", "sub"}}
+KEYS = {"houses": {"name", "look"}, "places": {"name", "house", "fronts", "signs"}, "fronts": {"axis", "axes", "trade", "second"}, "signs": {"form", "axis", "x", "z", "w", "h", "colour", "text", "sub", "third"}}
 
 
 def checked(table):
@@ -45,8 +47,3 @@ def place(osm):
     """Entry of a shop of the map, None for all others."""
     return table()["places"].get(osm)
 
-
-@functools.lru_cache(1)
-def houses():
-    """Houses in which a place of this table stands: its fronts are the only ones there, nothing is invented beside them."""
-    return {p["house"] for p in table()["places"].values()}

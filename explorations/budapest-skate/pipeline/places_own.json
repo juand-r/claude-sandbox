@@ -28,8 +28,8 @@
     {"axis": 1, "axes": 1, "trade": "kadar_hall", "second": true}
    ],
    "signs": [
-    {"form": "oval", "axis": 0, "x": -1.95, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE"},
-    {"form": "oval", "axis": 0, "x": 1.35, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE"}
+    {"form": "oval", "axis": 0, "x": -1.95, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE", "third": "ANNO 1957"},
+    {"form": "oval", "axis": 0, "x": 1.35, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE", "third": "ANNO 1957"}
    ]
   }
  }

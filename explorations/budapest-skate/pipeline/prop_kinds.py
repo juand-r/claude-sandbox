@@ -156,7 +156,7 @@ KINDS = {
     "fountain_small": ("figures", 350, "round basin 5.0 with a bowl in the middle and water"),
     "fountain_large": ("figures", 500, "round basin 11.0 with a two-storey bowl, stone, water"),
     "stolperstein": ("figures", 25, "brass stone 0.1 x 0.1 in the pavement, nobody grinds on it"),
-    "plaque": ("figures", 120, "marble plaque 0.7 x 0.5 on a wall, 2.2 high, with a wreath"),
+    "plaque": ("figures", 120, "marble plaque 0.7 x 0.5 on a wall, 2.2 high, its text too small to read"),
     # ---- cars.py: the nose points to -y; paint is the tint; level 0 at most 5,000 triangles, level 1 900, level 2 150
     "car_small": ("cars", 500, "small city car, 3.6 x 1.66 x 1.52 (like a Fiat Panda or Suzuki Swift, no logo)"),
     "car_hatchback": ("cars", 500, "hatchback 4.1 x 1.79 x 1.48 (like a Golf or Astra)"),
