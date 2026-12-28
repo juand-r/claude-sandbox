@@ -63,6 +63,8 @@ are committed as `results/positions.npz`, so the page and the brain figure need 
 | `export_web.py`, `web_results.py`, `web/` | the interactive page: the trained brain in the browser (`brain.js`, `worker.js`), its results; `web/test_brain.js`, `web/test_keys.py`, `web/test_page.js` check it |
 | `positions.py` | neuron positions from the FlyWire synapse table (for the page) |
 | `bench.py` | training speed |
+| `diag/` | diagnosis of the failure: Adam census, Level 1 scoring, position control, regime check, the 300-step screens |
+| `olfaction/` | the olfactory model on the FlyWire wiring (see `olfaction/README.md`) |
 
 Run directories (`runs/`) hold `config.json`, `log.jsonl` (training), `eval.jsonl`
 (held-out), `samples.txt` and checkpoints; checkpoints are not in git. Analyses write to

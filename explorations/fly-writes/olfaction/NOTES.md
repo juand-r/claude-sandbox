@@ -88,7 +88,7 @@ measured sparseness, APL dependence, separation and AL broadening. It needs per-
 to avoid many silent KCs, as Kennedy 2019 found for a random-wiring model. The language model had
 none of this: zero biases, so 70-84% of KCs were active (forward test above).
 
-2026-12-28 18:03 CST (27 Dec) Wiring control for stage A (grid_calib3.jsonl): degree-preserving shuffle of the whole
+2026-12-27 18:03 Wiring control for stage A (grid_calib3.jsonl): degree-preserving shuffle of the whole
 olfactory submatrix (run.rewire), same procedure, DoOR, g_kc 8.
   uniform threshold, g_apl 8 (seeds 0/1): APL removal x3.57/x3.64 (fly x2.03); separation 0.86/0.78
     (fly 0.88); silent 0.58 (fly 0.46); LN removal raises PN responses in 0.02/0.04 of pairs (fly 0.55);
@@ -99,7 +99,7 @@ OBSERVATION: the shuffled wiring fails checks the real wiring passes: LN disinhi
 dimensionality, and the per-cell calibration itself. This whole-submatrix shuffle also destroys
 the ORN-to-PN glomerular map, so it is a harsh null; a PN-to-KC-only shuffle is next.
 
-2026-12-28 18:13 CST (27 Dec)
+2026-12-27 18:13
 Wang task on the calibrated network (grid4.log; drive 8 + 250 v spikes/s x 0.01; g_kc 8, g_apl 8;
 KC bias fitted to 6% on task inputs, -2.17; readout lr 1e-4; 3,000 steps x 32; test 2,048, SE about 0.01):
   readout only: fly 0.312, PN-to-KC shuffle 0.327, whole-submatrix shuffle 0.295
@@ -121,3 +121,8 @@ Language screens (screens4, identical batches, steps 210-300 vs runs/fly 3.348 b
   lrio (readout lr 0.003 instead of 0.01): 3.672, paired +0.324 +/- 0.019 (worse)
 So the readout-rate finding from the olfactory readout-only runs does not transfer to the trained
 language model, at least at 300 steps. The frozen-strength diagnosis does: fastlr is the largest gain yet.
+
+2026-12-27 18:46 End of session. Status, suggested fixes and next steps: docs/status_2026-12-28.md.
+Times in this file are CST (America/Chicago); two headings that said "2026-12-28 ... CST (27 Dec)"
+were changed to 2026-12-27, the CST date. The Wang run with the reversed KC-bias bisection (bias -10,
+no KC active) was moved to trash/; the bisection is fixed in odor_task.fit_kc_bias.

@@ -81,6 +81,18 @@ schedule is the same flat rate.
 
 ## Steps
 
+Status, suggested fixes and next steps as of 28 December 2026: `docs/status_2026-12-28.md`
+(the olfactory test, the screens, and what to do next).
+
+- [x] Diagnosis of the failure (`docs/diagnosis.md`) and 300-step screens on identical batches
+      (`diag/screens*.sh`): fastlr (eps 1e-16, lr 0.03 for strengths and leaks) -0.53 bits at steps
+      210-300; lrio worse; eps neutral; biaslr and leak stopped
+- [x] Literature on fly olfaction (`docs/olfaction_lit.md`, verifier and critic in `docs/olfaction_lit_review.md`)
+- [x] Olfactory model on the FlyWire wiring (`olfaction/`): calibration against physiology, wiring
+      controls, Wang task with FlyNet training
+- [ ] Next: screens fastlr + bias calibration, fastlr + sign fix; best recipe to 2,000 steps and Level 1;
+      frozen control with a smaller readout rate; olfaction O1-O6 (see the status note)
+
 - [x] Data downloaded (FlyWire FAFB tables, release 783, from the Betancourt et al. deposit,
       Zenodo 23427197, CC BY 4.0; TinyStories V2; synapse positions, Zenodo 10676866, md5 checked)
 - [x] Signed connection matrix (`build.py`), checked against the raw table counts

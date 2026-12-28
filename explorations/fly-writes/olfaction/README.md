@@ -13,4 +13,12 @@ the neuron model.
 - `anatomy.py`: counts and connectivity of that pathway, for checking against the literature.
   Writes `results/olfaction/anatomy.json`. Run: `python olfaction/anatomy.py`.
 
-Notes in `olfaction/NOTES.md`.
+- `forward.py`: the first forward test, odors through the network at the language model's settings.
+- `calib.py`: stage A calibration (class gains, KC thresholds) and the physiology checks, with
+  wiring and sign variants. Example: `python olfaction/calib.py data=door g_kc=8 g_apl=8 ticks=30 percell=2`.
+- `odor_task.py`: odor tasks (DoOR identification, the Wang et al. 2021 task) trained with FlyNet's
+  training step; `grid*.sh` are the runs made with it.
+- `probe.py`: softmax regression fitted to convergence on each layer's rates, to separate what a layer
+  holds from what training extracts.
+
+Notes in `olfaction/NOTES.md`. Status, fixes and next steps as of 28 December: `docs/status_2026-12-28.md`.

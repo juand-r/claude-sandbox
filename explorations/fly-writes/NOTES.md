@@ -883,3 +883,7 @@ leaves a slow tail (1.6-2.0% of the state after 10 characters), visible at the o
 too, at the price of a weaker immediate response there (0.007 vs 0.028).
 INTERPRETATION: the trained network's short memory is the starting regime it never left (its
 leaks did not train: gradients below eps). The problems need 5-64 characters.
+
+2026-12-27 18:46 End of session. The olfactory test, the finished screens (fastlr -0.526 +/- 0.028 bits at steps
+210-300; lrio +0.324), suggested fixes and next steps are in docs/status_2026-12-28.md. Olfaction
+details in olfaction/NOTES.md. Nothing running.
