@@ -25,7 +25,9 @@ def test_the_lower_side_lies_on_the_right():
 
 
 def test_no_gap_under_the_square_at_the_gate_of_the_bastion():
-    v, corner, tiles = pack_ground.Ground().region(-1, 0)
+    ground = pack_ground.Ground()
+    v, corner, tiles = ground.region(-1, 0)
+    ground.mesher.close()
     v = every = v.astype(np.int64)
     kind = v[:, 4] & 65535
     v = v[(kind & 255 == P.GROUND_CODE["kerb"]) & (kind >> 8 & pack_ground.VERTICAL > 0)].reshape(-1, 4, 6)      # corners of each upright face: low p, low q, high q, high p
