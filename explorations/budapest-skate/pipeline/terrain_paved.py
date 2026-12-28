@@ -7,7 +7,7 @@ Here all paved ground of a street space is one thin elastic plate on a grid of 2
     it is cut at its outer edge, at houses and at walls that hold ground, so nothing beyond them bends it and the slope begins behind the pavement
     it is held to the present heights in the middle of every street, track and path
     near a carriageway it wants to be as high as the carriageway, further away as high as it is now; where the ground climbs faster than a street can, the present height counts for nothing
-    paved ground between a street and the river wants the height of the street up to its edge
+    paved ground between a street and the river is one with the street up to its edge, with the paths on it: the heights measured there mix the quay with the water beside it
 Beside the plate the old ground takes over within a few metres.
 
 Such cures have moved the waves to other places before.  So the ways and pavements are measured afterwards, and around every place that became worse the ground stays as it was (TRIES).
@@ -39,7 +39,7 @@ MARGIN = 40                                                        # points arou
 PAVED = ("road", "sidewalk", "plaza", "setts", "tram_paved", "parking", "concrete", "path", "bridge_deck")
 # what is known about a point, and about the square between it, its eastern and its northern neighbour
 PAVEMENT, OPEN, WET, MIDDLE, FOOT, FIXED, KNOWN = (1 << k for k in range(7))      # squares: paved, other ground, water; points: middle of a street or track, of a path, at a landmark; region that is packed
-CUT_EAST, CUT_NORTH, WALL, INSIDE = (1 << k for k in range(7, 11))      # a wall crosses the line to the eastern or northern neighbour; a wall runs through the square; the point itself is paved
+CUT_EAST, CUT_NORTH, WALL, INSIDE, RIVER = (1 << k for k in range(7, 12))      # a wall crosses the line to the eastern or northern neighbour; a wall runs through the square; the point itself is paved; square of the Danube
 GAP = 2                                                            # points: green strips twice as wide between two paved places belong to the street ...
 GENTLE = 0.25                                                      # ... unless they climb faster than this
 MIDDLES = {"rail": 2.0, "service": 1.8, "foot": 1.0}               # metres beside its middle line where a way has its exact height; streets: their half width without the pavement
@@ -49,12 +49,12 @@ NOT_HELD = ("steps", "corridor", "platform")
 # How strongly a point is held, compared with the stiffness of the plate: a wave of 6 m keeps half its height at 10, one of 12 m at 1, one of 40 m at 0.01
 HOLD_FIXED, HOLD_MIDDLE, HOLD_FOOT, HOLD_NEAR, HOLD_FAR, HOLD_LEAST = 300.0, 30.0, 3.0, 0.03, 0.02, 1e-4
 BESIDE, AWAY = 2, 8                                                # steps from the carriageway: up to the first a place is pavement, from the second on it is a square with a height of its own
-BANK, BANK_REACH = 26.0, 20                                        # metres from the water, steps from the carriageway: the paved ground of a quay
+BANK, BANK_REACH, BANK_RISE = 26.0, 20, 1.8                        # metres from the Danube, steps from the carriageway, metres above or below it: the paved ground of a quay.  The upper quay lies 2.5 m and more over the lower one
 REACH = 12                                                         # steps to a street or path: what lies further from both keeps its height where it is steep
 LEVEL, BREAK = 0.6, 0.30                                           # metres, rise over run: two ways that differ by both lie on two levels, with a wall or a bank between them ...
 KEEP = 2                                                           # ... which stays as it is, with so many points on both sides of its middle
 STREET_SLOPE, TOO_STEEP = 0.06, 0.20                               # rise over run at which the present height of a square begins to be doubted, and from which on it counts for nothing
-STEPS = 900                                                        # of the solver
+STEPS, STEPS_AGAIN = 900, 300                                      # of the solver: from nothing, and from the result of the try before
 FADE, FADE_MOST = 2.5, 8                                           # steps for each metre of correction over which the ground beside the plate returns to its old height, and their largest number
 LEAST, TINY = 0.02, 0.005                                          # metres; cells with corrections below the first and points with corrections below the second stay as they are
 TRIES = 4
@@ -77,7 +77,7 @@ def city(path, kind, mode="r+"):
 # ---- what lies where ----
 @functools.lru_cache(maxsize=1)
 def world():
-    """Terrain without this step; middle lines of the ways with the width that has an exact height, True for footways; walls that hold ground; ground of the landmarks"""
+    """Terrain without this step; middle lines of the ways with the width that has an exact height, True for footways; walls that hold ground; ground of the landmarks; the Danube"""
     terrain = P.Terrain(paved=False)
     with open(common.BUILD / "terrain_cache" / "roads_z.pkl", "rb") as f:
         ways = [r for r in pickle.load(f).values() if len(r["xyz"]) > 1 and r["tags"].get("highway") not in NOT_HELD and r["tags"].get("railway") != "abandoned"]
@@ -87,7 +87,7 @@ def world():
     lines = np.array([shapely.LineString(r["xyz"][:, :2]) for r in ways], object)
     walls = np.array([g for g, kind in terrain_lines.all_edges()[0] if kind in terrain_lines.CUTS], object)
     marks = np.array([p.buffer(P.Terrain.SLOPE) for p, _ in terrain.pads] + P.landmark_ground("cut"), object)
-    return terrain, (lines, wide, foot, shapely.STRtree(lines)), (walls, shapely.STRtree(walls)), (marks, shapely.STRtree(marks))
+    return terrain, (lines, wide, foot, shapely.STRtree(lines)), (walls, shapely.STRtree(walls)), (marks, shapely.STRtree(marks)), terrain_lines.river()
 
 
 def crossings(lines, e0, n0, k):
@@ -107,7 +107,7 @@ def crossings(lines, e0, n0, k):
 def look(r):
     """Writes heights and codes of a region into the grids of the city."""
     from pack_ground import load_part
-    (terrain, (lines, wide, foot, tree), (walls, wtree), (marks, mtree)), part = world(), load_part(*r)
+    (terrain, (lines, wide, foot, tree), (walls, wtree), (marks, mtree), river), part = world(), load_part(*r)
     e0, n0 = np.array(r) * P.REGION
     box = shapely.box(e0 - 20, n0 - 20, e0 + P.REGION + 20, n0 + P.REGION + 20)
     squares = from_origin(e0, n0 + P.REGION, CELL, CELL)
@@ -117,7 +117,8 @@ def look(r):
     q = tree.query(box, predicate="intersects")
     near = lambda keep: shapely.buffer(lines[q][keep], wide[q][keep], quad_segs=3)
     code = np.full((ACROSS, ACROSS), KNOWN, np.uint16)
-    for what, bit in ((burn(ground["paved"], squares, True), PAVEMENT), (burn(ground["paved"], points), INSIDE), (burn(ground["open"], squares), OPEN), (burn(ground["water"], squares), WET), (burn(near(~foot[q]), points), MIDDLE),
+    for what, bit in ((burn(ground["paved"], squares, True), PAVEMENT), (burn(ground["paved"], points), INSIDE), (burn(ground["open"], squares), OPEN), (burn(ground["water"], squares), WET),
+                      (burn([river] if river.intersects(box) else [], squares, True), RIVER), (burn(near(~foot[q]), points), MIDDLE),
                       (burn(near(foot[q]), points), FOOT), (burn(marks[mtree.query(box, predicate="intersects")], points), FIXED)):
         code[what] |= bit
     code |= crossings(walls[wtree.query(box, predicate="intersects")], e0, n0, ACROSS)
@@ -197,6 +198,16 @@ def ways_of(h, code, joined, on):
     return middle, foot & ((steps > BESIDE) | other) & ~middle
 
 
+def quay(h, code, joined, middle):
+    """Points of the paved ground between a street and the Danube, on the level of that street"""
+    if not (code & RIVER).any():
+        return np.zeros(h.shape, bool)
+    river = nd.distance_transform_edt(code & RIVER == 0) * CELL
+    steps, start = flood(middle, np.arange(h.size, dtype=float).reshape(h.shape), joined, BANK_REACH, h)
+    start = start.astype(int)
+    return (steps <= BANK_REACH) & (river < BANK) & (river < river.ravel()[start]) & (np.abs(h - h.ravel()[start]) < BANK_RISE)
+
+
 def two_levels(h, squares, code, joined, known):
     """Points near a place where two ways lie higher or lower than each other, with a wall between them on the map or so steep a climb that there must be one.  The strips end there in straight slopes
     of 3 m, which a grid of 2 m would only turn into teeth: they stay as they are."""
@@ -210,13 +221,12 @@ def two_levels(h, squares, code, joined, known):
     return nd.binary_dilation(out, iterations=KEEP)
 
 
-def wishes(h, code, joined, middle, path, stay):
+def wishes(h, code, joined, middle, path, bank, stay):
     """(height that each point wants, how strongly)"""
     steps, street = flood(middle, h, joined, BANK_REACH, h)
     dn, de = np.gradient(h, CELL)
     doubt = 1 - ramp(np.hypot(de, dn), STREET_SLOPE, TOO_STEEP)
     far = ramp(steps, BESIDE, AWAY)
-    bank = nd.distance_transform_edt(code & WET == 0) * CELL < BANK if (code & WET).any() else np.zeros(h.shape, bool)
     far = np.where(bank & (steps <= BANK_REACH), 0.0, far)
     want = np.where(steps <= BANK_REACH, (1 - far) * street + far * h, h)
     hold = HOLD_LEAST + (1 - far) * HOLD_NEAR + far * HOLD_FAR * doubt
@@ -231,21 +241,23 @@ def corners(squares):
     return squares | shifted(squares, -1, 0, False) | shifted(squares, 0, -1, False) | shifted(squares, -1, -1, False)
 
 
-def even(h, code, stay):
-    """What is added to the heights h, at all points"""
+def even(h, code, stay, start=None):
+    """What is added to the heights h, at all points.  stay: points that keep their height, start: the result of a try before, near which the new one lies"""
     squares = street_space(h, code)
     on = corners(squares) & (code & KNOWN > 0)
     if not on.any():
         return np.zeros(h.shape)
     joined = links(squares, code)
     middle, path = ways_of(h, code, joined, on)
+    bank = quay(h, code, joined, middle)
+    path &= ~bank
     leave = two_levels(h, squares, code, joined, middle | path)
     squares = squares & ~(leave | shifted(leave, 0, 1, False) | shifted(leave, 1, 0, False) | shifted(leave, 1, 1, False))
     on, joined = corners(squares) & (code & KNOWN > 0), links(squares, code)
     east, north = joined
     # points behind a wall belong to squares of the pavement in front of it, but not to its plate
     own = on & (flood(on & ((code & INSIDE > 0) | middle | path), h, joined, 2)[0] <= 2)
-    want, hold = wishes(h, code, joined, middle, path, stay)
+    want, hold = wishes(h, code, joined, middle, path, bank, stay)
     xx, yy = east & shifted(east, 0, -1, False), north & shifted(north, -1, 0, False)
     xy = squares & (code & WALL == 0) & east & north & shifted(north, 0, 1, False) & shifted(east, 1, 0, False)
     # the unknown is the correction: the forces with which the present ground resists stand on the right side
@@ -257,7 +269,8 @@ def even(h, code, stay):
     twist = np.where(xy, h - shifted(h, 0, 1, 0) - shifted(h, 1, 0, 0) + shifted(h, 1, 1, 0), 0.0)
     force -= 2 * (twist - shifted(twist, 0, -1, 0) - shifted(twist, -1, 0, 0) + shifted(twist, -1, -1, 0))
     grid = lambda a: np.ascontiguousarray(a, np.float32)
-    u, _ = terrain_solver.plate(grid(xx), grid(yy), grid(xy), grid(np.where(on, hold, 1.0)), 1.0, np.zeros((5, *h.shape), np.float32), grid(np.where(on, force, 0.0)), np.zeros(h.shape, np.float32), STEPS)
+    u, _ = terrain_solver.plate(grid(xx), grid(yy), grid(xy), grid(np.where(on, hold, 1.0)), 1.0, np.zeros((5, *h.shape), np.float32), grid(np.where(on, force, 0.0)),
+                                grid(np.where(own, 0.0 if start is None else start, 0.0)), STEPS if start is None else STEPS_AGAIN)
     u = np.where(own, u, 0.0)
     return np.where(stay | (code & FIXED > 0), 0.0, u + beyond(h, code, squares, on, own, u))      # exactly: the strips are finer than the grid of 2 m
 
@@ -283,7 +296,7 @@ def share():
 
 
 def solved(job):
-    r, places = job
+    r, places, start = job
     h, code, (j, i) = window(r)
     stay = np.zeros(h.shape, bool)
     if len(places):                                                # [n, 2] east and north of the places that must stay
@@ -292,7 +305,7 @@ def solved(job):
         inside = (a >= 0) & (b >= 0) & (a < h.shape[0]) & (b < h.shape[1])
         stay[a[inside], b[inside]] = True
         stay = nd.distance_transform_edt(~stay) <= STAY if inside.any() else stay
-    return even(h, code, stay).astype(np.float32)
+    return even(h, code, stay, start).astype(np.float32)
 
 
 # ---- the city ----
@@ -395,7 +408,7 @@ def main():
         near = lambda r, at: at[(np.abs(at - (np.array(r) + 0.5) * P.REGION) < P.REGION / 2 + (MARGIN + STAY) * CELL).all(1)]
         todo = [r for r in regions if not k or len(near(r, new))]
         with Pool(many) as pool:
-            parts.update(zip(todo, pool.imap(solved, [(r, near(r, stay)) for r in todo], chunksize=1)))
+            parts.update(zip(todo, pool.imap(solved, [(r, near(r, stay), parts.get(r)) for r in todo], chunksize=1)))
         n = write(parts)
         now = waves(many, places, line, True)
         worse = (now > WORSE) & (now > before + WORSE_BY)
