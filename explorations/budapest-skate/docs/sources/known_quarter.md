@@ -14,6 +14,12 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 | Párizsi Nagyáruház, Andrássy út 39 | parizsi_nagyaruhaz | finished, seen in the preview only | r20573252 |
 | Drechsler palace, Andrássy út 25 | drechsler_palace | finished, seen in the preview only | r18974 |
 | Uránia National Film Theatre, Rákóczi út 21 | urania_theatre | finished, seen in the preview only | w261802921 |
+| Mai Manó house, Nagymező utca 20 | mai_mano_house | finished, seen in the preview only | w25291053 |
+| Church of Saint Teréz | - | left out, no time | w25215160 (part 0) |
+| Madách theatre, Erzsébet körút 29-33 | - | left out, no time | r20144871 |
+| Hotel Memories Budapest, Wesselényi utca 4 | - | left out, no photograph of the front looked at | r3479355 |
+
+Next command when the work goes on: `python landmarks/<key>.py` in `pipeline`, then `python pack_landmarks.py <key>`. For the three that are left out no script exists yet.
 
 ## Operetta Theatre
 
@@ -117,6 +123,21 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 
 No free photograph of the front from 2016 on was found. The front is a protected monument and was restored before all of these photographs.
 
+## Mai Manó house
+
+- Measured with one fitted camera in one photograph of 2016. The width of the map piece (14.0 m) gives the scale. Errors mostly 1 to 4 pixels of 960, three points 8 to 12: the front is not quite symmetrical, the model is.
+- The ground floor is hidden in that photograph. It was built after two others (portal 2016, whole front 2017), and its heights are good to about 0.3 m only.
+- The top is narrower than the house: the third floor is 11.3 m wide and stands 1.6 m behind the front, between two terraces.
+- The two painted walls of the third floor are plain mottled plaster. The paintings are not copied. The two bronze figures are simple shapes without likeness.
+- Guessed: everything behind the front house. A courtyard with a glass roof at 4.6 m (laser: 3.3 to 4.7 m) and a back house of 15 m are made.
+
+| Photograph (Wikimedia Commons) | Taken | Maker | Licence | Used for |
+|---|---|---|---|---|
+| Mano Mai House, Nagymezo Street, 2016 Terezvaros.jpg | 2016 | Globetrotter19 | CC BY-SA 3.0 | measuring the front from the first floor up |
+| Budapest - Mai Manó Ház (38386826252).jpg | 7 August 2017 | Fred Romero | CC BY 2.0 | ground floor, colours in the sun |
+| Budapest - Mai Manó Ház (26641777909).jpg | 7 August 2017 | Fred Romero | CC BY 2.0 | glass bay, side bays |
+| Hungarian House of Photography, portal, 2016 Terezvaros.jpg | 2016 | Globetrotter19 | CC BY-SA 3.0 | door, tiles, ceramic frames |
+
 ## Years and architects
 
 Looked up on 28 December 2026.
@@ -127,3 +148,4 @@ Looked up on 28 December 2026.
 | Párizsi Nagyáruház | 1911, Zsigmond Sziklai | [hvg.hu](https://hvg.hu/kultura/20110411_szaz_eves_parisi_nagy_aruhaz): opened in March 1911. The casino that was rebuilt was by Gusztáv Petschacher |
 | Drechsler palace | 1886, Ödön Lechner and Gyula Pártos | [Wikipedia, Gyula Pártos](https://en.wikipedia.org/wiki/Gyula_P%C3%A1rtos): 1883 to 1886. Other pages say 1882 to 1884 |
 | Uránia | 1896, Henrik Schmahl | [urania-nf.hu](https://urania-nf.hu/en/history) (mid 1890s), [Wikipedia (en)](https://en.wikipedia.org/wiki/Urania_National_Film_Theatre) |
+| Mai Manó house | 1894, Rezső Nay | [welovebudapest.com](https://welovebudapest.com/cikk/2016/12/05/epitette-mano-es-muki-a-mai-mano-haz-tortenete), [fszek.hu](https://fszek.hu/en/Entities/110/0601anzix-mai-mano): permit 1893, moved in July 1894. A second architect, Strausz, has different first names in the sources and is not in the model |
