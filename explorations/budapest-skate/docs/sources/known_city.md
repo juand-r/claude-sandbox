@@ -25,6 +25,20 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 
 Two corrections of ids: the Thonet house (Váci utca 11/a) is r14637669, since w227214768 is Szervita tér 2; the Hotel Astoria is w241524013.
 
+### What is left, and how to go on
+
+Not begun: `lutheran_deak` and `wenckheim_palace`. Before a new script is written: photographs into `RAW/ref/known/<key>/` with a `list.tsv`, camera from known points of the front, then heights and widths. `servite_church.py` (Lutheran church: front with a gable, no tower today, to be checked) and `gerbeaud_house.py` (palace) are the nearest patterns.
+
+One model again, from `pipeline/` with the Python of the project:
+
+    python landmarks/<key>.py                                       # writes web/data/landmarks/<key>.bin and .json
+    python landmarks/<key>.py beside out.png photo.jpg eye at fov   # photograph beside the model, from the same place
+
+After the models are in `web/data/landmarks` the houses that they replace have to vanish from the packed city: `pack_landmarks.py`, then all steps of `pack_all.sh` for the regions `0,-1`, `1,-1` and `1,-2`.
+
+Weak points that a next round could repair: ledges and depth of the arcade of the Hotel Astoria; the portal of the University church (a photograph from near is missing); the place of the tower of the Franciscan church (two metres);
+the pattern of the tiles of the Thonet house; everything that faces the yards.
+
 ## Photographs
 
 ### gerbeaud_house
