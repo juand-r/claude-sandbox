@@ -232,7 +232,7 @@ export const OUTFITS = {
   // The map gives the hours (Tu-Sa 11:00-17:00).  The left third of the opening (piece shop_tall, 2.2 m wide) is the door; the pane over the window beside it carries the lettering, the menu hangs in the first of
   // the four cells of the window, beside the door, and the glazed lobby fills the first half of the room, behind the door.
   kadar: { hours: [11, 17, 0, 0], now: [
-    { ...kadar, inOrder: true, window: [0.432, 0.955], panel: [1.3, '#a5622d'], floor: ['chequers', '#d8d4ca', '#232222'], ...lamps('lamp_iron', 4.6, 3.05), near: [2.3, 0, 1, 0, 'lobby_kadar', 'guests_kadar'],
+    { ...kadar, inOrder: true, window: [0.432, 0.955], panel: [1.3, '#9c6a40'], floor: ['chequers', '#d8d4ca', '#232222'], ...lamps('lamp_iron', 4.6, 3.05), near: [2.3, 0, 1, 0, 'lobby_kadar', 'guests_kadar'],
       topFrom: 2.1, top: [1.2, 2.33, 1, 0, 'kadar_glass'], sheet: [0.3, 1.6, 1, 0, 'kadar_menu', null, null, null], door: [0.95, 1.5, 1, 0, 'kadar_door'], back: [2.4, 0, 1, 0, 'back_kadar', 'back_kadar_hall'] },
   ] },
   kadar_hall: { hours: [11, 17, 0, 0], now: [

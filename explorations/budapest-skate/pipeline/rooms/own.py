@@ -214,7 +214,7 @@ def kadar_door(w, h):
 @thing("lobby_kadar", 95, distance=6.0, eye=1.6)
 def lobby_kadar(k):
     """What stands behind the door: the inner side of a glazed lobby, white frame, lower panels of pine boards, bottles, tins and boxes on its top.  The picture is as wide as half of the room, the lobby lies behind the door."""
-    x0, x1, top, white, pine = 0.02, 1.06, 2.2, "#e9e6df", "#a5622d"
+    x0, x1, top, white, pine = 0.02, 1.06, 2.2, "#e9e6df", "#9c6a40"
     with k.ink(white, rough=0.4):
         for x in (x0, 0.52, x1):
             k.box(0.07, 0.07, top, x, 0, 0)
