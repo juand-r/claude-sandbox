@@ -85,7 +85,7 @@ export class Props {
     this.prog = { full: gpu.program('props', VS(multi), FS, { attribs }), depth: gpu.program('propsDepth', VS(multi), 'void main() {}', { attribs, defines: { DEPTH_ONLY: 1 } }) };
     const vb = gpu.buffer(a.v), ib = gpu.buffer(a.i, gl.ELEMENT_ARRAY_BUFFER);
     this.vao = gpu.vao([{ loc: 0, size: 3, type: gl.SHORT, stride: s, buffer: vb }, { loc: 1, size: 2, type: gl.BYTE, stride: s, offset: 6, buffer: vb }, { loc: 2, size: 2, type: gl.SHORT, stride: s, offset: 8, buffer: vb }, { loc: 3, size: 4, type: gl.UNSIGNED_BYTE, stride: s, offset: 12, integer: true, buffer: vb }], ib);
-    this.kinds = meta.kinds.map((k) => ({ ...k, row: g.models.addPalette(k.palette), solid: k.solid ? { v: a.cv.subarray(k.solid[0] * 3, (k.solid[0] + k.solid[1]) * 3), i: a.ci.subarray(k.solid[2], k.solid[2] + k.solid[3]) } : null }));
+    this.kinds = meta.kinds.map((k) => ({ ...k, row: g.models.addPalette(k.palette), solid: k.solid ? { v: a.cv.slice(k.solid[0] * 3, (k.solid[0] + k.solid[1]) * 3), i: a.ci.slice(k.solid[2], k.solid[2] + k.solid[3]) } : null }));       // slice: a part of the array itself would keep the whole file
     this.byName = new Map(this.kinds.map((k, i) => [k.name, i])); for (const k of this.kinds) k.signal = /^signal_(vehicle|arm|pedestrian)$/.test(k.name);
     this.rows = 64; this.make(); g.nearby.on(this);
   }

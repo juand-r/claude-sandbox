@@ -7,6 +7,7 @@ import { houseReader, shopLamps, wallMesh, WALL_STRIDE } from './facade/layout.j
 import { nearMesh } from './facade/near_mesh.js';
 import { ROOF_STRIDE, roofMesh } from './roof_mesh.js';
 import { farGround } from './ground_far.js';
+import { shorten, lengthen } from './short_list.js';
 
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields
 const kept = new Map();                                            // region -> what the near meshes need
@@ -31,7 +32,6 @@ async function region({ url, id }) {
   const G = meta.ground, B = meta.buildings;
   if (G) {
     out.ground = { stride: 12, vb: a.gv.slice().buffer, ib: absolute(a.gi, G, 2, 3, 0), tiles: G.map((t) => [t[2], t[3]]), y: heights(a.gv, 6, G, 0, 1) };
-    move.push(out.ground.vb, out.ground.ib.buffer);
   }
   if (B) {
     const w = wallMesh(a.wl.slice(), a.bt.slice(), B, read, pieces.map((p) => p?.twin));
@@ -42,13 +42,14 @@ async function region({ url, id }) {
     out.built = B.map((t) => (t[1] || t[5] ? [t[8] / 100, t[9] / 100] : [1e9, -1e9]));
     out.firstBuilding = B.map((t) => [t[6], t[7]]);
     out.table = a.bt.slice();
-    move.push(out.walls.vb, out.walls.ib.buffer, out.roofs.vb, out.roofs.ib.buffer, out.table.buffer);
+    move.push(out.table.buffer);
   }
   if (a.trp) {
     const t = out.trees = placeTrees(a, out.ground, meta); turnPits(t.rec, t.tiles); t.cells = groundCells(out.ground, looks); t.near = leafCells(t.rec, t.tiles);
     move.push(t.rec.buffer, t.cells.buffer, t.near.buffer);
   }
   if (a.sky) { out.sky = a.sky.slice(); move.push(out.sky.buffer); }
+  for (const part of ['ground', 'walls', 'roofs']) if (out[part]) { const m = out[part] = shorten(out[part]); move.push(m.vb, m.ib.buffer); }
   postMessage(out, move);
 }
 
@@ -74,6 +75,6 @@ function light({ id, lamps }) {                                    // the light 
 const fail = (id, e) => postMessage({ id, error: `${e.message}\n${e.stack}` });
 onmessage = ({ data }) => {
   if (data.init) { read = houseReader(data.init.fields); pieces = data.init.pieces; looks = data.init.looks; } else if (data.drop) kept.delete(data.drop);
-  else if (data.far) { try { const m = farGround(data.far.ground); postMessage({ id: data.far.id, far: m }, [m.vb, m.ib.buffer]); } catch (e) { fail(data.far.id, e); } }
+  else if (data.far) { try { const m = shorten(farGround(lengthen(data.far.ground))); postMessage({ id: data.far.id, far: m }, [m.vb, m.ib.buffer]); } catch (e) { fail(data.far.id, e); } }
   else if (data.near || data.light) { try { if (data.near) near(data.near); else light(data.light); } catch (e) { fail((data.near ?? data.light).id, e); } } else region(data).catch((e) => fail(data.id, e));
 };

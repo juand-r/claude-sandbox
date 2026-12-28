@@ -204,6 +204,12 @@ export class Gpu {
     return { b, target, size };
   }
 
+  // A list of corners, in 16 bits where its numbers fit (65535 begins a new shape): the buffer, with `type` and `bytes` of a number for the draws.
+  corners(list) {
+    if (list instanceof Uint32Array) { let most = 0; for (let i = 0; i < list.length; i++) if (list[i] > most) most = list[i]; if (most < 65535) list = Uint16Array.from(list); }
+    return Object.assign(this.buffer(list, this.gl.ELEMENT_ARRAY_BUFFER), { type: list instanceof Uint32Array ? this.gl.UNSIGNED_INT : this.gl.UNSIGNED_SHORT, bytes: list.BYTES_PER_ELEMENT });
+  }
+
   freeBuffer(b) { this.gl.deleteBuffer(b.b); this.stats.buffers -= b.size; }
 
   uniformBuffer(floats, point) {

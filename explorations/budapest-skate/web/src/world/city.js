@@ -2,6 +2,7 @@
 import { UNIT } from '../core/gl.js';
 import { getFile } from '../core/net.js';
 import { hyp } from '../core/math.js';
+import { Rows } from '../core/rows.js';
 import { NEEDED } from '../core/settings.js';
 import { seen } from '../render/hidden.js';
 import * as S from './shaders.js';
@@ -12,13 +13,15 @@ import { Near } from './facade/near.js';
 import { Stains } from './facade/stains.js';
 import { SAMPLERS, setSamplers, WALL_STRIDE } from './facade/layout.js';
 import { ROOF_STRIDE } from './roof_mesh.js';
+import { runs } from './short_list.js';
 import { BOXES_FROM } from '../render/shadows.js';
 
 const REGION = 1024, TILE = 256, TILES = 4;
 const ROWS = Array.from({ length: TILES * TILES }, (_, t) => t);      // the tiles of a region in the order in which they lie in the files
 const AWAY = new Float64Array(ROWS.length);                         // metres from the camera to each of them, for nearFirst()
-const FAR_GROUND = 700;                                            // metres from which on a tile has the ground of ground_far.js
-const LAYERS = 48;                                                 // regions that can be on the graphics chip at once
+const FULL_GROUND = [100, 200];                                    // metres beyond q.simple, from where on a tile has the ground of ground_far.js: a region nearer than the first needs the full ground on the graphics chip, beyond the second it gives it back
+const KEEP = 0.35;                                                 // a region is given back when it is farther away than it was loaded, by this share of the distance
+const LAYERS = { low: 24 }, MOST = 48;                             // regions that can be on the graphics chip at once: by the quality at the start, and at the others
 const BUILDING_WORDS = 4;                                          // texels per building
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields of a region
 const MARGIN = 60;                                                 // things may stick out of their tile by this much (metres)
@@ -35,9 +38,9 @@ export class City {
     const { gpu } = this.g, gl = gpu.gl;
     this.index = await getFile(DATA + 'city/index.json', (r) => r.json());
     this.byKey = new Map(this.index.regions.map((x) => [x.rx + ',' + x.rn, x]));
-    this.table = gpu.texture({ format: gl.RGBA32UI, w: this.index.tableWidth * BUILDING_WORDS, h: Math.max(1, this.index.rows), filter: gl.NEAREST });
-    this.skyVis = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 256, h: 256, d: LAYERS });
-    this.layers = Array.from({ length: LAYERS }, (_, i) => LAYERS - 1 - i);
+    this.table = new Rows(gpu, { format: gl.RGBA32UI, width: this.index.tableWidth * BUILDING_WORDS, rows: 48 });                // the buildings of the regions that are here; a region has up to nine rows
+    const layers = LAYERS[this.g.renderer.tier] ?? MOST; this.skyVis = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 256, h: 256, d: layers });
+    this.layers = Array.from({ length: layers }, (_, i) => layers - 1 - i);
     const defines = reliefDefines(this.g), p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs, defines }), depth: gpu.program(name + 'Depth', vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 } }) });
     const wallFs = F.wallFs(this.index, this.g.materials);
     this.prog = {
@@ -64,12 +67,12 @@ export class City {
   }
 
   update() {
-    const pos = this.g.cam.pos, far = this.g.renderer.q.mid, early = this.g.early, second = early ? this.g.player?.pos : this.also;          // early: the place where the skating will begin
+    const pos = this.g.cam.pos, { mid: far, ahead } = this.g.renderer.q, early = this.g.early, second = early ? this.g.player?.pos : this.also;          // early: the place where the skating will begin
     const want = [];
     for (const x of this.index.regions) {
-      const d = second ? Math.min(this.distance(x, pos), this.distance(x, second)) : this.distance(x, pos), key = x.rx + ',' + x.rn, have = this.regions.get(key);
+      const d = second ? Math.min(this.distance(x, pos), this.distance(x, second) / (early ? 1 : ahead)) : this.distance(x, pos), key = x.rx + ',' + x.rn, have = this.regions.get(key);
       if (d < (early ? NEEDED : far) && !have) want.push([d, x, key]);
-      if (have) { have.dist = d; if (d > far * 1.35 && have.state === 'ready') this.unload(key, have); }
+      if (have) { have.dist = d; if (have.state === 'ready') { if (d > far * (1 + KEEP * ahead)) this.unload(key, have); else this.fullGround(have); } }
     }
     want.sort((a, b) => a[0] - b[0]);
     for (const [d, x, key] of want) {
@@ -99,14 +102,23 @@ export class City {
     if (r?.state === 'ready' && !r.mesh.far) this.mesh(r, 'far', far, 12, L.GROUND_LAYOUT(this.g.gpu.gl));                             // it may have been left behind in the meantime
   }
 
+  // A region that is far away needs only its simple ground on the graphics chip; the full one stays in the memory of the page.
+  fullGround(r) {
+    if (!r.mesh.far || r.waits) return; const beyond = r.dist - this.g.renderer.q.simple;
+    if (r.mesh.ground && beyond > FULL_GROUND[1]) this.freeMesh(r, 'ground');
+    else if (!r.mesh.ground && beyond < FULL_GROUND[0]) { r.waits = true; this.queue.push(() => { r.waits = false; if (this.regions.get(r.key) === r) this.mesh(r, 'ground', r.solid.ground, 12, L.GROUND_LAYOUT(this.g.gpu.gl)); }); }
+  }
+
   mesh(r, name, m, stride, attribs) {
     const { gpu } = this.g, vb = gpu.buffer(m.vb), ib = gpu.buffer(m.ib, gpu.gl.ELEMENT_ARRAY_BUFFER);
-    r.mesh[name] = { vb, ib, tiles: m.tiles, vao: gpu.vao(attribs.map((a) => ({ ...a, stride, buffer: vb })), ib) };
+    const vao = new Map(m.tiles.map((t) => [t[2], null])); for (const base of vao.keys()) vao.set(base, gpu.vao(attribs.map((a) => ({ ...a, stride, offset: (a.offset ?? 0) + base * stride, buffer: vb })), ib));      // one for each group of tiles (short_list.js)
+    r.mesh[name] = { vb, ib, tiles: m.tiles, vao };
   }
+  freeMesh(r, name) { const { gpu } = this.g, m = r.mesh[name]; for (const v of m.vao.values()) gpu.gl.deleteVertexArray(v); gpu.freeBuffer(m.vb); gpu.freeBuffer(m.ib); delete r.mesh[name]; }
 
   arrive(d) {
     const r = this.regions.get(d.id), { gpu } = this.g, gl = gpu.gl;
-    r.data = d; r.center = [(d.meta.rx + 0.5) * REGION, -(d.meta.rn + 0.5) * REGION]; r.layer = this.layers.pop(); r.row = r.x.row; r.mesh = {};
+    r.data = d; r.center = [(d.meta.rx + 0.5) * REGION, -(d.meta.rn + 0.5) * REGION]; r.layer = this.layers.pop(); r.mesh = {};
     if (d.ground) this.queue.push(() => this.mesh(r, 'ground', d.ground, 12, L.GROUND_LAYOUT(gl)));
     if (d.walls) {
       this.queue.push(() => this.mesh(r, 'walls', d.walls, WALL_STRIDE, F.WALL_LAYOUT(gl)));
@@ -114,11 +126,7 @@ export class City {
     }
     this.queue.push(() => {
       gl.activeTexture(gl.TEXTURE0);
-      if (d.table?.length) {
-        const w = this.index.tableWidth, rows = Math.ceil(d.table.length / 64 / w), full = new Uint32Array(rows * w * 16);
-        full.set(new Uint32Array(d.table.buffer));
-        gl.bindTexture(gl.TEXTURE_2D, this.table.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, r.row, w * BUILDING_WORDS, rows, gl.RGBA_INTEGER, gl.UNSIGNED_INT, full);
-      }
+      if (d.table?.length) r.row = this.table.add(new Uint32Array(d.table.buffer));
       if (d.cells) { const h = d.cells.length / CELLS_WIDTH; r.cells = gpu.texture({ format: gl.R8UI, w: CELLS_WIDTH, h, filter: gl.NEAREST }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, CELLS_WIDTH, h, gl.RED_INTEGER, gl.UNSIGNED_BYTE, d.cells); r.blocks = d.blocks; }
       if (d.sky) { gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.skyVis.t); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, r.layer, 256, 256, 1, gl.RED, gl.UNSIGNED_BYTE, d.sky); }
       // boxes of the tiles, for culling: [x0, y0, z0, x1, y1, z1]
@@ -127,7 +135,7 @@ export class City {
         return [x0 - MARGIN, Math.min(gy[0], b[0]), z1 - TILE - MARGIN, x0 + TILE + MARGIN, Math.max(gy[1], b[1]), z1 + MARGIN];
       });
       r.solid = { ground: d.ground, walls: d.walls, roofs: d.roofs };  // kept for collisions
-      r.state = 'ready'; r.data = { meta: d.meta, firstBuilding: d.firstBuilding, table: d.table, trees: d.trees };
+      r.state = 'ready'; r.data = { meta: d.meta, firstBuilding: d.firstBuilding, trees: d.trees };
       for (const f of this.listeners) f(r);
       this.g.renderer.shadows.cityDirty = true;
     });
@@ -141,8 +149,8 @@ export class City {
 
   unload(key, r) {
     const { gpu } = this.g; this.near.forget(key); r.worker.postMessage({ drop: key }); if (r.cells) gpu.free(r.cells);
-    for (const m of Object.values(r.mesh)) { gpu.gl.deleteVertexArray(m.vao); gpu.freeBuffer(m.vb); gpu.freeBuffer(m.ib); }
-    this.layers.push(r.layer); this.regions.delete(key);
+    for (const name of Object.keys(r.mesh)) this.freeMesh(r, name);
+    if (r.row !== undefined) this.table.remove(r.row); this.layers.push(r.layer); this.regions.delete(key);
   }
 
   // ---- drawing ----
@@ -158,10 +166,10 @@ export class City {
     return bits;
   }
 
-  // Which tiles of a region have the simple ground: the far ones in the picture, all in reflections, none in shadow maps.
+  // Which tiles of a region have the simple ground: the far ones in the picture, all in reflections, none in shadow maps as long as the full one is there.
   simpler(r, view) {
-    if (!r.mesh.far || view.kind === 'shadow') return 0; if (view.kind === 'probe') return 0xffff; const e = view.eye; let bits = 0;
-    for (const t of ROWS) { const b = r.box[t]; if (hyp(Math.max(b[0] - e[0], 0, e[0] - b[3]), Math.max(b[2] - e[2], 0, e[2] - b[5])) > FAR_GROUND) bits |= 1 << t; }
+    if (!r.mesh.far) return 0; if (!r.mesh.ground || view.kind === 'probe') return 0xffff; if (view.kind === 'shadow') return 0; const e = view.eye, { simple } = this.g.renderer.q; let bits = 0;
+    for (const t of ROWS) { const b = r.box[t]; if (hyp(Math.max(b[0] - e[0], 0, e[0] - b[3]), Math.max(b[2] - e[2], 0, e[2] - b[5])) > simple) bits |= 1 << t; }
     return bits;
   }
 
@@ -171,21 +179,12 @@ export class City {
     return [...ROWS].sort((a, b) => Math.sign(AWAY[a] - AWAY[b]));
   }
 
-  ranges(m, bits, order) {                                         // neighbouring tiles become one range; order: which tile comes first
-    const c = [], o = [];
-    for (const t of order) if (bits >> t & 1 && m.tiles[t][1]) {
-      const [first, n] = m.tiles[t], k = c.length - 1;
-      if (k >= 0 && o[k] + c[k] * 4 === first * 4) c[k] += n; else { c.push(n); o.push(first * 4); }
-    }
-    return [c, o];
-  }
-
   draw(g, view) {
     const { gpu } = g, gl = gpu.gl, shadow = view.kind === 'shadow', o = view.origin, multi = gpu.ext.multi; if (shadow && view.cascade >= BOXES_FROM && g.far) return;
     const list = [];
     for (const r of this.regions.values()) if (r.state === 'ready') { const bits = this.visible(r, view); if (bits) list.push([r, bits, view.kind === 'main' && multi ? this.nearFirst(r, view.eye) : ROWS]); }
     list.sort((a, b) => a[0].dist - b[0].dist);                    // near things first, they hide the others
-    gpu.bind(UNIT.buildings, this.table);
+    gpu.bind(UNIT.buildings, this.table.tex);
     if (!shadow) gpu.bind(0, this.skyVis);
     gpu.bind(SAMPLERS.tNear, this.near.flags); gpu.bind(SAMPLERS.tOpen, this.pieces.open); gpu.bind(UNIT.facA, this.pieces.relief); gpu.bind(UNIT.facB, this.pieces.shares); if (this.pieces.normals && !shadow) gpu.bind(UNIT.facN, this.pieces.normals); gpu.bind(SAMPLERS.tStains, this.stains.noise); gpu.bind(SAMPLERS.tTags, this.stains.tags);
     const holes = view.kind !== 'probe' && !(shadow && view.cascade > 1);                                  // where the near mesh is drawn, the walls have holes for it
@@ -193,17 +192,19 @@ export class City {
       let u = null;
       for (const [r, bits, order] of list) {
         const m = r.mesh[part], b = bitsOf(r, bits); if (!m || !b) continue;
-        const [counts, offsets] = this.ranges(m, b, order); if (!counts.length) continue;
+        const groups = runs(m, b, order); if (!groups.length) continue;
         if (!u) { u = gpu.use(prog); setSamplers(gl, u); g.marks?.bind(gpu, u); }
         gl.uniform3f(u.uOrigin, r.center[0] - o[0], -o[1], r.center[1] - o[2]);
         if (u.uLayer) gl.uniform1f(u.uLayer, r.layer);
         if (u.uCentre) gl.uniform2f(u.uCentre, r.center[0], r.center[1]);
         if (u.uRow) gl.uniform1i(u.uRow, r.row);
         if (u.tCells) gpu.bind(SAMPLERS.tCells, r.cells);
-        gl.bindVertexArray(m.vao);
-        if (multi && counts.length > 1) multi.multiDrawElementsWEBGL(gl.TRIANGLES, counts, 0, gl.UNSIGNED_INT, offsets, 0, counts.length);
-        else for (let i = 0; i < counts.length; i++) gl.drawElements(gl.TRIANGLES, counts[i], gl.UNSIGNED_INT, offsets[i]);
-        gpu.stats.draws++; gpu.stats.tris += counts.reduce((a, b) => a + b, 0) / 3;
+        for (const { base, counts, places } of groups) {
+          gl.bindVertexArray(m.vao.get(base));
+          if (multi && counts.length > 1) multi.multiDrawElementsWEBGL(gl.TRIANGLES, counts, 0, gl.UNSIGNED_SHORT, places, 0, counts.length);
+          else for (let i = 0; i < counts.length; i++) gl.drawElements(gl.TRIANGLES, counts[i], gl.UNSIGNED_SHORT, places[i]);
+          gpu.stats.draws++; gpu.stats.tris += counts.reduce((a, b) => a + b, 0) / 3;
+        }
       }
     };
     const how = shadow ? 'depth' : 'full', all = (r, bits) => bits;
@@ -211,7 +212,7 @@ export class City {
     pass(this.prog.walls[how], 'walls', holes ? (r, bits) => bits & ~r.cut : all);
     if (holes) pass(this.cut[how], 'walls', (r, bits) => bits & r.cut);
     pass(this.prog.roofs[how], 'roofs', all);
-    if (!(shadow && view.cascade < 2)) { pass(this.prog.ground[how], 'ground', (r, bits) => bits & ~this.simpler(r, view)); if (!shadow) pass(this.prog.ground[how], 'far', (r, bits) => bits & this.simpler(r, view)); }
+    if (!(shadow && view.cascade < 2)) { pass(this.prog.ground[how], 'ground', (r, bits) => bits & ~this.simpler(r, view)); pass(this.prog.ground[how], 'far', (r, bits) => bits & this.simpler(r, view)); }
     gl.bindVertexArray(null);
   }
 }

@@ -86,7 +86,7 @@ export class Lamps {
 
   init(g) {
     const { gpu, city } = g, gl = gpu.gl; this.packed = Compressor.prepare(g);
-    this.near = gpu.texture({ format: gl.RGBA8, w: MAP * 2, h: MAP * 2 }); this.far = gpu.texture({ format: gl.RG8, w: 1, h: 1 }); this.size = [1, 1];                 // dark until the list is there
+    this.none = this.near = gpu.texture({ format: gl.RGBA8, w: 1, h: 1 }); this.far = gpu.texture({ format: gl.RG8, w: 1, h: 1 }); this.size = [1, 1];                 // dark until the list is there
     this.dark = new Uint8Array(MAP * MAP * 4).map((_, i) => [0, 128, 128, 100][i % 4]);
     this.prog = gpu.program('lampPoints', POINT_VS, POINT_FS, { attribs: { aXz: 0, aMore: 1, aKind: 2 } });
     city.onRegion(() => { this.stale = true; });                   // a new region may belong into the fine map
@@ -95,9 +95,12 @@ export class Lamps {
   async list({ gpu }) {                                            // called after the first picture (LampList)
     const gl = gpu.gl, { meta, arrays } = await load(DATA + 'far/lamps.bin');
     this.records = arrays.lamp; this.cells = new Map(meta.cells.map(([rx, rn, first, count]) => [rx + ',' + rn, { rx, rn, first, count }]));
-    const u8 = new Uint8Array(arrays.lamp.buffer, arrays.lamp.byteOffset, arrays.lamp.byteLength), vb = gpu.buffer(u8);
-    this.vao = gpu.vao([{ loc: 0, size: 2, type: gl.UNSIGNED_SHORT, integer: true, stride: RECORD, buffer: vb }, { loc: 1, size: 4, type: gl.UNSIGNED_BYTE, integer: true, stride: RECORD, offset: 4, buffer: vb }, { loc: 2, size: 4, type: gl.UNSIGNED_BYTE, integer: true, stride: RECORD, offset: 8, buffer: vb }]);
     this.night = arrays.night; this.grid = [meta.nx, meta.ny];
+  }
+
+  points() {                                                       // the lamps themselves, for the graphics chip
+    const { gpu } = this.g, { gl } = gpu, vb = this.vb = gpu.buffer(this.records);
+    this.vao = gpu.vao([{ loc: 0, size: 2, type: gl.UNSIGNED_SHORT, integer: true, stride: RECORD, buffer: vb }, { loc: 1, size: 4, type: gl.UNSIGNED_BYTE, integer: true, stride: RECORD, offset: 4, buffer: vb }, { loc: 2, size: 4, type: gl.UNSIGNED_BYTE, integer: true, stride: RECORD, offset: 8, buffer: vb }]);
   }
 
   // Corner x, z of the grid in which the lamps are counted: pack_lamps.py takes it from pack_far.py, which writes it into far.bin.
@@ -142,11 +145,17 @@ export class Lamps {
   update(g) {
     const i0 = Math.round(g.cam.pos[0] / REGION) - 1, j0 = Math.round(g.cam.pos[2] / REGION) - 1, c = this.corner; this.done = true;
     if (c[0] !== i0 || c[1] !== j0) { c[0] = i0; c[1] = j0; this.stale = true; }
-    if (!this.records.length || g.night <= 0) return;
+    if (!this.records.length) return; if (g.night <= 0) { this.day(g); return; }
     for (let j = -1; j < 3; j++) for (let i = -1; i < 3; i++) {
       const r = this.region(i, j); if (r?.state !== 'ready' || r.lampMap) continue; this.done = false;
       if (r.lampMap === undefined) { r.lampMap = null; r.worker.postMessage({ light: { id: r.key, lamps: this.of(r.x.rx, r.x.rn) } }); }          // null: it is being made
     }
+  }
+
+  // By day the fine map with its parts and the points are given back: 5 MB on the graphics chip, and one more for each region.
+  day({ gpu, city }) {
+    if (this.near !== this.none) { gpu.free(this.near); this.near = this.none; this.stale = true; for (const r of city.regions.values()) r.lampMap = undefined; }
+    if (this.vao) { gpu.gl.deleteVertexArray(this.vao); gpu.freeBuffer(this.vb); this.vao = null; }
   }
 
   region(i, j) { return this.g.city.regions.get(this.corner[0] + i + ',' + (-(this.corner[1] + j) - 1)); }       // counted from the north-western one of the four, to the east and to the south
@@ -168,10 +177,10 @@ export class Lamps {
       gpu.free(this.far); this.far = gpu.texture({ format: gl.RG8, w: nx, h: ny }); this.size = this.grid;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.far.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.RG, gl.UNSIGNED_BYTE, rg);
       if (this.packed) this.far = Compressor.whole(gpu, 'bc5', this.far);
-      this.ground = true;
+      this.ground = true; this.night = null;
     }
     this.streaks.update(g);
-    if (!this.stale || g.night <= 0) return;
+    if (!this.stale || g.night <= 0) return; if (this.near === this.none) this.near = gpu.texture({ format: gl.RGBA8, w: MAP * 2, h: MAP * 2 });
     this.stale = false; this.shown = this.corner.map((v) => v * REGION); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.near.t);
     for (let k = 0; k < 4; k++) { const i = k & 1, j = k >> 1; gl.texSubImage2D(gl.TEXTURE_2D, 0, i * MAP, j * MAP, MAP, MAP, gl.RGBA, gl.UNSIGNED_BYTE, this.region(i, j)?.lampMap ?? this.dark); }
   }
@@ -185,7 +194,7 @@ export class Lamps {
   }
 
   drawAfter(g, view) {
-    if (g.night <= 0.01 || !this.records.length) return;
+    if (g.night <= 0.01 || !this.records.length) return; if (!this.vao) this.points();
     const { gpu } = g, gl = gpu.gl, o = view.origin, first = [], count = []; let n = 0;
     for (const c of this.cells.values()) {
       const x = c.rx * REGION - o[0], z = -(c.rn + 1) * REGION - o[2]; if (!boxVisible(view.planes, x - 4, 90 - o[1], z - 4, x + REGION + 4, 560 - o[1], z + REGION + 4)) continue;
