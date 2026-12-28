@@ -1,10 +1,12 @@
-"""University church (Church of the Nativity of the Virgin), Papnövelde utca 5-7 (1725-1742, András Mayerhoffer; towers finished in 1771): front of two storeys in ochre and grey with black cornices, two towers with
-green helmets of three steps, gable with a sunburst and statues, black Virgin in the niche of the middle.
+"""University church (Church of the Nativity of the Virgin), Papnövelde utca 5-7 (1725-1742, András Mayerhoffer; towers finished in 1771): front of two storeys in apricot with cream pilasters and cornices of pale stone,
+two towers with green helmets of three steps, gable with a gilded sunburst, statues and the emblem of the Paulines (a raven on a palm between two lions), Virgin in the niche of the middle.
 
 Sources: outline from the map (w24711190): front 25.5 m, its block 10.2 m deep, nave 15.7 m wide, choir with seven sides. Heights and widths from two photographs solved together, mostly within 4 pixels of 1700:
 Fred Romero, 8 August 2017 (05, from the corner of Károlyi utca) and Globetrotter19, April 2018 (03, from Károlyi garden, 130 m away; the place in its data lies within 14 m of the solution): lower cornice 19.7,
 upper cornice 29.9, tip of the gable 33.3, cornice of the towers 38.3, bulb 41.3 to 44.8, lantern to 49.7, balls 57.4, crosses 60.8 m. In the lower storey the two photographs differ by up to 0.8 m; the mean is used.
-Helmet from the side: Globetrotter19, 5 May 2019 (02).
+Helmet from the side: Globetrotter19, 5 May 2019 (02). Front from straight on: József Rozsnyai, 15 June 2007 (08).
+Colours: the church was cleaned and painted from May 2019 to September 2020. All pictures from near are older and show it nearly black; Elekes Andor, 17 February 2026 (15, 16, from Károlyi garden, behind trees)
+shows the towers and the upper storey as they are now. The lower storey is painted here in the same colours, which no photograph shows.
 Aerial photograph of 2016: one roof of tiles from the gable between the towers to the choir, its rise about a third of its width; the wing of the university meets it at the same height. Eave and ridge (20.8, 27.3)
 are set so that they agree with the height data (median 25 m, 21.5 m in the European data); they may be two metres off.
 Guessed: the portal (bushes hide it), all walls behind the towers.
@@ -37,16 +39,16 @@ APSE = [(4.7, 45.9), (2.5, 48.5), (-1.1, 49.95), (-5.25, 49.7), (-9.05, 47.9), (
 
 
 def materials(k):
-    k.material("ochre", "#a1643f", vary=0.2)
-    k.material("grey", "#7d725e", vary=0.18)
-    k.material("light", "#968b76", vary=0.16)
-    k.material("dark", "#4c453c", vary=0.24)
-    k.material("pale", "#b3ad9f", vary=0.18)
-    k.material("plinth", "#6d6456", pattern="ashlar", size=(1.4, 0.6), line=0.02, color2="#4e473c", vary=0.2)
+    k.material("ochre", "#d09d6e", vary=0.1)
+    k.material("grey", "#c4bdae", vary=0.1)
+    k.material("light", "#cac4b6", vary=0.1)
+    k.material("dark", "#a79d8a", vary=0.14)
+    k.material("pale", "#b8b0a0", vary=0.12)
+    k.material("plinth", "#8f8778", pattern="ashlar", size=(1.4, 0.6), line=0.02, color2="#6f685b", vary=0.16)
     k.material("glass", "#4a4f50", rough=0.16, kind="window", pattern="panes", size=(0.42, 0.5), color2="#2c2622", line=0.045, lit=0.3)
-    k.material("louvre", "#6b3e27", pattern="planks", size=(5.0, 0.2), line=0.06, color2="#2c1a12", vary=0.12)
+    k.material("louvre", "#4d3228", pattern="planks", size=(5.0, 0.2), line=0.06, color2="#241712", vary=0.12)
     k.material("door", "#43291c", rough=0.5, pattern="panes", size=(0.55, 0.9), line=0.06, color2="#2a1911", vary=0.12)
-    k.material("green", "#58806f", rough=0.6, metal=0.15, pattern="ashlar", size=(0.8, 0.55), line=0.02, color2="#41604f", vary=0.24)
+    k.material("green", "#6d9480", rough=0.6, metal=0.15, pattern="ashlar", size=(0.8, 0.55), line=0.02, color2="#527464", vary=0.22)
     k.material("shade", "#3b5449", rough=0.6, metal=0.15, vary=0.24)
     k.material("slats", "#4d6b5e", pattern="planks", size=(5.0, 0.2), line=0.06, color2="#22302a", vary=0.12)
     k.material("tiles", "#8a5340", pattern="tiles", size=(0.2, 0.33), line=0.02, color2="#643b2d", color3="#9c6650", vary=0.24)
@@ -159,7 +161,7 @@ def middle(k):
             with k.use("dark"):
                 v.plane(k, s8.box_poly(-MX, FR1 + 0.6, MX, C1), -0.1); v.plane(k, s8.box_poly(-MX, FR2 + 0.2, MX, C2), -0.1)
         portal(k)
-    with k.use("grey"):                                             # slanting pieces between the middle and the towers
+    with k.use("ochre" if k.lod < 2 else "light"):                  # slanting pieces between the middle and the towers
         for s in (-1, 1):
             a = [(s * 4.9, 0, v.FOOT), (s * MX, MY, v.FOOT), (s * MX, MY, C2), (s * 4.9, 0, C2)]
             k.face(a if s < 0 else a[::-1])
@@ -206,7 +208,7 @@ def gable(k):
                 a = [(s * (w + 0.5), f, C2 + 0.3), (s * (w + 0.5), 0.9, C2 + 0.3), (0, 0.9, TIP + 0.12), (0, f, TIP + 0.12)]
                 k.face(a if s > 0 else a[::-1])
         if not k.lod:
-            with k.use("pale"):
+            with k.use("gold"):
                 c = lambda t, r: (r * math.cos(t), 31.15 + r * 0.95 * math.sin(t))
                 for i in range(18):
                     t = math.pi * 2 * i / 18
@@ -218,7 +220,11 @@ def gable(k):
             t = 480 if not k.lod else 150
             for s in (-1, 1):
                 k.box(0.9, 0.9, 1.15, s * 4.15, 0.0, C2 + 0.3); k.statue(3.0, "robe", s * 4.15, 0.0, C2 + 1.45, yaw=-10 * s, tris=t)
-            k.box(1.5, 0.9, 0.7, 0, 0.0, TIP - 0.2); k.statue(2.0, "seated", -0.55, 0.0, TIP + 0.45, yaw=-15, tris=t); k.statue(3.0, "wings", 0.5, 0.1, TIP + 0.5, yaw=10, tris=t)
+            k.box(2.4, 0.9, 0.7, 0.15, 0.0, TIP - 0.2)                 # emblem: raven on a palm between two lions
+            for x in (-0.7, 1.0):
+                k.statue(1.2, "seated", x, 0.0, TIP + 0.5, tris=max(130, t // 3))
+            k.lathe([(0.17, 0), (0.13, 1.5), (0.68, 1.4), (0.75, 1.65), (0.3, 2.05), (0.05, 2.12)], 8 if not k.lod else 5, 0.15, 0.0, TIP + 0.5)
+            k.statue(1.25, "wings", 0.15, 0.0, TIP + 2.55, tris=max(130, t // 3))
             if not k.lod:
                 with k.use("gold"):
                     for s in (-1, 1):
