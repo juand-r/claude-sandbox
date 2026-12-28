@@ -1,6 +1,6 @@
 # Area `houses`: true styles for the houses that the map does not describe, offices of 1957 to 1990, blank walls
 
-> **Photographs: newest first, never older than 2016, every licence will do for looking, and the way is photograph -> description in words -> design.** The person agreed on 28 December. Read the section "Years and licences of photographs" in common.md.
+> **Photographs: newest first, never older than 2016, every licence will do for looking. Have the photograph open while you design the house, and use it as a guide for its shape as an artist would; only do not copy it** (no texture, no cut-out, no tracing by a program). The person said so on 28 December, 06:13 UTC: "for houses, don't just use a description. You can actually look at the image while designing, just don't copy it." Read the section "Years and licences of photographs" in common.md.
 
 From the list of the person: "Houses: where the map gives no style, my guess is right only about half the time. Offices from 1957 to 1990 all share one window type."
 
@@ -22,6 +22,8 @@ From the list of the person: "Houses: where the map gives no style, my guess is 
   use them only for looking. Twelve of them, by chance: $S/v6/kv/look.png.
 - Python packages from pypi.org and models from huggingface.co can be loaded (download.pytorch.org cannot). onnxruntime with a small picture model (CLIP or DINOv2 as ONNX) runs on this machine; full PyTorch is too large.
 
+The roofs (colour, covering, flat or pitched) are read from an aerial photograph by the owner `roofs` at the same time (roofs.md): leave them alone; its list $S/r6/roofs/styles_doubtful.tsv names houses whose style the roof contradicts.
+
 ## To do
 
 1. **Houses read from photographs: the reading is done by others, you make the game use it.** Since 06:00 UTC six readers look at photographs of 1,484 houses that nobody had read (named by street and number on Commons, taken in 2016 or later, the newest first) and describe each in words; two more read a part again, blind, to see how far one can trust them.
@@ -29,11 +31,12 @@ From the list of the person: "Houses: where the map gives no style, my guess is 
    pipeline/facades_ref/houses_described.txt: `id|label|storeys|sure|year|words|title of the photograph`. Until then work with what the out files hold.
    Your part: (a) `seen_houses()` in facade_rules.py reads that file too: style and colour as in seen_colours.txt, storeys as `levels` where they were counted, and the words through `WORDS`, as known_houses() does it for docs/facades.json. (b) New phrases of the vocabulary that the game does not understand yet get a meaning:
    `mansard roof`, `flat roof`, `corner turret`, `set-back top floor`, `curtain wall of glass and coloured panels`, `vertical ribs`, `concrete grid`, `single windows in plain wall`, `freshly painted`, `crumbling plaster`. (c) A phrase must not put a piece of one style on a house of another (`thin frames` on a modern house makes an eclectic window today): let the style decide.
-   (d) Look at thirty of these houses beside their description in the game, and repair what comes out wrong. (e) With so many more houses read, count again which styles stand in which quarter and use it for the rest (buildings_quarters.py), tested as before on the 156 houses, which stay out of it.
+   (d) **The photograph beside the game.** The descriptions are the start for many houses at once, not the end. Take the houses that a visitor passes first (the ring, Andrássy út, Rákóczi út, the quays, Váci utca, the Castle, the big squares), put the photograph beside the picture of the game from the same side, and correct rows and spacing of windows, balconies, bays, gables, ground floor, roof edge and colours by hand (docs/facades.json, landmark_facades) until one recognises the house. At least a hundred houses in this way; say in the report which ones, and which could not be made like their photograph and what is missing for it. (e) With so many more houses read, count again which styles stand in which quarter and use it for the rest (buildings_quarters.py), tested as before on the 156 houses, which stay out of it.
    Street photographs (KartaView, Panoramax) for the streets that Commons does not know are a second step; begin it only when everything else is done.
 2. **Offices, schools and public buildings of 1957 to 1990**: at least three or four kinds of windows (ribbon windows, curtain wall of glass and coloured panels, grid of vertical ribs, single windows), with shares counted on photographs, own pieces (docs/FACADE_PIECES.md, pipeline/modules), chosen by height,
    use and seed; known buildings by hand.
-3. **Panel blocks**: colour over whole columns or top storeys, coloured ends, as renovated blocks have since about 2005 (accent colours reach only the parapets today).
+3. **Panel blocks**: colour over whole columns or top storeys, coloured ends, as renovated blocks have since about 2005 (accent colours reach only the parapets today). Two readers describe the estates one by one in words from photographs of 2015 and later (guide: $S/v6/estates/README.md, results: $S/v6/estates/out_<nn>.json, one for each estate, with shares of colours, of accents and of the parts that carry them, and with single blocks where they can be told apart).
+   Give every block of an estate its look by these shares, neighbours of one row alike, single blocks as described; estates without photographs get the mean of the others.
 4. **Blank walls** seen today at tier low ($S/v6/views/low/): 01 (from Deák Ferenc utca 1 towards the river: a tower without a window, with blocky stains, in the very centre: `--at 724.9,+1.7,248.1 --look 248,4 --hour 15 --day 265`), 14 (Orczy út 2: a concrete box with a faint grey band where windows
    should be: `--at 3920.7,+1.7,1961.2 --look 222,4 --hour 13`), 37 (Jegenye utca 25, a hall; that may be right). How many large walls towards a street have no windows in the whole city, and which rule makes them? Stains must not look like large pixels at tier low.
 5. If time is left: pieces for the single houses of issues.md that cannot be shown yet (giant pilasters in a second colour, tiles in a grid of stone, white fins).

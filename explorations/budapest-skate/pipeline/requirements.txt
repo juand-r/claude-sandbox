@@ -19,3 +19,4 @@ scikit-learn
 fast-simplification
 deflate
 matplotlib
+py7zr==1.1.5

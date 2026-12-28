@@ -4,6 +4,7 @@ Wish: the four points of the roadmap, and three faults that the person found on 
 
 - [x] First pass over version 5: 40 tasks played by a robot (39 won), 39 chance views at tier low, causes of the false walls and of the misplaced signs found, memory measured in WebKit.
 - [ ] Nine owners repair, one area each (briefs in this folder, workflow in ../round6.js, reports go to ../reports/round6_*.txt).
+- [ ] Added on 28 December after talks with the person about photographs: 1,484 more houses read from photographs in words (six readers, two checkers), the housing estates described in the same way, roofs (roofs.md) and courtyards and squares (yards.md) read from the state aerial photograph (../../sources/aerial.md).
 - [ ] Merge, pack the whole city, tests (units, tasks, long rides, pages, WebKit).
 - [ ] Reviewers with fresh eyes at new places, also at tier low; repair what they find.
 - [ ] Publish version 6; HANDOVER.md, issues.md and the documents of the parts up to date.
