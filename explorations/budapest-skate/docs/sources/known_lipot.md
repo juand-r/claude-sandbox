@@ -2,18 +2,18 @@
 
 Models: `pipeline/landmarks/<key>.py`, shared parts in `pipeline/landmarks/shared_known_lipot.py`. The photographs were only looked at, with the photograph open beside the model; nothing was copied, traced or put into the game.
 
-| key | building | state | replaces | triangles (level 0, 1, 2) |
-|---|---|---|---|---|
-| ministry_agriculture | Ministry of Agriculture, Kossuth Lajos tér 11 | finished | r7700814, w1245205432 | 31,896 / 9,464 / 1,310 |
-| bedo_house | Bedő house, Honvéd utca 3 | finished | r12981 | 3,943 / 917 / 353 |
-| adria_palace | Adria palace, Szabadság tér 16 | finished | r3516896 | 20,047 / 3,995 / 982 |
-| white_house | White House (offices of the members of parliament), Széchenyi rakpart 19 | finished | r11764 | 11,042 / 2,275 / 544 |
-| danube_palace | Danube Palace (Lipótváros casino), Zrínyi utca 5 | finished | w24052098 | 11,769 / 2,118 / 470 |
-| st_francis_church | Church of Saint Francis of Assisi, Bakáts tér | finished | w54246264 | 20,514 / 3,779 / 1,016 |
-| st_joseph_church | Church of Saint Joseph, Horváth Mihály tér | finished | w164704143 | 16,144 / 3,866 / 624 |
-| corvin_cinema | Corvin cinema, Corvin köz | finished | w26734077 | 9,751 / 1,882 / 337 |
-| erkel_theatre | Erkel theatre, II. János Pál pápa tér 30 | finished | w26829510 | 5,949 / 1,317 / 606 |
-| | Gundel restaurant, Rosary church, Reformed church in Pozsonyi út | left out | | |
+| key | building | state | replaces | triangles (level 0, 1, 2) | packed, bytes |
+|---|---|---|---|---|---|
+| ministry_agriculture | Ministry of Agriculture, Kossuth Lajos tér 11 | finished | r7700814, w1245205432 | 31,896 / 9,464 / 1,310 | 223,625 |
+| bedo_house | Bedő house, Honvéd utca 3 | finished | r12981 | 3,943 / 917 / 353 | 40,344 |
+| adria_palace | Adria palace, Szabadság tér 16 | finished | r3516896 | 20,047 / 3,995 / 982 | 146,604 |
+| white_house | White House (offices of the members of parliament), Széchenyi rakpart 19 | finished | r11764 | 11,034 / 2,275 / 544 | 45,387 |
+| danube_palace | Danube Palace (Lipótváros casino), Zrínyi utca 5 | finished | w24052098 | 11,769 / 2,118 / 470 | 85,804 |
+| st_francis_church | Church of Saint Francis of Assisi, Bakáts tér | finished | w54246264 | 20,514 / 3,779 / 1,016 | 122,441 |
+| st_joseph_church | Church of Saint Joseph, Horváth Mihály tér | finished | w164704143 | 16,144 / 3,866 / 624 | 107,927 |
+| corvin_cinema | Corvin cinema, Corvin köz | finished | w26734077 | 9,751 / 1,882 / 337 | 68,522 |
+| erkel_theatre | Erkel theatre, II. János Pál pápa tér 30 | finished | w26829510 | 5,949 / 1,317 / 606 | 44,498 |
+| | Gundel restaurant, Rosary church, Reformed church in Pozsonyi út | left out | | | |
 
 ## Ministry of Agriculture, Kossuth Lajos tér 11
 
@@ -68,7 +68,7 @@ Compared with the photograph of 2024 from the lawn. Guessed: the fronts in the t
 ## White House (offices of the members of parliament), Széchenyi rakpart 19
 
 Two long wings clad with travertine, colonnade on the quay, loggia, strips of small windows in the narrow fronts, higher block in the middle.
-Compared with the photograph from the river (2013) and frontal ones (2015). Year from the map (1947); a photograph of 1950 shows it finished. Architect: no source could be opened, so none is given. Guessed: front towards Balassi Bálint utca, inner court. The far level has 544 triangles, 44 more than the limit for a house.
+Compared with the photograph from the river (2013) and frontal ones (2015). In the photograph from the river the five rows of windows stand 3.6 percent further apart than in the model (half a metre over the whole height); the length and the top of the wall agree. Year from the map (1947); a photograph of 1950 shows it finished. Architect: no source could be opened, so none is given. Guessed: front towards Balassi Bálint utca, inner court. The far level has 544 triangles, 44 more than the limit for a house.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -154,18 +154,33 @@ Compared with three photographs of 2016 and 2017 whose cameras agree within a fe
 | [A volt Népopera. - 2016 Népszínház negyed](https://commons.wikimedia.org/wiki/File:A_volt_N%C3%A9popera._-_2016_N%C3%A9psz%C3%ADnh%C3%A1z_negyed.jpg) | 2016 | Globetrotter19 | CC BY-SA 3.0 |
 | [Erkel Színház 2025](https://commons.wikimedia.org/wiki/File:Erkel_Sz%C3%ADnh%C3%A1z_2025.jpg) | 2025 | Erkel Színház | CC BY-SA 4.0 |
 
+## Checks of the finished models (28 December 2026)
+
+* `tests/landmark_solids.py`: all nine, open walls 0 m2, invisible walls 0 m2, gaps in floors 0 m2.
+* `pack_landmarks.py` in a private build: 885,152 bytes together (limit of the group 1.4 MB); `landmark_colours.py`: none above 6.0 (run on the exports of 18:25 UTC, before the last ones; the packing of the last ones gives means of 1.3 at most after the correction).
+* No house of the city overlaps one of the models by more than 1 m2, apart from those that are replaced.
+* `tests/landmark_ways.test.mjs`: five ways through the arcades of the ministry, the colonnade of the White House and under the canopy of the Erkel theatre are free. The test needs the models in `web/data/landmarks`.
+* Pictures of `tools/model.mjs` from the place of a photograph, by day and by night, of all nine beside the photograph.
+* **Not done:** a picture inside the packed city with the neighbours, the ground and the trees; a test on tier low; the time per frame. `replaces` of all nine changes the ground and the houses, so the regions 0,0 0,1 1,-2 2,-1 2,-2 2,0 have to be packed again (`ONLY="0,0 0,1 1,-2 2,-1 2,-2 2,0" bash pack_all.sh`).
+
 ## Left out in this round
 
-* **Gundel restaurant**, Gundel Károly út 4 (w25227262, centre east 2781.4, north 2173.0): not begun. Photographs are in `ref/known/gundel` (20, 21, 23, 24: front in December 2023, CC0; 22: 2014; 11: glass canopy 2018; 17: front lit at night, 2018). Seen: higher middle part with a curved green scaled roof, crest railing and round dormers, double arched windows above, large arched windows below, low wings with a double window and a door under a glass shell canopy, banded ground floor. The height on the map is wrong.
-* **Rosary church**, Thököly út 56 (w257207951, centre 3817.3, 901.4): not begun, no photographs loaded.
-* **Reformed church**, Pozsonyi út (w135109579, centre 960.9, 2660.6): not begun, photographs in `ref/known/pozsonyi_church`.
+There was no time for three buildings. Nothing of them is in the repository or in the folder of the models.
 
-Next command for one of them: `site.py`-like listing of the outline with `kit.site.Site(...).outline(id)`, then a script `pipeline/landmarks/<key>.py` in the manner of `erkel_theatre.py` (plain shapes) or `st_joseph_church.py` (church), written with `shared_known_lipot`.
+* **Gundel restaurant**, Gundel Károly út 4: `w25227262`, middle of the outline east 2781.4, north 2173.0, ground 105.63 m, long sides look towards 201.6 and 21.6 degrees. Photographs are in `/home/user/budapest-raw/ref/known/gundel` (20, 21, 23, 24: front in December 2023, 12akd, CC0; 22: 2014, Illustratedjc, CC BY-SA 4.0; 11: glass canopy 2018, Globetrotter19, CC BY-SA 3.0; 17: front lit at night, 2018, CC BY-SA 4.0). Seen on them: higher middle part with a curved green scaled roof, crest railing and round dormers, double arched windows above, large arched windows below, low wings with a double window and a door under a glass shell canopy, banded ground floor. The height on the map is wrong.
+* **Rosary church**, Thököly út 56: `w257207951`, middle 3817.3, 901.4, ground 110.86 m, sides 39.4, 129.5, 219.3 and 309.5 degrees. No photographs loaded yet.
+* **Reformed church**, Pozsonyi út: `w135109579`, middle 960.9, 2660.6, ground 103.55 m, long sides 199.1 and 19.2, short ones 109.3 and 289.3 degrees. Photographs in `/home/user/budapest-raw/ref/known/pozsonyi_church`.
+
+Exact next command (from `pipeline/`, outline and plan of the Gundel restaurant in the frame of its front):
+
+    PYTHONPATH=. python -c "from kit.site import Site; s = Site(2781.4, 2173.0, 201.6); print(s.altitude(), s.outline('w25227262')); s.plot('/tmp/gundel_plan.png', 60)"
+
+Then write `pipeline/landmarks/gundel.py` in the manner of `corvin_cinema.py` (round bays, metal roof, `shared_known_lipot`), look at it with `preview`, export it with `python landmarks/gundel.py`. Which of the two long sides is the front has to be checked with a photograph first.
 
 ## Found on the way
 
 * **Holes in walls.** `drop_hidden` in `shared_lipotvaros.py` tests seven points of a face. A long thin triangle between a sill and a cornice was removed although its middle could be seen: the sky showed through the wall of the Bedő house. The models here test only faces whose edges are shorter than 1 m (`lv.HIDDEN = 1.0` in `shared_known_lipot.write`). Older models written with `lv.write` may have such holes; exporting them with a denser test would show it.
-* **Dark walls in contact sheets.** `tools/model.mjs` shows the files before packing. Corners inside pillars have no light there, so the brick of Saint Francis looks nearly black between the buttresses. `pack_landmarks.py` repairs this (`landmark_light.py`); judge such colours in the game or in packed files.
+* **Dark walls in contact sheets.** `tools/model.mjs` shows the files before packing. Corners inside pillars have no light there, so the brick of Saint Francis looks nearly black between the buttresses. `pack_landmarks.py` repairs this (`landmark_light.py`): the walls of Saint Francis with a light below 0.05 go down from 1,910 to 993 m2, the rest is really inside or below something. Judge such colours in packed files. (The pictures of this round were taken with an equal repair in the export.)
 * The passages of three models (arcades of the ministry, colonnade of the White House, canopy of the Erkel theatre) are in `tests/landmark_ways.test.mjs`; all five ways are free.
 
 ## Pages read

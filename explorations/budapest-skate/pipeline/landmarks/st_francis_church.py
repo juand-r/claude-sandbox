@@ -1,4 +1,4 @@
-"""Church of Saint Francis of Assisi, Budapest (Miklos Ybl, 1867 to 1879), Bakats ter: slender tower of white stone and orange brick with a gallery on small columns, a belfry, clocks under four gables and a tall spire; two stair turrets, nave, transept.
+"""Church of Saint Francis of Assisi, Budapest (Miklos Ybl, 1865 to 1879), Bakats ter: slender tower of white stone and orange brick with a gallery on small columns, a belfry, clocks under four gables and a tall spire; two stair turrets, nave, transept.
 
 Looked up: outline, year and architect from OpenStreetMap; see docs/sources/known_lipot.md for the years.
 Measured: tower, portal and turrets in three photographs whose cameras were solved together (the plan gives the scale; whole height 72.4 m, errors of the points about 0.3 m).
