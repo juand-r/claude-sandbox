@@ -13,6 +13,7 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 | Synagogue in Rumbach Sebestyén utca | rumbach_synagogue | finished, seen in the preview only | w259555819, w259555837 |
 | Párizsi Nagyáruház, Andrássy út 39 | parizsi_nagyaruhaz | finished, seen in the preview only | r20573252 |
 | Drechsler palace, Andrássy út 25 | drechsler_palace | finished, seen in the preview only | r18974 |
+| Uránia National Film Theatre, Rákóczi út 21 | urania_theatre | finished, seen in the preview only | w261802921 |
 
 ## Operetta Theatre
 
@@ -97,3 +98,32 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 | Andrássy Straße 25, 2021 Terézváros.jpg | April 2021 | Globetrotter19 | CC BY-SA 3.0 | wings |
 | Budapest - Drechsler-palota (38386823532), (38408991266), (38408986996).jpg | August 2017 | Fred Romero | CC BY 2.0 | roofs, small gables |
 | Former Ballet Institute, Drexler Palace, triangle shaped balcony, 2016 Terezvaros.jpg | 2016 | Globetrotter19 | CC BY-SA 3.0 | small balcony |
+
+## Uránia National Film Theatre
+
+- Measured with one fitted camera in one nearly frontal photograph. The width of the map piece (27.0 m) gives the scale. Errors 1 to 3 pixels of 960, two points 5 and 6. The cornice is at 25.0 m, the attic ends at 26.7 m.
+- The camera also gives the eaves of the neighbours: about 18.2 m for Rákóczi út 23 (18.5 in the game) and about 24 m for Rákóczi út 19 (21.6 in the game when this was written).
+- The two lines of letters on the front (name of the cinema, name of the university) are signs of today and are left out. Their places are plain wall between the strings.
+- The posters behind the glass and the banners are left out.
+- Guessed: everything behind the front. The aerial photograph of 2016 shows flat pale roofs round a courtyard of about 7 x 7 m. They are made, the windows of the courtyard are free.
+
+| Photograph (Wikimedia Commons) | Taken | Maker | Licence | Used for |
+|---|---|---|---|---|
+| The 1890s Uránia Cinema, Rákóczy út 21.jpg | published 26 January 2020, the banner is the one of September 2013 | Backofbourke99 | public domain | measuring the front |
+| Uránia mozi1.JPG | 30 September 2013 | Thaler | CC BY-SA 3.0 | colours, ground floor |
+| Uránia mozi.JPG | 16 September 2013 | MarlaSinger7 | CC BY-SA 3.0 | upper storeys, roof edge |
+| Uránia mozi, Budapest.jpg | 20 April 2013 | Varius | CC BY-SA 3.0 | general look |
+| Budapest Urania.jpg | 15 July 2010 | Andrzej Otrębski | CC BY-SA 3.0 | arches from below, ground floor |
+
+No free photograph of the front from 2016 on was found. The front is a protected monument and was restored before all of these photographs.
+
+## Years and architects
+
+Looked up on 28 December 2026.
+
+| Building | Year in the model | Source |
+|---|---|---|
+| Rumbach synagogue | 1872, Otto Wagner | [Wikipedia (en)](https://en.wikipedia.org/wiki/Rumbach_Street_Synagogue): built 1869 to 1872. The Hungarian article says 1870 to 1873 |
+| Párizsi Nagyáruház | 1911, Zsigmond Sziklai | [hvg.hu](https://hvg.hu/kultura/20110411_szaz_eves_parisi_nagy_aruhaz): opened in March 1911. The casino that was rebuilt was by Gusztáv Petschacher |
+| Drechsler palace | 1886, Ödön Lechner and Gyula Pártos | [Wikipedia, Gyula Pártos](https://en.wikipedia.org/wiki/Gyula_P%C3%A1rtos): 1883 to 1886. Other pages say 1882 to 1884 |
+| Uránia | 1896, Henrik Schmahl | [urania-nf.hu](https://urania-nf.hu/en/history) (mid 1890s), [Wikipedia (en)](https://en.wikipedia.org/wiki/Urania_National_Film_Theatre) |
