@@ -1,0 +1,12 @@
+gain=2 alive 0.633  DN alive 1059  DN>0.01 217
+   alive by hop 1-6, far: 1.00 0.97 0.65 0.72 0.60 0.61 0.01  median rate: 2e-01 1e-01 8e-04 2e-04 2e-04 7e-04 5e-03
+   state moved by the replaced character, k = 0..10: 0.628 0.089 0.021 0.006 0.002 0.000 0.000 0.000 0.000 0.000 0.000
+   output neurons only,                k = 0..10: 0.028 0.025 0.008 0.003 0.001 0.000 0.000 0.000 0.000 0.000 0.000
+leak_min=0.03 alive 0.619  DN alive 1057  DN>0.01 174
+   alive by hop 1-6, far: 1.00 0.97 0.63 0.70 0.60 0.61 0.01  median rate: 2e-01 1e-01 3e-04 7e-05 5e-05 2e-04 4e-04
+   state moved by the replaced character, k = 0..10: 0.368 0.155 0.092 0.064 0.048 0.038 0.031 0.025 0.021 0.018 0.016
+   output neurons only,                k = 0..10: 0.007 0.015 0.013 0.010 0.007 0.005 0.004 0.003 0.002 0.002 0.001
+leak_min=0.01 alive 0.610  DN alive 1034  DN>0.01 116
+   alive by hop 1-6, far: 1.00 0.97 0.62 0.68 0.59 0.61 0.01  median rate: 1e-01 9e-02 2e-04 3e-05 2e-05 4e-05 1e-04
+   state moved by the replaced character, k = 0..10: 0.350 0.150 0.091 0.064 0.050 0.040 0.034 0.029 0.025 0.022 0.020
+   output neurons only,                k = 0..10: 0.007 0.018 0.019 0.016 0.013 0.010 0.008 0.006 0.005 0.004 0.003

@@ -1,0 +1,21 @@
+gain=2 alive 0.633  DN alive 1059  DN>0.01 217
+   alive by hop 1-6, far: 1.00 0.97 0.65 0.72 0.60 0.61 0.01  median rate: 2e-01 1e-01 8e-04 2e-04 2e-04 7e-04 5e-03
+   state moved by the replaced character, k = 0..10: 0.628 0.089 0.021 0.006 0.002 0.000 0.000 0.000 0.000 0.000 0.000
+gain=3 alive 0.660  DN alive 1083  DN>0.01 507
+   alive by hop 1-6, far: 1.00 0.97 0.70 0.75 0.63 0.63 0.01  median rate: 3e-01 2e-01 5e-03 4e-03 5e-03 6e-02 2e-01
+   state moved by the replaced character, k = 0..10: 0.309 0.047 0.013 0.004 0.001 0.000 0.000 0.000 0.000 0.000 0.000
+gain=4 alive 0.665  DN alive 1079  DN>0.01 637
+   alive by hop 1-6, far: 0.99 0.97 0.71 0.76 0.64 0.63 0.01  median rate: 4e-01 3e-01 1e-02 1e-02 2e-02 2e-01 5e-01
+   state moved by the replaced character, k = 0..10: 0.185 0.029 0.009 0.003 0.001 0.000 0.000 0.000 0.000 0.000 0.000
+bias0=0.01 alive 1.000  DN alive 1303  DN>0.01 737
+   alive by hop 1-6, far: 1.00 1.00 1.00 1.00 1.00 1.00 1.00  median rate: 2e-01 1e-01 8e-03 8e-03 1e-02 2e-02 1e-02
+   state moved by the replaced character, k = 0..10: 0.546 0.077 0.018 0.005 0.001 0.000 0.000 0.000 0.000 0.000 0.000
+gain=3,bias0=0.01 alive 1.000  DN alive 1303  DN>0.01 739
+   alive by hop 1-6, far: 1.00 1.00 1.00 1.00 1.00 1.00 1.00  median rate: 3e-01 2e-01 2e-03 3e-03 9e-03 3e-02 1e-02
+   state moved by the replaced character, k = 0..10: 0.280 0.042 0.012 0.004 0.001 0.000 0.000 0.000 0.000 0.000 0.000
+leak_min=0.03 alive 0.619  DN alive 1057  DN>0.01 174
+   alive by hop 1-6, far: 1.00 0.97 0.63 0.70 0.60 0.61 0.01  median rate: 2e-01 1e-01 3e-04 7e-05 5e-05 2e-04 4e-04
+   state moved by the replaced character, k = 0..10: 0.368 0.155 0.092 0.064 0.048 0.038 0.031 0.025 0.021 0.018 0.016
+gain=3,leak_min=0.03 alive 0.659  DN alive 1080  DN>0.01 442
+   alive by hop 1-6, far: 1.00 0.97 0.69 0.75 0.64 0.65 0.01  median rate: 3e-01 2e-01 3e-03 2e-03 3e-03 3e-02 1e-01
+   state moved by the replaced character, k = 0..10: 0.184 0.078 0.046 0.032 0.024 0.019 0.015 0.013 0.011 0.009 0.008

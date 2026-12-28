@@ -1,0 +1,4 @@
+math {'after_reset': 0.117, 'after_one_problem': 0.121}
+logic {'after_reset': 0.273, 'after_one_problem': 0.277}
+math {'after_reset': 0.039, 'after_one_problem': 0.047}
+logic {'after_reset': 0.207, 'after_one_problem': 0.191}

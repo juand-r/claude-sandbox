@@ -1,0 +1,8 @@
+leak_min=0.01,fast_io=1 alive 0.609  DN alive 1038  DN>0.01 144
+   alive by hop 1-6, far: 1.00 0.97 0.62 0.68 0.59 0.58 0.01  median rate: 2e-01 1e-01 2e-04 4e-05 3e-05 6e-05 1e-04
+   state moved by the replaced character, k = 0..10: 0.686 0.090 0.019 0.009 0.006 0.005 0.004 0.003 0.003 0.002 0.002
+   output neurons only,                k = 0..10: 0.053 0.044 0.013 0.003 0.002 0.001 0.001 0.001 0.001 0.001 0.001
+leak_min=0.03,fast_io=1 alive 0.619  DN alive 1060  DN>0.01 187
+   alive by hop 1-6, far: 1.00 0.97 0.64 0.70 0.60 0.60 0.01  median rate: 2e-01 1e-01 4e-04 8e-05 6e-05 2e-04 4e-04
+   state moved by the replaced character, k = 0..10: 0.662 0.088 0.020 0.010 0.007 0.005 0.004 0.003 0.003 0.002 0.002
+   output neurons only,                k = 0..10: 0.032 0.028 0.008 0.002 0.001 0.001 0.001 0.001 0.001 0.001 0.000
