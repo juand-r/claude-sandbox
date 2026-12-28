@@ -294,8 +294,9 @@ class Ground:
         quays = ground_slopes.Quays(t, rx, rn)
         fine = quays.height(*np.meshgrid(rx * P.REGION + at, rn * P.REGION + at))
         paved = np.isin(code, [P.GROUND_CODE[k] for k in ground_slopes.PAVED])
-        steep, stony = ground_slopes.areas(quays, rx, rn, polys[paved])
-        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep, *[s.outline for s in own]], low.lines), fine=fine, ease=easing(polys, code, rx, rn))
+        feet, level = t.strips.at_walls(box) if t.strips else ([], [])
+        steep, stony = ground_slopes.areas(quays, rx, rn, polys[paved], level)
+        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep, *[s.outline for s in own]], [*low.lines, *feet]), fine=fine, ease=easing(polys, code, rx, rn))
         e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
         h = quays.height(e, n)
         of = label(rep, shapely.STRtree(polys))

@@ -4,10 +4,12 @@ A strip made a street level as far as its carriageway goes, and three metres bes
 fell with the slope.  Two rules change that; both need the surfaces of the ground step (BUILD/ground_cache/part):
 
     widths()     how far the pavement reaches on both sides of a street.  Where the ground does not follow the street there (faults()), the strip is that much wider,
-                 so that the slope begins behind the pavement
+                 so that the slope begins behind the pavement.  Where a wall that holds ground ends the pavement, the strip ends at the foot of that wall
     tie()        a pavement that is a way of its own on the map gets the height of the street beside it.  terrain_roads.py does not do so near walls and quays, where two
                  ways may lie on two levels; here the surfaces say whether the ground between them is paved.  Ways that lead away from such a pavement follow over FOLLOW metres
 """
+import functools
+
 import numpy as np
 import rasterio.features
 import scipy.ndimage as nd
@@ -17,7 +19,8 @@ from scipy import sparse
 from scipy.sparse.linalg import spsolve
 
 import common
-from terrain_lines import CUTS, all_edges
+from strips import TO_WALL
+from terrain_lines import CUTS, all_edges, river
 
 NOTHING, CARRIAGEWAY, PAVEMENT, GREEN, OTHER, EDGE = range(6)      # NOTHING: houses, and what lies beyond the packed regions; EDGE: here another level begins
 KIND = {**dict.fromkeys(("road", "setts", "tram_paved", "tram_grass", "parking"), CARRIAGEWAY), **dict.fromkeys(("sidewalk", "plaza", "concrete"), PAVEMENT),
@@ -33,6 +36,8 @@ ALONG = 0.9                                                        # cosine: a p
 INSIDE = 0.5                                                       # share of the assumed half width of a street: a pavement can lie so near to its middle line, where that line is not in the middle
 TIED, TIED_VERGE = 3.0, 1.2                                        # metres between a way and its street that are taken for a fault, if all is paved between them, and if there is green
 FOLLOW = 12.0                                                      # metres
+FREE = 0.8                                                         # metres: a narrower pavement before a wall stays as it is
+IN_RIVER = 2.0                                                     # metres from the Danube: the ground behind such a wall is filled by ground_slopes.py
 NO_STREET = ("footway", "path", "steps", "cycleway", "track", "bridleway", "corridor", "platform", "construction")
 FOOT = ("footway", "path", "cycleway")
 
@@ -66,9 +71,15 @@ def surfaces(e, n, edges):
     return out
 
 
-def reach(kinds):
-    """How far the pavement reaches beside a carriageway: carriageway beyond the assumed width, a verge, pavement.  kinds: [n, STEPS] what lies there, going outwards -> metres.
-    Nothing if another level begins within the pavement: a level strip that ended there would only dig a furrow beside it."""
+@functools.lru_cache(maxsize=1)
+def walls():
+    """Search tree of the walls that hold ground, without those that stand in the Danube"""
+    g = np.array([g for g, kind in all_edges()[0] if kind in CUTS], object)
+    return shapely.STRtree(g[shapely.distance(g, river()) > IN_RIVER])
+
+
+def measured(kinds):
+    """(how far the pavement reaches beside a carriageway: carriageway beyond the assumed width, a verge, pavement; how far the next level lies).  kinds: [n, STEPS] what lies there, going outwards"""
     go, seen, green, lane, far = np.ones(len(kinds), bool), *(np.zeros(len(kinds), k) for k in (bool, int, float, float))
     for k in range(kinds.shape[1]):
         c = kinds[:, k]
@@ -78,19 +89,38 @@ def reach(kinds):
         seen |= go & walk
         far[go & walk] = lane[go & road] = (k + 1) * STEP
     far = np.where(seen, far, np.where(go, 0, lane))               # carriageway without an end: the mouth of a side street
-    first = np.where((kinds == EDGE).any(1), (kinds == EDGE).argmax(1), np.inf)
-    return np.where(first * STEP <= far + STEP / 2, 0, far)
+    return far, np.where((kinds == EDGE).any(1), (kinds == EDGE).argmax(1) * STEP, np.inf)
+
+
+def reach(kinds):
+    """Metres of pavement.  Nothing if another level begins within it: a level strip that ended there would only dig a furrow beside it."""
+    far, edge = measured(kinds)
+    return np.where(edge <= far + STEP / 2, 0, far)
+
+
+def before_wall(a, b, walls):
+    """Metres from each point a to the first wall on the straight line to b; infinite if there is none"""
+    out, line = np.full(len(a), np.inf), shapely.linestrings(np.stack([a, b], 1))
+    i, j = walls.query(line, predicate="intersects")
+    np.minimum.at(out, i, shapely.distance(shapely.points(a[i]), shapely.intersection(line[i], walls.geometries[j])))
+    return out
 
 
 def widths(s, streets, edges):
-    """[samples, 2] metres of pavement on the left and on the right.  s: Samples of terrain_strips.py; streets: True for those on streets; edges: from tie()"""
-    out = np.zeros((len(s.way), 2))
+    """[samples, 2] metres of pavement on the left and on the right, and True where it ends at the foot of a wall.  s: Samples of terrain_strips.py; streets: True for those on streets; edges: from tie()"""
+    out, held = np.zeros((len(s.way), 2)), np.zeros((len(s.way), 2), bool)
     k = np.flatnonzero(streets)
     for side, sign in enumerate((1, -1)):
         off = s.half[k][:, None] + (np.arange(STEPS) + 0.5) * STEP
         p = s.mid[k, None, :2] + sign * off[..., None] * s.left[k, None]
-        out[k, side] = reach(surfaces(*p.reshape(-1, 2).T, edges).reshape(-1, STEPS))
-    return out
+        kinds = surfaces(*p.reshape(-1, 2).T, edges).reshape(-1, STEPS)
+        out[k, side] = reach(kinds)
+        far, edge = measured(kinds)
+        at = k[(far > 0) & (edge <= far + STEP / 2)]
+        free = before_wall(*(s.mid[at, :2] + sign * (s.half[at] + d)[:, None] * s.left[at] for d in (0, STEPS * STEP)), walls()) - TO_WALL
+        ok = np.isfinite(free) & (free >= FREE)
+        out[at[ok], side], held[at[ok], side] = free[ok], True
+    return out, held
 
 
 def faults(s, wide, ground):

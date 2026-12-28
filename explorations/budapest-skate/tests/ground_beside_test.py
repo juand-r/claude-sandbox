@@ -4,10 +4,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import strips
 import terrain_beside as B
+import terrain_strips as T
 
 LETTER = {"-": B.NOTHING, "r": B.CARRIAGEWAY, "p": B.PAVEMENT, "g": B.GREEN, "o": B.OTHER, "|": B.EDGE}
 
@@ -70,9 +72,9 @@ def test_another_level_is_no_fault():
     assert not B.faults(street(), np.full((11, 2), 3.0), lambda e, n: 100 + 4.0 * (np.asarray(n) > 3)).any()
 
 
-def strip(wide):
+def strip(wide, wall=False):
     x = {"line": np.array([[0.0, 0.0], [20.0, 0.0]]), "z": np.array([100.0, 100.0]), "half": 3.0, "id": 1, "what": "street", "fade": (0, 0)}
-    return strips.Strips.of([x | ({"wide": np.array([[wide, 0.0]] * 2)} if wide else {})], 3.0)
+    return strips.Strips.of([x | ({"wide": np.array([[wide, 0.0]] * 2), "wall": np.array([[wall, False]] * 2)} if wide else {})], 3.0)
 
 
 def heights(s, n):
@@ -91,6 +93,37 @@ def test_the_slope_begins_behind_the_pavement():
 def test_the_other_side_keeps_its_width():
     s = strips.Strips.of([{"line": np.array([[0.0, 0.0], [20.0, 0.0]]), "z": np.array([90.0, 90.0]), "half": 3.0, "id": 1, "what": "street", "fade": (0, 0), "wide": np.array([[3.0, 0.0]] * 2)}], 3.0)
     assert np.allclose(heights(s, [-3, -4.5, -6]), [90, 95, 100])
+
+
+def test_a_wall_ends_the_level_pavement_and_the_hill_begins_behind_it():
+    s = strip(3.0, True)
+    foot = 6 + strips.TO_WALL
+    assert np.allclose(heights(s, [3, 4.5, 6]), 100) and np.allclose(heights(s, [foot, foot + 1, 9]), slope(0, np.array([foot, foot + 1, 9])))
+    assert np.allclose(heights(s, [-3, -4.5, -6]), [100, 100, 100])            # nothing changes on the other side
+    lines, level = s.at_walls(shapely.box(0, 0, 20, 20))
+    assert [set(np.round(shapely.get_coordinates(g)[:, 1], 6)) for g in lines] == [{6.0}, {6 + 2 * strips.TO_WALL}]
+    assert len(level) == 1 and shapely.area(level[0]) == 20 * 6
+    assert not len(strip(3.0).at_walls(shapely.box(0, 0, 20, 20))[0])
+
+
+def test_the_distance_to_a_wall_is_exact():
+    walls = shapely.STRtree([shapely.LineString([(0, 4), (10, 6)]), shapely.LineString([(0, 8), (10, 8)])])
+    a, b = np.array([[0.0, 3.0], [5.0, 3.0], [20.0, 3.0]]), np.array([[0.0, 9.0], [5.0, 9.0], [20.0, 9.0]])
+    assert np.allclose(B.before_wall(a, b, walls), [1, 2, np.inf])
+
+
+def test_only_pavements_that_are_slightly_wrong_are_given_up_for_a_wave():
+    way = {"xyz": np.array([[0.0, 0.0, 100.0], [100.0, 0.0, 100.0]]), "half": 3.0, "tags": {"highway": "residential"}}
+    net = SimpleNamespace(ways={"w1": way}, pavements=True, edges=None, avoid=np.array([[50.0, 0.0]]))
+    old = T.height, B.widths
+    B.widths = lambda s, streets, edges: (np.full((len(s.way), 2), 3.0), np.zeros((len(s.way), 2), bool))
+    T.height = lambda e, n: 100 + np.where(np.asarray(n) > 0, 1.0, -0.4) * (np.abs(n) > 3)     # 1 m too high on the left, 0.4 m too low on the right
+    try:
+        s = T.Samples(net)
+    finally:
+        T.height, B.widths = old
+    around = np.abs(s.mid[:, 0] - 50) < T.CLEAR
+    assert (s.wide[:, 0] == 3).all() and (s.wide[around, 1] == 0).all() and (s.wide[~around, 1] == 3).all()
 
 
 if __name__ == "__main__":
