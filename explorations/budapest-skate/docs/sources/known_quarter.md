@@ -21,6 +21,18 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 
 Next command when the work goes on: `python landmarks/<key>.py` in `pipeline`, then `python pack_landmarks.py <key>`. For the three that are left out no script exists yet.
 
+Triangles after the export (level 0 / 1 / 2) and bytes in `web2/sights`, 640,559 bytes for the group:
+
+| Key | Triangles | Bytes | Budget |
+|---|---|---|---|
+| operetta_theatre | 13,739 / 4,604 / 980 | 82,721 | level 2 is 80 above the 900 of a church |
+| kazinczy_synagogue | 19,181 / 5,426 / 877 | 89,090 | kept |
+| rumbach_synagogue | 30,642 / 7,848 / 918 | 131,821 | level 0 is 642 above 30,000, level 2 is 18 above 900 |
+| parizsi_nagyaruhaz | 10,546 / 2,753 / 316 | 62,470 | kept |
+| drechsler_palace | 33,315 / 10,214 / 863 | 171,200 | level 0 is 3,315 above 30,000, level 2 is 363 above the 500 of a house |
+| urania_theatre | 12,180 / 4,378 / 388 | 61,064 | kept |
+| mai_mano_house | 8,906 / 1,681 / 490 | 42,193 | kept |
+
 "Seen in the real renderer" means the contact sheet of `tools/model.mjs` (day, near, dusk, from far) on an empty ground, not the street of the game with its neighbours.
 
 What is known for the three that are left out (metres of the game: x east, second number north):
