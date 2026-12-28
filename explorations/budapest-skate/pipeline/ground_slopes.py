@@ -134,6 +134,10 @@ class Quays:
         self.up, self.w = up, filled.astype(float)
         self.w[reach] = self.w[tuple(near)][reach]
         self.on = bool(self.w.any())
+        # The edge of the wall lies up to one point of this grid beyond the last land, and there the terrain falls to the water already.  So along the edge the height of the land counts everywhere,
+        # also where nothing had to be filled: else the top of the wall has a dent at each such place
+        self.w[scipy.ndimage.binary_dilation(wet, np.ones((3, 3))) & (far <= 2 * CELL)] = 1
+        self.on = True
 
     @staticmethod
     def climb(h, fill, wet):

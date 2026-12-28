@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import scipy.ndimage
 import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
@@ -111,6 +112,22 @@ def test_a_bank_is_filled_and_level_land_is_not():
 def test_a_hump_beside_the_water_does_not_spread_along_the_quay():
     before, now = filled("hump")
     assert np.abs(now - before).max() < 0.05, np.abs(now - before).max()
+
+
+def test_the_top_of_the_wall_has_no_dents():
+    """Pest north of the Rakoczi Bridge: where nothing had to be filled the terrain beside the water still fell off, and the wall had a dent every 20 to 60 m, up to 3 m deep."""
+    t = P.Terrain()
+    river, edge = G.shore()
+    s = edge.project(shapely.Point(2205, -2850)) + np.arange(-280, 280)
+    a, b = (shapely.get_coordinates(shapely.line_interpolate_point(edge, s + d)) for d in (0, 1))
+    out = np.column_stack([b[:, 1] - a[:, 1], a[:, 0] - b[:, 0]]) * 0.4
+    p = np.where(shapely.contains_xy(river, *(a + out).T)[:, None], a - out, a + out)
+    q, h = {}, np.empty(len(p))
+    for i, r in enumerate(map(tuple, np.floor(p / P.REGION).astype(int))):
+        q[r] = q.get(r) or G.Quays(t, *r)
+        h[i] = q[r].height(*p[i])
+    dent = scipy.ndimage.median_filter(h, 61, mode="nearest") - h
+    assert dent.max() < 0.5, [(p[i].round().tolist(), round(dent[i], 2)) for i in np.flatnonzero(dent >= 0.5)[:5]]
 
 
 def test_no_quay():
