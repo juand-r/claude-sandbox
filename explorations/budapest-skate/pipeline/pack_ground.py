@@ -50,6 +50,7 @@ CORNER, FOOT_LONG = 15.0, 4.0                                      # ... square 
 BEYOND = 0.5                                                        # metres: ground on the border of a region that lies this near to the river gets a wall towards the next region.  The outline of the river and the
                                                                     # ground differ by some decimetres; where the next region has ground too, the wall is hidden
 EDGE = 0.4                                                         # metres that the edge of the ground reaches down beside the floor of a landmark
+GENTLE, LEANS = 0.10, 0.06                                         # sine of a slope: ground that is no steeper than the first is level, and its normals may lean by the second more than its faces
 EASE = {"yard": 1.5, "grass": 2.5, "garden": 2.5, "cemetery": 2.5, "dirt": 2.5, "bed": 2.5, "rock": 4.0, "scrub": 4.0, "forest": 5.0}         # how many times TOL is allowed elsewhere
 UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
@@ -306,6 +307,22 @@ def pairs(f, nv):
     return own[order[i]], own[order[i + 1]], he[order[i]], own[s], he[s]
 
 
+def upright(ne, nn, xyz, f):
+    """Normals (east, north) of the points.  Those of the terrain are taken over 8 m, which hides the triangles of a hillside; but level ground beside a wall or beside the bank under a model leaned with
+    them, and its stones were drawn as streaks.  Where all faces around a point are gentle and more level than its normal says, they count.  xyz: points, f: faces of the ground"""
+    a, b, c = (xyz[f[:, k]] for k in range(3))
+    face = np.cross(b - a, c - a)
+    face *= np.sign(face[:, 2:])
+    total, steepest = np.zeros(xyz.shape), np.zeros(len(xyz))
+    tilt = np.hypot(face[:, 0], face[:, 1]) / np.maximum(np.linalg.norm(face, axis=1), 1e-9)
+    for k in range(3):
+        np.add.at(total, f[:, k], face)
+        np.maximum.at(steepest, f[:, k], tilt)
+    e, n = (total[:, :2] / np.maximum(np.linalg.norm(total, axis=1), 1e-9)[:, None]).T
+    level = (steepest < GENTLE) & (np.hypot(ne, nn) > np.hypot(e, n) + LEANS)
+    return np.where(level, e, ne), np.where(level, n, nn)
+
+
 def ends(upper, lower, a, b, edge):
     """Edges between a face of `upper` and one of `lower` (one mark for each face): corners p and q, the lower side on the right of p -> q, and the upper faces"""
     s = upper[a] & lower[b] | upper[b] & lower[a]
@@ -375,9 +392,9 @@ class Ground:
         up, fc = np.where(of >= 0, lift[of], 0.0), c[comp]
         drop, sink = low.drop(e, n), low.sink(e, n)                 # lowered kerbs: the pavement slopes down to them
         over = lambda faces, corners: kerbs.lowered(up[comp[faces]], drop[corners], sink[corners])
-        ne, nn = t.normal(e, n)
         ce, cn = e[f].mean(1), n[f].mean(1)
         keep = fc >= 0
+        ne, nn = upright(*t.normal(e, n), np.column_stack([e, n, h]), f[keep])
         ang = directions(ce[keep], cn[keep], fc[keep], polys, of[comp[keep]], look, [k["line"] for k in r.get("kerb", [])])
         level = np.degrees(np.arctan2(ne[f[keep]].sum(1), -nn[f[keep]].sum(1))) % 180                                  # stone on a slope lies in level courses
         ang = np.where(stone[comp[keep]], np.round(level / 180 * 32).astype(int) % 32 * 8, np.where(framed[comp[keep]], 0, ang))

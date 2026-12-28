@@ -96,7 +96,9 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    followed the 8 m grid. Now all paved ground of a street space is one thin elastic plate on a grid of 2 m. It is cut at its outer edge, at houses and at walls that hold ground, so the slope beside it
    does not bend it. It is held in the middle of all streets, tracks and paths. Near a carriageway it wants the height of the carriageway, further away the height that the ground has now; where that
    ground climbs faster than a street can, its height counts for nothing. Paved ground between a street and the Danube takes the height of the street up to its edge, and the paths on it too: the heights
-   measured there mix the quay with the water. Two ways on two levels (0.6 m and 30 percent apart) keep the bank between them. Beside the plate the old ground takes over within a few metres.
+   measured there mix the quay with the water. Two ways on two levels (0.6 m and 30 percent apart) keep the bank between them. Beside the plate the old ground takes over within a few metres, and before the next way.
+   Flights of stairs are cut out of the plate and keep their slope; each end goes with the pavement that it meets, as long as that moves by less than 1.8 m. The ends of bridges stay where they are if the
+   ground around them would move them by more than 0.5 m. (Without this the pavements at the foot and at the top of stairs met in the middle of the flight, in a step of up to 8 m.)
    Earlier cures moved the waves to other places. So all ways and pavements are measured after the solution, and around each place that has become worse by more than 5 cm the ground stays as it was;
    this is tried four times. The step writes `terrain_paved.npz` (heights at 5 x 5 points for some cells of the grid) and needs `ground_cache/part`. Test: `tests/ground_paved_test.py`.
 

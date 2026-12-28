@@ -125,8 +125,10 @@ def test_the_top_of_the_stairs_to_a_footbridge_stays():
     j, i = np.nonzero((middle <= 3.5) & (EAST >= 8) & (EAST <= 28))
     code[j, i] |= T.FLIGHT
     for heads, top in ((np.zeros((0, 2)), None), (np.array([[64.0, 50.0]]), 107)):
-        new = h + T.even(h, code, NONE, flights=[(line, (j, i))], heads=heads)
+        u = T.even(h, code, NONE, flights=[(line, (j, i))], heads=heads)
+        new = h + u
         assert top is None or abs(new[50, 64] - top) < 0.05 and abs(new[50, 59] - 103.5) < 0.1, new[50, 50:70]
+        assert top is None or not u[49:52, 63:66].any(), "the points around the end of the bridge keep exactly their height"
         assert np.abs(new[50, EAST >= 34] - 100).max() < 0.15 and np.abs(new[56:, 54:66] - 100).max() < 0.15, new[50, 50:70]
 
 

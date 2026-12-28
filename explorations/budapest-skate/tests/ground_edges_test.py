@@ -39,6 +39,21 @@ def test_no_gap_under_the_square_at_the_gate_of_the_bastion():
     assert (h[k, 3] - h[k, 0] > pack_ground.EDGE - 0.02).all()
 
 
+def test_level_paving_beside_a_drop_is_not_drawn_as_a_slope():
+    """Points 1 m apart: a square, level up to its edge at x = 6; east of a line x = 12 a hillside of 40 percent begins.  The normals of the terrain, taken over 8 m, lean at the edge and beside the hill."""
+    i, j = np.meshgrid(np.arange(25), np.arange(7))
+    e, n = i.ravel().astype(float), j.ravel().astype(float)
+    h = np.maximum(e - 12, 0) * 0.4
+    at = lambda x, y: y * 25 + x
+    faces = np.array([q for y in range(6) for x in range(24) for q in ([at(x, y), at(x + 1, y), at(x + 1, y + 1)], [at(x, y), at(x + 1, y + 1), at(x, y + 1)])])
+    lean = np.where(e < 6, 0.45, np.where(e > 8, -np.clip((e - 4) / 16, 0, 1) * 0.37, 0.0))
+    ne, nn = pack_ground.upright(lean, np.zeros(len(e)), np.column_stack([e, n, h]), faces)
+    assert np.abs(ne[e < 12]).max() < 1e-9, "level ground"
+    assert (ne[e >= 12] == lean[e >= 12]).all(), "the hill keeps its smooth normals"
+    ne, _ = pack_ground.upright(np.full(len(e), 0.03), np.zeros(len(e)), np.column_stack([e, n, h * 0]), faces)
+    assert (ne == 0.03).all(), "small differences stay as they are"
+
+
 if __name__ == "__main__":
     for name, test in list(globals().items()):
         if name.startswith("test_"):

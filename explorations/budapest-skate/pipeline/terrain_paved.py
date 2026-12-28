@@ -282,15 +282,16 @@ def with_stairs(u, own, flights, heads):
     return out
 
 
-def at_bridges(u, heads):
-    """The corrections u, but none at the ends of bridges that they would move by more than HEAD"""
+def at_bridges(u, heads, stairs):
+    """The corrections u, but none at the ends of bridges that they would move by more than HEAD, and none where a bridge begins at the top of stairs: there only the strips are exact enough.
+    stairs: points on flights"""
     for x, y in heads:
         i, j = int(x), int(y)
         if not (1 <= i < u.shape[1] - 2 and 1 <= j < u.shape[0] - 2):
             continue
         near = u[j - 1:j + 3, i - 1:i + 3]                         # a view
         a, b = x - i, y - j
-        if abs(near[1, 1] * (1 - a) * (1 - b) + near[1, 2] * a * (1 - b) + near[2, 1] * (1 - a) * b + near[2, 2] * a * b) > HEAD:
+        if stairs[j:j + 2, i:i + 2].any() or abs(near[1, 1] * (1 - a) * (1 - b) + near[1, 2] * a * (1 - b) + near[2, 1] * (1 - a) * b + near[2, 2] * a * b) > HEAD:
             near[np.hypot(np.arange(-1, 3) - a, np.arange(-1, 3)[:, None] - b) <= ROUND] = 0
     return u
 
@@ -327,7 +328,7 @@ def even(h, code, stay, start=None, flights=(), heads=()):
                                 grid(np.where(own, 0.0 if start is None else start, 0.0)), STEPS if start is None else STEPS_AGAIN)
     u = np.where(own, u, 0.0)
     held = (code & FLIGHT > 0) | (code & (MIDDLE | FOOT) > 0) & ~own
-    u = at_bridges(u + beyond(h, code, squares, on, own, u, held) + with_stairs(u, own, flights, heads), heads)
+    u = at_bridges(u + beyond(h, code, squares, on, own, u, held) + with_stairs(u, own, flights, heads), heads, code & FLIGHT > 0)
     return np.where(stay | (code & FIXED > 0), 0.0, u)             # exactly: the strips are finer than the grid of 2 m
 
 
