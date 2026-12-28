@@ -208,6 +208,30 @@ def china_front(k):
         k.lathe([(0.05, 0), (0.05, 0.05), (0.03, 0.07), (0.07, 0.12), (0.075, 0.16), (0.03, 0.19), (0.028, 0.21)], 14, 0.4, -0.15, 0.05), ball(k, 0.052, 0.4, -0.155, 0.23, 1.2, 10)
 
 
+@thing("porcelain_front", FINE, **NEAR)
+def porcelain_front(k):
+    """Porcelain on grey steps: three painted plates on stands, a white vase with a gold band, one with the green shine of eosin glaze, a tea pot and two cups."""
+    step(k, 1.12, 0.26, 0.05, 0, -0.14, 0, "#6c7a7c"), step(k, 1.12, 0.26, 0.28, 0, 0.12, 0, "#6c7a7c")
+    for x, c in ((-0.42, "#2f5c94"), (0.0, "#3d6b45"), (0.42, "#8a2f35")):
+        with k.at(x, 0.14, 0.29, pitch=72):
+            plate(k, 0, 0.125, 0, 0.125, "#f4f2ec")
+            with k.ink(c, rough=0.2):
+                k.lathe([(0.109, 0.0235), (0.122, 0.0265)], 22, 0, 0.125, 0), ball(k, 0.04, 0, 0.125, 0.0, 0.5, 8)
+    with k.ink("#f1efe8", rough=0.15):
+        k.lathe([(0.04, 0), (0.07, 0.06), (0.075, 0.13), (0.035, 0.21), (0.03, 0.25), (0.045, 0.28), (0.038, 0.28)], 18, -0.21, 0.12, 0.28)
+    with k.ink(BRASS, rough=0.2, metal=1.0):
+        k.lathe([(0.0757, 0.1), (0.0762, 0.13)], 18, -0.21, 0.12, 0.28)
+    with k.ink("#2f7a52", rough=0.12, metal=0.7):
+        k.lathe([(0.045, 0), (0.062, 0.04), (0.03, 0.17), (0.027, 0.25), (0.052, 0.31), (0.044, 0.31)], 18, 0.21, 0.12, 0.28)
+    with k.ink("#f4f2ec", rough=0.15):                              # tea pot
+        k.lathe([(0.045, 0), (0.05, 0.01), (0.085, 0.05), (0.08, 0.1), (0.045, 0.125), (0, 0.13)], 20, 0, -0.15, 0.05), ball(k, 0.014, 0, -0.15, 0.178, 1.0, 8)
+        k.tube([(0.07, -0.15, 0.09), (0.12, -0.15, 0.12), (0.14, -0.15, 0.17)], 0.012, 6), k.tube([(-0.075, -0.15, 0.15), (-0.125, -0.15, 0.14), (-0.12, -0.15, 0.1), (-0.08, -0.15, 0.085)], 0.008, 6)
+    with k.ink("#2f5c94", rough=0.2):
+        k.lathe([(0.0856, 0.05), (0.0846, 0.066)], 20, 0, -0.15, 0.05)
+    for x in (-0.32, 0.32):
+        plate(k, x, -0.15, 0.05, 0.08), cup(k, x, -0.15, 0.062)
+
+
 @thing("souvenirs_front", FINE, **NEAR)
 def souvenirs_front(k):
     """Shirts, mugs, dolls in folk dress, embroidered cloths, paprika in sacks."""

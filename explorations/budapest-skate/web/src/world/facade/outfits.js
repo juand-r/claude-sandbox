@@ -225,7 +225,7 @@ export const OUTFITS = {
       far: [1.8, 0, 0.9, 0.2, 'counter_shop', 'table_jumpers', 'assistant'], back: [2.6, 0, 1, 0, 'back_clothes'] },
   ] },
   china: { hours: [9.6, 18.3, 1, 0.4], now: [
-    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.4], walls: ['#e2dccf', '#cdd5d6', '#d9cdb9'], b: ['#5b4634', '#8a6a48', '#c9c4ba'], front: [1.3, 0.34, 1, 0, 'china_front'], near: [1.9, 0, 0.7, 0.5, 'sideboard', 'showcase', 'customer_woman', 'showcase'],
+    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.4], walls: ['#e2dccf', '#cdd5d6', '#d9cdb9'], b: ['#5b4634', '#8a6a48', '#c9c4ba'], front: [1.3, 0.34, 1, 0, 'porcelain_front'], near: [1.9, 0, 0.7, 0.5, 'sideboard', 'showcase', 'customer_woman', 'showcase'],
       far: [1.8, 0, 0.8, 0.3, 'counter_shop', 'showcase', 'counter_shop'], back: [2.7, 0, 1, 0, 'back_gifts'] },
   ] },
   sweets: { hours: [9.6, 19.3, 1, 0.3], now: [
