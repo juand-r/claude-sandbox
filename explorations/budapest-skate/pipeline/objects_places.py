@@ -13,6 +13,7 @@ Result: BUILD/objects_cache/places.pkl with `shop`, `door`, `kiosk`, `table`.
 import collections
 import functools
 import pickle
+import re
 import sys
 import time
 import zlib
@@ -44,7 +45,7 @@ KINDS = {
     "clothes": (7.5, 18, "shop=clothes shop=boutique shop=fashion shop=second_hand shop=baby_goods shop=charity shop=wedding shop=bridal"),
     "shoes": (6, 15, "shop=shoes shop=bag shop=leather shop=fashion_accessories"),
     "jewelry": (4.5, 14, "shop=jewelry shop=watches craft=jeweller craft=watchmaker craft=clockmaker"),
-    "books": (6.5, 22, "shop=books shop=music shop=newsagent shop=comics shop=games shop=video_games shop=collector shop=video"),
+    "books": (6.5, 22, "shop=books shop=music shop=newsagent shop=comics shop=collector shop=video"),
     "gift": (5.5, 15, "shop=gift shop=souvenir shop=party shop=pottery shop=craft"),
     "antiques": (6, 18, "shop=antiques shop=art shop=frame tourism=gallery shop=auction_house"),
     "optician": (5.5, 14, "shop=optician shop=hearing_aids healthcare=optometrist healthcare=audiologist"),
@@ -54,7 +55,7 @@ KINDS = {
     "hairdresser": (5, 11, "shop=hairdresser shop=hairdresser_supply"),
     "beauty": (4.5, 10, "shop=beauty shop=massage shop=tattoo shop=tanning leisure=tanning_salon leisure=sauna shop=wigs shop=erotic"),
     "electronics": (6.5, 14, "shop=electronics shop=mobile_phone shop=computer shop=hifi shop=telecommunication shop=appliance shop=electrical "
-                             "shop=photo shop=camera craft=electronics_repair craft=photographer craft=photographic_laboratory shop=radiotechnics"),
+                             "shop=photo shop=camera shop=video_games craft=electronics_repair craft=photographer craft=photographic_laboratory shop=radiotechnics"),
     "furniture": (9, 14, "shop=furniture shop=interior_decoration shop=bed shop=carpet shop=curtain shop=lighting shop=kitchen shop=houseware "
                          "shop=bathroom_furnishing shop=household_linen shop=window_blind shop=fireplace craft=upholsterer"),
     "hardware": (7, 12, "shop=hardware shop=doityourself shop=paint shop=tool_hire shop=trade shop=locksmith shop=glaziery shop=flooring shop=tiles "
@@ -64,7 +65,7 @@ KINDS = {
     "car": (14, 14, "shop=car shop=motorcycle shop=boat shop=caravan amenity=car_rental"),
     "car_service": (9, 10, "shop=car_repair shop=tyres shop=car_parts shop=motorcycle_repair amenity=car_wash amenity=vehicle_inspection"),
     "sports": (7.5, 15, "shop=sports shop=outdoor shop=fishing shop=hunting shop=weapons shop=scuba_diving shop=swimming_pool shop=ski shop=fuel"),
-    "toys": (6.5, 15, "shop=toys shop=model"),
+    "toys": (6.5, 15, "shop=toys shop=model shop=games"),
     "pet": (5.5, 13, "shop=pet shop=pet_grooming amenity=veterinary"),
     "stationery": (5.5, 12, "shop=stationery shop=copyshop shop=printing shop=printer_ink"),
     "variety": (6.5, 12, "shop=variety_store shop=yes shop=discount shop=rental shop=musical_instrument shop=fabric shop=sewing shop=haberdashery shop=bag_repair"),
@@ -187,8 +188,42 @@ SERVES = FOOD | {KIND_CODE["pharmacy"]}
 WITH_TABLES = {KIND_CODE[k] for k in ("pastry", "bakery", "butcher", "wine", "books", "florist")}
 
 
+# A few places carry a tag that their name contradicts (mappers choose from a short list, or the shop has changed): then the window would show another trade than the sign.
+# (what the name says, kind, kinds that stay although the name says so).  What is closed stays closed.  Tried on all 20,000 names of the map in December 2026: it changes about fifty.
+NAMED = tuple((re.compile(words, re.I), kind, {kind, "vacant", *stay.split()}) for words, kind, stay in (
+    (r"^nemzeti dohánybolt|\btrafik\b|^tobacco|dohánybolt$", "tobacco", "cafe bar pub restaurant"),
+    (r"kutyakozmetik|kutyamos|^kutyi kozmetik|állatgyógyász|^állateledel", "pet", ""),
+    (r"\bpékség|pékáru bolt", "bakery", "cafe pastry convenience supermarket fast_food restaurant"),
+    (r"\bbakery$", "bakery", "cafe pastry"),
+    (r"^gelateria|gelateria$|fagyizó$|fagylaltozó$|jégbüfé|cukrászda$", "pastry", "cafe bakery restaurant"),
+    (r"söröző$|borozó$|& pub$|\bkocsma$", "pub", "bar restaurant"),
+    (r"^(\w+ )?(caf[eé]|coffee|kávézó)( \w+)?$", "cafe", "restaurant bar pub pastry bakery florist fast_food library museum hotel theatre cinema arts_centre bicycle laundry social optician office"),
+    (r"étterem$|vendéglő$", "restaurant", "cafe bar pub fast_food hotel hostel social pastry"),
+    (r"\bgyros\b|\bpizza$", "fast_food", "restaurant cafe bar pub"),
+    (r"társasjáték", "toys", "cafe social"),
+    (r"\bbútor$|^bútor\b", "furniture", "antiques"),
+    (r"^kulcs(?! ?patika|-soft)|^aranykulcs", "repair", "pharmacy"),
+    (r"\bsport (outlet|bolt|shop)|^\w+ sport$|^horgászbolt", "sports", "clothes shoes bicycle gym social cafe pub bar restaurant school"),
+    (r"bike\b|bicikli|kerékpár", "bicycle", "sports car car_service hotel hostel cafe bar pub social office"),
+    (r"\bnyomda$|netprinter|^papír\b", "stationery", "office"),
+    (r"^antikvárium|antikvárium$", "books", "antiques"),
+    (r"antikvitás$|^régiség", "antiques", ""),
+    (r"divat-?áru|\bdivat üzlet", "clothes", "shoes"),
+    (r"^(úri |női |gyermek)?cipő(bolt)?\b(?! ?jav)|cipőbolt$|^lábbeli", "shoes", "repair sports clothes"),
+))
+
+
 def kind_of(t):
-    """Kind of a place, or None."""
+    """Kind of a place, or None: what its tags say, corrected where its name says something else."""
+    c = tagged_kind(t)
+    if c is not None:
+        for words, kind, stay in NAMED:
+            if words.search(t.get("name", "")):
+                return c if list(KINDS)[c] in stay else KIND_CODE[kind]
+    return c
+
+
+def tagged_kind(t):
     serves = TAGS.get(("amenity", t.get("amenity")))
     if serves in SERVES and TAGS.get(("shop", t.get("shop"))) not in WITH_TABLES:
         return serves
