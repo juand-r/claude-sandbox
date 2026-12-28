@@ -18,19 +18,19 @@ export const TRADES = {
   clothes: ['clothes'],
   shoes: ['shoes'],
   jewelry: ['jewelry', 'pawnbroker'],
-  books: ['books', 'stationery'],
-  gifts: ['gift', 'toys', 'variety', 'other_shop'],
+  books: ['books'],
+  gifts: ['gift', 'other_shop'],
   antiques: ['antiques', 'arts_centre', 'museum'],
   optician: ['optician'],
   pharmacy: ['pharmacy', 'medical_supply'],
   drugstore: ['drugstore'],
-  hairdresser: ['hairdresser', 'beauty'],
+  hairdresser: ['hairdresser'],
   electronics: ['electronics'],
   furniture: ['furniture'],
-  hardware: ['hardware', 'repair', 'car_service'],
-  sports: ['sports', 'bicycle', 'car'],
+  hardware: ['hardware', 'car_service'],
+  sports: ['sports'],
   pet: ['pet'],
-  office: ['office', 'bank', 'post_office', 'travel', 'exchange', 'government', 'police', 'embassy', 'funeral'],
+  office: ['office', 'bank', 'post_office', 'travel', 'exchange', 'government', 'police', 'embassy', 'funeral', 'car'],
   lobby: ['hotel', 'hostel'],
   surgery: ['doctor', 'dentist', 'hospital'],
   classroom: ['school', 'kindergarten', 'university', 'library', 'social'],
@@ -38,5 +38,11 @@ export const TRADES = {
   laundry: ['laundry'],
   posters: ['theatre', 'cinema'],
   covered: ['lottery'],                                            // betting and gambling: foil over the whole glass
+  beauty: ['beauty'],                                              // nails, cosmetics, massage
+  repair: ['repair'],                                              // cobblers who cut keys, menders of clothes
+  paper: ['stationery'],                                           // paper, copies, small printers
+  household: ['variety'],
+  toys: ['toys'],
+  bicycles: ['bicycle'],
 };
 export const TRADE = Object.fromEntries(Object.keys(TRADES).map((name, number) => [name, number]));

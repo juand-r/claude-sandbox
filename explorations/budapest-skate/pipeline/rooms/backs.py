@@ -4,7 +4,7 @@ import math
 import numpy as np
 
 import prints as P
-from fronts import CRUST, FRUIT, LEATHER, loaf, sausage, shoe, spectacles
+from fronts import CRUST, FRUIT, KEYS, LEATHER, key, loaf, sausage, shoe, spectacles
 from parts import BLACK, BRASS, CLOTHES, CREAM, STEEL, WHITE, WRAPS, ball, book, bottle, cup, folded, frame, garment, leaves, packet, plate, pot_plant, shelves, siphon, soft, spines, stock, tumbler, wineglass
 from thing import thing
 
@@ -627,3 +627,120 @@ def back_toys(k):
     with k.ink("#e9c94a", rough=0.6):
         for x in (-1.2, 0.0, 1.2):
             k.box(0.04, 0.3, 2.3, x, -0.15)
+
+
+@thing("back_gifts", USUAL, seed=4, **HERE)
+def back_gifts(k):
+    """Boards of light wood with presents: vases, mugs, plates on stands, boxes with ribbons, candles, small pictures."""
+    for z in (0.35, 0.75, 1.15, 1.55, 1.95):
+        with k.ink("#cbb084", rough=0.5):
+            k.box(2.4, 0.3, 0.03, 0, -0.15, z - 0.03, bottom=True)
+        x = -1.1
+        while x < 1.04:
+            t, tone = k.rng.random(), k.some("#c0504a", "#e6dcc2", "#3f6f8a", "#d9a441", "#7a9a6a", "#e9e7e1", "#8a5a7a", "#2f4a5f")
+            if t < 0.22:                                            # vases
+                r, h = k.between(0.05, 0.08), k.between(0.18, 0.3)
+                with k.ink(tone, rough=0.15):
+                    k.lathe([(r * 0.6, 0), (r, h * 0.35), (r * 0.9, h * 0.6), (r * 0.4, h * 0.85), (r * 0.55, h)], 16, x + 0.08, -0.15, z)
+                x += 0.19
+            elif t < 0.42:                                          # mugs, two rows
+                for i in range(3):
+                    with k.ink(k.some(tone, "#e9e7e1"), rough=0.2):
+                        for q in (0, 0.1):
+                            k.lathe([(0.036, 0), (0.038, 0.09), (0.034, 0.09), (0, 0.01)], 12, x + 0.05 + 0.09 * i, -0.18, z + q)
+                x += 0.3
+            elif t < 0.6:                                           # a plate on a stand
+                with k.at(x + 0.12, -0.12, z + 0.125, pitch=78), k.ink(tone, rough=0.2):
+                    k.lathe([(0.12, 0.012), (0.085, 0), (0, 0)], 22)
+                with k.at(x + 0.12, -0.127, z + 0.126, pitch=78), k.ink("#f2efe6", rough=0.2):
+                    k.lathe([(0.08, 0.002), (0, 0.002)], 22)
+                x += 0.27
+            elif t < 0.82:                                          # boxes with a ribbon
+                w, h = k.between(0.14, 0.26), k.between(0.1, 0.24)
+                with k.ink(tone, rough=0.6):
+                    k.box(w, 0.2, h, x + w / 2, -0.15, z)
+                with k.ink("#f2e9d2", rough=0.4):
+                    k.box(0.02, 0.204, h + 0.004, x + w / 2, -0.15, z)
+                x += w + 0.03
+            else:                                                   # candles
+                for i in range(3):
+                    with k.ink(["#f0e6d0", tone, "#f0e6d0"][i], rough=0.5):
+                        k.lathe([(0.03, 0), (0.03, 0.1 + 0.05 * i), (0, 0.1 + 0.05 * i)], 12, x + 0.05 + 0.07 * i, -0.16, z)
+                x += 0.25
+    with k.ink("#b8996a", rough=0.6):
+        for x in (-1.2, 0.0, 1.2):
+            k.box(0.04, 0.3, 2.3, x, -0.15)
+
+
+@thing("back_keys", USUAL, **HERE)
+def back_keys(k):
+    """The wall of a cobbler who cuts keys: a board full of them, boards with shoes and bags that wait for their owners below."""
+    with k.ink("#4a3826", rough=0.7):
+        k.box(2.4, 0.02, 0.98, 0, 0, 1.2)
+    for i in range(52):
+        for j in range(8):
+            if (i + 3) % 13:
+                key(k, -1.15 + 0.045 * i, -0.02, 2.12 - 0.118 * j, k.some(*KEYS), 1.6)
+    for i in range(3):
+        z = 0.1 + 0.36 * i
+        with k.ink("#a07848", rough=0.6):
+            k.box(2.4, 0.3, 0.03, 0, -0.15, z - 0.03, bottom=True)
+        x = -1.08
+        while x < 1.1:
+            if k.rng.random() < 0.18:
+                with k.ink(k.some(*LEATHER), rough=0.5):
+                    soft(k, 0.28, 0.13, 0.21, x + 0.06, -0.14, z, 0.35, 8), k.tube([(x - 0.01, -0.14, z + 0.2), (x + 0.02, -0.14, z + 0.29), (x + 0.1, -0.14, z + 0.29), (x + 0.13, -0.14, z + 0.2)], 0.008, 5)
+                x += 0.34
+            else:
+                ink = k.some(*LEATHER)
+                shoe(k, x, -0.13, z, 6, ink), shoe(k, x + 0.105, -0.13, z, 2, ink)
+                x += k.between(0.24, 0.3)
+
+
+@thing("back_cleaned", USUAL, **HERE)
+def back_cleaned(k):
+    """Clothes on hangers under thin film, close together on a long high rail, with paper tickets; folded parcels on a board below."""
+    with k.ink("#8d9094", rough=0.3, metal=0.8):
+        k.tube([(-1.2, -0.3, 2.12), (1.2, -0.3, 2.12)], 0.016, 8)
+        for s in (-1.15, 0, 1.15):
+            k.tube([(s, -0.3, 2.12), (s, 0, 2.2)], 0.01, 6)
+    x = -1.1
+    while x < 1.12:
+        w, l, turn = k.between(0.4, 0.46), k.between(0.8, 1.25), k.between(38, 62)
+        garment(k, x, -0.3, 2.04, w, l, k.some(*CLOTHES), 0.4, turn)
+        with k.ink("#f2f7fa", rough=0.05, kind="glass"), k.at(x, -0.3, 2.06 - l - 0.08, yaw=turn):
+            k.box(w + 0.1, 0.17, l + 0.08)
+        with k.ink(k.some("#f0d77e", "#f2b8b0", "#ffffff"), rough=0.8):
+            k.box(0.05, 0.004, 0.08, x - 0.02, -0.42, 1.93, bottom=True)
+        x += k.between(0.13, 0.19)
+    with k.ink("#d8d4ca", rough=0.5):
+        k.box(2.4, 0.36, 0.03, 0, -0.18, 0.5, bottom=True), k.box(2.4, 0.36, 0.46, 0, -0.18)
+    x = -1.05
+    while x < 1.0:
+        folded(k, x + 0.14, -0.18, 0.53, int(k.rng.integers(1, 4)), 0.27, 0.26, ["#eef1f3", "#dfe6ea", "#cfd8e2", "#f0ece2"])
+        x += 0.34
+
+
+@thing("back_polish", USUAL, **HERE)
+def back_polish(k):
+    """White boards with nail polish in all colours, lit from above; rolled towels in a low cupboard."""
+    with k.ink("#f1ede8", rough=0.5):
+        k.box(2.2, 0.015, 1.3, 0, 0, 0.92), k.box(2.2, 0.36, 0.5, 0, -0.18), k.box(2.24, 0.38, 0.03, 0, -0.19, 0.8, bottom=True)
+        for s in (-1.09, 0, 1.09):
+            k.box(0.03, 0.36, 0.32, s, -0.18, 0.5)
+    for i in range(5):
+        z = 1.0 + 0.23 * i
+        with k.ink("#ffffff", rough=0.3):
+            k.box(2.14, 0.09, 0.016, 0, -0.055, z - 0.016, bottom=True)
+        with k.ink("#fff4e4", kind="light", bright=1.3):
+            k.box(2.1, 0.012, 0.008, 0, -0.094, z - 0.024, bottom=True)
+        for q in range(46):
+            shade = ["#7a1522", "#b01c2c", "#d8343c", "#e8697a", "#f0a4a8", "#f3cfc4", "#d9b48a", "#a8763e", "#6d2f5c", "#93529a", "#3a4a8c", "#3f8aa8", "#3f7a5a", "#26282b"][min(13, int(q / 46 * 14 + i * 0.7) % 14)]
+            with k.ink(shade, rough=0.1):
+                k.box(0.03, 0.028, 0.05, -1.03 + 0.0458 * q, -0.055, z)
+            with k.ink("#1b1b1d", rough=0.3):
+                k.box(0.014, 0.014, 0.045, -1.03 + 0.0458 * q, -0.055, z + 0.05)
+    for i in range(14):
+        for j in range(2):
+            with k.ink(["#f0e6e0", "#d9b3b0", "#c9d3cf"][(i // 3) % 3], rough=1.0):
+                k.tube([(-1.0 + 0.153 * i, -0.33, 0.565 + 0.115 * j), (-1.0 + 0.153 * i, -0.05, 0.565 + 0.115 * j)], 0.055, 10)
