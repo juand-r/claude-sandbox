@@ -32,10 +32,10 @@ GREEN = "#5b7a69"
 
 
 def materials(k):
-    k.material("blocks", "#cbc7bb", pattern="ashlar", size=(1.6, 0.593), line=0.035, color2="#8f8a7f", vary=0.08)
-    k.material("smooth", "#cdc9bd", vary=0.09)
-    k.material("trim", "#c6bfae", vary=0.1)
-    k.material("shade", "#aca595", vary=0.1)
+    k.material("blocks", "#cbc7bb", rough=v.PAINT, pattern="ashlar", size=(1.6, 0.593), line=0.035, color2="#8f8a7f", vary=0.08)
+    k.material("smooth", "#cdc9bd", rough=v.PAINT, vary=0.09)
+    k.material("trim", "#c6bfae", rough=v.PAINT, vary=0.1)
+    k.material("shade", "#aca595", rough=v.PAINT, vary=0.1)
     k.material("plinth", "#9f968b", pattern="ashlar", size=(1.6, 0.7), line=0.02, color2="#7c746a", vary=0.14)
     k.material("column", "#b3afa6", vary=0.14)
     k.material("frame", "#6e6253", vary=0.18)

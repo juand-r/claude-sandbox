@@ -28,9 +28,9 @@ TX, TY, T = 5.3, 36.9, 2.86                                         # middle and
 
 
 def materials(k):
-    k.material("wall", "#cdc9bc", vary=0.1)
-    k.material("yellow", "#bdaf88", vary=0.1)
-    k.material("mould", "#b5a781", vary=0.12)
+    k.material("wall", "#d2c6b5", rough=v.PAINT, vary=0.1)
+    k.material("yellow", "#c9b79b", rough=v.PAINT, vary=0.1)
+    k.material("mould", "#c4b296", rough=v.PAINT, vary=0.12)
     k.material("plinth", "#a8a192", pattern="ashlar", size=(1.5, 0.75), line=0.02, color2="#857f72", vary=0.14)
     k.material("carved", "#a89f8a", vary=0.18)
     k.material("tower", "#aca28c", pattern="ashlar", size=(1.1, 0.5), line=0.02, color2="#81796a", vary=0.24)
