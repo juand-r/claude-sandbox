@@ -197,7 +197,9 @@ How a wall is divided and how a piece is made stands in `docs/FACADE_PIECES.md`.
 | `glsl.js` | the shader of all walls and that of the near mesh |
 | `surfaces.js` | the row of the building table unpacked (`House`), the skin of a wall with its dirt, joinery, iron, signs, cloth, graffiti, party walls |
 | `bands.js`, `profiles.js` | cut stone, corner stones, frieze, cornice, cellar windows as relief; profiles of mouldings for shader and mesh |
-| `rooms.js`, `shutters.js` | glass, curtains, blinds, rooms, shops, lamps; roller shutters in front of the joinery |
+| `rooms.js`, `shutters.js` | glass, curtains, blinds, rooms of flats and stairs, lamps; roller shutters in front of the joinery |
+| `trades.js`, `outfits.js` | the numbers of the trades; how the shops of each trade are furnished, their hours, light and colours. Words and numbers only, no code |
+| `furnish.js`, `room_sheet.js` | the room behind a shop window: the table for the shader and the shader; the sheet with the pictures of the things, loaded after the first view |
 | `stains.js` | noise for the dirt and the picture with the tags, both made at the start, nothing is loaded |
 | `pieces.js` | the relief pictures of the pieces and their openings |
 | `../roof_mesh.js`, `../shaders.js` | corners of the roofs with the height of ridge and eave of their face; shader of the roofs |
@@ -237,8 +239,7 @@ How a wall is divided and how a piece is made stands in `docs/FACADE_PIECES.md`.
 `readFronts()` in `layout.js` reads it and `choose()` sets the pieces: `shop`, `shopB` or `shut` in the axes of a shop, `door` in those of a door, windows elsewhere. A house of which the table has no door gets one by rule (`gateAxis()`). `near_mesh.js` hangs the
 awnings, `shopLamps()` lights the pavement, and `names_walls.mjs` tells `pack_names.py` the same fronts, so a sign always hangs over its own front. Nothing about shops is chosen by chance in the browser. For the shaders each axis of a front has a number
 (`frontNumber()`: trade, how many-th axis of its front, width of the front, old kind, number of the front in its house). It stands in two more rows behind the fields of the wall, and in the near mesh in place of the seed of the field. `tenantOf()` in `surfaces.js`
-takes `trade`, `nth`, `wide`, `old` and `tenant` of `House` from it; the tenant chooses the paint of the frames, what stands behind the glass (`display()` in `rooms.js`: dummies, goods on steps, posters, film or short curtain; `ware()` draws the single things there and
-on the shelves of the room: bottles, clothes, tins, boxes) and the hours: shops open between 6 and 10 and close between 18 and 20, some at 22 or at midnight; two of three then let a shutter down. By day no open shop has its shutter down.
+takes `trade`, `nth`, `wide`, `old` and `tenant` of `House` from it; the tenant chooses the paint of the frames and everything of the room behind them that is left to chance (next paragraph). By day no open shop has its shutter down.
 
 How `pack_shops.py` decides, wall by wall: first the doors that the map knows, and those of hotels, theatres, museums and the like, whose name hangs over the door and not over a shop window. Then the shops of the map, each as wide as its kind and its neighbours
 allow, side by side in their true order with the smallest sum of shifts (`place()`): up to 1.5 m a shift costs nothing worth mentioning, beyond that it soon costs more than having no window, so nothing is moved farther than about 3 m, and a shop for which there is
@@ -248,6 +249,15 @@ state get none. `python shops_check.py` measures the distance of each sign from 
 Where a name hangs (`pack_names.py`): on the board of the shop front; over the door of a hotel, theatre or museum on the front of the roof over that door, else on the wall between the arch and the first floor. `Wall.strip()` finds the flat strip that is
 left there: `relief()` reads from the meshes of the pieces how far cornices, keystones and the consoles of balconies stand out. Letters hang only on a flat wall and take the one of their two colours that stands out from it; in front of a keystone the
 name is a board, and where nothing is free it is an awning over the door. On landmark models `names_landmarks.py` looks for a flat place in the same way.
+
+**Rooms behind shop windows.** `House.trade` says what kind of shop it is (`trades.js`), `House.old` whether it is one of the old kind (étkezde, söröző, presszó), `House.nth` and `House.wide` which field of how many of the shop this one is, so that the
+room goes on behind all its windows. `outfits.js` gives each trade one to three rooms. A room is a box with walls, floor and lamps, and in it stand flat pictures at true distances: letters, menus and stickers on the glass (0 m), the display (0.4 m), a first row of
+furniture and people with lamps above it (1.1 to 2.2 m), a second row (2.4 to 4 m), shelves and pictures on the walls (3.4 to 6 m). They move against each other when one walks by. A row is divided into cells; the number of the shop and of the
+cell choose which thing stands there, how far from the middle of its cell, whether it is mirrored and which paints it has, so nothing repeats in a rhythm.
+The things are 148 small models (`pipeline/rooms/fronts.py`, `middles.py`, `backs.py`, `lamps.py`) and drawings (`glass.py`), drawn by a small path tracer of our own (`tracer.cpp`) in even light from the side of the street, so the shader can light them itself. Many hold no
+colours but the shares of three paints (`paint=True`): the red armchair and the green one are one picture. `python pack_rooms.py` draws them (each is kept in the build folder until its model changes) and packs them on two sheets, `data/rooms/high.webp` for the tiers
+medium to ultra and `low.webp` for low, with `things.json`; it takes about 25 minutes of three cores from nothing. A new thing is a function in one of these files, its name goes into `outfits.js`. `node tools/rooms.mjs out.png` shows all rooms side by side, by day and by night.
+Hours (`openNow()`), the share of shops with a shutter and the light that stays on at night belong to the trade. `?trade=bar,old_restaurant` in the address makes every shop one of these. Until the sheet is there the rooms are empty.
 
 **Doors on slopes.** The storeys of a house are level, but its doors and shops stand on the ground before them. `pack_buildings.py` writes into the ninth number of a wall how high the ground lies at its two ends against floor 0
 (two signed bytes, 10 cm; 0 where it is less than 25 cm, as at two of three walls on a street). For such walls `lift()` in `layout.js` appends two rows to the pieces of the storeys: how far each axis is moved, and which piece stands there. A shop
@@ -265,7 +275,7 @@ seven steps that grow with the distance, but one coarse read tells most pixels t
 Without sun the same ledges show as well: `roofed()` in `bands.js` takes from the wall the light of the sky that a strip or cornice covers, and the openness of the pieces is raised to the power `LEDGE.steep`, because in a street the light comes from
 steeply above. `sooty()` in `surfaces.js` blackens hoods, strips and cornices of houses with much `dirt`, as on photographs: there they have 0.15 to 0.6 of the light of the wall.
 
-**Texture units** 0 sky visibility, 1 pieces of the fields, 2 blocks with holes, 3 openings, 4 noise, 5 tags, 8 and 9 surfaces, 10 and 11 relief, 12 building table. Reads for a plain wall: 2 of the piece, 1 to 3 for shadows,
+**Texture units** 0 sky visibility, 1 pieces of the fields, 2 blocks with holes, 3 openings, 4 noise, 5 tags, 6 things in shops, 7 how shops are furnished, 8 and 9 surfaces, 10 and 11 relief, 12 building table. Reads for a plain wall: 2 of the piece, 1 to 3 for shadows,
 1 for shelter, 1 noise, 1 surface (2 where a pixel is smaller than 2 cm), 1 sky; 2 more where brick shows. At flat angles the surface is read a little too blurred (`gentle()`), which saves up to three quarters of the samples.
 
 **Cost**, software renderer, processor time of all threads, against the main line without this work (both measured on 23 December 2026 on a machine with a load of about 60 on 4 cores):

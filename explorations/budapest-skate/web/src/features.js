@@ -1,5 +1,6 @@
 // The parts of the game, in the order in which they are updated and drawn.
 import { City } from './world/city.js';
+import { RoomSheet } from './world/facade/room_sheet.js';
 import { Nearby } from './world/nearby.js';
 import { Marks } from './world/marks.js';
 import { Props } from './world/props.js';
@@ -37,4 +38,4 @@ import { Missions } from './game/missions.js';
 import { MissionMarks } from './game/mission_marks.js';
 import { End } from './game/mission_end.js';
 
-export const FEATURES = [Save, Ui, Clouds, City, Nearby, Marks, Far, FarRest, Lamps, LampList, Solid, Trees, Grass, Models, Props, Lines, Wires, Names, Landmarks, Edges, Transit, Traffic, People, Probe, Lights, Skate, Chase, Explore, Paint, Pencil, Pamacs, Enemy, Score, Districts, Missions, MissionMarks, End, Audio, Weather];
+export const FEATURES = [Save, Ui, Clouds, City, RoomSheet, Nearby, Marks, Far, FarRest, Lamps, LampList, Solid, Trees, Grass, Models, Props, Lines, Wires, Names, Landmarks, Edges, Transit, Traffic, People, Probe, Lights, Skate, Chase, Explore, Paint, Pencil, Pamacs, Enemy, Score, Districts, Missions, MissionMarks, End, Audio, Weather];

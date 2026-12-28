@@ -72,4 +72,5 @@ one pack_transit.py library     # 30
 one pack_streets.py             # 31
 one pack_map.py                 # 32
 one pack_game.py                # 33
+one pack_rooms.py               # 34  things behind shop windows; needs only the figures of web/data/people
 echo "$(date -u +%H:%M:%S) all done"

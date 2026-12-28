@@ -2,7 +2,7 @@
 //   node tools/facade.mjs out.png --pieces a,b,c [--look '{"wall":"#d9c49a"}']      one house for each piece
 //   node tools/facade.mjs out.png --styles eclectic,secession [--count 5]           houses as the rules of facade_table.py make them
 //   node tools/facade.mjs out.png --houses '[{"style":"eclectic","levels":4,"look":{...}}]'
-//   options: --only 0,1,2,3,4 (views), --hour 10, --size 800x500, --levels 4, --keep folder
+//   options: --only 0,1,2,3,4 (views), --hour 10, --size 800x500, --levels 4, --keep folder, --trade old_restaurant,clothes (the shops take these in turn; names in facade/trades.js)
 // Views: 0 along the street, 1 the first houses from the other pavement, 2 one window from 6 m, 3 the whole row from 60 m, 4 from 150 m, 5 along the street at night, 6 in the shade (other side).
 import { execFileSync } from 'child_process';
 import fs from 'fs';
@@ -31,7 +31,7 @@ const total = houses.filter((h) => !h.side).reduce((s, h) => s + (h.width ?? 18)
 const views = [
   { at: `${x(-2)},+1.7,-506.5`, look: '72,9', fov: 65 }, { at: `${x(13)},+1.7,-505`, look: '0,24', fov: 75 }, { at: `${x(6)},+3.2,-513.5`, look: '12,20', fov: 60 }, { at: `${x(-58)},+1.7,-509`, look: '83,4', fov: 30 },
   { at: `${x(-150)},+4,-509`, look: '87,2', fov: 16 }, { at: `${x(-2)},+1.7,-506.5`, look: '72,9', fov: 65, hour: 21.8 }, { at: `${x(-2)},+1.7,-517.5`, look: '108,9', fov: 65 }];
-const g = await open({ size: a.size ?? '800x500', quiet: true, query: 'parts=City,Solid,Probe' }), files = [];
+const g = await open({ size: a.size ?? '800x500', quiet: true, query: `parts=City,RoomSheet,Solid,Probe${a.trade ? `&trade=${a.trade}` : ''}` }), files = [];
 try {
   for (const i of a.only !== undefined ? String(a.only).split(',') : [0, 1, 2, 3]) {
     const f = path.join(dir, `v${i}.png`), st = await shoot(g.page, { hour, day: 172, frames: 6, ...views[+i] }, f); files.push(f);

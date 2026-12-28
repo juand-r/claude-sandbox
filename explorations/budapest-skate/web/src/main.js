@@ -1,6 +1,6 @@
 // Start of the page.  The title stands in index.html and works before the game has arrived.  With ?tool=1 there is only the picture:
 // the tools (tools/shot.mjs, tests) wait for window.game.isReady or window.gameError and drive the game themselves; ?tool=1&ui=1 shows the interface too,
-// ?parts=City,Sky loads only these classes of features.js.
+// ?parts=City,Sky loads only these classes of features.js; ?trade=bar,old_restaurant makes every shop one of these (world/facade/room_sheet.js).
 import { Start } from './ui/start.js';
 import { trouble, ask, kindOf, watchFiles, watchGame, watchPicture, isLost, lost, broken } from './ui/trouble.js';
 import { Visit, RULES } from './core/visit.js';
@@ -21,7 +21,7 @@ try {
   const { Game } = await import('./core/loop.js'), { FEATURES } = await import('./features.js'), { contextOf } = await import('./core/gl.js'), parts = q.get('parts')?.split(',');
   start.progress(CODE, 'city');
   gl = contextOf(canvas); if (last.why) for (let i = 0; i < TRIES && !gl; i++) { await new Promise((ok) => { setTimeout(ok, PAUSE); }); gl = contextOf(canvas); }
-  game = window.game = new Game(canvas, { tool, compress: q.get('compress'), picture: +q.get('picture') || null, touch: q.get('touch') === '1', hidden: q.get('hidden') !== '0', tier: q.get('tier'), thrift: last.thrift, features: FEATURES.filter((F) => !parts || F.always || parts.includes(F.name)) });
+  game = window.game = new Game(canvas, { tool, compress: q.get('compress'), picture: +q.get('picture') || null, touch: q.get('touch') === '1', hidden: q.get('hidden') !== '0', tier: q.get('tier'), thrift: last.thrift, trade: q.get('trade'), features: FEATURES.filter((F) => !parts || F.always || parts.includes(F.name)) });
   if (!tool) watchPicture(game, visit);
   await game.init((share, what) => start.progress(CODE + (INIT - CODE) * share, what));
   if (!tool) { watchGame(game, visit); game.ui.start(start, INIT, last); visit.follow(game); game.run(); }
