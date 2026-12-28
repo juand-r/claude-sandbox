@@ -2,6 +2,7 @@
 //
 //   node tests/visit_page.mjs [--out dir] [--size 640x400] [--scale 0.4] [--only walk,race] [--all] [--talk]        in Chromium; --all: with trees, people and all the rest, which takes much longer
 //   node tests/visit_page.mjs --webkit [tools/webkit.mjs]                                         in WebKitGTK: a module with webkit({size}) -> {go, run, shot, close}
+//   node tests/visit_page.mjs --only chance [--places 5] [--seed 1]                               on streets that nobody has chosen
 //
 // One visit goes on through all accidents.  Between them the list of accidents is emptied, because the second one within a few minutes ends at a page that asks; that has its own scene.
 // The scenes end by a state and never by a time: a picture takes seconds with the software renderer.
@@ -29,12 +30,22 @@ async function chromium() {
   };
 }
 
-const b = a.webkit ? await (await import(a.webkit === true ? '../tools/webkit.mjs' : path.resolve(a.webkit))).webkit({ size }) : await chromium(), { server, port } = await serve(), url = `http://127.0.0.1:${port}/index.html?tier=low${a.all ? '' : '&parts=' + PARTS}`;
+// The same for WebKit.  Its process of the page is a child of the child of the driver that this program has started.
+function pageProcesses() {
+  const all = fs.readdirSync('/proc').filter((d) => /^\d+$/.test(d)).flatMap((d) => { try { const s = fs.readFileSync(`/proc/${d}/stat`, 'utf8'), end = s.lastIndexOf(')'); return [{ pid: +d, up: +s.slice(end + 2).split(' ')[1], name: s.slice(s.indexOf('(') + 1, end) }]; } catch (e) { if (/ENOENT|ESRCH/.test(e.code)) return []; throw e; } });      // some end while one reads
+  const below = (pid) => all.filter((p) => p.up === pid).flatMap((p) => [p, ...below(p.pid)]); return below(process.pid).filter((p) => /^WebKitWebProc/.test(p.name)).map((p) => p.pid);
+}
+async function webkit() {
+  const w = await (await import(a.webkit === true ? '../tools/webkit.mjs' : path.resolve(a.webkit))).webkit({ size });
+  return { ...w, run: (code) => w.run(code).catch((e) => { if (/navigat|reload|not found|no such|context/i.test(e.message)) return undefined; throw e; }), kill: async () => { for (const pid of pageProcesses()) process.kill(pid, 'SIGKILL'); await sleep(2000); } };
+}
+
+const b = a.webkit ? await webkit() : await chromium(), { server, port } = await serve(), url = `http://127.0.0.1:${port}/index.html?tier=low${a.all ? '' : '&parts=' + PARTS}`;
 const until = async (what, test, seconds = 600) => { let n = 0; for (const end = Date.now() + seconds * 1000; Date.now() < end; await sleep(200)) { if (await b.run(`const g = window.game, t = document.getElementById('trouble'); try { return !!(${test}); } catch { return false; }`)) return; if (a.talk && ++n % 100 === 0) say('  waits for', what, await b.run('const g = window.game; return document.getElementById("load")?.textContent + " " + g?.ui?.screen + " " + g?.features?.filter((f) => f.done === false).map((f) => f.name)')); } throw new Error(`Waited in vain for: ${what}.  ${await b.run('return String(window.gameError ?? "") + document.getElementById("ui").innerText.slice(0, 400)')}`); };
-const see = (expr) => b.run(`const g = window.game; return JSON.stringify(${expr})`).then((s) => (s === undefined ? undefined : JSON.parse(s)));
+const see = (expr) => b.run(`const g = window.game; return JSON.stringify(${expr})`).then((s) => (s ? JSON.parse(s) : undefined));
 const playing = () => until('the game', `!window.old && g.ui.screen === 'play' && !g.ui.travels.busy && !g.skate.waiting && g.solid.ready(...(g.player?.pos ?? g.cam.pos).filter((_, i) => i !== 1))`);        // everything farther away may still be on its way
 const LOSE = `g.gpu.gl.getExtension('WEBGL_lose_context').loseContext()`, mark = () => b.run('window.old = true');
-const shot = (name) => b.shot(path.join(out, name + '.png'));
+const shot = (name) => b.shot(path.join(out, name.replace(/[ ,]+/g, '_') + '.png'));
 const turned = (p, q) => Math.abs(Math.atan2(Math.sin(p - q), Math.cos(p - q)));
 
 // What must be the same afterwards.  start: where a race begins again, instead of the place
@@ -83,12 +94,20 @@ const scenes = {
     await b.run(show(false)); const was = await see('g.visit.note.place'); await mark(); await b.run(`const g = window.game; ${LOSE}`); await until('the page of the loss', 't'); await sleep(4000); if (!await b.run('return window.old === true')) { wrong++; say('WRONG', 'it did not wait'); }
     await b.run(show(true)); await until('the way back', '!window.old && document.querySelector("#title.back")'); say('hidden:', await b.run('return document.querySelector("#title .line").textContent')); await playing(); compare('hidden', was, await see('(g.visit.write(), g.visit.note.place)')); const s = await see('[g.settings.thrift, g.visit.last.why, g.visit.note.accidents.length]'); if (String(s) !== '0,away,0') { wrong++; say('WRONG', JSON.stringify(s)); }
   },
-  async killed() { if (!b.kill) return; await mode('explore'); await goTo(`g.explore.flying = true; g.cam.pos = [600, 130, -400]; g.cam.yaw = 1; g.cam.pitch = -0.1;`); await accident('killed', async () => { await b.kill(); await b.go(url); }, { why: 'gone' }); },
+  async killed() { await mode('explore'); await goTo(`g.explore.flying = true; g.cam.pos = [600, 130, -400]; g.cam.yaw = 1; g.cam.pitch = -0.1;`); await accident('killed', async () => { await b.kill(); await b.go(url); }, { why: 'gone' }); },
   // The second accident within a few minutes: a page that asks, then the least memory.
   async twice() {
     await mode('play'); await goTo(SKATE(744, 513, -0.54)); await b.run(`const g = window.game; g.settings.set('thrift', 0); g.visit.note.accidents = [Date.now() - 60000]; g.visit.write();`); const was = await see('g.visit.note.place'); await mark(); await b.run(`const g = window.game; ${LOSE}`);
     await until('the question', '!window.old && t'); await shot('twice-1'); say('twice:', await b.run('return document.querySelector("#trouble").innerText.replace(/\\n+/g, " | ") + "; the game was loaded: " + !!window.game')); await b.run('document.querySelector("#trouble .go").click()');
     await playing(); compare('twice', was, await see('(g.visit.write(), g.visit.note.place)')); if (await see('g.settings.thrift') !== 2) wrong++; await b.run(`window.game.ui.open('settings')`); await sleep(1500); await shot('twice-2');
+  },
+  // Any street of the city, by foot and on skates in turn.
+  async chance() {
+    let seed = +(a.seed ?? 1); const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    for (let i = 0; i < +(a.places ?? 5); i++) {
+      const [x, z] = await see(`(() => { const { start, x, z, cls } = g.ui.streets.lines, on = Array.from({ length: start.length - 1 }, (_, i) => i).filter((i) => cls[i] < 6 && x[start[i]] > -2500 && x[start[i]] < 4500 && z[start[i]] > -4500 && z[start[i]] < 4000), k = start[on[Math.floor(${rand()} * on.length)]]; return [x[k], z[k]]; })()`), yaw = +(rand() * 6 - 3).toFixed(2);
+      await mode(i % 2 ? 'explore' : 'play'); await goTo(i % 2 ? `g.explore.place(${x}, ${z}, ${yaw});` : SKATE(x, z, yaw)); await accident(`chance ${i} at ${x}, ${z}`, LOSE);
+    }
   },
   // Who closes the page begins at the title.
   async ordinary() { await b.go('about:blank'); await b.go(url); await until('the title', `g.isReady && g.ui.screen === 'title' && g.ui.title && !g.ui.title.ready`); const s = await see('({ mode: g.mode, why: g.visit.last.why, back: g.visit.last.back })'); if (s.mode !== 'title' || s.why || s.back) wrong++; say('an ordinary visit:', JSON.stringify(s)); await shot('ordinary'); },
@@ -96,6 +115,6 @@ const scenes = {
 
 try {
   await b.go(url); if (only && !only.includes('loading')) { await until('the settings', 'g.settings'); await b.run(`window.game.settings.set('resolution', ${a.scale ?? 0.4}); document.getElementById('explore').click();`); await playing(); }
-  for (const [name, scene] of Object.entries(scenes)) if (!only || only.includes(name)) { say('----', name); await scene(); }
+  for (const [name, scene] of Object.entries(scenes)) if (only ? only.includes(name) : name !== 'chance') { say('----', name); await scene(); }
 } catch (e) { wrong++; say('stopped:', e.stack); } finally { await b.close(); server.close(); }
 say(wrong ? `${wrong} faults` : 'everything right'); process.exitCode = wrong ? 1 : 0;

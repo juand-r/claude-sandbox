@@ -11,9 +11,9 @@ import { distance } from './aim.js';
 import { note } from './trouble.js';
 import { clamp, damp } from '../core/math.js';
 
-// Pixels of the canvas while the map is open, by `thrift` of the settings; never fewer than the world has.  The browser keeps two or three copies of a canvas, 4 bytes a pixel.
-// It grows only when the first map is complete: by then the chip has really let go of what the world gave back.
-const SHARP = [4.2e6, 2.4e6, 0];
+// The canvas is as sharp as the memory allows that the city has given back: it may take that, less the shapes of the map and something to spare, and so the memory never rises.  Browsers
+// keep up to three copies of a canvas, 4 bytes for each pixel.  It grows only when the first map is complete: by then the chip has really let go of what it was told to free.
+const BYTES = 3 * 4, SHAPES = 9e6, SPARE = 10e6, SHARE = [1, 0.5, 0];              // SHARE: how much of that is used, by `thrift` of the settings
 const WORK = 9;                                                    // milliseconds per frame for shapes that are still missing (the world stands still)
 const SCALE = [0.026, 2.2], WHEEL = 1.0016, SNAP = 160;            // pixels per metre, smallest and largest; metres to the next street
 const SHORT = 4, LONG = 34;                                        // letters of a second name that is worth showing: no abbreviations, and it has to fit
@@ -50,7 +50,8 @@ export class MapPage {
   get rem() { return this.ui.rem; }
 
   resize() {
-    const { renderer, settings } = this.g, w = innerWidth, H = innerHeight, most = Math.max(renderer.q.maxOutput * 1e6, this.sharp ? SHARP[settings.thrift] : 0), r = Math.min(devicePixelRatio, 2, Math.sqrt(most / (w * H))); if (w === this.w && H === this.h && r === this.r) return;
+    const { renderer, settings } = this.g, w = innerWidth, H = innerHeight, more = this.sharp ? Math.max(0, renderer.given - SHAPES - SPARE) / BYTES * SHARE[settings.thrift] : 0;
+    const r = Math.min(devicePixelRatio, 2, Math.sqrt((renderer.q.maxOutput * 1e6 + more) / (w * H))); if (w === this.w && H === this.h && r === this.r) return;
     this.w = w; this.h = H; this.r = r; renderer.lend(Math.round(w * r), Math.round(H * r)); this.draw();                            // at once: a canvas with a new size is empty
   }
   home(now) { const p = this.me(); this.look(p[0], p[2], Math.min(this.w, this.h) / 2600, now); }

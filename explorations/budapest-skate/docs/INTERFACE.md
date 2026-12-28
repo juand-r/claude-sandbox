@@ -76,7 +76,8 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
   lines inside `index.html` do that: a module and its imports are run only when all of them are there, and a click before that was lost.
 - **The large map uses the canvas and the graphics context of the game.** Up to version 5 it was drawn on canvases of its own, one of 4.2 megapixels and up to 64 tiles of one megabyte: 61 MB more when it
   opened, 145 MB after some dragging, kept until the page was closed, all on top of the city. Now `renderer.lend(W, H)` first gives back everything of the city that follows the size of the window (49 MB at tier low),
-  and stops drawing the city; `takeBack()` makes it again. The canvas is made sharper only when the first map is complete, because the chip lets go of textures a few pictures later than it is told to. So the memory falls when the map opens.
+  and stops drawing the city; `takeBack()` makes it again. The canvas may take what the city has given back, less the shapes of the map and 10 MB to spare, and counted three times, because browsers keep up to three copies of a canvas:
+  3.8 megapixels at tier low on a large tablet, more at the higher tiers. It grows only when the first map is complete, because the chip lets go of textures a few pictures later than it is told to. So the memory falls when the map opens.
   The shapes of the whole city are 9 MB of triangles and pieces of lines. They are made from `map.bin` when the map opens, in slices of 9 ms for each picture and the visible ones first, and freed when it closes.
   Every step of zoom costs the same. A picture is drawn only when something has changed: a move, a new shape, the pointer over a name.
 - **Names on the map** come from one texture of 1024 x 512 bytes that holds the distance to the outline of each letter. A letter is drawn once on a scratch canvas of 128 x 128 when it is needed for the first time. The rules which name

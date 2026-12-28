@@ -29,7 +29,7 @@ class Stage {
     this.stills = Object.fromEntries(Object.entries(stills).map(([k, i]) => { const t = gpu.texture({ format: gpu.gl.RGBA8, w: i.width, h: i.height }); gpu.gl.texSubImage2D(gpu.gl.TEXTURE_2D, 0, 0, 0, gpu.gl.RGBA, gpu.gl.UNSIGNED_BYTE, i); return [k, t]; })); this.show = gpu.program('still', FULLSCREEN_VS, STILL_FS);
     Object.assign(this, { tool: false, mode: 'title', paused: false, rest: 0, time: 0, isReady: true, guess: 'medium', weather: 'fair', night: 0, clock: { day: 264, hour: 16.2, speed: 0 }, features: [], whole: true, player: null });
     this.cam = { pos: [START[0] - 4, START[1] + 3, START[2] + 3], yaw: 1, pitch: -0.08, roll: 0, fov: 62 * DEG };
-    this.renderer = { q: TIERS.medium, control: new ResolutionControl('medium'), w: 1536, h: 864, W: 1920, H: 1080, look: { gain: 1 }, setTier() {}, lent: false, lend(W, H) { this.lent = true; gpu.canvas.width = W; gpu.canvas.height = H; }, takeBack() { this.lent = false; } };
+    this.renderer = { q: TIERS.medium, control: new ResolutionControl('medium'), w: 1536, h: 864, W: 1920, H: 1080, look: { gain: 1 }, setTier() {}, lent: false, given: 5e7, lend(W, H) { this.lent = true; gpu.canvas.width = W; gpu.canvas.height = H; }, takeBack() { this.lent = false; } };
     const kept = {}; this.save = { trouble: null, get: (k) => kept[k], set: (k, v) => { kept[k] = v; }, clear: () => { for (const k in kept) delete kept[k]; this.emit('save', { what: 'cleared' }); } };
     this.settings = new Settings(this); this.input = new Input(this);
     this.city = { index: { regions: [{ rx: 0, rn: 0 }, { rx: 1, rn: 0 }, { rx: 0, rn: 1 }] }, regions: new Map(), distance: () => 0, retry() {} };

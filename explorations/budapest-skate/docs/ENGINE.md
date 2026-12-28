@@ -59,7 +59,7 @@ Colours are linear in shaders; the building table and pictures are sRGB. Light i
 ### Lending the canvas
 
 `renderer.lend(W, H)` gives the canvas and the context to somebody else, who then draws straight to the screen (the town map, `ui/map_plate.js`): it frees all targets that follow the size of the window, those of the hidden parts, the shadow maps and
-what the features give back in `giveBack(g)`, 49 MB at tier low on a large tablet, and gives the canvas W x H pixels. While `renderer.lent` is true `Game.frame` updates the parts but draws nothing, and the resolution control sleeps. `renderer.takeBack()` ends it: the next frame
+what the features give back in `giveBack(g)`, 49 MB at tier low on a large tablet, writes the number of bytes into `renderer.given` and gives the canvas W x H pixels. While `renderer.lent` is true `Game.frame` updates the parts but draws nothing, and the resolution control sleeps. `renderer.takeBack()` ends it: the next frame
 makes everything again, as after a change of the window. A feature whose `init` runs meanwhile gets its `resize` then.
 
 ### G-buffer (write it with `writeSurface(s)` from `GBUFFER_OUT` in `core/glsl.js`)

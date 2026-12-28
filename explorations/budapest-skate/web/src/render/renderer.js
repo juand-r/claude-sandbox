@@ -105,9 +105,9 @@ export class Renderer {
   }
 
   // Something else takes the whole canvas and draws on it with the same context: the town map.  Until takeBack() no world is drawn, and its targets and shadows are given back
-  // (49 MB at tier low on a large tablet), so that opening the map lowers the memory.  The next frame of the world makes them again.
+  // (`given`: how many bytes, 49 MB at tier low on a large tablet), so that opening the map lowers the memory.  The next frame of the world makes them again.
   lend(W, H) {
-    const { gpu } = this.g; if (!this.lent) { this.lent = true; this.W = this.H = 0; this.drop(); this.shadows.free(); }
+    const { gpu } = this.g; if (!this.lent) { const all = gpu.stats.textures; this.lent = true; this.W = this.H = 0; this.drop(); this.shadows.free(); this.given = all - gpu.stats.textures; }
     gpu.canvas.width = W; gpu.canvas.height = H;
   }
   takeBack() { this.lent = false; this.g.redraw(); }
