@@ -3,6 +3,29 @@
 Photographs were looked at and measured; nothing of them is in the game. All are on Wikimedia Commons. Outlines and ids come from OpenStreetMap, ground heights from the terrain of the game,
 roof plans from the aerial photograph of 2016. Heights come from cameras that were solved from known corners of the outline (scripts are not kept; the numbers stand at the head of each model script).
 
+## State on 28 December 2026
+
+Nine models are finished: the hotel on Hess András tér, the Capuchin church, the old Town Hall, the church of Saint Francis' Wounds, the churches of the Tabán and of Krisztinaváros, the palace of Archduke Joseph, the Red Cross
+headquarters and the Franciscan church on Margit körút. All pass `tests/landmark_solids.py` (nothing open, invisible or missing), and were looked at beside photographs in the preview. Together they take 771 KB in `web2/sights`.
+Contact sheets in the real renderer were made at the end; no picture was taken in the city itself, because the ground and the houses round the models have to be packed first.
+
+Not begun, although photographs are loaded and looked at (in `ref/known/hedgehog` and `ref/known/museum` of the raw data):
+
+- Red Hedgehog house, Hess András tér 3 (`w379070848`; the neighbour `w379070849` is a house of its own): white, two storeys, front of 18 m to the square with painted joints, stone window frames with round fields above and panels below,
+  brown double door in a stone frame with four steps; the side to Táncsics Mihály utca has two round-headed doors and the hedgehog on a bracket; hipped roof of brown tiles.
+- Museum of Military History, Kapisztrán tér 2-4 (`w315142849`, 4909 square metres).
+
+The Holy Trinity column needs no model: `pipeline/landmarks/finance_ministry.py` builds it.
+
+Next commands, in this order: copy the models to `web/data/landmarks`, then `ONLY="-1,0 -1,1 0,-1 -1,-1" bash pipeline/pack_all.sh`; then look at each building from the pavement across the street and from 200 m at tier low.
+
+Known faults:
+
+- The hotel stands on ground that is about 2 m too high on the river side; the bays there end 2.3 m above it. The court with the ruins is closed. At night whole bays of its glass wall glow, more than in reality.
+- Level 2 of the old Town Hall has 554 triangles (aim 500), of Saint Francis 928, the palace 906 and the Franciscan church 914 (aim 900).
+- Figures of saints and kings are the standing figures of the kit, not portraits of the real ones; shields and stucco are simplified.
+- Parts that no photograph shows are guessed; the head of each script and the lines below name them.
+
 ## Hotel on Hess András tér with the tower of Saint Nicholas and the ruins of the Dominican church
 
 Script `pipeline/landmarks/hilton_budapest.py`. State: finished.
@@ -126,4 +149,17 @@ All heights from 01 (focal length known), stucco of the first floor from 03, roo
 | 03 | Vöröskereszt székház 2025-ben (3).jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
 | 04 | Vöröskereszt székház 2025-ben (5).jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
 | 05 | Díszplatz 2, 2026 Buda.jpg | August 2026 | Globetrotter19 | CC BY-SA 4.0 |
+
+## Franciscan church, Margit körút 23
+
+Script `pipeline/landmarks/franciscan_church_margit.py`. State: finished.
+
+Front and heights from 01 and 03 (focal lengths known, solved together), the hollow between the towers from 02, roofs of both towers and of the nave from 03 and 05. Long sides and choir are guessed. 04 was only looked at.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Országúti Szent István első vértanú templom (front).jpg | 29 December 2015 | Illustratedjc | CC BY-SA 4.0 |
+| 02 | Országúti Szent István első vértanú templom (facade).jpg | 29 December 2015 | Illustratedjc | CC BY-SA 4.0 |
+| 03 | Országúti Szent István első vértanú templom (angle).jpg | 29 December 2015 | Illustratedjc | CC BY-SA 4.0 |
+| 05 | Franciscan St. Stephen Parish, Budapest, II. Margit körút 23.JPG | 2015 | Globetrotter19 | CC BY-SA 4.0 |
 
