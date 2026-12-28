@@ -1,4 +1,8 @@
-"""Paths, projection and area shared by all pipeline scripts. See docs/CONTRACT.md."""
+"""Paths, projection and area shared by all pipeline scripts. See docs/CONTRACT.md.
+
+BUDAPEST_BUILD in the environment replaces the BUILD directory: for tests with a small stand-in city, and for a private copy of the built data (then no step writes into the shared one).
+"""
+import os
 import pickle
 from functools import lru_cache
 from pathlib import Path
@@ -10,7 +14,7 @@ import shapely.wkb
 
 REPO = Path(__file__).resolve().parents[1]
 RAW = Path("/home/user/budapest-raw")
-BUILD = Path("/home/user/budapest-build")
+BUILD = Path(os.environ.get("BUDAPEST_BUILD", "/home/user/budapest-build"))
 DATA = REPO / "web" / "data"
 OSM = RAW / "bp.osm.pbf"
 
