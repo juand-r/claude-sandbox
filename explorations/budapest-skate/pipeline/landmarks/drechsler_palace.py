@@ -85,7 +85,8 @@ def surround(k, x, kind, z0, z1, wide, d, rich=True, rope=True):
                 q.moulding(k, q.arch_line(x + o, z1 - r - 0.05, z1 - r, r + wide - 0.05, 6), [(-0.05, d), (-0.03, d + 0.07), (0.05, d)])
                 for s in (-1, 1):
                     s8.block(k, x + o + s * (r + 0.1) - 0.07, x + o + s * (r + 0.1) + 0.07, z0, z1 - r - 0.05, d + 0.07)
-                    s8.block(k, x + o + s * (r + 0.1) - 0.11, x + o + s * (r + 0.1) + 0.11, z1 - r - 0.2, z1 - r, d + 0.1)
+                    if z0 < B0:
+                        s8.block(k, x + o + s * (r + 0.1) - 0.11, x + o + s * (r + 0.1) + 0.11, z1 - r - 0.2, z1 - r, d + 0.1)
 
 
 def openings(items, n):
@@ -136,8 +137,6 @@ def storeys(k, x0, x1, items, lesenes, skip=None, rich=True):
                     s8.block(k, a, b, z0, z1, 0.12)
             if k.lod == 0 and rich:                                    # studs and a hanging ornament
                 m = (a + b) / 2
-                for z in (12.0, 13.6, 15.2, 16.8, 18.4):
-                    s8.block(k, m - 0.09, m + 0.09, z, z + 0.18, 0.18)
                 q.oval(k, m, 21.3, 0.16, 0.85, 0.2, 6)
 
 
@@ -158,7 +157,7 @@ def strings(k, path, teeth=()):
             k.sweep([(0.0, FRIEZE - 0.05), (0.08, FRIEZE), (0.08, FRIEZE + 0.62), (0.2, FRIEZE + 0.7), (0.3, FRIEZE + 0.95), (0.62, FRIEZE + 1.02), (0.75, FRIEZE + 1.2), (0.8, FRIEZE + 1.32)] if k.lod == 0 else
                     [(0.0, FRIEZE - 0.05), (0.08, FRIEZE), (0.08, FRIEZE + 0.6), (0.3, FRIEZE + 0.95), (0.8, FRIEZE + 1.32)], path)
             if k.lod == 0:
-                s8.dentils(k, teeth, 0.52, 0.2, 0.22, 0.34, FRIEZE + 0.36)
+                s8.dentils(k, teeth, 0.62, 0.24, 0.22, 0.34, FRIEZE + 0.36)
         with k.use("sheet"):
             k.sweep([(0.8, FRIEZE + 1.32), (0.88, EAVE - 0.08), (0.9, EAVE), (-0.5, EAVE + 0.35)], path)
 
@@ -199,7 +198,7 @@ def middle(k):
             for x, r in ARCHES:
                 s8.relief(k, arch(x, r, 0.36, SPRING).difference(arch(x, r)), 0.09)
                 if k.lod == 0:
-                    q.ribbed_arch(k, x, SPRING, r + 0.06, r + 0.24, 0.14, 19, 0, 180, 0.6)
+                    q.ribbed_arch(k, x, SPRING, r + 0.06, r + 0.24, 0.14, 13, 0, 180, 0.6)
                     q.moulding(k, q.arch_line(x, SPRING - 0.05, SPRING, r + 0.38, 12), [(-0.06, 0.0), (-0.05, 0.13), (0.05, 0.13), (0.06, 0.0)])
             if k.lod == 0:
                 for x in (-9.55, 9.55, -16.1, 16.1):                   # figures under canopies on the wide piers
@@ -345,11 +344,11 @@ def attic(k):
         aedicule(k, 0.0, 31.2, 0.95, 28.3)
         with k.use("stone"):
             for a, b in ((-15.8, -13.95), (-12.25, -10.2), (-9.4, -2.9), (-2.1, -0.95), (0.95, 2.1), (2.9, 9.4), (10.2, 12.25), (13.95, 15.8)):
-                baluster_row(k, a, b, 0.3, z, h, 0.4)
+                baluster_row(k, a, b, 0.3, z, h, 0.48)
     for s in (-1, 1):                                                  # along the sides of the middle part
         p, o = (AX + s * (WM - 0.1), YM + 0.4), (AX + s * (WM - 0.1), YW - 0.6)
         with k.along(*((p, o) if s > 0 else (o, p))) as L, k.use("stone"):
-            baluster_row(k, 0.2, L, 0.3, z, h, 0.4)
+            baluster_row(k, 0.2, L, 0.3, z, h, 0.48)
     for s in (-1, 1):                                                  # small gables over the wings
         with k.at(AX + s * 26.9, YW + 0.1):
             pinnacle(k, 0, 0.3, 27.9, 1.1)
@@ -434,7 +433,7 @@ CORNERS = [(29.45, -17.0), (32.46, 23.57), (-29.67, 22.25), (-32.35, -17.0)]
 
 def other_sides(k):
     """Hajos utca, Paulay Ede utca, Dalszinhaz utca: same storeys as the front, simpler."""
-    for i, axes in ((0, 7), (1, 9), (2, 7)):
+    for i, axes in ((0, 6), (1, 8), (2, 6)):
         a, b = CORNERS[i], CORNERS[i + 1]
         with k.along(a, b) as L:
             step = (L - 7.6) / (axes - 1)
@@ -564,8 +563,8 @@ def roofs(k):
         for s in (-1, 1) if k.lod < 2 else ():
             k.lathe([(0.12, z1 + 0.4), (0.06, z1 + 1.6), (0.16, z1 + 1.8), (0.0, z1 + 2.4)], 4, AX + s * hi, y1, crease=5)
         if k.lod == 0:
-            for i in range(24):
-                x = AX - hi + 2 * hi * (i + 0.5) / 24
+            for i in range(18):
+                x = AX - hi + 2 * hi * (i + 0.5) / 18
                 k.box(0.09, 0.06, 0.95, x, y1, z1 + 0.45)
                 k.lathe([(0.0, z1 + 1.3), (0.13, z1 + 1.5), (0.0, z1 + 1.72)], 4, x, y1, crease=5)
             k.box(2 * hi, 0.08, 0.08, AX, y1, z1 + 1.3, bottom=True)
