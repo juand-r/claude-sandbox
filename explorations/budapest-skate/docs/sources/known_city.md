@@ -15,6 +15,7 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 | rozsavolgyi_house | Rózsavölgyi house, Szervita tér 5 | r3019294 | finished; compared with a photograph from the same place |
 | servite_church | Church of Saint Anne (Servite church), Szervita tér 6 | w25042160 | finished; compared with a photograph from the same place |
 | thonet_house | Thonet house, Váci utca 11/a | r14637669 | finished; compared with a photograph from the same place |
+| hotel_astoria | Hotel Astoria, Kossuth Lajos utca 19-21 | w241524013 | finished; compared with a photograph from the same place |
 
 Two corrections of ids: the Thonet house (Váci utca 11/a) is r14637669, since w227214768 is Szervita tér 2; the Hotel Astoria is w241524013.
 
@@ -81,3 +82,14 @@ The side windows and strips come from the photograph of 2010, taken before the r
 | Budapest - Thonet ház (37578068365), (37578069015) | 2017 | Fred Romero | CC BY 2.0 |
 
 Guessed: the yard, the side to Aranykéz utca, height and slope of the roofs. The pattern of the tiles is a plain net that stands on its corner, not the pattern of the real tiles.
+
+### hotel_astoria
+
+| title | year | maker | licence |
+|---|---|---|---|
+| Hotel Astoria (Budapest) 01 | 2025 | Derbrauni | CC BY 4.0 |
+| Danubius Hotel Astoria (Budapest) - Sep 2024 | 2024 | Cabeza2000 | CC BY-SA 4.0 |
+| Astoria Szálló Budapest 2023 áprilisi képek 1 to 5 | 2023 | 12akd | CC BY-SA 4.0 |
+| Hotel Astoria, 2016 Budapest | 2016 | Globetrotter19 | CC BY-SA 3.0 |
+
+Guessed: the depth of the arcade, the number of axes to Magyar utca (four are seen), the yard, the roof towards the yard. The letters of the name on the frieze and on the roof are left out. The lower parts of the hotel in Magyar utca (w241524011, w241524003) keep the look of the city.
