@@ -43,7 +43,7 @@ A small thing done well is better than a large one half done, but the faults tha
 /home/user/claude-sandbox/explorations/budapest-skate, main line `claude/gallant-galileo-egxsnh`. You work in your own git worktree; create the branch `round6-<area>` there from the main line.
 Commit after every repair, with these two lines at the end of each message:
 
-    Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+    (the two lines at the end of a commit message that the session itself prescribes)
     Claude-Session: https://claude.ai/code/session_01A4TuTi3LwzXEe3xoQ42sg8
 
 Do not push, do not merge, open no pull request. The lead merges.

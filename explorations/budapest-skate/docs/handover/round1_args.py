@@ -9,7 +9,7 @@ All parts now run together. Version 1 is published; your round makes the next on
 3. Prove it: pictures before and after from the same place, numbers for the cost, tests. Then report honestly, also what is still wrong.
 
 Repository: /home/user/claude-sandbox/explorations/budapest-skate (main line: branch claude/gallant-galileo-egxsnh). You work in your own git worktree; create your branch there from the main line. Commit often. End each commit message with these two lines:
-Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+(the two lines at the end of a commit message that the session itself prescribes)
 Claude-Session: https://claude.ai/code/session_01A4TuTi3LwzXEe3xoQ42sg8
 Do not push. The lead merges your branch. The data (web/data, the packed city in /home/user/budapest-build/web2) is not in git; tools/serve.mjs finds the data of the main checkout by itself. Treat both as read-only: nobody but the lead runs the packing steps on them. If you change a step of pipeline/, try it on a few regions with an output directory of your own (BUDAPEST_BUILD or DATA_DIR, see docs/ENGINE.md and packlib.py) and name the commands that the lead must run in lead_must.
 

@@ -59,7 +59,7 @@ const MAIN = `
 Work in the main checkout ${ROOT} (no worktree). Do not use git at all; the lead commits. Write only the files you own; if a primitive of the kit is wrong or missing, solve it in your own file and report it.`
 const TREE = (key) => `
 You are in your own git worktree. First run: git checkout -B part-${key} claude/gallant-galileo-egxsnh   (if the branch part-${key} exists already, check it out instead and merge claude/gallant-galileo-egxsnh into it). Commit there often, do not push. End every commit message with these two lines:
-  Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+  (the two lines at the end of a commit message that the session itself prescribes)
   Claude-Session: https://claude.ai/code/session_01A4TuTi3LwzXEe3xoQ42sg8
 The data of the game are not in git: they lie in ${ROOT}/web/data/ (the real, whole city; set DATA_DIR to it or to a test folder made with pipeline/near_test.py). Files of your own part may be written there; packed parts into /home/user/budapest-build/pack/<part>/ .
 Edit only the files you own. If another file must change, keep it minimal and general and list it in core_changes.`
