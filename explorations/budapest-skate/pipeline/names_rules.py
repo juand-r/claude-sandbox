@@ -106,6 +106,9 @@ KINDS = {
     "office": ("IRODA", ((PANEL, 3), (LETTERS, 2), (PLATE, 3)), (PLAIN, NARROW, SERIF), ("white", "steel", "blue", "white_blue", "night", "grey", "white_green"), 0.05, None, 0),
     "vacant": ("KIADÓ", ((PANEL, 1),), (HEAVY, PLAIN), ("rent", "white_red"), 0, None, 0),
     "other_shop": ("ÜZLET", _shop, (PLAIN, NARROW, SERIF, HEAVY), _quiet, 0.1, None, 0.05),
+    "escape": ("SZABADULÓSZOBA", _shop, (HEAVY, NARROW, PLAIN), ("night", "black", "red", "iron"), 0.15, None, 0),
+    "coffee_tea": ("KÁVÉ – TEA", _shop, (SERIF, PLAIN, DECO), ("brown", "coal", "bottle", "cream", "night", "gold"), 0.35, "cup", 0.15),
+    "sweets": ("ÉDESSÉGBOLT", _shop, (SCRIPT, SERIF, DECO), ("cream", "pink", "brown", "wine", "night", "gold"), 0.3, "cake", 0.2),
 }
 
 # Shop windows of the houses to which the map has no shop: words without a name, with the kind whose look they take, and shares; "": an empty board
@@ -148,7 +151,7 @@ KNOWN = {
 NAME_ALONE = ("Aeron|Adidas|BOGGI|Bershka|Bobbi Brown|Bottega|Breitling|Burberry|C&A|COS|Calvin Klein|Calzedonia|Clinique|Coccinelle|Deichmann|Desigual|Douglas|Ecco|Emporium|Estée Lauder|Falconeri|Foot Locker|Furla|Geox|Gucci|Guess|H&M|"
               "Helly Hansen|Hugo Boss|Humanic|Intimissimi|Jimmy Choo|Kazar|L'Occitane|Lacoste|Leica|Levi's|Lindt|Louis Vuitton|Lululemon|Lush|MAC Cosmetics|MAX&Co.|Mango|Massimo Dutti|Max Mara|Michael Kors|Moncler|Nespresso|Nike|Omega|"
               "Oysho|Pandora|Pinko|Pull & Bear|Rolex|Springfield|Swarovski|TAG Heuer|Tezenis|The North Face|Tommy Hilfiger|Tumi|Women'secret|Zara|Zegna|iStyle").split("|")
-ALONE_KINDS = {"clothes", "shoes", "jewelry", "drugstore", "sports", "electronics", "furniture", "pastry", "cafe"}
+ALONE_KINDS = {"clothes", "shoes", "jewelry", "drugstore", "sports", "electronics", "furniture", "pastry", "cafe", "coffee_tea", "sweets"}
 ALONE_COLOURS = ("night", "coal", "iron", "white")
 
 

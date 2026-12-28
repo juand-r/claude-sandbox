@@ -220,6 +220,10 @@ export const OUTFITS = {
   bicycles: { hours: [9.5, 17.8, 1, 0.45], now: [
     { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [WHITE, 1.5], floor: ['plain', '#77746e'], a: ['#2f5fa0', '#c0392b', '#2f7d4a', '#d08a2a'], rows: [1.0, 3.0], near: [2.1, 0.06, 0.92, 0.3, 'bike_front', 'bikes', 'bike_front'], far: [1.9, 0, 0.9, 0.3, 'counter_shop', 'bikes'], back: [2.5, 0, 1, 0, 'back_tools'] },
   ] },
+  coffee: { hours: [9.3, 18.7, 1, 0.3], now: [
+    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.3], floor: boards, walls: ['#5b4634', '#d8cdb8', '#3f3a36'], a: ['#6a3b24', '#2f5a45', '#a8782c', '#3a3633'], b: ['#5b3a22', '#3a2618', '#8a6a48'], front: [1.3, 0.34, 1, 0, 'china_front'],
+      near: [1.8, 0, 0.6, 0.5, 'table_cafe', 'customer_woman', null, 'table_cafe'], far: [1.8, 0, 0.95, 0.2, 'counter_shop', 'assistant', 'counter_shop'], back: [2.6, 0, 1, 0, 'back_cafe', 'back_gifts'] },
+  ] },
   // ---- rooms of single places ----
   // The map gives the hours (Tu-Sa 11:00-17:00).  The left third of the opening (piece shop_tall, 2.2 m wide) is the door; the pane over the window beside it carries the lettering, the menu hangs in the first of
   // the four cells of the window, beside the door, and the glazed lobby fills the first half of the room, behind the door.

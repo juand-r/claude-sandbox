@@ -36,7 +36,7 @@ KINDS = {
     "mall": (24, 60, "shop=mall shop=department_store amenity=marketplace"),
     "convenience": (7, 14, "shop=convenience shop=kiosk shop=general shop=farm shop=frozen_food shop=dairy shop=health_food"),
     "bakery": (5, 16, "shop=bakery craft=bakery shop=pasta"),
-    "pastry": (6.5, 24, "shop=pastry shop=confectionery shop=chocolate shop=coffee shop=tea craft=confectionery amenity=ice_cream shop=ice_cream"),
+    "pastry": (6.5, 24, "shop=pastry shop=confectionery craft=confectionery amenity=ice_cream shop=ice_cream"),
     "butcher": (5.5, 13, "shop=butcher shop=deli shop=cheese shop=seafood shop=spices"),
     "greengrocer": (5, 12, "shop=greengrocer"),
     "wine": (5, 13, "shop=wine shop=alcohol shop=beverages craft=winery craft=brewery craft=distillery"),
@@ -105,12 +105,15 @@ KINDS = {
     "church": (9, 40, "amenity=place_of_worship office=religion amenity=monastery"),
     "social": (8, 16, "amenity=social_facility amenity=community_centre amenity=social_centre amenity=nursing_home office=ngo office=association "
                       "office=foundation office=political_party office=charity club=social club=culture club=music club=board_games club=sport club=scout"),
-    "gym": (8, 16, "leisure=fitness_centre leisure=sports_centre leisure=sports_hall leisure=bowling_alley leisure=escape_game leisure=indoor_play "
+    "gym": (8, 16, "leisure=fitness_centre leisure=sports_centre leisure=sports_hall leisure=bowling_alley leisure=indoor_play "
                    "leisure=trampoline_park leisure=ice_rink"),
     "bath": (18, 62, "amenity=public_bath leisure=water_park leisure=spa"),
     "office": (6.5, 9, "office=*"),
     "vacant": (6, 2, "shop=vacant disused:shop=*"),
     "other_shop": (6, 10, "shop=* craft=*"),
+    "escape": (6, 14, "leisure=escape_game"),
+    "coffee_tea": (5, 14, "shop=coffee shop=tea"),                  # packets, tins and cups to take home; who also serves is a cafe (SERVES)
+    "sweets": (5, 16, "shop=chocolate"),
 }
 KIND_CODE = {k: i for i, k in enumerate(KINDS)}
 WIDTH = np.array([v[0] for v in KINDS.values()], float)
@@ -189,7 +192,7 @@ WITH_TABLES = {KIND_CODE[k] for k in ("pastry", "bakery", "butcher", "wine", "bo
 
 
 # A few places carry a tag that their name contradicts (mappers choose from a short list, or the shop has changed): then the window would show another trade than the sign.
-# (what the name says, kind, kinds that stay although the name says so).  What is closed stays closed.  Tried on all 22,224 places of the map in December 2026: it changes 69.
+# (what the name says, kind, kinds that stay although the name says so).  What is closed stays closed.  Tried on all 25,799 tagged places of the map in December 2026: it changes 77.
 NAMED = tuple((re.compile(words, re.I), kind, {kind, "vacant", *stay.split()}) for words, kind, stay in (
     (r"^nemzeti dohánybolt|\btrafik\b|^tobacco|dohánybolt$", "tobacco", "cafe bar pub restaurant"),
     (r"kutyakozmetik|kutyamos|^kutyi kozmetik|állatgyógy|állateledel", "pet", "pharmacy"),
@@ -197,8 +200,9 @@ NAMED = tuple((re.compile(words, re.I), kind, {kind, "vacant", *stay.split()}) f
     (r"\bpékség|pékáru bolt", "bakery", "cafe pastry convenience supermarket fast_food restaurant"),
     (r"\bbakery$", "bakery", "cafe pastry"),
     (r"^gelateria|gelateria$|fagyizó|fagylaltozó$|jégbüfé|cukrászda$", "pastry", "cafe bakery restaurant"),
+    (r"édességbolt|csokol?i|csokoládé|chocolate|\bcandy", "sweets", "cafe restaurant bar pub museum electronics beauty gym wine lottery"),
     (r"söröző$|borozó$|& pub$|\bkocsma$", "pub", "bar restaurant"),
-    (r"^(\w+ )?(caf[eé]|coffee|kávézó)( \w+)?$", "cafe", "restaurant bar pub pastry bakery florist fast_food library museum hotel theatre cinema arts_centre bicycle laundry social optician office"),
+    (r"^(\w+ )?(caf[eé]|coffee|kávézó)( \w+)?$", "cafe", "restaurant bar pub pastry bakery coffee_tea florist fast_food library museum hotel theatre cinema arts_centre bicycle laundry social optician office"),
     (r"\bcaf[eé] brunch\b", "cafe", "restaurant bar"),
     (r"étterem$|vendéglő$", "restaurant", "cafe bar pub fast_food hotel hostel social pastry"),
     (r"\bgyros\b|\bpizza$", "fast_food", "restaurant cafe bar pub"),

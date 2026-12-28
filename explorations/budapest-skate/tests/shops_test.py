@@ -126,7 +126,9 @@ def test_the_window_shows_what_the_name_says():
     kinds = list(S.KINDS)
     for name, tag, kind in (("Nemzeti Dohánybolt", "shop=convenience", "tobacco"), ("Joséphine Bakery", "amenity=restaurant", "bakery"), ("Budai Pékség és Speciality Kávézó", "shop=art", "bakery"), ("Dolly kutyakozmetika", "shop=dog", "pet"),
                             ("Café Analóg", "shop=camera", "cafe"), ("Patmos Book & Café", "shop=books", "books"), ("Bike Café", "shop=bicycle", "bicycle"), ("Aranybástya", "amenity=restaurant", "restaurant"), ("Kulcs patika", "amenity=pharmacy", "pharmacy"),
-                            ("Pékség", "disused:shop=bakery", "vacant"), ("Gyros + Pékség", "amenity=restaurant", "restaurant"), ("Virág Judit Galéria", "tourism=gallery", "antiques")):
+                            ("Pékség", "disused:shop=bakery", "vacant"), ("Gyros + Pékség", "amenity=restaurant", "restaurant"), ("Virág Judit Galéria", "tourism=gallery", "antiques"), ("Escape Zone", "leisure=escape_game", "escape"), ("Nespresso", "shop=coffee", "coffee_tea"),
+                            ("42 Coffee Roastery", "shop=coffee", "coffee_tea"), ("Lindt", "shop=chocolate", "sweets"), ("Stühmer Édességbolt", "shop=confectionery", "sweets"), ("Stühmer édességbolt és kávézó", "amenity=cafe", "cafe"),
+                            ("Auguszt Cukrászda", "shop=confectionery", "pastry"), ("Cukormentes cukrászda", "shop=confectionery", "pastry")):
         k = S.kind_of({"name": name, **dict([tag.split("=")])})
         assert kinds[k] == kind, (name, kinds[k])
 
