@@ -32,12 +32,13 @@ def arc(x, d=0.0):
     """Point of the front line at x, d metres before it (d > 0) or behind it."""
     a = math.asin(x / R)
     return (R + d) * math.sin(a), R - (R + d) * math.cos(a)
+CLEAN = 0.7                                                                # roughness: up to 0.7 the shader adds no streaks and soot; travertine and plaster are clean since the repair of 2013 (photographs of 2016, 2017)
 
 
 def materials(k):
-    k.material("stone", "#d6cfc3", pattern="ashlar", size=(1.15, 0.52), color2="#b0a798", line=0.015, vary=0.13)
-    k.material("plaster", "#e8e9e8", vary=0.03)
-    k.material("canopy", "#f0f1f2", vary=0.02)
+    k.material("stone", "#d6cfc3", pattern="ashlar", size=(1.15, 0.52), color2="#b0a798", line=0.015, vary=0.13, rough=CLEAN)
+    k.material("plaster", "#e8e9e8", vary=0.03, rough=CLEAN)
+    k.material("canopy", "#f0f1f2", vary=0.02, rough=CLEAN)
     k.material("under", "#8e9294", vary=0.04)
     k.material("glass", "#3a444c", rough=0.1, kind="window", pattern="panes", size=(0.62, 1.22), color2="#9aa0a4", line=0.07, lit=0.45)
     k.material("small", "#4a5358", rough=0.15, kind="window", lit=0.25)

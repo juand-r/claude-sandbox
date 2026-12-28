@@ -32,14 +32,15 @@ CHOIR, END, CHOIR_RIDGE = 6.7, 53.1, 24.0
 SAC, SY, SAC_TOP = 13.7, 43.9, 8.9                                        # sacristies: outer wall, front, roof
 CLOCK = 35.9
 WHITE = "#e2dfd8"
+CLEAN = 0.7                                                                # roughness: up to 0.7 the shader adds no streaks and soot; the church is freshly white since 2020 (photographs of 2022)
 
 
 def materials(k):
-    k.material("wall", WHITE, vary=0.03)
-    k.material("trim", s.shade(WHITE, 1.05), vary=0.03)
+    k.material("wall", WHITE, vary=0.03, rough=CLEAN)
+    k.material("trim", s.shade(WHITE, 1.05), vary=0.03, rough=CLEAN)
     k.material("stone", "#b9b1a3", vary=0.06)
-    k.material("carved", s.shade(WHITE, 1.0), pattern="scales", size=(0.24, 0.26), vary=0.08)
-    k.material("dentil", s.shade(WHITE, 1.02), pattern="lattice", size=(0.34, 0.8), line=0.19)
+    k.material("carved", s.shade(WHITE, 1.0), pattern="scales", size=(0.24, 0.26), vary=0.08, rough=CLEAN)
+    k.material("dentil", s.shade(WHITE, 1.02), pattern="lattice", size=(0.34, 0.8), line=0.19, rough=CLEAN)
     s.balusters_material(k, s.shade(WHITE, 1.03), step=0.42, bar=0.24)
     k.material("figure", "#b3a898", rough=0.85, vary=0.08)
     k.material("patina", "#a6b0a2", rough=0.8, vary=0.1)
