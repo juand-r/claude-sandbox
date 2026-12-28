@@ -54,6 +54,15 @@ def test_a_fence_beside_the_bridge_stays():
     assert left(5.0, 5.5, 20.0) == [[5.5, 20]]
 
 
+def test_hedges_and_people_see_the_same():
+    """Hedges grow on some of the guessed fences, and people walk round all of them (pack_trees.py, pack_walks.py)."""
+    bridge()
+    low, high, wall = ({"kind": k, "line": [[x, -20.0], [x, 20.0]], "id": x} for k, x in (("fence", 5.0), ("fence", 80.0), ("retaining", 5.0)))
+    found = [(x["id"], x["kind"], np.asarray(x["line"])[:, 1].round(1).tolist()) for x in L.off_low_decks([low, high, wall])]
+    assert [f[:2] for f in found] == [(5.0, "fence"), (5.0, "fence"), (80.0, "fence"), (5.0, "retaining")] and found[2][2] == [-20, 20] == found[3][2], found
+    assert L.off_low_decks([]) == []
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if name.startswith("test_"):

@@ -41,6 +41,7 @@ ESTATE = {"slab60", "panel", "socreal"}
 WORKS = {"industrial_brick", "industrial_shed", "box"}
 SOFT = {"grass", "garden", "scrub", "forest", "sand", "dirt"}
 DRIVEN = {"road", "setts", "tram_paved"}
+WHOLE = {"fence", "hedge", "chain_link", "concrete", "wood", "brick", "wall"}         # kinds that close a plot: they do not stand across a street or the beginning of a bridge
 WALKED = {"path", "sidewalk", "plaza", "road", "setts", "stairs", "tram_paved", "parking", "concrete"}
 TRACK = {"ballast", "tram_grass"}
 GAUGE = 1.505                                                      # between the middles of two rails
@@ -331,6 +332,13 @@ def on_low_deck(pts):
     return hit
 
 
+def off_low_decks(fences):
+    """Fences and walls of the ground step without what stands across the beginning of a bridge, for the hedges (pack_trees.py) and the ways of the people (pack_walks.py) too"""
+    near = set(shared()["tree"].query(np.array([shapely.linestrings(np.asarray(x["line"], float)[:, :2]) for x in fences], object), predicate="intersects")[0].tolist()) if fences else ()
+    return [y for i, x in enumerate(fences) for y in (
+        [{**x, "line": c} for c in clear_of(None, [np.asarray(x["line"], float)[:, :2]], (), step=0.5, also=on_low_deck)[0]] if i in near and x["kind"] in WHOLE else [x])]
+
+
 def clear_of(R, lines, classes, beside=0.0, step=1.0, also=None):
     """The parts of each line that do not lie on ground of these classes.  beside: only where the ground is of these classes this far on both sides as well; also: a function that finds more
     places to leave out"""
@@ -338,7 +346,7 @@ def clear_of(R, lines, classes, beside=0.0, step=1.0, also=None):
         return []
     at = [np.linspace(0, lengths(c)[-1], max(int(lengths(c)[-1] / step), 1) + 1) for c in lines]
     pts = [np.column_stack([np.interp(a, lengths(c), c[:, k]) for k in (0, 1)]) for a, c in zip(at, lines)]
-    on = np.isin(R.classes(np.concatenate(pts)), list(classes))
+    on = np.isin(R.classes(np.concatenate(pts)), list(classes)) if classes else np.zeros(sum(map(len, pts)), bool)
     if beside:
         side = np.concatenate([normals(p) for p in pts]) * beside
         for d in (side, -side):
@@ -376,7 +384,7 @@ def barriers(R, part):
             else:
                 items.append((c, x, x["id"], False))
     # Plots and streets come from different sources: what stands in the middle of a street or across the beginning of a bridge is left out.
-    whole = [i for i, x in enumerate(items) if x[1]["kind"] in ("fence", "hedge", "chain_link", "concrete", "wood", "brick", "wall")]
+    whole = [i for i, x in enumerate(items) if x[1]["kind"] in WHOLE]
     parts = dict(zip(whole, clear_of(R, [items[i][0] for i in whole], DRIVEN, 0.8, 0.5, on_low_deck)))
     items = [(c, x, seed, guess and c is line) for i, (line, x, seed, guess) in enumerate(items) for q in [parts.get(i, [line])] for c in q]
     if not items:

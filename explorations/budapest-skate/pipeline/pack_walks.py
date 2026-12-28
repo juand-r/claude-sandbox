@@ -28,6 +28,7 @@ import container
 import decks
 import packlib as P
 from pack_ground import load_part
+from pack_lines import off_low_decks
 from landmark_solids import Solids
 from surface import Surface
 
@@ -245,7 +246,7 @@ def sheet(rx, rn, surface):
     walk = s.free.copy()
     for r in around(rx, rn):
         for what in ("fence", "wall", "railing"):
-            for x in ground(*r).get(what, []):
+            for x in off_low_decks(ground(*r).get(what, [])):
                 s.line(x["line"], 0.2, s.free, 0)
         f = P.PACK / "props" / f"r_{r[0]}_{r[1]}.npz"
         if f.exists():
