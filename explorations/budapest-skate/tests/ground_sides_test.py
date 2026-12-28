@@ -1,9 +1,7 @@
 """Tests for pipeline/ground_sides.py and for the unnamed stairs and the paving of corners of ground_roads.py on made-up streets.   python tests/ground_sides_test.py
 
 A street of 80 m runs from west to east, its kerb lies 3 m from the middle line; the houses of the left (north) side stand 8 m behind the kerb."""
-import pickle
 import sys
-import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -72,14 +70,44 @@ def test_a_pavement_of_the_map_keeps_its_place():
 def test_a_steep_paved_footway_is_a_flight_of_steps():
     way = lambda i, rise, **t: {"id": i, "kind": "foot", "storey": "ground", "length": 8.0, "raw": np.array([[0.0, 0.0], [8.0, 0.0]]), "tags": {"highway": "footway", **t}, "rise": rise}
     blocks = [way("w1", 3.9, surface="sett"), way("w2", 2.0), way("w3", 3.9, surface="ground"), way("w4", 3.9, footway="sidewalk"), way("w5", 3.9, highway="path")]
-    with tempfile.TemporaryDirectory() as folder:
-        (Path(folder) / "terrain_cache").mkdir()
-        heights = {b["id"]: {"xyz": np.array([[0.0, 0.0, 119.7], [4.0, 0.0, 121.0], [8.0, 0.0, 119.7 + b["rise"]]])} for b in blocks}
-        (Path(folder) / "terrain_cache" / "roads_z.pkl").write_bytes(pickle.dumps(heights))
-        old, ground_roads.BUILD = ground_roads.BUILD, Path(folder)
-        ground_roads.name_stairs(blocks)
-        ground_roads.BUILD = old
+    heights = {b["id"]: {"xyz": np.array([[0.0, 0.0, 119.7], [4.0, 0.0, 121.0], [8.0, 0.0, 119.7 + b["rise"]]])} for b in blocks}
+    ground_roads.name_stairs(blocks, heights)
     assert [b["kind"] for b in blocks] == ["steps", "foot", "foot", "foot", "foot"]
+
+
+def on_the_ground(kind, *points, **more):
+    p = np.array(points, float)
+    s = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    d = np.gradient(p, axis=0)
+    n = np.column_stack([-d[:, 1], d[:, 0]]) / np.hypot(*d.T)[:, None]
+    return {"kind": kind, "storey": "ground", "id": f"{kind}{points}", "p": p, "n": n, "s": s, "length": s[-1], "raw": p[[0, -1]], "in_green": np.zeros(len(p), bool), **more}
+
+
+def flight_beside_a_street(*points, up=3.0, **more):
+    """A flight at a street 9 m wide that runs along y = 0.  -> (first, last point of the flight, whether all its fields have one length)"""
+    street = on_the_ground("street", (-50, 0), (0, 0), (50, 0), kL=np.full(3, 4.5), kR=np.full(3, 4.5))
+    b = on_the_ground("steps", *points, **more)
+    ground_roads.stairs_to_the_kerb([street, b], {b["id"]: {"xyz": np.column_stack([b["raw"], [100, 100 + up]])}})
+    assert len(b["p"]) == len(b["n"]) == len(b["s"]) == len(b["in_green"]) and b["s"][0] == 0 and np.isclose(b["s"][-1], b["length"]) and np.allclose(np.hypot(*b["n"].T), 1)
+    return b["p"][0].round(1).tolist(), b["p"][-1].round(1).tolist()
+
+
+def test_stairs_end_at_the_kerb():
+    assert flight_beside_a_street((0, 0), (0, 5), (0, 15)) == ([0, 4.6], [0, 15]), "the foot"
+    assert flight_beside_a_street((0, 0), (0, 5), (0, 15), up=-3) == ([0, 4.6], [0, 15]), "the top"
+    assert flight_beside_a_street((0, 15), (0, 0)) == ([0, 15], [0, 4.6]), "drawn the other way round"
+
+
+def test_steep_stairs_take_the_room_that_they_need():
+    foot, top = flight_beside_a_street((0, 0), (0, 4), (0, 7.5), up=3.9)
+    assert top == [0, 7.5] and 3.9 < foot[1] < 4.3 and (7.5 - foot[1]) / np.ceil(3.9 / 0.19) >= 0.15, foot
+
+
+def test_stairs_beside_or_along_a_street_stay():
+    assert flight_beside_a_street((0, 6), (0, 15)) == ([0, 6], [0, 15])
+    assert flight_beside_a_street((0, 0), (10, 0), (30, 1)) == ([0, 0], [30, 1])
+    assert flight_beside_a_street((0, -15), (0, 0), (0, 15)) == ([0, -15], [0, 15]), "over the street"
+    assert flight_beside_a_street((0, 0), (0, 15), storey="deck") == ([0, 0], [0, 15])
 
 
 def test_the_paving_of_a_side_street_begins_at_the_edge_of_the_greater_street():
