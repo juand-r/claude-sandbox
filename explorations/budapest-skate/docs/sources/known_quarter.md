@@ -8,11 +8,30 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 
 | Building | Key | State | Map pieces it stands for |
 |---|---|---|---|
-| Operetta Theatre, Nagymező utca 17 | operetta_theatre | finished, seen in the preview only | w188329204 (auditorium and stage), w188329198 (house on the street) |
+| Operetta Theatre, Nagymező utca 17 | operetta_theatre | finished, seen in the real renderer | w188329204 (auditorium and stage), w188329198 (house on the street) |
 | Orthodox synagogue, Kazinczy utca 29-31 | kazinczy_synagogue | finished, seen in the preview only | w259153134 |
-| Synagogue in Rumbach Sebestyén utca | rumbach_synagogue | finished, seen in the preview only | w259555819, w259555837 |
-| Párizsi Nagyáruház, Andrássy út 39 | parizsi_nagyaruhaz | finished, seen in the preview only | r20573252 |
+| Synagogue in Rumbach Sebestyén utca | rumbach_synagogue | finished, seen in the real renderer | w259555819, w259555837 |
+| Párizsi Nagyáruház, Andrássy út 39 | parizsi_nagyaruhaz | finished, seen in the real renderer | r20573252 |
 | Drechsler palace, Andrássy út 25 | drechsler_palace | finished, seen in the preview only | r18974 |
+| Uránia National Film Theatre, Rákóczi út 21 | urania_theatre | finished, seen in the preview only | w261802921 |
+| Mai Manó house, Nagymező utca 20 | mai_mano_house | finished, seen in the real renderer | w25291053 |
+| Church of Saint Teréz | - | left out, no time | w25215160 (part 0) |
+| Madách theatre, Erzsébet körút 29-33 | - | left out, no time | r20144871 |
+| Hotel Memories Budapest, Wesselényi utca 4 | - | left out, no photograph of the front looked at | r3479355 |
+
+Next command when the work goes on: `python landmarks/<key>.py` in `pipeline`, then `python pack_landmarks.py <key>`. For the three that are left out no script exists yet.
+
+"Seen in the real renderer" means the contact sheet of `tools/model.mjs` (day, near, dusk, from far) on an empty ground, not the street of the game with its neighbours.
+
+What is known for the three that are left out (metres of the game: x east, second number north):
+
+- Church of Saint Teréz: middle at (1696.8, 483.1), eave of the map 13.3 m, built 1811 by the map. Photographs: Commons category "Saint Teresa of Ávila Church in Budapest".
+- Madách theatre: middle at (2136.8, 378.3), eave of the map 17.9 m. Three houses with fronts of their own: number 29 is the Pálffy house of 1892, 31 the new wing of 1953, 33 the north wing of 1897.
+- Hotel Memories Budapest: middle at (1495.3, -151.4), eave of the map 22.6 m.
+
+A rule for the baked light, learned from the Uránia: the light is kept in the corners of the faces. If the corners of a large plain wall lie behind raised window frames, they are dark, and the
+dark runs across the wall in streaks. The plain wall has to end under the frames, and the wall round the opening is a piece of its own. The preview of the kit does not show this fault, the real renderer does.
+Weak streaks remain at dusk on the synagogue in Rumbach Sebestyén utca (ground floor and corners of the wings) and on the green ground floor of the Mai Manó house.
 
 ## Operetta Theatre
 
@@ -97,3 +116,48 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 | Andrássy Straße 25, 2021 Terézváros.jpg | April 2021 | Globetrotter19 | CC BY-SA 3.0 | wings |
 | Budapest - Drechsler-palota (38386823532), (38408991266), (38408986996).jpg | August 2017 | Fred Romero | CC BY 2.0 | roofs, small gables |
 | Former Ballet Institute, Drexler Palace, triangle shaped balcony, 2016 Terezvaros.jpg | 2016 | Globetrotter19 | CC BY-SA 3.0 | small balcony |
+
+## Uránia National Film Theatre
+
+- Measured with one fitted camera in one nearly frontal photograph. The width of the map piece (27.0 m) gives the scale. Errors 1 to 3 pixels of 960, two points 5 and 6. The cornice is at 25.0 m, the attic ends at 26.7 m.
+- The camera also gives the eaves of the neighbours: about 18.2 m for Rákóczi út 23 (18.5 in the game) and about 24 m for Rákóczi út 19 (21.6 in the game when this was written).
+- The two lines of letters on the front (name of the cinema, name of the university) are signs of today and are left out. Their places are plain wall between the strings.
+- The posters behind the glass and the banners are left out.
+- Guessed: everything behind the front. The aerial photograph of 2016 shows flat pale roofs round a courtyard of about 7 x 7 m. They are made, the windows of the courtyard are free.
+
+| Photograph (Wikimedia Commons) | Taken | Maker | Licence | Used for |
+|---|---|---|---|---|
+| The 1890s Uránia Cinema, Rákóczy út 21.jpg | published 26 January 2020, the banner is the one of September 2013 | Backofbourke99 | public domain | measuring the front |
+| Uránia mozi1.JPG | 30 September 2013 | Thaler | CC BY-SA 3.0 | colours, ground floor |
+| Uránia mozi.JPG | 16 September 2013 | MarlaSinger7 | CC BY-SA 3.0 | upper storeys, roof edge |
+| Uránia mozi, Budapest.jpg | 20 April 2013 | Varius | CC BY-SA 3.0 | general look |
+| Budapest Urania.jpg | 15 July 2010 | Andrzej Otrębski | CC BY-SA 3.0 | arches from below, ground floor |
+
+No free photograph of the front from 2016 on was found. The front is a protected monument and was restored before all of these photographs.
+
+## Mai Manó house
+
+- Measured with one fitted camera in one photograph of 2016. The width of the map piece (14.0 m) gives the scale. Errors mostly 1 to 4 pixels of 960, three points 8 to 12: the front is not quite symmetrical, the model is.
+- The ground floor is hidden in that photograph. It was built after two others (portal 2016, whole front 2017), and its heights are good to about 0.3 m only.
+- The top is narrower than the house: the third floor is 11.3 m wide and stands 1.6 m behind the front, between two terraces.
+- The two painted walls of the third floor are plain mottled plaster. The paintings are not copied. The two bronze figures are simple shapes without likeness.
+- Guessed: everything behind the front house. A courtyard with a glass roof at 4.6 m (laser: 3.3 to 4.7 m) and a back house of 15 m are made.
+
+| Photograph (Wikimedia Commons) | Taken | Maker | Licence | Used for |
+|---|---|---|---|---|
+| Mano Mai House, Nagymezo Street, 2016 Terezvaros.jpg | 2016 | Globetrotter19 | CC BY-SA 3.0 | measuring the front from the first floor up |
+| Budapest - Mai Manó Ház (38386826252).jpg | 7 August 2017 | Fred Romero | CC BY 2.0 | ground floor, colours in the sun |
+| Budapest - Mai Manó Ház (26641777909).jpg | 7 August 2017 | Fred Romero | CC BY 2.0 | glass bay, side bays |
+| Hungarian House of Photography, portal, 2016 Terezvaros.jpg | 2016 | Globetrotter19 | CC BY-SA 3.0 | door, tiles, ceramic frames |
+
+## Years and architects
+
+Looked up on 28 December 2026.
+
+| Building | Year in the model | Source |
+|---|---|---|
+| Rumbach synagogue | 1872, Otto Wagner | [Wikipedia (en)](https://en.wikipedia.org/wiki/Rumbach_Street_Synagogue): built 1869 to 1872. The Hungarian article says 1870 to 1873 |
+| Párizsi Nagyáruház | 1911, Zsigmond Sziklai | [hvg.hu](https://hvg.hu/kultura/20110411_szaz_eves_parisi_nagy_aruhaz): opened in March 1911. The casino that was rebuilt was by Gusztáv Petschacher |
+| Drechsler palace | 1886, Ödön Lechner and Gyula Pártos | [Wikipedia, Gyula Pártos](https://en.wikipedia.org/wiki/Gyula_P%C3%A1rtos): 1883 to 1886. Other pages say 1882 to 1884 |
+| Uránia | 1896, Henrik Schmahl | [urania-nf.hu](https://urania-nf.hu/en/history) (mid 1890s), [Wikipedia (en)](https://en.wikipedia.org/wiki/Urania_National_Film_Theatre) |
+| Mai Manó house | 1894, Rezső Nay | [welovebudapest.com](https://welovebudapest.com/cikk/2016/12/05/epitette-mano-es-muki-a-mai-mano-haz-tortenete), [fszek.hu](https://fszek.hu/en/Entities/110/0601anzix-mai-mano): permit 1893, moved in July 1894. A second architect, Strausz, has different first names in the sources and is not in the model |
