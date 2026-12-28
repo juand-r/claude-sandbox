@@ -30,7 +30,7 @@ const etkezde = {
 const restaurant = { deep: 5.2, rows: [1.4, 3.2], light: [WARM, 0.9], even: 0.4, floor: boards, c: '#ece6d8', b: ['#4a2f1d', '#33241a', '#6a4527'], ...menu, ink: GOLD };
 const bar = { deep: 4.8, rows: [1.4, 3.0], light: [WARM, 0.6], even: 0.35, floor: dark, c: '#cfc6b4', walls: ['#4b2f22', '#2f3b36', '#5a4632'], a: ['#7a2c25', '#2f3f36', '#1f1e1e', '#8a5a2c'], b: ['#3a2618', '#4a2f1d', '#2b1e16'], ...hours, ink: GOLD };
 const shop = { deep: 5.0, rows: [1.7, 3.4], light: [WHITE, 1.3], even: 0.6, floor: pale, c: '#e6e2da', walls: ['#dcd8ce', '#cfd3d0', '#e2d9c6'], a: ['#8a3a33', '#31566b', '#3c5a45', '#4a4744'], b: ['#8a6a48', '#c9c4ba', '#5b4634'], ...hours, ink: PALE, after: 0.15 };
-const market = { ...shop, light: [COLD, 1.3], even: 0.75, ...lamps('lamp_tube', 1.6, -0.6), a: ['#c0392b', '#2f7d4a', '#d08a2a', '#2f5fa0'], b: ['#d8d5cc', '#b7b2a6', '#8a6a48'], after: 0.3 };
+const market = { ...shop, light: [COLD, 1.0], even: 0.75, ...lamps('lamp_tube', 1.6, -0.6), a: ['#c0392b', '#2f7d4a', '#d08a2a', '#2f5fa0'], b: ['#d8d5cc', '#b7b2a6', '#8a6a48'], after: 0.3 };
 const care = { ...shop, light: [WHITE, 1.4], floor: ['tiles', '#c9c9c4', '#a3a39e'], walls: ['#dfe3e0', '#d3dedb', '#e5dfd2'], b: ['#c9c4ba', '#d8d4ca', '#9a8468'] };
 const film = { deep: 3.6, rows: [1.6, 2.8], light: [WHITE, 0.9], floor: tiles, walls: ['#cfc8ba'] };
 const curtain = { lowTo: 1.24, curtain: 'cloth' }, lace = { lowTo: 1.3, curtain: 'lace' };
@@ -41,7 +41,7 @@ export const OUTFITS = {
     { deep: 3.6, rows: [2.0, 2.8], light: [WHITE, 0.5], after: 0, floor: ['boards', '#7a6a55'], walls: ['#b9b1a0', '#cdc4b0', '#a8a294'], film: 0.72, a: ['#b8b2a4', '#c9c2b2', '#8d8a82', '#b39a72'], sheet: [1.3, 1.2, 0.7, 0.5, 'to_let'] },
   ] },
   restaurant: { hours: [10.5, 22.5, 2, 0.15], now: [
-    { ...restaurant, ...letters('words_restaurant'), ...lamps('lamp_shade', 1.9, 1.62), walls: ['#c9a06c', '#8c3b2c', '#d8c6a4'], a: ['#7c2a26', '#8a5a2c', '#2f4a3a', '#5b3a22'],
+    { ...restaurant, ...letters('words_restaurant'), ...lamps('lamp_shade', 1.9, 1.62), walls: ['#c9a06c', '#86503c', '#d8c6a4'], a: ['#7c2a26', '#8a5a2c', '#2f4a3a', '#5b3a22'],
       near: [2.05, 0, 0.92, 0.5, 'guests_cloth', 'table_cloth', 'guests_cloth', 'table_round'], far: [2.1, 0, 0.75, 0.6, 'table_cloth', 'waiter', 'guests_cloth', 'table_round'], back: [2.7, 0, 0.9, 0, 'back_bar', 'back_pictures'] },
     { ...restaurant, ...letters('words_restaurant', null), ...lamps('lamp_bulbs', 1.2, 1.7), light: [WARM, 0.8], walls: ['#2f4038', '#5a2f28', '#33404f'], a: ['#2f6b5a', '#b3763a', '#8a3a33', '#3d4a5f'], b: ['#8a5e38', '#6a4527', '#3a2a1e'],
       near: [2.2, 0, 0.92, 0.4, 'booth', 'guests_cafe', 'table_quick', 'guests_cloth'], far: [2.6, 0, 1, 0, 'bar_man', 'bar_front'], back: [2.7, 0, 1, 0, 'back_bar', 'back_drinks', 'back_bar', 'back_cafe'] },
@@ -176,10 +176,10 @@ export const OUTFITS = {
       sheet: [0.95, 1.2, 0.65, 0.6, 'paper_flowers'], ink: PALE },
   ] },
   gym: { hours: [6, 21.5, 1.5, 0.05], now: [
-    { ...shop, deep: 6.0, rows: [1.6, 3.6], light: [COLD, 1.25], ...lamps('lamp_tube', 1.7, -0.6), floor: ['plain', '#3f4144'], walls: ['#d8d6d0', '#4a4f55', '#c0502f'], near: [2.4, 0, 0.95, 0.3, 'treadmill', 'weights', 'treadmill'], far: [2.0, 0, 0.9, 0.4, 'weights', 'treadmill', 'customer_man'], back: [2.5, 0, 1, 0, 'back_gym'], sheet: [1.3, 1.1, 0.3, 0.8, 'poster_3'] },
+    { ...shop, deep: 6.0, rows: [1.6, 3.6], light: [COLD, 1.0], ...lamps('lamp_tube', 1.7, -0.6), floor: ['plain', '#3f4144'], walls: ['#d8d6d0', '#4a4f55', '#8f4a36'], near: [2.4, 0, 0.95, 0.3, 'treadmill', 'weights', 'treadmill'], far: [2.0, 0, 0.9, 0.4, 'weights', 'treadmill', 'customer_man'], back: [2.5, 0, 1, 0, 'back_gym'], sheet: [1.3, 1.1, 0.3, 0.8, 'poster_3'] },
   ] },
   laundry: { hours: [6.8, 21, 1.5, 0.15], now: [
-    { ...care, deep: 3.8, rows: [1.6, 2.7], light: [COLD, 1.25], ...lamps('lamp_tube', 1.7, -0.6), after: 0.3, near: [2.2, 0, 0.8, 0.3, 'waiting', 'washers'], far: [2.2, 0, 1, 0, 'washers'], back: [2.2, 0, 1, 0, 'washers'], a: ['#2f5fa0', '#2f8a9a', '#c0692b', '#4a4744'] },
+    { ...care, deep: 3.8, rows: [1.6, 2.7], light: [COLD, 1.0], ...lamps('lamp_tube', 1.7, -0.6), after: 0.3, near: [2.2, 0, 0.8, 0.3, 'waiting', 'washers'], far: [2.2, 0, 1, 0, 'washers'], back: [2.2, 0, 1, 0, 'washers'], a: ['#2f5fa0', '#2f8a9a', '#c0692b', '#4a4744'] },
   ] },
   posters: { hours: [10, 22, 1.5, 0.03], now: [
     { ...restaurant, deep: 5.5, light: [SOFT, 1.1], ...lamps('lamp_globe', 2.0, 2.3), floor: ['tiles', '#9a8f80', '#6a6258'], walls: ['#8a2f2f', '#d9ccb4', '#3a3f4a'], sheet: [0.62, 0.62, 0.95, 0.1, 'poster_0', 'poster_1', 'poster_2', 'poster_3'], topFrom: 1.5, top: [0.62, 1.52, 0.9, 0.1, 'poster_2', 'poster_3', 'poster_0', 'poster_1'], near: [2.4, 0, 0.4, 0.6, 'sofa', 'palm'], far: [2.4, 0, 0.9, 0.2, 'reception', 'desk_clerk'], back: [2.4, 0, 1, 0, 'back_pictures', 'back_screens'] },
