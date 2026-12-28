@@ -37,7 +37,7 @@ def materials(k):
     k.material("pink", "#b48f7a", pattern="ashlar", size=(0.62, 0.3), line=0.008, color2="#8d6b5a", vary=0.16)
     k.material("terra", "#9d7c66", vary=0.2)
     k.material("carved", "#957560", pattern="scales", size=(0.24, 0.26), line=0.05, color2="#6b4f3e", color3="#ab8a72", vary=0.2)
-    k.material("tile", "#7690ab", rough=0.42, pattern="paving", size=(0.27, 0.27), line=0.045, color2="#b9a27f", vary=0.14)
+    k.material("tile", "#7690ab", rough=0.42, pattern="paving", size=(0.15, 0.15), line=0.03, color2="#b9a27f", vary=0.14)
     k.material("rope", "#a07c66", pattern="bands", size=(0.5, 0.3), line=0.05, color2="#7d5a42", vary=0.12)
     k.material("medal", "#8fa9b5", rough=0.3, vary=0.12)
     k.material("cast", "#7b7260", rough=0.55, metal=0.3, vary=0.1)

@@ -34,12 +34,13 @@ CHOIR = [(10.05, 31.75), (7.06, 36.1), (2.5, 38.75), (-2.5, 38.75), (-7.2, 36.3)
 
 
 def materials(k):
-    k.material("white", "#cfccc3", vary=0.1)
-    k.material("blocks", "#cecbc1", pattern="ashlar", size=(1.7, 0.62), line=0.018, color2="#a5a197", vary=0.1)
-    k.material("rustic", "#cac7bd", pattern="planks", size=(30.0, 0.5), line=0.045, color2="#8d8a81", vary=0.1)
-    k.material("glyph", "#cbc8be", pattern="planks", size=(0.17, 40.0), line=0.04, color2="#8b887e", vary=0.06)
+    # painted anew and clean in the photographs of 2022 to 2026: roughness below 0.7, so that the renderer lets no soot and no streaks grow on it
+    k.material("white", "#d6d4ce", rough=0.68, vary=0.05)
+    k.material("blocks", "#d5d3cc", rough=0.68, pattern="ashlar", size=(1.7, 0.62), line=0.018, color2="#aeaca5", vary=0.05)
+    k.material("rustic", "#d1cfc8", rough=0.68, pattern="planks", size=(30.0, 0.5), line=0.045, color2="#989690", vary=0.05)
+    k.material("glyph", "#d2d0c9", rough=0.68, pattern="planks", size=(0.17, 40.0), line=0.04, color2="#96948d", vary=0.04)
     k.material("ochre", "#a28d66", vary=0.16)
-    k.material("shade", "#bcb8ad", vary=0.1)
+    k.material("shade", "#c3c1bb", rough=0.68, vary=0.05)
     k.material("glass", "#3d464c", rough=0.12, kind="window", pattern="panes", size=(0.36, 0.5), color2="#22262a", line=0.04, lit=0.3)
     k.material("louvre", "#40352f", pattern="planks", size=(5.0, 0.17), line=0.05, color2="#1f1613", vary=0.12)
     k.material("door", "#4b3226", rough=0.5, pattern="paving", size=(0.52, 0.9), line=0.06, color2="#33211a", vary=0.1)
@@ -451,13 +452,14 @@ def cross(k, z):
     """Ball and cross with clover ends, arms along the front."""
     with k.nocollide():
         if k.lod == 2:
-            k.box(0.16, 0.16, 3.4, 0, 0, z - 0.9); k.box(1.5, 0.16, 0.16, 0, 0, z + 1.6, bottom=True)
+            k.box(0.3, 0.26, 3.5, 0, 0, z - 0.9); k.box(1.55, 0.26, 0.3, 0, 0, z + 1.55, bottom=True)
             return
         k.sphere(0.2, 0, 0, z + 0.2, n=8 if not k.lod else 5)
-        k.box(0.15, 0.13, 2.05, 0, 0, z + 0.35); k.box(1.3, 0.13, 0.15, 0, 0, z + 1.6, bottom=True)
+        w = 0.2 if not k.lod else 0.28
+        k.box(w, 0.16, 2.1, 0, 0, z + 0.35); k.box(1.4, 0.16, w, 0, 0, z + 1.675 - w / 2, bottom=True)
         if not k.lod:
             for x, q in ((-0.72, 1.675), (0.72, 1.675), (0, 2.42)):
-                k.box(0.27, 0.15, 0.27, x, 0, z + q - 0.135, bottom=True)
+                k.box(0.34, 0.18, 0.34, x, 0, z + q - 0.17, bottom=True)
 
 
 def nave(k):

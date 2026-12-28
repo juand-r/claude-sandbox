@@ -35,12 +35,12 @@ DEEP = 3.4                                                                      
 
 
 def materials(k):
-    k.material("stone", "#827767", pattern="ashlar", size=(1.05, 0.46), line=0.008, color2="#5c5243", vary=0.26)
-    k.material("banded", "#7e7363", pattern="ashlar", size=(2.2, 0.55), line=0.03, color2="#4d4438", vary=0.22)
-    k.material("flutes", "#827767", pattern="planks", size=(0.2, 40.0), line=0.045, color2="#5e5445", vary=0.18)
-    k.material("trim", "#7b7060", vary=0.2)
-    k.material("carved", "#6f6555", vary=0.24)
-    k.material("balus", "#7d7261", pattern="planks", size=(0.24, 3.0), line=0.075, color2="#3b342b", vary=0.1)
+    k.material("stone", "#776d60", pattern="ashlar", size=(1.05, 0.46), line=0.008, color2="#5c5243", vary=0.26)
+    k.material("banded", "#73695c", pattern="ashlar", size=(2.2, 0.55), line=0.03, color2="#4d4438", vary=0.22)
+    k.material("flutes", "#776d60", pattern="planks", size=(0.2, 40.0), line=0.045, color2="#5e5445", vary=0.18)
+    k.material("trim", "#71675a", vary=0.2)
+    k.material("carved", "#665d50", vary=0.24)
+    k.material("balus", "#73695b", pattern="planks", size=(0.24, 3.0), line=0.075, color2="#3b342b", vary=0.1)
     k.material("glass", "#4a5258", rough=0.1, kind="window", pattern="panes", size=(0.74, 0.92), color2="#d9d6ce", line=0.085, lit=0.5)
     k.material("shop", "#25282a", rough=0.07, kind="window", pattern="panes", size=(1.7, 2.2), color2="#5b3a24", line=0.07, lit=1.0)
     k.material("inner", "#2e3132", rough=0.1, kind="window", pattern="panes", size=(1.5, 2.5), color2="#4a4038", line=0.09, lit=0.8)
@@ -49,7 +49,7 @@ def materials(k):
     k.material("iron", "#2a2b2c", rough=0.55, metal=0.4)
     k.material("bars", "#2a2b2c", rough=0.55, metal=0.4, pattern="lattice", size=(0.13, 1.0), line=0.028)
     k.material("floor", "#8f8a80", pattern="paving", size=(0.6, 0.6), line=0.01, vary=0.12)
-    k.material("slate", "#4b4d50", rough=0.65, pattern="diamond", size=(0.62, 0.72), line=0.03, color2="#3d3f42", color3="#56585b", vary=0.14)
+    k.material("slate", "#494948", rough=0.69, pattern="diamond", size=(0.4, 0.46), line=0.03, color2="#444443", color3="#4e4e4d", vary=0.14)
     k.material("sheet", "#6b7175", rough=0.5, metal=0.4, vary=0.1)
     k.material("rear", "#b0a58f", vary=0.14)
     k.material("flat", "#7e8184", rough=0.8, vary=0.12)
@@ -234,7 +234,7 @@ def entrance(k):
 def roof(k):
     """Mansard of slate with dormers, above it a flatter roof with a ridge along each wing."""
     foot = [(19.0, 21.49), (-21.2, 19.92), (-20.4, 0.0), (20.4, -OUT)]
-    z0, z1, zr = EAVE + 0.02, 28.1, 32.4
+    z0, z1, zr = EAVE + 0.02, 28.1, 34.2                                                          # ridge: both its ends in the photograph of 2025 (Derbrauni) agree with 34.2, the height data say 32.8
     line = [(-21.2, 19.92), (-20.4, 0.0), (20.4, -OUT), (19.0, 21.49)]                          # the three street sides
     inn = lambda d: [(-21.2 + 0.0 + d, 19.92), (-20.4 + d, d), (20.4 - d - 0.02 * d, d - OUT), (19.0 - d, 21.49)]
     e0 = 0.25 if k.lod < 2 else 0.01

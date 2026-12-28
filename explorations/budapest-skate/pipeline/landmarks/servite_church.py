@@ -37,7 +37,7 @@ def materials(k):
     k.material("stone", "#d6cfbb", vary=0.1)
     k.material("rustic", "#d3ccb9", pattern="planks", size=(30.0, 0.52), line=0.035, color2="#8f8a7d", vary=0.08)
     k.material("flutes", "#d6cfbb", pattern="planks", size=(0.16, 40.0), line=0.035, color2="#a29d90", vary=0.06)
-    k.material("carved", "#c9c0aa", pattern="panes", size=(0.62, 0.62), line=0.13, color2="#b3aa97", vary=0.1)
+    k.material("carved", "#c9c0aa", pattern="paving", size=(0.62, 0.62), line=0.13, color2="#b3aa97", vary=0.1)
     k.material("plinth", "#b7a88c", vary=0.16)
     k.material("plaster", "#d2c9b4", vary=0.12)
     k.material("strip", "#c6bba3", vary=0.1)
