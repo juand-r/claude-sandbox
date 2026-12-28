@@ -27,7 +27,7 @@ Tools that measure (all take `--tier` and `--query`):
 | Tool | Tells |
 |---|---|
 | `tools/count.mjs --list views.json` | draws and triangles of every part in every view, in a usual frame and in the first one after a jump |
-| `tools/memory.mjs [--tier low --size 1366x1024 --query pack=astc]` | everything the running game holds, by the part that asked for it: textures, buffers, canvases, sounds, arrays, heaps of the page and its workers; `pack=` says how a graphics chip would pack textures (`bc`, `astc`, `etc`, `none`) |
+| `tools/memory.mjs [--tier low --size 1366x1024 --query compress=etc]` | everything the running game holds, by the part that asked for it: textures, buffers, canvases, sounds, arrays, heaps of the page and its workers; `compress=` says how a graphics chip would pack textures: `bc` a desktop computer, `etc` an iPad or a phone, `none` |
 | `tools/webkit.mjs out.png --at ... ` or `--walk dir` | the same in WebKit, the engine of every browser on an iPad: pictures, a walk from the title to the map and back, memory of the processes; needs the packages `webkit2gtk-driver` and `xvfb` |
 | `tools/overdraw.mjs --list views.json` | how often a pixel of the main picture is shaded, and by which part |
 | `tools/profile.mjs` | time of each pass in the software renderer, only good for comparing passes |

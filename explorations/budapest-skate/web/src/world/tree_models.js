@@ -1,13 +1,14 @@
 // Shapes, pictures and colours of the trees: loads the files of pipeline/trees/build.py and keeps the row of colours of every species up to date.
 import { DATA } from './city.js';
 import { getFile, FILES } from '../core/net.js';
+import { Compressor } from '../core/compress.js';
 import { seasonAt, OLIVE } from '../core/season.js';
 import { smooth, lerp, clamp } from '../core/math.js';
 import { MESH_ATTRIBS as A } from './tree_shaders.js';
 import { STRIDE } from './tree_unpack.js';
 import { HEDGE } from './tree_field.js';
 
-const LOOK_TEXELS = 6, RGTC2 = 0x8DBD;
+const LOOK_TEXELS = 6;
 const DEAD = [0.14, 0.085, 0.042];                                  // leaves that stay on the twigs in winter
 const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 const green = (hex) => linear(hex).map((v, i) => v * OLIVE[i]);
@@ -27,9 +28,15 @@ export class TreeModels {
 
   async load(maxInstances) {
     const { gpu } = this.g, gl = gpu.gl;
-    const info = this.info = await getFile(DATA + 'trees/trees.json', (r) => r.json()), packed = !!gpu.ext.rgtc, drop = Math.max(packed ? 0 : 1, this.g.renderer.q.skip), side = info.layerSize >> drop, n = info.layers.length;
+    const info = this.info = await getFile(DATA + 'trees/trees.json', (r) => r.json()), possible = Compressor.possible(this.g), drop = Math.max(possible ? 0 : 1, this.g.renderer.q.skip), side = info.layerSize >> drop, n = info.layers.length;
     this.instances = gpu.buffer(maxInstances * 48, gl.ARRAY_BUFFER, gl.DYNAMIC_DRAW);
-    const tex = (s) => gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: packed ? RGTC2 : gl.RG8, bytes: packed ? 1 : 2, w: s, h: s, d: n, levels: Math.log2(s) - 1, filter: gl.LINEAR_MIPMAP_LINEAR, wrap: gl.REPEAT, aniso: 2 });
+    const pack = possible ? new Compressor(gpu, side) : null, levels = (s) => Math.log2(s) - 1, plain = pack && [side, side / 2].map((s) => gpu.texture({ format: gl.RG8, w: s, h: s, levels: levels(s), filter: gl.NEAREST_MIPMAP_NEAREST }));
+    const tex = (s) => gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: pack ? pack.formats.bc5 : gl.RG8, bytes: pack ? 1 : 2, w: s, h: s, d: n, levels: levels(s), filter: gl.LINEAR_MIPMAP_LINEAR, wrap: gl.REPEAT, aniso: 2 });
+    const put = (tex, k, list, from) => {                          // one picture of twigs with its smaller ones, two channels; from: the plain texture that is packed
+      const to = from ?? tex; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(to.target, to.t);
+      list.forEach((b, i) => { const s = to.w >> i; if (from) gl.texSubImage2D(to.target, i, 0, 0, s, s, gl.RG, gl.UNSIGNED_BYTE, b); else gl.texSubImage3D(to.target, i, 0, 0, k, s, s, 1, gl.RG, gl.UNSIGNED_BYTE, b); });
+      if (from) pack.layer('bc5', from, tex, k);
+    };
     this.twig = tex(side); this.twigN = tex(side / 2); this.layersLeft = n;
     const worker = new Worker(new URL('./tree_worker.js', import.meta.url), { type: 'module', name: FILES });
     await new Promise((done, fail) => {
@@ -37,23 +44,16 @@ export class TreeModels {
       worker.onmessage = ({ data: d }) => {
         if (d.error) fail(new Error('Tree worker: ' + d.error));
         else if (d.models) this.meshes(d.models);
-        else { this.layer(this.twig, d.layer, d.look, packed); this.layer(this.twigN, d.layer, d.nor, packed); if (!--this.layersLeft) { worker.terminate(); done(); } }
+        else { put(this.twig, d.layer, d.look, plain?.[0]); put(this.twigN, d.layer, d.nor, plain?.[1]); if (!--this.layersLeft) { worker.terminate(); done(); } }
       };
-      worker.postMessage({ base: new URL(DATA + 'trees/', document.baseURI).href, layers: n, size: info.layerSize, packed, drop, models: info.models });
+      worker.postMessage({ base: new URL(DATA + 'trees/', document.baseURI).href, layers: n, size: info.layerSize, drop, models: info.models });
     });
+    plain?.forEach((t) => gpu.free(t)); pack?.free();
     this.looks = [];                                               // by species code
     for (const l of info.looks) this.looks[l.code] = { ...l, summer: green(l.summer), autumn: linear(l.autumn), autumn2: linear(l.autumn2), spring: green(l.spring), wood: l.wood.map(linear) };
     this.colours = new Float32Array(this.looks.length * LOOK_TEXELS * 4);
     this.lookTex = gpu.texture({ format: gl.RGBA32F, w: LOOK_TEXELS, h: this.looks.length, filter: gl.NEAREST });
     this.makeSets(gl, gpu);
-  }
-
-  layer(tex, layer, levels, packed) {
-    const { gl } = this.g.gpu; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, tex.t);
-    levels.forEach((b, i) => {
-      const s = tex.w >> i;
-      if (packed) gl.compressedTexSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, s, s, 1, RGTC2, b); else gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, i, 0, 0, layer, s, s, 1, gl.RG, gl.UNSIGNED_BYTE, b);
-    });
   }
 
   meshes(models) {

@@ -1,7 +1,7 @@
 // Lists what the running game holds in memory, by the part that asked for it: textures, buffers, canvases, pictures and sounds in the browser, arrays of the game, heaps of the page and of its workers.
-//   node tools/memory.mjs [--at x,y,z --look yaw,pitch --hour 15] [--tier low] [--size 1366x1024] [--query pack=astc] [--least 0.5] [--webkit]
-// The size of the window counts, because the pictures that are drawn into have its size.  The software renderer takes textures unpacked; ?pack= says what a graphics chip would do (core/compress.js):
-// bc a desktop computer, astc an iPad, etc an old phone, none nothing.  --least: megabytes below which a line is left out.  --webkit: in WebKit, without the heaps.
+//   node tools/memory.mjs [--at x,y,z --look yaw,pitch --hour 15] [--tier low] [--size 1366x1024] [--query compress=etc] [--least 0.5] [--webkit]
+// The size of the window counts, because the pictures that are drawn into have its size.  The software renderer takes textures unpacked; ?compress= says what a graphics chip would do (core/compress.js):
+// bc a desktop computer, etc an iPad or a phone, none nothing.  --least: megabytes below which a line is left out.  --webkit: in WebKit, without the heaps.
 import fs from 'node:fs';
 import { args, open } from './shot.mjs';
 import { openWebkit } from './webkit.mjs';
