@@ -127,6 +127,6 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
 | Measured | Value | How |
 |---|---|---|
 | First paint of the title | 0.49 to 0.94 s | `ui_start.mjs`, four runs on a test machine with about 75 programs for 4 cores |
-| Own code | 225 KB, about 70 KB compressed | 25 scripts, `net.js`, `ui.css`, `index.html` |
+| Own code | 295 KB, about 94 KB compressed | 29 scripts, `net.js`, `visit.js`, `ui.css`, `index.html` |
 | Fonts and drawings | 93 KB | `web/data/ui` |
 | Map of the whole city | 0.34 MB with the title (names, small map), 0.56 MB when the large map opens | `web/data/map` |
