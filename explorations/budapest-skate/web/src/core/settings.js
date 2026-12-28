@@ -15,15 +15,16 @@ export const TIERS = {
 
 // Tablets and phones begin with the picture of the lowest level, and it grows from there: megapixels of the finished picture, one after the other, as long as the chip keeps up and textures and buffers
 // together stay below `memory` megabytes (ResolutionControl).  No browser tells how much a page may take there; an iPad that had 362 lost its picture when the map was opened.
-// ahead: share of the usual margins in which parts of the city are loaded before they are needed and kept after that.
-const TOUCH = { pictures: [1.3, 1.9, 2.6], memory: 230, ahead: 0.5 };
+// shares: largest share of each of these pictures that is really drawn (per side).
+// ahead: share of the usual margins in which parts of the city are loaded before they are needed and kept after that; things: metres within which street furniture and marks on the ground are there; layers: regions of the city that there is room for.
+const TOUCH = { pictures: [1.3, 1.9, 2.6], shares: [0.72, 0.67, 0.62], memory: 230, ahead: 0.5, things: 500, layers: 24, clouds: 0.4 };
 // Steps down after such an accident (the setting `thrift`, raised by ui/trouble.js).  A step is one level of quality; below the lowest level these values take the place of its own.
-const LESS = [{}, { pictures: [1], memory: 180, ahead: 0.5, near: 70, mid: 900, simple: 350 }, { pictures: [0.6], memory: 130, ahead: 0.3, near: 50, mid: 600, simple: 250, materials: 128, trees: 0.3 }];
+const LESS = [{}, { pictures: [1], memory: 180, ahead: 0.5, things: 400, near: 70, mid: 900, simple: 350 }, { pictures: [0.6], memory: 130, ahead: 0.3, things: 300, near: 50, mid: 600, simple: 250, materials: 128, trees: 0.3 }];
 
 // What a level of quality means on this machine: its values, `name`: the level after the steps down, pictures, memory and ahead as above.
 export function qualityOf(tier, { touch = false, thrift = 0 } = {}) {
   const names = Object.keys(TIERS), i = names.indexOf(tier), down = Math.min(i, thrift), name = names[i - down], q = TIERS[name];
-  return { ...q, name, thrift, pictures: [q.maxOutput], memory: Infinity, ahead: 1, ...(touch && name === names[0] ? TOUCH : {}), ...LESS[thrift - down] };
+  return { ...q, name, thrift, pictures: [q.maxOutput], shares: [q.scale[0]], memory: Infinity, ahead: 1, things: 900, layers: 48, ...(touch && name === names[0] ? TOUCH : {}), ...LESS[thrift - down] };
 }
 
 // First guess from the name of the graphics chip; the controller corrects it afterwards.
@@ -48,14 +49,17 @@ const SLEPT = 250, WINDOW = { frames: 20, ms: 1000, least: 4 }, REST = { start: 
 const LESS_THAN_BEFORE = 0.9;                                      // of the share at which a larger picture begins: below that it is given up
 export class ResolutionControl {
   constructor(tier, target = 60) { this.setTier(tier); this.target = target; this.times = []; this.fixed = 0; }
-  setTier(tier, q = qualityOf(tier)) { [this.best, this.least] = q.scale; this.pictures = q.pictures; this.size = 0; this.limit(this.share); this.scale = this.max; }
+  setTier(tier, q = qualityOf(tier)) { this.least = q.scale[1]; this.pictures = q.pictures; this.shares = q.shares; this.size = 0; this.scale = this.max; }
   get output() { return this.pictures[this.size]; }                // megapixels
-  room = () => true;                                               // (megapixels, does it stand already) => is there memory for such a picture
-  equal(size) { return this.max * Math.sqrt(this.pictures[size - 1] / this.pictures[size]); }            // the share at which a picture has as many drawn pixels as the next smaller one at its best
-  get grows() { return this.size + 1 < this.pictures.length && this.room(this.pictures[this.size + 1], false); }
+  room = () => true;                                               // (megapixels, share that is drawn, does it stand already) => is there memory for such a picture
+  most(size) { return Math.min(this.shares[size], this.share); }   // share: what the player allows
+  get max() { return this.most(this.size); }
+  get min() { return Math.min(this.least, this.max); }
+  equal(size) { return this.most(size - 1) * Math.sqrt(this.pictures[size - 1] / this.pictures[size]); }            // the share at which a picture has as many drawn pixels as the next smaller one at its best
+  get grows() { return this.size + 1 < this.pictures.length && this.room(this.pictures[this.size + 1], this.most(this.size + 1), false); }
   larger() { this.size++; this.scale = Math.max(this.min, this.equal(this.size)); }
-  smaller() { this.scale = clamp(this.scale / this.equal(this.size) * this.max, this.min, this.max); this.size--; }
-  limit(share) { this.share = share; this.max = Math.min(this.best, share); this.min = Math.min(this.least, this.max); this.scale = clamp(this.scale, this.min, this.max); }
+  smaller() { this.size--; this.scale = clamp(this.scale * Math.sqrt(this.pictures[this.size + 1] / this.pictures[this.size]), this.min, this.max); }
+  limit(share) { this.share = share; this.scale = clamp(this.scale, this.min, this.max); }
   frame(ms, gpuMs) {
     if (ms <= SLEPT) this.pace = this.pace ? this.pace + (ms - this.pace) * 0.02 : ms;                       // milliseconds between two frames, for the page of the settings
     if (this.fixed) { this.scale = this.fixed; return; }
@@ -63,7 +67,7 @@ export class ResolutionControl {
     this.times.push(gpuMs ?? ms); this.rest -= ms; this.time += ms;
     const n = this.times.length; if (this.rest > 0 || n < WINDOW.frames && (n < WINDOW.least || this.time < WINDOW.ms)) return;
     const t = this.times.splice(0).sort((a, b) => a - b), slow = t[Math.floor(n * 0.7)], budget = 1000 / this.target, before = this.scale; this.time = 0;
-    if (this.size && !this.room(this.output, true)) { this.smaller(); this.from = null; this.good = 0; this.patience = Math.min(this.patience * 4, PATIENCE.most); }
+    if (this.size && !this.room(this.output, this.max, true)) { this.smaller(); this.from = null; this.good = 0; this.patience = Math.min(this.patience * 4, PATIENCE.most); }
     else if (gpuMs !== undefined) this.step(slow, slow > budget * 0.88, slow < budget * 0.68, budget); else this.attempt(slow, slow > budget * 1.12, slow < budget * 1.03, budget);
     if (this.scale !== before) this.rest = REST.change;
   }

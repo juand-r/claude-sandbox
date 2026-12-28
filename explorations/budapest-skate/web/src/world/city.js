@@ -11,7 +11,7 @@ import * as F from './facade/glsl.js';
 import { Pieces, reliefDefines } from './facade/pieces.js';
 import { Near } from './facade/near.js';
 import { Stains } from './facade/stains.js';
-import { SAMPLERS, setSamplers, WALL_STRIDE } from './facade/layout.js';
+import { SAMPLERS, setSamplers, WALL_WORDS, WALLS_WIDE } from './facade/layout.js';
 import { ROOF_STRIDE } from './roof_mesh.js';
 import { runs } from './short_list.js';
 import { BOXES_FROM } from '../render/shadows.js';
@@ -21,7 +21,6 @@ const ROWS = Array.from({ length: TILES * TILES }, (_, t) => t);      // the til
 const AWAY = new Float64Array(ROWS.length);                         // metres from the camera to each of them, for nearFirst()
 const FULL_GROUND = [100, 200];                                    // metres beyond q.simple, from where on a tile has the ground of ground_far.js: a region nearer than the first needs the full ground on the graphics chip, beyond the second it gives it back
 const KEEP = 0.35;                                                 // a region is given back when it is farther away than it was loaded, by this share of the distance
-const LAYERS = { low: 24 }, MOST = 48;                             // regions that can be on the graphics chip at once: by the quality at the start, and at the others
 const BUILDING_WORDS = 4;                                          // texels per building
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields of a region
 const MARGIN = 60;                                                 // things may stick out of their tile by this much (metres)
@@ -39,17 +38,17 @@ export class City {
     this.index = await getFile(DATA + 'city/index.json', (r) => r.json());
     this.byKey = new Map(this.index.regions.map((x) => [x.rx + ',' + x.rn, x]));
     this.table = new Rows(gpu, { format: gl.RGBA32UI, width: this.index.tableWidth * BUILDING_WORDS, rows: 48 });                // the buildings of the regions that are here; a region has up to nine rows
-    const layers = LAYERS[this.g.renderer.tier] ?? MOST; this.skyVis = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 256, h: 256, d: layers });
+    const { layers } = this.g.renderer.q; this.skyVis = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 256, h: 256, d: layers });
     this.layers = Array.from({ length: layers }, (_, i) => layers - 1 - i);
     const defines = reliefDefines(this.g), p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs, defines }), depth: gpu.program(name + 'Depth', vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 } }) });
     const wallFs = F.wallFs(this.index, this.g.materials);
     this.prog = {
-      walls: p('walls', F.WALL_VS, wallFs, F.WALL_ATTRIBS), roofs: p('roofs', S.ROOF_VS, S.roofFs(this.index, this.g.materials), S.ROOF_ATTRIBS),
+      walls: p('walls', F.WALL_VS, wallFs), roofs: p('roofs', S.ROOF_VS, S.roofFs(this.index, this.g.materials), S.ROOF_ATTRIBS),
       ground: p('ground', L.GROUND_VS, L.groundFs(this.index, this.g.materials.glsl), L.GROUND_ATTRIBS),
     };
     // walls of tiles in which the near mesh stands behind real holes
-    this.cut = { full: gpu.program('wallsCut', F.WALL_VS, wallFs, { attribs: F.WALL_ATTRIBS, defines: { ...defines, CUT: 1 } }), depth: gpu.program('wallsCutDepth', F.WALL_VS, F.wallCutFs(this.index), { attribs: F.WALL_ATTRIBS, defines: { CUT: 1, DEPTH_ONLY: 1 } }) };
-    await this.pieces.init(this.g, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(this.g);
+    this.cut = { full: gpu.program('wallsCut', F.WALL_VS, wallFs, { defines: { ...defines, CUT: 1 } }), depth: gpu.program('wallsCutDepth', F.WALL_VS, F.wallCutFs(this.index), { defines: { CUT: 1, DEPTH_ONLY: 1 } }) };
+    await this.pieces.init(this.g, DATA + 'pieces/'); this.near.init(gpu, layers); this.stains.init(this.g);
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } if (data.far) { this.simple(data); return; } if (data.light) { this.g.lamps.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
@@ -86,7 +85,7 @@ export class City {
     const t0 = performance.now();                                  // a few milliseconds of uploads per frame
     while (this.queue.length && (this.g.tool || performance.now() - t0 < 3)) this.queue.shift()();
     this.near.update(this.g);
-    const all = !want.length && !this.flying && !this.queue.length, simple = !all || !this.simplify();
+    const all = (!want.length || !this.layers.length) && !this.flying && !this.queue.length, simple = !all || !this.simplify();
     this.done = all && this.near.done && (simple || !this.g.tool);                                   // the pictures of the tools wait for the simple ground, the player does not
   }
 
@@ -114,14 +113,18 @@ export class City {
     const vao = new Map(m.tiles.map((t) => [t[2], null])); for (const base of vao.keys()) vao.set(base, gpu.vao(attribs.map((a) => ({ ...a, stride, offset: (a.offset ?? 0) + base * stride, buffer: vb })), ib));      // one for each group of tiles (short_list.js)
     r.mesh[name] = { vb, ib, tiles: m.tiles, vao };
   }
-  freeMesh(r, name) { const { gpu } = this.g, m = r.mesh[name]; for (const v of m.vao.values()) gpu.gl.deleteVertexArray(v); gpu.freeBuffer(m.vb); gpu.freeBuffer(m.ib); delete r.mesh[name]; }
+  walls(r, { table, tiles }) {                                     // drawn without buffers: the shader makes the corners from the table
+    const { gpu } = this.g, { gl } = gpu, w = WALLS_WIDE * WALL_WORDS / 8, h = table.length / 4 / w, tex = gpu.texture({ format: gl.RGBA32UI, w, h, filter: gl.NEAREST });
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA_INTEGER, gl.UNSIGNED_INT, table); r.mesh.walls = { tex, tiles };
+  }
+  freeMesh(r, name) { const { gpu } = this.g, m = r.mesh[name]; if (m.tex) { gpu.free(m.tex); delete r.mesh[name]; return; } for (const v of m.vao.values()) gpu.gl.deleteVertexArray(v); gpu.freeBuffer(m.vb); gpu.freeBuffer(m.ib); delete r.mesh[name]; }
 
   arrive(d) {
     const r = this.regions.get(d.id), { gpu } = this.g, gl = gpu.gl;
     r.data = d; r.center = [(d.meta.rx + 0.5) * REGION, -(d.meta.rn + 0.5) * REGION]; r.layer = this.layers.pop(); r.mesh = {};
     if (d.ground) this.queue.push(() => this.mesh(r, 'ground', d.ground, 12, L.GROUND_LAYOUT(gl)));
     if (d.walls) {
-      this.queue.push(() => this.mesh(r, 'walls', d.walls, WALL_STRIDE, F.WALL_LAYOUT(gl)));
+      this.queue.push(() => this.walls(r, d.walls));
       this.queue.push(() => this.mesh(r, 'roofs', d.roofs, ROOF_STRIDE, S.ROOF_LAYOUT(gl)));
     }
     this.queue.push(() => {
@@ -200,9 +203,14 @@ export class City {
         if (u.uRow) gl.uniform1i(u.uRow, r.row);
         if (u.tCells) gpu.bind(SAMPLERS.tCells, r.cells);
         for (const { base, counts, places } of groups) {
-          gl.bindVertexArray(m.vao.get(base));
-          if (multi && counts.length > 1) multi.multiDrawElementsWEBGL(gl.TRIANGLES, counts, 0, gl.UNSIGNED_SHORT, places, 0, counts.length);
-          else for (let i = 0; i < counts.length; i++) gl.drawElements(gl.TRIANGLES, counts[i], gl.UNSIGNED_SHORT, places[i]);
+          const n = counts.length, many = multi && n > 1;
+          if (m.tex) {                                             // walls have no lists
+            const firsts = places.map((x) => x / 2); gpu.bind(SAMPLERS.tWalls, m.tex); gl.bindVertexArray(gpu.emptyVao);
+            if (many) multi.multiDrawArraysWEBGL(gl.TRIANGLES, firsts, 0, counts, 0, n); else for (let i = 0; i < n; i++) gl.drawArrays(gl.TRIANGLES, firsts[i], counts[i]);
+          } else {
+            gl.bindVertexArray(m.vao.get(base));
+            if (many) multi.multiDrawElementsWEBGL(gl.TRIANGLES, counts, 0, gl.UNSIGNED_SHORT, places, 0, n); else for (let i = 0; i < n; i++) gl.drawElements(gl.TRIANGLES, counts[i], gl.UNSIGNED_SHORT, places[i]);
+          }
           gpu.stats.draws++; gpu.stats.tris += counts.reduce((a, b) => a + b, 0) / 3;
         }
       }

@@ -3,7 +3,7 @@
 // The title and its styles are taken from index.html.  tests/ui_pages.mjs takes its pictures here; tools/release.mjs leaves this page out.
 import { getFile } from '../core/net.js';
 import { Input } from '../core/input.js';
-import { Settings, ResolutionControl } from '../core/settings.js';
+import { Settings, ResolutionControl, qualityOf } from '../core/settings.js';
 import { DEG, clamp, smooth } from '../core/math.js';
 import { sunPosition } from '../render/atmosphere.js';
 import { Start } from './start.js';
@@ -19,8 +19,8 @@ class Stage {
   constructor(stills) {
     const canvas = document.getElementById('view'), g = this; this.c = canvas.getContext('2d'); this.stills = stills; this.handlers = {};
     Object.assign(this, { tool: false, mode: 'title', paused: false, rest: 0, time: 0, isReady: true, guess: 'medium', weather: 'fair', night: 0, clock: { day: 264, hour: 16.2, speed: 0 }, features: [], whole: true, player: null });
-    this.cam = { pos: [START[0] - 4, START[1] + 3, START[2] + 3], yaw: 1, pitch: -0.08, roll: 0, fov: 62 * DEG }; this.gpu = { canvas, ms: 4.2 };
-    this.renderer = { control: new ResolutionControl('medium'), w: 1536, h: 864, W: 1920, H: 1080, look: { gain: 1 }, setTier() {} };
+    this.cam = { pos: [START[0] - 4, START[1] + 3, START[2] + 3], yaw: 1, pitch: -0.08, roll: 0, fov: 62 * DEG }; this.gpu = { canvas, ms: 4.2, renderer: 'Apple GPU', family: 'etc', ext: { aniso: {} }, stats: { textures: 149e6, buffers: 72e6 } };
+    this.renderer = { tier: 'medium', q: qualityOf('medium'), control: new ResolutionControl('medium'), w: 1536, h: 864, W: 1920, H: 1080, look: { gain: 1 }, setTier() {} };
     const kept = {}; this.save = { trouble: null, get: (k) => kept[k], set: (k, v) => { kept[k] = v; }, clear: () => { for (const k in kept) delete kept[k]; this.emit('save', { what: 'cleared' }); } };
     this.settings = new Settings(this); this.input = new Input(this);
     this.city = { index: { regions: [{ rx: 0, rn: 0 }, { rx: 1, rn: 0 }, { rx: 0, rn: 1 }] }, regions: new Map(), distance: () => 0, retry() {} };
@@ -73,7 +73,7 @@ export const SCENES = {
   district: (g, ui) => { stay(ui); skate(g, ui); g.emit('district', { index: 3, what: 'enter' }); }, hidden: (g, ui) => { walk(g, ui); ui.hide(true); }, rate: (g, ui) => { skate(g, ui); g.settings.set('rate', true); g.score.points = 9999999; },
   walk, fly: (g, ui) => { walk(g, ui); g.explore.flying = true; g.clock.hour = 21.4; g.clock.day = 356; }, june: (g, ui) => { walk(g, ui); g.clock.day = 172; g.clock.hour = 20.7; }, bar: page('bar', walk), places: page('places', walk), photo: page('photo', walk), print: async (g, ui) => { await page('photo', walk)(g, ui); ui.photo.take(); await until(() => !ui.photo.print.hidden); },
   map: page('map'), 'map-walk': page('map', walk), search: async (g, ui) => { await page('map')(g, ui); await until(() => ui.map.town.ready); ui.map.field.value = 'andrassy'; ui.map.search(); }, found: async (g, ui) => { await page('map')(g, ui); await until(() => ui.map.town.ready); ui.map.field.value = 'bajcsy'; ui.map.search(); ui.map.pickFound(ui.map.found[0]); },
-  pause: page('pause'), 'pause-walk': page('pause', walk), settings: page('settings'), keys: page('keys'), credits: page('credits'), again: page('again'),
+  pause: page('pause'), 'pause-walk': page('pause', walk), settings: page('settings'), about: async (g, ui) => { await page('settings')(g, ui); const line = document.querySelector('.about'); line.open = true; line.scrollIntoView({ block: 'end' }); }, keys: page('keys'), credits: page('credits'), again: page('again'),
   webgl: () => trouble('webgl', 'WebGL2 is missing'), file: () => trouble('file', './data/city/r_1_3.bin did not arrive: 503'), lost2: (g, ui) => { skate(g, ui); trouble('lost'); },
   slips: (g, ui) => { skate(g, ui); note('The connection is not good. Asking again for city/r_1_3.bin, 2 tries left.', { key: 'files', time: 0 }); note('A piece of the city did not arrive.', { key: 'region', time: 0, label: 'Ask again', act() {} }); }, cover: (g, ui) => { walk(g, ui); g.city.regions.clear(); ui.travel({ x: 3110, z: -2180, y: 131, look: [37, -8], name: 'Vajdahunyad vára', fly: true }); },
   touch: (g, ui) => { touch(g); skate(g, ui); g.missions.active = active({ text: 'Jump at the railing beside the tram and hold Trick. Slide 12 metres.', left: 42 }); }, 'touch-all': (g, ui) => { touch(g); g.settings.set('tricks', 'advanced'); skate(g, ui); g.score.combo = { points: 3480, mult: 6, moves: ['Jump', 'Misty flip', 'Backside royale'], left: 1.5 }; }, 'touch-walk': (g, ui) => { touch(g); walk(g, ui); }, 'touch-fly': (g, ui) => { touch(g); walk(g, ui); g.explore.flying = true; }, 'touch-bar': (g, ui) => { touch(g); return page('bar', walk)(g, ui); }, 'touch-photo': (g, ui) => { touch(g); return page('photo', walk)(g, ui); },

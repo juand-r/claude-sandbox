@@ -1,6 +1,6 @@
 // The paint map: areas, the window that moves, the way into the coarse map, waves, saving.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { PaintMap, WORLD, COARSE, FINE, MAP, rectangles } from '../web/src/game/paint.js';
+import { PaintMap, WORLD, COARSE, FINE, MAP, rectangles, joined } from '../web/src/game/paint.js';
 
 const X = 1500, Z = -1100, near = (a, b, tolerance, what) => assert.ok(Math.abs(a - b) <= tolerance, `${what}: ${a} instead of ${b}`);
 const fresh = () => { const m = new PaintMap(); m.center(X, Z); return m; };
@@ -86,4 +86,10 @@ test('bad input is refused', () => { const m = fresh(); assert.throws(() => m.sp
 test('fast enough: thousands of splats, and the whole area known', () => {
   const m = fresh(), t = process.cpuUsage(); for (let i = 0; i < 3000; i++) m.splat(X + i % 60 * 6, Z + Math.floor(i / 60) * 6, 15, 120); m.settle();
   const ms = process.cpuUsage(t).user / 1000; assert.ok(ms < 1500, `${ms} ms`); assert.ok(WORLD.w / COARSE === MAP.W);
+});
+
+test('the smaller coarse map of tablets holds the mean of the cells it joins, also for a part of the map', () => {
+  const wide = 8, map = Uint8Array.from({ length: wide * 6 }, (_, i) => (i * 37) % 251), all = joined(map, wide, 2, 0, 0, 4, 3), part = joined(map, wide, 2, 1, 1, 3, 3);
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const o = j * 2 * wide + i * 2, mean = (map[o] + map[o + 1] + map[o + wide] + map[o + wide + 1]) / 4; assert.ok(Math.abs(all[j * 4 + i] - mean) <= 0.5); }
+  assert.deepEqual([...part], [all[5], all[6], all[9], all[10]]);
 });
