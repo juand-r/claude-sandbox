@@ -3,7 +3,7 @@
 import { COMMON, GBUFFER_OUT } from '../../core/glsl.js';
 import { PROFILES_GLSL } from './profiles.js';
 import { FORGED, RAILINGS_GLSL, RAILING_KINDS } from './railings.js';
-import { END, KIND, LIFT, STRETCH } from './layout.js';
+import { END, KIND, LIFT, STRETCH, WALLS_WIDE } from './layout.js';
 import { MAT, NEAR_UNIT } from './near_mesh.js';
 import { HOUSE, colour, surfaces } from './surfaces.js';
 import { PANE } from './rooms.js';
@@ -68,26 +68,26 @@ uvec4 building(uint i, int k) { return texelFetch(tBuildings, ivec2(int(i & 255u
 `;
 
 // ---- walls ----
-export const WALL_ATTRIBS = { aPos: 0, aYB: 1, aUL: 2, aN: 3, aTB: 4, aField: 5, aGrid: 6, aRun: 7 };
-export const WALL_LAYOUT = (gl) => [
-  { loc: 0, size: 2, type: gl.SHORT }, { loc: 1, size: 2, type: gl.UNSIGNED_SHORT, offset: 4, integer: true }, { loc: 2, size: 2, type: gl.UNSIGNED_SHORT, offset: 8 }, { loc: 3, size: 4, type: gl.BYTE, offset: 12, integer: true },
-  { loc: 4, size: 2, type: gl.UNSIGNED_SHORT, offset: 16, integer: true }, { loc: 5, size: 1, type: gl.UNSIGNED_INT, offset: 20, integer: true }, { loc: 6, size: 2, type: gl.UNSIGNED_SHORT, offset: 24, integer: true }, { loc: 7, size: 2, type: gl.UNSIGNED_SHORT, offset: 28, integer: true }];
-
 export const WALL_VS = `${COMMON}${PLACE}
 uniform highp usampler2D tNear;                                    // x: block of the region, y: layer; 1 = its walls have real holes now
-in vec2 aPos; in uvec2 aYB; in vec2 aUL; in ivec4 aN; in uvec2 aTB; in uint aField; in uvec2 aGrid; in uvec2 aRun;
+uniform highp usampler2D tWalls;                                   // two texels for each wall (layout.js); there are no attributes
+ivec2 place(uint v) { return ivec2(int(v << 16u) >> 16, int(v) >> 16); }
+uvec2 pair(uint v) { return uvec2(v & 65535u, v >> 16u); }
 #if !defined(DEPTH_ONLY) || defined(CUT)
 ${VARY('out')}
 #endif
 void main() {
-  vec3 p = vec3(aPos.x * 0.02, float(aYB.x) * 0.01, aPos.y * 0.02);
+  int wall = gl_VertexID / 6, c = gl_VertexID % 6; bool end = c == 1 || c == 2 || c == 4, up = c == 2 || c > 3;                       // start, end below, end above; start below, end above, start above
+  ivec2 at = ivec2(wall % ${WALLS_WIDE} * 2, wall / ${WALLS_WIDE}), p0, p1, e; uvec4 a = texelFetch(tWalls, at, 0); p0 = place(a.x); p1 = place(a.y); e = end ? p1 : p0; uvec2 y = pair(a.z), u = pair(a.w);
+  vec3 p = vec3(float(e.x) * 0.02, float(up ? y.y : y.x) * 0.01, float(e.y) * 0.02);
   gl_Position = vVP * vec4(p + uOrigin, 1.0);
 #if !defined(DEPTH_ONLY) || defined(CUT)
-  vA = building(aYB.y, 0); vB = building(aYB.y, 1); vC = building(aYB.y, 2); vD = building(aYB.y, 3);
+  uvec4 b = texelFetch(tWalls, at + ivec2(1, 0), 0); uvec2 house = pair(b.x), grid = pair(b.z), run = pair(b.w); vec2 to = vec2(p1 - p0);
+  vA = building(house.x, 0); vB = building(house.x, 1); vC = building(house.x, 2); vD = building(house.x, 3);
   float g = float(vA.x & 65535u) * 0.01;
-  vP = p; vWall = vec2(aUL.x * 0.01, p.y - g); vInfo = vec4(aUL.y * 0.01, float(aTB.x) * 0.01 - g, float(aTB.y) * 0.01 - g, float(aN.z));
-  vN = normalize(vec3(float(aN.x), 0.0, float(aN.y))); vLayer = uLayer; vGrid = uvec4(aField & 0xffffffu, aField >> 24u, aGrid.x & 255u, aGrid.x >> 8u); vRun = vec2(float(aRun.x) * 0.01, 0.0); vEnds = aRun.y & 255u;
-  vNear = float(texelFetch(tNear, ivec2(int(aGrid.y), int(uLayer)), 0).r);
+  vP = p; vWall = vec2(float(end ? u.y : u.x) * 0.01, p.y - g); vInfo = vec4(float(house.y) * 0.01, float(y.y) * 0.01 - g, float(y.x) * 0.01 - g, float(run.y >> 8u));
+  vN = length(to) > 0.0 ? normalize(vec3(-to.y, 0.0, to.x)) : vec3(0.0, 0.0, 1.0); vLayer = uLayer; vGrid = uvec4(b.y & 0xffffffu, b.y >> 24u, grid.x & 255u, grid.x >> 8u); vRun = vec2(float(run.x) * 0.01, 0.0); vEnds = run.y & 255u;
+  vNear = float(texelFetch(tNear, ivec2(int(grid.y), int(uLayer)), 0).r);
 #endif
 }`;
 

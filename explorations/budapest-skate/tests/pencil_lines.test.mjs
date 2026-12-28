@@ -1,20 +1,17 @@
 // Edges of the houses for the strokes of the pencil drawing.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { buildingLines, LINE } from '../web/src/render/pencil_lines.js';
+import { WALL_CORNERS, WALL_WORDS } from '../web/src/world/facade/layout.js';
 
 const EMPTY = Array.from({ length: 15 }, () => [0, 0]);
 // quads: {a: [x, z], b: [x, z], top, bottom, house, from, to} in metres, the wall runs from a to b with the outside on its right
-function walls(quads, stride = 28) {
-  const n = quads.length, vb = new ArrayBuffer(n * 4 * stride), S = new Int16Array(vb), U = new Uint16Array(vb), B = new Int8Array(vb);
+function walls(quads) {
+  const n = quads.length, table = new Uint32Array(n * WALL_WORDS / 2), S = new Int16Array(table.buffer), U = new Uint16Array(table.buffer);
   quads.forEach((q, i) => {
     const dx = q.b[0] - q.a[0], dz = q.b[1] - q.a[1], l = Math.hypot(dx, dz);
-    for (let c = 0; c < 4; c++) {
-      const o = (i * 4 + c) * stride / 2, right = c === 1 || c === 2, e = right ? q.b : q.a;
-      S[o] = e[0] * 50; S[o + 1] = e[1] * 50; U[o + 2] = (c > 1 ? q.top : q.bottom) * 100; U[o + 3] = q.house ?? 0; U[o + 4] = 100 * (right ? q.to ?? l : q.from ?? 0); U[o + 5] = 100 * l;
-      B[o * 2 + 12] = -dz / l * 127; B[o * 2 + 13] = dx / l * 127; U[o + 8] = q.top * 100; U[o + 9] = q.bottom * 100;
-    }
+    S.set([...q.a, ...q.b].map((v) => v * 50), i * WALL_WORDS); U.set([q.bottom * 100, q.top * 100, 100 * (q.from ?? 0), 100 * (q.to ?? l), q.house ?? 0, 100 * l], i * WALL_WORDS + 4);
   });
-  return { vb, tiles: [[0, n * 6], ...EMPTY], stride };
+  return { table, tiles: [[0, n * WALL_CORNERS], ...EMPTY] };
 }
 const read = (r) => Array.from({ length: r.data.length / 8 }, (_, i) => { const d = new Int16Array(r.data.buffer, i * 16, 8); return { a: [d[0] / 50, d[2] / 100, d[1] / 50], b: [d[4] / 50, d[6] / 100, d[5] / 50], flags: d[7] }; });
 const box = (w, d) => [[[0, 0], [w, 0]], [[w, 0], [w, d]], [[w, d], [0, d]], [[0, d], [0, 0]]].map(([a, b]) => ({ a, b, top: 120, bottom: 100 }));
@@ -29,8 +26,7 @@ test('a long wall that comes in several parts gives the same lines as one in one
   const whole = box(80, 9), cut = whole.flatMap((q) => (q.b[0] - q.a[0] === 80 ? [[0, 26], [26, 52], [52, 80]].map(([f, t]) => ({ ...q, a: [f, 0], b: [t, 0], from: f, to: t })) : [q]));
   assert.equal(cut.length, 6);
   const lines = (w) => read(buildingLines({ walls: w })).map((q) => JSON.stringify(q)).sort();
-  assert.deepEqual(lines(walls(cut)), lines(walls(whole))); assert.deepEqual(lines(walls(whole)), lines(walls(whole, 20)), 'the size of a corner is read, not assumed');
-  assert.throws(() => buildingLines({ walls: { ...walls(whole), stride: undefined } }), /stride/);
+  assert.deepEqual(lines(walls(cut)), lines(walls(whole)));
 });
 
 test('a curved front is one line without corners', () => {

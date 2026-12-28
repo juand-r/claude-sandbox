@@ -3,7 +3,7 @@ import { load } from '../core/container.js';
 import { placeTrees } from './tree_field.js';
 import { groundCells, leafCells, turnPits } from './tree_ground.js';
 import { lampMap } from './lampmap.js';
-import { houseReader, shopLamps, wallMesh, WALL_STRIDE } from './facade/layout.js';
+import { houseReader, shopLamps, wallMesh } from './facade/layout.js';
 import { nearMesh } from './facade/near_mesh.js';
 import { ROOF_STRIDE, roofMesh } from './roof_mesh.js';
 import { farGround } from './ground_far.js';
@@ -35,7 +35,7 @@ async function region({ url, id }) {
   }
   if (B) {
     const w = wallMesh(a.wl.slice(), a.bt.slice(), B, read, pieces.map((p) => p?.twin));
-    out.walls = { vb: w.vb, ib: w.ib, tiles: w.tiles, stride: WALL_STRIDE }; kept.set(id, w.keep);
+    out.walls = { table: w.table, tiles: w.tiles }; move.push(w.table.buffer); kept.set(id, w.keep);
     out.cells = new Uint8Array(Math.max(1, Math.ceil(w.cells.length / CELLS_WIDTH)) * CELLS_WIDTH); out.cells.set(w.cells); move.push(out.cells.buffer);
     out.blocks = blockList(w, B);
     out.roofs = { stride: ROOF_STRIDE, vb: roofMesh(a.rv), ib: absolute(a.ri, B, 4, 5, 2), tiles: B.map((t) => [t[4], t[5]]) };
@@ -49,7 +49,7 @@ async function region({ url, id }) {
     move.push(t.rec.buffer, t.cells.buffer, t.near.buffer);
   }
   if (a.sky) { out.sky = a.sky.slice(); move.push(out.sky.buffer); }
-  for (const part of ['ground', 'walls', 'roofs']) if (out[part]) { const m = out[part] = shorten(out[part]); move.push(m.vb, m.ib.buffer); }
+  for (const part of ['ground', 'roofs']) if (out[part]) { const m = out[part] = shorten(out[part]); move.push(m.vb, m.ib.buffer); }
   postMessage(out, move);
 }
 
