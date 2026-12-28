@@ -20,6 +20,7 @@ import shapely
 from rasterio.transform import from_origin
 
 import in_landmarks
+import landing_stages
 import objects_canopy
 import objects_crowns
 import packlib as P
@@ -32,6 +33,7 @@ PIT = 128
 HEDGE, BOX = 41, 42                                                # codes of pipeline/trees/species.py: leafy and evergreen hedge
 PIECE = 1.9                                                        # metres of hedge in one piece; the shape is 2 m long
 GUESSED = 0.15                                                     # share of the guessed fences between gardens that are grown over
+TRUNK = 0.4                                                        # metres between the middle of a trunk and the way to a landing stage
 ROOM = 0.45                                                        # a tree beside a landmark is cut back, but not to less than this share of its crown
 SHORTEST = 6.0                                                     # metres; shorter ones stay fences
 
@@ -73,7 +75,7 @@ class Canopy:
 def hedges(fences):
     """Pieces of hedge [n, 6]: e, n, height, half length, code, direction.  Mapped hedges, and some of the fences between gardens whose place is a guess."""
     out = []
-    for f in fences:
+    for f in ({**f, "line": c} for f in fences for c in landing_stages.without_ways(f["line"])):
         line = shapely.LineString(f["line"])
         lot = (int(abs(line.coords[0][0]) * 7 + abs(line.coords[0][1]) * 13) * 2654435761 % 2 ** 32) / 2 ** 32       # the same number on every run
         if f["kind"] == "hedge":
@@ -115,7 +117,9 @@ def forest_cells(forest, index, mixes, canopy, rx, rn):
             m = rasterio.features.rasterize([forest[i]["poly"]], (CELLS, CELLS), transform=frame, all_touched=True).astype(bool)
             inside[m] = i + 1
         tall = canopy.cells(rx, rn)
-        on = (inside > 0) & (tall > CANOPY_LOW)
+        ways = [w for w in landing_stages.ways_in().geometries if w.intersects(box)]                  # nothing grows on the way to a landing stage
+        bare = rasterio.features.rasterize(ways, (CELLS, CELLS), transform=frame, all_touched=True).astype(bool) if ways else False
+        on = (inside > 0) & (tall > CANOPY_LOW) & ~np.asarray(bare)
         height[on] = np.clip(np.round(tall[on] * 2), 1, 255)
         kind[on] = np.array([mixes.index(tuple(f["mix"])) for f in forest])[inside[on] - 1]
     return {"tfh": height.ravel(), "tfk": kind.ravel()}
@@ -142,7 +146,7 @@ def main():
     free = in_landmarks.room(tree["e"], tree["n"], foot, tree["h"], tree["r"])
     print(f"{buried.sum()} trees left out because they would stand inside a landmark, {(~buried & (free < ROOM)).sum()} because one goes through their crowns; {(~buried & (free >= ROOM) & (free < 1)).sum()} cut back")
     tree["r"] *= free
-    tree = tree[~buried & (free >= ROOM)]
+    tree = tree[~buried & (free >= ROOM) & ~landing_stages.in_the_way(tree["e"], tree["n"], TRUNK)]
     rx, rn = P.region_of(tree["e"], tree["n"])
     total = [0, 0, 0]
     for x, n in P.regions():

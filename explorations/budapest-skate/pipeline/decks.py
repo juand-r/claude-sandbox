@@ -5,7 +5,8 @@ OpenStreetMap knows where a bridge is but not how high.  Two sources, in this or
      It can leave some of the ways to the city ("leaves": ids of ways).
   2. solve(): a string pulled tight between the ends on the ground and over everything that passes below, then rounded.  A string cannot
      overshoot: no bridge is higher than its obstacles demand or lower than its ends.
-Bridges that lie inside a landmark model, which brings its own floor there, are left out (modelled()).  "of" is the number of the bridge in ground_decks.py.
+Bridges that lie inside a landmark model, which brings its own floor there, are left out (modelled()), and so are the footbridges to the landing stages in the river: steel gangways stand
+for them (landing_stages.py).  "of" is the number of the bridge in ground_decks.py.
 A bridge whose ways run over each other becomes several decks (storeys.py), because a deck has one height for each place.
 Each deck gets a layer number so that decks of one layer never come near each other: pack_ground.py makes one height grid for each layer.
 """
@@ -19,6 +20,7 @@ from scipy.sparse.linalg import spsolve
 
 import ground_decks
 import ground_slopes
+import landing_stages
 import packlib as P
 import storeys
 
@@ -36,7 +38,7 @@ BESIDE = 9.0                                                       # ways of one
 LEVEL = 1.5                                                        # ... if they would come within LEVEL metres of each other by themselves, or if they touch all the way from the place where they part (together())
 RIVER = 9.6                                                        # clear height over the Danube at its normal level
 DEPTH = 0.9
-PONTOON = 1.0                                                      # metres above the water: landing stages.  A footbridge that ends in the river is the gangway to one
+PONTOON = 1.0                                                      # metres above the water: a floating end of a larger bridge.  Single footbridges that end in the river are not made here (landing_stages.py)
 NEAR_END = 9.0                                                     # nothing passes under a bridge this close to where it stands on the ground: such crossings of the map are drawn too coarsely
 TINT = {"arpad_bridge": "white"}                                   # railings of the ramps that a landmark model leaves to the city: as those of the model beside them
 FREE_ENDS = {"w1381167466", "w1381167467"}                         # ends that the map calls ground but that lie on a roof: car ramp of WestEnd
@@ -293,8 +295,9 @@ def main():
     decks = ground_decks.load()["deck"]
     models, left = model_lines(), left_to_city()
     used, out = set(), []
-    gone = modelled(decks, P.landmark_ground("cut"))
-    for k in np.flatnonzero(~gone):
+    gone, gangways = modelled(decks, P.landmark_ground("cut")), landing_stages.footbridges()
+    afloat = np.array([any(w["id"] in gangways for w in d["way"]) for d in decks])
+    for k in np.flatnonzero(~gone & ~afloat):
         d = decks[k]
         lines, own = [], None
         for name, l in models:
@@ -324,7 +327,7 @@ def main():
     with open(OUT, "wb") as f:
         pickle.dump(out, f, protocol=5)
     top = [height(d["lines"], *shapely.get_coordinates(shapely.point_on_surface(d["outline"]))[0]) for d in out]
-    print(f"{len(out)} decks of {len(set(d['of'] for d in out))} bridges, {gone.sum()} left to the landmark model that they lie in, {sum(d['own'] is not None for d in out)} with a model, {max(d['layer'] for d in out)} layers, altitudes {min(top)[0]:.1f} to {max(top)[0]:.1f} m")
+    print(f"{len(out)} decks of {len(set(d['of'] for d in out))} bridges, {gone.sum()} left to the landmark model that they lie in, {afloat.sum()} are gangways, {sum(d['own'] is not None for d in out)} with a model, {max(d['layer'] for d in out)} layers, altitudes {min(top)[0]:.1f} to {max(top)[0]:.1f} m")
 
 
 def load():

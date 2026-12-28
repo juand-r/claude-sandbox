@@ -37,6 +37,7 @@ import ground_slopes
 import ground_sources
 import in_landmarks
 import kerbs
+import landing_stages
 import packlib as P
 import squares
 
@@ -55,6 +56,20 @@ PATTERNED = np.array([v[2] == "pattern" for v in ground_look.LOOKS.values()])   
 
 
 def load_part(rx, rn):
+    """What the ground step made of a region, with two corrections.  Pontoons are water: they float, and the landing stages stand for them (landing_stages.py).  And where the map says nothing about
+    the ground at the edge of a quay it is no lawn but paved with setts up to the edge, as the pieces beside it are on the map."""
+    part = _part(rx, rn)
+    for tail in ("", "_outside"):
+        poly, attr = part.get("poly" + tail, {}), part.get("attr" + tail, {})
+        for old, new, look, test in (("concrete", "water", "river", lambda g, a: landing_stages.is_float(g)), ("yard", "setts", "sett", lambda g, a: a[0] == "unknown" and ground_slopes.on_quay(g))):
+            for k in reversed(range(len(poly.get(old, [])))):
+                if test(poly[old][k], attr[old][k]):
+                    poly.setdefault(new, []).append(poly[old].pop(k))
+                    attr.setdefault(new, []).append((look, attr[old].pop(k)[1]))
+    return part
+
+
+def _part(rx, rn):
     with open(P.BUILD / "ground_cache" / "part" / f"{rx}_{rn}.pkl", "rb") as f:
         if f.read(1) != b"\x80":                                   # not the first byte of a pickle: a line with the mark of the program that made it
             f.readline()

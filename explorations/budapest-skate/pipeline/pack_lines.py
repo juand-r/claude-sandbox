@@ -23,6 +23,7 @@ import shapely
 
 import decks
 import ground_net
+import landing_stages
 import lines_panels as LP
 import packlib as P
 import wall_heights
@@ -618,8 +619,9 @@ def steps(R, part, handrails):
         side = {1: False, -1: False}
         base = {}
         n_q = normals(q)[len(q) // 2]
+        free = landing_stages.crossed(q)
         for s, k in ((1, kinds[0]), (-1, kinds[1])):
-            wall = x["storey"] != "deck" and len(q) > 6 and w > 1.4 and k not in ("house", "stairs") and rnd(x["id"], 3) < 0.7
+            wall = not free and x["storey"] != "deck" and len(q) > 6 and w > 1.4 and k not in ("house", "stairs") and rnd(x["id"], 3) < 0.7
             base[s] = (w / 2 + 0.13, 0.30, 0.20) if wall else (w / 2 - 0.09, 0.0, 0.0)
             if wall:
                 R.line("cheek", nose[:, :2] + nrm * s * base[s][0], None, 0.45, 1.0, y=nose[:, 2] - 0.18)
@@ -634,16 +636,17 @@ def steps(R, part, handrails):
             else:
                 side[1 if o > 0 else -1] = True
         for s in (1, -1):
-            if side[s]:
+            if side[s] and not free:
                 off, _, up = base[s]
                 R.line(look[0], nose[:, :2] + nrm * s * off, look[1], 0.95 if not up else 0.80, y=nose[:, 2] + (up + 0.05 if up else 0))
-        if middle:
+        if middle and not free:
             R.line(look[0], nose[:, :2], look[1], 0.95, y=nose[:, 2])
     R.lost["flights on level ground"] = level
     for j, h in enumerate(handrails):                              # handrails of ramps
         c = np.asarray(h["line"], float)[:, :2]
         if j not in used and h["id"] != "guess" and int(c[0, 0] // P.REGION) == R.rx and int(c[0, 1] // P.REGION) == R.rn:
-            R.line("handrail", c, "grey", h["h"])
+            for q in landing_stages.without_ways(c):
+                R.line("handrail", q, "grey", h["h"])
 
 
 # ---- tracks ----
@@ -722,12 +725,13 @@ def main():
     out = P.part_dir("lines")
     near = Houses()
     cuts = P.landmark_ground("cut")
-    cut_tree = shapely.STRtree(cuts)
+    openings = cuts + list(landing_stages.ways_in().geometries)      # nothing stands across the way to a landing stage
+    cut_tree, opening_tree = shapely.STRtree(cuts), shapely.STRtree(openings)
     for rx, rn in todo:
         R = Region(rx, rn, near)
         part = {k: list(v) if isinstance(v, list) else v for k, v in R.s.part.items() if k in ("fence", "wall", "railing", "steps", "gate", "rail")}
         for key in ("fence", "wall", "railing", "steps", "rail"):    # landmarks bring their own floor and what stands on it
-            part[key] = [y for x in part[key] for y in outside(x, cuts, cut_tree)]
+            part[key] = [y for x in part[key] for y in (outside(x, cuts, cut_tree) if key in ("steps", "rail") else outside(x, openings, opening_tree))]
         handrails = [x for x in part["railing"] if x["kind"] == "handrail"]
         ends = barriers(R, part)
         gates(R, part, ends)

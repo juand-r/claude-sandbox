@@ -54,13 +54,13 @@ Buses and trolleybuses (from `transit.pkl`): the city buses are blue, the trolle
 - The poles of the trolleybuses are part of the body and reach a wire at 5.6 m, straight behind the bus.
 - Between the bodies of an articulated bus the skin ends 0.62 m before the joint on either side. Two halves of a grey bellows fill the gap and stay closed up to at least 25 degrees (looked at).
 
-Boats and landing stages: `boat_tour`, `boat_bkk`, `boat_hotel`, `boat_restaurant`, `boat_barge`, `boat_motor`, `boat_police`, `boat_pontoon`, `boat_gangway`. They are not in `transit.pkl`.
+Boats and landing stages: `boat_tour`, `boat_bkk`, `boat_hotel`, `boat_restaurant`, `boat_barge`, `boat_motor`, `boat_police`, `boat_pontoon`, `boat_pontoon_short`, `boat_gangway_9` to `boat_gangway_27`. They are not in `transit.pkl`.
 
 - The bow is at y = 0. z = 0 is the water; the hull goes 0.7 m below it, that of the landing stage 1.2 m.
 - `info` has `length`, `width`, `edges` and `water_lights`: `[x, y, z, [r, g, b], strength]`, lamps whose light should fall on the water.
 - `boat_barge` has two bodies: the barge (76.5 m) and behind it the pusher (24 m).
-- `boat_pontoon`: boats lie at x > 0, the gangway comes from x < 0.
-- `boat_gangway` is a bridge, not a boat: the end on the landing stage is at y = 0, z = 0, the end on the quay at y = 14. It has to be tilted to fit.
+- `boat_pontoon` (30 m) and `boat_pontoon_short` (18 m): boats lie at x > 0, the gangway comes from x < 0, where the railing has an opening (`PONTOONS` in `boat_all.py`, `ENTRANCE` in `landing_stages.py`).
+- `boat_gangway_<length>` is a bridge, not a boat: the end on the landing stage is at y = 0, z = 0, the end on the quay at y = length. It has to be tilted to fit. There are six lengths, so that none is stretched by more than 15 % and railings and trusses keep their size. A plate at the land end leads down to the ground.
 - Their sizes are typical ones for each kind of ship, not those of one real ship.
 
 ## Cars
@@ -228,7 +228,14 @@ The limit is 70, 110, 140 or 180 cars by quality level. Beyond 335 m the far tra
 
 ### Boats
 
-Two lanes run down the whole river and one round lies between Margaret Bridge and Petofi Bridge. The lines keep away from the feet of the bridges, measured on the bridge models. The place of a boat is a function of the time. Speeds, numbers and the times of day are guesses. Public boats do not call at their piers. The five ships that the map names lie where the map has them. Pontoons lie where the map has floating piers; which ship lies at which of them is made up.
+Two lanes run down the whole river and one round lies between Margaret Bridge and Petofi Bridge. The lines keep away from the feet of the bridges, measured on the bridge models. The place of a boat is a function of the time. Speeds, numbers and the times of day are guesses. Public boats do not call at their piers. Landing stages have a step of their own, `pipeline/landing_stages.py`, which writes one table for all that build there:
+
+- A pontoon lies where the map has a floating pier, or where one of its footbridges ends in the river; before a ship of the map lies one for each footbridge. The 12 ships that the map names lie where the map has them.
+- The gangway starts where the ground breaks off, on the packed ground (`pack_ground.py` runs before). The river has its low level in the game, so gangways are steep, up to 0.36; where the map leaves less room the pontoon lies further out. The land end that the map draws up to 14 m behind the edge of the quay is not used.
+- Where a house stands in the way or the ground has steps, the stage moves along the bank by up to 18 m.
+- Nothing stands on the way from 6 m inland to the pontoon: `pack_lines.py` cuts fences, walls and railings, `pack_props.py`, `pack_trees.py` and `pack_lamps.py` leave the way free, `decks.py` leaves out the footbridges of the map, `pack_ground.py` the outlines of pontoons, `pack_buildings.py` the ships that the map calls houses. `tests/landing_stages.test.mjs` walks over all gangways, both ways and on three lines, through the solid world of the game.
+
+Which pontoons are empty and what lies at the others is a guess, apart from the ships of the map.
 
 ### Light at night
 

@@ -76,6 +76,7 @@ def areas(quays, rx, rn, paved):
 
 WALLS = (-3750.0, 1950.0)                                          # metres north: between Margaret Bridge and Rakoczi Bridge all banks are walls (photographs of Balna, Mupa, National Theatre, Corvinus)
 BEHIND = 5.0                                                       # metres from the water: what lies further away may be a real slope behind the quay
+ALONG = 10.0                                                       # metres of the edge from which on a piece of ground belongs to the quay
 LEVEL = 0.12                                                       # rise over run at which a slope has ended
 FILL = 0.25                                                        # metres; less is not worth it
 
@@ -86,6 +87,11 @@ def shore():
     r = terrain_lines.river()
     e0, _, e1, _ = r.bounds
     return r, shapely.intersection(r.boundary, shapely.box(e0, WALLS[0], e1, WALLS[1]))
+
+
+def on_quay(g):
+    """True for a polygon that lies along the edge of a quay"""
+    return shapely.intersection(g, shapely.buffer(shapely.intersection(shore()[1], shapely.box(*g.buffer(1).bounds)), 0.3)).area > 0.3 * ALONG
 
 
 class Quays:

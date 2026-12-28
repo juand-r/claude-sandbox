@@ -15,6 +15,7 @@ import shapely
 
 import buildings_geom
 import facade_table
+import landing_stages
 import packlib as P
 
 
@@ -24,8 +25,8 @@ GROUND_STEP = 2.0            # metres along a wall between the places at which t
 
 
 def replaced():
-    """OSM ids of what something else stands for: a finished landmark model (the `replaces` of kit.export) or the ready-made shelter of a stop."""
-    out = buildings_geom.stop_shelters(buildings_geom.load())
+    """OSM ids of what something else stands for: a finished landmark model (the `replaces` of kit.export), the ready-made shelter of a stop, or a ship that the map calls a house."""
+    out = buildings_geom.stop_shelters(buildings_geom.load()) | set(landing_stages.SHIPS) | landing_stages.AFLOAT
     for f in sorted((P.common.DATA / "landmarks").glob("*.json")):
         d = json.loads(f.read_text())
         if "place" in d:

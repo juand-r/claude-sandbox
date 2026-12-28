@@ -6,6 +6,7 @@
 
 Frame: bow at y = 0 looking to -y, x across (port, the left side, is x > 0), z = 0 the surface of the water. Dimensions are typical ones for each kind of ship (see docs/VEHICLES.md).
 """
+import functools
 import json
 import math
 import sys
@@ -597,14 +598,21 @@ def motor(k):
 
 
 # ---- landing stages ----
-PONTOON = (30.0, 6.0, 0.95)
+FREEBOARD = 0.95                                                   # the deck above the water
+# name -> length, width, opening in the railing on the side of the land, shelter: metres from the bow.  pipeline/landing_stages.py knows sizes and openings too
+PONTOONS = {"boat_pontoon": (30.0, 6.0, (6.3, 9.1), (12.0, 19.5)), "boat_pontoon_short": (18.0, 5.0, (3.2, 6.0), (8.3, 13.3))}
+GANGWAYS = (9, 12, 15, 18, 22, 27)                                 # metres; the engine stretches them by at most 15 %, so that railings and trusses keep their size
+PLATE = (0.8, 0.45)                                                # metres along and down from the deck: at the steepest gangways it still leads 0.16 m down, at level ones it ends in the ground
+BAY = 1.75                                                         # metres between the posts of a gangway
 
 
-def pontoon(k):
-    """Floating landing stage of 30 x 6 m: steel float, planks, a shelter, bollards, two steel piles. The boats lie at x > 0, the gangway comes from x < 0."""
+def pontoon(k, name="boat_pontoon"):
+    """Floating landing stage: steel float, planks, a shelter, bollards, two steel piles. The boats lie at x > 0, the gangway comes from x < 0 to the opening in the railing."""
     b.materials(k, hull="#33404a", stripe="#c9cccb", foot="#2a2320", house="#e6e5df", deck="#8a7a66", accent="#1b56a8", seat="#7a5a3c")
-    L, B, T = PONTOON
-    x = B / 2
+    L, B, door, (y0, y1) = PONTOONS[name]
+    T, x, middle = FREEBOARD, B / 2, (y0 + y1) / 2
+    back, front = -x + 0.3, -x + 2.85                              # of the shelter
+    ends, lamps = (2.2, L - 2.2), (door[0] - 0.4, L - 5.0 if L > 20 else L - 2.6)
     with k.use("hull"):
         k.prism([(-x, 0), (x, 0), (x, L), (-x, L)], b.DEEP, T, top=False)
     with k.use("deck"):
@@ -617,66 +625,67 @@ def pontoon(k):
                 with k.at(x + 0.14, float(y), 0.35, roll=-90):
                     k.lathe([(0.2, 0), (0.42, 0), (0.46, 0.1), (0.4, 0.2), (0.2, 0.2)], 10)
     with k.use("stripe"):                                            # piles that hold it
-        for y in (2.2, L - 2.2):
+        for y in ends:
             k.cylinder(0.28, 6.3, -x - 0.42, y, -1.2, n=12)
     if k.lod < 2:
         with k.use("black"):
-            for y in (2.2, L - 2.2):
+            for y in ends:
                 k.box(0.9, 0.9, 0.3, -x - 0.35, y, T - 0.25, bottom=True)
-            for y in (3, 11, 19, 27):
+            for y in np.linspace(3, L - 3, round(L / 8)):
                 for d in (-0.22, 0.22):
                     k.cylinder(0.11, 0.42, x - 0.4, y + d, T, n=8)
-        b.railing(k, [(-x + 0.08, 0.1), (-x + 0.08, 6.6)], 1.05, T, step=1.5)
-        b.railing(k, [(-x + 0.08, 8.8), (-x + 0.08, L - 0.1), (x - 0.1, L - 0.1)], 1.05, T, step=1.5)
+        b.railing(k, [(-x + 0.08, 0.1), (-x + 0.08, door[0])], 1.05, T, step=1.5)
+        b.railing(k, [(-x + 0.08, door[1]), (-x + 0.08, L - 0.1), (x - 0.1, L - 0.1)], 1.05, T, step=1.5)
         b.railing(k, [(-x + 0.08, 0.1), (x - 0.1, 0.1)], 1.05, T, step=1.5)
     # shelter
-    y0, y1 = 12.0, 19.5
     with k.use("roof"):
-        k.box(3.0, y1 - y0 + 0.5, 0.12, -1.35, (y0 + y1) / 2, T + 2.45, bottom=True)
+        k.box(3.0, y1 - y0 + 0.5, 0.12, (back + front) / 2 + 0.05, middle, T + 2.45, bottom=True)
     with k.use("house"):
         if k.lod < 2:
-            for y in (y0, (y0 + y1) / 2, y1):
-                for xx in (-2.7, -0.15):
+            for y in (y0, middle, y1):
+                for xx in (back, front):
                     k.box(0.1, 0.1, 2.45, xx, y, T)
     if k.lod < 2:
         with k.use("glass" if k.lod == 0 else "glassfar"):
-            for xx, a, c in ((-2.72, y0 + 0.05, y1 - 0.05),):
-                q = [(xx, a, T + 0.25), (xx, c, T + 0.25), (xx, c, T + 2.3), (xx, a, T + 2.3)]
-                k.face(q); k.face(q[::-1])
+            q = [(back - 0.02, y0 + 0.05, T + 0.25), (back - 0.02, y1 - 0.05, T + 0.25), (back - 0.02, y1 - 0.05, T + 2.3), (back - 0.02, y0 + 0.05, T + 2.3)]
+            k.face(q); k.face(q[::-1])
             for y in (y0, y1):
-                q = [(-2.7, y, T + 0.25), (-0.2, y, T + 0.25), (-0.2, y, T + 2.3), (-2.7, y, T + 2.3)]
+                q = [(back, y, T + 0.25), (front - 0.05, y, T + 0.25), (front - 0.05, y, T + 2.3), (back, y, T + 2.3)]
                 k.face(q); k.face(q[::-1])
         with k.use("seat"):
-            k.box(0.45, 5.8, 0.08, -2.3, (y0 + y1) / 2, T + 0.42, bottom=True)
-            for y in (y0 + 1, (y0 + y1) / 2, y1 - 1):
-                k.box(0.36, 0.08, 0.42, -2.3, y, T)
+            k.box(0.45, y1 - y0 - 1.7, 0.08, back + 0.4, middle, T + 0.42, bottom=True)
+            for y in (y0 + 1, middle, y1 - 1):
+                k.box(0.36, 0.08, 0.42, back + 0.4, y, T)
         with k.use("sign"):
-            k.box(0.08, 1.8, 0.5, 0.2, (y0 + y1) / 2, T + 2.62)
-            k.box(0.07, 0.75, 1.0, 1.9, 21.5, T + 1.25, bottom=True)
+            k.box(0.08, 1.8, 0.5, front + 0.35, middle, T + 2.62)
+            k.box(0.07, 0.75, 1.0, x - 1.1, y1 + 2.0, T + 1.25, bottom=True)
         with k.use("rail"):
-            k.cylinder(0.04, 2.3, 1.9, 21.5, T, n=6)
-            for y in (6.0, 25.0):
+            k.cylinder(0.04, 2.3, x - 1.1, y1 + 2.0, T, n=6)
+            for y in lamps:
                 k.cylinder(0.05, 3.6, -x + 0.3, y, T, n=8)
         with k.use("lamp"), k.nocollide():
-            for y in (6.0, 25.0):
+            for y in lamps:
                 k.box(0.3, 0.3, 0.24, -x + 0.3, y, T + 3.6, bottom=True)
-            k.box(0.12, 6.0, 0.04, -1.4, (y0 + y1) / 2, T + 2.41, bottom=True)
-        for y in (6.0, 25.0):
+            k.box(0.12, y1 - y0 - 1.5, 0.04, (back + front) / 2, middle, T + 2.41, bottom=True)
+        for y in lamps:
             k.lamp(-x + 0.4, y, T + 3.3, 7)
-        k.lamp(-1.4, (y0 + y1) / 2, T + 2.2, 4)
+        k.lamp((back + front) / 2, middle, T + 2.2, 4)
     if k.lod == 0:
         rng = np.random.default_rng(2)
-        crowd(k, rng, [(-2.3, 13.5, T, -90), (-2.3, 15.0, T, -90)], 0.99, sits=True)
-        crowd(k, rng, [(0.8, 16.0, T, 90), (1.0, 9.0, T, 70)], 0.99)
-        b.lifebuoy(k, -x + 0.2, 22.5, T + 0.75, 1)
+        crowd(k, rng, [(back + 0.4, y0 + 1.5, T, -90), (back + 0.4, y0 + 3.0, T, -90)], 0.99, sits=True)
+        crowd(k, rng, [(x - 2.0, middle, T, 90), (x - 1.8, y0 - 1.4, T, 70)], 0.99)
+        b.lifebuoy(k, -x + 0.2, y1 + 2.4, T + 0.75, 1)
 
 
-def gangway(k):
-    """Bridge of 14 x 1.8 m from the quay to a landing stage. Its end on the stage is at y = 0, z = 0, the end on the quay at y = 14: the engine tilts and stretches it to fit."""
+def gangway(k, L=15):
+    """Bridge from the quay to a landing stage: steel trusses with a handrail, planks with cleats, a plate that leads down to the ground. Its end on the stage is at y = 0, z = 0, the end on the
+    quay at y = L: the engine tilts it."""
     b.materials(k, hull="#5f676b", stripe="#c9cccb", house="#e6e5df", deck="#8a7a66", accent="#1b56a8")
-    L, w = 14.0, 0.9
+    w = 0.9
     with k.use("deck"):
         k.box(2 * w, L, 0.08, 0, L / 2, -0.08, bottom=True)
+    with k.use("hull"):
+        k.beam((0, L - 0.05, -0.02), (0, L + PLATE[0], -0.02 - PLATE[1]), 2 * w, 0.03)
     if k.lod == 2:
         with k.use("hull"):
             for sd in (-1, 1):
@@ -687,7 +696,7 @@ def gangway(k):
             x = sd * (w + 0.05)
             k.box(0.1, L, 0.24, x, L / 2, -0.22, bottom=True)
             k.beam((x, 0, 1.08), (x, L, 1.08), 0.09, 0.09)
-            n = 8 if k.lod == 0 else 4
+            n = round(L / BAY / (1 if k.lod == 0 else 2))
             for i in range(n + 1):
                 k.beam((x, L * i / n, 0), (x, L * i / n, 1.05), 0.07, 0.07, caps=False)
             for i in range(n):
@@ -696,19 +705,20 @@ def gangway(k):
         if k.lod == 0:
             for sd in (-1, 1):
                 k.beam((sd * w, 0, 0.55), (sd * w, L, 0.55), 0.035, 0.035, caps=False)
-            for i in range(28):
+            for i in range(2 * L):
                 k.box(2 * w - 0.1, 0.05, 0.025, 0, 0.25 + i * 0.5, 0)
 
 
 def edges_of(name):
     """What one can slide along."""
-    if name == "boat_pontoon":
-        L, B, T = PONTOON
-        x = B / 2
-        return [[[x, 0, T], [x, L, T], "ledge"], [[-x + 0.08, 0.1, T + 1.05], [-x + 0.08, 6.6, T + 1.05], "rail"], [[-x + 0.08, 8.8, T + 1.05], [-x + 0.08, L - 0.1, T + 1.05], "rail"],
-                [[-x + 0.08, L - 0.1, T + 1.05], [x - 0.1, L - 0.1, T + 1.05], "rail"], [[-x + 0.08, 0.1, T + 1.05], [x - 0.1, 0.1, T + 1.05], "rail"], [[-2.075, 12.9, T + 0.5], [-2.075, 18.7, T + 0.5], "bench"]]
-    if name == "boat_gangway":
-        return [[[s * 0.95, 0, 1.125], [s * 0.95, 14.0, 1.125], "rail"] for s in (-1, 1)]
+    if name in PONTOONS:
+        L, B, door, (y0, y1) = PONTOONS[name]
+        x, T = B / 2, FREEBOARD
+        return [[[x, 0, T], [x, L, T], "ledge"], [[-x + 0.08, 0.1, T + 1.05], [-x + 0.08, door[0], T + 1.05], "rail"], [[-x + 0.08, door[1], T + 1.05], [-x + 0.08, L - 0.1, T + 1.05], "rail"],
+                [[-x + 0.08, L - 0.1, T + 1.05], [x - 0.1, L - 0.1, T + 1.05], "rail"], [[-x + 0.08, 0.1, T + 1.05], [x - 0.1, 0.1, T + 1.05], "rail"], [[-x + 0.925, y0 + 0.9, T + 0.5], [-x + 0.925, y1 - 0.8, T + 0.5], "bench"]]
+    if name.startswith("boat_gangway"):
+        L = float(name.split("_")[-1])
+        return [[[s * 0.95, 0, 1.125], [s * 0.95, L, 1.125], "rail"] for s in (-1, 1)]
     if name == "boat_restaurant":
         return [[[s * 4.0, 10.2, 4.9 + 0.03], [s * 4.0, 48.4, 4.93], "rail"] for s in (-1, 1)]
     if name == "boat_hotel":
@@ -731,8 +741,9 @@ BOATS = {
     "boat_pusher": (pusher, 24.0, 9.6, [[0, 4.0, 4.0, COLD, 40]]),
     "boat_police": (police, 11.5, 3.6, [[0, 4.0, 2.6, [0.25, 0.45, 1.0], 25]]),
     "boat_motor": (motor, 6.4, 2.3, []),
-    "boat_pontoon": (pontoon, *PONTOON[:2], [[-2.6, 6, 4.4, WARM, 60], [-2.6, 25, 4.4, WARM, 60]]),
-    "boat_gangway": (gangway, 14.0, 1.8, []),
+    "boat_pontoon": (pontoon, *PONTOONS["boat_pontoon"][:2], [[-2.6, 6, 4.4, WARM, 60], [-2.6, 25, 4.4, WARM, 60]]),
+    "boat_pontoon_short": (functools.partial(pontoon, name="boat_pontoon_short"), *PONTOONS["boat_pontoon_short"][:2], [[-2.1, 2.8, 4.4, WARM, 60], [-2.1, 15.4, 4.4, WARM, 60]]),
+    **{f"boat_gangway_{n}": (functools.partial(gangway, L=n), float(n), 2.0, []) for n in GANGWAYS},
 }
 TYPES = {"boat_barge": ["boat_barge_a", "boat_barge_b"]}                # the barge comes with its pusher behind it
 
