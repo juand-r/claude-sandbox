@@ -60,8 +60,8 @@ def outlines(v, level, e0, n0):
     return np.array([g for g in shapely.get_parts(shapely.simplify(out, 0.25)) if g.geom_type == "Polygon" and g.area > LEAST], object)
 
 
-def areas(quays, rx, rn, paved):
-    """quays: the heights (Quays); paved: polygons of the ground with a class of PAVED"""
+def areas(quays, rx, rn, paved, level=()):
+    """quays: the heights (Quays); paved: polygons of the ground with a class of PAVED; level: pavements that are level up to the foot of a wall (the grid of heights is too coarse to see that)"""
     if not len(paved):
         return np.zeros(0, object), np.zeros(0, bool)
     k = int(P.REGION / CELL) + 2 * PAD
@@ -77,6 +77,10 @@ def areas(quays, rx, rn, paved):
     of = rasterio.features.rasterize(((x, i + 1) for i, x in enumerate(g)), out_shape=(k, k), transform=from_origin(e0, n0 + k * CELL, CELL, CELL), fill=0, dtype=np.int32)[::-1]
     most, mean = (np.nan_to_num(f(v, of, np.arange(len(g)) + 1)) for f in (scipy.ndimage.maximum, scipy.ndimage.mean))
     g, mean = g[most > STEEP], mean[most > STEEP]
+    if len(level) and len(g):
+        rest, of = shapely.get_parts(shapely.difference(g, shapely.union_all(level)), return_index=True)
+        ok = (shapely.get_type_id(rest) == 3) & (shapely.area(rest) > LEAST)
+        g, mean = rest[ok], mean[of[ok]]
     c = shapely.get_coordinates(shapely.point_on_surface(g))
     return g, (mean > WALL) | (quays.terrain.river(c[:, 0], c[:, 1]) < SHORE)
 

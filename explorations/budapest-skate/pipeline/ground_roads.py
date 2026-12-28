@@ -504,6 +504,12 @@ def kerb_line(net, b, end, side, start):
     return q[0], d / max(np.hypot(*d), 1e-6)
 
 
+def mouth_surface(tags, rank):
+    """Surface of the corner between two streets: the paving of the lesser one begins at the edge of the greater one, over the whole width of its mouth."""
+    surface = [t.get("surface") for t in tags]
+    return surface[min((0, 1), key=lambda j: (rank[j], surface[j] in (None, "asphalt")))]
+
+
 def fillets(net, blocks, houses):
     """Rounded kerbs in the corners between the arms of a junction. Returns list of (polygon, surface tag)."""
     corners = []
@@ -536,7 +542,7 @@ def fillets(net, blocks, houses):
             r = KERB_RADIUS[max(rank)] if min(rank) > 0 else 2.0
             room = 0.8 * min(a["length"], b["length"]) - np.hypot(*(x - node))
             t = min(r / np.tan(theta / 2), 10.0, max(room, 0.5))
-            corners.append([node, x, da, db, theta, t, (a, b)[int(np.argmax(rank))]["tags"].get("surface")])
+            corners.append([node, x, da, db, theta, t, mouth_surface((a["tags"], b["tags"]), rank)])
     # keep a strip of pavement between the corner and the houses
     tree = shapely.STRtree(houses)
     t = np.array([c[5] for c in corners])

@@ -11,7 +11,7 @@ where a way or a pavement has a new wave the pavements around it stay as they we
 
 Usage: python terrain_strips.py          about 10 minutes
 Result: terrain_strips.pkl: list of {"line": [k, 2] east and north, "z": [k], "half": half width, "id": way, "what": see above,
-"fade": metres over which its ends fade out, "wide": [k, 2] metres of pavement on the left and on the right, only where there are any; see strips.py}
+"fade": metres over which its ends fade out, "wide": [k, 2] metres of pavement on the left and on the right, "wall": [k, 2] True where these end at a wall, both only where there are any; see strips.py}
 """
 import os
 import pickle
@@ -43,8 +43,9 @@ SLOPE = 3.0  # width of the blend beside a strip, as in packlib.Terrain
 ROUNDS, PAVED_ROUNDS, MORE_ROUNDS = 4, 5, 2  # a strip also moves the ways beside it, so they are looked at again: without pavements, with them, after some were given up
 TRIES = 4  # to find the pavements that make waves in other ways
 WALK = 1.5  # m beside the carriageway, where one walks
-WORSE = np.array([0.12] * 3 + [0.30] * 2)  # a wave so high is a new one if it is also higher by so much than without pavements: on the way (middle and sides) ...
-WORSE_BY = np.array([0.05] * 3 + [0.15] * 2)  # ... and on the pavements beside it, where the end of a level piece cannot be hidden
+WORSE = np.array([0.25] * 3 + [0.40] * 2)  # a wave so high is a new one if it is also higher by so much than without pavements: on the way (middle and sides) ...
+WORSE_BY = np.array([0.15] * 3 + [0.25] * 2)  # ... and on the pavements beside it, where the end of a level piece cannot be hidden.  terrain_paved.py evens out the lower ones
+GROSS = 0.6  # m: a pavement on which the grid lies so far off its street stays level, whatever wave its end makes
 CLEAR = 12.0  # around it the pavements stay as they were
 STRAIGHT = 0.5  # cosine of the sharpest turn that a strip follows from one way to the next
 
@@ -116,12 +117,14 @@ class Ways:
         return np.array(out)
 
 
-def strip(net, i, p, what, fade=(0.0, 0.0), wide=None):
+def strip(net, i, p, what, fade=(0.0, 0.0), wide=None, wall=None):
     keep = np.concatenate([[True], np.hypot(*np.diff(p[:, :2], axis=0).T) > 0.05])
     p = p[keep]
     out = {"line": p[:, :2], "z": p[:, 2], "half": net.ways[i]["half"], "id": i, "what": what, "fade": fade}
     if wide is not None and wide.any():
         out["wide"] = wide[keep]
+        if wall.any():
+            out["wall"] = wall[keep]
     return out if len(p) > 1 else None
 
 
@@ -179,12 +182,17 @@ class Samples:
         self.first = np.searchsorted(self.way, np.arange(len(self.ids)))
         self.half, self.left = np.array([net.ways[i]["half"] for i in self.ids])[self.way], np.column_stack([-u[:, 1], u[:, 0]])
         self.street = np.array([terrain_beside.is_street(net.ways[i]["tags"]) for i in self.ids])[self.way]
-        self.wide = np.zeros((len(self.way), 2))
+        self.wide, self.wall = np.zeros((len(self.way), 2)), np.zeros((len(self.way), 2), bool)
         if net.pavements:
-            self.wide = terrain_beside.widths(self, self.street, net.edges)
-            self.wide[near(self.mid, net.avoid)] = 0
+            self.wide, self.wall = terrain_beside.widths(self, self.street, net.edges)
+            self.wide[near(self.mid, net.avoid)[:, None] & ~self.gross()] = 0
         across = self.left * self.half[:, None] * SIDE
         self.places = [self.mid[:, :2], self.mid[:, :2] + across, self.mid[:, :2] - across]
+
+    def gross(self):
+        """[places, 2] True where the grid is so wrong at the outer edge of the pavement that the wave at the end of a level piece is the smaller fault"""
+        edge = [self.mid[:, :2] + sign * (self.half + self.wide[:, k])[:, None] * self.left for k, sign in enumerate((1, -1))]
+        return np.column_stack([np.abs(height(*p.T) - self.mid[:, 2]) > GROSS for p in edge])
 
     def wrong(self, ground):
         """True where the ground does not follow the way."""
@@ -224,11 +232,13 @@ class Samples:
                 x = net.ways[self.ids[j]]["xyz"]
                 t = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(x[:, :2], axis=0).T))])
                 lo, hi = max(lo, 0.0), min(hi, t[-1])
-                bend = np.zeros(len(s), bool)  # where the width changes the strip needs a point
-                bend[1:-1] = (np.abs(wide[2:] - 2 * wide[1:-1] + wide[:-2]) > 0.05).any(1)
+                wall = self.wall[part] & (wide > 0)
+                bend = np.zeros(len(s), bool)  # where the width changes, or a wall begins or ends, the strip needs a point
+                bend[1:-1] = (np.abs(wide[2:] - 2 * wide[1:-1] + wide[:-2]) > 0.05).any(1) | (wall[1:-1] != wall[2:]).any(1) | (wall[1:-1] != wall[:-2]).any(1)
                 q = np.unique(np.concatenate([[lo], t[(t > lo) & (t < hi)], s[bend & (s > lo) & (s < hi)], [hi]]))
                 p = np.column_stack([np.interp(q, t, x[:, c]) for c in range(3)])
-                yield strip(net, self.ids[j], p, "street", (FADE * (lo > 0), FADE * (hi < t[-1])), np.column_stack([np.interp(q, s, wide[:, k]) for k in (0, 1)]))
+                yield strip(net, self.ids[j], p, "street", (FADE * (lo > 0), FADE * (hi < t[-1])), np.column_stack([np.interp(q, s, wide[:, k]) for k in (0, 1)]),
+                            np.column_stack([np.interp(q, s, wall[:, k].astype(float)) for k in (0, 1)]) > 0.99)
 
 
 def blended(strips):
