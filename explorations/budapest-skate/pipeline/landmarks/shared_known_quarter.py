@@ -4,6 +4,7 @@ mai_mano_house, madach_theatre).
 All functions take the kit `k` first and draw in its current frame. "Wall frame" means: x along the wall, z up, the outside is -y, the wall face lies in y = 0.
 Windows, hoods, columns, balusters and the smaller file come from shared_group8.
 """
+import contextlib
 import math
 
 import numpy as np
@@ -132,6 +133,21 @@ def yard_wall(k, p, q, z0, z1, rows, step=3.2, w=1.1, h=1.8, wall="yard", depth=
 
 def s8_rect(x, z, w, h, fill="window"):
     return Polygon([(x - w / 2, z), (x + w / 2, z), (x + w / 2, z + h), (x - w / 2, z + h)]), fill
+
+
+@contextlib.contextmanager
+def keep(k):
+    """Inside this block small parts are drawn on the far levels too (for a cornice made of two faces, for example)."""
+    old, k.min = k.min, 0.0
+    yield
+    k.min = old
+
+
+def panes(k, places, y, mat="glass"):
+    """Plain rectangles before a wall instead of windows, for the far level. places: [(middle, foot, width, height), ...]"""
+    with k.use(mat):
+        for x, z, w, h in places:
+            k.face([(x - w / 2, y, z), (x + w / 2, y, z), (x + w / 2, y, z + h), (x - w / 2, y, z + h)])
 
 
 def slope(k, pts):
