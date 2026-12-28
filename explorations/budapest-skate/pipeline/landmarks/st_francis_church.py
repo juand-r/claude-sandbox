@@ -28,7 +28,7 @@ ARM = 14.05                                                               # its 
 FLOOR_UP = 1.05                                                           # floor of the porch
 GATE_SIDE = 2                                                             # the side of ring_of() that has the gate
 END = 60.0                                                                # end of the choir
-STONE, BRICK = "#d6d3c6", "#cf9a6b"
+STONE, BRICK = "#d6d3c6", "#ddb087"
 
 
 def materials(k):

@@ -147,8 +147,6 @@ def strip(k, x, z, rows=4, y=-0.0):
     """Group of three by three or four small windows between stone bars."""
     w, h = 2.7, 0.68 * rows - 0.3
     p = sbox(x - w / 2 + 0.1, z, x + w / 2 - 0.1, z + h)
-    if k.lod == 2:
-        return pane(k, p, -0.06, "band")
     if k.lod == 0:
         with k.use("stone"):
             lv.rim(k, p, 0.0, 0.25)
@@ -173,7 +171,11 @@ def narrow(k, a, b, x, groups, rows=4, balcony=False, base=0):
             lv.poly_face(k, poly, 0)
             for p in door:
                 lv.rim(k, p, 0, 1.2)
-        for z in groups:
+        if k.lod == 2:                                                         # the groups above each other as one surface, whose bars are the wall between them
+            z0, z1 = groups[0], groups[-1] + STOREY
+            with k.use("rows"):
+                k.mesh([[x - 1.25, -0.06, z0], [x + 1.25, -0.06, z0], [x + 1.25, -0.06, z1], [x - 1.25, -0.06, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[0.29, 1], [0.29, 2], [0.29 + len(groups), 2], [0.29 + len(groups), 1]], aux=k.rng.random())
+        for z in groups if k.lod < 2 else ():
             strip(k, x, z, rows)
         if balcony:
             pane(k, door[0], 1.2 if k.lod < 2 else -0.05, "band")
@@ -219,14 +221,14 @@ def courts(k):
     y0, y1 = 15.14, 37.1
     floors = range(-1, 5)
     line = lambda x0, x1, c: [abs(x1 - x0) / 2 + BAY * (i - (c - 1) / 2) for i in range(c)]
-    wall(k, (WS[1][0], y0), (m, y0), regular(line(m, WS[1][0], 6), floors))
-    wall(k, (n, y0), (WN[0][0], y0), regular(line(n, WN[0][0], 5), floors))
-    wall(k, (m, y1), ES[0], regular(line(m, ES[0][0], 6), floors))
-    wall(k, EN[1], (n, 40.1), regular(line(n, EN[1][0], 5), floors))
+    wall(k, (WS[1][0], y0), (m, y0), regular(line(m, WS[1][0], 6), floors, far=False))
+    wall(k, (n, y0), (WN[0][0], y0), regular(line(n, WN[0][0], 5), floors, far=False))
+    wall(k, (m, y1), ES[0], regular(line(m, ES[0][0], 6), floors, far=False))
+    wall(k, EN[1], (n, 40.1), regular(line(n, EN[1][0], 5), floors, far=False))
     # cross wing: regular windows and a field of small ones
     for a, b, big, small in (((m, y0), (m, y1), (11.2, 14.1, 17.0, 19.9), (2.2, 3.9, 5.6, 7.3)), ((n, 40.1), (n, y0), (3.2, 6.6, 10.0, 13.4), (16.6, 18.3, 20.0, 21.7))):
         with k.along(a, b) as L:
-            tiny = [Row(small, FIRST + 1.25 * i, 0.75, 0.72, frame=0, sill=0, glass="small", flat=True, far=i % 3 == 1) for i in range(-1, 14)]
+            tiny = [Row(small, FIRST + 1.25 * i, 0.75, 0.72, frame=0, sill=0, glass="small", flat=True, far=False) for i in range(-1, 14)]
             with k.use("stone"):
                 s.front(k, L, FOOT, TOP, [*regular(big, floors), *tiny], depth=0.22)
             for r in regular(big, floors):
