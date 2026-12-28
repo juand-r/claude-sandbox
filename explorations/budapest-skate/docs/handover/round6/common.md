@@ -82,6 +82,15 @@ what is around a place, and signs. Logs of the browser contain thousands of `[pi
 Photographs: /home/user/budapest-raw/ref/facades (photos.json, houses.json, img/, sheets/), /home/user/budapest-raw/ref/landmarks/<key>/ . More from Wikimedia Commons through the proxy
 (User-Agent "budapest-game-data/1.0", a few requests a second). They are for looking only; nothing of them goes into the game.
 
+## Years of photographs: STOP (28 December, 05:29 UTC)
+
+The person who ordered the game wrote: "Before you use these I want to talk about timestamps. It is not great if we combine photos from very different years." Until the lead has written the rule about years into this section:
+
+- take no new photograph as a model for anything that you build, and look for none. Go on with the work that needs none.
+- write down every photograph that you have already used as a model: what you built from it, its title and the year in which it was taken. Put the list into your notes and into your report ("numbers" or "advice").
+  Anything built from a photograph of before 2020 is to be named there on its own, so that it can be looked at again. Fortepan and postcards show other decades and are no model for the city of today.
+- the city of the game is the one of the map: December 2026.
+
 ## The machine
 
 4 cores and 16 GB for six owners at a time, no graphics card. So:

@@ -1,5 +1,10 @@
 # Area `houses`: true styles for the houses that the map does not describe, offices of 1957 to 1990, blank walls
 
+> **HOLD (28 December, 05:26 UTC): no photographs for reading houses until the person who ordered the game has decided about their years.** Their words: "Before you use these I want to talk about timestamps.
+> It is not great if we combine photos from very different years." This holds for Wikimedia Commons, for KartaView and for every other set of photographs. Until this box is replaced by a rule about years: open no photograph to decide the style, colour or
+> number of storeys of a house, change nothing in houses_seen.txt or seen_colours.txt, and train nothing on photographs. Do first what needs none: points 3 and 4 below, the shapes of the windows of point 2 (without shares counted on photographs), and the
+> program of point 1 up to the place where it would load pictures. Look at this file again before you begin with point 1 and before you finish.
+
 From the list of the person: "Houses: where the map gives no style, my guess is right only about half the time. Offices from 1957 to 1990 all share one window type."
 
 ## What is known

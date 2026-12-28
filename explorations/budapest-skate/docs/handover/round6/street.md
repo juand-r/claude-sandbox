@@ -1,5 +1,8 @@
 # Area `street`: the jam at Oktogon, how many people, trees that lean, shadows in the distance
 
+> **HOLD (28 December, 05:26 UTC):** the person who ordered the game wants to talk about the years of photographs before new ones are used ("It is not great if we combine photos from very different years"). Until this box is replaced by a rule about years,
+> count no people and no cars on KartaView or Commons photographs. Begin with the other points, and look at this file again before you come to the number of people.
+
 From the list of the person: "Smaller things: the Oktogon jam, perhaps too many people in ordinary streets, trees that all stand perfectly upright, and shadows that end after about 1.3 km."
 
 1. **Jam at Oktogon**: `--at 1777,+1.7,-801 --look 235,0` at 17 h. In five minutes 0 to 36 of 140 cars get stuck for more than two minutes west of the crossing, depending on the seed (tests/traffic.test.mjs allows 16 and tries one seed only). Probably cars enter the crossing although the way out is full. Find the cause in web/src/world/traffic*.js
