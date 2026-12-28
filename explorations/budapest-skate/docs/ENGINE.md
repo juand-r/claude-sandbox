@@ -245,7 +245,8 @@ takes `trade`, `nth`, `wide`, `old` and `tenant` of `House` from it; the tenant 
 
 How `pack_shops.py` decides, wall by wall: first the places with fronts of their own (`places_own.json`, see `STREET.md`), then the doors that the map knows, and those of hotels, theatres, museums and the like, whose name hangs over the door and not over a shop window. Then the shops of the map, each as wide as its kind and its neighbours
 allow, side by side in their true order with the smallest sum of shifts (`place()`): up to 1.5 m a shift costs nothing worth mentioning, beyond that it soon costs more than having no window, so nothing is moved farther than about 3 m, and a shop for which there is
-no room has only its sign, at its true place. Then invented shops fill the free axes of shopping streets up to the share of the house, with a word of `names_rules.py` and a trade that fits the word. Houses that belong to one hotel, theatre, school or office of the
+no room has only its sign, at its true place. Then invented shops fill the free axes of shopping streets up to the share of the house, with a word of `names_rules.py` and a trade that fits the word. Three lists share the streets (`inventions()` in `pack_names.py`): `VISITORS` within the blocks of Váci utca and the Castle, `FINE` along the best-known streets (`FINE_STREETS`: Andrássy út, Király utca, Ráday utca, the ring and others; no
+glazier, solarium or second-hand shop there, and more empty windows instead), `UNMAPPED` everywhere else. Houses that belong to one hotel, theatre, school or office of the
 state get none. `python shops_check.py` measures the distance of each sign from its true place, and counts signs that cover each other or a door.
 
 Where a name hangs (`pack_names.py`): on the board of the shop front; over the door of a hotel, theatre or museum on the front of the roof over that door, else on the wall between the arch and the first floor. `Wall.strip()` finds the flat strip that is
@@ -260,6 +261,7 @@ The things are 166 small models (`pipeline/rooms/fronts.py`, `middles.py`, `back
 colours but the shares of three paints (`paint=True`): the red armchair and the green one are one picture. `python pack_rooms.py` draws them (each is kept in the build folder until its model changes) and packs them on two sheets, `data/rooms/high.webp` for the tiers
 medium to ultra and `low.webp` for low, with `things.json`; it takes about 25 minutes of three cores from nothing. A new thing is a function in one of these files, its name goes into `outfits.js`. `node tools/rooms.mjs out.png` shows all rooms side by side, by day and by night.
 Things with letters are never mirrored: `pack_rooms.py` notes in `things.json` on which ones something is written.
+What a shop sells comes from its tags in the map; where they contradict its name, the name counts (`NAMED` in `objects_places.py`: a "Nemzeti Dohánybolt" with the tag of a grocery is a tobacconist). The list is short on purpose and changes 70 of 22,224 places.
 Hours (`openNow()`), the share of shops with a shutter and the light that stays on at night belong to the trade; after closing half of the shops leave a lamp on, the others hardly any light. By day the lamps are shown a few times brighter than they are (`DAY_LAMP` in
 `furnish.js`), else one would not see against the street that there is a room. Where a pixel covers 8 to 16 cm (from about 50 m) the room fades into one colour, `shopMean()`; `node tools/rooms.mjs out.png --mean yes` compares the two for every room. `?trade=bar,old_restaurant` in the address makes every shop one of these. Until the sheet is there the rooms are empty.
 
@@ -337,6 +339,9 @@ surroundings, one side renewed in each frame; features see it as a view of kind 
 `web/data/far/lamps.bin` (`pack_lamps.py`) holds every street lamp; it comes after the title (`LampList`). At night the region worker turns the lamps of a region into a map of the light on the ground and on walls (512 x 512 cells of 2 m, houses throw shadows),
 and `lampOn(surface, ...)` adds it in the light pass (`lampLight(world, normal)` for things that are lit elsewhere, such as wires), so that thousands of lamps cost two texture reads. From afar every lamp is a point of light. The posts themselves are drawn by the street furniture.
 Moving lights (headlights, trams) and special lamps: `g.lights` in `render/lights.js`.
+
+Open shops light the pavement before them (`shopLamps()` in `layout.js`), closed ones do not. The worker asks `facade/hours.js` which shop is open; it draws the same lots as `openNow()` in the shader, so the light goes out before the same windows
+(`tests/hours.test.mjs` compares the two). `lamps.js` asks for the map of a region again when the half hour has changed, and keeps the old map until the new one has come.
 
 How much light a lamp sends out is decided in `pack_lamps.py`: `LUMEN` by its kind, the three lanterns of a large candelabra as one light with the lumens of all, twice as much for lamps that light a crossing with signals.
 A lamp that is not on the map is added by hand in `objects_by_hand.py` (`ARENA_LAMPS`, `BASILICA_MASTS`), so that it gets both its post and its light. The masts before the Basilica are a kind of their own (`ornate_mast`, model `lamp_mast_ornate`): dark iron with a bent arm and a hanging lantern.
