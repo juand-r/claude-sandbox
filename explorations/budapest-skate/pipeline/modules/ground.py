@@ -1028,7 +1028,8 @@ def wedge_stones(k, g, b, out, height, joint=0.02, long=0.12):
 # wide as its axes, so that everything keeps its place and size; other houses do not use them.
 @module("shop_tall", cell=(4.6, 5.2), role="shop", special="iron", tags=("eclectic", "shop"))
 def _(k):
-    """One tall opening, flat on top with round corners: white frame of two columns and three rows, at the bottom the door on the left and a broad window on the right, on top the box of a roller shutter."""
+    """One tall opening, flat on top with round corners.  White frame of two columns and three rows: at the bottom the door on the left and one broad window without a bar on the right; over them a clear light and
+    a sash of its own for the letters; on top two lights behind the slats of a roller shutter, which hangs half down by day.  Where everything stands is also in outfits.js ("kadar")."""
     x, g, depth, r = 0.0, Hole(2.2, 4.0), 0.28, 0.34
     k.opening(g.poly, depth, reveal="trim")
     with k.use("trim"):
@@ -1044,25 +1045,31 @@ def _(k):
             arc = [(corner + sx * r * (1 - math.sin(q)), top - r + r * math.cos(q)) for q in (t if sx < 0 else t[::-1])]
             front(k, Polygon([(corner, top), *arc] if sx < 0 else [*arc, (corner, top)]).buffer(0), 0.0)
             strip(k, at_y(arc, depth), at_y(arc, 0.0))
-    step, box, post = 0.1, 3.68, (x - 0.3, x - 0.16)               # height of the step, lower edge of the shutter box, the post between the columns
+    # heights: step, head of the door, second row of lights, top row, lower edge of the shutter box; the post between the columns stands left of the middle
+    step, head, second, third, box, post = 0.1, 2.08, (2.26, 3.0), (3.11, 3.62), 3.68, (x - 0.35, x - 0.15)
+    left, right, y = (a + 0.1, post[0]), (post[1], b - 0.1), depth
     with k.use("stone"):
         block(k, a - 0.12, b + 0.12, 0, step, -0.16, depth + UNDER)
     with k.use("iron"):
         block(k, a, b, box, top, 0.1, depth, sides="b")
-        slats(k, a + 0.05, b - 0.05, box - 0.06, box, 0.14, 0.06)
         for q in (a, b - 0.05):                                    # rails of the shutter
             block(k, q, q + 0.05, step, box, 0.1, 0.16, sides="r" if q == a else "l")
-    # frame: four lights above, then the window with its panel
-    left, right = (a + 0.11, post[0]), (post[1], b - 0.11)
-    panes = [(*c, z0, z1) for c in (left, right) for z0, z1 in ((2.2, 2.92), (3.05, 3.62))] + [(right[0], right[0] + 0.72, 0.95, 2.02), (right[0] + 0.79, right[1], 0.95, 2.02)]
-    y = depth
-    frames(k, shapely.box(a, step, b, box), panes, y, "frame", 0.05, door=(left[0] - 0.05, left[1] + 0.03, step, 2.08))
+        pitch, n = 0.062, round((box - third[0] + 0.05) / 0.062)   # slats with gaps between them; in the picture for far away they are closed
+        if k.level == "relief":
+            slats(k, a + 0.05, b - 0.05, box - n * pitch, box, 0.14, pitch)
+        else:
+            for i in range(n):
+                block(k, a + 0.05, b - 0.05, box - (i + 1) * pitch + 0.018, box - i * pitch, 0.13, 0.14, sides="b")
+    sash = (right[0] + 0.08, right[1] - 0.08, second[0] + 0.06, second[1] - 0.05)                      # the pane with the letters
+    door = (left[0] - 0.05, left[1] + 0.03, step, head)
+    frames(k, shapely.box(a, step, b, box), [(*left, *second), sash, (*left, *third), (*right, *third), (*right, 0.95, 2.02)], y, "frame", 0.05, door=door)
     with k.use("frame"):
-        for z in (2.08, 2.94):                                     # cross bars stand out a little
-            block(k, a + 0.05, b - 0.05, z, z + 0.09, y - 0.025, y, sides="tb")
+        for z0, z1 in ((head, second[0] - 0.02), (second[1] + 0.01, third[0] - 0.01)):                 # cross bars stand out a little
+            block(k, a + 0.05, b - 0.05, z0, z1, y - 0.025, y, sides="tb")
+        ring = shapely.box(right[0] + 0.02, second[0], right[1] - 0.02, second[1]).difference(shapely.box(sash[0], sash[2], sash[1], sash[3]))
+        front(k, ring, y - 0.02), rim(k, ring, y - 0.02, y)
         block(k, right[0] + 0.03, right[1] - 0.03, 0.2, 0.84, y - 0.012, y, sides="lrtb" if k.level == "relief" else "t")
-        block(k, right[0] + 0.3, right[0] + 0.5, 1.55, 1.84, y + 0.03, y + 0.05, sides="")         # a sheet of paper behind the glass
-    leaf(k, left[0] - 0.05, left[1] + 0.03, step, 2.08, y + 0.02, [(left[0] + 0.05, left[1] - 0.07, 0.24, 0.84, "flat"), (left[0] + 0.05, left[1] - 0.07, 0.95, 1.98, "glass")], "frame")
+    leaf(k, *door, y + 0.02, [(left[0] + 0.05, left[1] - 0.07, 0.24, 0.84, "flat"), (left[0] + 0.05, left[1] - 0.07, 0.95, 1.98, "glass")], "frame")
     handle(k, left[1] - 0.02, 1.08, y + 0.02, 0.2)
     with k.use("frame"):                                           # door mat, pale grey
         block(k, x - 0.75, x - 0.05, step, step + 0.015, -0.12, depth - 0.04, sides="t")

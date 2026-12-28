@@ -170,16 +170,68 @@ def tulip(d, x, y, r, sx, sz, colour):
     d.ellipse((*[v - r * 0.2 for v in p(0.3, 0.25)], *[v + r * 0.2 for v in p(0.3, 0.25)]), fill=(0, 0, 0, 0)), d.ellipse((*[v - r * 0.1 for v in p(0.3, 0.25)], *[v + r * 0.1 for v in p(0.3, 0.25)]), fill=colour)
 
 
-@flat("kadar_glass", 1.12, 0.7, 420)
+@flat("kadar_glass", 0.97, 0.61, 420)
 def kadar_glass(w, h):
-    """The pane over the window: KÁDÁR in a shallow arch, ÉTKEZDE in wide spaced letters, ANNO 1957 smaller, a tulip in each corner.  The pane is tilted and mirrors the sky, which makes it pale from the street."""
+    """On the clear pane over the window: KÁDÁR in a shallow arch, ÉTKEZDE in wide spaced letters, ANNO 1957 smaller, a tulip in each corner.  Wine red as it looks in the light of the street; seen from the room it is darker."""
     im, d, a, b = sheet(w, h)
-    ink = "#6f1a28"
+    ink = "#8a2434"
     for x, y, sx, sz in ((0.09, 0.14, 1, 1), (0.91, 0.14, -1, 1), (0.09, 0.86, 1, -1), (0.91, 0.86, -1, -1)):
         tulip(d, a * x, b * y, b * 0.075, sx, sz, ink)
     arched(im, "KÁDÁR", a * 0.5, b * 0.52, a * 0.68, b * 0.2, b * 0.055, ink, 800)
     arched(im, "ÉTKEZDE", a * 0.5, b * 0.71, a * 0.5, b * 0.072, 0.0, ink, 900)
     arched(im, "ANNO 1957", a * 0.5, b * 0.83, a * 0.36, b * 0.05, 0.0, ink, 600)
-    pale = Image.new("RGBA", im.size, (*P.hexa("#f4f3ef"), 143))    # a little more than half covering: stands() in furnish.js sharpens every other share
-    pale.alpha_composite(im)
-    return done(pale)
+    return done(im)
+
+
+@flat("kadar_menu", 0.25, 0.35, 200)
+def kadar_menu(w, h):
+    """The menu in a thin red frame that hangs in the broad window."""
+    im, d, a, b = sheet(w, h, "#c02a30")
+    t = 4 * F
+    im.paste(Image.fromarray(P.menu(w - 8, h - 8)).resize((a - 2 * t, b - 2 * t)), (t, t))
+    P.COUNT["words"] += 1                                            # a thing with letters is never mirrored
+    return done(im)
+
+
+@flat("kadar_door", 0.9, 1.4, 150)
+def kadar_door(w, h):
+    """The column of the door from 1.5 m on: small red ornaments that hang on a thread behind the glass of the door; in the light above it a round blue sticker, at the lower corner beside the post."""
+    im, d, a, b = sheet(w, h)
+    at = lambda x, z: (a * (0.5 + x / 0.9), b * (1 - (z - 1.5) / 1.4))                              # metres from the middle of the column and above the pavement
+    r = b * 0.07 / 1.4
+    x, y = at(0.18, 2.36)
+    d.ellipse((x - r, y - r, x + r, y + r), fill="#2f8fc9"), d.ellipse((x - r * 0.86, y - r * 0.86, x + r * 0.86, y + r * 0.86), outline="#dcecf4", width=max(2, int(r * 0.08)))
+    for z, wide in ((0.02, 0.9), (-0.02, 0.62)):                       # two lines of writing, too small to read
+        d.line((x - r * wide * 0.6, y - z * b / 1.4, x + r * wide * 0.6, y - z * b / 1.4), fill="#eef4f7", width=max(2, int(r * 0.2)))
+    x = at(0.12, 1.5)[0]
+    d.line((x, at(0, 1.95)[1], x, at(0, 1.52)[1]), fill="#a3262b", width=max(2, int(b * 0.004 / 1.4)))
+    for z in (1.86, 1.72, 1.58):
+        y, s = at(0, z)[1], b * 0.045 / 1.4
+        d.ellipse((x - s, y - s * 0.8, x, y + s * 0.3), fill="#c02a30"), d.ellipse((x, y - s * 0.8, x + s, y + s * 0.3), fill="#c02a30"), d.polygon([(x - s * 0.95, y), (x + s * 0.95, y), (x, y + s * 1.1)], fill="#c02a30")
+    P.COUNT["words"] += 1                                            # never mirrored: the sticker is beside the post
+    return done(im)
+
+
+@thing("lobby_kadar", 95, distance=6.0, eye=1.6)
+def lobby_kadar(k):
+    """What stands behind the door: the inner side of a glazed lobby, white frame, lower panels of pine boards, bottles, tins and boxes on its top.  The picture is as wide as half of the room, the lobby lies behind the door."""
+    x0, x1, top, white, pine = 0.02, 1.06, 2.2, "#e9e6df", "#a5622d"
+    with k.ink(white, rough=0.4):
+        for x in (x0, 0.52, x1):
+            k.box(0.07, 0.07, top, x, 0, 0)
+        k.box(x1 - x0 + 0.14, 0.5, 0.09, (x0 + x1) / 2, 0.2, top, bottom=True)
+        for z in (0.04, 0.8, 2.08):
+            k.box(x1 - x0, 0.05, 0.09, (x0 + x1) / 2, 0, z, bottom=True)
+    with k.ink(pine, rough=0.6):
+        for i in range(10):                                         # upright boards with joints
+            k.box((x1 - x0) / 10 - 0.008, 0.02, 0.68, x0 + (i + 0.5) * (x1 - x0) / 10, 0.01, 0.12)
+    with k.ink("#3b3734", rough=0.5):
+        k.box(0.17, 0.14, 0.25, 0.7, 0.1, top + 0.09)
+    for x, ink in ((0.14, "#5f6b3c"), (0.86, "#8a7a4a")):               # two tins
+        with k.ink(ink, rough=0.4):
+            k.lathe([(0, 0), (0.06, 0), (0.06, 0.24), (0, 0.25)], 14, x, 0.1, top + 0.09)
+    with k.ink("#2f6b45", rough=0.15):
+        for x in (0.32, 0.43):
+            k.lathe([(0, 0), (0.035, 0), (0.035, 0.14), (0.013, 0.2), (0.013, 0.27), (0, 0.27)], 12, x, 0.06, top + 0.09)
+        k.box(0.02, 0.02, 0.02, -1.12, 0, 0)                         # a door stop: the other end of the picture, so that its middle stays where it is
+    P.COUNT["words"] += 1                                            # never mirrored: the lobby is behind the door

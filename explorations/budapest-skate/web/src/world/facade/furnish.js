@@ -4,8 +4,9 @@
 //   row 0     from column TRADES for each trade: number of its first outfit, how many it has, its first old-fashioned one, how many
 //   row 1     from column TRADES for each trade: opens, closes (24.5: half past midnight), hours by which both differ from shop to shop, share of the shops that let a shutter down
 //   row 2...  two texels for each thing: x, y, width, height on the sheet in texels | width, height, height of its lower edge in metres, flags + SHINE * share by which it shines itself
-//   then      one row for each outfit, with the columns COLUMN and three texels for each of the SLOTS: [width of a cell, height of the feet, share of the cells that are filled, how far a thing may
-//             stand off the middle of its cell (FILL: it fills it)], [four things while the shop is open, -1: none], [the same when it is closed]
+//   then      one row for each outfit, with the columns COLUMN and three texels for each of the SLOTS: [width of a cell (negative: the things stand in the order of the list, the first in the first cell, and
+//             not by chance), height of the feet, share of the cells that are filled, how far a thing may stand off the middle of its cell (FILL: it fills it)], [four things while the shop is open, -1: none],
+//             [the same when it is closed]
 import { TRADE } from './trades.js';
 import { OUTFITS } from './outfits.js';
 
@@ -48,7 +49,7 @@ export function plan(things, size, closed) {
     put(COLUMN.upper, y, ...linear(o.upper?.[1] ?? '#000000'), o.fall ?? DAY_FALL); put(COLUMN.window, y, ...(o.window ?? WINDOW), o.upper?.[0] ?? NEVER, o.day ?? 1);
     SLOTS.forEach((s, k) => {
       const x = COLUMN.slots + 3 * k, [cell, foot, share, off, ...what] = o[s] ?? [1, 0, 0, 0], four = Array.from({ length: 4 }, (_, j) => what[j % what.length]);
-      put(x, y, cell, foot, things ? share : 0, off === 'fill' ? FILL : off); put(x + 1, y, ...four.map(number)); put(x + 2, y, ...four.map((n) => number(n in closed ? closed[n] : n)));
+      put(x, y, o.inOrder ? -cell : cell, foot, things ? share : 0, off === 'fill' ? FILL : off); put(x + 1, y, ...four.map(number)); put(x + 2, y, ...four.map((n) => number(n in closed ? closed[n] : n)));
     });
   });
   return { w: WIDTH, h, data: out };
@@ -83,9 +84,9 @@ vec4 curtain(vec2 p, float top, bool lace, vec3 dye, float px) {
 // One picture out of a row of cells.  p: along the row and up; span: where the row begins and how long it is; before: how many such rows stand before it; px: size of a pixel there.
 // Returns its colour and how much of the view it covers; glow: how much of it shines by itself.
 vec4 stands(Shop s, int slot, vec2 p, vec2 span, int before, float px, out float glow) {
-  glow = 0.0; vec4 l = PLAN(slot, s.row); float n = max(1.0, floor(span.y / l.x + 0.5)), w = span.y / n, c = floor((p.x - span.x) / w); int cell = int(c) + before * int(n); uint r = pcg(s.who + uint(slot) * 977u + uint(cell) * 131u);
+  glow = 0.0; vec4 l = PLAN(slot, s.row); float n = max(1.0, floor(span.y / abs(l.x) + 0.5)), w = span.y / n, c = floor((p.x - span.x) / w); int cell = int(c) + before * int(n); uint r = pcg(s.who + uint(slot) * 977u + uint(cell) * 131u);
   if (c < 0.0 || c >= n || hashU(r) >= l.z) return vec4(0.0);
-  int t = int(PLAN(slot + (s.open ? 1 : 2), s.row)[(int(hashU(s.who + uint(slot)) * 4.0) + cell) & 3]); if (t < 0) return vec4(0.0);
+  int t = int(PLAN(slot + (s.open ? 1 : 2), s.row)[(int(l.x < 0.0 ? 0.0 : hashU(s.who + uint(slot)) * 4.0) + cell) & 3]); if (t < 0) return vec4(0.0);
   ivec2 at = ivec2((t & ${PER_ROW - 1}) * 2, ${FIRST_THINGS} + t / ${PER_ROW}); vec4 b = PLAN(at.x + 1, at.y); int flags = int(b.w); float k = l.w < 0.0 ? w / b.x : min(1.0, 0.98 * w / b.x);
   vec2 q = vec2(p.x - span.x - (c + 0.5) * w - (hashU(r + 1u) - 0.5) * max(l.w, 0.0) * max(0.0, w - b.x * k), p.y - l.y) / k - vec2(0.0, b.z); if (abs(q.x) > 0.5 * b.x || q.y < 0.0 || q.y > b.y) return vec4(0.0);
   if ((flags & ${FLAG.fixed}) == 0 && hashU(r + 2u) < 0.5) q.x = -q.x;

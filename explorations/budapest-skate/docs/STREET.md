@@ -99,13 +99,16 @@ How to add one:
 
 ### Kádár étkezde, Klauzál tér 9 (map: n2317052576, house r18298518)
 
-Looked at: three photographs of the room and one of the front that the owner of the game sent (December 2026; the one of the front comes from the web, maker and year unknown), "Kádár étkezde.jpg" (Top Budapest, 17 December 2008, CC BY 2.0, Wikimedia Commons), and
+Looked at: three photographs of the room (one of them looks out through the entrance, a certificate for 2026 hangs in another) and one of the front that the owner of the game sent in December 2026; the one of the front comes from the web, maker and year unknown,
+and is about ten years older, so the white frame of the entrance follows the newer one; "Kádár étkezde.jpg" (Top Budapest, 17 December 2008, CC BY 2.0, Wikimedia Commons), and
 for the wall of the house "Attila Gérecz by Edit Rácz, 2018 Erzsébetváros.jpg" (CC BY-SA 3.0, Wikimedia Commons).
 
 | Part | Known from a photograph | Inferred |
 |---|---|---|
-| Door and window beside it (axis 0) | one tall opening with round corners and a plain surround, box of the roller shutter, white frame of two columns and three rows, door at the left, panels below, sheet of paper, step, mat, ashtray | sizes, from the height of a door |
-| Pane over the window | KÁDÁR in an arch, ÉTKEZDE, ANNO 1957, wine red, a tulip in each corner (photograph from the inside) | how pale the pane looks from the street |
+| Opening of the door (axis 0) | tall, round corners, plain surround, box of the roller shutter, step, mat, ashtray (photograph of the front) | sizes, from the height of a door |
+| White frame in it | two columns, the one of the door narrower; from below: door with small red ornaments behind its glass, beside it one broad window without a bar and with a menu in a red frame; a clear light with a round blue sticker, beside it a sash of its own for the letters; two lights behind the slats of the shutter, which hangs half down by day (photograph from the inside) | the form of the ornaments, what the sticker says (left unreadable) |
+| Pane over the window | clear glass, KÁDÁR in an arch, ÉTKEZDE, ANNO 1957, wine red, a tulip in each corner (photograph from the inside) | the red as it looks in the light of the street |
+| Lobby behind the door | glazed, white frame, pine boards below, bottles, tins and boxes on top (photograph from the inside) | where exactly it stands |
 | Signs | two tomato red ovals with KÁDÁR and two smaller lines | what the two lines say: the words of the pane |
 | Wall | grooves about every 46 cm, warm yellow to cream, grey paint up to about 1.1 m | the same paint along the whole house; in the photograph the wall right of the second sign is darker and grey up to 2.6 m |
 | Broad windows with bars (axis 1) | from the inside: four lights wide, two rows, a rendered band, upper lights, an arch with stepped mouldings, thin upright bars | how it looks from the street, and that there is one such axis |

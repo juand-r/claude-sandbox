@@ -6,6 +6,7 @@
 //   light    [colour, strength] of the lamps; hang: how high they hang (0 or less: below the ceiling); even: share of the light that is the same everywhere; after: share that stays on after closing
 //   walls 3, a 4, b 3, ink 3: colours, of which a shop takes one each.  Paints of the furniture: a upholstery and accents, b wood, c cloth; ink: letters on the glass
 //   upper    [height, colour] of the walls above that height; window: [from, to] of the window as shares of the opening, the rest is the door (else the left 62 %); fall: how fast daylight fades inwards (else 0.7 per metre); day: how many times more of it (rooms with windows on two sides)
+//   inOrder  true: the things stand in the order of their lists, the first in the first cell seen from the street on the left, and not by chance (a room that somebody has looked up)
 //   film     how dense a foil in colour a covers the whole glass; lowTo: up to here the glass has what stands in "low", or a curtain ("cloth" with chequers in colour a, or "lace"); topFrom: from here on what stands in "top" (both above the pavement)
 // and what stands there, [width of a cell, height of its feet, share of the cells that have something, how far it may stand off their middle or 'fill', four things in turn (null: nothing)]:
 //   low, top, sheet, door, pull   on the glass (door: at eye height, pull: at the handle); front: the display; near, far: the rows; lamps: above the first row; back: at the walls
@@ -220,9 +221,11 @@ export const OUTFITS = {
     { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [WHITE, 1.5], floor: ['plain', '#77746e'], a: ['#2f5fa0', '#c0392b', '#2f7d4a', '#d08a2a'], rows: [1.0, 3.0], near: [2.1, 0.06, 0.92, 0.3, 'bike_front', 'bikes', 'bike_front'], far: [1.9, 0, 0.9, 0.3, 'counter_shop', 'bikes'], back: [2.5, 0, 1, 0, 'back_tools'] },
   ] },
   // ---- rooms of single places ----
-  // The map gives the hours (Tu-Sa 11:00-17:00).  The left third of the opening is the door; the pane over the window beside it carries the lettering.
+  // The map gives the hours (Tu-Sa 11:00-17:00).  The left third of the opening (piece shop_tall, 2.2 m wide) is the door; the pane over the window beside it carries the lettering, the menu hangs in the first of
+  // the four cells of the window, beside the door, and the glazed lobby fills the first half of the room, behind the door.
   kadar: { hours: [11, 17, 0, 0], now: [
-    { ...kadar, window: [0.427, 0.95], panel: [1.3, '#a5622d'], floor: ['chequers', '#d8d4ca', '#232222'], ...lamps('lamp_iron', 4.6, 3.05), topFrom: 2.1, top: [1.2, 2.21, 1, 0, 'kadar_glass'], back: [2.4, 0, 1, 0, 'back_kadar', 'back_kadar_hall'] },
+    { ...kadar, inOrder: true, window: [0.432, 0.955], panel: [1.3, '#a5622d'], floor: ['chequers', '#d8d4ca', '#232222'], ...lamps('lamp_iron', 4.6, 3.05), near: [2.3, 0, 1, 0, 'lobby_kadar', 'guests_kadar'],
+      topFrom: 2.1, top: [1.2, 2.33, 1, 0, 'kadar_glass'], sheet: [0.3, 1.6, 1, 0, 'kadar_menu', null, null, null], door: [0.95, 1.5, 1, 0, 'kadar_door'], back: [2.4, 0, 1, 0, 'back_kadar', 'back_kadar_hall'] },
   ] },
   kadar_hall: { hours: [11, 17, 0, 0], now: [
     { ...kadar, window: [0, 1], floor: ['boards', '#b3824a'], ...lamps('lamp_cluster', 2.3, 3.0), back: [2.4, 0, 1, 0, 'back_kadar_hall', 'back_kadar_hall', 'back_coats', 'back_kadar_hall'] },
