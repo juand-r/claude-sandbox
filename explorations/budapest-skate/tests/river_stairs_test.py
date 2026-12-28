@@ -69,6 +69,15 @@ def test_the_notch_is_water():
     assert abs(sum(g.area for l in part["poly"].values() for g in l) - 40000) < 1e-6                 # nothing twice, nothing lost
 
 
+def test_nothing_stands_across_the_head():
+    x, box, own = flight([[-12, 0], [-1, 0]]), shapely.box(-100, -100, 100, 100), shapely.box(-12, -1.2, -1, 1.2)
+    part = {"steps": [x], "poly": {"road": [shapely.box(-100, -100, -12, 100)], "setts": [shapely.box(-12, -100, 0, 100) - own], "stairs": [own], "water": [shapely.box(0, -100, 100, 100)]},
+            "attr": {"road": [("asphalt", 0.0)], "setts": [("sett", 0.12)], "stairs": [("concrete", 0.12)], "water": [("river", 0.12)]}}
+    R.cut(part, box)
+    assert not part["poly"]["stairs"] and part["attr"]["road"] == [("asphalt", 0.0)] * 2           # the strip of 4 cm lies as low as the street before it
+    assert abs(part["poly"]["road"][1].area - 2.4 * R.LAP) < 1e-9
+
+
 if __name__ == "__main__":
     for name, f in sorted(globals().items()):
         if name.startswith("test_"):

@@ -214,7 +214,7 @@ def sheet(rx, rn, surface):
     """The walkers' ground as a picture; which crossings were used; the ground without the crossings, with the things on it."""
     s, t, boxes = Sheet(rx, rn), things(), footprints()[0]
     view = shapely.box(s.e0, s.n0, s.e0 + s.size * CELL, s.n0 + s.size * CELL)
-    paved, setts, zone, old = (np.zeros_like(s.free) for _ in range(4))
+    paved, setts, zone, old, wet = (np.zeros_like(s.free) for _ in range(5))
     for name, target in (("zone", zone), ("old", old)):
         for k in t[name].query(view, predicate="intersects"):
             s.fill(t[name].geometries[k], target, 1)
@@ -228,6 +228,10 @@ def sheet(rx, rn, surface):
                             s.fill(q, paved, 1)
                             if c == "setts":
                                 s.fill(q, setts, 1)
+                if c == "water":
+                    for q in items:
+                        if q.intersects(view):
+                            s.fill(q, wet, 1)
                 if c in KINDS:
                     for q in items:
                         if q.intersects(view) and (c != "concrete" or q.area > 60):
@@ -264,6 +268,7 @@ def sheet(rx, rn, surface):
     for ring in landmarks().walls(view, surface.height):
         s.line(ring, 0.1, s.free, 0)
     links = crossings(s, t, walk, view)
+    s.free[wet > 0] = 0                                            # a crossing before stairs into the Danube (river_stairs.py) ends at their head
     return s, links, walk
 
 

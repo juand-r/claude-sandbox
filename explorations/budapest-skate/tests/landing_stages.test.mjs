@@ -20,7 +20,7 @@ const INLAND = 6, LANES = [-0.45, 0, 0.45], STEP = 0.1;            // metres
 const KERB = 0.25, DROP = 0.3, BANK = 0.65;                        // metres: highest step up and down; steepest ground behind the gangway, rise over run
 const HOUSE = 3;                                                   // metres from the edge of the bank: where a house stands behind it the way begins at its wall, but not nearer than this
 const RADIUS = 0.35, LOW = 0.25, HIGH = 1.75;                      // the body; what is lower than LOW above the floor is a step
-const ON_STAIRS = 0.45;                                            // the same on stairs into the river, where the second step ahead is no obstacle
+const ON_STAIRS = 0.45, STEP_DOWN = 0.35;                          // the same on stairs into the river, where the second step ahead is no obstacle; a rise of up to 0.21 m, and natural ground is drawn to 0.1 m
 const LOWEST = 97.4, BESIDE = 2;                                   // metres above the sea, the Danube lies at 96.2 to 97.1; metres from the lowest step to the water
 const WALLISH = 0.55;                                              // a surface whose normal points up more than this is floor
 const BEFORE = 1.0, UNDER = 0.35;                                  // metres: UNDER as in river_stairs.py, how far the lowest step lies under the water
@@ -95,7 +95,7 @@ test('landing stages and stairs into the river', { skip }, async () => {
           if (!world.down(x, z, y === null ? w.head[1] + (back ? 1 : w.start * BANK) : y + LOW, hit)) { say('nothing to stand on'); break; }
           if (hit.surf === CLASSES.water) { say('water'); break; }
           if (y !== null && hit.y > y + KERB) { say(`a step of ${(hit.y - y).toFixed(2)} m up`); break; }
-          if (y !== null && hit.y < y - DROP) { say(`a drop of ${(y - hit.y).toFixed(2)} m`); break; }
+          if (y !== null && hit.y < y - (w.low ? STEP_DOWN : DROP)) { say(`a drop of ${(y - hit.y).toFixed(2)} m`); break; }
           y = hit.y; let stop = null;
           for (let up = low + RADIUS; up <= HIGH - RADIUS + 1e-6; up += RADIUS / 2) world.sphere([x, y + up, z], RADIUS, (a, b, c, depth, surf, qx, qy) => { if (Math.abs(b) < WALLISH && qy > y + low && !stop) stop = [surf, qy - y]; });
           if (stop && back && stop[0] >> 8 === 1 && s < INLAND - HOUSE) { from = s + 2 * STEP; break; }

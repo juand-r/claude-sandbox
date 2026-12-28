@@ -89,8 +89,12 @@ def front(k, L, axes, style="river", pil=None, doors=(), passages=(), z0=-1.6, p
         pilaster(k, x, MAIN, ENT - MAIN)
 
 
-def loggia(k, a, b, n, proj, back, style="river", arches=True, urns=True, arcade="pale", width=2.45):
-    """Open arcade with a row of tall columns above it, in the frame of the wall: from x = a to b, n axes, standing out by proj and going in by back metres."""
+PASSAGE = (3, 3.0, 4.4)                                               # way from the outer court to the terrace (w59719025 of the map): arch of the arcade at which it ends, width, height
+
+
+def loggia(k, a, b, n, proj, back, style="river", arches=True, urns=True, arcade="pale", width=2.45, through=None):
+    """Open arcade with a row of tall columns above it, in the frame of the wall: from x = a to b, n axes, standing out by proj and going in by back metres.
+    through: passage that ends in the wall behind the arches, as PASSAGE"""
     s, w = STYLES[style], b - a
     ax, step, y0 = spread(a, b, n), w / n, -proj
     z0 = -1.6
@@ -107,7 +111,9 @@ def loggia(k, a, b, n, proj, back, style="river", arches=True, urns=True, arcade
                 k.face(q if d > 0 else q[::-1])
     with k.use(s["rust"]):                                          # behind the arches
         with k.at(a, back):
-            wall(k, w, GF - z0, [shape(s["g"], x - a) for x in ax], z=z0, depth=0.3)
+            i, w_, h_ = through or (None, 0, 0)
+            way = [arched(ax[i] - a, z0, w_, h_ - z0, fill="open", n=9)] if through else []
+            wall(k, w, GF - z0, [shape(s["g"], x - a) for j, x in enumerate(ax) if j != i] + way, z=z0, depth=0.3, back=1.2 if through else None)
         for x, d in ((a, 1), (b, -1)):
             q = [[x, y0 + 0.02, z0], [x, back, z0], [x, back, GF], [x, y0 + 0.02, GF]]
             k.face(q if d > 0 else q[::-1])
@@ -205,22 +211,22 @@ def river_front(k):
             front(k, side, left, "river", pl)
             with k.at(L - side):
                 front(k, side, [x - L + side for x in right], "river", [side - x for x in pl])
-            loggia(k, side, L - side, 5, 1.3, 1.9)
+            arches = loggia(k, side, L - side, 5, 1.3, 1.9)
             with k.use("trim"):
                 quad(k, [side, -1.3, COR], [L - side, -1.3, COR], [L - side, 0.1, COR], [side, 0.1, COR])
                 quad(k, [side, 1.9, ENT], [side, -1.3, ENT], [side, -1.3, ENT + 0.01], [side, 1.9, ENT + 0.01])
             rail(k, [(side, 0), (side, -1.05), (L - side, -1.05), (L - side, 0)], 1.1, COR, post=4.42)
         tall_block(k, x0, x1, -74.6, -42.5, left + mid + right)
         path = [(x0, -53.3 if x0 < 0 else -60.0), (x0, -74.6), (x0 + side, -74.6), (x0 + side, -75.9), (x1 - side, -75.9), (x1 - side, -74.6), (x1, -74.6), (x1, -59.5 if x0 < 0 else -56.5)]
-        entablature(k, path); strings(k, path)
+        entablature(k, path); strings(k, path, gates=[(x0 + x, -75.9, 2.45) for x in arches])
         for p, q, n in (((x0, path[0][1]), (x0, -74.6), 4 if x0 < 0 else 3), ((x1, -74.6), (x1, path[-1][1]), 3 if x0 < 0 else 4)):
             with k.along(p, q) as S:
                 ax = spread(1.4, S - 1.4, n)
                 front(k, S, ax, "river", [0.6] + [(a + b) / 2 for a, b in zip(ax[:-1], ax[1:])] + [S - 0.6])
     # wings beside the dome: arcade and columns, attic storey set back
-    for x0, x1, y in ((-23.4, 0.5, -59.5), (23.9, 47.0, -60.0)):
+    for x0, x1, y, through in ((-23.4, 0.5, -59.5, None), (23.9, 47.0, -60.0, PASSAGE)):
         with k.along((x0, y), (x1, y)) as L:
-            ax = loggia(k, 0, L, 5, 0, 3.6, arcade="rust", width=2.2)
+            ax = loggia(k, 0, L, 5, 0, 3.6, arcade="rust", width=2.2, through=through)
             with k.use("trim"):
                 quad(k, [0, 0, COR], [L, 0, COR], [L, 3.6, COR], [0, 3.6, COR])
             rail(k, [(0, 0.3), (L, 0.3)], 1.1, COR, post=L / 5)
@@ -238,7 +244,7 @@ def river_front(k):
                 k.cornice([(0, 3.6), (L, 3.6)], 0.75, 0.85, ATT - 0.6)
             rail(k, [(0, 3.7), (L, 3.7)], RAIL - ATT, ATT + 0.15)
         path = [(x0, y), (x1, y)]
-        entablature(k, path); strings(k, path)
+        entablature(k, path); strings(k, path, gates=[(x0 + x, y, 2.2) for x in ax])                      # one walks in under every arch: photos 03 to 05
 
 
 def gable(k, w, h, d, out=0.8, t=0.5, mat="trim", field=None, z=0.0):
@@ -642,7 +648,7 @@ def hunyadi_court(k):
                 k.box(5.6, 0.6, 1.2, 7.4, -0.3, 5.9, bottom=True)
                 for s in (-1, 1):
                     k.statue(2.1, "seated", 7.4 + s * 1.7, -0.45, 7.1, tris=240)
-    legs = [((36.2, -5.8), (2.0, -5.8), 8, ()), ((112.2, -39.2), (36.2, -39.2), 18, [(72.13, 3.0, 4.4)]), ((106.5, -56.5), (116.9, -56.5), 2, ()), ((116.9, -39.0), (112.2, -39.1), 1, ())]
+    legs = [((36.2, -5.8), (2.0, -5.8), 8, ()), ((112.2, -39.2), (36.2, -39.2), 18, [(72.13, *PASSAGE[1:])]), ((106.5, -56.5), (116.9, -56.5), 2, ()), ((116.9, -39.0), (112.2, -39.1), 1, ())]
     for p, q, n, ps in legs:
         with k.along(p, q) as L:
             ax = spread(0.9, L - 0.9, n)

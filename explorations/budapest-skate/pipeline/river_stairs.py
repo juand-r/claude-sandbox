@@ -14,6 +14,7 @@ import packlib as P
 REACH = 4.0                                                        # metres: a flight that comes nearer to the river than this leads into it
 BEND = 0.85                                                        # cosine: where a flight along the quay turns more than this, its last metres lead into the river, and the steps end before them
 LAP = 0.04                                                         # metres by which the wall at the head of the notch covers the end of the highest tread, so that no crack is left
+BEFORE = 0.35                                                      # metres before the first step at which one asks for the ground there
 ROOM = 0.12                                                        # metres between the steps and the wall of the notch
 OPEN = 0.6                                                         # metres by which a notch reaches into the river
 ALONG = 1.5                                                        # metres: when both ends are about equally far from the water, the flight runs along the quay
@@ -61,8 +62,12 @@ def notch(x, c):
 
 def levels(ground, c):
     """ground: with height at the places e, n (Ground of pack_lines.py).  -> height of the quay just before the first step, level of the water at the last one"""
-    d = (c[0] - c[1]) / np.hypot(*(c[0] - c[1])) * 0.35
-    return float(ground.ground(*(c[:1] + d).T)[0]), float(ground.s.terrain.water_level(*c[-1]))
+    return float(ground.ground(*before(c)[:, None])[0]), float(ground.s.terrain.water_level(*c[-1]))
+
+
+def before(c):
+    """Place on the quay just before the first step"""
+    return c[0] + (c[0] - c[1]) / np.hypot(*(c[0] - c[1])) * BEFORE
 
 
 def flight(x, c, top, water):
@@ -75,13 +80,24 @@ def flight(x, c, top, water):
     return np.column_stack([np.interp(at, s, c[:, 0]), np.interp(at, s, c[:, 1]), water - UNDER + height / n * np.r_[np.arange(1, n), n - 1]]), height / n
 
 
+def ground_at(part, p):
+    """-> class and attributes of the ground at a place, None where nothing lies"""
+    for c, polys in part["poly"].items():
+        k = np.flatnonzero(shapely.intersects(np.array(polys, object), shapely.Point(p)))
+        if len(k):
+            return c, part["attr"][c][k[0]]
+    return None
+
+
 def cut(part, box):
-    """Gives each flight of a region that leads into the river its way ("down"), and its notch to the water"""
-    g = []
+    """Gives each flight of a region that leads into the river its way ("down"), and its notch to the water.  The strip that is left of the ground of the stairs at their head becomes a piece of the ground
+    before it: a street lies a kerb lower than the ground of stairs, and the strip was a rib across the way."""
+    g, heads = [], []
     for x in part["steps"]:
         x["down"] = way_down(x)
         if x["down"] is not None:
             g.append(shapely.intersection(notch(x, x["down"]), box))
+            heads.append((shapely.buffer(shapely.Point(x["down"][0]), x["width"]), ground_at(part, before(x["down"]))))
     if not g:
         return
     hole = shapely.union_all(g)
@@ -96,6 +112,10 @@ def cut(part, box):
                 if q.geom_type == "Polygon" and q.area > 0.01:
                     keep.append(q), attr.append(a)
         part["poly"][c], part["attr"][c] = keep, attr
+    for q, a, ground in [(q, a, ground) for q, a in zip(part["poly"].get("stairs", []), part["attr"].get("stairs", [])) for at, ground in heads if ground and q.area < 1.0 and shapely.within(q, at)]:
+        k = next(i for i, p in enumerate(part["poly"]["stairs"]) if p is q)
+        del part["poly"]["stairs"][k], part["attr"]["stairs"][k]
+        part["poly"][ground[0]].append(q), part["attr"][ground[0]].append(ground[1])
     for q in shapely.get_parts(hole):
         part["poly"].setdefault("water", []).append(q)
         part["attr"].setdefault("water", []).append(("river", 0.12))
