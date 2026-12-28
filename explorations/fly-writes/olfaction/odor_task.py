@@ -72,15 +72,21 @@ def odor_table(glom_of_input, n_odors):
     return X, list(G.index)
 
 
-def build(cfg):
-    W, nr = load(5)
+def subnetwork(wiring="fly", seed=0, cutoff=5):
+    """The olfactory submatrix of the language model's wiring, its neuron table, stages and ORN indices."""
+    W, nr = load(cutoff)
     o = pd.read_pickle(os.path.join(HERE, "..", "data", "olfaction", "neurons.pkl"))
     sub = pd.Series(np.arange(len(nr)), index=nr.root_id)[o.root_id].to_numpy()
     stage = o.stage.to_numpy()
     Ws = W[sub][:, sub].tocsr()
     inputs = np.flatnonzero(stage == "olfactory")
-    if cfg["wiring"] != "fly":
-        Ws = rewire(Ws, cfg["wiring"], int(cfg["seed"]), inputs=inputs)
+    if wiring != "fly":
+        Ws = rewire(Ws, wiring, int(seed), inputs=inputs)
+    return Ws, o.reset_index(drop=True), stage, inputs
+
+
+def build(cfg):
+    Ws, o, stage, inputs = subnetwork(cfg["wiring"], cfg["seed"])
     if not int(cfg["apl"]):
         keep = ~np.isin(Ws.tocoo().col, np.flatnonzero(stage == "APL"))
         C = Ws.tocoo()
@@ -119,8 +125,9 @@ def trials(X, n, rng, cfg, protos=None):
     return ids, (cfg["drive_scale"] * np.maximum(d, 0)).astype(np.float32)
 
 
-def forward(net, drives):
-    """Rates of all neurons after K ticks from rest, for up to B trials. Returns [n, len(drives)]."""
+def forward(net, drives, return_change=False):
+    """Rates of all neurons after K ticks from rest, for up to B trials. Returns [n, len(drives)];
+    with return_change, also the largest absolute change of any rate in the last tick."""
     B = net.B
     E = np.zeros((B + 1, drives.shape[1]), np.float32)
     E[1:len(drives) + 1] = drives
@@ -130,6 +137,8 @@ def forward(net, drives):
     for _ in range(net.K):
         net._tick(w, a, E, cidx, cur, nxt)
         cur, nxt = nxt, cur
+    if return_change:
+        return cur[:, :len(drives)], float(np.abs(cur - nxt)[:, :len(drives)].max())
     return cur[:, :len(drives)]
 
 

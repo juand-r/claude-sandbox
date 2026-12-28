@@ -64,3 +64,26 @@ predicts. The language model's readout (1,303 DNs, lr_io 0.01) would move about 
   normalisation across neurons in FlyNet's readout vs per-feature z-scores in the probe; clipping).
 KC bias only (probe): bias -0.05 -> 81% of KCs active, test 0.368; bias -0.10 -> 76%, 0.366.
   The Wang inputs (uniform 0-1) drive KCs much harder than DoOR odors; a small bias barely sparsens them.
+
+2026-12-27 18:00 Stage A calibration (olfaction/calib.py; results/olfaction/grid_calib*.jsonl). FlyNet's kernel and
+weight normalisation, plus class-level numbers: KC gain g_kc, APL gain g_apl, and a KC bias fitted
+by bisection so 6% of olfactory KCs (KCab-p, KCg-d excluded) respond per odor (Turner et al. 2008).
+Receptors driven by absolute rates x 0.01 (DoOR consensus mapped to 8 + 250 (v - sfr)/(1 - sfr)
+spikes/s, an assumption; or Hallem 2006 SFR + response). 30 ticks; last-tick change <= 0.011.
+Uniform KC threshold, g_kc 8 (first grid: g_kc 2/4/8 behave alike once the bias is refitted):
+  g_apl 8 -> APL removal x2.03 (DoOR) / x1.99 (Hallem); target about 2 (Kennedy 2019 citing Lin 2014).
+  g_apl 2 -> x1.28; g_apl 32 -> x5.0. So APL strength is identifiable from this one check.
+  Separation (1 - cos, as Turner Fig. 5): KC > ORN for 0.88 (DoOR) / 0.96 (Hallem) of odor pairs; target 0.86.
+  PN tuning broader than ORN: 0.98 of 46 glomeruli (DoOR), 1.00 (Hallem); target all 7 of 7.
+  LN removal raises PN responses in 0.55 (DoOR) / 0.75 (Hallem) of responding pairs; target "most".
+  PN responding share 0.52 (criterion: change > 0.01, my choice); target 0.59 +/- 0.14.
+  FAIL: KCs that never respond: 0.46 (DoOR), 0.71 (Hallem). Not a coverage artefact for DoOR: the
+  median KC gets 100% of its PN synapses from glomeruli with DoOR data (Hallem: 39%).
+Per-cell thresholds (percell=2, Kennedy 2019's procedure: each KC fires for 12% of odors with APL
+removed, then the APL gain fitted to bring activity to 6%; APL ratio near 2 by construction):
+  DoOR: silent 0.097, APL x1.90, separation 0.94, g_apl 3.4. Hallem: silent 0.207, x1.73, 0.89.
+  percell=1 (fixed point with APL on) overshoots to 14-53% active; kept in the code for the record.
+INTERPRETATION: with one threshold and two gains per class, the FlyWire model reproduces the
+measured sparseness, APL dependence, separation and AL broadening. It needs per-cell thresholds
+to avoid many silent KCs, as Kennedy 2019 found for a random-wiring model. The language model had
+none of this: zero biases, so 70-84% of KCs were active (forward test above).

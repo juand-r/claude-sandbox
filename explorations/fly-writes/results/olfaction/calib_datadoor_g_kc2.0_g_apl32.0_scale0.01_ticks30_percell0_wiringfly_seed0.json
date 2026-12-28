@@ -1,0 +1,33 @@
+{
+ "settings": {
+  "data": "door",
+  "g_kc": 2.0,
+  "g_apl": 32.0,
+  "scale": 0.01,
+  "ticks": 30,
+  "percell": 0,
+  "wiring": "fly",
+  "seed": 0
+ },
+ "n_odors": 98,
+ "glomeruli_with_data": 47,
+ "kc_bias": -0.2814769744873047,
+ "max_change_last_tick": 0.0033969078212976456,
+ "kc_active": 0.060003176701896574,
+ "kc_active_q10_q90": [
+  0.004564577198148928,
+  0.13237273874631886
+ ],
+ "kc_lifetime": 0.060003176701896574,
+ "kc_silent": 0.4779133361379891,
+ "apl_off_ratio": 2.985405115363978,
+ "sep_kc_gt_orn": 0.9781190826846202,
+ "sep_pairs_with_silent_kc_vector": 0.0,
+ "pn_broader": 0.9782608695652174,
+ "pn_broader_glomeruli": 46,
+ "ln_disinhibit": 0.5540777038851943,
+ "pn_pairs_responding": 0.6202778983933999,
+ "pc1_orn": 0.2684708535671234,
+ "pc1_pn": 0.3126678168773651,
+ "pn_share_responding": 0.5153284671532846
+}
