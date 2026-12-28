@@ -29,10 +29,10 @@ PLASTER, FIRST, LOW = "#c6b288", "#b19c76", "#d3c081"
 
 def materials(k):
     k.material("wall", PLASTER, vary=0.07)
-    k.material("bands", s.shade(PLASTER, 0.98), pattern="rustic", size=(30.0, 0.52), line=0.03, vary=0.06)
-    k.material("first", FIRST, pattern="rustic", size=(30.0, 0.45), line=0.035, vary=0.08)
-    k.material("low", LOW, pattern="rustic", size=(30.0, 0.55), line=0.04, vary=0.05)
-    k.material("wedge", s.shade(LOW, 1.02), pattern="rustic", size=(30.0, 0.5), line=0.03, vary=0.05)
+    k.material("bands", s.shade(PLASTER, 0.98), pattern="rustic", size=(30.0, 0.52), line=0.012, strength=0.6, vary=0.06)
+    k.material("first", FIRST, pattern="rustic", size=(30.0, 0.45), line=0.014, strength=0.6, vary=0.08)
+    k.material("low", LOW, pattern="rustic", size=(30.0, 0.55), line=0.018, strength=0.7, vary=0.05)
+    k.material("wedge", s.shade(LOW, 1.02), pattern="rustic", size=(30.0, 0.5), line=0.018, strength=0.7, vary=0.05)
     k.material("trim", s.shade(PLASTER, 1.04), vary=0.06)
     k.material("orn", s.shade(FIRST, 0.98), pattern="scales", size=(0.3, 0.34), vary=0.14)
     k.material("marble", "#8a5a50", rough=0.45, vary=0.12)

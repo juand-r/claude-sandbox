@@ -398,4 +398,5 @@ def compare(build, path, photo, eye, at, fov, crop=None, height=800, lod=0, **kw
 def write(name, build, refine=(6.0, 32.0, 0.28, 1), **kw):
     """lv.write with fewer triangles split for the light: the walls of these houses have many openings and are in small pieces already."""
     lv.REFINE[:2] = refine, (12.0, 60.0, 0.3, 1)
+    lv.HIDDEN = 1.0                                                  # drop_hidden looks at seven points of a face only: a long sliver of a wall whose ends lie behind two sills was dropped, a hole in the wall
     lv.write(name, build, **kw)

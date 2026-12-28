@@ -21,6 +21,7 @@ X = 42.14                                                                 # half
 BAY = 3.918
 STOREY = 3.73
 FIRST = 9.88                                                              # sill of the first of the five regular storeys
+PITCH, BAR = (0.98, 1.02), 0.16                                            # small windows of the narrow fronts: three by three, width of the stone between them
 W_, H_ = 1.85, 1.72                                                       # regular window
 HALL, SLAB, TOP, HIGH = 3.9, 5.15, 28.9, 34.4                             # soffit of the colonnade, parapet of the loggia, roof of the wings, of the block in the middle
 DEEP = 4.2                                                                # depth of the colonnade
@@ -28,14 +29,14 @@ WS = [(42.14, 0.0), (42.95, 15.14)]                                       # sout
 WN = [(-41.32, 15.14), (-42.14, 0.0)]                                      # north end
 ES, EN = [(44.06, 36.32), (44.82, 50.69)], [(-39.12, 55.72), (-39.9, 41.34)]
 MID = (-18.5, 17.5)                                                       # the cross wing between the courts, from north to south
-STONE = "#c3b9a9"
+STONE = "#c9c2b5"
 
 
 def materials(k):
     k.material("stone", STONE, pattern="ashlar", size=(1.3, STOREY / 4), line=0.012, vary=0.08)
     k.material("trim", s.shade(STONE, 1.04), vary=0.04)
     k.material("rubble", "#8f7b5f", pattern="ashlar", size=(0.55, 0.33), line=0.03, vary=0.3)
-    k.material("grid", STONE, pattern="lattice", size=(0.9, 0.68), line=0.34, vary=0.05)
+    k.material("grid", STONE, pattern="lattice", size=PITCH, line=BAR, vary=0.05)
     k.material("column", "#c9c1b3", vary=0.05)
     k.material("green", "#2f665a", rough=0.5, vary=0.06)
     k.material("glass", "#323c40", rough=0.08, kind="window", pattern="panes", size=(1.18, 6.0), color2="#2f665a", line=0.13, lit=0.35)
@@ -143,28 +144,30 @@ def big_window(k, x):
     pane(k, sbox(x - 0.88, z0 + 0.95, x + 0.88, z1 - 0.62), y - 0.03, "glass2")
 
 
-def strip(k, x, z, rows=4, y=-0.0):
-    """Group of three by three or four small windows between stone bars."""
-    w, h = 2.7, 0.68 * rows - 0.3
-    p = sbox(x - w / 2 + 0.1, z, x + w / 2 - 0.1, z + h)
-    if k.lod == 2:
-        return pane(k, p, -0.06, "band")
+def group(x, z):
+    """Outline of three by three small windows, x: middle, z: lower edge."""
+    w, h = 3 * PITCH[0] - BAR, 3 * PITCH[1] - BAR
+    return sbox(x - w / 2, z, x + w / 2, z + h)
+
+
+def strip(k, x, z):
+    """One group of small windows: the pane and before it the stone bars. The pattern has its bars in the middle of its cells, so the first cell begins half an opening beside the edge."""
+    p = group(x, z)
+    start = (p.bounds[0] + (PITCH[0] - BAR) / 2, z + (PITCH[1] - BAR) / 2)
     if k.lod == 0:
         with k.use("stone"):
             lv.rim(k, p, 0.0, 0.25)
         pane(k, p, 0.25, "small")
-        with k.use("grid"):
-            lv.poly_face(k, p, 0.03, uv0=(x - w / 2 - 0.1 + 0.1, z - 0.34))
     else:
         pane(k, p, -0.03, "small")
-        with k.use("grid"):
-            lv.poly_face(k, p, -0.07, uv0=(x - w / 2, z - 0.34))
+    with k.use("grid"):
+        lv.poly_face(k, p, -0.01 if k.lod == 0 else -0.1, uv0=start)
 
 
-def narrow(k, a, b, x, groups, rows=4, balcony=False, base=0):
+def narrow(k, a, b, x, groups, balcony=False, base=0):
     """Narrow front of a wing: almost closed wall with one strip of small windows; z: sills of its groups. base: 1, -1: the wing stands on a base of rough stone, which leaves the end of the colonnade open at x = 0 or at the other end."""
     with k.along(a, b) as L:
-        ps = [] if k.lod else [sbox(x - 1.25, z, x + 1.25, z + 0.68 * rows - 0.3) for z in groups]
+        ps = [] if k.lod else [group(x, z) for z in groups]
         door = [sbox(x - 1.4, 6.15, L - 1.0, 7.85)] if balcony else []
         with k.use("stone"):
             poly = sbox(0, HALL if base else FOOT, L, TOP)
@@ -173,8 +176,12 @@ def narrow(k, a, b, x, groups, rows=4, balcony=False, base=0):
             lv.poly_face(k, poly, 0)
             for p in door:
                 lv.rim(k, p, 0, 1.2)
-        for z in groups:
-            strip(k, x, z, rows)
+        if k.lod == 2:                                                         # the groups above each other as one surface, whose bars are the wall between them
+            z0, z1 = groups[0], groups[-1] + STOREY
+            with k.use("rows"):
+                k.mesh([[x - 1.39, -0.06, z0], [x + 1.39, -0.06, z0], [x + 1.39, -0.06, z1], [x - 1.39, -0.06, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[0.29, 1], [0.29, 2], [0.29 + len(groups), 2], [0.29 + len(groups), 1]], aux=k.rng.random())
+        for z in groups if k.lod < 2 else ():
+            strip(k, x, z)
         if balcony:
             pane(k, door[0], 1.2 if k.lod < 2 else -0.05, "band")
             with k.use("trim"):
@@ -191,15 +198,15 @@ def narrow(k, a, b, x, groups, rows=4, balcony=False, base=0):
 
 def ends(k):
     g4 = [FIRST - 0.35 + STOREY * i for i in range(5)]
-    narrow(k, *WS, 9.1, g4, 4, balcony=True, base=1)
+    narrow(k, *WS, 9.1, g4, balcony=True, base=1)
     g3 = [FIRST - 0.35 + STOREY * i for i in range(-1, 5)]
-    narrow(k, *WN, 7.6, g3, 3, base=-1)
+    narrow(k, *WN, 7.6, g3, base=-1)
     with k.along(*WN) as L:                                                 # coat of arms
         if k.lod == 0:
             with k.use("black"):
                 g8.relief(k, Polygon([(L - 3.5 + a, 25.6 + b) for a, b in ((-0.55, 0.9), (-0.6, -0.1), (-0.35, -0.75), (0, -1.0), (0.35, -0.75), (0.6, -0.1), (0.55, 0.9), (0.35, 1.05), (0.3, 1.5), (0.1, 1.75), (-0.1, 1.75), (-0.3, 1.5), (-0.35, 1.05))]), 0.14)
-    narrow(k, *ES, 7.0, [FIRST - 0.35 + STOREY * i for i in range(-2, 5)], 3)
-    narrow(k, *EN, 7.2, [FIRST - 0.35 + STOREY * i for i in range(-1, 5)], 3)
+    narrow(k, *ES, 7.0, [FIRST - 0.35 + STOREY * i for i in range(-2, 5)])
+    narrow(k, *EN, 7.2, [FIRST - 0.35 + STOREY * i for i in range(-1, 5)])
 
 
 def street_front(k):
@@ -219,14 +226,14 @@ def courts(k):
     y0, y1 = 15.14, 37.1
     floors = range(-1, 5)
     line = lambda x0, x1, c: [abs(x1 - x0) / 2 + BAY * (i - (c - 1) / 2) for i in range(c)]
-    wall(k, (WS[1][0], y0), (m, y0), regular(line(m, WS[1][0], 6), floors))
-    wall(k, (n, y0), (WN[0][0], y0), regular(line(n, WN[0][0], 5), floors))
-    wall(k, (m, y1), ES[0], regular(line(m, ES[0][0], 6), floors))
-    wall(k, EN[1], (n, 40.1), regular(line(n, EN[1][0], 5), floors))
+    wall(k, (WS[1][0], y0), (m, y0), regular(line(m, WS[1][0], 6), floors, far=False))
+    wall(k, (n, y0), (WN[0][0], y0), regular(line(n, WN[0][0], 5), floors, far=False))
+    wall(k, (m, y1), ES[0], regular(line(m, ES[0][0], 6), floors, far=False))
+    wall(k, EN[1], (n, 40.1), regular(line(n, EN[1][0], 5), floors, far=False))
     # cross wing: regular windows and a field of small ones
     for a, b, big, small in (((m, y0), (m, y1), (11.2, 14.1, 17.0, 19.9), (2.2, 3.9, 5.6, 7.3)), ((n, 40.1), (n, y0), (3.2, 6.6, 10.0, 13.4), (16.6, 18.3, 20.0, 21.7))):
         with k.along(a, b) as L:
-            tiny = [Row(small, FIRST + 1.25 * i, 0.75, 0.72, frame=0, sill=0, glass="small", flat=True, far=i % 3 == 1) for i in range(-1, 14)]
+            tiny = [Row(small, FIRST + 1.25 * i, 0.75, 0.72, frame=0, sill=0, glass="small", flat=True, far=False) for i in range(-1, 14)]
             with k.use("stone"):
                 s.front(k, L, FOOT, TOP, [*regular(big, floors), *tiny], depth=0.22)
             for r in regular(big, floors):

@@ -1,7 +1,7 @@
 """Ministry of Agriculture, Budapest (Gyula Bukovics, 1885-1887), Kossuth Lajos ter 11, opposite the Parliament: arcades along the square, a loggia of Corinthian columns in the middle and at both corners.
 
 The house is a building site since 2022. This is the finished state: the front as it was and is being restored, with the new roof (steep hipped roof in the middle, a glazed gallery set
-back above the main cornice of the wings), after the model that the ministry exhibits and the steel frame that stood in March 2026. No scaffolding.
+back above the main cornice of the wings), after the model that the ministry exhibits and the steel frame that stood in February 2026. No scaffolding.
 
 Looked up: outline from OpenStreetMap; year and architect from the Hungarian list of monuments (no. 510).
 Measured in a frontal photograph of 2015 with the width of the outline as the scale (about 3 percent): all heights and axes of the front. In other photographs: number of axes at the sides,
