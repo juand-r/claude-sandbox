@@ -1,0 +1,359 @@
+"""Red Cross headquarters, Disz ter 1: Alajos Hauszmann and Sandor Hultl, 1902 to 1903; pulled down after the war and built again with the old fronts until 2025. White, two round corners with domes of grey metal.
+
+Measured: outline from the map (front to the south-east 27 m between the corners, side to Disz ter 35 m). Heights and window axes from photograph 01 of 9 March 2025 (focal length known, 2.5 pixels off):
+string courses 4.9 and 13.9, main cornice 19.1, gable over the door 22.9, edge of the steep roof 25.2, lantern of the domes 28.4, needles 34.3 m. The laser scan has the roof edge at the same height.
+Stone work of the first floor from photograph 03, roof and dome from 04.
+Guessed: north-east side (built like the side to Disz ter), the last four windows of the side to Disz ter (mirror of the first ones), the court.
+
+z = 0 lies 161.92 m above the sea; the pavement before the front is at -1.2 m.
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import shapely
+from shapely.geometry import Polygon
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shared_14 as s14  # noqa: E402
+import shared_4 as s4  # noqa: E402
+import shared_group8 as s8  # noqa: E402
+import shared_known_buda as kb  # noqa: E402
+from kit.kit import arched, preview, rect  # noqa: E402
+
+E, N, FRONT, GROUND = -281.6, 167.1, 140.0, 161.92
+FOOT, PLINTH = -4.2, -0.6
+SILL = (0.3, 5.4, 9.96, 14.27)                                     # sills and heights of the windows, storey by storey
+TALL = (2.65, 2.2, 1.95, 1.9)
+CORN, TOP, OUT, EDGE = 18.15, 19.1, 1.0, 25.2                      # main cornice, upper edge of the steep roof
+A, RA = (-14.7, -16.1), 4.65                                       # middle and radius of the south corner
+B, RB = (12.9, -15.6), 4.1                                         # of the east corner
+STEPS = (17.5, 17.0, 21.0, 17.0, 17.5)                             # degrees of the five flat pieces of a round corner
+BACK_L, BACK_R = (-22.21, 19.22), (26.24, 18.36)
+COURT = [(-6.71, 11.87), (8.32, 12.18), (8.78, -7.43), (-6.25, -7.73)]
+
+
+def arc(c, r, start):
+    a = np.radians(start + np.concatenate([[0], np.cumsum(STEPS)]))
+    return [(c[0] + r * math.cos(t), c[1] + r * math.sin(t)) for t in a]
+
+
+LEFT, RIGHT = arc(A, RA, 180), arc(B, RB, 270)
+RING = [*LEFT, *RIGHT, BACK_R, BACK_L]                             # counter-clockwise, starts at the side to Disz ter
+
+
+def materials(k):
+    k.material("wall", "#c9c2b4", vary=0.04)
+    k.material("base", "#c9c2b4", pattern="bands", size=(1.0, 0.42), line=0.03, color2="#a09988", vary=0.03)
+    k.material("trim", "#d2ccbf", vary=0.04)
+    k.material("stone", "#bdb19f", pattern="ashlar", size=(1.2, 0.7), line=0.015, color2="#958a78", vary=0.08)
+    k.material("glass", "#39434a", rough=0.12, kind="window", pattern="panes", size=(0.55, 1.1), line=0.08, color2="#3a4634", lit=0.25)
+    k.material("door", "#3a2c22", rough=0.6, pattern="planks", size=(0.5, 1.2), line=0.03, color2="#241a13", vary=0.1)
+    k.material("roof", "#474e54", rough=0.55, metal=0.25, pattern="bands", size=(1.0, 0.36), line=0.03, color2="#33393e", vary=0.08)
+    k.material("lead", "#6b7172", rough=0.45, metal=0.45, vary=0.1)
+
+
+def openings(k, ops, outline, mat="wall"):
+    """Wall with windows; at the farthest level the windows are plates before a closed wall."""
+    if k.lod < 2:
+        with k.use(mat):
+            k.wall(1, 1, ops, 0.26, outline=outline, glass="glass", reveal="trim")
+        return
+    with k.use(mat):
+        s14.sheet(k, outline, 0.0)
+    for op in ops:
+        a, z0, b, z1 = op[0].bounds
+        with k.use("door" if op[1] == "door" else "glass"):
+            k.face([(a, -0.04, z0), (b, -0.04, z0), (b, -0.04, z1), (a, -0.04, z1)])
+
+
+def window(k, x, i, w=1.12, rich=True, wide=0.75):
+    """Window of storey i with its stucco. rich: with gable and hangings; wide: how far the gable reaches beyond the window."""
+    z, h = SILL[i], TALL[i]
+    op = rect(x, z, w, h)
+    if k.lod == 2:
+        return op
+    a = w / 2
+    with k.use("trim"):
+        if i == 0:
+            s8.block(k, x - a - 0.2, x + a + 0.2, z - 0.18, z, 0.16)
+            if k.lod == 0:
+                s8.relief(k, Polygon([(x - 0.2, z + h), (x + 0.2, z + h), (x + 0.32, z + h + 0.75), (x - 0.32, z + h + 0.75)]), 0.2)
+                for s in (-1, 1):
+                    s8.relief(k, Polygon([(x + s * 0.28, z + h), (x + s * 0.7, z + h), (x + s * 1.0, z + h + 0.62), (x + s * 0.42, z + h + 0.62)]), 0.09)
+        elif i == 1:
+            s8.frame(k, op, 0.17, 0.08)
+            s8.block(k, x - a - 0.3, x + a + 0.3, z - 0.15, z, 0.16)
+            if rich:
+                s8.block(k, x - a - 0.35, x + a + 0.35, z + h + 0.25, z + h + 0.95, 0.07)
+                q = [(x - a - wide, z + h + 0.95), (x - a - 0.05, z + h + 0.95), (x - a + 0.1, z + h + 1.3), (x + a - 0.1, z + h + 1.3), (x + a + 0.05, z + h + 0.95), (x + a + wide, z + h + 0.95)]
+                s14.moulding(k, q, [(0, 0), (0.24, 0.1), (0.3, 0.22), (0, 0.27)])
+                if k.lod == 0:
+                    kb.shield(k, x, z + h + 0.72, 0.36)
+                    for s in (-1, 1):
+                        s8.block(k, x + s * (a + 0.32) - 0.07, x + s * (a + 0.32) + 0.07, z + h - 0.7, z + h + 0.3, 0.12)
+        elif i == 2:
+            s8.frame(k, op, 0.15, 0.08)
+            s8.block(k, x - a - 0.3, x + a + 0.3, z - 0.15, z, 0.18)
+            s8.block(k, x - a - 0.3, x + a + 0.3, z + h + 0.4, z + h + 0.55, 0.2)
+            if k.lod == 0 and rich:
+                s8.block(k, x - a, x + a, z - 0.6, z - 0.2, 0.07)
+                s8.relief(k, Polygon([(x + 0.34 * math.cos(t), z - 0.45 + 0.4 * math.sin(t)) for t in np.linspace(0, math.pi, 6)]), 0.13)
+                for s in (-1, 1):
+                    s8.block(k, x + s * (a + 0.2) - 0.09, x + s * (a + 0.2) + 0.09, z + h + 0.05, z + h + 0.4, 0.14)
+        else:
+            s8.frame(k, op, 0.14, 0.07)
+            if k.lod == 0 and rich:
+                kb.garland(k, x, z + h + 0.75, w + 0.5, 0.26, 0.16, 0.12, ends=0.35)
+    return op
+
+
+def levels(k, L, x0=0.0, rich=True):
+    """Plinth, string courses and frieze from x0 to x0 + L."""
+    a, b = x0, x0 + L
+    with k.use("stone"):
+        kb.plate(k, a, b, FOOT, PLINTH, 0.18 if k.lod < 2 else 0.05)
+    with k.use("trim"):
+        if k.lod == 2:
+            kb.plate(k, a, b, 4.5, 4.95, 0.06); kb.plate(k, a, b, 13.3, 13.9, 0.06)
+            return
+        s8.block(k, a, b, PLINTH, PLINTH + 0.14, 0.24)
+        s8.block(k, a, b, 4.3, 4.45, 0.12); s8.block(k, a, b, 4.62, 4.95, 0.3)
+        s8.block(k, a, b, 12.75, 12.88, 0.1); s8.block(k, a, b, 13.45, 13.62, 0.18); s8.block(k, a, b, 13.62, 13.9, 0.34)
+        s8.block(k, a, b, 17.0, 17.14, 0.1); s8.block(k, a, b, 17.95, 18.17, 0.2)
+        if k.lod == 0 and rich:
+            n = max(1, round(L / 0.8))
+            for i in range(n):
+                s8.relief(k, Polygon(s4.circle(a + L * (i + 0.5) / n, 13.17, 0.2, 6)), 0.09)
+
+
+def side(k, p0, p1, axes, x_door=None, strips=(), rich=True):
+    """A straight front from p0 to p1: grooved ground floor, three plain storeys above, windows on `axes`."""
+    with k.along(p0, p1) as L:
+        low = [window(k, x, 0) for x in axes if x != x_door]
+        if x_door is not None:
+            low.append(arched(x_door, -1.6, 2.2, 5.0, "door"))
+        openings(k, low, shapely.box(0, FOOT, L, 4.5), "base")
+        openings(k, [window(k, x, i, rich=rich) for x in axes for i in (1, 2, 3)], shapely.box(0, 4.5, L, CORN + 0.05))
+        levels(k, L, rich=rich)
+        if k.lod < 2:
+            with k.use("trim"):
+                for x in strips:                                   # flat strips with masks and long hangings
+                    s8.block(k, x - 0.62, x + 0.62, 13.9, 18.0, 0.12)
+                    s8.block(k, x - 0.62, x + 0.62, 4.95, 12.75, 0.1)
+                    if k.lod == 0 and rich:
+                        kb.shield(k, x, 16.6, 0.62)
+                        s8.relief(k, Polygon([(x + 0.4 * math.cos(t), 15.1 + 0.62 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)[:-1]]), 0.2)
+                        for u in (-0.28, 0.0, 0.28):
+                            s8.block(k, x + u - 0.06, x + u + 0.06, 9.4 + abs(u) * 3, 12.7, 0.17)
+                        kb.shield(k, x, 12.2, 0.4)
+        if x_door is not None:
+            portal(k, x_door)
+
+
+def portal(k, x):
+    """Arched door between two half columns that carry a balcony."""
+    with k.use("trim"):
+        if k.lod == 2:
+            s8.block(k, x - 2.6, x + 2.6, 4.1, 5.5, 1.1)
+            return
+        s8.frame(k, arched(x, -1.6, 2.2, 5.0), 0.34, 0.14)
+        for s in (-1, 1):
+            k.box(0.95, 0.8, 1.7, x + s * 1.95, -0.4, FOOT + 1.5)
+            k.lathe([(0.4, -1.0), (0.4, -0.85), (0.31, -0.75), (0.33, 0.8), (0.27, 3.2), (0.36, 3.35), (0.4, 3.55)], 10 if k.lod == 0 else 6, x + s * 1.95, -0.42)
+            k.box(0.85, 0.85, 0.35, x + s * 1.95, -0.42, 3.55, bottom=True)
+        k.box(5.0, 1.15, 0.5, x, -0.57, 3.9, bottom=True)
+        k.box(4.8, 1.05, 0.14, x, -0.53, 5.36, bottom=True)
+        if k.lod == 0:
+            posts(k, [(x - 2.3, -0.95), (x + 2.3, -0.95)], 4.4, 5.36, 9)
+            kb.shield(k, x, 3.62, 0.3)
+        else:
+            s8.block(k, x - 2.4, x + 2.4, 4.4, 5.36, 0.98)
+
+
+def posts(k, path, z0, z1, n):
+    """Row of small balusters along a line, with square posts at its corners."""
+    for i, (p, q) in enumerate(zip(path[:-1], path[1:])):
+        for j in range(n + 1):
+            t = j / n
+            x, y = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
+            if j in (0, n):
+                k.box(0.3, 0.3, z1 - z0, x, y, z0)
+            else:
+                k.lathe([(0.07, z0), (0.13, z0 + 0.3), (0.05, z1 - 0.25), (0.09, z1)], 5, x, y)
+
+
+def corner(k, pts, c, r, storeys=(0, 1, 2, 3)):
+    """Round corner with three windows on every floor and a balcony at the first."""
+    for i in range(5):
+        with k.along(pts[i], pts[i + 1]) as L:
+            w = (0, 0.95, 1.4, 0.95, 0)[i] * r / RA
+            low = [window(k, L / 2, 0, w, False)] if w else []
+            up = [window(k, L / 2, j, w, rich=i == 2, wide=0.12) for j in (1, 2, 3)] if w else []
+            openings(k, low, shapely.box(0, FOOT, L, 4.5), "base")
+            openings(k, up, shapely.box(0, 4.5, L, CORN + 0.05))
+            levels(k, L)
+    q = lambda d, a: [(c[0] + (p[0] - c[0]) * (r + d) / r, c[1] + (p[1] - c[1]) * (r + d) / r) for p in a]
+    ends = pts[1:5]
+    with k.use("trim"):
+        if k.lod == 2:
+            k.prism([*q(1.0, ends), *q(-0.2, ends)[::-1]], 4.0, 5.45, bottom=True)
+            return
+        k.prism([*q(1.15, ends), *q(-0.1, ends)[::-1]], 4.0, 4.4, bottom=True)
+        k.prism([*q(1.1, ends), *q(0.78, ends)[::-1]], 5.35, 5.5, bottom=True)
+        if k.lod == 0:
+            posts(k, q(0.94, ends), 4.4, 5.35, 6)
+            for t in (1, 4):
+                p, o = q(0.5, [pts[t]])[0], math.degrees(math.atan2(pts[t][1] - c[1], pts[t][0] - c[0]))
+                with k.at(p[0], p[1], 0, yaw=o + 90):
+                    k.box(0.36, 0.95, 0.55, 0, 0, 3.45, bottom=True); k.box(0.3, 0.6, 0.45, 0, 0.2, 3.0, bottom=True)
+        else:
+            k.prism([*q(1.05, ends), *q(0.85, ends)[::-1]], 4.4, 5.35)
+
+
+def dome(k, c, r, out):
+    """Metal dome over a round corner with lantern and needle; out: azimuth in the plan (degrees) to which the stone dormer looks."""
+    n = (24, 14, 8)[k.lod]
+    s = r / RA
+    with k.use("roof"):
+        k.lathe([(4.15 * s, 19.3), (4.02 * s, 20.6), (3.75 * s, 22.6), (3.55 * s, 23.6)] if k.lod < 2 else [(4.15 * s, 19.3), (3.5 * s, 23.9)], n, *c)
+        k.lathe([(3.4 * s, 24.2), (3.12 * s, 25.0), (2.6 * s, 25.7), (1.95 * s, 26.25), (1.6 * s, 26.5)] if k.lod < 2 else [(3.5 * s, 23.9), (2.7 * s, 25.7), (1.3 * s, 26.8)], n, *c)
+    with k.use("lead"):
+        if k.lod < 2:
+            k.lathe([(3.55 * s, 23.6), (3.75 * s, 23.7), (3.75 * s, 23.95), (3.55 * s, 24.05), (3.5 * s, 24.2), (3.38 * s, 24.22)], n, *c)
+            k.lathe([(1.55 * s, 26.45), (1.9 * s, 26.55), (1.9 * s, 26.75), (1.35 * s, 26.85), (1.2 * s, 27.4), (1.4 * s, 27.5), (1.35 * s, 27.65), (0.85 * s, 28.1), (0.4, 28.4), (0.25, 28.65), (0.42, 28.95), (0.42, 29.2), (0.18, 29.5), (0.1, 30.0), (0.07, 32.3), (0.2, 32.4), (0.06, 32.55), (0.015, 34.3)], n // 2, *c)
+            for i in range(4):
+                t = math.radians(out + 45 + 90 * i)
+                k.lathe([(0.14, 26.7), (0.2, 27.0), (0.08, 27.3), (0.02, 27.8)], 5, c[0] + 1.75 * s * math.cos(t), c[1] + 1.75 * s * math.sin(t))
+            if k.lod == 0:
+                for i in range(4):                                 # raised ribs of the dome
+                    t = math.radians(out + 45 + 90 * i)
+                    k.tube([(c[0] + q * s * math.cos(t), c[1] + q * s * math.sin(t), z) for q, z in ((3.45, 24.25), (3.18, 25.0), (2.66, 25.72), (2.0, 26.28))], 0.16, 5)
+        else:
+            k.lathe([(1.3 * s, 26.8), (1.2 * s, 27.8), (0.25, 28.8), (0.02, 33.5)], 5, *c)
+    with k.at(*c, 0, yaw=out + 90), k.at(0, -4.05 * s, 0):         # dormer of stone
+        with k.use("trim"):
+            o = [(-1.2, 19.2), (1.2, 19.2), (1.1, 20.4), (0.85, 21.2), (0.95, 22.0), (0.6, 22.5), (0, 23.2), (-0.6, 22.5), (-0.95, 22.0), (-0.85, 21.2), (-1.1, 20.4)]
+            win = arched(0, 19.5, 1.05, 1.95)
+            if k.lod < 2:
+                k.wall(1, 1, [win], 0.25, outline=Polygon(o), glass="glass", reveal="trim")
+                s8.frame(k, win, 0.18, 0.1)
+                s14.moulding(k, [(-1.05, 22.1), (-0.6, 22.5), (0, 23.15), (0.6, 22.5), (1.05, 22.1)], [(0, 0), (0.25, 0.1), (0.25, 0.2), (0, 0.22)])
+                for z0, x0, z1, x1 in ((19.2, 1.2, 20.4, 1.1), (20.4, 1.1, 21.2, 0.85), (21.2, 0.85, 22.0, 0.95), (22.0, 0.95, 22.5, 0.6), (22.5, 0.6, 23.2, 0.0)):
+                    k.face([(x0, 0, z0), (x0, 1.6, z0), (x1, 1.6, z1), (x1, 0, z1)]); k.face([(-x0, 1.6, z0), (-x0, 0, z0), (-x1, 0, z1), (-x1, 1.6, z1)])
+                k.lathe([(0.12, 23.1), (0.3, 23.5), (0.12, 23.8), (0.02, 24.2)], 6, 0, 0.2)
+                if k.lod == 0:
+                    for t in (-1, 1):
+                        s8.relief(k, Polygon(s4.circle(t * 1.05, 19.75, 0.42, 8)), 0.16)
+                with k.at(0, 1.6, 0, yaw=180):
+                    s14.sheet(k, [(-a, b) for a, b in o][::-1], 0.0)
+            else:
+                s14.sheet(k, o, 0.0)
+                with k.at(yaw=180):
+                    s14.sheet(k, [(-a, b) for a, b in o][::-1], 0.0)
+                with k.use("glass"):
+                    k.face([(-0.5, -0.04, 19.5), (0.5, -0.04, 19.5), (0.5, -0.04, 21.3), (-0.5, -0.04, 21.3)])
+
+
+def roof(k):
+    """Main cornice, steep metal roof with small round dormers, flat top round the court."""
+    front = [BACK_L, *RING[:12], BACK_R]
+    with k.use("trim"):
+        kb.eaves(k, front, OUT, TOP - CORN, CORN)
+        if k.lod == 0:
+            for a, b in zip(front[:-1], front[1:]):
+                n = max(1, round(math.dist(a, b) / 0.8))
+                with k.along(a, b) as L:
+                    for i in range(n):
+                        x = L * (i + 0.5) / n
+                        s8.block(k, x - 0.14, x + 0.14, CORN + 0.18, CORN + 0.45, 0.68)
+        k.flat([*[(p[0], p[1]) for p in RING]], TOP - 0.02)        # floor behind the cornice
+    if k.lod < 2:
+        with k.use("trim"):
+            for a, b, m in ((LEFT[-1], RIGHT[0], 6), (BACK_L, LEFT[0], 8), (RIGHT[-1], BACK_R, 8)):
+                with k.along(a, b) as L:
+                    k.box(L, 0.3, 0.45, L / 2, 0.35, TOP - 0.05)
+                    for i in range(m + 1):
+                        x = 0.7 + (L - 1.4) * i / m
+                        k.box(0.8, 0.5, 0.85, x, 0.35, TOP - 0.05)
+                        if k.lod == 0 and i % 2 == 0:
+                            with k.use("lead"):
+                                s8.urn(k, 1.3, x, 0.35, TOP + 0.8, 6)
+    foot = [(-20.9, 18.9), (-18.7, -15.9), (-14.6, -19.7), (12.8, -18.8), (15.9, -15.6), (24.9, 18.1)]
+    top = [(-18.0, 18.9), (-15.7, -15.0), (-13.2, -16.6), (11.8, -15.8), (13.2, -14.4), (22.0, 18.1)]
+    with k.use("roof"):
+        for i in range(5):
+            k.face([(*foot[i], TOP), (*foot[i + 1], TOP), (*top[i + 1], EDGE), (*top[i], EDGE)])
+        deck = Polygon(top, [COURT])
+        k.flat(deck, EDGE) if k.lod < 2 else k.flat(top, EDGE)
+        k.face([(*foot[5], TOP), (*foot[0], TOP), (*top[0], EDGE), (*top[5], EDGE)])
+    with k.use("lead"):
+        if k.lod < 2:
+            for a, b in ((top[2], top[3]), (top[0], top[1]), (top[4], top[5])):
+                with k.along(a, b) as L:
+                    s8.strip(k, L, L / 2, EDGE - 0.52, 0.5, 0.3)
+                    for i in range(int(L / 2.2) + 1):
+                        k.lathe([(0.09, EDGE), (0.14, EDGE + 0.4), (0.03, EDGE + 0.8)], 4, 0.4 + (L - 0.8) * i / max(1, int(L / 2.2)), 0.3)
+                    if k.lod == 0:                                 # round openings in the slope
+                        for i in range(4):
+                            x = L * (i + 0.5) / 4
+                            with k.at(x, -1.5, 22.2):
+                                s8.relief(k, Polygon(s4.circle(0, 0, 0.62, 10)), 0.35)
+    if k.lod < 2:                                                  # court
+        for a, b in zip(COURT, COURT[1:] + COURT[:1]):
+            with k.along(a, b) as L:
+                n = round(L / 3.2)
+                openings(k, [rect(L * (i + 0.5) / n, z, 1.15, h) for i in range(n) for z, h in zip(SILL, TALL)] if k.lod == 0 else [], shapely.box(0, FOOT + 1, L, EDGE))
+        with k.use("stone"):
+            k.flat(shapely.geometry.polygon.orient(Polygon(COURT)), -0.6)
+
+
+def gable(k):
+    """Curved stone gable over the door of the south-east front."""
+    p, q = LEFT[-1], RIGHT[0]
+    with k.along(p, q) as L:
+        x = L / 2
+        o = [(-4.3, TOP), (4.3, TOP), (4.2, 19.7), (3.4, 20.0), (2.6, 20.1), (1.9, 20.8), (1.6, 21.9), (0.9, 22.3), (0.5, 22.8), (-0.5, 22.8), (-0.9, 22.3), (-1.6, 21.9), (-1.9, 20.8), (-2.6, 20.1), (-3.4, 20.0), (-4.2, 19.7)]
+        o = Polygon([(x + a, b) for a, b in o])
+        with k.at(0, -0.35, 0), k.use("trim"):
+            s8.relief(k, o, 0.25)
+            with k.at(0, 0, 0, yaw=180):
+                s8.relief(k, shapely.affinity.scale(o, -1, 1, origin=(0, 0)), 0.5)
+            if k.lod == 0:
+                with k.at(0, -0.25, 0):
+                    kb.shield(k, x, 21.2, 0.95)
+                for s in (-1, 1):
+                    s8.relief(k, Polygon(s4.circle(x + s * 3.6, 19.75, 0.45, 9)), 0.4)
+
+
+def build(k):
+    materials(k)
+    front = math.dist(LEFT[-1], RIGHT[0])
+    corner(k, LEFT, A, RA)
+    corner(k, RIGHT, B, RB)
+    mid = front / 2
+    side(k, LEFT[-1], RIGHT[0], [mid - 9.0, mid - 4.5, mid, mid + 4.5, mid + 9.0], x_door=mid, strips=(mid - 11.9, mid + 11.9))
+    L = math.dist(BACK_L, LEFT[0])
+    axes = [L - t for t in (3.95, 7.0, 11.7, 14.85, 18.15, 21.45, 24.6, 29.3, 32.3)]
+    side(k, BACK_L, LEFT[0], axes, x_door=axes[4], strips=(L - 1.2, L - 9.35, L - 26.95))
+    L = math.dist(RIGHT[-1], BACK_R)
+    axes = [t for t in (3.95, 7.0, 11.7, 14.85, 18.15, 21.45, 24.6, 29.3, 32.3)]
+    side(k, RIGHT[-1], BACK_R, axes, strips=(1.2, 9.35, 26.95), rich=False)
+    with k.use("wall"), k.along(BACK_R, BACK_L) as L:              # wall to the neighbour
+        s14.sheet(k, shapely.box(0, FOOT, L, TOP), 0.0)
+    roof(k)
+    gable(k)
+    dome(k, A, RA, 225.0); dome(k, B, RB, 315.0)
+    k.lamp(-0.9 - 2.6, -21.3, 2.4, 8); k.lamp(-0.9 + 2.6, -21.3, 2.4, 8)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["preview"]:
+        preview(build, sys.argv[2], lod=int(sys.argv[3]) if len(sys.argv) > 3 else 0, size=(900, 700), views=[
+            ((-30, -43.9, 0.7), (-6, -18, 11), 54), ((-1, -48, 1), (-1, -20, 11), 55), ((-55, -5, 2), (-20, 0, 10), 55),
+            ((-45, -50, 45), (-3, -3, 12), 42), ((50, -40, 40), (5, 0, 12), 45), ((-28, -30, 14), (-15, -17, 19), 45)])
+    else:
+        s8.export("red_cross_headquarters", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["r17222009"], rays=(56, 32, 24),
+                  info={"name": "Vöröskereszt-székház (Red Cross headquarters)", "year": "1903, rebuilt 2025", "architect": "Alajos Hauszmann, Sándor Hültl"})

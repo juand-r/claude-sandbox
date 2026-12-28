@@ -232,7 +232,7 @@ def tower(k):
                 with k.at(0, -h, 0):
                     op = kb.round_top(k, 0, 29.4, 1.55, 3.29)
                     top = kb.arc_line(0, 35.9, 1.75, 1.45, 8 if k.lod < 2 else 4)
-                    storey(k, h, 28.15, 35.5, op, 28.2, 29.38, 34.3, Polygon([(-h, a), (h, a), (h, 35.9), *top[::-1], (-h, 35.9)]))
+                    storey(k, h, 28.15, 35.5, op, 28.2, 29.38, 34.3, Polygon([(-h, a), (h, a), (h, 35.9), *top[::-1], (-h, 35.9)]), gap=1.42)
                     with k.use("cream"):
                         kb.plate(k, -h, h, a, 28.15, 0.12)
                         curve = kb.arc_line(0, 35.5, 1.75, 1.45, 10 if k.lod == 0 else 4, wings=(-h - 0.42, h + 0.42))
@@ -255,8 +255,8 @@ def tower(k):
         helmet(k)
 
 
-def storey(k, h, z0, z1, op, rail0, rail1, cap, outline):
-    """One side of a storey of the tower: blue wall, arched opening with a balustrade, pillars at the corners."""
+def storey(k, h, z0, z1, op, rail0, rail1, cap, outline, gap=0.0):
+    """One side of a storey of the tower: blue wall, arched opening with a balustrade, pillars at the corners. gap: half width of the hole in the upper band for the clock."""
     with k.use("field"):
         k.wall(1, 1, [op], 0.3, outline=outline, glass="louvre", reveal="cream")
     with k.use("cream"):
@@ -270,7 +270,8 @@ def storey(k, h, z0, z1, op, rail0, rail1, cap, outline):
                 with k.at(x, 0, cap - 0.9):
                     kb.ionic(k, w * 0.9, 0.9, 0.26, drop=False)
         e = 0.18 if k.lod == 2 else 0.0
-        kb.plate(k, -h - e, h + e, cap, z1, 0.14 if k.lod < 2 else 0.18)
+        for a, b in ((-h - e, -gap), (gap, h + e)) if gap else ((-h - e, h + e),):
+            kb.plate(k, a, b, cap, z1, 0.14 if k.lod < 2 else 0.18)
         s8.frame(k, op, 0.32, 0.12)
         kb.balcony(k, 0, rail0, rail1, 2.4, 0.34)
         if k.lod == 0:

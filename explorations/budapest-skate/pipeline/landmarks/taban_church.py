@@ -1,0 +1,297 @@
+"""Church of Saint Catherine in the Taban, Attila ut 11: built 1728 to 1736, new front 1753, burnt in 1810 and given its present helmet afterwards; pale yellow with white window frames.
+
+Measured: outline from the map (front 19.7 m). Heights from photographs 01 of 2023 and 02 of 2021, solved together (3 and 4 pixels off): main cornice 13.4, cornices of the tower 21.85 and 30.1, gable 22.25,
+ball 50.9, cross 53.2 m; places of all windows, niches and pillars of the front from the same cameras. Roof from the aerial photograph and from photograph 09 (ridge at 21 m).
+Guessed: windows of the long sides (07 shows two of the south side, with the shape of those of the front), choir windows.
+
+z = 0 lies 106.91 m above the sea; the place before the front is at -0.25 m.
+"""
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import shapely
+from shapely.geometry import Polygon
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shared_14 as s14  # noqa: E402
+import shared_4 as s4  # noqa: E402
+import shared_group8 as s8  # noqa: E402
+import shared_known_buda as kb  # noqa: E402
+from kit.kit import arched, preview, rect, segmental  # noqa: E402
+
+E, N, FRONT, GROUND = 277.1, -625.7, 134.1, 106.91
+Y0 = -20.8                                                         # plane of the front
+XL, XR, XT = -11.95, 7.77, -5.3                                    # ends of the front, right edge of the tower
+XM = 0.7                                                           # axis of gable, door and nave window
+TX, TY, HALF = (XL + XT) / 2, Y0 + 3.33, 3.32                      # axis and half width of the tower
+FOOT, BASE = -2.0, 1.36
+CORN, TOP, OUT = 12.4, 13.4, 1.0                                   # main cornice
+PILLARS = [(-11.9, -10.8), (-6.5, -5.35), (-2.74, -1.66), (3.1, 4.35), (6.8, 7.77)]
+RIDGE = 21.0
+
+
+def materials(k):
+    k.material("wall", "#c4b283", vary=0.06)
+    k.material("trim", "#cabb90", vary=0.05)
+    k.material("white", "#cdcac0", vary=0.05)
+    k.material("shadow", "#8f8468", vary=0.05)
+    k.material("statue", "#bdb9ae", vary=0.08)
+    k.material("glass", "#43484a", rough=0.15, kind="window", pattern="panes", size=(0.5, 0.6), line=0.05, color2="#4d3a2b", lit=0.3)
+    k.material("louvre", "#3f3530", pattern="planks", size=(3.0, 0.15), line=0.05, color2="#1f1916", vary=0.1)
+    k.material("door", "#3d2b20", rough=0.6, pattern="planks", size=(0.3, 5.0), line=0.02, color2="#231811", vary=0.1)
+    k.material("tiles", "#8f5140", pattern="tiles", size=(0.22, 0.3), line=0.015, color2="#663629", vary=0.18)
+    k.material("copper", "#456a5c", rough=0.65, pattern="seams", size=(0.5, 4.0), line=0.03, color2="#2c4a40", vary=0.2)
+    k.material("spire", "#77a08f", rough=0.65, pattern="seams", size=(0.4, 4.0), line=0.03, color2="#55806f", vary=0.14)
+    k.material("gold", "#a98d4a", rough=0.35, metal=0.7)
+    k.material("iron", "#2b2d2d", rough=0.5, metal=0.5)
+    k.material("dial", "#1f2222", rough=0.5)
+    k.material("hands", "#e6e3d8", rough=0.5)
+
+
+def scroll(k, x, z, r):
+    """Snail of stucco: two rings and a boss."""
+    if k.lod == 2:
+        return
+    n = 14 if k.lod == 0 else 8
+    ring = lambda a, b: Polygon(s4.circle(x, z, a, n)).difference(Polygon(s4.circle(x, z, b, n)))
+    s8.relief(k, ring(r, r * 0.8), 0.14)
+    if k.lod == 0:
+        s8.relief(k, ring(r * 0.56, r * 0.4), 0.14)
+        s8.relief(k, Polygon(s4.circle(x, z, r * 0.17, 6)), 0.2)
+
+
+def gable(k):
+    """Wall over the nave: middle part with a round top, hollow wings that end in snails."""
+    n = 6 if k.lod < 2 else 3
+    wing = lambda s: [(XM + s * (5.35 - 1.85 * math.cos(t)), 18.9 - 2.45 * math.sin(t)) for t in np.linspace(0, math.pi / 2, n)] \
+        + [(XM + s * (6.68 + 1.05 * math.sin(a)), 15.65 + 1.05 * math.cos(a)) for a in np.linspace(-0.6, math.pi * 0.62, n)] + [(XM + s * 7.05, 14.5), (XM + s * 7.05, TOP - 0.3)]
+    crown = kb.arc_line(XM, 20.96, 3.95, 1.39, 10 if k.lod < 2 else 4)              # upper edge of the round moulding
+    ring = Polygon([*wing(-1)[::-1], *crown, *wing(1)]).buffer(0)
+    ring = ring.union(shapely.box(XM - 3.5, 14, XM + 3.5, 20.05))
+    niche = arched(XM + 0.02, 14.95, 1.25, 3.65, "open")
+    with k.use("wall"):
+        if k.lod < 2:
+            k.wall(1, 1, [niche], 0.3, outline=ring, reveal="white")
+        else:
+            s14.sheet(k, ring, 0.0)
+        with k.at(yaw=180):
+            s8.relief(k, shapely.affinity.scale(ring, -1, 1, origin=(0, 0)), 0.7)
+    if k.lod < 2:
+        kb.hollow(k, XM + 0.02, 14.95, 1.25, 3.65)
+        kb.saint(k, XM + 0.02, 14.95, 2.35)
+        with k.use("white"):
+            s8.frame(k, niche, 0.24, 0.1)
+    with k.use("trim"):
+        for a, b, d in ((-3.5, -2.55, 0.24), (2.55, 3.5, 0.24), (-1.75, -1.05, 0.14), (1.1, 1.8, 0.14)):
+            kb.plate(k, XM + a, XM + b, 14.3, 19.2, d)
+        kb.plate(k, XM - 3.5, XM + 3.5, 19.2, 19.6, 0.26)
+        kb.plate(k, XM - 7.05, XM + 7.05, TOP - 0.2, 14.3, 0.1)
+        kb.eaves(k, [(XM - 3.55, 0.6), (XM - 3.55, -0.12), (XM + 3.55, -0.12), (XM + 3.55, 0.6)], 0.45, 0.55, 19.75)
+        curve = kb.arc_line(XM, 20.3, 3.95, 1.55, (10, 6, 4)[k.lod])
+        s14.moulding(k, curve, [(0, 0), (0.35, 0.1), (0.6, 0.3), (0.6, 0.42), (0, 0.5)] if k.lod == 0 else [(0, 0), (0.6, 0.42), (0, 0.5)])
+        for s in (-1, 1):
+            scroll(k, XM + s * 6.68, 15.65, 0.95)
+            if k.lod == 0:                                         # raised edge along the hollow wing
+                p = [(XM + s * (5.35 - 1.85 * math.cos(t)), 18.6 - 2.45 * math.sin(t)) for t in np.linspace(0.15, math.pi / 2, 6)]
+                s14.moulding(k, p if s > 0 else p[::-1], [(0, 0), (0.09, 0.02), (0.09, 0.2), (0, 0.22)])
+    if k.lod < 2:
+        with k.use("statue"):
+            k.box(0.55, 0.5, 0.35, XM, 0.0, 22.2)
+            s4.cross(k, 1.9, "statue", XM, 0.0, 22.5, t=0.26)
+
+
+def framed_niche(k, x):
+    """Niche with a saint, white frame with ears and a small gable."""
+    op = arched(x, 6.45, 1.02, 2.65, "open")
+    if k.lod < 2:
+        kb.hollow(k, x, 6.45, 1.02, 2.65)
+        kb.saint(k, x, 6.45, 1.85, foot=0.3)
+        with k.use("white"):
+            s8.frame(k, op, 0.24, 0.1)
+            s8.sill(k, x, 6.45, 1.75, 0.2, 0.15)
+            s8.block(k, x - 0.8, x + 0.8, 9.25, 9.6, 0.1)
+            s8.hood(k, x, 9.6, 1.8, "triangle", 0.28, 0.13, 0.5)
+    else:
+        with k.use("white"):
+            k.face([(x - 0.8, -0.06, 6.3), (x + 0.8, -0.06, 6.3), (x + 0.8, -0.06, 9.7), (x - 0.8, -0.06, 9.7)])
+        with k.use("shadow"):
+            k.face([(x - 0.5, -0.08, 6.5), (x + 0.5, -0.08, 6.5), (x + 0.5, -0.08, 8.9), (x - 0.5, -0.08, 8.9)])
+    return op
+
+
+def window(k, x, z=6.4, h=3.15, w=1.45):
+    """White frame of an upper window with keystone and a sill on two small feet."""
+    if k.lod == 2:
+        return
+    with k.use("white"):
+        s8.frame(k, segmental(x, z, w, h, 0.3), 0.27, 0.1)
+        s8.sill(k, x, z, w + 0.95, 0.2, 0.15)
+        for s in (-1, 1):
+            s8.block(k, x + s * w * 0.55 - 0.12, x + s * w * 0.55 + 0.12, z - 0.42, z - 0.15, 0.1)
+        if k.lod == 0:
+            s8.block(k, x - 0.14, x + 0.14, z + h - 0.05, z + h + 0.4, 0.15)
+
+
+def facade(k):
+    with k.at(0, Y0, 0):
+        w1, w2 = segmental(-8.83, 6.4, 1.45, 3.15, 0.3), segmental(XM, 6.4, 1.43, 3.1, 0.3)
+        door = segmental(XM, -1.2, 2.12, 4.5, 0.42, "door")
+        low = segmental(-8.8, 2.25, 1.5, 0.95, 0.22)
+        n1, n2 = framed_niche(k, -4.05), framed_niche(k, 5.64)
+        with k.use("wall"):
+            k.wall(1, 1, [w1, w2, door, low] + ([n1, n2] if k.lod < 2 else []), 0.32, outline=shapely.box(XL, FOOT, XR, TOP - 0.05), reveal="white")
+        shutter(k, w1)
+        window(k, -8.83); window(k, XM)
+        with k.use("white"):
+            s8.frame(k, door, 0.42, 0.14)
+            s8.frame(k, low, 0.24, 0.09)
+            if k.lod < 2:
+                s8.sill(k, -8.8, 2.25, 2.1, 0.18, 0.14)
+        with k.use("trim"):
+            for a, b in PILLARS:
+                pillar(k, a, b)
+            for a, b in ((XL, XM - 1.5), (XM + 1.5, XR)):
+                kb.plate(k, a, b, FOOT, BASE - 0.05, 0.1)
+            kb.plate(k, XL, XR, 11.8, CORN + 0.05, 0.12)
+        gable(k)
+        if k.lod < 2:                                              # stone cross with Mary, dated 1806
+            with k.at(-4.0, -0.75, 0), k.use("statue"):
+                k.box(1.7, 1.2, 0.3, 0, 0, -0.45); k.box(0.95, 0.75, 1.55, 0, 0, -0.15); k.box(1.1, 0.9, 0.18, 0, 0, 1.4, bottom=True)
+                k.box(0.32, 0.26, 3.9, 0, 0.12, 1.55); k.box(1.7, 0.26, 0.36, 0, 0.12, 4.5, bottom=True)
+                with k.nocollide():
+                    k.statue(1.65, "robe", 0, -0.2, 1.58, res=0.055, tris=320)
+                    k.statue(1.45, "raised", 0, -0.12, 3.35, res=0.055, tris=320)
+
+
+def shutter(k, op):
+    with k.use("louvre"), k.at(0, 0.28 if k.lod == 0 else -0.015, 0):
+        s8.relief(k, Polygon(op[0]).buffer(-0.02), 0.01)
+
+
+def pillar(k, a, b, top=11.8):
+    kb.plate(k, a, b, BASE, top, 0.18)
+    if k.lod == 2:
+        return
+    lo, hi = a - 0.12 * (a > XL + 0.2), b + 0.12 * (b < XR)
+    s8.block(k, lo, hi, FOOT, BASE - 0.12, 0.24); s8.block(k, lo, hi, BASE - 0.12, BASE + 0.12, 0.3)
+    s8.block(k, lo, hi, 11.2, 11.36, 0.25); s8.block(k, lo, hi, 11.55, 11.8, 0.34)
+    s8.block(k, a, b, 11.8, CORN, 0.17)
+
+
+def tower(k):
+    """Tower over the left end of the front, all four sides alike above the main cornice."""
+    sq = lambda h: [(-h, -h), (h, -h), (h, h), (-h, h)]
+    with k.at(TX, TY, 0):
+        for i in range(4):
+            with k.at(yaw=90 * i):
+                with k.at(0, -3.2, 0):
+                    kb.storey(k, 3.2, 14.6, 21.05, rect(-0.2 if i == 0 else 0, 15.7, 1.5, 3.25), 20.35, shapely.box(-3.2, TOP - 0.4, 3.2, 21.7), "wall", "trim", "white")
+                    with k.use("trim"):
+                        kb.plate(k, -3.2, 3.2, TOP - 0.1, 14.6, 0.12)
+                with k.at(0, -3.1, 0):
+                    top = kb.arc_line(0, 29.4, 1.5, 0.95, 8 if k.lod < 2 else 4)
+                    kb.storey(k, 3.1, 22.7, 29.2, kb.round_top(k, 0, 23.75, 1.6, 3.25), 28.4, Polygon([(-3.1, 21.7), (3.1, 21.7), (3.1, 29.4), *top[::-1], (-3.1, 29.4)]), "wall", "trim", "white", rail=(22.75, 23.85), gap=1.15)
+                    with k.use("trim"):
+                        kb.plate(k, -3.1, 3.1, 21.7, 22.7, 0.12)
+                        kb.clock_cornice(k, 3.1, 29.2, 0.92, 0.42, 1.5, 0.95)
+                    if k.lod < 2:
+                        s14.clock(k, 0, 28.9, 0.92, -0.05, "dial", "hands", hour=8.6)
+                        with k.use("white"):
+                            s8.relief(k, Polygon(s4.circle(0, 28.9, 1.04, 14)).difference(Polygon(s4.circle(0, 28.9, 0.92, 14))), 0.1)
+        with k.use("trim"):
+            kb.eaves(k, sq(3.2), 0.5, 0.85, 21.0, closed=True)
+            k.flat(sq(3.7), 21.86)
+        with k.use("copper"):
+            if k.lod < 2:
+                s14.square_turn(k, [(2.75, 30.3), (2.3, 31.0), (2.05, 31.9), (2.0, 32.9), (2.4, 33.1), (2.8, 33.5), (2.95, 34.2), (2.8, 35.0), (2.35, 35.7), (1.75, 36.2), (1.45, 36.4)], 0.22)
+                s14.square_turn(k, [(1.6, 36.4), (1.5, 36.9), (1.3, 37.1), (1.3, 40.2), (1.75, 40.5), (1.75, 40.8), (1.2, 41.15), (0.95, 41.9)], 0.25)
+                for i in range(4):
+                    with k.at(yaw=90 * i), k.use("louvre"), k.at(0, -1.31, 0):
+                        s8.relief(k, arched(0, 37.4, 1.0, 2.5)[0], 0.01)
+            else:
+                k.frustum(sq(2.75), 2.8, 0.73, z=30.1, top=False)
+                k.frustum(sq(2.0), 1.3, 1.47, z=32.9, top=False); k.frustum(sq(2.94), 2.2, 0.46, z=34.2, top=True)
+                k.prism(sq(1.3), 36.4, 40.8, top=True)
+        with k.use("spire"):
+            if k.lod < 2:
+                s14.square_turn(k, [(0.95, 41.9), (0.85, 42.3), (0.2, 48.9)], 0.3)
+                k.lathe([(0.2, 48.8), (0.36, 49.2), (0.36, 49.6), (0.14, 49.9), (0.1, 50.4)], 8 if k.lod == 0 else 5)
+                k.sphere(0.62, z=50.9, n=9 if k.lod == 0 else 5)
+            else:
+                k.pyramid(sq(1.0), 8.8, z=40.8)
+        if k.lod < 2:
+            s4.cross(k, 1.75, "gold", 0, 0, 51.45, t=0.12)
+
+
+def body(k):
+    ring = [(XL, -14.1), (XL, Y0), (XR, Y0), (7.95, -12.17), (7.81, 12.07), (6.8, 12.08), (6.76, 21.15), (5.78, 22.67), (4.27, 24.0), (2.9, 24.7), (0.69, 25.14), (-1.31, 24.92), (-3.16, 24.13), (-4.47, 23.1), (-5.52, 21.74),
+            (-6.1, 12.43), (-6.99, 12.5), (-6.69, -14.13)]
+    if k.lod == 2:
+        ring = [p for i, p in enumerate(ring) if i not in (7, 9, 11, 13)]
+    n = len(ring)
+    for i in [0] + list(range(2, n)):
+        a, b = ring[i], ring[(i + 1) % n]
+        L0 = math.dist(a, b)
+        ops, own = [], []
+        if i == 0:
+            own = [3.35]
+        elif L0 > 20:
+            own = [L0 * (j + 0.5) / 5 for j in range(5)]
+        elif L0 > 8 and i > 3:
+            own = [L0 / 2]
+        with k.along(a, b) as L:
+            ops = [segmental(x, 6.4, 1.45, 3.15, 0.3) if k.lod < 2 else rect(x, 6.4, 1.45, 3.0) for x in own]
+            with k.use("wall"):
+                k.wall(1, 1, ops, 0.32, outline=shapely.box(0, FOOT, L, TOP - 0.05), reveal="white")
+            if i == 0:
+                shutter(k, ops[0])
+            for x in own:
+                window(k, x)
+            with k.use("trim"):
+                if L0 > 5:
+                    kb.plate(k, 0, L, FOOT, BASE - 0.05, 0.1)
+                    for x in ([0.55, L - 0.55] if L0 < 20 else [L * j / 5 for j in range(1, 5)]) if k.lod < 2 else ():
+                        s8.block(k, x - 0.5, x + 0.5, BASE, CORN, 0.16)
+    with k.use("trim"):
+        kb.eaves(k, [(-6.69, -14.13), (XL, -14.1), (XL, Y0), (XR, Y0), (7.95, -12.17), (7.95, -11.0)], OUT, TOP - CORN, CORN)
+        kb.eaves(k, ring[3:] if k.lod < 2 else ring[3:], 0.5, 0.6, TOP - 0.65)
+    e = TOP - 0.06
+    o = 0.48
+    p, q = (0.55, Y0 + 0.65, RIDGE), (0.3, 16.6, RIDGE)
+    eaves = [(8.35, Y0 + 0.65), (8.3, 12.6), (7.3, 12.6), (7.25, 21.3), (6.1, 23.0), (4.5, 24.45), (0.7, 25.65), (-3.4, 24.55), (-4.85, 23.4), (-6.0, 21.9), (-6.6, 12.95), (-7.45, 13.0), (-7.2, Y0 + 0.65)]
+    with k.use("tiles"):
+        c = (0.35, 12.8, RIDGE)
+        k.face([(*eaves[0], e), (*eaves[1], e), c, p]); k.face([(*eaves[11], e), (*eaves[12], e), p, c])
+        k.face([(*eaves[2], e), (*eaves[3], e), q, c]); k.face([(*eaves[9], e), (*eaves[10], e), c, q])
+        k.face([(*eaves[1], e), (*eaves[2], e), c]); k.face([(*eaves[10], e), (*eaves[11], e), c])
+        for i in range(3, 9):
+            k.face([(*eaves[i], e), (*eaves[i + 1], e), q])
+        if k.lod == 0:
+            k.tube([(p[0], p[1], RIDGE + 0.03), (c[0], c[1], RIDGE + 0.03), (q[0], q[1], RIDGE + 0.03)], 0.14, 5, caps=False)
+    with k.use("wall"):                                            # end wall of the roof behind the gable
+        k.face([(eaves[12][0], Y0 + 0.66, e), (eaves[0][0], Y0 + 0.66, e), p])
+    with k.use("copper"):                                          # lids over the main cornice
+        k.flat([(XT - 0.4, Y0 + 0.03), (8.8, Y0 + 0.03), (8.8, Y0 + 0.75), (XT - 0.4, Y0 + 0.75)], TOP + 0.01)
+        k.flat([(XL - 1.0, Y0 - 0.98), (8.75, Y0 - 0.98), (8.75, Y0 + 0.03), (XL - 1.0, Y0 + 0.03)], TOP + 0.005)
+        k.flat([(XL - 1.0, Y0 + 0.03), (XT - 0.3, Y0 + 0.03), (XT - 0.3, -13.2), (XL - 1.0, -13.2)], TOP + 0.005)
+
+
+def build(k):
+    materials(k)
+    facade(k)
+    body(k)
+    tower(k)
+    k.lamp(XM - 1.7, Y0 - 0.5, 2.6, 7); k.lamp(XM + 1.7, Y0 - 0.5, 2.6, 7)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["preview"]:
+        preview(build, sys.argv[2], lod=int(sys.argv[3]) if len(sys.argv) > 3 else 0, size=(700, 860), views=[
+            ((-18.3, -62.5, 1.0), (-3, -20.8, 23), 58), ((-21.9, -49.7, 1.3), (-3, -20.8, 6), 36), ((-60, -25, 1.5), (-5, -8, 20), 56),
+            ((-14, -40, 2), (-6, -20.8, 26), 40), ((50, 60, 45), (0, 0, 16), 40), ((-50, 45, 50), (-2, 0, 18), 45)])
+    else:
+        s8.export("taban_church", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w26469311"], rays=(56, 32, 24),
+                  info={"name": "Alexandriai Szent Katalin Church (Tabán)", "year": "1736"})

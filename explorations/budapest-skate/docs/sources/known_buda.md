@@ -68,3 +68,62 @@ Heights from 05 and 06 (full frames with known focal length), checked with the f
 | 06 | Single or south tower (1741). Church of Saint Francis. - Budapest.JPG | 2015 | Globetrotter19 | CC BY-SA 3.0 |
 | 08 | Budapest, Batthyány tér..JPG | 2014 | Globetrotter19 | CC BY-SA 4.0 |
 
+## Church of Saint Catherine in the Tabán, Attila út 11
+
+Script `pipeline/landmarks/taban_church.py`. State: finished.
+
+Heights from 01 and 02 (solved together), helmet from 09 and 07, long side from 06 and 07. Height of the foot of the wall fitted by eye, so that all heights may be off by half a metre.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Budapest, tabáni római katolikus plébániatemplom 2023 01.jpg | 7 May 2023 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| 02 | Budapest, tabáni római katolikus plébániatemplom 2021 01.jpg | 21 September 2021 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| 05 | Saint Catherine Church (Tabán) front side.jpg | 9 May 2016 | Akela | CC BY-SA 4.0 |
+| 06 | Saint Catherine Church (Tabán) view from northwest.jpg | 9 May 2016 | Akela | CC BY-SA 4.0 |
+| 07 | Saint Catherine Church (Tabán) view from south.jpg | 9 May 2016 | Akela | CC BY-SA 4.0 |
+| 09 | Saint Catherine Church from Gellért Hill, 2016 Budapest.jpg | 2015 | Globetrotter19 | CC BY-SA 3.0 |
+
+## Church of Our Lady of the Snow, Krisztina tér
+
+Script `pipeline/landmarks/krisztina_church.py`. State: finished.
+
+Heights from 08 (straight on, focal length known) and 02, checked with the laser scan; long side from 01 and 02, choir from 12, helmet from 11.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Budapest, krisztinavárosi templom 2023 01.jpg | 7 May 2023 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| 02 | Budapest, krisztinavárosi templom 2023 02.jpg | 7 May 2023 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| 03 | Budapest, krisztinavárosi templom 2023 03.jpg | 7 May 2023 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| 08 | Church of Krisztinaváros main front.jpg | 22 June 2017 | Akela | CC BY-SA 4.0 |
+| 10 | Snow covered roofs and listed buildings in Krisztinaváros, 2016 Budapest.jpg | January 2016 | Globetrotter19 | CC BY-SA 3.0 |
+| 11 | Our Lady of the Snow church, clock tower in Krisztina Square, 2016 Budapest.jpg | 2016 | Globetrotter19 | CC BY-SA 3.0 |
+| 12 | Church of Krisztinaváros 20160531 001.jpg | 31 May 2016 | Akela | CC BY-SA 4.0 |
+
+## Palace of Archduke Joseph, Szent György tér
+
+Script `pipeline/landmarks/archduke_joseph_palace.py`. State: finished.
+
+Front from 02, north-west side from 03 (both 17 April 2026, focal length known); 06 of May 2025 shows the same shell still behind scaffolding. Back, south-east side and wing are guessed.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Várnegyed 2026 (5).jpg | 17 April 2026 | Elekes Andor | CC BY 4.0 |
+| 02 | Várnegyed 2026 (6).jpg | 17 April 2026 | Elekes Andor | CC BY 4.0 |
+| 03 | Várnegyed 2026 (9).jpg | 17 April 2026 | Elekes Andor | CC BY 4.0 |
+| 05 | Várnegyed 2026 (28).jpg | 17 April 2026 | Elekes Andor | CC BY 4.0 |
+| 06 | Budapešť, dostavba Budínského hradu 03.jpg | 13 May 2025 | Aktron | CC BY-SA 4.0 |
+
+## Red Cross headquarters, Dísz tér 1
+
+Script `pipeline/landmarks/red_cross_headquarters.py`. State: finished.
+
+All heights from 01 (focal length known), stucco of the first floor from 03, roof and dome from 04, side to Dísz tér from 02. North-east side and court are guessed.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Vöröskereszt székház 2025-ben.jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
+| 02 | Vöröskereszt székház 2025-ben (2).jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
+| 03 | Vöröskereszt székház 2025-ben (3).jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
+| 04 | Vöröskereszt székház 2025-ben (5).jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
+| 05 | Díszplatz 2, 2026 Buda.jpg | August 2026 | Globetrotter19 | CC BY-SA 4.0 |
+
