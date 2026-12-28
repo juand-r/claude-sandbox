@@ -105,7 +105,8 @@ def _replaced():
     gone = pack_buildings.replaced()
     with open(common.BUILD / "buildings.pkl", "rb") as f:
         old = [b["poly"] for b in pickle.load(f) if b["zone"] == "core" and (b["id"] in gone or b["id"].split("/")[0] in gone)]
-    faces = shapely.polygons(np.concatenate([t[np.abs(area(t)) > 2 * SMALL][..., :2] for *_, t in models()]))
+    faces = [t[np.abs(area(t)) > 2 * SMALL][..., :2] for *_, t in models()]
+    faces = shapely.polygons(np.concatenate(faces)) if faces else np.array([], object)          # none in the invented street of test_street.py
     return np.array(old, object), faces, shapely.STRtree(faces)
 
 
