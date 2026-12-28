@@ -88,6 +88,42 @@ def test_places_that_must_stay_keep_their_height():
     assert (u[stay] == 0).all() and (u[code & T.FIXED > 0] == 0).all() and np.abs(u).max() > 0.2
 
 
+def hill(top, foot=100.0):
+    """A street in the west at the height `foot`, one in the east at the height `top`, both with a pavement; between them, from 8 to 28 m, a bank of grass with a flight of stairs 3 m wide,
+    beside which paved ground lies at both ends, as at the way up to the Castle at Hunyadi János út.  -> heights, codes, flights"""
+    ground = foot + (top - foot) * np.clip((EAST - 8) / 20, 0, 1)
+    h, code = street(ground, (-8, 12))
+    code[:, (EAST >= 24) & (EAST < 40)] = T.KNOWN | T.PAVEMENT | T.INSIDE
+    code[:, (EAST >= 30) & (EAST <= 34)] |= T.MIDDLE
+    line = T.shapely.LineString([(54, 50), (64, 50)])              # in steps of the grid: from 8 to 28 m
+    j, i = np.nonzero((np.abs(np.arange(N) - 50) <= 1.75)[:, None] & (EAST >= 8) & (EAST <= 28))
+    code[j, i] |= T.FLIGHT
+    return h, code, [(line, (j, i))]
+
+
+def test_a_flight_of_stairs_keeps_its_slope():
+    """The pavements at its foot and its top once met in the middle of the flight, in a step of 8 m."""
+    h, code, flights = hill(110)
+    u = T.even(h, code, NONE, flights=flights)
+    rise = np.diff((h + u)[50, (EAST >= 6) & (EAST <= 30)])
+    assert np.abs(u[flights[0][1]]).max() < 0.6 and rise.max() < 1.4, ((h + u)[50, 50:68], np.abs(u[flights[0][1]]).max())
+
+
+def test_stairs_go_with_the_pavement_at_their_foot():
+    """The pavement at the foot was measured 0.8 m too low; it is lifted to its street, and the first step with it."""
+    h, code, flights = hill(110)
+    h -= 0.8 * np.clip((EAST - 4) / 2, 0, 1) * np.clip((14 - EAST) / 6, 0, 1)
+    new = (h + T.even(h, code, NONE, flights=flights))[50]
+    assert abs(at(new, 6) - 100) < 0.2 and abs(at(new, 8) - at(new, 6)) < 0.35, new[50:62]
+
+
+def test_a_railway_bank_beside_the_pavement_stays():
+    """Beside a pavement that is lifted or lowered runs a railway on ballast, 5 m higher."""
+    h, code = street(100 + np.clip((EAST - 6) * 0.6, 0, 5), (-8, 12), [(T.MIDDLE, 18, 21)])
+    u = T.even(h, code, NONE)[N // 2]
+    assert np.abs(u[(EAST >= 18) & (EAST <= 60)]).max() < 1e-6 and u.min() < -1, u[50:70]
+
+
 def test_the_ground_beside_the_plate_returns_to_its_old_height():
     ground = 100 + np.clip((EAST - 4) * 0.25, 0, 6)
     h, code = street(ground, (-8, 10))
