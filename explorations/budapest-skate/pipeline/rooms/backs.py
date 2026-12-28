@@ -53,6 +53,40 @@ def back_bar(k):
         cup(k, x, -0.24, 1.36)
 
 
+@thing("back_cafe", USUAL, seed=6, **HERE)
+def back_cafe(k):
+    """The wall behind the counter of a cafe or a cukraszda: black boards with chalk above, shelves with cups and bags of coffee, white tiles, a large coffee machine with its mills."""
+    for x, title, w in ((-0.86, "KÁVÉ", 0.72), (0.0, "SÜTEMÉNY", 0.84), (0.86, "TEA - ITAL", 0.72)):
+        b = P.board(int(w * 100), 56, title, len(title), rows=5)
+        k.card(w, 0.56, x, -0.02, 1.98, b), frame(k, w + 0.05, 0.61, x, -0.01, 1.955, b, "#8a6238", 0.03)
+    with k.ink("#f1efe8", rough=0.15, pattern="tiles", size=(0.12, 0.06), colour2="#cfcac0"):
+        k.box(2.5, 0.015, 0.42, 0, -0.008, 0.95)
+    with k.ink("#a87a48", rough=0.45, pattern="grain_u", size=(1, 1), colour2="#8a6238"):
+        k.box(2.5, 0.46, 0.9, 0, -0.23, 0.0), k.box(2.44, 0.2, 0.03, 0, -0.1, 1.4, bottom=True), k.box(2.44, 0.2, 0.03, 0, -0.1, 1.68, bottom=True)
+    with k.ink("#e4e1d8", rough=0.25):
+        k.box(2.54, 0.5, 0.04, 0, -0.24, 0.91)
+    for i, x in enumerate(np.linspace(-1.12, 1.12, 21)):
+        if k.rng.random() < 0.9:
+            cup(k, x, -0.1, 1.43 + 0.065 * (i % 2)), cup(k, x, -0.1, 1.43)
+    x = -1.12
+    while x < 1.1:                                                  # bags of coffee, tins of tea, a plant
+        if k.rng.random() < 0.12:
+            pot_plant(k, x + 0.04, -0.1, 1.71, 0.2, "#e9e4da", "#4d7a45", "bush", 0.045)
+        else:
+            packet(k, 0.095, 0.07, k.between(0.14, 0.2), x, -0.1, 1.71)
+        x += k.between(0.11, 0.17)
+    with k.ink("#c9ccce", rough=0.2, metal=1.0):
+        k.box(0.86, 0.42, 0.36, -0.35, -0.26, 1.02), k.box(0.9, 0.44, 0.04, -0.35, -0.26, 1.38)
+    with k.ink("#26282b", rough=0.3):
+        k.box(0.86, 0.44, 0.05, -0.35, -0.26, 0.95)
+        for q in (-0.62, -0.35, -0.08):
+            k.box(0.06, 0.16, 0.06, q, -0.5, 1.2)
+        for q in (0.3, 0.52):
+            k.box(0.17, 0.24, 0.34, q, -0.24, 0.95), k.lathe([(0.05, 0), (0.09, 0.2), (0.09, 0.22), (0, 0.22)], 14, q, -0.24, 1.29)
+    for q in np.linspace(-0.7, 0.0, 8):
+        cup(k, q, -0.26, 1.42)
+
+
 @thing("back_drinks", USUAL, glow=0.3, seed=2, **HERE)
 def back_drinks(k):
     """An old beer house: open wooden shelves with bottles and mugs, a chalk board, a tap, a television in the corner."""
