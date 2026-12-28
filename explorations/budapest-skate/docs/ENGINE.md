@@ -250,7 +250,7 @@ seven steps that grow with the distance, but one coarse read tells most pixels t
 Without sun the same ledges show as well: `roofed()` in `bands.js` takes from the wall the light of the sky that a strip or cornice covers, and the openness of the pieces is raised to the power `LEDGE.steep`, because in a street the light comes from
 steeply above. `sooty()` in `surfaces.js` blackens hoods, strips and cornices of houses with much `dirt`, as on photographs: there they have 0.15 to 0.6 of the light of the wall.
 
-**Texture units** 0 sky visibility, 1 pieces of the fields, 2 blocks with holes, 3 openings, 4 noise, 5 tags, 7 things in shops, 8 and 9 surfaces, 10 and 11 relief, 12 building table, 13 how shops are furnished (the unit of the shadow map, which no wall reads). Reads for a plain wall: 2 of the piece, 1 to 3 for shadows,
+**Texture units** 0 sky visibility, 1 pieces of the fields, 2 blocks with holes, 3 openings, 4 noise, 5 tags, 6 things in shops, 7 how shops are furnished, 8 and 9 surfaces, 10 and 11 relief, 12 building table. Reads for a plain wall: 2 of the piece, 1 to 3 for shadows,
 1 for shelter, 1 noise, 1 surface (2 where a pixel is smaller than 2 cm), 1 sky; 2 more where brick shows. At flat angles the surface is read a little too blurred (`gentle()`), which saves up to three quarters of the samples.
 
 **Cost**, software renderer, processor time of all threads, against the main line without this work (both measured on 23 December 2026 on a machine with a load of about 60 on 4 cores):
