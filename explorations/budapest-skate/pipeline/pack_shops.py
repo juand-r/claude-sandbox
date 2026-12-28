@@ -74,12 +74,20 @@ class Place:
         self.row, self.u0, self.u1, self.kind = row, u0, u1, kind
         self.want = int(np.clip(round(width / step), 1, WIDEST)) if step else 1
 
-    def away(self, u):
-        return max(self.u0 - u, u - self.u1, 0.0)
+    def away(self, u, ends=(0.0, np.inf)):
+        """Metres from the place to the middle u of a front.  ends: as ends(); a shop at the corner of the house has its front beginning there, that does not count as moved."""
+        least, most = ends
+        return max(min(max(self.u0, least), most) - u, u - max(min(self.u1, most), least), 0.0)
 
     @property
     def middle(self):
         return (self.u0 + self.u1) / 2
+
+
+def ends(wall, count):
+    """Middles of the first and of the last front of so many axes that a wall has room for."""
+    half = (count - 1) * wall.step / 2
+    return wall.middle(0) + half, wall.middle(wall.n - 1) - half
 
 
 class Ground:
@@ -136,7 +144,7 @@ def place(ground, places, widest=WIDEST):
                 cost, move = best[k + 1, a] + NO_WINDOW, ("none", 0)
             if p.u0 - near * wall.step < wall.middle(a) < p.u1 + near * wall.step:
                 for c in range(1, min(widest, n - a, p.want) + 1):
-                    d = p.away((wall.middle(a) + wall.middle(a + c - 1)) / 2)
+                    d = p.away((wall.middle(a) + wall.middle(a + c - 1)) / 2, ends(wall, c))
                     here = d + STEEP * max(0.0, d - NEAR) + NARROWER * (p.want - c) / p.want
                     if d <= FAR and here + best[k + 1, a + c] < cost and fits(a, c):
                         cost, move = here + best[k + 1, a + c], ("here", c)
@@ -280,9 +288,7 @@ def region_fronts(r, walls, doors, mine):
             if not g.doors:
                 continue
             wish = [] if g.hall else [(u, main_, -1, "") for u, main_ in known[i] if main_ or entrances == 1 or not any(abs(u - (a + b) / 2) < OWN_DOOR for a, b, *_ in here[i])]
-            for u0, u1, k, kind in gates[i]:
-                u = (u0 + u1) / 2 if u1 - u0 < 1 or wall.gate == W.NO_GATE else float(np.clip(wall.middle(wall.gate), u0, u1))
-                wish.append((u, True, k, kind))
+            wish += [((u0 + u1) / 2, True, k, kind) for u0, u1, k, kind in gates[i]]
             for u, _, k, kind in sorted(wish, key=lambda x: (x[2] < 0, not x[1])):          # hotels first: they have a name, then main doors
                 a = wall.axis(u)
                 have = next((f for f in out[i] if f.first == a), None)

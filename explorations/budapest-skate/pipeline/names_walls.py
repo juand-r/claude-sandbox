@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 import common
+import container
 import facade_table as T
 import packlib as P
 
@@ -21,6 +22,10 @@ STREET_WALL, YARD, FIRE, OPEN = range(4)                                # kinds 
 UNDER_FLOOR = 0.16                                                  # signs end this far below the first floor
 LIFT_UNIT, LIFT_ZERO = 0.1, 128                                     # how far doors and shops are moved on a slope: as LIFT in web/src/world/facade/layout.js
 SURROUND, GATE_SURROUND = (0.24, 0.085), (0.52, 0.17)               # width and depth of the mouldings round windows and shop fronts, and of pilasters and rough stones beside gates, arches and wooden shop fronts
+BESIDE = 6.0                                                        # metres, see wall_at()
+RELIEF, HANGS = 0.05, 14                                            # metres, step of relief(); rows of it below the piece: consoles of balconies reach 0.66 m below their floor
+FLAT = (0.03, 0.13, 0.28)                                           # metres that a wall may stand out behind a sign: nothing, a moulding, a keystone
+DOOR_ROOF = 0.4                                                     # what reaches farther out than this over a door is a roof
 NO_FRONTS = np.zeros((0, 3), np.int16)
 FRONTS = P.BUILD / "shop_fronts"                                    # not inside pack/: pack.py takes every folder there for a part of the city, and the game needs only "sf"
 CLOSED, SECOND, AWNED, GATE, OLD = 1, 2, 4, 8, 16                   # flags of a shop front: as FRONT in web/src/world/facade/layout.js
@@ -28,7 +33,8 @@ WIDEST = 8                                                          # axes of on
 
 
 def wall_at(walls, building, e, n, direction):
-    """The wall of a building on which a point lies: (wall, metres from its start, its length), None if there is none.  Walls run from left to right for somebody who looks at them."""
+    """The wall of a building on which a point lies: (wall, metres from its start, its length), None if there is none.  Walls run from left to right for somebody who looks at them.
+    Where a low neighbour stands before the wall, only its part above that roof is in the list: then the nearest part on the ground that looks the same way, at most BESIDE metres away."""
     w = walls.get(building)
     if not w or not building:
         return None
@@ -39,9 +45,18 @@ def wall_at(walls, building, e, n, direction):
     u = np.clip(((np.array([e, n]) - a[:, :2]) * t).sum(1), 0, ln)
     off = np.hypot(*(a[:, :2] + t * u[:, None] - (e, n)).T)
     r = np.radians(direction)
-    turned = (t[:, 1] * np.sin(r) - t[:, 0] * np.cos(r)) < 0.8     # looks another way
-    k = int(np.argmin(off + turned * 5 + (a[:, 4] > 1.0) * 3))
-    return (k, float(u[k]), float(ln[k])) if off[k] < 0.6 and not turned[k] else None
+    same = (t[:, 1] * np.sin(r) - t[:, 0] * np.cos(r)) >= 0.8      # looks the same way
+    for good, reach in ((same & (a[:, 4] <= 1.0), BESIDE), (same, 0.6)):
+        d = np.where(good, off, np.inf)
+        k = int(d.argmin())
+        if d[k] < reach:
+            return k, float(u[k]), float(ln[k])
+    return None
+
+
+def light(colour):
+    """How bright a colour of three numbers from 0 to 1 looks, 0 to 1"""
+    return float(np.dot(colour, (0.299, 0.587, 0.114)))
 
 
 def field(row, name):
@@ -62,6 +77,20 @@ def pieces():
     return out
 
 
+@functools.lru_cache(None)
+def relief(name):
+    """How far a piece stands out of the wall: metres, [upwards, sideways] in steps of RELIEF over its cell and over what hangs below it (HANGS rows).  Each triangle of the near mesh counts as the rectangle round it."""
+    import pack_pieces
+    k, (w, h) = pack_pieces.layers()[name], next(p[1:3] for p in pieces().values() if p[0] == name)
+    out = np.zeros((HANGS + round(h / RELIEF), round(w / RELIEF)), np.float32)
+    a = container.read(common.DATA / "pieces/pieces.bin", (f"v{k}_0", f"i{k}_0"))[1]
+    for t in a[f"v{k}_0"][:, :3][a[f"i{k}_0"].reshape(-1, 3)] / 1000 + (w / 2, HANGS * RELIEF, 0):
+        (x0, y0), (x1, y1) = np.floor(t[:, :2].min(0) / RELIEF + 0.01).astype(int), np.ceil(t[:, :2].max(0) / RELIEF - 0.01).astype(int)
+        part = out[max(y0, 0):max(y1, y0 + 1), max(x0, 0):max(x1, x0 + 1)]
+        np.maximum(part, t[:, 2].max(), out=part)
+    return out
+
+
 @functools.lru_cache(1)
 def fields_file():
     """The places of the fields of the table of houses, for names_walls.mjs."""
@@ -75,6 +104,9 @@ class House:
     def __init__(self, row):
         self.row = row
         self.ground, self.eave, self.levels, self.h, self.seed, self.awning, self.cornice = (field(row, n) for n in ("ground", "eave", "levels", "groundH", "seed", "awning", "cornice"))
+        self.floor = field(row, "floorH")
+        at = T.FIELDS["base"][0]
+        self.colour = light(row[at:at + 3] / 255)                   # of the ground floor
         self.top = self.h if self.levels > 1 else max(self.eave - self.cornice, 0.0)          # signs have to stay below it
 
 
@@ -94,7 +126,7 @@ class Region:
         out = subprocess.run(["node", str(HERE / "names_walls.mjs"), str(fields_file())], input=head + self.wl.tobytes() + self.bt.tobytes() + fronts.tobytes(), capture_output=True, check=False)
         if out.returncode:
             raise RuntimeError(out.stderr.decode())
-        self.cells = np.frombuffer(out.stdout, np.uint8).reshape(len(self.wl), HEAD + 2 * AXES)
+        self.cells = np.frombuffer(out.stdout, np.uint8).reshape(len(self.wl), HEAD + 3 * AXES)
         self.houses, self.levels = {}, {}
 
     @functools.cached_property
@@ -142,6 +174,7 @@ class Wall:
         self.n, self.pier, self.gate = int(region.cells[i, 0]), region.cells[i, 1] * 0.02, int(region.cells[i, 2])
         self.cells = [pieces()[c] for c in region.cells[i, HEAD:HEAD + self.n]]
         self.lift = [(int(v) - LIFT_ZERO) * LIFT_UNIT if v else 0.0 for v in region.cells[i, HEAD + AXES:HEAD + AXES + self.n]]              # metres that the piece of an axis stands above floor 0
+        self.over = [pieces()[c] for c in region.cells[i, HEAD + 2 * AXES:HEAD + 2 * AXES + self.n]]         # of the first upper floor
         self.step = (self.length - 2 * self.pier) / self.n if self.n else 0.0
         self.roof = min(self.house.top, self.top - (self.house.cornice if self.house.levels == 1 else 0)) - UNDER_FLOOR
 
@@ -157,14 +190,56 @@ class Wall:
 
     def scale(self, i):
         """How much the piece of an axis is stretched: sideways, upwards."""
-        _, w, h, _, _ = self.cells[i]
-        return float(np.clip(self.step / w, 0.85, 1.12)), self.house.h / h
+        return self.stretch(self.cells[i], self.house.h)
+
+    def stretch(self, piece, tall):
+        return float(np.clip(self.step / piece[1], 0.85, 1.12)), tall / piece[2]
 
     def openings_top(self, u0, u1):
         """Upper edge of the highest window or door between two places."""
         if not self.n:
             return 0.0
         return max([self.lift[i] + self.cells[i][4] * self.scale(i)[1] for i in range(self.axis(u0), self.axis(u1) + 1)])
+
+    def stands(self, u0, u1, top):
+        """How far the wall stands out between two places, for each step of RELIEF from floor 0 to top: the ground floor, and what hangs down from the balconies above it."""
+        out = np.zeros(max(int(top / RELIEF + 0.01), 1))
+        z = (np.arange(len(out)) + 0.5) * RELIEF
+        for i in range(self.axis(u0), self.axis(u1) + 1) if self.n else ():
+            for piece, foot, tall in ((self.cells[i], self.lift[i], self.house.h), (self.over[i], self.house.h, self.house.floor)):
+                if piece[0] == "plain":
+                    continue
+                m, (kx, kz) = relief(piece[0]), self.stretch(piece, tall)
+                c0, c1 = (((u - self.middle(i)) / kx + piece[1] / 2) / RELIEF for u in (u0, u1))
+                part = m[:, max(int(c0), 0):max(int(np.ceil(c1)), 0)]
+                row = np.floor((z - foot) / kz / RELIEF).astype(int) + HANGS
+                on = (row >= 0) & (row < len(m))
+                if part.shape[1]:
+                    out[on] = np.maximum(out[on], part.max(1)[row[on]])
+        return out
+
+    def strip(self, u0, u1, low, least, up=0.0):
+        """Where a flat sign fits above low: (lower edge, upper edge, metres that the wall stands out behind it), None if no strip is so high.  As flat as possible; in front of a keystone or a moulding where it must be.
+        up: how far the shop or the door below the sign was moved up on a slope; the windows above it are left out then."""
+        p = self.stands(u0, u1, self.roof + max(up, 0.0))
+        k0, k1 = int(np.ceil(low / RELIEF - 0.01)), len(p)
+        for most in FLAT:
+            edge = np.flatnonzero(np.diff(np.concatenate([[0], (p[k0:k1] <= most).astype(int), [0]]))) + k0
+            good = [(b - a, -a) for a, b in zip(edge[::2], edge[1::2]) if (b - a) * RELIEF >= least - 0.01]
+            if good:
+                n, a = max(good)
+                return -a * RELIEF, (n - a) * RELIEF, float(p[-a:n - a].max())
+        return None
+
+    def canopy(self, i):
+        """The roof over the door in an axis: (lower edge, upper edge, half its width, how far it reaches out), None if there is none."""
+        m, (kx, kz) = relief(self.cells[i][0])[HANGS:], self.scale(i)
+        c = m.shape[1] // 2
+        rows = np.flatnonzero(m[:, c - 4:c + 4].min(1) >= DOOR_ROOF)
+        if not len(rows):
+            return None
+        cols = np.abs(np.flatnonzero(m[rows].max(0) >= DOOR_ROOF) + 0.5 - m.shape[1] / 2)
+        return self.lift[i] + rows[0] * RELIEF * kz, self.lift[i] + (rows[-1] + 1) * RELIEF * kz, (cols.max() + 0.5) * RELIEF * kx, float(m[rows].max())
 
     def free(self, u, half):
         """The place nearest to u where a small plate does not hang in front of a window: a pier between two axes or an end of the wall."""

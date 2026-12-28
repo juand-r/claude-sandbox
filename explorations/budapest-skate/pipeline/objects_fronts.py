@@ -29,6 +29,7 @@ ADDRESS_SIGHT, FACING = 60.0, 0.5    # metres from a wall to the middle of the s
 OTHER_ADDRESS = 7.0      # metres; for a shop a wall on another street than that of its address counts as this much farther away
 NO_STREET = 22.0         # the same for a wall that sees no street at all (courtyards)
 ONLY_PATH = 1.5          # the same for a wall that sees only a path or a drive without a name
+CORNER, NO_WINDOW = 3.0, 4.0      # on a wall shorter than this (metres; cut and rounded corners) no window fits (axes() in web/src/world/facade/layout.js): for a shop it counts as this much farther away than the walls beside it
 MIN_WALL = 1.2
 MIN_HOUSE = 6.0          # square metres
 
@@ -132,8 +133,8 @@ class Fronts:
         return {s: shapely.multilinestrings(np.stack([a[k], b[k]], 1)) for s, k in zip(names, np.split(order, first[1:])) if s}
 
     def looks_at(self, house, street):
-        """Samples of a house whose wall looks at the street with this name, with no other house between.  Not the way that lies straight in front of the wall
-        (self.street): on a boulevard that is the pavement, which has no name."""
+        """Samples of a house whose wall looks at the street with this name, with no other house between.  The way that lies straight in front of the wall (self.street) is not enough: on a boulevard that is the pavement,
+        which has no name.  It counts too, because the outline of a square is a line of the map as well, and often runs along the walls."""
         k = self.of(house)
         if street not in self.streets or not len(k):
             return k[:0]
@@ -146,7 +147,7 @@ class Fronts:
         g = np.flatnonzero(good)
         hidden, _ = self.index.query(sight[g], predicate="crosses")
         good[g[np.unique(hidden)]] = False
-        return k[good]
+        return k[good | (self.street[k] >= 0) & (self.names[self.street[k]] == street)]
 
     def of(self, house):
         """Numbers of the samples of one house."""
@@ -180,7 +181,7 @@ class Fronts:
 
     def wall_cost(self, k, street=None, other=OTHER_ADDRESS):
         """What makes a wall unlikely for a shop, whatever its distance: metres by which each of these samples of one house counts as farther away."""
-        cost = np.where(np.isfinite(self.dist[k]), 0.0, NO_STREET) + ONLY_PATH * (self.names[self.street[k]] == "")
+        cost = np.where(np.isfinite(self.dist[k]), 0.0, NO_STREET) + ONLY_PATH * (self.names[self.street[k]] == "") + NO_WINDOW * (np.hypot(*(self.b[k] - self.a[k]).T) < CORNER)
         if street:
             on = self.looks_at(self.house[k[0]], street)
             if len(on):

@@ -3,8 +3,9 @@
     python shops_check.py [--list n] [--names DIR]        for the regions of BUDAPEST_REGIONS, else the whole city; DIR: another folder with r_*.npz of pack_names.py, to compare an older packing
                                                           n: list so many of the places without a sign or with one too far away, and of the signs that cover each other
 
-It reads the packed signs (pack/names) as the game gets them, looks for the name of each place on them, and measures along the wall to the place after the map (`from_` .. `to` of the shops in objects.pkl, which come
-straight from the point or outline in OpenStreetMap, objects_places.py).  Places on upper floors have their plate at the door of the house and are counted on their own.
+It reads the packed signs (pack/names) as the game gets them, looks for the name of each place on them, and measures along the wall from the middle of the sign to the place after the map (`from_` .. `to` of the shops in
+objects.pkl, which come straight from the point or outline in OpenStreetMap, objects_places.py).  A wide shop at a corner has its point near one end of its sign: so it also counts how many places lie behind their sign.
+Places on upper floors have their plate at the door of the house and are counted on their own.
 Then it counts the flat signs with a text that cover another one with a text, and the doors of houses with a sign in front of them.
 """
 import argparse
@@ -37,13 +38,13 @@ def read(r, folder):
 
 
 def signs(regions, folder):
-    """word -> [(e, n)] of all signs of shops"""
+    """word -> [(e, n, width)] of all signs of shops"""
     out, words = collections.defaultdict(list), {i: w for w, i in N.words().items()}
     for r in regions:
         a = read(r, folder)
         for i in np.flatnonzero(np.isin(a["form"], ON_SHOPS)):
             for w in {words[int(a["text"][i])], words[int(a["sub"][i])]} - {""}:
-                out[w].append((a["e"][i], a["n"][i]))
+                out[w].append((a["e"][i], a["n"][i], 0 if a["form"][i] in (R.BLADE, R.CROSS) else a["w"][i]))
     return {w: np.array(v) for w, v in out.items()}
 
 
@@ -101,7 +102,7 @@ def doors(regions, folder):
 
 
 def measure(regions, folder):
-    """-> list of (metres along the wall, NaN: no sign, row of the shop, class)"""
+    """-> list of (metres along the wall, NaN: no sign, row of the shop, class, metres from the place to the nearer end of the sign, 0: it lies behind the sign)"""
     s, kinds, texts = N.objects()["shop"], N.code("shop"), N.shop_names()
     hung, home = signs(regions, folder), N.homes(s["building"])
     mine = np.flatnonzero((home[:, None] == np.array(regions)[None]).all(2).any(1))
@@ -112,28 +113,29 @@ def measure(regions, folder):
             continue
         r = np.radians(s["dir"][k])
         t = np.array([-np.cos(r), np.sin(r)])                       # along the wall, to the right of somebody who looks at it
-        q = hung.get(name, np.zeros((0, 2))) - (s["e"][k], s["n"][k])
-        q = q[np.hypot(*q.T) < REACH]
+        q = hung.get(name, np.zeros((0, 3))) - (s["e"][k], s["n"][k], 0)
+        q = q[np.hypot(*q[:, :2].T) < REACH]
+        q, half = q[:, :2], q[:, 2] / 2
         u = q @ t + s["along"][k]
         off = np.abs(q @ np.array([np.sin(r), np.cos(r)]))
         d = np.where(off < 1.5, np.maximum(np.maximum(s["from_"][k] - u, u - s["to"][k]), 0), np.hypot(*q.T) if len(q) else 0)
-        out.append((float(d.min()) if len(d) else np.nan, int(k), "upper floor" if s["floor"][k] >= 1 else "plate" if s["plate"][k] else "front"))
+        out.append((float(d.min()) if len(d) else np.nan, int(k), "upper floor" if s["floor"][k] >= 1 else "plate" if s["plate"][k] else "front", float(np.maximum(d - half, 0).min()) if len(d) else np.nan))
     return out
 
 
 def report(rows, most=0):
     s, kinds = N.objects()["shop"], N.code("shop")
-    d, group = np.array([r[0] for r in rows]), np.array([r[2] for r in rows])
+    d, group, end = np.array([r[0] for r in rows]), np.array([r[2] for r in rows]), np.array([r[3] for r in rows])
     for what, m in (("all but upper floors", group != "upper floor"), ("front", group == "front"), ("plate", group == "plate"), ("upper floor", group == "upper floor")):
         v = d[m]
         has = v[~np.isnan(v)]
         if len(has):
             print(f"{what}: {len(v)} places with a name, {len(v) - len(has)} without a sign; of the signs {(has <= NEAR).mean():.1%} within {NEAR} m, {(has <= FAR).mean():.1%} within {FAR} m, "
-                  f"{(has > 6).mean():.1%} beyond 6 m, {(has > 10).mean():.1%} beyond 10 m; median {np.median(has):.2f} m")
+                  f"{(has > 6).mean():.1%} beyond 6 m, {(has > 10).mean():.1%} beyond 10 m; median {np.median(has):.2f} m; {(end[m][~np.isnan(v)] < 0.5).mean():.1%} of the places lie behind their sign or less than 0.5 m beside it")
     if most:
         bad = sorted((r for r in rows if r[2] != "upper floor" and not r[0] <= FAR), key=lambda r: -r[0] if r[0] == r[0] else -1e9)
-        for a, k, what in bad[:most]:
-            print(f"  {a:5.1f} m  {s['name'][k]} ({kinds[s['kind'][k]]}, {what}, floor {s['floor'][k]}) {s['osm'][k]}  x {s['e'][k]:.1f} z {-s['n'][k]:.1f}  {s['building'][k]}")
+        for a, k, what, b in bad[:most]:
+            print(f"  {a:5.1f} m, {b:4.1f} m to its end  {s['name'][k]} ({kinds[s['kind'][k]]}, {what}, floor {s['floor'][k]}) {s['osm'][k]}  x {s['e'][k]:.1f} z {-s['n'][k]:.1f}  {s['building'][k]}")
 
 
 if __name__ == "__main__":

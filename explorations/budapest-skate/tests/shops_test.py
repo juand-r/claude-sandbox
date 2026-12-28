@@ -16,11 +16,21 @@ sys.path.insert(0, str(ROOT / "pipeline"))
 import names_walls as W  # noqa: E402
 import pack_names as N  # noqa: E402
 import pack_shops as K  # noqa: E402
+import objects_fronts as F  # noqa: E402
 import packlib as P  # noqa: E402
 import shops_check as C  # noqa: E402
 
 REGIONS = [(1, 0), (0, -2), (-2, -1)]                               # Erzsébetváros, Újlipótváros with the Margit körút, Buda with its slopes
-WITHIN_3_M, WITHIN_1_5_M, WITHOUT_A_SIGN = 0.97, 0.80, 0.03         # shares of the places with a name
+WITHIN_3_M, WITHIN_1_5_M, WITHOUT_A_SIGN = 0.97, 0.75, 0.03         # shares of the places with a name; wide shops at a corner have the middle of their sign farther away
+# Well-known places and the street or square on which people look for them (checked by hand on the map, December 2026).
+FAMOUS = {
+    "Gerbeaud Cukrászda": "Vörösmarty tér", "New York Café": "Erzsébet körút", "Gundel étterem": "Gundel Károly út", "Ruszwurm Cukrászda": "Szentháromság utca", "Művész Kávéház és Cukrászda": "Andrássy út",
+    "Centrál Grand Cafe & Bar 1887": "Károlyi utca", "Szimpla Kert": "Kazinczy utca", "Gettó Gulyás": "Wesselényi utca", "Kádár Étkezde": "Klauzál tér", "Bambi Eszpresszó": "Frankel Leó út",
+    "Hotel Memories Budapest": "Wesselényi utca", "Hotel Memories Oldtown": "Bástya utca", "Danubius Hotel Astoria": "Kossuth Lajos utca", "Corinthia Grand Hotel Royal": "Erzsébet körút",
+    "Átrium színház": "Margit körút", "Budapesti Operettszínház": "Nagymező utca", "Thália Színház": "Nagymező utca", "Madách Színház": "Erzsébet körút", "Katona József színház": "Petőfi Sándor utca",
+    "Uránia Nemzeti Filmszínház": "Rákóczi út", "Puskin artmozi": "Kossuth Lajos utca", "Művész artmozi": "Teréz körút", "Toldi artmozi": "Bajcsy-Zsilinszky út",
+    "Írók Boltja": "Andrássy út", "Központi Antikvárium": "Múzeum körút", "Frőhlich Cukrászda": "Dob utca", "Café Kör": "Sas utca", "Rosenstein": "Mosonyi utca", "Kéhli Vendéglő": "Mókus utca",
+}
 
 
 def ground(n, step=3.0, pier=0.3, taken=()):
@@ -40,7 +50,7 @@ def check_fronts(g, shops, fronts):
     assert len(axes) == len(set(axes)) and all(0 <= a < g.wall.n and g.free[a] for a in axes), axes
     of = {p.row: p for p in shops}
     for f in fronts:
-        assert of[f.shop].away(f.middle(g.wall)) <= K.FAR, (f.shop, f.first, f.count)
+        assert of[f.shop].away(f.middle(g.wall), K.ends(g.wall, f.count)) <= K.FAR, (f.shop, f.first, f.count)
     assert [f.first for f in fronts] == sorted(f.first for f in fronts)
 
 
@@ -49,7 +59,14 @@ def test_a_shop_alone_stands_at_its_place():
         g, p = ground(10), shop(7, at)
         f, = K.place(g, [p])
         check_fronts(g, [p], [f])
-        assert p.away(f.middle(g.wall)) <= 1.5 and (f.count == 2 or min(at, 30.6 - at) < 3), (at, f.first, f.count)       # at the corner of the house it is rather narrow than moved
+        assert p.away(f.middle(g.wall)) <= 1.5 and f.count == 2, (at, f.first, f.count)
+
+
+def test_a_shop_at_the_corner_begins_there():
+    g, shops = ground(10), [shop(1, 0.2, 9.0), shop(2, 30.4, 6.0)]
+    fronts = K.place(g, shops)
+    check_fronts(g, shops, fronts)
+    assert [(f.first, f.count) for f in fronts] == [(0, 3), (8, 2)]
 
 
 def test_neighbours_make_room_for_each_other():
@@ -114,6 +131,25 @@ def test_signs_hang_at_their_places():
     assert not pairs, pairs[:5]
     behind, many = C.doors(regions, P.PACK / "names")
     assert many > 500 and not behind, (many, behind[:5])
+
+
+def test_famous_places_look_at_their_streets():
+    file = P.BUILD / "objects.pkl"
+    if not file.exists():
+        print(f"  left out: {file} is missing (python objects.py)")
+        return
+    shops, fronts, wrong = N.objects()["shop"], F.Fronts(), []
+    row = {i: k for k, i in enumerate(fronts.ids.tolist())}
+    for name, street in FAMOUS.items():
+        k = np.flatnonzero(shops["name"] == name)
+        assert len(k), f"{name}: not in objects.pkl"
+        for j in k:
+            seen = fronts.looks_at(row[shops["building"][j]], street)
+            if len(seen) and np.hypot(*(fronts.xy[seen] - (shops["e"][j], shops["n"][j])).T).min() < F.STEP:
+                break
+        else:
+            wrong.append(f"{name}: not on {street}")
+    assert not wrong, wrong
 
 
 def test_fronts_of_the_city():
