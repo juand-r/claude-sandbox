@@ -7,7 +7,7 @@ So this place gets exact work. It is a plain, bright, loved lunch room, not an e
 ## Where you work
 
 Start from the branch `lead-round6` (it holds the merged work of the owners `places` (signs, shop fronts) and `rooms` (rooms behind the glass)), not from the main line: `git checkout -b round6-kadar lead-round6`. Read common.md first, then docs/STREET.md and docs/FACADE_PIECES.md (shop fronts), `web/src/world/facade/outfits.js`, `furnish.js`, `room_sheet.js`, `layout.js`, `pipeline/pack_shops.py`, `pipeline/pack_names.py`, `pipeline/rooms/`.
-The owners `places` and `rooms` are still at work on small things: keep changes in their files small and name them in the report. `eval "$($S/bin/own_build kadar)"` gives you a private build; the packed regions of the merged signs lie in $S/r6/places/build/web2 (read only), the sheet of the rooms in the worktree of `rooms` (`web/data/rooms`).
+The owners `places` and `rooms` are still at work on small things: keep changes in their files small and name them in the report. `eval "$($S/bin/own_build kadar)"` gives you a private build; for pictures of the merged signs and rooms use DATA_DIR=$S/r6/rooms/build2/web2 (read only; the index in $S/r6/places/build/web2 knows only one region, so the city looks empty there), the sheet of the rooms in the worktree of `rooms` (`web/data/rooms`).
 
 The house: Klauzál tér 9, id r18298518, wall with the shop at x 1845.3, z -194.8, looks towards 235 degrees (the square with its trees). In the game it has three arched shop fronts, stone balusters, big green letters on the wall, green boards, and in the newest trial a memorial plaque with a wreath hangs over the glass. All of that is invented, only "old ornate house, beige" came from a photograph.
 
