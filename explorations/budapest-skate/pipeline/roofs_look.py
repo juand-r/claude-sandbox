@@ -16,6 +16,7 @@ Writes BUILD/roofs_cache/look/<i>_<j>.npz:
   rough [n]            mean difference of a pixel from its surroundings, grey values
   first [n + 1], rgb [k, 3], odd [k], gable [k, 2], hip [k, 2]      the pixels: colour; does it show leaves or deep shadow; slope that a gabled or a hipped roof would have there: normal (east, north) * 127
   small [n, SMALL, 3]  mean colour in cells of the longer by the shorter axis of the house, 0 where nothing is visible
+  road [r, 5]          number of the photograph, middle colour and number of the pixels of open carriageways of asphalt: the light and the tint differ from photograph to photograph
 """
 import sys
 import time
@@ -24,11 +25,13 @@ import cv2
 import numpy as np
 import scipy.ndimage as nd
 import shapely
+from scipy.spatial import cKDTree
 
 import buildings_roof
 import buildings_roofs
 import buildings_shape
 import ortho
+import pack_ground
 import packlib as P
 import roofs_lean as L
 
@@ -42,6 +45,7 @@ NEAR_CELL, NEAR_BLUR = 64.0, 0.9                 # m, cells whose houses are hea
 NEAR_WIDE, NEAR_GAIN = 2.0, 2.5                  # m, usual fault of the outlines of a street; standard deviations by which another place must fit a street better than the first guess
 FAULT = 0.8                    # m, usual fault of a single outline against its street
 DOUBT = (0.18, 0.7)            # share of the height and m by which the height in buildings.pkl is usually wrong
+KERB, WHITE_LINE = 2.0, 215    # m, asphalt that is not looked at along the kerbs; brightest channel of asphalt, above it are lines and cars
 PLAIN, ODD = 160, 40           # pixels of a roof that are kept: ordinary ones, ones with leaves or in deep shadow
 SMALL = (10, 8)
 PLAIN_FILL, PLAIN_CONTACT = 0.9, 0.05            # share of its box that the outline of a simple house fills, share of its outline that touches others
@@ -219,9 +223,26 @@ def look(i, j, H):
                 out[name].append(faces.box(n, form, u[chosen], v[chosen]) if faces.plain[n] else faces.mesh(n, form, head[q], lean[q], x, y, left, top))
         out["small"].append(np.round(small).astype(np.uint8).reshape(*SMALL, 3))
     many = lambda name, width, kind: np.concatenate(out[name]) if out[name] else np.zeros((0, *width), kind)
-    return dict(house=np.array(out["house"], np.int32), at=np.array(out["at"], np.float32).reshape(-1, 2), fit=np.array(out["fit"], np.float32), count=np.array(out["count"], np.float32).reshape(-1, 4),
+    return dict(road=roads(i, j, rgb, own, bad, H, k, left, top), house=np.array(out["house"], np.int32), at=np.array(out["at"], np.float32).reshape(-1, 2), fit=np.array(out["fit"], np.float32), count=np.array(out["count"], np.float32).reshape(-1, 4),
                 rough=np.array(out["rough"], np.float32), first=np.r_[0, np.cumsum(out["size"])].astype(np.int64), rgb=many("rgb", (3,), np.uint8), odd=many("odd", (), bool), gable=many("gable", (2,), np.int8),
                 hip=many("hip", (2,), np.int8), small=np.array(out["small"], np.uint8).reshape(-1, *SMALL, 3))
+
+
+def roads(i, j, rgb, own, bad, H, near, left, top):
+    """Middle colour of the asphalt of carriageways for each photograph.  Only the regions that one can skate in have a ground; the others give none."""
+    if not (P.BUILD / "ground_cache" / "part" / f"{i}_{j}.pkl").exists():
+        return np.zeros((0, 5), np.float32)
+    part = pack_ground.load_part(i, j)
+    mask = np.zeros(rgb.shape[:2], np.uint8)
+    for g, (surface, _) in zip(part["poly"].get("road", []), part["attr"].get("road", [])):
+        for q in shapely.get_parts(shapely.buffer(g, -KERB)) if surface == "asphalt" else ():
+            if q.geom_type == "Polygon" and not q.is_empty:
+                cv2.fillPoly(mask, [np.round((np.asarray(r.coords)[:, :2] - (left, top)) / (PIXEL, -PIXEL) - 0.5).astype(np.int32) for r in (q.exterior, *q.interiors)], 1)
+    y, x = np.nonzero((mask > 0) & (own == 0) & (bad < 0.1) & (rgb.max(2) < WHITE_LINE))
+    if not len(y):
+        return np.zeros((0, 5), np.float32)
+    photo = H["photo"][near][cKDTree(H["centre"][near]).query(np.column_stack([left + (x + 0.5) * PIXEL, top - (y + 0.5) * PIXEL]))[1]]
+    return np.array([(p, *np.median(rgb[y, x][photo == p], axis=0), (photo == p).sum()) for p in np.unique(photo)], np.float32)
 
 
 def houses():
