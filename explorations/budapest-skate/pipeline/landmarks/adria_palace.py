@@ -185,7 +185,7 @@ def lower(k):
     for _ in k.mirrored():
         with k.along(P[5], (10.4, 0.0)) as L, k.use("base"):
             lv.poly_face(k, sbox(0, FOOT, L, BASE), 0)
-        with k.along((10.4, 2.6), (10.4, 1.65)) as L, k.use("stone"):          # upper storeys: side of the hollow beside the tower
+        with k.along((10.4, 2.6), (10.4, 1.74)) as L, k.use("stone"):          # upper storeys: side of the hollow beside the tower
             lv.poly_face(k, sbox(0, BASE, L, ROOF), 0)
         with k.along((10.4, 0.0), CORNER[0]) as L:
             base_wall(k, L, (2.45,), (2.45,))
