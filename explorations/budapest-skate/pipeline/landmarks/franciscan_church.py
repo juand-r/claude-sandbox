@@ -13,6 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from shapely import unary_union
 from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -110,8 +111,13 @@ def front(k):
     low = [v.seg(s * 7.3, 2.95, 1.5, 2.3, 0.2, "glass", 4) for s in (-1, 1)]
     nn = [v.arch(s * 7.3, 9.35, 1.15, 2.65, "open", 7) for s in (-1, 1)] if not k.lod else []
     top = Polygon([(-HALF, v.FOOT), (HALF, v.FOOT), (HALF, C1)] + [(x, C1 + wave(x)) for x in np.linspace(4.0, -4.0, 13 if k.lod < 2 else 5)] + [(-HALF, C1)])
+    # The fields beside the niches are walls of their own, with corners in the open between the pilasters and below the architrave: the light is baked at corners only, and in one large piece
+    # all three corners of the triangle above a niche lay behind mouldings, so that it was black in the game.
+    fields = [s8.box_poly(min(s * 5.16, s * 9.2), z0, max(s * 5.16, s * 9.2), z1) for s in (-1, 1) for z0, z1 in ((6.9, 13.75), (13.75, ENT - 0.1))] if not k.lod else []
     with k.use("wall"):
-        v.wall(k, 0, 0, [mid, door, lun, *low, *nn], 0.4, outline=top)
+        v.wall(k, 0, 0, [mid, door, lun, *low], 0.4, outline=top.difference(unary_union(fields)))
+        for q in fields:
+            v.wall(k, 0, 0, nn, 0.4, outline=q)
     for s in (-1, 1):
         pilaster(k, s * 10.0, 1.45, P0, CAP); pilaster(k, s * 4.55, 1.1, P0, CAP)
         x = s * 7.3

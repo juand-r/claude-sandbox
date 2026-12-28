@@ -40,7 +40,8 @@ After the models are in `web/data/landmarks` the houses that they replace have t
     ONLY="0,-1 1,-1 1,-2" bash pack_all.sh
     python ../tests/landmark_solids.py gerbeaud_house torok_bank_house rozsavolgyi_house servite_church thonet_house hotel_astoria orthodox_cathedral university_church franciscan_church reformed_kalvin
 
-Not done before the pause of 28 December: the packing of the three regions, pictures from the street in the packed city, the test `tools/fast`, and the entries in `docs/landmarks.json`.
+Not done before the pause of 28 December: the packing of the three regions in the shared build, the test `tools/fast`, and the entries in `docs/landmarks.json`. The second look packed the three regions in a private build: the ten old houses vanish (225 to 219, 759 to 756, 332 to 331 buildings), and the ten models were looked at from the street and from the air.
+`pack_buildings.py` alone is not enough: until `pack.py` has joined the regions the old houses stand inside the models and look through their walls. With `BUDAPEST_REGIONS` set, `pack.py` writes an index of these regions only; the whole index has to be mended or packed anew.
 
 Overlap of the plans with houses that are not replaced (width of cornices, or small errors of the map): University church with r15843 15 m2 and with r15839 6 m2, Franciscan church with r3295073 11 m2, Hotel Astoria with w241524011 6 m2,
 Orthodox cathedral with w248922985 and r3349874 5 m2 each. The others have none. Walls that flicker would show up there first.
@@ -49,7 +50,21 @@ Weak points that a next round could repair: ledges and depth of the arcade of th
 the pattern of the tiles of the Thonet house; everything that faces the yards.
 
 A lesson for models: the renderer draws the pattern `panes` only on windows (`kind="window"`). On doors, tiles and other walls `paving` gives the same grid. The preview of the kit shows no patterns at all, so this is only seen with `tools/model.mjs`.
-Four materials still have a pattern that is not drawn: `folk`, `under` and `canopy` of the Rózsavölgyi house, and `carved` of the Servite church; they look plain. To repair it, write `paving` in place of `panes` in lines 36, 37 and 49 of `rozsavolgyi_house.py` and in line 40 of `servite_church.py`, export both again and look at them with `tools/model.mjs`.
+The four materials that had this fault (`folk`, `under`, `canopy` of the Rózsavölgyi house, `carved` of the Servite church) were repaired in the second look.
+
+### Second look, 28 December, 18:38 to 19:00 UTC
+
+Somebody else than the modeller put photographs and pictures of the renderer side by side again. It was cut short by the pause of all work at 19:00 UTC. Repaired, the most visible first:
+
+- **Fronts that are freshly painted are clean.** The renderer grows soot and streaks on all rough masonry. The newest photographs (2021 to 2026) show the cathedral, the Servite, Franciscan and Reformed churches and the Gerbeaud house clean, and the University church was restored in 2020. Their painted walls have the roughness `PAINT` (0.68, in `shared_known_city.py`), below the limit of 0.7 from which the renderer makes stone old. The diagonal wedges of shade on the Franciscan front became weaker by it too.
+- **Franciscan church, black triangle:** in the packed city the wall above the left niche was black (5.7 square metres). The light is baked at corners only, and all three corners of that triangle lay behind the architrave or under the hood of the niche. The fields beside the niches are walls of their own now, with corners in the open. A check with rays from front and sides found no other place like it on the ten models at level 0; what is left are recesses of about one square metre.
+- **Orthodox cathedral:** white instead of cream-grey; the crosses have thicker bars, because from the bridge one sees them well in the photograph and could not see them in the game.
+- **Hotel Astoria:** the ridge of the roof lies at 34.2 m, not at 32.4 m. With the camera of the photograph of 2025 both ends of the ridge fall on the line of the photograph at this height (18 pixels to a metre). Slate darker with a finer net, stone a little darker.
+- **Franciscan church:** walls and pilasters warm beige. Measured beside the photograph of 2024 (medians of a box, red, green, blue): pilaster 211, 197, 176 there, 196, 184, 148 in the game before, so too yellow.
+- **Thonet house:** net of tiles with a mesh of 15 cm instead of 27 cm, which was about twice as coarse as in the photograph.
+- **Servite church:** the bronze on the right beside the door was a bust; it is now the horse with the wounded hussar and two others, in free plain shapes.
+
+Looked for and not found: a photograph of the front of the University church after 2020. The CC0 pictures of 2025 with "Egyetem tér" in their titles show the inside of the university.
 
 ## Photographs
 
