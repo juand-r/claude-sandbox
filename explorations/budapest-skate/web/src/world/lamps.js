@@ -13,6 +13,7 @@ import { Streaks, STREAK_GLSL } from './streaks.js';
 const REGION = 1024, MAP = 512, RECORD = 12;                       // metres of a region; its cells in the fine map; bytes of a lamp
 const UNIT_NEAR = 10, UNIT_FAR = 11;                               // flat pictures beside the arrays that other programs keep there
 const NEIGHBOURS = 34;                                             // lamps this near to a region light it too
+const AGAIN = 0.5;                                                 // hours of the game after which the fine map is made again, because shops have opened or closed
 const SPAN = 24;                                                   // metres round a lamp on a bridge that count as roadway
 const LUX = 4 / 133000 / Math.PI;                                  // light of 1 lux as radiance of a white surface, in the units of the sky; four times too bright on purpose:
                                                                    // the eye sees lit streets and lit windows at once, one exposure would lose one of them
@@ -145,22 +146,22 @@ export class Lamps {
   update(g) {
     const i0 = Math.round(g.cam.pos[0] / REGION) - 1, j0 = Math.round(g.cam.pos[2] / REGION) - 1, c = this.corner; this.done = true;
     if (c[0] !== i0 || c[1] !== j0) { c[0] = i0; c[1] = j0; this.stale = true; }
-    if (!this.records.length) return; if (g.night <= 0) { this.day(g); return; }
+    if (!this.records.length) return; if (g.night <= 0) { this.day(g); return; } const hour = Math.floor(g.clock.hour / AGAIN) * AGAIN;
     for (let j = -1; j < 3; j++) for (let i = -1; i < 3; i++) {
-      const r = this.region(i, j); if (r?.state !== 'ready' || r.lampMap) continue; this.done = false;
-      if (r.lampMap === undefined) { r.lampMap = null; r.worker.postMessage({ light: { id: r.key, lamps: this.of(r.x.rx, r.x.rn) } }); }          // null: it is being made
+      const r = this.region(i, j); if (r?.state !== 'ready' || r.lampHour === hour && r.lampMap) continue; this.done = false;
+      if (!r.lampAsked) { r.lampAsked = true; r.lampHour = hour; r.worker.postMessage({ light: { id: r.key, lamps: this.of(r.x.rx, r.x.rn), hour } }); }          // the old map stays until the new one is there
     }
   }
 
   // By day the fine map with its parts and the points are given back: 5 MB on the graphics chip, and one more for each region.
   day({ gpu, city }) {
-    if (this.near !== this.none) { gpu.free(this.near); this.near = this.none; this.stale = true; for (const r of city.regions.values()) r.lampMap = undefined; }
+    if (this.near !== this.none) { gpu.free(this.near); this.near = this.none; this.stale = true; for (const r of city.regions.values()) r.lampMap = r.lampHour = undefined; }
     if (this.vao) { gpu.gl.deleteVertexArray(this.vao); gpu.freeBuffer(this.vb); this.vao = null; }
   }
 
   region(i, j) { return this.g.city.regions.get(this.corner[0] + i + ',' + (-(this.corner[1] + j) - 1)); }       // counted from the north-western one of the four, to the east and to the south
 
-  arrive({ id, map }) { const r = this.g.city.regions.get(id); if (r?.state === 'ready') { r.lampMap = map; this.stale = true; } }               // from the worker, by way of city.js
+  arrive({ id, map }) { const r = this.g.city.regions.get(id); if (r?.state === 'ready') { r.lampMap = map; r.lampAsked = false; this.stale = true; } }               // from the worker, by way of city.js
 
   prepare(g) {
     const { gpu } = g, gl = gpu.gl; if (!this.records.length) return;

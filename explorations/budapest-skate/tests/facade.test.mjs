@@ -117,9 +117,10 @@ test('the numbers written down twice are the same', () => {
 });
 
 test('light of the open shops falls on the pavement in front of them', () => {
-  const lamps = (...rows) => shopLamps(wallMesh(walls([KIND.street, KIND.fire, KIND.yard, KIND.open]), house(SHOP), [[0, 4]], read, [], table(...rows)).keep);
+  const at = (hour, ...rows) => shopLamps(wallMesh(walls([KIND.street, KIND.fire, KIND.yard, KIND.open]), house(SHOP), [[0, 4]], read, [], table(...rows)).keep, hour), lamps = (...rows) => at(14, ...rows);
   assert.deepEqual(lamps(), []); assert.deepEqual(lamps(front(0, 0, 2, 3, FRONT.closed), front(0, 2, 1, 0, FRONT.gate)), [], 'neither a shutter nor a door');
   const l = lamps(front(0, 0, 2, 3), front(0, 3, 3, 3)); assert.equal(l.length, 3 * 5, 'one for two windows');
+  assert.deepEqual(at(4, front(0, 0, 2, 3), front(0, 3, 3, 3)), [], 'pastry shops are closed at four in the morning');
   for (let i = 0; i < l.length; i += 5) { const [x, z, h] = l.slice(i, i + 3); assert.ok(Math.abs(x) < 10 && z > 6.3 && z < 8, `${x}, ${z}`); assert.ok(h > 0.5 && h < 3); }
 });
 

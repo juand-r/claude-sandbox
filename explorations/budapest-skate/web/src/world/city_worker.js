@@ -77,8 +77,8 @@ function near({ id, block, level }) {
   postMessage({ near: true, id, block, level, vb: m.vb, ib: m.ib, base: m.base, centre: m.centre }, [m.vb, m.ib.buffer]);
 }
 
-function light({ id, lamps }) {                                    // the light of the street lamps and shop windows on the ground, asked for by lamps.js
-  const keep = kept.get(id), map = lampMap(keep ? Float32Array.from([...lamps, ...shopLamps(keep)]) : lamps, keep?.wl); postMessage({ light: true, id, map }, [map.buffer]);
+function light({ id, lamps, hour }) {                              // the light of the street lamps and of the windows of open shops on the ground, asked for by lamps.js
+  const keep = kept.get(id), map = lampMap(keep ? Float32Array.from([...lamps, ...shopLamps(keep, hour)]) : lamps, keep?.wl); postMessage({ light: true, id, map }, [map.buffer]);
 }
 
 const fail = (id, e) => postMessage({ id, error: `${e.message}\n${e.stack}` });
