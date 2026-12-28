@@ -5,7 +5,7 @@ export const TRADES = {
   empty: ['vacant'],                                               // to let: a bare room, paper on the glass
   restaurant: ['restaurant'],
   cafe: ['cafe'],
-  pastry: ['pastry', 'sweets'],                                    // a glass counter with cakes and chocolates
+  pastry: ['pastry'],                                              // a glass counter with cakes
   bar: ['bar', 'pub'],
   fast_food: ['fast_food'],
   bakery: ['bakery'],
@@ -45,6 +45,7 @@ export const TRADES = {
   toys: ['toys'],
   bicycles: ['bicycle'],
   china: ['china'],                                                // porcelain and glass: plates, vases, candlesticks
+  sweets: ['sweets'],                                              // chocolate and sweets to take home: boxes with ribbons, no tables
   coffee: ['coffee_tea'],                                          // coffee and tea to take home: cups and tins
   // from here on: rooms of single places (pipeline/places_own.json gives a front the name of one of these); a new one goes to the end
   kadar: [], kadar_hall: [],                                       // Kádár étkezde, Klauzál tér 9: the part with the door, the larger part beside it

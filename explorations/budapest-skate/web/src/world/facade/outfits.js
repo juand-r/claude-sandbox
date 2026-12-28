@@ -224,6 +224,10 @@ export const OUTFITS = {
     { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.4], walls: ['#e2dccf', '#cdd5d6', '#d9cdb9'], b: ['#5b4634', '#8a6a48', '#c9c4ba'], front: [1.3, 0.34, 1, 0, 'china_front'], near: [1.9, 0, 0.7, 0.5, 'sideboard', 'showcase', 'customer_woman', 'showcase'],
       far: [1.8, 0, 0.8, 0.3, 'counter_shop', 'showcase', 'counter_shop'], back: [2.7, 0, 1, 0, 'back_gifts'] },
   ] },
+  sweets: { hours: [9.6, 19.3, 1, 0.3], now: [
+    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.4], floor: boards, walls: ['#ead9c4', '#5b3a2a', '#d9c9b4'], a: ['#6a2c2a', '#8a5a2a', '#3a2620'], b: ['#5b3a22', '#c9b08a', '#3a2618'], front: [1.3, 0.36, 1, 0, 'chocolates_front'],
+      near: [1.9, 0, 0.6, 0.5, 'showcase', 'customer_woman', null, 'showcase'], far: [1.8, 0, 0.95, 0.2, 'counter_shop', 'assistant', 'counter_shop'], back: [2.7, 0, 1, 0, 'back_gifts'] },
+  ] },
   coffee: { hours: [9.3, 18.7, 1, 0.3], now: [
     { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.3], floor: boards, walls: ['#5b4634', '#d8cdb8', '#3f3a36'], a: ['#6a3b24', '#2f5a45', '#a8782c', '#3a3633'], b: ['#5b3a22', '#3a2618', '#8a6a48'], front: [1.3, 0.34, 1, 0, 'china_front'],
       near: [1.8, 0, 0.6, 0.5, 'table_cafe', 'customer_woman', null, 'table_cafe'], far: [1.8, 0, 0.95, 0.2, 'counter_shop', 'assistant', 'counter_shop'], back: [2.6, 0, 1, 0, 'back_cafe', 'back_gifts'] },

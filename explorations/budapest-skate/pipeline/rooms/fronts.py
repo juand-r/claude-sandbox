@@ -281,6 +281,41 @@ def cakes_front(k):
             ball(k, 0.018, 0.42 + r * math.cos(a), -0.19 + r * math.sin(a), k.between(0.05, 0.17), 0.7, 6)
 
 
+def gift_box(k, x, y, z, w, d, h, ink, ribbon):
+    with k.ink(ink, rough=0.35):
+        k.box(w, d, h, x, y, z), k.box(w + 0.008, d + 0.008, h * 0.3, x, y, z + h * 0.72)
+    with k.ink(ribbon, rough=0.25):
+        k.box(0.022, d + 0.014, h + 0.004, x, y, z), k.box(w + 0.014, 0.022, h + 0.004, x, y, z)
+        ball(k, 0.024, x - 0.026, y, z + h + 0.012, 0.6, 8), ball(k, 0.024, x + 0.026, y, z + h + 0.012, 0.6, 8)
+
+
+@thing("chocolates_front", FINE, **NEAR)
+def chocolates_front(k):
+    """Boxes with ribbons on two steps, a heap of round chocolates on a stand, an open box, bars in coloured paper."""
+    step(k, 1.1, 0.26, 0.05, 0, -0.14, 0, "#5b3a22"), step(k, 1.1, 0.26, 0.24, 0, 0.13, 0, "#5b3a22")
+    for x, w, h, ink, ribbon in ((-0.42, 0.24, 0.07, "#7a1f2a", "#e8c25a"), (0.42, 0.26, 0.08, "#23303f", "#e8c25a"), (-0.42, 0.19, 0.06, "#ead9bb", "#7a1f2a"), (0.42, 0.2, 0.06, "#b98a3a", "#f3ead6")):
+        z = 0.24 if w > 0.2 else 0.24 + (0.07 if x < 0 else 0.08)
+        gift_box(k, x, 0.13, z + 0.002, w, w * 0.72, h, ink, ribbon)
+    cake_stand(k, 0, 0.12, 0.24, 0.16, 0.15)
+    for r, z, n in ((0.105, 0.42, 12), (0.075, 0.448, 9), (0.045, 0.476, 6), (0.0, 0.502, 1)):
+        for i in range(n):
+            t = 2 * math.pi * (i + 0.5 * (n == 9)) / n
+            with k.ink("#4a2413" if i % 3 else "#e8c25a", rough=0.3):
+                ball(k, 0.021, r * math.cos(t), 0.12 + r * math.sin(t), z, 1.0, 8)
+    with k.ink("#f0e6d2", rough=0.6):
+        k.box(0.34, 0.2, 0.03, -0.06, -0.15, 0.05)
+    for i in range(7):
+        for j in range(4):
+            with k.ink(("#3f1e10", "#6d3b22", "#f0ddba", "#8a5230")[(i * 3 + j) % 4], rough=0.35):
+                soft(k, 0.034, 0.034, 0.022, -0.2 + 0.0465 * i, -0.22 + 0.046 * j, 0.08, 0.5, 6)
+    for x, inks in ((-0.42, ("#c2452f", "#e3b23c", "#2f5a45")), (0.34, ("#3a5a86", "#8a2434", "#d9c9a4", "#5b7a3a"))):
+        for i, ink in enumerate(inks):
+            with k.ink(ink, rough=0.4):
+                k.box(0.2, 0.1, 0.014, x + 0.012 * (i % 2), -0.15, 0.05 + 0.016 * i)
+        with k.ink("#f3ead6", rough=0.5):
+            k.box(0.09, 0.105, 0.0155, x, -0.15, 0.05 + 0.016 * (len(inks) - 1))
+
+
 CRUST = ["#b87333", "#c98a45", "#a8622a", "#d29a55"]
 
 

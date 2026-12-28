@@ -46,7 +46,7 @@ AS = {"": "vacant", "bath": "hotel", "hall": "hotel"}                # kinds tha
 WINDOWLESS = {"church"}                                             # kinds without any sign
 OVER_THE_DOOR = {"hotel", "hostel", "theatre", "cinema", "museum", "library", "bath", "hospital", "police", "mall"}      # their name hangs over the door and not over a shop window
 WHOLE_HOUSES = OVER_THE_DOOR - {"hostel", "mall"} | {"school", "kindergarten", "university", "government", "embassy"}        # they fill their house: no invented shops beside them
-OLD_KIND = re.compile(r"étkezde|vendéglő|kisvendéglő|söröző|borozó|presszó|eszpresszó|csárda|kocsma|falatozó|kifőzde", re.I)      # shops of the old kind, for the rooms behind the glass
+OLD_KIND = re.compile(r"étkezd[eé]|vendéglő|söröző|borozó|presszó|csárd[aá]|kocsm[aá]|falatozó|kifőzd[eé]", re.I)      # shops of the old kind, for the rooms behind the glass
 FANCY = "shop_wood"                                                  # carved front of wood: not for the shops of the old kind, which use the openings of the house as they are (docs/STREET.md)
 HALL = N.HALL[0]                                                    # houses with this door are halls: each shop in them has an entrance of its own, with its name on the board above it
 
