@@ -39,5 +39,5 @@ Reports before you: round1_land.txt, round3_ground.txt, round4_squares.txt, roun
 Done: even pavements, quays and squares (`terrain_paved.py`), Liberty quay, Ráday Gedeon utca, the slope beside the Athletics Centre, grass between kerb and pavement in the outer districts, flights of steps that end at the kerb, the open
 edge at the gate of the Fisherman's Bastion and at 28 other models, level paving that was drawn as a slope.
 Left: the places in issues.md, "Pavements beside slopes", "Steep ramps", "Stairs of Verejték utca".
-The partition of the whole city is finished for 50 of 278 regions. Next commands, with all files to copy (`$S/r6/land/notes.md`, "For the lead", says more): `bash $S/r6/land/lead_copy.sh`; `python ground.py --part 0 2` and
+The partition of the whole city is finished for 54 of 278 regions. Next commands, with all files to copy (`$S/r6/land/notes.md`, "For the lead", says more): `bash $S/r6/land/lead_copy.sh`; `python ground.py --part 0 2` and
 `--part 1 2` side by side; `python ground.py --join`; `python terrain_strips.py`; `bash pack_all.sh`. In that order: the strips read the regions of the partition, and steps 1 and 2 of pack_all.sh read both.
