@@ -48,10 +48,23 @@ def test_level_paving_beside_a_drop_is_not_drawn_as_a_slope():
     faces = np.array([q for y in range(6) for x in range(24) for q in ([at(x, y), at(x + 1, y), at(x + 1, y + 1)], [at(x, y), at(x + 1, y + 1), at(x, y + 1)])])
     lean = np.where(e < 6, 0.45, np.where(e > 8, -np.clip((e - 4) / 16, 0, 1) * 0.37, 0.0))
     ne, nn = pack_ground.upright(lean, np.zeros(len(e)), np.column_stack([e, n, h]), faces)
-    assert np.abs(ne[e < 12]).max() < 1e-9, "level ground"
-    assert (ne[e >= 12] == lean[e >= 12]).all(), "the hill keeps its smooth normals"
+    flat = e[faces].max(1) <= 12
+    assert np.abs(ne[flat]).max() < 1e-9 and not nn.any(), "level ground, right up to the hill"
+    assert (ne[~flat] == lean[faces[~flat]]).all(), "the hill keeps its smooth normals"
     ne, _ = pack_ground.upright(np.full(len(e), 0.03), np.zeros(len(e)), np.column_stack([e, n, h * 0]), faces)
     assert (ne == 0.03).all(), "small differences stay as they are"
+
+
+def test_corners_are_shared_only_where_their_normals_are_equal():
+    """Two faces with the edge 1-2 in common: with equal normals four corners are stored, with another normal on the second face six"""
+    e, n, two = np.array([0.0, 4, 4, 8]), np.array([0.0, 0, 4, 4]), np.array([[0, 1, 2], [1, 3, 2]])
+    for lean, corners in ((0.0, 4), (0.3, 6)):
+        m = pack_ground.Mesh(0, 0)
+        ne = np.array([[0.0] * 3, [lean] * 3])
+        m.surface(e, n, np.zeros((2, 3), int), ne, np.zeros((2, 3)), two, np.zeros(2, int), np.zeros(2, int), np.zeros(2, int), np.zeros(2, int))
+        v, f, _ = m.finish()
+        assert len(v) == corners and len(f) == 6, (len(v), corners)
+
 
 
 if __name__ == "__main__":
