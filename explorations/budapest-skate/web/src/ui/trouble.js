@@ -65,8 +65,8 @@ export const isLost = (gl, why = '') => !!gl?.isContextLost() || SHORT.test(why)
 
 export async function lost(g, visit) {
   if (over) return; over = true; g?.stop(); g?.save?.flush(true);     // g: null while the game is being made
-  const away = document.hidden, state = away ? 'away' : 'lost', kept = visit.leave(state); trouble(kept ? 'back' : 'lost');
-  if (away) { await new Promise((ok) => { document.addEventListener('visibilitychange', ok, { once: true }); }); visit.leave(state); }                 // a hidden page would load for nothing, and the browser may need the room
+  const state = visit.asleep ? 'away' : 'lost', kept = visit.leave(state); trouble(kept ? 'back' : 'lost');
+  if (document.hidden) { await new Promise((ok) => { document.addEventListener('visibilitychange', ok, { once: true }); }); visit.leave(state); }                 // a hidden page would load for nothing, and the browser may need the room
   if (kept) setTimeout(() => location.reload(), READ * 1000);      // otherwise nobody would count how often that happens
 }
 export function watchPicture(g, visit) { g.gpu.canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost(g, visit); }); }

@@ -41,8 +41,12 @@ test('a loss that the page has seen, and one while nobody looked: that is no acc
   p = q.begin().play(600); p.look(false); p.visit.leave('away'); b.time += 5 * 60 * minute; p.look(true); p.visit.leave('away'); p.close(); q = await b.tab(); assert.deepEqual([q.last.why, q.last.back, q.last.thrift, q.last.total], ['away', PLACE, 1, 1]);
 });
 
+test('a loss that shows when somebody has just come back to the page belongs to the time when it was hidden', async () => {
+  const b = new Browser(), p = (await b.tab()).begin().play(60); assert.equal(p.visit.asleep, false, 'the start of a page is no coming back'); p.look(false); assert.equal(p.visit.asleep, true); b.time += minute; p.look(true); b.time += 2000; assert.equal(p.visit.asleep, true); p.play(6); assert.equal(p.visit.asleep, false);
+});
+
 test('a hidden page that the browser puts away comes back without an accident, but not on another day', async () => {
-  for (const [minutes, back] of [[20, PLACE], [31, null]]) { const b = new Browser(), p = (await b.tab()).begin().play(6); p.look(false); p.die(); b.time += minutes * minute; const { last } = await b.tab(); assert.deepEqual([last.back, last.thrift, last.total], [back, 0, 0]); }
+  for (const [minutes, back] of [[150, PLACE], [181, null]]) { const b = new Browser(), p = (await b.tab()).begin().play(6); p.look(false); p.die(); b.time += minutes * minute; const { last } = await b.tab(); assert.deepEqual([last.back, last.thrift, last.total], [back, 0, 0]); }
   const b = new Browser(); (await b.tab()).begin().play(6).die(); b.time += 11 * minute; assert.equal((await b.tab()).last.back, null);
 });
 

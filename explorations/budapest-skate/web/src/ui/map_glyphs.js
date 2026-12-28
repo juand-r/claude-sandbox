@@ -1,5 +1,5 @@
 // Letters and marks for the graphics chip.  Each is drawn once, on a scratch canvas of 128 x 128 pixels, and kept as a field of distances from its outline: from that the shader draws it
-// sharp in every size, at every angle, and with a halo as wide as one likes.  All of them share one texture of half a megabyte.
+// sharp in every size, at every angle, and with a halo as wide as one likes.  All of them share one texture of 0.7 megabytes.
 //
 //   pen.width(font, size, text)                                      pixels of the page
 //   pen.write(font, size, text, x, y, colour, {halo, angle, gap})    the middle of the text lies at x, y; halo: width of the light rim, gap: between two letters
@@ -9,7 +9,7 @@
 import { h } from './dom.js';
 
 const EM = 48, PAD = 11, SCRATCH = 128;                            // pixels: height of a letter's square in the texture, reach of the distances, side of the scratch canvas
-const WIDE = 1024, HIGH = 512;                                     // of the texture
+const WIDE = 1024, HIGH = 640;                                     // of the texture; all letters of all names of Budapest, the titles of the tasks and the marks need 500 of the 640 (tests/ui_pages.mjs looks whether they fit)
 const R = 16, LINE = 2;                                            // radius of a mark in the texture and the width of its lines, pixels
 const FLOATS = 11;                                                 // of one letter: place, axis, box in the texture, growth and scale, colour
 export const HALO = '#f7f3ea';

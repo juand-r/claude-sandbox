@@ -11,8 +11,9 @@
 const KEY = 'pamacs-visit';                                        // not "pamacs.": core/save.js reads and clears all of those, and takes it as a second game when another tab writes one
 const VERSION = 1, EVERY = 3;                                      // seconds between two notes
 export const RULES = {
-  seen: 600, hidden: 1800,                                         // seconds of silence after which it is an ordinary visit: when the page was looked at, and when it was hidden
+  seen: 600, hidden: 3 * 3600,                                     // seconds of silence after which it is an ordinary visit: when the page was looked at, and when it was hidden
   soon: 300,                                                       // two accidents within so many seconds: nothing goes on by itself any more
+  waking: 5,                                                       // seconds after somebody has come back to the page: what is missing then was lost while it slept
   most: 2, kept: 5,                                                // highest step of `thrift` (core/settings.js); accidents that are remembered with their time
 };
 // How a page ends.  open: without a word, or it lives;  ended: it said good-bye;  lost: it saw that the picture is gone;  away: the same, while nobody looked at it;  broken: a fault of the game
@@ -50,7 +51,7 @@ function read(text) {
 export class Visit {
   // start: the title (ui/start.js), whose `choice` is the ticket that was punched
   constructor(start, win = window, now = Date.now) {
-    this.start = start; this.win = win; this.now = now; this.shelf = new Shelf(win); this.g = null; this.mine = this.over = false;
+    this.start = start; this.win = win; this.now = now; this.shelf = new Shelf(win); this.g = null; this.mine = this.over = false; this.woke = -Infinity;
     this.note = { v: VERSION, state: 'open', hidden: false, place: null, ticket: null };
   }
 
@@ -71,10 +72,13 @@ export class Visit {
   }
 
   listen() {
-    const { win } = this, doc = win.document, seen = () => { const hidden = this.note.hidden = doc.visibilityState === 'hidden'; if (!hidden && !this.mine) this.claim(); else this.write(); }; seen(); doc.addEventListener('visibilitychange', seen); win.setInterval(() => this.write(), EVERY * 1000);
+    const { win } = this, doc = win.document, seen = () => { const hidden = this.note.hidden = doc.visibilityState === 'hidden'; if (!hidden && !this.mine) this.claim(); else this.write(); };
+    seen(); doc.addEventListener('visibilitychange', () => { this.woke = this.now(); seen(); }); win.setInterval(() => this.write(), EVERY * 1000);
     win.addEventListener('pagehide', () => { if (this.note.state === 'open') { this.note.state = 'ended'; this.write(); } });
     win.addEventListener('pageshow', (e) => { if (e.persisted && this.note.state === 'ended') { this.note.state = 'open'; this.write(); } });                      // the page was kept and comes back alive
   }
+
+  get asleep() { return this.note.hidden || this.now() - this.woke < RULES.waking * 1000; }
 
   write() {
     const { g, note } = this; if (!this.mine || this.over) return;

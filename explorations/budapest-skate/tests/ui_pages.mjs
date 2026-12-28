@@ -47,6 +47,7 @@ async function look(scene, size) {
   if (a.text) await page.evaluate((t) => window.demo.g.settings.set('text', t), +a.text);
   await page.evaluate((s) => window.demo.scene(s), scene); await page.waitForTimeout(150); await settle(page, scene); await page.screenshot({ path: path.join(out, `${scene}_${size}${a.media ? '_' + a.media : ''}${a.text ? '_large' : ''}.png`) });
   const s = await page.evaluate(survey, phone); for (const c of s.complaints) say(c);
+  if (scene === 'map') await page.evaluate(() => { const { town, pen } = window.demo.ui.map; for (const c of new Set([...town.places, ...town.streets.names].map((q) => q.name).join('').replaceAll(' ', ''))) pen.letter('Sign', c); });          // every letter fits in the texture, or it throws
   if (!a.quick && a.media !== 'forced') {                          // the colours of the system are the system's business
     await page.addStyleTag({ content: '#ui *, #ui *::before, #ui *::after, #ui *::placeholder { transition: none !important; } #ui *:not(svg):not(svg *) { color: transparent !important; -webkit-text-fill-color: transparent !important; }' }); await page.waitForTimeout(60);
     const url = 'data:image/png;base64,' + (await page.screenshot()).toString('base64'), c = await plain.evaluate(contrasts, [url, s.texts, width]);
