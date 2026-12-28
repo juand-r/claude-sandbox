@@ -18,7 +18,7 @@ const WAYS = {
   dohany_synagogue: { 'court before the front': [[1.4, -44.7, 0.11], [1.4, -30.2, 0.09]], 'arcade': [[-37.4, -43, 0.18], [-37.4, -35, 0.4], [-23.8, -35, 0.4], [-23.8, -43, 0.15]] },
   castle_garden_bazaar: { 'arcade of the terrace': [[-50, 19, 7.1], [-13, 14.8, 7.1]], 'through the gloriette': [[63, 21, 7.7], [62.5, 12.2, 7.7]],
     'between the balustrade and the wall to the terrace behind the stairs pavilion': [[110.2, 13.9, 7.75], [111.2, 13.2, 7.75], [112.9, 13.12, 7.75], [114, 12.5, 7.75], [114, 8, 7.75]] },
-  buda_castle: { 'gate from the Hunyadi court to the Lion Court': [[12, 1.3, 0], [-20, 1.3, 0]], 'gate of the Lion Court to the west': [[-92, 3.8, 0], [-109, 3.8, 0], [-128, 3.8, -1.2]], 'passage from the Lion Court towards the river': [[40, -28, 0.12], [40, -55, 0]] },
+  buda_castle: { 'gate from the Hunyadi court to the Lion Court': [[12, 1.3, 0], [-20, 1.3, 0]], 'gate of the Lion Court to the west': [[-92, 3.8, 0], [-109, 3.8, 0], [-128, 3.8, -1.2]], 'passage from the outer court to the terrace over the river': [[40.07, -28, 0.12], [40.07, -64, 0]] },
 };
 
 // Floors that were missing in the collision mesh once: one fell into the ground there.  Points as above
