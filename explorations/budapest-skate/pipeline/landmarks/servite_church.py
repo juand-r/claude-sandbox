@@ -33,11 +33,11 @@ PILASTERS = [(-7.7, 0.35), (-3.75, 0.35), (-2.45, 0.0), (2.45, 0.0), (3.75, 0.35
 
 
 def materials(k):
-    k.material("field", "#cbc6c1", vary=0.08)
-    k.material("stone", "#d6cfbb", vary=0.1)
-    k.material("rustic", "#d3ccb9", pattern="planks", size=(30.0, 0.52), line=0.035, color2="#8f8a7d", vary=0.08)
-    k.material("flutes", "#d6cfbb", pattern="planks", size=(0.16, 40.0), line=0.035, color2="#a29d90", vary=0.06)
-    k.material("carved", "#c9c0aa", pattern="paving", size=(0.62, 0.62), line=0.13, color2="#b3aa97", vary=0.1)
+    k.material("field", "#cfcac1", rough=v.PAINT, vary=0.08)
+    k.material("stone", "#d2ccba", rough=v.PAINT, vary=0.1)
+    k.material("rustic", "#cfc9b8", rough=v.PAINT, pattern="planks", size=(30.0, 0.52), line=0.035, color2="#8f8a7d", vary=0.08)
+    k.material("flutes", "#d2ccba", rough=v.PAINT, pattern="planks", size=(0.16, 40.0), line=0.035, color2="#a29d90", vary=0.06)
+    k.material("carved", "#c9c0aa", rough=v.PAINT, pattern="paving", size=(0.62, 0.62), line=0.13, color2="#b3aa97", vary=0.1)
     k.material("plinth", "#b7a88c", vary=0.16)
     k.material("plaster", "#d2c9b4", vary=0.12)
     k.material("strip", "#c6bba3", vary=0.1)
@@ -56,6 +56,7 @@ def materials(k):
     k.material("sheet", "#7f7f78", rough=0.6, metal=0.2, vary=0.14)
     k.material("wood", "#5a4030", rough=0.7, vary=0.1)
     k.material("gutter", "#4a3d36", rough=0.6, metal=0.2, vary=0.1)
+    k.material("figures", "#56625a", rough=0.5, metal=0.4, vary=0.14)
 
 
 def path(d=0.0, back=BACK):
@@ -160,9 +161,8 @@ def base(k):
         with k.at(0, 0.35, 0):
             with k.use(m):
                 v.plane(k, s8.box_poly(s * 5.77 - 1.22, 0.55, s * 5.77 + 1.22, 3.85), -0.03)
-                if s > 0 and not k.lod:                             # horseman of the memorial, only as a shape
-                    for x, z, w, h in ((5.8, 1.55, 1.45, 0.7), (5.2, 1.0, 0.24, 0.9), (6.35, 1.0, 0.24, 0.9), (6.5, 2.05, 0.5, 0.75), (5.8, 2.4, 0.55, 1.1), (5.35, 3.1, 1.0, 0.45)):
-                        s8.relief(k, v.rounded(x, z, w, h, 7), 0.22)
+            if s > 0 and not k.lod:
+                memorial(k)
             if not k.lod:
                 x = s * 5.75
                 with k.use("stone"):                                # frame, foot and statue of the niche
@@ -178,6 +178,21 @@ def base(k):
     if not k.lod:
         for s in (-1, 1):
             k.lamp(s * 1.7, -1.3, 3.0, 5)
+
+
+def memorial(k):
+    """Memorial of the hussars, a free sketch in plain shapes: horse with lowered head to the left, a wounded man held in the saddle by two others, an arm stretched to the end of a cross."""
+    horse = [(-0.95, 1.35), (-0.82, 1.3), (-0.72, 1.5), (-0.6, 1.75), (-0.5, 1.55), (-0.42, 1.42), (-0.36, 1.1), (-0.38, 0.75), (-0.24, 0.75), (-0.2, 1.15), (-0.12, 1.35), (0.45, 1.36), (0.68, 1.3), (0.78, 1.05),
+             (0.86, 0.78), (1.0, 0.78), (0.96, 1.15), (0.92, 1.45), (1.02, 1.7), (0.92, 1.95), (0.6, 2.06), (0.0, 2.02), (-0.35, 2.1), (-0.62, 2.15), (-0.82, 2.0), (-0.92, 1.7)]
+    leg = [(-0.04, 1.36), (0.04, 0.75), (0.17, 0.75), (0.16, 1.36)]
+    wounded = [(0.12, 1.2), (0.3, 1.25), (0.34, 1.7), (0.42, 2.1), (0.5, 2.5), (0.42, 2.8), (0.28, 2.92), (0.14, 2.8), (0.08, 2.5), (0.1, 2.0)]
+    left = [(-0.3, 2.06), (0.06, 2.06), (0.08, 2.5), (0.05, 2.8), (-0.1, 2.92), (-0.25, 2.86), (-0.55, 3.25), (-0.66, 3.18), (-0.38, 2.7), (-0.33, 2.3)]
+    right = [(0.5, 2.08), (0.86, 2.08), (0.82, 2.5), (0.72, 2.76), (0.56, 2.86), (0.52, 2.5)]
+    beam = [(-1.0, 3.32), (-0.98, 3.14), (-0.5, 3.24), (-0.52, 3.42)]
+    heads = [v.rounded(x, z, 0.24, 0.28, 7) for x, z in ((0.3, 3.02), (-0.04, 3.04), (0.66, 2.96))]
+    with k.at(5.77, 0, 0), k.use("figures"):
+        for shape, d in ((horse, 0.12), (leg, 0.08), (beam, 0.07), (left, 0.14), (right, 0.12), (wounded, 0.2), *((h, 0.2) for h in heads)):
+            s8.relief(k, Polygon(shape) if isinstance(shape, list) else shape, d)
 
 
 def order(k):

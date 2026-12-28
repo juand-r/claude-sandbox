@@ -34,13 +34,12 @@ CHOIR = [(10.05, 31.75), (7.06, 36.1), (2.5, 38.75), (-2.5, 38.75), (-7.2, 36.3)
 
 
 def materials(k):
-    # painted anew and clean in the photographs of 2022 to 2026: roughness below 0.7, so that the renderer lets no soot and no streaks grow on it
-    k.material("white", "#d6d4ce", rough=0.68, vary=0.05)
-    k.material("blocks", "#d5d3cc", rough=0.68, pattern="ashlar", size=(1.7, 0.62), line=0.018, color2="#aeaca5", vary=0.05)
-    k.material("rustic", "#d1cfc8", rough=0.68, pattern="planks", size=(30.0, 0.5), line=0.045, color2="#989690", vary=0.05)
-    k.material("glyph", "#d2d0c9", rough=0.68, pattern="planks", size=(0.17, 40.0), line=0.04, color2="#96948d", vary=0.04)
+    k.material("white", "#d6d4ce", rough=v.PAINT, vary=0.05)
+    k.material("blocks", "#d5d3cc", rough=v.PAINT, pattern="ashlar", size=(1.7, 0.62), line=0.018, color2="#aeaca5", vary=0.05)
+    k.material("rustic", "#d1cfc8", rough=v.PAINT, pattern="planks", size=(30.0, 0.5), line=0.045, color2="#989690", vary=0.05)
+    k.material("glyph", "#d2d0c9", rough=v.PAINT, pattern="planks", size=(0.17, 40.0), line=0.04, color2="#96948d", vary=0.04)
     k.material("ochre", "#a28d66", vary=0.16)
-    k.material("shade", "#c3c1bb", rough=0.68, vary=0.05)
+    k.material("shade", "#c3c1bb", rough=v.PAINT, vary=0.05)
     k.material("glass", "#3d464c", rough=0.12, kind="window", pattern="panes", size=(0.36, 0.5), color2="#22262a", line=0.04, lit=0.3)
     k.material("louvre", "#40352f", pattern="planks", size=(5.0, 0.17), line=0.05, color2="#1f1613", vary=0.12)
     k.material("door", "#4b3226", rough=0.5, pattern="paving", size=(0.52, 0.9), line=0.06, color2="#33211a", vary=0.1)

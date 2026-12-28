@@ -39,11 +39,11 @@ APSE = [(4.7, 45.9), (2.5, 48.5), (-1.1, 49.95), (-5.25, 49.7), (-9.05, 47.9), (
 
 
 def materials(k):
-    k.material("ochre", "#d09d6e", vary=0.1)
-    k.material("grey", "#c4bdae", vary=0.1)
-    k.material("light", "#cac4b6", vary=0.1)
-    k.material("dark", "#a79d8a", vary=0.14)
-    k.material("pale", "#b8b0a0", vary=0.12)
+    k.material("ochre", "#d09d6e", rough=v.PAINT, vary=0.1)
+    k.material("grey", "#c4bdae", rough=v.PAINT, vary=0.1)
+    k.material("light", "#cac4b6", rough=v.PAINT, vary=0.1)
+    k.material("dark", "#a79d8a", rough=v.PAINT, vary=0.14)
+    k.material("pale", "#b8b0a0", rough=v.PAINT, vary=0.12)
     k.material("plinth", "#8f8778", pattern="ashlar", size=(1.4, 0.6), line=0.02, color2="#6f685b", vary=0.16)
     k.material("glass", "#4a4f50", rough=0.16, kind="window", pattern="panes", size=(0.42, 0.5), color2="#2c2622", line=0.045, lit=0.3)
     k.material("louvre", "#4d3228", pattern="planks", size=(5.0, 0.2), line=0.06, color2="#241712", vary=0.12)

@@ -27,6 +27,7 @@ from landmarks.shared_lights import lit_windows  # noqa: E402
 
 FOOT = -1.5                                                         # walls go this far into the ground
 RAYS = (56, 32, 24)
+PAINT = 0.68                                                         # roughness of a front that the newest photographs show freshly painted: up to 0.7 the renderer grows no soot and no streaks on it (docs/LANDMARK_KIT.md)
 
 
 # ---- openings ----------------------------------------------------------------------------------------------------------------------------
