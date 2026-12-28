@@ -2,7 +2,12 @@
 
 Every 3 m along the outer walls a ray goes straight out from the wall. The wall belongs to the street when the ray meets
 a street, square or path before it meets another house. Result: BUILD/objects_cache/fronts.npz.
+
+Which wall a shop belongs to (Fronts.wall_for): the point of the map says how far each wall is, the street of its address says
+which wall is meant where two are about equally near. A house on a corner has two streets, and the point often lies nearer to the
+wrong one; but where it lies right behind a wall, the mapper stood there, and the address is only that of the house.
 """
+import functools
 import pickle
 import sys
 import time
@@ -20,6 +25,11 @@ PROBE = 0.5              # metres in front of the wall where the ray starts
 SIGHT = 45.0             # metres; a street farther away does not belong to the wall
 WALK_PENALTY = 12.0      # a nameless path in front of a wall counts like a street that is this much farther away
 OTHER_STREET = 30.0      # metres; a wall on the wrong street counts as this much farther away
+ADDRESS_SIGHT, FACING = 60.0, 0.5    # metres from a wall to the middle of the street of its address; cosine of the angle at which the wall looks at it
+OTHER_ADDRESS = 7.0      # metres; for a shop a wall on another street than that of its address counts as this much farther away
+NO_STREET = 22.0         # the same for a wall that sees no street at all (courtyards)
+ONLY_PATH = 1.5          # the same for a wall that sees only a path or a drive without a name
+CORNER, NO_WINDOW = 3.0, 4.0      # on a wall shorter than this (metres; cut and rounded corners) no window fits (axes() in web/src/world/facade/layout.js): for a shop it counts as this much farther away than the walls beside it
 MIN_WALL = 1.2
 MIN_HOUSE = 6.0          # square metres
 
@@ -93,18 +103,51 @@ def build():
     print(f"{np.isfinite(dist).mean():.0%} of the samples look at a street, {time.time() - t0:.0f} s")
 
 
+def fits(ids):
+    """Are the stored samples those of these houses, in this order?  Samples and outlines are paired by their place in the list."""
+    if not CACHE_FILE.exists() or CACHE_FILE.stat().st_mtime < T.CACHE_FILE.stat().st_mtime:
+        return False
+    with np.load(CACHE_FILE) as z:
+        return np.array_equal(z["ids"], ids.astype(str))
+
+
 class Fronts:
     """Samples of all walls, sorted by house."""
 
     def __init__(self):
-        if not CACHE_FILE.exists() or CACHE_FILE.stat().st_mtime < T.CACHE_FILE.stat().st_mtime:
+        ids, self.polys, self.use = houses()
+        if not fits(ids):
             build()
         with np.load(CACHE_FILE) as z:
             for k in z.files:
                 setattr(self, k, z[k])
         self.first = np.searchsorted(self.house, np.arange(len(self.ids) + 1))
-        _, self.polys, self.use = houses()
         self.index = shapely.STRtree(self.polys)
+
+    @functools.cached_property
+    def streets(self):
+        """name of a street -> its middle lines"""
+        a, b, name, _ = way_segments()
+        order = np.argsort(name.astype(str), kind="stable")
+        names, first = np.unique(name[order].astype(str), return_index=True)
+        return {s: shapely.multilinestrings(np.stack([a[k], b[k]], 1)) for s, k in zip(names, np.split(order, first[1:])) if s}
+
+    def looks_at(self, house, street):
+        """Samples of a house whose wall looks at the street with this name, with no other house between.  The way that lies straight in front of the wall (self.street) is not enough: on a boulevard that is the pavement,
+        which has no name.  It counts too, because the outline of a square is a line of the map as well, and often runs along the walls."""
+        k = self.of(house)
+        if street not in self.streets or not len(k):
+            return k[:0]
+        start = shapely.points(self.xy[k] + self.normal[k] * PROBE)
+        sight = shapely.shortest_line(start, self.streets[street])
+        p = shapely.get_coordinates(sight).reshape(-1, 2, 2)
+        d = p[:, 1] - p[:, 0]
+        ln = np.hypot(*d.T)
+        good = (ln < ADDRESS_SIGHT) & ((d * self.normal[k]).sum(1) > FACING * ln)
+        g = np.flatnonzero(good)
+        hidden, _ = self.index.query(sight[g], predicate="crosses")
+        good[g[np.unique(hidden)]] = False
+        return k[good | (self.street[k] >= 0) & (self.names[self.street[k]] == street)]
 
     def of(self, house):
         """Numbers of the samples of one house."""
@@ -128,6 +171,27 @@ class Fronts:
         if street:
             cost = cost + OTHER_STREET * ((self.street[k] < 0) | (self.names[self.street[k]] != street))
         return int(k[cost.argmin()])
+
+    def reach(self, k, q):
+        """Metres from a point to the stretch of wall for which each of these samples stands."""
+        d = self.b[k] - self.a[k]
+        ln = np.hypot(*d.T)
+        u = np.clip(((q - self.a[k]) * d).sum(1) / ln, np.maximum(self.at[k] - STEP / 2, 0), np.minimum(self.at[k] + STEP / 2, ln))
+        return np.hypot(*(self.a[k] + d * (u / ln)[:, None] - q).T)
+
+    def wall_cost(self, k, street=None, other=OTHER_ADDRESS):
+        """What makes a wall unlikely for a shop, whatever its distance: metres by which each of these samples of one house counts as farther away."""
+        cost = np.where(np.isfinite(self.dist[k]), 0.0, NO_STREET) + ONLY_PATH * (self.names[self.street[k]] == "") + NO_WINDOW * (np.hypot(*(self.b[k] - self.a[k]).T) < CORNER)
+        if street:
+            on = self.looks_at(self.house[k[0]], street)
+            if len(on):
+                cost = cost + other * ~np.isin(k, on)
+        return cost
+
+    def wall_for(self, house, q, street=None, other=OTHER_ADDRESS):
+        """Sample of the wall on which a shop at point q with this street in its address has its front, -1 if no wall of the house is open.  other: see OTHER_ADDRESS."""
+        k = self.of(house)
+        return int(k[(self.reach(k, q) + self.wall_cost(k, street, other)).argmin()]) if len(k) else -1
 
     def on_wall(self, sample, q, margin=0.0):
         """Foot of q on the wall of a sample: (metres from the start of the wall, length of the wall)."""

@@ -1,10 +1,17 @@
 """Shops, restaurants, offices and public houses on the walls they belong to; doors, kiosks and cafe tables.
 
-Every place of OpenStreetMap gets a stretch of wall: the house that contains it, the wall that looks out on the street
-nearest to it, a width by kind. Places on the same wall are pushed apart and share the space. Places deep inside large
-houses (malls, market halls, underpasses) have no front and are left out.
+Every place of OpenStreetMap gets a place on a wall:
+  house   the one that contains its point, or the one next door if only that has its address
+  wall    the nearest one that sees a street; the street of the address decides between walls about equally near (Fronts.wall_for)
+  metre   that of the point; of a place drawn as an area the stretch of wall that its outline touches; of hotels, theatres and other houses that
+          one enters through the main door the mapped entrance
+  width   by kind, as far as the neighbours leave room
+Nothing is pushed aside here: `from_` and `to` say where the place is after the map (equal for a point), and pack_shops.py gives it window axes there.
+Places deep inside malls have no front and are left out.
 Result: BUILD/objects_cache/places.pkl with `shop`, `door`, `kiosk`, `table`.
 """
+import collections
+import functools
 import pickle
 import sys
 import time
@@ -17,7 +24,7 @@ from scipy.spatial import cKDTree
 import objects_furniture as F
 import objects_osm as O
 import objects_streets as T
-from objects_fronts import Fronts
+from objects_fronts import ONLY_PATH, Fronts
 from objects_kerbs import rays
 
 OUT = O.CACHE / "places.pkl"
@@ -111,9 +118,12 @@ FOOD = {KIND_CODE[k] for k in ("restaurant", "cafe", "fast_food", "pub", "bar", 
 # Mostly on upper floors or behind the house door: they get a plate beside the door and no shop window.
 PLATE = {KIND_CODE[k] for k in ("doctor", "dentist", "office", "embassy", "hostel", "social")}
 PLATE_WIDTH = 1.4
+# One enters them through the main door of the house: their name belongs over it, and a mapped entrance says where they are.
+AT_THE_DOOR = {KIND_CODE[k] for k in ("hotel", "hostel", "theatre", "cinema", "museum", "library", "arts_centre", "school", "kindergarten", "university", "hospital",
+                                      "government", "police", "embassy", "church", "social", "bath")}
 SHOP = np.dtype([("e", "f4"), ("n", "f4"), ("dir", "f4"), ("width", "f4"), ("kind", "u1"), ("importance", "u1"), ("floor", "i1"),
                  ("plate", "u1"), ("tables", "u1"), ("source", "u1"), ("name", "O"), ("brand", "O"), ("building", "O"), ("edge", "i4"),
-                 ("along", "f4")])
+                 ("along", "f4"), ("from_", "f4"), ("to", "f4"), ("osm", "O")])
 
 DOORS = {"main": 0, "yes": 1, "staircase": 1, "home": 1, "secondary": 1, "shop": 2, "service": 3, "exit": 3, "emergency": 3, "garage": 4,
          "parking": 4, "gate": 4}
@@ -135,8 +145,14 @@ TERRACE_DEPTH = (1.3, 5.0)
 SEATING = {"yes", "sidewalk", "street", "pedestrian_zone", "garden", "patio", "terrace", "parklet", "limited", "covered", "roof;sidewalk"}
 
 HOUSE_REACH = 7.0            # a place in the open this near to a house belongs to it
-NEAR_WALL = 9.0              # places deeper than this inside a crowded house have no front of their own
+NEXT_DOOR = 5.0              # a place this near to the house with its address belongs to that one
+IN_THE_YARD = 70.0           # so far from the middle of the street of its address may a place in a yard lie
+BEHIND = 15.0                # a shop farther behind the wall on the street than this has no window there, only a plate at the door
+NEAR_WALL, NEAR_WALL_HOME = 9.0, 25.0        # places deeper than this inside a crowded mall, or inside another crowded house, have no front of their own
 CROWDED, LARGE = 6, 1400.0   # places in one house, square metres
+WHOLE_HOUSE = 0.6            # an area that covers this share of its house is the whole house
+TOUCH, TOUCHED = 1.2, 1.2    # an outline this near to a wall touches it; metres of the wall that it has to touch
+DOOR_OF = 15.0               # metres along the wall within which a mapped entrance is that of a hotel or theatre whose point lies there
 MIN_WIDTH = 2.3
 MARGIN = 0.25
 
@@ -152,6 +168,16 @@ def tag_table():
 
 
 TAGS = tag_table()
+# Closed, but the name still stands on the house, and people who know the city look for it.  The map has such places as disused:amenity and so on.
+STILL_THERE = {"n735222199": "Ruszwurm, confectioner since 1827, closed since August 2025", "n735750293": "Mátyás Pince", "w46769968": "Hotel Gellért", "w46769969": "Gellért bath, closed until 2028",
+               "r21078808": "market hall in Hold utca"}
+# Famous places whose front is much wider than usual for their kind; the map has only a point or the door.  Metres along the wall, from knowledge of the city.  ALONE: nobody else has a shop in their house.
+WIDE_FRONTS = {"n276510449": 24.0,         # Gerbeaud: the ground floor on Vörösmarty tér
+               "n1217565779": 13.0,        # Centrál: from the corner of Irányi utca along Károlyi utca
+               "n2157322694": 9.5,         # Művész: the three windows left of the gate
+               "n735731334": 12.0,         # Bambi
+               "w25227262": 24.0}          # Gundel
+ALONE = {"n276510449", "w25227262"}
 KEYS = ("shop", "amenity", "tourism", "healthcare", "craft", "leisure", "club", "office", "disused:shop")
 
 
@@ -177,20 +203,110 @@ def floor_of(t):
     return 0 if any(-1 < x < 1 for x in levels) else int(np.clip(min(levels, key=abs), -5, 60))
 
 
+def as_open(osm, t):
+    """Tags of a place, as if it were open when its name is still there."""
+    return {k.removeprefix("disused:"): v for k, v in t.items()} if osm in STILL_THERE else t
+
+
 def gather(fronts):
-    """All places with a kind: list of (position, area polygon or None, kind, tags)."""
+    """All places with a kind: list of (position, area polygon or None, kind, tags, id in OpenStreetMap)."""
     out = []
-    for _, e, n, t in O.load("points"):
+    for i, e, n, t in O.load("points"):
+        t = as_open(f"n{i}", t)
         k = kind_of(t)
         if k is not None:
-            out.append((np.array([e, n]), None, k, t))
-    for _, g, t in O.load("areas"):
+            out.append((np.array([e, n]), None, k, t, f"n{i}"))
+    for i, g, t in O.load("areas"):
+        t = as_open(i, t)
         k = kind_of(t)
         if k is None or T.number(t.get("layer", "0").split(";")[0], 0) < 0 or t.get("location") == "underground":
             continue
-        out.append((np.array(g.representative_point().coords[0]), g, k, t))
+        out.append((np.array(g.representative_point().coords[0]), g, k, t, i))
+    missing = (STILL_THERE.keys() | WIDE_FRONTS.keys()) - {p[4] for p in out}
+    if missing:
+        raise RuntimeError(f"STILL_THERE, WIDE_FRONTS: the map has no such places any more: {missing}")
     print(f"{len(out)} places in the map")
     return out
+
+
+def numbers_of(text):
+    """House numbers that a text means: "8-10" is also 8 and 10."""
+    text = text.lower().replace(" ", "").replace("\u2013", "-")
+    return {text, *(x for x in text.replace("/", "-").split("-") if x)}
+
+
+def houses_of_addresses(fronts):
+    """(street, number) -> houses with this address."""
+    out = collections.defaultdict(set)
+    has = lambda t: "addr:housenumber" in t and "addr:street" in t
+    points = [(e, n, t) for _, e, n, t in O.load("points") if has(t) and kind_of(t) is None]
+    house, _ = fronts.house_at(np.array([p[:2] for p in points]), HOUSE_REACH)
+    row = {x: k for k, x in enumerate(fronts.ids.tolist())}
+    pairs = [(int(h), t) for h, (_, _, t) in zip(house, points) if h >= 0] + [(row[i], t) for i, _, t in O.load("areas") if has(t) and i in row]
+    for h, t in pairs:
+        for x in numbers_of(t["addr:housenumber"]):
+            out[t["addr:street"], x].add(h)
+    return out
+
+
+def to_next_door(fronts, places, house, of):
+    """of: houses_of_addresses().  Moves places whose point lies just beyond the party wall into the house with their address: that house stands at most NEXT_DOOR away, and the one in which the
+    point lies has another number in the same street."""
+    streets, moved = collections.defaultdict(set), 0
+    for (street, _), hs in of.items():
+        for h in hs:
+            streets[h].add(street)
+    for i, (q, g, _, t, _) in enumerate(places):
+        street, h = t.get("addr:street"), int(house[i])
+        if g is not None or h < 0 or street not in streets[h] or "addr:housenumber" not in t:
+            continue
+        right = sorted(set().union(*(of.get((street, x), set()) for x in numbers_of(t["addr:housenumber"]))))
+        if not right or h in right:
+            continue
+        d = shapely.distance(fronts.polys[right], shapely.Point(q))
+        if d.min() < NEXT_DOOR:
+            house[i] = right[int(d.argmin())]
+            moved += 1
+    print(f"{moved} places moved next door, to the house with their address")
+
+
+def to_the_street(fronts, places, house, of):
+    """A theatre, school or workshop in a yard has its name on the house before it, where one goes in.  Such a place has an address in a street that its own house does not see, only a yard or a path before its own wall, and
+    another house on the straight way to that street that has the same number or none in the map.  Moves it to the wall of that house.  -> rows of the places far behind that wall"""
+    sees = functools.lru_cache(None)(fronts.looks_at)
+    number = collections.defaultdict(set)
+    for (street, x), hs in of.items():
+        for h in hs:
+            number[h, street].add(x)
+    moved, far = 0, set()
+    for i in np.flatnonzero(house >= 0):
+        q, g, kind, t, osm = places[i]
+        street = t.get("addr:street")
+        if street not in fronts.streets or len(sees(house[i], street)):
+            continue
+        s = fronts.wall_for(house[i], q, street)
+        if s >= 0 and fronts.street[s] >= 0 and fronts.names[fronts.street[s]] != "":
+            continue
+        place = g if g is not None else shapely.Point(*q)
+        way = shapely.shortest_line(place, fronts.streets[street])
+        if way.length > IN_THE_YARD:
+            continue
+        mine = numbers_of(t["addr:housenumber"]) if "addr:housenumber" in t else set()
+        before = [int(h) for h in fronts.index.query(way, predicate="intersects") if h != house[i] and len(sees(int(h), street))]
+        before = [h for h in before if number[h, street] & mine] or [h for h in before if not (mine and number[h, street])]
+        if g is not None:                                           # a villa behind another villa has a name of its own at its own door
+            before = [h for h in before if fronts.polys[h].distance(g) < BEHIND]
+        if not before:
+            continue
+        k = np.concatenate([sees(h, street) for h in before])
+        s = int(k[np.hypot(*(fronts.xy[k] - shapely.get_coordinates(way)[-1]).T).argmin()])
+        house[i] = fronts.house[s]
+        places[i] = (fronts.xy[s].astype(float), None, kind, t, osm)
+        moved += 1
+        if place.distance(shapely.Point(*fronts.xy[s])) > BEHIND:
+            far.add(int(i))
+    print(f"{moved} places in yards: their name hangs on the house before them, {len(far)} of them far behind it")
+    return far
 
 
 def main_house(fronts, g, d_max=25.0):
@@ -276,21 +392,24 @@ def brand_of(t):
 def fix_places(fronts, places, doors, inside_zone):
     """Shops on walls, and the places in the open that become kiosks."""
     xy = np.array([p[0] for p in places])
-    house, dist = fronts.house_at(xy, HOUSE_REACH)
-    for i, (_, g, _, _) in enumerate(places):
+    house, _ = fronts.house_at(xy, HOUSE_REACH)
+    for i, (_, g, *_) in enumerate(places):
         if g is not None:
             house[i] = main_house(fronts, g)
+    of = houses_of_addresses(fronts)
+    to_next_door(fronts, places, house, of)
+    in_yard = to_the_street(fronts, places, house, of)
     ok = inside_zone(xy[:, 0], xy[:, 1])
     crowd = np.bincount(house[(house >= 0) & ok], minlength=len(fronts.ids))
     size = shapely.area(fronts.polys)
     door_at = {}
     for i, d in enumerate(doors):
         door_at.setdefault((d["building"], int(d["edge"])), []).append(i)
-    count = dict(inside=0, underground=0, upstairs=0, no_wall=0, twice=0, no_room=0)
+    count = collections.Counter()
     rows, open_air, seen = [], [], set()
     order = sorted(np.flatnonzero(ok), key=lambda i: (places[i][1] is None, -IMPORTANCE[places[i][2]]))
     for i in order:
-        q, g, kind, t = places[i]
+        q, g, kind, t, _ = places[i]
         name = t.get("name", t.get("brand", t.get("operator", "")))
         floor = floor_of(t)
         layer = T.number(t.get("layer", "0").split(";")[0], 0)
@@ -304,80 +423,130 @@ def fix_places(fronts, places, doors, inside_zone):
         if name and (h, name) in seen:
             count["twice"] += 1
             continue
-        street = t.get("addr:street")
-        if g is not None and g.area > 0.6 * size[h]:       # the whole house: its front on the street, at the main door when known
-            s = main_front(fronts, h, street, doors, door_at)
-        else:
-            s = fronts.choose(h, q, street, far=0.35)
+        s, u0, u1 = place_on_wall(fronts, h, q, g, kind, t.get("addr:street"), size[h], doors, door_at)
         if s < 0:
             count["no_wall"] += 1
             continue
-        at, ln = fronts.on_wall(s, q if g is None or g.area <= 0.6 * size[h] else fronts.xy[s])
-        depth = float(np.hypot(*(fronts.point(s, at) - q)))
-        if g is None and crowd[h] >= CROWDED and size[h] > LARGE and depth > NEAR_WALL:
+        crowded, mall = crowd[h] >= CROWDED, fronts.use[h] == "retail"
+        depth = float(np.hypot(*(fronts.point(s, np.clip(q_on(fronts, s, q), u0, u1)) - q)))
+        if g is None and crowded and size[h] > LARGE and depth > (NEAR_WALL if mall else NEAR_WALL_HOME):
             count["inside"] += 1
             continue
-        if (floor or 0) <= -2 or floor is not None and floor >= 1 and kind not in FOOD | PLATE and crowd[h] >= CROWDED:
+        if (floor or 0) <= -2 or floor is not None and floor >= 1 and kind not in FOOD | PLATE and crowded and mall:
             count["upstairs"] += 1
             continue
         if name:
             seen.add((h, name))
-        plate = kind in PLATE and g is None or (floor or 0) >= 1
+        plate = kind in PLATE and g is None or (floor or 0) >= 1 or i in in_yard and kind not in AT_THE_DOOR
         want = PLATE_WIDTH if plate else WIDTH[kind] if g is None else np.clip(1.1 * np.sqrt(min(g.area, size[h])), 0.7 * WIDTH[kind], 2.2 * WIDTH[kind])
-        rows.append((s, at, ln, float(want), kind, i, floor or 0, plate, name))
-    print(f"{len(rows)} places on walls, {len(open_air)} in the open, left out:", count)
-    return pack_walls(fronts, places, rows, doors, door_at, count), open_air
+        if g is not None and g.area <= WHOLE_HOUSE * size[h] and u1 > u0:
+            want = np.clip(u1 - u0, MIN_WIDTH, 2.2 * WIDTH[kind])
+        if places[i][4] in WIDE_FRONTS:
+            want, ln = WIDE_FRONTS[places[i][4]], fronts.on_wall(s, q)[1]
+            u0 = float(np.clip((u0 + u1 - want) / 2, 0.0, max(ln - want, 0.0)))
+            u1 = min(u0 + want, ln)
+        rows.append((s, u0, u1, float(want), kind, i, floor or 0, plate, name))
+    print(f"{len(rows)} places on walls, {len(open_air)} in the open, left out:", dict(count))
+    return pack_walls(fronts, places, rows, doors, door_at), open_air
+
+
+def q_on(fronts, s, q):
+    """Metre of the wall of a sample that is nearest to a point."""
+    return fronts.on_wall(s, q)[0]
+
+
+def place_on_wall(fronts, h, q, g, kind, street, size, doors, door_at):
+    """Where a place is on the walls of its house: (sample, from, to in metres along the wall); sample -1 if there is no open wall.  From and to are equal where the map knows the
+    very place; of an area they are the ends of the wall that it touches."""
+    if g is not None and g.area > WHOLE_HOUSE * size:              # the whole house: at its main door when known, else anywhere on its best front
+        s, door = main_front(fronts, h, street, doors, door_at)
+        if s < 0:
+            return s, 0.0, 0.0
+        at, ln = fronts.on_wall(s, fronts.xy[s])
+        return (s, door, door) if door is not None else (s, 0.0, ln)
+    touched = stretch(fronts, h, g, street) if g is not None else None
+    if touched:
+        s, u0, u1 = touched
+    else:
+        s = fronts.wall_for(h, q, street)
+        if s < 0:
+            return s, 0.0, 0.0
+        u0 = u1 = q_on(fronts, s, q)
+    if kind in AT_THE_DOOR:                                         # the nearest entrance on this wall, a main one first
+        near = [(doors["kind"][i], abs(doors["along"][i] - (u0 + u1) / 2), float(doors["along"][i])) for i in door_at.get((fronts.ids[h], int(fronts.edge[s])), ())
+                if doors["kind"][i] <= 1 and u0 - DOOR_OF < doors["along"][i] < u1 + DOOR_OF]
+        if near:
+            u0 = u1 = min(near)[2]
+    return s, u0, u1
+
+
+def stretch(fronts, h, g, street):
+    """The stretch of wall that the outline of a place touches: (sample, from, to), None if it lies inside of the house.  Of several walls the longest one that sees the street of the address."""
+    k = fronts.of(h)
+    if not len(k):
+        return None
+    cost = fronts.wall_cost(k, street)
+    _, first = np.unique(fronts.edge[k], return_index=True)
+    walls = shapely.linestrings(np.stack([fronts.a[k[first]], fronts.b[k[first]]], 1))
+    best = None
+    for f, part in zip(first, shapely.intersection(walls, shapely.buffer(g, TOUCH))):
+        if part.length < TOUCHED:
+            continue
+        u = [fronts.on_wall(k[f], p)[0] for p in shapely.get_coordinates(part)]
+        u0, u1 = min(u), max(u)
+        on = np.flatnonzero((fronts.edge[k] == fronts.edge[k[f]]) & (fronts.at[k] > u0 - 1.5) & (fronts.at[k] < u1 + 1.5))
+        if not len(on):
+            continue
+        value = min(u1 - u0, 12.0) - cost[on].min()
+        if best is None or value > best[0]:
+            best = value, int(k[on[(cost[on] + 0.01 * np.abs(fronts.at[k[on]] - (u0 + u1) / 2)).argmin()]]), u0, u1
+    return best[1:] if best else None
 
 
 def main_front(fronts, h, street, doors, door_at):
-    """Sample in the middle of the best front of a house: at its main door, else the longest wall on the street."""
+    """The front of a whole house: (sample, metre of the main door or None).  The main door on the wall that is least unlikely (Fronts.wall_cost) and nearest to a street, else the longest wall at the street."""
     k = fronts.of(h)
     if len(k) == 0:
-        return -1
-    best, at = None, None
+        return -1, None
+    cost, best = fronts.wall_cost(k, street), None
     for e in np.unique(fronts.edge[k]):
+        on = np.flatnonzero(fronts.edge[k] == e)
         for i in door_at.get((fronts.ids[h], int(e)), ()):
             if doors["kind"][i] == 0:
-                kk = k[fronts.edge[k] == e]
-                j = kk[np.abs(fronts.at[kk] - doors["along"][i]).argmin()]
-                if best is None or fronts.dist[j] < best:
-                    best, at = fronts.dist[j], j
-    if at is not None:
-        return int(at)
-    seen = np.isfinite(fronts.dist[k])
-    if street and (fronts.names[fronts.street[k]] == street)[seen].any():
-        seen &= fronts.names[fronts.street[k]] == street
-    kk = k[seen] if seen.any() else k
+                j = on[np.abs(fronts.at[k[on]] - doors["along"][i]).argmin()]
+                key = (cost[j] + 0.1 * min(fronts.dist[k[j]], 80.0), abs(fronts.at[k[j]] - np.mean(fronts.at[k[on]])))
+                if best is None or key < best[0]:
+                    best = key, int(k[j]), float(doors["along"][i])
+    if best:
+        return best[1:]
+    kk = k[cost <= cost.min() + ONLY_PATH]
     edges, n = np.unique(fronts.edge[kk], return_counts=True)
     near = np.array([fronts.dist[kk][fronts.edge[kk] == e].min() for e in edges])
-    e = edges[(n * 3.0 - 0.5 * np.minimum(near, 60)).argmax()]
-    kk = kk[fronts.edge[kk] == e]
-    return int(kk[len(kk) // 2])
+    kk = kk[fronts.edge[kk] == edges[(n * 3.0 - 0.5 * np.minimum(near, 60)).argmax()]]
+    return int(kk[len(kk) // 2]), None
 
 
-def pack_walls(fronts, places, rows, doors, door_at, count):
+def pack_walls(fronts, places, rows, doors, door_at):
+    """The records of the places; width: as much as the neighbours on the same wall leave."""
     walls = {}
     for r in rows:
         walls.setdefault((int(fronts.house[r[0]]), int(fronts.edge[r[0]])), []).append(r)
     out = []
     for (h, e), rs in walls.items():
         ds = [doors[i] for i in door_at.get((fronts.ids[h], e), ()) if doors["kind"][i] in (0, 1, 4)]
-        x = np.array([r[1] for r in rs] + [d["along"] for d in ds], float)
+        ln = fronts.on_wall(rs[0][0], fronts.xy[rs[0][0]])[1]
+        x = np.array([(r[1] + r[2]) / 2 for r in rs] + [d["along"] for d in ds], float)
         want = np.array([r[3] for r in rs] + [d["width"] for d in ds], float)
         least = np.minimum(np.array([MIN_WIDTH] * len(rs) + [d["width"] for d in ds], float), want)
         rank = np.array([IMPORTANCE[r[4]] + 5 * bool(r[8]) for r in rs] + [200] * len(ds), float)
-        middle, width = share_wall(x, least, want, rank, rs[0][2])
-        for r, m, w in zip(rs, middle, width):
-            s, _, _, _, kind, i, floor, plate, name = r
-            if w < 0.8:
-                count["no_room"] += 1
-                continue
-            t = places[i][3]
+        _, width = share_wall(x, least, want, rank, ln)
+        for r, at, w in zip(rs, x, width):
+            s, u0, u1, _, kind, i, floor, plate, name = r
+            t, m = places[i][3], float(np.clip(at, min(MARGIN, ln / 2), max(ln - MARGIN, ln / 2)))
             p, u = fronts.point(s, m), fronts.normal[s]
             boost = 8 * ("wikidata" in t) + 6 * ("wikipedia" in t)
-            out.append((p[0], p[1], np.arctan2(u[1], u[0]), w, kind, min(IMPORTANCE[kind] + boost, 100), np.clip(floor, -5, 60), plate,
-                        t.get("outdoor_seating", "no") in SEATING, 0, name, brand_of(t), fronts.ids[h], e, m))
-    print(f"{len(out)} places have a front, {count['no_room']} found no room on their wall")
+            out.append((p[0], p[1], np.arctan2(u[1], u[0]), max(w, MIN_WIDTH / 2), kind, min(IMPORTANCE[kind] + boost, 100), np.clip(floor, -5, 60), plate,
+                        t.get("outdoor_seating", "no") in SEATING, 0, name, brand_of(t), fronts.ids[h], e, m, u0, u1, places[i][4]))
     return np.array(out, SHOP)
 
 
@@ -388,7 +557,7 @@ def fix_kiosks(layers, places, open_air):
     names = list(KINDS)
     rows = []
     for i in open_air:
-        q, _, kind, t = places[i]
+        q, _, kind, t, _ = places[i]
         if not any(k in t for k in KIOSK_KEYS) or kind in PLATE or names[kind] in (
                 "car_service", "car", "museum", "school", "church", "theatre", "university", "hospital", "government", "bath", "gym", "vacant", "mall", "hotel"):
             continue

@@ -10,6 +10,8 @@
 #   houses, walls, roofs                from pack_buildings.py on
 #   furniture, lamps, trees             pack_props.py, pack_lamps.py (always both: a lamp and its light move together), pack_walks.py, pack.py near
 #   timetable                           pack_transit.py times, then pack_wires.py, pack_props.py, pack_lamps.py, pack.py near
+#   shops of the map (objects.pkl)      facade_table.py (a house with a shop needs a shop front), pack_buildings.py, then as for shop fronts
+#   shop fronts, doors                  pack_shops.py, pack_names.py, pack.py all (the table of fronts lies in the base files, the signs in the near files)
 #   signs                               pack_names.py words, pack_names.py, pack.py near (words.bin and the near files must come from the same run)
 #   a landmark                          pack_landmarks.py; when its outline, cut=, pads=, replaces= or deck= changed: all steps, with ONLY= the regions round it
 #   a vehicle                           pack_transit.py library
@@ -37,7 +39,7 @@ shared() {                                                          # a step who
   for ((k = 0; k < MANY; k++)); do wait "${running[$k]}" || fault "$1 $k/$MANY" "$LOGS/$n.$k.log"; done
 }
 
-one terrain_level.py "$MANY"    #  1  pits and humps out of the streets; everything after it asks for heights
+one terrain_level.py "$MANY"    #  1  pits and humps out of the streets
 one decks.py                    #  2  heights of the bridges
 one pillars.py                  #  3
 one buildings.py from assemble  #  4
@@ -55,18 +57,19 @@ shared pack_marks.py            # 15
 shared pack_wires.py            # 16
 shared pack_props.py            # 17
 shared pack_lines.py            # 18
-one pack_names.py words         # 19
-shared pack_names.py            # 20
-one pack_trees.py               # 21
-shared pack_walks.py            # 22
-one pack.py all                 # 23
-one pack_far.py                 # 24
-one pack_lamps.py               # 25
-shared pack_albedo.py           # 26
-one pack_albedo.py base         # 27
-one pack_landmarks.py           # 28
-one pack_transit.py library     # 29
-one pack_streets.py             # 30
-one pack_map.py                 # 31
-one pack_game.py                # 32
+shared pack_shops.py            # 19  which window axes belong to which shop, and where the doors are
+one pack_names.py words         # 20
+shared pack_names.py            # 21
+one pack_trees.py               # 22
+shared pack_walks.py            # 23
+one pack.py all                 # 24
+one pack_far.py                 # 25
+one pack_lamps.py               # 26
+shared pack_albedo.py           # 27
+one pack_albedo.py base         # 28
+one pack_landmarks.py           # 29
+one pack_transit.py library     # 30
+one pack_streets.py             # 31
+one pack_map.py                 # 32
+one pack_game.py                # 33
 echo "$(date -u +%H:%M:%S) all done"

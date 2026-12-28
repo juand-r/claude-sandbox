@@ -164,7 +164,8 @@ SHOP_PAINT = [["#d9d2c0", 0.3], ["#3b3a39", 0.25], ["#7a352e", 0.1], ["#35503f",
 JOINTED = {"main": 0.25, "side": 0.12, "outer": 0.03}               # eclectic houses whose plaster has the joints of cut stone above the ground floor as well.  With the types in ashlar this makes 26 % on the main streets;
                                                                     # of 35 such houses in photos.json 11 have them.  The numbers for the other streets are guesses
 ABOVE_TOO = 8                                                       # added to "rustic" of these houses
-SHUTTER, GARAGES = "shop_shutter", {"grd_garage"}                    # piece of a closed shop: single shops of a house get it (SHOPS in layout.js), never all of them | pieces of the ground floor that are doors
+CLAD = "box_clad"                                                  # wall of a hall between its entrances: no front of a shop, though the research lists it with them
+SHUTTER, GARAGES = "shop_shutter", {"grd_garage"}                    # piece of a closed shop: single shops of a house get it (pack_shops.py), never all of them | pieces of the ground floor that are doors
 WARM = 0.15                                                         # least a* of a yellow or brown paint, as a share of its b*: the light of the sky took the red out of the pictures, and khaki houses are not seen in Budapest
 GREY, LEAST_YELLOW = 5.0, 2.0                                       # chroma below which a paint is grey, and its least b*: soot and old plaster are never violet, the shade on a photograph is
 OTHER_BRICK = {"red": "#c9b39b", "yellow": "#9a654e"}               # brick bands of the other colour
@@ -525,7 +526,7 @@ def shape(b, site, orders):
     arcade = dice("arcade")                                         # the same number for gate, shops and windows: arched pieces stand first in the lists
     arches_first = lambda shares: sorted(shares, key=lambda x: x[0] not in ARCHED)
     pieces["door"] = pick(arches_first(ground["gate_pieces"]), arcade)
-    fronts_ = [x for x in ground["shop_pieces"] if x[0] != SHUTTER]
+    fronts_ = [x for x in ground["shop_pieces"] if x[0] not in (SHUTTER, CLAD)]
     pieces["shop"] = pick(arches_first(fronts_), arcade) if fronts_ else None
     pieces["ground"] = pieces["main"] if ground.get("windows_as_above") or not ground["window_pieces"] else pick(arches_first(ground["window_pieces"]), arcade)
     pieces["yard"] = dice.pick("yard", style["yard"]["pieces"])

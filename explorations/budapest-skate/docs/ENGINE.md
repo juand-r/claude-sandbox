@@ -163,6 +163,7 @@ Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in
 | `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, slope of the ground (see "Doors on slopes"); the worker turns each into corners of 32 bytes | `pack_buildings.py` |
 | `rv`, `ri` | roof vertices (x, z, y, normal, building, kind + material) and corners | `pack_buildings.py` |
 | `bt` | building table, 64 bytes each, layout in `pipeline/facade_table.py`. In shaders `building(i, k)` reads texel `k` (0..3) of an entry. The building of a wall or roof is an index in its region | `pack_buildings.py` |
+| `sf` | shop fronts and mapped doors, 3 x 16 bits: wall, axes, trade + flags (see "Shops and doors") | `pack_shops.py` |
 | `sky` | share of visible sky, 256 x 256 cells of 4 m, row 0 in the north | `pack_sky.py` |
 | `mv`, `mi` | ground marks (near file), 5 x 16 bits: x, z, u, v, kind + flags << 8 | `pack_marks.py` |
 | `pp`, `pa` | copies of props in the street and on roofs (near file), 8 x 16 bits, described in `world/props.js` | `pack_props.py`, `pack_attic.py` |
@@ -222,17 +223,35 @@ How a wall is divided and how a piece is made stands in `docs/FACADE_PIECES.md`.
 | `shop`, `shopB`, `shut` | the shop front of the house, a second one for some of its shops, the piece of a shop that is closed for good (0 = none) |
 | `glass` | 0 clear, k = coated glass number k |
 | `curtain`, `lit`, `use` | share of windows with a curtain, share lit in the evening, colour of the lamps |
-| `awning` | colour of the awnings of the shops; `hasAwning()` in `layout.js` says which shops of the house have one |
+| `awning` | colour of the awnings of the shops; the table of fronts says which shops have one |
 | `seed` | everything that is left to chance: shutters, blinds, tags, joints of panels (45 % of the blocks are insulated and show none), colour of iron and doors, pattern of the forged railings (`forged()` in `railings.js`) |
 
-**Shops.** Two window axes make one shop. `shopFront()` in `layout.js` gives each shop its front from a hash of house and pair: 10 % are closed for good (`shut`, with an empty board or KIADÓ), 35 % have the second front of the
-house, the others the first. The same number of the shop (`tenantOf()` in `surfaces.js`, `House.tenant`) chooses in the shader the paint of its frames, what stands behind the glass (`display()` in `rooms.js`: dummies, goods on
-steps, posters, film or short curtain; `ware()` draws the single things there and on the shelves of the room: bottles, clothes, tins, boxes) and its hours: shops open between 6 and 10 and close between 18 and 20, some at 22 or at midnight; two of three then let a shutter down. By day no open shop has its shutter down.
-`pack_names.py` puts shops of the map behind a closed front only when all open ones of the wall are taken.
+**Shops and doors.** Which window axes of a ground floor belong to which shop is decided once, in `pipeline/pack_shops.py`, and written into the region files as the array `sf`, three numbers of 16 bits for each front, sorted by wall and axis:
+
+| Number | Content |
+|---|---|
+| 1 | wall of the region (row of `wl`) |
+| 2 | first axis, then the number of axes less one (1 to 8 axes), a byte each |
+| 3 | trade (place in the list of `trades.js`), then flags (`FRONT` in `layout.js`), a byte each: 1 closed for good, 2 the second shop front of the house, 4 awning, 8 a door and no shop window, 16 a shop of the old kind (étkezde, söröző, presszó) |
+
+`readFronts()` in `layout.js` reads it and `choose()` sets the pieces: `shop`, `shopB` or `shut` in the axes of a shop, `door` in those of a door, windows elsewhere. A house of which the table has no door gets one by rule (`gateAxis()`). `near_mesh.js` hangs the
+awnings, `shopLamps()` lights the pavement, and `names_walls.mjs` tells `pack_names.py` the same fronts, so a sign always hangs over its own front. Nothing about shops is chosen by chance in the browser. For the shaders each axis of a front has a number
+(`frontNumber()`: trade, how many-th axis of its front, width of the front, old kind, number of the front in its house). It stands in two more rows behind the fields of the wall, and in the near mesh in place of the seed of the field. `tenantOf()` in `surfaces.js`
+takes `trade`, `nth`, `wide`, `old` and `tenant` of `House` from it; the tenant chooses the paint of the frames, what stands behind the glass (`display()` in `rooms.js`: dummies, goods on steps, posters, film or short curtain; `ware()` draws the single things there and
+on the shelves of the room: bottles, clothes, tins, boxes) and the hours: shops open between 6 and 10 and close between 18 and 20, some at 22 or at midnight; two of three then let a shutter down. By day no open shop has its shutter down.
+
+How `pack_shops.py` decides, wall by wall: first the doors that the map knows, and those of hotels, theatres, museums and the like, whose name hangs over the door and not over a shop window. Then the shops of the map, each as wide as its kind and its neighbours
+allow, side by side in their true order with the smallest sum of shifts (`place()`): up to 1.5 m a shift costs nothing worth mentioning, beyond that it soon costs more than having no window, so nothing is moved farther than about 3 m, and a shop for which there is
+no room has only its sign, at its true place. Then invented shops fill the free axes of shopping streets up to the share of the house, with a word of `names_rules.py` and a trade that fits the word. Houses that belong to one hotel, theatre, school or office of the
+state get none. `python shops_check.py` measures the distance of each sign from its true place, and counts signs that cover each other or a door.
+
+Where a name hangs (`pack_names.py`): on the board of the shop front; over the door of a hotel, theatre or museum on the front of the roof over that door, else on the wall between the arch and the first floor. `Wall.strip()` finds the flat strip that is
+left there: `relief()` reads from the meshes of the pieces how far cornices, keystones and the consoles of balconies stand out. Letters hang only on a flat wall and take the one of their two colours that stands out from it; in front of a keystone the
+name is a board, and where nothing is free it is an awning over the door. On landmark models `names_landmarks.py` looks for a flat place in the same way.
 
 **Doors on slopes.** The storeys of a house are level, but its doors and shops stand on the ground before them. `pack_buildings.py` writes into the ninth number of a wall how high the ground lies at its two ends against floor 0
 (two signed bytes, 10 cm; 0 where it is less than 25 cm, as at two of three walls on a street). For such walls `lift()` in `layout.js` appends two rows to the pieces of the storeys: how far each axis is moved, and which piece stands there. A shop
-keeps one height for its two axes. Windows in the earth or behind a moved door are left out, and a bit in the vertex tells the shader to look. `near_mesh.js`, the lamps of the shop windows and `names_walls.mjs` (so the signs too)
+keeps one height for all its axes. Windows in the earth or behind a moved door are left out, and a bit in the vertex tells the shader to look. `near_mesh.js`, the lamps of the shop windows and `names_walls.mjs` (so the signs too)
 ask the same rows through `atGround()`.
 
 **Roofs without walls** (`building=roof` of the map: stops, filling stations, markets) get posts from `roof_posts.py`; `pack_buildings.py` adds them as narrow walls of a kind of their own (`KIND.post`), so the game stops at them without further work.

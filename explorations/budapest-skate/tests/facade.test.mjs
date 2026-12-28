@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { atGround, axes, balconies, endKind, hasAwning, houseReader, isShop, outline, shopAxes, shopFront, shopLamps, wallMesh, END, FLAG, KIND, LIFT, PIER_UNIT, SHOPS, storey, WALL_STRIDE, BLOCKS } from '../web/src/world/facade/layout.js';
+import { atGround, axes, balconies, endKind, frontNumber, FRONT, houseReader, numbersAt, outline, shopLamps, wallMesh, END, FLAG, KIND, LIFT, PIER_UNIT, storey, WALL_STRIDE, WIDEST, BLOCKS } from '../web/src/world/facade/layout.js';
 import { nearMesh, NEAR_STRIDE, MAT, blockCentre } from '../web/src/world/facade/near_mesh.js';
 import { SHUTTER_AT, shutterHoles } from '../web/src/world/facade/shutters.js';
 import { AWNING, CORNICES } from '../web/src/world/facade/profiles.js';
@@ -67,32 +67,38 @@ test('open and glazed loggias are mixed in one house, all other pieces stay', ()
   assert.ok(glazed > 0.25 * (open + glazed) && open > 0.25 * (open + glazed), `${open} open, ${glazed} glazed`);
 });
 
-test('shops take their share of the ground floor, two axes at a time', () => {
-  for (let n = 1; n < 20; n++) for (const share of [0, 0.25, 0.5, 1]) for (const seed of [0, 7, 40000]) {
-    const got = [...shopAxes(n, share, seed)], sum = got.reduce((a, b) => a + b, 0);
-    if (share === 0 || share === 1) assert.equal(sum, share * n); else assert.ok(Math.abs(sum - share * n) <= 2 && sum > 0, `${n} axes, share ${share}: ${sum}`);
-    for (let i = 0; i + 1 < n; i += 2) assert.equal(got[i], got[i + 1]);
-  }
-  assert.notDeepEqual([1, 2, 3, 4, 5, 6].map((s) => [...shopAxes(12, 0.5, s)].join('')).filter((v, i, a) => a.indexOf(v) === i).length, 1, 'not the same on every house');
+// a row of the table of shop fronts, as pipeline/pack_shops.py writes it
+const front = (wall, first, count, trade = 0, flags = 0) => [wall, first | (count - 1) << 8, trade | flags << 8], table = (...rows) => new Int16Array(rows.flat());
+const SHOP = { ...HOUSE, flags: FLAG.shops, shop: 9, shopB: 10, shut: 11 }, ground = (m, w) => { const g = m.keep.grid[w]; return [...m.cells.slice(g.first, g.first + g.n)]; };
+
+test('the shop fronts of the table stand in their axes, the rest are windows', () => {
+  const m = wallMesh(walls(), house({ ...SHOP, modGround: 3 }), [[0, 4]], read, [], table(front(0, 0, 2, 5), front(0, 3, 1, 2, FRONT.closed), front(0, 4, 2, 7, FRONT.second), front(1, 1, 1, 0, FRONT.gate)));
+  assert.deepEqual(ground(m, 0), [9, 9, 3, 11, 10, 10]);
+  assert.deepEqual(ground(m, 1), [3, 2, 3, 3], 'the gate of the table');
+  for (const w of [2, 3]) assert.ok(ground(m, w).every((p) => p === 3), 'a house with a gate in the table has none by rule');
+  const plain = wallMesh(walls(), house({ ...SHOP, modGround: 3 }), [[0, 4]], read, [], table(front(1, 0, 1, 5)));
+  assert.equal([0, 1, 2, 3].flatMap((w) => ground(plain, w)).filter((p) => p === 2).length, 1, 'without one the gate stands where it always did');
+  assert.throws(() => wallMesh(walls(), house(SHOP), [[0, 4]], read, [], table(front(1, 3, 2))), /axis 5/, 'a table that belongs to other houses is an error');
 });
 
-test('few shops of a house are closed, some have its second front, and each has one front for its two axes', () => {
-  const count = { 9: 0, 10: 0, 11: 0 }; let n = 0;
-  for (let seed = 0; seed < 3000; seed++) for (let k = 0; k < 4; k++, n++) count[shopFront({ seed, shop: 9, shopB: 10, shut: 11 }, k)]++;
-  assert.ok(Math.abs(count[11] / n - SHOPS.closed) < 0.01 && Math.abs(count[10] / n - SHOPS.second) < 0.015, JSON.stringify(count));
-  assert.equal(shopFront({ seed: 1, shop: 9, shopB: 0, shut: 0 }, 0), 9);
-  const m = wallMesh(walls(), house({ ...HOUSE, seed: 5, flags: FLAG.shops, shop: 9, shopB: 10, shut: 11, shopShare: 255 }), [[0, 4]], read), g = m.keep.grid[1], row = [...m.cells.slice(g.first, g.first + g.n)];
-  for (let i = 0; i + 1 < g.n; i += 2) assert.equal(row[i], row[i + 1]);
-  assert.ok(row.every((p) => [9, 10, 11].includes(p)));
+test('the shader finds trade, place in the front and width of the front behind the fields of a wall', () => {
+  const m = wallMesh(walls(), house(SHOP), [[0, 4]], read, [], table(front(0, 1, 3, 35, FRONT.old), front(0, 4, 2, 7))), g = m.keep.grid[0], at = numbersAt(g);
+  const numbers = Array.from({ length: g.n }, (_, i) => m.cells[at + i] | m.cells[at + g.n + i] << 8);
+  assert.equal(numbers[0], 0, 'no front');
+  assert.deepEqual(numbers.slice(1).map((v) => [v & 63, v >> 6 & 7, (v >> 9 & 7) + 1, v >> 12 & 1]), [[35, 0, 3, 1], [35, 1, 3, 1], [35, 2, 3, 1], [7, 0, 2, 0], [7, 1, 2, 0]]);
+  assert.notEqual(numbers[1] >> 13, numbers[4] >> 13, 'two shops side by side are two tenants');
+  assert.equal(at + 2 * g.n, m.keep.grid[1].first);
+  assert.ok(frontNumber({ trade: 63, first: 0, count: WIDEST, old: true, no: 5 }, WIDEST - 1) < 65536);
+  const B = new Uint8Array(m.vb); for (let p = 0; p < 4; p++) assert.equal(B[p * 4 * WALL_STRIDE + 30] >> 6 & 1, p === 0 ? 1 : 0, 'only walls with fronts have the two rows');
 });
 
 test('on a slope the doors and shops stand on the ground, and no window looks into the earth', () => {
   const slope = (a, b) => (Math.round(a / LIFT.unit) & 255 | (Math.round(b / LIFT.unit) & 255) << 8) << 16 >> 16, wl = walls(); wl[8] = slope(-1, 5);
-  const m = wallMesh(wl, house({ ...HOUSE, flags: FLAG.shops, shop: 9, shopShare: 255, seed: 24 }), [[0, 4]], read), g = m.keep.grid[0], h = m.keep.house(0), w = (20 - 2 * g.pier * PIER_UNIT) / g.n; assert.ok(g.sloping && !m.keep.grid[1].sloping);
+  const m = wallMesh(wl, house({ ...HOUSE, flags: FLAG.shops, shop: 9, seed: 24 }), [[0, 4]], read, [], table(front(0, 0, 2), front(0, 2, 1, 0, FRONT.gate), front(0, 3, 2), front(0, 5, 1))), g = m.keep.grid[0], h = m.keep.house(0), w = (20 - 2 * g.pier * PIER_UNIT) / g.n; assert.ok(g.sloping && !m.keep.grid[1].sloping);
   let moved = 0, gates = 0;
   for (let i = 0; i < g.n; i++) {
-    const ground = -1 + 6 * (g.pier * PIER_UNIT + (i + 0.5) * w) / 20, [piece, up] = atGround(g, m.cells, i), sells = isShop(h, piece); gates += piece === 2;
-    if (up) { moved++; assert.ok(Math.abs(up - ground) < (sells ? 0.51 * w * 6 / 20 : 0) + 0.06, `axis ${i}: ${up} on ${ground}`); }
+    const ground = -1 + 6 * (g.pier * PIER_UNIT + (i + 0.5) * w) / 20, [piece, up] = atGround(g, m.cells, i), wide = g.fronts.find((f) => f.first <= i && i < f.first + f.count)?.count > 1; gates += piece === 2;
+    if (up) { moved++; assert.ok(Math.abs(up - ground) < (wide ? 0.51 * w * 6 / 20 : 0) + 0.06, `axis ${i}: ${up} on ${ground}`); }
     for (let j = 0; j < 4; j++) { const [y, H] = storey(h, j), cell = m.cells[g.first + j * g.n + i]; if (cell && y + 0.25 * H < ground) assert.ok(j === 0 && (cell === 2 || cell === 9), `storey ${j}, axis ${i} is in the ground`); if (up && j && cell) assert.ok(up + LIFT.tall * h.groundH < y + 0.13 * H || up > y + 0.79 * H, 'a door before a window'); }
   }
   assert.ok(moved >= 4 && gates === 1, `${moved} of ${g.n} moved, ${gates} gates`);
@@ -101,20 +107,19 @@ test('on a slope the doors and shops stand on the ground, and no window looks in
 });
 
 test('the numbers written down twice are the same', () => {
-  const names = fs.readFileSync(new URL('../pipeline/pack_names.py', import.meta.url), 'utf8'), pack = fs.readFileSync(new URL('../pipeline/pack_buildings.py', import.meta.url), 'utf8'), surfaces = fs.readFileSync(new URL('../web/src/world/facade/surfaces.js', import.meta.url), 'utf8');
+  const names = fs.readFileSync(new URL('../pipeline/pack_names.py', import.meta.url), 'utf8'), pack = fs.readFileSync(new URL('../pipeline/pack_buildings.py', import.meta.url), 'utf8'), ground = fs.readFileSync(new URL('../pipeline/names_walls.py', import.meta.url), 'utf8');
   const awning = Object.fromEntries([...names.match(/^AWNING = \{(.*?)\}/m)[1].matchAll(/"(\w+)": ([\d.]+)/g)].map((m) => [m[1], +m[2]]));
   for (const k in awning) assert.equal(awning[k], AWNING[k], k);
-  assert.deepEqual(names.match(/^LIFT_UNIT, LIFT_ZERO = ([\d.]+), (\d+)/m).slice(1).map(Number), [LIFT.unit, LIFT.zero]);
+  assert.deepEqual(ground.match(/^LIFT_UNIT, LIFT_ZERO = ([\d.]+), (\d+)/m).slice(1).map(Number), [LIFT.unit, LIFT.zero]);
   assert.deepEqual(pack.match(/^BEFORE, SLOPE_UNIT, LEVEL = [\d.]+, ([\d.]+), ([\d.]+)/m).slice(1).map(Number), [LIFT.unit, LIFT.least]);
   assert.equal(+fs.readFileSync(new URL('../pipeline/roof_posts.py', import.meta.url), 'utf8').match(/^POST = (\d+)/m)[1], KIND.post);
-  assert.equal(1009 * +surfaces.match(/^const INVERSE = (\d+)/m)[1] % 65536, 1, 'the shader finds the axis in the seed of a field');
-  assert.ok([...Array(400).keys()].every((seed) => hasAwning({ awning: 1, seed }, 4, AWNING.share) === hasAwning({ awning: 1, seed }, 5, AWNING.share)), 'one awning for each shop');
+  assert.deepEqual(ground.match(/^CLOSED, SECOND, AWNED, GATE, OLD = (.*?) +#/m)[1].split(', ').map(Number), Object.values(FRONT)); assert.equal(+ground.match(/^WIDEST = (\d+)/m)[1], WIDEST);
 });
 
-test('light of the shop windows falls on the pavement in front of them', () => {
-  const kept = (flags) => wallMesh(walls([KIND.street, KIND.fire, KIND.yard, KIND.open]), house({ ...HOUSE, flags, shop: 9, shopShare: 255 }), [[0, 4]], read).keep;
-  assert.deepEqual(shopLamps(kept(0)), []);
-  const l = shopLamps(kept(FLAG.shops)); assert.equal(l.length % 5, 0); assert.ok(l.length >= 10);
+test('light of the open shops falls on the pavement in front of them', () => {
+  const lamps = (...rows) => shopLamps(wallMesh(walls([KIND.street, KIND.fire, KIND.yard, KIND.open]), house(SHOP), [[0, 4]], read, [], table(...rows)).keep);
+  assert.deepEqual(lamps(), []); assert.deepEqual(lamps(front(0, 0, 2, 3, FRONT.closed), front(0, 2, 1, 0, FRONT.gate)), [], 'neither a shutter nor a door');
+  const l = lamps(front(0, 0, 2, 3), front(0, 3, 3, 3)); assert.equal(l.length, 3 * 5, 'one for two windows');
   for (let i = 0; i < l.length; i += 5) { const [x, z, h] = l.slice(i, i + 3); assert.ok(Math.abs(x) < 10 && z > 6.3 && z < 8, `${x}, ${z}`); assert.ok(h > 0.5 && h < 3); }
 });
 

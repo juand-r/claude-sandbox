@@ -15,8 +15,14 @@ const LONGEST_RUN = 650;                                             // metres a
 // Slopes.  The storeys of a house are level, but its doors and shop fronts stand on the ground before them: on a sloping wall they leave the row of the ground floor and are lifted or lowered.
 export const LIFT = { unit: 0.1, zero: 128, least: 0.25, tall: 0.9 };  // metres in one step; the byte that means "not moved" (0: no such piece); smaller differences are a step at the door; share of the height of a piece that is drawn above and below its row
 const BURIED = 0.25, WINDOW_FROM = 0.12, WINDOW_TO = 0.8;            // shares of a storey: a window whose lower part is deeper in the ground than this is left out; between the other two there is a window or a balcony
-// Shops: two axes belong to one shop.  Shares of all shops that are closed for good (a shutter with an empty board) and that have the second front of the house.
-export const SHOPS = { closed: 0.1, second: 0.35 };
+// Shop fronts and gates: which axes of the ground floor they take is decided in the pipeline (pipeline/pack_shops.py), the same for the walls, the rooms behind the glass and the signs.
+// Array "sf" of a region file, FRONT_COLUMNS numbers of 16 bits for each: wall | first axis + (axes - 1) << 8 | trade (trades.js) + flags << 8.
+// closed: for good, behind a shutter; second: has the second shop front of its house; awning; gate: the door of the house or of a hotel, theatre, hall ...; old: a shop of the old kind (étkezde, söröző, presszó ...)
+export const FRONT = { closed: 1, second: 2, awning: 4, gate: 8, old: 16 }, FRONT_COLUMNS = 3;
+export const WIDEST = 8;                                             // axes of one front
+// The shaders get one number of 16 bits for each axis of a front, as seed of whatever stands there (isFront; doors keep the seed of their field): trade | how many-th axis of its front << 6 | (axes - 1) << 9 | old << 12 | number of the front in its house (1 to 7, then again from 1) << 13
+export const frontNumber = (f, i) => f.trade | (i - f.first) << 6 | (f.count - 1) << 9 | (f.old ? 1 : 0) << 12 | (f.no % 7 + 1) << 13;
+const NONE = Object.assign([], { gates: false });                    // fronts of a wall that has none
 
 // Reads what the layout needs from the building table.  fields: name -> [byte offset, type], from the city index.
 export function houseReader(fields) {
@@ -57,30 +63,32 @@ export function balconies(n, share, seed) {
   return out;
 }
 
-// Which axes of the ground floor belong to shops: always two together, spread over the front by chance.
-export function shopAxes(n, share, seed) {
-  const out = new Uint8Array(n), pairs = Math.ceil(n / 2), want = share > 0 ? Math.max(1, Math.round(share * pairs)) : 0, by = [];
-  for (let i = 0; i < pairs; i++) by.push([Math.imul(seed + 1, 0x9e3779b1) * (2 * i + 1) >>> 16 & 65535, i]);
-  by.sort((a, b) => a[0] - b[0] || a[1] - b[1]); for (const [, i] of by.slice(0, want)) out.fill(1, i * 2, i * 2 + 2);
+// The table of a region, sorted by wall: for each wall its fronts, and whether its house has its gates in the table (then none stands by rule).  houseOf: wall -> house
+export function readFronts(sf, walls, houseOf) {
+  const out = new Array(walls).fill(NONE), gated = new Set(), count = new Map(), t = new Uint16Array(sf.buffer, sf.byteOffset, sf.length);
+  for (let k = 0; k < t.length; k += FRONT_COLUMNS) {
+    const wall = t[k], flags = t[k + 2] >> 8, h = houseOf(wall), no = count.get(h) ?? 0; count.set(h, no + 1); if (flags & FRONT.gate) gated.add(h);
+    if (out[wall] === NONE) out[wall] = Object.assign([], { gates: false });
+    out[wall].push({ first: t[k + 1] & 255, count: (t[k + 1] >> 8) + 1, trade: t[k + 2] & 255, no, closed: !!(flags & FRONT.closed), second: !!(flags & FRONT.second), awning: !!(flags & FRONT.awning), gate: !!(flags & FRONT.gate), old: !!(flags & FRONT.old) });
+  }
+  for (let i = 0; i < walls; i++) if (gated.has(houseOf(i))) { if (out[i] === NONE) out[i] = Object.assign([], { gates: true }); else out[i].gates = true; }
+  return out;
+}
+export const isFront = (house, piece) => piece > 0 && (piece === house.shop || piece === house.shopB || piece === house.shut);
+export const frontPiece = (house, f) => (f.gate ? house.door : f.closed ? house.shut || house.shop : f.second ? house.shopB || house.shop : house.shop);
+
+// What stands in each axis of the ground floor: a front of the table, the gate that stands there by rule, or null: a window.
+const GATE = { gate: true, count: 1 };
+export function occupants(house, main, n, fronts) {
+  const out = new Array(n).fill(null), gate = fronts.gates ? -1 : gateAxis(house, main, n); if (gate >= 0) out[gate] = GATE;
+  for (const f of fronts) out.fill(f, f.first, f.first + f.count);
   return out;
 }
 
-// The front of the shop in a pair of axes.
-export const tenant = (seed, pair) => (Math.imul(seed * 977 + pair + 1, 0x9e3779b1) >>> 8 & 65535) / 65536;
-export function shopFront(house, pair) {
-  const t = tenant(house.seed, pair);
-  return t < SHOPS.closed ? house.shut || house.shop : t < SHOPS.closed + SHOPS.second ? house.shopB || house.shop : house.shop;
-}
-export const isShop = (house, piece) => piece > 0 && (piece === house.shop || piece === house.shopB);          // an open one
-
-// Awnings: some shops of a house that has any.
-export const hasAwning = (house, axis, share) => house.awning > 0 && (Math.imul(house.seed * 31 + (axis >> 1) * 1009, 40503) >>> 8 & 255) <= share * 255;
-
 // Fills the fields of one wall: piece numbers, row by row from the ground.  bottom, top: the visible part of the wall above floor 0.
-// twins: for a piece that comes mixed with another one (open and glazed loggias) the number of that other one; in some houses many have it, in others few.
-export function choose(house, kind, main, n, bottom, top, out, at, twins = []) {
-  const { levels, seed } = house, gate = gateAxis(house, main, n);
-  const shop = hasShops(house, kind) ? shopAxes(n, house.shopShare, seed) : null;
+// twins: for a piece that comes mixed with another one (open and glazed loggias) the number of that other one; in some houses many have it, in others few.  fronts: those of this wall (readFronts).
+export function choose(house, kind, main, n, bottom, top, out, at, twins = [], fronts = NONE) {
+  const { levels, seed } = house, who = occupants(house, main, n, fronts);
   const balcony = kind !== KIND.yard && house.balcony ? balconies(n, house.balconyShare, seed) : null;
   const mixed = 64 + (seed >> 6 & 127), chance = (i, j) => Math.imul(seed * 31 + i * 1009 + j * 9176 + 1, 0x9e3779b1) >>> 24;       // of 256
   for (let j = 0; j < levels; j++) {
@@ -88,8 +96,9 @@ export function choose(house, kind, main, n, bottom, top, out, at, twins = []) {
     for (let i = 0; i < n; i++) {
       let p = 0;
       if (hidden || kind === KIND.fire) p = 0;
+      else if (j === 0 && who[i]) p = frontPiece(house, who[i]);
       else if (kind === KIND.yard) p = house.modYard;
-      else if (j === 0) p = i === gate ? house.door : shop?.[i] ? shopFront(house, i >> 1) : house.modGround;
+      else if (j === 0) p = house.modGround;
       else if (balcony?.[i] && house.balconyFloors >> Math.min(j - 1, 7) & 1) p = house.balcony;
       else if (j === 1 && levels > 2) p = i & 1 && house.mod1b ? house.mod1b : house.mod1;
       else if (j === levels - 1 && levels > 2) p = i & 1 && house.modTopB ? house.modTopB : house.modTop;
@@ -99,8 +108,8 @@ export function choose(house, kind, main, n, bottom, top, out, at, twins = []) {
   }
 }
 
-const hasShops = (house, kind) => kind === KIND.street && (house.flags & FLAG.shops) !== 0 && house.shop > 0;
-const gateAxis = (house, main, n) => (main && house.door ? ((house.seed >> 3 & 3) < 2 ? n >> 1 : house.seed >> 5 & 1 ? 0 : n - 1) : -1);
+// Where the gate of a house stands of which the table says nothing.
+export const gateAxis = (house, main, n) => (main && house.door ? ((house.seed >> 3 & 3) < 2 ? n >> 1 : house.seed >> 5 & 1 ? 0 : n - 1) : -1);
 
 // The ground before a wall: metres above floor 0 at its start and at its end, from the ninth number of its record (two bytes with sign); null where it is level with floor 0.
 export const slopeOf = (v) => (v ? [(v << 24 >> 24) * LIFT.unit, (v << 16 >> 24) * LIFT.unit] : null);
@@ -108,16 +117,16 @@ export const slopes = (v, kind) => v !== 0 && (kind === KIND.street || kind === 
 
 // Puts the doors and shops of a sloping wall on the ground.  cells holds its fields as choose() left them, and behind them two more rows: how far each axis is moved (LIFT, 0: nothing stands there), and the
 // piece.  Windows that would lie in the ground or behind a moved door are left out.
-export function lift(house, kind, main, n, width, pier, slope, len, bottom, top, cells, at) {
-  const { levels } = house, shop = hasShops(house, kind) ? shopAxes(n, house.shopShare, house.seed) : null, gate = gateAxis(house, main, n), rows = at + levels * n, tall = LIFT.tall * house.groundH;
+export function lift(house, kind, main, n, width, pier, slope, len, bottom, top, cells, at, fronts = NONE) {
+  const { levels } = house, who = occupants(house, main, n, fronts), rows = at + levels * n, tall = LIFT.tall * house.groundH;
   const ground = (u) => slope[0] + (slope[1] - slope[0]) * Math.min(1, Math.max(0, u / len)), middle = (a) => pier + (a + 0.5) * width;
   for (let i = 0; i < n; i++) {
-    const two = shop?.[i] && i !== gate && (i ^ 1) < n && (i ^ 1) !== gate, g = ground(two ? middle((i >> 1) * 2 + 0.5) : middle(i)), here = ground(middle(i)), piece = cells[at + i];
-    const stands = piece && (i === gate || shop?.[i] || house.flags & FLAG.garages) && Math.abs(g) >= LIFT.least, room = g + tall < top + 0.35 && g > bottom - 0.6, moved = stands && room;
+    const f = who[i], g = ground(f?.count > 1 ? middle(f.first + (f.count - 1) / 2) : middle(i)), here = ground(middle(i)), piece = cells[at + i];       // all axes of a front stand at the same height
+    const stands = piece && (f || house.flags & FLAG.garages) && Math.abs(g) >= LIFT.least, room = g + tall < top + 0.35 && g > bottom - 0.6, moved = stands && room;
     if (stands) cells[at + i] = g + tall < WINDOW_FROM * house.groundH && !(house.flags & FLAG.garages) ? house.mod1 || house.modGround : 0;          // above a shop at the foot of the slope: a window of the upper floors, those of the ground floor may have a cellar window below
     if (moved) { cells[rows + i] = Math.max(1, Math.min(255, LIFT.zero + Math.round(g / LIFT.unit))); cells[rows + n + i] = piece; }
     for (let j = 0; j < levels; j++) {
-      const [y, h] = storey(house, j), door = j === 0 && !stands && (i === gate || shop?.[i]);
+      const [y, h] = storey(house, j), door = j === 0 && !stands && f;
       if (!door && here > y + BURIED * h) cells[at + j * n + i] = 0;
       if (moved && j > 0 && g + tall > y + WINDOW_FROM * h && g < y + WINDOW_TO * h) cells[at + j * n + i] = 0;
     }
@@ -157,30 +166,43 @@ export const endKind = (t) => (t === null ? END.neighbour : Math.abs(t) < ROUND 
 // wl: 9 numbers for each wall (pipeline/pack_buildings.py), the last one is the slope of the ground.  Result: the vertex array for the wall shader, the fields, and the parts sorted by block.
 // 32 bytes for each corner: x, z (i16, 2 cm) | y (cm), house (u16) | along the wall, its length (u16, cm) | normal (i8 x, z), kind, flags | top, bottom (u16, cm)
 //                           | first field (24 bits), axes (8 bits) | storeys (u8), pier (u8, 2 cm), block (u16)
-//                           | run along the house at the start of the wall (u16, cm), ends: start | end << 2 | main facade << 4 | with moved doors << 5 (u8), free (u8)
+//                           | run along the house at the start of the wall (u16, cm), ends: start | end << 2 | main facade << 4 | with moved doors << 5 | with shop fronts of the table << 6 (u8), free (u8)
 export const WALL_STRIDE = 32;
-export function wallMesh(wl, bt, tiles, read, twins) {
+
+// Lengths, axes, fronts and fields of all walls.  grid: for each wall {n, pier, first, storeys, sloping, fronts}; cells: the fields row by row, behind them for a sloping wall the two rows of lift(), and for
+// a wall with fronts two more: the low and the high byte of frontNumber() for each axis.
+export function wallPlan(wl, bt, read, twins, sf = new Int16Array(0)) {
   const n = wl.length / 9, src = new Uint16Array(wl.buffer, wl.byteOffset, wl.length), houses = new Map();
   const house = (k) => { let h = houses.get(k); if (!h) houses.set(k, h = read(bt, k)); return h; };
-  const len = new Float32Array(n), main = new Map();
+  const len = new Float32Array(n), best = new Map();
   for (let i = 0; i < n; i++) {
     const a = i * 9; len[i] = Math.min(655, Math.round(Math.hypot(wl[a + 2] - wl[a], wl[a + 3] - wl[a + 1]) * 2) / 100);
     const kind = src[a + 7] & 255, h = src[a + 6], v = kind === KIND.street ? len[i] + 1000 : kind === KIND.open ? len[i] : 0;
-    if (v > 0 && v > (main.get(h)?.[0] ?? 0)) main.set(h, [v, i]);
+    if (v > 0 && v > (best.get(h)?.[0] ?? 0)) best.set(h, [v, i]);
   }
-  const W = [], grid = new Array(n), { turn, run } = outline(wl, src, len); let fields = 0;
+  const main = new Map([...best].map(([h, [, i]]) => [h, i])), fronts = readFronts(sf, n, (i) => src[i * 9 + 6]), grid = new Array(n); let fields = 0;
   for (let i = 0; i < n; i++) {
-    const h = house(src[i * 9 + 6]), kind = src[i * 9 + 7] & 255, g = blankWall(kind) ? { n: 0, pier: 0 } : axes(len[i], h);
-    const sloping = g.n > 0 && slopes(wl[i * 9 + 8], kind); grid[i] = { ...g, first: fields, storeys: h.levels, sloping }; fields += g.n * (h.levels + (sloping ? 2 : 0));
-    const w = g.n ? (len[i] - 2 * g.pier * PIER_UNIT) / g.n : 0, step = g.n && len[i] > PART * 1.3 ? Math.max(1, Math.floor(PART / w)) : 0, cuts = [0];
-    if (step) for (let k = step; k < g.n - step * 0.4; k += step) cuts.push(k);
-    for (let c = 0; c < cuts.length; c++) W.push([i, cuts[c], c + 1 < cuts.length ? cuts[c + 1] : g.n]);
+    const h = house(src[i * 9 + 6]), kind = src[i * 9 + 7] & 255, g = blankWall(kind) ? { n: 0, pier: 0 } : axes(len[i], h), f = fronts[i];
+    const sloping = g.n > 0 && slopes(wl[i * 9 + 8], kind), last = f.reduce((m, x) => Math.max(m, x.first + x.count), 0); if (last > g.n) throw new Error(`a shop front ends at axis ${last} of wall ${i}, which has ${g.n}: pack_shops.py has to run after pack_buildings.py`);
+    grid[i] = { ...g, first: fields, storeys: h.levels, sloping, fronts: f }; fields += g.n * (h.levels + (sloping ? 2 : 0) + (f.length ? 2 : 0));
   }
   const cells = new Uint8Array(fields);
   for (let i = 0; i < n; i++) {
-    const a = i * 9, h = house(src[a + 6]), { n: axes_, pier, first, sloping } = grid[i], kind = src[a + 7] & 255, isMain = main.get(src[a + 6])?.[1] === i, bottom = src[a + 4] / 100 - h.ground, top = src[a + 5] / 100 - h.ground; if (!axes_) continue;
-    choose(h, kind, isMain, axes_, bottom, top, cells, first, twins);
-    if (sloping) lift(h, kind, isMain, axes_, (len[i] - 2 * pier * PIER_UNIT) / axes_, pier * PIER_UNIT, slopeOf(wl[a + 8]), len[i], bottom, top, cells, first);
+    const a = i * 9, h = house(src[a + 6]), { n: axes_, pier, first, sloping, fronts: f } = grid[i], kind = src[a + 7] & 255, isMain = main.get(src[a + 6]) === i, bottom = src[a + 4] / 100 - h.ground, top = src[a + 5] / 100 - h.ground; if (!axes_) continue;
+    choose(h, kind, isMain, axes_, bottom, top, cells, first, twins, f);
+    if (sloping) lift(h, kind, isMain, axes_, (len[i] - 2 * pier * PIER_UNIT) / axes_, pier * PIER_UNIT, slopeOf(wl[a + 8]), len[i], bottom, top, cells, first, f);
+    const at = numbersAt(grid[i]); for (const x of f) for (let q = x.first; q < x.first + x.count; q++) { const v = frontNumber(x, q); cells[at + q] = v & 255; cells[at + axes_ + q] = v >> 8; }
+  }
+  return { n, src, house, len, main, grid, cells };
+}
+export const numbersAt = (g) => g.first + (g.storeys + (g.sloping ? 2 : 0)) * g.n;                  // place of the first number of the fronts of a wall in the fields
+
+export function wallMesh(wl, bt, tiles, read, twins, sf) {
+  const { n, src, house, len, main, grid, cells } = wallPlan(wl, bt, read, twins, sf), { turn, run } = outline(wl, src, len), W = [];
+  for (let i = 0; i < n; i++) {
+    const g = grid[i], w = g.n ? (len[i] - 2 * g.pier * PIER_UNIT) / g.n : 0, step = g.n && len[i] > PART * 1.3 ? Math.max(1, Math.floor(PART / w)) : 0, cuts = [0];
+    if (step) for (let k = step; k < g.n - step * 0.4; k += step) cuts.push(k);
+    for (let c = 0; c < cuts.length; c++) W.push([i, cuts[c], c + 1 < cuts.length ? cuts[c + 1] : g.n]);
   }
   const m = W.length, vb = new ArrayBuffer(m * 4 * WALL_STRIDE), S = new Int16Array(vb), U = new Uint16Array(vb), B = new Int8Array(vb), D = new Uint32Array(vb), ib = new Uint32Array(m * 6);
   const ranges = tiles.map(() => [0, 0]), wallTile = new Uint8Array(n); tiles.forEach((t, k) => wallTile.fill(k, t[0], t[0] + t[1]));
@@ -199,25 +221,24 @@ export function wallMesh(wl, bt, tiles, read, twins) {
       B[o + 12] = nx; B[o + 13] = nz; B[o + 14] = src[a + 7] & 255; B[o + 15] = src[a + 7] >> 8;
       U[o / 2 + 8] = src[a + 5]; U[o / 2 + 9] = src[a + 4];
       D[o / 4 + 5] = g.first | g.n << 24; B[o + 24] = g.storeys; B[o + 25] = g.pier; U[o / 2 + 13] = block[p];
-      U[o / 2 + 14] = Math.round(run[i] * 100); B[o + 30] = endKind(turn[i][0]) | endKind(turn[i][1]) << 2 | (main.get(src[a + 6])?.[1] === i) << 4 | g.sloping << 5;
+      U[o / 2 + 14] = Math.round(run[i] * 100); B[o + 30] = endKind(turn[i][0]) | endKind(turn[i][1]) << 2 | (main.get(src[a + 6]) === i) << 4 | g.sloping << 5 | (g.fronts.length > 0) << 6;
     }
     ib.set([p * 4, p * 4 + 1, p * 4 + 2, p * 4, p * 4 + 2, p * 4 + 3], k); k += 6;
     const r = ranges[wallTile[i]]; if (!r[1]) r[0] = p * 6; r[1] += 6;
   }
   const byBlock = new Map(); for (let p = 0; p < m; p++) { const l = byBlock.get(block[p]); if (l) l.push(p); else byBlock.set(block[p], [p]); }
-  return { vb, ib, tiles: ranges, cells, keep: { wl, src, len, grid, parts, byBlock, cells, house, turn, run, main: new Map([...main].map(([h, [, i]]) => [h, i])) } };
+  return { vb, ib, tiles: ranges, cells, keep: { wl, src, len, grid, parts, byBlock, cells, house, turn, run, main } };
 }
 
 // Light that falls from the shop windows on the pavement, as lamps for lampmap.js: x, z, height above the ground, lumen / 100, tint (2: white)
 const SHOP = { every: 2, out: 0.9, height: 1.5, light: 9, tint: 1.6 };  // one lamp for this many windows, metres in front of the wall
-export function shopLamps({ wl, src, grid, cells, house, len }) {
+export function shopLamps({ wl, grid, len }) {
   const out = [];
   for (let i = 0; i < grid.length; i++) {
-    const a = i * 9, h = house(src[a + 6]), g = grid[i]; if ((src[a + 7] & 255) !== KIND.street || !g.n || !(h.flags & FLAG.shops) || !h.shop) continue;
+    const a = i * 9, g = grid[i]; if (!g.fronts.length) continue;
     const dx = (wl[a + 2] - wl[a]) * 0.02, dz = (wl[a + 3] - wl[a + 1]) * 0.02, l = Math.hypot(dx, dz) || 1, w = (len[i] - 2 * g.pier * PIER_UNIT) / g.n;
-    for (let k = 0; k < g.n; k += SHOP.every) {
-      if (!isShop(h, atGround(g, cells, k)[0])) continue;
-      const u = g.pier * PIER_UNIT + (Math.min(k + SHOP.every, g.n) + k) / 2 * w; out.push(wl[a] * 0.02 + dx / l * u - dz / l * SHOP.out, wl[a + 1] * 0.02 + dz / l * u + dx / l * SHOP.out, SHOP.height, SHOP.light, SHOP.tint);
+    for (const f of g.fronts) if (!f.closed && !f.gate) for (let k = 0; k < f.count; k += SHOP.every) {
+      const u = g.pier * PIER_UNIT + (f.first + (Math.min(k + SHOP.every, f.count) + k) / 2) * w; out.push(wl[a] * 0.02 + dx / l * u - dz / l * SHOP.out, wl[a + 1] * 0.02 + dz / l * u + dx / l * SHOP.out, SHOP.height, SHOP.light, SHOP.tint);
     }
   }
   return out;

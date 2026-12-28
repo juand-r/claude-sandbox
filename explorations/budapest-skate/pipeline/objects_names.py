@@ -22,7 +22,7 @@ import objects_osm as O
 import objects_places as P
 import objects_species as S
 import objects_streets as T
-from objects_fronts import Fronts
+from objects_fronts import OTHER_STREET, Fronts
 from objects_kerbs import Spread
 
 OUT = O.CACHE / "names.pkl"
@@ -110,7 +110,7 @@ def addresses(fronts):
             continue
         seen.add((street, number, int(q[0] // 60), int(q[1] // 60)))
         h = house[i]
-        s = fronts.choose(h, q, street) if h >= 0 else -1
+        s = fronts.wall_for(h, q, street, OTHER_STREET) if h >= 0 else -1
         if s < 0:
             loose += 1
             out.append((q[0], q[1], 0.0, street, number, 0, "", -1, 0.0))
