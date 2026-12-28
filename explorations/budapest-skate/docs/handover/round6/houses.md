@@ -24,11 +24,13 @@ From the list of the person: "Houses: where the map gives no style, my guess is 
 
 ## To do
 
-1. **Read the style from pictures by a program that is measured.** Suggestion: cut the house out of a street photograph by projecting its known walls into the picture (position, heading; both are a few metres and degrees off), describe the cut by a picture model, and train a small classifier on
-   the 1,132 houses that were read by eye (their Commons photographs, and street photographs of the same houses). Combine its probabilities with the rule as prior knowledge. Test honestly: folds by street, the 156 test houses apart; compare with 54.5 %. Use a result only where it is surer
-   than the rule. Then run it over the houses along the streets where people walk: V, VI, VII, VIII, IX inside the great ring first, then the main streets of the other districts, as far as the limit allows. If it does not beat the rule clearly, read Commons photographs by eye instead, the
-   main streets first (contact sheets of twelve pictures; you can judge about 300 houses in an hour).
-   The same pictures can say more than the style: number of storeys, tone of the wall, bare or decorated, ground floor with shops or not. Take what is reliable.
+1. **Houses read from photographs: the reading is done by others, you make the game use it.** Since 06:00 UTC six readers look at photographs of 1,484 houses that nobody had read (named by street and number on Commons, taken in 2016 or later, the newest first) and describe each in words; two more read a part again, blind, to see how far one can trust them.
+   Guide, vocabulary and tools: $S/v6/read/README.md, orders.py; results: $S/v6/read/out_0.tsv to out_5.tsv (number, label, storeys, sure 1 to 3, words; the number is the place in $S/v6/read/list.json, which holds the id of the building, the photographs and their years). When all are done and checked the lead writes
+   pipeline/facades_ref/houses_described.txt: `id|label|storeys|sure|year|words|title of the photograph`. Until then work with what the out files hold.
+   Your part: (a) `seen_houses()` in facade_rules.py reads that file too: style and colour as in seen_colours.txt, storeys as `levels` where they were counted, and the words through `WORDS`, as known_houses() does it for docs/facades.json. (b) New phrases of the vocabulary that the game does not understand yet get a meaning:
+   `mansard roof`, `flat roof`, `corner turret`, `set-back top floor`, `curtain wall of glass and coloured panels`, `vertical ribs`, `concrete grid`, `single windows in plain wall`, `freshly painted`, `crumbling plaster`. (c) A phrase must not put a piece of one style on a house of another (`thin frames` on a modern house makes an eclectic window today): let the style decide.
+   (d) Look at thirty of these houses beside their description in the game, and repair what comes out wrong. (e) With so many more houses read, count again which styles stand in which quarter and use it for the rest (buildings_quarters.py), tested as before on the 156 houses, which stay out of it.
+   Street photographs (KartaView, Panoramax) for the streets that Commons does not know are a second step; begin it only when everything else is done.
 2. **Offices, schools and public buildings of 1957 to 1990**: at least three or four kinds of windows (ribbon windows, curtain wall of glass and coloured panels, grid of vertical ribs, single windows), with shares counted on photographs, own pieces (docs/FACADE_PIECES.md, pipeline/modules), chosen by height,
    use and seed; known buildings by hand.
 3. **Panel blocks**: colour over whole columns or top storeys, coloured ends, as renovated blocks have since about 2005 (accent colours reach only the parapets today).
