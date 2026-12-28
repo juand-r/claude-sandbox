@@ -54,13 +54,18 @@ Buses and trolleybuses (from `transit.pkl`): the city buses are blue, the trolle
 - The poles of the trolleybuses are part of the body and reach a wire at 5.6 m, straight behind the bus.
 - Between the bodies of an articulated bus the skin ends 0.62 m before the joint on either side. Two halves of a grey bellows fill the gap and stay closed up to at least 25 degrees (looked at).
 
-Boats and landing stages: `boat_tour`, `boat_bkk`, `boat_hotel`, `boat_restaurant`, `boat_barge`, `boat_motor`, `boat_police`, `boat_pontoon`, `boat_pontoon_short`, `boat_gangway_9` to `boat_gangway_27`. They are not in `transit.pkl`.
+Boats and landing stages: `boat_tour`, `boat_bkk`, `boat_hotel`, `boat_restaurant`, `boat_barge`, `boat_motor`, `boat_police`, `boat_pontoon`, `boat_pontoon_short`, `boat_gangway_9` to `boat_gangway_27`, `boat_board`. They are not in `transit.pkl`.
 
 - The bow is at y = 0. z = 0 is the water; the hull goes 0.7 m below it, that of the landing stage 1.2 m.
 - `info` has `length`, `width`, `edges` and `water_lights`: `[x, y, z, [r, g, b], strength]`, lamps whose light should fall on the water.
 - `boat_barge` has two bodies: the barge (76.5 m) and behind it the pusher (24 m).
 - `boat_pontoon` (30 m) and `boat_pontoon_short` (18 m): boats lie at x > 0, the gangway comes from x < 0, where the railing has an opening (`PONTOONS` in `boat_all.py`, `ENTRANCE` in `landing_stages.py`).
-- `boat_gangway_<length>` is a bridge, not a boat: the end on the landing stage is at y = 0, z = 0, the end on the quay at y = length. It has to be tilted to fit. There are six lengths, so that none is stretched by more than 15 % and railings and trusses keep their size. A plate at the land end leads down to the ground.
+- `boat_gangway_<length>` is a bridge, not a boat: the end on the landing stage is at y = 0, z = 0, the end on the quay at y = length. It has to be tilted to fit. There are six lengths, so that none is stretched by more than 15 % and railings keep their size. A plate at the land end leads down to the ground.
+- `boat_board` is the sign over the way to the 19 long pontoons between the southern railway bridge and Margaret Island, where ships from abroad land: the name of the city on both sides, two posts, upright, 0.5 m behind the land end of the gangway.
+- Gangways and sign are designed from this description of the landing stages at Lágymányos. It was written while looking at two photographs of March 2019 by Globetrotter19 on Wikimedia Commons, CC BY-SA 3.0: "Budapest Nr. 37 Donaustation und Ludwig Museum, 2019 Lágymányos" and "Budapest Nr. 36 ship station, Henryk Sławik quay, 2019 Lágymányos". No picture and no part of one is in the game; sizes are estimates from the height of the railing.
+  - Gangway: grey steel, about 2 m wide, a deck of steel grating with a joint every metre, on each side posts about every 1.5 m and four round tubes, the top one light and a little thicker, 1.1 m above the deck. At the land end a grey plate of sheet metal, wider than the gangway. At the pontoon a white gate of tubes, 2 m high (left out: it would be closed).
+  - Sign: two round white posts, 4.5 m high, 4 m apart; between them a white board of 3.4 x 1.15 m, its lower edge 3.2 m above the ground, with the word "Budapest" in dark blue, capital letter about 0.5 m high, and in the corner the number of the stage (left out: we do not know which number belongs to which stage).
+  - Pontoon: a low float of light grey steel, the deck less than a metre above the water, a light railing with two tubes, bollards, a small white board with the number on the side of the river, no roof. The game puts a shelter on its pontoons, as public boats have it; that is a simplification.
 - Their sizes are typical ones for each kind of ship, not those of one real ship.
 
 ## Cars

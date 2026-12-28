@@ -25,6 +25,7 @@ import objects_canopy
 import objects_crowns
 import packlib as P
 from pack_ground import load_part
+from pack_lines import off_low_decks
 
 CELLS = 128
 CELL = P.REGION / CELLS                                            # 8 m
@@ -56,7 +57,7 @@ def load():
     before, (rx, rn) = np.count_nonzero(tree["pit"]), P.region_of(tree["e"], tree["n"])
     for r in P.regions():
         part = load_part(*r)
-        fence[r] = part["fence"]
+        fence[r] = off_low_decks(part["fence"])
         k = np.flatnonzero((rx == r[0]) & (rn == r[1]) & (tree["pit"] > 0))
         soft = shapely.STRtree([g for tail in ("", "_outside") for c in SOFT for g in part.get("poly" + tail, {}).get(c, [])])
         tree["pit"][k[soft.query(shapely.points(tree["e"][k], tree["n"][k]), predicate="intersects")[0]]] = 0

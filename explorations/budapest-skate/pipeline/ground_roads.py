@@ -45,6 +45,8 @@ KERB_RADIUS = {0: 1.5, 1: 4.0, 2: 5.0, 3: 6.0, 4: 8.0, 5: 8.0, 6: 10.0, 7: 10.0}
 TRAM_HALF = 1.6                 # half width of the bed of one tram track
 
 RAMP = 0.35                     # rise over run: a footway from one junction to the next that climbs more steeply is a flight of steps
+STEEPEST = 0.19, 0.16           # height and depth of the steps where there is no room for usual ones (pack_lines.flight draws nothing below 0.15)
+ALONG = 12.0                    # metres: a flight that lies on a carriageway for longer runs along the street
 LOOSE = {"ground", "dirt", "earth", "grass", "rock", "gravel", "fine_gravel", "pebblestone", "compacted", "unpaved", "woodchips"}
 
 SERVICE_WIDTH = {"service": 3.6, "driveway": 3.0, "aisle": 5.6, "track": 2.6}
@@ -504,6 +506,12 @@ def kerb_line(net, b, end, side, start):
     return q[0], d / max(np.hypot(*d), 1e-6)
 
 
+def mouth_surface(tags, rank):
+    """Surface of the corner between two streets: the paving of the lesser one begins at the edge of the greater one, over the whole width of its mouth."""
+    surface = [t.get("surface") for t in tags]
+    return surface[min((0, 1), key=lambda j: (rank[j], surface[j] in (None, "asphalt")))]
+
+
 def fillets(net, blocks, houses):
     """Rounded kerbs in the corners between the arms of a junction. Returns list of (polygon, surface tag)."""
     corners = []
@@ -536,7 +544,7 @@ def fillets(net, blocks, houses):
             r = KERB_RADIUS[max(rank)] if min(rank) > 0 else 2.0
             room = 0.8 * min(a["length"], b["length"]) - np.hypot(*(x - node))
             t = min(r / np.tan(theta / 2), 10.0, max(room, 0.5))
-            corners.append([node, x, da, db, theta, t, (a, b)[int(np.argmax(rank))]["tags"].get("surface")])
+            corners.append([node, x, da, db, theta, t, mouth_surface((a["tags"], b["tags"]), rank)])
     # keep a strip of pavement between the corner and the houses
     tree = shapely.STRtree(houses)
     t = np.array([c[5] for c in corners])
@@ -567,26 +575,64 @@ def fillets(net, blocks, houses):
     return [(g, c[6]) for g, c in zip(shape, corners)]
 
 
-def name_stairs(blocks):
+def rise(block, ways):
+    """Height of the last point of a block over its first, from terrain_roads.py"""
+    xyz = ways[block["id"]]["xyz"]
+    first, last = (xyz[np.argmin(np.hypot(*(xyz[:, :2] - end).T)), 2] for end in block["raw"][[0, -1]])
+    return float(last - first)
+
+
+def name_stairs(blocks, ways):
     """Paved footways that are steeper than a ramp can be are flights of steps which the map does not name, for example at the foot of Verejték utca."""
-    with open(BUILD / "terrain_cache" / "roads_z.pkl", "rb") as f:
-        ways = pickle.load(f)
     found = 0
     for b in blocks:
         t = b["tags"]
         if b["kind"] != "foot" or b["storey"] != "ground" or t["highway"] != "footway" or t.get("footway") in ("sidewalk", "crossing") \
                 or t.get("surface") in LOOSE or b["id"] not in ways:
             continue
-        xyz = ways[b["id"]]["xyz"]
-        low, high = sorted(xyz[np.argmin(np.hypot(*(xyz[:, :2] - end).T)), 2] for end in b["raw"][[0, -1]])
-        if high - low > RAMP * b["length"]:
+        if abs(rise(b, ways)) > RAMP * b["length"]:
             b["kind"], found = "steps", found + 1
     print(f"{found} footways are flights of steps, because they are steeper than {RAMP:.0%}")
 
 
+def stairs_to_the_kerb(blocks, ways):
+    """The map leads many flights of steps to the middle line of a street.  They end at its kerb; else they would lie on the carriageway as a slab as high as the pavement.  Only where the way from the
+    kerb is too short even for the steepest steps, they stand on the street as far as they need: at the foot of Verejték utca the slope is 4 m high and ends 3 m behind the kerb."""
+    streets = [b for b in blocks if b["kind"] in ("street", "service", "driveway", "aisle") and b["storey"] == "ground" and len(b["p"]) > 1]
+    roads = shapely.make_valid(np.array([shapely.Polygon(np.vstack((b["p"] + b["n"] * b["kL"][:, None], (b["p"] - b["n"] * b["kR"][:, None])[::-1]))) for b in streets], object))
+    tree, count = shapely.STRtree(roads), 0
+    for b in blocks:
+        if b["kind"] != "steps" or b["storey"] != "ground" or len(b["p"]) < 2:
+            continue
+        s = b["s"] - b["s"][0]
+        at = np.linspace(0, s[-1], max(int(s[-1] / 0.1), 4) + 1)
+        here = np.column_stack([np.interp(at, s, b["p"][:, k]) for k in (0, 1)])
+        near = tree.query(shapely.LineString(b["p"]), predicate="intersects")
+        free = np.flatnonzero(~shapely.intersects_xy(shapely.union_all(roads[near]), here)) if len(near) else []
+        if not len(free) or at[free[-1]] - at[free[0]] < 1:        # beside no street, or wholly on one: stairs in the middle of a steep street
+            continue
+        a, z, up = at[free[0]], at[free[-1]], rise(b, ways) if b["id"] in ways else 0.0
+        a, z = a if a < ALONG else 0.0, z if s[-1] - z < ALONG else s[-1]
+        short = max(np.ceil(abs(up) / STEEPEST[0]) * STEEPEST[1] - (z - a), 0)
+        if a > 0 and (up > 0 or z == s[-1]):                       # at the foot, if that is the end on the street
+            a = max(a - short, 0)
+        else:
+            z = min(z + short, s[-1])
+        if a == 0 and z == s[-1]:
+            continue
+        keep = np.r_[a, s[(s > a + 0.05) & (s < z - 0.05)], z]
+        across = np.column_stack([np.interp(keep, s, b["n"][:, k]) for k in (0, 1)])
+        b.update(p=np.column_stack([np.interp(keep, s, b["p"][:, k]) for k in (0, 1)]), n=across / np.hypot(*across.T)[:, None], s=keep - a, length=float(z - a),
+                 in_green=b["in_green"][np.abs(keep[:, None] - s).argmin(1)])
+        count += 1
+    print(f"{count} flights of steps end at the kerb of a street, not in its middle")
+
+
 def build():
     net = Net()
-    name_stairs(net.blocks)
+    with open(BUILD / "terrain_cache" / "roads_z.pkl", "rb") as f:
+        ways = pickle.load(f)
+    name_stairs(net.blocks, ways)
     osm = ground_osm.load("building")
     houses = np.array([g for _, g, tg in osm["building"] if solid_building(tg)], dtype=object)
     todo = measure(net)
@@ -606,6 +652,7 @@ def build():
             for side in "LR":
                 b[f"{name}{side}_d"] = net.prof[name + side][a:z].astype(np.float32)
         out.append(b)
+    stairs_to_the_kerb(out, ways)
     with open(ROADS_CACHE, "wb") as f:
         pickle.dump({"blocks": out, "corners": corner, "degree": net.degree, "level": net.level}, f, protocol=5)
 

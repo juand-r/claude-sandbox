@@ -162,7 +162,7 @@ Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in
 
 | Array | Record | Made by |
 |---|---|---|
-| `gv`, `gi` | ground vertices, 6 x 16 bits: x, z, y, normal (two signed bytes: east, south), class + kind << 8, parameter; corners as u16 within the tile | `pack_ground.py` |
+| `gv`, `gi` | ground vertices, 6 x 16 bits: x, z, y, normal (two signed bytes: east, south; of the terrain over 8 m, but of the faces where these are level: `upright()`), class + kind << 8, parameter; corners as u16 within the tile | `pack_ground.py` |
 | `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, slope of the ground (see "Doors on slopes"); the worker turns each, or each part of a long one, into 32 bytes of a table that the wall shader reads (`world/facade/layout.js`) | `pack_buildings.py` |
 | `rv`, `ri` | roof vertices (x, z, y, normal, building, kind + material) and corners | `pack_buildings.py` |
 | `bt` | building table, 64 bytes each, layout in `pipeline/facade_table.py`. In shaders `building(i, k)` reads texel `k` (0..3) of an entry. The building of a wall or roof is an index in its region | `pack_buildings.py` |

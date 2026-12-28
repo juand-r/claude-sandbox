@@ -494,6 +494,9 @@ def moored(water):
             d = g["head"] - g["foot"]
             out.append([g["model"], round(float(g["foot"][0]), 2), round(float(g["foot"][2]) + LIP, 2), round(float(-g["foot"][1]), 2), round(float(compass(-d[:2])), 1),
                         round(float(np.degrees(np.arctan2(d[2], np.hypot(*d[:2])))), 1), round(g["scale"], 3)])
+            if s["model"] == "boat_pontoon" and landing_stages.ABROAD[0] < s["m"][1] < landing_stages.ABROAD[1]:
+                at = g["head"][:2] + d[:2] / np.hypot(*d[:2]) * landing_stages.BOARD
+                out.append(["boat_board", round(float(at[0]), 2), round(float(g["head"][2] - landing_stages.OVER), 2), round(float(-at[1]), 2), out[-1][4], 0.0, 1.0])
     for s in table["ships"]:
         place(s["model"], s["m"], s["u"], s["y"], s["scale"])
         L, W = landing_stages.HULLS[s["model"]]

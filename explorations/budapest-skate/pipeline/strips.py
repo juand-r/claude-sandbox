@@ -3,8 +3,10 @@
     s = Strips(path, slope); s.apply(e, n, h)      # changes the heights h (from the grid) of the points near a strip
 
 The file is BUILD/terrain_strips.pkl, made by terrain_strips.py: list of {"line": [k, 2] east and north, "z": [k], "half": half width of the way,
-"id", "what", "fade": (metres at the start, metres at the end), "wide": [k, 2] metres of pavement on the left and on the right (may be missing)}.
+"id", "what", "fade": (metres at the start, metres at the end), "wide": [k, 2] metres of pavement on the left and on the right (may be missing),
+"wall": [k, 2] True where a wall ends that pavement (may be missing)}.
 A strip counts fully within its half width and on its pavements and fades out over `slope` metres beside them and past its ends. An end that lies in the middle of a street fades out before the end, over the length in "fade" (0: not).
+A pavement at a wall is level up to TO_WALL before the wall and says nothing behind it: the ground jumps there, and the mesh gets two lines along the wall (feet()).
 Where strips overlap, each point takes a mean in which the strip whose middle is near counts most. So the ground has no steps anywhere.
 A way that passes under a bridge ("under") keeps its full width: the end of the bridge beside it must not reach into it.
 But where the bridge ends inside the assumed width of the way below, the middle of the road on the bridge ("approach") wins over its first metres,
@@ -22,6 +24,7 @@ UNDER = 100         # how many times the say of others a way under a bridge has
 ABUTMENT = 10_000  # the same for the middle of a road where it leaves a bridge ...
 ABUTMENT_LENGTH = 8.0  # m: ... over this length, falling to nothing in its second half
 SHORT, STEEP = 8.0, 0.3  # m, rise over run: see stub()
+TO_WALL = 0.3         # m between the end of a level pavement and the middle of the wall behind it: half the thickness of the wall and a little more
 CHUNK = 200_000
 
 
@@ -51,6 +54,8 @@ class Strips:
         self.half = cat(lambda x: np.full(len(x["line"]) - 1, float(x["half"])))
         wide = [np.asarray(x.get("wide", np.zeros((len(x["line"]), 2))), float) for x in s]
         self.wa, self.wb = np.concatenate([w[:-1] for w in wide]), np.concatenate([w[1:] for w in wide])
+        wall = [np.asarray(x.get("wall", np.zeros((len(x["line"]), 2))), bool) for x in s]
+        self.fa, self.fb = (np.where(np.concatenate([w[part] for w in wall]), TO_WALL, slope) for part in (slice(None, -1), slice(1, None)))      # metres over which the strip fades out beside its pavement
         self.under = cat(lambda x: np.full(len(x["line"]) - 1, x["what"] == "under"))
         self.approach = cat(lambda x: np.full(len(x["line"]) - 1, x["what"] == "approach"))
         self.length = np.maximum(np.hypot(*(self.b - self.a).T), 1e-6)
@@ -70,6 +75,20 @@ class Strips:
         lo, hi = np.minimum(self.a, self.b) - r, np.maximum(self.a, self.b) + r
         self.tree = shapely.STRtree(shapely.box(lo[:, 0], lo[:, 1], hi[:, 0], hi[:, 1]))
 
+    def at_walls(self, box):
+        """The pavements that end at a wall, near a box: (lines at both sides of the wall, between which the ground jumps; outlines of the level ground before them)"""
+        k = self.tree.query(box, predicate="intersects")
+        left = np.column_stack([self.a[k, 1] - self.b[k, 1], self.b[k, 0] - self.a[k, 0]]) / self.length[k][:, None]
+        lines, level = [np.zeros((0, 2, 2))], [np.zeros((0, 4, 2))]
+        for side, sign in enumerate((1, -1)):
+            held = (self.fa[k, side] == TO_WALL) & (self.fb[k, side] == TO_WALL)
+            i, n = k[held], sign * left[held]
+            beside = lambda more: np.stack([self.a[i] + n * (self.half[i] + self.wa[i, side] + more)[:, None], self.b[i] + n * (self.half[i] + self.wb[i, side] + more)[:, None]], 1)
+            foot = beside(0)
+            lines += [foot, beside(2 * TO_WALL)]
+            level.append(np.stack([self.a[i], self.b[i], foot[:, 1], foot[:, 0]], 1))
+        return shapely.linestrings(np.concatenate(lines)), shapely.polygons(np.concatenate(level))
+
     def apply(self, e, n, h):
         for k in range(0, len(e), CHUNK):
             part = slice(k, k + CHUNK)
@@ -86,7 +105,7 @@ class Strips:
         over = np.where(self.first[k], before, 0) + np.where(self.last[k], after, 0)      # past the end of the piece
         bend = np.where(self.first[k], 0, before) + np.where(self.last[k], 0, after)      # past the end of a segment in the middle
         off = np.hypot(side, bend)
-        w = np.clip(1 - (off - self.half[k] - wide) / self.slope, 0, 1) * np.clip(1 - over / self.slope, 0, 1)
+        w = np.clip(1 - (off - self.half[k] - wide) / (self.fa[k, hand] * (1 - t) + self.fb[k, hand] * t), 0, 1) * np.clip(1 - over / self.slope, 0, 1)
         i = np.flatnonzero(w > 0)
         i = i[np.lexsort((np.hypot(off[i], over[i]), self.piece[k[i]], p[i]))]
         if not len(i):

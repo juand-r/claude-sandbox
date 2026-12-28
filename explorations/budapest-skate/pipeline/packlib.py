@@ -103,6 +103,7 @@ class Terrain:
     landmarks (pads)."""
     E0, N0, STEP = -11264.0, -10240.0, 8.0
     SLOPE = 3.0                                                    # metres in which the ground beside a pad or a strip returns to the terrain
+    ROW = 0.2, 0.35                                                # metres; pads as wide as this are the rows of an apron (landmarks/shared_ground.py), one every SLOPE metres: the ground leads evenly from one to the next
 
     def __init__(self, pads=True, level=True, paved=True):
         """level, paved: with what terrain_level.py and terrain_paved.py found; the second builds on the first"""
@@ -113,8 +114,14 @@ class Terrain:
         strips = BUILD / "terrain_strips.pkl"                       # only the real city has it
         self.strips = Strips(strips, self.SLOPE) if strips.exists() else None
         self.pads = landmark_ground("pads") if pads else []
+        self.prepare_pads()
+
+    def prepare_pads(self):
         if self.pads:
             self._pad = np.array([p for p, _ in self.pads], object)
+            self._z = np.array([z for _, z in self.pads])
+            wide = 2 * shapely.area(self._pad) / shapely.length(self._pad)      # of a long rectangle: twice its area over its outline
+            self._row = (wide > self.ROW[0]) & (wide < self.ROW[1])
             self._tree = shapely.STRtree(self._pad)
             self._mask = np.zeros(self.h.shape, bool)              # cells of the grid that come near a pad
             for p in self._pad:
@@ -147,10 +154,23 @@ class Terrain:
             pts = shapely.points(ef[near], nf[near])
             a, b = self._tree.query(pts, predicate="dwithin", distance=self.SLOPE)
             w = 1 - shapely.distance(pts[a], self._pad[b]) / self.SLOPE
-            for k in np.argsort(b, kind="stable"):
-                i = near[a[k]]
-                flat[i] += (self.pads[b[k]][1] - flat[i]) * w[k]
+            flat[near] = self._on_pads(flat[near], a, b, w)
         return flat.reshape(h.shape) if h.shape else flat[0]
+
+    def _on_pads(self, bare, a, b, w):
+        """Heights at the levelled places.  bare: heights without them; a, b, w: point, pad and weight of each pair, 1 on the pad and 0 where its slope ends.
+        A later pad wins over an earlier one.  The rows of a slope share a point by their weights, and with the pads beside them: laid one after the other they let the bare ground through between
+        them, a fifth of it halfway, and where that lies some metres lower the slope had a rib every 3 m, up to 1 m deep."""
+        h, free, row = bare.copy(), np.ones(len(bare)), self._row[b]      # free: share that is left to the bare ground
+        for k in np.argsort(b, kind="stable"):
+            if not row[k]:
+                h[a[k]] += (self._z[b[k]] - h[a[k]]) * w[k]
+                free[a[k]] *= 1 - w[k]
+        if row.any():
+            rows, z = (np.bincount(a[row], v, len(bare)) for v in (w[row], w[row] * self._z[b[row]]))
+            on = rows > 0
+            h[on] = ((h - free * bare + z + np.maximum(free - rows, 0) * bare) / np.maximum(1 - free + rows, 1))[on]
+        return h
 
     def water_level(self, e, n):
         """Altitude of the nearest water surface within 40 m, else NaN."""

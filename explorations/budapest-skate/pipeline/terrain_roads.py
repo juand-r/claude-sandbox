@@ -53,6 +53,10 @@ LASER_ERROR = 0.2
 ON_WAY = 4.0  # m, laser points this close to the middle of a way count as lying on it
 BESIDE = 13.0  # m, parallel ways this close are one street ...
 LEVEL_ERROR = 0.12  # ... and their heights differ by about this much (m)
+WALKED = ("footway", "cycleway", "path", "pedestrian")
+BESIDE_TRAM, TRAM_ERROR = 7.0, 0.25  # m: a path this close to a tram track, with no wall between them, does not lie lower than the track ...
+TRAM_MOST = 3.0  # ... unless the track is higher by more than this: then it runs on a level of its own
+LEADS_DOWN = 100.0  # m: a path that reaches a passage or a tunnel within this distance goes down to it on purpose
 INSIDE = (E0 + 50, N0 + 50, E0 + CELL * (NX - 1) - 50, N0 + CELL * (NY - 1) - 50)  # the network stays within the grid
 RAILWAY = ("rail", "light_rail", "tram", "narrow_gauge", "disused")
 # How steeply a bridge itself may climb to its highest point, on top of the slope between its ends. Many footbridges climb
@@ -314,8 +318,9 @@ def laser_rows(net, obs):
     return A, z[m], np.minimum(c[m] / 30, 1), p[m]
 
 
-def tie_rows(net, blur):
-    """Pairs of ways that run side by side: (row matrix whose product with the heights is their difference, error)."""
+def side_by_side(net):
+    """Pairs of pieces of ways that run side by side with no mapped wall between them: (all pieces [n, 3]: first point, last point, way;
+    first piece of each pair, its neighbour, place along the neighbour (0..1) beside the middle of the first, metres between them)"""
     seg = np.concatenate([np.column_stack([ids[:-1], ids[1:], np.full(len(ids) - 1, w)])
                           for w, (ids, t, _) in enumerate(net.ways) if kind_of(t) != "steps"])
     a, b = net.xy[seg[:, 0]], net.xy[seg[:, 1]]
@@ -333,19 +338,53 @@ def tie_rows(net, blur):
         pairs.append(np.column_stack([s, t, np.clip(f, 0, 1), q])[ok])
     pairs = np.concatenate(pairs)
     s, t, f, q = pairs[:, 0].astype(int), pairs[:, 1].astype(int), pairs[:, 2], pairs[:, 3]
-    # Beside walls and quays two ways may lie on two levels: there only ways with the same name are tied.
-    names = np.array([t_.get("name", str(k)) for k, (_, t_, _) in enumerate(net.ways)])
-    free = np.maximum(blur[seg[s, 0]], blur[seg[t, 0]]) < 1.0
-    ok = free | (names[seg[s, 2]] == names[seg[t, 2]])
-    # No tie across a mapped wall.
     walls = shapely.STRtree([g for g, k in all_edges()[0] if k in CUTS])
     links = shapely.linestrings(np.stack([mid[s], a[t] + (f * length[t])[:, None] * u[t]], 1))
+    ok = np.ones(len(s), bool)
     ok[np.unique(walls.query(links, predicate="intersects")[0])] = False
+    return seg, s[ok], t[ok], f[ok], q[ok]
+
+
+def tie_rows(net, blur):
+    """Pairs of ways that run side by side: (row matrix whose product with the heights is their difference, error)."""
+    seg, s, t, f, q = side_by_side(net)
+    # Beside walls and quays two ways may lie on two levels: there only ways with the same name are tied.
+    names = np.array([t_.get("name", str(k)) for k, (_, t_, _) in enumerate(net.ways)])
+    ok = (np.maximum(blur[seg[s, 0]], blur[seg[t, 0]]) < 1.0) | (names[seg[s, 2]] == names[seg[t, 2]])
     s, t, f, q = s[ok], t[ok], f[ok], q[ok]
     row, half = np.arange(len(s)), np.full(len(s), 0.5)
     T = sparse.csr_matrix((np.concatenate([half, half, f - 1, -f]),
                            (np.tile(row, 4), np.concatenate([seg[s, 0], seg[s, 1], seg[t, 0], seg[t, 1]]))), shape=(len(s), len(net.xy)))
     return T, LEVEL_ERROR * (1 + q / BESIDE)
+
+
+def leads_below(net):
+    """[points] True where a path or a flight of steps reaches a covered way or a tunnel for people within LEADS_DOWN."""
+    walk = (*WALKED, "steps")
+    below = {(round(x, 2), round(y, 2)) for g, t, _ in osm()["line"]
+             if kind_of(t) in walk and (t.get("covered") == "yes" or t.get("tunnel", "no") not in ("no", "building_passage"))
+             for x, y in shapely.get_coordinates(g)}
+    seg = np.concatenate([np.empty((0, 2), int), *(np.column_stack([ids[:-1], ids[1:]]) for ids, t, _ in net.ways if kind_of(t) in walk)])
+    length = np.hypot(*(net.xy[seg[:, 0]] - net.xy[seg[:, 1]]).T)
+    start = [k for k, (x, y) in enumerate(net.xy) if (round(x, 2), round(y, 2)) in below]
+    if not start:
+        return np.zeros(len(net.xy), bool)
+    paths = sparse.csr_matrix((length, (seg[:, 0], seg[:, 1])), shape=(len(net.xy),) * 2)
+    return dijkstra(paths, directed=False, indices=start, min_only=True, limit=LEADS_DOWN) < np.inf
+
+
+def tram_wish(net, z):
+    """A path beside a tram track does not lie lower than the track.  z: the heights found without this wish; they stay for the track.
+    The promenades on the quays lay up to 2.6 m deep between the track and the road: tie_rows() leaves them alone beside a quay wall, and the smooth surface mixes the quay with the river."""
+    seg, s, t, f, q = side_by_side(net)
+    kind = np.array([kind_of(tags) for _, tags, _ in net.ways])[seg[:, 2]]
+    track = z[seg[t, 0]] * (1 - f) + z[seg[t, 1]] * f
+    rise = track - z[seg[s, :2]].mean(1)
+    k = np.flatnonzero(np.isin(kind[s], WALKED) & (kind[t] == "tram") & (q < BESIDE_TRAM) & (rise > 0) & (rise < TRAM_MOST) & ~leads_below(net)[seg[s, :2]].any(1))
+    row = np.arange(len(k))
+    M = sparse.csr_matrix((np.full(2 * len(k), 0.5), (np.tile(row, 2), np.concatenate([seg[s[k], 0], seg[s[k], 1]]))), shape=(len(k), len(net.xy)))
+    print(f"paths lower than a tram track beside them at {len(k)} places, by more than 0.3 m at {(rise[k] > 0.3).sum()}", flush=True)
+    return Wish(M, track[k], np.full(len(k), TRAM_ERROR), 1.0, 0)
 
 
 def step_rows(net, base):
@@ -633,6 +672,8 @@ def write(net, z):
 def main():
     ways, net, wishes, base = prepare()
     z = fulfil(wishes.values(), base, ROUNDS)
+    wishes["trams"] = tram_wish(net, z)
+    z = fulfil(wishes.values(), z, ROUNDS)
     e = wishes["laser"].M @ z - wishes["laser"].target
     print(f"laser points minus way: median {np.median(-e):.2f}, middle 90 % {np.percentile(-e, 5):.2f} to "
           f"{np.percentile(-e, 95):.2f} m; way minus smooth surface: rms {np.std(z - base):.2f} m", flush=True)

@@ -8,6 +8,7 @@ import { yawQuat, solidTriangles } from './models.js';
 import { Chunk, SURF } from './collide.js';
 import { hash, hyp } from '../core/math.js';
 
+const SLIGHT = /^boat_(gangway|board)/, SLIGHT_SIGHT = 700;         // thin things: from further away nobody sees them; metres
 const SIGHT = 2600, NEAR = 1700, SOLID = 90, HEARD = 260;          // metres: boats that are drawn, waves that are drawn, solid ships, sounds
 const AFAR = 400, REST = 8;                                        // metres from which a boat is moved in one of so many frames only
 const LIGHTS = 10, LAMP = { reach: 13, lumen: 5 };                 // lamps over the water; the lumen in the models are candela of a lantern, this times as many are used
@@ -103,9 +104,9 @@ export class Boats {
     const p = g.player?.pos ?? c, turn = g.tool ? 1 : REST; let late = false;
     for (let i = this.frame % turn; i < this.still.length; i += turn) {
       const m = this.still[i];
-      const d = hyp(m.pos[0] - c[0], m.pos[2] - c[2]), want = d < (m.model.startsWith('boat_gangway') ? 700 : SIGHT);
+      const d = hyp(m.pos[0] - c[0], m.pos[2] - c[2]), reach = SLIGHT.test(m.model) ? SLIGHT_SIGHT : SIGHT, want = d < reach;
       if (want && !m.one) { const x = this.load(m.model); if (!x) { late = true; continue; } m.quat = m.pitch ? this.ramp(m) : yawQuat(180 - m.yaw); m.one = g.models.one(x, { pos: m.pos, quat: m.quat, scale: m.scale }); m.x = x; }
-      if (!want && m.one && d > SIGHT + 100) { m.one.remove(); m.one = null; }
+      if (!want && m.one && d > reach + 100) { m.one.remove(); m.one = null; }
       if (!m.one || !g.solid) continue; const q = hyp(m.pos[0] - p[0], m.pos[2] - p[2]) - 60, key = 'boat' + m.i;
       if (q < SOLID && !m.solid && m.x.solid) { const t = solidTriangles(m.x, m.pos, m.quat, m.scale); g.solid.world.add(key, new Chunk(t, new Uint16Array(t.length / 9).fill(SURF.landmark), true)); m.solid = true; }
       if (q > SOLID * 2 && m.solid) { g.solid.world.remove(key); m.solid = false; }

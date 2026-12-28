@@ -47,7 +47,10 @@ FINE = 2.0                                                         # metres betw
 TOL = 0.045                                                        # metres between mesh and terrain on streets and squares
 SOFT = {"grass", "yard", "garden", "dirt", "bed", "scrub", "forest", "rock"}         # classes that a round end of a street leaves in its corners ...
 CORNER, FOOT_LONG = 15.0, 4.0                                      # ... square metres; metres of a street beyond the end of a deck.  What is larger is a traffic island
-BEYOND = 0.05                                                      # metres outside of the region at which the river is looked for
+BEYOND = 0.5                                                        # metres: ground on the border of a region that lies this near to the river gets a wall towards the next region.  The outline of the river and the
+                                                                    # ground differ by some decimetres; where the next region has ground too, the wall is hidden
+EDGE = 0.4                                                         # metres that the edge of the ground reaches down beside the floor of a landmark
+GENTLE, LEANS = 0.10, 0.06                                         # sine of a slope: ground that is no steeper than the first is level, and its normals may lean by the second more than its faces
 EASE = {"yard": 1.5, "grass": 2.5, "garden": 2.5, "cemetery": 2.5, "dirt": 2.5, "bed": 2.5, "rock": 4.0, "scrub": 4.0, "forest": 5.0}         # how many times TOL is allowed elsewhere
 UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
@@ -285,6 +288,10 @@ class Mesh:
         return np.where(vert > 32767, vert - 65536, vert).astype(np.int16), idx.astype(np.uint16).reshape(-1), np.column_stack([vr, ir * 3])
 
 
+def by_the_river(at):
+    return shapely.dwithin(shapely.points(at), ground_slopes.shore()[0], BEYOND)
+
+
 def pairs(f, nv):
     """Edges between two faces: face a, face b, corners p, q of the edge as they run in face a (which lies on its left); and edges with one face only: face, p, q"""
     m = len(f)
@@ -298,6 +305,29 @@ def pairs(f, nv):
     single[i] = single[i + 1] = False
     s = order[single]
     return own[order[i]], own[order[i + 1]], he[order[i]], own[s], he[s]
+
+
+def upright(ne, nn, xyz, f):
+    """Normals (east, north) of the points.  Those of the terrain are taken over 8 m, which hides the triangles of a hillside; but level ground beside a wall or beside the bank under a model leaned with
+    them, and its stones were drawn as streaks.  Where all faces around a point are gentle and more level than its normal says, they count.  xyz: points, f: faces of the ground"""
+    a, b, c = (xyz[f[:, k]] for k in range(3))
+    face = np.cross(b - a, c - a)
+    face *= np.sign(face[:, 2:])
+    total, steepest = np.zeros(xyz.shape), np.zeros(len(xyz))
+    tilt = np.hypot(face[:, 0], face[:, 1]) / np.maximum(np.linalg.norm(face, axis=1), 1e-9)
+    for k in range(3):
+        np.add.at(total, f[:, k], face)
+        np.maximum.at(steepest, f[:, k], tilt)
+    e, n = (total[:, :2] / np.maximum(np.linalg.norm(total, axis=1), 1e-9)[:, None]).T
+    level = (steepest < GENTLE) & (np.hypot(ne, nn) > np.hypot(e, n) + LEANS)
+    return np.where(level, e, ne), np.where(level, n, nn)
+
+
+def ends(upper, lower, a, b, edge):
+    """Edges between a face of `upper` and one of `lower` (one mark for each face): corners p and q, the lower side on the right of p -> q, and the upper faces"""
+    s = upper[a] & lower[b] | upper[b] & lower[a]
+    right = upper[a[s]]
+    return np.where(right, edge[s, 0], edge[s, 1]), np.where(right, edge[s, 1], edge[s, 0]), np.where(right, a[s], b[s])
 
 
 def directions(ce, cn, code, polys, of_face, look, kerbs):
@@ -347,8 +377,9 @@ class Ground:
         quays = ground_slopes.Quays(t, rx, rn)
         fine = quays.height(*np.meshgrid(rx * P.REGION + at, rn * P.REGION + at))
         paved = np.isin(code, [P.GROUND_CODE[k] for k in ground_slopes.PAVED])
-        steep, stony = ground_slopes.areas(quays, rx, rn, polys[paved])
-        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep, *[s.outline for s in own]], low.lines), fine=fine, ease=easing(polys, code, rx, rn))
+        feet, level = t.strips.at_walls(box) if t.strips else ([], [])
+        steep, stony = ground_slopes.areas(quays, rx, rn, polys[paved], level)
+        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep, *[s.outline for s in own]], [*low.lines, *feet]), fine=fine, ease=easing(polys, code, rx, rn))
         e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
         h = quays.height(e, n)
         of = label(rep, shapely.STRtree(polys))
@@ -356,14 +387,14 @@ class Ground:
         framed = squares.lay(own, rep, np.array([CLASS.get(k) for k in c], object), word[of], looks, ground_look.NUMBER)
         stone = self.steep(steep, stony, rep, c, looks)
         c[c == P.GROUND_CODE["water"]] = WATER
-        if len(cuts):
-            c[shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))] = NOTHING
+        built = shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))      # places where a landmark brings its own floor
+        c[built] = NOTHING
         up, fc = np.where(of >= 0, lift[of], 0.0), c[comp]
         drop, sink = low.drop(e, n), low.sink(e, n)                 # lowered kerbs: the pavement slopes down to them
         over = lambda faces, corners: kerbs.lowered(up[comp[faces]], drop[corners], sink[corners])
-        ne, nn = t.normal(e, n)
         ce, cn = e[f].mean(1), n[f].mean(1)
         keep = fc >= 0
+        ne, nn = upright(*t.normal(e, n), np.column_stack([e, n, h]), f[keep])
         ang = directions(ce[keep], cn[keep], fc[keep], polys, of[comp[keep]], look, [k["line"] for k in r.get("kerb", [])])
         level = np.degrees(np.arctan2(ne[f[keep]].sum(1), -nn[f[keep]].sum(1))) % 180                                  # stone on a slope lies in level courses
         ang = np.where(stone[comp[keep]], np.round(level / 180 * 32).astype(int) % 32 * 8, np.where(framed[comp[keep]], 0, ang))
@@ -379,6 +410,10 @@ class Ground:
         lo, hi = np.where(turn, a_[s], b_[s]), np.where(turn, b_[s], a_[s])
         at = np.column_stack([e, n])
         m.quads(at[p], at[q], h[p] + over(hi, p), h[q] + over(hi, q), h[p] + over(lo, p), h[q] + over(lo, q), P.GROUND_CODE["kerb"], 0)
+        # the edge of the ground beside the floor of a landmark, which often lies some centimetres lower: open it was a bright gap under the paving (gate of the Fisherman's Bastion)
+        p, q, land = ends(fc >= 0, built[comp], a, b, edge)
+        tp, tq = h[p] + over(land, p), h[q] + over(land, q)
+        m.quads(at[p], at[q], tp, tq, tp - EDGE, tq - EDGE, P.GROUND_CODE["kerb"], 0)
         # walls and banks beside the water; also below a house on the very edge of a quay, whose own walls end just under the ground.  A landmark (cut) brings its own wall
         dry = (fc >= 0) | (of[comp] < 0)
         s = ((fc[a] == WATER) != (fc[b] == WATER)) & (dry[a] | dry[b])
@@ -391,9 +426,7 @@ class Ground:
         s = (fc[land] >= 0) | (np.minimum(tp - fp, tq - fq) > FOOT)  # houses that stand in the river have no bank
         m.quads(at[p[s]], at[q[s]], tp[s], tq[s], np.minimum(tp - 0.05, fp)[s], np.minimum(tq - 0.05, fq)[s], P.GROUND_CODE["quay"], 0)
         # and where the edge of a quay runs along the border of the region, so that the river lies in the next one
-        d = at[rim[:, 1]] - at[rim[:, 0]]
-        beyond = at[rim].mean(1) + np.column_stack([d[:, 1], -d[:, 0]]) / np.maximum(np.hypot(*d.T), 1e-9)[:, None] * BEYOND
-        s = np.flatnonzero((fc[alone] >= 0) & shapely.contains_xy(ground_slopes.shore()[0], *beyond.T))
+        s = np.flatnonzero((fc[alone] >= 0) & by_the_river(at[rim].mean(1)))
         (p, q), up_ = rim[s].T, up[comp[alone[s]]]
         fp, fq = (t.water_level(e[k], n[k]) - FOOT for k in (p, q))
         m.quads(at[p], at[q], h[p] + up_, h[q] + up_, np.minimum(h[p] + up_ - 0.05, fp), np.minimum(h[q] + up_ - 0.05, fq), P.GROUND_CODE["quay"], 0)

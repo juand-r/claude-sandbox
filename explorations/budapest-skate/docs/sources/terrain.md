@@ -55,6 +55,8 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
 5. `terrain_roads.py` gives every street a smooth profile. Laser points on the street count most. Steps get the rise that their mapped number of
    treads asks for. Lanes, pavements and tram tracks side by side get one level. Seven quay streets have a height set by hand. Two of them rest on laser
    points nearby. Four lower quays near the Chain Bridge were set to 101.9 m like the measured ones, and a part of Bem rakpart to 105.0 m by estimate. The lines of step 4 hold the streets on them as well.
+   Near quay walls only ways with the same name are tied, because two ways may lie on two levels there; but a path within 7 m of a tram track is lifted to the track if it would lie
+   up to 3 m lower and the map has no wall between them (`tram_wish()`; the track stays where it is). Ramps that reach a passage under the track within 100 m stay down (Eötvös tér). Without that the promenades on both quays ran in false trenches up to 2.6 m deep between the track and the road.
    A side street begins at the edge of the main street, not at its middle line. So the first metres of a way, up to the edge of a wider street or of one that goes
    straight on, are level with that street.
 6. The same script makes room under bridges. The satellites blur an embankment and the street beside it into one height. So the ends of the bridge must
@@ -72,10 +74,14 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    and goes on for four rounds, because a strip also moves the ways beside it.
    A pavement is level with its street too (`terrain_beside.py`). The surfaces of `ground.py` (`ground_cache/part`, so that step must have run once) say how far the pavement
    reaches on each side of a street. Where the ground beside the carriageway is off by more than 20 cm, the strip becomes as much wider, up to 6 m, and the slope begins
-   behind the pavement. It stays narrow at the mouths of side streets and where a wall, a quay or a path on another level lies within the pavement. Pavements that are ways
+   behind the pavement. It stays narrow at the mouths of side streets and where a path on another level lies within the pavement. Pavements that are ways
    of their own on the map take the height of their street, if all is paved between them and they are less than 3 m off.
-   A wider strip can bend another way. So the script first makes all strips without pavements, then with them, and where a way or a pavement has a new wave
-   the pavements within 12 m stay as they were; after four tries about 540 of 4.4 million places are left. The whole step takes about 10 minutes.
+   Where a mapped wall that holds ground ends the pavement, the strip ends 0.3 m before the middle line of that wall and says nothing behind it (since 28 December 2026; before, such pavements
+   were left out and climbed with the hill by up to 3 m). So the ground jumps there, and `pack_ground.py` lays two lines of its mesh along the wall, one at each side.
+   A wider strip can bend another way. So the script first makes all strips without pavements, then with them, and where a way has a new wave of 0.25 m or a pavement one of 0.4 m
+   the pavements within 12 m stay as they were, in four tries; `terrain_paved.py` evens out the lower ones. Where the grid lies more than 0.6 m off the street on the pavement (`GROSS`) the
+   level piece stays in any case: the wave at its end is the smaller fault. (Until 28 December 2026 the limits were 0.12 and 0.3 m, and a wave of 0.14 m on a footpath was reason enough to let
+   the pavement beside it climb by 2.4 m; on Palota út nearly all level pavements were given up that way.) The whole step takes about 10 minutes.
    Effect (26 December 2026, eight hilly regions, 2 m grid): paving within 4.5 m of a carriageway that lies more than 0.4 m off it 18,664 -> 13,904 m2; waves of ways over
    0.3 m 1,139 -> 1,151 of 570,679 places, over 1 m 216 -> 217; waves of pavements over 0.3 m 1,945 -> 1,952. In 40 regions drawn by lot: 2,636 -> 2,584 m2, 811 -> 814, 1,363 -> 1,372.
    Whole city with `terrain_waves.py` (12,214,165 places on ways): over 0.15 m 19,071 -> 18,982, over 0.3 m 3,626 -> 3,632, over 1 m 456 -> 458.
@@ -90,7 +96,9 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    followed the 8 m grid. Now all paved ground of a street space is one thin elastic plate on a grid of 2 m. It is cut at its outer edge, at houses and at walls that hold ground, so the slope beside it
    does not bend it. It is held in the middle of all streets, tracks and paths. Near a carriageway it wants the height of the carriageway, further away the height that the ground has now; where that
    ground climbs faster than a street can, its height counts for nothing. Paved ground between a street and the Danube takes the height of the street up to its edge, and the paths on it too: the heights
-   measured there mix the quay with the water. Two ways on two levels (0.6 m and 30 percent apart) keep the bank between them. Beside the plate the old ground takes over within a few metres.
+   measured there mix the quay with the water. Two ways on two levels (0.6 m and 30 percent apart) keep the bank between them. Beside the plate the old ground takes over within a few metres, and before the next way.
+   Flights of stairs are cut out of the plate and keep their slope; each end goes with the pavement that it meets, as long as that moves by less than 1.8 m. The ends of bridges stay where they are if the
+   ground around them would move them by more than 0.5 m. (Without this the pavements at the foot and at the top of stairs met in the middle of the flight, in a step of up to 8 m.)
    Earlier cures moved the waves to other places. So all ways and pavements are measured after the solution, and around each place that has become worse by more than 5 cm the ground stays as it was;
    this is tried four times. The step writes `terrain_paved.npz` (heights at 5 x 5 points for some cells of the grid) and needs `ground_cache/part`. Test: `tests/ground_paved_test.py`.
 
@@ -257,6 +265,6 @@ trough 3 to 5 m deep, because no survey of it was free.
 - At (-705, 510) on the Castle hill the ground rises to 171 m, 4 m above the street. Four laser passes agree on it, but it may be a roof.
 - The bank to the right of the Vienna Gate is steep because the grid has no wall there. The wall of the castle is a matter of the models.
 - 22 of 1,718 places where a bridge meets the ground are not in the street network. There the bridge starts from the grid and can be too steep.
-- Where a wall stands between two ways that lie closer together than their widths, each point takes a mean of both heights. So the foot of such a wall is a slope of 1 to 3 m.
+- Where a wall stands between two ways that lie closer together than their widths, each point takes a mean of both heights. So the foot of such a wall is a slope of 1 to 3 m, except where it stands at the pavement of a street (point 8).
 - 50 street points in the core lie below 97.5 m, on 36 ways. Those that we looked at are landing stages and paths at the water.
 - 865 nodes in the water keep the height of the quay, on purpose (see above).
