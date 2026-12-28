@@ -6,10 +6,10 @@
 // The first runs found three errors that ended the game and that no test of a single part had seen.
 //
 // The main process of the headless browser used to grow by 7 MB a second meanwhile: that was the caught mouse, not the game (tests/mouse_leak.mjs).
-const PLACES = [[1700, -775], [2735, -1790], [3090, -262], [2246, -46], [1638, 988], [1312, 1212], [905, -318], [1172, -1322], [400, -345]], START = [1090, -420], MINUTES = 4;
+export const PLACES = [[1700, -775], [2735, -1790], [3090, -262], [2246, -46], [1638, 988], [1312, 1212], [905, -318], [1172, -1322], [400, -345]], START = [1090, -420]; const MINUTES = 4;
 
 // Runs in the page, once for each step of the input.
-function pilot(places, start) {
+export function pilot(places, start) {
   const G = window.game, ride = window.ride = { way: 0, reached: 0 }; let n = 0, want = 0, stuck = 0, spot = [0, 0], last = null;
   G.missions.cancel(); G.skate.place(...start, 1);
   G.input.script((i) => {
@@ -24,7 +24,7 @@ function pilot(places, start) {
     i.hold('sprint', t % 600 < 300); i.hold('jump', t % 150 < 12); i.hold('trick', t % 150 >= 20 && t % 150 < 26); i.hold('reset', t % 1800 === 1799);
   });
 }
-const numbers = () => { const G = window.game, s = G.gpu.stats, mb = (v) => Math.round(v / 1e6); return { ...window.ride, way: Math.round(window.ride.way), heap: mb(performance.memory.usedJSHeapSize), textures: mb(s.textures), buffers: mb(s.buffers), regions: G.city.regions.size, solid: G.solid.world.list.length }; };
+export const numbers = () => { const G = window.game, s = G.gpu.stats, mb = (v) => Math.round(v / 1e6); return { ...window.ride, way: Math.round(window.ride.way), heap: mb(performance.memory.usedJSHeapSize), textures: mb(s.textures), buffers: mb(s.buffers), regions: G.city.regions.size, solid: G.solid.world.list.length }; };
 
 const minute = (_, i) => ({ name: 'minute' + (i + 1), seconds: 60, log: 20, settle: i === 0, js: i ? undefined : `(${pilot})(${JSON.stringify(PLACES)}, ${JSON.stringify(START)})`, after: `(${numbers})()`, shots: i === MINUTES - 1 ? [60] : [] });
 export default { ticket: 'skate', scenes: Array.from({ length: MINUTES }, minute) };

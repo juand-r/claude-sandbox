@@ -66,9 +66,19 @@ export async function heaps(page) {
   await cdp.detach(); return out;
 }
 
+// Several tables one after the other: the sums of one, and the lines that became more from the first to the last.
+const KINDS = ['texture', 'buffer', 'canvas', 'picture', 'sound', 'array'], sum = (rows, kind) => rows.filter((r) => r.kind === kind).reduce((s, r) => s + r.size, 0) / 1e6;
+export const growth = {
+  sums: (rows) => KINDS.map((k) => `${k} ${sum(rows, k).toFixed(1)}`).join(', '),
+  print(tables, { least = 0.05 } = {}) {
+    const key = (r) => `${r.kind.padEnd(7)} ${r.where} ${/canvas|picture/.test(r.kind) ? r.what : ''}`, of = (rows) => { const m = new Map(); for (const r of rows) m.set(key(r), (m.get(key(r)) ?? 0) + r.size / 1e6); return m; }, all = tables.map(of);
+    const names = new Set(all.flatMap((m) => [...m.keys()])), more = [...names].map((n) => [n, all.map((m) => m.get(n) ?? 0)]).filter(([, v]) => v.at(-1) - v[0] > least).sort((a, b) => b[1].at(-1) - b[1][0] - a[1].at(-1) + a[1][0]);
+    console.log('what became more, megabytes after each scene:'); for (const [n, v] of more) console.log('  ', n.padEnd(48), v.map((x) => x.toFixed(1)).join(' '));
+  },
+};
+
 export function report(rows, { least = 0.5 } = {}) {
-  const sum = (kind) => rows.filter((r) => r.kind === kind).reduce((s, r) => s + r.size, 0) / 1e6, kinds = ['texture', 'buffer', 'canvas', 'picture', 'sound', 'array'];
-  console.log(`textures and buffers ${(sum('texture') + sum('buffer')).toFixed(1)} MB; ` + kinds.map((k) => `${k} ${sum(k).toFixed(1)}`).join(', '));
+  console.log(`textures and buffers ${(sum(rows, 'texture') + sum(rows, 'buffer')).toFixed(1)} MB; ${growth.sums(rows)}`);
   for (const r of rows) if (r.size > least * 1e6) console.log((r.size / 1e6).toFixed(2).padStart(7), 'MB', String(r.n).padStart(4), 'x', r.kind.padEnd(7), r.where.padEnd(34), r.what);
 }
 
