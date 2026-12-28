@@ -25,6 +25,7 @@ import decks
 import ground_net
 import lines_panels as LP
 import packlib as P
+import wall_heights
 from surface import Surface, shared
 
 PIECE = 64.0                                                       # metres after which a line is cut, so that it finds its tile
@@ -339,6 +340,15 @@ def plots(c, seed):
     return out
 
 
+def off_quay(c):
+    """The parts of a guessed plot fence that do not stand on the edge of the river: strips of quay without a use on the map count as yards, and 5 km of them had a garden fence along the water."""
+    line, river = shapely.linestrings(c), wall_heights.river()
+    if not shapely.dwithin(line, river, wall_heights.BANK):
+        return [c]
+    free = shapely.difference(line, shapely.buffer(shapely.intersection(river, shapely.box(*line.bounds).buffer(2 * wall_heights.BANK)), wall_heights.BANK))
+    return [shapely.get_coordinates(g) for g in shapely.get_parts(free) if g.length > 1.5]
+
+
 def barriers(R, part):
     items = []                                                     # (line, entry, seed, front of a whole plot)
     for key in ("fence", "wall", "railing"):
@@ -348,7 +358,7 @@ def barriers(R, part):
             c = np.asarray(x["line"], float)[:, :2]
             if x["id"] == "guess":
                 seed = ("guess", int(c[0, 0]), int(c[0, 1]))
-                items += [(cut(c, a, b), x, (*seed, i), True) for a, b, i in plots(c, seed)]
+                items += [(cut(c, a, b), x, (*seed, i), True) for c in off_quay(c) for a, b, i in plots(c, seed)]
             else:
                 items.append((c, x, x["id"], False))
     # Plots and streets come from different sources: what stands in the middle of a street is left out.
@@ -377,8 +387,8 @@ def barriers(R, part):
         kind = kind.split("+")[-1]
         h = h if h else LP.KINDS[kind]["h"] * h_of
         tint = tint or tint_of(kind, rnd(seed, 4))
-        if kind in ("retain_stone", "retain_ashlar", "retain_concrete", "rampart") and x["kind"] in ("retaining", "city_wall"):
-            retaining(R, kind, c, h, x)
+        if x["kind"] in wall_heights.BESIDE:
+            retaining(R, kind, c, x)
             continue
         if kind == "wall_stone" and hill[k] and rnd(seed, 5) < 0.16:
             ivy(R, c, h, seed)
@@ -404,21 +414,22 @@ def ivy(R, c, h, seed):
         at += w + 0.5
 
 
-def retaining(R, kind, c, h, x):
-    """A wall between a higher and a lower side: its top follows the higher side.  The terrain has no step there, it slopes, so both are measured beside the wall."""
+def retaining(R, kind, c, x):
+    """A wall between a higher and a lower side: its top follows the higher side (wall_heights.py).  The terrain has no step there, it slopes, so both are measured beside the wall."""
+    tags = wall_heights.tags().get(x["id"], {})
+    if wall_heights.no_wall(shapely.linestrings(c), tags):
+        return
     c = shapely.get_coordinates(shapely.segmentize(shapely.simplify(shapely.linestrings(c), FLAT), STEP_GROUND))
-    off, over, least = (4.0, 0.9, 2.2) if kind == "rampart" else (1.2, 0.25, 0.75)
-    nrm = normals(c)
+    off, nrm = wall_heights.BESIDE[x["kind"]], normals(c)
     y = np.array([R.ground(*(c + nrm * d).T) for d in (-off, -0.3, 0, 0.3, off)])
     low, high = y.min(0), y.max(0)
-    given = x["kind"] == "city_wall" and abs(h - 5.0) > 0.01 or x["kind"] == "retaining" and abs(h - 1.2) > 0.01
-    top = np.maximum(high + over, low + (h if given else least))
+    top = wall_heights.tops(x["kind"], low, high, tags)
     if len(top) > 2:                                               # smooth: walls are built level or with one slope
         k = np.array([0.25, 0.5, 0.25])
         top = np.maximum(np.convolve(np.pad(top, 1, "edge"), k, "valid"), high + 0.1)
-    tall = float(np.clip((top - low).max(), least, 14.0))
+    tall = min(float((top - low).max()), 14.0)
     R.line(kind, c, None, tall, y=top - tall)
-    if x["kind"] == "retaining" and np.median(top - low) > 1.1:    # who walks above it is kept from falling: usual, but on the map only sometimes
+    if x["kind"] == "retaining" and np.median(top - low) > 1.1 and np.median(top - high) < 0.5:                  # who walks above it is kept from falling: usual, but on the map only sometimes
         s, m = (1 if y[-1].mean() > y[0].mean() else -1), len(c) // 2
         above = R.classes(c + nrm * s * 1.5)
         mapped = R.fences.query(shapely.linestrings(c[[0, -1]] if len(c) < 3 else c[[0, m, -1]]), predicate="dwithin", distance=1.5) if R.fences else []

@@ -6,6 +6,7 @@ Everything that runs along a line of the map. The browser gets lines, not meshes
 |---|---|
 | `pipeline/lines_panels.py` | the 46 panels, models of the kit -> `web/data/lines/library.bin` (114 KB, loaded at the start) |
 | `pipeline/pack_lines.py` | the lines of each region, with their heights and looks -> part `lines` of the near files |
+| `pipeline/wall_heights.py`, `pipeline/walls_check.py` | how far a wall stands above the ground beside it; a count of all that stand high |
 | `web/src/world/lines_build.js` | from lines to panels; boxes for the collision world, edges to slide on (runs without a browser) |
 | `web/src/world/lines.js` | the feature `g.lines`: draws all panels with one call, adds what is solid |
 | `tests/lines.test.mjs`, `tests/lines_cost.mjs` | tests; panels, triangles and milliseconds at a place |
@@ -52,7 +53,16 @@ Pieces of fences and hedges that lie in the middle of a street are left out: plo
 
 Where people walk above a retaining wall higher than 1.1 m and the map has no railing, the wall gets one: cast iron within 120 m of water, bars elsewhere. The barrier of steel tube on tram platforms is not on the map either (`platforms()`): it stands on the street side of platforms that are 30 cm high in the ground step.
 
-Retaining walls: the terrain slopes where the wall has a step. The top lies 25 cm above the higher side (measured 1.2 m beside the wall), and at least 75 cm above the lower one. The walls of the castle: 90 cm above the ground 4 m inside.
+### How high a wall stands
+
+One rule for all retaining walls and city walls: `pipeline/wall_heights.py`. `height` in the map counts from the foot to the top, and the foot often lies where nobody sees it (the quays of the Danube are 8 m high from the bed of the river; until round 6 these 8 m stood on top of the quay). So a height never says how far a wall rises above the higher side:
+
+- A wall that holds ground ends 25 cm above the higher side (measured 1.2 m beside the wall; the terrain slopes where the wall has a step), and at least 75 cm above the lower one. Where the height of the map makes it a parapet of at most 1.1 m, it is one. The walls of the castle: 90 cm above the ground 4 m inside.
+- Retaining walls on the edge of the river are left out: they are the quay wall that `pack_ground.py` builds between land and water, and it ends level with the quay.
+- City walls with level ground on both sides stand free with their height; ruins of Roman and medieval walls are 90 cm high. `barrier=rampart` is a bank of earth and no wall.
+- Guessed garden fences do not stand on the edge of the river: strips of quay without a use on the map count as yards.
+
+`python walls_check.py` lists everything that stands more than 1.3 m above the ground beside it, longest first; a retaining wall in that list is a fault. `python tests/wall_heights_test.py` tests the rule.
 
 Heights and colours of the panels: usual sizes, from memory and photographs, none measured. Railings of the eight big bridges belong to their models; other bridges get theirs here.
 
