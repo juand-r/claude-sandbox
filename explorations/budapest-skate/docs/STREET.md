@@ -157,7 +157,8 @@ Left to do:
 - The bars of the broad window look dashed at tier low from the other side of the street, and the darker wall right of the second oval sign is not modelled.
 - Window frames of other houses are painted planks whose joints show from less than about 3 m.
 - The game knows no days of the week: Kádár is open from 11 to 17 o'clock on every day.
-- Rooms of the kinds fabric and escape were not looked at in a picture. View: `node tools/shot.mjs` before one of the shops that `objects_places.py` counts as `fabric`.
+- The new kinds were looked at in one or two shops each: Röltex and "I love textil" (cloth), Nespresso (coffee), Lindt (chocolate), Zsolnay (porcelain), E-exit (escape room).
+- The New York Café is a model of its own with dark glass: no room behind its windows.
 
 ## Quality
 

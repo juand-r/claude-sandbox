@@ -196,7 +196,7 @@ export const OUTFITS = {
     { ...restaurant, deep: 5.5, light: [SOFT, 1.1], ...lamps('lamp_globe', 2.0, 2.3), floor: ['tiles', '#9a8f80', '#6a6258'], walls: ['#8a2f2f', '#d9ccb4', '#3a3f4a'], sheet: [0.62, 0.62, 0.95, 0.1, 'poster_0', 'poster_1', 'poster_2', 'poster_3'], topFrom: 1.5, top: [0.62, 1.52, 0.9, 0.1, 'poster_2', 'poster_3', 'poster_0', 'poster_1'], near: [2.4, 0, 0.4, 0.6, 'sofa', 'palm'], far: [2.4, 0, 0.9, 0.2, 'reception', 'desk_clerk'], back: [2.4, 0, 1, 0, 'back_pictures', 'back_screens'] },
   ] },
   covered: { hours: [8.8, 20.5, 2, 0.4], now: [
-    { ...film, film: 0.94, a: ['#2f4a3a', '#7a2c2f', '#2f3f5a', '#3a3a3d'], ink: ['#efe9dd', '#e6c65a', '#efe9dd'], sheet: [1.3, 0.9, 0.7, 0.4, 'poster_3', 'poster_2', 'sale', 'poster_1'], door: [2, 1.6, 1, 0.2, 'led_open', 'hours'], pull: [2, 0.92, 1, 0.4, 'stickers'] },
+    { ...film, film: 0.94, a: ['#2f4a3a', '#7a2c2f', '#2f3f5a', '#3a3a3d'], ink: ['#efe9dd', '#e6c65a', '#efe9dd'], sheet: [1.3, 0.9, 0.7, 0.4, 'poster_3', 'poster_2', 'poster_0', 'poster_1'], door: [2, 1.6, 1, 0.2, 'led_open', 'hours'], pull: [2, 0.92, 1, 0.4, 'stickers'] },
   ] },
   beauty: { hours: [8.8, 18.7, 1.5, 0.3], now: [
     { ...shop, deep: 4.0, rows: [1.6, 2.8], light: [SOFT, 1.3], ...lamps('lamp_globe', 1.7, 1.95), floor: ['boards', '#b08a5c'], walls: ['#eadfd8', '#d9bfc0', '#cdd8d1'], a: ['#a8606e', '#7a5a6b', '#5a7a72', '#b3843a'], b: ['#d8cfc4', '#b08a5c', '#8a6a5a'], front: [1.3, 0.34, 0.5, 0, 'orchids_front', null],
