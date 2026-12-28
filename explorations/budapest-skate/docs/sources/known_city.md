@@ -34,13 +34,22 @@ One model again, from `pipeline/` with the Python of the project:
     python landmarks/<key>.py                                       # writes web/data/landmarks/<key>.bin and .json
     python landmarks/<key>.py beside out.png photo.jpg eye at fov   # photograph beside the model, from the same place
 
-After the models are in `web/data/landmarks` the houses that they replace have to vanish from the packed city: `pack_landmarks.py`, then all steps of `pack_all.sh` for the regions `0,-1`, `1,-1` and `1,-2`.
+After the models are in `web/data/landmarks` the houses that they replace have to vanish from the packed city. From `pipeline/`:
+
+    python pack_landmarks.py gerbeaud_house torok_bank_house rozsavolgyi_house servite_church thonet_house hotel_astoria orthodox_cathedral university_church franciscan_church reformed_kalvin
+    ONLY="0,-1 1,-1 1,-2" bash pack_all.sh
+    python ../tests/landmark_solids.py gerbeaud_house torok_bank_house rozsavolgyi_house servite_church thonet_house hotel_astoria orthodox_cathedral university_church franciscan_church reformed_kalvin
+
+Not done before the pause of 28 December: the packing of the three regions, pictures from the street in the packed city, the test `tools/fast`, and the entries in `docs/landmarks.json`.
+
+Overlap of the plans with houses that are not replaced (width of cornices, or small errors of the map): University church with r15843 15 m2 and with r15839 6 m2, Franciscan church with r3295073 11 m2, Hotel Astoria with w241524011 6 m2,
+Orthodox cathedral with w248922985 and r3349874 5 m2 each. The others have none. Walls that flicker would show up there first.
 
 Weak points that a next round could repair: ledges and depth of the arcade of the Hotel Astoria; the portal of the University church (a photograph from near is missing); the place of the tower of the Franciscan church (two metres);
 the pattern of the tiles of the Thonet house; everything that faces the yards.
 
 A lesson for models: the renderer draws the pattern `panes` only on windows (`kind="window"`). On doors, tiles and other walls `paving` gives the same grid. The preview of the kit shows no patterns at all, so this is only seen with `tools/model.mjs`.
-Four materials still have a pattern that is not drawn: `folk`, `under` and `canopy` of the Rózsavölgyi house, and `carved` of the Servite church; they look plain.
+Four materials still have a pattern that is not drawn: `folk`, `under` and `canopy` of the Rózsavölgyi house, and `carved` of the Servite church; they look plain. To repair it, write `paving` in place of `panes` in lines 36, 37 and 49 of `rozsavolgyi_house.py` and in line 40 of `servite_church.py`, export both again and look at them with `tools/model.mjs`.
 
 ## Photographs
 
