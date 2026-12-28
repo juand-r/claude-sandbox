@@ -121,8 +121,14 @@ def to_let(w, h):
     return done(im)
 
 
-for n, (seed, kind) in enumerate(((3, 0), (12, 1), (25, 2), (31, 4))):
-    flat(f"poster_{n}", 0.5, 0.7, 95)(lambda w, h, s=seed, q=kind: solid(P.poster(w, h, s, q)))
+def poster(name, seed, kind):
+    flat(name, 0.5, 0.7, 95)(lambda w, h: solid(P.poster(w, h, seed, kind)))
+
+
+poster("poster_0", 3, 0)
+poster("poster_1", 12, 1)
+poster("poster_2", 25, 2)
+poster("poster_3", 31, 4)
 
 
 def face(d, x, y, r, skin, hair, style):
