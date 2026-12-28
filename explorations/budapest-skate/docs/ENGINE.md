@@ -413,7 +413,7 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 |---|---|---|
 | Draw calls in a frame, all views | 600 | 106 to 394; 303 to 890 in the first frame after a jump |
 | Triangles in a frame, all views | 2 million | 0.6 to 1.8 million; from the Gellert hill 2.0 and from above the castle 2.3 (2.2 and 2.7 before the simple ground); 2.0 to 5.2 in the first frame after a jump |
-| Texture memory | 350 MB; on tablets 230 MB for textures and buffers together | @@BUDGET@@ |
+| Texture memory | 350 MB; on tablets 230 MB for textures and buffers together | 346 MB with packed textures at 1920 x 1080 on 26 December, not measured again; a tablet 226 to 233 MB while riding on 28 December |
 | Main-thread time in a frame | 5 ms | 7 ms in half of the frames on the 2.1 GHz build machine when it was quiet, 1.2 of them waiting for the software renderer to give back two small pictures; no figure from another machine |
 | First load before the title can be left | 11 MB, its picture after about 5 MB | 7.6 and 4.8 MB |
 | Data of the whole city | 256 MiB with everything, the limit of the host | see `tools/release.mjs` |
@@ -484,7 +484,48 @@ So about two fifths of the trembling is gone. The price: far leaves are slightly
 
 Counted by `tools/memory.mjs`, which writes down every texture, buffer, canvas and large array with the line of the program that asked for it, and what is still held. `--webkit` counts in WebKit, the engine of every browser on an iPad.
 
-@@SUMS@@
+**A tablet in the running game** (28 December 2026, the release of version 5.1 served as plain files; 1366 x 1024 points with two pixels for each, `tier=low&touch=1&compress=etc`). The control of the resolution was told that every frame came in time, so
+the picture grew as far as its memory allows. Megabytes of textures and buffers together, in brackets each of them, by `gpu.stats`. The canvas itself is not in it (4 bytes for each pixel, and a browser keeps up to three copies), nor the memory of the browser. Nobody has measured an iPad.
+
+| State | WebKit | Chromium |
+|---|---|---|
+| Title | **119** (110 + 9) | **123** (110 + 13) |
+| Start of the ride | **227** (162 + 65) | **228** (162 + 66) |
+| Riding, three times | **229 to 232** (153 to 155 + 76 to 78) | **226 to 233** (154 + 72 to 79) |
+| Large map open | **184 to 187** (106 to 107 + 79 to 80) | **181 to 185** (106 + 74 to 79) |
+| Map moved, near and far | **190 to 193** (106 to 107 + 84 to 86) | **187 to 191** (106 + 81 to 85) |
+| Map closed again | **230 to 232** (154 to 155 + 76 to 78) | **226 to 227** (154 + 72) |
+| Back after a lost picture (`thrift` 1) | **202** (141 + 61) | **205** (142 + 63) |
+| Large map then | **168** (104 + 64) | **171** (105 + 66) |
+| Map closed then | **202** (141 + 61) | **205** (142 + 63) |
+
+**The same twelve places in both versions** (Chromium, tier low with touch; version 5 with its picture of 1.3 megapixels, unpacked as on every tablet without BC7; version 5.1 with 1.6 megapixels in ETC2). Before version 5.1 a tablet held 307 to 387 MB,
+now 189 to 238 MB. The limit of 230 MB is one for the size of the picture, not for the city: where the smallest picture already goes with a dense quarter, the sum can lie a little above it.
+
+| Place | Version 5 | Version 5.1 |
+|---|---|---|
+| Deák Ferenc utca | **378** (237 + 141) | **224** (144 + 80) |
+| Arany János utca | **357** (237 + 121) | **225** (144 + 81) |
+| Rozgonyi utca | **313** (236 + 77) | **196** (142 + 53) |
+| Orczy út | **312** (236 + 76) | **191** (142 + 49) |
+| Tétényi út | **330** (236 + 94) | **203** (142 + 60) |
+| Úri utca | **387** (238 + 149) | **237** (143 + 94) |
+| Dohány utca | **359** (238 + 121) | **221** (144 + 77) |
+| Dohány utca, night | **335** (236 + 99) | **215** (147 + 67) |
+| Jegenye utca | **307** (235 + 72) | **189** (142 + 47) |
+| Buda Castle from the river bank, night | **377** (237 + 140) | **238** (148 + 90) |
+| above Pest | **352** (237 + 115) | **204** (144 + 60) |
+| Gellért Hill, camera below the ground | **342** (236 + 106) | **204** (142 + 61) |
+
+**One place, counted by `tools/memory.mjs`** (`--at 1560.4,+1.7,-1002.6 --look 136,3`, on the Boulevard, megabytes; the canvas of the picture two times, 4 bytes for each pixel):
+
+| Version 5.1 | Textures and buffers | Textures | Buffers | Canvas | Arrays of the game | Objects of the page and its workers |
+|---|---|---|---|---|---|---|
+| tablet, picture of 1.6 megapixels, ETC2 | 201 | 140 | 61 | 13 | 83 | 39 |
+
+Tier high was not counted again. On 26 December, before the lists of corners, the walls and the tables were made smaller, it held 346 MB of textures and buffers at this place at 1920 x 1080 with packed textures, 432 MB without.
+
+Version 5 was not counted at this place as a tablet; the table above has it at twelve others.
 
 `core/compress.js` packs on the graphics chip. The names of the kinds are those of a desktop computer: `bc7` (colours), `bc7raw` (numbers in three or four channels), `bc7shore` (ground from above, where one value of alpha means water;
 read with `UNSHORE`), `bc5` (two channels) and `bc5ba` (the other two channels of the same picture). iPads and phones do not read these formats. There the same names mean ETC2 (four channels) and EAC (two), written by other shaders, with
@@ -492,7 +533,18 @@ the same number of bytes. `?compress=bc`, `etc` or `none` in the address chooses
 
 | Mean error in steps of 255: colours, fourth channel | BC7 and BC5 | ETC2 and EAC |
 |---|---|---|
-@@TABLE@@
+| Surfaces: colour, height | 2.19, 7.66 | 2.64, 1.78 |
+| Surfaces: relief | 2.35 | 2.05 |
+| Facades: shares of the materials, trim | 13.69, 9.69 | 5.94, 0.71 |
+| Facades: height and openness | 1.13 | 0.89 |
+| Facades: normals | 1.57 | 1.18 |
+| Far ground | 2.99, 3.46 | 2.84, 1.74 |
+| Letters | 2.04 | 1.43 |
+| Trees nearby | 2.51 | 1.90 |
+| Pictures of trees: colour (16 texels) | 0.60, 0.73 | 1.85, 1.06 |
+| Pictures of trees: light and shade | 2.17 | 1.35 |
+| Stains | 1.60 | 1.04 |
+| Light of the lamps | 0.92 | 0.80 |
 
 ASTC 4x4 was tried too: as good as BC7 for colours, four times as wrong as ETC2 in the fourth channel, and four times as slow to write. It is left out.
 
@@ -505,7 +557,7 @@ ETC2 keeps that one best and the outline of a trim is what one sees most.
 - `skip` of a tier (`core/settings.js`) leaves out the finest level of the facade pictures and of the light and shade of the tree pictures: 1 at tier low, else 0. The outlines of the trees stay at 128 texels; at 64 the trees nearby smear.
 - The history of the temporal filter has 10 bits instead of 16-bit floats. It keeps the square root of the colour after a tone curve (`keep` and `kept` in `core/glsl.js`) with a noise of one step, because plain rounding would stop the filter before it has settled.
 - The tags of the graffiti and the lamp light of the whole city (`Compressor.prepare` and `Compressor.whole`) are BC5: 3.9 MB less.
-- About 76 MB of it have the size of the picture, so a window of 2560x1440, the largest of tier high, takes about 60 MB more.
+- At tier high about 76 MB of the 346 have the size of the picture, so a window of 2560x1440, the largest of tier high, takes about 60 MB more.
 - The cloud maps have 8 bits, coded by `packCloud` and `openCloud` in `render/clouds.js`.
 - The drawing with the pencil uses the target for given-off light (`T.g3`), which is free at that time.
 - The maps of street markings are drawn in parts of 256 x 256 points (`PART` in `world/marks.js`), since only the part needs four samples for each. The finest map of tier low has texels of 5 cm; it is drawn with twice as many points per side and
