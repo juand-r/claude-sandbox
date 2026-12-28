@@ -150,7 +150,8 @@ say: Gerbeaud, Centrál, Művész, Bambi, Gundel (`WIDE_FRONTS`, in metres).
 `along` is the metre of the point, not moved for neighbours. `from_` and `to` say how far the map lets the place reach along the wall:
 both equal `along` for a point, and are the ends of the outline for a shop mapped as an area. A hotel, theatre or school whose house has a
 door in the map stands at that door. The width follows the kind and what the neighbours leave; how many window axes a shop really gets is decided in
-`pack_shops.py`. Places deep inside malls and those underground without a street are left out; places on upper floors get a plate beside the door.
+`pack_shops.py`. Shops and restaurants deep inside malls and those underground without a street are left out (about 1,500 of 24,000 in the playable city), cinemas and libraries
+there are not: their name hangs outside. Places on upper floors get a plate beside the door.
 
 Tables stand in front of places that are mapped with seats outside.
 

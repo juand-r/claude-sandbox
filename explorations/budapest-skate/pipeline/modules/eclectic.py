@@ -678,6 +678,17 @@ def _(k):
     shell(k, 0, 3.605, 2.1, 0.37, 0.05, 17, ground=0.03)
 
 
+@module("ecl_pair_frame", cell=(4.6, 4.4), role="upper", tags=("eclectic", "rendered", "pair", "plain", "upper", "top"))
+def _(k):
+    """Two plain windows side by side, for houses whose ground floor has broad axes."""
+    for s in SIDES:
+        window(k, outline(k, s * 1.15, 0.9, 1.05, 2.15), 0.15)
+        with k.at(s * 1.15, 0, 0):
+            surround(k, outline(k, 0, 0.9, 1.05, 2.15), 0.18, 0.05)
+            ledge(k, "sill", 0.79, 1.5, 0.11, 0.13)
+            ledge(k, "hood", 3.23, 1.56, 0.12, 0.12)
+
+
 @module("ecl_bifora", cell=(3.06, 5.0), role="upper", tags=("eclectic", "ashlar", "main", "upper", "rich"))
 def _(k):
     lights = [outline(k, s * 0.41, 0.9, 0.6, 2.05, 0.3) for s in SIDES]

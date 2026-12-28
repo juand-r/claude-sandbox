@@ -1,5 +1,7 @@
 // What walls are made of and what time did to them.  Used by the wall shader, by the near mesh and by the gable walls in the roof shader, so that one runs into the other.
 // All dirt is noise with a known mean, so a wall has the same mean colour at every distance.
+import { OWN } from './trades.js';
+
 export const STAIN_SIZE = 24;                                      // metres after which the noise of the dirt repeats (stains.js)
 export const TAGS = { columns: 4, rows: 8, w: 256, h: 128 };        // cells of the picture with the graffiti, and their size in texels
 
@@ -16,6 +18,7 @@ ${index.styles.map((s, i) => `#define STYLE_${s.toUpperCase()} ${i}`).join('\n')
 ${index.uses.map((s, i) => `#define USE_${s.toUpperCase()} ${i}u`).join('\n')}
 #define FLAG_SHOPS 1u
 #define FLAG_GALLERY 2u
+#define FLAG_PAINTED_FOOT 32u
 struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, shopB, shut, glass, awning, trade, nth, wide; uint seed, flags, use, tenant; bool lined, old; };          // tenant: a number for each shop, 0 where there is none; trade (trades.js), nth of its wide axes, old: a shop of the old kind; all set by tenantOf()
 float u8at(uint v, int i) { return float((v >> uint(8 * i)) & 255u); }
 vec3 rgbAt(uint v) { return toLinear(vec3(float(v & 255u), float((v >> 8u) & 255u), float((v >> 16u) & 255u)) / 255.0); }
@@ -135,7 +138,7 @@ void tenantOf(inout House h, int piece, uint front) {
   if (!isFront(h, piece)) return;
   h.trade = int(front & 63u); h.nth = int(front >> 6u & 7u); h.wide = int(front >> 9u & 7u) + 1; h.old = (front >> 12u & 1u) > 0u; h.tenant = pcg(h.seed * 977u + (front & 65087u)) | 1u;          // the same for all axes of the front: without the number of the axis
   if (piece == h.shut) { h.frame = shutterPaint(hashU(h.tenant + 3u)); return; }
-  h.frame = mix(h.frame, shopPaint(hashU(h.tenant + 3u)), step(0.2, hashU(h.tenant + 4u)));       // one in five has the paint of the house
+  if (h.trade < ${OWN}) h.frame = mix(h.frame, shopPaint(hashU(h.tenant + 3u)), step(0.2, hashU(h.tenant + 4u)));       // one in five has the paint of the house, and so have the places that have a room of their own
 }
 // Some tenants have changed their windows: white plastic in old houses, brown foil in the blocks.
 vec3 frameTint(House h, uint seed) {
@@ -145,7 +148,7 @@ vec3 frameTint(House h, uint seed) {
 }
 Look look(int m, House h, uint seed) {
   float t = hashU((h.tenant > 0u ? h.tenant : h.seed) + 5u);
-  if (m == M_FRAME) return Look(frameTint(h, seed), MAT_WOOD_PAINTED);
+  if (m == M_FRAME) return Look(frameTint(h, seed), h.trade < ${OWN} ? MAT_WOOD_PAINTED : MAT_METAL_PAINTED);       // the white frames of single places are smooth
   if (m == M_IRON || m == M_BARS) return Look(t < 0.75 ? vec3(0.022, 0.024, 0.026) : t < 0.9 ? vec3(0.02, 0.045, 0.034) : vec3(0.11), MAT_METAL_PAINTED);
   if (m == M_WOOD) return Look(t < 0.45 ? ${colour('#5a3b28')} : t < 0.65 ? ${colour('#3a2a20')} : t < 0.8 ? ${colour('#33453a')} : t < 0.9 ? ${colour('#7d5b3c')} : ${colour('#8b8a84')}, MAT_WOOD_PAINTED);
   if (m == M_PIPE) return Look(t < 0.6 ? ${colour('#8d8f90')} : h.wall * 0.8, MAT_METAL_PAINTED);

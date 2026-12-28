@@ -223,6 +223,17 @@ def bars(k, x0, x1, z0, z1, y, pitch, d=0.016, upright=True, thick=None):
         block(k, *q, y, y + (thick or d), sides="lr" if upright else "tb")
 
 
+def grating(k, hole, y, pitch, rails, d=0.016):
+    """Upright bars before a window, as high as its opening is above each of them; rails: heights of the cross bars above the sill."""
+    n, high = max(1, round(hole.w / pitch)), lambda x: hole.top if not hole.rise else hole.spring + hole.rise * math.sqrt(max(0.0, 1 - (2 * (abs(x - hole.x) + d) / hole.w) ** 2))
+    with k.use("iron"):
+        for i in range(1, n):
+            x = hole.x + hole.w * (i / n - 0.5)
+            block(k, x - d / 2, x + d / 2, hole.z, high(x) - 0.02, y, y + d, sides="lr" if k.level == "relief" else "")
+        for z in rails:
+            block(k, hole.x - hole.w / 2, hole.x + hole.w / 2, hole.z + z - 0.014, hole.z + z + 0.014, y - 0.006, y + 0.01, sides="tb" if k.level == "relief" else "")
+
+
 def ironwork(k, x0, x1, z0, z1, y, bar=0.014):
     """Wrought iron in the field of a gate: five upright bars and two cross bars, before them a ring with scrolls around it; tall fields have scrolls at both ends as well."""
     x, w, h, n = (x0 + x1) / 2, x1 - x0, z1 - z0, fine(k, 16, 5)
@@ -1013,6 +1024,85 @@ def wedge_stones(k, g, b, out, height, joint=0.02, long=0.12):
         rim(k, p, -out * 0.35, 0)
 
 
+# The two fronts of one house, Klauzál tér 9 (pipeline/places_own.json; what is known of them and what is inferred: docs/FACADE_PIECES.md, "Pieces of single houses").  Their cells are as
+# wide as its axes, so that everything keeps its place and size; other houses do not use them.
+@module("shop_tall", cell=(4.6, 5.2), role="shop", special="iron", tags=("eclectic", "shop"))
+def _(k):
+    """One tall opening, flat on top with round corners.  White frame of two columns and three rows: at the bottom the door on the left and one broad window without a bar on the right; over them a clear light and
+    a sash of its own for the letters; on top two lights behind the slats of a roller shutter, which hangs half down by day.  Where everything stands is also in outfits.js ("kadar")."""
+    x, g, depth, r = 0.0, Hole(2.2, 4.0), 0.28, 0.34
+    k.opening(g.poly, depth, reveal="trim")
+    with k.use("trim"):
+        hood(k, 2.86, 4.22, 0.17, 0.13, x)
+    if k.level == 1:
+        return
+    a, b, top = g.x - g.w / 2, g.x + g.w / 2, g.top
+    with k.use("trim"):
+        moulding(k, g.line, fine(k, [(0, 0), (0, 0.03), (0.03, 0.045), (0.1, 0.045), (0.12, 0.03), (0.14, 0)], [(0, 0), (0, 0.045), (0.12, 0.04), (0.14, 0)]))
+        block(k, a - 0.14, b + 0.14, top + 0.14, 4.22, -0.03, sides="lr")
+        t = np.linspace(0, math.pi / 2, fine(k, 13, 6))            # the round corners: a plate in each, and its lower side
+        for corner, sx in ((a, 1), (b, -1)):
+            arc = [(corner + sx * r * (1 - math.sin(q)), top - r + r * math.cos(q)) for q in (t if sx < 0 else t[::-1])]
+            front(k, Polygon([(corner, top), *arc] if sx < 0 else [*arc, (corner, top)]).buffer(0), 0.0)
+            strip(k, at_y(arc, depth), at_y(arc, 0.0))
+    # heights: step, head of the door, second row of lights, top row, lower edge of the shutter box; the post between the columns stands left of the middle
+    step, head, second, third, box, post = 0.1, 2.08, (2.26, 3.0), (3.11, 3.62), 3.68, (x - 0.35, x - 0.15)
+    left, right, y = (a + 0.1, post[0]), (post[1], b - 0.1), depth
+    with k.use("stone"):
+        block(k, a - 0.12, b + 0.12, 0, step, -0.16, depth + UNDER)
+    with k.use("iron"):
+        block(k, a, b, box, top, 0.1, depth, sides="b")
+        for q in (a, b - 0.05):                                    # rails of the shutter
+            block(k, q, q + 0.05, step, box, 0.1, 0.16, sides="r" if q == a else "l")
+        pitch, n = 0.062, round((box - third[0] + 0.05) / 0.062)   # slats with gaps between them; in the picture for far away they are closed
+        if k.level == "relief":
+            slats(k, a + 0.05, b - 0.05, box - n * pitch, box, 0.14, pitch)
+        else:
+            for i in range(n):
+                block(k, a + 0.05, b - 0.05, box - (i + 1) * pitch + 0.018, box - i * pitch, 0.13, 0.14, sides="b")
+    sash = (right[0] + 0.08, right[1] - 0.08, second[0] + 0.06, second[1] - 0.05)                      # the pane with the letters
+    door = (left[0] - 0.05, left[1] + 0.03, step, head)
+    frames(k, shapely.box(a, step, b, box), [(*left, *second), sash, (*left, *third), (*right, *third), (*right, 0.95, 2.02)], y, "frame", 0.05, door=door)
+    with k.use("frame"):
+        for z0, z1 in ((head, second[0]), (second[1], third[0] - 0.01)):                               # cross bars stand out a little; their ends lie behind the rails
+            block(k, a, b, z0, z1, y - 0.025, y, sides="tb")
+        ring = shapely.box(right[0] + 0.02, second[0], right[1] - 0.02, second[1]).difference(shapely.box(sash[0], sash[2], sash[1], sash[3]))
+        front(k, ring, y - 0.02), rim(k, ring, y - 0.02, y)
+        block(k, right[0] + 0.03, right[1] - 0.03, 0.2, 0.84, y - 0.012, y, sides="lrtb" if k.level == "relief" else "t")
+    leaf(k, *door, y + 0.02, [(left[0] + 0.05, left[1] - 0.07, 0.24, 0.84, "flat"), (left[0] + 0.05, left[1] - 0.07, 0.95, 1.98, "glass")], "frame")
+    handle(k, left[1] - 0.02, 1.08, y + 0.02, 0.2)
+    with k.use("trim"):                                            # door mat
+        block(k, x - 0.75, x - 0.05, step, step + 0.015, -0.12, depth - 0.04, sides="t")
+    with k.use("iron"):                                            # ashtray on a stand
+        k.lathe([(0.12, 0), (0.12, 0.02), (0.014, 0.03), (0.014, 0.82), (0.07, 0.84), (0.07, 0.95), (0, 0.95)], fine(k, 16, 6), b - 0.16, 0.0, step, crease=40)
+
+
+@module("shop_broad", cell=(4.6, 5.2), role="shop", special="iron", tags=("eclectic", "shop"))
+def _(k):
+    """Broad window under a plain round arch with stepped mouldings: below four lights in two rows, above them a rendered band and a second window that follows the arch; thin upright bars before both."""
+    g, depth = Hole(3.0, 3.65, 1.5, z=0.95, n=fine(k, 40, 14)), 0.3
+    k.opening(g.poly, depth)
+    with k.use("trim"):
+        block(k, -1.66, 1.66, 0.83, 0.95, -0.12)
+        if k.level == 1:
+            return
+        moulding(k, g.line, fine(k, [(0, 0), (0, 0.035), (0.09, 0.035), (0.09, 0.065), (0.18, 0.065), (0.18, 0.1), (0.29, 0.1), (0.31, 0.08), (0.34, 0)], [(0, 0), (0, 0.035), (0.1, 0.035), (0.13, 0.1), (0.29, 0.1), (0.34, 0)]))
+        for s in k.mirrored("x"):                                  # the plain blocks on which the arch stands
+            block(k, 1.5, 1.88, g.spring - 0.16, g.spring, -0.125)
+    band, y = (2.72, 3.2), depth                                   # the rendered band between the windows
+    with k.use("trim"):
+        block(k, -1.5, 1.5, *band, y - 0.06, y, sides="tb")
+    posts = [-1.5 + 0.09 + (3.0 - 0.18) * i / 4 for i in range(5)]
+    lights = lambda z0, z1: [(posts[i] + 0.045, posts[i + 1] - 0.045, z0, z1) for i in range(4)]
+    frames(k, shapely.box(-1.5, 0.95, 1.5, band[0]), lights(1.05, 1.93) + lights(2.05, 2.64), y, "frame", 0.05)
+    upper = g.poly.intersection(shapely.box(-2, band[1], 2, 9))
+    frames(k, upper, [(p, q, max(z0, 0), z1) for p, q, z0, z1 in lights(band[1] + 0.08, 9)], y, "frame", 0.05)
+    with k.use("frame"):
+        front(k, upper.difference(upper.buffer(-0.08, join_style="mitre")), y - 0.015)
+        block(k, -1.44, 1.44, 1.94, 2.04, y - 0.02, y, sides="tb")
+    grating(k, g, 0.06, 0.165, (0.12, 1.1, 1.72, 2.4))
+
+
 @module("grd_arch", cell=(2.8, 5.2), role="ground", special="iron", tags=("eclectic", "palace", "ground", "rich"))
 def _(k):
     g, depth = Hole(1.3, 2.7, 0.65, z=1.3, n=fine(k, 36, 12)), 0.18
@@ -1043,6 +1133,20 @@ def _(k):
             block(k, -0.55, 0.55, z - 0.012, z + 0.012, 0.012, 0.03, sides="tb")
         for i in range(8):                                         # rings between the two upper cross bars
             ribbon(k, scroll(-0.53 + 0.1325 * (i + 0.5), 2.69, 0.052, 90, -360, fine(k, 20, 8), 0), 0.012, 0.008)
+
+
+@module("grd_arch_bars", cell=(2.8, 5.2), role="ground", special="iron", tags=("eclectic", "ground"))
+def _(k):
+    """grd_arch without a cellar window and with an iron grating: Klauzál tér 10 (docs/FACADE_PIECES.md, "Pieces of single houses")."""
+    g, depth = Hole(1.3, 2.5, 0.65, z=1.45, n=fine(k, 36, 12)), 0.24
+    k.opening(g.poly, depth)
+    with k.use("trim"):
+        block(k, -0.8, 0.8, 1.33, 1.45, -0.1)
+        if k.level == 1:
+            return
+        wedge_stones(k, g, 0.42, 0.05, 0.36)
+    casement(k, g, depth, 0.7)
+    grating(k, g, 0.05, 0.13, (0.1, 1.3, 1.75))
 
 
 @module("grd_modern", cell=(3.3, 4.3), role="ground", special="iron", tags=("modern30", "socreal", "slab60", "ground"))

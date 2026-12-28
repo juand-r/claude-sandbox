@@ -4,20 +4,25 @@ The table of shop fronts (pipeline/pack_shops.py) and the signs over them (pipel
 when BUILD/shop_fronts is not there."""
 import collections
 import json
+import re
 import subprocess
 import sys
 import types
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
+import names_rules as R  # noqa: E402
 import names_walls as W  # noqa: E402
 import pack_names as N  # noqa: E402
 import pack_shops as K  # noqa: E402
 import objects_fronts as F  # noqa: E402
+import objects_places as S  # noqa: E402
 import packlib as P  # noqa: E402
+import places_own as O  # noqa: E402
 import shops_check as C  # noqa: E402
 
 REGIONS = [(1, 0), (0, -2), (-2, -1)]                               # Erzsébetváros, Újlipótváros with the Margit körút, Buda with its slopes
@@ -27,6 +32,7 @@ FAMOUS = {
     "Gerbeaud Cukrászda": "Vörösmarty tér", "New York Café": "Erzsébet körút", "Gundel étterem": "Gundel Károly út", "Ruszwurm Cukrászda": "Szentháromság utca", "Művész Kávéház és Cukrászda": "Andrássy út",
     "Centrál Grand Cafe & Bar 1887": "Károlyi utca", "Szimpla Kert": "Kazinczy utca", "Gettó Gulyás": "Wesselényi utca", "Kádár Étkezde": "Klauzál tér", "Bambi Eszpresszó": "Frankel Leó út",
     "Hotel Memories Budapest": "Wesselényi utca", "Hotel Memories Oldtown": "Bástya utca", "Danubius Hotel Astoria": "Kossuth Lajos utca", "Corinthia Grand Hotel Royal": "Erzsébet körút",
+    "Mammut 1": "Lövőház utca", "MOM Park": "Alkotás utca", "Szent Gellért Gyógyfürdő és Uszoda": "Kelenhegyi út",
     "Átrium színház": "Margit körút", "Budapesti Operettszínház": "Nagymező utca", "Thália Színház": "Nagymező utca", "Madách Színház": "Erzsébet körút", "Katona József színház": "Petőfi Sándor utca",
     "Uránia Nemzeti Filmszínház": "Rákóczi út", "Puskin artmozi": "Kossuth Lajos utca", "Művész artmozi": "Teréz körút", "Toldi artmozi": "Bajcsy-Zsilinszky út",
     "Írók Boltja": "Andrássy út", "Központi Antikvárium": "Múzeum körút", "Frőhlich Cukrászda": "Dob utca", "Café Kör": "Sas utca", "Rosenstein": "Mosonyi utca", "Kéhli Vendéglő": "Mókus utca",
@@ -99,6 +105,65 @@ def test_an_outline_is_a_place_too():
     assert fronts[1].count >= 4 and shops[1].away(fronts[2].middle(g.wall)) <= 1.5
 
 
+def test_the_address_finds_the_house_of_a_point_outside_of_it():
+    """Two houses side by side: a point just beyond the party wall, one on the pavement before the house, one far away, one without a number, and a pool that touches its house."""
+    houses, no_1 = types.SimpleNamespace(polys=np.array([shapely.box(0, 0, 10, 10), shapely.box(10, 0, 20, 10)])), {"addr:street": "Fő utca", "addr:housenumber": "1"}
+    places = [((12.0, 5.0), None, no_1, 1, 0), ((5.0, -12.0), None, no_1, -1, 0), ((5.0, -30.0), None, no_1, -1, -1), ((5.0, -12.0), None, {"addr:street": "Fő utca"}, -1, -1), ((5.0, 20.0), shapely.box(0, 10.5, 10, 30), no_1, -1, 0),
+              ((5.0, 40.0), shapely.box(0, 30, 10, 50), no_1, -1, -1)]
+    house = np.array([was for *_, was, _ in places])
+    S.to_next_door(houses, [(np.array(q), g, 0, t, f"n{i}") for i, (q, g, t, *_) in enumerate(places)], house, {("Fő utca", "1"): {0}, ("Fő utca", "2"): {1}})
+    assert house.tolist() == [then for *_, then in places]
+
+
+def test_a_cafe_that_sells_something_is_a_cafe():
+    kinds = list(S.KINDS)
+    for tags, kind in (("amenity=cafe shop=yes", "cafe"), ("amenity=restaurant shop=antiques", "restaurant"), ("amenity=pharmacy shop=chemist", "pharmacy"), ("amenity=cafe shop=pastry", "pastry"), ("amenity=cafe shop=books", "books"),
+                       ("amenity=pub", "pub"), ("shop=clothes", "clothes"), ("amenity=bench", None)):
+        k = S.kind_of(dict(x.split("=") for x in tags.split()))
+        assert (None if k is None else kinds[k]) == kind, tags
+
+
+def test_the_window_shows_what_the_name_says():
+    """A few tags of the map contradict the name of the shop; then the name counts, but only where it is clear."""
+    kinds = list(S.KINDS)
+    for name, tag, kind in (("Nemzeti Dohánybolt", "shop=convenience", "tobacco"), ("Joséphine Bakery", "amenity=restaurant", "bakery"), ("Budai Pékség és Speciality Kávézó", "shop=art", "bakery"), ("Dolly kutyakozmetika", "shop=dog", "pet"),
+                            ("Café Analóg", "shop=camera", "cafe"), ("Patmos Book & Café", "shop=books", "books"), ("Bike Café", "shop=bicycle", "bicycle"), ("Aranybástya", "amenity=restaurant", "restaurant"), ("Kulcs patika", "amenity=pharmacy", "pharmacy"),
+                            ("Pékség", "disused:shop=bakery", "vacant"), ("Gyros + Pékség", "amenity=restaurant", "restaurant"), ("Virág Judit Galéria", "tourism=gallery", "antiques"), ("Escape Zone", "leisure=escape_game", "escape"), ("Nespresso", "shop=coffee", "coffee_tea"),
+                            ("42 Coffee Roastery", "shop=coffee", "coffee_tea"), ("Lindt", "shop=chocolate", "sweets"), ("Stühmer Édességbolt", "shop=confectionery", "sweets"), ("Stühmer édességbolt és kávézó", "amenity=cafe", "cafe"),
+                            ("Auguszt Cukrászda", "shop=confectionery", "pastry"), ("Zsolnay", "shop=gift", "china"), ("Röltex", "shop=fabric", "fabric"), ("Herendi Porcelán Palota", "shop=art", "china"), ("Zsolnay Kávéház", "amenity=cafe", "cafe"), ("Cukormentes cukrászda", "shop=confectionery", "pastry")):
+        k = S.kind_of({"name": name, **dict([tag.split("=")])})
+        assert kinds[k] == kind, (name, kinds[k])
+
+
+def test_words_of_invented_shops_fit_the_street():
+    ordinary, fine = {w for (w, _), _ in R.UNMAPPED}, {w for (w, _), _ in R.FINE}
+    assert fine <= ordinary | {w for (w, _), _ in R.VISITORS}, "a new word gives all regions another number of the words"
+    assert not fine & {"SZOLÁRIUM", "ÜVEGEZÉS", "FÉNYMÁSOLÁS", "KÍNAI BÜFÉ", "HASZNÁLT RUHA", "CSAVAR – VASALAT", "KULCSMÁSOLÁS"}
+    if not (P.BUILD / "objects_cache").exists():
+        print("  left out: the lines of the map are missing")
+        return
+    for place, choice in (((1390.0, 445.0), R.FINE), ((870.0, -300.0), R.VISITORS), ((1843.0, 197.0), R.UNMAPPED)):                # Andrássy út by the Opera, Váci utca, Klauzál tér
+        assert N.inventions(place) is choice, place
+
+
+def test_an_invented_shop_does_not_say_what_a_real_one_beside_it_says():
+    for name, words in (("Kádár étkezde", ["ÉTKEZDE"]), ("Óra-ékszer Kovács", ["ÉKSZER"]), ("Órás-ékszerész", ["ÓRÁS", "ÓRÁS – ÉKSZERÉSZ"]), ("Virágoskert", []), ("", [])):
+        assert sorted(K.said(name)) == words, (name, K.said(name))
+
+
+def test_fashion_houses_have_their_name_alone():
+    rng = np.random.default_rng(1)
+    for name, kind, alone in (("Gucci", "clothes", True), ("Omega Boutique", "jewelry", True), ("COS", "clothes", True), ("Costes", "restaurant", False), ("Lushka", "clothes", False), ("Omega3 bisztró", "restaurant", False)):
+        assert R.name_alone(name, kind) == alone, name
+        assert not alone or N.look_of(None, name, kind, rng)[0] == R.LETTERS
+
+
+def test_landmarks_that_say_their_name_themselves():
+    """Every name of CARVED stands in a call of letters() of a landmark script, and every shop on a landmark whose name stands there is in CARVED."""
+    said = {t.lower() for f in (Path(N.__file__).parent / "landmarks").glob("*.py") for t in re.findall(r'letters\("([^"]+)"', f.read_text())}
+    assert {n.lower() for n in R.CARVED} == {str(n).lower() for n in P.load("objects.pkl")["shop"]["name"] if str(n).lower() in said}
+
+
 def test_layout_js_reads_what_python_writes():
     fronts = {3: [K.Front(0, 2, 11, "restaurant", flags=W.AWNED | W.OLD), K.Front(2, 1, -1, "", flags=W.GATE), K.Front(3, 8, -1, "vacant", "KIADÓ", W.CLOSED | W.SECOND)], 40: [K.Front(5, 1, 12, "bath", flags=W.GATE)]}
     sf, rows = K.pack(fronts)
@@ -153,7 +218,7 @@ def test_famous_places_look_at_their_streets():
 
 
 def test_fronts_of_the_city():
-    """No axis belongs to two fronts, no shop of the map has two, only vacant ones are closed, and every house with a door piece has a door."""
+    """No axis belongs to two fronts, no shop of the map has two (a place of its own as many as places_own.json says), only vacant ones are closed, and every house with a door piece has a door."""
     for r in packed():
         d = W.read_fronts(r)
         sf = d["sf"].astype(np.int64) & 65535
@@ -162,8 +227,9 @@ def test_fronts_of_the_city():
         for wall, axes, _ in sf:
             used.update((wall, a) for a in range(axes & 255, (axes & 255) + (axes >> 8) + 1))
         assert max(used.values()) == 1
-        shops = d["shop"][d["shop"] >= 0]
-        assert len(shops) == len(set(shops.tolist()))
+        for k, n in collections.Counter(d["shop"][d["shop"] >= 0].tolist()).items():
+            own = O.place(N.objects()["shop"]["osm"][k])
+            assert n == (len(own["fronts"]) if own else 1), (N.objects()["shop"]["name"][k], n)
         kinds, table = N.code("shop"), N.objects()["shop"]
         closed = (sf[:, 2] >> 8 & W.CLOSED) > 0
         assert all((kinds[table["kind"][k]] if k >= 0 else kind) == "vacant" for k, kind in zip(d["shop"][closed], d["kind"][closed]))
@@ -171,7 +237,7 @@ def test_fronts_of_the_city():
         for i in np.flatnonzero(region.cells[:, 0]):
             wall = W.Wall(region, i)
             house = int(region.src[i, 6])
-            doors[house] += sum(c[0].startswith(N.DOORS) for c in wall.cells)
+            doors[house] += sum(c[0].startswith((*N.DOORS, "grd_garage", "ind_door")) for c in wall.cells)       # a garage and a workshop have only theirs
             if wall.gate != W.NO_GATE and K.Ground(wall).doors:
                 needs.add(house)
         without = [h for h in needs if not doors[h]]

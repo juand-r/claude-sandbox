@@ -59,6 +59,10 @@ model of the kit, exported with `export(name, build, group="props")` into `web/d
   kinds: `rail`, `bench`, `ledge`. props.js hands them to the skating code.
 - `info={"detail": 3.4}`: size in metres by which the levels of detail are chosen, for a model whose box is much larger than its body because of a thin rod or tube.
 
+- Memorial plaques: the map knows 1,150 of them, but one model stands for all. So nothing on it can be read: no name and no year is invented. `plaque_places.py` hangs them on the wall between the windows, never over glass or a door; it reads the
+  windows that `pack_shops.py` has given to the houses, so `pack_props.py` runs after `pack_shops.py`. Before that 549 of them hung over an opening. Now 485 hang on the wall beside it, about one metre from their true place (median), and
+  64 are left out, because the ground floor of their house is one row of glass in the game.
+
 ### Places
 
 The things come from sources that do not know each other: the map, rules, `rails.pkl`. Before they are packed they pass these steps, in this order:
@@ -79,6 +83,56 @@ carriageway or rails under his feet leaves with his group and does not come back
 
 `world/props.js` sorts the copies near the camera every few metres and makes the near ones solid. Both are done in pieces of `MS` = 0.6 ms a frame; until a sort is finished the old lists are drawn.
 Only after a leap of more than 30 m, and for pictures (`g.tool`), everything is done at once.
+
+## Places of their own
+
+`pipeline/places_own.json` is the one table for shops, restaurants and houses that somebody has looked up. It says which axes of the wall belong to a place, which room lies behind the glass, what hangs outside, and which fields of the table of houses
+its house takes instead of those of the rules. Nothing else hangs on such a front: no name on the wall, no board, no sign at right angles. `places_own.py` explains each word of the table and refuses words that nobody reads; `facade_table.py`,
+`pack_shops.py` and `pack_names.py` read it. The shader knows no single place.
+
+How to add one:
+
+1. Look at photographs of its front and of its room, the newest first, and write down below what they show and what is only inferred. Photographs are looked at, never copied into the game or the repository.
+2. Write the house and the place into the table. Which wall it is and how many axes it has tell `names_walls.Region` and `Wall`; axis 0 is at the left for somebody in the street.
+3. A front that no piece shows becomes a piece in `pipeline/modules/ground.py` (section "Pieces of single houses" of `FACADE_PIECES.md`), a room an entry at the end of `trades.js` and of `outfits.js` (`inOrder: true` where each thing has its place), its things go into `pipeline/rooms/own.py`.
+4. Run `facade_table.py`, `pack_buildings.py`, `pack_shops.py`, `pack_names.py words`, `pack_names.py`, `pack.py all`; for a new thing in the room `pack_rooms.py` before.
+
+### Kádár étkezde, Klauzál tér 9 (map: n2317052576, house r18298518)
+
+Looked at: three photographs of the room (one of them looks out through the entrance, a certificate for 2026 hangs in another) and one of the front that the owner of the game sent in December 2026; the one of the front comes from the web, maker and year unknown,
+and is about ten years older, so the white frame of the entrance follows the newer one; "Kádár étkezde.jpg" (Top Budapest, 17 December 2008, CC BY 2.0, Wikimedia Commons), and
+for the wall of the house "Attila Gérecz by Edit Rácz, 2018 Erzsébetváros.jpg" (CC BY-SA 3.0, Wikimedia Commons).
+
+| Part | Known from a photograph | Inferred |
+|---|---|---|
+| Opening of the door (axis 0) | tall, round corners, plain surround, box of the roller shutter, step, mat, ashtray (photograph of the front) | sizes, from the height of a door |
+| White frame in it | two columns, the one of the door narrower; from below: door with small red ornaments behind its glass, beside it one broad window without a bar and with a menu in a red frame; a clear light with a round blue sticker, beside it a sash of its own for the letters; two lights behind the slats of the shutter, which hangs half down by day (photograph from the inside) | the form of the ornaments, what the sticker says (left unreadable) |
+| Pane over the window | clear glass, KÁDÁR in an arch, ÉTKEZDE, ANNO 1957, wine red, a tulip in each corner (photograph from the inside) | the red as it looks in the light of the street |
+| Lobby behind the door | glazed, white frame, pine boards below, bottles, tins and boxes on top (photograph from the inside) | where exactly it stands |
+| Signs | two tomato red ovals with KÁDÁR and two smaller lines | what the two lines say: the words of the pane |
+| Wall | grooves about every 46 cm, warm yellow to cream, grey paint up to about 1.1 m | the same paint along the whole house; in the photograph the wall right of the second sign is darker and grey up to 2.6 m |
+| Broad windows with bars (axis 1) | from the inside: four lights wide, two rows, a rendered band, upper lights, an arch with stepped mouldings, thin upright bars | how it looks from the street, and that there is one such axis |
+| Rest of the ground floor, upper floors | nothing | kept as plain as the rules allow: one gate, square windows, two framed windows in each axis |
+| Next house (Klauzál tér 10) | arched window with bars and wedge stones, brown plinth | that its other axes look the same |
+| Room | pale blue walls, cream above 4 m, pine panelling and black and white floor at the door, parquet in the other part, red and white cloths, light chairs, small framed pictures, flag, iron chandelier, cluster of yellow shades | where each table stands |
+
+The opening hours are those of the map (Tuesday to Saturday, 11:00 to 17:00); the game knows no days of the week.
+
+### Small eating houses and wine bars of the old kind
+
+`pack_shops.py` knows them by their name (étkezde, vendéglő, söröző, borozó, presszó, csárda, kocsma, falatozó, kifőzde, also with an ending, as in "Frici papa kifőzdéje"). They get the rooms with chequered cloths and lace curtains. Until December 2026 some of them also got the
+carved front of dark wood with columns; the photographs do not show that for this kind of place, so the rule is now the other way round: if the house has two kinds of shop fronts, a place of the old kind takes the one that is not the carved one.
+
+Looked at (Wikimedia Commons, all by Globetrotter19, not in the repository):
+
+| Photograph | Licence | What it shows |
+|---|---|---|
+| Kazinczystrasse 28, 2024 Erzsébetváros.jpg | CC BY-SA 4.0 | own openings of the house, plain frames, a flat board |
+| Akácos kávézó és söröző, 2019 Cinkota.jpg | CC BY-SA 3.0 | the same, plain wooden frame |
+| Gulyáskantin étterem, Bartók Béla út 41, 2018 Szentimreváros.jpg | CC BY-SA 3.0 | the same, white frame |
+| Bláthy Ottó Straße 22, 2023 Józsefváros.jpg (Szapáry Restaurant) | CC BY-SA 4.0 | the counterexample: dark wooden cladding, in a hotel |
+
+Four photographs are few. They support "not usually", and no share.
 
 ## Quality
 

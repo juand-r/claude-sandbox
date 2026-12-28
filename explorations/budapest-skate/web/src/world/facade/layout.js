@@ -1,8 +1,10 @@
 // How a wall is divided: window axes side by side, storeys on top of each other, and which piece (pipeline/modules) stands in each field.
 // Runs in the region worker.  The wall shader reads the result from a texture and the near mesh is built from it, so both always agree.
+import { openAt, tenant } from './hours.js';
+
 export const KIND = { street: 0, yard: 1, fire: 2, open: 3, post: 4 };                // of a wall; fire: party wall without windows; post: side of a post under a roof (pipeline/roof_posts.py)
 export const blankWall = (kind) => kind === KIND.fire || kind === KIND.post;
-export const FLAG = { shops: 1, gallery: 2, ruin: 4, listed: 8, garages: 16 };       // of a house, as in pipeline/facade_table.py; garages: what stands beside the gate are doors too
+export const FLAG = { shops: 1, gallery: 2, ruin: 4, listed: 8, garages: 16, paintedFoot: 32 };       // of a house, as in pipeline/facade_table.py; garages: what stands beside the gate are doors too; paintedFoot: the plinth is plaster painted grey
 export const REGION = 1024, BLOCK = 32, BLOCKS = REGION / BLOCK;     // near meshes are made for blocks of 32 m
 export const PART = 26;                                              // longer walls are cut into parts between two axes, so that a block stays small
 export const PIER_UNIT = 0.02;
@@ -230,14 +232,14 @@ export function eachWall({ table, tiles }, tile, fn) {
   for (let o = first / WALL_CORNERS * WALL_WORDS, end = o + count / WALL_CORNERS * WALL_WORDS; o < end; o += WALL_WORDS) fn(S[o] * 0.02, S[o + 1] * 0.02, S[o + 2] * 0.02, S[o + 3] * 0.02, U[o + 4] * 0.01, U[o + 5] * 0.01);
 }
 
-// Light that falls from the shop windows on the pavement, as lamps for lampmap.js: x, z, height above the ground, lumen / 100, tint (2: white)
+// Light that falls from the windows of the shops that are open at this hour on the pavement, as lamps for lampmap.js: x, z, height above the ground, lumen / 100, tint (2: white)
 const SHOP = { every: 2, out: 0.9, height: 1.5, light: 9, tint: 1.6 };  // one lamp for this many windows, metres in front of the wall
-export function shopLamps({ wl, grid, len }) {
+export function shopLamps({ wl, src, grid, len, house }, hour) {
   const out = [];
   for (let i = 0; i < grid.length; i++) {
     const a = i * 9, g = grid[i]; if (!g.fronts.length) continue;
-    const dx = (wl[a + 2] - wl[a]) * 0.02, dz = (wl[a + 3] - wl[a + 1]) * 0.02, l = Math.hypot(dx, dz) || 1, w = (len[i] - 2 * g.pier * PIER_UNIT) / g.n;
-    for (const f of g.fronts) if (!f.closed && !f.gate) for (let k = 0; k < f.count; k += SHOP.every) {
+    const dx = (wl[a + 2] - wl[a]) * 0.02, dz = (wl[a + 3] - wl[a + 1]) * 0.02, l = Math.hypot(dx, dz) || 1, w = (len[i] - 2 * g.pier * PIER_UNIT) / g.n, { seed } = house(src[a + 6]);
+    for (const f of g.fronts) if (!f.closed && !f.gate && openAt(f.trade, tenant(seed, frontNumber(f, f.first)), hour)) for (let k = 0; k < f.count; k += SHOP.every) {
       const u = g.pier * PIER_UNIT + (f.first + (Math.min(k + SHOP.every, f.count) + k) / 2) * w; out.push(wl[a] * 0.02 + dx / l * u - dz / l * SHOP.out, wl[a + 1] * 0.02 + dz / l * u + dx / l * SHOP.out, SHOP.height, SHOP.light, SHOP.tint);
     }
   }

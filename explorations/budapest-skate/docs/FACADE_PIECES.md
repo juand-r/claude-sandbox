@@ -57,6 +57,11 @@ Rules that keep the pieces usable:
 - `special` gives the relief a fifth material (iron, wood, stone, sign, cloth). It costs nothing; choose the one that is seen best.
 - Tags: the styles that use the piece, from the list above, as in `facades.json`. Which house gets which piece is decided by its house type in `facade_table.py`, by name.
 
+### Pieces of single houses
+
+`shop_tall`, `shop_broad`, `grd_arch_bars` and `ecl_pair_frame` were drawn for Kádár étkezde and the house beside it (`STREET.md`, "Places of their own"). No rule chooses them, only `places_own.json` names them; whoever finds a house that looks like that may add them to a
+house type. `shop_tall` and `shop_broad` have no board, so they are not in `SIGNS` and a shop of the rules never gets them.
+
 ## Quality
 
 Look at real house fronts all the time: photographs with licences are in `/home/user/budapest-raw/ref/facades`. A piece is finished when all openings and parts of its description in `facades.json` are there with these sizes (or you note why not) and a photograph of such a window and the

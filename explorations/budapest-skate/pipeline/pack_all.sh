@@ -56,9 +56,9 @@ one pack_library.py             # 14
 one pack_traffic.py             # 15  the lanes; pack_props.py keeps parked cars off them, pack_marks.py the lines of parking places
 shared pack_marks.py            # 16
 shared pack_wires.py            # 17
-shared pack_props.py            # 18
-shared pack_lines.py            # 19
-shared pack_shops.py            # 20  which window axes belong to which shop, and where the doors are
+shared pack_shops.py            # 18  which window axes belong to which shop, and where the doors are; pack_props.py hangs the memorial plaques beside them
+shared pack_props.py            # 19
+shared pack_lines.py            # 20
 one pack_names.py words         # 21
 shared pack_names.py            # 22
 one pack_trees.py               # 23

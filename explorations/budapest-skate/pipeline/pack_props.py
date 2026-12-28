@@ -3,7 +3,7 @@
 Array "pp", 8 words of 16 bits for each copy: x, z (2 cm from the centre of the region), y (cm above the sea), kind | variant << 8, yaw (65536 = 360 degrees),
 pitch | roll << 8 (half degrees, signed), tint | sky << 8, scale (128 = 1) | flags << 8.  "props" in the header: [first, count] for each of the 16 tiles.
 
-    python pack_props.py [k/n]
+    python pack_props.py [k/n]            after pack_shops.py: memorial plaques hang beside the windows that it has given to the houses
 """
 import json
 import re
@@ -27,6 +27,7 @@ from lane_places import in_the_way
 from masts_places import onto_pavement
 from pack_buildings import replaced
 from pack_wires import Net, masts_in_use
+from plaque_places import beside_windows
 from props_tidy import MARGIN, Tidy
 from surface import Surface
 
@@ -278,6 +279,10 @@ def main():
             there = solids.brought(q, altitude(s, q))
             brought.update(str(kinds[k]) for k in q[there & own, 3].astype(int))
             m = neat.region(q[~there], own[~there], s.ground)
+            plate = np.flatnonzero(m[:, 3] == K.NUMBER["plaque"])
+            if len(plate):
+                m[plate, 0], m[plate, 1], over = beside_windows(m[plate, 0], m[plate, 1], m[plate, 2], (x, y))
+                m = np.delete(m, plate[over[:, 1]], 0)                # a wall of glass has no room for a plate
         e, n, d = m[:, 0], m[:, 1], m[:, 2]
         if len(m):
             h = altitude(s, m)

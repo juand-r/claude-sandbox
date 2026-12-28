@@ -1,0 +1,37 @@
+{
+ "about": "Shops, restaurants and houses with a look of their own.  What each entry means and how to add one: pipeline/places_own.py; what is known of each place and what is inferred: docs/STREET.md, \"Places of their own\".  Part of the layer of today (docs/ERAS.md).",
+ "houses": {
+  "r18298518": {
+   "name": "Klauzál tér 9",
+   "look": {
+    "bay": 4.62, "pier": 0, "plinth": 1.1, "paintedFoot": true, "dirt": 0.3, "rustic": 1, "courses": 5, "quoins": 0,
+    "plaster": "plaster_smooth", "baseMat": "plaster_smooth",
+    "base": "#dfc594", "wall": "#d3c19c", "trim": "#dccfae", "frame": "#efeeea",
+    "mod1": "ecl_pair_frame", "mod1b": null, "mod2": "ecl_pair_frame", "modTop": "ecl_pair_frame", "modTopB": null, "modGround": "grd_rect",
+    "shop": "shop_tall", "shopB": "shop_broad", "balcony": null, "balconyShare": 0, "awning": 0, "shopShare": 0
+   }
+  },
+  "r18298519": {
+   "name": "Klauzál tér 10",
+   "look": {
+    "pier": 0, "plinth": 0.85, "rustic": 1, "quoins": 0,
+    "base": "#dcc4ad", "trim": "#d6c2ac",
+    "modGround": "grd_arch_bars"
+   }
+  }
+ },
+ "places": {
+  "n2317052576": {
+   "name": "Kádár étkezde",
+   "house": "r18298518",
+   "fronts": [
+    {"axis": 0, "axes": 1, "trade": "kadar"},
+    {"axis": 1, "axes": 1, "trade": "kadar_hall", "second": true}
+   ],
+   "signs": [
+    {"form": "oval", "axis": 0, "x": -1.64, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE", "third": "ANNO 1957"},
+    {"form": "oval", "axis": 0, "x": 1.64, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE", "third": "ANNO 1957"}
+   ]
+  }
+ }
+}

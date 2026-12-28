@@ -50,10 +50,12 @@ float hole(vec2 p, vec4 o, float rise) {                           // distance i
 // Which layer and colour a part of the masonry has.  yard: wall of a courtyard; y: height above floor 0
 const COAT = `
 bool isBrick(int k) { return k == MAT_BRICK_RED || k == MAT_BRICK_OLD || k == MAT_BRICK_YELLOW; }
+bool paintedFoot(House h) { return (h.flags & FLAG_PAINTED_FOOT) != 0u; }                  // the lowest metre of the plaster, its ornament too, is painted over in one grey, against splashes and graffiti
 void coat(House h, bool trim, bool yard, float y, out int k, out vec3 tint) {
   if (yard) { float t = hashU(h.seed + 41u); k = isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_ROUGH : h.plaster; tint = mix(h.wall, t < 0.4 ? ${colour('#c9b98c')} : t < 0.7 ? ${colour('#bdb3a2')} : ${colour('#aaa69e')}, 0.65); if (trim) tint = mix(tint, trimTint(h), 0.4); return; }
   bool low = y < h.low; k = low ? h.baseMat : h.plaster; tint = low ? h.base : h.wall;
   if (trim) { k = isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_SMOOTH : h.plaster; tint = trimTint(h); }
+  if (y < h.plinth && paintedFoot(h)) { k = MAT_PLASTER_SMOOTH; tint = ${colour('#cfcace')}; }
 }
 `;
 
@@ -186,7 +188,7 @@ void main() {
   Band b = Band(vec2(0.0), 0.0, 0.0, 0.0, 0.0, 1.0); int e0 = int(vEnds & 3u), e1 = int((vEnds >> 2u) & 3u); float len = vInfo.x, pale = 0.0;
   float juts = smoothstep(JUTS.x, JUTS.y, height) * step(0.5, share.r); bool eave = abs(top - h.eave) < 0.4; float ch = eave && !blank ? h.cornice * (yard ? 0.5 : 1.0) : 0.0, co = ch * CORNICE_OUT[clamp(h.corniceKind, 0, 4)], t = v - (top - ch), last = h.groundH + max(h.levels - 1.0, 0.0) * h.floorH;
   if (t < 0.0) {
-    if (front && h.rustic > 0 && h.rustic < 4 && v > 0.0 && v < h.low) {       // ground floor of cut stone (or plaster made to look like it)
+    if (front && h.rustic > 0 && h.rustic < 4 && v > (paintedFoot(h) ? h.plinth : 0.0) && v < h.low) {       // ground floor of cut stone (or plaster made to look like it)
       float rows = max(1.0, floor(q.rowH / (h.rustic == 3 ? 0.5 : 0.45) + 0.5));
       stones(b, vec2(spot.p.x, v - q.rowY), q.rowH / rows, h.rustic == 1 ? 0.0 : h.rustic == 2 ? 0.95 : 0.9, h.rustic == 3 ? 0.05 : 0.04, h.rustic == 3 ? 0.08 : 0.03, h.rustic == 3 ? 0.55 : 0.0, pxs, lt, flat_);
     }
@@ -219,7 +221,7 @@ void main() {
     int j = q.j + c; if (j < 1 || j >= int(h.levels)) continue; float y = v - (h.groundH + float(j - 1) * h.floorH), low = smoothstep(-1.4, -0.1, y) * step(y, 0.0); b.shelter = max(b.shelter, 0.7 * low); if (vNear > 0.5) continue;
     b.shade = max(b.shade, under(-y - GALLERY_THICK, GALLERY_DEPTH, px, lt)); open *= mix(1.0, 0.45, low); b.trim = max(b.trim, smoothstep(px, -px, abs(y + GALLERY_THICK * 0.5) - GALLERY_THICK * 0.5));
   }
-  float pl = yard ? 0.0 : h.plinth, foot = smoothstep(px, -px, v - pl) * wallShare; int k; vec3 tint;
+  float pl = yard || paintedFoot(h) ? 0.0 : h.plinth, foot = smoothstep(px, -px, v - pl) * wallShare; int k; vec3 tint;
   coat(h, max(b.trim, share.r) > 0.5, yard, v, k, tint);
   if (foot > 0.0) {                                                // base: rough stone with a bevel on top, windows of the cellar
     b.trim *= 1.0 - foot; b.shade *= 1.0 - foot; b.hollow *= 1.0 - foot; b.slope = mix(b.slope, vec2(0.0, 0.7 * smoothstep(0.05 + px, 0.0, pl - v) * smoothstep(0.06, 0.02, px)), foot); tint = mix(tint, mix(h.base, ${colour('#8d8780')}, 0.5) * 0.8, foot); if (foot > 0.5) k = MAT_LIMESTONE_ROUGH;

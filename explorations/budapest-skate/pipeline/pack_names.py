@@ -28,9 +28,11 @@ import container
 import names_glyphs as G
 import names_landmarks as L
 import names_rules as R
+import objects_osm as OSM
 import packlib as P
+import places_own as O
 from modules.ground import SIGNS
-from names_walls import AWNED, FLAT, GATE, GATE_SURROUND, Region, Wall, grounds, light, read_fronts, wall_at
+from names_walls import AWNED, DOOR_LEAF, FLAT, GATE, GATE_SURROUND, Region, Wall, grounds, light, read_fronts, wall_at
 from surface import Surface
 
 WORDS = common.DATA / "names" / "words.bin"
@@ -179,7 +181,8 @@ def words():
         w |= {t, kind}
     w |= {G.plain(x) for x in o["nameplate"]["name"]} | {clean_number(x) for x in o["address"]["number"]} | {G.plain(x) for x in o["address"]["street"]} | set(ranges())
     w |= {district_line(d, q, c) for d, q in {(int(d), q) for d, q in zip(o["nameplate"]["district"], plate_quarters())} for c in ("enamel_white", "enamel_ivory", "castle", "iron_frame")}
-    w |= {G.plain(x) for x in o["stop"]["name"]} | {R.KINDS[k][5] or "" for k in R.KINDS} | {"T"} | {x for (x, _), _ in R.UNMAPPED + R.VISITORS}
+    w |= {G.plain(x) for x in o["stop"]["name"]} | {R.KINDS[k][5] or "" for k in R.KINDS} | {"T"} | {x for (x, _), _ in R.UNMAPPED + R.VISITORS + R.FINE}
+    w |= {q.get(k, "") for p in O.table()["places"].values() for q in p["signs"] for k in ("text", "sub", "third")}
     out = {x: i for i, x in enumerate(sorted(w))}
     if out[""] != 0 or len(out) > 65535:
         raise ValueError(f"{len(out)} words do not fit into 16 bits")
@@ -250,6 +253,8 @@ def look_of(shop, name, kind, rng):
     for start, (c, f, o) in R.KNOWN.items():
         if name.startswith(start) and not name[len(start):len(start) + 1].isalpha():
             colour, face, form = c, f if f is not None else face, o if o is not None else form
+    if R.name_alone(name, kind):
+        return R.LETTERS, R.PLAIN, pick(rng, R.ALONE_COLOURS), R.CAPS
     flags = R.CAPS if face != R.SCRIPT and rng.random() < (0.55 if len(name) < 14 else 0.35) and name not in R.KNOWN else 0
     return form, face, colour, flags
 
@@ -329,7 +334,9 @@ def hall_front(signs, wall, a, name, word, kind, rng, seed):
     """Name of a supermarket on the board above its entrance."""
     form, face, colour, flags = look_of(None, name, kind, rng)
     (kx, kz), (x0, x1, z0, z1, y) = wall.scale(a), HALL[1]
-    signs.on_wall(wall, wall.middle(a), wall.lift[a] + (z0 + z1) / 2 * kz, (x1 - x0) * kx + 0.1, (z1 - z0) * kz + 0.06, R.PANEL if form == R.PANEL else R.LIGHTBOX, out=y + 0.12, depth=0.13, face=face, flags=flags, colour=colour, seed=seed, text=name or word,
+    h = (z1 - z0) * kz + 0.06
+    z = wall.lift[a] + max((z0 + z1) / 2 * kz, DOOR_LEAF + h / 2)   # in a low storey the entrance is pressed flat, and its board would hang before the door
+    signs.on_wall(wall, wall.middle(a), z, (x1 - x0) * kx + 0.1, h, R.PANEL if form == R.PANEL else R.LIGHTBOX, out=y + 0.12, depth=0.13, face=face, flags=flags, colour=colour, seed=seed, text=name or word,
                   sub=word if name and word and word.lower() not in name.lower() else "")
 
 
@@ -339,6 +346,22 @@ def visitors(place):
         visitors.area = shapely.union_all([q["geom"] for q in buildings_shape.quarters() if q["name"] in R.VISITED])
         shapely.prepare(visitors.area)
     return shapely.contains_xy(visitors.area, *place)
+
+
+@functools.lru_cache(1)
+def fine_streets():
+    """Ground along the best-known streets."""
+    lines = [(t["name"], p) for _, p, _, t in OSM.load("lines") if "highway" in t and t.get("name") in R.FINE_STREETS]
+    if missing := set(R.FINE_STREETS) - {name for name, _ in lines}:
+        raise ValueError(f"names_rules.FINE_STREETS: the map has no street called {sorted(missing)}")
+    area = shapely.union_all(shapely.buffer([shapely.LineString(p) for _, p in lines], R.FINE_REACH))
+    shapely.prepare(area)
+    return area
+
+
+def inventions(place):
+    """Words for a shop at this place that the map does not know."""
+    return R.VISITORS if visitors(place) else R.FINE if shapely.contains_xy(fine_streets(), *place) else R.UNMAPPED
 
 
 def invented_front(signs, wall, a, b, word, kind, rng, seed, awning):
@@ -442,7 +465,11 @@ def small_plate(signs, wall, u, name, word, kind, rng, seed):
     colour = pick(rng, R.KINDS[kind][3]) if R.PLATE in [f for f, _ in R.KINDS[kind][1]] else pick(rng, ("brass", "enamel_line", "steel"))
     w = 0.42 if len(name) < 30 else 0.55
     u, h = wall.free(u, w / 2), w * 0.68
-    z = signs.clear(wall, u, max(wall.bottom + 0.4, wall.ground(u)) + 1.62, w, h, wall.ground(u) + 0.9)
+    door = next((i for i in range(wall.n) if wall.cells[i][0].startswith(DOORS) and abs(u - wall.middle(i)) < wall.cells[i][3] * wall.scale(i)[0] + w / 2 - 0.1), None)
+    if door is None:
+        z = signs.clear(wall, u, max(wall.bottom + 0.4, wall.ground(u)) + 1.62, w, h, wall.ground(u) + 0.9)
+    else:                                                           # the pier is too narrow: over the leaf of the door
+        z = signs.clear(wall, u, wall.lift[door] + DOOR_LEAF + h / 2 + 0.05, w, h, wall.lift[door] + DOOR_LEAF)
     if z is None:
         return False
     signs.on_wall(wall, u, z, w, h, R.PLATE, face=pick(rng, (R.PLAIN, R.SERIF)), text=name or word, sub=word if name and word.lower() not in name.lower() else "", colour=colour, seed=seed, out=wall.stands_out(u, w / 2) + 0.005, depth=0.02)
@@ -484,10 +511,17 @@ def beside_door(signs, wall, a, name, word, kind, rng, seed):
     return any(small_plate(signs, wall, wall.middle(a) + s * side, name, word, kind, rng, seed) for s in ((1, -1) if rng.random() < 0.5 else (-1, 1)))
 
 
+def own_signs(signs, wall, place):
+    """What places_own.json hangs on the front of a place, and nothing else."""
+    for q in place["signs"]:
+        u = wall.middle(q["axis"]) + q["x"]
+        signs.on_wall(wall, u, wall.ground(u) + q["z"], q["w"], q["h"], R.FORM_OF[q["form"]], face=R.SERIF, colour=q["colour"], text=q["text"], sub=q.get("sub", ""), third=q.get("third", ""))
+
+
 def shops(signs, region, walls, mine, surface, fronts):
     """Signs of all shops.  mine: rows of the shops of the map in this region; fronts: what pack_shops.py has decided (names_walls.read_fronts)"""
     s, kinds, texts = objects()["shop"], code("shop"), shop_names()
-    by_wall, count, wild, models = collections.defaultdict(list), collections.Counter(), 0, collections.defaultdict(list)
+    by_wall, own, count, wild, models = collections.defaultdict(list), {}, collections.Counter(), 0, collections.defaultdict(list)
     for k in mine:
         if not R.KINDS[kinds[s["kind"][k]]][1]:
             continue
@@ -498,6 +532,9 @@ def shops(signs, region, walls, mine, surface, fronts):
         i = None if w is None else region.wall(walls[s["building"][k]][w[0]])
         if i is None:
             wild += 1
+            continue
+        if O.place(s["osm"][k]):
+            own[k] = i
             continue
         u0, u1 = np.clip(w[1] + np.array([s["from_"][k], s["to"][k]], float) - s["along"][k], 0, w[2])          # where it is after the map
         by_wall[i].append((float(u0), float(u1), k))
@@ -517,7 +554,7 @@ def shops(signs, region, walls, mine, surface, fronts):
         placed = {k: (a, b, flags) for a, b, flags, k, _, _ in table[i] if k >= 0}
         for a, b, flags, k, word, kind in table[i]:
             awning = bool(flags & AWNED)
-            if flags & GATE and k < 0:
+            if flags & GATE and k < 0 or k in own:
                 continue
             if not flags & GATE:
                 if wall.cells[a][0] not in SIGNS:
@@ -532,6 +569,9 @@ def shops(signs, region, walls, mine, surface, fronts):
             kind, (name, word) = kinds[s["kind"][k]], texts[k]
             if not name and not word:
                 continue
+            alone = R.name_alone(name, kind)
+            if alone:
+                word = ""
             rng, seed = dice(name, round(float(s["e"][k])), round(float(s["n"][k]))), int(zlib.crc32(f"{name}{k}".encode()))
             here = [a for j, a in doors[int(region.src[i, 6])] if j == i]
             at = (u0 + u1) / 2 if u1 - u0 < 1 or not here else wall.middle(min(here, key=lambda a: abs(wall.middle(a) - (u0 + u1) / 2)))          # of a whole house: its door
@@ -567,8 +607,11 @@ def shops(signs, region, walls, mine, surface, fronts):
                 else:
                     later.append((i, at, k, name, word, kind, rng, seed))
                 continue
-            if rng.random() < R.KINDS[kind][4] and (not cloth or kind == "pharmacy"):
+            if rng.random() < R.KINDS[kind][4] and (not cloth or kind == "pharmacy") and not alone:
                 blade(signs, wall, edge, name, word, kind, rng, seed, low=low if not cloth else 3.6)
+    for k, i in own.items():
+        own_signs(signs, walls_[i], O.place(s["osm"][k]))
+        count["place of its own"] += 1
     for i, at, k, name, word, kind, rng, seed in later:
         count["plate" if small_plate(signs, walls_[i], at, name, word, kind, rng, seed) else "no room"] += 1
     for i, at, k, name, word, kind, rng, seed in upstairs:          # beside the nearest door of the house
@@ -583,7 +626,9 @@ def shops(signs, region, walls, mine, surface, fronts):
         for k in sorted(ks, key=lambda k: -int(s["importance"][k])):
             kind, (name, word), e, n, r = kinds[s["kind"][k]], texts[k], float(s["e"][k]), float(s["n"][k]), np.radians(float(s["dir"][k]))
             ground = float(grounds([(e + 1.5 * np.sin(r), n + 1.5 * np.cos(r))], surface)[0])
-            if name or word:
+            if name in R.CARVED:
+                count["letters of the landmark itself"] += 1
+            elif name or word:
                 plate = bool(s["plate"][k]) or R.KINDS[kind][1] == R._plate or s["floor"][k] != 0
                 count[on_landmark(signs, L.Face(s["building"][k], e, n, float(s["dir"][k]), ground), taken, plate, float(s["width"][k]), name, word, kind, dice(name, round(e), round(n)), int(zlib.crc32(f"{name}{k}".encode())))
                       or "no wall on a landmark"] += 1

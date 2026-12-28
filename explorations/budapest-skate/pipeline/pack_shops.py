@@ -4,6 +4,7 @@
 
 This is decided once, here, and read by everybody: web/src/world/facade/layout.js (pieces of the walls, awnings, light on the pavement), the wall shader (the room behind the glass) and pack_names.py (signs).
 On each wall, in this order:
+  0. places with fronts of their own (places_own.json): the axes that the table says
   1. the doors of the houses that the map knows, and those of hotels, theatres and other houses that one enters through the main door, at their place
   2. the shops of the map: each as wide as its kind and its neighbours allow, its middle at most about 3 m from its true place; one for which there is no room does without a window and gets only a sign (place())
   3. where the map knows no door: the door of the house, at the free axis nearest to its place by rule (gateAxis in layout.js)
@@ -27,6 +28,7 @@ import names_walls as W
 import objects_places as S
 import pack_names as N
 import packlib as P
+import places_own as O
 from modules.ground import SIGNS
 from names_walls import AWNED, CLOSED, GATE, OLD, SECOND, WIDEST
 from surface import Surface
@@ -44,22 +46,49 @@ AS = {"": "vacant", "bath": "hotel", "hall": "hotel"}                # kinds tha
 WINDOWLESS = {"church"}                                             # kinds without any sign
 OVER_THE_DOOR = {"hotel", "hostel", "theatre", "cinema", "museum", "library", "bath", "hospital", "police", "mall"}      # their name hangs over the door and not over a shop window
 WHOLE_HOUSES = OVER_THE_DOOR - {"hostel", "mall"} | {"school", "kindergarten", "university", "government", "embassy"}        # they fill their house: no invented shops beside them
-OLD_KIND = re.compile(r"étkezde|vendéglő|kisvendéglő|söröző|borozó|presszó|eszpresszó|csárda|kocsma|falatozó|kifőzde", re.I)      # shops of the old kind, for the rooms behind the glass
+OLD_KIND = re.compile(r"étkezd[eé]|vendéglő|söröző|borozó|presszó|csárd[aá]|kocsm[aá]|falatozó|kifőzd[eé]", re.I)      # shops of the old kind, for the rooms behind the glass
+FANCY = "shop_wood"                                                  # carved front of wood: not for the shops of the old kind, which use the openings of the house as they are (docs/STREET.md)
 HALL = N.HALL[0]                                                    # houses with this door are halls: each shop in them has an entrance of its own, with its name on the board above it
 
 
 @functools.lru_cache(1)
-def trade_of():
-    """kind of a place -> number of its trade (web/src/world/facade/trades.js)"""
-    out = subprocess.run(["node", "--input-type=module", "-e", f"import {{ TRADES }} from '{(W.HERE.parent / 'web/src/world/facade/trades.js').as_uri()}'; console.log(JSON.stringify(Object.values(TRADES)))"],
+def trades():
+    """name of a trade -> the kinds of places that belong to it, in the order of their numbers (web/src/world/facade/trades.js)"""
+    out = subprocess.run(["node", "--input-type=module", "-e", f"import {{ TRADES }} from '{(W.HERE.parent / 'web/src/world/facade/trades.js').as_uri()}'; console.log(JSON.stringify(TRADES))"],
                          capture_output=True, check=True, text=True)
-    return {kind: k for k, kinds in enumerate(json.loads(out.stdout)) for kind in kinds}
+    return json.loads(out.stdout)
+
+
+@functools.lru_cache(1)
+def trade_of():
+    """kind of a place -> number of its trade"""
+    return {kind: k for k, kinds in enumerate(trades().values()) for kind in kinds}
+
+
+def bare(text):
+    """Letters and digits in small letters, one blank between words and at both ends"""
+    return f" {' '.join(re.findall(r'[^\W_]+', text.lower()))} "
+
+
+@functools.lru_cache(None)
+def invented_words():
+    return {word: bare(word) for choice in (R.UNMAPPED, R.VISITORS, R.FINE) for (word, _), _ in choice if word}
+
+
+def said(name):
+    """The words of the invented shops that stand in the name of a real one: no invented ÉTKEZDE beside Kádár étkezde"""
+    text = bare(name)
+    return [word for word, plain in invented_words().items() if plain in text]
 
 
 class Front:
-    """Axes first .. last of a wall.  shop: row in objects.pkl, -1 for an invented one with a word and a kind, and for the door of a house (kind "")"""
-    def __init__(self, first, count, shop=-1, kind="", word="", flags=0):
-        self.first, self.count, self.shop, self.kind, self.word, self.flags = first, count, shop, kind, word, flags
+    """Axes first .. last of a wall.  shop: row in objects.pkl, -1 for an invented one with a word and a kind, and for the door of a house (kind ""); own: name of its trade if places_own.json gives it a room of its own"""
+    def __init__(self, first, count, shop=-1, kind="", word="", flags=0, own=""):
+        self.first, self.count, self.shop, self.kind, self.word, self.flags, self.own = first, count, shop, kind, word, flags, own
+
+    @property
+    def trade(self):
+        return list(trades()).index(self.own) if self.own else trade_of()[AS.get(self.kind, self.kind)]
 
     @property
     def last(self):
@@ -229,7 +258,7 @@ def dress(ground, f, name, rng):
     if f.kind == "vacant" and ground.shut != "plain":
         f.flags |= CLOSED
         return
-    if ground.second != "plain" and rng.random() < SECOND_SHARE:
+    if ground.second != "plain" and (ground.shop == FANCY if OLD_KIND.search(name) and FANCY in (ground.shop, ground.second) else rng.random() < SECOND_SHARE):
         f.flags |= SECOND
     if wall.house.awning and wall.kind == W.STREET_WALL and wall.bottom < 1 and wall.house.h >= N.AWNING["low"] + N.AWNING["height"] and R.KINDS[f.kind][6] > 0 and rng.random() < AWNING_SHARE:
         f.flags |= AWNED
@@ -251,11 +280,14 @@ def region_fronts(r, walls, doors, mine):
     """-> {wall of the region: [Front]}, counts.  mine: rows of the shops whose house belongs to the region"""
     s, kinds, texts = N.objects()["shop"], N.code("shop"), N.shop_names()
     region, surface, count = W.Region(r), Surface(*r), collections.Counter()
-    here, gates, by_house, whole = collections.defaultdict(list), collections.defaultdict(list), collections.defaultdict(list), set()
+    here, gates, by_house, own, whole = *(collections.defaultdict(list) for _ in range(4)), set()
     for k in mine:
         kind, w = kinds[s["kind"][k]], W.wall_at(walls, s["building"][k], s["e"][k], s["n"][k], s["dir"][k])
         i = None if w is None else region.wall(walls[s["building"][k]][w[0]])
         if i is None or s["floor"][k] or kind in WINDOWLESS:
+            continue
+        if O.place(s["osm"][k]):
+            own[i].append(k)
             continue
         if kind in WHOLE_HOUSES or s["osm"][k] in S.ALONE:
             whole.add(int(region.src[i, 6]))
@@ -265,7 +297,7 @@ def region_fronts(r, walls, doors, mine):
         elif not s["plate"][k] and R.KINDS[kind][1] != R._plate:
             here[i].append((u0, u1, k, kind))
     wall_of = {i: W.Wall(region, i) for i in range(len(region.wl)) if region.cells[i, 0]}
-    region.level([w for i, w in wall_of.items() if i in here or w.kind == W.STREET_WALL and int(W.field(w.house.row, "flags")) & T.FLAG_SHOPS], surface)
+    region.level([w for i, w in wall_of.items() if i in here or i in own or w.kind == W.STREET_WALL and int(W.field(w.house.row, "flags")) & T.FLAG_SHOPS], surface)
     main = {}
     for i, wall in wall_of.items():
         by_house[int(region.src[i, 6])].append(i)
@@ -281,9 +313,21 @@ def region_fronts(r, walls, doors, mine):
     for i, xs in here.items():
         for u0, u1, k, kind in xs:
             used[texts[k][1]].append(wall_of[i].point((u0 + u1) / 2) if i in wall_of else np.zeros(2))
+    for k in mine:
+        for word in said(s["name"][k]):
+            used[word].append(np.array([s["e"][k], s["n"][k]]))
     for house, mine_ in by_house.items():
         grounds, told = {i: Ground(wall_of[i]) for i in mine_}, False
         entrances = sum(len(known[i]) for i in mine_)
+        for i in mine_:                                             # 0. places with fronts of their own
+            for k in own[i]:
+                for q in O.place(s["osm"][k])["fronts"]:
+                    axes = slice(q["axis"], q["axis"] + q.get("axes", 1))
+                    if axes.stop > wall_of[i].n or not grounds[i].free[axes].all():
+                        raise ValueError(f"{O.FILE.name}: {texts[k][0]} wants axis {axes.start} of a wall with {wall_of[i].n} axes, or somebody else has it")
+                    out[i].append(Front(axes.start, axes.stop - axes.start, k, kinds[s["kind"][k]], flags=SECOND * bool(q.get("second")), own=q["trade"]))
+                    grounds[i].free[axes] = False
+                count["place of its own"] += 1
         for i in mine_:                                             # 1. doors of the map, and hotels, theatres ...
             g, wall = grounds[i], wall_of[i]
             if not g.doors:
@@ -342,10 +386,10 @@ def region_fronts(r, walls, doors, mine):
                 places = [Place(k, u0, u1, kind, 0, 0) for u0, u1, k, kind in here[i]]
                 rng = N.dice("unmapped", round(float(wall.a[0])), round(float(wall.a[1])))
                 before = len(out[i])
-                invent(g, out[i], places, share, rng, R.VISITORS if N.visitors(wall.point(wall.length / 2, -N.INSIDE)) else R.UNMAPPED, used)
+                invent(g, out[i], places, share, rng, N.inventions(wall.point(wall.length / 2, -N.INSIDE)), used)
                 count["invented"] += len(out[i]) - before
             for f in out[i]:
-                if not f.flags & GATE:
+                if not f.flags & GATE and not f.own:
                     name = texts[f.shop][0] if f.shop >= 0 else f.word
                     dress(g, f, name, N.dice("front", round(float(wall.a[0]), 1), round(float(wall.a[1]), 1), f.first))
     return {i: sorted(f, key=lambda f: f.first) for i, f in out.items() if f}, count, region
@@ -354,7 +398,7 @@ def region_fronts(r, walls, doors, mine):
 def pack(fronts):
     """-> array "sf" and the rows of the fronts in the same order"""
     rows = [(i, f) for i in sorted(fronts) for f in fronts[i]]
-    a = np.array([(i, f.first | f.count - 1 << 8, trade_of()[AS.get(f.kind, f.kind)] | f.flags << 8) for i, f in rows], np.int64).reshape(-1, 3)
+    a = np.array([(i, f.first | f.count - 1 << 8, f.trade | f.flags << 8) for i, f in rows], np.int64).reshape(-1, 3)
     P.to_u16(a, "shop front")
     return a.astype(np.uint16).view(np.int16), [f for _, f in rows]
 

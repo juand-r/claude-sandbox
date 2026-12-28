@@ -7,12 +7,13 @@ Every place of OpenStreetMap gets a place on a wall:
           one enters through the main door the mapped entrance
   width   by kind, as far as the neighbours leave room
 Nothing is pushed aside here: `from_` and `to` say where the place is after the map (equal for a point), and pack_shops.py gives it window axes there.
-Places deep inside malls have no front and are left out.
+Places deep inside malls have no front and are left out, except cinemas, libraries and others that have their name at the door.
 Result: BUILD/objects_cache/places.pkl with `shop`, `door`, `kiosk`, `table`.
 """
 import collections
 import functools
 import pickle
+import re
 import sys
 import time
 import zlib
@@ -35,7 +36,7 @@ KINDS = {
     "mall": (24, 60, "shop=mall shop=department_store amenity=marketplace"),
     "convenience": (7, 14, "shop=convenience shop=kiosk shop=general shop=farm shop=frozen_food shop=dairy shop=health_food"),
     "bakery": (5, 16, "shop=bakery craft=bakery shop=pasta"),
-    "pastry": (6.5, 24, "shop=pastry shop=confectionery shop=chocolate shop=coffee shop=tea craft=confectionery amenity=ice_cream shop=ice_cream"),
+    "pastry": (6.5, 24, "shop=pastry shop=confectionery craft=confectionery amenity=ice_cream shop=ice_cream"),
     "butcher": (5.5, 13, "shop=butcher shop=deli shop=cheese shop=seafood shop=spices"),
     "greengrocer": (5, 12, "shop=greengrocer"),
     "wine": (5, 13, "shop=wine shop=alcohol shop=beverages craft=winery craft=brewery craft=distillery"),
@@ -44,8 +45,8 @@ KINDS = {
     "clothes": (7.5, 18, "shop=clothes shop=boutique shop=fashion shop=second_hand shop=baby_goods shop=charity shop=wedding shop=bridal"),
     "shoes": (6, 15, "shop=shoes shop=bag shop=leather shop=fashion_accessories"),
     "jewelry": (4.5, 14, "shop=jewelry shop=watches craft=jeweller craft=watchmaker craft=clockmaker"),
-    "books": (6.5, 22, "shop=books shop=music shop=newsagent shop=comics shop=games shop=video_games shop=collector shop=video"),
-    "gift": (5.5, 15, "shop=gift shop=souvenir shop=party shop=pottery shop=craft"),
+    "books": (6.5, 22, "shop=books shop=music shop=newsagent shop=comics shop=collector shop=video"),
+    "gift": (5.5, 15, "shop=gift shop=souvenir shop=party shop=craft"),
     "antiques": (6, 18, "shop=antiques shop=art shop=frame tourism=gallery shop=auction_house"),
     "optician": (5.5, 14, "shop=optician shop=hearing_aids healthcare=optometrist healthcare=audiologist"),
     "drugstore": (9, 16, "shop=chemist shop=perfumery shop=cosmetics shop=nutrition_supplements shop=herbalist shop=soap"),
@@ -54,7 +55,7 @@ KINDS = {
     "hairdresser": (5, 11, "shop=hairdresser shop=hairdresser_supply"),
     "beauty": (4.5, 10, "shop=beauty shop=massage shop=tattoo shop=tanning leisure=tanning_salon leisure=sauna shop=wigs shop=erotic"),
     "electronics": (6.5, 14, "shop=electronics shop=mobile_phone shop=computer shop=hifi shop=telecommunication shop=appliance shop=electrical "
-                             "shop=photo shop=camera craft=electronics_repair craft=photographer craft=photographic_laboratory shop=radiotechnics"),
+                             "shop=photo shop=camera shop=video_games craft=electronics_repair craft=photographer craft=photographic_laboratory shop=radiotechnics"),
     "furniture": (9, 14, "shop=furniture shop=interior_decoration shop=bed shop=carpet shop=curtain shop=lighting shop=kitchen shop=houseware "
                          "shop=bathroom_furnishing shop=household_linen shop=window_blind shop=fireplace craft=upholsterer"),
     "hardware": (7, 12, "shop=hardware shop=doityourself shop=paint shop=tool_hire shop=trade shop=locksmith shop=glaziery shop=flooring shop=tiles "
@@ -64,10 +65,10 @@ KINDS = {
     "car": (14, 14, "shop=car shop=motorcycle shop=boat shop=caravan amenity=car_rental"),
     "car_service": (9, 10, "shop=car_repair shop=tyres shop=car_parts shop=motorcycle_repair amenity=car_wash amenity=vehicle_inspection"),
     "sports": (7.5, 15, "shop=sports shop=outdoor shop=fishing shop=hunting shop=weapons shop=scuba_diving shop=swimming_pool shop=ski shop=fuel"),
-    "toys": (6.5, 15, "shop=toys shop=model"),
+    "toys": (6.5, 15, "shop=toys shop=model shop=games"),
     "pet": (5.5, 13, "shop=pet shop=pet_grooming amenity=veterinary"),
     "stationery": (5.5, 12, "shop=stationery shop=copyshop shop=printing shop=printer_ink"),
-    "variety": (6.5, 12, "shop=variety_store shop=yes shop=discount shop=rental shop=musical_instrument shop=fabric shop=sewing shop=haberdashery shop=bag_repair"),
+    "variety": (6.5, 12, "shop=variety_store shop=yes shop=discount shop=rental shop=musical_instrument shop=bag_repair"),
     "lottery": (3.5, 9, "shop=lottery shop=bookmaker amenity=gambling leisure=adult_gaming_centre leisure=amusement_arcade amenity=casino"),
     "travel": (5.5, 12, "shop=travel_agency shop=ticket office=travel_agent tourism=information_office"),
     "pawnbroker": (4.5, 10, "shop=pawnbroker shop=money_lender shop=gold_buyer"),
@@ -104,12 +105,17 @@ KINDS = {
     "church": (9, 40, "amenity=place_of_worship office=religion amenity=monastery"),
     "social": (8, 16, "amenity=social_facility amenity=community_centre amenity=social_centre amenity=nursing_home office=ngo office=association "
                       "office=foundation office=political_party office=charity club=social club=culture club=music club=board_games club=sport club=scout"),
-    "gym": (8, 16, "leisure=fitness_centre leisure=sports_centre leisure=sports_hall leisure=bowling_alley leisure=escape_game leisure=indoor_play "
+    "gym": (8, 16, "leisure=fitness_centre leisure=sports_centre leisure=sports_hall leisure=bowling_alley leisure=indoor_play "
                    "leisure=trampoline_park leisure=ice_rink"),
     "bath": (18, 62, "amenity=public_bath leisure=water_park leisure=spa"),
     "office": (6.5, 9, "office=*"),
     "vacant": (6, 2, "shop=vacant disused:shop=*"),
     "other_shop": (6, 10, "shop=* craft=*"),
+    "escape": (6, 14, "leisure=escape_game"),
+    "coffee_tea": (5, 14, "shop=coffee shop=tea"),                  # packets, tins and cups to take home; who also serves is a cafe (SERVES)
+    "sweets": (5, 16, "shop=chocolate"),
+    "china": (5.5, 16, "shop=pottery shop=porcelain shop=ceramics"),
+    "fabric": (6, 12, "shop=fabric shop=sewing shop=haberdashery shop=wool"),
 }
 KIND_CODE = {k: i for i, k in enumerate(KINDS)}
 WIDTH = np.array([v[0] for v in KINDS.values()], float)
@@ -187,8 +193,50 @@ SERVES = FOOD | {KIND_CODE["pharmacy"]}
 WITH_TABLES = {KIND_CODE[k] for k in ("pastry", "bakery", "butcher", "wine", "books", "florist")}
 
 
+# A few places carry a tag that their name contradicts (mappers choose from a short list, or the shop has changed): then the window would show another trade than the sign.
+# (what the name says, kind, kinds that stay although the name says so).  What is closed stays closed.  Tried on all 25,799 tagged places of the map in December 2026: it changes 87.
+NAMED = tuple((re.compile(words, re.I), kind, {kind, "vacant", *stay.split()}) for words, kind, stay in (
+    (r"^nemzeti dohánybolt|\btrafik\b|^tobacco|dohánybolt$", "tobacco", "cafe bar pub restaurant"),
+    (r"kutyakozmetik|kutyamos|^kutyi kozmetik|állatgyógy|állateledel", "pet", "pharmacy"),
+    (r"gyógyszertár$|^patika$", "pharmacy", "medical_supply doctor hospital"),
+    (r"\bpékség|pékáru bolt", "bakery", "cafe pastry convenience supermarket fast_food restaurant"),
+    (r"\bbakery$", "bakery", "cafe pastry"),
+    (r"^gelateria|gelateria$|fagyizó|fagylaltozó$|jégbüfé|cukrászda$", "pastry", "cafe bakery restaurant"),
+    (r"édességbolt|csokol?i|csokoládé|chocolate|\bcandy", "sweets", "cafe restaurant bar pub museum electronics beauty gym wine lottery"),
+    (r"söröző$|borozó$|& pub$|\bkocsma$", "pub", "bar restaurant"),
+    (r"^(\w+ )?(caf[eé]|coffee|kávézó)( \w+)?$", "cafe", "restaurant bar pub pastry bakery coffee_tea florist fast_food library museum hotel theatre cinema arts_centre bicycle laundry social optician office"),
+    (r"\bcaf[eé] brunch\b", "cafe", "restaurant bar"),
+    (r"étterem$|vendéglő$", "restaurant", "cafe bar pub fast_food hotel hostel social pastry"),
+    (r"\bgyros\b|\bpizza$", "fast_food", "restaurant cafe bar pub"),
+    (r"társasjáték", "toys", "cafe social"),
+    (r"\bbútor$|^bútor\b", "furniture", "antiques"),
+    (r"^kulcs(?! ?patika|-soft)|^aranykulcs", "repair", "pharmacy"),
+    (r"\bsport (outlet|bolt|shop)|^\w+ sport$|^horgászbolt", "sports", "clothes shoes bicycle gym social cafe pub bar restaurant school"),
+    (r"bike\b|bicikli|kerékpár", "bicycle", "sports car car_service hotel hostel cafe bar pub social office"),
+    (r"\bnyomda$|netprinter|^papír\b", "stationery", "office"),
+    (r"^antikvárium|antikvárium$", "books", "antiques"),
+    (r"^zsolnay|^herendi|^hollóházi|^ajka crystal|^goda kristály|^bokréta kerámia", "china", "restaurant cafe hotel museum beauty"),
+    (r"antikvitás$|^régiség", "antiques", ""),
+    (r"\bantik$", "antiques", "books furniture jewelry restaurant cafe pub bar"),
+    (r"^illatszer", "drugstore", "convenience supermarket"),
+    (r"\bgsm$|^mobiltelefon", "electronics", "office repair"),
+    (r"\bingatlan$", "office", ""),
+    (r"divat-?áru|\bdivat üzlet", "clothes", "shoes"),
+    (r"^(úri |női |gyermek)?cipő(bolt)?\b(?! ?jav)|cipőbolt$|^lábbeli", "shoes", "repair sports clothes"),
+))
+
+
 def kind_of(t):
-    """Kind of a place, or None."""
+    """Kind of a place, or None: what its tags say, corrected where its name says something else."""
+    c = tagged_kind(t)
+    if c is not None:
+        for words, kind, stay in NAMED:
+            if words.search(t.get("name", "")):
+                return c if list(KINDS)[c] in stay else KIND_CODE[kind]
+    return c
+
+
+def tagged_kind(t):
     serves = TAGS.get(("amenity", t.get("amenity")))
     if serves in SERVES and TAGS.get(("shop", t.get("shop"))) not in WITH_TABLES:
         return serves
@@ -318,6 +366,16 @@ def to_the_street(fronts, places, house, of):
     return far
 
 
+def to_open_parts(fronts, places, house):
+    """Large houses are drawn in parts, and a part between the others has no wall in the open.  Its places belong to the nearest part that has one."""
+    closed, whole = np.diff(fronts.first) == 0, np.array([i.split("/")[0] for i in fronts.ids.tolist()])
+    for i in np.flatnonzero(house >= 0):
+        if closed[house[i]]:
+            parts = np.flatnonzero((whole == whole[house[i]]) & ~closed)
+            if len(parts):
+                house[i] = parts[int(shapely.distance(fronts.polys[parts], shapely.Point(*places[i][0])).argmin())]
+
+
 def main_house(fronts, g, d_max=25.0):
     """The house a mapped area stands for: itself, or the largest house on a plot, measured by its share inside. Houses with
     a wall that looks at a street go first: the largest part of a landmark may lie between its courtyards."""
@@ -408,6 +466,7 @@ def fix_places(fronts, places, doors, inside_zone):
     of = houses_of_addresses(fronts)
     to_next_door(fronts, places, house, of)
     in_yard = to_the_street(fronts, places, house, of)
+    to_open_parts(fronts, places, house)
     ok = inside_zone(xy[:, 0], xy[:, 1])
     crowd = np.bincount(house[(house >= 0) & ok], minlength=len(fronts.ids))
     size = shapely.area(fronts.polys)
@@ -438,7 +497,7 @@ def fix_places(fronts, places, doors, inside_zone):
             continue
         crowded, mall = crowd[h] >= CROWDED, fronts.use[h] == "retail"
         depth = float(np.hypot(*(fronts.point(s, np.clip(q_on(fronts, s, q), u0, u1)) - q)))
-        if g is None and crowded and size[h] > LARGE and depth > (NEAR_WALL if mall else NEAR_WALL_HOME):
+        if g is None and crowded and size[h] > LARGE and depth > (NEAR_WALL if mall else NEAR_WALL_HOME) and kind not in AT_THE_DOOR:
             count["inside"] += 1
             continue
         if (floor or 0) <= -2 or floor is not None and floor >= 1 and kind not in FOOD | PLATE and crowded and mall:

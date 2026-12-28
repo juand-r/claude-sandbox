@@ -1,7 +1,7 @@
 // Where each letter of a sign stands.  Pure arithmetic, no graphics: tests/names_text.test.mjs.
 // A sign is a record of 14 words of 16 bits (pipeline/pack_names.py); the letters are glyphs of glyphs.bin (pipeline/names_glyphs.py).
 export const COLUMNS = 14;
-export const FORM = { panel: 0, lightbox: 1, letters: 2, wood: 3, awning: 4, valance: 5, blade: 6, cross: 7, plate: 8, street: 9, number: 10, stop: 11 };        // as in pipeline/names_rules.py
+export const FORM = { panel: 0, lightbox: 1, letters: 2, wood: 3, awning: 4, valance: 5, blade: 6, cross: 7, plate: 8, street: 9, number: 10, stop: 11, oval: 12 };        // as in pipeline/names_rules.py
 export const FONT = { plain: 0, narrow: 1, serif: 2, script: 3, heavy: 4, plate: 5, deco: 6, icon: 7 };
 const CAPS = 1;
 export const HANGING = 2, DARK = 4;                                  // flags: capital letters; fixed to a post and not to a wall; single letters in the darker colour
@@ -88,6 +88,12 @@ export function lettering(L, words, r, o, put) {
   if (form === FORM.valance || form === FORM.awning) {
     const h = form === FORM.awning ? VALANCE : H, y = form === FORM.awning ? -H / 2 + h / 2 : 0, s = Math.min(0.5 * h / cap, 0.9 * W / L.width(face, text)); row(face, text, y - cap * s / 2, s, 1, 0); return 1;
   }
+  if (form === FORM.oval) {                                          // the name in a slight arch, up to two smaller lines below it
+    const half = 0.37 * W, s = Math.min(2 * half / L.width(face, text, 0.03), 0.2 * H / cap), wide = L.width(face, text, 0.03) * s / 2;
+    L.line(face, text, -wide, -0.03 * H, s, 1, 0.03, (k, x, y, size) => put(k, x, y + 0.05 * H * (1 - ((x + L.advance(k) * size / 2) / wide) ** 2), size));
+    [[sub, 0.27, 0.05, -0.17], [third, 0.2, 0.04, -0.25]].forEach(([t, w, h, y]) => { if (t) { const z = Math.min(2 * w * W / L.width(face, t, 0.12), h * H / cap); L.line(face, t, -L.width(face, t, 0.12) * z / 2, y * H, z, 1, 0.12, put); } });
+    return 1;
+  }
   if (form === FORM.stop) {
     const lines = L.width(face, text) * 0.36 * H / cap > W * 0.94 && split(text) || [text], s = Math.min((lines.length > 1 ? 0.3 : 0.42) * H / cap, 0.94 * W / Math.max(...lines.map((l) => L.width(face, l)))), step = cap * s * 1.5;
     lines.forEach((l, i) => row(face, l, ((lines.length - 1) / 2 - i) * step - cap * s / 2, s)); return 1;
@@ -96,8 +102,9 @@ export function lettering(L, words, r, o, put) {
   const edge = form === FORM.wood ? 0.1 : form === FORM.letters ? 0.1 + 0.12 * H : 0.05 + 0.08 * H, room = Math.max(W - 2 * edge, 0.3 * W), tall = form === FORM.letters ? 0.74 : form === FORM.wood ? 0.46 : 0.46 + 0.12 * (seed & 7) / 7, track = caps && face !== FONT.script ? 0.02 + 0.05 * (seed >> 3 & 3) : 0;
   const goal = tall * H / cap, w1 = L.width(face, text, track), s1 = Math.min(goal, room / w1), two = s1 < goal * 0.62 && split(text);
   if (two) {
-    const s2 = Math.min(0.31 * H / cap, room / Math.max(L.width(face, two[0], track), L.width(face, two[1], track)));
-    if (s2 > s1 * 1.12) { row(face, two[0], 0.09 * H, s2, 1, track); row(face, two[1], 0.09 * H - 1.42 * cap * s2, s2, 1, track); return 1; }
+    const [[low1, high1], [low2, high2]] = two.map((t) => L.extent(face, t)), half = H * (0.5 - MARGIN), apart = Math.max(1.42 * cap, high2 - low1 + 0.12 * cap);     // from base line to base line, in em: no accent touches the line above it
+    const s2 = Math.min(0.31 * H / cap, room / Math.max(L.width(face, two[0], track), L.width(face, two[1], track)), 2 * half / (high1 + apart - low2)), y = Math.min(half - high1 * s2, Math.max(0.09 * H, (apart - low2) * s2 - half));
+    if (s2 > s1 * 1.12) { row(face, two[0], y, s2, 1, track); row(face, two[1], y - apart * s2, s2, 1, track); return 1; }
   }
   if (sub) {                                                         // the word of the shop beside the name, or below it
     const f = face === FONT.script || face === FONT.deco ? FONT.plain : face, t = sub, c = L.faces[f].cap, z = s1 * cap * 0.46 / c, w2 = L.width(f, t, 0.06) * z, gap = Math.max(0.18, 0.7 * s1);

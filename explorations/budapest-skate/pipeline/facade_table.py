@@ -3,7 +3,7 @@
     python facade_table.py          writes BUILD/facades.pkl, the fronts of all buildings of the core (after buildings.py, buildings_walls.py, objects.py; about a minute)
 
 The layout is written down once here (FIELDS) and exported to the game with the city index.  Which front a house gets is decided in facade_rules.py from
-docs/facades.json; this file packs it into bytes.  pack_buildings.py calls table() for the buildings of one region.
+docs/facades.json, and for single houses in places_own.json; this file packs it into bytes.  pack_buildings.py calls table() for the buildings of one region.
 """
 import collections
 import functools
@@ -18,6 +18,7 @@ import numpy as np
 import common
 import facade_rules as rules
 import packlib as P
+import places_own
 from facade_rules import seed_of  # noqa: F401  (used by others under this name)
 
 # name -> (byte offset, type).  u8 or u16, little-endian.
@@ -55,7 +56,7 @@ COLOURS = tuple(n for n, (_, t) in FIELDS.items() if t == "rgb")
 SCALE = {"ground": 100, "eave": 100, "roofH": 100, "floorH": 32, "groundH": 32, "bay": 32, "pier": 50, "plinth": 100, "cornice": 100, "dirt": 255, "balconyShare": 255, "shopShare": 255,
          "lit": 255, "curtain": 255}                                            # units of a field in one metre or in a whole; 1 for all others
 SIZE = 64
-FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED, FLAG_GARAGES = 1, 2, 4, 8, 16
+FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED, FLAG_GARAGES, FLAG_PAINTED_FOOT = 1, 2, 4, 8, 16, 32          # the last one: the plinth is plaster painted grey instead of stone
 USES = ["apartments", "house", "office", "retail", "public", "church", "industrial", "garage", "hotel", "transport", "sport", "other"]
 OUT = P.BUILD / "facades.pkl"
 
@@ -96,6 +97,10 @@ def pack(b, f, choice, row):
     f["style"] = P.STYLES.index(f["style"])
     f["flags"] = FLAG_SHOPS * f["shops"] | FLAG_COURTYARD_GALLERY * f["gallery"] | FLAG_LISTED * bool(b["landmark"] or f["known"]) | FLAG_GARAGES * (f["modGround"] in rules.GARAGES)
     f["rustic"] += rules.ABOVE_TOO * (f["jointed"] and not f["plaster"].startswith("brick"))
+    own = places_own.look(b["id"])
+    if set(own) - set(FIELDS) - {"paintedFoot"}:
+        raise ValueError(f"places_own.json, {b['id']}: the table of houses has no {sorted(set(own) - set(FIELDS))}")
+    f = {**f, **own, "flags": f["flags"] | FLAG_PAINTED_FOOT * bool(own.get("paintedFoot"))}
     for name in FIELDS:
         v = f.get(name)
         if name in PIECES:
@@ -136,7 +141,7 @@ def stamp():
     """Changes with everything besides the buildings that decides about the bytes: the rules, the research, the numbers of pieces and materials."""
     here, h, choice = Path(__file__).resolve().parent, hashlib.sha256(), Choice()
     numbers = [(n, choice.number(n)) for n in rules.rules().pieces] + [(n, P.material_number(n)) for n in rules.MATERIALS]
-    for data in (rules.FACADES.read_bytes(), rules.SEEN.read_bytes(), (here / "facade_rules.py").read_bytes(), Path(__file__).read_bytes(), repr(numbers).encode()):
+    for data in (rules.FACADES.read_bytes(), rules.SEEN.read_bytes(), (here / "facade_rules.py").read_bytes(), Path(__file__).read_bytes(), repr(numbers).encode(), places_own.FILE.read_bytes()):
         h.update(data)
     return h.hexdigest()
 

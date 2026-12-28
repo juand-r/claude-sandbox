@@ -281,6 +281,41 @@ def cakes_front(k):
             ball(k, 0.018, 0.42 + r * math.cos(a), -0.19 + r * math.sin(a), k.between(0.05, 0.17), 0.7, 6)
 
 
+def gift_box(k, x, y, z, w, d, h, ink, ribbon):
+    with k.ink(ink, rough=0.35):
+        k.box(w, d, h, x, y, z), k.box(w + 0.008, d + 0.008, h * 0.3, x, y, z + h * 0.72)
+    with k.ink(ribbon, rough=0.25):
+        k.box(0.022, d + 0.014, h + 0.004, x, y, z), k.box(w + 0.014, 0.022, h + 0.004, x, y, z)
+        ball(k, 0.024, x - 0.026, y, z + h + 0.012, 0.6, 8), ball(k, 0.024, x + 0.026, y, z + h + 0.012, 0.6, 8)
+
+
+@thing("chocolates_front", FINE, **NEAR)
+def chocolates_front(k):
+    """Boxes with ribbons on two steps, a heap of round chocolates on a stand, an open box, bars in coloured paper."""
+    step(k, 1.1, 0.26, 0.05, 0, -0.14, 0, "#5b3a22"), step(k, 1.1, 0.26, 0.24, 0, 0.13, 0, "#5b3a22")
+    for x, w, h, ink, ribbon in ((-0.42, 0.24, 0.07, "#7a1f2a", "#e8c25a"), (0.42, 0.26, 0.08, "#23303f", "#e8c25a"), (-0.42, 0.19, 0.06, "#ead9bb", "#7a1f2a"), (0.42, 0.2, 0.06, "#b98a3a", "#f3ead6")):
+        z = 0.24 if w > 0.2 else 0.24 + (0.07 if x < 0 else 0.08)
+        gift_box(k, x, 0.13, z + 0.002, w, w * 0.72, h, ink, ribbon)
+    cake_stand(k, 0, 0.12, 0.24, 0.16, 0.15)
+    for r, z, n in ((0.105, 0.42, 12), (0.075, 0.448, 9), (0.045, 0.476, 6), (0.0, 0.502, 1)):
+        for i in range(n):
+            t = 2 * math.pi * (i + 0.5 * (n == 9)) / n
+            with k.ink("#4a2413" if i % 3 else "#e8c25a", rough=0.3):
+                ball(k, 0.021, r * math.cos(t), 0.12 + r * math.sin(t), z, 1.0, 8)
+    with k.ink("#f0e6d2", rough=0.6):
+        k.box(0.34, 0.2, 0.03, -0.06, -0.15, 0.05)
+    for i in range(7):
+        for j in range(4):
+            with k.ink(("#3f1e10", "#6d3b22", "#f0ddba", "#8a5230")[(i * 3 + j) % 4], rough=0.35):
+                soft(k, 0.034, 0.034, 0.022, -0.2 + 0.0465 * i, -0.22 + 0.046 * j, 0.08, 0.5, 6)
+    for x, inks in ((-0.42, ("#c2452f", "#e3b23c", "#2f5a45")), (0.34, ("#3a5a86", "#8a2434", "#d9c9a4", "#5b7a3a"))):
+        for i, ink in enumerate(inks):
+            with k.ink(ink, rough=0.4):
+                k.box(0.2, 0.1, 0.014, x + 0.012 * (i % 2), -0.15, 0.05 + 0.016 * i)
+        with k.ink("#f3ead6", rough=0.5):
+            k.box(0.09, 0.105, 0.0155, x, -0.15, 0.05 + 0.016 * (len(inks) - 1))
+
+
 CRUST = ["#b87333", "#c98a45", "#a8622a", "#d29a55"]
 
 
@@ -770,3 +805,140 @@ def office_front(k):
         k.lathe([(0.07, 0), (0.1, 0.16), (0.09, 0.16), (0, 0.15)], 16, 0.38, 0.02, 0.45)
     with k.ink("B0.75", rough=0.5):
         leaves(k, 0.38, 0.02, 0.66, 60, 0.17, 0.12, 0.8)
+
+
+# ---- paper, repairs, tailors, things for the household ----
+def copybook(k, x, y, z, w, ink):
+    with k.at(x, y, z, pitch=-12):
+        with k.ink(ink, rough=0.5):
+            k.box(w, 0.012, w * 1.4)
+        with k.ink(WHITE, rough=0.7):
+            k.box(w * 0.6, 0.003, w * 0.32, 0, -0.008, w * 0.85, bottom=True)
+
+
+@thing("paper_front", USUAL, **NEAR)
+def paper_front(k):
+    """A stationer's window: copybooks on two steps, pencils in cups, a globe, a school bag, rolls of wrapping paper."""
+    step(k, 1.14, 0.22, 0.08, 0, -0.18, 0, "#e9e4d8"), step(k, 1.14, 0.24, 0.36, 0, 0.1, 0, "#e9e4d8")
+    for x0, x1, y, z in ((-0.54, 0.1, 0.04, 0.36), (-0.54, -0.1, -0.2, 0.08)):
+        x = x0
+        while x < x1:
+            w = k.between(0.13, 0.17)
+            copybook(k, x + w / 2, y, z, w, k.some(*WRAPS))
+            x += w + k.between(0.012, 0.03)
+    for i in range(3):                                             # pencils
+        x, y, z = -0.02 + 0.11 * i, -0.19, 0.08
+        with k.ink(["#2d62a3", "#26282b", "#c8231f"][i], rough=0.4):
+            k.lathe([(0.036, 0), (0.038, 0.1), (0.034, 0.1), (0, 0.09)], 14, x, y, z)
+        for _ in range(9):
+            a, q = k.between(0, 6.28), k.between(0.3, 1.0)
+            with k.ink(k.some(*WRAPS), rough=0.4):
+                k.tube([(x + 0.012 * math.cos(a), y + 0.012 * math.sin(a), z + 0.02), (x + 0.034 * q * math.cos(a), y + 0.034 * q * math.sin(a), z + k.between(0.16, 0.2))], 0.0042, 5)
+    with k.ink("#3f7fb5", rough=0.3):                               # globe
+        ball(k, 0.105, 0.27, 0.08, 0.42, 1, 14)
+    for a, b, r in ((-1.9, 0.5, 0.045), (-1.3, 0.1, 0.05), (-1.2, -0.5, 0.035), (-2.3, -0.2, 0.03), (-0.7, 0.6, 0.04)):
+        with k.ink("#6d9a4f", rough=0.5):
+            ball(k, r, 0.27 + 0.068 * math.cos(b) * math.cos(a), 0.08 + 0.068 * math.cos(b) * math.sin(a), 0.525 + 0.068 * math.sin(b) - r, 1, 8)
+    with k.ink(BRASS, rough=0.3, metal=1.0):
+        k.lathe([(0.07, 0), (0.07, 0.012), (0.012, 0.02), (0.012, 0.06)], 16, 0.27, 0.08, 0.36), k.tube([(0.27, 0.08, 0.64), (0.35, 0.08, 0.6), (0.387, 0.08, 0.525), (0.35, 0.08, 0.45), (0.27, 0.08, 0.41)], 0.005, 6)
+    with k.ink("#b8341f", rough=0.7):                               # school bag
+        soft(k, 0.32, 0.16, 0.38, 0.45, -0.14, 0.08, 0.3), soft(k, 0.25, 0.08, 0.17, 0.45, -0.22, 0.11, 0.3)
+    with k.ink("#e6b52c", rough=0.5):
+        k.box(0.3, 0.004, 0.02, 0.45, -0.222, 0.36), k.tube([(0.4, -0.14, 0.45), (0.41, -0.14, 0.5), (0.49, -0.14, 0.5), (0.5, -0.14, 0.45)], 0.009, 6)
+    for i in range(6):                                              # rolls of paper behind
+        with k.ink(WRAPS[(5 * i + 2) % len(WRAPS)], rough=0.35):
+            k.beam((0.4 + 0.035 * i, 0.16, 0.36), (0.38 + 0.045 * i, 0.19, 0.95 + 0.03 * (i % 3)), 0.042)
+
+
+KEYS = ["#d9b04a", "#d3d6d8", "#e6dcb4", "#bfc3c6"]
+
+
+def key(k, x, y, z, ink, size=1.0, turn=0.0):
+    """A key that hangs from its ring, seen flat."""
+    with k.at(x, y, z, yaw=turn), k.ink(ink, rough=0.4):
+        with k.at(0, 0, 0, pitch=90):
+            k.lathe([(0.012 * size, 0), (0.012 * size, 0.003)], 9), k.lathe([(0, 0.003), (0.012 * size, 0.003)], 9)
+        k.box(0.007 * size, 0.003, 0.034 * size, 0, 0, -0.045 * size, bottom=True), k.box(0.006 * size, 0.003, 0.014 * size, 0.005 * size, 0, -0.043 * size, bottom=True)
+
+
+@thing("repair_front", FINE, **NEAR)
+def repair_front(k):
+    """A cobbler who also cuts keys: mended shoes in pairs, tins of polish, soles, a board full of keys."""
+    step(k, 0.72, 0.24, 0.1, -0.2, -0.16, 0, "#c9b28a"), step(k, 0.72, 0.26, 0.38, -0.2, 0.1, 0, "#c9b28a")
+    for x, y, z, ink, boot in ((-0.44, -0.16, 0.1, "#3a2418", False), (-0.18, -0.16, 0.1, "#1b1b1d", False), (-0.42, 0.1, 0.38, "#6b3a20", True), (-0.14, 0.1, 0.38, "#7c2f35", False)):
+        for s in (-0.052, 0.052):
+            shoe(k, x + s, y, z, 14 if s < 0 else 8, ink, boot=boot)
+    for q, n in enumerate((4, 3, 2)):                               # polish
+        for i in range(n):
+            with k.ink(["#26282b", "#6b3a20", "#b8341f", "#2d62a3"][(i + q) % 4], rough=0.3, metal=0.5):
+                k.lathe([(0.034, 0), (0.036, 0.004), (0.036, 0.026), (0.033, 0.03), (0, 0.03)], 16, 0.07 + (i - (n - 1) / 2) * 0.076, -0.17, 0.1 + 0.031 * q)
+    with k.ink("#3d2c1c", rough=0.6), k.at(0.42, 0.02, 0, pitch=-6):  # keys
+        k.box(0.42, 0.02, 0.86)
+    for i in range(9):
+        for j in range(9):
+            t = 0.12 + 0.085 * j
+            key(k, 0.42 + (i - 4) * 0.043, 0.006 + 0.105 * t, t + 0.05, k.some(*KEYS), 1.1, k.between(-14, 14))
+    with k.ink("#1d1712", rough=0.9):                               # soles
+        for i, x in enumerate((0.3, 0.42, 0.54)):
+            with k.at(x, -0.2, 0.0, pitch=70, yaw=6 * i - 6):
+                soft(k, 0.085, 0.012, 0.27, 0, 0, 0, 0.6)
+
+
+@thing("sewing_front", FINE, **NEAR)
+def sewing_front(k):
+    """A tailor's window: an old sewing machine with a piece of cloth, a bust with a tape measure, reels of thread."""
+    with k.ink("#7a4a2a", rough=0.4):
+        k.box(0.62, 0.34, 0.42, -0.24, 0.05, 0), k.box(0.46, 0.2, 0.05, -0.24, 0.02, 0.42)
+    with k.ink("#141416", rough=0.12):                               # machine
+        k.box(0.42, 0.15, 0.03, -0.24, 0.02, 0.47), soft(k, 0.09, 0.1, 0.22, -0.09, 0.02, 0.49, 0.3), soft(k, 0.38, 0.085, 0.085, -0.22, 0.02, 0.655, 0.3), soft(k, 0.075, 0.09, 0.16, -0.38, 0.02, 0.57, 0.35)
+        with k.at(-0.02, 0.02, 0.68, yaw=90, pitch=90):
+            k.lathe([(0.04, 0), (0.072, 0.004), (0.072, 0.02), (0.05, 0.026), (0, 0.026)], 22)
+    with k.ink(BRASS, rough=0.3, metal=1.0):
+        k.box(0.24, 0.002, 0.012, -0.24, -0.0235, 0.692), k.tube([(-0.38, 0.0, 0.58), (-0.38, 0.0, 0.5)], 0.003, 5), k.lathe([(0.012, 0), (0.012, 0.05), (0, 0.05)], 8, -0.2, 0.02, 0.74)
+    with k.ink("#a8485a", rough=0.95):                               # cloth that runs through it and falls over the edge
+        k.mesh([[-0.52, -0.1, 0.507], [-0.24, -0.1, 0.507], [-0.24, 0.12, 0.507], [-0.52, 0.12, 0.507], [-0.55, -0.14, 0.2], [-0.27, -0.13, 0.16]], [[0, 1, 2], [0, 2, 3], [4, 5, 1], [4, 1, 0]])
+    with k.ink("#d8cbb0", rough=0.95):                               # bust
+        k.lathe([(0.02, 0.6), (0.15, 0.62), (0.165, 0.7), (0.145, 0.82), (0.12, 0.93), (0.15, 1.05), (0.16, 1.13), (0.13, 1.22), (0.06, 1.27), (0.048, 1.33)], 28, 0.33, 0.05)
+    with k.ink("#5b3a22", rough=0.4):
+        k.lathe([(0.05, 1.33), (0.02, 1.36), (0.018, 1.4), (0, 1.41)], 14, 0.33, 0.05), k.lathe([(0.018, 0.04), (0.018, 0.62)], 10, 0.33, 0.05), k.lathe([(0.15, 0), (0.15, 0.02), (0.03, 0.05), (0, 0.05)], 20, 0.33, 0.05)
+    with k.ink("#e6c52c", rough=0.6):                                # tape
+        k.tube([(0.25, -0.1, 0.86), (0.265, -0.105, 1.0), (0.28, -0.08, 1.2), (0.33, 0.0, 1.285), (0.38, -0.08, 1.2), (0.4, -0.115, 1.05), (0.41, -0.125, 0.78)], 0.008, 5)
+    for j in range(3):                                               # reels
+        for i in range(7 - j):
+            x, z = -0.5 + 0.05 * i + 0.025 * j, 0.0 + 0.062 * j
+            with k.ink(k.some(*WRAPS), rough=0.6):
+                k.lathe([(0.017, 0.006), (0.017, 0.05)], 10, x, -0.22, z)
+            with k.ink("#d6b98a", rough=0.6):
+                k.lathe([(0.021, 0), (0.021, 0.006), (0, 0.006)], 10, x, -0.22, z), k.lathe([(0.021, 0.05), (0.021, 0.056), (0, 0.056)], 10, x, -0.22, z)
+
+
+@thing("household_front", USUAL, **NEAR)
+def household_front(k):
+    """Things for the household: enamel pots, buckets, basins, brooms and a string of clothes pegs."""
+    z = 0.0
+    for r, h, ink in ((0.17, 0.2, "#2d5a96"), (0.145, 0.17, "#ece8dc"), (0.12, 0.14, "#b8341f")):         # pots, one on the other
+        with k.ink(ink, rough=0.12):
+            k.lathe([(r * 0.95, 0), (r, 0.015), (r, h), (r * 1.04, h + 0.004), (r * 0.6, h + 0.035), (0, h + 0.045)], 26, -0.4, 0.0, z)
+        with k.ink("#1b1b1d", rough=0.3):
+            k.lathe([(0.012, h + 0.04), (0.02, h + 0.06), (0, h + 0.065)], 10, -0.4, 0.0, z)
+            for s in (-1, 1):
+                k.tube([(-0.4 + s * r, 0, z + h * 0.8), (-0.4 + s * (r + 0.035), 0, z + h * 0.78), (-0.4 + s * r, 0, z + h * 0.65)], 0.007, 6)
+        z += h + 0.045
+    for i, ink in enumerate(("#d08a2a", "#c8231f", "#3b8a4a")):       # buckets, one in the other
+        with k.ink(ink, rough=0.3):
+            k.lathe([(0.105, 0), (0.14, 0.25), (0.15, 0.25), (0.15, 0.265), (0.135, 0.265), (0, 0.2)], 24, -0.05, -0.02, 0.05 * i)
+    with k.ink(STEEL, rough=0.3, metal=1.0):
+        k.tube([(-0.195, -0.02, 0.36), (-0.15, -0.06, 0.46), (-0.05, -0.08, 0.5), (0.05, -0.06, 0.46), (0.095, -0.02, 0.36)], 0.004, 5)
+    for x, y, r, ink in ((0.2, 0.18, 0.24, "#4aa3b8"), (0.42, 0.12, 0.2, "#e6d9b8")):                      # basins that lean on the wall
+        with k.at(x, y, r, pitch=80), k.ink(ink, rough=0.3):
+            k.lathe([(r * 0.7, -0.1), (r, 0), (r * 1.05, 0), (r * 0.98, -0.01), (r * 0.68, -0.09), (0, -0.09)], 28)
+    for x, lean, h, w, ink, back in ((0.16, -0.03, 1.02, 0.17, "#c8231f", "#e6b52c"), (0.38, 0.0, 1.26, 0.2, "#d6b06a", "#7a4a2a"), (0.55, 0.03, 1.1, 0.15, "#2d62a3", "#ece8dc")):      # brooms, their heads up
+        with k.ink("#c9a878", rough=0.5):
+            k.tube([(x, 0.0, 0), (x + lean, 0.12, h)], 0.012, 7)
+        with k.at(x + lean, 0.12, h, roll=-8 * lean / 0.03):
+            with k.ink(back, rough=0.6):
+                k.box(w, 0.05, 0.035)
+            with k.ink(ink, rough=0.95):
+                k.box(w * 1.05, 0.06, 0.11, 0, 0, 0.035)
+    step(k, 0.34, 0.2, 0.1, 0.36, -0.16, 0, "#e9e4d8")
+    stock(k, 0.2, 0.52, -0.16, 0.1, 0.26, ("bottle", "box"), 0.12)

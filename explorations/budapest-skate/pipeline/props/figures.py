@@ -1554,14 +1554,10 @@ def stolperstein(k):
 
 
 def plaque(k):
-    """Marble plate on a wall whose face is at y = 0; the middle is 2.2 above the pavement."""
+    """Marble plate on a wall whose face is at y = 0; the middle is 2.2 above the pavement.  Where one hangs is known from the map, but all share this model: its text is too small to read, so no name and no year is invented."""
     k.material("marble", "#cfcac0", rough=0.35, vary=0.14)
     k.material("letters", "#59492c", rough=0.5)
     k.material("bronze", "#6a5c3c", rough=0.4, metal=0.6)
-    k.material("leaves", "#36472f", rough=0.75, vary=0.22)
-    k.material("red", "#93403a", rough=0.75)
-    k.material("white", "#d9d6cc", rough=0.75)
-    k.material("green", "#44664b", rough=0.75)
     with k.nocollide():
         with k.use("marble"):
             if k.lod == 0:
@@ -1576,18 +1572,13 @@ def plaque(k):
                 k.box(0.70, 0.03, 0.50, 0, -0.015, 1.95, bottom=True)
         if k.lod < 2:
             with k.use("letters"):
-                write(k, "E HÁZBAN ÉLT", 0.038, 0, 2.36, -0.033, 0.15)
+                lines(k, 0.46, 0.024, 2, 0, 2.335, -0.033, 11, True)
                 if k.lod == 0:
-                    write(k, "ÉS ALKOTOTT", 0.030, 0, 2.30, -0.033, 0.15)
-                    write(k, "A MŰVÉSZ", 0.050, 0, 2.21, -0.033)
-                    write(k, "1896-1944", 0.030, 0, 2.145, -0.033, 0.15)
-                    lines(k, 0.50, 0.015, 3, 0, 2.090, -0.033, 4, True)
+                    lines(k, 0.54, 0.014, 6, 0, 2.21, -0.033, 4, True)
             with k.use("bronze"):
                 for x in (-0.315, 0.315):
                     for z in (-0.215, 0.215):
                         k.box(0.022, 0.014, 0.022, x, -0.036, 2.2 + z - 0.011, bottom=True)
-                k.box(0.02, 0.09, 0.012, 0.22, -0.045, 1.962, bottom=True)
-        wreath(k, 0.22, -0.055, 1.875, 0.105, 4)
 
 
 # ---- fountains ---------------------------------------------------------------------------------------------------------------------------

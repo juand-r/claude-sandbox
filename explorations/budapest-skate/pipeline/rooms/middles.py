@@ -904,3 +904,55 @@ def bed(k):
             soft(k, 0.72, 0.42, 0.2, s * 0.4, 0.7, 0.52, 0.45)
     with k.ink("A", rough=0.95):
         soft(k, 1.72, 1.15, 0.27, 0, -0.42, 0.31, 0.12)
+
+
+@thing("copier", USUAL, paint=True, **HERE)
+def copier(k):
+    """A large photocopier beside a cupboard with reams of paper."""
+    with k.at(-0.42, 0, 0):
+        with k.ink("C0.85", rough=0.4):
+            k.box(0.64, 0.62, 0.6, 0, 0, 0.05), k.box(0.64, 0.1, 0.2, 0, 0.26, 0.65), k.box(0.1, 0.62, 0.2, 0.27, 0, 0.65), k.box(0.68, 0.64, 0.2, 0, 0, 0.83, bottom=True)
+        with k.ink("C0.3", rough=0.4):
+            k.box(0.66, 0.6, 0.09, 0, 0.0, 1.035), k.box(0.4, 0.34, 0.07, -0.08, 0.05, 1.125)
+        with k.ink("C0.55", rough=0.5):
+            for i in range(3):
+                k.box(0.62, 0.01, 0.008, 0, -0.312, 0.18 + 0.15 * i, bottom=True), k.box(0.16, 0.012, 0.018, 0, -0.314, 0.27 + 0.15 * i - 0.05, bottom=True)
+        with k.ink("C1.0", rough=0.8):
+            k.box(0.3, 0.42, 0.03, -0.08, -0.06, 0.65)
+        with k.ink("C0.12", rough=0.2), k.at(0.12, -0.33, 0.98, pitch=-35):
+            k.box(0.3, 0.02, 0.13)
+        with k.ink("A", kind="light", bright=1.0), k.at(0.08, -0.345, 0.99, pitch=-35):
+            k.box(0.15, 0.004, 0.09, 0, -0.004, 0.02, bottom=True)
+        with k.ink("C0.6", rough=0.5):
+            k.box(0.26, 0.4, 0.015, -0.46, 0, 0.74, bottom=True)
+        with k.ink("C1.0", rough=0.8):
+            k.box(0.2, 0.3, 0.02, -0.46, 0, 0.755)
+    with k.ink("B", rough=0.5):
+        k.box(0.78, 0.5, 0.82, 0.42, 0.04)
+    with k.ink("B0.7", rough=0.5):
+        k.box(0.01, 0.006, 0.76, 0.42, -0.213, 0.03)
+    for i in range(3):
+        for j in range(int(k.rng.integers(2, 5))):
+            with k.ink(["C1.0", "A0.9", "C0.85"][(i + j) % 3], rough=0.6):
+                k.box(0.215, 0.3, 0.052, 0.17 + 0.25 * i, 0.02, 0.82 + 0.054 * j)
+
+
+@thing("table_nails", USUAL, **HERE)
+def table_nails(k):
+    """A narrow white table with a lamp, a cushion for the hand and small bottles, a chair on either side."""
+    with k.ink("#eeeae4", rough=0.25):
+        k.box(1.0, 0.44, 0.035, 0, 0, 0.72, bottom=True), k.box(0.03, 0.4, 0.72, -0.47, 0), k.box(0.03, 0.4, 0.72, 0.47, 0), k.box(0.9, 0.02, 0.4, 0, 0.18, 0.32)
+    with k.ink("#c9b08a", rough=0.3, metal=0.6):                     # lamp
+        k.lathe([(0.06, 0), (0.06, 0.012), (0, 0.016)], 16, 0.32, 0.1, 0.755), k.tube([(0.32, 0.1, 0.77), (0.36, 0.1, 1.05), (0.12, 0.04, 1.17)], 0.008, 6)
+    with k.ink("#fff6ea", kind="light", bright=1.6):
+        k.box(0.3, 0.05, 0.015, 0.02, 0.03, 1.15, bottom=True)
+    with k.ink("#c98f9a", rough=0.9):
+        soft(k, 0.26, 0.11, 0.06, 0.0, -0.05, 0.755, 0.5)
+    for j in range(2):
+        for i in range(8):
+            with k.ink(k.some("#c8231f", "#d9455a", "#7c2f5c", "#f0b8b0", "#e6b52c", "#4aa3b8", "#2a3550", "#d98fa0"), rough=0.1):
+                k.lathe([(0.011, 0), (0.013, 0.035), (0.005, 0.042)], 8, -0.43 + 0.032 * i, 0.12 - 0.04 * j, 0.755)
+            with k.ink("#1b1b1d", rough=0.3):
+                k.lathe([(0.006, 0.042), (0.005, 0.075), (0, 0.075)], 6, -0.43 + 0.032 * i, 0.12 - 0.04 * j, 0.755)
+    for s in (-1, 1):
+        padded_chair(k, s * 0.78, -0.02, -90 * s, "#b98a8f", "#c9b08a", 0.84, 0.46)
