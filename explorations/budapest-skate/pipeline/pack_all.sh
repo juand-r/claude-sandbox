@@ -1,7 +1,7 @@
 #!/bin/bash
 # Packs the whole city for the game (stage 2), in the order in which the steps need each other.  Stops at the first fault.
 #
-#     bash pack_all.sh [first step] [processes]        about two hours with 3 processes on 4 cores; default: from step 1 with 3
+#     bash pack_all.sh [first step] [processes]        about three hours with 3 processes on 4 cores; default: from step 1 with 3
 #     ONLY="0,0 1,0" bash pack_all.sh                  the steps that work region by region do only these; the others always do the whole city
 #
 # After small changes single steps are enough.  What needs what:
@@ -40,37 +40,38 @@ shared() {                                                          # a step who
 }
 
 one terrain_level.py "$MANY"    #  1  pits and humps out of the streets
-one decks.py                    #  2  heights of the bridges
-one pillars.py                  #  3
-one buildings.py from assemble  #  4
-one facade_table.py             #  5
-one roof_posts.py               #  6
-shared pack_ground.py           #  7
-one landing_stages.py           #  8  pontoons, gangways and ships on the Danube
-shared pack_buildings.py        #  9
-shared pack_sky.py              # 10  how much sky every place sees
-shared pack_attic.py            # 11
-one pack_transit.py times       # 12
-one pack_library.py             # 13
-one pack_traffic.py             # 14  the lanes; pack_props.py keeps parked cars off them, pack_marks.py the lines of parking places
-shared pack_marks.py            # 15
-shared pack_wires.py            # 16
-shared pack_props.py            # 17
-shared pack_lines.py            # 18
-shared pack_shops.py            # 19  which window axes belong to which shop, and where the doors are
-one pack_names.py words         # 20
-shared pack_names.py            # 21
-one pack_trees.py               # 22
-shared pack_walks.py            # 23
-one pack.py all                 # 24
-one pack_far.py                 # 25
-one pack_lamps.py               # 26
-shared pack_albedo.py           # 27
-one pack_albedo.py base         # 28
-one pack_landmarks.py           # 29
-one pack_transit.py library     # 30
-one pack_streets.py             # 31
-one pack_map.py                 # 32
-one pack_game.py                # 33
-one pack_rooms.py               # 34  things behind shop windows; needs only the figures of web/data/people
+one terrain_paved.py "$MANY"    #  2  pavements, quays and squares even; everything after it asks for heights
+one decks.py                    #  3  heights of the bridges
+one pillars.py                  #  4
+one buildings.py from assemble  #  5
+one facade_table.py             #  6
+one roof_posts.py               #  7
+shared pack_ground.py           #  8
+one landing_stages.py           #  9  pontoons, gangways and ships on the Danube
+shared pack_buildings.py        # 10
+shared pack_sky.py              # 11  how much sky every place sees
+shared pack_attic.py            # 12
+one pack_transit.py times       # 13
+one pack_library.py             # 14
+one pack_traffic.py             # 15  the lanes; pack_props.py keeps parked cars off them, pack_marks.py the lines of parking places
+shared pack_marks.py            # 16
+shared pack_wires.py            # 17
+shared pack_props.py            # 18
+shared pack_lines.py            # 19
+shared pack_shops.py            # 20  which window axes belong to which shop, and where the doors are
+one pack_names.py words         # 21
+shared pack_names.py            # 22
+one pack_trees.py               # 23
+shared pack_walks.py            # 24
+one pack.py all                 # 25
+one pack_far.py                 # 26
+one pack_lamps.py               # 27
+shared pack_albedo.py           # 28
+one pack_albedo.py base         # 29
+one pack_landmarks.py           # 30
+one pack_transit.py library     # 31
+one pack_streets.py             # 32
+one pack_map.py                 # 33
+one pack_game.py                # 34
+one pack_rooms.py               # 35  things behind shop windows; needs only the figures of web/data/people
 echo "$(date -u +%H:%M:%S) all done"

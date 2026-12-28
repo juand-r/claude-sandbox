@@ -61,6 +61,8 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    rise or the way below must sink until the clearance is there (4.9 m over a street, 6.2 m over a railway, plus 0.9 m for the bridge itself). The one
    whose height is known less well moves more. The slopes near the bridge should stay below 1.5 % for railways, 6 % for main streets and 10 % for others.
    The two ends of a bridge may not differ much in height either. This rule also holds for bridges over streams.
+   A way that leaves the grid is cut at its edge. (Until 28 December 2026 such ways were left out. The main line below Ráday Gedeon utca in the far east was among them,
+   so no room was made below that bridge, and its street rose by 35 to 58 percent.)
 7. `terrain_grid.py` makes the final 8 m grid. It adds a correction to the smooth surface. The correction bends like a thin plate which is cut along the
    mapped walls, quays and cliffs. Streets pull on it over their whole width, so they come out level from side to side. Beside a wall the blurred
    satellite model is hardly trusted. The two sides take their height from the ground farther away, from laser points and from streets.
@@ -84,6 +86,13 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
 10. `terrain_level.py` levels closed pits and humps in paved ground (more than 45 cm; at most 2500 and 1200 m2): it joins the ground around each one by a smooth surface. What walls, stairs, water,
    landmarks or bridges explain stays. The step reads the finished terrain and writes `terrain_level.npz`. Test: `tests/ground_level_test.py`.
    A way under a bridge counts more than the ways beside it. The road that leaves a bridge counts still more over its first metres, near its middle line.
+11. `terrain_paved.py` makes pavements, quays and squares even. Point 8 gives exact heights to the ways and, where the houses leave room, to a strip of pavement; the rest of the paved ground still
+   followed the 8 m grid. Now all paved ground of a street space is one thin elastic plate on a grid of 2 m. It is cut at its outer edge, at houses and at walls that hold ground, so the slope beside it
+   does not bend it. It is held in the middle of all streets, tracks and paths. Near a carriageway it wants the height of the carriageway, further away the height that the ground has now; where that
+   ground climbs faster than a street can, its height counts for nothing. Paved ground between a street and the Danube takes the height of the street up to its edge, and the paths on it too: the heights
+   measured there mix the quay with the water. Two ways on two levels (0.6 m and 30 percent apart) keep the bank between them. Beside the plate the old ground takes over within a few metres.
+   Earlier cures moved the waves to other places. So all ways and pavements are measured after the solution, and around each place that has become worse by more than 5 cm the ground stays as it was;
+   this is tried four times. The step writes `terrain_paved.npz` (heights at 5 x 5 points for some cells of the grid) and needs `ground_cache/part`. Test: `tests/ground_paved_test.py`.
 
 An 8 m grid cannot hold a vertical wall. A wall becomes a steep slope one or two cells wide. The nodes in the water that are within 12 m of a quay wall
 have the height of the nearest land, so that the quay is level up to its edge. So `h` is not the river bed there. Compare with `water` before you use `h` as a bed.

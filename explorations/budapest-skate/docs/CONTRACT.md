@@ -51,6 +51,7 @@ All pickles hold plain Python objects, numpy arrays and shapely geometries in `(
 - `REPO/pipeline/terrain.py` has `height(e, n)` (vectorised, bilinear).
 - `terrain_strips.pkl`: exact height profiles along all ways where the 8 m grid is too coarse, at bridges and elsewhere (docs/sources/terrain.md, step 8); key "fade", optional: metres over which a strip fades out. `packlib.Terrain.height` blends them in; the packers ask only that function.
 - `terrain_level.npz`: `cell` int16 [n, 2] column and row in the 8 m grid, `add` float32 [n, 5, 5] metres (rows to the north, every 2 m): what `terrain_level.py` adds to take pits and humps out of the streets; `packlib.Terrain.height` adds it.
+- `terrain_paved.npz`: `cell` as above, `z` float32 [n, 5, 5] metres above the sea, `on` bool [n, 5, 5]: where it is true `packlib.Terrain.height` takes `z` instead of the height from all files above. Made by `terrain_paved.py`: even pavements, quays and squares.
 
 ### buildings.pkl (owner: buildings)
 List of dicts, one for each building or building part that is drawn:

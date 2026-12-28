@@ -50,40 +50,66 @@ def landmark_ground(what):
     return out
 
 
-LEVEL_FILE, LEVEL_CELL = "terrain_level.npz", 2.0                  # terrain_level.py
+LEVEL_FILE, PAVED_FILE, LEVEL_CELL = "terrain_level.npz", "terrain_paved.npz", 2.0        # terrain_level.py, terrain_paved.py; metres between their points
 
 
-class Level:
-    """What terrain_level.py adds to the heights: takes pits and humps out of the streets."""
-    def __init__(self, path, terrain):
-        with np.load(path) as d:
-            cell, self.add = d["cell"], d["add"]
+class Cells:
+    """Values every LEVEL_CELL metres in some cells of the grid of the terrain."""
+    def __init__(self, cell, terrain):
         self.t = terrain
-        self.which = np.full(terrain.h.shape, -1, np.int32)        # for each cell of the grid of the terrain the number of its values, -1: nothing is added
+        self.which = np.full(terrain.h.shape, -1, np.int32)        # for each cell of the terrain the number of its values, -1: it has none
         self.which[cell[:, 1], cell[:, 0]] = np.arange(len(cell))
 
-    def apply(self, e, n, h):
+    def find(self, e, n):
+        """-> which of the points lie in a cell with values, and a function that reads an array [cell, 5, 5] there"""
         t, (ny, nx) = self.t, self.which.shape
         x, y = (e - t.E0) / t.STEP, (n - t.N0) / t.STEP
         i, j = np.clip(x.astype(int), 0, nx - 1), np.clip(y.astype(int), 0, ny - 1)
         k = self.which[j, i]
         m = np.flatnonzero(k >= 0)
-        a, last = self.add[k[m]], self.add.shape[1] - 1
+        k, last = k[m], round(t.STEP / LEVEL_CELL)
         x, y = (np.clip((v - c) * last, 0, last) for v, c in ((x[m], i[m]), (y[m], j[m])))
         u, v = np.minimum(x.astype(int), last - 1), np.minimum(y.astype(int), last - 1)
-        fx, fy, at = x - u, y - v, np.arange(len(m))
-        h[m] += (a[at, v, u] * (1 - fx) + a[at, v, u + 1] * fx) * (1 - fy) + (a[at, v + 1, u] * (1 - fx) + a[at, v + 1, u + 1] * fx) * fy
+        fx, fy = x - u, y - v
+        return m, lambda a: (a[k, v, u] * (1 - fx) + a[k, v, u + 1] * fx) * (1 - fy) + (a[k, v + 1, u] * (1 - fx) + a[k, v + 1, u + 1] * fx) * fy
+
+
+class Level(Cells):
+    """What terrain_level.py adds to the heights: takes pits and humps out of the streets."""
+    def __init__(self, path, terrain):
+        with np.load(path) as d:
+            super().__init__(d["cell"], terrain)
+            self.add = d["add"]
+
+    def apply(self, e, n, h):
+        m, read = self.find(e, n)
+        h[m] += read(self.add)
+
+
+class Paved(Cells):
+    """The heights of pavements, quays and squares from terrain_paved.py, instead of those of the grid and the strips.  At points that are not `on` the old height stays."""
+    def __init__(self, path, terrain):
+        with np.load(path) as d:
+            super().__init__(d["cell"], terrain)
+            self.z, self.on = d["z"], d["on"].astype(np.float32)
+
+    def apply(self, e, n, h):
+        m, read = self.find(e, n)
+        h[m] += (read(self.z) - h[m]) * read(self.on)
 
 
 class Terrain:
-    """Bilinear height of the bare ground, metres above sea level, with the exact heights of the streets (strips.py) and the levelled places of the landmarks (pads)."""
+    """Bilinear height of the bare ground, metres above sea level, with the exact heights of the streets (strips.py), even pavements and squares (terrain_paved.py) and the levelled places of the
+    landmarks (pads)."""
     E0, N0, STEP = -11264.0, -10240.0, 8.0
     SLOPE = 3.0                                                    # metres in which the ground beside a pad or a strip returns to the terrain
 
-    def __init__(self, pads=True, level=True):
+    def __init__(self, pads=True, level=True, paved=True):
+        """level, paved: with what terrain_level.py and terrain_paved.py found; the second builds on the first"""
         d = np.load(BUILD / "terrain.npz")
         self.h, self.water = d["h"], d["water"]
         self.level = Level(BUILD / LEVEL_FILE, self) if level and (BUILD / LEVEL_FILE).exists() else None      # only the real city has it
+        self.paved = Paved(BUILD / PAVED_FILE, self) if level and paved and (BUILD / PAVED_FILE).exists() else None
         strips = BUILD / "terrain_strips.pkl"                       # only the real city has it
         self.strips = Strips(strips, self.SLOPE) if strips.exists() else None
         self.pads = landmark_ground("pads") if pads else []
@@ -106,7 +132,7 @@ class Terrain:
 
     def height(self, e, n):
         h = self._sample(self.h, e, n)
-        if not self.pads and not self.strips and not self.level:
+        if not self.pads and not self.strips and not self.level and not self.paved:
             return h
         e, n, h = np.broadcast_arrays(np.asarray(e, float), np.asarray(n, float), h)
         flat, ef, nf = np.array(h, float).ravel(), e.ravel(), n.ravel()
@@ -114,6 +140,8 @@ class Terrain:
             self.strips.apply(ef, nf, flat)
         if self.level:
             self.level.apply(ef, nf, flat)
+        if self.paved:
+            self.paved.apply(ef, nf, flat)
         near = np.zeros(0, int) if not self.pads else np.flatnonzero(self._mask[np.clip(((nf - self.N0) / self.STEP).astype(int), 0, self.h.shape[0] - 1), np.clip(((ef - self.E0) / self.STEP).astype(int), 0, self.h.shape[1] - 1)])
         if len(near):
             pts = shapely.points(ef[near], nf[near])

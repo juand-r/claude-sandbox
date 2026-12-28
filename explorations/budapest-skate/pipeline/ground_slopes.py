@@ -42,6 +42,13 @@ def steepness(h):
     return np.hypot(de, dn)
 
 
+def on_land(h, wet, axis):
+    """Rise over run at each point along one axis, from the neighbours on land alone; none beside it: 0"""
+    d = np.diff(np.where(wet, np.nan, h), axis=axis) / CELL
+    sides = [np.insert(d, at, np.nan, axis=axis) for at in (0, d.shape[axis])]
+    return sum(map(np.nan_to_num, sides)) / np.maximum(sum(map(np.isfinite, sides)), 1)
+
+
 def outlines(v, level, e0, n0):
     """Polygons in which the grid v (first row in the south, first value at e0, n0) lies above a level."""
     v = np.pad(v, 1)                                               # so that every line closes
@@ -111,18 +118,20 @@ class Quays:
         wet, line = burn(river, False), burn(edge, True)
         far = scipy.ndimage.distance_transform_edt(~line) * CELL
         land = ~wet & (far <= BEHIND)
-        gn, ge = np.gradient(np.where(wet, np.nan, h), CELL)
-        slope = np.nan_to_num(np.hypot(ge, gn), nan=1.0)            # beside the water the slope is not known: a wall
+        slope = np.hypot(on_land(h, wet, 1), on_land(h, wet, 0))
         part, _ = scipy.ndimage.label(land & (slope > LEVEL))
         steep = np.unique(part[land & (slope > STEEP) & (part > 0)])
         fill = np.isin(part, steep[steep > 0]) & (part > 0)
         top = self.climb(h, fill, wet)
-        up = np.where(fill & (top - h > FILL), top, h)
+        higher = fill & (top - h > FILL)
+        up = np.where(higher, top, h)
+        # land beside the filling counts with its own height: between two points the terrain is finer than this grid, and what it says there would leave teeth along the edge of the filling
+        filled = scipy.ndimage.binary_dilation(higher, np.ones((3, 3))) & ~wet
         # the wall stands on the edge of the water: points of the river beside it take the height of the land next to them
         near = scipy.ndimage.distance_transform_edt(wet, return_distances=False, return_indices=True)
         reach = wet & (far <= 2 * CELL)
         up[reach] = up[tuple(near)][reach]
-        self.up, self.w = up, (fill & (top - h > FILL)).astype(float)
+        self.up, self.w = up, filled.astype(float)
         self.w[reach] = self.w[tuple(near)][reach]
         self.on = bool(self.w.any())
 
