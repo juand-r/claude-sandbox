@@ -1,7 +1,8 @@
 """Red Cross headquarters, Disz ter 1: Alajos Hauszmann and Sandor Hultl, 1902 to 1903; pulled down after the war and built again with the old fronts until 2025. White, two round corners with domes of grey metal.
 
 Measured: outline from the map (front to the south-east 27 m between the corners, side to Disz ter 35 m). Heights and window axes from photograph 01 of 9 March 2025 (focal length known, 2.5 pixels off):
-string courses 4.9 and 13.9, main cornice 19.1, gable over the door 22.9, edge of the steep roof 25.2, lantern of the domes 28.4, needles 34.3 m. The laser scan has the roof edge at the same height.
+string courses 4.9 and 13.9, main cornice 18.25 (its lip stands 1 m before the wall), gable over the door 22.9, edge of the steep roof 25.2, lantern of the domes 28.1, needles 34.3 m. The laser scan has the roof edge at the same height.
+Domes: radius 3.1 at 22 m, 2.9 at 23.3, 2.2 at 24.8, 1.45 at the lantern (26.3); stone dormer 4.1 m wide at its foot, 2.3 at the shoulders, top 22.4 m.
 Stone work of the first floor from photograph 03, roof and dome from 04.
 Guessed: north-east side (built like the side to Disz ter), the last four windows of the side to Disz ter (mirror of the first ones), the court.
 
@@ -27,7 +28,7 @@ E, N, FRONT, GROUND = -281.6, 167.1, 140.0, 161.92
 FOOT, PLINTH = -4.2, -0.6
 SILL = (0.3, 5.4, 9.96, 14.27)                                     # sills and heights of the windows, storey by storey
 TALL = (2.65, 2.2, 1.95, 1.9)
-CORN, TOP, OUT, EDGE = 18.15, 19.1, 1.0, 25.2                      # main cornice, upper edge of the steep roof
+CORN, TOP, OUT, EDGE = 17.3, 18.25, 1.0, 25.2                      # main cornice, upper edge of the steep roof
 A, RA = (-14.7, -16.1), 4.65                                       # middle and radius of the south corner
 B, RB = (12.9, -15.6), 4.1                                         # of the east corner
 STEPS = (17.5, 17.0, 21.0, 17.0, 17.5)                             # degrees of the five flat pieces of a round corner
@@ -45,10 +46,11 @@ RING = [*LEFT, *RIGHT, BACK_R, BACK_L]                             # counter-clo
 
 
 def materials(k):
-    k.material("wall", "#c9c2b4", vary=0.04)
-    k.material("base", "#c9c2b4", pattern="bands", size=(1.0, 0.42), line=0.03, color2="#a09988", vary=0.03)
-    k.material("trim", "#d2ccbf", vary=0.04)
-    k.material("stone", "#bdb19f", pattern="ashlar", size=(1.2, 0.7), line=0.015, color2="#958a78", vary=0.08)
+    new = 0.68                                                     # plaster of 2025: below 0.7 the game does not make it old (weathered() in models.js)
+    k.material("wall", "#dbd4c6", rough=new, vary=0.02)
+    k.material("base", "#dbd4c6", rough=new, pattern="bands", size=(1.0, 0.42), line=0.03, color2="#aba493", vary=0.02)
+    k.material("trim", "#e2dccf", rough=new, vary=0.02)
+    k.material("stone", "#c9bfad", rough=new, pattern="ashlar", size=(1.2, 0.7), line=0.015, color2="#a1967f", vary=0.05)
     k.material("glass", "#39434a", rough=0.12, kind="window", pattern="panes", size=(0.55, 1.1), line=0.08, color2="#3a4634", lit=0.25)
     k.material("door", "#3a2c22", rough=0.6, pattern="planks", size=(0.5, 1.2), line=0.03, color2="#241a13", vary=0.1)
     k.material("roof", "#474e54", rough=0.55, metal=0.25, pattern="bands", size=(1.0, 0.36), line=0.03, color2="#33393e", vary=0.08)
@@ -218,43 +220,48 @@ def dome(k, c, r, out):
     n = (24, 14, 8)[k.lod]
     s = r / RA
     with k.use("roof"):
-        k.lathe([(4.15 * s, 19.3), (4.02 * s, 20.6), (3.75 * s, 22.6), (3.55 * s, 23.6)] if k.lod < 2 else [(4.15 * s, 19.3), (3.5 * s, 23.9)], n, *c)
-        k.lathe([(3.4 * s, 24.2), (3.12 * s, 25.0), (2.6 * s, 25.7), (1.95 * s, 26.25), (1.6 * s, 26.5)] if k.lod < 2 else [(3.5 * s, 23.9), (2.7 * s, 25.7), (1.3 * s, 26.8)], n, *c)
+        k.lathe([(3.45 * s, TOP), (3.4 * s, 19.6), (3.2 * s, 21.6), (3.1 * s, 22.5)] if k.lod < 2 else [(3.45 * s, TOP), (3.15 * s, 22.9)], n, *c)
+        k.lathe([(3.02 * s, 23.1), (2.82 * s, 23.8), (2.42 * s, 24.5), (1.95 * s, 25.2), (1.58 * s, 25.85), (1.45 * s, 26.1)] if k.lod < 2 else [(3.15 * s, 22.9), (2.3 * s, 24.7), (1.4 * s, 26.2)], n, *c)
     with k.use("lead"):
         if k.lod < 2:
-            k.lathe([(3.55 * s, 23.6), (3.75 * s, 23.7), (3.75 * s, 23.95), (3.55 * s, 24.05), (3.5 * s, 24.2), (3.38 * s, 24.22)], n, *c)
-            k.lathe([(1.55 * s, 26.45), (1.9 * s, 26.55), (1.9 * s, 26.75), (1.35 * s, 26.85), (1.2 * s, 27.4), (1.4 * s, 27.5), (1.35 * s, 27.65), (0.85 * s, 28.1), (0.4, 28.4), (0.25, 28.65), (0.42, 28.95), (0.42, 29.2), (0.18, 29.5), (0.1, 30.0), (0.07, 32.3), (0.2, 32.4), (0.06, 32.55), (0.015, 34.3)], n // 2, *c)
+            k.lathe([(3.1 * s, 22.5), (3.32 * s, 22.6), (3.32 * s, 22.85), (3.12 * s, 22.95), (3.1 * s, 23.1), (3.0 * s, 23.12)], n, *c)
+            k.lathe([(1.42 * s, 26.05), (1.66 * s, 26.15), (1.66 * s, 26.35), (1.2 * s, 26.45), (1.05 * s, 26.95), (1.25 * s, 27.05), (1.2 * s, 27.2), (0.75 * s, 27.65), (0.4, 27.95), (0.22, 28.2), (0.4, 28.5), (0.4, 28.8), (0.18, 29.1), (0.1, 29.6), (0.07, 32.3), (0.2, 32.4), (0.06, 32.55), (0.015, 34.3)], n // 2, *c)
             for i in range(4):
                 t = math.radians(out + 45 + 90 * i)
-                k.lathe([(0.14, 26.7), (0.2, 27.0), (0.08, 27.3), (0.02, 27.8)], 5, c[0] + 1.75 * s * math.cos(t), c[1] + 1.75 * s * math.sin(t))
+                k.lathe([(0.14, 26.3), (0.2, 26.6), (0.08, 26.9), (0.02, 27.5)], 5, c[0] + 1.52 * s * math.cos(t), c[1] + 1.52 * s * math.sin(t))
             if k.lod == 0:
                 for i in range(4):                                 # raised ribs of the dome
                     t = math.radians(out + 45 + 90 * i)
-                    k.tube([(c[0] + q * s * math.cos(t), c[1] + q * s * math.sin(t), z) for q, z in ((3.45, 24.25), (3.18, 25.0), (2.66, 25.72), (2.0, 26.28))], 0.16, 5)
+                    k.tube([(c[0] + q * s * math.cos(t), c[1] + q * s * math.sin(t), z) for q, z in ((3.05, 23.15), (2.86, 23.8), (2.46, 24.52), (1.99, 25.22), (1.6, 25.88))], 0.16, 5)
         else:
-            k.lathe([(1.3 * s, 26.8), (1.2 * s, 27.8), (0.25, 28.8), (0.02, 33.5)], 5, *c)
-    with k.at(*c, 0, yaw=out + 90), k.at(0, -4.05 * s, 0):         # dormer of stone
+            k.lathe([(1.4 * s, 26.2), (1.1 * s, 27.2), (0.25, 28.3), (0.02, 33.8)], 5, *c)
+    with k.at(*c, 0, yaw=out + 90), k.at(0, -4.35 * s, 0):         # dormer of stone, with scrolls at its foot, nearly over the wall below
+        half = [(2.05, TOP - 0.02), (2.0, 18.85), (1.5, 19.15), (1.15, 19.8), (1.05, 20.6), (1.2, 21.0), (1.25, 21.45), (0.8, 21.65), (0.55, 22.2), (0, 22.4)]
+        o, back = [(-a * s, b) for a, b in half[:0:-1]][1:] + [(-half[0][0] * s, half[0][1])] + [(a * s, b) for a, b in half], 1.7 * s
         with k.use("trim"):
-            o = [(-1.2, 19.2), (1.2, 19.2), (1.1, 20.4), (0.85, 21.2), (0.95, 22.0), (0.6, 22.5), (0, 23.2), (-0.6, 22.5), (-0.95, 22.0), (-0.85, 21.2), (-1.1, 20.4)]
-            win = arched(0, 19.5, 1.05, 1.95)
+            win = arched(0, 18.5, 1.08 * s, 1.75)
             if k.lod < 2:
                 k.wall(1, 1, [win], 0.25, outline=Polygon(o), glass="glass", reveal="trim")
-                s8.frame(k, win, 0.18, 0.1)
-                s14.moulding(k, [(-1.05, 22.1), (-0.6, 22.5), (0, 23.15), (0.6, 22.5), (1.05, 22.1)], [(0, 0), (0.25, 0.1), (0.25, 0.2), (0, 0.22)])
-                for z0, x0, z1, x1 in ((19.2, 1.2, 20.4, 1.1), (20.4, 1.1, 21.2, 0.85), (21.2, 0.85, 22.0, 0.95), (22.0, 0.95, 22.5, 0.6), (22.5, 0.6, 23.2, 0.0)):
-                    k.face([(x0, 0, z0), (x0, 1.6, z0), (x1, 1.6, z1), (x1, 0, z1)]); k.face([(-x0, 1.6, z0), (-x0, 0, z0), (-x1, 0, z1), (-x1, 1.6, z1)])
-                k.lathe([(0.12, 23.1), (0.3, 23.5), (0.12, 23.8), (0.02, 24.2)], 6, 0, 0.2)
+                s8.frame(k, win, 0.2, 0.12)
+                s14.moulding(k, [(-1.25 * s, 21.4), (-0.8 * s, 21.62), (-0.55 * s, 22.15), (0, 22.36), (0.55 * s, 22.15), (0.8 * s, 21.62), (1.25 * s, 21.4)], [(0, 0), (0.28, 0.08), (0.28, 0.2), (0, 0.24)])
+                for (x0, z0), (x1, z1) in zip(half, half[1:]):
+                    x0, x1 = x0 * s, x1 * s
+                    k.face([(x0, 0, z0), (x0, back, z0), (x1, back, z1), (x1, 0, z1)]); k.face([(-x0, back, z0), (-x0, 0, z0), (-x1, 0, z1), (-x1, back, z1)])
                 if k.lod == 0:
                     for t in (-1, 1):
-                        s8.relief(k, Polygon(s4.circle(t * 1.05, 19.75, 0.42, 8)), 0.16)
-                with k.at(0, 1.6, 0, yaw=180):
+                        s8.relief(k, Polygon(s4.circle(t * 1.62 * s, 18.75, 0.42 * s, 10)), 0.22)
+                        s8.relief(k, shapely.box(*sorted((t * 0.74 * s, t * 0.98 * s))[:1], 18.4, *sorted((t * 0.74 * s, t * 0.98 * s))[1:], 21.2), 0.1)
+                    s8.relief(k, Polygon(s4.circle(0, 21.1, 0.42 * s, 9)), 0.16)
+                with k.at(0, back, 0, yaw=180):
                     s14.sheet(k, [(-a, b) for a, b in o][::-1], 0.0)
+                with k.use("lead"):
+                    k.lathe([(0.1, 22.3), (0.32, 22.75), (0.12, 23.05), (0.02, 23.4)], 6, 0, 0.3)
             else:
                 s14.sheet(k, o, 0.0)
                 with k.at(yaw=180):
                     s14.sheet(k, [(-a, b) for a, b in o][::-1], 0.0)
                 with k.use("glass"):
-                    k.face([(-0.5, -0.04, 19.5), (0.5, -0.04, 19.5), (0.5, -0.04, 21.3), (-0.5, -0.04, 21.3)])
+                    k.face([(-0.52, -0.04, 18.5), (0.52, -0.04, 18.5), (0.52, -0.04, 20.2), (-0.52, -0.04, 20.2)])
 
 
 def roof(k):

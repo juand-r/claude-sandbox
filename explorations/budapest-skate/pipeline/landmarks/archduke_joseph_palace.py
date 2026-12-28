@@ -36,10 +36,11 @@ BAND, G0, F1, STR, F2, ARC, PAR = 5.1, 6.23, 11.78, 17.4, 17.55, 22.7, 24.0
 
 
 def materials(k):
-    k.material("wall", "#aaa195", pattern="ashlar", size=(1.5, 0.42), line=0.016, color2="#8b8277", vary=0.06)
-    k.material("boss", "#b5ab9c", pattern="ashlar", size=(1.1, 0.5), line=0.035, color2="#857b6e", vary=0.12)
-    k.material("trim", "#c6bfb3", vary=0.05)
-    k.material("panel", "#a0978a", vary=0.08)
+    new = 0.68                                                     # plaster and stone of 2022 to 2026: below 0.7 the game does not make them old (weathered() in models.js)
+    k.material("wall", "#a89f93", rough=new, pattern="ashlar", size=(1.5, 0.42), line=0.016, color2="#8b8277", vary=0.04)
+    k.material("boss", "#c2b9ab", rough=new, pattern="ashlar", size=(1.1, 0.5), line=0.035, color2="#93897b", vary=0.08)
+    k.material("trim", "#dbd5ca", rough=new, vary=0.03)
+    k.material("panel", "#a0978a", rough=new, vary=0.05)
     k.material("glass", "#4a5560", rough=0.12, kind="window", pattern="panes", size=(0.6, 0.9), line=0.07, color2="#d5d3cb", lit=0.2)
     k.material("dark", "#3b3834", rough=0.8)
     k.material("door", "#8f6a3c", rough=0.6, pattern="planks", size=(0.3, 5.0), line=0.02, color2="#5d4426", vary=0.1)
