@@ -20,6 +20,7 @@ const MANY = { walls: 3, a: 4, b: 3, ink: 3 };                      // colours o
 const FILL = -1, NEVER = 99;
 const WINDOW = [0, 0.62], DAY_FALL = 0.7;                          // the window takes this part of the glass, from the left, the door the rest; how fast daylight fades into the room
 const FLOORS = ['boards', 'tiles', 'chequers', 'plain'], CURTAINS = [undefined, 'cloth', 'lace'];
+const DAY_BLUE = 0.4;                                              // how much of the blue of the sky the daylight in a room keeps: it comes from the sunlit street as well
 const NIGHT_LAMP = 0.95, DAY_LAMP = 0.6, DAY_IN = 0.8, LED_DAY = 2; // light in a shop: of its lamps, as a share of a lit window (uNight.z) and by day of the light of the sky; of the sky just behind the glass; of a luminous sign by day
 export const COARSEST = 2;                                          // smaller copies of the sheet (MIPS in pack_rooms.py)
 
@@ -61,6 +62,7 @@ uniform mediump sampler2D tRooms; uniform highp sampler2D tPlan;
 #define PLAN(x, y) texelFetch(tPlan, ivec2(x, y), 0)
 const float DISPLAY = 0.4, FLOOR = 0.08;                           // metres from the glass to the display; the floor lies so much above the pavement
 struct Shop { int row; uint who; bool open; vec3 a, b, c; };       // who: number of the shop, from which all chance comes; a, b, c: its three paints
+vec3 dayInside() { return mix(vec3(dot(uSH[0].rgb, vec3(0.2126, 0.7152, 0.0722))), uSH[0].rgb, ${DAY_BLUE}) * ${DAY_IN}; }
 struct Lights { vec3 day, lamp; float fall, even, cell, high, deep; };   // the lamps hang in a row, in the middle of cells of this width
 
 bool openNow(House h) { vec4 t = PLAN(${TRADES} + h.trade, 1); float a = t.x + t.z * hashU(h.tenant + 7u), b = t.y + t.z * hashU(h.tenant + 8u), now = uNight.w; return b > 24.0 ? now > a || now < b - 24.0 : now > a && now < b; }
@@ -114,7 +116,7 @@ void shopRoom(Pane p, House h, out vec3 lit, out vec3 shine) {
   Shop s = Shop(row, h.tenant, openNow(h), PLAN(${COLUMN.a} + int(${MANY.a}.0 * hashU(h.tenant + 41u)), row).rgb, PLAN(${COLUMN.b} + int(${MANY.b}.0 * hashU(h.tenant + 42u)), row).rgb, PLAN(${COLUMN.c}, row).rgb);
   float wide = p.room.x * float(h.wide), high = p.room.y - 0.2, steep = 1.0 / p.dir.z, turn = 2.0 / (length(vec3(uVPNow[0][1], uVPNow[1][1], uVPNow[2][1])) * uRes.y), px0 = p.px * sqrt(p.dir.z);          // turn: size of a pixel 1 m away; px0: at flat angles between the length and the width of what a pixel covers
   vec3 o = vec3(p.room.x * float(h.nth) + p.at.x, p.at.y - FLOOR, 0.0), box = vec3(wide, high, room.x), t3 = (step(0.0, p.dir) * box - o) / (p.dir + (step(0.0, p.dir) * 2.0 - 1.0) * 1e-4); vec2 slope = p.dir.xy * steep, on = p.in01 * p.size;
-  float end = min(t3.x, min(t3.y, max(t3.z, 0.0))), cell = wide / max(1.0, floor(wide / more.x + 0.5)); Lights light = Lights(uSH[0].rgb * ${DAY_IN} * part.w, shopLamp(h, row), upper.w, PLAN(${COLUMN.lamp}, row).w, cell, room.w > 0.0 ? room.w : high + room.w, room.y);
+  float end = min(t3.x, min(t3.y, max(t3.z, 0.0))), cell = wide / max(1.0, floor(wide / more.x + 0.5)); Lights light = Lights(dayInside() * part.w, shopLamp(h, row), upper.w, PLAN(${COLUMN.lamp}, row).w, cell, room.w > 0.0 ? room.w : high + room.w, room.y);
   vec2 window = part.xy * p.size.x, pane_ = on.x < window.x ? vec2(0.0, window.x) : on.x > window.y ? vec2(window.y, p.size.x - window.y) : vec2(window.x, window.y - window.x); bool door = on.x < window.x || on.x > window.y;
   if (there) {
     // ---- on the glass ----
