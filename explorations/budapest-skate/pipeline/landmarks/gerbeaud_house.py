@@ -33,10 +33,10 @@ CAP = 16.35                                                         # top of the
 
 
 def materials(k):
-    k.material("plaster", "#d3d0c8", rough=v.PAINT, vary=0.05)
-    k.material("trim", "#dbd9d2", rough=v.PAINT, vary=0.05)
-    k.material("carved", "#c8c4ba", rough=v.PAINT, vary=0.16)
-    k.material("stone", "#d5d1c8", rough=v.PAINT, pattern="ashlar", size=(1.7, 0.62), line=0.03, color2="#a9a498", vary=0.05)
+    k.material("plaster", "#c9c6be", rough=v.PAINT, vary=0.05)
+    k.material("trim", "#d2d0c9", rough=v.PAINT, vary=0.05)
+    k.material("carved", "#bfbbb1", rough=v.PAINT, vary=0.16)
+    k.material("stone", "#cbc7be", rough=v.PAINT, pattern="ashlar", size=(1.7, 0.62), line=0.03, color2="#a9a498", vary=0.05)
     k.material("marble", "#624942", rough=0.35, vary=0.14)
     k.material("plinth", "#2f302f", rough=0.4, vary=0.1)
     k.material("glass", "#39434b", rough=0.1, kind="window", pattern="panes", size=(0.62, 1.55), color2="#e6e4dd", line=0.075, lit=0.35)
@@ -51,7 +51,7 @@ def materials(k):
     k.material("yard", "#d6d1c4", vary=0.08)
     k.material("lantern", "#fff0d4", kind="light", lit=0.8)
     k.material("machine", "#c9cccb", rough=0.6, vary=0.05)
-    k.material("flutes", "#dbd9d2", rough=v.PAINT, pattern="planks", size=(0.165, 20.0), line=0.05, color2="#b9b4a8", vary=0.03)
+    k.material("flutes", "#d2d0c9", rough=v.PAINT, pattern="planks", size=(0.165, 20.0), line=0.05, color2="#b9b4a8", vary=0.03)
 
 
 def P(side, x, out=0.0):
