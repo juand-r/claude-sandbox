@@ -224,5 +224,6 @@ export function shopLamps({ wl, src, grid, cells, house, len }) {
 }
 
 // Texture units of the wall programs (tSkyVis: sky visibility of the regions, tCells: pieces of all fields of a region, tNear: blocks with real holes, tOpen: holes of the pieces, tStains: noise for dirt, tTags: graffiti)
-export const SAMPLERS = { tSkyVis: 0, tCells: 1, tNear: 2, tOpen: 3, tStains: 4, tTags: 5, tRooms: 6, tPlan: 7 };
+// tRooms: things in shops, tPlan: how shops are furnished.  tPlan has the unit of the shadow map (UNIT.shadow in core/gl.js): the walls never read that one; and 6 is kept free, the table of the walls of round 6 wants it
+export const SAMPLERS = { tSkyVis: 0, tCells: 1, tNear: 2, tOpen: 3, tStains: 4, tTags: 5, tRooms: 7, tPlan: 13 };
 export function setSamplers(gl, u) { for (const n in SAMPLERS) if (u[n]) gl.uniform1i(u[n], SAMPLERS[n]); }
