@@ -146,12 +146,22 @@ def upper(k):
     """The four upper storeys."""
     n = 8 if k.lod == 0 else 4
     big = [sym(c, BIG) for c in GROUPS]
-    with k.use("plaster"):
-        k.wall(1, 1, [(trio(c, s, n), "open") for c in GROUPS for s in "BCD"], 0.95, outline=s8.box_poly(-9.6, 9.95, 9.6, FRIEZE), reveal="inside")
-        k.wall(1, 1, [(p, "open") for p in big], 0.5, outline=s8.box_poly(-9.6, SLAB, 9.6, 9.95), reveal="grey")
+    # The light is baked for each corner. Corners of the white wall at the edge of an opening lie behind the frames and would be dark, with streaks across the whole wall:
+    # the white wall therefore ends under the frames, and the walls round the openings are grey pieces of the size of the frames.
+    band = band_shape(n, holes=False)
+    frames = [band]
+    with k.use("grey"):
+        for x, m in [*((c, 3) for c in GROUPS), (-SINGLE, 1), (SINGLE, 1)]:
+            for t in "ACD":
+                frames.append(sym(x, FRAME[t, m]))
+                hole = sym(x, BIG) if (t, m) == ("A", 3) else trio(x, t, n) if m == 3 else arch(x, FLOOR[t], ONE[t][1], ONE[t][0], n)
+                k.wall(1, 1, [(hole, "open" if m == 3 else "window")], 0.3 if m == 1 else 0.5 if t == "A" else 0.95, outline=frames[-1], glass="glass", reveal="grey" if t == "A" else "inside")
+        k.wall(1, 1, [(trio(c, "B", n), "open") for c in GROUPS], 0.95, outline=band.intersection(s8.box_poly(-9.6, 9, 9.6, 15)), reveal="inside")
         for s in (-1, 1):
             a, b = sorted((s * 9.6, s * HW))
-            k.wall(1, 1, [(arch(s * SINGLE, FLOOR[t], ONE[t][1], ONE[t][0], n), "window") for t in "ABCD"], 0.3, outline=s8.box_poly(a, SLAB, b, FRIEZE), glass="glass", reveal="inside")
+            k.wall(1, 1, [(arch(s * SINGLE, FLOOR["B"], ONE["B"][1], ONE["B"][0], n), "window")], 0.3, outline=band.intersection(s8.box_poly(a, 9, b, 15)), glass="glass", reveal="inside")
+    with k.use("plaster"):
+        g7.plane(k, s8.box_poly(-HW, 5.0, HW, FRIEZE + 0.05).difference(shapely.union_all(frames).buffer(-0.03)), 0.0)
     for c in GROUPS:                                                   # walls behind the arches
         with k.at(c, 0.95), k.use("inside"):
             for t in "BCD":

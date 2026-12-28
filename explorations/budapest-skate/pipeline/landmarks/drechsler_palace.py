@@ -17,7 +17,7 @@ from shapely.geometry import Polygon
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
-from kit import rect, arched
+from kit import rect
 from kit.kit import preview
 import shared_g7 as g7
 import shared_group8 as s8
@@ -61,19 +61,19 @@ TOP = {"single": "twin", "pair": "triple"}
 
 
 def surround(k, x, kind, z0, z1, wide, d, rich=True, rope=True):
-    """White stone round one or more arched windows, small columns between them, sill on brackets."""
-    n = 6 if k.lod == 0 and rich else 3
-    parts, holes = [], []
+    """Wall of white stone with one or more arched windows, with a raised frame, small columns and a sill. Returns its outline: the brick wall ends there (see storeys)."""
+    n = 5 if k.lod == 0 and rich else 3
+    parts, holes, panes = [], [], []
     for o, w in KINDS[kind]:
         r = w / 2
         parts.append(Polygon(q.arch_line(x + o, z0 - 0.02, z1 - r, r + wide, n)))
         holes.append(Polygon(q.arch_line(x + o, z0 - 1, z1 - r, r, n)))
-    plate = shapely.union_all(parts).difference(shapely.union_all(holes))
+        panes.append((Polygon(q.arch_line(x + o, z0, z1 - r, r, n)), "window"))
+    outer = shapely.union_all(parts)
     with k.use("stone"):
+        k.wall(1, 1, panes, 0.32, outline=outer, glass="glass", reveal="stone")
         if k.lod == 0 and rich:
-            s8.relief(k, plate, d)
-        else:
-            g7.plane(k, plate, -d)
+            s8.relief(k, outer.difference(shapely.union_all(holes)), d)
         half = max(abs(o) + w / 2 for o, w in KINDS[kind]) + wide
         if k.lod == 0 and rich:
             s8.strip(k, 2 * half + 0.2, x, z0 - 0.2, 0.2, 0.24)
@@ -87,21 +87,12 @@ def surround(k, x, kind, z0, z1, wide, d, rich=True, rope=True):
                     s8.block(k, x + o + s * (r + 0.1) - 0.07, x + o + s * (r + 0.1) + 0.07, z0, z1 - r - 0.05, d + 0.07)
                     if z0 < B0:
                         s8.block(k, x + o + s * (r + 0.1) - 0.11, x + o + s * (r + 0.1) + 0.11, z1 - r - 0.2, z1 - r, d + 0.1)
-
-
-def openings(items, n):
-    """Window holes of the three brick storeys for the axes [(x, kind, kind of the top storey), ...]."""
-    ops = []
-    for x, kind, top in items:
-        for o, w in KINDS[kind] if kind else ():
-            ops += [arched(x + o, A0, w, A1 - A0, n=n), arched(x + o, B0, w, B1 - B0, n=n)]
-        ops += [arched(x + o, C0, w, C1 - C0, n=n) for o, w in KINDS[top]]
-    return ops
+    return outer
 
 
 def storeys(k, x0, x1, items, lesenes, skip=None, rich=True):
     """Brick wall with its three rows of windows from x0 to x1 between the stone band and the frieze, with white strips. skip: shape that stays open (the loggia). Wall frame."""
-    n = 6 if k.lod == 0 and rich else 3
+    n = 5 if k.lod == 0 and rich else 3
     items = [(i[0], i[1], i[2] if len(i) > 2 else TOP[i[1]]) for i in items]
     wall = s8.box_poly(x0, S1, x1, FRIEZE + 0.2)
     wall = wall.difference(skip) if skip is not None else wall
@@ -119,13 +110,15 @@ def storeys(k, x0, x1, items, lesenes, skip=None, rich=True):
                         k.face([(x - w - 0.3, -0.07, z0 - 0.2), (x + w + 0.3, -0.07, z0 - 0.2), *(top_line if k.lod == 1 else [(x + w + 0.2, -0.07, z1 + 0.2), (x - w - 0.2, -0.07, z1 + 0.2)])])
                 q.panes(k, [(x, z0, 2 * w - 0.1, z1 - z0 - 0.15)] if k.lod == 2 else [(x + o, z0, v, z1 - z0 - 0.1) for o, v in KINDS[what]], -0.14)
     else:
-        with k.use("brick"):
-            k.wall(1, 1, openings(items, n), 0.32, outline=wall, glass="glass", reveal="stone")
+        # The light is baked for each corner. Corners of the brick wall at the edge of a window lie behind the frames and would be dark, with streaks across the whole wall:
+        # the brick wall therefore ends under the frames.
+        frames = []
         for x, kind, top in items:
             if kind:
-                surround(k, x, kind, A0, A1, 0.3, 0.07, rich)
-                surround(k, x, kind, B0, B1, 0.3, 0.07, rich)
-            surround(k, x, top, C0, C1, 0.24, 0.07, rich, rope=False)
+                frames += [surround(k, x, kind, A0, A1, 0.3, 0.07, rich), surround(k, x, kind, B0, B1, 0.3, 0.07, rich)]
+            frames.append(surround(k, x, top, C0, C1, 0.24, 0.07, rich, rope=False))
+        with k.use("brick"):
+            g7.plane(k, wall.difference(shapely.union_all(frames).buffer(-0.06, join_style=2).simplify(0.05)), 0.0)
     with k.use("carved"):
         for a, b in lesenes:
             for z0, z1 in ((S1, S3 - 0.05), (S3 + 0.25, FRIEZE)):
@@ -175,8 +168,16 @@ def middle(k):
     with k.at(AX, YM):
         storeys(k, -WM, WM, items, lesenes, LOGGIA if k.lod < 2 else None)
         holes = [arch(x, r) for x, r in ARCHES]
+        front = s8.box_poly(-WM, -1.5, WM, S1)
+        if k.lod < 2:
+            rings = [arch(x, r, 0.36) for x, r in ARCHES]
+            with k.use("stone"):
+                for p, o in zip(holes, rings):
+                    k.wall(1, 1, [(p, "open")], 1.1, outline=o.intersection(front), reveal="stone")
+            front = front.difference(shapely.union_all(rings).buffer(-0.03))
         with k.use("ashlar"):
-            k.wall(1, 1, [(p, "open") for p in holes] if k.lod < 2 else (), 1.1, outline=s8.box_poly(-WM, -1.5, WM, S1), reveal="stone")
+            for p in getattr(front, "geoms", [front]):
+                g7.plane(k, p, 0.0)
         if k.lod == 2:
             with k.use("dark"):
                 for p in holes:
@@ -371,11 +372,16 @@ def ground(k, L, places, ovals=(), small=(), z1=S1, rich=True):
             k.face([(0, 0, -1.5), (L, 0, -1.5), (L, 0, z1), (0, 0, z1)])
         q.panes(k, [*((x, 0.2, 3.2, 4.2) for x in places), *((x, 6.6, 1.15, 1.5) for x in (*small, *ovals))], -0.07, "shop")
         return
-    ops = [(Polygon(q.arch_line(x, -1.6, 3.2, 1.75, n)), "window") for x in places]
-    ops += [(Polygon([(x + 0.85 * math.cos(a), 7.45 + 0.66 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 11 if k.lod == 0 else 7)[:-1]]), "window") for x in ovals]
+    front = s8.box_poly(0, -1.5, L, z1)
+    rings = [Polygon(q.arch_line(x, -1.6, 3.2, 2.02, n)) for x in places]
+    with k.use("stone"):
+        for x, o in zip(places, rings):
+            k.wall(1, 1, [(Polygon(q.arch_line(x, -1.6, 3.2, 1.75, n)), "window")], 0.4, outline=o.intersection(front), glass="shop", reveal="stone")
+    front = front.difference(shapely.union_all(rings).buffer(-0.03))
+    ops = [(Polygon([(x + 0.85 * math.cos(a), 7.45 + 0.66 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 11 if k.lod == 0 else 7)[:-1]]), "window") for x in ovals]
     ops += [rect(x, 6.6, 1.15, 1.5) for x in small]
     with k.use("ashlar"):
-        k.wall(1, 1, ops, 0.4, outline=s8.box_poly(0, -1.5, L, z1), glass="shop", reveal="stone")
+        k.wall(1, 1, ops, 0.4, outline=max(getattr(front, "geoms", [front]), key=lambda p: p.area), glass="shop", reveal="stone")
     with k.use("stone"):
         for x in places:
             s8.relief(k, Polygon(q.arch_line(x, 0.6, 3.2, 2.02, n)).difference(Polygon(q.arch_line(x, -1.6, 3.2, 1.75, n))), 0.08 if k.lod == 0 else 0.11)
