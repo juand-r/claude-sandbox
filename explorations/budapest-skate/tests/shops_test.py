@@ -4,6 +4,7 @@ The table of shop fronts (pipeline/pack_shops.py) and the signs over them (pipel
 when BUILD/shop_fronts is not there."""
 import collections
 import json
+import re
 import subprocess
 import sys
 import types
@@ -154,6 +155,12 @@ def test_fashion_houses_have_their_name_alone():
     for name, kind, alone in (("Gucci", "clothes", True), ("Omega Boutique", "jewelry", True), ("COS", "clothes", True), ("Costes", "restaurant", False), ("Lushka", "clothes", False), ("Omega3 bisztró", "restaurant", False)):
         assert R.name_alone(name, kind) == alone, name
         assert not alone or N.look_of(None, name, kind, rng)[0] == R.LETTERS
+
+
+def test_landmarks_that_say_their_name_themselves():
+    """Every name of CARVED stands in a call of letters() of a landmark script, and every shop on a landmark whose name stands there is in CARVED."""
+    said = {t.lower() for f in (Path(N.__file__).parent / "landmarks").glob("*.py") for t in re.findall(r'letters\("([^"]+)"', f.read_text())}
+    assert {n.lower() for n in R.CARVED} == {str(n).lower() for n in P.load("objects.pkl")["shop"]["name"] if str(n).lower() in said}
 
 
 def test_layout_js_reads_what_python_writes():

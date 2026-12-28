@@ -626,7 +626,9 @@ def shops(signs, region, walls, mine, surface, fronts):
         for k in sorted(ks, key=lambda k: -int(s["importance"][k])):
             kind, (name, word), e, n, r = kinds[s["kind"][k]], texts[k], float(s["e"][k]), float(s["n"][k]), np.radians(float(s["dir"][k]))
             ground = float(grounds([(e + 1.5 * np.sin(r), n + 1.5 * np.cos(r))], surface)[0])
-            if name or word:
+            if name in R.CARVED:
+                count["letters of the landmark itself"] += 1
+            elif name or word:
                 plate = bool(s["plate"][k]) or R.KINDS[kind][1] == R._plate or s["floor"][k] != 0
                 count[on_landmark(signs, L.Face(s["building"][k], e, n, float(s["dir"][k]), ground), taken, plate, float(s["width"][k]), name, word, kind, dice(name, round(e), round(n)), int(zlib.crc32(f"{name}{k}".encode())))
                       or "no wall on a landmark"] += 1

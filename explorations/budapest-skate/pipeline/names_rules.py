@@ -134,6 +134,8 @@ FINE_REACH = 26.0                                                          # met
 VISITED = ("Vár", "Belváros")                                              # names of quarters in the map
 EMPTY = ("grey", "steel", "white", "coal", "iron", "pale", "brown", "bottle", "blue")
 
+CARVED = ("Lehel Csarnok", "Vígszínház", "New York Café")                 # names that a landmark model has in letters of its own (pipeline/landmarks/): no second sign
+
 # Beginnings of names that have colours of their own: (colour, typeface or None, form or None)
 KNOWN = {
     "Nemzeti Dohánybolt": ("tobacco", PLAIN, PANEL), "Spar": ("market_red", HEAVY, LIGHTBOX), "Interspar": ("market_red", HEAVY, LIGHTBOX), "Lidl": ("market_blue", HEAVY, LIGHTBOX), "Aldi": ("blue", HEAVY, LIGHTBOX),
