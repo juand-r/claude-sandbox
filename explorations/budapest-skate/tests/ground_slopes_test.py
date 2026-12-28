@@ -8,6 +8,7 @@ import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import ground_slopes as G
+import pack_ground
 import packlib as P
 
 FAR = 5000.0                                                       # metres to the river
@@ -132,6 +133,14 @@ def test_the_top_of_the_wall_has_no_dents():
 
 def test_no_quay():
     assert not G.Quays(P.Terrain(), 5, 0).on, "the region 5,0 is 5 km from the river"
+
+
+def test_river_beyond_the_border_of_a_region():
+    """Three places where the ground of one region ends at its border and the river begins in the next one.  The outline of the river lies up to 20 cm away from the ground there, and the wall of the quay
+    had a hole of 1 m, through which one saw the sky."""
+    for land, n in ((0.0, 516.9), (2048.0, 9265.9), (2048.0, 5785.1)):
+        found = [shapely.contains_xy(G.shore()[0], land + s * pack_ground.BEYOND, n) for s in (-1, 1)]
+        assert any(found), (land, n)
 
 
 def test_water_beside_the_river():
