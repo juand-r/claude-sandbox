@@ -102,8 +102,9 @@ export function lettering(L, words, r, o, put) {
   const edge = form === FORM.wood ? 0.1 : form === FORM.letters ? 0.1 + 0.12 * H : 0.05 + 0.08 * H, room = Math.max(W - 2 * edge, 0.3 * W), tall = form === FORM.letters ? 0.74 : form === FORM.wood ? 0.46 : 0.46 + 0.12 * (seed & 7) / 7, track = caps && face !== FONT.script ? 0.02 + 0.05 * (seed >> 3 & 3) : 0;
   const goal = tall * H / cap, w1 = L.width(face, text, track), s1 = Math.min(goal, room / w1), two = s1 < goal * 0.62 && split(text);
   if (two) {
-    const s2 = Math.min(0.31 * H / cap, room / Math.max(L.width(face, two[0], track), L.width(face, two[1], track)));
-    if (s2 > s1 * 1.12) { row(face, two[0], 0.09 * H, s2, 1, track); row(face, two[1], 0.09 * H - 1.42 * cap * s2, s2, 1, track); return 1; }
+    const [[low1, high1], [low2, high2]] = two.map((t) => L.extent(face, t)), half = H * (0.5 - MARGIN), apart = Math.max(1.42 * cap, high2 - low1 + 0.12 * cap);     // from base line to base line, in em: no accent touches the line above it
+    const s2 = Math.min(0.31 * H / cap, room / Math.max(L.width(face, two[0], track), L.width(face, two[1], track)), 2 * half / (high1 + apart - low2)), y = Math.min(half - high1 * s2, Math.max(0.09 * H, (apart - low2) * s2 - half));
+    if (s2 > s1 * 1.12) { row(face, two[0], y, s2, 1, track); row(face, two[1], y - apart * s2, s2, 1, track); return 1; }
   }
   if (sub) {                                                         // the word of the shop beside the name, or below it
     const f = face === FONT.script || face === FONT.deco ? FONT.plain : face, t = sub, c = L.faces[f].cap, z = s1 * cap * 0.46 / c, w2 = L.width(f, t, 0.06) * z, gap = Math.max(0.18, 0.7 * s1);

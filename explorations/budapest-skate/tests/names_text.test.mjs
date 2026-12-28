@@ -36,6 +36,14 @@ test('long and short names stay on boards of all shapes', { skip: missing }, () 
     for (const words of [['Ő'], ['Kávézó', 'KÁVÉZÓ'], ['Szűcs Őrség Gyógyszertár és Illatszer', 'GYÓGYSZERTÁR'], ['Magyarországi Németek Könyvesboltja']]) for (const caps of face === FONT.script ? [0] : [0, 1]) inside(sign(form, face, w, h, words, caps), w, h, `form ${form}, face ${face}, ${words[0]}`, 0.03);
 });
 
+test('an accent does not touch the line above it', { skip: missing }, () => {
+  const { em, pad } = glyphs.meta, rec = glyphs.arrays.glyph, top = ([k, , y, size]) => y + (rec[k * 7 + 5] / 1000 - pad / em) * size, low = (p) => top(p) - (rec[p[0] * 7 + 3] - 2 * pad) / em * p[3];
+  for (const form of [FORM.panel, FORM.wood]) for (const face of [FONT.plain, FONT.serif, FONT.deco]) for (const [w, h] of [[1.8, 0.4], [2.2, 0.5]]) {
+    const { pens } = sign(form, face, w, h, ['Komédiás Kávéház'], 1), rows = [...new Set(pens.map((p) => p[2]))].sort((a, b) => b - a); if (rows.length < 2) continue;
+    const above = Math.min(...pens.filter((p) => p[2] === rows[0]).map(low)), below = Math.max(...pens.filter((p) => p[2] === rows[1]).map(top)); assert.ok(above > below, `${above} above ${below} on a board of ${w} x ${h}`);
+  }
+});
+
 test('street name plate: district above, name in the middle, numbers below, arrow the way the numbers rise', { skip: missing }, () => {
   const icon = L.faces[FONT.icon].at, name = (i) => L.faces[FONT.plate].chars[i - L.faces[FONT.plate].first];
   const { pens, sq } = sign(FORM.street, FONT.plate, 0.7, 0.4, ['Bajcsy-Zsilinszky út', 'V. kerület, Belváros-Lipótváros', '2>16']), rows = [...new Set(pens.filter((p) => p[0] < L.faces[FONT.icon].first).map((p) => p[2].toFixed(4)))].map(Number);
