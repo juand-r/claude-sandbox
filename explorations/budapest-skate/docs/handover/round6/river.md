@@ -31,3 +31,13 @@ The person: "Are these walls actually here? I don't remember them. Also, there i
 
 The owner `ground` works on the ground of the quay below the Liberty Bridge and on pavements; you own walls, fences, gangways, pontoons and bridges.
 Reports before you: round1_land.txt, round5_bridges.txt, round1_solids.txt; docs/LINES.md.
+
+## State on 28 December, 18:30 UTC: branch `round6-land`
+
+`round6-river` and `round6-ground` are merged there and carried on together; everything is committed. Working notes: `$S/r6/land/notes.md`; pictures, version 5 beside now: `$S/r6/land/sheet_*.jpg`; build with eleven packed regions
+(0,0 0,1 0,2 0,-1 0,-2 1,-1 1,-2 -1,-1 -1,0 2,-4 11,-5): `source $S/r6/land/env.sh`.
+
+Done: no wall stands higher above the quay than it holds ground, no fence crosses a carriageway at a bridge without need (140 places, now 77), gangways and stairs lead from the quay to the pontoon or into the water, the passage under the
+royal palace goes through (`pipeline/landmarks/buda_castle.py`), the wall of the quay has no hole at the borders of regions.
+Left: `tests/landing_stages.test.mjs` finds 8 of 160 ways with a fault. 7 lie in regions that were not packed again (gangways 27, 43, 45, 262, 264, stairs 117, 120); stairs 106 at 152,125 begin 1.3 m too low (issues.md, "Pavements beside
+slopes"). After the whole city is packed: `DATA_DIR=... VERBOSE=1 node --test tests/landing_stages.test.mjs`, then the places that it names.

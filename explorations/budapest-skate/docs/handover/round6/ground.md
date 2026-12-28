@@ -30,3 +30,14 @@ Tests: tests/ground_level_test.py, ground_slopes_test.py, ground_beside_test.py,
 
 The owner `river` works on walls, fences, gangways and bridges; you own the ground.
 Reports before you: round1_land.txt, round3_ground.txt, round4_squares.txt, round5_bridges.txt.
+
+## State on 28 December, 18:30 UTC: branch `round6-land`
+
+`round6-river` and `round6-ground` are merged there and carried on together; everything is committed. Working notes: `$S/r6/land/notes.md`; pictures, version 5 beside now: `$S/r6/land/sheet_*.jpg`; build with eleven packed regions
+(0,0 0,1 0,2 0,-1 0,-2 1,-1 1,-2 -1,-1 -1,0 2,-4 11,-5): `source $S/r6/land/env.sh`.
+
+Done: even pavements, quays and squares (`terrain_paved.py`), Liberty quay, Ráday Gedeon utca, the slope beside the Athletics Centre, grass between kerb and pavement in the outer districts, flights of steps that end at the kerb, the open
+edge at the gate of the Fisherman's Bastion and at 28 other models, level paving that was drawn as a slope.
+Left: the places in issues.md, "Pavements beside slopes", "Steep ramps", "Stairs of Verejték utca".
+The partition of the whole city is finished for 54 of 278 regions. Next commands, with all files to copy (`$S/r6/land/notes.md`, "For the lead", says more): `bash $S/r6/land/lead_copy.sh`; `python ground.py --part 0 2` and
+`--part 1 2` side by side; `python ground.py --join`; `python terrain_strips.py`; `bash pack_all.sh`. In that order: the strips read the regions of the partition, and steps 1 and 2 of pack_all.sh read both.

@@ -260,12 +260,12 @@ class Mesh:
         self.add(np.stack(vs, 1).reshape(-1, 6), np.repeat(tile, 4), (i + [0, 1, 2, 0, 2, 3]).reshape(-1, 3), np.repeat(tile, 2))
 
     def surface(self, e, n, y, ne, nn, corner, code, kind, param, tile):
-        """Triangles given by corner numbers [m, 3] with one class, kind and parameter each; corners are shared where all of it is equal."""
-        rec = np.column_stack([np.repeat(tile, 3), corner.reshape(-1), np.repeat(code, 3), np.repeat(kind, 3), np.repeat(param, 3), y.reshape(-1)])
+        """Triangles given by corner numbers [m, 3] with one class, kind and parameter each, and heights and normals of the corners [m, 3]; corners are shared where all of it is equal."""
+        lean = P.pack2(np.round(ne * 127), np.round(-nn * 127)).reshape(-1)
+        rec = np.column_stack([np.repeat(tile, 3), corner.reshape(-1), np.repeat(code, 3), np.repeat(kind, 3), np.repeat(param, 3), y.reshape(-1), lean])
         u, inv = np.unique(rec, axis=0, return_inverse=True)
         c = u[:, 1].astype(int)
-        self.add(np.column_stack([P.qx(e[c], self.rx), P.qz(n[c], self.rn), u[:, 5], P.pack2(np.round(ne[c] * 127), np.round(-nn[c] * 127)),
-                                  P.pack2(u[:, 2], u[:, 3]), u[:, 4]]).astype(np.int64), u[:, 0].astype(int), inv.reshape(-1, 3), tile)
+        self.add(np.column_stack([P.qx(e[c], self.rx), P.qz(n[c], self.rn), u[:, 5], u[:, 6], P.pack2(u[:, 2], u[:, 3]), u[:, 4]]).astype(np.int64), u[:, 0].astype(int), inv.reshape(-1, 3), tile)
 
     def finish(self):
         """-> gv, gi, tiles"""
@@ -307,20 +307,27 @@ def pairs(f, nv):
     return own[order[i]], own[order[i + 1]], he[order[i]], own[s], he[s]
 
 
+def slopes(xyz, f, comp, many):
+    """Sine of the slope of each of the `many` areas: the mean of its faces by their size.  comp: the area of each face"""
+    face = np.cross(xyz[f[:, 1]] - xyz[f[:, 0]], xyz[f[:, 2]] - xyz[f[:, 0]])
+    return np.bincount(comp, np.hypot(face[:, 0], face[:, 1]), many) / np.maximum(np.bincount(comp, np.linalg.norm(face, axis=1), many), 1e-9)
+
+
 def upright(ne, nn, xyz, f):
-    """Normals (east, north) of the points.  Those of the terrain are taken over 8 m, which hides the triangles of a hillside; but level ground beside a wall or beside the bank under a model leaned with
-    them, and its stones were drawn as streaks.  Where all faces around a point are gentle and more level than its normal says, they count.  xyz: points, f: faces of the ground"""
+    """Normals (east, north) of the points -> normals of the corners of the faces, two arrays [m, 3].  Those of the points come from the terrain over 8 m, which hides the triangles of a hillside; but level
+    ground beside a wall or beside the bank under a model leaned with them, and its stones were drawn as streaks.  A gentle face that is more level than the normal of a corner says takes there the
+    mean of the gentle faces around the point.  xyz: points, f: faces of the ground"""
     a, b, c = (xyz[f[:, k]] for k in range(3))
     face = np.cross(b - a, c - a)
     face *= np.sign(face[:, 2:])
-    total, steepest = np.zeros(xyz.shape), np.zeros(len(xyz))
     tilt = np.hypot(face[:, 0], face[:, 1]) / np.maximum(np.linalg.norm(face, axis=1), 1e-9)
+    gentle = tilt < GENTLE
+    total = np.zeros(xyz.shape)
     for k in range(3):
-        np.add.at(total, f[:, k], face)
-        np.maximum.at(steepest, f[:, k], tilt)
+        np.add.at(total, f[gentle, k], face[gentle])
     e, n = (total[:, :2] / np.maximum(np.linalg.norm(total, axis=1), 1e-9)[:, None]).T
-    level = (steepest < GENTLE) & (np.hypot(ne, nn) > np.hypot(e, n) + LEANS)
-    return np.where(level, e, ne), np.where(level, n, nn)
+    level = gentle[:, None] & (np.hypot(ne, nn) > np.hypot(e, n) + LEANS)[f]
+    return np.where(level, e[f], ne[f]), np.where(level, n[f], nn[f])
 
 
 def ends(upper, lower, a, b, edge):
@@ -385,7 +392,7 @@ class Ground:
         of = label(rep, shapely.STRtree(polys))
         c, looks = np.where(of >= 0, code[of], NOTHING), look[of]
         framed = squares.lay(own, rep, np.array([CLASS.get(k) for k in c], object), word[of], looks, ground_look.NUMBER)
-        stone = self.steep(steep, stony, rep, c, looks)
+        stone = self.steep(steep, stony, rep, slopes(np.column_stack([e, n, h]), f, comp, len(rep)) > GENTLE, c, looks)
         c[c == P.GROUND_CODE["water"]] = WATER
         built = shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))      # places where a landmark brings its own floor
         c[built] = NOTHING
@@ -396,7 +403,7 @@ class Ground:
         keep = fc >= 0
         ne, nn = upright(*t.normal(e, n), np.column_stack([e, n, h]), f[keep])
         ang = directions(ce[keep], cn[keep], fc[keep], polys, of[comp[keep]], look, [k["line"] for k in r.get("kerb", [])])
-        level = np.degrees(np.arctan2(ne[f[keep]].sum(1), -nn[f[keep]].sum(1))) % 180                                  # stone on a slope lies in level courses
+        level = np.degrees(np.arctan2(ne.sum(1), -nn.sum(1))) % 180                                  # stone on a slope lies in level courses
         ang = np.where(stone[comp[keep]], np.round(level / 180 * 32).astype(int) % 32 * 8, np.where(framed[comp[keep]], 0, ang))
         m.surface(e, n, P.qy(h[f[keep]] + over(np.flatnonzero(keep)[:, None], f[keep])), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), looks[comp[keep]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
         # steps between two surfaces: from the lower one up to the higher one, seen from the lower side
@@ -433,12 +440,13 @@ class Ground:
         self.water(m, polys[code == P.GROUND_CODE["water"]], rx, rn)
         return m.finish()
 
-    def steep(self, areas, stony, rep, c, looks):
-        """Paved ground on steep slopes becomes stone or grass (ground_slopes.py): changes the classes c and the looks -> True for each area that is stone now"""
+    def steep(self, areas, stony, rep, bank, c, looks):
+        """Paved ground on steep slopes becomes stone or grass (ground_slopes.py): changes the classes c and the looks -> True for each area that is stone now.  Those slopes are taken over some metres and
+        reach over the edge of level ground beside a wall or a model; what is level (bank: False) keeps its paving"""
         stone = np.zeros(len(c), bool)
         if len(areas):
             i, k = shapely.STRtree(shapely.points(rep[:, 0], rep[:, 1])).query(areas, predicate="contains")[::-1]
-            ok = np.isin(c[i], [P.GROUND_CODE[x] for x in ground_slopes.PAVED])
+            ok = bank[i] & np.isin(c[i], [P.GROUND_CODE[x] for x in ground_slopes.PAVED])
             i, k = i[ok], k[ok]
             rail = c[i] == P.GROUND_CODE["ballast"]
             stone[i] = stony[k]
@@ -488,8 +496,8 @@ class Ground:
             e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
             y = np.full(len(e), l) if l is not None else self.terrain.water_level(e, n)
             y = np.where(np.isfinite(y), y, np.nanmean(y))
-            z = np.zeros(len(e))
             k = keep.sum()
+            z = np.zeros((k, 3))
             m.surface(e, n, P.qy(y[f[keep]]), z, z, f[keep], np.full(k, P.GROUND_CODE["water"]), np.zeros(k, int), np.full(k, ground_look.NUMBER["water"]), P.tile_of(e[f[keep]].mean(1), n[f[keep]].mean(1), rx, rn))
 
     # ---- bridges ----
@@ -520,7 +528,7 @@ class Ground:
         ne, nn = t.normal(e, n)
         o, ff = fo[keep], f[keep]
         tile = P.tile_of(e[ff].mean(1), n[ff].mean(1), rx, rn)
-        m.surface(e, n, P.qy(h[ff] + lift[o][:, None]), ne, nn, ff, code[o], np.full(len(o), BRIDGE), num[o], tile)
+        m.surface(e, n, P.qy(h[ff] + lift[o][:, None]), ne[ff], nn[ff], ff, code[o], np.full(len(o), BRIDGE), num[o], tile)
         # underside: a body of constant depth; where little room is left under it, it rests on the ground
         ground = self.terrain.height(e, n)
         wet = shapely.contains_xy(ground_slopes.shore()[0], e, n)   # there the terrain falls from the quay to the bed of the river; nothing rests on that
@@ -532,7 +540,7 @@ class Ground:
             np.maximum.at(thick, ff[:, k], body[o])
         low = np.where(top - ground < 2.6, np.minimum(ground - 0.4, top - thick), top - thick)
         has = body[o] > 0
-        z = np.zeros(len(e))
+        z = np.zeros((has.sum(), 3))
         concrete = P.GROUND_CODE["bridge_deck"]
         m.surface(e, n, P.qy(low[ff[has]]), z, z, ff[has][:, ::-1], np.full(has.sum(), concrete), np.full(has.sum(), BRIDGE | UNDERSIDE), np.full(has.sum(), ground_look.NUMBER["bridge"]), tile[has])
         a, b, edge, one, rim = pairs(f, len(v))
