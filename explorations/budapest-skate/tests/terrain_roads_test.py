@@ -10,9 +10,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import terrain_roads as R
 
 
-def quay(distance, low=100.5, walls=()):
+def quay(distance, low=100.5, walls=(), passages=()):
     """A tram track on the quay at 103 m and a path beside it, 200 m long, that was measured at `low`.  -> heights of the track and of the path"""
     R.all_edges = lambda: ([(w, R.CUTS[0]) for w in walls], None)
+    R.osm = lambda: {"line": [(g, {"highway": "footway", "covered": "yes"}, "w0") for g in passages]}
     along = lambda x, a, b: shapely.LineString([(x, a), (x, b)])
     net = R.Network([(along(0, 0, 200), {"railway": "tram"}, "w1"), *((along(distance, a, a + 100), {"highway": "footway"}, f"w{a}") for a in (0, 100))])
     track, path = net.ways[0][0], np.concatenate([w[0] for w in net.ways[1:]])
@@ -35,6 +36,12 @@ def test_a_path_that_lies_higher_or_far_below_is_left_alone():
 def test_not_across_a_wall_and_not_far_away():
     assert np.allclose(quay(5.0, walls=[shapely.LineString([(2.5, -10), (2.5, 210)])])[1], 100.5)
     assert np.allclose(quay(R.BESIDE_TRAM + 1)[1], 100.5)
+
+
+def test_a_ramp_to_a_passage_under_the_track_stays_down():
+    under = shapely.LineString([(5, 0), (-10, 0)])
+    path = quay(5.0, passages=[under])[1]
+    assert path[0] < 100.6 and path[-1] > 102.9, "it is lifted only where the passage is more than LEADS_DOWN away"
 
 
 def test_a_way_that_leaves_the_grid_is_cut_at_its_edge():

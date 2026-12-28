@@ -56,6 +56,7 @@ LEVEL_ERROR = 0.12  # ... and their heights differ by about this much (m)
 WALKED = ("footway", "cycleway", "path", "pedestrian")
 BESIDE_TRAM, TRAM_ERROR = 7.0, 0.25  # m: a path this close to a tram track, with no wall between them, does not lie lower than the track ...
 TRAM_MOST = 3.0  # ... unless the track is higher by more than this: then it runs on a level of its own
+LEADS_DOWN = 100.0  # m: a path that reaches a passage or a tunnel within this distance goes down to it on purpose
 INSIDE = (E0 + 50, N0 + 50, E0 + CELL * (NX - 1) - 50, N0 + CELL * (NY - 1) - 50)  # the network stays within the grid
 RAILWAY = ("rail", "light_rail", "tram", "narrow_gauge", "disused")
 # How steeply a bridge itself may climb to its highest point, on top of the slope between its ends. Many footbridges climb
@@ -357,6 +358,21 @@ def tie_rows(net, blur):
     return T, LEVEL_ERROR * (1 + q / BESIDE)
 
 
+def leads_below(net):
+    """[points] True where a path or a flight of steps reaches a covered way or a tunnel for people within LEADS_DOWN."""
+    walk = (*WALKED, "steps")
+    below = {(round(x, 2), round(y, 2)) for g, t, _ in osm()["line"]
+             if kind_of(t) in walk and (t.get("covered") == "yes" or t.get("tunnel", "no") not in ("no", "building_passage"))
+             for x, y in shapely.get_coordinates(g)}
+    seg = np.concatenate([np.empty((0, 2), int), *(np.column_stack([ids[:-1], ids[1:]]) for ids, t, _ in net.ways if kind_of(t) in walk)])
+    length = np.hypot(*(net.xy[seg[:, 0]] - net.xy[seg[:, 1]]).T)
+    start = [k for k, (x, y) in enumerate(net.xy) if (round(x, 2), round(y, 2)) in below]
+    if not start:
+        return np.zeros(len(net.xy), bool)
+    paths = sparse.csr_matrix((length, (seg[:, 0], seg[:, 1])), shape=(len(net.xy),) * 2)
+    return dijkstra(paths, directed=False, indices=start, min_only=True, limit=LEADS_DOWN) < np.inf
+
+
 def tram_wish(net, z):
     """A path beside a tram track does not lie lower than the track.  z: the heights found without this wish; they stay for the track.
     The promenades on the quays lay up to 2.6 m deep between the track and the road: tie_rows() leaves them alone beside a quay wall, and the smooth surface mixes the quay with the river."""
@@ -364,7 +380,7 @@ def tram_wish(net, z):
     kind = np.array([kind_of(tags) for _, tags, _ in net.ways])[seg[:, 2]]
     track = z[seg[t, 0]] * (1 - f) + z[seg[t, 1]] * f
     rise = track - z[seg[s, :2]].mean(1)
-    k = np.flatnonzero(np.isin(kind[s], WALKED) & (kind[t] == "tram") & (q < BESIDE_TRAM) & (rise > 0) & (rise < TRAM_MOST))
+    k = np.flatnonzero(np.isin(kind[s], WALKED) & (kind[t] == "tram") & (q < BESIDE_TRAM) & (rise > 0) & (rise < TRAM_MOST) & ~leads_below(net)[seg[s, :2]].any(1))
     row = np.arange(len(k))
     M = sparse.csr_matrix((np.full(2 * len(k), 0.5), (np.tile(row, 2), np.concatenate([seg[s[k], 0], seg[s[k], 1]]))), shape=(len(k), len(net.xy)))
     print(f"paths lower than a tram track beside them at {len(k)} places, by more than 0.3 m at {(rise[k] > 0.3).sum()}", flush=True)

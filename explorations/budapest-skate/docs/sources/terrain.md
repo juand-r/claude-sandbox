@@ -56,7 +56,7 @@ radar data. The national 1 m laser survey (Lechner centre) is sold, not free. Th
    treads asks for. Lanes, pavements and tram tracks side by side get one level. Seven quay streets have a height set by hand. Two of them rest on laser
    points nearby. Four lower quays near the Chain Bridge were set to 101.9 m like the measured ones, and a part of Bem rakpart to 105.0 m by estimate. The lines of step 4 hold the streets on them as well.
    Near quay walls only ways with the same name are tied, because two ways may lie on two levels there; but a path within 7 m of a tram track is lifted to the track if it would lie
-   up to 3 m lower and the map has no wall between them (`tram_wish()`; the track stays where it is). Without that the promenades on both quays ran in false trenches up to 2.6 m deep between the track and the road.
+   up to 3 m lower and the map has no wall between them (`tram_wish()`; the track stays where it is). Ramps that reach a passage under the track within 100 m stay down (Eötvös tér). Without that the promenades on both quays ran in false trenches up to 2.6 m deep between the track and the road.
    A side street begins at the edge of the main street, not at its middle line. So the first metres of a way, up to the edge of a wider street or of one that goes
    straight on, are level with that street.
 6. The same script makes room under bridges. The satellites blur an embankment and the street beside it into one height. So the ends of the bridge must
