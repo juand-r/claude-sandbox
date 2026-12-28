@@ -142,6 +142,11 @@ def test_words_of_invented_shops_fit_the_street():
         assert N.inventions(place) is choice, place
 
 
+def test_an_invented_shop_does_not_say_what_a_real_one_beside_it_says():
+    for name, words in (("Kádár étkezde", ["ÉTKEZDE"]), ("Óra-ékszer Kovács", ["ÉKSZER"]), ("Órás-ékszerész", ["ÓRÁS", "ÓRÁS – ÉKSZERÉSZ"]), ("Virágoskert", []), ("", [])):
+        assert sorted(K.said(name)) == words, (name, K.said(name))
+
+
 def test_layout_js_reads_what_python_writes():
     fronts = {3: [K.Front(0, 2, 11, "restaurant", flags=W.AWNED | W.OLD), K.Front(2, 1, -1, "", flags=W.GATE), K.Front(3, 8, -1, "vacant", "KIADÓ", W.CLOSED | W.SECOND)], 40: [K.Front(5, 1, 12, "bath", flags=W.GATE)]}
     sf, rows = K.pack(fronts)

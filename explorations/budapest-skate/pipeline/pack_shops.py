@@ -65,6 +65,22 @@ def trade_of():
     return {kind: k for k, kinds in enumerate(trades().values()) for kind in kinds}
 
 
+def bare(text):
+    """Letters and digits in small letters, one blank between words and at both ends"""
+    return f" {' '.join(re.findall(r'[^\W_]+', text.lower()))} "
+
+
+@functools.lru_cache(None)
+def invented_words():
+    return {word: bare(word) for choice in (R.UNMAPPED, R.VISITORS, R.FINE) for (word, _), _ in choice if word}
+
+
+def said(name):
+    """The words of the invented shops that stand in the name of a real one: no invented ÉTKEZDE beside Kádár étkezde"""
+    text = bare(name)
+    return [word for word, plain in invented_words().items() if plain in text]
+
+
 class Front:
     """Axes first .. last of a wall.  shop: row in objects.pkl, -1 for an invented one with a word and a kind, and for the door of a house (kind ""); own: name of its trade if places_own.json gives it a room of its own"""
     def __init__(self, first, count, shop=-1, kind="", word="", flags=0, own=""):
@@ -297,6 +313,9 @@ def region_fronts(r, walls, doors, mine):
     for i, xs in here.items():
         for u0, u1, k, kind in xs:
             used[texts[k][1]].append(wall_of[i].point((u0 + u1) / 2) if i in wall_of else np.zeros(2))
+    for k in mine:
+        for word in said(s["name"][k]):
+            used[word].append(np.array([s["e"][k], s["n"][k]]))
     for house, mine_ in by_house.items():
         grounds, told = {i: Ground(wall_of[i]) for i in mine_}, False
         entrances = sum(len(known[i]) for i in mine_)
