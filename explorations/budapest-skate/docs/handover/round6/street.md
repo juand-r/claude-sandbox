@@ -1,7 +1,6 @@
 # Area `street`: the jam at Oktogon, how many people, trees that lean, shadows in the distance
 
-> **HOLD (28 December, 05:26 UTC):** the person who ordered the game wants to talk about the years of photographs before new ones are used ("It is not great if we combine photos from very different years"). Until this box is replaced by a rule about years,
-> count no people and no cars on KartaView or Commons photographs. Begin with the other points, and look at this file again before you come to the number of people.
+> **Photographs: newest first, never older than 2016; CC BY-SA ones (all of KartaView) wait for a yes of the person who ordered the game.** Read the section "Years and licences of photographs" in common.md before you count people or cars on photographs, and do the other points first.
 
 From the list of the person: "Smaller things: the Oktogon jam, perhaps too many people in ordinary streets, trees that all stand perfectly upright, and shadows that end after about 1.3 km."
 

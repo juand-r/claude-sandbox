@@ -82,14 +82,16 @@ what is around a place, and signs. Logs of the browser contain thousands of `[pi
 Photographs: /home/user/budapest-raw/ref/facades (photos.json, houses.json, img/, sheets/), /home/user/budapest-raw/ref/landmarks/<key>/ . More from Wikimedia Commons through the proxy
 (User-Agent "budapest-game-data/1.0", a few requests a second). They are for looking only; nothing of them goes into the game.
 
-## Years of photographs: STOP (28 December, 05:29 UTC)
+## Years and licences of photographs (rule of the person who ordered the game, 28 December, 05:33 UTC; it takes the place of the stop of 05:29)
 
-The person who ordered the game wrote: "Before you use these I want to talk about timestamps. It is not great if we combine photos from very different years." Until the lead has written the rule about years into this section:
+"Use the newest ones when available but if not use older ones, back to say 2016."
 
-- take no new photograph as a model for anything that you build, and look for none. Go on with the work that needs none.
-- write down every photograph that you have already used as a model: what you built from it, its title and the year in which it was taken. Put the list into your notes and into your report ("numbers" or "advice").
-  Anything built from a photograph of before 2020 is to be named there on its own, so that it can be looked at again. Fortepan and postcards show other decades and are no model for the city of today.
-- the city of the game is the one of the map: December 2026.
+- The city of the game is the one of the map: December 2026. For every building, shop front, square or quay take the newest photograph that shows it. Go back year by year only where there is none, and never behind 2016. Photographs from before 2016, Fortepan and postcards are no model.
+- Write down with everything that you build or read from photographs: title of the photograph, year in which it was taken (not the year of the upload), licence. No year known: treat it as too old, unless something in it dates it.
+- If two photographs contradict each other, the newer one is right (a house was painted, a shop has moved, a square was paved anew).
+- What was already built from a photograph of before 2016: look for a newer one and compare; name in the report what could not be compared.
+- **Licences.** Whatever goes into the game as a picture, or is made from a picture: only CC0, public domain or CC BY (then with a line for the credits: maker, address, licence, "changed"). For looking (style, storeys, colour, arrangement): CC0, public domain and CC BY are free to use now.
+  **CC BY-SA (also KartaView, Panoramax, Mapillary and most of Commons): not even for looking until the person has said yes.** The question was put to them on 28 December, 05:40 UTC; the answer will stand here.
 
 ## The machine
 
