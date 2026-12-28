@@ -120,7 +120,7 @@ The opening hours are those of the map (Tuesday to Saturday, 11:00 to 17:00); th
 
 ### Small eating houses and wine bars of the old kind
 
-`pack_shops.py` knows them by their name (étkezde, vendéglő, söröző, borozó, presszó, eszpresszó, csárda, kocsma, falatozó, kifőzde). They get the rooms with chequered cloths and lace curtains. Until December 2026 some of them also got the
+`pack_shops.py` knows them by their name (étkezde, vendéglő, söröző, borozó, presszó, csárda, kocsma, falatozó, kifőzde, also with an ending, as in "Frici papa kifőzdéje"). They get the rooms with chequered cloths and lace curtains. Until December 2026 some of them also got the
 carved front of dark wood with columns; the photographs do not show that for this kind of place, so the rule is now the other way round: if the house has two kinds of shop fronts, a place of the old kind takes the one that is not the carved one.
 
 Looked at (Wikimedia Commons, all by Globetrotter19, not in the repository):
