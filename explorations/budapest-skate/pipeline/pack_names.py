@@ -334,7 +334,9 @@ def hall_front(signs, wall, a, name, word, kind, rng, seed):
     """Name of a supermarket on the board above its entrance."""
     form, face, colour, flags = look_of(None, name, kind, rng)
     (kx, kz), (x0, x1, z0, z1, y) = wall.scale(a), HALL[1]
-    signs.on_wall(wall, wall.middle(a), wall.lift[a] + (z0 + z1) / 2 * kz, (x1 - x0) * kx + 0.1, (z1 - z0) * kz + 0.06, R.PANEL if form == R.PANEL else R.LIGHTBOX, out=y + 0.12, depth=0.13, face=face, flags=flags, colour=colour, seed=seed, text=name or word,
+    h = (z1 - z0) * kz + 0.06
+    z = wall.lift[a] + max((z0 + z1) / 2 * kz, DOOR_LEAF + h / 2)   # in a low storey the entrance is pressed flat, and its board would hang before the door
+    signs.on_wall(wall, wall.middle(a), z, (x1 - x0) * kx + 0.1, h, R.PANEL if form == R.PANEL else R.LIGHTBOX, out=y + 0.12, depth=0.13, face=face, flags=flags, colour=colour, seed=seed, text=name or word,
                   sub=word if name and word and word.lower() not in name.lower() else "")
 
 
