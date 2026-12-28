@@ -117,6 +117,19 @@ def test_stairs_go_with_the_pavement_at_their_foot():
     assert abs(at(new, 6) - 100) < 0.2 and abs(at(new, 8) - at(new, 6)) < 0.35, new[50:62]
 
 
+def test_the_top_of_the_stairs_to_a_footbridge_stays():
+    """The stairs end 7 m above a square, where a footbridge begins; the terrain knows only the ridge along the stairs."""
+    h, code = street(np.full(N, 100.0), (-8, 60))
+    line, middle = T.shapely.LineString([(54, 50), (64, 50)]), np.abs(np.arange(N) - 50)[:, None] * T.CELL
+    h += np.where((EAST >= 8) & (EAST <= 28), (EAST - 8) * 0.35, np.clip(7 - 7 * (EAST - 28) / 3, 0, 7) * (EAST > 28)) * np.clip(1 - (middle - 1.5) / 3, 0, 1)
+    j, i = np.nonzero((middle <= 3.5) & (EAST >= 8) & (EAST <= 28))
+    code[j, i] |= T.FLIGHT
+    for heads, top in ((np.zeros((0, 2)), None), (np.array([[64.0, 50.0]]), 107)):
+        new = h + T.even(h, code, NONE, flights=[(line, (j, i))], heads=heads)
+        assert top is None or abs(new[50, 64] - top) < 0.05 and abs(new[50, 59] - 103.5) < 0.1, new[50, 50:70]
+        assert np.abs(new[50, EAST >= 34] - 100).max() < 0.15 and np.abs(new[56:, 54:66] - 100).max() < 0.15, new[50, 50:70]
+
+
 def test_a_railway_bank_beside_the_pavement_stays():
     """Beside a pavement that is lifted or lowered runs a railway on ballast, 5 m higher."""
     h, code = street(100 + np.clip((EAST - 6) * 0.6, 0, 5), (-8, 12), [(T.MIDDLE, 18, 21)])

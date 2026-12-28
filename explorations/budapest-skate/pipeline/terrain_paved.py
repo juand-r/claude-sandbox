@@ -8,6 +8,7 @@ Here all paved ground of a street space is one thin elastic plate on a grid of 2
     it is held to the present heights in the middle of every street, track and path
     near a carriageway it wants to be as high as the carriageway, further away as high as it is now; where the ground climbs faster than a street can, the present height counts for nothing
     it is cut round flights of stairs, which keep their slope; only their ends go with the pavement that they meet
+    the ends of bridges keep their height where the paved ground around them lies on another level
     paved ground between a street and the river is one with the street up to its edge, with the paths on it: the heights measured there mix the quay with the water beside it
 Beside the plate the old ground takes over within a few metres, and before the next way.
 
@@ -28,6 +29,7 @@ import shapely
 from rasterio.transform import from_origin
 
 import common
+import ground_decks
 import packlib as P
 import terrain_lines
 import terrain_solver
@@ -47,7 +49,8 @@ MIDDLES = {"rail": 2.0, "service": 1.8, "foot": 1.0}               # metres besi
 PAVEMENT_WIDE = 2.0                                                # metres of pavement in the half width of a street (terrain_roads.half_width)
 FOOTWAYS = ("footway", "path", "cycleway", "bridleway", "pedestrian")
 NOT_HELD = ("corridor", "platform")
-MEET = 1.8                                                         # metres: stairs go with a correction of the pavement at their end as long as it is not larger; else that pavement lies on another level, for example under a footbridge
+MEET, HEAD, ROUND = 1.8, 0.5, 1.5                                  # metres: stairs go with a correction of the pavement at their end as long as it is not larger; else that pavement lies on another level.  The same at the end
+                                                                   # of a bridge, where the points of the grid as near as ROUND steps keep their height: under a footbridge the square lies some metres lower than the top of its stairs
 # How strongly a point is held, compared with the stiffness of the plate: a wave of 6 m keeps half its height at 10, one of 12 m at 1, one of 40 m at 0.01
 HOLD_FIXED, HOLD_MIDDLE, HOLD_FOOT, HOLD_NEAR, HOLD_FAR, HOLD_LEAST = 300.0, 30.0, 3.0, 0.03, 0.02, 1e-4
 BESIDE, AWAY = 2, 8                                                # steps from the carriageway: up to the first a place is pavement, from the second on it is a square with a height of its own
@@ -94,7 +97,9 @@ def world():
     lines = np.array([line(r) for r in ways], object)
     walls = np.array([g for g, kind in terrain_lines.all_edges()[0] if kind in terrain_lines.CUTS], object)
     marks = np.array([p.buffer(P.Terrain.SLOPE) for p, _ in terrain.pads] + P.landmark_ground("cut"), object)
-    return terrain, (lines, wide, foot, shapely.STRtree(lines)), (flights, half, shapely.STRtree(flights)), (walls, shapely.STRtree(walls)), (marks, shapely.STRtree(marks)), terrain_lines.river()
+    with open(ground_decks.DECKS, "rb") as f:
+        heads = np.array([w["line"][k][:2] for d in pickle.load(f)["deck"] for w in d["way"] for k, on in zip((0, -1), w["on_ground"]) if on], float)
+    return terrain, (lines, wide, foot, shapely.STRtree(lines)), (flights, half, shapely.STRtree(flights), heads), (walls, shapely.STRtree(walls)), (marks, shapely.STRtree(marks)), terrain_lines.river()
 
 
 def on_stairs(line, half):
@@ -119,7 +124,7 @@ def crossings(lines, e0, n0, k):
 def look(r):
     """Writes heights and codes of a region into the grids of the city."""
     from pack_ground import load_part
-    (terrain, (lines, wide, foot, tree), (flights, half, ftree), (walls, wtree), (marks, mtree), river), part = world(), load_part(*r)
+    (terrain, (lines, wide, foot, tree), (flights, half, ftree, _), (walls, wtree), (marks, mtree), river), part = world(), load_part(*r)
     e0, n0 = np.array(r) * P.REGION
     box = shapely.box(e0 - 20, n0 - 20, e0 + P.REGION + 20, n0 + P.REGION + 20)
     squares = from_origin(e0, n0 + P.REGION, CELL, CELL)
@@ -246,6 +251,7 @@ def wishes(h, code, joined, middle, path, bank, stay):
     want, hold = np.where(path, h, want), np.where(path, HOLD_FOOT, hold)
     want, hold = np.where(middle, h, want), np.where(middle, HOLD_MIDDLE, hold)
     alone = (flood(middle | path, h, joined, REACH)[0] > REACH) & (doubt < 1)      # no way leads here and the ground is steep: nothing is known that would be better
+    alone &= ~nd.binary_dilation(code & FLIGHT > 0, iterations=2)  # but beside stairs the terrain has their ridge, which is not the ground there
     kept = (code & FIXED > 0) | stay | alone | nd.binary_dilation(code & KNOWN == 0, iterations=2)
     return np.where(kept, h, want), np.where(kept, HOLD_FIXED, hold)
 
@@ -259,8 +265,9 @@ def touching(points):
     return points | shifted(points, 0, 1, False) | shifted(points, 1, 0, False) | shifted(points, 1, 1, False)
 
 
-def with_stairs(u, own, flights):
-    """Corrections on flights of stairs: each end goes with the pavement that it meets, the steps between them in proportion.  flights: [(line in steps of the grid, points that belong to it)]"""
+def with_stairs(u, own, flights, heads):
+    """Corrections on flights of stairs: each end goes with the pavement that it meets, the steps between them in proportion.  flights: [(line in steps of the grid, points that belong to it)],
+    heads: [n, 2] ends of bridges in steps of the grid"""
     out = np.zeros(u.shape)
     for line, (j, i) in flights:
         c, meet = shapely.get_coordinates(shapely.line_interpolate_point(line, np.array([0, 0.1, 0.9, 1]) * line.length)), []
@@ -268,14 +275,28 @@ def with_stairs(u, own, flights):
             x, y = np.rint(end + (end - before) / np.hypot(*(end - before)) * np.array([[1.0], [2.0]])).astype(int).T      # 2 and 4 m beyond the end
             there = (x >= 0) & (y >= 0) & (x < u.shape[1]) & (y < u.shape[0])
             v = u[y[there], x[there]][own[y[there], x[there]]]
-            meet.append(v[0] if len(v) and abs(v[0]) < MEET else 0.0)
+            most = HEAD if len(heads) and np.hypot(*(heads - end).T).min() < 0.5 else MEET
+            meet.append(v[0] if len(v) and abs(v[0]) < most else 0.0)
         t = shapely.line_locate_point(line, shapely.points(i, j), normalized=True)
         out[j, i] = meet[0] * (1 - t) + meet[1] * t
     return out
 
 
-def even(h, code, stay, start=None, flights=()):
-    """What is added to the heights h, at all points.  stay: points that keep their height, start: the result of a try before, near which the new one lies, flights: as for with_stairs()"""
+def at_bridges(u, heads):
+    """The corrections u, but none at the ends of bridges that they would move by more than HEAD"""
+    for x, y in heads:
+        i, j = int(x), int(y)
+        if not (1 <= i < u.shape[1] - 2 and 1 <= j < u.shape[0] - 2):
+            continue
+        near = u[j - 1:j + 3, i - 1:i + 3]                         # a view
+        a, b = x - i, y - j
+        if abs(near[1, 1] * (1 - a) * (1 - b) + near[1, 2] * a * (1 - b) + near[2, 1] * (1 - a) * b + near[2, 2] * a * b) > HEAD:
+            near[np.hypot(np.arange(-1, 3) - a, np.arange(-1, 3)[:, None] - b) <= ROUND] = 0
+    return u
+
+
+def even(h, code, stay, start=None, flights=(), heads=()):
+    """What is added to the heights h, at all points.  stay: points that keep their height, start: the result of a try before, near which the new one lies, flights, heads: as for with_stairs()"""
     squares = street_space(h, code) & ~touching(code & FLIGHT > 0)
     on = corners(squares) & (code & KNOWN > 0)
     if not on.any():
@@ -306,7 +327,8 @@ def even(h, code, stay, start=None, flights=()):
                                 grid(np.where(own, 0.0 if start is None else start, 0.0)), STEPS if start is None else STEPS_AGAIN)
     u = np.where(own, u, 0.0)
     held = (code & FLIGHT > 0) | (code & (MIDDLE | FOOT) > 0) & ~own
-    return np.where(stay | (code & FIXED > 0), 0.0, u + beyond(h, code, squares, on, own, u, held) + with_stairs(u, own, flights))      # exactly: the strips are finer than the grid of 2 m
+    u = at_bridges(u + beyond(h, code, squares, on, own, u, held) + with_stairs(u, own, flights, heads), heads)
+    return np.where(stay | (code & FIXED > 0), 0.0, u)             # exactly: the strips are finer than the grid of 2 m
 
 
 def beyond(h, code, squares, on, own, u, held):
@@ -330,9 +352,9 @@ def share():
     return (s[:, None] * s).astype(np.float32)
 
 
-def flights_near(r, shape):
-    """The flights of stairs in the window of a region, as with_stairs() wants them"""
-    lines, half, tree = world()[2]
+def stairs_near(r, shape):
+    """The flights of stairs and the ends of bridges in the window of a region, as with_stairs() wants them"""
+    lines, half, tree, heads = world()[2]
     corner = np.array(r) * P.REGION - MARGIN * CELL
     k = tree.query(shapely.box(*corner, *(corner + (np.array(shape[::-1]) - 1) * CELL)), predicate="intersects")
     grid = lambda g: shapely.transform(g, lambda c: (c - corner) / CELL)
@@ -343,7 +365,7 @@ def flights_near(r, shape):
         inside = shapely.contains_xy(area, i, j)
         if line.length > 0 and inside.any():
             out.append((line, (j[inside], i[inside])))
-    return out
+    return out, (heads - corner) / CELL
 
 
 def solved(job):
@@ -356,7 +378,7 @@ def solved(job):
         inside = (a >= 0) & (b >= 0) & (a < h.shape[0]) & (b < h.shape[1])
         stay[a[inside], b[inside]] = True
         stay = nd.distance_transform_edt(~stay) <= STAY if inside.any() else stay
-    return even(h, code, stay, start, flights_near(r, h.shape)).astype(np.float32)
+    return even(h, code, stay, start, *stairs_near(r, h.shape)).astype(np.float32)
 
 
 # ---- the city ----
