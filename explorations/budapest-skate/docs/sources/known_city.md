@@ -19,7 +19,7 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 | orthodox_cathedral | Orthodox Cathedral of the Dormition, Petőfi tér 2 | w248922965 | finished; compared with a photograph from Elisabeth Bridge and one from the square |
 | franciscan_church | Franciscan church, Ferenciek tere 9 | w24324325 | finished; compared with photographs from the square and from the corner |
 | reformed_kalvin | Reformed church, Kálvin tér 7/a | w129917687 | finished; compared with five photographs solved together |
-| university_church | University church, Papnövelde utca 5-7 | w24711190 | finished; compared with two photographs solved together |
+| university_church | University church, Papnövelde utca 5-7 | w24711190 | finished; form compared with two photographs solved together, colours with one of 2026 |
 | lutheran_deak | Lutheran church, Deák tér 4 | w24322299 | not begun |
 | wenckheim_palace | Wenckheim palace, Reviczky utca 1 | w254044422 | not begun |
 
@@ -38,6 +38,9 @@ After the models are in `web/data/landmarks` the houses that they replace have t
 
 Weak points that a next round could repair: ledges and depth of the arcade of the Hotel Astoria; the portal of the University church (a photograph from near is missing); the place of the tower of the Franciscan church (two metres);
 the pattern of the tiles of the Thonet house; everything that faces the yards.
+
+A lesson for models: the renderer draws the pattern `panes` only on windows (`kind="window"`). On doors, tiles and other walls `paving` gives the same grid. The preview of the kit shows no patterns at all, so this is only seen with `tools/model.mjs`.
+Four materials still have a pattern that is not drawn: `folk`, `under` and `canopy` of the Rózsavölgyi house, and `carved` of the Servite church; they look plain.
 
 ## Photographs
 
@@ -164,7 +167,12 @@ Guessed: the eastern side and the back of the nave (drawn like the western side,
 | University Church from Károlyi Garden, 2018 Belváros-Lipótváros | 2018 | Globetrotter19 | CC BY-SA 3.0 |
 | Az Egyetemi Templom tornya, Fejér György utca 8 felől, 2019 Belváros-Lipótváros | 2019 | Globetrotter19 | CC BY-SA 3.0 |
 | ELTE, Üvegkockák (Bojti András), Kisboldogasszony-templom, 2018 Belváros-Lipótváros | 2018 | Globetrotter19 | CC BY-SA 3.0 |
+| Károlyi-kert (1), (2) | 2026 | Elekes Andor | CC BY 4.0 |
+| University Church (Egyetemi templom), Budapest | 2007 | József Rozsnyai | CC BY-SA 4.0 |
 | Aerial photograph, see `aerial.md` | 2016 | Lechner Knowledge Center | CC BY 4.0 |
+
+The church was restored from May 2019 to September 2020 (welovebudapest.com, 14 September 2020). All free photographs from near are older and show it nearly black. The two pictures of February 2026 show the towers and the upper storey
+behind trees: apricot fields, cream pilasters, pale stone, gilded sunburst. The lower storey is painted in the same colours, which no photograph shows. A photograph of the front from after 2020 should be looked for.
 
 The aerial photograph shows one roof of tiles from the gable between the towers to the choir; the wing of the university meets it at the same height. Eave and ridge of the nave (20.8 and 27.3 m) are set so that they agree with the height data and may be two metres off.
 
