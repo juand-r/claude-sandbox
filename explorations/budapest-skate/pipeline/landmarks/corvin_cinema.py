@@ -27,14 +27,15 @@ FLOOR = 1.2                                                               # terr
 CORNICE, TOP = 8.45, 10.0
 HALL, HALL_Y, EAVE, RIDGE = 10.8, 7.6, 12.2, 14.6                         # upper hall: half width, front gable
 YELLOW = "#e2bb3e"
+CLEAN = 0.7                                                                # roughness of the painted white parts: up to 0.7 the shader adds no streaks and soot
 
 
 def materials(k):
     k.material("wall", YELLOW, pattern="bands", size=(4.0, 0.52), color2="#b08a2a", line=0.03, vary=0.03)
     k.material("plain", YELLOW, vary=0.03)
     k.material("plinth", "#75342b", pattern="bands", size=(4.0, 0.45), color2="#55241e", line=0.03, vary=0.05)
-    k.material("trim", "#e9e9e6", vary=0.03)
-    k.material("carved", "#e4e4e0", pattern="scales", size=(0.26, 0.5), vary=0.06)
+    k.material("trim", "#e9e9e6", vary=0.03, rough=CLEAN)
+    k.material("carved", "#e4e4e0", pattern="scales", size=(0.26, 0.5), vary=0.06, rough=CLEAN)
     k.material("stone", "#b9b0a2", vary=0.06)
     k.material("relief", "#b09a80", rough=0.85, vary=0.12)
     k.material("figure", "#a19a90", rough=0.85, vary=0.1)
@@ -44,7 +45,7 @@ def materials(k):
     k.material("doorglass", "#30363c", rough=0.1, kind="window", pattern="panes", size=(0.85, 0.72), color2="#8d949a", line=0.13, lit=0.8)
     k.material("metal", "#87a383", rough=0.55, pattern="seams", size=(0.6, 9.0), vary=0.05)
     k.material("flat", "#a9aeb0", vary=0.05)
-    k.material("white", "#e6e7e6", vary=0.03)
+    k.material("white", "#e6e7e6", vary=0.03, rough=CLEAN)
     k.material("dial", "#9fb0b8", rough=0.5)
     k.material("marks", "#2e3a40", rough=0.5)
     k.material("rail", "#8d98a0", rough=0.5, metal=0.3)
