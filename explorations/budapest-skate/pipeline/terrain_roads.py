@@ -595,6 +595,13 @@ def level_to_edges(ways, net, z):
     return more, new
 
 
+def within(line, grid):
+    """The part of a way that lies on the grid, the longest one if there are several: a main line that leaves the city would otherwise be missing under the bridges at its edge."""
+    if grid.contains(line):
+        return line
+    return max(shapely.get_parts(shapely.intersection(line, grid)), key=shapely.length)
+
+
 def prepare():
     """(ways, network, wishes, height of the smooth surface at its points)"""
     with np.load(OUT_CACHE / "base_3.npz") as d:
@@ -605,7 +612,7 @@ def prepare():
         bridges = [d["outline"] for d in pickle.load(f)["deck"]]
     area, grid = shapely.union_all([core().buffer(MARGIN), *shapely.buffer(bridges, MARGIN)]), shapely.box(*INSIDE)
     shapely.prepare([area, grid])
-    ways = [(g, t, i) for g, t, i in osm()["line"] if on_ground(t) and area.intersects(g) and grid.contains(g)]
+    ways = [(within(g, grid), t, i) for g, t, i in osm()["line"] if on_ground(t) and area.intersects(g) and grid.intersects(g)]
     net = Network(ways)
     e, n = net.xy.T
     slope = np.hypot(*np.gradient(ndimage.gaussian_filter(h, 2), CELL))
