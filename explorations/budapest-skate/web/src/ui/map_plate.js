@@ -109,7 +109,7 @@ export class MapPlate {
 
   // ---- programs and shapes ----
   start() {
-    const { gpu } = this.g; this.area = gpu.program('mapArea', AREA_VS, AREA_FS, { attribs: { aPos: 0 } }); this.line = gpu.program('mapLine', LINE_VS, LINE_FS, { attribs: { aEnds: 0, aCut: 1, aWay: 2 } });
+    const { gpu } = this.g; this.none = gpu.texture({ format: gpu.gl.R8, w: 1, h: 1 }); this.area = gpu.program('mapArea', AREA_VS, AREA_FS, { attribs: { aPos: 0 } }); this.line = gpu.program('mapLine', LINE_VS, LINE_FS, { attribs: { aEnds: 0, aCut: 1, aWay: 2 } });
   }
   get ready() { const { gpu } = this.g; return this.town.ready && gpu.ready(this.area) && gpu.ready(this.line); }
 
@@ -159,7 +159,7 @@ export class MapPlate {
     gpu.stats.draws = gpu.stats.tris = 0; gpu.bindTarget(null, v.w, v.h); gpu.depthTest(false, false); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
     const paper = rgb(INK.paper), grey = paper[0] * 0.3 + paper[1] * 0.59 + paper[2] * 0.11; gl.clearColor(...(bare ? paper.map((c, i) => (c + (grey - c) * FADED) * (1 - PALE) + rgb(LEAD)[i] * PALE) : paper), 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.clearColor(0, 0, 0, 0);
     if (!this.ready) { gl.enable(gl.CULL_FACE); return; }
-    if (bare) { gpu.bind(0, paint.fine); gpu.bind(1, paint.coarse); }
+    gpu.bind(0, bare ? paint.fine : this.none); gpu.bind(1, bare ? paint.coarse : this.none);                   // always: the city may have left a texture of whole numbers there, and then the chip refuses to draw
     for (const p of [this.area, this.line]) {
       const u = gpu.use(p); gl.uniform4f(u.uAt, v.x, v.z, v.s, bare ? 1 : 0); gl.uniform2f(u.uMid, v.w / 2, v.h / 2); gl.uniform1i(u.tFine, 0); gl.uniform1i(u.tCoarse, 1); gl.uniform3f(u.uHatchInk, ...rgb(INK.edge));
       if (bare) { gl.uniform4f(u.uFine, paint.map.x0, paint.map.z0, 1 / FINE, 0); gl.uniform4f(u.uCoarse, -WORLD.x / WORLD.w, -WORLD.z / WORLD.h, 1 / WORLD.w, 1 / WORLD.h); }

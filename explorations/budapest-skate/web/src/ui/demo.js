@@ -61,6 +61,7 @@ class Stage {
     const { gpu, cam } = this, { gl, canvas: k } = gpu, w = Math.round(k.clientWidth * Math.min(devicePixelRatio, 2)), h = Math.round(k.clientHeight * Math.min(devicePixelRatio, 2)); if (k.width !== w || k.height !== h) { k.width = w; k.height = h; }
     const i = this.stills[STILLS[this.mode]], z = Math.max(w / i.w, h / i.h) * Math.tan(31 * DEG) / Math.tan(Math.min(cam.fov, 62 * DEG) / 2), u = gpu.use(this.show); gpu.bindTarget(null, w, h); gpu.bind(0, i); gl.uniform1i(u.tStill, 0);
     gl.uniform4f(u.uHalf, w / 2, h / 2, i.w * z / 2, i.h * z / 2); gl.uniform2f(u.uTurn, Math.cos(cam.roll), Math.sin(cam.roll)); gl.uniform1f(u.uGain, this.renderer.look.gain); gpu.fullscreen();
+    this.numbers ??= gpu.texture({ format: gl.R32UI, w: 1, h: 1, filter: gl.NEAREST }); gpu.bind(0, this.numbers); gpu.bind(1, this.numbers);            // the city leaves textures of whole numbers behind, too: whoever draws next has to bind his own
   }
   run() { let last = performance.now(); const tick = (t) => { this.frame(clamp((t - last) / 1000, 0.001, 0.05)); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 }
