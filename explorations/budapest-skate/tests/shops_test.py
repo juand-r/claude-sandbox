@@ -112,6 +112,8 @@ def test_signs_hang_at_their_places():
     assert np.isnan(d).mean() <= WITHOUT_A_SIGN, f"{np.isnan(d).sum()} of {len(d)} places have no sign"
     pairs, many = C.covered(regions, P.PACK / "names")
     assert not pairs, pairs[:5]
+    behind, many = C.doors(regions, P.PACK / "names")
+    assert many > 500 and not behind, (many, behind[:5])
 
 
 def test_fronts_of_the_city():

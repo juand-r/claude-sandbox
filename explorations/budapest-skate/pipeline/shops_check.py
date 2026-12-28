@@ -5,7 +5,7 @@
 
 It reads the packed signs (pack/names) as the game gets them, looks for the name of each place on them, and measures along the wall to the place after the map (`from_` .. `to` of the shops in objects.pkl, which come
 straight from the point or outline in OpenStreetMap, objects_places.py).  Places on upper floors have their plate at the door of the house and are counted on their own.
-Then it counts the flat signs with a text that cover another one with a text.
+Then it counts the flat signs with a text that cover another one with a text, and the doors of houses with a sign in front of them.
 """
 import argparse
 import collections
@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 import names_rules as R
+import names_walls as W
 import pack_names as N
 import packlib as P
 
@@ -22,6 +23,7 @@ NEAR, FAR = 1.5, 3.0
 FLAT = (R.PANEL, R.LIGHTBOX, R.LETTERS, R.WOOD, R.PLATE)             # signs that hang flat on a wall
 ON_SHOPS = (*FLAT, R.AWNING, R.VALANCE, R.BLADE, R.CROSS)
 COVERED = 0.1                                                       # share of the smaller one of two signs that the other may cover
+DOOR_LEAF, INTO_DOOR = 2.0, 0.1                                     # metres above the step that stay free in front of a door (the arch over it may have an awning), and by how much a sign may reach into it
 
 
 def read(r, folder):
@@ -67,6 +69,34 @@ def covered(regions, folder):
                 share = wide * high / min(a["w"][i] * a["h"][i], a["w"][j] * a["h"][j]) if wide > 0 and high > 0 else 0
                 if share > COVERED:
                     out.append((share, words[int(a["text"][i])], words[int(a["text"][j])], a["e"][i], a["n"][i]))
+    return out, many
+
+
+def doors(regions, folder):
+    """Doors of houses behind a flat sign: [(text, e, n)], and how many doors there are."""
+    out, many, words = [], 0, {i: w for w, i in N.words().items()}
+    for r in regions:
+        a = read(r, folder)
+        k = np.flatnonzero(np.isin(a["form"], FLAT))
+        a = {f: v[k] for f, v in a.items()}
+        at = np.stack([a["e"], a["n"]], 1)
+        region = W.Region(r, W.read_fronts(r)["sf"])
+        for i in np.flatnonzero(region.cells[:, 0]):
+            wall = W.Wall(region, i)
+            here = [j for j in range(wall.n) if wall.cells[j][0].startswith(N.DOORS)] if wall.bottom < 1 else []
+            many += len(here)
+            if not here or not len(k):
+                continue
+            q = at - wall.a
+            u, off = q @ wall.t, q @ wall.normal
+            on = np.flatnonzero((np.abs(off) < 0.6) & (u > 0) & (u < wall.length) & (np.cos(a["turn"] - np.arctan2(*wall.normal)) > 0.99))
+            for j in here:
+                half, step = wall.cells[j][3] * wall.scale(j)[0], wall.house.ground + wall.lift[j]
+                for s in on:
+                    side = min(u[s] + a["w"][s] / 2, wall.middle(j) + half) - max(u[s] - a["w"][s] / 2, wall.middle(j) - half)
+                    up = min(a["y"][s] + a["h"][s] / 2, step + DOOR_LEAF) - max(a["y"][s] - a["h"][s] / 2, step)
+                    if side > INTO_DOOR and up > INTO_DOOR:
+                        out.append((words[int(a["text"][s])] or words[int(a["sub"][s])], *at[s]))
     return out, many
 
 
@@ -116,3 +146,7 @@ if __name__ == "__main__":
     print(f"{many} flat signs with a text, {len(pairs)} pairs of them cover each other by more than {COVERED:.0%}")
     for share, s, t, e, n in sorted(pairs, reverse=True)[:a.list]:
         print(f"  {share:4.0%}  {s} | {t}  x {e:.1f} z {-n:.1f}")
+    behind, many = doors(P.regions(), a.names)
+    print(f"{many} doors, {len(behind)} of them behind a sign")
+    for s, e, n in behind[:a.list]:
+        print(f"  {s}  x {e:.1f} z {-n:.1f}")
