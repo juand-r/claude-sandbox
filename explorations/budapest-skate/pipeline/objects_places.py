@@ -7,7 +7,7 @@ Every place of OpenStreetMap gets a place on a wall:
           one enters through the main door the mapped entrance
   width   by kind, as far as the neighbours leave room
 Nothing is pushed aside here: `from_` and `to` say where the place is after the map (equal for a point), and pack_shops.py gives it window axes there.
-Places deep inside malls have no front and are left out.
+Places deep inside malls have no front and are left out, except cinemas, libraries and others that have their name at the door.
 Result: BUILD/objects_cache/places.pkl with `shop`, `door`, `kiosk`, `table`.
 """
 import collections
@@ -318,6 +318,16 @@ def to_the_street(fronts, places, house, of):
     return far
 
 
+def to_open_parts(fronts, places, house):
+    """Large houses are drawn in parts, and a part between the others has no wall in the open.  Its places belong to the nearest part that has one."""
+    closed, whole = np.diff(fronts.first) == 0, np.array([i.split("/")[0] for i in fronts.ids.tolist()])
+    for i in np.flatnonzero(house >= 0):
+        if closed[house[i]]:
+            parts = np.flatnonzero((whole == whole[house[i]]) & ~closed)
+            if len(parts):
+                house[i] = parts[int(shapely.distance(fronts.polys[parts], shapely.Point(*places[i][0])).argmin())]
+
+
 def main_house(fronts, g, d_max=25.0):
     """The house a mapped area stands for: itself, or the largest house on a plot, measured by its share inside. Houses with
     a wall that looks at a street go first: the largest part of a landmark may lie between its courtyards."""
@@ -408,6 +418,7 @@ def fix_places(fronts, places, doors, inside_zone):
     of = houses_of_addresses(fronts)
     to_next_door(fronts, places, house, of)
     in_yard = to_the_street(fronts, places, house, of)
+    to_open_parts(fronts, places, house)
     ok = inside_zone(xy[:, 0], xy[:, 1])
     crowd = np.bincount(house[(house >= 0) & ok], minlength=len(fronts.ids))
     size = shapely.area(fronts.polys)
@@ -438,7 +449,7 @@ def fix_places(fronts, places, doors, inside_zone):
             continue
         crowded, mall = crowd[h] >= CROWDED, fronts.use[h] == "retail"
         depth = float(np.hypot(*(fronts.point(s, np.clip(q_on(fronts, s, q), u0, u1)) - q)))
-        if g is None and crowded and size[h] > LARGE and depth > (NEAR_WALL if mall else NEAR_WALL_HOME):
+        if g is None and crowded and size[h] > LARGE and depth > (NEAR_WALL if mall else NEAR_WALL_HOME) and kind not in AT_THE_DOOR:
             count["inside"] += 1
             continue
         if (floor or 0) <= -2 or floor is not None and floor >= 1 and kind not in FOOD | PLATE and crowded and mall:
