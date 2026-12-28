@@ -58,6 +58,7 @@ REACH, FURTHEST = 8.0, 16.0                                        # metres behi
 JETTY = 0.6                                                        # cosine: a pier that points at the river is no pontoon to lie along
 LEAST, SMALL = 11.0, 5.0                                           # metres: shorter piers are for rowing boats, unless a gangway leads there
 APART = 0.35                                                       # metres between hulls
+STATUE = 1.5                                                       # metres from the middle of a statue or a fountain to the edge of its base
 ACROSS = 0.5                                                       # sine of the angle from which on a line crosses a way and does not run along it
 INLAND, WAY = 6.5, 2.8                                             # length and width of the piece of quay in front of a gangway that stays free
 HALF = 0.9                                                         # half the width of a gangway
@@ -229,22 +230,36 @@ def outline(s):
     return rectangle(s["m"], s["u"], *s["size"])
 
 
+def middle(g):
+    """The way over a gangway, from the pontoon to INLAND metres behind its end on the land, as a line"""
+    a, b = g["foot"][:2], g["head"][:2]
+    return shapely.LineString([a, b + (b - a) / np.hypot(*(b - a)) * INLAND])
+
+
+def lane(g):
+    """The same as an outline WAY wide"""
+    return shapely.buffer(middle(g), WAY / 2, cap_style="flat")
+
+
 def build():
     """-> stages, ships, number of footbridges"""
     bank, ways, core = Bank(), footbridges(), common.packed()
     river = bank.river
     osm = ground_osm.load("line", "area", "building")
-    houses = shapely.STRtree([g for i, g, _ in osm["building"] if i not in SHIPS and i not in AFLOAT])
+    big = np.vstack([np.column_stack([x["e"], x["n"]]) for x in (P.load("objects.pkl")[k] for k in ("statue", "fountain"))]).astype(float)
+    houses = shapely.STRtree([*(g for i, g, _ in osm["building"] if i not in SHIPS and i not in AFLOAT), *shapely.buffer(shapely.points(big), STATUE)])
     piers = [(i, g, t) for k in ("line", "area") for i, g, t in osm[k] if t.get("man_made") == "pier" and g.distance(river) < 5]
     end = {w: shapely.Point(c[0]) for w, c in ways.items()}
-    out, taken, left = [], [], dict(ways)
+    out, taken, lanes, left = [], [], [], dict(ways)
 
     def add(i, name, m, u, size, own):
         best, least = None, np.inf
         for shift in SHIFTS:
             s = stage(bank, m, u, size, [ways[w] for w in own], shift=shift)
             box, g = outline(s), s["gangway"]
-            if g is None or not shapely.within(box, river) or not shapely.within(box, core) or any(shapely.intersects(box, x) for x in taken):
+            if g is None or not shapely.within(box, river) or not shapely.within(box, core) or any(shapely.intersects(box, x) for x in taken + lanes):
+                continue
+            if any(shapely.intersects(lane(g), x) for x in taken + lanes):
                 continue
             bad = trouble(bank, houses, (g["foot"][:2], g["head"][:2], g["head"][2]))
             if bad < least - 0.02:
@@ -255,7 +270,7 @@ def build():
             return
         if least > 0:
             print(f"{i} {name} at {best['m'].round().tolist()}: no good place on the land, {least:.2f}")
-        out.append(best), taken.append(outline(best))
+        out.append(best), taken.append(outline(best)), lanes.append(lane(best["gangway"]))
         for w in own:
             left.pop(w)
 
@@ -325,18 +340,14 @@ def load():
 
 @functools.lru_cache(maxsize=1)
 def middles():
-    """The ways that stay free, as lines: from each pontoon over the gangway to INLAND metres behind its end on the land"""
-    out = []
-    for s in load()["stages"]:
-        a, b = s["gangway"]["foot"][:2], s["gangway"]["head"][:2]
-        out.append(shapely.LineString([a, b + (b - a) / np.hypot(*(b - a)) * INLAND]))
-    return shapely.STRtree(np.array(out, object))
+    """The ways that stay free, as lines"""
+    return shapely.STRtree(np.array([middle(s["gangway"]) for s in load()["stages"]], object))
 
 
 @functools.lru_cache(maxsize=1)
 def ways_in():
     """The same as outlines WAY wide"""
-    return shapely.STRtree(shapely.buffer(middles().geometries, WAY / 2, cap_style="flat"))
+    return shapely.STRtree(np.array([lane(s["gangway"]) for s in load()["stages"]], object))
 
 
 def crossed(c):

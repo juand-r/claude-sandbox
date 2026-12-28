@@ -26,6 +26,7 @@ import ground_net
 import landing_stages
 import lines_panels as LP
 import packlib as P
+import river_stairs
 import wall_heights
 from surface import Surface, shared
 
@@ -194,9 +195,13 @@ def cut(c, a, b):
 
 
 def normals(c):
-    """Left-hand unit vectors at the points, longer in bends so that a line beside keeps its distance."""
+    """Left-hand unit vectors at the points, longer in bends so that a line beside keeps its distance.  Two points at one place (the first step of a flight rises there) have the direction of the next piece."""
     d = np.diff(c[:, :2], axis=0)
-    d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]
+    length = np.hypot(*d.T)
+    real = np.flatnonzero(length > 1e-6)
+    if not len(real):
+        raise ValueError(f"a line without length at {c[0, :2].round(1).tolist()}")
+    d = (d / np.maximum(length, 1e-6)[:, None])[real[np.minimum(np.searchsorted(real, np.arange(len(d))), len(real) - 1)]]
     n = np.column_stack([-d[:, 1], d[:, 0]])
     m = np.vstack([n[:1], n[:-1] + n[1:], n[-1:]])
     return m / np.maximum((m * np.vstack([n[:1], n])).sum(1), 0.4)[:, None]
@@ -590,7 +595,7 @@ def steps(R, part, handrails):
     tree = shapely.STRtree([shapely.linestrings(np.asarray(h["line"])[:, :2]) for h in handrails]) if handrails else None
     used = set()
     level = 0
-    for x in (y for x in part["steps"] for y in split(R, x)):
+    for x in (y for x in part["steps"] for y in ([x] if x["down"] is not None else split(R, x))):
         c = np.asarray(x["line"], float)[:, :2]
         w = float(x["width"])
         g = shapely.linestrings(c)
@@ -599,7 +604,7 @@ def steps(R, part, handrails):
         used |= set(rails)
         if x["under"] or x["storey"] == "under":
             continue
-        f = flight(R, x)
+        f = flight(R, x) if x["down"] is None else river_stairs.flight(x, x["down"], *river_stairs.levels(R, x["down"]))
         if f is None:
             level += 1
             continue
@@ -619,13 +624,17 @@ def steps(R, part, handrails):
         side = {1: False, -1: False}
         base = {}
         n_q = normals(q)[len(q) // 2]
-        free = landing_stages.crossed(q)
+        free = landing_stages.crossed(q) or x["down"] is not None  # the wall of the quay stands beside stairs into the river
         for s, k in ((1, kinds[0]), (-1, kinds[1])):
             wall = not free and x["storey"] != "deck" and len(q) > 6 and w > 1.4 and k not in ("house", "stairs") and rnd(x["id"], 3) < 0.7
             base[s] = (w / 2 + 0.13, 0.30, 0.20) if wall else (w / 2 - 0.09, 0.0, 0.0)
             if wall:
                 R.line("cheek", nose[:, :2] + nrm * s * base[s][0], None, 0.45, 1.0, y=nose[:, 2] - 0.18)
         iron = stone and old
+        out = None if x["down"] is None else river_stairs.open_side(x["down"])
+        if out is not None:                                        # along the quay: a wall below the open side of the steps, down into the water
+            s, tall = 1 if n_q @ out > 0 else -1, float(np.ptp(nose[:, 2])) + 1.0
+            R.line("retain_ashlar", nose[:, :2] + nrm * s * (w / 2 + 0.25), None, tall, y=nose[:, 2] + 0.05 - tall)
         look = ("handrail_iron", "black") if iron else ("handrail", paint(rnd(x["id"], 2), "anthracite", "green", "grey", "black"))
         middle = False
         for j in rails:                                            # on which side does the map have one?

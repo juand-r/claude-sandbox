@@ -42,7 +42,13 @@ The map gives a line, a width (2.4 m for all but a few), for half of the flights
 
 So the first riser stands on the ground, the last tread is level with the ground at the top, and the ground never comes through in between. Flights with more than six steps get side walls (70 % of those that are not beside a house), those with handrails on the map get them where they are, on the side wall if there is one.
 
-Not built: 219 flights that lead below the ground (the ground has no holes), and flights between two points that lie at the same height in the terrain, about 15 %. The latter are short flights up to a terrace that the terrain does not know, or the way down to an underpass without the tag for it.
+Side walls and handrails run along the front edges of the steps and begin beside the first one (`tests/lines_sides_test.py`); until round 6 nearly all of them began with a piece across the foot of the flight, 2.5 times too far out.
+
+### Stairs into the Danube
+
+35 flights of the map lead from a quay down into the river. The terrain is level up to the edge of the quay, so both ends had the same height and nothing was built. `pipeline/river_stairs.py` builds them: every flight that comes nearer to the river than 4 m leads into it, the end nearer to the water is the low one, and where a flight runs along the quay the map says which end it is (`incline`). The ground gets a notch that is open to the river (`pack_ground.load_part`: the notch becomes water, so the wall of the quay stands on its sides), and the steps lead down in it to 35 cm under the water, with steps of 14 to 21 cm. They have neither side walls nor handrails of their own; under the open side of a flight along the quay stands a wall. `python river_stairs.py` lists them, `tests/landing_stages.test.mjs` walks down all of them.
+
+Not built: 219 flights that lead below the ground elsewhere (the ground has no holes there), and flights between two points that lie at the same height in the terrain, about 15 %. The latter are short flights up to a terrace that the terrain does not know, or the way down to an underpass without the tag for it.
 
 ## What a fence looks like
 
