@@ -1,0 +1,665 @@
+{
+ "estate": 1,
+ "name": "Újpalota",
+ "at": [
+  7529,
+  5143
+ ],
+ "photos_used": [
+  0,
+  1,
+  2,
+  "Budapest, újpalotai víztoronyház, kilátás.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 2.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 3.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 4.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 5.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 6.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 7.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 10.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 13.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 15.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 16.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 17.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 18.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 19.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 20.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 21.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 22.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 23.jpg",
+  "Budapest, újpalotai víztoronyház, panoráma.jpg",
+  "Budapest, újpalotai víztoronyház, panoráma, 2.jpg",
+  "Kőrakás a parkban és a Nyírpalota út 79 A-D blokk, 2018 Újpalota.jpg",
+  "Playground, Nyírpalota út 61 és 63, 2018 Újpalota.jpg",
+  "Zsókavár street twelve storey and TW 6000 (1567), 2018 Újpalota.jpg",
+  "Bánkút Straße 71, Fußballplatz, Block Sárfű 4-10, 2023 Újpalota.jpg",
+  "Bus Linie 196A, Straßenbahnlinie 69, Páskomliget Straße, 2023 Újpalota.jpg",
+  "Újpalota housing estate panoramic view 2018.jpg"
+ ],
+ "photos_useless": [
+  "Konty Straße 1, 2023 Újpalota.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 8.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 9.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 11.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 12.jpg",
+  "Budapest, újpalotai víztoronyház, kilátás, 14.jpg"
+ ],
+ "years": [
+  2018,
+  2023
+ ],
+ "share_painted": 0.45,
+ "raw": "grey-brown to grey-beige exposed gravel panels, on some blocks dark red-brown; joints filled white, about 8 to 10 cm wide, one at every storey and one every 3 m or so, so that each room is one panel; windows white plastic, about half with white shutter boxes, some old brown ones; dark balcony recesses in columns; many air conditioners",
+ "colours": [
+  [
+   "cream and beige",
+   0.35
+  ],
+  [
+   "pale yellow",
+   0.15
+  ],
+  [
+   "ochre (as main colour of the lower storeys)",
+   0.1
+  ],
+  [
+   "very light grey",
+   0.15
+  ],
+  [
+   "off-white",
+   0.1
+  ],
+  [
+   "pale lilac grey",
+   0.08
+  ],
+  [
+   "pink",
+   0.04
+  ],
+  [
+   "sand yellow",
+   0.03
+  ]
+ ],
+ "accents": [
+  [
+   "ochre",
+   0.3
+  ],
+  [
+   "brick red",
+   0.22
+  ],
+  [
+   "tan or salmon",
+   0.2
+  ],
+  [
+   "orange",
+   0.08
+  ],
+  [
+   "bright red",
+   0.07
+  ],
+  [
+   "rust brown",
+   0.06
+  ],
+  [
+   "crimson",
+   0.03
+  ],
+  [
+   "dark slate blue (lift heads)",
+   0.04
+  ]
+ ],
+ "where": [
+  [
+   "fields over 1 to 4 window columns and 1 to 10 storeys",
+   0.35
+  ],
+  [
+   "horizontal zones: lower storeys darker, upper storeys paler",
+   0.2
+  ],
+  [
+   "full-height strips at the staircases",
+   0.12
+  ],
+  [
+   "balcony parapets",
+   0.1
+  ],
+  [
+   "fields between two windows of a storey",
+   0.07
+  ],
+  [
+   "top storey as a band",
+   0.06
+  ],
+  [
+   "gable ends (field, lines or numbers)",
+   0.06
+  ],
+  [
+   "lift heads on the roof",
+   0.04
+  ]
+ ],
+ "loggias": "two kinds: narrow balcony columns in recesses, one flat wide (about 3 m), dark, railings black, green-grey or brown, two columns per staircase; and rows of long balconies (5 to 11 m) with solid parapets in bright red or rust brown. About one in five is glazed or has an awning.",
+ "windows": "white, two or three wings, about 1.5 x 1.4 m for rooms; oblong high windows of about 0.9 x 0.4 m at the staircase, half a storey displaced; white shutters half closed on one window in three; an air conditioner under one window in six",
+ "ground_floor": "ten-storey blocks: low socle and flats from the raised ground floor on; staggered brown blocks: shops behind an arcade, pale green or white and bright green; towers: double height with slanting concrete pillars in white, ochre, dark grey or brick red, shops and services between them",
+ "entrances": "every 20 to 22 m a small canopy over a few steps with a handrail; at the long yellow block concrete portals of about 6 x 3 m stand free before the entrances, painted ochre and white",
+ "roof": "flat, grey bitumen; one lift head for each staircase, about 6 x 4 m and 3 m high: raw blocks white sheet with a dark window band and black ends, painted blocks in the strong colour of the house (brick red, ochre, dark slate blue); light grey ball ventilators in twos on small brick bases",
+ "storeys": [
+  [
+   11,
+   0.8
+  ],
+  [
+   14,
+   0.08
+  ],
+  [
+   8,
+   0.07
+  ],
+  [
+   5,
+   0.05
+  ]
+ ],
+ "ends": "raw blocks: no windows, or one column of windows at one side or in the middle; painted blocks: four window columns, two thirds with a coloured field or a border at the 7th storey; house numbers about 2 m high near the top at every fourth gable; three gables with advertising cloths",
+ "around": "tram in grass and ballast in the middle of Nyírpalota út, rows of cars parked at right angles in front of every block, big plane and maple trees up to the 4th or 5th storey, lawns, poplars, playgrounds with blue and yellow rubber floors, green wire fences, grey paving, market hall with solar panels and pink and white striped stalls",
+ "blocks": [
+  {
+   "where": "long block west of Nyírpalota út, number 58 to 80, 240 m long",
+   "id": "w46618474",
+   "ids": [
+    "w46618474",
+    "w702267634",
+    "w702267633",
+    "w702267632",
+    "w702267631",
+    "w702267630",
+    "w702267629",
+    "w702267628",
+    "w702267627",
+    "w702267626",
+    "w702267625",
+    "w702267624"
+   ],
+   "storeys": 11,
+   "main": "three zones: off-white above, pale yellow in the middle, ochre below",
+   "accent": "ochre",
+   "accent_where": "one large picture over the whole front: the borders between the three zones run obliquely over the 240 m (off-white covers the top 2 storeys at the south end and the top 5 to 6 in the middle; ochre covers the lowest storey at the south end and the lower 5 in the middle). Beside each staircase axis two narrow strips, one ochre and one white, each about 1 m wide, stand over 5 to 6 storeys inside the yellow zone. Window reveals ochre. South gable off-white over pale yellow with ochre house numbers about 2 m high at the top",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 7.jpg; Budapest, újpalotai víztoronyház, kilátás, 17.jpg; Budapest, újpalotai víztoronyház, kilátás, 19.jpg",
+   "sure": 3
+  },
+  {
+   "where": "long block east of Nyírpalota út, opposite the market hall northwards, 200 m long",
+   "id": "w46264002",
+   "ids": [
+    "w46264002",
+    "w702266763",
+    "w702266762",
+    "w702266761",
+    "w702266760",
+    "w702266759",
+    "w702266758",
+    "w702266757"
+   ],
+   "storeys": 11,
+   "main": "lower 7 storeys ochre, upper 3 to 4 storeys pale cream yellow",
+   "accent": "ochre and brown",
+   "accent_where": "gable: horizontal border between the 7th and the 8th storey over the whole width, about 10 of the 40 windows have a brown half frame (about 0.5 m wide, on the left side and below). Street front: the same two colours in broad fields, dark balcony columns. Lift heads in turn ochre and pale yellow",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 19.jpg; Budapest, újpalotai víztoronyház, kilátás, 17.jpg",
+   "sure": 3
+  },
+  {
+   "where": "block with red balconies beside the water tower house, north side",
+   "id": "w46264008",
+   "ids": [
+    "w46264008",
+    "w702266766",
+    "w702266765",
+    "w702266764"
+   ],
+   "storeys": 11,
+   "main": "white and light grey-beige, raw",
+   "accent": "bright red",
+   "accent_where": "solid parapets of the balconies, each about 5 to 6 m long, one beside the other over the whole west front; in the 4th to 6th storey of the southern half some parapets are white; railings on top dark blue; light transparent awnings over the top storey",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 19.jpg",
+   "sure": 3
+  },
+  {
+   "where": "eight-storey row at the north, east of Nyírpalota út",
+   "id": "w46264011",
+   "ids": [
+    "w46264011",
+    "w701408186",
+    "w701408185",
+    "w701408184"
+   ],
+   "storeys": 8,
+   "main": "raw light grey-beige panels with white joints",
+   "accent": "rust brown",
+   "accent_where": "parapets of the balconies: upright corrugated boards, rust brown to dark brown, each unit two flats wide (about 11 m), two windows between the units; west gable of raw red-brown panels without windows",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 19.jpg",
+   "sure": 3
+  },
+  {
+   "where": "eight-storey row in the middle, east of Nyírpalota út",
+   "id": "w46264039",
+   "ids": [
+    "w46264039",
+    "w701408183",
+    "w701408182",
+    "w701408181"
+   ],
+   "storeys": 8,
+   "main": "cream, painted",
+   "accent": "rust brown, ochre",
+   "accent_where": "balcony parapets of rust-brown upright corrugated boards, inner walls of the balconies yellow and green; ochre and lilac-brown fields between two windows of the same storey, irregular; red-brown striped awnings over the top storey",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 19.jpg; Budapest, újpalotai víztoronyház, kilátás, 18.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Nyírpalota út 79 A-D, eight-storey row beside Kőrakás park",
+   "id": "w46264044",
+   "ids": [
+    "w46264044",
+    "w701408180",
+    "w701408179",
+    "w701408178"
+   ],
+   "storeys": 8,
+   "main": "cream, painted",
+   "accent": "tan",
+   "accent_where": "fields between two windows of one storey (about 1 m wide and as high as the window), not in all storeys; east gable without windows, about 9 tan rectangles of different length (1 to 4 m) strewn over it, grey letters 79 A-D of about 1.2 m height at the top left",
+   "photo": "Kőrakás a parkban és a Nyírpalota út 79 A-D blokk, 2018 Újpalota.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Nyírpalota út 51 to 65, 200 m long",
+   "id": "w701575098",
+   "ids": [
+    "w701575098",
+    "w701575099",
+    "w701575100",
+    "w701575101",
+    "w701575102",
+    "w701575103",
+    "w701575104",
+    "w46263990"
+   ],
+   "storeys": 11,
+   "main": "cream, painted",
+   "accent": "brick red and salmon",
+   "accent_where": "east front: fields that take in 1 or 2 window columns and 2 to 3 storeys, each at another height, brick red or salmon; stepped salmon lines join them; balcony columns with light grey-green parapets; brick-red house numbers 51 and 65 one above the other at the upper corner",
+   "photo": "Playground, Nyírpalota út 61 és 63, 2018 Újpalota.jpg",
+   "sure": 3
+  },
+  {
+   "where": "long block at the north end of the park, eight staircases, 200 m long",
+   "id": "w702281246",
+   "ids": [
+    "w702281246",
+    "w702281247",
+    "w702281248",
+    "w702281249",
+    "w702281250",
+    "w702281251",
+    "w702281252",
+    "w46263903"
+   ],
+   "storeys": 11,
+   "main": "beige, painted",
+   "accent": "tan and brick red",
+   "accent_where": "east front: tan fields behind each pair of window columns from the 2nd to the 10th storey, with a thin beige upright line in the middle; in every staircase bay one or two brick-red patches, 2 windows wide and 1 to 3 storeys high, at another height in each bay; recesses of the balconies brick red, railings black. North gable: tan field over 4 window columns and 9 storeys, in it the 8th storey brick red, the margins (about 3 m each side) beige. Lift heads all brick red",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás.jpg; Budapest, újpalotai víztoronyház, kilátás, 6.jpg; Budapest, újpalotai víztoronyház, kilátás, 22.jpg",
+   "sure": 3
+  },
+  {
+   "where": "raw brown block at the junction, three to four staggered sections",
+   "id": "w702281253",
+   "ids": [
+    "w702281253",
+    "w702281254",
+    "w702281255",
+    "w46263910"
+   ],
+   "storeys": 11,
+   "main": "raw dark red-brown panels, white joints; gables pale grey-beige",
+   "accent": "none (ground floor white and bright green band)",
+   "accent_where": "only the band over the arcade of the ground floor",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás.jpg; Budapest, újpalotai víztoronyház, kilátás, 10.jpg; Budapest, újpalotai víztoronyház, kilátás, panoráma.jpg",
+   "sure": 3
+  },
+  {
+   "where": "raw brown block beside the market hall, four staggered sections",
+   "id": "w702277539",
+   "ids": [
+    "w702277539",
+    "w702277540",
+    "w702277541",
+    "w702277542"
+   ],
+   "storeys": 11,
+   "main": "raw dark red-brown panels, white joints",
+   "accent": "grey-beige",
+   "accent_where": "one upright strip about 2.5 m wide in the gable round the only window column is grey-beige gravel; the recesses between the sections hold balconies with brown railings; ground floor with shops pale green, green striped awnings",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 7.jpg; Budapest, újpalotai víztoronyház, kilátás, 19.jpg",
+   "sure": 3
+  },
+  {
+   "where": "row of five towers along the tram, south-west side of the square",
+   "id": "w46263930",
+   "ids": [
+    "w46263930",
+    "w702272948",
+    "w702272950",
+    "w46263959",
+    "w702272953"
+   ],
+   "storeys": 14,
+   "main": "raw grey-brown gravel panels, white joints",
+   "accent": "none",
+   "accent_where": "no paint above the ground floor; under each small staircase window a panel with a relief of nested squares, darker; ground floor of double height with white slanting pillars",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 21.jpg; Budapest, újpalotai víztoronyház, kilátás, 13.jpg; Budapest, újpalotai víztoronyház, kilátás, 3.jpg",
+   "sure": 3
+  },
+  {
+   "where": "single tower north of the market hall",
+   "id": "w46618491",
+   "ids": [
+    "w46618491"
+   ],
+   "storeys": 14,
+   "main": "raw grey-brown gravel panels, white joints",
+   "accent": "ochre yellow",
+   "accent_where": "ground floor only (double height, slanting pillars). The map says 11 levels, the photograph shows 12 upper storeys over a double ground floor, so 14 like the others",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 16.jpg; Budapest, újpalotai víztoronyház, kilátás, 13.jpg",
+   "sure": 3
+  },
+  {
+   "where": "single tower on the south-west side of the tram",
+   "id": "w46264931",
+   "ids": [
+    "w46264931"
+   ],
+   "storeys": 14,
+   "main": "raw grey-brown gravel panels, white joints",
+   "accent": "brick red pillars, beige band",
+   "accent_where": "ground floor only. The map says 11 levels, the photograph shows 12 upper storeys over a double ground floor",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "single tower on the north-east side of the tram",
+   "id": "w46264995",
+   "ids": [
+    "w46264995"
+   ],
+   "storeys": 14,
+   "main": "raw grey gravel panels, white joints",
+   "accent": "none",
+   "accent_where": "",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 15.jpg",
+   "sure": 2
+  },
+  {
+   "where": "long block between the market hall and the tram stop, north-east side",
+   "id": "w46264990",
+   "ids": [
+    "w46264990",
+    "w702277560",
+    "w702277559",
+    "w702277558",
+    "w702277557",
+    "w702277556",
+    "w702277555",
+    "w702277554",
+    "w1300182180"
+   ],
+   "storeys": 11,
+   "main": "raw pinkish grey panels",
+   "accent": "brown",
+   "accent_where": "gable: two thirds of the width raw brown panels, one third grey-beige with the window column",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 4.jpg; Budapest, újpalotai víztoronyház, kilátás, 13.jpg",
+   "sure": 2
+  },
+  {
+   "where": "long block along the tram, south-west side, twelve staircases",
+   "id": "w702277543",
+   "ids": [
+    "w702277543",
+    "w702277544",
+    "w702277545",
+    "w702277546",
+    "w702277547",
+    "w702277548",
+    "w702277549",
+    "w702277550",
+    "w702277551",
+    "w702277552",
+    "w702277553",
+    "w46264988"
+   ],
+   "storeys": 11,
+   "main": "raw grey-beige panels, white joints",
+   "accent": "none",
+   "accent_where": "dark balcony columns; lift heads white with black ends",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 15.jpg",
+   "sure": 2
+  },
+  {
+   "where": "long block at the tram loop, nine staircases",
+   "id": "w702275057",
+   "ids": [
+    "w702275057",
+    "w702275058",
+    "w702275059",
+    "w702275060",
+    "w702275061",
+    "w702275062",
+    "w702275063",
+    "w702275064",
+    "w46265024"
+   ],
+   "storeys": 11,
+   "main": "raw grey-brown, nearly olive, pale joints",
+   "accent": "none",
+   "accent_where": "staircase and balcony recesses dark; gable with one column of narrow windows at one edge",
+   "photo": "Bus Linie 196A, Straßenbahnlinie 69, Páskomliget Straße, 2023 Újpalota.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Sárfű utca 4-10",
+   "id": "w702275046",
+   "ids": [
+    "w702275046",
+    "w702275047",
+    "w702275048",
+    "w46618790"
+   ],
+   "storeys": 11,
+   "main": "pink, painted",
+   "accent": "crimson",
+   "accent_where": "full-height strips about 1.5 m wide at the staircases; gable: a stepped dark pink field over two thirds, dark-red letters SÁRFŰ 4-10 at the top left",
+   "photo": "Bánkút Straße 71, Fußballplatz, Block Sárfű 4-10, 2023 Újpalota.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Zsókavár utca 2, tower",
+   "id": "w46264069",
+   "ids": [
+    "w46264069"
+   ],
+   "storeys": 14,
+   "main": "very light grey, painted",
+   "accent": "apricot orange",
+   "accent_where": "the whole top storey with its parapet as a band of about 3.5 m; below it, in the upper six storeys, thin lines (about 15 cm) of the same colour at the corners, one per storey, about 2.5 m long; in the lower six storeys grey fields join the windows to upright strips with white between; staircase strip grey over the full height; ground floor of double height with dark grey slanting pillars and cream fields, white number 2",
+   "photo": "Zsókavár street twelve storey and TW 6000 (1567), 2018 Újpalota.jpg; Budapest, újpalotai víztoronyház, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "second tower south of the square",
+   "id": "w46264074",
+   "ids": [
+    "w46264074"
+   ],
+   "storeys": 14,
+   "main": "very light grey, painted",
+   "accent": "ochre yellow",
+   "accent_where": "as the tower beside it, with ochre yellow",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "third tower south of the square",
+   "id": "w46264082",
+   "ids": [
+    "w46264082"
+   ],
+   "storeys": 14,
+   "main": "very light grey, painted (seen only from the side)",
+   "accent": "orange or ochre",
+   "accent_where": "top storey, as the two beside it",
+   "photo": "Zsókavár street twelve storey and TW 6000 (1567), 2018 Újpalota.jpg",
+   "sure": 1
+  },
+  {
+   "where": "long block before the heating plant, seven to eight staircases",
+   "id": "w700882364",
+   "ids": [
+    "w700882364",
+    "w700882365",
+    "w700882366",
+    "w700882367",
+    "w700882368",
+    "w700882369",
+    "w46264223"
+   ],
+   "storeys": 11,
+   "main": "raw light grey-beige gravel panels, white joints",
+   "accent": "none",
+   "accent_where": "gable without windows; small oblong staircase windows; lift heads white with black ends",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 5.jpg; Budapest, újpalotai víztoronyház, kilátás, 22.jpg",
+   "sure": 3
+  },
+  {
+   "where": "long block of eleven staircases, 200 m",
+   "id": "w700882376",
+   "ids": [
+    "w700882376",
+    "w700882377",
+    "w700882378",
+    "w700882379",
+    "w700882380",
+    "w700882381",
+    "w700882382",
+    "w700882383",
+    "w700882384",
+    "w700882385",
+    "w46264311"
+   ],
+   "storeys": 11,
+   "main": "pale lilac grey, painted, one colour",
+   "accent": "dark slate blue",
+   "accent_where": "only the lift heads on the roof; north-east gable covered by an advertising cloth of about 7 x 22 m, mainly blue",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 6.jpg; Budapest, újpalotai víztoronyház, kilátás, 22.jpg",
+   "sure": 3
+  },
+  {
+   "where": "pair of blocks 1 on the west side",
+   "id": "w700882370",
+   "ids": [
+    "w700882370",
+    "w700882371"
+   ],
+   "storeys": 11,
+   "main": "sand yellow, painted, one colour",
+   "accent": "brown",
+   "accent_where": "a single thin brown line in the gable; lift heads in the colour of the wall",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 6.jpg",
+   "sure": 3
+  },
+  {
+   "where": "pair of blocks 2 on the west side",
+   "id": "w700882372",
+   "ids": [
+    "w700882372",
+    "w700882373"
+   ],
+   "storeys": 11,
+   "main": "grey, raw or painted grey, joints visible",
+   "accent": "none",
+   "accent_where": "",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 6.jpg",
+   "sure": 2
+  },
+  {
+   "where": "pair of blocks 3 on the west side",
+   "id": "w700882374",
+   "ids": [
+    "w700882374",
+    "w46619313"
+   ],
+   "storeys": 11,
+   "main": "light grey, painted",
+   "accent": "dark brown and orange",
+   "accent_where": "gable: six horizontal lines about 25 cm thick and 6 to 12 m long at different heights, in turn dark brown and orange",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 6.jpg",
+   "sure": 3
+  },
+  {
+   "where": "pair of blocks 4 on the west side",
+   "id": "w700882375",
+   "ids": [
+    "w700882375",
+    "w46619323"
+   ],
+   "storeys": 11,
+   "main": "beige, painted",
+   "accent": "salmon to brick red",
+   "accent_where": "gable: one field over 3 to 4 window columns from the 3rd to the 8th storey, pale salmon above, brick red in the lower right part",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 6.jpg; Budapest, újpalotai víztoronyház, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "three parallel rows south of the heating line (Drégelyvár utca, not in this group)",
+   "id": "w558556766",
+   "ids": [
+    "w558556766",
+    "w558556767",
+    "w558556768",
+    "w558556769",
+    "w564303301",
+    "w564303300",
+    "w564303299",
+    "w564303298",
+    "w564303291",
+    "w564303295",
+    "w564303296",
+    "w564303297"
+   ],
+   "storeys": 11,
+   "main": "pinkish beige, painted",
+   "accent": "terracotta brown",
+   "accent_where": "full-height strips of about 4 m at the staircases; a few thin brown lines; one block in lilac beige with darker lilac strips, one cream",
+   "photo": "Budapest, újpalotai víztoronyház, kilátás, 22.jpg",
+   "sure": 2
+  }
+ ],
+ "sure": 3,
+ "special": "The water tower house (19 levels, raw grey concrete, no paint) stands over everything. Long blocks of 150 to 240 m in two rows make a street wall. In the map of the game the middle sections of about eleven long blocks have the style slab60 while their two ends have the style panel (for example w702281247 to w702281252 between w702281246 and w46263903), so one block gets two looks; the eight-storey rows are slab60 throughout. Two towers (w46618491, w46264931) have 11 levels in the map and 14 in the photographs.",
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "B"
+}

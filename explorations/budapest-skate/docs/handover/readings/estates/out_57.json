@@ -1,0 +1,198 @@
+{
+ "estate": 57,
+ "name": "Újpest, the row of towers north of Megyeri út (about seven towers in a line and four more at the west end)",
+ "at": [
+  4650,
+  9130
+ ],
+ "photos_used": [
+  "Budapest, Újpest, kémény 3, kilátás, 9.jpg",
+  "Budapest, Újpest, kémény 3, kilátás, 18.jpg",
+  "Budapest, Újpest, kémény 3, kilátás, 3.jpg"
+ ],
+ "photos_useless": [],
+ "years": [
+  2023,
+  2023
+ ],
+ "share_painted": 1.0,
+ "raw": "none seen; all towers are smooth and painted",
+ "colours": [
+  [
+   "pale peach or cream",
+   0.4
+  ],
+  [
+   "white",
+   0.1
+  ],
+  [
+   "terracotta salmon",
+   0.12
+  ],
+  [
+   "ochre brown",
+   0.13
+  ],
+  [
+   "pinkish beige",
+   0.13
+  ],
+  [
+   "pale grey-green",
+   0.12
+  ]
+ ],
+ "accents": [
+  [
+   "cream or white (loggia side)",
+   0.7
+  ],
+  [
+   "pale pink",
+   0.1
+  ],
+  [
+   "brick pink (lift houses)",
+   0.2
+  ]
+ ],
+ "where": [
+  [
+   "whole loggia side (three columns of loggias) in cream or white",
+   0.7
+  ],
+  [
+   "fields on the gable wall",
+   0.1
+  ],
+  [
+   "lift house on the roof",
+   0.2
+  ]
+ ],
+ "loggias": "on the south-east and north-west sides, three columns side by side over the whole width of the side, each about 5 to 6 m wide, one per flat; parapets solid, cream or white, about 1 m; hardly one in ten glazed in",
+ "windows": "on the coloured sides only two columns of small windows, about 0.6 x 0.6 m, dark, close to the middle; between them a narrow full-height joint (dark or grey-green)",
+ "ground_floor": "not visible (trees and lower houses in front)",
+ "entrances": "not visible",
+ "roof": "flat; one large lift house in the middle, about a third of the width and one storey and a half high, one half solid in the colour of the house, the other half with a band of windows; several aerials",
+ "storeys": [
+  [
+   10,
+   1.0
+  ]
+ ],
+ "ends": "no blind gables; the two coloured sides (south-west and north-east) are one plain field of colour from the ground to the roof with the two columns of small windows",
+ "around": "low houses with red roofs in front, trees, wood towards the Danube behind",
+ "blocks": [
+  {
+   "where": "easternmost tower of the row",
+   "id": "w26601205",
+   "storeys": 10,
+   "main": "white",
+   "accent": "pale pink",
+   "accent_where": "large rectangles of pale pink on the white side wall: a strip at each outer edge, 4 to 5 storeys high and set off against each other; the south-east side is wholly of loggias, three columns side by side, parapets, side walls and edges of the floors white with a shade of cream; the lift house on the roof has the colour of the house",
+   "photo": [
+    "Budapest, Újpest, kémény 3, kilátás, 9.jpg",
+    "Budapest, Újpest, kémény 3, kilátás, 18.jpg"
+   ],
+   "sure": 3
+  },
+  {
+   "where": "second tower from the east",
+   "id": "w26601200",
+   "storeys": 10,
+   "main": "terracotta salmon",
+   "accent": "white",
+   "accent_where": "the south-east side is wholly of loggias, three columns side by side, parapets, side walls and edges of the floors white; the lift house on the roof has the colour of the house",
+   "photo": [
+    "Budapest, Újpest, kémény 3, kilátás, 9.jpg",
+    "Budapest, Újpest, kémény 3, kilátás, 18.jpg"
+   ],
+   "sure": 3
+  },
+  {
+   "where": "third tower from the east",
+   "id": "w26601197",
+   "storeys": 10,
+   "main": "ochre brown (khaki)",
+   "accent": "pale yellow",
+   "accent_where": "the south-east side is wholly of loggias, three columns side by side, parapets, side walls and edges of the floors pale yellow; the lift house on the roof has the colour of the house",
+   "photo": [
+    "Budapest, Újpest, kémény 3, kilátás, 9.jpg",
+    "Budapest, Újpest, kémény 3, kilátás, 18.jpg"
+   ],
+   "sure": 3
+  },
+  {
+   "where": "fourth tower from the east",
+   "id": "w26601194",
+   "storeys": 10,
+   "main": "pale salmon beige",
+   "accent": "cream yellow",
+   "accent_where": "the south-east side is wholly of loggias, three columns side by side, parapets, side walls and edges of the floors cream yellow; the lift house on the roof has the colour of the house; house number 13 in white digits about one storey high on the side wall, about 5 storeys below the roof",
+   "photo": [
+    "Budapest, Újpest, kémény 3, kilátás, 9.jpg",
+    "Budapest, Újpest, kémény 3, kilátás, 18.jpg"
+   ],
+   "sure": 3
+  },
+  {
+   "where": "fifth tower from the east",
+   "id": "w26601191",
+   "storeys": 10,
+   "main": "pinkish beige, a little brown",
+   "accent": "pale yellow",
+   "accent_where": "the south-east side is wholly of loggias, three columns side by side, parapets, side walls and edges of the floors pale yellow; the lift house on the roof has the colour of the house, here in brick pink",
+   "photo": [
+    "Budapest, Újpest, kémény 3, kilátás, 9.jpg",
+    "Budapest, Újpest, kémény 3, kilátás, 18.jpg"
+   ],
+   "sure": 3
+  },
+  {
+   "where": "sixth tower from the east",
+   "id": "w26601188",
+   "storeys": 10,
+   "main": "pale peach, nearly cream",
+   "accent": "brick pink",
+   "accent_where": "the south-east side is wholly of loggias, three columns side by side, parapets, side walls and edges of the floors cream; the lift house on the roof has the colour of the house, here in brick pink",
+   "photo": [
+    "Budapest, Újpest, kémény 3, kilátás, 9.jpg",
+    "Budapest, Újpest, kémény 3, kilátás, 18.jpg"
+   ],
+   "sure": 3
+  },
+  {
+   "where": "westernmost of the seven towers",
+   "id": "w26601186",
+   "storeys": 10,
+   "main": "pale grey-green",
+   "accent": "cream",
+   "accent_where": "the south-east side is wholly of loggias, three columns side by side, parapets, side walls and edges of the floors cream; the lift house on the roof has the colour of the house",
+   "photo": [
+    "Budapest, Újpest, kémény 3, kilátás, 9.jpg",
+    "Budapest, Újpest, kémény 3, kilátás, 18.jpg"
+   ],
+   "sure": 3
+  },
+  {
+   "where": "four towers at the west end, about 200 m further west",
+   "ids": [
+    "w26470534",
+    "w26470528",
+    "w26466719",
+    "w26601267"
+   ],
+   "storeys": 10,
+   "main": "cream to pale yellow (very small in the picture)",
+   "accent": "white",
+   "accent_where": "loggia side",
+   "photo": "Budapest, Újpest, kémény 3, kilátás, 3.jpg",
+   "sure": 1,
+   "id": "w26470534"
+  }
+ ],
+ "sure": 3,
+ "special": "Every tower has its own colour, and the colour covers the whole of two sides while the two loggia sides stay cream. In front of the towers stand two long staggered rows of 5 storeys whose whole front is a grid of balconies (parapets white, brown, grey, one after the other as each flat likes), with narrow gables in pale yellow, lilac pink and salmon pink and dark red-brown lift heads; these rows are not among the panel pieces of the game."
+}

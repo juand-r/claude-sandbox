@@ -1,0 +1,505 @@
+{
+ "estate": 2,
+ "name": "Rákosfalva: Füredi út, Örs vezér tere",
+ "at": [
+  7901,
+  1262
+ ],
+ "photos_used": [
+  0,
+  2,
+  3,
+  4,
+  13,
+  14,
+  15,
+  "Remény Straße Brücke, Großwohnsiedlung Rákosfalva, 2025 Zugló.jpg",
+  "Füredi Straße Brücke, Aussicht, 2025 Zugló.jpg",
+  "Szentmihályi Straße 23, 2025 Rákosfalva.jpg",
+  "Füredistrasse 9 A-D, 2024 Rákosfalva.jpg",
+  "Ond vezér Straße 34, 2025 Rákosfalva.jpg",
+  "Csertő park, N, 2025 Alsórákos.jpg",
+  "2025-05-19 Budapest XIV Csertő park.jpg",
+  "Csertő park 2 A-C, Wandgemälde (2025)",
+  "A Fogarasi úti hídról (2018 Alsórákos)",
+  "Remény Straße, Spielplatz, 2025 Rákosfalva.jpg",
+  "Remény Straße, Sportplatz, 2025 Rákosfalva.jpg",
+  "Tischtennis, Újváros park, 2025 Alsórákos.jpg",
+  "Busspur, Szentmihályi Straße, 2025 Rákosfalva.jpg",
+  "Ond vezér park 5, Sportplatz, 2025 Rákosfalva.jpg",
+  "Álmos vezér Platz 9, Sportplatz, 2025 Rákosfalva.jpg",
+  "Kántorné Promenade 9, NW, 2025 Rákosfalva.jpg",
+  "Kántorné Promenade 9, NO, 2025 Rákosfalva.jpg",
+  "Vezér Straße 28B, SW, 2025 Rákosfalva.jpg",
+  "Örs vezér Platz 22, NW, 2025 Rákosfalva.jpg"
+ ],
+ "photos_useless": [
+  1,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12,
+  "Füredi Straße Brücke 72–76",
+  "Füredi Straße Brücke von Remény Straße Brücke",
+  "Brücke, Remény Straße 34–36",
+  "Gvadányi Straße 33–39",
+  "Kőszeg/Vezér Ecke",
+  "Rákospatak Straße Spielplatz",
+  "Spielplatz, Újváros park, 2025 Alsórákos.jpg",
+  "Ond vezér park 5, NW, 2025 Rákosfalva.jpg",
+  "Kántorné Promenade 7, NO, 2025 Rákosfalva.jpg",
+  "Újváros park 1, SO, 2025 Alsórákos.jpg",
+  "Újváros park 2, SW, 2025 Alsórákos.jpg",
+  "Újváros park 2, NW, 2025 Alsórákos.jpg"
+ ],
+ "years": [
+  2018,
+  2025
+ ],
+ "share_painted": 0.7,
+ "raw": "light grey-beige or grey-brown gravel panels with pale joints; the sixteen-storey towers have brown panels round the middle window column; windows mostly white plastic, many air conditioners; balconies in recessed columns with solid parapets",
+ "colours": [
+  [
+   "cream to pale yellow",
+   0.25
+  ],
+  [
+   "apricot to salmon",
+   0.2
+  ],
+  [
+   "white or off-white",
+   0.15
+  ],
+  [
+   "ochre orange",
+   0.1
+  ],
+  [
+   "pastel sections in turn (light blue, mint, yellow, green)",
+   0.1
+  ],
+  [
+   "mint or lime green",
+   0.1
+  ],
+  [
+   "pale pinkish cream",
+   0.05
+  ],
+  [
+   "green grey",
+   0.05
+  ]
+ ],
+ "accents": [
+  [
+   "orange to orange red",
+   0.35
+  ],
+  [
+   "brick red, brick pink or salmon",
+   0.25
+  ],
+  [
+   "green (leaf, lime, strong)",
+   0.15
+  ],
+  [
+   "tan or ochre",
+   0.1
+  ],
+  [
+   "blue",
+   0.08
+  ],
+  [
+   "grey (taupe, mid grey)",
+   0.07
+  ]
+ ],
+ "where": [
+  [
+   "strips over the full height, one window column to one staircase wide, on gables and fronts",
+   0.3
+  ],
+  [
+   "fields between two windows of one storey (horizontal bands)",
+   0.2
+  ],
+  [
+   "lower or upper storeys as a whole (border at the 2nd, 4th or 7th storey)",
+   0.2
+  ],
+  [
+   "joined bands in L and T shape",
+   0.08
+  ],
+  [
+   "band along the top edge or at the top storey",
+   0.08
+  ],
+  [
+   "loggia parapets",
+   0.07
+  ],
+  [
+   "ground floor",
+   0.07
+  ]
+ ],
+ "loggias": "recessed loggias in columns of one or two, about 3 m wide each, solid parapets; about one fifth glazed; on painted blocks the parapets have the accent colour or a stronger tone of the wall (strong green on lime green, brown red on salmon)",
+ "windows": "white plastic, mostly two or three parts in rooms (about 1.8 to 2.1 m wide), small square ones about 0.6 to 0.9 m in the gables (toilets and pantries); the staircase windows on the gable are about 1.5 m wide with white panels between, storey for storey; about half have white shutters or shutter boxes, on every third flat an air conditioner",
+ "ground_floor": "flats on a raised ground floor in most blocks, painted in the accent colour or with a darker socle of about 0.8 m; shops only in low separate buildings (white or grey sheet) and below the towers of sixteen levels, where white pillars stand",
+ "entrances": "in the units of three staggered parts the door is in the middle of the gable or in the recess between two units; in the long blocks one door per staircase under a small canopy",
+ "roof": "flat; one lift head per staircase, about 5 x 6 m and 2.5 to 3 m high, painted as the wall or white; small pipes and masts of mobile telephones",
+ "storeys": [
+  [
+   11,
+   0.62
+  ],
+  [
+   6,
+   0.25
+  ],
+  [
+   16,
+   0.03
+  ],
+  [
+   12,
+   0.02
+  ],
+  [
+   5,
+   0.03
+  ],
+  [
+   4,
+   0.05
+  ]
+ ],
+ "ends": "gables of the staggered units have one to three columns of windows in the middle and plain wall at both sides; on painted ones a strip of 4 to 5 m round the window columns in the accent colour (or left light while the rest is coloured); address letters 0.6 to 1 m high near the top on about one third of the painted gables, in dark red, brick red or white",
+ "around": "stream (Rákos-patak) in a straight trapezoid channel with grass banks and high-voltage lattice masts beside it; old trees (planes, limes, birches) between the rows, lawns covered with leaves, asphalt paths about 2 to 3 m wide, playgrounds with low green fences, blue tartan ball courts with green net fences of about 4 m, parked cars in rows with green bollards",
+ "blocks": [
+  {
+   "where": "Csertő utca 18-20, three staggered units",
+   "id": "w286441722",
+   "ids": [
+    "w286441722"
+   ],
+   "storeys": 11,
+   "main": "pale mint green, painted",
+   "accent": "none seen",
+   "accent_where": "",
+   "photo": "A Fogarasi úti hídról … 2018 Alsórákos.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Csertő utca 12-14, three staggered units",
+   "id": "w286441861",
+   "ids": [
+    "w286441861",
+    "w286441875",
+    "w286441868"
+   ],
+   "storeys": 11,
+   "main": "salmon pink, painted",
+   "accent": "darker salmon",
+   "accent_where": "strip round the column of small windows in the gable, address letters in the same darker colour",
+   "photo": "A Fogarasi úti hídról … 2018 Alsórákos.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Újváros park 4-5, three staggered units",
+   "id": "w286441844",
+   "ids": [
+    "w286441844",
+    "w286441871",
+    "w286441887"
+   ],
+   "storeys": 11,
+   "main": "yellow above, orange below",
+   "accent": "orange",
+   "accent_where": "south gable: the lowest four storeys orange, everything above yellow, straight border over the whole width; in the middle a zone of about 5 m with three window columns (staircase windows about 1.5 m wide between two columns of small windows) stays light grey; white address letters about 0.6 m high at the right edge just below the border",
+   "photo": "Tischtennis, Újváros park, 2025 Alsórákos.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Gvadányi utca 64, single unit",
+   "id": "w174755172",
+   "ids": [
+    "w174755172"
+   ],
+   "storeys": 11,
+   "main": "salmon orange, painted",
+   "accent": "stronger orange; brown red",
+   "accent_where": "gable in the stronger orange with a lighter strip at the window column; the solid parapets of the balcony column brown red",
+   "photo": 0,
+   "sure": 3
+  },
+  {
+   "where": "Gvadányi utca 58 (or 60), single unit",
+   "id": "w147216006",
+   "ids": [
+    "w147216006"
+   ],
+   "storeys": 11,
+   "main": "whitish front",
+   "accent": "brick red",
+   "accent_where": "the whole gable over the full height except one white strip (about 1.2 m) with small windows right of the middle and a grey band at the top edge",
+   "photo": "Füredi Straße Brücke, Aussicht, 2025 Zugló.jpg",
+   "sure": 2
+  },
+  {
+   "where": "row at the stream north of the Remény utca bridge, three staggered units of 12 levels",
+   "id": "w1595486764/w1427370778",
+   "ids": [
+    "w1595486764/w1427370778",
+    "w1595486764/w1427370778#3",
+    "w1595486764/w1427370778#2"
+   ],
+   "storeys": 12,
+   "main": "cream to pale yellow, light grey, painted",
+   "accent": "orange, salmon and mid grey",
+   "accent_where": "bands like pipes: one window column wide (about 2.5 m) where they stand upright, one parapet high (about 1.3 m) where they run across, joined to L and T shapes over three to six storeys; the colour changes at each corner (orange above, then grey, then salmon, then orange down to the ground). On the gable the pipe stands beside the zone of the staircase windows and one arm of it runs to the corner of the house. Remaining fields in turn cream and light grey",
+   "photo": "Remény Straße Brücke, Großwohnsiedlung Rákosfalva, 2025 Zugló.jpg; Remény Straße, Spielplatz, 2025 Rákosfalva.jpg; Remény Straße, Sportplatz, 2025 Rákosfalva.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szentmihályi út 25, three staggered units",
+   "id": "w1427368371/w286441826",
+   "ids": [
+    "w1427368371/w286441826",
+    "w1427368371/w286441724",
+    "w1427368371/w286441859"
+   ],
+   "storeys": 11,
+   "main": "apricot, painted",
+   "accent": "orange red",
+   "accent_where": "a band of about 1 m along the top edge of front and gables; a strip of about 4 m over the full height of the gable round its window column; fields between two windows of one storey (about 0.6 to 1 m wide) in all storeys; ground floor in the same orange red; dark red address letters about 1 m high at the top left of the gable",
+   "photo": "Szentmihályi Straße 23, 2025 Rákosfalva.jpg; Remény Straße, Sportplatz, 2025 Rákosfalva.jpg",
+   "sure": 3
+  },
+  {
+   "where": "row south of the shop at Szentmihályi út 23, three staggered units",
+   "id": "w1427366475/w286441838",
+   "ids": [
+    "w1427366475/w286441838",
+    "w1427366475/w286441723",
+    "w1427366475/w286441857"
+   ],
+   "storeys": 11,
+   "main": "upper five to six storeys ochre orange, painted",
+   "accent": "lime yellow, beige",
+   "accent_where": "horizontal division: lime yellow from the ground to about the 4th or 5th storey, a beige band over one or two storeys, ochre orange above; the borders are stepped from unit to unit; the end units ochre orange over the full height",
+   "photo": "Szentmihályi Straße 23, 2025 Rákosfalva.jpg; Ond vezér park 5, Sportplatz, 2025 Rákosfalva.jpg",
+   "sure": 3
+  },
+  {
+   "where": "row at the stream south of the Remény utca bridge, three staggered units",
+   "id": "w1427365256/w286529423",
+   "ids": [
+    "w1427365256/w286529423",
+    "w1427365256/w286529389",
+    "w1427365256/w286529448"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "leaf green in two tones",
+   "accent_where": "gable: strip of about 40 % of the width over the full height that takes in three window columns, white margins; long front: light green and dark green fields between the windows of one storey, so that horizontal bands of two to three windows appear",
+   "photo": "Remény Straße Brücke, Großwohnsiedlung Rákosfalva, 2025 Zugló.jpg; Füredi Straße Brücke, Aussicht, 2025 Zugló.jpg",
+   "sure": 3
+  },
+  {
+   "where": "row west of the last one, three staggered units",
+   "id": "w1427365257/w286529420",
+   "ids": [
+    "w1427365257/w286529420",
+    "w1427365257/w286529390",
+    "w1427365257/w286529429"
+   ],
+   "storeys": 11,
+   "main": "dull green grey",
+   "accent": "salmon orange, brick",
+   "accent_where": "fields over the lower left half of every unit; gable with a salmon strip round the window column at the right edge",
+   "photo": "Remény Straße Brücke, Großwohnsiedlung Rákosfalva, 2025 Zugló.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Szentmihályi út 17, 13 and 15, single units",
+   "id": "w131695221",
+   "ids": [
+    "w131695221",
+    "w131695226",
+    "w131695227"
+   ],
+   "storeys": 11,
+   "main": "cream yellow, painted",
+   "accent": "ochre tan",
+   "accent_where": "strip of about 5 m over the full height of the gable with its three window columns (the middle one with staircase windows and white panels below them); a tan band of about 1 m along the top edge; brown red socle",
+   "photo": "Busspur, Szentmihályi Straße, 2025 Rákosfalva.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Szentmihályi út 26/A-D",
+   "id": "w147215992",
+   "ids": [
+    "w147215992"
+   ],
+   "storeys": 11,
+   "main": "light grey",
+   "accent": "blue and orange",
+   "accent_where": "large blue fields over several storeys, orange beside them",
+   "photo": "Szentmihályi Straße 23, 2025 Rákosfalva.jpg; 15",
+   "sure": 2
+  },
+  {
+   "where": "Füredi utca 11",
+   "id": "w131695232",
+   "ids": [
+    "w131695232"
+   ],
+   "storeys": 11,
+   "main": "eight or more sections of the full height, each about one staircase wide (10 to 14 m): light blue, ochre yellow, mint green, leaf green, cream, light blue",
+   "accent": "orange, stronger green",
+   "accent_where": "each section in its own pastel colour from the ground to the roof; the columns of balconies between them in the stronger tone of the neighbour (orange beside cream, green beside mint)",
+   "photo": "3; Álmos vezér Platz 9, Sportplatz, 2025 Rákosfalva.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Füredi utca 9/A-D",
+   "id": "w131695229",
+   "ids": [
+    "w131695229"
+   ],
+   "storeys": 11,
+   "main": "upper four storeys off-white, below apricot yellow",
+   "accent": "brick red",
+   "accent_where": "ground floor and socle brick red; brick red address letters about 1 m high at the top of the gable; the border off-white to yellow is a straight line",
+   "photo": "Füredistrasse 9 A-D, 2024 Rákosfalva.jpg; Álmos vezér Platz 9, Sportplatz, 2025 Rákosfalva.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Füredi utca 7",
+   "id": "w131695228",
+   "ids": [
+    "w131695228"
+   ],
+   "storeys": 11,
+   "main": "cream, painted",
+   "accent": "blue and orange",
+   "accent_where": "full-height strips on the front, about one window column wide",
+   "photo": "Füredistrasse 9 A-D, 2024 Rákosfalva.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Ond vezér útja 19-27",
+   "id": "w131695224",
+   "ids": [
+    "w131695224"
+   ],
+   "storeys": 11,
+   "main": "raw light grey beige panels",
+   "accent": "none",
+   "accent_where": "only the lift heads on the roof mid grey; high oblong staircase windows",
+   "photo": "Ond vezér Straße 34, 2025 Rákosfalva.jpg",
+   "sure": 2
+  },
+  {
+   "where": "block beside the day nursery, Kántorné sétány 9",
+   "id": "w147215994",
+   "ids": [
+    "w147215994"
+   ],
+   "storeys": 11,
+   "main": "lime green, painted",
+   "accent": "taupe grey, light grey, strong green",
+   "accent_where": "lime green covers the two top storeys completely and comes down as strips of about 1.5 m between the window columns; below it each window column has fields between the storeys, in one column taupe grey, in the next light grey; the border is stepped (lime green ends in the 8th, 6th or 3rd storey); solid balcony parapets strong green",
+   "photo": "Kántorné Promenade 9, NW, 2025 Rákosfalva.jpg; Ond vezér Straße 34, 2025 Rákosfalva.jpg",
+   "sure": 2
+  },
+  {
+   "where": "row east of Ond vezér park, three staggered units",
+   "id": "w1427365258/w286441824",
+   "ids": [
+    "w1427365258/w286441824",
+    "w1427365258/w286441876",
+    "w1427365258/w286441858"
+   ],
+   "storeys": 11,
+   "main": "pale pinkish cream above, painted",
+   "accent": "brick pink",
+   "accent_where": "lowest two storeys brick pink over the whole length; above, fields that take in the windows of one storey over 4 to 8 m, one below the other in a stepped order; sides of the units that stand forward (about 4 m deep) brick pink over the full height",
+   "photo": "Ond vezér park 5, Sportplatz, 2025 Rákosfalva.jpg",
+   "sure": 3
+  },
+  {
+   "where": "row east of it, three staggered units",
+   "id": "w1427365259/w286441831",
+   "ids": [
+    "w1427365259/w286441831",
+    "w1427365259/w286441720",
+    "w1427365259/w286441860"
+   ],
+   "storeys": 11,
+   "main": "raw light grey gravel panels, pale joints",
+   "accent": "none",
+   "accent_where": "north gable without windows; brown socle",
+   "photo": "Busspur, Szentmihályi Straße, 2025 Rákosfalva.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Örs vezér tere 14 and 18, long blocks at the metro terminus",
+   "id": "w131695219",
+   "ids": [
+    "w131695219",
+    "w131695222"
+   ],
+   "storeys": 11,
+   "main": "off-white to cream, painted",
+   "accent": "orange red",
+   "accent_where": "one band along the whole front between the top storey and the one below (about 1.3 m high), a second shorter band two storeys lower; gable orange below a white top storey; lift heads white",
+   "photo": "Örs vezér Platz 22, NW, 2025 Rákosfalva.jpg; Kántorné Promenade 9, NO, 2025 Rákosfalva.jpg",
+   "sure": 2
+  },
+  {
+   "where": "towers of sixteen levels: Csertő park 4a-c, Csertő park 2a-c, Vezér utca 47",
+   "id": "w286414860",
+   "ids": [
+    "w286414860",
+    "w220440034",
+    "w286414858"
+   ],
+   "storeys": 16,
+   "main": "raw grey brown gravel panels, white joints",
+   "accent": "brown; blue green",
+   "accent_where": "brown panels round the middle window column between the two balcony columns; one whole side with solid blue green balcony parapets, some glazed; ground floor white with pillars and shops",
+   "photo": "Csertő park, N, 2025 Alsórákos.jpg; 2025-05-19 Budapest XIV Csertő park.jpg; Csertő park 2 A-C, Wandgemälde",
+   "sure": 3
+  },
+  {
+   "where": "blocks north-east of Vezér utca 28/b, probably Füredi park",
+   "id": "w1312551481/w286441867",
+   "ids": [
+    "w1312551481/w286441867",
+    "w1312551481/w286441873",
+    "w1312551481/w286441848"
+   ],
+   "storeys": 11,
+   "main": "cream beige, painted or raw pale yellow",
+   "accent": "pale tan",
+   "accent_where": "fields between two windows of one storey; lift heads cream",
+   "photo": "Vezér Straße 28B, SW, 2025 Rákosfalva.jpg",
+   "sure": 1
+  }
+ ],
+ "sure": 3,
+ "special": "most ten-storey blocks consist of three short units (about 28 x 17 m) in a row, each shifted sideways by some metres, with narrow recesses between; every such row has its own picture of colours over all three units, and the six-storey rows stand at right angles between them. Three towers of sixteen storeys with raw panels at the park Csertő park. No two neighbouring rows have the same colour",
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "B"
+}
