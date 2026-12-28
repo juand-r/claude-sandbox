@@ -13,6 +13,7 @@ const { chromium } = createRequire(new URL('../tools/shot.mjs', import.meta.url)
 const SIZES = ['1920x1080', '1280x720', '390x844', '844x390', '820x1180'], LEAST = 4.5;
 const PATIENCE = 180000;                                           // milliseconds: many programs share the test machine
 const MEDIA = { forced: { forcedColors: 'active' }, contrast: { contrast: 'more' }, calm: { reducedMotion: 'reduce' } };
+const CHIP = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];            // the pictures and the large map are drawn with WebGL2
 const KILLED = /Target crashed|has been closed/, TRIES = 5;           // when the test machine runs out of memory its kernel kills browsers first
 const FINGERS = /^touch/, MAPS = new Set(['map', 'map-walk', 'search', 'found']);
 // A scene stands still when nobody travels any more, the map is drawn and some frames have passed (a busy machine draws few per second).
@@ -36,7 +37,7 @@ async function contrasts([url, texts, W]) {
 const a = args(process.argv.slice(2)), sizes = a.sizes?.split(',') ?? SIZES, out = a.out ?? path.join(process.env.TMPDIR ?? '/tmp', 'pamacs-ui'); fs.mkdirSync(out, { recursive: true });
 const release = await slot(), { server, port } = await serve(), address = `http://127.0.0.1:${port}/src/ui/demo.html`, lines = new Set(); let browser, plain, count = 0, worst = [99];
 process.once('SIGTERM', () => process.exit(143));                 // otherwise only the browser ends, and the loop below would start another one
-const launch = async () => { await browser?.close(); browser = await chromium.launch(); plain = await browser.newPage(); };
+const launch = async () => { await browser?.close(); browser = await chromium.launch({ args: CHIP }); plain = await browser.newPage(); };
 
 async function look(scene, size) {
   const [width, height] = size.split('x').map(Number), phone = Math.min(width, height) < 500, context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, isMobile: phone, ...MEDIA[a.media] }), page = await context.newPage();
@@ -45,7 +46,8 @@ async function look(scene, size) {
   await page.goto(address); await page.waitForFunction(() => window.demo); if (!phone) await page.mouse.move(width * 0.62, height * 0.47); if (a.css) await page.addStyleTag({ content: a.css });
   if (a.text) await page.evaluate((t) => window.demo.g.settings.set('text', t), +a.text);
   await page.evaluate((s) => window.demo.scene(s), scene); await page.waitForTimeout(150); await settle(page, scene); await page.screenshot({ path: path.join(out, `${scene}_${size}${a.media ? '_' + a.media : ''}${a.text ? '_large' : ''}.png`) });
-  const s = await page.evaluate(survey, phone); for (const c of s.complaints) say(c);
+  const s = await page.evaluate(survey, phone); for (const c of s.complaints) say(c); const refused = await page.evaluate(() => window.demo.g.gpu.gl.getError()); if (refused) say('the graphics chip refused something', refused);
+  if (scene === 'map') await page.evaluate(() => { const { town, pen } = window.demo.ui.map; for (const c of new Set([...town.places, ...town.streets.names].map((q) => q.name).join('').replaceAll(' ', ''))) pen.letter('Sign', c); });          // every letter fits in the texture, or it throws
   if (!a.quick && a.media !== 'forced') {                          // the colours of the system are the system's business
     await page.addStyleTag({ content: '#ui *, #ui *::before, #ui *::after, #ui *::placeholder { transition: none !important; } #ui *:not(svg):not(svg *) { color: transparent !important; -webkit-text-fill-color: transparent !important; }' }); await page.waitForTimeout(60);
     const url = 'data:image/png;base64,' + (await page.screenshot()).toString('base64'), c = await plain.evaluate(contrasts, [url, s.texts, width]);

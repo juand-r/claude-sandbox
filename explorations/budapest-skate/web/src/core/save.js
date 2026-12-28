@@ -50,6 +50,7 @@ export class Save {
   }
 
   init(g) {
+    if (g.paint) g.on('pause', (e) => { if (e.on) this.flush(true); });                            // behind a menu or the map nobody notices the packing, and an accident there takes no paint
     if (this.trouble || !g.paint) return;
     try { g.paint.load(); } catch (e) { this.fail('version', e.message); }
     this.area = g.paint.area;

@@ -74,6 +74,6 @@ export class Explore {
     }
   }
 
-  // Put the walker on the street at a place.
-  place(x, z, yaw = this.g.cam.yaw) { const y = this.g.groundHeight(x, z); this.g.cam.pos = [x, y + EYE, z]; this.g.cam.yaw = yaw; this.g.cam.pitch = 0; this.flying = false; this.vel = [0, 0, 0]; this.floor = y; }
+  // Put the walker on the street at a place, or with `below` on the highest floor below that height: a bridge has a quay under it.
+  place(x, z, yaw = this.g.cam.yaw, below) { const y = below !== undefined && this.g.solid.world.down(x, z, below, this.hit) ? this.hit.y : this.g.groundHeight(x, z); this.g.cam.pos = [x, y + EYE, z]; this.g.cam.yaw = yaw; this.g.cam.pitch = 0; this.flying = false; this.vel = [0, 0, 0]; this.floor = y; }
 }

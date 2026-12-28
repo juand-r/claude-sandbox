@@ -3,7 +3,8 @@
 //
 // A task starts when Pamacs rolls into its mark.  Whoever goes away loses nothing: the task closes, its mark stays.  A failed step begins
 // again a little easier.  A finished task can be done again for a better time; its mark waits until somebody stops in it.
-// A new game begins at the first task, which starts by itself; later Pamacs appears where he was last time.
+// A new game begins at the first task, which starts by itself; later Pamacs appears where he was last time.  After an accident of the browser (core/visit.js) `from` holds the exact place,
+// and the task goes on: {pos, yaw, task: {id, step, time} or null}
 import { loadGame } from './mission_data.js';
 import { KINDS } from './mission_steps.js';
 import { away } from './mission_path.js';
@@ -25,7 +26,7 @@ export class Missions {
   name = 'missions';
 
   constructor(g) {
-    this.g = g; this.list = []; this.offers = []; this.results = {}; this.active = null; this.step = null; this.flock = []; this.away = 0; this.tick = 0; this.near = new Set(); this.left = null; this.pause = 0; this.next = null; this.kept = null; this.sure = null; this.low = this.glance = 0;
+    this.g = g; this.list = []; this.offers = []; this.results = {}; this.active = null; this.step = null; this.flock = []; this.away = 0; this.tick = 0; this.near = new Set(); this.left = null; this.pause = 0; this.next = null; this.kept = null; this.sure = null; this.from = null; this.low = this.glance = 0;
     for (const n of ['trick', 'land', 'enemy']) g.on(n, (e) => this.step?.[n]?.(e));
     g.on('save', () => { this.cancel(); this.restore(); }); g.on('mode', (e) => { if (e.mode === 'play') this.enter(); else this.cancel(); });
   }
@@ -43,6 +44,7 @@ export class Missions {
   put(q) { this.g.skate.place(q[0], q[2], q[3]); }                 // on the street or path at the place of a task
 
   enter() {
+    const f = this.from; if (f) { this.from = null; this.g.skate.place(f.pos[0], f.pos[2], f.yaw, f.pos[1]); if (f.task) this.resume(f.task); return; }
     const at = this.g.save?.get('place'), first = this.byId.get(FIRST); this.left = null; this.tick = 0;
     const again = at && first && !this.count && away(at[0], at[2], first.start) < LEFT;                // whoever left in the middle of the very first task has not learned the keys yet
     if (at && !again || !first) { if (at) this.put(at); return; }
@@ -67,6 +69,12 @@ export class Missions {
     this.begin(at); this.g.emit('mission', { id, what: 'start' });
   }
 
+  // On with the step that was reached, on the same clock.  What has a clock or a rival of its own begins where it began.
+  resume({ id, step, time }) {
+    if (!this.byId.has(id)) { console.warn('No task ' + id + ' any more'); return; }
+    this.start(id, Math.min(step, this.byId.get(id).steps.length - 1)); this.time = time; this.toStart(); this.begin(this.index);
+  }
+
   cancel() { if (!this.active) return; const id = this.active.id; this.close(); this.left = id; }
   close() { this.step?.end(); this.step = this.active = this.task = null; this.pause = this.low = 0; this.flock.length = 0; }
 
@@ -76,12 +84,10 @@ export class Missions {
     this.step = new K(this, s, help); this.words = null; this.tell();
   }
 
-  // Puts Pamacs where the step began, when the clock or a rival is part of it.
-  again() {
-    const s = this.task.steps[this.index], q = s.from ?? (this.index === 0 ? this.task.start : null), help = this.step.help + 1;
-    if (q && (s.time || s.combo || s.kind === 'race')) { this.put(q); this.g.skate.hold(true); this.held = HOLD; }
-    this.begin(this.index, help);
-  }
+  // Where a step begins that has a clock or a rival; null: it can be done from anywhere.
+  origin(id, index) { const t = this.byId.get(id), s = t?.steps[index]; return s && (s.time || s.combo || s.kind === 'race') ? s.from ?? (index === 0 ? t.start : null) : null; }
+  toStart() { const q = this.origin(this.task.id, this.index); if (q) { this.put(q); this.g.skate.hold(true); this.held = HOLD; } }
+  again() { const help = this.step.help + 1; this.toStart(); this.begin(this.index, help); }
 
   // ---- called by the steps ----
   got(what, pos, radius) { this.g.emit('pickup', { pos, what }); if (!this.g.districts.respect(pos[0], pos[2])) this.g.paint.splat(pos[0], pos[2], radius); }

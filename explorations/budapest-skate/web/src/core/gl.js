@@ -11,12 +11,15 @@ export const UNIT = {            // texture units with a fixed meaning in every 
 };
 export const BLOCK = { Frame: 0, View: 1, Materials: 2 };
 
+// null while the browser gives none.  Asked again, a canvas returns the context that it has
+export const contextOf = (canvas) => canvas.getContext('webgl2', {
+  antialias: false, alpha: false, depth: false, stencil: false,
+  powerPreference: 'high-performance', preserveDrawingBuffer: false,
+});
+
 export class Gpu {
   constructor(canvas) {
-    const gl = canvas.getContext('webgl2', {
-      antialias: false, alpha: false, depth: false, stencil: false,
-      powerPreference: 'high-performance', preserveDrawingBuffer: false,
-    });
+    const gl = contextOf(canvas);
     if (!gl) throw new Error('WebGL2 is not available in this browser.');
     this.gl = gl;
     this.canvas = canvas;
