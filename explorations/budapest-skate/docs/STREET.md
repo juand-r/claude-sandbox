@@ -88,7 +88,7 @@ Only after a leap of more than 30 m, and for pictures (`g.tool`), everything is 
 
 `pipeline/places_own.json` is the one table for shops, restaurants and houses that somebody has looked up. It says which axes of the wall belong to a place, which room lies behind the glass, what hangs outside, and which fields of the table of houses
 its house takes instead of those of the rules. Nothing else hangs on such a front: no name on the wall, no board, no sign at right angles. `places_own.py` explains each word of the table and refuses words that nobody reads; `facade_table.py`,
-`pack_shops.py` and `pack_names.py` read it. The shader knows no single place; it knows only that a place with a room of its own (`OWN` in `trades.js`) has smooth frames in the paint of its house and black iron, so that nothing on such a front is drawn by lot.
+`pack_shops.py` and `pack_names.py` read it. The shader knows no single place; it knows only that a place with a room of its own (`OWN` in `trades.js`) has smooth frames in the paint of its house and black iron; for other shops both are drawn by lot.
 
 How to add one:
 

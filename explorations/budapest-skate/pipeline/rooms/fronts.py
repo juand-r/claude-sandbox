@@ -4,7 +4,7 @@ import math
 import numpy as np
 
 import prints as P
-from parts import (BLACK, BRASS, CLOTHES, CREAM, STEEL, WHITE, WRAPS, ball, book, bottle, crate, flowers, folded, frame, garment, heap, leaves, packet, pane, plate, pot_plant, soft, stock, vase)
+from parts import (BLACK, BRASS, CLOTHES, CREAM, STEEL, WHITE, WRAPS, ball, book, bottle, crate, cup, flowers, folded, frame, garment, heap, leaves, packet, pane, plate, pot_plant, soft, stock, vase)
 from thing import person, thing
 
 NEAR = dict(distance=4.2, eye=1.15)                                # seen from 3.7 m before the glass; the eye is that much above the floor of the display
@@ -314,6 +314,40 @@ def chocolates_front(k):
                 k.box(0.2, 0.1, 0.014, x + 0.012 * (i % 2), -0.15, 0.05 + 0.016 * i)
         with k.ink("#f3ead6", rough=0.5):
             k.box(0.09, 0.105, 0.0155, x, -0.15, 0.05 + 0.016 * (len(inks) - 1))
+
+
+@thing("coffee_front", FINE, **NEAR)
+def coffee_front(k):
+    """Coffee and tea to take home: tins, a small machine and paper bags on the step behind; before them a pot for the hob, two cups and a bowl of beans."""
+    step(k, 1.12, 0.26, 0.05, 0, -0.14, 0, "#4a3426"), step(k, 1.12, 0.26, 0.26, 0, 0.12, 0, "#4a3426")
+    for x, h, ink, band in ((-0.48, 0.2, "#23303f", "#d9c9a4"), (-0.35, 0.16, "#7a1f2a", "#ead9bb"), (-0.22, 0.2, "#2f5a45", "#ead9bb")):
+        with k.ink(ink, rough=0.35):
+            k.lathe([(0.055, 0), (0.055, h - 0.02), (0.05, h - 0.012)], 20, x, 0.12, 0.26)
+        with k.ink(BRASS, rough=0.3, metal=1.0):
+            k.lathe([(0.053, h - 0.015), (0.053, h + 0.006), (0, h + 0.01)], 20, x, 0.12, 0.26)
+        with k.ink(band, rough=0.5):
+            k.lathe([(0.0558, 0.05), (0.0558, 0.11)], 20, x, 0.12, 0.26)
+    with k.ink("#a8322d", rough=0.3):
+        k.box(0.2, 0.12, 0.3, 0.0, 0.17, 0.26), k.box(0.2, 0.22, 0.09, 0.0, 0.12, 0.47)
+    with k.ink(STEEL, rough=0.3, metal=1.0):
+        k.box(0.2, 0.22, 0.025, 0.0, 0.11, 0.26), k.lathe([(0.03, 0), (0.03, 0.035)], 14, 0.0, 0.06, 0.435)
+    with k.ink(BLACK, rough=0.4):
+        k.box(0.018, 0.11, 0.018, 0.0, -0.02, 0.444)
+    cup(k, 0.0, 0.06, 0.286)
+    for x, h, ink, label in ((0.2, 0.2, "#2b211b", "#d9c9a4"), (0.35, 0.23, "#b98a5a", "#2b211b"), (0.49, 0.2, "#2b211b", "#c2452f")):
+        with k.ink(ink, rough=0.7):
+            k.box(0.12, 0.08, h, x, 0.12, 0.26), k.box(0.12, 0.014, 0.035, x, 0.12, 0.26 + h)
+        with k.ink(label, rough=0.6):
+            k.box(0.076, 0.004, 0.08, x, 0.079, 0.32)
+    with k.ink(STEEL, rough=0.25, metal=1.0):
+        k.lathe([(0.052, 0), (0.056, 0.02), (0.04, 0.09), (0.036, 0.1), (0.052, 0.17), (0.05, 0.178), (0.01, 0.195)], 8, -0.4, -0.15, 0.05)
+    with k.ink(BLACK, rough=0.4):
+        ball(k, 0.012, -0.4, -0.15, 0.245, 1.0, 8), k.tube([(-0.35, -0.15, 0.21), (-0.3, -0.15, 0.2), (-0.31, -0.15, 0.13)], 0.009, 6)
+    for x in (-0.17, 0.03):
+        plate(k, x, -0.15, 0.05, 0.075), cup(k, x, -0.15, 0.062)
+    with k.ink("#e9e2d2", rough=0.4):
+        k.lathe([(0.05, 0), (0.09, 0.03), (0.125, 0.075), (0.118, 0.075), (0.0, 0.05)], 24, 0.36, -0.15, 0.05)
+    heap(k, 0.013, 0.2, 0.19, 0.36, -0.15, 0.115, ["#3a2114", "#4a2b1a", "#2e1a10"])
 
 
 CRUST = ["#b87333", "#c98a45", "#a8622a", "#d29a55"]
