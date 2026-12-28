@@ -13,13 +13,14 @@ export const TIERS = {
   ultra:  { maxOutput: 8.3, scale: [1.00, 0.67], shadowSize: 2048, citySize: 4096, shadowTaps: 12, ao: [2, 6], near: 240, mid: 2600, simple: 700, trees: 1.25, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, skip: 0, aniso: 16 },
 };
 
-// Tablets and phones begin with the picture of the lowest level, and it grows from there: megapixels of the finished picture, one after the other, as long as the chip keeps up and textures and buffers
+// Tablets and phones begin with the first of these pictures, and it grows from there: megapixels of the finished picture, one after the other, as long as the chip keeps up and textures and buffers
 // together stay below `memory` megabytes (ResolutionControl).  No browser tells how much a page may take there; an iPad that had 362 lost its picture when the map was opened.
-// shares: largest share of each of these pictures that is really drawn (per side).
+// shares: largest share of each of these pictures that is really drawn (per side).  A pixel that is drawn takes three times the memory of a finished one: 1.6 at 0.6 takes as much as 1.3 at 0.72, and shows more, because
+// the temporal filter puts the finished pixels together from several frames.
 // ahead: share of the usual margins in which parts of the city are loaded before they are needed and kept after that; things: metres within which street furniture and marks on the ground are there; layers: regions of the city that there is room for.
-const TOUCH = { pictures: [1.3, 1.9, 2.6], shares: [0.72, 0.67, 0.62], memory: 230, ahead: 0.5, things: 500, layers: 24, clouds: 0.4 };
+const TOUCH = { pictures: [1.6, 2.1, 2.6], shares: [0.6, 0.6, 0.6], memory: 230, ahead: 0.5, things: 500, layers: 24, clouds: 0.4, shadowTaps: 6 };
 // Steps down after such an accident (the setting `thrift`, raised by ui/trouble.js).  A step is one level of quality; below the lowest level these values take the place of its own.
-const LESS = [{}, { pictures: [1], memory: 180, ahead: 0.5, things: 400, near: 70, mid: 900, simple: 350 }, { pictures: [0.6], memory: 130, ahead: 0.3, things: 300, near: 50, mid: 600, simple: 250, materials: 128, trees: 0.3 }];
+const LESS = [{}, { pictures: [1.2], shares: [0.6], memory: 180, ahead: 0.5, things: 400, near: 70, mid: 900, simple: 350 }, { pictures: [0.7], shares: [0.6], memory: 130, ahead: 0.3, things: 300, near: 50, mid: 600, simple: 250, materials: 128, trees: 0.3 }];
 
 // What a level of quality means on this machine: its values, `name`: the level after the steps down, pictures, memory and ahead as above.
 export function qualityOf(tier, { touch = false, thrift = 0 } = {}) {
@@ -111,7 +112,7 @@ export function kept() {
 
 export class Settings {
   constructor(g) {
-    this.g = g; this.values = g.tool ? Object.fromEntries(Object.entries(CHOICES).map(([k, [first]]) => [k, first])) : kept();
+    this.g = g; this.values = g.tool ? { ...Object.fromEntries(Object.entries(CHOICES).map(([k, [first]]) => [k, first])), thrift: g.options?.thrift ?? 0 } : kept();
     g.on('mode', () => this.show('fov')); g.on('save', () => g.save.set('settings', this.values));       // a new game keeps the settings
   }
 
