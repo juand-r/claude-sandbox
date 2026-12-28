@@ -81,18 +81,21 @@ export function kept() {
 export class Settings {
   constructor(g) {
     this.g = g; this.values = g.tool ? Object.fromEntries(Object.entries(CHOICES).map(([k, [first]]) => [k, first])) : kept();
-    g.on('mode', () => this.show('fov')); g.on('save', () => g.save.set('settings', this.values));       // a new game keeps the settings
+    const { thrift = 0 } = g.options ?? {}; this.raised = thrift > this.values.thrift; if (this.raised) this.values.thrift = thrift;                  // the last visit ended by an accident (core/visit.js)
+    g.on('mode', () => this.show('fov')); g.on('save', () => this.keep());                               // a new game keeps the settings
   }
+  keep() { this.g.save?.set('settings', this.values); }
 
   get(key) { if (!(key in CHOICES)) throw new Error(`There is no setting called "${key}"`); return this.values[key]; }
   set(key, v) {
     if (!allowed(key, v)) throw new Error(`The setting "${key}" cannot be ${v}`);
     if (this.values[key] === v) return;
-    this.values = { ...this.values, [key]: v }; this.show(key); this.g.save?.set('settings', this.values); this.g.emit('setting', { key, value: v });
+    this.values = { ...this.values, [key]: v }; this.show(key); this.keep(); this.g.emit('setting', { key, value: v });
   }
 
   get tier() { return this.values.quality === 'auto' ? this.g.guess : this.values.quality; }
   get fov() { return this.values.fov * DEG; }
+  get thrift() { return this.values.thrift; }
   get calm() { return this.values.motion === 'less' || this.values.motion === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
 
   apply() { for (const k of ['resolution', 'fov', 'look', 'invert', 'tricks']) this.show(k); }

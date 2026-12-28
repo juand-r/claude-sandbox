@@ -20,6 +20,7 @@ import { Room } from './skate_room.js';
 import { newCursor } from '../world/edges.js';
 
 const START = { x: 1090, z: -420, yaw: 1 };                        // used when nobody has called place(): beside the Basilica
+const LOW = 1, LATE = 3600;                                        // metres that a place may lie lower than asked for while bridges are still on their way; frames until nobody waits for them any more
 const SAFE = 24, SAFE_WAY = 4;                                     // places that he remembers, metres between two of them
 const NEAR = 0.8;                                                  // metres from the middle of his body to something that he only just misses
 const SOFT = 0.6;                                                  // metres by which the picture may differ from the physics while a correction fades
@@ -67,13 +68,16 @@ export class Skate {
 
   // ---- for the other parts -------------------------------------------------------------------------------------------
   place(x, z, yaw = this.a, y) {
-    this.waiting = { x, z, yaw, y, t: 0 }; this.placed = true; this.done = false;
+    this.waiting = { x, z, yaw, y, t: 0, late: 0 }; this.placed = true; this.done = false;
     this.a = this.face = yaw; this.goTo(x, y ?? this.p[1], z); this.arrive();
   }
   settle(q) { this.goTo(...q); for (const s of this.safe) s.t = -1; this.remember(); this.room.arrived(q); }         // onto free ground beside the place where he arrived
   goTo(x, y, z) { const p = this.p; p[0] = x; p[1] = y; p[2] = z; this.rest(); this.record(); this.was.set(this.now); this.show(1); }   // the city is loaded around g.player
 
   hold(on) { this.held = !!on; }
+
+  // Whether he could be set down again right here: not in the middle of a jump, and not on the roof of a tram
+  get stands() { return this.state === 'ride' && !this.waiting && this.surf !== MOVER; }
 
   back(why = 'key') { if (!this.waiting && this.state !== 'back') this.home(why); }
 
@@ -177,8 +181,10 @@ export class Skate {
   arrive() {
     const w = this.waiting, solid = this.g.solid, G = this.body.ground, p = this.p;
     if (!solid.ready(w.x, w.z)) return;
-    if (w.y !== undefined ? !this.body.under(w.x, w.z, w.y + 0.3) : !this.street(w.x, w.z)) {
-      if (!solid.done || w.y !== undefined && ++w.t < 600) return; // the street may lie in the next tile; landmarks come later than the city
+    const found = w.y === undefined ? this.street(w.x, w.z) : this.body.under(w.x, w.z, w.y + 0.3), more = this.g.landmarks?.done === false && ++w.late < LATE;
+    if (found && more && w.y - G.y > LOW) return;                  // so far only the quay is there: the bridge over it comes later than the city
+    if (!found) {
+      if (!solid.done || more || w.y !== undefined && ++w.t < 600) return;           // the street may lie in the next tile
       const dx = START.x - w.x, dz = START.z - w.z, l = Math.hypot(dx, dz), go = Math.min(1, 150 / l);
       if (w.y === undefined && l > 1) { w.x += dx * go; w.z += dz * go; this.goTo(w.x, p[1], w.z); return; }                                // in the middle of the Danube: on towards the centre
       throw new Error(`There is no ${w.y === undefined ? 'street' : 'ground'} near ${w.x.toFixed(0)}, ${w.z.toFixed(0)} to stand on`);

@@ -155,3 +155,12 @@ test('with his nose at a wall or in a corner he turns to the side with more room
   }
   const g = await stage([plain(), wall(-40, -1, 40, -1)], { z: 0.5 }); g.play(1, hold(FORWARD)); g.play(1, hold({ move: [0, -1] })); g.play(2, () => {}); const a = g.player.heading; g.play(1, () => {}); assert.ok(Math.abs(g.player.heading - a) < 0.01);
 });
+
+test('put on a bridge that is still on its way he waits for it instead of standing on the quay below; when none comes he takes the quay', async () => {
+  const deck = new Mesh().level(-6, -60, 6, 60, GROUND + 9, C.bridge_deck), on = async (late) => {
+    const g = await stage(plain(C.quay)); g.landmarks = { done: false }; g.skate.place(0, 0, 0.5, GROUND + 9); for (let i = 0; i < 700; i++) g.frame(); assert.ok(g.skate.waiting, 'he waits'); assert.equal(g.skate.stands, false);
+    if (late) g.solid.world.add('landmark:bridge', deck.chunk()); g.landmarks.done = true; g.frame(); g.frame(); return g;
+  };
+  const a = await on(true); assert.equal(a.skate.waiting, null); assert.ok(Math.abs(a.player.pos[1] - GROUND - 9) < 0.05 && a.skate.stands, `${a.player.pos}`); assert.ok(Math.abs(a.player.heading - 0.5) < 0.01);
+  const b = await on(false); assert.ok(Math.abs(b.player.pos[1] - GROUND) < 0.05, `${b.player.pos}`);
+});
