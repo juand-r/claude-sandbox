@@ -113,3 +113,17 @@ Front from 02, north-west side from 03 (both 17 April 2026, focal length known);
 | 05 | Várnegyed 2026 (28).jpg | 17 April 2026 | Elekes Andor | CC BY 4.0 |
 | 06 | Budapešť, dostavba Budínského hradu 03.jpg | 13 May 2025 | Aktron | CC BY-SA 4.0 |
 
+## Red Cross headquarters, Dísz tér 1
+
+Script `pipeline/landmarks/red_cross_headquarters.py`. State: finished.
+
+All heights from 01 (focal length known), stucco of the first floor from 03, roof and dome from 04, side to Dísz tér from 02. North-east side and court are guessed.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Vöröskereszt székház 2025-ben.jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
+| 02 | Vöröskereszt székház 2025-ben (2).jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
+| 03 | Vöröskereszt székház 2025-ben (3).jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
+| 04 | Vöröskereszt székház 2025-ben (5).jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
+| 05 | Díszplatz 2, 2026 Buda.jpg | August 2026 | Globetrotter19 | CC BY-SA 4.0 |
+

@@ -63,16 +63,6 @@ def openings(k, ops, outline, glass="glass", depth=0.3, wall="wall"):
             k.face([(a, -0.04, z0), (b, -0.04, z0), (b, -0.04, z1), (a, -0.04, z1)])
 
 
-def shield(k, x, z, r):
-    """Oval shield between scrolls, with a small crown; r: half height of the shield."""
-    s8.relief(k, Polygon([(x + 0.72 * r * math.cos(t), z + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)[:-1]]), 0.34)
-    for s in (-1, 1):
-        for dx, dz, q in ((0.95, 0.62, 0.36), (0.85, -0.5, 0.3), (1.35, 0.1, 0.22)):
-            s8.relief(k, Polygon(s4.circle(x + s * dx * r, z + dz * r, q * r, 6)), 0.2)
-        s8.relief(k, Polygon([(x, z - 1.05 * r), (x + s * 0.9 * r, z - 0.62 * r), (x + s * 1.5 * r, z - 1.0 * r), (x + s * 0.7 * r, z - 1.25 * r)]), 0.14)
-    s8.relief(k, Polygon([(x - 0.4 * r, z + 1.0 * r), (x + 0.4 * r, z + 1.0 * r), (x + 0.55 * r, z + 1.5 * r), (x, z + 1.35 * r), (x - 0.55 * r, z + 1.5 * r)]), 0.26)
-
-
 def bay(k, x, rich=False, low=True, cellar=True):
     """All windows above each other on one axis, with their stone frames. rich: gables and shields as in the towers and the middle of the front."""
     ops = [rect(x, F1, 1.2, 2.7), rect(x, F2, 1.2, 2.2)] + ([rect(x, G0, 1.35, 2.7)] if low else []) + ([rect(x, 2.95, 1.1, 1.15)] if cellar else [])
@@ -85,7 +75,7 @@ def bay(k, x, rich=False, low=True, cellar=True):
             s8.hood(k, x, 15.0, 2.3, "triangle", 0.36, 0.2, 0.75)
             s8.block(k, x - 0.95, x + 0.95, 19.9, 20.1, 0.22)
             if k.lod == 0:
-                shield(k, x, 16.3, 0.42); shield(k, x, 20.75, 0.45)
+                kb.shield(k, x, 16.3, 0.42); kb.shield(k, x, 20.75, 0.45)
         else:
             s8.hood(k, x, 15.0, 1.9, "flat", 0.36, 0.3)
             if k.lod == 0:
@@ -220,7 +210,7 @@ def tower(k, s):
                         for x in axis:
                             s8.block(k, x - 0.95, x + 0.95, G0 - 0.22, G0, 0.3)
                     if k.lod == 0:
-                        shield(k, c, 22.75, 0.85)
+                        kb.shield(k, c, 22.75, 0.85)
                     balcony(k, L / 2, L - 0.1, 1.4)
             elif name == outer:
                 ops = [arched(x, 17.5, 2.65, 4.5) for x in (L / 2 - 1.85, L / 2 + 1.85)]

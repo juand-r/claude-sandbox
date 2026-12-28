@@ -9,6 +9,7 @@ import numpy as np
 from shapely.geometry import Polygon
 
 import shared_14 as s14
+import shared_4 as s4
 import shared_group8 as s8
 from kit.kit import arched
 
@@ -202,3 +203,13 @@ def hollow(k, x, z, w, h, mat="shadow"):
         k.face([(x - w * 0.6, 0, z - 0.05), (x + w * 0.6, 0, z - 0.05), (x + w * 0.6, 0, z + h + 0.1), (x - w * 0.6, 0, z + h + 0.1)])
     with k.use(mat):
         k.flat([(x - w / 2, 0), (x + w / 2, 0), (x + w / 2, w / 2 + 0.03), (x - w / 2, w / 2 + 0.03)], z - 0.005)
+
+
+def shield(k, x, z, r):
+    """Oval shield between scrolls, with a small crown; r: half height of the shield."""
+    s8.relief(k, Polygon([(x + 0.72 * r * math.cos(t), z + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)[:-1]]), 0.34)
+    for s in (-1, 1):
+        for dx, dz, q in ((0.95, 0.62, 0.36), (0.85, -0.5, 0.3), (1.35, 0.1, 0.22)):
+            s8.relief(k, Polygon(s4.circle(x + s * dx * r, z + dz * r, q * r, 6)), 0.2)
+        s8.relief(k, Polygon([(x, z - 1.05 * r), (x + s * 0.9 * r, z - 0.62 * r), (x + s * 1.5 * r, z - 1.0 * r), (x + s * 0.7 * r, z - 1.25 * r)]), 0.14)
+    s8.relief(k, Polygon([(x - 0.4 * r, z + 1.0 * r), (x + 0.4 * r, z + 1.0 * r), (x + 0.55 * r, z + 1.5 * r), (x, z + 1.35 * r), (x - 0.55 * r, z + 1.5 * r)]), 0.26)
