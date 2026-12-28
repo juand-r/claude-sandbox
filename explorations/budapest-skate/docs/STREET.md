@@ -137,7 +137,7 @@ Four photographs are few. They support "not usually", and no share.
 ### Before the next packing of the whole city
 
 Branch `round6-shops`, 28 December 2026. New since the last packing: Kádár étkezde, the kinds escape, coffee_tea, sweets, china and fabric, plaques beside the openings, lamps before shops that follow the opening hours, words of invented shops, no sign before the
-leaf of a door. Only the ten regions round Klauzál tér, Andrássy út, the Danube side of the inner city and the ring were packed and looked at with it.
+leaf of a door. Only eleven regions were packed with it: 1,0 1,-1 2,0 2,-1 0,0 0,-1 1,1 2,1 0,1 (the middle of Pest) and 0,-2 -2,-1 (Gellért tér, Németvölgy); pictures were taken only in the middle of Pest.
 
 Four things are not steps of `pack_all.sh` or come too late in it. They must run first, inside `pipeline/`:
 
