@@ -16,6 +16,7 @@ ${index.styles.map((s, i) => `#define STYLE_${s.toUpperCase()} ${i}`).join('\n')
 ${index.uses.map((s, i) => `#define USE_${s.toUpperCase()} ${i}u`).join('\n')}
 #define FLAG_SHOPS 1u
 #define FLAG_GALLERY 2u
+#define FLAG_PAINTED_FOOT 32u
 struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, shopB, shut, glass, awning, trade, nth, wide; uint seed, flags, use, tenant; bool lined, old; };          // tenant: a number for each shop, 0 where there is none; trade (trades.js), nth of its wide axes, old: a shop of the old kind; all set by tenantOf()
 float u8at(uint v, int i) { return float((v >> uint(8 * i)) & 255u); }
 vec3 rgbAt(uint v) { return toLinear(vec3(float(v & 255u), float((v >> 8u) & 255u), float((v >> 16u) & 255u)) / 255.0); }

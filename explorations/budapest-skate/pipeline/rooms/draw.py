@@ -9,7 +9,7 @@ from packlib import BUILD  # noqa: E402  (BUDAPEST_BUILD in the environment choo
 sys.path.append(str(HERE.parent / "props"))                         # the bicycles of the streets stand in shop windows too (last: some files there have the same names as files here)
 TOOL = BUILD / "bin" / "roomtracer"
 ROOM = (0.075, 0.066, 0.055)                                        # a dim room behind the things, for looking at them
-MODULES = ["fronts", "middles", "backs", "lamps", "glass"]
+MODULES = ["fronts", "middles", "backs", "lamps", "glass", "own"]
 
 
 def everything(modules=MODULES):

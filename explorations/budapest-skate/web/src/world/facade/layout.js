@@ -2,7 +2,7 @@
 // Runs in the region worker.  The wall shader reads the result from a texture and the near mesh is built from it, so both always agree.
 export const KIND = { street: 0, yard: 1, fire: 2, open: 3, post: 4 };                // of a wall; fire: party wall without windows; post: side of a post under a roof (pipeline/roof_posts.py)
 export const blankWall = (kind) => kind === KIND.fire || kind === KIND.post;
-export const FLAG = { shops: 1, gallery: 2, ruin: 4, listed: 8, garages: 16 };       // of a house, as in pipeline/facade_table.py; garages: what stands beside the gate are doors too
+export const FLAG = { shops: 1, gallery: 2, ruin: 4, listed: 8, garages: 16, paintedFoot: 32 };       // of a house, as in pipeline/facade_table.py; garages: what stands beside the gate are doors too; paintedFoot: the plinth is plaster painted grey
 export const REGION = 1024, BLOCK = 32, BLOCKS = REGION / BLOCK;     // near meshes are made for blocks of 32 m
 export const PART = 26;                                              // longer walls are cut into parts between two axes, so that a block stays small
 export const PIER_UNIT = 0.02;
