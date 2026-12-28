@@ -281,7 +281,8 @@ def main():
             m = neat.region(q[~there], own[~there], s.ground)
             plate = np.flatnonzero(m[:, 3] == K.NUMBER["plaque"])
             if len(plate):
-                m[plate, 0], m[plate, 1], _ = beside_windows(m[plate, 0], m[plate, 1], m[plate, 2], (x, y))
+                m[plate, 0], m[plate, 1], over = beside_windows(m[plate, 0], m[plate, 1], m[plate, 2], (x, y))
+                m = np.delete(m, plate[over[:, 1]], 0)                # a wall of glass has no room for a plate
         e, n, d = m[:, 0], m[:, 1], m[:, 2]
         if len(m):
             h = altitude(s, m)

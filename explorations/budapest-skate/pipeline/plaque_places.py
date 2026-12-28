@@ -1,6 +1,6 @@
 """Memorial plaques hang on the wall between the windows, never over glass or a door: the map knows the house and about the place, the game has windows of its own.
 
-    python plaque_places.py            how many plaques of the city are moved, how far, and how many hang over an opening before and after
+    python plaque_places.py            how many plaques of the city are moved, how far, and how many are left out because their wall is all glass
 """
 import numpy as np
 
@@ -67,7 +67,7 @@ def main():
             e, n, state = beside_windows(m["e"].astype(float), m["n"].astype(float), m["dir"], r)
             before, after = before + state[:, 0].sum(), after + state[:, 1].sum()
             moved += list(np.hypot(e - m["e"], n - m["n"])[state[:, 0]])
-    print(f"{len(s)} plaques, {before} over an opening before, {after} after; moved by {np.median(moved):.2f} m (median), {np.max(moved):.2f} m at most")
+    print(f"{len(s)} plaques, {before} over an opening before; {after} find no wall without one and are left out; moved by {np.median(moved):.2f} m (median), {np.max(moved):.2f} m at most")
 
 
 if __name__ == "__main__":

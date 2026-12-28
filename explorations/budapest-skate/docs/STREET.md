@@ -60,7 +60,8 @@ model of the kit, exported with `export(name, build, group="props")` into `web/d
 - `info={"detail": 3.4}`: size in metres by which the levels of detail are chosen, for a model whose box is much larger than its body because of a thin rod or tube.
 
 - Memorial plaques: the map knows 1,150 of them, but one model stands for all. So nothing on it can be read: no name and no year is invented. `plaque_places.py` hangs them on the wall between the windows, never over glass or a door; it reads the
-  windows that `pack_shops.py` has given to the houses, so `pack_props.py` runs after `pack_shops.py`.
+  windows that `pack_shops.py` has given to the houses, so `pack_props.py` runs after `pack_shops.py`. Before that 549 of them hung over an opening. Now 485 hang on the wall beside it, about one metre from their true place (median), and
+  64 are left out, because the ground floor of their house is one row of glass in the game.
 
 ### Places
 
