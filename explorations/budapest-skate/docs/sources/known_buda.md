@@ -39,3 +39,32 @@ Heights from photograph 07 (focal length known), side and tower from 03, front f
 | 06 | Former Capuchin church. North facade. - Corvin Square, Víziváros, Budapest.JPG | 2015 | Globetrotter19 | CC BY-SA 3.0 |
 | 07 | Snowy Capuchin church. - Corvin Square, Víziváros, Budapest.JPG | January 2016 | Globetrotter19 | CC BY-SA 3.0 |
 
+## Old Town Hall of Buda, Szentháromság utca 2
+
+Script `pipeline/landmarks/old_town_hall.py`. State: finished.
+
+Heights from photograph 02 of 2009 (camera solved with both fronts and the far corner at Úri utca); colours, orange roof and dark turret from 03 of 2023, after the restoration. Years from the plaque in 01.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Műemlék az egykori budai városháza több középkori lakó és kereskedőház maradványain a 18. sz. elején épült. 1741-42-ben emeletessé bővítették, lépcsőháza 1771-72-ből származik.jpg | 31 March 2018 | Spudgun67 | CC BY-SA 4.0 |
+| 02 | Old Town Hall, Buda, Budapest 01-2009 - panoramio - adirricor (5).jpg | 4 January 2009 | adirricor | CC BY 3.0 |
+| 03 | 20230421.Ansichten von Budapest.-016.jpg | 21 April 2023 | Bybbisch94, Christian Gebhardt | CC BY-SA 4.0 |
+| 04 | 20230421.Ansichten von Budapest.-015.jpg | 21 April 2023 | Bybbisch94, Christian Gebhardt | CC BY-SA 4.0 |
+
+## Church of Saint Francis' Wounds, Fő utca 43
+
+Script `pipeline/landmarks/saint_francis_wounds.py`. State: finished.
+
+Heights from 05 and 06 (full frames with known focal length), checked with the far view 08; lower part of the front from 01; colours of today from 01 to 04.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Budapest, felsővízivárosi Erzsébet-apácák temploma 2021 01.jpg | 1 November 2021 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| 02 | Budapest, felsővízivárosi Erzsébet-apácák temploma 2021 02.jpg | 1 November 2021 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| 03 | Budapest, felsővízivárosi Erzsébet-apácák temploma 2021 03.jpg | 1 November 2021 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| 04 | Budapest, felsővízivárosi Erzsébet-apácák temploma 2021 04.jpg | 1 November 2021 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| 05 | Facade upper part. Church of Saint Francis. - Budapest.JPG | 2015 | Globetrotter19 | CC BY-SA 3.0 |
+| 06 | Single or south tower (1741). Church of Saint Francis. - Budapest.JPG | 2015 | Globetrotter19 | CC BY-SA 3.0 |
+| 08 | Budapest, Batthyány tér..JPG | 2014 | Globetrotter19 | CC BY-SA 4.0 |
+

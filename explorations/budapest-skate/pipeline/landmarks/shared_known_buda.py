@@ -8,7 +8,9 @@ import math
 import numpy as np
 from shapely.geometry import Polygon
 
+import shared_14 as s14
 import shared_group8 as s8
+from kit.kit import arched
 
 
 def crescent(x, z, w, sag, t, n=7):
@@ -63,3 +65,68 @@ def panel(k, x0, x1, z0, z1, w=0.07, d=0.04):
     if k.lod or x1 - x0 < 3 * w or z1 - z0 < 3 * w:
         return
     s8.relief(k, s8.box_poly(x0, z0, x1, z1).difference(s8.box_poly(x0 + w, z0 + w, x1 - w, z1 - w)), d)
+
+
+def eaves(k, path, out, h, z, closed=False, kind="classic"):
+    """Main cornice below a roof. The kit leaves out cornices at the farthest level; there one sloping band and a lid keep the underside of the roof closed."""
+    if k.lod < 2:
+        k.cornice(path, out, h, z, closed, kind)
+        return
+    p = np.asarray(path, float)
+    n = len(p)
+    normal = lambda i: np.array([(p[(i + 1) % n] - p[i])[1], -(p[(i + 1) % n] - p[i])[0]]) / np.linalg.norm(p[(i + 1) % n] - p[i])
+    q = []
+    for i in range(n):                                                        # corners moved out, mitred
+        sides = [normal(i - 1 if i else n - 1)] if closed or i > 0 else []
+        sides += [normal(i)] if closed or i < n - 1 else []
+        m = sum(sides) / len(sides)
+        q.append(p[i] + out * m / (m @ m))
+    for i in range(n if closed else n - 1):
+        j = (i + 1) % n
+        k.face([(*p[i], z), (*p[j], z), (*q[j], z + h), (*q[i], z + h)])
+        k.face([(*q[i], z + h), (*q[j], z + h), (*p[j], z + h), (*p[i], z + h)])
+
+
+def arc_line(x, z, half, rise, n=8, wings=()):
+    """Points (x, z) of a flat arch with its foot points at x - half and x + half on the height z. wings: x where a level piece starts and ends."""
+    r = (half * half + rise * rise) / (2 * rise)
+    a = math.asin(min(1.0, half / r)) if rise <= half else math.pi - math.asin(half / r)
+    q = [(x + r * math.sin(t), z + rise - r + r * math.cos(t)) for t in np.linspace(-a, a, n + 1)]
+    return ([(wings[0], z)] if wings else []) + q + ([(wings[1], z)] if wings else [])
+
+
+def balcony(k, x, z0, z1, w, out=0.28, n=5):
+    """Low balustrade before a window: slab, rail and n small posts between two end posts."""
+    if k.lod == 2:
+        return
+    s8.block(k, x - w / 2 - 0.1, x + w / 2 + 0.1, z0, z0 + 0.16, out)
+    s8.block(k, x - w / 2 - 0.1, x + w / 2 + 0.1, z1 - 0.16, z1, out)
+    for s in (-1, 1):
+        s8.block(k, x + s * w / 2 - 0.12, x + s * w / 2 + 0.12, z0 + 0.16, z1 - 0.16, out - 0.04)
+    if k.lod == 0:
+        for i in range(n):
+            k.box(0.15, 0.15, z1 - z0 - 0.32, x + (i - (n - 1) / 2) * (w - 0.3) / n, -out + 0.14, z0 + 0.16, top=False)
+
+
+def round_top(k, x, z, w, h, fill="window"):
+    """Opening with a half round head, x in the middle; at the farthest level the head has four corners only."""
+    if k.lod < 2:
+        return arched(x, z, w, h, fill)
+    r = w / 2
+    return (Polygon([(x - r, z), (x + r, z), (x + r, z + h - r), (x + r * 0.5, z + h - r * 0.1), (x - r * 0.5, z + h - r * 0.1), (x - r, z + h - r)]), fill)
+
+
+def plate(k, x0, x1, z0, z1, d):
+    """Flat pillar or band: a block near by, only its front at the farthest level."""
+    if k.lod < 2:
+        s8.block(k, x0, x1, z0, z1, d)
+    else:
+        k.face([(x0, -d, z0), (x1, -d, z0), (x1, -d, z1), (x0, -d, z1)])
+
+
+def field(k, poly, d):
+    """Coloured field a little in front of the wall; at the farthest level without its edges."""
+    if k.lod < 2:
+        s8.relief(k, poly, d)
+    else:
+        s14.sheet(k, poly, -d)
