@@ -1064,14 +1064,14 @@ def _(k):
     door = (left[0] - 0.05, left[1] + 0.03, step, head)
     frames(k, shapely.box(a, step, b, box), [(*left, *second), sash, (*left, *third), (*right, *third), (*right, 0.95, 2.02)], y, "frame", 0.05, door=door)
     with k.use("frame"):
-        for z0, z1 in ((head, second[0] - 0.02), (second[1] + 0.01, third[0] - 0.01)):                 # cross bars stand out a little
-            block(k, a + 0.05, b - 0.05, z0, z1, y - 0.025, y, sides="tb")
+        for z0, z1 in ((head, second[0]), (second[1], third[0] - 0.01)):                               # cross bars stand out a little; their ends lie behind the rails
+            block(k, a, b, z0, z1, y - 0.025, y, sides="tb")
         ring = shapely.box(right[0] + 0.02, second[0], right[1] - 0.02, second[1]).difference(shapely.box(sash[0], sash[2], sash[1], sash[3]))
         front(k, ring, y - 0.02), rim(k, ring, y - 0.02, y)
         block(k, right[0] + 0.03, right[1] - 0.03, 0.2, 0.84, y - 0.012, y, sides="lrtb" if k.level == "relief" else "t")
     leaf(k, *door, y + 0.02, [(left[0] + 0.05, left[1] - 0.07, 0.24, 0.84, "flat"), (left[0] + 0.05, left[1] - 0.07, 0.95, 1.98, "glass")], "frame")
     handle(k, left[1] - 0.02, 1.08, y + 0.02, 0.2)
-    with k.use("frame"):                                           # door mat, pale grey
+    with k.use("trim"):                                            # door mat
         block(k, x - 0.75, x - 0.05, step, step + 0.015, -0.12, depth - 0.04, sides="t")
     with k.use("iron"):                                            # ashtray on a stand
         k.lathe([(0.12, 0), (0.12, 0.02), (0.014, 0.03), (0.014, 0.82), (0.07, 0.84), (0.07, 0.95), (0, 0.95)], fine(k, 16, 6), b - 0.16, 0.0, step, crease=40)

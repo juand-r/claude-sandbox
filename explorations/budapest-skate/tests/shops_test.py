@@ -128,7 +128,7 @@ def test_the_window_shows_what_the_name_says():
                             ("Café Analóg", "shop=camera", "cafe"), ("Patmos Book & Café", "shop=books", "books"), ("Bike Café", "shop=bicycle", "bicycle"), ("Aranybástya", "amenity=restaurant", "restaurant"), ("Kulcs patika", "amenity=pharmacy", "pharmacy"),
                             ("Pékség", "disused:shop=bakery", "vacant"), ("Gyros + Pékség", "amenity=restaurant", "restaurant"), ("Virág Judit Galéria", "tourism=gallery", "antiques"), ("Escape Zone", "leisure=escape_game", "escape"), ("Nespresso", "shop=coffee", "coffee_tea"),
                             ("42 Coffee Roastery", "shop=coffee", "coffee_tea"), ("Lindt", "shop=chocolate", "sweets"), ("Stühmer Édességbolt", "shop=confectionery", "sweets"), ("Stühmer édességbolt és kávézó", "amenity=cafe", "cafe"),
-                            ("Auguszt Cukrászda", "shop=confectionery", "pastry"), ("Cukormentes cukrászda", "shop=confectionery", "pastry")):
+                            ("Auguszt Cukrászda", "shop=confectionery", "pastry"), ("Zsolnay", "shop=gift", "china"), ("Herendi Porcelán Palota", "shop=art", "china"), ("Zsolnay Kávéház", "amenity=cafe", "cafe"), ("Cukormentes cukrászda", "shop=confectionery", "pastry")):
         k = S.kind_of({"name": name, **dict([tag.split("=")])})
         assert kinds[k] == kind, (name, kinds[k])
 

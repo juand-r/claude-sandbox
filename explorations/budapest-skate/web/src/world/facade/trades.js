@@ -44,6 +44,7 @@ export const TRADES = {
   household: ['variety'],
   toys: ['toys'],
   bicycles: ['bicycle'],
+  china: ['china'],                                                // porcelain and glass: plates, vases, candlesticks
   coffee: ['coffee_tea'],                                          // coffee and tea to take home: cups and tins
   // from here on: rooms of single places (pipeline/places_own.json gives a front the name of one of these); a new one goes to the end
   kadar: [], kadar_hall: [],                                       // Kádár étkezde, Klauzál tér 9: the part with the door, the larger part beside it

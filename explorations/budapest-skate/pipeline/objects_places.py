@@ -46,7 +46,7 @@ KINDS = {
     "shoes": (6, 15, "shop=shoes shop=bag shop=leather shop=fashion_accessories"),
     "jewelry": (4.5, 14, "shop=jewelry shop=watches craft=jeweller craft=watchmaker craft=clockmaker"),
     "books": (6.5, 22, "shop=books shop=music shop=newsagent shop=comics shop=collector shop=video"),
-    "gift": (5.5, 15, "shop=gift shop=souvenir shop=party shop=pottery shop=craft"),
+    "gift": (5.5, 15, "shop=gift shop=souvenir shop=party shop=craft"),
     "antiques": (6, 18, "shop=antiques shop=art shop=frame tourism=gallery shop=auction_house"),
     "optician": (5.5, 14, "shop=optician shop=hearing_aids healthcare=optometrist healthcare=audiologist"),
     "drugstore": (9, 16, "shop=chemist shop=perfumery shop=cosmetics shop=nutrition_supplements shop=herbalist shop=soap"),
@@ -114,6 +114,7 @@ KINDS = {
     "escape": (6, 14, "leisure=escape_game"),
     "coffee_tea": (5, 14, "shop=coffee shop=tea"),                  # packets, tins and cups to take home; who also serves is a cafe (SERVES)
     "sweets": (5, 16, "shop=chocolate"),
+    "china": (5.5, 16, "shop=pottery shop=porcelain shop=ceramics"),
 }
 KIND_CODE = {k: i for i, k in enumerate(KINDS)}
 WIDTH = np.array([v[0] for v in KINDS.values()], float)
@@ -192,7 +193,7 @@ WITH_TABLES = {KIND_CODE[k] for k in ("pastry", "bakery", "butcher", "wine", "bo
 
 
 # A few places carry a tag that their name contradicts (mappers choose from a short list, or the shop has changed): then the window would show another trade than the sign.
-# (what the name says, kind, kinds that stay although the name says so).  What is closed stays closed.  Tried on all 25,799 tagged places of the map in December 2026: it changes 77.
+# (what the name says, kind, kinds that stay although the name says so).  What is closed stays closed.  Tried on all 25,799 tagged places of the map in December 2026: it changes 87.
 NAMED = tuple((re.compile(words, re.I), kind, {kind, "vacant", *stay.split()}) for words, kind, stay in (
     (r"^nemzeti dohánybolt|\btrafik\b|^tobacco|dohánybolt$", "tobacco", "cafe bar pub restaurant"),
     (r"kutyakozmetik|kutyamos|^kutyi kozmetik|állatgyógy|állateledel", "pet", "pharmacy"),
@@ -213,6 +214,7 @@ NAMED = tuple((re.compile(words, re.I), kind, {kind, "vacant", *stay.split()}) f
     (r"bike\b|bicikli|kerékpár", "bicycle", "sports car car_service hotel hostel cafe bar pub social office"),
     (r"\bnyomda$|netprinter|^papír\b", "stationery", "office"),
     (r"^antikvárium|antikvárium$", "books", "antiques"),
+    (r"^zsolnay|^herendi|^hollóházi|^ajka crystal|^goda kristály|^bokréta kerámia", "china", "restaurant cafe hotel museum beauty"),
     (r"antikvitás$|^régiség", "antiques", ""),
     (r"\bantik$", "antiques", "books furniture jewelry restaurant cafe pub bar"),
     (r"^illatszer", "drugstore", "convenience supermarket"),

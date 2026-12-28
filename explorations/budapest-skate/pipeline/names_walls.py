@@ -25,6 +25,7 @@ SURROUND, GATE_SURROUND = (0.24, 0.085), (0.52, 0.17)               # width and 
 BESIDE = 6.0                                                        # metres, see wall_at()
 RELIEF, HANGS = 0.05, 14                                            # metres, step of relief(); rows of it below the piece: consoles of balconies reach 0.66 m below their floor
 FLAT = (0.03, 0.13, 0.28)                                           # metres that a wall may stand out behind a sign: nothing, a moulding, a keystone
+DOOR_LEAF = 2.0                                                     # metres above the step that stay free in front of a door (the arch over it may have an awning)
 DOOR_ROOF = 0.4                                                     # what reaches farther out than this over a door is a roof
 NO_FRONTS = np.zeros((0, 3), np.int16)
 FRONTS = P.BUILD / "shop_fronts"                                    # not inside pack/: pack.py takes every folder there for a part of the city, and the game needs only "sf"
@@ -232,10 +233,11 @@ class Wall:
         return None
 
     def canopy(self, i):
-        """The roof over the door in an axis: (lower edge, upper edge, half its width, how far it reaches out), None if there is none."""
+        """The roof over the door in an axis: (lower edge, upper edge, half its width, how far it reaches out), None if there is none.  Steps before the door reach out as far, so only what is above its leaf counts."""
         m, (kx, kz) = relief(self.cells[i][0])[HANGS:], self.scale(i)
         c = m.shape[1] // 2
         rows = np.flatnonzero(m[:, c - 4:c + 4].min(1) >= DOOR_ROOF)
+        rows = rows[rows * RELIEF >= DOOR_LEAF]
         if not len(rows):
             return None
         cols = np.abs(np.flatnonzero(m[rows].max(0) >= DOOR_ROOF) + 0.5 - m.shape[1] / 2)

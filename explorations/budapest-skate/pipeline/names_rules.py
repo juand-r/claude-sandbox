@@ -108,6 +108,7 @@ KINDS = {
     "other_shop": ("ÜZLET", _shop, (PLAIN, NARROW, SERIF, HEAVY), _quiet, 0.1, None, 0.05),
     "escape": ("SZABADULÓSZOBA", _shop, (HEAVY, NARROW, PLAIN), ("night", "black", "red", "iron"), 0.15, None, 0),
     "coffee_tea": ("KÁVÉ – TEA", _shop, (SERIF, PLAIN, DECO), ("brown", "coal", "bottle", "cream", "night", "gold"), 0.35, "cup", 0.15),
+    "china": ("PORCELÁN", _shop, (SERIF, SCRIPT, DECO), ("white", "white_blue", "cream", "blue", "gold", "night"), 0.2, None, 0.1),
     "sweets": ("ÉDESSÉGBOLT", _shop, (SCRIPT, SERIF, DECO), ("cream", "pink", "brown", "wine", "night", "gold"), 0.3, "cake", 0.2),
 }
 
@@ -121,11 +122,11 @@ UNMAPPED = ((("", "vacant"), 16), (("KIADÓ", "vacant"), 6), (("FODRÁSZAT", "ha
             (("CSAVAR – VASALAT", "hardware"), 1), (("ÜVEGEZÉS", "repair"), 2), (("HÁZTARTÁSI BOLT", "variety"), 2), (("HORGÁSZBOLT", "sports"), 1), (("ÁLLATELEDEL", "pet"), 1), (("GYEREKRUHA", "toys"), 1), (("MATRICA – FELIRAT", "stationery"), 1))
 # The same in the quarters full of visitors
 VISITORS = ((("", "vacant"), 10), (("AJÁNDÉK – SOUVENIR", "gift"), 5), (("NÉPMŰVÉSZET – FOLK ART", "gift"), 4), (("ÉKSZER", "jewelry"), 4), (("DIVATÁRU", "clothes"), 4), (("BŐRÁRU", "shoes"), 3), (("CIPŐ", "shoes"), 3), (("GALÉRIA", "arts_centre"), 4), (("ANTIKVITÁS", "antiques"), 4),
-            (("KÁVÉZÓ", "cafe"), 4), (("CUKRÁSZDA", "pastry"), 3), (("FAGYLALT", "pastry"), 3), (("PORCELÁN", "gift"), 3), (("KÉZIMUNKA", "gift"), 2), (("BORSZAKÜZLET", "wine"), 2), (("PAPRIKA – SZALÁMI", "variety"), 1), (("FEHÉRNEMŰ", "clothes"), 2), (("ILLATSZER", "beauty"), 2),
+            (("KÁVÉZÓ", "cafe"), 4), (("CUKRÁSZDA", "pastry"), 3), (("FAGYLALT", "pastry"), 3), (("PORCELÁN", "china"), 3), (("KÉZIMUNKA", "gift"), 2), (("BORSZAKÜZLET", "wine"), 2), (("PAPRIKA – SZALÁMI", "variety"), 1), (("FEHÉRNEMŰ", "clothes"), 2), (("ILLATSZER", "beauty"), 2),
             (("ÓRÁS", "jewelry"), 2), (("FODRÁSZAT", "hairdresser"), 2), (("KIADÓ", "vacant"), 2), (("VIRÁG", "florist"), 2), (("KÖNYVEK", "books"), 2))
 # The same in the best-known streets: nobody finds a photocopier, a solarium or a glazier there.  Only words of the two lists above; many empty boards, because a word that is not true is worse than none where people know every shop.
 FINE = ((("", "vacant"), 24), (("DIVATÁRU", "clothes"), 5), (("CIPŐ", "shoes"), 4), (("BŐRÁRU", "shoes"), 3), (("FEHÉRNEMŰ", "clothes"), 2), (("ÉKSZER", "jewelry"), 4), (("ÓRÁS – ÉKSZERÉSZ", "jewelry"), 2), (("GALÉRIA", "arts_centre"), 4), (("ANTIKVITÁS", "antiques"), 3),
-        (("KÁVÉZÓ", "cafe"), 5), (("CUKRÁSZDA", "pastry"), 2), (("FAGYLALT", "pastry"), 2), (("BORSZAKÜZLET", "wine"), 2), (("ILLATSZER", "beauty"), 3), (("KÖNYVEK", "books"), 3), (("VIRÁG", "florist"), 3), (("LÁMPA", "furniture"), 2), (("PORCELÁN", "gift"), 2),
+        (("KÁVÉZÓ", "cafe"), 5), (("CUKRÁSZDA", "pastry"), 2), (("FAGYLALT", "pastry"), 2), (("BORSZAKÜZLET", "wine"), 2), (("ILLATSZER", "beauty"), 3), (("KÖNYVEK", "books"), 3), (("VIRÁG", "florist"), 3), (("LÁMPA", "furniture"), 2), (("PORCELÁN", "china"), 2),
         (("AJÁNDÉK", "gift"), 3), (("FODRÁSZAT", "hairdresser"), 3), (("KIADÓ", "vacant"), 4))
 FINE_STREETS = ("Andrássy út", "Oktogon", "Kodály körönd", "Deák Ferenc utca", "Bécsi utca", "Vörösmarty tér", "Dorottya utca", "József nádor tér", "Szervita tér", "Szent István tér", "Zrínyi utca", "Sas utca", "Október 6. utca", "Hercegprímás utca",
                 "Falk Miksa utca", "Liszt Ferenc tér", "Nagymező utca", "Hajós utca", "Ráday utca", "Király utca", "Kazinczy utca", "Gozsdu udvar", "Petőfi Sándor utca", "Kossuth Lajos utca", "Szent István körút", "Teréz körút", "Pozsonyi út", "Bartók Béla út")

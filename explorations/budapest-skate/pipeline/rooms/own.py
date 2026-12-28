@@ -205,9 +205,8 @@ def kadar_door(w, h):
         d.line((x - r * wide * 0.6, y - z * b / 1.4, x + r * wide * 0.6, y - z * b / 1.4), fill="#eef4f7", width=max(2, int(r * 0.2)))
     x = at(0.12, 1.5)[0]
     d.line((x, at(0, 1.95)[1], x, at(0, 1.52)[1]), fill="#a3262b", width=max(2, int(b * 0.004 / 1.4)))
-    for z in (1.86, 1.72, 1.58):
-        y, s = at(0, z)[1], b * 0.045 / 1.4
-        d.ellipse((x - s, y - s * 0.8, x, y + s * 0.3), fill="#c02a30"), d.ellipse((x, y - s * 0.8, x + s, y + s * 0.3), fill="#c02a30"), d.polygon([(x - s * 0.95, y), (x + s * 0.95, y), (x, y + s * 1.1)], fill="#c02a30")
+    for i, z in enumerate((1.87, 1.72, 1.57)):                        # felt tulips, like those painted on the pane
+        tulip(d, x, at(0, z)[1], b * 0.042 / 1.4, 1 - 2 * (i % 2), 1, "#b3262e")
     P.COUNT["words"] += 1                                            # never mirrored: the sticker is beside the post
     return done(im)
 

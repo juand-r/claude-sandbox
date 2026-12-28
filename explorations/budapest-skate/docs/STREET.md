@@ -94,7 +94,7 @@ How to add one:
 
 1. Look at photographs of its front and of its room, the newest first, and write down below what they show and what is only inferred. Photographs are looked at, never copied into the game or the repository.
 2. Write the house and the place into the table. Which wall it is and how many axes it has tell `names_walls.Region` and `Wall`; axis 0 is at the left for somebody in the street.
-3. A front that no piece shows becomes a piece in `pipeline/modules/ground.py` (section "Pieces of single houses" of `FACADE_PIECES.md`), a room an entry at the end of `trades.js` and of `outfits.js`, its things go into `pipeline/rooms/own.py`.
+3. A front that no piece shows becomes a piece in `pipeline/modules/ground.py` (section "Pieces of single houses" of `FACADE_PIECES.md`), a room an entry at the end of `trades.js` and of `outfits.js` (`inOrder: true` where each thing has its place), its things go into `pipeline/rooms/own.py`.
 4. Run `facade_table.py`, `pack_buildings.py`, `pack_shops.py`, `pack_names.py words`, `pack_names.py`, `pack.py all`; for a new thing in the room `pack_rooms.py` before.
 
 ### Kádár étkezde, Klauzál tér 9 (map: n2317052576, house r18298518)

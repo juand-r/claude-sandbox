@@ -25,7 +25,7 @@ NEAR, FAR = 1.5, 3.0
 FLAT = (R.PANEL, R.LIGHTBOX, R.LETTERS, R.WOOD, R.PLATE, R.OVAL)     # signs that hang flat on a wall
 ON_SHOPS = (*FLAT, R.AWNING, R.VALANCE, R.BLADE, R.CROSS)
 COVERED = 0.1                                                       # share of the smaller one of two signs that the other may cover
-DOOR_LEAF, INTO_DOOR = 2.0, 0.1                                     # metres above the step that stay free in front of a door (the arch over it may have an awning), and by how much a sign may reach into it
+INTO_DOOR = 0.1                                                     # metres by how much a sign may reach into the part of a door that stays free (W.DOOR_LEAF)
 
 
 def read(r, folder):
@@ -96,7 +96,7 @@ def doors(regions, folder):
                 half, step = wall.cells[j][3] * wall.scale(j)[0], wall.house.ground + wall.lift[j]
                 for s in on:
                     side = min(u[s] + a["w"][s] / 2, wall.middle(j) + half) - max(u[s] - a["w"][s] / 2, wall.middle(j) - half)
-                    up = min(a["y"][s] + a["h"][s] / 2, step + DOOR_LEAF) - max(a["y"][s] - a["h"][s] / 2, step)
+                    up = min(a["y"][s] + a["h"][s] / 2, step + W.DOOR_LEAF) - max(a["y"][s] - a["h"][s] / 2, step)
                     if side > INTO_DOOR and up > INTO_DOOR:
                         out.append((words[int(a["text"][s])] or words[int(a["sub"][s])], *at[s]))
     return out, many

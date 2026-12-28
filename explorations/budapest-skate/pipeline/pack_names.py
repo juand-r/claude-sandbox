@@ -32,7 +32,7 @@ import objects_osm as OSM
 import packlib as P
 import places_own as O
 from modules.ground import SIGNS
-from names_walls import AWNED, FLAT, GATE, GATE_SURROUND, Region, Wall, grounds, light, read_fronts, wall_at
+from names_walls import AWNED, DOOR_LEAF, FLAT, GATE, GATE_SURROUND, Region, Wall, grounds, light, read_fronts, wall_at
 from surface import Surface
 
 WORDS = common.DATA / "names" / "words.bin"
@@ -463,7 +463,11 @@ def small_plate(signs, wall, u, name, word, kind, rng, seed):
     colour = pick(rng, R.KINDS[kind][3]) if R.PLATE in [f for f, _ in R.KINDS[kind][1]] else pick(rng, ("brass", "enamel_line", "steel"))
     w = 0.42 if len(name) < 30 else 0.55
     u, h = wall.free(u, w / 2), w * 0.68
-    z = signs.clear(wall, u, max(wall.bottom + 0.4, wall.ground(u)) + 1.62, w, h, wall.ground(u) + 0.9)
+    door = next((i for i in range(wall.n) if wall.cells[i][0].startswith(DOORS) and abs(u - wall.middle(i)) < wall.cells[i][3] * wall.scale(i)[0] + w / 2 - 0.1), None)
+    if door is None:
+        z = signs.clear(wall, u, max(wall.bottom + 0.4, wall.ground(u)) + 1.62, w, h, wall.ground(u) + 0.9)
+    else:                                                           # the pier is too narrow: over the leaf of the door
+        z = signs.clear(wall, u, wall.lift[door] + DOOR_LEAF + h / 2 + 0.05, w, h, wall.lift[door] + DOOR_LEAF)
     if z is None:
         return False
     signs.on_wall(wall, u, z, w, h, R.PLATE, face=pick(rng, (R.PLAIN, R.SERIF)), text=name or word, sub=word if name and word.lower() not in name.lower() else "", colour=colour, seed=seed, out=wall.stands_out(u, w / 2) + 0.005, depth=0.02)
