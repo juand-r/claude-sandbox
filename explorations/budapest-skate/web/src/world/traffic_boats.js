@@ -103,7 +103,7 @@ export class Boats {
     const p = g.player?.pos ?? c, turn = g.tool ? 1 : REST; let late = false;
     for (let i = this.frame % turn; i < this.still.length; i += turn) {
       const m = this.still[i];
-      const d = hyp(m.pos[0] - c[0], m.pos[2] - c[2]), want = d < (m.model === 'boat_gangway' ? 700 : SIGHT);
+      const d = hyp(m.pos[0] - c[0], m.pos[2] - c[2]), want = d < (m.model.startsWith('boat_gangway') ? 700 : SIGHT);
       if (want && !m.one) { const x = this.load(m.model); if (!x) { late = true; continue; } m.quat = m.pitch ? this.ramp(m) : yawQuat(180 - m.yaw); m.one = g.models.one(x, { pos: m.pos, quat: m.quat, scale: m.scale }); m.x = x; }
       if (!want && m.one && d > SIGHT + 100) { m.one.remove(); m.one = null; }
       if (!m.one || !g.solid) continue; const q = hyp(m.pos[0] - p[0], m.pos[2] - p[2]) - 60, key = 'boat' + m.i;

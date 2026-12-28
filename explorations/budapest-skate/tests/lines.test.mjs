@@ -59,10 +59,26 @@ test('a gate fills its opening', () => { const { n, D } = build([[0, 0, 100], [0
 
 test('mitres survive their packing', () => { for (const [a, b] of [[0, 0], [-0.4, 0.7], [1.2, -1.2], [5, -5], [-5, 5]]) { const [x, y] = unmitre(Math.fround(mitres(a, b))); assert.ok(Math.abs(x - Math.max(-2, Math.min(2, a))) < 1e-3 && Math.abs(y - Math.max(-2, Math.min(2, b))) < 1e-3); } });
 
+const roots = [process.env.DATA_DIR, '/home/user/budapest-build/web2', '/home/user/claude-sandbox/explorations/budapest-skate/web/data'].filter(Boolean), find = (f) => roots.map((r) => `${r}/${f}`).find((p) => fs.existsSync(p));
+const lib = find('lines/library.bin'), dir = find('city'), read = (f) => { const b = zlib.gunzipSync(fs.readFileSync(f)); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+
+test('real data: no handrail and no side wall runs across the foot of its stairs', (t) => {
+  if (!lib || !dir) return t.skip('no data');
+  const { kinds } = read(lib).meta, beside = new Set(['handrail', 'handrail_iron', 'cheek'].map((n) => { const k = kinds.findIndex((x) => x.name === n); assert.ok(k >= 0, n); return k; })); let all = 0, across = 0;
+  for (const f of fs.readdirSync(dir).filter((x) => /^n_/.test(x))) {
+    const { lh, lp } = read(`${dir}/${f}`).arrays; let p = 0;
+    for (let i = 0; i < (lh?.length ?? 0); p += lh[i + 1], i += 5) {
+      if (!beside.has(lh[i] & 255) || lh[i + 1] < 3) continue; all++;
+      const [x0, z0, , x1, z1, , x2, z2] = lp.subarray(p * 3, p * 3 + 9), a = [x1 - x0, z1 - z0], b = [x2 - x1, z2 - z1];
+      if ((a[0] * b[0] + a[1] * b[1]) < 0.5 * Math.hypot(...a) * Math.hypot(...b)) across++;       // the first piece turns by more than 60 degrees
+    }
+  }
+  t.diagnostic(`${across} of ${all}`); assert.ok(across < all * 0.02 + 1, `${across} of ${all} begin with a piece across the stairs`);
+});
+
 test('real data: whole tiles', (t) => {
-  const roots = [process.env.DATA_DIR, '/home/user/budapest-build/web2', '/home/user/claude-sandbox/explorations/budapest-skate/web/data'].filter(Boolean), find = (f) => roots.map((r) => `${r}/${f}`).find((p) => fs.existsSync(p));
-  const lib = find('lines/library.bin'), dir = find('city'); if (!lib || !dir) return t.skip('no data');
-  const read = (f) => { const b = zlib.gunzipSync(fs.readFileSync(f)); return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }, { kinds } = read(lib).meta;
+  if (!lib || !dir) return t.skip('no data');
+  const { kinds } = read(lib).meta;
   let all = 0, seen = 0, worst = 0, slow = 0;
   for (const f of fs.readdirSync(dir).filter((x) => /^n_/.test(x)).slice(0, 40)) {
     const { meta, arrays: a } = read(`${dir}/${f}`); if (!a.lh) continue; seen++;

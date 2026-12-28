@@ -22,6 +22,7 @@ import common
 import container
 import landmark_colours
 import landmark_light
+import landmark_thin
 import meshcode
 import packlib as P
 
@@ -65,6 +66,9 @@ def small(name):
     palette, corners, gaps = landmark_colours.matched(meta, a)
     if name in FLOODLIGHT:
         palette = [{**p, "flood": FLOODLIGHT[name]} for p in palette]
+    if name in landmark_thin.MODELS:
+        for q in landmark_thin.LEVELS:
+            corners[q] = landmark_thin.marked(corners[q], a[f"i{q}"], meta["unit"], palette)[0]
     near, far = {"v0": coded(a["v0"], a["i0"], "i0")}, {"v1": coded(corners[1], a["i1"], "i1")}
     if "cv" in a:
         c = a["cv"].reshape(-1, 3)

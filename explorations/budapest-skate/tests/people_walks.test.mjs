@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { parse } from '../web/src/core/container.js';
-import { KIND } from '../web/src/world/people_walks.js';
+import { KIND, Path, Walks } from '../web/src/world/people_walks.js';
 
 const DIR = [process.env.DATA_DIR && path.join(process.env.DATA_DIR, 'city'), '/home/user/budapest-build/web2/city'].find((d) => d && fs.existsSync(d)), files = DIR ? fs.readdirSync(DIR).filter((f) => /^n_-?\d+_-?\d+\.bin$/.test(f)) : [];
 const UNIT = 0.02, LONGEST = 15, STEEPEST = 1.6, STEP = 0.5;       // metres for a step of the numbers; metres between two points; height by length, for differences above STEP
@@ -24,4 +24,14 @@ test('no walking line jumps, climbs a wall or points to nothing', { skip: !files
     }
   }
   console.log(`# ${files.length} regions, ${lines} lines, ${decks} on bridges, ${bad.length} bad legs`); assert.equal(bad.length, 0, bad.slice(0, 8).join('\n')); assert.ok(decks > 1000, `${decks} lines on bridges`);
+});
+
+test('somebody can stand at the far end of every line, also of those with more than a hundred points', { skip: !files.length && 'no city' }, () => {
+  let most = 0;
+  for (const f of files) {
+    const b = zlib.gunzipSync(fs.readFileSync(path.join(DIR, f))), { arrays } = parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), f), [rx, rn] = f.match(/-?\d+/g).map(Number), walks = new Walks(); if (!arrays.we) continue;
+    walks.add(f, { rx, rn, cx: (rx + 0.5) * 1024, cz: -(rn + 0.5) * 1024 }, null, arrays); const region = walks.regions.get(f);
+    for (let i = 0; i < region.lines; i++) { const n = region.we[i * 6 + 1]; if (n > 50) { most = Math.max(most, n); new Path(walks, region, i, 0, region.long(i) * 0.999); } }
+  }
+  assert.ok(most > 100, `the longest line has ${most} points`);
 });

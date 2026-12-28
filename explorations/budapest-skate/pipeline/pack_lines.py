@@ -23,8 +23,11 @@ import shapely
 
 import decks
 import ground_net
+import landing_stages
 import lines_panels as LP
 import packlib as P
+import river_stairs
+import wall_heights
 from surface import Surface, shared
 
 PIECE = 64.0                                                       # metres after which a line is cut, so that it finds its tile
@@ -192,9 +195,13 @@ def cut(c, a, b):
 
 
 def normals(c):
-    """Left-hand unit vectors at the points, longer in bends so that a line beside keeps its distance."""
+    """Left-hand unit vectors at the points, longer in bends so that a line beside keeps its distance.  Two points at one place (the first step of a flight rises there) have the direction of the next piece."""
     d = np.diff(c[:, :2], axis=0)
-    d /= np.maximum(np.hypot(*d.T), 1e-9)[:, None]
+    length = np.hypot(*d.T)
+    real = np.flatnonzero(length > 1e-6)
+    if not len(real):
+        raise ValueError(f"a line without length at {c[0, :2].round(1).tolist()}")
+    d = (d / np.maximum(length, 1e-6)[:, None])[real[np.minimum(np.searchsorted(real, np.arange(len(d))), len(real) - 1)]]
     n = np.column_stack([-d[:, 1], d[:, 0]])
     m = np.vstack([n[:1], n[:-1] + n[1:], n[-1:]])
     return m / np.maximum((m * np.vstack([n[:1], n])).sum(1), 0.4)[:, None]
@@ -339,6 +346,15 @@ def plots(c, seed):
     return out
 
 
+def off_quay(c):
+    """The parts of a guessed plot fence that do not stand on the edge of the river: strips of quay without a use on the map count as yards, and 5 km of them had a garden fence along the water."""
+    line, river = shapely.linestrings(c), wall_heights.river()
+    if not shapely.dwithin(line, river, wall_heights.BANK):
+        return [c]
+    free = shapely.difference(line, shapely.buffer(shapely.intersection(river, shapely.box(*line.bounds).buffer(2 * wall_heights.BANK)), wall_heights.BANK))
+    return [shapely.get_coordinates(g) for g in shapely.get_parts(free) if g.length > 1.5]
+
+
 def barriers(R, part):
     items = []                                                     # (line, entry, seed, front of a whole plot)
     for key in ("fence", "wall", "railing"):
@@ -348,7 +364,7 @@ def barriers(R, part):
             c = np.asarray(x["line"], float)[:, :2]
             if x["id"] == "guess":
                 seed = ("guess", int(c[0, 0]), int(c[0, 1]))
-                items += [(cut(c, a, b), x, (*seed, i), True) for a, b, i in plots(c, seed)]
+                items += [(cut(c, a, b), x, (*seed, i), True) for c in off_quay(c) for a, b, i in plots(c, seed)]
             else:
                 items.append((c, x, x["id"], False))
     # Plots and streets come from different sources: what stands in the middle of a street is left out.
@@ -377,8 +393,8 @@ def barriers(R, part):
         kind = kind.split("+")[-1]
         h = h if h else LP.KINDS[kind]["h"] * h_of
         tint = tint or tint_of(kind, rnd(seed, 4))
-        if kind in ("retain_stone", "retain_ashlar", "retain_concrete", "rampart") and x["kind"] in ("retaining", "city_wall"):
-            retaining(R, kind, c, h, x)
+        if x["kind"] in wall_heights.BESIDE:
+            retaining(R, kind, c, x)
             continue
         if kind == "wall_stone" and hill[k] and rnd(seed, 5) < 0.16:
             ivy(R, c, h, seed)
@@ -404,21 +420,22 @@ def ivy(R, c, h, seed):
         at += w + 0.5
 
 
-def retaining(R, kind, c, h, x):
-    """A wall between a higher and a lower side: its top follows the higher side.  The terrain has no step there, it slopes, so both are measured beside the wall."""
+def retaining(R, kind, c, x):
+    """A wall between a higher and a lower side: its top follows the higher side (wall_heights.py).  The terrain has no step there, it slopes, so both are measured beside the wall."""
+    tags = wall_heights.tags().get(x["id"], {})
+    if wall_heights.no_wall(shapely.linestrings(c), tags):
+        return
     c = shapely.get_coordinates(shapely.segmentize(shapely.simplify(shapely.linestrings(c), FLAT), STEP_GROUND))
-    off, over, least = (4.0, 0.9, 2.2) if kind == "rampart" else (1.2, 0.25, 0.75)
-    nrm = normals(c)
+    off, nrm = wall_heights.BESIDE[x["kind"]], normals(c)
     y = np.array([R.ground(*(c + nrm * d).T) for d in (-off, -0.3, 0, 0.3, off)])
     low, high = y.min(0), y.max(0)
-    given = x["kind"] == "city_wall" and abs(h - 5.0) > 0.01 or x["kind"] == "retaining" and abs(h - 1.2) > 0.01
-    top = np.maximum(high + over, low + (h if given else least))
+    top = wall_heights.tops(x["kind"], low, high, tags)
     if len(top) > 2:                                               # smooth: walls are built level or with one slope
         k = np.array([0.25, 0.5, 0.25])
         top = np.maximum(np.convolve(np.pad(top, 1, "edge"), k, "valid"), high + 0.1)
-    tall = float(np.clip((top - low).max(), least, 14.0))
+    tall = min(float((top - low).max()), 14.0)
     R.line(kind, c, None, tall, y=top - tall)
-    if x["kind"] == "retaining" and np.median(top - low) > 1.1:    # who walks above it is kept from falling: usual, but on the map only sometimes
+    if x["kind"] == "retaining" and np.median(top - low) > 1.1 and np.median(top - high) < 0.5:                  # who walks above it is kept from falling: usual, but on the map only sometimes
         s, m = (1 if y[-1].mean() > y[0].mean() else -1), len(c) // 2
         above = R.classes(c + nrm * s * 1.5)
         mapped = R.fences.query(shapely.linestrings(c[[0, -1]] if len(c) < 3 else c[[0, m, -1]]), predicate="dwithin", distance=1.5) if R.fences else []
@@ -578,7 +595,7 @@ def steps(R, part, handrails):
     tree = shapely.STRtree([shapely.linestrings(np.asarray(h["line"])[:, :2]) for h in handrails]) if handrails else None
     used = set()
     level = 0
-    for x in (y for x in part["steps"] for y in split(R, x)):
+    for x in (y for x in part["steps"] for y in ([x] if x["down"] is not None else split(R, x))):
         c = np.asarray(x["line"], float)[:, :2]
         w = float(x["width"])
         g = shapely.linestrings(c)
@@ -587,7 +604,7 @@ def steps(R, part, handrails):
         used |= set(rails)
         if x["under"] or x["storey"] == "under":
             continue
-        f = flight(R, x)
+        f = flight(R, x) if x["down"] is None else river_stairs.flight(x, x["down"], *river_stairs.levels(R, x["down"]))
         if f is None:
             level += 1
             continue
@@ -607,12 +624,17 @@ def steps(R, part, handrails):
         side = {1: False, -1: False}
         base = {}
         n_q = normals(q)[len(q) // 2]
+        free = landing_stages.crossed(q) or x["down"] is not None  # the wall of the quay stands beside stairs into the river
         for s, k in ((1, kinds[0]), (-1, kinds[1])):
-            wall = x["storey"] != "deck" and len(q) > 6 and w > 1.4 and k not in ("house", "stairs") and rnd(x["id"], 3) < 0.7
+            wall = not free and x["storey"] != "deck" and len(q) > 6 and w > 1.4 and k not in ("house", "stairs") and rnd(x["id"], 3) < 0.7
             base[s] = (w / 2 + 0.13, 0.30, 0.20) if wall else (w / 2 - 0.09, 0.0, 0.0)
             if wall:
                 R.line("cheek", nose[:, :2] + nrm * s * base[s][0], None, 0.45, 1.0, y=nose[:, 2] - 0.18)
         iron = stone and old
+        out = None if x["down"] is None else river_stairs.open_side(x["down"])
+        if out is not None:                                        # along the quay: a wall below the open side of the steps, down into the water
+            s, tall = 1 if n_q @ out > 0 else -1, float(np.ptp(nose[:, 2])) + 1.0
+            R.line("retain_ashlar", nose[:, :2] + nrm * s * (w / 2 + 0.25), None, tall, y=nose[:, 2] + 0.05 - tall)
         look = ("handrail_iron", "black") if iron else ("handrail", paint(rnd(x["id"], 2), "anthracite", "green", "grey", "black"))
         middle = False
         for j in rails:                                            # on which side does the map have one?
@@ -623,16 +645,17 @@ def steps(R, part, handrails):
             else:
                 side[1 if o > 0 else -1] = True
         for s in (1, -1):
-            if side[s]:
+            if side[s] and not free:
                 off, _, up = base[s]
                 R.line(look[0], nose[:, :2] + nrm * s * off, look[1], 0.95 if not up else 0.80, y=nose[:, 2] + (up + 0.05 if up else 0))
-        if middle:
+        if middle and not free:
             R.line(look[0], nose[:, :2], look[1], 0.95, y=nose[:, 2])
     R.lost["flights on level ground"] = level
     for j, h in enumerate(handrails):                              # handrails of ramps
         c = np.asarray(h["line"], float)[:, :2]
         if j not in used and h["id"] != "guess" and int(c[0, 0] // P.REGION) == R.rx and int(c[0, 1] // P.REGION) == R.rn:
-            R.line("handrail", c, "grey", h["h"])
+            for q in landing_stages.without_ways(c):
+                R.line("handrail", q, "grey", h["h"])
 
 
 # ---- tracks ----
@@ -711,12 +734,13 @@ def main():
     out = P.part_dir("lines")
     near = Houses()
     cuts = P.landmark_ground("cut")
-    cut_tree = shapely.STRtree(cuts)
+    openings = cuts + list(landing_stages.ways_in().geometries)      # nothing stands across the way to a landing stage
+    cut_tree, opening_tree = shapely.STRtree(cuts), shapely.STRtree(openings)
     for rx, rn in todo:
         R = Region(rx, rn, near)
         part = {k: list(v) if isinstance(v, list) else v for k, v in R.s.part.items() if k in ("fence", "wall", "railing", "steps", "gate", "rail")}
         for key in ("fence", "wall", "railing", "steps", "rail"):    # landmarks bring their own floor and what stands on it
-            part[key] = [y for x in part[key] for y in outside(x, cuts, cut_tree)]
+            part[key] = [y for x in part[key] for y in (outside(x, cuts, cut_tree) if key in ("steps", "rail") else outside(x, openings, opening_tree))]
         handrails = [x for x in part["railing"] if x["kind"] == "handrail"]
         ends = barriers(R, part)
         gates(R, part, ends)

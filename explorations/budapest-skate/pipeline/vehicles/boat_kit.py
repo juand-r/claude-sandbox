@@ -180,15 +180,16 @@ class House:
         self.sh.paint(mat, self.sh.all())
 
     def panes(self, side, y0, y1, z0, z1, pitch, gap=0.08, pick=None):
-        """A row of panes along a side (-1, 1) or both (0). Beyond level 0 one long band."""
+        """A row of panes along a side (-1, 1) or both (0). Beyond level 0 a long band without gaps, but with the dark and the lit panes of `pick`: at night a ship is no bar of light."""
+        n = max(1, int(round((y1 - y0) / pitch)))
+        p = (y1 - y0) / n
+        fine = self.k.lod == 0
         for s in (side,) if side else (-1, 1):
-            if self.k.lod:
-                self.sh.paint("glassfar", self.sh.side(s, y0, y1, z0, z1))
-                continue
-            n = max(1, int(round((y1 - y0) / pitch)))
-            p = (y1 - y0) / n
-            for i in range(n):
-                self.sh.paint(pick(i, s) if pick else self.see, self.sh.side(s, y0 + i * p + gap / 2, y0 + (i + 1) * p - gap / 2, z0, z1))
+            see = [pick(i, s) for i in range(n)] if pick else [self.see if fine else "glassfar"] * n
+            first = [i for i in range(n) if fine or i == 0 or see[i] != see[i - 1]]
+            for i, end in zip(first, [*first[1:], n]):
+                cut = gap / 2 if fine else 0.0
+                self.sh.paint(see[i], self.sh.side(s, y0 + i * p + cut, y0 + end * p - cut, z0, z1))
 
     def front(self, x, z0, z1, n=1, gap=0.08, see=None):
         """Panes across the front, from -x to x along the skin."""

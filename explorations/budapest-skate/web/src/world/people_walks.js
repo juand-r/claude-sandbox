@@ -61,9 +61,9 @@ export class Path {
   // Goes on by d metres; at the end of a line `choose` (a function that gets the open ways) says how it goes on.
   go(d, rand = Math.random) {
     this.along += d;
-    for (let guard = 0; this.along > this.len; guard++) {
-      if (guard > 60) throw new Error('people: a way without end'); this.along -= this.len; this.s += this.len;
-      if (this.i < this.n - 2) { this.i++; this.leg(); } else this.next(rand);
+    for (let lines = 0; this.along > this.len;) {                  // lines have up to 136 points
+      this.along -= this.len; this.s += this.len;
+      if (this.i < this.n - 2) { this.i++; this.leg(); } else if (++lines > 60) throw new Error('people: a way without end'); else this.next(rand);
     }
     const t = this.along / this.len, { wp } = this.region, a = this.a * WP, b = this.b * WP; this.x = lerp(this.ax, this.bx, t); this.z = lerp(this.az, this.bz, t); this.y = lerp(wp[a + 2], wp[b + 2], t) / 100;
     this.room = lerp(wp[a + 3] & 255, wp[b + 3] & 255, t) / 10; this.sky = lerp(wp[a + 3] >> 8, wp[b + 3] >> 8, t) / 255; this.kind = wp[(t < 0.5 ? a : b) + 4];

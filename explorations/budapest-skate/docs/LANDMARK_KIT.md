@@ -175,6 +175,12 @@ The light is baked per corner, and `export` splits faces where the light changes
 - A coarse level leaves out windows, joints and recesses and would be lighter than level 0. `landmark_colours.py` draws all levels from 16 sides and gives levels 1 and 2 copies of their materials (`stone@2`) in the mean
   colour that level 0 shows in the same pixels. It looks through the holes of the pattern `lattice` as the game does. Together a model may have 64 materials. `python landmark_colours.py [name ...]` prints the difference before and after for every landmark and fails above 6 CIELAB.
 
+**Thin parts of the bridges from afar.** A chain, a cable or a handrail that is thinner than a pixel is missed by the points of most frames, and the filter over time (`TAA_FS`) then forgets it: from 450 m on at tier low the
+Chain Bridge had neither chains nor deck. For the models named in `landmark_thin.py` (all bridges, the wheel of the Eye, the chairlift) `pack_landmarks.py` marks such parts in levels 1 and 2 (parts up to 2 m thick, no stone
+and no lattice), and the vertex shader in `models.js` widens them to 1.1 pixels, but never beyond 0.6 m plus 3.5 times their thickness (`THIN` there). A row of hangers that would stay under half a pixel all the same vanishes as a whole.
+Lamps are marked as well and send out no more light when they are drawn larger. It costs no triangle and no draw, only about 80 KB of the packed game, because the marked corners compress less well. So draw chains, flanges and
+cables in level 2 as closed bars in their real thickness; they need not be made thicker for the distance.
+
 When only `k.lod == 0` of a script has changed, `python fine_level.py <folder> name` makes that level alone again and leaves the rest of the file as it is; `python fine_level.py <folder> name 012` makes all levels again and keeps only the collision mesh and the place. New materials go to the end of the list.
 
 ## What stops the skater

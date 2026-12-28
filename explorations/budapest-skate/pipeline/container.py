@@ -223,13 +223,14 @@ def _raw(e, body):
     return body[e["o"]:e["o"] + e.get("b", e["n"] * int(e["t"][1:]) // 8)]
 
 
-def replace(path, out, arrays):
-    """The file `path` with other `arrays` (as in write; None takes one away) goes to `out`.  Everything else stays byte for byte, only the compression is done again. -> sizes as write"""
+def replace(path, out, arrays, meta=None):
+    """The file `path` with other `arrays` (as in write; None takes one away) and other entries of the header (`meta`) goes to `out`.  Everything else stays byte for byte, only the compression is
+    done again. -> sizes as write"""
     head, body = _opened(path)
     if any("m" in e for e in head["arrays"].values()):
         raise ValueError(f"{path}: files with a Mesh are not supported")
     kept = {name: Stored(e, _raw(e, body) + b"\0" * (-len(_raw(e, body)) % 8)) for name, e in head["arrays"].items()}
-    return write(out, head["meta"], {name: a for name, a in {**kept, **arrays}.items() if a is not None})
+    return write(out, {**head["meta"], **(meta or {})}, {name: a for name, a in {**kept, **arrays}.items() if a is not None})
 
 
 def _steps_back(raw, k):

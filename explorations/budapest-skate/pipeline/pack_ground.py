@@ -37,7 +37,9 @@ import ground_slopes
 import ground_sources
 import in_landmarks
 import kerbs
+import landing_stages
 import packlib as P
+import river_stairs
 import squares
 
 FINE = 2.0                                                         # metres between the points at which the ground is looked up: strips and pads are narrower than the 8 m grid
@@ -55,6 +57,21 @@ PATTERNED = np.array([v[2] == "pattern" for v in ground_look.LOOKS.values()])   
 
 
 def load_part(rx, rn):
+    """What the ground step made of a region, with three corrections.  Pontoons are water: they float, and the landing stages stand for them (landing_stages.py).  Where the map says nothing about
+    the ground at the edge of a quay it is no lawn but paved with setts up to the edge, as the pieces beside it are on the map.  And stairs into the river stand in a notch of the quay (river_stairs.py)."""
+    part = _part(rx, rn)
+    for tail in ("", "_outside"):
+        poly, attr = part.get("poly" + tail, {}), part.get("attr" + tail, {})
+        for old, new, look, test in (("concrete", "water", "river", lambda g, a: landing_stages.is_float(g)), ("yard", "setts", "sett", lambda g, a: a[0] == "unknown" and ground_slopes.on_quay(g))):
+            for k in reversed(range(len(poly.get(old, [])))):
+                if test(poly[old][k], attr[old][k]):
+                    poly.setdefault(new, []).append(poly[old].pop(k))
+                    attr.setdefault(new, []).append((look, attr[old].pop(k)[1]))
+    river_stairs.cut(part, shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION))
+    return part
+
+
+def _part(rx, rn):
     with open(P.BUILD / "ground_cache" / "part" / f"{rx}_{rn}.pkl", "rb") as f:
         if f.read(1) != b"\x80":                                   # not the first byte of a pickle: a line with the mark of the program that made it
             f.readline()
@@ -326,14 +343,17 @@ class Ground:
         lo, hi = np.where(turn, a_[s], b_[s]), np.where(turn, b_[s], a_[s])
         at = np.column_stack([e, n])
         m.quads(at[p], at[q], h[p] + over(hi, p), h[q] + over(hi, q), h[p] + over(lo, p), h[q] + over(lo, q), P.GROUND_CODE["kerb"], 0)
-        # walls and banks beside the water
-        s = ((fc[a] == WATER) != (fc[b] == WATER)) & ((fc[a] >= 0) | (fc[b] >= 0))
+        # walls and banks beside the water; also below a house on the very edge of a quay, whose own walls end just under the ground.  A landmark (cut) brings its own wall
+        dry = (fc >= 0) | (of[comp] < 0)
+        s = ((fc[a] == WATER) != (fc[b] == WATER)) & (dry[a] | dry[b])
         wet_b = fc[b[s]] == WATER
         p, q, land = np.where(wet_b, edge[s, 0], edge[s, 1]), np.where(wet_b, edge[s, 1], edge[s, 0]), np.where(wet_b, a[s], b[s])
         wet = np.where(wet_b, b[s], a[s])
         up_ = up[comp[land]]
         tp, tq = h[p] + up_, h[q] + up_
-        m.quads(at[p], at[q], tp, tq, *(np.minimum(t_ - 0.05, self.level(polys, of[comp[wet]], e[k], n[k]) - FOOT) for t_, k in ((tp, p), (tq, q))), P.GROUND_CODE["quay"], 0)
+        fp, fq = (self.level(polys, of[comp[wet]], e[k], n[k]) - FOOT for k in (p, q))
+        s = (fc[land] >= 0) | (np.minimum(tp - fp, tq - fq) > FOOT)  # houses that stand in the river have no bank
+        m.quads(at[p[s]], at[q[s]], tp[s], tq[s], np.minimum(tp - 0.05, fp)[s], np.minimum(tq - 0.05, fq)[s], P.GROUND_CODE["quay"], 0)
         self.water(m, polys[code == P.GROUND_CODE["water"]], rx, rn)
         return m.finish()
 

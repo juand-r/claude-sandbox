@@ -1,6 +1,7 @@
 """Stage 2: the lanes of all streets, the traffic lights and the boats, for web/src/world/traffic.js.  Writes web/data/traffic.bin (one file for the city).
 
-    python pack_traffic.py            reads ground_cache/roads.pkl, ground_cache/part, objects.pkl, terrain, pack/decks.pkl
+    python pack_traffic.py            reads ground_cache/roads.pkl, ground_cache/part, objects.pkl, terrain, pack/decks.pkl, pack/landing_stages.pkl
+    python pack_traffic.py ships      only the pontoons, gangways and ships at the quays, after landing_stages.py
 
 A street is cut into blocks at its junctions (ground_net.py).  Each block is one line in the middle of its carriageway, with the offsets of its lanes; the browser makes
 the lanes and the curves across the junctions from that.  Arrays, in the order of the blocks (main streets first):
@@ -18,6 +19,7 @@ the lanes and the curves across the junctions from that.  Arrays, in the order o
 """
 import collections
 import json
+import sys
 import zlib
 
 import numpy as np
@@ -31,6 +33,7 @@ import container
 import decks
 import ground_osm
 import ground_roads
+import landing_stages
 import packlib as P
 import surface
 from ground_marks import Frame, lanes_of, psv_lanes, turn_sets
@@ -51,6 +54,7 @@ FLAT, STEEP = 0.15, 3.0                                            # metres by w
 BESIDE = 2.6                                                       # the same for lanes of two streets that run together
 PASS = 2.35                                                        # metres between the middles of two lanes on which cars meet
 CAR = 1.9                                                          # width of a moving car with its mirrors nearly folded
+LIP = 0.03                                                         # metres by which a gangway lies above the deck of its pontoon
 
 
 def compass(d):
@@ -383,7 +387,7 @@ def chains(blocks, ends):
 
 def river(terrain):
     """Ways of the boats and what lies at the quays."""
-    osm = ground_osm.load("line", "area", "building")
+    osm = ground_osm.load("line", "area")
     water = shapely.union_all([g for i, g, _ in osm["area"] if i in ("r6712324", "r70396", "r30036")]).buffer(0.01)
     parts = shapely.get_parts(shapely.line_merge(shapely.union_all([g for _, g, t in osm["line"] if t.get("waterway") == "river" and t.get("name") == "Duna"])))
     c = shapely.get_coordinates(max(parts, key=lambda g: g.length))
@@ -435,7 +439,7 @@ def river(terrain):
         z = np.interp(np.arange(len(w)), np.flatnonzero(ok), z[ok])
         out[name] = np.column_stack([w, z])
         print(f"boats, {name}: {shapely.linestrings(w).length / 1000:.1f} km, water at {z.min():.1f} to {z.max():.1f} m")
-    return out, moored(osm, water, terrain)
+    return out, moored(water)
 
 
 def bridge_feet(terrain):
@@ -474,81 +478,52 @@ def _turn(a, b, n=14):
     return (p + q) / 2 + (p - q) / 2 * np.cos(t) + d * r * 1.25 * np.sin(t)
 
 
-SHIPS = {"boat_hotel": (110.0, 11.4), "boat_restaurant": (58.0, 8.6), "boat_tour": (36.0, 6.4), "boat_bkk": (27.0, 5.6), "boat_motor": (6.4, 2.3), "boat_police": (11.5, 3.6)}
-MAPPED = {"w25366511": "boat_restaurant", "w25366836": "boat_restaurant", "w25367031": "boat_restaurant", "w58503209": "boat_restaurant", "w821632606": "boat_restaurant"}
+def moored(water):
+    """Pontoons with their gangways and mostly a ship, and the ships that lie there for good (landing_stages.py). -> [[model, x, y, z, yaw, pitch, scale]]; origin of a model: its bow, at the water"""
+    table, out, taken = landing_stages.load(), [], []
 
+    def place(model, c, u, y, scale=1.0):                          # c: middle, u: direction of the bow
+        bow = c + u * landing_stages.HULLS.get(model, landing_stages.PONTOONS.get(model))[0] * scale / 2
+        out.append([model, round(float(bow[0]), 2), round(float(y), 2), round(float(-bow[1]), 2), round(float(compass(u)), 1), 0.0, round(scale, 3)])
 
-def moored(osm, water, terrain):
-    """Pontoons where the map has floating piers, with a gangway and mostly a ship; the ships that the map names. -> [[model, x, y, z, yaw, pitch, length scale]]; origin of a model: its bow, at the water"""
-    out, taken = [], []
-    bank = shapely.boundary(water)
-
-    def place(model, c, u, y, length, pitch=0.0, scale=1.0):       # c: middle, u: direction of the bow
-        bow = c + u * length * scale / 2
-        out.append([model, round(float(bow[0]), 2), round(float(y), 2), round(float(-bow[1]), 2), round(float(compass(u)), 1), round(float(pitch), 1), round(scale, 3)])
-
-    def free(c, u, length, width):
-        side = np.array([u[1], -u[0]])
-        r = shapely.polygons([c + u * a * length / 2 + side * b * width / 2 for a, b in ((1, 1), (1, -1), (-1, -1), (-1, 1))])
-        if not shapely.within(r, water) or any(shapely.intersects(r, t) for t in taken):
-            return False
-        taken.append(r)
-        return True
-
-    for i, g, t in osm["building"]:
-        if i in MAPPED:
-            c = shapely.get_coordinates(shapely.minimum_rotated_rectangle(g))
-            sides = np.diff(c[:3], axis=0)
-            u = sides[int(np.argmax(np.hypot(*sides.T)))]
-            u = u / np.hypot(*u) * (1 if u[1] > 0 else -1)         # bow upstream
-            m = c[:4].mean(0)
-            free(m, u, 58, 8.6)
-            place(MAPPED[i], m, u, terrain.water_level(*m), 58)
-    piers = [(g, t) for k in ("line", "area") for i, g, t in osm[k] if t.get("man_made") == "pier" and t.get("floating") == "yes" and g.distance(water) < 5]
+    for s in table["stages"]:
+        place(s["model"], s["m"], s["u"], s["y"], s["scale"])
+        taken.append(landing_stages.outline(s))
+        if s["gangway"]:
+            g = s["gangway"]
+            d = g["head"] - g["foot"]
+            out.append([g["model"], round(float(g["foot"][0]), 2), round(float(g["foot"][2]) + LIP, 2), round(float(-g["foot"][1]), 2), round(float(compass(-d[:2])), 1),
+                        round(float(np.degrees(np.arctan2(d[2], np.hypot(*d[:2])))), 1), round(g["scale"], 3)])
+    for s in table["ships"]:
+        place(s["model"], s["m"], s["u"], s["y"], s["scale"])
+        L, W = landing_stages.HULLS[s["model"]]
+        taken.append(landing_stages.rectangle(s["m"], s["u"], L * s["scale"], W * s["scale"]))
     rnd = common_rng(5)
-    for g, t in sorted(piers, key=lambda q: -q[0].centroid.y):
-        c = shapely.get_coordinates(shapely.minimum_rotated_rectangle(g)) if g.geom_type != "LineString" else shapely.get_coordinates(g)
-        sides = np.diff(c[:3], axis=0) if g.geom_type != "LineString" else (c[-1] - c[0])[None]
-        k = int(np.argmax(np.hypot(*sides.T)))
-        size, m = float(np.hypot(*sides[k])), np.array(g.centroid.coords[0])
-        if size < 11 or not shapely.contains_xy(water, *m):
-            continue
-        u = sides[k] / size
-        shore = np.array(shapely.shortest_line(shapely.Point(m), bank).coords[1]) - m
-        away = float(np.hypot(*shore))
-        s = shore / max(away, 1e-6)
-        if abs(s @ u) > 0.6:                                       # a jetty that points at the river
-            continue
-        left = np.array([-u[1], u[0]])
-        u = u if left @ s < 0 else -u                              # boats lie on the port side of the pontoon
-        out_ = np.array([-u[1], u[0]])
-        y = float(terrain.water_level(*m))
-        scale = float(np.clip(size / 30, 0.62, 1.0))
-        if not free(m, u, 30 * scale, 6.4 * scale):
-            continue
-        place("boat_pontoon", m, u, y, 30.0, scale=scale)
-        gap = away - 3.2 * scale
-        q = m + s * (away + 1.6)
-        top = float(terrain.height(*q))
-        if 2.0 < gap < 26:
-            run, rise = gap + 1.8, top + 0.1 - (y + 0.95 * scale)
-            a = m + s * (3.0 * scale - 0.4)
-            pitch = float(np.degrees(np.arctan2(rise, run)))
-            out.append(["boat_gangway", round(float(a[0]), 2), round(y + 0.95 * scale, 2), round(float(-a[1]), 2), round(float(compass(-s)), 1), round(pitch, 1), round(float(np.hypot(run, rise)) / 14.0, 3)])
+    for s in table["stages"]:
+        m, u, W = s["m"], s["u"], s["size"][1]
         inner, what = -2100 < m[1] < 1100, rnd()
-        if inner and ("Dock" in t.get("name", "") or m[1] < -550 and what < 0.7):
+        if inner and ("Dock" in s["name"] or m[1] < -550 and what < 0.7):
             order = ["boat_hotel", "boat_tour", "boat_bkk"]
         else:                                                      # many pontoons are empty: which ones is a guess
             order = [] if what > (0.75 if inner else 0.3) else ["boat_tour", "boat_bkk"] if what < 0.5 and inner else ["boat_bkk"]
         for ship in order:
-            L, W = SHIPS[ship]
-            c = m + out_ * (3.2 * scale + W / 2 + 0.35) + u * (rnd() - 0.5) * 6
+            length, width = landing_stages.HULLS[ship]
+            c = m - landing_stages.landward(u) * (W / 2 + width / 2 + landing_stages.APART) + u * (rnd() - 0.5) * 6
             v = u if u[1] > 0 else -u                              # bow upstream
-            if free(c, v, L + 2, W):
-                place(ship, c, v, y, L)
+            box = landing_stages.rectangle(c, v, length + 2, width)
+            if shapely.within(box, water) and not any(shapely.intersects(box, x) for x in taken):
+                place(ship, c, v, s["y"])
+                taken.append(box)
                 break
     print("moored:", dict(collections.Counter(x[0] for x in out)))
     return out
+
+
+def ships():
+    """Only what lies at the quays, into the file that is there: python pack_traffic.py ships"""
+    there = moored(landing_stages.Bank().river)
+    size, _ = container.replace(OUT, OUT, {}, {"ships": there})
+    print(f"{OUT}: {size / 1e6:.2f} MB, {len(there)} things at the quays")
 
 
 CARS = ["car_small", "car_hatchback", "car_hatchback_old", "car_saloon", "car_estate", "car_suv", "car_suv_small", "car_van", "car_minibus", "car_electric", "car_oldtimer", "car_trabant", "car_taxi"]
@@ -736,4 +711,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    ships() if sys.argv[1:] == ["ships"] else main()

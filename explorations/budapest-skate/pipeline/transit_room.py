@@ -1,4 +1,4 @@
-"""Room for the public transport: no parked car, table or post stands where a tram or a bus drives.
+"""Room for the public transport: no parked car, table or post stands where a tram or a bus drives, and none on the way to a landing stage of the boats (landing_stages.py).
 
     python transit_room.py            what stands in the way at present (reads objects.pkl and transit.pkl, writes nothing)
 
@@ -10,6 +10,7 @@ import sys
 import numpy as np
 import shapely
 
+import landing_stages
 import packlib as P
 import prop_kinds as K
 
@@ -115,6 +116,9 @@ def clear(c):
     drop[loose] = room.deep(c[loose, :2], c[loose, 6], LOOSE)[0] > 0
     posts = np.flatnonzero(g == 3)
     out[posts, :2], drop[posts] = room.aside(c[posts, :2], c[posts, 6])
+    quay = (c[:, 6] == 0) & landing_stages.in_the_way(*out[:, :2].T, np.where(g == 1, CAR[1], np.where(g == 2, LOOSE, POST)))
+    print(f"room for the ways to the landing stages: {(quay & ~drop).sum()} things left out")
+    drop |= quay
     moved = (np.hypot(*(out - c)[:, :2].T) > 0) & ~drop
     count = lambda m: ", ".join(f"{n} {k}" for n, k in sorted(zip(*np.unique(names[c[m, 3].astype(int)], return_counts=True)), key=lambda x: -x[1])[:12])
     print(f"room for trams and buses: {int((drop & (g == 1)).sum())} parked cars of {int((g == 1).sum())} and {int((drop & (g > 1)).sum())} other things left out ({count(drop & (g > 1))}); {int(moved.sum())} posts moved aside ({count(moved)})")
@@ -130,6 +134,7 @@ def lamps(o):
     lamp["e"][post], lamp["n"][post] = here.T
     keep = np.ones(len(lamp), bool)
     keep[np.flatnonzero(post)[bad]] = False
+    keep &= (lamp["deck"] > 0) | ~landing_stages.in_the_way(lamp["e"], lamp["n"], POST)
     return lamp[keep]
 
 
