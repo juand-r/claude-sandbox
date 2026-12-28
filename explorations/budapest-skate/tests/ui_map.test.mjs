@@ -11,6 +11,7 @@ import { spread } from '../web/src/ui/day.js';
 import { swipe } from '../web/src/ui/touch.js';
 import { aim } from '../web/src/ui/aim.js';
 import { colour } from '../web/src/ui/unpainted.js';
+import { DUNA } from '../web/src/ui/map_labels.js';
 import { FIRST_LOAD } from '../web/src/ui/start.js';
 import { DEG } from '../web/src/core/math.js';
 
@@ -27,6 +28,12 @@ test('streets under the feet and in the search', { skip: none }, async () => {
   assert.equal(s.near(1590, -680, 25)?.name, 'Andrássy út'); assert.equal(s.near(0, 0, 200)?.district, 'I'); assert.equal(s.near(300, -400, 40), null, 'no street in the Danube');
   for (const n of s.names) assert.ok(n.mask > 0 && n.mask < 1 << 13, `${n.name} lies in no district`);
   assert.equal(town.districts.length, ROMAN.length); const near = s.near(1590, -680, 25), turn = Math.abs(((near.yaw - 0.79) % Math.PI + Math.PI) % Math.PI); assert.ok(Math.min(turn, Math.PI - turn) < 0.15, `Andrássy út runs to the north-east, not to ${near.yaw}`);
+});
+
+test('the name of the river lies on the water, with both ends', { skip: none }, async () => {
+  const { x, z, start, count } = (await maps())[1].layers.r, LONG = 150;                         // metres from the middle of the word to its ends on a map of 0.25 pixels per metre
+  const wet = (px, pz) => { let odd = false; for (let i = 0; i < count; i++) for (let k = start[i], j = start[i + 1] - 1; k < start[i + 1]; j = k++) if (z[k] > pz !== z[j] > pz && px < x[k] + (x[j] - x[k]) * (pz - z[k]) / (z[j] - z[k])) odd = !odd; return odd; };
+  for (const [a, b, degrees] of DUNA) for (const t of [-LONG, 0, LONG]) for (const side of [-60, 60]) { const c = Math.cos(degrees * DEG), s = Math.sin(degrees * DEG); assert.ok(wet(a + c * t - s * side, b + s * t + c * side), `${a}, ${b}: ${t} m along, ${side} m across is land`); }
 });
 
 test('places to see: about 25, all in the city, each once', { skip: none }, async () => {

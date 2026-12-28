@@ -75,8 +75,16 @@ test('distances from the edge of a letter, pixels that are covered in part inclu
 const DIR = [new URL('../web/data/map/', import.meta.url).pathname, '/home/user/claude-sandbox/explorations/budapest-skate/web/data/map/'].find((d) => fs.existsSync(d + 'map.bin'));
 test('the real map: every area keeps its size, every line its length', { skip: DIR ? false : 'the map has not been packed' }, async () => {
   const read = async (n) => parse(await gunzip(new Response(fs.readFileSync(DIR + n))), n), s = new StreetMap(), a = await read('streets.bin'), b = await read('map.bin'); s.take(a.meta, a.arrays); const m = new TownMap(s).take(b.meta, b.arrays);
-  for (const name of ['town', 'river', 'wood', 'green', 'grave', 'blocks'].filter((n) => m[n])) {
-    const l = m[name], f = families(l), want = f.reduce((sum, [o, ...h]) => sum + ring(l, o) - h.reduce((t, i) => t + ring(l, i), 0), 0), got = size(triangles(l, f)); assert.ok(Math.abs(got / want - 1) < 1e-4, `${name}: ${got} for ${want}`);
+  for (const name of ['t', 'w', 'g', 'y', 'r', 'b']) {             // town, woods, green, yards, water, blocks: the areas, see map_plate.js
+    const l = m.layers[name], f = families(l), want = f.reduce((sum, [o, ...h]) => sum + ring(l, o) - h.reduce((t, i) => t + ring(l, i), 0), 0), got = size(triangles(l, f)); assert.ok(Math.abs(got / want - 1) < 1e-4, `${name}: ${got} for ${want}`);
+  }
+  for (const [name, l, closed] of [['shores', m.layers.s, true], ['rails', m.layers.k, false], ['streets', s.lines, false]]) {
+    const all = Array.from({ length: l.count }, (_, i) => i), { data, count } = pieces(l, all, closed), e = new Int16Array(data.buffer); let got = 0, want = 0; for (let i = 0; i < count; i++) got += Math.hypot(e[8 * i + 2] - e[8 * i], e[8 * i + 3] - e[8 * i + 1]);
+    for (const i of all) for (let k = l.start[i] + (closed ? 0 : 1), j = closed ? l.start[i + 1] - 1 : l.start[i]; k < l.start[i + 1]; j = k++) want += Math.hypot(l.x[k] - l.x[j], l.z[k] - l.z[j]); assert.ok(got > 0 && Math.abs(got / want - 1) < 1e-6, `${name}: ${got} m for ${want}`);
   }
   let n = 0; for (const steep of [0, 1, 2]) n += strokes(m.hills, steep).count; assert.equal(n, m.hills.count); assert.ok([3, 5, 9].every((k) => THIN % k === 0));
+  for (const steep of [0, 1, 2]) for (const every of [3, 5, 9]) {                                  // the strokes that stay on a small map are always the same ones, evenly out of all
+    const { data, count } = strokes(m.hills, steep), way = new Float32Array(data.buffer), kept = Array.from({ length: count }, (_, i) => way[4 * i + 3]).filter((v) => v % every === 0).length; let wanted = 0;
+    for (let i = steep; i < m.hills.count; i += every) wanted += m.hills.steep[i] === steep; assert.equal(kept, wanted); assert.ok(kept > 0 && kept < count);
+  }
 });

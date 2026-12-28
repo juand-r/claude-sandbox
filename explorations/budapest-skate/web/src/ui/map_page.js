@@ -11,7 +11,9 @@ import { distance } from './aim.js';
 import { note } from './trouble.js';
 import { clamp, damp } from '../core/math.js';
 
-const SHARP = [4.2e6, 2.4e6, 0];                                   // pixels of the canvas while the map is open, by `thrift` of the settings; never fewer than the world has
+// Pixels of the canvas while the map is open, by `thrift` of the settings; never fewer than the world has.  The browser keeps two or three copies of a canvas, 4 bytes a pixel.
+// It grows only when the first map is complete: by then the chip has really let go of what the world gave back.
+const SHARP = [4.2e6, 2.4e6, 0];
 const WORK = 9;                                                    // milliseconds per frame for shapes that are still missing (the world stands still)
 const SCALE = [0.026, 2.2], WHEEL = 1.0016, SNAP = 160;            // pixels per metre, smallest and largest; metres to the next street
 const SHORT = 4, LONG = 34;                                        // letters of a second name that is worth showing: no abbreviations, and it has to fit
@@ -36,7 +38,7 @@ export class MapPage {
 
   // ---- opening and closing ----
   enter(name, from) {
-    if (!this.el) this.build(); hide(this.el, false); this.from = from; this.hover = this.chosen = null; hide(this.tip, true); this.following = false; this.complete = false; this.resize();
+    if (!this.el) this.build(); hide(this.el, false); this.from = from; this.hover = this.chosen = null; hide(this.tip, true); this.following = false; this.complete = this.sharp = false; this.resize();
     const { g } = this, d = g.districts; text(this.state, g.mode === 'title' ? '' : `${g.mode === 'play' && d ? `${d.count} of ${d.list.length} districts are real. The red rings are tasks. ` : ''}${g.input.device === 'touch' ? 'Tap' : 'Click'} a place to go there.`);
     if (g.mode === 'play') g.paint?.upload(1);                     // the chip gets the newest paint at once; as a rule it waits half a second
     const p = this.me(); if (this.first || Math.hypot(p[0] - (this.seen?.[0] ?? 1e9), p[2] - (this.seen?.[2] ?? 1e9)) > 200) this.home(true); this.first = false; this.seen = [...p];
@@ -48,7 +50,7 @@ export class MapPage {
   get rem() { return this.ui.rem; }
 
   resize() {
-    const { renderer, settings } = this.g, w = innerWidth, H = innerHeight, most = Math.max(renderer.q.maxOutput * 1e6, SHARP[settings.get('thrift')]), r = Math.min(devicePixelRatio, 2, Math.sqrt(most / (w * H))); if (w === this.w && H === this.h && r === this.r) return;
+    const { renderer, settings } = this.g, w = innerWidth, H = innerHeight, most = Math.max(renderer.q.maxOutput * 1e6, this.sharp ? SHARP[settings.thrift] : 0), r = Math.min(devicePixelRatio, 2, Math.sqrt(most / (w * H))); if (w === this.w && H === this.h && r === this.r) return;
     this.w = w; this.h = H; this.r = r; renderer.lend(Math.round(w * r), Math.round(H * r)); this.draw();                            // at once: a canvas with a new size is empty
   }
   home(now) { const p = this.me(); this.look(p[0], p[2], Math.min(this.w, this.h) / 2600, now); }
@@ -127,7 +129,7 @@ export class MapPage {
     if (this.ui.screen !== 'map' || !this.el) return;
     this.pad(dt); const a = this.at, t = this.to, k = 9;
     if (Math.abs(a.s / t.s - 1) > 1e-3 || Math.hypot(a.x - t.x, a.z - t.z) * a.s > 0.3) { a.s = Math.exp(damp(Math.log(a.s), Math.log(t.s), k, dt)); a.x = damp(a.x, t.x, k, dt); a.z = damp(a.z, t.z, k, dt); this.dirty = true; if (this.chosen) this.choose(this.chosen); }
-    const ready = this.plate.ready; hide(this.wait, ready); if (ready) { const [whole, fresh] = this.plate.work(this.view(), WORK); if (fresh || whole !== this.complete) this.dirty = true; this.complete = whole; }
+    const ready = this.plate.ready; hide(this.wait, ready); if (ready) { const [whole, fresh] = this.plate.work(this.view(), WORK); if (fresh || whole !== this.complete) this.dirty = true; this.complete = whole; if (whole && !this.sharp) { this.sharp = true; this.resize(); } }
     if (this.dirty) { this.dirty = false; this.draw(); }
   }
 

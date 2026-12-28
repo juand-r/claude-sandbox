@@ -177,7 +177,7 @@ kbd.round { border-radius: 50%; border-width: 1.5px; } kbd.wide { padding: 0 .5r
 #places li button { display: grid; width: 100%; padding: .22rem 0 .3rem; } #places li b { font: 400 1.25rem/1.2 var(--sign); color: var(--blue); } #places li span { font-size: .95rem; line-height: 1.25; color: var(--lead); } #places .shut { justify-self: start; }
 
 #photo { pointer-events: none; } #photo > * { pointer-events: auto; } #photo .panel { position: absolute; left: 50%; bottom: calc(1.3rem + var(--bottom)); transform: translateX(-50%); display: grid; grid-template-columns: repeat(3, 1fr) auto; align-items: center; gap: .3rem 1.8rem; box-sizing: border-box; width: min(64rem, 100vw - 2.4rem); padding: .6rem 1.4rem; }
-#photo .row { grid-template-columns: auto 1fr; } #photo .do { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.5rem; }
+#photo .row { grid-template-columns: auto 1fr; } .do { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.5rem; }
 #photo .print { display: grid; gap: .55rem; box-sizing: border-box; width: min-content; min-width: min(24rem, 100vw - 2rem); max-width: calc(100vw - 2rem); max-height: calc(100vh - 2rem); margin: 0; padding: 1rem 1rem .9rem; background: #fff; box-shadow: 0 1px 2px rgb(38 42 50 / .5), 0 1.2rem 4rem rgb(38 42 50 / .5); } #photo img { display: block; max-width: min(74rem, 100vw - 4rem); max-height: calc(100vh - 13rem); -webkit-user-select: auto; user-select: auto; -webkit-touch-callout: default; }
 #photo figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2rem; } #photo figcaption b { font: 400 1.4rem/1.2 var(--sign); }
 

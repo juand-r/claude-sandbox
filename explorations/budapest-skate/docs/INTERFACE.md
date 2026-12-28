@@ -76,7 +76,7 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
   lines inside `index.html` do that: a module and its imports are run only when all of them are there, and a click before that was lost.
 - **The large map uses the canvas and the graphics context of the game.** Up to version 5 it was drawn on canvases of its own, one of 4.2 megapixels and up to 64 tiles of one megabyte: 61 MB more when it
   opened, 145 MB after some dragging, kept until the page was closed, all on top of the city. Now `renderer.lend(W, H)` first gives back everything of the city that follows the size of the window (49 MB at tier low),
-  makes the canvas sharp enough for the map, and stops drawing the city; `takeBack()` makes it again. So the memory falls when the map opens.
+  and stops drawing the city; `takeBack()` makes it again. The canvas is made sharper only when the first map is complete, because the chip lets go of textures a few pictures later than it is told to. So the memory falls when the map opens.
   The shapes of the whole city are 9 MB of triangles and pieces of lines. They are made from `map.bin` when the map opens, in slices of 9 ms for each picture and the visible ones first, and freed when it closes.
   Every step of zoom costs the same. A picture is drawn only when something has changed: a move, a new shape, the pointer over a name.
 - **Names on the map** come from one texture of 1024 x 512 bytes that holds the distance to the outline of each letter. A letter is drawn once on a scratch canvas of 128 x 128 when it is needed for the first time. The rules which name
@@ -87,7 +87,7 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
   The second accident within 5 minutes stops at a page that asks. No accident is: a page that was hidden when the browser put it away (it comes back within 30 minutes, without less memory), and a page beside another one that lives.
   Both kinds of accidents end with a new page and not with a new game inside the old one: a page that was killed starts anew anyway, so this way has to exist; and only a new page gives back all heaps, workers and the context at the moment when memory is short.
   Where storage is refused `window.name` carries the note, which survives a reload. A note that cannot be read back never leads to a restart by itself, because nobody would count how often that happens.
-  Painting that the last 0.7 seconds of rest have not stored yet is stored when the page sees the loss, and lost when the page is killed.
+  The paint is stored when Pamacs rests, when a menu or the map opens and when the page sees the loss. A page that is killed in the middle of a ride loses what was painted since then.
 - **Narrow windows.** The layout does not ask for pixels but counts how many letters fit (`room()` in `dom.js` sets the classes `narrow`,
   `upright`, `tall`, `slim`, `flat`, `tight`), because the player and the browser choose the size of the letters. A name sign measures itself and takes the
   place of the task when it does not fit beside it. Only the title uses media queries: it is there before the script.

@@ -39,7 +39,7 @@ export function trouble(kind, why = '', act = () => location.reload()) {
   const [title, text, label, other] = PAGES[kind], go = button(label, () => act(true), { class: 'go' });
   document.getElementById('title')?.setAttribute('inert', '');
   root().append(h('section', { id: 'trouble', class: 'page', role: 'alertdialog', 'aria-labelledby': 'trouble-title' },
-    h('div', { class: 'sheet' }, h('h2', { id: 'trouble-title' }, title), h('p', {}, text), why && h('p', { class: 'why' }, why), go, other && button(other, () => act(false), { class: 'link' }))));
+    h('div', { class: 'sheet' }, h('h2', { id: 'trouble-title' }, title), h('p', {}, text), why && h('p', { class: 'why' }, why), h('div', { class: 'do' }, go, other && button(other, () => act(false), { class: 'link' })))));
   go.focus();
 }
 
