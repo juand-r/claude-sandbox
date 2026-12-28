@@ -106,6 +106,7 @@ def test_steep_stairs_take_the_room_that_they_need():
 def test_stairs_beside_or_along_a_street_stay():
     assert flight_beside_a_street((0, 6), (0, 15)) == ([0, 6], [0, 15])
     assert flight_beside_a_street((0, 0), (10, 0), (30, 1)) == ([0, 0], [30, 1])
+    assert flight_beside_a_street((0, 1), (40, 3), (45, 12)) == ([0, 1], [45, 12]), "along the street, then away from it"
     assert flight_beside_a_street((0, -15), (0, 0), (0, 15)) == ([0, -15], [0, 15]), "over the street"
     assert flight_beside_a_street((0, 0), (0, 15), storey="deck") == ([0, 0], [0, 15])
 

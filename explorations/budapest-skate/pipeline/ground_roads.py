@@ -46,6 +46,7 @@ TRAM_HALF = 1.6                 # half width of the bed of one tram track
 
 RAMP = 0.35                     # rise over run: a footway from one junction to the next that climbs more steeply is a flight of steps
 STEEPEST = 0.19, 0.16           # height and depth of the steps where there is no room for usual ones (pack_lines.flight draws nothing below 0.15)
+ALONG = 12.0                    # metres: a flight that lies on a carriageway for longer runs along the street
 LOOSE = {"ground", "dirt", "earth", "grass", "rock", "gravel", "fine_gravel", "pebblestone", "compacted", "unpaved", "woodchips"}
 
 SERVICE_WIDTH = {"service": 3.6, "driveway": 3.0, "aisle": 5.6, "track": 2.6}
@@ -611,6 +612,7 @@ def stairs_to_the_kerb(blocks, ways):
         if not len(free) or at[free[-1]] - at[free[0]] < 1:        # beside no street, or wholly on one: stairs in the middle of a steep street
             continue
         a, z, up = at[free[0]], at[free[-1]], rise(b, ways) if b["id"] in ways else 0.0
+        a, z = a if a < ALONG else 0.0, z if s[-1] - z < ALONG else s[-1]
         short = max(np.ceil(abs(up) / STEEPEST[0]) * STEEPEST[1] - (z - a), 0)
         if a > 0 and (up > 0 or z == s[-1]):                       # at the foot, if that is the end on the street
             a = max(a - short, 0)
