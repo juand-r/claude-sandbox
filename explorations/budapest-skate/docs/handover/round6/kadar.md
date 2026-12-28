@@ -25,6 +25,15 @@ The person's photographs show guests: no face, no portrait from the walls, no ce
 - To the left, behind a drainpipe, the next house begins: pale pink and cream plaster with bands, a round arched window with iron bars and wedge stones around it, a brown plinth, a black graffito. So the door is at the left end of its house, seen from the street.
 Where it differs from the photographs of the inside (lettering on the pane) those are newer and right.
 
+**Correction by the person, 28 December, 17:10 UTC:** "the photo of the outside of Kadar is maybe a decade older than the interior ones -- I think the front entrance window at least is different (based on the photo I took from the inside, facing out). The rest is similar to how it is today." So:
+- **As in the photograph of the front:** the opening with its rounded corners and surround, the grooved wall and its colours, the grey paint, the step, the two oval signs, the next house.
+- **As in the photograph from the inside facing out** (4ff31ff6-image.jpg; the part that matters enlarged: $S/r6/lead/kadar/entrance_zoom.png, and as seen from the street, mirrored: entrance_from_inside_mirrored.png in the same folder): the white frame and everything in it. Seen from the street:
+  - Two columns: the door side on the left narrow, the right one about 1.6 times as wide (measured in the picture of the front: 34 % and 56 % of the opening, the post between them 10 %). Two rows of lights above the height of the door, both about a fifth of the opening high.
+  - Top row: the roller shutter hangs down in front of both lights during the day, slats with narrow gaps, light shines through them.
+  - Second row, right: a sash of its own in a broad white frame, clear glass, the dark wine red lettering KÁDÁR, ÉTKEZDE, ANNO 1957 with the tulips in the corners. Left: a clear light with a round blue sticker in its lower corner towards the post.
+  - Below on the right: one broad window without any bar in it (the old picture has a divided one), a menu in a thin red frame hangs in it near the door; white panel below. Below on the left: the white door, glass over a white panel, small red ornaments hanging behind the glass, opens inwards.
+  - Behind the door a glazed lobby: white frame, ceiling and lower panels of pine boards; bottles and boxes stand on top of it.
+
 Seen by the lead in the photographs from the inside (check it):
 - Glass over the door: KÁDÁR in a shallow arch, below it ÉTKEZDE in wide spaced letters, below that ANNO 1957 smaller (enlarged and mirrored: $S/r6/lead/kadar/lettering_mirrored.png), all in dark wine red, serif capitals, with a small folk tulip in each corner of the pane in the same red. In 2008 it was bright red: KÁDÁR in an arch, étkezde in small letters below.
 - Above that pane a metal roller shutter with a box inside; two panes wide. The door below: white frame, glass, with a glazed vestibule inside.
