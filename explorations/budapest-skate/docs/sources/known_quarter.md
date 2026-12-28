@@ -9,6 +9,7 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 | Building | Key | State | Map pieces it stands for |
 |---|---|---|---|
 | Operetta Theatre, Nagymező utca 17 | operetta_theatre | finished, seen in the preview only | w188329204 (auditorium and stage), w188329198 (house on the street) |
+| Orthodox synagogue, Kazinczy utca 29-31 | kazinczy_synagogue | finished, seen in the preview only | w259153134 |
 
 ## Operetta Theatre
 
@@ -26,3 +27,21 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 | Operettszínház, kávézó, 2018 Terézváros.jpg | September 2018 | Globetrotter19 | CC BY-SA 3.0 | ground floor on the right |
 | Woman with harp by Károly Antal, 2016; Budapest Operetta Theater, facade detail, 2016 | 2016 | Globetrotter19 | CC BY-SA 3.0 | statue, ornament |
 | Vue sur le Budapesti Operettszínház de nuit v1.jpg | 24 April 2014 | LoreleiXScorpio | CC BY-SA 3.0 | floodlight: warm white |
+
+## Orthodox synagogue in Kazinczy utca
+
+- Measured with three fitted cameras that share all heights (photographs "(4)" of 2017, "Kazinczy Street Synagogue.jpg" of 2025, "Eingang" of 2024), errors 1 to 8 pixels of 960.
+- The front is 23.7 m wide by the photographs and the aerial photograph, not 20.3 m as in the map. The wings stand on the street line of the map.
+- The frieze carries the verse Genesis 28:17 in Hebrew letters, as on the building.
+- The tall brick bay to the left of the front stands on the map piece of the neighbour (w259153145). Only the side wall that it turns to the steps is made.
+- Guessed: the slope of the roof (eave 19 m, ridge 22 m) and the walls to the courtyards. The photograph of the back shows yellow plaster and tall arched windows.
+
+| Photograph (Wikimedia Commons) | Taken | Maker | Licence | Used for |
+|---|---|---|---|---|
+| Budapest - Sasz-Chevra ortodox nagyzsinagóga (4).jpg | 12 August 2017 | Fred Romero | CC BY 2.0 | measuring the front |
+| Kazinczy Street Synagogue.jpg | 16 July 2025 | Derbrauni | CC BY 4.0 | measuring from the street, left wing |
+| Eingang, Kazinczystrasse Synagoge, 2024 Erzsébetváros.jpg | June 2024 | Globetrotter19 | CC BY-SA 4.0 | measuring the portal |
+| Kazinczystrasse Synagoge, SW / Mitte / Detail / Zehn Gebote, 2024; Fenster / Bogenfenster, 2024 | June 2024 | Globetrotter19 | CC BY-SA 4.0 | tablets, frieze, windows |
+| Kazinczy Street Synagogue from Budapest (2025-07-03).jpg | 3 July 2025 | A.Donaire2005 | CC BY-SA 4.0 | colours |
+| Budapest - Sasz-Chevra ortodox nagyzsinagóga (2), (3), plain and (26688428899).jpg | August 2017 | Fred Romero | CC BY 2.0 | wings, right bay |
+| Kazinczy Street Synagogue, backside. - 2015 Budapest.jpg | 2015 | Globetrotter19 | CC BY-SA 3.0 | back |

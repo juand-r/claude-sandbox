@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 import shapely
+import shapely.affinity
 from shapely.geometry import Polygon
 
 from landmarks import shared_group8 as s8
@@ -157,3 +158,65 @@ def skylights(k, a, b, c, places, w=0.8, h=1.2, mat="skylight"):
             m = a + u * s + v * t + n * 0.06
             q = [m - u * w / 2, m + u * w / 2, m + u * w / 2 + v * h, m - u * w / 2 + v * h]
             k.face(q if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), n) > 0 else q[::-1])
+
+
+def gothic(cx, z0, spring, a, rise, n=6):
+    """Outline of an opening with a slightly pointed arch: half width a, the arch rises by `rise` above the height `spring`."""
+    c = (rise * rise - a * a) / (2 * a)                              # centres of the two arcs lie c behind the middle
+    r, top = a + c, math.degrees(math.atan2(rise, c))
+    right = [(cx - c + r * math.cos(t), spring + r * math.sin(t)) for t in np.radians(np.linspace(0, top, n + 1))]
+    return Polygon([(cx + a, z0), *right, *[(2 * cx - x, z) for x, z in right[-2::-1]], (cx - a, z0)])
+
+
+def round_top(cx, z0, w, h, n=6):
+    """Outline of a shape with a round top."""
+    return Polygon([(cx - w / 2, z0), (cx + w / 2, z0), *arc(cx, z0 + h - w / 2, w / 2, w / 2, 0, 180, n)])
+
+
+def ribbed_arch(k, cx, z, r0, r1, d, n, a0=0, a1=180, share=0.8, mats=None, cut=None):
+    """Arch or ring made of single ribs (gadroons). mats: materials that alternate; cut: shape that the ribs must not leave."""
+    step = (a1 - a0) / n
+    for i in range(n):
+        m, h = a0 + step * (i + 0.5), step * share / 2
+        p = Polygon([*arc(cx, z, r1, r1, m - h, m + h, 2), *arc(cx, z, r0, r0, m + h, m - h, 1)])
+        p = p.intersection(cut) if cut is not None else p
+        if p.is_empty or p.area < 0.2 * h * r0 * 0.02:
+            continue
+        with k.use(mats[i % len(mats)]) if mats else k.at():
+            s8.relief(k, p, d)
+
+
+def text_on_wall(k, words, height, x, z, d=0.0, gap=0.19):
+    """Letters that belong to the architecture (carved or of ceramic), flat, d metres in front of the wall and centred on x. Hebrew runs from right to left."""
+    if k.lod == 2:
+        return
+    if any("\u0590" < c < "\u05ff" for c in words):
+        words = words[::-1]
+    for g in s8.letters(words, height, gap=gap):
+        g = shapely.affinity.translate(g, x, z)
+        if k.lod == 1:
+            g = shapely.box(*g.bounds)
+        for p in shapely.get_parts(g):
+            v, f = s8._earcut(p)
+            k.mesh(np.column_stack([v[:, 0], np.full(len(v), -d), v[:, 1]]), f, uv=v)
+
+
+def walls(k, path, z0, z1, openings=(), depth=0.25, **how):
+    """Walls along a path of points (x, y), outside on its right. openings: {number of the piece: [openings in the frame of that piece]}"""
+    for i, (a, b) in enumerate(zip(path[:-1], path[1:])):
+        with k.along(a, b) as L:
+            ops = dict(openings).get(i, ()) if openings else ()
+            k.wall(L, z1 - z0, ops, depth, 0, z0, **how)
+
+
+def rounded(a, corner, b, r, n=6):
+    """Path a -> corner -> b with a rounded corner: the points of the arc with both ends."""
+    a, c, b = (np.asarray(p, float) for p in (a, corner, b))
+    u, v = (a - c) / np.linalg.norm(a - c), (b - c) / np.linalg.norm(b - c)
+    half = math.acos(np.clip(u @ v, -1, 1)) / 2
+    t = r / math.tan(half)
+    m = c + (u + v) / np.linalg.norm(u + v) * r / math.sin(half)
+    p, q = c + u * t, c + v * t
+    a0, a1 = math.atan2(*(p - m)[::-1]), math.atan2(*(q - m)[::-1])
+    turn = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+    return [tuple(m + r * np.array([math.cos(a0 + turn * i / n), math.sin(a0 + turn * i / n)])) for i in range(n + 1)]
