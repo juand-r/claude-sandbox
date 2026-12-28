@@ -8,6 +8,7 @@ import { shorten } from './short_list.js';
 const REGION = 1024, UNITS = [4, 5];                               // texture units while the ground is drawn
 const LEVELS = 3, FACTOR = 4, SAMPLES = 4, PART = 256;               // PART: texels per side of the piece of a map that is drawn at once, because four samples for each texel of a whole map would take 34 to 134 MB; 512 took 6 MB more
 const TEXEL = { low: 0.05, medium: 0.03, high: 0.025, ultra: 0.0125 }, SIZE = { low: 512, medium: 1024, high: 1024, ultra: 2048 };        // of the finest map, metres; texels
+const FINER = { low: 2, medium: 1, high: 1, ultra: 1 };             // the finest map is drawn with so many times more points per side than it keeps: 5 cm with 4 samples know only five steps of cover, and the edge of a line had waves of 2 cm; with 16 samples they are half as large
 const HIGH = [70, 55];                                             // metres above the ground at which the maps get four times coarser, and finer again
 const GONE = 900;                                                  // from here on there are none
 
@@ -101,7 +102,7 @@ export class Marks {
     const { gpu } = this.g, gl = gpu.gl, fb = gl.createFramebuffer(), kinds = this.formats(gl); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
     for (const [i, [format, bytes]] of kinds.entries()) { const r = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, SAMPLES, format, PART, PART); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.RENDERBUFFER, r); gpu.stats.textures += PART * PART * SAMPLES * bytes; }
     gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    return { fb, flat: kinds.map(([format, bytes]) => gpu.target([gpu.texture({ format, bytes, w: PART, h: PART })])) };                       // flat: samples can only be put together at the same place of a target, not at (i, j) of a map
+    return { fb, layer: gl.createFramebuffer(), flat: kinds.map(([format, bytes]) => gpu.target([gpu.texture({ format, bytes, w: PART, h: PART })])) };                       // flat: samples can only be put together at the same place of a target, not at (i, j) of a map
   }
 
   update(g) {
@@ -138,15 +139,15 @@ export class Marks {
   }
 
   draw_(level, m) {
-    const { gpu } = this.g, gl = gpu.gl, n = this.size, x0 = m.x - m.side / 2, z0 = m.z - m.side / 2, wide = PART * m.texel, u = gpu.use(this.prog); gl.uniform1f(u.uTexel, m.texel); gl.uniform1f(u.uBare, this.g.lines && m.side < 150 ? 1 : 0);
+    const { gpu } = this.g, gl = gpu.gl, n = this.size, x0 = m.x - m.side / 2, z0 = m.z - m.side / 2, finer = level ? 1 : FINER[this.tier], part = PART / finer, wide = part * m.texel, u = gpu.use(this.prog); gl.uniform1f(u.uTexel, m.texel / finer); gl.uniform1f(u.uBare, this.g.lines && m.side < 150 ? 1 : 0);
     gpu.depthTest(false, false); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    for (let j = 0; j < n; j += PART) for (let i = 0; i < n; i += PART) this.part(level, i, j, u, x0 + i * m.texel, z0 + j * m.texel, wide);
+    for (let j = 0; j < n; j += part) for (let i = 0; i < n; i += part) this.part(level, i, j, part, u, x0 + i * m.texel, z0 + j * m.texel, wide);
     gl.bindVertexArray(null);
     for (const t of [this.a, this.b]) { gpu.bind(0, t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); }
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.disable(gl.BLEND); gl.enable(gl.CULL_FACE); gpu.depthTest(true);
   }
 
-  part(level, i, j, u, x0, z0, wide) {                             // PART texels from (i, j) on: a square of `wide` metres with the corner (x0, z0)
+  part(level, i, j, n, u, x0, z0, wide) {                          // n x n texels from (i, j) on: a square of `wide` metres with the corner (x0, z0)
     const { gpu } = this.g, gl = gpu.gl, x = x0 + wide / 2, z = z0 + wide / 2;
     gpu.bindTarget(this.ms.fb, PART, PART); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
     this.stones.draw(x0, z0, wide, wide / PART); gpu.use(this.prog);
@@ -162,7 +163,7 @@ export class Marks {
     }
     [this.a, this.b].forEach((map, k) => {
       gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms.fb); gl.readBuffer(gl.COLOR_ATTACHMENT0 + k); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.ms.flat[k]); gl.blitFramebuffer(0, 0, PART, PART, 0, 0, PART, PART, gl.COLOR_BUFFER_BIT, gl.NEAREST);
-      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms.flat[k]); gpu.bind(0, map); gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, i, j, level, 0, 0, PART, PART);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.ms.flat[k]); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.ms.layer); gl.framebufferTextureLayer(gl.DRAW_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, map.t, 0, level); gl.blitFramebuffer(0, 0, PART, PART, i, j, i + n, j + n, gl.COLOR_BUFFER_BIT, n === PART ? gl.NEAREST : gl.LINEAR);
     });
   }
 

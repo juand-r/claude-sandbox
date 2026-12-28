@@ -41,6 +41,7 @@ everything that can be pressed takes a finger on 44 x 44 pixels (`--hit` in `ui.
 | `ui/map_draw.js`, `unpainted.js` | the drawing of the small map |
 | `ui/explore_bar.js`, `day.js`, `places.js`, `photo.js` | hour, day, weather, places to see, photo mode |
 | `ui/menu.js`, `credits.js`, `keys.js`, `focus.js` | menu, settings, help, credits |
+| `ui/about.js` | "About this device", a closed line at the end of the settings: what the game found out about the machine it runs on |
 | `ui/touch.js` | stick, buttons, swipes |
 | `ui/travel.js` | brings somebody to another place and hides the change until the houses are there |
 | `ui/trouble.js` | slips of paper and pages when something fails |
@@ -130,3 +131,5 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
 | Own code | 295 KB, about 94 KB compressed | 29 scripts, `net.js`, `visit.js`, `ui.css`, `index.html` |
 | Fonts and drawings | 93 KB | `web/data/ui` |
 | Map of the whole city | 0.34 MB with the title (names, small map), 0.56 MB when the large map opens | `web/data/map` |
+| Memory and the large map | 229 to 232 MB before it opens, 184 to 187 MB while it is open, 190 to 193 MB after it was moved, 230 to 232 MB when it is closed again; three times one after the other | textures and buffers, WebKit, tier low as a tablet, 1366 x 1024 with two pixels for each point; more states in docs/ENGINE.md, "What the memory holds" |
+| Work for the large map | 0.6 s of the page's thread from the tap to the whole map, in slices; 13 to 15 ms for each move of a finger, of which 2 to 9 ms are the drawing | the same run, software renderer on a busy machine |

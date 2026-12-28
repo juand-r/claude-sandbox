@@ -39,7 +39,7 @@ uniform highp sampler2DArray tFacN;
 #define NORMALS tFacA
 #define PACKED_NORMAL(a, n)
 #endif
-uniform highp sampler2DArray tFacA, tFacB;                         // normal right and up, height, openness | shares of trim, frame, glass, special
+uniform highp sampler2DArray tFacA, tFacB;                         // normal right and up, height, openness | shares of special, frame, glass, trim (read with .agbr)
 uniform highp sampler2D tOpen;                                     // row = piece: [middle, sill, width, height] of the hole, [rise, depth, cell width, cell height], [special material (+ 16: with shutters), holes, rise of the second hole, how far the relief stands out], second hole
 float hole(vec2 p, vec4 o, float rise) {                           // distance in metres to the edge of the hole, positive inside
   float x = abs(p.x - o.x), hw = o.z * 0.5, top = o.y + o.w - rise + (rise > 0.0 ? rise * sqrt(max(0.0, 1.0 - sq(x / hw))) : 0.0);
@@ -166,9 +166,9 @@ void main() {
     }
     if (side > 0) {                                                // the sides have the colour of the surround, if there is one
       vec2 e_ = side == 1 ? vec2(o.x + sign(at.x - o.x) * (o.z * 0.5 + 0.05), at.y) : vec2(at.x, at.y > o.y + 0.5 * o.w ? o.y + o.w + 0.05 : o.y - 0.03);
-      share.r = step(0.5, textureLod(tFacB, vec3(e_.x / e.z + 0.5, e_.y / e.w, float(q.piece)), 1.0).r);
+      share.r = step(0.5, textureLod(tFacB, vec3(e_.x / e.z + 0.5, e_.y / e.w, float(q.piece)), 1.0).a);
     } else if (slatAt < 0.0) {
-      vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, g0 * sc, g1 * sc); PACKED_NORMAL(A, textureGrad(tFacN, uv, g0 * sc, g1 * sc)) share = textureGrad(tFacB, uv, g0 * sc, g1 * sc);
+      vec3 uv = vec3(at.x / e.z + 0.5, at.y / e.w, float(q.piece)); vec4 A = textureGrad(tFacA, uv, g0 * sc, g1 * sc); PACKED_NORMAL(A, textureGrad(tFacN, uv, g0 * sc, g1 * sc)) share = textureGrad(tFacB, uv, g0 * sc, g1 * sc).agbr;
       nt.xy = A.xy * 2.0 - 1.0; nt.z = sqrt(max(0.05, 1.0 - dot(nt.xy, nt.xy))); height = A.z * 2.0 - 0.5; open = pow(A.a, STEEP);
       if (in0 <= 0.0) {
         float over = textureLod(tFacA, vec3(uv.x, uv.y + 0.11, uv.z), 3.3).HEIGHT * 2.0 - 0.5, base = max(height, 0.0);     // what stands out above: rain does not reach the wall below it

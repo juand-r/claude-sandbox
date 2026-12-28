@@ -62,7 +62,7 @@ export class Renderer {
       ...this.tierPrograms(this.q),
       aoBlur: gpu.program('aoBlur', F, P.AO_BLUR_FS),
       haze: gpu.program('haze', F, P.HAZE_FS),
-      taa: gpu.program('taa', F, P.TAA_FS, { defines: { UPSHARP: '1.0' } }),
+      taa: gpu.program('taa', F, P.TAA_FS),
       down: gpu.program('bloomDown', F, P.BLOOM_DOWN_FS), up: gpu.program('bloomUp', F, P.BLOOM_UP_FS),
       meter: gpu.program('meter', F, P.METER_FS), final: gpu.program('final', F, P.FINAL_FS), debug: gpu.program('debug', F, P.DEBUG_FS),
     };
@@ -151,7 +151,7 @@ export class Renderer {
     F.set(mul(prev.now, translation([cam.pos[0] - prev.pos[0], cam.pos[1] - prev.pos[1], cam.pos[2] - prev.pos[2]])), A.uVPPrev);
     const put = (name, ...v) => v.forEach((n, i) => { F[A[name] + i] = n; });
     put('uCam', ...cam.pos, g.time); put('uRes', this.w, this.h, 1 / this.w, 1 / this.h);
-    put('uScale', this.w / this.aw, this.h / this.ah, this.jitter[0], this.jitter[1]); const fine = this.fine ?? this.control.scale; put('uFine', fine, Math.log2(fine));
+    put('uScale', this.w / this.aw, this.h / this.ah, this.jitter[0], this.jitter[1]); const fine = this.control.scale; put('uFine', fine, Math.log2(fine));
     put('uSunDir', ...L.dir, L.isMoon ? 0 : 1);
     put('uSunCol', ...L.direct.map((c) => c * x / Math.PI), 0.0047 + 0.05 * L.grey);
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) F[A.uSH + i * 4 + k] = L.sh[i][k] * x;

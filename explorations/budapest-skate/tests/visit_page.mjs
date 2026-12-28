@@ -75,7 +75,7 @@ const SKATE = (x, z, yaw) => `g.missions.cancel(); g.skate.place(${x}, ${z}, ${y
 const scenes = {
   // The visit begins with a ticket that is punched before the program is there, and the picture goes while everything loads: the ticket stays punched.
   async loading() {
-    await b.run('localStorage.clear()'); await b.go(url); await b.run('document.getElementById("explore").click()'); say('ticket:', await b.run('return document.getElementById("explore").getAttribute("aria-pressed") + ", program there: " + !!window.game + ", " + document.getElementById("load").textContent'));
+    await b.go(url); await b.run('document.getElementById("explore").click()'); say('ticket:', await b.run('return document.getElementById("explore").getAttribute("aria-pressed") + ", program there: " + !!window.game + ", " + document.getElementById("load").textContent'));
     await until('the context', 'g.gpu.gl'); await b.run(`const g = window.game; g.settings.set('resolution', ${a.scale ?? 0.4}); window.old = true; ${LOSE}`); await until('the page of the loss', 't'); say('lost while it loads:', await b.run('return document.querySelector("#trouble p").textContent')); await until('the new page', '!window.old && window.game');
     say('again:', await b.run('return document.getElementById("load").textContent')); await playing(); const s = await see('({ mode: g.mode, thrift: g.settings.thrift, total: g.visit.note.total })'); if (s.mode !== 'explore' || s.thrift !== 1 || s.total !== 1) wrong++; say('begun by itself:', JSON.stringify(s)); await shot('loading');
   },
@@ -114,7 +114,7 @@ const scenes = {
 };
 
 try {
-  await b.go(url); if (only && !only.includes('loading')) { await until('the settings', 'g.settings'); await b.run(`window.game.settings.set('resolution', ${a.scale ?? 0.4}); document.getElementById('explore').click();`); await playing(); }
+  if (only && !only.includes('loading')) { await b.go(url); await until('the settings', 'g.settings'); await b.run(`window.game.settings.set('resolution', ${a.scale ?? 0.4}); document.getElementById('explore').click();`); await playing(); }
   for (const [name, scene] of Object.entries(scenes)) if (only ? only.includes(name) : name !== 'chance') { say('----', name); await scene(); }
 } catch (e) { wrong++; say('stopped:', e.stack); } finally { await b.close(); server.close(); }
 say(wrong ? `${wrong} faults` : 'everything right'); process.exitCode = wrong ? 1 : 0;

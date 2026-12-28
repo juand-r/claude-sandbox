@@ -112,9 +112,38 @@ void main() {
   block = uvec4(channel(x, 2047.0, 8.0, 4.0), channel(y, 2047.0, 8.0, 4.0));
 }`;
 
-// ETC2 for the colours, with what it has from ETC1: a mean colour for each half of the block, upright or lying, and four steps of brightness around it.  EAC for the fourth channel.
+// ETC2 for the colours, EAC for the fourth channel.  Three of the ways that ETC2 has are tried, and the best one is taken:
+// a mean colour for each half of the block, upright or lying, and four steps of brightness around it;
+// T: two colours for the whole block, the second one also lighter and darker; H: two colours, each lighter and darker.  These keep the edge between two colours that have nothing in common.
 const ETC2_FS = `${HEAD}${EAC}
 const vec2 BRIGHT[8] = vec2[](vec2(2, 8), vec2(5, 17), vec2(9, 29), vec2(13, 42), vec2(18, 60), vec2(24, 80), vec2(33, 106), vec2(47, 183));
+const float APART[8] = float[](3.0, 6.0, 11.0, 16.0, 23.0, 32.0, 41.0, 64.0);
+float off(vec4 c, vec3 to) { vec3 v = c.rgb - clamp(to, 0.0, 255.0); return dot(v, v); }
+vec3 farthest(vec4 c[16], vec3 from) { float most = -1.0; vec3 o; for (int i = 0; i < 16; i++) { float d = off(c[i], from); if (d > most) { most = d; o = c[i].rgb; } } return o; }
+uint word(uvec3 c) { return c.r << 8 | c.g << 4 | c.b; }
+void twoColours(vec4 c[16], inout float best, inout uvec2 w) {     // T and H; the difference of red (T) or green (H) runs out of its range, which tells the chip that it is not the first way
+  vec3 mean = vec3(0.0); for (int i = 0; i < 16; i++) mean += c[i].rgb / 16.0;
+  vec3 p = farthest(c, mean), q = farthest(c, p);
+  for (int round_ = 0; round_ < 2; round_++) {                     // each texel to the nearer colour, then the means of both groups
+    vec4 s = vec4(0.0), t = vec4(0.0); for (int i = 0; i < 16; i++) if (off(c[i], p) <= off(c[i], q)) s += vec4(c[i].rgb, 1.0); else t += vec4(c[i].rgb, 1.0);
+    p = s.rgb / max(s.w, 1.0); q = t.rgb / max(t.w, 1.0);
+  }
+  uvec3 a = uvec3(round(p / 17.0)), b = uvec3(round(q / 17.0)); p = vec3(a * 17u); q = vec3(b * 17u);
+  int way = -1, row = 0;                                           // 0: T with b lighter and darker, 1: T with a, 2: H
+  for (int r = 0; r < 8; r++) {
+    float d = APART[r]; vec3 sum = vec3(0.0, 0.0, a == b ? 1e18 : 0.0);
+    for (int i = 0; i < 16; i++) { float A = off(c[i], p), B = off(c[i], q), As = min(off(c[i], p + d), off(c[i], p - d)), Bs = min(off(c[i], q + d), off(c[i], q - d)); sum += vec3(min(A, min(B, Bs)), min(B, min(A, As)), min(As, Bs)); }
+    for (int k = 0; k < 3; k++) if (sum[k] < best) { best = sum[k]; way = k; row = r; }
+  }
+  if (way < 0) return;
+  if (way == 1 || (way == 2 && (word(a) >= word(b)) != ((row & 1) == 1))) { uvec3 t = a; a = b; b = t; }                              // H keeps the lowest bit of the step in the order of its colours
+  p = vec3(a * 17u); q = vec3(b * 17u); uint R = uint(row); float d = APART[row];
+  vec3 paint[4]; if (way < 2) { paint[0] = p; paint[1] = q + d; paint[2] = q; paint[3] = q - d; } else { paint[0] = p + d; paint[1] = p - d; paint[2] = q + d; paint[3] = q - d; }
+  w.y = 0u; for (int i = 0; i < 16; i++) { float near = 1e18; uint n = 0u; for (int k = 0; k < 4; k++) { float s = off(c[i], paint[k]); if (s < near) { near = s; n = uint(k); } } int at = (i & 3) * 4 + (i >> 2); w.y |= (n & 1u) << at | (n >> 1) << (at + 16); }
+  if (way < 2) { uint hi = a.r >> 2, lo = a.r & 3u; w.x = (hi + lo > 3u ? 7u << 29 : 1u << 26) | hi << 27 | lo << 24 | a.g << 20 | a.b << 16 | word(b) << 4 | R >> 1 << 2 | 2u | (R & 1u); return; }
+  uint hi = (a.g & 1u) << 1 | a.b >> 3, lo = a.b >> 1 & 3u; int d3 = int(a.g >> 1); if (d3 > 3) d3 -= 8;
+  w.x = (int(a.r) + d3 < 0 ? 1u << 31 : 0u) | a.r << 27 | a.g >> 1 << 24 | (hi + lo > 3u ? 7u << 21 : 1u << 18) | hi << 19 | lo << 16 | (a.b & 1u) << 15 | word(b) << 3 | R >> 2 << 2 | 2u | (R >> 1 & 1u);
+}
 void main() {
   ivec2 o = ivec2(gl_FragCoord.xy) * 4; vec4 c[16]; float a[16]; for (int i = 0; i < 16; i++) { c[i] = srgb(texel(o + ivec2(i & 3, i >> 2))) * 255.0; a[i] = c[i].a / 255.0; }
   float best = 1e18; uvec2 out_ = uvec2(0u);
@@ -139,6 +168,7 @@ void main() {
     }
     if (sum < best) { best = sum; out_ = w; }
   }
+  twoColours(c, best, out_);
   block = uvec4(channel(a, 255.0, 1.0, 0.0), turned(out_.x), turned(out_.y));
 }`;
 
@@ -192,12 +222,12 @@ export class Compressor {
   free() { const { gl } = this.gpu; gl.deleteBuffer(this.buffer); gl.deleteFramebuffer(this.fb); this.gpu.free(this.tex); }
 }
 
-// Packs a small picture in the ways that the game needs, two layers of an array with smaller pictures below, and reads it back through a shader.  Returns what is wrong, or nothing.
+// Packs a small picture, half of it soft and half with a hard edge, in the ways that the game needs, two layers of an array with smaller pictures below, and reads it back through a shader.  Returns what is wrong, or nothing.
 const SIDE = 16, OFF = 20;                                         // texels; steps of 255 by which a texel of this picture may differ
 const LOOK_FS = 'uniform highp sampler2DArray tWhat; uniform int uLayer, uLevel; layout(location = 0) out vec4 o; void main() { o = texelFetch(tWhat, ivec3(gl_FragCoord.xy, uLayer), uLevel); }';
 function test(gpu) {
   const gl = gpu.gl, made = [], tex = (o) => { const t = gpu.texture({ w: SIDE, h: SIDE, filter: gl.NEAREST, ...o }); made.push(t); return t; }, pack = new Compressor(gpu, SIDE), look = gpu.program('packTest', FULLSCREEN_VS, LOOK_FS); while (gl.getError());
-  const px = new Uint8Array(SIDE * SIDE * 4).map((_, i) => { const x = (i >> 2) % SIDE, y = (i >> 2) / SIDE | 0, t = (x * 3 + y * 5) / 120; return [40 + 170 * t, 110 + 120 * t, 20 + 150 * t, 240 - 180 * t][i & 3]; }), back = tex({ format: gl.RGBA8 }), fb = gpu.target([back]); let wrong = null;
+  const px = new Uint8Array(SIDE * SIDE * 4).map((_, i) => { const x = (i >> 2) % SIDE, y = (i >> 2) / SIDE | 0, t = (x * 3 + y * 5) / 120; return (y < SIDE / 2 ? [40 + 170 * t, 110 + 120 * t, 20 + 150 * t, 240 - 180 * t] : x < 6 ? [255, 0, 0, 255] : [0, 51, 255, 51])[i & 3]; }), back = tex({ format: gl.RGBA8 }), fb = gpu.target([back]); let wrong = null;
   for (const [kind, format, to] of [['bc7raw', gl.RGBA8, [0, 1, 2, 3]], ['bc5', gl.RGBA8, [0, 1]], ['bc5ba', gl.RGBA8, [2, 3]], ['bc7', gl.SRGB8_ALPHA8, null]]) {
     const src = tex({ format, levels: 2, filter: gl.NEAREST_MIPMAP_NEAREST }); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, SIDE, SIDE, gl.RGBA, gl.UNSIGNED_BYTE, px); gl.generateMipmap(gl.TEXTURE_2D);
     const dst = tex({ target: gl.TEXTURE_2D_ARRAY, format: pack.formats[kind], bytes: 1, d: 2, levels: 2, filter: gl.NEAREST_MIPMAP_NEAREST }); for (const k of [0, 1]) pack.layer(kind, src, dst, k);

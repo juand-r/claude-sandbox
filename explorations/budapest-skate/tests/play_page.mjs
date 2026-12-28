@@ -49,7 +49,7 @@ try {
     const real = performance.now.bind(performance); window.clockwork = { on: false, now: 0, real }; performance.now = () => (window.clockwork.on ? window.clockwork.now : real());
     for (const [k, v] of Object.entries(save ?? {})) if (localStorage.getItem('pamacs.' + k) === null) localStorage.setItem('pamacs.' + k, JSON.stringify(v));
   }, plan.save);
-  await page.goto(`${site}index.html?tier=${a.tier ?? 'high'}${plan.query ? '&' + plan.query : ''}`, { waitUntil: 'commit' }); await page.waitForSelector('#load');
+  await page.goto(`${site}index.html?tier=${a.tier ?? 'high'}${plan.query ? '&' + plan.query : ''}${a.query ? '&' + a.query : ''}`, { waitUntil: 'commit' }); await page.waitForSelector('#load');
   await page.waitForFunction(() => window.gameError || document.getElementById('trouble') || window.game?.settings); await page.evaluate((s) => window.game?.settings.set('resolution', s), +(a.scale ?? 1));
   await page.waitForFunction(() => window.gameError || document.getElementById('trouble') || window.game?.isReady); const e = await page.evaluate(() => window.gameError); if (e) throw new Error(e);
   await page.evaluate(`(${setup})(${DT})`); say('the parts are ready');

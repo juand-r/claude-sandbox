@@ -126,7 +126,7 @@ const LAND_FS = `${COMMON}${GBUFFER_OUT}${GROUND_LOOK}${UNSHORE}
 in vec3 vN; in vec2 vBase, vLocal; flat in int vLayer; in vec3 vWorld;
 void main() {
   Surface s = surface(); s.normal = normalize(vN);
-  vec4 c = vLayer >= 0 ? texture(tSharp, vec3(vLocal.x, 1.0 - vLocal.y, float(vLayer))) : texture(tBase, vBase);
+  vec4 c = vLayer >= 0 ? texture(tSharp, vec3(vLocal.x, 1.0 - vLocal.y, float(vLayer)), uFine.y) : texture(tBase, vBase, uFine.y);
 #ifdef PACKED
   c.a = unshore(c.a);
 #endif

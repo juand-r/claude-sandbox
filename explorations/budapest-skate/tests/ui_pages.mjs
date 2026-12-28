@@ -46,7 +46,7 @@ async function look(scene, size) {
   await page.goto(address); await page.waitForFunction(() => window.demo); if (!phone) await page.mouse.move(width * 0.62, height * 0.47); if (a.css) await page.addStyleTag({ content: a.css });
   if (a.text) await page.evaluate((t) => window.demo.g.settings.set('text', t), +a.text);
   await page.evaluate((s) => window.demo.scene(s), scene); await page.waitForTimeout(150); await settle(page, scene); await page.screenshot({ path: path.join(out, `${scene}_${size}${a.media ? '_' + a.media : ''}${a.text ? '_large' : ''}.png`) });
-  const s = await page.evaluate(survey, phone); for (const c of s.complaints) say(c);
+  const s = await page.evaluate(survey, phone); for (const c of s.complaints) say(c); const refused = await page.evaluate(() => window.demo.g.gpu.gl.getError()); if (refused) say('the graphics chip refused something', refused);
   if (scene === 'map') await page.evaluate(() => { const { town, pen } = window.demo.ui.map; for (const c of new Set([...town.places, ...town.streets.names].map((q) => q.name).join('').replaceAll(' ', ''))) pen.letter('Sign', c); });          // every letter fits in the texture, or it throws
   if (!a.quick && a.media !== 'forced') {                          // the colours of the system are the system's business
     await page.addStyleTag({ content: '#ui *, #ui *::before, #ui *::after, #ui *::placeholder { transition: none !important; } #ui *:not(svg):not(svg *) { color: transparent !important; -webkit-text-fill-color: transparent !important; }' }); await page.waitForTimeout(60);

@@ -40,7 +40,7 @@ class Stage {
     this.score = { points: 48250, best: 12840, pot: 0.35, wide: 0, combo: null };
     const tasks = TASKS.map(([id, title, start], i) => ({ id, title, start: [...start, 0], yaw: 0, result: i === 1 ? { grade: 2 } : null }));
     this.missions = { all: tasks, list: tasks, count: 16, active: null, last: null, next: { ...tasks[0], away: 640 }, cancel() { this.active = null; }, travel() {}, get offers() { return tasks.map((t) => Object.assign(t, { away: Math.hypot(t.start[0] - g.body.pos[0], t.start[2] - g.body.pos[2]) })).filter((t) => t.away < 700).sort((a, b) => a.away - b.away); } };
-    const paint = this.paint = new Paint(this); paint.init(this); Object.defineProperty(paint, 'share', { value: 0.21 }); paint.outside = 1; paint.map.center(START[0], START[2]); for (const [x, z, r] of SPLATS) paint.map.splat(x, z, r, START[1]); paint.map.settle(); paint.upload(1);
+    const paint = this.paint = new Paint(this); paint.init(this); Object.defineProperty(paint, 'share', { value: 0.21 }); paint.outside = 1; paint.map.center(START[0], START[2]); for (const [x, z, r] of SPLATS) paint.map.splat(x, z, r, START[1]); paint.map.settle(); paint.hold(true); paint.upload(1);
     this.enemy = { active: false, pos: [1230, 105, -330] }; this.audio = { state: 'on', volume: { master: 0.8, effects: 1, city: 0.7, music: 0.6 }, setVolume(k, v) { this.volume[k] = v; } };
   }
   on(name, fn) { (this.handlers[name] ??= []).push(fn); }
@@ -61,6 +61,7 @@ class Stage {
     const { gpu, cam } = this, { gl, canvas: k } = gpu, w = Math.round(k.clientWidth * Math.min(devicePixelRatio, 2)), h = Math.round(k.clientHeight * Math.min(devicePixelRatio, 2)); if (k.width !== w || k.height !== h) { k.width = w; k.height = h; }
     const i = this.stills[STILLS[this.mode]], z = Math.max(w / i.w, h / i.h) * Math.tan(31 * DEG) / Math.tan(Math.min(cam.fov, 62 * DEG) / 2), u = gpu.use(this.show); gpu.bindTarget(null, w, h); gpu.bind(0, i); gl.uniform1i(u.tStill, 0);
     gl.uniform4f(u.uHalf, w / 2, h / 2, i.w * z / 2, i.h * z / 2); gl.uniform2f(u.uTurn, Math.cos(cam.roll), Math.sin(cam.roll)); gl.uniform1f(u.uGain, this.renderer.look.gain); gpu.fullscreen();
+    this.numbers ??= gpu.texture({ format: gl.R32UI, w: 1, h: 1, filter: gl.NEAREST }); gpu.bind(0, this.numbers); gpu.bind(1, this.numbers);            // the city leaves textures of whole numbers behind, too: whoever draws next has to bind his own
   }
   run() { let last = performance.now(); const tick = (t) => { this.frame(clamp((t - last) / 1000, 0.001, 0.05)); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
 }
