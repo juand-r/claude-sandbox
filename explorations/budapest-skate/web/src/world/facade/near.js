@@ -52,7 +52,7 @@ export class Near {
     const k = d.id + ':' + d.block, e = this.blocks.get(k), { gpu } = this.city.g; if (!e || e.asked !== d.level || e.r.state !== 'ready') return;
     this.free(e); e.level = d.level; e.asked = undefined;
     if (d.ib.length) {
-      const gl = gpu.gl, vb = gpu.buffer(d.vb), ib = gpu.buffer(d.ib, gl.ELEMENT_ARRAY_BUFFER);
+      const gl = gpu.gl, vb = gpu.buffer(d.vb), ib = gpu.corners(d.ib);
       e.mesh = { vb, ib, n: d.ib.length, vao: gpu.vao(NEAR_LAYOUT(gl).map((a) => ({ ...a, stride: NEAR_STRIDE, buffer: vb })), ib) }; e.at = [d.centre[0], d.base, d.centre[1]];
     }
     this.flag(e);
@@ -78,7 +78,7 @@ export class Near {
       const c = e.r.center, x = c[0] + e.at[0] - o[0], z = c[1] + e.at[2] - o[2], s = BLOCK / 2 + 14;                         // a part belongs to the block of its middle and may be 26 m long
       if (!boxVisible(view.planes, x - s, e.b[1] - OUT - o[1], z - s, x + s, e.b[2] + OUT - o[1], z + s) || view.hidden?.(x + o[0] - s, e.b[1] - OUT, z + o[2] - s, x + o[0] + s, e.b[2] + OUT, z + o[2] + s)) continue;
       if (last !== e.r) { last = e.r; gl.uniform3f(u.uOrigin, c[0] - o[0], -o[1], c[1] - o[2]); if (u.uLayer) gl.uniform1f(u.uLayer, e.r.layer); if (u.uRow) gl.uniform1i(u.uRow, e.r.row); }
-      gl.uniform3f(u.uBlock, ...e.at); gl.bindVertexArray(e.mesh.vao); gpu.elements(e.mesh.n, gl.UNSIGNED_INT);
+      gl.uniform3f(u.uBlock, ...e.at); gl.bindVertexArray(e.mesh.vao); gpu.elements(e.mesh.n, e.mesh.ib.type);
     }
     gl.bindVertexArray(null);
   }

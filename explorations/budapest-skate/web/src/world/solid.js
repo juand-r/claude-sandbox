@@ -48,10 +48,10 @@ export class Solid {
     const { ground, walls, roofs } = r.solid, cx = r.center[0], cz = r.center[1], parts = [ground, walls, roofs].filter((m) => m).map((m) => [m, m.stride / 2]);
     const n = parts.reduce((s, [m]) => s + m.tiles[t][1] / 3, 0), tri = new Float32Array(n * 9), surf = new Uint16Array(n); let o = 0, f = 0;
     for (const [m, words] of parts) {
-      const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), [first, count] = m.tiles[t];
+      const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), [first, count, base = 0] = m.tiles[t];
       for (let i = first; i < first + count; i += 3, f++) {
-        for (let c = 0; c < 3; c++) { const v = m.ib[i + c] * words; tri[o++] = S[v] * 0.02 + cx; tri[o++] = U[v + 2] * 0.01; tri[o++] = S[v + 1] * 0.02 + cz; }
-        const v = m.ib[i] * words;
+        for (let c = 0; c < 3; c++) { const v = (m.ib[i + c] + base) * words; tri[o++] = S[v] * 0.02 + cx; tri[o++] = U[v + 2] * 0.01; tri[o++] = S[v + 1] * 0.02 + cz; }
+        const v = (m.ib[i] + base) * words;
         surf[f] = m === ground ? SURF.ground + (U[v + 4] & 255) : m === walls ? SURF.wall : SURF.roof + (U[v + 5] >> 8);
         if (f % 512 === 511) yield;
       }

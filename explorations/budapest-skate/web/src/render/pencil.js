@@ -46,7 +46,7 @@ export class Pencil {
     const paper = g.paint && g.paint.outside > 0 && g.paint.around < 0.9;                // white paper says nothing about the light of the scene
     g.renderer.meterOff = paper;
     if (paper && !g.tool) g.sky.trim = damp(g.sky.trim ?? 1, 1, 1.5, dt);
-    if (!g.paint || g.paint.outside <= 0) return;
+    if (!g.paint || g.paint.outside <= 0) { for (const key of this.lines.keys()) this.drop(key); return; }
     for (const key of this.lines.keys()) if (g.city.regions.get(key)?.solid !== this.lines.get(key).solid) this.drop(key);
     for (const [key, r] of g.city.regions) {
       if (r.state !== 'ready' || !r.solid.walls || this.lines.has(key) || g.city.distance(r.x, g.cam.pos) > this.far) continue;
@@ -95,10 +95,10 @@ export class Pencil {
   }
   curveAt(v) { const x = v * CURVE, i = Math.min(CURVE - 1, Math.floor(x)); return this.curve[i] + (this.curve[i + 1] - this.curve[i]) * (x - i); }      // colour on the screen -> log2 of the light
 
-  giveBack({ gpu }) { if (this.trace) { gpu.free(this.trace); gpu.gl.deleteFramebuffer(this.fb); gpu.gl.deleteFramebuffer(this.over); this.trace = null; } }
+  giveBack() { if (!this.trace) return; const { gpu } = this.g; gpu.free(this.trace); gpu.gl.deleteFramebuffer(this.fb); gpu.gl.deleteFramebuffer(this.over); this.trace = null; }
 
   resize(g, r) {
-    const { gpu } = g; this.giveBack(g);
+    this.giveBack(); const { gpu } = g; if (!(g.paint?.outside > 0)) return;                                               // where nothing is drawn with the pencil its picture would only take room
     this.trace = gpu.texture({ format: gpu.gl.RGBA8, w: r.aw, h: r.ah }); this.fb = gpu.target([this.trace]); this.over = gpu.target([r.t.g3], r.t.depth);
   }
 
@@ -135,7 +135,7 @@ export class Pencil {
 
   sketch(r, lit) {
     const g = this.g, paint = g.paint;
-    if (!paint || paint.outside <= 0 || !this.loaded) return false;
+    if (!paint || paint.outside <= 0 || !this.loaded) { this.giveBack(); return false; } if (!this.trace) this.resize(g, r);
     this.plain ??= this.measure(r); if (this.deep !== r.deep) this.bend(r.deep);
     const { gpu, cam } = g, gl = gpu.gl, { full, tex } = r.helpers, T = r.t;
     const N = g.night, paper = N < 0.5 ? mix3(PAPER.day, PAPER.dusk, N * 2) : mix3(PAPER.dusk, PAPER.night, N * 2 - 1);

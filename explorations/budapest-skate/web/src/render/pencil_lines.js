@@ -36,10 +36,10 @@ function wallLines(w, tile, add, tops) {
 }
 
 function roofLines(r, tile, add, tops) {                           // ridges, hips, valleys, gables
-  const S = new Int16Array(r.vb), U = new Uint16Array(r.vb), I = r.ib, corner = words(r), [first, count] = r.tiles[tile], ids = new Map(), place = [], edges = new Map();
+  const S = new Int16Array(r.vb), U = new Uint16Array(r.vb), I = r.ib, corner = words(r), [first, count, base = 0] = r.tiles[tile], ids = new Map(), place = [], edges = new Map();
   const vertex = (v) => { const o = v * corner, k = at(S[o], S[o + 1]) * 65536 + U[o + 2]; let id = ids.get(k); if (id === undefined) { id = place.length; ids.set(k, id); place.push([S[o], S[o + 1], U[o + 2]]); } return id; };
   for (let i = first; i < first + count; i += 3) {
-    const v = [vertex(I[i]), vertex(I[i + 1]), vertex(I[i + 2])], [p, q, s] = v.map((k) => place[k]);
+    const v = [vertex(I[i] + base), vertex(I[i + 1] + base), vertex(I[i + 2] + base)], [p, q, s] = v.map((k) => place[k]);
     const a = [(q[0] - p[0]) * 0.02, (q[2] - p[2]) * 0.01, (q[1] - p[1]) * 0.02], b = [(s[0] - p[0]) * 0.02, (s[2] - p[2]) * 0.01, (s[1] - p[1]) * 0.02];
     const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...n);
     if (l < 1e-6) continue;

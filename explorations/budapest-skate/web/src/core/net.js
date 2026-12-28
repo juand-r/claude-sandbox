@@ -40,16 +40,17 @@ async function fetchFile(url, read, { get = fetch, wait = sleep } = {}) {
 }
 
 // ---- packs: a release joins most data files in packs (form.js, tools/packs.mjs).  A pack is JSON: {what, files: {path: base64}}.
-const KEEP = 4;                                                    // packs that stay in memory in each thread; the browser keeps the others for itself
+const KEEP = 4, IDLE = 20;                                         // packs that stay in memory in each thread, and for how many seconds after their last use: six threads with four of them hold 80 MB; the browser keeps the others for itself
 const TYPES = { webp: 'image/webp', json: 'application/json', bin: 'application/octet-stream' };
 const table = (packs) => new Map(Object.entries(packs ?? {}).flatMap(([name, files]) => files.split(' ').map((f) => [f, name])));
-const place = table(PACKS), open = new Map();
+const place = table(PACKS), open = new Map(), clocks = new Map();
 
 function openPack(root, name, options) {
   const url = `${root}data/packs/${name}.json`, have = open.get(url) ?? fetchFile(url, async (r) => (await r.json()).files, options);
   have.catch(() => open.delete(url));                              // asked for again the next time; the caller gets the error
   open.delete(url); open.set(url, have);                           // the one used last stands at the end
   if (open.size > KEEP) open.delete(open.keys().next().value);
+  clearTimeout(clocks.get(url)); const clock = setTimeout(() => { open.delete(url); clocks.delete(url); }, IDLE * 1000); clocks.set(url, clock); clock.unref?.();
   return have;
 }
 

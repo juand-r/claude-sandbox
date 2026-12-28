@@ -2,6 +2,7 @@
 // Drawn from above into textures round the camera, three maps, each four times as wide as the one before; the shader of the ground reads them.
 // Data: part "marks" of the near files (nearby.js), made by pipeline/pack_marks.py.
 import { COMMON } from '../core/glsl.js';
+import { shorten } from './short_list.js';
 
 const REGION = 1024, UNITS = [4, 5];                               // texture units while the ground is drawn
 const LEVELS = 3, FACTOR = 4, SAMPLES = 4, PART = 256;               // PART: texels per side of the piece of a map that is drawn at once, because four samples for each texel of a whole map would take 34 to 134 MB; 512 took 6 MB more
@@ -12,6 +13,12 @@ const GONE = 900;                                                  // from here 
 // Reading in the shader of the ground.  uMark[i]: corner of map i in the world (x, z), 1 / size in metres, metres of a texel (0: there is no map)
 export const MARKS_GLSL = `
 uniform sampler2DArray tMarkA, tMarkB; uniform vec4 uMark[${LEVELS}];
+// Cover from a smooth curve through the texels (quadratic B-spline): with straight lines between them the edge of every line on the street has a wave for each texel.
+float smoothCover(vec3 q) {
+  float n = float(textureSize(tMarkA, 0).x); vec2 x = q.xy * n - 0.5, i = floor(x + 0.5), f = x - i, lo = 0.5 * (0.5 - f) * (0.5 - f), hi = 0.5 * (0.5 + f) * (0.5 + f), mid = 0.375 - 0.5 * f * f, a = lo + mid, b = hi + mid;
+  vec4 p = vec4(i + 0.5 - lo / a, i + 0.5 + hi / b) / n;          // each read takes two texels in each direction
+  return a.y * (a.x * textureLod(tMarkA, vec3(p.xy, q.z), 0.0).a + b.x * textureLod(tMarkA, vec3(p.zy, q.z), 0.0).a) + b.y * (a.x * textureLod(tMarkA, vec3(p.xw, q.z), 0.0).a + b.x * textureLod(tMarkA, vec3(p.zw, q.z), 0.0).a);
+}
 void marks(inout Surface s, inout vec2 slope, vec2 w, vec2 dx, vec2 dy, float px, int bridge, float height, float wear) {
   if (uMark[0].w <= 0.0) return;
   vec4 a = vec4(0.0), b = vec4(0.0); float left = 1.0;
@@ -20,7 +27,7 @@ void marks(inout Surface s, inout vec2 slope, vec2 w, vec2 dx, vec2 dy, float px
     if (k <= 0.0) continue;
     vec4 A = textureGrad(tMarkA, vec3(q, i), dx * M.z, dy * M.z), B = textureGrad(tMarkB, vec3(q, i), dx * M.z, dy * M.z);
     // a texel is larger than a pixel: the edge is drawn sharp at half cover
-    float soft = clamp(px / M.w, 0.12, 1.0), full = soft < 1.0 && i == 0 ? smoothstep(0.5 - 0.5 * soft, 0.5 + 0.5 * soft, A.a) : A.a, f = A.a > 0.002 ? full / A.a : 0.0;
+    float soft = clamp(px / M.w, 0.12, 1.0), full = soft < 1.0 && i == 0 ? smoothstep(0.5 - 0.5 * soft, 0.5 + 0.5 * soft, A.a > 0.02 && A.a < 0.93 ? smoothCover(vec3(q, i)) : A.a) : A.a, f = A.a > 0.002 ? full / A.a : 0.0;
     a += A * f * k * left; b += B * f * k * left; left *= 1.0 - k;
   }
   if (a.a < 0.004) return;
@@ -106,15 +113,15 @@ export class Marks {
   low(x, z) { for (const f of this.g.features) { const h = f.heightAt?.(x, z); if (h !== undefined) return h; } return 100; }
 
   add(key, region, meta, arrays) {
-    const { gpu } = this.g, gl = gpu.gl, tiles = meta.marks, idx = new Uint32Array(arrays.mi.length);
-    for (const [first, , i0, n] of tiles) for (let i = i0; i < i0 + n; i++) idx[i] = arrays.mi[i] + first;
-    const vb = gpu.buffer(arrays.mv), ib = gpu.buffer(idx, gl.ELEMENT_ARRAY_BUFFER);
-    const vao = gpu.vao([{ loc: 0, size: 2, type: gl.SHORT, stride: 10, buffer: vb }, { loc: 1, size: 2, type: gl.SHORT, stride: 10, offset: 4, buffer: vb }, { loc: 2, size: 1, type: gl.UNSIGNED_SHORT, integer: true, stride: 10, offset: 8, buffer: vb }], ib);
+    const { gpu } = this.g, gl = gpu.gl, idx = new Uint32Array(arrays.mi.length);
+    for (const [first, , i0, n] of meta.marks) for (let i = i0; i < i0 + n; i++) idx[i] = arrays.mi[i] + first;
+    const list = shorten({ ib: idx, tiles: meta.marks.map((t) => [t[2], t[3]]) }), { tiles } = list, vb = gpu.buffer(arrays.mv), ib = gpu.buffer(list.ib, gl.ELEMENT_ARRAY_BUFFER), S = 10, vao = new Map();
+    for (const [, , base] of tiles) if (!vao.has(base)) vao.set(base, gpu.vao([[2, gl.SHORT, 0], [2, gl.SHORT, 4], [1, gl.UNSIGNED_SHORT, 8]].map(([size, type, offset], loc) => ({ loc, size, type, integer: loc === 2, stride: S, offset: base * S + offset, buffer: vb })), ib));
     this.regions.set(key, { ...region, vb, ib, vao, tiles });
     for (const m of this.maps) m.old = true;
   }
 
-  remove(key) { const { gpu } = this.g, r = this.regions.get(key); gpu.gl.deleteVertexArray(r.vao); gpu.freeBuffer(r.vb); gpu.freeBuffer(r.ib); this.regions.delete(key); }
+  remove(key) { const { gpu } = this.g, r = this.regions.get(key); for (const v of r.vao.values()) gpu.gl.deleteVertexArray(v); gpu.freeBuffer(r.vb); gpu.freeBuffer(r.ib); this.regions.delete(key); }
 
   // ---- drawing the maps ----
   prepare(g) {
@@ -143,12 +150,12 @@ export class Marks {
     gpu.bindTarget(this.ms.fb, PART, PART); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
     for (const r of this.regions.values()) {
       if (Math.abs(r.cx - x) > (REGION + wide) / 2 + 40 || Math.abs(r.cz - z) > (REGION + wide) / 2 + 40) continue;
-      gl.uniform4f(u.uTo, (r.cx - x0) / wide, (r.cz - z0) / wide, 0.02 / wide, 0); gl.bindVertexArray(r.vao);
-      r.tiles.forEach(([, , first, count], t) => {
+      gl.uniform4f(u.uTo, (r.cx - x0) / wide, (r.cz - z0) / wide, 0.02 / wide, 0);
+      r.tiles.forEach(([first, count, base], t) => {
         if (!count) return;
         const tx = r.rx * REGION + (t % 4 + 0.5) * 256, tz = -(r.rn * REGION + (Math.floor(t / 4) + 0.5) * 256);
         if (Math.abs(tx - x) > 128 + 40 + wide / 2 || Math.abs(tz - z) > 128 + 40 + wide / 2) return;
-        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, first * 4); gpu.stats.draws++; gpu.stats.tris += count / 3;
+        gl.bindVertexArray(r.vao.get(base)); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, first * 2); gpu.stats.draws++; gpu.stats.tris += count / 3;
       });
     }
     [this.a, this.b].forEach((map, k) => {

@@ -12,7 +12,7 @@ import { DATA } from './city.js';
 import { hyp } from '../core/math.js';
 
 const MATERIALS = 64, TEXELS = 4, ROWS = 512;                      // palette texture: one row for each model
-export const LOD_DISTANCE = [220, 900];                            // metres: end of level 0, end of level 1
+const LOD_DISTANCE = [220, 900];                            // metres: end of level 0, end of level 1
 const PIXELS = 700, PROBE_PIXELS = 120;                            // a model smaller than its distance / PIXELS is not drawn; the reflection probe is a small picture
 const LEAST = (view) => (view.kind === 'probe' ? 300 : view.kind !== 'shadow' || view.cascade < 2 ? 0 : view.cascade === 2 ? 300 : 1000);        // metres: as if a model were at least so far away, so that coarse views never take a fine level
 
@@ -218,8 +218,8 @@ export class Models {
   }
 
   mesh(v, i) {
-    const { gpu } = this.g, gl = gpu.gl, vb = gpu.buffer(v), ib = gpu.buffer(i, gl.ELEMENT_ARRAY_BUFFER);
-    return { vb, ib, count: i.length, type: i instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, vao: this.vao(vb, ib) };
+    const { gpu } = this.g, vb = gpu.buffer(v), ib = gpu.corners(i);
+    return { vb, ib, count: i.length, type: ib.type, vao: this.vao(vb, ib) };
   }
 
   vao(vb, ib, inst = null, moving = false) {
@@ -243,8 +243,9 @@ export class Models {
 
   set(model, options) { const s = new InstanceSet(this, model, options); this.sets.add(s); return s; }
 
+  end(level) { return LOD_DISTANCE[level] * this.g.renderer.q.near / 170; }        // metres to which a level of detail is drawn
   level(dist, model, levels = model.levels) {                      // coarser with distance; falls back to what is loaded
-    const k = this.g.renderer.q.near / 170; let l = dist < LOD_DISTANCE[0] * k ? 0 : dist < LOD_DISTANCE[1] * k ? 1 : 2;
+    let l = dist < this.end(0) ? 0 : dist < this.end(1) ? 1 : 2;
     while (l < 2 && !levels[l]) l++; while (l > 0 && !levels[l]) l--;
     return levels[l];
   }

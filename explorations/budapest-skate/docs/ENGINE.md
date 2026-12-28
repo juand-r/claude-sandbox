@@ -27,7 +27,8 @@ Tools that measure (all take `--tier` and `--query`):
 | Tool | Tells |
 |---|---|
 | `tools/count.mjs --list views.json` | draws and triangles of every part in every view, in a usual frame and in the first one after a jump |
-| `tools/textures.mjs [--query compress=1]` | every texture with its size, format and the line that made it; `compress=1` packs them as a real graphics card does |
+| `tools/memory.mjs [--tier low --size 1366x1024 --query compress=etc]` | everything the running game holds, by the part that asked for it: textures, buffers, canvases, sounds, arrays, heaps of the page and its workers; `compress=` says how a graphics chip would pack textures: `bc` a desktop computer, `etc` an iPad or a phone, `none` |
+| `tools/webkit.mjs out.png --at ... ` or `--walk dir` | the same in WebKit, the engine of every browser on an iPad: pictures, a walk from the title to the map and back, memory of the processes; needs the packages `webkit2gtk-driver` and `xvfb` |
 | `tools/overdraw.mjs --list views.json` | how often a pixel of the main picture is shaded, and by which part |
 | `tools/profile.mjs` | time of each pass in the software renderer, only good for comparing passes |
 | `tools/frames.mjs [--functions 30] [--garbage 30] [--inside transit]` | main thread while one moves through the city: processor time, parts, functions, memory thrown away, long frames, files |
@@ -458,7 +459,7 @@ So about two fifths of the trembling is gone. The price: far leaves are slightly
 
 ## What the textures hold
 
-Counted by `tools/textures.mjs --at 1560.4,+1.7,-1002.6 --look 136,3` at 1920x1080. The first column is what a graphics card holds that knows BC5 and BC7, as those of desktop computers do; the second is the software renderer or a card without them.
+Counted by `tools/memory.mjs --at 1560.4,+1.7,-1002.6 --look 136,3 --tier high --size 1920x1080`. The first column is what a graphics card holds that knows BC5 and BC7, as those of desktop computers do; the second is the software renderer or a card without them.
 
 | Tier | Compressed | Not compressed |
 |---|---|---|
