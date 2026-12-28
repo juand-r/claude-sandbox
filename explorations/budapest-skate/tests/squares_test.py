@@ -19,8 +19,9 @@ class Squares(unittest.TestCase):
             self.assertIn(s.look, ground_look.NUMBER)
 
     def test_every_framed_look_has_a_pattern(self):
-        names = set(re.search(r"const PATTERN = \{(.*?)\}", (ROOT / "web/src/world/paving.js").read_text()).group(1).replace(" ", "").replace("'", "").split(","))
-        self.assertEqual({n.split(":")[0] for n in names}, {s.look for s in squares.SQUARES if s.at})
+        table = re.search(r"^const PATTERN = \{\n(.*?)^\};", (ROOT / "web/src/world/paving.js").read_text(), re.S | re.M).group(1)
+        names = re.findall(r"(\w+):", re.sub(r"\{.*?\}", "0", table))               # without the sizes and colours of the squares of plain slabs
+        self.assertEqual(set(names), {s.look for s in squares.SQUARES if s.at})
 
     def test_frame(self):
         """x to the right of somebody who looks at the building, y towards him"""
