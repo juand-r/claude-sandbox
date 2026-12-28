@@ -139,7 +139,7 @@ Four photographs are few. They support "not usually", and no share.
 Branch `round6-shops`, 28 December 2026. New since the last packing: Kádár étkezde, the kinds escape, coffee_tea, sweets, china and fabric, plaques beside the openings, lamps before shops that follow the opening hours, words of invented shops, no sign before the
 leaf of a door. Only eleven regions were packed with it: 1,0 1,-1 2,0 2,-1 0,0 0,-1 1,1 2,1 0,1 (the middle of Pest) and 0,-2 -2,-1 (Gellért tér, Németvölgy); pictures were taken only in the middle of Pest.
 
-Four things are not steps of `pack_all.sh` or come too late in it. They must run first, inside `pipeline/`:
+Four things are not steps of `pack_all.sh` or come too late in it. They must run first, inside `pipeline/`. All were run once in private builds on 28 December; the first line takes about six minutes:
 
 ```
 python objects_fronts.py && python objects_furniture.py && python objects_places.py && python objects_parking.py && python objects_names.py && python objects.py join
@@ -149,7 +149,7 @@ python pack_rooms.py          # step 35 as well; without it the first look at th
 ```
 
 Then steps 6 `facade_table.py`, 9 `landing_stages.py`, 10 `pack_buildings.py`, 14 `pack_library.py`, 18 `pack_shops.py`, 19 `pack_props.py`, 21 and 22 `pack_names.py`, 24 `pack_walks.py`, 25 `pack.py all`, 26 `pack_far.py`, 27 `pack_lamps.py`, each for all regions: the
-numbers of the trades and of the words have changed, and the game stops with an error when two regions come from different lists. The code of the game and the packed fronts belong together for the same reason. Afterwards `node --test tests/names_text.test.mjs`
+numbers of the trades and of the words have changed, and the game stops with an error when two regions come from different lists. A front carries the number of its trade, the place in the list `TRADES` of `trades.js`: whoever adds a trade packs the fronts again (step 18 and what follows it). Afterwards `node --test tests/names_text.test.mjs`
 and `python tests/shops_test.py` must pass; before that the test "all signs of the packed regions" fails, because the regions of the shared build still have the words of an older list.
 
 Left to do:
