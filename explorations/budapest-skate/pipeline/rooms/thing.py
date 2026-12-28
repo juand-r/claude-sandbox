@@ -3,6 +3,7 @@
 The things look to -y (to the street), z is up, metres.  A thing is a function thing(k) with the decorator @thing(name, ...); sheet.py draws all of them on one sheet.
 """
 import contextlib
+import hashlib
 import json
 import subprocess
 import sys
@@ -12,7 +13,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent), str(HERE)]
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 import common  # noqa: E402
 import container  # noqa: E402
 from kit.kit import KINDS, Kit, linear  # noqa: E402
@@ -59,7 +60,7 @@ class Thing(Kit):
 
     @contextlib.contextmanager
     def ink(self, colour, rough=0.6, metal=0.0, kind="solid", pattern="plain", size=(1.0, 1.0), colour2=None, picture=None, bright=1.0):
-        """Everything inside is made of this.  picture: an RGB image (array, 0..255) laid on with uv 0..1."""
+        """Everything inside is made of this.  picture: an RGB image (array, 0..255) laid on with uv 0..1.  A pattern without colour2 has a darker shade of the same colour."""
         name = f"{colour} {rough} {metal} {kind} {pattern} {size} {colour2} {id(picture) if picture is not None else ''} {bright}"
         if name not in self.names:
             at = -1
@@ -69,7 +70,7 @@ class Thing(Kit):
             old = self.mat
             self.material(name, "#808080", rough=rough, metal=metal, kind=kind)
             self.mat = old
-            self.palette[self.names[name]].update(light=_light(colour), light2=_light(colour2) if colour2 else [0, 0, 0], own=PATTERNS.index(pattern), own_size=size, picture=at, bright=bright)
+            self.palette[self.names[name]].update(light=_light(colour), light2=_light(colour2) if colour2 else [0.7 * c for c in _light(colour)], own=PATTERNS.index(pattern), own_size=size, picture=at, bright=bright)
         with self.use(name):
             yield self
 
@@ -110,11 +111,11 @@ class Thing(Kit):
         return float(px.min()), float(px.max()), float(pz.min()), float(pz.max())
 
 
-def picture_of(name, samples, tool, threads=4, scale=1.0):
-    """-> r g b (linear, times the share), share [h, w, 4], and the place (x0, x1, z0, z1) in metres.  Sides are a multiple of 4 texels, so that no two things share a block of a compressed texture."""
+def picture_of(name, samples, tool, threads=4, finer=1.0, cache=None):
+    """-> r g b (linear, times the share), share [h, w, 4], and the place (x0, x1, z0, z1) in metres.  finer: factor for the density.  cache: folder for pictures that were drawn before from exactly the same model."""
     t = THINGS[name]
     if "flat" in t:
-        w, h = (max(4, int(np.ceil(s * t["density"] / 4)) * 4) for s in t["size"])
+        w, h = (max(4, int(np.ceil(s * t["density"] * finer / 4)) * 4) for s in t["size"])
         p = np.asarray(t["flat"](w, h), float) / 255.0
         rgb = p[..., :3] if t["paint"] else np.where(p[..., :3] > 0.04045, ((p[..., :3] + 0.055) / 1.055) ** 2.4, p[..., :3] / 12.92)
         return np.dstack([rgb * p[..., 3:], p[..., 3]]).astype("f4"), (-t["size"][0] / 2, t["size"][0] / 2, 0.0, t["size"][1])
@@ -125,13 +126,21 @@ def picture_of(name, samples, tool, threads=4, scale=1.0):
         x0, x1, z0, z1 = k.bounds(v, t["distance"], t["eye"])
         if t["floor"]:
             z0 = min(z0, 0.0) - 0.02
-        q = t["density"] * scale
+        q = t["density"] * finer
         w, h = (max(4, int(np.ceil((b - a) * q / 4 + 0.05)) * 4) for a, b in ((x0, x1), (z0, z1)))
-        cx, x0, x1 = (x0 + x1) / 2, 0, 0
+        cx = (x0 + x1) / 2
         x0, x1 = cx - w / q / 2, cx + w / q / 2
         z0, z1 = (z1 - h / q, z1) if t["hang"] else (z0, z0 + h / q)
-        subprocess.run([str(tool), f"{d}/in.bin", f"{d}/out.f32", str(w), str(h), *(f"{a:.5f}" for a in (x0, x1, z0, z1, t["distance"], t["eye"])), str(int(t["floor"])), str(int(t["paint"])), str(samples), str(threads)], check=True)
-        return np.fromfile(f"{d}/out.f32", "<f4").reshape(h, w, 4), (x0, x1, z0, z1)
+        how = [str(w), str(h), *(f"{a:.5f}" for a in (x0, x1, z0, z1, t["distance"], t["eye"])), str(int(t["floor"])), str(int(t["paint"])), str(samples)]
+        out = Path(d) / "out.f32"
+        if cache:
+            key = hashlib.sha1(Path(f"{d}/in.bin").read_bytes() + (HERE / "tracer.cpp").read_bytes() + " ".join(how).encode()).hexdigest()
+            out = Path(cache) / f"{name}_{key[:16]}.f32"
+        if not out.exists():
+            part = out.with_suffix(".part")
+            subprocess.run([str(tool), f"{d}/in.bin", str(part), *how, str(threads)], check=True)
+            part.rename(out)
+        return np.fromfile(out, "<f4").reshape(h, w, 4), (x0, x1, z0, z1)
 
 
 # ---- people from the library of the streets (people/make.py), in the poses of web/src/world/people_moves.js ----

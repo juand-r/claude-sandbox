@@ -1,6 +1,6 @@
 // Start of the page.  The title stands in index.html and works before the game has arrived.  With ?tool=1 there is only the picture:
 // the tools (tools/shot.mjs, tests) wait for window.game.isReady or window.gameError and drive the game themselves; ?tool=1&ui=1 shows the interface too,
-// ?parts=City,Sky loads only these classes of features.js.
+// ?parts=City,Sky loads only these classes of features.js; ?trade=bar,old_restaurant makes every shop one of these (world/facade/room_sheet.js).
 import { Start } from './ui/start.js';
 import { trouble, kindOf, watchFiles, watchGame } from './ui/trouble.js';
 
@@ -12,7 +12,7 @@ const CODE = 0.04, INIT = 0.55;                                    // shares of 
 try {
   const { Game } = await import('./core/loop.js'), { FEATURES } = await import('./features.js'), parts = q.get('parts')?.split(',');
   start.progress(CODE, 'city');
-  const game = window.game = new Game(document.getElementById('view'), { tool, compress: q.has('compress'), hidden: q.get('hidden') !== '0', tier: q.get('tier'), features: FEATURES.filter((F) => !parts || F.always || parts.includes(F.name)) });
+  const game = window.game = new Game(document.getElementById('view'), { tool, compress: q.has('compress'), hidden: q.get('hidden') !== '0', tier: q.get('tier'), trade: q.get('trade'), features: FEATURES.filter((F) => !parts || F.always || parts.includes(F.name)) });
   await game.init((share, what) => start.progress(CODE + (INIT - CODE) * share, what));
   if (!tool) { watchGame(game); game.ui.start(start, INIT); game.run(); }
 } catch (e) {

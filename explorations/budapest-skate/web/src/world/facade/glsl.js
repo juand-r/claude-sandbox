@@ -231,8 +231,8 @@ void main() {
   else if (glass) { s.normal = N; pane(s, h, pn, T); }
   else if (share.g > 0.5 || share.a > 0.5) finish(s, h, share.g > 0.5 ? M_FRAME : special, seed, spot);
   else {
-    vec3 mean = tint * (max(b.trim, share.r) > 0.5 ? 1.0 : wallShare + share.r) ; mean = mix(mean, trimTint(h), max(b.trim, share.r) > 0.5 ? 0.0 : saturate(max(b.trim, share.r))); float cloth = window ? shutterShare(h) * SHUTTER_MEAN : 0.0; mean += mix(h.frame, shutterMean(h), cloth) * share.g + look(special, h, seed).tint * share.a + mix(vec3(paneMean(h, what)), shutterMean(h), cloth) * share.b;
-    skin(s, h, k, mean * b.tone, spot); if (share.b > 0.02 && uNight.z > 0.0) s.glow = lampIn(h, pcg(seed), what) * 0.45 * share.b; if (kind != ${KIND.yard} && wallShare > 0.5 && height < 0.04) graffiti(s, h, cu, pxs, len);
+    vec3 mean = tint * (max(b.trim, share.r) > 0.5 ? 1.0 : wallShare + share.r) ; mean = mix(mean, trimTint(h), max(b.trim, share.r) > 0.5 ? 0.0 : saturate(max(b.trim, share.r))); float cloth = window ? shutterShare(h) * SHUTTER_MEAN : 0.0; vec3 lit, shine; paneMean(h, pcg(seed), what, lit, shine); mean += mix(h.frame, shutterMean(h), cloth) * share.g + look(special, h, seed).tint * share.a + mix(lit, shutterMean(h), cloth) * share.b;
+    skin(s, h, k, mean * b.tone, spot); s.glow = shine * share.b; if (kind != ${KIND.yard} && wallShare > 0.5 && height < 0.04) graffiti(s, h, cu, pxs, len);
   }
   s.extra = max(s.extra, shade); put(s, N, v, top);
 }`;

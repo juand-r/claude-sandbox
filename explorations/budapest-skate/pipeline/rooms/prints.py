@@ -125,8 +125,11 @@ def painting(w=80, h=60, seed=1, kind=0):
         for i in range(14):
             a, b = rng.uniform(0, W), rng.uniform(0, H)
             r = rng.uniform(0.08, 0.35) * H
-            d.ellipse((a - r, b - r * 0.7, a + r, b + r * 0.7), fill=tuple(int(q) for q in rng.uniform(40, 220, 3)))
+            d.ellipse((a - r, b - r * 0.7, a + r, b + r * 0.7), fill=CLOTH[int(rng.integers(len(CLOTH)))])
     return small(im, 0.7)
+
+
+GLOWING = ["#e9edf2", "#5fa8d8", "#2f62b0", "#e8b34a", "#d9603a", "#4aa08a", "#1d2a4a", "#b8d3e6"]
 
 
 def screen(w=80, h=46, seed=1, kind=0):
@@ -155,14 +158,17 @@ def screen(w=80, h=46, seed=1, kind=0):
         im, d, W, H = canvas(w, h, "#18203a")
         for _ in range(9):
             a, b, r = rng.uniform(0, W), rng.uniform(0, H), rng.uniform(0.1, 0.4) * H
-            d.ellipse((a - r, b - r, a + r, b + r), fill=tuple(int(q) for q in rng.uniform(60, 255, 3)))
+            d.ellipse((a - r, b - r, a + r, b + r), fill=GLOWING[int(rng.integers(len(GLOWING)))])
     return small(im, 0.4)
+
+
+CLOTH = ["#efe8d8", "#f2f1ec", "#1f2430", "#7a1f24", "#b8382c", "#24405f", "#3f6f8f", "#2f4a3a", "#7f8f5a", "#d9a441", "#e0c9a0", "#4a3327", "#8c8f91", "#c9785a", "#51324a"]          # colours of book covers and of what is printed on them
 
 
 def cover(w=18, h=26, seed=1):
     """Cover of a book."""
     rng = np.random.default_rng(seed)
-    a, b, c = (tuple(int(q) for q in rng.uniform(30, 235, 3)) for _ in range(3))
+    a, b, c = (CLOTH[int(i)] for i in rng.choice(len(CLOTH), 3, replace=False))
     im, d, W, H = canvas(w, h, a)
     k = int(rng.integers(4))
     if k == 0:

@@ -172,36 +172,7 @@ def ice_photo(w, h):
     return done(im)
 
 
-# ---- cloths, films, lights ----
-@flat("lace", 0.8, 0.5, 105)
-def lace(w, h):
-    """A half curtain of lace on a rod; joins with itself sideways."""
-    y, x = np.mgrid[:h * F, :w * F] / F
-    fold = 0.5 + 0.5 * np.cos(x / w * 2 * math.pi * 9 + 0.6 * np.sin(y / h * 3))
-    low = h - 5 + 4 * np.abs(np.cos(x / w * math.pi * 8))
-    q = np.hypot((x / w * 8 * 5) % 5 - 2.5, (y * 0.42) % 5 - 2.5)
-    a = np.where(y < low, 0.62 + 0.25 * fold - 0.3 * (q < 1.1) - 0.18 * ((x * 1.0) % 2 < 0.8), 0)
-    band = np.abs(y - (low - 6)) < 1.2
-    a = np.where(band & (y < low), 0.95, a) * (y > 3)
-    c = np.dstack([np.full_like(a, v) * (0.8 + 0.2 * fold) for v in (244, 240, 228)])
-    rod = y <= 2.4
-    c[rod], a[rod] = (181, 138, 62), 1.0
-    return done(Image.fromarray(np.dstack([c, a * 255]).clip(0, 255).astype(np.uint8), "RGBA"))
-
-
-@flat("half_curtain", 0.8, 0.5, 80, paint=True)
-def half_curtain(w, h):
-    """A half curtain of chequered cloth on a rod, in the paints of the shop; joins with itself sideways."""
-    y, x = np.mgrid[:h * F, :w * F] / F
-    fold = 0.62 + 0.38 * np.cos(x / w * 2 * math.pi * 8)
-    n = w / 8
-    m = ((np.floor(x / w * 16 + 0.18 * np.sin(x / w * 2 * math.pi * 8)) % 2) + (np.floor(y / (n / 2)) % 2)) / 2
-    rgb = np.dstack([255 * m, np.zeros_like(m), 255 * (1 - m) * 0.95]) * fold[..., None]
-    rod = y <= 2
-    rgb[rod] = (0, 200, 0)
-    return done(Image.fromarray(np.dstack([rgb, np.where(y > h - 1.5, 0, 255)]).clip(0, 255).astype(np.uint8), "RGBA"))
-
-
+# ---- signs and lights ----
 @flat("ring_18", 0.62, 0.62, 80)
 def ring_18(w, h):
     """The sign on the covered window of a tobacco shop: a ring with 18 in it."""
@@ -246,11 +217,3 @@ def paper_flowers(w, h):
     for x, y in ((0.38, 0.2), (0.5, 0.12)):
         d.polygon([(a * x, b * y), (a * (x + 0.09), b * (y + 0.03)), (a * (x + 0.02), b * (y + 0.12))], fill="#2d7fc1"), d.polygon([(a * (x - 0.03), b * (y - 0.05)), (a * (x + 0.04), b * (y + 0.02)), (a * x, b * (y + 0.05))], fill="#8fc4e0")
     return done(im)
-
-
-@flat("snow", 0.9, 0.34, 80)
-def snow(w, h):
-    """White frost that a film leaves on the glass of surgeries, with a stripe of small squares at its edge; joins with itself sideways."""
-    y, x = np.mgrid[:h * F, :w * F] / F
-    a = np.where(y > h * 0.22, 0.86, np.where((x % 6 < 4) & (y > h * 0.06) & (y < h * 0.17), 0.8, 0.0))
-    return done(Image.fromarray(np.dstack([np.full_like(a, 226), np.full_like(a, 233), np.full_like(a, 235), a * 255]).astype(np.uint8), "RGBA"))

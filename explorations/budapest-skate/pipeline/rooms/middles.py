@@ -527,9 +527,11 @@ def _chair_barber(k, pad, steel, x=0, y=-0.18, yaw=18):
 def haircut(k):
     """Somebody has the hair cut: the client under a cape, seen from the side, the hairdresser behind."""
     _chair_barber(k, "#1c1c1f", "#c3c7ca", 0, 0, -88)
-    someone(k, "woman", ["head_bob", "top_jumper", "bottom_slim"], "#2b3142", "#2b3142", "#8a5a2c", "sit", 0.1, x=-0.02, y=0.0, z=0.1, yaw=92)
-    with k.ink("#2b2e34", rough=0.8):                               # cape
-        k.lathe([(0.42, 0.42), (0.36, 0.62), (0.3, 0.86), (0.22, 1.06), (0.09, 1.2), (0.06, 1.24)], 20, 0.02, 0, 0.1)
+    someone(k, "woman", ["head_bob", "top_jumper", "bottom_slim"], "#5b6b86", "#2b3142", "#8a5a2c", "sit", 0.1, x=-0.02, y=0.0, z=0.1, yaw=92)
+    with k.ink("#5b6b86", rough=0.8), k.at(0.1, 0, 0.1, pitch=0, yaw=0):                               # cape: over the shoulders and the knees, open at the neck
+        k.lathe([(0.36, 0.40), (0.34, 0.52), (0.28, 0.66), (0.24, 0.80), (0.225, 0.98), (0.16, 1.08), (0.075, 1.13)], 24, -0.06, 0, 0)
+    with k.ink("#eceae4", rough=0.9):                               # paper round the neck
+        k.lathe([(0.078, 1.12), (0.066, 1.17)], 16, -0.0, 0, 0.1)
     someone(k, "man", ["head_curly", "top_tee", "bottom_straight"], "#1d1e22", "#26282e", "#1f1712", "talk", 0.32, x=-0.5, y=0.12, yaw=66)
 
 
@@ -863,6 +865,7 @@ def cages(k):
     for x, c in ((-0.42, "#b8341f"), (0.05, "#3b8a4a"), (0.45, "#2d62a3")):
         with k.ink(c, rough=0.45):
             soft(k, 0.36, 0.16, 0.5, x, -0.31, 0, 0.35)
+        k.card(0.24, 0.24, x, -0.395, 0.13, P.sign("TÁP", 40, 40, "#f2efe6", c))
 
 
 @thing("sideboard", USUAL, paint=True, **HERE)

@@ -10,6 +10,7 @@ import * as F from './facade/glsl.js';
 import { Pieces, reliefDefines } from './facade/pieces.js';
 import { Near } from './facade/near.js';
 import { Stains } from './facade/stains.js';
+import { Rooms, shopDefines } from './facade/room_sheet.js';
 import { SAMPLERS, setSamplers, WALL_STRIDE } from './facade/layout.js';
 import { ROOF_STRIDE } from './roof_mesh.js';
 import { BOXES_FROM } from '../render/shadows.js';
@@ -29,7 +30,7 @@ export class City {
 
   also = null;                                                     // a second place [x, y, z] to load the city around, set before the camera jumps there
 
-  constructor(g) { this.g = g; this.regions = new Map(); this.queue = []; this.flying = 0; this.listeners = []; this.pieces = new Pieces(); this.near = new Near(this); this.stains = new Stains(); }
+  constructor(g) { this.g = g; this.regions = new Map(); this.queue = []; this.flying = 0; this.listeners = []; this.pieces = new Pieces(); this.near = new Near(this); this.stains = new Stains(); this.rooms = new Rooms(); }
 
   async init() {
     const { gpu } = this.g, gl = gpu.gl;
@@ -38,7 +39,7 @@ export class City {
     this.table = gpu.texture({ format: gl.RGBA32UI, w: this.index.tableWidth * BUILDING_WORDS, h: Math.max(1, this.index.rows), filter: gl.NEAREST });
     this.skyVis = gpu.texture({ target: gl.TEXTURE_2D_ARRAY, format: gl.R8, w: 256, h: 256, d: LAYERS });
     this.layers = Array.from({ length: LAYERS }, (_, i) => LAYERS - 1 - i);
-    const defines = reliefDefines(this.g), p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs, defines }), depth: gpu.program(name + 'Depth', vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 } }) });
+    const defines = { ...reliefDefines(this.g), ...shopDefines(this.g) }, p = (name, vs, fs, attribs) => ({ full: gpu.program(name, vs, fs, { attribs, defines }), depth: gpu.program(name + 'Depth', vs, S.DEPTH_FS, { attribs, defines: { DEPTH_ONLY: 1 } }) });
     const wallFs = F.wallFs(this.index, this.g.materials);
     this.prog = {
       walls: p('walls', F.WALL_VS, wallFs, F.WALL_ATTRIBS), roofs: p('roofs', S.ROOF_VS, S.roofFs(this.index, this.g.materials), S.ROOF_ATTRIBS),
@@ -46,7 +47,7 @@ export class City {
     };
     // walls of tiles in which the near mesh stands behind real holes
     this.cut = { full: gpu.program('wallsCut', F.WALL_VS, wallFs, { attribs: F.WALL_ATTRIBS, defines: { ...defines, CUT: 1 } }), depth: gpu.program('wallsCutDepth', F.WALL_VS, F.wallCutFs(this.index), { attribs: F.WALL_ATTRIBS, defines: { CUT: 1, DEPTH_ONLY: 1 } }) };
-    await this.pieces.init(this.g, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(this.g);
+    await this.pieces.init(this.g, DATA + 'pieces/'); this.near.init(gpu, LAYERS); this.stains.init(this.g); this.rooms.init(gpu);
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } if (data.far) { this.simple(data); return; } if (data.light) { this.g.lamps.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
@@ -187,7 +188,7 @@ export class City {
     list.sort((a, b) => a[0].dist - b[0].dist);                    // near things first, they hide the others
     gpu.bind(UNIT.buildings, this.table);
     if (!shadow) gpu.bind(0, this.skyVis);
-    gpu.bind(SAMPLERS.tNear, this.near.flags); gpu.bind(SAMPLERS.tOpen, this.pieces.open); gpu.bind(UNIT.facA, this.pieces.relief); gpu.bind(UNIT.facB, this.pieces.shares); if (this.pieces.normals && !shadow) gpu.bind(UNIT.facN, this.pieces.normals); gpu.bind(SAMPLERS.tStains, this.stains.noise); gpu.bind(SAMPLERS.tTags, this.stains.tags);
+    gpu.bind(SAMPLERS.tNear, this.near.flags); gpu.bind(SAMPLERS.tOpen, this.pieces.open); gpu.bind(UNIT.facA, this.pieces.relief); gpu.bind(UNIT.facB, this.pieces.shares); if (this.pieces.normals && !shadow) gpu.bind(UNIT.facN, this.pieces.normals); gpu.bind(SAMPLERS.tStains, this.stains.noise); gpu.bind(SAMPLERS.tTags, this.stains.tags); this.rooms.bind();
     const holes = view.kind !== 'probe' && !(shadow && view.cascade > 1);                                  // where the near mesh is drawn, the walls have holes for it
     const pass = (prog, part, bitsOf) => {
       let u = null;

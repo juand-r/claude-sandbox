@@ -16,7 +16,7 @@ ${index.styles.map((s, i) => `#define STYLE_${s.toUpperCase()} ${i}`).join('\n')
 ${index.uses.map((s, i) => `#define USE_${s.toUpperCase()} ${i}u`).join('\n')}
 #define FLAG_SHOPS 1u
 #define FLAG_GALLERY 2u
-struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, shopB, shut, glass, awning; uint seed, flags, use, tenant; bool lined; };          // tenant: a number for each shop, 0 where there is none; set by tenantOf()
+struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, shopB, shut, glass, awning, trade, nth, wide; uint seed, flags, use, tenant; bool lined, old; };          // tenant: a number for each shop, 0 where there is none; trade: trades.js; nth: this axis is the how many-th of the wide axes of the shop; old: a shop of the old kind (étkezde, söröző); all set by tenantOf()
 float u8at(uint v, int i) { return float((v >> uint(8 * i)) & 255u); }
 vec3 rgbAt(uint v) { return toLinear(vec3(float(v & 255u), float((v >> 8u) & 255u), float((v >> 16u) & 255u)) / 255.0); }
 House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
@@ -25,7 +25,7 @@ House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
   h.wall = rgbAt(b.x); h.dirt = u8at(b.x, 3) / 255.0; h.trim = rgbAt(b.y); h.plaster = int(b.y >> 24u); h.frame = rgbAt(b.z); h.glass = int(b.z >> 24u); h.base = rgbAt(b.w); h.baseMat = int(b.w >> 24u); h.shop = int((c.y >> 8u) & 255u);
   h.corniceKind = int(c.z & 255u); h.courses = int((c.z >> 8u) & 255u); h.quoins = int((c.z >> 16u) & 255u); h.rustic = int((c.z >> 24u) & 7u); h.lined = h.rustic == 4 || ((c.z >> 27u) & 1u) != 0u; h.parapet = int(c.w & 255u); h.awning = int(c.w >> 24u);
   h.low = h.groundH + (h.rustic > 0 && h.rustic < 4 && h.levels > 3.5 && hashU(h.seed + 71u) < 0.3 ? h.floorH : 0.0);          // up to here the wall has the colour and the stones of the ground floor; on some houses one storey more
-  h.lit = u8at(d.y, 2) / 255.0; h.curtain = u8at(d.y, 3) / 255.0; h.use = (d.z >> 8u) & 255u; h.shopB = int(d.x >> 24u); h.shut = int(d.w & 255u); h.tenant = 0u;
+  h.lit = u8at(d.y, 2) / 255.0; h.curtain = u8at(d.y, 3) / 255.0; h.use = (d.z >> 8u) & 255u; h.shopB = int(d.x >> 24u); h.shut = int(d.w & 255u); h.tenant = 0u; h.trade = h.nth = 0; h.wide = 1; h.old = false;
   return h;
 }
 `;
@@ -33,6 +33,7 @@ House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
 // colour and share, for graffiti and signs
 const pick = (name, list) => { let sum = 0; const total = list.reduce((a, b) => a + b[1], 0); return `vec3 ${name}(float t) { return ${list.slice(0, -1).map(([c, w]) => `t < ${num((sum += w / total))} ? ${colour(c)} : `).join('')}${colour(list[list.length - 1][0])}; }`; };
 
+const shares = (n) => { const all = n.reduce((a, b) => a + b); let sum = 0; return n.map((x) => num((sum += x) / all)).join(', '); };
 const INVERSE = 36113;                                             // 1009 * 36113 = 1 + 556 * 65536
 export function surfaces(index, materials) {
   const old = materials.layers[materials.number.plaster_weathered], NEED = ['tint_above', 'mean_tinted']; for (const n of NEED) if (!old[n]) throw new Error(`materials.json: plaster_weathered has no ${n}`);
@@ -131,10 +132,13 @@ struct Look { vec3 tint; int k; };
 ${pick('shopPaint', [['#2c2d2f', 0.26], ['#d8d4c8', 0.13], ['#4a3024', 0.13], ['#6d4a31', 0.09], ['#2d4636', 0.11], ['#8b8d8c', 0.1], ['#6a2a27', 0.06], ['#2f6a68', 0.04], ['#2f4666', 0.04], ['#b58f3c', 0.02], ['#a9967a', 0.02]])}
 bool sells(House h, int piece) { return piece > 0 && (piece == h.shop || piece == h.shopB); }                             // a shop that is not closed for good
 ${pick('shutterPaint', [['#8f9090', 0.5], ['#c9c6bd', 0.2], ['#6b5442', 0.18], ['#4c5a50', 0.12]])}
+// Stand-in until the pipeline tells the trade of every shop: by chance, with the shares that the trades have in the whole city (number of places in the order of trades.js).
+const float SHARES[] = float[](${shares([483, 1607, 780, 409, 763, 962, 397, 1172, 137, 146, 107, 417, 260, 572, 121, 227, 404, 685, 558, 189, 360, 231, 1824, 466, 334, 1218, 449, 255, 2293, 504, 803, 1600, 506, 62, 72, 134])});
 void tenantOf(inout House h, int piece, uint field) {
   if (!sells(h, piece) && (piece == 0 || piece != h.shut)) return;
   uint axis = ((field - h.seed * 31u) * ${INVERSE}u) & 65535u; h.tenant = pcg(h.seed * 977u + (axis >> 1u)) | 1u; if (piece == h.shut) { h.frame = shutterPaint(hashU(h.tenant + 3u)); return; }
   h.frame = mix(h.frame, shopPaint(hashU(h.tenant + 3u)), step(0.2, hashU(h.tenant + 4u)));       // one in five has the paint of the house
+  h.nth = int(axis & 1u); h.wide = 2; h.old = hashU(h.tenant + 18u) < 0.12; float t = hashU(h.tenant + 19u); while (h.trade < SHARES.length() - 1 && t > SHARES[h.trade]) h.trade++;
 }
 // Some tenants have changed their windows: white plastic in old houses, brown foil in the blocks.
 vec3 frameTint(House h, uint seed) {

@@ -191,7 +191,7 @@ def stool(k, x=0, y=0, h=0.75, seat="A", leg="C0.5", back=False):
 
 
 def round_table(k, r=0.35, h=0.74, x=0, y=0, top="B", leg="C0.12", rough=0.35):
-    with k.ink(top, rough=rough, pattern="grain_u", size=(1, 1), colour2=top[0] + f"{0.7 * float(top[1:] or 1):.2f}" if top[0] in "ABC" else None):
+    with k.ink(top, rough=rough, pattern="grain_u", size=(1, 1)):
         k.lathe([(r * 0.97, h - 0.028), (r, h - 0.022), (r, h - 0.006), (r * 0.985, h), (0, h)], 28, x, y)
     with k.ink(leg, rough=0.4):
         k.lathe([(0.21, 0), (0.21, 0.015), (0.05, 0.05), (0.028, 0.09), (0.026, h - 0.06), (0.08, h - 0.028)], 16, x, y)
