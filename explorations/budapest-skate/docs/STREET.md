@@ -134,6 +134,31 @@ Looked at (Wikimedia Commons, all by Globetrotter19, not in the repository):
 
 Four photographs are few. They support "not usually", and no share.
 
+### Before the next packing of the whole city
+
+Branch `round6-shops`, 28 December 2026. New since the last packing: Kádár étkezde, the kinds escape, coffee_tea, sweets, china and fabric, plaques beside the openings, lamps before shops that follow the opening hours, words of invented shops, no sign before the
+leaf of a door. Only the ten regions round Klauzál tér, Andrássy út, the Danube side of the inner city and the ring were packed and looked at with it.
+
+Four things are not steps of `pack_all.sh` or come too late in it. They must run first, inside `pipeline/`:
+
+```
+python objects_fronts.py && python objects_furniture.py && python objects_places.py && python objects_parking.py && python objects_names.py && python objects.py join
+python -m modules.base bake shop_tall shop_broad grd_arch_bars ecl_pair_frame && python pack_pieces.py
+python props/figures.py plaque
+python pack_rooms.py          # step 35 as well; without it the first look at the city shows shops without the new things
+```
+
+Then steps 6 `facade_table.py`, 9 `landing_stages.py`, 10 `pack_buildings.py`, 14 `pack_library.py`, 18 `pack_shops.py`, 19 `pack_props.py`, 21 and 22 `pack_names.py`, 24 `pack_walks.py`, 25 `pack.py all`, 26 `pack_far.py`, 27 `pack_lamps.py`, each for all regions: the
+numbers of the trades and of the words have changed, and the game stops with an error when two regions come from different lists. The code of the game and the packed fronts belong together for the same reason. Afterwards `node --test tests/names_text.test.mjs`
+and `python tests/shops_test.py` must pass; before that the test "all signs of the packed regions" fails, because the regions of the shared build still have the words of an older list.
+
+Left to do:
+
+- The bars of the broad window look dashed at tier low from the other side of the street, and the darker wall right of the second oval sign is not modelled.
+- Window frames of other houses are painted planks whose joints show from less than about 3 m.
+- The game knows no days of the week: Kádár is open from 11 to 17 o'clock on every day.
+- Rooms of the kinds fabric and escape were not looked at in a picture. View: `node tools/shot.mjs` before one of the shops that `objects_places.py` counts as `fabric`.
+
 ## Quality
 
 The measure is a street in Budapest, seen by somebody who lives there. Look at the photographs in `/home/user/budapest-raw/ref/` and search Wikimedia Commons for more (User-Agent
