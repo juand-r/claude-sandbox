@@ -161,7 +161,7 @@ def strip(k, x, z):
     else:
         pane(k, p, -0.03, "small")
     with k.use("grid"):
-        lv.poly_face(k, p, 0.03 if k.lod == 0 else -0.1, uv0=start)
+        lv.poly_face(k, p, -0.01 if k.lod == 0 else -0.1, uv0=start)
 
 
 def narrow(k, a, b, x, groups, balcony=False, base=0):

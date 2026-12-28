@@ -7,7 +7,7 @@ Models: `pipeline/landmarks/<key>.py`, shared parts in `pipeline/landmarks/share
 | ministry_agriculture | Ministry of Agriculture, Kossuth Lajos tér 11 | finished | r7700814, w1245205432 | 31,896 / 9,464 / 1,310 | 223,625 |
 | bedo_house | Bedő house, Honvéd utca 3 | finished | r12981 | 3,943 / 917 / 353 | 40,344 |
 | adria_palace | Adria palace, Szabadság tér 16 | finished | r3516896 | 20,047 / 3,995 / 982 | 146,604 |
-| white_house | White House (offices of the members of parliament), Széchenyi rakpart 19 | finished | r11764 | 11,034 / 2,275 / 544 | 45,387 |
+| white_house | White House (offices of the members of parliament), Széchenyi rakpart 19 | finished | r11764 | 11,034 / 2,275 / 544 | 44,894 |
 | danube_palace | Danube Palace (Lipótváros casino), Zrínyi utca 5 | finished | w24052098 | 11,769 / 2,118 / 470 | 85,804 |
 | st_francis_church | Church of Saint Francis of Assisi, Bakáts tér | finished | w54246264 | 20,514 / 3,779 / 1,016 | 122,441 |
 | st_joseph_church | Church of Saint Joseph, Horváth Mihály tér | finished | w164704143 | 16,144 / 3,866 / 624 | 107,927 |
@@ -68,7 +68,7 @@ Compared with the photograph of 2024 from the lawn. Guessed: the fronts in the t
 ## White House (offices of the members of parliament), Széchenyi rakpart 19
 
 Two long wings clad with travertine, colonnade on the quay, loggia, strips of small windows in the narrow fronts, higher block in the middle.
-Compared with the photograph from the river (2013) and frontal ones (2015). In the photograph from the river the five rows of windows stand 3.6 percent further apart than in the model (half a metre over the whole height); the length and the top of the wall agree. Year from the map (1947); a photograph of 1950 shows it finished. Architect: no source could be opened, so none is given. Guessed: front towards Balassi Bálint utca, inner court. The far level has 544 triangles, 44 more than the limit for a house.
+Compared with the photograph from the river (2013) and frontal ones (2015). In the photograph from the river the five rows of windows stand 3.6 percent further apart than in the model (half a metre over the whole height); the length and the top of the wall agree. The small windows of the narrow fronts stand three by three as in that photograph; for the north end no photograph shows them clearly. Year from the map (1947); a photograph of 1950 shows it finished. Architect: no source could be opened, so none is given. Guessed: front towards Balassi Bálint utca, inner court. The far level has 544 triangles, 44 more than the limit for a house.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -157,7 +157,7 @@ Compared with three photographs of 2016 and 2017 whose cameras agree within a fe
 ## Checks of the finished models (28 December 2026)
 
 * `tests/landmark_solids.py`: all nine, open walls 0 m2, invisible walls 0 m2, gaps in floors 0 m2.
-* `pack_landmarks.py` in a private build: 885,152 bytes together (limit of the group 1.4 MB); `landmark_colours.py`: none above 6.0 (run on the exports of 18:25 UTC, before the last ones; the packing of the last ones gives means of 1.3 at most after the correction).
+* `pack_landmarks.py` in a private build: 884,659 bytes together (limit of the group 1.4 MB); `landmark_colours.py`: none above 6.0 (run on the exports of 18:25 UTC, before the last ones; the packing of the last ones gives means of 1.3 at most after the correction).
 * No house of the city overlaps one of the models by more than 1 m2, apart from those that are replaced.
 * `tests/landmark_ways.test.mjs`: five ways through the arcades of the ministry, the colonnade of the White House and under the canopy of the Erkel theatre are free. The test needs the models in `web/data/landmarks`.
 * Pictures of `tools/model.mjs` from the place of a photograph, by day and by night, of all nine beside the photograph.
