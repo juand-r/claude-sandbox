@@ -146,6 +146,7 @@ SEATING = {"yes", "sidewalk", "street", "pedestrian_zone", "garden", "patio", "t
 
 HOUSE_REACH = 7.0            # a place in the open this near to a house belongs to it
 NEXT_DOOR = 5.0              # a place this near to the house with its address belongs to that one
+IN_FRONT = 20.0              # the same for a point in the open: mappers put it on the pavement or in the garden
 IN_THE_YARD = 70.0           # so far from the middle of the street of its address may a place in a yard lie
 BEHIND = 15.0                # a shop farther behind the wall on the street than this has no window there, only a plate at the door
 NEAR_WALL, NEAR_WALL_HOME = 9.0, 25.0        # places deeper than this inside a crowded mall, or inside another crowded house, have no front of their own
@@ -259,20 +260,20 @@ def houses_of_addresses(fronts):
 
 def to_next_door(fronts, places, house, of):
     """of: houses_of_addresses().  Moves places whose point lies just beyond the party wall into the house with their address: that house stands at most NEXT_DOOR away, and the one in which the
-    point lies has another number in the same street."""
+    point lies has another number in the same street.  Places in the open belong to the house with their address if it stands at most IN_FRONT away, or if their outline touches it."""
     streets, moved = collections.defaultdict(set), 0
     for (street, _), hs in of.items():
         for h in hs:
             streets[h].add(street)
     for i, (q, g, _, t, _) in enumerate(places):
         street, h = t.get("addr:street"), int(house[i])
-        if g is not None or h < 0 or street not in streets[h] or "addr:housenumber" not in t:
+        if "addr:housenumber" not in t or h >= 0 and (g is not None or street not in streets[h]):
             continue
         right = sorted(set().union(*(of.get((street, x), set()) for x in numbers_of(t["addr:housenumber"]))))
         if not right or h in right:
             continue
-        d = shapely.distance(fronts.polys[right], shapely.Point(q))
-        if d.min() < NEXT_DOOR:
+        d = shapely.distance(fronts.polys[right], shapely.Point(q) if g is None else g)
+        if d.min() < (NEXT_DOOR if h >= 0 else IN_FRONT if g is None else TOUCH):
             house[i] = right[int(d.argmin())]
             moved += 1
     print(f"{moved} places moved next door, to the house with their address")
@@ -419,9 +420,9 @@ def fix_places(fronts, places, doors, inside_zone):
     for i in order:
         q, g, kind, t, _ = places[i]
         name = t.get("name", t.get("brand", t.get("operator", "")))
-        floor = floor_of(t)
-        layer = T.number(t.get("layer", "0").split(";")[0], 0)
         h = house[i]
+        floor = None if g is not None and h >= 0 and g.area > WHOLE_HOUSE * size[h] else floor_of(t)          # level=6 of a whole mall says how many floors it has
+        layer = T.number(t.get("layer", "0").split(";")[0], 0)
         if h < 0:
             if (floor or 0) < 0 or layer < 0 or t.get("location") == "underground":
                 count["underground"] += 1
