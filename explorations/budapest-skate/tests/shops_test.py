@@ -147,6 +147,13 @@ def test_an_invented_shop_does_not_say_what_a_real_one_beside_it_says():
         assert sorted(K.said(name)) == words, (name, K.said(name))
 
 
+def test_fashion_houses_have_their_name_alone():
+    rng = np.random.default_rng(1)
+    for name, kind, alone in (("Gucci", "clothes", True), ("Omega Boutique", "jewelry", True), ("COS", "clothes", True), ("Costes", "restaurant", False), ("Lushka", "clothes", False), ("Omega3 bisztró", "restaurant", False)):
+        assert R.name_alone(name, kind) == alone, name
+        assert not alone or N.look_of(None, name, kind, rng)[0] == R.LETTERS
+
+
 def test_layout_js_reads_what_python_writes():
     fronts = {3: [K.Front(0, 2, 11, "restaurant", flags=W.AWNED | W.OLD), K.Front(2, 1, -1, "", flags=W.GATE), K.Front(3, 8, -1, "vacant", "KIADÓ", W.CLOSED | W.SECOND)], 40: [K.Front(5, 1, 12, "bath", flags=W.GATE)]}
     sf, rows = K.pack(fronts)

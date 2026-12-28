@@ -144,6 +144,17 @@ KNOWN = {
     "Telekom": ("parlour", HEAVY, LIGHTBOX), "Yettel": ("blue", HEAVY, LIGHTBOX), "One": ("red", HEAVY, LIGHTBOX), "Vodafone": ("red", PLAIN, LIGHTBOX),
 }
 
+# Fashion houses and chains whose name says enough: single letters on the wall or the board, no word of the trade below and no sign at right angles
+NAME_ALONE = ("Aeron|Adidas|BOGGI|Bershka|Bobbi Brown|Bottega|Breitling|Burberry|C&A|COS|Calvin Klein|Calzedonia|Clinique|Coccinelle|Deichmann|Desigual|Douglas|Ecco|Emporium|Estée Lauder|Falconeri|Foot Locker|Furla|Geox|Gucci|Guess|H&M|"
+              "Helly Hansen|Hugo Boss|Humanic|Intimissimi|Jimmy Choo|Kazar|L'Occitane|Lacoste|Leica|Levi's|Lindt|Louis Vuitton|Lululemon|Lush|MAC Cosmetics|MAX&Co.|Mango|Massimo Dutti|Max Mara|Michael Kors|Moncler|Nespresso|Nike|Omega|"
+              "Oysho|Pandora|Pinko|Pull & Bear|Rolex|Springfield|Swarovski|TAG Heuer|Tezenis|The North Face|Tommy Hilfiger|Tumi|Women'secret|Zara|Zegna|iStyle").split("|")
+ALONE_KINDS = {"clothes", "shoes", "jewelry", "drugstore", "sports", "electronics", "furniture", "pastry", "cafe"}
+ALONE_COLOURS = ("night", "coal", "iron", "white")
+
+
+def name_alone(name, kind):
+    return kind in ALONE_KINDS and any(name.startswith(n) and not name[len(n):len(n) + 1].isalpha() for n in NAME_ALONE)
+
 # Name of a district beside its number, as on the plates.  Districts whose plates carry the name of the quarter instead, and quarters that the plates write in another way than the map
 DISTRICT = {1: "Várkerület", 3: "Óbuda-Békásmegyer", 4: "Újpest", 5: "Belváros-Lipótváros", 6: "Terézváros", 7: "Erzsébetváros", 8: "Józsefváros", 9: "Ferencváros", 10: "Kőbánya", 11: "Újbuda", 12: "Hegyvidék", 14: "Zugló",
             19: "Kispest", 20: "Pesterzsébet"}

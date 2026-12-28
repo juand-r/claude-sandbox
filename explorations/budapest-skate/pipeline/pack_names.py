@@ -253,6 +253,8 @@ def look_of(shop, name, kind, rng):
     for start, (c, f, o) in R.KNOWN.items():
         if name.startswith(start) and not name[len(start):len(start) + 1].isalpha():
             colour, face, form = c, f if f is not None else face, o if o is not None else form
+    if R.name_alone(name, kind):
+        return R.LETTERS, R.PLAIN, pick(rng, R.ALONE_COLOURS), R.CAPS
     flags = R.CAPS if face != R.SCRIPT and rng.random() < (0.55 if len(name) < 14 else 0.35) and name not in R.KNOWN else 0
     return form, face, colour, flags
 
@@ -561,6 +563,9 @@ def shops(signs, region, walls, mine, surface, fronts):
             kind, (name, word) = kinds[s["kind"][k]], texts[k]
             if not name and not word:
                 continue
+            alone = R.name_alone(name, kind)
+            if alone:
+                word = ""
             rng, seed = dice(name, round(float(s["e"][k])), round(float(s["n"][k]))), int(zlib.crc32(f"{name}{k}".encode()))
             here = [a for j, a in doors[int(region.src[i, 6])] if j == i]
             at = (u0 + u1) / 2 if u1 - u0 < 1 or not here else wall.middle(min(here, key=lambda a: abs(wall.middle(a) - (u0 + u1) / 2)))          # of a whole house: its door
@@ -596,7 +601,7 @@ def shops(signs, region, walls, mine, surface, fronts):
                 else:
                     later.append((i, at, k, name, word, kind, rng, seed))
                 continue
-            if rng.random() < R.KINDS[kind][4] and (not cloth or kind == "pharmacy"):
+            if rng.random() < R.KINDS[kind][4] and (not cloth or kind == "pharmacy") and not alone:
                 blade(signs, wall, edge, name, word, kind, rng, seed, low=low if not cloth else 3.6)
     for k, i in own.items():
         own_signs(signs, walls_[i], O.place(s["osm"][k]))

@@ -249,6 +249,8 @@ no room has only its sign, at its true place. Then invented shops fill the free 
 glazier, solarium or second-hand shop there, and more empty windows instead), `UNMAPPED` everywhere else. Houses that belong to one hotel, theatre, school or office of the
 state get none. `python shops_check.py` measures the distance of each sign from its true place, and counts signs that cover each other or a door.
 
+How a name looks (`names_rules.py`): each kind of shop has its forms, typefaces and colours, `KNOWN` holds chains with colours of their own, and `NAME_ALONE` fashion houses and chains whose name stands alone in single letters, without a word like DIVATÁRU below it.
+
 Where a name hangs (`pack_names.py`): on the board of the shop front; over the door of a hotel, theatre or museum on the front of the roof over that door, else on the wall between the arch and the first floor. `Wall.strip()` finds the flat strip that is
 left there: `relief()` reads from the meshes of the pieces how far cornices, keystones and the consoles of balconies stand out. Letters hang only on a flat wall and take the one of their two colours that stands out from it; in front of a keystone the
 name is a board, and where nothing is free it is an awning over the door. On landmark models `names_landmarks.py` looks for a flat place in the same way.
