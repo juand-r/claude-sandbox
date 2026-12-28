@@ -95,9 +95,10 @@ export class Pencil {
   }
   curveAt(v) { const x = v * CURVE, i = Math.min(CURVE - 1, Math.floor(x)); return this.curve[i] + (this.curve[i + 1] - this.curve[i]) * (x - i); }      // colour on the screen -> log2 of the light
 
+  giveBack({ gpu }) { if (this.trace) { gpu.free(this.trace); gpu.gl.deleteFramebuffer(this.fb); gpu.gl.deleteFramebuffer(this.over); this.trace = null; } }
+
   resize(g, r) {
-    const { gpu } = g;
-    if (this.trace) { gpu.free(this.trace); gpu.gl.deleteFramebuffer(this.fb); gpu.gl.deleteFramebuffer(this.over); }
+    const { gpu } = g; this.giveBack(g);
     this.trace = gpu.texture({ format: gpu.gl.RGBA8, w: r.aw, h: r.ah }); this.fb = gpu.target([this.trace]); this.over = gpu.target([r.t.g3], r.t.depth);
   }
 

@@ -66,6 +66,7 @@ export const CHOICES = {
   motion: ['system', ['system', 'less', 'full']],
   text: [1, { from: 0.85, to: 1.6 }],                              // size of the letters
   rate: [false, [false, true]],                                    // show the frame rate
+  thrift: [0, [0, 1, 2]],                                          // how much memory the game saves: 0 nothing, 1 some, 2 all it can.  Goes up by itself after the browser has taken the picture away (core/visit.js)
 };
 const allowed = (key, v) => { const rule = CHOICES[key]?.[1]; return Array.isArray(rule) ? rule.includes(v) : !!rule && typeof v === 'number' && v >= rule.from && v <= rule.to; };
 

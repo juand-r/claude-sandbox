@@ -1,53 +1,55 @@
 // The large map: the whole city, drawn like an engraved plan.  Drag, wheel or two fingers move it, a click goes there.
+//
+// It lies on the canvas of the game and is drawn by the same graphics context (map_plate.js, map_glyphs.js), while the world stands still and has given back its targets
+// (`lend` in render/renderer.js): opening the map lowers the memory.  Before, it had a canvas of its own and up to 120 tiles of a megabyte, and tablets lost the whole picture.
 import { h, text, flag, hide, button } from './dom.js';
 import { TownMap, ROMAN } from './map_data.js';
-import { drawTile, INK } from './map_draw.js';
-import { drawLabels, drawBorders } from './map_labels.js';
+import { MapPlate } from './map_plate.js';
+import { Pen } from './map_glyphs.js';
+import { drawLabels } from './map_labels.js';
 import { distance } from './aim.js';
-import { Unpainted } from './unpainted.js';
 import { note } from './trouble.js';
 import { clamp, damp } from '../core/math.js';
 
-const TILE = 512, LEVELS = [-5, 1], WORK = 9;                      // pixels of a tile; powers of two of the pixels per metre; milliseconds of drawing per frame (the world stands still)
+const SHARP = [4.2e6, 2.4e6, 0];                                   // pixels of the canvas while the map is open, by `thrift` of the settings; never fewer than the world has
+const WORK = 9;                                                    // milliseconds per frame for shapes that are still missing (the world stands still)
 const SCALE = [0.026, 2.2], WHEEL = 1.0016, SNAP = 160;            // pixels per metre, smallest and largest; metres to the next street
 const SHORT = 4, LONG = 34;                                        // letters of a second name that is worth showing: no abbreviations, and it has to fit
-const GRID = 128, PAN = 520;                                       // samples of the paint across a tile; pixels per second with keys and gamepad
+const PAN = 520;                                                   // pixels per second with keys and gamepad
 const CITY = { x0: -8700, x1: 13700, z0: -12500, z1: 7800 };       // the thirteen districts
 
 export class MapPage {
-  constructor(g, ui) { this.g = g; this.ui = ui; this.town = new TownMap(ui.streets); this.tiles = new Map(); this.at = { x: 0, z: 0, s: 0.2 }; this.to = { ...this.at }; this.pointers = new Map(); this.ownPad = true; this.hover = null; this.chosen = null; this.dirty = true; this.first = true; }
+  constructor(g, ui) { this.g = g; this.ui = ui; this.town = new TownMap(ui.streets); this.plate = new MapPlate(g, this.town); this.pen = new Pen(g); this.complete = false; this.at = { x: 0, z: 0, s: 0.2 }; this.to = { ...this.at }; this.pointers = new Map(); this.ownPad = true; this.hover = null; this.chosen = null; this.dirty = true; this.first = true; }
 
   build() {
-    this.canvas = h('canvas', { tabindex: 0, role: 'application', 'data-arrows': 'own', 'aria-label': 'Map of Budapest. Arrow keys move it, plus and minus zoom, Enter goes to the middle.' }); this.c = this.canvas.getContext('2d');
-    this.drawing = new Unpainted(GRID);
+    this.table = h('div', { class: 'table', tabindex: 0, role: 'application', 'data-arrows': 'own', 'aria-label': 'Map of Budapest. Arrow keys move it, plus and minus zoom, Enter goes to the middle.' });
     this.field = h('input', { type: 'search', placeholder: 'Street or place', 'aria-label': 'Search for a street or a place', autocomplete: 'off', spellcheck: 'false', oninput: () => this.search(), onkeydown: (e) => this.typed(e) });
     this.list = h('ul', { class: 'found', role: 'listbox', hidden: true });
     this.tip = h('div', { class: 'tip strip', hidden: true }, this.tipName = h('b'), this.tipText = h('span'), this.tipGo = button('Go there', () => this.travel(this.chosen), { class: 'go' }));
     this.state = h('p', { class: 'state' }); this.wait = h('p', { class: 'unfold', hidden: true }, 'Unfolding the map');
-    this.el = h('section', { id: 'map', class: 'page', 'aria-label': 'Map' }, this.canvas, h('i', { class: 'cross', 'aria-hidden': 'true' }), this.wait,
+    this.el = h('section', { id: 'map', class: 'page', 'aria-label': 'Map' }, this.table, h('i', { class: 'cross', 'aria-hidden': 'true' }), this.wait,
       h('div', { class: 'cartouche strip' }, h('h2', {}, 'Budapest'), this.state, this.field, this.list),
       this.tools = h('div', { class: 'tools' }, button('+', () => this.zoom(1.7), { 'aria-label': 'Closer', class: 'tool sign' }), button('–', () => this.zoom(1 / 1.7), { 'aria-label': 'Farther', class: 'tool sign' }), button('Me', () => this.home(), { class: 'tool' }), button('City', () => this.whole(), { class: 'tool' })),
       button('Close', () => this.ui.back(), { class: 'shut strip' }), this.tip, h('p', { class: 'source' }, 'Map data © OpenStreetMap contributors'));
-    this.ui.root.append(this.el); this.listen();
+    this.ui.root.append(this.el); this.listen(); this.plate.start(); this.pen.start().then(() => { this.letters = true; this.dirty = true; });
   }
 
   // ---- opening and closing ----
   enter(name, from) {
-    if (!this.el) this.build(); hide(this.el, false); this.from = from; this.hover = this.chosen = null; hide(this.tip, true); this.following = false; this.resize();
-    const { g } = this, d = g.districts, share = g.paint?.share ?? 1; text(this.state, `${g.mode === 'play' && d ? `${d.count} of ${d.list.length} districts are real. The red rings are tasks. ` : ''}${g.input.device === 'touch' ? 'Tap' : 'Click'} a place to go there.`);
-    if (g.mode === 'title') text(this.state, '');
-    if (share !== this.share || g.mode !== this.mode) { this.share = share; this.mode = g.mode; this.tiles.clear(); }
+    if (!this.el) this.build(); hide(this.el, false); this.from = from; this.hover = this.chosen = null; hide(this.tip, true); this.following = false; this.complete = false; this.resize();
+    const { g } = this, d = g.districts; text(this.state, g.mode === 'title' ? '' : `${g.mode === 'play' && d ? `${d.count} of ${d.list.length} districts are real. The red rings are tasks. ` : ''}${g.input.device === 'touch' ? 'Tap' : 'Click'} a place to go there.`);
+    if (g.mode === 'play') g.paint?.upload(1);                     // the chip gets the newest paint at once; as a rule it waits half a second
     const p = this.me(); if (this.first || Math.hypot(p[0] - (this.seen?.[0] ?? 1e9), p[2] - (this.seen?.[2] ?? 1e9)) > 200) this.home(true); this.first = false; this.seen = [...p];
-    if (!this.town.ready) { hide(this.wait, false); this.town.load().then(() => { hide(this.wait, true); this.dirty = true; }, (e) => { this.town = new TownMap(this.ui.streets); note('The map did not arrive.', { key: 'map', time: 0, label: 'Ask again', act: () => { if (this.ui.screen === 'map') this.enter('map'); } }); throw e; }); }
-    this.dirty = true; if (g.input.device !== 'touch') this.canvas.focus({ preventScroll: true });
+    if (!this.town.ready) this.town.load().catch((e) => { this.town = this.plate.town = new TownMap(this.ui.streets); note('The map did not arrive.', { key: 'map', time: 0, label: 'Ask again', act: () => { if (this.ui.screen === 'map') this.enter('map'); } }); throw e; });
+    this.dirty = true; if (g.input.device !== 'touch') this.table.focus({ preventScroll: true });
   }
-  leave() { hide(this.el, true); this.field.value = ''; hide(this.list, true); flag(this.el, 'going', false); }
+  leave() { hide(this.el, true); this.field.value = ''; hide(this.list, true); flag(this.el, 'going', false); this.plate.free(); this.w = 0; this.g.renderer.takeBack(); }
   me() { return this.g.player?.pos ?? this.g.cam.pos; }
   get rem() { return this.ui.rem; }
 
   resize() {
-    const w = innerWidth, H = innerHeight, r = Math.min(devicePixelRatio, 2, Math.sqrt(4.2e6 / (w * H))); if (w === this.w && H === this.h && r === this.r) return;
-    this.w = w; this.h = H; this.r = r; this.canvas.width = Math.round(w * r); this.canvas.height = Math.round(H * r); this.dirty = true;
+    const { renderer, settings } = this.g, w = innerWidth, H = innerHeight, most = Math.max(renderer.q.maxOutput * 1e6, SHARP[settings.get('thrift')]), r = Math.min(devicePixelRatio, 2, Math.sqrt(most / (w * H))); if (w === this.w && H === this.h && r === this.r) return;
+    this.w = w; this.h = H; this.r = r; renderer.lend(Math.round(w * r), Math.round(H * r)); this.draw();                            // at once: a canvas with a new size is empty
   }
   home(now) { const p = this.me(); this.look(p[0], p[2], Math.min(this.w, this.h) / 2600, now); }
   whole() { this.look((CITY.x0 + CITY.x1) / 2, (CITY.z0 + CITY.z1) / 2, Math.min(this.w / (CITY.x1 - CITY.x0), this.h / (CITY.z1 - CITY.z0)) * 0.96); }
@@ -59,7 +61,7 @@ export class MapPage {
 
   // ---- hands ----
   listen() {
-    const c = this.canvas, P = this.pointers; let moved = 0;
+    const c = this.table, P = this.pointers; let moved = 0;
     c.addEventListener('pointerdown', (e) => { if (e.button) return; if (!P.size) moved = 0; P.set(e.pointerId, [e.clientX, e.clientY]); c.setPointerCapture(e.pointerId); this.g.input.device = e.pointerType === 'touch' ? 'touch' : 'keyboard'; });
     c.addEventListener('pointermove', (e) => {
       const p = P.get(e.pointerId); if (!p) { if (e.pointerType !== 'touch' && (e.movementX || e.movementY)) this.point(e.clientX, e.clientY); return; }        // browsers send a move of their own when the page changes under a mouse that lies still
@@ -70,7 +72,7 @@ export class MapPage {
     const up = (e) => { if (!P.delete(e.pointerId)) return; flag(c, 'held', false); if (e.type === 'pointerup' && moved <= 6 && !P.size) this.pick(e); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('pointerleave', () => { if (!this.chosen) hide(this.tip, true); this.hover = null; this.dirty = true; });
     c.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.pow(WHEEL, -e.deltaY * (e.deltaMode ? 20 : 1)), e.clientX, e.clientY); }, { passive: false });
-    c.addEventListener('keydown', (e) => this.key(e)); addEventListener('resize', () => { if (this.ui.screen === 'map') this.resize(); });
+    c.addEventListener('keydown', (e) => this.key(e)); addEventListener('resize', () => { if (this.ui.screen === 'map') this.resize(); }); document.addEventListener('visibilitychange', () => { this.dirty = true; });
   }
   key(e) {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
@@ -116,7 +118,7 @@ export class MapPage {
   pickFound(f) { this.field.blur(); hide(this.list, true); this.field.value = f.name; this.look(f.x, f.z, f.kind === 'street' ? clamp(this.h * 0.5 / Math.max(300, f.length ?? 300), 0.25, 0.9) : 0.6, true); this.choose({ name: f.name, sub: f.kind === 'street' ? this.numerals(f.mask) + '. ker.' : f.kind, x: f.x, z: f.z }); this.tipGo.focus(); }
   typed(e) {
     if (e.key === 'Enter') { e.preventDefault(); if (this.found?.length) this.pickFound(this.found[0]); }          // the focus goes to "Go there", and without this the same key press would push that button at once
-    if (e.key === 'Escape') { e.stopPropagation(); if (this.field.value) { this.field.value = ''; this.search(); } else this.canvas.focus(); }
+    if (e.key === 'Escape') { e.stopPropagation(); if (this.field.value) { this.field.value = ''; this.search(); } else this.table.focus(); }
     if (e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); this.list.querySelector('button')?.focus(); }
   }
 
@@ -125,7 +127,8 @@ export class MapPage {
     if (this.ui.screen !== 'map' || !this.el) return;
     this.pad(dt); const a = this.at, t = this.to, k = 9;
     if (Math.abs(a.s / t.s - 1) > 1e-3 || Math.hypot(a.x - t.x, a.z - t.z) * a.s > 0.3) { a.s = Math.exp(damp(Math.log(a.s), Math.log(t.s), k, dt)); a.x = damp(a.x, t.x, k, dt); a.z = damp(a.z, t.z, k, dt); this.dirty = true; if (this.chosen) this.choose(this.chosen); }
-    if (this.town.ready) this.work(); if (this.dirty) { this.dirty = false; this.draw(); }
+    const ready = this.plate.ready; hide(this.wait, ready); if (ready) { const [whole, fresh] = this.plate.work(this.view(), WORK); if (fresh || whole !== this.complete) this.dirty = true; this.complete = whole; }
+    if (this.dirty) { this.dirty = false; this.draw(); }
   }
 
   pad(dt) {
@@ -135,26 +138,10 @@ export class MapPage {
     if (i.jump.pressed) this.travel(this.what(this.w / 2, this.h / 2)); else if (i.down.pressed) this.ui.back(); else if (x || y) { const w = this.what(this.w / 2, this.h / 2); this.show(w, this.w / 2, this.h / 2, false); }
   }
 
-  level() { return clamp(Math.ceil(Math.log2(this.at.s * this.r) - 0.12), ...LEVELS); }
-  // Tiles that are in the picture; the ones in the middle are drawn first.
-  work() {
-    const L = this.level(), size = TILE / 2 ** L, [x0, z0] = this.world(0, 0), [x1, z1] = this.world(this.w, this.h), want = [];
-    for (let j = Math.floor(z0 / size); j <= z1 / size; j++) for (let i = Math.floor(x0 / size); i <= x1 / size; i++) { const key = `${L}/${i}/${j}`, t = this.tiles.get(key); if (!t?.done) want.push([Math.hypot((i + 0.5) * size - this.at.x, (j + 0.5) * size - this.at.z), key, i, j]); }
-    this.complete = !want.length; if (this.complete) return; want.sort((a, b) => a[0] - b[0]); const end = performance.now() + WORK;
-    for (const [, key, i, j] of want) {
-      let t = this.tiles.get(key); if (!t) { const canvas = h('canvas', { width: TILE, height: TILE }), c = canvas.getContext('2d'), v = { x0: i * size, z0: j * size, scale: 2 ** L, size: TILE }; t = { L, i, j, canvas, c, v, done: false, steps: drawTile(c, this.town, v) }; this.tiles.set(key, t); }
-      while (performance.now() < end) if (t.steps.next().done) { this.pencil(t); t.done = true; t.steps = null; this.dirty = true; break; }
-      if (performance.now() >= end) break;
-    }
-    const most = 4 * (Math.ceil(this.w * this.r / TILE) + 1) * (Math.ceil(this.h * this.r / TILE) + 1); if (this.tiles.size > most) for (const [k, t] of this.tiles) { if (this.tiles.size <= most) break; if (t.L !== L && t.L !== LEVELS[0]) this.tiles.delete(k); }
-  }
-
-  pencil(t) { const { g } = this; if (!g.paint || g.mode === 'explore') return; t.c.setTransform(1, 0, 0, 1, 0, 0); this.drawing.lay(t.c, TILE, g.paint, t.v.x0, t.v.z0, TILE / t.v.scale); }
-
+  // Everything is drawn again, and only when something has changed.
+  view() { const { width: w, height: h } = this.g.gpu.canvas, r = w / this.w; return { x: this.at.x, z: this.at.z, s: this.at.s * r, page: r, w, h }; }
   draw() {
-    const { c, r, at } = this; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = INK.paper; c.fillRect(0, 0, this.canvas.width, this.canvas.height); if (!this.town.ready) return;
-    const L = this.level(), list = [...this.tiles.values()].filter((t) => t.done && t.L <= L).sort((a, b) => a.L - b.L), k = at.s * r; c.imageSmoothingQuality = 'high';
-    for (const t of list) { const size = TILE / 2 ** t.L, x = Math.round((t.i * size - at.x) * k + this.canvas.width / 2), y = Math.round((t.j * size - at.z) * k + this.canvas.height / 2), x1 = Math.round(((t.i + 1) * size - at.x) * k + this.canvas.width / 2), y1 = Math.round(((t.j + 1) * size - at.z) * k + this.canvas.height / 2); if (x < this.canvas.width && y < this.canvas.height && x1 > 0 && y1 > 0) c.drawImage(t.canvas, x, y, x1 - x, y1 - y); }
-    c.setTransform(r, 0, 0, r, 0, 0); drawBorders(c, this); this.labels = drawLabels(c, this);
+    const v = this.view(); this.plate.draw(v); if (!this.letters || !this.plate.ready || !this.pen.ready) return;
+    this.pen.page = v.page; this.labels = drawLabels(this.pen, this); this.pen.draw(v.w, v.h);
   }
 }

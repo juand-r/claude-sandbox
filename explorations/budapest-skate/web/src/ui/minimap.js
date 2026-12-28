@@ -1,12 +1,13 @@
 // The small round map in the corner: north is up, the player stands in the middle, streets take on colour where the paint is.
 // The map comes from tiles that are drawn in small steps between the frames; the dial itself is put together a few times per second.
 import { h, svg, text, flag, hide, style } from './dom.js';
-import { drawTile, INK } from './map_draw.js';
+import { drawTile } from './map_draw.js';
+import { INK } from './map_look.js';
 import { ROMAN } from './map_data.js';
 import { Unpainted } from './unpainted.js';
 
 const REACH = 240, EVERY = 0.2, LATEST = 0.7;                      // metres from the middle to the rim; seconds between two pictures of somebody who moves, of somebody who stands (the paint may change)
-const TILE = 256, KEPT = 14, WORK = 0.7;                           // pixels of a tile, tiles in memory, milliseconds of drawing per frame
+const TILE = 256, KEPT = 14, WORK = 0.7;                           // pixels of a tile, tiles in memory (3.7 MB together), milliseconds of drawing per frame
 const GRID = 48;                                                   // samples of the paint across the dial
 
 export class MiniMap {

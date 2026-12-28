@@ -68,7 +68,7 @@ export class Game {
     this.early = false;
     for (const wave of [1, 2]) {
       const parts = this.late.filter((f) => f.late === wave); await Promise.all(parts.map((f) => f.init?.(this))); await this.gpu.allReady();
-      for (const f of parts) { f.ready?.(this); f.resize?.(this, this.renderer); }
+      for (const f of parts) { f.ready?.(this); if (!this.renderer.lent) f.resize?.(this, this.renderer); }
       this.late = this.late.filter((f) => !parts.includes(f)); this.features = this.all.filter((f) => !this.late.includes(f)); this.renderer.shadows.cityDirty = true; this.redraw();
     }
     if (!this.whole) throw new Error(`Parts without a wave: ${this.late.map((f) => f.name)}`);
@@ -100,7 +100,7 @@ export class Game {
     const all = !this.paused || this.last-- > 0;
     if (all) this.updateWorld(dt);
     for (const f of this.features) if (all || f.awake) f.update?.(this, dt);
-    if (this.paused && this.rest-- <= 0) return;
+    if (this.renderer.lent || this.paused && this.rest-- <= 0) return;
     this.basis();
     this.renderer.resize(this.gpu.canvas.clientWidth, this.gpu.canvas.clientHeight, this.tool ? 1 : Math.min(devicePixelRatio, 2));
     if (this.renderer.light !== undefined || this.sky.state) { this.gpu.timeStart(); this.renderer.frame(dt); this.gpu.timeEnd(); }
@@ -110,7 +110,7 @@ export class Game {
     let last = performance.now();
     const tick = (t) => {
       const ms = t - last; last = t; this.within = true;           // an error that leaves this true has ended the loop
-      if (!this.paused) this.renderer.control.frame(ms, this.gpu.ms);
+      if (!this.paused && !this.renderer.lent) this.renderer.control.frame(ms, this.gpu.ms);
       this.frame(clamp(ms / 1000, 0.001, 0.05));
       this.raf = requestAnimationFrame(tick); this.within = false;
     };
