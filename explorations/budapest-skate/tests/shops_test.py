@@ -14,6 +14,7 @@ import shapely
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
+import names_rules as R  # noqa: E402
 import names_walls as W  # noqa: E402
 import pack_names as N  # noqa: E402
 import pack_shops as K  # noqa: E402
@@ -118,6 +119,27 @@ def test_a_cafe_that_sells_something_is_a_cafe():
                        ("amenity=pub", "pub"), ("shop=clothes", "clothes"), ("amenity=bench", None)):
         k = S.kind_of(dict(x.split("=") for x in tags.split()))
         assert (None if k is None else kinds[k]) == kind, tags
+
+
+def test_the_window_shows_what_the_name_says():
+    """A few tags of the map contradict the name of the shop; then the name counts, but only where it is clear."""
+    kinds = list(S.KINDS)
+    for name, tag, kind in (("Nemzeti Dohánybolt", "shop=convenience", "tobacco"), ("Joséphine Bakery", "amenity=restaurant", "bakery"), ("Budai Pékség és Speciality Kávézó", "shop=art", "bakery"), ("Dolly kutyakozmetika", "shop=dog", "pet"),
+                            ("Café Analóg", "shop=camera", "cafe"), ("Patmos Book & Café", "shop=books", "books"), ("Bike Café", "shop=bicycle", "bicycle"), ("Aranybástya", "amenity=restaurant", "restaurant"), ("Kulcs patika", "amenity=pharmacy", "pharmacy"),
+                            ("Pékség", "disused:shop=bakery", "vacant"), ("Gyros + Pékség", "amenity=restaurant", "restaurant"), ("Virág Judit Galéria", "tourism=gallery", "antiques")):
+        k = S.kind_of({"name": name, **dict([tag.split("=")])})
+        assert kinds[k] == kind, (name, kinds[k])
+
+
+def test_words_of_invented_shops_fit_the_street():
+    ordinary, fine = {w for (w, _), _ in R.UNMAPPED}, {w for (w, _), _ in R.FINE}
+    assert fine <= ordinary | {w for (w, _), _ in R.VISITORS}, "a new word gives all regions another number of the words"
+    assert not fine & {"SZOLÁRIUM", "ÜVEGEZÉS", "FÉNYMÁSOLÁS", "KÍNAI BÜFÉ", "HASZNÁLT RUHA", "CSAVAR – VASALAT", "KULCSMÁSOLÁS"}
+    if not (P.BUILD / "objects_cache").exists():
+        print("  left out: the lines of the map are missing")
+        return
+    for place, choice in (((1390.0, 445.0), R.FINE), ((870.0, -300.0), R.VISITORS), ((1843.0, 197.0), R.UNMAPPED)):                # Andrássy út by the Opera, Váci utca, Klauzál tér
+        assert N.inventions(place) is choice, place
 
 
 def test_layout_js_reads_what_python_writes():

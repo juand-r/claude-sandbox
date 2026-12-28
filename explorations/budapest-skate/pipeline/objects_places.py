@@ -189,15 +189,17 @@ WITH_TABLES = {KIND_CODE[k] for k in ("pastry", "bakery", "butcher", "wine", "bo
 
 
 # A few places carry a tag that their name contradicts (mappers choose from a short list, or the shop has changed): then the window would show another trade than the sign.
-# (what the name says, kind, kinds that stay although the name says so).  What is closed stays closed.  Tried on all 20,000 names of the map in December 2026: it changes about fifty.
+# (what the name says, kind, kinds that stay although the name says so).  What is closed stays closed.  Tried on all 22,224 places of the map in December 2026: it changes 69.
 NAMED = tuple((re.compile(words, re.I), kind, {kind, "vacant", *stay.split()}) for words, kind, stay in (
     (r"^nemzeti dohánybolt|\btrafik\b|^tobacco|dohánybolt$", "tobacco", "cafe bar pub restaurant"),
-    (r"kutyakozmetik|kutyamos|^kutyi kozmetik|állatgyógyász|^állateledel", "pet", ""),
+    (r"kutyakozmetik|kutyamos|^kutyi kozmetik|állatgyógy|állateledel", "pet", "pharmacy"),
+    (r"gyógyszertár$|^patika$", "pharmacy", "medical_supply doctor hospital"),
     (r"\bpékség|pékáru bolt", "bakery", "cafe pastry convenience supermarket fast_food restaurant"),
     (r"\bbakery$", "bakery", "cafe pastry"),
-    (r"^gelateria|gelateria$|fagyizó$|fagylaltozó$|jégbüfé|cukrászda$", "pastry", "cafe bakery restaurant"),
+    (r"^gelateria|gelateria$|fagyizó|fagylaltozó$|jégbüfé|cukrászda$", "pastry", "cafe bakery restaurant"),
     (r"söröző$|borozó$|& pub$|\bkocsma$", "pub", "bar restaurant"),
     (r"^(\w+ )?(caf[eé]|coffee|kávézó)( \w+)?$", "cafe", "restaurant bar pub pastry bakery florist fast_food library museum hotel theatre cinema arts_centre bicycle laundry social optician office"),
+    (r"\bcaf[eé] brunch\b", "cafe", "restaurant bar"),
     (r"étterem$|vendéglő$", "restaurant", "cafe bar pub fast_food hotel hostel social pastry"),
     (r"\bgyros\b|\bpizza$", "fast_food", "restaurant cafe bar pub"),
     (r"társasjáték", "toys", "cafe social"),
@@ -208,6 +210,10 @@ NAMED = tuple((re.compile(words, re.I), kind, {kind, "vacant", *stay.split()}) f
     (r"\bnyomda$|netprinter|^papír\b", "stationery", "office"),
     (r"^antikvárium|antikvárium$", "books", "antiques"),
     (r"antikvitás$|^régiség", "antiques", ""),
+    (r"\bantik$", "antiques", "books furniture jewelry restaurant cafe pub bar"),
+    (r"^illatszer", "drugstore", "convenience supermarket"),
+    (r"\bgsm$|^mobiltelefon", "electronics", "office repair"),
+    (r"\bingatlan$", "office", ""),
     (r"divat-?áru|\bdivat üzlet", "clothes", "shoes"),
     (r"^(úri |női |gyermek)?cipő(bolt)?\b(?! ?jav)|cipőbolt$|^lábbeli", "shoes", "repair sports clothes"),
 ))

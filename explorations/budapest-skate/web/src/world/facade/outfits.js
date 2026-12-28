@@ -46,7 +46,7 @@ const etkezdek = [
 
 // Kádár étkezde, Klauzál tér 9, after photographs taken in the room: high, bright by day, pale blue walls that are cream above 4 m, small tables with red and white cloths.
 const kadar = {
-  deep: 4.7, rows: [1.45, 3.1], light: [WARM, 0.95], even: 0.55, after: 0.05, fall: 0.27, walls: ['#c3d3dc'], upper: [4.0, '#e8dcc2'], c: '#efe9e2', a: ['#a9283a'], b: ['#a8713c'], ink: ['#6f1a28'],
+  deep: 4.7, rows: [1.45, 3.1], light: [WARM, 0.95], even: 0.55, after: 0.05, fall: 0.2, walls: ['#c3d3dc'], upper: [4.0, '#e8dcc2'], c: '#efe9e2', a: ['#a9283a'], b: ['#a8713c'], ink: ['#6f1a28'],
   near: [1.9, 0, 1, 0.3, 'guests_kadar', 'table_kadar'], far: [1.9, 0, 1, 0.3, 'table_kadar', 'table_kadar', 'guests_kadar', 'table_kadar'],
 };
 
