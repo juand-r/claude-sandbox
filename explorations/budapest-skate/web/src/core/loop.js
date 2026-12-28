@@ -23,8 +23,8 @@ export class Game {
     this.clock = { day: 172, hour: 15.5, speed: 0 };
     this.weather = 'clear'; this.air = settled(this.weather);    // the chosen weather, and the state of the air on its way there (render/air.js)
     this.time = 0;
-    const touch = navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;
-    this.guess = guessTier(this.gpu.renderer, navigator.hardwareConcurrency, touch);
+    this.touch = options.touch || navigator.maxTouchPoints > 0 && matchMedia('(pointer: coarse)').matches;                 // a tablet or a phone
+    this.guess = guessTier(this.gpu.renderer, navigator.hardwareConcurrency, this.touch);
     this.settings = new Settings(this);
     this.renderer = new Renderer(this, options.tier in TIERS ? options.tier : this.settings.tier);
     this.sky = new Sky(this);
