@@ -133,10 +133,10 @@ def field(k, poly, d):
         s14.sheet(k, poly, -d)
 
 
-def storey(k, h, z0, z1, op, cap, outline, wall, trim, white=None, rail=None, w=0.95, louvre="louvre", cap_h=0.9, gap=0.0):
+def storey(k, h, z0, z1, op, cap, outline, wall, trim, white=None, rail=None, w=0.95, louvre="louvre", cap_h=0.9, gap=0.0, caps=None):
     """One side of a storey of a baroque tower, seen from outside, y = 0 is the wall: opening `op`, ionic pillars at both corners up to `cap`, plain band up to z1.
     h: half width; rail: (from, to) of a small balustrade; white: material of the window frame; gap: half width of the hole in the
-    upper band for a clock."""
+    upper band for a clock; caps: material of the capitals, else trim."""
     with k.use(wall):
         k.wall(1, 1, [op], 0.3, outline=outline, glass=louvre, reveal=white or trim)
     e = 0.18 if k.lod == 2 else 0.0                                           # flat plates have to meet at the corners
@@ -146,7 +146,7 @@ def storey(k, h, z0, z1, op, cap, outline, wall, trim, white=None, rail=None, w=
             plate(k, x - w / 2 - e * (s < 0), x + w / 2 + e * (s > 0), z0, cap, 0.18)
             if k.lod < 2:
                 s8.block(k, x - w / 2, x + w / 2, z0, z0 + 0.4, 0.25)
-                with k.at(x, 0, cap - cap_h):
+                with k.use(caps or trim), k.at(x, 0, cap - cap_h):
                     ionic(k, w * 0.9, cap_h, 0.26, drop=False)
         for a, b in ((-h - e, -gap), (gap, h + e)) if gap else ((-h - e, h + e),):
             plate(k, a, b, cap, z1, 0.14 if k.lod < 2 else 0.18)

@@ -127,3 +127,16 @@ All heights from 01 (focal length known), stucco of the first floor from 03, roo
 | 04 | Vöröskereszt székház 2025-ben (5).jpg | 9 March 2025 | Elekes Andor | CC BY 4.0 |
 | 05 | Díszplatz 2, 2026 Buda.jpg | August 2026 | Globetrotter19 | CC BY-SA 4.0 |
 
+## Franciscan church, Margit körút 23
+
+Script `pipeline/landmarks/franciscan_church_margit.py`. State: finished.
+
+Front and heights from 01 and 03 (focal lengths known, solved together), the hollow between the towers from 02, roofs of both towers and of the nave from 03 and 05. Long sides and choir are guessed. 04 was only looked at.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Országúti Szent István első vértanú templom (front).jpg | 29 December 2015 | Illustratedjc | CC BY-SA 4.0 |
+| 02 | Országúti Szent István első vértanú templom (facade).jpg | 29 December 2015 | Illustratedjc | CC BY-SA 4.0 |
+| 03 | Országúti Szent István első vértanú templom (angle).jpg | 29 December 2015 | Illustratedjc | CC BY-SA 4.0 |
+| 05 | Franciscan St. Stephen Parish, Budapest, II. Margit körút 23.JPG | 2015 | Globetrotter19 | CC BY-SA 4.0 |
+
