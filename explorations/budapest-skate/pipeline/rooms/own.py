@@ -180,6 +180,6 @@ def kadar_glass(w, h):
     arched(im, "KÁDÁR", a * 0.5, b * 0.52, a * 0.68, b * 0.2, b * 0.055, ink, 800)
     arched(im, "ÉTKEZDE", a * 0.5, b * 0.71, a * 0.5, b * 0.072, 0.0, ink, 900)
     arched(im, "ANNO 1957", a * 0.5, b * 0.83, a * 0.36, b * 0.05, 0.0, ink, 600)
-    pale = Image.new("RGBA", im.size, (*P.hexa("#d5dade"), 128))    # half covering: stands() in furnish.js sharpens every other share
+    pale = Image.new("RGBA", im.size, (*P.hexa("#f4f3ef"), 143))    # a little more than half covering: stands() in furnish.js sharpens every other share
     pale.alpha_composite(im)
     return done(pale)

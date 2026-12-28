@@ -5,7 +5,7 @@
    "name": "Klauzál tér 9",
    "look": {
     "bay": 4.62, "pier": 0, "plinth": 1.1, "paintedFoot": true, "dirt": 0.3, "rustic": 1, "courses": 5, "quoins": 0,
-    "base": "#dcc489", "wall": "#d3c19c", "trim": "#dccfae", "frame": "#efeeea",
+    "base": "#dfc594", "wall": "#d3c19c", "trim": "#dccfae", "frame": "#efeeea",
     "mod1": "ecl_pair_frame", "mod1b": null, "mod2": "ecl_pair_frame", "modTop": "ecl_pair_frame", "modTopB": null, "modGround": "grd_rect",
     "shop": "shop_tall", "shopB": "shop_broad", "balcony": null, "balconyShare": 0, "awning": 0, "shopShare": 0
    }
@@ -28,8 +28,8 @@
     {"axis": 1, "axes": 1, "trade": "kadar_hall", "second": true}
    ],
    "signs": [
-    {"form": "oval", "axis": 0, "x": -1.95, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE", "third": "ANNO 1957"},
-    {"form": "oval", "axis": 0, "x": 1.35, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE", "third": "ANNO 1957"}
+    {"form": "oval", "axis": 0, "x": -1.64, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE", "third": "ANNO 1957"},
+    {"form": "oval", "axis": 0, "x": 1.64, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE", "third": "ANNO 1957"}
    ]
   }
  }

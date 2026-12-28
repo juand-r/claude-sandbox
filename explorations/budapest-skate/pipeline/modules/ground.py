@@ -1029,7 +1029,7 @@ def wedge_stones(k, g, b, out, height, joint=0.02, long=0.12):
 @module("shop_tall", cell=(4.6, 5.2), role="shop", special="iron", tags=("eclectic", "shop"))
 def _(k):
     """One tall opening, flat on top with round corners: white frame of two columns and three rows, at the bottom the door on the left and a broad window on the right, on top the box of a roller shutter."""
-    x, g, depth, r = -0.3, Hole(2.2, 4.0, x=-0.3), 0.28, 0.34
+    x, g, depth, r = 0.0, Hole(2.2, 4.0), 0.28, 0.34
     k.opening(g.poly, depth, reveal="trim")
     with k.use("trim"):
         hood(k, 2.86, 4.22, 0.17, 0.13, x)

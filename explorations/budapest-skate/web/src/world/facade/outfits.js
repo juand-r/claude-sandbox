@@ -5,7 +5,7 @@
 //   deep     the back wall; rows: the two rows of furniture; panel: [height, colour] of a wooden panelling; floor: [kind, colour, colour of the joints or of the other tiles]
 //   light    [colour, strength] of the lamps; hang: how high they hang (0 or less: below the ceiling); even: share of the light that is the same everywhere; after: share that stays on after closing
 //   walls 3, a 4, b 3, ink 3: colours, of which a shop takes one each.  Paints of the furniture: a upholstery and accents, b wood, c cloth; ink: letters on the glass
-//   upper    [height, colour] of the walls above that height; window: [from, to] of the window as shares of the opening, the rest is the door (else the left 62 %); fall: how fast daylight fades inwards (else 0.7 per metre)
+//   upper    [height, colour] of the walls above that height; window: [from, to] of the window as shares of the opening, the rest is the door (else the left 62 %); fall: how fast daylight fades inwards (else 0.7 per metre); day: how many times more of it (rooms with windows on two sides)
 //   film     how dense a foil in colour a covers the whole glass; lowTo: up to here the glass has what stands in "low", or a curtain ("cloth" with chequers in colour a, or "lace"); topFrom: from here on what stands in "top" (both above the pavement)
 // and what stands there, [width of a cell, height of its feet, share of the cells that have something, how far it may stand off their middle or 'fill', four things in turn (null: nothing)]:
 //   low, top, sheet, door, pull   on the glass (door: at eye height, pull: at the handle); front: the display; near, far: the rows; lamps: above the first row; back: at the walls
@@ -46,7 +46,7 @@ const etkezdek = [
 
 // Kádár étkezde, Klauzál tér 9, after photographs taken in the room: high, bright by day, pale blue walls that are cream above 4 m, small tables with red and white cloths.
 const kadar = {
-  deep: 4.7, rows: [1.45, 3.1], light: [WARM, 0.95], even: 0.55, after: 0.05, fall: 0.2, walls: ['#c3d3dc'], upper: [4.0, '#e8dcc2'], c: '#efe9e2', a: ['#a9283a'], b: ['#a8713c'], ink: ['#6f1a28'],
+  deep: 4.7, rows: [1.45, 3.1], light: [WARM, 0.95], even: 0.55, after: 0.02, fall: 0.2, day: 1.7, walls: ['#c3d3dc'], upper: [4.0, '#e8dcc2'], c: '#efe9e2', a: ['#a9283a'], b: ['#a8713c'], ink: ['#6f1a28'],
   near: [1.9, 0, 1, 0.3, 'guests_kadar', 'table_kadar'], far: [1.9, 0, 1, 0.3, 'table_kadar', 'table_kadar', 'guests_kadar', 'table_kadar'],
 };
 

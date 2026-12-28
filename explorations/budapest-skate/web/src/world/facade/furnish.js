@@ -45,7 +45,7 @@ export function plan(things, size, closed) {
     put(COLUMN.panel, y, ...linear(o.panel?.[1] ?? '#000000'), o.lowTo ?? 0); put(COLUMN.floor, y, ...linear(floor), o.film ?? 0); put(COLUMN.joint, y, ...linear(joint), o.topFrom ?? 9); put(COLUMN.c, y, ...linear(o.c ?? '#e8e2d6'), CURTAINS.indexOf(o.curtain));
     const near = 0.05 + 0.1 * (o.front?.[2] ?? 0) + (o.curtain ? 0.15 : 0);                             // how much daylight a shop throws back on average, seen from afar: display and curtain are what the day reaches
     for (const [n, many] of Object.entries(MANY)) { const l = o[n] ?? ['#d8d4c8']; for (let k = 0; k < many; k++) put(COLUMN[n] + k, y, ...linear(l[k % l.length]), n === 'walls' ? near : 0); }
-    put(COLUMN.upper, y, ...linear(o.upper?.[1] ?? '#000000'), o.fall ?? DAY_FALL); put(COLUMN.window, y, ...(o.window ?? WINDOW), o.upper?.[0] ?? NEVER, 0);
+    put(COLUMN.upper, y, ...linear(o.upper?.[1] ?? '#000000'), o.fall ?? DAY_FALL); put(COLUMN.window, y, ...(o.window ?? WINDOW), o.upper?.[0] ?? NEVER, o.day ?? 1);
     SLOTS.forEach((s, k) => {
       const x = COLUMN.slots + 3 * k, [cell, foot, share, off, ...what] = o[s] ?? [1, 0, 0, 0], four = Array.from({ length: 4 }, (_, j) => what[j % what.length]);
       put(x, y, cell, foot, things ? share : 0, off === 'fill' ? FILL : off); put(x + 1, y, ...four.map(number)); put(x + 2, y, ...four.map((n) => number(n in closed ? closed[n] : n)));
@@ -113,7 +113,7 @@ void shopRoom(Pane p, House h, out vec3 lit, out vec3 shine) {
   Shop s = Shop(row, h.tenant, openNow(h), PLAN(${COLUMN.a} + int(${MANY.a}.0 * hashU(h.tenant + 41u)), row).rgb, PLAN(${COLUMN.b} + int(${MANY.b}.0 * hashU(h.tenant + 42u)), row).rgb, PLAN(${COLUMN.c}, row).rgb);
   float wide = p.room.x * float(h.wide), high = p.room.y - 0.2, steep = 1.0 / p.dir.z, turn = 2.0 / (length(vec3(uVPNow[0][1], uVPNow[1][1], uVPNow[2][1])) * uRes.y), px0 = p.px * sqrt(p.dir.z);          // turn: size of a pixel 1 m away; px0: at flat angles between the length and the width of what a pixel covers
   vec3 o = vec3(p.room.x * float(h.nth) + p.at.x, p.at.y - FLOOR, 0.0), box = vec3(wide, high, room.x), t3 = (step(0.0, p.dir) * box - o) / (p.dir + (step(0.0, p.dir) * 2.0 - 1.0) * 1e-4); vec2 slope = p.dir.xy * steep, on = p.in01 * p.size;
-  float end = min(t3.x, min(t3.y, max(t3.z, 0.0))), cell = wide / max(1.0, floor(wide / more.x + 0.5)); Lights light = Lights(uSH[0].rgb * ${DAY_IN}, shopLamp(h, row), upper.w, PLAN(${COLUMN.lamp}, row).w, cell, room.w > 0.0 ? room.w : high + room.w, room.y);
+  float end = min(t3.x, min(t3.y, max(t3.z, 0.0))), cell = wide / max(1.0, floor(wide / more.x + 0.5)); Lights light = Lights(uSH[0].rgb * ${DAY_IN} * part.w, shopLamp(h, row), upper.w, PLAN(${COLUMN.lamp}, row).w, cell, room.w > 0.0 ? room.w : high + room.w, room.y);
   vec2 window = part.xy * p.size.x, pane_ = on.x < window.x ? vec2(0.0, window.x) : on.x > window.y ? vec2(window.y, p.size.x - window.y) : vec2(window.x, window.y - window.x); bool door = on.x < window.x || on.x > window.y;
   if (there) {
     // ---- on the glass ----

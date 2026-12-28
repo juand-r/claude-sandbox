@@ -55,7 +55,7 @@ void coat(House h, bool trim, bool yard, float y, out int k, out vec3 tint) {
   if (yard) { float t = hashU(h.seed + 41u); k = isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_ROUGH : h.plaster; tint = mix(h.wall, t < 0.4 ? ${colour('#c9b98c')} : t < 0.7 ? ${colour('#bdb3a2')} : ${colour('#aaa69e')}, 0.65); if (trim) tint = mix(tint, trimTint(h), 0.4); return; }
   bool low = y < h.low; k = low ? h.baseMat : h.plaster; tint = low ? h.base : h.wall;
   if (trim) { k = isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_SMOOTH : h.plaster; tint = trimTint(h); }
-  if (y < h.plinth && paintedFoot(h)) { k = MAT_PLASTER_SMOOTH; tint = ${colour('#918f95')}; }
+  if (y < h.plinth && paintedFoot(h)) { k = MAT_PLASTER_SMOOTH; tint = ${colour('#bab5b8')}; }
 }
 `;
 
