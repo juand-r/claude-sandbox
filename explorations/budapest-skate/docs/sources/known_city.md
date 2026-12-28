@@ -19,6 +19,9 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 | orthodox_cathedral | Orthodox Cathedral of the Dormition, Petőfi tér 2 | w248922965 | finished; compared with a photograph from Elisabeth Bridge and one from the square |
 | franciscan_church | Franciscan church, Ferenciek tere 9 | w24324325 | finished; compared with photographs from the square and from the corner |
 | reformed_kalvin | Reformed church, Kálvin tér 7/a | w129917687 | finished; compared with five photographs solved together |
+| university_church | University church, Papnövelde utca 5-7 | w24711190 | finished; compared with two photographs solved together |
+| lutheran_deak | Lutheran church, Deák tér 4 | w24322299 | not begun |
+| wenckheim_palace | Wenckheim palace, Reviczky utca 1 | w254044422 | not begun |
 
 Two corrections of ids: the Thonet house (Váci utca 11/a) is r14637669, since w227214768 is Szervita tér 2; the Hotel Astoria is w241524013.
 
@@ -138,3 +141,17 @@ Guessed: the walls towards the convent and at the back, the lower part of the to
 | Bp Kalvin Square Church 1 | 2011 | Funke | CC BY-SA 3.0 |
 
 Guessed: the eastern side and the back of the nave (drawn like the western side, without its door), the lower part of the western door, the wall under the porch where the columns hide it.
+
+### university_church
+
+| title | year | maker | licence |
+|---|---|---|---|
+| Budapest - Egyetemi Templom (37724033934) | 2017 | Fred Romero | CC BY 2.0 |
+| University Church from Károlyi Garden, 2018 Belváros-Lipótváros | 2018 | Globetrotter19 | CC BY-SA 3.0 |
+| Az Egyetemi Templom tornya, Fejér György utca 8 felől, 2019 Belváros-Lipótváros | 2019 | Globetrotter19 | CC BY-SA 3.0 |
+| ELTE, Üvegkockák (Bojti András), Kisboldogasszony-templom, 2018 Belváros-Lipótváros | 2018 | Globetrotter19 | CC BY-SA 3.0 |
+| Aerial photograph, see `aerial.md` | 2016 | Lechner Knowledge Center | CC BY 4.0 |
+
+The aerial photograph shows one roof of tiles from the gable between the towers to the choir; the wing of the university meets it at the same height. Eave and ridge of the nave (20.8 and 27.3 m) are set so that they agree with the height data and may be two metres off.
+
+Guessed: the portal (bushes hide it in every photograph that was found), the blind windows and pilasters at the outer sides of the towers behind the first ones, all walls behind the towers, the windows of the nave.
