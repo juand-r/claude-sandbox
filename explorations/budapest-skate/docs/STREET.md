@@ -114,6 +114,22 @@ for the wall of the house "Attila Gérecz by Edit Rácz, 2018 Erzsébetváros.jp
 
 The opening hours are those of the map (Tuesday to Saturday, 11:00 to 17:00); the game knows no days of the week.
 
+### Small eating houses and wine bars of the old kind
+
+`pack_shops.py` knows them by their name (étkezde, vendéglő, söröző, borozó, presszó, eszpresszó, csárda, kocsma, falatozó, kifőzde). They get the rooms with chequered cloths and lace curtains. Until December 2026 some of them also got the
+carved front of dark wood with columns; the photographs do not show that for this kind of place, so the rule is now the other way round: if the house has two kinds of shop fronts, a place of the old kind takes the one that is not the carved one.
+
+Looked at (Wikimedia Commons, all by Globetrotter19, not in the repository):
+
+| Photograph | Licence | What it shows |
+|---|---|---|
+| Kazinczystrasse 28, 2024 Erzsébetváros.jpg | CC BY-SA 4.0 | own openings of the house, plain frames, a flat board |
+| Akácos kávézó és söröző, 2019 Cinkota.jpg | CC BY-SA 3.0 | the same, plain wooden frame |
+| Gulyáskantin étterem, Bartók Béla út 41, 2018 Szentimreváros.jpg | CC BY-SA 3.0 | the same, white frame |
+| Bláthy Ottó Straße 22, 2023 Józsefváros.jpg (Szapáry Restaurant) | CC BY-SA 4.0 | the counterexample: dark wooden cladding, in a hotel |
+
+Four photographs are few. They support "not usually", and no share.
+
 ## Quality
 
 The measure is a street in Budapest, seen by somebody who lives there. Look at the photographs in `/home/user/budapest-raw/ref/` and search Wikimedia Commons for more (User-Agent
