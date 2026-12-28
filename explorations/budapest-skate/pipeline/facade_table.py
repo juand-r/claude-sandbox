@@ -42,7 +42,7 @@ FIELDS = {
     "shopShare": (46, "u8"),     # share of the ground floor axes at the street that belong to shops, 1/255
     "awning": (47, "u8"),        # 0 none, k = colour k of ground_floor_things.awnings
     "roof": (48, "rgb"),
-    "shopB": (51, "u8"),         # piece of the second kind of shop front in this house (SHOPS in layout.js), 0 = all are alike
+    "shopB": (51, "u8"),         # piece of the second kind of shop front in this house (pack_shops.py says where), 0 = all are alike
     "roofH": (52, "u16"), "lit": (54, "u8"), "curtain": (55, "u8"),
     "modYard": (56, "u8"),       # piece for the walls of the courtyard
     "use": (57, "u8"), "year": (58, "u16"), "modTopB": (62, "u8"),      # mod1b, modTopB: second piece of the first and of the last upper floor, in turn with mod1 and modTop; 0 = none

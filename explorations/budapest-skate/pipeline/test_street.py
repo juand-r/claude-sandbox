@@ -24,8 +24,10 @@ common.DATA = DATA
 import pack  # noqa: E402
 import pack_buildings  # noqa: E402
 import facade_table  # noqa: E402
+import objects_places  # noqa: E402
 import pack_ground  # noqa: E402
 import pack_pieces  # noqa: E402
+import pack_shops  # noqa: E402
 import pack_sky  # noqa: E402
 from modules import base  # noqa: E402
 
@@ -97,7 +99,9 @@ def main():
         pickle.dump({}, f)
     with open(BUILD / "pack/decks.pkl", "wb") as f:                # no bridges
         pickle.dump([], f)
-    for m in (pack_sky, pack_ground, pack_buildings):
+    with open(BUILD / "objects.pkl", "wb") as f:                   # the map knows no shops and doors here: all shop fronts are invented ones
+        pickle.dump({"shop": np.zeros(0, objects_places.SHOP), "door": np.zeros(0, objects_places.DOOR), "meta": {"codes": {"shop": {"kind": dict(enumerate(objects_places.KINDS))}}}}, f)
+    for m in (pack_sky, pack_ground, pack_buildings, pack_shops):
         m.main()
     sys.argv = ["pack", "all", str(DATA / "city")]
     pack.main()

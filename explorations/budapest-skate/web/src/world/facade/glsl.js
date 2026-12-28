@@ -108,6 +108,11 @@ Field field(House h, float u, float v) {
   }
   return q;
 }
+// Number of the shop front in this field (frontNumber in layout.js), 0: there is none.  Its two bytes stand in the last rows of the wall.
+uint frontOf(Field q) {
+  if ((vEnds & 64u) == 0u || q.j != 0 || q.i < 0 || q.i >= q.axes) return 0u;
+  int k = int(vGrid.x) + (int(vGrid.z) + ((vEnds & 32u) != 0u ? 2 : 0)) * q.axes + q.i, l = k + q.axes; return texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r | texelFetch(tCells, ivec2(l & 1023, l >> 10), 0).r << 8u;
+}
 vec2 stretch(Field q, vec4 info) { return vec2(clamp(q.w / info.z, ${STRETCH[0]}, ${STRETCH[1]}), q.h / info.w); }
 vec2 inPiece(Field q, vec4 info, vec2 k) { return vec2((q.f.x - 0.5) * q.w / k.x, q.f.y * info.w); }                 // metres in the frame of the piece
 `;
@@ -136,7 +141,7 @@ void main() {
   if (blank && !ownBlankWalls(h)) { partyWall(s, h, spot, u, vInfo.x, top); put(s, N, v, top); return; }
 
   // ---- the piece in this field ----
-  Field q = field(h, u, v); uint seed = (h.seed * 31u + uint(max(q.i, 0)) * 1009u + uint(max(q.j, 0)) * 9176u) & 65535u;
+  Field q = field(h, u, v); uint seed = (h.seed * 31u + uint(max(q.i, 0)) * 1009u + uint(max(q.j, 0)) * 9176u) & 65535u; if (isFront(h, q.piece)) seed = frontOf(q);       // as fieldSeed() and stand() in near_mesh.js
   vec3 nt = vec3(0.0, 0.0, 1.0); vec4 share = vec4(0.0); float height = 0.0, open = 1.0, shade = 0.0, shelter = 0.0, loose = 0.0; bool glass = false; Pane pn; int special = M_IRON, what = sells(h, q.piece) ? P_SHOP : yard && q.j > 0 && uint(q.i) == h.seed % uint(max(q.axes, 1)) ? P_STAIRS : P_ROOM; vec4 mainHole = vec4(0.0, 9.0, 0.0, 0.0); Shutter blind = Shutter(0.0, vec3(0.0)); float slatAt = -1.0; vec2 slatEdge = vec2(0.0); bool window = false;
   tenantOf(h, q.piece, seed);
   if (q.piece > 0) {

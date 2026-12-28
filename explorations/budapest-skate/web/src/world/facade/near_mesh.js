@@ -1,11 +1,11 @@
 // Real geometry for the facades near the camera: one mesh for each block of 32 m, made in the region worker.
 // Level 0 (first 35 m): holes, joinery, ornament, cornices with brackets.  Level 1 (to about 170 m): what stands out of the wall.
-import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, atGround, blankWall, hasAwning, isShop, storey } from './layout.js';
+import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, atGround, blankWall, isFront, numbersAt, storey } from './layout.js';
 import { SHUTTER_AT, SHUTTER_TALLEST } from './shutters.js';
 import { AWNING, CORNICES, COURSE, GALLERY, PARAPETS, PIPE, courseLevels } from './profiles.js';
 
 // 20 bytes for each corner: position relative to the block (3 x i16, 1/256 m) | house, material << 12 (u16) | normal (octahedral, 2 x i8), piece, openness (u8)
-//                           | place in the relief picture (2 x u16) | seed of the field, axis and storey in it (u16) | metres along the house (u16, cm), for the surface textures
+//                           | place in the relief picture (2 x u16) | seed of the field, axis and storey in it; in shop fronts their number (u16) | metres along the house (u16, cm), for the surface textures
 // Railings (material bars) are flat panels: openness = height within the panel, first number of the place = pattern / 255.  Cornices of level 1: second number = height within the cornice.
 export const NEAR_STRIDE = 20, NEAR_UNIT = 1 / 256;
 export const MAT = { wall: 0, trim: 1, frame: 2, glass: 3, iron: 4, wood: 5, stone: 6, sign: 7, cloth: 8, bars: 9, pipe: 10, cornice: 11, yard: 12, shutter: 13 };   // the first ten as in pipeline/modules/base.py; cornice: brackets and dentils are drawn by the shader; yard: wall of a courtyard; shutter: the first number of the place = height of the window, the second = 0 below, 1 above, openness = 0 at the left edge, 255 at the right
@@ -43,9 +43,10 @@ export function nearMesh(R, b, level, pieces) {
     const x0 = wl[a] * 0.02 - cx, z0 = wl[a + 1] * 0.02 - cz, dx = (wl[a + 2] - wl[a]) * 0.02, dz = (wl[a + 3] - wl[a + 1]) * 0.02, l = Math.hypot(dx, dz) || 1, tx = dx / l, tz = dz / l, nx = -tz, nz = tx;
     const Y = house.ground - base, top = src[a + 5] / 100 - house.ground, bottom = src[a + 4] / 100 - house.ground, pier = g.pier * PIER_UNIT, w = g.n ? (L - 2 * pier) / g.n : 0;
     // ---- pieces ----
+    const numbers = numbersAt(g), number = (q) => (g.fronts.length ? R.cells[numbers + q] | R.cells[numbers + g.n + q] << 8 : 0);           // of the shop front in this axis (frontNumber in layout.js), 0: none
     const stand = (piece, q, j, y0, h) => {                          // in axis q, storey j; y0: its foot above floor 0, h: height of its field
       const P = piece && pieces[piece], m = P && P.mesh[level]; if (!m || !m.i.length) return;
-      const k = Math.max(STRETCH[0], Math.min(STRETCH[1], w / P.cell[0])), kz = h / P.cell[1], mid = pier + (q + 0.5) * w, half = P.cell[0] * 500 - 5, v = m.v, count = v.length / 6, first = W.n, seed = fieldSeed(house.seed, q, j);
+      const k = Math.max(STRETCH[0], Math.min(STRETCH[1], w / P.cell[0])), kz = h / P.cell[1], mid = pier + (q + 0.5) * w, half = P.cell[0] * 500 - 5, v = m.v, count = v.length / 6, first = W.n, seed = j === 0 && isFront(house, piece) ? number(q) : fieldSeed(house.seed, q, j);
       W.room(count, m.i.length);
       for (let c = 0, o = 0; c < count; c++, o += 6) {
         const mat = v[o + 4] >> 8 & 15, r = v[o], x = Math.abs(r) >= half ? Math.sign(r) * w / 2 : r * 0.001 * k, up = v[o + 1] * 0.001, out = v[o + 2] * 0.001, u = mid + x;
@@ -135,8 +136,8 @@ export function nearMesh(R, b, level, pieces) {
       }
       if (!level) row(GALLERY.bracket, (u) => body(u, 0.06, [[0, y - GALLERY.thick - 0.4], [0.12, y - GALLERY.thick - 0.36], [0.4, y - GALLERY.thick - 0.16], [GALLERY.depth - 0.15, y - GALLERY.thick - 0.1], [GALLERY.depth - 0.15, y - GALLERY.thick]], MAT.stone, 150));
     }
-    if (house.awning && kind === KIND.street && bottom < 1 && house.shop) for (let q = i0; q < i1; q++) {          // awnings of the shops
-      const [piece, up] = atGround(g, R.cells, q); if (!isShop(house, piece) || !hasAwning(house, q, AWNING.share) || house.groundH < AWNING.low + AWNING.height) continue;
+    if (bottom < 1 && house.groundH >= AWNING.low + AWNING.height) for (const f of g.fronts) if (f.awning) for (let q = Math.max(i0, f.first); q < Math.min(i1, f.first + f.count); q++) {
+      const [piece, up] = atGround(g, R.cells, q); if (!piece) continue;          // a front without room on its slope
       const a0 = pier + (q + 0.05) * w, a1 = pier + (q + 0.95) * w, y0 = (up || Math.max(bottom, 0)) + AWNING.low, y1 = y0 + AWNING.height, o = AWNING.out, d = AWNING.valance;
       sheet([[a0, y0, o], [a1, y0, o], [a1, y1, 0.02], [a0, y1, 0.02]], MAT.cloth, 230); sheet([[a0, y0 - d, o], [a1, y0 - d, o], [a1, y0, o], [a0, y0, o]], MAT.cloth, 230);
       sheet([[a0, y0, o], [a0, y1, 0.02], [a0, y0, 0.02]], MAT.cloth); sheet([[a1, y0, o], [a1, y0, 0.02], [a1, y1, 0.02]], MAT.cloth);
