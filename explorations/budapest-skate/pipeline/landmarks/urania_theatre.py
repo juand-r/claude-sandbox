@@ -146,22 +146,23 @@ def upper(k):
     """The four upper storeys."""
     n = 8 if k.lod == 0 else 4
     big = [sym(c, BIG) for c in GROUPS]
-    # The light is baked for each corner. Corners of the white wall at the edge of an opening lie behind the frames and would be dark, with streaks across the whole wall:
-    # the white wall therefore ends under the frames, and the walls round the openings are grey pieces of the size of the frames.
+    # The walls round the openings are grey pieces a little larger than the frames before them; the white wall lies between them (see q.plain_wall)
     band = band_shape(n, holes=False)
-    frames = [band]
+    raised, frames = [band], [q.around(band, 0.02)]
     with k.use("grey"):
         for x, m in [*((c, 3) for c in GROUPS), (-SINGLE, 1), (SINGLE, 1)]:
             for t in "ACD":
-                frames.append(sym(x, FRAME[t, m]))
+                raised.append(sym(x, FRAME[t, m]))
+                frames.append(q.around(raised[-1], 0.02))
                 hole = sym(x, BIG) if (t, m) == ("A", 3) else trio(x, t, n) if m == 3 else arch(x, FLOOR[t], ONE[t][1], ONE[t][0], n)
                 k.wall(1, 1, [(hole, "open" if m == 3 else "window")], 0.3 if m == 1 else 0.5 if t == "A" else 0.95, outline=frames[-1], glass="glass", reveal="grey" if t == "A" else "inside")
-        k.wall(1, 1, [(trio(c, "B", n), "open") for c in GROUPS], 0.95, outline=band.intersection(s8.box_poly(-9.6, 9, 9.6, 15)), reveal="inside")
+        k.wall(1, 1, [(trio(c, "B", n), "open") for c in GROUPS], 0.95, outline=frames[0].intersection(s8.box_poly(-9.6, 9, 9.6, 15)), reveal="inside")
         for s in (-1, 1):
             a, b = sorted((s * 9.6, s * HW))
-            k.wall(1, 1, [(arch(s * SINGLE, FLOOR["B"], ONE["B"][1], ONE["B"][0], n), "window")], 0.3, outline=band.intersection(s8.box_poly(a, 9, b, 15)), glass="glass", reveal="inside")
-    with k.use("plaster"):
-        g7.plane(k, s8.box_poly(-HW, 5.0, HW, FRIEZE + 0.05).difference(shapely.union_all(frames).buffer(-0.03)), 0.0)
+            k.wall(1, 1, [(arch(s * SINGLE, FLOOR["B"], ONE["B"][1], ONE["B"][0], n), "window")], 0.3, outline=frames[0].intersection(s8.box_poly(a, 9, b, 15)), glass="glass", reveal="inside")
+    raised += [s8.box_poly(-HW, a, HW, b) for a, b in ((18.06, FLOOR["D"] - 0.04), (FLOOR["C"] - 0.6, FLOOR["C"]), (FLOOR["B"] - 0.6, FLOOR["B"]))]
+    raised += [quoin(s) for s in (-1, 1)] if k.lod < 2 else []
+    q.plain_wall(k, s8.box_poly(-HW, 5.05, HW, FRIEZE), raised, "plaster", frames, "grey")
     for c in GROUPS:                                                   # walls behind the arches
         with k.at(c, 0.95), k.use("inside"):
             for t in "BCD":
@@ -209,17 +210,21 @@ def upper(k):
         parapet(k, s * SINGLE, 0.9)
 
 
+def quoin(s):
+    """Outline of the corner stones on the side s"""
+    line, z, i = [(s * HW, SLAB)], SLAB, 0
+    while z < FRIEZE - 0.05:
+        top = min(z + 0.46, FRIEZE)
+        w = 0.95 if i % 2 else 0.55
+        line += [(s * (HW - w), z), (s * (HW - w), top)]
+        z, i = top, i + 1
+    return Polygon([*line, (s * HW, FRIEZE)]).buffer(0)
+
+
 def quoins(k):
     with k.use("grey"):
         for s in (-1, 1):
-            line, z, i = [(s * HW, SLAB)], SLAB, 0
-            while z < FRIEZE - 0.05:
-                top = min(z + 0.46, FRIEZE)
-                w = 0.95 if i % 2 else 0.55
-                line += [(s * (HW - w), z), (s * (HW - w), top)]
-                z, i = top, i + 1
-            line.append((s * HW, FRIEZE))
-            g7.plane(k, Polygon(line).buffer(0), -0.03)
+            g7.plane(k, quoin(s), -0.03)
 
 
 def strings(k):
