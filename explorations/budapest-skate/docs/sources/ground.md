@@ -34,7 +34,15 @@ Satellite pictures. With leaves: 15 June, 22 June and 2 July 2025, 3 May, 26 May
    the width tag; the tags for lanes together with parking and cycle lanes; the free space between house fronts or fences; the class of the
    street. Mapped lawns, bays and platforms pull the kerb to their edge. Corners get a round kerb. Pavements reach to the house fronts in dense
    streets. Elsewhere they are strips of 1.6 or 2.2 metres.
-5. `ground_sources.py` turns all of it into polygons with a class, a surface, a height and a rank. The higher rank wins where two overlap.
+   `ground_sides.py` looks at every side of a street where the houses stand 4.5 m or more behind the kerb. In the outer districts there is no paved plain, but grass with the trees of the street between the
+   kerb and a pavement of 1.5 to 3.5 m. A side becomes green where the vegetation index of March, when the trees are bare, has a median of 0.15 or more. It stays paved inside the great ring, in shopping
+   streets (three shops on 100 m), 9 m from junctions and 8 m from stops. Before a closed row the pavement runs along the houses, before single houses the grass lies at the kerb and a drive of 3 m
+   leads through it to every house that has no mapped one.
+   Checked against the aerial photograph of summer 2016 (docs/sources/aerial.md), sides chosen by lot: of 355 that became green 67 percent are green from above on more than 60 percent of the first 3 m
+   behind the kerb, and 6 percent on less than a quarter. Of 424 that stayed paved 31 percent have hardly any green; 35 percent look green, and that counts the crowns of trees over paving.
+   A paved footway that climbs more than 35 percent from one junction to the next is a flight of steps that the map does not name; the height comes from `terrain_cache/roads_z.pkl`.
+5. `ground_sources.py` turns all of it into polygons with a class, a surface, a height and a rank. The higher rank wins where two overlap. Where two streets with different paving meet, the paving of
+   the greater one goes through, and asphalt when they are equal. (Before, a corner of setts or slabs could lie in the middle of the asphalt: 1,262 junctions have two kinds of paving.)
 6. `ground_marks.py` paints the markings in the frame of each street: centre lines, lanes, arrows, stop and give-way lines, zebra crossings,
    cycle lanes, bus lanes, bus stops and parking bays.
 7. `ground_lines.py` prepares rails, barriers, steps, gates and humps.

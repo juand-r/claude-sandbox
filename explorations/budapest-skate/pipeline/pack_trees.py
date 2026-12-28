@@ -36,6 +36,7 @@ GUESSED = 0.15                                                     # share of th
 TRUNK = 0.4                                                        # metres between the middle of a trunk and the way to a landing stage
 ROOM = 0.45                                                        # a tree beside a landmark is cut back, but not to less than this share of its crown
 SHORTEST = 6.0                                                     # metres; shorter ones stay fences
+SOFT = ("grass", "garden", "yard", "scrub", "forest", "dirt", "sand", "cemetery")      # ground without pits: trees between kerb and pavement mostly stand in a strip of grass (ground_sides.py)
 
 
 def morton(i, j):
@@ -49,9 +50,18 @@ def morton(i, j):
 
 
 def load():
-    """Trees and forests of the objects step; fences and hedges of the ground step by region."""
-    d = P.load("objects.pkl")
-    return d["tree"], d["forest"], {r: load_part(*r)["fence"] for r in P.regions()}
+    """Trees and forests of the objects step; fences and hedges of the ground step by region.  Only trees that stand in paving keep their pit."""
+    d, fence = P.load("objects.pkl"), {}
+    tree = d["tree"]
+    before, (rx, rn) = np.count_nonzero(tree["pit"]), P.region_of(tree["e"], tree["n"])
+    for r in P.regions():
+        part = load_part(*r)
+        fence[r] = part["fence"]
+        k = np.flatnonzero((rx == r[0]) & (rn == r[1]) & (tree["pit"] > 0))
+        soft = shapely.STRtree([g for tail in ("", "_outside") for c in SOFT for g in part.get("poly" + tail, {}).get(c, [])])
+        tree["pit"][k[soft.query(shapely.points(tree["e"][k], tree["n"][k]), predicate="intersects")[0]]] = 0
+    print(f"{before} trees beside a street, {np.count_nonzero(tree['pit'])} of them in a pit in the paving")
+    return tree, d["forest"], fence
 
 
 class Canopy:

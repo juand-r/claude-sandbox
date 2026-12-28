@@ -16,7 +16,8 @@ import ground_osm
 import ground_roads
 from common import BUILD, REGION, regions
 from ground_net import CACHE, GREEN, number, round_corners
-from ground_roads import DENSE, TRAM_HALF, disc, strip
+from ground_roads import DENSE, RANK, TRAM_HALF, disc, highway_class, strip
+from ground_sides import GATE_HALF
 
 SRC = CACHE / "src"
 PAD = 45.0      # polygons this far outside a region are written with it
@@ -35,6 +36,7 @@ CONCRETE = {"concrete", "concrete:plates", "concrete:lanes", "grass_paver", "woo
             "wooden_cube", "rubber", "acrylic"}
 GRAVEL = {"gravel", "fine_gravel", "compacted", "pebblestone", "unpaved", "stepping_stones", "chipseal", "woodchips"}
 EARTH = {"ground", "dirt", "earth", "mud", "rock", "grass", "scrub"}
+GATE_SURFACES = ("concrete", "paving_stones", "asphalt", "concrete", "paving_stones")      # drives through the grass before the gates of single houses
 
 
 def carriageway_class(surface):
@@ -254,7 +256,9 @@ def add_streets(src, roads, greens):
         lift = LOW if paved else RAISED
         prio = P_ROAD if street else P_SERVICE
         use = b["kind"]
-        src.add(g, cls, surf, lift, prio, use, b["id"])
+        # where two streets cross the paving is that of the greater one, and asphalt when they are equal
+        above = 0.1 * RANK.get(highway_class(t), 0) + 0.05 * (cls == "road") if street else 0
+        src.add(g, cls, surf, lift, prio + above, use, b["id"])
         for end in (0, -1):
             key = tuple(ground_net.node_key(b["raw"][end])[0].tolist())
             node_half.setdefault((key, prio), []).append((min(b["kL"][end], b["kR"][end]), b["p"][end], cls, surf, lift,
@@ -265,10 +269,17 @@ def add_streets(src, roads, greens):
             k, p, q = b["k" + side], b["p" + side], b["q" + side]
             psurf = t.get(f"sidewalk:{'left' if side == 'L' else 'right'}:surface") or t.get("sidewalk:both:surface")
             pc, ps = footway_class({"surface": psurf}, "asphalt")
-            pave = strip(b["p"], b["n"], sign * (k - 0.3), sign * p)
+            inner = b["g" + side]
+            pave = strip(b["p"], b["n"], sign * (k - 0.3 if inner is None else np.where(inner > k, inner, k - 0.3)), sign * p)
             if pave is not None and i in cut:
                 pave = shapely.difference(pave, cut[i])
             src.add(pave, pc, ps, RAISED, P_PAVEMENT, "pavement", b["id"])
+            if inner is not None:                        # grass between the kerb and the pavement
+                green = strip(b["p"], b["n"], sign * (k - 0.3), sign * np.where(inner > k, inner + 0.05, np.nan))
+                src.add(green, "grass", "verge", RAISED, P_VERGE, "verge", b["id"])
+                for line in b["gates" + side]:
+                    gc, gs = footway_class({"surface": GATE_SURFACES[int(abs(line).sum()) % len(GATE_SURFACES)]}, "asphalt")
+                    src.add(shapely.buffer(shapely.linestrings(line), GATE_HALF, cap_style="flat"), gc, gs, RAISED, P_PAVEMENT, "pavement", b["id"])
             if b["side" + side] in ("fence", "guess"):
                 a = np.where(np.isfinite(p), p, k) - 0.05
                 verge = strip(b["p"], b["n"], sign * a, sign * np.where(q > a + 0.1, q, np.nan))
