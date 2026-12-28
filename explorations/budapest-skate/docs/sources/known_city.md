@@ -17,6 +17,8 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 | thonet_house | Thonet house, Váci utca 11/a | r14637669 | finished; compared with a photograph from the same place |
 | hotel_astoria | Hotel Astoria, Kossuth Lajos utca 19-21 | w241524013 | finished; compared with a photograph from the same place |
 | orthodox_cathedral | Orthodox Cathedral of the Dormition, Petőfi tér 2 | w248922965 | finished; compared with a photograph from Elisabeth Bridge and one from the square |
+| franciscan_church | Franciscan church, Ferenciek tere 9 | w24324325 | finished; compared with photographs from the square and from the corner |
+| reformed_kalvin | Reformed church, Kálvin tér 7/a | w129917687 | finished; compared with five photographs solved together |
 
 Two corrections of ids: the Thonet house (Váci utca 11/a) is r14637669, since w227214768 is Szervita tér 2; the Hotel Astoria is w241524013.
 
@@ -109,3 +111,30 @@ Guessed: the depth of the arcade, the number of axes to Magyar utca (four are se
 The second helmet: missing in the photographs of 2010 to 2016 (a box of boards stands in its place), complete in those of 2021 and later. It is nearly black, the old one is green.
 
 Guessed: number of windows of the nave and the choir, the door and the steps, all walls towards the yards. All heights may be wrong by up to four per cent, because the place of the camera on the bridge is not known better.
+
+### franciscan_church
+
+| title | year | maker | licence |
+|---|---|---|---|
+| Budapest, the Inner City Franciscan Church, photo 2 | 2024 | Dguendel | CC BY 4.0 |
+| Budapest, the Inner City Franciscan Church, portal | 2024 | Dguendel | CC BY 4.0 |
+| Franciscan Church - Budapest, Inner City, 1056 Hungary - panoramio (22) | 2015 | hakan kozan | CC BY 3.0 |
+| Inner City Franciscan Church (Budapest) | 2026 | Yair-haklai | CC BY-SA 4.0 |
+| Budapest, Franziskanerkirche 5 | 2013 | Buchhändler | GFDL |
+| Budapest, the Inner City Franciscan Church | 2007 | Dguendel | GFDL |
+
+The eave in the packed city (27.5 m) is wrong: the photographs give 17.6 m, the ridge lies at 28.3 m. The tower stands at the back; its place is known to about two metres only (rays of four photographs), its heights to about one metre.
+
+Guessed: the walls towards the convent and at the back, the lower part of the tower behind the roof. The bronze relief of the flood of 1838 and all statues are free sketches.
+
+### reformed_kalvin
+
+| title | year | maker | licence |
+|---|---|---|---|
+| 20211009 Kálvin Square Reformed Church-0424, -0425, -0426 | 2021 | Balon Greyjoy | CC0 |
+| Autofreier Tag, Kálvinplatz, Magyar Közút, Kirche, 2026 Budapest | 2026 | Globetrotter19 | CC BY-SA 4.0 |
+| Kalvin-Square-Reformed-Church-Budapest-2012 | 2012 | Acediscovery | CC BY 4.0 |
+| Budapest, the Kálvin Square Reformed Church | 2024 | Dguendel | CC BY 4.0 |
+| Bp Kalvin Square Church 1 | 2011 | Funke | CC BY-SA 3.0 |
+
+Guessed: the eastern side and the back of the nave (drawn like the western side, without its door), the lower part of the western door, the wall under the porch where the columns hide it.
