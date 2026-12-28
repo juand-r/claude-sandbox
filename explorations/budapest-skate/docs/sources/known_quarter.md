@@ -8,18 +8,30 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 
 | Building | Key | State | Map pieces it stands for |
 |---|---|---|---|
-| Operetta Theatre, Nagymező utca 17 | operetta_theatre | finished, seen in the preview only | w188329204 (auditorium and stage), w188329198 (house on the street) |
+| Operetta Theatre, Nagymező utca 17 | operetta_theatre | finished, seen in the real renderer | w188329204 (auditorium and stage), w188329198 (house on the street) |
 | Orthodox synagogue, Kazinczy utca 29-31 | kazinczy_synagogue | finished, seen in the preview only | w259153134 |
-| Synagogue in Rumbach Sebestyén utca | rumbach_synagogue | finished, seen in the preview only | w259555819, w259555837 |
-| Párizsi Nagyáruház, Andrássy út 39 | parizsi_nagyaruhaz | finished, seen in the preview only | r20573252 |
+| Synagogue in Rumbach Sebestyén utca | rumbach_synagogue | finished, seen in the real renderer | w259555819, w259555837 |
+| Párizsi Nagyáruház, Andrássy út 39 | parizsi_nagyaruhaz | finished, seen in the real renderer | r20573252 |
 | Drechsler palace, Andrássy út 25 | drechsler_palace | finished, seen in the preview only | r18974 |
 | Uránia National Film Theatre, Rákóczi út 21 | urania_theatre | finished, seen in the preview only | w261802921 |
-| Mai Manó house, Nagymező utca 20 | mai_mano_house | finished, seen in the preview only | w25291053 |
+| Mai Manó house, Nagymező utca 20 | mai_mano_house | finished, seen in the real renderer | w25291053 |
 | Church of Saint Teréz | - | left out, no time | w25215160 (part 0) |
 | Madách theatre, Erzsébet körút 29-33 | - | left out, no time | r20144871 |
 | Hotel Memories Budapest, Wesselényi utca 4 | - | left out, no photograph of the front looked at | r3479355 |
 
 Next command when the work goes on: `python landmarks/<key>.py` in `pipeline`, then `python pack_landmarks.py <key>`. For the three that are left out no script exists yet.
+
+"Seen in the real renderer" means the contact sheet of `tools/model.mjs` (day, near, dusk, from far) on an empty ground, not the street of the game with its neighbours.
+
+What is known for the three that are left out (metres of the game: x east, second number north):
+
+- Church of Saint Teréz: middle at (1696.8, 483.1), eave of the map 13.3 m, built 1811 by the map. Photographs: Commons category "Saint Teresa of Ávila Church in Budapest".
+- Madách theatre: middle at (2136.8, 378.3), eave of the map 17.9 m. Three houses with fronts of their own: number 29 is the Pálffy house of 1892, 31 the new wing of 1953, 33 the north wing of 1897.
+- Hotel Memories Budapest: middle at (1495.3, -151.4), eave of the map 22.6 m.
+
+A rule for the baked light, learned from the Uránia: the light is kept in the corners of the faces. If the corners of a large plain wall lie behind raised window frames, they are dark, and the
+dark runs across the wall in streaks. The plain wall has to end under the frames, and the wall round the opening is a piece of its own. The preview of the kit does not show this fault, the real renderer does.
+Weak streaks remain at dusk on the synagogue in Rumbach Sebestyén utca (ground floor and corners of the wings) and on the green ground floor of the Mai Manó house.
 
 ## Operetta Theatre
 
