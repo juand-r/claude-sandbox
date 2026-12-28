@@ -514,6 +514,25 @@ def nave(k):
             lv.poly_face(k, sbox(0, 9.0, L, EAVE), 0)
         with k.along((ARM, y2), (W, y2)) as L, k.use("brick"):
             lv.poly_face(k, sbox(0, FOOT, L, EAVE), 0)
+        for a, b, outer, eye in ((W, ARM, -0.5, 4.6), (ARM, W, 0.5, None)):          # cornice, stone corner and round window of the two side walls
+            if k.lod == 2:
+                break
+            with k.along((a, y1 if a == W else y2), (b, y1 if a == W else y2)) as L:
+                with k.use("trim"):
+                    s.mould(k, [(0, 0), (L, 0)], 0.45, 0.6, EAVE - 0.5)
+                    if k.lod == 0:
+                        with k.at(L / 2):
+                            lv.corbels(k, L, EAVE - 0.85, 0.32, 0.26, 0.25, 0.62)
+                with k.use("stone"):
+                    x = outer % L
+                    s.slab(k, x - 0.5, x + 0.5, FOOT, EAVE - 0.4, 0.2, top=False, bottom=False)
+                    if a == ARM:
+                        s.band(k, ARM - AISLE, FOOT, 1.4, 0.14)
+                if k.lod == 0 and eye:
+                    o = foil(eye, 15.9, 0.75)
+                    with k.use("trim"):
+                        window_frame(k, o, 0.2, 0.07)
+                    pane(k, o, -0.03, "dark")
         with k.along((ARM, y1), (ARM, y2)) as L:
             m = L / 2
             wall = Polygon([(0, FOOT), (L, FOOT), (L, EAVE), (m, RIDGE), (0, EAVE)])
@@ -564,7 +583,10 @@ def nave(k):
         with k.use("roof"):
             lv.quads(k, [[(AISLE + 0.4, y2, 9.35), (AISLE + 0.4, y3, 9.35), (W, y3, 11.0), (W, y2, 11.0)]])
         with k.along((AISLE + 0.1, y3), (W, y3)) as L, k.use("brick"):
-            lv.tris(k, [[(0, 0, 9.3), (L, 0, 9.3), (L, 0, 11.0)]])
+            lv.quads(k, [[(0, 0, 9.3), (L, 0, 9.3), (L, 0, 11.0), (0, 0, 9.44)]])
+        if k.lod < 2:                                                            # verge, so that the underside of the roof is not seen from behind
+            with k.use("trim"):
+                k.beam((AISLE + 0.45, y3 + 0.02, 9.38), (W, y3 + 0.02, 11.03), 0.3, 0.32)
     # gables of the nave
     with k.at(0, y0), k.use("brick"):
         lv.poly_face(k, Polygon([(-W, 9), (W, 9), (W, EAVE), (0, RIDGE), (-W, EAVE)]), 0)
@@ -573,7 +595,8 @@ def nave(k):
             lv.poly_face(k, Polygon([(-W, FOOT), (W, FOOT), (W, EAVE), (0, RIDGE + 0.3), (-W, EAVE)]), 0)
         with k.use("trim"):
             for d in (-1, 1):
-                lv.quads(k, [[(d * (W + 0.5), -0.3, EAVE - 0.1), (d * (W + 0.5), 0.3, EAVE - 0.1), (0, 0.3, RIDGE + 0.5), (0, -0.3, RIDGE + 0.5)][::d], [(d * (W + 0.5), -0.3, EAVE - 0.6), (d * (W + 0.5), -0.3, EAVE - 0.1), (0, -0.3, RIDGE + 0.5), (0, -0.3, RIDGE)][::d]])
+                lv.quads(k, [[(d * (W + 0.5), -0.3, EAVE - 0.1), (d * (W + 0.5), 0.3, EAVE - 0.1), (0, 0.3, RIDGE + 0.5), (0, -0.3, RIDGE + 0.5)][::d], [(d * (W + 0.5), -0.3, EAVE - 0.6), (d * (W + 0.5), -0.3, EAVE - 0.1), (0, -0.3, RIDGE + 0.5), (0, -0.3, RIDGE)][::d],
+                             [(d * (W + 0.5), 0, EAVE - 0.6), (d * (W + 0.5), -0.3, EAVE - 0.6), (0, -0.3, RIDGE), (0, 0, RIDGE)][::d]])
     with k.at(0, y0 + 0.0), k.use("trim"):
         if k.lod < 2:
             k.beam((-W - 0.3, 0, EAVE), (0, 0, RIDGE + 0.15), 0.5, 0.4); k.beam((0, 0, RIDGE + 0.15), (W + 0.3, 0, EAVE), 0.5, 0.4)

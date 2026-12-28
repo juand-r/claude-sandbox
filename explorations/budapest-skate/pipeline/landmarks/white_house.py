@@ -30,14 +30,15 @@ WN = [(-41.32, 15.14), (-42.14, 0.0)]                                      # nor
 ES, EN = [(44.06, 36.32), (44.82, 50.69)], [(-39.12, 55.72), (-39.9, 41.34)]
 MID = (-18.5, 17.5)                                                       # the cross wing between the courts, from north to south
 STONE = "#c9c2b5"
+CLEAN = 0.7                                                                # roughness: up to 0.7 the shader adds no streaks and soot; the travertine is clean in all photographs of 2013 to 2017
 
 
 def materials(k):
-    k.material("stone", STONE, pattern="ashlar", size=(1.3, STOREY / 4), line=0.012, vary=0.08)
-    k.material("trim", s.shade(STONE, 1.04), vary=0.04)
+    k.material("stone", STONE, pattern="ashlar", size=(1.3, STOREY / 4), line=0.012, vary=0.08, rough=CLEAN)
+    k.material("trim", s.shade(STONE, 1.04), vary=0.04, rough=CLEAN)
     k.material("rubble", "#8f7b5f", pattern="ashlar", size=(0.55, 0.33), line=0.03, vary=0.3)
-    k.material("grid", STONE, pattern="lattice", size=PITCH, line=BAR, vary=0.05)
-    k.material("column", "#c9c1b3", vary=0.05)
+    k.material("grid", STONE, pattern="lattice", size=PITCH, line=BAR, vary=0.05, rough=CLEAN)
+    k.material("column", "#c9c1b3", vary=0.05, rough=CLEAN)
     k.material("green", "#2f665a", rough=0.5, vary=0.06)
     k.material("glass", "#323c40", rough=0.08, kind="window", pattern="panes", size=(1.18, 6.0), color2="#2f665a", line=0.13, lit=0.35)
     k.material("glass2", "#323c40", rough=0.08, kind="window", pattern="panes", size=(0.88, 0.62), color2="#2f665a", line=0.12, lit=0.5)
