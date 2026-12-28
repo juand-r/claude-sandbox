@@ -1,10 +1,10 @@
 # Where the work stands
 
-26 December 2026, 20:45 UTC, paused at the wish of the person who ordered the game. The work was paused on 23 December and went on in the night of 26 December.
+28 December 2026, 19:00 UTC, paused at the wish of the person who ordered the game; it goes on in a few days. Version 5.1 is published, version 6 is half finished: **what to do first stands under "Version 6: state at the pause"**. Earlier pauses: 23 December, 26 to 28 December.
 
 ## Published
 
-The game is on a page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). Version 5 is live. The owner has made the page public since version 4, so every upload is seen by everybody who has the link; the calls need `shared_live: "public"` and the title of the page.
+The game is on a page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). Version 5.1 is live. The owner has made the page public since version 4, so every upload is seen by everybody who has the link; the calls need `shared_live: "public"` and the title of the page.
 
 How to publish the next version:
 
@@ -38,25 +38,43 @@ Version 2 (26 December, 10:55 UTC) is made from commit "Limit for the rival of t
 Version 3 (26 December, 14:09 UTC, artifact version 1798294134-3a9b, 446 files, 221.8 MB) is made from commit 1dfca518: houses, streets, ground, trees and speed of the first round, white paper, shorter way back.
 Version 4 (26 December, 19:23 UTC, artifact version 1798312961-d7f6, 452 files, 236.2 MB) is made from commit aa1ddc65; besides the rounds in the table it has the calmer edges of the crowns in flight (docs/ENGINE.md, "Edges of the crowns").
 Version 5 (26 December, 20:39 UTC, artifact version 1798317522-b796, 453 files, 236.5 MB) is made from commit 704b387f: round 5 of the table, sharper far trees, no more freezing under vaults, floors under two platform roofs.
-Version 5.1 (28 December, branch round6-tablet, 462 files, 236.6 MB) is made from commit 4f9c40d3; when this line was written it was built and tested, but not published. It has two areas of round 6: the town map, which is now drawn by the graphics chip on the canvas of the game, with the way back to the same place after a lost picture (round6-map), and less memory with a sharper picture on tablets and phones (round6-memory). The packed city is that of version 5: only 65 files of the program differ (0.86 MB, 9 of them new), none is gone.
+Version 5.1 (28 December, 18:00 UTC, artifact version 1798480846-ec16, 462 files, 236.6 MB) is made from commit 4f9c40d3, which is on this branch below the merge 6b7e1546. It has two areas of round 6: the town map, which is now drawn by the graphics chip on the canvas of the game, with the way back to the same place after a lost picture, and less memory with a sharper picture on tablets and phones. The packed city is that of version 5: only 65 files of the program differ (0.86 MB, 9 of them new). Whether the map holds on a real iPad is not known; the person was asked to try it. Report: `handover/reports/round6_tablet.txt`.
 
 ## Not known
 
 - The speed on a real graphics card. Only a software renderer was available. Counted work is in docs/ENGINE.md.
 - How the game sounds. Nobody has listened to it; the sounds were compared with recordings by measurement (docs/SOUND.md).
 
-## Where to go on
+## Version 6: state at the pause
 
-1. Finish what version 5 did not get, because the work was paused: the tasks (`node tests/missions_play.mjs --reach --all`, then `--all`), the pages (`tests/*.page.mjs`) and a look at 30 places all over the city (list: `--at` places in `handover/issues.md`; only 13 of 30 pictures were made, nobody has looked at them).
-2. Széchenyi Bath, 3182.5, -2298.1: three of the rides stood there without a floor below them. Look for the hole in the model.
-3. Then `handover/issues.md`: what is still open, with places and causes.
-4. Not before somebody asks for it: another layer of things for other times (`ERAS.md`).
+Everything below is on this branch (`claude/gallant-galileo-egxsnh`), also what is half finished. **The program on this branch needs a city that is packed anew** (rooms, signs, shop fronts and ground have new forms); with the packed data of version 5 it does not run. To go back to what is published, take commit 6b7e1546.
+
+@@TABLE@@
+
+Next steps, in this order:
+
+1. Bring the data of the teams together (container still there: `handover/round6/scripts/lead_copy.sh` for the ground, then the lists "lead must" in `handover/reports/round6_shops.txt` and `round6_known_*.txt`; the finished models lie in `/tmp/claude-0/s/116568036333/scratchpad/r6/known/<group>/models/`). Container gone: see "If the container is gone".
+2. Finish the divided ground (`ground.py`), then the strips (`terrain_strips.py`), then the whole city: `bash pipeline/pack_all.sh`, 35 steps, about three hours. Free at least 8 GB of disk before (it was 95 percent full at the pause; old folders of rounds 1 to 5 in the scratch folder can go).
+3. Somebody who has not built them compares the new models with the photographs (briefs: second half of `handover/known.js`), and Kádár étkezde with `handover/round6/kadar.md`: **the entrance as it is today, with the correction by the person**.
+4. The areas that have not begun or are half finished: roofs, courtyards, house styles, street life, checks (table above), about nine agents at a time: with 25 the usage limit of the account was reached after two and a half hours.
+5. Tests with the packed data: `landing_stages`, `lines`, `landmark_ways`, `landmark_solids`, `rooms`, `people_*`, `traffic`, `shops_test.py`, `test_trees.py`, `street_test.py`, `facade_rules_test.py`; then the long ones ("Long tests" below), the pages and WebKit.
+6. A look with fresh eyes at tier low, then publish version 6.
+
+Tests at the pause, on the joined branch without new data: all 37 quick unit test files pass; the Python tests that need no new data pass. The others are waiting for the pack (step 5). `traffic` ("Oktogon at 17") fails in the published version too.
+
+### If the container is gone
+
+Nothing of the work is lost, but the data have to be made again: fetch the sources with the scripts in `pipeline/` (8 GB), export every landmark model again from `pipeline/landmarks/*.py`, make the objects, the ground and the houses, then `pack_all.sh`. The packed files of version 5.1 can also be read back from the published page. The photographs that were used for looking are not kept anywhere; their titles stand in `docs/sources/`.
+
+### Faults that are known and still open
+
+`handover/issues.md`, and the lists "OPEN" at the end of each report in `handover/reports/round6_*.txt`. From version 5: at 3182.5, -2298.1 in the Széchenyi Bath three rides stood without a floor below them; nobody has looked for the hole yet. Not before somebody asks for it: another layer of things for other times (`ERAS.md`) and new game mechanics.
 
 ## Data that are not in git
 
 `web/data/` and the packed city are ignored by git because of their size.
 
-- `/home/user/budapest-raw` (6.4 GB): the sources, fetched by the scripts in `pipeline/`.
+- `/home/user/budapest-raw` (8 GB): the sources, fetched by the scripts in `pipeline/`.
 - `/home/user/budapest-build`: results between the steps. `web2/` holds the packed regions and landmarks that the game loads; `web/` is the same in an older format and can go
   when no worktree reads it any more.
 - `web/data/`: everything else that the game loads, and the landmark models as the kit exports them.

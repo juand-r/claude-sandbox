@@ -3,9 +3,14 @@
 Wish: the four points of the roadmap, and three faults that the person found on an iPad (word for word in common.md). Result: version 6.
 
 - [x] First pass over version 5: 40 tasks played by a robot (39 won), 39 chance views at tier low, causes of the false walls and of the misplaced signs found, memory measured in WebKit.
-- [ ] Nine owners repair, one area each (briefs in this folder, workflow in ../round6.js, reports go to ../reports/round6_*.txt).
-- [ ] Added on 28 December after talks with the person about photographs: 1,484 more houses read from photographs in words (six readers, two checkers), the housing estates described in the same way, roofs (roofs.md) and courtyards and squares (yards.md) read from the state aerial photograph (../../sources/aerial.md).
-- [ ] Merge, pack the whole city, tests (units, tasks, long rides, pages, WebKit).
+- [x] Areas map and memory: published as version 5.1 on 28 December, 18:00 UTC (report: ../reports/round6_tablet.txt).
+- [x] Areas river and ground: finished and joined (../reports/round6_land.txt); the city is not packed with them yet.
+- [ ] Areas kadar, places and rooms: joined as "shops" (../reports/round6_shops.txt); somebody else still has to check Kádár étkezde (kadar.md, with the correction by the person about the entrance) and twenty shop fronts.
+- [ ] Well-known buildings with models of their own (known.md, workflow in ../known.js, reports ../reports/round6_known_*.txt, sources in ../../sources/known_*.md): first versions; nobody has compared them with the photographs yet except their makers.
+- [ ] Areas roofs and yards (roofs.md, yards.md): begun, cut off by the usage limit at 07:05 UTC, notes in ../reports/round6_roofs_state.txt and round6_yards_state.txt; the code is joined and changes nothing in the game yet, except the paving of the squares.
+- [ ] Areas houses, street and checks (houses.md, street.md, checks.md): not begun.
+- [ ] Readings of houses and estates from photographs, in words: 1,120 of 1,768 houses and 3 of 23 estates (../readings/README.md).
+- [ ] Pack the whole city, tests (units, tasks, long rides, pages, WebKit).
 - [ ] Reviewers with fresh eyes at new places, also at tier low; repair what they find.
 - [ ] Publish version 6; HANDOVER.md, issues.md and the documents of the parts up to date.
 

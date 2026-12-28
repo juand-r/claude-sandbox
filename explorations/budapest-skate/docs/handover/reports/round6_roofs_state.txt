@@ -1,0 +1,23 @@
+# roofs: notes of the owner (round 6)
+
+Start: 28 Dec 2026, 06:17 UTC. Branch round6-roofs, worktree .claude/worktrees/wf_2b7fbd24-c54-1.
+Own build: eval "$($S/bin/own_build roofs)"
+
+## Plan
+- [ ] 0 read briefs, code
+- [ ] 1 lean of the photographs (vector per place), check at 20 places
+- [ ] 2 sheets for reading by eye, 300 to 400 roofs, half for learning, half kept
+- [ ] 3 classifier of the covering, flat or pitched
+- [ ] 4 colour: circle between shader and photograph
+- [ ] 5 2025: changed roofs
+- [ ] 6 shares for what stays unknown
+- [ ] 7 tags against photograph
+- [ ] 8 pipeline/roofs_seen.py, test, docs, credits
+- [ ] 9 six sheets photograph | game
+- [ ] 10 styles_doubtful.tsv
+
+## Log
+- 06:17 start. Lean: shift = h (p - centre)/H, H about 5600 m. Centres found with a greedy set cover on votes per 256 m cell (dev/greedy.py -> pipeline/roofs_lean.py centres()): 50 centres, 1.3 km apart east-west, strips 4.1 km apart.
+- Heights from the lean against ICESat-2 (918 houses, steep > 0.15, eave > 8 m): photo alone half within 3.5 to 4 m, model 2.0 m. With prior and only the sure ones 1.8 against 1.95 m: no real gain. So heights are NOT taken from the lean. Finding only.
+- Eye pairs photograph | game before: top/pair_a.png (Castle, Jozsefvaros), pair_b.png (estate, Rozsadomb), pair_c.png (industry, inner). Rozsadomb is mostly flat grey roofs in reality, in the game tiles. Industry: big white and pale halls in reality, dark bitumen in the game.
+- Heavy work waits for one of two places ($S/bin/turn); own builds run through bin/own.

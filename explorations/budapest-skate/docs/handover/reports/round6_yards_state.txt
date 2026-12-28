@@ -1,0 +1,23 @@
+# yards: notes (28 December 2026)
+
+Branch round6-yards, worktree /home/user/claude-sandbox/.claude/worktrees/wf_2b7fbd24-c54-2. Own build: eval "$($S/bin/own_build yards)".
+
+## Plan
+1. count what is unmapped (class, area), where
+2. lean of the houses, visible ground of each yard
+3. read 200 courtyards by eye (100 learn, 100 test)
+4. cover of the ground from the photograph as a raster (yards_seen.py) -> read by ground_partition.py
+5. trees in yards against objects_trees.py
+6. table for plots (2 m cells)? measure cost first
+7. squares: six named, existing five, ten others
+8. sheets, test, docs, report
+
+## Log
+06:17 start. Unmapped ground (all regions): yard 59.7 km2, grass 33.2, concrete 8.5, court 4.1, dirt 4.0, scrub 1.25, ballast .5, forest .4 = 111 of 197 km2. Courtyards (>= 60 % of the border on houses, 20..4000 m2): 9,172 with 4.16 km2; 7,475 with 2.59 km2 between houses of >= 8 m.
+Hosok tere measured in the aerial picture (frame e 2839.66 n 1898.18, axis 45.35 deg): dark slabs, pale lines .6 m, rows of 8.944 m, spirals of period 22.35 m; the landmark's floor has 25.9 m and mirrored spirals -> new look "heroes" in paving.js.
+06:42 existing squares against the aerial picture (frames of squares.py):
+  basilica: circles right (within .3 m); missing: double pale lines at x -30.07/-28.77, -19.77/-18.48, 17.98/19.23, 29.03/30.53 and y 59.4/60.7, 77.7/79.2; big arc r 18.2 and 19.55 about (-.35, 69); bands beside the axis are -6.72/-5.42 and 4.68/5.88 (axis lies .4 m left of the frame); cross lines are double (1.25 m apart) every 11.25 m from 88.6; round slabs 5.0 m after the first line.
+  trinity: Trinity column stands at (10.7, 66.5) in the frame, the pattern had it at (-10.83, 66.48): sign wrong, ring lies round nothing. Statue ring r 15.5 (13.0 in the game), centre (34.2,-37.9). Forecourt of the church (y 34..38) pale line with a half round.
+  bastion: right place; kossuth: the dark field is 2 x 31 m wide with pale stone panels |x| 37..46, y 74..104; round disc r 6.5 at (0,111.5).
+  nyugati: stripes 2.3 m wide every 7.2 to 7.4 m: phase to be checked.
+06:57 commit 1: squares (paving.js, squares.py, ground_look.py, tree_ground.js, heroes_square.py without floor, tests/paving.test.mjs). Offline runner for one shader: glsl.py + pave_src.mjs + pave_view.py (Mesa llvmpipe, no browser). cmp.py: aerial photo beside pattern. means.py: mean colour of each pattern -> LOOKS.

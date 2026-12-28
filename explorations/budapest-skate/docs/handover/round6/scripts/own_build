@@ -1,0 +1,9 @@
+#!/bin/bash
+# own_build <name>: a private copy of /home/user/budapest-build that costs no room (overlay file system: reading goes through to the shared data, everything written stays in your own folder).
+# Prints the two lines to export.  own_build <name> off: takes it away again.  Written files lie in <scratch>/r6/<name>/upper.
+set -euo pipefail
+base=/tmp/claude-0/s/116568036333/scratchpad/r6/$1; at=$base/build
+if [ "${2:-}" = off ]; then umount "$at"; echo "unmounted $at"; exit 0; fi
+mkdir -p "$base/upper" "$base/work" "$at"
+mountpoint -q "$at" || mount -t overlay overlay -o "lowerdir=/home/user/budapest-build,upperdir=$base/upper,workdir=$base/work" "$at"
+echo "export BUDAPEST_BUILD=$at DATA_DIR=$at/web2"

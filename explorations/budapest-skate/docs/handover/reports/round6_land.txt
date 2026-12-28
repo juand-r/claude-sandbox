@@ -1,0 +1,116 @@
+BRANCH
+round6-land
+
+COMMIT
+40ccd6006a383a760d5e29a5f89f06a7175a53e4
+
+WORKTREE
+/home/user/claude-sandbox/.claude/worktrees/wf_668b2d53-aa4-2/explorations/budapest-skate
+
+DONE
+- what: Passage under the royal palace (the two uncommitted files of the river worktree)
+  before: Change not committed. The version 5 model fails the new test of this way.
+  after: The change was whole. Model exported again and committed as b5df39d6, contained in round6-land. I had to commit it on my own branch, because git in another worktree is refused to me.
+  how_verified: tests/landmark_ways.test.mjs: 29 of 29 pass. The export is byte-identical to the colleague's (2,483,104 bytes). Pictures 22 and 23 in sheet_h.jpg and sheet_i.jpg.
+- what: Merge of round6-river and round6-ground
+  before: Two branches, only partly in lead-round6
+  after: Both merged into round6-land and carried on there. lead-round6 already holds this branch up to c777e7fd; five commits are still to be merged.
+  how_verified: git merge-tree against lead-round6 at 18:32 UTC: no conflicts.
+- what: False walls along the lower quay and the gangway that ended at a wall (the person's screenshot, Széchenyi rakpart, camera at 341.8,109,-466.8 look 126,-7.4)
+  before: A wall about 8 m high on the quay; the gangway ends at it
+  after: No wall on the quay. The gangway leads from the quay to the pontoon and the boat.
+  how_verified: Same camera at tier low, version 5 beside now: sheet_0_their_screenshot.jpg. From the pavement: 01_gangway in sheet_1_quay_liberty_raday.jpg.
+- what: Landing stages and stairs into the river, whole city
+  before: In version 5 the gangway in the screenshot ended at the wall; I did not run the test on version 5
+  after: 124 pontoons and 36 stairs, 22,138 m walked, 8 ways with a fault. 7 of these lie in regions that still have version 5 data. One lies in a packed region: stairs 106 at 152,125.
+  how_verified: tests/landing_stages.test.mjs with VERBOSE=1 on my build, after pack_traffic.py ships. The test still fails because of these 8.
+- what: Quay below the Liberty Bridge, Buda side
+  before: Cobbles in humps between road and water
+  after: Even cobbles up to the edge of the quay
+  how_verified: 03_liberty_quay in sheet_1_quay_liberty_raday.jpg, 04 in sheet_c.jpg (state of 17:23).
+- what: Wavy pavements beside slopes (terrain_paved.py)
+  before: 5,588 waves over 12 cm on ways and pavements in the eleven regions measured
+  after: 4,760, of them 22 new. The named place at Szent Gellért rakpart is even. The total fell only by 15 percent; the worst places left are under open.
+  how_verified: Measurement inside terrain_paved.py; 05_gellert_rakpart and 09_langlet in sheet_3_pavements.jpg.
+- what: Ráday Gedeon utca, and steep pieces on bridges in the whole city
+  before: Ráday Gedeon utca had pieces of 58, 37 and 28 percent. 886 pieces of 4 m in the city were steeper than 20 percent.
+  after: Ráday Gedeon utca is below 20 percent everywhere. 354 steep pieces are left in the city, 142 of them stairs.
+  how_verified: Measured on decks.pkl; 14_raday in sheet_1_quay_liberty_raday.jpg and 15_raday_above in sheet_4_bastion_raday_above.jpg.
+- what: Ground at the Athletics Centre in the south
+  before: Ribs of 0.51 m (90 percent of the points) and 1.03 m at most in the paved slope
+  after: 0.03 m and 0.40 m
+  how_verified: Measured along the slope; 19_athletics_slope in sheet_3_pavements.jpg, view 20 in sheet_h.jpg.
+- what: Flights of steps that lay on a carriageway
+  before: 1,061 of 4,161 flights led to the middle of a street: a slab 12 cm high on the road, or a hole where stairs go into the river. In Verejték utca the stairs ended 4 m above the street.
+  after: They end at the kerb. The stairs of Verejték utca reach the kerb.
+  how_verified: 18, 28 and 29 in sheet_2_stairs.jpg; three new tests in tests/ground_sides_test.py.
+- what: Stairs and ends of bridges in terrain_paved.py
+  before: An earlier version of the step pushed 978 points of 195 ways more than 0.5 m off, up to 8 m in a flight
+  after: 159 points of 30 ways
+  how_verified: Comparison of all ways in the eleven regions before and after the step; tests/ground_paved_test.py.
+- what: Gate of the Fisherman's Bastion
+  before: Bright gap in the floor, and stripes of rock and grass on the level paving behind it
+  after: Gap closed by a kerb, paving goes on to the kerb. Level paving drawn as a slope in this region: 25,792 m2, now 68 m2. Open edges are also closed at 28 other models, 2,248 m in all.
+  how_verified: 24_bastion_gap in sheet_4_bastion_raday_above.jpg, taken with the final code; tests/ground_edges_test.py.
+- what: Fences at bridges and the wall of the quay at borders of regions
+  before: Fences crossed carriageways at 140 places. At one region border only 4.7 of 7.1 m of the height of the quay wall were closed.
+  after: 77 places; 7.0 m closed
+  how_verified: Counted over the city; view 21 in sheet_i.jpg.
+
+TESTS
+No code of the game or pipeline changed after e71a3008; the later commits change only documents and one test.
+On the final commit: ground_edges 5 ok.
+On e71a3008: ground_slopes 10, ground_level 14, ground_paved 11, ground_sides 10, landmark_levels 6, squares OK, landmark_ways 29 of 29.
+On c777e7fd: landmark_thin 3.
+At 17:50, not repeated: ground_beside 14, ground_pads 3, lines_decks 4, lines_sides 3, wall_heights 7, river_stairs 8, terrain_roads 5.
+Earlier in the afternoon, not repeated: piers 2, people_walks 2, collide 3, props 3, trades 2, paving 4.
+Failing: landing_stages (8 of 160 ways); lines 9 pass, 1 fail (it reads version 5 near files and needs the new pack); traffic 12 pass, 1 fail ("Oktogon at 17", fails in the tablet branch too).
+landmark_solids did not finish in 280 s. Not run: street_test, test_trees and the other tests.
+
+PICTURES
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_0_their_screenshot.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_1_quay_liberty_raday.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_2_stairs.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_3_pavements.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_4_bastion_raday_above.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_c.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_d.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_e.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_f.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_h.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/land/sheet_i.jpg
+
+LEAD MUST
+- /tmp/claude-0/s/116568036333/scratchpad/r6/lead/merge.sh land
+- bash /tmp/claude-0/s/116568036333/scratchpad/r6/land/lead_copy.sh   (not run by me, only its syntax and main source files checked. It copies: buda_castle.bin/.json from r6/land/data_upper and the boats from
+  r6/river/data_upper/vehicles into the main web/data; roads_z.pkl from r6/ground/upper/terrain_cache, terrain.npz and terrain_far.npz from r6/land/upper, and ground_cache first from r6/ground/upper, then from
+  r6/land/upper, into /home/user/budapest-build)
+- Only if somebody has changed ground_roads.py, ground_sources.py, ground_lines.py or ground_decks.py since 18:30 UTC: delete /home/user/budapest-build/ground_cache/roads.pkl and run python ground.py --steps
+- In pipeline/ of the merged checkout: python ground.py --part 0 2 & python ground.py --part 1 2; wait   (224 of 278 regions are left; 15 to 40 s each at load 17)
+- python ground.py --join
+- python terrain_strips.py   (28 minutes at load 17; must come after the join, because it reads the regions of the partition)
+- Check that the landmark json files of all teams (pads, cut) lie in the main web/data/landmarks
+- bash pack_all.sh   (from step 1, all 35 steps. Added in this round: step 2 terrain_paved.py and step 9 landing_stages.py. Step 15 pack_traffic.py must stay after step 9, or gangways and lanes keep the old heights)
+- Then the tests landing_stages (VERBOSE=1, DATA_DIR=<build>/web2), lines, traffic, and landmark_ways (DATA_DIR=web/data)
+- Not needed: terrain_roads.py, terrain_grid.py, objects.py
+- If the disk is short: seven helper files /home/user/budapest-build/pack/ground_*.f32 (40 MB each) are left from runs that did not close. They can be deleted when no pack_ground.py runs. I did not touch them.
+
+OPEN
+- The whole city is not packed. My build has eleven new regions (0,0 0,1 0,2 0,-1 0,-2 1,-1 1,-2 -1,-1 -1,0 2,-4 11,-5); everything else is version 5. Only region -1,0 has the very last ground code.
+- The pictures come from an engine with only the river and ground changes, because the merged engine needs rooms data that version 5 does not have. sheet_c, sheet_d, sheet_e, sheet_f, sheet_h and sheet_i show the state
+  of 17:23.
+- The footbridge at 2255,3134 hung about 2 m too low at one end in my last pictures. The final code brings it back to the tops of its stairs, but only by calculation; no picture yet.
+- Foot of the ramp in Ráday Gedeon utca: a pale kerb runs across the carriageway, with a small triangle of grass in the road (views 14 and 15). Fővám tér (view 06) also has a pale kerb line across the square.
+- Places still wavy or wrong, with causes in docs/handover/issues.md: Carl Lutz rakpart (grass bank over the pavement), Hunyadi János út (dip of 0.7 m), the metro entrance at Deák tér (mound), Jane Haining rakpart (rock
+  beside the tram), and a heap of stone on the upper right of the stairs of Verejték utca.
+- Stairs into the river at 152,125 begin 1.3 m below the quay.
+- Paths on the lower quay were lifted to the height of the street by up to 1.1 m (near 436,-1611, 437,-223 and 625,329). I did not look at them one by one.
+- Steepest pieces left: service ways near -5066,1729 (38 percent), Nyár utca -5768,-7148 (31), 3651,-2432 (29), Ferdinánd híd 1620,-1760 (28).
+- In view 15 a car floats above the road, because the lanes were not packed again. Check this after the full pack.
+- Not checked, from the colleagues' notes: odd shapes of paving in Mester utca 30-32 and Rozgonyi utca 2-6, asphalt and pavement hard to tell apart at tier low, more streets that should get grass, and the colleagues'
+  other changes that came with the merge.
+- The ground of the castle hill region has 7 percent more corners (141,193 to 151,478). The memory team should know; flat regions should not grow.
+- The two files in /home/user/claude-sandbox/.claude/worktrees/wf_a2206043-932-3 are still uncommitted there. They are identical to the ones in round6-land. The branch round6-river-passage holds only that one commit and
+  is not needed any more.
+- I stopped my partition run at 18:17, because it held one of the two places while eight jobs of others waited. Some single tests and single-region runs (19 to 40 s of a core) went without a place in the queue.
+- None of my processes is running, both private mounts are removed, and everything that belongs into git is committed. Notes with the same instructions: /tmp/claude-0/s/116568036333/scratchpad/r6/land/notes.md.

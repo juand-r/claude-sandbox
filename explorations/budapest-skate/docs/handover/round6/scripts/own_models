@@ -1,0 +1,11 @@
+#!/bin/bash
+# own_models: run inside your worktree (folder of the game).  Gives it a web/data of its own: links to the models, textures and people of the main checkout, and a private COPY of the landmark models,
+# so that kit.export and pack_landmarks.py write only into your worktree and into your own build.
+set -e
+[ -d pipeline/landmarks ] || { echo "run this in explorations/budapest-skate of your worktree"; exit 1; }
+M=/home/user/claude-sandbox/explorations/budapest-skate/web/data
+[ "$(realpath web)" = "$(realpath $M/..)" ] && { echo "this is the main checkout: not here"; exit 1; }
+mkdir -p web/data
+for f in $M/*; do n=$(basename $f); [ $n = landmarks ] || [ -e web/data/$n ] || ln -s $f web/data/$n; done
+[ -d web/data/landmarks ] || cp -r $M/landmarks web/data/landmarks
+echo "web/data: $(ls web/data | wc -l) entries, landmarks $(ls web/data/landmarks/*.bin | wc -l) models (own copy)"
