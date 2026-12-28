@@ -733,7 +733,7 @@ def homes(ids):
 def shops_check():
     """A number that changes with the shops of objects.pkl: pack_shops.py writes it, else signs would hang over wrong fronts without a sign of it."""
     s = objects()["shop"]
-    return zlib.crc32(json.dumps([len(s), s["osm"].tolist()]).encode() + s["e"].tobytes() + s["n"].tobytes())
+    return zlib.crc32(json.dumps([len(s), s["osm"].tolist(), s["name"].tolist()]).encode() + b"".join(s[a].tobytes() for a in ("e", "n", "kind", "width", "from_", "to")))
 
 
 def check():
