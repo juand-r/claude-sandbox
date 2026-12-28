@@ -1,0 +1,205 @@
+BRANCH
+round6-known-buda
+
+COMMIT
+55d3a388f1452d8e37b5f9eff474ab8752523182 (all scripts, shared parts, sources and state are committed; only pipeline/cache/ is untracked)
+
+WORKTREE
+/home/user/claude-sandbox/.claude/worktrees/wf_662a60c9-bd3-4/explorations/budapest-skate
+
+MODELS
+/tmp/claude-0/s/116568036333/scratchpad/r6/known/buda/models
+
+BUILDINGS
+- key: hilton_budapest
+  name: Hotel on Hess András tér with the tower of Saint Nicholas and the ruins of the Dominican church
+  state: finished
+  replaces: ["r5647453"]
+  triangles: [19628, 5714, 744]
+  kilobytes: 107
+  photographs: Measured from: Budapest wieza klasztoru sw Mikolaja (26 Aug 2016, Andrzej Otrębski, CC BY-SA 4.0); Hotel Hilton Budapest. Western facade (2011, Dezidor, CC BY 3.0); Hilton Budapest hotel - panoramio (20
+  Mar 2012, ktanaka, CC BY 3.0); Hotel Hilton Budapest from SE (2011, Dezidor, CC BY 3.0). Looked at: Fidesz rally 20260411 (11 Apr 2026, CC0); Fisherman's Bastion, Matthias Church, Hilton Budapest-2 (23 Sep 2026,
+  Yair-haklai, CC BY-SA 4.0); Hilton-Hotel an tower of the Matthias Church (26 Oct 2024, Dguendel, CC BY 4.0); others in docs/sources/known_buda.md.
+  right: Beside the photographs of 2016, 2011 and 2012 with solved cameras (0.6 to 1.9 pixels off): all 15 window axes of the old front, storeys, cornice, attic with garland and figures, tower with string courses,
+  two-light windows, Matthias relief and cap of 1977 (eaves 30.0, top 37.0 m), glass bays 3.8 m apart, depth of the steep roofs.
+  guessed: Inner courts, back of the tower, floor of the ruined church, choir walls below the garden, the storey on the roof.
+  weak: The real ground on the river side is about 2 m lower than the ground of the game; the bays end 2.3 m above the game's ground. The court with the ruins is closed and cannot be skated. At night whole columns of the
+  glass bays glow, which looks too strong. The preview pictures beside the photographs are from before the last small repairs; the contact sheet shows the finished model.
+- key: old_town_hall
+  name: Old Town Hall of Buda, Szentháromság utca 2
+  state: finished
+  replaces: ["r4511791"]
+  triangles: [8264, 2142, 554]
+  kilobytes: 45
+  photographs: Old Town Hall, Buda, Budapest 01-2009 - panoramio - adirricor (5) (4 Jan 2009, adirricor, CC BY 3.0); 20230421.Ansichten von Budapest 015 and 016 (21 Apr 2023, Christian Gebhardt, CC BY-SA 4.0); plaque
+  (2018, Spudgun67).
+  right: Beside the photograph of 2009 (camera 4.2 pixels off, far corner 17): both street fronts, window axes 3.1 m apart, gables, eaves, ridge, oriel on the corner with the statue below, clock turret with onion to 27.5
+  m. Colours, orange roof, dark turret and square door from the photographs of 2023.
+  guessed: Ground floor windows of the long front beyond the gate, front to Úri utca, sides to the court.
+  weak: Level 2 has 554 triangles (aim 500 for a house). Pallas Athene is a general standing figure with a spear; the carving of the oriel is simplified; at levels 1 and 2 there is a thin slit at the cornice of the
+  oriel.
+- key: holy_trinity_column
+  name: Holy Trinity column, Szentháromság tér
+  state: left out
+  replaces: []
+  triangles: []
+  kilobytes: 0
+  photographs: none
+  right: The game already has it: pipeline/landmarks/finance_ministry.py builds it (14.4 m high) and replaces w1462554195.
+  guessed: nothing
+  weak: nothing done here
+- key: capuchin_church
+  name: Former Capuchin church, Fő utca 30-32
+  state: finished
+  replaces: ["r3360093"]
+  triangles: [9301, 2590, 788]
+  kilobytes: 48
+  photographs: BudaiKapucinusFotoThalerTamas (9 Jan 2009) and ...13 (25 Feb 2004), Thaler Tamas, CC BY-SA 4.0; Former Capuchin church. North facade (2015) and Snowy Capuchin church (January 2016), Globetrotter19, CC
+  BY-SA 3.0.
+  right: Beside the photograph of 2009 (camera 6.6 pixels off), rendered again at the end: tower with four gables and spire, corner turrets, stepped gable, three round-headed windows of the side, side portal, statue in
+  the arch, red roof and pink walls. Heights checked with the photograph of January 2016, whose focal length is known.
+  guessed: The side away from Corvin tér and the choir.
+  weak: The turrets and the figure in the gable are simpler than the real ones.
+- key: saint_francis_wounds
+  name: Church of Saint Francis' Wounds, Fő utca 43
+  state: finished
+  replaces: ["w327597301"]
+  triangles: [13669, 5348, 928]
+  kilobytes: 85
+  photographs: Budapest, felsővízivárosi Erzsébet-apácák temploma 2021 01 to 04 (1 Nov 2021, Pasztilla aka Attila Terbócs, CC BY-SA 4.0); Facade upper part and Single or south tower (2015, Globetrotter19, CC BY-SA 3.0);
+  Budapest, Batthyány tér (Globetrotter19, CC BY-SA 4.0).
+  right: Beside the photograph of the upper front (cameras 2.6 and 3.0 pixels off): cornice 16.9 with its arch, gable 28.7, scrolls, windows, niches, tower cornices 27.15 and 36.6, ball 53.1, cross 55.5 m; total height
+  checked with a far view across the square. Colours (blue and pinkish cream) compared with the photographs of 2021 in the real renderer: they agree.
+  guessed: Side walls and choir with their windows, slope of the roof.
+  weak: Level 2 has 928 triangles (aim 900). Saints are standing figures of the kit, shield and angels simplified, window hoods plain. Exported before the open ends of the tower cornice were closed in
+  shared_known_buda.py; the contact sheet shows no hole, a new export is optional.
+- key: taban_church
+  name: Church of Saint Catherine in the Tabán, Attila út 11
+  state: finished
+  replaces: ["w26469311"]
+  triangles: [12672, 5040, 802]
+  kilobytes: 79
+  photographs: Budapest, tabáni római katolikus plébániatemplom 2023 01 (7 May 2023) and 2021 01 (21 Sep 2021), Pasztilla aka Attila Terbócs, CC BY-SA 4.0; Saint Catherine Church (Tabán) front side, from northwest, from
+  south (9 May 2016, Akela, CC BY-SA 4.0); from Gellért Hill (Globetrotter19, CC BY-SA 3.0).
+  right: Beside the photographs of 2023 and 2021 (cameras 2.8 and 4.4 pixels off): places of windows, niches and pillars, gable with scrolls, tower cornices 21.85 and 30.1, clock, helmet, ball 50.9, cross 53.2 m, stone
+  cross before the front.
+  guessed: Windows of the long sides (one photograph shows two of the south side), choir.
+  weak: The absolute height is sure only to half a metre or one metre. Saints are general figures. Exported before the open ends of the tower cornice were closed; a new export is optional.
+- key: krisztina_church
+  name: Church of Our Lady of the Snow, Krisztina tér
+  state: finished
+  replaces: ["w215135898"]
+  triangles: [13688, 5764, 891]
+  kilobytes: 94
+  photographs: Church of Krisztinaváros main front (22 June 2017, Akela, CC BY-SA 4.0); Budapest, krisztinavárosi templom 2023 01 to 03 (7 May 2023, Pasztilla aka Attila Terbócs, CC BY-SA 4.0); two roof and tower views
+  (January 2016, Globetrotter19, CC BY-SA 3.0); Church of Krisztinaváros 20160531 001 (Akela, CC BY-SA 4.0).
+  right: Beside the photographs of 2017 and 2023 (cameras 1.8 and 5.5 pixels off): main cornice 16.65, tower cornices 25.5, 28.3 and 37.6, ball 57.5, cross 60.1 m; the laser scan agrees at the eaves and the ridge.
+  Windows of the south-east side at measured places; the side arm begins 2.5 m further back than on the map.
+  guessed: North-west long side (mirror of the other), windows of the sacristy.
+  weak: The holy kings in the niches are general robed figures. The real pavement before the front lies about 1.1 m below the origin.
+- key: archduke_joseph_palace
+  name: Palace of Archduke Joseph, Szent György tér
+  state: finished
+  replaces: ["w1251095752"]
+  triangles: [27705, 7537, 906]
+  kilobytes: 111
+  photographs: Várnegyed 2026 (5), (6), (9), (28) (17 Apr 2026, Elekes Andor, CC BY 4.0); Budapešť, dostavba Budínského hradu 03 (13 May 2025, Aktron, CC BY-SA 4.0).
+  right: Beside two photographs of April 2026 (cameras 2.5 and 5.4 pixels off): window axes and storeys of the front and the north-west side, both towers with loggias and turrets, coat of arms, flagpole, waves of the
+  parapet, corner building at the back with its tent roof.
+  guessed: The whole back to the slope, the south-east side and the wing beside it (behind scaffolding in April 2026), the roofs, and that no scaffolding is left in December 2026.
+  weak: Level 2 has 906 triangles (aim 900). The low building with a pergola between it and the royal palace is not on the map and was not made. Shields simplified.
+- key: red_cross_headquarters
+  name: Red Cross headquarters, Dísz tér 1
+  state: finished
+  replaces: ["r17222009"]
+  triangles: [27124, 4488, 748]
+  kilobytes: 112
+  photographs: Vöröskereszt székház 2025-ben, (2), (3), (5) (9 Mar 2025, Elekes Andor, CC BY 4.0); Díszplatz 2, 2026 Buda (August 2026, Globetrotter19, CC BY-SA 4.0).
+  right: Beside the photograph of the corner of 2025 (camera 2.5 pixels off): window axes, storeys, round corner with three-part windows and balcony, main cornice, gable, domes with dormers, portal and front to Dísz tér;
+  roof and stucco with the other three photographs.
+  guessed: North-east side, court, flat part of the roof.
+  weak: At level 0 above the limit for a house (18,000), treated as a palace with a rich front. The dormers of the domes and the stucco are simpler than the real ones; the real domes look a little slimmer; flags are left
+  out.
+- key: franciscan_church_margit
+  name: Franciscan church of Saint Stephen the First Martyr, Margit körút 23
+  state: finished
+  replaces: ["w249858428", "w1512632221", "w1512632220", "w1512632222"]
+  triangles: [16347, 6182, 914]
+  kilobytes: 86
+  photographs: Országúti Szent István első vértanú templom (front), (facade), (angle) (29 Dec 2015, Illustratedjc, CC BY-SA 4.0); Franciscan St. Stephen Parish, Margit körút 23 (2015, Globetrotter19, CC BY-SA 4.0). No
+  newer photograph was looked for.
+  right: Beside the front view and the view from the south (cameras 5 and 9 pixels off): both towers with their three storeys, cornices 13.3, 22.9 and 30.9, ball 37.0, cross 39.9 m, hollow wall between the towers with
+  portal, curved window, niche of Mary and gable, green roof of the south tower and dark roof of the north tower, red roof of the nave (ridge about 25 m).
+  guessed: Windows of the long sides, the choir and its roof.
+  weak: Level 2 has 914 triangles (aim 900). The narrow yellow strips at the cut corners of the towers are missing, stucco over the big window simplified, saints are general figures.
+- key: red_hedgehog_house
+  name: Red Hedgehog house, Hess András tér 3
+  state: left out
+  replaces: []
+  triangles: []
+  kilobytes: 0
+  photographs: Loaded and looked at only: four of 15 May 2022 (Globetrotter19, CC BY-SA 3.0) and a plaque of 2009, in /home/user/budapest-raw/ref/known/hedgehog
+  right: nothing built; a description from the photographs stands in docs/sources/known_buda.md
+  guessed: nothing
+  weak: Not begun because of the time. Map id w379070848; the neighbour w379070849 is a house of its own.
+- key: museum_of_military_history
+  name: Museum of Military History, Kapisztrán tér 2-4
+  state: left out
+  replaces: []
+  triangles: []
+  kilobytes: 0
+  photographs: Loaded only: three of 31 Mar 2018 (Spudgun67, CC BY-SA 4.0), in /home/user/budapest-raw/ref/known/museum
+  right: nothing built
+  guessed: nothing
+  weak: Not begun because of the time. Map id w315142849, 4909 square metres.
+
+PICTURES
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_p14.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_p01.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_p02.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_p03.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_town.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_cap.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_fran.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_tab01.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_tab02.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_kri08.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_kri02.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_jos02.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_jos03.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_red01.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_fma01.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/side_fma03.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/sheets/hilton_budapest.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/sheets/old_town_hall.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/sheets/capuchin_church.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/sheets/saint_francis_wounds.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/sheets/taban_church.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/sheets/krisztina_church.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/sheets/archduke_joseph_palace.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/sheets/red_cross_headquarters.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda/sheets/franciscan_church_margit.png
+
+LEAD MUST
+- Merge branch round6-known-buda (new files: nine scripts in pipeline/landmarks, shared_known_buda.py, docs/sources/known_buda.md)
+- cp /tmp/claude-0/s/116568036333/scratchpad/r6/known/buda/models/*.bin /tmp/claude-0/s/116568036333/scratchpad/r6/known/buda/models/*.json /home/user/claude-sandbox/explorations/budapest-skate/web/data/landmarks/
+- cd /home/user/claude-sandbox/explorations/budapest-skate && ONLY="-1,0 -1,1 0,-1 -1,-1" bash pipeline/pack_all.sh    (all steps, because replaces, outlines and the cut of the hotel are new; the four regions hold all
+  nine buildings. I did not run this chain: only pack_landmarks.py was run, in my private build, without fault)
+- /home/user/budapest-raw/venv/bin/python tests/landmark_solids.py hilton_budapest capuchin_church old_town_hall saint_francis_wounds taban_church krisztina_church archduke_joseph_palace red_cross_headquarters
+  franciscan_church_margit    (again on the newly packed ground; on the old ground all nine pass with 0 m2 open, invisible or missing)
+- Take pictures in the city with tools/shot.mjs at tier low, from the pavement across the street and from 200 m, for each of the nine; this has not been done
+
+ADVICE
+Checked: every model beside photographs in the preview, a contact sheet of each in the real renderer (all three levels, day and night, on an empty square), and the collision test. Not checked: any of them standing in the
+city, so joints to the neighbours, the ground at the walls and the view at tier low are open. The kilobytes above are the packed files in web2/sights (level 0, level 1 and collision mesh); the group takes 771 KB of its
+1.4 MB, and the coarse level of all 119 landmarks is now 1349 KB with 184,009 triangles.
+
+Look first at three places after packing: the river side of the hotel (the game's ground is about 2 m too high there), the narrow gap between the south tower of the Franciscan church and the convent house w249858431 (a
+filler of 0.5 m closes it), and the empty place between the palace of Archduke Joseph and the royal palace, where a low building with a pergola stands in reality.
+
+I stopped at 18:46 UTC because of your note of 18:03 (pause at 19:00). For that reason I also broke off my own private run of pack_ground.py and pack_buildings.py; it wrote only into my private copy, which is unmounted.
+No process of mine is left.
+
+Next, if work goes on: the Red Hedgehog house is small and all it needs is described in docs/sources/known_buda.md; the museum needs more photographs of its long sides. For a further building copy c_fma.py (camera) and
+s_fma.py (photograph beside model) in /tmp/claude-0/s/116568036333/scratchpad/r6/known_buda; this folder is scratch and is not in the repository. shared_known_buda.py has ready parts for baroque towers (storey,
+clock_cornice, eaves, saint, shield).

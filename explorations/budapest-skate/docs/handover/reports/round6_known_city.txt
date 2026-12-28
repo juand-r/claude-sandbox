@@ -1,0 +1,215 @@
+BRANCH
+round6-known-city
+
+COMMIT
+abf61a9742237cdd18508026c64f7a7722a4ddce
+
+WORKTREE
+/home/user/claude-sandbox/.claude/worktrees/wf_662a60c9-bd3-2/explorations/budapest-skate
+
+MODELS
+/tmp/claude-0/s/116568036333/scratchpad/r6/known/city/models
+
+BUILDINGS
+- key: gerbeaud_house
+  name: Gerbeaud house, Vörösmarty tér 7-8
+  state: finished
+  replaces: ["r11897"]
+  triangles: [18460, 2984, 504]
+  kilobytes: 145.1
+  photographs: Wikimedia Commons: Gerbeaud-ház, 2019 Lipótváros (2019, CC BY-SA 3.0), used for the comparison; five more by the same maker from 2019 (CC BY-SA 3.0): Fuente de los Leones y Casa Gerbeaud; Vörösmarty tér
+  7-9, délkeleti sarok; Gerbeaud building, corbel supported iron balcony and sculpture; Gerbeaud Offices, east entry; Gerbeaud-ház, kávéház; 97. Feier Buchwoche, Vörösmartyplatz 7-9 (2026, CC BY-SA 4.0); Vörösmarty
+  Square, Gerbeaud, Budapest 2026 (10) (2026, CC BY 4.0); Budapest, Vörösmarty tér 7-8, Gerbeaud-ház, karácsonyfa, 1 (2023, CC0); Budapest vörösmarty ter 7-8 IMG 1058 emil gerbeaud house (2015, CC BY-SA 4.0)
+  right: Columns, entablature, urns, windows, pavilion and cornice of the front fit the photograph of 2019 from the same place, in the preview and in the game's renderer; day and night looked at.
+  guessed: West side (Dorottya utca), yards, height of the glass roof over the yard.
+  weak: 460 triangles over the limit at level 0 (18,000) and 4 over at level 2 (500). Heights may be up to 4 % too large. The ground differs along the house: +0.34 m at the north-east corner, -0.56 m at the south-west
+  corner. 1 m2 of gaps in floors in the collision test (test passes).
+- key: torok_bank_house
+  name: Török bank house, Szervita tér 3
+  state: finished
+  replaces: ["w227214781"]
+  triangles: [5194, 1562, 420]
+  kilobytes: 55.6
+  photographs: Wikimedia Commons: Török bankhaz 01 (2014, CC BY-SA 3.0), used for the comparison; Budapest, Szervita tér 3 (2024, CC0); Török-bankház (1906), Szervita tér, 2017 Belváros-Lipótváros (2017, CC BY-SA 3.0)
+  right: Storeys, glass bows, arches, wave of the gable, consoles, heads and the arrangement of the mosaic fit. The slit and the turned reveals in the shop front, found in the renderer, were repaired and looked at again
+  in the renderer.
+  guessed: Everything behind the front.
+  weak: The mosaic is a free drawing of about 60 plain shapes, not the real picture. The straight-on photograph used for the comparison is of 2014.
+- key: rozsavolgyi_house
+  name: Rózsavölgyi house, Szervita tér 5
+  state: finished
+  replaces: ["r3019294"]
+  triangles: [2961, 812, 116]
+  kilobytes: 24.5
+  photographs: Wikimedia Commons: Listed building by Béla Lajta, 5 Szervita Square, 2017 Belváros-Lipótváros (2017, CC BY-SA 3.0), used for the comparison; Pharmacy, 5 Szervita Square (2017, CC BY-SA 3.0); Rozsavolgyi es
+  Tarsa Budapest Szervita ter IMG 20171227 103248 (2017, CC BY-SA 4.0); Lajta Rózsavölgyi (2017, CC BY-SA 4.0)
+  right: Storeys, axes, majolica bands, cornices, half columns and shops fit, error 3 to 8 pixels.
+  guessed: Back, yard, exact number of windows of the top floor behind the railing.
+  weak: The majolica is only squares and trapezes in turn. Three materials (folk, under, canopy: lines 36, 37, 49 of the script) have the pattern 'panes', which the renderer draws on windows only, so these bands look
+  plain in the game. Not repaired, because the time for new work was over.
+- key: servite_church
+  name: Church of Saint Anne (Servite church), Szervita tér 6
+  state: finished
+  replaces: ["w25042160"]
+  triangles: [12855, 2233, 316]
+  kilobytes: 101.8
+  photographs: Wikimedia Commons: Budapest belvárosi szervita templom 2024 01 and 2024 02 (2024, CC BY-SA 4.0); Servite Church (Budapest) (2026, CC BY-SA 4.0); Annakirche SO, 2024 Belváros-Lipótváros (2024, CC BY-SA
+  4.0); Szervita templom oldalhomlokzat (2010, CC BY-SA 3.0)
+  right: Storeys, pilasters, windows, segment gable, tower, helmet, statues, niches and bronze slabs fit. Heights within about half a metre, the tower within about one metre.
+  guessed: Length of the bays of the nave, heights of the ridges, size of the annex, back of the choir.
+  weak: Side windows and strips come from a photograph of 2010, before the repair. The panels ('carved', line 40) have the same undrawn pattern as at the Rózsavölgyi house. The door got a new pattern at 18:33; exported,
+  packed and tested, but not looked at in the renderer since.
+- key: thonet_house
+  name: Thonet house, Váci utca 11/a
+  state: finished
+  replaces: ["r14637669"]
+  triangles: [7799, 1411, 205]
+  kilobytes: 52.4
+  photographs: Wikimedia Commons: Thonet House (Budapest) (2026, CC BY-SA 4.0); Budapest, house 11a Váci utca (2024, CC BY 4.0); Thonet house (1888), glazed ceramics facade, Váci Street, 2017 Budapest (2017, CC BY-SA
+  3.0); Thonet ház, kora szecessziós jellegű rácsmotívummal ékesített háromszögletű kis erkélyekkel (2017, CC BY-SA 3.0); Budapest - Thonet ház (37578068365) and (37578069015) (2017, CC BY 2.0)
+  right: Axes, windows, gables, niches, long balcony, iron piers and the small three-cornered balconies fit. The net of blue tiles is drawn in the game since the last repair; looked at beside a photograph.
+  guessed: Yard, side to Aranykéz utca, height and slope of the roofs.
+  weak: The heights of the lower part are stretched by 4 % to agree. The tiles are a plain net standing on its corner, larger and simpler than the real pattern. The ornament of the piers is much simplified.
+- key: hotel_astoria
+  name: Hotel Astoria, Kossuth Lajos utca 19-21
+  state: finished
+  replaces: ["w241524013"]
+  triangles: [9175, 2037, 392]
+  kilobytes: 67.2
+  photographs: Wikimedia Commons: Hotel Astoria (Budapest) 01 (2025, CC BY 4.0); Danubius Hotel Astoria (Budapest) - Sep 2024 (2024, CC BY-SA 4.0); Astoria Szálló Budapest 2023 áprilisi képek 1 to 5 (2023, CC BY-SA 4.0);
+  Hotel Astoria, 2016 Budapest (2016, CC BY-SA 3.0)
+  right: The axes of both street fronts, giant pilasters, balconies, arched top storey, main cornice, mansard with dormers and arcade fit. Heights within about half a metre.
+  guessed: Depth of the arcade, number of axes to Magyar utca (four are seen), yard, roof towards the yard.
+  weak: The letters of the name are left out. Overlaps w241524011 by 6 m2. A tiny back face at the low wing in the yard is visible only from the air. The lower hotel parts in Magyar utca (w241524011, w241524003) keep the
+  look of the city.
+- key: orthodox_cathedral
+  name: Orthodox Cathedral of the Dormition, Petőfi tér 2
+  state: finished
+  replaces: ["w248922965"]
+  triangles: [15382, 2923, 465]
+  kilobytes: 105.5
+  photographs: Wikimedia Commons: Успенский собор. Будапешт. 2022-12-19 (2022, CC0), used for the comparison; Cathedral of the Assumption (Budapest) (2026, CC BY-SA 4.0), second comparison; Budapest, Petőfi tér and
+  Orthodox Cathedral of Our Lady (2024, CC BY 4.0); Budapest, pesti Duna-part 2021 01 (2021, CC BY-SA 4.0); Фасад Успенского собора в Будапеште (2010, CC BY-SA 2.0); Cathedral of the Assumption, view, 2016 Budapest
+  District V (2016, CC BY-SA 3.0)
+  right: Storeys, pilasters, triglyph frieze, attic with round relief, gable, both towers and helmets, crosses, porch and nave roof fit the photograph from Elisabeth Bridge, errors mostly below 8 pixels of 1921. The
+  rebuilt second helmet is there (nearly black, the old one green).
+  guessed: Number of windows of nave and choir, door, steps, all walls towards the yards.
+  weak: Heights uncertain by up to 4 %. Against the photograph of 2026 from the square the middle is off by up to about 14 pixels. Small open lines at the eaves of level 2. Overlaps w248922985 and r3349874 by 5 m2 each.
+  New door pattern not looked at in the renderer.
+- key: university_church
+  name: University church, Papnövelde utca 5-7
+  state: finished
+  replaces: ["w24711190"]
+  triangles: [15046, 4350, 594]
+  kilobytes: 132.8
+  photographs: Wikimedia Commons: Budapest - Egyetemi Templom (37724033934) (2017, CC BY 2.0) and University Church from Károlyi Garden, 2018 (2018, CC BY-SA 3.0), both solved together for the form; Az Egyetemi Templom
+  tornya, Fejér György utca 8 felől (2019, CC BY-SA 3.0); ELTE, Üvegkockák, Kisboldogasszony-templom (2018, CC BY-SA 3.0); Károlyi-kert (1) and (2) (2026, CC BY 4.0), for the colours; University Church (Egyetemi
+  templom), Budapest (2007, CC BY-SA 4.0). Aerial photograph 2016, Lechner Knowledge Center (CC BY 4.0)
+  right: Storeys, pilasters, windows, niche, gable, clocks, three-step helmets and statues fit two photographs, errors mostly within 4 pixels; arrangement confirmed by the front view of 2007, form of the roof by the
+  aerial photograph. Colours of towers and upper storey follow the photographs of February 2026, after the restoration of 2019 to 2020. Seen in the game's renderer by day and night.
+  guessed: Portal (bushes hide it), colours of the lower storey, windows of the nave, all walls behind the towers, eave and ridge of the nave (20.8 and 27.3 m, may be 2 m off).
+  weak: The photographs beside the model in the pictures are older than the restoration and nearly black, so the colours differ there on purpose. The lower storey differs by up to 0.8 m between the two photographs.
+  Overlaps r15843 by 15 m2 and r15839 by 6 m2, the largest overlap of the group: look for flickering walls there.
+- key: franciscan_church
+  name: Franciscan church, Ferenciek tere 9
+  state: finished
+  replaces: ["w24324325"]
+  triangles: [13273, 2572, 219]
+  kilobytes: 118.7
+  photographs: Wikimedia Commons: Budapest, the Inner City Franciscan Church, photo 2, and the same, portal (2024, CC BY 4.0); Franciscan Church - Budapest, Inner City, 1056 Hungary - panoramio (22) (2015, CC BY 3.0);
+  Inner City Franciscan Church (Budapest) (2026, CC BY-SA 4.0); Budapest, Franziskanerkirche 5 (2013, GFDL); Budapest, the Inner City Franciscan Church (2007, GFDL)
+  right: Front, niches, portal, scrolled gable, side wall with the relief of the flood and the stages of the tower fit four photographs solved together, errors mostly below 15 pixels of 1280 (about 0.4 m).
+  guessed: Walls towards the convent and at the back, lower part of the tower behind the roof.
+  weak: The place of the tower is known to about 2 m, its heights to about 1 m. Relief, statues and crucifix are free sketches. The front is about 2 % wider than in the photograph from the square. Overlaps r3295073 by 11
+  m2. New door pattern not looked at in the renderer.
+- key: reformed_kalvin
+  name: Reformed church, Kálvin tér 7/a
+  state: finished
+  replaces: ["w129917687"]
+  triangles: [12886, 1602, 285]
+  kilobytes: 84.3
+  photographs: Wikimedia Commons: 20211009 Kálvin Square Reformed Church-0424, -0425, -0426 (2021, CC0); Autofreier Tag, Kálvinplatz, Magyar Közút, Kirche, 2026 Budapest (2026, CC BY-SA 4.0);
+  Kalvin-Square-Reformed-Church-Budapest-2012 (2012, CC BY 4.0); Budapest, the Kálvin Square Reformed Church (2024, CC BY 4.0); Bp Kalvin Square Church 1 (2011, CC BY-SA 3.0)
+  right: Body, console cornice, attic with balusters, porch with four columns, half-round window, tower, clocks, helmet, side windows and roof fit five photographs solved together, most points within 5 pixels of 1280
+  (about 0.1 m).
+  guessed: Eastern side and back of the nave (drawn like the western side), lower part of the western door, wall under the porch behind the columns.
+  weak: Capitals simplified, ashlar is a regular pattern. At level 2 a small open step, visible only from the air. The church stands five metres from region 1,-2, so that region has to be packed too. New door pattern not
+  looked at in the renderer.
+- key: lutheran_deak
+  name: Lutheran church, Deák tér 4
+  state: left out
+  replaces: ["w24322299"]
+  triangles: []
+  kilobytes: 0
+  photographs: none
+  right: nothing, not begun
+  guessed: nothing, not begun
+  weak: Not begun. The id is from the brief and was not checked against photographs.
+- key: wenckheim_palace
+  name: Wenckheim palace, Reviczky utca 1
+  state: left out
+  replaces: ["w254044422"]
+  triangles: []
+  kilobytes: 0
+  photographs: none
+  right: nothing, not begun
+  guessed: nothing, not begun
+  weak: Not begun. The id is from the brief and was not checked against photographs.
+
+PICTURES
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_all.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_gerbeaud_house.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_torok_bank_house.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_rozsavolgyi_house.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_servite_church.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_thonet_house.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_hotel_astoria.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_orthodox_cathedral.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_university_church.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_franciscan_church.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/game_reformed_kalvin.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_gerbeaud.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_torok.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_rozsavolgyi.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_servite.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_thonet.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_astoria.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_orthodox1.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_orthodox2.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_university1.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_university2.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_franciscan1.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_franciscan2.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_reformed1.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/out/cmp_reformed2.png
+
+LEAD MUST
+- Merge the branch round6-known-city (last commit abf61a97; not pushed).
+- Copy /tmp/claude-0/s/116568036333/scratchpad/r6/known/city/models/*.bin and *.json into web/data/landmarks of the checkout that packs (the models are not in git; the scratch folder does not survive a cleanup, but
+  `python landmarks/<key>.py` from pipeline/ makes each one again).
+- From pipeline/: python pack_landmarks.py gerbeaud_house torok_bank_house rozsavolgyi_house servite_church thonet_house hotel_astoria orthodox_cathedral university_church franciscan_church reformed_kalvin   (it also
+  packs again every other model whose file is newer than its packed one)
+- From pipeline/: ONLY="0,-1 1,-1 1,-2" bash pack_all.sh   (without this the replaced houses still stand inside the new models)
+- From pipeline/: python ../tests/landmark_solids.py gerbeaud_house torok_bank_house rozsavolgyi_house servite_church thonet_house hotel_astoria orthodox_cathedral university_church franciscan_church reformed_kalvin
+- Run tools/fast and take pictures from the street at the ten places in the packed city; I did neither. Places (east, north): Gerbeaud 756,-89; Török 941,-282; Rózsavölgyi 966,-310; Servite 994,-282; Thonet 885,-338;
+  Orthodox 789,-506; Astoria 1458,-423; Franciscan 1207,-530; University 1341,-774; Reformed 1584,-1019.
+- Enter the ten in docs/landmarks.json through pipeline/landmarks_ref/build.py (not done; packing does not need it).
+
+ADVICE
+State: ten of twelve buildings are finished; the Lutheran church and the Wenckheim palace were not begun. All ten were packed in my private build without error and pass landmark_solids (open 0 m2, invisible 0 m2).
+Together they add about 0.6 MB packed, within the 1.4 MB of the group. They have not been seen in the packed city, only alone in the game's renderer.
+
+Small repair, a few minutes: in pipeline/landmarks/rozsavolgyi_house.py lines 36, 37, 49 and servite_church.py line 40 write "paving" in place of "panes", export both, look at them with tools/model.mjs. The renderer
+draws "panes" on windows only, and the preview of the kit shows no patterns at all. Other groups may have the same fault: search their scripts for pattern="panes" without kind="window".
+
+The doors of the Servite, Orthodox, Franciscan and Reformed churches got this repair after their pictures were taken, so the pictures show the plain doors.
+
+Ids: the Thonet house is r14637669 (w227214768 is Szervita tér 2), the Hotel Astoria is w241524013.
+
+The eave of the Franciscan church in the packed city (27.5 m) is wrong; photographs give 17.6 m. Other churches may have the same kind of error in the height data.
+
+Check for restorations after the year of a photograph. The University church was nearly black in every near photograph, but was restored in 2019 to 2020; I recoloured it from two photographs of 2026. A near photograph of
+its front and portal from after 2020 is still wanted.
+
+To go on: servite_church.py is the nearest pattern for the Lutheran church, gerbeaud_house.py for the palace. Sources, guesses and exact commands are in docs/sources/known_city.md; working notes and camera tools in
+/tmp/claude-0/s/116568036333/scratchpad/r6/known/city. No program of mine is running, and the private build is switched off. The untracked folder pipeline/cache/ in the worktree is not meant for git.

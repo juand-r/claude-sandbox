@@ -1,0 +1,170 @@
+BRANCH
+round6-known-quarter
+
+COMMIT
+a472e2c8ae77a31f9077f7f0f99708f0ea7a643b
+
+WORKTREE
+/home/user/claude-sandbox/.claude/worktrees/wf_662a60c9-bd3-1/explorations/budapest-skate
+
+MODELS
+/tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/models
+
+BUILDINGS
+- key: operetta_theatre
+  name: Operetta Theatre, Nagymező utca 17
+  state: finished
+  replaces: ["w188329204", "w188329198"]
+  triangles: [13739, 4604, 980]
+  kilobytes: 82.7
+  photographs: Operett Theater - Budapest, 2015.03.23.JPG, 2015, CC BY-SA 4.0 (measured); Budapest - Budapesti Operettszínház.jpg, 2020, CC BY 2.0; Operettszinhaz-2019.jpg, 2019, CC BY-SA 4.0; Operettszínház, kávézó,
+  2018 Terézváros.jpg, 2018, CC BY-SA 3.0. More in docs/sources/known_quarter.md
+  right: The whole front, compared side by side with the photograph of 2015 from a fitted camera: errors 1 to 7 pixels of 960. Seen in the real renderer by day, at dusk and from far.
+  guessed: Heights behind the front house, courtyard walls, slope of the roof. No laser point hits the building.
+  weak: Level 2 is 80 triangles above 900. Weak dark streaks at dusk on the ground floor. The name of the theatre and the banners are left out, as the brief asks.
+- key: kazinczy_synagogue
+  name: Orthodox synagogue, Kazinczy utca 29-31
+  state: finished
+  replaces: ["w259153134"]
+  triangles: [19181, 5426, 877]
+  kilobytes: 89.1
+  photographs: Budapest - Sasz-Chevra ortodox nagyzsinagóga (4).jpg, 2017, CC BY 2.0; Kazinczy Street Synagogue.jpg, 2025, CC BY 4.0; Eingang, Kazinczystrasse Synagoge, 2024 Erzsébetváros.jpg, 2024, CC BY-SA 4.0 (all
+  three measured)
+  right: Front, wings, gate and windows, compared with three photographs from fitted cameras: errors 1 to 8 pixels of 960. Both lines of the Hebrew verse can be read in the real renderer by day and at dusk (repaired at
+  the end).
+  guessed: Slope of the roof, courtyard walls.
+  weak: Streaks at dusk on the brick wall round the gate. The tall brick bay on the left belongs to the neighbour's map piece w259153145 and is not in the model. The two side by side pictures are older than the last
+  change of the letters; real_kazinczy_synagogue.png shows the present state.
+- key: rumbach_synagogue
+  name: Synagogue in Rumbach Sebestyén utca
+  state: finished
+  replaces: ["w259555819", "w259555837"]
+  triangles: [30642, 7848, 918]
+  kilobytes: 131.8
+  photographs: Synagoge Rumbach utca 01 to 05.jpg, 2025, CC BY 4.0; Rumbach Street Synagogue from Budapest (2025-07-03).jpg, 2025, CC BY-SA 4.0; Rumbach utcai zsinagóga1 to 5.jpg, 2025, CC0
+  right: The front with its bands, towers, arches and windows, compared with photographs from fitted cameras: errors mostly 0 to 3 pixels, up to 7. Seen in the real renderer by day, from the side, at dusk and from far.
+  guessed: Walls of the hall and the courtyard, heights of the hall (18.5, 25 and 28.5 m). The map gives a front of 39.0 m, the photographs 36 m.
+  weak: Level 0 is 642 triangles above 30,000, level 2 is 18 above 900. Weak streaks at dusk on the ground floor and at the corners of the wings.
+- key: parizsi_nagyaruhaz
+  name: Párizsi Nagyáruház, Andrássy út 39
+  state: finished
+  replaces: ["r20573252"]
+  triangles: [10546, 2753, 316]
+  kilobytes: 62.5
+  photographs: Andrássy Straße 39, Fassade, 2021 Terézváros.jpg, 2021, CC BY-SA 3.0; Andrássy Straße 39 von Andrássy Straße 36, 2023 Terézváros.jpg, 2023, CC BY-SA 3.0; Párizsi Nagy Áruház 2023-ban1 to 3.jpg, 2023, CC
+  BY-SA 4.0; Reliefs on Paulay Ede 54, 2009, public domain
+  right: The front on Andrássy út, compared with photographs from fitted cameras: errors 0 to 4 pixels, one 7. Seen in the real renderer by day, near, at dusk and from far; no fault found.
+  guessed: Everything behind the front, most of the back front.
+  weak: The letters PARISI = NAGY = ÁRUHÁZ belong to the monument and are part of the model. pack_names.py may hang the same name there a second time (not checked).
+- key: drechsler_palace
+  name: Drechsler palace, Andrássy út 25
+  state: finished
+  replaces: ["r18974"]
+  triangles: [33315, 10214, 863]
+  kilobytes: 171.2
+  photographs: Budapest, Drechsler-palota.jpg and the same title with 10, 11, 12, 2025, CC0 (measured); Drechsler Palace.jpg, 2023, CC BY-SA 4.0; Andrássy Straße 25, 2021 Terézváros.jpg, 2021, CC BY-SA 3.0; one by Fred
+  Romero, 2017, CC BY 2.0
+  right: The front on Andrássy út with arcade, loggia, roofs and turrets, compared from a fitted camera: errors 1 to 4 pixels of 960, one 7. Seen in the real renderer by day, from the street, at dusk and from far, after
+  the last change.
+  guessed: The fronts in Hajós utca, Dalszínház utca and Paulay Ede utca, the courtyards, depth of the roof and the roofs of the back corners.
+  weak: Level 0 is 3,315 triangles above the 30,000 of a rich palace, level 2 is 363 above the 500 of a house. The repair of the light brought it there, so the message of commit efcda156 (within the budget) is no longer
+  true. Carved ornament is simplified. Dark streaks remain at dusk in the stone round the arcade.
+- key: urania_theatre
+  name: Uránia National Film Theatre, Rákóczi út 21
+  state: finished
+  replaces: ["w261802921"]
+  triangles: [12180, 4378, 388]
+  kilobytes: 61.1
+  photographs: The 1890s Uránia Cinema, Rákóczy út 21.jpg, published 2020 but showing a banner of 2013, public domain (measured); Uránia mozi1.JPG, Uránia mozi.JPG, Uránia mozi, Budapest.jpg, 2013, CC BY-SA 3.0; Budapest
+  Urania.jpg, 2010, CC BY-SA 3.0. No free photograph of the front from 2016 on was found.
+  right: The whole front, compared from a fitted camera: errors 1 to 3 pixels, two points 5 and 6. Seen in the real renderer by day, near, at dusk and from far, after the last change; no streaks left on the white walls.
+  guessed: Everything behind the front.
+  weak: The reliefs of the second floor are patterned panels, not figures. Two lines of letters, posters and banners are left out.
+- key: mai_mano_house
+  name: Mai Manó house, Nagymező utca 20
+  state: finished
+  replaces: ["w25291053"]
+  triangles: [8906, 1681, 490]
+  kilobytes: 42.2
+  photographs: Mano Mai House, Nagymezo Street, 2016 Terezvaros.jpg, 2016, CC BY-SA 3.0 (measured); Budapest - Mai Manó Ház (38386826252).jpg and (26641777909).jpg, 2017, CC BY 2.0; Hungarian House of Photography,
+  portal, 2016 Terezvaros.jpg, 2016, CC BY-SA 3.0
+  right: The front from the first floor up, compared from a fitted camera: errors mostly 1 to 4 pixels of 960, three points 8 to 12. Seen in the real renderer by day, near, at dusk and from far.
+  guessed: Everything behind the front house. Heights of the ground floor are good to about 0.3 m.
+  weak: The model is symmetrical, the real front not quite. The two painted walls are plain plaster, the bronze figures simple shapes. Weak streaks on the green ground floor.
+- key:
+  name: Church of Saint Teréz (w25215160, part 0)
+  state: left out
+  replaces: []
+  triangles: []
+  kilobytes: 0
+  photographs: none used
+  right: nothing made
+  guessed: nothing made
+  weak: No time. Place, eave of the map and the Commons category are in docs/sources/known_quarter.md.
+- key:
+  name: Madách theatre, Erzsébet körút 29-33 (r20144871)
+  state: left out
+  replaces: []
+  triangles: []
+  kilobytes: 0
+  photographs: six are loaded in /home/user/budapest-raw/ref/known/madach, none used
+  right: nothing made
+  guessed: nothing made
+  weak: No time. It needs three fronts: number 29 (Pálffy house, 1892), 31 (new wing, 1953), 33 (north wing, 1897).
+- key:
+  name: Hotel Memories Budapest, Wesselényi utca 4 (r3479355)
+  state: left out
+  replaces: []
+  triangles: []
+  kilobytes: 0
+  photographs: none looked at
+  right: nothing made
+  guessed: nothing made
+  weak: The search results for a free photograph from 2016 on were not read to the end, so it is open whether one exists. They are at the end of /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/work/cats2.txt.
+
+PICTURES
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/operetta_theatre.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/operetta_theatre_right.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/kazinczy_synagogue.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/kazinczy_synagogue_street.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/rumbach_synagogue.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/rumbach_synagogue_street.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/parizsi_nagyaruhaz.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/drechsler_palace.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/urania_theatre.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/mai_mano_house.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/real_operetta_theatre.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/real_kazinczy_synagogue.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/real_rumbach_synagogue.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/real_parizsi_nagyaruhaz.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/real_drechsler_palace.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/real_urania_theatre.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/pictures/real_mai_mano_house.png
+
+LEAD MUST
+- Merge the branch AGAIN, up to a472e2c8. You merged 49a09fcc at 18:36:35 UTC, and that commit is broken: an import I added to pipeline/landmarks/shared_known_quarter.py stops operetta_theatre.py and
+  kazinczy_synagogue.py from starting. 8416a613 repairs it; all seven scripts were built again after it. Command: git merge round6-known-quarter
+- Copy the seven pairs of models; at 18:38 UTC none of them was in the main checkout: cp -p /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/models/*.bin
+  /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/models/*.json /home/user/claude-sandbox/explorations/budapest-skate/web/data/landmarks/
+- In pipeline, with the Python of /home/user/budapest-raw/venv and BUDAPEST_BUILD set to the build of the release: python pack_landmarks.py operetta_theatre kazinczy_synagogue rumbach_synagogue parizsi_nagyaruhaz
+  drechsler_palace urania_theatre mai_mano_house
+- Pack the city again round them, because replaces and outlines are new; until then the old houses stand inside the models. By the head of pack_all.sh that means all steps for the regions concerned: ONLY="1,0 1,-1" bash
+  pack_all.sh (Uránia is in 1,-1, the other six in 1,0; the Rumbach synagogue stands on the border of both). I have not run this.
+- After packing, look at the seven buildings in their streets with tools/shot.mjs --tier low --size 1366x1024. This has not been done.
+
+ADVICE
+Seven of the ten buildings are done, three are left out. The group takes 640,559 bytes in web2/sights of the 1.4 MB allowed.
+
+What was checked: each front side by side with a photograph in the preview of the kit, and a contact sheet of each in the real renderer (day, dusk, far). What was not checked: the models in the street of the game with
+their neighbours, tier low, collisions while skating, and names from pack_names.py.
+
+The real renderer showed a fault that the preview hides. Light is baked per corner, so a plain wall whose corners lie behind frames or mouldings gets dark streaks, most of all at dusk. My first repair (25f78f2b) made it
+worse. The second one works: plain_wall() in pipeline/landmarks/shared_known_quarter.py ends the wall 6 cm outside every raised part. It is used on the Uránia, the brick storeys of the Drechsler palace and behind the
+letters in Kazinczy utca. The weaker streaks on the other models could be removed the same way, and other groups may have the same fault at dusk.
+
+If triangles are short, start with the Drechsler palace (level 0 is 3,315 over).
+
+Neighbours, by the photographs: the eaves of Andrássy út 37 and 41 are at about 22 m (18.5 in the game), Rákóczi út 19 at about 24 m (21.6 in the game).
+
+Left behind: no process of mine runs, the private build is unmounted, the worktree is clean. My folders /tmp/claude-0/s/116568036333/scratchpad/r6/known/quarter/work (12 MB) and
+/tmp/claude-0/s/116568036333/scratchpad/r6/known_quarter/upper (5 MB) can go after the merge. State, sources, photographs and the data for the three missing buildings are in docs/sources/known_quarter.md.
