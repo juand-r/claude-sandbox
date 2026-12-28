@@ -42,7 +42,8 @@ Satellite pictures. With leaves: 15 June, 22 June and 2 July 2025, 3 May, 26 May
    behind the kerb, and 6 percent on less than a quarter. Of 424 that stayed paved 31 percent have hardly any green; 35 percent look green, and that counts the crowns of trees over paving.
    A paved footway that climbs more than 35 percent from one junction to the next is a flight of steps that the map does not name; the height comes from `terrain_cache/roads_z.pkl`.
 5. `ground_sources.py` turns all of it into polygons with a class, a surface, a height and a rank. The higher rank wins where two overlap. Where two streets with different paving meet, the paving of
-   the greater one goes through, and asphalt when they are equal. (Before, a corner of setts or slabs could lie in the middle of the asphalt: 1,262 junctions have two kinds of paving.)
+   the greater one goes through, and asphalt when they are equal; the paving of the lesser one begins at the edge of the greater one, over the whole width of its mouth. (Before, a corner of setts or slabs
+   could lie in the middle of the asphalt: 1,262 junctions have two kinds of paving.)
 6. `ground_marks.py` paints the markings in the frame of each street: centre lines, lanes, arrows, stop and give-way lines, zebra crossings,
    cycle lanes, bus lanes, bus stops and parking bays.
 7. `ground_lines.py` prepares rails, barriers, steps, gates and humps.

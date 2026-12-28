@@ -1,4 +1,4 @@
-"""Tests for pipeline/ground_sides.py and for the unnamed stairs of ground_roads.py on made-up streets.   python tests/ground_sides_test.py
+"""Tests for pipeline/ground_sides.py and for the unnamed stairs and the paving of corners of ground_roads.py on made-up streets.   python tests/ground_sides_test.py
 
 A street of 80 m runs from west to east, its kerb lies 3 m from the middle line; the houses of the left (north) side stand 8 m behind the kerb."""
 import pickle
@@ -80,6 +80,13 @@ def test_a_steep_paved_footway_is_a_flight_of_steps():
         ground_roads.name_stairs(blocks)
         ground_roads.BUILD = old
     assert [b["kind"] for b in blocks] == ["steps", "foot", "foot", "foot", "foot"]
+
+
+def test_the_paving_of_a_side_street_begins_at_the_edge_of_the_greater_street():
+    stones, asphalt, unknown = {"surface": "paving_stones"}, {"surface": "asphalt"}, {}
+    assert ground_roads.mouth_surface((asphalt, stones), (4, 1)) == "paving_stones"
+    assert ground_roads.mouth_surface((stones, asphalt), (4, 1)) == "asphalt"
+    assert ground_roads.mouth_surface((unknown, stones), (1, 1)) == ground_roads.mouth_surface((stones, unknown), (1, 1)) == "paving_stones", "equal streets"
 
 
 if __name__ == "__main__":
