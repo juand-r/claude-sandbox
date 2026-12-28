@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import common  # noqa: E402
 import container  # noqa: E402
+import prints  # noqa: E402
 from kit.kit import KINDS, Kit, linear  # noqa: E402
 
 PATTERNS = ["plain", "grain_u", "grain_v", "mottled", "chequer", "stripes", "tiles", "folds"]      # as in tracer.cpp
@@ -112,13 +113,13 @@ class Thing(Kit):
 
 
 def picture_of(name, samples, tool, threads=4, finer=1.0, cache=None):
-    """-> r g b (linear, times the share), share [h, w, 4], and the place (x0, x1, z0, z1) in metres.  finer: factor for the density.  cache: folder for pictures that were drawn before from exactly the same model."""
-    t = THINGS[name]
+    """-> r g b (linear, times the share), share [h, w, 4], the place (x0, x1, z0, z1) in metres, and whether something is written on it.  finer: factor for the density.  cache: folder for pictures that were drawn before from exactly the same model."""
+    t, before = THINGS[name], prints.COUNT["words"]
     if "flat" in t:
         w, h = (max(4, int(np.ceil(s * t["density"] * finer / 4)) * 4) for s in t["size"])
         p = np.asarray(t["flat"](w, h), float) / 255.0
         rgb = p[..., :3] if t["paint"] else np.where(p[..., :3] > 0.04045, ((p[..., :3] + 0.055) / 1.055) ** 2.4, p[..., :3] / 12.92)
-        return np.dstack([rgb * p[..., 3:], p[..., 3]]).astype("f4"), (-t["size"][0] / 2, t["size"][0] / 2, 0.0, t["size"][1])
+        return np.dstack([rgb * p[..., 3:], p[..., 3]]).astype("f4"), (-t["size"][0] / 2, t["size"][0] / 2, 0.0, t["size"][1]), prints.COUNT["words"] > before
     k = Thing(t["seed"])
     t["draw"](k)
     with tempfile.TemporaryDirectory() as d:
@@ -140,7 +141,7 @@ def picture_of(name, samples, tool, threads=4, finer=1.0, cache=None):
             part = out.with_suffix(".part")
             subprocess.run([str(tool), f"{d}/in.bin", str(part), *how, str(threads)], check=True)
             part.rename(out)
-        return np.fromfile(out, "<f4").reshape(h, w, 4), (x0, x1, z0, z1)
+        return np.fromfile(out, "<f4").reshape(h, w, 4), (x0, x1, z0, z1), prints.COUNT["words"] > before
 
 
 # ---- people from the library of the streets (people/make.py), in the poses of web/src/world/people_moves.js ----

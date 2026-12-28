@@ -17,7 +17,7 @@ def main(out, columns=8, samples=24, *want):
     with ThreadPoolExecutor(3) as pool:
         made = list(pool.map(lambda n: picture_of(n, samples, TOOL, 1), names))
     size, tiles = 210, []
-    for n, (a, box) in zip(names, made):
+    for n, (a, box, _) in zip(names, made):
         t = THINGS[n]
         rgb = a[..., :3]
         if t["paint"]:                                             # with example paints
@@ -36,7 +36,7 @@ def main(out, columns=8, samples=24, *want):
     for i, t in enumerate(tiles):
         page.paste(t, (i % columns * size, i // columns * size))
     page.save(out)
-    print(len(names), "things,", sum(a.shape[0] * a.shape[1] for a, _ in made) / 1e6, "million texels")
+    print(len(names), "things,", sum(a.shape[0] * a.shape[1] for a, *_ in made) / 1e6, "million texels")
 
 
 if __name__ == "__main__":

@@ -2,14 +2,14 @@
 //   node tools/rooms.mjs out.png [--trade cafe,old_bar] [--hour 14,21.5] [--away 4] [--side 0] [--seed 1] [--wide 2] [--tier low] [--columns 5] [--cell 430] [--mean yes]
 // away: metres between the eye and the glass; side: metres that the eye stands to the right of the middle; seed: other shops of the same kind; cell: width of one picture in pixels.
 // mean: also prints for each room how much light comes through its glass (green, linear, exposed) and how much shopMean() says, which is drawn from far away; the two should agree within a fifth or so.
-// Light: sky of that hour on a front in the shade and what the street throws back, no sun; the glass mirrors an even sky above and houses below.  The eye is adapted as in pictures of streets at that hour (EXPOSURE).
+// The game's own picture behind them has the size that it has on a large tablet: from it follows how fine the things are drawn.  Light: sky of that hour on a front in the shade and what the street throws back, no sun; the glass mirrors an even sky above and houses below.  The eye is adapted as in pictures of streets at that hour (EXPOSURE).
 import fs from 'node:fs';
 import { args, open } from './shot.mjs';
 
 const EXPOSURE = [[0, 7300], [5, 7300], [7, 60], [9, 20], [14, 16], [18, 25], [19.5, 67], [20.6, 390], [21.3, 7300], [24, 7300]];          // hour (in June), exposure that the game had there
 const FRONT = { axis: 3.0, high: 5.0, hole: [0.4, 0.36, 2.2, 2.59], view: [0.15, 3.35] };             // metres, like the piece shop_rect
 const a = args(process.argv.slice(2)), out = a._[0]; if (!out) { console.error('usage: node tools/rooms.mjs out.png [--trade cafe,old_bar] [--hour 14,21.5] ...'); process.exit(2); }
-const g = await open({ size: '64x64', tier: a.tier ?? 'low', quiet: true, query: 'parts=City,RoomSheet' });
+const g = await open({ size: '1366x1024', tier: a.tier ?? 'low', quiet: true, query: 'parts=City,RoomSheet' });
 try {
   for (const hour of String(a.hour ?? 14).split(',').map(Number)) {
     const k = EXPOSURE.findIndex(([h]) => h >= hour), [h0, e0] = EXPOSURE[Math.max(k - 1, 0)], [h1, e1] = EXPOSURE[k], exposure = e0 * (e1 / e0) ** (h1 > h0 ? (hour - h0) / (h1 - h0) : 0);

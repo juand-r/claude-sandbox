@@ -19,7 +19,7 @@ else {
   const role = JSON.parse(execFileSync(py, ['-c', 'import json; from modules import base; print(json.dumps({m.name: m.role for m in base.load()}))'], { cwd: path.join(root, 'pipeline'), encoding: 'utf8' }));
   houses = a.pieces.split(',').map((p, i) => {
     const r = role[p]; if (!r) throw new Error(`no piece called ${p}`);
-    const own = { upper: { mod1: p, mod2: p, modTop: p }, attic: { modTop: p }, ground: { modGround: p, flags: 0 }, gate: { door: p }, shop: { shop: p, flags: 1 }, balcony: { balcony: p, balconyShare: 255 }, blind: { mod2: p }, stair: { modYard: p } }[r];
+    const own = { upper: { mod1: p, mod2: p, modTop: p }, attic: { modTop: p }, ground: { modGround: p, flags: 0 }, gate: { door: p }, shop: { shop: p, flags: 1, shopShare: 255 }, balcony: { balcony: p, balconyShare: 255 }, blind: { mod2: p }, stair: { modYard: p } }[r];
     return { id: `p${i}`, style: 'eclectic', levels, width: 13, look: { ...own, ...look } };
   });
 }

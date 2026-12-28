@@ -18,6 +18,7 @@ const COLUMN = { room: 0, lamp: 1, more: 2, panel: 3, floor: 4, joint: 5, c: 6, 
 const MANY = { walls: 3, a: 4, b: 3, ink: 3 };                      // colours of which each shop takes one
 const FILL = -1;
 const FLOORS = ['boards', 'tiles', 'chequers', 'plain'], CURTAINS = [undefined, 'cloth', 'lace'];
+const NIGHT_LAMP = 0.95, DAY_LAMP = 0.6, DAY_IN = 0.8;              // light in a shop: of its lamps, as a share of a lit window (uNight.z) and by day of the light of the sky; of the sky just behind the glass
 export const COARSEST = 2;                                          // smaller copies of the sheet (MIPS in pack_rooms.py)
 
 const LIST = Object.entries(OUTFITS).flatMap(([trade, o]) => ['now', 'old'].flatMap((age) => (o[age] ?? []).map((outfit) => ({ trade, age, ...outfit }))));
@@ -34,14 +35,15 @@ export function plan(things, size, closed) {
     put(TRADES + k, 0, first + at('now'), many('now'), first + at('old'), many('old')); put(TRADES + k, 1, ...OUTFITS[name].hours);
   }
   names.forEach((n, k) => {
-    const t = things[n], x = (k % PER_ROW) * 2, y = FIRST_THINGS + Math.floor(k / PER_ROW), fixed = /^(words|menu|hours|sale|to_let|card|led|poster|hair_style|bread_photo|ice_photo|ring|stickers)/.test(n);
-    put(x, y, ...t[size]); put(x + 1, y, ...t.size, t.foot, (t.paint ? FLAG.paint : 0) + (t.own ? FLAG.own : 0) + (fixed ? FLAG.fixed : 0) + SHINE * (t.glow ?? 0));
+    const t = things[n], x = (k % PER_ROW) * 2, y = FIRST_THINGS + Math.floor(k / PER_ROW);
+    put(x, y, ...t[size]); put(x + 1, y, ...t.size, t.foot, (t.paint ? FLAG.paint : 0) + (t.own ? FLAG.own : 0) + (t.letters ? FLAG.fixed : 0) + SHINE * (t.glow ?? 0));
   });
   LIST.forEach((o, i) => {
     const y = first + i, [kind, floor, joint = floor] = o.floor; if (!FLOORS.includes(kind)) throw new Error(`outfits.js: no floor called "${kind}"`);
     put(COLUMN.room, y, o.deep, o.rows[0], o.rows[1], o.hang ?? 0); put(COLUMN.lamp, y, ...linear(o.light[0], o.light[1]), o.even ?? 0.5); put(COLUMN.more, y, o.lamps?.[0] ?? 2, o.after ?? 0.12, o.panel?.[0] ?? 0, FLOORS.indexOf(kind));
     put(COLUMN.panel, y, ...linear(o.panel?.[1] ?? '#000000'), o.lowTo ?? 0); put(COLUMN.floor, y, ...linear(floor), o.film ?? 0); put(COLUMN.joint, y, ...linear(joint), o.topFrom ?? 9); put(COLUMN.c, y, ...linear(o.c ?? '#e8e2d6'), CURTAINS.indexOf(o.curtain));
-    for (const [n, many] of Object.entries(MANY)) { const l = o[n] ?? ['#d8d4c8']; for (let k = 0; k < many; k++) put(COLUMN[n] + k, y, ...linear(l[k % l.length]), 0); }
+    const near = 0.05 + 0.1 * (o.front?.[2] ?? 0) + (o.curtain ? 0.15 : 0);                             // how much daylight a shop throws back on average, seen from afar: display and curtain are what the day reaches
+    for (const [n, many] of Object.entries(MANY)) { const l = o[n] ?? ['#d8d4c8']; for (let k = 0; k < many; k++) put(COLUMN[n] + k, y, ...linear(l[k % l.length]), n === 'walls' ? near : 0); }
     SLOTS.forEach((s, k) => {
       const x = COLUMN.slots + 3 * k, [cell, foot, share, off, ...what] = o[s] ?? [1, 0, 0, 0], four = Array.from({ length: 4 }, (_, j) => what[j % what.length]);
       put(x, y, cell, foot, things ? share : 0, off === 'fill' ? FILL : off); put(x + 1, y, ...four.map(number)); put(x + 2, y, ...four.map((n) => number(n in closed ? closed[n] : n)));
@@ -61,8 +63,8 @@ struct Lights { vec3 day, lamp; float even, cell, high, deep; };   // the lamps 
 bool openNow(House h) { vec4 t = PLAN(${TRADES} + h.trade, 1); float a = t.x + t.z * hashU(h.tenant + 7u), b = t.y + t.z * hashU(h.tenant + 8u), now = uNight.w; return b > 24.0 ? now > a || now < b - 24.0 : now > a && now < b; }
 bool shutterDown(House h) { return !openNow(h) && hashU(h.tenant + 9u) < PLAN(${TRADES} + h.trade, 1).w; }
 int outfit(House h) { vec4 n = PLAN(${TRADES} + h.trade, 0); bool old = h.old && n.w > 0.5; return int((old ? n.z : n.x) + floor(hashU(h.tenant + 31u) * (old ? n.w : n.y))); }
-// Light of the lamps.  By day they are shown a few times brighter than they are: against the street one would hardly see that there is a room.
-vec3 shopLamp(House h, int row) { return PLAN(${COLUMN.lamp}, row).rgb * (openNow(h) ? 1.0 : PLAN(${COLUMN.more}, row).y) * max(uNight.z * 1.5, uSH[0].g * 0.24); }
+// Light of the lamps.  By day they are shown a few times brighter than they are: against the street one would hardly see that there is a room.  After closing half of the shops leave a lamp on in the window, the others next to nothing.
+vec3 shopLamp(House h, int row) { return PLAN(${COLUMN.lamp}, row).rgb * (openNow(h) ? 1.0 : PLAN(${COLUMN.more}, row).y * (hashU(h.tenant + 12u) < 0.5 ? 1.8 : 0.25)) * max(uNight.z * ${NIGHT_LAMP}, uSH[0].g * ${DAY_LAMP}); }
 vec3 lightAt(Lights l, vec3 q) { vec3 v = q - vec3((floor(q.x / l.cell) + 0.5) * l.cell, l.high, l.deep); return l.day / (1.0 + sq(0.7 * q.z)) + l.lamp * (l.even + (1.0 - l.even) * 1.5 / (0.35 + dot(v, v))); }
 
 // A short curtain at the foot of the window, on a rod at the height top: lace, or cloth with chequers in the dye of the shop.  p: metres along the glass and up.  Drawn here and not on the sheet, because one stands right before it.
@@ -109,7 +111,7 @@ void shopRoom(Pane p, House h, out vec3 lit, out vec3 shine) {
   Shop s = Shop(row, h.tenant, openNow(h), PLAN(${COLUMN.a} + int(${MANY.a}.0 * hashU(h.tenant + 41u)), row).rgb, PLAN(${COLUMN.b} + int(${MANY.b}.0 * hashU(h.tenant + 42u)), row).rgb, PLAN(${COLUMN.c}, row).rgb);
   float wide = p.room.x * float(h.wide), high = p.room.y - 0.2, steep = 1.0 / p.dir.z, turn = 2.0 / (length(vec3(uVPNow[0][1], uVPNow[1][1], uVPNow[2][1])) * uRes.y), px0 = p.px * sqrt(p.dir.z);          // turn: size of a pixel 1 m away; px0: at flat angles between the length and the width of what a pixel covers
   vec3 o = vec3(p.room.x * float(h.nth) + p.at.x, p.at.y - FLOOR, 0.0), box = vec3(wide, high, room.x), t3 = (step(0.0, p.dir) * box - o) / (p.dir + (step(0.0, p.dir) * 2.0 - 1.0) * 1e-4); vec2 slope = p.dir.xy * steep, on = p.in01 * p.size;
-  float end = min(t3.x, min(t3.y, max(t3.z, 0.0))), cell = wide / max(1.0, floor(wide / more.x + 0.5)); Lights light = Lights(uSH[0].rgb * 0.55, shopLamp(h, row), PLAN(${COLUMN.lamp}, row).w, cell, room.w > 0.0 ? room.w : high + room.w, room.y);
+  float end = min(t3.x, min(t3.y, max(t3.z, 0.0))), cell = wide / max(1.0, floor(wide / more.x + 0.5)); Lights light = Lights(uSH[0].rgb * ${DAY_IN}, shopLamp(h, row), PLAN(${COLUMN.lamp}, row).w, cell, room.w > 0.0 ? room.w : high + room.w, room.y);
   bool door = on.x > DOOR * p.size.x; vec2 pane_ = door ? vec2(DOOR, 1.0 - DOOR) * p.size.x : vec2(0.0, DOOR * p.size.x);
   if (there) {
     // ---- on the glass ----
@@ -138,7 +140,7 @@ void shopRoom(Pane p, House h, out vec3 lit, out vec3 shine) {
   vec3 hit = o + p.dir * end; float px = px0 + end * turn, fine = saturate(1.6 - px * 40.0); bool lies = end == t3.y, side = end == t3.x && !lies; vec3 a = vec3(0.6); glow = 0.0;
   if (lies && p.dir.y < 0.0) a = floorAt(hit.xz, row, more.w, fine, h.tenant);
   else if (!lies) {
-    vec2 g = vec2(side ? hit.z : hit.x, hit.y); a = PLAN(${COLUMN.walls} + int(${MANY.walls}.0 * hashU(h.tenant + 43u)), row).rgb * (0.94 + 0.12 * vnoise(g * 1.7 + float(h.tenant & 63u)));
+    vec2 g = vec2(!side ? hit.x : p.dir.x < 0.0 ? hit.z : room.x - hit.z, hit.y); a = PLAN(${COLUMN.walls} + int(${MANY.walls}.0 * hashU(h.tenant + 43u)), row).rgb * (0.94 + 0.12 * vnoise(g * 1.7 + float(h.tenant & 63u)));
     if (g.y < more.z) a = panel.rgb * (1.0 - 0.35 * fine * step(0.94, fract(g.x / 0.13))) * (g.y > more.z - 0.05 ? 1.35 : 1.0);
     if (there) { vec4 v = stands(s, ${slot('back')}, g, vec2(0.0, side ? room.x : wide), side ? 1 : 0, px, glow); a = mix(a, v.rgb, v.a); glow *= v.a; }
   }
@@ -148,8 +150,8 @@ void shopRoom(Pane p, House h, out vec3 lit, out vec3 shine) {
 // A shop on average, for pixels that hold much of it.
 void shopMean(House h, out vec3 lit, out vec3 shine) {
   if (shutterDown(h)) { lit = vec3(0.2); shine = vec3(0.0); return; }
-  int row = outfit(h); float film = PLAN(${COLUMN.floor}, row).w; vec3 foil = PLAN(${COLUMN.a} + int(${MANY.a}.0 * hashU(h.tenant + 41u)), row).rgb, paper = PLAN(${COLUMN.walls} + int(${MANY.walls}.0 * hashU(h.tenant + 43u)), row).rgb, lamp = shopLamp(h, row);
-  lit = mix(vec3(0.06), foil, film); shine = mix(0.5 * (paper + 0.15) * (0.6 * lamp + 0.05 * uSH[0].rgb), foil * lamp * 0.25, film);
+  int row = outfit(h); float film = PLAN(${COLUMN.floor}, row).w; vec4 paper = PLAN(${COLUMN.walls} + int(${MANY.walls}.0 * hashU(h.tenant + 43u)), row); vec3 foil = PLAN(${COLUMN.a} + int(${MANY.a}.0 * hashU(h.tenant + 41u)), row).rgb, lamp = shopLamp(h, row);
+  lit = mix(vec3(paper.w), foil, film); shine = mix((paper.rgb + 0.15) * (0.42 * lamp + 0.03 * uSH[0].rgb), (foil + 0.03) * lamp * 0.3, film);   // measured with  tools/rooms.mjs --mean yes
 }
 
 void shopWindow(Pane p, House h, out vec3 lit, out vec3 shine) {
