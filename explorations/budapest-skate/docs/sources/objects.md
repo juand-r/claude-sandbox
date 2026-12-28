@@ -132,7 +132,8 @@ streets of family houses. Types and colours are also estimates.
 ### Shops, doors and tables
 
 Every shop, restaurant, office and public building of the map gets a place on a wall. The house is the one in which it is mapped; a
-point that lies at most 5 m beyond the party wall of the house with its address belongs to that house.
+point that lies at most 5 m beyond the party wall of the house with its address belongs to that house, and so does a point in the open at most
+20 m before it (62 places, among them the Hotel Flandria and the museum Bajor Gizi; before, some of them stood as huts on the pavement).
 
 The address decides which wall, the point decides the metre. A corner house has two streets: of 25,788 places 12,796 have an address
 whose street their house looks at, and with 3,015 of them the nearest wall looks at another street. Where the wall of the address is at most 7 m
