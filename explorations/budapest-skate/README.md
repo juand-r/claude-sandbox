@@ -34,7 +34,11 @@ the sources and their licences in `docs/sources/`. Run everything in `pipeline/`
 | 7 | the scripts in `landmarks/`, `modules/`, `props/`, `trees/build.py` | models of landmarks, of pieces of house fronts, of street furniture, of trees |
 | 8 | `python facade_table.py` | what every house front looks like |
 | 9 | `python pack_pieces.py`, `python people/make.py`, `python pack_ui.py` | pieces of the house fronts, people, files of the interface; again only when they change |
-| 10 | `bash pack_all.sh` | everything else that the game loads, in the right order: 32 steps, named in the script with what needs what |
+| 10 | `bash pack_all.sh` | everything else that the game loads, in the right order: 35 steps, named in the script with what needs what |
+
+Steps 2 and 4 need each other: `terrain_roads.py` finds the heights of the ways, the ground step makes footways that are steeper than 35 % into stairs, and the exact strips and even pavements read the
+finished ground. So after a change of the heights of the ways: `python terrain_roads.py`; delete `ground_cache/roads.pkl` in the build folder and run `python ground.py` (it makes this file and
+everything after it again, and those regions that changed); `python terrain_grid.py`, `python terrain_strips.py`; then `bash pack_all.sh` from its first step.
 
 The packed regions and landmarks go to `web2/` in the build folder, everything else to `web/data/`.
 `node tools/release.mjs <folder>` then copies the game with all its data into one folder that any static web server can serve (about 215 MB in 434 files).

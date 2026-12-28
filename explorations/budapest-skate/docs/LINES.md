@@ -56,6 +56,7 @@ The map says it for 1 % only. `choose()` and `of_plot()` decide it, always the s
 Fences in front of plots are cut every 13 to 24 m, and each owner has his own. The shares are guesses by eye, not counts. Openings of 3.3 to 6.4 m between two pieces in front of a house are drives and get a gate in 80 % of the cases; narrower openings stay open unless the map has a gate there.
 
 Pieces of fences and hedges that lie in the middle of a street are left out: plots and streets come from different sources, and about 3 % of the length did.
+Nothing stands across the beginning of a bridge (`on_low_deck`). The ground step knows no bridges, so the bare end of the street under one looked like the front of a plot and got a guessed fence, right across the street (882 m at 268 places). Under a bridge that lies more than 2.2 m over the ground a fence goes on.
 
 Where people walk above a retaining wall higher than 1.1 m and the map has no railing, the wall gets one: cast iron within 120 m of water, bars elsewhere. The barrier of steel tube on tram platforms is not on the map either (`platforms()`): it stands on the street side of platforms that are 30 cm high in the ground step.
 

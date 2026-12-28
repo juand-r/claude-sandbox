@@ -101,6 +101,8 @@ The terrain is a smooth surface from measurements with a grid of 8 m. It does no
 - Where a replaced building stood and the model leaves the map open (a courtyard, a corner that the new model does not have), the ground step lays a paved yard by itself
   (`bare()` in `pipeline/in_landmarks.py`). `pack_ground.py` must run again when the outline of a model or its `replaces` change.
 - `export(..., pads=[(polygon, z), ...])`: the ground is levelled to height z of the local frame, with a slope of 3 m around it (a flat square before a church, a platform).
+  A longer slope is a row of narrow pads, 0.3 m wide and 3 m apart (`Ground.apron` in `landmarks/shared_ground.py`): the ground leads evenly from one to the next (`packlib.Terrain.ROW`).
+  Where wider pads meet, the later one counts.
 - Do neither when the terrain fits: walls that reach 1.5 m into the ground are enough for most houses.
 
 ### Bridges
