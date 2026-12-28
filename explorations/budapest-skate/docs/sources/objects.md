@@ -142,7 +142,9 @@ passages and at the back of housing blocks, 36 maps looked at). Without a street
 A cut or rounded corner shorter than 3 m has no window: a shop with its point there stands on the wall beside it. A theatre, bar or workshop in a yard, whose own
 house does not see the street of its address, has its name on the house before it, where one goes in: over the door for kinds that one enters through a
 door (`AT_THE_DOOR`), else a plate. Five places are closed in the map, but their name still stands on the house, so they are kept (`STILL_THERE`): Ruszwurm, Mátyás Pince, the
-Hotel Gellért and its bath, the market hall in Hold utca.
+Hotel Gellért and its bath, the market hall in Hold utca.  A place with a `shop` and an `amenity` as well is the restaurant, café or pharmacy (`SERVES`), unless the shop is
+a confectioner, baker, butcher, wine merchant, bookshop or florist with a few tables (`WITH_TABLES`).  Five famous places have a front much wider than usual, which the map does not
+say: Gerbeaud, Centrál, Művész, Bambi, Gundel (`WIDE_FRONTS`, in metres).
 
 `along` is the metre of the point, not moved for neighbours. `from_` and `to` say how far the map lets the place reach along the wall:
 both equal `along` for a point, and are the ends of the outline for a shop mapped as an area. A hotel, theatre or school whose house has a

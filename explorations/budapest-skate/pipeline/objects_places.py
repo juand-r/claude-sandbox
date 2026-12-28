@@ -181,8 +181,16 @@ ALONE = {"n276510449", "w25227262"}
 KEYS = ("shop", "amenity", "tourism", "healthcare", "craft", "leisure", "club", "office", "disused:shop")
 
 
+# Places with a shop=* and an amenity=* as well: one sits or gets medicine there, and that is what one sees through the window, unless the shop is one of WITH_TABLES (a confectioner with a few tables).
+SERVES = FOOD | {KIND_CODE["pharmacy"]}
+WITH_TABLES = {KIND_CODE[k] for k in ("pastry", "bakery", "butcher", "wine", "books", "florist")}
+
+
 def kind_of(t):
     """Kind of a place, or None."""
+    serves = TAGS.get(("amenity", t.get("amenity")))
+    if serves in SERVES and TAGS.get(("shop", t.get("shop"))) not in WITH_TABLES:
+        return serves
     for wild in (False, True):
         for k in KEYS:
             if k in t and t[k] != "no":
