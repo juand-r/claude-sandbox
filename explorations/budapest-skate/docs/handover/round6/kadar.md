@@ -32,6 +32,7 @@ Where it differs from the photographs of the inside (lettering on the pane) thos
   - Top row: the roller shutter hangs down in front of both lights during the day, slats with narrow gaps, light shines through them.
   - Second row, right: a sash of its own in a broad white frame, clear glass, the dark wine red lettering KÁDÁR, ÉTKEZDE, ANNO 1957 with the tulips in the corners. Left: a clear light with a round blue sticker in its lower corner towards the post.
   - Below on the right: one broad window without any bar in it (the old picture has a divided one), a menu in a thin red frame hangs in it near the door; white panel below. Below on the left: the white door, glass over a white panel, small red ornaments hanging behind the glass, opens inwards.
+  - **Leave out** (the person, 17:20 UTC: "something that looks like a tarp and the silhouette of someone behind painting/restoring the window. Leave that out. It was just temporary."): the pale cloth behind the lettering, and the figure outside behind the window. The upturned chair before the pane does not belong there either.
   - Behind the door a glazed lobby: white frame, ceiling and lower panels of pine boards; bottles and boxes stand on top of it.
 
 Seen by the lead in the photographs from the inside (check it):
