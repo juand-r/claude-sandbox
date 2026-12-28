@@ -4,7 +4,7 @@ Published: column 36 m, archangel 4.8 m to the head; two colonnades with 14 rule
 Plan: OpenStreetMap (both colonnades, stage of the column, square, fence).  The arcs were fitted to it: centre (19.9, -3.0), outer radius 24.6 m.
 Heights: measured in the photographs 01, 02 and 03 of the reference with cameras that were fitted to the plan; they give 36 m and 40.8 m for the column and its angel.
 Ledge of the colonnades 3.4 m, columns to 11.0 m, cornice 13.3 m, attics of the inner piers 16.0 m, riders' stage 4.0 m, pedestal of the column 11.8 m.
-Paving: read from the rectified photographs 01 and 02 (spirals, nested rectangles, Greek key); the fields farther than 16 m from the axis are only similar to the real ones.
+Paving: not here but a pattern of the city's ground (pipeline/squares.py, web/src/world/paving.js).
 Guessed: back sides of the figures, subjects of the reliefs, back of the stage.
 """
 import math
@@ -12,8 +12,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-import shapely
-from shapely.geometry import LineString, Point, Polygon, box as rectangle
+from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit.site import Site  # noqa: E402
@@ -23,9 +22,6 @@ import shared_hidden  # noqa: E402
 E, N, FRONT = 2873.37, 1929.79, 227.0
 site = Site(E, N, FRONT)
 LIFT = 0.12                                                        # paved squares lie a kerb's height above the terrain
-
-SQUARE = [(-70.5, -115.7), (57.9, -122.0), (57.9, -118.3), (57.2, -39.3), (56.5, -18.5), (54.5, -7.0), (50.6, 2.3), (48.3, 6.4), (45.7, 10.2), (41.0, 15.7), (35.7, 20.5), (31.1, 23.1), (24.2, 26.0),
-          (16.7, 27.0), (-3.1, 26.5), (-18.8, 26.0), (-27.1, 25.0), (-33.2, 22.9), (-38.7, 19.6), (-43.8, 15.3), (-51.0, 7.6), (-56.2, -0.6), (-59.6, -6.8), (-63.0, -16.0), (-65.2, -32.8), (-70.1, -110.5)]
 
 CX, CY = 19.9, -3.0                                                # centre of the arc of the right colonnade; the left one is its mirror image
 STEP = 11.0                                                        # degrees from statue to statue
@@ -51,10 +47,6 @@ def materials(k):
     k.material("cover", "#4c4f4a", rough=0.55, metal=0.4, pattern="seams", size=(0.6, 2.0), color2="#383b37")
     k.material("iron", "#94a4ac", rough=0.5, metal=0.3, vary=0.06)
     k.material("grille", "#94a4ac", rough=0.5, metal=0.3, pattern="lattice", size=(0.93, 0.93), line=0.045)
-    k.material("granite", "#64665e", rough=0.72, pattern="paving", size=(0.96, 0.48), line=0.010, vary=0.10, color2="#484a44")
-    k.material("stripe", "#c9c0ae", rough=0.78, pattern="paving", size=(0.48, 0.48), line=0.010, vary=0.08, color2="#8f887a")
-    k.material("cobble", "#89867d", rough=0.9, pattern="paving", size=(0.12, 0.12), line=0.014, vary=0.16, color2="#5f5c54")
-    k.material("paving_far", "#7a7a72", rough=0.78, vary=0.08)
 
 
 def ground(x, y):
@@ -450,54 +442,6 @@ def figures(k):
                 k.beam((0.60, -0.16, 1.58), (0.76, -0.16, 1.70), 0.03)
 
 
-# ---- floor ---------------------------------------------------------------------------------------------------------------------------------
-
-U, W = 1.44, 0.48                                                  # distance of the lines of the pattern, their width
-
-
-def stripe(points, w=W):
-    return LineString(points).buffer(w / 2, cap_style="square", join_style="mitre")
-
-
-def pattern(coarse):
-    """Light stripes of the paving; coarse: only those of the axis."""
-    out = []
-    centres = [-58.6 - 18 * U * i for i in range(3)]
-    for yc in centres:                                             # double spirals of the axis; each path runs on into the border of the next field
-        right = [(8.16, yc - 15 * U), (8.16, yc + 2 * U), (0.96, yc + 2 * U), (0.96, yc - 2 * U), (5.28, yc - 2 * U), (5.28, yc), (3.84, yc), (3.84, yc - U), (2.40, yc - U), (2.40, yc + U), (6.72, yc + U), (6.72, yc - 3 * U), (-8.16, yc - 3 * U), (-8.16, yc - 20 * U)]
-        out += [stripe(right), stripe([(-x, 2 * yc - y) for x, y in right])]
-        for w, h in ((5.28, 5 * U), (1.92, 2 * U)):
-            m = yc - 9 * U; out.append(stripe([(-w, m - h), (w, m - h), (w, m + h), (-w, m + h), (-w, m - h)]))
-    for s in (-1, 1):
-        out += [stripe([(s * x, -125), (s * x, -26)]) for x in (11.3, 15.0, 16.0)]
-        if coarse:
-            continue
-        for i in range(34):                                        # Greek key
-            y = -124 + 2.88 * i; q = lambda u, v: (s * (12.15 + u), y + v)
-            out.append(stripe([q(0, 0), q(0, 2.88), q(1.85, 2.88), q(1.85, 0.96), q(0.64, 0.96), q(0.64, 2.0), q(1.22, 2.0)], 0.30))
-        for i in range(4):                                         # the wide fields at the sides: rectangles in rectangles, linked by short pieces
-            for j in range(-1, 7):
-                x, y = 17.4 + 11.52 * i, -36.0 - 14.4 * j; q = lambda u, v: (s * (x + u), y - v)
-                out += [stripe([q(1.4, 0), q(9.9, 0), q(9.9, 11.5), q(4.3, 11.5), q(4.3, 9.0)]), stripe([q(1.4, 0), q(1.4, 11.5)]), stripe([q(3.4, 2.4), q(7.8, 2.4), q(7.8, 7.6), q(3.4, 7.6), q(3.4, 2.4)]), stripe([q(5.6, 7.6), q(5.6, 9.4), q(9.9, 9.4)]),
-                        stripe([q(-1.4, 5.7), q(1.4, 5.7)]), stripe([q(9.9, 5.7), q(12.9, 5.7)]), stripe([q(7.0, 11.5), q(7.0, 14.4)])]
-    return shapely.union_all(out)
-
-
-def floor(k):
-    square = Polygon(SQUARE)
-    ring = lambda r0, r1, s: Polygon(S.arc(s * CX, CY, r1, 87.5 if s > 0 else 92.5, 7 if s > 0 else 173, 24) + S.arc(s * CX, CY, r0, 7 if s > 0 else 173, 87.5 if s > 0 else 92.5, 24))
-    walk = shapely.union_all([ring(16.8, 19.4, s) for s in (-1, 1)]); kerb = shapely.union_all([ring(16.6, 16.8, s) for s in (-1, 1)])
-    bodies = shapely.union_all([ring(19.4, 24.2, s) for s in (-1, 1)] + [Polygon(STAGE).buffer(0.5, join_style="mitre"), rectangle(12.6, 16.3, 19.2, 23.4), rectangle(-19.2, 16.3, -12.6, 23.4)])
-    area = square.difference(bodies)
-    if k.lod == 2:
-        area = area.simplify(0.6)
-    lines = pattern(k.lod > 0).difference(shapely.union_all([walk.buffer(0.6), kerb, rectangle(-6.4, -52.4, 6.4, -30.7), Polygon(STAGE).buffer(1.6)])).difference(shapely.union_all([Point(s * CX, CY).buffer(16.0) for s in (-1, 1)]).intersection(rectangle(-60, -20, 60, 40)))
-    plaza = shapely.union_all([stripe(S.arc(s * CX, CY, 15.4, 84 if s > 0 else 96, 10 if s > 0 else 170, 20)) for s in (-1, 1)] + [stripe([(s * 8.2, -24), (s * 8.2, 26)]) for s in (-1, 1)] + [stripe([(s * x, -19.2), (s * x, y)]) for s in (-1, 1) for x, y in ((14.0, 7), (20.0, 9), (26.0, 7), (31.5, 1))]
-                              + [stripe([(s * 9.6, y), (s * w, y)]) for s in (-1, 1) for y, w in ((-19.2, 33), (-12.5, 33), (-5.8, 34), (1.0, 32))])
-    lines = shapely.union_all([lines, plaza.difference(walk.buffer(0.3))])
-    S.paved(k, ground, area, [("stripe", lines), ("cobble", walk), ("trim", kerb)], "granite", "paving_far", cell=24.0)
-
-
 def lights(k):
     """Night: colonnades in warm light from below and in front, the column from the piers and from the ground."""
     for s in (-1, 1):
@@ -514,8 +458,8 @@ def build(k):
     materials(k)
     for _ in k.mirrored("x"):
         colonnade(k); inner_pier(k); outer_pier(k)
-    stage(k); pillar(k); enclosure(k); figures(k); floor(k); lights(k)
+    stage(k); pillar(k); enclosure(k); figures(k); lights(k)
 
 
 if __name__ == "__main__":
-    S.export("heroes_square", shared_hidden.seen_only(build, 5), refine=(4.0, 30.0, 0.25, 1), e=E, n=N, front=FRONT, info={"name": "Hősök tere, Millenniumi emlékmű", "year": 1906}, cut=[SQUARE])
+    S.export("heroes_square", shared_hidden.seen_only(build, 5), refine=(4.0, 30.0, 0.25, 1), e=E, n=N, front=FRONT, info={"name": "Hősök tere, Millenniumi emlékmű", "year": 1906})
