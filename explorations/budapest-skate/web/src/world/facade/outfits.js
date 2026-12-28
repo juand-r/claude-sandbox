@@ -35,6 +35,14 @@ const care = { ...shop, light: [WHITE, 1.4], floor: ['tiles', '#c9c9c4', '#a3a39
 const film = { deep: 3.6, rows: [1.6, 2.8], light: [WHITE, 0.9], floor: tiles, walls: ['#cfc8ba'] };
 const curtain = { lowTo: 1.24, curtain: 'cloth' }, lace = { lowTo: 1.3, curtain: 'lace' };
 
+// An étkezde or a small inn; the word ÉTKEZDE also stands on snack bars (trade fast_food)
+const etkezdek = [
+  { ...etkezde, ...letters('words_etkezde'), ...lamps('lamp_dome', 1.9, 1.75), floor: chequers, ...curtain, near: [1.95, 0, 0.96, 0.4, 'guests_etkezde', 'table_chequer', 'guests_etkezde', 'table_chequer'], far: [2.0, 0, 0.8, 0.5, 'table_chequer', 'waiter', 'guests_etkezde', 'table_inn'],
+    back: [2.5, 0, 1, 0, 'back_etkezde', 'back_coats', 'back_etkezde', 'back_pictures'] },
+  { ...etkezde, ...letters('words_etkezde', 'words_restaurant'), ...lamps('lamp_globe', 1.9, 2.1), light: [SOFT, 1.0], floor: ['tiles', '#9a6a4c', '#5b4030'], ...lace, near: [2.0, 0, 0.96, 0.4, 'table_chequer', 'guests_etkezde', 'table_inn', 'guests_etkezde'],
+    far: [2.5, 0, 0.9, 0.2, 'bar_man', 'table_chequer', 'bar_front', 'guests_etkezde'], back: [2.5, 0, 1, 0, 'back_pictures', 'back_etkezde', 'back_coats'] },
+];
+
 export const OUTFITS = {
   empty: { hours: [0, 0, 0, 0.3], now: [
     { deep: 4.6, rows: [2.2, 3.2], light: [WHITE, 0.5], after: 0, floor: ['plain', '#8b857b'], walls: ['#c9c3b6', '#bdb6a6', '#d3cec2'], near: [2.2, 0, 0.4, 1, 'ladder'], back: [2.6, 0, 0.8, 0.5, 'back_door', null, 'back_door'], sheet: [1.3, 1.2, 0.8, 0.5, 'to_let'] },
@@ -47,12 +55,7 @@ export const OUTFITS = {
       near: [2.2, 0, 0.92, 0.4, 'booth', 'guests_cafe', 'table_quick', 'guests_cloth'], far: [2.6, 0, 1, 0, 'bar_man', 'bar_front'], back: [2.7, 0, 1, 0, 'back_bar', 'back_drinks', 'back_bar', 'back_cafe'] },
     { ...restaurant, ...lamps('lamp_chandelier', 2.2, 1.95), light: [SOFT, 1.0], floor: ['chequers', '#c9c1b0', '#4a463f'], walls: ['#e0d4bb', '#9fae9f', '#c7a9a0'], a: ['#7c2a26', '#2f4a3a', '#33404f', '#a98a4a'],
       near: [2.1, 0, 0.92, 0.4, 'table_round', 'guests_cloth', 'table_round', 'table_cloth'], far: [2.1, 0, 0.7, 0.8, 'waiter', 'table_round', 'palm', 'guests_cloth'], back: [2.7, 0, 0.9, 0, 'back_pictures', 'back_wine'], front: [1.3, 0.34, 0.35, 0.3, 'plants_front'] },
-  ], old: [
-    { ...etkezde, ...letters('words_etkezde'), ...lamps('lamp_dome', 1.9, 1.75), floor: chequers, ...curtain, near: [1.95, 0, 0.96, 0.4, 'guests_etkezde', 'table_chequer', 'guests_etkezde', 'table_chequer'], far: [2.0, 0, 0.8, 0.5, 'table_chequer', 'waiter', 'guests_etkezde', 'table_inn'],
-      back: [2.5, 0, 1, 0, 'back_etkezde', 'back_coats', 'back_etkezde', 'back_pictures'] },
-    { ...etkezde, ...letters('words_etkezde', 'words_restaurant'), ...lamps('lamp_globe', 1.9, 2.1), light: [SOFT, 1.0], floor: ['tiles', '#9a6a4c', '#5b4030'], ...lace, near: [2.0, 0, 0.96, 0.4, 'table_chequer', 'guests_etkezde', 'table_inn', 'guests_etkezde'],
-      far: [2.5, 0, 0.9, 0.2, 'bar_man', 'table_chequer', 'bar_front', 'guests_etkezde'], back: [2.5, 0, 1, 0, 'back_pictures', 'back_etkezde', 'back_coats'] },
-  ] },
+  ], old: etkezdek },
   cafe: { hours: [7.3, 19.5, 2, 0.2], now: [
     { ...restaurant, deep: 4.8, ...letters('words_cafe'), ...lamps('lamp_globe', 1.8, 1.85), light: [SOFT, 1.1], walls: ['#dcd2bd', '#6f8a7a', '#c98f6a'], a: ['#a9502f', '#2f5a52', '#c9a04a', '#4a4744'], b: ['#9a6a3c', '#4a2f1d', '#2f2a26'],
       near: [1.85, 0, 0.9, 0.7, 'guests_cafe', 'table_cafe', 'guests_cafe', 'table_quick'], far: [2.0, 0, 0.9, 0.2, 'counter_cakes', 'assistant', 'bar_man', 'table_cafe'], back: [2.7, 0, 1, 0, 'back_cafe', 'back_bar', 'back_cafe', 'back_pictures'] },
@@ -76,7 +79,7 @@ export const OUTFITS = {
   fast_food: { hours: [9.5, 22, 3, 0.35], now: [
     { ...market, deep: 4.0, rows: [1.4, 2.7], light: [WHITE, 1.5], after: 0.15, ...letters('words_quick', null), floor: ['tiles', '#b5a894', '#7a7064'], walls: ['#e0ddd2', '#9a4030', '#dfc58a'], a: ['#c0392b', '#d08a2a', '#2f7d4a', '#33302e'],
       near: [1.85, 0, 0.85, 0.6, 'table_quick', 'customer_man', 'table_quick', 'customer_woman'], far: [1.8, 0, 1, 0, 'counter_shop', 'counter_meat', 'counter_shop'], back: [2.7, 0, 1, 0, 'back_menu', 'back_menu', 'fridge'], sheet: [1.3, 1.0, 0.5, 1, 'menu', 'sale', 'menu'], door: [2, 1.6, 0.9, 0.2, 'led_open', 'hours'] },
-  ] },
+  ], old: etkezdek },
   bakery: { hours: [5.5, 17.5, 2, 0.4], now: [
     { ...shop, deep: 3.6, rows: [1.5, 2.3], light: [SOFT, 1.5], ...letters('words_bakery'), ...lamps('lamp_shade', 1.5, 1.95), walls: ['#d9b98c', '#e6dcc6', '#b98a5a'], a: ['#8a4a26', '#b3763a', '#5b3a22', '#a3432f'], b: ['#9a6a3c', '#7a4a2a', '#c9a878'], floor: tiles,
       front: [1.3, 0.34, 0.75, 0, 'bread_front'], near: [1.8, 0, 0.5, 1, 'customer_woman', null, 'customer_man'], far: [1.8, 0, 1, 0, 'counter_bread', 'counter_cakes', 'counter_bread', 'assistant'], back: [2.6, 0, 1, 0, 'back_bread'], sheet: [1.3, 1.12, 0.45, 0.8, 'bread_photo'] },
@@ -118,8 +121,8 @@ export const OUTFITS = {
     { ...shop, ...lamps('lamp_shade', 1.8, 2.1), light: [SOFT, 1.2], floor: boards, walls: ['#d8ccb4', '#9a8a70', '#c9cdc0'], front: [1.3, 0.34, 1, 0, 'books_front'], near: [1.75, 0, 0.9, 0.4, 'table_books', 'customer_woman', 'table_books', 'customer_man'], far: [1.8, 0, 0.8, 0.3, 'counter_shop', 'table_books'], back: [2.5, 0, 1, 0, 'back_books'], sheet: [1.3, 1.35, 0.25, 0.8, 'poster_0', 'poster_1'] },
   ] },
   gifts: { hours: [9.3, 18.5, 2, 0.45], now: [
-    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), front: [1.3, 0.34, 1, 0, 'souvenirs_front', 'toys_front', 'china_front', 'souvenirs_front'], near: [1.7, 0, 0.8, 0.4, 'showcase', 'table_jumpers', 'table_books'], far: [1.8, 0, 0.9, 0.2, 'counter_shop', 'showcase'], back: [2.7, 0, 1, 0, 'back_toys'] },
-    { ...shop, ...lamps('lamp_tube', 1.7, -0.6), light: [WHITE, 1.4], front: [1.3, 0.34, 1, 0, 'china_front', 'toys_front', 'cosmetics_front', 'souvenirs_front'], near: [1.7, 0, 0.8, 0.4, 'gondola_care', 'table_books', 'showcase'], far: [1.8, 0, 0.9, 0.2, 'counter_shop', 'gondola_tools'], back: [2.7, 0, 1, 0, 'back_toys', 'back_books'] },
+    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), front: [1.3, 0.34, 1, 0, 'souvenirs_front', 'china_front', 'souvenirs_front'], near: [1.8, 0, 0.7, 0.5, 'table_books', 'table_jumpers', 'customer_woman'], far: [1.8, 0, 0.8, 0.3, 'counter_shop', 'showcase', 'counter_shop'], back: [2.7, 0, 1, 0, 'back_gifts'] },
+    { ...shop, ...lamps('lamp_tube', 1.7, -0.6), light: [WHITE, 1.4], front: [1.3, 0.34, 1, 0, 'china_front', 'cosmetics_front', 'orchids_front', 'souvenirs_front'], near: [1.8, 0, 0.7, 0.5, 'table_books', 'sideboard', 'customer_man'], far: [1.8, 0, 0.8, 0.3, 'counter_shop', 'showcase', 'counter_shop'], back: [2.7, 0, 1, 0, 'back_gifts', 'back_books', 'back_gifts'] },
   ] },
   antiques: { hours: [9.8, 17.3, 1, 0.55], now: [
     { ...shop, deep: 4.6, light: [WARM, 0.8], even: 0.4, ...lamps('lamp_chandelier', 2.0, 1.95), floor: dark, walls: ['#7a3a34', '#5b6a58', '#c4b390'], a: ['#7a2c2f', '#3f5a4a', '#8a6a3a', '#54465a'], b: ['#4a2f1d', '#5b3a22', '#33231a'], front: [1.45, 0.34, 1, 0, 'easel_front', 'china_front', 'armchair_front', 'china_front'], near: [1.9, 0, 0.9, 0.4, 'sideboard', 'sofa', 'sideboard', 'showcase'],
@@ -152,8 +155,7 @@ export const OUTFITS = {
     { ...shop, light: [COLD, 1.4], ...lamps('lamp_tube', 1.7, -0.6), floor: ['plain', '#8a857b'], a: ['#c0692b', '#2f5fa0', '#a33a30', '#2f6b45'], front: [1.35, 0.34, 1, 0, 'tools_front'], near: [1.8, 0, 0.8, 0.4, 'gondola_tools', 'counter_shop', 'customer_man'], far: [1.8, 0, 0.95, 0.1, 'counter_shop', 'gondola_tools'], back: [2.55, 0, 1, 0, 'back_tools'] },
   ] },
   sports: { hours: [9.6, 17.8, 1.2, 0.45], now: [
-    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [WHITE, 1.5], floor: ['plain', '#77746e'], a: ['#2f5fa0', '#c0392b', '#2f7d4a', '#d08a2a'], rows: [1.0, 3.0], near: [2.1, 0.06, 0.92, 0.3, 'bike_front', 'bikes', 'bike_front'], far: [1.9, 0, 0.9, 0.3, 'counter_shop', 'bikes', 'rail_a'], back: [2.5, 0, 1, 0, 'back_tools', 'back_gym', 'back_shoes'] },
-    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [WHITE, 1.5], floor: ['plain', '#77746e'], front: [1.3, 0.34, 1, 0, 'sports_front', 'shoes_front', 'sports_front'], near: [1.8, 0, 0.85, 0.4, 'rail_a', 'table_jumpers', 'bikes', 'customer_man'], far: [1.8, 0, 0.9, 0.3, 'counter_shop', 'rail_b'], back: [2.5, 0, 1, 0, 'back_shoes', 'back_clothes'] },
+    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [WHITE, 1.5], floor: ['plain', '#77746e'], front: [1.3, 0.34, 1, 0, 'sports_front', 'shoes_front', 'sports_front'], near: [1.8, 0, 0.85, 0.4, 'rail_a', 'table_jumpers', 'rail_b', 'customer_man'], far: [1.8, 0, 0.9, 0.3, 'counter_shop', 'rail_b'], back: [2.5, 0, 1, 0, 'back_shoes', 'back_gym', 'back_clothes'] },
   ] },
   pet: { hours: [8.8, 18, 1, 0.5], now: [
     { ...market, deep: 4.6, light: [WHITE, 1.3], front: [1.35, 0.34, 1, 0, 'pets_front'], near: [1.6, 0, 0.9, 0.3, 'cages', 'gondola_tools', 'cages', 'customer_woman'], far: [1.7, 0, 1, 0, 'gondola_care', 'counter_shop', 'cages'], back: [1.7, 0, 1, 0, 'cages', 'gondola_drink', 'gondola_care'] },
@@ -178,13 +180,36 @@ export const OUTFITS = {
   gym: { hours: [6, 21.5, 1.5, 0.05], now: [
     { ...shop, deep: 6.0, rows: [1.6, 3.6], light: [COLD, 1.0], ...lamps('lamp_tube', 1.7, -0.6), floor: ['plain', '#3f4144'], walls: ['#d8d6d0', '#4a4f55', '#8f4a36'], near: [2.4, 0, 0.95, 0.3, 'treadmill', 'weights', 'treadmill'], far: [2.0, 0, 0.9, 0.4, 'weights', 'treadmill', 'customer_man'], back: [2.5, 0, 1, 0, 'back_gym'], sheet: [1.3, 1.1, 0.3, 0.8, 'poster_3'] },
   ] },
-  laundry: { hours: [6.8, 21, 1.5, 0.15], now: [
-    { ...care, deep: 3.8, rows: [1.6, 2.7], light: [COLD, 1.0], ...lamps('lamp_tube', 1.7, -0.6), after: 0.3, near: [2.2, 0, 0.8, 0.3, 'waiting', 'washers'], far: [2.2, 0, 1, 0, 'washers'], back: [2.2, 0, 1, 0, 'washers'], a: ['#2f5fa0', '#2f8a9a', '#c0692b', '#4a4744'] },
+  laundry: { hours: [7.3, 19, 1.5, 0.3], now: [                     // cleaners, menders and launderettes: the clothes on the rail and the machines
+    { ...care, deep: 3.8, rows: [1.6, 2.6], light: [WHITE, 1.1], ...lamps('lamp_tube', 1.7, -0.6), after: 0.2, front: [1.3, 0.34, 0.6, 0, 'sewing_front', null, 'sewing_front'], near: [1.8, 0, 0.5, 0.6, 'rail_a', null, 'customer_woman'], far: [1.8, 0, 1, 0, 'counter_shop', 'counter_shop', 'assistant'],
+      back: [2.5, 0, 1, 0, 'back_cleaned', 'washers', 'back_cleaned'], a: ['#2f5fa0', '#2f8a9a', '#c0692b', '#4a4744'] },
   ] },
   posters: { hours: [10, 22, 1.5, 0.03], now: [
     { ...restaurant, deep: 5.5, light: [SOFT, 1.1], ...lamps('lamp_globe', 2.0, 2.3), floor: ['tiles', '#9a8f80', '#6a6258'], walls: ['#8a2f2f', '#d9ccb4', '#3a3f4a'], sheet: [0.62, 0.62, 0.95, 0.1, 'poster_0', 'poster_1', 'poster_2', 'poster_3'], topFrom: 1.5, top: [0.62, 1.52, 0.9, 0.1, 'poster_2', 'poster_3', 'poster_0', 'poster_1'], near: [2.4, 0, 0.4, 0.6, 'sofa', 'palm'], far: [2.4, 0, 0.9, 0.2, 'reception', 'desk_clerk'], back: [2.4, 0, 1, 0, 'back_pictures', 'back_screens'] },
   ] },
   covered: { hours: [8.8, 20.5, 2, 0.4], now: [
     { ...film, film: 0.94, a: ['#2f4a3a', '#7a2c2f', '#2f3f5a', '#3a3a3d'], ink: ['#efe9dd', '#e6c65a', '#efe9dd'], sheet: [1.3, 0.9, 0.7, 0.4, 'poster_3', 'poster_2', 'sale', 'poster_1'], door: [2, 1.6, 1, 0.2, 'led_open', 'hours'], pull: [2, 0.92, 1, 0.4, 'stickers'] },
+  ] },
+  beauty: { hours: [8.8, 18.7, 1.5, 0.3], now: [
+    { ...shop, deep: 4.0, rows: [1.6, 2.8], light: [SOFT, 1.3], ...lamps('lamp_globe', 1.7, 1.95), floor: ['boards', '#b08a5c'], walls: ['#eadfd8', '#d9bfc0', '#cdd8d1'], a: ['#a8606e', '#7a5a6b', '#5a7a72', '#b3843a'], b: ['#d8cfc4', '#b08a5c', '#8a6a5a'], front: [1.3, 0.34, 0.5, 0, 'orchids_front', null],
+      near: [2.3, 0, 0.95, 0.2, 'table_nails'], far: [2.1, 0, 0.85, 0.3, 'reception', 'sofa', 'waiting'], back: [2.4, 0, 1, 0, 'back_polish', 'back_door', 'back_polish'], sheet: [1.3, 1.2, 0.45, 0.8, 'hair_style', 'menu'] },
+    { ...shop, deep: 3.6, rows: [1.6, 2.6], light: [SOFT, 1.1], film: 0.8, a: ['#d6c3b2', '#cbb0aa', '#b9c4b8', '#ddd2c2'], walls: ['#e3d6c8'], near: [2.1, 0, 0.8, 0.5, 'waiting', 'rubber_tree'], back: [2.4, 0, 1, 0, 'back_door'], sheet: [1.3, 1.15, 0.7, 0.5, 'hair_style', 'menu', 'hair_style'], ink: ['#7a4a52', '#5a4a3a'] },
+  ] },
+  repair: { hours: [8.3, 17.2, 1, 0.65], now: [
+    { ...shop, deep: 3.2, rows: [1.5, 2.2], light: [WHITE, 1.2], ...lamps('lamp_tube', 1.7, -0.6), floor: tiles, walls: ['#d8d0bd', '#c9c4b4', '#dcc7ab'], b: ['#8a6a48', '#6a4527', '#b08a5c'], front: [1.3, 0.34, 1, 0, 'repair_front', 'sewing_front', 'repair_front'], near: [1.8, 0, 0.4, 1, 'customer_man', null, 'customer_woman', null],
+      far: [1.7, 0, 1, 0, 'counter_shop', 'counter_shop', 'assistant'], back: [2.5, 0, 1, 0, 'back_keys'] },
+  ] },
+  paper: { hours: [8.3, 17.4, 1, 0.5], now: [
+    { ...shop, light: [COLD, 1.3], ...lamps('lamp_tube', 1.7, -0.6), floor: ['plain', '#8a8780'], walls: ['#e0dfd8', '#cdd6da', '#ddd3bd'], a: ['#2f5fa0', '#c0392b', '#2f7d4a', '#d08a2a'], front: [1.3, 0.34, 1, 0, 'paper_front'], near: [2.0, 0, 0.8, 0.4, 'copier', 'customer_man', 'copier', 'customer_woman'],
+      far: [1.8, 0, 1, 0, 'counter_shop', 'counter_shop', 'assistant'], back: [2.7, 0, 1, 0, 'back_office'], sheet: [1.3, 1.1, 0.3, 0.8, 'poster_2', 'poster_0'] },
+  ] },
+  household: { hours: [8.8, 18, 1.3, 0.5], now: [
+    { ...market, deep: 4.8, rows: [1.7, 3.2], front: [1.3, 0.34, 1, 0, 'household_front'], near: [1.75, 0, 0.9, 0.3, 'gondola_care', 'gondola_tools', 'customer_woman', 'gondola_care'], far: [1.75, 0, 1, 0, 'gondola_tools', 'counter_shop', 'gondola_care'], back: [1.7, 0, 1, 0, 'gondola_care', 'gondola_tools'], sheet: [1.3, 1.1, 0.3, 0.8, 'sale'] },
+  ] },
+  toys: { hours: [9.5, 18.2, 1, 0.45], now: [
+    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [WHITE, 1.4], a: ['#c0392b', '#d08a2a', '#2f7d4a', '#2f5fa0'], front: [1.3, 0.34, 1, 0, 'toys_front'], near: [1.8, 0, 0.55, 0.8, 'customer_woman', 'table_books', null], far: [1.8, 0, 0.7, 0.4, 'counter_shop'], back: [2.7, 0, 1, 0, 'back_toys'] },
+  ] },
+  bicycles: { hours: [9.5, 17.8, 1, 0.45], now: [
+    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [WHITE, 1.5], floor: ['plain', '#77746e'], a: ['#2f5fa0', '#c0392b', '#2f7d4a', '#d08a2a'], rows: [1.0, 3.0], near: [2.1, 0.06, 0.92, 0.3, 'bike_front', 'bikes', 'bike_front'], far: [1.9, 0, 0.9, 0.3, 'counter_shop', 'bikes'], back: [2.5, 0, 1, 0, 'back_tools'] },
   ] },
 };
