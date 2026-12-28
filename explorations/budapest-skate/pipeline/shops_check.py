@@ -1,15 +1,17 @@
 """How far from its true place does the sign of each shop, restaurant, hotel ... of the map hang?
 
     python shops_check.py [--list n] [--names DIR]        for the regions of BUDAPEST_REGIONS, else the whole city; DIR: another folder with r_*.npz of pack_names.py, to compare an older packing
+                                                          n: list so many of the places without a sign or with one too far away, and of the signs that cover each other
 
 It reads the packed signs (pack/names) as the game gets them, looks for the name of each place on them, and measures along the wall to the place after the map (`from_` .. `to` of the shops in objects.pkl, which come
 straight from the point or outline in OpenStreetMap, objects_places.py).  Places on upper floors have their plate at the door of the house and are counted on their own.
+Then it counts the flat signs with a text that cover another one with a text.
 """
 import argparse
 import collections
+from pathlib import Path
 
 import numpy as np
-from pathlib import Path
 
 import names_rules as R
 import pack_names as N
@@ -17,23 +19,55 @@ import packlib as P
 
 REACH = 60.0                                                        # metres in which the sign of a place is looked for
 NEAR, FAR = 1.5, 3.0
-ON_SHOPS = (R.PANEL, R.LIGHTBOX, R.LETTERS, R.WOOD, R.AWNING, R.VALANCE, R.BLADE, R.CROSS, R.PLATE)
+FLAT = (R.PANEL, R.LIGHTBOX, R.LETTERS, R.WOOD, R.PLATE)             # signs that hang flat on a wall
+ON_SHOPS = (*FLAT, R.AWNING, R.VALANCE, R.BLADE, R.CROSS)
+COVERED = 0.1                                                       # share of the smaller one of two signs that the other may cover
+
+
+def read(r, folder):
+    """The signs of a region: dict of arrays e, n, y (metres), turn (radians, direction of the face as a compass bearing), w, h, form, out and the numbers of their three texts."""
+    with np.load(folder / f"r_{r[0]}_{r[1]}.npz") as d:
+        a = d["nm"].astype(np.int64)
+    u = a & 65535
+    x, z = ((a[:, k] + (u[:, 4] >> 8 * k & 255) / 256) * P.XY_UNIT for k in (0, 1))
+    return {"e": (r[0] + 0.5) * P.REGION + x, "n": (r[1] + 0.5) * P.REGION - z, "y": u[:, 2] / 100, "turn": u[:, 3] / 65536 * 2 * np.pi, "w": u[:, 5] / 100, "h": u[:, 6] / 100, "form": u[:, 7] & 15, "out": (u[:, 12] & 255) / 100,
+            "text": u[:, 8], "sub": u[:, 9]}
 
 
 def signs(regions, folder):
     """word -> [(e, n)] of all signs of shops"""
     out, words = collections.defaultdict(list), {i: w for w, i in N.words().items()}
     for r in regions:
-        f = folder / f"r_{r[0]}_{r[1]}.npz"
-        with np.load(f) as d:
-            a = d["nm"].astype(np.int64)
-        u = a & 65535
-        x, z = ((a[:, k] + (u[:, 4] >> 8 * k & 255) / 256) * P.XY_UNIT for k in (0, 1))
-        e, n = (r[0] + 0.5) * P.REGION + x, (r[1] + 0.5) * P.REGION - z
-        for i in np.flatnonzero(np.isin(u[:, 7] & 15, ON_SHOPS)):
-            for w in {words[int(u[i, 8])], words[int(u[i, 9])]} - {""}:
-                out[w].append((e[i], n[i]))
+        a = read(r, folder)
+        for i in np.flatnonzero(np.isin(a["form"], ON_SHOPS)):
+            for w in {words[int(a["text"][i])], words[int(a["sub"][i])]} - {""}:
+                out[w].append((a["e"][i], a["n"][i]))
     return {w: np.array(v) for w, v in out.items()}
+
+
+def covered(regions, folder):
+    """Pairs of flat signs with a text on the same wall that cover each other: [(share of the smaller one, text, text, e, n)], and how many flat signs with a text there are."""
+    out, many, words = [], 0, {i: w for w, i in N.words().items()}
+    for r in regions:
+        a = read(r, folder)
+        k = np.flatnonzero(np.isin(a["form"], FLAT) & (a["text"] > 0))
+        a, many = {f: v[k] for f, v in a.items()}, many + len(k)
+        cell = collections.defaultdict(list)
+        for i in range(len(k)):
+            cell[int(a["e"][i] // 12), int(a["n"][i] // 12)].append(i)
+        for i in range(len(k)):
+            c = int(a["e"][i] // 12), int(a["n"][i] // 12)
+            face = np.array([np.sin(a["turn"][i]), np.cos(a["turn"][i])])
+            for j in (j for dx in (-1, 0, 1) for dy in (-1, 0, 1) for j in cell.get((c[0] + dx, c[1] + dy), ()) if j > i):
+                d = np.array([a["e"][j] - a["e"][i], a["n"][j] - a["n"][i]])
+                if np.cos(a["turn"][i] - a["turn"][j]) < 0.995 or abs(d @ face) > 0.5:
+                    continue
+                along, up = abs(d @ (face[1], -face[0])), abs(a["y"][i] - a["y"][j])
+                wide, high = (min(a[s][i], a[s][j], (a[s][i] + a[s][j]) / 2 - v) for s, v in (("w", along), ("h", up)))
+                share = wide * high / min(a["w"][i] * a["h"][i], a["w"][j] * a["h"][j]) if wide > 0 and high > 0 else 0
+                if share > COVERED:
+                    out.append((share, words[int(a["text"][i])], words[int(a["text"][j])], a["e"][i], a["n"][i]))
+    return out, many
 
 
 def measure(regions, folder):
@@ -78,3 +112,7 @@ if __name__ == "__main__":
     a.add_argument("--names", type=Path, default=P.PACK / "names")
     a = a.parse_args()
     report(measure(P.regions(), a.names), a.list)
+    pairs, many = covered(P.regions(), a.names)
+    print(f"{many} flat signs with a text, {len(pairs)} pairs of them cover each other by more than {COVERED:.0%}")
+    for share, s, t, e, n in sorted(pairs, reverse=True)[:a.list]:
+        print(f"  {share:4.0%}  {s} | {t}  x {e:.1f} z {-n:.1f}")

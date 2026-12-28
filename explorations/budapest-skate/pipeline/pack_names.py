@@ -26,6 +26,7 @@ import buildings_shape
 import common
 import container
 import names_glyphs as G
+import names_landmarks as L
 import names_rules as R
 import packlib as P
 from modules.ground import SIGNS
@@ -45,6 +46,9 @@ JOINT = 0.02                                                        # half the g
 BLADE_APART = 0.8                                                   # metres along the wall between two signs at right angles at the same height
 HEADROOM, UP_THE_HILL = 1.95, 4.6                                   # a shop front whose board hangs lower or higher than this above the ground stands in or over a slope: nobody uses it
 BLADE_LOW = 2.75                                                    # lower edge of a sign at right angles above the ground
+ON_MODELS = {"high": 0.5, "low": 2.55, "top": 5.2, "widths": (3.6, 2.4, 1.5)}          # boards on landmarks: height, lowest and highest lower edge above the ground, widths to try
+ON_MONUMENTS = {"museum", "theatre", "university", "government", "library", "arts_centre", "social", "bath", "school", "hospital"}      # kinds that have only a plate of this size beside the door when a landmark is their house, as such monuments have
+MONUMENT_PLATE = (0.8, 0.55)
 WORD_AGAIN = 70.0                                                   # metres in which two shops without a name do not carry the same word
 INSIDE = 3.0                                                        # metres from a plate into its house
 RANGE_REACH, RANGE_GAP = 180.0, 55.0                                # metres along a block in which house numbers are looked for; largest gap between two of them
@@ -375,18 +379,20 @@ def plain_front(signs, wall, u, width, name, word, kind, rng, seed, taken):
     return True
 
 
-def blade(signs, wall, u, name, word, kind, rng, seed, low=BLADE_LOW):
-    """Small sign at right angles to the wall, seen from both sides; low: its lower edge above the ground. -> False if there is no room for it"""
+def blade(signs, wall, u, name, word, kind, rng, seed, low=BLADE_LOW, alone=False):
+    """Small sign at right angles to the wall, seen from both sides; low: its lower edge above the ground; alone: the shop has no other sign, so this one has to carry its name. -> False if there is no room for it"""
     _, _, faces, colours, _, icon, _ = R.KINDS[kind]
     form, face, colour, flags = look_of(None, name, kind, rng)
     u = wall.free(u, 0.12)
     low += wall.ground(u)
     room = max(wall.house.h - 0.2, low + 0.6)
-    if kind == "pharmacy":
+    if kind == "pharmacy" and not alone:
         size = 0.62
         return signs.stand_out(wall, u, min(low + 0.4, room - size / 2), 0.12 + size / 2, size, size, R.CROSS, face=R.ICON, text="cross", colour="bank_green", seed=seed, out=0.06, depth=0.12)
-    tall = kind in ("hotel", "hostel", "theatre", "cinema", "pawnbroker") and len(name) < 24
-    if tall:
+    tall = kind in ("hotel", "hostel", "theatre", "cinema", "pawnbroker") and len(name) < 24 and not alone
+    if alone:
+        w, h, text = (0.7 if len(name) < 12 else 0.95), 0.5, name or word
+    elif tall:
         w, h, text = 0.5, float(np.clip(0.22 * len(word) + 0.5, 1.4, 2.4)), word
     elif icon and rng.random() < 0.62:
         w = h = 0.56
@@ -413,6 +419,32 @@ def small_plate(signs, wall, u, name, word, kind, rng, seed):
     return True
 
 
+def on_landmark(signs, face, taken, plate, width, name, word, kind, rng, seed):
+    """Sign on a landmark model: a board or letters above the ground floor where the model is flat, else a plate.  taken: the signs that hang here already, [(e, n, height, w, h)].  -> what it is, "" if there is no room"""
+    here = [((np.array(q[:2]) - face.a) @ face.t, *q[2:]) for q in taken]
+    text, sub = name or word, word if name and word.lower() not in name.lower() else ""
+    form, typeface, colour, flags = look_of(None, name, kind, rng)
+    sizes = [] if plate or kind in ON_MONUMENTS else [(w, ON_MODELS["high"]) for w in ON_MODELS["widths"] if w <= max(width, ON_MODELS["widths"][-1])]
+    for w, h in sizes:
+        spot = face.room(w, h, ON_MODELS["low"], ON_MODELS["top"], here)
+        if spot:
+            u, z, out, uneven = spot
+            form = R.PANEL if form in (R.PLATE, R.WOOD) else form
+            deep = {R.LETTERS: 0.05, R.LIGHTBOX: 0.13}.get(form, 0.04)
+            signs.add(face.point(u, out), face.ground + z, face.normal, w, h, form, face=typeface, colour=colour, flags=flags | (R.DARK if form == R.LETTERS and rng.random() < 0.7 else 0), seed=seed, out=deep,
+                      depth=min(0.4, uneven + deep), text=text, sub=sub if rng.random() < 0.4 else "")
+            taken.append((*face.point(u), z, w, h))
+            return "board on a landmark"
+    for w, h in ((MONUMENT_PLATE,) if kind in ON_MONUMENTS and not plate else ()) + ((0.55, 0.37), (0.42, 0.29)):
+        spot = face.room(w, h, 1.15, 2.0, here)
+        if spot:
+            u, z, out, uneven = spot
+            signs.add(face.point(u, out), face.ground + z, face.normal, w, h, R.PLATE, face=pick(rng, (R.PLAIN, R.SERIF)), colour=pick(rng, ("brass", "enamel_line", "steel")), seed=seed, out=0.02, depth=min(0.4, uneven + 0.02), text=text, sub=sub)
+            taken.append((*face.point(u), z, w, h))
+            return "plate on a landmark"
+    return ""
+
+
 DOORS = ("gate", "door", "box_entrance")                           # beginnings of the names of the pieces of doors
 
 
@@ -425,9 +457,12 @@ def beside_door(signs, wall, a, name, word, kind, rng, seed):
 def shops(signs, region, walls, mine, surface, fronts):
     """Signs of all shops.  mine: rows of the shops of the map in this region; fronts: what pack_shops.py has decided (names_walls.read_fronts)"""
     s, kinds, texts = objects()["shop"], code("shop"), shop_names()
-    by_wall, count, wild = collections.defaultdict(list), collections.Counter(), 0
+    by_wall, count, wild, models = collections.defaultdict(list), collections.Counter(), 0, collections.defaultdict(list)
     for k in mine:
         if not R.KINDS[kinds[s["kind"][k]]][1]:
+            continue
+        if L.of(s["building"][k]):
+            models[L.of(s["building"][k])].append(k)
             continue
         w = wall_at(walls, s["building"][k], s["e"][k], s["n"][k], s["dir"][k])
         i = None if w is None else region.wall(walls[s["building"][k]][w[0]])
@@ -494,7 +529,7 @@ def shops(signs, region, walls, mine, surface, fronts):
                 count["wall"] += 1
                 edge = at + min(max(s["width"][k], 1.6) / 2, 5.0)
             else:
-                if blade(signs, wall, at, name, word, kind, rng, seed):
+                if blade(signs, wall, at, name, word, kind, rng, seed, alone=True):
                     count["sign at right angles only"] += 1
                 else:
                     later.append((i, at, k, name, word, kind, rng, seed))
@@ -510,6 +545,15 @@ def shops(signs, region, walls, mine, surface, fronts):
             count["plate at the door"] += 1
         else:
             count["plate" if small_plate(signs, walls_[i], at, name, word, kind, rng, seed) else "no room"] += 1
+    for name_, ks in sorted(models.items()):                        # houses for which a landmark model stands
+        taken = []
+        for k in sorted(ks, key=lambda k: -int(s["importance"][k])):
+            kind, (name, word), e, n, r = kinds[s["kind"][k]], texts[k], float(s["e"][k]), float(s["n"][k]), np.radians(float(s["dir"][k]))
+            ground = float(grounds([(e + 1.5 * np.sin(r), n + 1.5 * np.cos(r))], surface)[0])
+            if name or word:
+                plate = bool(s["plate"][k]) or R.KINDS[kind][1] == R._plate or s["floor"][k] != 0
+                count[on_landmark(signs, L.Face(s["building"][k], e, n, float(s["dir"][k]), ground), taken, plate, float(s["width"][k]), name, word, kind, dice(name, round(e), round(n)), int(zlib.crc32(f"{name}{k}".encode())))
+                      or "no wall on a landmark"] += 1
     return count, wild
 
 
