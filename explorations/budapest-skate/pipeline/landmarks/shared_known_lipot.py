@@ -12,6 +12,7 @@ from typing import NamedTuple
 
 import numpy as np
 from shapely.geometry import Polygon, box as sbox
+from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -163,6 +164,9 @@ def hood(k, x, z, w, kind="flat", d=0.32, h=0.2, rise=0.0, consoles=0.0):
             q = []
             for (x0, u0), (x1, u1) in zip(line[:-1], line[1:]):
                 z0, z1 = z + h * 0.7 + u0, z + h * 0.7 + u1
+                if d > 0.5 and u0 == 0 or d > 0.5 and u1 == 0:                # ends of the big ones
+                    e, y = (x0, z0) if u0 == 0 else (x1, z1), (-d, 0) if u0 == 0 else (0, -d)
+                    q.append([(e[0], y[0], e[1]), (e[0], y[1], e[1]), (e[0], y[1], e[1] + t), (e[0], y[0], e[1] + t)])
                 q += [[(x1, -d, z1), (x0, -d, z0), (x0, -d, z0 + t), (x1, -d, z1 + t)], [(x0, -d, z0 + t), (x0, 0, z0 + t), (x1, 0, z1 + t), (x1, -d, z1 + t)], [(x1, -d, z1), (x1, 0, z1), (x0, 0, z0), (x0, -d, z0)]]
             lv.quads(k, q)
     if consoles and not k.lod:
@@ -271,6 +275,37 @@ def railing(k, a, b, z, h=0.95, w=0.3, posts=(), mat="trim", bars="balusters", p
         with k.use(bars):
             for y, flip in ((-w * 0.28, False), (w * 0.28, True)):
                 lv.poly_face(k, sbox(0, h * 0.14, L, h * 0.87), y, flip=flip)
+
+
+# ---- shapes and crosses of churches -------------------------------------------------------------------------------------------------------
+
+def disc(x, z, r, n=12, a0=0.0):
+    return Polygon([(x + r * math.cos(t + a0), z + r * math.sin(t + a0)) for t in np.linspace(0, 2 * math.pi, n, endpoint=False)])
+
+
+def window_frame(k, poly, w, d):
+    g8.frame(k, (poly, "window"), w, d)
+
+
+def foil(x, z, r, n=4, a0=0.0):
+    """Quatrefoil or trefoil of radius r."""
+    return unary_union([disc(x + 0.52 * r * math.cos(a0 + 2 * math.pi * i / n), z + 0.52 * r * math.sin(a0 + 2 * math.pi * i / n), 0.5 * r, 8) for i in range(n)] + [disc(x, z, 0.4 * r, 8)]).buffer(0)
+
+
+def arch(x, z0, w, top, n=8):
+    """Opening with a round head: foot, width, height of the crown."""
+    r = w / 2
+    return Polygon([(x - r, z0), (x + r, z0), *[(x + r * math.cos(t), top - r + r * math.sin(t)) for t in np.linspace(0, math.pi, n + 1)]])
+
+
+def cross(k, h, arm, x, y, z, t=0.14):
+    """Gilded cross with round ends on a ball."""
+    with k.use("gold"), k.nocollide():
+        k.box(t, t, h, x, y, z)
+        k.box(2 * arm, t, t, x, y, z + h * 0.66, bottom=True)
+        if k.lod == 0:
+            for a, b in ((-arm, h * 0.66 + t / 2), (arm, h * 0.66 + t / 2), (0, h)):
+                k.lathe([(0, -0.16), (0.16, 0), (0, 0.16)], 5, x + a, y, z + b)
 
 
 # ---- vaults ------------------------------------------------------------------------------------------------------------------------------

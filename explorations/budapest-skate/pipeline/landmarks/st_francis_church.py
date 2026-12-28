@@ -15,7 +15,7 @@ from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_known_lipot as s  # noqa: E402
-from shared_known_lipot import FOOT, Row, g8, lv, pane  # noqa: E402
+from shared_known_lipot import FOOT, Row, arch, cross, disc, foil, g8, lv, pane, window_frame  # noqa: E402
 
 E, N, FRONT, GROUND = 2001.31, -1632.6, 239.9, 103.18 + 0.12            # origin in the middle of the front line of the map, at the foot of the steps
 YC = 6.7                                                                  # axis of the tower
@@ -53,25 +53,6 @@ def materials(k):
     s.rows_material(k, BRICK)
 
 
-def disc(x, z, r, n=12, a0=0.0):
-    return Polygon([(x + r * math.cos(t + a0), z + r * math.sin(t + a0)) for t in np.linspace(0, 2 * math.pi, n, endpoint=False)])
-
-
-def window_frame(k, poly, w, d):
-    g8.frame(k, (poly, "window"), w, d)
-
-
-def foil(x, z, r, n=4, a0=0.0):
-    """Quatrefoil or trefoil of radius r."""
-    return unary_union([disc(x + 0.52 * r * math.cos(a0 + 2 * math.pi * i / n), z + 0.52 * r * math.sin(a0 + 2 * math.pi * i / n), 0.5 * r, 8) for i in range(n)] + [disc(x, z, 0.4 * r, 8)]).buffer(0)
-
-
-def arch(x, z0, w, top, n=8):
-    """Opening with a round head: foot, width, height of the crown."""
-    r = w / 2
-    return Polygon([(x - r, z0), (x + r, z0), *[(x + r * math.cos(t), top - r + r * math.sin(t)) for t in np.linspace(0, math.pi, n + 1)]])
-
-
 def faces(k, which=(0, 1, 2, 3)):
     """The four sides of the tower one after the other; the wall frame has x = 0 in the middle and y = 0 on the axis of the tower."""
     for i in which:
@@ -86,16 +67,6 @@ def foil_window(k, x, z, r, y, ring):
     if k.lod < 2:
         with k.use("dark"):
             lv.poly_face(k, foil(x, z, r, 4 if ring.area > 0 else 3), y - 0.075)
-
-
-def cross(k, h, arm, x, y, z, t=0.14):
-    """Gilded cross with round ends on a ball."""
-    with k.use("gold"), k.nocollide():
-        k.box(t, t, h, x, y, z)
-        k.box(2 * arm, t, t, x, y, z + h * 0.66, bottom=True)
-        if k.lod == 0:
-            for a, b in ((-arm, h * 0.66 + t / 2), (arm, h * 0.66 + t / 2), (0, h)):
-                k.lathe([(0, -0.16), (0.16, 0), (0, 0.16)], 5, x + a, y, z + b)
 
 
 # ---- tower --------------------------------------------------------------------------------------------------------------------------------------------------------
