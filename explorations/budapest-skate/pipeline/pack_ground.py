@@ -49,6 +49,7 @@ SOFT = {"grass", "yard", "garden", "dirt", "bed", "scrub", "forest", "rock"}    
 CORNER, FOOT_LONG = 15.0, 4.0                                      # ... square metres; metres of a street beyond the end of a deck.  What is larger is a traffic island
 BEYOND = 0.5                                                        # metres: ground on the border of a region that lies this near to the river gets a wall towards the next region.  The outline of the river and the
                                                                     # ground differ by some decimetres; where the next region has ground too, the wall is hidden
+EDGE = 0.4                                                         # metres that the edge of the ground reaches down beside the floor of a landmark
 EASE = {"yard": 1.5, "grass": 2.5, "garden": 2.5, "cemetery": 2.5, "dirt": 2.5, "bed": 2.5, "rock": 4.0, "scrub": 4.0, "forest": 5.0}         # how many times TOL is allowed elsewhere
 UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
@@ -305,6 +306,13 @@ def pairs(f, nv):
     return own[order[i]], own[order[i + 1]], he[order[i]], own[s], he[s]
 
 
+def ends(upper, lower, a, b, edge):
+    """Edges between a face of `upper` and one of `lower` (one mark for each face): corners p and q, the lower side on the right of p -> q, and the upper faces"""
+    s = upper[a] & lower[b] | upper[b] & lower[a]
+    right = upper[a[s]]
+    return np.where(right, edge[s, 0], edge[s, 1]), np.where(right, edge[s, 1], edge[s, 0]), np.where(right, a[s], b[s])
+
+
 def directions(ce, cn, code, polys, of_face, look, kerbs):
     """Direction of the pattern for each triangle, 0..255 for 0..180 degrees: along the nearest kerb for pavements, else along the longer side of the area."""
     out = np.zeros(len(ce), int)
@@ -362,8 +370,8 @@ class Ground:
         framed = squares.lay(own, rep, np.array([CLASS.get(k) for k in c], object), word[of], looks, ground_look.NUMBER)
         stone = self.steep(steep, stony, rep, c, looks)
         c[c == P.GROUND_CODE["water"]] = WATER
-        if len(cuts):
-            c[shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))] = NOTHING
+        built = shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))      # places where a landmark brings its own floor
+        c[built] = NOTHING
         up, fc = np.where(of >= 0, lift[of], 0.0), c[comp]
         drop, sink = low.drop(e, n), low.sink(e, n)                 # lowered kerbs: the pavement slopes down to them
         over = lambda faces, corners: kerbs.lowered(up[comp[faces]], drop[corners], sink[corners])
@@ -385,6 +393,10 @@ class Ground:
         lo, hi = np.where(turn, a_[s], b_[s]), np.where(turn, b_[s], a_[s])
         at = np.column_stack([e, n])
         m.quads(at[p], at[q], h[p] + over(hi, p), h[q] + over(hi, q), h[p] + over(lo, p), h[q] + over(lo, q), P.GROUND_CODE["kerb"], 0)
+        # the edge of the ground beside the floor of a landmark, which often lies some centimetres lower: open it was a bright gap under the paving (gate of the Fisherman's Bastion)
+        p, q, land = ends(fc >= 0, built[comp], a, b, edge)
+        tp, tq = h[p] + over(land, p), h[q] + over(land, q)
+        m.quads(at[p], at[q], tp, tq, tp - EDGE, tq - EDGE, P.GROUND_CODE["kerb"], 0)
         # walls and banks beside the water; also below a house on the very edge of a quay, whose own walls end just under the ground.  A landmark (cut) brings its own wall
         dry = (fc >= 0) | (of[comp] < 0)
         s = ((fc[a] == WATER) != (fc[b] == WATER)) & (dry[a] | dry[b])

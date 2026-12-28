@@ -117,6 +117,7 @@ the body of the deck, beams, piers, towers, chains, railings, lamps, statues, st
 - Ramps that belong to the bridge on the map but run under it or beside it at another height are left to the city: `export(..., leaves=[ids of the ways])`. The city then builds them itself, with surface,
   sides, railings and pillars, and the model draws nothing there and gives no deck line for them (`arpad_bridge.py`: the flyover at Florian ter and the round ramp on Margaret Island).
 - Everything of the model that lies below the surface stays at least 6 cm below that line (footways lie 12 cm above it), so that nothing shows through.
+- Where the ground meets the floor of a model at the edge of `cut=`, `pack_ground.py` closes the edge of the ground 0.4 m down like a kerb. Paving lies 0.12 m above the pads: a floor over which one skates out onto paving lies at pad + 0.12, else there is a step of a kerb.
 
 ## Primitives
 
