@@ -16,6 +16,7 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 | servite_church | Church of Saint Anne (Servite church), Szervita tér 6 | w25042160 | finished; compared with a photograph from the same place |
 | thonet_house | Thonet house, Váci utca 11/a | r14637669 | finished; compared with a photograph from the same place |
 | hotel_astoria | Hotel Astoria, Kossuth Lajos utca 19-21 | w241524013 | finished; compared with a photograph from the same place |
+| orthodox_cathedral | Orthodox Cathedral of the Dormition, Petőfi tér 2 | w248922965 | finished; compared with a photograph from Elisabeth Bridge and one from the square |
 
 Two corrections of ids: the Thonet house (Váci utca 11/a) is r14637669, since w227214768 is Szervita tér 2; the Hotel Astoria is w241524013.
 
@@ -93,3 +94,18 @@ Guessed: the yard, the side to Aranykéz utca, height and slope of the roofs. Th
 | Hotel Astoria, 2016 Budapest | 2016 | Globetrotter19 | CC BY-SA 3.0 |
 
 Guessed: the depth of the arcade, the number of axes to Magyar utca (four are seen), the yard, the roof towards the yard. The letters of the name on the frieze and on the roof are left out. The lower parts of the hotel in Magyar utca (w241524011, w241524003) keep the look of the city.
+
+### orthodox_cathedral
+
+| title | year | maker | licence |
+|---|---|---|---|
+| Успенский собор. Будапешт. 2022-12-19 | 2022 | Petefiter2 | CC0 |
+| Cathedral of the Assumption (Budapest) | 2026 | Yair-haklai | CC BY-SA 4.0 |
+| Budapest, Petőfi tér and Orthodox Cathedral of Our Lady | 2024 | Dguendel | CC BY 4.0 |
+| Budapest, pesti Duna-part 2021 01 | 2021 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| Фасад Успенского собора в Будапеште | 2010 | Brian Harrington Spier | CC BY-SA 2.0 |
+| Cathedral of the Assumption, view, 2016 Budapest District V | 2016 | Globetrotter19 | CC BY-SA 3.0 |
+
+The second helmet: missing in the photographs of 2010 to 2016 (a box of boards stands in its place), complete in those of 2021 and later. It is nearly black, the old one is green.
+
+Guessed: number of windows of the nave and the choir, the door and the steps, all walls towards the yards. All heights may be wrong by up to four per cent, because the place of the camera on the bridge is not known better.
