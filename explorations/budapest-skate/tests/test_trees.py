@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import shapely
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import pack_trees as T  # noqa: E402
@@ -55,6 +56,20 @@ def test_records_of_a_region_come_back():
         else:
             j = np.argmin(np.hypot(tree["e"] - e[i], tree["n"] - no[i]))
             assert kind[i] == tree["species"][j] and (a["trk"][i] > 127) == tree["pit"][j] and abs(a["trh"][i] * 0.2 - tree["h"][j]) < 0.11 and abs(a["trr"][i] * 0.1 - tree["r"][j]) < 0.06
+
+
+def test_only_trees_in_paving_have_a_pit():
+    square = lambda a, b: shapely.box(E0 + a, N0, E0 + b, N0 + 10)
+    parts = {(RX, RN): {"fence": [], "poly": {"grass": [square(0, 10)], "sidewalk": [square(10, 20)]}, "poly_outside": {"yard": [square(20, 30)]}}}
+    tree = np.zeros(4, [("e", "f8"), ("n", "f8"), ("pit", "u1")])
+    tree["e"], tree["n"], tree["pit"] = E0 + np.array([5, 15, 25, 16]), N0 + 5, [1, 1, 1, 0]
+    old = P.load, P.regions, T.load_part
+    P.load, P.regions, T.load_part = lambda name: {"tree": tree, "forest": []}, lambda: [(RX, RN)], lambda *r: parts[r]
+    try:
+        got = T.load()[0]
+    finally:
+        P.load, P.regions, T.load_part = old
+    assert got["pit"].tolist() == [0, 1, 0, 0]
 
 
 def test_mixtures_keep_their_shares():

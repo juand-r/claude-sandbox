@@ -4,6 +4,7 @@ For each block of ground_net the distances of three lines from the centre line a
   k  kerb (edge of the carriageway)
   p  outer edge of the pavement (house front, fence, or a strip of normal width); NaN when there is none
   q  plot line, where private ground begins; NaN when it is not known
+  g  inner edge of the pavement where a strip of grass lies between it and the kerb (ground_sides.py), else None
 The width comes from the width tag, else from the tags for lanes, parking and cycle lanes, else from the free
 space between the houses or fences. Mapped lawns, parking bays, platforms and kerbs near the computed line pull
 the kerb onto them. Corners between two streets get a kerb radius.
@@ -16,6 +17,8 @@ import shapely
 
 import ground_net
 import ground_osm
+import ground_sides
+from common import BUILD
 from ground_net import CACHE, number, solid_building
 
 ROADS_CACHE = CACHE / "roads.pkl"
@@ -40,6 +43,9 @@ MIN_PAVEMENT = 0.9
 KERB_RADIUS = {0: 1.5, 1: 4.0, 2: 5.0, 3: 6.0, 4: 8.0, 5: 8.0, 6: 10.0, 7: 10.0}
 
 TRAM_HALF = 1.6                 # half width of the bed of one tram track
+
+RAMP = 0.35                     # rise over run: a footway from one junction to the next that climbs more steeply is a flight of steps
+LOOSE = {"ground", "dirt", "earth", "grass", "rock", "gravel", "fine_gravel", "pebblestone", "compacted", "unpaved", "woodchips"}
 
 SERVICE_WIDTH = {"service": 3.6, "driveway": 3.0, "aisle": 5.6, "track": 2.6}
 
@@ -247,8 +253,9 @@ def strip_width(t, side, main):
     return number(t.get(f"sidewalk:{'left' if side == 'L' else 'right'}:width")) or SIDEWALK_STRIP[main]
 
 
-def side_lines(net, b, side, k):
-    """Outer pavement edge p and plot line q along one side of a street block (arrays over its samples)."""
+def side_lines(net, b, side, k, sides):
+    """Outer pavement edge p, plot line q along one side of a street block (arrays over its samples), its kind, and where a strip of
+    grass lies between the pavement and the kerb (ground_sides.py) the inner pavement edge, else None, and the drives through the grass."""
     t = b["tags"]
     n = b["last"] - b["first"]
     p, q = np.full(n, np.nan), np.full(n, np.nan)
@@ -267,7 +274,7 @@ def side_lines(net, b, side, k):
     if beside < min(np.median(np.minimum(mid_b, mid_f)), 40.0) and beside < k_mid + 22:
         if tag == "yes" and beside > k_mid + 4.0:
             p[:] = k + strip_width(t, side, main)
-        return p, q, "inner"
+        return p, q, "inner", None, []
 
     dense = np.median(ground_net.density(*net.p[b["first"]:b["last"]].T)) > DENSE
     at_street = front - k_mid < (DENSE_REACH if dense else OPEN_REACH)
@@ -277,7 +284,11 @@ def side_lines(net, b, side, k):
         p = np.where(hit, bld + 0.6, typical)          # 0.6 m into the house, whose outline cuts it
         q = np.where(hit, bld, typical)
         p = np.where(street < bld, np.minimum(p, np.maximum(street, k)), p)
-        return p, q, "front"
+        green = sides.split(b, side, k, front, bld < k_mid + DENSE_REACH, walk if has_line else None, SIDEWALK_STRIP[main])
+        if green is None:
+            return p, q, "front", None, []
+        begin, end, gates = green
+        return np.where(end < front, np.minimum(p, end), p), q, "front", np.minimum(begin, p), gates
 
     strip = SIDEWALK_STRIP[main]
     built = np.median(np.minimum(mid_b, mid_f)) < 35
@@ -306,7 +317,7 @@ def side_lines(net, b, side, k):
         close = np.isfinite(q) & (q - p < 1.0)         # no strip of grass narrower than a metre
         p = np.where(close, np.maximum(q, k + 0.4), p)
         p = np.where(np.isfinite(q), np.minimum(p, np.maximum(q, k + 0.4)), p)
-    return p, q, kind
+    return p, q, kind, None, []
 
 
 def measure(net):
@@ -352,9 +363,17 @@ def measure(net):
                     k[:] = d / 2
         b["kL"], b["kR"] = kl, kr
     blend_ends(net, streets)
+    ends = {}
+    for arms in arms_by_node(streets).values():
+        for b, end in arms:
+            ends.setdefault(id(b), [False, False])[end] = len(arms) > 2
+    for b in streets:
+        b.update(p=net.p[b["first"]:b["last"]], n=net.n[b["first"]:b["last"]], s=net.s[b["first"]:b["last"]])
+    drives = np.concatenate([net.p[b["first"]:b["last"]] for b in net.blocks if b["kind"] in ("service", "driveway", "aisle", "track") and b["storey"] == "ground"])
+    sides = ground_sides.Sides(streets, ends, drives)
     for b in streets:
         for side in "LR":
-            b["p" + side], b["q" + side], b["side" + side] = side_lines(net, b, side, b["k" + side])
+            b["p" + side], b["q" + side], b["side" + side], b["g" + side], b["gates" + side] = side_lines(net, b, side, b["k" + side], sides)
     return todo
 
 
@@ -548,8 +567,26 @@ def fillets(net, blocks, houses):
     return [(g, c[6]) for g, c in zip(shape, corners)]
 
 
+def name_stairs(blocks):
+    """Paved footways that are steeper than a ramp can be are flights of steps which the map does not name, for example at the foot of Verejték utca."""
+    with open(BUILD / "terrain_cache" / "roads_z.pkl", "rb") as f:
+        ways = pickle.load(f)
+    found = 0
+    for b in blocks:
+        t = b["tags"]
+        if b["kind"] != "foot" or b["storey"] != "ground" or t["highway"] != "footway" or t.get("footway") in ("sidewalk", "crossing") \
+                or t.get("surface") in LOOSE or b["id"] not in ways:
+            continue
+        xyz = ways[b["id"]]["xyz"]
+        low, high = sorted(xyz[np.argmin(np.hypot(*(xyz[:, :2] - end).T)), 2] for end in b["raw"][[0, -1]])
+        if high - low > RAMP * b["length"]:
+            b["kind"], found = "steps", found + 1
+    print(f"{found} footways are flights of steps, because they are steeper than {RAMP:.0%}")
+
+
 def build():
     net = Net()
+    name_stairs(net.blocks)
     osm = ground_osm.load("building")
     houses = np.array([g for _, g, tg in osm["building"] if solid_building(tg)], dtype=object)
     todo = measure(net)

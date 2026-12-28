@@ -17,10 +17,11 @@ import ground_roads
 from common import REGION, regions
 from ground_net import CACHE, number
 from ground_partition import GRID, edge_pairs
+from ground_sides import GATE_HALF
 from ground_sources import BUS_PLATFORM, foot_width, steps_width, write
 
 LINES = CACHE / "lines"
-NEEDED = {"id", "kind", "storey", "tags", "raw", "p", "n", "s", "kL", "kR", "w", "how", "length"}      # of a street block
+NEEDED = {"id", "kind", "storey", "tags", "raw", "p", "n", "s", "kL", "kR", "w", "how", "length", "gatesL", "gatesR"}      # of a street block
 PAD = 6.0
 
 KERB_LOW = {"crossing": 0.02, "drive": 0.03}   # height that is left of a kerb at a crossing and at a driveway
@@ -111,6 +112,7 @@ def crossing_axes(osm, blocks, nodes):
     for i, b in enumerate(blocks):
         if b["storey"] != "ground" or b["kind"] != "street":
             continue
+        out += [(line, GATE_HALF, "drive", "driveway") for side in "LR" for line in b["gates" + side]]
         f = None
         for k, c in zip(ground_net.node_key(b["raw"]).tolist(), b["raw"]):
             tag = nodes.tag.get(tuple(k))
