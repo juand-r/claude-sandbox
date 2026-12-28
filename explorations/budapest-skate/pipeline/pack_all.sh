@@ -1,7 +1,7 @@
 #!/bin/bash
 # Packs the whole city for the game (stage 2), in the order in which the steps need each other.  Stops at the first fault.
 #
-#     bash pack_all.sh [first step] [processes]        about two hours with 3 processes on 4 cores; default: from step 1 with 3
+#     bash pack_all.sh [first step] [processes]        about three hours with 3 processes on 4 cores; default: from step 1 with 3
 #     ONLY="0,0 1,0" bash pack_all.sh                  the steps that work region by region do only these; the others always do the whole city
 #
 # After small changes single steps are enough.  What needs what:
@@ -36,35 +36,36 @@ shared() {                                                          # a step who
   for ((k = 0; k < MANY; k++)); do wait "${running[$k]}" || fault "$1 $k/$MANY" "$LOGS/$n.$k.log"; done
 }
 
-one terrain_level.py "$MANY"    #  1  pits and humps out of the streets; everything after it asks for heights
-one decks.py                    #  2  heights of the bridges
-one pillars.py                  #  3
-one buildings.py from assemble  #  4
-one facade_table.py             #  5
-one roof_posts.py               #  6
-shared pack_ground.py           #  7
-shared pack_buildings.py        #  8
-shared pack_sky.py              #  9  how much sky every place sees
-shared pack_attic.py            # 10
-one pack_transit.py times       # 11
-one pack_library.py             # 12
-one pack_traffic.py             # 13  the lanes; pack_props.py keeps parked cars off them, pack_marks.py the lines of parking places
-shared pack_marks.py            # 14
-shared pack_wires.py            # 15
-shared pack_props.py            # 16
-shared pack_lines.py            # 17
-one pack_names.py words         # 18
-shared pack_names.py            # 19
-one pack_trees.py               # 20
-shared pack_walks.py            # 21
-one pack.py all                 # 22
-one pack_far.py                 # 23
-one pack_lamps.py               # 24
-shared pack_albedo.py           # 25
-one pack_albedo.py base         # 26
-one pack_landmarks.py           # 27
-one pack_transit.py library     # 28
-one pack_streets.py             # 29
-one pack_map.py                 # 30
-one pack_game.py                # 31
+one terrain_level.py "$MANY"    #  1  pits and humps out of the streets
+one terrain_paved.py "$MANY"    #  2  pavements, quays and squares even; everything after it asks for heights
+one decks.py                    #  3  heights of the bridges
+one pillars.py                  #  4
+one buildings.py from assemble  #  5
+one facade_table.py             #  6
+one roof_posts.py               #  7
+shared pack_ground.py           #  8
+shared pack_buildings.py        #  9
+shared pack_sky.py              # 10  how much sky every place sees
+shared pack_attic.py            # 11
+one pack_transit.py times       # 12
+one pack_library.py             # 13
+one pack_traffic.py             # 14  the lanes; pack_props.py keeps parked cars off them, pack_marks.py the lines of parking places
+shared pack_marks.py            # 15
+shared pack_wires.py            # 16
+shared pack_props.py            # 17
+shared pack_lines.py            # 18
+one pack_names.py words         # 19
+shared pack_names.py            # 20
+one pack_trees.py               # 21
+shared pack_walks.py            # 22
+one pack.py all                 # 23
+one pack_far.py                 # 24
+one pack_lamps.py               # 25
+shared pack_albedo.py           # 26
+one pack_albedo.py base         # 27
+one pack_landmarks.py           # 28
+one pack_transit.py library     # 29
+one pack_streets.py             # 30
+one pack_map.py                 # 31
+one pack_game.py                # 32
 echo "$(date -u +%H:%M:%S) all done"
