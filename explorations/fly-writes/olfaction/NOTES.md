@@ -126,3 +126,10 @@ language model, at least at 300 steps. The frozen-strength diagnosis does: fastl
 Times in this file are CST (America/Chicago); two headings that said "2026-12-28 ... CST (27 Dec)"
 were changed to 2026-12-27, the CST date. The Wang run with the reversed KC-bias bisection (bias -10,
 no KC active) was moved to trash/; the bisection is fixed in odor_task.fit_kc_bias.
+2026-12-27 19:04 The status note was fact-checked by three agents against the result files and revised.
+Corrections that matter: the olfactory model changed only the KC threshold and the KC and APL gains
+(fastlr comes from the language screens, not from olfaction); the per-cell APL ratio is built in;
+LN disinhibition (0.55) and the PC1 share miss their targets; the whole-submatrix shuffle matches
+the real wiring on uniform separation and PN broadening; calibration lowered the Wang-task probe
+(0.271 vs 0.378); the lrio screen also slowed the input code, so it does not test a readout-only
+rate change; forward.py's APL silencing renormalises KC inputs.
