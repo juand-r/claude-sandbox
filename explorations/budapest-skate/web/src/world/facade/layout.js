@@ -163,11 +163,13 @@ export function outline(wl, src, len) {
 export const endKind = (t) => (t === null ? END.neighbour : Math.abs(t) < ROUND ? END.on : t > 0 ? END.outward : END.inward);
 
 // ---- walls of a region ----
-// wl: 9 numbers for each wall (pipeline/pack_buildings.py), the last one is the slope of the ground.  Result: the vertex array for the wall shader, the fields, and the parts sorted by block.
-// 32 bytes for each corner: x, z (i16, 2 cm) | y (cm), house (u16) | along the wall, its length (u16, cm) | normal (i8 x, z), kind, flags | top, bottom (u16, cm)
-//                           | first field (24 bits), axes (8 bits) | storeys (u8), pier (u8, 2 cm), block (u16)
-//                           | run along the house at the start of the wall (u16, cm), ends: start | end << 2 | main facade << 4 | with moved doors << 5 | with shop fronts of the table << 6 (u8), free (u8)
-export const WALL_STRIDE = 32;
+// wl: 9 numbers for each wall (pipeline/pack_buildings.py), the last one is the slope of the ground.  Result: the table for the wall shader, the fields, and the parts sorted by block.
+// The table has two texels, WALL_WORDS words of 16 bits, for each wall or each part of a long one.  The shader makes the corners from it: six of them, corners() below.
+//   x, z of the start, x, z of the end (i16, 2 cm; the outside is on the right) | bottom, top (u16, cm) | place of start and end along the whole wall (u16, cm)
+//   | house (u16), length of the whole wall (u16, cm) | first field (24 bits), axes (8 bits) | storeys (u8), pier (u8, 2 cm), block (u16)
+//   | run along the house at the start of the wall (u16, cm), ends: start | end << 2 | main facade << 4 | with moved doors << 5 | with shop fronts of the table << 6 (u8), kind (u8)
+// Tiles count in corners, like those of the other meshes.
+export const WALL_WORDS = 16, WALL_CORNERS = 6, WALLS_WIDE = 512;   // WALLS_WIDE: walls in a row of the texture
 
 // Lengths, axes, fronts and fields of all walls.  grid: for each wall {n, pier, first, storeys, sloping, fronts}; cells: the fields row by row, behind them for a sloping wall the two rows of lift(), and for
 // a wall with fronts two more: the low and the high byte of frontNumber() for each axis.
@@ -204,30 +206,28 @@ export function wallMesh(wl, bt, tiles, read, twins, sf) {
     if (step) for (let k = step; k < g.n - step * 0.4; k += step) cuts.push(k);
     for (let c = 0; c < cuts.length; c++) W.push([i, cuts[c], c + 1 < cuts.length ? cuts[c + 1] : g.n]);
   }
-  const m = W.length, vb = new ArrayBuffer(m * 4 * WALL_STRIDE), S = new Int16Array(vb), U = new Uint16Array(vb), B = new Int8Array(vb), D = new Uint32Array(vb), ib = new Uint32Array(m * 6);
+  const m = W.length, table = new Uint32Array(Math.max(1, Math.ceil(m / WALLS_WIDE)) * WALLS_WIDE * WALL_WORDS / 2), S = new Int16Array(table.buffer), U = new Uint16Array(table.buffer), B = new Uint8Array(table.buffer);
   const ranges = tiles.map(() => [0, 0]), wallTile = new Uint8Array(n); tiles.forEach((t, k) => wallTile.fill(k, t[0], t[0] + t[1]));
   const parts = new Float32Array(m * 4), block = new Uint16Array(m);  // parts: wall, first axis, end axis, 0
-  for (let p = 0, k = 0; p < m; p++) {
-    const [i, i0, i1] = W[p], a = i * 9, g = grid[i], L = len[i], w = g.n ? (L - 2 * g.pier * PIER_UNIT) / g.n : 0, x0 = wl[a], z0 = wl[a + 1], dx = wl[a + 2] - x0, dz = wl[a + 3] - z0, l = Math.hypot(dx, dz) || 1;
-    // the outside is on the right-hand side of p0 -> p1 seen from above (north up): normal = (-dz, dx) with z pointing south
-    const nx = Math.round(-dz / l * 127), nz = Math.round(dx / l * 127), u0 = i0 === 0 ? 0 : g.pier * PIER_UNIT + i0 * w, u1 = i1 === g.n ? L : g.pier * PIER_UNIT + i1 * w;
+  for (let p = 0; p < m; p++) {
+    const [i, i0, i1] = W[p], a = i * 9, g = grid[i], L = len[i], w = g.n ? (L - 2 * g.pier * PIER_UNIT) / g.n : 0, x0 = wl[a], z0 = wl[a + 1], dx = wl[a + 2] - x0, dz = wl[a + 3] - z0;
+    const u0 = i0 === 0 ? 0 : g.pier * PIER_UNIT + i0 * w, u1 = i1 === g.n ? L : g.pier * PIER_UNIT + i1 * w;
     const at = (u) => [Math.round(x0 + dx * u / (L || 1)), Math.round(z0 + dz * u / (L || 1))], A = u0 === 0 ? [x0, z0] : at(u0), E = u1 === L ? [wl[a + 2], wl[a + 3]] : at(u1);
     const bx = Math.min(BLOCKS - 1, Math.max(0, Math.floor(((A[0] + E[0]) * 0.01 + REGION / 2) / BLOCK))), bz = Math.min(BLOCKS - 1, Math.max(0, Math.floor(((A[1] + E[1]) * 0.01 + REGION / 2) / BLOCK)));
     block[p] = bz * BLOCKS + bx; parts.set([i, i0, i1, 0], p * 4);
-    for (let c = 0; c < 4; c++) {
-      const o = (p * 4 + c) * WALL_STRIDE, right = c === 1 || c === 2, up = c > 1, e = right ? E : A;
-      S[o / 2] = e[0]; S[o / 2 + 1] = e[1]; U[o / 2 + 2] = src[a + (up ? 5 : 4)]; U[o / 2 + 3] = src[a + 6];
-      U[o / 2 + 4] = Math.round((right ? u1 : u0) * 100); U[o / 2 + 5] = Math.round(L * 100);
-      B[o + 12] = nx; B[o + 13] = nz; B[o + 14] = src[a + 7] & 255; B[o + 15] = src[a + 7] >> 8;
-      U[o / 2 + 8] = src[a + 5]; U[o / 2 + 9] = src[a + 4];
-      D[o / 4 + 5] = g.first | g.n << 24; B[o + 24] = g.storeys; B[o + 25] = g.pier; U[o / 2 + 13] = block[p];
-      U[o / 2 + 14] = Math.round(run[i] * 100); B[o + 30] = endKind(turn[i][0]) | endKind(turn[i][1]) << 2 | (main.get(src[a + 6]) === i) << 4 | g.sloping << 5 | (g.fronts.length > 0) << 6;
-    }
-    ib.set([p * 4, p * 4 + 1, p * 4 + 2, p * 4, p * 4 + 2, p * 4 + 3], k); k += 6;
-    const r = ranges[wallTile[i]]; if (!r[1]) r[0] = p * 6; r[1] += 6;
+    const o = p * WALL_WORDS; S.set([...A, ...E], o); U.set([src[a + 4], src[a + 5], Math.round(u0 * 100), Math.round(u1 * 100), src[a + 6], Math.round(L * 100)], o + 4);
+    table[o / 2 + 5] = g.first | g.n << 24; B[o * 2 + 24] = g.storeys; B[o * 2 + 25] = g.pier; U[o + 13] = block[p];
+    U[o + 14] = Math.round(run[i] * 100); B[o * 2 + 30] = endKind(turn[i][0]) | endKind(turn[i][1]) << 2 | (main.get(src[a + 6]) === i) << 4 | g.sloping << 5 | (g.fronts.length > 0) << 6; B[o * 2 + 31] = src[a + 7] & 255;
+    const r = ranges[wallTile[i]]; if (!r[1]) r[0] = p * WALL_CORNERS; r[1] += WALL_CORNERS;
   }
   const byBlock = new Map(); for (let p = 0; p < m; p++) { const l = byBlock.get(block[p]); if (l) l.push(p); else byBlock.set(block[p], [p]); }
-  return { vb, ib, tiles: ranges, cells, keep: { wl, src, len, grid, parts, byBlock, cells, house, turn, run, main } };
+  return { table, tiles: ranges, cells, keep: { wl, src, len, grid, parts, byBlock, cells, house, turn, run, main } };
+}
+
+// The walls of a tile from such a table: calls fn(x0, z0, x1, z1, bottom, top) in metres, counted from the centre of the region.
+export function eachWall({ table, tiles }, tile, fn) {
+  const S = new Int16Array(table.buffer), U = new Uint16Array(table.buffer), [first, count] = tiles[tile];
+  for (let o = first / WALL_CORNERS * WALL_WORDS, end = o + count / WALL_CORNERS * WALL_WORDS; o < end; o += WALL_WORDS) fn(S[o] * 0.02, S[o + 1] * 0.02, S[o + 2] * 0.02, S[o + 3] * 0.02, U[o + 4] * 0.01, U[o + 5] * 0.01);
 }
 
 // Light that falls from the shop windows on the pavement, as lamps for lampmap.js: x, z, height above the ground, lumen / 100, tint (2: white)
@@ -244,6 +244,7 @@ export function shopLamps({ wl, grid, len }) {
   return out;
 }
 
-// Texture units of the wall programs (tSkyVis: sky visibility of the regions, tCells: pieces of all fields of a region, tNear: blocks with real holes, tOpen: holes of the pieces, tStains: noise for dirt, tTags: graffiti)
-export const SAMPLERS = { tSkyVis: 0, tCells: 1, tNear: 2, tOpen: 3, tStains: 4, tTags: 5, tRooms: 6, tPlan: 7 };
+// Texture units of the wall programs (tSkyVis: sky visibility of the regions, tCells: pieces of all fields of a region, tNear: blocks with real holes, tOpen: holes of the pieces, tStains: noise for dirt, tTags: graffiti,
+// tRooms: pictures of what stands in the rooms, tPlan: which of them stand in which shop, tWalls: the walls of a region).  Units from 16 on are for shaders of corners only.
+export const SAMPLERS = { tSkyVis: 0, tCells: 1, tNear: 2, tOpen: 3, tStains: 4, tTags: 5, tRooms: 6, tPlan: 7, tWalls: 16 };
 export function setSamplers(gl, u) { for (const n in SAMPLERS) if (u[n]) gl.uniform1i(u[n], SAMPLERS[n]); }

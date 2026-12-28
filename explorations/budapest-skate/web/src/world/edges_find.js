@@ -1,4 +1,5 @@
 // Finds the lines one can slide on in the triangles of a city tile or of a landmark.
+import { eachWall } from './facade/layout.js';
 
 const FLAT = 0.72;                                                 // steepest line that is taken: rise over its length
 const SHARP = Math.cos(22 * Math.PI / 180);                        // two faces that meet at less than this angle make no edge
@@ -26,14 +27,8 @@ function kerbs(m, tile, classes, cx, cz, out) {
   }
 }
 
-function tops(m, tile, cx, cz, out) {                              // 4 corners for each wall, the last two are the upper ones; 6 indices
-  const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), words = m.stride / 2, ib = m.ib, [first, count, base = 0] = m.tiles[tile];
-  for (let i = first; i < first + count; i += 6) {
-    const v = (ib[i] + base) * words, p = v + 2 * words, q = v + 3 * words;
-    if (U[p + 2] - U[v + 2] < 40) continue;                        // lower than 40 cm: rounding between two houses
-    push(out, [S[q] * 0.02 + cx, U[q + 2] * 0.01, S[q + 1] * 0.02 + cz], [S[p] * 0.02 + cx, U[p + 2] * 0.01, S[p + 1] * 0.02 + cz], 'roof');
-  }
-}
+const LOW = 0.395;                                                 // metres: a lower wall comes from rounding between two houses
+function tops(walls, tile, cx, cz, out) { eachWall(walls, tile, (x0, z0, x1, z1, bottom, top) => { if (top - bottom > LOW) push(out, [x0 + cx, top, z0 + cz], [x1 + cx, top, z1 + cz], 'roof'); }); }
 
 function corners(m, tile, cx, cz) {
   const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), words = m.stride / 2, ib = m.ib, [first, count, base = 0] = m.tiles[tile], tri = new Float64Array(count * 3);

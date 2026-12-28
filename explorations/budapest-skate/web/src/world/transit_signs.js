@@ -7,7 +7,7 @@ import { QUAT } from './models.js';
 import { INST } from './transit_draw.js';
 import { EMPTY } from './transit_run.js';
 
-const ROWS = 32, COLS = 256, ACROSS = 8, DOWN = 32, W = COLS * ACROSS, H = ROWS * DOWN, LEVELS = 4;
+const ROWS = 32, COLS = 256, ACROSS = 8, DOWN = 16, W = COLS * ACROSS, H = ROWS * DOWN, LEVELS = 4;
 const SHOWN = 170, MOST = 600, FLOATS = 12, WRITES = 2;             // metres at a field of view of 62 degrees; displays in one picture; new texts in one frame
 const UNITS = { atlas: 0, inst: 2 };
 const FONT = '"Liberation Sans Narrow", "Arial Narrow", "Roboto Condensed", Arial, sans-serif';        // whatever the machine has; nothing is loaded

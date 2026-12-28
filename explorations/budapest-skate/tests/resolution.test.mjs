@@ -31,7 +31,7 @@ const tablet = (cost, { seconds = 120, room = () => true, c = new ResolutionCont
 };
 const [first, , largest] = qualityOf('low', { touch: true }).pictures;
 
-test('a fast tablet gets the largest picture', () => { const r = tablet((d, f) => 1 + 4 * d + f); assert.equal(r.c.output, largest); assert.equal(r.c.scale, TIERS.low.scale[0]); assert.equal(r.changes, 2); });
+test('a fast tablet gets the largest picture', () => { const r = tablet((d, f) => 1 + 4 * d + f); assert.equal(r.c.output, largest); assert.equal(r.c.scale, qualityOf('low', { touch: true }).shares.at(-1)); assert.equal(r.changes, 2); });
 test('a slow tablet keeps the first picture and draws less of it', () => { const r = tablet((d, f) => 4 + 20 * d + 2 * f); assert.equal(r.c.output, first); assert.ok(r.c.scale < TIERS.low.scale[0] && r.slow < 0.03, `${r.slow}`); });
 test('a tablet that is just fast enough comes to rest', () => { for (const k of [6, 8, 10, 12, 14]) { const r = tablet((d, f) => 3 + k * d + 2 * f, { seconds: 240 }); assert.ok(r.changes < 12 && r.slow < 0.03, `${k}: ${r.changes} changes, ${(100 * r.slow).toFixed(1)} of 100 frames too slow`); } });
 test('no picture for which there is no memory', () => { const r = tablet(() => 5, { room: (mp) => mp < largest }); assert.ok(r.c.output < largest); assert.equal(r.changes, 1); });

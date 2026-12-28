@@ -1,6 +1,7 @@
 // Keeps the collision world filled around the camera: city tiles within REACH metres, and whatever other parts add (landmarks, props).
 import { Chunk, CollisionWorld, SURF } from './collide.js';
 import { hyp } from '../core/math.js';
+import { eachWall } from './facade/layout.js';
 
 const REACH = 180, DROP = 260, REGION = 1024, TILE = 256;
 const MS = 1.2;                                                    // time in one frame for the next tile, as long as he does not stand on it
@@ -45,14 +46,18 @@ export class Solid {
   tile(r, t) { const run = this.slices(r, t); let s; do s = run.next(); while (!s.done); return s.value; }
 
   * slices(r, t) {
-    const { ground, walls, roofs } = r.solid, cx = r.center[0], cz = r.center[1], parts = [ground, walls, roofs].filter((m) => m).map((m) => [m, m.stride / 2]);
-    const n = parts.reduce((s, [m]) => s + m.tiles[t][1] / 3, 0), tri = new Float32Array(n * 9), surf = new Uint16Array(n); let o = 0, f = 0;
-    for (const [m, words] of parts) {
-      const S = new Int16Array(m.vb), U = new Uint16Array(m.vb), [first, count, base = 0] = m.tiles[t];
+    const { ground, walls, roofs } = r.solid, cx = r.center[0], cz = r.center[1], parts = [ground, roofs].filter((m) => m);
+    const n = [walls, ...parts].reduce((s, m) => s + (m ? m.tiles[t][1] / 3 : 0), 0), tri = new Float32Array(n * 9), surf = new Uint16Array(n); let o = 0, f = 0;
+    if (walls) {
+      eachWall(walls, t, (x0, z0, x1, z1, y0, y1) => { x0 += cx; x1 += cx; z0 += cz; z1 += cz; tri.set([x0, y0, z0, x1, y0, z1, x1, y1, z1, x0, y0, z0, x1, y1, z1, x0, y1, z0], o); o += 18; surf[f++] = surf[f++] = SURF.wall; });
+      yield;
+    }
+    for (const m of parts) {
+      const words = m.stride / 2, S = new Int16Array(m.vb), U = new Uint16Array(m.vb), [first, count, base = 0] = m.tiles[t];
       for (let i = first; i < first + count; i += 3, f++) {
         for (let c = 0; c < 3; c++) { const v = (m.ib[i + c] + base) * words; tri[o++] = S[v] * 0.02 + cx; tri[o++] = U[v + 2] * 0.01; tri[o++] = S[v + 1] * 0.02 + cz; }
         const v = (m.ib[i] + base) * words;
-        surf[f] = m === ground ? SURF.ground + (U[v + 4] & 255) : m === walls ? SURF.wall : SURF.roof + (U[v + 5] >> 8);
+        surf[f] = m === ground ? SURF.ground + (U[v + 4] & 255) : SURF.roof + (U[v + 5] >> 8);
         if (f % 512 === 511) yield;
       }
     }

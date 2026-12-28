@@ -12,12 +12,14 @@ import { Hidden } from './hidden.js';
 const NEAR = 0.12;                                                 // must equal NEAR_PLANE in glsl.js
 const JITTER = 16;
 
+const BYTES = { finished: 9.3, drawn: 30 };                        // of all targets together, for each pixel of the finished picture and for each one that is drawn
+
 export class Renderer {
   constructor(g, tier) {
     this.g = g;
     const { gpu } = g, q = this.quality(tier);
     this.tier = q.name; this.q = q;                                // the level of quality and its values
-    this.control = new ResolutionControl(tier); this.control.setTier(tier, q); this.control.room = (mp, stands) => this.room(mp, stands); if (g.options.picture) this.control.pictures = [g.options.picture];
+    this.control = new ResolutionControl(tier); this.control.setTier(tier, q); this.control.room = (...a) => this.room(...a); if (g.options.picture) this.control.pictures = [g.options.picture];
     this.frameU = gpu.uniformBuffer(FRAME.floats, 0);
     this.viewU = gpu.uniformBuffer(20, 1);
     this.shadows = new Shadows(gpu, q.shadowSize, q.citySize);
@@ -74,9 +76,9 @@ export class Renderer {
   }
 
   // Is there memory for a finished picture of so many megapixels?  Before the city is there nobody knows; a picture that stands already may be a little above the limit, so that it does not come and go.
-  room(mp, stands) {
+  room(mp, share, stands) {
     if (this.lent) return stands;                                  // the town map has the canvas
-    const { g } = this, { textures, buffers } = g.gpu.stats, all = textures + buffers + this.held * (mp / (this.W * this.H / 1e6) - 1); if (stands) return all < this.q.memory * 1e6 * 1.06;
+    const { g } = this, { textures, buffers } = g.gpu.stats, bytes = (n, s) => n * (BYTES.finished + BYTES.drawn * s * s), all = textures + buffers + this.held * (bytes(mp, share) / bytes(this.W * this.H / 1e6, this.aw / this.W) - 1); if (stands) return all < this.q.memory * 1e6 * 1.06;
     return g.whole && g.city?.done !== false && all < this.q.memory * 1e6;
   }
 
@@ -149,7 +151,7 @@ export class Renderer {
     F.set(mul(prev.now, translation([cam.pos[0] - prev.pos[0], cam.pos[1] - prev.pos[1], cam.pos[2] - prev.pos[2]])), A.uVPPrev);
     const put = (name, ...v) => v.forEach((n, i) => { F[A[name] + i] = n; });
     put('uCam', ...cam.pos, g.time); put('uRes', this.w, this.h, 1 / this.w, 1 / this.h);
-    put('uScale', this.w / this.aw, this.h / this.ah, this.jitter[0], this.jitter[1]);
+    put('uScale', this.w / this.aw, this.h / this.ah, this.jitter[0], this.jitter[1]); const fine = this.fine ?? this.control.scale; put('uFine', fine, Math.log2(fine));
     put('uSunDir', ...L.dir, L.isMoon ? 0 : 1);
     put('uSunCol', ...L.direct.map((c) => c * x / Math.PI), 0.0047 + 0.05 * L.grey);
     for (let i = 0; i < 9; i++) for (let k = 0; k < 3; k++) F[A.uSH + i * 4 + k] = L.sh[i][k] * x;

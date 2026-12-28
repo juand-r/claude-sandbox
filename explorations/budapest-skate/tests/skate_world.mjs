@@ -6,6 +6,7 @@ import { parse } from '../web/src/core/container.js';
 import { Input } from '../web/src/core/input.js';
 import { Chunk } from '../web/src/world/collide.js';
 import { Solid } from '../web/src/world/solid.js';
+import { WALL_CORNERS, WALL_WORDS } from '../web/src/world/facade/layout.js';
 
 export const CLASSES = Object.fromEntries(['road', 'sidewalk', 'plaza', 'setts', 'path', 'ballast', 'tram_paved', 'tram_grass', 'parking', 'concrete', 'bridge_deck', 'stairs', 'yard', 'grass', 'forest', 'scrub', 'garden', 'cemetery', 'dirt', 'sand', 'pitch',
   'playground', 'court', 'rock', 'water', 'kerb', 'quay', 'bed'].map((k, i) => [k, i]));
@@ -37,14 +38,10 @@ const PLACES = [process.env.DATA_DIR, path.join(HERE, '../web/data'), '/home/use
 export const cityDir = () => { const d = PLACES.map((p) => path.join(p, 'city')).find((p) => fs.existsSync(path.join(p, 'index.json'))); if (!d) throw new Error('No city data found in ' + PLACES); return d; };
 export const cityIndex = () => JSON.parse(fs.readFileSync(path.join(cityDir(), 'index.json'), 'utf8'));
 
-// The walls of the region file as rectangles, 8 bytes for each corner: x, z, height, house.  world/facade/layout.js makes the same rectangles with more to them.
-function wallQuads(wl, tiles) {
-  const n = wl.length / 9, U = new Uint16Array(wl.buffer, wl.byteOffset, wl.length), vb = new ArrayBuffer(n * 32), S = new Int16Array(vb), W = new Uint16Array(vb), ib = new Uint32Array(n * 6);
-  for (let i = 0; i < n; i++) {
-    for (let c = 0; c < 4; c++) { const o = (i * 4 + c) * 4, e = i * 9 + (c === 1 || c === 2 ? 2 : 0); S[o] = wl[e]; S[o + 1] = wl[e + 1]; W[o + 2] = U[i * 9 + (c > 1 ? 5 : 4)]; W[o + 3] = U[i * 9 + 6]; }
-    ib.set([0, 1, 2, 0, 2, 3].map((k) => i * 4 + k), i * 6);
-  }
-  return { stride: 8, vb, ib, tiles: tiles.map((t) => [t[0] * 6, t[1] * 6]) };
+// The walls of the region file as a table: both ends, bottom, top.  world/facade/layout.js makes the same table with more to it.
+function wallTable(wl, tiles) {
+  const n = wl.length / 9, table = new Uint32Array(n * WALL_WORDS / 2), S = new Int16Array(table.buffer); for (let i = 0; i < n; i++) S.set(wl.subarray(i * 9, i * 9 + 6), i * WALL_WORDS);
+  return { table, tiles: tiles.map((t) => [t[0] * WALL_CORNERS, t[1] * WALL_CORNERS]) };
 }
 
 const absolute = (ib, tiles, first, count, base) => { const out = new Uint32Array(ib.length); for (const t of tiles) for (let i = t[first], e = i + t[count]; i < e; i++) out[i] = ib[i] + t[base]; return out; };
@@ -52,7 +49,7 @@ export function region(rx, rn) {                                   // what world
   const raw = zlib.gunzipSync(fs.readFileSync(path.join(cityDir(), `r_${rx}_${rn}.bin`))), { meta, arrays: a } = parse(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), G = meta.ground, B = meta.buildings;
   return { state: 'ready', center: [(rx + 0.5) * 1024, -(rn + 0.5) * 1024], solid: {
     ground: G && { stride: 12, vb: a.gv.slice().buffer, ib: absolute(a.gi, G, 2, 3, 0), tiles: G.map((t) => [t[2], t[3]]) },
-    walls: B && wallQuads(a.wl, B), roofs: B && { stride: 12, vb: a.rv.slice().buffer, ib: absolute(a.ri, B, 4, 5, 2), tiles: B.map((t) => [t[4], t[5]]) } } };
+    walls: B && wallTable(a.wl, B), roofs: B && { stride: 12, vb: a.rv.slice().buffer, ib: absolute(a.ri, B, 4, 5, 2), tiles: B.map((t) => [t[4], t[5]]) } } };
 }
 
 // ---- the landmarks ---------------------------------------------------------------------------------------------------
