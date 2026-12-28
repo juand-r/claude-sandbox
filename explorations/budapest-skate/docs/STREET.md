@@ -88,7 +88,7 @@ Only after a leap of more than 30 m, and for pictures (`g.tool`), everything is 
 
 `pipeline/places_own.json` is the one table for shops, restaurants and houses that somebody has looked up. It says which axes of the wall belong to a place, which room lies behind the glass, what hangs outside, and which fields of the table of houses
 its house takes instead of those of the rules. Nothing else hangs on such a front: no name on the wall, no board, no sign at right angles. `places_own.py` explains each word of the table and refuses words that nobody reads; `facade_table.py`,
-`pack_shops.py` and `pack_names.py` read it. The shader knows no single place.
+`pack_shops.py` and `pack_names.py` read it. The shader knows no single place; it knows only that a place with a room of its own (`OWN` in `trades.js`) has smooth frames in the paint of its house and black iron; for other shops both are drawn by lot.
 
 How to add one:
 
@@ -133,6 +133,32 @@ Looked at (Wikimedia Commons, all by Globetrotter19, not in the repository):
 | Bláthy Ottó Straße 22, 2023 Józsefváros.jpg (Szapáry Restaurant) | CC BY-SA 4.0 | the counterexample: dark wooden cladding, in a hotel |
 
 Four photographs are few. They support "not usually", and no share.
+
+### Before the next packing of the whole city
+
+Branch `round6-shops`, 28 December 2026. New since the last packing: Kádár étkezde, the kinds escape, coffee_tea, sweets, china and fabric, plaques beside the openings, lamps before shops that follow the opening hours, words of invented shops, no sign before the
+leaf of a door. Only eleven regions were packed with it: 1,0 1,-1 2,0 2,-1 0,0 0,-1 1,1 2,1 0,1 (the middle of Pest) and 0,-2 -2,-1 (Gellért tér, Németvölgy); pictures were taken only in the middle of Pest.
+
+Four things are not steps of `pack_all.sh` or come too late in it. They must run first, inside `pipeline/`. All were run once in private builds on 28 December; the first line takes about six minutes:
+
+```
+python objects_fronts.py && python objects_furniture.py && python objects_places.py && python objects_parking.py && python objects_names.py && python objects.py join
+python -m modules.base bake shop_tall shop_broad grd_arch_bars ecl_pair_frame && python pack_pieces.py
+python props/figures.py plaque
+python pack_rooms.py          # step 35 as well; without it the first look at the city shows shops without the new things
+```
+
+Then steps 6 `facade_table.py`, 9 `landing_stages.py`, 10 `pack_buildings.py`, 14 `pack_library.py`, 18 `pack_shops.py`, 19 `pack_props.py`, 21 and 22 `pack_names.py`, 24 `pack_walks.py`, 25 `pack.py all`, 26 `pack_far.py`, 27 `pack_lamps.py`, each for all regions: the
+numbers of the trades and of the words have changed, and the game stops with an error when two regions come from different lists. A front carries the number of its trade, the place in the list `TRADES` of `trades.js`: whoever adds a trade packs the fronts again (step 18 and what follows it). Afterwards `node --test tests/names_text.test.mjs`
+and `python tests/shops_test.py` must pass; before that the test "all signs of the packed regions" fails, because the regions of the shared build still have the words of an older list.
+
+Left to do:
+
+- The bars of the broad window look dashed at tier low from the other side of the street, and the darker wall right of the second oval sign is not modelled.
+- Window frames of other houses are painted planks whose joints show from less than about 3 m.
+- The game knows no days of the week: Kádár is open from 11 to 17 o'clock on every day.
+- The new kinds were looked at in one or two shops each: Röltex and "I love textil" (cloth), Nespresso (coffee), Lindt (chocolate), Zsolnay (porcelain), E-exit (escape room).
+- The New York Café is a model of its own with dark glass: no room behind its windows.
 
 ## Quality
 

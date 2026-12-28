@@ -196,7 +196,7 @@ export const OUTFITS = {
     { ...restaurant, deep: 5.5, light: [SOFT, 1.1], ...lamps('lamp_globe', 2.0, 2.3), floor: ['tiles', '#9a8f80', '#6a6258'], walls: ['#8a2f2f', '#d9ccb4', '#3a3f4a'], sheet: [0.62, 0.62, 0.95, 0.1, 'poster_0', 'poster_1', 'poster_2', 'poster_3'], topFrom: 1.5, top: [0.62, 1.52, 0.9, 0.1, 'poster_2', 'poster_3', 'poster_0', 'poster_1'], near: [2.4, 0, 0.4, 0.6, 'sofa', 'palm'], far: [2.4, 0, 0.9, 0.2, 'reception', 'desk_clerk'], back: [2.4, 0, 1, 0, 'back_pictures', 'back_screens'] },
   ] },
   covered: { hours: [8.8, 20.5, 2, 0.4], now: [
-    { ...film, film: 0.94, a: ['#2f4a3a', '#7a2c2f', '#2f3f5a', '#3a3a3d'], ink: ['#efe9dd', '#e6c65a', '#efe9dd'], sheet: [1.3, 0.9, 0.7, 0.4, 'poster_3', 'poster_2', 'sale', 'poster_1'], door: [2, 1.6, 1, 0.2, 'led_open', 'hours'], pull: [2, 0.92, 1, 0.4, 'stickers'] },
+    { ...film, film: 0.94, a: ['#2f4a3a', '#7a2c2f', '#2f3f5a', '#3a3a3d'], ink: ['#efe9dd', '#e6c65a', '#efe9dd'], sheet: [1.3, 0.9, 0.7, 0.4, 'poster_3', 'poster_2', 'poster_0', 'poster_1'], door: [2, 1.6, 1, 0.2, 'led_open', 'hours'], pull: [2, 0.92, 1, 0.4, 'stickers'] },
   ] },
   beauty: { hours: [8.8, 18.7, 1.5, 0.3], now: [
     { ...shop, deep: 4.0, rows: [1.6, 2.8], light: [SOFT, 1.3], ...lamps('lamp_globe', 1.7, 1.95), floor: ['boards', '#b08a5c'], walls: ['#eadfd8', '#d9bfc0', '#cdd8d1'], a: ['#a8606e', '#7a5a6b', '#5a7a72', '#b3843a'], b: ['#d8cfc4', '#b08a5c', '#8a6a5a'], front: [1.3, 0.34, 0.5, 0, 'orchids_front', null],
@@ -225,7 +225,7 @@ export const OUTFITS = {
       far: [1.8, 0, 0.9, 0.2, 'counter_shop', 'table_jumpers', 'assistant'], back: [2.6, 0, 1, 0, 'back_clothes'] },
   ] },
   china: { hours: [9.6, 18.3, 1, 0.4], now: [
-    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.4], walls: ['#e2dccf', '#cdd5d6', '#d9cdb9'], b: ['#5b4634', '#8a6a48', '#c9c4ba'], front: [1.3, 0.34, 1, 0, 'china_front'], near: [1.9, 0, 0.7, 0.5, 'sideboard', 'showcase', 'customer_woman', 'showcase'],
+    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.4], walls: ['#e2dccf', '#cdd5d6', '#d9cdb9'], b: ['#5b4634', '#8a6a48', '#c9c4ba'], front: [1.3, 0.34, 1, 0, 'porcelain_front'], near: [1.9, 0, 0.7, 0.5, 'sideboard', 'showcase', 'customer_woman', 'showcase'],
       far: [1.8, 0, 0.8, 0.3, 'counter_shop', 'showcase', 'counter_shop'], back: [2.7, 0, 1, 0, 'back_gifts'] },
   ] },
   sweets: { hours: [9.6, 19.3, 1, 0.3], now: [
@@ -233,15 +233,15 @@ export const OUTFITS = {
       near: [1.9, 0, 0.6, 0.5, 'showcase', 'customer_woman', null, 'showcase'], far: [1.8, 0, 0.95, 0.2, 'counter_shop', 'assistant', 'counter_shop'], back: [2.7, 0, 1, 0, 'back_gifts'] },
   ] },
   coffee: { hours: [9.3, 18.7, 1, 0.3], now: [
-    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.3], floor: boards, walls: ['#5b4634', '#d8cdb8', '#3f3a36'], a: ['#6a3b24', '#2f5a45', '#a8782c', '#3a3633'], b: ['#5b3a22', '#3a2618', '#8a6a48'], front: [1.3, 0.34, 1, 0, 'china_front'],
+    { ...shop, ...lamps('lamp_spots', 1.7, -0.7), light: [SOFT, 1.3], floor: boards, walls: ['#5b4634', '#d8cdb8', '#3f3a36'], a: ['#6a3b24', '#2f5a45', '#a8782c', '#3a3633'], b: ['#5b3a22', '#3a2618', '#8a6a48'], front: [1.3, 0.34, 1, 0, 'coffee_front'],
       near: [1.8, 0, 0.6, 0.5, 'table_cafe', 'customer_woman', null, 'table_cafe'], far: [1.8, 0, 0.95, 0.2, 'counter_shop', 'assistant', 'counter_shop'], back: [2.6, 0, 1, 0, 'back_cafe', 'back_gifts'] },
   ] },
   // ---- rooms of single places ----
   // The map gives the hours (Tu-Sa 11:00-17:00).  The left third of the opening (piece shop_tall, 2.2 m wide) is the door; the pane over the window beside it carries the lettering, the menu hangs in the first of
   // the four cells of the window, beside the door, and the glazed lobby fills the first half of the room, behind the door.
   kadar: { hours: [11, 17, 0, 0], now: [
-    { ...kadar, inOrder: true, window: [0.432, 0.955], panel: [1.3, '#a0653a'], floor: ['chequers', '#d8d4ca', '#232222'], ...lamps('lamp_iron', 4.6, 3.05), near: [2.3, 0, 1, 0, 'lobby_kadar', 'guests_kadar'],
-      topFrom: 2.1, top: [1.2, 2.33, 1, 0, 'kadar_glass'], sheet: [0.3, 1.6, 1, 0, 'kadar_menu', null, null, null], door: [0.95, 1.5, 1, 0, 'kadar_door'], back: [2.4, 0, 1, 0, 'back_kadar', 'back_kadar_hall'] },
+    { ...kadar, inOrder: true, window: [0.432, 0.955], panel: [1.3, '#744c29'], floor: ['chequers', '#d8d4ca', '#232222'], ...lamps('lamp_iron', 4.6, 3.05), near: [2.3, 0, 1, 0, 'lobby_kadar', 'guests_kadar'],
+      topFrom: 2.1, top: [1.2, 2.33, 1, 0, 'kadar_glass'], sheet: [0.3, 1.6, 1, 0, 'kadar_menu', null, null, null], door: [0.95, 1.5, 1, 0, 'kadar_door'], back: [2.4, 0, 1, 0, 'back_kadar', 'back_kadar_hall', 'back_kadar_hall', 'back_kadar_hall'] },
   ] },
   kadar_hall: { hours: [11, 17, 0, 0], now: [
     { ...kadar, window: [0, 1], floor: ['boards', '#b3824a'], ...lamps('lamp_cluster', 2.3, 3.0), back: [2.4, 0, 1, 0, 'back_kadar_hall', 'back_kadar_hall', 'back_coats', 'back_kadar_hall'] },
