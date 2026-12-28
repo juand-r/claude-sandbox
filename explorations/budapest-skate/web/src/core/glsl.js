@@ -13,6 +13,7 @@ const FRAME_FIELDS = [
   ['vec4', 'uCam'],              // camera position in the world; w: time in seconds
   ['vec4', 'uRes'],              // size of the drawn picture in pixels (xy), one over it (zw)
   ['vec4', 'uScale'],            // drawn size / allocated size (xy), jitter in pixels (zw)
+  ['vec4', 'uFine'],             // pixel of the finished picture / pixel of the drawn one, its logarithm to base 2, 0, 0
   ['vec4', 'uSunDir'],           // direction to the sun, or to the moon at night; w: 1 sun, 0 moon
   ['vec4', 'uSunCol'],           // its light, already multiplied by the exposure; w: penumbra (tangent of the half angle)
   ['vec4', 'uSH', 9],            // light of the sky as spherical harmonics (irradiance / pi), with exposure
@@ -101,7 +102,15 @@ export const MODEL = { standard: 0, foliage: 1, glass: 2, water: 3, toon: 4, unl
 // foliage: extra = how deep the leaf lies behind the surface that was drawn, in shares of LEAF_DEPTH metres (0 for real geometry)
 const models = Object.entries(MODEL).map(([k, v]) => `#define MODEL_${k.toUpperCase()} ${v}\n`).join('') + '#define LEAF_DEPTH 4.0\n';
 
-export const GBUFFER_OUT = `${models}
+// Which level of a texture a surface shows, and from which distance on a bar or a letter fades, follows from the change between neighbouring pixels.  The picture is drawn smaller than it is shown, and the temporal
+// filter puts the larger one together from several frames; so the surfaces have to be as fine as the finished picture can show them, else a share of 0.6 blurs every texture by three quarters of a level.
+const FINER = `#define FINE (vOrigin.w > 0.5 ? 1.0 : uFine.x)
+#define dFdx(v) (dFdx(v) * FINE)
+#define dFdy(v) (dFdy(v) * FINE)
+#define fwidth(v) (fwidth(v) * FINE)
+`;
+
+const SURFACE_OUT = `${models}
 layout(location = 0) out vec4 g0;
 layout(location = 1) out vec4 g1;
 layout(location = 2) out vec4 g2;
@@ -115,6 +124,7 @@ void writeSurface(Surface s) {
   g3 = vec4(s.glow, 1.0);
 }
 `;
+export const GBUFFER_OUT = FINER + SURFACE_OUT, GBUFFER_OUT_DOTS = SURFACE_OUT;       // the second for what covers a pixel only in part and is drawn as random dots (leaves): these know the drawn pixels only
 
 export const GBUFFER_IN = `${models}
 uniform sampler2D tG0, tG1, tG2, tG3;
@@ -189,13 +199,17 @@ vec3 toneMap(vec3 v, float saturation, float deep) {               // AgX (Sobot
 export const SHADOW = `
 uniform highp sampler2DArrayShadow tShadow;
 uniform highp sampler2DShadow tShadowCity;
-const vec2 POISSON[12] = vec2[](vec2(-0.326, -0.406), vec2(-0.840, -0.074), vec2(-0.696, 0.457), vec2(-0.203, 0.621), vec2(0.962, -0.195), vec2(0.473, -0.480),
-  vec2(0.519, 0.767), vec2(0.185, -0.893), vec2(0.507, 0.064), vec2(0.896, 0.412), vec2(-0.322, -0.933), vec2(-0.792, -0.598));
+// Reading points in a disc.  The first four lie around its middle, and so do the first six and eight: the quality levels read only so many.
+const vec2 POISSON[12] = vec2[](vec2(-0.696, 0.457), vec2(0.962, -0.195), vec2(0.185, -0.893), vec2(-0.203, 0.621), vec2(-0.326, -0.406), vec2(0.519, 0.767),
+  vec2(-0.840, -0.074), vec2(0.473, -0.480), vec2(0.507, 0.064), vec2(0.896, 0.412), vec2(-0.322, -0.933), vec2(-0.792, -0.598));
 float shadowCascade(int c, vec3 rel, vec3 n, float noise, int taps) {
-  float texel = uShadowTexel[c];
-  vec3 p = (uShadowM[c] * vec4(rel + n * texel * 1.6, 1.0)).xyz;
+  float texel = uShadowTexel[c], nl = dot(n, uSunDir.xyz);
+  // The point is lifted off its surface, so that the surface does not shade itself.  Towards the sun, where it falls on it steeply: this moves no shadow sideways, while along the normal every map would put the edge
+  // somewhere else, with a step in it where the next one begins.
+  vec3 lift = mix(n, uSunDir.xyz / max(nl, 0.2), smoothstep(0.2, 0.5, nl)) * texel * 1.6, p = (uShadowM[c] * vec4(rel + lift, 1.0)).xyz;
   if (any(lessThan(p.xy, vec2(0.002))) || any(greaterThan(p.xy, vec2(0.998))) || p.z >= 1.0) return 1.0;
-  float size = 1.0 / float(textureSize(tShadow, 0).x), r = clamp(uSunCol.w * 3.0 / texel, 1.0, 5.0) * size, s = 0.0;
+  // Small maps are read more softly, else the edge of every shadow near the feet shows their texels as teeth.
+  float size = 1.0 / float(textureSize(tShadow, 0).x), least = max(1.0, (c == 0 ? 2048.0 : 1536.0) * size), r = clamp(uSunCol.w * 3.0 / texel, least, 5.0) * size, s = 0.0;
   float a = noise * 6.2831853, sa = sin(a), ca = cos(a);
   for (int i = 0; i < taps; i++) { vec2 o = POISSON[i]; s += texture(tShadow, vec4(p.xy + vec2(o.x * ca - o.y * sa, o.x * sa + o.y * ca) * r, float(c), p.z)); }
   return s / float(taps);

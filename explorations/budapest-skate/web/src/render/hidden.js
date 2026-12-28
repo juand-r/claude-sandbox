@@ -30,10 +30,12 @@ export class Hidden {
   build() { this.prog = this.g.gpu.program('reduceDepth', FULLSCREEN_VS, REDUCE_FS); }
 
   resize(w, h) {                                                   // pixels of the inner picture at its largest
-    const { gpu } = this.g, gl = gpu.gl; if (this.tex) { gpu.free(this.tex); gl.deleteFramebuffer(this.fb); gpu.freeBuffer(this.pbo); }
+    const { gpu } = this.g, gl = gpu.gl; this.giveBack();
     this.w = Math.ceil(w / BLOCK); this.h = Math.ceil(h / BLOCK); this.tex = gpu.texture({ format: gl.RGBA8, w: this.w, h: this.h }); this.fb = gpu.target([this.tex]);
     this.pbo = gpu.buffer(this.w * this.h * 4, gl.PIXEL_PACK_BUFFER, gl.STREAM_READ); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); this.forget();
   }
+
+  giveBack() { const { gpu } = this.g; if (this.tex) { gpu.free(this.tex); gpu.gl.deleteFramebuffer(this.fb); gpu.freeBuffer(this.pbo); this.tex = null; } this.forget(); }
 
   forget() { if (this.sync) this.g.gpu.gl.deleteSync(this.sync); this.sync = null; this.map = null; }
 

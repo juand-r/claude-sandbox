@@ -126,7 +126,7 @@ const LAND_FS = `${COMMON}${GBUFFER_OUT}${GROUND_LOOK}${UNSHORE}
 in vec3 vN; in vec2 vBase, vLocal; flat in int vLayer; in vec3 vWorld;
 void main() {
   Surface s = surface(); s.normal = normalize(vN);
-  vec4 c = vLayer >= 0 ? texture(tSharp, vec3(vLocal.x, 1.0 - vLocal.y, float(vLayer))) : texture(tBase, vBase);
+  vec4 c = vLayer >= 0 ? texture(tSharp, vec3(vLocal.x, 1.0 - vLocal.y, float(vLayer)), uFine.y) : texture(tBase, vBase, uFine.y);
 #ifdef PACKED
   c.a = unshore(c.a);
 #endif
@@ -241,12 +241,12 @@ export class Far {
           const x = X(i), z = Z(j), d = every * step; if (x > x0 + S && x + d < x1 - S && z - d > z0 + S && z < z1 - S) continue;
           const a = j * n + i, b = a + every, c = a + every * n, e = c + every; ix.push(a, b, e, a, e, c); for (const k of [a, b, c, e]) { lo = Math.min(lo, v[k * 6 + 1]); hi = Math.max(hi, v[k * 6 + 1]); }
         }
-        if (ix.length > first) out.push({ first: first * 4, count: ix.length - first, box: [X(bi), lo, Z(Math.min(n - 1, bj + HILL_BLOCK)), X(Math.min(n - 1, bi + HILL_BLOCK)), hi, Z(bj)] });
+        if (ix.length > first) out.push({ first, count: ix.length - first, box: [X(bi), lo, Z(Math.min(n - 1, bj + HILL_BLOCK)), X(Math.min(n - 1, bi + HILL_BLOCK)), hi, Z(bj)] });
       }
       return out;
     };
-    const fine = parts(1), coarse = parts(PROBE_HILL), vb = gpu.buffer(v), ib = gpu.buffer(new Uint32Array(ix), gl.ELEMENT_ARRAY_BUFFER);
-    return { fine, coarse, vao: gpu.vao([{ loc: 0, size: 3, type: gl.FLOAT, stride: 24, buffer: vb }, { loc: 1, size: 3, type: gl.FLOAT, stride: 24, offset: 12, buffer: vb }], ib) };
+    const fine = parts(1), coarse = parts(PROBE_HILL), vb = gpu.buffer(v), ib = gpu.corners(new Uint32Array(ix));
+    return { fine, coarse, ib, vao: gpu.vao([{ loc: 0, size: 3, type: gl.FLOAT, stride: 24, buffer: vb }, { loc: 1, size: 3, type: gl.FLOAT, stride: 24, offset: 12, buffer: vb }], ib) };
   }
 
   // Height of the coarse terrain: for the camera and for things where no detailed region is loaded.
@@ -321,8 +321,8 @@ export class Far {
     });
     if (!shadow) {
       const h = gpu.use(this.prog.hills.full); gl.uniform3f(h.uOrigin, -o[0], -o[1], -o[2]); gl.bindVertexArray(this.hills.vao);
-      let from = 0, n = 0; const flush = () => { if (n) gpu.elements(n, gl.UNSIGNED_INT, from); n = 0; };
-      for (const q of probe ? this.hills.coarse : this.hills.fine) if (inside(q.box)) { if (n && q.first !== from + n * 4) flush(); if (!n) from = q.first; n += q.count; }             // neighbours become one draw
+      let from = 0, n = 0; const { ib } = this.hills, flush = () => { if (n) gpu.elements(n, ib.type, from * ib.bytes); n = 0; };
+      for (const q of probe ? this.hills.coarse : this.hills.fine) if (inside(q.box)) { if (n && q.first !== from + n) flush(); if (!n) from = q.first; n += q.count; }             // neighbours become one draw
       flush();
     }
     gl.bindVertexArray(null);

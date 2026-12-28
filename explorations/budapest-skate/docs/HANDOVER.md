@@ -38,6 +38,7 @@ Version 2 (26 December, 10:55 UTC) is made from commit "Limit for the rival of t
 Version 3 (26 December, 14:09 UTC, artifact version 1798294134-3a9b, 446 files, 221.8 MB) is made from commit 1dfca518: houses, streets, ground, trees and speed of the first round, white paper, shorter way back.
 Version 4 (26 December, 19:23 UTC, artifact version 1798312961-d7f6, 452 files, 236.2 MB) is made from commit aa1ddc65; besides the rounds in the table it has the calmer edges of the crowns in flight (docs/ENGINE.md, "Edges of the crowns").
 Version 5 (26 December, 20:39 UTC, artifact version 1798317522-b796, 453 files, 236.5 MB) is made from commit 704b387f: round 5 of the table, sharper far trees, no more freezing under vaults, floors under two platform roofs.
+Version 5.1 (28 December, branch round6-tablet, 462 files, 236.6 MB) is made from commit 4f9c40d3; when this line was written it was built and tested, but not published. It has two areas of round 6: the town map, which is now drawn by the graphics chip on the canvas of the game, with the way back to the same place after a lost picture (round6-map), and less memory with a sharper picture on tablets and phones (round6-memory). The packed city is that of version 5: only 65 files of the program differ (0.86 MB, 9 of them new), none is gone.
 
 ## Not known
 

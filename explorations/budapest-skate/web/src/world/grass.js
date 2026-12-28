@@ -62,8 +62,8 @@ export class Grass {
       const m = r.state === 'ready' && r.mesh.ground; if (!m) continue; const x0 = r.center[0] - REGION / 2, z1 = r.center[1] + REGION / 2, bits = [];
       for (let t = 0; t < 16; t++) { const x = x0 + (t % 4) * 256, z = z1 - Math.floor(t / 4) * 256 - 256; if (x < c[0] + 2 * half && x + 256 > c[0] && z < c[1] + 2 * half && z + 256 > c[1] && m.tiles[t][1]) bits.push(t); }
       if (!bits.length) continue;
-      gl.uniform4f(u.uPlace, r.center[0] - c[0], r.center[1] - c[1], this.zero, 1 / S.MAP_METRES); gl.uniform1f(u.uLayer, r.layer); gl.bindVertexArray(m.vao);
-      for (const t of bits) gpu.elements(m.tiles[t][1], gl.UNSIGNED_INT, m.tiles[t][0] * 4);
+      gl.uniform4f(u.uPlace, r.center[0] - c[0], r.center[1] - c[1], this.zero, 1 / S.MAP_METRES); gl.uniform1f(u.uLayer, r.layer);
+      for (const t of bits) { const [first, n, base] = m.tiles[t]; gl.bindVertexArray(m.vao.get(base)); gpu.elements(n, gl.UNSIGNED_SHORT, first * 2); }
     }
     const e = gpu.use(this.prog.edge); gpu.bindTarget(this.fbMap, S.MAP_SIDE, S.MAP_SIDE); gpu.depthTest(false); gpu.bind(0, this.raw); gl.uniform1i(e.tIn, 0);
     gl.bindVertexArray(gpu.emptyVao); gpu.arrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null); gpu.depthTest(true); gl.enable(gl.CULL_FACE);

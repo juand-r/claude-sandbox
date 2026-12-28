@@ -70,6 +70,7 @@
   .ticket[aria-pressed="true"] { transform: rotate(-2.2deg) translateY(.1rem); }
   :focus-visible { outline: .18rem solid var(--blue); outline-offset: .2rem; border-radius: .15rem; }
 
+  #title.back .tickets, #title.back #foot { display: none; }                                      /* after an accident of the browser: the way back needs no choice (src/core/visit.js) */
   #load { min-height: 1.4em; margin: 0; font-size: 1rem; }                                       /* full ink: the drawing may lie behind it */
   #load b { font: 1.1rem/1 var(--sign); font-feature-settings: "tnum"; color: var(--ink); }
   #foot { position: absolute; left: calc(6vw + var(--left)); bottom: calc(1.5rem + var(--bottom)); right: calc(5vw + var(--right)); display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; font-size: 1rem; }
@@ -127,6 +128,10 @@
         <span class="stub" aria-hidden="true"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i class="hole">7</i><i>8</i><i>9</i></span>
       </button>
     </nav>
+    <script>
+      // Until the program is here (src/ui/start.js) a ticket that is clicked is punched, and stays so.
+      document.querySelector('.tickets').addEventListener('click', (e) => { const b = e.target.closest('.ticket'); if (b) for (const t of document.querySelectorAll('.ticket')) t.setAttribute('aria-pressed', t === b); });
+    </script>
     <p id="load" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">Loading about 8 MB</p>
     <noscript><p class="line">The game is a program: please switch JavaScript on.</p></noscript>
     <div id="foot"></div>

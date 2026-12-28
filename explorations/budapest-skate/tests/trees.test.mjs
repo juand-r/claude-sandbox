@@ -5,7 +5,7 @@ import { rng } from '../web/src/core/math.js';
 import { placeTrees, growForest, Ground, REGION, TILE, TILES, HEIGHT, RADIUS, FOREST, PIT, HEDGE, SOIL } from '../web/src/world/tree_field.js';
 import { steady, calmSize } from '../web/src/world/tree_levels.js';
 import { groundCells, leafCells, turnPits, leafReach, CELL, CELLS, GROWS, PAVED, NO_TREE } from '../web/src/world/tree_ground.js';
-import { mips, rgtc2 } from '../web/src/world/tree_unpack.js';
+import { mips } from '../web/src/world/tree_unpack.js';
 import { Trunks } from '../web/src/world/tree_trunks.js';
 import { CollisionWorld } from '../web/src/world/collide.js';
 
@@ -130,16 +130,6 @@ test('smaller pictures of twigs keep the share of covered pixels', () => {
   const n = 256, a = new Uint8Array(n * n), b = new Uint8Array(n * n); for (let i = 0; i < n * n; i++) { a[i] = r() < 0.3 ? 255 : 0; b[i] = a[i] ? 200 : 20; }
   const mean = (x) => x.reduce((s, v) => s + v, 0) / x.length, all1 = mips(a, b, n, true); assert.equal(all1.at(-1)[2], 4);
   for (const [x, y, s] of all1) { assert.equal(x.length, s * s); assert.ok(Math.abs(mean(x) - mean(a)) < 1.5, `level ${s}: ${mean(x)}`); if (s < 64) assert.ok(mean(y) > 185, 'the gaps must not darken the leaves'); }
-});
-
-test('texture blocks give the picture back', () => {
-  const n = 64, smooth = (f) => Uint8Array.from({ length: n * n }, (_, i) => 128 + 120 * Math.sin((i % n) * f) * Math.cos(Math.floor(i / n) * f * 0.7)), a = smooth(0.2), b = smooth(0.11), c = rgtc2(a, b, n), back = [new Uint8Array(n * n), new Uint8Array(n * n)];
-  for (let k = 0, o = 0; k < n * n / 16; k++) for (const out of back) {                                                    // decoder after the specification of EXT_texture_compression_rgtc
-    const hi = c[o], lo = c[o + 1]; let bits = 0n; for (let i = 7; i > 1; i--) bits = bits << 8n | BigInt(c[o + i]);
-    for (let i = 0; i < 16; i++) { const s = Number(bits >> BigInt(3 * i) & 7n), v = s === 0 ? hi : s === 1 ? lo : hi > lo ? ((8 - s) * hi + (s - 1) * lo) / 7 : s === 6 ? 0 : s === 7 ? 255 : ((6 - s) * hi + (s - 1) * lo) / 5; out[(Math.floor(k / (n / 4)) * 4 + (i >> 2)) * n + (k % (n / 4)) * 4 + (i & 3)] = Math.round(v); }
-    o += 8;
-  }
-  for (const [x, y] of [[a, back[0]], [b, back[1]]]) for (let i = 0; i < n * n; i++) assert.ok(Math.abs(x[i] - y[i]) <= 8, `${x[i]} became ${y[i]}`);
 });
 
 test('a tree gets a shape of its height, neighbours get different ones, and no crown becomes a flat ball', async () => {

@@ -70,7 +70,7 @@ export class Stains {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.noise.t); gl.generateMipmap(gl.TEXTURE_2D);
     const W = TAGS.columns * TAGS.w, H = TAGS.rows * TAGS.h, canvas = new OffscreenCanvas(W, H); drawTags(canvas.getContext('2d', { willReadFrequently: true }));
     this.tags = gpu.texture({ format: gl.RG8, w: W, h: H, levels: 6, filter: gl.LINEAR_MIPMAP_LINEAR, aniso });
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RG, gl.UNSIGNED_BYTE, canvas); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, W, H, gl.RG, gl.UNSIGNED_BYTE, canvas); gl.generateMipmap(gl.TEXTURE_2D); canvas.width = canvas.height = 1;                      // gives the memory back at once
     if (this.packed) this.tags = Compressor.whole(gpu, 'bc5', this.tags, { aniso });
   }
 }

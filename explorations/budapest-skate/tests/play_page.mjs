@@ -8,6 +8,7 @@
 //             hands: [[from, to, place, [dx, dy]], ...]  a finger (with touch: true) or the mouse goes down at a place, moves by so many pixels, and goes up; place: a selector of Playwright or [x, y] of the page}
 //
 // --survey prints under each picture what is hard to read or to hit on it: letters below 12 px, things for a finger below 44 px, blocks that lie on each other, texts that are cut off (survey() in ui_pages.mjs).
+// --memory prints after each scene what the game holds (tools/memory.mjs), and at the end what became more since the first one (play_growth.mjs).
 // --url http://localhost:8081/ plays a release that another server shows, instead of web/ of this folder.  An answer above 399 and a request that fails are errors.
 //
 // The software renderer needs seconds for a picture, so nothing is drawn between the shots.  The clock of the page (performance.now) runs with the steps: signs, hints and
@@ -18,6 +19,7 @@ import { createRequire } from 'node:module';
 import { serve } from '../tools/serve.mjs';
 import { slot, args, heldMouse } from '../tools/shot.mjs';
 import { survey } from './ui_survey.mjs';
+import { record, table, heaps, growth } from '../tools/memory.mjs';
 
 const { chromium } = createRequire(new URL('../tools/shot.mjs', import.meta.url))('playwright');
 const a = args(process.argv.slice(2)), file = path.resolve(a._[0]), plan = file.endsWith('.mjs') ? (await import(file)).default : JSON.parse(fs.readFileSync(file, 'utf8')), dir = a._[1], [width, height] = (a.size ?? '1280x720').split('x').map(Number), DT = 1 / (a.fps ?? 60); fs.mkdirSync(dir, { recursive: true });
@@ -43,11 +45,11 @@ try {
   page.on('pageerror', (e) => { wrong++; say('ERROR', (e.stack ?? e.message).slice(0, 700)); });
   page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || m.type() === 'warning' && !/GPU stall|GL Driver|performance warning/.test(t)) { if (m.type() === 'error') wrong++; say(m.type(), t.slice(0, 300)); } });
   page.on('response', (r) => { if (r.status() >= 400) { wrong++; say('ERROR', r.status(), r.url()); } }); page.on('requestfailed', (r) => { wrong++; say('ERROR', r.failure()?.errorText, r.url()); });
-  await page.addInitScript(heldMouse); await page.addInitScript((save) => {
+  await page.addInitScript(heldMouse); if (a.memory) await page.addInitScript(record); await page.addInitScript((save) => {
     const real = performance.now.bind(performance); window.clockwork = { on: false, now: 0, real }; performance.now = () => (window.clockwork.on ? window.clockwork.now : real());
     for (const [k, v] of Object.entries(save ?? {})) if (localStorage.getItem('pamacs.' + k) === null) localStorage.setItem('pamacs.' + k, JSON.stringify(v));
   }, plan.save);
-  await page.goto(`${site}index.html?tier=${a.tier ?? 'high'}${plan.query ? '&' + plan.query : ''}`, { waitUntil: 'commit' }); await page.waitForSelector('#load');
+  await page.goto(`${site}index.html?tier=${a.tier ?? 'high'}${plan.query ? '&' + plan.query : ''}${a.query ? '&' + a.query : ''}`, { waitUntil: 'commit' }); await page.waitForSelector('#load');
   await page.waitForFunction(() => window.gameError || document.getElementById('trouble') || window.game?.settings); await page.evaluate((s) => window.game?.settings.set('resolution', s), +(a.scale ?? 1));
   await page.waitForFunction(() => window.gameError || document.getElementById('trouble') || window.game?.isReady); const e = await page.evaluate(() => window.gameError); if (e) throw new Error(e);
   await page.evaluate(`(${setup})(${DT})`); say('the parts are ready');
@@ -60,6 +62,7 @@ try {
   const shot = async (name) => { const s = await page.evaluate(() => window.drive.picture()); await page.screenshot({ path: path.join(dir, name + '.png') }); say('picture', name, JSON.stringify(await page.evaluate(() => window.drive.state())), a.stats ? JSON.stringify(s) : ''); if (a.survey) for (const line of await page.evaluate(survey, !!plan.touch).then((r) => r.complaints)) console.log('        ', line); };
   if (plan.title) await shot('title');
   if (plan.ticket) { await (plan.touch ? page.tap('#' + plan.ticket) : page.click('#' + plan.ticket)); await page.evaluate(() => window.drive.step()); if (!plan.fresh) await page.evaluate(() => window.drive.settle()); say('the ticket is taken'); }
+  const held = [];                                                  // --memory: a table for each scene
   for (const s of plan.scenes) {
     if (s.js) await page.evaluate(`(async () => { ${s.js} })()`); await page.evaluate((looks) => { window.drive.looks = looks; }, s.look ?? []);
     if (s.settle !== false) await page.evaluate(() => window.drive.settle()); await page.evaluate(() => { window.drive.t = 0; window.drive.log.length = 0; });
@@ -73,6 +76,8 @@ try {
       if (shots.has(t)) await shot(`${s.name}_${String(t).replace('.', '_')}`); else if (s.log) console.log('      ', JSON.stringify(await page.evaluate(() => window.drive.state())));
     }
     for (const [, , key] of s.keys ?? []) await page.keyboard.up(key); console.log(s.name + ':', (await page.evaluate(() => window.drive.log.splice(0))).join(' | ')); if (s.after) console.log('   =>', JSON.stringify(await page.evaluate(s.after)));
+    if (a.memory) { held.push(await page.evaluate(table)); console.log('   holds', growth.sums(held.at(-1)), '| heaps', (await heaps(page)).map((h) => `${h.name} ${h.objects} + ${h.arrays}`).join(', ')); }
   }
+  if (a.memory) growth.print(held);
 } catch (e) { wrong++; say('stopped:', e.stack); } finally { await browser.close(); server?.close(); release(); }
 say(`${wrong} errors`); process.exitCode = wrong ? 1 : 0;

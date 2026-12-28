@@ -34,12 +34,18 @@ everything that can be pressed takes a finger on 44 x 44 pixels (`--hit` in `ui.
 | `ui/ui.js` | which screen is open, keys, gamepad, focus; `say`, `travel`, `open` |
 | `ui/start.js`, `title_view.js` | true share of the loading, remembered click, flight over the Danube behind the title |
 | `ui/hud.js`, `minimap.js`, `hints.js`, `aim.js` | everything on the screen while skating |
-| `ui/map_page.js`, `map_data.js`, `map_draw.js`, `map_labels.js`, `unpainted.js` | the large map, its search, its drawing |
+| `ui/map_page.js`, `map_data.js` | the large map: its page, what it knows, its search |
+| `ui/map_plate.js`, `map_shapes.js` | its drawing with the graphics chip; areas cut into triangles and lines into pieces |
+| `ui/map_labels.js`, `map_glyphs.js` | its names and signs: which, where, how large; letters as fields of distances |
+| `ui/map_look.js` | its colours, widths and steps, for the large and the small map |
+| `ui/map_draw.js`, `unpainted.js` | the drawing of the small map |
 | `ui/explore_bar.js`, `day.js`, `places.js`, `photo.js` | hour, day, weather, places to see, photo mode |
 | `ui/menu.js`, `credits.js`, `keys.js`, `focus.js` | menu, settings, help, credits |
+| `ui/about.js` | "About this device", a closed line at the end of the settings: what the game found out about the machine it runs on |
 | `ui/touch.js` | stick, buttons, swipes |
 | `ui/travel.js` | brings somebody to another place and hides the change until the houses are there |
 | `ui/trouble.js` | slips of paper and pages when something fails |
+| `core/visit.js` | where the player is, written down every 3 seconds; how the last visit ended; the way back after an accident |
 | `core/net.js` | loads files, asks again after 0.5, 1.5 and 4 s |
 | `core/settings.js` | choices, their limits, kept with `g.save` |
 | `ui/demo.html`, `demo.js` | the interface alone, with a stand-in for the game (not part of the release) |
@@ -54,7 +60,8 @@ Data: `web/data/ui` (`pipeline/pack_ui.py`), `web/data/map` (`pipeline/pack_map.
     node tests/play_page.mjs plan.mjs /tmp/play --survey  the same complaints from the real game while somebody plays (docs/GAME.md)
     node tests/ui_start.mjs --out /tmp/way               a player's way through the real game, a picture at every step
     node tests/ui_cost.mjs                               milliseconds of the interface in a frame
-    node --test tests/ui_logic.test.mjs tests/ui_map.test.mjs
+    node tests/visit_page.mjs --out /tmp/back            takes the picture away in ten moments and looks where the player is afterwards
+    node --test tests/ui_logic.test.mjs tests/ui_map.test.mjs tests/map_shapes.test.mjs tests/visit.test.mjs
     node tools/shot.mjs picture.png --query ui=1         the interface over the real city
 
 `ui_pages.mjs` takes a picture of every scene and complains about text that is cut off, blocks that lie on each other, letters under 12 pixels,
@@ -66,7 +73,23 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
 ## Decisions that are not obvious
 
 - **Loading.** The share is true: 4 % for the program, up to 55 % for the parts that report in `Game.init`, the rest for the regions
-  around the title view and around the start of the skating. A ticket that is clicked early is punched and remembered.
+  around the title view and around the start of the skating. A ticket that is clicked early is punched and remembered. Until `start.js` has arrived a few
+  lines inside `index.html` do that: a module and its imports are run only when all of them are there, and a click before that was lost.
+- **The large map uses the canvas and the graphics context of the game.** Up to version 5 it was drawn on canvases of its own, one of 4.2 megapixels and up to 64 tiles of one megabyte: 61 MB more when it
+  opened, 145 MB after some dragging, kept until the page was closed, all on top of the city. Now `renderer.lend(W, H)` first gives back everything of the city that follows the size of the window (49 MB at tier low),
+  and stops drawing the city; `takeBack()` makes it again. The canvas may take what the city has given back, less the shapes of the map and 10 MB to spare, and counted three times, because browsers keep up to three copies of a canvas:
+  3.8 megapixels at tier low on a large tablet, more at the higher tiers. It grows only when the first map is complete, because the chip lets go of textures a few pictures later than it is told to. So the memory falls when the map opens.
+  The shapes of the whole city are 9 MB of triangles and pieces of lines. They are made from `map.bin` when the map opens, in slices of 9 ms for each picture and the visible ones first, and freed when it closes.
+  Every step of zoom costs the same. A picture is drawn only when something has changed: a move, a new shape, the pointer over a name.
+- **Names on the map** come from one texture of 1024 x 640 bytes that holds the distance to the outline of each letter. A letter is drawn once on a scratch canvas of 128 x 128 when it is needed for the first time. The rules which name
+  stands where are the old ones.
+- **The small map** still has 2D canvases: 14 tiles of 256 x 256, 3.7 MB at most, because it is a round window in the page and not a part of the picture. The large map draws nothing on it.
+- **The way back.** `core/visit.js` writes the place (mode, position, direction, hour, day, weather, task and step) into the storage of the browser every 3 seconds, when the page is hidden and when it is left. A page that starts and finds a note
+  without a good-bye goes back to that place by itself, with one step less memory (`thrift` in `core/settings.js`). A page that sees the loss itself says so, writes the note and starts again after 1.5 seconds.
+  The second accident within 5 minutes stops at a page that asks. No accident is: a page that was hidden when the browser put it away or took its picture, or that somebody has looked at again for less than 5 seconds (it comes back within 3 hours, and the memory stays as it was), and a page beside another one that lives.
+  Both kinds of accidents end with a new page and not with a new game inside the old one: a page that was killed starts anew anyway, so this way has to exist; and only a new page gives back all heaps, workers and the context at the moment when memory is short.
+  Where storage is refused `window.name` carries the note, which survives a reload. A note that cannot be read back never leads to a restart by itself, because nobody would count how often that happens.
+  The paint is stored when Pamacs rests, when a menu or the map opens and when the page sees the loss. A page that is killed in the middle of a ride loses what was painted since then.
 - **Narrow windows.** The layout does not ask for pixels but counts how many letters fit (`room()` in `dom.js` sets the classes `narrow`,
   `upright`, `tall`, `slim`, `flat`, `tight`), because the player and the browser choose the size of the letters. A name sign measures itself and takes the
   place of the task when it does not fit beside it. Only the title uses media queries: it is there before the script.
@@ -93,17 +116,20 @@ The names of the scenes are the keys of `SCENES` in `demo.js`.
 
 - [x] Title with two tickets, true share of the loading, a click before the end is kept, slow flight over the drawn city behind it
 - [x] While skating: small map, task, mark in the world, combo, points, pot of paint, signs of districts and streets, spoken lines, keys of the first minutes
-- [x] Town map with search, journeys, tasks and the painted part of the city
+- [x] Town map with search, journeys, tasks and the painted part of the city, drawn by the graphics chip
 - [x] Free walk: hour, day, weather, now in Budapest, 29 places to see, photo mode, everything hidden with one key
 - [x] Menu, settings, help, credits, starting again
 - [x] Mouse, keyboard, gamepad, touch; less motion, more contrast, forced colours; letters from 85 to 160 %
 - [x] Pages and slips for no WebGL2, a lost graphics chip, missing files, refused storage, mouse, sound and full screen
+- [x] Back to the same place by itself after the browser has taken the picture or the page away
 - [ ] The flight behind the title and the 29 views have not been seen on the real city
 - [x] `FIRST_LOAD` is measured with all parts and the whole city (`tools/loading.mjs`); measure it again after each packing that changes `far.bin` or the regions
 
 | Measured | Value | How |
 |---|---|---|
 | First paint of the title | 0.49 to 0.94 s | `ui_start.mjs`, four runs on a test machine with about 75 programs for 4 cores |
-| Own code | 225 KB, about 70 KB compressed | 25 scripts, `net.js`, `ui.css`, `index.html` |
+| Own code | 295 KB, about 94 KB compressed | 29 scripts, `net.js`, `visit.js`, `ui.css`, `index.html` |
 | Fonts and drawings | 93 KB | `web/data/ui` |
 | Map of the whole city | 0.34 MB with the title (names, small map), 0.56 MB when the large map opens | `web/data/map` |
+| Memory and the large map | 229 to 232 MB before it opens, 184 to 187 MB while it is open, 190 to 193 MB after it was moved, 230 to 232 MB when it is closed again; three times one after the other | textures and buffers, WebKit, tier low as a tablet, 1366 x 1024 with two pixels for each point; more states in docs/ENGINE.md, "What the memory holds" |
+| Work for the large map | 0.6 s of the page's thread from the tap to the whole map, in slices; 13 to 15 ms for each move of a finger, of which 2 to 9 ms are the drawing | the same run, software renderer on a busy machine |

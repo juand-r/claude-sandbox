@@ -97,25 +97,5 @@ export function mips(a, b, n, weight) {
   return out;
 }
 
-// Two channels -> blocks of 16 bytes (RGTC2, also called BC5): eight steps between the smallest and the largest value of 4 x 4 texels.
-export function rgtc2(a, b, n) {
-  const out = new Uint8Array(n * n), bw = n >> 2;
-  for (let by = 0, o = 0; by < bw; by++) for (let bx = 0; bx < bw; bx++) for (const src of [a, b]) {
-    let lo = 255, hi = 0; const at = by * 4 * n + bx * 4;
-    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { const v = src[at + y * n + x]; if (v < lo) lo = v; if (v > hi) hi = v; }
-    out[o] = hi; out[o + 1] = lo;
-    if (hi > lo) {
-      const k = 7 / (hi - lo); let w0 = 0, w1 = 0;                  // sixteen numbers of three bits in two words of 24 bits
-      for (let i = 0; i < 16; i++) {
-        const s = Math.round((hi - src[at + (i >> 2) * n + (i & 3)]) * k), c = s === 0 ? 0 : s === 7 ? 1 : s + 1;
-        if (i < 8) w0 |= c << 3 * i; else w1 |= c << 3 * (i - 8);
-      }
-      out[o + 2] = w0; out[o + 3] = w0 >> 8; out[o + 4] = w0 >> 16; out[o + 5] = w1; out[o + 6] = w1 >> 8; out[o + 7] = w1 >> 16;
-    }
-    o += 8;
-  }
-  return out;
-}
-
 export const interleave = (a, b) => { const o = new Uint8Array(a.length * 2); for (let i = 0; i < a.length; i++) { o[i * 2] = a[i]; o[i * 2 + 1] = b[i]; } return o; };
 

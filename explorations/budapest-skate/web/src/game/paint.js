@@ -289,11 +289,8 @@ export class PaintMap {
   get area() { return this.sum * COARSE * COARSE; }                // painted square metres
   get share() { return Math.min(1, this.area / CITY_AREA); }
 
-  reset() {
-    this.fine.fill(0); this.coarse.fill(0); this.splats = []; this.waves = []; this.list.clear(); this.awake.fill(0); this.sum = 0;
-    for (let b = 0; b < BLOCKS * BLOCKS; b++) this.dirty.add(b);
-    this.coarseDirty = [0, 0, W, H];
-  }
+  reset() { this.fine.fill(0); this.coarse.fill(0); this.splats = []; this.waves = []; this.list.clear(); this.awake.fill(0); this.sum = 0; this.again(); }
+  again() { for (let b = 0; b < BLOCKS * BLOCKS; b++) this.dirty.add(b); this.coarseDirty = [0, 0, W, H]; }                // upload all of it
 
   // ---- saving ----
   // The coarse map in 16 steps.  Each cell is stored as its difference from the cell in the row above, and equal differences
@@ -338,9 +335,13 @@ export class Paint {
   }
 
   init(g) {
-    const { gpu } = g, gl = gpu.gl;
-    this.fine = gpu.texture({ format: gl.RGBA8, w: FINE, h: FINE, wrap: gl.REPEAT });
-    this.coarse = gpu.texture({ format: gl.R8, w: W, h: H });
+    this.none = this.fine = this.coarse = g.gpu.texture({ format: g.gpu.gl.RGBA8, w: 1, h: 1 });
+  }
+
+  // The two maps take 11 MB on the graphics chip: they are there only as long as some of the city is a drawing.  Where memory is short the coarse one has a fourth of its cells.
+  hold(on) {
+    if (on === (this.fine !== this.none)) return; const { gpu } = this.g, gl = gpu.gl;
+    if (on) { this.fine = gpu.texture({ format: gl.RGBA8, w: FINE, h: FINE, wrap: gl.REPEAT }); const k = this.join = this.g.renderer.q.memory < Infinity ? 2 : 1; this.coarse = gpu.texture({ format: gl.R8, w: W / k, h: H / k }); this.map.again(); } else { gpu.free(this.fine); gpu.free(this.coarse); this.fine = this.coarse = this.none; }
   }
 
   splat(x, z, radius, y = this.level()) { this.map.splat(x, z, radius, y); this.g.emit('paint', { pos: [x, y, z], radius }); }
@@ -363,7 +364,7 @@ export class Paint {
   update(g, dt) {
     const p = g.player?.pos ?? g.cam.pos, m = this.map, want = this.wanted();
     this.outside = g.tool ? want : clamp(this.outside + Math.sign(want - this.outside) * dt / WASH, 0, 1);
-    if (this.outside === 0) return;
+    this.hold(this.outside > 0); if (this.outside === 0) return;
     m.center(p[0], p[2]);
     m.step(dt);
     this.upload(dt);
@@ -384,10 +385,10 @@ export class Paint {
     }
     this.late += dt;                                               // the coarse map is only seen from afar: twice a second is enough
     if (m.coarseDirty && (this.late > (m.waves.length ? 0.03 : 0.5) || this.g.tool)) {
-      const [i0, j0, i1, j1] = m.coarseDirty;
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.coarse.t); gl.pixelStorei(gl.UNPACK_ROW_LENGTH, W);
-      gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, i0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, j0);
-      gl.texSubImage2D(gl.TEXTURE_2D, 0, i0, j0, i1 - i0, j1 - j0, gl.RED, gl.UNSIGNED_BYTE, m.coarse);
+      const k = this.join, [i0, j0, i1, j1] = m.coarseDirty.map((v, n) => (n < 2 ? Math.floor(v / k) : Math.ceil(v / k)));
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.coarse.t);
+      if (k === 1) { gl.pixelStorei(gl.UNPACK_ROW_LENGTH, W); gl.pixelStorei(gl.UNPACK_SKIP_PIXELS, i0); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, j0); } else for (const s of [gl.UNPACK_ROW_LENGTH, gl.UNPACK_SKIP_PIXELS, gl.UNPACK_SKIP_ROWS]) gl.pixelStorei(s, 0);
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texSubImage2D(gl.TEXTURE_2D, 0, i0, j0, i1 - i0, j1 - j0, gl.RED, gl.UNSIGNED_BYTE, k === 1 ? m.coarse : joined(m.coarse, W, k, i0, j0, i1, j1));
       m.coarseDirty = null; this.late = 0;
     }
     for (const k of [gl.UNPACK_ROW_LENGTH, gl.UNPACK_SKIP_PIXELS, gl.UNPACK_SKIP_ROWS]) gl.pixelStorei(k, 0);
@@ -407,6 +408,13 @@ export class Paint {
     this.map.unpack(Uint8Array.from(atob(s.slice(VERSION.length)), (c) => c.charCodeAt(0)));
     return true;
   }
+}
+
+// Means of k x k cells of a map that is `wide` cells wide, for the columns i0 to i1 and the rows j0 to j1 of the smaller map.
+export function joined(map, wide, k, i0, j0, i1, j1) {
+  const w = i1 - i0, out = new Uint8Array(w * (j1 - j0));
+  for (let j = j0, o = 0; j < j1; j++) for (let i = i0; i < i1; i++, o++) { let s = 0; for (let b = 0; b < k; b++) for (let a = 0; a < k; a++) s += map[(j * k + b) * wide + i * k + a]; out[o] = s / (k * k) + 0.5; }
+  return out;
 }
 
 // Joins blocks into few rectangles: runs in a row first, then equal runs of rows that follow each other.
