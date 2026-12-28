@@ -28,6 +28,7 @@ LEAST = 0.75                                                       # above the l
 FREE, RUIN, FLUSH = 2.2, 0.9, 0.3
 LEVEL = 0.6                                                        # both sides differ by less: the wall holds nothing
 BANK = 3.5                                                         # metres from the edge of the river: the map draws the quay wall up to this far beside it
+SHORTEST = 1.5                                                     # metres: shorter rests of a fence are dropped
 BESIDE = {"retaining": 1.2, "city_wall": 4.0}                      # metres from the middle of a wall to the ground beside it
 
 
@@ -59,6 +60,15 @@ def no_wall(line, t):
     """Lines of the map that are no wall above the ground."""
     h = given(t)
     return t.get("barrier") == "rampart" or h is not None and h < FLUSH or t.get("barrier") == "retaining_wall" and on_bank(line)
+
+
+def off_quay(c):
+    """The parts of a guessed plot fence that do not stand on the edge of the river: strips of quay without a use on the map count as yards, and 5 km of them had a garden fence or a hedge along the water."""
+    line, water = shapely.linestrings(c), river()
+    if not shapely.dwithin(line, water, BANK):
+        return [c]
+    free = shapely.difference(line, shapely.buffer(shapely.intersection(water, shapely.box(*line.bounds).buffer(2 * BANK)), BANK))
+    return [shapely.get_coordinates(g) for g in shapely.get_parts(free) if g.length > SHORTEST]
 
 
 def tops(kind, low, high, t):

@@ -41,9 +41,13 @@ import landing_stages
 import packlib as P
 import river_stairs
 import squares
+import wall_heights
 
 FINE = 2.0                                                         # metres between the points at which the ground is looked up: strips and pads are narrower than the 8 m grid
 TOL = 0.045                                                        # metres between mesh and terrain on streets and squares
+SOFT = {"grass", "yard", "garden", "dirt", "bed", "scrub", "forest", "rock"}         # classes that a round end of a street leaves in its corners ...
+CORNER, FOOT_LONG = 15.0, 4.0                                      # ... square metres; metres of a street beyond the end of a deck.  What is larger is a traffic island
+BEYOND = 0.05                                                      # metres outside of the region at which the river is looked for
 EASE = {"yard": 1.5, "grass": 2.5, "garden": 2.5, "cemetery": 2.5, "dirt": 2.5, "bed": 2.5, "rock": 4.0, "scrub": 4.0, "forest": 5.0}         # how many times TOL is allowed elsewhere
 UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
@@ -57,8 +61,9 @@ PATTERNED = np.array([v[2] == "pattern" for v in ground_look.LOOKS.values()])   
 
 
 def load_part(rx, rn):
-    """What the ground step made of a region, with three corrections.  Pontoons are water: they float, and the landing stages stand for them (landing_stages.py).  Where the map says nothing about
-    the ground at the edge of a quay it is no lawn but paved with setts up to the edge, as the pieces beside it are on the map.  And stairs into the river stand in a notch of the quay (river_stairs.py)."""
+    """What the ground step made of a region, with four corrections.  Pontoons are water: they float, and the landing stages stand for them (landing_stages.py).  Where the map says nothing about
+    the ground at the edge of a quay it is no lawn but paved with setts up to the edge, as the pieces beside it are on the map, and no garden fence stands there.  And stairs into the river stand in a
+    notch of the quay (river_stairs.py)."""
     part = _part(rx, rn)
     for tail in ("", "_outside"):
         poly, attr = part.get("poly" + tail, {}), part.get("attr" + tail, {})
@@ -67,6 +72,7 @@ def load_part(rx, rn):
                 if test(poly[old][k], attr[old][k]):
                     poly.setdefault(new, []).append(poly[old].pop(k))
                     attr.setdefault(new, []).append((look, attr[old].pop(k)[1]))
+    part["fence"] = [{**x, "line": c} for x in part["fence"] for c in (wall_heights.off_quay(x["line"]) if x["material"] == "guess" else [x["line"]])]
     river_stairs.cut(part, shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION))
     return part
 
@@ -95,15 +101,45 @@ def holes(box, ground):
     return [x for x in parts if x.geom_type == "Polygon" and x.area > HOLE and not x.buffer(-HOLE_WIDTH / 2).is_empty]
 
 
+@functools.lru_cache(maxsize=1)
+def feet():
+    """[polygon]: the first metres of the street beyond each end of a deck that lies on the ground, as wide as the deck"""
+    out = []
+    for w in (w for d in D.load() for w in d["way"] if w["kind"] == "street"):
+        for a, b, on in ((w["line"][0], w["line"][1], w["on_ground"][0]), (w["line"][-1], w["line"][-2], w["on_ground"][1])):
+            if on:
+                u = (a - b) / np.hypot(*(a - b))
+                out.append(shapely.buffer(shapely.linestrings([a - u * 0.3, a + u * min(w["half"], FOOT_LONG)]), w["half"], cap_style="flat"))
+    return np.array(out, object)
+
+
+def join_decks(r, box):
+    """A street of the map begins with a round end.  Where it goes on from a deck this left two green corners in the roadway, at 303 places in the city: they become street."""
+    road, attr = r["poly"].get("road", []), r["attr"].get("road", [])
+    for x in shapely.intersection(feet()[shapely.intersects(feet(), box)], box):
+        part = shapely.area(shapely.intersection(np.array(road, object), x))
+        if part.sum() < 0.55 * x.area:                             # no street goes on here
+            continue
+        like = attr[int(part.argmax())]
+        for c in SOFT & r["poly"].keys():
+            for k in reversed([k for k, g in enumerate(r["poly"][c]) if shapely.intersects(g, x)]):
+                corner = [q for q in shapely.get_parts(shapely.intersection(r["poly"][c][k], x)) if q.geom_type == "Polygon" and q.area < CORNER]
+                if corner:
+                    rest = [q for q in shapely.get_parts(shapely.difference(r["poly"][c][k], shapely.union_all(corner))) if q.geom_type == "Polygon"]
+                    r["poly"][c][k:k + 1], r["attr"][c][k:k + 1] = rest, [r["attr"][c][k]] * len(rest)
+                    road += corner
+                    attr += [like] * len(corner)
+
+
 def region_ground(rx, rn):
     """-> polygons, class codes, numbers of the looks, words of the map for the surface, heights over the carriageway, everything else of the region"""
-    r = load_part(rx, rn)
+    r, box = load_part(rx, rn), shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
+    join_decks(r, box)
     polys, code, look, word, lift = [], [], [], [], []
     for tail in ("", "_outside"):
         for c, items in r.get("poly" + tail, {}).items():
             for g, (s, l) in zip(items, r["attr" + tail][c]):
                 polys.append(g), code.append(P.GROUND_CODE[c]), look.append(ground_look.NUMBER[ground_look.look(c, s)]), word.append(s), lift.append(l)
-    box = shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
     for g in in_landmarks.bare(box, np.array(polys, object)) + holes(box, np.array(polys, object)):      # yards inside landmarks, floors under roofs, light shafts
         polys.append(g), code.append(P.GROUND_CODE["court"]), look.append(ground_look.NUMBER[ground_look.look("court", "unknown")]), word.append("unknown"), lift.append(kerbs.PAVEMENT)
     return np.array(polys, object), np.array(code), np.array(look), np.array(word, object), np.array(lift, float), r
@@ -333,7 +369,7 @@ class Ground:
         ang = np.where(stone[comp[keep]], np.round(level / 180 * 32).astype(int) % 32 * 8, np.where(framed[comp[keep]], 0, ang))
         m.surface(e, n, P.qy(h[f[keep]] + over(np.flatnonzero(keep)[:, None], f[keep])), ne, nn, f[keep], fc[keep], np.zeros(keep.sum(), int), looks[comp[keep]] | ang << 8, P.tile_of(ce[keep], cn[keep], rx, rn))
         # steps between two surfaces: from the lower one up to the higher one, seen from the lower side
-        a, b, edge, _, _ = pairs(f, len(v))
+        a, b, edge, alone, rim = pairs(f, len(v))
         s = np.flatnonzero((fc[a] >= 0) & (fc[b] >= 0))
         a_, b_, p, q = a[s], b[s], edge[s, 0], edge[s, 1]
         more = np.stack([over(a_, p) - over(b_, p), over(a_, q) - over(b_, q)])              # how far a lies above b at both ends
@@ -354,6 +390,13 @@ class Ground:
         fp, fq = (self.level(polys, of[comp[wet]], e[k], n[k]) - FOOT for k in (p, q))
         s = (fc[land] >= 0) | (np.minimum(tp - fp, tq - fq) > FOOT)  # houses that stand in the river have no bank
         m.quads(at[p[s]], at[q[s]], tp[s], tq[s], np.minimum(tp - 0.05, fp)[s], np.minimum(tq - 0.05, fq)[s], P.GROUND_CODE["quay"], 0)
+        # and where the edge of a quay runs along the border of the region, so that the river lies in the next one
+        d = at[rim[:, 1]] - at[rim[:, 0]]
+        beyond = at[rim].mean(1) + np.column_stack([d[:, 1], -d[:, 0]]) / np.maximum(np.hypot(*d.T), 1e-9)[:, None] * BEYOND
+        s = np.flatnonzero((fc[alone] >= 0) & shapely.contains_xy(ground_slopes.shore()[0], *beyond.T))
+        (p, q), up_ = rim[s].T, up[comp[alone[s]]]
+        fp, fq = (t.water_level(e[k], n[k]) - FOOT for k in (p, q))
+        m.quads(at[p], at[q], h[p] + up_, h[q] + up_, np.minimum(h[p] + up_ - 0.05, fp), np.minimum(h[q] + up_ - 0.05, fq), P.GROUND_CODE["quay"], 0)
         self.water(m, polys[code == P.GROUND_CODE["water"]], rx, rn)
         return m.finish()
 

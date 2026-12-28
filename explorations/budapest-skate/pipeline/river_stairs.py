@@ -12,6 +12,8 @@ import ground_slopes
 import packlib as P
 
 REACH = 4.0                                                        # metres: a flight that comes nearer to the river than this leads into it
+BEND = 0.85                                                        # cosine: where a flight along the quay turns more than this, its last metres lead into the river, and the steps end before them
+LAP = 0.04                                                         # metres by which the wall at the head of the notch covers the end of the highest tread, so that no crack is left
 ROOM = 0.12                                                        # metres between the steps and the wall of the notch
 OPEN = 0.6                                                         # metres by which a notch reaches into the river
 ALONG = 1.5                                                        # metres: when both ends are about equally far from the water, the flight runs along the quay
@@ -27,7 +29,12 @@ def way_down(x):
         return None
     first, last = shapely.distance(shapely.points(c[[0, -1]]), river)
     climbs = last - first if abs(last - first) > ALONG or not x["up"] else x["up"]                       # more than 0: from the first point to the last one
-    return c[::-1] if climbs > 0 else c
+    c = c[::-1] if climbs > 0 else c
+    if open_side(c) is not None:
+        d = np.diff(c, axis=0)
+        turned = np.flatnonzero(d @ d[0] < BEND * np.hypot(*d.T) * np.hypot(*d[0]))
+        c = c[:turned[0] + 1] if len(turned) else c
+    return c
 
 
 def open_side(c):
@@ -44,6 +51,7 @@ def open_side(c):
 def notch(x, c):
     """x: flight, c: its line from way_down().  -> polygon that becomes water, open to the river"""
     river, half, side = ground_slopes.shore()[0], x["width"] / 2 + ROOM, open_side(c)
+    c = np.vstack([c[0] + (c[1] - c[0]) / np.hypot(*(c[1] - c[0])) * LAP, c[1:]])
     if side is not None:
         far = c + side * (max(half, *shapely.distance(shapely.points(c), river)) + OPEN)
         return shapely.union(shapely.buffer(shapely.linestrings(c), half, cap_style="flat"), shapely.Polygon([*c, *far[::-1]]))
@@ -58,12 +66,13 @@ def levels(ground, c):
 
 
 def flight(x, c, top, water):
-    """-> as pack_lines.flight(): points at the front edge of each step, climbing, and the end of the last one (e, n, height of the tread), and the height of a step"""
+    """-> as pack_lines.flight(): points at the front edge of each step, climbing, and the end of the last one (e, n, height of the tread), and the height of a step.
+    The wall at the head of the notch is the highest rise: there is one tread less than there are rises"""
     height, s = top - (water - UNDER), np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]
     n = x["count"] if x["count_src"] == "osm" and 0.12 <= height / x["count"] <= STEEPEST else round(height / RISE)
-    n = max(min(n, int(s[-1] / TREAD)), int(np.ceil(height / STEEPEST)))
-    at = s[-1] * np.arange(n, -1, -1) / n
-    return np.column_stack([np.interp(at, s, c[:, 0]), np.interp(at, s, c[:, 1]), water - UNDER + height / n * np.r_[np.arange(1, n + 1), n]]), height / n
+    n = max(min(n, int(s[-1] / TREAD) + 1), int(np.ceil(height / STEEPEST)))
+    at = s[-1] * np.arange(n - 1, -1, -1) / (n - 1)
+    return np.column_stack([np.interp(at, s, c[:, 0]), np.interp(at, s, c[:, 1]), water - UNDER + height / n * np.r_[np.arange(1, n), n - 1]]), height / n
 
 
 def cut(part, box):
@@ -101,7 +110,7 @@ def main():
             if c is not None:
                 water, top = float(terrain.water_level(*c[-1])), float(terrain.height(*c[0]))
                 q, rise = flight(x, c, top, water)
-                print(f"{x['id']:12} {tuple(r)} at {c[0, 0]:.0f},{-c[0, 1]:.0f}  {top:.1f} m down to {water:.1f} m: {len(q) - 1} steps of {rise:.3f} m, treads of {np.hypot(*(c[-1] - c[0])) / (len(q) - 1):.2f} m")
+                print(f"{x['id']:12} {tuple(r)} at {c[0, 0]:.0f},{-c[0, 1]:.0f}  {top:.1f} m down to {water:.1f} m: {len(q)} rises of {rise:.3f} m, treads of {np.hypot(*(c[-1] - c[0])) / (len(q) - 1):.2f} m")
 
 
 if __name__ == "__main__":
