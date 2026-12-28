@@ -39,6 +39,7 @@ def materials(k):
     k.material("beige", "#b7a68c", rough=0.6, vary=0.12)
     k.material("rose", "#96584b", rough=0.5, vary=0.14)
     k.material("slate", "#66645c", rough=0.5, vary=0.1)
+    k.material("letters", "#66645c", rough=0.9)                          # dull, or the sun makes them as bright as the band
     k.material("frieze", "#b5a68d", pattern="bands", size=(0.5, 0.085), color2="#957a6b", rough=0.6, vary=0.08)
     k.material("glass", "#242b36", rough=0.12, kind="window", pattern="panes", size=(0.17, 0.17), color2="#747a7a", line=0.016, lit=0.35)
     k.material("fan", "#4a5550", rough=0.2, kind="window", pattern="panes", size=(0.12, 0.12), color2="#aeb1a6", line=0.014, lit=0.6)
@@ -220,16 +221,19 @@ def frieze(k):
     """Ceramic band with the verse Genesis 28:17 in dark letters, a cornice of thirteen half discs above."""
     W = XR - XL
     with k.use("frieze"):
-        s8.block(k, XL, XR, FRIEZE, TOP if k.lod < 2 else TOP + 0.8, 0.12)
+        s8.block(k, XL, XR, FRIEZE, TOP if k.lod < 2 else TOP + 0.8, 0.12 if k.lod == 2 else 0.09)
         if k.lod == 2:
             return
+        # Behind the letters two plain fields with their corners in the open: with corners behind the mouldings the baked light left a dark patch in which the letters could not be read
+        for z0, z1 in ((FRIEZE + 0.18, 20.08), (20.28, TOP - 0.1)):
+            q.plane(k, s8.box_poly(XL, z0 + q.CLEAR, XR, z1 - q.CLEAR), -0.12)
     with k.use("beige"):
         for z in (FRIEZE - 0.02, 20.08, TOP - 0.1):
             s8.strip(k, W, (XL + XR) / 2, z, 0.12, 0.2, ((0, 0), (1, 0.3), (1, 1)))
         k.sweep([(0, 0), (0.42, 0.12), (0.5, 0.2), (0.5, 0.36), (-0.4, 0.4)], [(XL, 0), (XR, 0)], z=TOP)
-    with k.use("slate"):
-        q.text_on_wall(k, "מה נורא המקום הזה אין זה כי אם בית אלהים", 0.7, CX, 20.27, 0.13, 0.31)
-        q.text_on_wall(k, "וזה שער השמים", 0.68, CX - 0.4, 19.26, 0.13, 0.5)
+    with k.use("letters"):
+        q.text_on_wall(k, "מה נורא המקום הזה אין זה כי אם בית אלהים", 0.7, CX, 20.27, 0.14, 0.31)
+        q.text_on_wall(k, "וזה שער השמים", 0.68, CX - 0.4, 19.26, 0.14, 0.5)
     if k.lod == 0:
         for s in (-1, 1):                                              # rosettes and palms beside the second line
             for i in range(6):

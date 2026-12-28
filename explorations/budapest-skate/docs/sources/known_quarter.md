@@ -9,11 +9,11 @@ Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 201
 | Building | Key | State | Map pieces it stands for |
 |---|---|---|---|
 | Operetta Theatre, Nagymező utca 17 | operetta_theatre | finished, seen in the real renderer | w188329204 (auditorium and stage), w188329198 (house on the street) |
-| Orthodox synagogue, Kazinczy utca 29-31 | kazinczy_synagogue | finished, seen in the preview only | w259153134 |
+| Orthodox synagogue, Kazinczy utca 29-31 | kazinczy_synagogue | finished, seen in the real renderer | w259153134 |
 | Synagogue in Rumbach Sebestyén utca | rumbach_synagogue | finished, seen in the real renderer | w259555819, w259555837 |
 | Párizsi Nagyáruház, Andrássy út 39 | parizsi_nagyaruhaz | finished, seen in the real renderer | r20573252 |
-| Drechsler palace, Andrássy út 25 | drechsler_palace | finished, seen in the preview only | r18974 |
-| Uránia National Film Theatre, Rákóczi út 21 | urania_theatre | finished, seen in the preview only | w261802921 |
+| Drechsler palace, Andrássy út 25 | drechsler_palace | finished, seen in the real renderer | r18974 |
+| Uránia National Film Theatre, Rákóczi út 21 | urania_theatre | finished, seen in the real renderer | w261802921 |
 | Mai Manó house, Nagymező utca 20 | mai_mano_house | finished, seen in the real renderer | w25291053 |
 | Church of Saint Teréz | - | left out, no time | w25215160 (part 0) |
 | Madách theatre, Erzsébet körút 29-33 | - | left out, no time | r20144871 |
@@ -29,9 +29,13 @@ What is known for the three that are left out (metres of the game: x east, secon
 - Madách theatre: middle at (2136.8, 378.3), eave of the map 17.9 m. Three houses with fronts of their own: number 29 is the Pálffy house of 1892, 31 the new wing of 1953, 33 the north wing of 1897.
 - Hotel Memories Budapest: middle at (1495.3, -151.4), eave of the map 22.6 m.
 
-A rule for the baked light, learned from the Uránia: the light is kept in the corners of the faces. If the corners of a large plain wall lie behind raised window frames, they are dark, and the
-dark runs across the wall in streaks. The plain wall has to end under the frames, and the wall round the opening is a piece of its own. The preview of the kit does not show this fault, the real renderer does.
-Weak streaks remain at dusk on the synagogue in Rumbach Sebestyén utca (ground floor and corners of the wings) and on the green ground floor of the Mai Manó house.
+A rule for the baked light: the light is kept in the corners of the faces. If the corners of a large plain wall lie behind frames, mouldings or corner stones, they see no sky, and the dark runs
+across the wall in streaks and wedges, most of all at dusk. The preview of the kit does not show this fault, the real renderer does. The cure is `plain_wall()` in `shared_known_quarter.py`: the plain
+wall ends 6 cm outside every raised part. (A first attempt let the wall end 3 cm under the frames. That was worse.) It is used in the Uránia, in the brick storeys of the Drechsler palace and behind the
+letters of the synagogue in Kazinczy utca.
+
+Weak streaks remain at dusk: synagogue in Rumbach Sebestyén utca (ground floor and corners of the wings), synagogue in Kazinczy utca (brick wall round the gate), Drechsler palace (stone round the
+arcade), Mai Manó house (green ground floor), Operetta Theatre (ground floor under the string). The same function would remove them.
 
 ## Operetta Theatre
 

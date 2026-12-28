@@ -12,7 +12,8 @@ import shapely
 import shapely.affinity
 from shapely.geometry import Polygon
 
-from landmarks import shared_g7 as g7, shared_group8 as s8
+from kit.kit import _earcut, _parts
+from landmarks import shared_group8 as s8
 
 
 def arc(cx, cz, rx, rz, a0, a1, n):
@@ -205,6 +206,13 @@ def ribbed_arch(k, cx, z, r0, r1, d, n, a0=0, a1=180, share=0.8, mats=None, cut=
 CLEAR = 0.06                                   # metres from a raised part to the edge of the plain wall beside it
 
 
+def plane(k, shape, y=0.0):
+    """A shape in x, z as one surface in the plane y that looks to the outside."""
+    for p in _parts(shape):
+        v, f = _earcut(p)
+        k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=v)
+
+
 def around(shape, more=0.0):
     """Outline of a raised part with the margin that stays free round it. more: further metres, for the piece of wall under it."""
     return shape.buffer(CLEAR + more, join_style=3)
@@ -215,9 +223,9 @@ def plain_wall(k, whole, raised, material, pieces=(), margin="stone"):
     The light is baked for each corner: a corner under a frame or behind a moulding sees no sky, and its dark runs across the whole wall in streaks. pieces: walls that exist already."""
     covered = shapely.union_all(raised)
     with k.use(material):
-        g7.plane(k, whole.difference(around(covered)), 0.0)
+        plane(k, whole.difference(around(covered)))
     with k.use(margin):
-        g7.plane(k, around(covered, 0.02).intersection(whole).difference(shapely.union_all(list(pieces))), 0.0)
+        plane(k, around(covered, 0.02).intersection(whole).difference(shapely.union_all(list(pieces))))
 
 
 def text_on_wall(k, words, height, x, z, d=0.0, gap=0.19):
