@@ -5,6 +5,8 @@
 //   const s = g.models.set(m, {origin, capacity, moving})    many copies: s.put(i, pos, quat, scale, tint, flags), s.count = n, s.commit()
 //
 // Corner, 16 bytes: x, y, z (i16, units of the model) | normal (octahedral, 2 x i8) | u, v (i16, cm) | material, sky visibility | floodlight, lamp (u8)
+// A material above 63 is the mark of a thin part of a bridge (pipeline/landmark_thin.py): with the direction in which the corner moves in place of the normal, and the thickness of the part (mm)
+// and the metres of the corner for each metre of a side (times 1000) in place of u and v.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
 import { load } from '../core/container.js';
 import { UNIT } from '../core/gl.js';
@@ -20,7 +22,13 @@ const ATTRIBS = { aPos: 0, aOct: 1, aUv: 2, aMat: 3, iPos: 4, iRot: 5, iTint: 6,
 
 export const QUAT = 'vec3 turn(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }\n';
 
-const VS = `${COMMON}${QUAT}
+// Metres that a pixel of the picture covers at a point with the depth w.  The second row of the matrix is as long as the scale of the projection.
+const PIXEL = 'float pixelAt(float w) { return 2.0 * w / (length(vec3(vVP[0][1], vVP[1][1], vVP[2][1])) * uRes.y); }\n';
+// How wide a thin part is drawn: at least THIN.pixels, since the points of most frames would miss it otherwise and the picture would forget it, but at most THIN.least + THIN.times its thickness (metres): a
+// handrail far away does not become a beam.  Where that is less than THIN.gone pixels the part shrinks to nothing: of a row of hangers all are seen, or none.
+const THIN = { pixels: 1.1, least: 0.6, times: 3.5, gone: 0.5 };
+
+const VS = `${COMMON}${QUAT}${PIXEL}
 uniform vec3 uOrigin; uniform float uUnit;
 in vec3 aPos; in vec2 aOct; in vec2 aUv; in uvec4 aMat; in vec4 iPos, iRot, iTint;
 #ifdef MOVING
@@ -32,13 +40,21 @@ out vec3 vN, vT; out vec2 vUv; flat out uint vMat; out vec3 vLight; flat out vec
 void main() {
   vec3 p = turn(iRot, aPos * uUnit * iPos.w) + iPos.xyz + uOrigin;
   gl_Position = vVP * vec4(p, 1.0);
+#ifndef DEPTH_ONLY
+  vec3 n = vec3(aOct.x, 127.0 - abs(aOct.x) - abs(aOct.y), aOct.y); float t = max(-n.y, 0.0); n.x += n.x >= 0.0 ? -t : t; n.z += n.z >= 0.0 ? -t : t; n = normalize(n);
+  float wider = 1.0;                                               // times
+  if (aMat.x > 63u) {
+    float thick = aUv.x * 0.001, px = pixelAt(gl_Position.w), most = ${THIN.least.toFixed(2)} + ${THIN.times.toFixed(2)} * thick, wide = clamp(px * ${THIN.pixels.toFixed(2)}, thick, most) * smoothstep(${(THIN.gone - 0.1).toFixed(2)}, ${THIN.gone.toFixed(2)}, most / px);
+    p += turn(iRot, n) * (wide - thick) * 0.5 * aUv.y * 0.001; wider = max(wide / max(thick, 0.001), 1.0);
+    gl_Position = vVP * vec4(p, 1.0);
+  }
+#endif
 #ifdef MOVING
   vNow = uVPNow * vec4(p, 1.0); vWas = uVPPrev * vec4(turn(iRotB, aPos * uUnit * iPosB.w) + iPosB.xyz + uOriginB, 1.0);
 #endif
 #ifndef DEPTH_ONLY
-  vec3 n = vec3(aOct.x, 127.0 - abs(aOct.x) - abs(aOct.y), aOct.y); float t = max(-n.y, 0.0); n.x += n.x >= 0.0 ? -t : t; n.z += n.z >= 0.0 ? -t : t; n = normalize(n);
   vec3 tan = abs(n.y) > 0.9987 ? vec3(1, 0, 0) : normalize(vec3(n.z, 0.0, -n.x));                                   // direction of u, as in kit.py
-  vN = turn(iRot, n); vT = turn(iRot, tan); vUv = aUv * 0.01; vMat = aMat.x; vLight = vec3(aMat.yzw) / 255.0; vTint = iTint; vRel = p; vSeed = fract(dot(iPos.xyz, vec3(0.731, 0.377, 0.519)));
+  vN = turn(iRot, n); vT = aMat.x > 63u ? vec3(wider) : turn(iRot, tan); vUv = aMat.x > 63u ? vec2(aPos.x + aPos.z, aPos.y) * uUnit : aUv * 0.01; vMat = aMat.x; vLight = vec3(aMat.yzw) / 255.0; vTint = iTint; vRel = p; vSeed = fract(dot(iPos.xyz, vec3(0.731, 0.377, 0.519)));
 #endif
 }`;
 
@@ -145,8 +161,11 @@ in vec3 vN, vT; in vec2 vUv; flat in uint vMat; in vec3 vLight; flat in vec4 vTi
 in vec4 vNow, vWas; layout(location = 4) out vec2 g4;
 #endif
 void main() {
-  Mat m = material(vMat); Surface s = surface();
-  vec3 N = normalize(vN), T = normalize(vT - N * dot(vT, N)), B = cross(N, T); vec2 dx = dFdx(vUv), dy = dFdy(vUv); float px = max(length(dx), length(dy));
+  Mat m = material(vMat & 63u); Surface s = surface();
+  vec3 N = normalize(vN), tan = vT; float lamp = 1.0;
+  if (vMat > 63u) { lamp = 1.0 / (vT.x * vT.x);                    // a lamp that is drawn larger sends out no more light
+    N = normalize(cross(dFdx(vRel), dFdy(vRel))); tan = abs(N.y) > 0.9987 ? vec3(1, 0, 0) : vec3(N.z, 0.0, -N.x); }       // a thin part: the normal of the face
+  vec3 T = normalize(tan - N * dot(tan, N)), B = cross(N, T); vec2 dx = dFdx(vUv), dy = dFdy(vUv); float px = max(length(dx), length(dy));
   float open = openness(vLight.x, N.y); s.normal = N; s.sky = open;
   if (m.pattern == 12) {                                           // lattice: holes between bars, seen from far away as a veil
     vec2 f = abs(fract(vUv / m.size) - 0.5) * m.size; float w = m.line * 0.5, solid = min(f.x, f.y) < w ? 1.0 : 0.0, share = saturate(m.line / m.size.x + m.line / m.size.y);
@@ -166,7 +185,7 @@ void main() {
     s.albedo *= mix(0.72, 1.0, smoothstep(0.05, 0.55, open + 0.25 * vnoise(vUv * 0.8)));           // soot where rain does not reach
 #endif
     s.sky = hollow(open, lum(s.albedo));
-    if (m.kind == 3) s.glow += LAMP_GLOW(m); else s.glow += s.albedo * bakedLight(m, vLight.y, vLight.z);
+    if (m.kind == 3) s.glow += LAMP_GLOW(m) * lamp; else s.glow += s.albedo * bakedLight(m, vLight.y, vLight.z);
     if (m.kind == 2) { s.model = MODEL_GLASS; s.rough = m.rough; }
   }
 #ifdef MOVING
