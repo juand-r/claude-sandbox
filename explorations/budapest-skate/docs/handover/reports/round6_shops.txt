@@ -1,0 +1,126 @@
+BRANCH
+round6-shops
+
+COMMIT
+555de4f0a5cd44c70178985475580cd6cbc13860
+
+WORKTREE
+/home/user/claude-sandbox/.claude/worktrees/wf_668b2d53-aa4-3/explorations/budapest-skate
+
+DONE
+- what: Kádár Étkezde, the front (first in the brief, with the correction of the person of 17:15).
+  before: Grey house with balusters and a balcony, three round-arched fronts with green boards ÉTTEREM, green letters KÁDÁR ÉTKEZDE on the wall, lit all night.
+  after: Two tomato red ovals beside one tall opening with round corners; the white frame of today in it (door on the left, one broad window without a bar, menu in a red frame, wine red KÁDÁR / ÉTKEZDE / ANNO 1957 on
+  clear glass, round blue sticker, roller shutter over the top row with light between its slats); yellow grooved wall, grey foot; to the right one broad arched window with bars; plain floors above; next house to the left
+  with a barred arched window. No wooden panels, no green, no balusters, no plaque, no letters on the wall. The cloth and the person outside the window are left out. KNOWN from photographs: opening, frame, lettering,
+  ovals, wall, room, next house. INFERRED: sizes, text of the sticker, the two small lines of the ovals (taken from the pane), how the broad barred window looks from the street and that there is only one, gate, upper
+  floors. The complete table is in docs/STREET.md.
+  how_verified: Seven pictures at tier low, 1366x1024, and one at tier high, taken from a private build with the code of commit 41454744 (later commits touch only other shops and the document), all looked at. Sheets
+  before_after.jpg and beside_photographs.jpg. It closes at 17:00, so the December picture is taken at 16:45; the night picture at 22:00.
+- what: Kádár Étkezde, the room behind the glass.
+  before: Generic eating place with blue chequered half curtains.
+  after: Pale blue walls, cream above, pine boards, black and white floor, red and white cloths, small framed pictures, one flag, iron chandelier, glazed lobby with bottles and boxes. By day the walls are no longer steel
+  blue (daylight in all shop rooms is less blue now), in the evening warm, after closing dim and without guests. Found in the last pictures and repaired: the shutter had turned dark green by lot, the flag hung twice, the
+  boards were about 2.5 times too bright beside the wall. Faces, portraits and certificates of the photographs are not in the game.
+  how_verified: Pictures nose_june, door_june, nose_dec, pav_night; colour of the boards compared with the wall beside them in the photograph.
+- what: One table for places with a look of their own.
+  before: None.
+  after: pipeline/places_own.json, explained and checked by places_own.py; the shader knows no single place; part of the layer of today (docs/ERAS.md). How to add a place is in docs/STREET.md.
+  how_verified: tests/places_own_test.py, 5 ok.
+- what: Memorial plaques.
+  before: 1,150 of the map, all with invented persons and years, 549 of them over a door or window.
+  after: One plain plate without readable text. 485 hang beside the opening (moved 0.95 m in the middle, at most 5.13 m), 64 found no free wall and are left out.
+  how_verified: Counted by plaque_places.py for the whole city; the plate was looked at in a picture. Only region 1,0 was packed with it.
+- what: Small old eating houses behind the carved wooden front.
+  before: 25 of the map and 84 invented ones (nine regions).
+  after: 11 and 37. If a house has two kinds of shop fronts, such a place takes the simpler one. Four photographs of 2018 to 2024 support 'not usually', no share.
+  how_verified: Counted in the nine packed regions before and after.
+- what: Words on invented shops in well-known streets.
+  before: The same list of words as in any side street.
+  after: A list of its own for the best-known streets (FINE in names_rules.py) with more empty boards; no invented word that a real shop within 70 m already says; fashion houses carry their name alone; no second sign on
+  Lehel Csarnok, Vígszínház and New York Café, which have their own letters.
+  how_verified: Four tests in tests/shops_test.py; pictures of the well-known fronts.
+- what: Windows that contradict the name.
+  before: 219 of 5,182 shops whose name says a trade stood before another room.
+  after: 171 of 5,183 by the same rules; nearly all the rest are chance words (for example 'Tolltisztító Szalon'). Five new kinds with fitting windows: escape rooms 22, coffee and tea 24, chocolate 25, porcelain 14,
+  cloth 57. The name corrects the tag at 87 of 25,799 places.
+  how_verified: Same script before and after on objects.pkl; pictures of E-exit, Nespresso, Lindt, Zsolnay, Röltex, 'I love textil'.
+- what: Lamps before closed windows, signs before doors.
+  before: The pavement before closed shops was lit all night. 7 of 1,747 doors in three regions had a sign before the leaf.
+  after: The light goes out with the shop. 0 doors.
+  how_verified: tests/hours.test.mjs compares the opening hours in the shader and in the lamp map; Kádár at 22:00 and Király utca at 23:00 in pictures; shops_test.py for the doors.
+- what: index.json in r6/places/build/web2/city.
+  before: One region.
+  after: 278 regions. The old file is kept as r6/shops/places_index_one_region.json.
+  how_verified: Sizes checked against the files.
+- what: Shop fronts that visitors know: 22 on Andrássy út, Váci utca, Király utca, Ráday utca, Nagymező utca, the ring and near them, and four more for the new kinds, from the pavement at tier low.
+  before: Of the 22, three windows did not fit: Zsolnay (gifts and T-shirts), Lindt (cakes, guests at tables), Frici papa (white tablecloths). The accents of Komédiás touched the line above; New York Café had a second
+  board. Among the four more, Nespresso showed old clocks and plates.
+  after: Name, trade and window agree at all of them, except New York Café, which has dark glass and no room.
+  how_verified: Every picture looked at; sheet well_known_fronts.jpg. The fronts that needed no repair were taken around 17:40 with an older list of words; the repaired ones are new. E-exit still shows a sale poster
+  there; it was removed afterwards and not photographed again.
+- what: Steps for packing the whole city once.
+  before: Not written down.
+  after: In lead_must below and in docs/STREET.md, 'Before the next packing of the whole city'.
+  how_verified: The commands for the street objects ran through in my private build (18:27 to 18:33): shops identical, parked cars 242,739 to 242,746. objects_fronts.py was not run by me; the team 'places' ran it at
+  04:49. Baking, plaque and rooms were run by me as well.
+
+TESTS
+Tests of my area on 2a2c11b7 (the last commit changes only docs/STREET.md): node facade, hours, trades, rooms, lampmap, props, streaks: 45 pass, 0 fail. places_own_test.py 5 ok, facade_rules_test.py 17 ok, shops_test.py
+17 ok on the regions 1,0 0,-2 -2,-1 of my private build.
+All 60 node test files were started between 18:18 and 18:33 on commits b20a9eb2 to 2a2c11b7: 55 pass completely, 4 fail in one test each, 1 not finished.
+- names_text, 'all signs of the packed regions': the regions of the shared build have the words of an older list; repeat after the whole city is packed.
+- landing_stages ('gangway 37 comes from the side of the ships') and lines (test 9, handrail across the foot of stairs): fail in the same way with the shared packed city, without my regions.
+- traffic, 'Oktogon at 17': 36 cars stand still. Same failure in the lead's checkout with the same traffic.bin; my branch changes no traffic file.
+- landmark_solids: stopped by me after three minutes, no result.
+
+PICTURES
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/before_after.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/beside_photographs.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/sq_june.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/pav_june.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/door_june.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/nose_june.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/pav_dec.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/nose_dec.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/pav_night.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/pav_high.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/kadar/well_known_fronts.jpg
+- /tmp/claude-0/s/116568036333/scratchpad/r6/shops/last4/roltex.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/shops/last7/nespresso.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/shops/last7/escape.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/shops/last7/newyork.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/shops/last7/textil.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/shops/last8/zsolnay.png
+
+LEAD MUST
+- git merge round6-shops   (you have it only up to 35425acd of 18:03; eight later commits are missing. A trial merge with lead-round6 at db2df582 had no conflict. In an earlier trial web/src/main.js conflicted between
+  lead-round6 and round6-tablet, and ENGINE.md, settings.js and main.js between lead-round6 and round6-memory-rest, both without my branch)
+- In the game folder, copy what is not in git: W=/home/user/claude-sandbox/.claude/worktrees/wf_668b2d53-aa4-3/explorations/budapest-skate; cp $W/web/data/pieces/* web/data/pieces/; mkdir -p web/data/rooms; cp
+  $W/web/data/rooms/* web/data/rooms/; cp $W/web/data/props/plaque.bin $W/web/data/props/plaque.json web/data/props/   (your web/data has no rooms folder at all, and pieces of 23 December)
+- Or, if the worktree is gone, make them inside pipeline/: python -m modules.base bake shop_tall shop_broad grd_arch_bars ecl_pair_frame && python pack_pieces.py; python props/figures.py plaque; python pack_rooms.py
+- Do not copy web/data/names from my worktree: steps 21 and 22 must make the words and all regions in one run
+- Before pack_all.sh, inside pipeline/, about six minutes: python objects_fronts.py && python objects_furniture.py && python objects_places.py && python objects_parking.py && python objects_names.py && python objects.py
+  join   (the shared objects.pkl is of 26 December; these are not steps of pack_all.sh)
+- bash pack_all.sh for the whole city. If other branches change the ground, from step 1. For my part alone these steps are needed, each for all regions: 6 facade_table, 9 landing_stages (before 19), 10 pack_buildings, 14
+  pack_library, 18 pack_shops, 19 pack_props, 21 and 22 pack_names, 24 pack_walks, 25 pack.py all, 26 pack_far, 27 pack_lamps, 35 pack_rooms. Not with single regions only: the game stops with an error when two loaded
+  regions have different lists of words
+- Other steps also read objects.pkl and should run in the same pass: 15 pack_traffic, 17 pack_wires, 23 pack_trees, 28 and 29 pack_albedo
+- Afterwards: node --test tests/names_text.test.mjs and python tests/shops_test.py must pass completely
+- To look at the state without packing: WEB_DIR=/tmp/claude-0/s/116568036333/scratchpad/r6/shops/web8 DATA_DIR=/tmp/claude-0/s/116568036333/scratchpad/r6/shops/pic6 node tools/shot.mjs ...   (eleven regions, loaded
+  within 450 m; code of 18:23, without the last change of the posters)
+
+OPEN
+- Only eleven regions are packed with all this (1,0 1,-1 2,0 2,-1 0,0 0,-1 1,1 2,1 0,1 0,-2 -2,-1), and pictures were taken only in the middle of Pest. The rest of the city has not been seen with it.
+- Kádár: the bars of the broad window look dashed at tier low from across the street. The darker wall right of the second oval in the photograph is not modelled. The broad window from the street, the gate and the upper
+  floors are inferred. The game knows no days of the week, so it is open from 11 to 17 on every day.
+- Plaques were packed only in region 1,0; the move beside the openings is counted for the whole city, not looked at elsewhere.
+- Counts of old shops behind the wooden front are for nine regions; count again after the whole city is packed.
+- Window frames of other houses are painted planks whose joints show from less than about 3 m.
+- New York Café is a landmark model with dark glass and no room behind it. The house of Gerbeaud is still the plain one in these pictures. The house of Művész shows bare bricks where the photograph of 2021 shows only
+  soot.
+- Seen by chance and not mine: a brown beam hangs slanting between string course and balcony on the ring, Erzsébet körút 10-12 (x 2229.6, z -95.5; picture last7/textil.png).
+- The 87 kinds corrected by name and the 171 remaining contradictions were checked as lists, not in pictures.
+- Files of other areas that this branch changes, for your review: web/src/world/lamps.js, city_worker.js, facade/layout.js, glsl.js, surfaces.js, furnish.js, outfits.js, trades.js; pipeline/pack_props.py, prop_kinds.py,
+  props/figures.py, modules/ground.py, eclectic.py, layers.json, facade_table.py, objects_places.py, pack_all.sh.
+- The state and the open points are also in docs/STREET.md and in /tmp/claude-0/s/116568036333/scratchpad/r6/shops/notes.md. None of my jobs runs any more; my private build stays mounted at r6/shops/build.

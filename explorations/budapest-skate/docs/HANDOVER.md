@@ -49,7 +49,20 @@ Version 5.1 (28 December, 18:00 UTC, artifact version 1798480846-ec16, 462 files
 
 Everything below is on this branch (`claude/gallant-galileo-egxsnh`), also what is half finished. **The program on this branch needs a city that is packed anew** (rooms, signs, shop fronts and ground have new forms); with the packed data of version 5 it does not run. To go back to what is published, take commit 6b7e1546.
 
-@@TABLE@@
+| area | state | report, brief |
+|---|---|---|
+| map, memory | done, published as version 5.1 | `reports/round6_tablet.txt` |
+| river, ground | done and joined. The false walls are gone, the gangways reach the quay, Ráday Gedeon utca is no longer steep, stairs end at the kerb. Eleven of 278 regions are packed; 224 regions of the divided ground are still to be made. | `reports/round6_land.txt` |
+| shops, signs, rooms, Kádár étkezde | done and joined; eleven regions packed. Nobody except the makers has checked it. | `reports/round6_shops.txt`, brief `round6/kadar.md` |
+| well-known buildings | @@N@@ models finished, about a dozen of the list not begun. Nobody except the makers has compared them with the photographs. | `reports/round6_known_*.txt`, sources `docs/sources/known_*.md`, brief `round6/known.md` |
+| roofs from the aerial photograph | begun: the lean of the photographs is solved, the colours are not read yet | `reports/round6_roofs_state.txt`, brief `round6/roofs.md` |
+| courtyards and squares from the aerial photograph | begun: thirteen new pavings of squares are in, no courtyard yet | `reports/round6_yards_state.txt`, brief `round6/yards.md` |
+| houses (styles, window types of offices 1957 to 1990, a hundred houses beside their photograph) | not begun | brief `round6/houses.md` |
+| readings of houses in words | 1,120 of 1,768 houses, 3 of 23 estates, unchecked | `readings/README.md` |
+| street life (jam at Oktogon, number of people, leaning trees, shadows beyond 1.3 km) | not begun | brief `round6/street.md` |
+| checks (page tests, 30 views, floor of the Széchenyi Bath) | not begun | brief `round6/checks.md` |
+
+(Paths from `docs/handover/`.)
 
 Next steps, in this order:
 

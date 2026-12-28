@@ -1,0 +1,191 @@
+BRANCH
+round6-known-lipot
+
+COMMIT
+cb60349fb95ca388d27fc1c3041572e1abb89942
+
+WORKTREE
+/home/user/claude-sandbox/.claude/worktrees/wf_662a60c9-bd3-3/explorations/budapest-skate
+
+MODELS
+/tmp/claude-0/s/116568036333/scratchpad/r6/known/lipot/models
+
+BUILDINGS
+- key: ministry_agriculture
+  name: Ministry of Agriculture, Kossuth Lajos tér 11
+  state: finished
+  replaces: ["r7700814", "w1245205432"]
+  triangles: [31896, 9464, 1310]
+  kilobytes: 223.6
+  photographs: Földművelésügyi Minisztérium - 2015.03.18 (1), 2015, CC BY-SA 4.0; Hungarian Ministry of Agriculture 2014, CC0; Földművelésügyi Minisztérium (2), 2018, CC BY-SA 4.0; Bau, Kossuth Lajos Platz 11, 2026, CC
+  BY-SA 4.0; Architekturmodell Landwirtschaftsministerium, 2024, CC BY-SA 4.0; gates and arcades 2019 (Globetrotter19), CC BY-SA 3.0; 13 in all, listed in docs/sources/known_lipot.md
+  right: Middle block, loggias, arcades, storeys and window axes of the front lie as in the photograph of 2015 (scale from the outline, about 3 percent). Three walking lines through the arcades are free in the passage
+  test. Solids test 0 m2 open, 0 m2 invisible.
+  guessed: Back towards the inner street, courts, glass roof over the middle court, depth of the arcades (4.8 m).
+  weak: Level 0 is 6 percent above the limit of 30,000 and level 2 (1,310) is above the limit too. The house has been a building site since 2022: the model shows the finished state with the new roof and no scaffolding.
+  The renderer picture is from an export some minutes older than the final one.
+- key: bedo_house
+  name: Bedő house, Honvéd utca 3
+  state: finished
+  replaces: ["r12981"]
+  triangles: [3943, 917, 353]
+  kilobytes: 40.3
+  photographs: Bedő-ház (7) and Bedő-ház - Ground level, 2015, CC BY-SA 4.0; Magyar Szecesszió Háza - légi felvétel, 2018, CC BY-SA 4.0
+  right: Openings, bay of wood and glass, gable, balconies and shop portals lie on the photograph of 2015. A hole in the wall above the right shop was found and is gone in the last picture. Solids test 0 m2.
+  guessed: Yard and back.
+  weak: The shutters are closed at random windows, not at those of the photograph. The carved name BEDŐ-HÁZ over the right portal is kept as part of the front of 1903.
+- key: adria_palace
+  name: Adria palace, Szabadság tér 16
+  state: finished
+  replaces: ["r3516896"]
+  triangles: [20047, 3995, 982]
+  kilobytes: 146.6
+  photographs: Budapest, Szabadság tér 16, Adria-palota, 1 to 4, 2024, CC0; Adria Palast Budapest, 2015, CC BY-SA 4.0; Budapest - Adria Hajóstársaság palotája, 2017, CC BY 2.0; Szabadsag ter, 2008, GFDL; "Adria" (11791.
+  számú műemlék), 2011, CC BY-SA 2.5 hu
+  right: Curved front, six columns, round corners with domes, gable and high roof fit the photograph of 2024 taken from the lawn. Solids test 0 m2.
+  guessed: The two side fronts beyond their first bays, court.
+  weak: Reliefs are simple shapes. Level 2 (982) is above the limit. The renderer picture is from an export some minutes older than the final one.
+- key: white_house
+  name: White House, Széchenyi rakpart 19
+  state: finished
+  replaces: ["r11764"]
+  triangles: [11034, 2275, 544]
+  kilobytes: 44.9
+  photographs: White house Budapest, 2013, CC BY-SA 3.0; Fehér Ház (03), (09), (1), (02), (08), December 2015, CC BY-SA 4.0; Fehér Ház - 2014.10.05, 2014, CC BY-SA 4.0; Széchenyi rakpart 19, a Balaton utca felől nézve,
+  2017, CC BY-SA 3.0; 20130612 Budapest 205, 2013, CC BY-SA 3.0
+  right: With the camera of the photograph from the river fitted, the length, the ends of both wings and the top of the wall agree. The rows of windows stand 3.6 percent closer together than in the photograph (half a
+  metre over the whole height). Small windows of the narrow fronts corrected to three by three. The way through the colonnade is free. Solids test 0 m2.
+  guessed: Front towards Balassi Bálint utca, inner court, windows behind the colonnade, small windows at the north end.
+  weak: Level 2 is 44 triangles above the limit. Year 1947 is from the map, a photograph of 1950 shows it finished. No architect given, because no source could be opened.
+- key: danube_palace
+  name: Danube Palace, Zrínyi utca 5
+  state: finished
+  replaces: ["w24052098"]
+  triangles: [11769, 2118, 470]
+  kilobytes: 85.8
+  photographs: Oláh Igor-5 ker Zrínyi utca 5 szám, 2013, CC BY-SA 3.0; Lipóttelepülési Casino Bp., 2013, CC BY-SA 3.0; Lipótvárosi Casino; Duna-palota (674. számú műemlék), 2010, CC BY-SA 2.5 hu; Duna Palace, Budapest,
+  2026, CC BY-SA 4.0; Duna Palota, 2017, CC BY 2.0
+  right: Corner with dome, columns, balconies, giants and the bust in the niche fit the photograph of 2013; both long fronts have the same storeys and rhythm. Solids test 0 m2.
+  guessed: End of the front in Nádor utca, yard, ground floor of the entrance block, two doors.
+  weak: The colour is a little more yellow than in the photograph of 2013. The year is not certain: Wikipedia gives 1883 to 1885 for the building and 1897 for the opening; the model says 1897.
+- key: st_francis_church
+  name: Church of Saint Francis of Assisi, Bakáts tér
+  state: finished
+  replaces: ["w54246264"]
+  triangles: [20514, 3779, 1016]
+  kilobytes: 122.4
+  photographs: Saint Francis of Assisi Church of Ferencváros (Budapest) 2026, CC BY-SA 4.0; Assisi Szent Ferenc Plébánia Templom, 2014, CC BY-SA 3.0; Hungary 2010-02-27, CC BY 2.0; panoramio (3), 2015, CC BY 3.0; Szent
+  Ferenc templom tornya, 2018, CC BY-SA 3.0; portal detail, 2015, CC BY-SA 3.0; Brück & Sohn postcard, 1906, CC0
+  right: Tower, gallery, belfry, clocks, spire, stair turrets and portal agree with three photographs whose cameras were solved together (about 0.3 m). Brick colour measured against the stone in the photograph of 2026.
+  Solids test 0 m2.
+  guessed: North side, transept windows, far side of the choir, sacristies.
+  weak: Level 2 is above the limit of 900. In unpacked files the walls between the buttresses look nearly black; the packing repairs this (area with light below 0.05 goes from 1,910 to 993 m2).
+- key: st_joseph_church
+  name: Church of Saint Joseph, Horváth Mihály tér
+  state: finished
+  replaces: ["w164704143"]
+  triangles: [16144, 3866, 624]
+  kilobytes: 107.9
+  photographs: Budapest, józsefvárosi plébániatemplom 2022 01 and 02, 2022, CC BY-SA 4.0; Józsefvárosi r.k. templom (916. számú műemlék) 2 and 3, 2011, CC BY 2.5 hu; Józsefvárosi Plébániatemplom and hátulról, 2012, CC
+  BY-SA 3.0; Budapest, Szent József plébániatemplom, 2012, CC BY-SA 3.0; Saint Joseph Church north portal, 2016, CC BY-SA 3.0
+  right: Two towers, gable, balustrade, side portals fit the photographs of 2022 (front) and 2011 (side); left and right agree within 0.2 m. White, as since the repair of 2020. Solids test 0 m2.
+  guessed: Reliefs, far side of the choir, colour of the roof after the repair, ground floor doors of the sacristies.
+  weak: The outline on the map is too small: the front of the model stands 3.1 m further out and is 2.9 m wider on each side, as in the aerial photograph, so the ground there has to be looked at after packing. The
+  renderer picture is from an export some minutes older than the final one.
+- key: corvin_cinema
+  name: Corvin cinema, Corvin köz
+  state: finished
+  replaces: ["w26734077"]
+  triangles: [9751, 1882, 337]
+  kilobytes: 68.5
+  photographs: CorvinMozi, 2014, CC BY-SA 3.0; Budapest Corvin-mozi oldalbejarat 0814, 2010, GFDL; Kino Corvin, S Eingang, Haupteingang, Relief Matthias Corvinus, 2021, CC BY-SA 3.0
+  right: Entrance with three doors, reliefs, round bay, thick round corners and south side fit the photographs of 2014 (camera good to about 0.3 m) and 2010. Solids test 0 m2.
+  guessed: North side (like the south side), back, number of windows in the long recess, height of the metal roof within about 1 m.
+  weak: Ravens and the group over the door are simple. Letters, billboards and posters are left out on purpose. The renderer picture is from an export some minutes older than the final one.
+- key: erkel_theatre
+  name: Erkel theatre, II. János Pál pápa tér 30
+  state: finished
+  replaces: ["w26829510"]
+  triangles: [5949, 1317, 606]
+  kilobytes: 44.5
+  photographs: Erkel Theatre facade, 2016, CC BY-SA 3.0; Erkel Színház nyugati oldala, 2016, CC BY-SA 3.0; A volt Népopera, 2016, CC BY-SA 3.0; DSC 4280 - Erkel, 2016, CC BY-SA 4.0; ErkelFotoThalerTamas, 2017, CC BY-SA
+  4.0; Erkel Színház 2025, CC BY-SA 4.0
+  right: Curved front with seven tall windows, canopy and stair blocks agree with three photographs whose cameras fit within a few pixels. The way under the canopy is free. Solids test 0 m2.
+  guessed: Back, east side of the stage, blocks on the stage roof.
+  weak: Stage and west side by proportion from one photograph (about 0.5 m; windows along the wall up to 3 m off). Low wings beside the hall are not in the map outline, so the ground there has to be looked at after
+  packing. In 2025 a white sheet with letters hung before the front; the model shows the stone, without the letters ERKEL and the posters.
+- key: gundel
+  name: Gundel restaurant beside the zoo (w25227262)
+  state: left out
+  replaces: []
+  triangles: []
+  kilobytes: 0
+  photographs: Loaded for the next round, not used: Gundel étterem 1, 2, 4, 5, December 2023, CC0; GundelRestaurant-1, 2014, CC BY-SA 4.0; Gundel étterem, üveg előtető, 2018, CC BY-SA 3.0; GundelFotoThalerTamas3, 2018,
+  CC BY-SA 4.0
+  right: Nothing built.
+  guessed: Nothing built.
+  weak: No time. Description, place, height and the next command are in docs/sources/known_lipot.md.
+- key: rosary_church
+  name: Rosary church, Thököly út 56 (w257207951)
+  state: left out
+  replaces: []
+  triangles: []
+  kilobytes: 0
+  photographs: None loaded.
+  right: Nothing built.
+  guessed: Nothing built.
+  weak: No time.
+- key: pozsonyi_church
+  name: Reformed church, Pozsonyi út (w135109579)
+  state: left out
+  replaces: []
+  triangles: []
+  kilobytes: 0
+  photographs: Loaded in /home/user/budapest-raw/ref/known/pozsonyi_church, not used.
+  right: Nothing built.
+  guessed: Nothing built.
+  weak: No time.
+
+PICTURES
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/r_ministry_agriculture.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/r_bedo_house.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/r_adria_palace.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/r_white_house.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/r_danube_palace.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/r_st_francis_church.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/r_st_joseph_church.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/r_corvin_cinema.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/r_erkel_theatre.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/e3.png
+- /tmp/claude-0/s/116568036333/scratchpad/r6/known_lipot/o/c3.png
+
+LEAD MUST
+- git merge round6-known-lipot   (the main line already holds my commits up to 134f286f; new are 8aca0327 to cb60349f. tests/landmark_ways.test.mjs has three new entries at the end of WAYS, a conflict there means: keep
+  both)
+- cp /tmp/claude-0/s/116568036333/scratchpad/r6/known/lipot/models/*.bin /tmp/claude-0/s/116568036333/scratchpad/r6/known/lipot/models/*.json /home/user/claude-sandbox/explorations/budapest-skate/web/data/landmarks/
+  (nine pairs, last written 18:34 UTC; they replace any copy taken earlier)
+- cd /home/user/claude-sandbox/explorations/budapest-skate/pipeline && ONLY="0,0 0,1 1,-2 2,-1 2,-2 2,0" bash pack_all.sh   (or the run for the whole city; needed because replaces of all nine changes the ground and the
+  houses)
+- cd /home/user/claude-sandbox/explorations/budapest-skate/pipeline && /home/user/budapest-raw/venv/bin/python ../tests/landmark_solids.py -v ministry_agriculture bedo_house adria_palace white_house danube_palace
+  st_francis_church st_joseph_church corvin_cinema erkel_theatre
+- cd /home/user/claude-sandbox/explorations/budapest-skate && node --test tests/landmark_ways.test.mjs   (only after the models are copied, the new entries need them)
+- Look at the nine in the packed city on tier low, first at the ground round Saint Joseph and the Erkel theatre, whose models are larger than the outline on the map
+
+ADVICE
+Nine of twelve are finished; Gundel, the Rosary church and the Reformed church in Pozsonyi út were not begun.
+
+Numbers: the field kilobytes is the packed size of all levels. The nine take 884,659 bytes together (limit 1.4 MB). The final packing gives mean colour differences of the coarse levels of 1.3 at most. The full colour
+test (none above 6.0) ran on the exports of 18:25 UTC, before the last ones. No house of the city that is not replaced overlaps a model by more than 1 m2.
+
+Not checked: a picture inside the packed city with neighbours, ground and trees; tier low; time per frame; whether shop signs of the map still hang where a model now stands (Bedő house, Danube Palace).
+
+Two things for other models. First, drop_hidden in shared_lipotvaros.py tests only seven points of a face and removed a long sliver of the wall of the Bedő house, so the sky showed through. My group sets lv.HIDDEN = 1.0;
+older models written with lv.write may have such holes. Second, solve the camera of the photograph before judging a picture: the White House seemed to fit from an estimated place, and only the solved camera showed that
+its small windows were wrong. Patterns such as lattice show only in the real renderer, not in the preview.
+
+If triangles have to be saved: level 2 of the ministry (1,310), Saint Francis (1,016), Adria (982), Erkel (606) and White House (544), and level 0 of the ministry (31,896).
+
+Sources for years and architects, with links in docs/sources/known_lipot.md: OpenStreetMap, list of monuments, telex.hu and We Love Budapest (ministry, both churches), infostart.hu (Saint Joseph), Fortepan at Hungaricana
+(White House), Wikipedia (Danube Palace, Erkel), opera.hu and carthalia (Erkel). For Saint Francis and the Erkel theatre the pages were not opened; the facts come from the results of a search.
+
+No program of mine is running, the private build is unmounted, and the notes with the exact next command for Gundel are in docs/sources/known_lipot.md.
