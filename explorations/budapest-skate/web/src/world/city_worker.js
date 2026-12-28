@@ -10,7 +10,7 @@ import { farGround } from './ground_far.js';
 
 const CELLS_WIDTH = 1024;                                          // of the texture with the pieces of all fields
 const kept = new Map();                                            // region -> what the near meshes need
-let read, pieces, looks;
+let read, pieces, looks, kerb;
 
 const u16 = (a) => new Uint16Array(a.buffer, a.byteOffset, a.length);
 
@@ -26,11 +26,19 @@ const heights = (vb, stride, tiles, first, count) => tiles.map((t) => {
   return t[count] ? [lo / 100, hi / 100] : [1e9, -1e9];
 });
 
+// Where the faces of the kerbs lie among the triangles of each tile, for kerbstones.js: [first corner, number], from the first to the last of them
+const kerbFaces = (vb, ib, tiles) => tiles.map(([first, count]) => {
+  const v = u16(vb); let a = -1, b = -1;
+  for (let i = first; i < first + count; i += 3) { const k = v[ib[i] * 6 + 4]; if ((k & 255) === kerb && (k >> 8 & 3) === 1) { if (a < 0) a = i; b = i + 3; } }
+  return a < 0 ? [0, 0] : [a, b - a];
+});
+
 async function region({ url, id }) {
   const { meta, arrays: a } = await load(url), out = { id, meta: { rx: meta.rx, rn: meta.rn } }, move = [];
   const G = meta.ground, B = meta.buildings;
   if (G) {
     out.ground = { stride: 12, vb: a.gv.slice().buffer, ib: absolute(a.gi, G, 2, 3, 0), tiles: G.map((t) => [t[2], t[3]]), y: heights(a.gv, 6, G, 0, 1) };
+    out.ground.kerbs = kerbFaces(a.gv, out.ground.ib, out.ground.tiles);
     move.push(out.ground.vb, out.ground.ib.buffer);
   }
   if (B) {
@@ -73,7 +81,7 @@ function light({ id, lamps }) {                                    // the light 
 
 const fail = (id, e) => postMessage({ id, error: `${e.message}\n${e.stack}` });
 onmessage = ({ data }) => {
-  if (data.init) { read = houseReader(data.init.fields); pieces = data.init.pieces; looks = data.init.looks; } else if (data.drop) kept.delete(data.drop);
+  if (data.init) { read = houseReader(data.init.fields); pieces = data.init.pieces; looks = data.init.looks; kerb = data.init.kerb; } else if (data.drop) kept.delete(data.drop);
   else if (data.far) { try { const m = farGround(data.far.ground); postMessage({ id: data.far.id, far: m }, [m.vb, m.ib.buffer]); } catch (e) { fail(data.far.id, e); } }
   else if (data.near || data.light) { try { if (data.near) near(data.near); else light(data.light); } catch (e) { fail((data.near ?? data.light).id, e); } } else region(data).catch((e) => fail(data.id, e));
 };

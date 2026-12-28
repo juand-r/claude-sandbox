@@ -2,6 +2,7 @@
 // Drawn from above into textures round the camera, three maps, each four times as wide as the one before; the shader of the ground reads them.
 // Data: part "marks" of the near files (nearby.js), made by pipeline/pack_marks.py.
 import { COMMON } from '../core/glsl.js';
+import { Kerbstones } from './kerbstones.js';
 
 const REGION = 1024, UNITS = [4, 5];                               // texture units while the ground is drawn
 const LEVELS = 3, FACTOR = 4, SAMPLES = 4, PART = 256;               // PART: texels per side of the piece of a map that is drawn at once, because four samples for each texel of a whole map would take 34 to 134 MB; 512 took 6 MB more
@@ -45,7 +46,7 @@ float bars(float v, float period, float full, float w) { float n = floor(v / per
 void main() {
   uint kind = vK & 255u, shade = (vK >> 9u) & 7u; float bridge = float((vK >> 8u) & 1u), cm = uTexel * 100.0, mm = uTexel * 1000.0;
   vec3 c = vec3(0.05); float a = 1.0, rough = 0.85, metal = 0.0, paint = 0.0; vec2 q = vUv, e = abs(vUv);
-  if (kind == 0u) { float d = float(shade) / 7.0; c = mix(vec3(0.052, 0.052, 0.053), vec3(0.125, 0.122, 0.116), d); a = 0.62; rough = mix(0.72, 0.95, d); }
+  if (kind == 0u) { float d = float(shade) / 7.0; c = mix(vec3(0.052, 0.052, 0.053), vec3(0.103, 0.105, 0.110), d); a = 0.62; rough = mix(0.72, 0.84, d); }
   else if (kind == 1u) { c = vec3(0.016); a = 0.8; rough = 0.42; }
   else if (kind == 2u) {                                           // sleepers in the ballast, each 60 cm
     float n = floor(q.x / 60.0 + 0.5), k = bars(q.x, 60.0, 24.0, cm) * within(q.y, -124.0, 124.0, cm); c = mix(vec3(0.21, 0.20, 0.185), vec3(0.085, 0.065, 0.05), step(0.62, hash12(vec2(floor(n / 180.0), 3.0)))) * (0.8 + 0.4 * hash12(vec2(n, 7.0))); a = k * (1.0 - uBare); rough = 0.92;
@@ -76,7 +77,7 @@ export class Marks {
 
   init(g) {
     this.prog = g.gpu.program('marks', VS, FS, { attribs: { aPos: 0, aUv: 1, aK: 2 } });
-    this.setup(); g.nearby.on(this);
+    this.stones = new Kerbstones(g); this.setup(); g.nearby.on(this); g.city.onRegion(() => { for (const m of this.maps) m.old = true; });
   }
 
   setup() {
@@ -141,6 +142,7 @@ export class Marks {
   part(level, i, j, u, x0, z0, wide) {                             // PART texels from (i, j) on: a square of `wide` metres with the corner (x0, z0)
     const { gpu } = this.g, gl = gpu.gl, x = x0 + wide / 2, z = z0 + wide / 2;
     gpu.bindTarget(this.ms.fb, PART, PART); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]);
+    this.stones.draw(x0, z0, wide, wide / PART); gpu.use(this.prog);
     for (const r of this.regions.values()) {
       if (Math.abs(r.cx - x) > (REGION + wide) / 2 + 40 || Math.abs(r.cz - z) > (REGION + wide) / 2 + 40) continue;
       gl.uniform4f(u.uTo, (r.cx - x0) / wide, (r.cz - z0) / wide, 0.02 / wide, 0); gl.bindVertexArray(r.vao);

@@ -50,7 +50,7 @@ export class City {
     this.workers = Array.from({ length: 2 }, () => {
       const w = new Worker(new URL('./city_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = ({ data }) => { if (data.error) this.lose(data); if (data.near) { this.near.arrive(data); return; } if (data.far) { this.simple(data); return; } if (data.light) { this.g.lamps.arrive(data); return; } this.flying--; this.arrive(data); }; w.onerror = (e) => { throw new Error('City worker: ' + e.message); };
-      w.postMessage({ init: { fields: this.index.buildingFields, pieces: this.pieces.meshes, looks: this.index.looks.map((l) => l.name) } });
+      w.postMessage({ init: { fields: this.index.buildingFields, pieces: this.pieces.meshes, looks: this.index.looks.map((l) => l.name), kerb: this.index.ground.kerb } });
       return w;
     });
   }
@@ -101,7 +101,7 @@ export class City {
 
   mesh(r, name, m, stride, attribs) {
     const { gpu } = this.g, vb = gpu.buffer(m.vb), ib = gpu.buffer(m.ib, gpu.gl.ELEMENT_ARRAY_BUFFER);
-    r.mesh[name] = { vb, ib, tiles: m.tiles, vao: gpu.vao(attribs.map((a) => ({ ...a, stride, buffer: vb })), ib) };
+    r.mesh[name] = { vb, ib, tiles: m.tiles, kerbs: m.kerbs, vao: gpu.vao(attribs.map((a) => ({ ...a, stride, buffer: vb })), ib) };
   }
 
   arrive(d) {
