@@ -89,10 +89,11 @@ export class Gpu {
     return prog;
   }
 
-  ready(prog) {
+  // now: wait for the program instead of answering "not yet"
+  ready(prog, now = false) {
     if (prog.u) return true;
     const gl = this.gl, par = this.ext.parallel;
-    if (par && !gl.getProgramParameter(prog.p, par.COMPLETION_STATUS_KHR)) return false;
+    if (par && !now && !gl.getProgramParameter(prog.p, par.COMPLETION_STATUS_KHR)) return false;
     if (!gl.getProgramParameter(prog.p, gl.LINK_STATUS)) {
       const log = [gl.getShaderInfoLog(prog.v), gl.getShaderInfoLog(prog.f), gl.getProgramInfoLog(prog.p)].filter(Boolean).join('\n');
       const line = +(/ERROR: \d+:(\d+)/.exec(log)?.[1] ?? 0);
@@ -130,7 +131,7 @@ export class Gpu {
   }
 
   use(prog) {
-    if (!prog.u) this.ready(prog);
+    if (!prog.u) this.ready(prog, true);                            // a real chip needs a moment after program(), a software renderer does not: without waiting, the start of version 5.1 failed on real chips
     this.gl.useProgram(prog.p);
     return prog.u;
   }

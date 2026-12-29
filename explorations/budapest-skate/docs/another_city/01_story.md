@@ -63,6 +63,7 @@ Where version 6 stands and how to go on: [../HANDOVER.md](../HANDOVER.md).
 | 4 | 26 Dec 19:23 | 452 files, 236.2 MB | Night, shops, smaller first load, solid railings, calmer trees |
 | 5 | 26 Dec 20:39 | 453 files, 236.5 MB | Light on stone and water, bridges, people, house styles, no more freezing under vaults |
 | 5.1 | 28 Dec 18:00 | 462 files, 236.6 MB | Map drawn on the canvas of the game, less memory on tablets |
+| 5.1.1 | 29 Dec 03:08 | 462 files, 236.6 MB | Repair of one file: 5.1 stopped at its start on the tablet of the person |
 
 ## What exists at the end
 

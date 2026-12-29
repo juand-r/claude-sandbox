@@ -48,6 +48,7 @@ Coordinates in all tools: x metres to the east, y metres above the sea, z metres
 | How much work is a frame? | `node tools/count.mjs --list views.json --brief` | milliseconds | KEEP |
 | How much memory does the game hold? | `node tools/memory.mjs --tier low --size 1366x1024 --query compress=etc` (as a tablet); `compress=bc` (as a computer) | what the browser itself adds | VALUE: default place in line 88 |
 | Does it work in the engine of an iPad? | `apt-get install webkit2gtk-driver xvfb`, then `node tools/webkit.mjs --walk outdir`; about 2 GB, slow | the limits of a real iPad | KEEP |
+| Does it start on a real graphics chip? | `NODE_PATH=$(npm root -g) node docs/another_city/scripts/late_programs.mjs <release folder> out.png 1200`, once more with `"?compress=etc"` at the end; each takes half a minute | other faults of real drivers | KEEP. Version 5.1 was published without this check and stopped at its start with "Something broke" on the tablet of the person: a program was used before the chip had finished it. No browser on a machine without a chip shows that by itself |
 | What must a visitor load? | `node tools/loading.mjs --rate 1 --stay 5` | | KEEP |
 | Does the program itself get slow? | `node tools/frames.mjs --functions 25 --garbage 25` | the graphics card | VALUE: line 11 |
 | Is one landmark right? | `node tools/model.mjs landmarks/<name> sheet.png`; with viewpoints of your own: `--views views.json` | its street | KEEP |
@@ -281,7 +282,7 @@ For another city: KEEP the robots, change the places (section 3.4), and let the 
 | 9 | four robot rides of 20 minutes without a fault | `skate_robot`, section 4 | none in versions 4 and 5 |
 | 10 | 16 rides at every landmark: nothing that stops the page, few small faults | `marks.mjs`, section 4 | 110 landmarks, 19 and 20 small faults |
 | 11 | every task can be reached; the robot wins all, or the reason is known | `missions_play.mjs`, section 4 | 39 of 40 |
-| 12 | ride of four minutes in the released folder without an error | `play_page.mjs` with `--url` | 0 errors |
+| 12 | ride of four minutes in the released folder without an error, and a start with programs that are finished late | `play_page.mjs` with `--url`; `late_programs.mjs` | 0 errors; 5.1 failed the second, 5.1.1 passes |
 | 13 | picture taken away or page killed: back at the same place | `tests/visit_page.mjs --all`, once with `--webkit` | 0.00 to 0.32 m away |
 | 14 | per landmark at most 10 m2 of walls one passes through, of invisible walls, of holes in floors | `tests/landmark_solids.py -v`; limits in line 37 | largest: 8, 7, 5 m2 |
 | 15 | every landmark compared with photographs by a critic who did not build it, no "must" left | brief in [../handover/landmarks2.js](../handover/landmarks2.js) | 62 before version 2; second looks at the 35 models of 28 December were cut short |

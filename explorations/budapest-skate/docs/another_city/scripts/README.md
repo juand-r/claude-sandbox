@@ -28,6 +28,7 @@ Written for Budapest, changed so that they work for any city, and tried out on 2
 | `compare_online.py` | is the published version the same as the release, file by file |
 | `compare_releases.py` | which files differ between two release folders |
 | `marks.mjs` | robots skate at every landmark, many short rides, and list every fault |
+| `late_programs.mjs` | does the game start on a real graphics chip, which finishes its programs later than a software renderer? Before every publishing |
 | `sheet.py` | several pictures with their names on one sheet |
 | `views_across_the_city.mjs` | thirty places all over the city, looked at before a version is published |
 | `style_test/` | how often the guessed style of a house is right: the method and the numbers for Budapest |
