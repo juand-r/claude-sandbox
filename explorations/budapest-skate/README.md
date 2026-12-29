@@ -48,6 +48,7 @@ The packed regions and landmarks go to `web2/` in the build folder, everything e
 - `docs/HANDOVER.md`: where the work stopped and how to go on
 - `docs/PLAN.md`: what was asked, the decisions, how far it is
 - `docs/ENGINE.md`: how a picture is made, how the parts of the game talk to each other, the format of the files
+- `docs/another_city/README.md`: how all this was made, and how to make the same game for another city
 - `docs/reference.md`: what Dan Luu's game does, measured
 - `docs/CONTRACT.md`: coordinates and the files between the steps
 
