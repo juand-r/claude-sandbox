@@ -9,7 +9,7 @@ map.bin       everything else on the large map: house blocks, lines in the water
               Loaded when the large map is opened for the first time.
 
 The look is that of an engraved town map: filled house blocks, lines along the shores, hachures on the hills.  So this script
-prepares shapes and leaves colours and widths to web/src/ui/map_draw.js.
+prepares shapes and leaves colours and widths to web/src/ui/map_look.js.
 
 Coordinates in the files are those of the game: x metres east, z metres south.  A line is its first point and then steps of one
 signed byte in the unit of its layer; long steps are cut into pieces.  The reader is web/src/ui/map_data.js.
