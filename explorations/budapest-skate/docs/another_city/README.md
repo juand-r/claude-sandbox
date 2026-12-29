@@ -46,6 +46,16 @@ Three marks are used in all chapters:
 
 Line numbers are those of 28 December 2026. If a line does not fit any more, search for the name that stands beside it.
 
+## State of this record
+
+Written on 28 and 29 December 2026 by the AI that led the work and seven helpers, from the code, the logs and the reports. Work on it ended early, because the allowance was running out. What that means for you:
+
+- **Chapters 05 to 08** went to a second reader, who compared them with the code.
+- **Chapters 01 to 04, 09 and this page** have only been checked by those who wrote them. If a number or a line does not fit, believe the code.
+- **Nobody has yet begun a city with this record alone.** The writers tried single scripts on Porto; the whole chain from nothing has never run in one piece.
+
+The orders for both missing checks are in [briefs/check_the_record.js](briefs/check_the_record.js) (`facts_a`: second reader for the other chapters; `cold`: an AI that begins Prague with nothing but this folder). Its paths belong to the old machine.
+
 ## Ten rules that cost us the most to learn
 
 1. **Settle everything with the person in one message at the start.** Area, device, licences of photographs, where it is published, how much it may cost.
