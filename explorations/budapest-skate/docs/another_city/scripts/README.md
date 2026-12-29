@@ -12,6 +12,8 @@ Written for Budapest, changed so that they work for any city, and tried out on 2
 | `reports.py` | the final reports of a run as text files |
 | `survey.py` | what the map knows about a city: houses with storeys or heights, trees, lamps, shops, borders; 50 seconds for a city |
 | `districts.py` | borders of the districts for `common.py`; prints projection, area, number of regions and the box for the cut of the map |
+| `first_km.py` | the first square kilometre of any city from its map extract alone; tried on Porto: 2,887 houses packed, no picture taken |
+| `make_districts.py`, `make_ele.py` | two files that the pipeline needs and no other script makes: the borders of the districts (`districts.py` does the same and prints more), the heights written in the map |
 | `feeds.py`, `feedcheck.py` | which open timetables cover a point; does a timetable hold what the scripts need |
 | `fonts.sh` | loads the typefaces for signs, vehicles and menus |
 | `photos.rq`, `sights.rq` | questions to Wikimedia Commons and Wikidata: all photographs with a place, the best-known sights |

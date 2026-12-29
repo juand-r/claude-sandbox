@@ -75,6 +75,9 @@ Entries marked (wish) are things that the real place has and the game does not.
 - `pipeline/facades_ref/build_json.py` (line 15) and `build_md.py` (line 79) write to a fixed path in the main checkout.
 - Scripts of landmarks that sort their file after the export (`shared_group8.py` and those that import `publish` from it) rewrite whatever path `kit.export` returns. A script of your own that replaces `kit.export` must return its own path.
 
+- **Tools that stop**: `tools/facade.mjs` and `pipeline/test_street.py` end with KeyError 'fence' at `pipeline/pack_ground.py:78` (tried on 29 December).
+- **Order of the steps**: `pipeline/pack_walks.py:125` (step 24) reads a file that step 33 writes; on a machine where it is missing, run `pack_map.py` once before `pack_all.sh`. `pipeline/packlib.py:112-115` goes on without a message when files of heights are missing.
+
 ## Licences and data
 - **One sentence is missing in the credits and in the README**: that the data files made from OpenStreetMap are available under the Open Database License, and where the programs lie that made them (`docs/another_city/03_data.md`, section 6.4).
 - **Credits for version 6**: the aerial photograph of 2016 (Lechner Knowledge Center, CC BY 4.0) as soon as roofs or yards read from it are in the game; EUBUCCO, from which six heights of landmarks come. Look at `web/src/ui/credits.js`.

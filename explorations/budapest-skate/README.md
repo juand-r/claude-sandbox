@@ -19,6 +19,8 @@ There is nothing to install and nothing to build. The game needs the files in `w
 
 ## Make the city again from the sources
 
+On an empty machine this order is not enough: seven things have to be there first. They are listed, with commands, in `docs/another_city/04_pipeline.md`, section 3.1.
+
 All of it is made by Python scripts from open data. Raw data lie in `/home/user/budapest-raw`, results of the first stage in `/home/user/budapest-build`
 (both in `pipeline/common.py`). Use a virtual environment with `pipeline/requirements.txt`. Three small C++ programs have to be built once with g++; the first line of `pipeline/kit/meshtool.cpp`, `pipeline/cpp/farboxes.cpp` and `pipeline/cpp/groundmesh.cpp` says how. The files between the steps are described in `docs/CONTRACT.md`,
 the sources and their licences in `docs/sources/`. Run everything in `pipeline/`, in this order:
