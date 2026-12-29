@@ -308,7 +308,7 @@ Measured: the first film of 57 seconds took 52 minutes from the order to the fil
 
 What the person wanted after the first film, and what should be done at once next time: begin in full colour with the most dramatic flight, no text except the last card, cinematic music.
 
-What went wrong: a picture has to be read in the same call that draws it, or it is black. Passing hours are too fast for the slow eye of the game, so the exposure is set in each picture. Look at three stills of each shot before filming. Places for the skating shots were found by a script that is not in the repository: load the regions around a place as `tests/skate_world.mjs` does, let `goodPlayer(seed)` of `tests/skate_robot.mjs` ride for 40 s, and note slides and wall rides longer than 0.7 s and jumps longer than 1.1 s.
+What went wrong: a picture has to be read in the same call that draws it, or it is black. Passing hours are too fast for the slow eye of the game, so the exposure is set in each picture. Look at three stills of each shot before filming. Places for the skating shots were found by the scripts in [scripts/trailer/](scripts/trailer/): they load the regions around a place as `tests/skate_world.mjs` does, let `goodPlayer(seed)` of `tests/skate_robot.mjs` ride for 40 s, and note slides and wall rides longer than 0.7 s and jumps longer than 1.1 s.
 
 ## 7.8 Other times and layers
 
@@ -327,8 +327,6 @@ The full list is [issues.md](../handover/issues.md). In this area:
 | On sloping castle walls the picture jumps by up to half a metre | `game/skate_wall.js` | open |
 | Task ix2 is not won by the robot | it plans no jump above 1.3 m | open |
 | Sound, tasks and speed were never tried by a person | | ask for one hour of play |
-
-**Documents that say something else than the code:** GAME.md allows a rival 103 percent of the player's time, `pipeline/game/check.py:32` allows 112. `issues.md` and two reports name `tools/textures.mjs`, which is gone; `tools/memory.mjs` does its work. The head of `pipeline/pack_map.py` looks for colours in `ui/map_draw.js`; they are in `ui/map_look.js`.
 
 ## 7.10 Everything that is only true for Budapest
 

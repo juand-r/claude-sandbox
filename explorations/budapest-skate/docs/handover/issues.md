@@ -75,6 +75,14 @@ Entries marked (wish) are things that the real place has and the game does not.
 - `pipeline/facades_ref/build_json.py` (line 15) and `build_md.py` (line 79) write to a fixed path in the main checkout.
 - Scripts of landmarks that sort their file after the export (`shared_group8.py` and those that import `publish` from it) rewrite whatever path `kit.export` returns. A script of your own that replaces `kit.export` must return its own path.
 
+## For another city: what goes wrong without a word
+These do no harm in Budapest. `docs/another_city/` says what to do about each.
+- `pipeline/pack_streets.py:161` turns the points of the streets for the map into 16-bit numbers without a check; beyond 16.4 km from the origin they are wrong.
+- `plain()` in `pipeline/objects_species.py:115` makes names in other scripts empty and drops the German sharp s; every list by street name then fails.
+- `pipeline/transit_gtfs.py` (lines 15 and 58 to 60) knows only four kinds of routes and only services that stand in `calendar_dates.txt`; everything else is left out.
+- `web/src/world/names_text.js:51`: `toUpperCase()` writes the Turkish i wrongly.
+- `pipeline/props/small.py:221`: the model `bin_plastic` is missing in `prop_kinds.py` and therefore never appears, in Budapest as well.
+
 ## Wishes
 - Opera: entrance of the M1 (local y -66, x -6.6 to 3.4) and bollards.
 - Szilágyi Dezső tér: low wall and grass bank to the quay road.

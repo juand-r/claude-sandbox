@@ -438,7 +438,7 @@ Between the stages the lead merges, packs, publishes, and looks. When a stage is
 | picture queue | `tools/shot.mjs:15-50` | 3 browsers, 4.5 GB free | VALUE | about one browser for 5 GB of memory (inferred) | small |
 | places by street name | `pipeline/where.py:26` and `:38` | the "centre" is the point 600 m east of the origin; names must match exactly | VALUE | set the centre of the new city | small |
 | houses by address | `docs/handover/round6/scripts/addr.py` | street, then number; inner area only | KEEP | type "Main Street 12", also where the number is written first | small |
-| list of free photographs | `docs/handover/round6/scripts/near_photos.py` reads `commons.tsv` (7.8 MB), not in the repository | place, year and licence of photographs of Budapest | NEW | query the open catalogue again for the new city | small |
+| list of free photographs | `commons_table.py`, `photos_near.py` in [scripts/](scripts/) | place, year and licence of all photographs of Wikimedia Commons in a box | VALUE | give the box of the new city; it took 51 seconds for the middle of Porto | small |
 | places, ids and faults in area briefs | `docs/handover/round6/*.md` | streets and houses of Budapest | NEW | after the first pack, from pictures | medium |
 | years, licences, law on pictures of buildings | section 7.1 | rules of the person, a national act | NEW | research before modelling | small |
 

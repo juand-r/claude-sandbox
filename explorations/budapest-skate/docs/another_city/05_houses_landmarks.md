@@ -420,7 +420,7 @@ Limits for other kinds of city, looked up in the code:
 
 Famous squares, signs and street names also hold Hungarian tables; see [the chapter on streets](06_streets_life.md).
 
-Out of date: section 9 of [facades.md](../facades.md) (balconies by floor and two pieces in turn do fit into the 64 bytes: `balconyFloors`, `mod1b`, `modTopB`); the head of [sources of the fronts](../sources/facades.md) (its scripts are in the repository now); the front of `korszallo` in `docs/landmarks.json` and `landmarks_ref/sites.py:89` (108.4 degrees; the model uses the right one, 198.4).
+One contradiction is still open: `docs/landmarks.json` and `landmarks_ref/sites.py:89` say that the front of the `korszallo` looks to 108.4 degrees, the model uses 198.4. It is on the [list of open issues](../handover/issues.md).
 
 ## 5.8 What another city needs
 

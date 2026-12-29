@@ -1,5 +1,7 @@
 # Where the work stands
 
+This page is about going on with Budapest. How everything was made, and how to begin another city: `another_city/README.md`.
+
 28 December 2026, 19:00 UTC, paused at the wish of the person who ordered the game; it goes on in a few days. Version 5.1 is published, version 6 is half finished: **what to do first stands under "Version 6: state at the pause"**. Earlier pauses: 23 December, 26 to 28 December.
 
 ## Published
@@ -68,7 +70,7 @@ Next steps, in this order:
 
 0. If the container is still there: take the PAUSE note out of `/tmp/claude-0/s/116568036333/scratchpad/bin/turn` (it tells every team to stop; the script before the note is `r6/lead/turn.1801` in the same scratch folder) and out of the notes files of the teams. After a restart of the container the private builds of the teams (`own_build`) have to be mounted again. The joined worktree is `m6` in the scratch folder; its `web/data` holds only links, so nothing may be packed or released from there.
 1. Bring the data of the teams together (container still there: `handover/round6/scripts/lead_copy.sh` for the ground, then the lists "LEAD MUST" in `handover/reports/round6_shops.txt` and `round6_known_*.txt`; all 35 models, exported once more from the joined scripts at the pause, lie in `/tmp/claude-0/s/116568036333/scratchpad/r6/known/final/`; use these, the folders that the reports name are older). Container gone: see "If the container is gone".
-2. Finish the divided ground (`ground.py`), then the strips (`terrain_strips.py`), then the whole city: `bash pipeline/pack_all.sh`, 35 steps, about three hours. Free at least 8 GB of disk before (it was 95 percent full at the pause; old folders of rounds 1 to 5 in the scratch folder can go).
+2. Finish the divided ground (`ground.py`), then the strips (`terrain_strips.py`), then the four commands in `docs/STREET.md`, "Before the next packing of the whole city", then the whole city: `bash pipeline/pack_all.sh`, 35 steps (the only full run with a log, 31 steps on 26 December, took 43 minutes; allow three hours). Free at least 8 GB of disk before (it was 95 percent full at the pause; old folders of rounds 1 to 5 in the scratch folder can go).
 3. Somebody who has not built them compares the new models with the photographs (briefs: second half of `handover/known.js`), and Kádár étkezde with `handover/round6/kadar.md`: **the entrance as it is today, with the correction by the person**.
    **Missing details** (asked for by the person on 28 December): the first entry under "Landmarks: what one sees" in `handover/issues.md` says what is missing at the Hotel Astoria and the houses beside it; do the same for all new models and their neighbours.
 4. The areas that have not begun or are half finished: roofs, courtyards, house styles, street life, checks (table above), about nine agents at a time: with 25 the usage limit of the account was reached after two and a half hours.

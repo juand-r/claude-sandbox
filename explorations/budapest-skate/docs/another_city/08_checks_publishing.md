@@ -93,7 +93,7 @@ Enough for Budapest were 12 places with photograph, old and new picture side by 
 
 The scripts are in `docs/handover/round6/scripts/` ([list](../handover/round6/scripts/README.md)); paths inside them are those of the old container.
 
-1. **Find photographs.** `near_photos.py <map id of the building> 60` lists photographs of Wikimedia Commons within 60 m with year, distance and licence, the newest first. It reads three tables of the photographs of Budapest (lines 19 to 25), which are not in the repository. For another city `docs/another_city/scripts/commons_table.py` makes one table of all of them; fit the reading lines to it (VALUE).
+1. **Find photographs.** `commons_table.py` in [scripts/](scripts/) makes one table of all free photographs of Wikimedia Commons in a city, `photos_near.py` there lists those near a place, with year, distance and licence, the newest first. (In Budapest `docs/handover/round6/scripts/near_photos.py` did this with three tables of its own.)
 2. **A standard view of a house.** `front_cam.py out.json "Street 4" "name=Other street 11/a"` writes a list for `shot.mjs --list`. It stands 1.7 m above the pavement before the longest street side, 6 to 45 m away (line 66), at one o'clock on 21 June (line 81). KEEP, except for towers: from 45 m one does not see the top.
 3. **The camera of a photograph.** `known/cam.py` finds place, direction and angle of view from points that you can name in both worlds, for example corners of a house (x and z from the map, height from the building data) and their pixels in the photograph:
 
@@ -392,7 +392,7 @@ Check earlier than we did: memory of a tablet and the known places of the person
 | default places of tools | `tools/memory.mjs`:88; `tools/frames.mjs`:11; `tools/trailer_shots.mjs`:47 to 60 | inner city | VALUE | the start; the film anew | small |
 | light in shop rooms | `tools/rooms.mjs`:9 | brightness by hour in June | VALUE | read it again from the game | small |
 | ways through landmarks | `tests/landmark_ways.test.mjs`:12 to 36 | 13 buildings | NEW | one way for each building one can enter | small each |
-| photographs | tables for `near_photos.py`; 314 photographs in `tests/tone.test.mjs` | Wikimedia Commons | NEW | `commons_table.py`, chapter [03_data.md](03_data.md) | medium |
+| photographs | table for `photos_near.py`; 314 photographs in `tests/tone.test.mjs` | Wikimedia Commons | NEW | `commons_table.py`, chapter [03_data.md](03_data.md) | medium |
 | critics, fresh eyes, ten places | sections 2.3, 5 | | NEW | after every round | medium each |
 | robots, page tests, counting tools, release | sections 1, 4, 6 | | KEEP | | none |
 | small scripts: `pub.py`, `compare_online.py`, `marks.mjs`, `sheet.py`, `compare_releases.py` | `docs/another_city/scripts/` | for section 6, the robots, sheets of pictures | KEEP | how to call each stands in its head | none |
@@ -413,7 +413,3 @@ Check earlier than we did: memory of a tablet and the known places of the person
 | no timetable | `transit.test.mjs` and `transit_check.py` have nothing to read; leave them out. |
 | other climate | `tests/tone.test.mjs`:17 (photographs) and `tests/air.test.mjs`:45 to 49 (mist on October mornings). |
 | wider than 64 km | `tools/packs.mjs`:22 to 26 keeps neighbours together only within 32 km of the origin (inferred from the code). |
-
-### 9.3 Documents that are out of date
-
-[../ENGINE.md](../ENGINE.md), line 24: two browsers at once; the code allows three. [../handover/issues.md](../handover/issues.md), line 60, names `tools/textures.mjs`, which no longer exists (use `tools/memory.mjs`), and line 64 a leak that was the caught mouse. [../../README.md](../../README.md), line 44, has the size of an old release.

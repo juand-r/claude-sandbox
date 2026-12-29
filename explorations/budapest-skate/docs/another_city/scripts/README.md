@@ -13,6 +13,8 @@ Written for Budapest, changed so that they work for any city, and tried out on 2
 | `commons_table.py` | table of all free photographs of a city on Wikimedia Commons with camera place, licence and year; tried on the middle of Porto: 17,861 pictures in 51 seconds |
 | `photos_near.py` | free photographs near a place, the newest first, from that table; tried on the cathedral of Porto |
 | `well_known_without_model.py` | named large buildings that have no model yet |
+| `make_models.sh` | makes everything under `web/data` that does not belong to one city: textures, window pieces, street things, vehicles, people, trees, interface |
+| `check_references.py` | prints what stands at every `file:line` that a document names, and every link or path that is missing |
 | `find_in_map.py`, `find_objects.py`, `find_near.py`, `find_signs.py` | find things by name in the map, by name in the packed tables, everything round a point, signs by their text |
 | `priority.sh` | runs beside the work of a team and gives packing the first place on the processor, then pictures, then models and tests |
 | `pub.py` | what has to be uploaded for a new version: only files that changed, in batches the host accepts; notes the sums of what is online |
@@ -20,6 +22,9 @@ Written for Budapest, changed so that they work for any city, and tried out on 2
 | `compare_releases.py` | which files differ between two release folders |
 | `marks.mjs` | robots skate at every landmark, many short rides, and list every fault |
 | `sheet.py` | several pictures with their names on one sheet |
+| `views_across_the_city.mjs` | thirty places all over the city, looked at before a version is published |
+| `style_test/` | how often the guessed style of a house is right: the method and the numbers for Budapest |
+| `commons_titles/` | photographs that name street and number in their title |
 | `measuring_places_budapest.json` | the 14 views in which draws and triangles were counted; make the same list for your city and never change it |
 | `tablet/` | the ride in WebKit with the memory of a tablet, as it was used for version 5.1, with paths of the old machine |
 | `trailer/` | how the places for the film were found, with paths of the old machine |
