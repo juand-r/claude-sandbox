@@ -1,0 +1,2 @@
+cd /home/user/claude-sandbox/explorations/budapest-skate; S=/tmp/claude-0/s/116568036333/scratchpad; export DATA_DIR=/home/user/budapest-build/web2
+for k in "andrassy1 hosok1 hosok2 szabad1 szabad2" "bazilika1 bazilika2 var1 var2 andrassy2" "vorosm1 vorosm2 bastion1 bastion2 kossuth2"; do node tools/trailer.mjs $S/film/scout $k --shots $S/film/scout_shots.mjs --stills 1 --size 320x180 --fps 60 --only grindStart,wallStart,bail,splash,flip,grind > $S/film/sc_${k:0:3}.log 2>&1 & done; wait; echo done > $S/film/sc_done

@@ -239,7 +239,7 @@ on the roof of this landmark; its height is read from the body that the game col
 - a start, gate, blot or area lies in a house, in water or in a place of respect, or cannot be reached from the start. Reachable means: connected over free ground in a grid of
   one metre around the task. Houses count as solid even where the real one has a gateway;
 - a way runs through houses, a place is more than 25 m from every street or path, or the task lies in another district than it says;
-- a rival is faster than its real model, or needs less than 90 % or more than 103 % of the time of a player who only holds "forward";
+- a rival is faster than its real model, or needs less than 90 % or more than 112 % of the time of a player who only holds "forward" (above 103 % only where the way is full of things);
 - a time limit is too short, there is less to gather or to slide on than is asked for, or a shortcut could end a lap at its start;
 - a text is too long, has no full stop, or names an unknown key; two marks are closer than 45 m.
 

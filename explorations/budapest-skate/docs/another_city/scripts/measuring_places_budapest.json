@@ -1,0 +1,16 @@
+[
+{"name":"title","at":"134,147,-451","look":"4.6,-0.6","hour":"16.2","day":"264","weather":"fair"},
+{"name":"narrow","at":"810.1,+1.7,-332.5","look":"351,3","hour":"15","day":"172","weather":"clear"},
+{"name":"boulevard","at":"1560.4,+1.7,-1002.6","look":"136,3","hour":"15","day":"172","weather":"clear"},
+{"name":"andrassy","at":"1940.8,+1.7,-1009.9","look":"225,3","hour":"14","day":"172","weather":"clear"},
+{"name":"kossuth","at":"412.1,+1.7,-770.2","look":"263,3","hour":"15","day":"172","weather":"clear"},
+{"name":"chainbridge","at":"261.8,+1.7,-114.3","look":"74,3","hour":"17","day":"172","weather":"clear"},
+{"name":"gellert","at":"560,255,1230","look":"345,-8","hour":"15","day":"172","weather":"clear"},
+{"name":"gellertnight","at":"560,255,1230","look":"345,-8","hour":"21.5","day":"264","weather":"clear"},
+{"name":"margaret","at":"560,+1.7,-3000","look":"0,2","hour":"15","day":"172","weather":"clear"},
+{"name":"janoshegy","at":"-5600,+1.7,-2200","look":"90,0","hour":"15","day":"172","weather":"clear"},
+{"name":"estate","at":"240,+1.7,-6300","look":"30,5","hour":"15","day":"172","weather":"clear"},
+{"name":"castle","at":"-300,+1.7,-300","look":"128,3","hour":"15","day":"172","weather":"clear"},
+{"name":"flight","at":"1000,400,-300","look":"30,-15","hour":"15","day":"172","weather":"clear"},
+{"name":"rainnight","at":"1777.5,+1.7,-801.2","look":"140,2","hour":"22","day":"300","weather":"rain"}
+]

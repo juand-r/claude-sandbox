@@ -123,6 +123,92 @@ The packed regions take about 109 MB, the landmarks 28 MB. The host of version 5
 
 The largest core that fits the host at the density of Budapest is about 280 km2 (inferred). Choose 100 to 300 km2 round the old centre. A smaller core also makes every round of repairs shorter, and that was where most of the time went.
 
+## 5. Everything that silently assumes Budapest
+
+How this list was made: a program read all strings of the Python files in `pipeline/`, without comments and descriptions, and marked those with Hungarian letters, Hungarian words or ids of the map. Forty files of the first level have some. I read these lines and the constants in metres beside them. After your changes search again; every line that is left is a question:
+
+```
+grep -nE '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]|Duna|Pest|"[wnr][0-9]{6,}' pipeline/*.py pipeline/game/*.py pipeline/*.json
+```
+
+"Empty" below means: keep the name and the type, but without entries. It is the quickest way to a first run. Tables of house styles belong to `05_houses_landmarks.md`, tables of street furniture, trees and signs to `06_streets_life.md`. Here they are only named.
+
+### 5.1 These stop with an error in another city
+
+| Place | What it assumes | Do this | Mark |
+|---|---|---|---|
+| `packlib.py:191-197` river() | the largest open water on the map is the river | without any water it fails; on a coast or in a port it takes the wrong water. Choose the water by its name | VALUE |
+| `terrain_extra.json`, read by `terrain_roads.py:410-419` | seven streets, levels of water, mounds, roofs, peaks to leave out | empty all lists, then add what the new city needs | VALUE |
+| `pack_walks.py:53-67`, stops at `:130` and `:147` | names of busy streets, hubs, parks and bridges | new names, or empty. Keep one entry in SPOTS, line 118 joins it to a table (inferred) | VALUE |
+| `objects_by_hand.py:24-53` | opens files of single landmarks | empty | VALUE |
+| `objects_canopy.py:20`, `buildings_extra.py:24` | exactly four tiles of the tree height map, with these names | take number and names from `objects_fetch.py`, which computes them from the core | VALUE |
+| `transit_base.py:12,18` | the file `bkk_gtfs.zip` and the day 13 January 2027 | file of the new city, a normal weekday inside its dates | VALUE |
+| `pack_traffic.py:392,424,456` | boats on "Duna", water at 96.5 m, room under every bridge | name and level of the new river, or no boats | VALUE |
+| `pack_wires.py:69-70` | masts of the overhead wires on two bridges | empty | VALUE |
+| `landing_stages.py` (whole file, 14 ids), step 9 of `pack_all.sh` | pontoons and ships of the Danube | empty table. Do not drop the step, five others read its result | NEW |
+| `game/tasks.py`, `game/respect.py:22`, `game/districts.py` | tasks at places of Budapest, thirteen districts | see `07_engine_game.md`. `pack_game.py` writes nothing as long as one task cannot be played | NEW |
+
+### 5.2 These run and give a wrong city without a word
+
+Heights and water. Look at these first, because a wrong ground makes every later step wrong.
+
+| Place | What it does | Do this | Mark |
+|---|---|---|---|
+| `terrain_base.py:145-161` buda_side(), hilliness() | all hills lie west of the river. Hills on the other bank are smoothed like a plain | return 1 everywhere, or draw the outline of the hilly part (inferred) | NEW |
+| `terrain_base.py:47,52-54` | streets behind the quays at 103.5 m, highest ground beside the river 102 and 105.5 m, slope of each bank | from the level of the new river, or switch off | VALUE |
+| `terrain_grid.py:50` | top of the quays 101.8 m | the same | VALUE |
+| `terrain_water.py:22-23,69-73` | level at one river kilometre, fall, the names "Duna" and "Ráckevei-Duna" | new river | VALUE |
+| `terrain_lines.py:27,65` | words for ruined walls; a street with "rakpart" in its name is a quay | the word of the new language | VALUE |
+| `decks.py:39,44` | 9.6 m free height over the river; two ends of a ramp | height of the ships there; empty | VALUE |
+| `ground_slopes.py:88`, `terrain_beside.py:40,76`, `terrain_paved.py:57,86,220`, `river_stairs.py` | quay walls and stairs, looked for on one stretch of the river | new stretch, or empty | VALUE |
+
+Ground, houses and things.
+
+| Place | What it does | Do this | Mark |
+|---|---|---|---|
+| `ground_partition.py:39,510` | round (1300, 300) within 3.5 km the pavements are those of a centre | centre and radius | VALUE |
+| `ground_sides.py:32` | seven boulevards that have no green strip | main streets of the new city, or empty | VALUE |
+| `buildings_guess.py:29-30`, `buildings_quarters.py`, `buildings_style.py:70-71,263-320` | quarters with their time of building; heights and ages of houses without data follow from it | research by quarter, chapter 5 | NEW |
+| `buildings_byhand.py` (91 ids), `buildings_landmarks.py:22-24` (33 ids) | corrections of single houses, known buildings | empty | VALUE |
+| `facade_rules.py:36-46,993-994` | main streets, middle (1050, 10), two houses by address | chapter 5 | VALUE |
+| `objects_area.py:26-32,144-145`, `objects_trees.py:64-71,232,510-513`, `objects_lamps.py:54-62`, `objects_parking.py:38,59`, `objects_names.py:50-84,256-261,438`, `objects_places.py:179-206`, `objects_species.py`, `objects_furniture.py:340`, `prop_kinds.py:40-173` | castle quarter, rows of trees, lamps of named streets, yellow taxis, names of stops and metro lines, monuments, tree species, furniture of the city | chapter 6 | VALUE |
+| `pack_walks.py:71,410` | the town ends 4.5 km from its middle | centre and radius | VALUE |
+| `pack_names.py:155-164`, `names_rules.py` (88 lines), `pack_shops.py:49,79`, `places_own.json`, `squares.py` | street plates by district, words of invented shops, own list of shops and squares | chapter 6 | NEW |
+| `names_glyphs.py:33`, `pack_ui.py:32-35,56,79` | only Latin letters, two of them drawn for Hungarian | letters of the new language | VALUE |
+| `pack_map.py:51-99,345` | names shown first on the map, heights of contour lines from 118 to 530 m | new names, heights of the new ground | VALUE |
+| `pack_far.py:32` | the flight behind the title | two points and a direction | VALUE |
+| `transit_vehicles.py:126-199`, `transit_extra.py:24-45` | types of vehicles for each line; children's railway, funicular | chapter 6. Empty the second file | NEW |
+| `audio_places.py:38,83` | banks of "Duna", Hungarian words for churches | name and words | VALUE |
+
+### 5.3 Sources that cover only this part of the world
+
+| Place | Fixed to | Mark |
+|---|---|---|
+| `buildings_fetch.py:17-27` | boxes, tile numbers and the region code HU11 | VALUE |
+| `terrain_dem.py:20-26`, `terrain_laser_fetch.py:26-29` | window, two tiles, 12 satellite tracks | VALUE |
+| `ground_green.py:28-33` | satellite scenes of tile T34TCT, in leaf from May to August, bare in February and March | VALUE |
+| `ortho.py:29-37` | Hungarian aerial photographs in the Hungarian grid | NEW |
+| `ground_check.py:23` | tile N45E018 of the land cover, only for a check | VALUE |
+
+### 5.4 Lists that only check or draw
+
+They do not change the game, but they fail or say nothing: `buildings_places.py`, `transit_check.py:28-48`, `transit_refs.py`, `check_stage1.py:12,30-63`, `ground_preview.py:18-25`, `objects_check.py:23,33-38`, `terrain_preview.py:83-84`, `transit_preview.py:13`. Put 5 to 10 places of the new city into each before you trust a run. The lists of known heights and houses found most of the large faults here.
+
+### 5.5 Folders that are Budapest as a whole
+
+| Folder | Lines with Hungarian names | Ids of the map | Mark |
+|---|---|---|---|
+| `pipeline/landmarks/` (139 files) | 162 | 195 | NEW, remove the old ones |
+| `pipeline/landmarks_ref/` | 159 | 272 | the tools KEEP, `sites.py` NEW |
+| `pipeline/facades_ref/` | 323 | 0 | the tools KEEP, the results NEW |
+| `pipeline/game/` | 63 | 4 | NEW |
+| `pipeline/props/`, `rooms/`, `vehicles/` | 69 | 0 | mostly KEEP; the word BUDAPEST stands on vehicles |
+| `docs/landmarks.json`, `docs/facades.json` | | 586 and 274 | NEW, they are read by scripts |
+
+### 5.6 In the game
+
+Chapter 7 has the full list. The places that belong to the numbers of section 2: `web/src/render/sky.js:345-346` (latitude, longitude, time zone, summer time) and `:52,57,64,366` (heights of the mist, 90 to 105 m), `web/src/render/atmosphere.js:169`, `web/src/world/lamps.js:32,170` (ground from 95 to 452 m), `web/src/ui/map_data.js:7`, `web/src/ui/map_labels.js:11`, `web/src/game/explore.js:29`, `web/src/ui/start.js:12`.
+
 ## 6. Paths and names with "budapest" in them
 
 The word is only a name of folders and variables. The player never sees it. Three ways, from least to most work:

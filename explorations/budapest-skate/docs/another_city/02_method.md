@@ -8,21 +8,21 @@ Words. The person: who ordered the game. Lead: the one AI that talks with the pe
 
 | Role | Did well | Did badly | Next time |
 |---|---|---|---|
-| Lead, one | contract first, early merging, notes before every long step, so that a restart cost little | hours without an answer to the person, facts from memory in briefs, too many agents at once, too few looks of his own at the results | builds only the core of the engine; after that answers, briefs, merges, looks |
-| Owner of a part (builder) | deep work on one thing, with tests | shows the places where it looks good; the report runs ahead of the truth | one part, one brief, about 90 minutes |
+| Lead, one | contract first, early merging, notes before every long step | hours without an answer to the person, facts from memory in briefs, too many agents at once, too few looks at the results | builds only the core of the engine; after that answers, briefs, merges, looks |
+| Owner of a part (builder) | deep work on one thing, with tests | shows the places where it looks good | one part, one brief, about 90 minutes |
 | Owner of an area in a review round | 19 owners listed 263 faults on 26 December: 171 repaired, 52 open, 40 passed on | sees what is near, seldom the whole city | the main tool after the first full pack |
 | Critic who then repairs | sees what the builder no longer sees; 11 of them went over seven parts of the street life and 62 landmarks | | always the second stage, never the same agent |
-| Critic who only writes | sharp lists | nobody was left to work them off when the night ended | only to judge a whole version |
+| Critic who only writes | sharp lists | nobody was left to work them off | only to judge a whole version |
 | Visitor with fresh eyes | two of them listed 31 faults, 20 repaired | | one before every version, without the list of known faults (inferred) |
-| Reader of photographs | six agents read 1,120 houses in two hours and wrote words, not pictures | the second readers, who should read blind, never ran, so the rate of errors is unknown | a second reader for every tenth house |
-| Searcher and sceptic | six searched for free sources, two doubted their claims | came on the seventh day | on the first day |
+| Reader of photographs | six read 1,120 houses in two hours and wrote words, not pictures | the second, blind readers never ran, so the rate of errors is unknown | a second reader for every tenth house |
+| Searcher and sceptic | six searched for free photographs, two doubted their claims | came on the seventh day | first day |
 | Robot, a program | rides and plays for hours without an agent | its own faults look like faults of the game | from the first version on |
 
-A lead who also builds has no time to look. In this project the lead wrote the core of the engine alone in the first hour, which was right, and later still packed, measured and repaired while questions of the person waited, which was wrong.
+The lead wrote the core of the engine alone in the first hour. That was right. Later he packed, measured and repaired while questions of the person waited. That was wrong.
 
 ## 2. A brief that worked
 
-An agent knows only its brief and what it reads. The best results came from a common text for all teams of a round ([common.md](../handover/round6/common.md)) plus one page for each area ([known.md](../handover/round6/known.md), [kadar.md](../handover/round6/kadar.md)). The template below is the essence of these. Replace what stands in angle brackets.
+An agent knows only its brief and what it reads. The best briefs were a common text for all teams of a round ([common.md](../handover/round6/common.md)) and one page for each area ([known.md](../handover/round6/known.md), [kadar.md](../handover/round6/kadar.md)). This template is their essence.
 
 ```text
 CONTEXT
@@ -92,11 +92,10 @@ The form of the answer (a JSON schema given to the workflow) for a round of repa
 |---|---|
 | data owner | summary, files, numbers, format_notes, problems, advice |
 | builder of a part | summary, branch, commit, files, core_changes, api, how_to_view, numbers, unfinished, problems, advice |
-| critic without repair | verdict, checked, defects [title, severity, evidence, fix], keep |
 | modeller | for each building: key, status (finished, usable, missing), triangles of the three levels, kilobytes, checked_against, right, guessed, weak; then kit_problems, lead_must |
 | reader of photographs | batch, houses, unusable, wrong_house, hard, seen, problems; the second reader: read_again, style_agrees, storeys_agree, systematic, verdict |
 
-For a critic who also repairs, this wording worked (26 December, seven parts of the street life): "You did not build this part. First you are its critic: somebody who has lived in <city> for decades, a demanding art director and an exact measurer in one person. Then you repair what you found." It goes on: look in at least six places of different districts, near and far, by day, dusk and night, with your own pictures beside photographs; measure the reported numbers again; try to break it at borders of regions, bridges, hills, narrow streets, outer districts and in the low tier.
+For a critic who also repairs this wording worked: "You did not build this part. First you are its critic: somebody who has lived in <city> for decades, a demanding art director and an exact measurer in one person. Then you repair what you found." Then: at least six places in different districts, near and far, by day, dusk and night, beside photographs; measure the reported numbers again; try to break it at borders of regions, bridges, hills, narrow streets and in the low tier.
 
 What made briefs fail:
 
@@ -104,13 +103,13 @@ What made briefs fail:
 |---|---|---|
 | facts from the lead's memory | a wrong map id for one house, a synagogue taken for the house next door | every id, height and address in a brief comes from a file or a page the lead opened |
 | no exact place | the agent repaired a similar fault elsewhere | give the camera, the hour and the id |
-| data folder not checked | an index listed 1 of 278 regions; two teams measured an empty city | open the data with the command of the brief before sending it |
-| too much for one agent | seven landmarks in 80 minutes: several were stopped half made | three to four models, or five to eight faults |
+| data folder not checked | an index listed 1 of 278 regions | open the data with the command of the brief before sending it |
+| too much for one agent | seven landmarks in 80 minutes: several stopped half made | three or four models, or five to eight faults |
 | rules changed during the work | years and licences of photographs changed three times on 28 December | settle them in the first message (section 7) |
-| rules in the brief that no script enforces | teams forgot the private build in a new shell and wrote into the shared one | let the scripts refuse, or print the folder they write to |
-| paths of a scratch folder | the later briefs name tools that no repository holds | put a tool into the repository before a brief names it |
+| rules that no script enforces | teams forgot the private build in a new shell and wrote into the shared one | scripts refuse, or print the folder they write to |
+| paths of a scratch folder | later briefs name tools that no repository holds | first the tool into the repository, then the brief |
 
-Real examples: [day1_2](briefs/day1_2_independent-parts.js) (parts of the engine), [day1_4](briefs/day1_4_landmarks.js) (landmarks), [round5.js](../handover/round5.js) with [round5_args.py](../handover/round5_args.py) (a review round), [day7_read_houses](briefs/day7_read_houses_from_photographs.js) (readers).
+Real examples: [parts of the engine](briefs/day1_2_independent-parts.js), [landmarks](briefs/day1_4_landmarks.js), a review round ([round5.js](../handover/round5.js), [round5_args.py](../handover/round5_args.py)), [readers](briefs/day7_read_houses_from_photographs.js).
 
 ## 3. What can run at the same time and what must wait
 
@@ -122,16 +121,15 @@ For another city both documents exist already. What waits now is mostly data:
 
 | Work | Must wait for | Can run beside it |
 |---|---|---|
-| message to the person (section 7) | nothing | choice of data sources, reading of this record |
+| message to the person (section 7) | nothing | choice of sources |
 | map extract, heights, aerial picture | the border of the city | research on house types, list of landmarks, photographs, law, climate |
 | repaired ground: quays, walls, bridges, stairs | map and heights | table of houses, names, timetable |
-| freeze of the ground heights | the ground looked at in the browser at about 20 places, by eye | nothing that stands on the ground is final before this point |
-| models of landmarks | the freeze, because a model is exported at a fixed altitude; photographs | each other, three or four modellers |
-| streets, props, trees, wires, people | the freeze | each other |
+| freeze of the heights | the ground looked at by eye at about 20 places | |
+| landmarks, streets, props, trees, wires, people | the freeze: a model is exported at a fixed altitude | each other |
 | full pack | all of the above | nothing heavy on the same machine |
 | review rounds | a full pack | each other, five or six areas |
 
-The freeze is the rule that was missing. New heights on 23 December moved 7 percent of the land by more than 15 cm. Everything was packed again, three agents had to set the landmarks on the new ground, and one model still floated 20 m above the street afterwards.
+The freeze is the rule that was missing: after it nobody changes the ground. New heights on 23 December moved 7 percent of the land by more than 15 cm. Everything was packed again, three agents had to set the landmarks anew, and one model still stood at 125.0 m where the street lies at 105.2 m.
 
 ### 3.2 One owner for every file
 
@@ -152,13 +150,13 @@ cd <main checkout> && git merge --ff-only lead-merge    # only a tested state re
 git worktree remove $S/w/houses                         # at once; 30 forgotten worktrees filled the disk
 ```
 
-Order: ground first, then what stands on it (houses, streets, props), then speed and light, then the interface. After each merge run `docs/handover/round6/scripts/steps.py` when `pack_all.sh` was changed on both sides (it writes the list of steps anew), `node --check` on every changed module, the quick tests, and one picture with each of `tools/shot.mjs`, `tools/model.mjs` and `tools/facade.mjs`: an engine merge once broke the model viewer of all other teams for eight minutes. Search for conflict marks (`grep -rn '^<<<<<<<\|^>>>>>>>' web pipeline tests docs`) before every commit.
+Order: ground first, then what stands on it, then speed and light, then the interface. After each merge: `docs/handover/round6/scripts/steps.py` if both sides changed `pack_all.sh` (it writes the list of steps anew); `node --check` on every changed module; a search for conflict marks (`grep -rn '^<<<<<<<'`); the quick tests; one picture each with `tools/shot.mjs`, `tools/model.mjs` and `tools/facade.mjs`, because an engine merge once broke the model viewer of all teams for eight minutes.
 
-What git does not hold must travel separately: models, rooms, word lists and other packed files in `web/data`. Every report therefore has a list "the lead must", with the files to copy and the steps to run, in order.
+Models, rooms, word lists and other packed files in `web/data` are not in git and must travel separately. Therefore every report has the field `lead_must`.
 
 ### 3.4 A private copy of the build: own_build
 
-The packed city is about 7 GB. A copy for each team is too much, and one shared folder means that one team destroys the data of another. The answer is an overlay, a Linux mount that shows the shared folder but writes into a private one. The script is [own_build](../handover/round6/scripts/own_build); its core:
+The build folder is about 7 GB. A copy for each team is too much, and one shared folder means that one team destroys the data of another. The answer is an overlay, a Linux mount that shows the shared folder but writes into a private one. The script is [own_build](../handover/round6/scripts/own_build); its core:
 
 ```bash
 base=$S/r6/$1; at=$base/build                       # $1 = name of the area
@@ -169,7 +167,7 @@ echo "export BUDAPEST_BUILD=$at DATA_DIR=$at/web2"
 
 Use: `eval "$(own_build houses)"` in every new shell, because shells do not remember variables. `BUDAPEST_BUILD` is read by `pipeline/common.py:18`, `DATA_DIR` by `tools/serve.mjs:12` and `tools/release.mjs:15`. Everything the team packs lies in `upper/` and can be compared or copied from there.
 
-Limits: it needs root; after a restart of the container all mounts are gone and the same command has to be run again (the written files are still there); nobody may change the shared folder while overlays lie on it; a script that writes to a fixed path goes round it (section 6, rows 34 and 35).
+Limits: it needs root; after a restart of the container all mounts are gone and the same command has to be run again (the written files are still there); nobody may change the shared folder while overlays lie on it; a script that writes to a fixed path goes round it (section 6, row 31).
 
 ### 3.5 A private copy of the models: own_models
 
@@ -201,8 +199,18 @@ It had a second use. Agents inside a workflow receive no messages, but all of th
 
 Do not put a time limit round a command that waits in a queue. Limits of 290, 500 and 900 seconds killed jobs that had not even begun.
 
-`nice` alone did nothing between agents: each shell is a session, and Linux shares the cores between sessions first. What worked was to write the value also into `/proc/<pid>/autogroup`; the ground step went from 0.1 to 0.85 of a core.
+`nice` alone did nothing between agents: each shell is a session, and Linux shares the cores between sessions first. Write the value also into `/proc/<pid>/autogroup`; the ground step went from 0.1 to 0.85 of a core.
 
+### 3.7 Helpers that were not in the repository on 29 December
+
+If you do not find them under `docs/`, write them again; most have 10 to 35 lines.
+
+- `turn`, above. `priority2.sh`: every five seconds gives each program its rank, ground and packing first, then browsers.
+- `last_words.py`: prints the last texts and commands from the log of an agent, so that a successor learns where it stood.
+- `merge.sh`: merges several branches in turn, stops at the first conflict, checks the changed modules. `reports.py`: writes the answers of a run as text files.
+- `grid.py`: joins pictures into one named sheet, the quickest way to look at many places.
+- `osmname.py`, `poi.py`, `near.py`, `signs.py`: find things by name in the map, by name in the packed city, shops and doors round a point, signs by their text.
+- Runs of 23 and 26 December: `finish.js` (successors), `street2.js` (builder, then critic who repairs), `landmarks3.js`, `refit.js`, `solids.js`.
 ## 4. Limits that were hit, with numbers
 
 | Limit | Measured | What to do |
@@ -228,11 +236,38 @@ How many agents at once are too many? The logs of the runs answer it better than
 
 Most of the work without a result was not lost, because it was committed or lay in files. The final report of an agent is lost when it is cut off. A commit is not.
 
+## 5. Proof
+
+What found the most, best first:
+
+| Check | What it found | How to run it |
+|---|---|---|
+| the person on their own device | five faults in one message; the teams knew none of them | ask for it after version 1 |
+| a long ride through the real page | four faults that ended the game, while all fast tests were green | `tests/play_ride.mjs`, `tests/missions_play.mjs` (a program plays the tasks) |
+| robots at every landmark | an endless loop under vaults; 223 small faults in version 4, about 20 in version 5 | `tests/skate_robot.mjs`, with other seeds each time |
+| a count over the whole city | a third of all signs more than 2 m beside the true place, one in fifteen more than 10 m; 879 m2 of holes in the ground | a script on the finished files, before and after a repair |
+| photograph and game from the same camera | eaves, colours, missing towers, wrong walls | `docs/handover/round6/scripts/front_cam.py`, then `tools/shot.mjs` |
+| known cases held back | the rule for house styles is right in 54.5 percent | keep 150 houses out of the rule |
+| the new test without the repair | tests that would have been green anyway | take the repair out once; the test must fail |
+
+What looked like proof and was none:
+
+- Fast tests alone: all were green when version 1 broke after a minute.
+- "Exit code 0" of a line that ends in `| tail`.
+- Pictures from places that the builder chose, and the preview of the modelling kit, which draws otherwise than the game.
+- The stand-in city: it has no far corner, no full region and no bad data.
+- Frames per second without a graphics chip. Count draws, triangles, bytes and texture reads.
+- A tablet played by a desktop browser: no crash there. Only the count of memory explained it afterwards.
+- Sound judged by measurements: nobody has listened to it.
+- A tool for measuring that was never tried on a case with a known answer.
+
 ## 6. Mistakes, causes, costs, rules
+
+An empty field for the cost means that nobody wrote it down.
 
 ### Data
 
-| # | What happened | Cause | Cost | Rule |
+| # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
 | 1 | 32,527 houses and all lamps, trees and cars missing on 62 km2 | "inside the city" was asked by district, but regions are squares that reach over the border | found on 26 Dec, everything packed again | one function decides what is inside, by region; after the first pack draw a map of what each region holds |
 | 2 | an island of 167 ha was missing | the border was made of districts, the island belongs to none | found by an agent whose six messages never arrived | lay the border over the aerial picture and look at every hole |
@@ -241,104 +276,93 @@ Most of the work without a result was not lost, because it was committed or lay 
 | 5 | a finer layer for pavements raised the waves from 2,797 to 3,873 | noise of the source | dropped | count a fault over the whole city before and after a repair |
 | 6 | palaces with 2.5 m per storey | the map's `height` was read as the ridge of the roof | all houses computed again | print the spread of derived sizes (storey, eave, width) and look at both ends |
 | 7 | false walls along the river | walls of 8 m, measured from a foot under water, were set on top of the quay | found by the person | the top of a retaining wall meets the ground behind it; ride along the whole bank once |
-| 8 | a true chimney of 200 m was marked as an error | limits set without looking | small | look at the ten largest before cutting |
-| 9 | the aerial picture lay 90 m off | projection text without the shift between two map systems | caught by an overlay | use EPSG numbers; overlay at three corners |
-| 10 | numbers outside 16 bits, four times | positions stored in small steps from the corner of a region | a pack stopped at step 13 | the writer refuses loudly (it does); try the farthest and the fullest region first |
-| 11 | style of a house guessed right for only 54.5 percent of 156 houses | rule built on year and district | photographs of 1,120 houses had to be read | hold houses back and measure a rule before believing it |
-| 12 | 240 requests in two minutes where 100 an hour are allowed | rules of the service read afterwards | blocked | read limits first, keep every answer on disk |
-| 13 | a church 27.5 m to the eave, 17.6 on photographs | the height data mix nave and tower | model corrected, packed house still wrong | compare heights of well-known houses with photographs |
+| 8 | the aerial picture lay 90 m off | projection text without the shift between two map systems | caught by an overlay | use EPSG numbers; overlay at three corners |
+| 9 | numbers outside 16 bits, four times | positions stored in small steps from the corner of a region | a pack stopped at step 13 | the writer refuses loudly (it does); try the farthest and the fullest region first |
+| 10 | style of a house guessed right for only 54.5 percent of 156 houses | rule built on year and district | photographs of 1,120 houses had to be read | hold houses back and measure a rule before believing it |
+| 11 | 240 requests in two minutes where 100 an hour are allowed | rules of the service read afterwards | blocked | read limits first, keep every answer on disk |
+| 12 | a church 27.5 m to the eave, 17.6 on photographs | height data mix nave and tower (inferred) | still wrong in the packed house | compare heights of well-known houses with photographs |
 
 ### Geometry of the city
 
-| # | What happened | Cause | Cost | Rule |
+| # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
-| 14 | bridge decks between -48 and +97 m | deck took the height of the ground below | several rounds | heights of a deck come from its two ends, like a taut string |
-| 15 | a flyover fell 3.7 m in 12 m | decks within 9 m of each other were tied together | round 5 | tie only ways that share a point |
-| 16 | holes beside models and under roofs on posts, 879 m2 and 194 light shafts | every model cut its own hole, nobody counted | found by skating into them | `pack_ground.holes()` after every pack |
-| 17 | stairs, lamps, statues twice | model and map both bring them | rounds 1 and 3 | each model lists what it replaces |
-| 18 | masts, metro entrances, people and cars on the carriageway or in each other | each kind was placed from its own source | rounds 3 and 5 | one shared answer to "what ground is here", asked by all |
-| 19 | one falls through a bridge, one skates through railings | collision shapes came from a coarser level without thin parts | up to 525 m2 at one landmark | collision shapes get a run of their own; send a moving body through |
-| 20 | pictures from inside a house, taken for faults | camera places typed by hand | many useless pictures | places from `pipeline/where.py` or `front_cam.py` |
+| 13 | bridge decks between -48 and +97 m | deck took the height of the ground below | several rounds | heights of a deck come from its two ends, like a taut string |
+| 14 | a flyover fell 3.7 m in 12 m | decks within 9 m of each other were tied together | round 5 | tie only ways that share a point |
+| 15 | holes beside models and under roofs on posts, 879 m2 and 194 light shafts | every model cut its own hole, nobody counted | | `pack_ground.holes()` after every pack |
+| 16 | stairs, lamps, statues twice | model and map both bring them | | each model lists what it replaces |
+| 17 | masts, metro entrances, people and cars on the carriageway or in each other | each kind was placed from its own source | came back in several rounds | one shared answer to "what ground is here", asked by all |
+| 18 | one falls through a bridge, one skates through railings | collision shapes came from a coarser level without thin parts | up to 525 m2 at one landmark | collision shapes get a run of their own; send a moving body through |
+| 19 | pictures from inside a house, taken for faults | camera places typed by hand | useless pictures | places from `pipeline/where.py` or `front_cam.py` |
 
 ### Picture
 
-| # | What happened | Cause | Cost | Rule |
+| # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
-| 21 | all roofs black in the first picture of the whole city | shader read a house number as a direction | hours; the small test city had not shown it | pack and look at the whole city as early as possible |
-| 22 | blue shade "repaired", still there | wrong cause; the commit said it worked | two more tries | no "repaired" without the same picture before and after |
-| 23 | title page grey after a merge for speed | looked at only in one mode | caught just before publishing | after each merge one picture of each mode |
-| 24 | the person's "jitter" was measured in the wrong place | the lead measured what he thought was meant | one lost round | repeat exactly what the person did, then measure |
-| 25 | models good in the preview, poor in the game | the preview draws differently | second repairs | judge models only in the game |
+| 20 | all roofs black in the first picture of the whole city | shader read a house number as a direction | the small test city had not shown it | pack and look at the whole city as early as possible |
+| 21 | blue shade "repaired", still there | wrong cause; the commit message said it worked | the search began again | no "repaired" without the same picture before and after |
+| 22 | title page grey after a merge for speed | looked at only in one mode | caught just before publishing | after each merge one picture of each mode |
+| 23 | the "jitter" the person saw in the trees was looked for in the wrong place | change of detail with distance was measured, the fault sat at the edges of the leaves | | repeat exactly what the person did, then measure |
 
 ### Browser and tablet
 
-| # | What happened | Cause | Cost | Rule |
+| # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
-| 26 | the map crashed the person's tablet | textures and canvases of 351 to 503 MB | found by the person on the seventh day | 230 MB for tablets from the first day; ask for a try on the real device after version 1 |
-| 27 | first load of 13 to 30 MB, promised were 11 to 12 | nobody measured after new parts came | wrong promise | a test adds up the first load |
-| 28 | the test browser grew until it was killed | it leaks while it holds the mouse | restarts | `heldMouse()` in `tools/shot.mjs` |
-| 29 | the key Ctrl together with W closes the page | keys chosen without the browser in mind | lost games | no Ctrl, Alt or Meta |
-| 30 | a page error without any text | syntax error in a module | an hour | `node --check` on every changed file |
+| 24 | the map crashed the person's tablet | textures and canvases of 351 to 503 MB | found by the person on the seventh day | 230 MB for tablets from the first day; ask for a try on the real device after version 1 |
+| 25 | first load of 13 to 30 MB, promised were 11 to 12 | nobody measured after new parts came | wrong promise | a test adds up the first load |
 
 ### Tests
 
-| # | What happened | Cause | Cost | Rule |
+| # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
-| 31 | version 1 ended with an error page after about a minute, all fast tests were green | four faults that only play reaches | online for hours | a ride of several minutes through the real page before every release (`tests/play_ride.mjs`) |
-| 32 | endless loop under vaults, in all versions | collision code | page froze | robots ride at every landmark |
-| 33 | "exit code 0" of a pack that had failed | the last command of the line was `tail` | half an hour | `set -o pipefail`, or look for "all done" in the log |
-| 34 | speed tests fail on a busy machine | they measured wall time | false alarms | measure CPU time |
-| 35 | faults of the test robot taken for faults of the game | no second look | lost hours | repeat by hand before repairing |
-| 36 | the measuring tool was wrong | never tried on a known case | wrong conclusion | try it on a case with a known answer |
+| 26 | version 1 ended with an error page after about a minute, all fast tests were green | four faults that only play reaches | in a published version | a ride of several minutes through the real page before every release (`tests/play_ride.mjs`) |
+| 27 | endless loop under vaults, in all versions | the skater's numbers became invalid, the loop never ended | the page froze | robots ride at every landmark |
+| 28 | "exit code 0" of a pack that had failed | the last command of the line was `tail` | the lead first believed it | `set -o pipefail`, or look for "all done" in the log |
+| 29 | speed tests fail on a busy machine | they measured wall time | red tests without a fault | measure CPU time |
 
 ### Git and merging
 
-| # | What happened | Cause | Cost | Rule |
+| # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
-| 37 | conflict marks committed | a helper script stopped half way | amended, not pushed | search for the marks before every commit |
-| 38 | tools and tests overwrote the real city or finished models | fixed output paths | files made again | a tool writes only below the folder in its variable, and prints it |
-| 39 | libraries of different states (177 and 184 kinds) | single steps run alone | wrong things in the streets | table "what needs what" in `pack_all.sh`; run dependent steps together |
-| 40 | folders for logs taken as parts of the city, three times | `pack.py` takes every folder in `pack/` | failed packs | logs and notes outside of it |
-| 41 | own work lost by `git checkout <file>` | not committed | small | commit before trying something |
+| 30 | conflict marks committed | a helper script stopped half way | amended, not pushed | search for the marks before every commit |
+| 31 | tools and tests overwrote three files of the real city and four finished models | fixed output paths | made again | a tool writes only below the folder in its variable, and prints it |
+| 32 | libraries of different states (177 and 184 kinds) | single steps run alone | the page stopped with an error | table "what needs what" in `pack_all.sh`; run dependent steps together |
+| 33 | folders for logs taken as parts of the city, three times | `pack.py` takes every folder in `pack/` | | logs and notes outside of it |
 
 ### Machine
 
-| # | What happened | Cause | Cost | Rule |
+| # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
-| 42 | browsers killed, container restarted twice in the first night | too many agents and a pack on 16 GB | section 8 | section 4 |
-| 43 | jobs of others stopped | `pkill -f` by name | work repeated | stop by process number only |
-| 44 | a job waited for ever | a text where a number was expected | hours | check settings at the start |
-| 45 | stopped teams went on starting browsers | their queue scripts still ran | slow machine | after stopping a team look at the list of processes |
+| 34 | `pkill -f` ended the own shell and probably a colleague's pictures | programs were chosen by name | | stop by process number only |
 
 ### Agents
 
-| # | What happened | Cause | Cost | Rule |
+| # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
-| 46 | messages to agents did not arrive | agents of a workflow take none | the missing island, late rules | speak through a script they all call, or a notes file |
-| 47 | the chain builder, critic, improver was cut every time | too long for the first night | 62 of 106 landmarks compared with photographs only on 26 Dec | critic and improver in one; every stage commits |
-| 48 | reports claimed more than was true | builders look at places they chose | faults in published versions | the lead looks at three places of his own choice for each report |
-| 49 | allowance used up after 2.5 hours | about 25 agents at once | nine hours of silence | section 4 |
+| 35 | messages to agents did not arrive | agents of a workflow take none | the missing island, late rules | speak through a script they all call, or a notes file |
+| 36 | the chain builder, critic, improver was cut every time | too long for the first night | 62 of 106 landmarks compared with photographs only on 26 Dec | critic and improver in one; every stage commits |
+| 37 | reports said "finished" where a look showed faults | builders look at places they chose | | the lead looks at three places of his own choice for each report |
 
 ### Publishing and law
 
-| # | What happened | Cause | Cost | Rule |
+| # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
-| 50 | the host refused a version of 304 MiB in its fifth part | the limit of 256 MiB was not known | a new coder for meshes had to be written (117 to 60 MB) | read the limits of the host before choosing file formats |
-| 51 | `.bin` and `.glsl` files answered with error 415 | the host serves only known types | black page for visitors | wrap them in JSON; open the page signed out |
-| 52 | credits and licence of the timetable missing until 26 Dec | source noted, licence not | late search | licence, author and date on the day of the download |
-| 53 | a free licence (CC BY-SA) was called forbidden | the lead mixed "into the game" with "for looking" | the person had to correct it twice | say both cases apart |
-| 54 | national law on pictures of the parliament found after publication | nobody had looked | open question for the person | look for protected buildings, coats of arms and freedom of panorama before modelling |
-| 55 | invented plaques with invented dead people on real houses | generator for signs | removed | never invent persons on real houses |
-| 56 | samples loaded from a site that shuts out AI programs | robots.txt read afterwards | source given up | robots.txt and terms first |
+| 38 | the host refused a version of 304 MiB in its fifth part | the limit of 256 MiB was not known | a new coder for meshes had to be written (117 to 60 MB) | read the limits of the host before choosing file formats |
+| 39 | the host gives visitors no `.bin` and no `.glsl` files (error 415) | it serves only known types | found with a small test page before version 1 | publish a test page with one file of each type first; look at it signed out |
+| 40 | credits and licence of the timetable missing until 26 Dec | source noted, licence not | late search | licence, author and date on the day of the download |
+| 41 | a free licence (CC BY-SA) was called forbidden | the lead mixed "into the game" with "for looking" | the person had to correct it twice | say both cases apart |
+| 42 | national law on pictures of the parliament found after publication | nobody had looked | open question for the person | look for protected buildings, coats of arms and freedom of panorama before modelling |
+| 43 | invented plaques with invented dead people on real houses | generator for signs | removed | never invent persons on real houses |
+| 44 | samples loaded from a site that shuts out AI programs | robots.txt read afterwards | source given up | robots.txt and terms first |
+| 45 | a release can be built from a private folder | `DATA_DIR` still set in the shell | | `unset DATA_DIR` before `tools/release.mjs`, then compare the counts |
 
 ### Talking with the person
 
-| # | What happened | Cause | Cost | Rule |
+| # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
-| 57 | five messages without an answer, twice | one turn of the lead lasted hours | "Are you there" | work in the background, end the turn, answer first |
-| 58 | an invented front for a place they know | no photograph, not marked as invented | "way too fancy. Where did you get that from" | mark what is invented; ask for a photograph |
-| 59 | words nobody had explained, the link missing | the lead wrote as to a colleague | two more questions | plain words, the link in every message about a version |
-| 60 | forecasts wrong in both directions | guessed | a promised version did not come | give a time only from a measured run |
+| 46 | five messages without an answer, twice | one turn of the lead lasted hours | "Are you there" | work in the background, end the turn, answer first |
+| 47 | an invented front for a place they know | no photograph, not marked as invented | "way too fancy. Where did you get that from" | mark what is invented; ask for a photograph |
+| 48 | words nobody had explained, the link missing | the lead wrote as to a colleague | two more questions | plain words, the link in every message about a version |
+| 49 | forecasts wrong in both directions | guessed | a promised version did not come | give a time only from a measured run |
 
 ## 7. Working with the person who ordered the game
 
@@ -357,10 +381,10 @@ Most of the work without a result was not lost, because it was committed or lay 
 | How may a photograph be used? | open beside the design, "as an artist would"; no texture copied from it | the same |
 | Street pictures of large map companies | not used, their terms forbid it | not used |
 | Official aerial picture | welcome | use it if its licence allows |
-| Things of today | a layer that can be exchanged for another year, with style and textures ([ERAS.md](../ERAS.md)) | keep the layer apart from the start |
+| Things of today | a layer that can be exchanged for another year, with style and textures ([ERAS.md](../ERAS.md)) | keep it apart from the start |
 | More models | about 45 further well-known buildings after the first 106 | ask for their list |
-| Their own photographs | they say what is old or temporary in them; that is left out | ask it with every photograph |
-| Trailer | strong music, no text except the last card, begin in full colour in the middle of the action, their camera path | ask before cutting |
+| Their own photographs | they say what is old or temporary in them; that is left out | ask it each time |
+| Trailer | strong music, no text but the last card, start in full colour in the middle of the action, their camera path | ask before cutting |
 | Stop | when the allowance runs short; first save, then record | a fixed hour to stop |
 
 Never had to be asked: the engine, file formats, hero and enemy, tasks, budgets, tests, the choice of landmarks, the order of merging, how a version is built. Decide these alone and tell the result.
@@ -396,15 +420,16 @@ I start now. If you do not answer a point, I take what stands in brackets.
 - Answer a message before going on with the work, even if the answer is one sentence.
 - Say how sure you are. "Repaired" needs a picture; "should work on your tablet" must say that it was tested in an emulation only.
 
-What annoyed them: silence; the same question twice; an invented look of places they know; words without explanation; a wrong statement about a building. What they found on the tablet within one message (the map crash, a sign on the wrong house, a restaurant that looked like a clothes shop, false walls, a blocked gangway) no team had found in five rounds. Their eye is the best test there is. Ask for it early, not on the seventh day.
+What annoyed them: silence, the same question twice, an invented look of places they know, words without explanation, a wrong statement about a building.
 
+What they found on their tablet within one message (the map crash, a sign on the wrong house, a restaurant that looked like a clothes shop, false walls, a blocked gangway) no team had found in five rounds. Ask for their eye early, not on the seventh day.
 ## 8. Pausing, limits, restarts
 
 | Event | Lost | Taken up again by |
 |---|---|---|
 | 23 Dec 01:06, restart | running programs | the same agents, with their memory, within three minutes |
 | 23 Dec 03:25, restart, noticed at 04:01 | the agents in worktrees could not be woken | ten new agents, each with the branch, the notes and the last words of its predecessor |
-| 23 Dec 06:55, pause of three days | nothing | the lead, from the handover file; unmerged branches lay in a git bundle, the data in a zip file of 245 MB with the person |
+| 23 Dec 06:55, pause of three days | nothing | the lead, from the handover file; unmerged branches in a git bundle, the data as a zip file of 245 MB with the person |
 | 28 Dec 07:05, allowance used up | nine hours and the reports of 24 agents | three finishing teams, whose briefs named what was left in each branch |
 | 28 Dec 16:08, restart | mounts of the private builds, programs | `own_build` again; old locks of the picture queue go by themselves |
 | 28 Dec 19:12, allowance used up | five hours | the same agents, with their memory |
@@ -416,11 +441,70 @@ What has to be saved where:
 | program, scripts, documents | git, pushed | agents commit after every repair, the lead pushes after every merge |
 | state of the work | [HANDOVER.md](../HANDOVER.md): what is online, what each team has left, steps to run in order, what exists only on this machine | before every long step, not only at a pause |
 | briefs and reports | `docs/handover/` | the brief before the start, the report on arrival |
-| small helper programs | the repository | on the day they are written; ours stayed in a scratch folder |
-| results that cost agents and not machines, such as readings of photographs | git, as text | at once |
-| sources and build, 15 GB | nowhere here; they can be loaded and built again from the scripts | tell the person that they can be lost |
+| small helper programs | the repository | on the day they are written |
+| readings of photographs and other work of agents | git, as text | at once |
+| sources and build, 15 GB | nowhere; scripts load and build them again | tell the person that they can be lost |
 
-To stop within an hour, as on 28 December: tell all teams the hour through `turn`; twenty minutes before it everyone commits and writes down what is left; the lead merges what is tested, also half finished parts that do no harm, writes HANDOVER.md, pushes, and compares the last commit with the server; then he looks for running programs of his own and ends them.
+To stop within an hour, as on 28 December: tell all teams the hour through `turn`. Twenty minutes before it everyone commits and writes down what is left. The lead merges what is tested and what does no harm, writes HANDOVER.md, pushes, compares the last commit with the server, and ends his own programs.
 
 To begin again: `df -h`, `free -g`, `git worktree list`, `git log -5`; read HANDOVER.md; mount the private builds; take old notes out of `turn`; one picture as a test; only then new agents.
+
+## 9. What it bought, where effort was wasted, how to staff a repeat
+
+Hours and tokens of each run are in [01_story.md](01_story.md). What some of them bought:
+
+| Work | Tokens written | Result | For one piece |
+|---|---|---|---|
+| review rounds 1 to 5, 19 owners | 4.2 million | 171 faults repaired | 24,000 |
+| landmarks, all runs together | about 10 million, some logs counted twice | 141 models | about 70,000 |
+| reading of photographs | 1.1 million | 1,120 houses | 1,000 |
+
+Observed waste:
+
+1. Houses, streets and landmarks were built before the heights were final. That cost a run of three agents that only set models on new ground, and one more full pack.
+2. At least ten full or nearly full packs in two working days. One of them needed 37 minutes to show that a number was too large for its field. Try the farthest and the fullest region first.
+3. The first night: 43 starts, 2 reports. Ten successors had to read again what their predecessors had known.
+4. The seventh day: 24 agents were cut off together, six of them had only just started.
+
+My proposal for a repeat (inferred from the above, not tried):
+
+| Stage | Agents at once | Roles |
+|---|---|---|
+| questions, sources, border, law | 2 | searcher, sceptic |
+| one square kilometre, online | 3 | ground, houses, streets; the lead has the engine |
+| whole city, then the freeze of heights | 4 | ground, houses, things and trees, transport |
+| styles of ordinary houses | 2 | readers of photographs, the second one blind |
+| landmarks | 4, then 2 | modellers with three or four models each, then critics who repair |
+| street life, words, tasks | 4 | owners of parts, then critics who repair |
+| three review rounds | 5 | four owners of areas and one visitor |
+
+Between the stages the lead merges, packs, publishes, and looks. When a stage is finished: [09_plan.md](09_plan.md).
+
+## 10. What another city needs
+
+| Part | File and line | What it is for Budapest | Mark | What to do | Effort |
+|---|---|---|---|---|---|
+| folders of the machine | `pipeline/common.py:16-17`, `pipeline/pack_all.sh:20-21`, `tools/facade.mjs:13`, `tools/serve.mjs:11-12`, `tools/release.mjs:15`; 21 files in `tests/` | `/home/user/budapest-raw`, `/home/user/budapest-build`, the path of the checkout | VALUE | find all with `grep -rlE "/home/user/" pipeline tools tests`; without new names two cities write into one folder | small |
+| helpers for teams | `docs/handover/round6/scripts/` | paths of a scratch folder inside | VALUE | one variable for the scratch folder, `turn` from section 3.6 added | small |
+| picture queue | `tools/shot.mjs:15-50` | 3 browsers, 4.5 GB free | VALUE | about one browser for 5 GB of memory (inferred) | small |
+| limits of the host | `tools/release.mjs:21` | 512 files, 256 MiB | KEEP | VALUE on another host | small |
+| places by street name | `pipeline/where.py:26` and `:38` | the "centre" is the point 600 m east of the origin; names must match exactly | VALUE | set the centre of the new city | small |
+| houses by address | `docs/handover/round6/scripts/addr.py` | "street number", inner area only | KEEP | the number stands last in every country | small |
+| list of free photographs | `docs/handover/round6/scripts/near_photos.py` reads `commons.tsv` (7.8 MB), not in the repository | place, year and licence of photographs of Budapest | NEW | query the open catalogue again for the new city | small |
+| places, ids and faults in area briefs | `docs/handover/round6/*.md` | streets and houses of Budapest | NEW | after the first pack, from pictures | medium |
+| years, licences, law on pictures of buildings | section 7.1 | rules of the person, a national act | NEW | research before modelling | small |
+
+### Other kinds of city
+
+The way of working does not depend on the city, except here:
+
+| City | What changes in the work |
+|---|---|
+| another script | names in briefs, in `where.py` and in searches are typed exactly as the map writes them. One agent must be able to read the signs |
+| poor map data | more is guessed: more readers of photographs, earlier; test the rule for styles on held-back houses in the first week |
+| few free photographs | ask the person for their own; mark a front without a photograph as invented |
+| other law on pictures of buildings | it may decide which landmarks can be modelled (inferred); settle it before the list of landmarks |
+| no timetable | ask the person how often things run |
+| much larger area | the time of a pack grows with the regions (inferred): 278 regions took 34 to 43 minutes. Keep the size limit of the host in mind |
+| hills, sea coast, towers, left-hand traffic, southern hemisphere, high altitude, other climate | nothing in the organisation; for the limits in the code see chapters 4, 6 and 7 |
 

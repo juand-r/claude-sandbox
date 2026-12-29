@@ -16,11 +16,7 @@ All commands run in the folder of the game, `explorations/budapest-skate`. `PY` 
 | 6 | after every packing, after every merge | Pack checks, a ride of four minutes in the page, four pictures, memory of a tablet. | small each time |
 | 7 | before every version that others see | The conditions of section 5; 24 to 30 views looked at by somebody who did not build them. | medium |
 
-Three things came too late for Budapest:
-
-1. The memory of a tablet was counted for the first time on 28 December, two days after the game had been made public. By then the page had lost its picture on the tablet of the person who ordered the game, as soon as the town map was opened. Memory is the most likely cause. It was never reproduced.
-2. The distance of shop signs from their true door was measured for the first time on 28 December. A third of them hung more than 2 m off.
-3. Robots played the whole game only after most parts were finished. They found the errors that ended the game after a minute. No test of a single part had found them.
+Three things came too late for Budapest. The memory of a tablet was counted only two days after the game was public; by then the page had lost its picture on the person's tablet when the town map was opened (memory is the most likely cause, it was never reproduced). The distance of signs from their true door was measured only on the seventh day; a third hung more than 2 m off. And robots played the whole game only when most parts were finished; they found errors that ended the game after a minute, which no single test had found.
 
 ## 1. The tools
 
@@ -28,7 +24,7 @@ Three things came too late for Budapest:
 
 The machine had four processor cores, 16 GB of memory and no graphics card. Chromium drew with SwiftShader, a program that does the work of a graphics card on the processor. The first start of a browser takes 60 to 100 seconds, a view after that about half a minute.
 
-Such a machine shows correctly what a picture contains, which errors the page reports, and how much is drawn, loaded and stored. The rest has to be replaced by a count or a measurement, or said openly:
+Such a machine shows correctly what a picture contains, which errors the page reports, and how much is drawn, loaded and stored. The rest is counted, measured, or said openly:
 
 | Cannot be seen here | What we did instead | What stayed open |
 |---|---|---|
@@ -37,9 +33,9 @@ Such a machine shows correctly what a picture contains, which errors the page re
 | faults of other browsers and drivers | the same game in WebKit, the engine of every browser on an iPad; Apple's rule for flat colours was imitated | faults of real drivers |
 | the memory limit of a tablet | textures and buffers kept below 230 MB together | whether that is enough on the real tablet |
 | how it sounds | loudness, peaks and spectrum compared with recordings | nobody has ever listened |
-| fingers, and whether a new player understands it | scripted fingers in the page | no real person was watched |
+| whether a new player understands it | scripted fingers in the page | no real person was watched |
 
-Say this to the person with every version, in one or two sentences. For example: "Tested with a software renderer and by measurement, not on a real graphics card and not on your tablet; nobody has listened to the sound. Please open the town map first and tell me whether it holds." Name the one thing that changed and that you could not try.
+Say this to the person with every version, for example: "Tested with a software renderer and by measurement, not on a real graphics card and not on your tablet; nobody has listened to the sound. Please open the town map first and tell me whether it holds."
 
 ### 1.2 Which tool answers which question
 
@@ -47,15 +43,13 @@ Coordinates in all tools: x metres to the east, y metres above the sea, z metres
 
 | Question | Command | What it does not tell | Mark |
 |---|---|---|---|
-| How does a place look? | `node tools/shot.mjs out.png --at x,+1.7,z --look 90,4 --hour 15 --day 172 --weather fair --size 960x540 --frames 24`; many views with one browser: `--list shots.json outdir` | movement, speed | KEEP |
-| Which layer is wrong? | the same with `--debug albedo` (or `normal`, `rough`, `sky`, `ao`, `depth`, `light`, `model`) | | KEEP |
+| How does a place look? | `node tools/shot.mjs out.png --at x,+1.7,z --look 90,4 --hour 15 --day 172 --weather fair --size 960x540 --frames 24`; many views with one browser: `--list shots.json outdir`; one layer alone: `--debug albedo` (or `normal`, `sky`, `ao`, `depth`, `light`, `model`) | movement, speed | KEEP |
 | Where is a street? | `cd pipeline; PY where.py "street name"` prints places in the form that `--at` wants | | KEEP |
 | How much work is a frame? | `node tools/count.mjs --list views.json --brief` | milliseconds | KEEP |
 | How much memory does the game hold? | `node tools/memory.mjs --tier low --size 1366x1024 --query compress=etc` (as a tablet); `compress=bc` (as a computer) | what the browser itself adds | VALUE: default place in line 88 |
 | Does it work in the engine of an iPad? | `apt-get install webkit2gtk-driver xvfb`, then `node tools/webkit.mjs --walk outdir`; about 2 GB, slow | the limits of a real iPad | KEEP |
 | What must a visitor load? | `node tools/loading.mjs --rate 1 --stay 5` | | KEEP |
 | Does the program itself get slow? | `node tools/frames.mjs --functions 25 --garbage 25` | the graphics card | VALUE: line 11 |
-| Which step of the picture is dear? | `tools/profile.mjs --split`, `tools/overdraw.mjs --list shots.json` | times are only good for comparing | KEEP |
 | Is one landmark right? | `node tools/model.mjs landmarks/<name> sheet.png`; with viewpoints of your own: `--views views.json` | its street | KEEP |
 | Is a style of house right? | `node tools/facade.mjs out.png --styles a,b` draws an invented street; needs no city | | VALUE: line 13 |
 | Is a shop room right? | `node tools/rooms.mjs out.png --trade cafe --hour 14,21.5` | | VALUE: line 9 |
@@ -68,8 +62,7 @@ One trap: `DATA_DIR` has two meanings. For the tests, the server and the picture
 ### 1.3 Browsers on a small machine
 
 - A page with the whole city needs 2 to 3 GB. `tools/shot.mjs` therefore keeps a queue: at most three browsers (`PAMACS_SLOTS`, line 15), and a second one only when 4.5 GB are free (line 16). Every tool that opens a page must go through it. ENGINE.md, line 24, still says two.
-- The queue can take more than eight minutes. Start pictures in the background and never put `timeout` before them.
-- Take no pictures while the whole city is being packed. When memory runs out, the browser is stopped first; the message is "Target crashed".
+- The queue can take more than eight minutes. Start pictures in the background, never put `timeout` before them, and take none while the whole city is being packed. When memory runs out, the browser is stopped first ("Target crashed").
 - Never stop programs by name (`pkill -f`). It ends the browsers of other helpers.
 - The exit code is 1 when the page reported an error. "[page error]" without any place means a syntax error: run `node --check` on the files you changed.
 - In your own scripts read the picture with `window.game.picture()` in the call that draws it; later it is empty. Use `heldMouse` from `tools/shot.mjs` for a caught mouse: with the real one the browser itself grew from 16 to 279 MB in 12 seconds in one run, which looked like a leak of the game for days (`tests/mouse_leak.mjs`).
@@ -82,26 +75,24 @@ Use true places only. A camera that was put down by guess often stands inside a 
 
 A review needs 24 to 30 views. Mix them:
 
-| Kind | How many | Why |
-|---|---|---|
-| famous places, from where visitors stand and take photographs | 8 | the person knows them best |
-| ordinary streets, one in each kind of quarter: inner city, blocks of flats, villas, industry, the edge | 8 | ordinary houses fill nearly every picture |
-| water: quay, bridge, view from the other bank | 3 | walls, levels and railings go wrong there |
-| from the air at about 60, 150 and 330 m, and from the highest hill | 4 | shows the far city, seams, colours |
-| night, blue hour, overcast, rain, a winter day | 5 | faults of light hide at noon |
-| the pencil drawing of the start, in the mode in which one plays | 2 | a grey drawing instead of a white one was seen only there |
+- 8 famous places, from where visitors stand and take photographs;
+- 8 ordinary streets, one in each kind of quarter (inner city, blocks of flats, villas, industry, the edge), because ordinary houses fill nearly every picture;
+- 3 at the water: quay, bridge, the view from the other bank;
+- 4 from the air at about 60, 150 and 330 m, and from the highest hill;
+- 5 at other hours and weather: night, blue hour, overcast, rain, a winter day;
+- 2 of the pencil drawing, in the mode in which one plays. A grey drawing instead of a white one was seen only there.
 
-Take the same list again after each round of repairs and for each version. For the version for tablets add `--tier low --size 1366x1024 --query "touch=1&compress=etc"`. The list is a file like this:
+Take the same list again after each round of repairs and for each version. For the version for tablets add `--tier low --size 1366x1024 --query "touch=1&compress=etc"`. The list is a file like this (a place in Budapest):
 
 ```json
 [{"name": "busy_square", "at": "1777,+1.7,-801", "look": "235,2", "fov": 65, "hour": 11, "day": 110, "weather": "clear", "frames": 24}]
 ```
 
-Numbers that were enough for Budapest: 12 places with photograph, old and new picture side by side to settle the light; 14 places to count the work of a frame; 12 places by day and night, old beside new, at the lowest and the high tier, before version 5.1 went online.
+Enough for Budapest were 12 places with photograph, old and new picture side by side to settle the light, 14 places to count the work of a frame, and 12 places old beside new at two tiers before version 5.1 went online.
 
 ### 2.2 The photograph beside the picture
 
-The scripts are in `docs/handover/round6/scripts/` ([list](../handover/round6/scripts/README.md)). Paths inside them are those of the old container.
+The scripts are in `docs/handover/round6/scripts/` ([list](../handover/round6/scripts/README.md)); paths inside them are those of the old container.
 
 1. **Find photographs.** `near_photos.py <map id of the building> 60` lists photographs of Wikimedia Commons within 60 m with year, distance and licence, the newest first. It reads three tables of all photographs of the city (`commons.tsv`, `g19.pkl`, `titles.pkl`; lines 19 to 25), which are not in the repository. For another city they have to be made anew: NEW, chapter [03_data.md](03_data.md).
 2. **A standard view of a house.** `front_cam.py out.json "Street 4" "name=Other street 11/a"` writes a list for `shot.mjs --list`. It stands 1.7 m above the pavement before the longest street side, 6 to 45 m away (line 66), at one o'clock on 21 June (line 81). KEEP, except for towers: from 45 m one does not see the top.
@@ -112,9 +103,9 @@ The scripts are in `docs/handover/round6/scripts/` ([list](../handover/round6/sc
    solve([((x, y, z), (u, v)), ...], (width, height), guess=(x, y, z, yaw, pitch, vertical_angle))
    ```
 
-   It prints the camera and the error of each point in pixels. A large error at one point means that this point was named wrongly, or that the model is wrong there. `solve2` also finds unknown heights.
-4. **Same light.** Set `--hour` and `--day` to those of the photograph. The date is usually in its description; the shadows tell the hour.
-5. **One sheet.** Photograph on the left, picture on the right, equal height. Send both to somebody who did not build the thing.
+   It prints the camera and the error of each point in pixels. A large error at one point means a wrong point or a wrong model. `solve2` also finds unknown heights.
+4. **Same light.** Set `--hour` and `--day` to those of the photograph; the shadows tell the hour.
+5. **One sheet.** Photograph on the left, picture on the right, equal height (`sheet.py`, section 9.1).
 
 Rules for photographs in this project: the newest first, never older than ten years (famous buildings may be of any year), and title, maker, year and licence written down. Settle the rule for the new city with the person at the start.
 
@@ -131,25 +122,15 @@ Rules for photographs in this project: the newest first, never older than ten ye
    | game before | 55 | 80 | 126 | 147 | 175 | 204 | 221 |
    | game after | 31 | 56 | 105 | 141 | 180 | 210 | 228 |
 
-   The game had been milky for days and nobody had noticed. The greens were too strong in the same way: green to red 1.31, in photographs 1.22, afterwards 1.22.
+   The game was milky: its dark tones were far too light. That became clear only beside photographs. The greens were too strong as well: green to red 1.31, in photographs 1.22, afterwards 1.22.
 5. Take the same picture after the repair. A repair that was not looked at does not count.
 
 ### 2.4 Faults that pictures showed most often
 
-| Fault | Where to look for it |
-|---|---|
-| milky day pictures, haze already at 400 m | views along a long street |
-| greens like neon | parks, from the air |
-| walls and stone too clean and too white | famous buildings in full sun |
-| trees like round balls | avenues, from 20 to 60 m |
-| famous squares with plain paving | from 1.7 m and from above |
-| ordinary houses of the wrong kind | every quarter that the map describes badly |
-| a detailed landmark between bare neighbours | the neighbours of each landmark |
-| monuments at night lit evenly like toys | night views |
-| black faces, dark wedges | models that were cut or mirrored |
-| things that float or sink | slopes, quays, stairs |
-| missing ground | edges of landmarks, places under roofs |
-| the title nearly black after a visit at night | open the game twice, once at night |
+- Light: milky day pictures, haze already at 400 m, greens like neon, monuments at night lit evenly like toys, the title nearly black after a visit at night.
+- Houses: ordinary houses of the wrong kind, stone too clean and too white, a detailed landmark between bare neighbours.
+- Ground: famous squares with plain paving, missing ground at the edges of landmarks and under roofs, things that float or sink on slopes, quays and stairs.
+- Models: black faces and dark wedges where a model was cut or mirrored, trees like round balls.
 
 ### 2.5 False alarms
 
@@ -161,24 +142,22 @@ There are 60 test files of the program (`tests/*.test.mjs`), 33 of the pipeline 
 
 ### 3.1 Tests that need no data
 
-38 files. They check the rules of the program with small invented worlds, so they are the first thing to run in a new container. All of them together take about 1.5 minutes with three runs side by side.
+38 files. They check the rules of the program with small invented worlds, so they are the first thing to run in a new container. With three runs side by side they take about 1.5 minutes.
 
 ```bash
 D='edges|enemy_city|enemy_streets|far_title|ground_far|landing_stages|landmark_solids|landmark_ways|lines|map_shapes|missions_data|names_text|paving|people_crowd|people_moves|people_walks|rooms|skate_robot|traffic|transit|ui_map|wires'
 node --test $(ls tests/*.test.mjs | grep -vE "/($D)\.test")
 ```
 
-| Area | Files | Mark |
-|---|---|---|
-| skating, collisions, camera | skate, skate_moves, skate_chase, collide, hidden | KEEP |
-| enemy | enemy_brain (36 to 86 s, the slowest), enemy_rig, enemy_touch | KEEP |
-| tasks and score, on an invented stage | missions, score, save, districts, explore, visit | KEEP |
-| drawing and light | paint, pencil, pencil_lines, pamacs, streaks, resolution, lampmap, gl_lists | KEEP |
-| houses, trees, things | facade, stone, trades, trees, props, short_list, transit_movers | KEEP |
-| files | container (its fixture is written by `tests/meshcode_test.py`), packs, rows, hours | KEEP |
-| these know Budapest | air, audio, ui_logic, piers, tone | VALUE, section 3.4 |
+- Skating, collisions, camera: skate, skate_moves, skate_chase, collide, hidden.
+- Enemy: enemy_brain (36 to 86 s, the slowest), enemy_rig, enemy_touch.
+- Tasks and score on an invented stage: missions, score, save, districts, explore, visit.
+- Drawing and light: paint, pencil, pencil_lines, pamacs, streaks, resolution, lampmap, gl_lists.
+- Houses, trees, things: facade, stone, trades, trees, props, short_list, transit_movers.
+- Files: container (its fixture is written by `tests/meshcode_test.py`), packs, rows, hours.
+- These know Budapest (VALUE, section 3.4; all others are KEEP): air, audio, ui_logic, piers, tone.
 
-`docs/handover/round6/scripts/unit.sh <game folder> <out folder> <part 0..2>` runs one third of the quick tests, each file on its own with a log. It runs 37 files. It leaves out hours, packs and rows, which need no data; run these three by hand.
+`docs/handover/round6/scripts/unit.sh <game folder> <out folder> <part 0..2>` runs one third of the quick tests, each file on its own with a log. It leaves out hours, packs and rows; run these three by hand.
 
 ### 3.2 Tests that need a packed city
 
@@ -187,7 +166,7 @@ DATA_DIR=/abs/packed_city node --test tests/landmark_ways.test.mjs
 node --test tests/traffic.test.mjs        # without DATA_DIR: it reads web/data/traffic.bin
 ```
 
-Most of them skip themselves with a message when the data are missing. A line "skipped" is therefore not a pass; count the passes. Seconds were measured on 28 December on the packed city of version 5.
+Most of them skip themselves with a message when the data are missing. A line "skipped" is therefore not a pass; count the passes. Seconds were measured on 28 December on the packed city of version 5. While there are no data yet, a stand-in city helps: set `BUDAPEST_BUILD` to another folder and `BUDAPEST_REGIONS="0,0 0,1 1,0 1,1"`, and the pipeline packs four regions from it.
 
 | File | Needs | Seconds | What it proves | Mark |
 |---|---|---|---|---|
@@ -201,13 +180,13 @@ Most of them skip themselves with a message when the data are missing. A line "s
 | landing_stages | `traffic.bin` and quays | not noted | gangways reach the quay | VALUE; leave out without water |
 | people_crowd, people_moves, people_walks | `people.bin`, near files | 8, 1, 1 | people keep to the pavement, nobody stands in a wall | KEEP |
 | traffic | `traffic.bin` | 7 | cars stop, turn, do not crash, do not jam | VALUE |
-| transit | `transit.bin` | under 1 | vehicles follow the timetable | VALUE; needs a timetable |
+| transit | `transit.bin` | not noted | vehicles follow the timetable | VALUE; needs a timetable |
 | enemy_city, enemy_streets | streets, city | 8, 1 | the enemy finds his way between real houses | VALUE |
 | missions_data | `web/data/game` | 5 | the tasks are complete and can be won in time | NEW with the tasks |
-| names_text, rooms, paving | signs, rooms, squares | 5, 1, 1 | letters fit on boards, rooms have what they need | VALUE |
+| names_text, rooms, paving | signs, rooms, squares | 5, not noted, 1 | letters fit on boards, rooms have what they need | VALUE |
 | ui_map, map_shapes | `web/data/map` | 1, 1 | map below 2 MB, search, places to see | VALUE |
 
-Known failure: "Oktogon at 17" in `traffic.test.mjs`, line 31. 36 cars stand still for five minutes at the busiest crossing. The published version has this jam too.
+Known failure: "Oktogon at 17" in `traffic.test.mjs`, line 31. 36 cars stand still at the busiest crossing. The published version has this jam too.
 
 ### 3.3 Tests of the pipeline and tests in a page
 
@@ -217,7 +196,7 @@ Known failure: "Oktogon at 17" in `traffic.test.mjs`, line 31. 36 cars stand sti
 |---|---|
 | `tests/paper.page.mjs` | the drawing is white by day and dark by night; run it after every change of a shader |
 | `tests/gbuffer.page.mjs`, `tests/packing.page.mjs`, `tests/trees.page.mjs`, `tests/leaves.page.mjs` | layers of the picture, packed textures (`--only etc --tier low --webkit`), tree pictures, trembling of leaves |
-| `tests/walk.page.mjs`, `tests/skate.page.mjs`, `tests/audio.page.mjs` | walking, skating (START, SECONDS), cost of the sound |
+| `tests/walk.page.mjs`, `tests/skate.page.mjs`, `tests/audio.page.mjs` | walking, skating, cost of the sound |
 | `tests/visit_page.mjs --all` | takes the picture away and kills the page in many moments; the player must come back to the same place |
 | `tests/ui_start.mjs`, `tests/ui_pages.mjs` | title and all pages of the interface; `ui_pages` needs `src/ui/demo.html`, which no release contains, so it runs only on the working folder |
 
@@ -239,7 +218,7 @@ There is no common file of places. Each test holds its own numbers, and each wil
 | `tests/enemy_streets.test.mjs`:73 | a street 13.5 m wide | one street that you know |
 | `tests/landing_stages.test.mjs`:24 | lowest step at 97.4 m, river at 96.2 to 97.1 m | your water level |
 | `tests/ground_far.test.mjs`:10 | regions 0_0, 1_1, -1_0 | three of yours, one with a slope |
-| `tests/landmark_ways.test.mjs`:12 to 36 | ways through eight landmarks or so | new ways, one for each building one can enter |
+| `tests/landmark_ways.test.mjs`:12 to 36 | ways through 13 landmarks | new ways, one for each building one can enter |
 | `tests/names_text.test.mjs`:36, 49 | Hungarian words, a street plate with a district | words of your language |
 | `tests/ui_map.test.mjs`:14, 26 to 30, 33, 41, 44 | name of the river, streets, limits of the city (height 96 to 560 m), a building beside the title | yours |
 | `tests/missions_data.test.mjs`:45, 91 | 40 tasks, 13 districts with three each | your number |
@@ -260,7 +239,7 @@ There is no common file of places. Each test holds its own numbers, and each wil
 
 ## 4. The robots that skate and play
 
-A robot presses keys and watches what happens. Nobody has to look. This was the best tool of the project: it found every error that ended the game.
+A robot presses keys and watches what happens. Nobody has to look. This was the best tool of the project: it found every error that ended the game, except the lost picture on the tablet.
 
 | Robot | Command | What it does |
 |---|---|---|
@@ -280,11 +259,164 @@ What they found:
 | 27 of 40 rides ended after 1.3 km, because of the traffic; none after the repair | ride in the page |
 | on a wall that bends into a vault the page stood still for ever; the fault was in all versions | rides at the landmarks |
 | 223 small faults at the landmarks in version 4 (one seed), 19 and 20 in version 5 (two seeds) | rides at the landmarks |
-| 10 of 282 places of tasks stood inside things, 3 after the repair | reach test |
+| 10 of 282 places of tasks stood inside things; 3 after the repair | reach test |
 
-Limits: the player of the tasks plans no jump over more than 1.3 m, reads no text, and does not notice what is confusing. He won 39 of 40 tasks. The last one is his limit, not that of the game.
+Limits: the player of the tasks plans no jump over more than 1.3 m, reads no text, and does not notice what is confusing. He won 39 of 40 tasks; the last one is his limit.
 
 For another city: KEEP the robots, change the places (section 3.4). Let the ride in the page run after every merge of work, not only at the end.
 
+## 5. Acceptance: when is the city good enough
 
-(sections 5 to 9 are being written)
+Each condition can be measured. "Reached" is version 5.1 of Budapest, unless another version is named. Conditions 1 to 5 hold from the first region on, 6 to 13 before others see the game, 14 to 20 before you call the city finished.
+
+| | Condition | Command | Reached |
+|---|---|---|---|
+| 1 | release: at most 256 MiB and 512 files | `node tools/release.mjs <empty folder>`; it stops above | 236.6 MB, 462 files |
+| 2 | at most 11 MB until the title can be left, its picture after 5 MB | `node tools/loading.mjs --rate 1 --stay 5` | 7.6 and 4.8 MB; 36 MB until one stands in the city |
+| 3 | at most 600 draw calls and 2 million triangles in each of 14 views | `node tools/count.mjs --list views.json --brief` | 106 to 394; 0.6 to 1.8 million, from two hills 2.0 and 2.3 |
+| 4 | textures at most 350 MB on a computer | `node tools/memory.mjs --tier high --size 1920x1080 --query compress=bc` | 346 MB |
+| 5 | textures and buffers at most 230 MB on a tablet, riding and with the map open | the same with `--tier low --size 1366x1024 --query compress=etc` | 226 to 233 and 181 to 193 MB; version 5: 351 |
+| 6 | no growth in ten minutes of play and after opening the map three times | `play_growth.mjs`, section 4 | 229.5, 232.5, 232.5 MB after each closing |
+| 7 | program at most 5 ms a frame | `node tools/frames.mjs` | 7 ms on a processor of 2.1 GHz; not met |
+| 8 | all quick tests pass | sections 3.1, 3.2 | 56 of 57 files (the traffic jam) |
+| 9 | four robot rides of 20 minutes without a fault | `skate_robot`, section 4 | none in versions 4 and 5 |
+| 10 | 16 rides at every landmark: nothing that stops the page, few small faults | `marks.mjs`, section 4 | 110 landmarks, 19 and 20 small faults |
+| 11 | every task can be reached; the robot wins all, or the reason is known | `missions_play.mjs`, section 4 | 39 of 40 |
+| 12 | ride of four minutes in the released folder without an error | `play_page.mjs` with `--url` | 0 errors |
+| 13 | picture taken away or page killed: back at the same place | `tests/visit_page.mjs --all`, once with `--webkit` | 0.00 to 0.32 m away |
+| 14 | per landmark at most 10 m2 of walls one passes through, of invisible walls, of holes in floors | `tests/landmark_solids.py -v`; limits in line 37 | largest: 8, 7, 5 m2 |
+| 15 | every landmark compared with photographs by a critic who did not build it, no "must" left | brief in [../handover/landmarks2.js](../handover/landmarks2.js) | done before version 2 for the 62 that were open; second looks at the 35 models of 28 December were cut short |
+| 16 | 97 percent of the signs within 3 m of their true place | `cd pipeline; PY shops_check.py --list 20` | version 5: 35.4 percent more than 2 m off, 6.7 percent more than 10 m; repaired, not measured again for the whole city |
+| 17 | style of ordinary houses right for as many as possible of 100 random houses | by eye, beside a street photograph; the houses must not have been used for the rules | 54.5 percent of 156 |
+| 18 | brightness of day pictures like photographs | section 2.3 | mean distance 17 of 255, before 26 |
+| 19 | 24 to 30 views seen by fresh eyes, nothing "must" left | section 2.1 | done only after version 5 was public |
+| 20 | the ten places that the person named are right | by eye | not done; the person found the wrong ones |
+
+Commands, limits and robots are KEEP. The places in them are VALUE (section 3.4). Conditions 17 and 20 are NEW work in every city.
+
+Condition 20 is the cheapest and was missing. After version 5 the person named four faults in one message: the map that ended the game, a hotel sign on the wrong house, a restaurant that showed the inside of a clothes shop, and high walls at the river that do not exist. The robots and nearly all tests had passed.
+
+## 6. Publishing
+
+### 6.1 What a release is
+
+`node tools/release.mjs /abs/rel_1` copies the game into an empty folder. The host gives no binary files to visitors. So the tool joins the small binary files into packs: JSON files with the content as text. It writes the fonts into `index.html`, leaves out the pages for makers, prints the size, and stops when the release is too large, has too many files or lacks a needed one. `tools/packs.mjs` decides what lies together. KEEP, with one VALUE: line 29 names the regions that must be there before the title can be left. When packs held more than these, the first load grew to 20 MB.
+
+### 6.2 The host and its limits
+
+Budapest is a page on claude.ai (an "artifact"). The limits were found between 23 and 28 December. Read the guide of the host first (tool `guide`, topic "pages"): limits change.
+
+| What | Limit |
+|---|---|
+| one version | 512 files, 268,435,456 bytes in all |
+| one call | 256 files, 64 MiB, 32 MiB for a file |
+| served to visitors | html, js, json, txt, csv, svg, png, webp, jpg, wav, wasm; `.bin` and `.glsl` are refused (error 415) |
+| works | WebGL 2, workers, sound, storage in the browser, gamepads |
+| does not work | files from other hosts, memory shared between workers, alert and prompt, downloads |
+
+Rules for the page, which `web/index.html` follows: it begins with `<!DOCTYPE html>`, has a title and a description for the search (lines 5 and 6, VALUE: they name Budapest), asks for its files by relative paths, and starts sound, full screen and the caught mouse only after a click.
+
+### 6.3 The first publication, step by step
+
+1. Ask at the start of the project: private link or public? A page starts private. Only its owner can share it, in the share menu.
+2. `node tools/release.mjs /abs/rel_1`, without `DATA_DIR`. It prints megabytes and files.
+3. Test the release itself, not the working folder. Serve it with `cd /abs/rel_1 && python3 -m http.server 8090`. Then:
+
+   ```bash
+   node tests/play_page.mjs tests/play_ride.mjs /abs/out --size 480x270 --tier low --fps 30 --url http://127.0.0.1:8090/
+   ```
+
+   It must end with 0 errors. Look at one picture of the title and one of the ride.
+4. Search the release for private text (the person's name, mail address, folders of your machine): `grep -rIlE "<name>|<mail address>|/home/|/tmp/" /abs/rel_1`. In packed data only chance matches may remain.
+5. `python3 docs/another_city/scripts/pub.py /abs/rel_1 none` makes batches of at most 110 files and 60 MB. `pub.py /abs/rel_1 --batch 0` prints the list for the first call.
+6. Send them with the tool `publish_files`. The first call has a title, an icon and the files, and answers with the id of the page (`slug`) and a version. Each further call has `slug`, `base_version` (the version that the last call returned), `mode: "patch"` and the files of the next batch. Budapest needed seven calls. A helper can do this.
+7. Call `list_files`, save the whole answer in a file, and compare: `python3 docs/another_city/scripts/compare_online.py /abs/rel_1 answer.txt`. It compares path, size and SHA-256 of every file and ends with OK or DIFFERENT.
+8. `python3 docs/another_city/scripts/pub.py /abs/rel_1 --done docs/another_city/published.json` notes what is online. Commit this file. If it is lost, the answer of `list_files` holds the same sums.
+9. Write version, commit, files, bytes and date into the handover document.
+10. Send the person the link at once, with what to try first and what was not tested. After version 1 the person had to ask for it.
+
+### 6.4 An update
+
+Steps 2 to 4 as before, into a new folder. Then `pub.py /abs/rel_2 published.json`: it lists only files that changed. Version 5.1 changed 65 files with 0.86 MB, one call. Files that are gone are in `remove` of the first batch. Ask `get_artifact` for the version that is online now and use it as `base_version`. For a public page every call also needs `shared_live: "public"` and `artifact_title` with the present title. Compare, note, tell the person in one or two sentences what is new.
+
+An update of several calls leaves old and new files mixed for some minutes, and open pages load again. Tell this to the person before you publish on a public page, or keep the change within one call.
+
+### 6.5 What went wrong
+
+| What | Why | Now |
+|---|---|---|
+| "manifest exceeds 512 entries" | 616 files | packs |
+| the fifth of seven calls was refused; a broken game of 391 files stood at the private link until the data were smaller | the release had 303.5 MiB; the sum was not checked before | `tools/release.mjs`, line 21, stops before anything is sent; forms of the data were made smaller |
+| the drawing was grey instead of white, found minutes before version 3 | pictures were taken only in the free walk | `tests/paper.page.mjs`, pictures in play mode |
+| disk full | releases of 230 MB each, logs, old copies | delete releases that are not online; a full pack needs 8 GB free |
+
+### 6.6 Other places, and what needs the person's word
+
+The same folder runs on any server for plain files. `release.mjs --plain` copies all files as they are, for a server of your own. Other hosts were not tried; read their limits first. The person also got a zip of the game (182 MB) and did not want 230 MB of data in git.
+
+Ask before you: make a page public or change who can see it; publish anywhere else, also on other accounts of the person; publish a film or pictures of the game; use paid computers; publish anything made from data whose licence does not allow it. Never publish a new city on the page of Budapest. The page about the sources (`web/src/ui/about.js`) must be right for the new city before the first person sees it.
+
+## 7. The published versions
+
+All in December 2026, times in UTC. Commits and the state after each are in [../HANDOVER.md](../HANDOVER.md).
+
+| Version | When | Files, size | New | Answer of the person |
+|---|---|---|---|---|
+| 1 | 26th, 07:31 | 426, 224.7 MB | the whole city and the game; no trams, cars, people | asked for the link |
+| 2 | 26th, 10:57 | 445, 221 MB | trams, cars, boats, people; 62 landmarks repaired; end of the game after a minute repaired | none |
+| 3 | 26th, 14:09 | 446, 221.8 MB | houses, streets, ground, trees, speed, white paper | loved it; only the graphics should go on; saw leaves tremble in flight |
+| 4 | 26th, 19:23 | 452, 236.2 MB | railings that stop one, night, shops, first load, squares | made the page public |
+| 5 | 26th, 20:39 | 453, 236.5 MB | light, bridges, houses, far trees, no freezing at vaults | liked it; a day later the list of four faults (section 5) |
+| 5.1 | 28th, 18:00 | 462, 236.6 MB | map drawn by the graphics chip, less memory on tablets, way back after a lost picture | asked to open the map on the tablet; no answer yet |
+
+Version 1 went online on the fifth day, a pause included. For another city publish one region on the first day; the chain is ready.
+
+## 8. What was never checked, and what to check earlier
+
+Never checked: everything in the right column of the table in section 1.1, a real phone, a gamepad, and version 6 as a whole (pages, views, robots; see [../HANDOVER.md](../HANDOVER.md)).
+
+A next project gets most of it on the first day. Send the person the first region and ask for five minutes: Does it jerk? Can you open the town map three times? How does it sound? Then let a friend try who does not know the game: where did he or she stop?
+
+Check earlier than we did: memory of a tablet and the known places of the person (first region), the whole game with robots (as soon as the hero can skate), signs and rooms (as soon as shops stand), walls along each river bank by eye, the drawing in play mode each time. Known open faults stand in [../handover/issues.md](../handover/issues.md).
+
+## 9. What another city needs
+
+### 9.1 Tests and tools
+
+| Part | File and line | For Budapest | Mark | What to do | Effort |
+|---|---|---|---|---|---|
+| fixed folders | `tools/serve.mjs`:11, 12; `tools/facade.mjs`:13; `tools/release.mjs`:15; 21 files in `tests/`; `docs/handover/round6/scripts/` | folders of the old container | VALUE | find them with `grep -rl "/home/user/" tools tests pipeline`; use the same folders or replace them | small |
+| sun, stars, clock | `web/src/render/atmosphere.js`:169, 170; `web/src/render/sky.js`:345, 346; `web/src/ui/day.js`:54 | 47.4979 N, 19.0402 E, one hour ahead of Greenwich, summer time from day 88 to 298 | VALUE | before the first picture | small |
+| places in tests | section 3.4 | 35 files | VALUE | one common file, then test by test | medium |
+| known heights, sizes, counts | `pipeline/check_stage1.py`:12, 30, 33 to 41, 47, 53, 60 to 64, 115, 122, 123 | six heights, the river, 115,000 to 150,000 houses, 150,000 trees, one island, one district | VALUE | heights from two sources; counts from your first run, plus and minus 20 percent | small |
+| known stops, known places | `pipeline/transit_check.py`:40; `pipeline/objects_check.py`:32 | stops with an article in Hungarian; places to draw | VALUE | ten each | small |
+| first regions | `tools/packs.mjs`:29 | four regions behind the title, one at the start | VALUE | after the title view and the start are chosen; then measure condition 2 | small |
+| size of the first load | `web/src/ui/start.js`:6; `web/index.html`:135 | 8 MB | VALUE | after each full packing | small |
+| default places of tools | `tools/memory.mjs`:88; `tools/frames.mjs`:11; `tools/trailer_shots.mjs`:47 to 60 | inner city | VALUE | the start; the film anew | small |
+| light in shop rooms | `tools/rooms.mjs`:9 | brightness by hour in June | VALUE | read it again from the game | small |
+| ways through landmarks | `tests/landmark_ways.test.mjs`:12 to 36 | 13 buildings | NEW | one way for each building one can enter | small each |
+| photographs | tables for `near_photos.py`; 314 photographs in `tests/tone.test.mjs` | Wikimedia Commons | NEW | chapter 03 | medium |
+| critics, fresh eyes, ten places | sections 2.3, 5 | | NEW | after every round | medium each |
+| robots, page tests, counting tools, release | sections 1, 4, 6 | | KEEP | | none |
+| small scripts: `pub.py`, `compare_online.py`, `marks.mjs`, `sheet.py`, `compare_releases.py` | `docs/another_city/scripts/` | lay outside git until 29 December | KEEP | each says in its head how to call it | none |
+
+### 9.2 Other kinds of city
+
+| Kind | What fails or is missing in tests and tools |
+|---|---|
+| southern hemisphere | The formula of the sun takes any latitude. The test wants the noon sun in the south (`tests/air.test.mjs`:56). Day 172, the default of all pictures, is winter: use 355 (`front_cam.py`:81). In the invented street put the houses after `{"side": "south"}` to have them in the sun (`pipeline/test_street.py`:6). |
+| other latitude or time zone | The three places in 9.1. Summer time is written as fixed days of the year; without summer time remove it in two files. |
+| left-hand traffic | `tests/traffic.test.mjs`:14 wants cars on the right. |
+| other script | Words in `tests/names_text.test.mjs`:36, 49 and `tests/ui_logic.test.mjs`:54 to 58. Test first that the fonts have all letters of your signs. |
+| sea coast | `tests/landing_stages.test.mjs`:24 and `pipeline/check_stage1.py`:39 to 41 know one level of a river. |
+| no river | Leave out `piers`, `landing_stages` and the test at `tests/ui_map.test.mjs`:33. |
+| towers over 150 m | `pipeline/check_stage1.py`:60 fails above 205 m. `front_cam.py`:66 stands at most 45 m away. The flight in `tests/play_growth.mjs`:10 goes through towers. |
+| high altitude | Heights above the sea are written as numbers: `tests/play_growth.mjs`:10 (220), `tests/visit_page.mjs`:83 (140), `tests/packing.page.mjs`:31 (106.4), `tests/ui_map.test.mjs`:41 (96 to 560), `tools/frames.mjs`:17 (110). Write `+h` wherever a tool allows it. |
+| poor map data | The least counts in `check_stage1.py`:47 and 122 fail. Lower them only after you have looked at the map beside an aerial photograph. |
+| no timetable | `transit.test.mjs` and `transit_check.py` have nothing to read. Leave them out and say so. |
+| other climate | `tests/tone.test.mjs`:17 (photographs) and `tests/air.test.mjs`:45 to 49 (mist on October mornings). |
+| wider than 64 km | `tools/packs.mjs`:22 to 26 keeps neighbours together only within 32 km of the origin (inferred from the code). |
+
+### 9.3 Documents that are out of date
+
+[../ENGINE.md](../ENGINE.md), line 24: two browsers at once; the code allows three. [../handover/issues.md](../handover/issues.md), line 60, names `tools/textures.mjs`, which no longer exists (use `tools/memory.mjs`), and line 64 a leak that was the caught mouse. [../../README.md](../../README.md), line 44: 215 MB in 434 files; version 5.1 has 236.6 MB in 462.

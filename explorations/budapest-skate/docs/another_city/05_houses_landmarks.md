@@ -14,8 +14,8 @@ Numbers were looked up in the code, in the reports of the agents and in the pack
 2. The machinery stays: outlines, heights, walls, roofs, the grid of windows, packing, drawing, the modelling kit, the levels of detail, collision, tests.
 3. The content is new: the history of each quarter, the housing estates, the styles, the window pieces, the colours, what stands on roofs, the list of landmarks and their models.
 4. Budapest has 135,234 ordinary houses in 18 styles with 53 house types and 98 window pieces, and 142 modelled buildings. Modelling the first 106 landmarks took about 33 agent-hours, or 19 minutes for each, after two hours of research by one agent. The 35 famous houses of the last round took 11.4 agent-hours, again about 20 minutes for each.
-5. The rules guess the right style for only 54 of 100 houses that no photograph has shown them. A look at a photograph is right almost always. So photographs of the streets where people arrive first are worth more than a cleverer rule.
-6. Nothing about a building may come from memory. Two numbers from memory (the map id of the Thonet house, the front direction of a church) cost the makers more time than looking them up.
+5. The rules guess the right style for only 54 of 100 houses that no photograph has shown them. Reading a photograph is far more reliable, though nobody has measured how much. So photographs of the streets where people arrive first are worth more than a cleverer rule.
+6. Nothing about a building may come from memory. The map id of one famous house was written from memory into an order for the modellers; it belonged to another house.
 
 ### Words
 
@@ -144,12 +144,12 @@ A photograph goes before everything. Then come entries by hand (`buildings_byhan
 
 ### Reading houses in words
 
-A reader looks at sheets of eight photographs and writes one line for each house: map id, letter for the style, letter for the colour, storeys, how sure, year, address, and what one sees, in fixed phrases. A good reader does about 85 houses an hour. Guide, letters and phrases: [readings](../handover/readings/read/README.md).
+A reader looks at sheets of eight photographs and writes one line for each house: map id, letter for the style, letter for the colour, storeys, how sure, year, address, and what one sees, in fixed phrases. A reader does about 85 houses an hour, waiting for downloads included. Guide, letters and phrases: [readings](../handover/readings/read/README.md).
 
 | File | Houses | Used by the game |
 |---|---|---|
 | `facades_ref/seen_colours.txt` | 1,132 with style and colour | yes: `facade_rules.py:955`, `buildings_style.py:361` |
-| `docs/facades.json`, `landmark_facades` | 283 on 20 famous streets, with words | yes: `facade_rules.py:971`; about 100 phrases in `WORDS`, line 852 |
+| `docs/facades.json`, `landmark_facades` | 283 on 20 famous streets, with words | yes: `facade_rules.py:971`; 94 phrases in `WORDS`, line 852 |
 | `facades_ref/houses_described.txt` | 905 in words | **no program reads it yet** |
 | `docs/handover/readings/` | 1,015 of 1,594, then 105 of 174, then 3 of 23 estates | no, unfinished |
 
@@ -263,7 +263,7 @@ All models together are 28 MB in the packed game. The far levels of all of them,
 
 Read [the kit manual](../LANDMARK_KIT.md) first. It explains the frame, all functions, materials and options, and has a full example. This is the order of work around it.
 
-**1. Find it.** Look up the map id; never take it from memory. Read the front direction from the outline and check it on a photograph: it is the compass direction in which the main front looks. For 39 of 106 buildings the computed direction was corrected by hand, and one was wrong by 90 degrees until the last day.
+**1. Find it.** Look up the map id; never take it from memory. Read the front direction from the outline and check it on a photograph: it is the compass direction in which the main front looks. For 39 of 106 buildings the computed direction was corrected by hand, and one was wrong by 90 degrees, which nobody saw before the finishing round.
 
 ```
 # landmarks_ref/catalog.py   "opera": ("A", "<local name>", "<English name>", ["<Commons category>"]),
@@ -274,7 +274,7 @@ $PY osm_features.py && $PY crawl.py && $PY candidates.py     # map objects, list
 $PY photos.py get && $PY photos.py describe
 $PY articles.py                                              # sentences with measures; write what counts into facts/
 $PY look.py ruler out.jpg opera/01                           # a ruler on the picture -> measured.txt, colours.txt
-$PY build.py && $PY check.py                                 # docs/landmarks.json, sheet.jpg, plan.png
+$PY build.py pictures && $PY check.py                        # docs/landmarks.json, sheet.jpg, plan.png
 ```
 
 **2. Count before you model.** Write into the head of the script: axes on each side, storeys, steps before the door, heights with source, and what is a guess. Check whether the building was restored after the photograph was taken.
@@ -292,13 +292,13 @@ $PY ../tests/landmark_solids.py -v opera  # holes, invisible walls, gaps in floo
 cd .. && node tools/model.mjs landmarks/opera sheet.png      # real renderer, empty square, day and evening
 ```
 
-**5. Second pair of eyes.** Another agent gets only photograph and picture. It gives a grade from 1 to 10 and names the three worst differences. Makers judged their own work too kindly. Finishing with this method moved models from 3 to 8 and from 6 to 8.5.
+**5. Second pair of eyes.** Another agent gets only photograph and picture. It gives a grade from 1 to 10 and names the three worst differences. Three examples from the finishing round: first grades 3, 5 and 6, after the repair 8, 8 and 8.5.
 
 **6. Into the city.**
 
 ```
 cd pipeline && $PY pack_landmarks.py opera
-ONLY="1,0 1,-1" bash pack_all.sh          # the squares round it: the outlines in replaces=, the levelled ground and the trees change
+ONLY="1,0 1,-1" bash pack_all.sh          # column,row of the squares of 1,024 m round it: outlines, ground and trees change
 node --test ../tests/landmark_ways.test.mjs
 cd .. && node tools/shot.mjs out.png --at x,+1.7,z --look yaw,pitch     # from eye height, all the way round
 ```
@@ -333,7 +333,7 @@ The 23 files `landmarks/shared_*.py` were written by many hands. Most parts are 
 | statues | `k.statue`, `k.lion`, `k.eagle`, `k.horse_rider`; better figures and horses `shared_g9`; sitting and lying `shared_figures` |
 | arches, vaults | `k.arch`, `shared_g11.arch_shape`, `shared_known_quarter.ribbed_arch` |
 | curved walls, clocks | `shared_14`, `shared_5` |
-| bridges of iron and steel | `shared_group2`; five Danube bridges as examples, one of them hung on cables |
+| bridges of iron and steel | `shared_group2`; ten bridges as examples: chains, cables, trusses, arches, plain girders |
 | stadium, glass hall | `shared_group12`; `k.truss` |
 | castle walls | `shared_g10` |
 | ordinary rich town house | `shared_known_city`, `shared_known_quarter`, `shared_known_lipot` |
@@ -341,3 +341,108 @@ The 23 files `landmarks/shared_*.py` were written by many hands. Most parts are 
 
 Only Hungarian: the ceramic flowers and vines of `shared_g13`, and `shared_sandor_square`. Not there at all (NEW): curved eaves of temples, minarets, glass towers with setbacks, cable-stayed bridges, wooden houses.
 
+## 5.4 Places with a look of their own, and the rooms behind the glass
+
+Every shop has a room behind its window: one of 36 trades (`web/src/world/facade/trades.js`), each with a few furnished rooms (`outfits.js`), whose things are small models drawn as pictures by `pipeline/rooms/`. For most shops this is enough.
+
+It is not enough where the person knows the place. The example is a small lunch room, Kádár étkezde. It was invented twice and was wrong twice: first it looked like a clothing shop, then far too fancy. It became right after the person had supplied photographs. Where old and new photographs differ, the newer is right.
+
+One table holds such places: `pipeline/places_own.json`. It says which axes of the wall belong to the place, which room lies behind them, what hangs outside, and which of the 64 bytes differ. `places_own.py` explains every word and refuses unknown ones. The four steps with commands are in [STREET.md](../STREET.md), "Places of their own".
+
+It is worth the work for one to five places: those the person names at the start, and shops everybody photographs. Without photographs of the room leave it to the trades. The mechanism is KEEP, the table and `rooms/own.py` are NEW.
+
+## 5.5 What makes a building look unfinished
+
+From the critics' reports and from "Landmarks: what one sees" in [the list of open issues](../handover/issues.md). Put photograph and picture side by side at the same size, from the same place, and go down the list.
+
+| Look at | Unfinished | Finished |
+|---|---|---|
+| Outline, front | turned by some degrees; tower at the wrong corner | corners agree from two sides |
+| Count | axes, storeys or columns differ | counted on the photograph, written in the script |
+| Windows | dark holes | frames in their true colour, often white; bars, sill; glass 12 to 30 cm behind the wall; some lit at night |
+| Wall | one flat colour | joints between stones, stones lighter and darker, another stone at the foot, soot below ledges |
+| Depth | all in one plane | pilasters, ledges, carved fields and cornice throw shadows, also on a grey day |
+| Ground floor | bare wall | lit shop windows with goods, doors, canopy, lamps, steps, flags |
+| Letters | none | on roof, canopy and shops, spelled as on the photograph |
+| Roof | a plain slope | chimneys, dormers, railings, statues; the line against the sky is right |
+| Back and sides | blank where one can skate | at least as good as an ordinary house |
+| Neighbours | bare grey wall next door | the direct neighbours are read from photographs. A fine model beside bare houses looks unfinished as a whole |
+| Foot | gap, step, grass through the paving | the pavement meets the door; right lamps, no tree inside |
+| Distance | colour or shape jumps at 220 m and 900 m | levels compared at both borders |
+| Light | seen only in sunshine | noon, grey day, dusk, night |
+| Time | a brand of today in the model | brands only in the layer of shops ([eras](../ERAS.md)) |
+
+For ordinary fronts three more: the same window over a whole front, colours paler than on photographs, and windows too small. Storeys of 1880 are over 4 m high there, with windows of 2.2 m.
+
+## 5.6 Order and staffing
+
+Aim: somebody who knows the city recognises it on the first evening. Silhouettes and the right mixture of styles do that; ornament does not.
+
+| When | Agents | Work | Waits for |
+|---|---|---|---|
+| hour 0 to 1 | lead | questions to the person: year, places that must be right, own photographs, brands allowed or not, budget | |
+| hour 0 to 2 | 1 | building model with new box and tables, all pieces still from Budapest | map data |
+| hour 0 to 3 | 1 | styles, steps 1 to 4 of 5.2 | |
+| hour 0 to 2 | 1 | list of 40 to 60 landmarks, photographs, front directions | map data |
+| hour 2 to 4 | 6 to 8 | first version of all landmarks, 6 to 9 for each agent, grouped by quarter; masses of all first | list, terrain |
+| hour 3 to 6 | 4 to 5 | sizes, colours, new pieces, rule | styles |
+| hour 6 to 9 | 1 | pack, pictures from ten places | all |
+| after that | 4 | finishing and second eyes, about 9 models for each agent-hour | packed city |
+| after that | 4 to 6 | reading the houses of the first streets, 85 for each agent-hour | program that uses the lines |
+
+Group landmarks by quarter: they share neighbours, stone and parts. Let one agent own each shared file. Both modelling runs here were cut off by a usage limit, and the stages for critics and improvements never ran. So every agent finishes one building completely, exports it and commits it before the next.
+
+## 5.7 What is only true for Budapest, and where the code ends
+
+The list in 5.8 comes from two searches; run them again before you begin:
+
+```
+grep -nP '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]' pipeline/*.py pipeline/rooms/*.py web/src/world/*.js web/src/world/facade/*.js tests/*     # Hungarian names
+grep -nE '"[wnr][0-9]{6,}' pipeline/*.py                                                                                 # map ids of single things
+```
+
+Limits for other kinds of city, looked up in the code:
+
+| City | Where it ends | Place | What to do |
+|---|---|---|---|
+| High above the sea | heights are centimetres in 16 bits, so 655 m above the sea is the end, roofs included. Packing stops with "out of the 16 bit range" | `packlib.py:236`, `pack_buildings.py` (wall height, roof height), `facade_table.py:26` | subtract one fixed height from the terrain when it is made |
+| Ground below the sea | the same check refuses negative heights | the same | the same |
+| Towers over 130 m | laser heights above 130 m are dropped; storeys are repaired only up to 59; no style for towers. 255 storeys and 655 m would fit | `buildings_laser.py:43`, `facade_rules.py:376`, `buildings_style.py:268` | raise both numbers, add a style, model the ten tallest as landmarks |
+| Outside Europe | one height source covers Europe only | `buildings_fetch.py:19` | look for national laser or building data; the 90 m heights of WSF3D are global |
+| Poor map | here heights were known for 25 and years for 3 of 100 houses, and it still worked | | the table of quarters and the random sample matter more |
+| Other script | letters on models use the typeface DejaVu, rooms use five Latin typefaces | `landmarks/shared_5.py:354`, `shared_6.py:418`, `shared_group8.py:736`, `rooms/prints.py:8` | a free typeface of that script |
+| Timber houses | no wall of boards, no roof of shingles | `facade_rules.py:814`, `packlib.py:36`, `materials_layers.py` | NEW surfaces |
+| Other climate | chimneys, dormers, air conditioners, soot | `pack_attic.py:40`, `facade_rules.py:36-45` | VALUE |
+| South of the equator, other latitude | nothing: the light stored in models is that of the sky, not of the sun; fronts know no compass direction | | KEEP |
+| Left-hand traffic, coast, no river, no timetable | nothing in this part; a pier is a model with `deck=` | | KEEP |
+
+## 5.8 What another city needs
+
+Effort: small, under one hour for one agent; medium, one to four hours; large, more. What is not listed is KEEP.
+
+| Part | Place (in `pipeline/` if not said) | For Budapest | Mark | What to do | Effort |
+|---|---|---|---|---|---|
+| Box, tiles, sources | `buildings_fetch.py:17-24`, `buildings_extra.py:24` | corners, Urban Atlas cell, HU11, canopy tiles | VALUE | new box and file names | small |
+| Periods | `buildings_quarters.py:14`, `buildings_style.py:32`, `:258` | 1919, 1945, 1960, 1990 | VALUE | 5.2 step 1 | small |
+| Quarters | `buildings_quarters.py:16-62`, `buildings_guess.py:29`, `buildings_style.py:263` | 129 names with shares; special quarters | NEW | step 2 | medium |
+| Estates | `buildings_quarters.py:65-102` | 76 circles | NEW | step 3 | medium |
+| Style words and rule | `packlib.py:34`, `buildings_style.py:268`; also `buildings_height.py:15`, `buildings_preview.py:13`, `facade_rules.py:173`, `pack_attic.py:40` | 18 styles | NEW | steps 4 and 8 | large |
+| Sizes, types, colours | `facades_ref/rules.py`, `pieces.py`, `palettes.py`, `labels.py`, `street.py` -> `docs/facades.json` | measured fronts | NEW | steps 5 and 6, then `build_json.py` | large |
+| Pieces | `modules/*.py`, `modules/layers.json` | 98 | part NEW | 5.2, last table | large |
+| Paints and stones | `facade_rules.py:159-186`, `:263` | Zsolnay colours, grey cast stone | VALUE | from the sample | small |
+| Streets by name | `facade_rules.py:36-46`, `:993` | main, loud and tidy streets; centre; 4.5 km | VALUE | names as in the map | small |
+| Words in names | `buildings_style.py:70`, `pack_shops.py:49` | Hungarian words for new flats and old inns | VALUE | local words | small |
+| Single houses | `buildings_byhand.py` (89 ids), `buildings_landmarks.py:20` (33) | repairs by hand | NEW | empty, fill after the first pictures | small |
+| Read houses | `facades_ref/seen_colours.txt`, `houses_seen.txt`, `houses_described.txt` | 1,132; 283; 905 | NEW | empty, then step 9 | large |
+| Test places | `buildings_places.py:17-43`, `tests/buildings_style_test.py`, `facade_rules_test.py`, `shops_test.py:28` | 58 places | NEW | before the first run | medium |
+| Things on roofs | `pack_attic.py:40-66` | chimneys of old tenements | VALUE | count on aerial photographs | small |
+| Rooms and menus | `web/src/world/facade/outfits.js:28-53`, `rooms/glass.py:43`, `rooms/prints.py:56-69` | lunch rooms, Hungarian words | VALUE | local inns and words | medium |
+| Own places | `places_own.json`, `rooms/own.py`, `trades.js:52` | two houses, one lunch room | NEW | empty, then 5.4 | medium |
+| List of landmarks | `landmarks_ref/catalog.py`, `sites.py`, `facts/`, `selection.json`, `measured.txt`, `colours.txt`, `division.txt` | 106 | NEW | 5.3 | medium |
+| Article languages, bridge album | `landmarks_ref/articles.py:20`, `drawings.py` | Hungarian, English, German; Danube Commission | VALUE | local language; drop the album | small |
+| Models | `landmarks/*.py`; keep `shared_*.py` | 142 | NEW | 20 minutes each, plus finishing | large |
+| Night colours, thin parts | `pack_landmarks.py:39`, `landmark_thin.py:14` | names of models | VALUE | own names | small |
+| Wheel and chairlift | `web/src/world/landmarks.js:16`, `:20-82`, `objects_by_hand.py:67` | names, hours 9 to 19 | VALUE | own names or empty | small |
+| Tests of ways | `tests/landmark_ways.test.mjs:21-40`, `tests/packs.test.mjs:8` | gates and bridges by name | NEW | own passages | small |
+
+Famous squares, signs and street names also hold Hungarian tables; they belong to the chapter on streets.

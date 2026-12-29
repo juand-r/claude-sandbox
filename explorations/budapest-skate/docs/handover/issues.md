@@ -53,11 +53,12 @@ Entries marked (wish) are things that the real place has and the game does not.
 
 ## Light and picture
 - **Flicker while moving**: wires, railings and ghosts behind the skater were never judged on a machine with a graphics chip.
-- **Shadows** end about 1300 m from the eye; one sees it from Gellért Hill in the evening.
+- **Shadows** end about 1300 m from the eye; one sees it from Gellért Hill in the evening. Cause: `web/src/render/renderer.js:168` asks for `g.cityReady`, which nothing sets, so the map of the whole city is never drawn. Set it when the far city is loaded, with a map of 2048 at most, or the budget of textures breaks.
+- **Towers above 127.5 m** are cut in the distance and in the far shadows: one byte of half metres in `pipeline/pack_far.py:124`. In Budapest this cuts three things: two chimneys of a heating plant (203 and 142 m, way 462163803) and the radio tower in Száva utca (153.5 m, way 188139144). A city with towers needs a unit of 1 m or a second byte, and the same change in `web/src/world/far.js`.
 - **Gold of the floodlight** is a little paler than on photographs, and the statues of the Opera are too dark at night.
 
 ## Speed and size
-- **Textures** take 346 MB at tier high in a window of 1920x1080; the budget is 350. In a window of 2560x1440 it would be about 60 MB more, computed and not measured. The numbers of `shot.mjs` and `count.mjs` are no measure, because the software renderer does not pack textures: use `tools/textures.mjs --query compress=1`.
+- **Textures** take 346 MB at tier high in a window of 1920x1080; the budget is 350. In a window of 2560x1440 it would be about 60 MB more, computed and not measured. The numbers of `shot.mjs` and `count.mjs` are no measure, because the software renderer does not pack textures: use `tools/memory.mjs --query compress=bc` (a computer) or `compress=etc` (a tablet).
 - **High views** are slightly above 2 million triangles: `--at 560,255,1230 --look 345,-8` 2.02, above the castle 2.33; before the Basilica in the evening slightly above 2 as well. Cause: regions have no coarser level, and the boxes of the far city have ten triangles each.
 - **Until one stands in the city** about 35 MB are loaded (the title needs 7.6). Only smaller files or a smaller radius of detailed regions would help.
 - **Main thread** above 5 ms in the software renderer: many small parts, transit and traffic first. Measure on a real computer before doing anything.
