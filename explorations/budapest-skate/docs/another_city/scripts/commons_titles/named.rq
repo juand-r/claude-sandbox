@@ -1,0 +1,8 @@
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+PREFIX schema: <http://schema.org/>
+PREFIX geof: <http://www.opengis.net/def/function/geosparql/>
+SELECT ?file ?url ?w ?h ?lic WHERE { VALUES ?lic { wd:Q6938433 wd:Q98592850 } ?file wdt:P275 ?lic . ?file schema:url ?url . ?file schema:width ?w . ?file schema:height ?h . FILTER(CONTAINS(STR(?url), "udapest")) }

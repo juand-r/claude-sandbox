@@ -32,12 +32,15 @@ Entries marked (wish) are things that the real place has and the game does not.
 - Models that take the ground at their origin when `ground=` is missing in `kit.export` move when the terrain changes; `promenade_hotels` stands 0.23 m too high because of that. Export it in full when it changes next.
 - `k.wall()` fills an opening with an unknown `fill` with the material of the wall, without a word. `k.fence` has faces that lie in each other at levels 1 and 2. `k.statue` leaves some triangles without a surface. None of these shows in the pictures.
 
+- **Joints that are not drawn**: the pattern `panes` works only on materials of the kind `window` (`web/src/world/models.js:133`); on others the shader leaves it out without a word. Six models use it for joints or door panels: `arpad_bridge.py:261`, `balna.py:65`, `bme_main.py:54`, `elisabeth_bridge.py:72`, `great_market_hall.py:76`, and `faluhaz.py:33`, where the joints between all panels of the long block are missing. Either the shader draws it on all materials, or these models take another pattern.
+- **Front of the Körszálló**: `docs/landmarks.json` and `pipeline/landmarks_ref/sites.py:89` say 108.4 degrees, the model stands at 198.4 (`korszallo.py:27`). Compare with a photograph and correct the wrong one.
+
 ## Landmarks: what stops the skater
 
 ## Houses
 - **House 476 of region -1,0**, near x -481, z -578: seven shop fronts and one door are up to 4.4 m off the pavement. Cause: the ground before this one long wall rises and falls, and a wall record holds a straight line only.
 - **Single houses that the pieces cannot show**: Andrássy út 63-65, József Attila utca 22, Ganz utca, Lajos utca 160-162, Országház utca 5, Mester utca 22. There are no pieces for blue tiles in a grid of stone, white fins, or giant pilasters in a second colour.
-- **Style of a house**: where the map says nothing, a rule guesses it from use, height, year and quarter. On 156 houses that were compared with photographs and not used for the rule it is right in 54.5 percent (`tests/buildings_style_test.py`). About half of the unread houses may therefore have the wrong style.
+- **Style of a house**: where the map says nothing, a rule guesses it from use, height, year and quarter. On 156 houses that were compared with photographs and not used for the rule it is right in 54.5 percent (`docs/sources/buildings.md`, end; the scripts of this measurement are in `docs/another_city/scripts/style_test/`). About half of the unread houses may therefore have the wrong style.
 - **Offices of 1957 to 1990** all have the same window. **Panel blocks** have their colour only on the parapets, not on whole columns or top storeys as some have.
 - On Castle Hill a camera at `-300,+2,250` stands inside house w250264259 and sees window frames in the air. That is no fault of the house: walls have one side only, and a player cannot get there.
 

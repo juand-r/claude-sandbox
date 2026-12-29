@@ -1,7 +1,7 @@
 # House fronts: sources, method, quality
 
 Made on 22 and 23 December 2026. This page tells where the content of `docs/facades.json` and `docs/facades.md` comes from, how the step works, and how far the values can be trusted.
-Code and working files: `RAW/ref/facades/`. This folder is not in the repository. One command makes everything again: `RAW/ref/facades/scripts/rebuild.sh`.
+Code: `pipeline/facades_ref/`; one command there makes everything again: `rebuild.sh`. Photographs and other working files lie in `RAW/ref/facades/`, which is not in the repository.
 
 ## What there is
 

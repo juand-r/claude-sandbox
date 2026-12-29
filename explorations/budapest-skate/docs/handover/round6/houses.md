@@ -7,7 +7,7 @@ From the list of the person: "Houses: where the map gives no style, my guess is 
 ## What is known
 
 - 135,234 houses; 1,132 were read from photographs by eye (pipeline/facades_ref/houses_seen.txt, seen_colours.txt), the rest is guessed by rules (pipeline/buildings_style.py, buildings_quarters.py) from use, height, year and quarter. On 156 houses kept for testing the rules are
-  right in 54.5 % (tests/buildings_style_test.py). More rules bring little (docs/handover/reports/round5_houses.txt). Never tune on the 156.
+  right in 54.5 % (measured with docs/another_city/scripts/style_test/). More rules bring little (docs/handover/reports/round5_houses.txt). Never tune on the 156.
 - Wikimedia Commons has a category of its own for 2,120 houses (ref/facades/houses.json); about 1,000 of them are not read yet. They are the remarkable houses that a visitor knows.
 - **Wikimedia Commons by coordinates: use this first.** 52,685 photographs of the city carry the place of the camera, 7,652 of them also the direction of view; 7,000 more only name the street and number. List with title, place, direction, size, licence, maker and date:
   $S/v6/cc0/commons.tsv (made with one question to the public service qlever.dev, script ql.sh and the *.rq files there; it answers in seconds and knows no licence limits). Of the addresses within 1.6 km of Deák tér 69 % have such a photograph within 30 m, 30 % five or more; in the whole city 16 %.

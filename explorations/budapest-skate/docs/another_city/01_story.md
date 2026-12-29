@@ -9,7 +9,7 @@ Words used here: the **lead** is the AI that talks with the person and joins the
 - Fifteen minutes later there were a plan, a contract between the parts, and the first data. After 37 minutes a first engine drew a stand-in city. After seven hours and a half the whole city existed, but nothing moved in it and there was no link to play it.
 - Three days later work went on. That day brought five published versions, each after a round of comparison with photographs and tests. A trailer followed, then a second one.
 - After the person had played on a tablet, a sixth round began. One part of it, the repaired town map, is published as version 5.1. The rest is half finished.
-- All this took about 26 active hours of the lead and about 285 hours of agents, spread over 34 hours of clock time.
+- All this took about 26 active hours of the lead and about 260 hours of agents, spread over 34 hours of clock time.
 
 ## The order, word for word
 
@@ -80,35 +80,29 @@ Where version 6 stands and how to go on: [../HANDOVER.md](../HANDOVER.md).
 
 | | Lead | 161 agents |
 |---|---|---|
-| Active hours (pauses over ten minutes left out) | 26 | 285 |
-| Calls of the model | 2,100 | 24,900 |
-| Tokens written | 3.0 million | 40.2 million |
-| Tokens read for the first time | 13 million | 198 million |
-| Tokens read again from the cache | 0.54 billion | 5.7 billion |
+| Active hours (pauses over ten minutes left out) | 26 | 260 |
+| Calls of the model | 2,100 | 23,000 |
+| Tokens written | 3.0 million | 37 million |
+| Tokens read for the first time | 13 million | 183 million |
+| Tokens read again from the cache | 0.54 billion | 5.3 billion |
 
-The 161 agents have 201 logs, because 40 of them were taken up again after a restart of the machine.
+The 161 agents have 201 logs, because 40 of them were taken up again after a restart of the machine. Their logs repeat what was before; it is counted once here.
 
 Reading again is by far the largest number: an agent reads its whole memory again at each step. Long-lived agents with a full memory are therefore expensive, and a brief that lets an agent begin without searching is worth much more than it costs to write.
 
-Hours of agents by run, the largest first:
+Hours of agents by kind of work:
 
-| Run | Agents | Hours |
+| Work | Agents | Hours |
 |---|---|---|
-| Agents taken up again after the two restarts, single jobs, publishing | 49 logs | 68 |
-| Street life, second half | 14 | 20 |
-| Landmarks, first half | 8 | 17 |
-| Ten parts finished after the restart | 10 | 15 |
-| Round 6, first half | 9 | 15 |
-| City data and research | 9 | 14 |
-| Street life, first half | 8 | 12 |
-| 35 well-known buildings | 8 | 12 |
-| Game systems and independent parts, taken up again | 10 | 21 |
-| Facades | 7 | 8 |
-| Landmarks, second half | 6 | 8 |
-| Reading houses from photographs | 8 | 8 |
-| 62 landmarks compared with photographs | 4 | 8 |
-| Rounds 1 to 5 | 20 | 34 |
-| All the rest | | 27 |
+| Landmarks: 111 models in two halves (40), set on new ground (2), 62 compared with photographs (8), closed collision meshes (6), 35 more buildings (12) | 30 | 68 |
+| Engine parts, hero, sound, skating, rules, enemy, interface | 29 | 45 |
+| Rounds 1 to 5: the whole game beside photographs | 19 | 27 |
+| Street life: 156 kinds of things, trams, cars, boats, people, trees, signs | 22 | 32 |
+| City data and research | 9 | 30 |
+| Round 6: map, memory, river, shops, rooms, ground, checks | 13 | 22 |
+| House fronts | 7 | 17 |
+| Photographs: search for free ones, 1,120 houses and three estates read, roofs and yards from the air, one restaurant | 23 | 17 |
+| Single jobs, publishing | 9 | 3 |
 
 ## Looking back
 

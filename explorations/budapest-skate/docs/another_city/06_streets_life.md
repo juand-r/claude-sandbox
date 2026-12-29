@@ -2,31 +2,23 @@
 
 This chapter covers everything in the city that is neither a house nor a landmark. For each part it says what the program does alone, which numbers belong to Hungary, what was made by hand, and what another city has to bring.
 
-Numbers and line numbers were read in the code and the data of the main checkout on 28 December 2026. "(report)" means: taken from a report, not measured again. "(inferred)" means: my conclusion, not tried.
+Numbers and line numbers were read in the code and the data of the main checkout on 28 and 29 December 2026. "(report)" means: taken from a report, not measured again. "(inferred)" means: my conclusion, not tried.
 
 ## 0. Before you start
 
-| Word | Meaning |
-|---|---|
-| the map | OpenStreetMap. Each line or point in it has "tags": pairs such as `highway=residential` |
-| RAW, BUILD | folders outside the repository: downloads, and results of the first stage (`pipeline/common.py:17-19`) |
-| packing | scripts named `pack_*.py`: they turn the tables of the first stage into small files for the browser |
-| region | square of 1024 m, the unit of packing |
-| near file | one file for each region with what is only seen from less than 900 m: road paint, street things, fences, wires, signs, walking lines |
-| kind | one sort of street thing, for example `lamp_park` |
-| by rule | the map is silent, so the program decides |
+Words are explained in [README.md](README.md). Four more: **the map** is OpenStreetMap, whose lines and points carry "tags", pairs such as `highway=residential`. A **near file** exists for each region and holds what is only seen from less than 900 m: road paint, street things, fences, wires, signs, walking lines. A **kind** is one sort of street thing, for example `lamp_park`. **By rule** means that the map is silent and the program decides.
 
 Seven facts:
 
 1. **The map gives lines, not surfaces.** Streets are middle lines. Widths, kerbs, pavements, lamps, half of the fences and every parked car are rules, and the rules were written after Budapest.
 2. **Order:** heights, ground, objects and transport, packing. A change of the ground makes nearly all later steps necessary again: about three hours for the city.
-3. **Some leftovers of Budapest stop the program, others act without a word.** The second sort is the danger. Section 10 lists them.
+3. **Some leftovers of Budapest stop the program, others act without a word.** The second sort is the danger: section 10.
 4. **Traffic on the right is built in at many places.** There is no switch (section 5.3).
 5. **Heights must lie between 0 and 655 m above the sea,** for moving cars below 527 m, for boats below 327 m (section 11).
 6. **Signs can only show Latin letters** (section 8.4).
 7. **No model of a street thing is in the repository, only the scripts that make them,** because `.gitignore` excludes `web/data/` (section 3.4).
 
-Documents that stay valid and are not repeated here: ground [ground.md](../sources/ground.md), [terrain.md](../sources/terrain.md); things and where they stand [STREET.md](../STREET.md), [objects.md](../sources/objects.md); transport [transit.md](../sources/transit.md), [VEHICLES.md](../VEHICLES.md), [WIRES.md](../WIRES.md); fences, walls, steps [LINES.md](../LINES.md); [PEOPLE.md](../PEOPLE.md); [TREES.md](../TREES.md). Briefs of the authors: [day1_1_city-data.js](briefs/day1_1_city-data.js), [street.js](../handover/street.js), [round6/](../handover/round6/).
+Documents that stay valid and are not repeated here: ground [ground.md](../sources/ground.md), [terrain.md](../sources/terrain.md); things and where they stand [STREET.md](../STREET.md), [objects.md](../sources/objects.md); transport [transit.md](../sources/transit.md), [VEHICLES.md](../VEHICLES.md), [WIRES.md](../WIRES.md); fences, walls, steps [LINES.md](../LINES.md); [PEOPLE.md](../PEOPLE.md); [TREES.md](../TREES.md).
 
 ## 1. The ground
 
@@ -52,13 +44,12 @@ After a change in a `ground_*.py` file raise `VERSION` (`ground.py:30`). Otherwi
 |---|---|---|---|
 | Width of the carriageway, about 3,400 km (report) | width tag 195 km, number of lanes 1,117 km | measured between house fronts or fences 726 km, class of the street alone 1,359 km | `ground_roads.py:26-52` |
 | Pavement | rarely | up to the house front in the dense town, else 2.2 or 1.6 m | `ground_roads.py:35-42` |
-| Grass beside the road, yards, plots | nearly never | satellite picture, width of the space, kind of the houses | `ground_sides.py:20-28`, `fill_rest` in `ground_partition.py` |
+| Grass beside the road, yards, plots | nearly never | satellite picture, width of the space, kind of the houses | `ground_sides.py:20-28`, `rest_classes` (`ground_partition.py:237`) |
 | Fences | 40,549 pieces | 48,250 pieces | [LINES.md](../LINES.md) |
-| Steps | 3,745 flights, number of steps for 1,993 | one step for each 0.33 m | `ground_lines.py:37` |
 
 The widths are 0.90 m wrong in the median (report). First task in another city: run `ground_check.py width` and change the lane widths until the middle of the error is near zero.
 
-Greenness comes from the free satellite Sentinel-2. Tile and dates are values: `ground_green.py:24-30` (tile 34TCT, six dates with leaves, three without). The thresholds, 0.15 (`ground_sides.py:21`) and 0.20 (`ground_partition.py:43`), are for March, when trees are bare and lawns are green. The trick needs such a month. Where trees never lose their leaves, or lawns are brown in winter, find the thresholds anew on places that you know from photographs.
+Greenness comes from the free satellite Sentinel-2. Tile and dates are values: `ground_green.py:24-30` (tile 34TCT, six dates with leaves, three without). The thresholds, 0.15 (`ground_sides.py:21`) and 0.20 (`ground_partition.py:43`), are for March, when trees are bare and lawns are green. Where trees never lose their leaves, or lawns are brown in winter, find the thresholds anew on places that you know from photographs.
 
 ### 1.3 Numbers that belong to Hungary
 
@@ -69,19 +60,19 @@ Greenness comes from the free satellite Sentinel-2. Tile and dates are values: `
 | Corner radius | 1.5 to 10 m by class | `ground_roads.py:43` |
 | Lift: pavement, tram bed, bus stop, tram stop, railway platform | 0.12, 0.06, 0.18, 0.30, 0.55 m | `ground_sources.py:31` |
 | Kerb left at a crossing, at a drive | 0.02, 0.03 m | `ground_lines.py:27` |
-| Track gauge | 1435 mm | `pack_marks.py:43`, `pack_lines.py:47` |
+| Track gauge 1435 mm | 1.505 m between the middles of the rails | `pack_marks.py:43`, `pack_lines.py:47` |
 | Lines: normal, bus lane, stop line | 0.12, 0.25, 0.50 m | `ground_marks.py:15-17` |
 | Dashes and gaps in town, on fast roads | 3 and 6, 6 and 12 m | `ground_marks.py:18` |
 | Unbroken before a stop line, before a zebra | 20, 30 m | `ground_marks.py:19` |
 | Zebra | stripes 0.5 m, 4 m long | `ground_marks.py:21` |
-| Yellow: cycle lanes, line between walkers and cyclists, bus stops | | `ground_marks.py:420,465,652-666` |
+| Cycle lanes, line between walkers and cyclists, bus stops | yellow | `ground_marks.py:420,465,652-666` |
 | Word on the road | BUSZ | `ground_marks.py:148` |
 
 They come from the Hungarian highway code and the decree on road signs (11/2001 KoeViM). Every country has such a decree. Task for one helper: find it, fill this table with the paragraph for each number, change the constants.
 
 ### 1.4 Squares with a paving of their own: made by hand
 
-`squares.py:69-106` holds 19 squares and streets as polygons in metres, each with a pattern that the graphics chip computes (`web/src/world/paving.js`). Empty the list `SQUARES` first; the ordinary paving takes its place. Later take the ten squares that every visitor crosses, with photographs from above and from eye level, describe each in words and metres, then write one entry each. One helper did six squares in about an hour ([round4_squares.txt](../handover/reports/round4_squares.txt)); five stayed plain because no good photograph was known.
+`squares.py:69-106` holds 19 squares and streets as polygons in metres, each with a pattern that the graphics chip computes (`web/src/world/paving.js`). Empty the list `SQUARES` first; the ordinary paving takes its place. Later take the ten squares that every visitor crosses, with photographs from above and from eye level, describe each in words and metres, then write one entry each. One helper did six in round 4 ([report](../handover/reports/round4_squares.txt)); five famous places stayed plain for want of photographs.
 
 ### 1.5 Fences, walls, steps
 
@@ -89,7 +80,7 @@ They come from the Hungarian highway code and the decree on road signs (11/2001 
 
 Three rules that cost two rounds of repair:
 
-- **Height of walls.** The map gave a quay wall 8 m, counted from its foot under water. The program put 8 m on top of the quay: a false wall along the river, and the person who ordered the game saw it at once. Now one rule holds (`wall_heights.py:24-32`): a wall that holds ground ends a little above the higher side. `python walls_check.py` lists walls that stand more than 1.3 m above the ground; look at the longest thirty.
+- **Height of walls.** The map gave a quay wall 8 m, counted from its foot under water; the program put 8 m on top of the quay, a false wall along the river. Now one rule holds (`wall_heights.py:24-32`): a wall that holds ground ends a little above the higher side. `python walls_check.py` lists walls that stand more than 1.3 m above the ground; look at the longest thirty.
 - **Steps** have a usual height (0.155 m, `pack_lines.py:37`) and end at the kerb. The map draws them to the middle of the street: 1,060 of 4,161 flights.
 - **Pavements beside slopes** are wavy if only the carriageway is levelled. `terrain_paved.py` (step 2 of `pack_all.sh`) levels them too.
 
@@ -99,7 +90,6 @@ Three rules that cost two rounds of repair:
 |---|---|---|
 | 32,527 houses, and lamps, trees and cars on 62 km2 were missing | one step used the city, another all regions that touch it | use `common.packed()` in every step, never `core()`; count things for each region and look at the zeros |
 | Grey plain, 10 m wide, between road and house | no rule for grass strips in outer districts | stand in ten ordinary streets far from the centre |
-| Ramps of 50 percent | short bridge beside lower ground | `decks.py`; 354 pieces of 4 m steeper than 20 percent were left, 142 of them stairs (report) |
 
 ## 2. Water, bridges, boats
 
@@ -107,8 +97,7 @@ Three rules that cost two rounds of repair:
 
 | What | Where | For another river |
 |---|---|---|
-| Name in the map | `terrain_water.py:69-73`, `pack_traffic.py:392` | name in the local language |
-| Its polygons by number | `pack_traffic.py:391` | numbers from the map |
+| Name in the map; its polygons by number | `terrain_water.py:69-73`, `pack_traffic.py:392`; `:391` | name in the local language; numbers from the map |
 | Usual level, fall by river kilometre, places of the kilometres | `terrain_water.py:22-23`, `river_km` in `terrain_extra.json`, used at `terrain_base.py:147` | NEW: a line along the river with distances, one level |
 | Stretch where all banks are upright walls; heights of quays that no satellite saw | `ground_slopes.py:88`, `terrain_base.py:52-54` | NEW, or an empty range |
 | Current: to the south, 0.9 m/s; colour: brown silt | `web/src/render/water.js:25,5` | measure the colour on photographs |
@@ -119,7 +108,7 @@ Level and fall came from the laser satellite ICESat-2, 22 passes. It covers the 
 
 ### 2.2 Stages, stairs into the water, boats
 
-`landing_stages.py` makes pontoons and gangways from the piers of the map, and 12 ships that never leave, by their numbers. Empty `SHIPS`, `PONTOON_AREAS`, `AFLOAT` (`:31-44`) and `ABROAD` (`:66`), run it, and see what the map gives. `river_stairs.py` cuts 35 stairs into the quay. The test that decides is `tests/landing_stages.test.mjs`: it walks every gangway from land to pontoon and back. 8 of 160 ways still had a fault, 7 of them in regions that had not been packed again (report).
+`landing_stages.py` makes pontoons and gangways from the piers of the map, and 12 ships that never leave, by their numbers. Empty `SHIPS`, `PONTOON_AREAS` and `AFLOAT` (`:31-44`), run it, and see what the map gives. `river_stairs.py` cuts 35 stairs into the quay. The test that decides is `tests/landing_stages.test.mjs`: it walks every gangway from land to pontoon and back.
 
 Moving boats: list `FLEET` in `web/src/world/traffic_boats.js:17-23` (model, how many by day and at night, speed). `pack_traffic.py` makes three ways: down, up, and a round that ends at 1600 and -1900 m north (`:429`): change both numbers.
 
@@ -130,9 +119,9 @@ Moving boats: list `FLEET` in `web/src/world/traffic_boats.js:17-23` (model, how
 1. Get polygons of the sea: ready-made at https://osmdata.openstreetmap.de/data/water-polygons.html (page opened on 29 December; licence not read), or close the coastline at the border of the area.
 2. Give them to `terrain_masks.river_and_lakes()` and to `ground_sources.py:128` as water, with one fixed level, 0 m.
 3. Beach: the class `sand` exists. Harbour walls: the quay code, with your own range in `ground_slopes.py:88`.
-4. Water to the horizon beyond the last region, longer waves (the table in `water.js` ends at 23 m), no current. Tides are not needed.
+4. Water to the horizon beyond the last region, longer waves (the table in `water.js` ends at 23 m), no current.
 
-**Canals: small.** Canals of the map that lie within 40 m of the river take its level (`terrain_water.py:24`), others a level from their shore. Many low bridges come with them: the clear height over "the river" is 9.6 m (`decks.py:39`). House boats would be a new model.
+**Canals: small.** Canals of the map that lie within 40 m of the river take its level (`terrain_water.py:24`), others a level from their shore. Many low bridges come with them: the clear height over "the river" is 9.6 m (`decks.py:39`).
 
 **No river: small.** Three places expect one and stop (inferred): `terrain_base.py:147`, `measure_fall` in `terrain_water.py:81`, `river` in `pack_traffic.py`. Return empty results there and skip stages and stairs. Lakes and ponds work without a river. "The river" is elsewhere the largest piece of open water (`packlib.py:191`), so a large lake takes its place.
 
@@ -140,7 +129,7 @@ Moving boats: list `FLEET` in `web/src/world/traffic_boats.js:17-23` (model, how
 
 ### 3.1 What there is
 
-`pipeline/prop_kinds.py` lists 185 kinds: 156 stand in the street, 29 on roofs. They were made on the second day; briefs in [street.js](../handover/street.js), keys `lamps`, `signs`, `small`, `figures`, `cars`, and `wires` for the roofs.
+`pipeline/prop_kinds.py` lists 185 kinds: 156 stand in the street, 29 on roofs. Briefs: [street.js](../handover/street.js), keys `lamps`, `signs`, `small`, `figures`, `cars`, and `wires` for the roofs.
 
 | File in `pipeline/props/` | Kinds | True only here (lines in `prop_kinds.py`) |
 |---|---|---|
@@ -148,7 +137,7 @@ Moving boats: list `FLEET` in `web/src/world/traffic_boats.js:17-23` (model, how
 | `signals.py`, `signs.py` | 4, 10 | arm for traffic on the right `:27`, ZONA `:34`, BUDAPEST `:36`. The other signs look as in most of Europe |
 | `stops.py`, `masts.py` | 9, 8 | stop posts of the transport company `:40-43`, metro `:46-47`, riveted tram mast `:51` |
 | `seats.py`, `small.py` | 10, 38 | park bench `:59`, hire bicycle `:83-85`, letter box `:86`, blue pump `:87`, ticket machine `:91` |
-| `boards.py`, `figures.py`, `play.py` | 16, 19, 14 | advertising column `:109`, flags `:117-119`, kiosk `:122`; Hungarian words in `props/boards.py:68-755` and `props/figures.py:969,1085-1408` |
+| `boards.py`, `figures.py`, `play.py` | 16, 19, 14 | advertising column `:109`, flags `:117-119`, kiosk `:122`; words: section 8.2 |
 | `cars.py` | 14 | Zhiguli `:171`, Trabant `:172`, yellow taxi `:173`, number plate |
 | `attic.py` | 29 | white stacks of the Castle `:204`, many tall brick chimneys as such |
 
@@ -190,7 +179,7 @@ def news_box(k):
 
    100 to 700 triangles near, a fifth of that in the middle, 30 far. Edges on which one can slide go into `info={"edges": ...}`. All rules: [STREET.md](../STREET.md), "Props".
 6. **Export.** `python props/small.py preview /tmp/a.png news_box 0` draws it alone. `python props/small.py news_box`, then `python pack_library.py`. Kinds without a model are left out with a message, so the list may be ahead of the models.
-7. **Place it.** If the map knows the thing: one line in `objects_furniture.py`, as `:543` for letter boxes, its group in `KINDS` there (`:36`), and the pair in `FROM` (`prop_kinds.py:227`; a name that stands twice is twice as likely). If not: a rule in the same file, after the pattern of `bollards` (`:230`). Then `python objects.py`: it runs only what is out of date.
+7. **Place it.** If the map knows the thing: one line in `objects_furniture.py`, as `:543` for letter boxes, its group in `KINDS` there (`:36`), and the pair in `FROM` (`prop_kinds.py:227`; a name that stands twice is twice as likely). If not: a rule in the same file, after the pattern of `bollards` (`objects_furniture.py:230`). Then `python objects.py`: it runs only what is out of date.
 8. **Look at it in a real street,** with two regions only:
 
 ```
@@ -199,10 +188,10 @@ $PY near_test.py /tmp/try 0,0 1,0
 DATA_DIR=/tmp/try node ../tools/shot.mjs /tmp/a.png --at 873,+1.7,-122 --look 262,-6 --hour 12.5 --size 960x540
 ```
 
-9. **Judge** at 2, 10 and 40 m, by day and at night, beside the photograph. Another helper does it, not the author.
+9. **Judge** at 2, 10 and 40 m, by day and at night, beside the photograph.
 10. **Whole city:** `python pack_props.py`, then `python pack.py near`.
 
-What went wrong most often: things stood in each other, on crossings and in parked cars (`props_tidy.py` moves them now); masts stood on the road (`masts_places.py`); a statue stood twice where a landmark brings its own (`landmark_solids.py`); shelters and telephone boxes looked like sheds until their glass became a fine veil (`pattern="lattice"`).
+What went wrong most often: things stood in each other, on crossings, in parked cars (`props_tidy.py` moves them now) or on the road (`masts_places.py`); a statue stood twice where a landmark brings its own (`landmark_solids.py`); shelters looked like sheds until their glass became a fine veil (`pattern="lattice"`).
 
 ### 3.4 Make all models again
 
@@ -233,7 +222,7 @@ The kind follows from the place (`objects_lamps.py`): 31 to 34 m apart by class 
 | Heights along the ways | `python pack_transit.py times`, later `library` | `web/data/transit.bin`, 0.8 MB |
 | Wires and their masts | `python pack_wires.py`, then `pack_props.py` | part of the near files |
 
-Result here: 35 tram lines, 48 bus lines, 14 trolleybus lines, 5 suburban railways, a cogwheel railway, a funicular, a children's railway; about 580 vehicles at noon. `transit_check.py` compares with published lengths (`:28-29`) and places of squares (`:40`). Replace these tables, do not delete them.
+Result here: 35 tram, 48 bus and 14 trolleybus lines, 5 suburban railways, a cogwheel railway, a funicular, a children's railway; about 580 vehicles at noon. `transit_check.py` compares with published lengths (`:28-29`) and places of squares (`:40`). Replace these tables, do not delete them.
 
 ### 4.2 What the reader of the timetable takes for granted
 
@@ -244,7 +233,6 @@ Result here: 35 tram lines, 48 bus lines, 14 trolleybus lines, 5 suburban railwa
 | Seven tables must be there, also `shapes` and `pathways`, which not every city has | `:13` | without them it stops (inferred) |
 | Line 3600 is the cogwheel railway, from 900 up are night buses | `:14,16` | change |
 | Each line needs its types of vehicle | `transit_vehicles.py:190` | start with one usual type for each mode, fill in the table later |
-| A line without a way becomes a straight line through houses | `pack_transit.py` says so and hides it | read the message |
 
 ### 4.3 No timetable
 
@@ -254,16 +242,16 @@ The pattern is `transit_extra.py`. It makes two lines without the file: the chil
 2. Write one table: line, first and last departure, minutes between two vehicles in the morning, by day, in the evening. The web page of the company nearly always says it. If not: 6, 10 and 15 minutes, marked as a guess.
 3. Call `_pattern` (`:79`) for each direction with the distances of the stops.
 
-Effort large. If time is short: the main tram lines only.
+Effort large.
 
 ### 4.4 A city without trams, or with other vehicles
 
-Nothing has to be removed: rails, wires, masts and tram stops appear only where the data have them (inferred). The look of the main streets then rests on the buses in their colours and on the taxis.
+Nothing has to be removed: rails, wires, masts and tram stops appear only where the data have them (inferred).
 
 - **Buses** are alike in most of Europe (`vehicles/road_noses.py`, `road_bus.py`). First day: change colours (`transit_vehicles.py:21-35`) and the painted name of the city (list in section 12).
-- **Trams and trains:** one script for each type. Two types of the busiest lines are enough for a first version. Brief: key `rails` in `street.js`.
+- **Trams and trains:** one script for each type. Two types of the busiest lines are enough for a first version.
 - **Double-deck buses, monorails, cable cars, elevated railways:** NEW. Trains find a bridge that the map has; no program builds the columns and stations of an elevated line.
-- **Displays** write line and destination with a typeface of the player's machine (`web/src/world/transit_signs.js:13`). Other scripts work there.
+- **Displays** write line and destination with a typeface of the player's machine (`web/src/world/transit_signs.js:13`). Other scripts work there (inferred).
 - **Metro:** only entrances and signs. Stations are typed in by line (`objects_names.py:76`); a station that is missing there stops the program.
 
 Three faults to expect, all with rules by now ([VEHICLES.md](../VEHICLES.md)): several vehicles on the same metre of a stop, because timetables have whole minutes; trains that pass through each other on single tracks; old articulated trams that turn about the wrong points.
@@ -282,13 +270,13 @@ Three faults to expect, all with rules by now ([VEHICLES.md](../VEHICLES.md)): s
 | Moving cars: by class of street, by hour, at most | 70 to 180 by quality | `traffic_crowd.js:15`, `traffic.js:27` |
 | Lights | cycle 64 s: green 34 and 20, amber 3, red with amber 2 | `traffic_net.js:21` |
 
-Red with amber before green is not used everywhere: look it up. For the shares count 300 cars on street photographs of the city.
+Red with amber before green is not used everywhere: look it up.
 
 ### 5.2 Moving traffic
 
-`python pack_traffic.py` (45 s, 1.7 GB) makes one net of lanes, lights and boat ways, `web/data/traffic.bin`, 0.96 MB. Places are 16-bit numbers of 0.4 m round the point (2500, 2300) (`:51`): streets farther than 13.1 km from it stop the program. Lights reach 24.9 km from a corner in the south-west (`:52`). Set both to the new area.
+`python pack_traffic.py` (45 s, 1.7 GB) makes one net of lanes, lights and boat ways, `web/data/traffic.bin`, 0.96 MB. Places are 16-bit numbers of 0.4 m round the point (2500, 2300) (`pack_traffic.py:51`): streets farther than 13.1 km from it stop the program. Lights reach 24.9 km from a corner in the south-west (`pack_traffic.py:52`). Set both to the new area.
 
-Known fault: at Oktogon at 17 h up to 36 of 140 cars stand for more than two minutes, probably because they enter although the way out is full ([street.md](../handover/round6/street.md), item 1). It is not repaired.
+Known fault: at a very busy crossing (Oktogon, 17 h) up to 36 of 140 cars stand for more than two minutes ([street.md](../handover/round6/street.md), item 1).
 
 ### 5.3 Traffic on the left
 
@@ -338,10 +326,10 @@ About 250 people live round the player at high quality. How many belong in a str
 1. Look for a register of street trees; many cities publish one. Else count the trees with a species on the map and look at twenty street photographs.
 2. `MIX` (`objects_species.py:134-172`): shares for street, park, villa, house, estate, court, cemetery, waste land, river, farm. Take out the nine named parks and `GREAT_PARKS` (`:173`).
 3. `STREET_SPECIES` (`:180`) and `AVENUES` (`objects_trees.py:63-72`): streets known for one species, each with a source.
-4. `SPECIES` (`:14`) and `WORDS` (`:66`): a new species needs a name, the words by which the map calls it, height, width, and one of the 30 shapes with colours in `LOOKS` (`trees/species.py:64`). Many need no more.
+4. `SPECIES` (`objects_species.py:14`) and `WORDS` (`objects_species.py:66`): a new species needs a name, the words by which the map calls it, height, width, and one of the 30 shapes with colours in `LOOKS` (`trees/species.py:64`).
 5. **Palms, umbrella pines, bamboo, baobabs: NEW,** large for the first palm, because the program grows only trunks that divide.
 
-Seasons: `web/src/core/season.js:8`. Leaves come from day 88 to 122, turn from 262, are gone at 332. A species may shift them or be `evergreen`. Two mistakes to avoid: crowns as closed round balls (cure: holes, hanging twigs, dark hollows) and trees that all stand exactly upright (still so).
+Seasons: `web/src/core/season.js:8`. Leaves come from day 88 to 122, turn from 262, are gone at 332. A species may shift them or be `evergreen`. Two mistakes to avoid: crowns as closed round balls (cure: holes, hanging twigs, dark hollows) and trees that all stand exactly upright (still so in version 5).
 
 ## 8. Words: shops, plates, rooms
 
@@ -350,7 +338,6 @@ Seasons: `web/src/core/season.js:8`. Leaves come from day 88 to 122, turn from 2
 - Names of shops, cafes and museums come only from the map, as plain letters without logos.
 - A shop window of which the map knows nothing gets a **word without a name** (hairdresser, shoes) or an empty board; in well-known streets rather the empty board. A word that is not true is worse than none, and no word may repeat a real shop within 70 m.
 - No invented person, firm or year. The first version had made-up names on 1,150 memorial plaques; now one plate without readable text stands for all.
-- What is unknown, such as a house number, is left out.
 
 ### 8.2 What has to be translated
 
@@ -369,7 +356,7 @@ Give all of it to one helper who writes the language well, with one rule: only w
 
 ### 8.3 How a sign gets to the right door
 
-The person who ordered the game looked first for a hotel they knew. Its sign hung 19 m from the door. 35 of 100 signs were more than 2 m off, because the program chose shop windows by lot and then moved the names to them. Keep the order that holds now: the address decides the wall, the point on the map decides the metre along it, and only then the window is made there (`objects_fronts.py`, `pack_shops.py`, `pack_names.py`). Hotels and theatres have the name over the entrance; places upstairs or in a yard get a small plate at the door.
+The first hotel that was checked had its sign 19 m from the door. 35 of 100 signs were more than 2 m off, because the program chose shop windows by lot and then moved the names to them. Keep the order that holds now: the address decides the wall, the point on the map decides the metre along it, and only then the window is made there (`objects_fronts.py`, `pack_shops.py`, `pack_names.py`). Hotels and theatres have the name over the entrance; places upstairs or in a yard get a small plate at the door.
 
 This needs addresses with street and number. Where houses are numbered by block, as in Japan, only the point is left: expect signs on the wrong side of corners.
 
@@ -385,7 +372,7 @@ Eight typefaces for signs belong in `RAW/fonts/names` (`names_glyphs.py:28-31`),
 | Arabic, Hebrew | the same; letters are set one by one from the left, without joined forms (`web/src/world/names_text.js:32-36`) | when the words are packed, replace each letter by its joined form and turn the order round; then the browser needs no change (inferred) | medium |
 | Hindi, Thai, Tamil | the same | each word as one picture (inferred) | large |
 
-Two more traps. Capitals are made in the browser with `toUpperCase()` (`names_text.js:51`): wrong for the Turkish i. And a second `plain()` (`objects_species.py:115`) makes street names comparable by throwing away what is not plain Latin: in another script **all** names become the same empty text, and every list by street fails (lamps, avenues, species). Its last line should be:
+Two more traps. Capitals are made in the browser with `toUpperCase()` (`names_text.js:51`): wrong for the Turkish i. And a second `plain()` (`objects_species.py:115`) makes street names comparable by throwing away what is not plain Latin: in another script **all** names become the same empty text, and every list by street fails (lamps, avenues, species). Its last line should be (tried on names in five scripts, not in the programs):
 
 ```python
 return "".join(c for c in unicodedata.normalize("NFKD", s.casefold()) if not unicodedata.combining(c))
@@ -416,20 +403,21 @@ One place can be made as it really is without a new program: an entry in `pipeli
 | 13 | Two trams or trains of the busiest lines; the city's bus | large | 8 | `street.js`, keys `rails`, `road` |
 | 14 | Paving of the ten best-known squares | large | photographs | [yards.md](../handover/round6/yards.md), item 3 |
 
-Can wait, or be left out: boats and stages, birds, roof things of another kind, words inside rooms, memorials with words.
+Can wait: boats and stages, birds, roof things of another kind, words inside rooms, memorials with words.
 
-**How to use the briefs.** `street.js` holds one common text (rules, machine, what may be downloaded), one for models, and one entry for each part with its files and its task. Each part goes through three steps: an author (90 minutes), a critic who had not built it (30 minutes, at most 14 faults, each with a proof), an author again (60 minutes). Keep that. Change the places in which one has to look (Oktogon, tram line 2, Deak ter), the words for posters and the number of kinds. Add from the start what we learned late: stand in ten ordinary streets far from the centre; nothing may stand in anything else, count it; no invented names.
+**Tests of this area** (folder `tests/`; `python tests/x.py` or `node --test tests/x.test.mjs`): `street_test`, `squares_test`, `ground_level_test`, `ground_sides_test`, `lines`, `landing_stages`, `wires`, `transit`, `traffic`, `people_walks`, `trees`, `shops_test`, `names_text`. Eight of the thirteen hold typed places of Budapest (text search). Put known places of your city into them first, else a red test says nothing.
+
+**How to use the briefs.** `street.js` holds a common text (rules, machine, downloads), one for models, and an entry for each part with its files and its task. Each part goes through three steps: an author (90 minutes), a critic who had not built it (30 minutes, at most 14 faults, each with a proof), an author again (60 minutes). Keep that. Change the places in which one has to look (Oktogon, tram line 2, Deak ter), the words for posters and the number of kinds. Add from the start what we learned late: stand in ten ordinary streets far from the centre; nothing may stand in anything else, count it; no invented names.
 
 ## 10. What acts without a message
 
-These **stop** the program when they do not fit, so nobody can miss them: full places, stations and parks (`pack_walks.py:116,129,146`), fine streets (`pack_names.py:356`), metro stations (`objects_names.py:477`), stops of the children's railway (`transit_extra.py:115`), lines without a type of vehicle (`transit_vehicles.py`, `options`), letters without a picture (`names_glyphs.py:156`).
+These **stop** the program when they do not fit: `pack_walks.py:116,129,146`, `pack_names.py:356`, `objects_names.py:477`, `transit_extra.py:115`, `names_glyphs.py:156`, and lines without a type of vehicle (`options` in `transit_vehicles.py`).
 
 These do **not** stop. They draw a piece of Budapest into your city, or leave something out. Empty or replace them first.
 
 | Place | What it does |
 |---|---|
-| `objects_area.py:26-33` | the Castle: streets by name, 900 m round (-460, 456), 190 m round (30, -200); districts I, II, XI, XII count as villa districts |
-| `objects_area.py:144` | 560 m round (430, -1130) is a hill of its own kind |
+| `objects_area.py:26-33,144` | the Castle: streets by name, 900 m round (-460, 456), 190 m round (30, -200); districts I, II, XI, XII count as villa districts; 560 m round (430, -1130) is a hill of its own kind |
 | `objects_by_hand.py:20-47` | trees and lamps taken away; 86 lamps added round two arenas |
 | `ground_partition.py:39` | finer ground within 3.5 km of (1300, 300) |
 | `ground_slopes.py:88`, `terrain_base.py:52-54` | upright banks and heights of quays between two values of north |
@@ -439,12 +427,14 @@ These do **not** stop. They draw a piece of Budapest into your city, or leave so
 | `objects_lamps.py:53-64`, `objects_trees.py:63-72`, `objects_species.py:157-193` | lamps and species by street and park |
 | `objects_parking.py:59` | a square without cars |
 | `landing_stages.py:31-44,66`, `decks.py:43-44` | ships, pontoons, ramps by their numbers in the map |
-| `pack_wires.py:68-70` | masts on two bridges |
+| `pack_wires.py:64-71` | wires and masts on four bridges |
 | `pack_walks.py:61,71,142` | a crowd at (3790, 6942); middle of the town |
 | `pack_traffic.py:52,429` | origin of the lights; ends of the round of the boats |
 | `web/src/render/piers.js:7-19` | foam at 37 places |
 | `transit_gtfs.py:14-16,58-60` | kinds of routes and days that are left out |
 | `pack_streets.py:161` | places beyond 16.4 km from the origin wrap round to the other side of the city |
+| `objects_names.py:55-69,256,438`, `names_rules.py:138-177` | short names, fame of places, names that need no word, plates and names of the districts |
+| `objects_places.py:178-187`, `rooms/own.py:180` | places by their number in the map; the wall of one eating house |
 
 To find what I may have missed, from `pipeline/`:
 
@@ -459,16 +449,13 @@ grep -nE "[áéíóöőúüű]|Duna|Buda|Pest" *.py */*.py ../web/src/*/*.js    
 |---|---|---|---|
 | South of the equator | seasons, clothes and winter birds count the days of the north: `web/src/core/loop.js:86`, `tree_models.js:105`, `people_crowd.js:49`, `birds.js:24,29` | give all five the day plus 182, but not the sun; pictures for lawns from a leafless month there | small |
 | Other latitude, time zone | nothing in this area; hours are local | temperatures, `people_wear.js:20` | small |
-| Traffic on the left | section 5.3 | | large |
-| Other script | section 8.4 | | medium |
-| Sea; canals; no river | section 2.3 | | large; small; small |
+| Traffic on the left; other script; sea, canals, no river; no timetable | sections 5.3; 8.4; 2.3; 4.3 | | large; medium; large, small, small; large |
 | Towers over 150 m | nothing here below 655 m above the sea; things on higher roofs stop the packing (inferred) | houses: chapter 5 | none |
 | High city | heights are packed as centimetres in 16 bits: 655 m (`packlib.py:225,236`), moving cars 527 m (`pack_traffic.py:638`), boats 327 m (`:703`); all stop loudly. Typed heights do not: mist 98 m, haze 105 m (`web/src/render/sky.js:52,366`), lowest paint of the game 86 m (`web/src/game/paint.js:29`) | take one whole number of metres off all heights where the terrain is written, and off the typed ones (inferred) | medium |
 | City at sea level | the typed heights; ground below 0 m stops the packing | add a number instead | medium |
 | Steep city | trams above 9 and buses above 16 percent are flattened (`pack_transit.py:29`) | raise the values | small |
 | Wide city | 13.1 km for cars, 16.4 km for the streets of the enemy | move the origin, larger unit | small |
 | Poor map | benches, bins, shops, names, addresses are missing | rules as in 3.2, words without names; tell the person | medium |
-| No timetable | section 4.3 | | large |
 | Dry or tropical climate | thresholds for lawns, species, palms, clothes | sections 1.2, 6, 7 | large |
 
 ## 12. What another city needs
@@ -487,8 +474,7 @@ grep -nE "[áéíóöőúüű]|Duna|Buda|Pest" *.py */*.py ../web/src/*/*.js    
 | Boats, stages | `traffic_boats.js:17-23`, `landing_stages.py:31-66` | river ships | VALUE | empty, or own list | small |
 | Kinds of street things | `prop_kinds.py`, `props/*.py` | 156, about 25 of them local | KEEP, NEW | ten to fifteen new | large |
 | Export of all models | no script | by hand | NEW | write the script of 3.4 | small |
-| Lamps by street | `objects_lamps.py:37-64` | historic streets | VALUE | two lists | small |
-| Corrections by hand | `objects_by_hand.py` | landmarks | VALUE | empty the lists | small |
+| Lamps by street; corrections by hand | `objects_lamps.py:37-64`; `objects_by_hand.py` | historic streets; landmarks | VALUE | two lists; empty | small |
 | Signs of the road | `props/signs.py`, `objects_traffic.py:330` on | Vienna convention | KEEP in Europe, else NEW | redraw ten signs | medium |
 | Side of traffic | section 5.3 | right | NEW for left | mirror | large |
 | Timetable | `transit_base.py:12,17`, `transit_gtfs.py:13-16,60` | one company | VALUE | file, day, kinds of routes, calendar | medium |

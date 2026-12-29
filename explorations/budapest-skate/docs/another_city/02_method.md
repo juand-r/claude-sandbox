@@ -155,44 +155,19 @@ Models, rooms, word lists and other packed files in `web/data` are not in git an
 
 ### 3.4 A private copy of the build: own_build
 
-The build folder is about 7 GB. A copy for each team is too much, and in one shared folder a team destroys the data of another. The answer is an overlay: a Linux mount that shows the shared folder but writes into a private one. The script is [own_build](../handover/round6/scripts/own_build); its core:
+The build folder is about 7 GB. A copy for each team is too much, and in one shared folder a team destroys the data of another. The answer is an overlay: a Linux mount that shows the shared folder but writes into a private one. The script is [scripts/own_build](scripts/own_build).
 
-```bash
-base=$S/r6/$1; at=$base/build                       # $1 = name of the area
-mkdir -p "$base/upper" "$base/work" "$at"
-mountpoint -q "$at" || mount -t overlay overlay -o "lowerdir=/home/user/budapest-build,upperdir=$base/upper,workdir=$base/work" "$at"
-echo "export BUDAPEST_BUILD=$at DATA_DIR=$at/web2"
-```
-
-Use: `eval "$(own_build houses)"` in every new shell, because shells do not remember variables. `BUDAPEST_BUILD` is read by `pipeline/common.py:18`, `DATA_DIR` by `tools/serve.mjs:12` and `tools/release.mjs:15`. What the team packs lies in `upper/`.
+Use, in every new shell, because shells do not remember variables: `eval "$(docs/another_city/scripts/own_build <shared BUILD> <private folder>)"`. It sets `BUDAPEST_BUILD`, read by `pipeline/common.py:18`, and `DATA_DIR`, read by `tools/serve.mjs:12` and `tools/release.mjs:15`. What the team packs lies in `upper/` of its private folder.
 
 Limits: it needs root; after a restart of the container all mounts are gone and the same command has to be run again (the written files are still there); nobody may change the shared folder while overlays lie on it; a script that writes to a fixed path goes round it (section 6, row 28).
 
 ### 3.5 A private copy of the models: own_models
 
-`web/data` is not in git, so a new worktree has none. [own_models](../handover/round6/scripts/own_models), run in the game folder of a worktree, links everything of the main checkout's `web/data` and makes a real copy only of `web/data/landmarks`, because modellers write there. It refuses to run in the main checkout.
+`web/data` is not in git, so a new worktree has none. [scripts/own_models](scripts/own_models), run in the game folder of a worktree, links everything of the main checkout's `web/data` and makes a real copy only of `web/data/landmarks`, because modellers write there. It refuses to run in the main checkout.
 
 ### 3.6 A queue for the machine: turn
 
-Pictures have a queue of their own: `tools/shot.mjs` (lines 15 to 50) lets three browsers run at once (`PAMACS_SLOTS`), and a further one starts only when 4.5 GB are free. For everything else there was `turn`. This is all of it, without its old notes:
-
-```bash
-#!/bin/bash
-# turn <command ...>: work of more than 20 s of a core or 1 GB waits for one of two places and for 3 GB of free memory
-dir=/tmp/heavy-work; mkdir -p "$dir"
-while :; do
-  for i in 0 1; do
-    exec 9>"$dir/$i"
-    if flock -n 9; then
-      free=$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)
-      if [ "$free" -ge 3000 ]; then "$@"; exit $?; fi
-      flock -u 9
-    fi
-    exec 9>&-
-  done
-  sleep 2
-done
-```
+Pictures have a queue of their own: `tools/shot.mjs` (lines 15 to 50) lets three browsers run at once (`PAMACS_SLOTS`), and a further one starts only when 4.5 GB are free. For everything else there is [scripts/turn](scripts/turn): `turn <command>` waits for one of two places and until 3 GB of memory are free, then runs the command.
 
 It had a second use. Agents inside a workflow receive no messages, but all of them call `turn`. A line `echo "NOTE FROM THE LEAD: ..." >&2` at its top reached every team within minutes: new rules for photographs, an incomplete file, the order to stop. Take the lines out when they are old.
 
@@ -200,16 +175,10 @@ Do not put a time limit round a command that waits in a queue. Limits of 290 to 
 
 `nice` alone did nothing between agents: each shell is a session, and Linux shares the cores between sessions first. Write the value also into `/proc/<pid>/autogroup`; the ground step went from 0.1 to 0.85 of a core.
 
-### 3.7 Helpers that were not in the repository on 29 December
+### 3.7 The other helpers
 
-If you do not find them under `docs/`, write them again; most have 10 to 35 lines each.
+They lay outside the repository until 29 December and are now in [scripts/](scripts/), with a list of what each one does: queue, private copies, merging, what a silent helper did last, reports of a run as text, finding things in the map and in the packed city, several pictures on one sheet, publishing and comparing with what is online. The scripts that started the runs are in [briefs/](briefs/) and in [../handover/](../handover/).
 
-- `turn`, above. `priority2.sh`: every five seconds gives each program its rank, ground and packing first, then browsers.
-- `last_words.py`: prints the last texts and commands from the log of an agent, so that a successor learns where it stood.
-- `merge.sh`: merges several branches in turn, stops at the first conflict, checks the changed modules. `reports.py`: writes the answers of a run as text files.
-- `grid.py`: joins pictures into one named sheet, the quickest way to look at many places.
-- `osmname.py`, `poi.py`, `near.py`, `signs.py`: find things by name in the map, by name in the packed city, shops and doors round a point, signs by their text.
-- Scripts of runs: `finish.js` (successors), `street2.js` (builder, then critic), `landmarks3.js`, `refit.js`, `solids.js`.
 ## 4. Limits that were hit, with numbers
 
 | Limit | Measured | What to do |

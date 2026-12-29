@@ -8,13 +8,13 @@ In Budapest the engine, the game, the tools and the scripts of the pipeline were
 
 | Work | Budapest | Another city of the same size (inferred) |
 |---|---|---|
-| Engine, skating, rules, enemy, hero, interface, sound | 45 h | 5 h: names, numbers, districts, tasks |
-| Data of the city | about 60 h, with all repairs | 15 h: new sources for heights and buildings, new constants, checks |
-| House fronts and styles | 8 h, and much more in the rounds | 15 h: three to six styles of its own |
-| 145 landmarks | 53 h | 40 h for about 100 |
+| Engine, skating, rules, enemy, hero, interface, sound | 45 h | 8 h: names, numbers, districts, tasks |
+| Data of the city | 30 h | 15 h: new sources for heights and buildings, new constants, checks |
+| House fronts and styles | 17 h, and more in every round | 15 h: three to six styles of its own |
+| Landmarks | 68 h for 146 | 45 h for about 100 |
 | Street things, vehicles, people, signs | 32 h | 12 h |
-| Rounds of comparison and repair | 34 h to version 5, 60 h more for version 6 | 25 h |
-| **Together** | about 285 h | **about 110 h of agents, about 12 h of the lead** |
+| Rounds of comparison and repair | 27 h to version 5, 39 h more for version 6 with its photographs | 25 h |
+| **Together** | about 260 h | **about 120 h of agents, about 12 h of the lead** |
 
 With eight agents at a time that is two to three days by the clock. A smaller city needs less of everything except styles, street things and checks.
 

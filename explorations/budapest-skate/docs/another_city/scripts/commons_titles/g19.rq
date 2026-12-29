@@ -1,0 +1,4 @@
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX pq: <http://www.wikidata.org/prop/qualifier/>
+PREFIX schema: <http://schema.org/>
+SELECT ?file ?url WHERE { ?file p:P170 ?s . ?s pq:P4174 "Globetrotter19" . ?file schema:url ?url . }

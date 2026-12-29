@@ -1,0 +1,3 @@
+# Photographs that name a house in their title
+
+`commons_table.py` finds photographs by the place of the camera. Many others have no place but name street and number in the title. These files match such titles with the addresses of the map; they were made on 28 December for Budapest, with paths of the old machine and Hungarian words for "street". `named.rq` and `namedate.rq` ask for all free files with the name of the city in the title and for their dates (`ql.sh <question> <answer>` sends a question), `cover.py` matches titles with addresses, `g19.rq` and `g19.py` do the same for one photographer who writes the address into every title. Look for such a photographer in your city: this one had covered thousands of houses.

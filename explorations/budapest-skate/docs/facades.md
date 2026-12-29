@@ -469,10 +469,10 @@ Bias to know: people photograph beautiful houses. The Castle has many red, green
 | courses, rustic, quoins, parapet | the house type (`courses`, `rustic`) and the style (`quoins`, `parapet`) |
 | dirt | `dirt` |
 
-Two things do not fit into the present fields:
+Two things that did not fit at first have fields of their own since 26 December:
 
-- The engine puts balconies on every storey of an axis. Real eclectic houses have them on one or two floors. One byte with a bit for each floor would solve it. The chances for each floor are in `balcony.floors`.
-- Two pieces in turn on one storey need a second piece number and a flag.
+- balconies on single floors: `balconyFloors`, one bit for each floor; the chances are in `balcony.floors`
+- two pieces in turn on one storey: `mod1b` and `modTopB`
 
 ## 10. What is not certain
 

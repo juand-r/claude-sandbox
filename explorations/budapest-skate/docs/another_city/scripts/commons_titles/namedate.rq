@@ -1,0 +1,4 @@
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX schema: <http://schema.org/>
+SELECT ?file ?date WHERE { VALUES ?lic { wd:Q6938433 wd:Q98592850 } ?file wdt:P275 ?lic . ?file wdt:P571 ?date . ?file schema:url ?url . FILTER(REGEX(STR(?url), "Budapest")) }

@@ -11,7 +11,10 @@ Written for Budapest, changed so that they work for any city, and tried out on 2
 | `last_words.py` | what a silent helper did last |
 | `reports.py` | the final reports of a run as text files |
 | `commons_table.py` | table of all free photographs of a city on Wikimedia Commons with camera place, licence and year; tried on the middle of Porto: 17,861 pictures in 51 seconds |
+| `photos_near.py` | free photographs near a place, the newest first, from that table; tried on the cathedral of Porto |
 | `well_known_without_model.py` | named large buildings that have no model yet |
+| `find_in_map.py`, `find_objects.py`, `find_near.py`, `find_signs.py` | find things by name in the map, by name in the packed tables, everything round a point, signs by their text |
+| `priority.sh` | runs beside the work of a team and gives packing the first place on the processor, then pictures, then models and tests |
 | `pub.py` | what has to be uploaded for a new version: only files that changed, in batches the host accepts; notes the sums of what is online |
 | `compare_online.py` | is the published version the same as the release, file by file |
 | `compare_releases.py` | which files differ between two release folders |
