@@ -123,6 +123,181 @@ The packed regions take about 109 MB, the landmarks 28 MB. The host of version 5
 
 The largest core that fits the host at the density of Budapest is about 280 km2 (inferred). Choose 100 to 300 km2 round the old centre. A smaller core also makes every round of repairs shorter, and that was where most of the time went.
 
+## 3. The steps in the order for a new city
+
+### 3.1 What stops a run on an empty machine
+
+The order in `../../README.md` is meant for a machine that already has all files. On an empty one it stops at seven places. I found them by reading what each script opens. The whole chain has never been run from nothing, so expect one or two more.
+
+| Obstacle | Reason | Way round |
+|---|---|---|
+| `web/data` is empty | it is in `.gitignore`: the repository holds no model and no texture, only the scripts that make them | 3.4, before stage 2 |
+| Files without a script | made by hand on the first day | 3.2 |
+| `buildings.py` wants laser points, a height model and tree heights | `buildings_laser.py:31`, `buildings_sources.py:29`, `buildings_extra.py:24` read what the ground and tree steps download | fetch these first |
+| `terrain_known.py:59` wants `osm_ele.pkl` | no script in `pipeline/` makes it | `scripts/make_ele.py` |
+| A circle: `terrain_roads.py` wants `decks.pkl`; that comes from `ground_decks.py`, which wants `roads.pkl`; `ground_roads.py:633` makes that and wants `roads_z.pkl`, which comes from `terrain_roads.py` | the height of the ways was added to `ground_roads.py` late in the project | the first time write an empty table as `roads_z.pkl`. `ground_roads.py` skips ways that are not in it |
+| `terrain_strips.py` wants the finished regions of `ground.py` | `terrain_beside.py:63` | `ground.py` before the strips |
+| Step 24, `pack_walks.py:125`, wants `map_cache/osm.pkl` | step 33, `pack_map.py`, writes it | run `pack_map.py` once before `pack_all.sh` |
+
+So the order from nothing is (inferred, not run as a whole):
+
+```
+cd pipeline; S=../docs/another_city/scripts
+$PY terrain_dem.py; $PY terrain_laser_fetch.py atl08; $PY terrain_laser_fetch.py atl03; $PY objects_fetch.py      # downloads for several steps
+$PY buildings.py                                                       # houses, walls, roofs
+mkdir -p $BUILD/terrain_cache
+$PY -c "import pickle, common; pickle.dump({}, open(common.BUILD / 'terrain_cache/roads_z.pkl', 'wb'))"      # breaks the circle, only this once
+$PY ground.py --steps                                                  # map, widths, bridges without heights
+$PY $S/make_ele.py
+$PY terrain_build.py osm                                               # runs up to "grid" and stops at "strips": this is expected
+rm $BUILD/ground_cache/roads.pkl; $PY ground.py                        # now with true heights of the ways, all regions
+$PY terrain_build.py strips                                            # exact strips, then the check and pictures
+$PY transit.py; $PY objects.py
+$PY facade_table.py; $PY pack_map.py
+$PY game/osm.py; $PY game/districts.py; $PY game/respect.py; $PY audio_places.py      # not named in the README; steps 33 and 34 and the sound need them
+bash pack_all.sh
+```
+
+### 3.2 The files that no script makes
+
+| File | Used by | Made how |
+|---|---|---|
+| `$RAW/budapest_bbbike.osm.pbf` (59 MB) | only for the cut | first command below |
+| `$RAW/bp.osm.pbf` (48 MB) | all steps, `common.py:20` | cut of the first |
+| `$RAW/bkk_gtfs.zip` (69 MB) | `transit.py` | `curl -L -o bkk_gtfs.zip https://go.bkk.hu/api/static/v1/public-gtfs/budapest_gtfs.zip` |
+| `$RAW/districts.pkl` | `common.py:50`, so everything | `scripts/make_districts.py` |
+| `$BUILD/terrain_cache/osm_ele.pkl` | `terrain_known.py`, `terrain_check.py` | `scripts/make_ele.py` |
+| `$RAW/fonts/names/*.ttf` | `names_glyphs.py`, `rooms/prints.py` | from `https://raw.githubusercontent.com/google/fonts/main/ofl/<family>/<file>.ttf`, list in `../sources/street.md` |
+
+```
+cd $RAW
+curl -L --retry 3 -C - -o budapest_bbbike.osm.pbf https://download.bbbike.org/osm/bbbike/Budapest/Budapest.osm.pbf
+$PY make_districts.py budapest_bbbike.osm.pbf 9 districts.pkl           # 9 = level of the districts in Hungary; look at the map for your country
+osmium extract -b 18.86,47.385,19.28,47.655 --strategy=smart -o bp.osm.pbf --overwrite budapest_bbbike.osm.pbf
+```
+
+Make the districts from the whole extract, never from the cut. The `districts.pkl` in use was made from a cut that was too small, and six of the 23 districts are missing in it. Later steps had to work round this (`objects_names.py:245`). I tried the new script on the whole extract: it gives all 23 in under ten seconds.
+
+The box of the cut is the core with about 5 km on each side: 3 km of backdrop and some room (inferred). When the districts and `common.py` are set, this prints it:
+
+```
+$PY -c "from common import *; a = core().buffer(5000).bounds; print('%.3f,%.3f,%.3f,%.3f' % (*to_lonlat(*a[:2]), *to_lonlat(*a[2:])))"
+```
+
+BBBike has ready extracts for some cities only. Geofabrik, Overpass and openstreetmap.fr could not be reached from the container of this project. Test this first, because without a map there is no city.
+
+### 3.3 Stage 1, from the sources to BUILD
+
+| Command | Reads | Writes | Time, memory | How to see that it is right |
+|---|---|---|---|---|
+| `buildings.py`, or `from <step>` | map, downloads of houses, laser points, tree heights | `buildings.pkl`, `walls.pkl`, `roofs.pkl` | half an hour; `from style` 5 minutes, `from assemble` 72 s | last lines: 135,234 buildings, 852,778 walls, 75 houses without one, "faults of the new roofs: none". `buildings_places.py` compares 58 known places |
+| `terrain_build.py [step]` | height models, laser, map, `decks.pkl` | `terrain.npz`, `terrain_far.npz`, `terrain_strips.pkl` | 12 minutes without downloads; strips alone 10 to 28 minutes, about 1 GB | `terrain_check.py all` (distance to laser points and known heights), `terrain_waves.py` (waves along streets), 42,536 strips on 1,768 km |
+| `transit.py [--fresh]` | timetable, map | `transit.pkl`, `rails.pkl` | over half an hour with `--fresh` on a busy machine | `transit_check.py` |
+| `ground.py` | map, houses, satellite pictures, heights of ways | `ground.pkl`, `ground_cache/part/` | 15 to 40 s per region on a busy machine, so 1 to 3 hours in one process | `ground_check.py partition` (no gaps, no overlaps), `ground_check.py width` (median error 0.9 m) |
+| `objects.py` | ground, houses, map, tree heights | `objects.pkl` | 11 minutes, largest step 2.7 GB | `objects_check.py`: about 770,000 trees, 100,000 lamps, 15,000 signs, 3,600 stops, 240,000 parked cars |
+
+What usually went wrong:
+
+- Memory. Fifteen gigabytes are shared by everything. At most three heavy processes at a time, and no browser pictures while a pack runs. A browser that says "Target crashed" had no memory left.
+- Disk. A process that is killed leaves files like `$BUILD/pack/ground_*.f32` of 40 MB each. Delete them.
+- A changed script does not start its step again in `buildings.py` and `terrain_build.py`; name the step. `objects.py` looks at the dates of the files. `ground.py` compares checksums.
+- `terrain_level.npz`, `terrain_paved.npz` and `terrain_strips.pkl` may be missing without any message (`packlib.py:112-115`). The heights are then those of the plain 8 m grid, and streets cut through slopes.
+- Only one region: `ground.py --part i m` takes every m-th region. All other steps of stage 1 always do the whole core, because they ask `common.regions()`. BUDAPEST_REGIONS works only for stage 2.
+
+More on each step: `../sources/buildings.md`, `../sources/terrain.md`, `../sources/ground.md`, `../sources/transit.md`, `../sources/objects.md`, and the formats in `../CONTRACT.md`.
+
+### 3.4 Textures, models and people
+
+These do not depend on the city, only on its style. All go to `web/data`, 98 MB with the landmarks (56 MB). Without them nothing can be packed: `pack_library.py` joins the models of `props/`, `pack_pieces.py` those of `modules/`.
+
+```
+$PY materials_fetch.py; $PY materials.py; $PY materials_extra.py       # textures from ambientCG and Poly Haven, 3.3 GB in RAW
+for f in props/[a-z]*.py; do $PY $f; done
+$PY trees/build.py; $PY people/make.py; $PY names_glyphs.py; $PY pack_ui.py; $PY pack_pieces.py
+for f in combino caf csmg tw6000 t5c5 sgp mxa siklo children flirt; do $PY vehicles/rail_$f.py; done      # road vehicles: ../VEHICLES.md
+```
+
+### 3.5 Stage 2, `pack_all.sh`
+
+`bash pack_all.sh [first step] [processes]` runs 35 steps and stops at the first fault. `ONLY="0,0 1,0" bash pack_all.sh` limits the steps marked R to these regions; the others always do the whole city. The log of step n is `$BUILD/pack_all_log/n.log`.
+
+The head of the script and `../HANDOVER.md` say "about three hours". The only full run with a log took 43 minutes (26 December, 31 steps, 3 processes). On a busy machine the second half took 67 minutes instead of 28. The version with 35 steps was run only for a few regions.
+
+| Step | Script | Makes | Minutes |
+|---|---|---|---|
+| 1 | `terrain_level.py` | takes pits and humps out of the streets | 1:00 |
+| 2 | `terrain_paved.py` | even pavements, quays, squares | new |
+| 3 | `decks.py` | heights of the bridges | 0:10 |
+| 4 | `pillars.py` | pillars under them | 0:27 |
+| 5 | `buildings.py from assemble` | houses with the last corrections | 1:12 |
+| 6 | `facade_table.py` | look of every house front | 0:28 |
+| 7 | `roof_posts.py` | posts under roofs without walls | 0:18 |
+| 8 R | `pack_ground.py` | mesh of the ground | 3:10 |
+| 9 | `landing_stages.py` | pontoons, gangways, ships | new |
+| 10 R | `pack_buildings.py` | walls and roofs | 2:52 |
+| 11 R | `pack_sky.py` | how much sky each place sees | 0:56 |
+| 12 R | `pack_attic.py` | chimneys, dormers, things on roofs | 2:32 |
+| 13 | `pack_transit.py times` | tracks and timetable | 0:32 |
+| 14 | `pack_library.py` | all models of furniture in one file | 0:02 |
+| 15 | `pack_traffic.py` | lanes, lights, boats | 1:04 |
+| 16 R | `pack_marks.py` | painted lines | 0:59 |
+| 17 R | `pack_wires.py` | overhead wires | 0:31 |
+| 18 R | `pack_shops.py` | shop fronts and doors | new |
+| 19 R | `pack_props.py` | furniture, parked cars | 0:48 |
+| 20 R | `pack_lines.py` | fences, walls, rails | 0:59 |
+| 21 | `pack_names.py words` | all words on signs | 0:47 |
+| 22 R | `pack_names.py` | the signs | 0:47 |
+| 23 | `pack_trees.py` | trees | 0:59 |
+| 24 R | `pack_walks.py` | ways of the people | 7:21 |
+| 25 | `pack.py all` | joins all parts to base and near files | 2:23 |
+| 26 | `pack_far.py` | houses and hills far away | 0:39 |
+| 27 | `pack_lamps.py` | lights seen from afar | 0:11 |
+| 28 R, 29 | `pack_albedo.py`, `pack_albedo.py base` | colour of the ground from afar | 3:35 |
+| 30 | `pack_landmarks.py` | landmarks, only the changed ones | 6:15 |
+| 31 | `pack_transit.py library` | vehicles | 0:01 |
+| 32 | `pack_streets.py` | net of streets for the enemies | 1:10 |
+| 33 | `pack_map.py` | the map in the game | 0:21 |
+| 34 | `pack_game.py` | tasks; stops if one cannot be played | 0:23 |
+| 35 | `pack_rooms.py` | things behind shop windows | about 4 |
+
+The order matters in these places: 15 before 16 and 19 (parked cars stay off the lanes); 9 after 8 and before 15; 18 after 8 and 10 and before 19 and 22; 12 always together with 10; 13 before 17; 21 and 22 in the same run as 25, because words are stored by number; 27 always together with 19.
+
+How to see that a pack is right: each step prints counts, compare them with the last run. Then `node --test tests/*.test.mjs` and pictures from fixed places, see `08_checks_publishing.md`. A step that ends without an error can still have made an empty part.
+
+Two traps. Never run `terrain_level.py` or `terrain_paved.py` on the main BUILD with BUDAPEST_REGIONS set: their files would then hold only those regions. Never put a folder of your own into `$BUILD/pack/`: `pack.py` takes every folder there for a part of the city.
+
+### 3.6 The circle between the ground and the ways
+
+Three things depend on each other: the height of a way decides whether it is a path or a flight of stairs; the outline of the streets decides where a pavement must be level; and that moves the ways again. The project did not solve this in one step. It goes round the circle once after every change of heights:
+
+```
+$PY terrain_roads.py && rm $BUILD/ground_cache/roads.pkl && $PY ground.py && $PY terrain_grid.py && $PY terrain_strips.py && bash pack_all.sh
+```
+
+A path steeper than 35 percent becomes stairs in the second command. One round was enough here.
+
+### 3.7 I changed this, what do I run?
+
+| Changed | Run |
+|---|---|
+| Origin, core, or grid of the ground | everything; empty BUILD first |
+| `terrain_extra.json` | `terrain_build.py edges`, then the circle of 3.6 |
+| Heights of ground, ways or bridges | the circle of 3.6 |
+| Rules of the ground (`ground_*.py`) | `ground.py`, `terrain_strips.py`, `pack_all.sh` |
+| A single house (`buildings_byhand.py`) or a style rule | `buildings.py from style`, then `pack_all.sh 5` |
+| Rules of the fronts (`facade_rules.py`) | `facade_table.py`, `pack_buildings.py`, `pack_attic.py`, `pack_shops.py`, `pack_names.py`, `pack.py all` |
+| Rules for things in the street (`objects_*.py`) | `objects.py`, `facade_table.py`, then `pack_all.sh 14` (inferred, the safe way) |
+| Things placed or removed by hand (`objects_by_hand.py`) | `pack_trees.py`, `pack_props.py`, `pack_lamps.py`, `pack_albedo.py`, `pack_walks.py`, `pack.py all` |
+| Furniture, lamps, trees only | `pack_props.py`, `pack_lamps.py`, `pack_walks.py`, `pack.py near` |
+| Timetable | `transit.py`, `pack_transit.py times`, `pack_wires.py`, `pack_props.py`, `pack_lamps.py`, `pack.py near` |
+| Signs, words | `pack_names.py words`, `pack_names.py`, `pack.py near` |
+| Landing stages | `landing_stages.py`, `pack_props.py`, `pack_lines.py`, `pack_trees.py`, `pack_lamps.py`, `pack_traffic.py ships`, `pack.py all` |
+| Model of a landmark | `pack_landmarks.py`. If its outline or the ground under it changed: all steps with `ONLY=` the regions round it |
+| Model of a vehicle | `pack_transit.py library` |
+| Piece of a house front | `pack_pieces.py` |
+
+The same list for stage 2 stands in the head of `pack_all.sh`.
+
 ## 5. Everything that silently assumes Budapest
 
 How this list was made: a program read all strings of the Python files in `pipeline/`, without comments and descriptions, and marked those with Hungarian letters, Hungarian words or ids of the map. Forty files of the first level have some. I read these lines and the constants in metres beside them. After your changes search again; every line that is left is a question:

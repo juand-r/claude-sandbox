@@ -62,7 +62,7 @@ Entries marked (wish) are things that the real place has and the game does not.
 - **High views** are slightly above 2 million triangles: `--at 560,255,1230 --look 345,-8` 2.02, above the castle 2.33; before the Basilica in the evening slightly above 2 as well. Cause: regions have no coarser level, and the boxes of the far city have ten triangles each.
 - **Until one stands in the city** about 35 MB are loaded (the title needs 7.6). Only smaller files or a smaller radius of detailed regions would help.
 - **Main thread** above 5 ms in the software renderer: many small parts, transit and traffic first. Measure on a real computer before doing anything.
-- **Memory of the headless browser** grows by about 7 MB a second in `tests/play_ride.mjs`. Play ten minutes in a real Chrome with its task manager open to see whether the game does it.
+- **Memory of the headless browser** grew by about 7 MB a second in `tests/play_ride.mjs`. Settled: the headless browser does it by itself as soon as a page has caught the mouse, also with an empty page (`tests/mouse_leak.mjs`). `heldMouse()` in `tools/shot.mjs` avoids it.
 
 ## Game and tests
 - **On the sloping walls of the castle** the picture jumps by up to half a metre while he climbs (x 12.6, height 134, z 392). Cause: he is set anew onto each facet of the wall (`skate_wall.js`).

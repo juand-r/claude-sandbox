@@ -12,5 +12,13 @@ Written for Budapest, changed so that they work for any city, and tried out on 2
 | `reports.py` | the final reports of a run as text files |
 | `commons_table.py` | table of all free photographs of a city on Wikimedia Commons with camera place, licence and year; tried on the middle of Porto: 17,861 pictures in 51 seconds |
 | `well_known_without_model.py` | named large buildings that have no model yet |
+| `pub.py` | what has to be uploaded for a new version: only files that changed, in batches the host accepts; notes the sums of what is online |
+| `compare_online.py` | is the published version the same as the release, file by file |
+| `compare_releases.py` | which files differ between two release folders |
+| `marks.mjs` | robots skate at every landmark, many short rides, and list every fault |
+| `sheet.py` | several pictures with their names on one sheet |
+| `measuring_places_budapest.json` | the 14 views in which draws and triangles were counted; make the same list for your city and never change it |
+| `tablet/` | the ride in WebKit with the memory of a tablet, as it was used for version 5.1, with paths of the old machine |
+| `trailer/` | how the places for the film were found, with paths of the old machine |
 
 More of them, as they were used for the last round, with paths of the old machine that have to be changed: [../../handover/round6/scripts/](../../handover/round6/scripts/). The most useful there: `front_cam.py` (where to stand to see the front of a house), `near_photos.py` (free photographs near a building), `known/cam.py` and `known/joint.py` (find the camera of a photograph from points of a building whose place is known, so that the model can be drawn from the same spot), `known/heights.py` (heights of a building from the laser scan), `unit.sh` and `pytests.sh` (all tests in parts that run at the same time).

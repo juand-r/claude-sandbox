@@ -21,7 +21,7 @@ node --test tests/*.test.mjs
 - Files under `/data/` come from `web/data` of the main checkout, also when you work in a git worktree. Until the real city is packed, a stand-in of four regions is
   served (x 0..2048, z -2048..0: Basilica, Andrassy ut, Nyugati; its terrain is bumpy and its roofs are flat, that is not your problem).
   Write data files of your own feature to `/home/user/claude-sandbox/explorations/budapest-skate/web/data/<feature>/` (not in git, shared by all worktrees).
-- There is no graphics card in this machine: Chromium renders with SwiftShader on the CPU. At most two browsers run at once (a lock in `shot.mjs`); do not start other browsers beside it. Milliseconds measured here say nothing about a real graphics card, but draws, triangles, texture reads and memory do.
+- There is no graphics card in this machine: Chromium renders with SwiftShader on the CPU. At most three browsers run at once (a lock in `shot.mjs`; the second and third only when 4.5 GB of memory are free); do not start other browsers beside it. Milliseconds measured here say nothing about a real graphics card, but draws, triangles, texture reads and memory do.
 
 Tools that measure (all take `--tier` and `--query`):
 
