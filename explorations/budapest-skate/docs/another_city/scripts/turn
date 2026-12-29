@@ -1,0 +1,17 @@
+#!/bin/bash
+# turn <command ...>: heavy work (more than about 20 s of a core, or more than 1 GB) waits here for one of two places and until 3 GB of memory are free.
+# Everybody who works at the same time puts it before such commands.  Pictures have a queue of their own in tools/shot.mjs.
+# TURN_PLACES=2 (places), TURN_FREE=3000 (MB that must be free).  A note for all who work can be printed from here: they read it at the next heavy command.
+dir=${TMPDIR:-/tmp}/city-game-turn; mkdir -p "$dir"
+while :; do
+  for ((i = 0; i < ${TURN_PLACES:-2}; i++)); do
+    exec 9>"$dir/$i"
+    if flock -n 9; then
+      free=$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)
+      if [ "$free" -ge "${TURN_FREE:-3000}" ]; then "$@"; exit $?; fi
+      flock -u 9
+    fi
+    exec 9>&-
+  done
+  sleep 2
+done

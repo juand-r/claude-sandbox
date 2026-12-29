@@ -1,0 +1,16 @@
+# Small scripts of the daily work
+
+Written for Budapest, changed so that they work for any city, and tried out on 29 December 2026.
+
+| Script | What for |
+|---|---|
+| `turn` | queue for heavy commands when several helpers work at the same time |
+| `own_build` | a private copy of the built data that costs no room on the disk (tried with small folders in this version, used daily in the older one) |
+| `own_models` | gives a git worktree its own `web/data` |
+| `merge_branches.sh` | joins finished branches one after the other, stops at the first conflict |
+| `last_words.py` | what a silent helper did last |
+| `reports.py` | the final reports of a run as text files |
+| `commons_table.py` | table of all free photographs of a city on Wikimedia Commons with camera place, licence and year; tried on the middle of Porto: 17,861 pictures in 51 seconds |
+| `well_known_without_model.py` | named large buildings that have no model yet |
+
+More of them, as they were used for the last round, with paths of the old machine that have to be changed: [../../handover/round6/scripts/](../../handover/round6/scripts/). The most useful there: `front_cam.py` (where to stand to see the front of a house), `near_photos.py` (free photographs near a building), `known/cam.py` and `known/joint.py` (find the camera of a photograph from points of a building whose place is known, so that the model can be drawn from the same spot), `known/heights.py` (heights of a building from the laser scan), `unit.sh` and `pytests.sh` (all tests in parts that run at the same time).

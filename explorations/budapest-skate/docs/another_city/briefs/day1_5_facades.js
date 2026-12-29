@@ -97,7 +97,7 @@ const walls = () => agent(`${COMMON}
 Your job: the wall engine of the game, so that houses look like rendered, bricked, soiled, lived-in buildings and not like coloured boxes. You own web/src/world/facade/{glsl,layout,near,near_mesh,profiles,pieces}.js and the roof shader in web/src/world/shaders.js. You work in your own git worktree (the current directory, folder explorations/budapest-skate).
 First: git merge claude/gallant-galileo-egxsnh (the main line), then git checkout -b part-walls . Link the data that git does not hold: mkdir -p web/data && ln -s /home/user/claude-sandbox/explorations/budapest-skate/web/data/tex web/data/tex . Commit often, end each commit message with the two lines
 (the two lines at the end of a commit message that the session itself prescribes)
-Claude-Session: https://claude.ai/code/session_01A4TuTi3LwzXEe3xoQ42sg8
+
 Do not push. The lead merges your branch part-walls.
 Tools: node tools/facade.mjs (houses of any style: --houses json, --look fields, --only views; view 5 is night, 6 the shaded side) and real streets of five regions of the inner city: DATA_DIR=/tmp/claude-0/s/116568036333/scratchpad/rdata_walls node tools/shot.mjs out.png --at "-54.3,+1.7,-328.9" --look 163,3 --hour 13 --size 640x360 --query "parts=City,Solid,Probe" (Fo utca;
 others: "873.3,+1.7,-122.0" look 262,3 Jozsef Attila utca; "816.7,+1.7,-289.5" look 351,3 Oktober 6. utca; "-448.3,+1.7,-299.4" look 150,3 Tarnok utca). The authors of the pieces work at the same time in the main checkout; run git merge of the main line now and then to get what the lead has committed.

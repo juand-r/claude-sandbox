@@ -50,7 +50,7 @@ How to work
 - You are in your own git worktree. Work and commit there, often. Do not push, do not touch the main checkout except to write data files of your feature into
   /home/user/claude-sandbox/explorations/budapest-skate/web/data/<feature>/ (not in git, shared). End every commit message with these two lines:
   (the two lines at the end of a commit message that the session itself prescribes)
-  Claude-Session: https://claude.ai/code/session_01A4TuTi3LwzXEe3xoQ42sg8
+
 - Edit only the files you own (listed below) plus one line in web/src/features.js. If another file must change, keep it minimal, general and documented, and list it in core_changes.
 - The machine has 4 cores and 16 GB for about a dozen agents. Take pictures only with tools/shot.mjs (it queues); small sizes and few frames while you work, larger ones for judging. At most 2 threads and 2 GB
   for scripts. Leave no process running. Commands that take long: run them in the background and go on with other work. Temporary files go into your own new directory under /tmp/claude-0/s/116568036333/scratchpad/.

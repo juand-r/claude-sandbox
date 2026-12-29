@@ -1,0 +1,10 @@
+#!/bin/bash
+# own_build <shared BUILD folder> <private folder> [off]: a private copy of BUILD that costs no room.  An overlay file system: reading goes through to the shared data,
+# everything written stays in <private folder>/upper.  Needs root and Linux.  Prints the line to run afterwards:  export BUDAPEST_BUILD=... DATA_DIR=...
+# off takes the copy away again; what was written stays in <private folder>/upper.
+set -euo pipefail
+shared=$(realpath "$1"); base=$(realpath -m "$2"); at=$base/build
+if [ "${3:-}" = off ]; then umount "$at"; echo "unmounted $at"; exit 0; fi
+mkdir -p "$base/upper" "$base/work" "$at"
+mountpoint -q "$at" || mount -t overlay overlay -o "lowerdir=$shared,upperdir=$base/upper,workdir=$base/work" "$at"
+echo "export BUDAPEST_BUILD=$at DATA_DIR=$at/web2"

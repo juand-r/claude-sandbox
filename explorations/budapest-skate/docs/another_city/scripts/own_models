@@ -1,0 +1,12 @@
+#!/bin/bash
+# own_models: run inside a git worktree, in the folder of the game.  web/data is not in git, so a new worktree has none.  This gives it one: links to the models, textures and
+# people of the main checkout, and a private COPY of the landmark models, so that kit.export and pack_landmarks.py write only into the worktree and into its own BUILD.
+set -euo pipefail
+[ -d pipeline/landmarks ] || { echo "run this in the folder of the game in your worktree"; exit 1; }
+main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')/$(git rev-parse --show-prefix)
+main=$(realpath "$main/web/data")
+[ "$(realpath web)" != "$(realpath "$main/..")" ] || { echo "this is the main checkout: not here"; exit 1; }
+mkdir -p web/data
+for f in "$main"/*; do n=$(basename "$f"); [ "$n" = landmarks ] || [ -e "web/data/$n" ] || ln -s "$f" "web/data/$n"; done
+[ -d web/data/landmarks ] || cp -r "$main/landmarks" web/data/landmarks
+echo "web/data: $(ls web/data | wc -l) entries, $(ls web/data/landmarks/*.bin | wc -l) landmark models (own copy)"
