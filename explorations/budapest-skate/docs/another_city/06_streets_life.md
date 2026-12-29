@@ -98,11 +98,11 @@ Three rules that cost two rounds of repair:
 | What | Where | For another river |
 |---|---|---|
 | Name in the map; its polygons by number | `terrain_water.py:69-73`, `pack_traffic.py:392`; `:391` | name in the local language; numbers from the map |
-| Usual level, fall by river kilometre, places of the kilometres | `terrain_water.py:22-23`, `river_km` in `terrain_extra.json`, used at `terrain_base.py:147` | NEW: a line along the river with distances, one level |
+| Usual level, fall by river kilometre, places of the kilometres | `terrain_water.py:22-23`, `river_km` in `terrain_extra.json`, used at `terrain_base.py:147`; 96.5 m once more for the boats, `pack_traffic.py:456` | NEW: a line along the river with distances, one level |
 | Stretch where all banks are upright walls; heights of quays that no satellite saw | `ground_slopes.py:88`, `terrain_base.py:52-54` | NEW, or an empty range |
 | Current: to the south, 0.9 m/s; colour: brown silt | `web/src/render/water.js:25,5` | measure the colour on photographs |
-| Mist at 98 m above the sea | `web/src/render/sky.js:52` | level of the water plus 1.5 m |
-| Foam at the piers of bridges, 37 places typed in | `web/src/render/piers.js:7-19` | NEW. Do not empty the list: eight slots are always read, and an empty slot gives foam on all water (inferred from the formula). Put eight entries a thousand kilometres away |
+| Mist at 98 m above the sea | `web/src/render/sky.js:52`, once more `web/src/render/weather.js:136` | level of the water plus 1.5 m |
+| Foam at the piers of bridges, 37 places typed in | `web/src/render/piers.js:6-16` | NEW. Do not empty the list: eight slots are always read, and an empty slot gives foam on all water (inferred from the formula). Put eight entries a thousand kilometres away |
 
 Level and fall came from the laser satellite ICESat-2, 22 passes. It covers the world and is free. The usual height models put the river several metres too high.
 
@@ -149,15 +149,17 @@ So about 25 of 156 kinds are the face of Budapest. The others can stay in a Euro
 
 | Thing | In the city | On the map | By rule |
 |---|---|---|---|
-| Lamps | 82,595 | 15,178 | 67,417 |
-| Traffic lights | 7,684 | 6,078 | 1,606 |
-| Signs | 13,312 | 2,449 | 10,863 |
-| Shelters at stops | 1,504 | 510 | 994 |
-| Masts for wires | 14,230 | 1,144 | 13,086 |
-| Bollards | 6,011 | 2,438 | 3,573 |
-| Parked cars, street name plates, tables of cafes | 206,778, 25,310, 7,093 | 0 | all |
+| Lamps | 100,332 | 17,398 | 82,934 |
+| Traffic lights | 8,329 | 6,553 | 1,776 |
+| Signs | 15,247 | 3,074 | 12,173 |
+| Shelters at stops | 1,804 | 617 | 1,187 |
+| Masts for wires | 15,490 | 1,354 | 14,136 |
+| Bollards | 6,127 | 2,534 | 3,593 |
+| Parked cars, street name plates, tables of cafes | 242,739, 28,012, 7,365 | 0 | all |
 
-Only from the map: 10,479 benches, 8,784 bins, 8,659 hydrants, 3,123 stops, 2,853 statues and plaques, 20,207 shops and other places with a front. With a poor map these are missing without a message. Then write a rule, for example one bench each 40 m on park paths, one bin at each stop.
+Counted in the file of 26 December, that of version 5.1, over all 278 packed squares. [objects.md](../sources/objects.md) has smaller numbers: those of 23 December for the thirteen districts alone.
+
+Only from the map: 11,311 benches, 9,361 bins, 10,140 hydrants, 3,642 stops, 3,092 statues and plaques, 21,851 shops and other places with a front. With a poor map these are missing without a message. Then write a rule, for example one bench each 40 m on park paths, one bin at each stop.
 
 ### 3.3 The way of one new kind, from research to the street
 
@@ -195,17 +197,15 @@ What went wrong most often: things stood in each other, on crossings, in parked 
 
 ### 3.4 Make all models again
 
-No script in the repository exports all models; `pack_all.sh` only joins them. In a fresh container, from `pipeline/`, with the typefaces of section 8.4 in place:
+`pack_all.sh` only joins the models. In a fresh container one script makes them, with the typefaces of section 8.4 in place:
 
 ```
-for f in lamps signals signs stops masts seats small boards play figures cars attic; do $PY props/$f.py; done
-$PY lines_panels.py; $PY people/make.py; $PY trees/build.py
-for f in combino caf csmg tw6000 t5c5 sgp mxa siklo children flirt; do $PY vehicles/rail_$f.py; done
-$PY vehicles/road_wheels.py; $PY vehicles/road_bus.py; $PY vehicles/boat_all.py; $PY vehicles/traffic_cyclist.py
-$PY pack_library.py
+cd pipeline; ../docs/another_city/scripts/make_models.sh
 ```
 
-I did not run it as a whole. Make a script of it on the first day.
+It makes everything under `web/data` that belongs to no city: surfaces, window pieces, panels of fences, street things, vehicles, people, trees, interface. Its last step, `pack_library.py`, joins them. It was tried once in an empty checkout: everything up to the second tram came without a fault in about six minutes, the rest was not reached.
+
+Two things are not in it: the landmarks ([chapter 5](05_houses_landmarks.md)), and the letters for signs. `names_glyphs.py` takes them from the names of the city, so run it after `objects.py` and before step 21 of `pack_all.sh`.
 
 ### 3.5 Lamps decide the night
 
@@ -285,7 +285,7 @@ Britain, Ireland, Japan, India, Australia and others need it. These places assum
 | Step | Lines |
 |---|---|
 | Paint: order of lanes, arrows, cycle lanes, parking | `ground_marks.py:160,216,438-477,510-515,637-641`, `ground_roads.py:93-128` |
-| Lights, signs, stops behind the kerb | `objects_traffic.py:3,57,126,296,389-390,467-478` |
+| Lights, signs, stops behind the kerb | `objects_traffic.py:3,57,126,296,389-390,467-478`; `objects_furniture.py:533` |
 | Parked cars: side and direction | `objects_parking.py:146,348` |
 | Lane of the buses, stops at the kerb | `transit_road.py:4,127-164,203-215,246`, `transit_paths.py:39,166,192,487` |
 | Net of lanes, boats | `pack_traffic.py:11,14,137-156,312-334,427,688`, `traffic_ways.py:46-66` |
@@ -321,7 +321,7 @@ About 250 people live round the player at high quality. How many belong in a str
 
 ## 7. Trees
 
-30 shapes, 39 species, 604,108 single trees, 32.9 km2 of woods ([TREES.md](../TREES.md)). Only 21,610 trees are on the map. 559,490 come from a free height map of all crowns of the earth (Meta and WRI, 1 m, [trees.md](../sources/trees.md)): place, height and width are measured, the species is drawn by lot from a table. That works for every city.
+30 shapes, 39 species, 769,614 single trees, 43.4 km2 of woods ([TREES.md](../TREES.md); its 604 thousand are the count of 23 December, without the squares round the thirteen districts). Only 23,719 trees are on the map. 718,646 come from a free height map of all crowns of the earth (Meta and WRI, 1 m, [trees.md](../sources/trees.md)): place, height and width are measured, the species is drawn by lot from a table. That works for every city.
 
 1. Look for a register of street trees; many cities publish one. Else count the trees with a species on the map and look at twenty street photographs.
 2. `MIX` (`objects_species.py:134-172`): shares for street, park, villa, house, estate, court, cemetery, waste land, river, farm. Take out the nine named parks and `GREAT_PARKS` (`:173`).
@@ -367,7 +367,7 @@ Eight typefaces for signs belong in `RAW/fonts/names` (`names_glyphs.py:28-31`),
 | Script | Today | What to do | Effort |
 |---|---|---|---|
 | Latin, other accents | a letter missing in `LETTERS` (`:32`) loses its accent | add it; a typeface without it stops the program (`:156`) | small |
-| Greek, Cyrillic | `plain()` (`:141`) empties the name: the shop shows the word of its kind (a message says so), the street plate stays empty (inferred) | add the letters, choose typefaces that have them | medium |
+| Greek, Cyrillic | `plain()` (`:141`) empties the name: the shop shows the word of its kind (a message says so), the street plate stays empty (inferred) | add the letters, choose typefaces that have them (of the eight, Oswald, Playfair Display and Lobster have Cyrillic, none has Greek) | medium |
 | Chinese, Japanese, Korean | the same | only signs that occur, one typeface, 40 instead of 64 pixels (`EM`, `:24`): 2,000 signs need about 2048 x 3000 pixels (computed; 6000 at 64) | medium |
 | Arabic, Hebrew | the same; letters are set one by one from the left, without joined forms (`web/src/world/names_text.js:32-36`) | when the words are packed, replace each letter by its joined form and turn the order round; then the browser needs no change (inferred) | medium |
 | Hindi, Thai, Tamil | the same | each word as one picture (inferred) | large |
@@ -429,8 +429,8 @@ These do **not** stop. They draw a piece of Budapest into your city, or leave so
 | `landing_stages.py:31-44,66`, `decks.py:43-44` | ships, pontoons, ramps by their numbers in the map |
 | `pack_wires.py:64-71` | wires and masts on four bridges |
 | `pack_walks.py:61,71,142` | a crowd at (3790, 6942); middle of the town |
-| `pack_traffic.py:52,429` | origin of the lights; ends of the round of the boats |
-| `web/src/render/piers.js:7-19` | foam at 37 places |
+| `pack_traffic.py:52,429,456` | origin of the lights; ends of the round of the boats; 96.5 m as level of the water where none is known |
+| `web/src/render/piers.js:6-16` | foam at 37 places |
 | `transit_gtfs.py:14-16,58-60` | kinds of routes and days that are left out |
 | `pack_streets.py:161` | places beyond 16.4 km from the origin wrap round to the other side of the city |
 | `objects_names.py:55-69,256,438`, `names_rules.py:138-177` | short names, fame of places, names that need no word, plates and names of the districts |
@@ -451,8 +451,8 @@ grep -nE "[áéíóöőúüű]|Duna|Buda|Pest" *.py */*.py ../web/src/*/*.js    
 | Other latitude, time zone | nothing in this area; hours are local | temperatures, `people_wear.js:20` | small |
 | Traffic on the left; other script; sea, canals, no river; no timetable | sections 5.3; 8.4; 2.3; 4.3 | | large; medium; large, small, small; large |
 | Towers over 150 m | nothing here below 655 m above the sea; things on higher roofs stop the packing (inferred) | houses: chapter 5 | none |
-| High city | heights are packed as centimetres in 16 bits: 655 m (`packlib.py:225,236`), moving cars 527 m (`pack_traffic.py:638`), boats 327 m (`:703`); all stop loudly. Typed heights do not: mist 98 m, haze 105 m (`web/src/render/sky.js:52,366`), lowest paint of the game 86 m (`web/src/game/paint.js:29`) | take one whole number of metres off all heights where the terrain is written, and off the typed ones (inferred) | medium |
-| City at sea level | the typed heights; ground below 0 m stops the packing | add a number instead | medium |
+| High city | heights are packed as centimetres in 16 bits: 655 m (`packlib.py:225,236`), moving cars 527 m (`pack_traffic.py:638`), boats 327 m (`:703`); all stop loudly. Typed heights do not: mist 98 m, haze 105 m (`web/src/render/sky.js:52,366`), lowest paint of the game 86 m (`web/src/game/paint.js:29`) | take one whole number of metres off all heights where the terrain is written, so that the water or the lowest street lies at 96 to 100 m. Then the typed heights can stay (inferred): [chapter 7](07_engine_game.md), 7.2 | medium |
+| City at sea level | the typed heights; ground below 0 m stops the packing | add a number instead, in the same way | medium |
 | Steep city | trams above 9 and buses above 16 percent are flattened (`pack_transit.py:29`) | raise the values | small |
 | Wide city | 13.1 km for cars, 16.4 km for the streets of the enemy | move the origin, larger unit | small |
 | Poor map | benches, bins, shops, names, addresses are missing | rules as in 3.2, words without names; tell the person | medium |
@@ -469,11 +469,11 @@ grep -nE "[áéíóöőúüű]|Duna|Buda|Pest" *.py */*.py ../web/src/*/*.js    
 | Satellite pictures for lawns | `ground_green.py:24-30`, `ground_sides.py:21`, `ground_partition.py:43` | tile 34TCT, March | VALUE | tile, dates, thresholds | medium |
 | Paving of squares | `squares.py:69-106`, `web/src/world/paving.js` | 19 squares | NEW | empty first, ten later | large |
 | Fences, walls | `pack_lines.py:70-81`, `lines_panels.py` | shares by eye | VALUE | lists by kind of house | small |
-| River | `terrain_water.py:22-23,69-73`, `pack_traffic.py:391-392`, `web/src/render/water.js:5,25` | Duna, 96.5 m | VALUE, NEW | section 2.1 | medium |
+| River | `terrain_water.py:22-23,69-73`, `pack_traffic.py:391-392,456`, `web/src/render/water.js:5,25` | Duna, 96.5 m | VALUE, NEW | section 2.1 | medium |
 | Sea | nothing | no sea | NEW | section 2.3 | large |
 | Boats, stages | `traffic_boats.js:17-23`, `landing_stages.py:31-66` | river ships | VALUE | empty, or own list | small |
 | Kinds of street things | `prop_kinds.py`, `props/*.py` | 156, about 25 of them local | KEEP, NEW | ten to fifteen new | large |
-| Export of all models | no script | by hand | NEW | write the script of 3.4 | small |
+| Models that belong to no city | `docs/another_city/scripts/make_models.sh` | street things, vehicles, people, trees | KEEP | run it once (3.4) | none |
 | Lamps by street; corrections by hand | `objects_lamps.py:37-64`; `objects_by_hand.py` | historic streets; landmarks | VALUE | two lists; empty | small |
 | Signs of the road | `props/signs.py`, `objects_traffic.py:330` on | Vienna convention | KEEP in Europe, else NEW | redraw ten signs | medium |
 | Side of traffic | section 5.3 | right | NEW for left | mirror | large |

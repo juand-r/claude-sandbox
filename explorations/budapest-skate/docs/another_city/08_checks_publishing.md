@@ -53,7 +53,7 @@ Coordinates in all tools: x metres to the east, y metres above the sea, z metres
 | Is one landmark right? | `node tools/model.mjs landmarks/<name> sheet.png`; with viewpoints of your own: `--views views.json` | its street | KEEP |
 | Is a style of house right? | `node tools/facade.mjs out.png --styles a,b` draws an invented street; needs no city | | VALUE: line 13 |
 | Is a shop room right? | `node tools/rooms.mjs out.png --trade cafe --hour 14,21.5` | | VALUE: line 9 |
-| Is a sound right? | `node tools/sound.mjs outdir --list`, then `PY tools/sound_report.py --png sheet.png outdir/*.wav` | whether it pleases | KEEP |
+| Is a sound right? | `node tools/sound.mjs --list` names the scenes, `node tools/sound.mjs outdir [scene ...]` renders them, then `PY tools/sound_report.py --png sheet.png outdir/*.wav` | whether it pleases | VALUE: places in `web/src/audio/scenes.js:11` |
 | Do the packed files make sense? | `cd pipeline`; `check_stage1.py`, `terrain_check.py`, `buildings_check.py`, `ground_check.py`, `pack_ground_check.py`, `walls_check.py` (one minute for the whole city), `objects_check.py`, `materials_check.py`, `shops_check.py --list 20`, `transit_check.py` | how it looks | VALUE: known places inside, section 9 |
 
 A trap: for tests, server and pictures `DATA_DIR` is the folder of the packed city. For `tools/release.mjs` it is the place of `web/data`, and the packed city is `BUILD_DIR` (line 15). Run the release without `DATA_DIR`.
@@ -87,7 +87,7 @@ Take the same list after each round of repairs and for each version. For tablets
 [{"name": "busy_square", "at": "1777,+1.7,-801", "look": "235,2", "fov": 65, "hour": 11, "day": 110, "weather": "clear", "frames": 24}]
 ```
 
-Enough for Budapest were 12 places with photograph, old and new picture side by side to settle the light, 14 places to count the work of a frame, and 12 places old beside new at two tiers before version 5.1 went online.
+Enough for Budapest were 12 places with photograph, old and new picture side by side to settle the light, 14 places to count the work of a frame, and 12 places old beside new at two tiers before version 5.1 went online. The 14 places are in `scripts/measuring_places_budapest.json`; `scripts/views_across_the_city.mjs` is a review with 30 views.
 
 ### 2.2 The photograph beside the picture
 
@@ -141,7 +141,7 @@ There are 60 test files of the program (`tests/*.test.mjs`), 33 of the pipeline 
 
 ### 3.1 Tests that need no data
 
-38 files. They check the program in small invented worlds; run them first in a new container (1.5 minutes with three runs side by side).
+38 files. They check the program in small invented worlds; run them first in a new container. With three at a time they take 20 seconds on a quiet machine and 1.5 minutes on a busy one: 375 tests, on 29 December all passed.
 
 ```bash
 D='edges|enemy_city|enemy_streets|far_title|ground_far|landing_stages|landmark_solids|landmark_ways|lines|map_shapes|missions_data|names_text|paving|people_crowd|people_moves|people_walks|rooms|skate_robot|traffic|transit|ui_map|wires'
@@ -149,7 +149,7 @@ node --test $(ls tests/*.test.mjs | grep -vE "/($D)\.test")
 ```
 
 - Skating, collisions, camera: skate, skate_moves, skate_chase, collide, hidden.
-- Enemy: enemy_brain (36 to 86 s, the slowest), enemy_rig, enemy_touch.
+- Enemy: enemy_brain (the slowest: up to 86 s on a busy machine), enemy_rig, enemy_touch.
 - Tasks and score on an invented stage: missions, score, save, districts, explore, visit.
 - Drawing and light: paint, pencil, pencil_lines, pamacs, streaks, resolution, lampmap, gl_lists.
 - Houses, trees, things: facade, stone, trades, trees, props, short_list, transit_movers.
@@ -205,26 +205,26 @@ Each test holds its own numbers, and will fail or prove nothing in another city.
 
 | File and line | What it holds | What to do |
 |---|---|---|
-| `tests/air.test.mjs`:51 to 56 | sun of 21 June and 15 January; "the noon sun stands in the south" | values of an almanac for your city; the north, if it lies in the south |
-| `tests/ui_logic.test.mjs`:22 to 25, 38 to 42 | sunrise, sunset, clock with summer time | the same |
-| `tests/ui_logic.test.mjs`:54 to 58 | search without Hungarian accents | names in your script |
-| `tests/audio.test.mjs`:82 to 87 | a loud crossing, a quiet hill, the river, the Basilica | four places of yours |
-| `tests/piers.test.mjs`:8 to 12 | piers of the Chain Bridge, flow to the south | your bridge, or leave the test out |
-| `tests/tone.test.mjs`:17 | brightness of 314 photographs of Budapest by day | measure 100 to 300 photographs of your city |
-| `tests/traffic.test.mjs`:14, 31, 58, 82 | cars keep to the right; four streets by hour; three crossings; a way out of town | left-hand traffic: turn line 14 round; your streets |
-| `tests/transit.test.mjs`:25, 106, 159 | 450 to 900 vehicles at noon; two and two places | your timetable |
-| `tests/skate_robot.test.mjs`:15, 34 | eight regions, four landmarks | your regions and names |
-| `tests/enemy_streets.test.mjs`:73 | a street 13.5 m wide | one street that you know |
-| `tests/landing_stages.test.mjs`:24 | lowest step at 97.4 m, river at 96.2 to 97.1 m | your water level |
-| `tests/ground_far.test.mjs`:10 | regions 0_0, 1_1, -1_0 | three of yours, one with a slope |
-| `tests/landmark_ways.test.mjs`:12 to 36 | ways through 13 landmarks | new ways, one for each building one can enter |
-| `tests/names_text.test.mjs`:36, 49 | Hungarian words, a street plate with a district | words of your language |
-| `tests/ui_map.test.mjs`:14, 26 to 30, 33, 41, 44 | name of the river, streets, limits of the city (height 96 to 560 m), a building beside the title | yours |
-| `tests/missions_data.test.mjs`:45, 91 | 40 tasks, 13 districts with three each | your number |
-| `tests/skate_paths.mjs`:61 to 78 | two sloping streets | two of yours |
-| `tests/play_ride.mjs`:9; `tests/play_growth.mjs`:9, 10; `tests/play_journey.mjs`:7 | nine targets and the start; a flight of 17 km at 220 m above the sea; five famous places | yours; flight 90 m above the highest roof |
-| `tests/walk.page.mjs`:9, `tests/skate.page.mjs`:11, `tests/audio.page.mjs`:14, `tests/paper.page.mjs`:11, `tests/packing.page.mjs`:31, `tests/ui_start.mjs`:39, `tests/visit_page.mjs`:82 to 97 | one place each | the start |
-| `tests/shops_test.py`:28, 32 to 38, 145; `tests/facade_rules_test.py`:169, 180; `tests/buildings_height_test.py`:21; `tests/buildings_roofs_test.py`:11; `tests/buildings_style_test.py`:24 to 43; `tests/squares_test.py`:37; `tests/in_landmarks_test.py`:22; `tests/ground_edges_test.py`:12; `tests/ground_level_test.py`:122 | houses, quarters and squares that somebody knew | the same rule with a house of yours |
+| `tests/air.test.mjs:51-56` | sun of 21 June and 15 January; "the noon sun stands in the south" | values of an almanac for your city; the north, if it lies in the south |
+| `tests/ui_logic.test.mjs:22-25,38-42` | sunrise, sunset, clock with summer time | the same |
+| `tests/ui_logic.test.mjs:54-58` | search without Hungarian accents | names in your script |
+| `tests/audio.test.mjs:82-87` | a loud crossing, a quiet hill, the river, the Basilica | four places of yours |
+| `tests/piers.test.mjs:8-12` | piers of the Chain Bridge, flow to the south | your bridge, or leave the test out |
+| `tests/tone.test.mjs:17` | brightness of 314 photographs of Budapest by day | measure 100 to 300 photographs of your city |
+| `tests/traffic.test.mjs:14,31,58,82` | cars keep to the right; four streets by hour; three crossings; a way out of town | left-hand traffic: turn line 14 round; your streets |
+| `tests/transit.test.mjs:25,106,159` | 450 to 900 vehicles at noon; two and two places | your timetable |
+| `tests/skate_robot.test.mjs:15,34` | eight regions, four landmarks | your regions and names |
+| `tests/enemy_streets.test.mjs:73` | a street 13.5 m wide | one street that you know |
+| `tests/landing_stages.test.mjs:24` | lowest step at 97.4 m, river at 96.2 to 97.1 m | your water level |
+| `tests/ground_far.test.mjs:10` | regions 0_0, 1_1, -1_0 | three of yours, one with a slope |
+| `tests/landmark_ways.test.mjs:12-37` | ways through ten landmarks and over ten bridges | new ways, one for each building one can enter |
+| `tests/names_text.test.mjs:36,49` | Hungarian words, a street plate with a district | words of your language |
+| `tests/ui_map.test.mjs:14,26-30,33,41,44` | name of the river, streets, limits of the city (height 96 to 560 m), a building beside the title | yours |
+| `tests/missions_data.test.mjs:45,91` | 40 tasks, 13 districts with three each | your number |
+| `tests/skate_paths.mjs:61-78` | two sloping streets | two of yours |
+| `tests/play_ride.mjs:9`; `tests/play_growth.mjs:9,10`; `tests/play_journey.mjs:7` | nine targets and the start; a flight of 17 km at 220 m above the sea; five famous places | yours; flight 90 m above the highest roof |
+| `tests/walk.page.mjs:9`, `tests/skate.page.mjs:11`, `tests/audio.page.mjs:14`, `tests/paper.page.mjs:11`, `tests/packing.page.mjs:31`, `tests/ui_start.mjs:39`, `tests/visit_page.mjs:82-97` | one place each | the start |
+| `tests/shops_test.py:28,32-38,145`; `tests/facade_rules_test.py:169,180`; `tests/buildings_height_test.py:21`; `tests/buildings_roofs_test.py:11`; `tests/buildings_style_test.py:24-43`; `tests/squares_test.py:37`; `tests/in_landmarks_test.py:22`; `tests/ground_edges_test.py:12`; `tests/ground_level_test.py:122` | houses, quarters and squares that somebody knew | the same rule with a house of yours |
 
 ### 3.5 Which tests to write first
 
@@ -274,7 +274,7 @@ For another city: KEEP the robots, change the places (section 3.4), and let the 
 | 2 | at most 11 MB until the title can be left, its picture after 5 MB | `node tools/loading.mjs --rate 1 --stay 5` | 7.6 and 4.8 MB; 36 MB until one stands in the city |
 | 3 | at most 600 draw calls and 2 million triangles in each of 14 views | `node tools/count.mjs --list views.json --brief` | 106 to 394; 0.6 to 1.8 million, from two hills 2.0 and 2.3 |
 | 4 | textures at most 350 MB on a computer | `node tools/memory.mjs --tier high --size 1920x1080 --query compress=bc` | 346 MB |
-| 5 | textures and buffers at most 230 MB on a tablet, riding and with the map open | the same with `--tier low --size 1366x1024 --query compress=etc` | 226 to 233 and 181 to 193 MB; version 5: 351 |
+| 5 | textures and buffers at most 230 MB on a tablet, riding and with the map open | the same with `--tier low --size 1366x1024 --query compress=etc` | 226 to 233 and 181 to 193 MB; version 5: 307 to 387 |
 | 6 | no growth in ten minutes of play and after opening the map three times | `play_growth.mjs`, section 4 | 229.5, 232.5, 232.5 MB after each closing |
 | 7 | program at most 5 ms a frame | `node tools/frames.mjs` | 7 ms on a processor of 2.1 GHz; not met |
 | 8 | all quick tests pass | sections 3.1, 3.2 | 56 of 57 files (the traffic jam) |
@@ -313,7 +313,7 @@ Budapest is a page on claude.ai (an "artifact"). The limits were found between 2
 | works | WebGL 2, workers, sound, storage in the browser, gamepads |
 | does not work | files from other hosts, memory shared between workers, alert and prompt, downloads |
 
-`web/index.html` follows the rules of the host: `<!DOCTYPE html>`, title and description (lines 5 and 6, VALUE: they name Budapest), relative paths, sound and full screen only after a click.
+`web/index.html` follows the rules of the host: `<!DOCTYPE html>`, title, search text and description (lines 5 to 7; the last two name Budapest: VALUE), relative paths, sound and full screen only after a click.
 
 ### 6.3 The first publication, step by step
 
@@ -330,7 +330,7 @@ Budapest is a page on claude.ai (an "artifact"). The limits were found between 2
 5. `python3 docs/another_city/scripts/pub.py /abs/rel_1 none` makes batches of at most 110 files and 60 MB. `pub.py /abs/rel_1 --batch 0` prints the list for the first call.
 6. Send them with the tool `publish_files`. The first call has a title, an icon and the files, and answers with the id of the page (`slug`) and a version. Each further call has `slug`, `base_version` (the version that the last call returned), `mode: "patch"` and the files of the next batch. Budapest needed seven calls. A helper can do this.
 7. Call `list_files`, save the whole answer in a file, and compare: `python3 docs/another_city/scripts/compare_online.py /abs/rel_1 answer.txt`. It compares path, size and SHA-256 of every file and ends with OK or DIFFERENT.
-8. `python3 docs/another_city/scripts/pub.py /abs/rel_1 --done docs/another_city/published.json` notes what is online. Commit this file. If it is lost, the answer of `list_files` holds the same sums.
+8. `python3 docs/another_city/scripts/pub.py /abs/rel_1 --done docs/another_city/published.json` notes what is online (for Budapest: `docs/handover/published_5_1.json`). Commit this file. If it is lost, the answer of `list_files` holds the same sums.
 9. Write version, commit, files, bytes and date into the handover document.
 10. Send the person the link at once, with what to try first and what was not tested. After version 1 the person had to ask for it.
 
@@ -382,16 +382,16 @@ Check earlier than we did: memory of a tablet and the known places of the person
 
 | Part | File and line | For Budapest | Mark | What to do | Effort |
 |---|---|---|---|---|---|
-| fixed folders | `tools/serve.mjs`:11, 12; `tools/facade.mjs`:13; `tools/release.mjs`:15; 21 files in `tests/`; `docs/handover/round6/scripts/` | folders of the old container | VALUE | find them with `grep -rl "/home/user/" tools tests pipeline`; use the same folders or replace them | small |
-| sun, stars, clock | `web/src/render/atmosphere.js`:169, 170; `web/src/render/sky.js`:345, 346; `web/src/ui/day.js`:54 | 47.4979 N, 19.0402 E, one hour ahead of Greenwich, summer time from day 88 to 298 | VALUE | before the first picture | small |
+| fixed folders | `tools/serve.mjs:11,12`; `tools/facade.mjs:13`; `tools/release.mjs:15`; 21 files in `tests/`; `docs/handover/round6/scripts/` | folders of the old container | VALUE | find them with `grep -rl "/home/user/" tools tests pipeline`; use the same folders or replace them | small |
+| sun, stars, clock | `web/src/render/atmosphere.js:169,170`; `web/src/render/sky.js:345,346`; `web/src/ui/day.js:54` | 47.4979 N, 19.0402 E, one hour ahead of Greenwich, summer time from day 88 to 298 | VALUE | before the first picture | small |
 | places in tests | section 3.4 | 35 files | VALUE | one common file, then test by test | medium |
-| known heights, sizes, counts | `pipeline/check_stage1.py`:12, 30, 33 to 41, 47, 53, 60 to 64, 115, 122, 123 | six heights, the river, 115,000 to 150,000 houses, 150,000 trees, one island, one district | VALUE | heights from two sources; counts from your first run, plus and minus 20 percent | small |
-| known stops, known places | `pipeline/transit_check.py`:40; `pipeline/objects_check.py`:32 | stops with an article in Hungarian; places to draw | VALUE | ten each | small |
-| first regions | `tools/packs.mjs`:29 | four regions behind the title, one at the start | VALUE | after the title view and the start are chosen; then measure condition 2 | small |
-| size of the first load | `web/src/ui/start.js`:6; `web/index.html`:135 | 8 MB | VALUE | after each full packing | small |
-| default places of tools | `tools/memory.mjs`:88; `tools/frames.mjs`:11; `tools/trailer_shots.mjs`:47 to 60 | inner city | VALUE | the start; the film anew | small |
-| light in shop rooms | `tools/rooms.mjs`:9 | brightness by hour in June | VALUE | read it again from the game | small |
-| ways through landmarks | `tests/landmark_ways.test.mjs`:12 to 36 | 13 buildings | NEW | one way for each building one can enter | small each |
+| known heights, sizes, counts | `pipeline/check_stage1.py:12,30,33-41,47,53,60-64,115,122,123` | six heights, the river, 115,000 to 150,000 houses, 150,000 trees, one island, one district | VALUE | heights from two sources; counts from your first run, plus and minus 20 percent | small |
+| known stops, known places | `pipeline/transit_check.py:40`; `pipeline/objects_check.py:32` | stops with an article in Hungarian; places to draw | VALUE | ten each | small |
+| first regions | `tools/packs.mjs:29` | four regions behind the title, one at the start | VALUE | after the title view and the start are chosen; then measure condition 2 | small |
+| size of the first load | `web/src/ui/start.js:6`; `web/index.html:135` | 8 MB | VALUE | after each full packing | small |
+| default places of tools | `tools/memory.mjs:88`; `tools/frames.mjs:11`; `tools/trailer_shots.mjs:47-60` | inner city | VALUE | the start; the film anew | small |
+| light in shop rooms | `tools/rooms.mjs:9` | brightness by hour in June | VALUE | read it again from the game | small |
+| ways through landmarks | `tests/landmark_ways.test.mjs:12-37` | ten landmarks, ten bridges | NEW | one way for each building one can enter | small each |
 | photographs | table for `photos_near.py`; 314 photographs in `tests/tone.test.mjs` | Wikimedia Commons | NEW | `commons_table.py`, chapter [03_data.md](03_data.md) | medium |
 | critics, fresh eyes, ten places | sections 2.3, 5 | | NEW | after every round | medium each |
 | robots, page tests, counting tools, release | sections 1, 4, 6 | | KEEP | | none |
@@ -401,15 +401,15 @@ Check earlier than we did: memory of a tablet and the known places of the person
 
 | Kind | What fails or is missing in tests and tools |
 |---|---|
-| southern hemisphere | The formula of the sun takes any latitude. The test wants the noon sun in the south (`tests/air.test.mjs`:56). Day 172, the default of all pictures, is winter: use 355 (`front_cam.py`:81). In the invented street put the houses after `{"side": "south"}` to have them in the sun (`pipeline/test_street.py`:6). |
+| southern hemisphere | The formula of the sun takes any latitude. The test wants the noon sun in the south (`tests/air.test.mjs:56`). Day 172, the default of all pictures, is winter: use 355 (`front_cam.py:81`). In the invented street put the houses after `{"side": "south"}` to have them in the sun (`pipeline/test_street.py:6`). |
 | other latitude or time zone | The three places in 9.1. Summer time is written as fixed days of the year; without summer time remove it in two files. |
-| left-hand traffic | `tests/traffic.test.mjs`:14 wants cars on the right. |
-| other script | Words in `tests/names_text.test.mjs`:36, 49 and `tests/ui_logic.test.mjs`:54 to 58. Test first that the fonts have all letters of your signs. |
-| sea coast | `tests/landing_stages.test.mjs`:24 and `pipeline/check_stage1.py`:39 to 41 know one level of a river. |
-| no river | Leave out `piers`, `landing_stages` and the test at `tests/ui_map.test.mjs`:33. |
-| towers over 150 m | `pipeline/check_stage1.py`:60 fails above 205 m. `front_cam.py`:66 stands at most 45 m away. The flight in `tests/play_growth.mjs`:10 goes through towers. |
-| high altitude | Heights above the sea are written as numbers: `tests/play_growth.mjs`:10 (220), `tests/visit_page.mjs`:83 (140), `tests/packing.page.mjs`:31 (106.4), `tests/ui_map.test.mjs`:41 (96 to 560), `tools/frames.mjs`:17 (110). Write `+h` wherever a tool allows it. |
-| poor map data | The least counts in `check_stage1.py`:47 and 122 fail. Lower them only after you have looked at the map beside an aerial photograph. |
+| left-hand traffic | `tests/traffic.test.mjs:14` wants cars on the right. |
+| other script | Words in `tests/names_text.test.mjs:36,49` and `tests/ui_logic.test.mjs:54-58`. Test first that the fonts have all letters of your signs. |
+| sea coast | `tests/landing_stages.test.mjs:24` and `pipeline/check_stage1.py:39-41` know one level of a river. |
+| no river | Leave out `piers`, `landing_stages` and the test at `tests/ui_map.test.mjs:33`. |
+| towers over 150 m | `pipeline/check_stage1.py:60` fails above 205 m. `front_cam.py:66` stands at most 45 m away. The flight in `tests/play_growth.mjs:10` goes through towers. |
+| high altitude | Heights above the sea are written as numbers: `tests/play_growth.mjs:10` (220), `tests/visit_page.mjs:83` (140), `tests/packing.page.mjs:31` (106.4), `tests/ui_map.test.mjs:41` (96 to 560), `tools/frames.mjs:17` (110). Write `+h` wherever a tool allows it. With the zero of the heights moved as in [chapter 7](07_engine_game.md), 7.2, they can stay (inferred). |
+| poor map data | The least counts in `check_stage1.py:47,122` fail. Lower them only after you have looked at the map beside an aerial photograph. |
 | no timetable | `transit.test.mjs` and `transit_check.py` have nothing to read; leave them out. |
-| other climate | `tests/tone.test.mjs`:17 (photographs) and `tests/air.test.mjs`:45 to 49 (mist on October mornings). |
-| wider than 64 km | `tools/packs.mjs`:22 to 26 keeps neighbours together only within 32 km of the origin (inferred from the code). |
+| other climate | `tests/tone.test.mjs:17` (photographs) and `tests/air.test.mjs:45-49` (mist on October mornings). |
+| wider than 64 km | `tools/packs.mjs:22-26` keeps neighbours together only within 32 km of the origin (inferred from the code). |

@@ -50,7 +50,7 @@ Line numbers are those of 28 December 2026. If a line does not fit any more, sea
 
 Written on 28 and 29 December 2026 by the AI that led the work and seven helpers, from the code, the logs and the reports. Work on it ended early, because the allowance was running out. What that means for you:
 
-- **Chapters 05 to 08** went to a second reader, who compared them with the code.
+- **Chapters 05 to 08** went to a second reader, who compared them with the code and corrected about thirty places. What this reader could not settle is in [open_points.md](open_points.md).
 - **Chapters 01 to 04, 09 and this page** have only been checked by those who wrote them. If a number or a line does not fit, believe the code.
 - **Nobody has yet begun a city with this record alone.** The writers tried single scripts on Porto; the whole chain from nothing has never run in one piece.
 

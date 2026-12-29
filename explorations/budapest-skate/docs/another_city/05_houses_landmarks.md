@@ -13,7 +13,7 @@ Numbers were looked up in the code, in the reports of the agents and in the pack
 1. A city is recognised by two things: some dozens of silhouettes, and the ordinary street front that repeats ten thousand times. Both need their own work.
 2. The machinery stays: outlines, heights, walls, roofs, packing, drawing, modelling kit, collision, tests.
 3. The content is new: the history of each quarter, the housing estates, the styles, the window pieces, the colours, what stands on roofs, the list of landmarks and their models.
-4. Budapest has 135,234 ordinary houses in 18 styles with 53 house types and 98 window pieces, and 142 modelled buildings. Modelling took 44 agent-hours, about 20 minutes for each building, after two hours of research by one agent.
+4. Budapest has 135,234 houses in 18 styles with 54 house types and 98 window pieces, and 142 modelled buildings (575 of the outlines belong to landmarks). Modelling took 44 agent-hours, about 20 minutes for each building, after two hours of research by one agent.
 5. The rules guess the right style for only 54 of 100 houses that no photograph has shown them. Reading a photograph is far more reliable, though nobody has measured how much. So photographs of the streets where people arrive first are worth more than a cleverer rule.
 6. Nothing about a building may come from memory. The map id of one famous house was written from memory into an order for the modellers; it belonged to another house.
 
@@ -85,8 +85,8 @@ Packing the city afterwards is one script, `pack_all.sh`; see [the chapter on th
 |---|---|---|
 | Fronts washed out: colour strength 12.0 on photographs of 39 walls, 7.2 in the game | colours taken from pictures in shade, then mixed with grey | measure the finished picture against photographs |
 | Offices and schools of 1957 to 1990 had balconies | the use of a house was not asked, only its age | style needs use as well as period |
-| Palaces pressed to 2.5 m a storey | a height tag was read as the ridge; mappers often mean the eave | take the reading that gives credible storeys (`from_tag` in `buildings_height.py`) |
-| Churches too high (27.5 m eave instead of 17.6 m) | height tag is the spire | model churches as landmarks, or give towers their own part |
+| Grand old tenements pressed to 2.5 m a storey, first of all at Oktogon | a height tag was read as the ridge; mappers often mean the eave | take the reading that gives credible storeys (`from_tag` in `buildings_height.py`) |
+| A church too high: eave at 27.5 m, on photographs at 17.6 m with the ridge at 28.3 m | the ridge was taken for the eave (inferred); other churches may have the same fault | model churches as landmarks, or give towers their own part |
 | Bare brick all over the boulevards | a rule for worn plaster, never counted | count first: 3 of 35 fronts |
 | 32,527 houses missing at the edge | data were made for the districts, but the game loads whole squares | make data for every packed square |
 | One window repeated over a whole front | one piece per style and storey | at least three house types for each common style |
@@ -99,7 +99,7 @@ Packing the city afterwards is one script, `pack_all.sh`; see [the chapter on th
 |---|---|---|---|
 | Which periods built which quarter? | general knowledge, no source; the weakest table here | 129 quarters | `buildings_quarters.py:16-43`: five shares and a kind for each quarter |
 | Which estates were built at once? | list in the Hungarian Wikipedia, places from the map | 76 estates | `buildings_quarters.py:65`: style, years, centre, radius |
-| What do the fronts look like? | Wikimedia Commons: 2,120 houses with a category of their own | 749 photographs looked at, 437 kept | 18 styles, 53 house types, 94 pieces |
+| What do the fronts look like? | Wikimedia Commons: 2,120 houses with a category of their own | 749 photographs looked at, 437 kept | 18 styles, 53 house types, 94 pieces (today 54 and 98) |
 | How big is everything? | photographs straightened by computer, scale from the length of the street front in the map | 42 fronts | storey heights, axes, windows, depths |
 | Which colours? | even light and neutral asphalt only, veil of the air removed | 560 fronts | 14 colour classes with weights for each style |
 | Is it true? | laser from orbit; houses read from photographs | 1,739 heights; 1,120 readings | three rules corrected; 54 of 100 styles right |
@@ -108,26 +108,26 @@ The research of the fronts and the building model took one agent two hours each.
 
 ### The 18 styles and what decides them
 
-Counted in the thirteen districts (102,707 houses). Sizes are middle values; e means estimated, not measured.
+Counted in the thirteen districts (102,707 houses) in the data of 26 December, those of version 5.1. [The fronts](../facades.md) still show the counts of the first rule, for example 367 `secession` and 1,232 `baroque`. Sizes are middle values; e means estimated, not measured.
 
-| Style | Houses | What decides it (`buildings_style.py:268`) | Storeys; storey, axis in m | Own pieces |
+| Style | Houses | What decides it (`buildings_style.py:268`) | Storeys in side streets; height of a storey, width of an axis in m | Own pieces |
 |---|---|---|---|---|
-| `eclectic` | 6,318 | period before 1920, nothing more special | 3-4; 4.39, 2.78 | `ecl_` 15 |
-| `secession` | 367 | tag, else by lot: 5 % of low and 37 % of high houses before 1920, other shares in 8 quarters | 4-5; 3.97, 4.26 | `sec_` 6 |
-| `baroque` | 1,232 | year before 1800, low houses before 1850, low rows in 8 old quarters | 2; 3.6e, 3.06 | `bar_` 5 |
-| `modern30` | 6,488 | period 1920 to 1945 | 5-7; 3.49, 3.03 | `mod_` 5 |
-| `socreal` | 754 | period 1946 to 1960 | 3-4; 3.1e | `soc_` 2 |
-| `slab60` | 5,298 | period 1961 to 1990, not in a panel estate | 4-6; 2.91 | `s60_` 3 |
-| `panel` | 1,937 | slab or tower inside one of 45 circles of the estate list | 10-11; 2.75 | `pan_` 7 |
-| `new_res` | 1,785 | period after 1990, flats | 5-7; 2.95e | `new_` 4 |
-| `new_office` | 893 | after 1990 and office, hotel or public | 5-7; 3.5e | `off_` 2 |
-| `villa` | 8,894 | free-standing, before 1945, below 3.6 storeys, in quarters of villas | 2-3; 3.64 | `vil_` 3 |
-| `house` | 43,290 | family house, below 3.3 storeys | 1-2; 2.9e | `hou_` 2 |
-| `palace` | 650 | public, before 1920, free, over 1,500 m2 | | `pal_` 2 |
+| `eclectic` | 7,306 | period before 1920, nothing more special | 3-4; 4.39, 2.78 | `ecl_` 15 |
+| `secession` | 867 | tag, else by lot: 5 % of low and 37 % of high houses before 1920, other shares in 8 quarters | 4-5; 3.97, 4.26 | `sec_` 6 |
+| `baroque` | 641 | year before 1800, low houses before 1850, low rows in 8 old quarters | 2; 3.6e, 3.06 | `bar_` 5 |
+| `modern30` | 6,289 | period 1920 to 1945 | 5-7; 3.49, 3.03 | `mod_` 5 |
+| `socreal` | 737 | period 1946 to 1960 | 3-4; 3.1e | `soc_` 2 |
+| `slab60` | 5,242 | period 1961 to 1990, not in a panel estate | 4-6; 2.91 | `s60_` 3 |
+| `panel` | 1,931 | slab or tower inside one of 45 circles of the estate list | 10-11; 2.75 | `pan_` 7 |
+| `new_res` | 1,721 | period after 1990, flats | 5-7; 2.95e | `new_` 4 |
+| `new_office` | 896 | after 1990 and office, hotel or public | 5-7; 3.5e | `off_` 2 |
+| `villa` | 9,008 | free-standing, before 1945, below 3.6 storeys, in quarters of villas | 2-3; 3.64 | `vil_` 3 |
+| `house` | 43,043 | family house, below 3.3 storeys | 1-2; 2.9e | `hou_` 2 |
+| `palace` | 226 | public, before 1920, free, over 1,500 m2 | | `pal_` 2 |
 | `church` | 340 | use | | `chu_` 2 |
-| `box` | 1,899 | malls, sport halls, low shops | | `box_` 2 |
-| `industrial_brick`, `industrial_shed` | 1,883; 4,767 | use; brick in 16 old industrial quarters | | `ind_` 3 |
-| `shed` | 15,813 | garages and small buildings below 90 to 120 m2 | | |
+| `box` | 1,888 | malls, sport halls, low shops | | `box_` 2 |
+| `industrial_brick`, `industrial_shed` | 1,885; 4,762 | use; brick in 16 old industrial quarters | | `ind_` 3 |
+| `shed` | 15,826 | garages and small buildings below 90 to 120 m2 | | |
 | `glasshouse` | 99 | tag | | `gla_` 1 |
 
 For all styles: 19 ground-floor pieces (six gates, two doors, five shop fronts, five windows and garages, one blank), 7 balconies, an old oriel, 3 for yards. Four more belong to two single houses. Names: `modules/layers.json`; never change the order there, only add at the end.
@@ -138,7 +138,7 @@ A photograph goes before everything. Then come entries by hand (`buildings_byhan
 
 - **Observation.** On 156 photographed houses that nobody had used while writing the rule, it gave the right style for 54 of 100 ([building model](../sources/buildings.md), line 167). On houses used while tuning it reached 62 and 70. The period was right for 74 of 100 dated houses.
 - **Interpretation.** Only the first number says something about the rest of the city. The last improvement, from 51 to 54, can be chance: with 156 houses the uncertainty is 4 points.
-- **Recommendation.** Put a random sample aside before the first line of the rule is written. Look at it once per version. `build(..., own=False)` in `buildings_style.py:368` judges every house without its own photograph; the small program that counted the right answers is not in the repository.
+- **Recommendation.** Put a random sample aside before the first line of the rule is written. Look at it once per version. `build(..., own=False)` in `buildings_style.py:368` judges every house without its own photograph. The programs that counted the right answers, with the houses and what the eye saw on them, are in [scripts/style_test/](scripts/style_test/).
 
 ### Reading houses in words
 
@@ -226,9 +226,9 @@ Typical for Budapest, to be replaced or left out: the other twelve of `ecl_` (ho
 
 ### How the list was made
 
-The order asked for about 60 famous buildings. The research agent found 106 and gave each a rank: A, seen by every player and modelled as finely as the budget allows (30); B, a full model (47); C, small or simple (29). In the last round 35 more were added: houses with a famous name, or houses at which every visitor stops and where the rules gave a wrong front.
+The order asked for about 60 famous buildings. The research agent found 106 and gave each a rank: A, seen by every player and modelled as finely as the budget allows (30); B, a full model (47); C, small or simple (29). Later came the tunnel under the Castle, and in the last round 35 more: houses with a famous name, or houses at which every visitor stops and where the rules gave a wrong front.
 
-The list lives in `landmarks_ref/catalog.py` (key, rank, names, picture categories), `landmarks_ref/sites.py` (map id, front direction) and `docs/landmarks.json`, which is built from both. The 35 later buildings are **not** there; they are only in `docs/handover/known.js` and [the reports](../sources/known_city.md).
+The list lives in `landmarks_ref/catalog.py` (key, rank, names, picture categories), `landmarks_ref/sites.py` (map id, front direction) and `docs/landmarks.json`, which is built from both. The later buildings are **not** there; the 35 are only in `docs/handover/known.js` and [the reports](../sources/known_city.md).
 
 For another city choose in this order. Take 40 to 60, not 106 (inferred: the first 40 carry most of the recognition).
 
@@ -248,25 +248,25 @@ For another city choose in this order. Take 40 to 60, not 106 (inferred: the fir
 
 | | First version | Finishing | 35 famous houses |
 |---|---|---|---|
-| Models | 106 | 72 of them | 35 |
+| Models | 106 | 72 of them; 62 had never been compared with photographs | 35 |
 | Agents and hours | 8 for 2.1 h, 6 for 1.4 h | 4 for 1.6 to 2.2 h | 4 for 2.8 to 3.0 h, then 4 checkers for 0.8 to 1.0 h |
 | Models for each agent-hour | 3.4 and 5.8 | 9 | 3.1 |
 | Text written by each agent | 210 to 533 thousand tokens | 130 to 251 | 600 to 681 |
 
 | Triangles | Budget | Measured on 110 models: middle, largest |
 |---|---|---|
-| Level 0, up to 220 m | small 30,000; large 150,000; one of 300,000 | 27,663; 325,493 |
-| Level 1, 220 to 900 m | a fifth, at most 40,000 | 6,845; 48,500 |
-| Level 2, farther | 1,500; the largest 4,000 | 1,348; 4,743 |
+| Level 0, up to 220 m | small 30,000; large 150,000; one of 300,000 | 27,658; 325,493 |
+| Level 1, 220 to 900 m | a fifth, at most 40,000 | 6,777; 48,500 |
+| Level 2, farther | 1,500; the largest 4,000 | 1,317; 4,743 |
 | A famous house between others | 18,000 and 500 | |
 
-A model file is 368 KB in the middle case and 4.95 MB at most; packed, all are 28 MB. Their far levels, 1.3 MB, are loaded at the start, so the skyline is there at once. A script has 171 to 2,246 lines.
+A model file is 360 KB in the middle case and 4.95 MB at most; packed, all are 28 MB. Their far levels, 1.3 MB, are loaded at the start, so the skyline is there at once. A script has 88 to 2,246 lines.
 
 ### A recipe for one landmark
 
 Read [the kit manual](../LANDMARK_KIT.md) first; it has the frame, all functions and a full example. This is the order of work around it. Briefs used here: [modellers](briefs/day1_4_landmarks.js), [critics](briefs/day5_3_landmarks_critics.js).
 
-**1. Find it.** Look up the map id; never take it from memory. Read the front direction from the outline and check it on a photograph: it is the compass direction in which the main front looks. For 39 of 106 buildings the computed direction was corrected by hand, and one was wrong by 90 degrees, which nobody saw before the finishing round.
+**1. Find it.** Look up the map id with `scripts/find_in_map.py` of this folder; never take it from memory. Read the front direction from the outline and check it on a photograph: it is the compass direction in which the main front looks. For 39 of 106 buildings the computed direction was corrected by hand, and one was wrong by 90 degrees, which nobody saw before the finishing round.
 
 ```
 # landmarks_ref/catalog.py   "opera": ("A", "<local name>", "<English name>", ["<Commons category>"]),
@@ -332,7 +332,7 @@ Most parts in the 23 files `landmarks/shared_*.py` are ordinary European buildin
 | dome | `k.dome`; ribs and lobes `shared_g7.lobed_dome`; on a square `shared_g13.flat_dome`; free shapes `shared_5` |
 | tower, spire | baroque towers `shared_known_buda`; stone and tiled spires `shared_g10.spire`, `shared_lipotvaros.spire` |
 | Gothic windows, buttresses, pinnacles, patterned roof tiles | `shared_4`, `shared_lipotvaros` |
-| columns, capitals, balusters, brackets, mansard roofs | `shared_group8` (used by 54 scripts), `shared_palace`, `shared_6` |
+| columns, capitals, balusters, brackets, mansard roofs | `shared_group8` (used by 43 models and 10 other shared files), `shared_palace`, `shared_6` |
 | statues | `k.statue`, `k.lion`, `k.eagle`, `k.horse_rider`; better figures and horses `shared_g9`; sitting and lying `shared_figures` |
 | arches, vaults | `k.arch`, `shared_g11.arch_shape`, `shared_known_quarter.ribbed_arch` |
 | curved walls, clocks | `shared_14`, `shared_5` |
@@ -408,12 +408,12 @@ Limits for other kinds of city, looked up in the code:
 
 | City | Where it ends | Place | What to do |
 |---|---|---|---|
-| High above the sea | heights are centimetres in 16 bits, so 655 m above the sea is the end, roofs included. Packing stops with "out of the 16 bit range" | `packlib.py:236`, `pack_buildings.py` (wall height, roof height), `facade_table.py:26` | subtract one fixed height from the terrain when it is made |
+| High above the sea | heights are centimetres in 16 bits, so 655 m above the sea is the end, roofs included. Packing stops with "out of the 16 bit range" | `packlib.py:236`, `pack_buildings.py` (wall height, roof height), `facade_table.py:26` | subtract one fixed height from the terrain when it is made: [chapter 7](07_engine_game.md), 7.2 |
 | Flat coast, ground below the sea | the same check refuses negative heights; walls reach 0.4 m into the ground, so ground below 0.4 m fails already | the same | the same |
 | Towers over 130 m | laser heights above 130 m are dropped; storeys are repaired only up to 59; no style for towers. 255 storeys and 655 m would fit | `buildings_laser.py:43`, `facade_rules.py:376`, `buildings_style.py:268` | raise both numbers, add a style, model the ten tallest as landmarks |
 | Outside Europe | one height source covers Europe only | `buildings_fetch.py:19` | look for national laser or building data; the 90 m heights of WSF3D are global |
 | Poor map | nothing: here heights were known for 25 and years for 3 of 100 houses | | the table of quarters and the random sample matter more |
-| Other script | letters on models use DejaVu: it has Greek, Cyrillic, Hebrew and Arabic, but no Thai, Hindi, Chinese, Japanese or Korean; rooms use five Latin typefaces | `landmarks/shared_5.py:354`, `shared_6.py:418`, `shared_group8.py:736`, `rooms/prints.py:8` | a free typeface of that script |
+| Other script | letters on models use DejaVu. Its Sans has Greek, Cyrillic, Hebrew and Arabic (letters not joined, inferred), its Serif only the first two; both lack Thai, Hindi, Chinese, Japanese and Korean. Of the five typefaces of the rooms three have Cyrillic, none Greek | `landmarks/shared_5.py:354`, `shared_6.py:418`, `shared_group8.py:736`, `rooms/prints.py:8` | a free typeface of that script |
 | Timber houses | no wall of boards, no roof of shingles | `facade_rules.py:814`, `packlib.py:36`, `materials_layers.py` | NEW surfaces |
 | Other climate | chimneys, dormers, air conditioners, soot | `pack_attic.py:40`, `facade_rules.py:36-45` | VALUE |
 | South of the equator, left-hand traffic, no river, no timetable | nothing in this part: models store the light of the sky, not of the sun, and fronts know no compass direction | | KEEP |
@@ -430,7 +430,7 @@ Effort: small, under one hour for one agent; medium, one to four hours; large, m
 |---|---|---|---|---|---|
 | Box, tiles, sources | `buildings_fetch.py:17-24`, `buildings_extra.py:24` | corners, Urban Atlas cell, HU11, canopy tiles | VALUE | new box and file names | small |
 | Periods | `buildings_quarters.py:14`, `buildings_style.py:32`, `:258` | 1919, 1945, 1960, 1990 | VALUE | 5.2 step 1 | small |
-| Quarters | `buildings_quarters.py:16-62`, `buildings_guess.py:29`, `buildings_style.py:263` | 129 names with shares; special quarters | NEW | step 2 | medium |
+| Quarters | `buildings_quarters.py:16-62`, `buildings_guess.py:29`, `buildings_style.py:263`, `:275`, `:307` | 129 names with shares; special quarters; the Castle ("Vár") by name | NEW | step 2 | medium |
 | Estates | `buildings_quarters.py:65-102` | 76 circles | NEW | step 3 | medium |
 | Style words and rule | `packlib.py:34`, `buildings_style.py:268`; also `buildings_height.py:15`, `buildings_preview.py:13`, `facade_rules.py:173`, `pack_attic.py:40` | 18 styles | NEW | steps 4 and 8 | large |
 | Sizes, types, colours | `facades_ref/rules.py`, `pieces.py`, `palettes.py`, `labels.py`, `street.py` -> `docs/facades.json` | measured fronts | NEW | steps 5 and 6, then `build_json.py` | large |
@@ -439,7 +439,7 @@ Effort: small, under one hour for one agent; medium, one to four hours; large, m
 | Names and words | streets `facade_rules.py:36-46`, `:993`; words `buildings_style.py:70`, `pack_shops.py:49` | main, loud and tidy streets; centre; 4.5 km; words for new flats and old inns | VALUE | as in the map | small |
 | Single houses | `buildings_byhand.py` (89 ids), `buildings_landmarks.py:20` (33) | repairs by hand | NEW | empty, fill after the first pictures | small |
 | Read houses | `facades_ref/seen_colours.txt`, `houses_seen.txt`, `houses_described.txt` | 1,132; 283; 905 | NEW | empty, then step 9 | large |
-| Test places | `buildings_places.py:17-43`, `tests/buildings_style_test.py`, `facade_rules_test.py`, `shops_test.py:28`, `landmark_ways.test.mjs:21-40`, `packs.test.mjs:8` | 58 places; houses, gates and bridges by name | NEW | before the first run | medium |
+| Test places | `buildings_places.py:17-43`, `buildings_preview.py:21`, `tests/buildings_style_test.py`, `facade_rules_test.py`, `shops_test.py:28`, `landmark_ways.test.mjs:12-37` | 58 places; houses, gates and bridges by name | NEW | before the first run | medium |
 | Things on roofs | `pack_attic.py:40-66` | chimneys of old tenements | VALUE | count on aerial photographs | small |
 | Rooms and menus | `web/src/world/facade/outfits.js:28-52`, `rooms/glass.py:43`, `rooms/prints.py:56-69` | lunch rooms, Hungarian words | VALUE | local inns and words | medium |
 | Own places | `places_own.json`, `rooms/own.py`, `trades.js:52` | two houses, one lunch room | NEW | empty, then 5.4 | medium |

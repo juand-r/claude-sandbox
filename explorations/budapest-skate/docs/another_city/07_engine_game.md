@@ -25,7 +25,7 @@ Marks: **KEEP** works for any city. **VALUE** means: change a number, a name or 
 
 ## 7.1 The engine in one page
 
-The game is a web page without a library and without a build step: 224 files of plain JavaScript modules in `web/src`, loaded as they are. It draws with WebGL2, the graphics interface of browsers. The browser never reads map data. Programs in `pipeline/` pack the city beforehand (chapter 04). Details: [ENGINE.md](../ENGINE.md).
+The game is a web page without a library and without a build step: 219 files of plain JavaScript modules in `web/src`, loaded as they are. It draws with WebGL2, the graphics interface of browsers. The browser never reads map data. Programs in `pipeline/` pack the city beforehand (chapter 04). Details: [ENGINE.md](../ENGINE.md).
 
 **How one picture is made** (`render/renderer.js`)
 
@@ -49,7 +49,7 @@ The game is a web page without a library and without a build step: 224 files of 
 | `sights/` | landmarks in three levels of detail | by distance |
 | `game/`, `map/`, `ui/`, `traffic.bin`, `transit.bin` | rules, town map, fonts, lanes, timetable | start or on demand |
 
-**What nobody has to touch for another city:** `core/` (without `season.js` and the names of keys), `render/` (without `piers.js` and the numbers in 7.2), and in `game/` everything that is called `skate*`, `tricks`, `chase`, `score`, `mission_*` (without `mission_end.js`), `enemy*` and `pamacs*`.
+**What nobody has to touch for another city:** `core/` (without `season.js`, the start and the lit windows in `loop.js`, and the names of keys), `render/` (without `piers.js` and the numbers in 7.2), and in `game/` everything that is called `skate*` (without the start in `skate.js:22`), `tricks`, `chase`, `score`, `mission_*` (without `mission_end.js`), `enemy*` and `pamacs*`.
 
 **Commands to look at it**
 
@@ -75,7 +75,7 @@ The river of Budapest lies 96 to 97 m above the sea, its streets at 100 to 110 m
 
 | Where | What is tied to the height |
 |---|---|
-| `render/sky.js:52`, `:57`, `:64`, `:366` | morning mist at 98 m, fog between 90 and 101 m, haze from 105 m |
+| `render/sky.js:52`, `:57`, `:64`, `:366`; `render/weather.js:136` | morning mist at 98 m (typed in twice), fog between 90 and 101 m, haze from 105 m |
 | `render/air.js:15-23` | clouds from 760 to 1500 m, tops of the fog at 125 to 600 m |
 | `render/clouds.js:15`, `:16`, `:224` | plane of the clouds at 1500 m, ice clouds at 9000 m; the eye is never taken as higher than 250 m below the clouds |
 | `render/atmosphere.js:129`, `:138` | the eye at 0.15 km |
@@ -145,11 +145,11 @@ A draw is one order to the graphics chip. A quality level (`core/settings.js:10-
 |---|---|---|
 | draws in a frame | 600 | 106 to 394 at 14 places |
 | triangles in a frame | 2 million | 0.6 to 1.8; from hills 2.0 to 2.3 |
-| textures | 350 MB | 346 MB |
-| textures and buffers on a tablet | 230 MB | 226 to 233 riding, 181 to 187 with the map open |
+| textures | 350 MB | 346 MB on 26 December; since then 20 to 26 MB less, counted in a small window |
+| textures and buffers on a tablet | 230 MB | 226 to 233 riding, 181 to 187 with the map open, up to 193 after it was moved |
 | main thread | 5 ms a frame | 7 ms in half of the frames, on a machine of 2.1 GHz |
 | download until the title can be left | 11 MB | 7.6 MB |
-| download until one stands in the city | none | about 35 MB |
+| download until one stands in the city | none | about 36 MB |
 
 **How this was judged without a graphics card.** The browser draws with a software renderer (SwiftShader). Its milliseconds say nothing. Counted work does: draws and triangles (`tools/count.mjs`), pixels drawn twice (`tools/overdraw.mjs`), memory (`tools/memory.mjs`, with `--query compress=bc` for a computer and `compress=etc` for a tablet), time and garbage of the main thread (`tools/frames.mjs`), download (`tools/loading.mjs --rate 1 --stay 5`), the game in WebKit, the engine of Apple's browsers (`tools/webkit.mjs`, after `apt-get install webkit2gtk-driver`). Nobody has measured a real graphics card or a real iPad. A person with a normal computer should do that early in the next project, because it decides what the budgets are worth.
 
@@ -171,7 +171,7 @@ A draw is one order to the graphics chip. A quality level (`core/settings.js:10-
 2. No new lists, objects or texts in loops that run in every frame, and `hyp()` from `core/math.js` instead of `Math.hypot`, which left 190 KB of garbage in each frame.
 3. Work above 1 ms is cut into slices.
 4. Every new texture goes through `core/compress.js`.
-5. After every merge: `count.mjs --list` at a fixed list of 14 places (title, narrow street, boulevard, avenue with trees, large square, bridge, park, wooded hill, estate, old town, highest hill by day and by night, flight at 400 m, crossing in the rain at night; the list is not in the repository), `memory.mjs`, one long ride (`node tests/play_page.mjs tests/play_ride.mjs <dir> --size 480x270 --tier low --fps 30`), and pictures in **both** modes. Once the paper of the drawing had turned grey and only the finished city had been looked at.
+5. After every merge: `count.mjs --list` at a fixed list of 14 places (title, narrow street, boulevard, avenue with trees, large square, bridge, park, wooded hill, estate, old town, highest hill by day and by night, flight at 400 m, crossing in the rain at night; the list for Budapest is [measuring_places_budapest.json](scripts/measuring_places_budapest.json)), `memory.mjs`, one long ride (`node tests/play_page.mjs tests/play_ride.mjs <dir> --size 480x270 --tier low --fps 30`), and pictures in **both** modes. Once the paper of the drawing had turned grey and only the finished city had been looked at.
 6. At most three browsers at a time (`tools/shot.mjs:15` holds a lock), none while the city is being packed.
 
 **What another city changes here.** From a high place nothing is hidden. The view from the highest hill or tower decides the budget, so count it as soon as the regions around it are packed. Density decides the size of the files. Budapest needs about 1 MB for each km2 of dense city, all things included (236.6 MB for 228 km2).
@@ -260,7 +260,7 @@ On version 5 the robot won 39 of 40. In the last one he jumped into a fenced car
 | Where | What |
 |---|---|
 | `web/index.html:6-7`, `:118` | search text, description, first sentence |
-| `ui/hud.js:93`, `:97`; `ui/menu.js:67`, `:75-77`; `ui/ui.css:161-163` | "kerület", "Budapest", the ticket with thirteen fields and a stamp |
+| `ui/hud.js:83`, `:93`, `:97`; `ui/menu.js:62`, `:67`, `:75-77`; `ui/photo.js:62`; `ui/ui.css:161-163` | "kerület", "Budapest", the ticket with thirteen fields and a stamp |
 | `ui/start.js:11-12`, `ui/map_page.js:27`, `:33`, `ui/map_labels.js:11`, `:42` | names of loading parts, heading of the map, name of the river along its course |
 | `ui/credits.js:2-12` | sources with licences: new for every city, see chapter 03 |
 
@@ -268,7 +268,7 @@ On version 5 the robot won 39 of 40. In the last one he jumped into a fenced car
 
 **Town map.** `pipeline/pack_map.py` makes it from the map extract. By hand are: about 130 street names that are written first (`:51`; the program stops when one does not exist), two ranks of sights (`:65-73`), usual names instead of official ones (`:74`), and Hungarian words for baths and lookouts (`:93`, `:99`).
 
-**Places to see.** 29 views in `ui/places.js:4-34`. They were chosen by hand. A script then computed height, direction and free sight against all houses, but **this script is not in the repository**. Write it again: ground from `packlib.Terrain`, plus 1.6 m; houses from `P.houses()` in `pipeline/game/places.py`; line to the sight free except for its last 60 m. Then look at one picture of each.
+**Places to see.** 29 views in `ui/places.js:4-34`. They were chosen by hand. A script then computed height, direction and free sight against all houses, but **this script is not in the repository**. Write it again ([INTERFACE.md](../INTERFACE.md) tells how it went): ground from `packlib.Terrain`, plus 1.6 m; houses from `P.houses()` in `pipeline/game/places.py`; line to the sight free except for its last 60 m. Then look at one picture of each.
 
 **Letters.** Fonts hold Latin letters only (`pipeline/pack_ui.py:30-35`). The search throws away everything except a to z and digits (`ui/names.js:3`), so names in Greek, Cyrillic, Chinese or Arabic are never found. The map draws letter by letter from one texture of 1024 x 640, of which Budapest needs 500 rows (`ui/map_glyphs.js:12`): enough for another alphabet, not for thousands of Chinese signs, and Arabic letters would not join (inferred).
 
@@ -278,7 +278,7 @@ On version 5 the robot won 39 of 40. In the last one he jumped into a fenced car
 
 ## 7.6 Sound and music
 
-See [SOUND.md](../SOUND.md). About 200 sounds are computed in the browser, without recordings and without a download. `node tools/sound.mjs` renders scenes into files, `tools/sound_report.py` measures them. **Nobody has listened to the game.** The person should open `web/sound_room.html` with headphones once.
+See [SOUND.md](../SOUND.md). About 200 sounds are computed in the browser, without recordings and without a download. `node tools/sound.mjs` renders scenes into files (their places stand in `audio/scenes.js:11`: VALUE), `tools/sound_report.py` measures them. **Nobody has listened to the game.** The person should open `web/sound_room.html` with headphones once.
 
 | Part | What is Budapest about it | Mark |
 |---|---|---|
@@ -334,7 +334,7 @@ Most of it is listed where it matters: 7.2 (place, seasons, heights, box of the 
 
 | Where | What | Without it |
 |---|---|---|
-| `render/piers.js:6-16` | foam at the piers of eight bridges, measured on their models | empty list |
+| `render/piers.js:6-16` | foam at the piers of eight bridges, measured on their models | eight entries far away, not an empty list: [chapter 6](06_streets_life.md), 2.1 |
 | `world/paving.js:10`, `:139-140`, `:213`, `:263` | drawn paving of famous squares, read from aerial photographs | general paving |
 | `world/landmarks.js:16`, `:22` | wheel that turns, hours of the chairlift | empty table |
 | `world/traffic_boats.js:83`, `world/traffic_draw.js:107`, `world/facade/outfits.js:2` | hours of the boats, yellow of the taxis, opening hours of shops | VALUE |
@@ -347,7 +347,7 @@ Most of it is listed where it matters: 7.2 (place, seasons, heights, box of the 
 cd web/src && grep -rlE 'Budapest|Danube|Duna|Parliament|Margaret|Basilica|Gellért|Andrássy|Oktogon' --include=*.js .
 ```
 
-Today this names 29 files. In the new city every remaining hit must be a remark about where a number came from. The tests hold places of Budapest too: `air`, `audio`, `landing_stages`, `missions`, `missions_data`, `names_text`, `piers`, `traffic`, `ui_logic`, `ui_map`, `ui_start`, `visit_page`, and `far_title`, which holds the flight of the title. They must get places of the new city, not be deleted.
+Today this names 30 files. In the new city every remaining hit must be a remark about where a number came from. The tests hold places of Budapest too; file and line of each stand in [chapter 8](08_checks_publishing.md), 3.4. They must get places of the new city, not be deleted.
 
 ## 7.11 Other kinds of city
 
@@ -355,10 +355,10 @@ Today this names 29 files. In the new city every remaining hit must be a remark 
 |---|---|
 | Southern hemisphere | The sun is right. Seasons are half a year off (`core/season.js:8` and its two copies). Bright stars are missing (`render/sky.js:138`). At 15:30 the light of the title comes from the north-west: choose the flight for it |
 | Other latitude, time zone | Constants stand twice; noon after 14:30 and days without a sunrise fail (table in 7.2) |
-| People drive on the left | Lanes are counted from the right kerb (`world/traffic_net.js:4`, `:136-141`). Whoever comes from the right goes first (`world/traffic_sim.js:190`), cyclists keep to the right (`:81`), buses give way to the right (`world/transit.js:34`, `:251`). In the pipeline: `pack_traffic.py:141-142`, `:312-334`, `:427`; `objects_traffic.py:3`, `:126`, `:467-478`; `objects_furniture.py:533`; `objects_parking.py:146`; `transit_paths.py:487`; `transit_road.py:127`. Idea (inferred): run these steps on a mirrored map (east times -1), where left becomes right, and mirror the result back; the vehicles then need doors on the other side. Large |
+| People drive on the left | Lanes, who goes first, cyclists and buses that give way are written for the right-hand side. All lines, and a shorter way with a mirrored map (inferred), stand in [chapter 6](06_streets_life.md), 5.3. Large |
 | Other script | Search, fonts, letters of the map (7.5). Greek and Cyrillic: new fonts and one line in `ui/names.js:3`. Chinese and Arabic: another way to draw names |
 | Sea coast | The sound knows only rivers (`pipeline/audio_places.py:38`); a sea is a line on the map, not an area. Waves are those of a river (`render/water.js:3-8`), without surf. The water flows (`:25`) |
-| No river | Lists of piers and banks empty, no boats (not tried). Title and last evening need another scene |
+| No river | No boats; piers as in [chapter 6](06_streets_life.md), 2.1, not an empty list (not tried). Title and last evening need another scene |
 | Towers over 150 m | Cut at 127.5 m in the distance (`pipeline/pack_far.py:124`). Shadow maps end at 1300 m and take houses up to 700 m away (`render/shadows.js:9`), so long evening shadows are missing. Fewer things are hidden, so more is drawn |
 | High altitude | Solved by the zero of the heights. The deeper blue of thin air needs `render/atmosphere.js:129`, `:138` |
 | Poor map data | Tasks need streets and paths that are connected, because every way is a route on the map (`pipeline/game/routes.py`). Without them points must be set by hand and `NEAR_WAY` in `check.py` loosened |
@@ -397,5 +397,5 @@ Effort for one agent, estimated: small under an hour, medium one to four hours, 
 | Sound of places | `pipeline/audio_places.py` | churches, Danube | VALUE | words, run | small |
 | Bells, birds | `audio/bells.js:43-50`, `audio/birds.js:10-19` | Hungary | VALUE or NEW | customs, species | medium |
 | Music | `audio/composer.js:11-19` | Hungarian forms | VALUE | study, new weights | medium |
-| Tests with places | 7.10 | Budapest | VALUE | new places | medium |
+| Tests with places | [chapter 8](08_checks_publishing.md), 3.4 | Budapest | VALUE | new places | medium |
 | Trailer | `tools/trailer_shots.mjs` | 16 shots | NEW | shots; tune can stay | medium |
