@@ -370,9 +370,10 @@ I start now. If you do not answer a point, I take what stands in brackets.
 - Answer a message before going on with the work, even if the answer is one sentence.
 - Say how sure you are: "repaired" needs a picture; what was tested in an emulation only is said to be so.
 
-What annoyed them: silence, the same question twice, an invented look of places they know, words without explanation, a wrong statement about a building.
+What went down badly: silence, the same question twice, an invented look of places they know, words without explanation, a wrong statement about a building.
 
 In one message they named a crash of the map, a sign beside its house, a restaurant that looked like a clothes shop, false walls and a blocked gangway. No team had found these in five rounds. Ask for their eye early.
+
 ## 8. Pausing, limits, restarts
 
 | Event | Lost | Taken up again by |
@@ -383,6 +384,8 @@ In one message they named a crash of the map, a sign beside its house, a restaur
 | 28 Dec 07:05, allowance used up | nine hours and the reports of 24 agents | three finishing teams, whose briefs named what was left in each branch |
 | 28 Dec 16:08, restart | mounts of the private builds, programs | `own_build` again; old locks of the picture queue go by themselves |
 | 28 Dec 19:12, allowance used up | five hours | the same agents, with their memory |
+
+The note that ten teams received after the second restart is [briefs/after_a_restart.md](briefs/after_a_restart.md): what survived, what is new, finish and do not begin new things, how to spare the machine, what the last report must hold.
 
 What has to be saved where:
 

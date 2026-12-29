@@ -1,4 +1,4 @@
-# 08. How to see that it is right, and how to publish
+# 8. How to see that it is right, and how to publish
 
 For the time from the first picture on: which tool answers which question, how to put a picture beside a photograph, which tests know Budapest, what must be true before others see the game, and how to put it online.
 
