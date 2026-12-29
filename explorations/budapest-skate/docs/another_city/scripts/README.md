@@ -20,7 +20,7 @@ Written for Budapest, changed so that they work for any city, and tried out on 2
 | `commons_table.py` | table of all free photographs of a city on Wikimedia Commons with camera place, licence and year; tried on the middle of Porto: 17,861 pictures in 51 seconds |
 | `photos_near.py` | free photographs near a place, the newest first, from that table; tried on the cathedral of Porto |
 | `well_known_without_model.py` | named large buildings that have no model yet |
-| `make_models.sh` | makes everything under `web/data` that does not belong to one city: textures, window pieces, street things, vehicles, people, trees, interface |
+| `make_models.sh` | makes everything under `web/data` that does not belong to one city: textures, window pieces, street things, vehicles, people, trees, interface. Run in an empty checkout on 29 December: everything up to the second tram was made without a fault in about six minutes; then the trial was ended. The other vehicles and the last step, `pack_library.py`, were not reached |
 | `check_references.py` | prints what stands at every `file:line` that a document names, and every link or path that is missing |
 | `find_in_map.py`, `find_objects.py`, `find_near.py`, `find_signs.py` | find things by name in the map, by name in the packed tables, everything round a point, signs by their text |
 | `priority.sh` | runs beside the work of a team and gives packing the first place on the processor, then pictures, then models and tests |

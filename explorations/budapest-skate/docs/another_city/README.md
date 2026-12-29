@@ -54,7 +54,7 @@ Written on 28 and 29 December 2026 by the AI that led the work and seven helpers
 - **Chapters 01 to 04, 09 and this page** have only been checked by those who wrote them. If a number or a line does not fit, believe the code.
 - **Nobody has yet begun a city with this record alone.** The writers tried single scripts on Porto; the whole chain from nothing has never run in one piece.
 
-The orders for both missing checks are in [briefs/check_the_record.js](briefs/check_the_record.js) (`facts_a`: second reader for the other chapters; `cold`: an AI that begins Prague with nothing but this folder). Its paths belong to the old machine.
+The orders for both missing checks are in [briefs/check_the_record.js](briefs/check_the_record.js) (`facts_a`: second reader for the other chapters; `cold`: an AI that begins Prague with nothing but this folder). Its paths belong to the old machine. The person wants to test the record later: start neither without being asked.
 
 ## Ten rules that cost us the most to learn
 
