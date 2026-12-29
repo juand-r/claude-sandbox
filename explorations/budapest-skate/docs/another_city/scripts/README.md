@@ -10,6 +10,11 @@ Written for Budapest, changed so that they work for any city, and tried out on 2
 | `merge_branches.sh` | joins finished branches one after the other, stops at the first conflict |
 | `last_words.py` | what a silent helper did last |
 | `reports.py` | the final reports of a run as text files |
+| `survey.py` | what the map knows about a city: houses with storeys or heights, trees, lamps, shops, borders; 50 seconds for a city |
+| `districts.py` | borders of the districts for `common.py`; prints projection, area, number of regions and the box for the cut of the map |
+| `feeds.py`, `feedcheck.py` | which open timetables cover a point; does a timetable hold what the scripts need |
+| `fonts.sh` | loads the typefaces for signs, vehicles and menus |
+| `photos.rq`, `sights.rq` | questions to Wikimedia Commons and Wikidata: all photographs with a place, the best-known sights |
 | `commons_table.py` | table of all free photographs of a city on Wikimedia Commons with camera place, licence and year; tried on the middle of Porto: 17,861 pictures in 51 seconds |
 | `photos_near.py` | free photographs near a place, the newest first, from that table; tried on the cathedral of Porto |
 | `well_known_without_model.py` | named large buildings that have no model yet |

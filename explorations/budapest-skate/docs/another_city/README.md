@@ -10,7 +10,13 @@ You do not start from nothing. The engine, the game, the tools and most of the s
 
 Give an AI access to this repository and this message, with your own answers in the brackets:
 
-> Make the game in `explorations/budapest-skate` for [city]. Read `docs/another_city/README.md` first and follow the plan in `09_plan.md`. The area is [for example: the city without its suburbs]. I will play it on [computer, tablet, phone: which model]. Publish it at [a private link]. You may use [so many helpers, so many tokens, until this date]. Send me the questions you have in one message at the start; after that work on your own and show me the first square kilometre as soon as it can be opened.
+> On the branch `claude/gallant-galileo-egxsnh` of this repository is a finished game in `explorations/budapest-skate`. Make the same game for [city]. Read `docs/another_city/README.md` first and follow the plan in `09_plan.md`. The area is [for example: the city without its suburbs]. I will play it on [computer, tablet, phone: which model]. Publish it at [a private link]. You may use [so many helpers, so many tokens, until this date]. Send me the questions you have in one message at the start; after that work on your own and show me the first square kilometre as soon as it can be opened.
+
+Before you start it, prepare three things:
+
+- **The branch.** On 29 December 2026 the game was only on the branch named in the message, not on `main`. If it has been merged since, leave the branch out.
+- **The network.** The AI has to load the map, heights, timetable and textures. If it works in a container that lets only chosen addresses through, allow the hosts of [03_data.md](03_data.md), section 1. It cannot open them itself.
+- **The machine.** Budapest was made on 4 cores and 16 GB of memory, with about 20 GB of disk for one city. Less memory will not do.
 
 The questions that will come back are in [09_plan.md](09_plan.md), phase 0. Ten places in the city that you know well are the most useful thing you can add: a café, a corner, the house where a friend lives. They show faults that no test finds.
 

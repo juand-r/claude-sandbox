@@ -2,7 +2,7 @@
 
 Round 6, group "quarter". Scripts: `pipeline/landmarks/<key>.py`, shared parts in `pipeline/landmarks/shared_known_quarter.py`.
 All shapes were measured by eye or with a fitted camera in photographs. No photograph is in the game or in the repository, and nothing was cut out, copied or traced from one.
-Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 2016 (Budapest, 0.2 m), looked at only.
+Outlines and places: OpenStreetMap (ODbL). Roofs: state aerial photograph of 2016 (0.4 m for each pixel), looked at only.
 
 ## State
 

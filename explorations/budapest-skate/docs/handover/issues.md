@@ -75,6 +75,11 @@ Entries marked (wish) are things that the real place has and the game does not.
 - `pipeline/facades_ref/build_json.py` (line 15) and `build_md.py` (line 79) write to a fixed path in the main checkout.
 - Scripts of landmarks that sort their file after the export (`shared_group8.py` and those that import `publish` from it) rewrite whatever path `kit.export` returns. A script of your own that replaces `kit.export` must return its own path.
 
+## Licences and data
+- **One sentence is missing in the credits and in the README**: that the data files made from OpenStreetMap are available under the Open Database License, and where the programs lie that made them (`docs/another_city/03_data.md`, section 6.4).
+- **Credits for version 6**: the aerial photograph of 2016 (Lechner Knowledge Center, CC BY 4.0) as soon as roofs or yards read from it are in the game; EUBUCCO, from which six heights of landmarks come. Look at `web/src/ui/credits.js`.
+- **Names on street plates** are missing in six of the 23 districts, all in the outer area: `districts.pkl` was made from a cut that was too small (`pipeline/objects_names.py:245`). `docs/another_city/scripts/districts.py` makes all 23; the names of the streets have to be computed again afterwards.
+
 ## For another city: what goes wrong without a word
 These do no harm in Budapest. `docs/another_city/` says what to do about each.
 - `pipeline/pack_streets.py:161` turns the points of the streets for the map into 16-bit numbers without a check; beyond 16.4 km from the origin they are wrong.

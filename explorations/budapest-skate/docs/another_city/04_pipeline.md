@@ -59,7 +59,7 @@ Run these from the folder of the game, not from `pipeline/`. `pack_all.sh` line 
 |---|---|---|---|
 | Origin of the projection | `common.py:22` PROJ | 47.4979 N, 19.0402 E | the middle of the core, rounded to 4 digits. Here it lies 3.4 km from the middle, and three formats needed a correction for it |
 | Districts of the core | `common.py:25` CORE_DISTRICTS | 13 of 23 | the first word of each name in `districts.pkl` |
-| Core | computed, `common.py:55` | 229.8 km2, east -8664 to 13673, north -7797 to 12475 | 100 to 300 km2, see 2.4 |
+| Core | computed, `common.py:55` | 229.8 km2, east -8664 to 13673, north -7797 to 12475 | 100 to 250 km2, see 2.4 |
 | Regions | computed, `common.py:72` | 278, that is 291.5 km2 | nothing to choose. REGION and TILE stay |
 | Backdrop ring | `common.py:26` OUTER_MARGIN | 3000 m | keep |
 | Grid of the ground, 8 m | `terrain.py:18-20` E0, N0, NX, NY | -11264, -10240, 3329, 3073 | E0 and N0 multiples of 1024; NX = 128 k + 1, NY = 128 m + 1; one or two regions more than the packed area on each side |
@@ -97,10 +97,10 @@ E
 | Heights in base and near files | 16 bits, centimetres above the sea (`packlib.py:236` to_u16) | 0 to 655.35 m | the packer stops with a ValueError. The bed of rivers lies 3 m under the water (`packlib.py:31`), so a sea at 0 m gives negative numbers |
 | Place inside a region | 16 bits of 2 cm | any city | none |
 | Houses in a region | rows of 256 | none found | the reader counts on up to nine rows (`web/src/world/city.js:41`) |
-| Streets for the enemies | `pack_streets.py`, 16 bits of 0.5 m | 16.38 km from the origin | see 5 |
-| Traffic | `pack_traffic.py:51`, 16 bits of 0.4 m | 13.1 km from ORIGIN | as above |
-| Lights of the traffic | `pack_traffic.py:52`, 16 bits of 0.38 m | a square of 24.9 km | as above |
-| Far city and lamps | `pack_far.py`, 16 bits of 0.5 m | a square of 32.7 km | as above |
+| Streets for the enemies | `pack_streets.py:161`, 16 bits of 0.5 m | 16.38 km from the origin | no check: the numbers turn over and the streets lie on the wrong side of the city |
+| Traffic | `pack_traffic.py:51`, 16 bits of 0.4 m | 13.1 km from ORIGIN | no check found |
+| Lights of the traffic | `pack_traffic.py:52`, 16 bits of 0.38 m | a square of 24.9 km | no check found |
+| Far city, far lamps | `pack_far.py:130`, `pack_lamps.py:84`, 16 bits of 0.5 m | a square of 32.7 km | the city: no check; the lamps: ValueError |
 | Height of a far house | 8 bits of 0.5 m | 127.5 m for the wall, 63.75 m for the roof | cut off without a word: a tower looks shorter from afar |
 | Height of a far lamp | 8 bits of 0.1 m | 25.5 m | the same |
 | Ground under a far lamp | 8 bits (`web/src/world/lamps.js:32,170`) | 95 to 452 m | the light lies at a wrong height |
@@ -111,17 +111,17 @@ A city on the sea or above 600 m needs one constant that is added to all heights
 
 ### 2.4 Three sizes of city
 
-The packed regions take about 109 MB, the landmarks 28 MB. The host of version 5.1 serves no binary files, so `release.mjs` writes them as text, and that makes them a third larger. The other parts of version 5.1 are then about 90 MB. All numbers below are inferred from this by proportion.
+The packed regions take about 109 MB, the landmarks 28 MB. The host of version 5.1 serves no binary files, so `release.mjs` writes them as text, and that makes them a third larger. The rest of version 5.1, with the landmarks, is about 90 MB. All numbers below are inferred from this by proportion.
 
 | | 50 km2 | 500 km2 | 1,500 km2 |
 |---|---|---|---|
-| Regions | 70 to 80 | about 580 | about 1,650 |
-| Data of the regions | about 30 MB | about 230 MB | about 650 MB |
+| Regions | about 75 | about 560 | about 1,600 |
+| Data of the regions | about 30 MB | about 220 MB | about 620 MB |
 | `pack_all.sh`, 3 processes | 15 to 20 minutes | 1.5 hours | 4 hours |
 | Host with 256 MiB | fits easily | does not fit | does not fit |
 | Formats | all fit | fit only if the origin is in the middle | traffic, enemy streets, far city, lamps and map break: the city is 39 km wide |
 
-The largest core that fits the host at the density of Budapest is about 280 km2 (inferred). Choose 100 to 300 km2 round the old centre. A smaller core also makes every round of repairs shorter, and that was where most of the time went.
+The largest core that fits the host at the density of Budapest is about 260 km2 (inferred). Choose 100 to 250 km2 round the old centre. A smaller core also makes every round of repairs shorter, and that was where most of the time went.
 
 ## 3. The steps in the order for a new city
 
@@ -153,7 +153,7 @@ $PY terrain_build.py osm                                               # runs up
 rm $BUILD/ground_cache/roads.pkl; $PY ground.py                        # now with true heights of the ways, all regions
 $PY terrain_build.py strips                                            # exact strips, then the check and pictures
 $PY transit.py; $PY objects.py
-$PY facade_table.py; $PY pack_map.py
+$PY pack_map.py                                                        # for the table that step 24 reads
 $PY game/osm.py; $PY game/districts.py; $PY game/respect.py; $PY audio_places.py      # not named in the README; steps 33 and 34 and the sound need them
 bash pack_all.sh
 ```
@@ -167,7 +167,7 @@ bash pack_all.sh
 | `$RAW/bkk_gtfs.zip` (69 MB) | `transit.py` | `curl -L -o bkk_gtfs.zip https://go.bkk.hu/api/static/v1/public-gtfs/budapest_gtfs.zip` |
 | `$RAW/districts.pkl` | `common.py:50`, so everything | `scripts/make_districts.py` |
 | `$BUILD/terrain_cache/osm_ele.pkl` | `terrain_known.py`, `terrain_check.py` | `scripts/make_ele.py` |
-| `$RAW/fonts/names/*.ttf` | `names_glyphs.py`, `rooms/prints.py` | from `https://raw.githubusercontent.com/google/fonts/main/ofl/<family>/<file>.ttf`, list in `../sources/street.md` |
+| `$RAW/fonts/names/*.ttf` | `names_glyphs.py`, `rooms/prints.py` | from `https://raw.githubusercontent.com/google/fonts/main/ofl/<family>/<file>.ttf`, list in `../sources/street.md`; for example `archivo/Archivo%5Bwdth,wght%5D.ttf` as `Archivo.ttf`, `lobster/Lobster-Regular.ttf` as `Lobster.ttf`. The names that the scripts want stand in `names_glyphs.py:29-30` |
 
 ```
 cd $RAW
@@ -211,7 +211,7 @@ More on each step: `../sources/buildings.md`, `../sources/terrain.md`, `../sourc
 These do not depend on the city, only on its style. All go to `web/data`, 98 MB with the landmarks (56 MB). Without them nothing can be packed: `pack_library.py` joins the models of `props/`, `pack_pieces.py` those of `modules/`.
 
 ```
-$PY materials_fetch.py; $PY materials.py; $PY materials_extra.py       # textures from ambientCG and Poly Haven, 3.3 GB in RAW
+$PY materials.py; $PY materials_extra.py                               # textures; downloads from ambientCG and Poly Haven, 3.3 GB in RAW here
 for f in props/[a-z]*.py; do $PY $f; done
 $PY trees/build.py; $PY people/make.py; $PY names_glyphs.py; $PY pack_ui.py; $PY pack_pieces.py
 for f in combino caf csmg tw6000 t5c5 sgp mxa siklo children flirt; do $PY vehicles/rail_$f.py; done      # road vehicles: ../VEHICLES.md
@@ -298,6 +298,45 @@ A path steeper than 35 percent becomes stairs in the second command. One round w
 
 The same list for stage 2 stands in the head of `pack_all.sh`.
 
+## 4. The first square kilometre
+
+Get a picture early. It shows that machine, formats and coordinates are right before the long steps begin, and the person can say "yes, like that". In this project the first picture came 40 minutes after the start, from four regions with simple rules.
+
+### 4.1 From the map alone: a few minutes
+
+`scripts/first_km.py` makes region 0,0 round any point of any OpenStreetMap extract. Outlines of houses, streets, parks and water are real. Heights come from the number of storeys, all roofs and the ground are flat, trees and people are missing. It needs section 1.2 and the textures (`$PY materials.py`), nothing else.
+
+```
+curl -L -o /tmp/porto.osm.pbf https://download.bbbike.org/osm/bbbike/Porto/Porto.osm.pbf                    # 46 MB
+cd pipeline && $PY ../docs/another_city/scripts/first_km.py /tmp/porto.osm.pbf -8.6109 41.1479 /tmp/porto   # file, longitude, latitude, new folder
+cd .. && DATA_DIR=/tmp/porto/data node tools/shot.mjs out.png --at "512,+1.7,-512" --look "0,5" --hour 14 --query "parts=City,RoomSheet,Solid,Probe"
+```
+
+I tried the second command on 29 December 2026 with the middle of Porto: 2,887 houses, 9,725 walls, 705 streets, 35,608 triangles of ground, 1,112 shop fronts, 337 KB. It took about three minutes the first time, because the pieces of the house fronts are computed once, and 34 seconds after that. The third command was not run, so nobody has seen this picture yet. If the camera stands inside a house, move `--at`: the numbers are metres east, height above the ground, and metres south.
+
+The script also shows the smallest set of files that stage 2 accepts for one region: `buildings.pkl` (with the field `mast`, which `facade_table.py:132` reads), `walls.pkl`, `roofs.pkl`, `ground_cache/part/0_0.pkl`, `terrain.npz`, and nearly empty tables for things, pillars, roof posts, bridges, open water, and the groups of houses. Read it when a format in `../CONTRACT.md` is unclear.
+
+Four questions had to be answered by the script, because the code asks for things of Budapest: the edge of the river (`ground_slopes.shore`), houses replaced by landmarks (`pack_buildings.replaced`), the street that a house looks at (`facade_rules.streets_in_sight`), and quarters with souvenir shops (`pack_names.inventions`). In a full run the first and the last must be solved in the code, see 5.1.
+
+`tools/facade.mjs` draws an invented street without any city and was the main tool for house fronts. It does not run at the moment: `test_street.py` writes no list `fence`, and `pack_ground.py:78` stops with a KeyError. Give its part `0_0` the same empty lists as `first_km.py` does.
+
+### 4.2 With true heights, streets and trees
+
+Almost every script takes its area from `common.core()`. So a very small core makes the whole chain short. Write a `districts.pkl` with one square, run the order of 3.1, look, and only then take the real districts (inferred, not tried):
+
+```
+$PY - <<'E'
+import pickle, shapely
+from common import RAW, to_lonlat
+a, b = to_lonlat(50, 50), to_lonlat(974, 974)                     # inside region 0,0
+pickle.dump([("I. trial", shapely.box(*a, *b).wkb)], open(RAW / "districts.pkl", "wb"))      # the first word must be in CORE_DISTRICTS
+E
+```
+
+The model that guesses the heights of houses (`buildings_guess.py`) learns from the houses of the core. With one region it has too few examples, so do not judge heights in this trial.
+
+For later trials with a few regions of the full city use `ONLY="0,0 1,0" bash pack_all.sh`, in a checkout of its own (section 6).
+
 ## 5. Everything that silently assumes Budapest
 
 How this list was made: a program read all strings of the Python files in `pipeline/`, without comments and descriptions, and marked those with Hungarian letters, Hungarian words or ids of the map. Forty files of the first level have some. I read these lines and the constants in metres beside them. After your changes search again; every line that is left is a question:
@@ -313,6 +352,8 @@ grep -nE '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]|Duna|Pest|"[wnr][0-9]{6,}' pipe
 | Place | What it assumes | Do this | Mark |
 |---|---|---|---|
 | `packlib.py:191-197` river() | the largest open water on the map is the river | without any water it fails; on a coast or in a port it takes the wrong water. Choose the water by its name | VALUE |
+| `terrain_lines.py:38`, `ground_slopes.py:88-101` | there is a water with the tag `water=river`, and between 3,750 m south and 1,950 m north of the origin its banks are walls | return an empty line when there is no river; else a new stretch | VALUE |
+| `names_rules.py:132,135`, stops at `pack_names.py:356` | names of fine streets and of quarters for visitors, for invented shops | new names, or empty | VALUE |
 | `terrain_extra.json`, read by `terrain_roads.py:410-419` | seven streets, levels of water, mounds, roofs, peaks to leave out | empty all lists, then add what the new city needs | VALUE |
 | `pack_walks.py:53-67`, stops at `:130` and `:147` | names of busy streets, hubs, parks and bridges | new names, or empty. Keep one entry in SPOTS, line 118 joins it to a table (inferred) | VALUE |
 | `objects_by_hand.py:24-53` | opens files of single landmarks | empty | VALUE |
@@ -335,7 +376,7 @@ Heights and water. Look at these first, because a wrong ground makes every later
 | `terrain_water.py:22-23,69-73` | level at one river kilometre, fall, the names "Duna" and "Ráckevei-Duna" | new river | VALUE |
 | `terrain_lines.py:27,65` | words for ruined walls; a street with "rakpart" in its name is a quay | the word of the new language | VALUE |
 | `decks.py:39,44` | 9.6 m free height over the river; two ends of a ramp | height of the ships there; empty | VALUE |
-| `ground_slopes.py:88`, `terrain_beside.py:40,76`, `terrain_paved.py:57,86,220`, `river_stairs.py` | quay walls and stairs, looked for on one stretch of the river | new stretch, or empty | VALUE |
+| `terrain_beside.py:40,76`, `terrain_paved.py:57,86,220`, `river_stairs.py` | quay walls and stairs of the river | new stretch, or empty | VALUE |
 
 Ground, houses and things.
 
@@ -359,9 +400,8 @@ Ground, houses and things.
 
 | Place | Fixed to | Mark |
 |---|---|---|
-| `buildings_fetch.py:17-27` | boxes, tile numbers and the region code HU11 | VALUE |
-| `terrain_dem.py:20-26`, `terrain_laser_fetch.py:26-29` | window, two tiles, 12 satellite tracks | VALUE |
-| `ground_green.py:28-33` | satellite scenes of tile T34TCT, in leaf from May to August, bare in February and March | VALUE |
+| `buildings_fetch.py`, `terrain_dem.py`, `terrain_laser_fetch.py` | see 2.1; the first also holds the region code HU11 | VALUE |
+| `ground_green.py:25-28` | satellite scenes of tile T34TCT, in leaf from May to August, bare in February and March | VALUE |
 | `ortho.py:29-37` | Hungarian aerial photographs in the Hungarian grid | NEW |
 | `ground_check.py:23` | tile N45E018 of the land cover, only for a check | VALUE |
 
@@ -405,3 +445,44 @@ Keep the names of the variables BUDAPEST_BUILD and BUDAPEST_REGIONS: `common.py`
 
 A trap: BUDAPEST_BUILD moves only the results in BUILD. A step of stage 2 with this variable still writes `transit.bin`, `traffic.bin`, `names/words.bin`, `far/` and `map/` into the one `web/data`. So a trial with a small piece of city belongs into a checkout of its own (`git worktree add`).
 
+## 7. Other kinds of city
+
+What breaks in the scripts of this chapter, with the place of the limit. For the program see `07_engine_game.md`, for signs, trees and vehicles `06_streets_life.md`.
+
+| City | What breaks | Place | What to do | Mark |
+|---|---|---|---|---|
+| Southern hemisphere | the pictures "in leaf" and "bare" come from the wrong months; tiles of heights are named for north and east | `ground_green.py:25-28`, `terrain_dem.py:21-22` | scenes of the other half of the year; S and W in the names | VALUE |
+| Other latitude or time zone | nothing in the packers. Stars and summer time are those of Budapest | `web/src/render/sky.js:345-346` | chapter 7 | VALUE |
+| Left-hand traffic | lanes, signs, traffic lights, stops and parked cars stand on the wrong side. There is no switch | `pack_traffic.py:137-142`, `objects_traffic.py:57,126,296,389,467-478`, `objects_furniture.py:533`, `objects_parking.py:146` | write the side of the road once and use it in all these places | NEW |
+| Another script | words are stored as drawn letters, only Latin ones | `names_glyphs.py:33`, `pack_ui.py:35`, `transit_draw.py:57` | new letters. Scripts that join letters or run from right to left need another way to set words (inferred) | NEW |
+| Sea coast | the map draws a coast as a line and not as an area. The scripts read it only as a line, so the sea becomes land. Heights below 0 stop the packers | `terrain_osm.py:24`, `packlib.py:236` | make an area of water from the line; add a constant to all heights | NEW |
+| No river | an empty water has no edge, and `pack_ground.py` stops with an AttributeError. The trial with Porto met this | `terrain_lines.py:38`, `ground_slopes.py:96-101`, `packlib.py:191` | return an empty line; no boats, quays or landing stages | VALUE |
+| Towers over 130 m | laser points higher than 130 m are thrown away, one source ends at 120 m, far houses are cut at 127.5 m | `buildings_laser.py:43`, `buildings_sources.py:32`, `pack_far.py:124` | raise the first limit; take heights of towers from the map or by hand; a step of 1 m for far houses | VALUE |
+| Ground over 655 m | ValueError; far lamps are wrong from 452 m | `packlib.py:236`, `web/src/world/lamps.js:32` | the same constant as for the sea | NEW |
+| Poor map | missing houses are added from other open data. The width of a street is measured between houses, so fewer houses mean worse streets | `buildings_extra.py`, `ground_roads.py` | compare the number of houses in the map with the other data first, `03_data.md` | KEEP |
+| No timetable | `transit.py` stops at its first step, and tracks, wires, stops and traffic of stage 2 want its result | `transit_base.py:12`, steps 13 to 19 | write a small timetable in the same format (GTFS) from the lines of the map | NEW |
+| Dry or evergreen climate | grass between tram tracks and in yards is found by the green of the bare months; brown lawns and evergreen trees mislead it | `ground_sources.py:371`, `ground_green.py` | other months, other limits; species in `objects_species.py` | VALUE |
+
+## 8. What another city needs
+
+Effort: small is under an hour for one agent, medium one to four hours, large more. The efforts are estimates.
+
+| Part | Place | For Budapest | Mark | What to do | Effort |
+|---|---|---|---|---|---|
+| Machine | section 1 | Ubuntu, 15 GB memory | KEEP | commands of 1.2 | small |
+| Map, districts, timetable | 3.2 | made by hand | VALUE | commands of 3.2 | small |
+| First square kilometre | 4.1 | four regions on the first day | KEEP | `scripts/first_km.py` and a picture | small |
+| Origin, core, grids | `common.py:22,25`, `terrain.py:18-20` and the copies in 2.1 | 47.4979 N, 19.0402 E; 13 districts | VALUE | 2.1, in one go | small |
+| Windows of all downloads | 2.1 and 5.3 | tiles of 47 to 48 N, 18 to 20 E | VALUE | new boxes, tiles, satellite tracks and scenes | medium |
+| Run without lists | 5.1, 5.2 | about 60 lists of names, ids and places | VALUE | empty them, so that every step runs | medium |
+| First full stage 1 | 3.1, 3.3 | grew over two days | KEEP | run in the order of 3.1, repair what stops | large |
+| River, quays, hills | `terrain_base.py:47-54,145-161`, `terrain_grid.py:50`, `terrain_water.py:22-73`, `ground_slopes.py:88`, `terrain_extra.json` | Danube at 96.5 m, hills only in the west | NEW | levels and quays of the new city, new rule for hills | medium, with a coast large |
+| Constant for heights | `packlib.py:236` | not needed, 96 to 527 m | NEW | only for a sea coast or ground above 600 m | medium |
+| Stage 2 | `pack_all.sh` | 35 steps, 43 minutes | KEEP | run it, read all logs once | medium the first time |
+| Known places for the checks | 5.4 | 58 houses, 45 heights and more | NEW | 5 to 10 for each check | medium |
+| Quarters and house styles | 5.2, chapter 5 | 36 lines of quarters, 91 corrections | NEW | research | large |
+| Words, letters, signs | 5.2, chapter 6 | Hungarian | NEW | new lists, new letters | large |
+| Vehicles, stops, timetable | `transit_*.py`, chapter 6 | trams, buses, metro of Budapest | NEW | types, colours, lines | large |
+| Landmarks | 5.5, chapter 5 | 139 scripts of models | NEW | new list, new models | large |
+| Places in the game | 5.6, chapter 7 | sky, map, title, tasks | VALUE, NEW | latitude, names, tasks | large |
+| Paths | section 6 | the word "budapest" | KEEP | leave them | none |
