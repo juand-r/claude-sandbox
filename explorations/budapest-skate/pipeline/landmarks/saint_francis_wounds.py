@@ -141,7 +141,7 @@ def facade(k):
         yellow = segmental(10.73, 5.95, 1.5, 2.6, 0.35)
         door = kb.round_top(k, XM, -1.0, 2.5, 3.8, "door")
         with k.use("field"):
-            k.wall(1, 1, kb.pierced(k, [big], 0.35, "glass", 6, 8, False) + kb.pierced(k, [yellow], 0.35, "glass", 4, 6, False) + [bell] + ([arched(*n, "open") for n in niches] if k.lod < 2 else []), 0.35, outline=outline.intersection(shapely.box(XL, PLINTH, XR, 30)), reveal="cream")
+            k.wall(1, 1, kb.pierced(k, [big], 0.35, "glass") + kb.pierced(k, [yellow], 0.35, "glass") + [bell] + ([arched(*n, "open") for n in niches] if k.lod < 2 else []), 0.35, outline=outline.intersection(shapely.box(XL, PLINTH, XR, 30)), reveal="cream")
         kb.sash(k, big, 0.34, "wood", 0.13, 0.07, (XM,), (12.3,)); kb.sash(k, yellow, 0.34, "wood", 0.1, 0.06, (10.73,), (7.6,)); kb.sash(k, bell, 0.29, "wood", 0.1, 0.07, (10.73,))
         with k.use("louvre"):
             s = Polygon(bell[0]).buffer(-0.02)

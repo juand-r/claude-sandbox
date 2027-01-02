@@ -96,13 +96,13 @@ def storeys(k, c, g, y, z0, z1, low=LOW):
     for i in range(n):
         d = first if i == 0 else low
         if d:
-            kb.glaze(k, rect(c, z, 2 * g, d), y, "spandrel", 1, 1)
+            kb.glaze(k, rect(c, z, 2 * g, d), y, "spandrel")
         z += d
         t = STOREY - low if low else min(STOREY, z1 - z0) - 0.5
-        kb.glaze(k, rect(c, z, 2 * g, t), y, "bronze", 1, 1)
+        kb.glaze(k, rect(c, z, 2 * g, t), y, "bronze")
         z += t
     if z1 - z > 0.05:
-        kb.glaze(k, rect(c, z, 2 * g, z1 - z), y, "spandrel", 1, 1)
+        kb.glaze(k, rect(c, z, 2 * g, z1 - z), y, "spandrel")
 
 def bays(k, a, b, at, h, inset=INSET):
     """Front of a new wing from a to b (outside right of the line): bays of glass at the distances `at` from a, folded concrete between them, steep tiled roof with two rows of dormers.
@@ -350,7 +350,7 @@ def old_front(k):
         doors = [rect(x, -1.75, w, 3.2) for x, w in gates]
         with k.use("plaster"):
             if k.lod < 2:
-                kb_ops = kb.pierced(k, ops, 0.3, "glass", 1, 1) + [o for x, w in gates for o in kb.pierced(k, [rect(x, -1.75, w, 3.2)], 0.4, "door", 3 if w > 2 else 2, 1)]
+                kb_ops = kb.pierced(k, ops, 0.3, "glass") + [o for x, w in gates for o in kb.pierced(k, [rect(x, -1.75, w, 3.2)], 0.4, "door")]
                 k.wall(L, EAVE + 5.5, kb_ops, 0.3, 0, -5.5)
             else:                                                            # far away: windows are dark sheets
                 k.face([[0, 0, -3], [L, 0, -3], [L, 0, EAVE], [0, 0, EAVE]])
@@ -670,8 +670,8 @@ def tower(k):
             else:                                                            # upright strips of glass between the plates, a ring of panes below the roof
                 for p, q in zip(o, o[1:] + o[:1]):
                     with k.along(p, q) as L:
-                        kb.glaze(k, rect(L / 2, 20.6, 1.1, 7.7), 0, "bronze", 1, 4, 0.3)
-                        kb.glaze(k, rect(L / 2, 28.3, L, CAP_EAVE - 28.3), 0, "spandrel", 3, 1, 0.3)
+                        kb.glaze(k, rect(L / 2, 20.6, 1.1, 7.7), 0, "bronze")
+                        kb.glaze(k, rect(L / 2, 28.3, L, CAP_EAVE - 28.3), 0, "spandrel")
             with k.use("concrete"):
                 if k.lod == 2:
                     k.prism(octagon(3.75), 20.4, 28.6, top=False)

@@ -56,10 +56,7 @@ def openings(k, ops, outline, glass="glass", depth=0.3, wall="wall"):
         high = [o for o in ops if o[1] == "window" and np.ptp([b[1] for b in o[0].exterior.coords]) > 1.5 and o[0].bounds[1] < 23.5] if glass == "glass" else []   # the arches at the top of the towers are open
         rest = [o for o in ops if o not in high]
         with k.use(wall):
-            k.wall(1, 1, kb.pierced(k, high, depth, glass, 1 if k.lod == 0 else 2, 1 if k.lod == 0 else 2, False) + rest, depth, outline=outline, glass="dark" if high else glass, reveal="trim")
-        for o in high:                                             # white leaves with a cross bar
-            a, z0, b, z1 = o[0].bounds
-            kb.sash(k, o, depth - 0.02, "frame", 0.11, 0, ((a + b) / 2,), (z0 + 0.7 * (z1 - z0),))
+            k.wall(1, 1, kb.pierced(k, high, depth, glass) + rest, depth, outline=outline, glass="dark" if high else glass, reveal="trim")
         if k.lod == 0:                                             # bars before the cellar windows
             with k.use("iron"):
                 for o in rest:

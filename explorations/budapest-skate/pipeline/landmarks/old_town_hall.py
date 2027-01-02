@@ -86,7 +86,7 @@ def side(k, a, b, up, low, doors, first=0):
         ops = [rect(x, SILL, 1.1, HEAD - SILL) for x in up] + [(arched if w > 1.5 else rect)(x, FOOT + 1.7, w, h - FOOT - 1.7, "door") for x, w, h in doors]
         bars = [rect(x, 0.0, 1.15, 1.75) for x in low]
         with k.use("wall"):
-            k.wall(L, 1, kb.pierced(k, ops, 0.26, "glass", 2, 4) + kb.pierced(k, bars, 0.26, "glass", 2, 3), 0.26, outline=shapely.box(0, FOOT, L, TOP), door="gate" if doors[0][1] > 1.5 else "door")
+            k.wall(L, 1, kb.pierced(k, ops, 0.26, "glass") + kb.pierced(k, bars, 0.26, "glass"), 0.26, outline=shapely.box(0, FOOT, L, TOP), door="gate" if doors[0][1] > 1.5 else "door")
         with k.use("grille"):
             for o in bars if k.lod < 2 else ():                               # iron bars in front of the lower windows
                 x0, z0, x1, z1 = o[0].bounds
@@ -119,7 +119,7 @@ def oriel(k):
             k.prism([(-w, front + 0.08), (w, front + 0.08), (w, 2.0), (-w, 2.0)], 6.35, TOP, top=False)
         for a, b, holes in (((-w, 2.0), (-w, front), [(1.85, 0.6)]), ((-w, front), (w, front), [(0.6, 0.86), (1.72, 0.86)]), ((w, front), (w, 2.0), [(0.5, 0.6)])):
             with k.along(a, b) as L, k.use("trim"):
-                k.wall(L, 2.45, kb.pierced(k, [rect(x, 3.98, q, 2.1) for x, q in holes], 0.18, "oriel", 2, 3), 0.18, 0, 3.9)
+                k.wall(L, 2.45, kb.pierced(k, [rect(x, 3.98, q, 2.1) for x, q in holes], 0.18, "oriel"), 0.18, 0, 3.9)
         with k.at(0, front, 0), k.use("trim"):
             if k.lod < 2:
                 pr = [(0.0, -0.05), (0.14, -0.02), (0.2, 0.08), (0.34, 0.12), (0.36, 0.22), (0.0, 0.27)] if k.lod == 0 else [(0.0, -0.05), (0.34, 0.12), (0.0, 0.27)]

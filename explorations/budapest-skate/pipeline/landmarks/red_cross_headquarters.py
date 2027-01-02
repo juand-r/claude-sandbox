@@ -51,46 +51,29 @@ def materials(k):
     k.material("base", "#ded6c6", rough=new, pattern="bands", size=(1.0, 0.42), line=0.035, color2="#9f9684", vary=0.03)
     k.material("trim", "#e4ddcf", rough=new, vary=0.03)
     k.material("stone", "#c8bba9", rough=0.69, pattern="ashlar", size=(1.2, 0.7), line=0.015, color2="#a1937f", vary=0.1)
-    k.material("glass", "#333d44", rough=0.12, kind="window", pattern="panes", size=(0.55, 1.1), line=0.08, color2="#3f4b34", lit=0.25)
-    k.material("frame", "#46533a", rough=0.5)
-    k.material("blind", "#a5642f", rough=0.6, pattern="planks", size=(4.0, 0.07), line=0.012, color2="#6f401c", vary=0.1)
+    k.material("glass", "#333d44", rough=0.12, kind="window", pattern="panes", size=(0.56, 1.1), line=0.085, color2="#46533a", color3="#a5642f", sash="transom", inside="home", lit=0.25)
     k.material("door", "#4b2f1f", rough=0.6, pattern="planks", size=(0.5, 1.2), line=0.03, color2="#2a1a11", vary=0.1)
     k.material("roof", "#4d555b", rough=0.55, metal=0.25, pattern="bands", size=(1.0, 0.3), line=0.03, color2="#343b40", vary=0.12)
     k.material("lead", "#6b7275", rough=0.45, metal=0.45, vary=0.14)
     k.material("iron", "#26292a", rough=0.5, metal=0.5)
     k.material("red", "#b1232c", rough=0.7); k.material("white", "#e6e4de", rough=0.7); k.material("green", "#2c6b41", rough=0.7)
-
-
-def chance(*q):
-    """Number 0..1 made from a place: the same window gets the same blind at every level."""
-    v = math.sin(sum(a * b for a, b in zip(q, (12.9898, 78.233, 37.719)))) * 43758.5453
-    return v - math.floor(v)
+    k.material("blue", "#33439a", rough=0.7); k.material("star", "#e0bd4a", rough=0.6)
 
 
 def openings(k, ops, outline, mat="wall"):
-    """Wall with windows: green frames of two leaves with a cross bar, here and there a brown roller blind; at the farthest level plates before a closed wall."""
+    """Wall with windows: green frames of two leaves below a light of their own, here and there a brown roller blind (both in the material); at the farthest level plates before a closed wall."""
     if k.lod < 2:
-        n = 1 if k.lod == 0 else 2
         with k.use(mat):
-            k.wall(1, 1, kb.pierced(k, ops, 0.26, "glass", n, n), 0.26, outline=outline, reveal="trim")
-        for o in ops:
-            a, z0, b, z1 = o[0].bounds
-            if o[1] != "window":
-                continue
-            m = [(a + b) / 2] if b - a < 1.3 else [a + (b - a) * 0.5]
-            kb.sash(k, o, 0.24, "frame", 0.09, 0, m, (z0 + 0.66 * (z1 - z0),))
-            c = chance(a, z0, outline.bounds[2])
-            if c < 0.24:
-                z = z1 - (z1 - z0) * (1.0 if c < 0.1 else 0.35 + 2 * c)
-                with k.use("blind"):
-                    k.face([(a, 0.2, z), (b, 0.2, z), (b, 0.2, z1), (a, 0.2, z1)])
+            k.wall(1, 1, ops, 0.26, outline=outline, reveal="trim")
         return
     with k.use(mat):
         s14.sheet(k, outline, 0.0)
     for op in ops:
-        a, z0, b, z1 = op[0].bounds
-        with k.use("door" if op[1] == "door" else "glass"):
-            k.face([(a, -0.04, z0), (b, -0.04, z0), (b, -0.04, z1), (a, -0.04, z1)])
+        if op[1] == "window":
+            kb.glaze(k, op, -0.04)
+        else:
+            with k.use("door"):
+                s14.sheet(k, op[0], -0.04)
 
 
 def flag(k, x, y, z, w, h, hang=0.0, wind=0.25):
@@ -107,8 +90,8 @@ def flag(k, x, y, z, w, h, hang=0.0, wind=0.25):
                     k.face(f); k.face(f[::-1])
 
 
-def wall_flag(k, x, z, way=0):
-    """Flag on a slanting pole in an iron holder at a wall: the cloth hangs down along the pole. Wall frame."""
+def wall_flag(k, x, z, way=0, europe=False):
+    """Flag of Hungary, or of the European Union with its ring of stars, on a slanting pole in an iron holder at a wall. The cloth hangs from the upper half of the pole: its stripes fall downwards, red from the tip, green nearest to the wall. Wall frame."""
     a, b = np.array([x, -0.35, z]), np.array([x + 0.25 * way, -2.6, z + 2.9])
     with k.nocollide():
         with k.use("iron"):
@@ -117,20 +100,32 @@ def wall_flag(k, x, z, way=0):
                 k.beam((x, 0, z - 0.25), (x, -0.42, z + 0.05), 0.06)
                 for s in (-1, 1):
                     k.tube([(x, -0.06, z + 0.3), (x + s * 0.25, -0.1, z + 0.42), (x + s * 0.3, -0.12, z + 0.15), (x + s * 0.12, -0.1, z + 0.1), (x + s * 0.2, -0.08, z - 0.3), (x, -0.06, z - 0.75)], 0.03, 4, caps=False)
-        n = 5 if k.lod == 0 else 2
-        for j, mat in enumerate(("red", "white", "green")):        # three strips along the pole, each hangs a little lower
+        down, across = (6, 2) if k.lod == 0 else (2, 1)
+
+        def cloth(u, t):                                           # u: 0 red edge at the tip, 1 green edge; t: 0 at the pole, 1 free end
+            p = b + (a - b) * (0.02 + 0.5 * u)
+            fold = 0.16 * math.sin(7.5 * u + 2.4 * t) * t ** 0.7
+            return (p[0] + way * (0.5 - u) * 0.75 * t + fold, p[1] + (0.5 - u) * 0.45 * t + 0.1 * math.sin(5 * t + 4 * u) * t, p[2] - 2.05 * t * (1 - 0.12 * u))
+        for j, mat in enumerate(("blue",) * 3 if europe else ("red", "white", "green")):
             with k.use(mat):
-                for i in range(n):
-                    def g(t, q):                                   # t along the pole from the top, q from the pole down
-                        p = b + (a - b) * (0.02 + 0.62 * t)
-                        return (p[0] + 0.12 * math.sin(7 * t + 2.2 * q) * q, p[1] + 0.3 * q * (1 - t) + 0.05 * q, p[2] - q * 1.9 * (1 - 0.25 * t))
-                    u, v = i / n, (i + 1) / n
-                    f = [g(u, (j + 1) / 3), g(v, (j + 1) / 3), g(v, j / 3), g(u, j / 3)]
-                    k.face(f); k.face(f[::-1])
+                for c in range(across):
+                    u0, u1 = (j + c / across) / 3, (j + (c + 1) / across) / 3
+                    for i in range(down):
+                        t0, t1 = i / down, (i + 1) / down
+                        f = [cloth(u0, t0), cloth(u0, t1), cloth(u1, t1), cloth(u1, t0)]
+                        k.face(f); k.face(f[::-1])
+        if europe and k.lod == 0:
+            with k.use("star"):
+                for q in np.linspace(0, 2 * math.pi, 13)[:-1]:
+                    u, t = 0.5 + 0.27 * math.cos(q), 0.45 + 0.2 * math.sin(q)
+                    f = np.array([cloth(u + 0.045, t), cloth(u, t + 0.034), cloth(u - 0.045, t), cloth(u, t - 0.034)])
+                    n = np.cross(f[1] - f[0], f[2] - f[0]); n *= 0.012 / np.linalg.norm(n)
+                    k.face(list(f + n)); k.face(list(f - n)[::-1])
 
 
-def window(k, x, i, w=1.12, rich=True, wide=0.75):
-    """Window of storey i with its stucco. rich: with gable and hangings; wide: how far the gable reaches beyond the window."""
+def window(k, x, i, w=1.12, rich=True, wide=0.75, gable=True):
+    """Window of storey i with its stucco. rich: with ornament; on the first floor under a broken gable with a wreath, or without `gable` under a short straight ledge with a scallop shell on it;
+    wide: how far the gable reaches beyond the window."""
     z, h = SILL[i], TALL[i]
     op = rect(x, z, w, h)
     if k.lod == 2:
@@ -150,12 +145,22 @@ def window(k, x, i, w=1.12, rich=True, wide=0.75):
                         for j in range(4):
                             kb.stroke(k, kb.scroll(x + (j - 1.5) * 0.26, -1.15, 0.13, 1.0, 90, 1 if j % 2 else -1, None, 7), 0.022, 0.03, -0.2, (1, 1, 1))
                         s8.block(k, x - 0.55, x + 0.55, -1.32, -1.28, 0.22); s8.block(k, x - 0.55, x + 0.55, -1.0, -0.96, 0.22)
-                for s in (-1, 1):
-                    s8.relief(k, Polygon([(x + s * 0.28, z + h), (x + s * 0.7, z + h), (x + s * 1.0, z + h + 0.62), (x + s * 0.42, z + h + 0.62)]), 0.09)
+                kb.boss(k, [(x - 0.17, z + h + 0.5), (x + 0.17, z + h + 0.5), (x + 0.24, z + h + 0.82), (x, z + h + 0.95), (x - 0.24, z + h + 0.82)], 0.12, -0.2)
         elif i == 1:
             s8.frame(k, op, 0.17, 0.08)
             s8.block(k, x - a - 0.3, x + a + 0.3, z - 0.15, z, 0.16)
-            if rich:
+            if rich and not gable:
+                s8.relief(k, Polygon([(x - a - 0.3, z + h + 0.1), (x + a + 0.3, z + h + 0.1), (x + a + 0.22, z + h + 0.45), (x + a - 0.06, z + h + 0.72), (x + a - 0.12, z + h + 1.08), (x - a + 0.12, z + h + 1.08), (x - a + 0.06, z + h + 0.72), (x - a - 0.22, z + h + 0.45)]), 0.07)
+                s8.strip(k, w + 0.42, x, z + h + 1.08, 0.16, 0.26)
+                if k.lod == 0:
+                    kb.swag(k, x, z + h + 0.92, 0.66, 0.2, 0.09, 0.12, 0, 6, -0.07)
+                    for s in (-1, 1):
+                        kb.stroke(k, [(x + s * 0.44, z + h + 0.85), (x + s * 0.5, z + h + 0.6), (x + s * 0.58, z + h + 0.3)], 0.1, 0.12, -0.07, (0.6, 1.1, 0.4))
+                        kb.stroke(k, [(x + s * (a + 0.34), z + h + 0.1), (x + s * (a + 0.34), z + h - 0.35), (x + s * (a + 0.34), z + h - 0.85)], 0.08, 0.12, 0, (1.0, 0.8, 0.3))
+                        kb.console(k, x + s * (a + 0.2), SILL[2] - 0.72, 0.17, 0.55, 0.17, False)
+                    kb.palmette(k, x, z + h + 1.28, 0.56, 0.17, 7, 0, 190)
+                    kb.boss(k, kb.oval(x, z + h + 1.34, 0.2, 0.13, 7), 0.2)
+            elif rich:
                 s8.block(k, x - a - 0.35, x + a + 0.35, z + h + 0.25, z + h + 0.95, 0.07)
                 q = [(x - a - wide, z + h + 0.95), (x - a - 0.05, z + h + 0.95), (x - a + 0.1, z + h + 1.3), (x + a - 0.1, z + h + 1.3), (x + a + 0.05, z + h + 0.95), (x + a + wide, z + h + 0.95)]
                 s14.moulding(k, q, [(0, 0), (0.24, 0.1), (0.3, 0.22), (0, 0.27)])
@@ -171,7 +176,7 @@ def window(k, x, i, w=1.12, rich=True, wide=0.75):
             s8.frame(k, op, 0.15, 0.08)
             s8.block(k, x - a - 0.3, x + a + 0.3, z - 0.15, z, 0.18)
             s8.block(k, x - a - 0.3, x + a + 0.3, z + h + 0.4, z + h + 0.55, 0.2)
-            if k.lod == 0 and rich:
+            if k.lod == 0 and rich and gable:
                 s8.block(k, x - a, x + a, z - 0.62, z - 0.18, 0.07)
                 for j in range(5):                                 # row of small flowers below the sill, brackets beside it
                     kb.boss(k, kb.oval(x + (j - 2) * 0.22, z - 0.4, 0.1, 0.1, 6), 0.07, -0.07)
@@ -216,19 +221,30 @@ def levels(k, L, x0=0.0, rich=True):
 
 
 def side(k, p0, p1, axes, x_door=None, strips=(), rich=True, columns=True):
-    """A straight front from p0 to p1: grooved ground floor, three plain storeys above, windows on `axes`."""
+    """A straight front from p0 to p1: grooved ground floor, three plain storeys above, windows on `axes`. columns: the front to the south-east with gables over all windows of the first floor;
+    the side to Disz ter has one over the door only."""
     with k.along(p0, p1) as L:
         low = [window(k, x, 0) for x in axes if x != x_door]
         if x_door is not None:
             low.append(arched(x_door, -1.6, 2.2, 5.0, "door"))
         openings(k, low, shapely.box(0, FOOT, L, 4.5), "base")
-        openings(k, [window(k, x, i, rich=rich) for x in axes for i in (1, 2, 3)], shapely.box(0, 4.5, L, CORN + 0.05))
+        openings(k, [window(k, x, i, rich=rich, gable=columns or x == x_door) for x in axes for i in (1, 2, 3)], shapely.box(0, 4.5, L, CORN + 0.05))
         levels(k, L, rich=rich)
         if k.lod < 2:
             with k.use("trim"):
+                taken = sorted(strips)
+                for x0, x1 in zip(axes[:-1], axes[1:]) if rich else ():
+                    x = (x0 + x1) / 2
+                    if x1 - x0 < 2.9 or any(abs(x - q) < 1.5 for q in taken):
+                        continue
+                    a = min(0.62, (x1 - x0) / 2 - 1.25)
+                    for z0, z1 in ((5.45, 9.2), (9.55, 12.5), (14.2, 16.75)):
+                        kb.panel(k, x - a, x + a, z0, z1, 0.06, 0.05)
                 for x in strips:                                   # flat strips with masks and long hangings
                     s8.block(k, x - 0.62, x + 0.62, 13.9, 18.0, 0.12)
-                    s8.block(k, x - 0.62, x + 0.62, 4.95, 12.75, 0.1)
+                    s8.block(k, x - 0.62, x + 0.62, 9.0, 12.75, 0.1)
+                    with k.use("base"):                            # grooved below the hangings
+                        s8.block(k, x - 0.75, x + 0.75, 4.95, 9.0, 0.1)
                     if k.lod == 0 and rich:
                         kb.cartouche(k, x, 15.35, 0.62, 0.3, False, -0.12)
                         kb.mask(k, x, 16.95, 0.42, -0.16, 130)     # lion's head
@@ -240,7 +256,7 @@ def side(k, p0, p1, axes, x_door=None, strips=(), rich=True, columns=True):
         if x_door is not None:
             portal(k, x_door, columns)
             for s in (-1, 1):
-                wall_flag(k, x_door + s * 2.05, 6.9, s)
+                wall_flag(k, x_door + s * 2.05, 6.9, s, europe=s < 0)
 
 
 def portal(k, x, columns=True):
@@ -297,7 +313,10 @@ def corner(k, pts, c, r, storeys=(0, 1, 2, 3)):
             low = [window(k, L / 2, 0, w, False)] if w else []
             up = [window(k, L / 2, j, w, rich=i == 2, wide=0.12) for j in (1, 2, 3)] if w else []
             openings(k, low, shapely.box(0, FOOT, L, 4.5), "base")
-            openings(k, up, shapely.box(0, 4.5, L, CORN + 0.05))
+            if w:
+                openings(k, up, shapely.box(0, 4.5, L, CORN + 0.05))
+            else:                                                  # beside the windows the grooves go on up to the first floor
+                openings(k, [], shapely.box(0, 4.5, L, 9.0), "base"); openings(k, [], shapely.box(0, 9.0, L, CORN + 0.05))
             levels(k, L)
     q = lambda d, a: [(c[0] + (p[0] - c[0]) * (r + d) / r, c[1] + (p[1] - c[1]) * (r + d) / r) for p in a]
     ends = pts[1:5]
@@ -371,6 +390,7 @@ def roof(k):
     front = [BACK_L, *RING[:12], BACK_R]
     with k.use("trim"):
         kb.eaves(k, front, OUT, TOP - CORN, CORN)
+        kb.capping(k, front, OUT, TOP, mat="lead")
         if k.lod == 0:
             for a, b in zip(front[:-1], front[1:]):
                 n = max(1, round(math.dist(a, b) / 0.8))
@@ -414,7 +434,7 @@ def roof(k):
                                 for s in (-1, 1):
                                     kb.stroke(k, [(s * 0.5, 0.55), (s * 0.95, 0.45), (s * 0.85, 0.0), (s * 1.05, -0.55), (s * 0.6, -0.7)], 0.13, 0.2, -0.15)
                                 kb.boss(k, [(-0.3, 0.7), (0.3, 0.7), (0, 1.25)], 0.2, -0.3)
-                                with k.use("door"):
+                                with k.use("iron"):
                                     s14.sheet(k, Polygon(kb.oval(0, 0, 0.5, 0.6, 10)), -0.36)
                         with k.use("iron"):                        # cresting of iron lilies on the edge
                             n = int(L / 0.62)

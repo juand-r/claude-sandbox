@@ -159,7 +159,7 @@ def facade(k):
         low = segmental(-8.8, 2.25, 1.5, 0.95, 0.22)
         n1, n2 = framed_niche(k, -4.05), framed_niche(k, 5.64)
         with k.use("wall"):
-            k.wall(1, 1, [(w1[0], "open")] + kb.pierced(k, [w2], 0.32, "glass", 2, 5, False) + [door] + kb.pierced(k, [low], 0.32, "glass", 4, 3, False) + ([n1, n2] if k.lod < 2 else []), 0.32, outline=shapely.box(XL, FOOT, XR, TOP - 0.05), reveal="white")
+            k.wall(1, 1, [(w1[0], "open")] + kb.pierced(k, [w2], 0.32, "glass") + [door] + kb.pierced(k, [low], 0.32, "glass") + ([n1, n2] if k.lod < 2 else []), 0.32, outline=shapely.box(XL, FOOT, XR, TOP - 0.05), reveal="white")
         kb.sash(k, w2, 0.31, "bronze", 0.11, 0.07, (XM,), (8.3,)); kb.sash(k, low, 0.31, "bronze", 0.08, 0.05)
         shutter(k, w1)
         window(k, -8.83); window(k, XM)
@@ -304,7 +304,7 @@ def body(k):
         with k.along(a, b) as L:
             ops = [segmental(x, 6.4, 1.45, 3.15, 0.3) if k.lod < 2 else rect(x, 6.4, 1.45, 3.0) for x in own]
             with k.use("wall"):
-                k.wall(1, 1, [(o[0], "open") for o in ops] if i == 0 else kb.pierced(k, ops, 0.32, "glass", 2, 5, False), 0.32, outline=shapely.box(0, FOOT, L, TOP - 0.05), reveal="white")
+                k.wall(1, 1, [(o[0], "open") for o in ops] if i == 0 else kb.pierced(k, ops, 0.32, "glass"), 0.32, outline=shapely.box(0, FOOT, L, TOP - 0.05), reveal="white")
             for x, o in zip(own, ops) if i else ():
                 kb.sash(k, o, 0.31, "bronze", 0.11, 0.07, (x,), (8.3,))
             if i == 0:

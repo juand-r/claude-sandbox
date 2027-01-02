@@ -72,7 +72,7 @@ def side(k, a, b, places, door_at, niche_at):
     with k.along(a, b) as L:
         ops = [arched(x, SILL + 0.35, 1.7, HEAD - SILL - 0.35) for x in places]
         with k.use("plaster"):
-            k.wall(L, EAVES - FOOT, kb.pierced(k, ops, 0.5, "glass", 3, 6, False), 0.5, 0, FOOT, reveal="trim")
+            k.wall(L, EAVES - FOOT, kb.pierced(k, ops, 0.5, "glass"), 0.5, 0, FOOT, reveal="trim")
         with k.use("stone"):
             s8.block(k, 0, L, FOOT, 0.35 if niche_at is None else -0.3, 0.12)
         with k.use("trim"):
@@ -215,7 +215,7 @@ def front(k):
         outline = Polygon([*out, (HALF, 13.0), (HALF - 0.95, 13.0), *right, *[(-x, z) for x, z in right[::-1]], (-HALF + 0.95, 13.0), (-HALF, 13.0)])
         ops = [arched(0, 5.2, 2.0, 6.0), arched(-2.35, 5.2, 1.5, 4.7), arched(2.35, 5.2, 1.5, 4.7), arched(0, -1.15, 2.1, 4.3, "door")]
         with k.use("plaster"):
-            k.wall(2 * HALF, 1, kb.pierced(k, ops, 0.45, "glass", 3, 7, False), 0.45, outline=outline, reveal="trim", door="gate")
+            k.wall(2 * HALF, 1, kb.pierced(k, ops, 0.45, "glass"), 0.45, outline=outline, reveal="trim", door="gate")
         with k.use("stone"):
             s8.block(k, -HALF, HALF, FOOT, -0.2, 0.14)
         with k.use("trim"):

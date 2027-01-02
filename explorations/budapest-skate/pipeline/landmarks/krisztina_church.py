@@ -203,7 +203,7 @@ def facade(k):
         n1, n2 = saint_niche(k, XM - 6.06), saint_niche(k, XM + 6.06)
         door = portal(k)
         with k.use("wall"):
-            k.wall(1, 1, kb.pierced(k, [win], 0.35, "glass", 2, 6, False) + [door] + ([n1, n2] if k.lod < 2 else []), 0.35, outline=shapely.box(XL, FOOT, XR, TOP - 0.05), reveal="trim")
+            k.wall(1, 1, kb.pierced(k, [win], 0.35, "glass") + [door] + ([n1, n2] if k.lod < 2 else []), 0.35, outline=shapely.box(XL, FOOT, XR, TOP - 0.05), reveal="trim")
         with k.use("trim"):
             for i, (a, b) in enumerate(PILLARS):
                 doric(k, a, b, 0.24 if i in (0, 3) else 0.34, 3.4, 14.35)
@@ -415,7 +415,7 @@ def sides(k):
         with k.along(a, b) as L:
             ops = [tall_window(k, x) if L0 > 5 else segmental(x, 7.45, 1.5, 4.6, 0.25) for x in own]
             with k.use("side"):
-                k.wall(1, 1, kb.pierced(k, ops, 0.35, "glass", 2, 6, False), 0.35, outline=shapely.box(0, FOOT, L, TOP - 0.05), reveal="trim")
+                k.wall(1, 1, kb.pierced(k, ops, 0.35, "glass"), 0.35, outline=shapely.box(0, FOOT, L, TOP - 0.05), reveal="trim")
             for x, o in zip(own, ops):
                 if L0 < 5:
                     kb.sash(k, o, 0.34, "green", 0.1, 0.07, (x,), (9.2, 10.9))
@@ -484,7 +484,7 @@ def sacristy(k):
         with k.along(ring[i], ring[i + 1]) as L:
             ops = [rect(L * (j + 0.5) / 3, 2.6, 1.0, 1.9) for j in range(3)] if i else []
             with k.use("side"):
-                k.wall(1, 1, kb.pierced(k, ops, 0.25, "glass", 2, 3), 0.25, outline=shapely.box(0, FOOT + 1, L, 6.0), reveal="trim")
+                k.wall(1, 1, kb.pierced(k, ops, 0.25, "glass"), 0.25, outline=shapely.box(0, FOOT + 1, L, 6.0), reveal="trim")
             with k.use("trim"):
                 for op in ops:
                     s8.frame(k, op, 0.2, 0.08)

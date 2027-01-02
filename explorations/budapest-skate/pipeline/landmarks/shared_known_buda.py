@@ -394,32 +394,25 @@ def calm_walls(k, ring=0.6):
     k.wall = wall
 
 
-def bare(k):
-    """Number for a window without a curtain: applyWindow() in web/src/world/models.js hangs one where fract(number * 7.31 + 0.13) is above 0.55. For churches and halls."""
-    return (int(k.rng.integers(0, 7)) + k.rng.uniform(0.0, 0.4)) / 7.31
-
-
-def glaze(k, op, y=0.22, mat="glass", cols=2, rows=3, aux=None):
-    """Glass of an opening with cols x rows panes of equal size, whatever its measures: the bars that the material draws lie at multiples of its `size`, so the coordinates are stretched to fit."""
+def glaze(k, op, y=0.22, mat="glass"):
+    """Glass of an opening at the depth y, a window of its own: the shader draws frame, panes and what hangs behind them from its true size (kit/windows.py)."""
     poly = op[0] if isinstance(op, tuple) else op
-    m = k.palette[k.names[mat]]
-    x0, z0, x1, z1 = poly.bounds
-    sx, sz = m["size"][0] * cols / (x1 - x0), m["size"][1] * rows / (z1 - z0)
     with k.use(mat):
+        number = k.rng.random()
         for q in _parts(poly):
             v, f = _earcut(q)
-            k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=(v - [x0, z0]) * [sx, sz], aux=k.rng.random() if aux is None else aux)
+            k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=v - poly.bounds[:2], aux=number)
 
 
-def pierced(k, ops, depth=0.22, mat="glass", cols=2, rows=3, curtains=True):
-    """-> openings for k.wall as plain holes; their glass is made here. ops: openings as rect() and arched() give them; only those with the filling "window" get glass."""
+def pierced(k, ops, depth=0.22, mat="glass"):
+    """-> openings for k.wall as plain holes; the glass of those with the filling "window" is made here. For walls whose windows have glass of several materials."""
     out = []
     for o in ops:
         if o[1] == "window":
             b = o[0].bounds
             if k.small(b[2] - b[0], b[3] - b[1], 1e3) and not (k.lod < 2 and o[0].area > 0.4):
                 continue
-            glaze(k, o, depth if depth >= k.min * 0.6 else 0.0, mat, cols, rows, None if curtains else bare(k))
+            glaze(k, o, depth if depth >= k.min * 0.6 else 0.0, mat)
             out.append((o[0], "open"))
         else:
             out.append(o)
