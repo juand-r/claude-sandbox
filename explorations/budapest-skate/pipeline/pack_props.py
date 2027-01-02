@@ -3,7 +3,8 @@
 Array "pp", 8 words of 16 bits for each copy: x, z (2 cm from the centre of the region), y (cm above the sea), kind | variant << 8, yaw (65536 = 360 degrees),
 pitch | roll << 8 (half degrees, signed), tint | sky << 8, scale (128 = 1) | flags << 8.  "props" in the header: [first, count] for each of the 16 tiles.
 
-    python pack_props.py [k/n]            after pack_shops.py: memorial plaques hang beside the windows that it has given to the houses
+    python pack_props.py [k/n]            after pack_shops.py: memorial plaques hang beside the windows that it has given to the houses;
+                                          after pack_game.py: no car is parked where a task begins or has a gate or a blot
 """
 import json
 import re
@@ -23,7 +24,7 @@ import roof_posts
 import stairs_places
 import transit_room
 from landmark_solids import Solids
-from lane_places import in_the_way
+from lane_places import at_places, in_the_way
 from masts_places import onto_pavement
 from pack_buildings import replaced
 from pack_wires import Net, masts_in_use
@@ -33,6 +34,7 @@ from surface import Surface
 
 GROUND_CAR = 3.8                                                   # degrees by which a car leans that stands with two wheels on the kerb
 TIPPED = (17.0, 8.5)                                              # degrees: where the ground is steeper lengthways or sideways nobody parks; there a wall is missing on the map
+TASK_ROOM = 1.0                                                    # metres round the start, a gate or a blot of a task without a parked car: he is 0.84 m wide and turns there
 CONTAINER = {"glass": "glass_green", "plastic": "plastic_yellow", "paper": "paper_blue"}
 
 
@@ -211,6 +213,13 @@ def under_masts(c):
     return out
 
 
+def task_places():
+    """(e, n) of every start, gate and blot of the tasks.  They were chosen on the map, which knows no parked cars."""
+    tasks = json.loads((common.DATA / "game" / "missions.json").read_text(encoding="utf8"))
+    marks = [m for t in tasks for m in [t["start"], *(p for s in t["steps"] for p in [*s.get("gates", []), *s.get("spots", [])])]]
+    return np.array([(x, -z) for x, _, z, *_ in marks])
+
+
 def under_roofs(c):
     """Shelters below a roof that the map has drawn as well: the hall of a bus station, the long roof of a tram stop.  That roof is the shelter."""
     gone = replaced()
@@ -264,6 +273,10 @@ def main():
     driven = cars[in_the_way(c[cars])]
     print(f"{len(driven)} of {len(cars)} parked cars left out because the cars of the game drive there")
     c = np.delete(c, driven, axis=0)
+    cars = np.flatnonzero(np.char.startswith(list(K.KINDS), "car_")[c[:, 3].astype(int)])
+    marked = cars[at_places(c[cars], task_places(), TASK_ROOM)]
+    print(f"{len(marked)} of {len(cars)} parked cars left out because a task has a mark there")
+    c = np.delete(c, marked, axis=0)
     rx, rn = P.region_of(c[:, 0], c[:, 1])
     out = P.part_dir("props")
     tall = np.array([json.loads((common.DATA / "props" / f"{k}.json").read_text())["max"][1] for k in K.KINDS])

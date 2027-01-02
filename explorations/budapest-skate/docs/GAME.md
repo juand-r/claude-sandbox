@@ -272,7 +272,8 @@ With `--url http://127.0.0.1:8391/` the same plan is played on a release that a 
 1.5 m beside the height in the data, and it names places that lie in water. This is the check to run after each packing of the city.
 
 On the city of 26 December, with the landmarks and everything that stands in the streets, all places of all 40 tasks are reached. The robot jumps over gates and fences up to 1.3 m. `--reach` also names marks that
-lie in a bench, a bus stop or a parked car: two small ones are left (ii2 first hoop, ix2 third hoop).
+lie in a bench, a bus stop or a parked car. On the city of 2 January 2027 five of them lay in parked cars, which are placed anew in each packing. Since then `pack_game.py` runs before `pack_props.py`, and that step
+parks no car within 1 m of a start, a gate or a blot (`task_places()`), so none is left.
 
 Seconds of the robot / par time on that city, all 40 won. The seconds of tasks that failed first include the lost tries. The robot tries no short cuts and rides slowly round corners, so a player who knows his way is
 faster; it makes its combos at once, so in tasks of tricks (vi1, iii2, x2) a beginner is slower:

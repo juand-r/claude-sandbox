@@ -15,6 +15,7 @@
 #   signs                               pack_names.py words, pack_names.py, pack.py near (words.bin and the near files must come from the same run)
 #   a landmark                          pack_landmarks.py; when its outline, cut=, pads=, replaces= or deck= changed: all steps, with ONLY= the regions round it
 #   a vehicle                           pack_transit.py library
+#   tasks                               pack_game.py, then pack_props.py, pack_lamps.py, pack.py near (no car is parked on a mark)
 set -euo pipefail
 cd "$(dirname "$0")"
 PYTHON=${PYTHON:-/home/user/budapest-raw/venv/bin/python}
@@ -57,21 +58,21 @@ one pack_traffic.py             # 15  the lanes; pack_props.py keeps parked cars
 shared pack_marks.py            # 16
 shared pack_wires.py            # 17
 shared pack_shops.py            # 18  which window axes belong to which shop, and where the doors are; pack_props.py hangs the memorial plaques beside them
-shared pack_props.py            # 19
-shared pack_lines.py            # 20
-one pack_names.py words         # 21
-shared pack_names.py            # 22
-one pack_trees.py               # 23
-shared pack_walks.py            # 24
-one pack.py all                 # 25
-one pack_far.py                 # 26
-one pack_lamps.py               # 27
-shared pack_albedo.py           # 28
-one pack_albedo.py base         # 29
-one pack_landmarks.py           # 30
-one pack_transit.py library     # 31
-one pack_streets.py             # 32
-one pack_map.py                 # 33
-one pack_game.py                # 34
+one pack_game.py                # 19  the tasks; pack_props.py parks no car on their marks
+shared pack_props.py            # 20
+shared pack_lines.py            # 21
+one pack_names.py words         # 22
+shared pack_names.py            # 23
+one pack_trees.py               # 24
+shared pack_walks.py            # 25
+one pack.py all                 # 26
+one pack_far.py                 # 27
+one pack_lamps.py               # 28
+shared pack_albedo.py           # 29
+one pack_albedo.py base         # 30
+one pack_landmarks.py           # 31
+one pack_transit.py library     # 32
+one pack_streets.py             # 33
+one pack_map.py                 # 34
 one pack_rooms.py               # 35  things behind shop windows; needs only the figures of web/data/people
 echo "$(date -u +%H:%M:%S) all done"

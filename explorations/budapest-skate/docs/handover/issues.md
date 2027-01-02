@@ -76,7 +76,7 @@ Entries marked (wish) are things that the real place has and the game does not.
 - Scripts of landmarks that sort their file after the export (`shared_group8.py` and those that import `publish` from it) rewrite whatever path `kit.export` returns. A script of your own that replaces `kit.export` must return its own path.
 
 - **Tools that stop**: `tools/facade.mjs` and `pipeline/test_street.py` end with KeyError 'fence' at `pipeline/pack_ground.py:78` (tried on 29 December).
-- **Order of the steps**: `pipeline/pack_walks.py:125` (step 24) reads a file that step 33 writes; on a machine where it is missing, run `pack_map.py` once before `pack_all.sh`. `pipeline/packlib.py:112-115` goes on without a message when files of heights are missing.
+- **Order of the steps**: `pipeline/pack_walks.py:125` (step 25) reads a file that step 34 writes; on a machine where it is missing, run `pack_map.py` once before `pack_all.sh`. `pipeline/packlib.py:112-115` goes on without a message when files of heights are missing.
 
 ## Licences and data
 - **Address of the programs in the credits**: the licence of the map asks that everybody can get the data made from it or the way they were made (`docs/another_city/03_data.md`, section 6.4). The repository is public, but its address contains the name of an account: ask the person before it is printed in the game.
