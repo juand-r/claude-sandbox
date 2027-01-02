@@ -484,7 +484,7 @@ def tower(k):
                         with k.use("louvre"):
                             v.plane(k, v.rounded(0, 48.8, 0.3, 0.5, 7), -0.22)
         with k.use("tower"):
-            s8.skirt(k, ring(1.15), 50.5, ring(0.36), 56.6) if k.lod < 2 else v.square_turn(k, [(1.15, 50.3, 0.42), (0.34, 56.8, 0.1)])
+            s8.skirt(k, ring(1.15), 50.15, ring(0.36), 56.6) if k.lod < 2 else v.square_turn(k, [(1.15, 50.3, 0.42), (0.34, 56.8, 0.1)])
         if not k.lod:
             with k.use("carved"):
                 for i in range(8):

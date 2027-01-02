@@ -27,6 +27,7 @@ from landmarks.shared_lights import lit_windows  # noqa: E402
 
 FOOT = -1.5                                                         # walls go this far into the ground
 RAYS = (56, 32, 24)
+SMALLEST = 0.4                                                      # metres: smaller parts are left out of level 1, in the export and in the preview. Where such a part covers a joint the walls have to meet behind it
 PAINT = 0.68                                                         # roughness of a front that the newest photographs show freshly painted: up to 0.7 the renderer grows no soot and no streaks on it (docs/LANDMARK_KIT.md)
 
 
@@ -713,10 +714,50 @@ def place(ident, e, n, front, r=60):
     return s, s.outline(ident)
 
 
+APART = 0.012                                                      # metres
+
+
+def apart(build):
+    """The same model, where no two faces of different materials lie in one plane: they would flicker. Of two that do, the one that was built later moves APART outwards."""
+    def moved(k):
+        build(k)
+        if k.lod == 2:
+            return
+        v, n, uv, aux, f, m, s = k.arrays()
+        t = v[f]
+        c = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
+        face = c / np.linalg.norm(c, axis=1)[:, None]
+        d = (face * t[:, 0]).sum(1)
+        pairs = []
+        group = np.unique(np.round(face * 60).astype(int), axis=0, return_inverse=True)[1].ravel()
+        order = np.lexsort((d, group))
+        for w in np.split(order, np.flatnonzero((np.diff(group[order]) != 0) | (np.diff(d[order]) > 0.004)) + 1):
+            if len(np.unique(m[w])) < 2:
+                continue
+            axis = np.abs(face[w[0]]).argmax()
+            flat = shapely.polygons(np.delete(t[w], axis, axis=2))
+            a, b = shapely.STRtree(flat).query(flat, predicate="intersects")
+            a, b = a[(w[a] < w[b]) & (m[w[a]] != m[w[b]])], b[(w[a] < w[b]) & (m[w[a]] != m[w[b]])]
+            big = shapely.area(shapely.intersection(flat[a], flat[b])) > 0.0005
+            pairs += zip(w[b[big]], w[a[big]])
+        up = np.zeros(len(f), int)
+        for later, first in sorted(pairs):
+            up[later] = max(up[later], up[first] + 1)
+        on = np.flatnonzero(up)
+        if len(on):
+            q = f[on].ravel()
+            f[on] = np.arange(len(q)).reshape(-1, 3) + len(v)
+            k.v, k.n, k.uv, k.aux = [v, v[q] + np.repeat(face[on] * (up[on] * APART)[:, None], 3, axis=0)], [n, n[q]], [uv, uv[q]], [aux, aux[q]]
+            k.f, k.m, k.solid, k.count = [f], [m], [s], len(v) + len(q)
+            print(f"apart: {len(on)} triangles of level {k.lod} moved out of the plane of another material")
+    return moved
+
+
 def publish(name, build, thin=True, **options):
     """Export: windows of level 2 are lit one by one, and what nobody can see is left out of level 0."""
     options.setdefault("rays", RAYS)
-    b = lit_windows(build)
+    options.setdefault("smallest", SMALLEST)
+    b = lit_windows(apart(build))
     s8.export(name, seen_only(b) if thin else b, **options)
 
 
@@ -724,14 +765,15 @@ def main(name, build, argv, **options):
     """Command line of all scripts of the group:  <script>  exports;  <script> preview out.png  makes six views;
     <script> views out.png eye at fov [eye at fov ...] [lod=n] [size=900x700] [sun=azimuth,height] [night=1]  makes these views (eye and at: x,y,z);
     <script> beside out.png photo eye_x,eye_y,eye_z at_x,at_y,at_z fov [x0,y0,x1,y1] [lod=n]  puts the model beside a photograph, seen from the same place."""
+    _kit.MIN_SIZE = (_kit.MIN_SIZE[0], options.get("smallest", SMALLEST), _kit.MIN_SIZE[2])
     if argv[1:2] == ["preview"]:
         lod = int(argv[3]) if len(argv) > 3 else 0
-        _kit.preview(build, argv[2], lod=lod)
+        _kit.preview(apart(build), argv[2], lod=lod)
     elif argv[1:2] == ["views"]:
         num = lambda t: tuple(float(q) for q in t.split(","))
         opt = dict(a.split("=") for a in argv[3:] if "=" in a)
         w = [a for a in argv[3:] if "=" not in a]
-        _kit.preview(build, argv[2], views=[(num(w[i]), num(w[i + 1]), float(w[i + 2])) for i in range(0, len(w), 3)], size=tuple(int(q) for q in opt.get("size", "900x700").split("x")),
+        _kit.preview(apart(build), argv[2], views=[(num(w[i]), num(w[i + 1]), float(w[i + 2])) for i in range(0, len(w), 3)], size=tuple(int(q) for q in opt.get("size", "900x700").split("x")),
                      lod=int(opt.get("lod", 0)), sun=num(opt["sun"]) if "sun" in opt else (215, 38), night="night" in opt)
     elif argv[1:2] == ["beside"]:
         num = lambda t: tuple(float(q) for q in t.split(","))
