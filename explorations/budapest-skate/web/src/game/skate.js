@@ -196,15 +196,15 @@ export class Skate {
     this.up[0] = this.up[2] = 0; this.up[1] = 1; this.record(); this.was.set(this.now);
   }
 
-  // The nearest place on the ground, not on a roof or in the water, with room to stand.  Puts p there and leaves the answer in body.ground.
+  // The nearest place on the ground, not on a roof or in the water, with room to stand and a way out.  Puts p there and leaves the answer in body.ground.
   street(x, z) {
-    const { body, p } = this, G = body.ground;
+    const { body, p } = this, G = body.ground, kept = new Set();
     for (let r = 0; r < 240; r = r * 1.04 + 1) for (let k = 0, n = Math.min(120, 1 + Math.ceil(r * 3)); k < n; k++) {
       p[0] = x + r * Math.sin(k / n * 2 * Math.PI); p[2] = z - r * Math.cos(k / n * 2 * Math.PI);
       if (!this.floor(p[0], p[2])) continue;
       const m = this.material(G.surf); if (m.water || !m.street && r < 40) continue;
       p[1] = G.y; const y = G.y, surf = G.surf, n0 = G.n[0], n1 = G.n[1], n2 = G.n[2];
-      if (body.touch(p, BODY.step)) continue;
+      if (body.touch(p, BODY.step) || !this.room.leads(p, kept)) continue;
       G.y = y; G.surf = surf; G.n[0] = n0; G.n[1] = n1; G.n[2] = n2; return true;
     }
     return false;

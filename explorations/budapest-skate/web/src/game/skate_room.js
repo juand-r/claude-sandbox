@@ -1,11 +1,14 @@
 // Room to stand.  A place on the map (the mark of a task, a search, the end of a journey) may lie in a bench, a fence or a parked car, and those come a moment
 // after the street.  Whoever is set down there would be stuck: in the first seconds, while he has not gone away, he is moved to free ground beside it.
 import { SURF } from '../world/collide.js';
+import { BODY } from './skate_body.js';
 
 const WATCH = 4, GONE = 3, EVERY = 0.2;                            // seconds after the arrival; metres after which he is on his way; seconds between two looks
 const FAR = 9, STRIDE = 0.5;                                       // metres that he is moved at most; metres between two places that are tried
 const WIDE = 0.25, HIGH = 0.6;                                     // a ball so wide, with its middle so high above the ground, must touch nothing upright: a little less than his own (BODY), since he may stand at a wall
 const LEVEL = 1, OVER = 4;                                         // metres of height between the old and the new place; a thing with its top so high above the ground may be one he stands in
+const GRID = 0.5, AWAY = 12, UP = 0.5, DOWN = 3;                    // metres: squares for the search of a way out; so far he must get; steps that he climbs and jumps down on it
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 export class Room {
   constructor(body) { this.body = body; this.t = Infinity; this.from = [0, 0]; this.free = true; this.touch = (x, y, z, d, surf) => { if (Math.abs(y) < 0.6) this.free = false; }; }
@@ -15,6 +18,23 @@ export class Room {
   stands(x, y, z) {
     const { world, ground } = this.body; this.free = true; world.sphere([x, y + HIGH, z], WIDE, this.touch);
     return this.free && !(world.down(x, z, y + OVER, ground) && ground.surf >= SURF.prop && ground.y > y + 0.3);
+  }
+
+  // Whether he gets AWAY from p by himself.  Closed yards, halls of a model where the map has a yard, and strips of ground under a wall would keep him.
+  // kept: the squares already known to do so.
+  leads(p, kept) {
+    const b = this.body, key = (i, j) => i * 65536 + j, i0 = Math.round(p[0] / GRID), j0 = Math.round(p[2] / GRID); if (kept.has(key(i0, j0))) return false;
+    const seen = new Set([key(i0, j0)]), rings = [[[i0, j0, p[1]]]], s = [0, 0, 0];            // squares still to look at by their distance from p; the farthest comes first
+    for (let r = 0; r >= 0;) {
+      const at = rings[r]?.pop(); if (!at) { r--; continue; }
+      for (const [di, dj] of SIDES) {
+        const i = at[0] + di, j = at[1] + dj, d = Math.round(Math.hypot(i - i0, j - j0)); if (seen.has(key(i, j))) continue;
+        s[0] = i * GRID; s[2] = j * GRID; if (!b.under(s[0], s[2], at[2] + UP)) continue;
+        s[1] = b.ground.y; if (s[1] < at[2] - DOWN || b.touch(s, BODY.step)) continue;
+        if (d * GRID > AWAY) return true; seen.add(key(i, j)); (rings[d] ??= []).push([i, j, s[1]]); r = Math.max(r, d);
+      }
+    }
+    for (const k of seen) kept.add(k); return false;
   }
 
   // The free place nearest to p, [x, y, z], when p itself is not free and he has just arrived there; else null.

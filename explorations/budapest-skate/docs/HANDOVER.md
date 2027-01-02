@@ -87,7 +87,7 @@ Nothing of the work is lost, but the data have to be made again: fetch the sourc
 
 ### Faults that are known and still open
 
-`handover/issues.md`, and the lists "OPEN" at the end of each report in `handover/reports/round6_*.txt`. From version 5: at 3182.5, -2298.1 in the Széchenyi Bath three rides stood without a floor below them; nobody has looked for the hole yet. Not before somebody asks for it: another layer of things for other times (`ERAS.md`) and new game mechanics.
+`handover/issues.md`, and the lists "OPEN" at the end of each report in `handover/reports/round6_*.txt`. Not before somebody asks for it: another layer of things for other times (`ERAS.md`) and new game mechanics.
 
 ## Data that are not in git
 

@@ -14,6 +14,7 @@ from scipy.spatial import cKDTree
 import common
 import container
 import pack_buildings
+import packlib
 
 STEP = 0.4                                                          # m: the floor of a model may lie this much above the ground on which a thing stands
 CROWN = 0.8                                                         # a branch may touch a roof: only this share of a tree counts
@@ -96,6 +97,7 @@ def inside(e, n, foot, top):
 
 NARROW = 1.0                                                        # m: strips narrower than this between a model and the outline of the old building stay as they are
 EAVES = 1.5                                                         # m by which a yard reaches under its edge on the map, which is the eaves of the model; the wall stands further back
+STAND = 0.5                                                         # m: on a narrower strip under a wall nobody can stand, but the skater was set down there, inside the building (Széchenyi Bath)
 SMALL = 0.1                                                         # m2 on the map: smaller faces are details that cover nothing alone
 
 
@@ -114,10 +116,11 @@ def bare(box, ground):
     """[polygon]: places in a box that a replaced building covered and neither its model nor the polygons "ground" do, such as a courtyard that the map had filled in.
     The ground step leaves a hole under every building; there one would see the sky below one's feet."""
     old, faces, tree = _replaced()
-    out = []
+    own, out = np.array(packlib.landmark_ground("cut"), object), []            # where a model brings its own floor
     for g in shapely.get_parts(shapely.intersection(shapely.union_all(old[shapely.intersects(old, box)], grid_size=0.01), box)):       # joined: a yard can lie across the parts of a building
-        laid = shapely.union_all(ground[shapely.intersects(ground, g)], grid_size=0.01)
+        laid = shapely.union_all([*ground[shapely.intersects(ground, g)], *own[shapely.intersects(own, g)]], grid_size=0.01)
         open_ = shapely.difference(g, shapely.union_all([laid, *faces[tree.query(g, predicate="intersects")]], grid_size=0.01))
         open_ = open_.buffer(-NARROW / 2, join_style="mitre").buffer(NARROW / 2 + EAVES, join_style="mitre")
-        out += [x for x in shapely.get_parts(shapely.difference(shapely.intersection(open_, g), laid)) if x.geom_type == "Polygon" and x.area > NARROW]
+        left = shapely.difference(shapely.intersection(open_, g), laid)
+        out += [x for x in shapely.get_parts(left) if x.geom_type == "Polygon" and x.area > NARROW and not x.buffer(-STAND / 2).is_empty]
     return out

@@ -69,7 +69,7 @@ Entries marked (wish) are things that the real place has and the game does not.
 
 ## Game and tests
 - **On the sloping walls of the castle** the picture jumps by up to half a metre while he climbs (x 12.6, height 134, z 392). Cause: he is set anew onto each facet of the wall (`skate_wall.js`).
-- **Traces of the long rides**: in about 19 hours at the landmarks (two seeds) the robots still meet 22 shifts of 0.3 m and more, ten moments without a floor below them, five frames above the highest speed and one below the ground. Three of the ten are at one place in the Széchenyi Bath, 3182.5, -2298.1: look for the hole there first.
+- **Traces of the long rides**: in about 19 hours at the landmarks (two seeds) the robots still meet 22 shifts of 0.3 m and more, ten moments without a floor below them, five frames above the highest speed and one below the ground. Three of the ten were at one place in the Széchenyi Bath, 3182.5, -2298.1: no hole, he had been set down on a strip of ground under its wall (closed on 2 January, docs/SKATING.md).
 - **Letters of 150 percent on an upright phone** (390x844): the Reset button lies 18 px over the hints while a task has four lines (`ui.css`, `.slim`).
 - **Long tests** (`ROBOT_MINUTES=20 ROBOT_LANDMARKS=all DATA_DIR=<packed city> node --test tests/skate_robot.test.mjs`, `tests/enemy_city.test.mjs`, `tests/*.page.mjs`) have to run again on every release.
 - `pipeline/facades_ref/build_json.py` (line 15) and `build_md.py` (line 79) write to a fixed path in the main checkout.

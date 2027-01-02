@@ -156,6 +156,14 @@ test('with his nose at a wall or in a corner he turns to the side with more room
   const g = await stage([plain(), wall(-40, -1, 40, -1)], { z: 0.5 }); g.play(1, hold(FORWARD)); g.play(1, hold({ move: [0, -1] })); g.play(2, () => {}); const a = g.player.heading; g.play(1, () => {}); assert.ok(Math.abs(g.player.heading - a) < 0.01);
 });
 
+test('set down in a closed yard or on a strip of ground under a wall he stands at the nearest place with a way out; a yard with a gate is good', async () => {
+  const street = new Mesh().level(12, -200, 200, 200, GROUND, C.road), yard = new Mesh().level(-5, -5, 12, 5, GROUND, C.court), strip = new Mesh().level(-0.05, -8, 0.05, 8, GROUND, C.court);
+  const wall = (ax, az, bx, bz) => new Mesh().quad([ax, 100, az], [bx, 100, bz], [bx, 112, bz], [ax, 112, az], WALL), round = [wall(-5, -5, 5, -5), wall(5, 5, -5, 5), wall(-5, 5, -5, -5)];
+  const at = async (...meshes) => { const g = await stage([street, ...meshes]); g.skate.place(0, 0, 0); for (let i = 0; i < 9; i++) g.frame(); assert.equal(g.skate.waiting, null); return g.player.pos; };
+  let p = await at(yard, ...round, wall(5, -5, 5, 5)); assert.ok(p[0] > 5, `out of the closed yard: ${p}`);
+  p = await at(strip); assert.ok(p[0] > 12, `off the strip: ${p}`);
+  p = await at(yard, ...round, wall(5, -5, 5, -0.8), wall(5, 0.8, 5, 5)); assert.ok(Math.hypot(p[0], p[2]) < 0.3, `in the yard with a gate: ${p}`);
+});
 test('put on a bridge that is still on its way he waits for it instead of standing on the quay below; when none comes he takes the quay', async () => {
   const deck = new Mesh().level(-6, -60, 6, 60, GROUND + 9, C.bridge_deck), on = async (late) => {
     const g = await stage(plain(C.quay)); g.landmarks = { done: false }; g.skate.place(0, 0, 0.5, GROUND + 9); for (let i = 0; i < 700; i++) g.frame(); assert.ok(g.skate.waiting, 'he waits'); assert.equal(g.skate.stands, false);
