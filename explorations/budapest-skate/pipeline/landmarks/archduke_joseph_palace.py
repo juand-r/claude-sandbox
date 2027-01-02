@@ -41,7 +41,7 @@ def materials(k):
     k.material("taupe", "#a0968b", rough=new, pattern="rustic", size=(60.0, 0.42), line=0.018, color2="#6f665c", vary=0.04)   # front between the towers
     k.material("boss", "#d0c7b7", rough=new, pattern="ashlar", size=(0.55, 0.25), line=0.014, color2="#b9ad9b", color3="#c4baa8", vary=0.12)   # rough hewn blocks
     k.material("base", "#c9c0b0", rough=new, pattern="ashlar", size=(1.5, 0.6), line=0.02, color2="#a59a88", vary=0.07)
-    k.material("cellar", "#c9b795", rough=new, pattern="ashlar", size=(0.5, 0.31), line=0.014, color2="#a8966f", color3="#b9a988", vary=0.14)
+    k.material("cellar", "#cdc1af", rough=new, pattern="ashlar", size=(0.5, 0.31), line=0.014, color2="#a79a86", color3="#bbae9b", vary=0.14)
     k.material("trim", "#dad4c8", rough=new, vary=0.05)
     k.material("panel", "#a0968a", rough=new, vary=0.22)
     k.material("glass", "#3c4650", rough=0.12, kind="window", pattern="panes", size=(0.6, 1.35), line=0.085, color2="#e6e4de", sash="transom", inside="hall", lit=0.2)
