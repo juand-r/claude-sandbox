@@ -35,7 +35,7 @@ ARCH = A + 10.6                                                                 
 
 def materials(k):
     k.material("frame", "#b59f82", rough=0.8, vary=0.1)
-    k.material("mosaic", "#4b838c", rough=0.3, pattern="brick", size=(0.36, 0.12), line=0.012, color2="#8fa9a9", color3="#79a9ad", vary=0.34)
+    k.material("mosaic", "#547e90", rough=0.3, pattern="brick", size=(0.36, 0.12), line=0.012, color2="#a0afb5", color3="#7e9dae", vary=0.34)
     k.material("glass", "#48545b", rough=0.08, kind="window", pattern="panes", size=(1.03, 1.9), color2="#8d9292", line=0.07, lit=0.45, sash="transom", inside="home")
     k.material("old", "#4a5258", rough=0.1, kind="window", pattern="panes", size=(0.62, 0.95), color2="#e2dfd6", line=0.09, lit=0.5, sash="transom")
     k.material("shop", "#23282b", rough=0.07, kind="window", pattern="panes", size=(1.6, 2.4), color2="#2e3132", line=0.08, lit=1.0, inside="hall")
