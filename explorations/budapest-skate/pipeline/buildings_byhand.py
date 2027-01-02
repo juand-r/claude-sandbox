@@ -50,6 +50,7 @@ FIXES = {
     # Houses beside a landmark, measured in photographs with the landmark as the scale: Andrassy ut 37 and 41 (2023, left and right of number 39; the map knows only four storeys) and
     # Rumbach Sebestyen utca 9 (2025, right of the synagogue).  Rakoczi ut 16 (2017): ledge under its set-back top floor, one metre under the slab of number 18.
     "r1791828": {"eave": 21.8}, "r1783332": {"eave": 22.0}, "r3483716": {"eave": 13.1, "levels": 3}, "w259308692": {"eave": 25.7, "levels": 7},
+    "r3515367": {"eave": 24.0},                                                      # Rakoczi ut 19, right of the Urania, measured beside it
 }
 
 
