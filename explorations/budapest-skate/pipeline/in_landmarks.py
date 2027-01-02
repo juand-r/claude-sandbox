@@ -103,6 +103,9 @@ UNDER = 3.0                                                         # m: so far 
 OWN = (-3.0, 0.35)                                                  # m above the ground: what a model has between these heights is its own floor; what lies deeper is another storey, such as the stairs below the Fisherman's Bastion
 TREAD = 0.02                                                        # m2 on the map: the smallest piece of such a floor
 SLIVER = 0.04                                                       # m: narrower strips are left out
+KNEE = 0.7                                                          # m above the ground: there the walls of a model are looked for
+NARROWEST = 0.5                                                     # m: a narrower opening between two walls lets nobody through
+BEHIND = 0.3                                                        # m by which the ground reaches under a wall
 
 
 @functools.lru_cache(None)
@@ -136,15 +139,37 @@ def _floors(height):
     return faces, shapely.STRtree(faces)
 
 
+@functools.lru_cache(None)
+def _walls(height):
+    """-> where the walls of the models stand KNEE above the ground, as lines of the map, and a tree of them.  height: function of e and n"""
+    lines = []
+    for t in placed():
+        a = t[..., 2] - height(*t[..., :2].mean(1).T)[:, None] - KNEE
+        k = (a.min(1) < 0) & (a.max(1) > 0)
+        p, q, a, b = t[k], np.roll(t[k], -1, 1), a[k], np.roll(a[k], -1, 1)
+        hit = (a > 0) != (b > 0)                                    # two sides of each of these faces
+        lines.append((p[hit] + (q[hit] - p[hit]) * (a[hit] / (a[hit] - b[hit]))[:, None])[:, :2].reshape(-1, 2, 2))
+    lines = shapely.linestrings(np.concatenate([np.zeros((0, 2, 2)), *lines]))
+    return lines, shapely.STRtree(lines)
+
+
+def _before(beside, on, walls):
+    """The part of `on` that one gets to from the ground beside it without going through a wall.  Behind the walls nobody sees it, and the skater was set down there, inside the building."""
+    free = shapely.get_parts(_areas(shapely.difference(shapely.union(beside, on, grid_size=0.01), walls)))
+    free = free[shapely.area(shapely.intersection(free, beside)) > SMALL]
+    return _areas(shapely.intersection(shapely.union_all(free).buffer(NARROWEST / 2 + BEHIND, join_style="mitre", mitre_limit=2).simplify(SLIVER), on))
+
+
 def edges(box, ground, land, height):
     """[(polygon, number of the polygon in "ground" that goes on there)]: the street under the edge of the models in a box.  land: False for the polygons of "ground" that are water and do not go on.
     On the map a building ends where its eaves do, and the walls of the model stand further back or follow another line.  Nothing lay between both: along many walls one saw the sky through a strip up to
-    1.6 m wide, and the stairs far below through the pavement in front of the Fisherman's Bastion.  A cornice or a balcony covers nothing here, because one looks under it."""
-    own, (floors, tree), out = np.array(packlib.landmark_ground("cut"), object), _floors(height), []
+    1.6 m wide, and the stairs far below through the pavement in front of the Fisherman's Bastion.  A cornice or a balcony covers nothing here, because one looks under it.  The walls are the end: see _before."""
+    own, (floors, tree), (lines, near_wall), out = np.array(packlib.landmark_ground("cut"), object), _floors(height), _walls(height), []
     for g in _gone(box):
         near = np.flatnonzero(land & shapely.dwithin(ground, g, SLIVER))
         beside = [_areas(x) for x in shapely.intersection(ground[near], g.buffer(UNDER + 1))]
-        on = [_areas(x) for x in shapely.intersection(shapely.buffer(beside, UNDER, join_style="mitre", mitre_limit=2), g)]
+        walls = shapely.union_all(shapely.buffer(lines[near_wall.query(g.buffer(UNDER), predicate="intersects")], NARROWEST / 2, quad_segs=2))
+        on = [_before(b, _areas(x), walls) for b, x in zip(beside, shapely.intersection(shapely.buffer(beside, UNDER, join_style="mitre", mitre_limit=2), g))]
         full = _areas(shapely.union_all([*ground[shapely.intersects(ground, g)], *own[shapely.intersects(own, g)], *floors[tree.query(g, predicate="intersects")]], grid_size=0.01))
         for k in np.argsort(-shapely.area(on)):                     # where two meet, the larger one goes first
             left = _areas(shapely.difference(on[k], full, grid_size=0.01))
