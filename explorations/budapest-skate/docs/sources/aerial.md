@@ -54,7 +54,7 @@ What is mixed up most: brown and grey flat roofs of villas that are taken for ti
 In the regions of the game 124,869 roofs (92 %) have what the photograph of 2016 shows, 2,124 what the one of 2025 shows, and 8,241 were drawn from their neighbours. 3 % of the roofs have two coverings of different tints.
 
 **Two runs are not quite equal.** One of the things the program looks at is the height of the house, and that height depends a little on the form that the roof got the time before. When `roofs_seen.py` ran again on its own result, 2 % of the roofs changed between flat and pitched, nearly all of them roofs about which it was undecided (likelihood near 0.54).
-4 % got another covering, and 11 % became sure or unsure of their kind of slope. So run it only when the map, the photographs or the readings have changed, and pack everything from `buildings.py` on afterwards. With the same table `buildings.py` always makes the same houses.
+4 % got another covering, and for 11 % it named another kind of slope, or was sure about one only once. So run it only when the map, the photographs or the readings have changed, and pack everything from `buildings.py` on afterwards. With the same table `buildings.py` always makes the same houses.
 
 ## From the colour in the photograph to the colour of the material
 
