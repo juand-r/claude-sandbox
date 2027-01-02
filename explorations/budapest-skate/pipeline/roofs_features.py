@@ -16,7 +16,7 @@ GREY = np.array([0.30, 0.55, 0.15])
 COLOURED, GREENISH, WHITE = 9.0, 7.0, (82.0, 12.0)             # chroma (CIELAB) from which a pixel is warm, green or blue; lightness and chroma of white
 KINDS = ("warm", "green", "blue", "white", "grey")
 TRIM = 0.1                                                     # share of the darkest and of the lightest pixels that does not count for the colour: windows, chimneys, glints
-TWO = 0.30                                                     # a roof has two coverings if the second kind of pixels has this share
+TWO, APART = 0.30, 10.0                                        # a roof has two coverings if the second kind of pixels has this share and another tint (distance in a and b of CIELAB); less is one covering in sun and shade
 BRIGHTNESS, EVEN = ("L10", "L50", "L90"), ("sL", "sa", "sb")
 
 
@@ -46,22 +46,31 @@ def quantile(value, own, first, count, q):
     return out
 
 
-def colour(light, lab, kind, own, n):
-    """The colour of the larger covering of each roof, linear, and whether there is a second one.  light: linear colour of the pixels."""
-    group = np.select([kind == 0, kind == 1], [0, 1], 2)        # warm, green, and all that is grey, white or blue
-    size = np.zeros((n, 3))
-    np.add.at(size, (own, group), 1)
-    total = np.maximum(size.sum(1), 1)
-    use = group == size.argmax(1)[own]
-    o, c, v = own[use], light[use], lab[use, 0]
-    count = np.bincount(o, minlength=n)
+def middle_colour(light, lightness, own, n):
+    """Mean colour of each house [n, 3] without its darkest and its lightest pixels, linear; NaN without pixels."""
+    count = np.bincount(own, minlength=n)
     first = np.r_[0, np.cumsum(count)]
-    low, high = quantile(v, o, first, count, TRIM), quantile(v, o, first, count, 1 - TRIM)
-    k = (v >= low[o]) & (v <= high[o])
-    weight = np.maximum(np.bincount(o[k], minlength=n), 1)
-    mean = np.stack([np.bincount(o[k], c[k, i], n) / weight for i in range(3)], 1)
-    mean[count == 0] = np.nan
-    return mean, np.sort(size, 1)[:, 1] / total > TWO
+    low, high = quantile(lightness, own, first, count, TRIM), quantile(lightness, own, first, count, 1 - TRIM)
+    k = (lightness >= low[own]) & (lightness <= high[own])
+    weight = np.bincount(own[k], minlength=n)
+    mean = np.stack([np.bincount(own[k], light[k, i], n) / np.maximum(weight, 1) for i in range(3)], 1)
+    mean[weight == 0] = np.nan
+    return mean
+
+
+def colours(light, lab, kind, own, n):
+    """shares [n, 3] of the warm, the green and the other pixels; colours [n, 4, 3] of these three and of all together, linear; whether the roof has two coverings [n].  light: linear colour of the pixels."""
+    group = np.select([kind == 0, kind == 1], [0, 1], 2)
+    shares, tint = np.zeros((n, 3)), np.zeros((n, 3, 2))
+    np.add.at(shares, (own, group), 1)
+    np.add.at(tint, (own, group), lab[:, 1:])
+    tint /= np.maximum(shares, 1)[:, :, None]
+    shares /= np.maximum(shares.sum(1, keepdims=True), 1)
+    second, first = np.argsort(shares, 1)[:, 1:].T
+    rows = np.arange(n)
+    two = (shares[rows, second] > TWO) & (np.linalg.norm(tint[rows, first] - tint[rows, second], axis=1) > APART)
+    parts = [group == i for i in range(3)] + [np.ones(len(own), bool)]
+    return shares, np.stack([middle_colour(light[k], lab[k, 0], own[k], n) for k in parts], 1), two
 
 
 def block(r):
@@ -98,7 +107,7 @@ def block(r):
         f[form + "_turn"] = spread
     visible, whole, leaves, shadow = r["count"].T
     f.update(seen=visible / np.maximum(whole, 1), leaves=leaves / np.maximum(visible, 1), shadow=shadow / np.maximum(visible, 1), rough=r["rough"] / np.maximum(middle, 20), fit=r["fit"])
-    f["colour"], f["two"] = colour(light, lab, kind, own, n)
+    f["shares"], f["colours"], f["two"] = colours(light, lab, kind, own, n)
     f.update(small(r["small"] @ GREY, r["angle"], middle))
     return f
 

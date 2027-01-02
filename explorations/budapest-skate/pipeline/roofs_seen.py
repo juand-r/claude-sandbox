@@ -5,7 +5,8 @@ The photograph of 2016 shows four pixels for each square metre of a roof.  roofs
 1  flat or pitched     boosted trees learn it from the roofs whose form is in the map and from those read by eye (roofs_read.tsv).  Tags that the photograph plainly contradicts are left out of the lesson.
 2  gabled, hipped ...  the same, learned from the tagged roofs that slope.  It counts only where it is sure (SURE).
 3  covering            learned from the roofs read by eye.  A flat roof has no tiles, and one that slopes has no gravel.  The covering and the roofs of the neighbours have a say in step 1 as well.
-4  colour              the mean of the pixels of the larger covering, in the light of the photograph.  roofs_table.py makes of it the colour of the clean material, which the shader of the roofs then ages.
+4  colour              the mean of the pixels, on a roof with two coverings of those that have the tint of the one that was chosen, in the light of the photograph.  roofs_table.py makes of it the colour of the
+                       clean material, which the shader of the roofs then ages.
 5  since 2016          a roof that has another colour in the photograph of 2025 (roofs_later.py) gets that one.
 6  the rest            a house without enough pixels (too small, under trees, built later) gets form, covering and colour of a house of the same style and about the same size in the neighbourhood, drawn by a dice: so
                        the shares of each quarter are those that were seen there.
@@ -55,6 +56,8 @@ LIKE = {"eclectic": 0, "secession": 0, "palace": 0, "baroque": 0, "church": 0, "
         "industrial_shed": 5, "industrial_brick": 5, "glasshouse": 5}              # styles whose roofs are alike
 ON_FLAT = {"white": "bitumen", "metal_green": "bitumen"}                             # what a word of the readings means on a flat roof: sheets of white plastic and of green felt are laid like felt
 ON_SLOPE = {"white": "metal_grey", "concrete": "tile_grey", "gravel": "tile_grey"}   # and on one that slopes
+TINTS = (("tile_red", "tile_brown", "metal_red"), ("metal_green", "grass"))           # coverings of clay colour, and green ones; all others are grey or white: the order of roofs_features.colours()
+FEWEST = 0.15                                                                        # share of the pixels from which a tint counts
 NEVER_FLAT, NEVER_SLOPE = buildings_roof.TILED, ("gravel", "concrete", "grass")
 PITCHED = ("gabled", "hipped", "half-hipped", "mansard", "pyramidal", "skillion")
 DOZEN, AROUND, CHANGED = 12, 40, 2.5                      # since 2016: pixels of 2025 from which a colour counts; roofs around one that show how the light of the two pictures differs there; a roof has changed if its
@@ -108,7 +111,7 @@ def crossed(X, y, squares_, make):
 
 def flatness(H, f):
     """How likely each roof is flat [n], learned from the tags of the others, NaN where nothing is seen.  What is said of a tagged roof comes from a model that has not seen it."""
-    names = [k for k in f if k not in ("colour", "two")]
+    names = [k for k in f if k not in ("shares", "colours", "two")]
     styles = {s: i for i, s in enumerate(sorted(set(H["style"])))}
     X = np.column_stack([f[k] for k in names] + [H[k] for k in OUTLINE] + [[styles[s] for s in H["style"]]]).astype(np.float32)
     known = np.flatnonzero((H["tag"] != "") & (f["pixels"] >= ENOUGH) & ~H["landmark"] & ~H["mast"])
@@ -215,6 +218,14 @@ def best(names, p, means, never):
     return total.argmax(1)
 
 
+def tone(f, covering):
+    """Colour of each roof [n, 3].  covering: numbers in packlib.ROOF_MATS."""
+    rows, warm, green = np.arange(len(covering)), *(np.isin(covering, [P.ROOF_MATS.index(x) for x in names]) for names in TINTS)
+    group = np.select([warm, green], [0, 1], 2)
+    group = np.where(f["shares"][rows, group] >= FEWEST, group, f["shares"].argmax(1))
+    return f["colours"][rows, np.where(f["two"], group, 3)]
+
+
 def together(group, value, weight):
     """Mean of each group, NaN for groups without weight, for each of its members."""
     ok = weight > 0
@@ -278,17 +289,18 @@ def main():
     f = F.features(n, H["turned"])
     lies = f["fit"] >= LIES
     seen = (f["pixels"] >= ENOUGH) & lies
-    print(f"{seen.sum()} roofs are seen in the photograph, {seen[H['core']].mean():.1%} of those in the regions of the game; {f['two'][seen].mean():.1%} have two coverings, the larger one counts; {time.time() - t:.0f} s", flush=True)
+    print(f"{seen.sum()} roofs are seen in the photograph, {seen[H['core']].mean():.1%} of those in the regions of the game; {f['two'][seen].mean():.1%} have two coverings; {time.time() - t:.0f} s", flush=True)
     flat, X = flatness(H, f)
     shape = kinds_of_slope(H, f, X, flat)
     print(f"{time.time() - t:.0f} s", flush=True)
     c = Coverings(H, f, flat, [(number[i], form, cover) for i, part, form, cover in read if part != "test" and i in number])
     k = np.flatnonzero(seen)
     p, flat[k] = c.all(k)
-    source, light, warm = seen.astype(np.uint8), f["colour"], np.where(seen, f["warm"], np.nan)
+    source, warm = seen.astype(np.uint8), np.where(seen, f["warm"], np.nan)
     on_flat, on_slope = np.zeros(n, np.uint8), np.zeros(n, np.uint8)
     on_flat[k], on_slope[k] = best(c.names, p, ON_FLAT, NEVER_FLAT), best(c.names, p, ON_SLOPE, NEVER_SLOPE)
     flat = together(H["group"], np.nan_to_num(flat), np.where(seen, np.minimum(f["pixels"], MUCH), 0))
+    light = tone(f, np.where(flat > 0.5, on_flat, on_slope))
 
     with np.load(R.OUT) as z:
         new, colour = since(H, {name: z[name] for name in z.files}, lies)
