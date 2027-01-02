@@ -205,3 +205,20 @@ Practice aloud is slow because a verdict only says "better" or "worse", and beca
 this problem: learn a model of one's own body first, and use it to compute in which direction to move. `learn/inner.py` records the mouth's own varied speech, trains a network that predicts the
 spectrum from the movements, and `learn/imagine.py` then improves the plans on imagined sentences by gradient descent through this network and the small listener.
 The network never makes a sound that anybody hears. Every result is tested aloud with the real physics. The long run was stopped after 34 minutes to make room for this.
+
+## Second round of imagination (06:35 to 07:31)
+| plans | wrong words, Moonshine, 100 development sentences | predicted naturalness (UTMOS22, 24 sentences) |
+|---|---|---|
+| after practice aloud | 13.9% (10.5 to 17.6) | 3.67 |
+| after 4 minutes of imagination with the small listener | 9.3% (6.7 to 12.2) | 3.77 |
+| after 9 more minutes, with the stand-in for the large listeners | 6.3% (4.4 to 8.4) | 3.90 |
+| human recordings of the same sentences | 4.8% (3.2 to 6.6) | 4.2 |
+
+The imagination never tried to improve the predicted naturalness. The two large listeners took no part in the first round and still liked its result better (0.794 to 0.848 and 0.789 to 0.831).
+How well the imagination knows which of 16 variations will be understood better: correlation 0.77 with the small listener, 0.68 with the large ones judging real sound.
+The inner model predicts the spectrum of new sentences to within 2.0 dB on average (94% of the variance), counting only what lies less than 36 dB below the voice.
+Two further trials from there, a weaker pull toward the old plans and a bending table of 48 instead of 16, gained 0.006 and 0.004 log units: the adult has nearly converged by this measure.
+
+## Interruption
+The machine stopped at 07:44 UTC on 23 December, about six hours after the start, in the middle of the last round for the adult. I do not know why. It came back on 2 January 2027 at 03:12 UTC.
+Nothing on the disk was lost. So this was not a 24-hour run: six hours of work, a gap of ten days, and then the rest.

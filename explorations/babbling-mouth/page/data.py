@@ -51,6 +51,7 @@ def main():
         s["plans"] = keep(plans, s["plans"])
     for b in S["bodies"]:                                                                           # what this throat learned by practising on its own
         if "plans" in b: b["plans"] = keep(plans, b["plans"])
+    if os.path.exists(f"{HERE}/data/choir.json"): S["choir"] = json.load(open(f"{HERE}/data/choir.json"))             # written by sing/choir.py, copied here with its sound and tracks
     S["plans"] = plans; S["quiz"] = quiz(); S["wordsBytes"] = words(f"{HERE}/data/words.txt"); json.dump(S, open(f"{HERE}/data/voice.json", "w"), separators=(",", ":"))
     json.dump(small_rhythm(f"{ROOT}/speak/rhythm.json"), open(f"{HERE}/data/rhythm.json", "w"), separators=(",", ":")); open(f"{HERE}/data/letters.json", "w").write(open(f"{ROOT}/speak/letters.json").read())
     open(f"{HERE}/voice.wasm.js", "w").write("// engine/voice.cpp compiled by engine/build.sh wasm, as text\nconst VOICE_WASM='" + base64.b64encode(open(f"{ROOT}/engine/voice.wasm", "rb").read()).decode() + "';\n")
