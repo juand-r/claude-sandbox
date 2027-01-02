@@ -63,11 +63,11 @@
   "erkel_theatre": {
    "name": "Erkel Színház", "instead_of": ["w26829510"],
    "signs": [
-    {"form": "letters", "at": [-10.06, 0.72, 14.4], "yaw": -8.4, "w": 2.1, "h": 1.5, "colour": "black", "text": "E", "face": "plain", "depth": 0.15, "light": "halo"},
-    {"form": "letters", "at": [-5.03, 0.16, 14.4], "yaw": -4.2, "w": 2.1, "h": 1.5, "colour": "black", "text": "R", "face": "plain", "depth": 0.15, "light": "halo"},
-    {"form": "letters", "at": [0.0, -0.02, 14.4], "yaw": 0.0, "w": 2.1, "h": 1.5, "colour": "black", "text": "K", "face": "plain", "depth": 0.15, "light": "halo"},
-    {"form": "letters", "at": [5.03, 0.16, 14.4], "yaw": 4.2, "w": 2.1, "h": 1.5, "colour": "black", "text": "E", "face": "plain", "depth": 0.15, "light": "halo"},
-    {"form": "letters", "at": [10.06, 0.72, 14.4], "yaw": 8.4, "w": 2.1, "h": 1.5, "colour": "black", "text": "L", "face": "plain", "depth": 0.15, "light": "halo"}
+    {"form": "letters", "at": [-10.06, 0.72, 14.4], "yaw": -8.4, "w": 2.1, "h": 1.5, "colour": "bluish_metal", "text": "E", "face": "plain", "depth": 0.15, "light": "halo"},
+    {"form": "letters", "at": [-5.03, 0.16, 14.4], "yaw": -4.2, "w": 2.1, "h": 1.5, "colour": "bluish_metal", "text": "R", "face": "plain", "depth": 0.15, "light": "halo"},
+    {"form": "letters", "at": [0.0, -0.02, 14.4], "yaw": 0.0, "w": 2.1, "h": 1.5, "colour": "bluish_metal", "text": "K", "face": "plain", "depth": 0.15, "light": "halo"},
+    {"form": "letters", "at": [5.03, 0.16, 14.4], "yaw": 4.2, "w": 2.1, "h": 1.5, "colour": "bluish_metal", "text": "E", "face": "plain", "depth": 0.15, "light": "halo"},
+    {"form": "letters", "at": [10.06, 0.72, 14.4], "yaw": 8.4, "w": 2.1, "h": 1.5, "colour": "bluish_metal", "text": "L", "face": "plain", "depth": 0.15, "light": "halo"}
    ]
   },
   "corvin_cinema": {
@@ -75,14 +75,14 @@
    "signs": [
     {"form": "letters", "at": [0.05, 7.56, 12.8], "yaw": 0.0, "w": 7.8, "h": 0.95, "colour": "burger", "text": "CORVIN MOZI", "face": "heavy", "depth": 0.12, "light": "letters"},
     {"form": "lightbox", "at": [-7.85, 4.14, 11.75], "yaw": 0.0, "w": 5.66, "h": 2.4, "colour": "night", "text": "MA A MOZIBAN", "face": "heavy", "depth": 0.03},
-    {"form": "lightbox", "at": [7.52, 4.14, 11.6], "yaw": 0.0, "w": 5.44, "h": 2.3, "colour": "wine", "text": "HAMAROSAN", "face": "heavy", "depth": 0.03},
+    {"form": "lightbox", "at": [7.52, 4.14, 11.6], "yaw": 0.0, "w": 5.44, "h": 2.3, "colour": "coal", "text": "HAMAROSAN", "face": "heavy", "depth": 0.03},
     {"form": "letters", "at": [16.42, 38.82, 4.72], "yaw": 90.0, "w": 3.45, "h": 0.44, "colour": "burger", "text": "CORVIN MOZI", "face": "heavy", "depth": 0.07, "light": "none"}
    ]
   },
   "bedo_house": {
    "name": "Magyar Szecesszió Háza",
    "signs": [
-    {"form": "panel", "at": [2.94, -0.06, 4.33], "yaw": 0.0, "w": 1.24, "h": 1.38, "colour": "leaf", "text": "SZECESSZIÓ", "sub": "MAGYAR SZECESSZIÓ HÁZA", "face": "deco", "depth": 0.05, "light": "none"}
+    {"form": "panel", "at": [2.94, -0.22, 4.33], "yaw": 0.0, "w": 1.24, "h": 1.38, "colour": "leaf", "text": "SZECESSZIÓ", "sub": "MAGYAR SZECESSZIÓ HÁZA", "face": "deco", "depth": 0.05, "light": "none"}
    ]
   }
  }

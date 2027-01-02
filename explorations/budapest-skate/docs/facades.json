@@ -27450,8 +27450,8 @@
    "storeys_from": null,
    "levels_osm": 4,
    "colour": "beige",
-   "wall": "#b8b2ad",
-   "wall_from": "middle swatch of the colour class",
+   "wall": "#b3a48f",
+   "wall_from": "pixels of this house",
    "features": "corner house, jointed wall like stone, wide low arches on the ground floor, dark brown windows, patterned yellow brick under the heavy cornice",
    "photo": "Budapest 20260412 182549 HDR.jpg"
   },
@@ -27492,8 +27492,8 @@
    "storeys_from": null,
    "levels_osm": 5,
    "colour": "beige",
-   "wall": "#b8b2ad",
-   "wall_from": "middle swatch of the colour class",
+   "wall": "#c5bcad",
+   "wall_from": "pixels of this house",
    "features": "pale stone, corner house, round corners, pairs of half columns in the middle, arched first floor under carved heads, pairs of arched windows on the top floor, heavy cornice, balustrade with vases, green windows, black mansard dome",
    "photo": "Szabadság Square 14, Lipótváros, 1054 Hungary - panoramio (64).jpg"
   },
@@ -27620,7 +27620,7 @@
    "colour": "light grey",
    "wall": "#c6c4c2",
    "wall_from": "pixels of this house",
-   "features": "window bands, solid parapets on all floors, flat roof, shops",
+   "features": "window bands between pale bands of stone, flat roof, shops",
    "photo": "4-6 Luther Street, Józsefváros, 2016 Budapest.jpg"
   },
   {
@@ -27632,8 +27632,8 @@
    "storeys_from": null,
    "levels_osm": 4,
    "colour": "yellow brick",
-   "wall": "#c9b39b",
-   "wall_from": "middle swatch of the colour class",
+   "wall": "#a3927c",
+   "wall_from": "pixels of this house",
    "features": "cream brick with white blocks at the corners, pediments, arched second floor, heavy cornice on brackets over a frieze, orange-red tiles with round dormers",
    "photo": "Railway Officer Training Centre MDCCCLXXXIX. - Luther Street, 2016 Józsefváros.jpg"
   },
@@ -27648,7 +27648,7 @@
    "colour": "light grey",
    "wall": "#bab7b2",
    "wall_from": "middle swatch of the colour class",
-   "features": "grey plaster, jointed ground floor, giant pilasters over three floors, carved fields with children between the windows, round stone parapets between vases on the top floor, shops, heavy cornice; the southern half of the ring round the cinema is a model",
+   "features": "grey plaster, jointed ground floor, plain frames, flat strips of stone over three floors, carved fields with children between the windows, round stone parapets between vases on the top floor, shops, heavy cornice; the southern half of the ring round the cinema is a model",
    "photo": "Budapest Corvin-mozi oldalbejarat 0814.jpg"
   },
   {
@@ -27662,7 +27662,7 @@
    "colour": "light grey",
    "wall": "#bab7b2",
    "wall_from": "middle swatch of the colour class",
-   "features": "grey plaster, jointed ground floor, giant pilasters over three floors, carved fields with children between the windows, round stone parapets between vases on the top floor, heavy cornice",
+   "features": "grey plaster, jointed ground floor, plain frames, flat strips of stone over three floors, carved fields with children between the windows, round stone parapets between vases on the top floor, heavy cornice",
    "photo": "Budapest Corvin-mozi oldalbejarat 0814.jpg"
   },
   {
