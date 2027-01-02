@@ -30,7 +30,22 @@ In the second round four houses beside them got models of their own. The list of
 To change one: `python landmarks/<key>.py` in `pipeline`, then `python pack_landmarks.py <key>`. The four houses of the second round replace houses of the map, so the regions 1,0 and 1,-1 must be packed
 again when one of them is added or taken away. For the three that are left out no script exists yet.
 
-@@SIZES@@
+Triangles and size, counted in the exported files on 2 January 2027. A third more than the limit was allowed where one sees it. Three models lie at that third or a hair above it.
+
+| Model | Level 0 | Level 1 | Level 2 | Packed, both files | Limit of level 0, and how far over |
+|---|---|---|---|---|---|
+| Operetta Theatre | 30,145 | 5,843 | 1,073 | 141 KB | 30,000, 0 % over |
+| synagogue in Kazinczy utca | 29,840 | 5,835 | 921 | 124 KB | 30,000 |
+| synagogue in Rumbach Sebestyén utca | 39,850 | 8,253 | 990 | 161 KB | 30,000, 33 % over |
+| Párizsi Nagyáruház | 18,304 | 3,398 | 316 | 87 KB | 18,000, 2 % over |
+| Drechsler palace | 40,149 | 10,557 | 1,063 | 206 KB | 30,000, 34 % over |
+| Uránia | 35,898 | 4,303 | 388 | 120 KB | 30,000, 20 % over |
+| Mai Manó house | 24,035 | 2,295 | 416 | 90 KB | 18,000, 34 % over |
+| Nagymező utca 26 | 14,753 | 1,855 | 122 | 59 KB | 18,000 |
+| Thália | 21,220 | 3,499 | 525 | 98 KB | 30,000 |
+| Rákóczi út 23 | 10,291 | 1,446 | 126 | 36 KB | 18,000 |
+| Rákóczi út 18 | 12,005 | 2,004 | 368 | 44 KB | 18,000 |
+| all eleven | | | | 1.17 MB | |
 
 What is known for the three that are left out (metres of the game: x east, second number north):
 
@@ -46,7 +61,8 @@ letters of the synagogue in Kazinczy utca.
 The second round found two more cures. `calm_wall()` in `shared_known_quarter_detail.py` cuts the plain wall into strips at the height of ledges, so that the dark under a ledge stays in its own strip; and each
 window with its frame is a piece of wall of its own. And a large pane needs to be divided into fields: one single face gets one light at night, and the dark of its corners runs across all of it.
 
-@@STREAKS@@
+Seen in the real renderer at tier low on 2 January 2027, by day, at 21 h and at 23 h, and at levels 1 and 2 from their own distance: no black stones and no sky through a wall any more. What is left: level 2 of the two
+synagogues and of the bank house shows soft dark streaks in the brick, which one sees only through a long lens, and in the Uránia the points of the arches throw small dark fans on the white wall at dusk.
 
 ## Operetta Theatre
 
@@ -214,7 +230,8 @@ its joint comes out as 7.4 to 7.5 cm, the usual size. The house is 32 m high wit
 ## Neighbours that the rules for houses show
 
 Described in `docs/facades.json`, part `landmark_facades`, each with its photograph: Nagymező utca 18 and 28, Mozsár utca 1, Andrássy út 23, 27, 32, 37 and 41, Rumbach Sebestyén utca 9 and 15/b, Dob utca 31 and 35, Kazinczy utca 23-27,
-Rákóczi út 16 and 20. Rákóczi út 19, right of the Uránia, was already among the houses read from photographs.
+Rákóczi út 16, 19 and 20.
+Rákóczi út 19, right of the Uránia: ochre with rich stucco, green windows and a long balcony, from the photographs of 2017 and 2025. Its bowed balcony and the bronze King Matthias on the corner are not in the game.
 
 Heights measured with a landmark as the ruler, in `pipeline/buildings_byhand.py` (they count when the houses of the city are made again):
 
@@ -251,3 +268,99 @@ Looked up on 28 December 2026.
 | Drechsler palace | 1886, Ödön Lechner and Gyula Pártos | [Wikipedia, Gyula Pártos](https://en.wikipedia.org/wiki/Gyula_P%C3%A1rtos): 1883 to 1886. Other pages say 1882 to 1884 |
 | Uránia | 1896, Henrik Schmahl | [urania-nf.hu](https://urania-nf.hu/en/history) (mid 1890s), [Wikipedia (en)](https://en.wikipedia.org/wiki/Urania_National_Film_Theatre) |
 | Mai Manó house | 1894, Rezső Nay | [welovebudapest.com](https://welovebudapest.com/cikk/2016/12/05/epitette-mano-es-muki-a-mai-mano-haz-tortenete), [fszek.hu](https://fszek.hu/en/Entities/110/0601anzix-mai-mano): permit 1893, moved in July 1894. A second architect, Strausz, has different first names in the sources and is not in the model |
+
+## What was missing after the first round
+
+Compared on 2 January 2027 with the pictures of the first round. File names are those of the private folder of photographs (`budapest-raw/ref/known`). [x] is repaired, [ ] is still open.
+
+### All seven
+- [x] Windows are dark holes with thin bars. In reality one sees painted frames, a middle post, a transom, curtains behind them (every photograph below).
+- [x] The stone is pale and even. In reality it has warm tones, joints, blocks of different tone, soot under the ledges (every photograph below).
+- [x] Ornament is flat as paper: consoles, capitals, hoods and garlands throw no shadow.
+
+### operetta_theatre (folder operetta)
+- [x] White wooden frames, one post and one transom, the arched pair with an undivided head; white curtains. operettszinhaz_kavezo_2018_terezvaros.jpg, woman_with_harp_by_karoly_antal_at_the_budapest_.jpg
+- [x] Lively salmon pink walls and warm pinkish white trim; the model is dull pink and dirty grey. budapest_budapesti_operettszinhaz.jpg (2020)
+- [x] Statue: slender woman with one hand raised, a lyre in the other, cloth falling from the arm, pedestal with two rolls and a garland of fruit; the model has a shapeless figure in a robe. woman_with_harp_by_karoly_antal_at_the_budapest_.jpg
+- [x] Canopy: black wrought iron, double rim with lace between, round palmettes with curls standing on it, ribs that curve like a fan, dense scrolls in the brackets; the model has a thin rim with discs. budapest_budapesti_operettszinhaz_38418193271.jpg, woman_with_harp_...jpg
+- [x] Gold monogram shields with ribbons and a hanging garland on both piers, pairs of tall consoles under the cornice. budapest_operetta_theater_facade_detail_2016_ter.jpg (shields, ribbons and garlands done; the tall consoles are there but hardly seen from the street)
+- [ ] Big arch: leaf consoles on its whole slanting reveal, a rope of fruit at the crown, band of eggs. budapest_operetta_theater_facade_detail_2016_ter.jpg (consoles and egg band done; the rope of fruit at the crown is NOT there)
+- [x] Right range: capitals with leaves, tall scroll consoles in the frieze over every pilaster, masks and garlands under the sills, small columns between the paired arched windows, keystones. operettszinhaz_kavezo_2018_terezvaros.jpg
+- [x] Portal: rounded rose piers on polished red marble, oval niches with black lanterns, dark poster cases with round heads, volutes at the feet of the arch, six glazed leaves in cream rounded frames, brass waves. budapest_budapesti_operettszinhaz.jpg, vue_sur_le_budapesti_operettszinhaz_de_nuit_v1.jpg
+- [x] Ground floor right: dark rose grooves, cream arches with keystones, cream frames with a head of three panes, rounded glass leaves, small poster cases between the arches. budapest_budapesti_operettszinhaz.jpg
+- [x] Letters: BUDAPESTI OPERETT SZINHAZ in the arch and over the doors (layer of signs). budapest_budapesti_operettszinhaz_38418193271.jpg, vue_sur_..._de_nuit_v1.jpg
+- [x] Flags at the piers, tall banners on them (layer of signs). operettszinhaz_2019.jpg
+
+### kazinczy_synagogue (folder kazinczy)
+- [x] Frieze: ochre ceramic, two lines of blue-grey letters as high as a hand is long in the picture, rosettes and stripes between them; the model is a pale plain band. budapest_orthodoxe_synagoge_fassade_1.jpg, kazinczy_street_synagogue.jpg
+- [x] Crest: half circles with rings and fans, a short roll between each two; the model has coral fans. kazinczystrasse_synagoge_detail_2024_erzsebetvar.jpg
+- [x] Five arches: thick ribs of grey and dark red, fat smooth columns, fluted red capitals, dark red foot blocks. budapest_sasz_chevra_ortodox_nagyzsinagoga_26688.jpg
+- [x] Glass: leaded, border of blue squares, a pattern in the middle, thin light grid on the arched windows. fenster_kazinczystrasse_synagoge_2024_erzsebetva.jpg
+- [x] Round window: blue glass with a star and a ring of ribs. budapest_orthodoxe_synagoge_fassade_1.jpg
+- [x] Brick: ochre and brown with lilac bricks and sandy joints; the model is an even coral. kazinczystrasse_synagoge_zehn_gebote_2024_erzseb.jpg
+- [x] Ground floor: travertine in big blocks of very different tone, pointed hoods over round windows with wire mesh; the model is white. bogenfenster_kazinczystrasse_synagoge_2024_erzse.jpg
+- [x] Gate: green studded steel with a pattern of raised bars, above it a fan grille with coloured glass and a star. eingang_kazinczystrasse_synagoge_2024_erzsebetva.jpg
+- [x] Steps of red marble. eingang_kazinczystrasse_synagoge_2024_erzsebetva.jpg
+- [x] Wavy wall with thick rolls under its coping, big fluted urns on the round corners. kazinczy_street_synagogue_from_budapest_2025_07_.jpg
+- [x] Tablets with a vase, rolls below them and a lantern on a long arm. kazinczystrasse_synagoge_zehn_gebote_2024_erzseb.jpg
+- [x] Left tall bay of brick with a ceramic edge, steel window and round balcony; it stands on the neighbour w259153145. budapest_sasz_chevra_ortodox_nagyzsinagoga_3.jpg (part of the model)
+- [x] Left wing with rows of four small arched windows. budapest_sasz_chevra_ortodox_nagyzsinagoga.jpg
+
+### rumbach_synagogue (folder rumbach)
+- [x] Pale greenish white frames with one post and glazing bars; little columns between the paired windows. rumbach_utcai_zsinagoga3.jpg (2025)
+- [x] Ornament of the arches: 9 to 15 voussoirs, brick ones carved, rope outside that ends in a curl, leaf band inside. rumbach_utcai_zsinagoga3.jpg
+- [x] Pleated cornice of triangular points with drops. rumbach_utcai_zsinagoga3.jpg
+- [x] Parapets with pierced arcades, panels with a net of stars between the storeys. rumbach_utcai_zsinagoga3.jpg
+- [x] Porch: carved filigree capitals, black high gate, hanging lanterns, dark inside. synagoge_rumbach_utca_03.jpg
+- [x] Stone is warm grey and uneven, brick bands orange-red of two courses, blue glazed crosses. synagoge_rumbach_utca_03.jpg, rumbach_street_synagogue_from_budapest_2025_07_0.jpg
+
+### parizsi_nagyaruhaz (folder parizsi)
+- [x] Window frames of bronze and oak with many bars, clearly lighter than the glass. andrassy_strae_39_fassade_2021_terezvaros.jpg
+- [x] Lower storeys of rough brown blocks, portal of pinkish marbled stone with joints. parizsi_nagy_aruhaz_2023_ban3.jpg, andrassy_strae_39_statuen_2021_terezvaros.jpg
+- [x] Smith with apron and woman with child's cloth on pedestals beside the clock; the model has blobs. andrassy_strae_39_statuen_2021_terezvaros.jpg
+- [x] Balcony: thirteen upright slabs, band of little reliefs below, bowl under it. andrassy_strae_39_uhr_2021_terezvaros.jpg
+- [x] Ground floor: golden brown glazed tiles with a step pattern, oak showcases, oak doors, black tiles inside. parizsi_nagy_aruhaz_2023_ban1.jpg
+- [x] Lamps: gold tubes with holes on black arms, in a row. parizsi_nagy_aruhaz_2023_ban3.jpg
+- [x] Clock with Roman numbers. andrassy_strae_39_uhr_2021_terezvaros.jpg
+- [x] Plants, railing and tall rods on the roof terrace. andrassy_strae_39_von_andrassy_strae_36_2023_ter.jpg
+
+### drechsler_palace (folder drechsler)
+- [x] Stone creamy white and brick pale yellow since the restoration; the model is grey. budapest_drechsler_palota.jpg (2025), budapest_drechsler_palota_12.jpg
+- [x] Roof of very dark slate. budapest_drechsler_palota_10.jpg
+- [x] Roof ornament: gables of the dormers with volutes, obelisks, balustrade with turned balusters, crest with scrolls, slim turret lanterns in two stages. budapest_drechsler_palota.jpg, budapest_drechsler_palota_11.jpg
+- [x] Dark bronze window frames in deep white surrounds with leaf bands. budapest_drechsler_palota_12.jpg
+- [x] Loggia in the middle: tall recess of two storeys with open arcades and a bowed balcony on figure consoles. budapest_drechsler_palota_12.jpg, budapest_drechsler_palota_38408986996.jpg
+- [x] Arcade: piers of smooth and banded stone with half columns and capitals, band of leaves round the arches, lanterns inside. budapest_drechsler_palota_12.jpg
+
+### urania_theatre (folder urania)
+- [x] Bright red frames with post and transom behind all arches. urania_2025.jpg, urania_mozi_budapest.jpg
+- [x] Ground floor: red doors and windows with rows of panes, patterned glass above, poster cases in gold frames with blue and gold lozenges, blue half columns with gold rings, marble feet. urania_2025.jpg
+- [x] Balcony: pierced stone with round knots, strong consoles below. urania_2025.jpg
+- [x] Triple windows with slender columns and capitals, bands of ornament round the lobed arches, pierced discs beside the heads. urania_2025.jpg
+- [x] Reliefs with figures between the windows of the second floor. urania_2025.jpg
+- [x] Cornice: two rows of small arches, row of consoles; blue-grey palmettes on the attic. urania_mozi.jpg
+- [x] Letters in two lines (layer of signs). urania_2025.jpg
+- [x] Flag on the second floor. urania_2025.jpg
+
+### mai_mano_house (folder mai_mano), the weakest of the seven
+- [x] Stone rosy brown with dark joints and soot; the model is pale and clean. budapest_mai_mano_haz_38386826252.jpg
+- [x] Glazed olive and gold ceramic frames with an egg band, garlands and a mask over the door. budapest_mai_mano_haz_26641777909.jpg
+- [x] Ground floor of dark green glazed tiles in different tones. hungarian_house_of_photography_portal_2016_terez.jpg
+- [x] Door of dark wrought iron with a fan; columns of warm ceramic on spiral feet. hungarian_house_of_photography_portal_2016_terez.jpg
+- [x] Green iron bay with scrolls and turned columns. budapest_mai_mano_haz_38386826252.jpg
+- [x] Dark green casements, wooden blinds half down on the first floor. budapest_mai_mano_haz_38386826252.jpg
+- [x] Niches with bronze groups, shell, coloured columns and pediments with a shield. budapest_mai_mano_haz_38386826252.jpg
+- [x] Blue frieze with gold garlands, red and blue mural on the third floor with three green arched windows. budapest_mai_mano_haz_38386826252.jpg
+- [x] Ornate dormers, glass roof of the studio. mano_mai_house_nagymezo_street_2016_terezvaros.jpg
+
+### Neighbours
+- [x] Left of the Operetta: yellow-beige, sooty house with twin windows, garlands and rusticated stone base. budapest_budapesti_operettszinhaz_38418193271.jpg (entry in docs/facades.json)
+- [x] Right of the Operetta: big grey-beige house with rusticated stone. operettszinhaz_kavezo_2018_terezvaros.jpg (entry in docs/facades.json)
+- [x] Right of Mai Mano: tall beige building with faceted bays and a base of green marble (Nagymezo utca 22-24, Thalia). budapest_mai_mano_haz_38386826252.jpg (own model thalia_theatre)
+- [x] Left of Mai Mano: sooty pinkish brown house with pediments. budapest_mai_mano_haz_26641777909.jpg (entry in docs/facades.json)
+- [x] Left of the Urania: Rakoczi ut 23, dark brown with white fluted giant pilasters, letters SZTAR on an iron frame on the roof, cafe with dark red awning. urania_2025.jpg (own model rakoczi_23)
+- [x] Right of the Urania: Rakoczi ut 19, greenish yellow, rich stucco, arched top windows, bowed balcony, higher eave. urania_2025.jpg (entry in docs/facades.json: colour, stucco, arches, long balcony; the bowed balcony and the bronze king on the corner are NOT there)
+- [x] Left and right of the Parizsi: Andrassy ut 37 and 41. andrassy_strae_39_von_andrassy_strae_36_2023_ter.jpg (entries in docs/facades.json, eaves measured)
+- [x] Both sides of the Drechsler palace: grey eclectic corner houses. budapest_drechsler_palota_10.jpg (entries in docs/facades.json)
+- [x] Left of the Rumbach synagogue: grey house of about 1940 with white balconies and blue shop signs. synagoge_rumbach_utca_01.jpg (entry in docs/facades.json)
+- [x] Right of the Kazinczy synagogue: red brick house with dark windows. budapest_sasz_chevra_ortodox_nagyzsinagoga_2.jpg (entry in docs/facades.json)
