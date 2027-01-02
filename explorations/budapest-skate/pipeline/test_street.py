@@ -21,11 +21,13 @@ BUILD, DATA = OUT / "build", OUT / "data"
 os.environ["BUDAPEST_BUILD"], os.environ["BUDAPEST_REGIONS"] = str(BUILD), "0,0"
 import common  # noqa: E402
 common.DATA = DATA
+import pack_ground  # noqa: E402
+# this street only borrows the place of region 0,0: no pontoons, edges of quays and stairs into the river of the real map.  Before the others are loaded, because they take load_part over by name
+pack_ground.load_part, pack_ground.by_the_river = pack_ground._part, lambda at: np.zeros(len(at), bool)
 import pack  # noqa: E402
 import pack_buildings  # noqa: E402
 import facade_table  # noqa: E402
 import objects_places  # noqa: E402
-import pack_ground  # noqa: E402
 import pack_pieces  # noqa: E402
 import pack_shops  # noqa: E402
 import pack_sky  # noqa: E402
