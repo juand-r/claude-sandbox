@@ -159,6 +159,13 @@ def around(h):
 
 # ---------------------------------------------------------------- camera
 
+def clear(h, a, b):
+    """Is there no wall of a neighbour, nor one of the house itself, between two places?"""
+    w = np.array([w[:4] for walls in (h["walls"], *(q["walls"] for q in h["near"])) for w in walls], float)
+    side = lambda p, q, r: (q[..., 0] - p[..., 0]) * (r[..., 1] - p[..., 1]) - (q[..., 1] - p[..., 1]) * (r[..., 0] - p[..., 0])
+    return not ((side(a, b, w[:, :2]) * side(a, b, w[:, 2:]) < 0) & (side(w[:, :2], w[:, 2:], a) * side(w[:, :2], w[:, 2:], b) < 0)).any()
+
+
 def camera(h, wish, shot, size):
     """Where the picture of a house is taken from: dict(eye (east, north, metres above the pavement), at, fov, side).
     wish: {"side", "far", "along", "up", "wide"} of the design, all optional; shot: where the photographer stood (east, north), or None."""
@@ -187,6 +194,8 @@ def camera(h, wish, shot, size):
     place = lambda f: right * (mid + along) + out * (o + f)
     if far is None:
         far = min(FARTHEST, max(NEAREST, max(wide * size[1] / size[0], high) / 2 / math.tan(math.radians(VIEW / 2))))
+    while far > 6 and not clear(h, right * mid + out * (o + 0.5), place(far)):
+        far *= 0.85                                                 # a narrow street or a courtyard: nearer, before the house that stands in the way
     eye = np.array([*place(far), EYE + wish.get("up", 0.0)])
     corners = np.array([[*(right * s + out * o), z] for s in (t.min(), t.max()) for z in (0.0, high)])
     look = np.array([*(right * mid + out * o), high * 0.5])

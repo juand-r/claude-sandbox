@@ -335,7 +335,7 @@
    "look": {"wall": "#e7e8e5", "trim": "#8b918c", "base": "#8a8f8b", "baseMat": "granite", "frame": "#4d5552", "mod1": "off_punched", "mod2": "off_punched",
             "modTop": "off_punched", "modGround": "off_curtain", "door": "door_office", "shop": null, "corniceKind": "slab", "cornice": 0.35, "courses": 0,
             "parapet": "none", "rustic": 1, "tallBase": true, "dirt": 0.05},
-   "camera": {"side": 315, "far": 30}},
+   "camera": {"side": 245, "far": 26, "along": 9}},
   {"id": "w199755878",
    "address": "Bajcsy-Zsilinszky út 19/a",
    "style": "modern30",

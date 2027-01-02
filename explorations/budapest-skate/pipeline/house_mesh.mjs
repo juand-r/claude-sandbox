@@ -25,8 +25,8 @@ const WIDTH = { bars: 0.012, every: 0.11, rail: 0.02 };
 const pcg = (v) => { const s = (Math.imul(v, 747796405) + 2891336453) >>> 0, w = Math.imul((s >>> ((s >>> 28) + 4)) ^ s, 277803737) >>> 0; return ((w >>> 22) ^ w) >>> 0; }, chance = (v) => pcg(v) / 2 ** 32;          // hashU of glsl.js
 
 // The tracer lights and prints like a camera: brighter and more yellow than the colour of a surface.  So that a front in the sun has the very colour of its design, as in the game, every colour is first
-// taken back through its curve (v (2.51 v + 0.03) / (v (2.43 v + 0.59) + 0.14), render in kit/meshtool.cpp) and through the light that falls on a front with this sun (SIDE_LIGHT, SUN in house_stage.py).
-const LIGHT = [1.25, 1.23, 1.18].map((v) => v * 0.475);
+// taken back through its curve (v (2.51 v + 0.03) / (v (2.43 v + 0.59) + 0.14), render in kit/meshtool.cpp) and through the light that falls on a front with this sun (SIDE_LIGHT, SUN in house_stage.py), measured on five fronts.
+const LIGHT = [2.5, 2.52, 2.47].map((v) => v * 0.475);
 const before = (c, i) => { const v = Math.min(c, 0.93), a = 2.43 * v - 2.51, b = 0.59 * v - 0.03, d = 0.14 * v; return (-b - Math.sqrt(b * b - 4 * a * d)) / (2 * a) / LIGHT[i]; };
 
 class Scene {
@@ -115,15 +115,16 @@ function draw(k, { name, eye, level }) {
     for (const y of [lo + 0.06, hi - WIDTH.rail * 1.5]) { const [x0, x1] = wide(y); if (x1 - x0 > 0.02) S.quad(turn([W(x0, y - WIDTH.rail), W(x1, y - WIDTH.rail), W(x1, y + WIDTH.rail), W(x0, y + WIDTH.rail)]), n, iron); }
   }
   // ---- roofs, and the neighbours as plain bodies ----
-  const roof = (rv, ri, colour) => {
+  const roof = (rv, ri, colour, under = null) => {                  // under: colour of the undersides, which show where a neighbour is higher than in the city of the last packing
     const Y = new Uint16Array(rv.buffer, rv.byteOffset, rv.length), base = S.v.length / 3;
     for (let c = 0; c < rv.length; c += 6) { const nx = (rv[c + 3] << 24 >> 24) / 127, nz = (rv[c + 3] >> 8) / 127; S.corner([rv[c] * 0.02, Y[c + 2] / 100 - level, rv[c + 1] * 0.02], [nx, Math.sqrt(Math.max(0, 1 - nx * nx - nz * nz)), nz]); }
     for (let i = 0; i < ri.length; i += 3) S.face(base + ri[i], base + ri[i + 1], base + ri[i + 2], colour(Y[ri[i] * 6 + 4], Y[ri[i] * 6 + 5] & 255, Y[ri[i] * 6 + 5] >> 8));
+    if (under) for (let i = 0; i < ri.length; i += 3) { const k = [2, 1, 0].map((c) => { const q = ri[i + c] * 6; return S.corner([rv[q] * 0.02, Y[q + 2] / 100 - level - 0.1, rv[q + 1] * 0.02], [0, -1, 0]); }); S.face(...k, under(Y[ri[i] * 6 + 4])); }
   };
   roof(a.rv, a.ri, (row, kind, mat) => (kind === 5 ? S.material('pane of the roof', () => GLASS[1], 1) : kind === 6 ? S.material(`cap ${mat}`, () => CAP_COLOURS[meta.roofMats[mat]] ?? CAP_COLOURS.metal_grey) : kind === 1 || kind === 4 ? paint(row, MAT.wall) : kind === 3 ? paint(row, MAT.trim) : kind === 2 ? S.material('ledge', () => [0.12, 0.12, 0.122]) : S.material(`${row} roof`, () => { const c = rgb(row, 'roof'); return c[0] > 1.25 * c[2] ? c.map((v, i) => v * 0.52 + 0.31 * ROOF_DUST[i]) : c; })));
   const pale = (k_) => S.material(`neighbour ${k_}`, () => mix([0, 1, 2].map((i) => linear(a.cc[k_ * 6 + i])), [0.3, 0.3, 0.3], 0.4)), tiled = (k_) => S.material(`neighbour roof ${k_}`, () => mix([3, 4, 5].map((i) => linear(a.cc[k_ * 6 + i])), [0.2, 0.2, 0.2], 0.5)), cw = new Uint16Array(a.cw.buffer);
   for (let w = 0; w < a.cw.length; w += 9) { const [x0, z0, x1, z1] = [0, 1, 2, 3].map((c) => a.cw[w + c] * 0.02), l = Math.hypot(x1 - x0, z1 - z0) || 1, [y0, y1] = [4, 5].map((c) => cw[w + c] / 100 - level); S.quad([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [-(z1 - z0) / l, 0, (x1 - x0) / l], pale(cw[w + 6])); }
-  roof(a.cr, a.ci, (k_, kind) => (kind === 1 || kind === 3 ? pale(k_) : tiled(k_)));
+  roof(a.cr, a.ci, (k_, kind) => (kind === 1 || kind === 3 ? pale(k_) : tiled(k_)), pale);
   S.write(`${out}/${name}.mesh`);
 }
 meta.houses.forEach((h, k) => draw(k, h));
