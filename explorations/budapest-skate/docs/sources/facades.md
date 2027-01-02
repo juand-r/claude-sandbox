@@ -25,7 +25,7 @@ No photograph and no part of one is in the game. The game uses only sizes, share
 Licences of the 437 reference photographs: CC BY-SA 3.0 (253), CC BY-SA 4.0 (137), CC BY 3.0 (13), CC BY 4.0 (9), public domain (8), CC BY-SA 2.5 (6), GFDL (5), CC0 (5), CC BY 2.0 (1). They come from 56 authors.
 Most of them are by Globetrotter19, whose systematic pictures of ordinary house fronts made this study possible.
 
-How we read Commons: one request at a time, pauses of 2 seconds between pages and 0.8 seconds between pictures, pictures of at most 1280 px, User-Agent "budapest-game-data/1.0", no contact data. The programming interface of
+How we read Commons: one request at a time, pauses of 2 seconds between pages and 0.8 seconds between pictures, pictures of at most 1280 px, User-Agent "data-fetch/1.0", no contact data. The programming interface of
 Commons refused us with "too many requests", so we read ordinary pages. One thing was wrong: the rules file of Commons (robots.txt) asks programs not to use addresses under `/w/`. We noticed this late. By then the program had read the following pages of 13 long district lists at such addresses. After that we used only addresses under `/wiki/`.
 
 ## Method

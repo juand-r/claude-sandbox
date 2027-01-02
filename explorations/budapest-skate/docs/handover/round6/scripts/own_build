@@ -1,9 +1,13 @@
 #!/bin/bash
-# own_build <name>: a private copy of /home/user/budapest-build that costs no room (overlay file system: reading goes through to the shared data, everything written stays in your own folder).
-# Prints the two lines to export.  own_build <name> off: takes it away again.  Written files lie in <scratch>/r6/<name>/upper.
+# own_build <name>: a private copy of a build of the city that costs no room (overlay file system: reading goes through to the shared data, everything written stays in your own folder).
+# Below it lies the city of version 6 (/home/user/budapest-build) as soon as the lead has packed it (file r6/lead/base_ready), until then that of version 5.1 (/home/user/budapest-build-v51).
+# The two have separate folders for what you write: <scratch>/r6/<name>/upper-v6 and upper-v51.  Prints the line to export.  own_build <name> off: takes it away again.
 set -euo pipefail
-base=/tmp/claude-0/s/116568036333/scratchpad/r6/$1; at=$base/build
-if [ "${2:-}" = off ]; then umount "$at"; echo "unmounted $at"; exit 0; fi
-mkdir -p "$base/upper" "$base/work" "$at"
-mountpoint -q "$at" || mount -t overlay overlay -o "lowerdir=/home/user/budapest-build,upperdir=$base/upper,workdir=$base/work" "$at"
+S=/tmp/claude-0/s/116568036333/scratchpad; base=$S/r6/$1; at=$base/build
+if [ "${2:-}" = off ]; then umount "$at"; echo "unmounted $at" >&2; exit 0; fi
+if [ -e "$S/r6/lead/base_ready" ]; then which=v6 lower=/home/user/budapest-build; else which=v51 lower=/home/user/budapest-build-v51; fi
+mkdir -p "$base/upper-$which" "$base/work-$which" "$at"
+if mountpoint -q "$at"; then
+  grep -q " $at overlay .*lowerdir=$lower," /proc/mounts || { echo "the city of version 6 is ready now: own_build $1 off, then own_build $1 again" >&2; }
+else mount -t overlay overlay -o "lowerdir=$lower,upperdir=$base/upper-$which,workdir=$base/work-$which" "$at"; fi
 echo "export BUDAPEST_BUILD=$at DATA_DIR=$at/web2"

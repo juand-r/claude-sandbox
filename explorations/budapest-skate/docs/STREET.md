@@ -163,7 +163,7 @@ Left to do:
 ## Quality
 
 The measure is a street in Budapest, seen by somebody who lives there. Look at the photographs in `/home/user/budapest-raw/ref/` and search Wikimedia Commons for more (User-Agent
-`budapest-game-data/1.0`, small pictures, a pause between requests; notes with author and licence into docs/sources/street.md; the pictures themselves stay outside the repository and no
+`data-fetch/1.0`, small pictures, a pause between requests; notes with author and licence into docs/sources/street.md; the pictures themselves stay outside the repository and no
 pixel of them goes into the game). Typical Budapest details matter more than polish: dark green cast iron, the round advertising columns, yellow trams with a white band, blue street
 pumps, the pink and purple of BKK, plane trees with patched bark, cars half on the kerb.
 

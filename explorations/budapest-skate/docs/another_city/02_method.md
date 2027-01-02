@@ -66,7 +66,7 @@ RULES
 Errors are loud: no silent fallback. No commit with a failing test. A new test must fail without your repair.
 Into the game only <licences>; for looking also <licences>; photographs of ordinary houses not older than <year>.
 Address, author, licence and date of every source go into docs/sources/<part>.md. No photograph into the repository.
-No personal data to any outside service; User-Agent "<game>-data/1.0". Nothing copied from the reference game.
+No personal data to any outside service; User-Agent "data-fetch/1.0" (never the name of the game or of a person). Nothing copied from the reference game.
 Do not push, do not merge.
 
 TIME: about <90> minutes. After <60> begin nothing new.

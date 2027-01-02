@@ -1,6 +1,6 @@
 # The typefaces of the game, all under the SIL Open Font License 1.1.   mkdir -p RAW/fonts; cd RAW/fonts; bash fonts.sh
 G=https://raw.githubusercontent.com/google/fonts/main/ofl
-get() { curl -g -f -sS -A budapest-game-data/1.0 -o "$2" "$G/$1" || echo "failed: $1"; sleep 0.3; }
+get() { curl -g -f -sS -A data-fetch/1.0 -o "$2" "$G/$1" || echo "failed: $1"; sleep 0.3; }
 mkdir -p names
 for w in SemiBold Bold Medium; do get barlow/Barlow-$w.ttf Barlow-$w.ttf; done
 for w in Bold SemiBold; do get barlowcondensed/BarlowCondensed-$w.ttf BarlowCondensed-$w.ttf; done

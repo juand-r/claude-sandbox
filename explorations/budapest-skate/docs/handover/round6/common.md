@@ -80,7 +80,7 @@ what is around a place, and signs. Logs of the browser contain thousands of `[pi
 39 views at chance addresses in all 13 districts, tier low, version 5: $S/v6/views/low/*.png, places in $S/v6/views/list.json. Use them for "before".
 
 Photographs: /home/user/budapest-raw/ref/facades (photos.json, houses.json, img/, sheets/), /home/user/budapest-raw/ref/landmarks/<key>/ . More from Wikimedia Commons through the proxy
-(User-Agent "budapest-game-data/1.0", a few requests a second). They are for looking only; nothing of them goes into the game.
+(User-Agent "data-fetch/1.0", a few requests a second). They are for looking only; nothing of them goes into the game.
 
 ## Years and licences of photographs (rule of the person who ordered the game, 28 December, 05:33 UTC; it takes the place of the stop of 05:29)
 

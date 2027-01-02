@@ -45,7 +45,7 @@ one example how pipeline/kit/kit.py makes things when the manual is not enough.
 How to work
 - One file per landmark: pipeline/landmarks/<key>.py , where <key> is the name in docs/landmarks.md. It writes web/data/landmarks/<key>.bin and .json. If several landmarks of your group share parts, put them into pipeline/landmarks/shared_<group>.py. Change nothing else.
   Do not use git at all; the lead commits. If a primitive of the kit is wrong or missing, solve it in your own file and report it.
-- Photographs: /home/user/budapest-raw/ref/landmarks/<key>/ ; open sheet.jpg first, then plan.png, then single pictures at full size. You may look for more on Wikimedia Commons through the proxy (User-Agent "budapest-game-data/1.0", no personal data, only a few requests a second) when a side is missing.
+- Photographs: /home/user/budapest-raw/ref/landmarks/<key>/ ; open sheet.jpg first, then plan.png, then single pictures at full size. You may look for more on Wikimedia Commons through the proxy (User-Agent "data-fetch/1.0", no personal data, only a few requests a second) when a side is missing.
   They serve only as a reference; nothing of them goes into the game.
 - Start every landmark with its proportions: outline from the map, heights from the reference (looked-up values first), number of axes, storeys, towers. Compare a preview from the same viewpoint and focal length as a photograph, side by side in one picture, before you go into detail. Wrong proportions cannot be
   repaired by ornament.

@@ -87,7 +87,7 @@ def width():
 def _worldcover(e0, n0, nx, ny):
     if not COVER_CACHE.exists():
         os.environ.setdefault("GDAL_DISABLE_READDIR_ON_OPEN", "EMPTY_DIR")
-        os.environ.setdefault("GDAL_HTTP_USERAGENT", "budapest-game-data/1.0")
+        os.environ.setdefault("GDAL_HTTP_USERAGENT", "data-fetch/1.0")
         dst = rasterio.transform.from_origin(e0, n0 + ny * CELL, CELL, CELL)
         with rasterio.open("/vsicurl/" + WORLDCOVER) as src:
             b = rasterio.warp.transform_bounds(PROJ, src.crs, e0, n0, e0 + nx * CELL, n0 + ny * CELL)

@@ -55,7 +55,7 @@ How to work
 - The machine has 4 cores and 16 GB for about a dozen agents. Take pictures only with tools/shot.mjs (it queues); small sizes and few frames while you work, larger ones for judging. At most 2 threads and 2 GB
   for scripts. Leave no process running. Commands that take long: run them in the background and go on with other work. Temporary files go into your own new directory under /tmp/claude-0/s/116568036333/scratchpad/.
 - Python: /home/user/budapest-raw/venv/bin/python (numpy, scipy, shapely, pillow, opencv, scikit-image, trimesh...). Internet is available through a proxy for public downloads (Wikimedia Commons, ambientCG, Poly Haven, npm...);
-  send no personal data anywhere, User-Agent "budapest-game-data/1.0". Only licences that allow reuse (public domain, CC0, CC-BY, CC-BY-SA with credit); every source goes into docs/sources/<topic>.md with address, licence, author and date.
+  send no personal data anywhere, User-Agent "data-fetch/1.0". Only licences that allow reuse (public domain, CC0, CC-BY, CC-BY-SA with credit); every source goes into docs/sources/<topic>.md with address, licence, author and date.
 - No libraries in the game, no build step. Errors must be loud: no silent fallbacks, no swallowed exceptions.
 - Look at your pictures with the Read tool, all the time, and compare them with how the thing looks in reality (find photographs when it helps). The first version that works is never good enough: go through several rounds of
   "what gives this away as fake or cheap?" and fix it. Realism and speed are both requirements; when they conflict, find the method that gives both.

@@ -14,7 +14,7 @@ import subprocess
 import sys
 import urllib.parse
 
-SERVICE, AGENT = "https://qlever.dev/api/wikimedia-commons", "city-game-data/1.0"
+SERVICE, AGENT = "https://qlever.dev/api/wikimedia-commons", "data-fetch/1.0"
 PREFIX = """PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX p: <http://www.wikidata.org/prop/>
 PREFIX ps: <http://www.wikidata.org/prop/statement/>

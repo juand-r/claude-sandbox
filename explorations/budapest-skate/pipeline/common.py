@@ -24,7 +24,7 @@ REGION = 1024.0
 TILE = 256.0
 CORE_DISTRICTS = {"I.", "II.", "III.", "V.", "VI.", "VII.", "VIII.", "IX.", "X.", "XI.", "XII.", "XIII.", "XIV."}
 OUTER_MARGIN = 3000.0
-USER_AGENT = "budapest-game-data/1.0"
+USER_AGENT = "data-fetch/1.0"
 
 _fwd = pyproj.Transformer.from_crs(4326, PROJ, always_xy=True)
 _inv = pyproj.Transformer.from_crs(PROJ, 4326, always_xy=True)

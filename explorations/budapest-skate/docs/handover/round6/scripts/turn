@@ -1,0 +1,16 @@
+#!/bin/bash
+# turn <command ...>: heavy work (more than about 20 s of a core, or more than 1 GB) waits here for one of two places, and until 3 GB of memory are free.  Pictures have their own queue in tools/shot.mjs.
+# It runs at low priority, because the lead's packing of the city goes first.
+dir=/tmp/pamacs-heavy; mkdir -p "$dir"
+while :; do
+  for i in 0 1; do
+    exec 9>"$dir/$i"
+    if flock -n 9; then
+      free=$(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo)
+      if [ "$free" -ge 3000 ]; then nice -n 10 "$@"; exit $?; fi
+      flock -u 9
+    fi
+    exec 9>&-
+  done
+  sleep 2
+done

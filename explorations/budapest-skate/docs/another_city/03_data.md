@@ -37,7 +37,7 @@ A container in the cloud often lets only some addresses through. Test them befor
 ```bash
 #!/bin/bash
 # asks every host for a few bytes, 12 at once
-A="budapest-game-data/1.0"
+A="data-fetch/1.0"
 ask() { IFS='|' read -r need name url <<< "$1"; printf '%-6s%-34s %s\n' "$need" "$name" "$(curl -sS -L -m 25 -r 0-99 -A "$A" -o /dev/null -w '%{http_code} %{time_total}s' "$url" 2>&1 | tail -1 | cut -c1-90)"; }
 export -f ask; export A
 sed '/^ *$/d;s/^ *//' <<'LIST' | tr '\n' '\0' | xargs -0 -P 12 -I{} bash -c 'ask "$1"' _ {} | sort
@@ -140,7 +140,7 @@ Seven small helpers belong to this chapter, all tested on 29 December 2026: [sur
 
 ### 3.1 The street map, the borders, the box
 
-1. Look for the city at BBBike. It cuts 238 cities, among them Porto, Sydney, Tokyo and Cairo: `curl -s -A budapest-game-data/1.0 https://download.bbbike.org/osm/bbbike/ | grep -oE 'href="[A-Z][A-Za-z]+/"'`. The file is `https://download.bbbike.org/osm/bbbike/<City>/<City>.osm.pbf`.
+1. Look for the city at BBBike. It cuts 238 cities, among them Porto, Sydney, Tokyo and Cairo: `curl -s -A data-fetch/1.0 https://download.bbbike.org/osm/bbbike/ | grep -oE 'href="[A-Z][A-Za-z]+/"'`. The file is `https://download.bbbike.org/osm/bbbike/<City>/<City>.osm.pbf`.
 2. If it is not there, take the country from `https://download.openstreetmap.fr/extracts/` (not every country: Hungary is missing), or ask the person to open download.geofabrik.de.
 3. Read the borders from the whole extract, choose the districts, then cut:
 
@@ -307,7 +307,7 @@ How many houses the map lacks shows `buildings_extra.py`. In the wider area of B
 ## 5. The commands that no script holds
 
 ```bash
-RAW=/home/user/budapest-raw; REPO=<this repository>/explorations/budapest-skate; A="budapest-game-data/1.0"; mkdir -p $RAW/fonts; cd $RAW
+RAW=/home/user/budapest-raw; REPO=<this repository>/explorations/budapest-skate; A="data-fetch/1.0"; mkdir -p $RAW/fonts; cd $RAW
 apt-get install -y osmium-tool gdal-bin libcgal-dev libgmp-dev libmpfr-dev
 python3 -m venv venv && venv/bin/pip install -r $REPO/pipeline/requirements.txt  # 827 MB
 curl -sS --retry 3 --retry-all-errors -C - -L -A "$A" -o budapest_bbbike.osm.pbf https://download.bbbike.org/osm/bbbike/Budapest/Budapest.osm.pbf  # 62 MB, 4 s
@@ -428,7 +428,7 @@ Effort for one agent, without the time of downloads: small is under an hour, med
 | Map extract | `common.py:20` | `bp.osm.pbf` | VALUE | 3.1 | small |
 | Borders, choice of districts | `common.py:25`, `:57`, `RAW/districts.pkl` | thirteen districts | VALUE | `districts.py`; adapt the test of the name | small |
 | Projection | `common.py:22` | 47.4979, 19.0402 | VALUE | line printed by `districts.py` | small |
-| User agent | `common.py:27` | `budapest-game-data/1.0` | VALUE | name of the city | small |
+| User agent | `common.py:27` | `data-fetch/1.0` | KEEP | neutral on purpose: it must not name the game or a person | small |
 | Ground model, worldwide | `terrain_dem.py:20-28` | window and two tiles | VALUE | window, names of tiles | small |
 | Ground model, national | `terrain_dem.py:23-28`, `terrain_base.py:206` | none is free | NEW | search first; then a reader for its files | medium |
 | Satellite laser | `terrain_laser_fetch.py:26`, `:29` | box, 12 tracks | VALUE | 3.2; not needed beside a national scan, except as a check | small |

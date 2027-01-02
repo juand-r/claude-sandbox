@@ -118,7 +118,7 @@ Described in docs/ENGINE.md ("City data on the wire") and docs/STREET.md. The or
 - The machine has 4 cores and 15 GB of memory for everyone together. Keep a process under 2.5 GB, use at most 2 threads,
   and split long jobs.
 - Write only the files you own. The lead commits.
-- Downloads must not carry personal data. Use the User-Agent `budapest-game-data/1.0`.
+- Downloads must not carry personal data. Use the User-Agent `data-fetch/1.0`.
 - Every outside source goes into `docs/sources/<topic>.md`: address, licence, date, what was used.
 - Errors must be loud. No silent fallbacks.
 - Check numbers against something independent, and look at pictures of the result.

@@ -1,5 +1,5 @@
 # Sights of a city: everything of Wikidata in a box with an article in more than 11 Wikipedias, most articles first.  Change the four limits (here Budapest).
-# curl -s -m 60 -A "budapest-game-data/1.0" -H "Accept: text/tab-separated-values" --data-urlencode "query@sights.rq" https://qlever.dev/api/wikidata -o sights.tsv
+# curl -s -m 60 -A "data-fetch/1.0" -H "Accept: text/tab-separated-values" --data-urlencode "query@sights.rq" https://qlever.dev/api/wikidata -o sights.tsv
 PREFIX wdt: <http://www.wikidata.org/prop/direct/>
 PREFIX wikibase: <http://wikiba.se/ontology#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>

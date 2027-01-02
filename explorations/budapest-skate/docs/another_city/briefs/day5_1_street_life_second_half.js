@@ -40,7 +40,7 @@ How to work
 - Stop only programs that you started yourself, by process id, never by name.
 - The machine has 4 cores and 16 GB of memory for about ten agents. A picture takes about a minute. One process of yours at a time, at most 2 threads and 2 GB; one browser at a time (tools/shot.mjs, model.mjs and facade.mjs wait for their turn; "Target crashed" or "Page crashed" means that the memory was full: wait a minute and try again).
   Pictures 960 x 540 or smaller while you work, few frames. Run slow commands in the background and go on with other work. Leave no process running.
-- Internet through a proxy for public downloads: Wikimedia Commons, Wikipedia, npm, GitHub ... Send no personal data anywhere; User-Agent "budapest-game-data/1.0"; a few requests a second at most. Photographs serve only as a reference. Fonts or data that go into the game need a free licence, named in docs/sources/street.md
+- Internet through a proxy for public downloads: Wikimedia Commons, Wikipedia, npm, GitHub ... Send no personal data anywhere; User-Agent "data-fetch/1.0"; a few requests a second at most. Photographs serve only as a reference. Fonts or data that go into the game need a free licence, named in docs/sources/street.md
   (append your own section; several colleagues write to this file, so append with one command and do not rewrite it).
 - Look at your pictures with the Read tool all the time and put photograph and picture side by side. The first version that works is never good enough: go through rounds of "what gives this away as a cheap model?" and fix it. Realism and speed are both requirements.
 - There is no graphics card here. Judge cost by counting draws, triangles, bytes and milliseconds of the main thread.

@@ -52,7 +52,7 @@ How to work
 - The machine has 4 cores for about thirty agents. At most 2 threads. A picture from the real renderer takes some minutes (the calls queue by themselves), so run it in the background and go on; prefer the quick tools. Scripts of your own should finish in about a minute. Leave no process running at the end. Temporary files go into
   your own new directory under /tmp/claude-0/s/116568036333/scratchpad/ .
 - Python: /home/user/budapest-raw/venv/bin/python .
-- Photographs are in /home/user/budapest-raw/ref/facades (chosen, with licences noted) and /home/user/budapest-raw/ref/landmarks. They serve as reference only; nothing of them goes into the game. You may fetch more from Wikimedia Commons through the proxy (User-Agent "budapest-game-data/1.0", no personal data, few requests a second).
+- Photographs are in /home/user/budapest-raw/ref/facades (chosen, with licences noted) and /home/user/budapest-raw/ref/landmarks. They serve as reference only; nothing of them goes into the game. You may fetch more from Wikimedia Commons through the proxy (User-Agent "data-fetch/1.0", no personal data, few requests a second).
 - Look at your pictures with the Read tool all the time and put them side by side with photographs. The first version that works is never good enough: go through rounds of "what gives this away as a cheap model?" and fix it.
 - Light, sky and exposure of the renderer are being reworked by somebody else (shade is too blue and too dark at the moment). Judge shape, proportion, relief and material, not the overall colour cast.
 - Errors must be loud: no silent fallbacks, no try/except that hides a fault. Plain English in comments, no emojis, no italics. Define things once; no magic numbers without a comment.
