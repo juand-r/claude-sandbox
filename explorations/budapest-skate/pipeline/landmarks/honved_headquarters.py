@@ -67,6 +67,9 @@ def fan(k, x, z, r, out, n=9, d=0.1, key=0.0, straight=0.0):
         return
     with k.use("wedge"):
         if straight:
+            if out < 0.5:                                          # low ones over the small windows: one stone
+                s8.relief(k, Polygon([(x - straight, z), (x + straight, z), (x + straight * 1.3, z + out), (x - straight * 1.3, z + out)]), d)
+                return
             for i in (-1, 0, 1):
                 a, b = (i - 0.5) * 2 * straight / 3 + 0.02, (i + 0.5) * 2 * straight / 3 - 0.02
                 s8.relief(k, Polygon([(x + a, z), (x + b, z), (x + b * 1.55, z + out), (x + a * 1.55, z + out)]), d)
@@ -181,7 +184,7 @@ def rail(k, a, b, z, rich, post=4.6):
         if k.lod == 2:
             k.face([(0, 0, 0), (L, 0, 0), (L, 0, RAIL - TOP), (0, 0, RAIL - TOP)])
         elif L > 3 and k.lod == 0 and rich:
-            s8.balusters(k, [(0, 0.15), (L, 0.15)], RAIL - TOP, step=0.42, post=post, w=0.34, r=0.12, n=5, grade="far", lace=None if rich == 2 else "lace")
+            s8.balusters(k, [(0, 0.15), (L, 0.15)], RAIL - TOP, step=0.54, post=post, w=0.34, r=0.13, n=5, grade="far", lace=None if rich == 2 else "lace")
         else:
             k.box(L, 0.3, RAIL - TOP, L / 2, 0.15)
 
@@ -347,7 +350,7 @@ def order(k):
         if k.lod < 2:
             k.cornice(path, 0.14, 0.16, 24.0, kind="string")
         if k.lod == 0:
-            s8.modillions(k, path, step=0.72, w=0.28, d=0.75, h=0.4, z=25.12, inset=0.3)
+            s8.modillions(k, path, step=0.84, w=0.3, d=0.75, h=0.4, z=25.12, inset=0.3)
             with k.at(0, -1.3, 23.49):                             # coffers under the beam
                 for a, b in zip(COLUMNS[:-1], COLUMNS[1:]):
                     for i in range(2):
@@ -382,7 +385,7 @@ def name(k):
     """Old name of the house on the frieze, in gold."""
     words = shapely.union_all(s8.letters("MAGY. KIR. HONVÉDFŐPARANCSNOKSÁG.", 0.52, font="DejaVu Serif", weight="normal", gap=0.16))
     b = words.bounds
-    words = shapely.affinity.scale(shapely.affinity.translate(words.simplify(0.012), -(b[0] + b[2]) / 2, 24.38 - b[1]), 12.8 / (b[2] - b[0]), 1, origin=(0, 0))
+    words = shapely.affinity.scale(shapely.affinity.translate(words.simplify(0.03), -(b[0] + b[2]) / 2, 24.38 - b[1]), 12.8 / (b[2] - b[0]), 1, origin=(0, 0))
     with k.use("gold"), k.nocollide():
         if k.lod == 0:
             s14.sheet(k, words, -1.88)
@@ -525,10 +528,10 @@ def ribs(k, r, z, field, lo, hi):
 def dormer(k):
     """Dormer of sheet metal with a round window between two scrolls, round gable and crown."""
     y = -7.05
-    hole = Polygon(s14.ring_xz(0, 32.75, 0.52, 12))
+    hole = Polygon(s14.ring_xz(0, 32.75, 0.52, 10))
     with k.use("zinc_trim"), k.at(0, y, 0):
         s8.relief(k, shapely.box(-0.95, 31.3, 0.95, 34.3).difference(hole), 0.1)
-        ring = Polygon(s14.ring_xz(0, 32.75, 0.72, 12)).difference(hole)
+        ring = Polygon(s14.ring_xz(0, 32.75, 0.72, 10)).difference(hole)
         s8.relief(k, ring, 0.22)
         for s in (-1, 1):
             k.face([(s * 0.95, 0, 31.3), (s * 0.95, 2.4, 31.3), (s * 0.95, 2.4, 34.3), (s * 0.95, 0, 34.3)][::s])
@@ -537,14 +540,14 @@ def dormer(k):
             kb.console(k, s * 0.85, 30.65, 0.34, 0.65, 0.3)
         s8.block(k, -1.35, 1.35, 31.25, 31.5, 0.32)
         s8.strip(k, 2.7, 0, 34.1, 0.26, 0.42)
-        r = [(1.3 * math.cos(t), 34.34 + 1.05 * math.sin(t)) for t in np.linspace(0, math.pi, 9)]
+        r = [(1.3 * math.cos(t), 34.34 + 1.05 * math.sin(t)) for t in np.linspace(0, math.pi, 7)]
         s8.relief(k, Polygon(r), 0.14)
-        q = [(1.05 * math.cos(t), 34.34 + 0.8 * math.sin(t)) for t in np.linspace(0, math.pi, 9)]
+        q = [(1.05 * math.cos(t), 34.34 + 0.8 * math.sin(t)) for t in np.linspace(0, math.pi, 7)]
         s8.relief(k, Polygon(r + q[::-1]).buffer(0), 0.4)
         for a, b in zip(r[:-1], r[1:]):                            # its round roof
             k.face([(a[0], -0.4, a[1]), (a[0], 2.6, a[1]), (b[0], 2.6, b[1]), (b[0], -0.4, b[1])])
         kb.boss(k, [(-0.16, 33.45), (0.16, 33.45), (0.24, 34.1), (-0.24, 34.1)], 0.3, 0, 0.1)
-        k.lathe([(0.12, 35.38), (0.2, 35.5), (0.16, 35.62), (0.3, 35.85), (0.24, 36.0), (0.08, 36.1), (0.02, 36.3)], 6, 0, 0.0)
+        k.lathe([(0.12, 35.38), (0.2, 35.5), (0.16, 35.62), (0.3, 35.85), (0.24, 36.0), (0.02, 36.3)], 5, 0, 0.0)
     with k.use("pane"), k.at(0, y, 0):
         s14.sheet(k, hole, 0.06)
 
