@@ -177,7 +177,7 @@ Most skip themselves with a message when the data are missing, so count the pass
 |---|---|---|---|---|
 | skate_robot | city, landmarks | 74 | robots skate without a fault (section 4) | VALUE |
 | landmark_solids | landmarks, ground; Python | 120 | one is stopped by what one sees, and by nothing else | KEEP |
-| landmark_feet | landmarks, ground | 10 | the ground reaches the walls of eight landmarks; `FEET=all` asks all of them | VALUE: eight names |
+| landmark_feet | landmarks, ground | 10 | the ground reaches the walls of eleven landmarks; `FEET=all` asks all of them | VALUE: eleven names |
 | landmark_ways | landmarks | 13 | one can walk through gates, up stairs, to platforms | NEW: ways inside |
 | lines, wires | near files | 12, 3 | railings, fences, wires: size, place, what one can grind on | KEEP |
 | edges | one region | 1 | edges to grind on are found | KEEP |
@@ -224,7 +224,7 @@ Each test holds its own numbers, and will fail or prove nothing in another city.
 | `tests/enemy_streets.test.mjs:73` | a street 13.5 m wide | one street that you know |
 | `tests/landing_stages.test.mjs:24` | lowest step at 97.4 m, river at 96.2 to 97.1 m | your water level |
 | `tests/ground_far.test.mjs:10` | regions 0_0, 1_1, -1_0 | three of yours, one with a slope |
-| `tests/landmark_feet.test.mjs:8` | eight landmarks | yours with the widest eaves |
+| `tests/landmark_feet.test.mjs:8` | eleven landmarks | yours with the widest eaves |
 | `tests/landmark_ways.test.mjs:12-37` | ways through ten landmarks and over ten bridges | new ways, one for each building one can enter |
 | `tests/names_text.test.mjs:36,49` | Hungarian words, a street plate with a district | words of your language |
 | `tests/ui_map.test.mjs:14,26-30,33,41,44` | name of the river, streets, limits of the city (height 96 to 560 m), a building beside the title | yours |

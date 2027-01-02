@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, landmarks, cityIndex } from './skate_world.mjs';
 
-const SOME = ['fishermans_bastion', 'klotild_palaces', 'gresham_palace', 'drechsler_palace', 'hilton_budapest', 'st_stephens_basilica', 'great_market_hall', 'ministry_agriculture'];
+const SOME = ['fishermans_bastion', 'klotild_palaces', 'gresham_palace', 'drechsler_palace', 'hilton_budapest', 'st_stephens_basilica', 'great_market_hall', 'ministry_agriculture', 'gellert_bath', 'ethnography_museum', 'balna'];
 const OUT = 1.6, STEP = 0.05, WIDE = 0.15;                         // metres: there the street is looked for; steps towards the wall; a gap that one sees
 const LOW = 3, KNEE = 0.55, UPRIGHT = 0.3;                         // metres above the foot of a wall where it is asked; the street lies at most so far below that; part of the normal that points up
 const DEEP = 0.7, RISE = 0.4;                                      // metres: a floor so much deeper than the last one closes nothing; the next one is looked for from so far above the last one
