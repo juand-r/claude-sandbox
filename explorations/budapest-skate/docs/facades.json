@@ -27589,8 +27589,8 @@
    "storeys": 6,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "brown",
-   "wall": "#847a70",
+   "colour": "dark, sooty grey",
+   "wall": "#68665d",
    "wall_from": "middle swatch of the colour class",
    "features": "rusticated wall, straight hoods, balconies with balusters, long balcony, arcade, shops, sooty, corner house",
    "photo": "KartaView 2630759828, 15 May 2026"
@@ -27743,11 +27743,11 @@
    "storeys": 8,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "cream",
-   "wall": "#cfc0aa",
-   "wall_from": "middle swatch of the colour class",
+   "colour": "light grey",
+   "wall": "#c2baba",
+   "wall_from": "pixels of this house",
    "features": "pale, stone slabs, regular window grid, iron balconies, many balconies, flat shop fronts, corner house",
-   "photo": "KartaView 2632798479, 28 August 2026"
+   "photo": "Budapest, Astoria, 26.jpg"
   },
   {
    "street": "Károly körút",
@@ -27757,11 +27757,11 @@
    "storeys": 8,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "cream",
-   "wall": "#cfc0aa",
-   "wall_from": "middle swatch of the colour class",
+   "colour": "light grey",
+   "wall": "#c2baba",
+   "wall_from": "pixels of this house",
    "features": "pale, stone slabs, regular window grid, iron balconies, many balconies, flat shop fronts, round corner",
-   "photo": "KartaView 2632798479, 28 August 2026"
+   "photo": "Budapest, Astoria, 26.jpg"
   },
   {
    "street": "Rákóczi út",
@@ -27771,11 +27771,11 @@
    "storeys": 8,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "cream",
-   "wall": "#cfc0aa",
-   "wall_from": "middle swatch of the colour class",
+   "colour": "light grey",
+   "wall": "#c2baba",
+   "wall_from": "pixels of this house",
    "features": "pale, stone slabs, regular window grid, iron balconies, many balconies, flat shop fronts",
-   "photo": "KartaView 2632798479, 28 August 2026"
+   "photo": "Budapest, Astoria, 26.jpg"
   },
   {
    "street": "Rákóczi út",
