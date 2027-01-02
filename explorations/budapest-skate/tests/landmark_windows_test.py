@@ -1,6 +1,7 @@
 """python -m pytest tests/landmark_windows_test.py   or   python tests/landmark_windows_test.py
 
 Sizes of windows in the corners of a landmark (pipeline/kit/windows.py), read back as landmarkWindow() in web/src/world/models.js reads them."""
+import re
 import sys
 from pathlib import Path
 
@@ -68,6 +69,26 @@ def test_left_as_they_are():
 def test_inside():
     say = lambda name, **p: windows.inside({"name": "glass", "size": [0.7, 0.9], "lit": 0.4, **p}, name)
     assert say("house") == "home" and say("house", lit=0.9) == "hall" and say("some_church") == "plain" and say("house", size=[0.3, 0.3]) == "plain" and say("some_church", inside="home") == "home"
+
+
+def test_carved():
+    """Motifs of the pattern "carved": the same number and the same mean tones in the kit, in the colours of the coarse levels and in the shader; whole pieces on a wall"""
+    import landmark_colours
+    from landmarks import shared_known_city as city
+    js = (Path(__file__).resolve().parents[1] / "web" / "src" / "world" / "models.js").read_text()
+    shader = [float(q) for q in re.search(r"CARVED\[7\] = float\[7\]\((.*?)\);", js)[1].split(",")]
+    assert shader == landmark_colours.CARVED and len(shader) == len(K.MOTIFS)
+    k = Kit(0)
+    k.material("frieze", "#d8cdb6", pattern="carved", motif="garland", size=(1.9, 1.0))
+    city.carved(k, [(0, 0), (10, 0), (10, 0.3)], 4, 0.5, "frieze")
+    uv = np.concatenate(k.uv)
+    assert len(uv) == 6 and np.allclose(uv.max(0), (11 * 1.9, 1.0))   # 10 m hold eleven pieces of 0.95 m; the short side has none
+    for wrong in (dict(pattern="carved"), dict(pattern="ashlar", motif="key")):
+        try:
+            k.material("wrong", "#ffffff", **wrong)
+        except ValueError:
+            continue
+        raise AssertionError(wrong)
 
 
 if __name__ == "__main__":

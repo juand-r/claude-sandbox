@@ -210,9 +210,13 @@ So a model needs no thick posts or extra sheets at level 1 for the sake of colli
 | Parameter | Meaning |
 |---|---|
 | `color`, `color2`, `color3` | `#rrggbb` as in a photograph taken in overcast light. color2: joints, window bars, second colour of the pattern |
-| `pattern` | `none ashlar brick tiles diamond seams planks panes rustic paving bands scales lattice corrugated` |
+| `pattern` | `none ashlar brick tiles diamond seams planks panes rustic paving bands scales lattice corrugated number carved` (`PATTERNS` in kit.py) |
 | `size` | size of one block, brick, tile, pane, seam or band in metres (width, height) |
 | `line` | width of joints, seams, bars |
+| `color3` | on stone and brick (`ashlar`, `brick`, `rustic`): about a quarter of the blocks have this colour, the others lie between it and `color`. On windows: the colour of the blinds |
+| `sash`, `inside` | for `kind="window"` with `panes`: `sash="grid"` (parts of the size of the pattern) or `"transom"` (casements as wide as the pattern under a light of their own); `inside="home"` (curtains, blinds), `"hall"` (shops, halls), `"plain"` (small panes, dark churches). Without them the name and the size of the panes decide. `line` is the width of the bars, `color2` the frame |
+| `scrolls` | True on `lattice`: wrought iron with rings and scrolls instead of plain bars. `size` = width of one ornament and height of the railing, `line` = thickness of the iron |
+| `motif` | for `carved`: relief in stone, stucco, wood or zinc that costs no triangles: `scroll leaves key rosettes braid garland eggs` (`MOTIFS`). `size` = length of one piece and height of the band; its lower edge has to lie at v = 0 of the texture coordinates, which `shared_known_city.carved()` does, with whole pieces on every side. `strength` 1 = a ninth of the height deep. `color2` = the ground, darker by itself. Seen from so far that the band is only eight pixels high, it keeps its mean tone |
 | `vary` | difference in tone between blocks and slow stains, 0.03 fresh to 0.2 old |
 | `rough`, `metal` | 0.05 polished to 1 matt; metal 0 or 1 (old bronze about 0.6) |
 | `kind` | `solid`; `window` (glass with bars, curtains, light in the evening for the share `lit` of all windows); `glass` (plain glass); `light` (glows at night) |
