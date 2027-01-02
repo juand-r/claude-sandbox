@@ -41,7 +41,7 @@ def materials(k):
     k.material("dentil", s.shade(STONE, 0.98), pattern="lattice", size=(0.22, 1000.0), line=0.12, rough=CLEAN)
     k.material("glass", "#3a3432", rough=0.2, kind="window", pattern="panes", size=(0.31, 0.5), color2="#2a2522", line=0.035, lit=0.25)
     k.material("louver", "#1c191a", rough=0.8, pattern="bands", size=(4.0, 0.5), color2="#b9b2a6", line=0.25)
-    k.material("spire", "#6d5b57", rough=0.6, pattern="scales", size=(0.42, 0.42), vary=0.1)
+    k.material("spire", "#74676a", rough=0.6, pattern="scales", size=(0.42, 0.42), vary=0.1)
     k.material("metal", "#6a5652", rough=0.5, metal=0.3, pattern="seams", size=(0.6, 5.0), vary=0.06)
     k.material("roof", "#6f625e", rough=0.7, pattern="tiles", size=(0.32, 0.3), vary=0.12)
     k.material("dark", "#1c1917", rough=0.9)

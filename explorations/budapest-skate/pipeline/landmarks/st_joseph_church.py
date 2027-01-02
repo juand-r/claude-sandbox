@@ -51,18 +51,18 @@ def materials(k):
     k.material("roof", "#645c57", rough=0.75, pattern="tiles", size=(0.32, 0.3), vary=0.12)
     k.material("cast", "#3a3a3c", rough=0.6, pattern="scales", size=(0.3, 0.3), vary=0.1)
     k.material("glass", "#30363a", rough=0.15, kind="window", pattern="panes", size=(0.5, 0.78), color2="#55534e", line=0.05, lit=0.25)
-    k.material("louver", "#3a2b27", rough=0.8, pattern="bands", size=(4.0, 0.22), color2="#594640", line=0.08)
+    k.material("louver", "#553d37", rough=0.7, pattern="rustic", size=(9.0, 0.15), line=0.045, strength=1.0, vary=0.03)
     k.material("iron", "#35343a", rough=0.5, metal=0.3, vary=0.08)
     k.material("dark", "#1a1817", rough=0.9)
     k.material("dial", "#eceef0", rough=0.5)
     k.material("marks", "#1d1f23", rough=0.5)
     k.material("gold", "#dcb040", rough=0.35, metal=0.7)
-    k.material("door", "#55301f", rough=0.5, vary=0.08)
+    k.material("door", "#44291d", rough=0.5, vary=0.08)
     k.material("pipe", "#77716a", rough=0.5, metal=0.3)
     s.rows_material(k, WHITE)
 
 
-ION = cv.ionic(1.2, 0.27)
+ION = cv.ionic(1.28, 0.33)
 FRIEZE = [*cv.put(cv.shield(0.5, 0.55, 0.06), 0, 0), *cv.both([*cv.put(cv.tendril(1.35, 0.05, 0.045, 0.2), 0.3, -0.05), *cv.put(cv.leaves(0.34, 3, 110), 1.8, 0.05, turn=-80)])]
 CONSOLE = [*cv.both(cv.put(cv.scroll(0.27, 1.4, 0.08, -1), 0.44, -0.36)), *cv.put(cv.leaves(0.75, 5, 120), 0, -0.45, turn=180), *cv.put(cv.bunch(1.15, 0.15, 5), 0, -0.8), ("cap", -0.55, -0.12, -0.08, 0.55, -0.12, -0.08, 0.1, 0.1)]     # its top is at z = 0
 BRACKET = [*cv.put(cv.scroll(0.15, 1.2, 0.055), 0, -0.18, 1.0, -0.12), ("cap", 0, -0.18, -0.35, 0, -0.08, -1.0, 0.13, 0.1), *cv.put(cv.bunch(0.7, 0.1, 4), 0, -1.05)]
@@ -97,6 +97,9 @@ def clock(k, z, r, y, hour=5.92):
             lv.poly_face(k, disc(0, z, r, 20), y - 0.03)
         with k.use("marks"):
             lv.quads(k, q)
+            for a, b in ((0.95, 1.02), (0.57, 0.6)):                          # rings at the edge and inside the figures
+                t = np.linspace(0, 2 * math.pi, 21)
+                lv.quads(k, [[(r * u * math.cos(g), y - 0.045, z + r * u * math.sin(g)) for u, g in ((a, t0), (b, t0), (b, t1), (a, t1))] for t0, t1 in zip(t[:-1], t[1:])])
 
 
 def saint(k, name, h, x, y, z, tris):
@@ -139,7 +142,7 @@ def capital(k, x, w, z0, z1, d):
     with k.use("trim"):
         s.slab(k, x - w / 2 - 0.02, x + w / 2 + 0.02, z0, z1 - h * 0.14, d + 0.02, top=False)
         s.slab(k, x - w / 2 - 0.14, x + w / 2 + 0.14, z1 - h * 0.14, z1, d + 0.2)
-    cv.carve(k, ION, 130, "trim", x, z0, -d - 0.02, h)
+    cv.carve(k, ION, 170, "trim", x, z0, -d - 0.02, h)
 
 
 def pilaster(k, x, w, z0, z1, d, cap):
@@ -460,6 +463,8 @@ def tower(k, x):
                     g8.relief(k, arch(0, 31.9, 2.9, 33.4, 10).difference(arch(0, 31.8, 2.5, 33.2, 10)).buffer(0), 0.06)
                     s.slab(k, -0.17, 0.17, 32.7, 33.5, 0.22)
                 pane(k, o, 0.45, "louver")
+                with k.use("louver"):                                        # post between its two leaves, frame under the round head
+                    s.slab(k, -0.06, 0.06, 28.45, 32.7, 0.05, y=0.45, top=False, bottom=False); s.slab(k, -0.9, 0.9, 31.8, 31.95, 0.05, y=0.45, ends=False)
             else:
                 pane(k, o.simplify(0.12), -0.06, "louver")
             for q in (-1, 1):

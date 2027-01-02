@@ -37,13 +37,13 @@ CLEAN = 0.7
 
 
 def materials(k):
-    k.material("wall", STONE, pattern="ashlar", size=(1.3, 0.62), line=0.012, vary=0.05, strength=0.6, rough=CLEAN)
+    k.material("wall", STONE, pattern="ashlar", size=(1.3, 0.62), line=0.008, vary=0.04, strength=0.35, color2=s.shade(STONE, 0.78), rough=CLEAN)
     k.material("trim", TRIM, vary=0.05, rough=CLEAN)
     k.material("rustic", "#cfc7b5", pattern="rustic", size=(1.45, 0.6), line=0.026, vary=0.06, color2="#8d877a", rough=CLEAN)
     k.material("wedge", "#d2cab8", pattern="rustic", size=(60.0, 0.47), line=0.026, vary=0.02, color2="#8d877a", rough=CLEAN)
     k.material("socle", "#c9c3b3", vary=0.1)
     k.material("plinth", "#c5a295", vary=0.12)
-    k.material("glass", "#2b2f31", rough=0.12, kind="window", pattern="panes", size=(0.56, 1.35), color2="#5c4a3c", line=0.1, lit=0.4)
+    k.material("glass", "#2b2f31", rough=0.12, kind="window", pattern="panes", size=(0.56, 1.35), color2="#5f4a3a", line=0.085, lit=0.4, sash="transom")
     k.material("dentil", TRIM, pattern="rustic", size=(0.42, 60.0), line=0.07, color2="#8f8978", vary=0.02, rough=CLEAN)
     k.material("vault", "#d8cfba", vary=0.05)
     k.material("floor", "#b9ab93", pattern="paving", size=(0.6, 0.6), line=0.008, vary=0.16)

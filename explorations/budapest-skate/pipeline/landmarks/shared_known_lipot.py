@@ -378,6 +378,29 @@ def leaf_of_door(k, x0, x1, z0, z1, rows=((0.0, 0.3), (0.36, 1.0)), d=0.05, mat=
             lv.quads(k, [[(u, y - 0.004, v), (s_, y - 0.004, w), (s2, y - d, w2), (u2, y - d, v2)] for (u, v), (s_, w), (u2, v2), (s2, w2) in zip(i, i[1:] + i[:1], o, o[1:] + o[:1])] + [[(u, y - d, v) for u, v in o]])
 
 
+def box_tree(k, x, y, z=0.0, h=1.45, r=0.34, box="trim", leaf="leaf", side=0.62):
+    """Clipped box tree in a square box of wood."""
+    if k.lod:
+        return
+    with k.use(box):
+        k.box(side, side, 0.56, x, y, z); k.box(side + 0.08, side + 0.08, 0.07, x, y, z + 0.56, bottom=True)
+    with k.use(leaf), k.nocollide():
+        k.box(0.05, 0.05, h - 0.9, x, y, z + 0.63, top=False)
+        k.lathe([(0.0, h - r), (0.72 * r, h - 0.7 * r), (r, h), (0.72 * r, h + 0.7 * r), (0.0, h + r)], 8, x, y, z, crease=60)
+
+
+def carved(k, path, z, h, mat, out=0.02, closed=False, most=1):
+    """Band of carved ornament (pattern "carved" of the kit) along a level path whose right side is the outside: two triangles a side, always whole pieces. most: the coarsest level that has it."""
+    if k.lod > most:
+        return
+    (w, high), c = k.palette[k.names[mat]]["size"], [*path, path[0]] if closed else list(path)
+    for a, b in zip(c[:-1], c[1:]):
+        with k.along(a, b, z) as L, k.use(mat):
+            n = round(L * high / (w * h))
+            if n:
+                k.mesh([[-out, -out, 0], [L + out, -out, 0], [L + out, -out, h], [-out, -out, h]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [n * w, 0], [n * w, high], [0, high]])
+
+
 FLAGS = {"hungary": ("flag_red", "flag_white", "flag_green"), "europe": ("flag_blue",), "szekely": ("flag_sky", "flag_gold", "flag_sky")}
 
 
