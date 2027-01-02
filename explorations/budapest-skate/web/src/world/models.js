@@ -94,6 +94,39 @@ float scrolls(vec2 uv, vec2 size, float line) {
   float ring = min(min(abs(length(q) - r), abs(length(q * vec2(1.0, 0.6)) - r * 0.45)), min(abs(length(corner) - c), abs(length(corner + vec2(c * 0.45, 0.0)) - c * 0.5)));
   return min(min(ring, abs(a.x - size.x * 0.5)), abs(a.y - size.y * 0.5 + line)) < line * 0.5 ? 1.0 : 0.0;
 }
+// Carved ornament: height of the relief, 0 ground to 1, at p = place in heights of the band, w = length of one piece.  motif: MOTIFS of pipeline/kit/kit.py.
+float ridge(float d, float w) { d /= w; return sqrt(max(1.0 - d * d, 0.0)); }                                                     // a round bar, d beside its middle, w half as wide as the bar
+const int KEY[7] = int[7](0xFF, 0x01, 0x7D, 0x45, 0x5D, 0x41, 0x7F);                                                              // one piece of the Greek key, rows from below, bit 0 at the left
+float carving(vec2 p, float w, int motif) {
+  float f = fract(p.x / w), x = (f - 0.5) * w, xe = (fract(p.x / w + 0.5) - 0.5) * w, y = p.y - 0.5, v = p.y;                     // x from the middle of a piece, xe from the joint between two
+  if (v < 0.0 || v > 1.0) return 0.0;
+  if (motif == 0) {                                                // scroll: a stem that swings up and down, in each bend a spiral with a flower, leaves beside it
+    y *= 1.0 - 2.0 * mod(floor(p.x / w), 2.0); float r = length(vec2(x, y)), a = atan(y, x), t = fract(r / 0.17 - a / 6.2831853) - 0.5, q = abs(x) - 0.34 * w;
+    float arm = ridge(t * 0.17, 0.062) * smoothstep(0.40, 0.36, r), heart = ridge(r - 0.06, 0.075) * (0.8 + 0.2 * cos(5.0 * a)) * smoothstep(0.15, 0.11, r), stem = ridge(y + 0.37 * cos(3.14159265 * x / w), 0.06);
+    return max(max(arm, heart), max(stem, 0.9 * ridge(length(vec2(q, y - 0.31)), 0.14) * (0.72 + 0.28 * cos(9.0 * atan(y - 0.13, q + 0.09 * w)))));
+  }
+  if (motif == 1) {                                                // leaves: upright, side by side, with a rib and lobes that lean outwards, others behind them
+    float lobe = cos(20.0 * v - 9.0 * abs(x) / w), wide = 0.48 * w * sqrt(max(sin(3.14159265 * (0.22 + 0.78 * v)), 0.0)) * (0.88 + 0.12 * lobe) + 1e-4, back = 0.30 * w * sqrt(max(sin(3.14159265 * (0.05 + 0.93 * v)), 0.0)) + 1e-4;
+    return max(ridge(x, wide) * (1.0 - 0.4 * smoothstep(0.06 * w, 0.0, abs(x))) * (0.80 + 0.20 * lobe), 0.45 * ridge(xe, back));
+  }
+  if (motif == 2) return float(KEY[min(int(v * 7.0), 6)] >> min(int(f * 8.0), 7) & 1);                                             // key
+  if (motif == 3) {                                                // rosettes and diamonds
+    float r = length(vec2(x, y)), petal = abs(cos(3.0 * atan(y, x)));
+    return max(max(ridge(r - 0.19, 0.19) * smoothstep(0.0, 0.05, 0.36 * (0.72 + 0.28 * petal) - r) * (0.6 + 0.4 * petal), ridge(r, 0.11)), 0.8 * smoothstep(0.30, 0.18, abs(xe) * 2.6 + abs(y)));
+  }
+  if (motif == 4) {                                                // braid of two bands with a knob in each eye
+    float a = p.x / w * 6.2831853, slant = 1.0 / sqrt(1.0 + sq(0.27 * 6.2831853 / w * cos(a))), d1 = abs(y - 0.27 * sin(a)) * slant, d2 = abs(y + 0.27 * sin(a)) * slant;
+    return max(max(ridge(d1, 0.13) * (1.0 - 0.45 * smoothstep(0.035, 0.0, d1)), 0.85 * ridge(d2, 0.13) * (1.0 - 0.45 * smoothstep(0.035, 0.0, d2))), ridge(length(vec2((fract(p.x / w * 2.0 - 0.5) - 0.5) * 0.5 * w, y)), 0.10));
+  }
+  if (motif == 5) {                                                // garland that hangs from knobs, with a drop under each
+    float t = abs(x) / (0.5 * w), d = (v - 0.30 - 0.48 * t * t) / sqrt(1.0 + sq(0.96 * t / (0.5 * w))), r = length(vec2(xe, v - 0.80));
+    float drop = ridge(xe, 0.075 * smoothstep(0.10, 0.30, v) + 1e-4) * smoothstep(0.72, 0.66, v) * smoothstep(0.12, 0.20, v) * (0.75 + 0.25 * sin(v * 40.0));
+    return max(max(ridge(d, 0.19 - 0.11 * t) * (0.74 + 0.26 * sin(p.x * 34.0) * sin(v * 30.0 + p.x * 9.0)), max(ridge(r - 0.06, 0.09) * smoothstep(0.16, 0.13, r), ridge(r, 0.05))), drop);
+  }
+  float r = length(vec2(x / 0.30, (v - 0.56) / 0.40));             // eggs in their shells, darts between them
+  return max(max(ridge(r, 1.0), 0.7 * ridge(r - 1.28, 0.16) * smoothstep(0.95, 0.85, v)), 0.7 * smoothstep(0.05 + 0.08 * v, 0.0, abs(xe)));
+}
+const float CARVED[7] = float[7](0.37, 0.29, 0.27, 0.46, 0.35, 0.49, 0.32);                                                       // share of the second colour, which lies in the ground, on the average of each motif
 void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
   vec3 c = m.c; float detail = saturate(1.0 - px * 6.0), j = 0.0; vec2 tilt = vec2(0.0);
   float grain = vnoise(uv * 9.0) * 0.5 + vnoise(uv * 31.0) * 0.5, wide = vnoise(uv * 0.35 + 3.1) * 0.6 + vnoise(uv * 1.3) * 0.4;
@@ -120,6 +153,13 @@ void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
     vec4 b = blocks(uv, vec2(0.27, 0.075), 0.5, 0.01, px); c *= 1.0 + saturate(1.0 - px * 14.0) * ((b.x - 0.5) * 0.25 - 0.25 * b.y);
   } else if (p == 13) {                                            // corrugated sheet
     float a = uv.x / m.size.x * 6.2831853, k = saturate(1.5 - px / (0.3 * m.size.x)); tilt.x = cos(a) * 0.6 * k * m.strength; c *= 1.0 + 0.12 * sin(a) * k;
+  } else if (p == 15) {                                            // carved ornament, a ninth of its height deep; where a pixel is larger than an eighth of that height only its mean tone
+    int motif = clamp(int(m.texScale + 0.5), 0, 6); float w = m.size.x / m.size.y, one = px / m.size.y, k = saturate(1.7 - one * 14.0), h = 1.0 - CARVED[motif] / 0.62; vec2 q = uv / m.size.y;
+    if (k > 0.0) {
+      float e = max(0.01, 0.6 * one); h = mix(h, carving(q, w, motif), k);
+      tilt = clamp(-0.11 * m.strength * vec2(carving(q + vec2(e, 0.0), w, motif) - carving(q - vec2(e, 0.0), w, motif), carving(q + vec2(0.0, e), w, motif) - carving(q - vec2(0.0, e), w, motif)) / (2.0 * e), -1.4, 1.4) * k;
+    }
+    c = mix(c, m.c2, 0.62 * (1.0 - h)); j = 0.6 * k * (1.0 - h);
   }
   c *= 1.0 + (grain - 0.5) * 0.22 * detail + (wide - 0.5) * 2.0 * m.vary;
   s.albedo = c; s.rough = saturate(m.rough + (wide - 0.5) * 0.12); s.metal = m.metal; s.ao = 1.0 - 0.45 * j;

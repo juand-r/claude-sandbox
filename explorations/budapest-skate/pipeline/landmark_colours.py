@@ -22,6 +22,7 @@ SUN = (0.75, 40)                                                 # the sun stand
 SKY, DIRECT = 0.45, 0.9                                          # light of the open sky on a level surface and of the sun, against each other
 SOLID, WINDOW, GLASS, LIGHT = 0, 1, 2, 3                         # kinds of material, as KINDS in kit.py
 SECOND_STONE = 0.275                                             # share of the third colour in stone of two colours, as in models.js
+CARVED = [0.37, 0.29, 0.27, 0.46, 0.35, 0.49, 0.32]                # share of the second colour in carved ornament, for each motif, as in models.js
 LATTICE = 12                                                     # the pattern with holes, as in PATTERNS of kit.py
 ROOM, CURTAIN = np.array([0.42, 0.40, 0.35]), 0.25               # applyWindow() in models.js: colour of the curtains and their share of the glass
 BEHIND = {"home": np.array([0.30, 0.35, 0.21]), "hall": np.array([0.60, 0.05, 0]), "plain": np.array([0.90, 0, 0])}        # landmarkWindow() in models.js, mean of all numbers of windows: shares of the tone of the glass, of curtains and of blinds
@@ -72,6 +73,8 @@ def mean_colour(p):
         glass = (c * 0.85) * (1 - CURTAIN) + ROOM * CURTAIN
         return glass + (c2 - glass) * (joint if p["pattern"] == 7 else 0)
     share = {**dict.fromkeys((1, 2, 7, 9), 0.8 * joint * p["strength"]), 6: 0.8 * joint, 8: 0.75 * min(1.0, 2.5 * joint), 10: h / (w + h)}.get(p["pattern"], 0)
+    if p["pattern"] == 15:
+        share = CARVED[int(p["texScale"])]
     if p["pattern"] == 4:                                        # diamonds of three colours: the third fills 1 - 0.8 ^ 2
         return (c + c2) / 2 * 0.64 + c3 * 0.36
     if p.get("second"):
