@@ -38,9 +38,10 @@ def materials(k):
     k.material("black", "#15161a", rough=0.14, vary=0.05)
     k.material("bronze", "#414c57", rough=0.5, metal=0.3, vary=0.22)
     k.material("snake", "#35424f", rough=0.42, metal=0.35, vary=0.18)
-    k.material("frame", "#8b7547", rough=0.42, metal=0.5, vary=0.16)
-    k.material("glass", "#46545d", rough=0.07, kind="window", pattern="panes", size=(3.0, 9.0), color2="#94793c", line=0.02, lit=0.4)
-    k.material("grid", "#3d4a52", rough=0.08, kind="window", pattern="panes", size=(0.42, 0.42), color2="#94793c", line=0.03, lit=0.7)
+    k.material("frame", "#75644a", rough=0.5, metal=0.3, vary=0.2)
+    k.material("glass", "#46545d", rough=0.07, kind="window", pattern="panes", size=(3.0, 9.0), color2="#7a6748", line=0.02, lit=0.4)
+    k.material("loft", "#39434b", rough=0.1, kind="window", pattern="panes", size=(0.5, 0.5), color2="#232a2e", line=0.03, lit=0.0)      # the two round windows under the hoods: nobody lives behind them
+    k.material("grid", "#3d4a52", rough=0.08, kind="window", pattern="panes", size=(0.42, 0.42), color2="#7a6748", line=0.03, lit=0.7)
     k.material("shop", "#343b3e", rough=0.08, kind="window", pattern="panes", size=(1.2, 1.75), color2="#7d6a40", line=0.05, lit=0.95)
     k.material("aqua", "#9cc4c0", rough=0.12, vary=0.05)
     k.material("ledge", "#cdbf9e", rough=0.6, vary=0.06)
@@ -52,7 +53,7 @@ def materials(k):
     k.material("wall", "#cfc8b8", vary=0.08)
     k.material("roof", "#a7afb1", rough=0.7, pattern="seams", size=(0.6, 2.4), vary=0.1)
     k.material("green_glass", "#7fa39b", rough=0.15, kind="window", pattern="panes", size=(0.9, 1.6), color2="#b9c2bf", line=0.06, lit=0.6)
-    k.material("blue_ground", "#2f5a91", rough=0.4, vary=0.28)
+    k.material("blue_ground", "#2c4f7d", rough=0.4, vary=0.28)
     for name, (color, rough, metal) in art.COLOURS.items():
         k.material(name, color, rough=rough, metal=metal, vary=0.14)
 
@@ -152,7 +153,7 @@ def head(k, x):
         hole = opening()
         with k.use("bronze"):
             s8.relief(k, cloud.difference(hole), 0.3, -0.02)
-        with k.use("glass"):
+        with k.use("loft"):
             v.plane(k, hole, -0.14, (-1.0, 25.0), 0.4)
         if k.lod:
             with k.use("face"):

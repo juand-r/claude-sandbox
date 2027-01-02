@@ -261,10 +261,11 @@ def cartouche(k, a):
     with k.use("trim"):
         s8.relief(k, [(a + x, z) for x, z in ((-2.35, 6.15), (2.35, 6.15), *top)], d)
         k.face([(a + 2.35, 0.0, 7.95), (a + 2.35, 0.3, 7.95), (a - 2.35, 0.3, 7.95), (a - 2.35, 0.0, 7.95)])
-    arch = [(1.02 * math.cos(t), 6.62 + 1.22 * math.sin(t)) for t in np.linspace(0, math.pi, 11 if not k.lod else 5)]
-    field = Polygon([(x + a, z) for x, z in (*arch, (-1.25, 6.5), (-0.5, 6.34), (-0.22, 6.5), (0.22, 6.5), (0.5, 6.34), (1.25, 6.5))]).buffer(0)
+    full = lambda q, p: math.copysign(abs(q) ** p, q)                                # marble: a lying oval, fuller below, with a notch for the keystone of the door, and a small oval at each shoulder
+    oval = lambda grow, t: (a + (1.45 + grow) * full(math.cos(t), 1.0 if math.sin(t) > 0 else 0.7), 7.12 + (0.7 + grow) * full(math.sin(t), 1.0 if math.sin(t) > 0 else 0.7))
+    field = Polygon([oval(0.0, t) for t in np.linspace(0, 2 * math.pi, 29 if not k.lod else 11)[:-1]]).difference(Polygon([(a - 0.66, 6.3), (a + 0.66, 6.3), (a + 0.5, 6.64), (a - 0.5, 6.64)]))
     for s in (-1, 1):
-        field = field.union(v.rounded(a + s * 1.2, 7.3, 0.8, 0.84, 12 if not k.lod else 6))
+        field = field.union(v.rounded(a + s * 1.2, 7.4, 0.78, 0.6, 12 if not k.lod else 6))
     with k.use("marble"):
         v.plane(k, field, -d - 0.015)
     if k.lod:
@@ -274,11 +275,11 @@ def cartouche(k, a):
         for p, q in zip(edge[:-1], edge[1:]):                                        # coping
             k.face([(p[0], -0.27, p[1] + 0.02), (p[0], 0.3, p[1] + 0.02), (q[0], 0.3, q[1] + 0.02), (q[0], -0.27, q[1] + 0.02)])
             k.face([(p[0], -0.27, p[1] - 0.12), (p[0], -0.27, p[1] + 0.02), (q[0], -0.27, q[1] + 0.02), (q[0], -0.27, q[1] - 0.12)])
-        rim = [(a + 1.17 * math.cos(t), 6.66 + 1.36 * math.sin(t)) for t in np.linspace(0.62, math.pi - 0.62, 9)]
-        rim += [(a + 1.02 * math.cos(t), 6.62 + 1.22 * math.sin(t)) for t in np.linspace(math.pi - 0.62, 0.62, 9)]
+        turn = np.linspace(0.84, math.pi - 0.84, 11)
+        rim = [oval(0.2, t) for t in turn] + [oval(0.03, t) for t in turn[::-1]]
         s8.relief(k, rim, d + 0.1)
         for s in (-1, 1):
-            v.swag(k, a + s * 1.52, 7.62, 1.25, 0.5, d + 0.14, 0.26, ends=False, n=7, flat=False)
+            v.swag(k, a + s * 1.5, 7.56, 1.32, 0.58, d + 0.14, 0.15, ends=False, n=9, flat=False)
             v.volute(k, a + s * 2.1, 7.55, 0.2, d + 0.16)
             s8.relief(k, [(a + s * 2.1 + x, z) for x, z in ((-0.12, 7.4), (-0.08, 6.75), (0.08, 6.75), (0.12, 7.4))], d + 0.1)
         v.volute(k, a + 0.84, 7.86, 0.17, d + 0.2); v.volute(k, a - 0.84, 7.86, 0.17, d + 0.2)
