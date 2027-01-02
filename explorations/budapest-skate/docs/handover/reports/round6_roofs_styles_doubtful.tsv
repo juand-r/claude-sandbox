@@ -1,0 +1,668 @@
+id	style	what the roof says	likely flat	share of clay colour	covering	m2	storeys	year	address
+w285171469	eclectic	flat roof: built later than thought, or a modern top storey	0.97	0.00	bitumen	281	1		
+w32548773	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.65	tile_brown	5156	4		Dayka Gábor utca 3
+w121334305	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.93	metal_red	3526	2	1992	Törökvész út 48-54
+w380640269	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.93	tile_red	2211	1		Iskola utca 3
+w130101982	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.64	tile_brown	2027	4		Dózsa György út 152
+w741762152	new_office	pitched roof of clay tiles on an office after 1990	0.03	0.94	tile_red	1271	1		Hárshegyi út 3
+w348889638	new_office	pitched roof of clay tiles on an office after 1990	0.03	0.99	tile_red	1171	1		Fodros utca 7
+w268153659	new_office	pitched roof of clay tiles on an office after 1990	0.01	0.96	tile_red	1164	2		Hárshegyi út 1-3
+w666759538	new_office	pitched roof of clay tiles on an office after 1990	0.01	0.98	tile_red	926	1		Szalonka utca 1/a
+w123462344	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.99	tile_red	775	1		Feketefej utca 2-4
+w807349027	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.88	tile_red	748	1		Károly király utca 85
+w312374512	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.94	tile_red	737	1		
+w411800504	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.99	tile_red	685	1		
+w268345964	new_office	pitched roof of clay tiles on an office after 1990	0.03	0.89	tile_red	681	5		Ady Endre utca 3
+w1081683588	new_office	pitched roof of clay tiles on an office after 1990	0.02	1.00	tile_red	655	1		
+w250845425	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.99	tile_red	575	1		
+w253042787	new_office	pitched roof of clay tiles on an office after 1990	0.02	1.00	tile_red	550	3		
+w749023237	new_office	pitched roof of clay tiles on an office after 1990	0.03	0.73	tile_red	548	1		Holló köz 3
+w430031576	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.91	tile_red	537	1		
+w1133182298	new_office	pitched roof of clay tiles on an office after 1990	0.01	0.98	tile_red	529	1		
+w252714792	new_office	pitched roof of clay tiles on an office after 1990	0.01	0.89	tile_red	495	1	1997	Hévízi út 6/c
+w60255963	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.97	tile_red	474	4		
+w464610640	new_office	pitched roof of clay tiles on an office after 1990	0.03	0.89	tile_red	445	1	2001	Vegyész utca 17
+w1253889307	new_office	pitched roof of clay tiles on an office after 1990	0.03	0.64	tile_red	433	3		Corvin tér 10
+w312374537	new_office	pitched roof of clay tiles on an office after 1990	0.01	0.94	tile_red	424	2		
+w761033393	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.99	tile_red	356	1		
+w666759537	new_office	pitched roof of clay tiles on an office after 1990	0.01	0.98	tile_red	337	1		
+w391942299	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.96	tile_red	336	1		Ady Endre utca 1
+w514874637	new_office	pitched roof of clay tiles on an office after 1990	0.01	1.00	tile_red	328	1		
+w25226453	new_office	pitched roof of clay tiles on an office after 1990	0.03	0.98	tile_red	315	1		
+w640005251	new_office	pitched roof of clay tiles on an office after 1990	0.02	1.00	tile_red	271	2		Farkasréti út 107
+w251986442	new_office	pitched roof of clay tiles on an office after 1990	0.01	1.00	tile_red	259	4		Bartoniek Géza lépcső 2
+w252010348	new_office	pitched roof of clay tiles on an office after 1990	0.02	1.00	tile_red	254	4		Hegyalja út 14
+w465903146	new_office	pitched roof of clay tiles on an office after 1990	0.01	0.96	tile_red	242	1		Levél utca 6
+w527231809	new_office	pitched roof of clay tiles on an office after 1990	0.02	0.81	tile_red	242	1		Ebner György köz 4
+w252115269	new_office	pitched roof of clay tiles on an office after 1990	0.01	0.74	tile_brown	214	4		Társ utca 9
+w261352612	new_office	pitched roof of clay tiles on an office after 1990	0.01	0.99	tile_red	184	5		Liliom utca 44
+w129081188	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.84	tile_red	2601	4		
+w371012805	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	1577	5		Kolozsvári utca 39-43
+w568268026	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.84	tile_red	1504	4		Kolozsvári utca 29-31
+w253129164	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.71	tile_red	1352	5		Nánási út 2/C
+w251474821	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.88	tile_red	1045	6		Tímár utca 8/a
+w124147619	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.91	tile_red	1040	5		
+w711373110	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	970	5		Füzér utca 19/A
+w251618004	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.91	tile_red	856	4		Fényes Adolf utca 4
+w129081187	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.84	tile_brown	824	5		
+w253079273	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	819	5		Őrlő utca 1
+w253079280	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	819	5		Őrlő utca 7
+w255992189	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.88	tile_red	801	4		Baross utca 103
+w254099686	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.68	tile_brown	756	4		Szigony utca 34
+w124148365	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	722	4		Faludi utca 20
+w124148368	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	687	4		Faludi utca 22
+w287430781	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_red	672	4		Adria sétány 8/f
+w253079277	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	663	5		Őrlő utca 13
+w251873281	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.72	tile_red	660	5		
+w251920905	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_red	647	4		San Marco utca 56
+w287430785	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	610	4		Adria sétány 5
+w191577932	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.75	tile_brown	601	4		Kalapács utca 12
+w191577935	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.77	tile_red	593	4		Wass Albert tér 3
+w129081185	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	582	4		
+w261039696	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_red	546	6		
+w211427787	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.64	tile_red	504	4		Sopron út 61
+w462376318	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.92	tile_red	502	4		Fehérvári út 67
+w332413992	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	501	5		Mohai út 43
+w594762157	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_red	498	4		Sopron út 63
+w251925958	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.98	tile_red	484	4		
+w252708251	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	475	3		Vörösvári út 101
+w594762156	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.70	tile_red	471	4		Sopron út 65
+w191555394	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	1.00	tile_red	468	5		Kaffka Margit utca 54
+w251618001	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.77	tile_red	454	4		
+w287430779	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	447	4		Adria sétány 5/c
+w286838683	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	431	5		Kőszeg utca 53-51
+w287430762	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	417	4		Adria sétány 5/a
+w191576918	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.72	tile_red	416	5		Fogarasi út 78/b
+w129475275	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.62	tile_brown	405	4		Tisza utca 14
+w251575793	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	366	5		Dévai Bíró Mátyás tér 25
+w252574828	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.86	tile_red	352	4		Laktanya utca 4
+w129470324	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.66	tile_brown	346	4		Ronyva utca 6
+w256119000	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.89	tile_red	336	4		Hungária körút 20/a
+w333938279	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_red	335	4		Bikszádi utca 9/a
+w251575800	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.62	tile_brown	334	4		Szőlő utca 23
+w129470331	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.63	tile_brown	331	4		Visegrádi utca 69/d
+w129470317	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_brown	326	4		Vág utca 2/d
+w129470322	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.64	tile_brown	322	4		Ronyva utca 4
+w129470329	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.73	tile_brown	314	4		Visegrádi utca 69/c
+w261031001	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.88	tile_red	289	5		Leonardo da Vinci utca 3
+w263756541	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_red	283	4		Bártfai utca 1-3
+w252575159	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.73	tile_brown	283	5		
+w129107601	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	257	3		Pattantyús utca 13
+w589302617	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_red	255	3		Hölgy utca 11
+w251575797	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.71	tile_brown	253	5		Dévai Bíró Mátyás tér 24
+w261030999	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	249	5		Nap utca 42
+w129470320	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.68	tile_brown	240	4		Vág utca 2/g
+w251575788	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	240	4		Szőlő utca 21
+w251938854	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_red	234	4		Vályog utca 9
+w251714312	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.82	tile_red	230	4		Pacsirtamező utca 11/B
+w491888207	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	213	4		Bártfai utca 5/a
+w251872524	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.85	tile_red	206	4		
+w251576790	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.68	tile_red	198	4		Dévai Bíró Mátyás tér 1
+w129470318	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.62	tile_brown	196	4		Vág utca 2/f
+w251872516	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.88	tile_red	179	4		Szőlő utca 30
+w253278357	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.91	tile_red	172	4		Bánk bán utca 5
+w460348874	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_red	164	4		Alsókubin utca 7
+w325936818	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.77	tile_red	162	4		Szentpétery utca 18
+w251714305	panel	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.64	tile_brown	130	5		
+w191640646	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.87	tile_red	3785	4		Zsolnay Vilmos utca 1
+w217684556	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_brown	2869	6		Telepy utca 15/A
+w220287020	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.85	tile_red	2832	6		Nagyszombat utca 23
+w128839430	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_red	2776	4		
+w242038565	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.89	tile_red	2540	2		Sütöde utca 4
+w191640648	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.90	tile_red	2509	5		Huszt utca 1
+w253129148	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.77	tile_red	2480	4		Nánási út 2/B
+w123055069	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	2452	4		József Attila tér 1/A
+w217684557	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_brown	2445	6		Telepy utca 9A
+w250889307	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.93	tile_brown	2269	3	1989	Városmajor utca 71
+w334159301	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_red	2246	2		
+w191640644	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	2067	5		Huszt utca 17
+w128695825	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.69	tile_red	2008	2		
+w123055077	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.69	tile_brown	2001	4		Vőlegény utca 3
+w285459913	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.64	tile_brown	1876	2		
+w128691644	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.77	tile_red	1796	5		Szegedi út 3
+w191577937	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.69	tile_brown	1769	3		Kalapács utca 8
+w253282208	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	1709	1		
+w285871853	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.82	tile_red	1685	2		
+w254602745	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.74	tile_red	1685	5		Kőbányai út 43/A
+w593091228	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_red	1608	8		Tavas utca 1/B
+w191577940	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.62	tile_brown	1596	5		Mogyoródi út 73/a
+w523418846	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	1592	3		Kelemen utca 4/B
+w261227457	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.97	tile_red	1573	5		Tatai utca 84
+w124694885	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.80	tile_red	1509	3		Dagály utca 13
+w250522373	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_red	1480	6		Böszörményi út 13-15
+w593091229	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.81	tile_red	1479	5		Tavas utca 1/C
+w121644702	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	1459	5		Frangepán utca 50-56
+w384068382	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.77	tile_red	1446	4		Pázsitos sétány 1-3
+w191577938	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.91	tile_red	1421	5		Wass Albert tér 2
+w122738523	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.71	tile_red	1390	4		Berzeviczy Gergely utca 4
+w123055066	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	1387	3		Vőlegény utca 1/b
+w198807735	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.77	tile_brown	1370	6		Bécsi út 92
+w128695816	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_brown	1367	4		
+w128695818	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	1321	5		
+w122607242	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.79	tile_red	1272	4		Munkásotthon utca 18-20
+w288808278	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.74	tile_brown	1252	1		Hármashatárhegyi út 2
+w311038519	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	1223	4		Széchenyi utca 9
+w191640649	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	1205	5		Huszt utca 38
+r3361227	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.79	tile_brown	1191	3		Tóth Árpád sétány 30
+w260877973	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.83	tile_red	1179	6		Leonardo da Vinci köz 2
+w250710569	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	1158	5		Istenhegyi út 32
+w191640647	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_red	1140	2		Telepes utca 109-111
+r6823941	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_red	1138	2		Sopron út 66
+r374889	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.73	tile_red	1132	5		Erőmű utca 6
+w334159381	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.91	tile_red	1126	2		
+w371014875	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.93	tile_red	1079	5		Kőrösi Csoma Sándor út 40
+r3381601	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.65	tile_red	1078	5		Bartók Béla út 86
+r1745388	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.73	tile_brown	1069	3		Váci út 108
+r1745381	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.63	tile_brown	1062	3		Váci út 100
+w123120703	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	1052	3		
+w591313298	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.61	tile_brown	1041	3		
+w128839406	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.86	tile_red	995	5		Lehel utca 59/c
+w199003719	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.81	tile_brown	974	5		Lajos utca 103
+w126230130	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.63	tile_brown	962	5		Frangepán utca 4
+w134083387	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.84	tile_red	956	7		Hegedűs Gyula utca 52/b-54
+w251713891	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	953	5		Perc utca 2
+w123462310	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	952	1		
+w217684592	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.64	tile_red	944	4		Vágóhíd utca 60
+w268421940	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.98	tile_red	940	2		Hurok utca 9
+w117527316	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.88	tile_red	934	5		Koronafürt utca 41
+w251721466	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.71	tile_red	931	5		San Marco utca 18
+r3195494	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.74	tile_brown	913	4		Pacsirtamező utca 24-26
+w487845211	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	908	4		Erzsébet királyné útja 111-113
+r3195495	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.91	tile_brown	900	4		Tímár utca 13/a
+w589302621	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.93	tile_red	895	2		Hölgy utca 21
+w341396277	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.63	tile_brown	887	4		Üllői út 120-122
+w123683502	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	877	4		Szent László út 174
+w343982849	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_red	862	2		
+w203251902	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_red	816	5		Rezgőfű utca 1
+w711364577	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.83	tile_red	807	2		Korponai utca 9
+w42825349	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	806	2		Than Károly utca 20
+w250517311	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.62	tile_red	805	4		Beethoven utca 8
+w252400941	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	803	5		Fehérvári út 33/a
+w252575382	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.76	tile_red	802	5		
+w275145042	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	797	4		
+w251444122	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.92	tile_red	786	5		
+w262159215	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.61	tile_brown	783	4		Bácskai utca 3/a
+w117527362	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.73	tile_brown	781	5		Újszász utca 96
+w190585810	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.81	tile_red	766	5		Egressy út 69
+w123055070	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	759	3		Mosoly utca 38
+r3429260	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.64	tile_brown	754	5		Baross utca 107-109
+w250578846	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.98	tile_red	753	5		
+w250516311	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.75	tile_red	750	5		Ugocsa utca 2
+w117527301	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_red	748	5		Újszász utca 45/B
+w249659448	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	718	5		Toldy Ferenc utca 54
+w129285358	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.97	metal_red	715	5		Tar utca 10
+w523418816	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	708	3		Kápolna utca 27
+w711372025	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	708	2		Halom utca 7/B
+w129081189	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.75	tile_brown	701	2		
+w199522757	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.82	tile_brown	694	1		Csatárka út 51
+w252575153	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	693	3		Laktanya utca 33
+w252394587	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_brown	693	2		Hamzsabégi út 60
+w124148370	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	693	3		Faludi utca 24
+w332056454	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	684	2		Rozália utca 40
+w610199121	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.68	tile_red	677	2		Benkő utca 9-11
+w499963809	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.73	tile_red	672	4		Telepes utca 72-74
+w124148364	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	672	3		Faludi utca 26
+w254602552	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	658	4		
+w254602551	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	657	4		
+w254602550	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	657	4		
+w117929501	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.89	tile_red	655	5		Orom utca 20/a
+w1154726071	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.95	tile_red	643	3		Bécsi út 175
+w570286856	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	632	4		Aga utca 1-3
+w291858232	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.89	tile_red	632	3		Savoyai Jenő tér 10-11
+w252609642	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.75	tile_brown	630	3		Hévízi út 7
+w249321314	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.64	tile_brown	620	5		Kék Golyó utca 15/c
+w589303572	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.75	tile_red	618	2		
+w252571259	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.64	tile_red	617	4		Karolina út 61-63
+w130001536	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.65	tile_brown	616	4		Dévai utca 9
+r21381860	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.66	tile_red	611	2		Bánya utca 1
+w251433491	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.62	tile_red	603	6		Fehérvári út 38/a
+w676616471	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.67	tile_red	601	4		Lángliliom utca 3
+w252746730	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.81	tile_red	601	3		
+w202758811	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	593	5		Újszász utca 45/B
+w874845461	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.66	tile_red	592	2		Csillagszem utca 20
+w849018906	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.69	tile_red	592	1		Újhegyi út 14
+w250517843	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.72	tile_red	591	6		Tartsay Vilmos utca 19
+w250067612	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	590	4		Tóth Árpád sétány 28
+w124147621	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_red	583	4		
+w865776500	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.97	tile_red	580	2		
+w252746733	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.95	tile_red	575	3		Kunigunda útja 40
+w340006958	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.90	tile_red	573	2		
+w481230938	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	567	3		Építész utca 8-12
+w984752352	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	567	4		Tábornok utca 29
+w261659894	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	566	2		
+w251941982	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	563	2		
+w646071777	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.77	tile_red	560	4		Fűrész utca 30-32
+w306969253	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.78	tile_brown	558	3		Kossuth Lajos utca 49
+w252708249	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.95	tile_red	558	4		Vörösvári út 105
+w254602735	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.62	tile_red	556	3		
+w261638271	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.84	tile_brown	542	2		MÁV telep 16
+w201757649	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.86	tile_red	539	3		Gvadányi utca 15
+w250516561	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.82	tile_red	536	5		Beethoven utca 11-13
+w252746742	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	535	2		Hunor utca 53
+w711373105	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	534	2		
+w344738979	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_red	532	4		
+w344738978	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_red	532	4		
+w344738977	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.85	tile_red	532	4		
+w344738976	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.78	tile_red	532	4		
+w851300228	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.91	tile_red	529	3		Ilosvai Selymes utca 155
+w250588129	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.85	tile_red	528	5		Szendi árok 8
+w287545641	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	metal_red	528	4		Lengyel utca 9-11
+w287545643	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	metal_red	528	4		
+w865776499	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_red	525	2		
+w108193479	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	524	5		Naprózsa utca 11
+w254602746	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.64	tile_red	523	3		
+w163868898	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	522	1		Kapolcs utca 2/a
+w317775427	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.74	tile_red	518	3		Pipiske utca 1-5
+w252709615	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.91	tile_red	517	2		Hévízi út 4/a
+w126654100	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	517	3		Attila utca 5
+w522534994	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.79	tile_red	516	3		Zöldkő utca 21-25
+w874845452	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_red	515	2		Csillagszem utca 17
+w256931160	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.79	tile_red	513	4		Hungária körút 171
+w280791341	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.92	tile_red	513	4		Gyarmat utca 48/A
+w711364614	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	510	2		Endre utca 12
+w257045521	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	505	4		Gizella út 28/b
+w261707395	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	503	3		Hungária körút 5-7
+w165967020	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	502	5		Thököly út 82
+w317629507	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	497	2		Laura út 26
+w324040216	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.71	tile_brown	496	4		Úri utca 34
+w251713885	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.86	tile_red	495	4		
+w251921108	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	495	3		Föld utca 57
+w1474288417	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	1.00	tile_red	489	2		Gelléri Andor Endre utca 6-8
+w128156848	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.75	tile_brown	488	2		
+w263454295	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	484	4		Fehérvári út 63
+w270028593	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_red	483	4		
+w621444853	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.91	tile_red	480	1		
+w653791737	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.93	tile_red	478	3		Jászberényi út 85B
+w251713889	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	metal_red	474	3		
+w121644974	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	474	4		Béke tér 9-11
+w315686185	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.74	tile_red	474	3		Stromfeld Aurél út 16
+w522534995	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.95	tile_red	471	2		Zöldkő utca 21-25
+w670301192	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.81	tile_red	471	2		Csatárka út 36
+w874845448	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.93	tile_red	471	2		Kiscsillag utca 20
+w338845857	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.80	tile_red	470	1		
+w275145322	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_red	466	3		Uzsoki utca 36/b
+w512635407	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	466	1		
+w499963780	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.77	tile_red	465	2		Telepes utca 118
+w318916133	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	464	2		
+w422964434	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_red	463	1		Őzgida utca 1/a
+w589302619	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.65	tile_brown	461	3		Állomás utca 8
+w396248343	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.73	tile_red	456	3		
+w270024531	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.89	tile_red	456	4		Dolmány utca 11
+w200025434	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.75	tile_red	455	3		Korompai utca 21/b
+w236899604	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_brown	448	1		Visegrádi utca 96/b
+w257411766	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.80	tile_red	445	4		Amerikai út 2-4
+w512641504	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_red	442	2		
+w512630636	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_red	442	2		Zöldkő utca 14/a-d
+w201760395	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.92	tile_red	440	2		Fajansz utca 2
+w527241552	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_red	440	4		Csömöri út 42-44
+w334278022	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.77	tile_brown	439	3		Erzsébet királyné útja 70/A
+w253003387	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	434	2		Reményi Ede utca 1-3
+w425958323	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.89	tile_red	431	2		Verseghy Ferenc utca 14
+w692299468	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	430	2		Állomás utca 2
+w520030089	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.95	tile_red	429	2		Telepes utca 107/A
+w396248318	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.76	tile_red	429	3		Szépvölgyi út 49-55
+w249667934	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.64	tile_brown	426	5		Batthyány utca 15
+w321046332	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.88	tile_red	423	4		Melinda út 42
+w253003635	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	423	2		Leányfalu utca 15
+w287545699	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	423	3		Lengyel utca 35
+w242540870	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.73	tile_red	420	2		Rétköz utca 53/1
+w779653288	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.80	tile_red	417	3		Öv utca 153
+w591891514	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	416	4		Egressy tér 9-10
+w304487008	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.71	tile_red	415	3		Meredek utca 25
+w287661194	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_red	413	2		Mogyoródi út 93
+w304487014	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.77	tile_red	412	3		Meredek utca 29
+w512630605	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.81	tile_red	412	2		Csatárka út 42-50
+w775558507	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.71	tile_red	411	2		Liget utca 5
+w251716549	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.94	tile_red	410	4		Tímár utca 30
+w320858319	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_red	410	4		Bürök utca 12
+w753133387	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	409	2		Gergely utca 108/f
+w753133388	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	409	2		Gergely utca 108/c
+w646566976	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	408	3		Pósa Lajos utca 53-55
+w328532925	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	408	3		Fejér Lipót utca 12
+w753133389	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	407	2		Gergely utca 108/d
+w753133390	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	407	2		Gergely utca 108/b
+w253529868	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.99	tile_red	407	2		
+w271003341	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.95	tile_red	407	4		Pasaréti út 53
+w775558549	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.86	tile_red	407	3		Halom utca 10
+w275145348	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.74	tile_red	407	3		Uzsoki utca 34/c
+w361860477	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.82	tile_red	406	1		Bécsi út 236
+w339913602	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.91	tile_red	406	2		
+w655400002	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	405	2		Gergely utca 104/a
+w250484756	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.84	tile_red	404	8		Táltos utca 4
+w874845454	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.99	metal_red	404	2		Csillagszem utca 9
+w655400001	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	402	2		Gergely utca 104/b
+w252714783	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.76	tile_red	400	4		
+w493192263	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.81	tile_red	394	3		Riadó utca 6/b
+w527246091	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_red	392	4		Gyarmat utca 89/a-b
+w372447027	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.79	tile_red	392	4		Fillér utca 26
+w317492105	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	391	2		Őzike út 19/B
+w249382585	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.95	tile_red	391	4		Goldmark Károly utca 12
+w200025435	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.67	tile_red	389	2		Korompai utca 21/c
+w375196551	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.79	tile_red	389	3		
+w266932024	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_red	388	2		Nagyszalonta utca 29-31
+w396248324	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.85	tile_red	387	2		
+w318916115	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.84	tile_red	386	2		Törökbálinti út 15/A
+w320777407	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	382	3		Dobsinai utca 3
+w508029826	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.64	tile_brown	382	1		Felső határút 30-32
+w527299044	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_red	381	4		Czobor utca 64
+w461415445	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	379	2		Kenderes utca 4
+w610199151	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	379	4		Répásy Mihály utca 9-11
+w336820362	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.81	tile_red	378	2		Perényi út 24
+w396248321	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.80	tile_red	378	2		
+w251444120	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.62	tile_red	377	5		Galagonya utca 5
+w251721460	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	377	4		Selmeci utca 34
+w386870506	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	377	4		Tapolcsányi utca 11/A
+w855940436	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.97	tile_red	376	3		Kerékgyártó utca 99
+w320858326	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.89	tile_red	375	4		Muskátli utca 5
+w285871629	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	374	2		Kamaraerdei út 16
+w350632602	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_red	372	2		Toronya utca 7
+w242495414	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.86	tile_brown	372	3		Radóc utca 2/a
+w461549900	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	372	2		Tétényi út 72/b
+w396248325	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.90	tile_red	371	3		
+w520030090	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	371	2		Telepes utca 107/B
+w711962789	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.85	tile_red	370	2		Halom utca 13
+w252848989	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.97	tile_red	370	1		Huszti út 52
+w287545654	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.85	tile_brown	368	2		Lengyel utca 33
+w315688020	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	368	3		Pagony utca 7a
+w775558550	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.86	tile_red	368	2		Halom utca 10
+w128250586	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_red	368	4		
+w331851412	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	367	3		
+w326486038	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	366	3		Vízisport utca 7
+w184414901	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	366	3		Tövis utca 35
+w841750048	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.78	tile_red	365	3		Rodostó utca 9-11
+w187487554	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.70	tile_red	365	1		Templom utca 44
+w460350720	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	365	2		Bornemissza utca 10
+w319298383	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_red	364	2		Kakukk út 22-24
+w686184517	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.93	tile_red	364	2		
+w527246090	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.68	tile_red	364	4		Gyarmat utca 87/a-b
+w251720949	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	363	4		Tímár utca 21
+w250710178	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_red	363	4		Németvölgyi út 47
+w249659439	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	363	4		Toldy Ferenc utca 62/b
+w251934823	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	363	2		Reménység utca 7
+w250847362	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.98	tile_red	362	3		Kelemen László utca 2/5
+w396248319	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_red	362	3		
+w467957113	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	362	2		Kapolcs utca 3
+w319298409	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.79	tile_red	362	3		Hangya utca 4b
+w249321365	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.67	tile_brown	359	5		Ráth György utca 16
+w250847363	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	metal_red	357	2		Kelemen László utca 2/6
+w861344088	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	357	3		Egressy út 240-244
+w334851912	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	356	2		
+w711373107	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.90	tile_red	356	3		Állomás utca 22
+w184418848	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.81	tile_red	353	3		Gábor Áron köz 7/a
+w304487023	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_red	351	2		Meredek utca 23
+w285939406	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	349	2		Kerepesi út 58
+w184418085	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.89	tile_red	349	3		Törökvész lejtő 7
+w385571712	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_brown	348	1		Egressy út 120
+w346982731	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_brown	347	1		Vasút sor 24
+w286838684	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	345	4		Vezér utca 34-36
+w275145374	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_red	345	2		Uzsoki utca 42/B
+w242540869	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_red	343	2		Rétköz utca 53/3
+w242540871	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.71	tile_red	343	2		Rétköz utca 53/2
+w242540872	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.71	tile_red	343	2		Rétköz utca 53/4
+w256046178	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	342	2		Tömő utca 60
+w128250580	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.84	tile_red	340	3		József Attila utca 33
+w261659259	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	339	2		MÁV telep 33
+w287430803	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	339	4		Adria sétány 8/c
+w328532897	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	339	3		Fejér Lipót utca 14
+w184415552	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.98	tile_red	339	2		Törökvész lejtő 8
+w331851415	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	338	3		Zsófia utca 7
+w325936827	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.83	tile_red	337	3		Mohai út 26
+w305461482	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.93	tile_red	337	2		Üdülő út 23a
+w611647225	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.82	tile_red	337	3		Völgy utca 2/b
+w319298385	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	337	2		Tündér lépcső 5c
+w1332580013	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.66	tile_brown	336	3		Üteg utca 10
+w508155187	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_red	334	3		Szeréna út 25
+w256797723	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	333	4		
+w430609747	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.77	tile_red	333	2		Józsefhegyi utca 8
+w263432305	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	332	2		Oltvány utca 44-46
+w319298388	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	332	2		Tündér lépcső 6b
+w261012039	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	332	2		Oltvány utca 29-31
+w250516310	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	332	2		Ugocsa utca 8b
+w319298396	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	332	2		Tündér lépcső 2b
+w789781557	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.80	tile_red	332	2		Alsóőr utca 5-7
+w422971754	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	1.00	tile_red	331	3		Törökvész út 41
+w285465209	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	331	2		Fráter György utca 12
+w184415165	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	330	3		Tövis utca 48
+w319298461	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	330	3		Kakukk út 19
+w232341450	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.61	tile_red	328	4		Nagysalló utca 3
+w319298389	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	327	2		Tündér lépcső 2a
+w320482974	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	327	4		Szendrő utca 18b
+w430609745	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.73	tile_red	325	2		
+w250710815	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	324	4		Orbánhegyi út 32
+w249321657	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	323	4		Goldmark Károly utca 3
+w304112330	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	323	3		Kossuth Lajos utca 18
+w447420675	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.98	tile_red	323	3		Felső Zöldmáli út 64
+w286410393	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	323	3		Kőszeg utca 10
+w464337754	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.93	tile_red	321	3		Pajkos utca 8
+w251716546	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.99	tile_red	320	4		Beszterce utca 5/b
+w676616475	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.83	tile_red	319	3		Lángliliom utca 3
+w286410409	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	319	3		Kőszeg utca 6
+w184007116	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.81	tile_red	318	3		Tövis utca 29
+w317775449	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	316	3		Laura út 19/B
+w315824337	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.76	tile_red	315	3		Levendula utca 19
+w286838693	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	314	4		Álmos vezér útja 1
+w287661197	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.84	tile_red	312	3		Jeszenák János utca 58-60
+w250714058	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	310	4		Orbánhegyi út 19
+w676616476	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.82	tile_red	309	4		Lángliliom utca 3
+w543696446	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	309	3		Galambóc utca 20
+w241480610	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	309	3		Nevegy utca 14
+w263432318	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.87	tile_red	308	3		Beregszász út 64
+w396248323	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.65	tile_red	308	3		
+w317215720	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.97	tile_red	303	3		Kikelet utca 59
+w251117791	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.72	tile_brown	302	5		Török utca 8
+w319226486	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	302	2		Hangya utca 14
+w301448947	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.95	tile_red	301	3		Dayka Gábor utca 54
+w334276891	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.68	tile_red	300	3		Erzsébet királyné útja 64/a
+w286361449	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.89	tile_red	299	3		Mályva tér 6
+w527299017	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.71	tile_brown	299	4		Czobor utca 52
+w252746770	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.78	tile_red	296	3		
+w130001535	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_red	295	5		Lőportár utca 16
+w328532923	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.83	tile_red	295	4		Fejér Lipót utca 8
+w350632614	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.61	metal_red	295	3		Farkastorki út 26
+w672305846	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.71	tile_red	295	3		Badacsony utca 8
+w324040219	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	294	5		Úri utca 32
+w396248322	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.77	tile_red	294	3		
+w286013157	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.81	tile_red	293	3		Várna utca 17/a
+w362858428	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	292	3		Beregszász út 66
+w463177277	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.78	tile_red	292	3		Nándorfejérvár köz 18
+w508155273	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.67	tile_red	291	3		Sarolta utca 4
+w527272241	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.72	tile_red	290	4		Czobor utca 49
+w286009249	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.79	tile_brown	290	3		
+w430003112	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.80	tile_brown	290	2		Gárdonyi Géza út 4
+w548127918	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.74	tile_red	289	3		Felső Zöldmáli út 62
+w315685755	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	287	3		Pagony utca 48
+w315685758	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.88	tile_red	287	4		Nárcisz utca 38
+w128697180	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_brown	286	2		
+w250713482	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	286	4		Galántai utca 14
+w251444124	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.85	tile_red	286	7		
+w249595027	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	285	7		Hattyú utca 7
+w287688324	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	284	3		Csernyus utca 45-47
+w241472365	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	284	3		Nevegy utca 10
+w328532935	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.88	tile_red	284	3		Halmi utca 16
+w250519259	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.91	tile_brown	282	5		Alkotás utca 45
+w320794382	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.69	tile_red	282	3		Tamási Áron utca 36
+w318636198	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	279	4		Zsolna utca 36a
+w315685749	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.98	tile_red	279	3		Mártonhegyi út 58a-58d
+w737385445	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.81	tile_red	279	3		Paskál utca 44
+w304487011	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	277	3		Meredek utca 27
+w252746777	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.81	tile_red	277	3		Kunigunda útja 46
+w256797711	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	277	4		Tábornok utca 18
+w315685750	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.84	tile_red	275	3		Mártonhegyi út 50a-50b
+w319302376	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_red	274	3		Tündér lépcső 8a
+w319226507	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.95	tile_red	274	3		Hangya utca 18a-18b
+w319302362	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	273	3		Hangya utca 28
+w548127917	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.90	tile_red	273	4		Felső Zöldmáli út 60
+w320858354	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.74	tile_red	272	4		Muskátli utca 3
+w251444125	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.99	tile_red	269	7		Lajos utca 74-76
+w677316194	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.95	tile_red	269	3		Dayka Gábor utca 32/b
+w287486277	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	268	4		Almádi utca 17
+w430609758	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	267	3		Palatinus utca 4
+w304058235	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	266	3		Meredek utca 58
+w793042658	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.91	tile_brown	266	3		Czobor utca 99
+w319298381	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.93	tile_red	266	3		Sólyom utca 26a-26b
+w491893260	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.89	tile_red	264	3		Fehérvári út 74
+w235223494	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_red	264	3		Nevegy utca 1
+w363820976	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.93	tile_red	264	5		Telepes utca 21
+w676584932	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.86	tile_red	264	3		
+w481230949	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	264	3		Albertfalva utca 5/a
+w649282741	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	264	3		Beckó utca 12
+w790001381	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	262	2		Ungvár utca 93
+w841061099	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	261	3		Őrség utca 9/b
+w463178109	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	261	3		Sopron út 38-40
+w334215798	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	260	3		Remetehegyi út 40-42
+w315824333	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.89	tile_red	259	3		Nárcisz utca 29
+w287431851	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	259	5		Lengyel utca 32
+w676584933	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.86	tile_red	257	3		
+w499963826	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	256	3		Telepes utca 68/a
+w289857311	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.89	tile_red	255	3		Petzvál József utca 4
+w287661192	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	255	3		Csernyus utca 60
+w512882952	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.75	tile_red	255	3		
+w251721467	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.84	tile_red	255	5		San Marco utca 20
+w184504629	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	254	3		Dayka Gábor utca 32/c
+w677316193	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.75	tile_brown	254	3		Dayka Gábor utca 32/a
+w250723172	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.86	tile_red	254	4		Határőr út 36
+w184415817	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.86	tile_red	251	3		
+w235223497	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_red	250	3		Nevegy utca 3a
+w317834788	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	250	3		Trencséni utca 32a
+w251720950	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.84	tile_red	250	4		Szomolnok utca 8
+w650287397	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	1.00	tile_red	249	4		Beckó utca 26
+w379719176	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.92	tile_red	247	3		Fortuna utca 15
+w328532927	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.77	tile_brown	247	3		Fejér Lipót köz 7
+w316589591	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	246	3		Istenhegyi út 48c
+w249380802	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.91	tile_red	245	4		Ráth György utca 36
+w318311099	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.89	tile_red	243	3		Trencséni utca 42
+w313397784	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	243	4		Gébics utca 1a
+w241550573	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	242	2		Rétkerülő út 13
+w319363764	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	242	3		Fodor utca 65-67
+w614706762	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.81	tile_red	234	3		
+w459668296	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	234	3		Zámori utca 18
+w251920929	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	233	3		Föld utca 52
+w296385625	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	233	3		Csallóköz út 26/A
+w405802171	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.95	tile_red	230	3		
+w128716411	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.66	tile_brown	230	5		
+w520359831	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	229	3		Telepes utca 87
+w314569471	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.86	tile_red	229	3		Csévi utca 11b
+w252746784	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.85	tile_red	228	3		
+w249939618	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_red	226	4		Ponty utca 6
+w249382582	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_brown	226	3		Székács utca 21
+w334215809	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.63	tile_red	223	3		Mátyáshegyi út 18
+w270555051	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.96	tile_red	223	3		Talaj utca 19
+w287430790	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	221	4		Adria sétány 8/a
+w251720953	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.90	tile_red	220	4		Szomolnok utca 6
+w520359829	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.89	tile_red	219	3		Birtok utca 26
+w251720959	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.94	tile_red	219	4		Zápor utca 13/a
+w317335695	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.99	tile_red	218	3		Galgóczy utca 55/aa-55/b
+w251721677	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	218	3		Podolin utca 10
+w241550561	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	218	2		Budaörsi út 163a
+w321271191	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_red	218	4		Zólyomi lépcső 19
+w252997521	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.77	tile_red	217	4		Szentendrei út 99
+w128839422	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.91	tile_red	217	5		
+w251716547	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.66	tile_red	216	4		Beszterce utca 3
+w287431850	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	215	4		Csernyus utca 78/b
+w527482379	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.73	tile_red	215	3		Ráskay Lea utca 28
+w313397727	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.81	tile_brown	215	4		Gébics utca 7
+w520359825	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	214	4		Birtok utca 30
+w328532928	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.93	tile_red	211	3		Fejér Lipót utca 10
+w318560085	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	metal_red	209	4		Istenhegyi út 55
+w263454296	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.91	tile_red	209	4		Fehérvári út 61
+w287685912	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	208	3		Karancs utca 1
+w184415168	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.84	tile_red	208	3		Tövis utca 50
+w252402698	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.65	tile_red	207	4		Bartók Béla út 99
+w318636196	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	207	4		Zsolna utca 34
+w319363761	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_red	207	4		Fodor utca 59/b
+w338097373	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.72	tile_red	206	3		
+w412913102	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	205	4		Fűrész utca 60
+w447515362	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.74	tile_red	205	3		Hévízi út 3/d
+w313397790	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	201	4		Gébics utca 13
+w332056484	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	201	3		Rozália utca 32
+w316312484	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	201	3		Nárcisz utca 23b
+w250714763	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.68	tile_brown	201	4		Határőr út 68
+w344523870	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.73	tile_brown	199	4		Dér utca 26
+w328532919	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	197	3		Sósfürdő utca 8
+w251721465	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.93	tile_brown	197	3		Selmeci utca 38
+w520359826	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.77	tile_red	196	3		Birtok utca 29
+w814005655	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	1.00	tile_red	195	3		Mongol utca 15
+w523418834	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.98	tile_red	194	3		Mongol utca 13
+w251720951	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.63	tile_brown	194	3		San Marco utca 4
+w334582942	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	193	3		Virág Benedek utca 10
+w273443016	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	193	3		Brassó út 35
+w329834215	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.75	tile_brown	193	2		Zámori utca 13
+w462667391	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.90	tile_red	192	3		Puskás Tivadar utca 33
+w458928634	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.98	tile_red	192	3		Andor utca 21/b
+w1101519163	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	192	4		
+w304058238	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	192	3		Tájék utca 5
+w251716548	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.95	tile_red	191	3		
+w251721456	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_brown	191	3		Selmeci utca 40
+w368708919	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_red	190	4		Nagybányai út 64C
+w866458767	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.92	tile_red	189	3		Szilágysomlyó utca 2
+w634699872	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.85	tile_red	189	3		Gyarmat utca 71/b
+w491875371	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.73	tile_brown	188	3		Mohai út 29
+w287486288	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	186	4		Fischer István utca 130
+w319363738	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.95	tile_red	185	4		Fodor utca 59/a
+w321348729	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	184	3		Fodor utca 83
+w463178110	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	183	4		Bánát utca 22
+w363873347	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.60	tile_red	182	4		Telepes utca 40
+w461549920	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_brown	181	2		Tétényi út 82
+w250714751	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	181	3		Határőr út 78
+w319302333	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.98	tile_red	179	4		Kakukk út 10b
+w527246100	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.72	tile_red	179	3		Balázs utca 12
+w184504631	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	179	3		Dayka Gábor utca 32/d
+w184504633	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	178	3		Dayka Gábor utca 32/e
+w814340643	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.96	metal_red	178	3		Vadkörte utca 4
+w252609614	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	177	3		Kunigunda útja 9
+w252607427	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.79	tile_red	177	3		Hunor utca 21
+w363873351	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	175	3		Telepes utca 48
+w304487010	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	174	3		Meredek utca 37
+w1280012505	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.83	tile_red	174	4		Kerékgyártó utca 9/B
+w362851934	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	174	3		Beregszász út 39
+w122738036	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.72	tile_red	168	4		Csányi László utca 23
+w379872120	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.68	tile_brown	167	3		Táncsics Mihály utca 20
+w334204353	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	167	3		Jószerencse utca 14
+w430609757	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.98	tile_red	167	3		
+w275435283	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.91	tile_brown	166	4		Korong utca 49
+w251118271	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.62	tile_red	163	4		Bécsi út 17-21
+w331816309	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	metal_red	163	2		Budafoki út 95
+w532954413	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.97	tile_red	163	3		Napvirág utca 7
+w386253193	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	160	4		Komócsy utca 1/b
+w328534403	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.88	tile_brown	159	3		Bártfai utca 23
+w241603519	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.96	tile_red	159	3		Naprózsa utca 7/A
+w124696529	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.82	tile_red	158	3		Karikás Frigyes utca 14
+w528023926	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.86	tile_red	157	4		Balázs utca 56
+w627106595	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_brown	157	3		Bosnyák utca 51
+w328534393	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.61	tile_brown	154	3		Bártfai utca 29
+w334303662	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.78	tile_red	154	3		Petzvál József utca 23/b
+w307866257	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.87	tile_red	152	3		Budaörsi út 43c
+w320858318	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	151	3		Bürök utca 23
+w820432032	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_red	148	3		Dér utca 4
+w317629621	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_red	147	3		
+w251716538	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.88	tile_red	147	4		Beszterce utca 5/a
+w250714738	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.93	tile_red	144	4		Goldmark Károly utca 14
+w313525071	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	143	3		Alsó Svábhegyi út 12
+w251444123	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.93	tile_red	143	4		
+w318916187	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.95	tile_red	142	4		Edvi Illés út 6
+w265706109	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.89	tile_red	140	3		Jeles utca 118
+w464339313	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_brown	139	3		Puskás Tivadar utca 24
+w308611007	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.90	tile_red	139	3		Ildikó utca 26
+w527852392	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.80	tile_red	138	4		Kassai utca 69
+w1226795163	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_brown	137	5		Kiss János altábornagy utca 39
+w491875364	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.90	metal_red	136	3		Bártfai utca 22/b
+w308611040	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	136	3		Ildikó utca 25
+w313966115	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	tile_red	133	4		Sashegyi út 11
+w286838692	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	132	4		Füredi utca 44
+w1226795164	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_red	131	5		Kiss János altábornagy utca 39
+w909383791	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	1.00	tile_red	125	4		Korong utca 10
+w527268339	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.84	tile_red	124	3		Fűrész utca 97/c
+w308611045	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.94	tile_red	122	3		Ildikó utca 24
+w252746738	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.03	0.66	tile_brown	119	3		Góbé utca 25
+w308611031	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.82	tile_brown	115	3		Ildikó utca 27
+w549422144/w252400527	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	tile_red	114	8		Bukarest utca 8-10
+w243686972	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	1.00	metal_red	111	3		Monda utca 2
+w251872513	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.99	tile_brown	109	3		
+w251716545	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.91	tile_red	107	3		
+w775044038	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.87	tile_brown	95	4		Hölgy utca 9/B
+w458817774	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.79	tile_brown	93	3		Bikszádi utca 28
+w251872245	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.76	tile_red	73	5		Selmeci utca 19
+w581037240	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	metal_red	55	1		
+w303747735	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	1.00	metal_red	55	1		
+w581037239	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.01	0.99	tile_red	55	1		
+w354172256	slab60	pitched roof of clay tiles: older, newer or smaller than a block of 1960 to 1990, or the roof was added later	0.02	0.95	tile_red	36	1		
