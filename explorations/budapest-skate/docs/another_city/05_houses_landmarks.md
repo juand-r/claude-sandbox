@@ -147,7 +147,7 @@ A reader looks at sheets of eight photographs and writes one line for each house
 | File | Houses | Used by the game |
 |---|---|---|
 | `facades_ref/seen_colours.txt` | 1,132 with style and colour | yes: `facade_rules.py:955`, `buildings_style.py:361` |
-| `docs/facades.json`, `landmark_facades` | 300 on 20 famous streets and beside the landmarks of Buda, with words | yes: `facade_rules.py:971`; 94 phrases in `WORDS`, line 852 |
+| `docs/facades.json`, `landmark_facades` | 283 on 20 famous streets, with words | yes: `facade_rules.py:971`; 94 phrases in `WORDS`, line 852 |
 | `facades_ref/houses_described.txt` | 905 in words | **no program reads it yet** |
 | `docs/handover/readings/` | 1,015 of 1,594, then 105 of 174, then 3 of 23 estates | no, unfinished |
 
