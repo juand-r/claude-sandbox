@@ -333,6 +333,9 @@ def order(k):
                         s8.block(k, 0, L, 17.38, 18.19, 0.1); s8.block(k, 0, L, 10.95, 11.15, 0.1)
     with k.use("trim"):
         for x in COLUMNS:
+            if k.lod == 2:                                         # too thin for the rule of sizes, but the four columns make the front
+                k.face([(x - 0.55, -1.8, BELT), (x + 0.55, -1.8, BELT), (x + 0.55, -1.8, 23.5), (x - 0.55, -1.8, 23.5)])
+                continue
             k.box(1.36, 1.36, 1.0, x, -1.3, BELT)
             if k.lod == 0:
                 k.box(1.5, 1.5, 0.14, x, -1.3, BELT + 0.9, bottom=True)
@@ -357,7 +360,7 @@ def order(k):
         if k.lod < 2:
             s14.moulding(k, line, [(0.0, -0.5), (0.5, -0.42), (0.55, -0.26), (0.9, -0.2), (1.0, 0.04), (0.0, 0.1)], -1.75)
         else:
-            k.face([(-w, -2.7, z0), (0, -2.7, z1), (0, -1.75, z1 - 0.4), (-w + 0.9, -1.75, z0)]); k.face([(0, -2.7, z1), (w, -2.7, z0), (w - 0.9, -1.75, z0), (0, -1.75, z1 - 0.4)])
+            k.face([(-w + 0.9, -1.75, z0), (0, -1.75, z1 - 0.4), (0, -2.7, z1), (-w, -2.7, z0)]); k.face([(0, -1.75, z1 - 0.4), (w - 0.9, -1.75, z0), (w, -2.7, z0), (0, -2.7, z1)])
         if k.lod == 0:
             for s in (-1, 1):
                 for i in range(1, 10):

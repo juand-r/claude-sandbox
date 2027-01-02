@@ -294,10 +294,12 @@ def middle(k):
             k.face([(s * C, 0, BELT), (s * C, YB, BELT), (s * C, YB, 18.4), (s * C, 0, 18.4)][::-s])
     with k.use("carve"):
         for x in COLUMNS:
-            if k.lod < 2:
-                k.box(1.22, 1.3, 2.75, x, -1.1, BELT)
-                k.box(1.36, 1.44, 0.16, x, -1.1, 9.45, bottom=True)
-            s8.column(k, 17.75 - 9.6, 0.44, x, -1.08, 9.6, cap=0.01, n=14, taper=0.88) if k.lod == 0 else k.column(18.4 - 9.6, 0.42, x, -1.08, 9.6, n=6 if k.lod else 8) if k.lod == 1 else k.lathe([(0.44, BELT), (0.4, 18.4)], 5, x, -1.08)
+            if k.lod == 2:                                         # too thin for the rule of sizes, but the four columns make the front
+                k.face([(x - 0.5, -1.5, BELT), (x + 0.5, -1.5, BELT), (x + 0.5, -1.5, 18.4), (x - 0.5, -1.5, 18.4)])
+                continue
+            k.box(1.22, 1.3, 2.75, x, -1.1, BELT)
+            k.box(1.36, 1.44, 0.16, x, -1.1, 9.45, bottom=True)
+            s8.column(k, 17.75 - 9.6, 0.44, x, -1.08, 9.6, cap=0.01, n=14, taper=0.88) if k.lod == 0 else k.column(18.4 - 9.6, 0.42, x, -1.08, 9.6, n=6)
             if k.lod == 0:
                 with k.at(x, -1.08, 0):
                     k.lathe([(0.45, 11.75), (0.5, 11.82), (0.5, 11.95), (0.45, 12.02)], 14, crease=40)   # ring on the shaft, flutes below it
@@ -320,7 +322,7 @@ def middle(k):
         if k.lod < 2:
             s14.moulding(k, line, [(0.0, -0.4), (0.3, -0.34), (0.34, -0.2), (0.62, -0.16), (0.7, 0.03), (0.0, 0.08)], y)
         else:
-            k.face([(-w, y - 0.6, TOP), (0, y - 0.6, APEX), (0, y, APEX - 0.3), (-w + 0.7, y, TOP)]); k.face([(0, y - 0.6, APEX), (w, y - 0.6, TOP), (w - 0.7, y, TOP), (0, y, APEX - 0.3)])
+            k.face([(-w + 0.7, y, TOP), (0, y, APEX - 0.3), (0, y - 0.6, APEX), (-w, y - 0.6, TOP)]); k.face([(0, y, APEX - 0.3), (w - 0.7, y, TOP), (w, y - 0.6, TOP), (0, y - 0.6, APEX)])
     with k.use("zinc"):
         for s in (-1, 1):
             k.face([(s * w, y - 0.05, TOP + 0.06), (0, y - 0.05, APEX + 0.07), (0, 2.2, APEX + 0.07), (s * w, 2.2, TOP + 0.06)][::-s])
@@ -456,7 +458,7 @@ def portico(k):
         with k.use("stone"):
             k.prism([(-2.75, -6.7), (2.75, -6.7), (2.75, YC), (-2.75, YC)], 5.3, BELT + 0.3, bottom=True)
             for s in (-1, 1):
-                k.box(0.7, 0.7, 5.3 - FOOT, s * x, y0, FOOT)
+                k.face([(s * x - 0.5, y0 - 0.5, FOOT), (s * x + 0.5, y0 - 0.5, FOOT), (s * x + 0.5, y0 - 0.5, 5.3), (s * x - 0.5, y0 - 0.5, 5.3)])
         return
     with k.use("carve"):
         for s in (-1, 1):
