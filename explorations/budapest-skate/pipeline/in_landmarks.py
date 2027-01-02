@@ -134,8 +134,8 @@ def _areas(x):
 def _floors(height):
     """-> what the models have near the level of the ground, as polygons of the map, and a tree of them.  height: function of e and n"""
     t = np.concatenate([np.zeros((0, 3, 3)), *(t[np.abs(area(t)) > 2 * TREAD] for *_, t in models())])
-    over = t[..., 2] - height(*t[..., :2].mean(1).T)[:, None]
-    faces = shapely.polygons(t[(over.min(1) < OWN[1]) & (over.max(1) > OWN[0])][..., :2])
+    over = t[..., 2].mean(1) - height(*t[..., :2].mean(1).T)        # the middle of a face: the foot of a leaning wall (the Bálna) is no floor
+    faces = shapely.polygons(t[(over > OWN[0]) & (over < OWN[1])][..., :2])
     return faces, shapely.STRtree(faces)
 
 
@@ -153,28 +153,33 @@ def _walls(height):
     return lines, shapely.STRtree(lines)
 
 
-def _before(beside, on, walls):
-    """The part of `on` that one gets to from the ground beside it without going through a wall.  Behind the walls nobody sees it, and the skater was set down there, inside the building."""
-    free = shapely.get_parts(_areas(shapely.difference(shapely.union(beside, on, grid_size=0.01), walls)))
-    free = free[shapely.area(shapely.intersection(free, beside)) > SMALL]
-    return _areas(shapely.intersection(shapely.union_all(free).buffer(NARROWEST / 2 + BEHIND, join_style="mitre", mitre_limit=2).simplify(SLIVER), on))
+def _open(g, beside, walls):
+    """The part of the outline g that one gets to from the ground beside it without going through a wall.  Behind the walls nobody sees it, and the skater was set down there, inside the building."""
+    free = shapely.get_parts(_areas(shapely.difference(shapely.union_all([g, *beside], grid_size=0.01), walls)))
+    free = free[shapely.area(shapely.intersection(free, shapely.union_all(beside))) > SMALL]
+    return _areas(shapely.intersection(shapely.union_all(free).buffer(NARROWEST / 2 + BEHIND, join_style="mitre", mitre_limit=2).simplify(SLIVER), g))
 
 
 def edges(box, ground, land, height):
     """[(polygon, number of the polygon in "ground" that goes on there)]: the street under the edge of the models in a box.  land: False for the polygons of "ground" that are water and do not go on.
     On the map a building ends where its eaves do, and the walls of the model stand further back or follow another line.  Nothing lay between both: along many walls one saw the sky through a strip up to
-    1.6 m wide, and the stairs far below through the pavement in front of the Fisherman's Bastion.  A cornice or a balcony covers nothing here, because one looks under it.  The walls are the end: see _before."""
+    1.6 m wide, and the stairs far below through the pavement in front of the Fisherman's Bastion.  A cornice or a balcony covers nothing here, because one looks under it.  The walls are the end: see _open."""
     own, (floors, tree), (lines, near_wall), out = np.array(packlib.landmark_ground("cut"), object), _floors(height), _walls(height), []
     for g in _gone(box):
         near = np.flatnonzero(land & shapely.dwithin(ground, g, SLIVER))
-        beside = [_areas(x) for x in shapely.intersection(ground[near], g.buffer(UNDER + 1))]
-        walls = shapely.union_all(shapely.buffer(lines[near_wall.query(g.buffer(UNDER), predicate="intersects")], NARROWEST / 2, quad_segs=2))
-        on = [_before(b, _areas(x), walls) for b, x in zip(beside, shapely.intersection(shapely.buffer(beside, UNDER, join_style="mitre", mitre_limit=2), g))]
+        if not len(near):
+            continue
+        beside = np.array([_areas(x) for x in shapely.intersection(ground[near], g.buffer(UNDER + 1))], object)
+        free = _open(g, beside, shapely.union_all(shapely.buffer(lines[near_wall.query(g.buffer(UNDER), predicate="intersects")], NARROWEST / 2, quad_segs=2)))
+        on = [_areas(x) for x in shapely.intersection(shapely.buffer(beside, UNDER, join_style="mitre", mitre_limit=2), free)]
         full = _areas(shapely.union_all([*ground[shapely.intersects(ground, g)], *own[shapely.intersects(own, g)], *floors[tree.query(g, predicate="intersects")]], grid_size=0.01))
         for k in np.argsort(-shapely.area(on)):                     # where two meet, the larger one goes first
             left = _areas(shapely.difference(on[k], full, grid_size=0.01))
             out += [(x, near[k]) for x in shapely.get_parts(left) if x.area > SMALL and not x.buffer(-SLIVER / 2).is_empty]
             full = _areas(shapely.union(full, left, grid_size=0.01))
+        for x in shapely.get_parts(_areas(shapely.difference(free, full, grid_size=0.01))):                                          # deep porches and passages: what lies next to them goes on
+            if x.area > SMALL and not x.buffer(-SLIVER / 2).is_empty:
+                out.append((x, near[shapely.distance(beside, x).argmin()]))
     return out
 
 
