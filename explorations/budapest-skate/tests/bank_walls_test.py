@@ -8,6 +8,7 @@ import shapely
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import bank_walls as B
 import pack_ground
+import pack_traffic
 import packlib as P
 
 LOW, TOP, WIDE = 100.0, 104.0, 3.0                                 # metres: the two levels, and the bank between them
@@ -97,6 +98,25 @@ def test_both_sides_of_a_border_find_the_same_wall():
     line = shapely.LineString([(0, border), (P.REGION, border)])
     meet = [np.sort(shapely.get_coordinates(shapely.intersection(shapely.union_all(w.faces), line))[:, 0]) for w in (south, north)]
     assert len(meet[0]) == 2 and np.allclose(*meet, atol=1e-6), meet
+
+
+def test_cars_stand_level_beside_a_wall():
+    """The traffic took its heights from the bare terrain: cars on the lane beside a bank floated up to 1.7 m and leant 7 degrees."""
+    class City:
+        height = staticmethod(Ground().height)
+        open_water = None
+
+    keep = B.city, B.levelled, B.ground_slopes.Quays
+    B.city, B.levelled, B.ground_slopes.Quays = lambda: B.Ways([way(-4.0, LOW, 5 + B.PAVEMENT, highway="secondary", name="Ferenc rakpart"), way(WIDE + 4, TOP, 1.5, highway="footway")]), lambda: NOTHING, lambda *_: Ground()
+    try:
+        n = np.arange(100.0, 900, 9)
+        for off in (-3.0, 0.3):                                    # a lane two metres from the wall, and one whose middle lay on the foot of the bank
+            z, l, r = (B.heights(City, foot(n) + off + k, n) for k in (0, -pack_traffic.ACROSS, pack_traffic.ACROSS))
+            assert np.allclose(z, LOW, atol=0.02)
+            assert (np.abs(pack_traffic.crossfall(z, l, r)) < 0.02).all()
+    finally:
+        B.city, B.levelled, B.ground_slopes.Quays = keep
+    assert np.allclose(pack_traffic.crossfall(100.0, 100.1, 99.9), 0.04), "a road that leans keeps its slope"
 
 
 def test_the_face_of_a_wall_has_its_own_normal():

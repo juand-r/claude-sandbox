@@ -22,6 +22,7 @@ import scipy.ndimage
 import shapely
 
 import common
+import ground_slopes
 import packlib as P
 
 QUAY = "rakpart"                                                   # ends the name of every street on a quay
@@ -38,6 +39,7 @@ JUMP = 0.5                                                         # metres betw
 SHORT, ITS = 8.0, 4.0                                              # metres; a shorter wall is none; cells so near to a wall belong to it
 AROUND, EVERY = 4, 4                                               # corners of the cells on each side over which the line of a wall is evened out; one corner of so many is kept
 GAP = 2                                                              # single cells left between changed ones, up to twice as many in a row, take the level of the nearest
+REACH = 2.5                                                         # metres around a place in which heights() looks for a slope
 ROOM = 5                                                           # coarse cells around a bank in which the heights are looked at
 FOOTWAYS = ("footway", "path", "cycleway", "bridleway", "pedestrian", "steps", "track")
 PAVEMENT = 2.0                                                     # metres of pavement in the half width of a street (terrain_roads.half_width)
@@ -289,3 +291,17 @@ class BankWalls:
             total[ok] += w[ok] * z[ok]
             weight[ok] += w[ok]
         return total / weight                                      # the nearest itself has a quarter of the weight at least
+
+
+def heights(terrain, e, n):
+    """BankWalls.height() for places anywhere in the city.  Only where the ground climbs close by (LEVEL over the way REACH) may a wall stand, so the other places keep the height of the terrain"""
+    e, n = np.asarray(e, float), np.asarray(n, float)
+    z, steep = np.array(terrain.height(e, n), float), np.zeros(len(e), bool)
+    for a, b in ((REACH, 0), (-REACH, 0), (0, REACH), (0, -REACH)):
+        steep |= np.abs(terrain.height(e + a, n + b) - z) > LEVEL * REACH
+    k = np.flatnonzero(steep)
+    region = np.column_stack(P.region_of(e[k], n[k]))
+    for rx, rn in np.unique(region, axis=0).tolist():
+        m = k[(region == (rx, rn)).all(1)]
+        z[m] = BankWalls(ground_slopes.Quays(terrain, rx, rn), rx, rn).height(e[m], n[m])
+    return z
