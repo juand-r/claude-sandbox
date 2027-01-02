@@ -55,6 +55,12 @@
     {"form": "valance", "at": [16.8, -0.88, 3.06], "yaw": 0.0, "w": 3.4, "h": 0.25, "colour": "on_dark_cloth", "text": "Café ASTORIA Restaurant", "face": "serif", "depth": 0.02},
     {"form": "plate", "at": [14.38, -0.31, 6.18], "yaw": 0.0, "w": 1.5, "h": 1.1, "colour": "enamel_white", "text": "PETŐFI SÁNDOR", "sub": "1848", "face": "serif", "depth": 0.01}
    ]
+  },
+  "hilton_budapest": {
+   "name": "Hilton Budapest", "instead_of": ["r5647453"],
+   "signs": [
+    {"form": "letters", "at": [10.01, -31.1, 3.48], "yaw": -0.5, "w": 2.3, "h": 0.75, "colour": "white", "text": "Hilton", "face": "plain", "depth": 0.06, "light": "letters"}
+   ]
   }
  }
 }

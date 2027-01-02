@@ -93,8 +93,8 @@ def soffit(k, path, d, z):
     """Board over the brackets of a cornice, seen from below between them and from above beside the cornice."""
     for a, b in zip(path[:-1], path[1:]):
         with k.along(a, b, z) as L:
-            f = [(0, -d, 0), (L, -d, 0), (L, 0, 0), (0, 0, 0)]
-            k.face(f); k.face(f[::-1])
+            k.face([(0, -d, 0), (L, -d, 0), (L, 0, 0), (0, 0, 0)])
+            k.face([(0, 0, -0.01), (L, 0, -0.01), (L, -d, -0.01), (0, -d, -0.01)])
 
 
 def arc_line(x, z, half, rise, n=8, wings=()):
