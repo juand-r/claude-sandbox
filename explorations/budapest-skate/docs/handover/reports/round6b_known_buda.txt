@@ -11,7 +11,8 @@ DONE
     taban_church 22783 5729 791               krisztina_church 24870 5823 901          archduke_joseph_palace 38779 9988 997  red_cross_headquarters 37263 5625 914
     franciscan_church_margit 36215 6696 928   honved_headquarters 40892 9048 628       buda_vigado 30698 6051 479             red_hedgehog_house 6776 1743 145
 - tests/landmark_solids.py passes for all twelve, tests/landmark_ways.test.mjs passes (three ways are new: porch of the Vigadó, two under the entrance roof of the hotel), tests/places_own_test.py passes.
-- The nine were drawn by the game itself at tier low by day from the cameras of the photographs.
+- The nine were drawn by the game itself at tier low: by day, at dusk and at night from the cameras of the photographs, and at levels 1 and 2 from 210 and 900 m.  Outline and colours stay the same from level to level.
+- The places from which the photographs were taken are in docs/sources/known_buda_cameras.json (eye and aim in the frame of the model, in metres; fov is the upright angle of view in degrees).
 
 HALF DONE
 - The three new models were only drawn by the quick renderer of the kit (preview), by day.  They still have to be looked at in the game itself by day, at dusk and at night.
@@ -19,7 +20,8 @@ HALF DONE
   models and their neighbours, letters of the hotel, the gap between the south tower of the Franciscans and the convent house w249858431.
 
 LEFT, WITH PLACE AND NEXT STEP
-- Look at the twelve at dusk, at night and at levels 1 and 2 from 200 and 900 m at tier low.  For the new ones levels 1 and 2 were looked at in the quick renderer.
+- Draw the three new models in the game at tier low by day, at dusk and at night (20.6 and 23 h) from the cameras hon25, vig21 and hed1, and at levels 1 and 2.  Levels 1 and 2 were looked at in the quick renderer.
+- At night one tall pane of the cap of the hotel's tower is lit from top to bottom, which looks too strong (pipeline/landmarks/hilton_budapest.py, windows of the cap).
 - Look in the street at the seventeen neighbours.  What no word of the rules can say: blue-grey shutters (Dísz tér), the painted corner frame of Dísz tér 3, pale strips between the red fields of Fő utca 41, the
   chequer of brick and plaster of Mészáros utca 1.
 - No entry yet, because no photograph since 2016 shows the front: Dísz tér 14 and 15, Fő utca 30, Szarvas tér 1.

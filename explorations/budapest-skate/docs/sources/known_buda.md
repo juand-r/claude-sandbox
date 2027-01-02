@@ -21,6 +21,8 @@ What was added to the nine models in the second look:
 - Red Cross: green window frames and blinds, gables with wreath, shells in the ledges, lead edges, both flags at the door.
 - Franciscans: dark stone capitals and hoods, parapets pierced with rings, rays and cloud in the gable, broken gable round Mary, green and dark helmets.
 
+The cameras solved from the photographs are in `docs/sources/known_buda_cameras.json`. What is left to do is in `docs/handover/reports/round6b_known_buda.txt`.
+
 Known faults:
 
 - Figures of saints and kings are the standing figures of the kit, not portraits of the real ones; shields and stucco are simplified.
