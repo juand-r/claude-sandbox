@@ -97,8 +97,8 @@ Three rules that cost two rounds of repair:
 
 | What | Where | For another river |
 |---|---|---|
-| Name in the map; its polygons by number | `terrain_water.py:69-73`, `pack_traffic.py:392`; `:391` | name in the local language; numbers from the map |
-| Usual level, fall by river kilometre, places of the kilometres | `terrain_water.py:22-23`, `river_km` in `terrain_extra.json`, used at `terrain_base.py:147`; 96.5 m once more for the boats, `pack_traffic.py:456` | NEW: a line along the river with distances, one level |
+| Name in the map; its polygons by number | `terrain_water.py:69-73`, `pack_traffic.py:424`; `:391` | name in the local language; numbers from the map |
+| Usual level, fall by river kilometre, places of the kilometres | `terrain_water.py:22-23`, `river_km` in `terrain_extra.json`, used at `terrain_base.py:147`; 96.5 m once more for the boats, `pack_traffic.py:488` | NEW: a line along the river with distances, one level |
 | Stretch where all banks are upright walls; heights of quays that no satellite saw | `ground_slopes.py:88`, `terrain_base.py:52-54` | NEW, or an empty range |
 | Current: to the south, 0.9 m/s; colour: brown silt | `web/src/render/water.js:25,5` | measure the colour on photographs |
 | Mist at 98 m above the sea | `web/src/render/sky.js:52`, once more `web/src/render/weather.js:136` | level of the water plus 1.5 m |
@@ -267,14 +267,14 @@ Three faults to expect, all with rules by now ([VEHICLES.md](../VEHICLES.md)): s
 | Parking places taken | inner city 88, estates 74, villas 36, houses 30 percent | `:43` |
 | Taxi | yellow by law | `:38`, `web/src/world/traffic_draw.js:107`, model `car_taxi` |
 | Number plate | three letters without vowels, hyphen, three digits; white, blue band | `web/src/world/plates.js`, `number_plate` in `props/cars.py` |
-| Moving cars: by class of street, by hour, at most | 70 to 180 by quality | `traffic_crowd.js:15`, `traffic.js:27` |
-| Lights | cycle 64 s: green 34 and 20, amber 3, red with amber 2 | `traffic_net.js:21` |
+| Moving cars: by class of street, by hour, at most | 70 to 180 by quality | `traffic_crowd.js:16`, `traffic.js:27` |
+| Lights | cycle 64 s: green 34 and 20, amber 3, red with amber 2 | `traffic_net.js:25` |
 
 Red with amber before green is not used everywhere: look it up.
 
 ### 5.2 Moving traffic
 
-`python pack_traffic.py` (45 s, 1.7 GB) makes one net of lanes, lights and boat ways, `web/data/traffic.bin`, 0.96 MB. Places are 16-bit numbers of 0.4 m round the point (2500, 2300) (`pack_traffic.py:51`): streets farther than 13.1 km from it stop the program. Lights reach 24.9 km from a corner in the south-west (`pack_traffic.py:52`). Set both to the new area.
+`python pack_traffic.py` (45 s, 1.7 GB) makes one net of lanes, lights and boat ways, `web/data/traffic.bin`, 0.96 MB. Places are 16-bit numbers of 0.4 m round the point (2500, 2300) (`pack_traffic.py:52`): streets farther than 13.1 km from it stop the program. Lights reach 24.9 km from a corner in the south-west (`pack_traffic.py:53`). Set both to the new area.
 
 Jams that never end had four causes here, and every map has them (found on 2 January 2027; details in [VEHICLES.md](../VEHICLES.md), "How the cars drive"): cars drove into a crossing that was full behind (`web/src/world/traffic_cross.js` keeps them out); lanes ended in a hook of a few centimetres and had no way on; lanes of the two carriageways of a wide road lay in each other (`pipeline/lanes_apart.py`); and lanes went on counting cars that were gone. To find them in a new city, put your busiest crossings into `tests/traffic_crossings.test.mjs` first: it says for each who stands, who was taken away, who touched whom. Four sets of drivers for each crossing, because one alone showed a jam only in some of them.
 
@@ -288,10 +288,10 @@ Britain, Ireland, Japan, India, Australia and others need it. These places assum
 | Lights, signs, stops behind the kerb | `objects_traffic.py:3,57,126,296,389-390,467-478`; `objects_furniture.py:533` |
 | Parked cars: side and direction | `objects_parking.py:146,348` |
 | Lane of the buses, stops at the kerb | `transit_road.py:4,127-164,203-215,246`, `transit_paths.py:39,166,192,487` |
-| Net of lanes, boats | `pack_traffic.py:11,14,137-156,312-334,427,688`, `traffic_ways.py:46-66` |
+| Net of lanes, boats | `pack_traffic.py:11,14,141-160,344-366,459,712`, `traffic_ways.py:46-66` |
 | Browser: lanes, turns, who waits | `traffic_net.js:4,13,99-105,153-158`, `traffic_sim.js:84`, `traffic_cross.js:82-83`, `transit.js:34,46-56,251-260` |
 | Models: signal arm, doors of buses, seat of the driver | `props/signals.py`, `vehicles/road_bus.py`, `props/cars.py` |
-| 86 of 100 people keep to the right | `people_crowd.js:103` |
+| 86 of 100 people keep to the right | `people_crowd.js:104` |
 
 To change the sign at each place is long and easy to get wrong. A shorter way (inferred, not tried): the mirror image of a city that drives on the left drives on the right.
 
@@ -330,7 +330,7 @@ About 250 people live round the player at high quality. How many belong in a str
 4. `SPECIES` (`objects_species.py:14`) and `WORDS` (`objects_species.py:66`): a new species needs a name, the words by which the map calls it, height, width, and one of the 30 shapes with colours in `LOOKS` (`trees/species.py:64`).
 5. **Palms, umbrella pines, bamboo, baobabs: NEW,** large for the first palm, because the program grows only trunks that divide.
 
-Seasons: `web/src/core/season.js:8`. Leaves come from day 88 to 122, turn from 262, are gone at 332. A species may shift them or be `evergreen`. Two mistakes to avoid: crowns as closed round balls (cure: holes, hanging twigs, dark hollows) and trees that all stand exactly upright (still so in version 5).
+Seasons: `web/src/core/season.js:8`. Leaves come from day 88 to 122, turn from 262, are gone at 332. A species may shift them or be `evergreen`. Two mistakes to avoid: crowns as closed round balls (cure: holes, hanging twigs, dark hollows) and trees that all stand exactly upright. Since version 6 they lean towards the light, which the map of visible sky gives in any city; `STRAIGHT` in `web/src/world/tree_field.js` lists the species that grow straight and needs the new ones.
 
 ## 8. Words: shops, plates, rooms
 
@@ -430,7 +430,7 @@ These do **not** stop. They draw a piece of Budapest into your city, or leave so
 | `landing_stages.py:31-44,66`, `decks.py:43-44` | ships, pontoons, ramps by their numbers in the map |
 | `pack_wires.py:64-71` | wires and masts on four bridges |
 | `pack_walks.py:60,75,146,414` | a crowd at (3790, 6942); middle of the town |
-| `pack_traffic.py:52,429,456` | origin of the lights; ends of the round of the boats; 96.5 m as level of the water where none is known |
+| `pack_traffic.py:53,461,488` | origin of the lights; ends of the round of the boats; 96.5 m as level of the water where none is known |
 | `web/src/render/piers.js:6-16` | foam at 37 places |
 | `transit_gtfs.py:14-16,58-60` | kinds of routes and days that are left out |
 | `pack_streets.py:161` | places beyond 16.4 km from the origin wrap round to the other side of the city |
@@ -448,11 +448,11 @@ grep -nE "[áéíóöőúüű]|Duna|Buda|Pest" *.py */*.py ../web/src/*/*.js    
 
 | Kind | What breaks, where | What to do | Effort |
 |---|---|---|---|
-| South of the equator | seasons, clothes and winter birds count the days of the north: `web/src/core/loop.js:86`, `tree_models.js:105`, `people_crowd.js:49`, `birds.js:24,29` | give all five the day plus 182, but not the sun; pictures for lawns from a leafless month there | small |
+| South of the equator | seasons, clothes and winter birds count the days of the north: `web/src/core/loop.js:86`, `tree_models.js:105`, `people_crowd.js:50`, `birds.js:24,29` | give all five the day plus 182, but not the sun; pictures for lawns from a leafless month there | small |
 | Other latitude, time zone | nothing in this area; hours are local | temperatures, `people_wear.js:20` | small |
 | Traffic on the left; other script; sea, canals, no river; no timetable | sections 5.3; 8.4; 2.3; 4.3 | | large; medium; large, small, small; large |
 | Towers over 150 m | nothing here below 655 m above the sea; things on higher roofs stop the packing (inferred) | houses: chapter 5 | none |
-| High city | heights are packed as centimetres in 16 bits: 655 m (`packlib.py:225,236`), moving cars 527 m (`pack_traffic.py:638`), boats 327 m (`:703`); all stop loudly. Typed heights do not: mist 98 m, haze 105 m (`web/src/render/sky.js:52,366`), lowest paint of the game 86 m (`web/src/game/paint.js:29`) | take one whole number of metres off all heights where the terrain is written, so that the water or the lowest street lies at 96 to 100 m. Then the typed heights can stay (inferred): [chapter 7](07_engine_game.md), 7.2 | medium |
+| High city | heights are packed as centimetres in 16 bits: 655 m (`packlib.py:225,236`), moving cars 527 m (`pack_traffic.py:662`), boats 327 m (`:703`); all stop loudly. Typed heights do not: mist 98 m, haze 105 m (`web/src/render/sky.js:52,366`), lowest paint of the game 86 m (`web/src/game/paint.js:29`) | take one whole number of metres off all heights where the terrain is written, so that the water or the lowest street lies at 96 to 100 m. Then the typed heights can stay (inferred): [chapter 7](07_engine_game.md), 7.2 | medium |
 | City at sea level | the typed heights; ground below 0 m stops the packing | add a number instead, in the same way | medium |
 | Steep city | trams above 9 and buses above 16 percent are flattened (`pack_transit.py:29`) | raise the values | small |
 | Wide city | 13.1 km for cars, 16.4 km for the streets of the enemy | move the origin, larger unit | small |
@@ -470,7 +470,7 @@ grep -nE "[áéíóöőúüű]|Duna|Buda|Pest" *.py */*.py ../web/src/*/*.js    
 | Satellite pictures for lawns | `ground_green.py:24-30`, `ground_sides.py:21`, `ground_partition.py:43` | tile 34TCT, March | VALUE | tile, dates, thresholds | medium |
 | Paving of squares | `squares.py:69-106`, `web/src/world/paving.js` | 19 squares | NEW | empty first, ten later | large |
 | Fences, walls | `pack_lines.py:70-81`, `lines_panels.py` | shares by eye | VALUE | lists by kind of house | small |
-| River | `terrain_water.py:22-23,69-73`, `pack_traffic.py:391-392,456`, `web/src/render/water.js:5,25` | Duna, 96.5 m | VALUE, NEW | section 2.1 | medium |
+| River | `terrain_water.py:22-23,69-73`, `pack_traffic.py:423-424,488`, `web/src/render/water.js:5,25` | Duna, 96.5 m | VALUE, NEW | section 2.1 | medium |
 | Sea | nothing | no sea | NEW | section 2.3 | large |
 | Boats, stages | `traffic_boats.js:17-23`, `landing_stages.py:31-66` | river ships | VALUE | empty, or own list | small |
 | Kinds of street things | `prop_kinds.py`, `props/*.py` | 156, about 25 of them local | KEEP, NEW | ten to fifteen new | large |
@@ -485,7 +485,7 @@ grep -nE "[áéíóöőúüű]|Duna|Buda|Pest" *.py */*.py ../web/src/*/*.js    
 | Tram and train models | `vehicles/rail_*.py` | ten types | NEW | two types first | large |
 | Metro | `objects_names.py:76` | stations by line | NEW | typed from the map | small |
 | Parked cars, taxi, plates | `objects_parking.py:30-59`, `traffic_draw.js:107`, `plates.js` | estimates | VALUE | count 300 cars | small |
-| Traffic, hours, lights | `traffic_crowd.js:15`, `traffic.js:27`, `traffic_net.js:21` | guesses | VALUE | phases without red and amber | small |
+| Traffic, hours, lights | `traffic_crowd.js:16`, `traffic.js:27`, `traffic_net.js:25` | guesses | VALUE | phases without red and amber | small |
 | People: climate, clothes, places | `people_wear.js:9-20`, `pack_walks.py:53-75` | Central Europe | VALUE | section 6 | medium |
 | Species of trees | `objects_species.py:14-193`, `objects_trees.py:63-72` | 39 species | VALUE | ten rows of shares | medium |
 | Shapes of palms and the like | `trees/species.py`, `trees/build.py` | none | NEW | new program for the shape | large |
