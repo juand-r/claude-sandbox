@@ -169,10 +169,5 @@ def build(k):
             k.flood(side * (START[side] + LENGTH[side] + 9), y, 0.8, 55, (-side, 0))
 
 
-def footprint(side):
-    a, b = START[side], START[side] + LENGTH[side]
-    return [(x * side, y) for x, y in ((a, Y0), (b, Y0), (b, Y1), (a, Y1))]
-
-
 if __name__ == "__main__":
-    S.export("ethnography_museum", build, e=E, n=N, front=FRONT, replaces=["r13957874"], solid_level=0, refine=(4.0, 26.0, 0.18, 3), info={"name": "Néprajzi Múzeum", "year": 2022}, cut=[footprint(-1), footprint(1)])
+    S.export("ethnography_museum", build, e=E, n=N, front=FRONT, replaces=["r13957874"], solid_level=0, refine=(4.0, 26.0, 0.18, 3), info={"name": "Néprajzi Múzeum", "year": 2022})
