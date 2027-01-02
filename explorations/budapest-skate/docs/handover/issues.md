@@ -32,7 +32,6 @@ Entries marked (wish) are things that the real place has and the game does not.
   - On the crossing: tall lamps with five arms and railings round the stairs to the underpass, where the game has lanterns and masts of iron lattice.
   - Then the same for the other pictures that were sent (Operetta Theatre, Kádár étkezde, Gerbeaud) and for all 35 new models **with their direct neighbours**: photograph beside picture from the same place, a list of what is missing, the worst first. A
     fine model beside bare houses looks unfinished as a whole.
-- **Fence of the Castle Garden Bazaar** (150 m2) is marked `k.nocollide()`: one sees it and skates through it. Decide whether that is wanted.
 - Models that take the ground at their origin when `ground=` is missing in `kit.export` move when the terrain changes; `promenade_hotels` stands 0.23 m too high because of that. Export it in full when it changes next.
 - `k.wall()` fills an opening with an unknown `fill` with the material of the wall, without a word. `k.fence` has faces that lie in each other at levels 1 and 2. `k.statue` leaves some triangles without a surface. None of these shows in the pictures.
 
@@ -40,6 +39,9 @@ Entries marked (wish) are things that the real place has and the game does not.
 - **Front of the Körszálló**: `docs/landmarks.json` and `pipeline/landmarks_ref/sites.py:89` say 108.4 degrees, the model stands at 198.4 (`korszallo.py:27`). Compare with a photograph and correct the wrong one.
 
 ## Landmarks: what stops the skater
+- **Foot of some models still open** (`FEET=all node --test tests/landmark_feet.test.mjs`, ground packed with `edges()` of 2 January): `szechenyi_bath` and `metro4_gellert` 0.2 m wide, `franciscan_church_margit` 0.65 m at -427.8, 113.2, -1632.9 and `bodor_well` 0.95 m at
+  897.3, 104.8, -4157.7. The other models that the test names have no hole there: a lower floor of the model beside the ground (`korszallo`), the slit between two bridges (`southern_railway_bridge`), and pockets between two walls of the model or walls below the ground
+  (`capuchin_church`, `hotel_astoria`, `national_archives`, `operetta_theatre`, `saint_francis_wounds`, `vajdahunyad`; looked at in one or two places each). `rakoczi_bridge` (0.2 m at the edge of its roadway) was not looked at.
 
 ## Houses
 - **House 476 of region -1,0**, near x -481, z -578: seven shop fronts and one door are up to 4.4 m off the pavement. Cause: the ground before this one long wall rises and falls, and a wall record holds a straight line only.
@@ -70,9 +72,7 @@ Entries marked (wish) are things that the real place has and the game does not.
 - **Memory of the headless browser** grew by about 7 MB a second in `tests/play_ride.mjs`. Settled: the headless browser does it by itself as soon as a page has caught the mouse, also with an empty page (`tests/mouse_leak.mjs`). `heldMouse()` in `tools/shot.mjs` avoids it.
 
 ## Game and tests
-- **On the sloping walls of the castle** the picture jumps by up to half a metre while he climbs (x 12.6, height 134, z 392). Cause: he is set anew onto each facet of the wall (`skate_wall.js`).
 - **Traces of the long rides**: in about 19 hours at the landmarks (two seeds) the robots still meet 22 shifts of 0.3 m and more, ten moments without a floor below them, five frames above the highest speed and one below the ground. Three of the ten were at one place in the Széchenyi Bath, 3182.5, -2298.1: no hole, he had been set down on a strip of ground under its wall (closed on 2 January, docs/SKATING.md).
-- **Letters of 150 percent on an upright phone** (390x844): the Reset button lies 18 px over the hints while a task has four lines (`ui.css`, `.slim`).
 - **Long tests** (`ROBOT_MINUTES=20 ROBOT_LANDMARKS=all DATA_DIR=<packed city> node --test tests/skate_robot.test.mjs`, `tests/enemy_city.test.mjs`, `tests/*.page.mjs`) have to run again on every release.
 - `pipeline/facades_ref/build_json.py` (line 15) and `build_md.py` (line 79) write to a fixed path in the main checkout.
 - Scripts of landmarks that sort their file after the export (`shared_group8.py` and those that import `publish` from it) rewrite whatever path `kit.export` returns. A script of your own that replaces `kit.export` must return its own path.

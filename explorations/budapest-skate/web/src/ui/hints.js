@@ -1,6 +1,6 @@
 // The keys during the first minutes, as keys, buttons of the gamepad or gestures, whatever is in use.  A hint goes for good when it was followed
 // twice or has been there long enough; without moving and looking one gets nowhere, so these two stay until they are used.
-import { h, hide } from './dom.js';
+import { h, svg, hide } from './dom.js';
 import { nameOf, moveKeys } from './keys.js';
 import { onGlass } from './touch.js';
 
@@ -18,6 +18,7 @@ export class Hints {
     g.on('save', () => { this.used = {}; this.age.clear(); }); g.on('grindStart', () => this.count('grind'));          // sliding is learned by a slide, not by the key: in the simple mode it is the key of the tricks
   }
 
+  knows(name) { return (this.used[name] ?? 0) >= TIMES; }
   count(name, by = 1) { const n = this.used[name] ?? 0; this.used[name] = n + by; if (n < TIMES && n + by >= TIMES) this.g.save?.set('hints', this.used); }
 
   update(dt) {
@@ -38,12 +39,17 @@ export class Hints {
   }
 }
 
+// A tablet held in two hands: where the thumb lies and where it moves to.  x: its place, of 38
+const thumb = (x, ...ways) => svg('svg', { viewBox: '0 0 38 24', class: 'glass', 'aria-hidden': 'true' }, svg('rect', { x: 1, y: 1, width: 36, height: 22, rx: 3 }), svg('circle', { cx: x, cy: 12, r: 3.2 }),
+  svg('path', { d: ways.map(([i, j]) => `M${x + i * 8} ${12 + j * 8}l${-i * 2.8 - j * 2.2} ${-j * 2.8 - i * 2.2}l${j * 4.4} ${i * 4.4}z`).join('') }));
+const STEER = [[0, -1], [1, 0], [0, 1], [-1, 0]], TURN = [[1, 0], [-1, 0]];
+
 // The signs in front of a hint: [keys], the stick, or a gesture.  simple: one key does every trick, and so does the button of the mouse, where the right hand lies already.
 // sets: the free walk has other words on the buttons of the glass, SETS in touch.js.
 export function signs(b, device, pad = '', simple = false, sets = []) {
   const key = (k, c = '') => h('kbd', { class: c }, k);
-  if (b === 'move') return device === 'touch' ? [key('left thumb', 'wide')] : device === 'pad' ? [key('L', 'round')] : moveKeys().map((k) => key(k));
-  if (b === 'look') return [device === 'touch' ? key('right thumb', 'wide') : device === 'pad' ? key('R', 'round') : key('mouse', 'wide')];
+  if (b === 'move') return device === 'touch' ? [thumb(11, ...STEER), key('left thumb', 'wide')] : device === 'pad' ? [key('L', 'round')] : moveKeys().map((k) => key(k));
+  if (b === 'look') return device === 'touch' ? [thumb(27, ...TURN), key('right thumb', 'wide')] : [device === 'pad' ? key('R', 'round') : key('mouse', 'wide')];
   if (b === 'hide') return device === 'keyboard' ? [key('H')] : [];
   if (b === 'trick' && simple && device === 'keyboard') return [key(nameOf(b, device)), key('click', 'wide')];
   if (device === 'touch' && sets.length) { const words = onGlass(b, sets); if (words.length) return words.map((w) => key(w, 'wide')); }

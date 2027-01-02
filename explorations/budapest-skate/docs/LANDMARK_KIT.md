@@ -99,8 +99,11 @@ The terrain is a smooth surface from measurements with a grid of 8 m. It does no
 - `export(..., cut=[polygon, ...])`: inside these polygons the city lays no ground at all, because the model brings its own floor (terraces, stairs, basins, a hall that can be
   entered at another height), and ponds and basins of the map are cut open too. The model must then be closed there.
 - Where the ground meets the floor of a model at the edge of `cut=`, `pack_ground.py` closes the edge of the ground 0.4 m down like a kerb. Paving lies 0.12 m above the pads: a floor over which one skates out onto paving lies at pad + 0.12, else there is a step of a kerb.
+- The ground of the map ends where the replaced building began, and that is the line of its eaves. The walls of a model stand further back, so the street goes on under the edge of the model as far as its walls (looked for 0.7 m above the ground), also into porches and passages, with
+  the look of its neighbour (`edges()` in `pipeline/in_landmarks.py`), except where the model has a floor of its own between 3 m below and 0.35 m above the ground. Without that a strip up to 1.6 m wide lay open at the foot of many walls.
+  So never draw `cut=` along the outline of the old building: at the Gellért Bath and the Museum of Ethnography that alone left strips of 1.25 and 1.6 m open. `FEET=<name> node --test tests/landmark_feet.test.mjs` shows it.
 - Where a replaced building stood and the model leaves the map open (a courtyard, a corner that the new model does not have), the ground step lays a paved yard by itself
-  (`bare()` in `pipeline/in_landmarks.py`). `pack_ground.py` must run again when the outline of a model or its `replaces` change.
+  (`bare()`, in the same file). `pack_ground.py` must run again when the outline of a model or its `replaces` change.
 - `export(..., pads=[(polygon, z), ...])`: the ground is levelled to height z of the local frame, with a slope of 3 m around it (a flat square before a church, a platform).
   A longer slope is a row of narrow pads, 0.3 m wide and 3 m apart (`Ground.apron` in `landmarks/shared_ground.py`): the ground leads evenly from one to the next (`packlib.Terrain.ROW`).
   Where wider pads meet, the later one counts.

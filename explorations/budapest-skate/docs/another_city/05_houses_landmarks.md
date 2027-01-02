@@ -332,6 +332,7 @@ It is finished when it stands in the city beside its neighbours, by day, on a gr
 |---|---|---|
 | Neighbours stick into the model, trees stand in the steps | an outline is missing in `replaces=`, porch not covered | list all outlines under the model; then `in_landmarks.py` leaves out trees, lamps and cars when the city is packed |
 | The model hovers or sinks by 10 to 30 cm | no `ground=`, or paving laid 12 cm above a pad | give the ground height; `landmarks/shared_ground.py` |
+| A bright strip along the foot of a wall: one sees the sky through the ground | the outline of the map follows the eaves; or `cut=` takes away more ground than the model has floor | `in_landmarks.edges()` closes the first by itself when the ground is packed; draw `cut=` along the outer side of the walls; `FEET=<name> node --test tests/landmark_feet.test.mjs` |
 | All windows of a wing are lit or dark together | windows drawn as plain faces all get the number 0 | `lit_windows` of `shared_lights.py`; look at one night picture of each model |
 | Floodlight shines away from the wall | `k.flood(aim=)` is a direction, not a point | write a direction |
 | Window bars or stone joints are missing in the game | pattern `panes` is drawn only on a material with `kind="window"`; the quick preview shows no patterns at all | check with `tools/model.mjs`; use `paving` for stone slabs |

@@ -439,7 +439,7 @@ def ramps(k, land, T, s):
         for a, b in zip(np.linspace(9.8, xe, 6)[:-1], np.linspace(9.8, xe, 6)[1:]):
             z = min(g(a), g(b))
             k.box(b - a, 0.4, 1.5, (a + b) / 2, 0.2, z - 1.0); k.box(0.6, 0.6, 3.1, b, 0.2, z - 1.0)
-            with k.use("fence"), k.nocollide():
+            with k.use("fence"):
                 for d in (1, -1):
                     f = [[a, 0.2 - 0.02 * d, z + 0.5], [b, 0.2 - 0.02 * d, z + 0.5], [b, 0.2 - 0.02 * d, z + 1.9], [a, 0.2 - 0.02 * d, z + 1.9]]
                     k.mesh(f, [[0, 1, 2], [0, 2, 3]] if d > 0 else [[2, 1, 0], [3, 2, 0]], uv=[[a, 0], [b, 0], [b, 1.4], [a, 1.4]])

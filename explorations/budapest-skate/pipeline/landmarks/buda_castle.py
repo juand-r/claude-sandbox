@@ -1198,7 +1198,7 @@ def fortress(k):
             quad(k, [0, 1.4, z - 2.0], [0, 0, z - 2.0], [0, 0, z + 5.6], [0, 1.4, z + 5.6]); quad(k, [L, 0, z - 2.0], [L, 1.4, z - 2.0], [L, 1.4, z + 5.6], [L, 0, z + 5.6])
         with k.use("coping"):
             k.box(L + 0.2, 1.7, 0.25, L / 2, 0.7, z + 5.6, bottom=True)
-    west = [(-221.0, 16.0), (-185.2, 12.6), (-184.4, 46.4), (-113.3, 50.3), (-113.0, 75.8), (-71.4, 77.3), (-34.0, 77.1), (4.6, 75.0), (6.5, 73.2), (6.6, 64.1), (19.9, 64.4)]
+    west = [(-221.0, 16.0), (-185.2, 12.6), (-184.4, 46.4), (-113.3, 50.3), (-113.0, 75.8), (-71.4, 77.3), (-34.0, 77.1), (4.6, 75.0), (6.5, 73.2), (6.6, 64.1), (13.25, 64.25), (19.9, 64.4)]   # a point where the ground dips: else the top at level 1, on which one skates, lies 0.9 m above the one that one sees
     stone_wall(k, west[::-1], lambda x, y: ground(x, y) + (3.2 if y > 60 else 4.6), below(2.5), 1.5, 0.05)
     stone_wall(k, [(19.9, 64.4), (20.7, 67.2), (26.4, 73.5), (34.8, 76.5), (80.0, 79.8), (111.0, 82.6), (155.0, 87.6)][::-1], lambda x, y: ground(x, y) + 1.2, below(3.0), 1.2, 0.04)
     # wall of Ellyps promenade on the slope to the river

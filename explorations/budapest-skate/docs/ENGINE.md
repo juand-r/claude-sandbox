@@ -652,7 +652,7 @@ the software renderer of the build machine takes a minute, while the regions of 
 
 What makes the title cheap:
 
-- While `g.early` is true only the regions within `NEEDED` (330 m, `core/settings.js`) of the camera and of the start of the skating are fetched, no near landmark and no surface.
+- While `g.early` is true only the regions within `NEEDED` (330 m, `core/settings.js`) of the camera and of the start of the skating are fetched, no near landmark and no surface. The title stays until every part is `done`, so no part may wait for one of these while `g.early` is true: the title would stand at 99 percent.
 - `far.bin` holds the boxes that the flight behind the title can show, and coarse heights; `rest.bin` the others.
 - The late features come in two waves (`late` = 1 or 2, see above), the things of the street first.
 - Landmarks load only two at a time (`AT_ONCE` in `world/landmarks.js`), the nearest first: a browser opens six connections, and 27 files of landmarks kept the streets waiting.

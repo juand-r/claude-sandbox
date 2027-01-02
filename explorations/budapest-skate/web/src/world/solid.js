@@ -42,6 +42,9 @@ export class Solid {
     return this.world.has(`${rx},${rn}/${t}`) || !(this.g.city.index.regions ?? []).some((r) => r.rx === rx && r.rn === rn);
   }
 
+  // Is something at x, z still on its way?  Not where the city has not asked for the region, or has lost it.
+  coming(x, z) { const s = this.g.city.regions.get(`${Math.floor(x / REGION)},${Math.floor(-z / REGION)}`)?.state; return !!s && s !== 'lost' && !this.ready(x, z); }
+
   // One city tile as triangles; slices() makes the same a little at a time.
   tile(r, t) { const run = this.slices(r, t); let s; do s = run.next(); while (!s.done); return s.value; }
 
