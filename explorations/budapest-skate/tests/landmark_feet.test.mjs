@@ -7,7 +7,8 @@ import { Game, landmarks, cityIndex } from './skate_world.mjs';
 
 const SOME = ['fishermans_bastion', 'klotild_palaces', 'gresham_palace', 'drechsler_palace', 'hilton_budapest', 'st_stephens_basilica', 'great_market_hall', 'ministry_agriculture'];
 const OUT = 1.6, STEP = 0.05, WIDE = 0.15;                         // metres: there the street is looked for; steps towards the wall; a gap that one sees
-const LOW = 3, KNEE = 0.55, DEEP = 0.7, UPRIGHT = 0.3;             // metres above the foot of a wall where it is asked; the street lies at most so far below that; a floor deeper than this closes nothing; part of the normal that points up
+const LOW = 3, KNEE = 0.55, UPRIGHT = 0.3;                         // metres above the foot of a wall where it is asked; the street lies at most so far below that; part of the normal that points up
+const DEEP = 0.7, RISE = 0.4;                                      // metres: a floor so much deeper than the last one closes nothing; the next one is looked for from so far above the last one
 const SHARE = 0.04, SIDE = 1024;                                   // share of the foot of a model that may be open: niches and corners; metres of a region
 
 // The corners of the faces of a model that stand upright and face outwards: [a, b, c, east and south part of the normal]
@@ -44,7 +45,8 @@ for (const name of names) {
     const foot = new Set(), open = [];
     for (const [x, y, z, nx, nz, key] of feet(m.chunk().tri)) {
       if (foot.has(key) || !w.down(x + nx * OUT, z + nz * OUT, y + 0.1, h) || h.y < y - KNEE || h.surf >= 256) continue; const street = h.y; foot.add(key);
-      let d = 0; while (d < OUT && !(w.down(x + nx * (d + 0.02), z + nz * (d + 0.02), y + 0.4, h) && h.y > street - DEEP)) d += STEP; if (d > WIDE) open.push([d, x, street, z]);
+      let d = OUT, last = street; for (let e = OUT - STEP; e > -STEP / 2; e -= STEP) if (w.down(x + nx * (e + 0.02), z + nz * (e + 0.02), last + RISE, h) && h.y > last - DEEP) { last = h.y; d = e; }        // inwards, up and down the slope
+      if (d > WIDE) open.push([d, x, street, z]);
     }
     open.sort((a, b) => b[0] - a[0]); console.log(`# ${name}: ${open.length} of ${foot.size} m open`);
     assert.ok(open.length <= Math.max(2, SHARE * foot.size), `${open.length} of ${foot.size} m open, the widest ${open.slice(0, 3).map(([d, ...p]) => `${d.toFixed(2)} m at ${p.map((v) => v.toFixed(1))}`).join('; ')}`);
