@@ -6,7 +6,7 @@ Written for Budapest, changed so that they work for any city, and tried out on 2
 |---|---|
 | `turn` | queue for heavy commands when several helpers work at the same time |
 | `own_build` | a private copy of the built data that costs no room on the disk (tried with small folders in this version, used daily in the older one) |
-| `own_models` | gives a git worktree its own `web/data` |
+| `own_models` | gives a git worktree its own `web/data`, a copy of 110 MB. It made links until a helper overwrote the far houses of everybody through one: some programs of the pipeline write to `web/data`, not to the build folder |
 | `merge_branches.sh` | joins finished branches one after the other, stops at the first conflict |
 | `last_words.py` | what a silent helper did last |
 | `reports.py` | the final reports of a run as text files |
@@ -29,6 +29,7 @@ Written for Budapest, changed so that they work for any city, and tried out on 2
 | `compare_releases.py` | which files differ between two release folders |
 | `marks.mjs` | robots skate at every landmark, many short rides, and list every fault |
 | `late_programs.mjs` | does the game start on a real graphics chip, which finishes its programs later than a software renderer? Before every publishing |
+| `ground_sweep.mjs` | does every lane, parked car, walking line and thing in the street lie on the ground that is drawn? Lists the places that do not, over the whole city |
 | `sheet.py` | several pictures with their names on one sheet |
 | `views_across_the_city.mjs` | thirty places all over the city, looked at before a version is published |
 | `style_test/` | how often the guessed style of a house is right: the method and the numbers for Budapest |

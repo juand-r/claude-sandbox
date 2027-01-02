@@ -1,7 +1,7 @@
 #!/bin/bash
 # Packs the whole city for the game (stage 2), in the order in which the steps need each other.  Stops at the first fault.
 #
-#     bash pack_all.sh [first step] [processes]        about three hours with 3 processes on 4 cores; default: from step 1 with 3
+#     bash pack_all.sh [first step] [processes]        80 minutes with 4 processes on 4 cores that others use too (2 January 2027); default: from step 1 with 3
 #     ONLY="0,0 1,0" bash pack_all.sh                  the steps that work region by region do only these; the others always do the whole city
 #
 # After small changes single steps are enough.  What needs what:

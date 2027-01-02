@@ -62,6 +62,7 @@ A trap: for tests, server and pictures `DATA_DIR` is the folder of the packed ci
 ### 1.3 Browsers on a small machine
 
 - A page with the whole city needs 2 to 3 GB. `tools/shot.mjs` therefore keeps a queue: at most three browsers (`PAMACS_SLOTS`, line 15), and a second one only when 4.5 GB are free (line 16). Every tool that opens a page must go through it.
+- **Who goes first.** On this system every session gets the same share of the processors, however many programs run in it, and `nice` counts only inside a session. Twenty helpers therefore slow the packing of the city to a crawl. `scripts/priority.sh` gives one job precedence. A browser opens a session of its own and does not inherit it, so give it precedence separately, after it has started.
 - The queue can take more than eight minutes. Start pictures in the background, never put `timeout` before them, and take none while the whole city is being packed. When memory runs out, the browser is stopped first ("Target crashed").
 - Never stop programs by name (`pkill -f`). It ends the browsers of other helpers.
 - The exit code is 1 when the page reported an error. "[page error]" without any place means a syntax error: run `node --check` on the files you changed.
@@ -71,7 +72,7 @@ A trap: for tests, server and pictures `DATA_DIR` is the folder of the packed ci
 
 ### 2.1 Viewpoints
 
-Use true places only. A camera put down by guess often stands inside a house; windows in the air then look like a fault of the city. Get the place of a street from `where.py`, that of a house from `front_cam.py` (below).
+Use true places only. A camera put down by guess often stands inside a house; windows in the air then look like a fault of the city. The third number of a place is metres to the south, so north of the centre it is negative; with the wrong sign the picture shows another street, and looks plausible. Get the place of a street from `where.py`, that of a house from `front_cam.py` (below).
 
 A review needs 24 to 30 views. Mix them:
 
@@ -132,7 +133,11 @@ Rules for photographs in this project: the newest first, never older than ten ye
 - Ground: famous squares with plain paving, missing ground at the edges of landmarks and under roofs, things that float or sink on slopes, quays and stairs.
 - Models: black faces and dark wedges where a model was cut or mirrored, trees like round balls.
 
-### 2.5 False alarms
+### 2.5 Let a program look at every street first
+
+On 2 January a program laid every lane (946,000 samples), every parked car (247,000), every walking line (2.57 million points) and every other thing in the street (255,000) on the ground that is drawn. It found 197 places where a lane lies more than 17 cm beside the ground, floating benches, a statue in the air. Only then send the eyes, to these places first. The program is [ground_sweep.mjs](scripts/ground_sweep.mjs).
+
+### 2.6 False alarms
 
 A picture needs about 40 frames until its fine dots settle; 24 are enough to judge a place. People and cars stand elsewhere in every picture. A region that is still loading looks like missing houses.
 
@@ -256,7 +261,7 @@ What they found:
 | Fault | Found by |
 |---|---|
 | the enemy's first visit after 40 to 60 s ended the game | ride in the page |
-| 27 of 40 rides ended after 1.3 km, because of the traffic; none after the repair | ride in the page |
+| 27 of 40 random rides of up to 1.4 km ended with an error of the traffic; none after the repair (`docs/handover/reports/round1_play.txt`) | ride in the page |
 | on a wall that bends into a vault the page stood still for ever; the fault was in all versions | rides at the landmarks |
 | 223 small faults at the landmarks in version 4 (one seed), 19 and 20 in version 5 (two seeds) | rides at the landmarks |
 | 10 of 282 places of tasks stood inside things; 3 after the repair | reach test |
@@ -285,7 +290,7 @@ For another city: KEEP the robots, change the places (section 3.4), and let the 
 | 12 | ride of four minutes in the released folder without an error, and a start with programs that are finished late | `play_page.mjs` with `--url`; `late_programs.mjs` | 0 errors; 5.1 failed the second, 5.1.1 passes |
 | 13 | picture taken away or page killed: back at the same place | `tests/visit_page.mjs --all`, once with `--webkit` | 0.00 to 0.32 m away |
 | 14 | per landmark at most 10 m2 of walls one passes through, of invisible walls, of holes in floors | `tests/landmark_solids.py -v`; limits in line 37 | largest: 8, 7, 5 m2 |
-| 15 | every landmark compared with photographs by a critic who did not build it, no "must" left | brief in [../handover/landmarks2.js](../handover/landmarks2.js) | 62 before version 2; second looks at the 35 models of 28 December were cut short |
+| 15 | every landmark compared with photographs by a critic who did not build it, no "must" left | brief in [../handover/landmarks2.js](../handover/landmarks2.js) | 72 before version 2, 62 of them for the first time; second looks at the 35 models of 28 December were cut short |
 | 16 | 97 percent of the signs within 3 m of their true place | `cd pipeline; PY shops_check.py --list 20` | version 5: 35.4 percent more than 2 m off, 6.7 percent more than 10 m; repaired, not measured since for the whole city |
 | 17 | style of ordinary houses right for as many as possible of 100 random houses | by eye, beside a street photograph; the houses must not have been used for the rules | 54.5 percent of 156 |
 | 18 | brightness of day pictures like photographs | section 2.3 | mean distance 17 of 255, before 26 |
@@ -358,20 +363,22 @@ Ask before you: make a page public or change who can see it; publish anywhere el
 
 ## 7. The published versions
 
-December 2026, times in UTC; commits in [../HANDOVER.md](../HANDOVER.md).
+December 2026 and January 2027, times in UTC; commits in [../HANDOVER.md](../HANDOVER.md).
 
 | Version | When | Files, size | New | Answer of the person |
 |---|---|---|---|---|
 | 1 | 26th, 07:31 | 426, 224.7 MB | the whole city and the game; no trams, cars, people | asked for the link |
-| 2 | 26th, 10:57 | 445, 221 MB | trams, cars, boats, people; 62 landmarks repaired; end of the game after a minute repaired | none |
+| 2 | 26th, 10:57 | 445, 221 MB | trams, cars, boats, people; 72 landmarks compared with photographs and repaired; end of the game after a minute repaired | none |
 | 3 | 26th, 14:09 | 446, 221.8 MB | houses, streets, ground, trees, speed, white paper | loved it; saw leaves tremble in flight |
 | 4 | 26th, 19:23 | 452, 236.2 MB | railings that stop one, night, shops, first load, squares | made the page public |
 | 5 | 26th, 20:39 | 453, 236.5 MB | light, bridges, houses, far trees, no freezing at vaults | liked it; a day later the list of four faults (section 5) |
-| 5.1 | 28th, 18:00 | 462, 236.6 MB | map drawn by the graphics chip, less memory on tablets, way back after a lost picture | asked to open the map on the tablet; no answer yet |
+| 5.1 | 28th, 18:00 | 462, 236.6 MB | map drawn by the graphics chip, less memory on tablets, way back after a lost picture | "something broke" on the tablet at the start |
+| 5.1.1 | 29th, 03:08 | 462, 236.6 MB | waits for a graphics chip that has not finished its programs | none yet |
+| 6 | 2 January, 03:54 | 471, 242.7 MB | ground without false walls, 35 more buildings, signs and rooms that fit their shops, bridges, the way down from a flight | |
 
 ## 8. What was never checked, and what to check earlier
 
-Never checked: everything in the right column of the table in section 1.1, a real phone, a gamepad, and version 6 as a whole (pages, views, robots; see [../HANDOVER.md](../HANDOVER.md)).
+Never checked: everything in the right column of the table in section 1.1, a real phone, a gamepad. Of version 6 about 85 views, 31 test files on the packed city and 22 of the 40 tasks had been looked at when it went online; the rest was still running ([../HANDOVER.md](../HANDOVER.md)).
 
 A next project gets most of it on the first day. Send the person the first region and ask: Does it jerk? Can you open the town map three times? How does it sound? Where did a friend stop who does not know the game?
 
@@ -393,7 +400,7 @@ Check earlier than we did: memory of a tablet and the known places of the person
 | default places of tools | `tools/memory.mjs:88`; `tools/frames.mjs:11`; `tools/trailer_shots.mjs:47-60` | inner city | VALUE | the start; the film anew | small |
 | light in shop rooms | `tools/rooms.mjs:9` | brightness by hour in June | VALUE | read it again from the game | small |
 | ways through landmarks | `tests/landmark_ways.test.mjs:12-37` | ten landmarks, ten bridges | NEW | one way for each building one can enter | small each |
-| photographs | table for `photos_near.py`; 314 photographs in `tests/tone.test.mjs` | Wikimedia Commons | NEW | `commons_table.py`, chapter [03_data.md](03_data.md) | medium |
+| photographs | table for `photos_near.py`; 314 photographs in `tests/tone.test.mjs` | Wikimedia Commons | NEW | `commons_table.py`, document [03_data.md](03_data.md) | medium |
 | critics, fresh eyes, ten places | sections 2.3, 5 | | NEW | after every round | medium each |
 | robots, page tests, counting tools, release | sections 1, 4, 6 | | KEEP | | none |
 | small scripts: `pub.py`, `compare_online.py`, `marks.mjs`, `sheet.py`, `compare_releases.py` | `docs/another_city/scripts/` | for section 6, the robots, sheets of pictures | KEEP | how to call each stands in its head | none |
@@ -409,7 +416,7 @@ Check earlier than we did: memory of a tablet and the known places of the person
 | sea coast | `tests/landing_stages.test.mjs:24` and `pipeline/check_stage1.py:39-41` know one level of a river. |
 | no river | Leave out `piers`, `landing_stages` and the test at `tests/ui_map.test.mjs:33`. |
 | towers over 150 m | `pipeline/check_stage1.py:60` fails above 205 m. `front_cam.py:66` stands at most 45 m away. The flight in `tests/play_growth.mjs:10` goes through towers. |
-| high altitude | Heights above the sea are written as numbers: `tests/play_growth.mjs:10` (220), `tests/visit_page.mjs:83` (140), `tests/packing.page.mjs:31` (106.4), `tests/ui_map.test.mjs:41` (96 to 560), `tools/frames.mjs:17` (110). Write `+h` wherever a tool allows it. With the zero of the heights moved as in [chapter 7](07_engine_game.md), 7.2, they can stay (inferred). |
+| high altitude | Heights above the sea are written as numbers: `tests/play_growth.mjs:10` (220), `tests/visit_page.mjs:83` (140), `tests/packing.page.mjs:31` (106.4), `tests/ui_map.test.mjs:41` (96 to 560), `tools/frames.mjs:17` (110). Write `+h` wherever a tool allows it. With the zero of the heights moved as in [document 07](07_engine_game.md), 7.2, they can stay (inferred). |
 | poor map data | The least counts in `check_stage1.py:47,122` fail. Lower them only after you have looked at the map beside an aerial photograph. |
 | no timetable | `transit.test.mjs` and `transit_check.py` have nothing to read; leave them out. |
 | other climate | `tests/tone.test.mjs:17` (photographs) and `tests/air.test.mjs:45-49` (mist on October mornings). |

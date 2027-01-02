@@ -14,7 +14,7 @@ Trees, forests, hedges, grass, flowers, fallen leaves. Two features: `Trees` (`w
 | Collision | `tree_trunks.js` | trunks and hedges within 60 m of the skater become part of `g.solid.world` |
 
 Rebuild the shapes with `pipeline/trees/build.py`. The places of the whole city are one command: `pipeline/pack_trees.py` (10 seconds of computing, 700 MB of memory). It writes the part `trees`
-of every region, which `pipeline/pack.py base` then joins with the other parts; 604 thousand trees, 254 km of hedges and 35 km2 of forest add 4.5 MB to all region files together (39 kB to the largest).
+of every region, which `pipeline/pack.py base` then joins with the other parts; 604 thousand trees, 254 km of hedges and 35 km2 of forest (count of 23 December 2026; version 6 has 769 thousand trees, 272 km of hedges and 46 km2 of forest) add 4.5 MB to all region files together (39 kB to the largest).
 Afterwards run `pipeline/pack_albedo.py k/n` and `pack_albedo.py base` again: the pictures of the far ground show the same forests.
 It reads `objects.pkl`, the canopy map of the objects step and the hedges from `ground_lines.py part`, and stops when one of them is missing.
 

@@ -75,11 +75,9 @@ Entries marked (wish) are things that the real place has and the game does not.
 - `pipeline/facades_ref/build_json.py` (line 15) and `build_md.py` (line 79) write to a fixed path in the main checkout.
 - Scripts of landmarks that sort their file after the export (`shared_group8.py` and those that import `publish` from it) rewrite whatever path `kit.export` returns. A script of your own that replaces `kit.export` must return its own path.
 
-- **Tools that stop**: `tools/facade.mjs` and `pipeline/test_street.py` end with KeyError 'fence' at `pipeline/pack_ground.py:78` (tried on 29 December).
 - **Order of the steps**: `pipeline/pack_walks.py:125` (step 25) reads a file that step 34 writes; on a machine where it is missing, run `pack_map.py` once before `pack_all.sh`. `pipeline/packlib.py:112-115` goes on without a message when files of heights are missing.
 
 ## Licences and data
-- **Address of the programs in the credits**: the licence of the map asks that everybody can get the data made from it or the way they were made (`docs/another_city/03_data.md`, section 6.4). The repository is public, but its address contains the name of an account: ask the person before it is printed in the game.
 - **Credits for version 6**: the aerial photograph of 2016 (Lechner Knowledge Center, CC BY 4.0) as soon as roofs or yards read from it are in the game. Look at `web/src/ui/credits.js`.
 - **Names on street plates** are missing in six of the 23 districts, all in the outer area: `districts.pkl` was made from a cut that was too small (`pipeline/objects_names.py:245`). `docs/another_city/scripts/districts.py` makes all 23; the names of the streets have to be computed again afterwards.
 

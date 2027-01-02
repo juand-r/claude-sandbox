@@ -1,6 +1,6 @@
 # 6. Ground, streets, water, transport, people, trees, shops: what lives between the houses
 
-This chapter covers everything in the city that is neither a house nor a landmark. For each part it says what the program does alone, which numbers belong to Hungary, what was made by hand, and what another city has to bring.
+This document covers everything in the city that is neither a house nor a landmark. For each part it says what the program does alone, which numbers belong to Hungary, what was made by hand, and what another city has to bring.
 
 Numbers and line numbers were read in the code and the data of the main checkout on 28 and 29 December 2026. "(report)" means: taken from a report, not measured again. "(inferred)" means: my conclusion, not tried.
 
@@ -89,6 +89,10 @@ Three rules that cost two rounds of repair:
 | Fault | Cause | How to find it |
 |---|---|---|
 | 32,527 houses, and lamps, trees and cars on 62 km2 were missing | one step used the city, another all regions that touch it | use `common.packed()` in every step, never `core()`; count things for each region and look at the zeros |
+| Grass and mud lay on the roadway of 366 bridges, 1.8 hectares in all; a main road was a meadow with lane markings on it | ground without a name lies 12 cm above the level of the street, also below a bridge that rests on the ground | `tests/bridges_ground.test.mjs` measures it over the whole city; `pack_ground.sink()` lowers the ground there |
+| A kerb across the whole road where a bridge begins, at 462 of 587 ends | the raised edge of the bridge ran round its ends too | look along the road at the foot of five bridges; `ground_decks._onward()` |
+| Two green triangles in the road at the same places, outside the city limit | a repair worked only inside the limit | choose two of the five bridges outside it |
+| No lane markings on any bridge | "this surface is a bridge" was stored as 0.5 in a picture and asked for with "at least 0.5"; a picture rounds. Ask with a distance: 0.45 | the same five places |
 | Grey plain, 10 m wide, between road and house | no rule for grass strips in outer districts | stand in ten ordinary streets far from the centre |
 
 ## 2. Water, bridges, boats
@@ -123,7 +127,7 @@ Moving boats: list `FLEET` in `web/src/world/traffic_boats.js:17-23` (model, how
 
 **Canals: small.** Canals of the map that lie within 40 m of the river take its level (`terrain_water.py:24`), others a level from their shore. Many low bridges come with them: the clear height over "the river" is 9.6 m (`decks.py:39`).
 
-**No river: small.** Three places expect one and stop (inferred): `terrain_base.py:147`, `measure_fall` in `terrain_water.py:81`, `river` in `pack_traffic.py`. Return empty results there and skip stages and stairs. Lakes and ponds work without a river. "The river" is elsewhere the largest piece of open water (`packlib.py:191`), so a large lake takes its place.
+**No river: small** in this document; [04_pipeline.md](04_pipeline.md), 5.1 and 7, names every place that was found. Three places here expect one and stop (inferred): `terrain_base.py:147`, `measure_fall` in `terrain_water.py:81`, `river` in `pack_traffic.py`. Return empty results there and skip stages and stairs. Lakes and ponds work without a river. "The river" is elsewhere the largest piece of open water (`packlib.py:191`), so a large lake takes its place.
 
 ## 3. Things in the street
 
@@ -197,7 +201,7 @@ What went wrong most often: things stood in each other, on crossings, in parked 
 
 ### 3.4 Make all models again
 
-`pack_all.sh` only joins the models. In a fresh container one script makes them, with the typefaces of section 8.4 in place:
+`pack_all.sh` only joins the models. In a fresh container one script makes them. The typefaces of section 8.4 and the result of `transit.py` have to be there first (order: [04_pipeline.md](04_pipeline.md), 3.1):
 
 ```
 cd pipeline; ../docs/another_city/scripts/make_models.sh
@@ -205,7 +209,7 @@ cd pipeline; ../docs/another_city/scripts/make_models.sh
 
 It makes everything under `web/data` that belongs to no city: surfaces, window pieces, panels of fences, street things, vehicles, people, trees, interface. Its last step, `pack_library.py`, joins them. It was tried once in an empty checkout: everything up to the second tram came without a fault in about six minutes, the rest was not reached.
 
-Two things are not in it: the landmarks ([chapter 5](05_houses_landmarks.md)), and the letters for signs. `names_glyphs.py` takes them from the names of the city, so run it after `objects.py` and before step 22 of `pack_all.sh`.
+Two things are not in it: the landmarks ([document 05](05_houses_landmarks.md)), and the letters for signs. `names_glyphs.py` takes them from the names of the city. Step 22 of `pack_all.sh` (`pack_names.py words`) runs it by itself.
 
 ### 3.5 Lamps decide the night
 
@@ -358,6 +362,8 @@ Give all of it to one helper who writes the language well, with one rule: only w
 
 The first hotel that was checked had its sign 19 m from the door. 35 of 100 signs were more than 2 m off, because the program chose shop windows by lot and then moved the names to them. Keep the order that holds now: the address decides the wall, the point on the map decides the metre along it, and only then the window is made there (`objects_fronts.py`, `pack_shops.py`, `pack_names.py`). Hotels and theatres have the name over the entrance; places upstairs or in a yard get a small plate at the door.
 
+Before you move one sign by hand, look at the place's own page or at a photograph. For the same hotel the notes of this project held a "right place" on the long wall for five days. The hotel's own page shows its door on the cut corner, under a half-round black canopy, which is where the program had put the sign.
+
 This needs addresses with street and number. Where houses are numbered by block, as in Japan, only the point is left: expect signs on the wrong side of corners.
 
 ### 8.4 Typefaces and other scripts
@@ -450,8 +456,8 @@ grep -nE "[áéíóöőúüű]|Duna|Buda|Pest" *.py */*.py ../web/src/*/*.js    
 | South of the equator | seasons, clothes and winter birds count the days of the north: `web/src/core/loop.js:86`, `tree_models.js:105`, `people_crowd.js:49`, `birds.js:24,29` | give all five the day plus 182, but not the sun; pictures for lawns from a leafless month there | small |
 | Other latitude, time zone | nothing in this area; hours are local | temperatures, `people_wear.js:20` | small |
 | Traffic on the left; other script; sea, canals, no river; no timetable | sections 5.3; 8.4; 2.3; 4.3 | | large; medium; large, small, small; large |
-| Towers over 150 m | nothing here below 655 m above the sea; things on higher roofs stop the packing (inferred) | houses: chapter 5 | none |
-| High city | heights are packed as centimetres in 16 bits: 655 m (`packlib.py:225,236`), moving cars 527 m (`pack_traffic.py:638`), boats 327 m (`:703`); all stop loudly. Typed heights do not: mist 98 m, haze 105 m (`web/src/render/sky.js:52,366`), lowest paint of the game 86 m (`web/src/game/paint.js:29`) | take one whole number of metres off all heights where the terrain is written, so that the water or the lowest street lies at 96 to 100 m. Then the typed heights can stay (inferred): [chapter 7](07_engine_game.md), 7.2 | medium |
+| Towers over 150 m | nothing here below 655 m above the sea; things on higher roofs stop the packing (inferred) | houses: document 05 | none |
+| High city | heights are packed as centimetres in 16 bits: 655 m (`packlib.py:225,236`), moving cars 527 m (`pack_traffic.py:638`), boats 327 m (`:703`); all stop loudly. Typed heights do not: mist 98 m, haze 105 m (`web/src/render/sky.js:52,366`), lowest paint of the game 86 m (`web/src/game/paint.js:29`) | take one whole number of metres off all heights where the terrain is written, so that the water or the lowest street lies at 96 to 100 m. Then the typed heights can stay (inferred): [document 07](07_engine_game.md), 7.2 | medium |
 | City at sea level | the typed heights; ground below 0 m stops the packing | add a number instead, in the same way | medium |
 | Steep city | trams above 9 and buses above 16 percent are flattened (`pack_transit.py:29`) | raise the values | small |
 | Wide city | 13.1 km for cars, 16.4 km for the streets of the enemy | move the origin, larger unit | small |

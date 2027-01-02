@@ -47,26 +47,6 @@ Found by the second readers: documents 05 to 08 on 29 December 2026, README, 01 
 - Problem (costs minutes): Nobody has looked at the city that it makes. The installation of node and the test browser on an empty machine was not tried either.
 - Proposal: Take the picture once with the middle of Budapest (`19.0402 47.4979`) and put the command that worked into 4.1.
 
-## 05, lines 16, 105, 151, 154 and 441: models and readings
-
-- Problem (costs minutes): Line 16 speaks of "142 modelled buildings"; 142 scripts make 145 models. Its 44 hours are the modelling alone, 01 counts 68 hours with setting, comparing and closing. The other lines say that 1,120 houses were read and that the blind second readings never ran. Since 2 January 2027 all 1,768 houses are read and 80 of them twice: the same style letter in 75 and 80 percent, the same colour in 68 percent. This is agreement, not truth (`docs/handover/readings/README.md`).
-- Proposal: Put these numbers into the five lines and into the table of `docs/HANDOVER.md`.
-
-## 08, condition 15, section 7 and line 258: two numbers
-
-- Problem (costs minutes): The reports of the finishing round list 72 landmarks compared with photographs, 62 of them for the first time. 01 and 02 say so now, 05 explains it, 08 still says 62 twice. The source of "27 of 40 rides ended after 1.3 km" is found (`docs/handover/reports/round1_play.txt:21`), but it says: 40 random rides of up to 1.4 km, 27 of them ended with an error, none after the repair.
-- Proposal: Write "72 before version 2, 62 of them for the first time" in condition 15, "72 landmarks compared with photographs" in the table of section 7, and "27 of 40 random rides of up to 1.4 km ended with an error of the traffic; none after the repair" in line 258.
-
-## README of the game, docs/handover/issues.md, docs/facades.md, docs/TREES.md:17
-
-- Problem (costs minutes): The README of the game says that seven things have to be there before the first run; 04, 3.1 lists ten. issues.md, "Tools that stop", names `tools/facade.mjs` and `test_street.py`, both repaired on 2 January 2027. facades.md (table of styles) and TREES.md show counts of 23 December without saying so; 05 and 06 explain the difference.
-- Proposal: "ten things" in the README; take out the entry of issues.md; one line above the table and one beside the number: "Count of 23 December for the thirteen districts; version 5.1 has other numbers, see another_city/05 and 06".
-
-## 05 to 08: the word "chapter"
-
-- Problem (costs minutes): README, 01 to 04 and 09 say "document". Documents 05 to 08 and the briefs still say "chapter" in about 25 places.
-- Proposal: Change the word, or say in the README that both mean the same.
-
 ## docs/landmarks.json and pipeline/landmarks_ref/sites.py:89, korszallo
 
 - Problem (costs minutes): They say that the front looks to 108.4 degrees, the model uses 198.4. Known in handover/issues.md, still open.

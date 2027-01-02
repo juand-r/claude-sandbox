@@ -109,7 +109,10 @@ export class Menu {
     return `With less memory the picture is less sharp, and less is shown far away. ${n ? `The browser has taken the picture away ${often} here, and each time the game went down by one step.` : 'When the browser takes the picture away, the game goes down by one step.'}`;
   }
 
-  credits() { return [h('div', { class: 'credits' }, ...CREDITS.map(([title, ...lines]) => h('section', {}, h('h3', {}, title), ...lines.map((l) => h('p', {}, l)))))]; }
+  credits() {
+    const linked = (text) => text.split(/(https:\/\/[^\s)]+)/).map((part, i) => (i % 2 ? h('a', { href: part, target: '_blank', rel: 'noopener' }, part.slice(8)) : part));          // every second part is an address
+    return [h('div', { class: 'credits' }, ...CREDITS.map(([title, ...lines]) => h('section', {}, h('h3', {}, title), ...lines.map((l) => h('p', {}, linked(l))))))];
+  }
 
   again() {
     return [h('p', {}, 'The city becomes a drawing again. Paint, points and finished districts are lost. Settings stay.'), h('p', { class: 'ask' },
