@@ -143,14 +143,14 @@ A picture needs about 40 frames until its fine dots settle; 24 are enough to jud
 
 ## 3. The tests
 
-There are 60 test files of the program (`tests/*.test.mjs`), 33 of the pipeline (`tests/*_test.py`, `tests/test_*.py`), eight tests in a browser page (`tests/*.page.mjs`), and some players and measuring scripts. `node --test tests/` does not work; always name `tests/<name>.test.mjs`.
+There are 63 test files of the program (`tests/*.test.mjs`), 33 of the pipeline (`tests/*_test.py`, `tests/test_*.py`), eight tests in a browser page (`tests/*.page.mjs`), and some players and measuring scripts. `node --test tests/` does not work; always name `tests/<name>.test.mjs`.
 
 ### 3.1 Tests that need no data
 
 38 files. They check the program in small invented worlds; run them first in a new container. With three at a time they take 20 seconds on a quiet machine and 1.5 minutes on a busy one: 375 tests, on 29 December all passed.
 
 ```bash
-D='edges|enemy_city|enemy_streets|far_title|ground_far|landing_stages|landmark_solids|landmark_ways|lines|map_shapes|missions_data|names_text|paving|people_crowd|people_moves|people_walks|rooms|skate_robot|traffic|transit|ui_map|wires'
+D='edges|enemy_city|enemy_streets|far_title|ground_far|landing_stages|landmark_feet|landmark_solids|landmark_ways|lines|map_shapes|missions_data|names_text|paving|people_crowd|people_moves|people_walks|rooms|skate_robot|traffic|transit|ui_map|wires'
 node --test $(ls tests/*.test.mjs | grep -vE "/($D)\.test")
 ```
 
@@ -177,6 +177,7 @@ Most skip themselves with a message when the data are missing, so count the pass
 |---|---|---|---|---|
 | skate_robot | city, landmarks | 74 | robots skate without a fault (section 4) | VALUE |
 | landmark_solids | landmarks, ground; Python | 120 | one is stopped by what one sees, and by nothing else | KEEP |
+| landmark_feet | landmarks, ground | 10 | the ground reaches the walls of eight landmarks; `FEET=all` asks all of them | VALUE: eight names |
 | landmark_ways | landmarks | 13 | one can walk through gates, up stairs, to platforms | NEW: ways inside |
 | lines, wires | near files | 12, 3 | railings, fences, wires: size, place, what one can grind on | KEEP |
 | edges | one region | 1 | edges to grind on are found | KEEP |
@@ -223,6 +224,7 @@ Each test holds its own numbers, and will fail or prove nothing in another city.
 | `tests/enemy_streets.test.mjs:73` | a street 13.5 m wide | one street that you know |
 | `tests/landing_stages.test.mjs:24` | lowest step at 97.4 m, river at 96.2 to 97.1 m | your water level |
 | `tests/ground_far.test.mjs:10` | regions 0_0, 1_1, -1_0 | three of yours, one with a slope |
+| `tests/landmark_feet.test.mjs:8` | eight landmarks | yours with the widest eaves |
 | `tests/landmark_ways.test.mjs:12-37` | ways through ten landmarks and over ten bridges | new ways, one for each building one can enter |
 | `tests/names_text.test.mjs:36,49` | Hungarian words, a street plate with a district | words of your language |
 | `tests/ui_map.test.mjs:14,26-30,33,41,44` | name of the river, streets, limits of the city (height 96 to 560 m), a building beside the title | yours |
