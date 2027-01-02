@@ -52,7 +52,7 @@ def materials(k):
     k.material("statue", "#d3ccbc", vary=0.08)
     k.material("concrete", "#d0c8b2", rough=0.69, pattern="ashlar", size=(60.0, 2.65), line=0.03, color2="#6b665a", vary=0.04)
     k.material("bays_far", "#cac2ac", rough=0.69, pattern="planks", size=(P, 90.0), line=1.6, color2="#4a3d31", vary=0.03)
-    k.material("tiles", "#765d5d", pattern="tiles", size=(0.22, 0.18), line=0.01, color2="#5c474a", vary=0.13)
+    k.material("tiles", "#77625f", pattern="tiles", size=(0.22, 0.18), line=0.01, color2="#5b4a4a", vary=0.16)
     k.material("sheet", "#7b8a81", rough=0.6, metal=0.3, pattern="seams", size=(0.6, 6.0), line=0.02, color2="#64726a", vary=0.1)
     k.material("darkmetal", "#33322e", rough=0.6, metal=0.3)
     k.material("canopy", "#8d9294", rough=0.55, metal=0.3, pattern="planks", size=(0.42, 9.0), line=0.015, color2="#5d6365", vary=0.04)
@@ -69,12 +69,12 @@ def materials(k):
     k.material("orange", "#b9795a", vary=0.1)
     k.material("bricks", "#ae8c6e", pattern="brick", size=(0.26, 0.08), line=0.01, color2="#9a8d73", vary=0.2)
     k.material("paving", "#b5ad9c", pattern="ashlar", size=(0.9, 0.6), line=0.01, color2="#8d8678", vary=0.08)
-    k.material("glass", "#3b332b", rough=0.12, kind="window", pattern="panes", size=(1.14, 1.6), line=0.21, color2="#6d4c33", lit=0.42)
-    k.material("bronze", "#8b7f6c", rough=0.1, kind="window", pattern="panes", size=(1.6, 1.7), line=0.13, color2="#a18b6c", lit=0.36)
-    k.material("spandrel", "#17120e", rough=0.1, kind="window", pattern="panes", size=(1.6, 0.95), line=0.12, color2="#a18b6c", lit=0.0)
-    k.material("shop", "#40372e", rough=0.1, kind="window", pattern="panes", size=(1.27, 1.75), line=0.13, color2="#97825f", lit=0.85)
+    k.material("glass", "#3b332b", rough=0.12, kind="window", pattern="panes", size=(1.14, 1.6), line=0.075, color2="#7a5232", lit=0.42)
+    k.material("bronze", "#8b7f6c", rough=0.1, kind="window", pattern="panes", size=(1.6, 1.7), line=0.04, color2="#a18b6c", inside="home", lit=0.36)
+    k.material("spandrel", "#17120e", rough=0.1, kind="window", pattern="panes", size=(1.6, 0.95), line=0.035, color2="#a18b6c", inside="plain", lit=0.0)
+    k.material("shop", "#40372e", rough=0.1, kind="window", pattern="panes", size=(1.27, 1.75), line=0.08, color2="#6f6048", lit=0.85)
     k.material("leaded", "#2e3136", rough=0.2, kind="window", pattern="panes", size=(0.16, 0.2), line=0.02, color2="#191b1e", lit=0.2)
-    k.material("door", "#4b3a2b", rough=0.4, kind="window", pattern="panes", size=(0.9, 2.4), line=0.14, color2="#8c7350", lit=1.0)
+    k.material("door", "#4b3a2b", rough=0.4, kind="window", pattern="panes", size=(0.9, 2.4), line=0.09, color2="#8c7350", inside="hall", lit=1.0)
     k.material("iron", "#2a2826", rough=0.6, metal=0.4)
     k.material("green", "#3f5230", vary=0.35)
     k.material("copper", "#7f9d8c", rough=0.6, metal=0.1, vary=0.15)
@@ -401,8 +401,8 @@ def old_front(k):
                 kb.boss(k, kb.oval(9.2, CORNICE + 1.8, 0.15, 0.15, 7), 0.34, -0.35, 0.2)
             if k.lod < 2:
                 with k.nocollide():
-                    k.statue(1.25, "seated", 7.5, 0, CORNICE + 2.7, res=0.06, tris=420)
-                    k.statue(1.75, "standing", 11.2, 0, CORNICE + 2.7, res=0.06, tris=420)
+                    k.statue(1.3, "seated", 7.5, 0, CORNICE + 2.7, res=0.045, tris=800)
+                    kb.figure(k, 1.8, 11.2, 0, CORNICE + 2.7, 0, "standing", [("cap", -0.34, -0.05, 0.0, -0.3, -0.05, 0.62, 0.1, 0.12), (-0.38, -0.2, 0.22, 0.13, 0.2, 0.15), ("cap", -0.5, -0.2, 0.32, -0.26, -0.24, 0.36, 0.05, 0.05)], 0.045, 900)   # ram's head at his feet
                     k.lathe([(0.2, 0), (0.3, 0.12), (0.44, 0.55), (0.5, 0.75), (0.34, 1.0), (0, 1.1)], 9, 9.35, 0, CORNICE + 2.7)
                     for x in (2.4, 16.0):
                         k.lathe([(0.32, 0), (0.18, 0.12), (0.5, 0.5), (0.42, 0.75), (0.2, 0.9), (0.24, 1.05), (0, 1.3)], 9, x, 0, CORNICE + 1.3)

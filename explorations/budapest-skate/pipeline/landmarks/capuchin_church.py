@@ -42,7 +42,7 @@ def materials(k):
     k.material("tiles", "#a5503a", pattern="tiles", size=(0.2, 0.17), line=0.012, color2="#7a3a29", vary=0.2)
     k.material("spire", "#8d9995", rough=0.6, metal=0.3, pattern="seams", size=(0.5, 1.6), line=0.02, color2="#69756f", vary=0.15)
     k.material("sheet", "#7c8482", rough=0.6, metal=0.3)
-    k.material("glass", "#2c3031", rough=0.2, kind="window", pattern="panes", size=(0.56, 0.7), line=0.055, color2="#67645b", lit=0.3)
+    k.material("glass", "#2c3031", rough=0.2, kind="window", pattern="panes", size=(0.56, 0.7), line=0.055, color2="#67645b", inside="plain", lit=0.3)
     k.material("louvre", "#3a2e24", pattern="planks", size=(4.0, 0.2), line=0.04, color2="#17120f", vary=0.1)
     k.material("door", "#6a3527", rough=0.6, pattern="planks", size=(0.34, 4.0), line=0.03, color2="#43201a", vary=0.1)
     k.material("gate", "#c9bd9f", rough=0.6, pattern="planks", size=(0.5, 4.0), line=0.03, color2="#8b8068", vary=0.06)
