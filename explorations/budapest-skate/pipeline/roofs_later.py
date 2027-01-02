@@ -28,7 +28,7 @@ PIXEL, YEAR, MARGIN = ortho.COARSE, 2025, 60.0
 PIXELS = 4                     # fewest pixels for a colour; what is decided with it asks for more (roofs_seen.py)
 REACH = 5                      # pixels, farthest shift between the two pictures
 VOTERS = (7.0, 120.0)          # m, m2: height of the eaves and area of the houses that vote
-AROUND, MANY = 250.0, 15       # m, votes: the lean of a place is the middle of its next MANY votes, none farther away than this; else it is taken as none
+AROUND, MANY = 450.0, 15       # m, votes: the lean of a place is the middle of its next MANY votes, none farther away than this; else it is taken as none
 AGREE = 0.5                    # correlation from which a vote counts
 RIM = 1.6                      # m, a pixel counts if its middle is so far inside the outline
 
@@ -92,6 +92,8 @@ def main():
                 e0, n0, e1, n1 = inner.bounds
                 x, y = np.arange(int((e0 + d[0] - left) / PIXEL), int((e1 + d[0] - left) / PIXEL) + 1), np.arange(int((top - n1 - d[1]) / PIXEL), int((top - n0 - d[1]) / PIXEL) + 1)
                 x, y = (g.ravel() for g in np.meshgrid(x, y))
+                m = (x >= 0) & (y >= 0) & (x < picture.shape[1]) & (y < picture.shape[0])                       # a hall may reach out of the picture of its block
+                x, y = x[m], y[m]
                 m = shapely.contains_xy(inner, left + (x + 0.5) * PIXEL - d[0], top - (y + 0.5) * PIXEL - d[1])
                 means.append((picture[y[m], x[m]], m.sum()))
             count[h] = min(means[0][1], means[1][1])

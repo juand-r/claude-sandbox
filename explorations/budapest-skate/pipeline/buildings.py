@@ -2,6 +2,7 @@
 
 python buildings.py              run all steps (about half an hour on a free machine; downloads and the photons of the laser are kept)
 python buildings.py from style   run the steps from the named one on ("from assemble" for buildings.pkl, walls and roofs only)
+python buildings.py first        all steps, but without what the aerial photographs say about the roofs: the programs that read them need buildings.pkl first. Their order is in roofs_table.py
 python buildings.py test         error of the finished heights and storeys for buildings whose own height was hidden (needs "python buildings_guess.py test" before)
 """
 import collections
@@ -27,8 +28,10 @@ import buildings_roof
 import buildings_shape
 import buildings_style
 import common
+import roofs_table
 
 OUT = common.BUILD / "buildings.pkl"
+OVERRULED = common.BUILD / "roofs_overruled.tsv"                                               # tags of roofs that were not believed
 STEPS = ["fetch", "osm", "extra", "geom", "sources", "laser", "shape", "guess", "style"]       # each is a script buildings_<step>.py, then follow assemble() below and
 SURFACES = ["walls", "roofs"]                                                                    # these two, which read buildings.pkl
 TENEMENTS = {"eclectic", "secession", "baroque", "modern30"}
@@ -53,19 +56,21 @@ def addresses(pieces):
     return street, number
 
 
-def roof_shapes(pieces, s, look, dice):
-    """Shape of every roof. Twins and sections of one row get the same: the most frequent tagged shape, else the one of the first."""
+def roof_shapes(pieces, s, look, dice, seen):
+    """Shape of every roof. Twins and sections of one row get the same: the most frequent tagged shape, else the one of the first. seen: roofs_table.Seen, None in the first run."""
     shape, tagged = np.empty(len(pieces), object), np.zeros(len(pieces), bool)
     for k, p in enumerate(pieces):
-        shape[k], tagged[k] = buildings_roof.shape_of(p["tags"], p["own"], look["style"][k], p["piece"], k, s, look["period"][k], dice[k])
+        shape[k], tagged[k] = buildings_roof.shape_of(p["tags"], p["own"], look["style"][k], p["piece"], k, s, look["period"][k], dice[k], seen)
     votes = collections.defaultdict(collections.Counter)
     for k in np.flatnonzero(tagged):
         votes[look["group"][k]][shape[k]] += 1
-    first = {g: shape[k] for k, g in reversed(list(enumerate(look["group"])))}
+    first = {g: shape[k] for k, g in reversed(list(enumerate(look["group"]))) if not tagged[k]}
     for k in np.flatnonzero(~tagged):
         if pieces[k]["piece"] != "part":
             g = look["group"][k]
-            shape[k] = votes[g].most_common(1)[0][0] if g in votes else first[g]
+            tag = votes[g].most_common(1)[0][0] if g in votes else None
+            other = tag and seen and seen.knows(k) and (tag == "flat") != (seen.shape(k) == "flat")          # the tag of a twin counts for less than the photograph
+            shape[k] = first[g] if other or not tag else tag
     return shape
 
 
@@ -86,12 +91,14 @@ def load_guess(pieces, s):
     return guess
 
 
-def assemble():
+def assemble(first):
+    """first: the aerial photographs have not been read yet."""
     pieces, s = buildings_geom.load(), buildings_shape.load()
+    seen = None if first else roofs_table.Seen([p["id"] for p in pieces])
     guess = load_guess(pieces, s)
     laser, look = buildings_laser.load(), buildings_style.load()
     style, use, dice = look["style"], look["use"], roll(pieces, look)
-    shape = roof_shapes(pieces, s, look, dice["shape"])
+    shape = roof_shapes(pieces, s, look, dice["shape"], seen)
     eave, roof_h, levels, min_h, source = buildings_height.final(pieces, s, guess, laser, look, shape, roof_heights(pieces, s, look, shape, dice["height"]), dice["height"])
     # a roof is not much higher than the walls that carry it, unless the tags say so
     for k, p in enumerate(pieces):
@@ -105,7 +112,7 @@ def assemble():
     out = []
     for k, p in enumerate(pieces):
         t = p["tags"]
-        material, roof_colour = buildings_roof.material_of(t, p["own"], shape[k], style[k], dice["material"][k], s["area"][k])
+        material, roof_colour = buildings_roof.material_of(t, p["own"], shape[k], style[k], dice["material"][k], s["area"][k], seen, k)
         mast = buildings_geom.mast(t)
         wall = buildings_roof.colour(t.get("building:colour") or t.get("building:color")) or (buildings_roof.mast_colour(t) if mast else None)
         out.append({"id": p["id"], "poly": p["poly"], "zone": "core" if core[k] else "outer", "eave": round(float(eave[k]), 2), "min_h": round(float(min_h[k]), 2), "h_src": source[k],
@@ -113,6 +120,9 @@ def assemble():
                     "color": wall, "roof_color": roof_colour, "use": use[k], "name": t.get("name"),
                     "street": street[k], "number": number[k], "landmark": landmark[k], "mast": mast})
     buildings_byhand.apply(out, [p["parent"] for p in pieces])
+    if seen:
+        OVERRULED.write_text("id\ttag\tit says\tthe photograph shows\n" + "".join("\t".join(x) + "\n" for x in seen.overruled))
+        print(f"{len(seen.overruled)} tags of roofs are plainly contradicted by the aerial photograph: {OVERRULED}")
     return out
 
 
@@ -122,7 +132,7 @@ def test():
     guess = load_guess(pieces, s)
     laser, look = buildings_laser.load(), buildings_style.load()
     core, dice = np.array([p["zone"] == "core" for p in pieces]), roll(pieces, look)
-    shape = roof_shapes(pieces, s, look, dice["shape"])
+    shape = roof_shapes(pieces, s, look, dice["shape"], roofs_table.Seen([p["id"] for p in pieces]))
     roof = roof_heights(pieces, s, look, shape, dice["height"])
     middle = np.array([buildings_height.MID[x] for x in shape])
     i, j, length = buildings_shape.load_contacts()
@@ -158,16 +168,16 @@ def run(step):
 
 
 def main():
-    steps = STEPS
+    steps, first = STEPS, sys.argv[1:] == ["first"]
     if sys.argv[1:] == ["test"]:
         sys.exit(test())
     if len(sys.argv) == 3 and sys.argv[1] == "from":
         steps = [] if sys.argv[2] == "assemble" else STEPS[STEPS.index(sys.argv[2]):]
-    elif len(sys.argv) != 1:
+    elif len(sys.argv) != 1 and not first:
         sys.exit(__doc__)
     for step in steps:
         run(step)
-    result = assemble()
+    result = assemble(first)
     part = OUT.with_suffix(".part")
     with open(part, "wb") as f:
         pickle.dump(result, f, protocol=5)
