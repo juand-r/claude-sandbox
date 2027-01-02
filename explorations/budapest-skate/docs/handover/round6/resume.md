@@ -11,7 +11,7 @@ Read common.md first. Where the two differ, this page is right.
 - The lead packs the whole city with everything of 28 December now, since 01:03 UTC; expected to be ready between 02:15 and 03:00 UTC. **When the file `$S/r6/lead/base_ready` exists, `/home/user/budapest-build` is that city.** It does not change any more after that while you work.
 - `own_build <name>` takes the right one by itself: the city of version 5.1 until then, the new one afterwards. If you started before: `own_build <name> off`, then `own_build <name>` again. What you wrote before lies in `$S/r6/<name>/upper-v51` and is not seen in the new one; run your steps again there.
 - **The program of the main line cannot show the packed city of version 5.1** (rooms, signs, shop fronts and ground have new forms). So until the base is ready there are no pictures of streets. Work with what needs none: `preview()` of the kit, `tools/model.mjs`, `tools/facade.mjs`, aerial photographs, counts, unit tests. Plan your time so that the looking in the street comes after that.
-- `$S/bin/own_models` in the game folder of your worktree gives you links to the shared data and a copy of all landmark models (now 111).
+- `$S/bin/own_models` in the game folder of your worktree gives you a copy of web/data, landmark models included (since 2 January, 04:00 UTC; before it made links, and one run of pack_far.py wrote through them into the lead's data).
 - The disk has about 20 GB for everybody. Keep yours below 1 GB, delete what you do not need any more.
 
 ## The machine
