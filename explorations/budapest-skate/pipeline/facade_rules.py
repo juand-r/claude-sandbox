@@ -22,10 +22,13 @@ import numpy as np
 import shapely
 
 import common
+import estates
+import facade_designs
 import packlib as P
 
 FACADES = common.REPO / "docs/facades.json"
 SEEN = common.REPO / "pipeline" / "facades_ref/seen_colours.txt"
+DESCRIBED, SURE = SEEN.with_name("houses_described.txt"), 2              # readings in words; those that the reader called a guess (1) are left out
 STREET, YARD, FIRE, OPEN = range(4)                                 # kinds of walls (buildings_walls.py)
 
 # The same as in web/src/world/facade/layout.js, which divides the walls.
@@ -241,6 +244,7 @@ class Site:
     paint: str = ""                                                 # id that decides the colours; the same for sections of one building
     street: str = ""                                                # street that its walls look at most
     neighbours: list = field(default_factory=list)                  # indices of the buildings with a common wall
+    bay: float | None = None                                        # width of a window axis on the designed sides of the house (facade_designs.py), m
 
 
 def main_wall(walls):
@@ -317,7 +321,10 @@ def sites(buildings, walls, shops):
         c = b["poly"].centroid
         far = math.hypot(c.x - DEAK[0], c.y - DEAK[1]) > FAR
         s.zone = "outer" if b["levels"] <= 2 else "main" if at_main or seen[k][1] else "outer" if far else "side"
-        s.front = main_wall(walls[b["id"]])
+        design = facade_designs.designs().get(b["id"])
+        mine = facade_designs.opened(design, walls[b["id"]]) if design else walls[b["id"]]
+        s.front = main_wall(mine)
+        s.bay = facade_designs.axes_of(design, mine) if design else None
         s.shops = count.get(b["id"], 0)
         s.twin, s.paint = first[int(g[k])], bs[root(k)]["id"]
     # Where the map shows fewer shops than the research counted, the rest is drawn by chance.
@@ -515,7 +522,7 @@ def shape(b, site, orders):
     if name == "church":
         levels, ground_h, floor_h = church_rows(b["eave"] - cornice)
     else:
-        levels, ground_h, floor_h = storeys(name, style, zone, shops, b["eave"], data, cornice, dice, told=b["h_src"] == "osm_levels", own=kind.get("storey"))
+        levels, ground_h, floor_h = storeys(name, style, zone, shops, b["eave"], data, cornice, dice, told=b["h_src"] == "osm_levels" or "designed" in orders, own=kind.get("storey"))
 
     # ---- pieces ----
     part = kind["pieces"]
@@ -549,9 +556,11 @@ def shape(b, site, orders):
     narrowest = max([R.need(p) for p in used] + [STRETCH[0] * max(cells)])
     gate = orders.get("gate_place") or dice.pick("gate place", ground["gate_place"])
     quoins = orders.get("quoins", dice.pick("quoins", style["quoins"]))
-    pier = in_steps(dice.normal("pier", style["end_pier"]["mean"], style["end_pier"]["sd"], QUOIN_WIDTH if quoins else 0.06, 2.4), PIER_UNIT)
+    pier = in_steps(dice.normal("pier", style["end_pier"]["mean"], style["end_pier"]["sd"], QUOIN_WIDTH if 0 < quoins < estates.quoins("parapets", False) else 0.06, 2.4), PIER_UNIT)
     if b.get("mast"):
         bay = 0.0                                                   # chimneys, masts, water towers: no windows
+    elif site.bay:
+        bay = in_steps(min(TALLEST, site.bay), UNIT)
     else:
         bay = in_steps(min(TALLEST, bay_for(site.front, pier, sum(cells) / len(cells) * dice.normal("bay", 1.02, 0.05, 0.92, 1.14), narrowest, gate.startswith("middle"))), UNIT)
     n, _ = axes(site.front, bay, pier)
@@ -627,6 +636,11 @@ def brickish(hex_):
     return 35 < l < 72 and a > 8 and b_ > 10
 
 
+# Walls of 134 offices, schools and other public buildings of 1957 to 1990 on photographs: 77 plaster, 26 washed or bare concrete, 22 brick, 5 stone, 4 metal.  The stone is that of the bands between slabs.
+OFFICE_WALLS = [["plaster_smooth", 0.3], ["plaster_rough", 0.31], ["concrete_washed", 0.21], ["brick_red", 0.11], ["brick_old", 0.05], ["brick_yellow", 0.02]]
+OFFICE_STUFF_FIXED = {"window bands", "posts and coloured sheets", "concrete grid", "upright ribs"}
+
+
 @functools.lru_cache(None)
 def brick_share(name):
     """Share of brick fronts in a style whose types are all rendered."""
@@ -645,15 +659,15 @@ def surface(name, kind, b, orders, dice, hex_):
         m = dice.pick("brick", [["brick_red", 0.45], ["brick_old", 0.45], ["brick_yellow", 0.1]])
     elif name == "industrial_brick":
         m = dice.pick("brick", [["brick_old", 0.35], ["brick_red", 0.2], ["brick_yellow", 0.3], ["plaster_dirty", 0.15]])       # classes of its walls: brick .54, yellow brick .31, render .15
+    elif name == "slab60" and kind.get("uses"):
+        m = kind["wall_surface"] if kind["name"] in OFFICE_STUFF_FIXED else dice.pick("office wall", OFFICE_WALLS)
     elif name not in ("eclectic", "church") and dice("brick wall") < brick_share(name):
         m = dice.pick("brick", [["brick_red", 0.5], ["brick_old", 0.35], ["brick_yellow", 0.15]])
     elif name == "church" and kind["wall_surface"].startswith("brick"):
         m = dice.pick("brick", [["brick_red", 0.3], ["brick_old", 0.15], ["limestone_ashlar", 0.2], ["plaster_smooth", 0.35]])  # only 15 % of all churches are brick
     elif name == "industrial_shed" and kind["wall_surface"] == "concrete_panels":
         m = dice.pick("hall", [["concrete_panels", 0.35], ["plaster_dirty", 0.4], ["plaster_rough", 0.25]])                     # "concrete or masonry"
-    elif kind["name"] == "window grid":
-        m = dice.pick("office wall", [["concrete_washed", 0.4], ["limestone_ashlar", 0.2], ["plaster_smooth", 0.4]])            # estimated; on 18 photographs 12 are grey, white or beige, 6 coloured
-    elif name in ("new_office", "palace", "slab60") and kind["wall_surface"] == "limestone_ashlar":
+    elif name in ("new_office", "palace") and kind["wall_surface"] == "limestone_ashlar":
         m = "limestone_ashlar" if dice("stone or render") < (0.6 if name == "palace" else 0.45) else "plaster_smooth"           # "grid of stone or render"
     elif name == "modern30" and kind["name"] == "four-leaf windows":
         m = "limestone_ashlar" if dice("stone or render") < 1 / 3 else kind["wall_surface"]
@@ -752,7 +766,7 @@ def paint(buildings, all_sites, shapes, orders):
         dirt = min(MOST_DIRT if all_sites[k].street in LOOKED_AFTER and "dirt" not in o else 1.0, dirt)
 
         # ---- frames, mouldings, ground floor ----
-        rule = dice.pick("trim", c["trim_rule"])
+        rule = dice.pick("trim", kind.get("trim_rule") or c["trim_rule"])
         accent = None
         if rule == "panel_parapet":                                 # parapets of balconies: an accent on painted blocks, grey concrete on the others
             schemes = c.get("wall_schemes", R.styles["panel"]["colours"]["wall_schemes"])
@@ -818,11 +832,19 @@ def fronts(buildings, all_sites=None):
     """The front of each building: dicts in metres, with names of pieces and materials and "#rrggbb"."""
     all_sites = all_sites or [invented_site(b, k, len(buildings)) for k, b in enumerate(buildings)]
     orders = [known_houses().get(b["id"], {}) for b in buildings]
+    bare = rules().styles["panel"]["colours"]["wall_schemes"]["bare"]
+    for k, (b, o, s) in enumerate(zip(buildings, orders, all_sites)):
+        if (o.get("style", b["style"]) == "panel" or b["style"] == "slab60" and b["id"] in estates.data()["blocks"]) and "designed" not in o:
+            c = b["poly"].centroid
+            orders[k] = {**estates.orders(b["id"], s.paint or b["id"], c.x, c.y, b["levels"], Dice, bare, b.get("color")), **o}
     out = [shape(b, s, o) for b, s, o in zip(buildings, all_sites, orders)]
     paint(buildings, all_sites, out, orders)
     for b, f, o in zip(buildings, out, orders):
         night(b, f, Dice(b["id"]))
         f["known"] = o.get("listed", False)
+        if "designed" in o:
+            f.update(jointed=False, designed=True, awning=0, shopB=None, shut=None)          # nothing by chance
+            f.update(facade_designs.designs()[b["id"]].look)
     return out
 
 
@@ -875,7 +897,7 @@ WORDS = [(re.compile(p), o) for p, o in [
     (r"giant pilasters over|giant pilasters, sooty|columns over two floors|giant columns|half columns|Corinthian pilasters|figures over two floors|between pilasters|, pilasters", GIANTS),
     (r"windows of four leaves", {"main": "mod_four", "upper": "mod_four", "top": "mod_four"}),
     (r"regular window grid", {"main": "mod_two", "upper": "mod_two", "top": "mod_two"}),
-    (r"window bands|bands and long windows", {"main": "s60_ribbon", "upper": "s60_ribbon", "top": "s60_ribbon"}),
+    (r"window bands|bands and long windows", {"main": "pub_band", "upper": "pub_band", "top": "pub_band"}),
     (r"windows of three lights", {"main": "sec_triple", "upper": "sec_triple", "top": "sec_triple"}),
     (r"bent gables", {"main": "sec_gable_hood", "top": "sec_gable_hood"}),
     (r"slender columns", {"main": "sec_pair_columns", "upper": "sec_pair_columns"}),
@@ -952,24 +974,36 @@ WORDS = [(re.compile(p), o) for p, o in [
 ]]
 
 
+def seen_letters(id_, letters):
+    """What the letters of a reading say: style, colour, and on painted blocks the second colour."""
+    style, colour, *accent = letters
+    out = {"style": SEEN_STYLE[style], "paint": SEEN_COLOUR[colour]}
+    if style in SEEN_USE:
+        out["use"] = SEEN_USE[style]
+    if accent:
+        out["trim"] = SEEN_ACCENT[accent[0].upper()]
+    if colour in "KL":
+        out["surface"] = Dice(id_).pick("brick", BRICKS[SEEN_COLOUR[colour]])
+    return out
+
+
 def seen_houses():
-    """Id of a building -> style and class of colour that the eye read from a photograph of it (facades_ref/seen_colours.txt)."""
+    """Id of a building -> style and class of colour that the eye read from a photograph of it: facades_ref/seen_colours.txt and houses_described.txt, whose photographs are newer, so it goes first.
+    This is only the start for houses that nobody has designed yet; the designs (facade_designs.py) go before both."""
     out = {}
     for line in SEEN.read_text().splitlines()[1:]:
-        id_, (style, colour, *accent), _ = line.split("|", 2)
-        out[id_] = {"style": SEEN_STYLE[style], "paint": SEEN_COLOUR[colour]}
-        if style in SEEN_USE:
-            out[id_]["use"] = SEEN_USE[style]
-        if accent:
-            out[id_]["trim"] = SEEN_ACCENT[accent[0]]
-        if colour in "KL":
-            out[id_]["surface"] = Dice(id_).pick("brick", BRICKS[SEEN_COLOUR[colour]])
-    return out
+        id_, letters, _ = line.split("|", 2)
+        out[id_] = seen_letters(id_, letters)
+    for line in DESCRIBED.read_text().splitlines()[1:]:
+        id_, letters, _, sure, _ = line.split("|", 4)
+        if int(sure) >= SURE:
+            out[id_] = seen_letters(id_, letters)
+    return out | {id_: {"style": d.style} for id_, d in facade_designs.designs().items()}
 
 
 @functools.lru_cache(None)
 def known_houses():
-    """Id of a building -> what docs/facades.json, landmark_facades, says about it, as orders for shape() and paint()."""
+    """Id of a building -> what is known about it, as orders for shape() and paint(): the designs (facade_designs.py), else docs/facades.json, landmark_facades, else the letters of seen_houses()."""
     out = seen_houses()
     listed = set()
     for x in rules().known:
@@ -983,11 +1017,15 @@ def known_houses():
         for pattern, words in WORDS:
             if pattern.search(x["features"]):
                 o.update(words)
+        o.update({k: FITTING[o["style"], v] for k, v in o.items() if isinstance(v, str) and (o["style"], v) in FITTING})
         if x["colour"] in BRICKS:
             o["surface"] = Dice(id_).pick("brick", BRICKS[x["colour"]])
         out[id_] = o
-    return out
+    return out | {id_: d.orders() for id_, d in facade_designs.designs().items()}
 
+
+# The same words mean another piece on a house of another style: style and piece of WORDS -> the piece of that style
+FITTING = {("modern30", "ori_old"): "ori_box30"}
 
 # Listed houses without an id in the research that the map knows by their address.
 KNOWN_BY_ADDRESS = {("Erzsébet körút", "1-3"): "r16766096/0", ("Országház utca", "28"): "w258360795/w258360799", ("Országház utca", "30"): "w37135060",

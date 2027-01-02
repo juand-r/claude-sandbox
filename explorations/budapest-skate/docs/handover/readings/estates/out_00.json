@@ -1,0 +1,764 @@
+{
+ "estate": 0,
+ "name": "Óbuda: Szentendrei út, Flórián tér, Szőlő utca, Lajos utca, Bécsi út",
+ "at": [
+  -53,
+  4870
+ ],
+ "photos_used": [
+  1,
+  2,
+  4,
+  5,
+  9,
+  10,
+  11,
+  17,
+  18,
+  19,
+  "Budapest, Remetehegy, kilátás, 1.jpg",
+  "Budapest, Remetehegy, kilátás, 3.jpg",
+  "Budapest, Remetehegy, kilátás, 4.jpg",
+  "Budapest, Remetehegy, kilátás, 5.jpg",
+  "Budapest, Remetehegy, kilátás, 8.jpg",
+  "Budapest, Remetehegy, kilátás, 9.jpg",
+  "Budapest, Remetehegy, kilátás, 10.jpg",
+  "Budapest, Remetehegy, panoráma, 1.jpg",
+  "Budapesti Harisnyagyár, kémény, kilátás, 1.jpg",
+  "Budapesti Harisnyagyár, kémény, kilátás, 2.jpg",
+  "Budapesti Harisnyagyár, kémény, kilátás, 4.jpg",
+  "Budapesti Harisnyagyár, kémény, kilátás, 5.jpg",
+  "Óbuda 2015 - légi fotó.jpg",
+  "Óbuda-Békásmegyer 2015, légi felvételen.jpg",
+  "Budapest, Óbuda, kilátás, 20.jpg",
+  "Budapest, Óbuda, kilátás, 18.jpg",
+  "A nyolc emelet magas sárkányrepülős (2013), Lajos utcai lakótelep, 2018 Óbuda.jpg",
+  "Döner Kebab, Vörösváristrasse, 2026 Óbuda.jpg",
+  "Kaszap István Park, Mountainbikestrecke, 2025 Óbuda.jpg",
+  "Óbuda, Flórián Üzletközpont 2021 01.jpg",
+  "Budapest, Óbuda, 4.jpg"
+ ],
+ "photos_useless": [
+  0,
+  3,
+  6,
+  7,
+  8,
+  12,
+  13,
+  14,
+  15,
+  16,
+  "Budapest, Óbuda, kilátás, 3, 13-17, 19, 21, 22",
+  "154-156 Lajos Street, gate, 2020 Óbuda.jpg",
+  "Gyarmati Dezső Park, Skatepark, 2025 Óbuda.jpg"
+ ],
+ "years": [
+  2015,
+  2026
+ ],
+ "share_painted": 0.35,
+ "raw": "pale grey to grey beige gravel panels with slightly lighter joints; single bays with brick red, red brown or taupe brown panels over the full height (Bécsi út, Matróz utca, Akác köz); white plastic windows; loggia parapets raw, grey brown or brown",
+ "colours": [
+  [
+   "cream to pale yellow",
+   0.4
+  ],
+  [
+   "white or off-white",
+   0.2
+  ],
+  [
+   "grey beige",
+   0.12
+  ],
+  [
+   "yellow cream with darker lower half",
+   0.12
+  ],
+  [
+   "patchwork of pale green, white and blue (Faluház)",
+   0.1
+  ],
+  [
+   "pale blue",
+   0.03
+  ],
+  [
+   "very dark brown",
+   0.03
+  ]
+ ],
+ "accents": [
+  [
+   "orange to brick orange",
+   0.4
+  ],
+  [
+   "brick red",
+   0.1
+  ],
+  [
+   "yellow orange, apricot, salmon",
+   0.15
+  ],
+  [
+   "green and blue fields",
+   0.12
+  ],
+  [
+   "petrol blue and light blue",
+   0.08
+  ],
+  [
+   "light brown or grey brown",
+   0.15
+  ]
+ ],
+ "where": [
+  [
+   "fields of one window with its parapet, single or joined in groups",
+   0.3
+  ],
+  [
+   "whole columns of loggias",
+   0.25
+  ],
+  [
+   "whole bays of two or three windows over the full height (raw coloured panels)",
+   0.2
+  ],
+  [
+   "lower storeys in a stronger tone",
+   0.08
+  ],
+  [
+   "staircase strip on the gable",
+   0.07
+  ],
+  [
+   "top storeys",
+   0.03
+  ],
+  [
+   "horizontal bands round the house",
+   0.03
+  ],
+  [
+   "ground floor and pillars",
+   0.04
+  ]
+ ],
+ "loggias": "recessed, one column of single loggias or one pair per section, about 3 m wide each, solid parapets of about 1 m; about half glazed in with white plastic or older dark metal frames, more in the towers; on painted blocks the walls inside have the colour of the parapet",
+ "windows": "white plastic, two parts (about 1.5 to 1.8 m wide), many with white shutter boxes and half-closed white shutters; an air conditioner at every third to fourth flat, just below the window; staircase windows small and square in a recess of the gable",
+ "ground_floor": "along Szentendrei út, Vörösvári út, Kiskorona utca and Lajos utca arcades: pillars every 3 to 6 m, shops or plain walls set back about 3 m, a concrete band of 1 to 3 m above; elsewhere raised ground floor behind hedges; painted ones in strong blue, orange ochre or petrol blue",
+ "entrances": "in the arcade, between shops, glass doors in aluminium frames; on gables a flat concrete canopy on two walls, white; house numbers painted large on the gable near the top or on the band above the ground floor",
+ "roof": "flat, dark bitumen; one lift head per section, about 6 x 5 x 3 m, in the raw colour or white, at some blocks clad dark brown; groups of short round vents and white satellite dishes; aerials of mobile telephones on the towers; solar collectors on the Faluház and solar panels on Lajos utca 121-131",
+ "storeys": [
+  [
+   12,
+   0.26
+  ],
+  [
+   11,
+   0.15
+  ],
+  [
+   17,
+   0.02
+  ],
+  [
+   9,
+   0.05
+  ],
+  [
+   8,
+   0.02
+  ],
+  [
+   7,
+   0.02
+  ],
+  [
+   6,
+   0.04
+  ],
+  [
+   5,
+   0.16
+  ],
+  [
+   4,
+   0.28
+  ]
+ ],
+ "ends": "raw gables without windows or with one column of small staircase windows in a recess of 2 to 3 m in the middle; the gable is often built of two plain halves with the recess between; posters over several storeys along Szentendrei út",
+ "around": "wide roads with trams and the HÉV railway, big crossings with low shops (Flórián shopping centre: dark red and grey, two storeys), car parks at right angles to the blocks, old planes and maples up to the 5th storey, lawns with worn paths, low brick schools, rows of old one-storey houses and Roman walls between the blocks",
+ "sure": 3,
+ "special": "the Faluház is 341 m long, the longest panel house of Budapest, with its green and blue patchwork and the solar collectors: worth a model of its own. Lajos utca 142-144 with the blue-dyeing pattern and the hang-glider on Lajos utca 109-111 are single pieces too. Most rows are still raw; painted houses stand as single units between raw ones",
+ "blocks": [
+  {
+   "where": "Faluház (\"village house\"), Szőlő utca 66-94, one block of 15 sections, 341 m long",
+   "id": "w40664437",
+   "ids": [
+    "w40664437"
+   ],
+   "storeys": 12,
+   "main": "white to very pale grey, painted",
+   "accent": "light green, mid green, pale blue, grey blue",
+   "accent_where": "square fields of one window and its parapet (about 3 x 2.9 m), set in irregular groups like a patchwork: almost only white and pale grey in the four top storeys, then more and more green and blue downwards; the ground floor arcade strip and the lowest row of fields light green over the whole length",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg; 5; Budapest, Remetehegy, kilátás, 3.jpg",
+   "sure": 3,
+   "roof": "15 lift heads, pale grey; along the whole roof edge solar collectors in triangular steel frames, one pair beside every lift head"
+  },
+  {
+   "where": "Lajos utca 142 and 144, two towers set off against each other",
+   "id": "w136982236",
+   "ids": [
+    "w136982236",
+    "w136982231"
+   ],
+   "storeys": 11,
+   "main": "off-white, painted",
+   "accent": "petrol blue, light blue, white and red ornaments",
+   "accent_where": "folk pattern (blue dyeing): the top one and a half storeys petrol blue with one row of small crosses made of four squares, white and red in turn (about 1 m, every 3 m); columns of loggias petrol blue over the full height; the lowest three storeys light blue; on the gables two columns of round light blue line ornaments (about 2 m across) left and right of the window column; ground floor dark blue",
+   "photo": "Budapest, Óbuda, kilátás, 20.jpg; 10",
+   "sure": 3,
+   "roof": "white lift heads, lattice aerial of about 8 m"
+  },
+  {
+   "where": "Raktár utca 8, single tower-like unit",
+   "id": "w252576698",
+   "ids": [
+    "w252576698"
+   ],
+   "storeys": 12,
+   "main": "white, painted",
+   "accent": "orange, cream; ground floor strong blue",
+   "accent_where": "orange fields two windows wide that run over four to six storeys and end in steps; cream fields of one window beside them; ground floor, its pillars and the wall strip above it strong blue with white letters \"Raktár u. 8\"",
+   "photo": "11",
+   "sure": 3
+  },
+  {
+   "where": "Lajos utca 109-111, east front with the hang-glider",
+   "id": "w136982239",
+   "ids": [
+    "w136982239",
+    "w136982226"
+   ],
+   "storeys": 12,
+   "main": "cream, painted",
+   "accent": "orange terracotta; grey brown",
+   "accent_where": "two columns of loggias (each two windows, about 6.5 m wide) orange over the full height, also the walls inside; across the front a picture eight storeys high: a hang-glider with its pilot, grey brown with a pale outline, the wing from the 4th storey at the left up to the top edge at the right",
+   "photo": "A nyolc emelet magas sárkányrepülős (2013), Lajos utcai lakótelep, 2018 Óbuda.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Lajos utca 105-107 and 113-119",
+   "id": "w136982224",
+   "ids": [
+    "w136982224",
+    "w136982223",
+    "w136982238",
+    "w136982234",
+    "w136982232",
+    "w136982241"
+   ],
+   "storeys": 12,
+   "main": "cream, painted",
+   "accent": "orange terracotta; grey brown",
+   "accent_where": "columns of loggias orange over the full height; single large grey brown slanting fields",
+   "photo": "A nyolc emelet magas sárkányrepülős (2013), Lajos utcai lakótelep, 2018 Óbuda.jpg; Óbuda 2015 - légi fotó.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Lajos utca 121-131, six sections in three groups, each group set back by some metres",
+   "id": "w136982227",
+   "ids": [
+    "w136982227",
+    "w136982235",
+    "w136982225",
+    "w136982229",
+    "w136982240",
+    "w136982230"
+   ],
+   "storeys": 12,
+   "main": "grey beige, painted",
+   "accent": "brick orange, pale sand",
+   "accent_where": "pieces like in the game Tetris: two to four neighbouring windows with their parapets in L, S and line shape, brick orange or pale sand, about one window in five; gables sand with the staircase strip (about 3 m) brick orange",
+   "photo": "Budapest, Óbuda, kilátás, 20.jpg; 4; Óbuda 2015 - légi fotó.jpg",
+   "sure": 3,
+   "roof": "continuous row of solar panels (dark blue, about 2 m high, slanting) along both roof edges, lift heads sand with dark sides"
+  },
+  {
+   "where": "Zápor utca 63",
+   "id": "w155137218",
+   "ids": [
+    "w155137218"
+   ],
+   "storeys": 12,
+   "main": "cream and pale yellow, painted",
+   "accent": "yellow orange, apricot, orange, pinkish beige",
+   "accent_where": "every window with its parapet is a field of its own; about two thirds cream, the rest yellow orange in the middle storeys, pinkish beige at the top and the corners, single orange ones; white double lift head",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg; Budapest, Remetehegy, kilátás, 3.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szőlő utca 35 and 37",
+   "id": "w251576783",
+   "ids": [
+    "w251576783",
+    "w251576784"
+   ],
+   "storeys": 12,
+   "main": "white to pale mint above, painted",
+   "accent": "pale yellow, light grey, salmon",
+   "accent_where": "colour changes downwards: upper six storeys white with pale mint, then a light grey band of one or two windows here and there, pale yellow from about the 5th storey, salmon and orange yellow in the lowest two storeys; borders stepped",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg; Budapest, Óbuda, kilátás, 18.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Pacsirtamező utca 45 and 47",
+   "id": "w251476139",
+   "ids": [
+    "w251476139",
+    "w251476135"
+   ],
+   "storeys": 12,
+   "main": "cream, painted",
+   "accent": "brick red, apricot",
+   "accent_where": "column of loggias (two windows, about 6 m) brick red over the full height; lower half with apricot fields between the windows",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg; Budapest, Remetehegy, kilátás, 3.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kiscelli utca 20",
+   "id": "w251577159",
+   "ids": [
+    "w251577159"
+   ],
+   "storeys": 12,
+   "main": "pale cream, painted",
+   "accent": "light brown",
+   "accent_where": "two horizontal bands of about 1.2 m: one below the top storey, one over the ground floor zone, running round the gable; dark grey brown lift head",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg; Budapest, Remetehegy, kilátás, 3.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kiscelli utca 16 and 18",
+   "id": "w251577158",
+   "ids": [
+    "w251577158",
+    "w251577157"
+   ],
+   "storeys": 12,
+   "main": "raw light grey beige panels",
+   "accent": "none",
+   "accent_where": "lift head clad in dark grey brown, white aerials",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Zápor utca 53-61 and Solymár utca 4-10, two long parallel blocks of four to five sections",
+   "id": "w251722699",
+   "ids": [
+    "w251722699",
+    "w251722700"
+   ],
+   "storeys": 12,
+   "main": "raw grey beige gravel panels, slightly lighter joints",
+   "accent": "none",
+   "accent_where": "single loggias between the windows, parapets in the raw colour; ground floor an arcade with dark pillars and shops along Bécsi út side",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg; Budapest, Remetehegy, kilátás, 3.jpg; Budapest, Remetehegy, kilátás, 1.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kiskorona utca 2-14 and 16-20, one row of ten sections along Pacsirtamező utca",
+   "id": "w251476137",
+   "ids": [
+    "w251476137",
+    "w251476138",
+    "w251476132",
+    "w251476133",
+    "w251476134",
+    "w251476136",
+    "w251476131",
+    "w251575963",
+    "w251575962",
+    "w251575964"
+   ],
+   "storeys": 12,
+   "main": "raw pale beige panels",
+   "accent": "grey brown",
+   "accent_where": "recess with the staircase windows at the end of a group grey brown over the full height; loggias in pairs with grey brown parapets, one pair per section, about half of them glazed; house numbers \"16-20\" in thin upright letters near the top of the gable; ground floor cream",
+   "photo": "Budapest, Óbuda, kilátás, 20.jpg; Budapest, Remetehegy, kilátás, 8.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kiscelli utca 2-12, Szőlő köz 1-7 and 2-8, three long blocks at right angles to the street",
+   "id": "w385222771",
+   "ids": [
+    "w385222771",
+    "w226245462",
+    "w385222772"
+   ],
+   "storeys": 11,
+   "main": "raw light grey beige panels",
+   "accent": "none",
+   "accent_where": "the long fronts are a close grid of loggias with white parapets; gables 13 m wide, two columns of small windows; white lift heads in a close row",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg; Óbuda 2015 - légi fotó.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Polgár utca 1-7, one long block",
+   "id": "w120050660",
+   "ids": [
+    "w120050660"
+   ],
+   "storeys": 12,
+   "main": "pale cream above, yellow cream below, painted",
+   "accent": "soft yellow",
+   "accent_where": "lower half a tone more yellow than the upper half, no other second colour",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kórház utca 7",
+   "id": "w252574710",
+   "ids": [
+    "w252574710"
+   ],
+   "storeys": 12,
+   "main": "cream above, yellow cream below, painted",
+   "accent": "soft yellow",
+   "accent_where": "as Polgár utca 1-7",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kórház utca 9 and the single units north of it (Harrer Pál utca 10, Vöröskereszt utca 14, Miklós utca 1-15)",
+   "id": "w252574712",
+   "ids": [
+    "w252574712",
+    "w252574709",
+    "w252574711",
+    "w208137405",
+    "w1320743853",
+    "w208137389",
+    "w208137390",
+    "w208137397",
+    "w1320743854",
+    "w1320743855",
+    "w1320743856"
+   ],
+   "storeys": 12,
+   "main": "raw pale grey panels",
+   "accent": "brown",
+   "accent_where": "upright recesses with staircase windows brown or rust brown",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg; Óbuda-Békásmegyer 2015, légi felvételen.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Tavasz utca 2-8 and Hídfő utca 2-4, six small units at the bridge ramp",
+   "id": "w252572293",
+   "ids": [
+    "w252572293",
+    "w252572297",
+    "w252572295",
+    "w252572292",
+    "w252572296",
+    "w252572294"
+   ],
+   "storeys": 8,
+   "main": "very dark grey brown (almost black brown)",
+   "accent": "white",
+   "accent_where": "balconies in columns, white, each staggered against the next; plain dark gables",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg; Budapest, Remetehegy, kilátás, 3.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Vörösvári út 15-29",
+   "id": "w208137379",
+   "ids": [
+    "w208137379"
+   ],
+   "storeys": 11,
+   "main": "yellow cream, painted",
+   "accent": "orange",
+   "accent_where": "orange fields of one or two windows, more of them in the lower storeys; shops on the ground floor in grey and blue with striped awnings",
+   "photo": "Óbuda-Békásmegyer 2015, légi felvételen.jpg; Döner Kebab, Vörösváristrasse, 2026 Óbuda.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Vörösvári út 35-41",
+   "id": "w208137401",
+   "ids": [
+    "w208137401"
+   ],
+   "storeys": 11,
+   "main": "yellow cream, painted",
+   "accent": "none seen",
+   "accent_where": "",
+   "photo": "Óbuda-Békásmegyer 2015, légi felvételen.jpg; Budapest, Remetehegy, panoráma, 1.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Vörösvári út 1-11, six units each set off against the next",
+   "id": "w892594203",
+   "ids": [
+    "w892594203",
+    "w892594202",
+    "w892594200",
+    "w892594201",
+    "w892594199",
+    "w892594198"
+   ],
+   "storeys": 12,
+   "main": "raw pale grey panels",
+   "accent": "orange ochre below",
+   "accent_where": "ground floor an arcade with orange ochre pillars (about 0.6 m, dark red brown foot of 0.5 m) and a fascia of 0.8 m in the same colour, shops behind it",
+   "photo": "1; Óbuda-Békásmegyer 2015, légi felvételen.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Bécsi út 211-229, ten units in a stepped row along the road",
+   "id": "w251934805",
+   "ids": [
+    "w251934805",
+    "w252571943",
+    "w252571951",
+    "w252571942",
+    "w252571947",
+    "w252571940",
+    "w252571956",
+    "w252571954",
+    "w252571958",
+    "w252571945"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey beige panels",
+   "accent": "brick red to red brown",
+   "accent_where": "in every unit one or two bays of three windows (about 8 m) with brick red panels and pale joints like a grid, over the full height; between them one column of single loggias; gables plain, one with a narrow yellow advertisement over four storeys",
+   "photo": "Budapest, Remetehegy, kilátás, 5.jpg; Budapest, Remetehegy, kilátás, 4.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ágoston utca 4-12 and 1-3, units behind the Bécsi út row",
+   "id": "w24148851",
+   "ids": [
+    "w24148851",
+    "w252571941",
+    "w252571952",
+    "w252571949"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey beige panels",
+   "accent": "red brown",
+   "accent_where": "short red brown parapet strips below the windows of single bays; lift heads pale grey, 6 x 5 m",
+   "photo": "Budapest, Remetehegy, kilátás, 4.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ágoston utca 18, tower",
+   "id": "w252571963",
+   "ids": [
+    "w252571963"
+   ],
+   "storeys": 17,
+   "main": "raw grey panels",
+   "accent": "cream yellow",
+   "accent_where": "loggias over the whole width of two sides, parapets cream to pale yellow, most of them glazed with white frames; the other sides plain grey with one column of small windows in a recess; cream ground floor",
+   "photo": "Budapest, Remetehegy, kilátás, 5.jpg",
+   "sure": 3,
+   "roof": "lift head in the middle and about ten aerials"
+  },
+  {
+   "where": "Szentendrei út 32, 34, 36 and 13, four towers",
+   "id": "w252576702",
+   "ids": [
+    "w252576702",
+    "w252576703",
+    "w252576705",
+    "w252575380"
+   ],
+   "storeys": 17,
+   "main": "raw grey panels (number 36 lighter)",
+   "accent": "dark blue grey, dark green",
+   "accent_where": "one side with five loggias side by side over about 15 m, parapets dark blue grey (number 36 dark green), about half glazed with white frames; large advertisements on the plain sides: red KFC banner and yellow sign on 34, white banner over ten storeys on 36",
+   "photo": "Budapesti Harisnyagyár, kémény, kilátás, 4.jpg; Budapesti Harisnyagyár, kémény, kilátás, 1.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szentendrei út 27-29",
+   "id": "w134126237",
+   "ids": [
+    "w134126237"
+   ],
+   "storeys": 12,
+   "main": "raw grey beige panels, gable cream, painted",
+   "accent": "cream",
+   "accent_where": "both halves of the north gable cream over the full height, the staircase strip between them raw; dark blue poster",
+   "photo": "Budapesti Harisnyagyár, kémény, kilátás, 4.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Matróz utca 2-8 and Akác köz 1-7, two rows of four units",
+   "id": "w845504595",
+   "ids": [
+    "w845504595",
+    "w845504594",
+    "w845504593",
+    "w134126249",
+    "w134126255",
+    "w833536833",
+    "w833536834",
+    "w833536835"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey panels",
+   "accent": "dark taupe brown",
+   "accent_where": "staircase bays (two windows wide, about 5 m) taupe brown over the full height and one storey higher than the rest at the roof; between them four windows of pale grey",
+   "photo": "Budapesti Harisnyagyár, kémény, kilátás, 4.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kerék utca 22-36, eight sections in a row",
+   "id": "w892437093",
+   "ids": [
+    "w892437093",
+    "w892437092",
+    "w892437091",
+    "w892437090",
+    "w892437089",
+    "w892437088",
+    "w134126252",
+    "w892437087"
+   ],
+   "storeys": 12,
+   "main": "raw grey panels",
+   "accent": "none",
+   "accent_where": "ground floor an arcade with pillars; one pair of loggias per section, parapets grey",
+   "photo": "Budapesti Harisnyagyár, kémény, kilátás, 4.jpg; Óbuda-Békásmegyer 2015, légi felvételen.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szentendrei út 17-19, 2/b-16, 18-28, Kerék utca 4, Kórház utca 19-29, Harrer Pál utca 12-18, long rows round the crossing",
+   "id": "w220593457",
+   "ids": [
+    "w220593457",
+    "w208137404",
+    "w1349651831",
+    "w1349651830",
+    "w1349651829",
+    "w1349651828",
+    "w1349651827",
+    "w134126241",
+    "w208137393",
+    "w222239385",
+    "w208137378"
+   ],
+   "storeys": 12,
+   "main": "raw pale grey to grey beige panels",
+   "accent": "brown",
+   "accent_where": "parapets of the loggia columns and the recesses between the sections brown or dark grey",
+   "photo": "Óbuda-Békásmegyer 2015, légi felvételen.jpg; Budapesti Harisnyagyár, kémény, kilátás, 4.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Veder utca 2-10, Raktár utca 13-21, Szellő utca 2-10, three rows of five narrow units (20 x 11 m)",
+   "id": "w134126238",
+   "ids": [
+    "w134126238",
+    "w892594181",
+    "w892594182",
+    "w892594183",
+    "w892594184",
+    "w892594195",
+    "w892594194",
+    "w892594193",
+    "w892594192",
+    "w892594191",
+    "w892594189",
+    "w892594188",
+    "w892594187",
+    "w892594186",
+    "w892594185"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey, one unit pale blue",
+   "accent": "pale blue",
+   "accent_where": "one unit in the middle of the group painted pale blue over the full height",
+   "photo": "Budapest, Remetehegy, panoráma, 1.jpg; Óbuda-Békásmegyer 2015, légi felvételen.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Zápor utca 74-82, long block",
+   "id": "w155137220",
+   "ids": [
+    "w155137220"
+   ],
+   "storeys": 6,
+   "main": "raw pale grey beige panels",
+   "accent": "brown",
+   "accent_where": "solid parapets of the loggia columns brown",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Teszársz Károly utca 3 and 5, Törzs utca 3, small towers",
+   "id": "w251722695",
+   "ids": [
+    "w251722695",
+    "w251722697",
+    "w251722693"
+   ],
+   "storeys": 7,
+   "main": "cream to pale yellow, painted",
+   "accent": "ochre",
+   "accent_where": "balcony parapets ochre",
+   "photo": "Budapest, Remetehegy, kilátás, 8.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Váradi utca 22, Gyenes utca 1/a and 1/b, three small towers",
+   "id": "w251925969",
+   "ids": [
+    "w251925969",
+    "w251925981",
+    "w251925972"
+   ],
+   "storeys": 9,
+   "main": "cream yellow on two sides, pale grey on the others, painted",
+   "accent": "light brown",
+   "accent_where": "one of them with two thin light brown bands round the house",
+   "photo": "Budapest, Remetehegy, panoráma, 1.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Folyamőr utca 2, new tower among the panel blocks",
+   "id": "w827229392",
+   "ids": [
+    "w827229392"
+   ],
+   "storeys": 12,
+   "main": "white",
+   "accent": "dark grey and turquoise",
+   "accent_where": "white balcony slabs all round, parapets dark grey and turquoise, glass staircase",
+   "photo": "2",
+   "sure": 3
+  },
+  {
+   "where": "five-storey blocks between Raktár utca, Vörösvári út and Kunigunda útja",
+   "id": null,
+   "ids": [],
+   "storeys": 5,
+   "main": "raw or plastered light grey to cream",
+   "accent": "dark green, brown",
+   "accent_where": "narrow columns of balconies dark green or brown between windows",
+   "photo": "Budapesti Harisnyagyár, kémény, kilátás, 5.jpg; Budapest, Remetehegy, kilátás, 5.jpg",
+   "sure": 2
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

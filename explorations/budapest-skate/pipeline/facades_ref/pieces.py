@@ -458,8 +458,29 @@ piece("bal_iron_pair", "Wide balcony before a pair of doors", "balcony", (4.2, 4
     "For houses with paired windows. Real ones are 4.5 to 5.2 m long and reach a little over the axis; 3.8 m fits the cell. Four or five brackets. The parapet with balusters is as common as the iron railing.",
     ["eclectic", "secession", "balcony", "pair"], ["Ferenc körút 18: 4.65 m", "Ferenc körút 12: 4.5 m", "Ferenc körút 28: 5.2 m"], special="iron", depths="size measured, depth typical")
 
+# ---------------------------------------------------------------- offices, schools and other public buildings of 1957-1990 (photographs: docs/sources/houses_kinds.md)
+PUBLIC = ["slab60", "upper", "main", "top", "office"]
+o = opening(3.10, 1.55, 1.0, depth=8, joinery=dict(MODERN4, sashes=4, post=0.09))
+piece("pub_band", "Window band between smooth parapets", "upper", (3.2, 3.3), [o], [part("box", "parapet in the stuff and colour of the wall", 0, 0.0, 3.20, 0.97, 10, "wall")],
+    "By far the most common front of these years: 51 of 134 houses read from photographs. Parapets of plaster, washed concrete, brick or tiles.", PUBLIC, ["Gyáli út 36", "II. János Pál pápa tér 7", "Távíró utca 5"])
+o = opening(2.94, 1.74, 0.98, depth=6, joinery=dict(MODERN4, sashes=4, post=0.06))
+piece("pub_panel", "Curtain of aluminium posts with coloured sheets", "upper", (3.0, 3.3), [o], [part("box", "coloured sheet below the window", 0, 0.06, 2.88, 0.87, 3, "trim"), part("box", "post", 0, 0.0, 0.06, 3.3, 9, "frame")],
+    "Light blue, green, yellow, orange, lilac grey or dark brown sheets.", PUBLIC, ["Dankó utca 4-8", "Bláthy Ottó utca 3", "Ifjúmunkás utca 1"])
+o = opening(3.30, 2.25, 1.0, depth=-2, joinery=dict(MODERN4, sashes=4, post=0.08))
+piece("pub_grid", "Field of a concrete grid", "upper", (3.6, 3.3), [o], [part("box", "slab", 0, 0.0, 3.6, 0.30, 32, "wall"), pair("box", "half a pillar", 1.725, 0.0, 0.15, 3.3, 32, "wall"), part("box", "panel below the window", 0, 0.3, 3.3, 0.7, 2, "trim")],
+    "The grid stands out of the front by 0.3 m and carries loggias on some houses.", PUBLIC, ["Alsó erdősor 14-16", "Ungvár utca 36", "Mogyoródi út 59-63"])
+o = [opening(1.26, 1.65, 0.95, x=s * 0.75, depth=-2, joinery=dict(WHITE, transom=0)) for s in (-1, 1)]
+piece("pub_ribs", "Narrow windows between upright ribs", "upper", (3.0, 3.3), o, [part("box", "rib", 0, 0.0, 0.16, 3.3, 30, "wall"), part("box", "dark field below the windows", 0, 0.0, 2.84, 0.92, 4, "trim")],
+    "Ribs of concrete or pipes run over the whole height.", PUBLIC, ["Hungária körút 112-114", "Ond vezér park 5", "Losonci tér 2-4", "Haller utca 27"])
+o = opening(2.10, 2.50, 0.05, depth=14, joinery=dict(MODERN3, post=0.07))
+piece("bal_bars30", "Balcony of the 1930s with plain bars", "balcony", (3.3, 3.45), [o], [part("slab", "slab", 0, -0.14, 2.9, 0.14, 100, "trim"), rail("railing on three sides", 2.80, 0.95, 95)],
+    "Thin straight slab, door of three leaves as wide as the windows beside it.", ["modern30", "socreal", "villa", "balcony"], ["Bajcsy-Zsilinszky út 19/a"], special="iron")
+piece("ori_box30", "Closed box of the 1930s", "balcony", (3.4, 3.45), [], [part("box", "box", 0, 0.0, 2.7, 3.45, 75, "wall")],
+    "Smooth box in front of the wall with a window of four leaves and a narrow one in each side; one above the other over all floors.", ["modern30", "socreal", "balcony", "oriel"], ["Attila út 133", "Belgrád rakpart 12"])
+
 # where gates, shops, balconies and other pieces outside the house types are found
 WHERE = {
+    "bal_bars30": "Újlipótváros, Lipótváros, Attila út", "ori_box30": "Újlipótváros, Belgrád rakpart, Attila út",
     "bal_iron_pair": "Ferenc and József körút, Rákóczi út",
     "gate_arch": "Andrássy út, Great Boulevard, Lipótváros, inner Józsefváros", "gate_rect": "side streets of Pest, Ferenc and József körút", "gate_baroque": "Castle, Víziváros, old Óbuda", "gate_secession": "Belgrád rakpart, Bartók Béla út, Városliget",
     "gate_modern": "Újlipótváros, Bartók Béla út, Margit körút, Attila út", "gate_panel": "all housing estates", "door_house": "hills of Buda, Zugló, outer districts", "door_office": "Váci út, inner city, new blocks",

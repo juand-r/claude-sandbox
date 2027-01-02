@@ -3562,10 +3562,10 @@
    ],
    "styles": {
     "modern30": {
-     "main": 0.38,
-     "side": 0.36,
-     "outer": 0.25,
-     "whole_city": 0.317
+     "main": 0.42,
+     "side": 0.44,
+     "outer": 0.39,
+     "whole_city": 0.419
     }
    },
    "where": "Újlipótváros: Pozsonyi út, Szent István park; Bartók Béla út",
@@ -3648,10 +3648,10 @@
    ],
    "styles": {
     "modern30": {
-     "main": 0.66,
-     "side": 0.72,
-     "outer": 0.82,
-     "whole_city": 0.759
+     "main": 0.68,
+     "side": 0.75,
+     "outer": 0.85,
+     "whole_city": 0.784
     }
    },
    "where": "Bartók Béla út, Attila út, Margit körút, Zugló; Attila út 57",
@@ -3838,10 +3838,10 @@
    ],
    "styles": {
     "modern30": {
-     "main": 0.2,
-     "side": 0.19,
-     "outer": 0.12,
-     "whole_city": 0.163
+     "main": 0.15,
+     "side": 0.15,
+     "outer": 0.1,
+     "whole_city": 0.131
     }
    },
    "where": "Attila út 57",
@@ -4173,10 +4173,10 @@
    ],
    "styles": {
     "slab60": {
-     "main": 0.5,
-     "side": 0.15,
-     "outer": 0.05,
-     "whole_city": 0.108
+     "main": 0.03,
+     "side": 0.03,
+     "outer": 0.03,
+     "whole_city": 0.026
     },
     "new_office": {
      "main": 0.2,
@@ -4255,10 +4255,10 @@
    ],
    "styles": {
     "slab60": {
-     "main": 0.25,
-     "side": 0.4,
-     "outer": 0.45,
-     "whole_city": 0.422
+     "main": 0.28,
+     "side": 0.31,
+     "outer": 0.31,
+     "whole_city": 0.31
     }
    },
    "where": "Etele út, Kelenföld, Óbuda, gaps in the inner districts",
@@ -4898,10 +4898,10 @@
    ],
    "styles": {
     "slab60": {
-     "main": 0.04,
-     "side": 0.1,
-     "outer": 0.11,
-     "whole_city": 0.106
+     "main": 0.02,
+     "side": 0.05,
+     "outer": 0.06,
+     "whole_city": 0.054
     },
     "panel": {
      "main": 0.32,
@@ -5578,6 +5578,12 @@
      "side": 1.0,
      "outer": 1.0,
      "whole_city": 1.0
+    },
+    "slab60": {
+     "main": 0.1,
+     "side": 0.08,
+     "outer": 0.08,
+     "whole_city": 0.083
     }
    },
    "where": "inner districts, Váci út",
@@ -7543,18 +7549,6 @@
      "outer": 0.0,
      "whole_city": 0.024
     },
-    "modern30": {
-     "main": 0.09,
-     "side": 0.08,
-     "outer": 0.05,
-     "whole_city": 0.069
-    },
-    "socreal": {
-     "main": 0.35,
-     "side": 0.3,
-     "outer": 0.25,
-     "whole_city": 0.272
-    },
     "villa": {
      "main": 0.22,
      "side": 0.2,
@@ -7881,10 +7875,10 @@
    ],
    "styles": {
     "modern30": {
-     "main": 0.68,
-     "side": 0.6,
-     "outer": 0.38,
-     "whole_city": 0.514
+     "main": 0.54,
+     "side": 0.48,
+     "outer": 0.3,
+     "whole_city": 0.411
     },
     "socreal": {
      "main": 0.35,
@@ -7893,10 +7887,10 @@
      "whole_city": 0.272
     },
     "slab60": {
-     "main": 0.06,
-     "side": 0.17,
-     "outer": 0.19,
-     "whole_city": 0.177
+     "main": 0.04,
+     "side": 0.09,
+     "outer": 0.09,
+     "whole_city": 0.091
     },
     "villa": {
      "main": 0.36,
@@ -8026,10 +8020,10 @@
    ],
    "styles": {
     "slab60": {
-     "main": 0.15,
-     "side": 0.41,
-     "outer": 0.46,
-     "whole_city": 0.424
+     "main": 0.1,
+     "side": 0.21,
+     "outer": 0.23,
+     "whole_city": 0.217
     },
     "house": {
      "main": 0.12,
@@ -8915,6 +8909,12 @@
      "side": 0.4,
      "outer": 0.4,
      "whole_city": 0.4
+    },
+    "modern30": {
+     "main": 0.2,
+     "side": 0.2,
+     "outer": 0.2,
+     "whole_city": 0.2
     }
    },
    "where": "side streets of Pest, Ferenc and József körút",
@@ -9315,10 +9315,10 @@
    ],
    "styles": {
     "modern30": {
-     "main": 1.0,
-     "side": 1.0,
-     "outer": 1.0,
-     "whole_city": 1.0
+     "main": 0.8,
+     "side": 0.8,
+     "outer": 0.8,
+     "whole_city": 0.8
     },
     "socreal": {
      "main": 0.6,
@@ -10995,10 +10995,10 @@
    ],
    "styles": {
     "modern30": {
-     "main": 0.32,
-     "side": 0.64,
-     "outer": 0.92,
-     "whole_city": 0.734
+     "main": 0.21,
+     "side": 0.42,
+     "outer": 0.6,
+     "whole_city": 0.477
     },
     "socreal": {
      "main": 0.16,
@@ -11568,6 +11568,556 @@
     "Ferenc körút 28: 5.2 m"
    ],
    "depths_from": "size measured, depth typical"
+  },
+  {
+   "index": 94,
+   "name": "pub_band",
+   "title": "Window band between smooth parapets",
+   "role": "upper",
+   "author_file": "offices",
+   "priority": 1,
+   "years": [
+    1957,
+    1990
+   ],
+   "styles": {
+    "slab60": {
+     "main": 0.27,
+     "side": 0.22,
+     "outer": 0.21,
+     "whole_city": 0.217
+    }
+   },
+   "where": "Gyáli út 36, Távíró utca 5, Örs vezér tere 23, Salgótarjáni utca 20, Kruspér utca 2",
+   "cell": [
+    3.2,
+    3.3
+   ],
+   "openings": [
+    {
+     "shape": "rect",
+     "x": 0.0,
+     "sill": 1.0,
+     "w": 3.1,
+     "h": 1.55,
+     "rise": 0.0,
+     "depth_cm": 8,
+     "fill": "window",
+     "joinery": {
+      "kind": "two pairs of casements, thicker post in the middle",
+      "sashes": 4,
+      "transom": 0,
+      "frame": 0.06,
+      "post": 0.09,
+      "rail": 0,
+      "bar": 0,
+      "panes": 0
+     }
+    }
+   ],
+   "parts": [
+    {
+     "k": "box",
+     "what": "parapet in the stuff and colour of the wall",
+     "x": 0.0,
+     "z": 0.0,
+     "w": 3.2,
+     "h": 0.97,
+     "out": 10,
+     "mat": "wall"
+    }
+   ],
+   "colours": {
+    "wall": "wall colour of the house",
+    "frame": "frame colour of the house, see the style"
+   },
+   "note": "By far the most common front of these years: 51 of 134 houses read from photographs. Parapets of plaster, washed concrete, brick or tiles.",
+   "tags": [
+    "slab60",
+    "upper",
+    "main",
+    "top",
+    "office"
+   ],
+   "special": null,
+   "seen_at": [
+    "Gyáli út 36",
+    "II. János Pál pápa tér 7",
+    "Távíró utca 5"
+   ],
+   "depths_from": "typical"
+  },
+  {
+   "index": 95,
+   "name": "pub_panel",
+   "title": "Curtain of aluminium posts with coloured sheets",
+   "role": "upper",
+   "author_file": "offices",
+   "priority": 1,
+   "years": [
+    1957,
+    1990
+   ],
+   "styles": {
+    "slab60": {
+     "main": 0.08,
+     "side": 0.06,
+     "outer": 0.06,
+     "whole_city": 0.062
+    }
+   },
+   "where": "Dankó utca 4-8, Bláthy Ottó utca 3, Kunigunda útja 35",
+   "cell": [
+    3.0,
+    3.3
+   ],
+   "openings": [
+    {
+     "shape": "rect",
+     "x": 0.0,
+     "sill": 0.98,
+     "w": 2.94,
+     "h": 1.74,
+     "rise": 0.0,
+     "depth_cm": 6,
+     "fill": "window",
+     "joinery": {
+      "kind": "two pairs of casements, thicker post in the middle",
+      "sashes": 4,
+      "transom": 0,
+      "frame": 0.06,
+      "post": 0.06,
+      "rail": 0,
+      "bar": 0,
+      "panes": 0
+     }
+    }
+   ],
+   "parts": [
+    {
+     "k": "box",
+     "what": "coloured sheet below the window",
+     "x": 0.0,
+     "z": 0.06,
+     "w": 2.88,
+     "h": 0.87,
+     "out": 3,
+     "mat": "trim"
+    },
+    {
+     "k": "box",
+     "what": "post",
+     "x": 0.0,
+     "z": 0.0,
+     "w": 0.06,
+     "h": 3.3,
+     "out": 9,
+     "mat": "frame"
+    }
+   ],
+   "colours": {
+    "trim": "trim colour of the house, see trim_rule of the style",
+    "frame": "frame colour of the house, see the style"
+   },
+   "note": "Light blue, green, yellow, orange, lilac grey or dark brown sheets.",
+   "tags": [
+    "slab60",
+    "upper",
+    "main",
+    "top",
+    "office"
+   ],
+   "special": null,
+   "seen_at": [
+    "Dankó utca 4-8",
+    "Bláthy Ottó utca 3",
+    "Ifjúmunkás utca 1"
+   ],
+   "depths_from": "typical"
+  },
+  {
+   "index": 96,
+   "name": "pub_grid",
+   "title": "Field of a concrete grid",
+   "role": "upper",
+   "author_file": "offices",
+   "priority": 1,
+   "years": [
+    1957,
+    1990
+   ],
+   "styles": {
+    "slab60": {
+     "main": 0.05,
+     "side": 0.04,
+     "outer": 0.04,
+     "whole_city": 0.036
+    }
+   },
+   "where": "Alsó erdősor 14-16, Ungvár utca 36",
+   "cell": [
+    3.6,
+    3.3
+   ],
+   "openings": [
+    {
+     "shape": "rect",
+     "x": 0.0,
+     "sill": 1.0,
+     "w": 3.3,
+     "h": 2.25,
+     "rise": 0.0,
+     "depth_cm": -2,
+     "fill": "window",
+     "joinery": {
+      "kind": "two pairs of casements, thicker post in the middle",
+      "sashes": 4,
+      "transom": 0,
+      "frame": 0.06,
+      "post": 0.08,
+      "rail": 0,
+      "bar": 0,
+      "panes": 0
+     }
+    }
+   ],
+   "parts": [
+    {
+     "k": "box",
+     "what": "slab",
+     "x": 0.0,
+     "z": 0.0,
+     "w": 3.6,
+     "h": 0.3,
+     "out": 32,
+     "mat": "wall"
+    },
+    {
+     "k": "box",
+     "what": "half a pillar",
+     "x": -1.725,
+     "z": 0.0,
+     "w": 0.15,
+     "h": 3.3,
+     "out": 32,
+     "mat": "wall"
+    },
+    {
+     "k": "box",
+     "what": "half a pillar",
+     "x": 1.725,
+     "z": 0.0,
+     "w": 0.15,
+     "h": 3.3,
+     "out": 32,
+     "mat": "wall"
+    },
+    {
+     "k": "box",
+     "what": "panel below the window",
+     "x": 0.0,
+     "z": 0.3,
+     "w": 3.3,
+     "h": 0.7,
+     "out": 2,
+     "mat": "trim"
+    }
+   ],
+   "colours": {
+    "wall": "wall colour of the house",
+    "trim": "trim colour of the house, see trim_rule of the style",
+    "frame": "frame colour of the house, see the style"
+   },
+   "note": "The grid stands out of the front by 0.3 m and carries loggias on some houses.",
+   "tags": [
+    "slab60",
+    "upper",
+    "main",
+    "top",
+    "office"
+   ],
+   "special": null,
+   "seen_at": [
+    "Alsó erdősor 14-16",
+    "Ungvár utca 36",
+    "Mogyoródi út 59-63"
+   ],
+   "depths_from": "typical"
+  },
+  {
+   "index": 97,
+   "name": "pub_ribs",
+   "title": "Narrow windows between upright ribs",
+   "role": "upper",
+   "author_file": "offices",
+   "priority": 1,
+   "years": [
+    1957,
+    1990
+   ],
+   "styles": {
+    "slab60": {
+     "main": 0.03,
+     "side": 0.03,
+     "outer": 0.03,
+     "whole_city": 0.026
+    }
+   },
+   "where": "Hungária körút 112-114, Ond vezér park 5, Losonci tér 2-4",
+   "cell": [
+    3.0,
+    3.3
+   ],
+   "openings": [
+    {
+     "shape": "rect",
+     "x": -0.75,
+     "sill": 0.95,
+     "w": 1.26,
+     "h": 1.65,
+     "rise": 0.0,
+     "depth_cm": -2,
+     "fill": "window",
+     "joinery": {
+      "kind": "replacement of the old window in the same division",
+      "sashes": 2,
+      "transom": 0,
+      "frame": 0.06,
+      "post": 0.16,
+      "rail": 0.16,
+      "bar": 0.03,
+      "panes": 0
+     }
+    },
+    {
+     "shape": "rect",
+     "x": 0.75,
+     "sill": 0.95,
+     "w": 1.26,
+     "h": 1.65,
+     "rise": 0.0,
+     "depth_cm": -2,
+     "fill": "window",
+     "joinery": {
+      "kind": "replacement of the old window in the same division",
+      "sashes": 2,
+      "transom": 0,
+      "frame": 0.06,
+      "post": 0.16,
+      "rail": 0.16,
+      "bar": 0.03,
+      "panes": 0
+     }
+    }
+   ],
+   "parts": [
+    {
+     "k": "box",
+     "what": "rib",
+     "x": 0.0,
+     "z": 0.0,
+     "w": 0.16,
+     "h": 3.3,
+     "out": 30,
+     "mat": "wall"
+    },
+    {
+     "k": "box",
+     "what": "dark field below the windows",
+     "x": 0.0,
+     "z": 0.0,
+     "w": 2.84,
+     "h": 0.92,
+     "out": 4,
+     "mat": "trim"
+    }
+   ],
+   "colours": {
+    "wall": "wall colour of the house",
+    "trim": "trim colour of the house, see trim_rule of the style",
+    "frame": "frame colour of the house, see the style"
+   },
+   "note": "Ribs of concrete or pipes run over the whole height.",
+   "tags": [
+    "slab60",
+    "upper",
+    "main",
+    "top",
+    "office"
+   ],
+   "special": null,
+   "seen_at": [
+    "Hungária körút 112-114",
+    "Ond vezér park 5",
+    "Losonci tér 2-4",
+    "Haller utca 27"
+   ],
+   "depths_from": "typical"
+  },
+  {
+   "index": 98,
+   "name": "bal_bars30",
+   "title": "Balcony of the 1930s with plain bars",
+   "role": "balcony",
+   "author_file": "balconies",
+   "priority": 1,
+   "years": [
+    1920,
+    1960
+   ],
+   "styles": {
+    "modern30": {
+     "main": 0.18,
+     "side": 0.16,
+     "outer": 0.1,
+     "whole_city": 0.137
+    },
+    "socreal": {
+     "main": 0.35,
+     "side": 0.3,
+     "outer": 0.25,
+     "whole_city": 0.272
+    }
+   },
+   "where": "Újlipótváros, Lipótváros, Attila út",
+   "cell": [
+    3.3,
+    3.45
+   ],
+   "openings": [
+    {
+     "shape": "rect",
+     "x": 0.0,
+     "sill": 0.05,
+     "w": 2.1,
+     "h": 2.5,
+     "rise": 0.0,
+     "depth_cm": 14,
+     "fill": "window",
+     "joinery": {
+      "kind": "three casements without transom",
+      "sashes": 3,
+      "transom": 0,
+      "frame": 0.06,
+      "post": 0.07,
+      "rail": 0,
+      "bar": 0,
+      "panes": 0
+     }
+    }
+   ],
+   "parts": [
+    {
+     "k": "slab",
+     "what": "slab",
+     "x": 0.0,
+     "z": -0.14,
+     "w": 2.9,
+     "h": 0.14,
+     "out": 100,
+     "mat": "trim"
+    },
+    {
+     "k": "bars",
+     "what": "railing on three sides",
+     "x": 0.0,
+     "z": 0.0,
+     "w": 2.8,
+     "h": 0.95,
+     "out": 95,
+     "mat": "iron",
+     "pitch": 0.13,
+     "d": 0.016
+    }
+   ],
+   "colours": {
+    "trim": "trim colour of the house, see trim_rule of the style",
+    "frame": "frame colour of the house, see the style",
+    "iron": [
+     [
+      "#26282a",
+      0.5
+     ],
+     [
+      "#2d3b33",
+      0.2
+     ],
+     [
+      "#5a5d5f",
+      0.18
+     ],
+     [
+      "#6b4634",
+      0.12
+     ]
+    ]
+   },
+   "note": "Thin straight slab, door of three leaves as wide as the windows beside it.",
+   "tags": [
+    "modern30",
+    "socreal",
+    "villa",
+    "balcony"
+   ],
+   "special": "iron",
+   "seen_at": [
+    "Bajcsy-Zsilinszky út 19/a"
+   ],
+   "depths_from": "typical"
+  },
+  {
+   "index": 99,
+   "name": "ori_box30",
+   "title": "Closed box of the 1930s",
+   "role": "balcony",
+   "author_file": "balconies",
+   "priority": 1,
+   "years": [
+    1920,
+    1948
+   ],
+   "styles": {
+    "modern30": {
+     "main": 0.09,
+     "side": 0.08,
+     "outer": 0.05,
+     "whole_city": 0.069
+    }
+   },
+   "where": "Újlipótváros, Belgrád rakpart, Attila út",
+   "cell": [
+    3.4,
+    3.45
+   ],
+   "openings": [],
+   "parts": [
+    {
+     "k": "box",
+     "what": "box",
+     "x": 0.0,
+     "z": 0.0,
+     "w": 2.7,
+     "h": 3.45,
+     "out": 75,
+     "mat": "wall"
+    }
+   ],
+   "colours": {
+    "wall": "wall colour of the house"
+   },
+   "note": "Smooth box in front of the wall with a window of four leaves and a narrow one in each side; one above the other over all floors.",
+   "tags": [
+    "modern30",
+    "socreal",
+    "balcony",
+    "oriel"
+   ],
+   "special": null,
+   "seen_at": [
+    "Attila út 133",
+    "Belgrád rakpart 12"
+   ],
+   "depths_from": "typical"
   }
  ],
  "styles": {
@@ -14445,15 +14995,19 @@
     "pieces": [
      [
       "bal_concrete",
-      0.75
+      0.6
      ],
      [
-      "bal_iron",
+      "bal_bars30",
+      0.2
+     ],
+     [
+      "ori_box30",
       0.1
      ],
      [
       "mod_french",
-      0.15
+      0.1
      ]
     ],
     "note": "Same axis on every floor. Bays that stand out by 0.8 to 1.0 m and carry the balconies between them are common."
@@ -15126,7 +15680,7 @@
       0.5
      ],
      [
-      "bal_iron",
+      "bal_bars30",
       0.5
      ]
     ]
@@ -16045,15 +16599,15 @@
      "alternate": [],
      "name": "window bands",
      "weight": {
-      "main": 50,
-      "side": 40,
-      "outer": 40
+      "main": 5,
+      "side": 5,
+      "outer": 5
      },
      "years": [
       1957,
       1990
      ],
-     "where": "offices: Belgrád rakpart 5, Váci út, Fehérvári út",
+     "where": "Belgrád rakpart 5, Sas utca 23",
      "wall_surface": "limestone_ashlar",
      "rustic": [
       [
@@ -16101,17 +16655,75 @@
     {
      "balcony": [],
      "alternate": [],
-     "name": "window grid",
+     "name": "window bands, smooth",
      "weight": {
-      "main": 50,
-      "side": 60,
-      "outer": 60
+      "main": 42,
+      "side": 42,
+      "outer": 42
      },
      "years": [
       1957,
       1990
      ],
-     "where": "offices: Etele út 59-61, Lajos utca, Margit körút 43",
+     "where": "Gyáli út 36, Távíró utca 5, Örs vezér tere 23, Salgótarjáni utca 20, Kruspér utca 2",
+     "wall_surface": "plaster_smooth",
+     "rustic": [
+      [
+       0,
+       1
+      ]
+     ],
+     "courses": [
+      [
+       0,
+       1
+      ]
+     ],
+     "cornice": null,
+     "note": "",
+     "uses": [
+      "office",
+      "public",
+      "hotel",
+      "retail",
+      "transport"
+     ],
+     "storey": 3.3,
+     "pieces": {
+      "main": [
+       [
+        "pub_band",
+        1.0
+       ]
+      ],
+      "upper": [
+       [
+        "pub_band",
+        1.0
+       ]
+      ],
+      "top": [
+       [
+        "pub_band",
+        1.0
+       ]
+      ]
+     }
+    },
+    {
+     "balcony": [],
+     "alternate": [],
+     "name": "window grid",
+     "weight": {
+      "main": 16,
+      "side": 16,
+      "outer": 16
+     },
+     "years": [
+      1957,
+      1990
+     ],
+     "where": "Etele út 59-61, Lajos utca, Margit körút 43",
      "wall_surface": "concrete_washed",
      "rustic": [
       [
@@ -16126,7 +16738,7 @@
       ]
      ],
      "cornice": null,
-     "note": "Read from photographs: 11 of 12 houses of these years that the map calls office, public, hotel or shop have no balcony; grids and bands are about equally common.",
+     "note": "",
      "uses": [
       "office",
       "public",
@@ -16151,6 +16763,286 @@
       "top": [
        [
         "off_punched",
+        1.0
+       ]
+      ]
+     }
+    },
+    {
+     "balcony": [],
+     "alternate": [],
+     "name": "wide windows over coloured panels",
+     "weight": {
+      "main": 18,
+      "side": 18,
+      "outer": 18
+     },
+     "years": [
+      1957,
+      1990
+     ],
+     "where": "Kaffka Margit köz 2-6, Ifjúmunkás utca 1",
+     "wall_surface": "plaster_rough",
+     "rustic": [
+      [
+       0,
+       1
+      ]
+     ],
+     "courses": [
+      [
+       0,
+       1
+      ]
+     ],
+     "cornice": null,
+     "note": "",
+     "uses": [
+      "office",
+      "public",
+      "hotel",
+      "retail",
+      "transport"
+     ],
+     "storey": 3.3,
+     "trim_rule": [
+      [
+       "panel_parapet",
+       0.8
+      ],
+      [
+       "white",
+       0.2
+      ]
+     ],
+     "pieces": {
+      "main": [
+       [
+        "s60_three",
+        1.0
+       ]
+      ],
+      "upper": [
+       [
+        "s60_three",
+        1.0
+       ]
+      ],
+      "top": [
+       [
+        "s60_three",
+        1.0
+       ]
+      ]
+     }
+    },
+    {
+     "balcony": [],
+     "alternate": [],
+     "name": "posts and coloured sheets",
+     "weight": {
+      "main": 12,
+      "side": 12,
+      "outer": 12
+     },
+     "years": [
+      1957,
+      1990
+     ],
+     "where": "Dankó utca 4-8, Bláthy Ottó utca 3, Kunigunda útja 35",
+     "wall_surface": "metal_painted",
+     "rustic": [
+      [
+       0,
+       1
+      ]
+     ],
+     "courses": [
+      [
+       0,
+       1
+      ]
+     ],
+     "cornice": null,
+     "note": "",
+     "uses": [
+      "office",
+      "public",
+      "hotel",
+      "retail",
+      "transport"
+     ],
+     "storey": 3.3,
+     "trim_rule": [
+      [
+       "panel_parapet",
+       0.8
+      ],
+      [
+       "white",
+       0.2
+      ]
+     ],
+     "pieces": {
+      "main": [
+       [
+        "pub_panel",
+        1.0
+       ]
+      ],
+      "upper": [
+       [
+        "pub_panel",
+        1.0
+       ]
+      ],
+      "top": [
+       [
+        "pub_panel",
+        1.0
+       ]
+      ]
+     }
+    },
+    {
+     "balcony": [],
+     "alternate": [],
+     "name": "concrete grid",
+     "weight": {
+      "main": 7,
+      "side": 7,
+      "outer": 7
+     },
+     "years": [
+      1957,
+      1990
+     ],
+     "where": "Alsó erdősor 14-16, Ungvár utca 36",
+     "wall_surface": "concrete_washed",
+     "rustic": [
+      [
+       0,
+       1
+      ]
+     ],
+     "courses": [
+      [
+       0,
+       1
+      ]
+     ],
+     "cornice": null,
+     "note": "",
+     "uses": [
+      "office",
+      "public",
+      "hotel",
+      "retail",
+      "transport"
+     ],
+     "storey": 3.3,
+     "trim_rule": [
+      [
+       "panel_parapet",
+       0.35
+      ],
+      [
+       "as the wall",
+       0.45
+      ],
+      [
+       "white",
+       0.2
+      ]
+     ],
+     "pieces": {
+      "main": [
+       [
+        "pub_grid",
+        1.0
+       ]
+      ],
+      "upper": [
+       [
+        "pub_grid",
+        1.0
+       ]
+      ],
+      "top": [
+       [
+        "pub_grid",
+        1.0
+       ]
+      ]
+     }
+    },
+    {
+     "balcony": [],
+     "alternate": [],
+     "name": "upright ribs",
+     "weight": {
+      "main": 5,
+      "side": 5,
+      "outer": 5
+     },
+     "years": [
+      1957,
+      1990
+     ],
+     "where": "Hungária körút 112-114, Ond vezér park 5, Losonci tér 2-4",
+     "wall_surface": "concrete_washed",
+     "rustic": [
+      [
+       0,
+       1
+      ]
+     ],
+     "courses": [
+      [
+       0,
+       1
+      ]
+     ],
+     "cornice": null,
+     "note": "",
+     "uses": [
+      "office",
+      "public",
+      "hotel",
+      "retail",
+      "transport"
+     ],
+     "storey": 3.3,
+     "trim_rule": [
+      [
+       "panel_parapet",
+       0.35
+      ],
+      [
+       "as the wall",
+       0.45
+      ],
+      [
+       "white",
+       0.2
+      ]
+     ],
+     "pieces": {
+      "main": [
+       [
+        "pub_ribs",
+        1.0
+       ]
+      ],
+      "upper": [
+       [
+        "pub_ribs",
+        1.0
+       ]
+      ],
+      "top": [
+       [
+        "pub_ribs",
         1.0
        ]
       ]

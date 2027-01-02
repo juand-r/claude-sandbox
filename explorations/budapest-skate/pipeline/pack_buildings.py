@@ -4,7 +4,8 @@ Arrays:  wl  [n, 9]  i16  x0, z0, x1, z1, bottom, top (cm above sea level, u16),
                      ground in front of its two ends against floor 0: start | end << 8 (signed, 10 cm; 0 = level).  layout.js puts doors and shops there
          rv  [n, 6]  i16  x, z, y, normal, building, kind | material << 8
          ri  [m]     u16  corners, counted from the first roof vertex of the tile
-         bt  [b, 64] u8   building table (facade_table.py)
+         bt  [b, 64] u8   building table (facade_table.py); behind the buildings one more row for each side of a house that looks different (facade_designs.py)
+         dw, dc, bp       walls that are designed window by window: web/src/world/facade/designed.js
          meta: tiles[16] = [first wall, walls, first roof vertex, vertices, first index, indices, first building, buildings, lowest cm, highest cm]
 """
 import json
@@ -14,6 +15,8 @@ import numpy as np
 import shapely
 
 import buildings_geom
+import facade_crowns
+import facade_designs
 import facade_table
 import landing_stages
 import packlib as P
@@ -70,6 +73,71 @@ def roof_vertices(v, f, kind):
     return v[u[:, 0]], u[:, 1:4], u[:, 4], inv.reshape(-1, 3)
 
 
+def packed_walls(walls, looks, r, level, terrain):
+    """Rows of "wl" for the walls of one house.  looks: for each its row in the table of houses; level: altitude of floor 0"""
+    out = []
+    for look, (e0, n0, e1, n1, z0, z1, kind) in zip(looks, walls):
+        top = level + z1
+        bottom, tilt = level + z0, 0
+        if z0 < 0.5:                                               # walls that stand on the ground reach below it
+            length = np.hypot(e1 - e0, n1 - n0)
+            t = np.linspace(0, 1, 3 + int(length / GROUND_STEP))
+            e, n = e0 + (e1 - e0) * t, n0 + (n1 - n0) * t
+            bottom = min(bottom, terrain.height(e, n).min()) - 0.4
+            if kind in (facade_table.rules.STREET, facade_table.rules.OPEN) and length > 0:
+                tilt = slope(e, n, ((n1 - n0) / length, (e0 - e1) / length), level, terrain)
+        out.append([P.qx(e0, r[0]), P.qz(n0, r[1]), P.qx(e1, r[0]), P.qz(n1, r[1]), round(bottom * 100), round(top * 100), int(look), int(kind), tilt])
+    return out
+
+
+def packed_roof(m, k, material, r, level):
+    """Rows of "rv" for the roof m of building k, and its triangles.  m["mat"]: for each face its own covering, or None for `material` (facade_crowns.py)"""
+    mats = np.array([P.ROOF_MATS.index(x or material) for x in m.get("mat", [None] * len(m["f"]))], int)
+    v, nq, kd, f = roof_vertices(m["v"].astype(float), m["f"].astype(int), m["kind"].astype(int) | mats << 8)
+    y = np.round((v[:, 2] + level) * 100)
+    return np.column_stack([P.qx(v[:, 0], r[0]), P.qz(v[:, 1], r[1]), y, P.pack2(nq[:, 0], -nq[:, 1]), np.full(len(v), k), kd]), f
+
+
+def wrap(a):
+    """Numbers up to 65535 as 16 bits with sign"""
+    return np.where(a > 32767, a - 65536, a).astype(np.int16)
+
+
+MOST_ROWS = 1 << 12                                                 # bits of the number of the house in a corner of the near mesh
+
+
+class Designs:
+    """The designed walls of one region, in the order of its walls."""
+
+    def __init__(self, table):
+        self.table, self.choice, self.sides, self.owner, self.rows, self.fields = table, facade_table.Choice(), [], [], [], []
+
+    def add(self, design, k, walls, first):
+        """design of building k with these walls, the first of which has the number `first` in the region.  -> row of the table for each wall"""
+        of, rows = np.full(len(walls), k), {}
+
+        def row(no):
+            look = design.fronts[no]["look"]
+            if look and no not in rows:
+                rows[no] = len(self.table) + len(self.sides)
+                self.sides.append(facade_table.side_row(self.table[k], look, self.choice)); self.owner.append(k)
+            return self.sides[rows[no] - len(self.table)] if no in rows else self.table[k]
+
+        for i, n, pier, cells, tints, no in facade_designs.planned(design, walls, row, self.choice):
+            of[i] = rows.get(no, k)
+            if n is not None:
+                self.rows.append((first + i, n | pier << 8, design.storeys, facade_designs.COLOURED * (tints is not None) | facade_designs.RULED * (cells is None)))
+                self.fields += [a.reshape(-1) for a in (cells, tints) if a is not None]
+        return of
+
+    def arrays(self):
+        if len(self.table) + len(self.sides) > MOST_ROWS:
+            raise ValueError(f"{len(self.table)} houses and {len(self.sides)} sides with a look of their own: the near mesh has room for {MOST_ROWS} rows in a region (NEAR_STRIDE in near_mesh.js)")
+        words = lambda a, columns: np.array(a, np.uint16).reshape(columns).view(np.int16)
+        return dict(bt=np.concatenate([self.table, np.array(self.sides, np.uint8).reshape(-1, facade_table.SIZE)]), bp=words(self.owner, (-1,)), dw=words(self.rows, (-1, 4)),
+                    dc=np.concatenate(self.fields) if self.fields else np.zeros(0, np.uint8))
+
+
 def main():
     out_dir = P.part_dir("buildings")
     terrain = P.Terrain()
@@ -90,28 +158,20 @@ def main():
         bs = [buildings[i] for i in idx]
         gref = np.array([ground_level(b, walls.get(b["id"], []), terrain) for b in bs])
         table = facade_table.table(bs, gref, terrain)
-        wl, wt, rv, rt, ri, rit = [], [], [], [], [], []
+        wl, wt, rv, rt, ri, rit, designs = [], [], [], [], [], [], Designs(table)
         base = 0
         for k, b in enumerate(bs):
-            for e0, n0, e1, n1, z0, z1, kind in walls.get(b["id"], []) + posts.get(b["id"], []):
-                top = gref[k] + z1
-                bottom, tilt = gref[k] + z0, 0
-                if z0 < 0.5:                                       # walls that stand on the ground reach below it
-                    length = np.hypot(e1 - e0, n1 - n0)
-                    t = np.linspace(0, 1, 3 + int(length / GROUND_STEP))
-                    e, n = e0 + (e1 - e0) * t, n0 + (n1 - n0) * t
-                    bottom = min(bottom, terrain.height(e, n).min()) - 0.4
-                    if kind in (facade_table.rules.STREET, facade_table.rules.OPEN) and length > 0:
-                        tilt = slope(e, n, ((n1 - n0) / length, (e0 - e1) / length), gref[k], terrain)
-                wl.append([P.qx(e0, r[0]), P.qz(n0, r[1]), P.qx(e1, r[0]), P.qz(n1, r[1]), round(bottom * 100), round(top * 100), k, int(kind), tilt])
-                wt.append(tile[k])
-            m = roofs.get(b["id"])
+            design = facade_designs.designs().get(b["id"])
+            mine = walls.get(b["id"], [])
+            mine = (facade_designs.opened(design, mine) if design else mine) + posts.get(b["id"], [])
+            looks = designs.add(design, k, mine, len(wl)) if design else np.full(len(mine), k)
+            wl += packed_walls(mine, looks, r, gref[k], terrain)
+            wt += [tile[k]] * len(mine)
+            m = facade_crowns.added(roofs.get(b["id"]), design, mine, b["eave"]) if design else roofs.get(b["id"])
             if m is None:
                 continue
-            v, nq, kd, f = roof_vertices(m["v"].astype(float), m["f"].astype(int), m["kind"].astype(int))
-            y = np.round((v[:, 2] + gref[k]) * 100)
-            rv.append(np.column_stack([P.qx(v[:, 0], r[0]), P.qz(v[:, 1], r[1]), y, P.pack2(nq[:, 0], -nq[:, 1]), np.full(len(v), k),
-                                       kd | P.ROOF_MATS.index(b["roof_mat"]) << 8]))
+            v, f = packed_roof(m, k, b["roof_mat"], r, gref[k])
+            rv.append(v)
             rt.append(np.full(len(v), tile[k]))
             ri.append(f + base)
             rit.append(np.full(len(f), tile[k]))
@@ -131,8 +191,7 @@ def main():
         for t in range(16):
             y = np.concatenate([wl[wt == t][:, 4:6].reshape(-1), rv[rt == t][:, 2]])
             lohi[t] = (y.min(), y.max()) if len(y) else (0, 0)
-        wrap = lambda a: np.where(a > 32767, a - 65536, a).astype(np.int16)
-        np.savez(out_dir / f"r_{r[0]}_{r[1]}.npz", wl=wrap(wl), rv=wrap(rv), ri=ri.astype(np.uint16).reshape(-1), bt=table,
+        np.savez(out_dir / f"r_{r[0]}_{r[1]}.npz", wl=wrap(wl), rv=wrap(rv), ri=ri.astype(np.uint16).reshape(-1), **designs.arrays(),
                  tiles=np.column_stack([tw, tv, ti * [3, 3], tb, lohi]))
         print(f"buildings {r[0]},{r[1]}: {len(bs)} buildings, {len(wl)} walls, {len(rv)} roof vertices, {len(ri)} roof triangles", flush=True)
 

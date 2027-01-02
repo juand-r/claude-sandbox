@@ -3,8 +3,9 @@
 import { COMMON, GBUFFER_OUT } from '../../core/glsl.js';
 import { PROFILES_GLSL } from './profiles.js';
 import { FORGED, RAILINGS_GLSL, RAILING_KINDS } from './railings.js';
-import { END, KIND, LIFT, STRETCH, WALLS_WIDE } from './layout.js';
+import { END, KIND, LIFT, OVER_TWO, STRETCH, WALLS_WIDE } from './layout.js';
 import { MAT, NEAR_UNIT } from './near_mesh.js';
+import { TINT } from './designed.js';
 import { HOUSE, colour, surfaces } from './surfaces.js';
 import { PANE } from './rooms.js';
 import { BANDS } from './bands.js';
@@ -59,6 +60,13 @@ void coat(House h, bool trim, bool yard, float y, out int k, out vec3 tint) {
 }
 `;
 
+const TINTED = `
+void tinted(House h, int code, inout int k, inout vec3 tint) {     // k: surface
+  code &= 3; if (code == ${TINT.wall}) return;
+  k = code == ${TINT.base} ? h.baseMat : isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_SMOOTH : h.plaster; tint = code == ${TINT.trim} ? trimTint(h) : code == ${TINT.base} ? h.base : h.frame;
+}
+`;
+
 const VARY = (dir) => `
 ${dir} vec3 vP; ${dir} vec2 vWall; flat ${dir} vec4 vInfo; flat ${dir} vec3 vN; flat ${dir} float vLayer; flat ${dir} uvec4 vA, vB, vC, vD; flat ${dir} uvec4 vGrid; flat ${dir} vec2 vRun; flat ${dir} uint vEnds; flat ${dir} float vNear;`;
 
@@ -95,18 +103,26 @@ void main() {
 
 const FIELD = `
 uniform highp usampler2D tCells;                                   // piece of every field of the region
-struct Field { int piece, i, j, axes; float w, h, y0, rowH, rowY; vec2 f; bool moved; };   // f: place in the field, 0..1; h, y0: height and foot of the field; rowH, rowY: of the storey, which is another one where a door was moved on a slope; moved: the door of this axis was
+struct Field { int piece, i, j, axes; float w, h, y0, rowH, rowY; vec2 f; bool moved, pair; };   // f: place in the field, 0..1; h, y0: height and foot of the field; rowH, rowY: of the storey, which is another one where a door was moved on a slope; moved: the door of this axis was
+// Colour of the wall in a field and what else designed.js knows of it (TINT | LONG << 2 | PAIR << 4); the ends of a wall have that of the axis beside them
+int codeOf(Field q) {
+  if ((vEnds & 128u) == 0u || q.j < 0 || q.j >= int(vGrid.z)) return ${TINT.wall};
+  int k = int(vGrid.x) + (int(vGrid.z) + ((vEnds & 32u) != 0u ? 2 : 0) + ((vEnds & 64u) != 0u ? 2 : 0) + q.j) * q.axes + clamp(q.i, 0, q.axes - 1); return int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r);
+}
 Field field(House h, float u, float v) {
   Field q; q.axes = int(vGrid.y); float pier = float(vGrid.w) * 0.02, a, b;
   q.w = q.axes > 0 ? (vInfo.x - 2.0 * pier) / float(q.axes) : vInfo.x; a = (u - pier) / q.w; q.i = int(floor(a));
   bool low = v < h.groundH; b = low ? v / h.groundH : (v - h.groundH) / h.floorH; q.j = low ? (v < 0.0 ? -1 : 0) : 1 + int(floor(b)); q.h = low ? h.groundH : h.floorH; q.y0 = low ? 0.0 : h.groundH + float(q.j - 1) * h.floorH;
   q.f = vec2(a - float(q.i), low ? b : fract(b)); q.piece = 0;
   if (q.axes > 0 && q.i >= 0 && q.i < q.axes && q.j >= 0 && q.j < int(vGrid.z)) { int k = int(vGrid.x) + q.j * q.axes + q.i; q.piece = int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r); }
-  q.rowH = q.h; q.rowY = q.y0; q.moved = false;
+  q.rowH = q.h; q.rowY = q.y0; q.moved = q.pair = false;
   if ((vEnds & 32u) != 0u && q.i >= 0 && q.i < q.axes) {            // doors and shops on a slope (lift in layout.js)
     int k = int(vGrid.x) + int(vGrid.z) * q.axes + q.i, moved = int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r); float y = float(moved - ${LIFT.zero}) * ${LIFT.unit.toFixed(2)}, t = (v - y) / h.groundH;
     q.moved = moved > 0;
     if (q.moved && t >= 0.0 && t < ${LIFT.tall.toFixed(2)}) { k += q.axes; q.piece = int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r); q.j = 0; q.y0 = y; q.h = h.groundH; q.f.y = t; }
+  }
+  if (q.piece > 0) {                                                // over two axes: q is then the field of both, with the number of the first
+    int pair = codeOf(q) >> 4; if (pair > 0) { q.f.x = (q.f.x + float(pair - 1)) * 0.5; q.i -= pair - 1; q.w *= 2.0; q.pair = true; }
   }
   return q;
 }
@@ -115,7 +131,7 @@ uint frontOf(Field q) {
   if ((vEnds & 64u) == 0u || q.j != 0 || q.i < 0 || q.i >= q.axes) return 0u;
   int k = int(vGrid.x) + (int(vGrid.z) + ((vEnds & 32u) != 0u ? 2 : 0)) * q.axes + q.i, l = k + q.axes; return texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r | texelFetch(tCells, ivec2(l & 1023, l >> 10), 0).r << 8u;
 }
-vec2 stretch(Field q, vec4 info) { return vec2(clamp(q.w / info.z, ${STRETCH[0]}, ${STRETCH[1]}), q.h / info.w); }
+vec2 stretch(House h, Field q, vec4 info) { return vec2(q.pair ? min(${OVER_TWO[1]}, ${OVER_TWO[0]} * q.w / info.z) : clamp(q.w / info.z, ${STRETCH[0]}, ${STRETCH[1]}) * (q.j > 0 ? h.broad : 1.0), q.h / info.w); }          // stretched() in layout.js
 vec2 inPiece(Field q, vec4 info, vec2 k) { return vec2((q.f.x - 0.5) * q.w / k.x, q.f.y * info.w); }                 // metres in the frame of the piece
 `;
 
@@ -124,11 +140,11 @@ export const wallCutFs = (index) => `${COMMON}${GBUFFER_OUT}${HOUSE(index)}${PIE
 void main() {
   if (vNear < 0.5) return;
   House h = house(vA, vB, vC, vD); Field q = field(h, vWall.x, vWall.y);
-  if (q.piece > 0) { vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); vec2 p = inPiece(q, e, stretch(q, e));
+  if (q.piece > 0) { vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); vec2 p = inPiece(q, e, stretch(h, q, e));
     if (hole(p, o, e.x) > 0.0 || (m.y > 1.5 && hole(p, texelFetch(tOpen, ivec2(3, q.piece), 0), m.z) > 0.0)) discard; }
 }`;
 
-export const wallFs = (index, materials) => `${COMMON}${GBUFFER_OUT}${surfaces(index, materials)}${PANE}${PIECES}${RELIEF_SHADOW}${SHUTTERS}${SHUTTER_SKIN}${PROFILES_GLSL}${BANDS}${COAT}${VARY('in')}${FIELD}
+export const wallFs = (index, materials) => `${COMMON}${GBUFFER_OUT}${surfaces(index, materials)}${PANE}${PIECES}${RELIEF_SHADOW}${SHUTTERS}${SHUTTER_SKIN}${PROFILES_GLSL}${BANDS}${COAT}${TINTED}${VARY('in')}${FIELD}
 uniform vec3 uOrigin; uniform highp sampler2DArray tSkyVis;
 void put(Surface s, vec3 N, float v, float top) {
   s.ao *= mix(0.78, 1.0, smoothstep(0.0, 1.4, v - vInfo.z)); s.sky = mix(texture(tSkyVis, vec3((vP.xz + N.xz * 3.0) / 1024.0 + 0.5, vLayer)).r, 1.0, smoothstep(0.0, 1.0, saturate(v / max(top, 3.0)))); writeSurface(s);
@@ -148,7 +164,7 @@ void main() {
   tenantOf(h, q.piece, seed);
   if (q.piece > 0) {
     vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); special = int(m.x) & 15; window = (int(m.x) & ${WINDOW}) != 0; mainHole = o;
-    vec2 k = stretch(q, e), p = inPiece(q, e, k), sc = vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)); float rise = e.x, depth = e.y;
+    vec2 k = stretch(h, q, e), p = inPiece(q, e, k), sc = vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)); float rise = e.x, depth = e.y;
     if (m.y > 1.5) { vec4 o2 = texelFetch(tOpen, ivec2(3, q.piece), 0); if (abs(p.x - o2.x) < abs(p.x - o.x)) { o = o2; rise = m.z; } }
     float in0 = hole(p, o, rise); vec2 at = p; int side = 0;
 #ifdef CUT
@@ -193,7 +209,7 @@ void main() {
       stones(b, vec2(spot.p.x, v - q.rowY), q.rowH / rows, h.rustic == 1 ? 0.0 : h.rustic == 2 ? 0.95 : 0.9, h.rustic == 3 ? 0.05 : 0.04, h.rustic == 3 ? 0.08 : 0.03, h.rustic == 3 ? 0.55 : 0.0, pxs, lt, flat_);
     }
     if (front && h.lined && (h.rustic == 4 || v > h.low)) stones(b, vec2(spot.p.x, v - q.rowY), q.rowH / floor(q.rowH / 0.36 + 0.5), 0.85, 0.03, 0.02, 0.0, pxs, lt, flat_);
-    if (h.style == STYLE_PANEL && hashU(h.seed + 33u) < 0.55) {    // slabs as high as a storey and as wide as an axis; their joints are filled with a pale paste.  The other blocks got a coat of insulation and are smooth
+    if (h.style == STYLE_PANEL && h.plaster != MAT_PLASTER_SMOOTH) {       // slabs as high as a storey and as wide as an axis; their joints are filled with a pale paste.  The other blocks got a coat of insulation and are smooth
       float slab = q.axes > 0 ? q.w : 3.2, y = min(v - q.y0, q.y0 + q.h - v), x = (0.5 - abs(fract(q.f.x * q.w / slab) - 0.5)) * slab, g = max(line(y, 0.035, q.h, pxs), line(x, 0.035, slab, pxs)); pale = g; b.shade = max(b.shade, 0.3 * g); b.shelter += 0.5 * smoothstep(0.9, 0.0, q.y0 + q.h - v);
       b.tone *= 1.0 + 0.14 * (hash12(vec2(q.i, q.j) + float(h.seed & 63u)) - 0.5);
     }
@@ -222,7 +238,7 @@ void main() {
     b.shade = max(b.shade, under(-y - GALLERY_THICK, GALLERY_DEPTH, px, lt)); open *= mix(1.0, 0.45, low); b.trim = max(b.trim, smoothstep(px, -px, abs(y + GALLERY_THICK * 0.5) - GALLERY_THICK * 0.5));
   }
   float pl = yard || paintedFoot(h) ? 0.0 : h.plinth, foot = smoothstep(px, -px, v - pl) * wallShare; int k; vec3 tint;
-  coat(h, max(b.trim, share.r) > 0.5, yard, v, k, tint);
+  coat(h, max(b.trim, share.r) > 0.5, yard, v, k, tint); if (max(b.trim, share.r) <= 0.5) tinted(h, codeOf(q), k, tint);
   if (foot > 0.0) {                                                // base: rough stone with a bevel on top, windows of the cellar
     b.trim *= 1.0 - foot; b.shade *= 1.0 - foot; b.hollow *= 1.0 - foot; b.slope = mix(b.slope, vec2(0.0, 0.7 * smoothstep(0.05 + px, 0.0, pl - v) * smoothstep(0.06, 0.02, px)), foot); tint = mix(tint, mix(h.base, ${colour('#8d8780')}, 0.5) * 0.8, foot); if (foot > 0.5) k = MAT_LIMESTONE_ROUGH;
     if (pl > 0.55 && !q.moved && q.axes > 0 && q.i >= 0 && q.i < q.axes && (uint(q.i) + h.seed) % 3u != 0u && mainHole.y > 0.4 && px < 0.4) { float iron, dark = cellar((q.f.x - 0.5) * q.w, v, pl, pxs, iron); tint = mix(tint, mix(vec3(0.012), vec3(0.05), iron), dark); b.hollow = max(b.hollow, dark * 0.5); }
@@ -276,6 +292,7 @@ in vec3 vBar; flat in ivec3 vWhat;
 void main() { if (vWhat.x == 9 && railing(vBar.xy, int(vBar.z + 0.5), fwidth(vBar.x)) < 0.4) discard; }`;
 export const nearFs = (index, materials) => `${COMMON}${GBUFFER_OUT}${surfaces(index, materials)}${PANE}${PIECES}${PROFILES_GLSL}${BANDS}${COAT}${RAILINGS_GLSL}${SHUTTERS}${SHUTTER_SKIN}
 #define M_YARD ${MAT.yard}
+#define M_BASE ${MAT.base}
 #define M_SHUTTER ${MAT.shutter}
 in vec3 vP; in vec3 vNrm; in vec3 vBar; in vec2 vUv; flat in uvec4 vA, vB, vC, vD; flat in ivec3 vWhat; flat in uint vSeed; in float vOpen; in float vAlong; flat in float vLayer;
 uniform vec3 uOrigin; uniform highp sampler2DArray tSkyVis;
@@ -293,8 +310,9 @@ void main() {
   } else {
     s.normal = n; s.ao = m == M_BARS ? 0.9 : pow(vOpen, STEEP); bool lying = abs(n.y) > 0.7; vec3 R = lying ? vec3(1.0, 0.0, 0.0) : T; vec2 tex = lying ? vec2(vP.x, -vP.z) : p, dx = dFdx(tex), dy = dFdy(tex); Spot w = Spot(p, tex, gentle(dx, dy), gentle(dy, dx), px, R, normalize(cross(n, R)), 0.5 * (1.0 - vOpen) + 0.5 * smoothstep(-0.3, -0.8, n.y), 0.9 * (1.0 - vOpen) + 0.35 * smoothstep(0.5, 0.9, n.y), 0.0);
     if (piece > 0 && m != M_BARS) { vec2 r = texture(NORMALS, vec3(vUv, float(piece))).xy * 2.0 - 1.0; if (dot(n, f) > 0.9) { s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
-    bool yard = m == M_YARD; if (m == M_WALL || m == M_TRIM || m == M_CORNICE || yard || m == M_STONE) {
+    bool yard = m == M_YARD; if (m == M_WALL || m == M_TRIM || m == M_CORNICE || yard || m == M_STONE || m == M_BASE) {
       int k; vec3 tint; coat(h, m == M_TRIM || m == M_CORNICE, yard, y, k, tint); if (m == M_STONE) { Look l = look(m, h, vSeed); k = l.k; tint = l.tint; }
+      if (m == M_BASE) { k = h.baseMat; tint = h.base; }
       if (m == M_TRIM || m == M_CORNICE) tint *= sooty(h, piece > 0 ? smoothstep(JUTS.x, JUTS.y, textureLod(tFacA, vec3(vUv, float(piece)), 1.0).HEIGHT * 2.0 - 0.5) : 1.0);
       if ((m == M_TRIM || m == M_CORNICE) && n.y > 0.75) tint = mix(tint, ZINC, 0.7);                                       // sheet metal on what lies in the rain
       if (m == M_CORNICE) { float gaps = between(vUv.y, vAlong, px, h.cornice); w.hollow = max(w.hollow, gaps); s.ao *= 1.0 - 0.6 * gaps; s.extra = 0.8 * gaps; }

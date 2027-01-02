@@ -29,6 +29,7 @@ import objects_places as S
 import pack_names as N
 import packlib as P
 import places_own as O
+from facade_designs import GATE_HERE, SECOND_HERE, SHOP_HERE
 from modules.ground import SIGNS
 from names_walls import AWNED, CLOSED, GATE, OLD, SECOND, WIDEST
 from surface import Surface
@@ -135,6 +136,7 @@ class Ground:
         ends = [signed(slope) * W.LIFT_UNIT, signed(slope >> 8) * W.LIFT_UNIT] if slope and wall.kind in (W.STREET_WALL, W.OPEN) else None          # slopeOf() and slopes() in layout.js
         self.before = (lambda u: ends[0] + (ends[1] - ends[0]) * u / wall.length) if ends else (lambda u: 0.0)
         self.free = np.ones(wall.n, bool)
+        self.kinds = None                                           # of a designed front: which axes have the second kind of shop front
 
     def lift(self, u):
         """How far a front with this middle is moved to stand on the ground, None if there is no room for it: as lift() in layout.js."""
@@ -145,7 +147,7 @@ class Ground:
 
     def carries(self, first, count):
         """Can a shop stand here: are the axes free, and can one enter it from the pavement all along?"""
-        if not self.free[first:first + count].all():
+        if not self.free[first:first + count].all() or self.wall.pair[first] == 2 or self.wall.pair[first + count - 1] == 1 or self.kinds is not None and len(set(self.kinds[first:first + count])) > 1:
             return False
         wall, a, b = self.wall, first, first + count - 1
         up = self.lift((wall.middle(a) + wall.middle(b)) / 2)
@@ -258,7 +260,9 @@ def dress(ground, f, name, rng):
     if f.kind == "vacant" and ground.shut != "plain":
         f.flags |= CLOSED
         return
-    if ground.second != "plain" and (ground.shop == FANCY if OLD_KIND.search(name) and FANCY in (ground.shop, ground.second) else rng.random() < SECOND_SHARE):
+    if ground.kinds is not None:
+        f.flags |= SECOND * bool(ground.kinds[f.first])
+    elif ground.second != "plain" and (ground.shop == FANCY if OLD_KIND.search(name) and FANCY in (ground.shop, ground.second) else rng.random() < SECOND_SHARE):
         f.flags |= SECOND
     if wall.house.awning and wall.kind == W.STREET_WALL and wall.bottom < 1 and wall.house.h >= N.AWNING["low"] + N.AWNING["height"] and R.KINDS[f.kind][6] > 0 and rng.random() < AWNING_SHARE:
         f.flags |= AWNED
@@ -276,6 +280,17 @@ def doors_of(walls):
     return out
 
 
+def designed(ground, plan, named, fronts):
+    """Leaves only the designed shop windows of a wall free and sets its gates; each place with a door of its own (named: hotels, theatres ...) gets the gate nearest to it.  -> has it a gate?"""
+    ground.free &= (plan == SHOP_HERE) | (plan == SECOND_HERE)
+    ground.kinds = plan == SECOND_HERE
+    at, who = np.flatnonzero((plan == GATE_HERE) & (ground.wall.pair != 2)), {}
+    for u0, u1, k, kind in named if len(at) else []:
+        who.setdefault(int(at[np.abs([ground.wall.centre(a) - (u0 + u1) / 2 for a in at]).argmin()]), (k, kind))
+    fronts += [Front(int(a), 2 if ground.wall.pair[a] else 1, *who.get(int(a), (-1, "")), flags=GATE) for a in at]
+    return len(at) > 0
+
+
 def region_fronts(r, walls, doors, mine):
     """-> {wall of the region: [Front]}, counts.  mine: rows of the shops whose house belongs to the region"""
     s, kinds, texts = N.objects()["shop"], N.code("shop"), N.shop_names()
@@ -290,7 +305,7 @@ def region_fronts(r, walls, doors, mine):
             own[i].append(k)
             continue
         if kind in WHOLE_HOUSES or s["osm"][k] in S.ALONE:
-            whole.add(int(region.src[i, 6]))
+            whole.add(region.home(i))
         u0, u1 = np.clip(w[1] + np.array([s["from_"][k], s["to"][k]], float) - s["along"][k], 0, w[2])
         if kind in OVER_THE_DOOR and not s["plate"][k]:
             gates[i].append((u0, u1, k, kind))
@@ -300,9 +315,9 @@ def region_fronts(r, walls, doors, mine):
     region.level([w for i, w in wall_of.items() if i in here or i in own or w.kind == W.STREET_WALL and int(W.field(w.house.row, "flags")) & T.FLAG_SHOPS], surface)
     main = {}
     for i, wall in wall_of.items():
-        by_house[int(region.src[i, 6])].append(i)
+        by_house[region.home(i)].append(i)
         if wall.gate != W.NO_GATE:
-            main[int(region.src[i, 6])] = i
+            main[region.home(i)] = i
     known = collections.defaultdict(list)
     for (house, k), ds in doors.items():
         w = walls[house][k]
@@ -318,6 +333,9 @@ def region_fronts(r, walls, doors, mine):
             used[word].append(np.array([s["e"][k], s["n"][k]]))
     for house, mine_ in by_house.items():
         grounds, told = {i: Ground(wall_of[i]) for i in mine_}, False
+        for i in mine_:                                             # fronts that somebody designed (facade_designs.py): shops and gates stand where he saw them
+            if i in region.plans:
+                told |= designed(grounds[i], region.plans[i], gates[i], out[i])
         entrances = sum(len(known[i]) for i in mine_)
         for i in mine_:                                             # 0. places with fronts of their own
             for k in own[i]:
@@ -330,7 +348,7 @@ def region_fronts(r, walls, doors, mine):
                 count["place of its own"] += 1
         for i in mine_:                                             # 1. doors of the map, and hotels, theatres ...
             g, wall = grounds[i], wall_of[i]
-            if not g.doors:
+            if not g.doors or i in region.plans:
                 continue
             wish = [] if g.hall else [(u, main_, -1, "") for u, main_ in known[i] if main_ or entrances == 1 or not any(abs(u - (a + b) / 2) < OWN_DOOR for a, b, *_ in here[i])]
             wish += [((u0 + u1) / 2, True, k, kind) for u0, u1, k, kind in gates[i]]
@@ -381,8 +399,9 @@ def region_fronts(r, walls, doors, mine):
             count["house without a door"] += a is None
         for i in mine_:                                             # 4. invented shops
             g, wall = grounds[i], wall_of[i]
-            share = float(W.field(wall.house.row, "shopShare")) if g.windows else 0.0
-            if share > 0 and not g.hall and wall.kind == W.STREET_WALL and house not in whole:
+            plan = i in region.plans
+            share = 0.0 if not g.windows else 1.0 if plan else float(W.field(wall.house.row, "shopShare"))
+            if share > 0 and not g.hall and (wall.kind == W.STREET_WALL or plan) and house not in whole:
                 places = [Place(k, u0, u1, kind, 0, 0) for u0, u1, k, kind in here[i]]
                 rng = N.dice("unmapped", round(float(wall.a[0])), round(float(wall.a[1])))
                 before = len(out[i])

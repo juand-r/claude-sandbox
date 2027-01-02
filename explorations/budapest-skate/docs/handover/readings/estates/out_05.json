@@ -1,0 +1,450 @@
+{
+ "estate": 5,
+ "name": "Vizafogó: Párkány utca, Népfürdő utca, Esztergomi út, and Angyalföld west: Dunyov István utca, Gidófalvy Lajos utca",
+ "at": [
+  1835,
+  3537
+ ],
+ "photos_used": [
+  2,
+  3,
+  4,
+  5,
+  6,
+  9,
+  10,
+  12,
+  13,
+  14,
+  15,
+  17,
+  18,
+  19,
+  "Park, Duna Tower, 2021 Vizafogó.jpg",
+  "Apálystrasse, Park, zehnstöckige Plattenbau, 2022 Angyalföld.jpg",
+  "Dunyov István utca.jpg",
+  "Fitnesspark, Tischtennis, Park, 2024 Vizafogó.jpg",
+  "Budapest, Göncz Árpád városközpont, villamos, 7.jpg",
+  "Tüzér Straße 62, 2024 Angyalföld.jpg"
+ ],
+ "photos_useless": [
+  0,
+  1,
+  7,
+  8,
+  11,
+  16,
+  "Gehweg, Park, Postbriefkästen, 2021 Vizafogó.jpg",
+  "Großwohnsiedlung Park, 2021 Vizafogó.jpg",
+  "Europe Tower from Árpád Bridge, 2017 Vizafogó.jpg"
+ ],
+ "years": [
+  2020,
+  2026
+ ],
+ "share_painted": 0.2,
+ "raw": "grey beige gravel panels with smooth lighter joints; in the sun almost white, in the shade grey; fields between the windows yellow ochre along Párkány utca",
+ "colours": [
+  [
+   "white to pale grey",
+   0.5
+  ],
+  [
+   "cream to pale beige",
+   0.35
+  ],
+  [
+   "ochre beige",
+   0.15
+  ]
+ ],
+ "accents": [
+  [
+   "yellow ochre, pale yellow",
+   0.35
+  ],
+  [
+   "orange brown, amber brown glass",
+   0.25
+  ],
+  [
+   "dark brown",
+   0.15
+  ],
+  [
+   "blue, grey blue",
+   0.15
+  ],
+  [
+   "dark green, crimson (ground floor)",
+   0.1
+  ]
+ ],
+ "where": [
+  [
+   "fields between the windows, one over the other",
+   0.35
+  ],
+  [
+   "parapets of balconies and loggias",
+   0.45
+  ],
+  [
+   "frames and doors of the ground floor",
+   0.15
+  ],
+  [
+   "steel frame around the loggias at the narrow end",
+   0.05
+  ]
+ ],
+ "loggias": "Párkány utca: steel balconies in front of the wall, one column per flat, amber glass or white sheet; Népfürdő utca: pairs of recessed loggias, half of them glazed in, parapets blue, grey or white; Dunyov István utca: one column of recessed loggias per unit, a third glazed in",
+ "windows": "white plastic, two parts, white shutter boxes; narrow single windows beside the staircases; air conditioners beside the balconies",
+ "ground_floor": "flats on a brick red or grey socle along Párkány utca, flower boxes and parked cars in front; shops behind large panes in the five-storey houses and in Dunyov István utca",
+ "entrances": "recess with a dark metal door, one or two steps; at Angyalföldi út a flat concrete canopy on two side walls, 1.5 m in front of the wall",
+ "roof": "flat; lift heads as light as the wall, one per staircase, telephone aerials on the high blocks along Róbert Károly körút; five-storey houses with dark pitched roofs",
+ "storeys": [
+  [
+   11,
+   0.43
+  ],
+  [
+   10,
+   0.12
+  ],
+  [
+   9,
+   0.03
+  ],
+  [
+   8,
+   0.05
+  ],
+  [
+   7,
+   0.03
+  ],
+  [
+   6,
+   0.02
+  ],
+  [
+   5,
+   0.22
+  ],
+  [
+   4,
+   0.1
+  ]
+ ],
+ "ends": "raw and plain, without windows, sometimes with advertising boards at the foot; narrow ends of the long wings in Népfürdő utca with two columns of loggias",
+ "around": "wide parks with old trees between the lines, paths of grey and yellow concrete stones, benches and table tennis of concrete, flower baskets on the lamp posts of Párkány utca, parking at right angles on both sides, kindergartens with coloured plank fences, glass office towers along Róbert Károly körút",
+ "sure": 2,
+ "special": "the long row Párkány utca 12-46 with ochre fields and amber balcony glass; four large Z-shaped blocks in Népfürdő utca; five-storey houses with pitched roofs and green, blue or crimson ground-floor frames",
+ "blocks": [
+  {
+   "where": "Párkány utca 12-46, row of eighteen units, every few units shifted by half a depth",
+   "id": "w128578203",
+   "ids": [
+    "w128578203",
+    "w128578223",
+    "w128578196",
+    "w128578214",
+    "w128578221",
+    "w128578210",
+    "w128578215",
+    "w128578204",
+    "w128578209",
+    "w128578197",
+    "w128578189",
+    "w128578217",
+    "w128578199",
+    "w128578191",
+    "w128578206",
+    "w128578200",
+    "w128578212",
+    "w128578208"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige gravel panels, smooth light joints and upright ribs at the units",
+   "accent": "yellow ochre, pale yellow",
+   "accent_where": "east side: fields between the windows yellow ochre or pale yellow over the full height, about a third of the wall; one column of steel balconies per flat, parapets of amber brown glass or white sheet, mixed; gables raw, without windows or with one column",
+   "photo": "5; Fitnesspark, Tischtennis, Park, 2024 Vizafogó.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Népfürdő utca 15/a-f, block in the form of a Z with two long wings",
+   "id": "w128578194",
+   "ids": [
+    "w128578194"
+   ],
+   "storeys": 11,
+   "main": "white, seen from 200 m",
+   "accent": "dark (glazed loggias)",
+   "accent_where": "pairs of recessed loggias in two dark columns per staircase; row of large lift heads on the roof",
+   "photo": "4",
+   "sure": 2
+  },
+  {
+   "where": "Népfürdő utca 17/a-f, the same form",
+   "id": "w128578201",
+   "ids": [
+    "w128578201"
+   ],
+   "storeys": 11,
+   "main": "white to pale grey (photograph blurred)",
+   "accent": "blue",
+   "accent_where": "narrow end with two columns of loggias in a blue steel frame, parapets white or pale orange",
+   "photo": "3",
+   "sure": 2
+  },
+  {
+   "where": "Népfürdő utca 19/a-f, the same form",
+   "id": "w128578220",
+   "ids": [
+    "w128578220"
+   ],
+   "storeys": 11,
+   "main": "raw grey or pale grey, seen in the shade behind trees",
+   "accent": "none seen",
+   "accent_where": "",
+   "photo": "2",
+   "sure": 1
+  },
+  {
+   "where": "Népfürdő utca 21/a-f, the same form",
+   "id": "w128578192",
+   "ids": [
+    "w128578192"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels",
+   "accent": "grey blue to green blue",
+   "accent_where": "pairs of recessed loggias with grey blue and green blue parapets, one pair beside each staircase; between them columns of small staircase windows",
+   "photo": "Park, Duna Tower, 2021 Vizafogó.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Dunyov István utca 5-7",
+   "id": "w129080348",
+   "ids": [
+    "w129080348"
+   ],
+   "storeys": 11,
+   "main": "raw pale beige panels, almost white in the sun",
+   "accent": "orange brown",
+   "accent_where": "parapets of the loggia column orange brown; west gable plain, without windows; ground floor of shops set back behind concrete pillars",
+   "photo": "Dunyov István utca.jpg; Apálystrasse, Park, zehnstöckige Plattenbau, 2022 Angyalföld.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dunyov István utca 14-16 and 10-12, two shifted units",
+   "id": "w129080352",
+   "ids": [
+    "w129080352",
+    "w129080344"
+   ],
+   "storeys": 11,
+   "main": "raw pale beige panels",
+   "accent": "dark brown, some pinkish",
+   "accent_where": "columns of dark glazed loggias; gable plain",
+   "photo": "Dunyov István utca.jpg; Apálystrasse, Park, zehnstöckige Plattenbau, 2022 Angyalföld.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Angyalföldi út 35-37 and 39-41, two shifted units",
+   "id": "w129080339",
+   "ids": [
+    "w129080339",
+    "w129080367"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige panels, yellow beige in the evening sun",
+   "accent": "brown",
+   "accent_where": "strips between the staircase windows brown; entrances under flat concrete canopies on two walls",
+   "photo": "6; 12",
+   "sure": 3
+  },
+  {
+   "where": "Angyalföldi út 29-31",
+   "id": "w129080355",
+   "ids": [
+    "w129080355"
+   ],
+   "storeys": 11,
+   "main": "raw beige panels",
+   "accent": "brown",
+   "accent_where": "south side with columns of dark brown loggias; gable of large panels with light joints",
+   "photo": "6",
+   "sure": 2
+  },
+  {
+   "where": "Apály utca 4/a-b",
+   "id": "w129080378",
+   "ids": [
+    "w129080378"
+   ],
+   "storeys": 11,
+   "main": "pale beige, seen only between trees",
+   "accent": "",
+   "accent_where": "",
+   "photo": "14",
+   "sure": 1
+  },
+  {
+   "where": "Kassák Lajos utca 62-66",
+   "id": "w129080341",
+   "ids": [
+    "w129080341"
+   ],
+   "storeys": 11,
+   "main": "pale grey white",
+   "accent": "none seen",
+   "accent_where": "north gable plain with one column of windows; lift heads in the same colour",
+   "photo": "14",
+   "sure": 2
+  },
+  {
+   "where": "Kassák Lajos utca 78 (corner of Róbert Károly körút)",
+   "id": "w129080388",
+   "ids": [
+    "w129080388"
+   ],
+   "storeys": 11,
+   "main": "cream",
+   "accent": "orange apricot; dark green",
+   "accent_where": "column of balconies at the corner with rounded parapets orange apricot; single loggias with dark green parapets; grey box with many telephone aerials on the roof",
+   "photo": "Budapest, Göncz Árpád városközpont, villamos, 7.jpg; 9; 19",
+   "sure": 3
+  },
+  {
+   "where": "Róbert Károly körút 45 / Kassák Lajos utca 87",
+   "id": "w129080354",
+   "ids": [
+    "w129080354"
+   ],
+   "storeys": 11,
+   "main": "dark grey brown raw panels, gable light",
+   "accent": "none",
+   "accent_where": "gable pale with two advertising boards at the foot; white windows close together",
+   "photo": "9; 19",
+   "sure": 2
+  },
+  {
+   "where": "Gidófalvy Lajos utca 25-35, row of six units along 45 degrees, each shifted",
+   "id": "w129080999",
+   "ids": [
+    "w129080999",
+    "w129080994",
+    "w129080995",
+    "w129080991",
+    "w129081007",
+    "w129080996"
+   ],
+   "storeys": 11,
+   "main": "cream to pale beige",
+   "accent": "beige brown; red brown",
+   "accent_where": "fields between the windows a tone darker; two recessed columns of loggias per unit with red brown or orange brown parapets; aerials on the lift head",
+   "photo": "Tüzér Straße 62, 2024 Angyalföld.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Gidófalvy Lajos utca 1-23, three rows of four units",
+   "id": "w129081000",
+   "ids": [
+    "w129081000",
+    "w699050205",
+    "w699050204",
+    "w699050203",
+    "w129080989",
+    "w699050202",
+    "w699050201",
+    "w699050200",
+    "w129080993",
+    "w699050199",
+    "w699050198",
+    "w699050197"
+   ],
+   "storeys": 10,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Párkány utca 13-23 and Esztergomi út 16-28, two lines around a court",
+   "id": "w128576828",
+   "ids": [
+    "w128576828",
+    "w128576835"
+   ],
+   "storeys": 5,
+   "main": "raw grey gravel panels",
+   "accent": "blue, crimson red",
+   "accent_where": "frames, doors and grilles of the ground floor blue on the side of Párkány utca, crimson red in the court; balconies with dark grey upright bars; dark roof of 30 degrees with small gables above the bays",
+   "photo": "13; 17",
+   "sure": 3
+  },
+  {
+   "where": "Párkány utca 25-35 and Esztergomi út 32-44, the same type",
+   "id": "w128576844",
+   "ids": [
+    "w128576844",
+    "w128576837"
+   ],
+   "storeys": 5,
+   "main": "raw grey gravel panels",
+   "accent": "dark green",
+   "accent_where": "large shop windows and doors of the ground floor in dark green frames; gable raw with a sign; dark pitched roof",
+   "photo": "10; 15; 4",
+   "sure": 3
+  },
+  {
+   "where": "Kassák Lajos utca 69 / Gidófalvy Lajos utca 6",
+   "id": "w593934602",
+   "ids": [
+    "w593934602"
+   ],
+   "storeys": 5,
+   "main": "white",
+   "accent": "yellow",
+   "accent_where": "balcony parapets yellow; shops in the ground floor",
+   "photo": "18",
+   "sure": 2
+  },
+  {
+   "where": "Angyalföldi út 30-34, newer house",
+   "id": "w237142375",
+   "ids": [
+    "w237142375"
+   ],
+   "storeys": 9,
+   "main": "ochre beige",
+   "accent": "brown",
+   "accent_where": "corner house of about 1995 with an arcade of square pillars over two storeys, dark brown steel balconies",
+   "photo": "6",
+   "sure": 2
+  },
+  {
+   "where": "Népfürdő utca 9, Viza utca 9, Vizafogó sétány, Párkány utca 4-8, newer houses around courts",
+   "id": "w158800020",
+   "ids": [
+    "w158800020",
+    "w158800022",
+    "w158800027",
+    "w158800028",
+    "w158800030",
+    "w158800016"
+   ],
+   "storeys": 6,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

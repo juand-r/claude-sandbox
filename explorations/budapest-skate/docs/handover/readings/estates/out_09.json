@@ -1,0 +1,361 @@
+{
+ "estate": 9,
+ "name": "Angyalföld, north: Gyöngyösi utca, Madarász Viktor utca, Tomori utca, Babér utca",
+ "at": [
+  2879,
+  5683
+ ],
+ "photos_used": [
+  2,
+  4,
+  8,
+  10,
+  "Budapest, ÁNTSZ kémény, kilátás, 2.jpg",
+  "Budapest, ÁNTSZ kémény, kilátás, 7.jpg",
+  "Budapest, ÁNTSZ kémény, kilátás, 8.jpg",
+  "Budapest, ÁNTSZ kémény, kilátás, 1.jpg",
+  "Budapest, Angyalföldi erőmű, kémény, kilátás, 9.jpg",
+  "Tripolisz (2).jpg",
+  "Tripolisz (8).jpg",
+  "Tripolisz (13).jpg",
+  "Tripolisz (20).jpg",
+  "Tripolisz (21).jpg"
+ ],
+ "photos_useless": [
+  0,
+  1,
+  3,
+  5,
+  6,
+  7,
+  9,
+  "Tripolisz (5).jpg",
+  "Tripolisz (10).jpg",
+  "Tripolisz (24).jpg",
+  "Tripolisz (30).jpg",
+  "Tripolisz (35).jpg",
+  "Tripolisz (40).jpg",
+  "Budapest, ÁNTSZ kémény, kilátás, 3-6, 9-19"
+ ],
+ "years": [
+  2019,
+  2025
+ ],
+ "share_painted": 0.65,
+ "raw": "grey gravel panels with light joints, lighter (pale beige) in the sun; fields between the windows pale yellow or ochre even on blocks that are not insulated",
+ "colours": [
+  [
+   "white to pale warm grey",
+   0.55
+  ],
+  [
+   "cream to pale beige",
+   0.3
+  ],
+  [
+   "apricot ochre",
+   0.15
+  ]
+ ],
+ "accents": [
+  [
+   "yellow ochre, pale yellow",
+   0.5
+  ],
+  [
+   "orange, orange ochre",
+   0.2
+  ],
+  [
+   "dusty red",
+   0.1
+  ],
+  [
+   "brown orange parapets",
+   0.15
+  ],
+  [
+   "pale blue",
+   0.05
+  ]
+ ],
+ "where": [
+  [
+   "fields of one window, one over the other in columns",
+   0.45
+  ],
+  [
+   "parapets of the balconies",
+   0.25
+  ],
+  [
+   "whole bays of loggias",
+   0.15
+  ],
+  [
+   "scattered single fields with thin lines",
+   0.1
+  ],
+  [
+   "gable with a stepped band",
+   0.05
+  ]
+ ],
+ "loggias": "mostly open balconies of steel in front of the wall, 3 to 4 m wide, one column per flat, parapets of steel sheet or frosted glass in brown orange, green, dark red or grey; few glazed in; the slabs at Faludi utca and the six-storey houses have recessed loggias in pairs",
+ "windows": "white plastic, one or two parts, narrow ones (0.8 m) beside the balcony doors; white shutters; air conditioners beside the balconies",
+ "ground_floor": "raised ground floor with flats and bars at the windows, grey or brick red socle, planted strip with a low green fence; garages in the six-storey houses of Csuka utca",
+ "entrances": "small, on the side of the car park, a few steps, flat canopy",
+ "roof": "flat; lift heads of raw concrete, one per staircase, about 7 x 5 x 3 m, with pipes, aerials and dishes; on the lower houses rows of short chimneys with metal hoods",
+ "storeys": [
+  [
+   12,
+   0.03
+  ],
+  [
+   11,
+   0.27
+  ],
+  [
+   9,
+   0.03
+  ],
+  [
+   8,
+   0.06
+  ],
+  [
+   7,
+   0.03
+  ],
+  [
+   6,
+   0.18
+  ],
+  [
+   5,
+   0.31
+  ],
+  [
+   4,
+   0.09
+  ]
+ ],
+ "ends": "plain, without windows, raw or in the main colour; one with an orange stepped band; gables of units shifted by half a depth, so that every second staircase makes a corner",
+ "around": "lawns with big planes and poplars, green fences, parking along the kerb, pavements of grey zigzag stones, red and grey parking machines; the brick church with two towers at Babér utca; rows of old houses with pitched roofs between the blocks; high-voltage masts along Göncöl utca",
+ "sure": 3,
+ "special": "the row of Gyöngyösi utca with about 130 brown orange balconies and the stepped orange band on the gable; Tomori utca 17-23 with scattered orange fields and thin lines",
+ "blocks": [
+  {
+   "where": "Gyöngyösi utca south side, one row of 159 m with eight staircases",
+   "id": "w124148048",
+   "ids": [
+    "w124148048"
+   ],
+   "storeys": 11,
+   "main": "pale warm grey to white, painted",
+   "accent": "yellow ochre; brown orange; west gable orange, pale mint",
+   "accent_where": "fields of one window with its parapet (about 1.5 x 2.9 m) yellow ochre beside some of the balcony columns, in columns over the full height; balcony parapets brown orange steel sheet, some grey or yellow; west gable pale grey green with one orange band, 2.5 m wide, that runs from top to bottom in steps, and a pale mint rectangle of about 5 x 6 m; ground floor pale yellow",
+   "photo": "Budapest, ÁNTSZ kémény, kilátás, 2.jpg; Budapest, ÁNTSZ kémény, kilátás, 8.jpg; Tripolisz (8).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Tomori utca 17, 19, 21, 23, row of four units",
+   "id": "w124148059",
+   "ids": [
+    "w124148059",
+    "w124148057",
+    "w124148052",
+    "w124148047"
+   ],
+   "storeys": 11,
+   "main": "white to very pale grey, painted",
+   "accent": "orange ochre",
+   "accent_where": "single fields of half a window to one window, scattered, joined by thin orange lines (about 0.25 m) at the height of the floors; steel balconies with dark red or grey parapets; lift heads raw concrete",
+   "photo": "Budapest, ÁNTSZ kémény, kilátás, 2.jpg; 10",
+   "sure": 3
+  },
+  {
+   "where": "Madarász Viktor utca 29-43, row of eight units in two groups, each shifted",
+   "id": "w124148170",
+   "ids": [
+    "w124148170",
+    "w124148175",
+    "w124148168",
+    "w124148171",
+    "w124148174",
+    "w124148176",
+    "w124148169",
+    "w124148172"
+   ],
+   "storeys": 11,
+   "main": "raw grey gravel panels with light joints, window bays pale beige",
+   "accent": "pale yellow; green",
+   "accent_where": "fields between the windows, one above the other, pale yellow over the full height; balconies with parapets of green or frosted glass in steel frames; gables raw and without windows, hedge and flowers at the foot",
+   "photo": "4; Budapest, ÁNTSZ kémény, kilátás, 7.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Madarász Viktor utca 25 and 27",
+   "id": "w124148173",
+   "ids": [
+    "w124148173",
+    "w124148167"
+   ],
+   "storeys": 11,
+   "main": "cream, lower storeys pale taupe beige, painted",
+   "accent": "orange yellow",
+   "accent_where": "fields at the balconies orange yellow; grey socle; white shutters",
+   "photo": "Tripolisz (2).jpg; 8; Budapest, ÁNTSZ kémény, kilátás, 7.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Faludi utca, two slabs at right angles to Váci út (41 m each)",
+   "id": "w125773557",
+   "ids": [
+    "w125773557",
+    "w125773566"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels, gable pale cream beige",
+   "accent": "dark brown",
+   "accent_where": "double columns of loggias with dark parapets in the long side; gable plain, of large panels with fine joints",
+   "photo": "Budapest, ÁNTSZ kémény, kilátás, 7.jpg; Budapest, ÁNTSZ kémény, kilátás, 8.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Váci út 161-167, tall slab beside the road",
+   "id": "r17669183",
+   "ids": [
+    "r17669183"
+   ],
+   "storeys": 9,
+   "main": "white, painted",
+   "accent": "black (glazed strips), pale blue and blue grey in the lower half",
+   "accent_where": "upright white ribs and between them strips of dark glazed loggias over the full height; fields between the windows pale blue to blue grey in the lower five storeys; gable white with two columns of small square windows; large white lift houses, aerials and solar panels on the roof. The photograph shows eleven storeys, the map says nine",
+   "photo": "Budapest, ÁNTSZ kémény, kilátás, 1.jpg; Budapest, ÁNTSZ kémény, kilátás, 7.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Csuka utca 2-6",
+   "id": "w124148050",
+   "ids": [
+    "w124148050"
+   ],
+   "storeys": 6,
+   "main": "apricot ochre, painted",
+   "accent": "dusty red",
+   "accent_where": "bays of loggias (two windows wide) dusty red over the full height with dark grey steel parapets; staircase windows tall, of six panes, white frames; socle brick red; thin dusty red strip below the roof",
+   "photo": "Budapest, ÁNTSZ kémény, kilátás, 2.jpg; Tripolisz (2).jpg; Tripolisz (20).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Csuka utca 1-5 and Tomori utca 10-14, 9/a-c",
+   "id": "w124148045",
+   "ids": [
+    "w124148045",
+    "w124148055",
+    "w124148051"
+   ],
+   "storeys": 6,
+   "main": "white to pale grey, painted",
+   "accent": "pale grey green, brown",
+   "accent_where": "corner loggias one over the other with grey or brown parapets; ground floor with a dark strip of garage doors and glass bricks; gable plain white with graffiti at the foot",
+   "photo": "Tripolisz (8).jpg; Budapest, ÁNTSZ kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Kárász utca 2-6",
+   "id": "w124148046",
+   "ids": [
+    "w124148046"
+   ],
+   "storeys": 6,
+   "main": "pale grey, painted",
+   "accent": "none seen",
+   "accent_where": "",
+   "photo": "Budapest, ÁNTSZ kémény, kilátás, 2.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Babér utca 19-25, row of four units",
+   "id": "w124147907",
+   "ids": [
+    "w124147907",
+    "w124147914",
+    "w124147913",
+    "w124147917"
+   ],
+   "storeys": 5,
+   "main": "pale beige, painted",
+   "accent": "yellow ochre",
+   "accent_where": "fields between the windows yellow ochre in columns; steel balconies with dark grey parapets; lawn of 15 m in front",
+   "photo": "Tripolisz (13).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Babér utca 27-41",
+   "id": "w124147910",
+   "ids": [
+    "w124147910",
+    "w124147909",
+    "w124147906",
+    "w124147915",
+    "w124147916",
+    "w124147912",
+    "w124147905",
+    "w124147908"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige panels, gables grey",
+   "accent": "ochre",
+   "accent_where": "fields between the windows ochre; balconies with grey parapets",
+   "photo": "Tripolisz (21).jpg",
+   "sure": 2
+  },
+  {
+   "where": "Gyöngyösi utca 18-28, two groups of three units",
+   "id": "w124148058",
+   "ids": [
+    "w124148058",
+    "w124148053",
+    "w124148060",
+    "w124148061",
+    "w124148056",
+    "w124148049"
+   ],
+   "storeys": 5,
+   "main": "white to cream, painted",
+   "accent": "yellow ochre; orange red",
+   "accent_where": "fields between the windows yellow ochre; balcony parapets orange red",
+   "photo": "2",
+   "sure": 2
+  },
+  {
+   "where": "Berettyó utca 5-9 and Tomori utca 25-27, newer houses",
+   "id": "w124239077",
+   "ids": [
+    "w124239077",
+    "w124239065"
+   ],
+   "storeys": 12,
+   "main": "cream, white",
+   "accent": "none",
+   "accent_where": "seen only from far, upper storeys with balconies",
+   "photo": "Budapest, ÁNTSZ kémény, kilátás, 8.jpg",
+   "sure": 1
+  },
+  {
+   "where": "five-storey rows south of the estate along the brook Rákos-patak (not on the list)",
+   "id": null,
+   "ids": [],
+   "storeys": 5,
+   "main": "cream, pale yellow, white or pale grey, each row its own",
+   "accent": "yellow; orange in the lower two storeys of one",
+   "accent_where": "long sides with small steel balconies, flat roofs with large white chimney or lift blocks; gable plain",
+   "photo": "Budapest, Angyalföldi erőmű, kémény, kilátás, 9.jpg",
+   "sure": 2
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

@@ -40,8 +40,9 @@ def test_large_houses_are_no_palaces():
 def test_secession_grows_with_the_storeys():
     share = lambda quarter, levels: np.mean([style(quarter, levels=levels, dice=d) == "secession" for d in np.linspace(0, 0.999, 200)])
     assert share("Belváros", 6) > 0.6 and share("Belváros", 4) < 0.05
-    assert share("Terézváros", 6) < 0.1
-    assert abs(share("Palotanegyed", 5) - S.SECESSION_SHARE[1]) < 0.01
+    assert share("Terézváros", 6) < 0.25 < share("Erzsébetváros", 5)
+    assert abs(share("Magdolnanegyed", 5) - S.SECESSION_SHARE[1] * S.SECESSION_BY_HEIGHT[0]) < 0.01           # a quarter without a count of its own
+    assert share("Palotanegyed", 4) < share("Palotanegyed", 5) < share("Palotanegyed", 6)
 
 
 def test_photographs_go_first():

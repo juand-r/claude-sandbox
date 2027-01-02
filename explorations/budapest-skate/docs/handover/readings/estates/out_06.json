@@ -1,0 +1,356 @@
+{
+ "estate": 6,
+ "name": "Kelenföld, west: Etele út 63-73, Fraknó utca, Bártfai utca, Hadak útja, Vahot utca",
+ "at": [
+  -919,
+  -3374
+ ],
+ "photos_used": [
+  1,
+  4,
+  6,
+  8,
+  9,
+  11,
+  12,
+  "Tram line 1 extension under construction, 2019 Kelenföld.jpg",
+  "HAMM úthenger az 1-es villamosvonal meghoszabbításán, 2019 Kelenföld.jpg",
+  "Közterület-felügyelet Fraknó utcai iroda, 2018 Újbuda.jpg",
+  "MOL Park, Etele út, 2018 Újbuda.jpg",
+  "Budapest, Kelenföld, 5.jpg",
+  "Budapest, Kelenföld, 4.jpg",
+  "Tram 1 (2025), 'Bikás park M' tram stop, 2020 Kelenföld.jpg",
+  "Kelenföld látképe a magasból.jpg"
+ ],
+ "photos_useless": [
+  0,
+  2,
+  3,
+  5,
+  7,
+  10,
+  13,
+  "'Bártfai utca' tram stop, 2020 Kelenföld.jpg",
+  "Budapest Cultural Center, 2020 Kelenföld.jpg",
+  "Bikás Park, 'American Cars', 2021 Kelenföld.jpg"
+ ],
+ "years": [
+  2018,
+  2025
+ ],
+ "share_painted": 0.55,
+ "raw": "dark grey brown gravel panels with a strict grid of white joints (rows south of Etele út); pale grey beige panels with joints of almost the same tone (rows along Tétényi út)",
+ "colours": [
+  [
+   "white",
+   0.55
+  ],
+  [
+   "warm light grey beige",
+   0.15
+  ],
+  [
+   "yellow ochre and white",
+   0.15
+  ],
+  [
+   "white to pale grey",
+   0.15
+  ]
+ ],
+ "accents": [
+  [
+   "yellow orange",
+   0.25
+  ],
+  [
+   "strong yellow",
+   0.15
+  ],
+  [
+   "yellow ochre, brown ochre",
+   0.2
+  ],
+  [
+   "orange",
+   0.2
+  ],
+  [
+   "salmon",
+   0.1
+  ],
+  [
+   "green or pale blue",
+   0.1
+  ]
+ ],
+ "where": [
+  [
+   "whole columns of loggias, parapets and walls",
+   0.35
+  ],
+  [
+   "staircase bays over the full height, with the lift head",
+   0.25
+  ],
+  [
+   "horizontal bands of parapet height",
+   0.15
+  ],
+  [
+   "fields between windows",
+   0.1
+  ],
+  [
+   "lower storeys",
+   0.1
+  ],
+  [
+   "ground floor with pillars",
+   0.05
+  ]
+ ],
+ "loggias": "towers: one or two columns of recessed loggias per side, two windows wide, solid parapets in a strong colour; about half glazed in with white frames; rows: single loggias between windows, raw or white parapets, about half glazed in",
+ "windows": "white plastic, two parts, many white shutter boxes; narrow upright windows of bathrooms (about 0.6 m wide) beside the large ones on the towers; air conditioners below the windows",
+ "ground_floor": "towers: no flats, set back behind square pillars, an open passage through the house, small shops (chemist, laundry, parcel lockers), painted in one colour that differs from tower to tower: grey green, pale lilac grey, yellow ochre, salmon; rows: raised ground floor with flats, grey socle with small cellar windows",
+ "entrances": "towers: glass doors in the passage, number in white over the door; rows: portal of pale concrete slabs, or a painted staircase bay with a number 1.5 m tall, some steps and a ramp with a steel railing",
+ "roof": "flat, one lift head per staircase, 3 m high, raw or in the colour of the staircase bay, some with the house number painted on; mobile telephone aerials on the towers",
+ "storeys": [
+  [
+   11,
+   0.28
+  ],
+  [
+   6,
+   0.09
+  ],
+  [
+   5,
+   0.19
+  ],
+  [
+   4,
+   0.44
+  ]
+ ],
+ "ends": "towers: gable of two halves set off by a narrow vertical gap of about 1 m, one column of windows in each half; rows: two double columns of small windows or none",
+ "around": "tram line 1 on grass tracks between two carriageways of Etele út, rows of planes and limes as high as the 6th storey, lawns with raised beds of rusty steel, car parks along the house fronts, low shops and a park with a pond (Bikás park) beside Tétényi út; old villas and houses of four storeys along Somogyi út and Ozorai utca",
+ "sure": 2,
+ "special": "the six towers Etele út 63-73 stand in a row at equal distance (59 m) and each has a different colour scheme; Fraknó utca 24-28 with yellow staircase bays and red numbers on the lift heads",
+ "blocks": [
+  {
+   "where": "Etele út 73, tower, west end of the row of six",
+   "id": "w29917145",
+   "ids": [
+    "w29917145"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "yellow orange",
+   "accent_where": "horizontal bands of parapet height (about 1.3 m) between two windows or round the corner, at every second to third storey, and the loggia walls; ground floor grey green with pillars and a passage, orange band above it",
+   "photo": "Tram line 1 extension under construction, 2019 Kelenföld.jpg; HAMM úthenger az 1-es villamosvonal meghoszabbításán, 2019 Kelenföld.jpg; 6",
+   "sure": 3
+  },
+  {
+   "where": "Etele út 71, tower",
+   "id": "w29917144",
+   "ids": [
+    "w29917144"
+   ],
+   "storeys": 11,
+   "main": "white above, yellow ochre in the lower seven storeys, painted",
+   "accent": "salmon",
+   "accent_where": "solid loggia parapets salmon to pale orange over the full height; yellow also on the gable, in an upright field at the left half; ground floor pale lilac grey, number 71 in white over the entrance",
+   "photo": "Tram line 1 extension under construction, 2019 Kelenföld.jpg; 11; Budapest, Kelenföld, 4.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Etele út 69, tower",
+   "id": "w29917147",
+   "ids": [
+    "w29917147"
+   ],
+   "storeys": 11,
+   "main": "white to pale grey, painted",
+   "accent": "yellow ochre, orange ochre",
+   "accent_where": "fields between the windows and loggia parapets ochre; ground floor yellow ochre with pillars, a passage and a chemist, window frames blue",
+   "photo": "Tram line 1 extension under construction, 2019 Kelenföld.jpg; 1; 12",
+   "sure": 3
+  },
+  {
+   "where": "Etele út 67 and 65, two towers",
+   "id": "w29917149",
+   "ids": [
+    "w29917149",
+    "w29917150"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "pale grey",
+   "accent_where": "nothing strong to be seen from far; ground floors not seen",
+   "photo": "Tram line 1 extension under construction, 2019 Kelenföld.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Etele út 63, tower",
+   "id": "w29917152",
+   "ids": [
+    "w29917152"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "brown ochre, apricot",
+   "accent_where": "one column of loggias (two windows, about 6 m) with brown ochre parapets and walls; two apricot bands of parapet height round the upper storeys; ground floor salmon with shops",
+   "photo": "17 of estate 3; Tram line 1 extension under construction, 2019 Kelenföld.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Hadak útja 2, 4 and 6, three towers south of Etele út",
+   "id": "w29919960",
+   "ids": [
+    "w29919960",
+    "w29919961",
+    "w29919962"
+   ],
+   "storeys": 11,
+   "main": "one raw pale grey, one raw blue grey, one orange",
+   "accent": "apricot",
+   "accent_where": "number 2 (or the nearest to Etele út) with an apricot gable; the southern one orange",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 1
+  },
+  {
+   "where": "long row south of Etele út beside the shopping centre Etele Plaza (154 m)",
+   "id": "w29919957",
+   "ids": [
+    "w29919957"
+   ],
+   "storeys": 11,
+   "main": "not seen from near",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "five rows at right angles to Etele út, south side, each 111 m, gables towards the street (Etele út 36-50)",
+   "id": "w187869118",
+   "ids": [
+    "w187869118",
+    "w26364067",
+    "w26364068",
+    "w26364070",
+    "w26364071"
+   ],
+   "storeys": 11,
+   "main": "raw dark grey brown gravel panels",
+   "accent": "white",
+   "accent_where": "strict grid of white joints, white windows with white shutter boxes; gable with two double columns of small windows; concrete portals in front of the staircases, pale beige",
+   "photo": "MOL Park, Etele út, 2018 Újbuda.jpg; Budapest, Kelenföld, 5.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Bártfai utca 49-55, long row (Wartha Vince utca side)",
+   "id": "w29917142",
+   "ids": [
+    "w29917142"
+   ],
+   "storeys": 11,
+   "main": "warm light grey beige, painted",
+   "accent": "green, pale blue, salmon red",
+   "accent_where": "each staircase bay (one window wide, over the full height) has its own colour, green at number 49 with the number in white, 1.5 m tall, beside the door; single fields at the windows in the same colour; grey socle, ramp with a steel railing",
+   "photo": "8; 4",
+   "sure": 2
+  },
+  {
+   "where": "Fraknó utca 24-28, long row with yellow lift heads",
+   "id": "w29917141",
+   "ids": [
+    "w29917141"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "strong yellow, orange",
+   "accent_where": "staircase bays (one window of the stairs and one beside it, about 6 m) yellow over the full height up to the lift heads, which are yellow too and carry the house number in red (24B, 28A); between them groups of fields orange in the lower half",
+   "photo": "Közterület-felügyelet Fraknó utcai iroda, 2018 Újbuda.jpg",
+   "sure": 3
+  },
+  {
+   "where": "three long rows east of it, Fraknó utca 4-22",
+   "id": "w29917131",
+   "ids": [
+    "w29917131",
+    "w29917129",
+    "w29917130"
+   ],
+   "storeys": 11,
+   "main": "not seen from near, pale",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Tétényi út 25-27 and 29, Fraknó utca 4, three towers",
+   "id": "w29917139",
+   "ids": [
+    "w29917139",
+    "w29917136",
+    "w29917138"
+   ],
+   "storeys": 11,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "rows along Tétényi út, east side: Tétényi út 22 and the two south of it (116 m each)",
+   "id": "w29718665",
+   "ids": [
+    "w29718665",
+    "w29718669",
+    "w29718670"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey beige panels, slightly lighter joints",
+   "accent": "none",
+   "accent_where": "single recessed loggias between the windows, parapets raw or white; lift heads raw, a light steel pergola between them (the southern row; the other two not seen)",
+   "photo": "Tram 1 (2025), 'Bikás park M' tram stop, 2020 Kelenföld.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Vahot utca 1-11, long block",
+   "id": "w29919745",
+   "ids": [
+    "w29919745"
+   ],
+   "storeys": 5,
+   "main": "white to pale grey, painted",
+   "accent": "orange",
+   "accent_where": "bays of loggias (one window wide) orange over the full height, parapets and walls; socle orange; flat roof with a pale orange edge",
+   "photo": "12",
+   "sure": 3
+  },
+  {
+   "where": "Keveháza utca 19-21, six small blocks round a school yard",
+   "id": "w675659162",
+   "ids": [
+    "w675659162",
+    "w679389295",
+    "w675659160",
+    "w679389296",
+    "w675659159"
+   ],
+   "storeys": 6,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

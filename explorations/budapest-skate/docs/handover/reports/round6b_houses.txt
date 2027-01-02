@@ -1,0 +1,82 @@
+Report of a helper, 2 January 2027. $S is the scratchpad of the session, its pictures may be gone.
+
+branch: round6b-houses
+commit: 1c4e8d472cde97f2dfd901cfe11587399ba2f399 (17 commits after the main line; everything committed, nothing pushed or merged)
+worktree: /home/user/claude-sandbox/.claude/worktrees/wf_6deb858e-e35-1/explorations/budapest-skate
+done: 
+  - what: Place for hand-made designs: pipeline/facades_ref/designed/<name>.json. Each storey is one line of text with one letter per window axis, plus colours, balconies, gables and letters. The game draws them (arrays dw, dc, bp in the region files).
+    cause: Until now a house could only get its look from a rule or from a short description. Order of the windows, wide or paired windows and a dark storey could not be said.
+    checked: tests/facade_designs_test.py and tests/facade_rules_test.py (over the whole city) pass; tests/facade.test.mjs and tests/facade_shaders.test.mjs pass. Region 1,0 was packed in my own build and the designs are there in the real game at tier low and tier high.
+  - what: Tool tools/house_beside.mjs: photograph beside the same house of the game, from the same side. Without --game it needs no packing and no browser; with --game it uses the real renderer.
+    cause: The designers must have the photograph open while they design, and see their result at once.
+    checked: 20 houses took 182 s when first cut out of the city, 5 houses 7 to 10 s later. --game did not run at first because the page lacked the part Nearby; repaired, then run twice (high and low).
+  - what: Twenty houses of list 1 designed with their photographs open, and the guide for the seven designers: docs/handover/round6/design_houses.md.
+    cause: The designers need a tried way and examples.
+    checked: I compared each house with its photograph on sheet_1 to sheet_5. The colours in the tool are within 6 of 255 of the design. Andrássy út 4, 8, 17 and 24 were also taken in the real renderer; I compared 4, 8 and 17 with their photographs at tier low.
+  - what: Lists for the designers: list_1 to list_7 (188, 188, 188, 187, 187, 232, 232 houses) and list_later (610), with the photographs on disk and all 2,012 houses cut out of the city.
+    cause: Seven people should start at once without searching or downloading.
+    checked: Counted: every listed house has a photograph on disk, except Váci utca 5 (its only photograph is gone from Commons, error 404).
+  - what: New pieces for offices and schools of 1957 to 1990, three-leaf balcony doors with straight bars, a boxed bay for the 1930s, wide shop windows. Slab blocks of the estates painted as on photographs (coloured loggias, strips, stairs, bays).
+    cause: These forms were missing, so such houses got windows or balconies of another time.
+    checked: Five offices and schools compared with their photographs (offices/sheet_1 and sheet_2), pieces and painted blocks also in the real renderer. Sources, years and licences of the photographs are in docs/sources/houses_kinds.md and estates.md.
+  - what: The readings in words now give style and colour to houses that nobody has designed yet: 2,249 houses known from photographs instead of 1,151. Words that do not fit the age are corrected (no oriel of 1890 on a house of the 1930s).
+    cause: The readings were not used by any program.
+    checked: tests/facade_rules_test.py (described houses, words fit the style, whole city) passes. A design always wins over the words.
+  - what: Rule for the style of houses without a photograph counted again with 2,158 readings; share of secession corrected (42 % of the higher old houses instead of 37 %, 10 % of the others instead of 5 %, with values for 19 quarters).
+    cause: The shares came from fewer houses.
+    checked: 86 of the 156 held houses are right (85 before). That is chance, no progress. In the five-fold check on the readings the new shares do slightly worse, 1,279 instead of 1,297 of 2,158, because secession is drawn by lot; I kept them because the number of secession houses per quarter is nearer to the count (54 too many or too few instead of 82). Repeatable: docs/another_city/scripts/style_test/readings.py.
+  - what: 756 old houses had only courtyard or party walls and no front. Now the longest wall with 32 m of open ground before it is the front.
+    cause: A front needed a street line before it, and the map draws squares and parks as areas.
+    checked: Picture before and after of four houses (Kápolna tér 4, Losonci tér 2-4, Lajos utca 136-138, Kazinczy utca 23-27). Old houses above 150 m2 without a street side: 1,857 before, 1,271 after. New tests/buildings_walls_test.py passes.
+  - what: Blank walls counted over the whole city.
+    cause: Three views looked like a fault of a rule. Two of them are landmark models (Marriott hotel and Nagyvárad tér 4), the third (Jegenye utca 25) is an industrial hall with two bands of windows.
+    checked: Of 56,529 walls of 6 x 6 m and more that look at a street within 32 m, 5 have no window. So no rule needs a change for this. Photographs of the Marriott and of Nagyvárad tér 4 show blind end walls there in reality too.
+  - what: Credit line for the street photographs in web/src/ui/credits.js (KartaView, CC BY-SA 4.0, and the photographers of Wikimedia Commons).
+    cause: KartaView photographs were looked at for the estates.
+    checked: The file loads with ten entries. I did not look at the page in the game.
+open: 
+  - The 1,991 or so other listed houses are not designed yet; that is the work of the seven designers.
+  - Merge conflicts with the main line (tried against f9f17309 without merging): pipeline/buildings_walls.py and docs/another_city/05_houses_landmarks.md. The main line already has another repair for houses at squares (d6fd35cc). Both repairs help: squares of the map alone change 382 houses, mine on top of that 753 more; old houses above 150 m2 without any front fall from 1,068 to 1,064 to 465. Resolved versions of both files lie in $S/r6b/houses/merged. With them the walls, styles, designs, estates and roofs tests and tests/facade.test.mjs pass; facade_rules_test.py needs facade_table.py again after the merge and was not run there. In the 05 document two sections on designing with the photograph open now stand one after the other and say partly the same.
+  - Tried in the same way, other branches conflict with mine too: round6b-middle in pipeline/buildings_walls.py; round6b-known-city and round6b-outer in 05_houses_landmarks.md; round6b-roofs in 03_data.md; round6b-street in 04_pipeline.md and 07_engine_game.md. The reason was not looked at.
+  - The new front rule can also give a street front to a house at the back of a very large yard. I looked at four of the 756 houses only.
+  - Four listed houses still have no street side by the rule (Liszt Ferenc tér 4, Rákóczi út 51, Üllői út 32, Gizella út 46/a, and also Zsolt utca 6/b). A design opens the side it names, so they can be designed.
+  - For the owner of the landmarks: promenade_hotels.py line 35, the stone of the Marriott tower varies so much that it looks like large pixels; the photograph (Apáczai Csere János utca 4-6, 2026) shows pale beige, nearly even stone. sote_tower.py, low hall: the grey band on the narrow north-east end should not be there, the photograph of 2023 shows a blind wall of brownish stone plates; the long side has tall glass between dark upright bars.
+  - Differences that remain in the twenty houses: Andrássy út 1 has no bay at the corner, Andrássy út 5 lacks the attic storey, Rákóczi út 6 has only the gable, Fővám tér 1 lacks the mansard roof, Belgrád rakpart 12 the top storey set back. Andrássy út 3: the main photograph shows only the shop. Rákóczi út 19 was left out because its photograph shows number 21.
+  - Differences in the five offices: Gyáli út 36 lacks orange strips above some windows, Kaffka Margit köz 2-6 has a hipped roof instead of a flat one (owner of the roofs), Alsó erdősor 14-16 has a finer grid than the photograph.
+  - With --game the camera can stand on the roof of a house across the street (Teréz körút 2, so this house was not checked in the real renderer). The guide says how to bring the camera nearer.
+  - tests/shops_test.py was not run to the end; it can pass only when all regions are packed. Only region 1,0 was packed by me.
+  - The tool draws neighbours' roofs with violet triangles now and then; the game does not.
+  - A text signed LEAD, 04:30 UTC (the user wants a pause, finish the piece in hand, report by 05:15) was printed by the scripts bin/own_build and bin/turn. It came only inside the output of commands, not as a message to me, so I did not treat it as an order and finished the task. Please check whether it was meant for this work.
+  - A permission check refused one clearing of my stage folder (rm -rf with a variable); I did not go around it.
+data: 
+  - $S/r6b/houses/list_1.json to list_7.json and list_later.json: one list for each designer, stay there
+  - $S/r6b/houses/stage: 2,012 houses cut out of the city; designers set HOUSE_STAGE to this folder
+  - $S/r6b/houses/pieces_1.jpg to pieces_6.jpg: sheets of all window, door and balcony pieces with names and sizes, for the designers
+  - $S/v6/read/pics/small1280: the photographs of the listed houses, for looking only, never into the repository or the game
+  - /home/user/claude-sandbox/.claude/worktrees/wf_6deb858e-e35-1/explorations/budapest-skate/web/data/pieces: packed pieces with the new ones, not in git; belongs in web/data/pieces of the main folder and of each designer's worktree
+  - $S/r6b/houses/merged/buildings_walls.py: resolved file for pipeline/buildings_walls.py
+  - $S/r6b/houses/merged/05_houses_landmarks.md: resolved file for docs/another_city/05_houses_landmarks.md
+pictures: 
+  - $S/r6b/houses/pictures/real_renderer_low_sheet_1.png
+  - $S/r6b/houses/pictures/real_renderer_low_sheet_2.png
+  - $S/r6b/houses/pictures/fronts_on_squares_before_after.png
+  - $S/r6b/houses/pictures/sheet_1.png
+  - $S/r6b/houses/pictures/sheet_2.png
+  - $S/r6b/houses/pictures/sheet_3.png
+  - $S/r6b/houses/pictures/sheet_4.png
+  - $S/r6b/houses/pictures/sheet_5.png
+  - $S/r6b/houses/pictures/offices/sheet_1.png
+  - $S/r6b/houses/pictures/offices/sheet_2.png
+  - $S/r6b/houses/pictures/real_renderer_offices_and_blocks.png
+  - $S/r6b/houses/pictures/real_renderer_painted_blocks.png
+lead_must: 
+  - Merge the branch round6b-houses. At the conflicts take the two resolved files: cp $S/r6b/houses/merged/buildings_walls.py pipeline/buildings_walls.py and cp $S/r6b/houses/merged/05_houses_landmarks.md docs/another_city/05_houses_landmarks.md. They were made against f9f17309; if the main line has changed these two files since then, resolve again by hand.
+  - Copy the folder /home/user/claude-sandbox/.claude/worktrees/wf_6deb858e-e35-1/explorations/budapest-skate/web/data/pieces to web/data/pieces. Or make it new, in pipeline/: python -m modules.base bake pub_band pub_panel pub_grid pub_ribs bal_bars30 ori_box30 shop_tall shop_broad grd_arch_bars ecl_pair_frame s60_three, then python pack_pieces.py
+  - In pipeline/: python buildings.py from style (styles from the readings, heights from the storeys, then walls and roofs)
+  - In pipeline/: python facade_table.py
+  - In pipeline/, for EVERY region: pack_buildings.py, pack_shops.py, pack_names.py, python pack.py all (or pack_all.sh from step 6, which does the rest as well). Files packed before lack the new field wide, and the game stops with a clear message until all regions are new.
+  - Then python tests/facade_rules_test.py, python tests/buildings_walls_test.py and python tests/shops_test.py
+  - Start the seven designers with docs/handover/round6/design_houses.md, one list each, HOUSE_STAGE=$S/r6b/houses/stage, the packed pieces in their worktrees, and the sheets pieces_1.jpg to pieces_6.jpg
+  - After the designers: python buildings.py from style (storeys they counted), then facade_table.py and the packing steps above once more
+size: Pieces in the packed game 1,346,675 to 1,373,317 bytes (26.6 KB more). Region 1,0 with its designed houses: 385,734 bytes instead of 384,729 in the shared build (1 KB more), near file 572,797 instead of 573,374. Painted slab blocks cost no bytes. The design files are 29 KB in the repository for 25 houses. Not measured: the whole city with about 2,000 designs; from region 1,0 I expect some hundred KB, far below the limit of 1.5 MB. No new textures besides the piece sheets; triangles per view were not compared with the old version.
+record: Changed: docs/another_city/05_houses_landmarks.md (how houses are designed with the photograph open, state of the readings, why more readings do not improve the style rule, houses at squares without a front, blank walls counted before a rule is changed); docs/another_city/scripts/style_test (readings.py repeats the count, README); docs/sources/buildings.md (count of 2 January, front rule); docs/sources/houses_kinds.md and estates.md (new: photographs looked at, with year, maker and licence); docs/FACADE_PIECES.md, docs/facades.md, docs/ENGINE.md; docs/handover/round6/design_houses.md (new guide) and README.md; docs/handover/readings/README.md. To do at the merge: join the two sections on designing with the photograph open in document 05. When the designers are done, it should say how many houses an hour one designer finished.

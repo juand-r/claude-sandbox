@@ -1,0 +1,281 @@
+{
+ "estate": 22,
+ "name": "Békásmegyer, north: Lukács György utca, Margitliget utca",
+ "at": [
+  880,
+  11452
+ ],
+ "photos_used": [
+  1,
+  2,
+  4,
+  6,
+  7,
+  9,
+  10,
+  12,
+  "Margitliget utca, 2018 Békásmegyer.jpg",
+  "Református templom részlete és panel, 2018 Békásmegyer.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 6.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 15.jpg"
+ ],
+ "photos_useless": [
+  0,
+  3,
+  5,
+  8,
+  11,
+  13,
+  14,
+  "Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg"
+ ],
+ "years": [
+  2018,
+  2025
+ ],
+ "share_painted": 0.4,
+ "raw": "grey beige washed gravel with light joints, brown red panels in the two lowest storeys",
+ "colours": [
+  [
+   "white to pale grey",
+   0.35
+  ],
+  [
+   "cream",
+   0.25
+  ],
+  [
+   "apricot orange",
+   0.2
+  ],
+  [
+   "pale green",
+   0.2
+  ]
+ ],
+ "accents": [
+  [
+   "brown red",
+   0.35
+  ],
+  [
+   "taupe, dusky pink",
+   0.2
+  ],
+  [
+   "apricot, ochre",
+   0.2
+  ],
+  [
+   "green",
+   0.15
+  ],
+  [
+   "salmon pink",
+   0.1
+  ]
+ ],
+ "where": [
+  [
+   "parapets of the loggias, one storey each, without order",
+   0.35
+  ],
+  [
+   "two lowest storeys",
+   0.25
+  ],
+  [
+   "bays over the full height",
+   0.25
+  ],
+  [
+   "gable (lying bars, number)",
+   0.15
+  ]
+ ],
+ "loggias": "towers: recessed loggias in a grid of six to seven per storey, concrete ribs between them 0.25 m thick, little drain pipes of 0.3 m stick out of each parapet; slabs of five storeys: single balconies with brown steel or wooden boards; a third glazed in",
+ "windows": "white plastic, two parts; on the towers three-part windows in glazed loggias",
+ "ground_floor": "towers: brick brown or dark green, recessed, with a blue steel door; slabs: brown red panels, flats from the first raised floor",
+ "entrances": "slabs: brown red porch of concrete and sheet, 2.5 m deep, with a flat overhanging roof; five-storey houses: small canopy, steps",
+ "roof": "flat with dark sheet edge, lift heads in panel grey or green glass, aerials",
+ "storeys": [
+  [
+   17,
+   0.2
+  ],
+  [
+   11,
+   0.53
+  ],
+  [
+   5,
+   0.27
+  ]
+ ],
+ "ends": "towers: two halves with a dark recess between them, one window column; slabs plain",
+ "around": "large trees, broad lawns, round raised beds of concrete slabs, car parks in the middle of the yards, grey and green lamp posts of 4 m with a flat hood, Reformed church with a low tiled roof, wooded hill behind",
+ "sure": 2,
+ "special": "Margitliget utca 1-3: three towers of 17 storeys side by side, number 3 with staggered lying bars, number 2 in green",
+ "blocks": [
+  {
+   "where": "Margitliget utca 3, tower",
+   "id": "w190884432",
+   "ids": [
+    "w190884432"
+   ],
+   "storeys": 17,
+   "main": "pale grey white to cream, painted",
+   "accent": "taupe brown, dusky pink",
+   "accent_where": "parapets of the loggias in groups of two to six taupe pink, the others white; on the gable lying bars dark brown, 3 m and 5 m long in turn, one per storey, from the window column outwards; number 3 about 2 m high near the top of the other gable half; ground floor brick brown with blue door",
+   "photo": "1; Margitliget utca, 2018 Békásmegyer.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Margitliget utca 2, tower",
+   "id": "w190884431",
+   "ids": [
+    "w190884431"
+   ],
+   "storeys": 17,
+   "main": "white and pale green, painted",
+   "accent": "medium green, yellow green",
+   "accent_where": "gable pale green; parapets of the loggias medium green, yellow green and white without order",
+   "photo": "Margitliget utca, 2018 Békásmegyer.jpg; Református templom részlete és panel, 2018 Békásmegyer.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Margitliget utca 1, tower",
+   "id": "w180333060",
+   "ids": [
+    "w180333060"
+   ],
+   "storeys": 17,
+   "main": "no photograph that shows its colours (only dark against the light)",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Lukács György utca 1-3, slab of 136 m in three shifted units",
+   "id": "w189468333",
+   "ids": [
+    "w189468333"
+   ],
+   "storeys": 11,
+   "main": "cream and reddish brown in upright bays",
+   "accent": "brown red, orange yellow",
+   "accent_where": "bays of loggias brown red, bays of windows cream, single fields orange yellow (picture blurred)",
+   "photo": "2",
+   "sure": 2
+  },
+  {
+   "where": "Lukács György utca 4-5, two units",
+   "id": "w189468332",
+   "ids": [
+    "w189468332"
+   ],
+   "storeys": 11,
+   "main": "white to cream panels",
+   "accent": "none seen",
+   "accent_where": "",
+   "photo": "6",
+   "sure": 1
+  },
+  {
+   "where": "Lukács György utca 6-9 and 10-15, slabs in shifted units",
+   "id": "w189469030",
+   "ids": [
+    "w189469030",
+    "w253283634"
+   ],
+   "storeys": 11,
+   "main": "raw panels, grey beige",
+   "accent": "brown red",
+   "accent_where": "ground floor and first storey brown red; loggias with dark railings",
+   "photo": "7; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 15.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Lukács György utca 18-23",
+   "id": "w253283635",
+   "ids": [
+    "w253283635"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige",
+   "accent": "none",
+   "accent_where": "dark aerials and lift heads on the roof",
+   "photo": "10; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 15.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Lukács György utca 24-27, four staircases",
+   "id": "w173712178",
+   "ids": [
+    "w173712178"
+   ],
+   "storeys": 5,
+   "main": "apricot orange and cream, painted",
+   "accent": "apricot orange, ochre",
+   "accent_where": "bays of two windows apricot or ochre, loggia bays cream with brown railings; flat gable with one window column and rounded upper corner, cream with an ochre return wall",
+   "photo": "9; 10; 7",
+   "sure": 3
+  },
+  {
+   "where": "two slabs at the school park, south",
+   "id": "w253283627",
+   "ids": [
+    "w253283627",
+    "w253283628"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige",
+   "accent": "brown red",
+   "accent_where": "two storeys at the foot and the entrance porches brown red; pairs of dark upright window strips beside the staircases",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 6.jpg; 6 and 7 of estate 18",
+   "sure": 2
+  },
+  {
+   "where": "slab of three staircases, gable towards the park path",
+   "id": "w190884428",
+   "ids": [
+    "w190884428"
+   ],
+   "storeys": 5,
+   "main": "cream panels, light joints",
+   "accent": "salmon pink",
+   "accent_where": "side walls of the balconies salmon pink, parapets white",
+   "photo": "6; 12",
+   "sure": 2
+  },
+  {
+   "where": "slab beside Lukács György utca 1-3",
+   "id": "w190884430",
+   "ids": [
+    "w190884430"
+   ],
+   "storeys": 5,
+   "main": "pale pinkish beige",
+   "accent": "none seen",
+   "accent_where": "",
+   "photo": "12",
+   "sure": 1
+  },
+  {
+   "where": "slab between Lukács György utca 10-15 and the park; the map says eleven storeys, the photograph shows five",
+   "id": "w190884429",
+   "ids": [
+    "w190884429"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige",
+   "accent": "none seen",
+   "accent_where": "",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 15.jpg",
+   "sure": 2
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

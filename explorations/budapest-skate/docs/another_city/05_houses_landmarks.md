@@ -87,6 +87,8 @@ Packing the city afterwards is one script, `pack_all.sh`; see [the document on t
 | Offices and schools of 1957 to 1990 had balconies | the use of a house was not asked, only its age | style needs use as well as period |
 | Grand old tenements pressed to 2.5 m a storey, first of all at Oktogon | a height tag was read as the ridge; mappers often mean the eave | take the reading that gives credible storeys (`from_tag` in `buildings_height.py`) |
 | A church too high: eave at 27.5 m, on photographs at 17.6 m with the ridge at 28.3 m | the ridge was taken for the eave (inferred); other churches may have the same fault | model churches as landmarks, or give towers their own part |
+| Old houses at squares showed the plain back of a courtyard to the square (756 of 135,234 houses) | a front was a wall with a street line before it; the map draws squares and parks as areas | the longest wall with open ground before it is the front of a house that has no other (`fronts_on_squares` in `buildings_walls.py`) |
+| Large walls without windows at three places looked like a fault of the rules | two are landmark models whose end walls are blind in reality too, one is a hall with window bands; of 56,529 walls of 6 x 6 m and more within 32 m of a street 5 have no windows | count over the whole city before a rule is changed |
 | Bare brick all over the boulevards | a rule for worn plaster, never counted | count first: 3 of 35 fronts |
 | 32,527 houses missing at the edge | data were made for the districts, but the game loads whole squares | make data for every packed square |
 | One window repeated over a whole front | one piece per style and storey | at least three house types for each common style |
@@ -99,7 +101,7 @@ Packing the city afterwards is one script, `pack_all.sh`; see [the document on t
 |---|---|---|---|
 | Which periods built which quarter? | general knowledge, no source; the weakest table here | 129 quarters | `buildings_quarters.py:16-43`: five shares and a kind for each quarter |
 | Which estates were built at once? | list in the Hungarian Wikipedia, places from the map | 76 estates | `buildings_quarters.py:65`: style, years, centre, radius |
-| What do the fronts look like? | Wikimedia Commons: 2,120 houses with a category of their own | 749 photographs looked at, 437 kept | 18 styles, 53 house types, 94 pieces (today 54 and 98) |
+| What do the fronts look like? | Wikimedia Commons: 2,120 houses with a category of their own | 749 photographs looked at, 437 kept | 18 styles, 53 house types, 94 pieces (today 59 and 104) |
 | How big is everything? | photographs straightened by computer, scale from the length of the street front in the map | 42 fronts | storey heights, axes, windows, depths |
 | Which colours? | even light and neutral asphalt only, veil of the air removed | 560 fronts | 14 colour classes with weights for each style |
 | Is it true? | laser from orbit; houses read from photographs | 1,739 heights; readings of 1,768 houses, 80 of them twice | three rules corrected; 54 of 100 styles right |
@@ -138,6 +140,7 @@ A photograph goes before everything. Then come entries by hand (`buildings_byhan
 
 - **Observation.** On 156 photographed houses that nobody had used while writing the rule, it gave the right style for 54 of 100 ([building model](../sources/buildings.md), line 167). On houses used while tuning it reached 62 and 70. The period was right for 74 of 100 dated houses.
 - **Interpretation.** Only the first number says something about the rest of the city. The last improvement, from 51 to 54, can be chance: with 156 houses the uncertainty is 4 points.
+- **Counted again on 2 January 2027** with 2,158 readings as evidence for the neighbours and for the shares: 55 of 100 on the same 156 houses, which is no progress beyond chance. More readings, other shares for the quarters and other weights all gave the same result ([building model](../sources/buildings.md), after the table). The map knows too little about the front of a house; only its photograph tells more.
 - **Recommendation.** Put a random sample aside before the first line of the rule is written. Look at it once per version. `build(..., own=False)` in `buildings_style.py:368` judges every house without its own photograph. The programs that counted the right answers, with the houses and what the eye saw on them, are in [scripts/style_test/](scripts/style_test/).
 
 ### Reading houses in words
@@ -146,23 +149,29 @@ A reader looks at sheets of eight photographs and writes one line for each house
 
 | File | Houses | Used by the game |
 |---|---|---|
-| `facades_ref/seen_colours.txt` | 1,132 with style and colour | yes: `facade_rules.py:955`, `buildings_style.py:361` |
-| `docs/facades.json`, `landmark_facades` | 283 on 20 famous streets, with words | yes: `facade_rules.py:971`; 94 phrases in `WORDS`, line 852 |
-| `facades_ref/houses_described.txt` | 905 in words on 28 December; all 1,768 houses lie in `docs/handover/readings/` since 2 January 2027 | **no program reads it yet** |
-| `docs/handover/readings/` | 1,015 of 1,594, then 105 of 174, then 3 of 23 estates | no, unfinished |
+| `facades_ref/seen_colours.txt` | 1,132 with style and colour | yes: `seen_houses()` in `facade_rules.py`, `seen_styles()` in `buildings_style.py` |
+| `docs/facades.json`, `landmark_facades` | 283 on 20 famous streets, with words | yes: `known_houses()` in `facade_rules.py`; 94 phrases in `WORDS` |
+| `facades_ref/houses_described.txt` | 1,457 in words | style and colour, in the same two functions, as the start for houses that nobody has designed yet; the words only as help for the designers |
+| `facades_ref/estates.json`, from `docs/handover/readings/estates/` | 1,372 blocks of 28 estates | yes: `estates.py`, colours and the places of the second colour |
+| `facades_ref/designed/*.json` | 25 houses at the time of writing; the plan is every house that has a photograph | yes: `facade_designs.py`, before everything else |
 
 How reliable are they? Two readers read 80 houses a second time without seeing the first answer: the same letter for the style in 75 and 80 percent, the same letter for the colour in 68 percent (83 if neighbouring pale shades count as one), the same number of storeys within one in all. This is agreement between readers with one guide, not truth. Two lessons: write the program that uses the lines before 900 lines are written, and let a second reader begin after the first sheet.
 
 ### Design with the photograph open
 
-The person who ordered the game said it on 28 December and had to say it again on 2 January: the photographs are to be consulted while the houses are designed; a description in words is not enough. The brief of 28 December had asked for the photograph beside the game at a hundred houses only and would have built 1,600 others from their descriptions. What holds, and should hold in the next city from the first day:
+The person who ordered the game said it on 28 December and had to say it again on 2 January: the photographs are to be consulted while the houses are designed; a description in words is not enough. Words lose what makes somebody recognise a house: the order of the windows, which of them are wide or in pairs, one dark storey, a gable. What holds, and should hold in the next city from the first day:
 
 1. Every house that has a photograph is designed with it open. Whoever designs decides from what is seen there, looks at the game from the same side, and corrects until both agree: rows and spacing of windows, their form, balconies, bays, gables, ground floor, roof edge, colours.
 2. Descriptions only help to find the photograph that shows the front and the style to begin with. Where the two differ, the photograph is right.
 3. Houses without a photograph of their own get the look of their kind, and each kind is designed with at least ten photographs of such houses open.
 4. Looking is not copying: no texture, no cut-out, no tracing by a program. Title and year of the photographs are written beside each house.
 
-So plan the tool first that puts photograph and game side by side for any house within a minute, then seven or so designers with 250 houses each. The brief is [round6_houses.js](../handover/round6_houses.js). It started on 2 January 2027; how many houses an hour one designer does is not known yet.
+How it is done since 2 January 2027:
+
+- **Tool.** `tools/house_beside.mjs` puts the photograph beside the same house of the game, seen from the same side. It cuts the house out of the city, lets the code of the game make its walls, and draws them with a small ray tracer: no packing and no browser. Twenty houses take three minutes on a busy machine. Before this tool, one look at a changed house took the packing of its region and a browser.
+- **Format.** One text for each storey, one letter for each window axis, and the colours ([guide for designers](../handover/round6/design_houses.md)). The files are small (the first twenty houses: 23 KB), several people can write at the same time, and a test refuses a piece that does not fit into its axis.
+- **What the first twenty houses showed.** Two or three rounds from the photograph to agreement. Six pieces were missing for offices of 1957 to 1990 and for balconies of the 1930s; nobody had noticed this from the words. For eight houses of the lists the map had no side towards a street; the design opens such a side.
+- **Recommendation.** Build this tool and this format on the first day, before rules for styles are refined. Then look at photographs, and use the rules only for houses without one. Plan seven or so designers with 190 to 230 houses each; the brief is [round6_houses.js](../handover/round6_houses.js). The designers have not begun yet (pause of 2 January), so how many houses an hour one of them does is not known.
 
 ### The same for another city, in this order
 

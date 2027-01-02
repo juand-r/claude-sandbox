@@ -1,0 +1,582 @@
+{
+ "estate": 11,
+ "name": "Békásmegyer, Danube side: Madzsar József utca, Gyűrű utca, Juhász Gyula utca, Hímző utca, Kabar utca",
+ "at": [
+  1553,
+  11205
+ ],
+ "photos_used": [
+  0,
+  1,
+  "Budapest, Békásmegyer, Gyűrű utca 28, kilátás.jpg",
+  "Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 2.jpg",
+  "Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 3.jpg",
+  "Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 4.jpg",
+  "Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 21.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 27.jpg",
+  "Madzsar József Straße 33-43, 2023 Békásmegyer.jpg",
+  "Bus Linie 296 (MHU-817), Hatvany Lajos Straße, 2023 Békásmegyer.jpg",
+  "Heltai Jenő Platz, Ost, 2023 Békásmegyer.jpg"
+ ],
+ "photos_useless": [
+  2,
+  3,
+  4,
+  5,
+  6,
+  7,
+  8,
+  9,
+  10,
+  "Keltastrasse 2, Parkplatz, 2023 Békásmegyer.jpg"
+ ],
+ "years": [
+  2022,
+  2024
+ ],
+ "share_painted": 0.6,
+ "raw": "light grey to grey beige washed gravel with white joints about 10 cm wide; many towers with whole bays of brick red panels; blue grey and brown bays on the long slabs",
+ "colours": [
+  [
+   "white to pale grey",
+   0.4
+  ],
+  [
+   "cream to pale yellow",
+   0.2
+  ],
+  [
+   "salmon, old rose, mauve",
+   0.2
+  ],
+  [
+   "sections in changing colours",
+   0.2
+  ]
+ ],
+ "accents": [
+  [
+   "brick red (raw panels)",
+   0.25
+  ],
+  [
+   "mustard, ochre, orange yellow",
+   0.25
+  ],
+  [
+   "brown, cocoa brown",
+   0.15
+  ],
+  [
+   "coral, orange",
+   0.1
+  ],
+  [
+   "olive, green",
+   0.1
+  ],
+  [
+   "blue, blue grey",
+   0.1
+  ],
+  [
+   "raspberry red",
+   0.05
+  ]
+ ],
+ "where": [
+  [
+   "whole bays or halves of the front over the full height, straight on raw blocks, with wavy edges on painted ones",
+   0.5
+  ],
+  [
+   "parapets of the loggias in a mosaic",
+   0.1
+  ],
+  [
+   "large painted figures on gables (bars, discs, blades of grass, slanting strips, house numbers)",
+   0.15
+  ],
+  [
+   "single fields of one window",
+   0.1
+  ],
+  [
+   "strip with the staircase windows",
+   0.15
+  ]
+ ],
+ "loggias": "towers of eleven storeys: two columns of zigzag balconies in the middle of each long side, cream or white parapets of sheet or concrete; slabs: dark steel balconies on the south side, one per flat; towers of 17: recessed loggias in a grid of five per storey; about a third glazed in",
+ "windows": "white plastic, two parts, 1.5 m, and narrow ones of 0.9 m; white shutters; on painted blocks windows lie in coloured fields",
+ "ground_floor": "towers stand on pillars, white or coloured, with shops, a sports club, gates and passages between them; slabs with flats on a brown socle",
+ "entrances": "slabs: one per staircase, curved white canopy of sheet on steel posts in front of a small porch; towers: from the side, under the pillars",
+ "roof": "flat; lift head per staircase, painted in the colour of the section; round vents with metal hoods; aerials on a few; solar panels on Kabar utca 7-13; towers of 17 with a beige house and telephone aerials",
+ "storeys": [
+  [
+   17,
+   0.07
+  ],
+  [
+   11,
+   0.7
+  ],
+  [
+   5,
+   0.12
+  ],
+  [
+   4,
+   0.11
+  ]
+ ],
+ "ends": "painted ones carry the picture of the house: wavy strip around the window column, number, discs, bars; raw ones have one column of small windows and a recessed dark strip with the staircase",
+ "around": "wide lawns with old trees, bushes and paths, large car parks between the slabs, low schools and kindergartens with flat roofs, market hall with five glass roofs, hills in the west, the two pylons of the Megyeri bridge in the east",
+ "sure": 3,
+ "special": "Gyűrű utca 1-15 (waves and number), Madzsar József utca 33-43 (grass), Füst Milán utca 10-16 (orange discs), Hatvany Lajos utca 2-8 (four colours, bird), Juhász Gyula utca 10 (mauve, mustard, coral), three white towers of 17 storeys at the railway",
+ "blocks": [
+  {
+   "where": "Gyűrű utca 1-15, slab of 138 m with eight staircases",
+   "id": "w47078873",
+   "ids": [
+    "w47078873"
+   ],
+   "storeys": 11,
+   "main": "sections in salmon beige, cocoa brown, white grey and cream side by side, painted",
+   "accent": "cocoa brown, salmon",
+   "accent_where": "every staircase section has its own colour and the borders run in soft waves over the full height; gables: white grey left, brown wavy strip around the window column, salmon or lilac right, number 1-15 in letters about 2.5 m high at the top; lift heads in the colour of their section; south side with dark steel balconies",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 3.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 21.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Gyűrű utca 2-16, slab of 138 m",
+   "id": "w47078875",
+   "ids": [
+    "w47078875"
+   ],
+   "storeys": 11,
+   "main": "pale grey and cream, painted",
+   "accent": "ochre yellow",
+   "accent_where": "one section of two window axes ochre yellow with a wavy edge beside the west gable, lift heads ochre, rest pale grey and cream",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 21.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Gyűrű utca 18-32",
+   "id": "w47078892",
+   "ids": [
+    "w47078892"
+   ],
+   "storeys": 11,
+   "main": "pale pinkish cream, painted (seen only at the edge of its own views)",
+   "accent": "none seen",
+   "accent_where": "",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 4.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Juhász Gyula utca 2, tower of two shifted halves",
+   "id": "w47078871",
+   "ids": [
+    "w47078871"
+   ],
+   "storeys": 11,
+   "main": "raw panels: brick red and grey beige",
+   "accent": "brick red",
+   "accent_where": "the two outer bays brick red, the middle bay and the corners grey beige, white joints 10 cm wide; dark strip of the recessed staircase between the halves",
+   "photo": "Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg; Heltai Jenő Platz, Ost, 2023 Békásmegyer.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Juhász Gyula utca 4, tower",
+   "id": "w47078883",
+   "ids": [
+    "w47078883"
+   ],
+   "storeys": 11,
+   "main": "old rose and pinkish white, painted",
+   "accent": "dusky pink",
+   "accent_where": "halves in two tones with a wavy border; loggias with dusky pink parapets; white strip around the window column of the gable, number 4 at the top; ground floor with pillars and shops, wine red",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 3.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Juhász Gyula utca 6 and 8, towers",
+   "id": "w47078886",
+   "ids": [
+    "w47078886",
+    "w47078893"
+   ],
+   "storeys": 11,
+   "main": "raw panels: brick red, corner bays grey",
+   "accent": "brick red",
+   "accent_where": "brick red over the whole front except one bay at each corner, which is grey; white joints; white or cream balcony parapets; number 8 with ground floor pillars in bright blue and a band of orange yellow above them (sports club)",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 2.jpg; Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 3.jpg; 0",
+   "sure": 3
+  },
+  {
+   "where": "Juhász Gyula utca 10, tower",
+   "id": "w47078884",
+   "ids": [
+    "w47078884"
+   ],
+   "storeys": 11,
+   "main": "pale greenish white and mauve (greyish lilac pink), painted",
+   "accent": "mustard yellow, brick coral",
+   "accent_where": "wavy strips of mustard yellow, 2.5 m wide, over one window column beside each corner, in them single fields of one window brick coral at irregular heights; mauve strips beside them; cream balconies; ground floor white with pillars and dark gates",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás.jpg; Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 4.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Juhász Gyula utca 9, tower",
+   "id": "w47125920",
+   "ids": [
+    "w47125920"
+   ],
+   "storeys": 11,
+   "main": "white and cream, painted",
+   "accent": "orange coral, orange yellow",
+   "accent_where": "strip of 4 m orange coral over the full height on the left, orange yellow fields with a wavy edge on the right",
+   "photo": "Bus Linie 296 (MHU-817), Hatvany Lajos Straße, 2023 Békásmegyer.jpg; Budapest, Békásmegyer, Gyűrű utca 28, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Juhász Gyula utca 11 and 13, towers",
+   "id": "w284576275",
+   "ids": [
+    "w284576275",
+    "w47125923"
+   ],
+   "storeys": 11,
+   "main": "raw panels: one half brick red, the other grey brown",
+   "accent": "brick red",
+   "accent_where": "half the front each, white joints, white or cream balcony parapets; aerials on number 11",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás.jpg; Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 4.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Juhász Gyula utca 15, tower",
+   "id": "w284576276",
+   "ids": [
+    "w284576276"
+   ],
+   "storeys": 11,
+   "main": "cream to white, painted",
+   "accent": "pale olive, ochre",
+   "accent_where": "frames around windows, pale olive and ochre, irregular",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Hatvany Lajos utca 2-8, four units, each shifted by 8 m",
+   "id": "w47125928",
+   "ids": [
+    "w47125928"
+   ],
+   "storeys": 11,
+   "main": "one colour per unit: pale green and cream, blue, orange ochre, white",
+   "accent": "reddish brown wave, bright blue, orange ochre",
+   "accent_where": "pale green unit with a reddish brown wave, narrow unit blue with white corner, last unit white gable with the figure of a bird, orange ochre on the return wall, windows in ochre and brick fields; orange lift house",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás.jpg; Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 4.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Hímző utca 3-11, slab of 133 m with five staircases",
+   "id": "w47125918",
+   "ids": [
+    "w47125918"
+   ],
+   "storeys": 11,
+   "main": "raw light grey panels, white joints",
+   "accent": "dark brown, ochre brown, purplish brown",
+   "accent_where": "bays of loggias, four windows wide, brown in another tone in each section, over the full height; gable light grey with a dark brown strip, 2.5 m wide, in the recess with the staircase windows; lift heads in panel grey with round vents",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Hímző utca 4-12, slab of 133 m",
+   "id": "w287057979",
+   "ids": [
+    "w287057979"
+   ],
+   "storeys": 11,
+   "main": "raw panels of ochre coloured washed gravel, white joints",
+   "accent": "white (balconies)",
+   "accent_where": "",
+   "photo": "Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Hímző utca 2",
+   "id": "w47125919",
+   "ids": [
+    "w47125919"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels",
+   "accent": "very dark brown",
+   "accent_where": "strip of 4 m with the staircase windows very dark brown from ground to roof, in the middle of the north side; aerials on the lift house",
+   "photo": "Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Boglár utca 1",
+   "id": "w47125931",
+   "ids": [
+    "w47125931"
+   ],
+   "storeys": 11,
+   "main": "white to cream",
+   "accent": "olive brown, pale ochre",
+   "accent_where": "two strips beside the staircase olive brown and pale ochre over the full height",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 2.jpg; Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 4.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Juhász Gyula utca 1-7, slab of 103 m beside the market hall",
+   "id": "w47125932",
+   "ids": [
+    "w47125932"
+   ],
+   "storeys": 7,
+   "main": "cream to pale pink, painted",
+   "accent": "old rose brown",
+   "accent_where": "bays of two windows with loggias old rose brown, four per staircase section; ground floor open arcade with pillars; row of short chimneys on the roof. The photograph shows seven storeys at most, the map says eleven",
+   "photo": "Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Kabar utca 1-5, three shifted units",
+   "id": "w47125939",
+   "ids": [
+    "w47125939"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "bright blue, yellow, red",
+   "accent_where": "fields and short upright bars in bright blue, yellow and red between the windows, blue in the lower third, red and yellow beside the loggias",
+   "photo": "Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kabar utca 7-13, four units",
+   "id": "w47125924",
+   "ids": [
+    "w47125924"
+   ],
+   "storeys": 11,
+   "main": "pale grey, painted",
+   "accent": "pale yellow, raspberry red, beige",
+   "accent_where": "whole window axes pale yellow or raspberry red, one or two per section; solar panels along the edge of the roof",
+   "photo": "Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kabar utca 2-6",
+   "id": "w47125944",
+   "ids": [
+    "w47125944"
+   ],
+   "storeys": 11,
+   "main": "raw panels, light grey; ground floor white concrete",
+   "accent": "pale yellow (walls of the arcade)",
+   "accent_where": "arcade along the whole house: slanting concrete pillars 1 m thick, 3.5 m high, shops behind",
+   "photo": "1",
+   "sure": 2
+  },
+  {
+   "where": "Madzsar József utca 1, tower",
+   "id": "w47123299",
+   "ids": [
+    "w47123299"
+   ],
+   "storeys": 17,
+   "main": "pale grey white, painted",
+   "accent": "olive, pale yellow, peach",
+   "accent_where": "parapets of the loggias in a mosaic of olive, pale yellow, peach and white; on the plain gable a composition of three lying bars, 4 m long, and a thin yellow cross; MADZSÁR 1 in upright letters; many aerials",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 21.jpg; Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Madzsar József utca 3, tower",
+   "id": "w284235819",
+   "ids": [
+    "w284235819"
+   ],
+   "storeys": 17,
+   "main": "pale grey white, painted",
+   "accent": "olive, pale yellow",
+   "accent_where": "parapets of the loggias in olive, pale yellow and white without order; MADZSÁR 3 in upright letters on the strip beside the staircase",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 21.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Madzsar József utca 5, tower",
+   "id": "w284235820",
+   "ids": [
+    "w284235820"
+   ],
+   "storeys": 17,
+   "main": "pale grey white, painted",
+   "accent": "old rose, cream",
+   "accent_where": "parapets of the loggias old rose or cream",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 21.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Füst Milán utca 1, tower",
+   "id": "r6659632",
+   "ids": [
+    "r6659632"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "taupe grey",
+   "accent_where": "taupe grey half with a wavy border on the south west side, white waves around the window column of the gable, number 1 at the top; white balcony parapets",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 21.jpg; Budapest, Békásmegyer, Hímző utca 8, panoráma.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Füst Milán utca 10-16, slab of four staircases",
+   "id": "w47123301",
+   "ids": [
+    "w47123301"
+   ],
+   "storeys": 5,
+   "main": "white, painted",
+   "accent": "orange",
+   "accent_where": "discs of 5 m and less in two tones of orange, painted over windows and wall on the gable and here and there on the long side",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 21.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Füst Milán utca 2-8",
+   "id": "w47123303",
+   "ids": [
+    "w47123303"
+   ],
+   "storeys": 5,
+   "main": "raw light grey beige panels",
+   "accent": "dark brown",
+   "accent_where": "loggias dark, steel railings; fine light joints",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 21.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Sarkadi Imre utca 1-10",
+   "id": "w47078877",
+   "ids": [
+    "w47078877"
+   ],
+   "storeys": 11,
+   "main": "raw panels brick red, white joints",
+   "accent": "none",
+   "accent_where": "",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 21.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Madzsar József utca 33-43",
+   "id": "w47078876",
+   "ids": [
+    "w47078876"
+   ],
+   "storeys": 5,
+   "main": "white, painted",
+   "accent": "leaf green in three tones",
+   "accent_where": "long blades of grass and leaves, 5 to 12 m high, run in curves over gable and long side; the staircase bays pale green; grey socle; green glass canopies",
+   "photo": "Madzsar József Straße 33-43, 2023 Békásmegyer.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 27.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Madzsar József utca 25-31",
+   "id": "w47078860",
+   "ids": [
+    "w47078860"
+   ],
+   "storeys": 5,
+   "main": "pinkish beige, painted",
+   "accent": "ochre yellow",
+   "accent_where": "strips of the staircases ochre yellow, 2.5 m wide; ochre corner",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 27.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Madzsar József utca 13-19",
+   "id": "w47078881",
+   "ids": [
+    "w47078881"
+   ],
+   "storeys": 5,
+   "main": "raw light grey to pale pink panels",
+   "accent": "none",
+   "accent_where": "dark loggias with railings",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 27.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Jós utca 2-16, slab of 138 m",
+   "id": "w47069098",
+   "ids": [
+    "w47069098"
+   ],
+   "storeys": 11,
+   "main": "blue grey and cream sections, gable white grey",
+   "accent": "blue grey",
+   "accent_where": "window bays of four axes blue grey with white joints, between them cream axes; loggias with dark railings",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 27.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Budakalász utca 1, tower",
+   "id": "w47078882",
+   "ids": [
+    "w47078882"
+   ],
+   "storeys": 11,
+   "main": "cream yellow, painted",
+   "accent": "orange terracotta, orange yellow",
+   "accent_where": "one half of the gable terracotta orange with a wavy border to orange yellow; lift house yellow; aerials",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 27.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Juhász Gyula utca 12-18",
+   "id": "w47078874",
+   "ids": [
+    "w47078874"
+   ],
+   "storeys": 5,
+   "main": "white, painted",
+   "accent": "mustard yellow, coral",
+   "accent_where": "on the gable one slanting strip mustard yellow, 1.5 m wide, from top to bottom; on the long side coral arcs over several storeys and one upright yellow strip; yellow roof houses",
+   "photo": "Budapest, Békásmegyer, Gyűrű utca 28, kilátás.jpg; Budapest, Békásmegyer, Gyűrű utca 28, kilátás, 4.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Hadrianus utca 1-7, Hatvany Lajos utca 12-14, Füst Milán utca 3, towers; Jós utca 1-15, Szilke utca, Bálint György utca, slabs",
+   "id": "w47069097",
+   "ids": [
+    "w47069097",
+    "w47069095",
+    "w47069096",
+    "w47069092",
+    "w47069093",
+    "w47069094",
+    "w47078869",
+    "w47069561",
+    "w47075280",
+    "w47075282",
+    "w47078885"
+   ],
+   "storeys": 11,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

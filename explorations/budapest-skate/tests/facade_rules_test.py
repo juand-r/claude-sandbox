@@ -174,15 +174,36 @@ def test_seen_houses():
     assert red[1] > 14 and red[0] < 60 and yellow[2] > 18 and yellow[1] < 12, (red, yellow)
 
 
+def test_described_houses():
+    """Readings in words give style and colour, newer ones before older ones; guesses count for nothing."""
+    rows = [x.split("|")[:4] for x in F.DESCRIBED.read_text().splitlines()[1:]]
+    seen, old, designed = F.seen_houses(), {x.split("|")[0]: x.split("|")[1] for x in F.SEEN.read_text().splitlines()[1:]}, F.facade_designs.designs()
+    assert len(rows) > 1400
+    for id_, letters, _, sure in rows:
+        want = letters if int(sure) >= F.SURE else old.get(id_)
+        if id_ not in designed and want:
+            assert (seen[id_]["style"], seen[id_]["paint"]) == (F.SEEN_STYLE[want[0]], F.SEEN_COLOUR[want[1]]), id_
+        assert want or id_ in designed or id_ not in seen, id_
+
+
 def test_listed_houses():
     known = F.known_houses()
     assert len(known) >= 270
-    a17 = known["r3478408"]                                         # Andrássy út 17: arched windows on all floors, whole wall jointed
-    assert (a17["main"], a17["upper"], a17["top"], a17["rustic"]) == ("ecl_arch_ring",) * 3 + (4,)
+    a15 = known["r3478405"]                                         # Andrássy út 15: arched windows on all floors, whole wall jointed
+    assert (a15["main"], a15["upper"], a15["top"], a15["rustic"]) == ("ecl_arch_ring",) * 3 + (4,)
     t27 = known["r2184350"]                                         # Teréz körút 27: triangular and segmental pediments in turn
     assert (t27["main"], t27["main_b"]) == ("ecl_pediment", "ecl_segment")
-    f = F.fronts([{**house(1, width=24, eave=19), "id": "r3478408"}])[0]
+    f = F.fronts([{**house(1, width=24, eave=19), "id": "r3478405"}])[0]
     assert f["mod1"] == f["mod2"] == f["modTop"] == "ecl_arch_ring" and F.nearest_class(f["wall"]) in ("light grey", "white", "cream", "beige") and f["known"]
+
+
+def test_words_fit_the_style():
+    """The words of a listed house put no window, bay or balcony of the time before 1914 on a house of 1920 or later."""
+    old = {p["name"] for p in json.loads((F.common.REPO / "docs/facades.json").read_text())["pieces"] if p["years"] and p["years"][1] <= 1914}
+    assert len(old) > 20
+    for id_, o in F.known_houses().items():
+        if o.get("listed") and o["style"] in ("modern30", "socreal", "slab60", "panel", "new_res", "new_office"):
+            assert not old & {v for v in o.values() if isinstance(v, str)}, (id_, o)
 
 
 def test_shares():
@@ -204,8 +225,9 @@ def test_offices_have_no_balconies():
     for style in ("modern30", "socreal", "slab60"):
         assert not any(f["balcony"] for f in of("office", style)), style
         assert sum(bool(f["balcony"]) for f in of("apartments", style)) > 150, style
-    work, flats = of("public", "slab60"), of("apartments", "slab60")
-    assert {f["type"] for f in work} == {"window bands", "window grid"} and not {f["type"] for f in flats} & {"window bands", "window grid"}
+    work, flats, kinds = of("public", "slab60"), of("apartments", "slab60"), {t["name"] for t in F.rules().styles["slab60"]["types"] if t.get("uses")}
+    assert len(kinds) == 7, "ways to build an office, docs/sources/houses_kinds.md"
+    assert {f["type"] for f in work} == kinds and not {f["type"] for f in flats} & kinds
     assert abs(sum(f["floorH"] for f in work) / len(work) - 3.2) < 0.2, "height of the storeys"
 
 
@@ -226,7 +248,7 @@ def test_city():
     assert (rows[:, 0].astype(int) + 256 * rows[:, 1].astype(int) == 10000).all()
     of = {b["id"]: k for k, b in enumerate(bs)}
     colour = [k for k, b in enumerate(bs) if b["color"]]
-    assert all(same_paint(F.text_of(rows[k, 16:19]), bs[k]["color"]) or bs[k]["id"] in F.known_houses() for k in colour), "colours of the map"
+    assert all(same_paint(F.text_of(rows[k, 16:19]), bs[k]["color"]) or bs[k]["id"] in F.known_houses() or bs[k]["id"] in F.estates.data()["blocks"] for k in colour), "colours of the map"
     names = {v: k for k, v in T.Choice().layer.items()}
     a17 = rows[of["r3478408"]]
     assert names[a17[T.FIELDS["mod1"][0]]] == "ecl_arch_ring"
@@ -234,7 +256,8 @@ def test_city():
     import objects_places
     s, kinds = P.load("objects.pkl")["shop"], list(objects_places.KINDS)
     with_shop = {i for i, p, fl, k in zip(s["building"], s["plate"], s["floor"], s["kind"]) if i in of and not p and fl == 0 and kinds[k] not in F.NO_SHOP_WINDOW}
-    can = [i for i in with_shop if F.rules().styles[bs[of[i]]["style"]]["ground_floor"]["shop_pieces"]]
+    known = F.known_houses()
+    can = [i for i in with_shop if i not in F.facade_designs.designs() and F.rules().styles[known.get(i, bs[of[i]])["style"]]["ground_floor"]["shop_pieces"]]       # designed houses have the ground floor of their photograph
     assert all(rows[of[i], T.FIELDS["flags"][0]] & T.FLAG_SHOPS for i in can), "a shop of the map without a shop front"
     # a changed building is an error, not a silent old front
     try:

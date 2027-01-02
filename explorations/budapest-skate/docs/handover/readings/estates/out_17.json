@@ -1,0 +1,334 @@
+{
+ "estate": 17,
+ "name": "Albertfalva: Fehérvári út 193-243, Fegyvernek utca, Sáfrány utca",
+ "at": [
+  -291,
+  -5840
+ ],
+ "photos_used": [
+  0,
+  "Prefabricated house on Fehérvári Street.jpg",
+  "Trams on Fehérvári Street.jpg",
+  "Fehérvári út képek31.jpg",
+  "Fehérvári út képek33.jpg",
+  "Fehérvári út képek34.jpg",
+  "Albertfalva (31).jpg",
+  "Albertfalva (41).jpg",
+  "Albertfalva (45).jpg",
+  "Black pick-ups, ten-storey plattenbau buildings, Abádi square, 2018 Albertfalva.jpg",
+  "Az Abádi téri park a Szalóki utca felé nézve, 2018 Albertfalva.jpg",
+  "Levelibéka játszótér, Abádi tér, 2018 Albertfalva.jpg",
+  "Memorial stone (2015), Abádi square, 2018 Albertfalva.jpg",
+  "Budafok tram depot, north building, 2018 Albertfalva.jpg",
+  "Nyéki Imre Uszoda ÉK felől, 2018 Albertfalva.jpg",
+  "Playing field, Park, Fegyvernek Street, 2020 Albertfalva.jpg",
+  "Pókhálós playground, 2020 Albertfalva.jpg",
+  "Manócska playground, 2020 Albertfalva.jpg",
+  "Manócska játszótér, streetball pálya, 2020 Albertfalva.jpg",
+  "Csúszda, Fegyvernek utcai park, 2020 Albertfalva.jpg",
+  "'Nyéki Imre Uszoda' bus stop, 2020 Albertfalva.jpg",
+  "Tisztviselőtelep, Budapest 01.jpg",
+  "Tisztviselőtelep, Budapest 02.jpg",
+  "Őrmező, Kelenföld és Albertfalva a Vadász-hegyről.jpg",
+  "KartaView 1861913961",
+  "KartaView 2554843081",
+  "KartaView 2571557081"
+ ],
+ "photos_useless": [
+  "KartaView 2571557113",
+  "Tram 17 (2230), Fehérvári Road, 2020 Albertfalva.jpg",
+  "Albertfalva légifotó.jpg (2008)"
+ ],
+ "years": [
+  2017,
+  2025
+ ],
+ "share_painted": 0.45,
+ "raw": "three kinds of gravel panel side by side in one row: pale grey, brick red and grey brown units in turn, joints white or pale; a row of small round holes under the roof edge; lift heads brick red or brown",
+ "colours": [
+  [
+   "cream to cream beige",
+   0.3
+  ],
+  [
+   "white",
+   0.2
+  ],
+  [
+   "raw pale grey to sandy beige",
+   0.3
+  ],
+  [
+   "raw grey brown",
+   0.15
+  ],
+  [
+   "raw brick red",
+   0.05
+  ]
+ ],
+ "accents": [
+  [
+   "orange, lemon yellow, coral and brick red mixed on one house",
+   0.35
+  ],
+  [
+   "orange with pale yellow",
+   0.2
+  ],
+  [
+   "grass green to dark green",
+   0.15
+  ],
+  [
+   "brick red lift heads",
+   0.15
+  ],
+  [
+   "yellow",
+   0.1
+  ],
+  [
+   "pale turquoise green",
+   0.05
+  ]
+ ],
+ "where": [
+  [
+   "loggia parapets, changing colour from storey to storey",
+   0.35
+  ],
+  [
+   "single fields between windows",
+   0.2
+  ],
+  [
+   "square or lying fields and letters on the gable",
+   0.15
+  ],
+  [
+   "side walls of the loggias",
+   0.1
+  ],
+  [
+   "lift heads",
+   0.1
+  ],
+  [
+   "staircase strip",
+   0.1
+  ]
+ ],
+ "loggias": "one or two columns beside each staircase, parapets solid concrete panels about 1 m high; about a third to a half glazed in with white or dark aluminium frames, each in its own way",
+ "windows": "white plastic, two parts, many white outside roller shutters, air conditioners under about one window in ten",
+ "ground_floor": "flats over a plinth of about 1 m (black brown, brown red or raw) with small cellar windows, behind clipped hedges; shops only in low pavilions in front of the gables (flower shop, bakery, dark grey fascia with white letters)",
+ "entrances": "dark slit between the units, door and side panel of dark green or dark red steel and glass, small flat canopy",
+ "roof": "flat with a thin dark edge; lift heads 3 to 4 m high over each staircase, taller than the roof by one storey, in the accent colour; masts with mobile aerials on the slabs along the road",
+ "storeys": [
+  [
+   11,
+   0.97
+  ],
+  [
+   5,
+   0.03
+  ]
+ ],
+ "ends": "one column of windows and a blind half; on painted houses the blind half carries square fields, letters with street and numbers, or advertisement boards",
+ "around": "Fehérvári út with the tram on a grass track in the middle, steel lattice masts, rows of plane and maple trees; between the slabs a long park with fenced ball courts of blue panels, playgrounds and asphalt paths; to the east the two-storey officials quarter of the 1930s with white walls, green shutters, arched porches and hipped tiled roofs, and three to four storey rows of the 1950s in peach, ochre and grey with tiled roofs; to the south the tram depot with a yellow brick house of 1914 and white and yellow halls",
+ "sure": 2,
+ "special": "the slabs stand end to end in lines parallel to the road, so that from Fehérvári út the cream house with orange loggias (201-207), the raw brown one with petrol blue staircases (193-199) and the cream one with four parapet colours (215-217) follow each other within 700 m; the swimming pool Nyéki Imre with its green shell roof stands between them",
+ "blocks": [
+  {
+   "where": "Fehérvári út 201-207 and Albertfalva utca 1",
+   "id": "w459738448",
+   "ids": [
+    "w459738448"
+   ],
+   "storeys": 11,
+   "main": "very pale cream, painted",
+   "accent": "orange, pale yellow",
+   "accent_where": "orange: parapets and side walls of the loggia column beside each staircase, strips between the staircase windows, lift head; pale yellow: rectangles round groups of windows, a tall field round the window column of the gable; letters FEHÉRVÁRI ÚT 201-207 in orange high on both gables; plinth black brown; a mast with aerials on the lift head",
+   "photo": "Fehérvári út képek34.jpg; Trams on Fehérvári Street.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Fehérvári út 215-217",
+   "id": "w34174283",
+   "ids": [
+    "w34174283",
+    "w711860621"
+   ],
+   "storeys": 11,
+   "main": "cream beige, painted between 2020 and 2023 (raw grey beige before)",
+   "accent": "orange, lemon yellow, coral, brick red",
+   "accent_where": "each loggia parapet in one of the four colours, changing from storey to storey; single fields of the same colours between two windows; about ten square fields of 2 x 2 m on the blind part of the gable; lift head and staircase strip dark red; south gable with three lit advertisement boards (about 7 x 3.5 m) one above the other and low shops with dark grey fascia in front",
+   "photo": "Albertfalva (41).jpg; KartaView 2554843081; KartaView 1861913961; before: Trams on Fehérvári Street.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Fegyvernek utca 6-8",
+   "id": "w711860623",
+   "ids": [
+    "w711860623",
+    "w34167572"
+   ],
+   "storeys": 11,
+   "main": "white, painted (between 2018 and 2024)",
+   "accent": "coral red, lime green, dark grey, taupe, orange",
+   "accent_where": "lying fields (about 3 x 2 m) one under the other on the gable, each another colour, above the letters FEGYVERNEK U. on a lime green stripe; single fields between windows; loggia parapets coral and brick; before the painting raw: pale grey units and brick red units in turn, lift heads brick red",
+   "photo": "Albertfalva (45).jpg; KartaView 2554843081; before: Black pick-ups, ten-storey plattenbau buildings, Abádi square, 2018 Albertfalva.jpg; Az Abádi téri park a Szalóki utca felé nézve, 2018 Albertfalva.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Fegyvernek utca 2",
+   "id": "w711860624",
+   "ids": [
+    "w711860624"
+   ],
+   "storeys": 11,
+   "main": "white, painted (seen May 2020)",
+   "accent": "warm yellow",
+   "accent_where": "some loggia parapets, small fields between two windows; the staircase strip stands in a grey frame over the full height",
+   "photo": "Playing field, Park, Fegyvernek Street, 2020 Albertfalva.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Fegyvernek utca 4",
+   "id": "w34167570",
+   "ids": [
+    "w34167570"
+   ],
+   "storeys": 11,
+   "main": "raw in the winter of 2017/18: pale grey panels, the last unit at the south end grey brown",
+   "accent": "brown",
+   "accent_where": "lift head brown; dark slit of the staircase between the units; in 2025 the row looks pale",
+   "photo": "Black pick-ups, ten-storey plattenbau buildings, Abádi square, 2018 Albertfalva.jpg; Levelibéka játszótér, Abádi tér, 2018 Albertfalva.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Fegyvernek utca 10-12",
+   "id": "w711860622",
+   "ids": [
+    "w711860622",
+    "w34167571"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey panels (seen May 2020, against the light)",
+   "accent": "grey concrete",
+   "accent_where": "side walls between the stepped units bare grey concrete; parapets pale, about one loggia in three glazed in",
+   "photo": "Manócska játszótér, streetball pálya, 2020 Albertfalva.jpg; Manócska playground, 2020 Albertfalva.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Fehérvári út 193-199",
+   "id": "w29499461",
+   "ids": [
+    "w29499461"
+   ],
+   "storeys": 11,
+   "main": "raw brown grey panels with fine upright ribs and white joints, the end unit pale beige",
+   "accent": "brick red, petrol blue",
+   "accent_where": "lift heads faced in brick red; staircases petrol blue window walls over the full height between the units; loggia parapets bare pale concrete; a row of small round holes under the roof edge",
+   "photo": "Fehérvári út képek33.jpg; 'Nyéki Imre Uszoda' bus stop, 2020 Albertfalva.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Fehérvári út 194, 196 and 198, three towers",
+   "id": "w35323209",
+   "ids": [
+    "w35323209",
+    "w35323210",
+    "w35323211"
+   ],
+   "storeys": 11,
+   "main": "raw sandy beige panels of fine gravel, fine pale joints",
+   "accent": "pale turquoise green, grey brown",
+   "accent_where": "loggia parapets on the west side pale turquoise green; a dark slit 2 m wide cuts the south side into two halves (staircase windows), lift head above it grey brown; plinth grey brown",
+   "photo": "Prefabricated house on Fehérvári Street.jpg; Fehérvári út 194, 43. Sz. ÁÉV százezredik lakás emléktábla, 2020 Albertfalva.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Fehérvári út 235-243, long row of five units at right angles to the road",
+   "id": "w34155666",
+   "ids": [
+    "w34155666",
+    "w711860611",
+    "w711860612",
+    "w711860613",
+    "w711860614"
+   ],
+   "storeys": 11,
+   "main": "raw whitish grey beige panels",
+   "accent": "grass green, dark green",
+   "accent_where": "loggias in pairs: side and back walls grass green, parapets dark green; doors and steel panels of the entrances dark green; plinth brown red; clipped hedge in front",
+   "photo": "Budafok tram depot, north building, 2018 Albertfalva.jpg; KartaView 2571557081",
+   "sure": 3
+  },
+  {
+   "where": "Fehérvári út 225-233, the same row 60 m north of it",
+   "id": "w34155665",
+   "ids": [
+    "w34155665",
+    "w711860617",
+    "w711860615",
+    "w711860616",
+    "w711860618"
+   ],
+   "storeys": 11,
+   "main": "no photograph that shows it clearly; same form as 235-243",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Albert utca, slab of 114 m with four recesses",
+   "id": "w34157970",
+   "ids": [
+    "w34157970"
+   ],
+   "storeys": 11,
+   "main": "raw grey brown panels of coarse gravel, white joints",
+   "accent": "orange red",
+   "accent_where": "end unit with its loggia column and the lift heads painted orange red; loggia rails orange, glazing dark green; the place of the photograph is not certain",
+   "photo": "Fehérvári út képek31.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Sáfrány utca 40-42, 44, 46, 50, 52, 54; Bükköny utca 26-28",
+   "id": "w34174281",
+   "ids": [
+    "w34174281",
+    "w711860619",
+    "w34174282",
+    "w35323205",
+    "w35323204",
+    "w686971171",
+    "w711860620",
+    "w34174284"
+   ],
+   "storeys": 11,
+   "main": "no photograph; from a hill 4 km away (October 2023) some of these slabs look white to cream, some grey brown",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Őrmező, Kelenföld és Albertfalva a Vadász-hegyről.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Albertfalva utca 4",
+   "id": "w461415319",
+   "ids": [
+    "w461415319"
+   ],
+   "storeys": 5,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

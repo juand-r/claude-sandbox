@@ -166,6 +166,7 @@ Units: `x`, `z` in 2 cm from the centre of the region (`z` points south), `y` in
 | `wl` | walls, 9 x 16 bits: x0, z0, x1, z1, bottom, top, building, kind + flags, slope of the ground (see "Doors on slopes"); the worker turns each, or each part of a long one, into 32 bytes of a table that the wall shader reads (`world/facade/layout.js`) | `pack_buildings.py` |
 | `rv`, `ri` | roof vertices (x, z, y, normal, building, kind + material) and corners | `pack_buildings.py` |
 | `bt` | building table, 64 bytes each, layout in `pipeline/facade_table.py`. In shaders `building(i, k)` reads texel `k` (0..3) of an entry. The building of a wall or roof is an index in its region | `pack_buildings.py` |
+| `dw`, `dc`, `bp` | designed houses (`world/facade/designed.js`): which walls have fields of their own, those fields (piece and second colour of each window axis and storey, pieces over two axes, long balconies), and the looks of single sides. Every region has them, also when empty; files that were packed before 2 January 2027 lack them and stop the loader, so after a change here all regions are packed again | `pack_buildings.py` |
 | `sf` | shop fronts and mapped doors, 3 x 16 bits: wall, axes, trade + flags (see "Shops and doors") | `pack_shops.py` |
 | `sky` | share of visible sky, 256 x 256 cells of 4 m, row 0 in the north | `pack_sky.py` |
 | `mv`, `mi` | ground marks (near file), 5 x 16 bits: x, z, u, v, kind + flags << 8 | `pack_marks.py` |

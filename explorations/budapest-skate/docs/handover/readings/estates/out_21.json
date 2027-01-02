@@ -1,0 +1,139 @@
+{
+ "estate": 21,
+ "name": "Angyalföld, south: Hun utca, Csángó utca, Lehel utca 22-24 (one group of seven blocks)",
+ "at": [
+  2339,
+  2940
+ ],
+ "photos_used": [
+  0,
+  1,
+  "Lavendel Spielplatz, Lehel Straße 24, 2024 Angyalföld.jpg",
+  "Fahrradabstellanlage, Trinkbrunnen und Spielplatz hinter der Hun Straße 11-15, Lehel Straße 24, 2024 Angyalföld.jpg"
+ ],
+ "photos_useless": [
+  2,
+  "Esel-Statue, Tüzér Straße 33-35, 2024 Angyalföld.jpg",
+  "Skulptur von Endre András Tornay, Tüzér Straße 33-35, 2024 Angyalföld.jpg",
+  "Park, Pattantyús Straße und Tüzér Straße Ecke, 2024 Angyalföld.jpg",
+  "BHSE Leichtathletikstadion und Lehel Straße 35-37 drei zehnstöckige, 2024 Angyalföld.jpg"
+ ],
+ "years": [
+  2024,
+  2024
+ ],
+ "share_painted": 0.5,
+ "raw": "not seen; the two blocks that can be seen are painted",
+ "colours": [
+  [
+   "old rose",
+   0.5
+  ],
+  [
+   "white to cream",
+   0.5
+  ]
+ ],
+ "accents": [
+  [
+   "brick red",
+   1.0
+  ]
+ ],
+ "where": [
+  [
+   "single wall pieces between two windows, scattered",
+   1.0
+  ]
+ ],
+ "loggias": "none on the side of the entrances; recessed loggias at the corners and on the other side, flower boxes",
+ "windows": "white plastic, two parts, white shutters let down by half; many narrow lying staircase windows; air conditioners",
+ "ground_floor": "raised by about 1 m, same colour as the wall, green fence of steel mesh in front",
+ "entrances": "flat concrete canopies about 4 m wide on thin steel posts with glass side walls, one per staircase",
+ "roof": "not seen",
+ "storeys": [
+  [
+   11,
+   0.88
+  ],
+  [
+   4,
+   0.12
+  ]
+ ],
+ "ends": "not seen from near",
+ "around": "park between the blocks with lavender, maples and a yellow climbing net, sport ground with a red running track in the south, kindergarten in one storey, white, with a wooden fence; three grey towers of eleven storeys with dark lift houses at Lehel utca 35-37 in the south east",
+ "sure": 2,
+ "special": "old rose slab with a few scattered brick red pieces between the windows",
+ "blocks": [
+  {
+   "where": "Lehel utca 24/a-d, slab, north east side",
+   "id": "w121645578",
+   "ids": [
+    "w121645578"
+   ],
+   "storeys": 11,
+   "main": "old rose (pale greyish pink), painted",
+   "accent": "brick red",
+   "accent_where": "wall between two windows brick red, one piece of about 1 x 1.5 m in single storeys, scattered (four or five in the whole side); staircase windows small and lying, 1.4 x 0.4 m, in two columns beside each staircase",
+   "photo": "Lavendel Spielplatz, Lehel Straße 24, 2024 Angyalföld.jpg; Fahrradabstellanlage, Trinkbrunnen und Spielplatz hinter der Hun Straße 11-15, Lehel Straße 24, 2024 Angyalföld.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Hun utca 1-7, slab, seen from the south",
+   "id": "w121645575",
+   "ids": [
+    "w121645575"
+   ],
+   "storeys": 11,
+   "main": "white to cream",
+   "accent": "none seen",
+   "accent_where": "recessed corner loggias with flower boxes; windows of three parts",
+   "photo": "1",
+   "sure": 2
+  },
+  {
+   "where": "Hun utca 9-15",
+   "id": "w121645579",
+   "ids": [
+    "w121645579"
+   ],
+   "storeys": 11,
+   "main": "no clear photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Lehel utca 22/a-d and Csángó utca 30-36",
+   "id": "w121645577",
+   "ids": [
+    "w121645577",
+    "w121645574"
+   ],
+   "storeys": 11,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Csángó utca 22-24 and 26-28",
+   "id": "w121645576",
+   "ids": [
+    "w121645576",
+    "w121645580"
+   ],
+   "storeys": 11,
+   "main": "no clear photograph, white upper storeys between trees",
+   "accent": "",
+   "accent_where": "",
+   "photo": "0",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

@@ -34,7 +34,7 @@ class Walls:
 
 def over_opening(wall, u):
     """Does the plate at this place cover a part of a window, a shop window or a door?"""
-    return any(abs(u - wall.middle(i)) < HALF + wall.cells[i][3] * wall.scale(i)[0] and wall.lift[i] + wall.cells[i][4] * wall.scale(i)[1] > LOW for i in range(wall.n) if wall.cells[i][3])
+    return any(abs(u - wall.centre(i)) < HALF + wall.cells[i][3] * wall.scale(i)[0] and wall.lift[i] + wall.cells[i][4] * wall.scale(i)[1] > LOW for i in range(wall.n) if wall.cells[i][3])
 
 
 def beside_windows(e, n, direction, r):

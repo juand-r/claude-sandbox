@@ -1,0 +1,443 @@
+{
+ "estate": 8,
+ "name": "Gazdagrét",
+ "at": [
+  -3032,
+  -3137
+ ],
+ "photos_used": [
+  0,
+  1,
+  3,
+  4,
+  5,
+  8,
+  9,
+  10,
+  11,
+  12,
+  13,
+  14,
+  18,
+  19,
+  "Ördög-orom Quarry Conservation Area. View to West Gazdagrét. - Budapest.JPG",
+  "Gazdagrét neighbourhood from Tűzkő Hill, 2017 Budaörs.jpg",
+  "Gazdagrét from Tűzkő Hill, 2017 Budaörs.jpg",
+  "Rupp Hill Conservation Area. View to Gazdagrét. - Budapest.JPG",
+  "View to the Economy Research Center of HAS and the Gazdagret Housing Estate, 2016 Gellerthegy.jpg",
+  "Gazdagrét, judo akadémia - légi felvétel.jpg",
+  "Gazdagrét, judo akadémia - légi fotó.jpg"
+ ],
+ "photos_useless": [
+  2,
+  6,
+  7,
+  15,
+  16,
+  17
+ ],
+ "years": [
+  2016,
+  2024
+ ],
+ "share_painted": 0.3,
+ "raw": "pale grey beige washed gravel with fine pale joints, 2.8 m storeys; the accents of the 1980s are still there: loggia side walls and parapets olive, khaki, brown red, blue green",
+ "colours": [
+  [
+   "pale yellow cream",
+   0.4
+  ],
+  [
+   "pale white grey, pale blue grey",
+   0.3
+  ],
+  [
+   "ochre tan",
+   0.1
+  ],
+  [
+   "grey beige (new plaster)",
+   0.2
+  ]
+ ],
+ "accents": [
+  [
+   "brick red, brown orange",
+   0.45
+  ],
+  [
+   "olive, khaki",
+   0.3
+  ],
+  [
+   "blue green, teal",
+   0.1
+  ],
+  [
+   "mint green",
+   0.1
+  ],
+  [
+   "orange yellow",
+   0.05
+  ]
+ ],
+ "where": [
+  [
+   "whole columns of loggias over the full height (side walls and parapets)",
+   0.5
+  ],
+  [
+   "parapets of the loggias",
+   0.25
+  ],
+  [
+   "lift heads on the roof",
+   0.1
+  ],
+  [
+   "staircase recess",
+   0.05
+  ],
+  [
+   "ground floor, porches, shop fronts",
+   0.1
+  ]
+ ],
+ "loggias": "recessed between closed side walls, one column of 3.5 to 4 m per unit, parapets of steel frame with coloured panels; about a quarter to a third glazed in with white frames",
+ "windows": "white or brown, two parts, in pairs; west sides have windows only, in dense columns; outside roller shutters",
+ "ground_floor": "flats from the raised ground floor over a plinth with cellar windows, in part shops, garages with cream steel doors, passages through the house",
+ "entrances": "small porches with pent roofs of brown red shingles on brown steel posts, white divided glass doors, brown or turquoise louvred doors beside them",
+ "roof": "flat with white or dark sheet edge; one large lift head for each staircase, about 7 x 4 m and 3 m high, coloured (dark brown, dark red, cream yellow, teal green) with a white roof edge: the skyline of the estate",
+ "storeys": [
+  [
+   12,
+   0.58
+  ],
+  [
+   11,
+   0.17
+  ],
+  [
+   9,
+   0.02
+  ],
+  [
+   8,
+   0.12
+  ],
+  [
+   7,
+   0.06
+  ],
+  [
+   6,
+   0.05
+  ]
+ ],
+ "ends": "plain, no windows, 11 to 13 m wide, two lying joints; the units of a row step sideways by 5 to 6 m and down by 1 to 3 storeys towards the end",
+ "around": "south slope with broad lawns and young trees, stairs with red railings, parking rows along the ring roads, schools with flat roofs and a red judo hall, Roman Catholic church with a dark round tower of shingles at Gazdagréti út, market hall with a pale green wavy roof at Gazdagréti tér, scrub and hills right behind",
+ "sure": 3,
+ "special": "four long stepped rows along Gazdagréti út (Csiki-hegyek utca 1-7, Torbágy utca 1-7, Törökugrató utca 2-7, Regős utca 1-7): 12, 11 and 8 storeys, turned by 45 degrees against the other rows, with brick red or brown orange loggia columns towards the road; Kaptárkő utca 1-6 is the only large painted group seen (cream with coral and mint)",
+ "blocks": [
+  {
+   "where": "Csiki-hegyek utca 18-22, three shifted units",
+   "id": "w26013337",
+   "ids": [
+    "w26013337"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey beige panels with fine pale joints",
+   "accent": "dark olive brown, ochre olive",
+   "accent_where": "side walls of the loggias dark olive as upright strips over the full height, steel railings dark, some parapets ochre olive; ground floor with shops (blue signs, red front) over a cream plinth; lift heads cream yellow with red brown doors and a dark grey roof",
+   "photo": "3; 13; Gazdagrét, judo akadémia - légi felvétel.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Csiki-hegyek utca 24-26, lower end of the row",
+   "id": "w26013338",
+   "ids": [
+    "w26013338"
+   ],
+   "storeys": 8,
+   "main": "raw pale grey beige; gable plain pale grey without windows",
+   "accent": "olive green",
+   "accent_where": "staircase recess with olive green window frames, side walls of the loggias olive",
+   "photo": "Gazdagrét, judo akadémia - légi felvétel.jpg; Gazdagrét, judo akadémia - légi fotó.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Csiki-hegyek utca 12-16",
+   "id": "w25941862",
+   "ids": [
+    "w25941862"
+   ],
+   "storeys": 12,
+   "main": "raw grey beige, rough washed gravel",
+   "accent": "olive green, brown red",
+   "accent_where": "side walls of the loggias olive green, parapets of wood and steel brown red; shop front in the ground floor olive green, turquoise double doors of steel with louvres, red round hose box, brown window grilles, small canopy with an arched roof",
+   "photo": "1; 3; 12",
+   "sure": 3
+  },
+  {
+   "where": "Csiki-hegyek utca 8-10",
+   "id": "w25941861",
+   "ids": [
+    "w25941861"
+   ],
+   "storeys": 12,
+   "main": "raw grey beige; the yard side perhaps pale pinkish cream with brick red loggia fields and cream steel garage doors (the direction of the picture is not certain)",
+   "accent": "brick red",
+   "accent_where": "fields of the loggias",
+   "photo": "19; Ördög-orom Quarry Conservation Area. View to West Gazdagrét. - Budapest.JPG",
+   "sure": 1
+  },
+  {
+   "where": "Tűzkő utca 7-11, four shifted units",
+   "id": "w26013339",
+   "ids": [
+    "w26013339"
+   ],
+   "storeys": 12,
+   "main": "raw grey beige",
+   "accent": "khaki, olive yellow",
+   "accent_where": "east side: parapets of the loggias khaki yellow in a regular grid; west side windows only; lift heads dark brown with a white roof edge",
+   "photo": "Gazdagrét, judo akadémia - légi felvétel.jpg; Ördög-orom Quarry Conservation Area. View to West Gazdagrét. - Budapest.JPG",
+   "sure": 3
+  },
+  {
+   "where": "Tűzkő utca 5-6",
+   "id": "w25941866",
+   "ids": [
+    "w25941866"
+   ],
+   "storeys": 12,
+   "main": "raw grey beige, west side with pairs of windows",
+   "accent": "none on the wall; dark brown",
+   "accent_where": "lift heads",
+   "photo": "Ördög-orom Quarry Conservation Area. View to West Gazdagrét. - Budapest.JPG",
+   "sure": 2
+  },
+  {
+   "where": "Tűzkő utca 1-4",
+   "id": "w25941865",
+   "ids": [
+    "w25941865"
+   ],
+   "storeys": 12,
+   "main": "raw grey beige; southern gable pale grey white",
+   "accent": "orange red",
+   "accent_where": "one window column in the southern unit has orange red fields between and around the windows; gable with two lying joints",
+   "photo": "Ördög-orom Quarry Conservation Area. View to West Gazdagrét. - Budapest.JPG; Gazdagrét neighbourhood from Tűzkő Hill, 2017 Budaörs.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Gazdagréti tér 3, tower with two halves",
+   "id": "w26014203",
+   "ids": [
+    "w26014203"
+   ],
+   "storeys": 11,
+   "main": "pale grey panels",
+   "accent": "dark teal green, pale green, white",
+   "accent_where": "staircase recess and roof house dark teal green glass and sheet; loggias only from the second to the seventh storey: parapets pale green, side walls white; the three top storeys have windows only",
+   "photo": "Ördög-orom Quarry Conservation Area. View to West Gazdagrét. - Budapest.JPG; Gazdagrét neighbourhood from Tűzkő Hill, 2017 Budaörs.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Gazdagréti tér 1, tower with two halves",
+   "id": "w26014205",
+   "ids": [
+    "w26014205"
+   ],
+   "storeys": 7,
+   "main": "grey panels, pale beige gable",
+   "accent": "blue green",
+   "accent_where": "parapets of the corner loggias blue green, white side walls; roof house blue green, 5 m high",
+   "photo": "Ördög-orom Quarry Conservation Area. View to West Gazdagrét. - Budapest.JPG; Gazdagrét from Tűzkő Hill, 2017 Budaörs.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Gazdagréti tér 5, tower with two halves",
+   "id": "w26014210",
+   "ids": [
+    "w26014210"
+   ],
+   "storeys": 7,
+   "main": "grey panels, gable pale cream",
+   "accent": "not seen at this distance",
+   "accent_where": "",
+   "photo": "Gazdagrét neighbourhood from Tűzkő Hill, 2017 Budaörs.jpg; Gazdagrét from Tűzkő Hill, 2017 Budaörs.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Csiki-hegyek utca 5-7, stepped row along Gazdagréti út (northern three units)",
+   "id": "w25941918",
+   "ids": [
+    "w25941918"
+   ],
+   "storeys": 12,
+   "main": "gables in turn pale white grey (7), grey beige (6), ochre tan (5)",
+   "accent": "brick red",
+   "accent_where": "south-west side: whole column of loggias brick red over the full height at each unit, 4 m wide, side walls and fields; beside it white window columns; units shifted by about 6 m against each other",
+   "photo": "Ördög-orom Quarry Conservation Area. View to West Gazdagrét. - Budapest.JPG; Gazdagrét neighbourhood from Tűzkő Hill, 2017 Budaörs.jpg; Gazdagrét from Tűzkő Hill, 2017 Budaörs.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Csiki-hegyek utca 3-4, next step down",
+   "id": "w25941864",
+   "ids": [
+    "w25941864"
+   ],
+   "storeys": 11,
+   "main": "pale blue grey to white gables",
+   "accent": "brick red",
+   "accent_where": "column of loggias over the full height",
+   "photo": "Gazdagrét neighbourhood from Tűzkő Hill, 2017 Budaörs.jpg; Gazdagrét from Tűzkő Hill, 2017 Budaörs.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Csiki-hegyek utca 1-2, lowest step",
+   "id": "w25941863",
+   "ids": [
+    "w25941863"
+   ],
+   "storeys": 8,
+   "main": "grey beige gables",
+   "accent": "brick red",
+   "accent_where": "column of loggias over the full height",
+   "photo": "Gazdagrét neighbourhood from Tűzkő Hill, 2017 Budaörs.jpg; Gazdagrét from Tűzkő Hill, 2017 Budaörs.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Torbágy utca 7-1, second stepped row along Gazdagréti út (12, 11, 8 storeys)",
+   "id": "w25713326",
+   "ids": [
+    "w25713326",
+    "w25713327",
+    "w25713328"
+   ],
+   "storeys": 12,
+   "main": "raw beige gables",
+   "accent": "brown orange",
+   "accent_where": "columns of loggias over the full height, paler than in the first row",
+   "photo": "Gazdagrét neighbourhood from Tűzkő Hill, 2017 Budaörs.jpg; Gazdagrét from Tűzkő Hill, 2017 Budaörs.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Törökugrató utca 7-2 and Regős utca 7-1, third and fourth stepped rows",
+   "id": "w31829718",
+   "ids": [
+    "w31829718",
+    "w31829720",
+    "w31829722",
+    "w31830930",
+    "w31830931",
+    "w31830932"
+   ],
+   "storeys": 12,
+   "main": "raw beige gables",
+   "accent": "brown orange",
+   "accent_where": "columns of loggias, seen only from 2.5 km",
+   "photo": "Gazdagrét neighbourhood from Tűzkő Hill, 2017 Budaörs.jpg; Gazdagrét from Tűzkő Hill, 2017 Budaörs.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Kaptárkő utca 1-6, row of three blocks",
+   "id": "w26013788",
+   "ids": [
+    "w26013788",
+    "w26013789",
+    "w26013790"
+   ],
+   "storeys": 12,
+   "main": "painted pale yellow cream",
+   "accent": "mint green, coral orange, dark red",
+   "accent_where": "parapets of the loggias mint green; lying bands at the height of each floor and upright fields beside the narrow windows coral orange to brick red; staircase recesses brick red; lift heads dark red with a white roof edge; plinth grey brown with cellar windows",
+   "photo": "0; Ördög-orom Quarry Conservation Area. View to West Gazdagrét. - Budapest.JPG",
+   "sure": 3
+  },
+  {
+   "where": "Kaptárkő utca 7-12, four shifted units",
+   "id": "w26013791",
+   "ids": [
+    "w26013791"
+   ],
+   "storeys": 12,
+   "main": "raw beige washed panels, ground floor smooth ochre cream",
+   "accent": "brown red, brown",
+   "accent_where": "porches with small pent roofs of brown red hexagonal shingles on brown steel posts; brown louvred steel doors, white divided entrance doors, red hose box; lift heads cream with dark roof",
+   "photo": "11; Gazdagrét, judo akadémia - légi felvétel.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Torbágy utca 8-12",
+   "id": "w25941856",
+   "ids": [
+    "w25941856",
+    "w25941857"
+   ],
+   "storeys": 12,
+   "main": "pale grey white",
+   "accent": "none seen",
+   "accent_where": "plinth with cellar windows",
+   "photo": "10",
+   "sure": 1
+  },
+  {
+   "where": "Regős utca 8-11",
+   "id": "w31830933",
+   "ids": [
+    "w31830933"
+   ],
+   "storeys": 12,
+   "main": "cream yellow, painted or plastered in the ground floor",
+   "accent": "ochre",
+   "accent_where": "fields of the ground floor ochre, plinth lilac grey, passage of 3 m through the house, shop with a striped awning",
+   "photo": "4",
+   "sure": 2
+  },
+  {
+   "where": "Frankhegy utca 3-6",
+   "id": "w26014585",
+   "ids": [
+    "w26014585",
+    "w26014586"
+   ],
+   "storeys": 12,
+   "main": "raw grey",
+   "accent": "ochre orange",
+   "accent_where": "loggia parapets",
+   "photo": "8",
+   "sure": 1
+  },
+  {
+   "where": "Rétköz utca 18-22, low row",
+   "id": "w46034376",
+   "ids": [
+    "w46034376"
+   ],
+   "storeys": 6,
+   "main": "raw beige panels",
+   "accent": "salmon orange",
+   "accent_where": "plinth painted salmon orange with cellar windows",
+   "photo": "9",
+   "sure": 2
+  },
+  {
+   "where": "Nagyszeben tér 2, tower",
+   "id": "w27056418",
+   "ids": [
+    "w27056418"
+   ],
+   "storeys": 11,
+   "main": "pale grey",
+   "accent": "orange yellow",
+   "accent_where": "parapets of the loggias",
+   "photo": "5",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

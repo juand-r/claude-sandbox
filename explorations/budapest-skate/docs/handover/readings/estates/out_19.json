@@ -1,0 +1,352 @@
+{
+ "estate": 19,
+ "name": "Erzsébetfalva: centre of Pesterzsébet, Baross utca, Topánka utca",
+ "at": [
+  4347,
+  -6644
+ ],
+ "photos_used": [
+  0,
+  "KartaView 515911621",
+  "KartaView 515911917",
+  "Emberpár (Kampfl József), Erzsébetfalva, 2018 Pesterzsébet.jpg",
+  "Emberpár (Kampfl József), 2018 Pesterzsébet.jpg",
+  "Emberpár (Kampfl József), Baross utca, 2018 Pesterzsébet.jpg",
+  "Couple by József Kampfl, 2018 Pesterzsébet.jpg",
+  "'Pesterzsébet, városközpont' bus stop, 2018 Pesterzsébet.jpg",
+  "23E Modulo bus at Baross street corner, 2018 Pesterzsébet.jpg",
+  "Budapest, Pesterzsébet felső, H6 HÉV, 5.jpg",
+  "66B busz (NCA-447).jpg",
+  "119-es busz (MPW-611).jpg"
+ ],
+ "photos_useless": [
+  "66B jelzésű autóbusz, Topánka utca, 2018 Pesterzsébet.jpg",
+  "BÁV zálogfiók és Elég volt (Neopaint, 2016), 2018 Pesterzsébet (2).jpg",
+  "Kölcsey Ferenc mellszobra (Lelkes Márk), 2018 Pesterzsébet.jpg",
+  "Ady Endre utca (Topánka utca) bus stop, 2018 Pesterzsébet.jpg"
+ ],
+ "years": [
+  2017,
+  2023
+ ],
+ "share_painted": 0.2,
+ "raw": "fine gravel in two colours, sand beige and dark brownish grey to red brown, changing from unit to unit, joints white or dark",
+ "colours": [
+  [
+   "raw sand beige units",
+   0.35
+  ],
+  [
+   "raw dark brownish grey and red brown units",
+   0.3
+  ],
+  [
+   "raw pale grey",
+   0.1
+  ],
+  [
+   "salmon, pale green, cream (towers)",
+   0.12
+  ],
+  [
+   "greyish beige and brick red gables with white gallery fronts",
+   0.13
+  ]
+ ],
+ "accents": [
+  [
+   "brown loggia boxes on pale units",
+   0.35
+  ],
+  [
+   "sand beige loggia boxes on dark units",
+   0.3
+  ],
+  [
+   "amber and orange brown glass",
+   0.2
+  ],
+  [
+   "dark blue green staircase strips",
+   0.15
+  ]
+ ],
+ "where": [
+  [
+   "loggia boxes, always in the colour of the other units",
+   0.5
+  ],
+  [
+   "galleries, full-width parapets",
+   0.2
+  ],
+  [
+   "staircase strips over the full height",
+   0.15
+  ],
+  [
+   "gables and side walls of the painted towers",
+   0.15
+  ]
+ ],
+ "loggias": "boxes of concrete 3 m wide that stand out by about half a metre, one or two columns to each unit, about one in two glazed in with white or dark frames; towers with three columns 6 m wide and glass parapets in steel",
+ "windows": "white plastic windows in pairs of single square ones, many with white shutters; air conditioners; small mint green grids on the ground floor",
+ "ground_floor": "flats on a dark plinth in most slabs; shops behind a dark sign band at Baross utca; towers with a set-back ground floor; gallery houses white with barred windows, ramps and passages",
+ "entrances": "under the first floor, dark; pale grey metal panel beside the door on one tower",
+ "roof": "flat; roof houses red brown or as the front; units of different height; aerial frames on two towers",
+ "storeys": [
+  [
+   11,
+   1.0
+  ]
+ ],
+ "ends": "one column of small windows in the gable of the slabs, blind ones on the gallery houses; billboards on nearly every one that faces a road",
+ "around": "lawns with maples and plane trees, low brown wooden lattice fences along the pavement, beds of blue irises, lamp posts with hanging baskets of red flowers, stone sculpture of a couple, white and brick office house with a mural for 1956 (black with a red star) at the crossing, traffic lights, blue articulated buses, a new department store in white, grey and sandstone at Kossuth Lajos utca",
+ "sure": 3,
+ "special": "two gravel colours with loggia boxes in the other colour: pale unit with brown boxes, dark unit with pale boxes; this rule alone makes the raw slabs of this quarter recognisable",
+ "blocks": [
+  {
+   "where": "Baross utca, slab of 92 m east of the road, south of the sculpture of the couple",
+   "id": "w384432900",
+   "ids": [
+    "w384432900"
+   ],
+   "storeys": 10,
+   "main": "raw panels in two gravel colours, whole units in turn: pale sand beige and dark brownish grey; south gable dark brownish grey with white joints",
+   "accent": "brown, sand beige",
+   "accent_where": "the parapets of the loggia boxes take the other colour: sand beige boxes on dark units, brown boxes on pale units; one column of small windows in the gable; two billboards on the lowest storeys; ten storeys counted (the map says 11)",
+   "photo": "0; Emberpár (Kampfl József), Erzsébetfalva, 2018 Pesterzsébet.jpg; Couple by József Kampfl, 2018 Pesterzsébet.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Baross utca, slab of 92 m north of it",
+   "id": "w384432903",
+   "ids": [
+    "w384432903"
+   ],
+   "storeys": 10,
+   "main": "raw panels in two gravel colours, whole units in turn: pale sand beige and dark brownish grey",
+   "accent": "brown, sand beige",
+   "accent_where": "as its neighbour; the middle units stand one storey higher, so that the roof line goes up and down; staircase strips of dark glass",
+   "photo": "KartaView 515911917; Emberpár (Kampfl József), Erzsébetfalva, 2018 Pesterzsébet.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Baross utca, slab of 62 m west of the road",
+   "id": "w225550528",
+   "ids": [
+    "w225550528"
+   ],
+   "storeys": 10,
+   "main": "raw panels in two gravel colours, whole units in turn: pale sand beige and dark brownish grey; seen in the evening as grey and brownish grey",
+   "accent": "brown, pale grey, dark blue green",
+   "accent_where": "one unit with pale grey loggia boxes, the next with brown ones; the staircase is an upright strip of dark blue green glass with a pale concrete bar at every floor, between two units, under a red brown roof house; shops in the ground floor behind a dark sign band",
+   "photo": "KartaView 515911917; Emberpár (Kampfl József), Baross utca, 2018 Pesterzsébet.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Topánka utca, slab of 68 m at right angles",
+   "id": "w384432895",
+   "ids": [
+    "w384432895"
+   ],
+   "storeys": 10,
+   "main": "raw panels in two gravel colours, whole units in turn: pale sand beige and dark brownish grey; west gable pale sand beige, the unit beside it dark red brown",
+   "accent": "brown, sand beige",
+   "accent_where": "loggia boxes brown on pale units and beige on dark ones; roof line one storey higher over three units; inner walls of some loggias orange; two blue and brown billboards on the gable",
+   "photo": "KartaView 515911621; 0; 23E Modulo bus at Baross street corner, 2018 Pesterzsébet.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Topánka utca, slab of 68 m in a slant behind it",
+   "id": "w384432898",
+   "ids": [
+    "w384432898"
+   ],
+   "storeys": 10,
+   "main": "raw pale sand beige gable, side unit dark red brown",
+   "accent": "red brown",
+   "accent_where": "as the others (only the gable is seen)",
+   "photo": "KartaView 515911621",
+   "sure": 2
+  },
+  {
+   "where": "tower at the crossing of Topánka utca and Baross utca",
+   "id": "w387805433",
+   "ids": [
+    "w387805433"
+   ],
+   "storeys": 11,
+   "main": "painted salmon to orange beige (insulated) on the gables, cream yellow on the side walls of the loggias",
+   "accent": "dark grey, amber",
+   "accent_where": "three columns of wide projecting loggias; every storey cut off by a dark grey joint in the cream side walls; parapets of grey, dark brown or amber wired glass in steel frames; ground floor set back behind dark windows; aerial frame on the roof",
+   "photo": "KartaView 515911621; 0; 'Pesterzsébet, városközpont' bus stop, 2018 Pesterzsébet.jpg",
+   "sure": 3
+  },
+  {
+   "where": "tower west of it on the same crossing",
+   "id": "w385032883",
+   "ids": [
+    "w385032883"
+   ],
+   "storeys": 11,
+   "main": "painted pale grey green with the two top storeys cream, and a cream strip down the two window columns",
+   "accent": "pale green, pale blue grey",
+   "accent_where": "side walls and parapet ends of the loggias pale green; staircase strip with pale blue grey glass in white frames over the full height; parapets amber and brown; ground floor green, entrance under the first floor beside a pale grey metal panel",
+   "photo": "0; KartaView 515911621; Couple by József Kampfl, 2018 Pesterzsébet.jpg",
+   "sure": 3
+  },
+  {
+   "where": "tower south of them",
+   "id": "w385032885",
+   "ids": [
+    "w385032885"
+   ],
+   "storeys": 11,
+   "main": "painted salmon pink and cream",
+   "accent": "salmon pink",
+   "accent_where": "gable: left half salmon pink, right half cream; loggia side dark blue grey in the shade",
+   "photo": "0; KartaView 515911621",
+   "sure": 2
+  },
+  {
+   "where": "tower east of the crossing",
+   "id": "w387805427",
+   "ids": [
+    "w387805427"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey (2018)",
+   "accent": "amber, brown",
+   "accent_where": "parapets in turn amber, dark brown and white from storey to storey; dark green strip of the staircase at the corner",
+   "photo": "'Pesterzsébet, városközpont' bus stop, 2018 Pesterzsébet.jpg",
+   "sure": 2
+  },
+  {
+   "where": "tower at the south west, towards the railway",
+   "id": "w335378375",
+   "ids": [
+    "w335378375"
+   ],
+   "storeys": 11,
+   "main": "raw grey concrete gable with pale patches",
+   "accent": "cream yellow, blue",
+   "accent_where": "side walls of the loggias cream yellow; two advertisement sheets over about four storeys each (blue) beside the two window columns; staircase strip between the window columns pale blue grey",
+   "photo": "Budapest, Pesterzsébet felső, H6 HÉV, 5.jpg",
+   "sure": 2
+  },
+  {
+   "where": "three towers beside it",
+   "id": "w335378372",
+   "ids": [
+    "w335378372",
+    "w335378373",
+    "w335378377"
+   ],
+   "storeys": 11,
+   "main": "no photograph shows them near enough",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "tower at the bus stop of the town centre",
+   "id": "w384432936",
+   "ids": [
+    "w384432936"
+   ],
+   "storeys": 11,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "gallery house with the brick red gable, Baross utca west side",
+   "id": "w383317973",
+   "ids": [
+    "w383317973"
+   ],
+   "storeys": 6,
+   "main": "gable painted brick red, base dusty pink; fronts white",
+   "accent": "amber, orange brown",
+   "accent_where": "open galleries over the full width; parapets of amber and orange brown glass between dark brown bands; billboards in two rows on the gable; six rows of galleries counted over a low ground floor (the map says 5)",
+   "photo": "KartaView 515911917; Emberpár (Kampfl József), 2018 Pesterzsébet.jpg",
+   "sure": 3
+  },
+  {
+   "where": "gallery house at the crossing, Baross utca west side",
+   "id": "w383317965",
+   "ids": [
+    "w383317965"
+   ],
+   "storeys": 6,
+   "main": "gable greyish sand beige, base cream, passage under the corner",
+   "accent": "dark brown, green",
+   "accent_where": "galleries with dark brown parapets and ground floor green; one blue billboard high up",
+   "photo": "0; Couple by József Kampfl, 2018 Pesterzsébet.jpg",
+   "sure": 3
+  },
+  {
+   "where": "gallery houses behind them towards the railway, staggered",
+   "id": "w383317966",
+   "ids": [
+    "w383317966",
+    "w383317967",
+    "w383317968",
+    "w383317969",
+    "w383317971",
+    "w383317972",
+    "w383317974",
+    "w326486042",
+    "w326486039",
+    "w326486043",
+    "w326486036"
+   ],
+   "storeys": 5,
+   "main": "blind walls greyish sand beige; gallery fronts white",
+   "accent": "dark brown, rust red, amber",
+   "accent_where": "parapets of the galleries in dark brown, some amber; a rust red or pale grey band 1 m high under the roof edge; beige staircase towers one storey higher (seen on two or three of them, the others are taken to be the same)",
+   "photo": "66B busz (NCA-447).jpg; 119-es busz (MPW-611).jpg; Emberpár (Kampfl József), 2018 Pesterzsébet.jpg",
+   "sure": 2
+  },
+  {
+   "where": "northern part: slabs of 62 to 136 m",
+   "id": "w384068384",
+   "ids": [
+    "w384068384",
+    "w382352101",
+    "w383411171",
+    "w382352106"
+   ],
+   "storeys": 11,
+   "main": "no near photograph; the far end of a raw grey beige slab with dark parapets is seen from Baross utca",
+   "accent": "",
+   "accent_where": "",
+   "photo": "KartaView 515911917",
+   "sure": 1
+  },
+  {
+   "where": "northern part: towers",
+   "id": "w384068389",
+   "ids": [
+    "w384068389",
+    "w384068387",
+    "w383411174",
+    "w383411177",
+    "w383411179",
+    "w383411173"
+   ],
+   "storeys": 11,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

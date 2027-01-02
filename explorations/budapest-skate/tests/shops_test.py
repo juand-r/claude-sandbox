@@ -235,7 +235,7 @@ def test_fronts_of_the_city():
         doors, needs = collections.Counter(), set()
         for i in np.flatnonzero(region.cells[:, 0]):
             wall = W.Wall(region, i)
-            house = int(region.src[i, 6])
+            house = region.home(i)
             doors[house] += sum(c[0].startswith((*N.DOORS, "grd_garage", "ind_door")) for c in wall.cells)       # a garage and a workshop have only theirs
             if wall.gate != W.NO_GATE and K.Ground(wall).doors:
                 needs.add(house)

@@ -1,0 +1,434 @@
+{
+ "estate": 3,
+ "name": "Kelenföld, east and south: Etele út 2-37, Fehérvári út, Albert utca, Allende park",
+ "at": [
+  -184,
+  -4167
+ ],
+ "photos_used": [
+  0,
+  3,
+  5,
+  6,
+  8,
+  9,
+  11,
+  12,
+  13,
+  14,
+  16,
+  "Tram 1 (2025), 'Bikás park M' tram stop, 2020 Kelenföld.jpg",
+  "Etele út, füves vágányok, Tétényi út felé nézve, 2020 Kelenföld.jpg",
+  "Az építés története (G. Staindl Katalin), Ny, 2020 Kelenföld.jpg",
+  "Iskolai sportpálya, Leiningen út, 2018 Kelenföld.jpg",
+  "Kelenföld látképe a magasból.jpg",
+  "Fehérvári út képek30.jpg"
+ ],
+ "photos_useless": [
+  1,
+  2,
+  4,
+  7,
+  10,
+  15,
+  17,
+  18,
+  19,
+  "Leiningen út 27-35, a bejárattól balra, 2018 Kelenföld.jpg",
+  "Keveháza utcai Általános Iskola, 2018 Újbuda.jpg"
+ ],
+ "years": [
+  2018,
+  2024
+ ],
+ "share_painted": 0.5,
+ "raw": "pale grey beige panels with joints of nearly the same tone (rows of 1967 along Etele út); raw brown pink (taupe) and cream panels (towers of Albert utca); pale grey panels with upright ribs (Fehérvári út at Andor utca)",
+ "colours": [
+  [
+   "white",
+   0.45
+  ],
+  [
+   "pale sand and ochre yellow",
+   0.2
+  ],
+  [
+   "pastel sections: salmon pink, lilac blue, ochre yellow, blue grey",
+   0.2
+  ],
+  [
+   "cream",
+   0.15
+  ]
+ ],
+ "accents": [
+  [
+   "brick salmon, brick red",
+   0.3
+  ],
+  [
+   "orange red, apricot",
+   0.25
+  ],
+  [
+   "yellow green, ochre yellow",
+   0.15
+  ],
+  [
+   "pale grey green, mint",
+   0.15
+  ],
+  [
+   "light blue",
+   0.15
+  ]
+ ],
+ "where": [
+  [
+   "whole columns of loggias",
+   0.3
+  ],
+  [
+   "whole sections in different colours side by side",
+   0.2
+  ],
+  [
+   "upright strip at the staircase, with the entrance",
+   0.2
+  ],
+  [
+   "fields of one window with parapet",
+   0.15
+  ],
+  [
+   "horizontal bands round the house",
+   0.1
+  ],
+  [
+   "gable with a pattern of squares",
+   0.05
+  ]
+ ],
+ "loggias": "recessed, two windows wide on the towers, one window wide in the rows, solid parapets of about 1 m; about half glazed in with white plastic frames; on raw rows parapets raw, white or brown, each flat as it likes",
+ "windows": "white plastic, two or three parts, white shutter boxes; air conditioners below or beside the windows; narrow windows about 0.6 m wide on the towers",
+ "ground_floor": "towers: shops behind square pillars, red brown, salmon or ochre; rows: raised ground floor with flats, grey socle; along Fehérvári út separate one-storey rows of shops in front of the blocks",
+ "entrances": "a painted frame round each staircase door (light blue at Etele út 2-22, ochre round arches at Fehérvári út 109-115), large painted numbers, two to four steps",
+ "roof": "flat; lift heads about 3 m high, raw or in the colour of the section, a light steel pergola between them on the old rows; many aerials on the towers at Etele út",
+ "storeys": [
+  [
+   16,
+   0.02
+  ],
+  [
+   11,
+   0.2
+  ],
+  [
+   10,
+   0.07
+  ],
+  [
+   9,
+   0.04
+  ],
+  [
+   6,
+   0.07
+  ],
+  [
+   5,
+   0.29
+  ],
+  [
+   4,
+   0.31
+  ]
+ ],
+ "ends": "raw rows: one column of small staircase windows, posters; towers: two halves with a gap; painted five-storey blocks: a pattern on the gable",
+ "around": "Etele út with tram line 1 on grass, Fehérvári út with trams and shops, schools with sports grounds, lawns with old maples and pines between the rows, cars parked at right angles, kiosks; to the east and south older houses of four storeys and factories",
+ "sure": 2,
+ "special": "Etele út 2-22 with its sections in changing pastel colours and blue entrances can be told apart at once; the low block at Albert utca with yellow squares on a white gable",
+ "blocks": [
+  {
+   "where": "Etele út 32/c, tower at the corner of Tétényi út",
+   "id": "w27031410",
+   "ids": [
+    "w27031410"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "pale beige pink; brick salmon",
+   "accent_where": "pale fields of one window with parapet, scattered; one column of loggias (two windows) with brick salmon parapets and walls; ground floor salmon brown with shops; house for the lifts with many aerials",
+   "photo": "Az építés története (G. Staindl Katalin), Ny, 2020 Kelenföld.jpg; Etele út, füves vágányok, Tétényi út felé nézve, 2020 Kelenföld.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Etele út 32/b, tower",
+   "id": "w104719770",
+   "ids": [
+    "w104719770"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "dark olive",
+   "accent_where": "dark olive strip over the full height at the corner (seen from far)",
+   "photo": "Etele út, füves vágányok, Tétényi út felé nézve, 2020 Kelenföld.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Etele út 32, 30 and 28, towers of the same row",
+   "id": "w104719772",
+   "ids": [
+    "w104719772",
+    "w104719775",
+    "w104719769"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "pale grey green; brick red",
+   "accent_where": "one with pale grey green horizontal bands of parapet height round the upper storeys, one with a column of brick red loggias; gable of two halves with one column of small square windows in each",
+   "photo": "Iskolai sportpálya, Leiningen út, 2018 Kelenföld.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Etele út 26 and 28, ground floor",
+   "id": "w104719773",
+   "ids": [
+    "w104719773"
+   ],
+   "storeys": 11,
+   "main": "not seen above the trees",
+   "accent": "red brown",
+   "accent_where": "ground floor with shops between square red brown pillars, blue window frames",
+   "photo": "13",
+   "sure": 2
+  },
+  {
+   "where": "Etele út 2-22, one row of 232 m, the longest of the quarter",
+   "id": "w27031415",
+   "ids": [
+    "w27031415"
+   ],
+   "storeys": 11,
+   "main": "each section in its own pastel colour: salmon pink, pale lilac blue, ochre yellow, light blue grey, grey beige, painted",
+   "accent": "thin dark red horizontal lines between the storeys; pale blue, salmon red",
+   "accent_where": "the whole section about 18 m wide is one field and the sections change without pattern; staircase strip pale blue or salmon red; light blue frame of about 4 x 3.5 m round each entrance; lift heads in the colour of the section",
+   "photo": "14; 16",
+   "sure": 3
+  },
+  {
+   "where": "row north of Etele út beside Tétényi út (116 m)",
+   "id": "w29718662",
+   "ids": [
+    "w29718662"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey beige panels",
+   "accent": "none",
+   "accent_where": "west gable with one column of small staircase windows and a white poster about 3 m wide over seven storeys",
+   "photo": "Tram 1 (2025), 'Bikás park M' tram stop, 2020 Kelenföld.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Etele út 15-25 and 27-37, two rows of 116 m",
+   "id": "w29718657",
+   "ids": [
+    "w29718657",
+    "w29718659"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey beige; one under scaffold in 2020",
+   "accent": "orange, pale blue (new insulation at the far end)",
+   "accent_where": "",
+   "photo": "Tram 1 (2025), 'Bikás park M' tram stop, 2020 Kelenföld.jpg",
+   "sure": 1
+  },
+  {
+   "where": "tower or gable in mint green on the north side of Etele út",
+   "id": "w104057542",
+   "ids": [
+    "w104057542"
+   ],
+   "storeys": 11,
+   "main": "mint green, painted",
+   "accent": "white",
+   "accent_where": "four columns of windows; which house it is can not be said for certain (seen from about 900 m)",
+   "photo": "Etele út, füves vágányok, Tétényi út felé nézve, 2020 Kelenföld.jpg",
+   "sure": 1
+  },
+  {
+   "where": "three square towers between Mérnök utca and Tétényi út (24 x 24 m)",
+   "id": "w29718690",
+   "ids": [
+    "w29718690",
+    "w29718688",
+    "w29718685"
+   ],
+   "storeys": 16,
+   "main": "not seen from near",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Bártfai utca 38-50, long row",
+   "id": "w29718694",
+   "ids": [
+    "w29718694"
+   ],
+   "storeys": 11,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Fehérvári út 109-115, long row at right angles to the road (116 m)",
+   "id": "w29492233",
+   "ids": [
+    "w29492233"
+   ],
+   "storeys": 11,
+   "main": "pale sand and ochre yellow, painted",
+   "accent": "orange red",
+   "accent_where": "upright orange red fields beside the staircases over the full height; round-arched portal of ochre plaster, about 4 m wide and 3 m high, with a grey double door and the number (111, 113) 0.8 m tall in red brown beside it",
+   "photo": "3",
+   "sure": 2
+  },
+  {
+   "where": "Fehérvári út 107/a-b and the three rows south of 115 (116 to 154 m each)",
+   "id": "w29492220",
+   "ids": [
+    "w29492220",
+    "w29492227",
+    "w29492226",
+    "w29492235"
+   ],
+   "storeys": 11,
+   "main": "not seen",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "low block at Albert utca, north of number 11",
+   "id": "w333938229",
+   "ids": [
+    "w333938229"
+   ],
+   "storeys": 4,
+   "main": "white, painted",
+   "accent": "yellow green, ochre yellow",
+   "accent_where": "thin upright and lying strips at the windows; the gable carries about 25 squares of 1.2 m, yellow green and ochre, scattered like a mosaic, each with a painted dark lower edge so that it looks like a box pulled out; beside them an upright yellow green strip at the corner; hedge 1 m high round the house",
+   "photo": "5",
+   "sure": 2
+  },
+  {
+   "where": "stepped rows and two towers west of Fehérvári út at Andor utca, behind a strip of shops",
+   "id": "w29499441",
+   "ids": [
+    "w29499441",
+    "w29499444",
+    "w29499445",
+    "w29492252"
+   ],
+   "storeys": 10,
+   "main": "raw pale grey panels with upright ribs",
+   "accent": "grey brown, white",
+   "accent_where": "columns of glazed loggias with white frames beside upright grey brown strips; in front a one-storey row of shops with a concrete attic of upright ribs and an orange brown or white band for the names",
+   "photo": "11",
+   "sure": 2
+  },
+  {
+   "where": "Albert utca 34, 36, 38, 40, four square towers",
+   "id": "w29499453",
+   "ids": [
+    "w29499453",
+    "w29499452",
+    "w29499451",
+    "w506019902"
+   ],
+   "storeys": 10,
+   "main": "raw brown pink (taupe) panels with light joints",
+   "accent": "cream",
+   "accent_where": "columns of windows and loggias in cream panels between closed taupe panels",
+   "photo": "6",
+   "sure": 2
+  },
+  {
+   "where": "stepped row north of Albert utca 34",
+   "id": "w29499443",
+   "ids": [
+    "w29499443"
+   ],
+   "storeys": 11,
+   "main": "terracotta to salmon, painted (only a wall seen)",
+   "accent": "",
+   "accent_where": "",
+   "photo": "12",
+   "sure": 1
+  },
+  {
+   "where": "Fehérvári út 183-189, long row at right angles to the road (125 m)",
+   "id": "w506019888",
+   "ids": [
+    "w506019888"
+   ],
+   "storeys": 9,
+   "main": "white, painted (new insulation, scaffold in 2022, finished in 2024)",
+   "accent": "yellow, dark grey",
+   "accent_where": "lying fields a window high between the windows, on the gable five fields of two windows width, yellow and dark grey in turn; loggia parapets white, yellow and dark grey, changing from storey to storey; the recess between two units and the lift head dark grey; letters FEHÉRVÁRI 183-189 in dark grey and yellow on the gable under the roof; about half of the loggias glazed in with dark frames",
+   "photo": "Fehérvári út képek30.jpg; 8",
+   "sure": 3
+  },
+  {
+   "where": "the three parallel rows west of it (125 m each)",
+   "id": "w29499437",
+   "ids": [
+    "w29499437",
+    "w506019910",
+    "w506019914"
+   ],
+   "storeys": 9,
+   "main": "cream, painted (only the foot of one seen)",
+   "accent": "apricot",
+   "accent_where": "apricot fields between the windows; grey socle with flower beds",
+   "photo": "9",
+   "sure": 2
+  },
+  {
+   "where": "Nándorfejérvári út 13, students hostel",
+   "id": "w81152420",
+   "ids": [
+    "w81152420"
+   ],
+   "storeys": 6,
+   "main": "white, painted",
+   "accent": "blue grey",
+   "accent_where": "large frame of blue grey metal, about 6 x 4 m, round the glass entrance above wide steps; square windows in strict rows; dark socle",
+   "photo": "0",
+   "sure": 3
+  },
+  {
+   "where": "Allende park 13, 17, 18, 19, four towers",
+   "id": "w34157961",
+   "ids": [
+    "w34157961",
+    "w34157958",
+    "w34157959",
+    "w34157960"
+   ],
+   "storeys": 10,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

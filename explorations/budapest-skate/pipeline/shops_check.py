@@ -95,7 +95,7 @@ def doors(regions, folder):
             for j in here:
                 half, step = wall.cells[j][3] * wall.scale(j)[0], wall.house.ground + wall.lift[j]
                 for s in on:
-                    side = min(u[s] + a["w"][s] / 2, wall.middle(j) + half) - max(u[s] - a["w"][s] / 2, wall.middle(j) - half)
+                    side = min(u[s] + a["w"][s] / 2, wall.centre(j) + half) - max(u[s] - a["w"][s] / 2, wall.centre(j) - half)
                     up = min(a["y"][s] + a["h"][s] / 2, step + W.DOOR_LEAF) - max(a["y"][s] - a["h"][s] / 2, step)
                     if side > INTO_DOOR and up > INTO_DOOR:
                         out.append((words[int(a["text"][s])] or words[int(a["sub"][s])], *at[s]))

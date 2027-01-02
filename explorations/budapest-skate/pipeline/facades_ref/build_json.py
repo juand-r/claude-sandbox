@@ -16,7 +16,7 @@ OUT = "/home/user/claude-sandbox/explorations/budapest-skate/docs/facades.json"
 ZONES = ("main", "side", "outer")
 STOREYS = ("main", "upper", "top")
 FILE = dict(ecl="eclectic", sec="secession", bar="houses", mod="modern", soc="modern", s60="modern", pan="modern", new="modern", off="modern", vil="houses", hou="houses", ind="houses",
-            chu="houses", pal="eclectic", box="houses", gla="houses", bal="balconies", ori="balconies", yard="houses", gate="ground", door="ground", shop="ground", grd="ground", blank="ground")
+            chu="houses", pal="eclectic", box="houses", gla="houses", bal="balconies", ori="balconies", pub="offices", yard="houses", gate="ground", door="ground", shop="ground", grd="ground", blank="ground")
 
 
 def norm(pairs):

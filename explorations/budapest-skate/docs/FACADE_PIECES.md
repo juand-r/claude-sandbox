@@ -14,8 +14,8 @@ One description makes three things: a relief picture (normals, height, openness,
 
 ## Sources of truth
 
-- `docs/facades.json` (text version: `docs/facades.md`, method and sources: `docs/sources/facades.md`) describes 94 pieces with full geometry (cell, openings, joinery, every part with place,
-  size and depth in cm), 18 building styles with 53 house types (which piece on which storey, weights for main streets, side streets and outer districts, years), shares of balconies, shops, gates,
+- `docs/facades.json` (text version: `docs/facades.md`, method and sources: `docs/sources/facades.md`) describes 100 pieces with full geometry (cell, openings, joinery, every part with place,
+  size and depth in cm), 18 building styles with 59 house types (which piece on which storey, weights for main streets, side streets and outer districts, years), shares of balconies, shops, gates,
   colours, dirt, cornices. The entry `author_file` says who makes a piece, `priority` how often it is needed (1 = everywhere).
 - Photographs: `/home/user/budapest-raw/ref/facades` (`seen_at` of a piece names the houses).
 - Styles of buildings, everywhere the same words: `eclectic secession baroque modern30 socreal slab60 panel new_res new_office villa house industrial_brick industrial_shed shed church palace box glasshouse`.
@@ -24,7 +24,7 @@ One description makes three things: a relief picture (normals, height, openness,
 
 | File | Content |
 |---|---|
-| `pipeline/modules/eclectic.py`, `secession.py`, `modern.py`, `houses.py`, `ground.py`, `balconies.py` | the pieces, one file for each author |
+| `pipeline/modules/eclectic.py`, `secession.py`, `modern.py`, `houses.py`, `ground.py`, `balconies.py`, `offices.py` | the pieces, one file for each author |
 | `pipeline/modules/base.py` | the format, baking, contact sheet (owner: lead) |
 | `pipeline/modules/layers.json` | number of each piece; all names of `facades.json` are in it already. Never change the order |
 | `pipeline/facade_table.py` | the 64 bytes for each house: which pieces, how wide the axes, how high the storeys, colours, mouldings |
@@ -61,6 +61,21 @@ Rules that keep the pieces usable:
 
 `shop_tall`, `shop_broad`, `grd_arch_bars` and `ecl_pair_frame` were drawn for Kádár étkezde and the house beside it (`STREET.md`, "Places of their own"). No rule chooses them, only `places_own.json` names them; whoever finds a house that looks like that may add them to a
 house type. `shop_tall` and `shop_broad` have no board, so they are not in `SIGNS` and a shop of the rules never gets them.
+
+### Pieces of offices and schools of 1957 to 1990
+
+`pub_band`, `pub_panel`, `pub_grid` and `pub_ribs` (`offices.py`) go over the whole width of their cell, so that bands, posts and the concrete grid run on without a joint. The coloured sheets below the windows take the second colour of the house (`trim`);
+a house type can have its own rule for it (`trim_rule` in `facades.json`). What was seen on photographs: `sources/houses_kinds.md`.
+
+### Houses that were designed by eye
+
+A file in `pipeline/facades_ref/designed/` says for a single house what stands in every window axis (`handover/round6/design_houses.md`, `facade_designs.py`, `web/src/world/facade/designed.js`). Such a house can do what the rules never do:
+one piece over two axes, a balcony that runs over several axes, a second kind of shop front, windows that are wider than in the piece (`wide`), a second colour in single fields, gables and turrets on the edge of the roof (`facade_crowns.py`).
+
+### Second colour of blocks of flats built of slabs
+
+No piece and no texture is needed: `estates.py` gives each block one of the ways of painting (loggias, strips, staircases, bays, storeys, single fields) and `web/src/world/facade/painted.js` writes the second colour into the fields. The way stands in the byte `quoins`
+of the house (16 and more; such blocks have no corner stones). Sources: `sources/estates.md`.
 
 ## Quality
 

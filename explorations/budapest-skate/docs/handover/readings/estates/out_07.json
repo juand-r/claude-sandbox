@@ -1,0 +1,291 @@
+{
+ "estate": 7,
+ "name": "Angyalföld, middle: Petneházy utca, Üteg utca, Hajdú utca, Szegedi út, Röppentyű utca, Béke tér",
+ "at": [
+  2805,
+  3758
+ ],
+ "photos_used": [
+  2,
+  3,
+  4,
+  "Budapest, Angyalföldi erőmű, kémény, kilátás, 8.jpg",
+  "Plattenbau, Béke Square, 2017 Angyalföld.jpg"
+ ],
+ "photos_useless": [
+  0,
+  1,
+  5,
+  "Budapest, Angyalföldi erőmű, kémény, kilátás, 1-7, 10-21",
+  "Budapest, Angyalföld, kilátás(, 2, 16, 23)",
+  "Angyalföld fire 20180613 122937494.jpg",
+  "Wooden statue of a bear in playground on Országbíró sétány.jpg"
+ ],
+ "years": [
+  2017,
+  2023
+ ],
+ "share_painted": 0.2,
+ "raw": "light grey to grey beige gravel panels with upright ribs or plain with light joints; fields between the windows in brick pink, which covers about half of the long sides",
+ "colours": [
+  [
+   "cream and beige in upright strips",
+   0.4
+  ],
+  [
+   "apricot to orange brown (two houses and some gables)",
+   0.4
+  ],
+  [
+   "ochre yellow and cream (only gables)",
+   0.2
+  ]
+ ],
+ "accents": [
+  [
+   "brick pink (raspberry)",
+   0.6
+  ],
+  [
+   "bright red, wine red",
+   0.15
+  ],
+  [
+   "brown",
+   0.1
+  ],
+  [
+   "ochre yellow, cream",
+   0.15
+  ]
+ ],
+ "where": [
+  [
+   "fields between the windows, one over the other over the full height",
+   0.55
+  ],
+  [
+   "gables painted with large simple patterns: slanting line, two halves, steps",
+   0.25
+  ],
+  [
+   "strip of the staircase from ground to roof",
+   0.1
+  ],
+  [
+   "balcony parapets and frames",
+   0.1
+  ]
+ ],
+ "loggias": "balconies of steel in front of the wall on the long side with the entrance, parapets of grey, white or brown sheet; two columns of dark recessed loggias per unit on the rows along Petneházy utca; about a quarter glazed in",
+ "windows": "white plastic, two parts, or still brown wood; white shutter boxes; air conditioners beside the balconies",
+ "ground_floor": "raised ground floor with flats, brick pink fields below the windows down to the grey socle; red letter or gas boxes beside the doors",
+ "entrances": "recess about 2.5 m wide with a dark metal and glass door, one low step and a flat concrete canopy, brick pink above",
+ "roof": "flat, one raw lift head per staircase, some with a white or cream top, aerials",
+ "storeys": [
+  [
+   11,
+   0.75
+  ],
+  [
+   9,
+   0.02
+  ],
+  [
+   8,
+   0.02
+  ],
+  [
+   7,
+   0.1
+  ],
+  [
+   6,
+   0.04
+  ],
+  [
+   5,
+   0.02
+  ],
+  [
+   4,
+   0.05
+  ]
+ ],
+ "ends": "the gables towards Röppentyű utca and Petneházy utca are insulated and painted with simple large patterns, the others raw",
+ "around": "long lawns with old trees between the lines, playground with wooden figures at Országbíró sétány, cars parked at right angles to the kerb; new apartment houses of six to eight storeys, white and grey, on the north side of Petneházy utca; old tenements along Gömb utca",
+ "sure": 2,
+ "special": "Béke tér 5-7 with bright red staircase strips on cream and beige, seen from the tram; brick pink fields between the windows on the raw blocks, painted gables with a slanting brown line towards the west: can be told apart from far",
+ "blocks": [
+  {
+   "where": "Béke tér 5, 6, 7, row of three units beside the tram line",
+   "id": "w126203894",
+   "ids": [
+    "w126203894",
+    "w126203830",
+    "w126203816"
+   ],
+   "storeys": 11,
+   "main": "cream and warm beige in upright strips, painted",
+   "accent": "bright red, dark wine red",
+   "accent_where": "strip of 3.5 m with two columns of small windows at the staircase of each unit bright red from ground to roof; beside it cream strips with balconies; strip of 1 m at the corners and in the joints wine red; window bays beige; balconies with white and grey parapets, two columns per unit",
+   "photo": "Plattenbau, Béke Square, 2017 Angyalföld.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szegedi út 10 and 12",
+   "id": "w701742635",
+   "ids": [
+    "w701742635",
+    "w121644976"
+   ],
+   "storeys": 11,
+   "main": "orange brown to apricot, painted",
+   "accent": "dark red brown",
+   "accent_where": "gable plain orange brown; long side with red brown strips between the window columns",
+   "photo": "Plattenbau, Béke Square, 2017 Angyalföld.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Petneházy utca 19-25, row of four units",
+   "id": "w126203898",
+   "ids": [
+    "w126203898",
+    "w701742627",
+    "w701742628",
+    "w701742629"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels",
+   "accent": "apricot, brown",
+   "accent_where": "north side raw with two columns of dark loggias per unit; west gable painted apricot beige with one brown line, 1 m wide, that runs slanting down from the upper left corner to the right edge",
+   "photo": "Budapest, Angyalföldi erőmű, kémény, kilátás, 8.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Petneházy utca 29-35, row of four units",
+   "id": "w126203863",
+   "ids": [
+    "w126203863",
+    "w701742626",
+    "w701742624",
+    "w701742625"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels",
+   "accent": "orange apricot, brown",
+   "accent_where": "west gable orange apricot with a slanting brown line, the same pattern as at 19-25",
+   "photo": "Budapest, Angyalföldi erőmű, kémény, kilátás, 8.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Röppentyű utca 5-7",
+   "id": "w126203868",
+   "ids": [
+    "w126203868",
+    "w701742631"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels",
+   "accent": "cream, ochre yellow",
+   "accent_where": "west gable of two upright halves, left cream, right ochre yellow",
+   "photo": "Budapest, Angyalföldi erőmű, kémény, kilátás, 8.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Országbíró utca 2-4",
+   "id": "w126203869",
+   "ids": [
+    "w126203869",
+    "w701742630"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels",
+   "accent": "brown pink, apricot",
+   "accent_where": "west gable brown pink on the left and apricot on the right, with a pale field of about 4 x 9 m in it",
+   "photo": "Budapest, Angyalföldi erőmű, kémény, kilátás, 8.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Szegedi út 2-4, pair at the corner of Röppentyű utca, east gable",
+   "id": "w126203876",
+   "ids": [
+    "w126203876",
+    "w701742633"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels, window bays brick pink",
+   "accent": "ochre apricot, cream, brick pink",
+   "accent_where": "gable: ochre apricot ground with cream fields of about 4 x 3 m like steps above and in the middle, brick pink strip of 1 m at both edges; long side with brick pink fields between the windows",
+   "photo": "4",
+   "sure": 3
+  },
+  {
+   "where": "Hajdú utca 12-16, group of three units",
+   "id": "w126203893",
+   "ids": [
+    "w126203893",
+    "w126203840",
+    "w126203873"
+   ],
+   "storeys": 11,
+   "main": "raw light grey panels with upright ribs",
+   "accent": "brick pink (raspberry)",
+   "accent_where": "fields between the windows one over the other brick pink over the full height, about half of the long side; balconies with grey or white steel sheet; dark glass doors",
+   "photo": "2; 4",
+   "sure": 3
+  },
+  {
+   "where": "Üteg utca 24-28, group of three units",
+   "id": "w126203867",
+   "ids": [
+    "w126203867",
+    "w126203879",
+    "w126203834"
+   ],
+   "storeys": 11,
+   "main": "raw light grey panels",
+   "accent": "brick pink",
+   "accent_where": "fields between the windows brick pink; balcony frames of dark red steel; low green fence in front of the ground floor",
+   "photo": "3",
+   "sure": 3
+  },
+  {
+   "where": "Hajdú utca 15-19, Üteg utca 29-33",
+   "id": "w126203813",
+   "ids": [
+    "w126203813",
+    "w126203913",
+    "w126203837",
+    "w126203862",
+    "w126203841",
+    "w126203904"
+   ],
+   "storeys": 11,
+   "main": "raw pale beige to grey panels",
+   "accent": "brown, green (balconies)",
+   "accent_where": "balcony parapets brown, grey or green; north gables plain olive grey",
+   "photo": "Budapest, Angyalföldi erőmű, kémény, kilátás, 8.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Röppentyű köz 1-5, Szegedi út 6-8",
+   "id": "w126204912",
+   "ids": [
+    "w126204912",
+    "w126204936",
+    "w126204928",
+    "w126203887",
+    "w701742634"
+   ],
+   "storeys": 11,
+   "main": "no photograph from near, same type of house",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

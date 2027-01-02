@@ -1,0 +1,395 @@
+{
+ "estate": 65,
+ "name": "Őrmező: Menyecske utca, Igmándi utca, Neszmélyi út",
+ "at": [
+  -1787,
+  -4290
+ ],
+ "photos_used": [
+  "Kelenföld látképe a magasból.jpg",
+  "Őrmező, Kelenföld és Albertfalva a Vadász-hegyről.jpg"
+ ],
+ "photos_useless": [],
+ "years": [
+  2016,
+  2023
+ ],
+ "share_painted": 0.8,
+ "raw": "not seen for certain; the pale sand beige towers may be raw panels",
+ "colours": [
+  [
+   "white and bluish white",
+   0.5
+  ],
+  [
+   "pale sand beige",
+   0.22
+  ],
+  [
+   "cream white",
+   0.12
+  ],
+  [
+   "pale rose",
+   0.08
+  ],
+  [
+   "pale mint green",
+   0.08
+  ]
+ ],
+ "accents": [
+  [
+   "yellow",
+   0.35
+  ],
+  [
+   "rose red and brick red",
+   0.3
+  ],
+  [
+   "peach and salmon orange",
+   0.2
+  ],
+  [
+   "pale green",
+   0.05
+  ],
+  [
+   "ochre",
+   0.1
+  ]
+ ],
+ "where": [
+  [
+   "one upright strip over the full height in the middle of the gable",
+   0.6
+  ],
+  [
+   "fields on the fronts",
+   0.25
+  ],
+  [
+   "strip at a corner",
+   0.15
+  ]
+ ],
+ "loggias": "not to be made out from this distance",
+ "windows": "not to be made out",
+ "ground_floor": "not seen, trees up to the second storey",
+ "entrances": "not seen",
+ "roof": "flat, grey, two roofs with yellow or rose fields; on most of the low rows of six storeys a bright blue area over half of the roof (solar panels or blue sheets, not decided)",
+ "storeys": [
+  [
+   11,
+   0.48
+  ],
+  [
+   6,
+   0.52
+  ]
+ ],
+ "storeys_counted": "by the map, not counted",
+ "ends": "southern gables of the long slabs in three upright fields: white, colour, white; towers in pairs, set off by about half a depth",
+ "around": "dense trees between the low rows, a low pale yellow building of two wings, family houses with red roofs beside them, the railway station of Kelenföld to the east",
+ "sure": 2,
+ "special": "seen only in an aerial photograph of 2016 from about 1 km (houses matched with the map by a fitted camera) and overexposed from Vadász-hegy in 2023, where everything is still pale cream and white: one coloured strip in the middle of every gable is the mark of the estate; colours after 2016 may differ",
+ "blocks": [
+  {
+   "where": "Menyecske utca 19-37, long row of ten units from north to south",
+   "id": "w707877101",
+   "ids": [
+    "w707877101",
+    "w707877102",
+    "w707877100",
+    "w707877103",
+    "w33761984",
+    "w707877108",
+    "w707877104",
+    "w707877105",
+    "w707877107",
+    "w707877106"
+   ],
+   "storeys": 11,
+   "main": "white",
+   "accent": "yellow",
+   "accent_where": "southern gable: one strip a third of its width over the full height; eastern front white and cream in turn, with pale peach and rose fields in single units",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "parallel row west of it, five houses",
+   "id": "w707877120",
+   "ids": [
+    "w707877120",
+    "w707877118",
+    "w33761988",
+    "w707877115",
+    "w707877113"
+   ],
+   "storeys": 11,
+   "main": "white, bluish",
+   "accent": "yellow, rose red",
+   "accent_where": "southern gable: one yellow strip over the full height; on the eastern front one rose red strip at the second joint; peach fields near the northern end",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab north east of the row, the northernmost of three",
+   "id": "w33761995",
+   "ids": [
+    "w33761995"
+   ],
+   "storeys": 11,
+   "main": "bluish white",
+   "accent": "rose red",
+   "accent_where": "one strip over the full height in the middle of the southern gable",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "the middle one of the three",
+   "id": "w289407980",
+   "ids": [
+    "w289407980"
+   ],
+   "storeys": 11,
+   "main": "bluish white",
+   "accent": "peach orange",
+   "accent_where": "one strip over the full height in the middle of the southern gable",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "the southern one of the three",
+   "id": "w33761994",
+   "ids": [
+    "w33761994"
+   ],
+   "storeys": 11,
+   "main": "cream white",
+   "accent": "brick red",
+   "accent_where": "one strip over the full height in the middle of the southern gable; rose fields on the eastern front",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab in the middle of the estate, standing alone",
+   "id": "w33761989",
+   "ids": [
+    "w33761989"
+   ],
+   "storeys": 11,
+   "main": "pale rose",
+   "accent": "dark rose red",
+   "accent_where": "one strip over the full height in the middle of the southern gable, a second one on the eastern front",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "western group of three, the western slab",
+   "id": "w33761992",
+   "ids": [
+    "w33761992"
+   ],
+   "storeys": 11,
+   "main": "pale rose white",
+   "accent": "salmon orange",
+   "accent_where": "one strip over the full height in the middle of the southern gable",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "western group of three, the middle slab",
+   "id": "w33761991",
+   "ids": [
+    "w33761991"
+   ],
+   "storeys": 11,
+   "main": "cream white",
+   "accent": "pale peach",
+   "accent_where": "one strip over the full height in the middle of the southern gable",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "western group of three, the eastern slab",
+   "id": "w33761990",
+   "ids": [
+    "w33761990"
+   ],
+   "storeys": 11,
+   "main": "pale sand rose",
+   "accent": "pale green",
+   "accent_where": "one strip over the full height in the southern gable; eastern front pale grey green",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Igmándi utca 41 and 43, pair of towers",
+   "id": "w707877098",
+   "ids": [
+    "w707877098",
+    "w51950321"
+   ],
+   "storeys": 11,
+   "main": "pale sand beige",
+   "accent": "bright yellow",
+   "accent_where": "narrow strip at the eastern corner over the full height",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Igmándi utca 26, 28, 45, 47 and Neszmélyi út 38-44, pairs of towers",
+   "id": "w707877095",
+   "ids": [
+    "w707877095",
+    "w51950339",
+    "w707877097",
+    "w51950325",
+    "w51950327",
+    "w707877099",
+    "w51950330",
+    "w707877096"
+   ],
+   "storeys": 11,
+   "main": "pale sand beige (from this distance it cannot be told whether raw or painted)",
+   "accent": "",
+   "accent_where": "two or three darker upright joints on each side",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Igmándi utca 27-39, row of seven small units",
+   "id": "w707877093",
+   "ids": [
+    "w707877093",
+    "w707877094",
+    "w707877092",
+    "w707877091",
+    "w707877090",
+    "w707877089",
+    "w51950311"
+   ],
+   "storeys": 6,
+   "main": "pale mint green",
+   "accent": "white, grey",
+   "accent_where": "ends of the single units white",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Igmándi utca 18-24, row of four units",
+   "id": "w707877088",
+   "ids": [
+    "w707877088",
+    "w707877087",
+    "w707877086",
+    "w51950316"
+   ],
+   "storeys": 6,
+   "main": "cream yellow",
+   "accent": "brick red",
+   "accent_where": "upright fields between cream piers on the south western front; bright blue area on the roof of the middle units",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Igmándi utca 10-16, row of four units",
+   "id": "w707877072",
+   "ids": [
+    "w707877072",
+    "w707877071",
+    "w707877073",
+    "w51950352"
+   ],
+   "storeys": 6,
+   "main": "white to cream",
+   "accent": "ochre",
+   "accent_where": "fields on the south western front; bright blue area on the roof of the two north western units",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Igmándi utca 2-8, row of four units",
+   "id": "w707877070",
+   "ids": [
+    "w707877070",
+    "w707877069",
+    "w707877068",
+    "w51950347"
+   ],
+   "storeys": 6,
+   "main": "white",
+   "accent": "pale grey",
+   "accent_where": "staircase recesses; bright blue area on the roof of the north western units, the rest grey",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Igmándi utca 3-9, row of four units",
+   "id": "w707877076",
+   "ids": [
+    "w707877076",
+    "w707877075",
+    "w707877074",
+    "w51950353"
+   ],
+   "storeys": 6,
+   "main": "cream white",
+   "accent": "",
+   "accent_where": "bright blue area on the roof of the middle units",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Neszmélyi út 22-28, row of four units",
+   "id": "w707877079",
+   "ids": [
+    "w707877079",
+    "w707877078",
+    "w707877077",
+    "w51950343"
+   ],
+   "storeys": 6,
+   "main": "white",
+   "accent": "dark openings",
+   "accent_where": "staircase recesses; blue grey area on the roof of the south eastern units",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Igmándi utca 11-17, row of four units",
+   "id": "w707877080",
+   "ids": [
+    "w707877080",
+    "w707877081",
+    "w707877082",
+    "w51950268"
+   ],
+   "storeys": 6,
+   "main": "white",
+   "accent": "",
+   "accent_where": "roof of the south eastern units rose brown, of the north western ones bright blue",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Igmándi utca 19-25, row of four units",
+   "id": "w707877085",
+   "ids": [
+    "w707877085",
+    "w707877084",
+    "w707877083",
+    "w51950318"
+   ],
+   "storeys": 6,
+   "main": "not seen, hidden by trees",
+   "accent": "",
+   "accent_where": "bright blue area on the roof of the north western units",
+   "photo": "Kelenföld látképe a magasból.jpg",
+   "sure": 1
+  }
+ ],
+ "reader": "C"
+}
