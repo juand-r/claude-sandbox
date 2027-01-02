@@ -74,10 +74,16 @@ void main() {
       a = skin(L_GRASS, w, 0.0, dx, dy); a.colour *= lawn(uLook[L_GRASS].rgb, w).rgb / uLook[L_GRASS].rgb * mix(vec3(1.0), uLook[look].rgb / uLook[L_GRASS].rgb, 0.5);
       float bare = trodden(w, mid, quick) * (look == L_GARDEN ? 0.5 : 1.0);
       if (bare > 0.0) a = blend(a, skin(slow > 0.5 ? L_DIRT : L_GRAVEL_FINE, w, 0.0, dx, dy), bare);
-    } else if (look == L_MASONRY) {                                 // banks and walls: seen from above the stones would be drawn out, so their courses are counted by the altitude
-      vec3 t = vec3(cos(angle), 0.0, -sin(angle)); vec2 q = vec2(dot(vec3(w.x, 0.0, w.y), t), vP.y); Material m = material(MAT_LIMESTONE_ROUGH, q, dFdx(q), dFdy(q));
-      float weeds = smoothstep(0.62, 0.72, 0.6 * vnoise(q * vec2(0.45, 0.9)) + 0.4 * quick) * (1.0 - uSeason.z * 0.5) * 0.75;
-      a = Skin(mix(uLook[look].rgb * m.colour, lawn(uLook[L_SCRUB].rgb, w).rgb, weeds), max(m.rough, 0.6), vec2(0.0), m.height); s.normal = bump(s.normal, t, vec3(0, 1, 0), m.slope);
+    } else if (look == L_MASONRY) {
+      // Banks and walls: seen from above the stones would be drawn out along the fall, so on steep faces their courses are counted by the altitude, and on the level shoulders above and below by the way across
+      vec3 t = vec3(cos(angle), 0.0, -sin(angle)), b = vec3(-t.z, 0.0, t.x); float steep = smoothstep(0.80, 0.66, s.normal.y), up = dFdx(vP.y), vp = dFdy(vP.y); vec3 n = s.normal; a = Skin(vec3(0.0), 0.0, vec2(0.0), 0.0);
+      for (int i = 0; i < 2; i++) {                                 // both only where one goes over into the other
+        float k = i == 0 ? steep : 1.0 - steep; if (k <= 0.0) continue;
+        vec2 q = vec2(dot(w, t.xz), i == 0 ? vP.y : dot(w, b.xz)), qx = vec2(dot(dx, t.xz), i == 0 ? up : dot(dx, b.xz)), qy = vec2(dot(dy, t.xz), i == 0 ? vp : dot(dy, b.xz)); Material m = material(MAT_LIMESTONE_ROUGH, q, qx, qy);
+        float weeds = smoothstep(0.62, 0.72, 0.6 * vnoise(q * vec2(0.45, 0.9)) + 0.4 * quick) * (1.0 - uSeason.z * 0.5) * 0.75;
+        a = Skin(a.colour + k * mix(uLook[look].rgb * m.colour, lawn(uLook[L_SCRUB].rgb, w).rgb, weeds), a.rough + k * max(m.rough, 0.6), vec2(0.0), a.height + k * m.height);
+        s.normal = normalize(mix(s.normal, bump(n, t, i == 0 ? vec3(0, 1, 0) : b, m.slope), k));
+      }
     } else if (look == L_COURT) a = skin(slow < 0.45 ? L_CONCRETE : slow < 0.75 ? L_ASPHALT_WALK : L_KERAMIT, w, 0.0, dx, dy);
     else if (ownPaving(look)) a = paving(look, w, dx, dy);          // famous squares
     else {
