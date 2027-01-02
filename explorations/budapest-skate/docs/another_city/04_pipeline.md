@@ -66,7 +66,7 @@ Run these in the folder of the game, not in `pipeline/`. `pack_all.sh` line 20 e
 | Mask of the houses for the laser | `buildings_laser.py:36-37` | -12288, -11264, 13824 x 14848 cells of 2 m | must cover the packed area |
 | Boxes for downloads of houses | `buildings_fetch.py:17,19-27` | one box in each projection of the sources | see `03_data.md` |
 | Corner of the far city and the far lamps | `pack_far.py:27` CORNER | -13312, 16384 | north-west corner, 3 km outside the core |
-| Middle of the traffic | `pack_traffic.py:52` ORIGIN, `:52` LIGHT_ORIGIN | (2500, 2300), (-9000, -8500) | middle and south-west corner of the core |
+| Middle of the traffic | `pack_traffic.py:51` ORIGIN, `:52` LIGHT_ORIGIN | (2500, 2300), (-9000, -8500) | middle and south-west corner of the core |
 | Water | `terrain_water.py:22-23` | 96.5 m at river kilometre 1646.5 | level and fall of the new river |
 | Highest point | nowhere, it follows from the data | 527 m | see the limit of heights in 2.3 |
 
@@ -94,8 +94,8 @@ E
 | Place inside a region | 16 bits of 2 cm | any city | none |
 | Houses in a region | rows of 256 | none, the table grows (`web/src/core/rows.js`) | more memory. Budapest has at most 2,058 in one region |
 | Streets for the enemies | `pack_streets.py:161`, 16 bits of 0.5 m | 16.38 km from the origin | no check: the numbers turn over and the streets lie on the wrong side of the city |
-| Traffic | `pack_traffic.py:52`, 16 bits of 0.4 m | 13.1 km from ORIGIN | no check found |
-| Lights of the traffic | `pack_traffic.py:53`, 16 bits of 0.38 m | a square of 24.9 km | no check found |
+| Traffic | `pack_traffic.py:51`, 16 bits of 0.4 m | 13.1 km from ORIGIN | no check found |
+| Lights of the traffic | `pack_traffic.py:52`, 16 bits of 0.38 m | a square of 24.9 km | no check found |
 | Far city, far lamps | `pack_far.py:130`, `pack_lamps.py:84`, 16 bits of 0.5 m | a square of 32.7 km | the city: no check; the lamps: ValueError |
 | Height of a far house | 8 bits of 0.5 m | 127.5 m for the wall, 63.75 m for the roof | cut off without a word: a tower looks shorter from afar |
 | Height of a far lamp | 8 bits of 0.1 m | 25.5 m | the same |
@@ -345,7 +345,7 @@ grep -nE '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]|Duna|Pest|"[wnr][0-9]{6,}' pipe
 | `objects_by_hand.py:24-53` | opens files of single landmarks | empty | VALUE |
 | `objects_canopy.py:20`, `buildings_extra.py:24` | exactly four tiles of the tree height map, with these names | take number and names from `objects_fetch.py`, which computes them from the core | VALUE |
 | `transit_base.py:12,18` | the file `bkk_gtfs.zip` and the day 13 January 2027 | file of the new city, a normal weekday inside its dates | VALUE |
-| `pack_traffic.py:424,456,488` | boats on "Duna", water at 96.5 m, room under every bridge | name and level of the new river, or no boats | VALUE |
+| `pack_traffic.py:392,424,456` | boats on "Duna", water at 96.5 m, room under every bridge | name and level of the new river, or no boats | VALUE |
 | `pack_wires.py:69-70` | masts of the overhead wires on two bridges | empty | VALUE |
 | `landing_stages.py` (whole file, 14 ids), step 9 of `pack_all.sh` | pontoons and ships of the Danube | empty table. Do not drop the step, five others read its result | NEW |
 | `game/tasks.py`, `game/respect.py:22`, `game/districts.py` | tasks at places of Budapest, thirteen districts | see `07_engine_game.md`. `pack_game.py` writes nothing as long as one task cannot be played | NEW |
@@ -424,7 +424,7 @@ What breaks in the scripts of this chapter, and where.
 |---|---|---|---|---|
 | Southern hemisphere | the pictures "in leaf" and "bare" come from the wrong months; tiles of heights are named for north and east | `ground_green.py:25-28`, `terrain_dem.py:21-22` | scenes of the other half of the year; S and W in the names | VALUE |
 | Other latitude or time zone | nothing found in the packers. Stars and summer time are those of Budapest | `web/src/render/sky.js:345-346` | chapter 7 | VALUE |
-| Left-hand traffic | lanes, signs, traffic lights, stops and parked cars stand on the wrong side. There is no switch | `pack_traffic.py:141-146`, `objects_traffic.py:57,126,296,389,467-478`, `objects_furniture.py:533`, `objects_parking.py:146` | write the side of the road once and use it in all these places | NEW |
+| Left-hand traffic | lanes, signs, traffic lights, stops and parked cars stand on the wrong side. There is no switch | `pack_traffic.py:137-142`, `objects_traffic.py:57,126,296,389,467-478`, `objects_furniture.py:533`, `objects_parking.py:146` | write the side of the road once and use it in all these places | NEW |
 | Another script | words are stored as drawn letters, only Latin ones | `names_glyphs.py:33`, `pack_ui.py:35`, `transit_draw.py:57` | new letters. Scripts that join letters or run from right to left need another way to set words (inferred) | NEW |
 | Sea coast | the map draws a coast as a line and not as an area. The scripts read it only as a line, so the sea becomes land. Heights below 0 stop the packers | `terrain_osm.py:24`, `packlib.py:236` | make an area of water from the line; add a constant to all heights | NEW |
 | No river | an empty water has no edge, and `pack_ground.py` stops with an AttributeError. The trial with Porto met this | `terrain_lines.py:38`, `ground_slopes.py:96-101`, `packlib.py:191` | return an empty line; no boats, quays or landing stages | VALUE |

@@ -82,7 +82,7 @@ The river of Budapest lies 96 to 97 m above the sea, its streets at 100 to 110 m
 | `render/shadows.js:13` (`low`, `high`), `render/renderer.js:14` (`ROOFS`) | the map for the shadows beyond 1300 m reaches from 92 to 300 m above the sea, and is drawn for an eye higher than 130 m, the roofs of Pest |
 | `world/lamps.js:32`, `:170-175` | ground under lamps: one byte from 95 m in steps of 1.4 m, up to 452 m |
 | `game/paint.js:29` | paint climbs walls only between 86 and 596 m |
-| `world/traffic_net.js:45`, `pipeline/pack_traffic.py:662` | lanes: 16 bits around 200 m, so -127 to 527 m |
+| `world/traffic_net.js:41`, `pipeline/pack_traffic.py:638` | lanes: 16 bits around 200 m, so -127 to 527 m |
 
 With water at 97 m there is room for 355 m of relief under lamps, 430 m for streets with traffic and 558 m for ground and houses. A city with more needs other units there.
 
@@ -132,7 +132,7 @@ The exposure and the tone curve follow 314 day and 23 night photographs (`render
 | Streets of the map page | `ui/map_data.js:7` | 16.4 km from the centre in each direction | choose the centre in the middle of the area, not in the old town |
 | Boxes of the far city | `pipeline/pack_far.py:27` | 32.7 km from a fixed corner | VALUE: corner |
 | Hills on the horizon | `pipeline/pack_far.py:29` | 60 x 60 km, a height every 240 m | KEEP |
-| Lanes of the traffic | `pipeline/pack_traffic.py:52-53` | 13.1 km around the point (2500, 2300) | VALUE: origin |
+| Lanes of the traffic | `pipeline/pack_traffic.py:51-52` | 13.1 km around the point (2500, 2300) | VALUE: origin |
 | **Height of far walls: one byte of half metres** | `pipeline/pack_far.py:124` | 127.5 m | **cut without a word: a tower loses its top in the distance and in the far shadows** |
 | Districts | `pipeline/pack_map.py:289`, `ui/map_data.js:5` | 13 | at most 16 (one bit each) |
 | Corners of ground or roofs in a tile of 256 m | `pipeline/pack_ground.py:286`, `pipeline/pack_buildings.py:129` | 65,536 | stops with the name of the region |
@@ -377,7 +377,7 @@ Effort for one agent, estimated: small under an hour, medium one to four hours, 
 | Seasons, temperature, weathers | table in 7.2 | temperate, north | VALUE | shift or replace the days | small, tropics medium |
 | Stars | `render/sky.js:138-145` | seen from 47 N | VALUE | add southern ones | small |
 | River: colour, flow, foam | `render/water.js:5`, `:25`, `render/piers.js:6-16` | brown, to the south | VALUE | photographs, models of the bridges | small |
-| Box and area of the city | `game/paint.js:14`, `:27`, `ui/map_page.js:21`, `pipeline/pack_far.py:27`, `pipeline/pack_traffic.py:52-53` | 22.5 x 20.5 km, 228 km2 | VALUE | set | small |
+| Box and area of the city | `game/paint.js:14`, `:27`, `ui/map_page.js:21`, `pipeline/pack_far.py:27`, `pipeline/pack_traffic.py:51-52` | 22.5 x 20.5 km, 228 km2 | VALUE | set | small |
 | Far towers | `pipeline/pack_far.py:124`, `world/far.js:42` | up to 127.5 m | NEW with towers | unit of 1 m in both files | small |
 | Shadows beyond 1300 m | `render/shadows.js:13`, `render/renderer.js:14` | heights above the sea of the ground and of the roofs | VALUE | measure them in the terrain | small |
 | Districts | 7.4, step 2 | thirteen | VALUE | names, colours, views | medium |
