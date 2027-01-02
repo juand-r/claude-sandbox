@@ -7,6 +7,8 @@ S = pathlib.Path('/tmp/claude-0/s/116568036333/scratchpad/v6'); sys.path.insert(
 import orders
 LIC = {'Q18199165': 'CC BY-SA 4.0', 'Q14946043': 'CC BY-SA 3.0', 'Q42716613': 'CC BY-SA 3.0 DE', 'Q6938433': 'CC0', 'Q20007257': 'CC BY 4.0', 'Q14947546': 'CC BY 3.0', 'Q19125117': 'CC BY 2.0', 'Q19068220': 'CC BY-SA 2.0', 'Q50829104': 'GFDL', 'Q19113751': 'CC BY-SA 2.5',
        'Q47001652': 'CC BY-SA 1.0', 'Q98592850': 'public domain', 'Q18810333': 'CC BY 2.5', 'Q26921686': 'GFDL 1.2'}
+# Houses that read26/README.md asks for although list.json does not hold them: number of the line -> the house
+EXTRA = {999: {'id': 'w385408527', 'address': 'Kossuth Lajos utca 2', 'photos': [['Budapest, Paris Passage and house 2 Kossuth Lajos utca.jpg', 2024]]}}
 BEST = ['CC0', 'public domain', 'CC BY 4.0', 'CC BY 3.0', 'CC BY 2.5', 'CC BY 2.0', 'CC BY-SA 4.0', 'CC BY-SA 3.0', 'CC BY-SA 3.0 DE', 'CC BY-SA 2.5', 'CC BY-SA 2.0', 'CC BY-SA 1.0', 'GFDL', 'GFDL 1.2']
 
 
@@ -36,8 +38,8 @@ def main(out):
             if bad: raise SystemExit(f'{folder.name}/out_{k}.tsv: {bad[:5]}')
             for i, (label, storeys, sure, words) in rows_.items():
                 if label == 'x': none += 1; continue
-                if i >= len(houses): raise SystemExit(f'{folder.name}: there is no house {i}')
-                h = houses[i]; t, year = max(h['photos'], key=lambda p: p[1]); t = t.replace('_', ' ')
+                if i >= len(houses) and i not in EXTRA: raise SystemExit(f'{folder.name}: there is no house {i}')
+                h = houses[i] if i < len(houses) else EXTRA[i]; t, year = max(h['photos'], key=lambda p: p[1]); t = t.replace('_', ' ')
                 if t not in lic: unknown.append(t)
                 table[h['id']] = '|'.join(str(v).replace('|', '/') for v in (h['id'], label, storeys, sure, year, h['address'], words, t, maker.get(t, ''), lic.get(t, '')))
     head = '# building of OSM|style and colour letter, accent (docs/sources/facades.md)|storeys, - : not counted|3 sure, 2 probable, 1 a guess|year of the photograph|address|what the eye saw, in words|title of the photograph on Wikimedia Commons|its maker|its licence.   The photographs were looked at; nothing of them is in the game.'
@@ -45,4 +47,4 @@ def main(out):
     print(f'{len(table)} houses, {none} without a front; {len(unknown)} titles without a known licence', unknown[:5]); print(collections.Counter(v.split('|')[-1] for v in table.values()).most_common()); print('years', sorted(collections.Counter(v.split('|')[4] for v in table.values()).items()))
 
 
-main(sys.argv[1])
+if __name__ == '__main__': main(sys.argv[1])
