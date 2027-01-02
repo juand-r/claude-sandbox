@@ -65,6 +65,7 @@ class Row(NamedTuple):
     flat: bool = False                                               # drawn on the wall without a reveal (backs, courts, high up)
     glass: str = ""                                                  # another material for the glass
     far: bool = True                                                 # shown at level 2
+    bars: tuple = (2, 0.34, 1)                                       # sashes side by side, share of the height above the cross bar (0: no cross bar), rows of panes below it
 
 
 SHAPES = {"rect": rect, "arch": lambda *a: arched(*a, n=7), "seg": lambda x, z, w, h, fill="window": segmental(x, z, w, h, None, fill, 4)}
@@ -83,6 +84,30 @@ def pairs(xs, d):
 def pane(k, poly, y, mat):
     with k.use(mat):
         lv.poly_face(k, poly, y, uv0=poly.bounds[:2], aux=k.rng.random())
+
+
+def glazed(k, poly, y, mat, nx=2, head=0.34, ny=1):
+    """Glass whose bars stand where the real window has them: a whole bar round the edge, nx sashes side by side, a cross bar with the share `head` of the height above it, ny rows of panes below.
+    The pattern of the material is stretched for this, so its `size` should be near the size of one pane and its `line` the width of a bar."""
+    x0, z0, x1, z1 = poly.bounds
+    p = k.palette[k.names[mat]]
+    (sx, sz), t, aux = p["size"], p["line"], k.rng.random()
+    cut = z1 - (z1 - z0) * head
+    parts = [(z0, cut, ny, -t / 2, 0.0), (cut, z1, 1, 0.0, t / 2)] if head else [(z0, z1, ny, -t / 2, t / 2)]
+    for a, b, n, lo, hi in parts:
+        for q in g8._parts(poly.intersection(sbox(x0 - 1, a, x1 + 1, b)) if head else poly):
+            v, f = g8._earcut(q)
+            uv = np.column_stack([-t / 2 + (v[:, 0] - x0) * (nx * sx + t) / (x1 - x0), lo + (v[:, 1] - a) * (n * sz + hi - lo) / (b - a)])
+            with k.use(mat):
+                k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=uv, aux=aux)
+
+
+def sash(k, poly, y, mat, w=0.09):
+    """The part of a wooden frame that follows the edge of a window which is not a rectangle: a surface in the colour of the bars of the glass `mat`, just before it."""
+    for q in g8._parts(poly.difference(poly.buffer(-w, join_style="mitre"))):
+        v, f = g8._earcut(q)
+        with k.use(mat):                                             # the pattern has a bar at its origin: everything at this one point has the colour of the bars
+            k.mesh(np.column_stack([v[:, 0], np.full(len(v), y - 0.03), v[:, 1]]), f, uv=np.zeros((len(v), 2)))
 
 
 def far_row(k, r, y=-0.07):
@@ -104,20 +129,15 @@ def far_row(k, r, y=-0.07):
 def front(k, L, z0, z1, rows=(), gates=(), depth=0.22, back=None, trim="trim", glass="glass", door="door", outline=None, reveal=None, frame_d=0.08, x0=0.0):
     """Wall from x0 to L and from z0 to z1 with rows of windows and gates (shapes that stay open at every level, their reveal is `back` deep)."""
     ops = [(p, "open") for p in gates]
-    near = [r for r in rows if not (k.lod or r.flat)]
-    shapes = [(r, [SHAPES[r.kind](x, r.z, r.w, r.h, r.fill) for x in r.xs]) for r in near]
-    for name in dict.fromkeys([glass, *[r.glass for r in near if r.glass]]) if near else [glass]:
-        if name == glass:
-            holes = [o for r, s in shapes for o in s if (r.glass or glass) == glass]
-    if near and any(r.glass and r.glass != glass for r in near):       # windows with another glass: cut here, their panes and reveals follow
-        other = [(o, r) for r, s in shapes for o in s if (r.glass or glass) != glass]
-        lv.panel(k, L - x0, z1 - z0, ops + holes + [(o[0], "cut") for o, r in other], depth, glass, x0, z0, outline, reveal, door, back)
-        for (p, fill), r in other:
-            with k.use(reveal) if reveal else k.at():
-                lv.rim(k, p, 0, depth)
-            pane(k, p, depth, r.glass)
-    else:
-        lv.panel(k, L - x0, z1 - z0, ops + (holes if near else []), depth, glass, x0, z0, outline, reveal, door, back)
+    near = [(SHAPES[r.kind](x, r.z, r.w, r.h, r.fill), r) for r in rows if not (k.lod or r.flat) for x in r.xs]
+    windows = [(p, r) for (p, fill), r in near if fill == "window"]   # cut here, their reveals and panes follow
+    lv.panel(k, L - x0, z1 - z0, ops + [o for o, r in near if o[1] != "window"] + [(p, "cut") for p, r in windows], depth, glass, x0, z0, outline, reveal, door, back)
+    for p, r in windows:
+        with k.use(reveal) if reveal else k.at():
+            lv.rim(k, p, 0, depth)
+        glazed(k, p, depth, r.glass or glass, *r.bars)
+        if r.kind != "rect":
+            sash(k, p, depth, r.glass or glass)
     for r in rows:
         if k.lod == 2:
             if r.far:
@@ -126,7 +146,13 @@ def front(k, L, z0, z1, rows=(), gates=(), depth=0.22, back=None, trim="trim", g
         if k.lod or r.flat:
             for x in r.xs:
                 p, _ = SHAPES[r.kind](x, r.z, r.w, r.h)
-                pane(k, p.simplify(0.15) if k.lod else p, -0.03 if k.lod == 0 else -0.07, {"window": r.glass or glass, "door": door}[r.fill])
+                p, y = (p.simplify(0.15), -0.07) if k.lod else (p, -0.03)
+                if r.fill == "door":
+                    pane(k, p, y, door)
+                elif k.lod:
+                    glazed(k, p, y, r.glass or glass, r.bars[0], 0, r.bars[2] + bool(r.bars[1]))
+                else:
+                    glazed(k, p, y, r.glass or glass, *r.bars)
         if k.lod == 0 or r.top and r.hood_d >= HOODS_AT_1:
             for x in r.xs:
                 dress(k, r, x, trim, frame_d)
@@ -275,6 +301,72 @@ def railing(k, a, b, z, h=0.95, w=0.3, posts=(), mat="trim", bars="balusters", p
         with k.use(bars):
             for y, flip in ((-w * 0.28, False), (w * 0.28, True)):
                 lv.poly_face(k, sbox(0, h * 0.14, L, h * 0.87), y, flip=flip)
+
+
+# ---- small parts of a front ----------------------------------------------------------------------------------------------------------------
+
+def teeth_material(k, colour, name="teeth", step=0.26, tooth=0.15):
+    """A strip of it is a row of small blocks: bars with holes between them."""
+    k.material(name, colour, pattern="lattice", size=(step, 1000.0), line=tooth, vary=0.04)
+
+
+def teeth(k, path, z, h=0.17, d=0.1, mat="teeth"):
+    """Row of small teeth under a cornice along a level path whose right side is the outside; two triangles for each piece of the path."""
+    if k.lod:
+        return
+    for a, b in zip(path[:-1], path[1:]):
+        with k.along(a, b) as L, k.use(mat):
+            lv.poly_face(k, sbox(0, z, L, z + h), -d)
+
+
+def downpipe(k, x, z0, z1, y=0.0, r=0.07, mat="zinc", funnel=True):
+    """Downpipe on a wall with a small funnel at its head."""
+    if k.lod:
+        return
+    with k.use(mat), k.nocollide():
+        slab(k, x - r, x + r, z0, z1, 2 * r + 0.05, top=False, bottom=False, y=y)
+        if funnel:
+            slab(k, x - 2.2 * r, x + 2.2 * r, z1, z1 + 0.34, 4 * r + 0.06, y=y)
+
+
+def leaf_of_door(k, x0, x1, z0, z1, rows=((0.0, 0.3), (0.36, 1.0)), d=0.05, mat="door", y=0.0):
+    """Raised panels on one leaf of a door; rows: their lower and upper edges as shares of the height."""
+    if k.lod:
+        return
+    m = min(0.11, (x1 - x0) * 0.14)
+    with k.use(mat):
+        for a, b in rows:
+            p, q = z0 + (z1 - z0) * a + m, z0 + (z1 - z0) * b - m * 0.4
+            i = (x0 + m, p), (x1 - m, p), (x1 - m, q), (x0 + m, q)
+            o = (x0 + 2 * m, p + m), (x1 - 2 * m, p + m), (x1 - 2 * m, q - m), (x0 + 2 * m, q - m)
+            lv.quads(k, [[(u, y - 0.004, v), (s_, y - 0.004, w), (s2, y - d, w2), (u2, y - d, v2)] for (u, v), (s_, w), (u2, v2), (s2, w2) in zip(i, i[1:] + i[:1], o, o[1:] + o[:1])] + [[(u, y - d, v) for u, v in o]])
+
+
+FLAGS = {"hungary": ("flag_red", "flag_white", "flag_green"), "europe": ("flag_blue",)}
+
+
+def flag_materials(k):
+    for name, colour in (("flag_red", "#b3282f"), ("flag_white", "#e4e2dc"), ("flag_green", "#3c6b4b"), ("flag_blue", "#25408f")):
+        k.material(name, colour, rough=0.68, vary=0.05)
+
+
+def flag(k, x, y, z, name="hungary", length=2.4, lift=40.0, yaw=0.0, cloth=(1.0, 1.5), pole="iron"):
+    """Flag that hangs from a pole which slants out of a wall: foot of the pole, its length and how far it lifts (degrees). cloth: width along the pole and length downwards."""
+    if k.lod == 2:
+        return
+    with k.at(x, y, z, yaw=yaw), k.nocollide():
+        c, s_ = math.cos(math.radians(lift)), math.sin(math.radians(lift))
+        at = lambda u: np.array([0.0, -u * c, u * s_])
+        with k.use(pole):
+            k.beam(tuple(at(0)), tuple(at(length)), 0.05)
+        bands = FLAGS[name]
+        w, drop = cloth[0] / len(bands), np.linspace(0, cloth[1], 4 if k.lod == 0 else 2)
+        for i, colour in enumerate(bands):
+            a, b = at(length - 0.06 - w * i), at(length - 0.06 - w * (i + 1))
+            p = lambda q, j, e: (0.11 * math.sin(2.1 * j + 1.7 * (i + e)) * (drop[j] > 0), q[1] * (1 - 0.1 * drop[j]) - 0.05 * j, q[2] - drop[j] - 0.06 * math.sin(3.0 * (i + e)) * (drop[j] > 0))
+            q = [[p(a, j + 1, 0), p(b, j + 1, 1), p(b, j, 1), p(a, j, 0)] for j in range(len(drop) - 1)]
+            with k.use(colour):
+                lv.quads(k, q); lv.quads(k, [[(u - 0.02, v, t) for u, v, t in r[::-1]] for r in q])
 
 
 # ---- shapes and crosses of churches -------------------------------------------------------------------------------------------------------
