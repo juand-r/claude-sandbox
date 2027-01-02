@@ -8,7 +8,7 @@ $S is the scratchpad of the session, `/tmp/claude-0/s/116568036333/scratchpad`. 
 
 From the folder of the game. `V=/home/user/budapest-raw/venv/bin/python`. Work in a build folder of your own (`. $S/r6b/lead/own_env` chooses the lead's, `$S/r6/lead6/build`, which holds the packed city of version 6), never in `/home/user/budapest-build` while helpers have private builds on top of it.
 
-1. Models of landmarks. They lie in `web/data/landmarks` of the main checkout already (copied from the helpers). They can be made again with `pipeline/landmarks/<name>.py`. Six have to be exported once more in any case, because their programs changed after the last export: `buda_castle castle_garden_bazaar st_stephens_basilica fishermans_bastion gellert_bath ethnography_museum`.
+1. Models of landmarks. They lie in `web/data/landmarks` of the main checkout already (copied from the helpers). They can be made again with `pipeline/landmarks/<name>.py`. The newest exports of all helpers are there (162 models); `tests/landmark_solids` and `tests/landmark_ways` pass with them. The `cut=` of six models changed, so the ground under them has to be packed anew, which section 2 does.
 2. Roofs: copy `$S/r6/roofs/upper-v6/roofs_seen.npz` and the folder `$S/r6/roofs/roofs_cache` into the build folder. Without the table `buildings.py` stops. Without $S: the four programs in `../../sources/aerial.md`, about 45 minutes. Do not run `roofs_seen.py` again without need, each run changes a few per cent of the roofs.
 3. `ground_sources.py`, `ground.py`, `objects_furniture.py`, `objects.py join` (fountains, squares, stale regions of the ground).
 4. `buildings.py from style` (styles and storeys from the readings, then walls and roofs; 304 and 753 houses at squares get a front).
@@ -16,6 +16,8 @@ From the folder of the game. `V=/home/user/budapest-raw/venv/bin/python`. Work i
 ## 2. Packing and tests
 
 `bash pack_all.sh` from step 1 does the rest in the right order (35 steps, about 80 minutes when nobody else works on the machine). Every region has to be packed: words, colours of signs and the forms of houses have new numbers, and the game stops with a message when it meets an old region.
+
+State of the tests after the merge, before any packing: of the 35 program tests 31 pass as they are. `landmark_places`, `bridges_ground` and `facade_shaders` pass when they are pointed to the packed city of version 6 (`DATA_DIR`, for the last one `CITY_INDEX`). `landmark_feet` fails on every city that was packed before the repair of the ground under landmarks, so it can pass only after the new packing. `traffic` and `traffic_crossings` pass with the new lanes in `web/data/traffic.bin`, which are made already.
 
 Then, on the packed city:
 
