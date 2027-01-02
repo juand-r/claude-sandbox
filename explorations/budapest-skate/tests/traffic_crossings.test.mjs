@@ -40,7 +40,7 @@ for (const [name, place] of Object.entries(PLACES)) test(`${name}: four times fo
 });
 
 test('a driver chooses his way through a crossing as far as a lane on which he can stand', () => {
-  const random = rng(3); let ways = 0, short = 0;
+  net.paths.clear(); const random = rng(3); let ways = 0, short = 0;                                 // without the lanes of the runs before: a full store drops every lane without cars, and a lane asked for again is then another object
   for (let b = 0; b < net.count; b += 11) for (const d of [0, 1]) for (let k = 0; k < net.lanes(b, d); k++) {
     const way = net.through(net.lane(b, d, k), random); if (!way.length) continue; ways++; if (way[way.length - 1].to.len < STAND) short++;
     way.forEach((t, i) => { assert.equal(t.from, i ? way[i - 1].to : net.lane(b, d, k)); if (i < way.length - 1) assert.ok(t.to.len < STAND, 'he goes on behind a lane on which he could stand'); });
