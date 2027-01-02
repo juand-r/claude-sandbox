@@ -87,6 +87,8 @@ Packing the city afterwards is one script, `pack_all.sh`; see [the document on t
 | Offices and schools of 1957 to 1990 had balconies | the use of a house was not asked, only its age | style needs use as well as period |
 | Grand old tenements pressed to 2.5 m a storey, first of all at Oktogon | a height tag was read as the ridge; mappers often mean the eave | take the reading that gives credible storeys (`from_tag` in `buildings_height.py`) |
 | A church too high: eave at 27.5 m, on photographs at 17.6 m with the ridge at 28.3 m | the ridge was taken for the eave (inferred); other churches may have the same fault | model churches as landmarks, or give towers their own part |
+| Old houses at squares showed the plain back of a courtyard to the square (756 of 135,234 houses) | a front was a wall with a street line before it; the map draws squares and parks as areas | the longest wall with open ground before it is the front of a house that has no other (`fronts_on_squares` in `buildings_walls.py`) |
+| Large walls without windows at three places looked like a fault of the rules | two are landmark models whose end walls are blind in reality too, one is a hall with window bands; of 56,529 walls of 6 x 6 m and more within 32 m of a street 5 have no windows | count over the whole city before a rule is changed |
 | Bare brick all over the boulevards | a rule for worn plaster, never counted | count first: 3 of 35 fronts |
 | 32,527 houses missing at the edge | data were made for the districts, but the game loads whole squares | make data for every packed square |
 | One window repeated over a whole front | one piece per style and storey | at least three house types for each common style |

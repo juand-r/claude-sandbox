@@ -8,7 +8,7 @@ Wish: the four points of the roadmap, and three faults that the person found on 
 - [ ] Areas kadar, places and rooms: joined as "shops" (../reports/round6_shops.txt); somebody else still has to check Kádár étkezde (kadar.md, with the correction by the person about the entrance) and twenty shop fronts.
 - [ ] Well-known buildings with models of their own (known.md, workflow in ../known.js, reports ../reports/round6_known_*.txt, sources in ../../sources/known_*.md): first versions; nobody has compared them with the photographs yet except their makers.
 - [ ] Areas roofs and yards (roofs.md, yards.md): begun, cut off by the usage limit at 07:05 UTC, notes in ../reports/round6_roofs_state.txt and round6_yards_state.txt; the code is joined and changes nothing in the game yet, except the paving of the squares.
-- [ ] Area houses (houses.md): tools, guide (design_houses.md) and twenty finished houses for the designers, offices of 1957 to 1990, painted blocks of flats; the lists 1 to 7 are still to be designed.
+- [ ] Area houses (houses.md): tools, guide (design_houses.md) and twenty finished houses for the designers, offices of 1957 to 1990, painted blocks of flats, blank walls counted, rule of the styles counted again: done. The lists 1 to 7 are still to be designed.
 - [ ] Areas street and checks (street.md, checks.md): not begun when this line was written.
 - [x] Readings of houses and estates from photographs, in words: all 1,768 houses and 28 estates (../readings/README.md).
 - [ ] Pack the whole city, tests (units, tasks, long rides, pages, WebKit).

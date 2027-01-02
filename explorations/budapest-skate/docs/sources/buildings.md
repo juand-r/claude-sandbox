@@ -221,7 +221,7 @@ visible wall, because others enclose them.
 - Five buildings have storeys that do not fit their height: a houseboat, a part of the Parliament, a station roof, a dome, and one more.
 - The ridges of two neighbours with the same height do not always meet, because each roof is made on its own.
 - Very ragged outlines give roofs with many small faces.
-- The kind of a wall is a rule, not a fact. A side is a street side if a street lies in front of it with no building between.
+- The kind of a wall is a rule, not a fact. A side is a street side if a street lies in front of it with no building between. The map draws squares and parks as areas without a street line, so a house that stands in a row at a square had courtyards on all sides. Since 2 January 2027 the longest wall with 32 m of open ground before it counts as the street side of such a house, if it has no other (756 houses, for example Liszt Ferenc tér 10; `fronts_on_squares` in `buildings_walls.py`).
 - Several landmarks are drawn in OpenStreetMap only as one block. They need the models made by hand.
 
 ## Landmarks

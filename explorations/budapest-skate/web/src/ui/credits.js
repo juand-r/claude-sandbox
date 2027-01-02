@@ -6,6 +6,7 @@ export const CREDITS = [
   ['Houses that the map lacks, and heights', 'Outlines by Microsoft from Overture Maps, Open Database License. Heights helped by Urban Atlas (Copernicus Land Monitoring Service, EEA) and by WSF3D of the DLR, CC BY 4.0; the heights of six sights from EUBUCCO, Open Database License. Names and years of the housing estates: Hungarian Wikipedia, CC BY-SA 4.0.'],
   ['Green', 'Where it is green: contains modified Copernicus Sentinel data 2025 and 2026.'],
   ['Trees', 'Trees that are on no map were found in the canopy height map of Meta and the World Resources Institute, CC BY 4.0.'],
+  ['How the houses look', 'Drawn by hand after photographs, none of which is in the game. Street photographs for reference: © Grab and KartaView Contributors, CC BY-SA 4.0, and the photographers of Wikimedia Commons.'],
   ['Stone, plaster, asphalt, bark', 'Photographs from ambientCG and Poly Haven, CC0.'],
   ['Trams and buses', 'Lines, stops and times. Data source: BKK Zrt., CC BY 4.0.'],
   ['Letters', 'Signs: after Voltaire by Yvonne Schüttler, Eben Sorkin and Emma Marichal. Notes: after Klee One by Fontworks. Shops and streets: pictures made from Archivo, Oswald, Playfair Display, Lobster, Limelight, Besley and Noto Emoji. All SIL Open Font License 1.1.'],

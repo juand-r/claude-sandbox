@@ -134,5 +134,5 @@ Write `null` for a piece that the house does not have (`"balcony": null`). A des
 
 - `python tests/facade_designs_test.py` reads all files of the designers; whoever writes a word that nobody reads, a piece that does not exist or rows of unequal length gets the name of the file and the house.
 - The game shows the designs after the houses were packed: `facade_table.py`, `pack_buildings.py`, `pack_shops.py`, `pack_names.py`, `pack.py`. Counted storeys need `buildings.py` before that. Only the lead packs the whole city.
-- `--game` takes the same pictures from the real renderer. They show stains, rooms and light as well; use it once for a few houses at the end.
+- `--game` takes the same pictures from the real renderer. They show stains, rooms and light as well; use it once for a few houses at the end. The region of the house must have been packed with this version of the programs (the lead or your own build; commands at the top of `tools/house_beside.mjs`), or the picture stops with "No feature knows the height of the ground". Houses across the street stand there too: if the picture shows a roof from above, the camera stands on one of them, and `"camera": {"far": 18}` in the design brings it back into the street.
 - Report: number of houses designed, houses left out with the reason, pieces that were missing.
