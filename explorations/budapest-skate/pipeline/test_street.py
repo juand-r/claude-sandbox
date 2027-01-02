@@ -31,6 +31,7 @@ import objects_places  # noqa: E402
 import pack_pieces  # noqa: E402
 import pack_shops  # noqa: E402
 import pack_sky  # noqa: E402
+from facade_designs import COLOURED, RULED  # noqa: E402
 from modules import base  # noqa: E402
 
 CE, CN, HALF, DEPTH = 512.0, 512.0, 8.0, 13.0
@@ -109,8 +110,13 @@ def main():
     for m in (pack_sky, pack_ground, pack_buildings):
         m.main()
     # its own library with the pieces that stand in this street, so that several people can work at the same time
-    bt = np.load(BUILD / "pack/buildings/r_0_0.npz")["bt"]
-    used = set(bt[:, [facade_table.FIELDS[p][0] for p in facade_table.PIECES]].reshape(-1).tolist())
+    packed = np.load(BUILD / "pack/buildings/r_0_0.npz")
+    used = set(packed["bt"][:, [facade_table.FIELDS[p][0] for p in facade_table.PIECES]].reshape(-1).tolist())
+    at = 0
+    for _, axes, storeys, flags in packed["dw"]:                   # a house with the id of a designed one brings its own pieces (web/src/world/facade/designed.js)
+        n = (axes & 255) * storeys
+        used |= set(packed["dc"][at:at + n].tolist()) if not flags & RULED else set()
+        at += n * (2 if flags & COLOURED else 1)
     made = {m.name: m for m in base.load()}
     names = {n for n, k in pack_pieces.layers().items() if k in used}
     if names - set(made):
