@@ -27,8 +27,8 @@ LEFT, WITH PLACE AND NEXT STEP
 - No entry yet, because no photograph since 2016 shows the front: Dísz tér 14 and 15, Fő utca 30, Szarvas tér 1.
 - River side of the hotel: the ground of the game lies at 166.8 m, the bays end 3.3 m above it; after the photographs the real ground is about a metre lower still (pipeline/terrain_known.py would be the place).
 - tests/landmark_windows_test.py stops in test_carved: it asks for shared_known_city.carved(), which only the branch round6b-known-city has.
-- Merging: with the main line of 05:17 UTC (3d138f69) there are conflicts in docs/facades.json (two lists of additions at the end of landmark_facades: keep both) and in pipeline/places_own.py (this branch
-  changed nothing there by itself: take the newest state).  With the branches of the other three groups of landmarks there are conflicts in docs/facades.json and pipeline/places_own.json (every group adds at the end: keep
+- Merging: with the main line of 05:17 UTC (3d138f69) there are conflicts in docs/facades.json (two lists of additions at the end of landmark_facades: keep both) and in pipeline/places_own.py (keep both:
+  the signs on models, "landmarks", come from the landmark groups, the word "out" for a canopy over a door from the main line).  With the branches of the other three groups of landmarks there are conflicts in docs/facades.json and pipeline/places_own.json (every group adds at the end: keep
   both parts) and in files of the kit that all groups took over in different states (kit.py, landmark_colours.py, models.js: take the newest of the kit).
 
 WHAT WAS MISSING, BUILDING BY BUILDING
