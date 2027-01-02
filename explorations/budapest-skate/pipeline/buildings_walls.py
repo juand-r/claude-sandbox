@@ -2,7 +2,7 @@
 
 Writes BUILD/walls.pkl for the buildings of the core: id -> list of (e0, n0, e1, n1, z0, z1, kind). Seen from above the outside is on the
 right-hand side of the way from the first to the second point. Heights are metres above the ground of the building.
-  kind 0  street side: a street lies in front of it, with no building between
+  kind 0  street side: a street or a square lies in front of it, with no building between
        1  courtyard: in a hole of the outline, or the back of a house in a closed block
        2  exposed party wall, no windows: the part of a wall above a lower neighbour, or the side of a house in a row next to a gap
        3  any other open side
@@ -18,6 +18,7 @@ from shapely import STRtree
 
 import buildings_osm
 import common
+import objects_osm
 from pack_buildings import replaced
 
 OUT = common.BUILD / "walls.pkl"
@@ -25,6 +26,7 @@ TOUCH = 0.16               # m, walls closer than this touch
 ANTIPARALLEL = -0.985      # cosine of the angle between the directions of two walls that touch back to back (10 degrees)
 MIN_PIECE, MIN_HEIGHT = 0.12, 0.10      # m, shorter or lower pieces of a wall are joined to the next one or left out
 STREET_REACH = 32.0        # m, a street further away than this does not make a street side
+SQUARE, SQUARE_REACH = 500.0, 15.0      # m2, smallest paved square that counts as a street; m, how far from the wall it may begin
 START = 0.25               # m, the view from a wall starts here, outside of what touches it
 NOT_STREETS = {"rail", "tram", "light_rail", "service"}
 TENEMENTS = {"eclectic", "secession", "baroque", "palace", "modern30", "socreal"}
@@ -80,8 +82,15 @@ def covers(polys, edges, wanted, chunk=3_000_000):
     return np.concatenate(out)
 
 
-def in_front(edges, polys):
-    """For every wall whether a street lies in front of it, and how far the next building is (inf for none within STREET_REACH)."""
+def squares():
+    """Squares of the map that houses can look on: outlines, names, and whether each is paved.  A park counts only for the houses that bear its name (Klauzál tér): beside other parks stand fire walls."""
+    found = [(g, t.get("name"), t.get("highway") == "pedestrian" or t.get("place") == "square") for _, g, t in objects_osm.load("areas") if not t.get("level", "0").startswith("-")
+             and (g.area > SQUARE and (t.get("highway") == "pedestrian" or t.get("place") == "square") or t.get("leisure") == "park" and t.get("name"))]
+    return np.array([f[0] for f in found], dtype=object), np.array([f[1] or "" for f in found], dtype=object), np.array([f[2] for f in found], bool)
+
+
+def in_front(edges, polys, names):
+    """For every wall whether a street or a square lies in front of it, and how far the next building is (inf for none within STREET_REACH).  names: street in the address of its house."""
     middle = (edges.p + edges.q) / 2
     a, b = middle + START * edges.right, middle + STREET_REACH * edges.right
     rays, start = shapely.linestrings(np.stack([a, b], 1)), shapely.points(a)
@@ -94,6 +103,11 @@ def in_front(edges, polys):
             hit = shapely.distance(start[s + r], shapely.intersection(rays[s + r], things[t]))
             np.minimum.at(d, s + r, hit)
         far.append(d)
+    square, name, paved = squares()                                # houses on a square without a carriageway (Liszt Ferenc tér): without this their fronts were fire walls or had the galleries of a yard
+    r, t = STRtree(square).query(rays, predicate="intersects")
+    k = paved[t] | (name[t] == names[r])
+    hit = shapely.distance(start[r[k]], shapely.intersection(rays[r[k]], square[t[k]]))
+    np.minimum.at(far[0], r[k], np.where(hit < SQUARE_REACH, hit, np.inf))
     return far[0] < far[1], far[1]
 
 
@@ -157,7 +171,8 @@ def build(buildings, gone=frozenset()):
     mine = np.flatnonzero(core[edges.owner])
     street = np.zeros(len(edges.length), bool)
     look = Subset(edges, mine)
-    street[mine], _ = in_front(look, polys)
+    names = np.array([b["street"] or "no name" for b in buildings], dtype=object)[edges.owner[mine]]
+    street[mine], _ = in_front(look, polys, names)
     kind = sides(edges, buildings, covered, street)
     stretches = collections.defaultdict(list)
     for e, a, b, o in zip(edge, c[:, 1], c[:, 2], other):

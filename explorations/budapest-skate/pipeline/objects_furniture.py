@@ -24,6 +24,7 @@ import objects_streets as T
 import objects_traffic
 import objects_trees
 import objects_wires
+from ground_sources import flat_fountain
 from objects_fronts import Fronts
 
 OUT = O.CACHE / "furniture.pkl"
@@ -410,11 +411,11 @@ def fountains(s):
     index = shapely.STRtree([g for g, _ in drawn])
     for g, t in drawn:
         p = g.representative_point()
-        rows.append((p.x, p.y, c["jets" if t.get("fountain") == "splash_pad" else "basin"], 2 * np.sqrt(g.area / np.pi)))
+        rows.append((p.x, p.y, c["jets" if flat_fountain(t) else "basin"], 2 * np.sqrt(g.area / np.pi)))
         names.append(t.get("name", ""))
     for _, e, n, t in O.load("points"):
         if t.get("amenity") == "fountain" and t.get("fountain") != "drinking" and len(index.query(shapely.Point(e, n).buffer(3), "intersects")) == 0:
-            rows.append((e, n, c["jets" if t.get("fountain") == "splash_pad" else "basin"], np.clip(T.number(t.get("diameter"), 3.0), 0.8, 40)))
+            rows.append((e, n, c["jets" if flat_fountain(t) else "basin"], np.clip(T.number(t.get("diameter"), 3.0), 0.8, 40)))
             names.append(t.get("name", ""))
     a = np.array(rows)
     dtype = np.dtype(ITEM.descr + [("name", "O")])
