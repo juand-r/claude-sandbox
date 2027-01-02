@@ -173,7 +173,7 @@ def bay(k, w):
         s8.relief(k, s8.box_poly(m - 1.75, 20.3, m + 1.75, 20.5), 0.14)
         for s in (-1, 1):                                                           # wreaths at both ends of the cornice of the ground floor
             x = m + s * (w / 2 - 0.62)
-            s8.relief(k, v.rounded(x, 7.1, 1.0, 1.5, 12).difference(v.rounded(x, 7.1, 0.52, 0.98, 12)), 0.2)
+            s8.relief(k, v.rounded(x, 7.1, 1.0, 1.5, 8).difference(v.rounded(x, 7.1, 0.52, 0.98, 8)), 0.2)
     for s in (-1, 1):
         v.wall_lamp(k, m + s * 1.75, 3.6, s=1.15)
 

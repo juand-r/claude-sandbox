@@ -23,6 +23,7 @@ from landmarks import shared_known_city as v  # noqa: E402
 IDS, FRONT, E, N = ["w519696082", "ms2aca9449-339f-4af9-afa0-ca067b26ffe9"], 206.0, 970.5, -253.0
 SITE, OUTLINE = v.place(IDS[0], E, N, FRONT)
 SKIN = OUTLINE.buffer(-3.2).buffer(3.2, quad_segs=3).simplify(0.12)                              # outline with its corners rounded
+SHAPES = [SKIN, SKIN.simplify(0.35), SKIN.simplify(0.9)]                                         # the same with fewer sides for the levels seen from far
 LOW, STOREY, ROWS = 5.3, 4.0, 4                                                                  # lower edge of the skin, height of a storey, storeys behind the skin
 TOP = LOW + STOREY * ROWS
 FIRST, SECOND, ROOF = TOP + 3.4, TOP + 6.9, TOP + 7.3                                            # terraces
@@ -78,8 +79,13 @@ def pieces(x, y, a, length, region, inside):
 
 def skin(k):
     gone = Point(CORNER).buffer(OPEN, quad_segs=4)
-    for x, y, a, length in sides(SKIN):
+    for x, y, a, length in sides(SHAPES[k.lod]):
         with k.at(x, y, 0, a):
+            if k.lod == 2:                                                                       # the cut-out on the first floor as a dark field
+                pane(k, "pane", 0, length, LOW, TOP)
+                for p, q in pieces(x, y, a, length, gone, True):
+                    pane(k, "low", p, q, LOW, LOW + STOREY, -0.05)
+                continue
             for row in range(ROWS):
                 z0, z1 = LOW + row * STOREY, LOW + (row + 1) * STOREY
                 for a0, a1 in [(0.0, length)] if row else pieces(x, y, a, length, gone, False):  # the lowest row leaves out the corner
@@ -106,7 +112,8 @@ def skin(k):
 
 def ground(k):
     """Set back behind the columns; round the corner CORNER two storeys high."""
-    inner, gone, tall = SKIN.buffer(-2.6, join_style="mitre"), Point(CORNER).buffer(OPEN, quad_segs=4), Point(CORNER).buffer(OPEN + 0.3)
+    shape = SHAPES[k.lod]
+    inner, gone, tall = shape.buffer(-2.6, join_style="mitre"), Point(CORNER).buffer(OPEN, quad_segs=4), Point(CORNER).buffer(OPEN + 0.3)
     for x, y, a, length in sides(inner):
         with k.at(x, y, 0, a):
             pane(k, "low", 0, length, v.FOOT, 4.9)
@@ -114,8 +121,11 @@ def ground(k):
                 v.plane(k, s8.box_poly(0, 4.9, length, LOW))
             for p, q in pieces(x, y, a, length, tall, True):
                 pane(k, "low", p, q, LOW, LOW + STOREY)
-    under = SKIN.difference(inner)
+    under = shape.difference(inner)
     with k.use("soffit"):
+        if k.lod == 2:
+            k.flat(under, LOW, up=False)
+            return
         k.flat(under.difference(gone), LOW, up=False)
         k.flat(under.intersection(gone), LOW + STOREY, up=False)
         for part in getattr(gone.exterior.intersection(under), "geoms", [gone.exterior.intersection(under)]):                                     # wall between the two heights
@@ -123,45 +133,51 @@ def ground(k):
             for p, q in zip(c[:-1], c[1:]):
                 k.face([(*p, LOW), (*q, LOW), (*q, LOW + STOREY), (*p, LOW + STOREY)]); k.face([(*q, LOW), (*p, LOW), (*p, LOW + STOREY), (*q, LOW + STOREY)])
     with k.use("fascia"):
-        for x, y, a, length in sides(SKIN):
+        for x, y, a, length in sides(shape):
             with k.at(x, y, 0, a):
                 for p, q in pieces(x, y, a, length, gone, False):
                     s8.block(k, p, q, LOW - 0.42, LOW + 0.14, 0.22)
                 for p, q in pieces(x, y, a, length, gone, True):
                     s8.block(k, p, q, LOW + STOREY - 0.42, LOW + STOREY + 0.14, 0.22)
-    ring = SKIN.buffer(-0.95).exterior
+    ring = shape.buffer(-0.95).exterior
     n = round(ring.length / 8.2)
     with k.use("column"):
         for i in range(n):
             p = ring.interpolate((i + 0.35) * ring.length / n)
-            k.cylinder(0.42, (LOW + STOREY if gone.contains(p) else LOW) - v.FOOT, p.x, p.y, v.FOOT, n=12, top=False)
+            k.cylinder(0.42, (LOW + STOREY if gone.contains(p) else LOW) - v.FOOT, p.x, p.y, v.FOOT, n=12 if k.lod == 0 else 6, top=False)
 
 
 def terraces(k):
-    a, b = SKIN.buffer(-2.4), SKIN.buffer(-5.6)
+    shape = SHAPES[k.lod]
+    a, b = (shape.buffer(-q, join_style="mitre").simplify((0.06, 0.3, 0.9)[k.lod]) for q in (2.4, 5.6))
     with k.use("terrace"):
-        k.flat(SKIN.difference(a), TOP + 0.02); k.flat(a.difference(b), FIRST + 0.3)
+        k.flat(shape.difference(a), TOP + 0.02); k.flat(a.difference(b), FIRST + 0.3)
     for ring, z0, z1 in ((a, TOP, FIRST), (b, FIRST + 0.3, SECOND)):
         for x, y, turn, length in sides(ring):
             with k.at(x, y, 0, turn):
                 pane(k, "low", 0, length, z0 + 0.2, z1 - 0.75)
+                if k.lod == 2:                                                                   # the white band lies flat on the wall
+                    pane(k, "band", 0, length, z1 - 0.75, z1 + 0.3)
+                    continue
                 with k.use("band"):
                     v.plane(k, s8.box_poly(0, z0, length, z0 + 0.2))
                     s8.block(k, 0, length, z1 - 0.75, z1 + 0.3, 0.45)
+        if k.lod == 2:
+            continue
         with k.use("band"):
             k.flat(ring.buffer(0.45, join_style="mitre").difference(ring), z1 + 0.3); k.flat(ring.buffer(0.45, join_style="mitre").difference(ring), z1 - 0.75, up=False)
     with k.use("roof"):
         k.flat(b, SECOND + 0.3)
     if k.lod == 2:
         return
-    for ring, z in ((SKIN.buffer(-0.3), TOP + 0.5), (a, FIRST + 0.3), (b, SECOND + 0.3)):        # railings of glass
+    for ring, z in ((shape.buffer(-0.3), TOP + 0.5), (a, FIRST + 0.3), (b, SECOND + 0.3)):        # railings of glass
         c = np.array(ring.simplify(0.3).exterior.coords)[:, :2]
         v.rail(k, [tuple(q) for q in (c if not ring.exterior.is_ccw else c[::-1])], 0.9, z, bars="rail", top="edge", t=0.05)
     with k.use("dome"):
         for x, y in ((-6, 14), (4, 15), (-3, 26)):
             k.lathe([(2.3, SECOND + 0.3), (2.3, SECOND + 1.0), (1.7, SECOND + 1.7), (0, SECOND + 2.0)], 12, x, y)
     if k.lod == 0:
-        for ring, z, step in ((SKIN.buffer(-1.3), TOP + 0.1, 7.3), (a.buffer(-1.2), FIRST + 0.3, 9.1), (b.buffer(-1.0), SECOND + 0.3, 8.3)):                       # boxwood and small trees in tubs
+        for ring, z, step in ((shape.buffer(-1.3), TOP + 0.1, 7.3), (a.buffer(-1.2), FIRST + 0.3, 9.1), (b.buffer(-1.0), SECOND + 0.3, 8.3)):                       # boxwood and small trees in tubs
             line = ring.exterior
             for t in np.arange(2.0, line.length * 0.62, step):
                 p, r = line.interpolate(t), float(k.rng.uniform(0.45, 0.8))

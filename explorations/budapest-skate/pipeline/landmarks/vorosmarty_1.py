@@ -24,6 +24,7 @@ from landmarks.szervita_square import sides  # noqa: E402
 IDS, FRONT, E, N = ["w239339482"], 59.0, 760.5, -179.0
 SITE, OUTLINE = v.place(IDS[0], E, N, FRONT)
 BODY = OUTLINE.buffer(-4.5).buffer(4.5, quad_segs=3).simplify(0.1)
+BODIES = [BODY, BODY, BODY.simplify(0.9)]                                                        # fewer sides for the level seen from far
 STEP, ROW, LOW, ROWS = 1.78, 1.89, 5.3, 8                                                        # net: distance of the crossings, height of a row; lower edge of the glass; rows up to the terrace
 TOP = LOW + ROW * ROWS                                                                           # 20.4, floor of the terrace
 BEND = [(0.0, TOP), (0.18, TOP + 1.9), (0.85, TOP + 3.7), (2.0, TOP + 5.1), (3.7, TOP + 5.9)]    # the net over the terrace: how far inwards, how high
@@ -61,8 +62,8 @@ def pane(k, mat, a, b, z0, z1, y=0.0):
 class Skin:
     """The surface of the net: s runs along the outline from its first corner, t upwards, first along the wall and then along BEND."""
 
-    def __init__(self):
-        c = np.array(BODY.exterior.coords) if BODY.exterior.is_ccw else np.array(BODY.exterior.coords)[::-1]
+    def __init__(self, body):
+        c = np.array(body.exterior.coords) if body.exterior.is_ccw else np.array(body.exterior.coords)[::-1]
         i = int(np.argmin(np.hypot(c[:-1, 0] - c[:, 0].min(), c[:-1, 1] - c[:, 1].max())))          # begins at the back left corner
         c = np.roll(c[:-1], -i, axis=0); c = np.vstack([c, c[:1]])
         d = np.diff(c, axis=0); length = np.hypot(*d.T); n = np.column_stack([d[:, 1], -d[:, 0]]) / length[:, None]                      # outward normal of each side
@@ -173,7 +174,8 @@ def glass(k, skin):
 
 def ground(k, skin):
     """Shop windows under a dark beam, and before them the struts of the net."""
-    inner = BODY.buffer(-1.0, join_style="mitre")
+    shape = BODIES[k.lod]
+    inner = shape.buffer(-1.0, join_style="mitre")
     for x, y, a, length in sides(inner):
         with k.at(x, y, 0, a):
             pane(k, "shop", 0, length, v.FOOT, LOW - 0.5)
@@ -182,10 +184,13 @@ def ground(k, skin):
                     for q in np.arange(3.56, length - 0.5, 3.56):
                         s8.block(k, q - 0.11, q + 0.11, v.FOOT, LOW - 0.5, 0.2)
     with k.use("soffit"):
-        k.flat(BODY.difference(inner), LOW - 0.5, up=False)
+        k.flat(shape.difference(inner), LOW - 0.5, up=False)
     with k.use("beam"):
-        for x, y, a, length in sides(BODY):
+        for x, y, a, length in sides(shape):
             with k.at(x, y, 0, a):
+                if k.lod == 2:
+                    v.plane(k, s8.box_poly(0, LOW - 0.5, length, LOW + 0.06))
+                    continue
                 s8.block(k, 0, length, LOW - 0.5, LOW + 0.06, 0.12)
                 k.face([(0, 0, LOW + 0.06), (length, 0, LOW + 0.06), (length, GLASS + 0.05, LOW + 0.06), (0, GLASS + 0.05, LOW + 0.06)])
     if k.lod == 2:
@@ -200,9 +205,10 @@ def ground(k, skin):
 
 
 def terrace(k, skin):
-    wall, roof = BODY.buffer(-WALL, join_style="mitre"), BODY.buffer(-BEND[-1][0], join_style="mitre")
+    shape = BODIES[k.lod]
+    wall, roof = shape.buffer(-WALL, join_style="mitre"), shape.buffer(-BEND[-1][0], join_style="mitre")
     with k.use("terrace"):
-        k.flat(BODY.buffer(-GLASS, join_style="mitre").difference(wall), TOP)
+        k.flat(shape.buffer(-GLASS, join_style="mitre").difference(wall), TOP)
     with k.use("roof"):
         k.flat(roof, ROOF + 0.12)
     with k.use("soffit"):
@@ -216,6 +222,11 @@ def terrace(k, skin):
                 k.box(w, d, h, x, y, ROOF + 0.12)
     for x, y, a, length in sides(wall):
         with k.at(x, y, 0, a):
+            if k.lod == 2:
+                pane(k, "loft", 0, length, TOP, TOP + 2.75)
+                with k.use("orange"):
+                    v.plane(k, s8.box_poly(0, TOP + 2.75, length, ROOF - 0.35))
+                continue
             n = max(1, round(length / 4.6)); w = length / n
             for i in range(n):                                                                   # one window and one panel each, two colours by turns
                 p = i * w
@@ -230,8 +241,8 @@ def terrace(k, skin):
         with k.use("net"):
             sheet(k, skin)
         return
-    c = np.array(BODY.buffer(-0.75, join_style="mitre").exterior.coords)
-    v.rail(k, [tuple(q) for q in (c if not BODY.buffer(-0.75, join_style="mitre").exterior.is_ccw else c[::-1])], 1.05, TOP, bars="rail", top="steel", t=0.05)
+    c = np.array(shape.buffer(-0.75, join_style="mitre").exterior.coords)
+    v.rail(k, [tuple(q) for q in (c if not shape.buffer(-0.75, join_style="mitre").exterior.is_ccw else c[::-1])], 1.05, TOP, bars="rail", top="steel", t=0.05)
     if k.lod == 1:
         with k.use("net"):
             sheet(k, skin)
@@ -250,7 +261,7 @@ def sheet(k, skin):
 
 def build(k):
     materials(k)
-    skin = Skin()
+    skin = Skin(BODIES[k.lod])
     glass(k, skin)
     ground(k, skin)
     terrace(k, skin)
