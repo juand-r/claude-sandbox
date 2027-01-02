@@ -6,12 +6,13 @@ They look after the levels of detail themselves.
 import math
 
 import numpy as np
+import shapely
 from shapely.geometry import Polygon
 
 import shared_14 as s14
 import shared_4 as s4
 import shared_group8 as s8
-from kit.kit import arched
+from kit.kit import _earcut, _parts, arched
 
 
 def crescent(x, z, w, sag, t, n=7):
@@ -213,3 +214,179 @@ def shield(k, x, z, r):
             s8.relief(k, Polygon(s4.circle(x + s * dx * r, z + dz * r, q * r, 6)), 0.2)
         s8.relief(k, Polygon([(x, z - 1.05 * r), (x + s * 0.9 * r, z - 0.62 * r), (x + s * 1.5 * r, z - 1.0 * r), (x + s * 0.7 * r, z - 1.25 * r)]), 0.14)
     s8.relief(k, Polygon([(x - 0.4 * r, z + 1.0 * r), (x + 0.4 * r, z + 1.0 * r), (x + 0.55 * r, z + 1.5 * r), (x, z + 1.35 * r), (x - 0.55 * r, z + 1.5 * r)]), 0.26)
+
+
+# ---- ornament with a rounded surface (added when the houses were looked at from the opposite pavement) -----------------------------------------
+# A flat cut-out with straight edges catches no light and reads as cardboard. These parts have a ridge or a hump in the middle and normals that run round it.
+
+def stroke(k, pts, w, d, y=0.0, taper=(0.35, 1.0, 0.3)):
+    """Rounded moulding along a line of points (x, z) on a wall: w half width, d how far its ridge stands out. taper: share of the width at the start, in the middle and at the end.
+    Four triangles a piece. For scrolls, festoons, stems and the rims of cartouches."""
+    if k.lod:
+        return
+    p = np.asarray(pts, float)
+    n = len(p)
+    t = np.gradient(p, axis=0)
+    t /= np.maximum(np.linalg.norm(t, axis=1), 1e-9)[:, None]
+    side = np.column_stack([-t[:, 1], t[:, 0]])
+    q = np.linspace(0, 1, n)
+    f = np.interp(q, [0, 0.5, 1], taper)[:, None] * w
+    a, b = p + side * f, p - side * f
+    v = np.concatenate([np.column_stack([a[:, 0], np.full(n, y), a[:, 1]]), np.column_stack([p[:, 0], y - d * (0.45 + 0.55 * f[:, 0] / w), p[:, 1]]), np.column_stack([b[:, 0], np.full(n, y), b[:, 1]])])
+    tri = []
+    for i in range(n - 1):
+        for r in (0, n):                                                      # a - ridge, ridge - b
+            tri += [[r + i, r + n + i, r + n + i + 1], [r + i, r + n + i + 1, r + i + 1]]
+    s8.smooth(k, v, tri)
+
+
+def boss(k, pts, d, y=0.0, rim=0.0, at=None):
+    """Shape with a hump: its outline (counter-clockwise, x, z) lies on the wall or `rim` in front of it, its middle stands out by d. For shields, leaves, rosettes."""
+    if k.lod:
+        return
+    p = np.asarray(pts, float)
+    n = len(p)
+    c = p.mean(0) if at is None else np.asarray(at, float)
+    v = np.array([[c[0], y - d, c[1]], *[[q[0], y - rim, q[1]] for q in p], *([[q[0], y, q[1]] for q in p] if rim else [])])
+    tri = [[0, 1 + i, 1 + (i + 1) % n] for i in range(n)]
+    if rim:
+        tri += [t for i in range(n) for j in [(i + 1) % n] for t in ([1 + i, 1 + n + i, 1 + n + j], [1 + i, 1 + n + j, 1 + j])]
+    s8.smooth(k, v, tri)
+
+
+def scroll(x, z, r, turns=1.1, start=90, way=1, tail=None, n=9):
+    """Points of a spiral round (x, z): from radius r inwards; tail: a point where the line comes from. way: 1 left round, -1 right round."""
+    a = np.radians(start) + way * np.linspace(0, 2 * math.pi * turns, n)
+    q = r * np.linspace(1, 0.22, n)
+    pts = [(x + s * math.cos(t), z + s * math.sin(t)) for s, t in zip(q, a)]
+    return ([tail] if tail else []) + pts
+
+
+def swag(k, x, z, w, sag=0.35, t=0.09, d=0.1, ends=0.0, n=7, y=0.0):
+    """Festoon as a rounded moulding, with knots at both ends and hanging ends of the given length."""
+    if k.lod:
+        return
+    q = np.linspace(-1, 1, n)
+    stroke(k, [(x + a * w / 2, z - sag * (1 - a * a)) for a in q], t, d, y, (0.5, 1.25, 0.5))
+    for s in (-1, 1):
+        a = x + s * w / 2
+        boss(k, [(a + t * 1.2 * math.cos(u), z + t * 1.2 * math.sin(u)) for u in np.linspace(0, 2 * math.pi, 7)[:-1]], d * 1.2, y)
+        if ends:
+            stroke(k, [(a, z), (a, z - ends * 0.5), (a + s * t * 0.3, z - ends)], t * 0.8, d * 0.8, y, (0.5, 1.2, 0.25))
+
+
+def oval(x, z, rx, rz, n=10, turn=0.0):
+    return [(x + rx * math.cos(a + turn), z + rz * math.sin(a + turn)) for a in np.linspace(0, 2 * math.pi, n + 1)[:-1]]
+
+
+def cartouche(k, x, z, r, d=0.22, crown=False, y=0.0, wide=1.0):
+    """Oval shield between four scrolls, a leaf on top and a drop below; r: half height of the shield."""
+    if k.lod == 2:
+        return
+    if k.lod:
+        s8.relief(k, Polygon(oval(x, z, 0.9 * r * wide, 1.1 * r, 6)), d * 0.8, y)
+        return
+    boss(k, oval(x, z, 0.62 * r * wide, 0.82 * r), d, y, d * 0.45)
+    for s in (-1, 1):
+        g = lambda pts: [(x + s * a * r * wide, z + b * r) for a, b in pts]
+        stroke(k, g([(0.1, 1.12), (0.55, 1.2), (0.95, 0.9), (0.98, 0.45), (0.74, 0.3), (0.62, 0.52)]), 0.15 * r, d * 0.9, y)
+        stroke(k, g([(0.74, 0.25), (1.12, 0.02), (1.08, -0.5), (0.7, -0.88), (0.3, -1.02)]), 0.14 * r, d * 0.75, y)
+        stroke(k, g([(0.35, -1.05), (0.9, -1.15), (1.3, -0.85), (1.28, -0.5), (1.08, -0.52)]), 0.11 * r, d * 0.6, y)
+    boss(k, [(x - 0.3 * r, z + 1.0 * r), (x + 0.3 * r, z + 1.0 * r), (x + 0.42 * r, z + 1.45 * r), (x, z + 1.75 * r), (x - 0.42 * r, z + 1.45 * r)], d * 1.1, y)
+    boss(k, [(x, z - 1.75 * r), (x + 0.22 * r, z - 1.2 * r), (x, z - 0.95 * r), (x - 0.22 * r, z - 1.2 * r)], d * 0.8, y)
+    if crown:
+        s8.block(k, x - 0.45 * r, x + 0.45 * r, z + 1.55 * r, z + 1.75 * r, d, y)
+        for a in (-0.42, -0.14, 0.14, 0.42):
+            boss(k, [(x + (a - 0.13) * r, z + 1.75 * r), (x + (a + 0.13) * r, z + 1.75 * r), (x + a * r * 1.1, z + 2.15 * r)], d, y, d * 0.5)
+
+
+def palmette(k, x, z, r, d=0.1, n=5, y=0.0, spread=150):
+    """Fan of leaves that stands on (x, z)."""
+    if k.lod:
+        return
+    for i in range(n):
+        a = math.radians(90 + spread * (i / (n - 1) - 0.5))
+        u = r * (1.0 - 0.35 * abs(i / (n - 1) - 0.5) * 2)
+        c, s = math.cos(a), math.sin(a)
+        boss(k, [(x, z), (x + u * 0.6 * c + 0.16 * r * s, z + u * 0.6 * s - 0.16 * r * c), (x + u * c, z + u * s), (x + u * 0.6 * c - 0.16 * r * s, z + u * 0.6 * s + 0.16 * r * c)], d, y)
+
+
+def volutes(k, w, h, d, drop=True, ring=10):
+    """Ionic capital with real spirals for a flat pillar; stands on z = 0 in the middle of the pillar. Costs about 150 triangles; further away the plain one of ionic()."""
+    if k.lod:
+        ionic(k, w, h, d, drop=False)
+        return
+    s8.block(k, -w * 0.5, w * 0.5, 0, h * 0.5, d)
+    s8.block(k, -w * 0.56, w * 0.56, h * 0.5, h * 0.84, d * 1.45)
+    s8.strip(k, w * 1.5, 0, h * 0.84, h * 0.16, d * 2.1, ((0.72, 0), (0.85, 0.35), (1, 0.5), (1, 1)))
+    r = h * 0.29
+    for s in (-1, 1):
+        x = s * w * 0.58
+        s8.relief(k, Polygon(oval(x, h * 0.55, r, r, ring)), d * 1.7)
+        stroke(k, scroll(x, h * 0.55, r * 0.86, 1.25, 90, -s, None, 8), r * 0.2, d * 0.55, -d * 1.7, (1, 0.8, 0.9))
+    boss(k, oval(0, h * 0.66, w * 0.2, h * 0.13, 6), d * 0.8, -d * 1.45)
+    if drop:
+        swag(k, 0, h * 0.42, w * 0.9, h * 0.42, h * 0.085, d * 0.9, 0, 6, -d)
+
+
+# ---- windows whose frames fit ---------------------------------------------------------------------------------------------------------------
+
+def glaze(k, op, y=0.22, mat="glass", cols=2, rows=3, aux=None):
+    """Glass of an opening with cols x rows panes of equal size, whatever its measures: the bars that the material draws lie at multiples of its `size`, so the coordinates are stretched to fit."""
+    poly = op[0] if isinstance(op, tuple) else op
+    m = k.palette[k.names[mat]]
+    x0, z0, x1, z1 = poly.bounds
+    sx, sz = m["size"][0] * cols / (x1 - x0), m["size"][1] * rows / (z1 - z0)
+    with k.use(mat):
+        for q in _parts(poly):
+            v, f = _earcut(q)
+            k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=(v - [x0, z0]) * [sx, sz], aux=k.rng.random() if aux is None else aux)
+
+
+def pierced(k, ops, depth=0.22, mat="glass", cols=2, rows=3):
+    """-> openings for k.wall as plain holes; their glass is made here. ops: openings as rect() and arched() give them; only those with the filling "window" get glass."""
+    out = []
+    for o in ops:
+        if o[1] == "window":
+            b = o[0].bounds
+            if k.small(b[2] - b[0], b[3] - b[1], 1e3) and not (k.lod < 2 and o[0].area > 0.4):
+                continue
+            glaze(k, o, depth if depth >= k.min * 0.6 else 0.0, mat, cols, rows)
+            out.append((o[0], "open"))
+        else:
+            out.append(o)
+    return out
+
+
+# ---- old stone ------------------------------------------------------------------------------------------------------------------------------
+
+def masonry(k, area, mats, cell=(1.5, 0.9), seed=3, holes=(), rough=0.32, turn=3.0, y=0.0):
+    """Wall of mixed stone: the area (polygon in x, z) is cut into uneven patches, and every patch gets one of the stones `mats` [(name, share)] with its own place and a small turn of the joints.
+    Breaks the brick-like regularity of a single pattern. Nearest level; further away one patch of the first stone."""
+    hole = shapely.union_all([h[0] if isinstance(h, tuple) else h for h in holes]) if holes else None
+    def put(poly, name, a, o):
+        g = poly.difference(hole) if hole is not None else poly
+        c, s = math.cos(a), math.sin(a)
+        with k.use(name):
+            for q in _parts(g):
+                v, f = _earcut(q)
+                k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=np.column_stack([v[:, 0] * c - v[:, 1] * s, v[:, 0] * s + v[:, 1] * c]) + o)
+    if k.lod:
+        put(area, mats[0][0], 0.0, np.zeros(2))
+        return
+    rng = np.random.default_rng(seed)
+    x0, z0, x1, z1 = area.bounds
+    nx, nz = max(1, round((x1 - x0) / cell[0])), max(1, round((z1 - z0) / cell[1]))
+    gx, gz = (x1 - x0) / nx, (z1 - z0) / nz
+    g = np.array([[[x0 + gx * i, z0 + gz * j] for i in range(nx + 1)] for j in range(nz + 1)])
+    move = (rng.random(g.shape) - 0.5) * 2 * rough * [gx, gz]
+    move[:, [0, -1], 0] = 0
+    move[[0, -1], :, 1] = 0
+    g += move
+    names, share = [m[0] for m in mats], np.cumsum([m[1] for m in mats]) / sum(m[1] for m in mats)
+    for j in range(nz):
+        for i in range(nx):
+            q = Polygon([g[j, i], g[j, i + 1], g[j + 1, i + 1], g[j + 1, i]])
+            q = (q if q.is_valid else q.buffer(0)).intersection(area)
+            if q.area > 0.01:
+                put(q, names[int(np.searchsorted(share, rng.random()))], math.radians((rng.random() - 0.5) * 2 * turn), rng.random(2) * 9)
