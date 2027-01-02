@@ -62,6 +62,7 @@ A trap: for tests, server and pictures `DATA_DIR` is the folder of the packed ci
 ### 1.3 Browsers on a small machine
 
 - A page with the whole city needs 2 to 3 GB. `tools/shot.mjs` therefore keeps a queue: at most three browsers (`PAMACS_SLOTS`, line 15), and a second one only when 4.5 GB are free (line 16). Every tool that opens a page must go through it.
+- **Who goes first.** On this system every session gets the same share of the processors, however many programs run in it, and `nice` counts only inside a session. Twenty helpers therefore slow the packing of the city to a crawl. `scripts/priority.sh` gives one job precedence. A browser opens a session of its own and does not inherit it, so give it precedence separately, after it has started.
 - The queue can take more than eight minutes. Start pictures in the background, never put `timeout` before them, and take none while the whole city is being packed. When memory runs out, the browser is stopped first ("Target crashed").
 - Never stop programs by name (`pkill -f`). It ends the browsers of other helpers.
 - The exit code is 1 when the page reported an error. "[page error]" without any place means a syntax error: run `node --check` on the files you changed.
@@ -71,7 +72,7 @@ A trap: for tests, server and pictures `DATA_DIR` is the folder of the packed ci
 
 ### 2.1 Viewpoints
 
-Use true places only. A camera put down by guess often stands inside a house; windows in the air then look like a fault of the city. Get the place of a street from `where.py`, that of a house from `front_cam.py` (below).
+Use true places only. A camera put down by guess often stands inside a house; windows in the air then look like a fault of the city. The third number of a place is metres to the south, so north of the centre it is negative; with the wrong sign the picture shows another street, and looks plausible. Get the place of a street from `where.py`, that of a house from `front_cam.py` (below).
 
 A review needs 24 to 30 views. Mix them:
 
@@ -132,7 +133,11 @@ Rules for photographs in this project: the newest first, never older than ten ye
 - Ground: famous squares with plain paving, missing ground at the edges of landmarks and under roofs, things that float or sink on slopes, quays and stairs.
 - Models: black faces and dark wedges where a model was cut or mirrored, trees like round balls.
 
-### 2.5 False alarms
+### 2.5 Let a program look at every street first
+
+On 2 January a program laid every lane (946,000 samples), every parked car (247,000), every walking line (2.57 million points) and every other thing in the street (255,000) on the ground that is drawn. It found 197 places where a lane lies more than 17 cm beside the ground, floating benches, a statue in the air. Only then send the eyes, to these places first. The program is [ground_sweep.mjs](scripts/ground_sweep.mjs).
+
+### 2.6 False alarms
 
 A picture needs about 40 frames until its fine dots settle; 24 are enough to judge a place. People and cars stand elsewhere in every picture. A region that is still loading looks like missing houses.
 
@@ -358,7 +363,7 @@ Ask before you: make a page public or change who can see it; publish anywhere el
 
 ## 7. The published versions
 
-December 2026, times in UTC; commits in [../HANDOVER.md](../HANDOVER.md).
+December 2026 and January 2027, times in UTC; commits in [../HANDOVER.md](../HANDOVER.md).
 
 | Version | When | Files, size | New | Answer of the person |
 |---|---|---|---|---|
@@ -367,11 +372,13 @@ December 2026, times in UTC; commits in [../HANDOVER.md](../HANDOVER.md).
 | 3 | 26th, 14:09 | 446, 221.8 MB | houses, streets, ground, trees, speed, white paper | loved it; saw leaves tremble in flight |
 | 4 | 26th, 19:23 | 452, 236.2 MB | railings that stop one, night, shops, first load, squares | made the page public |
 | 5 | 26th, 20:39 | 453, 236.5 MB | light, bridges, houses, far trees, no freezing at vaults | liked it; a day later the list of four faults (section 5) |
-| 5.1 | 28th, 18:00 | 462, 236.6 MB | map drawn by the graphics chip, less memory on tablets, way back after a lost picture | asked to open the map on the tablet; no answer yet |
+| 5.1 | 28th, 18:00 | 462, 236.6 MB | map drawn by the graphics chip, less memory on tablets, way back after a lost picture | "something broke" on the tablet at the start |
+| 5.1.1 | 29th, 03:08 | 462, 236.6 MB | waits for a graphics chip that has not finished its programs | none yet |
+| 6 | 2 January, 03:54 | 471, 242.7 MB | ground without false walls, 35 more buildings, signs and rooms that fit their shops, bridges, the way down from a flight | |
 
 ## 8. What was never checked, and what to check earlier
 
-Never checked: everything in the right column of the table in section 1.1, a real phone, a gamepad, and version 6 as a whole (pages, views, robots; see [../HANDOVER.md](../HANDOVER.md)).
+Never checked: everything in the right column of the table in section 1.1, a real phone, a gamepad. Of version 6 about 85 views, 31 test files on the packed city and 22 of the 40 tasks had been looked at when it went online; the rest was still running ([../HANDOVER.md](../HANDOVER.md)).
 
 A next project gets most of it on the first day. Send the person the first region and ask: Does it jerk? Can you open the town map three times? How does it sound? Where did a friend stop who does not know the game?
 

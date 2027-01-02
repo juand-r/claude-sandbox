@@ -42,7 +42,7 @@ export class StreetMap {
     this.cells = n; this.seg = seg; this.line = line;
   }
 
-  // Nearest point on a street within r metres: {x, z, d, yaw, cls, id, name, known, district} or null.  most: largest class that counts (4: streets, 5: also those for walkers, 7: all)
+  // Nearest point on a street within r metres: {x, z, d, yaw, cls, bridge, id, name, known, district} or null.  most: largest class that counts (4: streets, 5: also those for walkers, 7: all)
   near(px, pz, r = 60, most = 5, named = true) {
     const { x, z, cls, street } = this.lines; let best = r * r, hit = -1, own = 0, hx = 0, hz = 0;
     const i0 = Math.max(0, px - r + OFF >> 7), i1 = Math.min(SIDE - 1, px + r + OFF >> 7), j0 = Math.max(0, pz - r + OFF >> 7), j1 = Math.min(SIDE - 1, pz + r + OFF >> 7);
@@ -53,7 +53,7 @@ export class StreetMap {
     }
     if (hit < 0) return null;
     const n = this.names[street[own] - 1];
-    return { x: hx, z: hz, d: Math.sqrt(best), yaw: Math.atan2(x[hit + 1] - x[hit], z[hit] - z[hit + 1]), cls: cls[own] & CLASS, id: n?.id ?? null, name: n?.name ?? '', known: !!n?.known, district: n ? districts(n.mask) : '' };
+    return { x: hx, z: hz, d: Math.sqrt(best), yaw: Math.atan2(x[hit + 1] - x[hit], z[hit] - z[hit + 1]), cls: cls[own] & CLASS, bridge: !!(cls[own] & BRIDGE), id: n?.id ?? null, name: n?.name ?? '', known: !!n?.known, district: n ? districts(n.mask) : '' };
   }
 }
 

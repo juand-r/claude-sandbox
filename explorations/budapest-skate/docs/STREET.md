@@ -148,7 +148,7 @@ python props/figures.py plaque
 python pack_rooms.py          # step 35 as well; without it the first look at the city shows shops without the new things
 ```
 
-Then steps 6 `facade_table.py`, 9 `landing_stages.py`, 10 `pack_buildings.py`, 14 `pack_library.py`, 18 `pack_shops.py`, 19 `pack_props.py`, 21 and 22 `pack_names.py`, 24 `pack_walks.py`, 25 `pack.py all`, 26 `pack_far.py`, 27 `pack_lamps.py`, each for all regions: the
+Then steps 6 `facade_table.py`, 9 `landing_stages.py`, 10 `pack_buildings.py`, 14 `pack_library.py`, 18 `pack_shops.py`, 19 `pack_game.py`, 20 `pack_props.py`, 22 and 23 `pack_names.py`, 25 `pack_walks.py`, 26 `pack.py all`, 27 `pack_far.py`, 28 `pack_lamps.py`, each for all regions: the
 numbers of the trades and of the words have changed, and the game stops with an error when two regions come from different lists. A front carries the number of its trade, the place in the list `TRADES` of `trades.js`: whoever adds a trade packs the fronts again (step 18 and what follows it). Afterwards `node --test tests/names_text.test.mjs`
 and `python tests/shops_test.py` must pass; before that the test "all signs of the packed regions" fails, because the regions of the shared build still have the words of an older list.
 

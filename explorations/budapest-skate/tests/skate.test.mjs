@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Mesh, stage, keys, CLASSES as C, WALL, ROOF } from './skate_world.mjs';
+import { SURF } from '../web/src/world/collide.js';
 
 const GROUND = 100, FORWARD = { move: [0, 1] };
 const plain = (surf = C.road, y = GROUND) => new Mesh().level(-300, -900, 300, 300, y, surf);
@@ -163,6 +164,13 @@ test('set down in a closed yard or on a strip of ground under a wall he stands a
   let p = await at(yard, ...round, wall(5, -5, 5, 5)); assert.ok(p[0] > 5, `out of the closed yard: ${p}`);
   p = await at(strip); assert.ok(p[0] > 12, `off the strip: ${p}`);
   p = await at(yard, ...round, wall(5, -5, 5, -0.8), wall(5, 0.8, 5, 5)); assert.ok(Math.hypot(p[0], p[2]) < 0.3, `in the yard with a gate: ${p}`);
+});
+// The things in the street come a moment after the street itself.  Beside a church one of them stood where he had arrived, and the nearest free spot lay on a strip of ground inside its wall.
+test('moved off a thing that stands where he arrived, he is not put behind a wall', async () => {
+  const wall = (ax, az, bx, bz) => new Mesh().quad([ax, 100, az], [bx, 100, bz], [bx, 112, bz], [ax, 112, az], WALL), pocket = [wall(-1, -8, -1, 8), wall(-3, 8, -3, -8), wall(-3, -8, -1, -8), wall(-1, 8, -3, 8)];
+  const g = await stage([plain(), ...pocket]); g.skate.place(0, 0, 0); g.frame(); assert.equal(g.skate.waiting, null);
+  g.solid.world.add('bench', new Mesh().box(-0.7, -5, 4, 5, 100, 101, { side: SURF.prop, top: SURF.prop }).chunk()); for (let i = 0; i < 30; i++) g.frame();          // 1.7 m from the pocket, 4 m from the street
+  const p = g.player.pos; assert.ok(p[0] < -3.2 || p[0] > 4.2 || Math.abs(p[2]) > 5.2 && p[0] > -0.8, `beside the bench and not between the walls: ${p.map((v) => v.toFixed(1))}`);
 });
 test('put on a bridge that is still on its way he waits for it instead of standing on the quay below; when none comes he takes the quay', async () => {
   const deck = new Mesh().level(-6, -60, 6, 60, GROUND + 9, C.bridge_deck), on = async (late) => {

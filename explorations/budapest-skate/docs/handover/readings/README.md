@@ -2,6 +2,8 @@
 
 Photographs were looked at by eye and described in words; no photograph and nothing cut out of one is here. The rules for photographs (years, licences) are in `../round6/common.md`.
 
+**What these readings are for:** to find the right photograph and to sort the houses. They do not decide how a house with a photograph looks: it is designed with the photograph open (`../round6/houses.md`, the box at the top).
+
 State on 2 January 2027, 02:00 UTC:
 
 | part | read | still to read | results |

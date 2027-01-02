@@ -1,5 +1,6 @@
 // node --test tests/skate_robot.test.mjs   Robots skate through the collision data of the city, at random and with sense, and are watched (skate_robot.mjs).
-// ROBOT_MINUTES=20 node --test ... lets each of the four play longer; ROBOT_SEED=7 sends them to other places; ROBOT_LANDMARKS=all or names with commas between them.
+// ROBOT_MINUTES=20 node --test ... lets each of the four play longer; ROBOT_SEED=7 sends them to other places; ROBOT_LANDMARKS=all or names with commas between them;
+// ROBOT_PART=0/4 takes every fourth landmark from the first one on, so that several runs share them.  --test-name-pattern landmarks: only these.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Game, cityIndex, landmarks } from './skate_world.mjs';
@@ -31,10 +32,10 @@ for (const [name, player, simple] of [['random, simple mode', randomPlayer, true
 }
 
 // Stairs, terraces, arches, domes: everything that no other place in the city has.
-const marks = await landmarks(), have2 = new Set(have.map((r) => r.rx + ',' + r.rn)), WHO = process.env.ROBOT_LANDMARKS ?? 'fishermans_bastion,buda_castle,chain_bridge,heroes_square';
+const marks = await landmarks(), [PART, PARTS] = (process.env.ROBOT_PART ?? '0/1').split('/').map(Number), mine = marks.filter((_, i) => i % PARTS === PART), have2 = new Set(have.map((r) => r.rx + ',' + r.rn)), WHO = process.env.ROBOT_LANDMARKS ?? 'fishermans_bastion,buda_castle,chain_bridge,heroes_square';
 test('at the landmarks: no fault', { skip: !marks.length && 'no landmarks here' }, async () => {
-  const r = rng(SEED + 5); let n = 0;
-  for (const m of marks) {
+  const r = rng(SEED + 5), wrong = {}; let n = 0;
+  for (const m of mine) {
     if (WHO !== 'all' && !WHO.split(',').includes(m.name)) continue;
     const near = new Set(); for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) { const k = Math.floor((m.x + a * (m.reach + 120)) / 1024) + ',' + Math.floor(-(m.z + b * (m.reach + 120)) / 1024); if (have2.has(k)) near.add(k); }
     if (!have2.has(Math.floor(m.x / 1024) + ',' + Math.floor(-m.z / 1024))) continue;
@@ -46,9 +47,9 @@ test('at the landmarks: no fault', { skip: !marks.length && 'no landmarks here' 
       for (let i = 0; i < 900 && (g.skate.waiting || !g.solid.done || !g.edges.done); i++) g.frame(0);
       const player = (q ? goodPlayer : randomPlayer)(SEED * 100 + n * 3 + q), w = run(g, (i, t, h) => { player(i, t, h); if (g.skate.surf === 768) { on += 1 / 60; top = Math.max(top, g.skate.p[1]); } }, 20); faults.push(...w.bad);
     }
-    n++; console.log(`${m.name}: ${on.toFixed(0)} of 60 s on it, up to ${top.toFixed(0)} m above the sea, faults: ${faults.length}`); assert.deepEqual(faults, [], m.name);
+    n++; console.log(`${m.name}: ${on.toFixed(0)} of 60 s on it, up to ${top.toFixed(0)} m above the sea, faults: ${faults.length}`); if (faults.length) { wrong[m.name] = faults; for (const f of faults) console.log('   ' + JSON.stringify(f)); }
   }
-  if (!n) console.log('none of them lies in the regions that exist');
+  if (!n) console.log('none of them lies in the regions that exist'); assert.deepEqual(wrong, {});
 });
 
 test('skating and camera cost little and keep no memory', async () => {

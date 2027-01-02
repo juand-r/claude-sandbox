@@ -138,7 +138,7 @@ The order in `../../README.md` is meant for a machine that already has all files
 | A circle: `terrain_roads.py` wants `decks.pkl`; that comes from `ground_decks.py`, which wants `roads.pkl`; `ground_roads.py:633` makes that and wants `roads_z.pkl`, which comes from `terrain_roads.py` | the height of the ways was added to `ground_roads.py` late in the project | the first time write an empty table as `roads_z.pkl`. `ground_roads.py` skips ways that are not in it |
 | `terrain_strips.py` wants the finished regions of `ground.py` | `terrain_beside.py:63` | `ground.py` before the strips |
 | Landmarks read outlines, bridges and heights (`kit/site.py:24,49`, `landmarks/shared_group2.py:362,480`); `objects.py` and step 15 read finished landmarks (`objects_by_hand.py:52`, `pack_traffic.py:448`) | models were added to a finished city | make the landmarks after the strips and before `objects.py` |
-| Step 24, `pack_walks.py:125`, wants `map_cache/osm.pkl` | step 33, `pack_map.py`, writes it | run `pack_map.py` once before `pack_all.sh` |
+| Step 25, `pack_walks.py:125`, wants `map_cache/osm.pkl` | step 34, `pack_map.py`, writes it | run `pack_map.py` once before `pack_all.sh` |
 
 So the order from nothing is (inferred). In another city empty the tables of 5.1 first:
 
@@ -158,8 +158,8 @@ rm $BUILD/ground_cache/roads.pkl; $PY ground.py   # now with true heights of the
 $PY terrain_build.py strips   # exact strips, then the check and pictures
 for f in landmarks/*.py; do case $f in */shared_*) ;; *) $PY $f;; esac; done   # the landmarks that the city has
 $PY objects.py
-$PY pack_map.py   # for the table that step 24 reads
-$PY game/osm.py; $PY game/districts.py; $PY game/respect.py; $PY audio_places.py   # not named in the README; step 34 and the sound need them
+$PY pack_map.py   # for the table that step 25 reads
+$PY game/osm.py; $PY game/districts.py; $PY game/respect.py; $PY audio_places.py   # not named in the README; step 19 and the sound need them
 bash pack_all.sh
 ```
 
@@ -219,7 +219,7 @@ They do not depend on the map. `scripts/make_models.sh [processes]` makes them a
 
 `bash pack_all.sh [first step] [processes]` runs 35 steps and stops at the first fault. `ONLY="0,0 1,0" bash pack_all.sh` limits the steps marked R to these regions; the others always do the whole city. The log of step n is `$BUILD/pack_all_log/n.log`.
 
-Three full runs on 26 December took 34, 43 and 43 minutes (30 or 31 steps, 3 processes, times of the last one below). The "three hours" in the head of the script are old. The first run of all 35 steps, on 2 January 2027 with 4 processes beside much other work, took 83 minutes (* below: from it). It stopped at steps 20 and 22 on faults of parts that had just been joined; after the repair `bash pack_all.sh 20 4` went on.
+Three full runs on 26 December took 34, 43 and 43 minutes (30 or 31 steps, 3 processes, times of the last one below). The "three hours" in the head of the script are old. The first run of all 35 steps, on 2 January 2027 with 4 processes beside much other work, took 83 minutes (* below: from it). It stopped at `pack_lines` and `pack_names` on faults of parts that had just been joined; after the repair `bash pack_all.sh <number of that step> 4` went on.
 
 | Step | Script (.py) | Makes | Minutes |
 |---|---|---|---|
@@ -241,24 +241,24 @@ Three full runs on 26 December took 34, 43 and 43 minutes (30 or 31 steps, 3 pro
 | 16 R | `pack_marks` | painted lines | 0:59 |
 | 17 R | `pack_wires` | overhead wires | 0:31 |
 | 18 R | `pack_shops` | shop fronts and doors | 1:23 * |
-| 19 R | `pack_props` | furniture, parked cars | 0:48 |
-| 20 R | `pack_lines` | fences, walls, rails | 0:59 |
-| 21 | `pack_names words` | all words on signs | 0:47 |
-| 22 R | `pack_names` | the signs | 0:47 |
-| 23 | `pack_trees` | trees | 0:59 |
-| 24 R | `pack_walks` | ways of the people | 7:21 |
-| 25 | `pack all` | joins the parts to base and near files | 2:23 |
-| 26 | `pack_far` | houses and hills far away | 0:39 |
-| 27 | `pack_lamps` | lights seen from afar | 0:11 |
-| 28 R, 29 | `pack_albedo`, `pack_albedo base` | colour of the ground from afar | 3:35 |
-| 30 | `pack_landmarks` | landmarks, only the changed ones | 6:15 |
-| 31 | `pack_transit library` | vehicles | 0:01 |
-| 32 | `pack_streets` | streets for the enemies | 1:10 |
-| 33 | `pack_map` | the map in the game | 0:21 |
-| 34 | `pack_game` | tasks; stops if one cannot be played | 0:23 |
+| 19 | `pack_game` | tasks; stops if one cannot be played | 0:23 |
+| 20 R | `pack_props` | furniture, parked cars | 0:48 |
+| 21 R | `pack_lines` | fences, walls, rails | 0:59 |
+| 22 | `pack_names words` | all words on signs | 0:47 |
+| 23 R | `pack_names` | the signs | 0:47 |
+| 24 | `pack_trees` | trees | 0:59 |
+| 25 R | `pack_walks` | ways of the people | 7:21 |
+| 26 | `pack all` | joins the parts to base and near files | 2:23 |
+| 27 | `pack_far` | houses and hills far away | 0:39 |
+| 28 | `pack_lamps` | lights seen from afar | 0:11 |
+| 29 R, 30 | `pack_albedo`, `pack_albedo base` | colour of the ground from afar | 3:35 |
+| 31 | `pack_landmarks` | landmarks, only the changed ones | 6:15 |
+| 32 | `pack_transit library` | vehicles | 0:01 |
+| 33 | `pack_streets` | streets for the enemies | 1:10 |
+| 34 | `pack_map` | the map in the game | 0:21 |
 | 35 | `pack_rooms` | things behind shop windows | 3:18 * |
 
-The order matters in these places: 15 before 16 and 19 (parked cars stay off the lanes); 9 after 8 and before 15; 18 after 8 and 10 and before 19 and 22; 12 always together with 10; 13 before 17; 21 and 22 in the same run as 25, because words are stored by number; 27 always together with 19.
+The order matters in these places: 15 before 16 and 20 (parked cars stay off the lanes); 9 after 8 and before 15; 18 after 8 and 10 and before 20 and 23; 19 before 20 (no car is parked where a task begins or has a gate or a blot); 12 always together with 10; 13 before 17; 22 and 23 in the same run as 26, because words are stored by number; 28 always together with 20.
 
 How to see that a pack is right: each step prints counts, compare them with the last run. Then `node --test tests/*.test.mjs` and pictures from fixed places, see `08_checks_publishing.md`. Look for counts of 0: a step can end without an error and have made nothing.
 
@@ -331,7 +331,7 @@ E
 
 The model that guesses the heights of houses (`buildings_guess.py`) learns from the houses of the core. One region gives it too few examples (inferred), so do not judge heights in this trial.
 
-Leave only the line "XIII" in DISTRICTS of `game/districts.py`. Step 34 stops without tasks: it wants three for each district. Empty the list DISTRICTS in `game/tasks.py`, run `$PY pack_game.py --only none`, which leaves that rule out (its check was tried so, the whole was not), then `bash pack_all.sh 35`. Put the place where the rider stands at first into the square: `web/src/game/skate.js:22`.
+Leave only the line "XIII" in DISTRICTS of `game/districts.py`. Step 19 stops without tasks: it wants three for each district. Empty the list DISTRICTS in `game/tasks.py`, run `$PY pack_game.py --only none`, which leaves that rule out (its check was tried so, the whole was not), then `bash pack_all.sh 20`. Put the place where the rider stands at first into the square: `web/src/game/skate.js:22`.
 
 ## 5. Everything that silently assumes Budapest
 
@@ -453,7 +453,7 @@ What breaks in the scripts of this document, and where.
 | Towers over 130 m | laser points higher than 130 m are thrown away, one source ends at 120 m, far houses are cut at 127.5 m | `buildings_laser.py:43`, `buildings_sources.py:32`, `pack_far.py:124` | raise the first limit; take heights of towers from the map or by hand; a step of 1 m for far houses | VALUE |
 | Ground over 655 m | ValueError; far lamps are wrong from 452 m | `packlib.py:236`, `web/src/world/lamps.js:32` | the same constant as for the sea | NEW |
 | Poor map | missing houses are added from other open data. The width of a street is measured between houses, so fewer houses mean worse streets | `buildings_extra.py`, `ground_roads.py` | compare the number of houses in the map with the other data first, `03_data.md` | KEEP |
-| No timetable | `transit.py` stops at its first step, and tracks, wires, stops and traffic of stage 2 want its result | `transit_base.py:12`, steps 13 to 19 | write a small timetable in the same format (GTFS) from the lines of the map | NEW |
+| No timetable | `transit.py` stops at its first step, and tracks, wires, stops and traffic of stage 2 want its result | `transit_base.py:12`, steps 13 to 20 | write a small timetable in the same format (GTFS) from the lines of the map | NEW |
 | Dry or evergreen climate | grass between tram tracks and in yards is found by the green of the bare months; brown lawns and evergreen trees mislead it | `ground_sources.py:371`, `ground_green.py` | other months, other limits; species in `objects_species.py` | VALUE |
 
 ## 8. What another city needs

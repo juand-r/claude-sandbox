@@ -90,7 +90,7 @@ def ii():
     # by hand: the park is dotted with halls, and the mapped paths lead through two of them
     park = [(-868, 1353), (-874, 1349), (-924, 1349), (-955, 1380), (-967, 1387), (-1048, 1468), (-1094, 1468), (-1170, 1466), (-1202, 1479), (-1221, 1489)]
     task("ii2", "II", "The current of Ganz", "Millenáris park", "The Ganz works stood here. In 1885 their engineers Déri, Bláthy and Zipernowsky built the first transformer.", (-864, 1353.5, (-874, 1349)), [
-        go("Through the park to the old factory halls.", park, every=90),
+        go("Through the park to the old factory halls.", park, every=90, first=96),          # a low wall crosses the way at 90 m
         tricks("The machines stand still, so somebody has to make sparks: three clean landings.", -1180, 1490, 55, tidy=3),
         tricks("Now with full voltage: 2500 points in one combo.", -1180, 1490, 70, points=2500),
     ])
