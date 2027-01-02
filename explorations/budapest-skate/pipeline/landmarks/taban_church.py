@@ -44,7 +44,7 @@ def materials(k):
     k.material("louvre", "#372c26", pattern="planks", size=(3.0, 0.13), line=0.045, color2="#211915", vary=0.1)
     k.material("door", "#5a3c29", rough=0.6, pattern="planks", size=(0.3, 5.0), line=0.02, color2="#33211a", vary=0.1)
     k.material("tiles", "#a4563d", pattern="tiles", size=(0.2, 0.17), line=0.012, color2="#783b2b", vary=0.22)
-    k.material("copper", "#5f8274", rough=0.65, pattern="seams", size=(0.5, 4.0), line=0.04, color2="#2b463d", vary=0.4)
+    k.material("copper", "#76968a", rough=0.65, pattern="seams", size=(0.5, 4.0), line=0.04, color2="#3e5d52", vary=0.4)
     k.material("patina", "#2f4039", rough=0.65, pattern="seams", size=(0.5, 4.0), line=0.03, color2="#1f2d27", vary=0.3)   # where the rain does not reach
     k.material("spire", "#7fab98", rough=0.65, pattern="seams", size=(0.4, 4.0), line=0.03, color2="#55806f", vary=0.16)
     k.material("gold", "#b3924a", rough=0.35, metal=0.7)
@@ -302,7 +302,7 @@ def tower(k):
             if k.lod < 2:
                 s14.square_turn(k, [(1.45, 41.0), (1.02, 41.45), (0.86, 41.9), (0.92, 42.0), (0.92, 42.15), (0.78, 42.3), (0.2, 48.9)], 0.3)
                 k.lathe([(0.2, 48.8), (0.36, 49.2), (0.36, 49.6), (0.14, 49.9), (0.1, 50.4)], 8 if k.lod == 0 else 5)
-                with k.use("bronze"):
+                with k.use("copper"):
                     k.sphere(0.62, z=50.9, n=10 if k.lod == 0 else 5)
             else:
                 k.pyramid(sq(1.0), 8.8, z=40.8)

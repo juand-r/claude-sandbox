@@ -413,7 +413,7 @@ def old_front(k):
             k.box(L + 0.97, 0.14, 0.12, L / 2 + 0.485, -0.95, CORNICE - 0.05)
             if k.lod == 0:
                 for x in (18.2, 38.4, 57.3):                                 # rain pipes beside the pillars
-                    k.box(0.12, 0.12, EAVE + 1.7, x + 0.95, -0.2, -1.62)
+                    k.box(0.09, 0.09, EAVE + 1.7, x + 0.95, -0.14, -1.62)
                 for i in range(int(L / 1.1)):                                # snow guards along the edge of the roof
                     x = 18.8 + 1.1 * i
                     if x < L:

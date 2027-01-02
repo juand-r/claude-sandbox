@@ -53,7 +53,7 @@ def materials(k):
     k.material("green", "#41695c", rough=0.6, vary=0.06)
     k.material("door", "#4a2a24", rough=0.6, pattern="planks", size=(0.35, 5.0), line=0.02, color2="#2a1714", vary=0.1)
     k.material("tiles", "#7c4435", pattern="tiles", size=(0.2, 0.17), line=0.012, color2="#532d24", vary=0.24)
-    k.material("copper", "#71a38e", rough=0.65, pattern="seams", size=(0.5, 4.0), line=0.03, color2="#47705f", vary=0.26)
+    k.material("copper", "#8db4a2", rough=0.65, pattern="seams", size=(0.5, 4.0), line=0.03, color2="#5d8674", vary=0.26)
     k.material("patina", "#374c42", rough=0.65, pattern="seams", size=(0.5, 4.0), line=0.03, color2="#22322b", vary=0.3)   # where the rain does not reach
     k.material("slats", "#b4b8b0", pattern="planks", size=(3.0, 0.14), line=0.04, color2="#737b75", vary=0.1)
     k.material("gold", "#c29c48", rough=0.35, metal=0.7)

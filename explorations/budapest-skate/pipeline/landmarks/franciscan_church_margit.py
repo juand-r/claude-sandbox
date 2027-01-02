@@ -424,7 +424,7 @@ def body(k):
                 if long and k.lod < 2:
                     for j in range(1, 4):
                         s8.block(k, L * j / 4 - 0.5, L * j / 4 + 0.5, 0.7, 14.9, 0.14)
-            if L0 > 6:
+            if L0 > 1:
                 with k.use("plinth"):
                     kb.plate(k, 0, L, FOOT, 0.7, 0.1)
     with k.use("trim"):
