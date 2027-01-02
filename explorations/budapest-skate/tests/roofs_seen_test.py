@@ -9,13 +9,17 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "pipeline"))
 import buildings_roof as R  # noqa: E402
-import landmark_colours as C  # noqa: E402
 import packlib as P  # noqa: E402
 import roofs_seen as S  # noqa: E402
 import roofs_table as T  # noqa: E402
 
 LEAST_FORM, LEAST_COVERING = 0.85, 0.75                    # share of the kept roofs that have to be right; measured: see docs/sources/aerial.md
+ROOF = np.array([170, 145, 130])                           # a tiled roof in the photograph
 KEPT = [r for r in S.readings() if r[1] == "test"]
+
+
+def rgb(text):
+    return np.array([int(text[i:i + 2], 16) for i in (1, 3, 5)])
 
 
 def kept():
@@ -50,12 +54,21 @@ def test_no_tiles_on_flat_roofs():
 
 def test_clean_colour_ages_to_the_photograph():
     """What the shader makes of the clean colour is again the colour in the photograph, as far as the steps of the table go."""
-    for covering in ("tile_red", "tile_grey", "bitumen", "metal_grey"):
-        light = C.to_linear(np.array([170, 145, 130]) / 255)
-        own, dust = T.AGED[covering]
-        surface = own * C.to_linear(np.array([int(T.clean(light, covering)[i:i + 2], 16) for i in (1, 3, 5)]) / 255) + dust * T.LICHEN
-        again = 255 * C.to_srgb((surface * T.SUNLIGHT + T.HAZE) / T.EXPOSURE)
-        assert np.abs(again - (170, 145, 130)).max() <= T.STEP, (covering, again)
+    for covering, flat in (("tile_red", False), ("tile_grey", False), ("metal_grey", False), ("bitumen", True)):
+        stays, added = T.AGED[covering]
+        surface = stays * T.linear(rgb(T.clean(T.linear(ROOF / 255), covering, flat)) / 255) + added
+        again = 255 * T.to_screen((surface * T.SUNLIGHT["flat" if flat else "slope"] + T.HAZE) / T.EXPOSURE)
+        assert np.abs(again - ROOF).max() <= T.STEP, (covering, again)
+
+
+def test_a_roof_looks_afar_as_it_does_nearby():
+    for covering, colour in (("tile_red", (150, 90, 65)), ("tile_grey", (60, 60, 62)), ("slate", (30, 30, 30)), ("gravel", (150, 138, 120)), ("bitumen", (90, 90, 90)), ("metal_grey", (200, 200, 200))):
+        stays, added = T.AGED[covering]
+        c = T.linear(T.afar(np.array([colour]), [P.ROOF_MATS.index(covering)])[0] / 255)
+        share, dust, redder = T.AFAR
+        far = c * share + dust if c[0] > redder * c[2] else c        # roofAfar() in web/src/world/shaders.js
+        near = stays * T.linear(np.array(colour) / 255) + added
+        assert np.abs(255 * (T.to_screen(far) - T.to_screen(near))).max() < 8, (covering, T.to_screen(far) * 255, T.to_screen(near) * 255)
 
 
 class Photograph(T.Seen):
@@ -91,10 +104,10 @@ def covering(seen, flat=False, **own):
 
 
 def test_tags_of_covering_and_colour():
-    assert covering(Photograph()) == ("tile_brown", T.clean((0.3, 0.2, 0.15), "tile_brown"))
-    assert covering(Photograph(), roof_colour="red")[1] == T.clean((0.3, 0.2, 0.15), "tile_brown"), "the mapper says red, the photograph knows which red"
+    assert covering(Photograph()) == ("tile_brown", T.clean((0.3, 0.2, 0.15), "tile_brown", False))
+    assert covering(Photograph(), roof_colour="red")[1] == T.clean((0.3, 0.2, 0.15), "tile_brown", False), "the mapper says red, the photograph knows which red"
     seen = Photograph(warm=0.0, light=(0.2, 0.2, 0.2), on_slope=P.ROOF_MATS.index("tile_grey"))
-    assert covering(seen, roof_colour="red") == ("tile_grey", T.clean((0.2, 0.2, 0.2), "tile_grey")) and len(seen.overruled) == 1
+    assert covering(seen, roof_colour="red") == ("tile_grey", T.clean((0.2, 0.2, 0.2), "tile_grey", False)) and len(seen.overruled) == 1
     assert covering(Photograph(warm=0.3), roof_colour="red")[1] == R.colour("red", "roof"), "neither is sure: the tag"
     assert covering(Photograph(), flat=True, roof_material="roof_tiles")[0] == "bitumen", "no tiles on a flat roof"
     assert covering(Photograph(), roof_material="slate")[0] == "slate"

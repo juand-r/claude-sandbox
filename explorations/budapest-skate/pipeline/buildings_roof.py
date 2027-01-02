@@ -193,7 +193,7 @@ def material_of(tags, own, shape, style, dice, area, seen=None, k=None):
     if agrees is False:
         c = None
     there = seen.covering(k, flat) if seen else None
-    tone = lambda material: seen.clean(k, material) if seen and (agrees or not c) else c
+    tone = lambda material: seen.clean(k, material, flat) if seen and (agrees or not c) else c
     rgb = lambda material: np.array(ImageColor.getrgb(tone(material)))
     nearest = lambda table: min(table, key=lambda x: np.sum((rgb(x) - np.array(table[x])) ** 2.0))
     if m in MATERIAL_OF_TAG and not (flat and MATERIAL_OF_TAG[m] in TILED):
@@ -209,7 +209,7 @@ def material_of(tags, own, shape, style, dice, area, seen=None, k=None):
     elif flat:
         material = pick(FLAT_MATERIALS.get(style, FLAT_OTHER), dice)
     elif c:
-        material = "metal_green" if rgb(None)[1] > rgb(None)[0] + 12 else nearest(NEAREST)
+        material = "metal_green" if rgb("any")[1] > rgb("any")[0] + 12 else nearest(NEAREST)
     else:
         material = pick(MATERIALS[style], dice)
     return material, tone(material)

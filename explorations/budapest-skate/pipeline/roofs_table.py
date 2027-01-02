@@ -19,21 +19,42 @@ python buildings.py from assemble"""
 CONTRADICTS = 0.05       # a tag is plainly wrong if the photograph gives it less than this: likelihood of its form, share of the pixels with its colour
 LOST = 0.01              # share of the houses that may be missing in the table: they were drawn in the map after it was made
 WARM = (0.12, 340 / 360, 60 / 360)                # saturation and hues from which a colour is that of clay
-# From the light of the photograph to the colour of the clean material.  Measured in pictures of the game from straight above (docs/sources/aerial.md): first to the brightness that the game shows for the same asphalt,
-# then back through sun, sky and haze to the colour of the surface, then back through what the shader of the roofs adds: a surface is the first share of its clean colour and the second share of dust.
-EXPOSURE, SUNLIGHT, HAZE = 1.12, 1.9, np.array([0.034, 0.050, 0.057])
-LICHEN = np.array([0.150, 0.130, 0.108])
-AGED = {**{k: (0.53, 0.31) for k in TILED}, **{k: (1.0, 0.0) for k in ("metal_green", "metal_grey", "metal_red", "bitumen", "gravel", "concrete", "grass", "glass")}}
+# From the light of the photograph to the colour of the clean material.  All of it was measured in pictures of the game from straight above and in the photograph of the same twelve places (docs/sources/aerial.md).
+EXPOSURE = 1.08                                   # the same asphalt is so much brighter in the game than in the photograph
+SUNLIGHT, HAZE = {"slope": 1.70, "flat": 1.94}, 0.05            # a surface in the game, seen from above: colour * sunlight + haze
+LICHEN = np.array([0.150, 0.130, 0.108])          # as in web/src/world/shaders.js
+AGED = {**{k: (0.53, 0.31 * LICHEN) for k in TILED},            # what the shader makes of a clean colour: share of it that stays, and what is added: dust and lichen on tiles, the sky in grey sheets
+        "metal_grey": (0.53, np.array([0.106, 0.106, 0.110])), **{k: (0.97, np.zeros(3)) for k in ("metal_green", "metal_red", "bitumen", "gravel", "concrete", "grass", "glass")}}
 DARKEST, BRIGHTEST, STEP = 0.012, 0.80, 5         # limits of a clean colour, linear; its steps in the table, 0 to 255: finer ones nobody sees, and they would only fill the pack
+AFAR = (np.array([0.53, 0.52, 0.51]), 0.31 * LICHEN, 1.25)      # roofAfar() in shaders.js: what far.js does to a colour that is so many times redder than blue
 
 
-def clean(light, covering):
+def linear(screen):
+    screen = np.asarray(screen, float)
+    return np.where(screen > 0.04045, ((screen + 0.055) / 1.055) ** 2.4, screen / 12.92)
+
+
+def to_screen(c):
+    c = np.clip(c, 0, 1)
+    return np.where(c > 0.0031308, 1.055 * c ** (1 / 2.4) - 0.055, c * 12.92)
+
+
+def clean(light, covering, flat):
     """'#rrggbb' of the clean material that looks in the game like a roof with this colour in the photograph.  light: linear, 1 = white."""
-    own, dust = AGED[covering]
-    surface = (np.asarray(light, float) * EXPOSURE - HAZE) / SUNLIGHT
-    c = np.clip((surface - dust * LICHEN) / own, DARKEST, BRIGHTEST)
-    screen = np.where(c > 0.0031308, 1.055 * c ** (1 / 2.4) - 0.055, c * 12.92)
-    return "#%02x%02x%02x" % tuple(min(255, int(round(v * 255 / STEP) * STEP)) for v in screen)
+    stays, added = AGED[covering]
+    surface = (np.asarray(light, float) * EXPOSURE - HAZE) / SUNLIGHT["flat" if flat else "slope"]
+    c = np.clip((surface - added) / stays, DARKEST, BRIGHTEST)
+    return "#%02x%02x%02x" % tuple(min(255, int(round(v * 255 / STEP) * STEP)) for v in to_screen(c))
+
+
+def afar(screen, covering):
+    """The colours [n, 3], 0 to 255, that far.js has to get so that a roof looks there as it does nearby.  screen: clean colours, covering: numbers in packlib.ROOF_MATS"""
+    stays, added = np.array([AGED[m][0] for m in P.ROOF_MATS]), np.array([AGED[m][1] for m in P.ROOF_MATS])
+    surface = linear(np.asarray(screen) / 255) * stays[covering][:, None] + added[covering]
+    red = (surface - AFAR[1]) / AFAR[0]                          # what far.js would turn into this surface if it takes it for tiles
+    grey = surface.copy()
+    grey[:, 2] = np.maximum(grey[:, 2], grey[:, 0] / (AFAR[2] - 0.01))       # else it has to be so grey that far.js leaves it alone
+    return 255 * to_screen(np.where((red[:, 0] > AFAR[2] * red[:, 2])[:, None], red, grey))
 
 
 def is_warm(text):
@@ -80,8 +101,8 @@ class Seen:
     def covering(self, k, flat):
         return P.ROOF_MATS[self.of("on_flat" if flat else "on_slope", k)]
 
-    def clean(self, k, covering):
-        return clean(self.of("light", k), covering)
+    def clean(self, k, covering, flat):
+        return clean(self.of("light", k), covering, flat)
 
     def believes(self, k, tag):
         """Colour tag '#rrggbb' against the photograph: True if it is the word of a mapper for what the photograph shows (then the photograph knows the tone), False if it is plainly wrong, None if neither is sure."""
@@ -92,6 +113,6 @@ class Seen:
         if share > 0.5:
             return True
         if share < CONTRADICTS and self.of("plain", k):
-            self.overruled.append((self.ids[k], "roof:colour", tag, "clay" if warm > 0.5 else self.clean(k, "bitumen")))
+            self.overruled.append((self.ids[k], "roof:colour", tag, "clay" if warm > 0.5 else "no clay"))
             return False
         return None

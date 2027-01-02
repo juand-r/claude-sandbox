@@ -106,7 +106,7 @@ Sizes are those in RAW. "By hand" means that no script fetches it; the command s
 | House heights, 90 m: WSF3D V02 | download.geoservice.dlr.de | CC BY 4.0 | 432 KB window | `buildings_fetch.py` | `buildings_guess.py` | VALUE: box; 84 N to 56 S |
 | Crowns of trees, 0.8 m: canopy height v2 of Meta and WRI | dataforgood-fb-data.s3.amazonaws.com | CC BY 4.0 | 102 MB, 4 tiles | `objects_fetch.py` | `objects_canopy.py`, `objects_crowns.py`, `buildings_extra.py` | KEEP: finds its tiles itself |
 | What is green: Sentinel-2, 9 scenes of tile 34TCT | earth-search.aws.element84.com | free with credit; 2025 and 2026 | 44 MB result | `ground_green.py` | `ground_sides.py`, `ground_partition.py`, `audio_places.py` | VALUE: list of scenes (3.6) |
-| Roof colours and courtyards: photographs from the air 2016 (0.4 m) and 2025 (2.5 m) | inspire.lechnerkozpont.hu | CC BY 4.0 | 1.4 GB and 47 MB | `ortho.py fetch` | `roofs_lean.py`, `roofs_look.py` | NEW: other service in each country (3.8) |
+| Roof colours and courtyards: photographs from the air 2016 (0.4 m) and 2025 (2.5 m) | inspire.lechnerkozpont.hu | CC BY 4.0 | 1.4 GB and 47 MB | `ortho.py fetch` | `roofs_lean.py`, `roofs_look.py`, `roofs_later.py`, `roofs_seen.py` | NEW: other service in each country (3.8) |
 | Surfaces (asphalt, plaster, stone, bark) | api.polyhaven.com, ambientcg.com | CC0 | 3.3 GB and 15 MB | `materials.py`, `trees/bark.py` | texture scripts | KEEP |
 | Typefaces | github.com/google/fonts | OFL 1.1 | 16 MB | by hand; `pack_ui.py --files` for two | `names_glyphs.py`, `props/signs.py`, `rooms/prints.py` | KEEP for Latin letters, else NEW (3.12) |
 
@@ -398,7 +398,7 @@ For Hungary three things were looked up ([photographs.md](../sources/photographs
 | Trams and buses | the sentence that the company prescribes; today "Data source: BKK Zrt., CC BY 4.0" |
 | Letters | the typefaces really used |
 
-One credit is missing today. The photograph from the air needs one as soon as roofs or courtyards made from it are published: "Based on geospatial data provided by Lechner Knowledge Center, modified by the makers of Pamacs. The original source data are licensed under CC BY 4.0." (The six heights of landmarks from EUBUCCO, ODbL, are named since 2 January 2027.)
+The photograph from the air has its credit since the roofs are read from it (`Roofs` in `credits.js`), with links to the source and to the licence: "Based on geospatial data provided by Lechner Knowledge Center, modified by the makers of Pamacs. The original source data are licensed under CC BY 4.0." (The six heights of landmarks from EUBUCCO, ODbL, are named since 2 January 2027.)
 
 The two changed typefaces are called "Pamacs Sign" and "Pamacs Hand", because OFL protects the old names. Their licence texts lie in `web/data/ui/`.
 
