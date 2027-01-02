@@ -92,7 +92,7 @@ $('ask').addEventListener('submit',e=>{ e.preventDefault(); say($('line').value)
 let turn=0; $('other').onclick=()=>{ turn=(turn+1)%D.sentences.length; $('line').value=D.sentences[turn]; say(D.sentences[turn]); };
 const el=(tag,text,cls)=>{ const e=document.createElement(tag); if(text!==undefined) e.textContent=text; if(cls) e.className=cls; return e; };
 function meter(box,rows,max){ box.replaceChildren(...rows.map(r=>{ const d=el('div',undefined,r.me?'me':''), i=el('i'); i.style.width=(100*r.value/max)+'%'; const b=el('span'); b.append(i); d.append(el('span',r.name),b,el('span',r.label)); return d; })); }
-function texts(){ const T=D.texts; for(const k of ['learnlead','choirlead','choirnote','testlead','stepnote']) if(T[k]) $(k).textContent=T[k];
+function texts(){ const T=D.texts; for(const k of ['learnlead','choirlead','choirnote','testlead','stepnote','bodynote']) if(T[k]) $(k).textContent=T[k];
   $('steps').replaceChildren(...D.stages.map(s=>{ const b=el('button'); b.type='button'; b.append(el('b',s.name),el('em',s.note)); b.onclick=()=>{ [...$('steps').children].forEach(x=>x.setAttribute('aria-pressed',x===b)); $('head').scrollIntoView({behavior:quiet?'auto':'smooth',block:'start'}); say(D.learnSentence,s); }; return b; }));
   meter($('curve'),D.stages.filter(s=>s.understood!==undefined).map((s,i,a)=>({name:s.name,value:s.understood,label:s.understood+'%',me:i===a.length-1})),100);
   meter($('wer'),T.understood||[],100); for(const [id,list] of [['learned',T.learned],['given',T.given]]) $(id).replaceChildren(...(list||[]).map(x=>el('li',x)));

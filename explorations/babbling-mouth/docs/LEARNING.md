@@ -37,7 +37,7 @@ Lung pressure follows a fixed rule: it rises when an utterance starts and falls 
 
 1. **Babble** (`babble.py`). Strings of eight random plans are spoken. The small listener says, for each piece of the noise, how much it
    resembles each of the 40 sounds. For every sound the 40 best accidents are kept.
-2. **Second look** (`practice.py` with 0 rounds, then `relook.py`). An accident may depend on its surroundings. Each kept accident is tried again in
+2. **Second look** (`practice.py` with 0 rounds, then `relook.py`). An accident may depend on its surroundings. The 32 best accidents of each sound are tried again in
    simple syllables beside other sounds, and the most dependable one becomes the first plan of that sound. `relook.py` repeats this later, inside words, for sounds that are stuck.
 3. **Practice** (`talk.py`). A whole utterance is spoken 16 times. Once it is spoken with the plans as they are. In the other 15, every sound
    gets its own small random variation. The variations come in opposite pairs. The listeners give a verdict on every sound, and on every word if the utterance

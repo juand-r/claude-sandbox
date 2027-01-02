@@ -50,7 +50,7 @@ ul{padding-left:1.1em;margin:.5em 0}li{margin:.35em 0}a{color:inherit;text-decor
   <div class="stage"><canvas id="head" aria-label="A head cut down the middle. Tongue, jaw, lips and soft palate move as it speaks."></canvas><div class="now ipa" id="now" aria-hidden="true"></div></div>
   <div>
     <h1>The babbling mouth</h1>
-    <p id="lead">There is no recorded voice here. A computer works out how air moves through this throat, and the mouth found out which movements make which sounds: first by babbling, then by practice. Type something it has never said.</p>
+    <p id="lead">There is no recorded voice here. A computer works out how air moves through this throat. The mouth found out which movements make which sounds, first by babbling, then by practice. Its teachers were three listening programs, trained on human speech, that told it how well each sound came across. Type something it has never said.</p>
     <p class="say" id="words" aria-live="polite"></p>
     <form class="ask" id="ask"><input type="text" id="line" maxlength="220" autocomplete="off" aria-label="Sentence to say" value=""><button class="go" id="speak">Say it</button></form>
     <div class="bar" id="wait"><i></i></div>
@@ -59,6 +59,7 @@ ul{padding-left:1.1em;margin:.5em 0}li{margin:.35em 0}a{color:inherit;text-decor
     <div class="row" style="margin-top:8px"><button type="button" id="other">Another sentence</button><button type="button" id="hand" aria-pressed="false">Move it by hand</button></div>
     <div id="tune" style="margin-top:10px"><label class="sl">Pitch <input type="range" id="pitch" min="0.6" max="1.8" step="0.01" value="1"></label><label class="sl">Speed <input type="range" id="speed" min="0.6" max="1.5" step="0.01" value="1"></label></div>
     <div id="byhand" hidden><p class="small" style="margin:.2em 0">Drag the tongue, its tip, the jaw, the lips or the soft palate in the drawing. It sounds while you touch it.</p><label class="sl">Pitch <input type="range" id="hpitch" min="70" max="320" step="1" value="120"></label><label class="sl">Breath <input type="range" id="hbreath" min="0" max="18" step="0.1" value="8"></label><label class="sl">Voice <input type="range" id="hglo" min="0.12" max="1" step="0.01" value="0.3"></label><div class="row"><button type="button" id="hold" aria-pressed="false">Keep sounding</button></div></div>
+    <p class="small" id="bodynote"></p>
     <audio id="player" preload="auto" hidden></audio>
   </div>
 </div></header>

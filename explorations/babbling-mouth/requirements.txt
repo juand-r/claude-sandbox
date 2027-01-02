@@ -1,3 +1,4 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
 cma==4.6.0
 huggingface_hub==2.8.0
 imageio-ffmpeg==0.8.2

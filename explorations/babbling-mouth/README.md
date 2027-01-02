@@ -25,7 +25,7 @@ were fixed, are in `PLAN.md`.
 
 ## Let it speak
 
-Needs Linux on a processor with AVX-512, clang++ and Python 3.11 or later.
+Needs Linux on a processor with AVX-512, clang++, and Python 3.12 or later (3.13 was used here). The test of the browser build also needs Node.js.
 
 ```
 python3 -m venv venv && . venv/bin/activate && pip install -r requirements.txt
@@ -41,16 +41,17 @@ They need LibriSpeech train-clean-100 and dev-clean (as parquet files) with forc
 Times are those on four processor cores without a graphics card.
 
 ```
-cd explorations/babbling-mouth; export OMP_NUM_THREADS=1; A=$WORK/models/listener_a.pt; B=$WORK/models/big.pt; B2=$WORK/models/big2.pt
+cd explorations/babbling-mouth; export OMP_NUM_THREADS=1; WORK=/home/user/work; A=$WORK/models/listener_a.pt; B=$WORK/models/big.pt; B2=$WORK/models/big2.pt
+mkdir -p $WORK/feat $WORK/models $WORK/babble $WORK/align $WORK/logs
 
-# the listeners
+# the listeners. report/collect.py reads their accuracies from the three logs
 for i in 0 1 2 3; do python listener/prep.py $WORK/data $WORK/feat train-clean-100 $i 4 & done; wait; python listener/prep.py $WORK/data $WORK/feat dev-clean 0 1
-OMP_NUM_THREADS=3 python listener/train.py $WORK/feat $A 75 320 0
-python listener/big.py train $B 42 1 wav2vec2
-python listener/big.py train $B2 25 1 data2vec
+OMP_NUM_THREADS=3 python listener/train.py $WORK/feat $A 75 320 0 | tee $WORK/logs/listener_a.log
+python listener/big.py train $B 42 1 wav2vec2 | tee $WORK/logs/big.log
+python listener/big.py train $B2 25 1 data2vec | tee $WORK/logs/big2.log
 
 # words, letters, practice material, development sentences
-python speak/lexicon.py; python speak/letters.py speak/letters.json 12; python learn/contexts.py; python evaluate/devset.py
+(cd speak; python lexicon.py); python speak/letters.py speak/letters.json 12; python learn/contexts.py; python evaluate/devset.py
 
 cd learn
 # seven minutes of babbling by four babblers, then the best accidents
@@ -63,7 +64,7 @@ python talk.py $A,$B,$B2 $WORK/p_sent/plans_08.json $WORK/p_sent2 60 3 sentences
 
 # rhythm and melody, from one human reader
 cd ..; python speak/align.py $A $WORK/align/lj_0.json 0 2; python speak/prosody.py train "$WORK/align/lj_*.json" speak/rhythm.json 18; cd learn
-# sentences in its own rhythm; stopped after 34 minutes, when the next idea turned out to be much faster
+# sentences in its own rhythm; stopped after 34 minutes, to make room for the next idea (the inner model)
 python talk.py $A,$B,$B2 $WORK/p_sent2/plans_14.json $WORK/p_long 240 4 sentences timing=own turns=1 sigma=0.07,0.035 step=0.4 average=0.97 bend=16,0.01 state=$WORK/p_sent2/state.npz save=15
 
 # an inner model of its own mouth, and practice in the imagination. T: the large listeners judge the recordings as well
@@ -84,24 +85,31 @@ cp $WORK/r_adult/plans_3.json plans.json
 
 ## Repeat the measurements, the page, the film and the report
 
+These commands need more data in `$WORK/data`: the Harvard sentences (`harvard/harvard.html`), the recordings of the Open Speech Repository (`osr/*.wav`) and the vowel measurements of Peterson and Barney
+(`pb52/orig/PetersonBarney/verified_pb.data`). They also need eSpeak NG, LaTeX, and Node.js with Playwright. The path of Playwright is written in `film/film.mjs`; `report/shoot.mjs` finds it through `NODE_PATH`.
+The dictionary of the page, `page/data/words.txt`, is not in git; `page/data.py` makes it.
+
 ```
 cd explorations/babbling-mouth
+python evaluate/osr_lists.py lists; python evaluate/osr_lists.py cuts                    # which human recording belongs to which sentence
 python evaluate/final.py say learn/plans.json $WORK/exam                                  # the exam; the judge needs about half an hour
 for m in medium.en small.en; do for s in mouth human_8k espeak mouth_8k espeak_8k; do python evaluate/final.py judge $WORK/exam $s $m 4; done; done
 python evaluate/final.py report $WORK/exam
-python evaluate/curve.py 100 $WORK/p_long/plans_16.json=aloud $WORK/r_adult/plans_3.json=final   # the learning curve (any list of plans); curve.py 100 human for the recordings of people
+python evaluate/failures.py                                                               # which words went wrong, and which sounds they share
+python evaluate/curve.py 100 $WORK/p_long/plans_16.json=aloud $WORK/r_adult/plans_3.json=final   # the learning curve (any list of plans). Plans that are already in evaluate/results/curve.jsonl are skipped: to measure them again, delete their lines there first. curve.py 100 human for the recordings of people
 python evaluate/bodies.py words 100 child=learn/plans.json giant=learn/plans.json macaque=learn/plans.json small=learn/plans.json
 python report/reach.py; for x in place vot vowels; do python report/postures.py $x learn/plans.json; done; python evaluate/onset.py human "$WORK/align/lj_*.json" 400
 python sing/choir.py learn/plans.json $WORK/choir; python evaluate/hymn.py $WORK/choir; cp $WORK/choir/choir* page/data/
 python page/data.py page/settings.json                                                    # then serve the folder page/
 python film/script.py film/film.json; node film/film.mjs film/film.json film/film.mp4 $(python -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())")
+python report/postures.py vowels $WORK/p_main/plans_00.json vowels_first; python report/figures.py discovery $WORK/babble/main_[1-4].npz
 python report/figures.py learning; python report/figures.py vowels; python report/figures.py exam; python report/plate.py learn/plans.json report/fig/plate.png; python report/collect.py
 cd report; pdflatex report.tex; pdflatex report.tex
 ```
 
 ## Ready but not run
 
-- Practice in the other throats: `learn/rounds.sh macaque learn/plans.json $WORK/r_macaque 1 1 "6 9 6 7" pull=0.005` with `NET=$WORK/r_adult/net_3.pt EAR=$WORK/r_adult/ear_3.pt`; the same for child, giant and small. About half an hour each.
+- Practice in the other throats: `learn/rounds.sh macaque "$PWD/learn/plans.json" $WORK/r_macaque 1 1 "6 9 6 7" pull=0.005` with `NET=$WORK/r_adult/net_3.pt EAR=$WORK/r_adult/ear_3.pt`; the same for child, giant and small. About half an hour each. Give full paths, because the script changes into `learn/`.
 - Practice in singing, for each part of the choir: the same with `song=Bass` in place of `macaque`. `sing/choir.py Soprano=A.json,Alto=B.json,Tenor=C.json,Bass=D.json OUT` then sings with them.
 
-Only the babbling and the training of the listeners use fixed random seeds. Practice takes its seeds from the clock, so a repetition gives similar movements and not identical ones.
+The babbling, the training of the three listeners and the training of the two small networks for rhythm and for unknown words use fixed random seeds. Practice, the training of the inner model and imagination take theirs from the clock, so a repetition gives similar movements and not identical ones.

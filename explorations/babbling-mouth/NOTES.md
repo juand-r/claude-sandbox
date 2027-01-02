@@ -55,7 +55,7 @@ Purpose: find out whether the idea works before the listener is ready. One core.
 
 ## The engine against measured vowel shapes (03:20)
 `tests/test_story.py` compares the engine with a separate calculation (chain of matrices in the frequency domain) on the area
-functions of eleven vowel shapes measured by Story and others (1996). The first comparison differed by up to 5.4%, in the first
+functions of eleven vowel shapes: ten measured by Story and others (1996), and a modified "oo" that comes with LeTalker. The first comparison differed by up to 5.4%, in the first
 resonance of "ee". The matrices had no friction and heat loss while the engine has both. With the textbook laws for both added to the
 matrices, the first three resonances agree to 0.1% (median over vowels) and 0.9% (worst case).
 
@@ -241,3 +241,30 @@ One more round for the adult (`r_adult/plans_3.json`). The three listeners find 
 (4.7 to 8.9) against 6.3% for `inner/im2.json`, which is the same within the uncertainty. I take the new plans because the soft palate now stays shut where it should: the nose is open 0.30 instead of 0.81 cm2 in "father",
 0.03 instead of 0.25 in "cat". They are frozen as `learn/plans.json` before the exam.
 The user asked for a good stopping point within an hour. Separate practice for the other throats and for the four parts of the choir (eight runs of half an hour, scripts ready) is left out.
+
+## The exam (2 January 2027, 03:46 to 04:24 UTC)
+Held once, 190 Harvard sentences, 1503 words, movements frozen before. Percent of words wrong, 95% interval in brackets.
+
+| Voice | Whisper medium (main judge) | Whisper small |
+|---|---|---|
+| This mouth | 4.5 (3.4 to 5.7) | 5.6 (4.3 to 7.1) |
+| This mouth, telephone quality | 5.0 (3.8 to 6.3) | 6.3 (4.8 to 8.0) |
+| eSpeak NG | 5.0 (3.7 to 6.4) | 10.0 (7.8 to 12.3) |
+| eSpeak NG, telephone quality | 19.0 (16.1 to 22.0) | 27.0 (23.7 to 30.3) |
+| People, telephone quality | 2.9 (2.0 to 3.9) | 3.3 (2.2 to 4.5) |
+
+- In telephone quality the mouth is worse than people by 2.1 words in 100 (0.6 to 3.7). At full quality the main judge cannot tell it from eSpeak (difference -0.5, -2.1 to 1.1); the second judge finds the mouth better (-4.4, -6.9 to -1.9).
+- Words with the sound "k" go wrong in 10% of cases, against 3.6% for all words (`evaluate/failures.py`). This is not special to the mouth: for the recordings of people it is 7.8% against 2.5%.
+  A "k" at the end of a sentence is special to it: in 7 of 15 such sentences Whisper heard an extra syllable, such as "hookah" for "hook". For people and for eSpeak this never happened. Not investigated.
+- In 16 of the 18 sentences that begin with "A" it wrote "The", and in ten sentences it put "Just", "Let's" or "It" in front. For people it wrote "The" once, for eSpeak never. Something happens when this voice starts. Not investigated.
+
+## Other throats and the choir, with the adult's movements
+- Moonshine, 100 development sentences, words wrong: child 11.1%, giant 27.7%, macaque proportions 23.5%, human throat shrunk to the macaque's length 9.8%. The adult has 6.7%.
+- Choir: 93 to 100% of each singer's long notes (longer than half a second, 180 of 320) are within half a semitone; the largest median error is 8 hundredths of a semitone. The shorter notes were not measured. Words wrong line by line: soprano 100%, alto 88%, tenor 70%, bass 60%, whole choir with echo 70%.
+- Consonants: place as in the textbook for 14 of 23, nose for 22, voice for 20. Vowels: 7 of 10 within the range of 33 men (3 before practice).
+- Voice onset measured from the sound alone misses the weak bursts of this mouth, so its values are read from the simulation (`report/postures.py vot`).
+- The babble on the page and in the film is random movement, but I picked its seed from a handful of tries (`film/babble_scene.py`).
+
+## Check of the finished texts (2 January 2027, 04:19 to 04:30)
+Four agents compared report, page, README and log with the raw results, and four others tried to refute what they found. The recomputed error rates agree with `exam.json`.
+Corrected: I had called "k" the one weak sound of the mouth, which people share; the page now says who the teachers were, that the practice times are computing times, and that the other throats did not practise.

@@ -50,8 +50,7 @@ the sound of VocalTractLab, which is the same mechanism as the imagination here.
 recognisers identify each speech sound of a text.
 
 What I did not find is one system that goes from random babbling, through practice judged by a recogniser, to unpractised English
-sentences from text, with folds that oscillate by themselves. ``Not found'' is weaker than ``new''. The search covered nine open
-queries and the reference lists of six key papers. One project on GitHub, \texttt{danielzhang122/blabber}, appears from search results to be similar. I could not
+sentences from text, with folds that oscillate by themselves. ``Not found'' is weaker than ``new''. The search covered nine open queries, the reference lists of the main papers, and the lists of later papers that cite six of them. One project on GitHub, \texttt{danielzhang122/blabber}, appears from search results to be similar. I could not
 open it, so I cannot say how close it is.
 
 A common story says that the song ``Daisy Bell'' was sung by such a tube in 1961. The sources from the 1960s that I read point to a
@@ -62,7 +61,7 @@ different kind of synthesiser, so I do not repeat the story as fact.
 Everything is in the folder \texttt{explorations/babbling-mouth} of the repository. \texttt{README.md} gives the commands in order, \texttt{PLAN.md} the plan and the
 exam rules with the time at which they were fixed, and \texttt{NOTES.md} the log, including what failed. \texttt{docs/PHYSICS.md} describes the simulation.
 The learned plans of every stage are in \texttt{learn/stages}. The whole experiment ran on four processor cores without a graphics card.
-Only the babbling and the training of the listeners use fixed random seeds. Practice and imagination take theirs from the clock, so a repetition will give similar plans and not
+The babbling, the training of the three listeners and the training of the two small networks for rhythm and for unknown words use fixed random seeds. Practice, the training of the inner model and imagination take theirs from the clock, so a repetition will give similar plans and not
 identical ones.
 }
 

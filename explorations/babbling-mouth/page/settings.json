@@ -2,7 +2,7 @@
  "stages": [
   {
    "name": "Random movement",
-   "note": "What it sounded like at the start",
+   "note": "Three seconds of random movement, picked from a handful of tries",
    "babble": "data/babble.json"
   },
   {
@@ -13,19 +13,21 @@
   },
   {
    "name": "Syllables",
-   "note": "After a quarter of an hour of syllables",
+   "note": "After 8 hours of practice on syllables, computed in a quarter of an hour",
    "plans": "learn/stages/2_syllables.json",
-   "curve": "p_talk/plans_04.json"
+   "curve": "p_talk/plans_04.json",
+   "filmnote": "After 8 hours of practice on syllables"
   },
   {
    "name": "Sentences",
-   "note": "After an hour and a half of sentences",
+   "note": "After 66 more hours of practice on sentences, computed in an hour and a half",
    "plans": "learn/stages/4_sentences.json",
-   "curve": "p_sent2/plans_14.json"
+   "curve": "p_sent2/plans_14.json",
+   "filmnote": "After 66 more hours of practice on sentences"
   },
   {
    "name": "Imagination",
-   "note": "After learning a model of its own mouth and practising in its head",
+   "note": "After 23 more hours aloud, then practice in its head with a model of its own mouth",
    "plans": "learn/stages/5_imagination.json",
    "curve": "r_adult/plans_3.json",
    "filmnote": "After it had learned to predict its own sounds"
@@ -74,7 +76,7 @@
   },
   {
    "id": "macaque",
-   "name": "Macaque",
+   "name": "Macaque proportions",
    "muzzle": true,
    "anatomy": {
     "pharynx": 0.27,
@@ -102,20 +104,7 @@
  ],
  "learnSentence": "I am learning how to speak.",
  "texts": {
-  "learnlead": "The first button plays its babble. The others say the same sentence with what it knew at each stage. The throat, the text and the rhythm stay the same; only the learned movements differ. Before the last stage it learned to predict the sound of its own movements, and it practised with these predictions.",
-  "understood": [
-   {
-    "name": "This mouth",
-    "value": 94,
-    "label": "94%",
-    "me": true
-   },
-   {
-    "name": "A person reading the same sentences",
-    "value": 95,
-    "label": "95%"
-   }
-  ],
+  "learnlead": "The first button plays its babble. The others say the same sentence with what it knew at each stage. The throat, the text and the rhythm stay the same; only the learned movements differ. Between the last two stages it practised aloud for another 23 hours of its own voice, which brought it from 86% to about 88%. Then it learned to predict the sound of its own movements and practised with these predictions, which brought it to 93%.",
   "learned": [
    "Where tongue, jaw, lips, soft palate and vocal folds go for each sound",
    "How strongly each sound insists on each of them, and so how neighbours overlap",
@@ -125,23 +114,21 @@
   ],
   "given": [
    "The laws of air and tissue, the shape of the head, and a reflex that holds the pitch",
-   "The list of 40 speech sounds",
+   "The list of 40 speech sounds, and the form of a plan: one or two positions for each sound, how strongly it insists on them, and small shifts in time",
    "A bias in the babbling: most of the time the voice was on and the nose was shut",
    "How words are pronounced (a dictionary, and a small network for unknown words)",
+   "The sentences for practice and, at first, the length of every sound in them, taken from many human readers",
+   "When the lungs push",
+   "A small penalty for extreme postures and, in the last round, for an open soft palate, the same for all sounds",
    "The rhythm and melody of a sentence, learned from one human reader",
    "The three listeners, trained on recordings of human speech"
   ],
-  "choirlead": "Four singers to a part, each with a throat of slightly different size, sing \"Break forth, O beauteous heavenly light\" as Bach set it. They use the movements learned for speech and never practised singing. They hold the tune; the words are hard to make out.",
-  "choirnote": "Given: notes, words, tempo, vibrato, breath pressure and the size of each throat. The echo of the church is computed too. Words: John Troutbeck.",
+  "choirlead": "Sixteen singers, four to a part, sing \"Break forth, O beauteous heavenly light\" as Bach set it. Each part has a throat of its own size, and the four throats within a part differ slightly. The drawing shows the first singer of each part. They use the movements learned for speech and never practised singing. They hold the tune; the words are hard to make out.",
+  "choirnote": "Given: notes, words, tempo, the length of the consonants, vibrato, breath pressure, a slightly wider opening of the vocal folds than in speech, and the size of each throat and its folds. The echo of the church is computed too. Words: John Troutbeck.",
   "quizlead": "My judge is a machine. What a person understands counts for more. The voice says a sentence that you cannot see and that it has never practised. Write down what you hear.",
-  "stepnote": "Below: 100 minus the words that a speech recogniser got wrong, missed or added, for every 100 words, in 100 sentences that were never practised. This recogniser took no part in the teaching.",
+  "stepnote": "Below: 100 minus the words that a speech recogniser got wrong, missed or added, for every 100 words, in 100 sentences that were never practised. This recogniser is not one of the three listeners that taught the mouth.",
   "testlead": "The final exam was held once. Whisper, a speech recogniser that had never heard this mouth, wrote down 190 sentences that the mouth had never practised. Shown is 100 minus the words that it got wrong, missed or added, for every 100 words. The recordings of people exist only in telephone quality, so the other voices were judged in that quality too.",
-  "links": [
-   [
-    "Code, report and log",
-    "https://github.com/juand-r/claude-sandbox/tree/main/explorations/babbling-mouth"
-   ]
-  ]
+  "bodynote": "The child, the giant and the throat with a macaque's proportions use the movements that the adult learned. They did not practise themselves. The macaque's proportions were fitted to one X-ray shape (Fitch and others, 2016). The tongue and lips are human-shaped and the voice was chosen by hand, so this is not the voice of an animal."
  },
  "lab": [
   {
