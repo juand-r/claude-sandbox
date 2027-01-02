@@ -17,9 +17,10 @@ TABLE = O.table()
 
 
 def test_a_word_that_nobody_reads_is_an_error():
-    for part, entry in (("houses", {"name": "x", "look": {}, "colour": "red"}), ("places", {"name": "x", "house": "h", "fronts": [{"axis": 0, "trade": "kadar", "wide": 2}], "signs": []})):
+    for part, entry in (("houses", {"name": "x", "look": {}, "colour": "red"}), ("places", {"name": "x", "house": "h", "fronts": [{"axis": 0, "trade": "kadar", "wide": 2}], "signs": []}),
+                        ("landmarks", {"name": "x", "signs": [{"form": "letters", "axis": 2}]})):
         try:
-            O.checked({"houses": {}, "places": {}, part: {"x": entry}})
+            O.checked({"houses": {}, "places": {}, "landmarks": {}, part: {"x": entry}})
         except ValueError:
             continue
         raise AssertionError(f"{entry} was accepted")
@@ -45,6 +46,23 @@ def test_every_place_of_the_table_is_on_the_map():
     at = {o: b for o, b in zip(shops["osm"], shops["building"])}
     for osm, place in TABLE["places"].items():
         assert at.get(osm) == place["house"], f"{place['name']}: the map has it in {at.get(osm)}"
+
+
+def test_signs_of_landmarks():
+    """Each stands on a model that exists and uses only forms, colours, typefaces and kinds of light that the game knows; letters of their own are set at equal distances."""
+    for model, entry in TABLE["landmarks"].items():
+        place = json.loads((ROOT / f"web/data/landmarks/{model}.json").read_text()) if (ROOT / f"web/data/landmarks/{model}.json").exists() else None
+        for q in entry["signs"]:
+            assert q["form"] in R.FORM_OF and q["colour"] in R.COLOURS and q.get("face", "plain") in R.FACES and q.get("light", "letters") in O.SEEDS and q["text"], q
+            assert q["w"] > 0 and q["h"] > 0 and -180 <= q["yaw"] <= 180, q
+            if place:
+                x, y, z = q["at"]
+                low, high = place["min"], place["max"]
+                assert low[0] - 1 < x < high[0] + 1 and -high[2] - 1 < y < -low[2] + 1 and 0 < z < high[1] + 1, f"{model}: {q['text']} hangs in the air"      # the file has y upwards and z towards the street
+    single = [q for m, q in O.on_models() if m == "hotel_astoria" and len(q["text"]) == 1]
+    first = [q["at"][0] for q in single if q["yaw"] == 0][:5]
+    gaps = [round(b - a, 3) for a, b in zip(first[:-1], first[1:])]
+    assert "".join(q["text"] for q in single if q["yaw"] == 0).startswith("HOTEL") and max(gaps) - min(gaps) < 0.01, gaps
 
 
 def test_the_table_wins_over_the_rules():
