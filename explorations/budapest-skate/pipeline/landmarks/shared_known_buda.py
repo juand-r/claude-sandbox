@@ -557,4 +557,13 @@ def figure(k, h, x=0, y=0, z=0, yaw=0, pose="robe", more=(), res=0.045, tris=520
         k.blobs, k.mesh = old, mesh
 
 
+def folds(z0, z1, top, low, n=10, span=(0, 360), thick=(0.045, 0.06), at=(0.0, 0.0)):
+    """Cloth hanging in folds round a figure, as shapes for k.blobs: from the oval `top` (half width, half depth) at z0 down to `low` at z1. span: degrees, 0 = the figure's left, 90 = behind it."""
+    out = []
+    for i, a in enumerate(np.radians(np.linspace(*span, n, endpoint=(span[1] - span[0]) % 360 != 0))):
+        g = 1.0 if i % 2 else 0.9                                              # every second fold lies deeper
+        out.append(("cap", at[0] + top[0] * math.cos(a), at[1] + top[1] * math.sin(a), z0, at[0] + g * low[0] * math.cos(a), at[1] + g * low[1] * math.sin(a), z1 + (0.03 if i % 3 == 0 else 0), *thick))
+    return out
+
+
 CLOAK = [("cap", -0.16, 0.1, 1.42, -0.26, 0.16, 0.25, 0.1, 0.16), ("cap", 0.16, 0.1, 1.42, 0.24, 0.16, 0.2, 0.1, 0.17), ("cap", 0.12, -0.12, 1.3, -0.12, -0.2, 0.55, 0.05, 0.07), (0, -0.14, 0.3, 0.2, 0.1, 0.3)]   # folds

@@ -35,17 +35,18 @@ RING = [(XL, Y0), (XR, Y0), (9.53, -2.43), (12.08, -2.43), (13.85, -0.03), (14.7
 
 
 def materials(k):
-    """Painted plaster, roughness below 0.7 where it is clean (weathered() in web/src/world/models.js puts rain streaks on rougher walls): the front pale yellow, the long sides deep yellow, attic and tower freshly white."""
-    k.material("wall", "#d8bb7b", rough=0.68, vary=0.06)
-    k.material("side", "#d6a850", rough=0.68, vary=0.06)
-    k.material("trim", "#cfc7af", rough=0.69, vary=0.06)
-    k.material("white", "#d9d6ca", rough=0.68, vary=0.05)
-    k.material("field", "#dac88f", rough=0.68, vary=0.05)
+    """Painted plaster, roughness below 0.7 where it is clean (weathered() in web/src/world/models.js puts rain streaks on rougher walls): the front yellow, its foot patched in a more reddish tone, the long sides deep yellow, pillars cream."""
+    k.material("wall", "#d9b877", rough=0.68, vary=0.06)
+    k.material("patch", "#cfae8c", rough=0.69, vary=0.12)
+    k.material("side", "#d39c4b", rough=0.68, vary=0.07)
+    k.material("trim", "#d3c8a9", rough=0.69, vary=0.06)
+    k.material("white", "#dad4c2", rough=0.68, vary=0.05)
+    k.material("field", "#dbb56c", rough=0.68, vary=0.05)
     k.material("stone", "#b6a993", pattern="ashlar", size=(1.1, 0.55), line=0.02, color2="#8c8170", vary=0.2)
     k.material("old", "#aa9e88", vary=0.2)
     k.material("shadow", "#c6b998", rough=0.69, vary=0.06)
     k.material("groove", "#a79e8b", vary=0.1)
-    k.material("statue", "#93836d", vary=0.18)
+    k.material("statue", "#a8987f", vary=0.2)
     k.material("marble", "#dcd9d2", rough=0.5, vary=0.05)
     k.material("glass", "#2f3a3b", rough=0.15, kind="window", pattern="panes", size=(0.5, 0.75), line=0.045, color2="#3c6357", lit=0.3)
     k.material("louvre", "#35594c", pattern="planks", size=(3.0, 0.14), line=0.045, color2="#17302a", vary=0.1)
@@ -53,9 +54,11 @@ def materials(k):
     k.material("door", "#4a2a24", rough=0.6, pattern="planks", size=(0.35, 5.0), line=0.02, color2="#2a1714", vary=0.1)
     k.material("tiles", "#7c4435", pattern="tiles", size=(0.2, 0.17), line=0.012, color2="#532d24", vary=0.24)
     k.material("copper", "#71a38e", rough=0.65, pattern="seams", size=(0.5, 4.0), line=0.03, color2="#47705f", vary=0.26)
+    k.material("patina", "#374c42", rough=0.65, pattern="seams", size=(0.5, 4.0), line=0.03, color2="#22322b", vary=0.3)   # where the rain does not reach
+    k.material("slats", "#b4b8b0", pattern="planks", size=(3.0, 0.14), line=0.04, color2="#737b75", vary=0.1)
     k.material("gold", "#c29c48", rough=0.35, metal=0.7)
-    k.material("dial", "#2b3338", rough=0.5)
-    k.material("hands", "#e4e2da", rough=0.5)
+    k.material("dial", "#9da19e", rough=0.5)
+    k.material("hands", "#22272a", rough=0.5)
     k.material("scales", "#a59a89", pattern="scales", size=(0.2, 0.24), line=0.03, color2="#665d50", vary=0.2)
     k.material("sheet", "#7f8582", rough=0.6, metal=0.3)
     k.material("iron", "#2f3331", rough=0.5, metal=0.5)
@@ -87,6 +90,7 @@ def tall_window(k, x, frame=True):
         with k.use("trim"):
             s8.frame(k, op, 0.36, 0.12)
             s8.sill(k, x, 7.45, 3.0, 0.26, 0.2)
+            s8.block(k, x - 1.2, x + 1.2, 13.0, 14.3, 0.07)
             if k.lod == 0:
                 for s in (-1, 1):                                  # ears
                     s8.block(k, x + s * 1.43 - 0.11, x + s * 1.43 + 0.11, 11.2, 12.0, 0.15)
@@ -94,23 +98,26 @@ def tall_window(k, x, frame=True):
     return op
 
 
+LEGS = lambda b: [("cap", -0.09, 0.0, 0.7, -0.14, -0.05, 0.14, 0.085, 0.055), ("cap", 0.09, -0.02, 0.7, 0.16, -0.09, 0.14, 0.085, 0.055), (-0.15, -0.12, 0.06, 0.055, 0.13, 0.055), (0.18, -0.16, 0.06, 0.055, 0.13, 0.055), *b]
+STEPHEN = LEGS([("cap", 0, 0, 1.05, 0, 0, 1.34, 0.145, 0.17), ("cap", -0.19, 0.02, 1.4, 0.19, 0.02, 1.4, 0.075, 0.075), (0, -0.03, 1.66, 0.08, 0.095, 0.115), (0, 0.05, 1.62, 0.115, 0.09, 0.17), (0, -0.11, 1.5, 0.055, 0.05, 0.13),       # body, head, hair, beard
+                *kb.folds(0.98, 0.58, (0.13, 0.1), (0.25, 0.18), 11), ("cap", -0.14, -0.12, 0.98, 0.14, -0.13, 0.9, 0.045, 0.045), *kb.folds(1.4, 0.12, (0.26, 0.12), (0.42, 0.2), 9, (-25, 205), (0.05, 0.075)),                        # skirt, belt, cloak
+                ("cap", -0.27, -0.02, 1.36, -0.37, -0.08, 1.1, 0.08, 0.07), ("cap", -0.37, -0.08, 1.1, -0.2, -0.28, 1.02, 0.065, 0.045), (-0.19, -0.33, 1.12, 0.085, 0.08, 0.07), ("cap", -0.19, -0.33, 1.2, -0.19, -0.33, 1.29, 0.018, 0.018),  # crown in his right hand
+                ("cap", -0.52, -0.29, 0.99, 0.06, -0.33, 1.03, 0.028, 0.022), (-0.55, -0.29, 0.99, 0.06, 0.055, 0.055), ("cap", 0.27, -0.02, 1.36, 0.37, -0.06, 1.12, 0.08, 0.07), ("cap", 0.37, -0.06, 1.12, 0.22, -0.28, 1.06, 0.065, 0.04), (0.19, -0.33, 1.1, 0.04, 0.045, 0.055)])
+LADISLAUS = LEGS([("cap", 0, 0, 1.05, 0, 0, 1.34, 0.14, 0.16), ("cap", -0.18, 0.02, 1.4, 0.18, 0.02, 1.4, 0.075, 0.075), (0, -0.03, 1.62, 0.078, 0.095, 0.12), (-0.09, 0.02, 1.55, 0.04, 0.06, 0.11), (0.09, 0.02, 1.55, 0.04, 0.06, 0.11), (0, 0.06, 1.6, 0.095, 0.07, 0.13),
+                  ("cap", 0, 0.01, 1.72, 0, 0.01, 1.77, 0.105, 0.115), (0, 0, 1.87, 0.045, 0.045, 0.04), ("cap", 0, 0, 1.9, 0, 0, 2.0, 0.016, 0.016), *kb.folds(0.98, 0.68, (0.13, 0.1), (0.23, 0.17), 11), ("cap", -0.14, -0.11, 0.93, 0.14, -0.13, 1.0, 0.04, 0.04),
+                  *kb.folds(1.4, 0.14, (0.25, 0.12), (0.4, 0.2), 9, (-20, 200), (0.05, 0.07)), ("cap", -0.26, -0.02, 1.36, -0.31, -0.12, 1.13, 0.08, 0.07), ("cap", -0.31, -0.12, 1.13, 0.1, -0.3, 1.0, 0.065, 0.045), (0.14, -0.31, 1.0, 0.05, 0.045, 0.05),
+                  ("cap", 0.03, -0.32, 0.92, 0.27, -0.29, 0.89, 0.024, 0.024), ("cap", 0.15, -0.3, 0.92, 0.33, -0.2, 0.12, 0.04, 0.026), ("cap", 0.26, -0.02, 1.36, 0.4, -0.07, 1.17, 0.08, 0.07), ("cap", 0.4, -0.07, 1.17, 0.37, -0.22, 1.37, 0.06, 0.045),   # hand on the sword
+                  ("cap", 0.35, -0.24, 1.2, 0.43, -0.26, 1.72, 0.022, 0.026), (0.44, -0.26, 1.77, 0.055, 0.055, 0.07)])                                                                                                                          # sceptre
+
+
 def king(k, x, z, h, young):
-    """Saint Stephen with the crown in his hand and a mace (young = False), or Saint Ladislaus crowned, with sceptre and sword."""
+    """Saint Stephen, bearded, the crown and a mace in his right hand (young = False), or Saint Ladislaus with crown, sword and raised sceptre."""
     if k.lod == 2:
         return
-    more = [("cap", 0, 0.0, 1.05, 0, 0.0, 0.62, 0.18, 0.27), ("cap", -0.22, 0.12, 1.42, -0.34, 0.16, 0.25, 0.12, 0.17), ("cap", 0.22, 0.12, 1.42, 0.34, 0.16, 0.2, 0.12, 0.17), ("cap", 0, 0.18, 1.3, 0, 0.2, 0.15, 0.22, 0.25), (0, 0.02, 1.72, 0.12, 0.13, 0.13)]
-    if young:
-        more += [("cap", 0.33, -0.1, 1.2, 0.42, -0.12, 1.78, 0.03, 0.035), (0.43, -0.12, 1.85, 0.06, 0.06, 0.08), ("cap", 0.1, -0.24, 1.1, 0.24, -0.16, 0.2, 0.04, 0.02), (0, 0, 1.87, 0.13, 0.13, 0.06)]
-    else:
-        more += [(-0.12, -0.27, 1.12, 0.11, 0.1, 0.09), ("cap", -0.38, -0.24, 1.0, 0.16, -0.26, 1.02, 0.045, 0.03), (0, -0.09, 1.55, 0.08, 0.07, 0.12)]
     with k.use("statue"), k.nocollide():
         k.box(1.25, 0.8, 0.55, x, -0.05, z)
-        kb.figure(k, h, x, -0.06, z + 0.55, 0, "standing", more, 0.045, 1100)
-        if k.lod == 0 and young:                                   # points of the crown
-            for i in range(6):
-                a = math.radians(60 * i)
-                with k.at(x + 0.19 * math.cos(a), -0.06 + 0.19 * math.sin(a), z + 0.55 + h * 1.045):
-                    k.pyramid([(-0.05, -0.05), (0.05, -0.05), (0.05, 0.05), (-0.05, 0.05)], 0.16)
+        with k.at(x, -0.06, z + 0.55, scale=h / 1.8):
+            k.blobs(LADISLAUS if young else STEPHEN, 0.024 if k.lod == 0 else 0.05, 0.02, 2600 if k.lod == 0 else 300)
 
 
 def saint_niche(k, x):
@@ -142,6 +149,8 @@ def saint_niche(k, x):
             s8.relief(k, [(x - 1.35, 3.6), (x + 1.35, 3.6), (x + 1.35, 6.9), (x - 1.35, 6.9)], 0.1)
         s8.block(k, x - 0.25, x + 0.25, 12.05, 12.75, 0.24)
         s8.block(k, x - 1.15, x + 1.15, 1.0, 2.6, 0.07)
+        s8.block(k, x - 1.2, x + 1.2, 12.9, 14.3, 0.07)             # field above the niche, round apron below the console
+        s8.relief(k, Polygon(s4.circle(x, 6.55, 0.95, 14)).intersection(shapely.box(x - 2, 5, x + 2, 6.9)), 0.13)
     with k.use("marble"):                                          # tablet
         if k.lod == 0:
             s8.block(k, x - 1.0, x + 1.0, 1.14, 2.46, 0.1)
@@ -188,6 +197,15 @@ def portal(k):
                 c = x + s * 1.62
                 q = [(c - s * 0.98, 4.5), (c - s * 0.62, 5.0), (c - s * 0.2, 5.3), (c + s * 0.3, 5.12), (c + s * 0.85, 4.64)]
                 s14.moulding(k, q if s > 0 else q[::-1], [(0.72, -0.06), (0.9, 0.04), (0.92, 0.14), (0, 0.18)])
+                with k.use("sheet"):                               # grey metal on top
+                    for u, v in zip(q[:-1], q[1:]):
+                        f = [(u[0], -0.94, u[1] + 0.17), (v[0], -0.94, v[1] + 0.17), (v[0], 0, v[1] + 0.21), (u[0], 0, u[1] + 0.21)]
+                        k.face(f if v[0] > u[0] else f[::-1])
+            with k.use("iron"):                                    # handrails of the steps
+                for s in (-1, 1):
+                    c = x + s * 2.35
+                    k.tube([(c, -0.35, 0.45), (c, -0.9, 0.42), (c + s * 0.1, -1.7, -0.05), (c + s * 0.25, -1.95, -0.05)], 0.03, 5)
+                    k.tube([(c + s * 0.08, -1.55, 0.05), (c + s * 0.08, -1.55, -0.9)], 0.025, 4)
             s8.dentils(k, [(x - 1.98, -0.67), (x + 1.98, -0.67)], 0.14, 0.12, 0.1, 0.24, z=4.1)
         s8.relief(k, Polygon(s4.circle(x, 7.25, 1.05, 14)).intersection(shapely.box(x - 2, 5, x + 2, 7.26)), 0.09)      # apron under the window
     with k.use("stone"):
@@ -233,6 +251,10 @@ def facade(k):
                         kb.boss(k, [(m + (0.24 if j % 2 == 0 else 0.13) * math.cos(math.pi * j / 6), 15.2 + (0.24 if j % 2 == 0 else 0.13) * math.sin(math.pi * j / 6)) for j in range(12)], 0.14, -0.12)
                     s8.block(k, x - 0.36, x + 0.36, CORN + 0.02, CORN + 0.2, 0.75)
             gable(k)
+        with k.use("patch"):
+            for (_, a), (b, _) in zip(PILLARS[:-1], PILLARS[1:]):
+                for u, v in ((a, b),) if b < XM - 2 or a > XM + 2 else ((a, XM - 2.3), (XM + 2.3, b)):
+                    kb.plate(k, u, v, BASE, 3.35, 0.02)
         for a, b in ((XL - 0.2, XM - 1.35), (XM + 1.35, XR + 0.2)):
             with k.use("stone"):
                 kb.plate(k, a, b, FOOT, BASE, 0.4)
@@ -283,9 +305,8 @@ def attic(k):
                 kb.plate(k, a, b, 18.1, top, 0.2)
                 if k.lod == 0:
                     m = (a + b) / 2
-                    with k.use("groove"):                          # five flutes, rosette above
-                        for d in (-0.36, -0.18, 0, 0.18, 0.36):
-                            kb.stroke(k, [(m + d, 19.5), (m + d, 21.4), (m + d, 23.45)], 0.045, 0.015, -0.2, (1, 1, 1))
+                    for d in (-0.28, 0, 0.28):                     # three bars with pointed ends, rosette above
+                        kb.stroke(k, [(m + d, 20.2), (m + d, 21.6), (m + d, 23.45)], 0.13, 0.05, -0.2, (0.3, 1, 1))
                     kb.panel(k, m - 0.56, m + 0.56, 19.3, 23.7, 0.08, 0.25)
                     kb.stroke(k, kb.oval(m, 24.3, 0.34, 0.34, 10) + [(m + 0.34, 24.3)], 0.06, 0.1, -0.2, (1, 1, 1)); kb.boss(k, kb.oval(m, 24.3, 0.2, 0.2, 7), 0.12, -0.2)
                     s8.block(k, a - 0.06, b + 0.06, 18.1, 18.45, 0.3); s8.block(k, a - 0.05, b + 0.05, 18.95, 19.1, 0.27)
@@ -364,20 +385,26 @@ def tower(k):
         kb.capping(k, sq(3.14), 0.22, 28.4, True)
         with k.use("copper"):
             if k.lod < 2:
-                s14.square_turn(k, [(3.1, 38.0), (2.65, 38.5), (2.35, 39.2), (2.4, 39.7), (2.85, 40.1), (3.1, 40.9), (3.1, 42.0), (2.85, 43.1), (2.35, 43.9), (1.75, 44.5), (1.45, 45.0)], 0.35)
-                s14.square_turn(k, [(1.45, 45.0), (1.4, 45.5), (1.15, 45.7), (1.15, 48.6), (1.5, 48.9), (1.5, 49.2), (1.05, 49.8), (0.85, 50.7), (1.1, 51.0), (1.05, 51.4), (0.55, 51.8), (0.42, 52.3), (0.16, 55.6)], 0.3)
+                with k.use("patina"):
+                    s14.square_turn(k, [(3.1, 38.0), (2.7, 38.4), (2.45, 38.9), (2.5, 39.4), (2.88, 39.85), (3.1, 40.5)], 0.35)
+                    s14.square_turn(k, [(1.12, 47.5), (1.55, 47.85), (1.55, 48.2), (1.2, 48.9), (1.0, 49.2)], 0.3)
+                s14.square_turn(k, [(3.1, 40.5), (3.12, 41.3), (2.95, 42.1), (2.5, 42.75), (1.95, 43.2), (1.5, 43.6), (1.42, 44.0)], 0.35)
+                s14.square_turn(k, [(1.42, 44.0), (1.4, 44.35), (1.12, 44.5), (1.12, 47.5)], 0.3)
+                s14.square_turn(k, [(1.0, 49.2), (1.1, 49.5), (0.72, 50.2), (0.47, 51.0), (0.38, 51.8), (0.16, 55.6)], 0.3)
                 for i in range(4):
-                    with k.at(yaw=90 * i), k.use("louvre"), k.at(0, -1.16, 0):
-                        s8.relief(k, rect(0, 46.1, 0.9, 2.3)[0], 0.01)
+                    with k.at(yaw=90 * i), k.use("slats"), k.at(0, -1.13, 0):
+                        s8.relief(k, rect(0, 44.9, 0.95, 2.3)[0], 0.01)
+                    with k.at(yaw=90 * i), k.use("patina"):        # small gable over each side of the lantern
+                        kb.boss(k, [(-0.9, 48.2), (0.9, 48.2), (0, 48.75)], 0.5, -1.05)
                     if k.lod == 0:
                         for x in (-1.0, 0.0, 1.0):                 # raised seams on the bulge
                             with k.at(yaw=90 * i):
-                                k.tube([(x, -2.86, 40.1), (x, -3.11, 40.9), (x, -3.11, 42.0), (x * 0.9, -2.86, 43.1), (x * 0.74, -2.36, 43.92)], 0.07, 4, caps=False)
+                                k.tube([(x, -2.9, 39.87), (x, -3.11, 40.5), (x, -3.13, 41.3), (x * 0.92, -2.96, 42.1), (x * 0.78, -2.51, 42.76), (x * 0.6, -1.96, 43.2)], 0.07, 4, caps=False)
                 k.lathe([(0.16, 55.5), (0.4, 55.8), (0.4, 56.05), (0.15, 56.3), (0.12, 57.0)], 8 if k.lod == 0 else 5)
             else:
                 k.frustum(sq(3.4), 1.7, 0.676, z=37.9, top=False)
-                k.frustum(sq(2.3), 1.4, 1.35, z=39.6, top=False); k.frustum(sq(3.1), 4.0, 0.4, z=41.0, top=True)
-                k.prism(sq(1.2), 45.0, 49.2, top=True); k.pyramid(sq(1.05), 7.6, z=49.2)
+                k.frustum(sq(2.3), 1.1, 1.35, z=39.6, top=False); k.frustum(sq(3.1), 3.3, 0.45, z=40.7, top=True)
+                k.prism(sq(1.2), 44.0, 48.2, top=True); k.pyramid(sq(1.15), 7.6, z=48.2)
         with k.use("gold"):
             if k.lod < 2:
                 k.sphere(0.52, z=57.45, n=9 if k.lod == 0 else 5)
