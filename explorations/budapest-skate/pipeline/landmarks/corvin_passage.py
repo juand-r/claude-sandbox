@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_known_carved as cv  # noqa: E402
 import shared_known_city as city  # noqa: E402
 import shared_known_lipot as s  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 from shared_known_lipot import FOOT, Row, lv  # noqa: E402
 
 E, N, FRONT, GROUND = 2304.4, -1353.14, 207.6, 103.61 + 0.12              # origin on the line of the two wings, before the middle of the passage
@@ -26,7 +27,8 @@ MEZZANINE, FIRST, SECOND, THIRD, ATTIC = (6.35, 1.78), (9.98, 1.75), (13.25, 1.6
 WIDE, NARROW, PILLAR = 1.95, 1.05, 0.95                                    # widths
 SPAN, SPRING, RISE = 2.95, 6.0, 2.1                                        # passage: half width, where its vault begins, rise
 AISLE, LINTEL, DEEP = (4.15, 5.6), 4.7, 1.2                                # openings for people beside it, their height, thickness of the pillars
-RECESS, INNER = 3.91, 24.98                                                # fronts of the passage on both sides
+RECESS, AISLE_END, INNER = 3.91, 7.9, 24.98                                                # fronts of the passage on both sides
+WAY = [(-AISLE[1], RECESS), (AISLE[1], RECESS), (AISLE[1], AISLE_END), (SPAN, AISLE_END), (SPAN, INNER), (-SPAN, INNER), (-SPAN, AISLE_END), (-AISLE[1], AISLE_END)]      # floor of the passage: the ground of the city has a hole under every house
 COURT = [(-6.09, 9.31), (6.08, 9.29), (6.09, 14.27), (-6.08, 14.28)]
 COURT_2 = [(20.27, 11.23), (38.19, 11.22), (36.55, 15.58), (35.77, 15.3), (34.53, 18.6), (35.32, 18.89), (33.27, 24.37), (28.85, 22.55), (29.16, 21.8), (20.3, 18.16)]
 STREET = [(-26.46, 0), (-6.12, 0), (-6.12, RECESS), (6.07, RECESS), (6.07, 0), (28.37, 0), (49.4, 0)]
@@ -42,6 +44,7 @@ def materials(k):
     k.material("trim", "#aaa29b", vary=0.1)
     k.material("relief", "#a2968a", vary=0.14)
     k.material("line", "#8b847e", vary=0.05)
+    k.material("paving", "#8b8884", pattern="paving", size=(0.5, 0.5), color2="#66635f", line=0.012, vary=0.12)
     k.material("vault", "#958c82", vary=0.1)
     k.material("glass", "#2f373b", rough=0.1, kind="window", pattern="panes", size=(0.65, 1.2), color2="#d6d4cf", color3="#b9ad99", line=0.07, lit=0.45, sash="transom", inside="home")
     k.material("blind", "#b3a694", rough=0.6, pattern="rustic", size=(9.0, 0.09), line=0.008, strength=0.8, vary=0.03)
@@ -234,7 +237,7 @@ def passage(k):
         m /= np.linalg.norm(m, axis=1)[:, None]
         v = np.concatenate([np.column_stack([x, np.full(n + 1, y), z]) for y in (y0, y1)])
         k.mesh(v, [f for i in range(n) for f in ((i, i + 1, i + n + 1), (i + 1, i + n + 2, i + n + 1))], n=np.concatenate([m, m]))
-    end, a, b = 7.9, *AISLE
+    end, a, b = AISLE_END, *AISLE
     with k.use("low"):
         for q in k.mirrored():
             with k.along((-SPAN, end), (-SPAN, y1)) as L:
@@ -260,6 +263,7 @@ def passage(k):
                 s.mould(k, [(-SPAN, y0 + DEEP), (-SPAN, y1)], 0.22, 0.5, SPRING - 0.5)
     for y in (9.0, 18.5):
         k.lamp(0, y, 5.6, 8)
+    s.paved(k, Ground(E, N, FRONT, GROUND), WAY, [], "paving", "paving", [])
 
 
 def passage_front(k, m, street):
@@ -352,5 +356,5 @@ def build(k):
 
 
 if __name__ == "__main__":
-    s.write("corvin_passage", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w151664227", "w151664228", "w151664229"], ways=[[(0, -3, 0.1), (0, 12, 0.0), (0, 28, -0.2)]],
+    s.write("corvin_passage", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w151664227", "w151664228", "w151664229"], cut=[WAY], ways=[[(0, -3, 0.1), (0, 12, 0.0), (0, 28, -0.2)]],
             info={"name": "Corvin köz, átjáró az Üllői útra", "name_en": "Corvin passage"})

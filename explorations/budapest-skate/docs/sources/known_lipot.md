@@ -4,15 +4,17 @@ Models: `pipeline/landmarks/<key>.py`, shared parts in `pipeline/landmarks/share
 
 | key | building | state | replaces | triangles (level 0, 1, 2) | packed, bytes |
 |---|---|---|---|---|---|
-| ministry_agriculture | Ministry of Agriculture, Kossuth Lajos tér 11 | finished | r7700814, w1245205432 | 31,896 / 9,464 / 1,310 | 223,625 |
-| bedo_house | Bedő house, Honvéd utca 3 | finished | r12981 | 3,943 / 917 / 353 | 40,344 |
-| adria_palace | Adria palace, Szabadság tér 16 | finished | r3516896 | 20,047 / 3,995 / 982 | 146,604 |
-| white_house | White House (offices of the members of parliament), Széchenyi rakpart 19 | finished | r11764 | 11,034 / 2,275 / 544 | 44,894 |
-| danube_palace | Danube Palace (Lipótváros casino), Zrínyi utca 5 | finished | w24052098 | 11,769 / 2,118 / 470 | 85,804 |
-| st_francis_church | Church of Saint Francis of Assisi, Bakáts tér | finished | w54246264 | 20,514 / 3,779 / 1,016 | 122,441 |
-| st_joseph_church | Church of Saint Joseph, Horváth Mihály tér | finished | w164704143 | 16,144 / 3,866 / 624 | 107,927 |
-| corvin_cinema | Corvin cinema, Corvin köz | finished | w26734077 | 9,751 / 1,882 / 337 | 68,522 |
-| erkel_theatre | Erkel theatre, II. János Pál pápa tér 30 | finished | w26829510 | 5,949 / 1,317 / 606 | 44,498 |
+| ministry_agriculture | Ministry of Agriculture, Kossuth Lajos tér 11 | finished | r7700814, w1245205432 | 34,192 / 9,467 / 1,310 | 271,418 |
+| bedo_house | Bedő house, Honvéd utca 3 | finished | r12981 | 11,621 / 1,570 / 396 | 100,644 |
+| adria_palace | Adria palace, Szabadság tér 16 | finished | r3516896 | 31,726 / 4,490 / 1,018 | 233,559 |
+| white_house | White House (offices of the members of parliament), Széchenyi rakpart 19 | finished | r11764 | 21,562 / 2,683 / 742 | 119,482 |
+| danube_palace | Danube Palace (Lipótváros casino), Zrínyi utca 5 | finished | w24052098 | 24,555 / 2,166 / 510 | 156,280 |
+| st_francis_church | Church of Saint Francis of Assisi, Bakáts tér | finished | w54246264 | 25,089 / 3,889 / 1,022 | 170,585 |
+| st_joseph_church | Church of Saint Joseph, Horváth Mihály tér | finished | w164704143 | 24,306 / 3,995 / 624 | 167,757 |
+| corvin_cinema | Corvin cinema, Corvin köz | finished | w26734077 | 15,124 / 2,926 / 379 | 112,704 |
+| erkel_theatre | Erkel theatre, II. János Pál pápa tér 30 | finished | w26829510 | 7,373 / 1,997 / 756 | 77,001 |
+| corvin_passage | Houses with the passage from Üllői út to Corvin köz | new | w151664227, w151664228, w151664229 | 22,261 / 2,879 / 508 | 126,461 |
+| telephone_exchange | Telephone exchange of Józsefváros, Horváth Mihály tér 17 | new | r18224460 | 21,497 / 2,899 / 678 | 127,309 |
 | | Gundel restaurant, Rosary church, Reformed church in Pozsonyi út | left out of this group | | | |
 
 ## Ministry of Agriculture, Kossuth Lajos tér 11
@@ -264,7 +266,13 @@ Measured: the front, in four photographs of 2021 whose cameras were found togeth
 
 ## Checks of the second round (2 January 2027)
 
-(to be filled)
+* `tests/landmark_solids.py` for the eleven models: open walls 0 m2, invisible walls 0 m2, gaps in floors 0.4 m2 at most in one model. `tests/landmark_ways.test.mjs`: 36 ways free, with the new way through the passage to Corvin köz. `tests/places_own_test.py`, `landmark_levels_test.py`, `landmark_thin_test.py`: passed.
+* `tests/landmark_windows_test.py` fails on this line of work alone, because it asks for `carved` in `shared_known_city.py`; that function is on the line round6b-known-city and comes with its merge.
+* Size: 1,409,430 bytes for the nine models (884,659 before), 253,770 for the two new ones. That is 0.7 percent above the limit of 1.4 MB for the group of nine.
+* Triangles above the limit of known.md, each by less than a third, where it is seen from the pavement: ministry 34,192 and Adria palace 31,726 (30,000), White House 21,562, passage 22,261 and telephone exchange 21,497 (18,000). Level 2 is above its limit (500 and 900) for the ministry 1,310, Saint Francis 1,022, the Adria palace 1,018, the White House 742 and the telephone exchange 678.
+* Pictures of `tools/model.mjs` at 1366x1024 from the place of a photograph and from two or three near places, at 14, 19.6 and 22.5 o'clock, level 1 from 230 m and level 2 from 950 m: all looked at.
+* Pictures of the packed street (tools/shot.mjs, tier low, private build) from 18 places of the nine models and 10 of the two new ones, before and now, and eight at dusk and at night: all looked at. They showed what no studio picture shows: the passage to Corvin köz and the gate of the telephone exchange had no floor (the ground of the city has a hole under every house), the letters of the Erkel theatre were too pale on the sunlit wall, and one board of the cinema shone pink at night. All four are repaired and were looked at again.
+* Neighbours: 21 of the 22 entries were seen in the packed street. Six were wrong at first (three colours, balconies instead of window bands, arched windows at Corvin köz) and were corrected and seen again. Nádor utca 8 was only seen from its court, so its street front is not checked. Kálmán Imre utca 1 has a glass front with narrow upright ribs; the rules know only bands that lie, so it is still not right. Horváth Mihály tér 16 stands beside the telephone exchange as a plain wall with windows; the photograph shows a bay window over all floors and a column of balconies there. Horváth Mihály tér 8 has a top floor that is paler than the rest; on the photograph the whole wall is ochre.
 
 ## Checks of the finished models (28 December 2026)
 

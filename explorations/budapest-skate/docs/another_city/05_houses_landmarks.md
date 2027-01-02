@@ -314,6 +314,7 @@ It is finished when it stands in the city beside its neighbours, by day, on a gr
 
 | Sign | Cause | Remedy |
 |---|---|---|
+| In a passage or behind an open gate one sees the sky where the floor should be | the ground of the city has a hole under every house; the studio picture puts a floor there and hides it | the model brings its own floor: `cut=[outline]` and `paved` of `shared_known_lipot.py`; look at it in the packed city |
 | Neighbours stick into the model, trees stand in the steps | an outline is missing in `replaces=`, porch not covered | list all outlines under the model; then `in_landmarks.py` leaves out trees, lamps and cars when the city is packed |
 | The model hovers or sinks by 10 to 30 cm | no `ground=`, or paving laid 12 cm above a pad | give the ground height; `landmarks/shared_ground.py` |
 | All windows of a wing are lit or dark together | windows drawn as plain faces all get the number 0 | `lit_windows` of `shared_lights.py`; look at one night picture of each model |

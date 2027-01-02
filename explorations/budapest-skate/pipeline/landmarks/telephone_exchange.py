@@ -425,6 +425,8 @@ def gate_wall(k):
         lv.poly_face(k, sbox(0, FOOT, L, 11.9).difference(Polygon([(BLOCK - x, z) for x, z in inner.exterior.coords])), 0)
     with k.use("trim"):
         lv.quads(k, [[(a, 0, 11.9), (BLOCK, 0, 11.9), (BLOCK, 1.95, 11.9), (a, 1.95, 11.9)]])
+    with k.use("flat"):                                                        # threshold: the ground of the city ends at the wall, the floor of the court begins behind it
+        k.face([(m - half, -0.3, 0.0), (m + half, -0.3, 0.0), (m + half, 1.9, 0.05), (m - half, 1.9, 0.05)])
     with k.use("bars"):
         lv.poly_face(k, inner.intersection(sbox(-9, 0.05, 9, 9)), 1.74)
     with k.use("iron"):
