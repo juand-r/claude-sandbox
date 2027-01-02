@@ -6,6 +6,7 @@ names_walls.mjs asks web/src/world/facade/layout.js for it, so signs and shop fr
 """
 import functools
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -97,7 +98,9 @@ def fields_file():
     """The places of the fields of the table of houses, for names_walls.mjs."""
     f = FRONTS / "fields.json"
     FRONTS.mkdir(exist_ok=True)
-    f.write_text(json.dumps(T.FIELDS))
+    new = FRONTS / f"fields.{os.getpid()}"                          # in one step: the other half of the same command may be reading the old one
+    new.write_text(json.dumps(T.FIELDS))
+    new.replace(f)
     return f
 
 
