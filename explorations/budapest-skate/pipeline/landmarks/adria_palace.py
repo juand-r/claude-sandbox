@@ -64,7 +64,7 @@ def materials(k):
     k.material("flute", s.shade(STONE, 0.98), pattern="planks", size=(0.17, 40.0), line=0.05, vary=0.04)
     k.material("leaf", s.shade(STONE, 0.98), pattern="scales", size=(0.2, 0.26), vary=0.12)
     k.material("carved", s.shade(STONE, 0.97), pattern="scales", size=(0.45, 0.5), vary=0.14)
-    k.material("field", s.shade(STONE, 1.02), pattern="carved", motif="scroll", size=(1.5, 1.3), color2=s.shade(STONE, 0.72), vary=0.05)
+    k.material("field", s.shade(STONE, 1.02), pattern="carved", motif="scroll", size=(1.5, 1.3), color2=s.shade(STONE, 0.86), vary=0.05)
     s.balusters_material(k, s.shade(STONE, 1.04), step=0.34, bar=0.2)
     k.material("glass", "#2b3338", rough=0.1, kind="window", pattern="panes", size=(0.66, 1.3), color2="#5d4634", line=0.085, lit=0.4, sash="transom")
     k.material("light", "#2f373b", rough=0.1, kind="window", pattern="panes", size=(0.55, 1.1), color2="#d8d4c9", line=0.075, lit=0.45, sash="transom")

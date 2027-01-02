@@ -48,7 +48,7 @@ def materials(k):
     s.balusters_material(k, s.shade(WHITE, 1.03), step=0.42, bar=0.24)
     k.material("figure", "#b3a898", rough=0.85, vary=0.08)
     k.material("patina", "#a6b0a2", rough=0.8, vary=0.1)
-    k.material("dome", "#352c27", rough=0.5, metal=0.35, pattern="seams", size=(0.55, 6.0), vary=0.06)
+    k.material("dome", "#3c312b", rough=0.75, metal=0.08, pattern="seams", size=(0.55, 6.0), vary=0.06)
     k.material("roof", "#645c57", rough=0.75, pattern="tiles", size=(0.32, 0.3), vary=0.12)
     k.material("cast", "#3a3a3c", rough=0.6, pattern="scales", size=(0.3, 0.3), vary=0.1)
     k.material("glass", "#30363a", rough=0.15, kind="window", pattern="panes", size=(0.5, 0.78), color2="#55534e", line=0.05, lit=0.25)

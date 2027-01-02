@@ -37,17 +37,20 @@ CLEAN = 0.7                                                                # rou
 
 def materials(k):
     k.material("stone", "#d6cfc3", pattern="ashlar", size=(1.15, 0.52), color2="#b0a798", color3="#cdc2b1", line=0.015, vary=0.1, rough=CLEAN)
-    k.material("yellow", "#cdbd9d", vary=0.16, rough=CLEAN)                    # single slabs of travertine with another colour
-    k.material("brown", "#bfae9a", vary=0.16, rough=CLEAN)
+    k.material("yellow", "#d3c7b0", vary=0.1, rough=CLEAN)                     # single slabs of travertine with another colour
+    k.material("brown", "#cabdac", vary=0.1, rough=CLEAN)
     k.material("plaster", "#e8e9e8", vary=0.03, rough=CLEAN)
     k.material("canopy", "#f0f1f2", vary=0.02, rough=CLEAN)
     k.material("under", "#8e9294", vary=0.04)
-    k.material("glass", "#3a444c", rough=0.1, kind="window", pattern="panes", size=(0.46, 0.86), color2="#a3a9ac", line=0.055, lit=0.45, inside="hall")
+    k.material("glass", "#3a444c", rough=0.1, kind="window", pattern="panes", size=(0.46, 0.86), color2="#b3bac0", line=0.07, lit=0.45, inside="hall")
+    k.material("tall", "#3a444c", rough=0.1, kind="window", pattern="panes", size=(0.93, 1.52), color2="#b3bac0", line=0.1, lit=0.45, inside="hall")
+    k.material("bar", "#b3bac0", rough=0.5)
+    k.material("pipe", "#a29f98", rough=0.6)
     k.material("small", "#414b51", rough=0.15, kind="window", pattern="panes", size=(0.6, 1.2), color2="#dcdfdf", line=0.06, lit=0.25)
-    k.material("doorglass", "#39424a", rough=0.1, kind="window", pattern="panes", size=(0.98, 2.4), color2="#a9afb2", line=0.085, lit=0.9)
+    k.material("doorglass", "#39424a", rough=0.1, kind="window", pattern="panes", size=(0.98, 2.4), color2="#b3b9bc", line=0.1, lit=0.9)
     k.material("lamp", "#fff0d2", kind="light", lit=0.9)
     k.material("strip", "#a9b4ba", rough=0.2, kind="window", pattern="panes", size=(0.95, 0.85), color2="#e3e6e7", line=0.1, lit=0.2, inside="plain")
-    k.material("door", "#9aa19f", rough=0.5)
+    k.material("door", "#aeb5b3", rough=0.5)
     k.material("louvre", "#8f9698", rough=0.5, pattern="bands", size=(9.0, 0.16), color2="#5a6062", line=0.05)
     k.material("sheet", "#cdd3d6", rough=0.5, pattern="seams", size=(0.6, 12.0), vary=0.05)
     k.material("flat", "#7d8886", vary=0.06)
@@ -72,8 +75,8 @@ def walls(k, pts, z1, mat, rows=None, z0=FOOT, rim=0.0):
 
 def tapered(k, x, z0, z1):
     """Window of the top floor in an opening that narrows to the inside."""
-    w, v, d = 2.03, 1.68, 0.7
-    a, b = z0 + 0.04, z1 - 0.34
+    w, v, d = 2.03, 1.88, 0.5
+    a, b = z0 + 0.04, z1 - 0.2
     if k.lod == 2:
         return pane(k, sbox(x - w + 0.3, z0, x + w - 0.3, z1), -0.07, "small")
     o, i = [(x - w, z0), (x + w, z0), (x + w, z1), (x - w, z1)], [(x - v, a), (x + v, a), (x + v, b), (x - v, b)]
@@ -120,13 +123,15 @@ def main_front(k):
                         s.slab(k, m - 1.0, m + 1.0, 6.6, 6.7, 0.1)
                     tapered(k, m, 15.76, 17.14)
                 if k.lod == 0:
-                    slabs(k, L, 5.9, TOP - 0.3, 11, sbox(0, 5.9, L, TOP - 0.2).difference(tall.buffer(0.1)).difference(top.buffer(0.1)), i)
-                    with k.use("rim"):
-                        s.slab(k, m - 0.045, m + 0.045, 6.7, 12.78, 0.07, top=False, bottom=False, y=0.3)
-                        g8.relief(k, tall.difference(tall.buffer(-0.07)), 0.05, 0.3)
+                    slabs(k, L, 5.9, TOP - 0.3, 8, sbox(0, 5.9, L, TOP - 0.2).difference(tall.buffer(0.1)).difference(top.buffer(0.1)), i)
+                    with k.use("bar"):                                         # two panes side by side, four above each other, between thick bars
+                        s.slab(k, m - 0.055, m + 0.055, 6.7, 12.78, 0.07, top=False, bottom=False, y=0.3)
+                        for z in (8.22, 9.74, 11.26):
+                            s.slab(k, m - 0.93, m + 0.93, z - 0.055, z + 0.055, 0.05, ends=False, y=0.3)
+                        g8.relief(k, tall.difference(tall.buffer(-0.09)), 0.05, 0.3)
                     with k.use("lamp"), k.nocollide():
                         k.box(2.2, 0.16, 0.05, m, -1.7, 4.46, bottom=True)
-                s.glazed(k, tall, 0.3 if k.lod == 0 else -0.05, "glass", 4, 0, 7)
+                s.glazed(k, tall, 0.3 if k.lod == 0 else -0.05, "tall", 2, 0, 4)
                 s.glazed(k, sbox(m - 1.98, 0.0, m + 1.98, 4.5), 0.75, "doorglass", 4, 0.36, 1)
                 if k.lod == 0:
                     with k.use("door"):
@@ -136,7 +141,7 @@ def main_front(k):
                 door = 3.35 if i else L - 3.35
                 with k.use("stone"):
                     s.front(k, L, FOOT, TOP, [Row((door,), 0.02, 1.7, 2.9, fill="door", far=False, **SMALL)], depth=0.25)
-                slabs(k, L, 0.3, TOP - 0.3, 20, sbox(0, 0.3, L, TOP - 0.2).difference(sbox(door - 1, 0, door + 1, 3.1)), i)
+                slabs(k, L, 0.3, TOP - 0.3, 15, sbox(0, 0.3, L, TOP - 0.2).difference(sbox(door - 1, 0, door + 1, 3.1)), i)
     pts = [arc(x) for x in edges]
     out = [arc(x, 3.2) for x in edges]
     out[0], out[-1] = (-END - 0.55, SAG - 3.15), (END + 0.55, SAG - 3.15)
@@ -180,8 +185,8 @@ def sides(k):
         four = [Row((0.95, 2.05, 3.15, 4.25), z, 0.34, 0.95, far=False, **SMALL) for z in (11.3, 7.4, 3.3)] + [Row((0.95, 2.05, 3.15, 4.25), 0.55, 0.34, 0.5, far=False, flat=True, **SMALL)]
         walls(k, [m, a, b], STAIR, "stone", {0: slots, 1: four}, rim=0.2)
         with k.along(m, a) as L:
-            slabs(k, L, 0.3, STAIR - 0.3, 18, sbox(1.4, 1.2, L, STAIR - 0.2), 20 + q)
-            s.downpipe(k, 0.14, 0.2, STAIR - 0.3, mat="iron", funnel=False)
+            slabs(k, L, 0.3, STAIR - 0.3, 14, sbox(1.4, 1.2, L, STAIR - 0.2), 20 + q)
+            s.downpipe(k, 0.14, 0.2, STAIR - 0.3, mat="pipe", funnel=False)
         fives = tuple(4.9 + 0.95 * i for i in range(5)) + tuple(15.4 + 0.95 * i for i in range(5))
         long = [Row((1.5, 12.6), 8.2, 0.55, 3.6, **SMALL), Row((1.5, 12.6), 4.0, 0.55, 2.6, far=False, **SMALL), *[Row(fives, z, 0.42, 1.2, far=False, **SMALL) for z in (10.9, 7.4)]]
         walls(k, [b, w0, w1, r], WHITE, "plaster", {1: long, 2: [Row((1.6, 3.6, 5.6), z, 0.7, 1.3, far=False, **SMALL) for z in (10.0, 6.6)]}, rim=0.15)
