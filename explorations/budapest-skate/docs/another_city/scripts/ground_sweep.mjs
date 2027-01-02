@@ -1,6 +1,6 @@
 // Everything that drives, walks or stands against the ground that is drawn, for the whole packed city.
 //   DATA_DIR=<packed city> node ground_sweep.mjs k n out.json        part k of n, for several processes;  REG="1,0 2,1": only these regions
-// Writes the places that lie more than 17 cm beside the ground, and how much was looked at (count).
+// Writes the places that lie beside the ground, lanes and parked cars by more than 12 cm, other things 20, people 25, and how much was looked at (count).
 // lanes: moving cars; cars: parked cars; walks: people; border: both sides of the edge between two regions; slope: paved ground that rises steeply
 import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
 const T = path.resolve(import.meta.dirname, '../../../tests');     // the tests know how to read the packed city
