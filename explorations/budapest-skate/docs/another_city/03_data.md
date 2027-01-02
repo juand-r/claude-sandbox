@@ -393,7 +393,7 @@ Read on 28 December 2026 at https://opendatacommons.org/licenses/odbl/1-0/. Two 
 
 The notice stands in `credits.js:4` and on the page with the map (`map_page.js:35`). [map.md](../sources/map.md) calls the map files a derived database and offers the scripts.
 
-The licence of the repository is MIT for the code. Since 2 January 2027 the credits of the game and the README say that the data files made from OpenStreetMap are under ODbL 1.0. What is still missing is an address where everybody finds the programs that made them (4.6): the repository is public, but its address contains the name of an account, so ask the person before it is printed in the game.
+The licence of the repository is MIT for the code. Since 2 January 2027 the credits of the game and the README say that the data files made from OpenStreetMap are under ODbL 1.0. The credits also give the address of the programs that made them (4.6), with the branch, because the folder is not on the main branch. The address contains the name of an account: the person was asked and agreed on 2 January 2027. Ask again for a new city. When the branch is merged or deleted, the address in `credits.js` has to change.
 
 ### 6.5 The law of the country
 
