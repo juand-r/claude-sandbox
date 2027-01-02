@@ -56,7 +56,8 @@ UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
 FOOT = 1.2                                                         # metres by which the walls of quays reach under the water
 HOLE, HOLE_WIDTH = 1.0, 0.6                                        # m2, m: a smaller place without ground is a crack between two outlines
-HOUSE = 8.0                                                        # EASE under houses, where nobody sees the ground
+HOUSE = 8.0                                                        # EASE under houses and bridges, where nobody sees the ground
+CLOSE, UNDER, CELL = 0.6, 0.3, 1.0                                 # metres: a bridge less than this above the ground rests on it, and the ground then keeps at least so far below its surface; cells in which that is looked up
 NOTHING, WATER = -1, -2                                            # marks of areas without a surface in the ground mesh
 VERTICAL, UNDERSIDE, BRIDGE = 1, 2, 4
 CLASS = {k: n for n, k in P.GROUND_CODE.items()}
@@ -136,6 +137,46 @@ def join_decks(r, box):
                         roads += [like] * len(corner)
 
 
+def flat(g):
+    return [x for x in shapely.get_parts(g) if x.geom_type == "Polygon" and x.area > 1e-3]
+
+
+@functools.lru_cache(maxsize=1)
+def resting():
+    """[polygon], [metres]: where bridges rest on the ground, and how far it sinks there.  What the map leaves without a name is as high as a pavement, also under a bridge: where bridges begin and end
+    (366 of 686) grass came through the road, 1.8 hectares in all."""
+    terrain, zones, depth = P.Terrain(), [], []
+    for d in D.load():
+        e0, n0, e1, n1 = d["outline"].bounds
+        e, n = np.meshgrid(np.arange(e0 + CELL / 2, e1 + CELL, CELL), np.arange(n0 + CELL / 2, n1 + CELL, CELL))
+        over, by = np.full(e.shape, -np.inf), shapely.contains_xy(d["outline"].buffer(2 * CELL), e, n)
+        over[by] = terrain.height(e[by], n[by]) - D.height(d["lines"], e[by], n[by])
+        low = scipy.ndimage.binary_dilation(over > -CLOSE).astype(np.uint8)
+        cells = [shapely.geometry.shape(g) for g, _ in rasterio.features.shapes(low, mask=low > 0, transform=rasterio.Affine(CELL, 0, e0, 0, CELL, n0))]
+        for g in flat(shapely.intersection(d["outline"], shapely.union_all(cells))):
+            zones.append(g), depth.append(max(over[shapely.contains_xy(g.buffer(CELL), e, n)].max(), 0) + UNDER)
+    return np.array(zones, object), np.array(depth)
+
+
+def sink(polys, water):
+    """The ground under bridges that rest on it goes down out of their way.  -> polygons, number of the old polygon of each, by how much it sinks (0 where nothing changes)"""
+    zones, depth = resting()
+    zone, k = shapely.STRtree(polys).query(zones, predicate="intersects")
+    dry = ~water[k]
+    hit = {}
+    for a, b in zip(zone[dry], k[dry]):
+        hit.setdefault(b, []).append(a)
+    out, of, down = [], [], []
+    for i, rest in enumerate(polys):
+        for z in hit.get(i, []):
+            for g in flat(shapely.intersection(rest, zones[z])):
+                out.append(g), of.append(i), down.append(depth[z])
+            rest = shapely.difference(rest, zones[z])
+        for g in flat(rest) if i in hit else [rest]:
+            out.append(g), of.append(i), down.append(0.0)
+    return np.array(out, object), np.array(of, int), np.array(down)
+
+
 def region_ground(rx, rn):
     """-> polygons, class codes, numbers of the looks, words of the map for the surface, heights over the carriageway, everything else of the region"""
     r, box = load_part(rx, rn), shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
@@ -147,14 +188,21 @@ def region_ground(rx, rn):
                 polys.append(g), code.append(P.GROUND_CODE[c]), look.append(ground_look.NUMBER[ground_look.look(c, s)]), word.append(s), lift.append(l)
     for g in in_landmarks.bare(box, np.array(polys, object)) + holes(box, np.array(polys, object)):      # yards inside landmarks, floors under roofs, light shafts
         polys.append(g), code.append(P.GROUND_CODE["court"]), look.append(ground_look.NUMBER[ground_look.look("court", "unknown")]), word.append("unknown"), lift.append(kerbs.PAVEMENT)
-    return np.array(polys, object), np.array(code), np.array(look), np.array(word, object), np.array(lift, float), r
+    code, look, word, lift = np.array(code), np.array(look), np.array(word, object), np.array(lift, float)
+    polys, of, down = sink(np.array(polys, object), code == P.GROUND_CODE["water"])
+    return polys, code[of], look[of], word[of], np.where(down > 0, -down, lift[of]), r
 
 
-def easing(polys, code, rx, rn):
+def hidden(lift):
+    """Does a surface at this height over the carriageway lie out of sight under a bridge?"""
+    return lift < -UNDER / 2
+
+
+def easing(polys, code, lift, rx, rn):
     """-> EASE at the points of the fine grid, south row first.  1 within 2 m of a street, and at the border of the region, where both sides must come to the same corners."""
     n, out = int(P.REGION / FINE) + 1, None
     at = from_origin(rx * P.REGION - FINE / 2, (rn + 1) * P.REGION + FINE / 2, FINE, FINE)
-    ease = np.array([EASE.get(CLASS[c], 1.0) for c in code], np.float32)
+    ease = np.where(hidden(lift), HOUSE, np.array([EASE.get(CLASS[c], 1.0) for c in code])).astype(np.float32)
     out = np.full((n, n), HOUSE, np.float32)
     for k in sorted({HOUSE, *EASE.values(), 1.0}, reverse=True):   # the strictest last, so that it wins where two meet
         g = polys[ease == k]
@@ -388,7 +436,7 @@ class Ground:
         paved = np.isin(code, [P.GROUND_CODE[k] for k in ground_slopes.PAVED])
         feet, level = t.strips.at_walls(box) if t.strips else ([], [])
         steep, stony = ground_slopes.areas(quays, rx, rn, polys[paved], level)
-        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep, *[s.outline for s in own]], [*low.lines, *feet]), fine=fine, ease=easing(polys, code, rx, rn))
+        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep, *[s.outline for s in own]], [*low.lines, *feet]), fine=fine, ease=easing(polys, code, lift, rx, rn))
         e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
         h = quays.height(e, n)
         of = label(rep, shapely.STRtree(polys))
@@ -413,7 +461,7 @@ class Ground:
         s = np.flatnonzero((fc[a] >= 0) & (fc[b] >= 0))
         a_, b_, p, q = a[s], b[s], edge[s, 0], edge[s, 1]
         more = np.stack([over(a_, p) - over(b_, p), over(a_, q) - over(b_, q)])              # how far a lies above b at both ends
-        s = np.abs(more).max(0) > 0.004
+        s = (np.abs(more).max(0) > 0.004) & ~hidden(np.minimum(up[comp[a_]], up[comp[b_]]))        # under a bridge nobody sees them, and every face here gets a kerbstone (kerbstones.js)
         turn = more[:, s].sum(0) < 0                               # by the true heights: a lowered pavement can lie below the bed of a tram
         p, q = np.where(turn, q[s], p[s]), np.where(turn, p[s], q[s])       # the lower side on the right of p -> q
         lo, hi = np.where(turn, a_[s], b_[s]), np.where(turn, b_[s], a_[s])

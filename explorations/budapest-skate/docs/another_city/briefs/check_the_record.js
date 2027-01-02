@@ -13,19 +13,19 @@ Style of the record: plain English, short sentences, no italics, no em dashes, n
 Your final answer goes to the lead as data, not to the person.`
 const REPORT = { type: 'object', properties: {
   checked: { type: 'string', description: 'what was checked and how: how many paths, lines, numbers, commands' },
-  repaired: { type: 'array', items: { type: 'string' }, description: 'chapter, section: what was wrong, what stands there now' },
+  repaired: { type: 'array', items: { type: 'string' }, description: 'document, section: what was wrong, what stands there now' },
   open: { type: 'array', items: { type: 'object', properties: { where: { type: 'string' }, problem: { type: 'string' }, proposal: { type: 'string', description: 'the text or the change that would repair it' }, weight: { type: 'string', enum: ['stops the work', 'costs hours', 'costs minutes'] } }, required: ['where', 'problem', 'proposal', 'weight'] } },
   verdict: { type: 'string', description: 'can an AI that was not here do it with this record? what is the weakest part?' },
 }, required: ['checked', 'repaired', 'open', 'verdict'] }
 const FACTS = (key, files, other) => `${COMMON}
 
-Your key: ${key}. You check the facts of these chapters and repair them in place (you own these files now, nobody else edits them): ${files}. The rest of the record is read by others: ${other}.
+Your key: ${key}. You check the facts of these documents and repair them in place (you own these files now, nobody else edits them): ${files}. The rest of the record is read by others: ${other}.
 You did not write them. Try to prove them wrong.
-1. ${S}/check/refs.py prints for every "file:line" of a chapter what stands at that line, and every path and link that does not exist:  python3 -I ${S}/check/refs.py ${G}/docs/another_city/<chapter>.md . Read its whole output beside the text. Wrong lines, wrong names, wrong meanings: correct them.
-2. Numbers (counts, sizes, times, limits): count again what can be counted cheaply in the repository, in /home/user/budapest-build, in the logs; the evidence of the lead lies in ${S} (events.jsonl, agents.json, gitlog.txt, summary_NN.md, errors.md) and in ${G}/docs/handover/reports/. Two chapters must not give two different numbers for the same thing without saying why.
+1. ${S}/check/refs.py prints for every "file:line" of a document what stands at that line, and every path and link that does not exist:  python3 -I ${S}/check/refs.py ${G}/docs/another_city/<document>.md . Read its whole output beside the text. Wrong lines, wrong names, wrong meanings: correct them.
+2. Numbers (counts, sizes, times, limits): count again what can be counted cheaply in the repository, in /home/user/budapest-build, in the logs; the evidence of the lead lies in ${S} (events.jsonl, agents.json, gitlog.txt, summary_NN.md, errors.md) and in ${G}/docs/handover/reports/. Two documents must not give two different numbers for the same thing without saying why.
 3. Commands: run those that are cheap (help texts, small checks, tests that need under a minute). For the others look whether the script takes these arguments.
-4. Statements about what is "KEEP", "VALUE", "NEW", and about what breaks silently for another city: look at the code for at least fifteen of them, those with the greatest consequences first. Search for places of Budapest that the chapter forgot (grep for numbers of coordinates, Hungarian words, names, 96.5, 47.49, HU, forint, utca, Duna ...) and add them.
-5. Read once as the reader who has only this record: a word that is not explained, a step that cannot be done, a pointer to a section that does not exist, a contradiction, a repetition. Cut repetitions, repair the rest. Do not make a chapter longer than it is by more than a tenth.
+4. Statements about what is "KEEP", "VALUE", "NEW", and about what breaks silently for another city: look at the code for at least fifteen of them, those with the greatest consequences first. Search for places of Budapest that the document forgot (grep for numbers of coordinates, Hungarian words, names, 96.5, 47.49, HU, forint, utca, Duna ...) and add them.
+5. Read once as the reader who has only this record: a word that is not explained, a step that cannot be done, a pointer to a section that does not exist, a contradiction, a repetition. Cut repetitions, repair the rest. Do not make a document longer than it is by more than a tenth.
 What you cannot settle goes into "open".`
 const COLD = `${COMMON}
 

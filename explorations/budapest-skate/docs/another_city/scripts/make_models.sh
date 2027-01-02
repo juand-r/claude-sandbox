@@ -4,7 +4,7 @@
 #
 #   docs/another_city/scripts/make_models.sh [processes]          PYTHON, BUDAPEST_BUILD as for pack_all.sh; logs in $BUILD/make_models_log
 #
-# The letters for signs come later, because they are chosen from the names of the city: names_glyphs.py after objects.py, before step 21 of pack_all.sh.
+# The typefaces (fonts.sh) and the result of transit.py have to be there first.  The letters for signs are not made here, because they are chosen from the names of the city: step 21 of pack_all.sh does it.
 # After a fault it finishes the group, prints the end of the log and stops.
 set -euo pipefail
 cd "$(dirname "$0")/../../../pipeline"

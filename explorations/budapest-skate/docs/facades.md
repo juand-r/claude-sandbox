@@ -35,6 +35,8 @@ Three values differ from the table there, because laser heights of roofs showed 
 
 Note for `facade_table.py`: it now leaves 0.9 m for frieze and cornice together. We measured 1.14 + 0.76 = 1.9 m on eclectic houses of the main streets. The spread of the frieze is large (0.88 m), so vary it from house to house.
 
+(Number of buildings: count of 23 December 2026 for the thirteen districts. Later versions have other numbers; see `another_city/05_houses_landmarks.md`.)
+
 | style | buildings | storeys in side streets | ground floor | storey | frieze | axis | window | cornice height | cornice overhang |
 |---|---|---|---|---|---|---|---|---|---|
 | `eclectic` | 6318 | 3-4 | 5.5 (14) | 4.39 (29) | 1.1 (14) | 2.78 (11) | 1.07 (42) x 2.22 (42) | 0.76 (13) | 0.73 (9) |

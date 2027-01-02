@@ -1,6 +1,6 @@
 # 7. Engine, picture, speed, game, interface, sound: what can be taken over and what has to change
 
-Read from the code on 28 and 29 December 2026 (commit 7a35d342; version 5.1 is online, version 6 is half finished). Numbers of speed and memory come from the reports of 26 and 28 December. Nothing was run for this chapter. "Inferred" marks a conclusion that nobody has tried.
+Read from the code on 28 and 29 December 2026 (commit 7a35d342; version 5.1 is online, version 6 is half finished). Numbers of speed and memory come from the reports of 26 and 28 December. Nothing was run for this document. "Inferred" marks a conclusion that nobody has tried.
 
 Paths such as `render/sky.js` stand for `web/src/render/sky.js`. `pipeline/`, `tests/`, `tools/`, `docs/` and `web/index.html` begin in the folder of the game, `explorations/budapest-skate/`. BUILD is the folder for results between the steps (`pipeline/common.py:17`).
 
@@ -25,7 +25,7 @@ Marks: **KEEP** works for any city. **VALUE** means: change a number, a name or 
 
 ## 7.1 The engine in one page
 
-The game is a web page without a library and without a build step: 219 files of plain JavaScript modules in `web/src`, loaded as they are. It draws with WebGL2, the graphics interface of browsers. The browser never reads map data. Programs in `pipeline/` pack the city beforehand (chapter 04). Details: [ENGINE.md](../ENGINE.md).
+The game is a web page without a library and without a build step: 219 files of plain JavaScript modules in `web/src`, loaded as they are. It draws with WebGL2, the graphics interface of browsers. The browser never reads map data. Programs in `pipeline/` pack the city beforehand (document 04). Details: [ENGINE.md](../ENGINE.md).
 
 **How one picture is made** (`render/renderer.js`)
 
@@ -188,7 +188,7 @@ A draw is one order to the graphics chip. A quality level (`core/settings.js:10-
 
 ### Districts and tasks for a new city: the procedure
 
-Needed first: the map extract, the terrain, the bridges, houses and water of the whole city, and the finished landmarks (tasks may lead over roofs). All commands run in `pipeline/` with the Python of the project (chapter 03).
+Needed first: the map extract, the terrain, the bridges, houses and water of the whole city, and the finished landmarks (tasks may lead over roofs). All commands run in `pipeline/` with the Python of the project (document 03).
 
 **1. Read the map.** `python game/osm.py` writes `BUILD/game/osm.pkl` (two minutes, 1.3 GB of memory). KEEP.
 
@@ -262,7 +262,7 @@ On version 5 the robot won 39 of 40. In the last one he jumped into a fenced car
 | `web/index.html:6-7`, `:118` | search text, description, first sentence |
 | `ui/hud.js:83`, `:93`, `:97`; `ui/menu.js:62`, `:67`, `:75-77`; `ui/photo.js:62`; `ui/ui.css:161-163` | "kerület", "Budapest", the ticket with thirteen fields and a stamp |
 | `ui/start.js:11-12`, `ui/map_page.js:27`, `:33`, `ui/map_labels.js:11`, `:42` | names of loading parts, heading of the map, name of the river along its course |
-| `ui/credits.js:2-12` | sources with licences: new for every city, see chapter 03 |
+| `ui/credits.js:2-12` | sources with licences: new for every city, see document 03 |
 
 **Title.** The word "Pamacs" is painted by strokes that were set by hand (`pipeline/pack_ui.py:314`). The flight behind it has its path in `ui/title_view.js:8`, and **the same numbers must stand in `pipeline/pack_far.py:32`**, because the first file holds only what this flight sees. `tests/far_title.test.mjs` compares them. Choose a slow flight over water or a wide square towards the best-known building.
 
@@ -334,7 +334,7 @@ Most of it is listed where it matters: 7.2 (place, seasons, heights, box of the 
 
 | Where | What | Without it |
 |---|---|---|
-| `render/piers.js:6-16` | foam at the piers of eight bridges, measured on their models | eight entries far away, not an empty list: [chapter 6](06_streets_life.md), 2.1 |
+| `render/piers.js:6-16` | foam at the piers of eight bridges, measured on their models | eight entries far away, not an empty list: [document 06](06_streets_life.md), 2.1 |
 | `world/paving.js:10`, `:139-140`, `:213`, `:263` | drawn paving of famous squares, read from aerial photographs | general paving |
 | `world/landmarks.js:16`, `:22` | wheel that turns, hours of the chairlift | empty table |
 | `world/traffic_boats.js:83`, `world/traffic_draw.js:107`, `world/facade/outfits.js:2` | hours of the boats, yellow of the taxis, opening hours of shops | VALUE |
@@ -347,7 +347,7 @@ Most of it is listed where it matters: 7.2 (place, seasons, heights, box of the 
 cd web/src && grep -rlE 'Budapest|Danube|Duna|Parliament|Margaret|Basilica|Gellért|Andrássy|Oktogon' --include=*.js .
 ```
 
-Today this names 30 files. In the new city every remaining hit must be a remark about where a number came from. The tests hold places of Budapest too; file and line of each stand in [chapter 8](08_checks_publishing.md), 3.4. They must get places of the new city, not be deleted.
+Today this names 30 files. In the new city every remaining hit must be a remark about where a number came from. The tests hold places of Budapest too; file and line of each stand in [document 08](08_checks_publishing.md), 3.4. They must get places of the new city, not be deleted.
 
 ## 7.11 Other kinds of city
 
@@ -355,10 +355,10 @@ Today this names 30 files. In the new city every remaining hit must be a remark 
 |---|---|
 | Southern hemisphere | The sun is right. Seasons are half a year off (`core/season.js:8` and its two copies). Bright stars are missing (`render/sky.js:138`). At 15:30 the light of the title comes from the north-west: choose the flight for it |
 | Other latitude, time zone | Constants stand twice; noon after 14:30 and days without a sunrise fail (table in 7.2) |
-| People drive on the left | Lanes, who goes first, cyclists and buses that give way are written for the right-hand side. All lines, and a shorter way with a mirrored map (inferred), stand in [chapter 6](06_streets_life.md), 5.3. Large |
+| People drive on the left | Lanes, who goes first, cyclists and buses that give way are written for the right-hand side. All lines, and a shorter way with a mirrored map (inferred), stand in [document 06](06_streets_life.md), 5.3. Large |
 | Other script | Search, fonts, letters of the map (7.5). Greek and Cyrillic: new fonts and one line in `ui/names.js:3`. Chinese and Arabic: another way to draw names |
 | Sea coast | The sound knows only rivers (`pipeline/audio_places.py:38`); a sea is a line on the map, not an area. Waves are those of a river (`render/water.js:3-8`), without surf. The water flows (`:25`) |
-| No river | No boats; piers as in [chapter 6](06_streets_life.md), 2.1, not an empty list (not tried). Title and last evening need another scene |
+| No river | No boats; piers as in [document 06](06_streets_life.md), 2.1, not an empty list (not tried). Title and last evening need another scene |
 | Towers over 150 m | Cut at 127.5 m in the distance (`pipeline/pack_far.py:124`). Shadow maps end at 1300 m and take houses up to 700 m away (`render/shadows.js:9`), so long evening shadows are missing. Fewer things are hidden, so more is drawn |
 | High altitude | Solved by the zero of the heights. The deeper blue of thin air needs `render/atmosphere.js:129`, `:138` |
 | Poor map data | Tasks need streets and paths that are connected, because every way is a route on the map (`pipeline/game/routes.py`). Without them points must be set by hand and `NEAR_WAY` in `check.py` loosened |
@@ -392,10 +392,10 @@ Effort for one agent, estimated: small under an hour, medium one to four hours, 
 | Names of the town map | `pipeline/pack_map.py:51-99` | 130 streets, two ranks | VALUE | new lists | medium |
 | Places to see | `ui/places.js:4-34` | 29 views | NEW | choose; write the lost script | medium |
 | Fonts, search, letters | 7.5 | Latin | KEEP, or NEW for another script | fonts, one line, or another way to draw | small; Chinese, Arabic large |
-| Credits | `ui/credits.js:2-12` | sources of Budapest | NEW | with chapter 03 | small |
+| Credits | `ui/credits.js:2-12` | sources of Budapest | NEW | with document 03 | small |
 | Keys of the saved game | 7.5 | pamacs | VALUE | own word for each city | small |
 | Sound of places | `pipeline/audio_places.py` | churches, Danube | VALUE | words, run | small |
 | Bells, birds | `audio/bells.js:43-50`, `audio/birds.js:10-19` | Hungary | VALUE or NEW | customs, species | medium |
 | Music | `audio/composer.js:11-19` | Hungarian forms | VALUE | study, new weights | medium |
-| Tests with places | [chapter 8](08_checks_publishing.md), 3.4 | Budapest | VALUE | new places | medium |
+| Tests with places | [document 08](08_checks_publishing.md), 3.4 | Budapest | VALUE | new places | medium |
 | Trailer | `tools/trailer_shots.mjs` | 16 shots | NEW | shots; tune can stay | medium |

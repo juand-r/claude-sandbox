@@ -13,7 +13,7 @@ Numbers were looked up in the code, in the reports of the agents and in the pack
 1. A city is recognised by two things: some dozens of silhouettes, and the ordinary street front that repeats ten thousand times. Both need their own work.
 2. The machinery stays: outlines, heights, walls, roofs, packing, drawing, modelling kit, collision, tests.
 3. The content is new: the history of each quarter, the housing estates, the styles, the window pieces, the colours, what stands on roofs, the list of landmarks and their models.
-4. Budapest has 135,234 houses in 18 styles with 54 house types and 98 window pieces, and 142 modelled buildings (575 of the outlines belong to landmarks). Modelling took 44 agent-hours, about 20 minutes for each building, after two hours of research by one agent.
+4. Budapest has 135,234 houses in 18 styles with 54 house types and 98 window pieces, and 145 modelled buildings, 110 in version 5 and 35 more for version 6, made by 142 scripts (575 of the outlines belong to landmarks). Modelling took 44 agent-hours, about 20 minutes for each building, after two hours of research by one agent.
 5. The rules guess the right style for only 54 of 100 houses that no photograph has shown them. Reading a photograph is far more reliable, though nobody has measured how much. So photographs of the streets where people arrive first are worth more than a cleverer rule.
 6. Nothing about a building may come from memory. The map id of one famous house was written from memory into an order for the modellers; it belonged to another house.
 
@@ -70,7 +70,7 @@ $PY facade_table.py               # about a minute -> BUILD/facades.pkl, the 64 
 cd .. && node tools/facade.mjs out.png --pieces ecl_hood,ecl_frame --only 1      # an invented front in the real renderer
 ```
 
-Packing the city afterwards is one script, `pack_all.sh`; see [the chapter on the pipeline](04_pipeline.md).
+Packing the city afterwards is one script, `pack_all.sh`; see [the document on the pipeline](04_pipeline.md).
 
 ### How to see that it is right
 
@@ -102,7 +102,7 @@ Packing the city afterwards is one script, `pack_all.sh`; see [the chapter on th
 | What do the fronts look like? | Wikimedia Commons: 2,120 houses with a category of their own | 749 photographs looked at, 437 kept | 18 styles, 53 house types, 94 pieces (today 54 and 98) |
 | How big is everything? | photographs straightened by computer, scale from the length of the street front in the map | 42 fronts | storey heights, axes, windows, depths |
 | Which colours? | even light and neutral asphalt only, veil of the air removed | 560 fronts | 14 colour classes with weights for each style |
-| Is it true? | laser from orbit; houses read from photographs | 1,739 heights; 1,120 readings | three rules corrected; 54 of 100 styles right |
+| Is it true? | laser from orbit; houses read from photographs | 1,739 heights; readings of 1,768 houses, 80 of them twice | three rules corrected; 54 of 100 styles right |
 
 The research of the fronts and the building model took one agent two hours each. Method: [sources of the fronts](../sources/facades.md). Scripts: `pipeline/facades_ref/`, in the order of its `rebuild.sh`.
 
@@ -148,10 +148,10 @@ A reader looks at sheets of eight photographs and writes one line for each house
 |---|---|---|
 | `facades_ref/seen_colours.txt` | 1,132 with style and colour | yes: `facade_rules.py:955`, `buildings_style.py:361` |
 | `docs/facades.json`, `landmark_facades` | 283 on 20 famous streets, with words | yes: `facade_rules.py:971`; 94 phrases in `WORDS`, line 852 |
-| `facades_ref/houses_described.txt` | 905 in words | **no program reads it yet** |
+| `facades_ref/houses_described.txt` | 905 in words on 28 December; all 1,768 houses lie in `docs/handover/readings/` since 2 January 2027 | **no program reads it yet** |
 | `docs/handover/readings/` | 1,015 of 1,594, then 105 of 174, then 3 of 23 estates | no, unfinished |
 
-How reliable the readings are is not known: a second, blind reading was planned and never ran. Two lessons: write the program that uses the lines before 900 lines are written, and let a second reader begin after the first sheet.
+How reliable are they? Two readers read 80 houses a second time without seeing the first answer: the same letter for the style in 75 and 80 percent, the same letter for the colour in 68 percent (83 if neighbouring pale shades count as one), the same number of storeys within one in all. This is agreement between readers with one guide, not truth. Two lessons: write the program that uses the lines before 900 lines are written, and let a second reader begin after the first sheet.
 
 ### The same for another city, in this order
 
@@ -408,7 +408,7 @@ Limits for other kinds of city, looked up in the code:
 
 | City | Where it ends | Place | What to do |
 |---|---|---|---|
-| High above the sea | heights are centimetres in 16 bits, so 655 m above the sea is the end, roofs included. Packing stops with "out of the 16 bit range" | `packlib.py:236`, `pack_buildings.py` (wall height, roof height), `facade_table.py:26` | subtract one fixed height from the terrain when it is made: [chapter 7](07_engine_game.md), 7.2 |
+| High above the sea | heights are centimetres in 16 bits, so 655 m above the sea is the end, roofs included. Packing stops with "out of the 16 bit range" | `packlib.py:236`, `pack_buildings.py` (wall height, roof height), `facade_table.py:26` | subtract one fixed height from the terrain when it is made: [document 07](07_engine_game.md), 7.2 |
 | Flat coast, ground below the sea | the same check refuses negative heights; walls reach 0.4 m into the ground, so ground below 0.4 m fails already | the same | the same |
 | Towers over 130 m | laser heights above 130 m are dropped; storeys are repaired only up to 59; no style for towers. 255 storeys and 655 m would fit | `buildings_laser.py:43`, `facade_rules.py:376`, `buildings_style.py:268` | raise both numbers, add a style, model the ten tallest as landmarks |
 | Outside Europe | one height source covers Europe only | `buildings_fetch.py:19` | look for national laser or building data; the 90 m heights of WSF3D are global |
@@ -418,7 +418,7 @@ Limits for other kinds of city, looked up in the code:
 | Other climate | chimneys, dormers, air conditioners, soot | `pack_attic.py:40`, `facade_rules.py:36-45` | VALUE |
 | South of the equator, left-hand traffic, no river, no timetable | nothing in this part: models store the light of the sky, not of the sun, and fronts know no compass direction | | KEEP |
 
-Famous squares, signs and street names also hold Hungarian tables; see [the chapter on streets](06_streets_life.md).
+Famous squares, signs and street names also hold Hungarian tables; see [the document on streets](06_streets_life.md).
 
 One contradiction is still open: `docs/landmarks.json` and `landmarks_ref/sites.py:89` say that the front of the `korszallo` looks to 108.4 degrees, the model uses 198.4. It is on the [list of open issues](../handover/issues.md).
 
@@ -438,7 +438,7 @@ Effort: small, under one hour for one agent; medium, one to four hours; large, m
 | Paints and stones | `facade_rules.py:159-186` | Zsolnay colours, grey cast stone | VALUE | from the sample | small |
 | Names and words | streets `facade_rules.py:36-46`, `:993`; words `buildings_style.py:70`, `pack_shops.py:49` | main, loud and tidy streets; centre; 4.5 km; words for new flats and old inns | VALUE | as in the map | small |
 | Single houses | `buildings_byhand.py` (89 ids), `buildings_landmarks.py:20` (33) | repairs by hand | NEW | empty, fill after the first pictures | small |
-| Read houses | `facades_ref/seen_colours.txt`, `houses_seen.txt`, `houses_described.txt` | 1,132; 283; 905 | NEW | empty, then step 9 | large |
+| Read houses | `facades_ref/seen_colours.txt`, `houses_seen.txt`, `houses_described.txt` | 1,132; 283; 905 (and 1,768 in `docs/handover/readings/`) | NEW | empty, then step 9 | large |
 | Test places | `buildings_places.py:17-43`, `buildings_preview.py:21`, `tests/buildings_style_test.py`, `facade_rules_test.py`, `shops_test.py:28`, `landmark_ways.test.mjs:12-37` | 58 places; houses, gates and bridges by name | NEW | before the first run | medium |
 | Things on roofs | `pack_attic.py:40-66` | chimneys of old tenements | VALUE | count on aerial photographs | small |
 | Rooms and menus | `web/src/world/facade/outfits.js:28-52`, `rooms/glass.py:43`, `rooms/prints.py:56-69` | lunch rooms, Hungarian words | VALUE | local inns and words | medium |
