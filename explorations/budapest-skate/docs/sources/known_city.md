@@ -50,7 +50,7 @@ Not done before the pause of 28 December: the packing of the three regions in th
 Overlap of the plans with houses that are not replaced (width of cornices, or small errors of the map): University church with r15843 15 m2 and with r15839 6 m2, Franciscan church with r3295073 11 m2, Hotel Astoria with w241524011 6 m2,
 Orthodox cathedral with w248922985 and r3349874 5 m2 each. The others have none. Walls that flicker would show up there first.
 
-Weak points that a next round could repair: ledges and depth of the arcade of the Hotel Astoria; the portal of the University church (a photograph from near is missing); the place of the tower of the Franciscan church (two metres);
+Weak points that a next round could repair: the carving of the portal of the University church (the street photographs show its outline and colour only); the place of the tower of the Franciscan church (two metres);
 the pattern of the tiles of the Thonet house; everything that faces the yards.
 
 A lesson for models: until round 6b the renderer drew the pattern `panes` only on windows (`kind="window"`), so doors, tiles and other walls have `paving` for the same grid. The preview of the kit shows no patterns at all, so this is only seen with `tools/model.mjs`.
@@ -68,7 +68,7 @@ Somebody else than the modeller put photographs and pictures of the renderer sid
 - **Thonet house:** net of tiles with a mesh of 15 cm instead of 27 cm, which was about twice as coarse as in the photograph.
 - **Servite church:** the bronze on the right beside the door was a bust; it is now the horse with the wounded hussar and two others, in free plain shapes.
 
-Looked for and not found: a photograph of the front of the University church after 2020. The CC0 pictures of 2025 with "Egyetem tér" in their titles show the inside of the university.
+Looked for and not found then: a photograph of the front of the University church after 2020 (found in the third look). The CC0 pictures of 2025 with "Egyetem tér" in their titles show the inside of the university.
 
 ### Third look, round 6b, 2 January 2027
 
@@ -79,6 +79,9 @@ The person who ordered the game had looked at pictures of these buildings and mi
 - **Freshly painted fronts are clean.** Dark wedges and smudges on large walls came from baked light that was taken at the corners of the wall squares behind a hood or a pilaster; it is now taken a little in front of the wall.
 - **Names of today** are letters of the layer of signs (`pipeline/places_own.json`, "landmarks"; `STREET.md`), not part of a model.
 - **Török bank house:** the mosaic is drawn by hand in flat shapes with the photograph open beside it (`shared_torok_mosaic.py`).
+- **University church:** the front as it is since the repainting of 2020, from street photographs of March and April 2026: plinth of pale plaster with a strip of reddish limestone at the ground, portal of bare brown-grey stone, window bars of brown wood.
+- **Orthodox cathedral:** the portal was a guess in dark red marble. A street photograph of 29 October 2026 shows it: two stout columns on high pedestals, pilasters beside them, a low gable, all of pale pink limestone, and a door with a flat arched head.
+- **Gerbeaud house:** the red-brown fields over the two side doors are wide lying ovals under garlands.
 
 Four houses became models, because they fill much of the view and the rules for ordinary houses cannot show them: the corner house Károly körút 2 (pink, arcade, oriel and a pavilion with a dome, opposite the hotel), Múzeum körút 1/b and 3 (beside the hotel),
 Vörösmarty tér 1 (the whole western side of the square is a net of steel tubes over glass) and the Szervita Square Building (the whole northern side of the square is glass with upright fins).
@@ -92,10 +95,10 @@ Street photographs were used for looking only: © Grab and KartaView Contributor
 |---|---|
 | Vörösmarty tér | 2626304595 (30 September 2025), 2630036630 (24 April 2026), 2630395887 (26 May 2026), 2630948492 (3 June 2026), 2632954058 (2 September 2026), 2633078101 (7 September 2026), 2634404901 (21 September 2026), 2635115209 (30 October 2026) |
 | Szervita tér | 2627160490 (10 November 2025), 2627560475 (27 November 2025), 2631204163 (21 April 2026), 2630370139 (29 May 2026), 2631687035 (17 July 2026), 2632953881 (2 September 2026) |
-| Petőfi tér and Március 15. tér | 2629813063 (27 February 2026), 2630405413 (27 May 2026), 2630454462 (12 May 2026) |
+| Petőfi tér and Március 15. tér | 2629813063 (27 February 2026), 2630405413 (27 May 2026), 2630454462 (12 May 2026), 2635110533 (29 October 2026, portal of the cathedral) |
 | Ferenciek tere | 2630759828 (15 May 2026), 2631664326 (15 July 2026), 2635115384 (30 October 2026) |
 | Kálvin tér | 2630621167 (7 April 2026), 2627888504 (4 December 2025), 2629820625 (18 March 2026) |
-| Egyetem tér | 2623699918 (7 April 2025), 2629816868 (6 March 2026), 2630759767 (15 May 2026), 2635115393 (30 October 2026) |
+| Egyetem tér | 2623699918 (7 April 2025), 2629816868 (6 March 2026), 2630621241 (7 April 2026), 2630759767 (15 May 2026), 2635115393 (30 October 2026) |
 | Astoria | 2630041697 (27 April 2026), 2632798479 (28 August 2026) |
 
 ## Photographs
@@ -186,7 +189,7 @@ Guessed: the depth of the arcade, the number of axes to Magyar utca (four are se
 
 The second helmet: missing in the photographs of 2010 to 2016 (a box of boards stands in its place), complete in those of 2021 and later. It is nearly black, the old one is green.
 
-Guessed: number of windows of the nave and the choir, the door and the steps, all walls towards the yards. All heights may be wrong by up to four per cent, because the place of the camera on the bridge is not known better.
+Guessed: number of windows of the nave and the choir, the steps before the door, all walls towards the yards. All heights may be wrong by up to four per cent, because the place of the camera on the bridge is not known better.
 
 ### franciscan_church
 
