@@ -88,10 +88,15 @@ def striped(k, which, outline, openings=(), depth=0.25, **how):
         k.wall(1, 1, [(move(p), f) for p, f in openings], depth, outline=move(outline), **how)
 
 
-def masonry(k, which, outline, rims=(), covered=(), depth=0.25, x0=0.0, **how):
-    """The same wall for the nearest level in single courses: light stone in blocks, three rows of bricks. rims: [(outline of a raised frame, [openings in it]), ...]; covered: parts behind something raised.
-    Each course has corners of its own, so the dark behind a frame or under a ledge stays where it is. x0: place of an upright joint (the blue crosses stand on the joints)."""
+def masonry(k, which, outline, rims=(), covered=(), depth=0.25, x0=0.0, margin=0.09, **how):
+    """The same wall for the nearest level in single courses: light stone in blocks, three rows of bricks. rims: [(outline of a raised frame, [openings in it]), ...]; covered: parts behind something raised;
+    margin: wall round a frame that belongs to its piece. Each course has corners of its own, so the dark behind a frame or under a ledge stays where it is. x0: place of an upright joint (the blue crosses stand on the joints)."""
     how = {"glass": d.pane(k, "glass"), **how}
+    if k.lod == 2:                                                     # the field inside has corners of its own, away from the dark under the cornice and beside the towers
+        field = outline.buffer(-0.7, join_style="mitre")
+        for part in q._parts(field) + q._parts(outline.difference(field)):
+            striped(k, which, part, (), depth, **how)
+        return
     if k.lod:
         return striped(k, which, outline, [o for _, ops in rims for o in ops], depth, **how)
     z0, a, b = UPPER if which == "upper" else LOWER
@@ -104,8 +109,8 @@ def masonry(k, which, outline, rims=(), covered=(), depth=0.25, x0=0.0, **how):
                 k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=v - [x0, lo if kind == "clay" else z0])
     left, low, right, top = outline.bounds
     rows = [(kind, z0 + (a + b) * i + o, h) for i in range(math.floor((low - z0) / (a + b)), math.ceil((top - z0) / (a + b))) for kind, o, h in (("stone", 0.0, a), ("clay", a, b))]
-    for shape, ops in rims:                                            # frame with its openings, and 9 cm of wall round it
-        piece = shape.buffer(0.09, join_style="mitre").intersection(outline).difference(shapely.union_all(pieces))
+    for shape, ops in rims:                                            # frame with its openings, and some wall round it
+        piece = shape.buffer(margin, join_style="mitre").intersection(outline).difference(shapely.union_all(pieces))
         with k.at(x0, 0, z0), k.use(which + "_stone"):
             k.wall(1, 1, [(move(p), f) for p, f in ops], depth, outline=move(piece), **how)
         pieces.append(piece)
@@ -203,7 +208,7 @@ def hood(k, x, r, spring, r_out, z_out, foot, n_ribs, cut=None, wide=0.14, scrol
         inside = outer.difference(Polygon(q.arch_line(x, foot - 1, spring, r + wide, n))).buffer(-0.02)
         for i in range(0, n_ribs, 2):
             m = low + step * (i + 0.5)
-            p = Polygon([(x, spring), *q.arc(x, spring, r_out + 1, r_out + 1, m - step * 0.44, m + step * 0.44, 2)]).intersection(inside)
+            p = Polygon([(x, spring), *q.arc(x, spring, r_out + 1, r_out + 1, m - step * 0.44, m + step * 0.44, 2)]).intersection(inside).simplify(0.03)
             if p.area > 0.02:
                 s8.relief(k, p, 0.055)
     if rope:
@@ -223,7 +228,7 @@ def hood(k, x, r, spring, r_out, z_out, foot, n_ribs, cut=None, wide=0.14, scrol
                         k.face(p if s < 0 else p[::-1])
             for s, on in zip((-1, 1), scrolls):
                 if on:
-                    q.oval(k, x + s * (r_out + 0.02), foot, 0.13, 0.13, 0.13, 8)
+                    q.oval(k, x + s * (r_out + 0.02), foot, 0.13, 0.13, 0.13, 8 if r > 1.0 else 6)
                     if r > 1.0:
                         q.oval(k, x + s * (r_out + 0.02), foot, 0.06, 0.06, 0.19, 6)
             q.oval(k, x, z_out + r_out + 0.1, 0.12, 0.13, 0.13, 8)
@@ -469,8 +474,8 @@ def porch(k):
         return
     with k.at(0, YM):
         way = s8.box_poly(-jamb, -1.6, jamb, cap + 0.1)
-        masonry(k, "lower", s8.box_poly(-XM, -1.5, XM, cap), [(way, [(way, "open")])], [s8.box_poly(-XM, -1.5, XM, FLOOR - 0.05)], deep, reveal="cream")
-        masonry(k, "lower", s8.box_poly(-XM, cap, XM, LEDGE - 0.5), [(shapely.union_all([hooded(x, 1.95, 5.7, cap - 0.1) for x in xs]), [(p, "open") for p in circle.values()])], (), deep, reveal="terra")
+        masonry(k, "lower", s8.box_poly(-XM, -1.5, XM, cap), [(way, [(way, "open")])], [s8.box_poly(-XM, -1.5, XM, FLOOR - 0.05)], deep, margin=0.45, reveal="cream")
+        masonry(k, "lower", s8.box_poly(-XM, cap, XM, LEDGE - 0.5), [(shapely.union_all([hooded(x, 1.95, 5.7, cap - 0.1) for x in xs]), [(p, "open") for p in circle.values()])], (), deep, margin=0.3, reveal="terra")
         cuts = {-PORCH: s8.box_poly(-9, 0, -PORCH / 2, 9), 0.0: s8.box_poly(-PORCH / 2, 0, PORCH / 2, 9), PORCH: s8.box_poly(PORCH / 2, 0, 9, 9)}
         for x in xs:
             hood(k, x, r, spring, 1.95, 5.7, cap - 0.1, 23, cuts[x], 0.32, (x < 0, x > 0))
@@ -498,7 +503,7 @@ def porch(k):
                         k.lathe([(0.2, FLOOR), (0.2, FLOOR + 0.12), (0.165, FLOOR + 0.24), (0.15, 4.36), (0.19, 4.38), (0.19, 4.45)], 9, x + o, y, crease=40)
                         if k.lod == 0:
                             for z in (1.95, 3.45):
-                                k.lathe([(0.16, z), (0.195, z + 0.05), (0.195, z + 0.1), (0.16, z + 0.15)], 7, x + o, y, crease=30)
+                                k.lathe([(0.16, z), (0.2, z + 0.075), (0.16, z + 0.15)], 7, x + o, y, crease=30)
         y1, x1 = 4.4, 4.75                                             # room of the porch
         steps = 5
         with k.use("floor"):
@@ -665,9 +670,9 @@ def tower(k, s):
     if k.lod == 0:
         with k.use("iron"):
             for z, r in ((24.62, 0.02), (24.0, 0.014), (24.4, 0.012)):
-                k.tube([(x + 1.12 * math.cos(a), YS + 1.12 * math.sin(a), z) for a in np.linspace(0, 2 * math.pi, 19)], r, 3, caps=False)
+                k.tube([(x + 1.12 * math.cos(a), YS + 1.12 * math.sin(a), z) for a in np.linspace(0, 2 * math.pi, 15)], r, 3, caps=False)
             for i in range(30):
-                a = 2 * math.pi * i / 30
+                a = 2 * math.pi * i / 20
                 k.box(0.02, 0.02, 0.78 if i % 5 else 0.95, x + 1.12 * math.cos(a), YS + 1.12 * math.sin(a), 23.88)
     elif k.lod == 1:
         with k.use("gate"):
@@ -736,7 +741,7 @@ def houses(k):
                 k.face([(a1, y1, low), (a, YW, low), (a, YW, top + 0.04), (a, y0, top + 0.04), (a, y0, z), (am, ym, z + h), (a1, y1, z - 0.4)])
             if i != 0:
                 k.face([(b, YW, low), (b1, y1, low), (b1, y1, z - 0.4), (bm, ym, z + h), (b, y0, z), (b, y0, top + 0.04), (b, YW, top + 0.04)])
-        q.yard_wall(k, (b1, y1), (a1, y1), -1.5, z - 0.4, rows, 3.3, 1.1, 2.0, "plaster")
+        q.yard_wall(k, (b1, y1), (a1, y1), -1.5, z - 0.4, rows, 4.2, 1.1, 2.0, "plaster")
         n = 4 if i == 1 else 2
         along = [(b - a) * (j + 0.7) / (n + 0.4) for j in range(n)]
         q.skylights(k, (a, y0, z), (b, y0, z), (a, ym, z + h), [(s, 2.2) for s in along])

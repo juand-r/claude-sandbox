@@ -47,6 +47,7 @@ def materials(k):
     k.material("frame", FRAME, rough=0.45)
     k.material("granite", "#262220", rough=0.25, pattern="ashlar", size=(0.6, 0.6), color2="#3a3431", line=0.006)
     d.glass(k, "glass", "#33434f", FRAME, size=(0.62, 1.24), line=0.08, lit=0.35)
+    d.glass(k, "hall", "#33434f", FRAME, size=(0.62, 1.24), line=0.08, lit=0.9)
     d.glass(k, "small", "#2e3a43", FRAME, size=(0.47, 1.2), line=0.07, lit=0.35)
     k.material("shop", "#23292b", rough=0.08, kind="window", pattern="panes", size=(1.16, 4.2), color2="#8d6237", line=0.07, lit=0.8)
     k.material("case", "#b9bdb8", rough=0.2, kind="window", lit=0.6)
@@ -173,8 +174,8 @@ def great_window(k, hole, deep):
     piers = [s8.box_poly(s * 2.18 - 0.35, 4.9, s * 2.18 + 0.35, 25.3) for s in (-1, 1)]
     beams = [s8.box_poly(-6.3, a, 6.3, b) for a, b in TRANSOMS]
     if k.lod == 2:
-        with k.use("glass_far"):
-            g7.plane(k, hole, 0.0)
+        with k.use("hall_far"):
+            g7.plane(k, hole, 0.0, aux=0.3)
         with k.use("pink"):
             for p in (*piers, *beams):
                 x0, z0, x1, z1 = p.intersection(hole).bounds
@@ -186,8 +187,9 @@ def great_window(k, hole, deep):
                 k.face([(x0, -0.08, z0), (x1, -0.08, z0), (x1, -0.08, z1), (x0, -0.08, z1)])
         return
     with k.at(0, deep - 0.05):
-        with k.use(d.pane(k, "glass")):
-            k.wall(1, 1, (), outline=hole)
+        with k.use(d.pane(k, "hall")):                                 # each field is a piece of its own with a light of its own in the evening
+            for part in q._parts(hole.difference(shapely.union_all([*piers, *beams]).buffer(-0.03))):
+                g7.plane(k, part, 0.0, aux=k.rng.random())
         with k.use("pink"):
             for p in piers:
                 s8.relief(k, p.intersection(hole), 0.28)

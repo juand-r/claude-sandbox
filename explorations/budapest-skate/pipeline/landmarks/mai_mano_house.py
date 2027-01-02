@@ -173,7 +173,7 @@ def ground(k):
             if k.lod == 0:
                 line = q.arch_line(c, 0.97, 3.75, 1.3, n, 0.87)
                 q.moulding(k, line, [(0.0, 0.0), (-0.02, 0.1), (-0.1, 0.14), (-0.2, 0.2), (-0.26, 0.12), (-0.26, 0.0)])
-                d.beads(k, d.offset(line, -0.11), 0.15, 0.055, 0.06, y=-0.12, n=5)
+                d.beads(k, d.offset(line, -0.11), 0.18, 0.06, 0.06, y=-0.12, n=4)
             else:
                 ring(k, f, p, 0.12)
             bands = [s8.box_poly(*((a, 1.0, b, 5.14) if s > 0 else (-b, 1.0, -a, 5.14))) for a, b in STRIPS]
@@ -182,7 +182,7 @@ def ground(k):
                 s8.relief(k, g, 0.1) if k.lod == 0 else g7.plane(k, g, -0.1)
                 if k.lod == 0:
                     for r in _parts(g.buffer(-0.05, join_style="mitre")):
-                        d.beads(k, list(r.exterior.coords)[:-1], 0.17, 0.05, 0.06, y=-0.1, n=4, closed=True)
+                        d.beads(k, list(r.exterior.coords)[:-1], 0.22, 0.055, 0.06, y=-0.1, n=4, closed=True)
             if k.lod == 0:                                             # leaves in the spandrels of the shop arches and in the narrow fields beside them
                 for t in (-1, 1):
                     d.vine(k, [(c + t * (x - c), z) for x, z in d.spiral(c + 1.3, 4.86, 0.2, 0.04, 200, -230, 10)][::t], 0.1, 0.1)
@@ -262,7 +262,7 @@ def first(k):
                 if k.lod == 0:                                         # carved strip: head, leaves, hanging fruit
                     s8.block(k, x - 0.24, x + 0.24, 9.9, 10.12, 0.26)
                     d.mask(k, x, 9.56, 0.3, 0.46, 0.2, y=-0.15)
-                    d.fruit(k, x, x, 9.28, 0.0, 0.11, y=-0.14, n=9, z1=7.7)
+                    d.fruit(k, x, x, 9.28, 0.0, 0.12, y=-0.14, n=7, z1=7.7)
                     d.acanthus(k, x, 7.3, 0.3, 0.44, 0.12, y=-0.15)
                     s8.block(k, x - 0.23, x + 0.23, 6.7, 6.9, 0.22)
             s8.block(k, c - h - 0.5, c + h + 0.5, 10.12, 10.42, 0.28)
@@ -319,7 +319,7 @@ def figure(k, x, y, z, h, left):
         k.box(0.78, 0.5, 0.26, x, y, z)
     if k.lod == 0:
         with k.use("statue"):
-            d.person(k, MUSE + child(0.36, -0.12, 0.55, -1) if left else MUSE2 + child(-0.38, -0.12, 0.5, 1), h, x + (-0.1 if left else 0.06), y, z + 0.26, tris=950, res=0.03, smooth=0.3)
+            d.person(k, MUSE + child(0.36, -0.12, 0.55, -1) if left else MUSE2 + child(-0.38, -0.12, 0.5, 1), h, x + (-0.1 if left else 0.06), y, z + 0.26, tris=650, res=0.03, smooth=0.3)
     else:
         with k.use("statue"):
             k.lathe([(0.24, z + 0.26), (0.18, z + 0.9), (0.24, z + 1.4), (0.07, z + 1.55), (0.1, z + 1.75), (0.0, z + 1.9)], 5, x, y)
@@ -376,7 +376,7 @@ def side_bay(k, s):
         if k.lod == 0:
             s8.relief(k, Polygon([(c - 0.3, 14.1), (c + 0.3, 14.1), (c + 0.36, 14.55), (c + 0.18, 14.98), (c, 15.06), (c - 0.18, 14.98), (c - 0.36, 14.55)]), 0.16, y=-0.38)
             for t in (-1, 1):
-                d.fruit(k, c + t * 0.1, c + t * 0.68, 13.9, 0.16, 0.05, y=-0.23, n=6)
+                d.fruit(k, c + t * 0.1, c + t * 0.68, 13.9, 0.16, 0.055, y=-0.23, n=5)
         for t in (-1, 1):
             x = c + t * 0.95
             if k.lod == 0:                                             # foot, decorated drum and capital of the column
@@ -470,7 +470,7 @@ def glass_bay(k):
                             for t in (-1, 1):
                                 for q_ in range(2 if m == 3 else 1):
                                     e = c + t * (0.26 + 0.45 * q_)
-                                    d.vine(k, [(e + t * (x - e), z) for x, z in d.spiral(e, (z0 + z1) / 2, 0.19, 0.04, 190 if q_ % 2 else 90, -260 if q_ % 2 else 470, 9)][::t], 0.045, 0.045)
+                                    d.vine(k, [(e + t * (x - e), z) for x, z in d.spiral(e, (z0 + z1) / 2, 0.19, 0.04, 190 if q_ % 2 else 90, -260 if q_ % 2 else 470, 7)][::t], 0.05, 0.045)
                                     d.acanthus(k, e + t * 0.22, z0 + 0.12, 0.14, 0.34, 0.05)
                         else:
                             g7.plane(k, frame.difference(head), -0.02)
@@ -546,10 +546,10 @@ def third(k):
             for x in (-5.5, -5.05, -3.2, -2.7, -0.95, 0.95, 2.7, 3.2, 5.05, 5.5):
                 s8.block(k, x - 0.09, x + 0.09, FRIEZE + 0.3, FRIEZE + 0.78, 0.34)
                 d.acanthus(k, x, FRIEZE + 0.12, 0.2, 0.5, 0.2, y=-0.1)
-            s8.dentils(k, [(-w, 0.0), (w, 0.0)], 0.2, 0.1, 0.26, 0.1, 18.8)
+            s8.dentils(k, [(-w, 0.0), (w, 0.0)], 0.26, 0.13, 0.26, 0.1, 18.8)
         with k.use("yellow"):
             for a, b in ((-4.9, -4.3), (-3.95, -3.35), (-2.55, -1.85), (-1.8, -1.1), (-0.8, 0.0), (0.0, 0.8), (1.1, 1.8), (1.85, 2.55), (3.35, 3.95), (4.3, 4.9)):
-                d.fruit(k, a, b, 18.66, 0.2, 0.065, y=-0.06, n=7)
+                d.fruit(k, a, b, 18.66, 0.2, 0.075, y=-0.06, n=5)
             for x in (-4.12, 4.12):                                    # palette of a painter between two garlands
                 d.boss(k, x, 18.5, 0.19, 0.15, 0.07, y=-0.06, n=8)
 

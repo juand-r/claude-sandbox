@@ -108,12 +108,12 @@ def surround(k, x, kind, z0, z1, wide, rich=True, rope=True):
         for o in edges:                                                # pilasters with candelabra and capitals
             s8.block(k, x + o - 0.13, x + o + 0.13, z0, spring - 0.05, 0.09)
             s8.block(k, x + o - 0.17, x + o + 0.17, spring - 0.3, spring, 0.17)
-            d.beads(k, [(x + o, z0 + 0.1), (x + o, spring - 0.34)], 0.27, 0.12, 0.07, y=-0.085, n=4, long=0.07)
+            d.beads(k, [(x + o, z0 + 0.1), (x + o, spring - 0.34)], 0.34, 0.12, 0.07, y=-0.085, n=4, long=0.09)
         for o, w in KINDS[kind]:
             r = w / 2
-            d.beads(k, q.arc(x + o, spring, r + 0.15, r + 0.15, 2, 178, 8), 0.23, 0.1, 0.08, n=4, long=0.1)
+            d.beads(k, q.arc(x + o, spring, r + 0.15, r + 0.15, 2, 178, 8), 0.3, 0.12, 0.08, n=4, long=0.1)
             a = 180 if o == 0 or o < 0 else 148
-            q.moulding(k, q.arc(x + o, spring, r + 0.33, r + 0.33, 0 if o >= 0 else 32, a, 6), [(0.07, 0.0), (0.05, 0.12), (-0.06, 0.12), (-0.08, 0.0)])
+            q.moulding(k, q.arc(x + o, spring, r + 0.33, r + 0.33, 0 if o >= 0 else 32, a, 5), [(0.07, 0.0), (0.05, 0.12), (-0.06, 0.12), (-0.08, 0.0)])
     return raised
 
 
@@ -129,7 +129,7 @@ def panel(k, x, w, z0, z1, y=0.0, knobs=True):
     with k.use("relief"):
         m, r = (z0 + z1) / 2, (z1 - z0) * 0.34
         for s in (-1, 1):
-            d.vine(k, [(x + s * u, v) for u, v in d.spiral(w * 0.25, m, r, 0.03, 180, -200, 5)][::s], 0.075, 0.06, y=y)
+            d.vine(k, [(x + s * u, v) for u, v in d.spiral(w * 0.25, m, r, 0.03, 180, -200, 4)][::s], 0.075, 0.06, y=y)
         d.beads(k, [(x - 0.05, m), (x + 0.05, m)], 0.1, 0.07, 0.07, y=y, n=5, long=r * 0.9)
 
 
@@ -268,7 +268,7 @@ def canopy_figure(k, x):
     with k.at(x, 0):
         with k.use("relief"):
             k.lathe([(0.05, 5.45), (0.14, 5.7), (0.36, 6.08), (0.36, 6.22)], 6, 0, -0.16)
-            d.person(k, HERALD, 1.15, 0, -0.2, 6.22, tris=170, res=0.05)
+            d.person(k, HERALD, 1.15, 0, -0.2, 6.22, tris=140, res=0.05)
             s8.block(k, -0.34, 0.34, 7.44, 7.56, 0.44)
             for s in (-1, 1):
                 k.tube([(s * 0.27, -0.36, 6.22), (s * 0.27, -0.36, 7.44)], 0.035, 4, caps=False)
@@ -327,13 +327,13 @@ def middle(k):
             for x, r in ARCHES:
                 if k.lod == 0:
                     line = q.arc(x, SPRING, r, r, 0, 180, 14)
-                    q.moulding(k, line, [(0.0, 0.0), (-0.04, 0.12), (-0.1, 0.08), (-0.34, 0.1), (-0.39, 0.19), (-0.49, 0.18), (-0.51, 0.0)])
+                    q.moulding(k, line, [(0.0, 0.0), (-0.05, 0.11), (-0.34, 0.1), (-0.39, 0.19), (-0.49, 0.18), (-0.51, 0.0)])
                 else:
                     s8.relief(k, arch(x, r, 0.5, SPRING).difference(arch(x, r)), 0.11)
         if k.lod == 0:
             with k.use("relief"):
                 for x, r in ARCHES:
-                    d.beads(k, q.arc(x, SPRING, r + 0.22, r + 0.22, 1, 179, 16), 0.25, 0.1, 0.1, y=-0.085, n=4, long=0.12)
+                    d.beads(k, q.arc(x, SPRING, r + 0.22, r + 0.22, 1, 179, 16), 0.33, 0.13, 0.1, y=-0.085, n=4, long=0.12)
                 for x in (-9.55, 9.55, -16.1, 16.1):
                     canopy_figure(k, x)
                 for x in (-13.0, 12.95):                               # crown of leaves over the outer arches
@@ -351,7 +351,7 @@ def shop_front(k, op, x, z_beam, posts):
     d.lattice(k, op, op.buffer(-0.1, join_style="mitre").difference(shapely.union_all(wood)), 0.3, 0.1, "wood", sides=False)
     with k.use("wood"):
         for s in (-1, 1):
-            d.vine(k, [(x + s * u, v) for u, v in d.spiral(0.34, z_beam + 0.5, 0.18, 0.03, 200, -230, 7)][::s], 0.06, 0.06, y=0.2)
+            d.vine(k, [(x + s * u, v) for u, v in d.spiral(0.34, z_beam + 0.5, 0.18, 0.03, 200, -230, 5)][::s], 0.06, 0.06, y=0.2)
         d.shell(k, x, z_beam + 0.34, 0.5, 0.06, y=0.2, n=5)
 
 
@@ -555,7 +555,7 @@ def pinnacle(k, x, y=0.3, top=27.5, w=0.85):
             k.plate(Polygon([(x + w * 0.42 * math.cos(t), top - 1.0 + 0.52 * math.sin(t)) for t in np.linspace(0, math.pi, 6)]), 0.3)
         for o, h in ((-w / 2 + 0.02, 0.75), (0.0, 1.05), (w / 2 - 0.02, 0.75)):
             b = top - 1.0 + (0.5 if o == 0 else 0.0)
-            k.lathe([(0.1, b), (0.1, b + 0.1), (0.04, b + 0.2), (0.0, b + h * 0.75)], 4, x + o, y - 0.18, crease=5)
+            k.lathe([(0.1, b), (0.08, b + 0.14), (0.0, b + h * 0.75)], 4, x + o, y - 0.18, crease=5)
         with k.use("relief"):
             d.shell(k, x, top - 0.98, w * 0.38, 0.1, y=y - 0.15, n=7)
             d.boss(k, x, z + 0.35, 0.17, 0.23, 0.26, y=y - 0.35, n=7)

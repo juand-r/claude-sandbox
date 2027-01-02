@@ -61,7 +61,7 @@ def chimneys(k, places, z, h=1.7):
                     k.cylinder(0.11, 0.42, x - w / 2 + w * (i + 0.5) / n, y, z + h + 0.02, 6)
 
 
-def iron_balcony(k, x0, x1, z, deep, high, slab=0.14, returns=True, posts=None, y=0.0, mat="stone", bow=0.0):
+def iron_balcony(k, x0, x1, z, deep, high, slab=0.14, returns=True, posts=None, y=0.0, mat="stone"):
     """Slab with a railing of wrought iron before a wall. The railing is a pattern on a sheet (material "rail", a lattice with scrolls) between real bars. posts: places of stronger uprights."""
     with k.at(0, y):
         with k.use(mat):
@@ -119,8 +119,3 @@ def awning(k, x0, x1, z, deep, drop, mat, valance=0.28, y=-0.1):
             if k.lod == 0:
                 for x in (x0 + 0.3, x1 - 0.3):
                     k.beam((x, y, z - 0.35), (x, y - deep + 0.05, low), 0.04)
-
-
-def scroll_end(k, x, z, r, s, dd=0.12, w=0.07, y=0.0, turns=420):
-    """Volute that rolls in at the side s."""
-    d.vine(k, d.spiral(x, z, r, r * 0.25, 90, 90 + s * turns, 12), w, dd, y, 0.6)
