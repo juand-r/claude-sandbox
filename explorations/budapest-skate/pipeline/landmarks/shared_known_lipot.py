@@ -87,28 +87,30 @@ def pane(k, poly, y, mat):
         lv.poly_face(k, poly, y, uv0=poly.bounds[:2], aux=k.rng.random())
 
 
+BEAM = 0.7                                                           # height of the cross bar that the shader draws in a window with sash="transom" (web/src/world/models.js)
+
+
 def glazed(k, poly, y, mat, nx=2, head=0.34, ny=1):
-    """Glass whose bars stand where the real window has them: a whole bar round the edge, nx sashes side by side, a cross bar with the share `head` of the height above it, ny rows of panes below.
-    The pattern of the material is stretched for this, so its `size` should be near the size of one pane and its `line` the width of a bar."""
+    """One window of the kit (kit/windows.py draws the frame all round it) with its bars where the real window has them: nx parts side by side, a cross bar with the share `head` of the height above it
+    (0: none), ny rows of panes below.  The net of the pattern is stretched for this, so `size` of the material should be near the size of one pane.
+    A window with a round head keeps its true measures there, so that the frame follows the arch; its bars stand where `size` puts them."""
     x0, z0, x1, z1 = poly.bounds
     p = k.palette[k.names[mat]]
-    (sx, sz), t, aux = p["size"], p["line"], k.rng.random()
-    cut = z1 - (z1 - z0) * head
-    parts = [(z0, cut, ny, -t / 2, 0.0), (cut, z1, 1, 0.0, t / 2)] if head else [(z0, z1, ny, -t / 2, t / 2)]
-    for a, b, n, lo, hi in parts:
+    (sx, sz), w, h = p["size"], x1 - x0, z1 - z0
+    level, transom = poly.area > 0.995 * w * h, p.get("sash") == "transom"
+    fx, cut = nx * sx / w if level else 1.0, z1 - h * head
+    if transom:
+        full = h if level or not head else h * head / (1 - BEAM)
+    else:
+        full, head = ((ny + bool(head)) * sz, head) if level else (h, 0)
+    share = BEAM if transom else ny / (ny + 1)
+    parts = [(z0, cut, 0.0, full * share), (cut, z1, full * share, full)] if head else [(z0, z1, 0.0, full)]
+    aux = k.rng.random()
+    for a, b, u, v in parts:
         for q in g8._parts(poly.intersection(sbox(x0 - 1, a, x1 + 1, b)) if head else poly):
-            v, f = g8._earcut(q)
-            uv = np.column_stack([-t / 2 + (v[:, 0] - x0) * (nx * sx + t) / (x1 - x0), lo + (v[:, 1] - a) * (n * sz + hi - lo) / (b - a)])
+            c, f = g8._earcut(q)
             with k.use(mat):
-                k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=uv, aux=aux)
-
-
-def sash(k, poly, y, mat, w=0.09):
-    """The part of a wooden frame that follows the edge of a window which is not a rectangle: a surface in the colour of the bars of the glass `mat`, just before it."""
-    for q in g8._parts(poly.difference(poly.buffer(-w, join_style="mitre"))):
-        v, f = g8._earcut(q)
-        with k.use(mat):                                             # the pattern has a bar at its origin: everything at this one point has the colour of the bars
-            k.mesh(np.column_stack([v[:, 0], np.full(len(v), y - 0.03), v[:, 1]]), f, uv=np.zeros((len(v), 2)))
+                k.mesh(np.column_stack([c[:, 0], np.full(len(c), y), c[:, 1]]), f, uv=np.column_stack([(c[:, 0] - x0) * fx, u + (c[:, 1] - a) * (v - u) / (b - a)]), aux=aux)
 
 
 def shaded(k, poly, y, closed, mat="blind", glass="glass", bars=(2, 0.34, 1)):
@@ -148,8 +150,6 @@ def front(k, L, z0, z1, rows=(), gates=(), depth=0.22, back=None, trim="trim", g
             shaded(k, p, depth, shut, r.shut[0], r.glass or glass, r.bars)
         else:
             glazed(k, p, depth, r.glass or glass, *r.bars)
-        if r.kind != "rect":
-            sash(k, p, depth, r.glass or glass)
     for r in rows:
         if k.lod == 2:
             if r.far:

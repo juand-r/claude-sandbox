@@ -41,18 +41,18 @@ def materials(k):
     k.material("tile", "#b0693a", rough=0.35, pattern="tiles", size=(0.14, 0.16), vary=0.16)
     k.material("majolica", "#33505a", rough=0.3, vary=0.14)
     k.material("field", "#42605f", rough=0.3, vary=0.16)
-    k.material("leafage", "#6f917c", rough=0.35, vary=0.14)
-    k.material("blossom", "#c06a3c", rough=0.35, vary=0.14)
+    k.material("leafage", "#688a80", rough=0.35, vary=0.14)
+    k.material("blossom", "#a9643c", rough=0.35, vary=0.14)
     k.material("gold", "#c9a04c", rough=0.4, vary=0.1)
     k.material("white", "#dcd9cd", vary=0.04, rough=CLEAN)
     k.material("pillar", "#4b444b", rough=0.3, pattern="ashlar", size=(0.6, 0.42), line=0.012, vary=0.12)
     k.material("wood", "#a8703c", rough=0.55, vary=0.1)
     k.material("oak", "#8d6b47", rough=0.6, vary=0.1)
     k.material("dark", "#5b4434", rough=0.6, pattern="planks", size=(0.2, 3.0), line=0.012, vary=0.12)
-    k.material("glass", "#2d3335", rough=0.1, kind="window", pattern="panes", size=(0.55, 1.1), color2="#7a5f45", line=0.1, lit=0.45)
-    k.material("greyglass", "#2d3335", rough=0.1, kind="window", pattern="panes", size=(0.8, 1.4), color2="#948a78", line=0.1, lit=0.45)
-    k.material("redglass", "#2d3335", rough=0.1, kind="window", pattern="panes", size=(0.6, 1.1), color2="#834a33", line=0.11, lit=0.45)
-    k.material("shop", "#2a2e30", rough=0.1, kind="window", lit=0.85)
+    k.material("glass", "#2d3335", rough=0.1, kind="window", pattern="panes", size=(0.55, 1.1), color2="#7a5f45", line=0.085, lit=0.45, sash="transom")
+    k.material("greyglass", "#2d3335", rough=0.1, kind="window", pattern="panes", size=(0.8, 1.4), color2="#948a78", line=0.085, lit=0.45, sash="transom")
+    k.material("redglass", "#2d3335", rough=0.1, kind="window", pattern="panes", size=(0.6, 1.1), color2="#834a33", line=0.09, lit=0.45, sash="transom")
+    k.material("shop", "#2a2e30", rough=0.1, kind="window", pattern="panes", size=(6.0, 6.0), color2="#6f4a2a", line=0.05, lit=0.85, inside="hall")
     k.material("blind", "#a07263", rough=0.6, pattern="rustic", size=(9.0, 0.085), line=0.007, strength=0.9, vary=0.01)
     k.material("slats", "#8a6c50", rough=0.6, pattern="rustic", size=(9.0, 0.085), line=0.007, strength=0.9, vary=0.01)
     k.material("iron", "#33373a", rough=0.45, metal=0.5)
@@ -150,8 +150,8 @@ def wall_front(k):
         pane(k, sbox(-6.47, 8.15, -5.71, 9.75), 0.2, "slats")
         with k.use("white"):                                              # light band along the whole edge of the gable
             g8.relief(k, LineString(GABLE[1:-1]).buffer(0.34, cap_style="flat", join_style="mitre").intersection(green).simplify(0.03), 0.07)
-        for x, z0, z1 in ((-8.78, 0.2, 21.9), (8.78, 0.2, 22.3), (3.1, 0.1, 5.3)):
-            s.downpipe(k, x, z0, z1, r=0.06, funnel=z1 > 9)
+        for x, z0, z1 in ((-8.8, 0.2, 21.9), (8.8, 0.2, 22.3), (3.1, 0.1, 5.3)):
+            s.downpipe(k, x, z0, z1, r=0.045, funnel=z1 > 9)
     for r in RIGHT:
         for x in r.xs if r.xs != (1.2,) else ():
             tile_sill(k, x, r.z, r.w + 0.25)
@@ -217,8 +217,6 @@ def pieces(k, poly, rows, holes):
             s.shaded(k, o, d, *shut, bars=r.bars)
         else:
             s.glazed(k, o, d, r.glass or "glass", *r.bars)
-            if r.kind == "arch":
-                s.sash(k, o, d, "glass")
 
 
 def horseshoe(k, hole=False):
@@ -379,8 +377,8 @@ def balconies(k):
                 with k.use("majolica"):                                       # lilies of iron, each with its flower
                     lv.poly_face(k, lily(L).simplify(0.008), 0, uv0=(0, 0)); lv.poly_face(k, lily(L).simplify(0.008), 0.02, flip=True)
                 with k.use("blossom"):
-                    flower(k, L / 2, 11.86, 0.13, 0.0)
-                    flower(k, L * 0.02, 11.62, 0.07, 0.0)
+                    flower(k, L / 2, 11.84, 0.095, 0.0)
+                    flower(k, L * 0.02, 11.62, 0.06, 0.0)
     wooden_bay(k)
 
 
@@ -520,13 +518,13 @@ def bay(k):
                         with k.use("blossom" if j % 3 != 2 else "gold"):
                             flower(k, x, z, 0.065, 0.06)
                     for w_ in (20, 95, 170, 245, 320):
-                        with k.use("leafage" if (w_ + j) % 3 else "ears"):
+                        with k.use("leafage" if (w_ + j) % 3 else "majolica"):
                             leaf(k, x + 0.13 * math.cos(math.radians(w_ + 25 * j)), z + 0.13 * math.sin(math.radians(w_ + 25 * j)), 0.16, w_ + 25 * j, -0.065)
                 with k.use("blossom"):                                      # flowers over the windows of the first floor
                     g8.relief(k, Polygon([(b, 9.62), (d, 9.62), (d, 9.76), ((b + d) / 2, 9.9), (b, 9.76)]), 0.07, 0.02)
                 with k.use("white"):
                     for x in (b + 0.12, d - 0.12):
-                        flower(k, x, 9.74, 0.11, 0.07)
+                        flower(k, x, 9.74, 0.08, 0.07)
                 with k.use("gold"):                                         # golden fans under the roof
                     for q in (-1, 1):
                         x = (b + d) / 2 + q * 0.27
@@ -592,18 +590,19 @@ def bay(k):
             with k.along(out[i], out[i + 1]) as L:
                 with k.use("tile"):
                     s.slab(k, 0, L, 19.6, 19.72, 0.08, ends=False)
-                with k.use("majolica"):
-                    k.box(L, 0.1, 0.1, L / 2, 0.08, 20.0, bottom=True)
-                    for u in (0.05, L / 2):
-                        k.box(0.08, 0.08, 0.35, u, 0.08, 19.72)
-        with k.use("majolica"):                                           # two carved posts before the window of the fourth floor
+                with k.use("pillar"):
+                    k.box(L, 0.1, 0.1, L / 2, 0.08, 20.05, bottom=True)
+                    for u in (0.05, L / 3, L * 2 / 3) if k.lod == 0 else ():
+                        k.box(0.1, 0.1, 0.35, u, 0.08, 19.72)
+        with k.use("pillar"):                                           # two carved posts before the window of the fourth floor
             for x in (-2.75, -0.55):
-                k.box(0.34, 0.34, 1.75, x, -0.3, 19.7)
-                k.lathe([(0.24, 21.4), (0.25, 21.6), (0.19, 21.95), (0.08, 22.15), (0.0, 22.2)], 8, x, -0.3, crease=50)
-                with k.at(x, -0.47, 21.55):                                      # the face of a bird on each
+                k.box(0.34, 0.34, 2.45, x, -0.3, 19.7)
+                k.box(0.44, 0.44, 0.12, x, -0.3, 21.35, bottom=True)
+                k.lathe([(0.24, 22.1), (0.26, 22.35), (0.2, 22.75), (0.09, 22.98), (0.0, 23.02)], 8, x, -0.3, crease=50)
+                with k.at(x, -0.47, 22.3):                                      # the face of a bird on each
                     cv.carve(k, [(0, -0.02, 0.0, 0.16, 0.06, 0.2), ("cap", 0, -0.08, 0.05, 0, -0.14, -0.08, 0.035, 0.02), *cv.both([(0.075, -0.06, 0.08, 0.05, 0.05, 0.05), ("cap", 0.1, -0.03, -0.1, 0.12, -0.03, -0.9, 0.04, 0.04)])], 90, "pillar")
-            k.box(2.0, 0.25, 0.22, -1.65, -0.25, 20.95, bottom=True)
-        pane(k, sbox(-2.6, 19.5, -0.7, 20.95), -0.12, "blind")
+            k.box(2.0, 0.25, 0.24, -1.65, -0.25, 21.6, bottom=True)
+        pane(k, sbox(-2.6, 19.5, -0.7, 21.6), -0.12, "blind")
 
 
 # ---- behind the front ----------------------------------------------------------------------------------------------------------------------------
