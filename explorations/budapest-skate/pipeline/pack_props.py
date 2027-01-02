@@ -90,6 +90,8 @@ def collect(o):
                 if array not in special:
                     unknown[array, word] = len(m)
                 continue
+            if not K.FROM[array, word]:                            # jets out of the pavement: no basin and no bowl stands there
+                continue
             choice = np.array([K.NUMBER[n] for n in K.FROM[array, word]])
             kind = choice[(seeded(m["e"], m["n"], 1) * len(choice)).astype(int)]
             tint, scale, stands = 0, 1.0, 0

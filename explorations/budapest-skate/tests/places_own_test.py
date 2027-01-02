@@ -29,13 +29,14 @@ def test_places_name_what_exists():
     numbers = list(K.trades())
     first = numbers.index("kadar")
     for osm, place in TABLE["places"].items():
-        axes = [a for f in place["fronts"] for a in range(f["axis"], f["axis"] + f.get("axes", 1))]
+        axes = [a for f in O.fronts(osm) for a in range(f["axis"], f["axis"] + f.get("axes", 1))]
         assert len(axes) == len(set(axes)), f"{osm}: two fronts in one axis"
-        for f in place["fronts"]:
+        for f in O.fronts(osm):
             assert numbers.index(f["trade"]) >= first, f"{osm}: {f['trade']} is a trade of the rules"
         for q in place["signs"]:
             assert q["form"] in R.FORM_OF and q["colour"] in R.COLOURS, q
             assert q["z"] - q["h"] / 2 > 0.3 and q["w"] > 0 and q["text"], q
+            assert "out" not in q or q["z"] - q["h"] / 2 > 2.3 and q["out"] < 2.55, f"{osm}: nobody fits under this canopy, or it reaches farther than a sign can tell"
 
 
 def test_every_place_of_the_table_is_on_the_map():
@@ -51,7 +52,7 @@ def test_the_table_wins_over_the_rules():
     known = set(T.FIELDS) | {"paintedFoot"}
     for house, entry in TABLE["houses"].items():
         assert set(entry["look"]) <= known, f"{house}: no such field: {set(entry['look']) - known}"
-    assert O.look("no such house") == {} and O.place("no such place") is None
+    assert O.look("no such house") == {} and O.place("no such place") is None and O.fronts("no such place") == []
 
 
 def test_forms_have_the_same_numbers_in_the_game():

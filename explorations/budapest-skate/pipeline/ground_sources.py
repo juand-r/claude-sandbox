@@ -60,6 +60,8 @@ def carriageway_class(surface):
 def footway_class(t, default):
     """(class, surface) of a footpath; `default` when it has no surface tag."""
     s = t.get("surface") or default
+    if t.get("footway") == "sidewalk" and s in EARTH:
+        return "path", "compacted"                                  # what the map calls a pavement of dirt is a walk trodden hard, light as sand (the quay below Széchenyi rakpart), not mud
     if s in SETT:
         return "setts", s
     if s in ("wood", "metal", "metal_grid"):
@@ -85,6 +87,11 @@ BUILT_ON = {"industrial": "industry", "commercial": "industry", "retail": "indus
             "plant_nursery": "field", "greenhouse_horticulture": "field", "orchard": "field", "vineyard": "field"}
 PUBLIC = {"school", "kindergarten", "university", "college", "hospital", "clinic", "social_facility",
           "community_centre", "townhall", "police", "fire_station", "childcare"}
+
+
+def flat_fountain(t):
+    """Jets straight out of the pavement, without a basin: one walks through them."""
+    return t.get("fountain") == "splash_pad" or "interaktív" in t.get("name", "")
 
 
 def area_source(t, area):
@@ -123,6 +130,8 @@ def area_source(t, area):
         c, s, paved = carriageway_class(surface)
         lift = LOW if paved and t.get("parking") != "on_kerb" else RAISED
         return ("parking" if paved else c), s, lift, P_PARKING + (0.5 if am == "parking_space" else 0)
+    if am == "fountain" and flat_fountain(t):
+        return "plaza", surface or "paving_stones", RAISED, P_POOL
     if am == "fountain" or lei == "swimming_pool":
         return "water", "fountain" if am == "fountain" else "pool", RAISED, P_POOL
     if nat == "water" or land in ("basin", "reservoir") or t.get("waterway") in ("riverbank", "dock"):

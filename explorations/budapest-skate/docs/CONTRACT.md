@@ -87,6 +87,7 @@ ground). `kind`: 0 roof slope, 1 gable wall, 2 flat roof, 3 parapet or upstand.
 `walls.pkl`: dict `id -> list of (e0, n0, e1, n1, z0, z1, kind)`: outer walls, walked counter-clockwise so that the outside is on the
 right-hand side of p0->p1 when seen from above, `z` in metres above the building's ground, `kind`: 0 street side,
 1 courtyard, 2 exposed party wall (fire wall, no windows), 3 other open side. Wall parts hidden by a neighbour are left out.
+A paved square counts as a street, and so does a park for the houses that bear its name (until 2 January 2027 only roads counted: 304 houses, among them most of Liszt Ferenc tér, had a blank brick wall or the galleries of a yard as their front).
 
 ### ground.pkl (owner: ground)
 Planar partition of the ground, without gaps or overlaps, once by class name (`"road"` -> list of polygons with surface and lift) and once by region (`(rx, rn)` -> everything in that region). Classes:

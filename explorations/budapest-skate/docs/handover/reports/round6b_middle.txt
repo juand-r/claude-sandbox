@@ -1,0 +1,101 @@
+Checks of round 6b, area "middle" (the middle of the city), 2 January 2027. The pictures named here lay in the scratch folder and are not kept.
+
+Written from data, from the ride without a browser and from the pictures that existed. My own pictures at tier low (115 places: the named places, 24 views, 47 rooms, 27 signs) wait for a place at the browser since 02:58; this list is replaced when they are there.
+Pictures: the folder middle/pics beside this file.
+
+## Worst first
+
+0. **Added 03:38 UTC: the Anker palace (Anker-ház, Deák Ferenc tér 6, house r12944) is a plain red brick house of six storeys in the game.** In reality it is the building that everybody at Deák tér sees: ochre yellow, a pediment on six giant columns, a tower with a steep grey metal roof behind it, a round corner turret with a dome at each end of the front. No tower, no domes, no columns, wrong colour. Nobody has it on a list (not in round6c.js). Pictures: pics/anker_photograph_2024.jpg (Jorge Franganillo, 25 November 2024, CC BY 2.0) and pics/anker_game.png (your land_13_deak).
+   **Model made (03:50 UTC): branch round6b-middle, commit 6ae3e725, pipeline/landmarks/anker_house.py**; beside the photograph from the same place: pics/anker_model_beside.png. Proof in the game is still waiting for a browser.
+   What it needs (region 1,-1 only, and the words of all regions because of the hotel): copy anker_house.bin and .json from my worktree, folder web/data/landmarks (real files there, not links), into web/data/landmarks, or run python landmarks/anker_house.py (2 minutes);
+   python pack_landmarks.py anker_house; facade_table.py; pack_ground.py, pack_buildings.py, pack_shops.py for region 1,-1; pack_names.py words; pack_names.py; pack.py all; pack_far.py.
+   The same commit: Hotel Memories with its canopy and the colours of its front (places_own.json), panelling of Kádár in orange brown (program only; the lobby behind the door needs pack_rooms.py).
+
+1. **Hotel Memories Budapest: the sign hangs at the right place, the expected place in our notes is wrong; what it looks like is wrong.**
+   The sign hangs on the cut corner (x 1525.8, z 142.3, looks to 98 degrees, 5.6 m from the map's point). places.md and HANDOVER.md want it at x 1522.8, z 147.6 on the wall of Wesselényi utca. The hotel's own page (hotel-memories-budapest.com, robots.txt allows everybody; the page draws its own corner in 3D, in metres, with the map's point as origin) has the front door exactly on the cut corner:
+   a door 2.3 m wide under a black canopy, half round, 4.1 m wide, 1.55 m deep, its band 3.28 to 3.92 m above the pavement with HOTEL MEMORIES / BUDAPEST in white around it; text: "Look for the black canopy with our name". So do not move the sign.
+   Wrong: in the game a flat board 4 x 0.5 m hangs 3.4 m high, no canopy, and from Wesselényi utca (where one comes from Károly körút) no name is seen. Pictures memories.png, u_memories_sign.png. Above the door the real corner has a round-arched window and a round oriel from 8 to 16 m: matter for the modeller of "new-pest" in round6c.js.
+   Also there: LEVANTE, the restaurant, has its entrance at x 1519.2, z 151.9 (fourth axis from the corner) and awnings at axes 3 and 5 to 8; the game has its sign at x 1514.1, z 157.9. Near enough.
+   State: open; a canopy of its own can be made in places_own.json when the forms allow it (I look at that next).
+
+2. **Kádár Étkezde: very near to the photographs** (picture kadar_beside_photographs.jpg). What differs, the most visible first:
+   a) In the photograph of the front bare wall goes on for at least 2.5 m to the right of the door's surround (pier, then the dirty part); in the game the broad arched window begins 1.5 m beside it.
+   b) The courses of the plaster are about 0.63 m high in the photograph, with dark deep joints; in the game 0.49 m, joints pale and shallow (the shader divides the ground floor into courses of about 0.45 m for every house with "rustic" 1, glsl.js line 192; there is no number for broader ones).
+   c) The grey paint climbs in steps to the height of the ovals to the right of the right oval (older photograph); in the game it is level. Guess: leave it.
+   d) The handle of the door is a thick black cross at the nose (kadar_nose_june.png); a slim lever in the photograph from inside.
+   e) The panelling is nearly black brown; in the photograph orange brown pine, the brightest thing in the room.
+   Final judgement when my pictures of the packed city are there.
+
+## Good
+
+- **The walls along the Danube are gone** at the camera of the person's screenshot (u_walls.png): low rubble edge of the quay, gangway from the edge to the pontoon and the boat.
+- **Gangway of the screenshot (head at 384.9, 102.1, -425.8):** ridden with the skating of the game: quay, gangway, pontoon, boat, back to the quay in 26 s, nothing in the way.
+- **All landing stages between Margaret Bridge and Liberty Bridge on both banks (54 gangways): quay, gangway and pontoon reached at every one.** Onto the boat with a hop from the pontoon: reached at all 22 stages that have a tour boat or a BKK boat beside the pontoon (deck 97.5 m, or the roof at 99.5 m). Ships for hotels and restaurants lie 9 to 23 m off the pontoon; they are not meant to be boarded.
+- **Signs against the map** (shops_check.py, regions of districts V, VI, VII and what lies around): 6,467 places, 5 without a sign (Magyar Nemzeti Múzeum, Lehel Csarnok, Vígszínház, New York Café, Zsófia rendezvényhajó), middle distance 0.71 m, 98.2 % within 3 m, none beyond 6 m, no sign covers another, no door behind a sign.
+- Thirty hotels, cafés and shops by chance in V, VI, VII: all thirty hang on the wall of the map's point, 0.0 to 4.3 m from it.
+- Kind of shop against the room behind its glass, all 13,900 places with a window: every kind gets the room that belongs to it (bank, exchange, post and travel share the office; museums and galleries share the gallery).
+
+## Known to others
+
+- Stairs into the river at 152, 125 (landing_stages test fails there): owner "ground" has it on its list.
+
+
+## Added at 04:00 UTC
+
+- Károly körút 25 (w259518683, beside Deák tér): dark red-brown brick with iron balconies in reality, pale render in the game. Repaired as an entry in docs/facades.json (commit on round6b-middle).
+- **Well-known houses of the middle that are in no list of the designers (list_1 to list_7, list_later), in no branch and not in docs/facades.json**, so their fronts are chance: Corvin áruház (w261801166, Blaha Lujza tér 1-2), Roosevelt office house (r12697, Széchenyi tér 7-8),
+  ELTE main building and its neighbours on Múzeum körút 4 to 8 and Rákóczi út 5 (r1957495, r1957489, r1957486), Kúria on Markó utca 16 (r11845), old National Casino (r18027476, Kossuth Lajos utca 20), Skála Metró (w24053205), Kálvin Center (w129917691), Europeum (w308551954),
+  Eiffel Palace (r2931014), EMKE (w259003519), UNIQA (w244577226), Jálics-ház (w259154571), Fontana-ház (w227211901) and Mercure (w227211897) in Váci utca, Exe hotel (r3306962), County Hall (r12942), Zoltán utca 2-4 (r11768).
+  I cannot load photographs of them now (Commons answers 429).
+- shops_test.py and shops_check.py report a flood of missing signs as soon as places_own.json has a new text and pack_names.py has not run over the whole city (all word numbers shift). With the right numbers the test passes for 1,-1 1,0 0,-2 -2,-1 and the hotel's sign hangs 0.7 m from its place.
+
+
+## Added at 04:37 UTC: what the 24 views and the rooms showed
+
+Repaired on round6b-middle (each needs the packing at the end of this list):
+
+- **Houses on squares without a carriageway had a blank brick fire wall or the galleries of a yard as their front: 304 houses**, among them Liszt Ferenc tér 3, 4, 5, 7, 9, 10 (Café Vian hung on a bare brick wall, pics/before_liszt9.png), the courts of Gozsdu udvar (Király utca 13), Horváth Mihály tér 8, 16, 17, Kamermayer Károly tér, Üllői út 1 at Kálvin tér, Piarista köz 1. Cause: buildings_walls.py took only roads for a street. Commit d6fd35cc, test tests/walls_front_test.py.
+- **Anker palace**: seen in the game without the old brick house in it (pics/after_anker.png). It needs region 1,0 too: the old house belongs to 1,0, its front stands in 1,-1.
+- **Kálvin tér**: the long glass roof over the tram stop was missing, and the three glass shells were flat slabs, one with a red tiled gable on brick walls. Model kalvin_roofs (pics/after_kalvin.png beside the photograph of 2024).
+- **Szabadság tér**: the interactive fountain was a pond of 300 m2 with a rim of rock (pics/before_fountain.png). Now pavement with rows of jets (model szabadsag_fountain). Splash pads elsewhere lie on pavement too.
+- **Quay below Széchenyi rakpart**: 218 m of dark brown mud (pics/before_quay.png), because the map says surface=dirt for the pavement; now light trodden gravel, as in the aerial photograph.
+- Darker rectangles with sharp edges around gates on plain walls (Klauzál tér 9): pack_pieces.py.
+
+Open:
+
+- **Thonet court (Thonet-udvar, r936998, Apáczai Csere János utca 10, beside the Vigadó)**: a rich sandstone palace with quoins, pediments and statues in reality (photograph "Apáczai Csere János utca 10. szám.jpg", 2026, CC BY 4.0, in middle/pics/commons), bare grey render without ornament in the game (pics/thonet_court_game.png). It is in the list of the designers (houses/list_1.json), so it may come with their part: look at it after the merge.
+- North court of the Fisherman's Bastion: the curved flight of five steps round the lower part of the court is missing, the court is flat (pics/bastion_no_steps.png, photograph of 2012 in ref/landmarks/fishermans_bastion/04.jpg). In the middle of it the game has a pond with a rim of rock where the photograph has a round green bed.
+- A mound of paving half a metre high leans on the south side of Matthias Church (pics/matthias_mound.png, right of the middle), owner ground.
+- Kálvin tér: the tall candelabra with four bell lamps on scrolled arms are missing; plain masts stand there.
+
+## Added at 04:55 UTC: proofs and last finds
+
+Proofs in the packed private city (regions 0,0; 1,0; 1,-1), tier low: pics/after_liszt9.png and after_liszt_view.png (Café Vian has a front with windows and an awning), after_gozsdu.png, after_quay.png, after_fountain.png, after_kalvin.png, after_anker.png, after_memories.png, after_kadar_gate.png.
+
+- Fountain on Szabadság tér: good from a distance; within about 10 m the jets look like white spikes (after_fountain_near.png), because nothing moves. Moving drops need a shader: open.
+- A landmark without a collision mesh stops pack_props.py (KeyError 'cv' in landmark_solids.py). The fountain has one now.
+- The court at Gozsdu udvar (1375,-122) has a front now, but all its shops have their shutters down at 13 h.
+- Parked estate cars: near by the ends of the spoiler on the roof stand up like horns and a plate stands off the body (pics/car_spoiler.png; also in the pictures of the shops for toys, hardware, perfume).
+- Kempinski Hotel Corvinus (934,+1.65,41.6 look 172,6; pics/kempinski_door.png): bands of rough stone and a small door for a five-star hotel of glass and smooth stone: front by chance.
+- Fővám tér: rough rock lies over the pavement beside the parapet (pics/fovam_rock.png).
+- Ramp beside Nyugati: black pointed wedges hang under it (pics/f03_nyugati_level1.png).
+
+## What the lead must run after the merge (from pipeline/, in this order)
+
+1. python landmarks/anker_house.py; python landmarks/kalvin_roofs.py; python landmarks/szabadsag_fountain.py (or copy the six files from web/data/landmarks of the worktree), then python pack_landmarks.py anker_house kalvin_roofs szabadsag_fountain
+2. python pack_pieces.py
+3. python buildings_walls.py (304 houses in 59 regions change)
+4. python ground_sources.py; python ground.py (only the stale regions, then it joins)
+5. python objects_furniture.py; python objects.py join
+6. python facade_table.py
+7. python pack_ground.py; python pack_buildings.py; python pack_shops.py (all regions)
+8. python pack_names.py words; python pack_names.py (ALL regions: new words shift the numbers of all others)
+9. python pack_props.py; python pack_rooms.py
+10. python pack.py all; python pack_far.py
+11. tests: walls_front_test.py, places_own_test.py, shops_test.py, shops_check.py, landmark_solids.py anker_house kalvin_roofs szabadsag_fountain
+
+Conflicts to expect with round6b-known-*: places_own.py (keep both: the key "out" of signs from here, the part "landmarks" from there), docs/facades.json and docs/sources/known_city.md (keep both entries).
+
+## Left
+
+The open points above. Not seen in pictures: 14 of 46 kinds of shop (laundry, bank, exchange, post, convenience, china, fabric, sweets, coffee and tea, travel, lottery, repair, hotel, pawnbroker) and 21 of 26 single signs (all of them are checked in the data), the squares of the 304 houses outside Liszt Ferenc tér and Gozsdu udvar, the whole city packed with these changes.

@@ -27,7 +27,7 @@ test('the rooms hold only things that are drawn, and nothing is drawn for nothin
 });
 
 test('a room of a single place has one trade and one outfit, and its window lies in the opening', () => {
-  const own = Object.keys(TRADE).filter((t) => TRADE[t] >= OWN), named = Object.values(JSON.parse(fs.readFileSync(`${ROOT}/pipeline/places_own.json`, 'utf8')).places).flatMap((p) => p.fronts.map((f) => f.trade));
+  const own = Object.keys(TRADE).filter((t) => TRADE[t] >= OWN), named = Object.values(JSON.parse(fs.readFileSync(`${ROOT}/pipeline/places_own.json`, 'utf8')).places).flatMap((p) => (p.fronts ?? []).map((f) => f.trade));
   assert.deepEqual([...new Set(named)].sort(), own.sort(), 'the trades from OWN on are those of places_own.json'); assert.ok(own.every((t) => !TRADES[t].length && OUTFITS[t].now.length === 1 && !OUTFITS[t].old), 'each has one room, which chance does not choose');
   for (const { name, room } of rooms) if (room.window) assert.ok(room.window[0] >= 0 && room.window[0] < room.window[1] && room.window[1] <= 1, name);
 });

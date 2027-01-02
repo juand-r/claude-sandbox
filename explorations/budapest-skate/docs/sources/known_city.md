@@ -20,6 +20,9 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 | franciscan_church | Franciscan church, Ferenciek tere 9 | w24324325 | finished; compared with photographs from the square and from the corner |
 | reformed_kalvin | Reformed church, Kálvin tér 7/a | w129917687 | finished; compared with five photographs solved together |
 | university_church | University church, Papnövelde utca 5-7 | w24711190 | finished; form compared with two photographs solved together, colours with one of 2026 |
+| anker_house | Anker palace, Deák Ferenc tér 6 | r12944 | added on 2 January 2027; measured in one photograph, compared with it from the same place |
+| kalvin_roofs | roof of the tram stop and three glass shells of Kálvin tér | w409239588, w409239589, w409239592; the long roof is not on the map | added on 2 January 2027; measured in one photograph, compared with it from the same place |
+| szabadsag_fountain | interactive fountain of Szabadság tér ("Kerengő") | no house; outline w223261686 | added on 2 January 2027; rows of jets, one can skate through |
 | lutheran_deak | Lutheran church, Deák tér 4 | w24322299 | not begun |
 | wenckheim_palace | Wenckheim palace, Reviczky utca 1 | w254044422 | not begun |
 
@@ -84,6 +87,31 @@ Looked for and not found: a photograph of the front of the University church aft
 | Budapest vörösmarty ter 7-8 IMG 1058 emil gerbeaud house | 2015 | Bjoertvedt | CC BY-SA 4.0 |
 
 Guessed: the west side (Dorottya utca), the yards and the height of their glass roof.
+
+### anker_house
+
+Found missing on 2 January 2027 by the check of the middle of the city: the yellow palace with six columns, tower and two turrets, the landmark of Deák tér, was a plain house of red brick, because nobody had put it on the list.
+
+Looked at: "Budapest Deák Ferenc tér (54175977554).jpg", Jorge Franganillo, 25 November 2024, CC BY 2.0. The camera was found from three known points far away (cross and towers of Saint Stephen's Basilica, whose heights are known) and the two turrets of the
+outline of the map, with errors of 2 pixels at most; it stood at x 1136.6, z 86.0, 1.7 m above the pavement, 50.7 degrees high. Then the sight lines through the picture were cut with the plane of the front and with the axes of the turrets.
+Known from it: everything on the front above the tram, the tower, the right turret, the beginning of the side in Károly körút. Inferred: shops and doors behind the tram, the sides in Anker köz and Király utca, the yard; the roofs follow the aerial photograph of 2016.
+Left out: the worn lettering on the architrave, the damage of the plaster (the renderer makes walls old by itself).
+
+### kalvin_roofs
+
+Found on 2 January 2027 by the check of the middle of the city: three flat slabs on posts stood in the square, one of them with a red tiled gable and brick walls, and the long glass roof over the tram stop was missing.
+The map calls the three shells `building=roof` and does not say of what; the long roof is not on the map at all.
+
+Looked at: "Budapest, the Kálvin tér.jpg", Dguendel, 27 October 2024, CC BY 4.0. The camera stood at x 1633.4, z 898.5, 1.7 m above the pavement, looking to 216.8 degrees and 8.1 degrees up, 28.7 degrees high.
+Known from it: the long roof with its ribs, its rim (4.4 m at the north end, 3.9 m at the south end) and its hump (4.9 m), the glass parapets. Its line on the ground is from the state aerial photograph of 2016.
+Inferred: the round shells (only one edge is in the photograph), the number of ribs, the blue signs of the underground. The way down ends in a dark floor: the game has no underground.
+
+### szabadsag_fountain
+
+Found on 2 January 2027 by the check of the middle of the city: the map says `amenity=fountain`, and the game dug a pool of 300 m² with a rim of rough stones in the pavement. In reality there is no basin: jets come out of slots and form the walls of a room.
+
+Looked at: "Liberty Square Interactive Fountain (01).jpg" and "Liberty Square Interactive Fountain (06).jpg", Vasyatka1, 17 August 2019, CC BY-SA 4.0. Outline from the map.
+Guessed: distance of the jets (0.27 m), the gaps in the middle of the sides, the row across the middle. The jets stand still; close to them they look like white spikes, because there are no moving drops.
 
 ### torok_bank_house
 
