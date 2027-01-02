@@ -17,6 +17,7 @@ import common  # noqa: E402
 import container  # noqa: E402
 import kit  # noqa: E402
 import kit.kit as K  # noqa: E402
+from kit import windows  # noqa: E402
 from kit.site import Site  # noqa: E402
 
 FROM = common.DATA / "landmarks"
@@ -25,19 +26,25 @@ FROM = common.DATA / "landmarks"
 def _export(name, build, e=None, n=None, front=180, ground=None, rays=(96, 48, 32), threads=2, pads=(), **_):
     out = Path(sys.argv[1])
     meta, a = container.read(FROM / f"{name}.bin")
-    told = []
+    told, made = [], []
     for q in LEVELS:
         k = K._run(build, q)
         if [p["name"] for p in k.palette][:len(meta["palette"])] != [p["name"] for p in meta["palette"]]:
             raise ValueError(f"{name}: the script has other materials than the file; export it in full")
-        if k.palette != meta["palette"] and LEVELS != [0, 1, 2]:
+        if windows.unmeasured([{**p, "sized": True} for p in k.palette]) != windows.unmeasured([{**p, "sized": True} for p in meta["palette"]]) and LEVELS != [0, 1, 2]:
             raise ValueError(f"{name}: the script has other colours or more materials than the file; make all levels again (012)")
         model, light = K.lit(k, q, rays[q], threads)
         v, f = K.pack(model, k.palette, meta["unit"], light)
+        made.append((q, v, f))
         told.append(f"level {q} {meta['lods'][q]['triangles']} -> {len(f)} triangles")
-        a[f"v{q}"], a[f"i{q}"] = v, K.index_array(f, len(v))
         meta["lods"][q] = {"vertices": len(v), "triangles": len(f)}
-    meta["palette"] = k.palette
+    sized = {i for i, p in enumerate(meta["palette"]) if p.get("sized")}
+    if LEVELS == [0, 1, 2] or sized:                                # a file whose windows have no sizes yet gets them for all its levels from pack_landmarks.py
+        corners, meta["palette"] = windows.measured([(v, f) for _, v, f in made], k.palette, name, None if LEVELS == [0, 1, 2] else sized)
+    else:
+        corners, meta["palette"] = [v for _, v, _ in made], k.palette
+    for v, (q, _, f) in zip(corners, made):
+        a[f"v{q}"], a[f"i{q}"] = v, K.index_array(f, len(v))
     if pads:                                                        # the ground beside a model may be led in another way; the ground step has to run after it
         if ground is None or abs(ground - meta["place"]["y"]) > 0.002:
             raise ValueError(f"{name}: the pads hang on the height of the model, which is {ground} in the script and {meta['place']['y']} in the file")

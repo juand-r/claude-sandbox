@@ -89,8 +89,8 @@ void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
   vec3 c = m.c; float detail = saturate(1.0 - px * 6.0), j = 0.0; vec2 tilt = vec2(0.0);
   float grain = vnoise(uv * 9.0) * 0.5 + vnoise(uv * 31.0) * 0.5, wide = vnoise(uv * 0.35 + 3.1) * 0.6 + vnoise(uv * 1.3) * 0.4;
   int p = m.pattern;
-  if (p == 1 || p == 2 || p == 9) {                                // ashlar, brick, paving
-    vec4 b = blocks(uv, m.size, p == 9 ? 0.0 : 0.5, m.line, px); float k = saturate(1.6 - px / (0.35 * min(m.size.x, m.size.y)));
+  if (p == 1 || p == 2 || p == 7 || p == 9) {                      // ashlar, brick, panes of something that is no window (panels of a door, of a wall, of a roof), paving
+    vec4 b = blocks(uv, m.size, p == 7 || p == 9 ? 0.0 : 0.5, m.line, px); float k = saturate(1.6 - px / (0.35 * min(m.size.x, m.size.y)));
     c *= 1.0 + (b.x - 0.5) * 2.0 * m.vary * k; c = mix(c, m.c2, b.y * m.strength * 0.8); j = b.y; tilt = b.zw * 0.35 * m.strength;
   } else if (p == 3 || p == 11) {                                  // roof tiles, fish scales
     float row = uv.y / m.size.y, r = floor(row), u = uv.x / m.size.x + 0.5 * mod(r, 2.0), f = fract(row), k = saturate(1.6 - px / (0.4 * m.size.y));
@@ -143,6 +143,64 @@ vec3 floodColour(float kind) { return kind < 0.5 ? vec3(1.0, 0.74, 0.44) : kind 
 vec3 bakedLight(Mat m, float flood, float lamp) { return (floodColour(m.flood) * flood * flood * uNight.x + vec3(1.0, 0.78, 0.52) * lamp * lamp * 0.55) * 4.0 * uNight.z * 0.45; }
 `;
 
+// Windows of buildings whose size is known: pipeline/kit/windows.py writes it into the corners (u, v, floodlight and lamp there have another meaning) and the word "sized" into the palette.
+// A frame all round, equal parts or two casements under a transom, and behind the glass, seen at an angle, what hangs there: thin curtains, curtains drawn aside, a blind let down to some height, else a room.
+const PANE = { sized: 1, transom: 2, inside: 4, blind: 16 }, INSIDE = { home: 0, hall: 1, plain: 2 };                    // number of a window material: sized + transom + INSIDE * inside + blind (it has a colour for the blinds)
+export function paneCode(p) {
+  if (!p.sized) return 0;
+  const inside = INSIDE[p.inside]; if (inside === undefined) throw new Error('Nothing known about what is inside: ' + p.inside);
+  return PANE.sized + (p.sash === 'transom' ? PANE.transom : 0) + PANE.inside * inside + (p.blind ? PANE.blind : 0);
+}
+const WINDOWS = `
+#define THROUGH_GLASS 0.60                                         // of the light that a curtain throws back: twice through two panes that are not clean
+struct Opening { vec2 at, size; int head; float id; };             // place from its lower left corner, width and height (metres); head: 0 level, 1 flat curve, 2 round, 3 round window; id: 0..63
+Opening opening(vec2 uv, vec3 light) {
+  vec2 c = uv * 100.0 + 32768.0, five = floor(c / 2048.0); float low = floor(light.y * 255.0 + 0.5), k = floor(light.z * 255.0 + 0.5);
+  return Opening((c - five * 2048.0 - 4.0) * 0.01, vec2(low + 256.0 * mod(five.x, 2.0), floor(five.x * 0.5) + 16.0 * five.y) * 0.04, int(k / 64.0), mod(k, 64.0));
+}
+float toEdge(Opening o) {                                          // metres to the nearest edge of the hole in the wall
+  float x = abs(o.at.x - 0.5 * o.size.x), r = 0.5 * o.size.x, top = o.size.y - o.at.y;
+  if (o.head == 3) return (1.0 - length(o.at / o.size * 2.0 - 1.0)) * 0.5 * min(o.size.x, o.size.y);
+  if (o.head == 2) { float up = o.at.y - (o.size.y - r); top = up > 0.0 ? r - length(vec2(x, up)) : r; } else if (o.head == 1) top -= 0.18 * o.size.x * sq(x / r);
+  return min(min(r - x, top), o.at.y);
+}
+float covers(float d, float w, float px) { float h = max(w, 0.5 * px); return smoothstep(h + 0.5 * px, h - 0.5 * px, d) * min(1.0, 2.0 * w / max(px, 1e-4)); }     // of a bar that is w wide to each side, d metres from its middle
+void landmarkWindow(inout Surface s, Mat m, Opening o, float px, vec3 rel, vec3 N, vec3 T, vec3 B) {
+  int code = int(m.texScale + 0.5), inside = code >> 2 & 3; vec2 at = o.at, size = o.size;
+  float r1 = hash11(o.id + 0.37), r2 = hash11(o.id + 71.9), r3 = hash11(o.id + 143.1), r4 = hash11(o.id + 207.7), r5 = hash11(o.id + 311.3), fine = saturate(1.0 - px * 25.0);
+  // ---- wood ----
+  float rim = 1.3 * m.line + 0.02, edge = toEdge(o); vec2 n = max(floor(size / m.size + 0.5), 1.0), cell = size / n, bar = abs(fract(at / cell + 0.5) - 0.5) * cell, leaf = floor(at / cell);
+  if ((code & ${PANE.transom}) > 0 && size.y > 1.2 * size.x) { float beam = at.y - 0.7 * size.y; bar.y = max(abs(beam) - 0.35 * m.line, 0.0); leaf.y = step(0.0, beam); }
+  float wood = max(covers(edge, rim, px), covers(min(bar.x, bar.y), 0.5 * m.line, px));
+  // ---- behind the glass ----
+  vec3 v = vec3(dot(rel, T), dot(rel, B), -dot(rel, N)); vec2 slope = clamp(v.xy / max(v.z, 0.08 * length(v)), -5.0, 5.0);                     // metres to the side for each metre into the room
+  vec2 p = at + slope * 0.10; vec3 cloth = vec3(0.74, 0.72, 0.67), room; float cover = 0.0, fold = 1.0, high = (size.y + 0.4 - at.y) / max(slope.y, 0.03), low = (at.y + 0.7) / max(-slope.y, 0.03);
+  float ceiling = exp(-0.55 * high) * step(0.0, slope.y), ground = exp(-0.55 * low) * step(slope.y, 0.0);                                         // light from the window on them, less the deeper in the room one sees them
+  if (inside == ${INSIDE.plain}) room = m.c * (0.45 + 0.9 * hash12(leaf + o.id)) * (0.8 + 0.4 * vnoise(at * 2.3 + o.id));
+  else {
+    vec2 back = at + slope * 3.5; room = m.c * (0.30 + 0.45 * vnoise(back * vec2(1.1, 0.8) + o.id * 7.0)) + vec3(0.17, 0.16, 0.14) * ceiling + vec3(0.06, 0.04, 0.025) * ground;
+    if (inside == ${INSIDE.home}) {
+      fold = 1.0 - 0.26 * fine * (0.5 + 0.5 * sin(p.x * 46.0 + 9.0 * r3 + 1.5 * sin(p.x * 13.0)));
+      if (r1 < 0.45) cover = 0.75;                                 // a thin white curtain
+      else if (r1 < 0.72) { float side = (0.13 + 0.17 * r2) * size.x; cover = 0.92 * smoothstep(side + 0.5 * px, side - 0.5 * px, 0.5 * size.x - abs(p.x - 0.5 * size.x) + 0.10 * (1.0 - p.y / size.y)); cloth = r3 < 0.7 ? vec3(0.70, 0.67, 0.60) : vec3(0.46, 0.37, 0.28); }
+      cloth *= fold;
+      if (r4 < 0.36) {                                             // a blind, all the way down in one of five
+        float down = (r5 < 0.2 ? 1.05 : 0.10 + 0.62 * r5) * size.y, in_ = smoothstep(-0.5 * px, 0.5 * px, down - (size.y - at.y - slope.y * 0.04));
+        vec3 b = (code & ${PANE.blind}) > 0 ? m.c3 : mix(vec3(0.60, 0.56, 0.47), vec3(0.72, 0.70, 0.66), r3); b *= 1.0 - 0.40 * saturate(1.0 - px * 30.0) * smoothstep(0.70, 1.0, fract(at.y / 0.052));
+        cloth = mix(cloth, b, in_); cover = mix(cover, 1.0, in_);
+      }
+    }
+  }
+  float shade = (1.0 - 0.45 * smoothstep(0.07, 0.0, edge - rim)) * (1.0 - 0.25 * smoothstep(0.5, 0.0, size.y - at.y));                                // the frame stands before the cloth and takes light from it, most at the top
+  vec3 behind = mix(room, cloth * THROUGH_GLASS * shade, cover);
+  s.albedo = mix(behind, m.c2 * (0.90 + 0.14 * vnoise(at * 3.0 + o.id)), wood); s.rough = mix(0.06, 0.5, wood); s.model = wood < 0.5 ? MODEL_GLASS : MODEL_STANDARD; s.ao = 1.0;
+  // ---- no two panes hang alike: each shows another piece of the sky ----
+  if (wood < 0.5) { float h = o.id + leaf.x * 17.0 + leaf.y * 5.0; vec2 tilt = (vec2(hash11(h + 3.3), hash11(h + 47.1)) - 0.5) * 0.034 + 0.006 * fine * vec2(sin(at.x * 9.0 + 6.0 * r1 + 2.0 * sin(at.y * 4.0)), sin(at.y * 7.0 + 6.0 * r2)); s.normal = normalize(N + T * tilt.x + B * tilt.y); }
+  float on = step(hash11(o.id + 401.3), m.lit * uNight.y * 1.6);
+  s.glow += (1.0 - wood) * on * uNight.z * (0.45 + 0.7 * r3) * mix(vec3(1.0, 0.62, 0.30), vec3(1.0, 0.82, 0.58), r2) * mix((0.30 + 1.1 * ceiling + 0.5 * vnoise(p * 1.3 + o.id)) * (inside == ${INSIDE.hall} ? 1.4 : 1.0), 0.95 * lum(cloth) / 0.67, cover);
+}
+`;
+
 // Light of a lamp that is switched one by one: traffic lights and the lamps of cars, seen by day too.  nits: how bright its glass is; at night it only fills the eye.
 export const LAMP_GLSL = `
 vec3 lampGlow(vec3 c, float nits) { return c / max(c.r, max(c.g, c.b)) * min(nits / 133000.0 * uMisc.z, 1.6 + nits * 2e-4); }
@@ -172,6 +230,9 @@ void main() {
     if (m.kind == 2) share = mix(share, 1.0, pow(1.0 - abs(dot(N, normalize(vRel))), 5.0));             // a clear pane: the flatter one looks at it, the more it mirrors
     if (mix(solid, step(ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), share), saturate(px / m.size.x * 2.0)) < 0.5) discard;
   }
+#ifdef OLD_STONE
+  if (m.kind == 1 && m.texScale > 0.5) landmarkWindow(s, m, opening(vUv, vLight), px, vRel, N, T, B); else
+#endif
   if (m.kind == 1) applyWindow(s, m, vUv, WINDOW_ID, px, vRel);
   else {
     applyPattern(s, m, vUv, T, B, px);
@@ -193,7 +254,7 @@ void main() {
 #endif
   writeSurface(s);
 }`;
-const FS = `${COMMON}${GBUFFER_OUT}${PATTERN}
+const FS = `${COMMON}${GBUFFER_OUT}${PATTERN}${WINDOWS}
 #define OLD_STONE
 ${MODEL_MAIN}`;                  // buildings only: flags, posters and parasols among the props stay clean
 
@@ -231,7 +292,7 @@ export class Models {
   addPalette(palette) {
     const gl = this.g.gpu.gl, a = new Float32Array(MATERIALS * TEXELS * 4), row = this.rows++;
     if (row >= ROWS) throw new Error('Too many models for the palette texture');
-    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.texScale, p.tint ? 1 : 0, p.lit, floodKind(p)], i * TEXELS * 4));
+    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.kind === 1 ? paneCode(p) : p.texScale, p.tint ? 1 : 0, p.lit, floodKind(p)], i * TEXELS * 4));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.palette.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, MATERIALS * TEXELS, 1, gl.RGBA, gl.FLOAT, a);
     return row;
   }

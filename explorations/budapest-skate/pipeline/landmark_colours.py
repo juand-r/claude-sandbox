@@ -23,6 +23,9 @@ SKY, DIRECT = 0.45, 0.9                                          # light of the 
 SOLID, WINDOW, GLASS, LIGHT = 0, 1, 2, 3                         # kinds of material, as KINDS in kit.py
 LATTICE = 12                                                     # the pattern with holes, as in PATTERNS of kit.py
 ROOM, CURTAIN = np.array([0.42, 0.40, 0.35]), 0.25               # applyWindow() in models.js: colour of the curtains and their share of the glass
+BEHIND = {"home": np.array([0.30, 0.35, 0.21]), "hall": np.array([0.60, 0.05, 0]), "plain": np.array([0.90, 0, 0])}        # landmarkWindow() in models.js, mean of all numbers of windows: shares of the tone of the glass, of curtains and of blinds
+THROUGH_GLASS = 0.60                                            # as in models.js
+CLOTH, BLIND = np.array([0.64, 0.62, 0.58]) * THROUGH_GLASS, np.array([0.62, 0.59, 0.53])          # a curtain in its folds behind the glass; the blinds where the script gives no colour
 MIRROR = np.array([0.045, 0.055, 0.075])                         # what glass sends back of the sky, on the average of all directions
 GROUND_SHINE, STONE = 0.32, 0.4                                   # sky_light(): what bakePoint() in kit/meshtool.cpp counts for the ground, against the sky; light that weathered stone gives back
 LEAST_PIXELS = 60                                                # a material that is seen in fewer pixels keeps its colour
@@ -61,10 +64,13 @@ def mean_colour(p):
     c, c2, c3 = (to_linear(p[k]) for k in ("color", "color2", "color3"))
     w, h = p["size"]
     joint = min(1.0, p["line"] / w + p["line"] / h)
+    if p.get("sized"):
+        glass = BEHIND[p["inside"]] @ np.array([c, CLOTH, (c3 if p.get("blind") else BLIND) * THROUGH_GLASS])
+        return glass + (c2 - glass) * p["wood"]
     if p["kind"] == WINDOW:
         glass = (c * 0.85) * (1 - CURTAIN) + ROOM * CURTAIN
         return glass + (c2 - glass) * (joint if p["pattern"] == 7 else 0)
-    share = {1: 0.8 * joint * p["strength"], 2: 0.8 * joint * p["strength"], 9: 0.8 * joint * p["strength"], 6: 0.8 * joint, 8: 0.75 * min(1.0, 2.5 * joint), 10: h / (w + h)}.get(p["pattern"], 0)
+    share = {**dict.fromkeys((1, 2, 7, 9), 0.8 * joint * p["strength"]), 6: 0.8 * joint, 8: 0.75 * min(1.0, 2.5 * joint), 10: h / (w + h)}.get(p["pattern"], 0)
     if p["pattern"] == 4:                                        # diamonds of three colours: the third fills 1 - 0.8 ^ 2
         return (c + c2) / 2 * 0.64 + c3 * 0.36
     return c + (c2 - c) * share
