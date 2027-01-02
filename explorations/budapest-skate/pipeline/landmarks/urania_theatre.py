@@ -47,16 +47,16 @@ def materials(k):
     k.material("inside", "#a9a59d", vary=0.05, rough=0.7)
     k.material("stone", "#b3a999", vary=0.06, rough=0.68)
     k.material("marble", "#a79f97", vary=0.2, rough=0.35, pattern="ashlar", size=(1.1, 0.7), color2="#857d75", line=0.008)
-    d.glass(k, "foyer", "#241f1e", "#641b13", size=(0.94, 1.32), line=0.14, lit=0.9)
-    k.material("red", "#641b13", rough=0.35, vary=0.05)
-    k.material("wood", "#4f3219", pattern="planks", size=(0.38, 1.6), color2="#3c2410", vary=0.1, line=0.02, rough=0.5)
-    k.material("gold", "#9a7f3e", rough=0.4, metal=0.25)
-    k.material("blue", "#4b6a80", rough=0.5, pattern="diamond", size=(0.07, 0.12), color2="#587b92", color3="#34506a", vary=0.05)
-    k.material("case", "#24365c", rough=0.3, vary=0.05)
+    d.glass(k, "foyer", "#241f1e", "#581a14", size=(0.94, 1.32), line=0.14, lit=0.9)
+    k.material("red", "#581a14", rough=0.4, vary=0.05)
+    k.material("wood", "#5f3b1b", pattern="planks", size=(0.38, 1.6), color2="#3c2410", vary=0.1, line=0.02, rough=0.5)
+    k.material("gold", "#85703f", rough=0.45, metal=0.2)
+    k.material("blue", "#50687a", rough=0.5, pattern="diamond", size=(0.07, 0.12), color2="#5d788b", color3="#3c5364", vary=0.05)
+    k.material("case", "#262f49", rough=0.3, vary=0.05)
     k.material("lozenge", "#2c3f66", pattern="diamond", size=(0.17, 0.3), color2="#a58d60", color3="#a58d60", vary=0.05, rough=0.5)
     k.material("etched", "#232323", pattern="diamond", size=(0.16, 0.16), color2="#3a3937", color3="#57544f", vary=0.1, rough=0.3)
     k.material("paper", "#cfc8b4", rough=0.5, vary=0.25)
-    k.material("print", "#a9613a", rough=0.5, vary=0.4)
+    k.material("print", "#8d5b41", rough=0.5, vary=0.4)
     k.material("night", "#1d2b3f", rough=0.5, vary=0.3)
     k.material("sheet", "#7f8a92", rough=0.5, metal=0.3)
     k.material("roof", "#96968f", vary=0.06)
@@ -124,9 +124,9 @@ def finial(k, x, z, s=1.0):
     """Leaf that stands on the top of an arch."""
     if k.lod:
         return
-    d.shell(k, x, z - 0.3 * s, 0.24 * s, 0.14, y=-0.09, n=5, a0=-10, a1=190)
-    d.boss(k, x, z - 0.06 * s, 0.1 * s, 0.2 * s, 0.14, y=-0.06, n=6)
-    d.boss(k, x, z - 0.34 * s, 0.09 * s, 0.1 * s, 0.17, y=-0.09, n=6)
+    d.shell(k, x, z - 0.3 * s, 0.24 * s, 0.2, n=4, a0=0, a1=180)
+    d.boss(k, x, z - 0.06 * s, 0.1 * s, 0.2 * s, 0.2, n=6)
+    d.boss(k, x, z - 0.34 * s, 0.09 * s, 0.1 * s, 0.26, n=6)
 
 
 def hood(k, line, inner):
@@ -207,8 +207,21 @@ def upper(k):
         with k.at(c, 0.5), k.use("grey"):
             ops = [(arch(0, 5.0, 7.9, 0.98, n), "window"), (arch(-1.7, 5.0, 7.45, 0.4, n - 2), "window"), (arch(1.7, 5.0, 7.45, 0.4, n - 2), "window")]
             k.wall(1, 1, ops, 0.14, outline=s8.box_poly(-2.3, 5.0, 2.3, 8.55), glass="glass")
+            if k.lod:
+                continue
             for o in (-1.15, 1.15):
-                s8.block(k, o - 0.13, o + 0.13, 5.0, 6.9, 0.12)
+                column(k, o, 5.0, 7.0, 0.1, y=-0.13)
+            for o, half, crown in ((0, 0.98, 7.9), (-1.7, 0.4, 7.45), (1.7, 0.4, 7.45)):                            # carved rings round the inner windows
+                r = q.arc(o, crown - half, half + 0.05, half + 0.05, 0, 180, 9 if half > 0.5 else 6)
+                q.moulding(k, r, [(-0.17, 0.0), (-0.14, 0.1), (-0.06, 0.07), (0.0, 0.0)])
+                arch_teeth(k, o, crown, half)
+            with k.use("carved"):
+                for o in (-1.17, 1.17):
+                    q.oval_ring(k, o, 7.86, 0.21, 0.21, 0.07, 0.07, 9)
+                    d.boss(k, o, 7.86, 0.12, 0.12, 0.05, n=6)
+                    d.vine(k, [(o - 0.24, 7.3), (o, 7.56), (o + 0.24, 7.3)], 0.07, 0.07)
+                d.vine(k, [(-0.55, 8.12), (-0.2, 8.28), (0.0, 8.42)], 0.09, 0.08)
+                d.vine(k, [(0.0, 8.42), (0.2, 8.28), (0.55, 8.12)], 0.09, 0.08)
     with k.use("grey"):
         for x, m in [*((c, 3) for c in GROUPS), (-SINGLE, 1), (SINGLE, 1)]:
             for t in "ACD":
@@ -427,7 +440,8 @@ def glass_wall(k, w, middle_):
         with k.use(("paper", "print", "night", "paper", "print")[(i * 3 + (1 if middle_ else 0)) % 5]):
             k.face([(x0 + 0.08, -0.03, z0 + 0.08), (x1 - 0.08, -0.03, z0 + 0.08), (x1 - 0.08, -0.03, z1 - 0.05), (x0 + 0.08, -0.03, z1 - 0.05)])
         with k.use(("night", "paper", "print")[i % 3]):
-            k.face([(x0 + 0.16, -0.036, z0 + 0.3), (x1 - 0.16, -0.036, z0 + 0.3), (x1 - 0.2, -0.036, z1 - 0.2), (x0 + 0.24, -0.036, z1 - 0.16)])
+            for u, v in ((z0 + 0.36, z1 - 0.14), (z0 + 0.14, z0 + 0.2), (z0 + 0.25, z0 + 0.29)):                # picture and two lines of writing
+                k.face([(x0 + 0.14, -0.036, u), (x1 - 0.14, -0.036, u), (x1 - 0.14, -0.036, v), (x0 + 0.14, -0.036, v)])
     with k.use("gold"):
         for i in range(m):
             k.tube([(left(i) + sash - 0.07, -0.13, 1.1), (left(i) + sash - 0.07, -0.19, 1.14), (left(i) + sash - 0.07, -0.19, 1.5), (left(i) + sash - 0.07, -0.13, 1.54)], 0.018, 4, caps=False)

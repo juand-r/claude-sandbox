@@ -168,9 +168,10 @@ def storeys(k, x0, x1, items, lesenes, skip=None, rich=True, flat=False):
     strips = []
     for a, b in lesenes:
         for z0, z1 in ((S1, S3 + 0.1), (S3 + 0.1, FRIEZE + 0.2)):
-            strips.append(s8.box_poly(a, z0, b, z1))
             if rich:
                 teeth(k, a, b, z0, z1, 0.5)
+        cuts = [S1, S1 + 0.2, S3 - 0.15, S3 + 0.36, FRIEZE - 0.14, FRIEZE + 0.2] if k.lod == 0 else [S1, FRIEZE + 0.2]
+        strips += [s8.box_poly(a, u, b, v) for u, v in zip(cuts[:-1], cuts[1:])]                                 # corners behind a ledge stay in pieces of their own, or the whole strip gets dark at dusk
     if skip is not None:
         strips.append(skip.buffer(0.42, join_style=2).intersection(wall))
     with k.use("ashlar"):
