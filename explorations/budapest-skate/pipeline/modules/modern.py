@@ -274,9 +274,8 @@ def _(k):
     x0, z0, x1, z1 = opening(k, 0, 0.9, 2.1, 1.45, 0.1)
     if k.level == 1:
         return
-    if k.level == "relief":
-        with k.use("trim"):
-            bar(k, -1.1, 1.1, 0, 0.86, -0.012, 0)
+    with k.use("trim"):                                              # coloured panel, also in the near mesh: painted white or in a bright colour it is what one sees first
+        bar(k, -1.1, 1.1, 0, 0.86, -0.012, 0)
     sill(k, 2.18, 0.9, 0.04, 0.04, 0.1, "frame")
     leaves(k, (x0, z0 + LIFT, x1, z1), 0.1, [-0.35, 0.35], post=0.05)
 

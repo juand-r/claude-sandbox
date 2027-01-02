@@ -344,7 +344,7 @@
       {"title": "Bajcsy-Zsilinszky út 19A, facade, 2020 Terézváros.jpg", "year": 2020, "maker": "Globetrotter19", "licence": "CC BY-SA 3.0"},
       {"title": "Magyar Leszámítoló és Pénzváltó Bank Alkalmazottai Nyugdíjintézetének bérháza, 2020 Terézváros.jpg", "year": 2020}],
    "look": {"wall": "#cfc8ba", "plaster": "limestone_ashlar", "trim": "#c9c2b4", "base": "#4a4a4c", "baseMat": "granite", "frame": "#d8d5cd", "mod1": "mod_four",
-            "mod2": "mod_four", "modTop": "mod_four", "balcony": "bal_iron", "shop": "shop_wide", "door": "gate_modern", "corniceKind": "slab", "cornice": 0.3,
+            "mod2": "mod_four", "modTop": "mod_four", "balcony": "bal_bars30", "shop": "shop_wide", "door": "gate_modern", "corniceKind": "slab", "cornice": 0.3,
             "courses": 0, "rustic": 0, "dirt": 0.2},
    "fronts": [
       {"side": 136,
