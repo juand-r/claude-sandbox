@@ -1,6 +1,6 @@
 # 3. Sources: what was used, how to find the same for another city, and what the law allows
 
-This chapter says where the data of Budapest came from, how to get the same for another city, and which rules bind what is published. All facts were looked up on 28 and 29 December 2026 in the code, in the log of the work, or on the web. "Inferred" marks a conclusion that no test confirms.
+This document says where the data of Budapest came from, how to get the same for another city, and which rules bind what is published. All facts were looked up on 28 and 29 December 2026 in the code, in the log of the work, or on the web, and compared with the code again on 2 January 2027. "Inferred" marks a conclusion that no test confirms.
 
 Words used here:
 
@@ -10,7 +10,7 @@ Words used here:
 | BUILD | the folder of half-finished results, `/home/user/budapest-build`, not in the repository (`pipeline/common.py:17`) |
 | the map | OpenStreetMap, the free map of the world that volunteers draw; every thing in it carries tags such as `building=yes` |
 | extract | a file with the map of one area, ending in `.osm.pbf` |
-| the area, or core | the districts in which one can skate; for Budapest thirteen districts, 228 km2 (`common.py:25`) |
+| the area, or core | the districts in which one can skate; for Budapest thirteen districts, 228.1 km2, and the island that they enclose: 229.8 km2 (`common.py:25`) |
 | backdrop | the ring of 3 km round the area that is only seen (`common.py:26`) |
 | region | a square of 1024 m; the city is packed and loaded in regions (`common.py:23`) |
 | timetable | a GTFS file: a zip of tables with stops, lines, trips and times, as transport companies publish it |
@@ -18,7 +18,7 @@ Words used here:
 
 Marks: KEEP works for any city as it is. VALUE means change a number, a name or a table. NEW means it has to be researched or written anew.
 
-The full histories stand in [docs/sources/](../sources/), one file for each subject. This chapter gives the essence and what those files do not say.
+The full histories stand in [docs/sources/](../sources/), one file for each subject. This document gives the essence and what those files do not say.
 
 ## 0. Order of work
 
@@ -72,60 +72,61 @@ LIST
 How to read the result:
 
 - 200 or 206: good.
-- 000: the network of the container blocks the host. Only the person can open it, in the settings of the environment. Ask once, with the complete list.
+- 000: no connection. Either the network of the container blocks the host, and only the person can open it, in the settings of the environment; ask once, with the complete list. Or the host itself is down: repeat an hour later.
 - 403 or 404: the address is wrong or the service refuses.
 - 429: too many questions from this address. Containers share addresses, so Wikimedia gives this even for the first question. It is not a block. Wait and repeat.
 
-On 28 and 29 December 2026 all `must` lines answered, Wikimedia sometimes with 429. These were blocked or refused:
+On 28 and 29 December 2026 all `must` lines answered, Wikimedia sometimes with 429. On 2 January 2027 all but one did: the server of WSF3D broke off every connection. Two of the sources of this project have gone within two weeks, so load everything on the first day and keep RAW. These were blocked or refused:
 
 | Host | Wanted for | State | Replaced by |
 |---|---|---|---|
 | download.geofabrik.de | extract of the country | blocked (000) | BBBike, which cuts 238 cities ready to use |
 | overpass-api.de | questions to the map | blocked (000) | osmium and pyosmium on the local extract; faster and repeatable |
-| image.discomap.eea.europa.eu | Urban Atlas heights | gave the file on 22 December, 403 for every address on 28 and 29 December | nothing yet; see 3.3 |
+| image.discomap.eea.europa.eu | Urban Atlas heights | gave the file on 22 December, 403 for every address since 28 December | an empty raster, section 5; the loss stands in 3.3 |
+| download.geoservice.dlr.de | WSF3D heights | answered until 29 December, 000 on 2 January | the same |
 | api.eubucco.com, service of GlobalBuildingAtlas | house heights | 403 and 404 on 22 December | the plain files at s3.eubucco.com and data.source.coop |
 | Commons programming interface (`/w/api.php`) | search of photographs | robots.txt forbids `/w/`, and 429 | the normal pages under `/wiki/`, and QLever for lists (section 5) |
 
 ## 2. All sources that were used
 
-Sizes are those in RAW. "By hand" means that no script fetches it; the command stands in section 5. Scripts are in `pipeline/`.
+Sizes are those in RAW, 1 MB is a million bytes. "By hand" means that no script fetches it; the command stands in section 5. Scripts are in `pipeline/`.
 
 ### 2.1 What the game is built from
 
 | What for | Address | Licence; date of the data | Size | Fetched by | Read by | Another city |
 |---|---|---|---|---|---|---|
-| Street map: everything with a place | download.bbbike.org/osm/bbbike/Budapest/Budapest.osm.pbf | ODbL 1.0; state of 19 Dec 2026 | 59 MB, cut to 48 MB | by hand | all files named `*osm*.py`, `pack_map.py`, `audio_places.py` | VALUE: other file (3.1) |
+| Street map: everything with a place | download.bbbike.org/osm/bbbike/Budapest/Budapest.osm.pbf | ODbL 1.0; state of 19 Dec 2026 | 62 MB, cut to 50 MB | by hand | all files named `*osm*.py`, `pack_map.py`, `audio_places.py` | VALUE: other file (3.1) |
 | Borders of the districts | from the map | ODbL | 92 KB | by hand; use `districts.py` in 3.1 | `common.py:50` | VALUE |
-| Timetable of BKK | go.bkk.hu/api/static/v1/public-gtfs/budapest_gtfs.zip | CC BY 4.0; valid 21 Dec 2026 to 1 Feb 2027 | 69 MB | by hand | `transit_base.py:12`, `transit_gtfs.py`, `objects_check.py:23` | VALUE and some NEW (3.4) |
+| Timetable of BKK | go.bkk.hu/api/static/v1/public-gtfs/budapest_gtfs.zip | CC BY 4.0; valid 21 Dec 2026 to 1 Feb 2027 | 72 MB | by hand | `transit_base.py:12`, `transit_gtfs.py`, `objects_check.py:23` | VALUE and some NEW (3.4) |
 | Bare earth, 30 m: GEDTM30 v1.2 | s3.opengeohub.org | CC BY 4.0; 2006 to 2015 | 12 MB window | `terrain_dem.py` | `terrain_base.py` | VALUE: window; the file covers 85 N to 65 S |
-| Heights with houses, 30 m: Copernicus GLO-30 | copernicus-dem-30m.s3.amazonaws.com | free with credit; 2011 to 2015 | 34 MB | `terrain_dem.py`, `buildings_fetch.py` | `terrain_known.py:61`, `terrain_check.py` | VALUE: names of the tiles |
+| Heights with houses, 30 m: Copernicus GLO-30 | copernicus-dem-30m.s3.amazonaws.com | free with credit; 2011 to 2015 | 35 MB | `terrain_dem.py`, `buildings_fetch.py` | `terrain_known.py:61`, `terrain_check.py` | VALUE: names of the tiles |
 | Sea level against ellipsoid: EGM2008 | cdn.proj.org/us_nga_egm08_25.tif | public domain | 8 KB window | `terrain_dem.py` | `terrain_dem.py:71` | KEEP |
-| Laser heights: ICESat-2 ATL08 and ATL03 v7 | openaltimetry.earthdatacloud.nasa.gov | NASA, free, cite NASA and NSIDC; 2018 to 2026 | 120 MB | `terrain_laser_fetch.py atl08`, then `atl03` | `terrain_laser.py`, `buildings_laser.py` | VALUE: box and tracks (3.2) |
-| Houses the map lacks: Overture 2026-12-16.0, outlines by Microsoft | s3://overturemaps-us-west-2 | ODbL | 49 MB | `buildings_fetch.py` | `buildings_extra.py`, `buildings_sources.py` | VALUE: box, release. Only the two newest releases stay on the server |
-| House heights, 10 m, Urban Atlas 2012 | image.discomap.eea.europa.eu | free with credit | 19 MB | `buildings_fetch.py`; refuses now | `buildings_sources.py`, `buildings_extra.py`, `buildings_guess.py` | Europe only; else NEW |
-| House heights, 90 m: WSF3D V02 | download.geoservice.dlr.de | CC BY 4.0 | 432 KB window | `buildings_fetch.py` | `buildings_guess.py` | VALUE: box; 84 N to 56 S |
-| Crowns of trees, 0.8 m: canopy height v2 of Meta and WRI | dataforgood-fb-data.s3.amazonaws.com | CC BY 4.0 | 102 MB, 4 tiles | `objects_fetch.py` | `objects_canopy.py`, `objects_crowns.py`, `buildings_extra.py` | KEEP: finds its tiles itself |
-| What is green: Sentinel-2, 9 scenes of tile 34TCT | earth-search.aws.element84.com | free with credit; 2025 and 2026 | 44 MB result | `ground_green.py` | `ground_sides.py`, `ground_partition.py`, `audio_places.py` | VALUE: list of scenes (3.6) |
-| Roof colours and courtyards: photographs from the air 2016 (0.4 m) and 2025 (2.5 m) | inspire.lechnerkozpont.hu | CC BY 4.0 | 1.4 GB and 47 MB | `ortho.py fetch` | `roofs_lean.py`, `roofs_look.py` | NEW: other service in each country (3.8) |
-| Surfaces (asphalt, plaster, stone, bark) | api.polyhaven.com, ambientcg.com | CC0 | 3.3 GB and 15 MB | `materials.py`, `trees/bark.py` | texture scripts | KEEP |
+| Laser heights: ICESat-2 ATL08 and ATL03 v7 | openaltimetry.earthdatacloud.nasa.gov | NASA, free, cite NASA and NSIDC; 2018 to 2026 | 144 MB | `terrain_laser_fetch.py atl08`, then `atl03` | `terrain_laser.py`, `buildings_laser.py` | VALUE: box and tracks (3.2) |
+| Houses the map lacks: Overture 2026-12-16.0, outlines by Microsoft | s3://overturemaps-us-west-2 | ODbL | 51 MB | `buildings_fetch.py` | `buildings_extra.py`, `buildings_sources.py` | VALUE: box, release. Only the two newest releases stay on the server |
+| House heights, 10 m, Urban Atlas 2012 | image.discomap.eea.europa.eu | free with credit | 20 MB | `buildings_fetch.py`; refuses now | `buildings_sources.py`, `buildings_extra.py`, `buildings_guess.py` | Europe only; else NEW |
+| House heights, 90 m: WSF3D V02 | download.geoservice.dlr.de | CC BY 4.0 | 0.4 MB window | `buildings_fetch.py` | `buildings_guess.py` | VALUE: box; 84 N to 56 S |
+| Crowns of trees, 0.8 m: canopy height v2 of Meta and WRI | dataforgood-fb-data.s3.amazonaws.com | CC BY 4.0 | 106 MB, 4 tiles | `objects_fetch.py` | `objects_canopy.py`, `objects_crowns.py`, `buildings_extra.py` | KEEP: finds its tiles itself |
+| What is green: Sentinel-2, 9 scenes of tile 34TCT | earth-search.aws.element84.com | free with credit; 2025 and 2026 | 46 MB result | `ground_green.py` | `ground_sides.py`, `ground_partition.py`, `audio_places.py` | VALUE: list of scenes (3.6) |
+| Roof colours and courtyards: photographs from the air 2016 (0.4 m) and 2025 (2.5 m) | inspire.lechnerkozpont.hu | CC BY 4.0 | 1.4 GB and 49 MB | `ortho.py fetch` | `roofs_lean.py`, `roofs_look.py` | NEW: other service in each country (3.8) |
+| Surfaces (asphalt, plaster, stone, bark) | api.polyhaven.com, ambientcg.com | CC0 | 3.4 GB and 15 MB | `materials.py`, `trees/bark.py` | texture scripts | KEEP |
 | Typefaces | github.com/google/fonts | OFL 1.1 | 16 MB | by hand; `pack_ui.py --files` for two | `names_glyphs.py`, `props/signs.py`, `rooms/prints.py` | KEEP for Latin letters, else NEW (3.12) |
 
 ### 2.2 Loaded for comparison only: do not load these again
 
 | Source | Licence | Size | Why not |
 |---|---|---|---|
-| EUBUCCO v0.2 (s3.eubucco.com) | ODbL | 44 MB | in Budapest it repeats OpenStreetMap and Urban Atlas; only 6 heights of landmarks came from it |
-| GlobalBuildingAtlas LoD1 (data.source.coop) | CC BY-NC 4.0 | 39 MB | the best ready-made heights, but the licence forbids commercial use |
-| 3D-GloBFP (figshare.com) | CC BY 4.0 | 518 MB | its heights had no relation to the true ones |
-| ESA WorldCover 2021 (`ground_check.py cover`) | CC BY 4.0 | 452 KB | a check of the ground, not needed for the build |
+| EUBUCCO v0.2 (s3.eubucco.com) | ODbL | 45 MB | in Budapest it repeats OpenStreetMap and Urban Atlas; only 6 heights of landmarks came from it |
+| GlobalBuildingAtlas LoD1 (data.source.coop) | CC BY-NC 4.0 | 40 MB | the best ready-made heights, but the licence forbids commercial use |
+| 3D-GloBFP (figshare.com) | CC BY 4.0 | 543 MB | its heights had no relation to the true ones |
+| ESA WorldCover 2021 (`ground_check.py cover`) | CC BY 4.0 | 0.5 MB | a check of the ground, not needed for the build |
 
-`buildings_fetch.py:130` loads the first three and GLO-30 for comparison as well, about 600 MB. Take `eubucco, gba, globfp, glo30` out of that line, and `urban_atlas` while its server refuses: it stands first, and the script stops there (inferred from line 38).
+The last line but one of `buildings_fetch.py` loads the first three, 629 MB, with addresses that hold the region of Budapest. So does `buildings_sources.py`, in the three lines of build() that fill `eub_h`, `bfp_h` and `gba_h`. No script reads these columns. Take `eubucco, gba, globfp` out of the first and the three lines out of the second. GLO-30 stays: build() reads it, and the names of its two tiles stand in the function glo30().
 
 ### 2.3 Looked at, or read for facts, never copied
 
 | What for | Address | Licence | Size | Fetched by | Another city |
 |---|---|---|---|---|---|
-| Photographs of house fronts, landmarks, vehicles | commons.wikimedia.org | each picture its own | 1.4 GB | `facades_ref/crawl.py`, `landmarks_ref/photos.py`, `transit.py --photos`; one quarter by hand | VALUE: lists of streets and categories |
+| Photographs of house fronts, landmarks, vehicles | commons.wikimedia.org | each picture its own | 1.5 GB | `facades_ref/crawl.py`, `landmarks_ref/photos.py`, `transit.py --photos`; one quarter by hand | VALUE: lists of streets and categories |
 | Street photographs | api.kartaview.org | CC BY-SA 4.0, credit "© Grab and KartaView Contributors" | in the above | by hand | KEEP |
 | Facts on 292 landmarks | Wikipedia, Wikidata | CC BY-SA 4.0 and CC0; numbers and dates only | | `landmarks_ref/articles.py`, `game/wiki.py`, `transit_web.py` | VALUE: titles, language |
 | Bridges; limits of heights; survey points | album of the Danube Commission; decree 74/2014 and others | not checked; numbers only | 1 MB | `landmarks_ref/drawings.py`; by hand | NEW |
@@ -136,7 +137,7 @@ One trap: `pipeline/facades_ref/commons.py:18` finds its folders only when the s
 
 ## 3. How to find each thing for a new city
 
-Seven small helpers belong to this chapter, all tested on 29 December 2026: [survey.py](scripts/survey.py), [districts.py](scripts/districts.py), [feeds.py](scripts/feeds.py), [feedcheck.py](scripts/feedcheck.py), [fonts.sh](scripts/fonts.sh), [photos.rq](scripts/photos.rq), [sights.rq](scripts/sights.rq). `$RAW` is the folder of downloads, `$PY` its Python, `$RAW/venv/bin/python`.
+Seven small helpers belong to this document, all tested on 29 December 2026: [survey.py](scripts/survey.py), [districts.py](scripts/districts.py), [feeds.py](scripts/feeds.py), [feedcheck.py](scripts/feedcheck.py), [fonts.sh](scripts/fonts.sh), [photos.rq](scripts/photos.rq), [sights.rq](scripts/sights.rq). `$RAW` is the folder of downloads, `$PY` its Python, `$RAW/venv/bin/python`.
 
 ### 3.1 The street map, the borders, the box
 
@@ -150,7 +151,7 @@ $PY districts.py borders.osm.pbf 7 $RAW/districts.pkl '^Porto$'  # 7 = admin_lev
 osmium extract -b <box printed by districts.py> --strategy=smart -O -o $RAW/bp.osm.pbf Porto.osm.pbf
 ```
 
-`districts.py` writes the file that `common.py:50` reads. It also prints the line `PROJ` for `common.py:22`, the area, the number of pieces and regions, and the box for the cut (the area, 3 km of backdrop, 0.5 km to spare). For Budapest: 23 districts in 5 seconds, 228.1 km2 in 1 piece, 277 regions, box `18.875,47.395,19.27,47.645` (the one really used is a little wider).
+`districts.py` writes the file that `common.py:50` reads. It also prints the line `PROJ` for `common.py:22`, the area, the number of pieces and regions, and the box for the cut (the area, 3 km of backdrop, 0.5 km to spare). For Budapest: 23 districts in 5 seconds, 228.1 km2 in 1 piece, 277 regions (278 with the origin really used), box `18.875,47.395,19.27,47.645` (the one really used is a little wider).
 
 The level of the borders differs from country to country. In Budapest 8 is the city and 9 the district; in Porto 7 is the town and 8 the parish. The survey prints all levels with examples.
 
@@ -184,14 +185,16 @@ How to judge: `terrain_check.py` keeps some passes of the satellite back and com
 
 ### 3.3 Heights and years of the houses
 
-This decides more than anything else whether the city looks true. In Budapest three of four heights are estimates. Of the 102,707 houses of the area 1,581 have a height in the map, 19,911 a number of storeys, 4,277 got one from the satellite laser, and 76,938 (75 %) are estimated. Half of the estimates are within 1.7 m, nine of ten within 4.8 m ([buildings.md](../sources/buildings.md)).
+This decides more than anything else whether the city looks true. In Budapest three of four heights are estimates. The area has 102,707 houses: 98,348 of the map, of which some are cut into parts, and 3,047 outlines by Microsoft. 1,581 have a height in the map, 19,911 a number of storeys, 4,277 got one from the satellite laser, and 76,938 (75 %) are estimated. Half of the estimates are within 1.7 m, nine of ten within 4.8 m ([buildings.md](../sources/buildings.md)).
 
 Search in this order:
 
 1. A list or 3D model with storeys, heights or years: "<city> 3D city model open data", "<city> building age open data", the open data page of the city. None was found for Budapest.
 2. A laser scan (3.2): height of the roof minus height of the ground.
 3. The map. The survey tells the share.
-4. The estimate of `buildings_guess.py`. It learns from the known houses of the same city, so the method is KEEP. It reads two rasters: WSF3D, which exists worldwide, and Urban Atlas, which exists only in Europe and refuses at present. A worldwide substitute is GHS-BUILT-H (average height in a cell, 2018, CC BY 4.0, bucket `jrc-ghsl`, in the register of 3.2). Not tried. The loss without Urban Atlas is not known; the training prints its error on houses it has not seen, so it shows at once.
+4. The estimate of `buildings_guess.py`. It learns from the known houses of the same city, so the method is KEEP. It reads two rasters: WSF3D, which exists worldwide, and Urban Atlas, which exists only in Europe and refuses at present. A worldwide substitute is GHS-BUILT-H (average height in a cell, 2018, CC BY 4.0, bucket `jrc-ghsl`, in the register of 3.2). Not tried.
+
+The city can be built without both rasters. Measured on 2 January 2027 on 3,413 houses that have no height in the map, each time hiding the laser of their whole square: half of the first estimates lie within 1.8 m and nine of ten within 5.2 m with both rasters, 2.0 m and 6.0 m without Urban Atlas, the same without WSF3D as well. Houses above 200 m2 lose most (1.9 and 5.7 m become 2.4 and 6.9 m). `buildings_extra.py` takes an outline by Microsoft only where Urban Atlas saw a house: with the empty raster it keeps none instead of 3,047, half of them sheds under 31 m2. With `MIN_BUILT = 0` it keeps 7,081; most of the additional ones are pools, terraces and lorries (inferred). Do that only where the map is poor.
 
 Years: 2,865 houses of the area had one from the map, Wikipedia or a photograph. The others are guessed; the period was right for 74 of 100 tested houses. GHS-AGE (same bucket and licence, worldwide) tells in which period from 1975 to 2020 half of the built surface of a cell stood. It separates old quarters from new estates, but knows nothing before 1975. Not tried.
 
@@ -316,13 +319,28 @@ curl -sS -L -A "$A" -o bkk_gtfs.zip https://go.bkk.hu/api/static/v1/public-gtfs/
 (cd fonts && bash $REPO/docs/another_city/scripts/fonts.sh)  # tested: the same files as in the game
 ```
 
-The scripts fetch the rest. All keep what they have, so they can be started again:
+If Urban Atlas or WSF3D refuse, as on 2 January 2027, or for a city outside Europe, put empty rasters in their place, after the boxes in `buildings_fetch.py` are set. The scripts that read them were tried with these files, `buildings.py` as a whole was not:
+
+```bash
+cd $REPO/pipeline; $RAW/venv/bin/python - <<'E'
+import numpy as np, pyproj, rasterio, buildings_fetch as F
+def empty(name, crs, step, x0, y0, x1, y1, kind, value):
+    p = F.DIR / name; p.parent.mkdir(parents=True, exist_ok=True); w, h = int((x1 - x0) / step), int((y1 - y0) / step)
+    with rasterio.open(p, "w", driver="GTiff", width=w, height=h, count=1, dtype=kind, crs=crs, transform=rasterio.Affine(step, 0, x0, 0, -step, y1), compress="deflate") as f:
+        f.write(np.full((h, w), value, kind), 1)
+x0, y0, x1, y1 = (round(v, -3) for v in pyproj.Transformer.from_crs(4326, 3035, always_xy=True).transform_bounds(F.LON0, F.LAT0, F.LON1, F.LAT1))
+empty("ua/ua_bh2012_10m_3035.tif", 3035, 10, x0 - 2000, y0 - 2000, x1 + 2000, y1 + 2000, "uint8", 255)   # 255: nothing known here
+empty("wsf3d/height.tif", 4326, .001, F.LON0 - .03, F.LAT0 - .03, F.LON1 + .03, F.LAT1 + .03, "int16", 0)
+E
+```
+
+The scripts fetch the rest. They ask `common.py` for the core, so make `districts.pkl` (3.1) and set `common.py` first. All keep what they have, so they can be started again:
 
 ```bash
 cd $REPO/pipeline; PY=$RAW/venv/bin/python
 $PY terrain_dem.py
 $PY terrain_laser_fetch.py atl08 500; $PY terrain_laser_fetch.py atl03 500  # 500 = seconds; repeat both until they say "complete"
-$PY buildings_fetch.py; $PY objects_fetch.py; $PY ground_green.py  # first edit line 130 of buildings_fetch.py, see 2.2
+$PY buildings_fetch.py; $PY objects_fetch.py; $PY ground_green.py  # first take out the three useless sources, see 2.2
 $PY materials.py; $PY trees/bark.py; $PY pack_ui.py --files
 $PY landmarks_ref/run.py; $PY transit.py --photos  # pictures to look at
 S=$RAW/ref/facades/scripts; mkdir -p $S; cp facades_ref/* $S; sh $S/rebuild.sh fetch  # pictures of house fronts, hours; later steps need the finished houses
@@ -408,10 +426,10 @@ The two changed typefaces are called "Pamacs Sign" and "Pamacs Hand", because OF
 |---|---|---|
 | southern or western half of the globe | the names of the GLO-30 tiles have N and E written in; the leaves follow the northern year; the lists "leaf_on" and "leaf_off" must be swapped | `terrain_dem.py:21-22`, `buildings_fetch.py:121`; `season.js:8`; `ground_green.py:25-29` |
 | other latitude, other time zone | sun and stars use the place of Budapest, UTC+1 and summer time from day 88 to 299; the clock of the player is asked for Budapest | `atmosphere.js:169-170`, `sky.js:345-346`, `day.js:54` |
-| traffic on the left | the map does not say it street by street; it is a fact of the country. Signs, lights, stops and lanes assume the right | `objects_traffic.py:3`, `:126`, `:467`; `transit_road.py:4`; `traffic_ways.py:59`; see chapter 06 |
+| traffic on the left | the map does not say it street by street; it is a fact of the country. Signs, lights, stops and lanes assume the right | `objects_traffic.py:3`, `:126`, `:467`; `transit_road.py:4`; `traffic_ways.py:59`; see document 06 |
 | another script | the list of letters is Latin. Arabic and Devanagari join their letters, which pictures of single letters cannot do (inferred) | `names_glyphs.py:32-34`, `pack_ui.py:29-35` |
 | sea coast | the map draws the sea only as a line (`natural=coastline`). The line is read as an edge of the ground; nothing fills a sea. Ready areas of water: https://osmdata.openstreetmap.de/data/water-polygons.html (reachable; not tried) | `terrain_osm.py:24` |
-| no river | the level of the Danube at one gauge is a constant; how the water steps behave without a river was not tested | `terrain_water.py:22` |
+| no river | the steps for ground and water stop (read in the code, not tried) | `terrain_water.py:22`, `terrain_lines.py:38`; see document 04, 5.1 and 7 |
 | towers over 60 m | the satellite laser takes only heights from 4 to 60 m. Towers need the tag `height`, or a number looked up one by one | `buildings_laser.py:112` |
 | roofs or ground higher than 655 m above the sea, ground below it | heights are packed as whole centimetres above the sea in 16 bits, from 0 to 655.35 m. Outside this the build stops with "value out of the 16 bit range". A base height must then be taken off everywhere: NEW, medium | `packlib.py:24`, `:236-240`; `pack_buildings.py:125`; `pack_ground.py:287` |
 | poor map | outlines by Microsoft fill missing houses; with few known storeys the estimate has little to learn from | `buildings_extra.py`, `buildings_guess.py` |
@@ -433,8 +451,8 @@ Effort for one agent, without the time of downloads: small is under an hour, med
 | Ground model, national | `terrain_dem.py:23-28`, `terrain_base.py:206` | none is free | NEW | search first; then a reader for its files | medium |
 | Satellite laser | `terrain_laser_fetch.py:26`, `:29` | box, 12 tracks | VALUE | 3.2; not needed beside a national scan, except as a check | small |
 | Known heights for the check | `check_stage1.py:34-40` | hills, squares | VALUE | ten points with a source | small |
-| Boxes and tiles of the house sources | `buildings_fetch.py:17`, `:21`, `:130` | | VALUE | box, newest release of Overture; take out the sources of 2.2 | small |
-| Substitute for Urban Atlas | `buildings_fetch.py:19-20`, `buildings_guess.py` | heights of 2012 | NEW | try GHS-BUILT-H, look at the printed error | medium |
+| Boxes and tiles of the house sources | `buildings_fetch.py:17`, `:21`, `:130` | | VALUE | box, tiles, newest release of Overture; take out the sources of 2.2 | small |
+| Substitute for Urban Atlas | `buildings_fetch.py:19-20`, `buildings_guess.py` | heights of 2012 | NEW | the empty raster of section 5 first; then try GHS-BUILT-H | medium |
 | List of heights and years | no script | none found | NEW | search; join it by place | medium |
 | Crowns of trees | `objects_fetch.py:15-19` | | KEEP | | none |
 | Satellite pictures for the green | `ground_green.py:25-29` | nine scenes | VALUE | 3.6 | small |
@@ -442,7 +460,7 @@ Effort for one agent, without the time of downloads: small is under an hour, med
 | Photographs from the air | `ortho.py:30-37` and the function `sheet` | server of Lechner | NEW | other server, other map sheets | medium |
 | Surfaces, sounds | `materials.py`, `trees/bark.py` | | KEEP | add local paving | none |
 | Typefaces and letters | `names_glyphs.py:28-35`, `pack_ui.py:29-35` | Latin | KEEP; NEW for another script | accents of the language into the list | small; large for another script |
-| Photographs to look at | `facades_ref/selection.py`, `landmarks_ref/photos.py`, `transit_refs.py` | lists of streets, sights, vehicles | VALUE | new lists; the reading itself is in chapter 05 | medium |
+| Photographs to look at | `facades_ref/selection.py`, `landmarks_ref/photos.py`, `transit_refs.py` | lists of streets, sights, vehicles | VALUE | new lists; the reading itself is in document 05 | medium |
 | Articles on sights | `landmarks_ref/articles.py` | 292 titles | VALUE | list from 3.10 | small |
 | Leaves and clothes | `web/src/core/season.js:8`, `web/src/world/people_wear.js:19-20` | continental climate | VALUE | days and means of the city | small |
 | Sun, stars, clock | `web/src/render/atmosphere.js:169-170`, `web/src/render/sky.js:345-346`, `web/src/ui/day.js:54` | | VALUE | place, time zone, summer time | small |

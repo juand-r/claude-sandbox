@@ -10,19 +10,19 @@ You do not start from nothing. The engine, the game, the tools and most of the s
 
 Give an AI access to this repository and this message, with your own answers in the brackets:
 
-> On the branch `claude/gallant-galileo-egxsnh` of this repository is a finished game in `explorations/budapest-skate`. Make the same game for [city]. Read `docs/another_city/README.md` first and follow the plan in `09_plan.md`. The area is [for example: the city without its suburbs]. I will play it on [computer, tablet, phone: which model]. Publish it at [a private link]. You may use [so many helpers, so many tokens, until this date]. Send me the questions you have in one message at the start; after that work on your own and show me the first square kilometre as soon as it can be opened.
+> On the branch `claude/gallant-galileo-egxsnh` of this repository is a finished game in `explorations/budapest-skate`. Make the same game for [city]. Read `docs/another_city/README.md` first and follow the plan in `09_plan.md`. The area is [for example: the city without its suburbs; at most about 230 km2]. I will play it on [computer, tablet, phone: which model]. Publish it at [a private link]. You may use [so many helpers, so many tokens, until this date]. Send me the questions you have in one message at the start; after that work on your own and show me the first square kilometre as soon as it can be opened.
 
 Before you start it, prepare three things:
 
-- **The branch.** On 29 December 2026 the game was only on the branch named in the message, not on `main`. If it has been merged since, leave the branch out.
+- **The branch.** On 2 January 2027 the game was only on the branch named in the message, not on `main`. If it has been merged since, leave the branch out.
 - **The network.** The AI has to load the map, heights, timetable and textures. If it works in a container that lets only chosen addresses through, allow the hosts of [03_data.md](03_data.md), section 1. It cannot open them itself.
-- **The machine.** Budapest was made on 4 cores and 16 GB of memory, with about 20 GB of disk for one city. Less memory will not do.
+- **The machine.** Budapest was made on 4 cores and 16 GB of memory. One city needs about 25 GB of disk: 8 for the sources, 8 for the results, the rest free while packing. Less memory will not do.
 
 The questions that will come back are in [09_plan.md](09_plan.md), phase 0. Ten places in the city that you know well are the most useful thing you can add: a café, a corner, the house where a friend lives. They show faults that no test finds.
 
 ## If you are the AI
 
-Read in this order. Do not read everything at once: the chapters are for the moment when you need them.
+Read in this order. Do not read everything at once: documents 03 to 08 are for the moment when you need them.
 
 | Read | When | What it gives you |
 |---|---|---|
@@ -38,23 +38,22 @@ Read in this order. Do not read everything at once: the chapters are for the mom
 | [01_story.md](01_story.md) | when you wonder how long things take | the course of the project, what it cost, what came too late |
 | [briefs/](briefs/) | when you write briefs | the original briefs of the first day and of the rounds with photographs; later ones are in [../handover/](../handover/) |
 
-Three marks are used in all chapters:
+Three marks are used in all documents:
 
 - **KEEP**: works for any city as it is.
-- **VALUE**: change a number, a name or a table. The chapter says which file and line.
+- **VALUE**: change a number, a name or a table. The document says which file and line.
 - **NEW**: has to be researched, written or modelled anew.
 
-Line numbers are those of 28 December 2026. If a line does not fit any more, search for the name that stands beside it.
+Line numbers are those of 28 December 2026, in 03 and 04 those of 2 January 2027. If a line does not fit any more, search for the name that stands beside it.
 
 ## State of this record
 
 Written on 28 and 29 December 2026 by the AI that led the work and seven helpers, from the code, the logs and the reports. Work on it ended early, because the allowance was running out. What that means for you:
 
-- **Chapters 05 to 08** went to a second reader, who compared them with the code and corrected about thirty places. What this reader could not settle is in [open_points.md](open_points.md).
-- **Chapters 01 to 04, 09 and this page** have only been checked by those who wrote them. If a number or a line does not fit, believe the code.
-- **Nobody has yet begun a city with this record alone.** The writers tried single scripts on Porto; the whole chain from nothing has never run in one piece.
+- **Every document went to a second reader**, who compared it with the code, the logs and the packed city: 05 to 08 on 29 December, 01 to 04, 09 and this page on 2 January 2027. What these readers could not settle is in [open_points.md](open_points.md). If a number or a line does not fit, believe the code.
+- **Nobody has yet begun a city with this record alone.** The writers tried single scripts on Porto; the whole chain from nothing has never run in one piece. This is the weakest part of the record: expect repairs in phases 1 and 2.
 
-The orders for both missing checks are in [briefs/check_the_record.js](briefs/check_the_record.js) (`facts_a`: second reader for the other chapters; `cold`: an AI that begins Prague with nothing but this folder). Its paths belong to the old machine. The person wants to test the record later: start neither without being asked.
+The missing check is `cold` in [briefs/check_the_record.js](briefs/check_the_record.js): an AI that begins Prague with nothing but this folder. Its paths belong to the old machine. The person wants to test the record later: do not start it without being asked.
 
 ## Ten rules that cost us the most to learn
 

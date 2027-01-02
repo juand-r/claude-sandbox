@@ -1,6 +1,6 @@
 # 2. How the work was organised, what went wrong, and the rules that came out of it
 
-This chapter is about the way of working, not about the city. It is written for an AI that repeats the project. Dates are of December 2026, times are UTC. Numbers come from the logs of the agents and of the packing runs, from git, and from the [reports](../handover/reports/). My own conclusions are marked "inferred".
+This document is about the way of working, not about the city. It is written for an AI that repeats the project. Dates without a year are of December 2026, times are UTC. Numbers come from the logs of the agents and of the packing runs, from git, and from the [reports](../handover/reports/). My own conclusions are marked "inferred".
 
 Words are explained in [README.md](README.md). Three more: "the person" is who ordered the game; a workflow is a small script that starts several agents and collects their answers; the main checkout is the folder of the repository in which the lead works.
 
@@ -11,10 +11,10 @@ Words are explained in [README.md](README.md). Three more: "the person" is who o
 | Lead, one | contract first, early merging, notes before every long step | hours without an answer to the person, facts from memory in briefs, too many agents at once, too few looks at the results | builds only the core of the engine; after that answers, briefs, merges, looks |
 | Owner of a part (builder) | deep work on one thing, with tests | shows the places where it looks good | one part, one brief, about 90 minutes |
 | Owner of an area in a review round | 19 owners listed 263 faults on 26 December: 171 repaired, 52 open, 40 passed on | sees what is near, seldom the whole city | the main tool after the first full pack |
-| Critic who then repairs | sees what the builder no longer sees; 11 of them went over seven parts of the street life and 62 landmarks | | always the second stage, never the same agent |
+| Critic who then repairs | sees what the builder no longer sees; 11 of them went over seven parts of the street life and 72 landmarks | | always the second stage, never the same agent |
 | Critic who only writes | sharp lists | nobody was left to work them off | only to judge a whole version |
 | Visitor with fresh eyes | two of them listed 31 faults, 20 repaired | | one before every version, without the list of known faults (inferred) |
-| Reader of photographs | six read 1,120 houses in two hours and wrote words, not pictures | the second, blind readers never ran, so the rate of errors is unknown | a second reader for every tenth house |
+| Reader of photographs | six read 1,120 houses in two hours and wrote words, not pictures; on 2 January 2027 two read the other 648 | the blind second readings came only then, 80 houses: the same style letter in 75 and 80 percent, the same colour in 68. That is agreement, not truth | a second reader for every tenth house, before anybody uses the readings |
 | Searcher and sceptic | six searched for free photographs, two doubted their claims | came on the seventh day | first day |
 | Robot, a program | rides and plays for hours without an agent | its own faults look like faults of the game | from the first version on |
 
@@ -52,7 +52,7 @@ Then ten places drawn by chance with a fixed seed, not chosen by you.
 You may be cut off at any moment: commit after every repair, keep <notes file> up to date (done, next, what failed).
 
 MACHINE
-<4> cores, <16> GB, no graphics chip, <n> teams. In EVERY new shell: eval "$(own_build <part>)".
+<4> cores, <16> GB, no graphics chip, <n> teams. In EVERY new shell: eval "$(<path>/own_build <shared BUILD> <your folder>)".
 Pictures only with tools/shot.mjs, several places in one call with --list. Heavy work with turn.
 No time limit round a command that waits in a queue. Long commands in the background.
 Stop only programs that you started, by their number, never by name. Leave none running.
@@ -114,7 +114,7 @@ Real examples: [parts of the engine](briefs/day1_2_independent-parts.js), [landm
 
 ### 3.1 First the contract, then the teams
 
-Before the first builder started, two documents existed: [CONTRACT.md](../CONTRACT.md) (every file that one part writes and another reads: name, bytes, units, owner) and [ENGINE.md](../ENGINE.md) (how a part plugs into the engine, and its budget). With them and a small invented test city (the "stand-in") nine agents for data and nine for the program worked in the same night without waiting for each other.
+Before the first builder started, two documents existed: [CONTRACT.md](../CONTRACT.md) (every file that one part writes and another reads: name, bytes, units, owner) and [ENGINE.md](../ENGINE.md) (how a part plugs into the engine, and its budget). With them and a small test city cut from the real map with simple rules (the "stand-in") nine agents for data and nine for the program worked in the same night without waiting for each other.
 
 For another city both documents exist already. What waits now is mostly data:
 
@@ -185,9 +185,9 @@ They lay outside the repository until 29 December and are now in [scripts/](scri
 |---|---|---|
 | Memory | 16 GB. One page with the real city takes 2 to 3 GB in the test browser. With about 25 agents and a pack at work it was full, and the kernel ended browsers first ("Target crashed") | three browsers, two heavy jobs, 3 to 4.5 GB free before the next one starts |
 | Cores | 4. With 45 programs ready to run (load 67 to 90) one picture took ten minutes. On the quiet machine three took one minute | several places in one call, small sizes while working |
-| Disk | `df` shows 252 GB, yet with 67 GB used only 2.8 GB were free (inferred: about 70 GB are usable). Sources 8 GB, build 7 GB | look every day; remove worktrees and old releases at once; keep 8 GB free for a full pack |
-| Full pack | 31 steps: 34, 43 and 43 minutes on 26 December, 110 minutes when it stopped at step 13. The 35 steps of today have never run as a whole; the head of `pack_all.sh` says about three hours | start at the first changed step (`bash pack_all.sh 14 3`: from step 14, 3 processes) or pack single regions (`ONLY="0,0 1,0"`) |
-| Container | restarted on 23 December at 01:06 and 03:25 and on 28 December at 16:08. Files stayed, programs and mounts did not | section 8 |
+| Disk | `df` shows 252 GB, yet with 67 GB used only 2.8 GB were free (about 70 GB are usable). Sources 8 GB, build 7 GB | look every day; remove worktrees and old releases at once; keep 8 GB free for a full pack |
+| Full pack | 30 or 31 steps: 34, 43 and 43 minutes on 26 December, 110 minutes when it stopped at step 13 and had to be repaired. The 35 steps of today ran for the first time on 2 January 2027, beside much other work: 83 minutes, about 75 without the stops. Steps 20 and 22 stopped on faults of newly joined parts; until then the 35 steps had been run for a few regions only | start at the first changed step (`bash pack_all.sh 14 3`: from step 14, 3 processes) or pack single regions (`ONLY="0,0 1,0"`) |
+| Container | restarted on 23 December at 01:06 and 03:25, on 28 December at 16:08, and on 2 January 2027 at 01:55, with about eight agents beside a full pack of four processes. The causes are not known. Files stayed, programs and mounts did not | while the lead packs, no other heavy work; section 8 |
 | Allowance of the account | used up on 28 December at 07:05, after two and a half hours with about 25 agents; again at 19:12 with seven writers | at most eight or nine agents; a note that says how to go on |
 | Host of the page | 512 files and 256 MiB for a version, 256 files and 64 MiB for a call, 32 MiB for a file (`tools/release.mjs:21`) | [08_checks_publishing.md](08_checks_publishing.md) |
 
@@ -242,7 +242,7 @@ An empty field for the cost means that nobody wrote it down.
 | 6 | false walls along the river | walls of 8 m, measured from a foot under water, were set on top of the quay | found by the person | the top of a retaining wall meets the ground behind it; ride along the whole bank once |
 | 7 | the aerial picture lay 90 m off | projection text without the shift between two map systems | caught by an overlay | use EPSG numbers; overlay at three corners |
 | 8 | numbers outside 16 bits, four times | positions stored in small steps from the corner of a region | a pack stopped at step 13 | the writer refuses loudly (it does); try the farthest and the fullest region first |
-| 9 | style of a house guessed right for only 54.5 percent of 156 houses | rule built on year and district | photographs of 1,120 houses had to be read | hold houses back and measure a rule before believing it |
+| 9 | style of a house guessed right for only 54.5 percent of 156 houses | rule built on year and district | photographs of 1,768 houses had to be read | hold houses back and measure a rule before believing it |
 | 10 | 240 requests in two minutes where 100 an hour are allowed | rules of the service read afterwards | | read limits first, keep every answer on disk |
 | 11 | a church 27.5 m to the eave, 17.6 on photographs | height data mix nave and tower (inferred) | still wrong in the packed house | compare heights of well-known houses with photographs |
 
@@ -385,6 +385,7 @@ In one message they named a crash of the map, a sign beside its house, a restaur
 | 28 Dec 07:05, allowance used up | nine hours and the reports of 24 agents | three finishing teams, whose briefs named what was left in each branch |
 | 28 Dec 16:08, restart | mounts of the private builds, programs | `own_build` again; old locks of the picture queue go by themselves |
 | 28 Dec 19:12, allowance used up | five hours | the same agents, with their memory |
+| 2 Jan 2027 01:55, restart | the step of the pack that was running | `pack_all.sh` from that step on |
 
 The note that ten teams received after the second restart is [briefs/after_a_restart.md](briefs/after_a_restart.md): what survived, what is new, finish and do not begin new things, how to spare the machine, what the last report must hold.
 
@@ -410,8 +411,8 @@ Hours and tokens of each run are in [01_story.md](01_story.md). What some of the
 | Work | Tokens written | Result | For one piece |
 |---|---|---|---|
 | review rounds 1 to 5, 19 owners | 4.2 million | 171 faults repaired | 24,000 |
-| landmarks, all runs together | about 10 million, some logs counted twice | 141 models | about 70,000 |
-| reading of photographs | 1.1 million | 1,120 houses | 1,000 |
+| landmarks, all runs together | about 10 million, some logs counted twice | 145 models | about 70,000 |
+| reading of photographs, 28 December | 1.1 million | 1,120 houses | 1,000 |
 
 Observed waste:
 
@@ -457,6 +458,6 @@ The way of working does not depend on the city, except here:
 | few free photographs | ask the person for their own; mark a front without a photograph as invented |
 | other law on pictures of buildings | it may decide which landmarks can be modelled (inferred); settle it before the list of landmarks |
 | no timetable | ask the person how often things run |
-| much larger area | the time of a pack grows with the regions (inferred): 278 regions took 34 to 43 minutes. Keep the size limit of the host in mind |
-| hills, sea coast, towers, left-hand traffic, southern hemisphere, high altitude, other climate | nothing in the organisation; for the limits in the code see chapters 4, 6 and 7 |
+| much larger area | the time of a pack grows with the regions (inferred): 278 regions took 34 to 83 minutes. Keep the size limit of the host in mind |
+| hills, sea coast, towers, left-hand traffic, southern hemisphere, high altitude, other climate | nothing in the organisation; for the limits in the code see documents 04, 06 and 07 |
 

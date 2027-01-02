@@ -11,7 +11,7 @@ In Budapest the engine, the game, the tools and the scripts of the pipeline were
 | Engine, skating, rules, enemy, hero, interface, sound | 45 h | 8 h: names, numbers, districts, tasks |
 | Data of the city | 30 h | 15 h: new sources for heights and buildings, new constants, checks |
 | House fronts and styles | 17 h, and more in every round | 15 h: three to six styles of its own |
-| Landmarks | 68 h for 146 | 45 h for about 100 |
+| Landmarks | 68 h for 145 | 45 h for about 100 |
 | Street things, vehicles, people, signs | 32 h | 12 h |
 | Rounds of comparison and repair | 27 h to version 5, 39 h more for version 6 with its photographs | 25 h |
 | **Together** | about 260 h | **about 120 h of agents, about 12 h of the lead** |
@@ -22,14 +22,14 @@ With eight agents at a time that is two to three days by the clock. A smaller ci
 
 - One owner for each file. Contract before work. Not more than nine agents, not more than three heavy programs at once ([02_method.md](02_method.md)).
 - Do not begin a phase before the conditions of the one before it hold. Research is the exception: it can always run beside something else.
-- After every phase: commit, push, update `docs/HANDOVER.md`. Imagine that the machine disappears in the next minute. It happened three times.
+- After every phase: commit, push, update `docs/HANDOVER.md`. Imagine that the machine disappears in the next minute. It happened four times.
 - Every phase ends with pictures that you, the lead, have looked at yourself.
 - Tell the person in two sentences what is done and what comes next. Then go on without waiting.
 
 ## Phase 0. One message to the person, one hour of reading
 
 1. Read [README.md](README.md), this page, and [02_method.md](02_method.md).
-2. Run the survey of the map ([03_data.md](03_data.md)): it says how complete the map of the city is. That decides what you can promise.
+2. Ask which hosts answer ([03_data.md](03_data.md), section 1, a minute), load the map extract and run the survey (section 4 there): it says how complete the map of the city is. That decides what you can promise.
 3. Send the person one message with all questions. A text ready to copy is in [02_method.md](02_method.md), "One message at the very start". The answers that change most: border of the area, device, year, licences of photographs, where it is published, allowance, ten to twenty places they know.
 4. Do not wait. Begin with the defaults of that message.
 
@@ -37,7 +37,7 @@ Decide yourself, by these rules:
 
 | If the city ... | then ... |
 |---|---|
-| is larger than about 230 km2 of dense houses | take the part inside a border that people know, such as a ring road or old districts. The host allows 256 MiB. |
+| is larger than about 230 km2 of dense houses, the size that was published here | take the part inside a border that people know, such as a ring road or old districts. The host allows 256 MiB, enough for 260 km2 at most (inferred). |
 | lies by the sea, below the sea or above 400 m | add one constant to all heights, so that the lowest street lies at about 100 m in the numbers of the game ([07_engine_game.md](07_engine_game.md), "Decide first: the zero of the heights"). |
 | drives on the left | plan this work in phase 6; there is no switch ([06_streets_life.md](06_streets_life.md), "Traffic on the left"). |
 | writes its signs in another script than Latin | plan the fonts in phase 6 and names in two scripts for the map page. |
@@ -49,23 +49,24 @@ Decide yourself, by these rules:
 
 **Aim:** all sources are on the disk with their licences, and the numbers that define the city stand in one place.
 
-| Step | Where it is described |
+| Step, in this order | Where it is described |
 |---|---|
 | Set up the machine, compile the small programs | [04_pipeline.md](04_pipeline.md), "The machine from nothing" |
-| Fetch map extract, heights, buildings, timetable, borders; write down address, licence, date, checksum of each on the same day | [03_data.md](03_data.md) |
-| Look for laws: may landmarks be shown (freedom of panorama), coats of arms, parliament, bridges with lights | [03_data.md](03_data.md) |
-| Origin, core, grid, windows, boxes, zero of the heights | [04_pipeline.md](04_pipeline.md), "The numbers that define a city" |
-| Take Budapest out: landmarks, lists made by hand, names | the tables "only true for Budapest" in chapters 04 to 08 |
+| Borders of the districts from the map extract; then origin, core, grid, windows, boxes, zero of the heights. The downloads of the next step depend on them | [03_data.md](03_data.md), 3.1; [04_pipeline.md](04_pipeline.md), "The numbers that define a city" |
+| Fetch heights, buildings, timetable, typefaces; write down address, licence, date, checksum of each on the same day. Two sources of Budapest have gone since: where one does not answer, put an empty raster | [03_data.md](03_data.md), sections 3 and 5 |
+| Look for laws: may landmarks be shown (freedom of panorama), coats of arms, parliament, bridges with lights | [03_data.md](03_data.md), section 6.5 |
+| Take Budapest out: landmarks, lists made by hand, names. First what stops a run, then what gives a wrong city without a message | [04](04_pipeline.md), 5.1 and 5.2; [05](05_houses_landmarks.md), 5.7; [06](06_streets_life.md), 1.3, 2.1 and 10; [07](07_engine_game.md), 7.10; [08](08_checks_publishing.md), 3.4 |
+| Make the models that belong to no city: `web/data` is empty in a fresh checkout. They need the typefaces and the result of `transit.py` | [04_pipeline.md](04_pipeline.md), 3.1 and 3.4 |
 
 **Who:** the lead, with one agent for the sources of heights and buildings.
 
-**Done when:** every source was opened once by a program; the core is one piece and at most 230 to 280 km2; `docs/PLAN_<city>.md` holds all decisions; `grep` finds no list of Budapest that still acts in the scripts you will run.
+**Done when:** every source was opened once by a program; the core is one piece and at most about 230 km2; `docs/PLAN_<city>.md` holds all decisions; `grep` finds no list of Budapest that still acts in the scripts you will run.
 
 ## Phase 2. One square kilometre that can be played
 
 **Aim:** the whole chain works once, from the map to a link. This is the most important change against Budapest, where the first link came after eleven hours.
 
-Take one region of 1,024 m in the middle of the old town, with water in it if the city has any. No landmarks, no styles, no tasks. Follow "The shortest way to a first square kilometre" in [04_pipeline.md](04_pipeline.md), then look at it from six places, by day and by night, then publish it as a private page ([08_checks_publishing.md](08_checks_publishing.md)).
+Take one region of 1,024 m in the middle of the old town, with water in it if the city has any. No landmarks, no styles, no tasks. Follow "The first square kilometre" in [04_pipeline.md](04_pipeline.md): 4.1 gives a picture from the map alone in minutes, 4.2 runs the whole chain in the order of 3.1 with a core of one region. Only the second can be played. The chain has never run from nothing, so repairs belong to this phase. Then look at the square from six places, by day and by night, and publish it as a private page ([08_checks_publishing.md](08_checks_publishing.md), section 6).
 
 **Who:** the lead alone.
 
@@ -79,7 +80,7 @@ Take one region of 1,024 m in the middle of the old town, with water in it if th
 
 **Done when:**
 
-- at least twenty known heights fit within half a metre on flat ground and within two metres on hills. Take them from bench marks, stations, bridges, squares: Wikipedia, city documents, railway profiles. In Budapest the foot of the Castle Hill was five to seven metres too high, and it was noticed after two days.
+- at least twenty known heights fit within half a metre on flat ground and within two metres on hills. Take them from bench marks, stations, bridges, squares: Wikipedia, city documents, railway profiles. In Budapest the foot of the Castle Hill was five to seven metres too high. It was noticed when the landmarks already stood on it, and all of them had to be set again.
 - one rode along every bank of the water, over and under every bridge, and up the three steepest streets
 - the tests of the ground in [08_checks_publishing.md](08_checks_publishing.md) pass
 - you wrote "the ground is frozen" with the date into the plan. From now on a change of heights needs a reason, a list of what stands there, and a new export of the landmarks concerned.
@@ -119,7 +120,7 @@ Done when: a scripted player wins every task on the packed city; the title fligh
 
 ## Phase 8. The first whole city
 
-The lead packs everything (three hours for 278 regions), runs all tests, a long ride of the robot, the count of memory and draws at fourteen places, and publishes version 1. The person tries it on their device.
+The lead packs everything (`pack_all.sh`, [04_pipeline.md](04_pipeline.md), 3.5: one to two hours for 278 regions), runs all tests, a long ride of the robot, the count of memory and draws at fourteen places, and publishes version 1. The person tries it on their device.
 
 Done when: the conditions of [08_checks_publishing.md](08_checks_publishing.md) hold.
 
