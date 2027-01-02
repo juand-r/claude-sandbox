@@ -462,7 +462,7 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 ## What keeps a frame cheap
 
 **Edges of shadows** (`SHADOW` in `core/glsl.js`). A point is lifted off its surface before the map is asked, so that the surface does not shade itself; where the sun falls on it steeply it is lifted towards the sun, which leaves every edge where it is, in all maps.
-Maps of 1024 texels (tier low) are read over two texels near the feet and one and a half beyond, else their texels show as teeth along every edge. The points of the disc are ordered so that the first four, six and eight each lie around its middle.
+Maps of 1024 texels (tier low) are read over two texels near the feet and one and a half beyond, else their texels show as teeth along every edge. The points of the disc are ordered so that the first four, six and eight each lie around its middle and fill it from there to the rim: when the first four lay near the rim, every small spot of light under a tree was a ring.
 
 **Distances of the shadow maps.** The first three maps (24, 90, 320 m) show the houses of the regions; from the fourth on (`BOXES_FROM` = 3 in `render/shadows.js`) houses are the boxes of
 `world/far.js` and no region is drawn. At most one far map is refreshed in a frame. The map of the whole city is not drawn at all at present, because nothing sets `g.cityReady`; it takes one texel until then.
