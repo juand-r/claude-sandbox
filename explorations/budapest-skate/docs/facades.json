@@ -27510,6 +27510,20 @@
    "wall_from": "middle swatch of the colour class",
    "features": "smooth upper floors, stone frames, dark brown windows, jointed ground floor",
    "photo": "Budapest - Sasz-Chevra ortodox nagyzsinagóga (2).jpg"
+  },
+  {
+   "street": "Rákóczi út",
+   "number": "19",
+   "osm": "r3515367",
+   "style": "eclectic",
+   "storeys": 5,
+   "storeys_from": "counted on the picture",
+   "levels_osm": 5,
+   "colour": "ochre, orange",
+   "wall": "#ba9d7b",
+   "wall_from": "middle swatch of the colour class",
+   "features": "freshly painted corner house, arched first floor, rich stucco, green windows, wall jointed like stone, rusticated ground floor, large shop windows, heavy cornice, long balcony on the second floor",
+   "photo": "Budapest, Uránia.jpg"
   }
  ],
  "evidence": {

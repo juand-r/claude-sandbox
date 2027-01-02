@@ -92,10 +92,10 @@
   },
   "urania_theatre": {
    "name": "Uránia Nemzeti Filmszínház",
-   "instead_of": ["w261802921", "w295638959"],
+   "instead_of": ["w261802921", "w295638959", "n2325521604"],
    "signs": [
-    {"form": "letters", "at": [-0.2, -12.0, 9.72], "yaw": 0.0, "w": 7.3, "h": 0.27, "colour": "gold", "text": "URÁNIA  NEMZETI  FILMSZÍNHÁZ", "face": "serif", "spaced": true, "depth": 0.03, "light": "none"},
-    {"form": "letters", "at": [-0.1, -12.0, 14.37], "yaw": 0.0, "w": 9.0, "h": 0.29, "colour": "gold", "text": "SZÍNHÁZ- ÉS FILMMŰVÉSZETI EGYETEM", "face": "serif", "spaced": true, "depth": 0.03, "light": "none"}
+    {"form": "letters", "at": [-0.2, -12.0, 9.72], "yaw": 0.0, "w": 7.3, "h": 0.27, "colour": "carved", "text": "URÁNIA  NEMZETI  FILMSZÍNHÁZ", "face": "serif", "spaced": true, "depth": 0.03, "light": "none"},
+    {"form": "letters", "at": [-0.1, -12.0, 14.37], "yaw": 0.0, "w": 9.0, "h": 0.29, "colour": "carved", "text": "SZÍNHÁZ- ÉS FILMMŰVÉSZETI EGYETEM", "face": "serif", "spaced": true, "depth": 0.03, "light": "none"}
    ]
   },
   "rakoczi_23": {
