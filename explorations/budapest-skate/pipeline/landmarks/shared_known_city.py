@@ -168,6 +168,23 @@ def course(k, path, z, h, d, closed=False, mat=None):
             k.sweep([(0, 0), (d, 0), (d, h * 0.75), (0, h)], path, closed, z)
 
 
+def carved(k, path, z, h, mat, out=0.02, closed=False, most=1):
+    """Band of carved ornament (material with pattern "carved") along a level path at the height z, h metres high, `out` metres in front of the wall. Each side of the path gets whole pieces, and a side shorter than
+    half a piece none. Two triangles a side. most: the coarsest level that has it."""
+    if k.lod > most:
+        return
+    e = k.palette[k.names[mat]]
+    piece = e["size"][0] * h / e["size"][1]                          # a band of another height than the material has its pieces larger or smaller
+    c = [*path, path[0]] if closed else list(path)
+    with k.use(mat):
+        for a, b in zip(c[:-1], c[1:]):
+            with k.along(a, b, z) as L:
+                n = round(L / piece)
+                if n:
+                    u, v = n * e["size"][0], e["size"][1]
+                    k.mesh([[-out, -out, 0], [L + out, -out, 0], [L + out, -out, h], [-out, -out, h]], [[0, 1, 2], [0, 2, 3]], [[0, 0], [u, 0], [u, v], [0, v]])
+
+
 def column(k, h, r, x, y, z, cap=None, n=12, taper=0.86, back=False):
     """Corinthian column without a base in front of a wall: the capital has leaves only where the street sees them (back: all around)."""
     cap = cap or 2.3 * r
@@ -226,6 +243,69 @@ def balcony(k, x, z, w, d=0.9, h=1.0, t=0.22, slab="trim", consoles=0, drop=0.9,
                 k.face([[b, y, u] for y, u in side][::1] + [[b, 0, z - t]]); k.face(([[a, y, u] for y, u in side] + [[a, 0, z - t]])[::-1])
     e = 0.05
     rail(k, [(x - w / 2 + e, 0), (x - w / 2 + e, -d + e), (x + w / 2 - e, -d + e), (x + w / 2 - e, 0)], h, z, bars, iron)
+
+
+def ironwork(k, x0, x1, z0, z1, y, mat="scrolls", both=True):
+    """Field of wrought iron (material with pattern "lattice" and scrolls=True) in front of a wall, a door or in a railing."""
+    if k.lod == 2:
+        return
+    with k.use(mat):
+        shape = s8.box_poly(x0, z0, x1, z1)
+        plane(k, shape, y, (x0, z0))
+        if both:
+            plane(k, shape, y + 0.004, (x0, z0), back=True)
+
+
+def pipe(k, x, z0, z1, y=-0.13, r=0.065, mat="zinc", head=True):
+    """Rain pipe down a wall, with a box at its upper end."""
+    if k.lod == 2:
+        return
+    with k.use(mat), k.nocollide():
+        k.lathe([(r, z0), (r, z1)], 5 if not k.lod else 4, x, y, crease=80)
+        if head and not k.lod:
+            k.box(0.34, 0.26, 0.28, x, y, z1, bottom=True)
+
+
+def flag(k, x, z, stripes, length=3.2, lean=48, y=0.0, wide=1.15, drop=1.9, iron="iron"):
+    """Pole that leans out of a wall, with a flag that hangs without wind. stripes: materials from the tip of the pole inwards."""
+    if k.lod == 2:
+        return
+    c, s_ = math.cos(math.radians(lean)), math.sin(math.radians(lean))
+    at = lambda t: (y - length * c * t, z + length * s_ * t)
+    with k.nocollide():
+        with k.use(iron):
+            (ya, za), (yb, zb) = at(0), at(1)
+            k.beam((x, ya, za), (x, yb, zb), 0.055)
+        n = len(stripes)
+        t = [1 - wide / length * i / n for i in range(n + 1)]
+        for i, mat in enumerate(stripes):
+            (ya, za), (yb, zb) = at(t[i]), at(t[i + 1])
+            fold = (0.0, 0.11, -0.05, 0.08, -0.03)
+            pa, pb = fold[i % 5], fold[(i + 1) % 5]
+            a0, b0, a1, b1 = (x, ya, za), (x, yb, zb), (x + pa, ya + 0.25 * (yb - ya), za - drop * 0.96), (x + pb, yb, zb - drop)        # the free edge hangs in folds
+            with k.use(mat):
+                k.face([a0, b0, b1, a1]); k.face([a1, b1, b0, a0])
+
+
+def awning(k, x, w, z, d=0.8, drop=0.42, valance=0.24, y=0.0, mat="awning"):
+    """Sloping cloth over a shop window with a hanging strip, seen from above and from below."""
+    if k.lod == 2:
+        return
+    a, b, zz = x - w / 2, x + w / 2, z - drop
+    with k.use(mat), k.nocollide():
+        top = [(a, y - d, zz), (b, y - d, zz), (b, y, z), (a, y, z)]
+        front = [(a, y - d, zz - valance), (b, y - d, zz - valance), (b, y - d, zz), (a, y - d, zz)]
+        for f in (top, front, [(a, y, z), (a, y, zz), (a, y - d, zz)], [(b, y, zz), (b, y, z), (b, y - d, zz)]):
+            k.face(f); k.face(f[::-1])
+
+
+def spots(k, xs, z, y=-0.34, mat="lampblack"):
+    """Small floodlights that stand on a ledge."""
+    if k.lod:
+        return
+    with k.use(mat), k.nocollide():
+        for x in xs:
+            k.box(0.34, 0.26, 0.2, x, y, z, bottom=True)
 
 
 # ---- shops -------------------------------------------------------------------------------------------------------------------------------
