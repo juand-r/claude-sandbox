@@ -2,11 +2,11 @@
 
 This page is about going on with Budapest. How everything was made, and how to begin another city: `another_city/README.md`.
 
-2 January 2027: work goes on. Version 6 is published since 03:54 UTC; the second part (richer buildings, houses after photographs, roofs, street life) is being made: see "Version 6: state on 2 January 2027" below. Earlier pauses: 23 December, 26 to 28 December, 29 December to 2 January.
+**2 January 2027, 06:50 UTC: pause, asked for by the person who ordered the game (tokens).** Version 6 is published since 03:54 UTC. The second part (richer buildings, tools for houses after photographs, roofs, street life, repairs) is written, tested one by one and merged here, but the city is not packed with it. Begin with `handover/round6/second_part.md`: it says what to run, what to test, what was not begun and what the person has decided. Earlier pauses: 23 December, 26 to 28 December, 29 December to 2 January.
 
 ## Published
 
-The game is on a page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). Version 5.1 is live. The owner has made the page public since version 4, so every upload is seen by everybody who has the link; the calls need `shared_live: "public"` and the title of the page.
+The game is on a page of the person who ordered the game (artifact `aed863bc-e1df-4f79-95c8-87a353f4c18e`, title "Pamacs: skate through Budapest"). Version 6 is live (1798862084-b8cd). The owner has made the page public since version 4, so every upload is seen by everybody who has the link; the calls need `shared_live: "public"` and the title of the page.
 
 How to publish the next version:
 
@@ -51,35 +51,23 @@ On this branch 14 of 554 program tests fail, with the old and with the new `gl.j
 
 Version 6 (2 January 2027, 03:54 UTC, artifact version 1798862084-b8cd, 471 files, 231.5 MiB) is made from commit 89a45b2e: new ground without false walls along the river, 35 more modelled buildings, signs and rooms that belong to their shops, Kádár étkezde after photographs, bridges without grass, kerbs and missing lane markings, coming down from a flight onto the street. Its packed city lies in the build folder of the lead (scratch folder, `r6/lead6/build`), made from `/home/user/budapest-build` by `ground_decks.py`, `decks.py`, `pack_ground.py`, `pack_game.py`, `pack_props.py`, `pack.py all`, `pack_lamps.py`; the release itself lies in the scratch folder under `p6`. Known faults that went online with it: the jam at Oktogon (repaired on branch `round6b-street`), two flights of stairs into the river, a stone heap on a lane of Raoul Wallenberg rakpart, people walking on the roadway of Róbert Károly körút.
 
-## Version 6: state on 2 January 2027, 04:00 UTC
+## Version 6: state on 2 January 2027, 06:50 UTC
 
-Everything below is on this branch (`claude/gallant-galileo-egxsnh`). **The program on this branch needs a city that is packed anew** (rooms, signs, shop fronts and ground have new forms); with the packed data of version 5 it does not run. To go back to what is published, take commit 6b7e1546 and the one file of version 5.1.1.
+Everything below is on this branch (`claude/gallant-galileo-egxsnh`). **The program on this branch needs a city that is packed anew** (forms of houses, colours and words of signs have new numbers); with the packed city of version 6 it stops with a message. What is published was made from commit 89a45b2e and lies as a release in `$S/p6` ($S: scratch folder).
 
-The whole city is packed for version 6 since 02:48 UTC (`/home/user/budapest-build/web2`): new ground of all 278 regions, strips, signs, shops, rooms, 145 landmarks. The pack stopped twice on the way, at a flight of stairs whose head lies under water and at a shop door in a bare wall; both are repaired. What is under test now is this base; it is published as version 6 as soon as nothing bad is left. The richer buildings, roofs, houses, courtyards and the street life come with a second pack.
-
-| area | state | report, brief |
+| area | state | report |
 |---|---|---|
-| map, memory | done, published as version 5.1 | `reports/round6_tablet.txt` |
-| river, ground | done and packed. The false walls are gone, all 124 gangways reach the quay (`landing_stages.test.mjs`), two of 48 stairs into the river have something in the way. Of 39,441 waves over 0.12 m on pavements 26,922 are left. | `reports/round6_land.txt`; brief for the rest: `ground` in `round6c.js` |
-| shops, signs, rooms, Kádár étkezde | done and packed; being checked | `reports/round6_shops.txt`, `round6/kadar.md` |
-| well-known buildings | 35 new models packed. Four helpers give them and the houses beside them the missing details that the person asked for on 28 December. Ten of the list are not begun. | `round6b.js` (running), `round6c.js` (ten buildings) |
-| roofs from the aerial photograph | running | `round6b.js`, brief `round6/roofs.md` |
-| courtyards and squares from the aerial photograph | begun: thirteen new pavings of squares are in, no courtyard yet | `round6c.js`, brief `round6/yards.md` |
-| houses: every house that has a photograph is designed with that photograph open (the person said so twice); kinds of windows of offices 1957 to 1990, panel blocks | running: first the tools, then seven designers | `round6_houses.js`, brief `round6/houses.md` (the box at its top) |
-| readings of houses in words | done: all 1,768 houses, 80 of them read twice; the 23 estates are being read | `readings/README.md` |
-| street life (jam at Oktogon, number of people, leaning trees, shadows beyond 1.3 km) | running; the jam is down from 449 to 65 stuck cars in the measured crossings | `round6b.js`, brief `round6/street.md` |
-| checks (long rides, tasks, pages, tablet, views of the whole city) | running, three checkers | `round6_checks.js`, brief `round6/checks.md` |
+| map, memory; river, ground; shops, signs, rooms, Kádár étkezde | published in version 6 | `reports/round6_*.txt` |
+| check of version 6 | done by three checkers: all 40 tasks played and won; faults repaired on this branch | `reports/round6b_play.txt`, `_middle.txt`, `_outer.txt` |
+| well-known buildings and the houses beside them | done for the 35 models of round 6, 16 more models added (thirteen houses, roofs of Kálvin tér, fountain of Szabadság tér, Corvin passage); 364 houses described in `facades.json`; not seen in a city packed in full | `reports/round6b_known_*.txt`, `sources/known_*.md` |
+| roofs from the aerial photograph | done, not packed | `reports/round6b_roofs.txt` |
+| street life: jam at Oktogon, people, leaning trees, shadows beyond 1.3 km | done; the lanes are made and pass all tests, people and trees not packed | `reports/round6b_street.txt` |
+| houses designed with their photographs open | tools, guide, new pieces and 25 houses done; the seven designers have not begun | `reports/round6b_houses.txt`, `round6/design_houses.md` |
+| more well-known buildings, courtyards, heights at the river | not begun | `round6c.js` |
 
-(Paths from `docs/handover/`.)
+(Paths from `docs/handover/`, `sources/` from `docs/`.)
 
-Next steps, in this order:
-
-1. Done: the base is online as version 6.
-2. When four or so helpers have finished: start `docs/handover/round6c.js`, about nine helpers at a time.
-3. Join the branches (`round6b-...`), copy the models of the helpers to `web/data/landmarks`, pack the city a second time. Work in a copy of the build: the private builds of the helpers lie on top of `/home/user/budapest-build`, which must not change while they are mounted.
-4. Tests, a look with fresh eyes at tier low, publish, bring `handover/issues.md` and the record (`another_city/`) up to date.
-
-Programs of the lead for this (scratch folder, `r6b/lead/`): `chain.sh` (packing with a log), `datatests.sh` (31 tests that read the packed city), `views_base.json` (73 views), `who.py` (what each helper does), `prio.sh` (start something with precedence over the helpers).
+Next steps: `handover/round6/second_part.md`.
 
 ### If the container is gone
 

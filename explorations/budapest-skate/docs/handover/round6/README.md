@@ -1,6 +1,6 @@
 # Round 6 (from 28 December 2026)
 
-Wish: the four points of the roadmap, and three faults that the person found on an iPad (word for word in common.md). Result: version 6.
+Wish: the four points of the roadmap, and three faults that the person found on an iPad (word for word in common.md). Result: version 6, online since 2 January 2027; its second part is merged and waits for the packing (`second_part.md`). The list below shows the state of 29 December.
 
 - [x] First pass over version 5: 40 tasks played by a robot (39 won), 39 chance views at tier low, causes of the false walls and of the misplaced signs found, memory measured in WebKit.
 - [x] Areas map and memory: published as version 5.1 on 28 December, 18:00 UTC (report: ../reports/round6_tablet.txt).
