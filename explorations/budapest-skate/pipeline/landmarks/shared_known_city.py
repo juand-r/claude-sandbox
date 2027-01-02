@@ -53,6 +53,20 @@ def spread(a, b, n):
 
 # ---- walls -------------------------------------------------------------------------------------------------------------------------------
 
+CELL = 2.6                                                          # metres
+
+
+def cells(poly):
+    """A large wall at the nearest level in squares of about CELL metres. The light is kept at corners only: a wall with corners at its edges alone, behind pilasters and under ledges, gets dark wedges across its
+    whole face. All cuts go right through, so that the pieces share their corners."""
+    x0, z0, x1, z1 = poly.bounds
+    nx, nz = max(1, round((x1 - x0) / CELL)), max(1, round((z1 - z0) / CELL))
+    if nx * nz == 1:
+        return [poly]
+    xs, zs = np.linspace(x0, x1, nx + 1), np.linspace(z0, z1, nz + 1)
+    return [q for a, b in zip(xs[:-1], xs[1:]) for c, d in zip(zs[:-1], zs[1:]) for q in _parts(poly.intersection(shapely.box(a, c, b, d)))]
+
+
 def plane(k, poly, y=0.0, uv0=(0.0, 0.0), aux=0, back=False):
     """A shape in x, z as a flat face that looks towards -y (back: towards +y)."""
     for p in _parts(poly if isinstance(poly, shapely.Geometry) else Polygon(poly).buffer(0)):
@@ -89,7 +103,9 @@ def wall(k, w, h, ops=(), depth=0.25, x=0.0, z=0.0, glass="glass", door="door", 
     poly = outline if outline is not None else s8.box_poly(x, z, x + w, z + h)
     ops = [(orient(q), fill) for p, fill in ops for q in _parts(p.intersection(poly))]
     cut = [p for p, fill in ops if not k.lod or fill == "open" and k.lod == 1]
-    plane(k, poly.difference(shapely.union_all(cut)) if cut else poly)
+    body = poly.difference(shapely.union_all(cut)) if cut else poly
+    for q in [body] if k.lod else [c for p in _parts(body) for c in cells(p)]:
+        plane(k, q)
     for p, fill in ops:
         mat = {"window": glass, "door": door, "blind": None, "open": None}.get(fill, fill)
         x0, z0, x1, z1 = p.bounds
@@ -168,11 +184,14 @@ def course(k, path, z, h, d, closed=False, mat=None):
             k.sweep([(0, 0), (d, 0), (d, h * 0.75), (0, h)], path, closed, z)
 
 
-def carved(k, path, z, h, mat, out=0.02, closed=False, most=1):
+def carved(k, path, z, h, mat, out=0.02, closed=False, most=1, body=None):
     """Band of carved ornament (material with pattern "carved") along a level path at the height z, h metres high, `out` metres in front of the wall. Each side of the path gets whole pieces, and a side shorter than
-    half a piece none. Two triangles a side. most: the coarsest level that has it."""
+    half a piece none. Two triangles a side. most: the coarsest level that has it. body: material of its under and upper side, for a band that stands out far enough to show them."""
     if k.lod > most:
         return
+    if body and not k.lod:
+        with k.use(body):
+            k.sweep([(0, 0), (out, 0)], path, closed, z); k.sweep([(out, h), (0, h)], path, closed, z)
     e = k.palette[k.names[mat]]
     piece = e["size"][0] * h / e["size"][1]                          # a band of another height than the material has its pieces larger or smaller
     c = [*path, path[0]] if closed else list(path)
@@ -206,6 +225,100 @@ def column(k, h, r, x, y, z, cap=None, n=12, taper=0.86, back=False):
                         if back or abs(q) < 115:
                             with k.at(yaw=q), k.at(0, -a * 0.95, cap * z0):
                                 s8._leaf(k, a * w, cap * lh, a * out)
+
+
+def vase(k, h, x, y, z, n=8, handles=True):
+    """Stone vase with a lid and two handles, h high, on a ledge or a pillar."""
+    if k.lod == 2:
+        return
+    r = h * 0.27
+    with k.at(x, y, z), k.nocollide():
+        if k.lod:
+            k.lathe([(r * 0.7, 0), (r * 0.35, h * 0.2), (r, h * 0.55), (r * 0.6, h * 0.75), (0, h)], 5, crease=60)
+            return
+        k.box(r * 1.5, r * 1.5, h * 0.06)
+        k.lathe([(r * 0.62, h * 0.06), (r * 0.3, h * 0.15), (r * 0.42, h * 0.2), (r * 0.9, h * 0.36), (r, h * 0.5), (r * 0.82, h * 0.62), (r * 0.6, h * 0.68), (r * 0.74, h * 0.73),
+                 (r * 0.66, h * 0.8), (r * 0.3, h * 0.88), (r * 0.16, h * 0.91), (r * 0.2, h * 0.96), (0, h)], n, crease=50)
+        for s in (-1, 1) if handles else ():                          # handles: a bar that swings out from the shoulder to the neck
+            p = [(s * r * 0.85, h * 0.42), (s * r * 1.35, h * 0.5), (s * r * 1.3, h * 0.66), (s * r * 0.7, h * 0.7)]
+            for (a, b), (c, d) in zip(p[:-1], p[1:]):
+                k.beam((a, 0, b), (c, 0, d), r * 0.17, caps=False)
+
+
+def mask(k, x, z, w, h, d=0.12, y=0.0, drops=(0.5, 0.75, 0.5)):
+    """Face in a wreath on a wall, seen from the street as light and shade, with strips that hang below it (their lengths in shares of h)."""
+    if k.lod:
+        return
+    s8.relief(k, rounded(x, z, w, h, 9), d, y)
+    s8.relief(k, rounded(x, z - h * 0.03, w * 0.55, h * 0.66, 8), d + 0.07, y)
+    for i, q in enumerate(drops):
+        a = x + (i - (len(drops) - 1) / 2) * w * 0.36
+        s8.relief(k, [(a - w * 0.1, z - h * 0.45), (a - w * 0.06, z - h * (0.5 + q)), (a + w * 0.06, z - h * (0.5 + q)), (a + w * 0.1, z - h * 0.45)], d * 0.7, y)
+
+
+def figure(k, x, y, z, h, kind="saint", yaw=0.0, s=1, stone="carved", robe="folds", iron="iron", tris=620):
+    """Statue in a robe, h high without hat and staff, looking to -y: weight on one leg, a knee that presses through the cloth, a cloak over one shoulder. The folds come from the material `robe` (pattern "corrugated").
+    kind: bishop (mitre, one hand raised, staff), monk (hands before the breast, halo), saint (bearded, hand on the heart, book), madonna (child on her arm), angel (wings), woman (one hand raised). s = -1: mirrored."""
+    if k.lod == 2:
+        return
+    cap = lambda *a: ("cap", *a)
+    body = [(0.03, 0, 1.33, 0.175, 0.115, 0.19), (0, 0, 1.06, 0.14, 0.105, 0.16), (-0.05, 0, 0.9, 0.16, 0.125, 0.15), cap(-0.05, 0.02, 0.86, 0, 0.03, 0.1, 0.15, 0.2), cap(0.07, -0.07, 0.86, 0.11, -0.2, 0.5, 0.085, 0.075),
+            cap(0.11, -0.2, 0.5, 0.13, -0.15, 0.06, 0.075, 0.07), cap(-0.16, 0.03, 1.43, 0.15, -0.1, 0.96, 0.07, 0.08), cap(-0.13, 0.05, 1.0, -0.21, 0.07, 0.14, 0.09, 0.11)]
+    right = {"bishop": ((0.3, -0.06, 1.22), (0.27, -0.2, 1.52)), "woman": ((0.33, -0.04, 1.3), (0.38, -0.12, 1.66)), "saint": ((0.3, -0.05, 1.15), (0.08, -0.2, 1.27)), "angel": ((0.3, -0.06, 1.2), (0.16, -0.22, 1.42))}.get(kind, ((0.29, -0.06, 1.14), (0.1, -0.22, 1.2)))
+    left = {"bishop": ((-0.31, -0.03, 1.2), (-0.37, -0.17, 1.25)), "madonna": ((-0.28, -0.05, 1.13), (-0.14, -0.24, 1.14)), "woman": ((-0.29, 0.0, 1.14), (-0.24, -0.14, 0.95)), "angel": ((-0.29, -0.04, 1.14), (-0.1, -0.22, 1.1))}.get(kind, ((-0.29, -0.05, 1.13), (-0.12, -0.22, 1.05)))
+    for q, (el, hand) in ((1, right), (-1, left)):
+        body += [cap(q * 0.19, 0, 1.43, *el, 0.085, 0.075), cap(*el, *hand, 0.072, 0.055)]
+        if kind != "woman":
+            body.append(cap(*el, el[0] * 0.93, el[1] + 0.02, el[2] - 0.5, 0.07, 0.05))              # the sleeve or cloak hangs down
+    if kind in ("bishop", "saint", "madonna"):
+        body.append(cap(0, 0.11, 1.42, 0.04, 0.15, 0.2, 0.16, 0.2))                                   # cloak behind
+    head = [(0.015, -0.015, 1.66, 0.088, 0.106, 0.13), cap(0.02, 0.0, 1.46, 0.015, 0, 1.58, 0.07, 0.06), (0.015, 0.03, 1.68, 0.1, 0.106, 0.12)] + [(*hand, 0.045, 0.045, 0.055) for _, hand in (right, left)]
+    if kind in ("bishop", "saint"):
+        head.append((0.015, -0.085, 1.575, 0.052, 0.045, 0.09))
+    if kind == "bishop":
+        head += [cap(0.015, 0, 1.78, 0.015, 0, 1.87, 0.1, 0.08), cap(0.015, 0, 1.87, 0.015, 0, 2.02, 0.08, 0.018)]
+    if kind == "saint":
+        head.append((-0.14, -0.24, 1.1, 0.085, 0.04, 0.11))                                           # book
+    if kind == "madonna":
+        head += [(-0.17, -0.2, 1.33, 0.07, 0.065, 0.12), (-0.16, -0.22, 1.5, 0.055, 0.06, 0.068), cap(-0.1, -0.22, 1.38, 0.0, -0.25, 1.47, 0.028, 0.022), cap(0.015, 0, 1.8, 0.015, 0, 1.87, 0.075, 0.09)]
+    with k.at(x, y, z, yaw=yaw, scale=h / 1.8), k.nocollide():
+        if s < 0:
+            body, head = ([mirror(q) for q in part] for part in (body, head))
+        with k.use(robe):
+            k.blobs(body, 0.035, 0.45, tris=tris * 0.68, folds=True)
+        if k.lod:
+            return
+        with k.use(stone):
+            k.blobs(head, 0.028, 0.5, tris=tris * 0.32)
+            if kind == "angel":
+                wing = [(0.05, 1.38), (0.2, 1.62), (0.42, 1.86), (0.58, 1.8), (0.66, 1.5), (0.62, 1.12), (0.5, 0.74), (0.4, 0.7), (0.3, 0.95), (0.14, 1.12)]
+                for q in (-1, 1):
+                    with k.at(0, 0.13, 0, yaw=-14 * q):
+                        w = [(q * a, b) for a, b in wing]
+                        plane(k, w, 0.0); plane(k, w, 0.03, back=True)
+                        s8.relief(k, [(q * a, b) for a, b in ((0.05, 1.38), (0.2, 1.62), (0.42, 1.86), (0.58, 1.8), (0.4, 1.66), (0.24, 1.42), (0.14, 1.25))], 0.05)
+        if kind in ("bishop", "monk") or kind == "madonna":
+            with k.use(iron):
+                if kind == "bishop":
+                    a = s * -0.38
+                    k.beam((a, -0.19, 0.0), (a, -0.19, 2.0), 0.03, caps=False)
+                    ring_ = rounded(a, 2.1, 0.22, 0.22, 9).difference(rounded(a, 2.1, 0.13, 0.13, 7))
+                else:
+                    ring_ = rounded(0.015 * s, 1.84, 0.34, 0.3, 11).difference(rounded(0.015 * s, 1.84, 0.29, 0.25, 11))
+                q = -0.19 if kind == "bishop" else 0.1
+                plane(k, ring_, q); plane(k, ring_, q + 0.01, back=True)
+
+
+def mirror(q):
+    """A soft shape of blobs() on the other side of x = 0."""
+    return ("cap", -q[1], q[2], q[3], -q[4], *q[5:]) if q[0] == "cap" else (-q[0], *q[1:])
+
+
+def volute(k, x, z, r, d, s=1, y=0.0, n=14):
+    """Ring of a rolled-up frame (a round lobe with a hole) on a wall."""
+    if k.lod:
+        return
+    s8.relief(k, rounded(x, z, 2 * r, 2 * r, n).difference(rounded(x, z, 1.05 * r, 1.05 * r, 8)), d, y)
 
 
 # ---- iron --------------------------------------------------------------------------------------------------------------------------------

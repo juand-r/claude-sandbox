@@ -771,9 +771,10 @@ class Kit:
         self.face([[w / 2, y, a] for y, a in prof][::-1]); self.face([[-w / 2, y, a] for y, a in prof])
 
     # ---- figures ----
-    def blobs(self, spec, res=0.05, smooth=0.6, tris=None):
+    def blobs(self, spec, res=0.05, smooth=0.6, tris=None, folds=False):
         """Organic shape from soft ellipsoids: [(x, y, z, rx, ry, rz[, yaw, pitch, roll]), ...] or capsules ("cap", ax, ay, az, bx, by, bz, r0, r1).
-        res: cell size in metres; tris: reduce to about this many triangles."""
+        res: cell size in metres; tris: reduce to about this many triangles. folds: the texture coordinates run round the upright axis and sway with the height, so that a material with the pattern
+        "corrugated" makes the folds of a robe (shared_known_city.figure)."""
         size = [max(s[3:6]) if not isinstance(s[0], str) else max(s[7:9]) for s in spec]
         if self.small(max(size) * 2, max(size) * 2, max(size) * 2):
             return
@@ -789,7 +790,11 @@ class Kit:
             with tempfile.NamedTemporaryFile(dir=cache.parent, suffix=".npz", delete=False) as t:
                 np.savez(t, v=v, f=f, n=n)
             os.replace(t.name, cache)
-        self.mesh(v, f, n=n)
+        uv = None
+        if folds:
+            turn = np.arctan2(v[:, 0], -v[:, 1])                     # 0 in front, the seam is at the back
+            uv = np.column_stack([0.3 * turn + 0.035 * np.sin(5 * v[:, 2] + 2 * turn), v[:, 2]])
+        self.mesh(v, f, uv=uv, n=n)
 
     def statue(self, h=2.0, pose="standing", x=0, y=0, z=0, yaw=0, res=None, tris=2500):
         """Human figure of height h (head to foot), looking towards -y. pose: standing, robe, raised (one arm up), seated, wings (angel)."""
