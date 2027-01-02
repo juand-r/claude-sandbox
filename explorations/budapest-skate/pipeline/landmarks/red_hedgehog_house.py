@@ -232,7 +232,7 @@ def wing_roof(k, a, b, w, gable):
         k.face([(L, w + 0.1, z - 0.1 * g), (0, w + 0.1, z - 0.1 * g), (0, w / 2, z + h), (L, w / 2, z + h)])
         with k.use("white"):
             f = [(gable * L, 0, z), (gable * L, w, z), (gable * L, w / 2, z + h)]
-            k.face(f); k.face(f[::-1])
+            k.face(f if gable else f[::-1])
 
 
 def roofs(k):
@@ -249,7 +249,7 @@ def roofs(k):
             k.face([(5, 0, z), (L, 0, z), (L, 2.9, z + 1.6), (5, 2.9, z + 1.6)]); k.face([(L, 5.8, z), (5, 5.8, z), (5, 2.9, z + 1.6), (L, 2.9, z + 1.6)])
             with k.use("white"):
                 f = [(L, 0, z), (L, 5.8, z), (L, 2.9, z + 1.6)]
-                k.face(f); k.face(f[::-1])
+                k.face(f)
     with k.use("zinc"):
         k.flat([(-8.6, 22.0), (-4.1, 21.47), H, (-9.0, 25.3)], EAVE + 0.3)
     if k.lod == 2:
