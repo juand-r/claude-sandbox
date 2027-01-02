@@ -43,7 +43,7 @@ MIN_SIZE = [0.0, 0.25, 1.1]                                        # smallest fe
 SEGMENTS = [1.0, 0.6, 0.35]                                        # share of the segments of round things
 TWO_STONES = ("ashlar", "brick", "rustic")                           # patterns whose blocks can have two colours
 PATTERNS = ["none", "ashlar", "brick", "tiles", "diamond", "seams", "planks", "panes", "rustic", "paving", "bands", "scales", "lattice", "corrugated", "number", "carved"]
-MOTIFS = ["scroll", "leaves", "key", "rosettes", "braid", "garland", "eggs"]        # of the pattern "carved", as in carving() of models.js
+MOTIFS = ["scroll", "leaves", "key", "rosettes", "braid", "garland", "eggs", "teeth"]     # of the pattern "carved", as in carving() of models.js
 KINDS = ["solid", "window", "glass", "light"]
 
 

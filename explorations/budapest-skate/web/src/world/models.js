@@ -123,10 +123,11 @@ float carving(vec2 p, float w, int motif) {
     float drop = ridge(xe, 0.075 * smoothstep(0.10, 0.30, v) + 1e-4) * smoothstep(0.72, 0.66, v) * smoothstep(0.12, 0.20, v) * (0.75 + 0.25 * sin(v * 40.0));
     return max(max(ridge(d, 0.19 - 0.11 * t) * (0.74 + 0.26 * sin(p.x * 34.0) * sin(v * 30.0 + p.x * 9.0)), max(ridge(r - 0.06, 0.09) * smoothstep(0.16, 0.13, r), ridge(r, 0.05))), drop);
   }
+  if (motif == 7) return smoothstep(0.33 * w, 0.28 * w, abs(x));      // teeth: a row of small blocks under a cornice
   float r = length(vec2(x / 0.30, (v - 0.56) / 0.40));             // eggs in their shells, darts between them
   return max(max(ridge(r, 1.0), 0.7 * ridge(r - 1.28, 0.16) * smoothstep(0.95, 0.85, v)), 0.7 * smoothstep(0.05 + 0.08 * v, 0.0, abs(xe)));
 }
-const float CARVED[7] = float[7](0.37, 0.29, 0.27, 0.46, 0.35, 0.49, 0.32);                                                       // share of the second colour, which lies in the ground, on the average of each motif
+const float CARVED[8] = float[8](0.37, 0.29, 0.27, 0.46, 0.35, 0.49, 0.32, 0.24);                                                      // share of the second colour, which lies in the ground, on the average of each motif
 void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
   vec3 c = m.c; float detail = saturate(1.0 - px * 6.0), j = 0.0; vec2 tilt = vec2(0.0);
   float grain = vnoise(uv * 9.0) * 0.5 + vnoise(uv * 31.0) * 0.5, wide = vnoise(uv * 0.35 + 3.1) * 0.6 + vnoise(uv * 1.3) * 0.4;
@@ -154,7 +155,7 @@ void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
   } else if (p == 13) {                                            // corrugated sheet
     float a = uv.x / m.size.x * 6.2831853, k = saturate(1.5 - px / (0.3 * m.size.x)); tilt.x = cos(a) * 0.6 * k * m.strength; c *= 1.0 + 0.12 * sin(a) * k;
   } else if (p == 15) {                                            // carved ornament, a ninth of its height deep; where a pixel is larger than an eighth of that height only its mean tone
-    int motif = clamp(int(m.texScale + 0.5), 0, 6); float w = m.size.x / m.size.y, one = px / m.size.y, k = saturate(1.7 - one * 14.0), h = 1.0 - CARVED[motif] / 0.62; vec2 q = uv / m.size.y;
+    int motif = clamp(int(m.texScale + 0.5), 0, 7); float w = m.size.x / m.size.y, one = px / m.size.y, k = saturate(1.7 - one * 14.0), h = 1.0 - CARVED[motif] / 0.62; vec2 q = uv / m.size.y;
     if (k > 0.0) {
       float e = max(0.01, 0.6 * one); h = mix(h, carving(q, w, motif), k);
       tilt = clamp(-0.11 * m.strength * vec2(carving(q + vec2(e, 0.0), w, motif) - carving(q - vec2(e, 0.0), w, motif), carving(q + vec2(0.0, e), w, motif) - carving(q - vec2(0.0, e), w, motif)) / (2.0 * e), -1.4, 1.4) * k;
