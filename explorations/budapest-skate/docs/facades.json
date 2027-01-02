@@ -27379,10 +27379,10 @@
    "storeys": 6,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "white",
-   "wall": "#c3bfb9",
+   "colour": "cream",
+   "wall": "#cfc0aa",
    "wall_from": "middle swatch of the colour class",
-   "features": "white, stone slabs, windows of three lights, large shop windows over two floors, dark windows, green dome and green copper roof, corner house",
+   "features": "pale, stone slabs, windows of three lights, large shop windows over two floors, dark windows, green dome and green copper roof, corner house",
    "photo": "Budapest, house 3 Vörösmarty Square.jpg"
   },
   {
@@ -27393,8 +27393,8 @@
    "storeys": 6,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "light grey",
-   "wall": "#bab7b2",
+   "colour": "cream",
+   "wall": "#cfc0aa",
    "wall_from": "middle swatch of the colour class",
    "features": "giant pilasters over three floors, arched first floor, long balcony, jointed wall, balustrade on the roof, flat shop fronts, slate roof",
    "photo": "97. Feier Buchwoche, Vörösmartyplatz 5 und 4, 2026 Lipótváros.jpg"
@@ -27407,8 +27407,8 @@
    "storeys": 8,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "light grey",
-   "wall": "#bab7b2",
+   "colour": "cream",
+   "wall": "#cfc0aa",
    "wall_from": "middle swatch of the colour class",
    "features": "regular window grid, stone slabs, dark windows, flat shop fronts",
    "photo": "97. Feier Buchwoche, Vörösmartyplatz 5 und 4, 2026 Lipótváros.jpg"
@@ -27438,7 +27438,7 @@
    "colour": "white",
    "wall": "#c3bfb9",
    "wall_from": "middle swatch of the colour class",
-   "features": "white, stone slabs, windows of four leaves, long balcony, iron balconies, flat shop fronts, corner house",
+   "features": "white, stone slabs, regular window grid, long balcony, iron balconies, flat shop fronts, corner house",
    "photo": "KartaView 2633078101, 7 September 2026"
   },
   {
@@ -27452,7 +27452,7 @@
    "colour": "yellow",
    "wall": "#bbaa72",
    "wall_from": "middle swatch of the colour class",
-   "features": "pale yellow, straight hoods, long balcony, balconies with balusters, heavy cornice, flat shop fronts",
+   "features": "pale yellow, cream frames, straight hoods, long balcony, balconies with balusters, heavy cornice, flat shop fronts",
    "photo": "KartaView 2627560475, 27 November 2025"
   },
   {
@@ -27589,8 +27589,8 @@
    "storeys": 6,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "beige",
-   "wall": "#b8b2ad",
+   "colour": "brown",
+   "wall": "#847a70",
    "wall_from": "middle swatch of the colour class",
    "features": "rusticated wall, straight hoods, balconies with balusters, long balcony, arcade, shops, sooty, corner house",
    "photo": "KartaView 2630759828, 15 May 2026"
@@ -27600,14 +27600,14 @@
    "number": "1",
    "osm": "r3295073",
    "style": "eclectic",
-   "storeys": 5,
+   "storeys": 4,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
    "colour": "pink, salmon",
-   "wall": "#c8a788",
-   "wall_from": "middle swatch of the colour class",
-   "features": "pediments on the second floor, rusticated ground floor, arched shops, arched gate, heavy cornice, dark brown windows",
-   "photo": "Budapest, the houses 1 and 3 Kossuth Lajos utca.jpg"
+   "wall": "#b69c87",
+   "wall_from": "pixels of this house",
+   "features": "wall jointed, rusticated corners, pediments on the second floor, straight hoods, rusticated ground floor, arched shops, arched gate, heavy cornice, dark brown windows, corner house",
+   "photo": "Budapest, the Inner City Franciscan Church, photo 2.jpg"
   },
   {
    "street": "Kossuth Lajos utca",
@@ -27701,11 +27701,11 @@
    "storeys": 5,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "beige",
-   "wall": "#b8b2ad",
+   "colour": "cream",
+   "wall": "#cfc0aa",
    "wall_from": "middle swatch of the colour class",
-   "features": "rich stucco, straight hoods, long balcony on the second floor, balconies with balusters, arched shops, rusticated wall, corner bay, corner house",
-   "photo": "KartaView 2630759767, 15 May 2026"
+   "features": "pale, rich stucco, cream frames, light base, straight hoods, long balcony on the second floor, balconies with balusters, arched shops, rusticated wall, corner bay, corner house",
+   "photo": "KartaView 2629816868, 6 March 2026"
   },
   {
    "street": "Károlyi utca",
@@ -27743,10 +27743,10 @@
    "storeys": 8,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "light grey",
-   "wall": "#bab7b2",
+   "colour": "cream",
+   "wall": "#cfc0aa",
    "wall_from": "middle swatch of the colour class",
-   "features": "pale, stone slabs, windows of four leaves, iron balconies, many balconies, flat shop fronts, corner house",
+   "features": "pale, stone slabs, regular window grid, iron balconies, many balconies, flat shop fronts, corner house",
    "photo": "KartaView 2632798479, 28 August 2026"
   },
   {
@@ -27757,10 +27757,10 @@
    "storeys": 8,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "light grey",
-   "wall": "#bab7b2",
+   "colour": "cream",
+   "wall": "#cfc0aa",
    "wall_from": "middle swatch of the colour class",
-   "features": "pale, stone slabs, windows of four leaves, iron balconies, many balconies, flat shop fronts, round corner",
+   "features": "pale, stone slabs, regular window grid, iron balconies, many balconies, flat shop fronts, round corner",
    "photo": "KartaView 2632798479, 28 August 2026"
   },
   {
@@ -27771,10 +27771,10 @@
    "storeys": 8,
    "storeys_from": "counted on the picture",
    "levels_osm": null,
-   "colour": "light grey",
-   "wall": "#bab7b2",
+   "colour": "cream",
+   "wall": "#cfc0aa",
    "wall_from": "middle swatch of the colour class",
-   "features": "pale, stone slabs, windows of four leaves, iron balconies, many balconies, flat shop fronts",
+   "features": "pale, stone slabs, regular window grid, iron balconies, many balconies, flat shop fronts",
    "photo": "KartaView 2632798479, 28 August 2026"
   },
   {

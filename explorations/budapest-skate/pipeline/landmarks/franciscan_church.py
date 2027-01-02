@@ -30,8 +30,8 @@ TX, TY, T = 5.3, 36.9, 2.86                                         # middle and
 
 def materials(k):
     k.material("wall", "#e0d8c9", rough=v.PAINT, vary=0.06)
-    k.material("yellow", "#d8c499", rough=v.PAINT, vary=0.07)
-    k.material("mould", "#ccb992", rough=v.PAINT, vary=0.08)
+    k.material("yellow", "#d0b690", rough=v.PAINT, vary=0.07)
+    k.material("mould", "#c4ab89", rough=v.PAINT, vary=0.08)
     k.material("plinth", "#a8a192", pattern="ashlar", size=(1.5, 0.75), line=0.02, color2="#857f72", vary=0.14)
     k.material("carved", "#b0a590", vary=0.18)
     k.material("folds", "#aea38e", vary=0.14, pattern="corrugated", size=(0.1, 1.0), strength=1.2)
