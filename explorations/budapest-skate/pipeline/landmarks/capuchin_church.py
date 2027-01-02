@@ -72,7 +72,7 @@ def side(k, a, b, places, door_at, niche_at):
     with k.along(a, b) as L:
         ops = [arched(x, SILL + 0.35, 1.7, HEAD - SILL - 0.35) for x in places]
         with k.use("plaster"):
-            k.wall(L, EAVES - FOOT, kb.pierced(k, ops, 0.5, "glass", 3, 6), 0.5, 0, FOOT, reveal="trim")
+            k.wall(L, EAVES - FOOT, kb.pierced(k, ops, 0.5, "glass", 3, 6, False), 0.5, 0, FOOT, reveal="trim")
         with k.use("stone"):
             s8.block(k, 0, L, FOOT, 0.35 if niche_at is None else -0.3, 0.12)
         with k.use("trim"):
@@ -144,7 +144,7 @@ def side(k, a, b, places, door_at, niche_at):
                 with k.use("trim"):
                     k.box(1.0, 0.7, 1.0, niche_at, -0.5, -1.0)
                 with k.use("statue"), k.nocollide():
-                    kb.figure(k, 2.3, niche_at, -0.5, 0.0, 0, "robe", kb.CLOAK, 0.05, 560)
+                    kb.figure(k, 2.3, niche_at, -0.5, 0.0, 0, "robe", kb.CLOAK, 0.052, 560)
             if k.lod == 0:                                                   # small round roof of sheet metal above it, railing, two clipped trees
                 with k.use("iron"):
                     t = np.linspace(0, math.pi, 8)
@@ -215,7 +215,7 @@ def front(k):
         outline = Polygon([*out, (HALF, 13.0), (HALF - 0.95, 13.0), *right, *[(-x, z) for x, z in right[::-1]], (-HALF + 0.95, 13.0), (-HALF, 13.0)])
         ops = [arched(0, 5.2, 2.0, 6.0), arched(-2.35, 5.2, 1.5, 4.7), arched(2.35, 5.2, 1.5, 4.7), arched(0, -1.15, 2.1, 4.3, "door")]
         with k.use("plaster"):
-            k.wall(2 * HALF, 1, kb.pierced(k, ops, 0.45, "glass", 3, 7), 0.45, outline=outline, reveal="trim", door="gate")
+            k.wall(2 * HALF, 1, kb.pierced(k, ops, 0.45, "glass", 3, 7, False), 0.45, outline=outline, reveal="trim", door="gate")
         with k.use("stone"):
             s8.block(k, -HALF, HALF, FOOT, -0.2, 0.14)
         with k.use("trim"):
@@ -296,14 +296,15 @@ def tower(k):
                 k.face([(-TOWER, 0, 14.2), (TOWER, 0, 14.2), (TOWER, 0, BELFRY), (-TOWER, 0, BELFRY)])
         if k.lod < 2:
             with k.use("old_statue"), k.nocollide():                          # Saint Elisabeth with crown, roses in her apron
-                kb.figure(k, 2.9, 0, 0.3, 14.05, 0, "robe", [*kb.CLOAK, (0, 0.02, 1.86, 0.12, 0.12, 0.07), (0.05, -0.26, 1.05, 0.2, 0.12, 0.12), (-0.02, 0.1, 1.55, 0.2, 0.1, 0.25)], 0.05, 640)
+                kb.figure(k, 2.9, 0, 0.3, 14.05, 0, "robe", [*kb.CLOAK, (0, 0.02, 1.86, 0.12, 0.12, 0.07), (0.05, -0.26, 1.05, 0.2, 0.12, 0.12), (-0.02, 0.1, 1.55, 0.2, 0.1, 0.25)], 0.053, 640)
         if k.lod == 0:
             with k.use("shadow"), k.at(0, 0.72, 0):
                 s14.sheet(k, arched(0, 14.0, 2.6, 5.0)[0], 0.0)
-    with k.use("trim"):
+    with k.use("plaster"):
         for a, b in ((c[1], c[2]), (c[2], c[3]), (c[3], c[0])):
             with k.along(a, b) as L:
                 k.face([[0, 0, 14.2], [L, 0, 14.2], [L, 0, BELFRY], [0, 0, BELFRY]])
+    with k.use("trim"):
         k.flat(c, 14.2, up=False)
         k.cornice(c, 0.34, 0.5, BELFRY - 0.5, closed=True)
         if k.lod < 2:
@@ -329,7 +330,12 @@ def tower(k):
                     s8.sill(k, m, 24.6, 1.9, 0.25, 0.2)
                     for s in (-1, 1):                                        # edges of the gable
                         k.beam((m + s * (m + 0.25), -0.12, eaves - 0.05), (m, -0.12, GABLE + 0.12), 0.45, 0.26)
+                if k.lod < 2:                                                # coloured field beside and above the opening
+                    with k.use("plaster"):
+                        s14.sheet(k, Polygon([(m - 1.3, 24.0), (m + 1.3, 24.0), (m + 1.3, 29.35), (m, 30.15), (m - 1.3, 29.35)]).difference(op[0].buffer(0.05)), -0.03)
                 if k.lod == 0:
+                    for s in (-1, 1):
+                        kb.stroke(k, [(m + s * 1.36, 24.0), (m + s * 1.36, 29.4), (m, 30.22)], 0.05, 0.1, 0, (1, 1, 1))
                     s8.relief(k, o2(op, 0.14).intersection(s8.box_poly(m - 2, 24.6, m + 2, 30)), 0.17)
                     s8.relief(k, Polygon(s4.circle(m, 30.75, 0.5, 12)).difference(Polygon(s4.circle(m, 30.75, 0.34, 12))), 0.14)
                     kb.boss(k, kb.oval(m, 30.75, 0.2, 0.2, 8), 0.12)

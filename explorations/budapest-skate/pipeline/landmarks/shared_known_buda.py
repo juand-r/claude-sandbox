@@ -106,8 +106,9 @@ def balcony(k, x, z0, z1, w, out=0.28, n=5):
     for s in (-1, 1):
         s8.block(k, x + s * w / 2 - 0.12, x + s * w / 2 + 0.12, z0 + 0.16, z1 - 0.16, out - 0.04)
     if k.lod == 0:
+        h = z1 - z0 - 0.32
         for i in range(n):
-            k.box(0.15, 0.15, z1 - z0 - 0.32, x + (i - (n - 1) / 2) * (w - 0.3) / n, -out + 0.14, z0 + 0.16, top=False)
+            k.lathe([(0.075, 0), (0.05, 0.1 * h), (0.105, 0.34 * h), (0.045, 0.74 * h), (0.08, h)], 6, x + (i - (n - 1) / 2) * (w - 0.3) / n, -out + 0.14, z0 + 0.16, crease=80)
 
 
 def round_top(k, x, z, w, h, fill="window"):
@@ -148,7 +149,7 @@ def storey(k, h, z0, z1, op, cap, outline, wall, trim, white=None, rail=None, w=
             if k.lod < 2:
                 s8.block(k, x - w / 2, x + w / 2, z0, z0 + 0.4, 0.25)
                 with k.use(caps or trim), k.at(x, 0, cap - cap_h):
-                    ionic(k, w * 0.9, cap_h, 0.26, drop=False)
+                    volutes(k, w * 0.8, cap_h, 0.2, ring=8)
         for a, b in ((-h - e, -gap), (gap, h + e)) if gap else ((-h - e, h + e),):
             plate(k, a, b, cap, z1, 0.14 if k.lod < 2 else 0.18)
     with k.use(white or trim):
@@ -331,6 +332,11 @@ def volutes(k, w, h, d, drop=True, ring=10):
 
 # ---- windows whose frames fit ---------------------------------------------------------------------------------------------------------------
 
+def bare(k):
+    """Number for a window without a curtain: applyWindow() in web/src/world/models.js hangs one where fract(number * 7.31 + 0.13) is above 0.55. For churches and halls."""
+    return (int(k.rng.integers(0, 7)) + k.rng.uniform(0.0, 0.4)) / 7.31
+
+
 def glaze(k, op, y=0.22, mat="glass", cols=2, rows=3, aux=None):
     """Glass of an opening with cols x rows panes of equal size, whatever its measures: the bars that the material draws lie at multiples of its `size`, so the coordinates are stretched to fit."""
     poly = op[0] if isinstance(op, tuple) else op
@@ -343,7 +349,7 @@ def glaze(k, op, y=0.22, mat="glass", cols=2, rows=3, aux=None):
             k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=(v - [x0, z0]) * [sx, sz], aux=k.rng.random() if aux is None else aux)
 
 
-def pierced(k, ops, depth=0.22, mat="glass", cols=2, rows=3):
+def pierced(k, ops, depth=0.22, mat="glass", cols=2, rows=3, curtains=True):
     """-> openings for k.wall as plain holes; their glass is made here. ops: openings as rect() and arched() give them; only those with the filling "window" get glass."""
     out = []
     for o in ops:
@@ -351,11 +357,63 @@ def pierced(k, ops, depth=0.22, mat="glass", cols=2, rows=3):
             b = o[0].bounds
             if k.small(b[2] - b[0], b[3] - b[1], 1e3) and not (k.lod < 2 and o[0].area > 0.4):
                 continue
-            glaze(k, o, depth if depth >= k.min * 0.6 else 0.0, mat, cols, rows)
+            glaze(k, o, depth if depth >= k.min * 0.6 else 0.0, mat, cols, rows, None if curtains else bare(k))
             out.append((o[0], "open"))
         else:
             out.append(o)
     return out
+
+
+def sash(k, op, y, mat, w=0.1, d=0.06, mullions=(), transoms=()):
+    """Wooden frame inside an opening, in front of its glass at the depth y: strip along the edge, upright posts at `mullions` (x) and cross bars at `transoms` (z)."""
+    if k.lod:
+        return
+    p = op[0] if isinstance(op, tuple) else op
+    x0, z0, x1, z1 = p.bounds
+    bars = [p.difference(p.buffer(-w, join_style="mitre"))] + [shapely.box(x - w / 2, z0, x + w / 2, z1).intersection(p) for x in mullions] + [shapely.box(x0, z - w / 2, x1, z + w / 2).intersection(p) for z in transoms]
+    with k.use(mat):
+        s8.relief(k, shapely.union_all(bars), d, y)
+
+
+# ---- iron and gold --------------------------------------------------------------------------------------------------------------------------
+
+def wrought_cross(k, h, x=0.0, y=0.0, z=0.0, t=0.035, mat="iron"):
+    """Baroque cross of wrought iron that stands free: rays and a ring round the crossing, scrolls at the foot, buds at the ends. The same from both sides."""
+    with k.use(mat), k.nocollide():
+        c = z + h * 0.64
+        if k.lod:
+            k.beam((x, y, z), (x, y, z + h), t * 2.4); k.beam((x - h * 0.3, y, c), (x + h * 0.3, y, c), t * 2.4)
+            return
+        rod = lambda pts, r=t: k.tube([(x + a * h, y, z + b * h) for a, b in pts], r, 4, caps=False)
+        rod([(0, 0), (0, 1.0)], t * 1.3); rod([(-0.34, 0.64), (0.34, 0.64)], t * 1.3)
+        rod([(0.15 * math.cos(a), 0.64 + 0.15 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 11)], t * 0.8)
+        for s in (-1, 1):
+            for u in (-1, 1):
+                rod([(s * 0.03, 0.64 + u * 0.03), (s * 0.14, 0.64 + u * 0.19), (s * 0.19, 0.64 + u * 0.19), (s * 0.27, 0.64 + u * 0.29)], t * 0.8)
+            rod([(0, 0.05), (s * 0.13, 0.03), (s * 0.2, 0.11), (s * 0.16, 0.2), (s * 0.08, 0.17), (s * 0.11, 0.11)], t * 0.8)
+            rod([(0, 0.4), (s * 0.1, 0.33), (s * 0.13, 0.24)], t * 0.7)
+        for a, b in ((0, 1.0), (-0.34, 0.64), (0.34, 0.64), (-0.27, 0.93), (0.27, 0.93), (-0.27, 0.35), (0.27, 0.35)):
+            with k.at(x + a * h, y, z + b * h):
+                k.pyramid([(-t * 2, 0), (0, -t * 1.6), (t * 2, 0), (0, t * 1.6)], t * 3.4); k.pyramid([(-t * 2, 0), (0, -t * 1.6), (t * 2, 0), (0, t * 1.6)][::-1], -t * 3.4)
+
+
+def halo(k, x, z, r, y, mat="gold", stars=0):
+    """Ring of light behind a head, or a wreath of stars."""
+    if k.lod:
+        return
+    with k.use(mat), k.nocollide():
+        if stars:
+            for i in range(stars):
+                a = math.radians(-60 + 300 * i / (stars - 1))
+                cx, cz, q = x + r * math.cos(a), z + r * math.sin(a), r * 0.2
+                boss(k, [(cx + (q if j % 2 == 0 else q * 0.42) * math.cos(math.pi * j / 4), cz + (q if j % 2 == 0 else q * 0.42) * math.sin(math.pi * j / 4)) for j in range(8)], 0.02, y)
+        else:
+            stroke(k, [(x + r * math.cos(a), z + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 13)], r * 0.13, 0.03, y, (1, 1, 1))
+
+
+WINGS = [("cap", s * 0.08, 0.1, 1.34, s * 0.4, 0.2, 1.86, 0.11, 0.05) for s in (-1, 1)] + [("cap", s * 0.38, 0.2, 1.8, s * 0.5, 0.22, 1.2, 0.1, 0.03) for s in (-1, 1)] + [("cap", s * 0.26, 0.17, 1.6, s * 0.36, 0.2, 0.98, 0.12, 0.03) for s in (-1, 1)]
+CHILD = [(0.14, -0.2, 1.24, 0.09, 0.09, 0.14), (0.15, -0.21, 1.43, 0.06, 0.065, 0.075), ("cap", 0.1, -0.24, 1.2, 0.0, -0.27, 1.1, 0.04, 0.03)]
+MITRE = [("cap", 0, 0, 1.76, 0, 0, 1.98, 0.1, 0.02)]
 
 
 # ---- old stone ------------------------------------------------------------------------------------------------------------------------------
@@ -409,14 +467,16 @@ def figure(k, h, x=0, y=0, z=0, yaw=0, pose="robe", more=(), res=0.045, tris=520
     """Statue of the kit with what its saint or god carries: more = shapes as in k.blobs, in the measures of a figure 1.8 m high (x right, -y to the front, z up)."""
     if k.lod == 2:
         return
-    old = k.blobs
+    old, mesh = k.blobs, k.mesh
     def blobs(spec, *a, **b):
         return old([*spec, *more], *a, **b)
-    k.blobs = blobs
+    def whole(v, f, uv=None, n=None, aux=0):                                   # a few corners lose their direction when the shape is thinned out: they look to the front
+        return mesh(v, f, uv=uv, n=None if n is None else np.where(np.isfinite(n).all(1)[:, None], n, [0.0, -1.0, 0.0]), aux=aux)
+    k.blobs, k.mesh = blobs, whole
     try:
         k.statue(h, pose, x, y, z, yaw, res=res, tris=tris)
     finally:
-        k.blobs = old
+        k.blobs, k.mesh = old, mesh
 
 
 CLOAK = [("cap", -0.16, 0.1, 1.42, -0.26, 0.16, 0.25, 0.1, 0.16), ("cap", 0.16, 0.1, 1.42, 0.24, 0.16, 0.2, 0.1, 0.17), ("cap", 0.12, -0.12, 1.3, -0.12, -0.2, 0.55, 0.05, 0.07), (0, -0.14, 0.3, 0.2, 0.1, 0.3)]   # folds

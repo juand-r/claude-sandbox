@@ -39,19 +39,34 @@ PILLARS = [(-12.0, -10.6, 0.3), (-8.25, -6.86, 0.4), (-6.64, -5.64, 0.22), (1.6,
 
 
 def materials(k):
-    k.material("field", "#7a9299", vary=0.05)
-    k.material("cream", "#c6b2a2", vary=0.05)
-    k.material("plinth", "#a18c7e", vary=0.07)
-    k.material("shadow", "#58707a", vary=0.05)
-    k.material("statue", "#b7aa9c", vary=0.08)
-    k.material("glass", "#4c4a44", rough=0.15, kind="window", pattern="panes", size=(0.36, 0.42), line=0.05, color2="#b07a2c", lit=0.3)
-    k.material("louvre", "#573a24", pattern="planks", size=(3.0, 0.16), line=0.05, color2="#2c1c10", vary=0.1)
-    k.material("door", "#2f2621", rough=0.6, pattern="planks", size=(0.35, 5.0), line=0.02, color2="#1b1512", vary=0.1)
-    k.material("tiles", "#8b5040", pattern="tiles", size=(0.22, 0.3), line=0.015, color2="#633529", vary=0.16)
-    k.material("copper", "#6d9b89", rough=0.65, pattern="seams", size=(0.55, 4.0), line=0.03, color2="#4b7a6b", vary=0.16)
+    """Painted plaster as after the restoration of 2021: clean, so its roughness stays below 0.7 (weathered() in web/src/world/models.js puts rain streaks on rougher walls)."""
+    k.material("field", "#7a9da4", rough=0.68, vary=0.05)
+    k.material("cream", "#cdbaab", rough=0.68, vary=0.05)
+    k.material("plinth", "#b09c8f", rough=0.69, vary=0.06)
+    k.material("shadow", "#56707a", rough=0.68, vary=0.05)
+    k.material("statue", "#bba594", vary=0.12)
+    k.material("portal", "#a1968a", pattern="ashlar", size=(0.9, 0.42), line=0.01, color2="#80766b", vary=0.16)
+    k.material("glass", "#353a3c", rough=0.15, kind="window", pattern="panes", size=(0.36, 0.42), line=0.035, color2="#b0752b", lit=0.3)
+    k.material("louvre", "#5a3b24", pattern="planks", size=(3.0, 0.14), line=0.05, color2="#26170d", vary=0.1)
+    k.material("wood", "#b97c34", rough=0.6, vary=0.08)
+    k.material("door", "#2f2926", rough=0.6, pattern="planks", size=(0.35, 5.0), line=0.02, color2="#1b1512", vary=0.1)
+    k.material("tiles", "#9a5540", pattern="tiles", size=(0.2, 0.17), line=0.012, color2="#6d3a2c", vary=0.2)
+    k.material("copper", "#659a84", rough=0.65, pattern="seams", size=(0.55, 4.0), line=0.03, color2="#3f6c5c", vary=0.22)
     k.material("gold", "#c59a3f", rough=0.3, metal=0.8)
     k.material("iron", "#2b2d2d", rough=0.5, metal=0.5)
-    k.material("dial", "#e4e2da", rough=0.5)
+    k.material("dial", "#e9e8e2", rough=0.5)
+    k.material("sheet", "#4a4f4d", rough=0.6, metal=0.3)
+
+
+def coil(x, z, w, h, way, n=26):
+    """Points of a flat spiral with rounded corners, as at both ends of the gable: from outside inwards, 2.6 turns."""
+    out = []
+    for i in range(n):
+        q = i / (n - 1)
+        a, f = math.pi / 2 + way * 2.6 * 2 * math.pi * q, 1 - 0.86 * q
+        c, d = math.cos(a), math.sin(a)
+        out.append((x + f * w * math.copysign(abs(c) ** 0.62, c), z + f * h * math.copysign(abs(d) ** 0.62, d)))
+    return out
 
 
 def shoulder(s, n):
@@ -90,10 +105,15 @@ def gable(k):
             s8.relief(k, shapely.affinity.scale(c, 1.22, 1.22).difference(c), 0.1)
             s14.moulding(k, [(XM - 2.45, 22.25), (XM - 1.5, 22.25), (XM - 0.9, 22.75), (XM, 23.05), (XM + 0.9, 22.75), (XM + 1.5, 22.25), (XM + 2.45, 22.25)], [(0, 0), (0.28, 0.12), (0.28, 0.24), (0, 0.32)])
             for s in (-1, 1):                                                 # scrolls
-                e = shapely.affinity.scale(Polygon(s4.circle(XM + s * 9.35, 19.65, 0.72, 12 if k.lod == 0 else 6)), 1.0, 0.78)
-                s8.relief(k, e, 0.2)
-                if k.lod == 0:
-                    s8.relief(k, shapely.affinity.scale(e, 0.62, 0.62), 0.28)
+                if k.lod:
+                    s8.relief(k, shapely.affinity.scale(Polygon(s4.circle(XM + s * 9.35, 19.65, 0.72, 6)), 1.0, 0.78), 0.2)
+                else:
+                    kb.stroke(k, coil(XM + s * 9.32, 19.62, 0.84, 0.72, s), 0.085, 0.16, 0, (1, 1, 1))
+            if k.lod == 0:                                                    # ledges round the oval and over it, feet of the posts
+                kb.stroke(k, kb.oval(XM, 20.9, 1.45, 1.24, 20) + [(XM + 1.45, 20.9)], 0.09, 0.2, 0, (1, 1, 1))
+                s8.relief(k, Polygon([(XM - 0.2, 21.95), (XM + 0.2, 21.95), (XM + 0.3, 22.9), (XM - 0.3, 22.9)]), 0.24)
+                for s in (-1, 1):
+                    s8.block(k, XM + s * 1.75 - 0.3, XM + s * 1.75 + 0.3, 19.55, 19.72, 0.16)
     with k.use("field"):
         mid = shapely.box(XM - 3.4, 16.5, XM + 3.4, 23.95).difference(Polygon(kb.arc_line(XM, TOP - 0.1, ARCH + 0.3, 1.9, 8 if k.lod < 2 else 4) + [(XM + 5, 16.4), (XM - 5, 16.4)]).buffer(0))
         kb.field(k, mid, 0.035)
@@ -102,9 +122,13 @@ def gable(k):
             kb.field(k, wing, 0.035)
     if k.lod < 2:
         with k.use("statue"), k.nocollide():
-            for s in (-1, 1):
-                k.statue(2.2, "robe", XM + s * 9.2, 0.3, 20.75, res=0.06, tris=420)
-        s14.iron_cross(k, 1.9, XM, -0.2, GABLE + 0.3, t=0.07)
+            for s in (-1, 1):                                                 # two bishops with mitre and staff
+                x = XM + s * 9.1
+                k.box(0.7, 0.6, 0.3, x, 0.3, 20.7)
+                kb.figure(k, 2.15, x, 0.3, 21.0, s * 12, "robe", kb.CLOAK + kb.MITRE, 0.055, 620)
+                if k.lod == 0:
+                    k.tube([(x + s * 0.42, 0.0, 21.0), (x + s * 0.42, 0.0, 23.3), (x + s * 0.55, 0.0, 23.5), (x + s * 0.68, 0.0, 23.3), (x + s * 0.56, 0.0, 23.15)], 0.03, 4, caps=False)
+        kb.wrought_cross(k, 2.1, XM, -0.2, GABLE + 0.3, 0.032)
 
 
 def facade(k):
@@ -117,7 +141,8 @@ def facade(k):
         yellow = segmental(10.73, 5.95, 1.5, 2.6, 0.35)
         door = kb.round_top(k, XM, -1.0, 2.5, 3.8, "door")
         with k.use("field"):
-            k.wall(1, 1, [big, yellow, bell] + ([arched(*n, "open") for n in niches] if k.lod < 2 else []), 0.35, outline=outline.intersection(shapely.box(XL, PLINTH, XR, 30)), reveal="cream")
+            k.wall(1, 1, kb.pierced(k, [big], 0.35, "glass", 6, 8, False) + kb.pierced(k, [yellow], 0.35, "glass", 4, 6, False) + [bell] + ([arched(*n, "open") for n in niches] if k.lod < 2 else []), 0.35, outline=outline.intersection(shapely.box(XL, PLINTH, XR, 30)), reveal="cream")
+        kb.sash(k, big, 0.34, "wood", 0.13, 0.07, (XM,), (12.3,)); kb.sash(k, yellow, 0.34, "wood", 0.1, 0.06, (10.73,), (7.6,)); kb.sash(k, bell, 0.29, "wood", 0.1, 0.07, (10.73,))
         with k.use("louvre"):
             s = Polygon(bell[0]).buffer(-0.02)
             with k.at(0, 0.3 if k.lod == 0 else -0.02, 0):
@@ -129,10 +154,12 @@ def facade(k):
                 s8.niche(k, x, z, w, h, "shadow")
                 with k.use("shadow"), k.at(0, w / 2 + 0.03, 0):               # dark plate behind the niche, for slits at its edge
                     k.face([(x - w * 0.6, 0, z), (x + w * 0.6, 0, z), (x + w * 0.6, 0, z + h + 0.1), (x - w * 0.6, 0, z + h + 0.1)])
-            with k.use("statue"), k.nocollide():
-                for x, z, w, h in niches:
-                    k.box(0.8, 0.5, 0.55 if x != XM else 0.3, x, 0.05, z)
-                    k.statue(2.25, "robe", x, 0.05, z + (0.55 if x != XM else 0.3), res=0.055, tris=460)
+            with k.use("statue"), k.nocollide():                             # Anthony with the child, Mary on clouds with angels' heads, a monk with the cross
+                for (x, z, w, h), more in zip(niches, (kb.CHILD, [(0, 0, -0.02, 0.36, 0.26, 0.13), (-0.2, -0.22, -0.14, 0.09, 0.09, 0.1), (0.02, -0.26, -0.15, 0.09, 0.09, 0.1), (0.22, -0.22, -0.14, 0.09, 0.09, 0.1), ("cap", 0.22, 0.05, 1.1, 0.34, 0.08, 0.55, 0.1, 0.05)], [("cap", 0.27, -0.2, 0.9, 0.27, -0.2, 1.75, 0.025, 0.025), ("cap", 0.14, -0.2, 1.62, 0.4, -0.2, 1.62, 0.025, 0.025)])):
+                    up = 0.55 if x != XM else 0.36
+                    k.box(0.8, 0.5, up, x, 0.05, z); k.box(0.95, 0.6, 0.12, x, 0.05, z)
+                    kb.figure(k, 2.2, x, 0.05, z + up, 0, "robe", kb.CLOAK + more, 0.05, 720)
+                    kb.halo(k, x, z + up + 2.08, 0.23 if x != XM else 0.42, 0.22, "gold", 0 if x != XM else 11)
         with k.use("plinth"):
             for a, b, d in PILLARS if k.lod < 2 else ():                      # the plinth steps forward under each pillar
                 s8.block(k, a - 0.15 * (a > XL), b + 0.15 * (b < XR), FOOT, PLINTH - 0.05, d + 0.06)
@@ -164,7 +191,14 @@ def facade(k):
                 for x in (-9.65, 5.97):
                     s14.moulding(k, [(x - 0.98, 9.6), (x - 0.66, 9.72), (x - 0.36, 10.18), (x, 10.36), (x + 0.36, 10.18), (x + 0.66, 9.72), (x + 0.98, 9.6)], small)
                     s8.sill(k, x, 5.7, 2.05, 0.3, 0.2)
-                    kb.panel(k, x - 0.66, x + 0.66, 11.0, 13.25)
+                    with k.use("field"):                                      # sunk field in the colour of the wall
+                        kb.panel(k, x - 0.72, x + 0.72, 10.95, 13.3, 0.09, 0.05)
+            if k.lod == 0:                                                    # dark sheets on sills and ledges, capitals of the doorway lamps
+                with k.use("sheet"):
+                    for x, z, w, d in ((XM, 9.45, 4.1, 0.34), (10.73, 5.95, 2.5, 0.26), (-9.65, 5.7, 2.1, 0.34), (5.97, 5.7, 2.1, 0.34), (XM, 5.75, 1.9, 0.12)):
+                        s8.block(k, x - w / 2, x + w / 2, z, z + 0.035, d)
+                    for a, b in ((XL, XM - 3.0), (XM + 3.0, XR)):
+                        k.sweep([(0.0, 0.0), (0.31, 0.0), (0.31, 0.035), (0, 0.06)], [(a, 0), (b, 0)], z=PLINTH + 0.16)
         portal(k, door)
         gable(k)
 
@@ -185,34 +219,62 @@ def pillar(k, a, b, d):
 
 
 def portal(k, door):
-    """Stone portal with a broken gable, two angels and a shield."""
-    with k.use("cream"):
+    """Stone portal with a broken gable, two angels, the shield of the Franciscans (cross and crossed arms) and a plate with letters."""
+    with k.use("portal"):
         s8.frame(k, door, 0.3, 0.2)
         for s in (-1, 1):
             x = XM + s * 2.05
-            kb.plate(k, x - 0.5, x + 0.5, FOOT, 3.0, 0.42)
+            kb.plate(k, x - 0.5, x + 0.5, FOOT, 2.35, 0.42)
             if k.lod < 2:
-                s8.block(k, x - 0.6, x + 0.6, 2.45, 2.62, 0.52); s8.block(k, x - 0.62, x + 0.62, 2.85, 3.05, 0.56)
+                s8.block(k, x - 0.62, x + 0.62, 2.85, 3.05, 0.56)
+                with k.at(x, 0, 2.2), k.use("cream"):
+                    kb.volutes(k, 0.84, 0.68, 0.46, False, 8)
+            if k.lod == 0:
+                s8.block(k, x - 0.58, x + 0.58, FOOT, -0.55, 0.5)
+                s8.block(k, x - 0.26, x + 0.26, -0.2, 1.9, 0.48)
+        if k.lod == 0:                                                        # imposts of the arch, second step of the frame
+            for s in (-1, 1):
+                s8.block(k, XM + s * 1.42 - 0.24, XM + s * 1.42 + 0.24, 1.35, 1.55, 0.28)
+            s8.relief(k, door[0].buffer(0.12, join_style="mitre").difference(door[0]).intersection(s8.box_poly(XM - 2, -1, XM + 2, 4)), 0.27)
+            for s in (-1, 1):                                                 # leaves of the door: fields and a ledge below the round part
+                with k.use("door"), k.at(0, 0.33, 0):
+                    for z0, z1 in ((-0.85, 0.0), (0.12, 1.28)):
+                        kb.boss(k, [(XM + s * 0.62 + a * 0.48, z0 if b < 0 else z1) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], 0.09, 0, 0.02)
+                    s8.block(k, XM + s * 0.62 - 0.6, XM + s * 0.62 + 0.6, 1.36, 1.48, 0.08)
+            with k.use("door"), k.at(0, 0.33, 0):
+                s8.block(k, XM - 0.05, XM + 0.05, -1.0, 2.75, 0.1)
+    with k.use("cream"):
         if k.lod < 2:
             k.cornice([(XM - 2.75, 0), (XM - 2.75, -0.45), (XM + 2.75, -0.45), (XM + 2.75, 0)], 0.4, 0.48, 3.05)
             for s in (-1, 1):                                                 # the halves of the gable
-                c = [(XM + s * (2.95 - 1.9 * (1 - math.cos(t))), 3.55 + 1.05 * math.sin(t)) for t in np.linspace(0, math.pi / 2, 5)]
-                s8.relief(k, Polygon([(XM + s * 1.05, 3.5), *c[::-1], (XM + s * 2.95, 3.5)]).buffer(0), 0.6)
-            shield = [(-0.55, 4.0), (0.55, 4.0), (0.85, 4.35), (0.7, 4.9), (0.8, 5.25), (0.4, 5.45), (0, 5.72), (-0.4, 5.45), (-0.8, 5.25), (-0.7, 4.9), (-0.85, 4.35)]
-            s8.relief(k, Polygon([(XM + x, z) for x, z in shield]), 0.35)
+                c = [(XM + s * (2.95 - 1.9 * (1 - math.cos(t))), 3.55 + 1.05 * math.sin(t)) for t in np.linspace(0, math.pi / 2, 6)]
+                s8.relief(k, Polygon([(XM + s * 1.05, 3.5), *c[::-1], (XM + s * 2.95, 3.5)]).buffer(0), 0.5)
+                s14.moulding(k, c[::-1] if s > 0 else c, [(0.5, -0.12), (0.66, 0.0), (0.7, 0.14), (0, 0.2)])
             s8.block(k, XM - 0.45, XM + 0.45, 3.5, 4.0, 0.42)
-            if k.lod == 0:
-                s8.relief(k, Polygon(s4.circle(XM, 5.0, 0.38, 10)), 0.45)
-                s8.relief(k, Polygon([(XM - 0.24, 2.7), (XM + 0.24, 2.7), (XM + 0.36, 3.1), (XM - 0.36, 3.1)]), 0.5)
+        if k.lod == 1:
+            s8.relief(k, Polygon(kb.oval(XM, 4.85, 0.8, 0.95, 7)), 0.35)
+        if k.lod == 0:
+            s8.relief(k, Polygon([(XM - 0.24, 2.65), (XM + 0.24, 2.65), (XM + 0.36, 3.1), (XM - 0.36, 3.1)]), 0.5)
+            kb.stroke(k, [(XM - 0.2, 3.02), (XM, 2.94), (XM + 0.2, 3.02)], 0.09, 0.1, -0.5)
+    if k.lod == 0:
+        with k.use("statue"):
+            g = lambda pts: [(XM + x, z) for x, z in pts]
+            body = g([(-0.5, 4.0), (0.5, 4.0), (0.74, 4.3), (0.66, 4.62), (0.7, 5.1), (0.52, 5.5), (0.3, 5.62), (0, 5.86), (-0.3, 5.62), (-0.52, 5.5), (-0.7, 5.1), (-0.66, 4.62), (-0.74, 4.3)])
+            s8.relief(k, Polygon(body), 0.26)
+            kb.stroke(k, body + body[:1], 0.07, 0.12, -0.24, (1, 1, 1))
+            kb.boss(k, kb.oval(XM, 4.38, 0.52, 0.22, 10), 0.16, -0.26, 0.04)
+            for s in (-1, 1):                                                 # scrolls on both sides, the crossed arms
+                kb.stroke(k, [(XM + s * a, z) for a, z in ((0.5, 5.45), (0.82, 5.5), (0.92, 5.2), (0.74, 5.08), (0.7, 5.26))], 0.09, 0.2, -0.1)
+                kb.stroke(k, [(XM + s * a, z) for a, z in ((0.68, 4.95), (0.95, 4.72), (1.0, 4.35), (0.78, 4.2), (0.72, 4.4))], 0.1, 0.22, -0.1)
+                kb.stroke(k, [(XM + s * a, z) for a, z in ((0.9, 4.2), (0.7, 3.92), (0.3, 3.9), (0.12, 4.05))], 0.09, 0.2, -0.1)
+                kb.stroke(k, [(XM + s * 0.42, 4.68), (XM + s * 0.1, 4.86), (XM - s * 0.3, 5.0)], 0.06, 0.08, -0.27, (1.2, 1, 0.8))
+            s8.block(k, XM - 0.035, XM + 0.035, 4.85, 5.55, 0.33); s8.block(k, XM - 0.2, XM + 0.2, 5.28, 5.35, 0.33)
     if k.lod < 2:
         with k.use("statue"), k.nocollide():
             for s in (-1, 1):
-                with k.at(XM + s * 1.95, -0.3, 4.2, yaw=-s * 25):
-                    k.statue(2.0, "seated", 0, 0, 0, res=0.06, tris=340)
-                    if k.lod == 0:                                            # wings
-                        for w in (-1, 1):
-                            with k.at(w * 0.08, 0.2, 0.85, yaw=w * 20):
-                                s8.relief(k, Polygon([(0, -0.3), (w * 0.3, -0.25), (w * 0.52, 0.3), (w * 0.42, 0.8), (w * 0.12, 0.4)]).buffer(0), 0.06)
+                with k.at(XM + s * 1.95, -0.3, 4.3, yaw=-s * 25):
+                    kb.figure(k, 1.95, 0, 0, 0, 0, "seated", [(a, b, c - 0.42, d, e, f - 0.42, g, h, i) if isinstance(a, str) is False else (a, b, c, d - 0.42, e, f, g - 0.42, h, i) for a, b, c, d, e, f, g, h, i in kb.WINGS] + [("cap", 0, -0.1, 0.5, 0.05, -0.3, 0.1, 0.16, 0.12)], 0.05, 620)
+                    k.box(0.5, 0.5, 0.35, 0, 0, -0.35)
 
 
 def tower(k):
@@ -267,12 +329,13 @@ def storey(k, h, z0, z1, op, rail0, rail1, cap, outline, gap=0.0):
             kb.plate(k, x - w / 2 - e * (s < 0), x + w / 2 + e * (s > 0), z0, cap, 0.18)
             if k.lod < 2:
                 s8.block(k, x - w / 2, x + w / 2, z0, z0 + 0.45, 0.26)
-                with k.at(x, 0, cap - 0.9):
-                    kb.ionic(k, w * 0.9, 0.9, 0.26, drop=False)
+                with k.at(x, 0, cap - 0.95):
+                    kb.volutes(k, w * 0.8, 0.95, 0.2, ring=8)
         e = 0.18 if k.lod == 2 else 0.0
         for a, b in ((-h - e, -gap), (gap, h + e)) if gap else ((-h - e, h + e),):
             kb.plate(k, a, b, cap, z1, 0.14 if k.lod < 2 else 0.18)
         s8.frame(k, op, 0.32, 0.12)
+        kb.sash(k, op, 0.29, "wood", 0.08, 0.06, (0,))
         kb.balcony(k, 0, rail0, rail1, 2.4, 0.34)
         if k.lod == 0:
             top = op[0].bounds[3]
