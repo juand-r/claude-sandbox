@@ -6,11 +6,11 @@
 //   sim.step(dt, time);                           moves all; every car thinks about eight times a second, those near the player more often
 //   sim.others = [{x, y, z, vx, vz, r, id, person, lets}]   round things that they must not touch: the player, trams and buses in pieces; lets: number of the car for which it waits, and which has to drive on
 import { colorAt, TURN } from './traffic_net.js';
-import { PATIENCE, free, indicates, inside, lightInside, line, room } from './traffic_cross.js';
+import { CALM, PATIENCE, clash, indicates, inside, lightInside, line, room } from './traffic_cross.js';
 import { clamp, hyp } from '../core/math.js';
 
 const THINK = 0.13;                                                // seconds between two thoughts of a car
-const PULL = 1.7, CALM = 2.1, HARD = 8;                            // m/s2: pulling away, braking in comfort, braking in an emergency
+const PULL = 1.7, HARD = 8;                                        // m/s2: pulling away, braking in an emergency
 const GAP = 1.7, FOLLOW = 1.15;                                    // metres behind a standing car; seconds behind a moving one
 const PIECE = 2.2, PIECES = 18;                                    // metres between the points at which the way ahead is tested; their greatest number
 const TOP = 1.35;                                                  // metres above the street from which somebody is over the car and not before it
@@ -109,11 +109,12 @@ export class Sim {
     const D = p.len - c.s; let go = false;
     if (!p.turn) for (const z of p.zebras) { const d = z - c.s; if (d > 1 && d < look + 6 && this.walker(p, z)) keep(d - 3, 0, 0.8); }
     { let d = D; const onto = (lane) => { slow(d, lane.limit * c.temper); if (lane === c.goal) this.lights(c, lane, d, keep, look); d += lane.len; }; if (p.turn) onto(p.to); for (const u of plan) { if (d > look) break; slow(d, u.limit * c.temper); d += u.len; onto(u.to); } }
-    if (inside(c)) c.wait = 0;
+    if (inside(c)) { c.wait = 0; const at = clash(this, c, D); if (at < look) { keep(Math.max(at - 0.6, 0.05), 0, 0.6); blocker = this.who; } }
     else if (!t) { keep(D); if (D < 4 && v < 0.2) c.lost = true; }
     else if (this.lights(c, p, 0, keep, look)) c.claim = 0;
     else if (D < Math.max(24, look)) {                            // before the crossing: may he drive in?
-      c.cramped = !room(this, c, c.goal, D / Math.max(v, 3)); const dark = !c.cramped && lightInside(this, c); go = !c.cramped && !dark && (c.push > this.time || free(this, c, D));
+      const late = c.claim > 0 && D < v * v / (2 * CALM);          // he cannot stop any more without braking hard: the others keep away
+      c.cramped = !late && !room(this, c, c.goal, D / Math.max(v, 3)); const dark = !late && !c.cramped && lightInside(this, c); go = late || !c.cramped && !dark && (c.push > this.time || clash(this, c, D) > 1e8);
       if (!go) { const at = c.cramped ? line(c, D) : Math.max(D - 0.3, 0.05); c.claim = 0; keep(at, 0, 0.6); blocker = dark ? 0 : this.who; if (at < 3 && v < 0.5 && !dark) { c.wait += since; if (c.cramped && c.wait > PATIENCE) this.turnOff(c, p, D); } }
     } else c.claim = c.wait = 0;
     // cars before me
@@ -133,7 +134,7 @@ export class Sim {
     }
     if (c.still > 6 && blocker > 0 && !(c.push > this.time) && this.circle(c)) c.push = this.time + 4;                          // everybody waits for the next one: one of them squeezes through
     c.blocker = blocker; c.want = clamp(a, -HARD, PULL);
-    if (go && !c.claim && D < v * v / (2 * CALM) + DECIDED && (c.still < BLOCKED || !blocker)) c.claim = ++this.claims; else if (c.claim && !inside(c) && c.still > BLOCKED && blocker) c.claim = 0;
+    if (go && !c.claim && D < v * v / (2 * CALM) + DECIDED && (c.still < BLOCKED || !blocker) && !this.cars.some((o) => o.path === p && o.s > c.s && !o.claim)) c.claim = ++this.claims; else if (c.claim && !inside(c) && c.still > BLOCKED && blocker) c.claim = 0;
     if (!p.turn && c.v > 1.5 && this.random() < CHANGE) this.change(c, p);
   }
 

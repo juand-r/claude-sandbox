@@ -276,7 +276,7 @@ Red with amber before green is not used everywhere: look it up.
 
 `python pack_traffic.py` (45 s, 1.7 GB) makes one net of lanes, lights and boat ways, `web/data/traffic.bin`, 0.96 MB. Places are 16-bit numbers of 0.4 m round the point (2500, 2300) (`pack_traffic.py:51`): streets farther than 13.1 km from it stop the program. Lights reach 24.9 km from a corner in the south-west (`pack_traffic.py:52`). Set both to the new area.
 
-Known fault: at a very busy crossing (Oktogon, 17 h) up to 36 of 140 cars stand for more than two minutes ([street.md](../handover/round6/street.md), item 1).
+Jams that never end had four causes here, and every map has them (found on 2 January 2027; details in [VEHICLES.md](../VEHICLES.md), "How the cars drive"): cars drove into a crossing that was full behind (`web/src/world/traffic_cross.js` keeps them out); lanes ended in a hook of a few centimetres and had no way on; lanes of the two carriageways of a wide road lay in each other (`pipeline/lanes_apart.py`); and lanes went on counting cars that were gone. To find them in a new city, put your busiest crossings into `tests/traffic_crossings.test.mjs` first: it says for each who stands, who was taken away, who touched whom. Four sets of drivers for each crossing, because one alone showed a jam only in some of them.
 
 ### 5.3 Traffic on the left
 
@@ -289,7 +289,7 @@ Britain, Ireland, Japan, India, Australia and others need it. These places assum
 | Parked cars: side and direction | `objects_parking.py:146,348` |
 | Lane of the buses, stops at the kerb | `transit_road.py:4,127-164,203-215,246`, `transit_paths.py:39,166,192,487` |
 | Net of lanes, boats | `pack_traffic.py:11,14,137-156,312-334,427,688`, `traffic_ways.py:46-66` |
-| Browser: lanes, turns, who waits | `traffic_net.js:4,12,85-91,136-141`, `traffic_sim.js:81,189-190`, `transit.js:34,46-56,251-260` |
+| Browser: lanes, turns, who waits | `traffic_net.js:4,13,99-105,153-158`, `traffic_sim.js:84`, `traffic_cross.js:82-83`, `transit.js:34,46-56,251-260` |
 | Models: signal arm, doors of buses, seat of the driver | `props/signals.py`, `vehicles/road_bus.py`, `props/cars.py` |
 | 86 of 100 people keep to the right | `people_crowd.js:103` |
 

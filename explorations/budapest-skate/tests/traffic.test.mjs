@@ -38,7 +38,7 @@ for (const [name, x, z, yaw, busy, least] of [['Rakoczi ut at 8', 2350, 50, 66, 
     if (f > 30 / DT && f % (10 / DT) === 0) counts.push(sim.cars.filter((c) => Math.hypot(c.x - x, c.z - z) < 250 && before(c.x, c.z) && crowd.seen.has(crowd.street(c.path))).length);
   }
   const mean = counts.reduce((a, b) => a + b, 0) / counts.length, stuck = sim.cars.filter((c) => c.still > 120).length; console.log(`${name}: ${sim.cars.length} cars, in view within 250 m ${Math.min(...counts)} to ${Math.max(...counts)}, mean ${mean.toFixed(1)}; ${stuck} stand for over 120 s`);
-  assert.ok(mean >= least, `only ${mean.toFixed(1)} cars in view`); assert.equal(popped.length, 0, 'a car appeared before his eyes'); assert.ok(stuck < sim.cars.length * 0.12, `${stuck} cars stand still`);
+  assert.ok(mean >= least, `only ${mean.toFixed(1)} cars in view`); assert.equal(popped.length, 0, 'a car appeared before his eyes'); assert.ok(stuck <= 4, `${stuck} cars stand still`);                  // as many as tests/traffic_crossings.test.mjs allows; before the rule for crossings up to one in eight stood
 });
 
 test('drivers change lanes on a wide street, and glide over without a jump', () => {

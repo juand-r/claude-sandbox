@@ -34,6 +34,7 @@ import decks
 import ground_osm
 import ground_roads
 import landing_stages
+import lanes_apart
 import packlib as P
 import surface
 from ground_marks import Frame, lanes_of, psv_lanes, turn_sets
@@ -54,6 +55,7 @@ FLAT, STEEP = 0.15, 3.0                                            # metres by w
 BESIDE = 2.6                                                       # the same for lanes of two streets that run together
 PASS = 2.35                                                        # metres between the middles of two lanes on which cars meet
 CAR = 1.9                                                          # width of a moving car with its mirrors nearly folded
+MEET = 2.0                                                         # the same for lanes of two streets, where only few cars are wider than 1.85 m
 LIP = 0.03                                                         # metres by which a gangway lies above the deck of its pontoon
 
 
@@ -278,6 +280,28 @@ def beside(a, end_a, b, end_b, far=34.0):
 
 def oneway_back(t):
     return t.get("oneway") == "-1"
+
+
+def room_at_junctions(blocks, arms):
+    """Metres kept free at the start and the end of each block, so that the lanes end before the crossing street. -> [n, 2]"""
+    gap = np.zeros((len(blocks), 2))
+    for node, a in arms.items():
+        for i, end, di in a:
+            g = 1.5
+            for j, _, dj in a:
+                if (i, end) != (j, _) and di @ dj > -0.9:
+                    sin = max(abs(di[0] * dj[1] - di[1] * dj[0]), 0.45)
+                    g = max(g, blocks[j]["w"] / 2 / sin + 1.0 if len(a) > 2 else 4.0)
+                elif (i, end) != (j, _) and len(a) == 2:
+                    x, y = blocks[i], blocks[j]
+                    if abs(x["nf"] + x["nb"] - y["nf"] - y["nb"]) or abs(x["of"] - y["of"]) + abs(x["ob"] - y["ob"]) > 0.6:
+                        g = max(g, 6.0)
+            g = min(g, 16.0)
+            for j, other, dj in a:
+                if (i, end) != (j, other) and di @ dj > 0.7:
+                    g = max(g, beside(blocks[i], end, blocks[j], other))
+            gap[i, end] = min(g, 0.45 * blocks[i]["length"])
+    return gap
 
 
 def heights(blocks, lines):
@@ -602,23 +626,8 @@ def main():
     for i, b in enumerate(blocks):
         arms[ends[i][0]].append((i, 0, b["d0"]))
         arms[ends[i][1]].append((i, 1, -b["d1"]))
-    gap = np.zeros((len(blocks), 2))
-    for node, a in arms.items():
-        for i, end, di in a:
-            g = 1.5
-            for j, _, dj in a:
-                if (i, end) != (j, _) and di @ dj > -0.9:
-                    sin = max(abs(di[0] * dj[1] - di[1] * dj[0]), 0.45)
-                    g = max(g, blocks[j]["w"] / 2 / sin + 1.0 if len(a) > 2 else 4.0)
-                elif (i, end) != (j, _) and len(a) == 2:
-                    x, y = blocks[i], blocks[j]
-                    if abs(x["nf"] + x["nb"] - y["nf"] - y["nb"]) or abs(x["of"] - y["of"]) + abs(x["ob"] - y["ob"]) > 0.6:
-                        g = max(g, 6.0)
-            g = min(g, 16.0)
-            for j, other, dj in a:
-                if (i, end) != (j, other) and di @ dj > 0.7:
-                    g = max(g, beside(blocks[i], end, blocks[j], other))
-            gap[i, end] = min(g, 0.45 * blocks[i]["length"])
+    lanes_apart.part(blocks, lambda: room_at_junctions(blocks, arms), MEET)
+    gap = room_at_junctions(blocks, arms)
     pulled = 0
     for i, b in enumerate(blocks):                                 # nobody waits on the rails
         for end, n, first, sign in ((1, b["nf"], b["of"], 1), (0, b["nb"], b["ob"], -1)):

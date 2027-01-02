@@ -3,17 +3,19 @@
 // In the map a crossing of wide streets is a handful of junctions with pieces of a few metres between them, and nobody can wait on those.  So a driver chooses his way (car.plan, a list of curves) as far as the
 // next lane on which a car can stand, his goal, and goes in only when
 //   1. there is room for him on the goal, behind all who stand there and all who are on their way to it, even if nobody leaves it (room), and
-//   2. nobody who goes before him comes into his way (free).
-// Then he has a claim (car.claim), a number that grows: of two who have one the lower goes first, so that two never wait for each other.  He keeps it until his front is on the goal.
+//   2. nobody who goes before him comes into his way (clash).
+// Then he has a claim (car.claim), a number that grows: of two who have one the lower goes first, so that two never wait for each other.  He keeps it until
+// his front is on the goal; in the crossing he waits before the place where his way meets that of somebody with a lower number.
 import { colorAt, FLAG, STAND, TURN } from './traffic_net.js';
 
 const APART = 1.9, CLEAR = 0.4;                                    // metres between two cars that stand in a row; metres of the goal that stay free behind him
 const LAST = 1.1;                                                  // metres before the end of a lane where the first car stands
-const CALM = 2.1;                                                  // m/s2, braking in comfort
+export const CALM = 2.1;                                           // m/s2, braking in comfort
 export const PATIENCE = 9;                                         // seconds after which a driver takes a smaller gap, or another street
 const LET_IN = 22;                                                 // seconds after which those with right of way let him in
 const LOOK = 45;                                                   // metres: nobody waits for a car that is farther away from the junction
 const SLOW = 3.5, SPARE = 1.2, BOLD = 1.6;                         // m/s at which he counts on getting across; seconds that must stay before the other one comes; the same for somebody who has waited long
+const NEAR = 120;                                                  // metres from a crossing within which everybody is who can have a claim on it: he brakes within 50 m, and his way through it has at most six pieces
 const PASSED = 0.8;                                                // metres behind the place where two ways meet from which a car is out of the way
 
 const inside = (c) => c.path !== c.start;                          // he has left the lane on which he chose his way
@@ -25,33 +27,39 @@ export function room(sim, c, goal, seconds) {
   let coming = 0; queue.length = 0;                                // metres for those who will be there before him
   for (const o of sim.cars) {
     if (o === c) continue;
-    if (o.path === goal) queue.push(o); else if (o.goal === goal && (before(o, c) || o.path === c.path && o.s > c.s)) { coming += o.K.length + APART; sim.who = o.id; }
+    if (o.path === goal) queue.push(o); else if (o.goal === goal && (before(o, c) || o.path === c.path && o.s > c.s || turnOf(o, c))) { coming += o.K.length + APART; sim.who = o.id; }
   }
   queue.sort((a, b) => b.s - a.s);
   let end = goal.len - Math.min(LAST, goal.len / 4);               // where the front of the next one comes to rest
   for (const o of queue) { const rest = o.v < 0.5 ? o.s : Math.min(end, o.s + o.v * seconds + o.v * o.v / (2 * CALM)); end = rest - o.K.length - APART; sim.who = o.id; }
   return goal.len < STAND ? !queue.length && !coming : end - coming >= c.K.length + CLEAR;
 }
+// Two streets that fill the same one take turns: who has waited clearly longer for room there gets the next place.
+const turnOf = (o, c) => !c.claim && o.cramped && o.path !== c.path && !inside(o) && o.wait > PATIENCE && o.wait > c.wait + PATIENCE;
 
-// Does nobody come into his way who goes before him?  D: metres to the end of his lane.
-export function free(sim, c, D) {
-  let d = D; for (const t of c.plan) { for (const o of sim.cars) if (o !== c && crosses(sim, c, t, d, o)) { sim.who = o.id; return false; } d += t.len + t.to.len; }
-  return true;
+// Metres to the first place where his way meets that of somebody who goes before him; 1e9: nobody does.  D: metres to the end of his lane, for somebody in the crossing to the end of the piece where he is.
+export function clash(sim, c, D) {
+  let best = 1e9; const look = (t, d) => { const x = t.x[0], z = t.z[0]; for (const o of sim.cars) if (o !== c && o.x - x < NEAR && x - o.x < NEAR && o.z - z < NEAR && z - o.z < NEAR) { const at = meets(sim, c, t, d, o); if (at >= 0 && d + at < best && (d >= 0 || d + at > 0.3)) { best = d + at; sim.who = o.id; } } };
+  if (c.path.turn) { look(c.path, -c.s); D += c.path.to.len; }
+  for (const t of c.plan) { if (D > best) break; look(t, D); D += t.len + t.to.len; }
+  return best;
 }
 
-function crosses(sim, c, t, d, o) {                                // t: one of his curves, d: metres until he is there
+// t: one of his curves, d: metres until he is there.  -> metres along it to the place where he has to let o pass, or -1
+function meets(sim, c, t, d, o) {
   const p = o.path, { net } = sim; let far = p.len - o.s;
+  for (let k = 0, back = o.s; k < o.trail.length && back < o.K.length; back += o.trail[k++].len) { const q = o.trail[k]; if (q.turn && q.node === t.node && q.from !== t.from) { const hit = net.conflict(t, q); if (hit && q.len + back - o.K.length <= hit[1] + PASSED) return hit[0]; } }      // his tail is still there
   if (p.turn) {
-    if (p.node === t.node && p.from !== t.from && before(o, c)) { const hit = net.conflict(t, p); if (hit && o.s - o.K.length <= hit[1] + PASSED && !gone(c, o)) return true; }
+    if (p.node === t.node && p.from !== t.from && before(o, c)) { const hit = net.conflict(t, p); if (hit && o.s - o.K.length <= hit[1] + PASSED && !gone(c, o)) return hit[0]; }
     far += p.to.len;
   }
   for (const u of o.plan) {
-    if (u.node === t.node && u.from !== t.from) { const hit = net.conflict(t, u); if (hit && (o.claim ? before(o, c) && !gone(c, o) && (inside(o) || soon(c, t, d, o, far + hit[1])) : !c.claim && first(sim, c, t, d, o, u, far, hit[1]))) return true; }
+    if (u.node === t.node && u.from !== t.from) { const hit = net.conflict(t, u); if (hit && (o.claim ? before(o, c) && !gone(c, o) && (inside(o) && !inside(c) || soon(c, t, d, o, far + hit[1])) : !c.claim && first(sim, c, t, d, o, u, far, hit[1]))) return hit[0]; }
     far += u.len + u.to.len;
   }
-  return false;
+  return -1;
 }
-const soon = (c, t, d, o, far, spare = SPARE) => far / Math.max(o.v, 3) < (d + t.len) / Math.max(c.v, SLOW) + spare;         // the other one is there before I have got across
+const soon = (c, t, d, o, far) => far / Math.max(o.v, 3) < (d + t.len) / Math.max(c.v, SLOW) + SPARE;         // the other one is there before I have got across
 const gone = (c, o) => o.v < 0.3 && c.wait > PATIENCE * 2;          // he stands in the crossing and cannot go on: round him
 
 // Somebody on his way to the crossing who has not decided yet: does he go first?

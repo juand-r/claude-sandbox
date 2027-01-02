@@ -17,7 +17,7 @@ const BESIDE = 0.45;                                               // share of t
 const PLACE = 8;                                                   // metres of a lane that a standing car takes
 export const STAND = 7;                                            // metres; on a shorter lane, a piece between two junctions of one crossing, nobody can wait (the longest car has 5.2 m)
 const PIECES = 6;                                                  // at most so many curves in a row without a lane to stand on
-export const full = (lane) => lane.len >= STAND && lane.cars * PLACE > lane.len;      // drivers turn off before a street with no room
+const full = (lane) => lane.len >= STAND && lane.cars * PLACE > lane.len;      // drivers turn off before a street with no room
 const SHARP = 2.6;                                                 // radians; a sharper way on is a turn back, which one takes only where there is no other
 const SIDE = 0.55, CURVE = 2.4;                                    // radians from which a way on is a turn; sideways acceleration in curves, m/s2
 
