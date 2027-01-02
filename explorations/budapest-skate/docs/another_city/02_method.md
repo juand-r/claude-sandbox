@@ -236,7 +236,7 @@ An empty field for the cost means that nobody wrote it down.
 |---|---|---|---|---|
 | 1 | 32,527 houses and all lamps, trees and cars missing on 62 km2 | "inside the city" was asked by district, but regions are squares that reach over the border | found on 26 Dec, everything packed again | one function decides what is inside, by region; after the first pack draw a map of what each region holds |
 | 2 | an island of 167 ha was missing | the border was made of districts, the island belongs to none | found by an agent whose six messages never arrived | lay the border over the aerial picture and look at every hole |
-| 3 | files read while they were being written, or a minute before a newer one came | steps wrote in place; no word that a file is final | broken reads, one pack with old ground | write to another name, then rename; say "frozen" before others read |
+| 3 | files read while they were being written, or a minute before a newer one came | steps wrote in place; no word that a file is final | broken reads, one pack with old ground; on 2 January the same once more ("pickle data was truncated"), because a computation began while a copy of its sources was still running | write to another name, then rename; say "frozen" before others read; begin the next step only after the notice that the one before has ended |
 | 4 | squares 5 to 7 m too high, humps beside slopes, quays like ramps | satellite heights hold trees and houses; an 8 m grid has no walls | repairs in rounds 1, 3 and 6 | check 20 known heights on the first day; quays, walls and stairs come in as lines |
 | 5 | palaces with 2.5 m per storey | the map's `height` was read as the ridge of the roof | | print the spread of derived sizes (storey, eave, width) and look at both ends |
 | 6 | false walls along the river | walls of 8 m, measured from a foot under water, were set on top of the quay | found by the person | the top of a retaining wall meets the ground behind it; ride along the whole bank once |
@@ -256,6 +256,7 @@ An empty field for the cost means that nobody wrote it down.
 | 15 | stairs, lamps, statues twice | model and map both bring them | | each model lists what it replaces |
 | 16 | masts, metro entrances, people and cars on the carriageway or in each other | each kind was placed from its own source | came back in several rounds | one shared answer to "what ground is here", asked by all |
 | 17 | one falls through a bridge, one skates through railings | collision shapes came from a coarser level without thin parts | up to 525 m2 at one landmark | collision shapes get a run of their own; send a moving body through |
+| 17a | rides at a bath "fell through a hole in the floor" | there was no hole: the skater had been set down inside the building, on a strip of ground a hand wide under the wall; the map also has yards where a model has its halls | stood in the list of faults for a week | set him down only where he gets 12 m away (`Room.leads`), and try 200 chance places round every model; print the last second before a fault, not only its place |
 
 ### Picture, browser, tablet
 
