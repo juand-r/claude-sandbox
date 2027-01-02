@@ -27,10 +27,11 @@ After a change of the map the whole list runs again. After a change of `roofs_re
 1. **Where a roof stands** (`roofs_lean.py`, `roofs_look.py`). The ground of the photograph is in its place, but whatever is high leans away from the point above which the aircraft was. A roof 20 m high stands up to 7 m beside its outline in the map.
    The picture of the city is put together from about ninety photographs, and nobody tells their centres or their seams. They were found from the picture itself: the right centre puts the outlines of thousands of houses on edges of the picture at the same time.
    Then each outline is moved a little until it fits best, and what taller neighbours hide is left out.
+   Where the outline fits nowhere and the place is green, the house was not built yet in 2016.
 2. **What is measured** (`roofs_features.py`). Brightness and tint of the pixels, how much they scatter, the share of each kind of colour, and whether the brightness changes at the ridge as it must when the sun stands in the south east. Leaves and deep shadows are not counted.
    The tint of the photographs is taken out with the help of asphalt, which is grey.
-3. **Flat or pitched** (`roofs_seen.py`). Boosted trees learn it from the roofs whose form is in OpenStreetMap. Two things correct them. The covering: a white roof is hardly ever a pitched one, and a red one is hardly ever flat.
-   And the twelve next houses of the same style: whole streets of villas were built with flat roofs in the same years.
+3. **Flat or pitched** (`roofs_seen.py`). Boosted trees learn it from the roofs whose form is in OpenStreetMap. The covering helps: a white roof is hardly ever a pitched one, and a red one is hardly ever flat.
+   The form of the next twelve houses of the same style was tried as well. It changed nothing (86.9 % right without it, 86.7 % with it), so it is not used.
 4. **Covering.** 740 roofs were read by eye in the photograph. They are in `pipeline/roofs_read.tsv`: 300 drawn by chance and 240 about which a first version of the program was in doubt are for learning, 200 drawn by chance are only for the test. A forest of 500 trees learns from them.
    A roof with two coverings gets the larger one.
 5. **Colour.** The mean of the pixels; on a roof with two coverings only of those that have the tint of the covering that was chosen. `roofs_table.py` turns it into the colour of the clean material, see the next section.

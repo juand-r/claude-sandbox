@@ -4,7 +4,7 @@ The photograph of 2016 shows four pixels for each square metre of a roof.  roofs
 
 1  flat or pitched     boosted trees learn it from the roofs whose form is in the map and from those read by eye (roofs_read.tsv).  Tags that the photograph plainly contradicts are left out of the lesson.
 2  gabled, hipped ...  the same, learned from the tagged roofs that slope.  It counts only where it is sure (SURE).
-3  covering            learned from the roofs read by eye.  A flat roof has no tiles, and one that slopes has no gravel.  The covering and the roofs of the neighbours have a say in step 1 as well.
+3  covering            learned from the roofs read by eye.  A flat roof has no tiles, and one that slopes has no gravel.  The covering has a say in step 1 as well.
 4  colour              the mean of the pixels, on a roof with two coverings of those that have the tint of the one that was chosen, in the light of the photograph.  roofs_table.py makes of it the colour of the
                        clean material, which the shader of the roofs then ages.
 5  since 2016          a roof that has another colour in the photograph of 2025 (roofs_later.py) gets that one.
@@ -46,7 +46,8 @@ import roofs_table as T
 OUT, READINGS = T.TABLE, Path(__file__).with_name("roofs_read.tsv")
 SOURCES = ["nothing", "photograph of 2016", "photograph of 2025", "a neighbour"]
 ENOUGH, MUCH, OPEN = 12, 100, 0.6      # pixels from which a roof counts as seen; pixels and seen share from which it may contradict a tag
-LIES = -1.0                            # how well the outline lies on edges (roofs_look.py), from which there is a roof.  Of the roofs read by eye 5 % lie worse, of the places without a house 60 %
+LIES, LEAFY = -1.0, 0.15               # a roof was there in 2016 if the outline lies well enough on edges (roofs_look.py), or if less than this share of it is leaves.  98 % of the roofs read by eye pass, 95 % by the edges alone.
+                                       # Of 40 houses drawn by chance that do not lie on edges 25 were not built yet; the leaves tell 6 of the 15 others, and 2 of the 25 pass wrongly
 BLOCK, FOLDS = 1024.0, 4               # m, squares that are left out together when the program is tested on what it has not learned
 SURE = 0.7                             # likelihood from which the kind of a pitched roof counts
 SPLIT = {1: (1.0,), 2: (0.65, 0.35), 3: (0.55, 0.28, 0.17), 4: (0.5, 0.25, 0.15, 0.1)}         # weights of the coverings of a roof of which the eye could not tell which it has
@@ -61,10 +62,9 @@ FEWEST = 0.15                                                                   
 NEVER_FLAT, NEVER_SLOPE = buildings_roof.TILED, ("gravel", "concrete", "grass")
 PITCHED = ("gabled", "hipped", "half-hipped", "mansard", "pyramidal", "skillion")
 DOZEN, AROUND, CHANGED = 12, 40, 2.5                      # since 2016: pixels of 2025 from which a colour counts; roofs around one that show how the light of the two pictures differs there; a roof has changed if its
-                                                         # colour is so many times farther from the expected one than usual, and brighter.  Of 24 such roofs 22 had a new covering; a darker colour mostly means a shadow or a tree
+                                                         # colour is so many times farther from the expected one than usual, and brighter.  Of 24 such roofs drawn by chance 18 plainly had a new covering, 5 were doubtful, 1 was wrong.  A darker colour mostly means a shadow or a tree
 LEAF, DEEP = 0.05, 50.0                # share of green above the mean of the colours, and brightness, beyond which a colour of 2025 is that of a tree or a shadow
 ALIKE = 15                             # roofs of the same colour that say what covers a changed one
-NEIGHBOURS = 12                        # seen houses of the same style around one that have a say in its form: whole streets of villas were built with flat roofs
 NEAR, TWICE, DONORS = 300.0, 0.7, 12   # m; difference of the logarithm of the area (twice as large) that counts like so many metres; seen houses from which an unseen one draws its roof
 
 def readings():
@@ -146,7 +146,7 @@ class Coverings:
         sure = [(k, form, [w for w in words if w != "none"]) for k, form, words in read if words[0] not in ("none", "unknown")]
         self.flat, self.read = flat, [r for r in sure if f["pixels"][r[0]] >= ENOUGH]
         self.names = np.unique([c for r in self.read for c in r[2]])
-        self.like, self.around, self.square = self.X[:, len(OF_COVERING):], around(H, flat), squares(H, np.arange(len(flat)))
+        self.like, self.square = self.X[:, len(OF_COVERING):], squares(H, np.arange(len(flat)))
 
     def learn(self, read):
         rows = [(k, c, w) for k, _, cs in read for c, w in zip(cs, SPLIT[len(cs)])]
@@ -170,7 +170,8 @@ class Coverings:
 
     def evidence(self, k, p):
         some = lambda *names: p[:, np.isin(self.names, names)].sum(1)
-        return np.column_stack([odds(self.flat[k]), self.around[k], some("bitumen", "concrete", "gravel", "white", "grass"), some("tile_red", "tile_brown", "metal_red"), some("tile_grey", "slate", "metal_grey", "metal_green"), self.like[k]])
+        flat = np.clip(self.flat[k], 0.01, 0.99)
+        return np.column_stack([np.log(flat / (1 - flat)), some("bitumen", "concrete", "gravel", "white", "grass"), some("tile_red", "tile_brown", "metal_red"), some("tile_grey", "slate", "metal_grey", "metal_green"), self.like[k]])
 
     def all(self, seen):
         """For the houses seen (numbers): likelihood of each covering, and that the roof is flat with the covering considered."""
@@ -183,30 +184,10 @@ class Coverings:
         X = self.evidence(house, p[known])
         level = make().fit(X, is_flat)
         right = (crossed(X, is_flat, self.square[house], make)[:, 1] > 0.5) == is_flat
-        print(f"flat or pitched with the covering and the neighbours considered: {right.mean():.1%} of {len(known)} roofs read by eye when they were not learned; {right[is_flat].mean():.1%} of the flat ones, {right[~is_flat].mean():.1%} of the others")
-        alone = (crossed(np.delete(X, 1, 1), is_flat, self.square[house], make)[:, 1] > 0.5) == is_flat
-        print(f"DEV without the neighbours: {alone.mean():.1%}; {alone[is_flat].mean():.1%} of the flat ones, {alone[~is_flat].mean():.1%} of the others; weights {level.coef_[0].round(2)}")
+        print(f"flat or pitched with the covering considered: {right.mean():.1%} of {len(known)} roofs read by eye when they were not learned; {right[is_flat].mean():.1%} of the flat ones, {right[~is_flat].mean():.1%} of the others")
         print(f"covering: {len(words)} roofs read by eye, {np.mean([t == w[0] for t, w in zip(top, words)]):.1%} get the first word, {np.mean([t in w for t, w in zip(top, words)]):.1%} one of the words when they were not learned", flush=True)
         q = self.say(self.learn(self.read), seen)
         return q, level.predict_proba(self.evidence(seen, q))[:, 1]
-
-
-def odds(p):
-    p = np.clip(p, 0.01, 0.99)
-    return np.log(p / (1 - p))
-
-
-def around(H, flat):
-    """How flat the next NEIGHBOURS seen houses of the same style are [n]: mean logarithm of the odds."""
-    out, here = np.zeros(len(flat)), np.column_stack([H["e"], H["n"]])
-    for style in np.unique(H["style"]):
-        every = np.flatnonzero(H["style"] == style)
-        known = every[np.isfinite(flat[every])]
-        if len(known) > NEIGHBOURS:
-            near = known[cKDTree(here[known]).query(here[every], NEIGHBOURS + 1)[1]]
-            others = near != every[:, None]
-            out[every] = (odds(flat[near]) * others).sum(1) / others.sum(1)
-    return out
 
 
 def best(names, p, means, never):
@@ -287,7 +268,7 @@ def main():
     lost = [r[0] for r in read if r[0] not in number]
     print(f"{n} houses, {len(read)} roofs read by eye, {len(lost)} of them are no longer in the map {lost[:10]}; {time.time() - t:.0f} s", flush=True)
     f = F.features(n, H["turned"])
-    lies = f["fit"] >= LIES
+    lies = (f["fit"] >= LIES) | (f["leaves"] < LEAFY)
     seen = (f["pixels"] >= ENOUGH) & lies
     print(f"{seen.sum()} roofs are seen in the photograph, {seen[H['core']].mean():.1%} of those in the regions of the game; {f['two'][seen].mean():.1%} have two coverings; {time.time() - t:.0f} s", flush=True)
     flat, X = flatness(H, f)
