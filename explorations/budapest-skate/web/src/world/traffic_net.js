@@ -2,7 +2,8 @@
 //
 //   const net = new Net(meta, arrays);
 //   const p = net.lane(block, against, 0);        lane 0 = the one at the right-hand kerb; against = 1: against the direction of the line
-//   const q = net.next(p, random);                a way on: { turn, lane }, a curve across the junction and the lane behind it
+//   const t = net.next(p, random);                a way on: a curve across the junction; t.to is the lane behind it
+//   const way = net.through(p, random);           the curves as far as the next lane on which a car can stand
 //   net.at(p, s, out)                             out: [x, y, z, slope across]
 //
 // A path (lane or curve): n corners in x, y, z, c (slope across), s (metres from its start), len, limit in m/s.
@@ -14,7 +15,10 @@ export const CELL = 256;                                           // metres of 
 const KEPT = 5000;                                                 // lanes in memory
 const BESIDE = 0.45;                                               // share of those who take the second lane when they turn: the only way to change lanes, and without it some would drive round one block for ever
 const PLACE = 8;                                                   // metres of a lane that a standing car takes
-export const full = (lane) => lane.cars * PLACE > lane.len;        // drivers turn off before a street with no room
+export const STAND = 7;                                            // metres; on a shorter lane, a piece between two junctions of one crossing, nobody can wait (the longest car has 5.2 m)
+const PIECES = 6;                                                  // at most so many curves in a row without a lane to stand on
+const full = (lane) => lane.len >= STAND && lane.cars * PLACE > lane.len;      // drivers turn off before a street with no room
+const SHARP = 2.6;                                                 // radians; a sharper way on is a turn back, which one takes only where there is no other
 const SIDE = 0.55, CURVE = 2.4;                                    // radians from which a way on is a turn; sideways acceleration in curves, m/s2
 
 // Traffic lights: every junction has two phases in a common cycle, shifted from junction to junction.  The shader below must agree with lightAt().
@@ -48,7 +52,17 @@ export class Net {
     this.arrows = new Map(); for (let i = 0; i < a.tl.length; i += 3) this.arrows.set(a.tl[i] * 2 + a.tl[i + 1], a.tl[i + 2]);
     this.zebras = new Map(); for (let i = 0; i < a.zb.length; i += 2) { const l = this.zebras.get(a.zb[i]) ?? []; l.push(a.zb[i + 1] * 0.1); this.zebras.set(a.zb[i], l); }
     this.cells = new Map(); for (let b = 0; b < n; b++) { const k = this.middle(b).map((v) => Math.floor(v / CELL)).join(), l = this.cells.get(k) ?? []; l.push(b); this.cells.set(k, l); }
-    this.paths = new Map(); this.rows = []; this.lights(a.li);
+    this.paths = new Map(); this.rows = []; this.lights(a.li); this.deadEnds();
+  }
+
+  // Directions (block * 2 + against) that lead nowhere: at their end, or behind every way on from there, one can only turn round.
+  deadEnds() {
+    const { bn } = this, N = this.meta.nodes, n = this.count * 2, dead = this.dead = new Uint8Array(n), first = new Uint32Array(N + 1), end = (i) => bn[i ^ 1];
+    for (let i = 0; i < n; i++) if (this.lanes(i >> 1, i & 1)) first[end(i) + 1]++; for (let k = 0; k < N; k++) first[k + 1] += first[k];
+    const fill = first.slice(), arrive = new Uint32Array(first[N]), todo = []; for (let i = 0; i < n; i++) if (this.lanes(i >> 1, i & 1)) arrive[fill[end(i)]++] = i;
+    const look = (i) => { if (dead[i]) return; const node = end(i); for (let k = this.leave0[node]; k < this.leave0[node + 1]; k++) { const o = this.leave[k]; if (o !== (i ^ 1) && !dead[o]) return; } dead[i] = 1; todo.push(i); };
+    for (const i of arrive) look(i);
+    while (todo.length) { const node = bn[todo.pop()]; for (let k = first[node]; k < first[node + 1]; k++) look(arrive[k]); }
   }
 
   lanes(b, against) { return this.bk[b * 10 + 3 + against]; }
@@ -83,12 +97,12 @@ export class Net {
     const key = (b * 2 + against) * 8 + k, old = this.paths.get(key); if (old) return old;
     if (this.paths.size > KEPT) for (const [q, p] of this.paths) if (!p.cars) this.paths.delete(q);
     const B = this.bk, o = b * 10, i0 = this.first[b], n0 = this.first[b + 1] - i0, L = this.len[b], wide = B[o + 6] * 0.05, off = (this.bo[b * 2 + against] * 0.01) + (against ? -k : k) * wide;
-    const a = B[o + 7] * 0.2, e = L - B[o + 8] * 0.2, X = [], Y = [], Z = [], C = []; let run = 0;
+    const a = B[o + 7] * 0.2, e = L - B[o + 8] * 0.2, X = [], Y = [], Z = [], C = [], U = []; let run = 0;                // U: direction of the line from each corner on
     // corner i of the line moved sideways to the lane
     const put = (i, f, j) => {
       const t = (u) => { const q = Math.min(Math.max(u, 0), n0 - 2) + i0, dx = this.x[q + 1] - this.x[q], dz = this.z[q + 1] - this.z[q], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; };
       let [ux, uz] = t(i); if (f === 0) { const [vx, vz] = t(i - 1), k2 = 1 / Math.max(1 + ux * vx + uz * vz, 0.6); ux = (ux + vx) * k2; uz = (uz + vz) * k2; }                         // mitre
-      const m = (A) => A[i0 + i] + (A[i0 + j] - A[i0 + i]) * f, c = m(this.c); X.push(m(this.x) + uz * off); Z.push(m(this.z) - ux * off); Y.push(m(this.y) + c * off); C.push(c);     // left of (ux, uz) is (uz, -ux)
+      const m = (A) => A[i0 + i] + (A[i0 + j] - A[i0 + i]) * f, c = m(this.c); X.push(m(this.x) + uz * off); Z.push(m(this.z) - ux * off); Y.push(m(this.y) + c * off); C.push(c); U.push(t(i));     // left of (ux, uz) is (uz, -ux)
     };
     for (let i = 0; i < n0; i++) {
       const j = Math.min(i + 1, n0 - 1), d = Math.hypot(this.x[i0 + j] - this.x[i0 + i], this.z[i0 + j] - this.z[i0 + i]), end = run + d;
@@ -96,11 +110,14 @@ export class Net {
       if (run < e && end > e) put(i, (e - run) / d, j);
       run = end;
     }
-    const p = { key, block: b, against, k, node: this.node(b, 1 - against), from: this.node(b, against), width: wide, rank: this.rank(b), flags: this.flags(b), turns: null, n: X.length };
-    if (against) for (const A of [X, Y, Z, C]) A.reverse();
+    const p = { key, block: b, against, k, node: this.node(b, 1 - against), from: this.node(b, against), width: wide, rank: this.rank(b), flags: this.flags(b), turns: null, n: 0 };
     if (X.length < 2) throw new Error(`Lane of block ${b} has no length`);
+    // Inside a bend that is narrower than its distance from the line a lane folds back: such corners are left out, or a hook of a few centimetres at the end of a lane points the wrong way.
+    const ends = [U[0], U[U.length - 2]];
+    for (let i = 1; i < X.length && X.length > 2;) { if ((X[i] - X[i - 1]) * U[i - 1][0] + (Z[i] - Z[i - 1]) * U[i - 1][1] > 0) { i++; continue; } const k = i < X.length - 1 ? i : i - 1; for (const A of [X, Y, Z, C, U]) A.splice(k, 1); i = Math.max(1, i - 1); } p.n = X.length;
+    if (against) for (const A of [X, Y, Z, C]) A.reverse();
     p.x = Float64Array.from(X); p.y = Float32Array.from(Y); p.z = Float64Array.from(Z); p.c = Float32Array.from(against ? C.map((v) => -v) : C);
-    this.finish(p, B[o + 2] / 3.6);
+    this.finish(p, B[o + 2] / 3.6); p.d0 = against ? ends[1].map((v) => -v) : ends[0]; p.d1 = against ? ends[0].map((v) => -v) : ends[1];
     p.lit = !!(p.flags & (against ? FLAG.lightsStart : FLAG.lightsEnd)); p.yields = !!(p.flags & (against ? FLAG.yieldBack : FLAG.yieldForward));
     p.stops = (this.stops.get(b * 2 + against) ?? []).map(([s, code]) => [Math.min((against ? L - s : s) - (against ? L - e : a), p.len), code]).filter(([s]) => s > -1);           // metres along the lane, code of the light
     p.zebras = (this.zebras.get(b) ?? []).map((s) => (against ? L - s : s) - (against ? L - e : a)).filter((s) => s > 3 && s < p.len + 8);
@@ -123,24 +140,24 @@ export class Net {
     return this.finish(t, Math.min(p.limit, q.limit, Math.max(2.2, Math.sqrt(CURVE / Math.max(bend, 1e-4)))));
   }
 
-  // Nothing goes on at the end of this direction: a dead end, where one can only turn round if at all.
-  blind(b, d) { const node = this.node(b, 1 - d), me = b * 2 + (1 - d); for (let i = this.leave0[node]; i < this.leave0[node + 1]; i++) if (this.leave[i] !== me) return false; return true; }
+  // Nothing goes on in this direction: a dead end, or a street that leads only to such.
+  blind(b, d) { return this.dead[b * 2 + d] === 1; }
 
   // All ways on from the end of a lane, with a weight for how many drivers take it.
   ways(p) {
     if (p.turns) return p.turns;
-    const out = [], all = this.leave, mine = p.block * 2 + p.against, lanes = this.lanes(p.block, p.against), last = p.k === lanes - 1, first = p.k === 0;
+    const out = [], sharp = [], all = this.leave, mine = p.block * 2 + p.against, lanes = this.lanes(p.block, p.against), last = p.k === lanes - 1, first = p.k === 0;
     for (let i = this.leave0[p.node]; i < this.leave0[p.node + 1]; i++) {
       const b = all[i] >> 1, d = all[i] & 1; if ((all[i] ^ 1) === mine) continue;
       const n = this.lanes(b, d), probe = this.lane(b, d, Math.min(p.k, n - 1)), dot = p.d1[0] * probe.d0[0] + p.d1[1] * probe.d0[1], angle = -Math.atan2(p.d1[0] * probe.d0[1] - p.d1[1] * probe.d0[0], dot);
       const way = angle > SIDE ? TURN.left : angle < -SIDE ? TURN.right : TURN.straight, bit = way === TURN.left ? 1 : way === TURN.right ? 4 : 2;
-      if (Math.abs(angle) > 2.6) continue;
+      if (Math.abs(angle) > SHARP) { if (!this.blind(b, d)) sharp.push({ b, d, lane: n - 1, weight: 1 }); continue; }
       const fits = p.arrows ? !!(p.arrows & bit) : way === TURN.left ? last : way === TURN.right ? first : true;
       const lane = way === TURN.right ? 0 : way === TURN.left ? n - 1 : Math.min(p.k + Math.max(0, last && !first ? n - lanes : 0), n - 1), rank = this.rank(b);
       const weight = (0.25 + (rank + 0.6) ** 2) * (way === TURN.straight ? 3.2 : 1) * (rank < p.rank - 2 ? 0.25 : 1) * (this.blind(b, d) ? 0.002 : 1);
       for (const [l, share] of [[lane, 1], ...(way === TURN.right ? [[1, BESIDE]] : way === TURN.left ? [[n - 2, BESIDE]] : [])]) if (l >= 0 && l < n && (l !== lane || share === 1)) out.push({ b, d, lane: l, fits, way, weight: weight * share });
     }
-    const good = out.filter((w) => w.fits); let list = good.length ? good : out;
+    const good = out.filter((w) => w.fits); let list = good.length ? good : out.length ? out : sharp;
     if (!list.length) { const back = p.against ^ 1; if (this.lanes(p.block, back)) list = [{ b: p.block, d: back, lane: this.lanes(p.block, back) - 1, weight: 1 }]; }                         // the end of a street: he turns round
     p.turns = list.map((w) => ({ lane: [w.b, w.d, w.lane], weight: w.weight, path: null })); return p.turns;
   }
@@ -151,6 +168,9 @@ export class Net {
     if (!w.path || this.paths.get(w.path.to.key) !== w.path.to) { const q = this.lane(...w.lane); w.path = this.curve(p, q); }
     return w.path;
   }
+
+  // The way through a crossing: curves as far as the next lane on which a car can stand.
+  through(p, random) { const way = []; while (way.length < PIECES) { const t = this.next(p, random); if (!t) break; way.push(t); p = t.to; if (p.len >= STAND) break; } return way; }
 
   // Place on a path.  hint: { i } remembers the piece, so that nothing has to be searched.
   at(p, s, out, hint) {

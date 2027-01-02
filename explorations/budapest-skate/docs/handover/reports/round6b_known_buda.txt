@@ -1,0 +1,67 @@
+Report of a helper, 2 January 2027. $S is the scratchpad of the session, its pictures may be gone.
+
+branch: round6b-known-buda
+commit: e9438fd42f2703e2c967d57d233b5d8053c675ea
+worktree: /home/user/claude-sandbox/.claude/worktrees/wf_f4a68302-2c5-7/explorations/budapest-skate
+done: 
+  - what: List of what somebody who knows the nine buildings would miss, each line with its photograph and state. It is saved as $S/r6b/known/buda/missing.md and also stands in docs/handover/reports/round6b_known_buda.txt.
+    cause: The first models were right in their masses but plain in their parts: no window frames, simplified capitals and hoods, straight railings, stained plaster, no lamps or flags.
+    checked: Each building was compared with its photographs. One line is marked open: the small brackets and spikes on the domes of the Red Cross.
+  - what: The nine models were repaired: hilton_budapest, old_town_hall, capuchin_church, saint_francis_wounds, taban_church, krisztina_church, archduke_joseph_palace, red_cross_headquarters, franciscan_church_margit. They got true window frames, carved capitals and hoods, pierced parapets, statues with their attributes, and roof and attic details. Colours of copper, stone and plaster were corrected after the photographs.
+    cause: The parts were missing or simplified. Some colours were too dark, too brown or too yellow when measured against the photographs.
+    checked: Drawn by the game itself at tier low beside the photographs by day, at dusk and at night, and at levels 1 and 2 from 210 and 900 m: outline and colours hold from level to level. The day pictures of four models are older than their last small changes: hotel (attic figures, thinner rain pipes), Red Cross (pierced parapets, lion masks), Franciscans (greyer stone, plinth), Krisztina church from the front only (lighter copper). Of these, the newest Krisztina state was drawn from the corner view and is good.
+  - what: Three new models: honved_headquarters (Dísz tér 17), buda_vigado (Corvin tér 8), red_hedgehog_house (Hess András tér 3).
+    cause: The rules for houses cannot show a dome, columns, a gable with figures or the red hedgehog, and everybody sees these houses. Three of at most five were used. The Stag House was left out because there were not enough photographs.
+    checked: Only with the quick renderer of the kit, beside photographs, at levels 0, 1 and 2, by day. The game itself has not drawn them. In April 2026 the army headquarters was still partly bare concrete, so its south front follows postcards of 1903 and 1907.
+  - what: Seventeen direct neighbours have an entry of their own at the end of landmark_facades in docs/facades.json (now 300): Hess András tér 4; Dísz tér 3, 4-5, 12, 13, 16; Krisztina tér 3, 4; Mészáros utca 1; Döbrentei utca 9, 15; Apród utca 10; Fő utca 41 and the house left of the church; Corvin tér 11; Tárnok utca 26; Margit körút 23.
+    cause: The rules drew them by chance, not after their photographs.
+    checked: The program reads every word of the entries, and the houses were packed without an error. Nobody has looked at them in the game. The photograph of Margit körút 23 is of 2015, older than the limit of 2016.
+  - what: The letters of the hotel stand on its entrance roof, as an entry in pipeline/places_own.json.
+    cause: It is a name of today and belongs to the signs, not to the model.
+    checked: tests/places_own_test.py passes. Not seen in a picture. The place along the roof was read from a slanting photograph and can be wrong by 1 to 2 m.
+  - what: Tests for walls and ways. Three ways are new in tests/landmark_ways.test.mjs: under the porch of the Vigadó, and two under the entrance roof of the hotel.
+    cause: The porch is new, and the entrance roof has no supports since 2024.
+    checked: tests/landmark_solids.py passes for all twelve models. tests/landmark_ways.test.mjs passed with its 34 old ways, and the three new ones passed when run alone. I did not run landmark_solids.test.mjs over all landmarks; I ran its Python program for my twelve.
+open: 
+  - The three new models were not drawn by the game: no picture at tier low by day, at dusk or at night, and none of levels 1 and 2. Two waits for a browser, until 05:17 UTC, ended without a place.
+  - No street picture of the packed city was taken. Not looked at: joints between the new models and their neighbours, the seventeen neighbours, the letters of the hotel, the view from the pavement at 20 m and 200 m, and the gap between the south tower of the Franciscans and the convent house w249858431.
+  - The comparison pictures of the three new models show the photograph and the model in the quick renderer. There is no picture of the state before. The picture of the army headquarters is flatly lit and was drawn just before its last small change.
+  - compare_hilton_budapest.jpg, compare_red_cross_headquarters.jpg and compare_franciscan_church_margit.jpg show the state shortly before the last repairs: without the new attic figures, pierced parapets, lion masks and greyer stone. compare_old_town_hall.jpg stands beside a photograph of 2009, before the restoration; the model follows the photographs of 2023.
+  - At night one tall pane in the cap of the hotel's tower is lit from top to bottom, which looks too strong (pipeline/landmarks/hilton_budapest.py).
+  - River side of the hotel: in the packed city the ground lies at 166.8 m and the bays end 3.3 m above it. By the makers' estimate the real ground is about one metre lower still. I measured the packed ground, not the real one, and took no picture there.
+  - No entry for Dísz tér 14 and 15, Fő utca 30 and Szarvas tér 1. For Dísz tér 14 and 15 the newest front views are of 2013.
+  - What the words of the rules cannot say: blue-grey shutters, the painted corner frame of Dísz tér 3, the pale strips between the red fields of Fő utca 41, the chequer of brick and plaster of Mészáros utca 1.
+  - tests/landmark_windows_test.py stops in test_carved, because it asks for shared_known_city.carved(), which is on the branch round6b-known-city and not here.
+  - Trial merge with the main line of 05:17 UTC (3d138f69): conflicts in docs/facades.json (two lists of additions at the end: keep both) and pipeline/places_own.py (keep both: the signs on models from here, the word 'out' from the main line). With the branches of the other three groups of landmarks there are also conflicts in kit.py, landmark_colours.py, models.js, places_own.json and some documents.
+data: 
+  - $S/r6b/known/buda/models/ : 24 files, .bin and .json of the twelve models, same as in web/data/landmarks of the worktree; they belong in web/data/landmarks of the main checkout
+  - $S/r6b/known/buda/cams.json : cameras of the photographs; a rounded copy is committed as docs/sources/known_buda_cameras.json
+  - $S/r6b/known/buda/r5/jobs2.json : ready list of 19 pictures of the new models for tools/see.mjs in the same folder
+  - $S/r6b/known/buda/st1/views.json : ready list of 8 street views for tools/shot.mjs
+  - /home/user/budapest-raw/ref/known/ : photographs, for looking only, stay outside the repository
+pictures: 
+  - $S/r6b/known/buda/compare_hilton_budapest.jpg
+  - $S/r6b/known/buda/compare_old_town_hall.jpg
+  - $S/r6b/known/buda/compare_capuchin_church.jpg
+  - $S/r6b/known/buda/compare_saint_francis_wounds.jpg
+  - $S/r6b/known/buda/compare_taban_church.jpg
+  - $S/r6b/known/buda/compare_krisztina_church.jpg
+  - $S/r6b/known/buda/compare_archduke_joseph_palace.jpg
+  - $S/r6b/known/buda/compare_red_cross_headquarters.jpg
+  - $S/r6b/known/buda/compare_franciscan_church_margit.jpg
+  - $S/r6b/known/buda/compare_honved_headquarters.jpg
+  - $S/r6b/known/buda/compare_buda_vigado.jpg
+  - $S/r6b/known/buda/compare_red_hedgehog_house.jpg
+  - $S/r6b/known/buda/levels_1_2.jpg
+  - $S/r6b/known/buda/dusk_night.jpg
+lead_must: 
+  - Merge round6b-known-buda. Keep both lists at the end of landmark_facades in docs/facades.json. In pipeline/places_own.py keep the part 'landmarks' from here and the word 'out' from the main line.
+  - cp $S/r6b/known/buda/models/* <main checkout>/explorations/budapest-skate/web/data/landmarks/   (or run the twelve scripts pipeline/landmarks/<name>.py again)
+  - In pipeline/, with BUDAPEST_REGIONS="-1,0 -1,1 -1,-1 0,-1" for the first six: python facade_table.py; python pack_ground.py; python pack_buildings.py; python pack_shops.py; python pack_names.py words; python pack_names.py
+  - python pack_landmarks.py hilton_budapest old_town_hall capuchin_church saint_francis_wounds taban_church krisztina_church archduke_joseph_palace red_cross_headquarters franciscan_church_margit honved_headquarters buda_vigado red_hedgehog_house
+  - python pack.py all WITHOUT BUDAPEST_REGIONS: with it, web2/city/index.json lists only the named regions and the rest of the city disappears
+  - From the worktree: node $S/r6b/known/buda/tools/see.mjs $S/r6b/known/buda/r5/jobs2.json --tier low   and look at the three new models
+  - On the packed city: node tools/shot.mjs --list $S/r6b/known/buda/st1/views.json $S/r6b/known/buda/st1 --tier low --size 1366x1024   and look at the joints, the neighbours and the letters of the hotel
+  - node --test tests/landmark_solids.test.mjs tests/landmark_ways.test.mjs
+size: In web2/sights the nine models took 774 KB; the twelve take 1,451 KB, a little above the 1.4 MB for the group (measured before the last trim of the army headquarters). No new picture textures. Triangles at levels 0 / 1 / 2: hilton_budapest 27,340 / 7,849 / 776; old_town_hall 10,518 / 2,358 / 518; capuchin_church 16,480 / 3,291 / 788; saint_francis_wounds 21,410 / 6,235 / 928; taban_church 22,783 / 5,729 / 791; krisztina_church 24,870 / 5,823 / 901; archduke_joseph_palace 38,779 / 9,988 / 997; red_cross_headquarters 37,263 / 5,625 / 914; franciscan_church_margit 36,215 / 6,696 / 928; honved_headquarters 40,892 / 9,048 / 628; buda_vigado 30,698 / 6,051 / 479; red_hedgehog_house 6,776 / 1,743 / 145. Over the limits: level 0 of the palace, Red Cross, Franciscans and Vigadó is above 30,000 but within the extra third; honved_headquarters is 892 above even that (40,000). The hotel has 27,340: within the extra third only if it counts as a palace with a rich front, and above 24,000 if it counts as a house. At level 2 the palace, Saint Francis, Red Cross, Franciscans and Krisztina church are 1 to 97 above 900, and the hotel, the old town hall and the army headquarters are above the 500 of a house.
+record: docs/another_city/05_houses_landmarks.md: four rows added to the table of what went wrong most often: a building set too low by the storeys of the map, the horizon taken from people in the photograph, the outline of a house that is being rebuilt, bands mistaken for grooves. The number of read houses there was left at 283 so that the lines merge; after the merge it should say 300 plus what the other groups added. Also changed: docs/sources/known_buda.md (photographs, what was added, what is guessed, known faults), docs/sources/known_buda_cameras.json (new), docs/handover/reports/round6b_known_buda.txt (new: done, half done, left with places and next step). Worth adding to the record: pack.py with BUDAPEST_REGIONS set writes an index of those regions only; and pack_landmarks.py packs every model again when the copied files are newer than the packed ones, which cost about eight minutes here.

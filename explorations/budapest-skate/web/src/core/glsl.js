@@ -7,7 +7,8 @@ const FRAME_FIELDS = [
   ['mat4', 'uVPPrev'],           // camera-relative position of NOW -> clip space of the last frame, without jitter
   ['mat4', 'uInvVP'],            // clip space (with jitter) -> camera-relative position
   ['mat4', 'uShadowM', CASCADES],// camera-relative position -> shadow map uv and depth, 0..1
-  ['mat4', 'uShadowCityM'],      // the same for the map of the whole city
+  ['mat4', 'uShadowCityM'],      // the same for the map of the city
+  ['vec4', 'uShadowCity'],       // size of its texel x its width, across and along (square metres); metres by which the ground can be wrong; 1: the map is there
   ['vec4', 'uShadowFar'],        // distance at which each cascade ends
   ['vec4', 'uShadowTexel'],      // size of one shadow texel in metres, for each cascade
   ['vec4', 'uCam'],              // camera position in the world; w: time in seconds
@@ -195,7 +196,7 @@ vec3 toneMap(vec3 v, float saturation, float deep) {               // AgX (Sobot
 }
 `;
 
-// Sun shadow: four cascades near the camera, one map of the whole city beyond.
+// Sun shadow: four cascades near the camera, one map of the city beyond.
 export const SHADOW = `
 uniform highp sampler2DArrayShadow tShadow;
 uniform highp sampler2DShadow tShadowCity;
@@ -215,15 +216,18 @@ float shadowCascade(int c, vec3 rel, vec3 n, float noise, int taps) {
   for (int i = 0; i < taps; i++) { vec2 o = POISSON[i]; s += texture(tShadow, vec4(p.xy + vec2(o.x * ca - o.y * sa, o.x * sa + o.y * ca) * r, float(c), p.z)); }
   return s / float(taps);
 }
+// Its texels have different sizes across and along the light, so the surface is lifted by what one and a half of them mean on this surface, no more: a lift shortens every shadow.
+float shadowCity(vec3 rel, vec3 n, float noise) {
+  if (uShadowCity.w == 0.0) return 1.0;
+  vec3 p = (uShadowCityM * vec4(rel + n * (1.5 * dot(abs((mat3(uShadowCityM) * n).xy), uShadowCity.xy) + uShadowCity.z), 1.0)).xyz; vec2 e = abs(p.xy - 0.5);
+  float rim = smoothstep(0.44, 0.5, max(e.x, e.y)), a = noise * 6.2831853, sa = sin(a), ca = cos(a), r = 1.0 / float(textureSize(tShadowCity, 0).x), s = 0.0; if (rim >= 1.0 || p.z >= 1.0) return 1.0;
+  for (int i = 0; i < 4; i++) { vec2 o = POISSON[i]; s += texture(tShadowCity, vec3(p.xy + vec2(o.x * ca - o.y * sa, o.x * sa + o.y * ca) * r, p.z)); }
+  return mix(s * 0.25, 1.0, rim);                                  // the map ends softly
+}
 float sunShadow(vec3 rel, vec3 n, float dist, float noise, int taps) {
-  int c = dist < uShadowFar.x ? 0 : dist < uShadowFar.y ? 1 : dist < uShadowFar.z ? 2 : dist < uShadowFar.w ? 3 : 4;
-  if (c < 4) {
-    float s = shadowCascade(c, rel, n, noise, taps), edge = uShadowFar[c], f = smoothstep(edge * 0.88, edge, dist);
-    if (f > noise && c < 3) s = shadowCascade(c + 1, rel, n, noise, taps);   // the change from one map to the next is dithered
-    return s;
-  }
-  vec3 p = (uShadowCityM * vec4(rel + n * 6.0, 1.0)).xyz;
-  if (any(lessThan(p.xy, vec2(0.0))) || any(greaterThan(p.xy, vec2(1.0)))) return 1.0;
-  return texture(tShadowCity, vec3(p.xy, min(p.z, 1.0)));
+  int c = dist < uShadowFar.x ? 0 : dist < uShadowFar.y ? 1 : dist < uShadowFar.z ? 2 : 3;
+  if (dist >= uShadowFar.w) return shadowCity(rel, n, noise);
+  float edge = uShadowFar[c]; if (smoothstep(edge * 0.88, edge, dist) <= noise) return shadowCascade(c, rel, n, noise, taps);
+  return c < 3 ? shadowCascade(c + 1, rel, n, noise, taps) : shadowCity(rel, n, noise);                // the change from one map to the next is dithered
 }
 `;

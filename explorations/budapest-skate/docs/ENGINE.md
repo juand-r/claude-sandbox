@@ -52,7 +52,7 @@ Colours are linear in shaders; the building table and pictures are sRGB. Light i
 ## One frame (`render/renderer.js`)
 
 1. `Sky` gives the light for the hour and the weather; exposure follows like in a camera (`docs/AIR.md`).
-2. Shadow maps: four around the camera (24, 90, 320, 1300 m; the far ones are refreshed now and then) and one of the city (12 km, not drawn at present, see "What keeps a frame cheap").
+2. Shadow maps: four around the camera (24, 90, 320, 1300 m; the far ones are refreshed now and then) and one of the city, 9 km wide, only while the eye is above the roofs (see "What keeps a frame cheap").
 3. `prepare(g, r)` of every feature: own passes (probe, clouds, lamp maps, painting).
 4. Surfaces into the G-buffer: `draw(g, view)` for things that stand still, then `drawMoving(g, view)` with one more target for motion.
 5. Ambient occlusion at half resolution, light, sky, haze.
@@ -90,7 +90,7 @@ another number, the light of all directions over a face, and `openness()` in `wo
 
 ### View object given to `draw`
 
-`{kind: 'main' | 'shadow' | 'probe', cascade, vp, origin, planes, eye, reach}`. `planes` are relative to `origin`; test boxes with `boxVisible(view.planes, ...)`.
+`{kind: 'main' | 'shadow' | 'probe', cascade, vp, origin, planes, eye, reach, least}`. `planes` are relative to `origin`; test boxes with `boxVisible(view.planes, ...)`. Cascade 4 is the map of the city; only that one has `least`, the size in metres below which a house is left out.
 In shadow views use a program without colour output (`DEPTH_FS`), skip small things in cascades 2 and up and everything tiny in cascade 4.
 
 ## Adding a feature
@@ -467,7 +467,17 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 Maps of 1024 texels (tier low) are read over two texels near the feet and one and a half beyond, else their texels show as teeth along every edge. The points of the disc are ordered so that the first four, six and eight each lie around its middle and fill it from there to the rim: when the first four lay near the rim, every small spot of light under a tree was a ring.
 
 **Distances of the shadow maps.** The first three maps (24, 90, 320 m) show the houses of the regions; from the fourth on (`BOXES_FROM` = 3 in `render/shadows.js`) houses are the boxes of
-`world/far.js` and no region is drawn. At most one far map is refreshed in a frame. The map of the whole city is not drawn at all at present, because nothing sets `g.cityReady`; it takes one texel until then.
+`world/far.js` and no region is drawn. At most one far map is refreshed in a frame.
+
+**The map of the city.** Beyond 1300 m a fifth map gives the shadows: those of the hills over the river and of the houses across Pest when the sun is low. It is 9 km wide, follows the camera and is drawn anew after 1100 m, and while the sun moves every 20 frames at most
+(`CITY` in `render/shadows.js`). In the streets the houses hide everything so far away. So the map takes memory and is drawn only while `Renderer.looksFar()` says yes: the far city is loaded, the eye is higher than the roofs of Pest (130 m above the sea), and ground that is
+farther than 1144 m is in the picture. 600 frames later its memory is given back. It has 1024 texels on a side at tier low (2 MB), 1536 at medium (4.5 MB), 2048 above (8 MB). On tablets `room()` counts these bytes from the start, so the sum of textures and buffers keeps its limit
+when somebody climbs a hill: the picture is chosen smaller by that much.
+Counted in the whole city at tier low, 1366x1024 (2 January 2027): in the streets of Pest the textures stay as they were (Benczúr utca 215.2 MB, Bartók Béla út 214.5), over the roofs they are 2.1 MB more (five views, 214.2 to 216.6 before, 216.3 to 218.7 now).
+A frame that does not draw the map has the same draws and at most 0.8 percent more triangles; the frame that draws it was not counted.
+
+Texels so wide (8.8 m at tier low) would make a house of 20 m two texels high. But the map has to reach only as high as the ground looks from the sun, and that is little when the sun is low: at 6 degrees a texel is 8.8 m wide and 1.1 m high, and the house has 18 of them.
+A surface is lifted off by one and a half texels as they lie on it, and by 1.7 m because the far ground is that much wrong against the near one. The towers that are cut at 127.5 m (`pack_far.py`) throw shadows that are too short here too.
 
 **Things of the street** (`world/props.js`) are sorted into one group around the player and 3 rings of 12 sectors. A view draws only the groups inside it that are not hidden; neighbouring groups become one draw.
 
@@ -522,6 +532,15 @@ Other dots (version 5, `PICTURE_FS` in `world/tree_shaders.js`): a far tree is m
 They have a number of their own now, and the change from one picture to the next is shorter; the branches are sharper.
 
 So about two fifths of the trembling is gone. The price: far leaves are slightly softer in motion, and 16 more texture reads near leaves. Nobody has seen it on a real graphics card yet.
+
+**The first frames after a jump count alike** (`uLeast` in `TAA_FS`, `age` in the renderer): the second frame has a share of 1/2, the third of 1/3, until the usual share of 3 to 12 % is larger. Before that the very first frame kept most of the weight for a while,
+and its dots stood on every thin twig and on every tree that changes from mesh to picture. It looked like a fault of the trees on all pictures of the tools, which are taken after seven frames, and a player saw it for about a second after each jump. Left of the dots at an edge that covers half of the pixels,
+calculated with the noise of the shader and a usual share of 6.7 %, root mean square in levels of 255 between black leaves and a sky of 200:
+
+| Frames after the jump | 7 | 15 | 30 | 60 |
+|---|---|---|---|---|
+| usual share from the second frame on | 64 | 35 | 13 | 9 |
+| the first frames count alike | 21 | 14 | 7 | 9 |
 
 ## What the memory holds
 

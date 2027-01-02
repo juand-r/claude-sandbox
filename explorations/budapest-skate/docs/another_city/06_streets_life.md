@@ -283,7 +283,7 @@ Red with amber before green is not used everywhere: look it up.
 
 `python pack_traffic.py` (45 s, 1.7 GB) makes one net of lanes, lights and boat ways, `web/data/traffic.bin`, 0.96 MB. Places are 16-bit numbers of 0.4 m round the point (2500, 2300) (`pack_traffic.py:51`): streets farther than 13.1 km from it stop the program. Lights reach 24.9 km from a corner in the south-west (`pack_traffic.py:52`). Set both to the new area.
 
-Known fault: at a very busy crossing (Oktogon, 17 h) up to 36 of 140 cars stand for more than two minutes ([street.md](../handover/round6/street.md), item 1).
+Jams that never end had four causes here, and every map has them (found on 2 January 2027; details in [VEHICLES.md](../VEHICLES.md), "How the cars drive"): cars drove into a crossing that was full behind (`web/src/world/traffic_cross.js` keeps them out); lanes ended in a hook of a few centimetres and had no way on; lanes of the two carriageways of a wide road lay in each other (`pipeline/lanes_apart.py`); and lanes went on counting cars that were gone. To find them in a new city, put your busiest crossings into `tests/traffic_crossings.test.mjs` first: it says for each who stands, who was taken away, who touched whom. Four sets of drivers for each crossing, because one alone showed a jam only in some of them.
 
 ### 5.3 Traffic on the left
 
@@ -296,7 +296,7 @@ Britain, Ireland, Japan, India, Australia and others need it. These places assum
 | Parked cars: side and direction | `objects_parking.py:146,348` |
 | Lane of the buses, stops at the kerb | `transit_road.py:4,127-164,203-215,246`, `transit_paths.py:39,166,192,487` |
 | Net of lanes, boats | `pack_traffic.py:11,14,137-156,312-334,427,688`, `traffic_ways.py:46-66` |
-| Browser: lanes, turns, who waits | `traffic_net.js:4,12,85-91,136-141`, `traffic_sim.js:81,189-190`, `transit.js:34,46-56,251-260` |
+| Browser: lanes, turns, who waits | `traffic_net.js:4,13,99-105,153-158`, `traffic_sim.js:84`, `traffic_cross.js:82-83`, `transit.js:34,46-56,251-260` |
 | Models: signal arm, doors of buses, seat of the driver | `props/signals.py`, `vehicles/road_bus.py`, `props/cars.py` |
 | 86 of 100 people keep to the right | `people_crowd.js:103` |
 
@@ -319,12 +319,13 @@ Figures, clothes and movements are made by formulas, without any picture or scan
 | Clothes follow a temperature: -0.5 degrees in January, 22 in July | `web/src/world/people_wear.js:20` | two monthly means of the city |
 | 14 skin tones, 93 of 100 people from the first eight; hair; colours of clothes | `people_wear.js:9-15,40` | after photographs of crowds there. Clothes that we do not have (sari, abaya, sun hat) are NEW shapes in `pipeline/people/` |
 | 35 full squares and streets with radius and number of people | `pack_walks.py:53-57` | NEW: about twenty. A name that is not on the map **stops** the program |
-| 14 stations, 14 parks, 8 bridges | `:59,63,66` | the same |
-| Middle of the city: same names farther than 4.5 km from it are not meant | `:71,142` | change |
+| 14 stations, 14 parks, 8 bridges | `:59,67,70` | the same |
+| How full ordinary streets are: small ones, main roads by metres from the middle, pedestrian streets | `:62-66` | count, as described below; the metres follow the size of the inner town |
+| Middle of the city: same names farther than 4.5 km from it are not meant | `:75,146,414` | change |
 | Curves of the day by kind of street | `web/src/world/people_walks.js:7-13` | late dinners in the south, an empty noon in hot countries |
 | Pigeons on squares, crows on meadows in winter, gulls over the river | `pack_walks.py:43-44`, `birds.js:24` | other birds are NEW |
 
-About 250 people live round the player at high quality. How many belong in a street was never counted; on 37 places the game shows two to three times as many as the photographs (report). Count before you set the density: one helper, forty photographs with a known hour.
+About 250 people live round the player at high quality. How many belong in a street was counted only at the end, on 98 street photographs with a known place, direction and hour: the guesses were three times too high, on main roads outside the centre ten times ([PEOPLE.md](../PEOPLE.md), "The count"). Count before you set the density. It takes one helper one to two hours: photographs from a service of street pictures (KartaView, Mapillary), a detector of people that runs without a graphics chip, thirty pictures by eye to know its faults, and the crowd of the game asked for the same views without drawing. Leave out the years of the pandemic, and do not count people whom parked cars would hide. Then set `SIDE` and `MAIN` in `pack_walks.py`.
 
 ## 7. Trees
 
@@ -336,7 +337,7 @@ About 250 people live round the player at high quality. How many belong in a str
 4. `SPECIES` (`objects_species.py:14`) and `WORDS` (`objects_species.py:66`): a new species needs a name, the words by which the map calls it, height, width, and one of the 30 shapes with colours in `LOOKS` (`trees/species.py:64`).
 5. **Palms, umbrella pines, bamboo, baobabs: NEW,** large for the first palm, because the program grows only trunks that divide.
 
-Seasons: `web/src/core/season.js:8`. Leaves come from day 88 to 122, turn from 262, are gone at 332. A species may shift them or be `evergreen`. Two mistakes to avoid: crowns as closed round balls (cure: holes, hanging twigs, dark hollows) and trees that all stand exactly upright (still so in version 5).
+Seasons: `web/src/core/season.js:8`. Leaves come from day 88 to 122, turn from 262, are gone at 332. A species may shift them or be `evergreen`. Two mistakes to avoid: crowns as closed round balls (cure: holes, hanging twigs, dark hollows) and trees that all stand exactly upright. Since version 6 they lean towards the light, which the map of visible sky gives in any city; `STRAIGHT` in `web/src/world/tree_field.js` lists the species that grow straight and needs the new ones.
 
 ## 8. Words: shops, plates, rooms
 
@@ -420,7 +421,7 @@ Can wait: boats and stages, birds, roof things of another kind, words inside roo
 
 ## 10. What acts without a message
 
-These **stop** the program when they do not fit: `pack_walks.py:116,129,146`, `pack_names.py:356`, `objects_names.py:477`, `transit_extra.py:115`, `names_glyphs.py:156`, and lines without a type of vehicle (`options` in `transit_vehicles.py`).
+These **stop** the program when they do not fit: `pack_walks.py:120,133,150`, `pack_names.py:356`, `objects_names.py:477`, `transit_extra.py:115`, `names_glyphs.py:156`, and lines without a type of vehicle (`options` in `transit_vehicles.py`).
 
 These do **not** stop. They draw a piece of Budapest into your city, or leave something out. Empty or replace them first.
 
@@ -437,7 +438,7 @@ These do **not** stop. They draw a piece of Budapest into your city, or leave so
 | `objects_parking.py:59` | a square without cars |
 | `landing_stages.py:31-44,66`, `decks.py:43-44` | ships, pontoons, ramps by their numbers in the map |
 | `pack_wires.py:64-71` | wires and masts on four bridges |
-| `pack_walks.py:61,71,142` | a crowd at (3790, 6942); middle of the town |
+| `pack_walks.py:60,75,146,414` | a crowd at (3790, 6942); middle of the town |
 | `pack_traffic.py:52,429,456` | origin of the lights; ends of the round of the boats; 96.5 m as level of the water where none is known |
 | `web/src/render/piers.js:6-16` | foam at 37 places |
 | `transit_gtfs.py:14-16,58-60` | kinds of routes and days that are left out |
@@ -494,7 +495,7 @@ grep -nE "[áéíóöőúüű]|Duna|Buda|Pest" *.py */*.py ../web/src/*/*.js    
 | Metro | `objects_names.py:76` | stations by line | NEW | typed from the map | small |
 | Parked cars, taxi, plates | `objects_parking.py:30-59`, `traffic_draw.js:107`, `plates.js` | estimates | VALUE | count 300 cars | small |
 | Traffic, hours, lights | `traffic_crowd.js:15`, `traffic.js:27`, `traffic_net.js:21` | guesses | VALUE | phases without red and amber | small |
-| People: climate, clothes, places | `people_wear.js:9-20`, `pack_walks.py:53-71` | Central Europe | VALUE | section 6 | medium |
+| People: climate, clothes, places | `people_wear.js:9-20`, `pack_walks.py:53-75` | Central Europe | VALUE | section 6 | medium |
 | Species of trees | `objects_species.py:14-193`, `objects_trees.py:63-72` | 39 species | VALUE | ten rows of shares | medium |
 | Shapes of palms and the like | `trees/species.py`, `trees/build.py` | none | NEW | new program for the shape | large |
 | Words on shops | `names_rules.py:38-160`, `objects_places.py:179-226` | Hungarian | NEW | section 8.2 | medium |

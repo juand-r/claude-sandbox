@@ -184,12 +184,13 @@ void main() {
 // Where the nine pixels around happen to be all sky, the past of that place was thrown away, and the edge trembled by 3.6 of 255 levels from frame to frame in flight; everything else by 0.9 (docs/ENGINE.md, "Edges of the crowns").
 // So near leaves eight more pixels say in which range the past may lie, and the new picture is filtered wider, the more so the faster it moves.  The alpha of the history remembers for three frames that there was a leaf.
 // Giving the new picture less weight as well would be calmer still at rest, but leaves streaks on near crowns in flight.
+// After a jump the first frames count alike (uLeast: 1, 1/2, 1/3 ...).  With the usual share of 3 to 12 % for a new frame the dots of the very first one could be seen for about a second.
 export const TAA_FS = `${COMMON}${KEPT}${GBUFFER_IN}
 const ivec2 AROUND[8] = ivec2[8](ivec2(-2, -2), ivec2(0, -2), ivec2(2, -2), ivec2(-2, 0), ivec2(2, 0), ivec2(-2, 2), ivec2(0, 2), ivec2(2, 2));
 const float RENEW = 0.2, SHARP = 2.3, SHARP_WIDE = 0.7, AT_REST = 0.5, FORGET = 0.34;      // how narrow the filter of the new picture is; share of the wide one while nothing moves (all of it from one pixel a frame on), so that a standing eye sees finer leaves; what a mark loses in a frame without a leaf (two bits hold it in thirds)
 uniform float uLeaves;                                             // 0 = the rule for leaves is off (in the drawing)
 in vec2 vUv; layout(location = 0) out vec4 o;
-uniform sampler2D tColor, tHistory, tVelocity; uniform vec4 uOut; uniform float uReset, uKeep;                    // uKeep: exposure of this frame / of the last one
+uniform sampler2D tColor, tHistory, tVelocity; uniform vec4 uOut; uniform float uLeast, uKeep;                    // uLeast: what this frame counts at least, 1 = there is no past; uKeep: exposure of this frame / of the last one
 vec3 enc(vec3 c) { c = c / (1.0 + max(c.r, max(c.g, c.b))); return vec3(dot(c, vec3(0.25, 0.5, 0.25)), dot(c, vec3(0.5, 0.0, -0.5)), dot(c, vec3(-0.25, 0.5, -0.25))); }
 vec3 dec(vec3 y) { vec3 c = vec3(y.x + y.y - y.z, y.x + y.z, y.x - y.y - y.z); c = max(c, 0.0); return c / max(1.0 - max(c.r, max(c.g, c.b)), 1e-4); }
 vec3 history(vec2 uv) {                                            // sharp cubic filter in five reads
@@ -210,7 +211,7 @@ void main() {
     sum += k * w; ws += w; wide += k * wl; wide2 += k * k * wl; wsWide += wl; nearest = min(nearest, away); m1 += k; m2 += k * k;
     if (NEARER(d, best)) { best = d; bp = q; }
   }
-  float mark = uLeaves < 0.5 ? 0.0 : (int(texelFetch(tG2, bp, 0).a * 255.0 + 0.5) & 7) == MODEL_FOLIAGE ? 1.0 : uReset > 0.5 ? 0.0 : max(0.0, texelFetch(tHistory, ivec2(gl_FragCoord.xy), 0).a - FORGET);
+  float mark = uLeaves < 0.5 ? 0.0 : (int(texelFetch(tG2, bp, 0).a * 255.0 + 0.5) & 7) == MODEL_FOLIAGE ? 1.0 : uLeast > 0.99 ? 0.0 : max(0.0, texelFetch(tHistory, ivec2(gl_FragCoord.xy), 0).a - FORGET);
   bool leaf = mark > 0.2;
   if (leaf) {
     for (int i = 0; i < 8; i++) {
@@ -225,13 +226,13 @@ void main() {
     vec3 rel = relPos((vec2(bp) + 0.5) * uRes.zw, best); vec4 q = uVPPrev * vec4(rel, best == SKY_DEPTH ? 0.0 : 1.0); vec4 n = uVPNow * vec4(rel, best == SKY_DEPTH ? 0.0 : 1.0);
     prev = vUv - (n.xy / n.w - q.xy / q.w) * 0.5;
   }
-  if (uReset > 0.5 || any(lessThan(prev, vec2(0.0))) || any(greaterThan(prev, vec2(1.0)))) { o = vec4(keep(dec(now), noise), mark); return; }
+  if (uLeast > 0.99 || any(lessThan(prev, vec2(0.0))) || any(greaterThan(prev, vec2(1.0)))) { o = vec4(keep(dec(now), noise), mark); return; }
   float speed = length((vUv - prev) * uOut.xy), box = leaf ? mix(1.6, 0.9, saturate(speed * 0.12)) : mix(1.8, 1.0, saturate(speed * 0.12));
   if (leaf) now = mix(now, wide / wsWide, mix(AT_REST, 1.0, saturate(speed)));
   vec3 h = enc(history(prev) * uKeep), lo = mean - dev * box, hi = mean + dev * box, mid = (lo + hi) * 0.5, ext = (hi - lo) * 0.5 + 1e-4, t = abs((h - mid) / ext);
   float mt = max(t.x, max(t.y, t.z)); if (mt > 1.0) h = mid + (h - mid) / mt;
   // how much of the new picture: more where one of its pixels lies near, more in movement, and more where the old picture was wrong, as behind somebody who walks
-  float k = clamp(0.12 * exp(-SHARP * nearest) + saturate(speed * 0.02) * 0.08, 0.03, 0.25) + (leaf ? 0.0 : RENEW * saturate(mt - 1.0));
+  float k = max(uLeast, clamp(0.12 * exp(-SHARP * nearest) + saturate(speed * 0.02) * 0.08, 0.03, 0.25) + (leaf ? 0.0 : RENEW * saturate(mt - 1.0)));
   o = vec4(keep(dec(mix(h, now, k)), noise), mark);
 }`;
 

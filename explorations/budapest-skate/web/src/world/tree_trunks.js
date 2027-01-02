@@ -1,6 +1,6 @@
 // Trunks near the player as solid things: one can hit them, not grind on them.
 import { Chunk, SURF } from './collide.js';
-import { TILE, HEIGHT, RADIUS, HEDGE } from './tree_field.js';
+import { TILE, HEIGHT, RADIUS, HEDGE, leanOf, leanAt } from './tree_field.js';
 import { hyp } from '../core/math.js';
 
 const REACH = 60, DROP = 130;                                      // tiles closer than this are solid, further than this forgotten (metres)
@@ -31,9 +31,10 @@ export class Trunks {
         for (let k = 0; k < 4; k++) { const [x0, z0] = P[k], [x1, z1] = P[(k + 1) % 4]; tri.push(x0, y - 0.3, z0, x1, y1, z1, x1, y - 0.3, z1, x0, y - 0.3, z0, x0, y1, z0, x1, y1, z1, x, y1, z, x1, y1, z1, x0, y1, z0); }
         continue;
       }
+      const [lx, lz] = leanOf(f.rec[o + 3]), aside = leanAt(y1 - y, h), tx = lx * aside, tz = lz * aside, bx = -lx * 0.3, bz = -lz * 0.3;         // how far its top and its bottom stand beside its foot
       for (let s = 0; s < SIDES; s++) {
         const b = s / SIDES * 2 * Math.PI, c = (s + 1) / SIDES * 2 * Math.PI, x0 = x + r * Math.cos(b), z0 = z + r * Math.sin(b), x1 = x + r * Math.cos(c), z1 = z + r * Math.sin(c);
-        tri.push(x0, y - 0.3, z0, x1, y1, z1, x1, y - 0.3, z1, x0, y - 0.3, z0, x0, y1, z0, x1, y1, z1, x, y1, z, x1, y1, z1, x0, y1, z0);
+        tri.push(x0 + bx, y - 0.3, z0 + bz, x1 + tx, y1, z1 + tz, x1 + bx, y - 0.3, z1 + bz, x0 + bx, y - 0.3, z0 + bz, x0 + tx, y1, z0 + tz, x1 + tx, y1, z1 + tz, x + tx, y1, z + tz, x1 + tx, y1, z1 + tz, x0 + tx, y1, z0 + tz);
       }
     }
     return tri.length ? new Chunk(new Float32Array(tri), new Uint16Array(tri.length / 9).fill(SURF.prop)) : null;

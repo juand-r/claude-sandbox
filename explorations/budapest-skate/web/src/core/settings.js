@@ -7,10 +7,10 @@ export const NEEDED = 330;
 // maxOutput: megapixels of the finished picture; scale: largest and smallest share of it that is really drawn (per side)
 // simple: metres from which on the ground is drawn with fewer corners (world/ground_far.js); materials: texels per side of a surface; skip: how many of the finest levels of the pictures of facades and trees are left out
 export const TIERS = {
-  low:    { maxOutput: 1.3, scale: [0.72, 0.42], shadowSize: 1024, citySize: 2048, shadowTaps: 4, ao: [1, 3], near: 90, mid: 1200, simple: 500, trees: 0.5, clouds: 0.5, reflections: 0, probe: 64, cars: 0.5, materials: 256, skip: 1, aniso: 2 },
-  medium: { maxOutput: 2.1, scale: [0.80, 0.50], shadowSize: 1536, citySize: 2048, shadowTaps: 6, ao: [1, 4], near: 130, mid: 1600, simple: 700, trees: 0.75, clouds: 0.75, reflections: 1, probe: 96, cars: 0.8, materials: 512, skip: 0, aniso: 4 },
-  high:   { maxOutput: 3.7, scale: [0.90, 0.55], shadowSize: 2048, citySize: 4096, shadowTaps: 8, ao: [2, 4], near: 170, mid: 2000, simple: 700, trees: 1, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, skip: 0, aniso: 8 },
-  ultra:  { maxOutput: 8.3, scale: [1.00, 0.67], shadowSize: 2048, citySize: 4096, shadowTaps: 12, ao: [2, 6], near: 240, mid: 2600, simple: 700, trees: 1.25, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, skip: 0, aniso: 16 },
+  low:    { maxOutput: 1.3, scale: [0.72, 0.42], shadowSize: 1024, citySize: 1024, shadowTaps: 4, ao: [1, 3], near: 90, mid: 1200, simple: 500, trees: 0.5, clouds: 0.5, reflections: 0, probe: 64, cars: 0.5, materials: 256, skip: 1, aniso: 2 },
+  medium: { maxOutput: 2.1, scale: [0.80, 0.50], shadowSize: 1536, citySize: 1536, shadowTaps: 6, ao: [1, 4], near: 130, mid: 1600, simple: 700, trees: 0.75, clouds: 0.75, reflections: 1, probe: 96, cars: 0.8, materials: 512, skip: 0, aniso: 4 },
+  high:   { maxOutput: 3.7, scale: [0.90, 0.55], shadowSize: 2048, citySize: 2048, shadowTaps: 8, ao: [2, 4], near: 170, mid: 2000, simple: 700, trees: 1, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, skip: 0, aniso: 8 },
+  ultra:  { maxOutput: 8.3, scale: [1.00, 0.67], shadowSize: 2048, citySize: 2048, shadowTaps: 12, ao: [2, 6], near: 240, mid: 2600, simple: 700, trees: 1.25, clouds: 1, reflections: 1, probe: 128, cars: 1, materials: 512, skip: 0, aniso: 16 },
 };
 
 // Tablets and phones begin with the first of these pictures, and it grows from there: megapixels of the finished picture, one after the other, as long as the chip keeps up and textures and buffers

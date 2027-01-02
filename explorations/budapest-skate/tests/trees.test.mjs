@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rng } from '../web/src/core/math.js';
-import { placeTrees, growForest, Ground, REGION, TILE, TILES, HEIGHT, RADIUS, FOREST, PIT, HEDGE, SOIL } from '../web/src/world/tree_field.js';
+import { placeTrees, growForest, Ground, lean, leanOf, leanAt, LEAN_GLSL, BEND_GLSL, LEAN_MOST, REGION, TILE, TILES, HEIGHT, RADIUS, FOREST, PIT, HEDGE, SOIL } from '../web/src/world/tree_field.js';
 import { steady, calmSize } from '../web/src/world/tree_levels.js';
 import { groundCells, leafCells, turnPits, leafReach, CELL, CELLS, GROWS, PAVED, NO_TREE } from '../web/src/world/tree_ground.js';
 import { mips } from '../web/src/world/tree_unpack.js';
@@ -97,11 +97,40 @@ test('fallen leaves belong to the nearest tree that reaches the square', () => {
   assert.ok(none < 299);
 });
 
+// A street from north to south in the middle of a region, 16 m wide: in the map of visible sky its middle is bright, and it grows darker towards the houses.
+const street = Uint8Array.from({ length: 65536 }, (_, i) => 255 * Math.max(0.2, 0.75 - Math.abs((i % 256 + 0.5) * 4 - HALF) / 8 * 0.35)), degrees = (v) => Math.atan(Math.hypot(...v)) * 180 / Math.PI;
+const row = (side, h, look = 1, n = 400) => Array.from({ length: n }, (_, i) => leanOf(lean(HALF + side * 6, 20 + i * 2, h, look, i * 7919 + 13, street)));
+const middle = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+
+test('trees in a street lean towards the light, old ones more than young ones, none of them far', () => {
+  for (const side of [-1, 1]) {
+    const old = row(side, 16), young = row(side, 4), straight = row(side, 16, 10), to = (L) => middle(L.map((v) => -side * v[0]));                                     // to the middle of the street
+    assert.ok(old.filter((v) => -side * v[0] > 0).length > old.length * 0.9, 'most lean over the road'); assert.ok(Math.abs(middle(old.map((v) => v[1]))) < 0.003, 'along the street chance decides');
+    assert.ok(to(old) > 2.5 * to(young) && to(young) > 0, `${to(old)} against ${to(young)}`); assert.ok(to(straight) < to(old) * 0.5, 'a Lombardy poplar grows straight');
+    const d = old.map(degrees), young4 = young.map(degrees); assert.ok(middle(d) > 4 && middle(d) < 8, `${middle(d)} degrees`); assert.ok(Math.max(...d) < 12.5); assert.ok(middle(young4) < 2.5, `a young tree leans by ${middle(young4)} degrees`);
+  }
+});
+
+test('in a wood chance decides where a tree leans, hedges do not, and the record keeps it', () => {
+  const wood = all.filter((t) => t.flags & FOREST).map((t) => leanOf(placed.rec[t.i * 4 + 3])), mean = (k) => wood.reduce((a, v) => a + v[k], 0) / wood.length; assert.ok(Math.hypot(mean(0), mean(1)) < 0.002);
+  assert.ok(middle(wood.map(degrees)) > 0.8 && middle(wood.map(degrees)) < 3.5, String(middle(wood.map(degrees))));
+  for (const t of all) if (t.look === HEDGE) assert.deepEqual(leanOf(placed.rec[t.i * 4 + 3]).map(Math.abs), [0, 0]);
+  for (let i = 0; i < 300; i++) { const word = lean(500, 20 + i, 15, 1, i, street), [x, z] = leanOf(word); assert.equal(word & 0x00ff03ff, 0, 'it touches bits of others'); assert.ok(Math.hypot(x, z) * leanAt(15, 15) / 15 <= LEAN_MOST + 1e-9); }
+});
+
+test('the shader reads the same lean from a record as the script', () => {
+  const words = [0, 1, 17, 40, 63].flatMap((a) => [0, 31, 64, 100, 128, 200, 255].map((d) => (a << 10 | d << 24) >>> 0)), body = LEAN_GLSL.match(/\{(.*)\}/s)[1].replace(/float d =/, 'const d =').replace(/(\d)u/g, '$1').replace('word >> 24', 'word >>> 24');
+  const shader = new Function('word', 'float', 'vec2', 'cos', 'sin', body.replace('* vec2(', ', vec2(').replace(/return (.*), vec2\((.*)\);/, 'return ((k, v) => v.map((x) => x * k))($1, [$2]);'));
+  for (const w of words) { const a = shader(w, Number, null, Math.cos, Math.sin), b = leanOf(w); assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9, `${w}: ${a} against ${b}`); }
+  const bend = new Function('y', 'h', 'clamp', BEND_GLSL.match(/\{(.*)\}/)[1]), clamp = (v, a, b) => Math.min(b, Math.max(a, v)); for (const y of [-0.3, 0, 1, 7, 12, 13]) assert.ok(Math.abs(bend(y, 12, clamp) - leanAt(y, 12)) < 1e-9);
+  assert.ok(leanAt(12, 12) - leanAt(11, 12) < 0.5 * leanAt(1, 12), 'a tree grows more upright towards its top');
+});
+
 test('tree pits turn along their row', () => {
   const rec = new Uint32Array(12), a = Math.PI / 6;                                                                     // three trees in a row, 30 degrees from the x axis
-  for (let i = 0; i < 3; i++) { const x = 20 + i * 8 * Math.cos(a), z = 20 + i * 8 * Math.sin(a); rec[i * 4] = Math.floor(x / TILE * 65536) | Math.floor(z / TILE * 65536) << 16; rec[i * 4 + 3] = 77 | PIT << 8; }
+  for (let i = 0; i < 3; i++) { const x = 20 + i * 8 * Math.cos(a), z = 20 + i * 8 * Math.sin(a); rec[i * 4] = Math.floor(x / TILE * 65536) | Math.floor(z / TILE * 65536) << 16; rec[i * 4 + 3] = 77 | PIT << 8 | 41 << 10 | 200 << 24; }
   const tiles = Array.from({ length: 64 }, (_, t) => (t ? [0, 0, 0, 0, 0] : [0, 3, 0, 9, 3])); turnPits(rec, tiles);
-  for (let i = 0; i < 3; i++) { assert.ok(Math.abs((rec[i * 4 + 3] >>> 16 & 255) * Math.PI / 256 - a) < 0.02); assert.equal(rec[i * 4 + 3] & 0xffff, 77 | PIT << 8); }
+  for (let i = 0; i < 3; i++) { assert.ok(Math.abs((rec[i * 4 + 3] >>> 16 & 255) * Math.PI / 256 - a) < 0.02); assert.equal((rec[i * 4 + 3] & 0xff00ffff) >>> 0, (77 | PIT << 8 | 41 << 10 | 200 << 24) >>> 0, 'the lean is lost'); }
 });
 
 test('the grass takes every green square near the camera once, with enough tufts', async () => {
@@ -122,6 +151,9 @@ test('trunks and hedges stop whoever runs into them', () => {
   const models = { models: [{ trunk: 0.25, radius: 5 }], sets: [{ model: 0 }] }, t = { x: 0, z: 0, first: 0, count: 1 }, world = new CollisionWorld(), solid = new Trunks({ solid: { world } }), out = {};
   const run = (look, from, dir) => { world.remove('trunks:a:0'); solid.have.clear(); solid.update(new Map([['a', { rec: Uint32Array.from(word(look)), tiles: [t] }]]), [x, 110, z], models); assert.ok(world.ray(from, dir, 50, out), 'nothing was hit'); return out.t; };
   assert.ok(Math.abs(run(1, [x - 10, 111, z], [1, 0, 0]) - (10 - 0.25 * 4 / 5)) < 0.03);                                    // the trunk is thinner than in the model, like the crown
+  const leaning = (word, height, dir) => { world.remove('trunks:a:0'); solid.have.clear(); solid.update(new Map([['a', { rec: Uint32Array.from(word), tiles: [t] }]]), [x, 110, z], models); assert.ok(world.ray([x - dir * 10, height, z], [dir, 0, 0], 50, out)); return x - dir * 10 + dir * out.t; };
+  const w = word(1); w[3] = 255 | 40 << 10; const [far] = leanOf(w[3]), tall = (w[1] >>> 16 & 255) * HEIGHT; assert.ok(far > 0.1);                        // to the east: where one sees the trunk, there it is solid
+  for (const up of [0.5, 1.6]) assert.ok(Math.abs((leaning(w, 110 + up, 1) + leaning(w, 110 + up, -1)) / 2 - x - far * leanAt(up, tall)) < 0.03, `${up} m above the ground`);
   const a = turn * Math.PI / 128, along = [Math.cos(a), 0, -Math.sin(a)], across = [Math.sin(a), 0, Math.cos(a)], back = (d, k) => [x - d[0] * k, 111, z - d[2] * k];
   assert.ok(Math.abs(run(HEDGE, back(along, 10), along) - 6) < 0.05); assert.ok(Math.abs(run(HEDGE, back(across, 10), across) - (10 - 4 * 0.36)) < 0.05);
 });

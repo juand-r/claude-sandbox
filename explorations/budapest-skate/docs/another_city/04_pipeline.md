@@ -395,6 +395,7 @@ Ground, houses and things.
 | `facade_rules.py:36-46,993-994` | main streets, middle (1050, 10), two houses by address | document 05 | VALUE |
 | `objects_area.py:26-32,144-145`, `objects_trees.py:64-71,232,510-513`, `objects_lamps.py:54-62`, `objects_parking.py:38,59`, `objects_names.py:50-84,256-261,438`, `objects_places.py:187-206`, `objects_species.py`, `objects_furniture.py:340`, `prop_kinds.py:40-173` | castle quarter, rows of trees, lamps of named streets, yellow taxis, names of stops and metro lines, monuments, tree species, furniture of the city | document 06 | VALUE |
 | `pack_names.py:155-164`, `names_rules.py` (89 lines), `pack_shops.py:49,79`, `places_own.json`, `squares.py` | street plates by district, words of invented shops, own list of shops and squares | document 06 | NEW |
+| `pack_walks.py:64-65,75,414` | the town ends 4.5 km from its middle; main roads are empty from 3.5 km on | centre, radius, metres in `MAIN` | VALUE |
 | `names_glyphs.py:33`, `pack_ui.py:32-35,56,79` | only Latin letters, two of them drawn for Hungarian | letters of the new language | VALUE |
 | `pack_map.py:345` | heights of the contour lines from 118 to 530 m | heights of the new ground | VALUE |
 | `pack_far.py:32` | the flight behind the title | two points and a direction | VALUE |

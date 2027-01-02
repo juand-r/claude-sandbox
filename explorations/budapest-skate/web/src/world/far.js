@@ -293,11 +293,12 @@ export class Far {
     const { gpu } = g, gl = gpu.gl, o = view.origin, m = this.meta, which = shadow ? 'depth' : 'full', e = view.eye;
     const inside = (b) => seen(view, b);
     const shown = this.patches.filter((q) => (shadow || !this.detailed(q.key)) && inside(q.box));                      // the coarse shadow maps have no other houses
+    if (view.kind === 'main') this.sees = shown.reduce((d, q) => Math.max(d, q.dist), 0);                             // metres to the farthest ground in the picture (Renderer.looksFar)
     // buildings
     const first = [], count = []; let total = 0;
     for (const q of shown) {
       const c = this.cells.get(q.key); if (!c) continue;
-      const need = shadow ? Math.max(SHADOW_BOX, q.dist / PIXELS * 2) : q.dist / PIXELS * (probe ? PROBE_BOX : 1); let k = 0; while (k < m.sizes.length - 1 && m.sizes[k] > need) k++;                                  // the classes up to k are large enough to be seen
+      const need = shadow ? Math.max(SHADOW_BOX, view.least ?? 0, q.dist / PIXELS * 2) : q.dist / PIXELS * (probe ? PROBE_BOX : 1); let k = 0; while (k < m.sizes.length - 1 && m.sizes[k] > need) k++;                                  // the classes up to k are large enough to be seen
       for (const part of c) { const n = part.count[k]; if (n) { first.push(part.first * CORNERS); count.push(n * CORNERS); total += n; } }
     }
     if (total) {

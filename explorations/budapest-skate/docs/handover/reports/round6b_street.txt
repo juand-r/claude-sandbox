@@ -1,0 +1,62 @@
+Report of a helper, 2 January 2027. $S is the scratchpad of the session, its pictures may be gone.
+
+branch: round6b-street
+commit: bdee9e90e16c50f66f0d85d7587f01918fbdad6a
+worktree: /home/user/claude-sandbox/.claude/worktrees/wf_f4a68302-2c5-8/explorations/budapest-skate
+done: 
+  - what: Jam at Oktogon and at all other crossings (web/src/world/traffic_cross.js, traffic_net.js, traffic_sim.js, traffic_crowd.js, pipeline/lanes_apart.py, pipeline/pack_traffic.py)
+    cause: On the map a wide crossing is a handful of junctions with pieces of a few metres between them. Cars drove in without room behind the crossing and then waited for each other in circles. A driver now enters only when there is room on the next lane where a car can stand, and when nobody who goes before him comes into his way. Each claim has a number, so two never wait for each other. At Kerepesi út the inner lanes of the two directions lay in each other: 21 inner lanes were given up, 26 times a lane was moved by 0.4 m, 71 m in 5 places stay.
+    checked: 52 runs of 5 minutes at 13 crossings: cars stuck 380 before, 4 after; taken away 108 before, 20 after; pairs of cars that touched 356 before, 46 after; mean speed 15.3 and 15.0 km/h. tests/traffic.test.mjs and tests/traffic_crossings.test.mjs (13 crossings, four seeds): 28 pass, 0 fail, run again after the last change of the lanes. All of this is on lanes made from the data of version 5.1, not of version 6.
+  - what: Number of people in ordinary streets, by class of street, distance from the centre and hour (pipeline/pack_walks.py, web/src/world/people_crowd.js)
+    cause: The formula filled main roads outside the inner town about ten times too much. New values were fitted to 98 street photographs from KartaView. Main roads are full as far as the ring at 1.6 km and empty out towards 3.5 km. Busy places were left as they are.
+    checked: A small detector counted people within 60 m on 98 photographs, and the same views were counted in the game. I checked 30 photographs by eye: nearly everybody visible was found, with about five false hits. People per view: photographs 1.09 (10 to 90 percent range 0.73 to 1.50), game before 3.29, now 1.53, at tier low 1.47. Main roads beyond 3 km: 0.44 on the photographs, 4.85 before, 0.84 now. József körút: 25 on the photograph, 18 before and now. Tests of the people: 22 pass. The new formula was also calculated on the version 6 files of 78 regions: 119,206 people at the fullest hour before, 82,813 now.
+  - what: Trees lean (web/src/world/tree_field.js, tree_shaders.js, tree_trunks.js, trees.js)
+    cause: Nothing in the program gave a tree a lean. Direction and amount now come from the map of visible sky, the height of the tree and chance. Street trees lean towards the light over the road, old ones more, young ones hardly; in parks only chance decides; poplars and conifers lean a third as much. Meshes, distance pictures, shadow outlines and solid trunks use one function. The pencil drawing uses the same meshes and pictures. The values stand in bits that were free.
+    checked: Seen in the version 6 city at tier low, 1366x1024, before and after: Benczúr utca, Bartók Béla út, Határőr út, Júlia utca (the first two beside photographs). Clear in Bartók Béla út and on young trees in Benczúr utca, slight in the other two. Határőr út drawn once with meshes and once with pictures: below mid-height the two trunks I measured lie within 5 pixels of each other, much nearer to the eye than where the game changes over; higher up the measurement says nothing. tests/trees.test.mjs: 15 pass. All changed shaders compile and link in glslangValidator. Trunks in the way of trams and buses in the whole city (768 thousand trees, version 5.1): 163 upright, 160 to 166 leaning, depending on the height.
+  - what: Dots at the edges of trees that change from mesh to picture (web/src/render/passes.js, renderer.js)
+    cause: They do not stay. The filter over time gave every new frame only 3 to 12 percent, so the random dots of the very first frame after a jump could be seen for about a second. Pictures of the tools are taken after seven frames and always showed them. The first frames after a jump now count alike: 1, 1/2, 1/3 and so on.
+    checked: Felső erdősor at tier low after 7, 30 and 90 frames with the old rule, and after 7 and 30 with the new one. With the old rule the dots are strong after 7 frames and gone after 30; with the new rule the picture after 7 frames looks nearly like the old one after 30. Calculated with the noise of the shader, 7 frames after a jump: 64 levels of 255 before, 21 now.
+  - what: Shadows beyond 1.3 km (web/src/render/shadows.js, renderer.js, settings.js, web/src/core/glsl.js, web/src/world/far.js)
+    cause: The program asked for a value that nothing ever set, so the map for the far shadows was never drawn. It is now drawn while the eye is higher than the roofs of Pest and ground farther than about 1.1 km is in view. Its memory is given back 600 frames later.
+    checked: Five views in the version 6 city at tier low, old and new code, same places and hours: streets and house sides beyond 1.3 km are now dark in evening light, no fault seen. Units that could be affected (tests/hours, pencil, resolution, tone, trees, people_crowd, people_walks, streaks, far_title): 64 pass, 0 fail against the version 6 data.
+  - what: Buses near an oncoming lane (pipeline/pack_traffic.py, tests/test_lanes_buses.py)
+    cause: In streets with parked cars on both sides and buses in both directions the lane had no room beside the bus. If a lane would still lie more than 0.6 m in the way of a bus, the cars that park on its side no longer count, and pack_props.py leaves out those that then stand in the lane (745 of 242,746).
+    checked: Measured on all 1,003 km of bus ways (each direction counted, data of version 5.1): middle of a bus nearer than 1.5 m to the middle of an oncoming lane on 606 m before, 252 m now. Two new tests pass.
+open: 
+  - Not checked on version 6: the lanes, and the full run of pack_walks.py. Both waited about two and a half hours in the queue for heavy work and were stopped before they began. The crossings test has to run again after the lead has packed the lanes (see lead_must).
+  - Memory at tier low: the textures do grow over the roofs, by 2.1 MB in all five views (for example 214.2 to 216.3 MB). In Benczúr utca and Bartók Béla út they did not change. On tablets Renderer.room() reserves these bytes from the start, so the picture should be chosen smaller and the sum keep its limit. That is from reading the code and was not measured on a tablet. In the strict sense of the brief (textures must not grow) this is not met.
+  - Far shadows: the frame that draws the map of the city was not counted. Nobody has seen shadows, leaning trees or the new filter rule at tier high in the city of version 6. A hill more than 700 m towards the sun throws no shadow on ground nearer than 1.3 km, because the four near maps do not reach it; I saw no fault from it in the pictures.
+  - The before and after pictures of the shadows also differ by the new rule for the first frames, so a count of changed pixels between them is not the shadows alone.
+  - People: the game still has about 40 percent more than the photographs (1.53 against 1.09). Small streets in the inner town: 2.42 against 1.23. Pedestrian streets, squares, parks and quays were never counted, because the photographs were taken from cars. There are no pictures of people before and after in the version 6 city.
+  - Parked cars: the photographs show 4.6 cars within 40 m, parked and moving together; the game has 1.8 parked ones in the same views. Cause not searched for. Entry in docs/handover/issues.md.
+  - Lean: about half of 21 trunks on the photographs lean towards the road, by 2 to 15 degrees. The game stays at the lower end: half of the trees lean by more than 2.4 degrees at the foot.
+  - Crossings: some cars are still taken away when they stand too long (Nyugati up to 5 in a run). At Boráros tér up to 8 pairs of cars touch in a run, because 1,426 m of lanes of the same direction lie nearer than 1.9 m.
+  - Buses: 252 m are left; the longest are x 5088 z -3507 (92 m), x -1139 z 1230 (68 m), x 5736 z 5771 (60 m).
+  - Line 100E beside line 9 at x 1170, z 90, at 8 h: not touched.
+  - Not run: tests/trees.page.mjs, tests/leaves.page.mjs (I changed it so that the new rule for first frames does not count in it) and tests/test_trees.py.
+  - Merging into the main line (tried without doing it, main line at ed6b9329): conflicts only in docs/another_city/04_pipeline.md (3 places) and 07_engine_game.md (1 place). Line numbers in docs/another_city that point into files I changed are off by 1 to 32 lines in 24 places.
+data: 
+  - /home/user/claude-sandbox/.claude/worktrees/wf_f4a68302-2c5-8/explorations/budapest-skate/web/data/traffic.bin : lanes made with the new code from version 5.1 data. Do not copy it into the game; pack_traffic.py has to make it from version 6.
+  - $S/r6/street/changed_regions.py : lists the regions whose parked cars or lanes differ between two traffic.bin files. Run it in pipeline/ with BUDAPEST_BUILD set. It imports the pipeline of my worktree.
+  - $S/r6/street/shift_refs.py : finds and, with the word write, corrects the moved line numbers in docs/another_city. It works on my worktree, so its two paths have to be changed for use after the merge.
+  - $S/r6/street/notes.md : my notes
+pictures: 
+  - $S/r6/street/real/bartok.jpg
+  - $S/r6/street/real/benczur.jpg
+  - $S/r6/street/real/hj2.jpg
+  - $S/r6/street/real/mesh_picture.jpg
+  - $S/r6/street/real/dots.jpg
+  - $S/r6/street/real/three.jpg
+  - $S/r6/street/real/shadows_before_now.jpg
+lead_must: 
+  - Merge round6b-street. In the conflicts in docs/another_city/04_pipeline.md and 07_engine_game.md keep your new wording and take my facts: people in pack_walks.py (values in MAIN) and shadows beyond 1300 m, which now exist.
+  - Keep the old lanes for comparison: cp web/data/traffic.bin $S/r6/street/traffic/lead_old.bin
+  - cd pipeline; python pack_traffic.py   (45 s to 2 minutes, 1.7 GB; whole city)
+  - DATA_DIR=<the packed city> node --test tests/traffic.test.mjs tests/traffic_crossings.test.mjs   (28 tests, a few minutes of one core; not yet run on lanes of version 6)
+  - python pack_marks.py for all regions, because parking lines read the lanes
+  - python pack_props.py, then python pack_lamps.py, for all regions, or only where parked cars change. My lanes of version 5.1 against your file of 02:04 gave 49 regions: BUDAPEST_REGIONS="-7,-2 -7,5 -7,6 -7,7 -6,0 -6,5 -4,-1 -4,0 -3,-1 -3,0 -2,1 -1,-7 -1,-2 -1,0 -1,1 0,0 0,2 0,5 0,6 0,7 0,9 0,10 1,-1 1,0 1,3 1,7 1,8 2,-4 2,3 2,4 2,5 3,-4 3,-1 3,0 3,2 4,-7 4,1 4,4 6,-5 6,-4 6,-2 6,2 6,3 7,2 7,3 8,-4 8,-3 10,-5 11,-2". Check the list with changed_regions.py lead_old.bin web/data/traffic.bin after packing.
+  - python pack_walks.py for all regions (new numbers of people; about 10 minutes with 4 processes)
+  - python pack.py near
+  - Trees, shadows and the filter need no packing.
+size: Packed game: traffic.bin 965,663 bytes against 964,129 before; the files of the walks keep their size (the same numbers with other values). Trees: no bytes, no texture, no more triangles by design. Textures at tier low: no change in Benczúr utca and Bartók Béla út, 2.1 MB more over the roofs (medium 4.5 MB, high 8 MB, calculated from the size of the map). Draws are the same and triangles at most 0.8 percent more in a frame that does not draw the far shadow map. No more texture reads in the filter over time.
+record: Changed in docs/another_city: 04_pipeline.md and 06_streets_life.md (values for people by distance from the centre, how to count them on street photographs, and that trees lean by the map of visible sky, with the list STRAIGHT of species that grow straight), 07_engine_game.md (the map for shadows beyond 1300 m and the two heights that another city has to set). Other documents: STREET.md (order of the packing steps after a change of the lanes), VEHICLES.md (rule for crossings, lanes moved apart, buses), PEOPLE.md (the count with its table), TREES.md (how a tree leans), ENGINE.md (map of the city and its cost, first frames after a jump), handover/issues.md. Still to do in the record: 24 line numbers have moved because of my changes; I took my correction back, because the main line has rewritten the same tables.

@@ -1,6 +1,7 @@
 // How much do the edges of the crowns tremble while one flies past?   node tests/leaves.page.mjs [--at x,+h,z --look yaw,pitch --fov 22.65 --speed 25 --out folder]
 // The same short flight is drawn several times; only the random dots differ.  What differs between the flights in a pixel, and is new since the last frame, is trembling.
 // It is followed along with the leaves from frame to frame and given in levels (0 to 255, root mean square) for the edges (leaf and something else within one pixel), the inside of crowns, and the rest.
+// The flight counts as one that has gone on for long: the rule for the first frames after a jump (uLeast in TAA_FS) is left out.
 // The normal field of view of 22.65 degrees shows the middle of a picture with 1080 lines in one with 360.  Light that moves through a crown because the eye moves is the same in all flights and does not count.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -33,7 +34,7 @@ try {
       R.calmLeaves = calm; const runs = []; let kind, way, last;
       for (let run = 0; run < c.runs; run++) {
         cam.pos = [...start]; G.time = 100; R.reset = true; R.index = 448 + run * 21; let before;
-        for (let i = 0; i <= c.warm; i++) { cam.pos[0] += Math.sin(turn) * c.speed / 60; cam.pos[2] -= Math.cos(turn) * c.speed / 60; G.frame(1 / 60); if (i === c.warm - 1) before = light(read()); }
+        for (let i = 0; i <= c.warm; i++) { if (i) R.age = 1e3; cam.pos[0] += Math.sin(turn) * c.speed / 60; cam.pos[2] -= Math.cos(turn) * c.speed / 60; G.frame(1 / 60); if (i === c.warm - 1) before = light(read()); }
         last = read(); runs.push([before, light(last)]); if (!run) { way = look(0); kind = look(1); }
       }
       const mean = [0, 1].map((t) => runs[0][t].map((_, i) => runs.reduce((s, r) => s + r[t][i], 0) / c.runs)), sum = { edge: [0, 0], inside: [0, 0], rest: [0, 0] }, RIM = 10;

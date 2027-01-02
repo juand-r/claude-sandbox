@@ -50,17 +50,15 @@ Entries marked (wish) are things that the real place has and the game does not.
 
 ## Traffic, people and things in the street
 - **Line 112 after 22 h**: eight runs are hidden, because the timetable gives them no way between Keleti and Bosnyák tér.
-- **Buses near an oncoming lane**: on 0.57 km of 274 km they are nearer than 1.5 m. Cause: streets with parked cars and buses in both directions. List these places from the packed lanes and leave out parked cars on one side.
+- **Buses near an oncoming lane**: on 0.25 km of 1,003 km of their ways (each direction counted) the middle of a bus comes nearer than 1.5 m to the middle of a lane that comes towards it; it was 0.61 km before the cars that park on one side had to go there. The longest places left: x 5088, z -3507 (92 m), x -1139, z 1230 (68 m), x 5736, z 5771 (60 m), x 4537, z -1625 (52 m), x 7660, z 619 (44 m).
 - **100E beside line 9**: x 1170, z 90, at 8 h, for about 9 s. Two stops lie next to each other.
-- **People in ordinary streets** may be too many: at 37 places with a photograph the game shows two to three times as many. Photographs of houses are often taken when nobody passes, so this proves little; nothing was changed.
-- **Trees** all stand exactly upright. The bright trees in Pozsonyi út are pagoda trees in the data; whether that is right is open.
+- **People in places without cars**: pedestrian streets, squares, parks and quays were never counted, because the photographs that were used are taken from cars. Ordinary streets were counted (`docs/PEOPLE.md`, "The count").
+- **Too few parked cars near the eye**: on 98 street photographs a detector sees 4.6 cars within 40 m, parked and moving together; the game has 1.8 parked ones in the same views. In small streets beyond 3 km from Deák tér, where hardly any car of the photographs moves, it is 4.1 against 1.7. On twenty of these photographs the boxes were looked at: most are parked cars, in rows along one or both kerbs, often half on the pavement. Cause not searched for; the shares of taken places are guesses (`TAKEN` in `pipeline/objects_parking.py`: 0.30 to 0.88). More cars cost memory and triangles at tier low, so measure before you raise them.
+- **Trees**: the bright trees in Pozsonyi út are pagoda trees in the data; whether that is right is open.
 - Signs for priority roads are missing: no source for them was found.
-
-- **Traffic jam at Oktogon**: `--at 1777,+1.7,-801 --look 235,0` at 17 h. In five minutes 0 to 36 of 140 cars get stuck for more than two minutes west of the crossing, depending on the seed, with the old and with the new street data (seeds 5, 15, 25, 35: old 0, 17, 12, 20; new 36, 5, 25, 2). `tests/traffic.test.mjs` allows 16 and tries one seed only. Cause not looked for; probably cars that enter the crossing although the way out is full.
 
 ## Light and picture
 - **Flicker while moving**: wires, railings and ghosts behind the skater were never judged on a machine with a graphics chip.
-- **Shadows** end about 1300 m from the eye; one sees it from Gellért Hill in the evening. Cause: `web/src/render/renderer.js:168` asks for `g.cityReady`, which nothing sets, so the map of the whole city is never drawn. Set it when the far city is loaded, with a map of 2048 at most, or the budget of textures breaks.
 - **Towers above 127.5 m** are cut in the distance and in the far shadows: one byte of half metres in `pipeline/pack_far.py:124`. In Budapest this cuts three things: two chimneys of a heating plant (203 and 142 m, way 462163803) and the radio tower in Száva utca (153.5 m, way 188139144). A city with towers needs a unit of 1 m or a second byte, and the same change in `web/src/world/far.js`.
 - **Gold of the floodlight** is a little paler than on photographs, and the statues of the Opera are too dark at night.
 

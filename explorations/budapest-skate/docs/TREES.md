@@ -28,6 +28,21 @@ How much a crown resembles a ball: overlap of its outline with the ellipse aroun
 Which shape a tree gets (`choose()` in `tree_models.js`): all shapes of its species whose height differs by less than a third take part in a lot, so that neighbours differ without more pictures. `vase_s` is a small
 tree that forks low into four boughs, `young_s` a thin and open street tree. The width of a crown comes from satellite pictures and is too large for small trees; more than the width of the shape counts only by its root (`crownWidth()`).
 
+## How a tree leans
+Few trees stand quite upright. On photographs of six streets (KartaView, 2018 to 2023, looked at by eye on 2 January 2027) about half of some twenty trunks lean towards the road, mostly by 2 to 12 degrees, old planes before high houses by 10 to 15
+(Bartók Béla út). About a quarter stand upright within 2 degrees, and a few lean away from the road. An angle read from such a photograph is uncertain by about 3 degrees. Higher up the trunks grow upright again.
+
+`lean()` in `tree_field.js` gives every tree an amount and a direction when the region is read; nothing is packed for it. The map of visible sky of the region tells where the light comes from: the sky 6 and 10 m to both sides of the trunk is compared.
+In a street that points away from the houses, over the road. The amount grows with the height of the tree (3 to 13 m), so a young one hardly leans; a part that chance decides comes on top, and in parks and woods there is only that part.
+Poplars, conifers, ginkgos and clipped globes get a third of it. Hedges stand straight. Counted in nine regions: half of the trees lean by more than 2.4 degrees at the foot, one in ten by more than 5 to 7, none by more than 12.4.
+The numbers stand in `LEAN`.
+
+The tree is pushed over, not turned: every point moves aside by lean x height x (1 - 0.35 x height / height of the tree) (`leanAt`, `BEND`), so the foot stays in its pit and the crown comes upright. Five things use the same function:
+the meshes, the pictures for the distance (each corner moves as far as the axis of the tree does at its height), the outlines for the shadow maps, the trunks that one can hit, and the pencil drawing, which draws the same meshes and pictures. So a tree does not
+jump where its mesh becomes a picture.
+
+The record keeps the lean in bits that were free (see the head of `tree_field.js`), so the trees take no more memory.
+
 ## Levels of detail of a tree
 1. **Mesh** (3000 to 7000 triangles) while the tree is higher than 430 pixels: tubes of bark and cards with twigs.
 2. **Light mesh** (400 to 2100 triangles) down to 125 pixels. Every bough goes on until its last card of twigs is near (`light_tubes()` in `mesh.py`); wood that ended at a smallest thickness left twigs in the air in winter, up to 11 m beyond the bough. It has fewer, larger cards; `dense` in `trees.json` thins them so that the crown lets as much light through as the full one.

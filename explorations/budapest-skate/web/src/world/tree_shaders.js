@@ -3,7 +3,7 @@
 //   picture   a rectangle with one of 16 views of the tree, made in the browser from the lighter mesh (tree_impostors.js)
 //   shade     the same for shadow maps: a rectangle across the sunlight with the outline of the tree as the sun sees it
 import { COMMON, GBUFFER_OUT_DOTS as GBUFFER_OUT } from '../core/glsl.js';
-import { HEDGE } from './tree_field.js';
+import { HEDGE, LEAN_GLSL, BEND_GLSL } from './tree_field.js';
 
 export const VIEWS = [[0, 8], [35, 5], [68, 3]];                   // height of the eye in degrees, number of directions around the tree
 export const GRID = 4;                                             // pictures of one shape stand in 4 x 4 cells
@@ -66,8 +66,8 @@ vec3 cardCorner(float size, vec3 a, inout vec3 f, vec3 eye, float follow, out ve
 `;
 
 // ---- mesh ----
-export const MESH_VS = `${COMMON}${LOOK}${TURN}${WIND}${EXPAND}
-in vec4 iPos, iSize, iLook;                                        // place relative to the camera, turn | width, height as shares of the model; share drawn, seed | species, sky, height, -
+export const MESH_VS = `${COMMON}${LOOK}${TURN}${WIND}${EXPAND}${BEND_GLSL}
+in vec4 iPos, iSize, iLook;                                        // place relative to the camera, turn | width, height as shares of the model; share drawn, seed | species + 256 * sky in 255ths, lean to x, height, lean to z
 uniform vec3 uShift, uEyeDir;                                      // camera minus origin of the view; in shadow maps: direction to the sun
 uniform vec2 uThin;                                                // smallest radius of wood: metres, and metres per metre of distance
 out vec2 vUv; flat out float vLayer; out float vCover; flat out float vFade;
@@ -76,8 +76,8 @@ out vec3 vN, vT, vB, vNow, vOld; out float vAo; flat out vec3 vLeaf, vBarkA, vBa
 #endif
 void main() {
   vec2 cs = vec2(cos(iPos.w), sin(iPos.w)); vec3 S = vec3(iSize.x, iSize.y, iSize.x);
-  Look l = lookOf(int(iLook.x)); float seed = iSize.w, h = iLook.z, sway = float(aMore.x) / 255.0 * h * 0.35, phase = float(aMore.y) / 255.0 + seed;
-  vec3 at = turn(inModel() * S, cs), p = iPos.xyz + at + wind(at, h, sway, phase, seed, uCam.w), a = turn(octDecode(aDir.xy), cs), f = turn(octDecode(aDir.zw), cs), n, t, b;
+  Look l = lookOf(int(iLook.x) & 255); float seed = iSize.w, h = iLook.z, sway = float(aMore.x) / 255.0 * h * 0.35, phase = float(aMore.y) / 255.0 + seed;
+  vec3 at = turn(inModel() * S, cs); at.xz += iLook.yw * leanAt(at.y, h); vec3 p = iPos.xyz + at + wind(at, h, sway, phase, seed, uCam.w), a = turn(octDecode(aDir.xy), cs), f = turn(octDecode(aDir.zw), cs), n, t, b;
   vec3 before = wind(at, h, sway, phase, seed, uCam.w - uWindDir.z) - wind(at, h, sway, phase, seed, uCam.w); float dist = length(p);
   vCover = 1.0; vFade = iSize.z;
 #ifdef DEPTH_ONLY
@@ -103,7 +103,7 @@ void main() {
   }
   gl_Position = vVP * vec4(p + uShift, 1.0);
 #ifndef DEPTH_ONLY
-  vN = n; vT = t; vB = b; vBarkA = l.barkA; vBarkB = l.barkB; vSky = skyAt(iLook.y, at.y);
+  vN = n; vT = t; vB = b; vBarkA = l.barkA; vBarkB = l.barkB; vSky = skyAt(float(int(iLook.x) >> 8) / 255.0, at.y);
   vec4 now = uVPNow * vec4(p, 1.0), old = uVPPrev * vec4(p + before, 1.0); vNow = now.xyw; vOld = old.xyw;
 #endif
 }`;
@@ -160,17 +160,21 @@ void main() { float n = hash12(gl_FragCoord.xy); if (n >= cover(texture(tTwig, v
 const SHAPE = `
 uniform highp sampler2D tShape;
 uniform highp usampler2D tTrees;
-struct Tree { vec3 foot; float h, r, seed, yaw, sky; int look, set, flags; };
+${LEAN_GLSL}
+${BEND_GLSL}
+struct Tree { vec3 foot; float h, r, seed, yaw, sky; vec2 lean; int look, set, flags; };
 Tree treeAt(int i, vec3 corner) {
   uvec4 t = texelFetch(tTrees, ivec2(i & 1023, i >> 10), 0); Tree o;
   o.foot = corner + vec3(float(t.x & 65535u) * ${128 / 65536}, float(t.y & 65535u) * 0.01, float(t.x >> 16) * ${128 / 65536}); o.h = float((t.y >> 16) & 255u) * 0.2; o.r = float(t.y >> 24) * 0.1;
-  o.look = int(t.z & 255u); o.set = int((t.z >> 8) & 255u); o.yaw = float((t.z >> 16) & 255u) * ${Math.PI / 128}; o.seed = float(t.z >> 24) / 255.0; o.sky = float(t.w & 255u) / 255.0; o.flags = int((t.w >> 8) & 255u);
+  o.look = int(t.z & 255u); o.set = int((t.z >> 8) & 255u); o.yaw = float((t.z >> 16) & 255u) * ${Math.PI / 128}; o.seed = float(t.z >> 24) / 255.0; o.sky = float(t.w & 255u) / 255.0; o.flags = int((t.w >> 8) & 3u); o.lean = leanOf(t.w);
   return o;
 }
 in vec4 iBlock, iRank;                                             // corner of the tile minus origin of the view, first tree | trees in this block, rank of the first, 1 / trees of the tile, share drawn
 // Fewer trees far away, the rest a little wider so that the wood stays closed.  Returns the size of this tree, 0 = not drawn.
 float share(int q) { float rank = (iRank.y + float(q)) * iRank.z, s = iRank.w; return s >= 1.0 ? 1.0 : smoothstep(0.0, 0.08, s - rank) * mix(1.0, sqrt(1.0 / s), 0.8); }
 const vec2 CORNER[5] = vec2[5](vec2(-1, -1), vec2(1, -1), vec2(1, 1), vec2(-1, 1), vec2(0, 0));
+// How far a point of the picture, y above its middle, stands beside the tree when that leans: as far as the axis of the tree there.  Seen from high above, the axis is short in the picture, and the crown moves as a whole.
+vec3 aside(Tree t, float hh, float y, float el) { float s = leanAt(hh + y / max(cos(el), 0.5), t.h); return vec3(t.lean.x * s, 0.0, t.lean.y * s); }
 // Row of the picture (0..1) for a height y above the middle of the tree, for a picture taken from the height el, so that foot and top fit exactly.
 vec2 rows(float hh, float rr, float el, vec2 real) {               // real: heights of foot and top as they appear now -> scale and offset
   float c = cos(el), s = sin(el), H = hh * c + rr * s, a = (-hh * c / H) * 0.5 + 0.5, b = 1.0; return vec2((b - a) / (real.y - real.x), a - real.x * (b - a) / (real.y - real.x));
@@ -191,7 +195,7 @@ void main() {
   float sr = t.r / shape.w * grow, sy = t.h / shape.z * mix(1.0, grow, 0.5), hh = shape.x * sy, rr = shape.y * sr; mid.y = t.foot.y + hh;
   vec3 D = to / d, R = normalize(vec3(D.z, 0.0, -D.x) + vec3(1e-5, 0.0, 0.0)), U = cross(D, R); float el = asin(clamp(D.y, -1.0, 1.0)), e = abs(el), H = hh * cos(e) + rr * sin(e);
   vec2 c = CORNER[corner], real = vec2(-hh * cos(e), H); float y = c.y * H;
-  vec3 p = mid + R * (c.x * rr) + U * y; if (corner == 4) p = mix(p, uEye, min(0.5, 0.8 * rr / d));      // the middle stands out towards the eye, so that light and shadow fall on a round crown
+  vec3 p = mid + R * (c.x * rr) + U * y + aside(t, hh, y, e); if (corner == 4) p = mix(p, uEye, min(0.5, 0.8 * rr / d));      // the middle stands out towards the eye, so that light and shadow fall on a round crown
   gl_Position = vVP * vec4(p, 1.0);
   // two rings of views around the height of the eye, two neighbours on each
   int r0 = e < EL[1] ? 0 : 1, r1 = min(r0 + 1, 2); float az = atan(D.z, D.x) + t.yaw, f0, f1; ivec2 a0 = around(r0, az, f0), a1 = around(r1, az, f1);
@@ -234,7 +238,7 @@ void main() {
   vec3 mid = t.foot + vec3(0.0, t.h * 0.5, 0.0); if (uNearest.w > 0.0 && distance(uNearest.xyz, mid) < uNearest.w) return;
   float sr = t.r / shape.w * grow, sy = t.h / shape.z * mix(1.0, grow, 0.5), hh = shape.x * sy, rr = shape.y * sr, e = max(0.0, asin(clamp(uSun.y, -1.0, 1.0))), H = hh * cos(e) + rr * sin(e); mid.y = t.foot.y + hh;
   vec3 R = normalize(vec3(uSun.z, 0.0, -uSun.x) + vec3(1e-5, 0.0, 0.0)), U = cross(uSun, R); vec2 c = CORNER[corner], real = vec2(-hh * cos(e), H); float y = c.y * H;
-  gl_Position = vVP * vec4(mid + R * (c.x * rr) + U * y, 1.0);
+  gl_Position = vVP * vec4(mid + R * (c.x * rr) + U * y + aside(t, hh, y, e), 1.0);
   vec2 k = rows(shape.x, shape.y, e, real); int turnNo = int(floor((uSunTurn + t.yaw) / 1.5707963 + 0.5)) & 3;
   vAt = vec3((vec2(float(turnNo & 1), float(turnNo >> 1)) + vec2(c.x * 0.5 + 0.5, y * k.x + k.y)) * 0.5, float(t.set)); vDeep = vec2(max(hh, rr) * (vVP * vec4(uSun, 0.0)).z, rr); vSeed = t.seed;
 }`;

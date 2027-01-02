@@ -5,10 +5,10 @@
 //   0  x | z << 16              in 128 / 65536 m from the north-west corner of its tile
 //   1  y | height << 16 | crown radius << 24          cm above the sea, 0.2 m, 0.1 m
 //   2  look | set << 8 | turn << 16 | seed << 24       species code, shape (filled in by trees.js), 256ths of a full turn, random number
-//   3  sky | flags << 8         share of visible sky at its foot; FOREST, PIT
+//   3  sky | flags << 8 | amount << 10 | turn of the pit << 16 | direction << 24       share of visible sky at its foot; FOREST, PIT; how far and which way it leans (leanOf)
 // Trees are sorted by tiles of 128 m.  In a tile the single trees come first, then the trees of the forest in random order: whoever draws
 // only the first part of a tile gets an even thinner forest and all trees of the streets.
-import { rng, hash } from '../core/math.js';
+import { rng, hash, smooth, lerp } from '../core/math.js';
 
 export const REGION = 1024, TILE = 128, TILES = 8, FOREST = 1, PIT = 2;
 export const HEIGHT = 0.2, RADIUS = 0.1;                           // units of the two bytes
@@ -20,6 +20,28 @@ export const HEDGE = 41;                                            // from this
 // Ground on which forest trees may stand (codes of the ground classes in pipeline/packlib.py)
 export const SOIL = new Set([13, 14, 15, 16, 17, 18, 23]);         // grass forest scrub garden cemetery dirt rock
 const WATER = 24;
+
+// No tree grows quite upright.  In a street it leans towards the light, that is away from the houses: the map of visible sky says where that is.  The older, the more; a young one hardly leans.
+// In a park and in a wood chance decides.  A lean is given as metres sideways for each metre of height at the foot (0.0175 is one degree): the tree is pushed over, not turned, so its foot stays where it is,
+// and higher up it grows more upright again (BEND).  The sizes come from trunks measured on photographs of six streets (docs/TREES.md).
+const LEAN = { step: 0.0035, most: 63, light: [0.04, 0.17], chance: 0.03, reach: [6, 10], pull: [0.02, 0.16], age: [3, 13], young: 0.2, straight: 0.3 };
+//   light: the least and the most towards the light; chance: spread of the rest; reach: metres to both sides where the sky is compared; pull: difference in visible sky that begins to count and that counts in full;
+//   age: heights in metres from which and to which the lean grows, young: share below; straight: share for species that grow straight, and for clipped globes on a stake
+const BEND = 0.35;                                                 // share of the lean that is gone at the top of the tree, half of it at half of its height
+const STRAIGHT = new Set([10, 12, 13, 21, 22, 24, 33, 36, 39]);    // Lombardy poplar, pine, spruce, thuja, yew, cedar, ginkgo, globe, giant sequoia
+export function lean(x, z, h, look, seed, sky) {                   // x, z: metres from the north-west corner of the region; seed: whole number of the tree -> bits of the fourth word
+  if (look >= HEDGE) return 0;
+  const at = (a, b) => sky[Math.min(255, Math.max(0, Math.floor((z + b) / 4))) * 256 + Math.min(255, Math.max(0, Math.floor((x + a) / 4)))] / 255, one = (k) => (hash(seed, k) >>> 8 & 65535) / 65536; let gx = 0, gz = 0;
+  if (sky) for (const r of LEAN.reach) { gx += (at(r, 0) - at(-r, 0)) / LEAN.reach.length; gz += (at(0, r) - at(0, -r)) / LEAN.reach.length; }
+  const g = Math.hypot(gx, gz), age = LEAN.young + (1 - LEAN.young) * smooth(...LEAN.age, h), k = age * (STRAIGHT.has(look) ? LEAN.straight : 1), pull = smooth(...LEAN.pull, g) * lerp(...LEAN.light, one(5)) * k;
+  const way = one(6) * 2 * Math.PI, much = Math.min(2.4, Math.sqrt(-2 * Math.log(1 - one(7) * 0.999))) * LEAN.chance * k, lx = Math.cos(way) * much + (g ? gx / g * pull : 0), lz = Math.sin(way) * much + (g ? gz / g * pull : 0);
+  return Math.min(LEAN.most, Math.round(Math.hypot(lx, lz) / LEAN.step)) << 10 | (Math.round(Math.atan2(lz, lx) / Math.PI * 128) & 255) << 24;
+}
+export const leanOf = (word) => { const a = (word >>> 10 & 63) * LEAN.step, d = (word >>> 24) * Math.PI / 128; return [a * Math.cos(d), a * Math.sin(d)]; };       // -> x, z
+export const leanAt = (y, h) => y * (1 - BEND * Math.min(1, Math.max(0, y / h)));               // times the lean: metres that a tree of h metres stands aside at the height y
+export const LEAN_GLSL = `vec2 leanOf(uint word) { float d = float(word >> 24) * ${Math.PI / 128}; return float((word >> 10) & 63u) * ${LEAN.step} * vec2(cos(d), sin(d)); }`;
+export const BEND_GLSL = `float leanAt(float y, float h) { return y * (1.0 - ${BEND} * clamp(y / h, 0.0, 1.0)); }`;
+export const LEAN_MOST = LEAN.most * LEAN.step * (1 - BEND);        // the same at the top of the tree that leans most, for each metre of its height
 
 // Height and class of the ground at any point of a region, from its mesh.
 export class Ground {
@@ -89,7 +111,7 @@ export function placeTrees(a, ground, meta) {
     words[o + 1] = Math.round(G.y * 100) | Math.min(255, Math.max(1, Math.round(h / HEIGHT))) << 16 | Math.min(255, Math.max(1, Math.round(radius / RADIUS))) << 24;
     words[o + 2] = look | (turn & 255) << 16 | (hash(seed, 2) & 255) << 24;
     const sky = a.sky ? a.sky[Math.min(255, Math.floor(v / 4)) * 256 + Math.min(255, Math.floor(u / 4))] : 255;
-    words[o + 3] = sky | flags << 8;
+    words[o + 3] = sky | flags << 8 | lean(u, v, h, look, seed, flags & FOREST ? null : a.sky);
     tile[m] = j * TILES + i; order[m] = tile[m] * 4 + rank; m++;
   };
   for (let i = 0, hedge = 0; i < one; i++) {

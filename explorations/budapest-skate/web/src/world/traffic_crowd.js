@@ -9,6 +9,7 @@
 //   crowd.fill(share)                                      fills the streets at once, after a jump
 //   crowd.tend(dt, unseen, gone)                           lets cars come and go; unseen(x, y, z, r) -> nobody would notice it there; gone(car) takes one away
 import { hyp } from '../core/math.js';
+import { STAND } from './traffic_net.js';
 
 export const REACH = 350, GONE = 400;                              // metres: cars live within the first, vanish behind the second
 const MARGIN = 60, STEP = 40;                                      // metres beyond REACH that are looked at; metres one walks until the streets are looked at again
@@ -59,7 +60,7 @@ export class Crowd {
   pick() {                                                         // a street, the full ones more often: -> number in the list
     const { sum } = this, r = this.random() * this.all; let a = 0, b = sum.length - 1; while (a < b) { const m = a + b >> 1; if (sum[m] < r) a = m + 1; else b = m; } return a;
   }
-  place(b) { const { net } = this, d = net.lanes(b, 0) && (!net.lanes(b, 1) || this.random() * (net.lanes(b, 0) + net.lanes(b, 1)) < net.lanes(b, 0)) ? 0 : 1, lane = net.lane(b, d, Math.floor(this.random() * net.lanes(b, d))); return net.blind(b, d) || lane.len < 6 ? null : [lane, this.random() * lane.len]; }
+  place(b) { const { net } = this, d = net.lanes(b, 0) && (!net.lanes(b, 1) || this.random() * (net.lanes(b, 0) + net.lanes(b, 1)) < net.lanes(b, 0)) ? 0 : 1, lane = net.lane(b, d, Math.floor(this.random() * net.lanes(b, d))); return net.blind(b, d) || lane.len < STAND ? null : [lane, this.random() * lane.len]; }
 
   fill(share) {
     if (!this.all) return; const { cars } = this.sim, n = this.number, here = this.count();
