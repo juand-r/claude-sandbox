@@ -15,6 +15,7 @@ import numpy as np
 import shapely
 
 import buildings_geom
+import facade_crowns
 import facade_designs
 import facade_table
 import landing_stages
@@ -90,10 +91,11 @@ def packed_walls(walls, looks, r, level, terrain):
 
 
 def packed_roof(m, k, material, r, level):
-    """Rows of "rv" for the roof m of building k, and its triangles"""
-    v, nq, kd, f = roof_vertices(m["v"].astype(float), m["f"].astype(int), m["kind"].astype(int))
+    """Rows of "rv" for the roof m of building k, and its triangles.  m["mat"]: for each face its own covering, or None for `material` (facade_crowns.py)"""
+    mats = np.array([P.ROOF_MATS.index(x or material) for x in m.get("mat", [None] * len(m["f"]))], int)
+    v, nq, kd, f = roof_vertices(m["v"].astype(float), m["f"].astype(int), m["kind"].astype(int) | mats << 8)
     y = np.round((v[:, 2] + level) * 100)
-    return np.column_stack([P.qx(v[:, 0], r[0]), P.qz(v[:, 1], r[1]), y, P.pack2(nq[:, 0], -nq[:, 1]), np.full(len(v), k), kd | P.ROOF_MATS.index(material) << 8]), f
+    return np.column_stack([P.qx(v[:, 0], r[0]), P.qz(v[:, 1], r[1]), y, P.pack2(nq[:, 0], -nq[:, 1]), np.full(len(v), k), kd]), f
 
 
 def wrap(a):
@@ -154,12 +156,13 @@ def main():
         wl, wt, rv, rt, ri, rit, designs = [], [], [], [], [], [], Designs(table)
         base = 0
         for k, b in enumerate(bs):
-            mine = walls.get(b["id"], []) + posts.get(b["id"], [])
             design = facade_designs.designs().get(b["id"])
+            mine = walls.get(b["id"], [])
+            mine = (facade_designs.opened(design, mine) if design else mine) + posts.get(b["id"], [])
             looks = designs.add(design, k, mine, len(wl)) if design else np.full(len(mine), k)
             wl += packed_walls(mine, looks, r, gref[k], terrain)
             wt += [tile[k]] * len(mine)
-            m = roofs.get(b["id"])
+            m = facade_crowns.added(roofs.get(b["id"]), design, mine, b["eave"]) if design else roofs.get(b["id"])
             if m is None:
                 continue
             v, f = packed_roof(m, k, b["roof_mat"], r, gref[k])

@@ -5,6 +5,7 @@
 
 list_1 to list_7: every house that was read from a photograph in which its front can be seen, in seven neighbourhoods of about the same number, without buildings that are
 models and without houses that another owner of this round has designed already.  First the streets that most visitors pass.
+A building of several parts (ids "<building>/<part>") stands in the list with its largest part as id; "parts" names the others.
 list_later: the houses that were read in an earlier round from older photographs, if there is a photograph of 2016 or later.
 """
 import collections
@@ -35,6 +36,7 @@ WIDTH = 1280
 OWNERS = ["round6b-known-quarter", "round6b-known-city", "round6b-known-lipot", "round6b-known-buda"]      # branches whose owners designed houses with the photographs open
 BUDA = {"I.", "II.", "III.", "XI.", "XII.", "XXII."}
 LISTS = 7                                                           # neighbourhoods
+PART = 80                                                           # m2 of floor: smaller parts of a building are left out
 NEWEST, PHOTOS = 2016, 3                                            # oldest year, most photographs of one house
 # Streets that most visitors of the city walk through or skate along, and sights from which the other houses are ranked (east, north of the map come from the addresses in them)
 FAMOUS = """Andrássy út|Oktogon|Kodály körönd|Hősök tere|Nagymező utca|Liszt Ferenc tér|Jókai tér|Jókai utca|Teréz körút|Erzsébet körút|József körút|Ferenc körút|Szent István körút|Blaha Lujza tér|Rákóczi út|Kossuth Lajos utca|Ferenciek tere|
@@ -85,6 +87,15 @@ def places():
     return out, maker, licence
 
 
+def parts_of(bs):
+    """id of a building that the map divides into parts -> ids of the parts, the largest first"""
+    out = collections.defaultdict(list)
+    for i, b in bs.items():
+        if "/" in i:
+            out[i.split("/")[0]].append((-b["poly"].area * b["levels"], i))
+    return {k: [i for a, i in sorted(v) if a < -PART] for k, v in out.items()}
+
+
 def split(xy, parts):
     """Equal groups that hang together: cuts the longer side again and again."""
     if parts == 1:
@@ -116,12 +127,13 @@ def main(out):
                 shots.append(dict(file=str(PICTURES / f"small{WIDTH}" / f"{commons.key(t)}.jpg"), title=t, year=int(y), maker=maker.get(t, ""), licence=licence.get(t, ""), camera=at, heading=heading))
         return dict(id=i, address=" ".join(str(v) for v in (b["street"], b["number"]) if v) or words.get("address") or "", xy=[round(p.x, 1), round(-p.y, 1)], photos=shots, storeys_in_map=b["levels"], style_in_game=b["style"], **words)
 
-    houses, no_photo, left = [], [], collections.Counter()
-    for i, (h, label, storeys, sure, words) in read.items():
-        why = "no front on the photograph" if label == "x" else "not in the city any more" if i not in bs else "model" if bs[i]["landmark"] or str(gone.get(i, "")).startswith("model") else gone.get(i)
+    houses, no_photo, left, parts = [], [], collections.Counter(), parts_of(bs)
+    for whole, (h, label, storeys, sure, words) in read.items():
+        i, *others = [whole] if whole in bs else parts.get(whole) or [whole]
+        why = "no front on the photograph" if label == "x" else "not in the city any more" if i not in bs else "model" if bs[i]["landmark"] or str(gone.get(whole, "")).startswith("model") else gone.get(whole)
         if why:
             left[why] += 1; continue
-        e = entry(i, photos[i], dict(described=dict(letters=label, storeys=storeys, sure=int(sure), words=words)))
+        e = entry(i, photos[whole], dict(described=dict(letters=label, storeys=storeys, sure=int(sure), words=words), **(dict(parts=others) if others else {})))
         (houses if e["photos"] else no_photo).append(e)
     xy, east = np.array([h["xy"] for h in houses]), ~shapely.contains_xy(west, *np.array([[h["xy"][0], -h["xy"][1]] for h in houses]).T)
     groups, buda = [], round(LISTS * np.mean(~east))

@@ -1,7 +1,8 @@
 """Pictures of single houses as the game has them, seconds after their design was changed, without packing the city and without a browser.
 
     python house_stage.py prepare [ids or lists.json ...]         keeps what these houses need (walls, roofs, neighbours, heights) in BUILD/house_stage or $HOUSE_STAGE; about two minutes for 2,000 houses
-    python house_stage.py beside <out folder> [--size 720] [--sheet 4] [--list f.json ...] [--from 0 --count 4] [ids ...]
+    python house_stage.py tell [--list f.json] [ids ...]           only what `beside` prints: sides, axes, look
+    python house_stage.py beside <out folder> [--size 720] [--sheet 4] [--list f.json] [--from 0 --count 4] [ids ...]
                                                                   photograph at the left, game at the right: called by tools/house_beside.mjs, which explains it
 
 The houses are divided by layout.js and built by near_mesh.js of the game (house_mesh.mjs) and drawn by the small ray tracer of the landmark kit.  The shops on the ground floor are invented here.
@@ -24,16 +25,18 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 import common
 import container
+import facade_crowns
 import facade_designs
 import facade_rules as rules
 import facade_table as T
 import pack_buildings as B
 import packlib as P
-from facade_designs import GATE_HERE, SHOP_HERE
+from facade_designs import GATE_HERE, SECOND_HERE, SHOP_HERE
 
 HERE = Path(__file__).resolve().parent
 TRACER = P.BUILD / "bin" / "meshtool"                              # kit/meshtool.cpp
 STAGE = Path(os.environ.get("HOUSE_STAGE", P.BUILD / "house_stage"))
+SAME = 0.4                                                          # m: a wall that ends so near to the eave ends there
 NEIGHBOURS = 6.0                                                    # metres round a house in which the others are drawn too
 EYE = 1.7
 SIDE_LIGHT, SUN = 38.0, 47.0                                        # the sun stands so many degrees to the left of the front, and so high: both show the relief
@@ -80,9 +83,20 @@ def prepare(ids):
 
 
 def house(id_):
+    """What prepare() kept, with the height and the street sides of the design"""
     if not path_of(id_).exists():
         prepare([id_])
-    return pickle.loads(path_of(id_).read_bytes())
+    h, design = pickle.loads(path_of(id_).read_bytes()), facade_designs.designs().get(id_)
+    if design:
+        eave, levels = facade_designs.raised(design, h["b"])
+        up = eave - h["b"]["eave"]
+        higher = lambda w: (*w[:5], w[5] + up if abs(w[5] - h["b"]["eave"]) < SAME else min(w[5], eave), w[6])          # as buildings_walls.py will cut them, but for the walls that the neighbours cover
+        h["rows"] = [[*r[:5], r[5] + round((higher(w)[5] - w[5]) * 100), r[6], k[6], r[8]] for r, w, k in zip(h["rows"], h["walls"] + h["posts"], facade_designs.opened(design, h["walls"]) + h["posts"])]
+        h["walls"] = facade_designs.opened(design, [higher(w) for w in h["walls"]])
+        if h["roof"]:
+            h["roof"] = {**h["roof"], "v": h["roof"]["v"] + [0, 0, up]}
+        h["b"] = {**h["b"], "eave": eave, "levels": levels, "map": (h["b"]["levels"], h["b"]["eave"], h["b"]["h_src"])}
+    return h
 
 
 # ---------------------------------------------------------------- one house as the arrays of a region file
@@ -103,7 +117,7 @@ def shops(wl, bt, arrays):
             want = round(float(W.field(row, "shopShare")) * n)
             out += [(i, a, 1 + a % 30 | (W.SECOND if a % 3 == 2 else 0) << 8) for a in range(n) if a != gate][:want]
         else:
-            out += [(i, a, 1 + a % 30 | (W.SECOND if a % 3 == 2 else 0) << 8) for a in np.flatnonzero(plan == SHOP_HERE)] + [(i, a, GATE << 8) for a in np.flatnonzero(plan == GATE_HERE)]
+            out += [(i, a, 1 + a % 30 | (W.SECOND if plan[a] == SECOND_HERE else 0) << 8) for a in np.flatnonzero((plan == SHOP_HERE) | (plan == SECOND_HERE))] + [(i, a, GATE << 8) for a in np.flatnonzero(plan == GATE_HERE)]
     return np.array(sorted((i, int(a), v) for i, a, v in out), np.uint16).reshape(-1, 3).view(np.int16)
 
 
@@ -118,7 +132,8 @@ def arrays_of(h):
     wl = np.array(h["rows"], np.int64).reshape(-1, 9)
     wl[:, 6] = looks
     out = dict(wl=B.wrap(wl), **d.arrays())
-    v, f = B.packed_roof(h["roof"], 0, b["roof_mat"], h["region"], h["level"]) if h["roof"] else (np.zeros((0, 6), int), np.zeros((0, 3), int))
+    roof = facade_crowns.added(h["roof"], design, h["walls"], b["eave"]) if design else h["roof"]
+    v, f = B.packed_roof(roof, 0, b["roof_mat"], h["region"], h["level"]) if roof else (np.zeros((0, 6), int), np.zeros((0, 3), int))
     out.update(rv=B.wrap(v), ri=f.astype(np.uint16).reshape(-1))
     out["sf"] = shops(out["wl"], out["bt"], [out[k] for k in ("dw", "dc", "bp")])
     return out, fronts[0]
@@ -132,7 +147,7 @@ def around(h):
         wall = look.look.get("wall") if look else q["b"]["color"]
         cc.append([*T.hex_rgb(wall or "#c4b79f"), *T.hex_rgb(q["b"]["roof_color"] or "#8a6a58")])
         r, level = h["region"], q["level"]
-        cw += [[P.qx(e0, r[0]), P.qz(n0, r[1]), P.qx(e1, r[0]), P.qz(n1, r[1]), round((level + z0 - (1.0 if z0 < 0.5 else 0.0)) * 100), round((level + z1) * 100), k, 0, 0] for e0, n0, e1, n1, z0, z1, _ in q["walls"]]
+        cw += [[P.qx(e0, r[0]), P.qz(n0, r[1]), P.qx(e1, r[0]), P.qz(n1, r[1]), round((level + (z0 if z0 > 0.5 and kind != rules.FIRE else -1.0)) * 100), round((level + z1) * 100), k, 0, 0] for e0, n0, e1, n1, z0, z1, kind in q["walls"]]
         if q["roof"]:
             v, f = B.packed_roof(q["roof"], k, q["b"]["roof_mat"], r, level)
             cr.append(v); ci.append(f + base); base += len(v)
@@ -195,7 +210,7 @@ def describe(h, arrays, front):
     keys = ("floorH", "groundH", "bay", "pier", "mod1", "mod1b", "mod2", "modTop", "modTopB", "modGround", "door", "shop", "balcony", "balconyShare", "balconyFloors", "corniceKind", "cornice", "courses", "quoins", "rustic", "parapet", "plinth",
             "plaster", "baseMat", "wall", "trim", "base", "frame", "roof", "dirt")
     say = lambda v: f"{v:.2f}".rstrip("0").rstrip(".") if isinstance(v, float) else str(v)
-    lines.append(f"{front['style']}, {front['levels']} storeys (map {b['levels']}), eave {b['eave']:.1f} m, roof {b['roof_h']:.1f} m {b['roof']} {b['roof_mat']}; " + ", ".join(f"{k} {say(front.get(k))}" for k in keys if front.get(k) is not None))
+    lines.append(f"{front['style']}, {front['levels']} storeys (map {'{} with eave {:.1f} m from {}'.format(*b.get('map', (b['levels'], b['eave'], b['h_src'])))}), eave {b['eave']:.1f} m, roof {b['roof_h']:.1f} m {b['roof']} {b['roof_mat']}; " + ", ".join(f"{k} {say(front.get(k))}" for k in keys if front.get(k) is not None))
     return lines
 
 
@@ -206,13 +221,13 @@ def draw(out, size, jobs):
         for k, (h, j) in enumerate(zip(houses, jobs)):
             a, front = arrays_of(h)
             design = facade_designs.designs().get(j["id"])
-            cam = camera(h, {**(design.camera if design else {}), **j.get("camera", {})}, j.get("shot"), size)
+            cam = camera(h, {**(design.view() if design else {}), **j.get("camera", {})}, j.get("shot"), size)
             arrays.update({f"{n}_{k}": v for n, v in {**a, **around(h)}.items()})
             cx, cn = (h["region"][0] + 0.5) * P.REGION, (h["region"][1] + 0.5) * P.REGION
             local = lambda p: [float(p[0] - cx), float(p[1] - cn), float(p[2])]
             j.update(name=f"h{k}", eye_=local(cam["eye"]), at_=local(cam["at"]), cam=cam, lines=describe(h, a, front), design=design)
             heads.append(dict(name=f"h{k}", eye=[j["eye_"][0], -j["eye_"][1]], level=h["level"] - B.PAVEMENT))
-        container.write(f"{t}/in.bin", dict(fields=T.FIELDS, styles=P.STYLES, pieces=str(common.DATA / "pieces"), houses=heads), arrays)
+        container.write(f"{t}/in.bin", dict(fields=T.FIELDS, styles=P.STYLES, roofMats=P.ROOF_MATS, pieces=str(common.DATA / "pieces"), houses=heads), arrays)
         subprocess.run(["node", str(HERE / "house_mesh.mjs"), f"{t}/in.bin", t], check=True)
 
         def one(j):
@@ -242,11 +257,17 @@ def pair(out, entry, size, font):
 
 
 def beside(out, size, per_sheet, entries):
-    """Draws these houses and writes <id>_beside.png for each and sheet_<n>.png for every `per_sheet` of them; prints what the designer needs to know."""
+    """Draws these houses"""
     Path(out).mkdir(parents=True, exist_ok=True)
     t = time.time()
     shot = lambda e: next(([p["camera"][0], -p["camera"][1]] for p in e.get("photos", [])[:1] if p.get("camera")), None)
     draw(out, size, [dict(id=e["id"], shot=shot(e)) for e in entries])
+    sheets(out, size, per_sheet, entries)
+    print(f"\n{len(entries)} houses in {time.time() - t:.0f} s: {out}/<id>_beside.png, sheet_<n>.png")
+
+
+def sheets(out, size, per_sheet, entries):
+    """Writes <id>_beside.png for each house and sheet_<n>.png for every `per_sheet` of them; prints what the designer needs to know."""
     font = ImageFont.truetype("DejaVuSans.ttf", 14)
     pairs = []
     for e in entries:
@@ -264,13 +285,12 @@ def beside(out, size, per_sheet, entries):
         for k, im in enumerate(part):
             sheet.paste(im, (k % columns * w, k // columns * h))
         sheet.save(Path(out) / f"sheet_{n // per_sheet + 1}.png")
-    print(f"\n{len(entries)} houses in {time.time() - t:.0f} s: {out}/<id>_beside.png, sheet_<n>.png")
 
 
 def wanted(args):
     """Entries of the lists: those named by id, or --from .. --count of the first list.  Designed houses that stand in no list have the photographs of their design only as titles."""
     a = argparse.ArgumentParser(prog="house_beside.mjs")
-    a.add_argument("out"); a.add_argument("ids", nargs="*"); a.add_argument("--list", nargs="+", default=[]); a.add_argument("--from", type=int, default=0, dest="first"); a.add_argument("--count", type=int, default=4)
+    a.add_argument("out"); a.add_argument("ids", nargs="*"); a.add_argument("--list", action="append", default=[]); a.add_argument("--from", type=int, default=0, dest="first"); a.add_argument("--count", type=int, default=4)
     a.add_argument("--size", type=int, default=720); a.add_argument("--sheet", type=int, default=4); a.add_argument("--designed", help="all houses of this file of facades_ref/designed")
     a = a.parse_args(args)
     entries = [e for f in a.list for e in json.loads(Path(f).read_text())]
@@ -279,10 +299,22 @@ def wanted(args):
     return a.out, (a.size, a.size), a.sheet, [by_id.get(i, {"id": i}) for i in ids] or entries[a.first:a.first + a.count]
 
 
+def tell(entries):
+    """The sides and the look of houses, without a picture"""
+    for e in entries:
+        h = house(e["id"])
+        a, front = arrays_of(h)
+        print(e["id"], e.get("address", ""), "\n  " + "\n  ".join(describe(h, a, front)))
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["prepare"]:
         prepare(ids_in(sys.argv[2:]))
     elif sys.argv[1:2] == ["beside"]:
         beside(*wanted(sys.argv[2:]))
+    elif sys.argv[1:2] == ["tell"]:
+        tell(wanted(["", *sys.argv[2:]])[3])
+    elif sys.argv[1:2] == ["sheets"]:                               # once more with the pictures that are there now
+        sheets(*wanted(sys.argv[2:]))
     else:
         raise SystemExit(__doc__)

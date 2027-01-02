@@ -12,6 +12,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "pipeline"))
+import facade_crowns as C  # noqa: E402
 import facade_designs as D  # noqa: E402
 import facade_table as T  # noqa: E402
 
@@ -51,7 +52,7 @@ def row(front):
 
 def test_mistakes_have_a_clear_message():
     wrong = [
-        (dict(look={"wal": "#ffffff"}), "no .*wal"), (dict(look={"mod1": "ecl_hod"}), "no piece 'ecl_hod'"), (dict(look={"wall": "white"}), "colour"), (dict(look={"parapet": "high"}), "parapet is one of"),
+        (dict(look={"wal": "#ffffff"}), "no .*wal"), (dict(look={"mod1": "ecl_hod"}), "no piece 'ecl_hod'"), (dict(look={"wall": "white"}), "colour"), (dict(look={"wide": 2}), "1.0 to 1.4"), (dict(fronts=[{"side": 180, "rows": ["ww", "ww", "ws"]}]), "shopB"), (dict(look={"parapet": "high"}), "parapet is one of"),
         (dict(look={"plaster": "gold"}), "no surface"), (dict(windows=3), "nobody reads"), (dict(fronts=[{"side": 180, "rows": ["ww", "ww"]}]), "needs 3 texts"), (dict(fronts=[{"side": 180, "rows": ["ww", "w", "ww"]}]), "same length"),
         (dict(fronts=[{"side": 180, "rows": ["ww", "wx", "ww"]}]), "unknown letters"), (dict(fronts=[{"side": 180, "rows": ["ww", "wS", "ww"]}]), "last row"), (dict(letters={"w": "ecl_hood"}), "own letter"), (dict(fronts=[{"rows": ["w"] * 3}]), "side"),
     ]
@@ -104,6 +105,37 @@ def test_rows_become_fields():
             D.planned(design(fronts=[front]), WALLS, row, Choice)
     with fails("same walls"):
         D.planned(design(fronts=[{"side": 180, "axes": 4}, {"side": 175, "axes": 5}]), WALLS, row, Choice)
+
+
+def test_heights_follow_the_counted_storeys_only_where_nobody_measured():
+    b = dict(eave=18.5, levels=4, h_src="osm_levels")
+    assert D.raised(design(), b) == (round(4.9 + 2 * 4.1 + 1.3, 2), 3)                      # the formula of buildings_height.py for three storeys
+    assert D.raised(design(), {**b, "h_src": "icesat2"}) == (18.5, 3) and D.raised(design(eave=16.2), {**b, "h_src": "icesat2"}) == (16.2, 3)
+    assert D.raised(design(storeys=4), b) == (18.5, 4)
+    d = design()
+    d.copy = True
+    assert D.raised(d, b) == (18.5, 4)                                                     # "also": the look, not the number of storeys
+    assert "levels" in design().orders() and "levels" not in d.orders()
+
+
+def test_a_designed_side_is_never_a_courtyard():
+    yard = [w if w[6] != 0 else (*w[:6], 1) for w in WALLS]
+    assert [w[6] for w in D.opened(design(fronts=[{"side": 180, "axes": 5}]), yard)] == [0, 1, 1, 1, 2]
+    assert [s[0] for s in D.sides(yard)] == [180, 0, 90]                                     # a house without any front shows what could be one
+
+
+def test_crowns():
+    with fails("crown is a list of"):
+        design(crown=[{"kind": "tower"}])
+    with fails("form of a gable"):
+        design(crown=[{"kind": "gable", "side": 180, "width": 4, "height": 2, "form": "high"}])
+    d = design(crown=[{"kind": "gable", "side": 180, "width": 4, "height": 2, "at": 0.25}, {"kind": "turret", "side": 180, "width": 3, "height": 2, "at": 1.0, "cap_height": 3, "mat": "metal_green"}])
+    m = C.added(None, d, WALLS, 15.0)
+    v, f, kinds = np.asarray(m["v"]), np.asarray(m["f"]), np.asarray(m["kind"])
+    assert f.max() < len(v) and len(kinds) == len(f) and set(kinds) >= {C.TRIM, C.WALL, C.CAP}
+    wall = v[np.unique(f[kinds == C.WALL])]
+    gable = wall[wall[:, 0] < 8]
+    assert abs(gable[:, 0].mean() - 5) < 0.2 and 16.5 < gable[:, 2].max() < 17.01 and v[:, 2].max() > 19.9          # 5 m from the left end; drum and cap on the eave
 
 
 def test_every_file_of_the_designers_can_be_read():

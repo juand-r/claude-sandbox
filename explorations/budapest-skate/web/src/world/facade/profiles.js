@@ -20,6 +20,8 @@ export const PARAPETS = [null,                                       // above th
   { name: 'panel', height: 0.9, out: 0.08 }];
 // Balcony before several windows (LONG in designed.js): how far it stands out, its slab, two consoles for each axis (distance of each from the middle of the axis, share of its width), height of the parapet; balusters as above the cornice
 export const LONG_BALCONY = { out: 0.95, thick: 0.17, console: { at: 0.3, width: 0.24, high: 0.55, out: 0.8 }, high: 1.0, foot: 0.12, rail: 0.11, every: 0.24, post: 0.26, wall: 0.12, iron: 'rings' };
+// Colour of the cap of a turret (pipeline/facade_crowns.py) by its covering; the roof below it has the colour of the house
+export const CAP_COLOURS = { metal_green: [0.2, 0.33, 0.27], metal_grey: [0.27, 0.28, 0.29], metal_red: [0.24, 0.08, 0.05], slate: [0.08, 0.085, 0.095], tile_red: [0.33, 0.13, 0.07], tile_brown: [0.2, 0.11, 0.07] };
 export const AWNING = { low: 2.6, height: 0.9, out: 1.2, valance: 0.22 };     // of a shop: height of the front edge, rise to the wall, reach, hanging strip; which shops have one stands in the table of fronts (layout.js)
 export const PIPE = { r: 0.055, out: 0.1, at: 0.22, iron: 1.6 };     // downpipe: radius, distance of its middle from the wall and from the end of the wall, height of the part of cast iron
 

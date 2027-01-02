@@ -21,7 +21,7 @@ ${index.uses.map((s, i) => `#define USE_${s.toUpperCase()} ${i}u`).join('\n')}
 #define FLAG_PAINTED_FOOT 32u
 #define FLAG_DESIGNED 64u
 #define FLAG_TALL_BASE 128u
-struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, shopB, shut, glass, awning, trade, nth, wide; uint seed, flags, use, tenant; bool lined, old; };          // tenant: a number for each shop, 0 where there is none; trade (trades.js), nth of its wide axes, old: a shop of the old kind; all set by tenantOf()
+struct House { vec3 wall, trim, frame, base; float eave, levels, floorH, groundH, low, plinth, cornice, dirt, lit, curtain, broad; int style, plaster, baseMat, rustic, quoins, corniceKind, courses, parapet, shop, shopB, shut, glass, awning, trade, nth, wide; uint seed, flags, use, tenant; bool lined, old; };          // tenant: a number for each shop, 0 where there is none; trade (trades.js), nth of its wide axes, old: a shop of the old kind; all set by tenantOf()
 float u8at(uint v, int i) { return float((v >> uint(8 * i)) & 255u); }
 vec3 rgbAt(uint v) { return toLinear(vec3(float(v & 255u), float((v >> 8u) & 255u), float((v >> 16u) & 255u)) / 255.0); }
 House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
@@ -30,7 +30,7 @@ House house(uvec4 a, uvec4 b, uvec4 c, uvec4 d) {
   h.wall = rgbAt(b.x); h.dirt = u8at(b.x, 3) / 255.0; h.trim = rgbAt(b.y); h.plaster = int(b.y >> 24u); h.frame = rgbAt(b.z); h.glass = int(b.z >> 24u); h.base = rgbAt(b.w); h.baseMat = int(b.w >> 24u); h.shop = int((c.y >> 8u) & 255u);
   h.corniceKind = int(c.z & 255u); h.courses = int((c.z >> 8u) & 255u); h.quoins = int((c.z >> 16u) & 255u); h.rustic = int((c.z >> 24u) & 7u); h.lined = h.rustic == 4 || ((c.z >> 27u) & 1u) != 0u; h.parapet = int(c.w & 255u); h.awning = int(c.w >> 24u);
   h.low = h.groundH + (((h.flags & FLAG_DESIGNED) != 0u ? (h.flags & FLAG_TALL_BASE) != 0u : h.rustic > 0 && h.rustic < 4 && h.levels > 3.5 && hashU(h.seed + 71u) < 0.3) ? h.floorH : 0.0);          // up to here the wall has the colour and the stones of the ground floor; on some houses one storey more
-  h.lit = u8at(d.y, 2) / 255.0; h.curtain = u8at(d.y, 3) / 255.0; h.use = (d.z >> 8u) & 255u; h.shopB = int(d.x >> 24u); h.shut = int(d.w & 255u); h.tenant = 0u; h.trade = 0; h.nth = 0; h.wide = 1; h.old = false;
+  h.lit = u8at(d.y, 2) / 255.0; h.curtain = u8at(d.y, 3) / 255.0; h.use = (d.z >> 8u) & 255u; h.shopB = int(d.x >> 24u); h.shut = int(d.w & 255u); h.broad = (d.w >> 8u & 255u) == 0u ? 1.0 : u8at(d.w, 1) * 0.01; h.tenant = 0u; h.trade = 0; h.nth = 0; h.wide = 1; h.old = false;
   return h;
 }
 `;

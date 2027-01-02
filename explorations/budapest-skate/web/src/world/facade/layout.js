@@ -1,7 +1,7 @@
 // How a wall is divided: window axes side by side, storeys on top of each other, and which piece (pipeline/modules) stands in each field.
 // Runs in the region worker.  The wall shader reads the result from a texture and the near mesh is built from it, so both always agree.
 import { openAt, tenant } from './hours.js';
-import { GATE_HERE, NO_DESIGNS, SHOP_HERE, readDesigns } from './designed.js';
+import { GATE_HERE, NO_DESIGNS, SECOND_HERE, SHOP_HERE, readDesigns } from './designed.js';
 
 export const KIND = { street: 0, yard: 1, fire: 2, open: 3, post: 4 };                // of a wall; fire: party wall without windows; post: side of a post under a roof (pipeline/roof_posts.py)
 export const blankWall = (kind) => kind === KIND.fire || kind === KIND.post;
@@ -11,6 +11,8 @@ export const PART = 26;                                              // longer w
 export const PIER_UNIT = 0.02;
 const SHORTEST = 1.7;                                                // walls shorter than this have no windows
 export const STRETCH = [0.85, 1.12];                                 // how far a piece is stretched sideways; the rest of the field is plain wall
+// How much wider a piece is than it was drawn, in a field of storey j that is w metres wide.  house.wide: windows of a designed house that are wider than those of the pieces
+export const stretched = (w, cell, house, j) => Math.max(STRETCH[0], Math.min(STRETCH[1], w / cell)) * (j > 0 ? house.wide : 1);
 // What happens at an end of a wall: a neighbour's wall begins, the house turns outwards or inwards, or the wall goes on nearly straight (round corners are many short walls).
 export const END = { neighbour: 0, outward: 1, inward: 2, on: 3 };
 const ROUND = 0.36;                                                  // tangent of half the turn (40 degrees) up to which a wall counts as going on
@@ -30,14 +32,14 @@ const NONE = Object.assign([], { gates: false });                    // fronts o
 // Reads what the layout needs from the building table.  fields: name -> [byte offset, type], from the city index.
 export function houseReader(fields) {
   const at = (n) => { if (!fields[n]) throw new Error(`the building table has no field "${n}"`); return fields[n][0]; };
-  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'awning', 'parapet', 'balcony', 'balconyShare', 'balconyFloors', 'shopB', 'shut'].map((n) => [n, at(n)]));
+  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'awning', 'parapet', 'balcony', 'balconyShare', 'balconyFloors', 'shopB', 'shut', 'wide'].map((n) => [n, at(n)]));
   const shops = at('shopShare');
   return (bt, k) => {
     const b = k * 64, u8 = (n) => bt[b + o[n]], u16 = (n) => bt[b + o[n]] | bt[b + o[n] + 1] << 8;
     return {
       ground: u16('ground') / 100, eave: u16('eave') / 100, levels: u8('levels'), flags: u8('flags'), floorH: u8('floorH') / 32, groundH: u8('groundH') / 32, bay: u8('bay') / 32,
       pier: u8('pier') * PIER_UNIT, seed: u16('seed'), cornice: u8('cornice') / 100, corniceKind: u8('corniceKind'), courses: u8('courses'),
-      parapet: u8('parapet'), mod1: u8('mod1'), mod1b: u8('mod1b'), mod2: u8('mod2'), modTop: u8('modTop'), modTopB: u8('modTopB'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), awning: u8('awning'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255, balconyFloors: u8('balconyFloors'), shopB: u8('shopB'), shut: u8('shut'),
+      parapet: u8('parapet'), mod1: u8('mod1'), mod1b: u8('mod1b'), mod2: u8('mod2'), modTop: u8('modTop'), modTopB: u8('modTopB'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), awning: u8('awning'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255, balconyFloors: u8('balconyFloors'), shopB: u8('shopB'), shut: u8('shut'), wide: u8('wide') / 100 || 1,
       shopShare: bt[b + shops] / 255,
     };
   };
@@ -101,7 +103,7 @@ export function choose(house, kind, main, n, bottom, top, out, at, twins = [], f
       let p = 0;
       if (hidden || kind === KIND.fire) p = 0;
       else if (j === 0 && who[i]) p = frontPiece(house, who[i]);
-      else if (plan) { p = plan[j * n + i]; if (p === SHOP_HERE) p = house.shop || house.modGround; }
+      else if (plan) { p = plan[j * n + i]; if (p === SHOP_HERE) p = house.shop || house.modGround; else if (p === SECOND_HERE) p = house.shopB; }
       else if (kind === KIND.yard) p = house.modYard;
       else if (j === 0) p = house.modGround;
       else if (balcony?.[i] && house.balconyFloors >> Math.min(j - 1, 7) & 1) p = house.balcony;

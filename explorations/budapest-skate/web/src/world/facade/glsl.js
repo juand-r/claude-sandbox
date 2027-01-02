@@ -61,7 +61,10 @@ void coat(House h, bool trim, bool yard, float y, out int k, out vec3 tint) {
 `;
 
 const TINTED = `
-vec3 tinted(House h, int code, vec3 wall) { code &= 3; return code == ${TINT.trim} ? trimTint(h) : code == ${TINT.base} ? h.base : code == ${TINT.frame} ? h.frame : wall; }
+void tinted(House h, int code, inout int k, inout vec3 tint) {     // k: surface
+  code &= 3; if (code == ${TINT.wall}) return;
+  k = code == ${TINT.base} ? h.baseMat : isPlaster(h.plaster) || isBrick(h.plaster) ? MAT_PLASTER_SMOOTH : h.plaster; tint = code == ${TINT.trim} ? trimTint(h) : code == ${TINT.base} ? h.base : h.frame;
+}
 `;
 
 const VARY = (dir) => `
@@ -125,7 +128,7 @@ int tintOf(Field q) {
   if ((vEnds & 128u) == 0u || q.j < 0 || q.j >= int(vGrid.z)) return ${TINT.wall};
   int k = int(vGrid.x) + (int(vGrid.z) + ((vEnds & 32u) != 0u ? 2 : 0) + ((vEnds & 64u) != 0u ? 2 : 0) + q.j) * q.axes + clamp(q.i, 0, q.axes - 1); return int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r);
 }
-vec2 stretch(Field q, vec4 info) { return vec2(clamp(q.w / info.z, ${STRETCH[0]}, ${STRETCH[1]}), q.h / info.w); }
+vec2 stretch(House h, Field q, vec4 info) { return vec2(clamp(q.w / info.z, ${STRETCH[0]}, ${STRETCH[1]}) * (q.j > 0 ? h.broad : 1.0), q.h / info.w); }          // stretched() in layout.js
 vec2 inPiece(Field q, vec4 info, vec2 k) { return vec2((q.f.x - 0.5) * q.w / k.x, q.f.y * info.w); }                 // metres in the frame of the piece
 `;
 
@@ -134,7 +137,7 @@ export const wallCutFs = (index) => `${COMMON}${GBUFFER_OUT}${HOUSE(index)}${PIE
 void main() {
   if (vNear < 0.5) return;
   House h = house(vA, vB, vC, vD); Field q = field(h, vWall.x, vWall.y);
-  if (q.piece > 0) { vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); vec2 p = inPiece(q, e, stretch(q, e));
+  if (q.piece > 0) { vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); vec2 p = inPiece(q, e, stretch(h, q, e));
     if (hole(p, o, e.x) > 0.0 || (m.y > 1.5 && hole(p, texelFetch(tOpen, ivec2(3, q.piece), 0), m.z) > 0.0)) discard; }
 }`;
 
@@ -158,7 +161,7 @@ void main() {
   tenantOf(h, q.piece, seed);
   if (q.piece > 0) {
     vec4 o = texelFetch(tOpen, ivec2(0, q.piece), 0), e = texelFetch(tOpen, ivec2(1, q.piece), 0), m = texelFetch(tOpen, ivec2(2, q.piece), 0); special = int(m.x) & 15; window = (int(m.x) & ${WINDOW}) != 0; mainHole = o;
-    vec2 k = stretch(q, e), p = inPiece(q, e, k), sc = vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)); float rise = e.x, depth = e.y;
+    vec2 k = stretch(h, q, e), p = inPiece(q, e, k), sc = vec2(1.0 / (k.x * e.z), 1.0 / (k.y * e.w)); float rise = e.x, depth = e.y;
     if (m.y > 1.5) { vec4 o2 = texelFetch(tOpen, ivec2(3, q.piece), 0); if (abs(p.x - o2.x) < abs(p.x - o.x)) { o = o2; rise = m.z; } }
     float in0 = hole(p, o, rise); vec2 at = p; int side = 0;
 #ifdef CUT
@@ -232,7 +235,7 @@ void main() {
     b.shade = max(b.shade, under(-y - GALLERY_THICK, GALLERY_DEPTH, px, lt)); open *= mix(1.0, 0.45, low); b.trim = max(b.trim, smoothstep(px, -px, abs(y + GALLERY_THICK * 0.5) - GALLERY_THICK * 0.5));
   }
   float pl = yard || paintedFoot(h) ? 0.0 : h.plinth, foot = smoothstep(px, -px, v - pl) * wallShare; int k; vec3 tint;
-  coat(h, max(b.trim, share.r) > 0.5, yard, v, k, tint); if (max(b.trim, share.r) <= 0.5) tint = tinted(h, tintOf(q), tint);
+  coat(h, max(b.trim, share.r) > 0.5, yard, v, k, tint); if (max(b.trim, share.r) <= 0.5) tinted(h, tintOf(q), k, tint);
   if (foot > 0.0) {                                                // base: rough stone with a bevel on top, windows of the cellar
     b.trim *= 1.0 - foot; b.shade *= 1.0 - foot; b.hollow *= 1.0 - foot; b.slope = mix(b.slope, vec2(0.0, 0.7 * smoothstep(0.05 + px, 0.0, pl - v) * smoothstep(0.06, 0.02, px)), foot); tint = mix(tint, mix(h.base, ${colour('#8d8780')}, 0.5) * 0.8, foot); if (foot > 0.5) k = MAT_LIMESTONE_ROUGH;
     if (pl > 0.55 && !q.moved && q.axes > 0 && q.i >= 0 && q.i < q.axes && (uint(q.i) + h.seed) % 3u != 0u && mainHole.y > 0.4 && px < 0.4) { float iron, dark = cellar((q.f.x - 0.5) * q.w, v, pl, pxs, iron); tint = mix(tint, mix(vec3(0.012), vec3(0.05), iron), dark); b.hollow = max(b.hollow, dark * 0.5); }
@@ -306,7 +309,7 @@ void main() {
     if (piece > 0 && m != M_BARS) { vec2 r = texture(NORMALS, vec3(vUv, float(piece))).xy * 2.0 - 1.0; if (dot(n, f) > 0.9) { s.normal = normalize(n + (T * r.x + vec3(0.0, r.y, 0.0)) * 0.9); } }
     bool yard = m == M_YARD; if (m == M_WALL || m == M_TRIM || m == M_CORNICE || yard || m == M_STONE || m == M_BASE) {
       int k; vec3 tint; coat(h, m == M_TRIM || m == M_CORNICE, yard, y, k, tint); if (m == M_STONE) { Look l = look(m, h, vSeed); k = l.k; tint = l.tint; }
-      if (m == M_BASE) tint = h.base;
+      if (m == M_BASE) { k = h.baseMat; tint = h.base; }
       if (m == M_TRIM || m == M_CORNICE) tint *= sooty(h, piece > 0 ? smoothstep(JUTS.x, JUTS.y, textureLod(tFacA, vec3(vUv, float(piece)), 1.0).HEIGHT * 2.0 - 0.5) : 1.0);
       if ((m == M_TRIM || m == M_CORNICE) && n.y > 0.75) tint = mix(tint, ZINC, 0.7);                                       // sheet metal on what lies in the rain
       if (m == M_CORNICE) { float gaps = between(vUv.y, vAlong, px, h.cornice); w.hollow = max(w.hollow, gaps); s.ao *= 1.0 - 0.6 * gaps; s.extra = 0.8 * gaps; }

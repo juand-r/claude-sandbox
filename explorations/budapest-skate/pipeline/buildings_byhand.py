@@ -3,7 +3,10 @@
 TAGS: id of an outline or of a piece -> tags that are added to those of OSM before anything is estimated (None takes a tag away). The keys are
 those of OSM. "model:style" is the only one of our own: it sets the style code directly. Every group says how the facts are known.
 FIXES: id of an outline or of a piece -> values that replace those of the finished model.
+Houses that were designed with their photograph open get its storeys here too (facade_designs.py).
 """
+
+import facade_designs
 
 HALL = {"building": "industrial", "model:style": "industrial_brick"}
 FLATS, OFFICE, BOX = {"model:style": "new_res"}, {"model:style": "new_office"}, {"model:style": "box"}
@@ -77,3 +80,6 @@ def apply(buildings, parents):
             b.update(FIXES[key])
             unused.discard(key)
     complain("corrections", unused)
+    for b in buildings:                                             # storeys counted on a photograph by whoever designed the house
+        if b["id"] in facade_designs.designs():
+            b["eave"], b["levels"] = facade_designs.raised(facade_designs.designs()[b["id"]], b)

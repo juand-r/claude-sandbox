@@ -29,7 +29,7 @@ import objects_places as S
 import pack_names as N
 import packlib as P
 import places_own as O
-from facade_designs import GATE_HERE, SHOP_HERE
+from facade_designs import GATE_HERE, SECOND_HERE, SHOP_HERE
 from modules.ground import SIGNS
 from names_walls import AWNED, CLOSED, GATE, OLD, SECOND, WIDEST
 from surface import Surface
@@ -136,6 +136,7 @@ class Ground:
         ends = [signed(slope) * W.LIFT_UNIT, signed(slope >> 8) * W.LIFT_UNIT] if slope and wall.kind in (W.STREET_WALL, W.OPEN) else None          # slopeOf() and slopes() in layout.js
         self.before = (lambda u: ends[0] + (ends[1] - ends[0]) * u / wall.length) if ends else (lambda u: 0.0)
         self.free = np.ones(wall.n, bool)
+        self.kinds = None                                           # of a designed front: which axes have the second kind of shop front
 
     def lift(self, u):
         """How far a front with this middle is moved to stand on the ground, None if there is no room for it: as lift() in layout.js."""
@@ -146,7 +147,7 @@ class Ground:
 
     def carries(self, first, count):
         """Can a shop stand here: are the axes free, and can one enter it from the pavement all along?"""
-        if not self.free[first:first + count].all():
+        if not self.free[first:first + count].all() or self.kinds is not None and len(set(self.kinds[first:first + count])) > 1:
             return False
         wall, a, b = self.wall, first, first + count - 1
         up = self.lift((wall.middle(a) + wall.middle(b)) / 2)
@@ -259,7 +260,9 @@ def dress(ground, f, name, rng):
     if f.kind == "vacant" and ground.shut != "plain":
         f.flags |= CLOSED
         return
-    if ground.second != "plain" and (ground.shop == FANCY if OLD_KIND.search(name) and FANCY in (ground.shop, ground.second) else rng.random() < SECOND_SHARE):
+    if ground.kinds is not None:
+        f.flags |= SECOND * bool(ground.kinds[f.first])
+    elif ground.second != "plain" and (ground.shop == FANCY if OLD_KIND.search(name) and FANCY in (ground.shop, ground.second) else rng.random() < SECOND_SHARE):
         f.flags |= SECOND
     if wall.house.awning and wall.kind == W.STREET_WALL and wall.bottom < 1 and wall.house.h >= N.AWNING["low"] + N.AWNING["height"] and R.KINDS[f.kind][6] > 0 and rng.random() < AWNING_SHARE:
         f.flags |= AWNED
@@ -279,7 +282,8 @@ def doors_of(walls):
 
 def designed(ground, plan, named, fronts):
     """Leaves only the designed shop windows of a wall free and sets its gates; each place with a door of its own (named: hotels, theatres ...) gets the gate nearest to it.  -> has it a gate?"""
-    ground.free &= plan == SHOP_HERE
+    ground.free &= (plan == SHOP_HERE) | (plan == SECOND_HERE)
+    ground.kinds = plan == SECOND_HERE
     at, who = np.flatnonzero(plan == GATE_HERE), {}
     for u0, u1, k, kind in named if len(at) else []:
         who.setdefault(int(at[np.abs([ground.wall.middle(a) - (u0 + u1) / 2 for a in at]).argmin()]), (k, kind))

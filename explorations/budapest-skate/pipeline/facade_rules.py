@@ -319,9 +319,10 @@ def sites(buildings, walls, shops):
         c = b["poly"].centroid
         far = math.hypot(c.x - DEAK[0], c.y - DEAK[1]) > FAR
         s.zone = "outer" if b["levels"] <= 2 else "main" if at_main or seen[k][1] else "outer" if far else "side"
-        s.front = main_wall(walls[b["id"]])
         design = facade_designs.designs().get(b["id"])
-        s.bay = facade_designs.axes_of(design, walls[b["id"]]) if design else None
+        mine = facade_designs.opened(design, walls[b["id"]]) if design else walls[b["id"]]
+        s.front = main_wall(mine)
+        s.bay = facade_designs.axes_of(design, mine) if design else None
         s.shops = count.get(b["id"], 0)
         s.twin, s.paint = first[int(g[k])], bs[root(k)]["id"]
     # Where the map shows fewer shops than the research counted, the rest is drawn by chance.
@@ -830,7 +831,7 @@ def fronts(buildings, all_sites=None):
         night(b, f, Dice(b["id"]))
         f["known"] = o.get("listed", False)
         if "designed" in o:
-            f.update(jointed=False, designed=True)
+            f.update(jointed=False, designed=True, awning=0, shopB=None, shut=None)          # nothing by chance
             f.update(facade_designs.designs()[b["id"]].look)
     return out
 

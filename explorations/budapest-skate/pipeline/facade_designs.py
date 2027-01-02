@@ -2,16 +2,20 @@
 
 Each designer has a file: {"designer": "...", "houses": [house, ...]}.  A house:
 
-    id        of the building in buildings.pkl; also: other ids that get the same look (parts of one building, blocks of one series), but not its fronts
+    id        of the building in buildings.pkl; also: other ids that get the same look (parts of one building, blocks of one series), but not its fronts and not its number of storeys
     address   for the reader
     style     one of packlib.STYLES; storeys: counted on the photograph, with the ground floor
+    eave      height of the eave in metres, only if it can be told from the photograph.  Without it a house whose height is only estimated becomes as high as its storeys need, and a measured one
+              keeps its height (raised()); buildings.py has to run again before the game shows another height
     photos    [{"title", "year"}, ...]: every photograph that was open during the design, newest first.  "maker" and "licence" if known.  A house without photographs is an error
     look      fields of the table of houses (facade_table.FIELDS) as in places_own.json: metres, shares of 1, "#rrggbb", names of pieces (modules/*.py; null: none) and of surfaces.  Besides:
               corniceKind and parapet by name (CORNICES, PARAPETS), balconyFloors as a list of upper floors, jointed (joints of cut stone above the ground floor too),
+              wide (the windows above the ground floor are so much wider than in their piece: 1.2; the pieces have 1.0 to 1.1 m, large flats 1.3 m and more),
               paintedFoot (the plinth is plaster painted grey), tallBase (colour and stones of the ground floor go on over the first floor)
     letters   {"P": "ecl_pediment", ...}: own letters for the rows of the fronts
     fronts    sides of the house that are designed window by window; every other side follows the look:
-      side      compass direction in which this side looks, in degrees (tools/house_beside.mjs prints them); all walls that look this way, up to TURN degrees beside it, belong to it
+      side      compass direction in which this side looks, in degrees (tools/house_beside.mjs prints them); all walls that look this way, up to TURN degrees beside it, belong to it.
+                If the map takes this side for a courtyard, it becomes a street side (opened())
       part      only this stretch of the side, counted from the left as one sees it from the street, 0 = first; without it the axes are shared out by length
       axes      number of window axes; pier: plain wall at both ends, m.  Without rows the pieces follow the look
       rows      one text for each storey, the top one first, one letter for each axis from left to right: LETTERS or own letters
@@ -36,18 +40,21 @@ import common
 import packlib as P
 
 FOLDER = Path(__file__).resolve().parent / "facades_ref" / "designed"
-KEYS = {"id", "also", "address", "style", "storeys", "photos", "look", "letters", "fronts", "crown", "camera", "note"}
+KEYS = {"id", "also", "address", "style", "storeys", "photos", "eave", "look", "letters", "fronts", "crown", "camera", "note"}
 FRONT_KEYS, PHOTO_KEYS = {"side", "part", "axes", "pier", "rows", "tint", "long", "look"}, {"title", "year", "maker", "licence"}
-LETTERS = {".": "plain wall", "w": "the window of this storey by the look (mod1, mod2, modTop, modGround)", "b": "the balcony of the look", "S": "shop", "G": "gate of the house"}
+LETTERS = {".": "plain wall", "w": "the window of this storey by the look (mod1, mod2, modTop, modGround)", "b": "the balcony of the look", "S": "shop (shop)", "s": "shop of the other kind (shopB)", "G": "gate of the house"}
 TINTS = {"-": 0, "t": 1, "b": 2, "f": 3}                           # wall, trim, base, frame: TINT in web/src/world/facade/designed.js
 LONGS = {"-": 0, "b": 1, "i": 2, "s": 3}                          # none, stone balusters, iron bars, solid parapet: LONG as there
-SHOP_HERE, GATE_HERE, COLOURED, RULED = 255, 254, 1, 2               # as there
+SHOP_HERE, GATE_HERE, SECOND_HERE, COLOURED, RULED = 255, 254, 253, 1, 2               # as there
 CORNICES, PARAPETS = ("none", "classic", "simple", "slab", "eaves"), ("none", "balustrade", "solid", "gable", "panel")          # web/src/world/facade/profiles.js
 NOT_IN_LOOK = {"ground", "levels", "style", "seed", "use", "flags", "eave", "roofH", "roofMat"}                                 # from the map, or written elsewhere in the design
 EXTRA = {"jointed", "paintedFoot", "tallBase"}
+GUESSED = {"model", "osm_levels"}                                   # sources of a height that say nothing about metres
 OLDEST = 2015                                                       # of a photograph
+WIDE = (1.0, 1.4)                                                   # more than that and the windows of an axis meet
 TURN = 20.0                                                         # degrees
-STREET, OPEN = 0, 3                                                 # kinds of walls that can be designed
+STREET, YARD, OPEN = 0, 1, 3                                       # kinds of walls; a design needs a street or open side
+DEEP_FRONT = 4.0                                                    # m: walls of a courtyard side that lie so far behind its foremost one still belong to the front
 NARROWEST = 0.9                                                     # m, axis
 # Fields of the look that the rules must know before they divide the front -> their names there (facade_rules.shape, paint)
 AS_ORDER = {"mod1": "main", "mod1b": "main_b", "mod2": "upper", "modTop": "top", "modTopB": "top_b", "door": "door", "shop": "shop", "modGround": "ground", "modYard": "yard", "balcony": "balcony",
@@ -67,14 +74,21 @@ class Design:
     fronts: list = field(default_factory=list)
     crown: list = field(default_factory=list)
     camera: dict = field(default_factory=dict)
+    eave: float | None = None
     address: str = ""
     where: str = ""                                                 # file and house, for messages
     copy: bool = False                                              # one of "also"
 
+    def view(self):
+        """Where tools/house_beside.mjs looks from: at the first side of the design, if it says nothing else"""
+        return ({"side": self.fronts[0]["side"]} if self.fronts else {}) | self.camera
+
     def orders(self):
         """What facade_rules.shape() and paint() are told."""
         out = {"listed": True, "designed": True, "style": self.style, "levels": self.storeys, **NOTHING} | {o: self.look[k] for k, o in AS_ORDER.items() if k in self.look}
-        if "S" in "".join(r for f in self.fronts for r in f.get("rows", [])) or self.look.get("shop"):
+        if self.copy:
+            del out["levels"]
+        if {"S", "s"} & set("".join(r for f in self.fronts for r in f.get("rows", []))) or self.look.get("shop"):
             out["shops"] = True
         elif "shop" in self.look:
             out["shops"] = False
@@ -94,6 +108,8 @@ def spoken(look, where):
             out[key] = names.index(out[key])
     if isinstance(out.get("balconyFloors"), list):
         out["balconyFloors"] = sum({1 << min(7, max(0, k - 1)) for k in out["balconyFloors"]})
+    if out.get("wide") is not None and not WIDE[0] <= out["wide"] <= WIDE[1]:
+        raise ValueError(f"{where}: wide says how much wider the windows are than in their pieces, {WIDE[0]} to {WIDE[1]}")
     have = pieces()
     for key, v in out.items():
         if key in T.PIECES and v is not None and v not in have:
@@ -153,13 +169,16 @@ def checked(h, where):
             if f.get("axes", len(rows[0])) != len(rows[0]):
                 raise ValueError(f"{here}: {f['axes']} axes, but {key} has {len(rows[0])}")
             f = {**f, "axes": len(rows[0])}
-        if any(c in r for r in f.get("rows", [])[:-1] for c in "SG"):
-            raise ValueError(f"{here}: shops and gates (S, G) stand in the last row, on the ground")
+        if any(c in r for r in f.get("rows", [])[:-1] for c in "SsG"):
+            raise ValueError(f"{here}: shops and gates (S, s, G) stand in the last row, on the ground")
         fronts.append({**f, "look": spoken(f.get("look", {}), here)})
     look = spoken(h.get("look", {}), where)
     if any("S" in r for f in fronts for r in f.get("rows", [])[-1:]) and "shop" in look and look["shop"] is None:
         raise ValueError(f'{where}: a row has shops (S), but the look says "shop": null')
-    return Design(h["id"], h["style"], h["storeys"], h["photos"], look, h.get("letters", {}), fronts, h.get("crown", []), h.get("camera", {}), h.get("address", ""), where)
+    if any("s" in r for f in fronts for r in f.get("rows", [])[-1:]) and not look.get("shopB"):
+        raise ValueError(f'{where}: a row has shops of the other kind (s), but the look has no "shopB"')
+    import facade_crowns
+    return Design(h["id"], h["style"], h["storeys"], h["photos"], look, h.get("letters", {}), fronts, facade_crowns.checked(h.get("crown", []), where), h.get("camera", {}), h.get("eave"), h.get("address", ""), where)
 
 
 def read(files):
@@ -197,6 +216,18 @@ def all_in(ids):
         raise ValueError(f"designed houses that are not in the city: {'; '.join(lost)}")
 
 
+def raised(design, b):
+    """(height of the eave, storeys) of the building b as designed"""
+    import buildings_height
+    if design.copy:
+        return b["eave"], b["levels"]
+    if design.eave:
+        return float(design.eave), design.storeys
+    if design.storeys == b["levels"] or b["h_src"] not in GUESSED:
+        return b["eave"], design.storeys
+    return round(float(buildings_height.eave_of_levels([design.style], design.storeys)[0]), 2), design.storeys
+
+
 # ---------------------------------------------------------------- walls
 
 def looks(w):
@@ -206,6 +237,20 @@ def looks(w):
 
 def turned(a, b):
     return abs((a - b + 180) % 360 - 180)
+
+
+def opened(design, walls):
+    """The walls of a house in which every side that the design names is a street side.  The map takes a front on a square or a broad lawn for a courtyard now and then."""
+    out = list(walls)
+    for f in design.fronts:
+        if not stretches(out, f["side"]):
+            k = [i for i, w in enumerate(out) if w[6] == YARD and turned(looks(w), f["side"]) <= TURN]
+            d = math.radians(f["side"])
+            far = {i: max(out[i][j] * math.sin(d) + out[i][j + 1] * math.cos(d) for j in (0, 2)) for i in k}
+            for i in k:
+                if far[i] > max(far.values()) - DEEP_FRONT:
+                    out[i] = (*out[i][:6], STREET)
+    return out
 
 
 def stretches(walls, side):
@@ -223,7 +268,9 @@ def stretches(walls, side):
 
 
 def sides(walls):
-    """Sides of a house: [(direction, length, stretches)], the longest first."""
+    """Sides of a house: [(direction, length, stretches)], the longest first.  A house that has none to a street gets those of its courtyards: opened()."""
+    if not any(w[6] in (STREET, OPEN) for w in walls):
+        walls = [(*w[:6], STREET) if w[6] == YARD else w for w in walls]
     left, out = {k for k, w in enumerate(walls) if w[6] in (STREET, OPEN)}, []
     size = lambda k: math.hypot(walls[k][2] - walls[k][0], walls[k][3] - walls[k][1])
     while left:
@@ -293,7 +340,7 @@ def planned(design, walls, row, choice):
             cells, tints = np.zeros((design.storeys, m), np.uint8) if "rows" in f else None, None
             for j, text in enumerate([r[column:column + m] for r in reversed(f.get("rows", []))]):
                 for i, c in enumerate(text):
-                    cells[j, i] = {".": 0, "w": odd[j] if (column + i) & 1 else window[j], "b": get("balcony"), "S": SHOP_HERE, "G": GATE_HERE}[c] if c in LETTERS else choice.number(design.letters[c])
+                    cells[j, i] = {".": 0, "w": odd[j] if (column + i) & 1 else window[j], "b": get("balcony"), "S": SHOP_HERE, "s": SECOND_HERE, "G": GATE_HERE}[c] if c in LETTERS else choice.number(design.letters[c])
                     if c == "b" and not get("balcony"):
                         raise ValueError(f'{here}: a row has balconies (b), but the look has no "balcony"')
             if "tint" in f or "long" in f:

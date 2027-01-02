@@ -48,14 +48,15 @@ FIELDS = {
     "roofH": (52, "u16"), "lit": (54, "u8"), "curtain": (55, "u8"),
     "modYard": (56, "u8"),       # piece for the walls of the courtyard
     "use": (57, "u8"), "year": (58, "u16"), "modTopB": (62, "u8"),      # mod1b, modTopB: second piece of the first and of the last upper floor, in turn with mod1 and modTop; 0 = none
-    "shut": (60, "u8"),          # piece of a shop that is closed for good, 0 = none.  Byte 61 is free
+    "shut": (60, "u8"),          # piece of a shop that is closed for good, 0 = none
+    "wide": (61, "u8"),          # how much wider the windows above the ground floor are than in their pieces, 1/100; 0 = as drawn
     "balconyFloors": (63, "u8"),                                               # bit k: balconies on upper floor k + 1; the last bit stands for all floors from the eighth on
 }
 SURFACES = ("plaster", "baseMat")                                               # fields that hold a layer of the surface textures
 PIECES = ("mod1", "mod1b", "mod2", "modTop", "modTopB", "modGround", "modYard", "door", "shop", "shopB", "shut", "balcony")         # fields that hold the number of a piece
 COLOURS = tuple(n for n, (_, t) in FIELDS.items() if t == "rgb")
 SCALE = {"ground": 100, "eave": 100, "roofH": 100, "floorH": 32, "groundH": 32, "bay": 32, "pier": 50, "plinth": 100, "cornice": 100, "dirt": 255, "balconyShare": 255, "shopShare": 255,
-         "lit": 255, "curtain": 255}                                            # units of a field in one metre or in a whole; 1 for all others
+         "lit": 255, "curtain": 255, "wide": 100}                                            # units of a field in one metre or in a whole; 1 for all others
 SIZE = 64
 FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED, FLAG_GARAGES, FLAG_PAINTED_FOOT, FLAG_DESIGNED, FLAG_TALL_BASE = 1, 2, 4, 8, 16, 32, 64, 128          # as FLAG in layout.js
 USES = ["apartments", "house", "office", "retail", "public", "church", "industrial", "garage", "hotel", "transport", "sport", "other"]

@@ -1,5 +1,6 @@
 // Shared parts of the surface shaders, and the roofs (walls: facade/glsl.js, ground: ground.js).  Each has a full version and one that only writes depth.
 import { COMMON, GBUFFER_OUT } from '../core/glsl.js';
+import { CAP_COLOURS } from './facade/profiles.js';
 import { colour, surfaces } from './facade/surfaces.js';
 
 export const UNITS = '#define XY 0.02\n#define CM 0.01\n';
@@ -60,6 +61,7 @@ export function roofFs(index, materials) {
   return `${COMMON}${GBUFFER_OUT}${surfaces(index, materials)}
 ${index.roofMats.map((m, i) => `#define ROOF_${m.toUpperCase()} ${i}`).join('\n')}
 const int COVER[${rows.length}] = int[](${rows.map((r) => r[0]).join(', ')}); const float SHARE[${rows.length}] = float[](${rows.map((r) => r[1].toFixed(2)).join(', ')});
+const vec3 CAP[${n}] = vec3[](${index.roofMats.map((m) => `vec3(${(CAP_COLOURS[m] ?? CAP_COLOURS.metal_grey).map((v) => v.toFixed(3)).join(', ')})`).join(', ')});          // colours of turrets
 int cover(int mat, float t) { int i = mat * ${KINDS}; return t < SHARE[i] ? COVER[i] : t < SHARE[i + 1] ? COVER[i + 1] : COVER[i + 2]; }
 in vec3 vP; in vec2 vEnds; flat in vec3 vN; flat in float vLayer; flat in uvec2 vK; flat in uvec4 vA, vB, vC, vD;
 ${SKYVIS}
@@ -68,13 +70,15 @@ void main() {
   Surface s = surface(); s.normal = vN; House h = house(vA, vB, vC, vD); int kind = int(vK.x), mat = min(int(vK.y), ${n - 1}); vec3 n = vN;
   vec3 U = n.y > 0.985 ? vec3(0.0, 0.0, -1.0) : normalize(vec3(-n.x * n.y, 1.0 - n.y * n.y, -n.z * n.y)), R = cross(U, n);                 // up the slope, along the eave
   vec2 p = vec2(dot(vP, R), dot(vP, U)), px0 = dFdx(p), px1 = dFdy(p), dx = gentle(px0, px1), dy = gentle(px1, px0); float px = max(length(px0), length(px1)), floor0 = float(vA.x & 65535u) * 0.01, age = hashU(h.seed + 61u);
-  if (kind == 1 || kind == 3) {                                    // gables and parapets: the skin of the house; between the old houses of a block they are party walls
+  if (kind == 1 || kind == 3 || kind == 4) {                       // gables and parapets: the skin of the house; between the old houses of a block they are party walls, but not if they look to the street (4)
     bool block = h.style == STYLE_ECLECTIC || h.style == STYLE_SECESSION || h.style == STYLE_PALACE; vec2 at = vec2(p.x, vP.y - floor0); Spot w = Spot(at, at, dx, dy, px, R, vec3(0.0, 1.0, 0.0), 0.0, 0.0, 0.0);
     if (kind == 1 && block) partyWall(s, h, w, p.x, 0.0, h.eave); else skin(s, h, h.plaster, kind == 3 ? h.trim : h.wall, w);
     writeSurface(s); return;
   }
+  if (kind == 5) { s.albedo = vec3(0.02, 0.024, 0.026); s.rough = 0.08; s.metal = 0.0; s.ao = s.sky = 1.0; s.model = MODEL_GLASS; s.glow = vec3(1.0, 0.85, 0.6) * uNight.z * 0.25 * uNight.x * step(0.6, hashU(h.seed + 91u)); writeSurface(s); return; }          // windows of dormers and turrets (pipeline/facade_crowns.py)
   bool shed = h.style == STYLE_SHED || h.style == STYLE_INDUSTRIAL_SHED; int k = cover(mat, hashU(h.seed + 62u)); if (shed && (mat == ROOF_METAL_GREY || mat == ROOF_TILE_GREY)) k = MAT_METAL_CORRUGATED;
   vec3 c = rgbAt(vD.x); if ((kind == 2 || n.y > 0.985) && mat <= ROOF_SLATE) { mat = ROOF_BITUMEN; k = cover(mat, 0.0); c = vec3(0.13, 0.13, 0.135); }          // ledges and terraces of tiled roofs
+  if (kind == 6) c = CAP[mat];
   vec2 o = vec2(float(h.seed & 255u), float(h.seed >> 8u)) * 0.41; float near = smoothstep(0.35, 0.15, px);
   vec4 big = stain(p + o, px); Material m = Material(vec3(1.0), 0.0, vec2(0.0), uMatN[k].z); if (near > 0.0) { m = material(k, p, dx, dy); m.colour = mix(vec3(1.0), m.colour, near); m.slope *= near; }
   bool tiles = mat <= ROOF_SLATE, metal = mat == ROOF_METAL_GREEN || mat == ROOF_METAL_GREY || mat == ROOF_METAL_RED; float ridge = 9.0, low = 9.0; if (kind == 0 && n.y < 0.985) { ridge = vEnds.x / length(n.xz); low = vEnds.y / length(n.xz); }

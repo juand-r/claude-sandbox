@@ -7,8 +7,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { parse } from '../web/src/core/container.js';
 import { TINT, tintIn } from '../web/src/world/facade/designed.js';
-import { BLOCK, BLOCKS, FLAG, KIND, LIFT, PIER_UNIT, REGION, STRETCH, atGround, houseReader, slopes, storey, tintsAt, wallMesh } from '../web/src/world/facade/layout.js';
+import { BLOCK, BLOCKS, FLAG, KIND, LIFT, PIER_UNIT, REGION, atGround, houseReader, slopes, storey, stretched, tintsAt, wallMesh } from '../web/src/world/facade/layout.js';
 import { MAT, nearMesh, NEAR_STRIDE } from '../web/src/world/facade/near_mesh.js';
+import { CAP_COLOURS } from '../web/src/world/facade/profiles.js';
 import { RAILING_KINDS } from '../web/src/world/facade/railings.js';
 
 const file = (path) => { const raw = readFileSync(path), b = raw[0] === 0x1f ? gunzipSync(raw) : raw; return parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), path); };
@@ -53,9 +54,9 @@ function draw(k, { name, eye, level }) {
     const pier = g.pier * PIER_UNIT, step = g.n ? (L - 2 * pier) / g.n : L, edge = low(h, row), plinth = h.flags & FLAG.paintedFoot ? 0 : byte(row, 'plinth') / 100, stones = kind === KIND.street || kind === KIND.open ? rustic(row) : 0, lined = (byte(row, 'rustic') & 8) !== 0 || stones === 4;
     const joint = (m) => S.material(`joint ${m}`, () => S.palette[m].slice(0, 3).map((v) => v * JOINT.dark));
     const openings = (q) => {                                         // holes of axis q: [left, right, sill, spring, rise]
-      const holes = [], add = (piece, y, high) => { const p = pieces[piece]; if (!p) return; const kx = Math.max(STRETCH[0], Math.min(STRETCH[1], step / p.cell[0])), kz = high / p.cell[1], mid = pier + (q + 0.5) * step; for (const [x, sill, wide, tall, rise] of p.openings) holes.push([mid + (x - wide / 2) * kx, mid + (x + wide / 2) * kx, y + sill * kz, y + (sill + tall - rise) * kz, rise * kz]); };
-      for (let j = 0; j < g.storeys; j++) { const [y, high] = storey(h, j); add(R.cells[g.first + j * g.n + q], y, high); }
-      if (g.sloping) { const [piece, up] = atGround(g, R.cells, q); if (up) add(piece, up, h.groundH); }
+      const holes = [], add = (piece, y, high, j) => { const p = pieces[piece]; if (!p) return; const kx = stretched(step, p.cell[0], h, j), kz = high / p.cell[1], mid = pier + (q + 0.5) * step; for (const [x, sill, wide, tall, rise] of p.openings) holes.push([mid + (x - wide / 2) * kx, mid + (x + wide / 2) * kx, y + sill * kz, y + (sill + tall - rise) * kz, rise * kz]); };
+      for (let j = 0; j < g.storeys; j++) { const [y, high] = storey(h, j); add(R.cells[g.first + j * g.n + q], y, high, j); }
+      if (g.sloping) { const [piece, up] = atGround(g, R.cells, q); if (up) add(piece, up, h.groundH, 0); }
       return holes;
     };
     const fill = (u0, u1, y0, y1, holes, m, rows) => {               // a piece of wall with holes, in upright strips; rows: {from, every, long}: joints of cut stone
@@ -114,7 +115,7 @@ function draw(k, { name, eye, level }) {
     for (let c = 0; c < rv.length; c += 6) { const nx = (rv[c + 3] << 24 >> 24) / 127, nz = (rv[c + 3] >> 8) / 127; S.corner([rv[c] * 0.02, Y[c + 2] / 100 - level, rv[c + 1] * 0.02], [nx, Math.sqrt(Math.max(0, 1 - nx * nx - nz * nz)), nz]); }
     for (let i = 0; i < ri.length; i += 3) S.face(base + ri[i], base + ri[i + 1], base + ri[i + 2], colour(Y[ri[i] * 6 + 4], Y[ri[i] * 6 + 5] & 255, Y[ri[i] * 6 + 5] >> 8));
   };
-  roof(a.rv, a.ri, (row, kind) => (kind === 1 ? paint(row, MAT.wall) : kind === 3 ? paint(row, MAT.trim) : kind === 2 ? S.material('ledge', () => [0.12, 0.12, 0.122]) : S.material(`${row} roof`, () => { const c = rgb(row, 'roof'); return c[0] > 1.25 * c[2] ? c.map((v, i) => v * 0.52 + 0.31 * ROOF_DUST[i]) : c; })));
+  roof(a.rv, a.ri, (row, kind, mat) => (kind === 5 ? S.material('pane of the roof', () => GLASS[1], 1) : kind === 6 ? S.material(`cap ${mat}`, () => CAP_COLOURS[meta.roofMats[mat]] ?? CAP_COLOURS.metal_grey) : kind === 1 || kind === 4 ? paint(row, MAT.wall) : kind === 3 ? paint(row, MAT.trim) : kind === 2 ? S.material('ledge', () => [0.12, 0.12, 0.122]) : S.material(`${row} roof`, () => { const c = rgb(row, 'roof'); return c[0] > 1.25 * c[2] ? c.map((v, i) => v * 0.52 + 0.31 * ROOF_DUST[i]) : c; })));
   const pale = (k_) => S.material(`neighbour ${k_}`, () => mix([0, 1, 2].map((i) => linear(a.cc[k_ * 6 + i])), [0.3, 0.3, 0.3], 0.4)), tiled = (k_) => S.material(`neighbour roof ${k_}`, () => mix([3, 4, 5].map((i) => linear(a.cc[k_ * 6 + i])), [0.2, 0.2, 0.2], 0.5)), cw = new Uint16Array(a.cw.buffer);
   for (let w = 0; w < a.cw.length; w += 9) { const [x0, z0, x1, z1] = [0, 1, 2, 3].map((c) => a.cw[w + c] * 0.02), l = Math.hypot(x1 - x0, z1 - z0) || 1, [y0, y1] = [4, 5].map((c) => cw[w + c] / 100 - level); S.quad([[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], [-(z1 - z0) / l, 0, (x1 - x0) / l], pale(cw[w + 6])); }
   roof(a.cr, a.ci, (k_, kind) => (kind === 1 || kind === 3 ? pale(k_) : tiled(k_)));

@@ -1,6 +1,6 @@
 // Real geometry for the facades near the camera: one mesh for each block of 32 m, made in the region worker.
 // Level 0 (first 35 m): holes, joinery, ornament, cornices with brackets.  Level 1 (to about 170 m): what stands out of the wall.
-import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, atGround, blankWall, isFront, numbersAt, storey, tintsAt } from './layout.js';
+import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, atGround, blankWall, isFront, numbersAt, storey, stretched, tintsAt } from './layout.js';
 import { LONG, TINT, longIn, tintIn } from './designed.js';
 import { RAILING_KINDS } from './railings.js';
 import { SHUTTER_AT, SHUTTER_TALLEST } from './shutters.js';
@@ -50,10 +50,10 @@ export function nearMesh(R, b, level, pieces) {
     const code = (q, j) => (g.tinted && q >= 0 && q < g.n ? R.cells[tintsAt(g) + j * g.n + q] : 0), tint = (q, j) => WALL_AS[tintIn(code(q, j))];
     const stand = (piece, q, j, y0, h) => {                          // in axis q, storey j; y0: its foot above floor 0, h: height of its field
       const P = piece && pieces[piece], m = P && P.mesh[level]; if (!m || !m.i.length) return;
-      const k = Math.max(STRETCH[0], Math.min(STRETCH[1], w / P.cell[0])), kz = h / P.cell[1], mid = pier + (q + 0.5) * w, half = P.cell[0] * 500 - 5, v = m.v, count = v.length / 6, first = W.n, seed = j === 0 && isFront(house, piece) ? number(q) : fieldSeed(house.seed, q, j), skin = kind === KIND.yard ? MAT.yard : tint(q, j);
+      const k = stretched(w, P.cell[0], house, j), kz = h / P.cell[1], mid = pier + (q + 0.5) * w, half = P.cell[0] * 500 - 5, v = m.v, count = v.length / 6, first = W.n, seed = j === 0 && isFront(house, piece) ? number(q) : fieldSeed(house.seed, q, j), skin = kind === KIND.yard ? MAT.yard : tint(q, j);
       W.room(count, m.i.length);
       for (let c = 0, o = 0; c < count; c++, o += 6) {
-        const mat = v[o + 4] >> 8 & 15, r = v[o], x = Math.abs(r) >= half ? Math.sign(r) * w / 2 : r * 0.001 * k, up = v[o + 1] * 0.001, out = v[o + 2] * 0.001, u = mid + x;
+        const mat = v[o + 4] >> 8 & 15, r = v[o], x = Math.abs(r) >= half ? Math.sign(r) * w / 2 : Math.max(-w / 2, Math.min(w / 2, r * 0.001 * k)), up = v[o + 1] * 0.001, out = v[o + 2] * 0.001, u = mid + x;
         let nr = (v[o + 3] << 24 >> 24) / k, nu = (v[o + 3] >> 8) / kz, no = v[o + 4] << 24 >> 24; const s = 1 / (Math.hypot(nr, nu, no) || 1); nr *= s; nu *= s; no *= s;
         W.vertex(x0 + tx * u + nx * out, Y + y0 + up * kz, z0 + tz * u + nz * out, tx * nr + nx * no, nu, tz * nr + nz * no, id, mat === MAT.wall ? skin : mat, piece, v[o + 5] & 255,
           mat === MAT.bars ? (v[o + 5] >> 8 & 255) / 255 : r * 0.001 / P.cell[0] + 0.5, up / P.cell[1], seed, run + u + (Math.abs(nr) > 0.7 ? out : 0));     // the sides of an ornament go on into the depth
