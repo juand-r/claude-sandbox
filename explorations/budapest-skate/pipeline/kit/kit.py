@@ -41,6 +41,7 @@ from . import windows  # noqa: E402
 TOOL = common.BUILD / "bin" / "meshtool"
 MIN_SIZE = [0.0, 0.25, 1.1]                                        # smallest feature of each level, metres
 SEGMENTS = [1.0, 0.6, 0.35]                                        # share of the segments of round things
+TWO_STONES = ("ashlar", "brick", "rustic")                           # patterns whose blocks can have two colours
 PATTERNS = ["none", "ashlar", "brick", "tiles", "diamond", "seams", "planks", "panes", "rustic", "paving", "bands", "scales", "lattice", "corrugated", "number"]
 KINDS = ["solid", "window", "glass", "light"]
 
@@ -135,11 +136,13 @@ class Kit:
 
     # ---- materials ----
     def material(self, name, color, rough=0.85, metal=0.0, pattern="none", size=(1.0, 1.0), strength=1.0, color2=None, color3=None, vary=0.08, line=0.012,
-                 kind="solid", tex=None, tex_scale=2.0, tint=False, lit=0.5, cold=False, sash=None, inside=None):
+                 kind="solid", tex=None, tex_scale=2.0, tint=False, lit=0.5, cold=False, sash=None, inside=None, scrolls=False):
         """Defines a material. size: of the pattern in metres (block or pane width, height). color2: joints, mortar, window frames, second roof colour.
         line: width of joints or bars in metres. vary: difference between blocks. tex: name of a surface texture for fine grain. tint: colour is multiplied by the
         colour of the instance (vehicles). lit: share of windows with light in the evening, for kind "window"; strength of the light for kind "light".
         cold: the floodlight on it is cold white instead of warm.
+        color3 on stone and brick (patterns ashlar, brick, rustic): about a quarter of the stones have this colour. scrolls: a lattice of wrought iron, one ornament of rings in each field of the size of the pattern,
+        so its height is the height of the railing.
         For kind "window" with the pattern "panes" (kit/windows.py): color2 is the frame, line the width of the bars (the outer frame is a third wider), color3, if given, the colour of the blinds;
         sash: "grid" (parts of the size of the pattern) or "transom" (casements as wide as the pattern under a light of their own); inside: "home" (curtains, blinds), "hall" (shops, halls), "plain"
         (small panes, dark churches); without it the name and the size of the panes decide."""
@@ -155,6 +158,10 @@ class Kit:
             e["cold"] = True
         if kind == "window":
             e.update({k: v for k, v in (("sash", sash), ("inside", inside), ("blind", color3 is not None)) if v})
+        if scrolls and pattern != "lattice":
+            raise ValueError(f"{name}: scrolls belong to the pattern lattice")
+        if scrolls or pattern in TWO_STONES and color3 is not None:
+            e["second"] = True                                       # the second form of the pattern (models.js)
         if name in self.names:
             self.palette[self.names[name]] = e
         else:
