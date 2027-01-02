@@ -27,7 +27,7 @@ const python = (what) => { const r = spawnSync(PYTHON, ['house_stage.py', what, 
 if (game) for (const f of fs.existsSync(args[0]) ? fs.readdirSync(args[0]) : []) if (f.endsWith('.json')) fs.rmSync(path.join(args[0], f));       // only the houses of this call are taken
 python('beside');
 if (game) {
-  const { open, shoot } = await import('./shot.mjs'), size = args.includes('--size') ? args[args.indexOf('--size') + 1] : 720, g = await open({ size: `${size}x${size}`, tier, quiet: true, query: 'parts=City,RoomSheet,Solid,Names,Probe' }), deg = 180 / Math.PI;
+  const { open, shoot } = await import('./shot.mjs'), size = args.includes('--size') ? args[args.indexOf('--size') + 1] : 720, g = await open({ size: `${size}x${size}`, tier, quiet: true, query: 'parts=City,RoomSheet,Solid,Nearby,Names,Probe' }), deg = 180 / Math.PI;
   try {
     for (const f of fs.readdirSync(args[0]).filter((n) => n.endsWith('.json'))) {
       const { camera: { eye: [e, n, up], at, fov, side } } = JSON.parse(fs.readFileSync(path.join(args[0], f), 'utf8')), d = [at[0] - e, at[1] - n, at[2] - up];

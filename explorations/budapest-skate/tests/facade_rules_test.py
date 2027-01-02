@@ -256,7 +256,8 @@ def test_city():
     import objects_places
     s, kinds = P.load("objects.pkl")["shop"], list(objects_places.KINDS)
     with_shop = {i for i, p, fl, k in zip(s["building"], s["plate"], s["floor"], s["kind"]) if i in of and not p and fl == 0 and kinds[k] not in F.NO_SHOP_WINDOW}
-    can = [i for i in with_shop if F.rules().styles[bs[of[i]]["style"]]["ground_floor"]["shop_pieces"]]
+    known = F.known_houses()
+    can = [i for i in with_shop if i not in F.facade_designs.designs() and F.rules().styles[known.get(i, bs[of[i]])["style"]]["ground_floor"]["shop_pieces"]]       # designed houses have the ground floor of their photograph
     assert all(rows[of[i], T.FIELDS["flags"][0]] & T.FLAG_SHOPS for i in can), "a shop of the map without a shop front"
     # a changed building is an error, not a silent old front
     try:

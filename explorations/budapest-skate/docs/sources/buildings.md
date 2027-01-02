@@ -173,6 +173,16 @@ The rules were compared with photographs of 332 houses that had not been read be
 | new, looked at only at the end | 156 | 51 % | 54 % |
 
 The last line is the honest one: the gain is 5 houses of 156, which can be chance (one standard error is 4 %). Where only one of the two rules is right, it is the new one for 12 and the old one for 7 of these houses, and for 18 and 7 of the 176. The new photographs hold more plain houses and fewer show streets than the old ones, so the share is lower.
+On 2 January 2027 the rule was counted again with 2,158 readings that are none of the 156 houses. Each fifth of them was judged with the other four as evidence. Three things were tried:
+
+| tried | right style on the 2,158 | what it says |
+|---|---|---|
+| shares of the periods in each quarter mixed with the counted ones, in two strengths | 1,300 and 1,299 instead of 1,297 | the guessed table of the quarters is no worse than the counted one |
+| weight of dated neighbours 1.6, 2.5, 4 | 1,279, 1,283, 1,280 | does not matter |
+| share of secession as counted: 42 % of the houses above four storeys from before 1920 instead of 37 %, 10 % of the others instead of 5 %, more for six storeys | 1,279 instead of 1,297 | the right number of secession houses in each quarter (54 too many or too few instead of 82), but they are drawn by lot, and more lots mean fewer chance hits |
+
+On the 156 houses the old rule with all new readings as evidence is right for 85, the new one for 86 (87 if the readings that the reader called a guess count as evidence too). That is 55 %, and with an uncertainty of 4 points no progress. `docs/another_city/scripts/style_test/readings.py` repeats the count. Two readers of the same photographs agree on the style in 75 to 80 % of the houses, so more than that cannot be asked; the distance to it will not be closed with the data of the map. This is the reason why every house with a photograph is designed from it.
+
 What changed: secession is common only among high houses and differs from quarter to quarter; low old houses in the closed streets of Pest are eclectic, not baroque; a large public building in the row is no palace;
 six storeys are more often from before 1920; detached houses in the outer Terézváros are villas.
 

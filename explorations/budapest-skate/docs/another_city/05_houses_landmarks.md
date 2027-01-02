@@ -138,6 +138,7 @@ A photograph goes before everything. Then come entries by hand (`buildings_byhan
 
 - **Observation.** On 156 photographed houses that nobody had used while writing the rule, it gave the right style for 54 of 100 ([building model](../sources/buildings.md), line 167). On houses used while tuning it reached 62 and 70. The period was right for 74 of 100 dated houses.
 - **Interpretation.** Only the first number says something about the rest of the city. The last improvement, from 51 to 54, can be chance: with 156 houses the uncertainty is 4 points.
+- **Counted again on 2 January 2027** with 2,158 readings as evidence for the neighbours and for the shares: 55 of 100 on the same 156 houses, which is no progress beyond chance. More readings, other shares for the quarters and other weights all gave the same result ([building model](../sources/buildings.md), after the table). The map knows too little about the front of a house; only its photograph tells more.
 - **Recommendation.** Put a random sample aside before the first line of the rule is written. Look at it once per version. `build(..., own=False)` in `buildings_style.py:368` judges every house without its own photograph. The programs that counted the right answers, with the houses and what the eye saw on them, are in [scripts/style_test/](scripts/style_test/).
 
 ### Reading houses in words

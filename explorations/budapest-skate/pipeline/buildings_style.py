@@ -181,7 +181,7 @@ FORM = {"yard":        (.34, .07, .05, .04, .12),       # courtyard closed on al
 LEVELS = {1: (.20, .12, .10, .06, .04), 2: (.25, .28, .30, .16, .14), 3: (.26, .24, .28, .15, .20), 4: (.24, .18, .22, .16, .24), 5: (.18, .16, .14, .24, .16),
           6: (.06, .14, .06, .07, .13), 7: (.015, .10, .03, .05, .10), 8: (.002, .05, .02, .05, .07), 9: (.001, .02, .01, .05, .05), 10: (.0005, .01, .01, .12, .03)}
 STOREY = {"mean": (4.9, 3.9, 3.8, 3.4, 3.5), "sd": (.85, .7, .7, .6, .6)}      # m, middle roof height divided by storeys
-NEIGHBOUR = 1.6          # weight of a dated neighbour of the same size next door, compared with the knowledge about the quarter
+NEIGHBOUR = 2.5          # weight of a dated neighbour of the same size next door, compared with the knowledge about the quarter.  1.6, 2.5 and 4 do equally well (docs/another_city/scripts/style_test/readings.py)
 # Share of the dated houses above 700 m2 whose wings are more than 20 m deep, for up to 3, 4-5, and 6 or more storeys.
 DEEP = ((.49, .50, .44, .60, .76), (.29, .26, .20, .31, .65), (.35, .05, .30, .14, .70))
 DEEP_AREA, DEEP_INRADIUS = 700.0, 10.0
@@ -258,11 +258,20 @@ def periods(pieces, s, src, guess, levels, years, estate, use, seen):
 BY_PERIOD = {"E": "eclectic", "M": "modern30", "S": "socreal", "L": "slab60", "N": "new_res"}
 PERIOD_OF = {**{style: p for p, style in BY_PERIOD.items()}, "secession": "E", "baroque": "E", "palace": "E", "panel": "L", "new_office": "N"}       # styles that tell the period
 ART_NOUVEAU = re.compile("art_nouveau|secession|jugendstil", re.I)
-# Share of secession among the houses from before 1920: up to four storeys, and higher.  Counted on photographs of 637 houses: 25 of 424 low ones, 83 of 213 high ones.
-SECESSION_SHARE, HIGH = (.05, .37), 4.5
-SECESSION_SHARE_OF = {"Belváros": (.01, .7), "Lipótváros": (.04, .5), "Lágymányos": (.3, .8), "Szentimreváros": (.6, .8), "Krisztinaváros": (.1, .55), "Terézváros": (.01, .05),
-                      "Belső-Ferencváros": (.01, .28), "Középső-Ferencváros": (.08, .26)}         # quarters with more than ten such houses, or far from the average
+# Share of secession among the houses from before 1920: up to four storeys, and higher.  Counted on photographs of 1,117 houses (none of the 156 that stay out of it): 71 of 732 low ones, 160 of 385 high ones.
+SECESSION_SHARE, HIGH = (.10, .42), 4.5
+# The same for quarters with ten low or seven high houses or more, or far from the average: (count + 10 average houses) / (number + 10).
+SECESSION_SHARE_OF = {"Belső-Ferencváros": (.02, .42), "Belváros": (.04, .51), "Corvinnegyed": (.04, .32), "Csarnoknegyed": (.23, .51), "Erzsébetváros": (.06, .41), "Felhévíz": (.08, .24),
+                      "Istvánmező": (.28, .60), "Krisztinaváros": (.15, .46), "Középső-Ferencváros": (.13, .34), "Ligettelek": (.25, .47), "Lipótváros": (.03, .46), "Lágymányos": (.09, .60),
+                      "Naphegy": (.21, .47), "Palotanegyed": (.04, .24), "Szentimreváros": (.47, .58), "Terézváros": (.05, .17), "Tisztviselőtelep": (.15, .42), "Óhegy": (.20, .42), "Újlipótváros": (.09, .58)}
+VERY_HIGH, SECESSION_BY_HEIGHT = 5.5, (.90, 1.28)                 # of the high ones those with five storeys have 0.9 times this share (86 of 250), those with more 1.28 times (74 of 135)
 SECESSION_YEARS, SECESSION_SHARE_DATED = (1899, 1914), 0.54       # share among houses that are known to be from these years: 13 of 24
+
+
+def secession_share(quarter, levels):
+    """How many of the houses from before 1920 with so many storeys are secession, 0 to 1."""
+    low, high = SECESSION_SHARE_OF.get(quarter, SECESSION_SHARE)
+    return high * SECESSION_BY_HEIGHT[int(levels > VERY_HIGH)] if levels > HIGH else low
 
 
 def style_of(k, use, period, tags, s, levels, year_, name, kind, inside, dice, brick, height):
@@ -323,7 +332,7 @@ def style_of(k, use, period, tags, s, levels, year_, name, kind, inside, dice, b
         return "villa" if villa else "house"
     if free and kind == "v" and period in "EM" and levels[k] < 3.6 and area < 700:
         return "villa"
-    share = SECESSION_SHARE_OF.get(name, SECESSION_SHARE)[int(levels[k] > HIGH)] if not year_ else SECESSION_SHARE_DATED if SECESSION_YEARS[0] <= year_ <= SECESSION_YEARS[1] else 0
+    share = secession_share(name, levels[k]) if not year_ else SECESSION_SHARE_DATED if SECESSION_YEARS[0] <= year_ <= SECESSION_YEARS[1] else 0
     if period == "E" and dice < share:
         return "secession"
     return BY_PERIOD[period]

@@ -2,7 +2,7 @@
 
 Writes BUILD/walls.pkl for the buildings of the core: id -> list of (e0, n0, e1, n1, z0, z1, kind). Seen from above the outside is on the
 right-hand side of the way from the first to the second point. Heights are metres above the ground of the building.
-  kind 0  street side: a street lies in front of it, with no building between
+  kind 0  street side: a street lies in front of it, with no building between; or, for a house in a closed block without such a side, the longest wall with open ground before it (a square, a park)
        1  courtyard: in a hole of the outline, or the back of a house in a closed block
        2  exposed party wall, no windows: the part of a wall above a lower neighbour, or the side of a house in a row next to a gap
        3  any other open side
@@ -30,6 +30,7 @@ NOT_STREETS = {"rail", "tram", "light_rail", "service"}
 TENEMENTS = {"eclectic", "secession", "baroque", "palace", "modern30", "socreal"}
 IN_BLOCK = 0.10            # share of the outline that touches neighbours above which a house belongs to a closed block
 FIRE_WALL = 6.0            # m, shortest side wall next to a gap that counts as a fire wall
+SAME_WAY = 0.9             # cosine of the angle up to which walls belong to the same front
 BESIDE_MODEL = 0.2         # m, such a fire wall begins here; pack_buildings.py takes walls below 0.5 m down into the ground
 LOW_ANNEX = 0.45           # a neighbour lower than this share of the wall is an annex: there are windows above it
 STREET, YARD, PARTY, OPEN = range(4)
@@ -97,13 +98,14 @@ def in_front(edges, polys):
     return far[0] < far[1], far[1]
 
 
-def sides(edges, buildings, covered, street):
-    """Kind of every wall without a look at its neighbours above the roof."""
+def sides(edges, buildings, covered, street, free):
+    """Kind of every wall without a look at its neighbours above the roof.  free: no building stands within STREET_REACH before it"""
     n = len(buildings)
     contact = np.bincount(edges.owner, covered, n) / np.bincount(edges.owner, edges.length, n)
     tenement = np.array([b["style"] in TENEMENTS for b in buildings])
     block = (contact > IN_BLOCK)[edges.owner]
     kind = np.where(edges.inner, YARD, np.where(street, STREET, np.where(block & tenement[edges.owner], YARD, OPEN)))
+    bare = covered < 0.2 * edges.length
     # side of a house in a row, next to a gap: beside a street side, at a right angle to it, and not looking at a street
     index = np.arange(len(kind))
     before, after = index - 1, index + 1
@@ -113,8 +115,21 @@ def sides(edges, buildings, covered, street):
     ring_last = np.minimum.accumulate(np.where(ends, index, len(index))[::-1])[::-1]
     before, after = np.where(starts, ring_last, before), np.where(ends, ring_first, after)
     square = lambda k: (np.abs((edges.u * edges.u[k]).sum(1)) < 0.3) & (kind[k] == STREET)
-    gap = block & tenement[edges.owner] & ~edges.inner & (kind != STREET) & (edges.length > FIRE_WALL) & (covered < 0.2 * edges.length)
-    return np.where(gap & (square(before) | square(after)), PARTY, kind)
+    gap = block & tenement[edges.owner] & ~edges.inner & (kind != STREET) & (edges.length > FIRE_WALL) & bare
+    kind = np.where(gap & (square(before) | square(after)), PARTY, kind)
+    kind[fronts_on_squares(edges, kind, free & bare & (edges.length > FIRE_WALL), n)] = STREET          # last: its sides keep their windows
+    return kind
+
+
+def fronts_on_squares(edges, kind, free, n):
+    """Numbers of the walls that are the front of a house although no street lies before them: the map draws squares and parks as areas.  Such a house has no street side and no other open side, and free walls;
+    its front are the longest of these and those that look the same way."""
+    has_front = np.bincount(edges.owner, np.isin(kind, [STREET, OPEN]) & (edges.length > FIRE_WALL), n) > 0
+    k = np.flatnonzero(free & (kind == YARD) & ~edges.inner & ~has_front[edges.owner])
+    k = k[np.lexsort((edges.length[k], edges.owner[k]))]
+    longest = np.zeros(n, int)
+    longest[edges.owner[k]] = k                                    # the last one of each house stays, the longest
+    return k[(edges.u[k] * edges.u[longest[edges.owner[k]]]).sum(1) > SAME_WAY]
 
 
 def visible(length, z0, z1, stretches):
@@ -155,10 +170,11 @@ def build(buildings, gone=frozenset()):
     edge, other = c[:, 0].astype(int), c[:, 3].astype(int)
     covered = np.minimum(np.bincount(edge, c[:, 2] - c[:, 1], len(edges.length)), edges.length)
     mine = np.flatnonzero(core[edges.owner])
-    street = np.zeros(len(edges.length), bool)
+    street, free = np.zeros((2, len(edges.length)), bool)
     look = Subset(edges, mine)
-    street[mine], _ = in_front(look, polys)
-    kind = sides(edges, buildings, covered, street)
+    street[mine], far = in_front(look, polys)
+    free[mine] = np.isinf(far)
+    kind = sides(edges, buildings, covered, street, free)
     stretches = collections.defaultdict(list)
     for e, a, b, o in zip(edge, c[:, 1], c[:, 2], other):
         i = edges.owner[e]
