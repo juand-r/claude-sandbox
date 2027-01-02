@@ -70,7 +70,8 @@ List of dicts, one for each building or building part that is drawn:
 | `roof_mat` | `tile_red tile_brown tile_grey slate metal_green metal_grey metal_red bitumen gravel concrete glass grass` |
 | `style` | code below |
 | `year` | year of construction or None |
-| `color`, `roof_color` | `#rrggbb` when the source gives one, else None |
+| `color` | `#rrggbb` when the source gives one, else None |
+| `roof_color` | `#rrggbb` of the clean covering; the shader lays dust and lichen on it. From a tag, else from the aerial photograph. None only where the photograph was not asked (`buildings.py first`, houses drawn in the map after it was read) |
 | `use` | `apartments house office retail public church industrial garage hotel transport sport other` |
 | `name`, `street`, `number` | strings or None |
 | `landmark` | key of the landmark this building belongs to, else None. Only information: the packer drops what a finished model lists in `replaces` (docs/LANDMARK_KIT.md) |
@@ -80,6 +81,10 @@ low: Castle, Vizivaros, old Obuda), `modern30` (1920-1945), `socreal` (1945-1960
 `panel` (prefabricated housing estate), `new_res` (after 1990, flats), `new_office` (after 1990, glass), `villa` (old detached
 villa), `house` (detached family house), `industrial_brick`, `industrial_shed`, `shed` (garage, hut), `church`,
 `palace` (historic public building), `box` (supermarket, mall, hall), `glasshouse`.
+
+### roofs_seen.npz (owner: roofs)
+What the aerial photographs show of each roof, made by `roofs_seen.py` and read by `buildings.py` through `roofs_table.py` ([aerial.md](sources/aerial.md)). `buildings.py` stops without it. The arrays are described at the head of `roofs_seen.py`.
+`roofs_overruled.tsv` is written by `buildings.py`: tags of the map that the photograph plainly contradicts.
 
 ### roofs.pkl (owner: roofs)
 Dict `id -> {"v": float32 [k,3], "f": uint16 [m,3], "kind": uint8 [m]}`: roof surface, `v` = (e, n, metres above the building's

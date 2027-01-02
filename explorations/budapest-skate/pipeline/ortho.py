@@ -165,7 +165,13 @@ def crop(e0, n0, e1, n1, pixel=FINE, year=2016):
     c, r = np.arange(0, w + step, step) + 0.5, np.arange(0, h + step, step) + 0.5
     C, R = np.meshgrid(c, r)
     y, x = to_eov(e0 + C * pixel, n1 - R * pixel)
-    grid = lambda v: cv2.warpAffine(v.astype(np.float64), np.float32([[step, 0, 0], [0, step, 0]]), (w, h), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    (i, f), (j, g) = (np.divmod(np.arange(n), step) for n in (w, h))
+    f, g = f / step, g[:, None] / step
+
+    def grid(v):                                                    # between the points of the coarse grid; warpAffine() would round to two pixels
+        v = v[:, i] * (1 - f) + v[:, i + 1] * f
+        return v[j] * (1 - g) + v[j + 1] * g
+
     out = np.zeros((h, w, 3), np.uint8)
     for path, left, bottom, right, top in pictures(year):
         if y.max() < left or y.min() > right or x.max() < bottom or x.min() > top:
@@ -178,8 +184,11 @@ def crop(e0, n0, e1, n1, pixel=FINE, year=2016):
                 continue
             c0, c1 = max(0, int(col[inside].min()) - 2), min(d.width, int(col[inside].max()) + 4)
             r0, r1 = max(0, int(row[inside].min()) - 2), min(d.height, int(row[inside].max()) + 4)
-            a = np.moveaxis(d.read(window=((r0, r1), (c0, c1))), 0, 2)
-            q = cv2.remap(a, col - c0, row - r0, cv2.INTER_AREA if pixel > 1.5 * res else cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+            k = max(1, int(pixel / res / 1.2))                      # remap() takes single pixels: for a coarse picture it gets the means of k x k of them
+            r1, c1 = min(d.height, r1 + (r0 - r1) % k), min(d.width, c1 + (c0 - c1) % k)
+            r0, c0 = r0 - (r0 - r1) % k, c0 - (c0 - c1) % k          # at the edge of the sheet the window grows to the other side
+            a = np.moveaxis(d.read(window=((r0, r1), (c0, c1)), out_shape=(d.count, (r1 - r0) // k, (c1 - c0) // k), resampling=rasterio.enums.Resampling.average), 0, 2)
+            q = cv2.remap(a, (col - c0 + 0.5) / k - 0.5, (row - r0 + 0.5) / k - 0.5, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
             out[inside] = q[inside]
     return out
 

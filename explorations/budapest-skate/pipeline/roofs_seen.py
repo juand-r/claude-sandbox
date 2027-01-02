@@ -4,7 +4,7 @@ The photograph of 2016 shows four pixels for each square metre of a roof.  roofs
 
 1  flat or pitched     boosted trees learn it from the roofs whose form is in the map and from those read by eye (roofs_read.tsv).  Tags that the photograph plainly contradicts are left out of the lesson.
 2  gabled, hipped ...  the same, learned from the tagged roofs that slope.  It counts only where it is sure (SURE).
-3  covering            learned from the roofs read by eye.  A flat roof has no tiles, and one that slopes has no gravel.
+3  covering            learned from the roofs read by eye.  A flat roof has no tiles, and one that slopes has no gravel.  The covering and the roofs of the neighbours have a say in step 1 as well.
 4  colour              the mean of the pixels of the larger covering, in the light of the photograph.  roofs_table.py makes of it the colour of the clean material, which the shader of the roofs then ages.
 5  since 2016          a roof that has another colour in the photograph of 2025 (roofs_later.py) gets that one.
 6  the rest            a house without enough pixels (too small, under trees, built later) gets form, covering and colour of a house of the same style and about the same size in the neighbourhood, drawn by a dice: so
@@ -57,10 +57,11 @@ ON_FLAT = {"white": "bitumen", "metal_green": "bitumen"}                        
 ON_SLOPE = {"white": "metal_grey", "concrete": "tile_grey", "gravel": "tile_grey"}   # and on one that slopes
 NEVER_FLAT, NEVER_SLOPE = buildings_roof.TILED, ("gravel", "concrete", "grass")
 PITCHED = ("gabled", "hipped", "half-hipped", "mansard", "pyramidal", "skillion")
-DOZEN, AROUND, CHANGED, VISIBLY = 12, 40, 5.0, 30.0       # since 2016: pixels of 2025 from which a colour counts; roofs around one that show how the light of the two pictures differs there; a roof has changed if its
-                                                         # colour is so many times farther from the expected one than usual, and so much (0 to 255) that one sees it
+DOZEN, AROUND, CHANGED = 12, 40, 2.5                      # since 2016: pixels of 2025 from which a colour counts; roofs around one that show how the light of the two pictures differs there; a roof has changed if its
+                                                         # colour is so many times farther from the expected one than usual, and brighter.  Of 24 such roofs 22 had a new covering; a darker colour mostly means a shadow or a tree
 LEAF, DEEP = 0.05, 50.0                # share of green above the mean of the colours, and brightness, beyond which a colour of 2025 is that of a tree or a shadow
 ALIKE = 15                             # roofs of the same colour that say what covers a changed one
+NEIGHBOURS = 12                        # seen houses of the same style around one that have a say in its form: whole streets of villas were built with flat roofs
 NEAR, TWICE, DONORS = 300.0, 0.7, 12   # m; difference of the logarithm of the area (twice as large) that counts like so many metres; seen houses from which an unseen one draws its roof
 
 def readings():
@@ -142,7 +143,7 @@ class Coverings:
         sure = [(k, form, [w for w in words if w != "none"]) for k, form, words in read if words[0] not in ("none", "unknown")]
         self.flat, self.read = flat, [r for r in sure if f["pixels"][r[0]] >= ENOUGH]
         self.names = np.unique([c for r in self.read for c in r[2]])
-        self.like = self.X[:, len(OF_COVERING):]
+        self.like, self.around, self.square = self.X[:, len(OF_COVERING):], around(H, flat), squares(H, np.arange(len(flat)))
 
     def learn(self, read):
         rows = [(k, c, w) for k, _, cs in read for c, w in zip(cs, SPLIT[len(cs)])]
@@ -165,9 +166,8 @@ class Coverings:
         return out
 
     def evidence(self, k, p):
-        q = np.clip(self.flat[k], 0.01, 0.99)
         some = lambda *names: p[:, np.isin(self.names, names)].sum(1)
-        return np.column_stack([np.log(q / (1 - q)), some("bitumen", "concrete", "gravel", "white", "grass"), some("tile_red", "tile_brown", "metal_red"), some("tile_grey", "slate", "metal_grey", "metal_green"), self.like[k]])
+        return np.column_stack([odds(self.flat[k]), self.around[k], some("bitumen", "concrete", "gravel", "white", "grass"), some("tile_red", "tile_brown", "metal_red"), some("tile_grey", "slate", "metal_grey", "metal_green"), self.like[k]])
 
     def all(self, seen):
         """For the houses seen (numbers): likelihood of each covering, and that the roof is flat with the covering considered."""
@@ -175,10 +175,35 @@ class Coverings:
         words = [r[2] for r in self.read]
         top = self.names[p.argmax(1)]
         known = [i for i, r in enumerate(self.read) if r[1] != "unknown"]
-        level = LogisticRegression(alpha=3.0, max_iter=5000).fit(self.evidence([self.read[i][0] for i in known], p[known]), [self.read[i][1] == "flat" for i in known])
+        house, is_flat = np.array([self.read[i][0] for i in known]), np.array([self.read[i][1] == "flat" for i in known])
+        make = lambda: LogisticRegression(alpha=3.0, max_iter=5000)
+        X = self.evidence(house, p[known])
+        level = make().fit(X, is_flat)
+        right = (crossed(X, is_flat, self.square[house], make)[:, 1] > 0.5) == is_flat
+        print(f"flat or pitched with the covering and the neighbours considered: {right.mean():.1%} of {len(known)} roofs read by eye when they were not learned; {right[is_flat].mean():.1%} of the flat ones, {right[~is_flat].mean():.1%} of the others")
+        alone = (crossed(np.delete(X, 1, 1), is_flat, self.square[house], make)[:, 1] > 0.5) == is_flat
+        print(f"DEV without the neighbours: {alone.mean():.1%}; {alone[is_flat].mean():.1%} of the flat ones, {alone[~is_flat].mean():.1%} of the others; weights {level.coef_[0].round(2)}")
         print(f"covering: {len(words)} roofs read by eye, {np.mean([t == w[0] for t, w in zip(top, words)]):.1%} get the first word, {np.mean([t in w for t, w in zip(top, words)]):.1%} one of the words when they were not learned", flush=True)
         q = self.say(self.learn(self.read), seen)
         return q, level.predict_proba(self.evidence(seen, q))[:, 1]
+
+
+def odds(p):
+    p = np.clip(p, 0.01, 0.99)
+    return np.log(p / (1 - p))
+
+
+def around(H, flat):
+    """How flat the next NEIGHBOURS seen houses of the same style are [n]: mean logarithm of the odds."""
+    out, here = np.zeros(len(flat)), np.column_stack([H["e"], H["n"]])
+    for style in np.unique(H["style"]):
+        every = np.flatnonzero(H["style"] == style)
+        known = every[np.isfinite(flat[every])]
+        if len(known) > NEIGHBOURS:
+            near = known[cKDTree(here[known]).query(here[every], NEIGHBOURS + 1)[1]]
+            others = near != every[:, None]
+            out[every] = (odds(flat[near]) * others).sum(1) / others.sum(1)
+    return out
 
 
 def best(names, p, means, never):
@@ -214,7 +239,9 @@ def neighbour(H, seen, have, dice):
 
 
 def since(H, later, lies):
-    """The roofs that have another colour in 2025 than in 2016, or that were not there yet: their numbers and their colour in 2025 [k, 3] as the photograph of 2016 would show it.  lies [n]: a roof was there in 2016."""
+    """The roofs that have another colour in 2025 than in 2016, or that were not there yet: their numbers and their colour in 2025 [k, 3] as the photograph of 2016 would show it.  lies [n]: a roof was there in 2016.
+
+    The two pictures agree badly in brightness (correlation 0.3) and fairly in tint (0.7), so only great changes can be told."""
     k = np.flatnonzero(later["count"] >= DOZEN)
     new, old = later["rgb"][k], later["same"][k]
     steps = np.linspace(0, 1, 26)
@@ -230,8 +257,9 @@ def since(H, later, lies):
     rest -= light
     ways = np.column_stack([rest.mean(1), rest[:, 0] - rest[:, 2], rest[:, 1] - (rest[:, 0] + rest[:, 2]) / 2])          # brightness, red against blue, green against both
     usual = 1.4826 * np.median(np.abs(ways[sure]), axis=0)
-    other = (np.linalg.norm(ways / usual, axis=1) > CHANGED * np.sqrt(3)) & (np.linalg.norm(rest, axis=1) > VISIBLY)
-    colour = np.column_stack([np.interp(new[:, c] - light[:, c], line[c][1], line[c][0]) for c in range(3)])
+    other = (np.linalg.norm(ways / usual, axis=1) > CHANGED * np.sqrt(3)) & (ways[:, 0] > 0)
+    tones = [np.quantile(x[sure], steps, axis=0) for x in (new - light, old)]                      # the same share of all roofs is darker than a tone in the one picture and than its counterpart in the other
+    colour = np.column_stack([np.interp(new[:, c] - light[:, c], tones[0][:, c], tones[1][:, c]) for c in range(3)])
     roof = ((3 * colour[:, 1] - colour.sum(1)) / colour.sum(1) < LEAF) & (colour @ F.GREY > DEEP)
     take = (other | ~lies[k]) & roof
     print(f"since 2016: {len(k)} roofs have {DOZEN} pixels in the photograph of 2025; {(other & lies[k] & roof).sum()} have another colour ({(other & lies[k] & roof & H['core'][k]).sum()} in the regions of the game), {(~lies[k] & roof).sum()} were "

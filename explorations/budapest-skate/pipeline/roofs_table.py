@@ -17,14 +17,15 @@ python roofs_later.py          their colours in 2025
 python roofs_seen.py           makes the table
 python buildings.py from assemble"""
 CONTRADICTS = 0.05       # a tag is plainly wrong if the photograph gives it less than this: likelihood of its form, share of the pixels with its colour
+STEEP_RIM = ("mansard", "dome", "onion", "round")        # from above such a roof may look flat: no contradiction
 LOST = 0.01              # share of the houses that may be missing in the table: they were drawn in the map after it was made
 WARM = (0.12, 340 / 360, 60 / 360)                # saturation and hues from which a colour is that of clay
 # From the light of the photograph to the colour of the clean material.  All of it was measured in pictures of the game from straight above and in the photograph of the same twelve places (docs/sources/aerial.md).
-EXPOSURE = 1.08                                   # the same asphalt is so much brighter in the game than in the photograph
-SUNLIGHT, HAZE = {"slope": 1.70, "flat": 1.94}, 0.05            # a surface in the game, seen from above: colour * sunlight + haze
+EXPOSURE = 1.19                                   # asphalt is so much brighter in the game than in the photograph, mean of all carriageways of the city (roofs_look.py counts them)
+LIGHT = {"slope": (1.60, 0.075), "flat": (2.23, 0.035)}         # a surface in the game, seen from above: colour * first + second (haze and the sky in its shine)
 LICHEN = np.array([0.150, 0.130, 0.108])          # as in web/src/world/shaders.js
-AGED = {**{k: (0.53, 0.31 * LICHEN) for k in TILED},            # what the shader makes of a clean colour: share of it that stays, and what is added: dust and lichen on tiles, the sky in grey sheets
-        "metal_grey": (0.53, np.array([0.106, 0.106, 0.110])), **{k: (0.97, np.zeros(3)) for k in ("metal_green", "metal_red", "bitumen", "gravel", "concrete", "grass", "glass")}}
+AGED = {**{k: (0.55, 0.31 * LICHEN) for k in TILED},            # what the shader makes of a clean colour: share of it that stays, and what is added: dust and lichen on tiles, the sky in grey sheets
+        "metal_grey": (0.62, np.full(3, 0.080)), **{k: (0.92, np.zeros(3)) for k in ("bitumen", "glass", "grass")}, **{k: (0.88, np.zeros(3)) for k in ("metal_green", "metal_red", "concrete", "gravel")}}
 DARKEST, BRIGHTEST, STEP = 0.012, 0.80, 5         # limits of a clean colour, linear; its steps in the table, 0 to 255: finer ones nobody sees, and they would only fill the pack
 AFAR = (np.array([0.53, 0.52, 0.51]), 0.31 * LICHEN, 1.25)      # roofAfar() in shaders.js: what far.js does to a colour that is so many times redder than blue
 
@@ -42,7 +43,8 @@ def to_screen(c):
 def clean(light, covering, flat):
     """'#rrggbb' of the clean material that looks in the game like a roof with this colour in the photograph.  light: linear, 1 = white."""
     stays, added = AGED[covering]
-    surface = (np.asarray(light, float) * EXPOSURE - HAZE) / SUNLIGHT["flat" if flat else "slope"]
+    sun, haze = LIGHT["flat" if flat else "slope"]
+    surface = (np.asarray(light, float) * EXPOSURE - haze) / sun
     c = np.clip((surface - added) / stays, DARKEST, BRIGHTEST)
     return "#%02x%02x%02x" % tuple(min(255, int(round(v * 255 / STEP) * STEP)) for v in to_screen(c))
 
@@ -90,7 +92,7 @@ class Seen:
 
     def contradicts_shape(self, k, tag):
         """Does the photograph plainly show that a roof is flat, or is not, against the tag?"""
-        if not self.knows(k) or not self.of("plain", k):
+        if not self.knows(k) or not self.of("plain", k) or tag in STEEP_RIM:
             return False
         flat = self.of("flat", k)
         wrong = (flat if tag == "flat" else 1 - flat) < CONTRADICTS

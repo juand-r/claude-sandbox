@@ -57,7 +57,8 @@ def test_clean_colour_ages_to_the_photograph():
     for covering, flat in (("tile_red", False), ("tile_grey", False), ("metal_grey", False), ("bitumen", True)):
         stays, added = T.AGED[covering]
         surface = stays * T.linear(rgb(T.clean(T.linear(ROOF / 255), covering, flat)) / 255) + added
-        again = 255 * T.to_screen((surface * T.SUNLIGHT["flat" if flat else "slope"] + T.HAZE) / T.EXPOSURE)
+        sun, haze = T.LIGHT["flat" if flat else "slope"]
+        again = 255 * T.to_screen((surface * sun + haze) / T.EXPOSURE)
         assert np.abs(again - ROOF).max() <= T.STEP, (covering, again)
 
 
@@ -91,6 +92,7 @@ def test_a_tag_wins_unless_plainly_contradicted():
     seen = Photograph(flat=0.01, shape="gabled")
     assert form("flat", seen) == ("gabled", False) and len(seen.overruled) == 1
     assert form("gabled", Photograph(flat=0.99)) == ("flat", False)
+    assert form("mansard", Photograph(flat=0.99)) == ("mansard", True), "the top of a mansard is nearly flat"
 
 
 def test_without_a_tag_the_photograph_decides():

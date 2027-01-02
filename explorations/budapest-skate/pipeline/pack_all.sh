@@ -8,6 +8,7 @@
 #   heights of the ground, bridges      all steps
 #   landing stages                      landing_stages.py, pack_props.py, pack_lines.py, pack_trees.py, pack_lamps.py, pack_traffic.py ships, pack.py
 #   houses, walls, roofs                from pack_buildings.py on
+#   what is read in aerial photographs  first roofs_seen.py (and before it what docs/sources/aerial.md lists), then from step 5 on; buildings.py stops without BUILD/roofs_seen.npz
 #   furniture, lamps, trees             pack_props.py, pack_lamps.py (always both: a lamp and its light move together), pack_walks.py, pack.py near
 #   timetable                           pack_transit.py times, then pack_wires.py, pack_props.py, pack_lamps.py, pack.py near
 #   shops of the map (objects.pkl)      facade_table.py (a house with a shop needs a shop front), pack_buildings.py, then as for shop fronts
