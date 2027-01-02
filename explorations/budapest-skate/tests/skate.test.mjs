@@ -179,6 +179,10 @@ test('moved off a thing that stands where he arrived, he is not put behind a wal
   g.solid.world.add('bench', new Mesh().box(-0.7, -5, 4, 5, 100, 101, { side: SURF.prop, top: SURF.prop }).chunk()); for (let i = 0; i < 30; i++) g.frame();          // 1.7 m from the pocket, 4 m from the street
   const p = g.player.pos; assert.ok(p[0] < -3.2 || p[0] > 4.2 || Math.abs(p[2]) > 5.2 && p[0] > -0.8, `beside the bench and not between the walls: ${p.map((v) => v.toFixed(1))}`);
 });
+test('he waits for the walls round the place where he is put, but not behind the title, where nobody fetches them, and not for ever', async () => {
+  const put = async (early, there) => { const g = await stage(plain(C.quay)); let frames = 0; g.early = early; g.landmarks = { done: true, ready: () => frames >= there }; g.skate.place(0, 0, 0.5); while (g.skate.waiting && frames < 5000) { g.frame(); frames++; } return frames; };
+  assert.ok(await put(true, Infinity) < 5, 'the title does not wait for him'); const n = await put(false, 200); assert.ok(n >= 200 && n < 205, `he waits until they are there: ${n}`); assert.ok(await put(false, Infinity) < 1000, 'he waits for ever');
+});
 test('put on a bridge that is still on its way he waits for it instead of standing on the quay below; when none comes he takes the quay', async () => {
   const deck = new Mesh().level(-6, -60, 6, 60, GROUND + 9, C.bridge_deck), on = async (late) => {
     const g = await stage(plain(C.quay)); g.landmarks = { done: false }; g.skate.place(0, 0, 0.5, GROUND + 9); for (let i = 0; i < 700; i++) g.frame(); assert.ok(g.skate.waiting, 'he waits'); assert.equal(g.skate.stands, false);

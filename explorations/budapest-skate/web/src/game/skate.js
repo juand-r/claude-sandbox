@@ -20,7 +20,7 @@ import { Room, AWAY } from './skate_room.js';
 import { newCursor } from '../world/edges.js';
 
 const START = { x: 1090, z: -420, yaw: 1 };                        // used when nobody has called place(): beside the Basilica
-const LOW = 1, LATE = 3600;                                        // metres that a place may lie lower than asked for while bridges are still on their way; frames until nobody waits for them any more
+const LOW = 1, LATE = 3600, WALLS = 900;                            // metres that a place may lie lower than asked for while bridges are still on their way; frames until nobody waits for them any more, and for the walls round a place
 const CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];              // of a square with half the side AWAY: smaller than a tile of the city, so it lies on the tiles of its corners
 const SAFE = 24, SAFE_WAY = 4;                                     // places that he remembers, metres between two of them
 const NEAR = 0.8;                                                  // metres from the middle of his body to something that he only just misses
@@ -185,7 +185,7 @@ export class Skate {
   arrive() {
     const w = this.waiting, solid = this.g.solid, G = this.body.ground, p = this.p;
     if (!solid.ready(w.x, w.z)) return;
-    if (w.y === undefined && !this.around(w) && ++w.late < LATE) return;
+    if (w.y === undefined && !this.g.early && !this.around(w) && ++w.late < WALLS) return;          // early: behind the title nobody fetches the landmarks yet, and the title would wait for him
     const found = w.y === undefined ? this.street(w.x, w.z) : this.body.under(w.x, w.z, w.y + 0.3), more = this.g.landmarks?.done === false && ++w.late < LATE;
     if (found && more && w.y - G.y > LOW) return;                  // so far only the quay is there: the bridge over it comes later than the city
     if (!found) {
