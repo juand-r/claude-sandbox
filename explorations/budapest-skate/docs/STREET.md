@@ -101,6 +101,9 @@ Signs on models: a landmark carries no name of today in its shape. What hangs on
 balcony. `instead_of` names the shops of the map whose signs these are, so that the rules hang nothing for them a second time. The place is given in the frame of the model, in metres; find it with the preview of the model beside the
 photograph. Afterwards run `pack_names.py words`, `pack_names.py` and `pack.py near`.
 
+A new word or a new colour in the tables of signs changes the check that the game makes between `names/words.bin` and the signs of a region. After such a change `pack_names.py words`, `pack_names.py` and `pack.py near` must run
+for all regions, not only for the one with the new sign: a region with older signs stops the game with an error.
+
 ### Kádár étkezde, Klauzál tér 9 (map: n2317052576, house r18298518)
 
 Looked at: three photographs of the room (one of them looks out through the entrance, a certificate for 2026 hangs in another) and one of the front that the owner of the game sent in December 2026; the one of the front comes from the web, maker and year unknown,
