@@ -524,8 +524,7 @@ def street_roof(k):
             k.lathe([(2.15, 17.0), (2.15, 17.5), (0.0, 17.7)], 10, 9.25, -37.9)
     with k.use("trim"):                                                # sides and back of the gable above the roofs
         k.box(XB - X0, 0.35, 1.4, CX, FY + 0.72, 15.95)
-        with k.along((XB, FY), (XB, FY + 4.4)) as L:
-            k.wall(L, 2.0, (), 0, 0, 15.5)
+        k.box(0.3, 4.0, 2.0, XB - 0.15, FY + 2.4, 15.5)
     with k.use("render"):
         with k.along((X1, -29.5), (X0, -29.5)) as L:
             s8.wall(k, L, zb + 1.5, [rect(L * (i + 0.5) / 7, z, 1.1, 1.8) for i in range(7) for z in (7.4, 11.4)] if k.lod < 2 else [], 0.2, 0, -1.5)
