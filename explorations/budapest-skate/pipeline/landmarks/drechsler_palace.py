@@ -179,7 +179,7 @@ def storeys(k, x0, x1, items, lesenes, skip=None, rich=True, flat=False):
             q.plane(k, g)
     rest = wall.difference(shapely.union_all(white + strips))
     with k.use("brick"):
-        cuts = [S1, S1 + 0.25, S3 - 0.6, S3 + 0.65, FRIEZE - 0.5, FRIEZE + 0.2] if k.lod == 0 else [S1, FRIEZE + 0.2]
+        cuts = [S1, S1 + 0.25, S3 - 0.6, S3 + 0.65, FRIEZE - 0.5, FRIEZE + 0.2] if k.lod == 0 else [S1, FRIEZE - 0.5, FRIEZE + 0.2] if k.lod == 1 else [S1, FRIEZE + 0.2]
         for a, b in zip(cuts[:-1], cuts[1:]):                          # the dark under a ledge stays in a strip of its own
             q.plane(k, rest.intersection(s8.box_poly(x0, a, x1, b)))
     if k.lod == 0 and rich:

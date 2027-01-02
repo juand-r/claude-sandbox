@@ -197,7 +197,7 @@ def hood(k, x, r, spring, r_out, z_out, foot, n_ribs, cut=None, wide=0.14, scrol
             s8.relief(k, ring, 0.06)
         return
     with k.use("arab"):
-        s8.relief(k, ring, 0.03)
+        q.plane(k, ring, -0.03) if rope and r > 1.0 else s8.relief(k, ring, 0.03)                  # its sides stand behind the rope and the raised edge
     with k.use("terra"):                                               # raised edge of the carved border round the opening
         for r0, r1 in ((r, r + 0.045), (r + wide - 0.02, r + wide + 0.025)) if r > 1.0 else ():
             edge = Polygon(q.arch_line(x, foot, spring, r1, n)).difference(Polygon(q.arch_line(x, foot - 1, spring, r0, n)))
@@ -206,11 +206,16 @@ def hood(k, x, r, spring, r_out, z_out, foot, n_ribs, cut=None, wide=0.14, scrol
     with k.use("cream"):
         step = (180 - 2 * low) / n_ribs
         inside = outer.difference(Polygon(q.arch_line(x, foot - 1, spring, r + wide, n))).buffer(-0.02)
+        wedge = lambda i, part: Polygon([(x, spring), *q.arc(x, spring, r_out + 1, r_out + 1, low + step * (i + 0.5 - part), low + step * (i + 0.5 + part), 2)])
         for i in range(0, n_ribs, 2):
-            m = low + step * (i + 0.5)
-            p = Polygon([(x, spring), *q.arc(x, spring, r_out + 1, r_out + 1, m - step * 0.44, m + step * 0.44, 2)]).intersection(inside).simplify(0.03)
+            p = wedge(i, 0.44).intersection(inside).simplify(0.03)
             if p.area > 0.02:
-                s8.relief(k, p, 0.055)
+                s8.relief(k, p, 0.075)
+    with k.use("arab"):                                                # the stones of brick have corners of their own in the open: those of the ring behind them are covered and dark, and at dusk the stripes were black
+        for i in range(1, n_ribs, 2):
+            p = wedge(i, 0.5).intersection(inside.buffer(-0.06)).simplify(0.03)
+            if p.area > 0.01:
+                q.plane(k, p, -0.045)
     if rope:
         line = q.arch_line(x, foot, z_out, r_out, n)
         if cut is not None:
@@ -649,7 +654,7 @@ def tower(k, s):
         with k.use("terra"):                                           # brick clay between the upper stripes and the ring of the lower cornice
             eight(k, x, YS, [(0.76, WING_TOP - 0.4), (0.86, WING_TOP - 0.1)], near)
     with k.use("arab"):
-        eight(k, x, YS, [(0.8, WING_TOP - 0.05), (0.8, TOP - 0.3)], range(8) if k.lod < 2 else near)
+        eight(k, x, YS, [(0.8, z) for z in ((WING_TOP - 0.05, WING_TOP + 0.3, TOP - 0.7, TOP - 0.3) if k.lod == 0 else (WING_TOP - 0.05, TOP - 0.3))], range(8) if k.lod < 2 else near)   # corners in the open for the baked light
     with k.use("sheet"):
         if k.lod < 2:
             eight(k, x, YS, [(0.8, TOP - 0.34), (0.92, TOP - 0.28), (0.95, TOP - 0.12), (0.95, TOP - 0.02), (0.78, TOP + 0.08)])

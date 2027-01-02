@@ -32,7 +32,7 @@ PAINT = "#dedbd0"
 
 
 def materials(k):
-    k.material("brick", "#9b5145", pattern="brick", size=(0.27, 0.078), color2="#7d463c", color3="#8a3d31", vary=0.1)
+    k.material("brick", "#9d5c49", pattern="brick", size=(0.27, 0.078), color2="#86503f", color3="#8a4534", vary=0.1)
     k.material("trim", "#cbc6b7", vary=0.08)
     k.material("plaster", "#b7b09e", vary=0.1)
     k.material("relief", "#c3bdad", vary=0.07)
@@ -237,7 +237,7 @@ def cornice(k):
                 k.face([(-W, -0.06, TOP), (W, -0.06, TOP), (W, -0.06, EAVE - 0.3), (-W, -0.06, EAVE - 0.3)])
                 k.face([(-W, -0.06, EAVE - 0.3), (W, -0.06, EAVE - 0.3), (W, -0.75, EAVE - 0.05), (-W, -0.75, EAVE - 0.05)]); k.face([(-W, -0.75, EAVE - 0.05), (W, -0.75, EAVE - 0.05), (W, -0.75, EAVE + 0.08), (-W, -0.75, EAVE + 0.08)])
                 return
-            s8.block(k, -W, W, TOP, EAVE - 0.3, 0.06)
+            s8.block(k, -W, W, TOP, EAVE - 0.3, 0.06 if k.lod == 0 else 0.1)           # s8.block leaves out what is thinner than 0.1 m farther away
             k.sweep([(0.06, 18.41), (0.16, 18.43), (0.18, 18.55), (0.08, 18.62)], [(-W, 0), (W, 0)])
             k.sweep([(0.06, 19.3), (0.14, 19.32), (0.16, 19.4), (0.3, 19.46), (0.62, 19.5), (0.66, 19.58), (0.66, 19.64), (0.74, 19.7)], [(-W, 0), (W, 0)])
             if k.lod == 0:

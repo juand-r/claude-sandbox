@@ -56,7 +56,7 @@ def materials(k):
     k.material("steel", "#8b958f", rough=0.5, metal=0.2)
     k.material("lead", "#c9cbc2", rough=0.6)
     k.material("steps", "#8c5f54", rough=0.6, pattern="paving", size=(1.1, 0.6), color2="#6b5048", vary=0.12, line=0.008)
-    k.material("plaster", "#c0a065", vary=0.08)
+    k.material("plaster", "#b8a380", vary=0.08)
     k.material("metal", "#a3acae", rough=0.55, metal=0.2, pattern="seams", size=(0.6, 3.0), vary=0.05, line=0.02)
     k.material("roof", "#8c8a83", rough=0.95, vary=0.1)
     k.material("skylight", "#27333b", rough=0.1, kind="glass")
@@ -369,11 +369,11 @@ def frieze(k):
     """Ceramic band with the verse Genesis 28:17 in dark letters, a cornice of thirteen half discs above."""
     W = XR - XL
     with k.use("frieze"):
-        s8.block(k, XL, XR, FRIEZE, TOP if k.lod < 2 else TOP + 0.8, 0.12 if k.lod == 2 else 0.09)
+        s8.block(k, XL, XR, FRIEZE, TOP if k.lod < 2 else TOP + 0.8, 0.12 if k.lod else 0.09)           # s8.block leaves out what is thinner than 0.1 m at levels 1 and 2
         if k.lod == 2:
             return
         # Behind the letters two plain fields with their corners in the open: with corners behind the mouldings the baked light left a dark patch in which the letters could not be read
-        for z0, z1 in ((FRIEZE + 0.18, 20.08), (20.28, TOP - 0.1)):
+        for z0, z1 in ((FRIEZE + 0.18, 20.08), (20.28, TOP - 0.1)) if k.lod == 0 else ():
             q.plane(k, s8.box_poly(XL, z0 + q.CLEAR, XR, z1 - q.CLEAR), -0.12)
     with k.use("beige"):
         for z in (FRIEZE - 0.02, 20.08, TOP - 0.1):

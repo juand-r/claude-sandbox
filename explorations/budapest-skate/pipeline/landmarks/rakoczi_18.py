@@ -39,9 +39,10 @@ PAINT = "#dcdbd5"
 
 
 def materials(k):
-    k.material("brick", "#9f6a4e", pattern="brick", size=(0.3, 0.075), color2="#8a5c47", color3="#7a4b3c", vary=0.14)
+    k.material("brick", "#a67551", pattern="brick", size=(0.3, 0.075), color2="#91644a", color3="#7a4b3c", vary=0.14)               # between the sooty red of 2017 and the ochre of 2023
     k.material("stone", "#a78f84", pattern="ashlar", size=(1.9, 0.9), color2="#8f786e", color3="#ad9a8f", vary=0.1, line=0.006)
-    k.material("carved", "#93695d", vary=0.07)
+    k.material("carved", "#a07a6d", vary=0.07)
+    k.material("grooves", "#5f413a", vary=0.07)                                  # ground of the carved plates, lines of the signs on the attic
     k.material("plates", "#9c6f67", pattern="ashlar", size=(1.45, 0.62), color2="#7d554e", vary=0.05, line=0.02)
     k.material("pale", "#b5b1a5", vary=0.1)
     d.glass(k, "glass", "#2c343b", PAINT, size=(0.5, 1.9), line=0.08, lit=0.45)
@@ -72,16 +73,17 @@ def four_lights(k, o, y, n):
 
 def plate(k, x, z, w, h, kind):
     """Two columns of carved plates: arches, buttons and bars in a frame."""
+    with k.use("carved" if k.lod else "grooves"):
+        s8.relief(k, BOX(x - w / 2, z, x + w / 2, z + h), 0.05 if k.lod == 0 else 0.1)                            # s8.block and s8.relief: thinner parts are left out farther away
+    if k.lod:
+        return
     with k.use("carved"):
-        s8.relief(k, BOX(x - w / 2, z, x + w / 2, z + h), 0.05)
-        if k.lod:
-            return
         for s in (-1, 1):
-            c = x + s * w / 4; a = w / 4 - 0.07
+            c = x + s * w / 4; a = w / 4 - 0.05
             with k.at(0, -0.05):
                 ring = lambda u, v, t=0.05: BOX(c - u, v[0], c + u, v[1]).difference(BOX(c - u + t, v[0] + t, c + u - t, v[1] - t))
-                s8.relief(k, ring(a, (z + 0.1, z + h * 0.48)), 0.05); s8.relief(k, ring(a * 0.58, (z + 0.24, z + h * 0.4)), 0.05)
-                s8.relief(k, ring(a, (z + h * 0.53, z + h - 0.08)), 0.05)
+                s8.relief(k, ring(a, (z + 0.06, z + h * 0.48), 0.09), 0.05); s8.relief(k, BOX(c - a * 0.55, z + 0.28, c + a * 0.55, z + h * 0.37), 0.05)
+                s8.relief(k, ring(a, (z + h * 0.53, z + h - 0.04), 0.07), 0.05)
                 for i in range(2):
                     for t in (-1, 1):
                         s8.relief(k, BOX(c + t * a * 0.42 - 0.07, z + h * (0.6 + 0.19 * i), c + t * a * 0.42 + 0.07, z + h * (0.7 + 0.19 * i)), 0.05)
@@ -285,31 +287,34 @@ def crown(k):
             if k.lod == 2:
                 k.face([(a0, 0, 0), (a1, 0, 0), (a1, 0, H), (a0, 0, H)])
             else:
-                s8.wall(k, a1 - a0, H, [rect(x - a0, 1.35, w, 1.65) for x, w in wins], 0.3, a0, 0, glass=d.pane(k, "glass"))
+                s8.wall(k, a1 - a0, H, [rect(x, 1.6, w, 1.75) for x, w in wins], 0.3, a0, 0, glass=d.pane(k, "glass"))
         if k.lod == 2:
-            q.panes(k, [(x, 1.35, w, 1.6) for x, w in wins], -0.05, "glass_far")
+            q.panes(k, [(x, 1.6, w, 1.75) for x, w in wins], -0.05, "glass_far")
         else:
             for x, w in wins:
-                four_lights(k, rect(x, 1.35, w, 1.65), 0.3, 4 if w > 1.5 else 2)
+                four_lights(k, rect(x, 1.6, w, 1.75), 0.3, 4 if w > 1.5 else 2)
                 with k.use("hood"):
-                    s8.sheet(k, [(x - w / 2 - 0.25, -0.65, 3.3), (x + w / 2 + 0.25, -0.65, 3.3), (x + w / 2 + 0.2, 0, 3.72), (x - w / 2 - 0.2, 0, 3.72)], 0.015)
+                    s8.sheet(k, [(x - w / 2 - 0.25, -0.65, 3.08), (x + w / 2 + 0.25, -0.65, 3.08), (x + w / 2 + 0.2, 0, 3.52), (x - w / 2 - 0.2, 0, 3.52)], 0.015)
+                    k.face([(x - w / 2 - 0.25, -0.66, 3.02), (x + w / 2 + 0.25, -0.66, 3.02), (x + w / 2 + 0.25, -0.66, 3.12), (x - w / 2 - 0.25, -0.66, 3.12)])
         if k.lod == 0:
-            with k.use("plates"):                                      # raised signs on the plates: squares, triangles, bars
+            with k.use("grooves"):                                     # signs on the plates, in lines: squares, triangles, bars, fans
+                line = lambda p, w=0.05: q.plane(k, Polygon(p).difference(Polygon(p).buffer(-w, join_style=2)), -0.04)
                 i = 0
-                for z in (0.72, 1.5, 2.5, 4.05, 4.7):
-                    x = a0 + 0.7
+                for z in (0.75, 1.42, 2.1, 2.78, 3.92, 4.55, 5.15):
+                    x = a0 + 0.5 + 0.35 * (i % 2)
                     while x < a1 - 0.5:
-                        if not any(abs(x - wx) < ww / 2 + 0.55 for wx, ww in wins) or z > 3.0 or z < 0.8:
-                            kind = (i * 5 + round(z * 7)) % 4
+                        if not any(abs(x - wx) < ww / 2 + 0.62 for wx, ww in wins) or z > 3.7 or z < 1.0:
+                            kind = (i * 3 + round(z * 7)) % 4
                             if kind == 0:
-                                s8.relief(k, BOX(x - 0.17, z - 0.17, x + 0.17, z + 0.17).difference(BOX(x - 0.09, z - 0.09, x + 0.09, z + 0.09)), 0.05)
+                                line(BOX(x - 0.18, z - 0.18, x + 0.18, z + 0.18))
                             elif kind == 1:
-                                s8.relief(k, [(x - 0.3, z - 0.18), (x + 0.3, z - 0.18), (x, z + 0.2)], 0.05)
+                                line([(x - 0.4, z - 0.22), (x + 0.4, z - 0.22), (x, z + 0.24)])
                             elif kind == 2:
-                                s8.relief(k, BOX(x - 0.45, z + 0.04, x + 0.45, z + 0.1), 0.05); s8.relief(k, BOX(x - 0.45, z - 0.12, x + 0.45, z - 0.06), 0.05)
+                                for o in (-0.16, 0.0, 0.16):
+                                    q.plane(k, BOX(x - 0.42, z + o - 0.02, x + 0.42, z + o + 0.025), -0.04)
                             else:
-                                s8.relief(k, [(x - 0.42, z + 0.16), (x - 0.3, z - 0.16), (x - 0.18, z + 0.16)], 0.05); s8.relief(k, [(x + 0.18, z + 0.16), (x + 0.3, z - 0.16), (x + 0.42, z + 0.16)], 0.05)
-                        x += 1.3; i += 1
+                                line([(x - 0.4, z + 0.22), (x, z - 0.24), (x + 0.4, z + 0.22)])
+                        x += 1.0; i += 1
     with k.use("plates"):
         for x, s in ((a0, 1), (a1, -1)):
             pts = [(x, y0, foot), (x, y1, ATTIC), (x, 9.0, ATTIC), (x, 9.0, foot)]
