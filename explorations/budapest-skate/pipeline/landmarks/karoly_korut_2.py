@@ -251,12 +251,12 @@ def front_a(k):
     arcade(k, L, OPEN_A)
     large_windows(k, MEZZ_A, (1.3, 17.9))
     with k.use("red"):
-        v.plane(k, s8.box_poly(17.9, LEDGE, L, FLOOR1))
+        v.plane(k, s8.box_poly(17.9, LEDGE, L, FLOOR1), -0.015)                             # before the wall of the storey above, which begins at HEAD
     storeys(k, L, [*AX_A, BAY], [*AX_A, BAY])
     with k.at(0, -0.02, 0):
         pilaster(k, 0, 1.3, LEDGE, FLOOR1 - 0.3, 0.1, "red")
         pilaster(k, 17.9, 19.0, LEDGE, FLOOR1 - 0.3, 0.1, "red")
-        pilaster(k, 23.3, L, LEDGE, FLOOR1 - 0.3, 0.1, "red")
+        pilaster(k, 23.3, L + 0.12, LEDGE, FLOOR1 - 0.3, 0.1, "red")                                     # closes the corner with the strip of the other front
     for a, b in ((0.05, 0.95), (17.45, 18.6), (23.0, LA)):
         pilaster(k, a, b, STR + 0.8, TOP, 0.14, cap=True)
         pilaster(k, a, b, FLOOR1, STR - 0.3, 0.12)
@@ -279,7 +279,7 @@ def front_b(k):
     arcade(k, L, OPEN_B)
     large_windows(k, MEZZ_B, (1.25, 9.1))
     with k.use("red"):
-        v.plane(k, s8.box_poly(9.1, LEDGE, L, FLOOR1)); v.plane(k, s8.box_poly(0, LEDGE, 1.25, FLOOR1))
+        v.plane(k, s8.box_poly(9.1, LEDGE, L, FLOOR1), -0.015); v.plane(k, s8.box_poly(0, LEDGE, 1.25, FLOOR1), -0.015)
     storeys(k, L, [*AX_B, LAST], [])
     with k.at(0, -0.02, 0):
         pilaster(k, 0, 1.25, LEDGE, FLOOR1 - 0.3, 0.1, "red")
@@ -382,7 +382,7 @@ def oriel(k):
     if k.lod < 2:
         parapet(k, [(17.55, -0.95), (19.0, -0.95), (19.6, -1.25), (22.1, -1.25), (22.8, -0.95), (LA + 0.95, -0.95)])
         with k.use("light"):
-            k.prism([(a, b) for a, b in ((19.0, -0.8), (19.6, -1.34), (22.1, -1.34), (22.8, -0.8))], FLOOR1 - 0.3, FLOOR1, bottom=True)
+            k.prism([(18.5, -0.8), (19.58, -1.34), (22.12, -1.34), (23.38, -0.8)], FLOOR1 - 0.31, FLOOR1, bottom=True)      # its edge runs 0.09 m before the parapet and ends inside the slab of the balcony
         with k.use("light"):
             k.prism([(a, b) for a, b in ((x - w / 2 - c - 0.1, 0), (x - w / 2 - 0.1, -d - 0.5), (x + w / 2 + 0.1, -d - 0.5), (x + w / 2 + c + 0.1, 0))], STR - 0.1, FLOOR3 + 0.06, bottom=True)
             if not k.lod:
