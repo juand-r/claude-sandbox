@@ -76,7 +76,7 @@ def test_carved():
     import landmark_colours
     from landmarks import shared_known_city as city
     js = (Path(__file__).resolve().parents[1] / "web" / "src" / "world" / "models.js").read_text()
-    shader = [float(q) for q in re.search(r"CARVED\[7\] = float\[7\]\((.*?)\);", js)[1].split(",")]
+    shader = [float(q) for q in re.search(r"CARVED\[\d+\] = float\[\d+\]\((.*?)\);", js)[1].split(",")]
     assert shader == landmark_colours.CARVED and len(shader) == len(K.MOTIFS)
     k = Kit(0)
     k.material("frieze", "#d8cdb6", pattern="carved", motif="garland", size=(1.9, 1.0))
