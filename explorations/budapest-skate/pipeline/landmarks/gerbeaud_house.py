@@ -52,6 +52,8 @@ def materials(k):
     k.material("shop", "#2a2624", rough=0.1, kind="window", pattern="panes", size=(0.78, 1.6), color2="#a8843f", line=0.05, lit=1.0)
     k.material("brass", "#b48d45", rough=0.38, metal=0.75, vary=0.06)
     k.material("door", "#5a3320", rough=0.5, pattern="planks", size=(0.62, 4.0), line=0.02, color2="#33190f", vary=0.1)
+    k.material("leaf", "#3b332e", rough=0.15, kind="window", pattern="panes", size=(0.375, 0.48), color2="#7a3d20", line=0.05, lit=0.8, inside="plain")
+    k.material("board", "#18181a", rough=0.25, vary=0.05)
     k.material("iron", "#23262a", rough=0.6, metal=0.4)
     k.material("bars", "#23262a", rough=0.6, metal=0.4, pattern="lattice", size=(0.72, 1.0), line=0.03, scrolls=True)
     k.material("cloth", "#eeebe3", rough=0.7, vary=0.04)
@@ -193,7 +195,7 @@ def fascia(k, w):
 
 def shops(k, w, parts):
     """Ground floor of polished red-brown granite. parts: (x0, x1, panes) or (x0, x1, "door")."""
-    ops = [rect((a + b) / 2, 0.1 if n == "door" else 0.62, b - a, 5.1 if n == "door" else 5.6, "open") for a, b, n in parts]
+    ops = [rect((a + b) / 2, 0.1 if n == "door" else 0.62, b - a, 3.45 if n == "door" else 5.6, "open") for a, b, n in parts]
     with k.use("marble"):
         v.wall(k, w, SHOP + 0.62 - 0.62 - 0.0, ops, 0.3, 0, 0.0)
     with k.use("plinth"):
@@ -205,9 +207,12 @@ def shops(k, w, parts):
         if k.lod == 2 and (n == "door" or b - a < 3):
             continue
         if n == "door":
-            v.shop(k, a, b, 0.1, 5.2, 1, 3.1, 0.3, door=0, frame="brass", bar=0.07)
+            v.shop(k, a, b, 0.1, 3.55, 1, None, 0.3, door=0, doormat="leaf", frame="door", bar=0.08)
             if not k.lod:
                 k.lamp((a + b) / 2, -0.4, 3.4, 4)
+                with k.use("marble"):                               # the stepped slab over the door that carries the name
+                    m = (a + b) / 2
+                    s8.relief(k, [(m + x, z) for x, z in ((-1.3, 3.66), (1.3, 3.66), (1.3, 4.4), (0.85, 4.4), (0.8, 4.58), (0.35, 4.8), (-0.35, 4.8), (-0.8, 4.58), (-0.85, 4.4), (-1.3, 4.4))], 0.07)
         else:
             v.shop(k, a, b, 0.62, 6.22, n, 4.1, 0.3, frame="brass", bar=0.12, foot=0.12)
     fascia(k, w)
@@ -356,6 +361,11 @@ def centre(k):
                 v.wall(k, 2 * m, SHOP - v.FOOT, [rect((a + b) / 2, 0.62 if n < 3 else 0.1, b - a, 5.9 if n < 3 else 6.42, "open") for a, b, n in parts], 0.3, 0, v.FOOT)
             for a, b, n in parts:
                 v.shop(k, a, b, 0.62 if n < 3 else 0.1, 6.52, n, 4.2, 0.3, frame="brass", bar=0.11, foot=0.15, door=1 if n == 3 else None)
+            if k.lod < 2:                                           # black board with the name and a small brass canopy over the entrance of the café
+                with k.use("board"):
+                    s8.relief(k, [(m + x, z) for x, z in ((-1.36, 4.4), (1.36, 4.4), (1.36, 4.64), (0.9, 4.64), (0.9, 5.2), (0.42, 5.62), (-0.42, 5.62), (-0.9, 5.2), (-0.9, 4.64), (-1.36, 4.64))], 0.12, 0.25)
+                with k.use("brass"):
+                    k.box(2.8, 0.8, 0.11, m, -0.12, 4.28, bottom=True)
             k.lamp(m, -0.6, 4.0, 5)
         with k.use("trim"):
             k.box(2 * m, LOW + 0.45, 0.4, 0, (LOW + 0.45) / 2 - 0.45, SHOP - 0.42, bottom=True)

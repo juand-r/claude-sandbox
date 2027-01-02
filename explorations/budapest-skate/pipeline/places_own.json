@@ -55,6 +55,46 @@
     {"form": "valance", "at": [16.8, -0.88, 3.06], "yaw": 0.0, "w": 3.4, "h": 0.25, "colour": "on_dark_cloth", "text": "Café ASTORIA Restaurant", "face": "serif", "depth": 0.02},
     {"form": "plate", "at": [14.38, -0.31, 6.18], "yaw": 0.0, "w": 1.5, "h": 1.1, "colour": "enamel_white", "text": "PETŐFI SÁNDOR", "sub": "1848", "face": "serif", "depth": 0.01}
    ]
+  },
+  "muzeum_korut_1": {
+   "name": "Loft Astoria", "instead_of": ["n11730435425"],
+   "signs": [
+    {"form": "letters", "at": [9.89, -0.37, 28.1], "yaw": 0.0, "w": 8.7, "h": 0.95, "colour": "white", "text": "LOFTASTORIA", "face": "heavy", "depth": 0.1, "light": "none"}
+   ]
+  },
+  "gerbeaud_house": {
+   "name": "Gerbeaud", "instead_of": ["n276510449"],
+   "signs": [
+    {"form": "letters", "at": [-2.41, -18.21, 16.66], "yaw": 0.0, "w": 4.7, "h": 0.36, "colour": "gold", "text": "GERBEAUD-HÁZ", "face": "heavy", "depth": 0.05, "light": "none"},
+    {"form": "letters", "at": [-17.72, -16.64, 7.0], "yaw": 0.0, "w": 1.92, "h": 0.29, "colour": "gold", "text": "GERBEAUD", "face": "heavy", "depth": 0.05, "light": "none"},
+    {"form": "letters", "at": [-13.62, -16.63, 7.0], "yaw": 0.0, "w": 2.25, "h": 0.29, "colour": "gold", "text": "CUKRÁSZDA", "face": "heavy", "depth": 0.05, "light": "none"},
+    {"form": "letters", "at": [8.83, -16.58, 7.0], "yaw": 0.0, "w": 2.25, "h": 0.29, "colour": "gold", "text": "CUKRÁSZDA", "face": "heavy", "depth": 0.05, "light": "none"},
+    {"form": "letters", "at": [12.33, -16.57, 7.0], "yaw": 0.0, "w": 1.92, "h": 0.29, "colour": "gold", "text": "GERBEAUD", "face": "heavy", "depth": 0.05, "light": "none"},
+    {"form": "letters", "at": [-2.41, -17.62, 4.92], "yaw": 0.0, "w": 1.5, "h": 0.27, "colour": "gold", "text": "GERBEAUD", "face": "heavy", "depth": 0.03, "light": "none"}
+   ]
+  },
+  "rozsavolgyi_house": {
+   "name": "Rózsavölgyi és Társa", "instead_of": ["n10062137641", "n3007242542", "n3007242545"],
+   "signs": [
+    {"form": "letters", "at": [-3.25, -0.1, 9.72], "yaw": 0.0, "w": 8.6, "h": 0.5, "colour": "cream_green", "text": "RÓZSAVÖLGYI SZALON", "face": "plain", "depth": 0.02, "light": "none"},
+    {"form": "letters", "at": [4.1, -0.1, 9.72], "yaw": 0.0, "w": 4.0, "h": 0.5, "colour": "cream_green", "text": "Arts & Café", "face": "plain", "depth": 0.02, "light": "none"},
+    {"form": "letters", "at": [6.23, -0.16, 5.23], "yaw": 0.0, "w": 7.6, "h": 0.42, "colour": "white_blue", "text": "RÓZSAVÖLGYI és TÁRSA", "face": "plain", "depth": 0.02, "light": "none"},
+    {"form": "letters", "at": [-6.3, -0.16, 5.23], "yaw": 0.0, "w": 7.6, "h": 0.38, "colour": "white", "text": "Belvárosi Gyógyszertár", "face": "narrow", "depth": 0.02, "light": "none"}
+   ]
+  },
+  "torok_bank_house": {
+   "name": "Szervita tér 3",
+   "signs": [
+    {"form": "letters", "at": [-4.15, -0.5, 5.56], "yaw": 0.0, "w": 1.77, "h": 0.27, "colour": "gold", "text": "Szervita tér 3.", "face": "plain", "depth": 0.02, "light": "none"}
+   ]
+  },
+  "thonet_house": {
+   "name": "Thonet-ház", "instead_of": ["n10075892872", "n4340410830"],
+   "signs": [
+    {"form": "letters", "at": [-5.77, -0.1, 4.53], "yaw": 0.0, "w": 3.1, "h": 0.42, "colour": "night", "text": "SWAROVSKI", "face": "serif", "depth": 0.06, "light": "letters"},
+    {"form": "letters", "at": [-0.15, -0.1, 4.53], "yaw": 0.0, "w": 3.3, "h": 0.5, "colour": "mint", "text": "DOUGLAS", "face": "plain", "depth": 0.06, "light": "letters"},
+    {"form": "letters", "at": [5.62, -0.1, 4.53], "yaw": 0.0, "w": 3.3, "h": 0.5, "colour": "mint", "text": "DOUGLAS", "face": "plain", "depth": 0.06, "light": "letters"}
+   ]
   }
  }
 }
