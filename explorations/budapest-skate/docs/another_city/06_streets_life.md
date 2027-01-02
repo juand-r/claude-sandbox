@@ -89,6 +89,10 @@ Three rules that cost two rounds of repair:
 | Fault | Cause | How to find it |
 |---|---|---|
 | 32,527 houses, and lamps, trees and cars on 62 km2 were missing | one step used the city, another all regions that touch it | use `common.packed()` in every step, never `core()`; count things for each region and look at the zeros |
+| Grass and mud lay on the roadway of 366 bridges, 1.8 hectares in all; a main road was a meadow with lane markings on it | ground without a name lies 12 cm above the level of the street, also below a bridge that rests on the ground | `tests/bridges_ground.test.mjs` measures it over the whole city; `pack_ground.sink()` lowers the ground there |
+| A kerb across the whole road where a bridge begins, at 462 of 587 ends | the raised edge of the bridge ran round its ends too | look along the road at the foot of five bridges; `ground_decks._onward()` |
+| Two green triangles in the road at the same places, outside the city limit | a repair worked only inside the limit | choose two of the five bridges outside it |
+| No lane markings on any bridge | "this surface is a bridge" was stored as 0.5 in a picture and asked for with "at least 0.5"; a picture rounds. Ask with a distance: 0.45 | the same five places |
 | Grey plain, 10 m wide, between road and house | no rule for grass strips in outer districts | stand in ten ordinary streets far from the centre |
 
 ## 2. Water, bridges, boats
@@ -357,6 +361,8 @@ Give all of it to one helper who writes the language well, with one rule: only w
 ### 8.3 How a sign gets to the right door
 
 The first hotel that was checked had its sign 19 m from the door. 35 of 100 signs were more than 2 m off, because the program chose shop windows by lot and then moved the names to them. Keep the order that holds now: the address decides the wall, the point on the map decides the metre along it, and only then the window is made there (`objects_fronts.py`, `pack_shops.py`, `pack_names.py`). Hotels and theatres have the name over the entrance; places upstairs or in a yard get a small plate at the door.
+
+Before you move one sign by hand, look at the place's own page or at a photograph. For the same hotel the notes of this project held a "right place" on the long wall for five days. The hotel's own page shows its door on the cut corner, under a half-round black canopy, which is where the program had put the sign.
 
 This needs addresses with street and number. Where houses are numbered by block, as in Japan, only the point is left: expect signs on the wrong side of corners.
 

@@ -14,7 +14,7 @@ Numbers were looked up in the code, in the reports of the agents and in the pack
 2. The machinery stays: outlines, heights, walls, roofs, packing, drawing, modelling kit, collision, tests.
 3. The content is new: the history of each quarter, the housing estates, the styles, the window pieces, the colours, what stands on roofs, the list of landmarks and their models.
 4. Budapest has 135,234 houses in 18 styles with 54 house types and 98 window pieces, and 145 modelled buildings, 110 in version 5 and 35 more for version 6, made by 142 scripts (575 of the outlines belong to landmarks). Modelling took 44 agent-hours, about 20 minutes for each building, after two hours of research by one agent.
-5. The rules guess the right style for only 54 of 100 houses that no photograph has shown them. Reading a photograph is far more reliable, though nobody has measured how much. So photographs of the streets where people arrive first are worth more than a cleverer rule.
+5. The rules guess the right style for only 54 of 100 houses that no photograph has shown them. Reading a photograph is far more reliable, though nobody has measured how much. So photographs of the streets where people arrive first are worth more than a cleverer rule, and **a house that has a photograph is designed with that photograph open**, not from a description of it (5.2, "Design with the photograph open").
 6. Nothing about a building may come from memory. The map id of one famous house was written from memory into an order for the modellers; it belonged to another house.
 
 ### Words
@@ -153,6 +153,17 @@ A reader looks at sheets of eight photographs and writes one line for each house
 
 How reliable are they? Two readers read 80 houses a second time without seeing the first answer: the same letter for the style in 75 and 80 percent, the same letter for the colour in 68 percent (83 if neighbouring pale shades count as one), the same number of storeys within one in all. This is agreement between readers with one guide, not truth. Two lessons: write the program that uses the lines before 900 lines are written, and let a second reader begin after the first sheet.
 
+### Design with the photograph open
+
+The person who ordered the game said it on 28 December and had to say it again on 2 January: the photographs are to be consulted while the houses are designed; a description in words is not enough. The brief of 28 December had asked for the photograph beside the game at a hundred houses only and would have built 1,600 others from their descriptions. What holds, and should hold in the next city from the first day:
+
+1. Every house that has a photograph is designed with it open. Whoever designs decides from what is seen there, looks at the game from the same side, and corrects until both agree: rows and spacing of windows, their form, balconies, bays, gables, ground floor, roof edge, colours.
+2. Descriptions only help to find the photograph that shows the front and the style to begin with. Where the two differ, the photograph is right.
+3. Houses without a photograph of their own get the look of their kind, and each kind is designed with at least ten photographs of such houses open.
+4. Looking is not copying: no texture, no cut-out, no tracing by a program. Title and year of the photographs are written beside each house.
+
+So plan the tool first that puts photograph and game side by side for any house within a minute, then seven or so designers with 250 houses each. The brief is [round6_houses.js](../handover/round6_houses.js). It started on 2 January 2027; how many houses an hour one designer does is not known yet.
+
 ### The same for another city, in this order
 
 | Step | Question | How | Enough is | Effort |
@@ -165,7 +176,7 @@ How reliable are they? Two readers read 80 houses a second time without seeing t
 | 6 | Which colours, and how common? | 20 to 40 fronts of each style, even light | 500 fronts | 2 h |
 | 7 | Which pieces are missing? | compare with the sheet of all pieces | 3 to 6 windows for each common style | 5 authors, 2 to 3 h each |
 | 8 | Does the rule agree? | the held sample, once | 150 houses | 1 h |
-| 9 | What do the first streets really look like? | read every house there from photographs | the ten streets where the player starts | 85 houses an hour |
+| 9 | What do the first streets really look like? | design every house there with its photograph open | the ten streets where the player starts | not measured yet; describing alone took one hour for 85 houses |
 
 Random addresses matter because Commons shows famous, handsome and restored houses; an average of them makes the outer town too rich. A free source for ordinary streets is KartaView: 138 of 240 random addresses in Budapest had a picture within 30 m. It allows 100 requests an hour without an account. `scripts/commons_table.py` in this folder lists all Commons photographs with a place in a city. Other sources and the rules for licences: [photographs](../sources/photographs.md).
 
@@ -181,6 +192,7 @@ Write the result to its file after every step; you can be cut off without warnin
 Rules
 - Nothing from memory. Every year, height and share has a source or a count. What you conclude you call inferred.
 - Photographs: look at those with a free licence (CC0, public domain, CC BY, CC BY-SA). Never copy, trace or cut out.
+  Keep the photograph open while you design, for every style and for every house that has one. A description is no substitute.
   Houses and shops: the newest first, none older than ten years. No Google Street View, no Apple, no Bing.
   One request at a time, small pictures, stop at the answer 429. Note title, year, maker and licence of each.
 - The sample of step 3 is made of random addresses, not of famous houses. Note the seed.
