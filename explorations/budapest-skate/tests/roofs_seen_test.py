@@ -13,8 +13,8 @@ import packlib as P  # noqa: E402
 import roofs_seen as S  # noqa: E402
 import roofs_table as T  # noqa: E402
 
-# Share of the kept roofs that have to be right.  Measured on 2 January 2027: 83.8 % of 148 and 92.2 % of 180.  With so few roofs chance alone moves these by 3 and 2 points, so the limits lie twice as far below.
-# The first limit for the form, 85 %, was the value of an earlier table and was missed by the next one; nothing was tuned on the kept roofs.
+# Share of the kept roofs that have to be right.  Measured on 2 January 2027 on two runs of the program: 83.8 and 85.1 % of 148; 92.2 % of 180 both times.  With so few roofs chance alone moves these by 3 and 2 points, so the limits lie twice as far below.
+# The first limit for the form, 85 %, was the value of an earlier table and was missed by one of the two; nothing was tuned on the kept roofs.
 LEAST_FORM, LEAST_COVERING = 0.78, 0.88
 ROOF = np.array([170, 145, 130])                           # a tiled roof in the photograph
 KEPT = [r for r in S.readings() if r[1] == "test"]
