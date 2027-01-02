@@ -55,6 +55,8 @@ def materials(k):
     k.material("door", "#4b2f1f", rough=0.6, pattern="planks", size=(0.5, 1.2), line=0.03, color2="#2a1a11", vary=0.1)
     k.material("roof", "#4d555b", rough=0.55, metal=0.25, pattern="planks", size=(1.4, 0.42), line=0.03, color2="#343b40", vary=0.12)
     k.material("lead", "#6b7275", rough=0.45, metal=0.45, vary=0.14)
+    k.material("rings", "#6b7275", rough=0.5, metal=0.4, pattern="carved", motif="rosettes", size=(0.62, 0.34), color2="#3b4246")
+    k.material("louvre", "#2b3033", rough=0.6, metal=0.2, pattern="rustic", size=(60.0, 0.16), line=0.05, color2="#0f1214")
     k.material("iron", "#26292a", rough=0.5, metal=0.5)
     k.material("red", "#b1232c", rough=0.7); k.material("white", "#e6e4de", rough=0.7); k.material("green", "#2c6b41", rough=0.7)
     k.material("blue", "#33439a", rough=0.7); k.material("star", "#e0bd4a", rough=0.6)
@@ -251,7 +253,7 @@ def portal(k, x, columns=True):
         k.box(5.0, 1.15, 0.5, x, -0.57, 3.9, bottom=True)
         k.box(4.8, 1.05, 0.14, x, -0.53, 5.36, bottom=True)
         if k.lod == 0:
-            posts(k, [(x - 2.3, -0.95), (x + 2.3, -0.95)], 4.4, 5.36, 9)
+            ring_parapet(k, [(x - 2.3, -0.95), (x + 2.3, -0.95)], 4.4, 5.36)
             if columns:
                 for s in (-1, 1):
                     with k.at(x + s * 1.95, -0.8, 3.05):
@@ -260,16 +262,18 @@ def portal(k, x, columns=True):
             s8.block(k, x - 2.4, x + 2.4, 4.4, 5.36, 0.98)
 
 
-def posts(k, path, z0, z1, n):
-    """Row of small balusters along a line, with square posts at its corners."""
-    for i, (p, q) in enumerate(zip(path[:-1], path[1:])):
-        for j in range(n + 1):
-            t = j / n
-            x, y = p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
-            if j in (0, n):
-                k.box(0.3, 0.3, z1 - z0, x, y, z0)
-            else:
-                k.lathe([(0.07, z0), (0.13, z0 + 0.3), (0.05, z1 - 0.25), (0.09, z1)], 5, x, y)
+def ring_parapet(k, path, z0, z1):
+    """Parapet of a balcony: stone slabs between square posts, pierced by rows of linked rings. Only at the nearest level."""
+    for p, q in zip(path[:-1], path[1:]):
+        with k.along(p, q) as L:
+            m, c, r = max(2, round(L / 0.5)), (z0 + z1) / 2, min(0.21, (z1 - z0) * 0.32)
+            u = [0.22 + (L - 0.44) * (i + 0.5) / m for i in range(m)]
+            slab = shapely.box(0.12, z0, L - 0.12, z1).difference(shapely.union_all([Polygon(kb.oval(x, c, r, r * 1.15, 8)) for x in u]))
+            s8.relief(k, slab, 0.16, 0.06)
+            with k.at(L, 0.0, 0, yaw=180):
+                s14.sheet(k, shapely.affinity.scale(slab, -1, 1, origin=(L / 2, 0)), -0.06)
+            for x in (0.0, L) if p is path[0] else (L,):
+                k.box(0.3, 0.3, z1 - z0, x, 0, z0)
 
 
 def corner(k, pts, c, r, storeys=(0, 1, 2, 3)):
@@ -294,7 +298,7 @@ def corner(k, pts, c, r, storeys=(0, 1, 2, 3)):
         k.prism([*q(1.15, ends), *q(-0.1, ends)[::-1]], 4.0, 4.4, bottom=True)
         k.prism([*q(1.1, ends), *q(0.78, ends)[::-1]], 5.35, 5.5, bottom=True)
         if k.lod == 0:
-            posts(k, q(0.94, ends), 4.4, 5.35, 6)
+            ring_parapet(k, q(0.94, ends), 4.4, 5.35)
             for t in (1, 4):
                 p, o = q(0.5, [pts[t]])[0], math.degrees(math.atan2(pts[t][1] - c[1], pts[t][0] - c[0]))
                 with k.at(p[0], p[1], 0, yaw=o + 90), k.at(0, 0.5, 0):
@@ -323,6 +327,14 @@ def dome(k, c, r, out):
                     k.tube([(c[0] + q * s * math.cos(t), c[1] + q * s * math.sin(t), z) for q, z in ((3.05, 23.15), (2.86, 23.8), (2.46, 24.52), (1.99, 25.22), (1.6, 25.88))], 0.16, 5)
         else:
             k.lathe([(1.4 * s, 26.2), (1.1 * s, 27.2), (0.25, 28.3), (0.02, 33.8)], 5, *c)
+    if k.lod == 0:                                                 # lion masks where the two front ribs end, a shell above and a drop below
+        for i in (0, 3):
+            with k.at(*c, 0, yaw=out + 45 + 90 * i + 90), k.at(0, -3.28 * s, 0), k.use("lead"):
+                kb.mask(k, 0, 22.95, 0.44, 0.0, 140)
+                kb.palmette(k, 0, 23.25, 0.5, 0.16, 5, -0.1, 130)
+                kb.boss(k, [(-0.2, 22.45), (0, 21.85), (0.2, 22.45)], 0.16)
+                for t in (-1, 1):
+                    kb.stroke(k, [(t * 0.3, 22.75), (t * 0.55, 22.6), (t * 0.42, 22.3)], 0.1, 0.14)
     with k.at(*c, 0, yaw=out + 90), k.at(0, -4.35 * s, 0):         # dormer of stone, with scrolls at its foot, nearly over the wall below
         half = [(2.05, TOP - 0.02), (2.0, 18.85), (1.5, 19.15), (1.15, 19.8), (1.05, 20.6), (1.2, 21.0), (1.25, 21.45), (0.8, 21.65), (0.55, 22.2), (0, 22.4)]
         o, back = [(-a * s, b) for a, b in half[:0:-1]][1:] + [(-half[0][0] * s, half[0][1])] + [(a * s, b) for a, b in half], 1.7 * s
@@ -382,6 +394,15 @@ def roof(k):
     with k.use("roof"):
         for i in range(5):
             k.face([(*foot[i], TOP), (*foot[i + 1], TOP), (*top[i + 1], EDGE), (*top[i], EDGE)])
+        if k.lod < 2:                                              # behind the parapet the slope is a grille for the air of the machines
+            with k.use("louvre"), k.at(0, 0, 0):
+                t = 0.16
+                for i in range(5):
+                    low = [np.array([*foot[i], TOP]), np.array([*foot[i + 1], TOP])]
+                    high = [low[0] + t * (np.array([*top[i], EDGE]) - low[0]), low[1] + t * (np.array([*top[i + 1], EDGE]) - low[1])]
+                    d = np.cross(low[1] - low[0], high[0] - low[0]); d = d / np.linalg.norm(d) * 0.05
+                    w, h = np.linalg.norm(low[1] - low[0]), np.linalg.norm(high[0] - low[0])
+                    k.mesh(np.array([low[0], low[1], high[1], high[0]]) + d, [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [w, 0], [w, h], [0, h]])
         deck = Polygon(top, [COURT])
         k.flat(deck, EDGE) if k.lod < 2 else k.flat(top, EDGE)
         k.face([(*foot[5], TOP), (*foot[0], TOP), (*top[0], EDGE), (*top[5], EDGE)])
@@ -390,6 +411,9 @@ def roof(k):
             for a, b in ((top[2], top[3]), (top[0], top[1]), (top[4], top[5])):
                 with k.along(a, b) as L:
                     s8.strip(k, L, L / 2, EDGE - 0.52, 0.5, 0.3)
+                    if k.lod == 0:                                 # row of small rings under the moulding
+                        with k.use("rings"), k.at(0, -0.13, EDGE - 0.86):
+                            k.mesh([[0, 0, 0], [L, 0, 0], [L, 0.06, 0.34], [0, 0.06, 0.34]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [L, 0], [L, 0.34], [0, 0.34]])
                     for i in range(int(L / 2.2) + 1):
                         k.lathe([(0.09, EDGE), (0.14, EDGE + 0.4), (0.03, EDGE + 0.8)], 4, 0.4 + (L - 0.8) * i / max(1, int(L / 2.2)), 0.3)
                     if k.lod == 0:                                 # round openings in the slope

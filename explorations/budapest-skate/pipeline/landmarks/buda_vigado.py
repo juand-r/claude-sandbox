@@ -427,6 +427,7 @@ def crown(k):
     with k.use("stone"):                                           # attic
         ring = [(-M + 0.35, 0.35), (M - 0.35, 0.35), (M - 0.35, 14.0), (-M + 0.35, 14.0)]
         k.prism(ring, TOP - 0.1, ATTIC, top=False)
+        k.flat(Polygon(ring, [list(shapely.box(-12.95, 0.85, 12.95, 13.95).exterior.coords)[:-1]]), ATTIC - 0.03)   # its top, as far as the foot of the roof
         if k.lod < 2:
             k.cornice(ring, 0.16, 0.2, ATTIC - 0.2, closed=True, kind="string")
             for s in (-1, 1):
@@ -565,6 +566,7 @@ def build(k):
         flank(k, L, False)
     with k.along(BACK_R, BACK_L) as L, k.use("trim"):              # fire wall to the next house
         k.face([(0, 0, FOOT), (L, 0, FOOT), (L, 0, RAIL), (0, 0, RAIL)])
+        k.face([(L, 0.3, WTOP), (0, 0.3, WTOP), (0, 0.3, RAIL), (L, 0.3, RAIL)]); k.face([(0, 0, RAIL), (L, 0, RAIL), (L, 0.3, RAIL), (0, 0.3, RAIL)])
     roofs(k)
     if k.lod < 2:
         with k.at(0, YC - 0.05, 0):

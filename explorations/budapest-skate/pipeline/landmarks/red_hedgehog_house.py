@@ -223,32 +223,33 @@ def fortuna(k, L):
                 s8.block(k, x - 0.35, x + 0.35, z, z + 0.3, 0.06)
 
 
-def wing_roof(k, a, b, w, hip=False):
-    """Saddle over a wing whose outer wall runs from a to b (outside on the right hand), w metres deep."""
+def wing_roof(k, a, b, w, gable):
+    """Saddle over a wing whose outer wall runs from a to b (outside on the right hand), w metres deep; gable: the end that stands free, 0 at a or 1 at b."""
     with k.along(a, b) as L:
         o, h = 0.35, RIDGE - EAVE - 0.3
-        g = h / (w / 2)
-        z = EAVE + 0.3
-        e = L - (w / 2 if hip else 0)
-        k.face([(0, -o, z - o * g), (L, -o, z - o * g), (e, w / 2, z + h), (0, w / 2, z + h)])
-        k.face([(L, w + 0.1, z - 0.1 * g), (0, w + 0.1, z - 0.1 * g), (0, w / 2, z + h), (e, w / 2, z + h)])
-        if hip:
-            k.face([(L, -o, z - o * g), (L, w + 0.1, z - 0.1 * g), (e, w / 2, z + h)])
-        else:
-            with k.use("white"):
-                k.face([(L, 0, z), (L, w, z), (L, w / 2, z + h)])
+        g, z = h / (w / 2), EAVE + 0.3
+        k.face([(0, -o, z - o * g), (L, -o, z - o * g), (L, w / 2, z + h), (0, w / 2, z + h)])
+        k.face([(L, w + 0.1, z - 0.1 * g), (0, w + 0.1, z - 0.1 * g), (0, w / 2, z + h), (L, w / 2, z + h)])
+        with k.use("white"):
+            f = [(gable * L, 0, z), (gable * L, w, z), (gable * L, w / 2, z + h)]
+            k.face(f); k.face(f[::-1])
 
 
 def roofs(k):
     with k.use("tiles"):
-        k.hip_roof([(-9.5, 0), (9.0, 0), (8.2, 9.4), (-11.6, 9.4)], RIDGE - EAVE - 0.3, EAVE + 0.3, 0.38)
-        wing_roof(k, (8.6, 4.7), C, 7.9)
-        wing_roof(k, F, (-10.3, 4.7), 8.0)
+        z, y1 = EAVE + 0.3, 15.0                                   # front block: hips to both streets, long slope back to the yard
+        west, east = (lambda y: -9.0 - y * 0.281 - 0.4), (lambda y: 9.0 - y * 0.0866 + 0.4)
+        r0, r1 = (-5.8, 4.7, RIDGE), (4.4, 4.7, RIDGE)
+        a, b, c, d = (west(-0.4), -0.4, z), (east(-0.4), -0.4, z), (east(y1), y1, z), (west(y1), y1, z)
+        k.face([a, b, r1, r0]); k.face([b, c, r1]); k.face([c, d, r0, r1]); k.face([d, a, r0])
+        wing_roof(k, (8.6, 4.7), C, 7.9, 1)
+        wing_roof(k, F, (-10.3, 4.7), 8.0, 0)
         with k.along(C, D) as L:                                   # low wing at the north end of the yard
             z = EAVE + 0.3
             k.face([(5, 0, z), (L, 0, z), (L, 2.9, z + 1.6), (5, 2.9, z + 1.6)]); k.face([(L, 5.8, z), (5, 5.8, z), (5, 2.9, z + 1.6), (L, 2.9, z + 1.6)])
             with k.use("white"):
-                k.face([(L, 0, z), (L, 5.8, z), (L, 2.9, z + 1.6)])
+                f = [(L, 0, z), (L, 5.8, z), (L, 2.9, z + 1.6)]
+                k.face(f); k.face(f[::-1])
     with k.use("zinc"):
         k.flat([(-8.6, 22.0), (-4.1, 21.47), H, (-9.0, 25.3)], EAVE + 0.3)
     if k.lod == 2:

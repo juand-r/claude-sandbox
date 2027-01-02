@@ -147,7 +147,7 @@ A reader looks at sheets of eight photographs and writes one line for each house
 | File | Houses | Used by the game |
 |---|---|---|
 | `facades_ref/seen_colours.txt` | 1,132 with style and colour | yes: `facade_rules.py:955`, `buildings_style.py:361` |
-| `docs/facades.json`, `landmark_facades` | 283 on 20 famous streets, with words | yes: `facade_rules.py:971`; 94 phrases in `WORDS`, line 852 |
+| `docs/facades.json`, `landmark_facades` | 300 on 20 famous streets and beside the landmarks of Buda, with words | yes: `facade_rules.py:971`; 94 phrases in `WORDS`, line 852 |
 | `facades_ref/houses_described.txt` | 905 in words | **no program reads it yet** |
 | `docs/handover/readings/` | 1,015 of 1,594, then 105 of 174, then 3 of 23 estates | no, unfinished |
 
@@ -322,6 +322,10 @@ It is finished when it stands in the city beside its neighbours, by day, on a gr
 | Triangles triple at export | long faces are cut finer before the light is stored | `light_weight` of `shared_4.py`, or `REFINE` |
 | One falls through steps, or a railing is not there | the body for collisions is coarser than the picture | `landmark_solids.py`; `mend_landmark.py` |
 | Colours too strong | the renderer strengthens saturated colours | choose them duller than on the photograph |
+| A theatre or palace is far too low beside its neighbours | the map counts storeys, and three high ones of a theatre count as ordinary ones: the Buda Vigadó came out 14.4 m high, its cornice lies at 21 m | such a house gets a model of its own; heights from two photographs solved together |
+| The whole model is 2 to 3 m too low | a fence or parked cars hid the foot of the wall on the photograph, and its edge was taken for the ground | find the height of the horizon from people in the picture: their eyes are at about 1.6 m |
+| A front is wider than it can be | the map shows the shell of a house that was being rebuilt | compare the outline with the aerial photograph before measuring anything with it |
+| Broad stripes instead of fine joints | pattern `bands` paints wide bands | `pattern="rustic"` with a very long stone, for example `size=(60.0, 0.42)`, draws level joints only |
 
 ### Ready parts worth reusing
 
