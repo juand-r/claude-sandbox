@@ -37,15 +37,16 @@ export class Room {
     for (const k of seen) kept.add(k); return false;
   }
 
-  // The free place nearest to p, [x, y, z], when p itself is not free and he has just arrived there; else null.
+  // The free place nearest to p from which he gets away, [x, y, z], when p itself is not free and he has just arrived there; else null.  In a closed yard the nearest free one.
   look(p, dt) {
     if ((this.t += dt) > WATCH || Math.hypot(p[0] - this.from[0], p[2] - this.from[1]) > GONE) { this.t = Infinity; return null; }
     if (this.t < this.next) return null; this.next = this.t + EVERY;
-    if (this.stands(...p)) return null;
+    if (this.stands(...p)) return null; const kept = new Set(); let first = null;
     for (let r = STRIDE; r <= FAR; r += STRIDE) for (let k = 0, n = Math.ceil(2 * Math.PI * r / STRIDE); k < n; k++) {
       const x = p[0] + Math.cos(k / n * 2 * Math.PI) * r, z = p[2] + Math.sin(k / n * 2 * Math.PI) * r;
-      if (!this.body.under(x, z, p[1] + LEVEL)) continue; const y = this.body.ground.y; if (y > p[1] - LEVEL && this.body.ground.surf < SURF.prop && this.stands(x, y, z)) return [x, y, z];
+      if (!this.body.under(x, z, p[1] + LEVEL)) continue; const y = this.body.ground.y; if (y < p[1] - LEVEL || this.body.ground.surf >= SURF.prop || !this.stands(x, y, z)) continue;
+      const q = [x, y, z]; if (this.leads(q, kept)) return q; first ??= q;
     }
-    return null;
+    return first;
   }
 }
