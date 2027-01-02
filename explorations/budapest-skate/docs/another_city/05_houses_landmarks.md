@@ -240,6 +240,10 @@ For another city choose in this order. Take 40 to 60, not 106 (inferred: the fir
 
 `scripts/well_known_without_model.py` in this folder lists large named buildings that have no model yet, the nearest first.
 
+**Then go round the squares.** Lists of names miss houses. In Budapest the yellow palace with columns and tower that everybody sees on the busiest square of the underground was on no list after 141 models; the map knows only its outline, so the rules gave it a plain wall of red
+brick. Nobody noticed in the pictures, because a brick house looks possible; it came out only when one photograph of the square was laid beside the picture of the game. So for each of the 20 best-known squares and crossings: take one photograph from eye level, draw the
+game from the same place, and go from house to house. Each one that is wrong gets a model if it is the face of the square, otherwise one entry in `landmark_facades` of `docs/facades.json` (ten minutes each).
+
 ### What is collected for each
 
 `docs/landmarks.json` holds for each building: map ids, origin, front direction, ground levels, dimensions with source, colours, photographs with maker and licence, neighbours, what must not be missing (`must`), what is unknown (`gaps`). In all: 339 dimensions, 164 heights measured on photographs, 203 colours, 1,232 photographs. How far each kind of source can be trusted is in [the page on landmarks](../sources/landmarks.md). Heights read from one photograph were mostly too high, by 5 % in the middle case.

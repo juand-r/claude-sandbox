@@ -43,7 +43,7 @@ Coordinates in all tools: x metres to the east, y metres above the sea, z metres
 
 | Question | Command | What it does not tell | Mark |
 |---|---|---|---|
-| How does a place look? | `node tools/shot.mjs out.png --at x,+1.7,z --look 90,4 --hour 15 --day 172 --weather fair --size 960x540 --frames 24`; many views with one browser: `--list shots.json outdir`; one layer alone: `--debug albedo` (or `normal`, `sky`, `ao`, `depth`, `light`, `model`) | movement, speed | KEEP |
+| How does a place look? | `node tools/shot.mjs out.png --at x,+1.7,z --look 90,4 --hour 15 --day 172 --weather fair --size 960x540 --frames 24`; many views with one browser: `--list shots.json outdir` (size and `--tier` count only on the command line, not in the list); one layer alone: `--debug albedo` (or `normal`, `sky`, `ao`, `depth`, `light`, `model`) | movement, speed | KEEP |
 | Where is a street? | `cd pipeline; PY where.py "street name"` prints places in the form that `--at` wants | | KEEP |
 | How much work is a frame? | `node tools/count.mjs --list views.json --brief` | milliseconds | KEEP |
 | How much memory does the game hold? | `node tools/memory.mjs --tier low --size 1366x1024 --query compress=etc` (as a tablet); `compress=bc` (as a computer) | what the browser itself adds | VALUE: default place in line 88 |
