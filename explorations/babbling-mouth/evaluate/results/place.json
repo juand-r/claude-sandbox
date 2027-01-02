@@ -1,5 +1,5 @@
 {
- "plans": "inner/im2a.json",
+ "plans": "r_adult/plans_3.json",
  "consonants": {
   "P": {
    "region": "lips",
@@ -107,7 +107,7 @@
      "region": "lips",
      "cell": 38,
      "area": 0.0,
-     "nose": 0.7,
+     "nose": 0.36,
      "voiced": true
     },
     {
@@ -115,7 +115,7 @@
      "region": "lips",
      "cell": 38,
      "area": 0.0,
-     "nose": 0.44,
+     "nose": 0.27,
      "voiced": true
     },
     {
@@ -123,7 +123,7 @@
      "region": "lips",
      "cell": 38,
      "area": 0.0,
-     "nose": 0.57,
+     "nose": 0.43,
      "voiced": true
     },
     {
@@ -131,97 +131,97 @@
      "region": "lips",
      "cell": 38,
      "area": 0.0,
-     "nose": 0.45,
+     "nose": 0.29,
      "voiced": true
     }
    ]
   },
   "W": {
-   "region": "soft palate",
+   "region": "lips",
    "agree": 3,
    "book": "lips",
-   "same_place": false,
+   "same_place": true,
    "nose": false,
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.159,
+   "area": 0.241,
    "contexts": [
     {
      "vowel": "AA",
      "region": "lips",
      "cell": 38,
-     "area": 0.2,
-     "nose": 0.03,
+     "area": 0.199,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "IY",
-     "region": "soft palate",
-     "cell": 25,
-     "area": 0.178,
-     "nose": 0.03,
+     "region": "lips",
+     "cell": 38,
+     "area": 0.279,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "UW",
      "region": "soft palate",
      "cell": 25,
-     "area": 0.11,
-     "nose": 0.04,
+     "area": 0.21,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "EH",
-     "region": "soft palate",
-     "cell": 25,
-     "area": 0.141,
-     "nose": 0.01,
+     "region": "lips",
+     "cell": 38,
+     "area": 0.273,
+     "nose": 0.0,
      "voiced": true
     }
    ]
   },
   "F": {
    "region": "teeth",
-   "agree": 4,
+   "agree": 3,
    "book": "lips",
    "same_place": false,
-   "nose": true,
-   "same_nose": false,
+   "nose": false,
+   "same_nose": true,
    "voiced": false,
    "same_voice": true,
-   "area": 0.424,
+   "area": 0.504,
    "contexts": [
     {
      "vowel": "AA",
      "region": "teeth",
      "cell": 37,
-     "area": 0.424,
-     "nose": 0.28,
+     "area": 0.492,
+     "nose": 0.0,
      "voiced": false
     },
     {
      "vowel": "IY",
      "region": "teeth",
      "cell": 37,
-     "area": 0.445,
-     "nose": 0.29,
+     "area": 0.517,
+     "nose": 0.01,
      "voiced": false
     },
     {
      "vowel": "UW",
-     "region": "teeth",
-     "cell": 37,
-     "area": 0.424,
-     "nose": 0.27,
-     "voiced": false
+     "region": "lips",
+     "cell": 38,
+     "area": 0.515,
+     "nose": 0.15,
+     "voiced": true
     },
     {
      "vowel": "EH",
      "region": "teeth",
      "cell": 37,
-     "area": 0.361,
-     "nose": 0.31,
+     "area": 0.396,
+     "nose": 0.05,
      "voiced": false
     }
    ]
@@ -235,21 +235,21 @@
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.468,
+   "area": 0.555,
    "contexts": [
     {
      "vowel": "AA",
      "region": "lips",
      "cell": 38,
-     "area": 0.473,
-     "nose": 0.08,
+     "area": 0.594,
+     "nose": 0.02,
      "voiced": true
     },
     {
      "vowel": "IY",
      "region": "behind the ridge",
      "cell": 34,
-     "area": 0.365,
+     "area": 0.517,
      "nose": 0.0,
      "voiced": true
     },
@@ -257,81 +257,81 @@
      "vowel": "UW",
      "region": "lips",
      "cell": 38,
-     "area": 0.462,
-     "nose": 0.06,
+     "area": 0.464,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "EH",
      "region": "lips",
      "cell": 38,
-     "area": 0.652,
-     "nose": 0.04,
+     "area": 0.685,
+     "nose": 0.0,
      "voiced": true
     }
    ]
   },
   "TH": {
    "region": "teeth",
-   "agree": 4,
+   "agree": 3,
    "book": "teeth",
    "same_place": true,
    "nose": true,
    "same_nose": false,
    "voiced": false,
    "same_voice": true,
-   "area": 0.093,
+   "area": 0.088,
    "contexts": [
     {
      "vowel": "AA",
      "region": "teeth",
      "cell": 37,
-     "area": 0.102,
-     "nose": 0.41,
+     "area": 0.108,
+     "nose": 0.23,
      "voiced": false
     },
     {
      "vowel": "IY",
      "region": "teeth",
      "cell": 37,
-     "area": 0.088,
-     "nose": 0.32,
+     "area": 0.085,
+     "nose": 0.21,
      "voiced": false
     },
     {
      "vowel": "UW",
      "region": "teeth",
      "cell": 37,
-     "area": 0.068,
-     "nose": 0.52,
+     "area": 0.074,
+     "nose": 0.37,
      "voiced": false
     },
     {
      "vowel": "EH",
-     "region": "teeth",
-     "cell": 37,
-     "area": 0.099,
-     "nose": 0.36,
-     "voiced": true
+     "region": "gum ridge",
+     "cell": 36,
+     "area": 0.092,
+     "nose": 0.2,
+     "voiced": false
     }
    ]
   },
   "DH": {
    "region": "teeth",
-   "agree": 2,
+   "agree": 3,
    "book": "teeth",
    "same_place": true,
    "nose": false,
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.037,
+   "area": 0.035,
    "contexts": [
     {
      "vowel": "AA",
-     "region": "lips",
-     "cell": 38,
-     "area": 0.063,
+     "region": "teeth",
+     "cell": 37,
+     "area": 0.085,
      "nose": 0.06,
      "voiced": true
     },
@@ -339,7 +339,7 @@
      "vowel": "IY",
      "region": "teeth",
      "cell": 37,
-     "area": 0.031,
+     "area": 0.024,
      "nose": 0.0,
      "voiced": true
     },
@@ -347,7 +347,7 @@
      "vowel": "UW",
      "region": "gum ridge",
      "cell": 36,
-     "area": 0.02,
+     "area": 0.025,
      "nose": 0.0,
      "voiced": true
     },
@@ -355,7 +355,7 @@
      "vowel": "EH",
      "region": "teeth",
      "cell": 37,
-     "area": 0.042,
+     "area": 0.044,
      "nose": 0.0,
      "voiced": true
     }
@@ -370,13 +370,13 @@
    "same_nose": true,
    "voiced": false,
    "same_voice": true,
-   "area": 0.007,
+   "area": 0.008,
    "contexts": [
     {
      "vowel": "AA",
-     "region": "gum ridge",
-     "cell": 35,
-     "area": 0.005,
+     "region": "teeth",
+     "cell": 37,
+     "area": 0.007,
      "nose": 0.0,
      "voiced": false
     },
@@ -384,14 +384,14 @@
      "vowel": "IY",
      "region": "teeth",
      "cell": 37,
-     "area": 0.006,
+     "area": 0.008,
      "nose": 0.0,
      "voiced": false
     },
     {
      "vowel": "UW",
-     "region": "teeth",
-     "cell": 37,
+     "region": "gum ridge",
+     "cell": 35,
      "area": 0.009,
      "nose": 0.0,
      "voiced": false
@@ -400,7 +400,7 @@
      "vowel": "EH",
      "region": "teeth",
      "cell": 37,
-     "area": 0.009,
+     "area": 0.008,
      "nose": 0.0,
      "voiced": false
     }
@@ -408,27 +408,27 @@
   },
   "D": {
    "region": "gum ridge",
-   "agree": 2,
+   "agree": 3,
    "book": "gum ridge",
    "same_place": true,
    "nose": false,
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.013,
+   "area": 0.017,
    "contexts": [
     {
      "vowel": "AA",
      "region": "gum ridge",
      "cell": 35,
-     "area": 0.023,
-     "nose": 0.02,
+     "area": 0.024,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "IY",
-     "region": "teeth",
-     "cell": 37,
+     "region": "gum ridge",
+     "cell": 35,
      "area": 0.013,
      "nose": 0.0,
      "voiced": true
@@ -437,7 +437,7 @@
      "vowel": "UW",
      "region": "teeth",
      "cell": 37,
-     "area": 0.006,
+     "area": 0.01,
      "nose": 0.0,
      "voiced": true
     },
@@ -445,7 +445,7 @@
      "vowel": "EH",
      "region": "gum ridge",
      "cell": 35,
-     "area": 0.013,
+     "area": 0.02,
      "nose": 0.0,
      "voiced": true
     }
@@ -460,38 +460,38 @@
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.01,
+   "area": 0.005,
    "contexts": [
     {
      "vowel": "AA",
-     "region": "teeth",
-     "cell": 37,
-     "area": 0.01,
-     "nose": 0.67,
+     "region": "gum ridge",
+     "cell": 35,
+     "area": 0.006,
+     "nose": 0.32,
      "voiced": true
     },
     {
      "vowel": "IY",
      "region": "gum ridge",
      "cell": 35,
-     "area": 0.008,
-     "nose": 0.63,
+     "area": 0.005,
+     "nose": 0.29,
      "voiced": true
     },
     {
      "vowel": "UW",
      "region": "gum ridge",
      "cell": 35,
-     "area": 0.01,
-     "nose": 0.6,
+     "area": 0.011,
+     "nose": 0.39,
      "voiced": true
     },
     {
      "vowel": "EH",
-     "region": "gum ridge",
-     "cell": 35,
-     "area": 0.012,
-     "nose": 0.62,
+     "region": "teeth",
+     "cell": 37,
+     "area": 0.003,
+     "nose": 0.34,
      "voiced": true
     }
    ]
@@ -505,21 +505,21 @@
    "same_nose": true,
    "voiced": true,
    "same_voice": false,
-   "area": 0.141,
+   "area": 0.138,
    "contexts": [
     {
      "vowel": "AA",
      "region": "teeth",
      "cell": 37,
-     "area": 0.136,
-     "nose": 0.02,
+     "area": 0.119,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "IY",
      "region": "teeth",
      "cell": 37,
-     "area": 0.162,
+     "area": 0.143,
      "nose": 0.0,
      "voiced": true
     },
@@ -527,7 +527,7 @@
      "vowel": "UW",
      "region": "teeth",
      "cell": 37,
-     "area": 0.131,
+     "area": 0.141,
      "nose": 0.0,
      "voiced": false
     },
@@ -535,36 +535,36 @@
      "vowel": "EH",
      "region": "teeth",
      "cell": 37,
-     "area": 0.145,
+     "area": 0.134,
      "nose": 0.0,
-     "voiced": false
+     "voiced": true
     }
    ]
   },
   "Z": {
    "region": "teeth",
-   "agree": 3,
+   "agree": 4,
    "book": "gum ridge",
    "same_place": false,
    "nose": false,
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.17,
+   "area": 0.178,
    "contexts": [
     {
      "vowel": "AA",
-     "region": "gum ridge",
-     "cell": 35,
-     "area": 0.283,
-     "nose": 0.02,
+     "region": "teeth",
+     "cell": 37,
+     "area": 0.255,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "IY",
      "region": "teeth",
      "cell": 37,
-     "area": 0.11,
+     "area": 0.143,
      "nose": 0.0,
      "voiced": true
     },
@@ -572,15 +572,15 @@
      "vowel": "UW",
      "region": "teeth",
      "cell": 37,
-     "area": 0.14,
+     "area": 0.161,
      "nose": 0.0,
-     "voiced": false
+     "voiced": true
     },
     {
      "vowel": "EH",
      "region": "teeth",
      "cell": 37,
-     "area": 0.2,
+     "area": 0.196,
      "nose": 0.0,
      "voiced": true
     }
@@ -588,44 +588,44 @@
   },
   "L": {
    "region": "gum ridge",
-   "agree": 3,
+   "agree": 4,
    "book": "gum ridge",
    "same_place": true,
    "nose": false,
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.208,
+   "area": 0.229,
    "contexts": [
     {
      "vowel": "AA",
      "region": "gum ridge",
      "cell": 36,
-     "area": 0.213,
-     "nose": 0.02,
+     "area": 0.229,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "IY",
-     "region": "teeth",
-     "cell": 37,
-     "area": 0.234,
+     "region": "gum ridge",
+     "cell": 35,
+     "area": 0.228,
      "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "UW",
      "region": "gum ridge",
-     "cell": 36,
-     "area": 0.204,
+     "cell": 35,
+     "area": 0.208,
      "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "EH",
      "region": "gum ridge",
-     "cell": 36,
-     "area": 0.194,
+     "cell": 35,
+     "area": 0.258,
      "nose": 0.0,
      "voiced": true
     }
@@ -640,37 +640,37 @@
    "same_nose": true,
    "voiced": false,
    "same_voice": true,
-   "area": 0.152,
+   "area": 0.157,
    "contexts": [
     {
      "vowel": "AA",
      "region": "behind the ridge",
      "cell": 33,
-     "area": 0.142,
-     "nose": 0.01,
+     "area": 0.181,
+     "nose": 0.0,
      "voiced": false
     },
     {
      "vowel": "IY",
      "region": "behind the ridge",
      "cell": 33,
-     "area": 0.163,
-     "nose": 0.01,
+     "area": 0.15,
+     "nose": 0.0,
      "voiced": false
     },
     {
      "vowel": "UW",
      "region": "behind the ridge",
      "cell": 33,
-     "area": 0.196,
-     "nose": 0.02,
+     "area": 0.164,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "EH",
      "region": "behind the ridge",
      "cell": 33,
-     "area": 0.112,
+     "area": 0.133,
      "nose": 0.0,
      "voiced": false
     }
@@ -685,21 +685,21 @@
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.102,
+   "area": 0.126,
    "contexts": [
     {
      "vowel": "AA",
      "region": "behind the ridge",
      "cell": 33,
-     "area": 0.098,
+     "area": 0.108,
      "nose": 0.0,
-     "voiced": true
+     "voiced": false
     },
     {
      "vowel": "IY",
      "region": "behind the ridge",
      "cell": 33,
-     "area": 0.09,
+     "area": 0.126,
      "nose": 0.0,
      "voiced": true
     },
@@ -707,17 +707,17 @@
      "vowel": "UW",
      "region": "behind the ridge",
      "cell": 34,
-     "area": 0.119,
+     "area": 0.125,
      "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "EH",
      "region": "behind the ridge",
-     "cell": 34,
-     "area": 0.105,
+     "cell": 33,
+     "area": 0.143,
      "nose": 0.0,
-     "voiced": false
+     "voiced": true
     }
    ]
   },
@@ -730,13 +730,13 @@
    "same_nose": true,
    "voiced": false,
    "same_voice": true,
-   "area": 0.017,
+   "area": 0.019,
    "contexts": [
     {
      "vowel": "AA",
      "region": "behind the ridge",
      "cell": 34,
-     "area": 0.02,
+     "area": 0.032,
      "nose": 0.0,
      "voiced": true
     },
@@ -744,7 +744,7 @@
      "vowel": "IY",
      "region": "behind the ridge",
      "cell": 34,
-     "area": 0.017,
+     "area": 0.019,
      "nose": 0.0,
      "voiced": false
     },
@@ -752,7 +752,7 @@
      "vowel": "UW",
      "region": "teeth",
      "cell": 37,
-     "area": 0.004,
+     "area": 0.001,
      "nose": 0.0,
      "voiced": false
     },
@@ -760,29 +760,29 @@
      "vowel": "EH",
      "region": "behind the ridge",
      "cell": 34,
-     "area": 0.016,
+     "area": 0.019,
      "nose": 0.0,
      "voiced": false
     }
    ]
   },
   "JH": {
-   "region": "hard palate",
+   "region": "behind the ridge",
    "agree": 2,
    "book": "behind the ridge",
-   "same_place": false,
+   "same_place": true,
    "nose": false,
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.018,
+   "area": 0.022,
    "contexts": [
     {
      "vowel": "AA",
      "region": "behind the ridge",
      "cell": 34,
-     "area": 0.077,
-     "nose": 0.03,
+     "area": 0.071,
+     "nose": 0.04,
      "voiced": true
     },
     {
@@ -790,29 +790,29 @@
      "region": "hard palate",
      "cell": 31,
      "area": 0.0,
-     "nose": 0.04,
+     "nose": 0.03,
      "voiced": true
     },
     {
      "vowel": "UW",
      "region": "hard palate",
      "cell": 31,
-     "area": 0.0,
-     "nose": 0.11,
+     "area": 0.001,
+     "nose": 0.06,
      "voiced": true
     },
     {
      "vowel": "EH",
-     "region": "gum ridge",
-     "cell": 35,
-     "area": 0.035,
-     "nose": 0.04,
+     "region": "behind the ridge",
+     "cell": 34,
+     "area": 0.042,
+     "nose": 0.02,
      "voiced": true
     }
    ]
   },
   "R": {
-   "region": "hard palate",
+   "region": "lips",
    "agree": 3,
    "book": "behind the ridge",
    "same_place": false,
@@ -820,82 +820,82 @@
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.415,
+   "area": 0.457,
    "contexts": [
     {
      "vowel": "AA",
      "region": "hard palate",
      "cell": 29,
-     "area": 0.669,
-     "nose": 0.03,
+     "area": 0.697,
+     "nose": 0.02,
      "voiced": true
     },
     {
      "vowel": "IY",
-     "region": "hard palate",
-     "cell": 31,
-     "area": 0.306,
-     "nose": 0.03,
+     "region": "lips",
+     "cell": 38,
+     "area": 0.342,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "UW",
      "region": "lips",
      "cell": 38,
-     "area": 0.347,
-     "nose": 0.05,
+     "area": 0.262,
+     "nose": 0.03,
      "voiced": true
     },
     {
      "vowel": "EH",
-     "region": "hard palate",
-     "cell": 31,
-     "area": 0.483,
-     "nose": 0.02,
+     "region": "lips",
+     "cell": 38,
+     "area": 0.572,
+     "nose": 0.0,
      "voiced": true
     }
    ]
   },
   "Y": {
-   "region": "gum ridge",
-   "agree": 3,
+   "region": "teeth",
+   "agree": 2,
    "book": "hard palate",
    "same_place": false,
    "nose": false,
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.161,
+   "area": 0.127,
    "contexts": [
     {
      "vowel": "AA",
      "region": "gum ridge",
      "cell": 35,
-     "area": 0.159,
-     "nose": 0.06,
+     "area": 0.134,
+     "nose": 0.03,
      "voiced": true
     },
     {
      "vowel": "IY",
-     "region": "behind the ridge",
-     "cell": 33,
-     "area": 0.185,
+     "region": "teeth",
+     "cell": 37,
+     "area": 0.09,
      "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "UW",
-     "region": "gum ridge",
-     "cell": 35,
+     "region": "teeth",
+     "cell": 37,
      "area": 0.12,
-     "nose": 0.07,
+     "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "EH",
      "region": "gum ridge",
      "cell": 35,
-     "area": 0.163,
+     "area": 0.179,
      "nose": 0.0,
      "voiced": true
     }
@@ -903,7 +903,7 @@
   },
   "K": {
    "region": "hard palate",
-   "agree": 4,
+   "agree": 3,
    "book": "soft palate",
    "same_place": false,
    "nose": false,
@@ -917,13 +917,13 @@
      "region": "hard palate",
      "cell": 27,
      "area": 0.0,
-     "nose": 0.05,
-     "voiced": true
+     "nose": 0.0,
+     "voiced": false
     },
     {
      "vowel": "IY",
-     "region": "hard palate",
-     "cell": 27,
+     "region": "soft palate",
+     "cell": 26,
      "area": 0.0,
      "nose": 0.0,
      "voiced": true
@@ -933,7 +933,7 @@
      "region": "hard palate",
      "cell": 28,
      "area": 0.0,
-     "nose": 0.06,
+     "nose": 0.01,
      "voiced": true
     },
     {
@@ -941,8 +941,8 @@
      "region": "hard palate",
      "cell": 27,
      "area": 0.0,
-     "nose": 0.02,
-     "voiced": false
+     "nose": 0.0,
+     "voiced": true
     }
    ]
   },
@@ -955,7 +955,7 @@
    "same_nose": true,
    "voiced": true,
    "same_voice": true,
-   "area": 0.029,
+   "area": 0.032,
    "contexts": [
     {
      "vowel": "AA",
@@ -969,23 +969,23 @@
      "vowel": "IY",
      "region": "gum ridge",
      "cell": 36,
-     "area": 0.046,
+     "area": 0.034,
      "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "UW",
-     "region": "gum ridge",
-     "cell": 35,
-     "area": 0.029,
+     "region": "hard palate",
+     "cell": 28,
+     "area": 0.03,
      "nose": 0.0,
      "voiced": true
     },
     {
      "vowel": "EH",
-     "region": "hard palate",
-     "cell": 28,
-     "area": 0.03,
+     "region": "gum ridge",
+     "cell": 36,
+     "area": 0.036,
      "nose": 0.0,
      "voiced": true
     }
@@ -993,7 +993,7 @@
   },
   "NG": {
    "region": "hard palate",
-   "agree": 3,
+   "agree": 4,
    "book": "soft palate",
    "same_place": false,
    "nose": true,
@@ -1006,8 +1006,8 @@
      "vowel": "AA",
      "region": "hard palate",
      "cell": 27,
-     "area": 0.002,
-     "nose": 0.59,
+     "area": 0.0,
+     "nose": 0.39,
      "voiced": true
     },
     {
@@ -1015,23 +1015,23 @@
      "region": "hard palate",
      "cell": 28,
      "area": 0.0,
-     "nose": 0.51,
+     "nose": 0.36,
      "voiced": true
     },
     {
      "vowel": "UW",
-     "region": "lips",
-     "cell": 38,
+     "region": "hard palate",
+     "cell": 28,
      "area": 0.0,
-     "nose": 0.55,
+     "nose": 0.41,
      "voiced": true
     },
     {
      "vowel": "EH",
      "region": "hard palate",
      "cell": 27,
-     "area": 0.0,
-     "nose": 0.67,
+     "area": 0.025,
+     "nose": 0.43,
      "voiced": true
     }
    ]

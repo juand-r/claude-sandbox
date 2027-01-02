@@ -209,7 +209,7 @@ The network never makes a sound that anybody hears. Every result is tested aloud
 ## Second round of imagination (06:35 to 07:31)
 | plans | wrong words, Moonshine, 100 development sentences | predicted naturalness (UTMOS22, 24 sentences) |
 |---|---|---|
-| after practice aloud (p_long, 30 minutes) | 11.9% (8.7 to 15.4) | 3.67 |
+| after practice aloud (p_long, 30 minutes) | 11.5% (8.6 to 14.7) | 3.67 |
 | after 4 minutes of imagination with the small listener | 9.3% (6.7 to 12.2) | 3.77 |
 | after 9 more minutes, with the stand-in for the large listeners | 6.3% (4.4 to 8.4) | 3.90 |
 | human recordings of the same sentences | 4.8% (3.2 to 6.6) | 4.2 |
@@ -227,7 +227,7 @@ Nothing on the disk was lost. So this was not a 24-hour run: six hours of work, 
 ## Independent review before the exam (2 January 2027, 03:14 to 03:45)
 Four reviewing agents read the exam program, the learning code, the physics claims and the report. What they found and what changed:
 - Exam: one human recording contained a false start and two more sentences, which would have charged the human voice with 14 extra errors. Fixed before the exam; PLAN.md has the list.
-- The fall from 13.9% to 9.3% had been credited to four minutes of imagination. Thirty minutes of practice aloud lay between the two numbers. The right "before" value is 11.9%.
+- The fall from 13.9% to 9.3% had been credited to four minutes of imagination. Thirty minutes of practice aloud lay between the two numbers. The right "before" value is 11.5%.
 - The hours of practice were overwritten in every round instead of added up. Fixed; the counts in the saved networks were repaired.
 - The held-out sentences of the inner model changed whenever a folder was added. They are now chosen by name.
 - The vowel measurement took resonances of the nose for resonances of the mouth. It now shuts the nose for the measurement and reports its opening separately. This showed something real: several vowels are spoken
@@ -235,3 +235,9 @@ Four reviewing agents read the exam program, the learning code, the physics clai
 - I had written that the throat cannot reach the third resonance of "see". A better search (`report/reach.py`) reaches all ten average vowels of American men within 2%.
 - The report did not mention the pitch reflex, the air that a moving tongue pushes, the bias of the babbling, or earlier work that plans speech through a learned model (PAULE, Howard and Huckvale 2005, Bailly 1996).
 - The caption of the macaque claimed more than one digitised shape supports.
+
+## The final movements (2 January 2027, 03:45)
+One more round for the adult (`r_adult/plans_3.json`). The three listeners find it as good as the plans before it (+0.002 +- 0.002 log units per sound on 40 sentences). Moonshine: 6.7% of the words wrong
+(4.7 to 8.9) against 6.3% for `inner/im2.json`, which is the same within the uncertainty. I take the new plans because the soft palate now stays shut where it should: the nose is open 0.30 instead of 0.81 cm2 in "father",
+0.03 instead of 0.25 in "cat". They are frozen as `learn/plans.json` before the exam.
+The user asked for a good stopping point within an hour. Separate practice for the other throats and for the four parts of the choir (eight runs of half an hour, scripts ready) is left out.

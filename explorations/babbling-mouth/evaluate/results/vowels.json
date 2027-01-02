@@ -1,35 +1,35 @@
 {
- "plans": "inner/im2a.json",
+ "plans": "r_adult/plans_3.json",
  "vowels": {
   "IY": {
    "F": [
-    328,
-    2027,
-    3195
+    332,
+    2040,
+    3236
    ],
    "men": [
     267,
     2294,
     2937
    ],
-   "distance": 2.59,
+   "distance": 2.56,
    "limit": 2.17,
    "nearest": "IH",
-   "nose_cm2": 0.1,
+   "nose_cm2": 0.05,
    "inside": false
   },
   "IH": {
    "F": [
-    394,
-    1830,
-    2779
+    403,
+    1849,
+    2773
    ],
    "men": [
     392,
     1993,
     2569
    ],
-   "distance": 1.33,
+   "distance": 1.16,
    "limit": 2.31,
    "nearest": "IH",
    "nose_cm2": 0.0,
@@ -37,16 +37,16 @@
   },
   "EH": {
    "F": [
-    537,
-    1845,
-    2734
+    539,
+    1828,
+    2773
    ],
    "men": [
     526,
     1854,
     2481
    ],
-   "distance": 0.23,
+   "distance": 0.31,
    "limit": 2.5,
    "nearest": "EH",
    "nose_cm2": 0.0,
@@ -54,84 +54,84 @@
   },
   "AE": {
    "F": [
-    639,
-    1658,
-    2443
+    656,
+    1645,
+    2418
    ],
    "men": [
     664,
     1727,
     2420
    ],
-   "distance": 0.76,
+   "distance": 0.71,
    "limit": 2.51,
    "nearest": "AE",
-   "nose_cm2": 0.25,
+   "nose_cm2": 0.03,
    "inside": true
   },
   "AH": {
    "F": [
-    559,
-    1347,
-    2733
+    585,
+    1334,
+    2745
    ],
    "men": [
     631,
     1192,
     2377
    ],
-   "distance": 2.15,
+   "distance": 1.62,
    "limit": 2.53,
-   "nearest": "ER",
-   "nose_cm2": 0.15,
+   "nearest": "AH",
+   "nose_cm2": 0.17,
    "inside": true
   },
   "AA": {
    "F": [
-    591,
-    1184,
-    2633
+    615,
+    1217,
+    2551
    ],
    "men": [
     718,
     1091,
     2442
    ],
-   "distance": 4.48,
+   "distance": 4.13,
    "limit": 2.39,
    "nearest": "AH",
-   "nose_cm2": 0.81,
+   "nose_cm2": 0.3,
    "inside": false
   },
   "AO": {
    "F": [
-    532,
-    899,
-    2723
+    546,
+    873,
+    2762
    ],
    "men": [
     568,
     836,
     2403
    ],
-   "distance": 1.36,
+   "distance": 0.82,
    "limit": 2.27,
    "nearest": "AO",
-   "nose_cm2": 0.03,
+   "nose_cm2": 0.0,
    "inside": true
   },
   "UH": {
    "F": [
-    478,
-    1372,
-    2488
+    485,
+    1325,
+    2480
    ],
    "men": [
     437,
     1023,
     2245
    ],
-   "distance": 2.45,
+   "distance": 2.16,
    "limit": 2.65,
    "nearest": "ER",
    "nose_cm2": 0.0,
@@ -139,33 +139,33 @@
   },
   "UW": {
    "F": [
-    346,
-    1387,
-    2349
+    348,
+    1390,
+    2346
    ],
    "men": [
     307,
     876,
     2239
    ],
-   "distance": 2.67,
+   "distance": 2.68,
    "limit": 2.36,
    "nearest": "UW",
-   "nose_cm2": 0.3,
+   "nose_cm2": 0.18,
    "inside": false
   },
   "ER": {
    "F": [
-    465,
-    1450,
-    2104
+    472,
+    1437,
+    2132
    ],
    "men": [
     489,
     1360,
     1709
    ],
-   "distance": 1.08,
+   "distance": 0.91,
    "limit": 2.43,
    "nearest": "ER",
    "nose_cm2": 0.0,
