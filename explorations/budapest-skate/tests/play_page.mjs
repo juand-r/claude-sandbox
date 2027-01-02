@@ -2,12 +2,13 @@
 //
 //   node tests/play_page.mjs play.json dir [--size 1280x720] [--tier high] [--scale 0.5] [--fps 60]
 //
-// play.json (or a module that exports the same, like play_ride.mjs): {ticket: 'skate' | 'explore', save: {key: value} stored before the first visit, touch: true, scenes: [scene]}
+// play.json (or a module that exports the same, like play_ride.mjs): {ticket: 'skate' | 'explore', save: {key: value} stored before the first visit, touch: true, scenes: [scene]}; a module may make its scenes one by one (async function*)
 // scene:     {name, js: code run first, keys: [[from, to, 'KeyW'], ...] seconds, look: [[from, to, dx, dy], ...] radians a second, shots: [seconds], seconds: length, log: seconds between two lines,
 //             when: {name: 'expression'} a picture as soon as it is true for the first time (g: the game, d: this driver), until: 'expression' that ends the scene earlier, after: code whose value is printed at the end,
 //             hands: [[from, to, place, [dx, dy]], ...]  a finger (with touch: true) or the mouse goes down at a place, moves by so many pixels, and goes up; place: a selector of Playwright or [x, y] of the page}
 //
 // --survey prints under each picture what is hard to read or to hit on it: letters below 12 px, things for a finger below 44 px, blocks that lie on each other, texts that are cut off (survey() in ui_pages.mjs).
+// --dpr 2 draws two pixels for one of the page, like a tablet or a phone; --scale counts from there.
 // --memory prints after each scene what the game holds (tools/memory.mjs), and at the end what became more since the first one (play_growth.mjs).
 // --url http://localhost:8081/ plays a release that another server shows, instead of web/ of this folder.  An answer above 399 and a request that fails are errors.
 //
@@ -41,7 +42,7 @@ function setup(DT) {
 }
 
 try {
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: !!plan.touch, isMobile: !!plan.touch }), page = await context.newPage(); page.setDefaultTimeout(900000);
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: +(a.dpr ?? 1), hasTouch: !!plan.touch, isMobile: !!plan.touch }), page = await context.newPage(); page.setDefaultTimeout(900000);
   page.on('pageerror', (e) => { wrong++; say('ERROR', (e.stack ?? e.message).slice(0, 700)); });
   page.on('console', (m) => { const t = m.text(); if (m.type() === 'error' || m.type() === 'warning' && !/GPU stall|GL Driver|performance warning/.test(t)) { if (m.type() === 'error') wrong++; say(m.type(), t.slice(0, 300)); } });
   page.on('response', (r) => { if (r.status() >= 400) { wrong++; say('ERROR', r.status(), r.url()); } }); page.on('requestfailed', (r) => { wrong++; say('ERROR', r.failure()?.errorText, r.url()); });
@@ -63,7 +64,7 @@ try {
   if (plan.title) await shot('title');
   if (plan.ticket) { await (plan.touch ? page.tap('#' + plan.ticket) : page.click('#' + plan.ticket)); await page.evaluate(() => window.drive.step()); if (!plan.fresh) await page.evaluate(() => window.drive.settle()); say('the ticket is taken'); }
   const held = [];                                                  // --memory: a table for each scene
-  for (const s of plan.scenes) {
+  for await (const s of plan.scenes) {
     if (s.js) await page.evaluate(`(async () => { ${s.js} })()`); await page.evaluate((looks) => { window.drive.looks = looks; }, s.look ?? []);
     if (s.settle !== false) await page.evaluate(() => window.drive.settle()); await page.evaluate(() => { window.drive.t = 0; window.drive.log.length = 0; });
     await page.evaluate((list) => { window.drive.when = new Map(list.map(([name, code]) => [name, new Function('g', 'd', `return ${code}`)])); }, [...Object.entries(s.when ?? {}), ...(s.until ? [['', s.until]] : [])]); let over = false;
