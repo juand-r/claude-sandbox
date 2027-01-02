@@ -1,0 +1,92 @@
+Report of a helper, 2 January 2027. $S is the scratchpad of the session, its pictures may be gone.
+
+branch: round6b-known-lipot
+commit: 1fd14672aee3199897567acf2ea77a3ba746e41e (everything committed, nothing pushed)
+worktree: /home/user/claude-sandbox/.claude/worktrees/wf_f4a68302-2c5-6/explorations/budapest-skate
+done: 
+  - what: All nine models: windows with frame, two sashes, cross bar, curtains or blinds and a room behind; carved ornament with depth.
+    cause: The glass was a thin grid of equal lines and ornament was a smooth slab. The new pattern "carved" gives a frieze for two triangles a side. The shapes are in shared_known_carved.py and shared_known_lipot.py.
+    checked: missing.md lists what somebody who knows the houses would miss, each line with its photograph: 97 lines done, 2 left out with the reason. Studio pictures at 1366x1024 by day, dusk, night, level 1 from 230 m and level 2 from 950 m: all looked at. Packed street at tier low, before and now, for all 18 places of the nine models: looked at.
+  - what: Ministry of Agriculture: gap between portico ceiling and corner blocks closed; hoods on brackets, pairs of flat pillars, flags, geranium boxes.
+    cause: The ceiling ended before the corner blocks, so one saw the sky.
+    checked: compare_ministry_agriculture.jpg; tests/landmark_solids.py: open 0 m2.
+  - what: Bedő house: floor at the corner of the bay closed; roller shutters at different heights, roughcast against smooth bands, sills of orange tiles, railings, letters BEDŐ-HÁZ and the green museum board.
+    cause: The bay had an open corner. Most of the detail was missing (3,943 triangles before, 11,621 now).
+    checked: compare_bedo_house.jpg; street pictures by day, dusk and night. The board was moved in front of the downpipe as in photograph 08 and looked at again in the packed street.
+  - what: Adria palace and Saint Francis: a loose striped sheet in the air removed (32 m wide at Saint Francis). Adria palace: gate with head in a shell, anchors, ship's bow in the gable. Saint Francis: brick courses with toothed stone edges, louvres, rows of teeth.
+    cause: The limits of a rectangle were given in the wrong order. A shared function (span in shared_known_lipot.py) now sorts them.
+    checked: compare_adria_palace.jpg and compare_st_francis_church.jpg; landmark_solids.py.
+  - what: White House: measured anew (cross wing, step of the east wing, glass hall, penthouses); deep small windows, green sashes, rough stone, flags, aerials.
+    cause: The first model had wrong proportions of the wings.
+    checked: Against the photographs from the river and the aerial photograph; compare_white_house.jpg.
+  - what: Danube Palace: dark figures, heads in shells under hoods, railings, downpipes. Saint Joseph: gilded sun, teeth along the cornices, statues, matte brown domes.
+    cause: These were flat or missing.
+    checked: compare_danube_palace.jpg and compare_st_joseph_church.jpg.
+  - what: Corvin cinema: both reliefs as scenes of round figures, ravens, children over the door, fountain, orange letters behind the clock, two boards.
+    cause: Reliefs and statues were smooth plates. In the packed street one board shone pink at night because of its wine red ground; its colour is changed.
+    checked: compare_corvin_cinema.jpg; night picture in the packed street looked at again after the change.
+  - what: Erkel theatre: tall windows of two by four panes, wide windows under the roof, quieter travertine, flags, letters ERKEL in bluish metal, grey paving with kerb, benches, poster column and poles round the house.
+    cause: The map has a lawn up to the wall. The letters had been too pale on the sunlit wall, which only the packed street showed.
+    checked: compare_erkel_theatre.jpg; packed street after the last change, by day.
+  - what: New model corvin_passage: Üllői út 38 to 44 and Corvin köz 1 to 3 with the arched passage to the cinema. One can skate through it.
+    cause: The rules showed a row of shops where the gate is. The passage also had no floor in the packed city, because the ground has a hole under every house; the model now brings its own floor.
+    checked: tests/landmark_ways.test.mjs 36 pass, 0 fail, with the new way; packed street from both ends after the repair: passage_floor_now.png.
+  - what: New model telephone_exchange: Horváth Mihály tér 17, beside Saint Joseph, with the letters KOZMO. Two of at most five new models were used.
+    cause: The rules showed a wall of coloured patches where a red brick palace with two gables stands. The floor strip in its gate was missing too and is added.
+    checked: Front measured in four photographs of 2021; compare_telephone_exchange.jpg; exchange_gate_now.png.
+  - what: 22 neighbours written as entries into docs/facades.json. Six were corrected after the look at the packed street: Kálmán Imre utca 2, Szabadság tér 14, Luther utca 3 (colour), Luther utca 4-6 (window bands, not balconies), Corvin köz 2-6 and Kisfaludy utca 37 (straight windows, not arched).
+    cause: The rules read some words otherwise than I meant: "giant pilasters" brings arched windows, "solid parapets" brings balconies on all axes, a brick house ignores a plain colour word.
+    checked: neighbours_1.jpg and neighbours_2.jpg (photograph, before, now); the six were packed and looked at again. tests/facade_rules_test.py passes.
+  - what: Tests
+    cause: -
+    checked: landmark_solids.py for the eleven models: open 0 m2, invisible 0 m2, gaps in floors at most 0.4 m2 in one model. The passage and the exchange were tested again after their last change. Passed: landmark_ways.test.mjs, places_own_test, landmark_levels_test, landmark_thin_test, facade_rules_test. The private packing ended without a failed step.
+open: 
+  - Size: the nine models take 1,409,430 bytes, 0.7 percent above the limit of 1.4 MB for the group; the two new ones come on top with 253,770.
+  - Triangles above the limit. Level 0, each by less than a third: ministry 34,192 and Adria palace 31,726 (limit 30,000), White House 21,562, passage 22,261, exchange 21,497 (18,000). Level 2: ministry 1,310, Saint Francis 1,022, Adria palace 1,018 (900), White House 742, exchange 678 (500).
+  - Horváth Mihály tér 16 (w260876309), beside the exchange: the photograph shows a bay window over all floors and a column of balconies, the game a plain wall. The entry did not bring them. It would need its own model or a word in the rules.
+  - Horváth Mihály tér 8 (w261030996): the top floor is paler than the rest; on the photograph the whole wall is ochre.
+  - Kálmán Imre utca 1 (w24332420): glass front with narrow upright ribs; the rules know only horizontal bands.
+  - Nádor utca 8 (r3218182): seen only from its court, its street front is not checked in the game.
+  - II. János Pál pápa tér 2 (r3494949): the photograph has four floors, the game draws three, because the measured eave is only 13 m; not looked into.
+  - Corvin köz 2-6 and Kisfaludy utca 37: their flat strips over three floors and carved fields are not drawn, and there is no photograph beside them on the sheet.
+  - Left without an entry, because no photograph shows them with certainty: Horváth Mihály tér 15 (w1182321143), Bakáts tér 3 with the green turret (r3275178), Balassi Bálint utca 27 (r3516300).
+  - Telephone exchange: the ground floor is right only within about half a metre. Guessed: front on Német utca, courts, roofs behind the first 9 m, faces and postures of the figures.
+  - Corvin passage: guessed are number 40 beyond the first four bays and the ground floor of number 38 (behind containers in the photograph).
+  - Corvin cinema: the words on the two boards (MA A MOZIBAN, HAMAROSAN) are my invention, because the posters change.
+  - Ground: the small grass beds before Saint Joseph are missing; a small flat slab lies before the steps of Saint Francis (it was there before). Statues of the squares are not part of this work.
+  - tests/landmark_windows_test.py fails on this branch alone: it asks for a function in shared_known_city.py that comes with the merge of round6b-known-city.
+  - tests/landmark_solids.test.mjs over all 147 landmarks fails because of buda_castle (15.0 m2 of invisible wall); not my model, not touched. That full run was made before the last small changes of this round.
+  - Not run: pack_trees and pack_walks in my private build, so trees and walkers still know the old outlines. Dusk and night in the packed street were seen for the Bedő house, Corvin cinema, Erkel theatre and telephone exchange only; the others at dusk and night only in the studio.
+  - Signs: because words.bin changes, the game stops with an error at every region whose signs were not packed again. I wanted to change that check in web/src/world/names.js for a test; the permission system refused it, so I packed the signs of the neighbouring regions anew. The check is unchanged.
+  - The sheets compare_corvin_passage.jpg and compare_telephone_exchange.jpg have no studio picture "before", because both models are new; the street picture before is there.
+data: 
+  - $S/r6b/known/lipot/models/ : .bin and .json of ministry_agriculture, bedo_house, adria_palace, white_house, danube_palace, st_francis_church, st_joseph_church, corvin_cinema, erkel_theatre, corvin_passage, telephone_exchange; belong in web/data/landmarks/ (compared byte by byte with my worktree: equal)
+  - $S/r6b/known/lipot/missing.md : list of what was missing, each line with its photograph
+pictures: 
+  - $S/r6b/known/lipot/compare_ministry_agriculture.jpg
+  - $S/r6b/known/lipot/compare_bedo_house.jpg
+  - $S/r6b/known/lipot/compare_adria_palace.jpg
+  - $S/r6b/known/lipot/compare_white_house.jpg
+  - $S/r6b/known/lipot/compare_danube_palace.jpg
+  - $S/r6b/known/lipot/compare_st_francis_church.jpg
+  - $S/r6b/known/lipot/compare_st_joseph_church.jpg
+  - $S/r6b/known/lipot/compare_corvin_cinema.jpg
+  - $S/r6b/known/lipot/compare_erkel_theatre.jpg
+  - $S/r6b/known/lipot/compare_corvin_passage.jpg
+  - $S/r6b/known/lipot/compare_telephone_exchange.jpg
+  - $S/r6b/known/lipot/neighbours_1.jpg
+  - $S/r6b/known/lipot/neighbours_2.jpg
+  - $S/r6b/known/lipot/passage_floor_now.png
+  - $S/r6b/known/lipot/exchange_gate_now.png
+lead_must: 
+  - Merge round6b-known-city first or together with this branch: the files of the kit and web/src/world/models.js on my branch are copies of commit a12968e7 of that line.
+  - cp $S/r6b/known/lipot/models/*.bin $S/r6b/known/lipot/models/*.json web/data/landmarks/
+  - In pipeline/: python pack_landmarks.py, then python landmark_colours.py
+  - python buildings.py from assemble (the two new models replace w151664227, w151664228, w151664229 and r18224460), then python facade_table.py, then python roof_posts.py
+  - BUDAPEST_REGIONS="0,0 0,1 1,-2 2,-1 2,-2" for pack_ground.py (the Erkel theatre and the Corvin passage bring their own floor and cut the ground), pack_buildings.py, pack_sky.py, pack_attic.py, pack_marks.py, pack_shops.py, pack_props.py, pack_lines.py
+  - pack_trees.py and pack_walks.py for the same regions (I did not run them)
+  - python pack_names.py words, then python pack_names.py for the WHOLE city without BUDAPEST_REGIONS: the list of words changes, and the game stops with an error at a region whose signs belong to the old list
+  - python pack.py all
+  - Tests: tests/landmark_solids.test.mjs, tests/landmark_ways.test.mjs, tests/landmark_windows_test.py (passes only with the merge of round6b-known-city), tests/facade_rules_test.py, tests/places_own_test.py
+size: Packed bytes of the nine models: 1,409,430 (884,659 before). Two new models: 253,770 (passage 126,461, exchange 127,309). Together 1,663,200, that is 778,541 more than before. Triangles at levels 0/1/2: ministry 34,192/9,467/1,310; Bedő 11,621/1,570/396; Adria 31,726/4,490/1,018; White House 21,562/2,683/742; Danube Palace 24,555/2,166/510; Saint Francis 25,089/3,889/1,022; Saint Joseph 24,306/3,995/624; Corvin cinema 15,124/2,926/379; Erkel 7,373/1,997/756; passage 22,261/2,879/508; exchange 21,497/2,899/678. No picture files were added: windows and ornament are patterns that the graphics program draws. Signs: one more colour and a few more words.
+record: docs/another_city/05_houses_landmarks.md: a part on solving several photographs of one house together; a line on shared_known_carved.py among the parts that can be taken over; five lines in the table "What went wrong most often", the last one on passages and gates without a floor (the ground of the city has a hole under every house, the studio picture hides it, the model must bring its own floor). docs/LANDMARK_KIT.md describes the new window drawing and the carved pattern. docs/sources/known_lipot.md has the photographs with year, maker and licence, what was added to each model, what is still guessed, sizes before and now, and the checks. Also changed outside the models: pipeline/places_own.json, places_own.py, pack_names.py and names_rules.py (signs of today on these houses, one new colour at the end of the list), with their tests. No program of mine is running; the private build is unmounted; the worktree is kept.

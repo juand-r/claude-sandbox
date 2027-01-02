@@ -14,6 +14,7 @@ from shapely.geometry import LineString, Point, Polygon, box as sbox
 from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shared_known_carved as cv  # noqa: E402
 import shared_known_lipot as s  # noqa: E402
 from shared_known_lipot import FOOT, Row, arch, cross, disc, foil, g8, lv, pane, window_frame  # noqa: E402
 
@@ -28,29 +29,47 @@ ARM = 14.05                                                               # its 
 FLOOR_UP = 1.05                                                           # floor of the porch
 GATE_SIDE = 2                                                             # the side of ring_of() that has the gate
 END = 60.0                                                                # end of the choir
-STONE, BRICK = "#d6d3c6", "#ddb087"
+STONE, BRICK = "#dcd9cf", "#dfb08a"
+CLEAN = 0.7                                                                # roughness: up to 0.7 the game adds no streaks and soot; the church was cleaned (photograph of 2026)
 
 
 def materials(k):
-    k.material("stone", STONE, pattern="ashlar", size=(1.1, 0.55), line=0.012, vary=0.05)
-    k.material("brick", BRICK, pattern="brick", size=(0.3, 0.1), line=0.012, vary=0.12)
-    k.material("trim", s.shade(STONE, 1.03), vary=0.04)
-    k.material("carved", s.shade(STONE, 0.97), pattern="scales", size=(0.24, 0.26), vary=0.1)
-    k.material("dentil", s.shade(STONE, 0.98), pattern="lattice", size=(0.16, 0.5), line=0.08)
+    k.material("stone", STONE, pattern="ashlar", size=(1.1, 0.55), line=0.012, vary=0.08, rough=CLEAN)
+    k.material("brick", BRICK, pattern="brick", size=(0.46, 0.155), line=0.018, vary=0.3, color2="#e9d5bd", rough=CLEAN)
+    k.material("trim", s.shade(STONE, 1.03), vary=0.05, rough=CLEAN)
+    k.material("carved", s.shade(STONE, 0.97), pattern="scales", size=(0.24, 0.26), vary=0.1, rough=CLEAN)
+    k.material("dentil", s.shade(STONE, 0.98), pattern="lattice", size=(0.22, 1000.0), line=0.12, rough=CLEAN)
     k.material("glass", "#3a3432", rough=0.2, kind="window", pattern="panes", size=(0.31, 0.5), color2="#2a2522", line=0.035, lit=0.25)
-    k.material("louver", "#2a201c", rough=0.8, pattern="bands", size=(4.0, 0.42), color2="#6a4a3a", line=0.12)
-    k.material("spire", "#6d5b57", rough=0.6, pattern="scales", size=(0.42, 0.42), vary=0.1)
+    k.material("louver", "#1c191a", rough=0.8, pattern="bands", size=(4.0, 0.5), color2="#b9b2a6", line=0.25)
+    k.material("spire", "#74676a", rough=0.6, pattern="scales", size=(0.42, 0.42), vary=0.1)
     k.material("metal", "#6a5652", rough=0.5, metal=0.3, pattern="seams", size=(0.6, 5.0), vary=0.06)
     k.material("roof", "#6f625e", rough=0.7, pattern="tiles", size=(0.32, 0.3), vary=0.12)
     k.material("dark", "#1c1917", rough=0.9)
-    k.material("dial", "#23262b", rough=0.5)
+    k.material("dial", "#25282e", rough=0.5)
+    k.material("pale", "#93a5ab", rough=0.5)
     k.material("marks", "#cfcabb", rough=0.5)
     k.material("gold", "#d8ad3c", rough=0.35, metal=0.7)
     k.material("door", "#4a3426", rough=0.6, pattern="planks", size=(0.3, 4.0), line=0.03, vary=0.1)
     k.material("plaster", "#cbb29a", vary=0.05)
     k.material("step", "#c9c2b2", vary=0.06)
     k.material("iron", "#26282a", rough=0.5, metal=0.4)
+    k.material("grille", "#26282a", rough=0.5, metal=0.4, pattern="lattice", size=(0.14, 1000.0), line=0.03)
+    k.material("lamp", "#ffe2b0", kind="light", lit=0.9)
     s.rows_material(k, BRICK)
+
+
+def quoins(k, x, z0, z1, side, short=0.0, long=0.36, h=0.52, y=-0.015):
+    """Toothed edge of a brick wall: every second stone of the corner reaches further into the bricks. side: 1 or -1, towards the bricks; wall frame."""
+    if k.lod:
+        return
+    n = max(2, round((z1 - z0) / h))
+    z = np.linspace(z0, z1, n + 1)
+    with k.use("trim"):
+        lv.quads(k, [[(a, y, z[i]), (b, y, z[i]), (b, y, z[i + 1]), (a, y, z[i + 1])] for i in range(n) for a, b in [sorted((x, x + side * (long if i % 2 else short)))] if b > a])
+
+
+CHRIST = [*cv.put(cv.head(True, True), 0, 0.17, 0.46, -0.02), ("cap", -0.26, -0.03, -0.2, 0.26, -0.03, -0.2, 0.12, 0.12), ("cap", 0, -0.03, -0.25, 0, -0.03, -0.42, 0.24, 0.2), (0.16, -0.2, -0.27, 0.12, 0.05, 0.15), *cv.rod([(-0.3, -0.05, -0.25), (-0.34, -0.14, -0.05), (-0.24, -0.2, 0.1)], 0.06, 0.05)]
+PEAK = [*cv.put(cv.leaves(0.5, 5, 130), 0, 0.15), *cv.both(cv.put(cv.scroll(0.17, 1.2, 0.06), 0.34, 0.2))]          # leaves in the small gables of the portal
 
 
 def faces(k, which=(0, 1, 2, 3)):
@@ -195,9 +214,11 @@ def belfry(k):
     for i in faces(k):
         if k.lod == 0:
             with k.use("trim"):
-                for j in range(8):
+                for j in range(8):                                           # row of half balls
                     with k.at(0.91 * (j - 3.5), -3.72, 25.6):
-                        lv.tris(k, [[(-0.17, 0, 0), (0, 0, -0.17), (0, -0.16, 0)], [(0, 0, -0.17), (0.17, 0, 0), (0, -0.16, 0)], [(0.17, 0, 0), (0, 0, 0.17), (0, -0.16, 0)], [(0, 0, 0.17), (-0.17, 0, 0), (0, -0.16, 0)]])
+                        p = [(0.2 * math.cos(t), 0.2 * math.sin(t)) for t in np.arange(6) * math.pi / 3]
+                        lv.quads(k, [[(a, 0, b), (c, 0, d), (c * 0.6, -0.15, d * 0.6), (a * 0.6, -0.15, b * 0.6)] for (a, b), (c, d) in zip(p, p[1:] + p[:1])])
+                        lv.poly_face(k, Polygon([(a * 0.6, b * 0.6) for a, b in p]), -0.15)
         with k.at(-a, -a):
             with k.use("stone"):
                 s.front(k, 2 * a, 26.9, 35.7, [Row((x,), 27.0, 0.72, 6.76, "arch", frame=0, sill=0, glass="louver") for x in xs], depth=0.55, glass="louver")
@@ -212,8 +233,16 @@ def belfry(k):
                     for x in (a - 0.775, a + 0.775):
                         k.lathe([(0.24, 26.95), (0.24, 27.2), (0.17, 27.35), (0.17, 32.4), (0.26, 32.75)], 7, x, 0.02, crease=50)
                         s.slab(k, x - 0.34, x + 0.34, 32.75, 33.1, 0.3)
-                    for x in (a - 0.79, a + 0.79):
-                        g8.relief(k, disc(x, 35.0, 0.24, 8), 0.07, -0.04)
+                if k.lod == 0:
+                    for x in (a - 0.79, a + 0.79):                               # heads in rings
+                        with k.use("trim"):
+                            g8.relief(k, disc(x, 34.95, 0.36, 10).difference(disc(x, 34.95, 0.25, 10)), 0.1, -0.04)
+                        cv.carve(k, cv.head(), 90, "trim", x, 34.95, -0.04, 0.4)
+                    for q in (-1, 1):
+                        quoins(k, a + q * (a - 0.75), 33.25, 35.35, -q, 0.0, 0.4, 0.52, -0.055)
+                    with k.use("dentil"):
+                        for q in (-1, 1):
+                            lv.poly_face(k, s.span(a + q * 2.15, a + q * (a + 0.16), 32.3, 32.52), -0.12)
                 for q in (-1, 1) if k.lod < 2 else ():
                     x0, x1 = sorted((a + q * 2.15, a + q * (a + 0.16)))
                     s.slab(k, x0, x1, 32.55, 33.1, 0.17)
@@ -244,24 +273,33 @@ def clock_stage(k):
                     g8.relief(k, disc(0, 38.05, 1.55, 16 if k.lod == 0 else 8).difference(disc(0, 38.05, 1.27, 16 if k.lod == 0 else 8)), 0.16)
             with k.use("dial"):
                 lv.poly_face(k, disc(0, 38.05, 1.3, 16 if k.lod == 0 else 8), -0.05)
+            for q in (-1, 1):
+                quoins(k, q * 1.75, 36.9, 39.9, -q, 0.0, 0.34, 0.5, -0.035)
+            if k.lod == 0:
+                with k.use("pale"):
+                    lv.poly_face(k, disc(0, 38.05, 0.72, 14), -0.065)
             if k.lod == 0:
                 with k.use("marks"), k.nocollide():
                     q = []
                     for h in range(12):
                         t = h * math.pi / 6
                         u, v = np.array([math.sin(t), math.cos(t)]), np.array([math.cos(t), -math.sin(t)])
-                        p = [u * 0.8 - v * 0.05, u * 0.8 + v * 0.05, u * 1.15 + v * 0.09, u * 1.15 - v * 0.09]
+                        p = [u * 0.8 - v * 0.07, u * 0.8 + v * 0.07, u * 1.2 + v * 0.13, u * 1.2 - v * 0.13]
                         q.append([(c[0], -0.08, 38.05 + c[1]) for c in p])
                     for t, L, b in ((math.radians(305), 0.75, 0.07), (math.radians(60), 1.05, 0.05)):
                         u, v = np.array([math.sin(t), math.cos(t)]), np.array([math.cos(t), -math.sin(t)])
                         p = [-u * 0.2 - v * b, -u * 0.2 + v * b, u * L + v * b * 0.5, u * L - v * b * 0.5]
                         q.append([(c[0], -0.1, 38.05 + c[1]) for c in p])
-                    lv.quads(k, q)
+                    lv.quads(k, q[:12])
+                    with k.use("dial"):
+                        lv.quads(k, q[12:])
         with k.at(0, 0, 0, yaw=45):                                          # brick in the cut corners
             if k.lod < 2:
                 with k.use("brick"):
                     d = (m + n) / math.sqrt(2)
                     lv.poly_face(k, sbox(-0.42, 38.2, 0.42, 40.2), -d - 0.02)
+                for q in (-1, 1):
+                    quoins(k, q * 0.42, 38.2, 40.2, -q, 0.0, 0.2, 0.5, -d - 0.035)
     with k.use("trim"):
         s.ring_cornice(k, ring, 0.42, 0.65, 41.25)
         if k.lod == 0:
@@ -291,6 +329,11 @@ def clock_stage(k):
                 lv.poly_face(k, field, -y + (0.12 if k.lod == 0 else -0.03))
         if k.lod == 0:
             with k.use("trim"):
+                for q in (-1, 1):                                                 # steps of stone along both slopes
+                    for j in range(7):
+                        u = (j + 0.45) / 7.4
+                        x, z = q * 1.5 * (1 - u), 42.25 + 3.6 * u
+                        lv.quads(k, [[(a, -y + 0.05, z - 0.1), (b, -y + 0.05, z - 0.1), (b, -y + 0.05, z + 0.17), (a, -y + 0.05, z + 0.17)] for a, b in [sorted((x + q * 0.1, x - q * 0.26))]])
                 g8.relief(k, disc(0, 43.35, 0.62, 10), 0.08, -y + 0.12)
             with k.use("dark"):
                 lv.poly_face(k, foil(0, 43.35, 0.4, 3, math.pi / 2), -y + 0.03)
@@ -353,25 +396,34 @@ def portal(k):
                         k.box(1.4, 0.3, 2.7, q * 2.92, -0.7, 1.45, top=False)
                     s.slab(k, *sorted((q * 2.35, q * 3.85)), 6.55, 7.0, 0.2)                          # block of the pinnacle
                     if k.lod == 0:
-                        with k.nocollide():
-                            k.statue(1.5, "robe", q * 3.08, -0.3, 5.25, tris=220)
+                        cv.carve(k, cv.saint("book" if q < 0 else "bless", "", True, 0), 420, "trim", q * 3.08, 5.25, -0.3, 1.5, wall=9)
                         k.lathe([(0.12, 4.86), (0.3, 5.1), (0.34, 5.25)], 7, q * 3.08, -0.3)
+                        cv.carve(k, PEAK, 110, "trim", q * 3.09, 7.0, -0.07, 1.0)
                         g8.relief(k, Polygon([(q * 2.45, 7.0), (q * 3.72, 7.0), (q * 3.6, 7.45), (q * 3.25, 7.75), (q * 3.09, 8.35), (q * 2.93, 7.75), (q * 2.57, 7.45)]).buffer(0), 0.12, 0.05)
                         k.box(0.12, 0.12, 0.75, q * 3.09, 0.0, 8.3); k.box(0.42, 0.12, 0.14, q * 3.09, 0.0, 8.65, bottom=True)
                     p = [(q * 2.25, 7.0), (q * 2.7, 7.0), (0, 9.95), (0, 9.5)]                        # moulding of the gable
                     g8.relief(k, Polygon(p), 0.25)
                     if k.lod == 0:
-                        for i in range(7):
-                            t = (i + 0.6) / 7.3
-                            g8.relief(k, disc(q * 2.62 * (1 - t), 7.12 + 2.98 * t, 0.17, 6), 0.1, -0.05)
+                        for i in range(6):                                   # flowers along the slopes
+                            t = (i + 0.7) / 6.6
+                            cv.carve(k, cv.rose(), 64, "trim", q * 2.72 * (1 - t), 7.2 + 2.95 * t, -0.06, 1.05, wall=0.1)
+                        with k.use("carved"):                                  # leaves under the moulding, a row of teeth below them
+                            lv.poly_face(k, Polygon([(q * 2.22, 6.95), (0, 9.42), (0, 9.02), (q * 1.95, 6.85)]).buffer(0), -0.07)
+                        with k.use("dentil"):
+                            lv.poly_face(k, Polygon([(q * 1.93, 6.84), (0, 9.0), (0, 8.84), (q * 1.8, 6.84)]).buffer(0), -0.04)
             if k.lod == 0:
                 with k.use("carved"):
                     ring = arch(0, SP, 5.2, SP + 2.6, 16).difference(arch(0, SP - 1, 4.65, SP + 2.32, 16))
                     g8.relief(k, ring, 0.1)
-                    g8.relief(k, disc(0, 8.1, 0.55, 12), 0.1)
-                with k.use("trim"), k.nocollide():
-                    k.box(0.75, 0.6, 1.0, 0, 0.0, 9.75); k.box(0.95, 0.75, 0.2, 0, 0.0, 10.7, bottom=True)
-                    k.statue(2.05, "robe", 0, 0.0, 10.9, tris=520)
+                with k.use("trim"):
+                    g8.relief(k, disc(0, 8.05, 0.66, 14).difference(disc(0, 8.05, 0.54, 14)), 0.1)
+                    a = np.radians(np.linspace(4, 176, 26))                       # zigzag round the arch
+                    lv.tris(k, [[(2.34 * math.cos(u), -0.03, SP + 2.34 * math.sin(u)), (2.34 * math.cos(v), -0.03, SP + 2.34 * math.sin(v)), (2.52 * math.cos((u + v) / 2), -0.13, SP + 2.52 * math.sin((u + v) / 2))][::-1] for u, v in zip(a[:-1], a[1:])])
+                cv.carve(k, CHRIST, 260, "trim", 0, 8.05, 0, 1.0)
+                with k.use("trim"), k.nocollide():                                # Saint Francis on his column before the window
+                    k.lathe([(0.34, 9.6), (0.26, 9.75), (0.22, 10.0)], 8, 0, 0, crease=50); k.box(0.95, 0.75, 0.16, 0, 0.0, 10.72, bottom=True)
+                cv.carve(k, cv.leaf_head(), 170, "trim", 0, 9.98, 0, 0.33, wall=99)
+                cv.carve(k, cv.saint("bless", "", False, 0), 640, "trim", 0, 10.9, 0, 2.05, wall=9)
             # porch: walls, vault, door
             with k.use("plaster"):
                 lv.gate_rim(k, gate, 1.4, 3.6)
@@ -390,6 +442,13 @@ def portal(k):
                         lv.quads(k, [[(q * 2.1, y, -0.6), (q * 2.1, y + 0.3, -0.6), (q * 2.1, y + 0.3, z[i + 1]), (q * 2.1, y, z[i + 1])][::q] for q in (-1, 1)])
                 k.flat([(-2.3, 0.35), (2.3, 0.35), (2.3, 1.4), (1.5, 1.4), (1.5, 3.7), (-1.5, 3.7), (-1.5, 1.4), (-2.3, 1.4)], FL)
         if k.lod == 0:
+            with k.use("grille"):
+                for q in (-1, 1):
+                    f = [(q * 1.8, -1.6, 0.12), (q * 1.8, 0.35, 1.12), (q * 1.8, 0.35, 1.93), (q * 1.8, -1.6, 0.93)]
+                    uv = [(p[1], p[2]) for p in f]
+                    k.face(f, uv=uv); k.face(f[::-1], uv=uv[::-1])
+            with k.use("lamp"), k.nocollide():
+                k.box(0.26, 0.26, 0.34, 0, 2.0, 4.7, bottom=True)
             with k.use("iron"):
                 for q in (-1, 1):
                     k.beam((q * 1.8, -1.6, 0.95), (q * 1.8, 0.35, 1.95), 0.07); k.beam((q * 1.8, -1.6, 0.0), (q * 1.8, -1.6, 1.0), 0.09)
@@ -410,6 +469,13 @@ def turret(k):
         for x in (-1, 1):
             for y in (-1, 1):
                 k.box(0.75, 0.75, 10.6, x * (h - 0.34), y * (h - 0.34), 3.4); k.box(0.75, 0.75, 4.8, x * (h2 - 0.34), y * (h2 - 0.34), 13.9, top=False)
+    for i in (0, 1, 3):
+        with k.at(0, 0, 0, yaw=90 * i):
+            for q in (-1, 1):
+                quoins(k, q * (h - 0.72), 3.5, 13.6, -q, 0.0, 0.3, 0.55, -h - 0.015); quoins(k, q * (h2 - 0.72), 14.1, 18.5, -q, 0.0, 0.3, 0.55, -h2 - 0.015)
+            if k.lod == 0:
+                with k.use("dentil"):
+                    lv.poly_face(k, sbox(-h2 - 0.1, 18.35, h2 + 0.1, 18.58), -h2 - 0.12)
     with k.use("trim"):
         s.ring_cornice(k, sq(h), 0.16, 0.3, 13.75, kind="string")
         s.ring_cornice(k, sq(h2), 0.42, 0.85, 18.6)
@@ -425,6 +491,8 @@ def turret(k):
                 if i % 2:
                     with k.use("brick"):
                         lv.poly_face(k, sbox(-0.36, 20.4, 0.36, 24.0), -1.74)
+                    for q in (-1, 1):
+                        quoins(k, q * 0.36, 20.4, 24.0, -q, 0.0, 0.16, 0.5, -1.755)
                 else:
                     pane(k, arch(0, 21.0, 0.34, 23.6, 6) if k.lod == 0 else sbox(-0.17, 21.0, 0.17, 23.5), -1.74, "dark")
                     if k.lod == 0:
@@ -461,6 +529,9 @@ def nave(k):
                     window_frame(k, o, 0.3, 0.05)
                     s.slab(k, 7.2, 10.2, 3.3, 3.6, 0.15)
                 pane(k, o, 0.3, "glass")
+                for q_ in (-1, 1):
+                    quoins(k, 8.25 + q_ * 1.17, 3.8, 6.4, q_, 0.0, 0.34)
+                quoins(k, AISLE - 0.95, 0.4, 9.3, -1, 0.0, 0.34)
                 foil_window(k, 8.6, 9.6, 0.42, 0, disc(8.6, 9.6, 0.62, 8))
             else:
                 pane(k, o.simplify(0.1), -0.05, "glass")
@@ -482,6 +553,9 @@ def nave(k):
                 s.band(k, L, FOOT, 1.4, 0.14)
                 for i in range(1, 4):
                     lv.buttress(k, bay * i, 0.95, ((5.2, 0.95), (7.9, 0.55)), FOOT)
+                    for d in (-1, 1):
+                        quoins(k, bay * i + d * 0.475, 1.4, 8.4, d)
+                quoins(k, 0.5, 1.4, 8.4, 1); quoins(k, L - 0.02, 1.4, 8.4, -1)
             with k.use("trim"):
                 s.mould(k, [(0, 0), (L, 0)], 0.4, 0.55, 8.95)
                 if k.lod == 0:
@@ -526,6 +600,7 @@ def nave(k):
                 with k.use("stone"):
                     x = outer % L
                     s.slab(k, x - 0.5, x + 0.5, FOOT, EAVE - 0.4, 0.2, top=False, bottom=False)
+                    quoins(k, x - 0.5 if outer < 0 else x + 0.5, 1.4, EAVE - 0.6, -1 if outer < 0 else 1)
                     if a == ARM:
                         s.band(k, ARM - AISLE, FOOT, 1.4, 0.14)
                 if k.lod == 0 and eye:
@@ -552,6 +627,7 @@ def nave(k):
             with k.use("stone"):
                 for x in (0.45, L - 0.45):
                     lv.buttress(k, x, 1.0, ((7.8, 1.1), (17.2, 0.6)), FOOT)
+                    quoins(k, 0.95 if x < 1 else L - 0.95, 1.4, 17.0, 1 if x < 1 else -1)
                 s.band(k, L, FOOT, 1.4, 0.16); s.band(k, L, 8.0, 8.4, 0.16)
             with k.use("trim"):
                 for d in (-1, 1):                                              # coping of the gable
@@ -657,6 +733,8 @@ def tower(k):
                     p = sbox(0, 7.3, 2 * c, 23.3)
                     lv.poly_face(k, p.difference(opening) if k.lod == 0 else p, 0)
                 big_window(k, c)
+                for q in (-1, 1):
+                    quoins(k, c + q * 2.5, 7.6, 19.3, -q, 0.0, 0.3); quoins(k, c + q * 1.86, 9.5, 15.6, q, 0.0, 0.3)
                 if k.lod < 2:
                     foil_window(k, c, 18.8, 0.5, 0, unary_union([sbox(c - 0.8, 18.5, c + 0.8, 19.1), sbox(c - 0.3, 18.0, c + 0.3, 19.6)]))
         if i != 2:

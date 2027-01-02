@@ -13,6 +13,7 @@ import numpy as np
 from shapely.geometry import LineString, Point, Polygon, box as sbox
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import shared_known_carved as cv  # noqa: E402
 import shared_known_lipot as s  # noqa: E402
 from shared_known_lipot import FOOT, Row, g8, lv, pane  # noqa: E402
 
@@ -24,7 +25,8 @@ G1, F1, F2, TOP, EAVE = 6.75, 12.2, 12.75, 22.0, 23.1                      # cor
 W1, W2, W3 = 8.6, 13.65, 18.85                                            # sills
 UP, DEEP = 28.9, 3.1                                                      # upper edge of the steep roof and its distance from the wall (both ends of the ridge in the photograph)
 ENTRY = 24.3                                                              # beginning of the entrance block on Zrinyi utca
-PLASTER, FIRST, LOW = "#c6b288", "#b19c76", "#d3c081"
+PLASTER, FIRST, LOW = "#cfbb9c", "#b9a486", "#dac69b"                      # upper floors, first floor, ground floor: photographs of 2010 and 2016, allowing for the blue of their shadows
+SHUTTERS = ("blind", 0.0, 0.4, 0.0, 0.3, 0.0, 0.0, 0.5)                    # some of the red-brown roller shutters are always half down
 
 
 def materials(k):
@@ -34,48 +36,65 @@ def materials(k):
     k.material("low", LOW, pattern="rustic", size=(30.0, 0.55), line=0.018, strength=0.7, vary=0.05)
     k.material("wedge", s.shade(LOW, 1.02), pattern="rustic", size=(30.0, 0.5), line=0.018, strength=0.7, vary=0.05)
     k.material("trim", s.shade(PLASTER, 1.04), vary=0.06)
-    k.material("orn", s.shade(FIRST, 0.98), pattern="scales", size=(0.3, 0.34), vary=0.14)
+    k.material("orn", s.shade(FIRST, 0.86), vary=0.12)
     k.material("marble", "#8a5a50", rough=0.45, vary=0.12)
     k.material("socle", "#b5a596", pattern="ashlar", size=(1.4, 1.0), line=0.01, vary=0.1)
-    k.material("grey", "#83868a", rough=0.75, vary=0.08)
+    k.material("pier", "#b3a59b", pattern="rustic", size=(30.0, 0.5), line=0.014, strength=0.6, vary=0.1)
+    k.material("flutes", s.shade(FIRST, 1.04), pattern="planks", size=(0.085, 9.0), line=0.03, vary=0.04)
+    k.material("grey", "#75787c", rough=0.75, vary=0.08)
+    k.material("dirty", "#5d5b5a", vary=0.14)
+    k.material("figure", "#77695d", vary=0.16)                               # the sitting figures are of bare stone and nearly black with soot
+    k.material("blind", "#96553f", rough=0.6, pattern="rustic", size=(9.0, 0.09), line=0.008, strength=0.9, vary=0.02)
+    k.material("bronze", "#3b332c", rough=0.5, metal=0.5, vary=0.08)
+    k.material("zinc", "#7b8386", rough=0.55, metal=0.15, vary=0.06)
+    k.material("hole", "#17181a", rough=0.7)
+    s.teeth_material(k, s.shade(FIRST, 1.08), step=0.3, tooth=0.14)
     s.balusters_material(k, "#7c7f83", "greybars", 0.26, 0.14)
-    k.material("iron", "#26282a", rough=0.5, metal=0.4, pattern="lattice", size=(0.2, 0.34), line=0.05)
-    k.material("glass", "#323a3f", rough=0.1, kind="window", pattern="panes", size=(0.68, 0.95), color2="#d9d6cc", line=0.09, lit=0.45)
-    k.material("bars", "#39424a", rough=0.1, kind="window", pattern="panes", size=(0.5, 0.55), color2="#d9d6cc", line=0.07, lit=0.6)
+    k.material("iron", "#26282a", rough=0.5, metal=0.4)
+    k.material("glass", "#323a3f", rough=0.1, kind="window", pattern="panes", size=(0.68, 1.2), color2="#dfdcd3", color3="#96553f", line=0.085, lit=0.45, sash="transom")
+    k.material("bars", "#39424a", rough=0.1, kind="window", pattern="panes", size=(0.5, 0.62), color2="#dfdcd3", line=0.06, lit=0.6, inside="hall")
     k.material("door", "#5a4636", rough=0.6, pattern="planks", size=(0.5, 5.0), line=0.03, vary=0.1)
+    k.material("frames", "#dfdcd3", rough=0.6)
     k.material("slate", "#6f7d86", rough=0.6, pattern="tiles", size=(0.3, 0.34), vary=0.12)
     k.material("metal", "#8fa0a6", rough=0.5, metal=0.35, pattern="seams", size=(0.55, 4.0), vary=0.06)
+    k.material("shingle", "#7c93a0", rough=0.5, metal=0.25, pattern="tiles", size=(0.42, 0.36), vary=0.12)
     k.material("plain", "#b9ad94", vary=0.06)
     k.material("deck", "#b8b2a4", vary=0.08)
     k.material("lamp", "#ffdca6", kind="light", lit=0.9)
     s.rows_material(k, PLASTER)
-    k.material("shaft", "#a3abb3", rough=0.68, vary=0.06)
+    k.material("shaft", "#92959a", rough=0.68, vary=0.08)
 
 
 # ---- ornaments ------------------------------------------------------------------------------------------------------------------------------------------
 
-def fig(*half, x=0.0, z=0.0, f=1.0):
-    p = [(x + a * f, z + b * f) for a, b in half]
-    return Polygon(p + [(2 * x - a, b) for a, b in p[::-1]]).buffer(0)
+# Carvings, each about its own foot (x to the right, z up, metres).
+LION = [(0, -0.07, 0, 0.17, 0.13, 0.19), (0, -0.2, -0.06, 0.09, 0.1, 0.08), *cv.both([(0.12, -0.05, 0.13, 0.09, 0.09, 0.09), (0.15, -0.03, -0.1, 0.08, 0.08, 0.12)])]
+HOOD = [*cv.put(cv.head(), 0, 1.3, 0.44, -0.06), *cv.put(cv.shield(0.6, 0.66, 0.08), 0, 0.66, 1.0, -0.05), *cv.both([*cv.put(cv.scroll(0.2, 1.1, 0.06), 0.48, 0.5), *cv.garland((0.28, 1.16), (0.66, 0.72), 0.06, 0.11, 4), *cv.put(cv.leaves(0.32, 3, 110), 0.34, 0.2, turn=-120)])]
+CREST = [*cv.put(cv.shell(0.36, 5), 0, 0.22), *cv.both([*cv.put(cv.scroll(0.17, 1.1, 0.055), 0.4, 0.22), *cv.put(cv.leaves(0.3, 3, 90), 0.52, 0.1, turn=-60)]), ("cap", -0.25, -0.08, 0.1, 0.25, -0.08, 0.1, 0.1, 0.1)]
+MASK = [*cv.put(cv.head(True, True), 0, 0.6, 0.62), *cv.both([*cv.put(cv.leaves(0.44, 4, 150), 0.38, 0.42, turn=-80), *cv.put(cv.scroll(0.16, 1.1, 0.05), 0.5, 0.74)])]
+VASE = [*cv.put(cv.shield(0.42, 0.62, 0.08), 0, 0.52), *cv.both([*cv.garland((0.16, 0.86), (0.66, 0.86), 0.3, 0.11, 6), *cv.put(cv.bunch(0.5, 0.09, 4), 0.66, 0.8)])]
+CROWN = [*cv.put(cv.shield(0.46, 0.5, 0.075), 0, 0.45), *cv.put(cv.shell(0.22, 5), 0, 0.72), *cv.both([*cv.put(cv.scroll(0.17, 1.1, 0.055), 0.42, 0.56), *cv.put(cv.scroll(0.14, 1.0, 0.05, -1), 0.5, 0.22), *cv.put(cv.leaves(0.26, 3, 90), 0.34, 0.1, turn=-110)])]
+FANS = [*cv.put(cv.shell(0.3, 5), 0, 0.28), *cv.both([*cv.put(cv.scroll(0.16, 1.1, 0.05), 0.28, 0.16), ("cap", 0.05, -0.08, 0.06, 0.42, -0.08, 0.02, 0.07, 0.05)])]
+RINGS = [*cv.put(cv.shield(0.3, 0.5, 0.07), 0, 0.36), *cv.both([*cv.put(cv.scroll(0.25, 1.3, 0.065), 0.42, 0.38), *cv.put(cv.scroll(0.2, 1.2, 0.06, -1), 0.82, 0.34), ("cap", 0.2, -0.08, 0.04, 0.95, -0.08, 0.05, 0.06, 0.05)])]
+GRIFFIN = cv.both([("cap", 0.2, 0, 0.26, 0.55, 0, 0.36, 0.12, 0.1), ("cap", 0.22, 0, 0.3, 0.13, 0, 0.58, 0.085, 0.07), (0.09, 0, 0.64, 0.1, 0.085, 0.085), ("cap", 0.24, 0, 0.22, 0.06, 0, 0.1, 0.07, 0.04), ("cap", 0.36, 0, 0.42, 0.62, 0, 0.76, 0.085, 0.05), ("cap", 0.46, 0, 0.42, 0.82, 0, 0.72, 0.085, 0.05),
+                  ("cap", 0.54, 0, 0.38, 0.95, 0, 0.6, 0.08, 0.045), *cv.put(cv.scroll(0.17, 1.1, 0.055), 0.86, 0.26), ("cap", 0.5, 0, 0.2, 0.72, 0, 0.1, 0.08, 0.05), ("cap", 0.0, 0, 0.05, 1.1, 0, 0.05, 0.05, 0.05)])
+BUST = [*cv.put(cv.head(), 0, 0.62, 0.4, -0.12), (0, -0.14, 0.3, 0.24, 0.15, 0.14), ("cap", 0, -0.1, 0.0, 0, -0.1, 0.2, 0.1, 0.07), *cv.put(cv.shell(0.62, 7, 190), 0, 0.42),
+        *cv.both([*cv.put(cv.child(), 0.66, 0.0, 0.75, -0.06, 14), *cv.put(cv.scroll(0.2, 1.1, 0.06, -1), 0.5, -0.12), *cv.put(cv.leaves(0.34, 3, 100), 0.95, -0.05, turn=-70)])]
+CARTOUCHE = [*cv.put(cv.shield(1.5, 1.75, 0.13), 0, 1.15), *cv.put(cv.head(), 0, 2.2, 0.62, -0.1), *cv.put(cv.shell(0.5, 7), 0, -0.05), *cv.both([*cv.put(cv.scroll(0.27, 1.2, 0.08, -1), 0.42, 2.12), *cv.put(cv.scroll(0.27, 1.2, 0.08), 0.98, 1.55), *cv.put(cv.scroll(0.25, 1.2, 0.08, -1), 1.0, 0.5),
+             *cv.put(cv.bunch(0.75, 0.15, 5), 0.78, 2.0), *cv.put(cv.bunch(0.6, 0.14, 4), 0.9, 0.95), *cv.garland((0.3, 0.2), (1.1, 0.12), 0.05, 0.13, 5), ("cap", 0.98, -0.1, 1.3, 1.02, -0.1, 0.75, 0.09, 0.08)])]
+OVAL = cv.both([*cv.put(cv.scroll(0.13, 1.1, 0.045), 0.72, 0.18), ("cap", 0.25, -0.06, 0.26, 0.66, -0.06, 0.24, 0.06, 0.05), *cv.put(cv.leaves(0.3, 3, 80), 0.82, 0.1, turn=-70), *cv.put(cv.scroll(0.14, 1.1, 0.05, -1), 0.42, -0.3), ("cap", 0.56, -0.06, 0.02, 0.48, -0.06, -0.2, 0.05, 0.05), *cv.put(cv.shield(0.3, 0.28, 0.05), 0, -0.45)])
+BENCH = cv.both([*cv.put(cv.scroll(0.3, 1.3, 0.08), 0.62, 0.36), *cv.put(cv.scroll(0.2, 1.2, 0.07, -1), 1.06, 0.24), ("cap", 0.2, -0.1, 0.9, 0.5, -0.1, 0.62, 0.09, 0.08), *cv.put(cv.shield(0.4, 0.5, 0.07), 0, 0.5), *cv.put(cv.shell(0.24, 5), 0, 0.86), ("cap", 0.0, -0.1, 0.06, 1.3, -0.1, 0.06, 0.08, 0.08)])
+# Two bearded giants of each pair that carries the upper balcony, seen from the hips up, 2.9 m: one bends over his crossed arms with a lion's skin, the other lifts an arm behind his head.
+SKIRT = [(0, -0.08, 0.72, 0.4, 0.27, 0.34), (0, -0.12, 0.3, 0.42, 0.2, 0.42), ("cap", -0.3, -0.2, 0.95, -0.4, -0.16, 0.08, 0.15, 0.09), ("cap", 0.0, -0.3, 0.9, -0.08, -0.26, 0.1, 0.15, 0.1), ("cap", 0.28, -0.22, 0.92, 0.36, -0.2, 0.0, 0.15, 0.09), ("cap", -0.36, -0.26, 0.98, 0.36, -0.28, 0.9, 0.12, 0.12)]
+TRUNK = [(0, -0.12, 1.28, 0.31, 0.24, 0.3), (0, -0.16, 1.72, 0.4, 0.28, 0.34), *cv.both([(0.17, -0.36, 1.8, 0.17, 0.1, 0.14), (0.42, -0.12, 2.02, 0.19, 0.19, 0.18)]), ("cap", 0, -0.18, 2.0, 0, -0.3, 2.25, 0.13, 0.12)]
+CURLS = lambda x, z: [(x + 0.2 * math.cos(w), -0.3 + 0.1 * math.sin(3 * w), z + 0.2 * math.sin(w), 0.1, 0.11, 0.1) for w in np.linspace(-0.3, math.pi + 0.3, 8)]
+GIANT_A = [*SKIRT, *TRUNK, *cv.put(cv.head(False), -0.02, 2.38, 0.56, -0.26), *CURLS(-0.02, 2.44), *cv.rod([(-0.45, -0.14, 2.0), (-0.56, -0.36, 1.48), (0.14, -0.5, 1.42)], 0.14, 0.09), *cv.rod([(0.45, -0.14, 2.0), (0.52, -0.38, 1.5), (-0.3, -0.52, 1.32)], 0.14, 0.09),
+           (0.2, -0.42, 0.62, 0.24, 0.2, 0.25), (0.16, -0.6, 0.48, 0.13, 0.13, 0.12), *[(0.2 + 0.25 * math.cos(w), -0.38, 0.66 + 0.25 * math.sin(w), 0.11, 0.12, 0.11) for w in np.linspace(0, 2 * math.pi, 8)[:-1]]]
+GIANT_B = [*SKIRT, *TRUNK, *cv.put(cv.head(True, True), 0.05, 2.36, 0.56, -0.26), *cv.rod([(-0.45, -0.14, 2.02), (-0.74, -0.3, 2.5), (-0.24, -0.16, 2.74)], 0.15, 0.1), *cv.rod([(0.45, -0.14, 2.0), (0.62, -0.4, 1.5), (0.2, -0.52, 1.95)], 0.14, 0.09), ("cap", 0.45, -0.18, 1.1, 0.62, -0.14, -0.25, 0.15, 0.07)]
 
 
-BOUQUET = ((0, -0.1), (0.35, 0.0), (0.6, -0.2), (0.72, 0.15), (0.4, 0.3), (0.45, 0.6), (0.2, 0.85), (0, 0.9))
-SHELL = ((0, 0), (0.3, 0.02), (0.75, -0.05), (0.62, 0.28), (0.3, 0.4), (0.26, 0.72), (0, 0.8))
-
-
-def carve(k, poly, d, y=0.0, mat="orn"):
-    if k.lod == 0:
-        with k.use(mat):
-            g8.relief(k, poly, d, y)
-
-
-def curved_hood(k, x, z, half, rise, th, d, n):
-    """Curved moulding over a window, thin at its two ends."""
-    p = [(x + half * math.cos(t), z + rise * math.sin(t), z + rise * math.sin(t) + th * math.sin(t) + 0.03) for t in np.linspace(0, math.pi, n + 1)]
-    q = []
-    for (a, b, bt), (c, e, et) in zip(p[:-1], p[1:]):
-        q += [[(c, -d, e), (a, -d, b), (a, -d, bt), (c, -d, et)], [(a, -d, bt), (a, 0, bt), (c, 0, et), (c, -d, et)], [(c, -d, e), (c, 0, e), (a, 0, b), (a, -d, b)]]
-    lv.quads(k, q)
+def carve(k, spec, x=0.0, z=0.0, y=0.0, f=1.0, tris=160, mat="orn", **kw):
+    cv.carve(k, spec, tris, mat, x, z, y, f, **kw)
 
 
 def surround(k, x, round_):
@@ -90,42 +109,49 @@ def surround(k, x, round_):
         if round_:
             n = 5
             s.slab(k, x + 0.62, x + 1.24, 17.0, 17.2, 0.41); s.slab(k, x - 1.24, x - 0.62, 17.0, 17.2, 0.41)
-            curved_hood(k, x, 17.15, 1.2, 0.62, 0.2, 0.4, n)
+            s.curved_hood(k, x, 17.15, 1.2, 0.62, 0.2, 0.4, n)
         else:
             s.slab(k, x - 1.24, x + 1.24, 17.05, 17.28, 0.36)
             s.slab(k, x - 0.5, x + 0.5, 17.28, 17.45, 0.36, bottom=False)
-    carve(k, fig(*BOUQUET, x=x, z=16.5 if round_ else 16.85, f=1.1 if round_ else 0.65), 0.22 if round_ else 0.42)
+    if round_:
+        carve(k, HOOD, x, 16.2, tris=170)
+    else:
+        carve(k, CREST, x, 16.95, -0.3, 1.0, 90)
+        carve(k, FANS, x, 16.1, 0.0, 0.9, 46)
 
 
 def crown3(k, x):
-    """Ornament over a window of the top floor, and the sill under it."""
-    carve(k, fig(*SHELL, x=x, z=20.62, f=0.9), 0.16)
+    """Ornament over a window of the top floor."""
+    carve(k, CROWN, x, 20.52, 0.0, 1.0, 90)
 
 
-def first_floor(k, x, w=1.35):
-    """Two flat pillars beside a window of the first floor, bouquet over it."""
+def first_floor(k, x, w=1.35, mask=True):
+    """Two fluted pillars with the heads of lions beside a window of the first floor, a mask or garlands over it."""
     if k.lod:
         return
-    with k.use("trim"):
-        for q in (-1, 1):
-            s.slab(k, *sorted((x + q * (w / 2 + 0.18), x + q * (w / 2 + 0.52))), 11.2, F1, 0.12, top=False)
-            s.slab(k, *sorted((x + q * (w / 2 + 0.14), x + q * (w / 2 + 0.56))), 11.85, F1, 0.22, top=False)
-    carve(k, fig(*SHELL, x=x, z=11.2, f=1.05), 0.2)
+    for q in (-1, 1):
+        u = x + q * (w / 2 + 0.34)
+        with k.use("flutes"):
+            s.slab(k, u - 0.17, u + 0.17, 11.1, 11.8, 0.14, top=False)
+        with k.use("trim"):
+            s.slab(k, u - 0.22, u + 0.22, 11.8, F1, 0.22, top=False)
+        carve(k, LION, u, 11.72, -0.16, 1.0, 24)
+    carve(k, MASK if mask else VASE, x, 11.12, 0.0, 1.0, 120)
 
 
 # ---- fronts ---------------------------------------------------------------------------------------------------------------------------------------------------
 
 def rows(xs, plain=False):
     return ([Row(tuple(xs), W1, 1.35, 2.5, frame=0.0, sill=0.18)],
-            [Row(tuple(xs), W2, 1.25, 2.5, "arch", frame=0.12, sill=0.2), Row(tuple(xs), W3, 1.05, 1.6, frame=0.12, sill=0.2)])
+            [Row(tuple(xs), W2, 1.25, 2.5, "arch", frame=0.12, sill=0.2, shut=SHUTTERS), Row(tuple(xs), W3, 1.05, 1.6, frame=0.12, sill=0.2, shut=SHUTTERS[:1] + SHUTTERS[:3:-1])])
 
 
 def ground_floor(k, L, xs, doors=(), x0=0.0, w=2.05, y=0.0):
     """Banded wall with big round-headed windows; in the bays named in doors a half round window over a door."""
     tall = [x for x in xs if x not in doors]
-    r = [Row(tuple(tall), 1.25, w, 4.4, "arch", frame=0, sill=0, glass="bars")] if tall else []
+    r = [Row(tuple(tall), 1.25, w, 4.4, "arch", frame=0, sill=0, glass="bars", bars=(4, 0.25, 5))] if tall else []
     if doors:
-        r += [Row(tuple(doors), 3.75, w, 1.9, "arch", frame=0, sill=0.1, glass="bars"), Row(tuple(doors), 0.05, 1.5, 2.6, frame=0.1, sill=0, glass="bars", far=False)]
+        r += [Row(tuple(doors), 3.75, w, 1.9, "arch", frame=0, sill=0.1, glass="bars", bars=(4, 0.5, 2)), Row(tuple(doors), 0.05, 1.5, 2.6, frame=0.1, sill=0, glass="bars", far=False, bars=(4, 0, 4))]
     with k.use("low"):
         s.front(k, L, FOOT, G1, r, depth=0.42, x0=x0)
     if k.lod < 2:
@@ -136,11 +162,29 @@ def ground_floor(k, L, xs, doors=(), x0=0.0, w=2.05, y=0.0):
             e = [x0, *[v for x in doors for v in (x - 0.85, x + 0.85)], L]
             for a, b in zip(e[::2], e[1::2]):
                 s.slab(k, a, b, FOOT, 1.2, 0.1, bottom=False, ends=False)
-        mids = [(a + b) / 2 for a, b in zip(xs[:-1], xs[1:])] if len(xs) > 2 else []
-        for x in mids:                                                     # panels of red marble between the windows
+        mids = [(a + b) / 2 for a, b in zip(xs[1:-1], xs[2:])] if len(xs) > 2 else []
+        for x in mids:                                                     # piers of grey stone with panels of red marble, a shell on their ledge
+            g = (xs[2] - xs[1] - w) / 2
+            with k.use("pier"):
+                s.slab(k, x - g, x + g, 1.2, 3.6, 0.07, bottom=False)
+            with k.use("trim"):
+                s.slab(k, x - g, x + g, 3.6, 3.74, 0.14); s.slab(k, x - 0.36, x + 0.36, 3.74, 3.86, 0.24)
             with k.use("marble"):
-                s.slab(k, x - 0.3, x + 0.3, 1.35, 3.6, 0.07, bottom=False)
-            carve(k, fig(*SHELL, x=x, z=3.62, f=0.62), 0.16, mat="trim")
+                s.slab(k, x - 0.3, x + 0.3, 1.42, 3.34, 0.1)
+            carve(k, FANS, x, 3.5, -0.14, 0.95, 50, "trim")
+        for x in tall:                                                     # white bars of the round heads, carved rings below the sills
+            fanlight(k, x, 5.65 - w / 2, w / 2, 0.38)
+            carve(k, RINGS, x, 0.32, -0.1, 0.95, 92, "trim")
+            with k.use("trim"):
+                s.slab(k, x - w / 2 - 0.05, x + w / 2 + 0.05, 1.13, 1.27, 0.2)
+
+
+def fanlight(k, x, z, r, y):
+    """Bars of wood in the round head of a window: an inner arch and three rays."""
+    arc = lambda f, n=9: LineString([(x + f * r * math.cos(t), z + f * r * math.sin(t)) for t in np.linspace(0, math.pi, n)])
+    rays = [LineString([(x + 0.55 * r * math.cos(t), z + 0.55 * r * math.sin(t)), (x + r * math.cos(t), z + r * math.sin(t))]) for t in (0.25 * math.pi, 0.75 * math.pi)]
+    with k.use("frames"):
+        lv.poly_face(k, lv.shapely.union_all([arc(0.55).buffer(0.035, cap_style="flat", quad_segs=1), *[q.buffer(0.03, cap_style="flat", quad_segs=1) for q in rays], sbox(x - 0.05, z, x + 0.05, z + r), sbox(x - r, z - 0.06, x + r, z + 0.06)]).simplify(0.008), y - 0.03)
 
 
 def wall_front(k, L, xs0, xs, doors, x0=0.0):
@@ -158,17 +202,29 @@ def wall_front(k, L, xs0, xs, doors, x0=0.0):
             hole = sbox(xs0 - 1.0, F2 + 0.6, xs0 + 1.0, 20.6)
             lv.poly_face(k, sbox(x0, F2, edge, TOP).difference(hole), -0.05)
     for i, x in enumerate(every):
-        first_floor(k, x)
         if i:
+            first_floor(k, x, mask=i % 2 == 1)
             surround(k, x, i % 2 == 1)
         else:
-            carve(k, fig(*BOUQUET, x=x, z=16.45, f=1.0), 0.18)
+            carve(k, FANS, x, 11.25, 0.0, 1.5, 110)
+            carve(k, HOOD, x, 16.15, tris=200)
         crown3(k, x)
+    if k.lod == 0:                                                         # air holes between the windows, a string with rolls between the hoods, the downpipe
+        for a, b in zip(xs[:-1], xs[1:]):
+            m = (a + b) / 2
+            with k.use("hole"):
+                lv.poly_face(k, lv.shapely.affinity.scale(s.disc(m, 10.95, 0.2, 10), 1.25, 1.0), -0.02)
+            with k.use("trim"):
+                s.slab(k, a + 1.24, b - 1.24, 17.06, 17.2, 0.12)
+                g8.relief(k, sbox(m - 0.5, F2 + 0.15, m + 0.5, W2 - 0.25), 0.05)
+                g8.relief(k, sbox(m - 0.42, W3 + 0.1, m + 0.42, 20.3), 0.05)
+            carve(k, [("cap", -0.34, -0.1, 0, 0.34, -0.1, 0, 0.12, 0.12)], m, 17.16, -0.06, 1.0, 26, "trim")
+        s.downpipe(k, xs[0] - 1.42, 0.3, TOP)
     if k.lod == 0:
         with k.use("trim"):                                                # panels between the windows of the second floor
             for a, b in zip(xs[:-1], xs[1:]):
                 m = (a + b) / 2
-                g8.relief(k, sbox(m - 0.36, 15.4, m + 0.36, 16.9), 0.05)
+                g8.relief(k, sbox(m - 0.42, 14.5, m + 0.42, 16.75), 0.05)
 
 
 def cornices(k, path):
@@ -176,6 +232,7 @@ def cornices(k, path):
         s.mould(k, path, 0.35, 0.4, G1 - 0.05)
         s.mould(k, path, 0.45, 0.45, F1 + 0.08)
         s.mould(k, path, 0.95, 0.95, TOP + 0.1)
+    s.teeth(k, path, F1 - 0.08, 0.17, 0.2)
 
 
 def attic(k, a, b, flip):
@@ -214,17 +271,33 @@ def fronts(k):
                 for i in range(11):
                     lv.slab_yz(k, a + 0.35 + (b - a - 0.7) * i / 10, 0.3, [(0, 6.2), (0.35, 6.3), (0.75, 6.75), (0.8, 7.2), (0, 7.2)])
         with k.use("iron"):
-            q = sbox(a, 7.42, b, 8.35)
-            lv.poly_face(k, q, -1.0); lv.poly_face(k, q, -0.97, flip=True)
+            if k.lod:
+                lv.poly_face(k, sbox(a, 7.42, b, 7.5).union(sbox(a, 8.25, b, 8.35)), -1.0)
+            else:
+                m = round((b - a - 0.5) / 0.66)
+                curls(k, a + 0.25, (b - a - 0.5) / m, m, 7.44, 0.9, -1.0)
     with k.along(B, ZRINYI) as L:
         wall_front(k, P, 2.81, z, (z[1], z[3]), 0.3)
         brackets(k, P, x0=0.3)
     entrance(k, P, LZ)
     for a, b, f in ((NADOR, A, 0), (B, ZRINYI, 1)):
         L = math.dist(a, b)
-        c = s.point(B, ZRINYI, P) if f else None
-        cornices(k, [B, c] if f else [NADOR, A])
+        cornices(k, [B, s.point(B, ZRINYI, P)] if f else [NADOR, A])
         attic(k, a, b, not f)
+
+
+def curls(k, x0, w, n, z, h, y):
+    """Railing of wrought iron: n fields of curls, each w wide, under a handrail."""
+    spiral = lambda u, v, r, q, turn: LineString([(u + q * r * (1 - 0.13 * i) * math.cos(0.9 * i + turn), v + r * (1 - 0.13 * i) * math.sin(0.9 * i + turn)) for i in range(6)])
+    one = [LineString([(0, 0), (0, h)])]
+    for q in (-1, 1):
+        one += [spiral(w / 2 + q * w * 0.24, h * 0.68, w * 0.23, q, -0.6), spiral(w / 2 + q * w * 0.24, h * 0.3, w * 0.2, q, 0.8), LineString([(w / 2, h * 0.04), (w / 2 + q * w * 0.1, h * 0.5), (w / 2, h * 0.9)])]
+    shape = lv.shapely.union_all([q.buffer(0.02, cap_style="flat", quad_segs=1) for q in one] + [s.disc(w / 2 + q * w * 0.24, h * v, 0.055, 6) for q in (-1, 1) for v in (0.68, 0.3)]).simplify(0.02)
+    with k.use("iron"):
+        for i in range(n):
+            with k.at(x0 + i * w, 0, z):
+                lv.poly_face(k, shape, y)
+        k.box(n * w, 0.07, 0.07, x0 + n * w / 2, y, z + h); k.box(n * w, 0.05, 0.05, x0 + n * w / 2, y, z)
 
 
 def entrance(k, u0, u1):
@@ -252,9 +325,9 @@ def entrance(k, u0, u1):
             s.front(k, L, F1, EAVE + 0.1, [Row(side, W2, 1.6, 4.4, "arch", frame=0.14, sill=0.2, glass="bars"), Row((m,), W2, 2.5, 6.0, "arch", frame=0.18, sill=0.2, glass="bars"), Row(side, 19.0, 1.3, 1.5, frame=0.12, sill=0.15)], depth=0.35)
         for x in side:
             first_floor(k, x, 1.75); crown3(k, x)
-        carve(k, fig(*BOUQUET, x=m, z=11.5, f=1.2), 0.3)
-        carve(k, fig(*BOUQUET, x=m, z=5.8, f=0.9), 0.35, mat="trim")
-        carve(k, fig(*BOUQUET, x=m, z=20.0, f=1.3), 0.3)
+        carve(k, HOOD, m, 11.0, -0.05, 0.9)
+        carve(k, CREST, m, 5.75, -0.2, 1.3, mat="trim")
+        carve(k, HOOD, m, 19.7, -0.1, 1.35, 240)
         if k.lod < 2:
             with k.use("trim"):
                 for x in (0.9, m - 2.15, m + 2.15, L - 0.9):
@@ -302,14 +375,24 @@ def corner(k):
         with k.use("socle"):
             with k.at(-F, YF):
                 s.slab(k, 0, 2 * F, FOOT, 1.25, 0.1, bottom=False)
-            with k.at(0, YF + 0.1):                                        # monument in the niche
-                g8.relief(k, fig((0, 0), (1.5, 0), (1.45, 0.75), (0.95, 0.6), (0.6, 1.1), (0.45, 1.3), (0, 1.3), z=1.0), 0.35, 0.3)
-                k.box(0.85, 0.5, 1.0, 0, 0.0, 2.25)
-        with k.use("door"), k.nocollide():
-            k.lathe([(0.36, 3.25), (0.4, 3.5), (0.13, 3.72), (0.19, 3.95), (0.15, 4.15), (0, 4.22)], 8, 0, YF + 0.05, crease=50)
+        with k.use("grey"), k.at(0, YF + 0.1):                             # monument of a composer in the niche: bench with scrolls, pedestal, bust
+            k.box(2.9, 0.5, 0.2, 0, 0.1, 1.0)
+            for q in (-1, 1):
+                k.box(0.36, 0.5, 0.85, q * 1.32, 0.1, 1.2); k.box(0.46, 0.6, 0.12, q * 1.32, 0.1, 2.05)
+            k.box(0.95, 0.5, 0.95, 0, 0.12, 1.2)
+            lv.quads(k, [[(-0.5, -0.1, 2.15), (0.5, -0.1, 2.15), (0.44, -0.1, 2.95), (-0.44, -0.1, 2.95)], [(0.5, -0.1, 2.15), (0.5, 0.35, 2.15), (0.44, 0.35, 2.95), (0.44, -0.1, 2.95)], [(-0.5, 0.35, 2.15), (-0.5, -0.1, 2.15), (-0.44, -0.1, 2.95), (-0.44, 0.35, 2.95)]])
+            k.box(1.1, 0.62, 0.14, 0, 0.12, 2.95, bottom=True)
+        carve(k, BENCH, 0, 1.2, YF, 1.0, 300, "grey")
+        carve(k, [*cv.put(cv.head(), 0, 0.86, 0.5, 0.06), (0, 0.06, 0.28, 0.46, 0.25, 0.24), ("cap", 0, 0.04, 0.4, 0, 0.0, 0.68, 0.15, 0.12), *cv.both([("cap", 0.1, -0.08, 0.46, 0.34, -0.06, 0.16, 0.12, 0.13)])], 0, 3.07, YF + 0.12, 1.0, 260, "bronze", wall=9)
+        with k.use("bronze"), k.at(0, YF + 0.45):
+            for x in (-1.05, 1.05):
+                s.slab(k, x - 0.17, x + 0.17, 2.55, 3.35, 0.04)
+        with k.use("hole"), k.at(0, YF + 0.45):                             # oval air opening under the crown of the niche
+            lv.poly_face(k, lv.shapely.affinity.scale(s.disc(0, 4.95, 0.24, 14), 2.3, 1.0), -0.02)
+        carve(k, OVAL, 0, 4.97, YF + 0.45, 1.0, 260, "orn")
     # first floor: loggia behind the lower balcony
     with k.at(-F, YF):
-        for z0, z1, mat, r in ((7.2, 12.7, "first", [Row((F,), 7.7, 2.5, 3.6, "arch", frame=0.2, sill=0, glass="glass")]), (12.7, EAVE, "bands", [Row((F,), 14.0, 1.35, 2.75, "arch", frame=0.15, sill=0), Row((F,), W3, 1.2, 1.6, frame=0.15, sill=0.2)])):
+        for z0, z1, mat, r in ((7.2, 12.7, "first", [Row((F,), 7.7, 2.5, 3.6, "arch", frame=0.2, sill=0, glass="glass", bars=(3, 0.36, 1))]), (12.7, EAVE, "bands", [Row((F,), 14.0, 1.35, 2.75, "arch", frame=0.15, sill=0), Row((F,), W3, 1.2, 1.6, frame=0.15, sill=0.2, shut=("blind", 0.2))])):
             with k.use(mat):
                 s.front(k, 2 * F, z0, z1, r, depth=0.35)
         with k.use("shaft"):
@@ -318,6 +401,7 @@ def corner(k):
         if k.lod == 0:
             with k.use("trim"):
                 s.slab(k, F - 2.4, F + 2.4, 11.9, 12.15, 0.5)
+            carve(k, [*cv.put(cv.shield(0.4, 0.36, 0.06), 0, 0.2), *cv.both([*cv.put(cv.scroll(0.16, 1.1, 0.05), 0.42, 0.16), ("cap", 0.5, -0.06, 0.28, 1.3, -0.06, 0.0, 0.1, 0.05), *cv.put(cv.leaves(0.26, 3, 90), 0.75, 0.2, turn=-60)])], F, 11.42, -0.02, 1.0, 150)
         surround_corner(k, F)
     for q in k.mirrored():                                                   # pairs of figures that carry the upper balcony
         with k.at(3.05, YF - 0.45):
@@ -329,8 +413,9 @@ def corner(k):
                 else:
                     k.box(0.9, 0.5, 3.3, 0, 0.3, 8.8, top=False)
                     with k.nocollide():
-                        for a in (-1, 1):
-                            atlas(k, 0.34 * a, 0.0, 8.8, 30 * a, a)
+                        for a, spec in ((-1, GIANT_A), (1, GIANT_B)):
+                            with k.at(0.46 * a, 0.02, 8.95, yaw=14 * a):
+                                cv.carve(k, spec, 620, "figure", res=0.055, smooth=0.3, wall=0.12)
             with k.use("shaft"):                                              # giant columns
                 k.box(1.05, 1.05, 1.15, -0.25, 0.05, 13.0)
                 with k.at(-0.25, 0.05, 14.15):
@@ -352,14 +437,7 @@ def corner(k):
     dome(k)
 
 
-def atlas(k, x, y, z, yaw, side):
-    """Bearded giant with a lion skin, seen from the hips up, 3.2 m: one arm carries the balcony, the other lies across the breast."""
-    c = [("cap", 0, 0.05, 0.3, 0, 0.0, 1.15, 0.3, 0.33), (0, -0.05, 1.7, 0.4, 0.27, 0.45), (0, -0.02, 2.1, 0.5, 0.25, 0.23), (0, -0.2, 2.52, 0.19, 0.21, 0.26),
-         ("cap", side * 0.45, -0.05, 2.12, side * 0.68, -0.22, 2.55, 0.14, 0.12), ("cap", side * 0.68, -0.22, 2.55, side * 0.3, -0.12, 2.98, 0.12, 0.1),
-         ("cap", -side * 0.45, -0.05, 2.1, -side * 0.56, -0.32, 1.6, 0.14, 0.12), ("cap", -side * 0.56, -0.32, 1.6, side * 0.05, -0.42, 1.55, 0.11, 0.09),
-         ("cap", side * 0.12, -0.25, 1.1, side * 0.2, -0.3, 0.1, 0.16, 0.1)]
-    with k.at(x, y, z, yaw=yaw):
-        k.blobs(c, 0.06, tris=320)
+
 
 
 def surround_corner(k, x):
@@ -368,10 +446,15 @@ def surround_corner(k, x):
     with k.use("trim"):
         for q in (-1, 1):
             s.slab(k, *sorted((x + q * 0.85, x + q * 1.25)), 14.0, 17.1, 0.16, top=False)
-        curved_hood(k, x, 17.23, 1.5, 0.75, 0.24, 0.5, 6)
-        s.slab(k, x + 0.8, x + 1.54, 17.05, 17.28, 0.51); s.slab(k, x - 1.54, x - 0.8, 17.05, 17.28, 0.51)
-    carve(k, fig(*BOUQUET, x=x, z=16.9, f=1.1), 0.3)
-    carve(k, fig(*SHELL, x=x, z=20.75, f=1.2), 0.2)
+        s.curved_hood(k, x, 17.55, 1.5, 0.85, 0.26, 0.6, 8)
+        for q in (-1, 1):
+            s.slab(k, *sorted((x + q * 0.95, x + q * 1.66)), 17.38, 17.62, 0.61)
+    with k.use("flutes"):
+        for q in (-1, 1):
+            s.slab(k, *sorted((x + q * 1.08, x + q * 1.48)), 16.7, 17.38, 0.3)
+    carve(k, BUST, x, 17.0, -0.05, 1.0, 420)
+    carve(k, cv.both(cv.put(cv.scroll(0.2, 1.2, 0.07), 0.22, 0)), x, 18.42, -0.5, 1.0, 90)
+    carve(k, [*CROWN, *cv.both(cv.put(cv.leaves(0.4, 4, 120), 0.7, 0.3, turn=-70))], x, 20.55, 0.0, 1.25, 190)
 
 
 def giant(k):
@@ -383,13 +466,15 @@ def giant(k):
     n = 12 if k.lod == 0 else 6
     k.lathe([(0.55, 0), (0.55, 0.15), (0.44, 0.35), (r, h * 0.4), (0.36, h - 0.45), (0.42, h - 0.4)], n, crease=45)
     if k.lod == 0:
-        for q in (-1, 1):
-            k.tube([(q * 0.46, -0.42, h - 0.28), (q * 0.46, 0.42, h - 0.28)], 0.2, 8)
+        for turn in (0, 90, -90):                                            # volutes on three sides, a leaf between them
+            with k.at(0, 0, h - 0.3, yaw=turn):
+                cv.carve(k, [*cv.both(cv.put(cv.scroll(0.2, 1.1, 0.07), 0.42, 0)), *cv.put(cv.shell(0.22, 3), 0, -0.05)], 90 if turn == 0 else 60, "shaft", y=-0.4)
     k.box(1.05, 0.95, 0.14, 0, 0, h - 0.14, bottom=True)
     k.box(0.85, 0.75, 0.28, 0, 0, h - 0.42)
 
 
 def balcony(k, half, out, z, h, bars=False):
+    """Round stone balcony: bars: with balusters, otherwise with winged beasts and scrolls between the pillars."""
     n = {0: 8, 1: 4, 2: 2}[k.lod]
     P = arc(half, out, n)
     with k.use("grey"):
@@ -399,23 +484,31 @@ def balcony(k, half, out, z, h, bars=False):
             s.mould(k, [P[0], *P[1:]], 0.12, 0.16, z + 0.1, kind="string")
     line = [(-half + 0.75, YF + 0.55), *[(x * 0.97, y + 0.14) for x, y in P], (half - 0.75, YF + 0.55)]
     for a, b in zip(line[:-1], line[1:]):
-        if bars:
+        if k.lod:
             s.railing(k, a, b, z + 0.3, h, 0.24, mat="grey", bars="greybars")
-        else:
-            with k.along(a, b, z + 0.3) as L:
-                with k.use("grey"):
-                    if k.lod < 2:
-                        k.box(L, 0.24, 0.16, L / 2); k.box(L, 0.28, 0.14, L / 2, 0, h - 0.14, bottom=True)
-                with k.use("iron"):
-                    lv.poly_face(k, sbox(0, 0.1, L, h - 0.1), -0.02); lv.poly_face(k, sbox(0, 0.1, L, h - 0.1), 0.02, flip=True)
+            continue
+        with k.along(a, b, z + 0.3) as L, k.use("grey"):
+            k.box(L, 0.24, 0.16, L / 2); k.box(L, 0.28, 0.14, L / 2, 0, h - 0.14, bottom=True)
+            if bars:
+                m = max(1, round(L / 0.34))
+                lv.quads(k, lv._baluster_rows(L * (np.arange(m) + 0.5) / m, 0.1, h, 0, 0, 4))
+    if k.lod == 0 and not bars:
+        front = line[1:-1]
+        S = sum(math.dist(a, b) for a, b in zip(front[:-1], front[1:]))
+        for u in (-2.5, 0.0, 2.5):
+            cv.carve(k, cv.bend([(q if q[0] == "cap" else tuple(q)) for q in cv.put(GRIFFIN, 0, 0, 1.04)], front, S / 2 + u), 300, "dirty", z=z + 0.43, res=0.03, smooth=0.3, wall=99)
     if k.lod < 2:
         with k.use("grey"):
-            for x, y in (P[0], P[-1], P[len(P) // 2 - 1], P[len(P) // 2 + 1]):
-                k.box(0.36, 0.36, h + 0.1, x * 0.97, y + 0.14, z + 0.3)
+            mids = (P[len(P) // 2 - 1], P[len(P) // 2 + 1])
+            for x, y in mids:
+                k.box(0.36, 0.36, h + 0.1, x * 1.06, y + 0.16, z + 0.3)
+            for q in (-1, 1):                                                 # broad blocks at both ends
+                k.box(0.85, 0.75, h + 0.08, q * (half - 0.5), YF - 0.42, z + 0.3)
         with k.use("low" if z < 10 else "trim"):                                # brackets
             for x in (-3.3, -2.7, -1.0, 1.0, 2.7, 3.3):
                 e = -YF + 0.45 + (out - 0.6) * (1 - (x / half) ** 2)
                 lv.slab_yz(k, x, 0.42, [(-YF, z - 1.5), (0.25 - YF, z - 1.45), (0.4 - YF, z - 0.95), (0.75 - YF, z - 0.75), (e, z - 0.4), (e, z), (-YF, z)])
+                carve(k, LION, x, z - 0.28, -e, 1.15, 40, "low" if z < 10 else "trim")
 
 
 def gable(k):
@@ -426,8 +519,8 @@ def gable(k):
         k.box(2 * F - 0.4, 0.8, 1.35, 0, y + 0.4, EAVE - 0.05)
         shape = Polygon([(-2.15, 24.4), (2.15, 24.4), (2.15, 25.7), *[(1.95 * math.cos(t), 25.75 + 1.75 * math.sin(t)) for t in np.linspace(0, math.pi, n + 1)], (-2.15, 25.7)])
         lv.poly_face(k, shape, y); lv.poly_face(k, shape, y + 0.5, flip=True)
-        c = np.array(shape.exterior.coords)[::-1] if shape.exterior.is_ccw else np.array(shape.exterior.coords)
-        lv.quads(k, [[(b[0], y, b[1]), (a[0], y, a[1]), (a[0], y + 0.5, a[1]), (b[0], y + 0.5, b[1])][::-1] for a, b in zip(c[:-1], c[1:]) if min(a[1], b[1]) > 24.41 or abs(a[0] - b[0]) < 0.01])
+        edge = np.array(shape.exterior.coords)[::-1] if shape.exterior.is_ccw else np.array(shape.exterior.coords)
+        lv.quads(k, [[(b[0], y, b[1]), (a[0], y, a[1]), (a[0], y + 0.5, a[1]), (b[0], y + 0.5, b[1])][::-1] for a, b in zip(edge[:-1], edge[1:]) if min(a[1], b[1]) > 24.41 or abs(a[0] - b[0]) < 0.01])
         t = np.linspace(0, math.pi, n + 1)
         q = []
         for u, v in zip(t[:-1], t[1:]):
@@ -438,14 +531,19 @@ def gable(k):
         lv.quads(k, q)
     if k.lod == 0:
         with k.at(0, y):
-            carve(k, fig((0, 0.0), (0.7, 0.1), (1.0, 0.45), (0.85, 0.9), (1.05, 1.5), (0.75, 2.0), (0.4, 1.95), (0.3, 2.3), (0, 2.45), z=24.6), 0.2)
-            carve(k, fig((0, 0.5), (0.45, 0.55), (0.6, 1.1), (0.45, 1.65), (0, 1.8), z=24.6), 0.3, mat="trim")
+            carve(k, CARTOUCHE, 0, 24.55, 0.0, 1.0, 620)
+            with k.use("trim"):
+                for q in (-1, 1):                                              # flat pillars beside the cartouche
+                    s.slab(k, *sorted((q * 1.55, q * 2.1)), 24.4, 25.55, 0.1); s.slab(k, *sorted((q * 1.5, q * 2.2)), 25.55, 25.75, 0.22)
+            s.teeth(k, [(-2.0, -0.02), (2.0, -0.02)], 24.3, 0.14, 0.05)
     for x in (-1, 1):
         with k.use("trim"):
             if k.lod == 0:
                 with k.nocollide():
-                    k.statue(2.7, "seated", x * 2.8, y + 0.3, 24.3, yaw=x * 25, tris=300)
-                k.box(0.85, 0.6, 0.85, x * 2.8, y + 0.45, 24.25)
+                    k.statue(2.5, "seated", x * 2.75, y + 0.3, 24.3, yaw=x * 28, tris=460)
+                with k.at(x * 3.25, y + 0.15, 24.3, yaw=x * 55):                     # a child leans on each of the sitting figures
+                    cv.carve(k, cv.child(), 190, "trim", f=1.25, wall=9)
+                k.box(0.95, 0.7, 0.85, x * 2.8, y + 0.45, 24.25)
             else:
                 k.box(0.7, 0.6, 1.5, x * 2.75, y + 0.35, 24.3)
 
@@ -455,7 +553,12 @@ def dome(k):
     n = {0: 20, 1: 10, 2: 6}[k.lod]
     with k.use("metal"):
         k.lathe([(2.35, 24.0), (2.3, 28.3)], n, 0, 2.7, crease=30)
-        k.lathe([(2.3, 28.15), (2.85, 28.2), (2.85, 28.42), (2.0, 29.3), (1.72, 30.5), (1.85, 30.52), (1.85, 30.72), (1.5, 31.6), (0.95, 32.3), (0.0, 32.65)], n, 0, 2.7, crease=30)
+        k.lathe([(2.3, 28.15), (2.85, 28.2), (2.85, 28.42), (2.8, 28.46)], n, 0, 2.7, crease=30)
+        k.lathe([(1.74, 30.45), (1.88, 30.5), (1.88, 30.68), (1.78, 30.72)], n, 0, 2.7, crease=30)
+    with k.use("shingle"):
+        k.lathe([(2.8, 28.46), (2.25, 28.9), (1.95, 29.5), (1.74, 30.45)], n, 0, 2.7, crease=40)
+        k.lathe([(1.78, 30.72), (1.5, 31.6), (0.95, 32.3), (0.0, 32.65)], n, 0, 2.7, crease=40)
+    with k.use("metal"):
         if k.lod < 2:
             k.lathe([(0.07, 32.5), (0.04, 34.2)], 4, 0, 2.7)
 

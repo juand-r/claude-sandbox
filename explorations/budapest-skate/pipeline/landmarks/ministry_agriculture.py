@@ -32,22 +32,23 @@ BASE, MID, TOP, PARAPET = 9.3, 18.5, 23.5, 25.0                            # str
 LOGGIA, ENT, DECK = 9.7, 17.8, 19.3                                       # floor of the loggias, underside and top of the entablature
 ATTIC, PYRAMID = 26.3, 29.2
 STEP = 2.95                                                               # distance of the windows of the wings
-STONE, TRIM = "#d9d2c1", "#e3ddce"
+STONE, TRIM = "#d2cab8", "#dcd5c6"                                        # washed stone: it gets no soot and streaks in the game (roughness 0.7)
+CLEAN = 0.7
 
 
 def materials(k):
-    k.material("wall", STONE, pattern="ashlar", size=(1.3, 0.62), line=0.012, vary=0.05, strength=0.6)
-    k.material("trim", TRIM, vary=0.05)
-    k.material("rustic", "#d6cfbe", pattern="rustic", size=(1.45, 0.6), line=0.03, vary=0.06, color2="#8d877a")
-    k.material("wedge", "#d9d2c1", pattern="rustic", size=(60.0, 0.47), line=0.03, vary=0.02, color2="#8d877a")
+    k.material("wall", STONE, pattern="ashlar", size=(1.3, 0.62), line=0.008, vary=0.04, strength=0.35, color2=s.shade(STONE, 0.78), rough=CLEAN)
+    k.material("trim", TRIM, vary=0.05, rough=CLEAN)
+    k.material("rustic", "#cfc7b5", pattern="rustic", size=(1.45, 0.6), line=0.026, vary=0.06, color2="#8d877a", rough=CLEAN)
+    k.material("wedge", "#d2cab8", pattern="rustic", size=(60.0, 0.47), line=0.026, vary=0.02, color2="#8d877a", rough=CLEAN)
     k.material("socle", "#c9c3b3", vary=0.1)
     k.material("plinth", "#c5a295", vary=0.12)
-    k.material("glass", "#2b2f31", rough=0.12, kind="window", pattern="panes", size=(0.58, 0.78), color2="#4a443c", line=0.085, lit=0.4)
-    k.material("dentil", TRIM, pattern="rustic", size=(0.42, 60.0), line=0.07, color2="#8f8978", vary=0.02)
+    k.material("glass", "#2b2f31", rough=0.12, kind="window", pattern="panes", size=(0.56, 1.35), color2="#5f4a3a", line=0.085, lit=0.4, sash="transom")
+    k.material("dentil", TRIM, pattern="rustic", size=(0.42, 60.0), line=0.07, color2="#8f8978", vary=0.02, rough=CLEAN)
     k.material("vault", "#d8cfba", vary=0.05)
     k.material("floor", "#b9ab93", pattern="paving", size=(0.6, 0.6), line=0.008, vary=0.16)
     k.material("door", "#7c4527", rough=0.6, pattern="planks", size=(0.5, 1.1), line=0.02, vary=0.1)
-    k.material("roof", "#544a43", pattern="tiles", size=(0.3, 0.34), vary=0.2)
+    k.material("roof", "#48433f", pattern="tiles", size=(0.3, 0.34), vary=0.38)
     k.material("copper", "#6f9484", rough=0.6, metal=0.1, vary=0.1)
     k.material("wood", "#4d4038", rough=0.7)
     k.material("zinc", "#9aa3a5", rough=0.5, metal=0.3, pattern="seams", size=(0.6, 3.0), vary=0.05)
@@ -55,6 +56,15 @@ def materials(k):
     k.material("skylight", "#5b6a70", rough=0.1, kind="window", pattern="panes", size=(1.5, 3.0), color2="#c9cbc8", line=0.16, lit=0.3)
     k.material("lamp", "#ffe2ac", kind="light", lit=0.9)
     s.balusters_material(k, TRIM)
+    s.teeth_material(k, TRIM, "teeth", 0.34, 0.19)
+    s.teeth_material(k, TRIM, "blocks", 0.78, 0.36)
+    k.material("leaf", s.shade(TRIM, 0.97), pattern="scales", size=(0.24, 0.3), vary=0.12, rough=CLEAN)
+    k.material("pipe", "#9a9f9e", rough=0.5, metal=0.3)
+    k.material("green", "#4c6137", vary=0.2)
+    k.material("geranium", "#a82f2b", vary=0.25)
+    k.material("bronze", "#5d4b2f", rough=0.4, metal=0.6, vary=0.1)
+    k.material("plaque", "#2e2f31", rough=0.35, pattern="rustic", size=(40.0, 0.09), line=0.008, color2="#8d8468", strength=0.5)
+    s.flag_materials(k)
     s.rows_material(k, STONE)
 
 
@@ -95,6 +105,13 @@ def strings(k, path, high=None):
         s.mould(k, path, 0.5, 0.62, MID)
         s.mould(k, high or path, 0.85, 0.72, TOP)
         s.mould(k, high or path, 0.14, 0.18, PARAPET - 0.12, kind="crown")
+    cornice_teeth(k, path, high or path)
+
+
+def cornice_teeth(k, path, high):
+    """Small teeth and a row of blocks under the middle and the main cornice."""
+    for P, z, wide, far in ((path, MID, 0.3, 0.12), (high, TOP, 0.52, 0.14)):
+        s.teeth(k, P, z + 0.1, 0.26, wide, "blocks"); s.teeth(k, P, z - 0.14, 0.18, far)
 
 
 def pier(k, x, y, w, d):
@@ -167,6 +184,18 @@ def entablature(k, path, d):
             s.mould(k, path, 0.22, 0.22, DECK - 0.76, kind="crown")
 
 
+def flowers(k, x, y, z, w):
+    """Box with red geraniums on a railing."""
+    if k.lod:
+        return
+    with k.use("green"), k.nocollide():
+        k.box(w, 0.26, 0.24, x, y, z)
+    with k.use("geranium"), k.nocollide():
+        n = max(2, round(w / 0.45))
+        for i in range(n):
+            k.box(0.34, 0.3, 0.2, x - w / 2 + w * (i + 0.5) / n, y - 0.02 * (i % 2), z + 0.18 + 0.05 * (i % 2))
+
+
 def recess(k, w, front_y, wall_y, pairs_at, rows, rail=True, sides=True):
     """Loggia of a pavilion, centred on x = 0: pedestals, two pairs of columns, wall with its windows and the side walls."""
     cy = front_y + 0.55
@@ -177,7 +206,7 @@ def recess(k, w, front_y, wall_y, pairs_at, rows, rail=True, sides=True):
         with k.use("wall"):
             s.front(k, w, BASE, ENT + 0.1, rows, depth=0.22)
             if not k.lod:
-                s.pilasters(k, (w / 2 - pairs_at, w / 2 + pairs_at), 0.8, 11.75, ENT, 0.12, 0.7)
+                s.pilasters(k, (w / 2 - pairs_at, w / 2 + pairs_at), 0.8, 11.75, ENT, 0.12, 0.7, "leaf")
     if sides:
         with k.use("wall"):                                               # side walls
             for x in (-1, 1):
@@ -187,6 +216,7 @@ def recess(k, w, front_y, wall_y, pairs_at, rows, rail=True, sides=True):
     if rail:
         g = pairs_at - 0.97
         s.railing(k, (-g, front_y + 0.35), (g, front_y + 0.35), LOGGIA, 1.05)
+        flowers(k, 0, front_y + 0.28, LOGGIA + 1.05, 2.6)
 
 
 # ---- the middle ---------------------------------------------------------------------------------------------------------------------------------
@@ -205,27 +235,31 @@ def middle(k):
     for x0, x1 in zip(e[::2], e[1::2]):
         s.railing(k, (x0, Y_ARC + 0.35), (x1, Y_ARC + 0.35), LOGGIA, 1.05)
     with k.use("trim"):
-        k.flat([(-a, Y_ARC), (a, Y_ARC), (a, Y_WALL), (-a, Y_WALL)], LOGGIA)
-        k.flat([(-a, Y_ARC), (a, Y_ARC), (a, Y_WALL), (-a, Y_WALL)], ENT + 0.02, up=False)
-        k.flat([(-a, Y_ARC), (a, Y_ARC), (a, Y_WALL), (-a, Y_WALL)], DECK - 0.03)
-    with k.at(-a - 0.3, Y_WALL):                                                # wall behind the columns and the storey above
-        m = a + 0.3
+        m = a + 0.3                                                           # into the side walls of the pavilions, which stand a little further out than their bases
+        hall = [(-m, Y_ARC), (m, Y_ARC), (m, Y_WALL), (-m, Y_WALL)]
+        k.flat(hall, LOGGIA); k.flat(hall, ENT + 0.02, up=False); k.flat(hall, DECK - 0.03)
+    with k.at(-m, Y_WALL):                                                      # wall behind the columns and the storey above
         xs = tuple(m + x for x in bays)
         rows = [Row(xs, 10.9, 1.35, 2.45, top="triangle", hood_w=2.7, hood_d=0.4, rise=0.6, consoles=0.35, frame=0.2), Row(pairs(xs, 1.15), 15.6, 0.92, 2.0, frame=0.12)]
         with k.use("wall"):
             s.front(k, 2 * m, BASE, ENT + 0.1, rows, depth=0.22)
             if not k.lod:
-                s.pilasters(k, [m + x for x in columns_at], 0.8, 11.75, ENT, 0.12, 0.7)
+                s.pilasters(k, [m + x for x in columns_at], 0.8, 11.75, ENT, 0.12, 0.7, "leaf")
             s.front(k, 2 * m, DECK - 0.1, PARAPET, [Row(pairs(xs, 1.2), 20.35, 0.95, 1.8, frame=0.13, sill=0)], depth=0.22)
         with k.use("trim"):
             for x in xs if k.lod < 2 else ():
                 g8.strip(k, 3.1, x, 22.5, 0.26, 0.3)
             s.pilasters(k, [m + x for x in columns_at], 0.55, 19.4, TOP, 0.12, 0.3)
-    entablature(k, [(-a, Y_ARC + 0.1), (a, Y_ARC + 0.1)], 0.95)
+    entablature(k, [(-m, Y_ARC + 0.1), (m, Y_ARC + 0.1)], 0.95)
     s.railing(k, (-a, Y_ARC + 0.45), (a, Y_ARC + 0.45), DECK, 0.95, posts=[a + x for x in columns_at])
     with k.use("trim"):
         s.mould(k, [(-a, Y_WALL), (a, Y_WALL)], 0.8, 0.72, TOP)
         s.mould(k, [(-a, Y_WALL), (a, Y_WALL)], 0.14, 0.18, PARAPET - 0.12, kind="crown")
+    s.teeth(k, [(-a, Y_WALL), (a, Y_WALL)], TOP + 0.1, 0.26, 0.52, "blocks"); s.teeth(k, [(-a, Y_WALL), (a, Y_WALL)], TOP - 0.14, 0.18, 0.14)
+    for x0, x1 in zip(e[::2], e[1::2]):                                     # geraniums on the balustrade
+        flowers(k, (x0 + x1) / 2, Y_ARC + 0.28, LOGGIA + 1.05, min(1.9, x1 - x0 - 0.4))
+    for x, name, turn in ((-9.4, "europe", -25), (0.0, "hungary", 20), (9.4, "szekely", 28)):
+        s.flag(k, x + 0.3, Y_ARC + 0.2, LOGGIA + 1.1, name, 4.2, 32, turn, (1.15, 2.3), "pipe")
     for q in k.mirrored():
         pavilion(k, a, b)
     portico(k, a, b, bays)
@@ -280,7 +314,7 @@ def pavilion(k, a, b):
             s.mould(k, box, 0.22, 0.24, ATTIC - 0.2, True, "crown")
         with k.use("roof"):
             k.pyramid(g8.inset(box, -0.1), PYRAMID - ATTIC, ATTIC - 0.02)
-        s.knob(k, 0, (Y_UP + y1) / 2, PYRAMID - 0.15, 1.5, 0.3)
+        s.knob(k, 0, (Y_UP + y1) / 2, PYRAMID - 0.15, 2.1, 0.36)
         for x, yy in ((-up + 0.3, Y_UP + 0.3), (up - 0.3, Y_UP + 0.3)):
             s.knob(k, x, yy, ATTIC, 0.8, 0.24, "trim", 4)
         # outer side, from the arcade up to the entablature
@@ -290,7 +324,7 @@ def pavilion(k, a, b):
             with k.use("wall"):
                 s.front(k, L, BASE, ENT + 0.1, [Row((L / 2 + 0.6,), 10.9, 1.2, 2.45, top="triangle", hood_w=2.3, hood_d=0.36, rise=0.5, frame=0.18, far=False), Row((L / 2 + 0.6,), 15.4, 1.1, 2.0, frame=0.13, far=False)], depth=0.22)
                 if not k.lod:
-                    s.pilasters(k, (0.45, L - 0.6), 0.8, 11.75, ENT, 0.12, 0.7)
+                    s.pilasters(k, (0.45, L - 0.6), 0.8, 11.75, ENT, 0.12, 0.7, "leaf")
         with k.use("rustic"), k.along((-HALF, Y_ARC + 0.1), (-HALF, Y_PAV)) as L:
             lv.poly_face(k, sbox(0, FOOT, L, LOGGIA), 0)
         with k.use("trim"):
@@ -351,6 +385,8 @@ def wing(k):
         with k.use("wall"):
             storeys(k, L, xs, over=0.6)
     strings(k, [(x0, y), (x1, y)])
+    for x in (x0 + 0.16, x1 - 0.16):
+        s.downpipe(k, x, 0.2, TOP, y, mat="pipe")
     y0, y1 = y + THICK, y + THICK + PASSAGE
     end = FR[0] - 0.3                                                      # the walk goes on through the corner pavilion
     s.vaults(k, x0, x1, y0, y1, 5, SPRING, 1.75)
@@ -404,6 +440,18 @@ def loggia_corner(k, inner):
             lv.quads(k, [q[::inner]])
 
 
+def memorial(k):
+    """Memorial of 25 October 1956 on the arcade of the right corner: balls of bronze in the holes of the bullets, a plaque."""
+    if k.lod:
+        return
+    with k.use("bronze"), k.nocollide():
+        for x, z in k.rng.uniform((-PAV / 2 + 0.3, 1.9), (PAV / 2 - 0.3, LOGGIA - 0.6), (70, 2)):
+            if abs(x) > ARCH / 2 + 0.25 or z > SPRING + ARCH / 2 + 1.1:
+                lv.tris(k, [[(x + a * 0.075, 0, z), (x, 0, z + b * 0.075), (x, -0.075, z)][::1 if a * b > 0 else -1] for a in (-1, 1) for b in (-1, 1)])
+    with k.use("plaque"):
+        s.slab(k, PAV / 2 - 1.9, PAV / 2 - 0.9, 2.5, 3.9, 0.05)
+
+
 def attic_front(k, w, z0=DECK - 0.1):
     """Upper storey and attic of a corner pavilion."""
     with k.use("wall"):
@@ -428,7 +476,7 @@ def pavilion_side(k, L, gate):
         with k.use("trim"):
             s.slab(k, m - 1.5, m + 1.5, z + 2.4, z + 2.62, 0.24)
     with k.use("trim"):
-        s.pilasters(k, [0.5, 1.75, L - 1.75, L - 0.5], 0.85, 11.4, MID, 0.14, 0.8)
+        s.pilasters(k, [0.5, 1.75, L - 1.75, L - 0.5], 0.85, 11.4, MID, 0.14, 0.9, "leaf")
         s.pilasters(k, [0.45 + (SET if gate else 0), 1.9, L - 1.6, L - 0.45], 0.62, 19.4, TOP, 0.1, 0.3)
 
 
@@ -439,7 +487,7 @@ def crown(k, box):
     with k.use("roof"):
         k.pyramid(box, PYRAMID - ATTIC, ATTIC - 0.02)
     c = np.mean(box, 0)
-    s.knob(k, *c, PYRAMID - 0.15, 1.5, 0.3)
+    s.knob(k, *c, PYRAMID - 0.15, 2.1, 0.36)
     for p in box:
         q = np.asarray(p) + (c - p) * 0.07
         s.knob(k, *q, ATTIC, 0.8, 0.24, "trim", 4)
@@ -528,11 +576,11 @@ def roofs(k):
             a, b = np.array(eave[i]), np.array(eave[(i + 1) % 4])
             with k.along(a, b) as L:
                 for x in (spread(L, n, 11.0) if n else [L * q for q in (0.17, 0.235, 0.3, 0.7, 0.765, 0.83)]):
-                    s.dormer(k, x, 2.6, 27.2 + 2.6 * slope, 1.3, 0.85, 1.5)
+                    s.dormer(k, x, 2.4, 27.2 + 2.4 * slope, 1.7, 1.05, 1.9, rise=0.85, over=0.3)
         for x in (-10.4, -5.2, 0, 5.2, 10.4):
-            s.dormer(k, x, Y_WALL + 3.0, PARAPET - 0.2 + 2.1 * 10.0 / 8.8, 1.4, 0.95, 1.4)
+            s.dormer(k, x, Y_WALL + 2.8, PARAPET - 0.2 + 1.9 * 10.0 / 8.8, 1.8, 1.1, 1.6, rise=0.9, over=0.3)
         for x in (-13.0, 13.0):
-            s.knob(k, x, (Y_WALL + 0.9 - 13.6) / 2, 34.7, 1.4, 0.3)
+            s.knob(k, x, (Y_WALL + 0.9 - 13.6) / 2, 34.7, 2.2, 0.38)
 
 
 def yards(k):
@@ -566,6 +614,8 @@ def build(k):
     for x in (-1, 1):
         with k.at(x * (FR[0] + OUT - PAV / 2), FR[1] - OUT):
             loggia_corner(k, -x)
+            if x == 1:
+                memorial(k)
     blocks(k)
     roofs(k)
     yards(k)

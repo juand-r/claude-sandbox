@@ -43,7 +43,7 @@ MIN_SIZE = [0.0, 0.25, 1.1]                                        # smallest fe
 SEGMENTS = [1.0, 0.6, 0.35]                                        # share of the segments of round things
 TWO_STONES = ("ashlar", "brick", "rustic")                           # patterns whose blocks can have two colours
 PATTERNS = ["none", "ashlar", "brick", "tiles", "diamond", "seams", "planks", "panes", "rustic", "paving", "bands", "scales", "lattice", "corrugated", "number", "carved"]
-MOTIFS = ["scroll", "leaves", "key", "rosettes", "braid", "garland", "eggs", "teeth"]     # of the pattern "carved", as in carving() of models.js
+MOTIFS = ["scroll", "leaves", "key", "rosettes", "braid", "garland", "eggs", "teeth", "net"]     # of the pattern "carved", as in carving() of models.js
 KINDS = ["solid", "window", "glass", "light"]
 
 
@@ -771,9 +771,10 @@ class Kit:
         self.face([[w / 2, y, a] for y, a in prof][::-1]); self.face([[-w / 2, y, a] for y, a in prof])
 
     # ---- figures ----
-    def blobs(self, spec, res=0.05, smooth=0.6, tris=None):
+    def blobs(self, spec, res=0.05, smooth=0.6, tris=None, folds=False):
         """Organic shape from soft ellipsoids: [(x, y, z, rx, ry, rz[, yaw, pitch, roll]), ...] or capsules ("cap", ax, ay, az, bx, by, bz, r0, r1).
-        res: cell size in metres; tris: reduce to about this many triangles."""
+        res: cell size in metres; tris: reduce to about this many triangles. folds: the texture coordinates run round the upright axis and sway with the height, so that a material with the pattern
+        "corrugated" makes the folds of a robe (shared_known_city.figure)."""
         size = [max(s[3:6]) if not isinstance(s[0], str) else max(s[7:9]) for s in spec]
         if self.small(max(size) * 2, max(size) * 2, max(size) * 2):
             return
@@ -789,7 +790,11 @@ class Kit:
             with tempfile.NamedTemporaryFile(dir=cache.parent, suffix=".npz", delete=False) as t:
                 np.savez(t, v=v, f=f, n=n)
             os.replace(t.name, cache)
-        self.mesh(v, f, n=n)
+        uv = None
+        if folds:
+            turn = np.arctan2(v[:, 0], -v[:, 1])                     # 0 in front, the seam is at the back
+            uv = np.column_stack([0.3 * turn + 0.035 * np.sin(5 * v[:, 2] + 2 * turn), v[:, 2]])
+        self.mesh(v, f, uv=uv, n=n)
 
     def statue(self, h=2.0, pose="standing", x=0, y=0, z=0, yaw=0, res=None, tris=2500):
         """Human figure of height h (head to foot), looking towards -y. pose: standing, robe, raised (one arm up), seated, wings (angel)."""
@@ -989,13 +994,37 @@ def _coded(light):
 
 # (shortest edge that may be split, edges that are always split, tolerance, rounds) for each level
 REFINE = [(1.0, 9.0, 0.09, 5), (5.0, 30.0, 0.15, 3), None]
+LIFT_FROM, LIFT_SHARE, LIFT_MOST = 0.6, 0.25, 0.45
+
+
+def _lift(size):
+    """How far in front of its face the light of a corner is taken, for faces of this size in metres. The corner stands for a large part of the wall then: a hood or a pilaster that just covers the corner itself must
+    not darken all of it. Small faces keep the light of their true place."""
+    return np.clip(LIFT_SHARE * (size - LIFT_FROM), 0, LIFT_MOST)
+
+
+def _light_at(k, scene, p, n, size, rays, threads):
+    """Light at the points p with the normals n that stand for faces of these sizes: the brighter one of the point itself and of the point lifted from the face."""
+    v0, n0, f0, m0 = scene
+    both = np.concatenate([p, p + n * _lift(size)[:, None]])
+    L = bake(np.concatenate([v0, both]), np.concatenate([n0, n, n]), f0, m0, k.palette, k.lights, rays, threads, len(v0))
+    return np.maximum(L[:len(p)], L[len(p):])
+
+
+def _sizes(v, f):
+    """Size of the faces round each corner: the longest edge, the large faces count most."""
+    p = v[f]
+    longest = np.max([np.linalg.norm(p[:, i] - p[:, i - 1], axis=1) for i in range(3)], axis=0)
+    area = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
+    total = np.bincount(f.ravel(), np.repeat(area, 3), len(v))
+    return np.bincount(f.ravel(), np.repeat(area * longest, 3), len(v)) / np.maximum(total, 1e-12)
 
 
 def lit(k, lod, rays, threads=2):
     """The model with its light. Large faces are split where the light in the middle of an edge differs from the mean of its ends."""
     v, n, uv, aux, f, m, s = k.arrays()
-    v0, n0, f0, m0 = v, n, f, m                                     # the scene that casts the shadows stays as it was
-    L = bake(v, n, f, m, k.palette, k.lights, rays, threads)
+    scene = v, n, f, m                                              # what casts the shadows stays as it was
+    L = _light_at(k, scene, v, n, _sizes(v, f), rays, threads)
     if REFINE[lod]:
         shortest, always, tol, rounds = REFINE[lod]
         for _ in range(rounds):
@@ -1010,7 +1039,7 @@ def lit(k, lod, rays, threads=2):
             mid = (v[p] + v[q]) / 2
             mn = n[p] + n[q]
             mn /= np.maximum(np.linalg.norm(mn, axis=1), 1e-9)[:, None]
-            Lm = bake(np.concatenate([v0, mid]), np.concatenate([n0, mn]), f0, m0, k.palette, k.lights, rays, threads, len(v0))
+            Lm = _light_at(k, scene, mid, mn, ln[test], rays, threads)
             off = np.abs(_coded(Lm) - (_coded(L[p]) + _coded(L[q])) / 2).max(1)
             split = (off > tol) | (ln[test] > always)
             # faces that meet at an edge must agree, or cracks appear

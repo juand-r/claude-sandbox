@@ -15,6 +15,7 @@ from shapely.geometry import Polygon, box as sbox
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_known_lipot as s  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 from shared_known_lipot import FOOT, Row, g8, lv, pane  # noqa: E402
 
 E, N, FRONT, GROUND = 2749.04, -75.97, 340.0, 105.43 + 0.12               # origin in the middle of the curved front
@@ -25,7 +26,13 @@ STAIR, WHITE = 13.5, 13.3                                                 # heig
 EAVE, EDGE, RIDGE = 15.6, 19.7, 20.4                                      # hall: wall, upper edge of the steep roof, ridge
 SX, SY0, SY1, ROOF = 19.0, 60.9, 86.5, 22.0                               # stage block
 BACK, REAR = 99.7, 9.7                                                    # low block at the back
-SMALL = dict(frame=0, sill=0)
+# Ground round the theatre.  The map has one lawn from the wall to the streets; the photographs of 2016 and 2017 and the aerial photograph show grey paving.  The lawn on the east side begins at y = 38.
+LAWN = [(41.0, 38.0), (41.41, -7.69), (-38.63, -8.61), (-39.64, -8.14), (-40.06, -7.73), (-40.37, -7.23), (-40.55, -6.61), (-40.5, 21.26), (-40.61, 49.54), (-40.38, 50.2), (-39.96, 50.78), (-39.25, 51.28),
+        (-35.5, 51.8), (-32.89, 52.44), (-30.39, 53.96), (-27.67, 57.18), (-25.34, 61.82), (-24.43, 65.73), (-24.3, 68.69), (-24.77, 71.53), (-26.02, 73.86), (-27.73, 76.15), (-17.0, 76.15), (20.0, 38.0)]
+HOUSE = [(-22.0, 6.0), (0, 1.5), (22.0, 6.0), (30.0, 12.0), (32.0, 21.0), (20.0, 37.0), (16.0, 53.0), (18.0, 76.0), (-18.0, 76.0), (-16.0, 53.0), (-20.0, 36.0), (-32.0, 21.0), (-29.0, 12.0)]
+BENCHES = [(15.6, -5.4), (22.3, -6.0), (22.8, -2.6), (28.4, -6.3), (28.6, -3.4), (33.6, -6.5), (-15.6, -5.4), (-22.3, -6.0)]      # the last two by symmetry
+COLUMN, POLES = (37.4, -5.6), [(32.4, -2.2), (32.9, -2.0), (33.4, -1.8)]
+SMALL = dict(frame=0, sill=0, bars=(1, 0, 1))
 
 
 def arc(x, d=0.0):
@@ -36,19 +43,33 @@ CLEAN = 0.7                                                                # rou
 
 
 def materials(k):
-    k.material("stone", "#d6cfc3", pattern="ashlar", size=(1.15, 0.52), color2="#b0a798", line=0.015, vary=0.13, rough=CLEAN)
+    k.material("stone", "#d6cfc3", pattern="ashlar", size=(1.15, 0.52), color2="#b0a798", color3="#cdc2b1", line=0.015, vary=0.1, rough=CLEAN)
+    k.material("yellow", "#d3c7b0", vary=0.1, rough=CLEAN)                     # single slabs of travertine with another colour
+    k.material("brown", "#cabdac", vary=0.1, rough=CLEAN)
     k.material("plaster", "#e8e9e8", vary=0.03, rough=CLEAN)
     k.material("canopy", "#f0f1f2", vary=0.02, rough=CLEAN)
     k.material("under", "#8e9294", vary=0.04)
-    k.material("glass", "#3a444c", rough=0.1, kind="window", pattern="panes", size=(0.62, 1.22), color2="#9aa0a4", line=0.07, lit=0.45)
-    k.material("small", "#4a5358", rough=0.15, kind="window", lit=0.25)
-    k.material("doorglass", "#2f363b", rough=0.1, kind="window", pattern="panes", size=(0.98, 0.5), color2="#858b90", line=0.09, lit=0.9)
-    k.material("strip", "#a9b4ba", rough=0.2, kind="window", pattern="panes", size=(0.95, 0.85), color2="#e3e6e7", line=0.16, lit=0.2)
-    k.material("door", "#9aa19f", rough=0.5)
+    k.material("glass", "#3a444c", rough=0.1, kind="window", pattern="panes", size=(0.46, 0.86), color2="#b3bac0", line=0.07, lit=0.45, inside="hall")
+    k.material("tall", "#3a444c", rough=0.1, kind="window", pattern="panes", size=(0.93, 1.52), color2="#b3bac0", line=0.1, lit=0.45, inside="hall")
+    k.material("bar", "#b3bac0", rough=0.5)
+    k.material("pipe", "#a29f98", rough=0.6)
+    k.material("small", "#414b51", rough=0.15, kind="window", pattern="panes", size=(0.6, 1.2), color2="#dcdfdf", line=0.06, lit=0.25)
+    k.material("doorglass", "#39424a", rough=0.1, kind="window", pattern="panes", size=(0.98, 2.4), color2="#b3b9bc", line=0.1, lit=0.9)
+    k.material("lamp", "#fff0d2", kind="light", lit=0.9)
+    k.material("strip", "#a9b4ba", rough=0.2, kind="window", pattern="panes", size=(0.95, 0.85), color2="#e3e6e7", line=0.1, lit=0.2, inside="plain")
+    k.material("door", "#aeb5b3", rough=0.5)
     k.material("louvre", "#8f9698", rough=0.5, pattern="bands", size=(9.0, 0.16), color2="#5a6062", line=0.05)
     k.material("sheet", "#cdd3d6", rough=0.5, pattern="seams", size=(0.6, 12.0), vary=0.05)
     k.material("flat", "#7d8886", vary=0.06)
-    k.material("rim", "#aab0b2", rough=0.5)
+    k.material("rim", "#7b8183", rough=0.5)
+    k.material("iron", "#54585a", rough=0.5, metal=0.4)
+    k.material("paving", "#77767a", pattern="paving", size=(0.5, 0.25), color2="#5b5a5e", line=0.012, vary=0.12)
+    k.material("kerb", "#a8a59e", pattern="paving", size=(1.0, 0.5), color2="#7d7a74", line=0.012, vary=0.08)
+    k.material("plank", "#5a4033", rough=0.7, pattern="planks", size=(0.14, 4.0), line=0.02)
+    k.material("foot", "#b9b6ae", vary=0.08)
+    k.material("column", "#2c3a63", rough=0.5)
+    k.material("poster", "#6d7378", rough=0.6, pattern="paving", size=(1.6, 2.6), color2="#4b5156", line=0.03, vary=0.25)
+    s.flag_materials(k)
     k.material("rail", "#c9cccd", rough=0.5, metal=0.2)
     s.rows_material(k, "#e8e9e8")
 
@@ -67,13 +88,30 @@ def walls(k, pts, z1, mat, rows=None, z0=FOOT, rim=0.0):
 
 def tapered(k, x, z0, z1):
     """Window of the top floor in an opening that narrows to the inside."""
-    w, v, d = 2.03, 1.2, 0.75
-    a, b = z0 + 0.1, z1 - 0.38
+    w, v, d = 2.03, 1.88, 0.5
+    a, b = z0 + 0.04, z1 - 0.2
     if k.lod == 2:
         return pane(k, sbox(x - w + 0.3, z0, x + w - 0.3, z1), -0.07, "small")
     o, i = [(x - w, z0), (x + w, z0), (x + w, z1), (x - w, z1)], [(x - v, a), (x + v, a), (x + v, b), (x - v, b)]
     lv.quads(k, [[(*o[j - 1][:1], 0, o[j - 1][1]), (o[j][0], 0, o[j][1]), (i[j][0], d, i[j][1]), (i[j - 1][0], d, i[j - 1][1])] for j in range(4)])
-    pane(k, sbox(x - v, a, x + v, b), d, "small")
+    s.glazed(k, sbox(x - v, a, x + v, b), d, "glass", 5, 0, 1)
+
+
+def slabs(k, L, z0, z1, n, free, seed):
+    """Single slabs of travertine that are yellower or browner than the rest, in the grid of the joints; free: shape of the wall without its openings."""
+    if k.lod:
+        return
+    rng, (a, b) = np.random.default_rng(seed), (1.15, 0.52)
+    for mat, m in (("yellow", n), ("brown", n // 2)):
+        q = []
+        for i, j in zip(rng.integers(0, int(L / a) + 1, 4 * m), rng.integers(int(z0 / b) + 1, int(z1 / b), 4 * m)):
+            x = (i + (0.5 if j % 2 else 0)) * a
+            p = sbox(x + 0.015, j * b + 0.015, x + a * (1 if i % 3 else 2) - 0.015, (j + 1) * b - 0.015)
+            if free.contains(p) and len(q) < m:
+                u0, v0, u1, v1 = p.bounds
+                q.append([(u0, -0.006, v0), (u1, -0.006, v0), (u1, -0.006, v1), (u0, -0.006, v1)])
+        with k.use(mat):
+            lv.quads(k, q)
 
 
 def main_front(k):
@@ -97,8 +135,17 @@ def main_front(k):
                         lv.rim(k, tall, 0, 0.3)
                         s.slab(k, m - 1.0, m + 1.0, 6.6, 6.7, 0.1)
                     tapered(k, m, 15.76, 17.14)
-                pane(k, tall, 0.3 if k.lod == 0 else -0.05, "glass")
-                pane(k, sbox(m - 1.98, 0.0, m + 1.98, 4.5), 0.75, "doorglass")
+                if k.lod == 0:
+                    slabs(k, L, 5.9, TOP - 0.3, 8, sbox(0, 5.9, L, TOP - 0.2).difference(tall.buffer(0.1)).difference(top.buffer(0.1)), i)
+                    with k.use("bar"):                                         # two panes side by side, four above each other, between thick bars
+                        s.slab(k, m - 0.055, m + 0.055, 6.7, 12.78, 0.07, top=False, bottom=False, y=0.3)
+                        for z in (8.22, 9.74, 11.26):
+                            s.slab(k, m - 0.93, m + 0.93, z - 0.055, z + 0.055, 0.05, ends=False, y=0.3)
+                        g8.relief(k, tall.difference(tall.buffer(-0.09)), 0.05, 0.3)
+                    with k.use("lamp"), k.nocollide():
+                        k.box(2.2, 0.16, 0.05, m, -1.7, 4.46, bottom=True)
+                s.glazed(k, tall, 0.3 if k.lod == 0 else -0.05, "tall", 2, 0, 4)
+                s.glazed(k, sbox(m - 1.98, 0.0, m + 1.98, 4.5), 0.75, "doorglass", 4, 0.36, 1)
                 if k.lod == 0:
                     with k.use("door"):
                         g8.relief(k, sbox(m - 1.98, 0.0, m + 1.98, 0.16), 0.05, 0.75)
@@ -107,6 +154,7 @@ def main_front(k):
                 door = 3.35 if i else L - 3.35
                 with k.use("stone"):
                     s.front(k, L, FOOT, TOP, [Row((door,), 0.02, 1.7, 2.9, fill="door", far=False, **SMALL)], depth=0.25)
+                slabs(k, L, 0.3, TOP - 0.3, 15, sbox(0, 0.3, L, TOP - 0.2).difference(sbox(door - 1, 0, door + 1, 3.1)), i)
     pts = [arc(x) for x in edges]
     out = [arc(x, 3.2) for x in edges]
     out[0], out[-1] = (-END - 0.55, SAG - 3.15), (END + 0.55, SAG - 3.15)
@@ -122,6 +170,14 @@ def main_front(k):
     for i in range(7):
         x, y = arc(STEP * (i - 3), 1.3)
         k.lamp(x, y, 4.35, 10)
+    for x, name in ((-8.2, "hungary"), (-6.9, "europe")):
+        s.flag(k, *arc(x, 3.1), 5.5, name, 2.6, 48, 0, (1.0, 1.6))
+    if k.lod == 0:                                                            # aerials on the roof
+        with k.use("iron"), k.nocollide():
+            for x, y, h in ((-14.0, 9.0, 2.4), (-3.5, 6.0, 4.6), (9.5, 6.5, 3.6)):
+                k.beam((x, y, TOP), (x, y, TOP + h), 0.06)
+            for j in range(3):
+                k.beam((-3.9 + 0.1 * j, 6.0, TOP + 3.4 + 0.35 * j), (-3.1 - 0.1 * j, 6.0, TOP + 3.4 + 0.35 * j), 0.04)
     if k.lod < 2:
         with k.use("rim"):
             lv.sweep(k, [(0, TOP - 0.14), (0.1, TOP - 0.1), (0.1, TOP + 0.05), (0, TOP + 0.05)] if k.lod == 0 else [(0, TOP - 0.14), (0.1, TOP), (0, TOP + 0.05)], pts, False, 0)
@@ -141,6 +197,9 @@ def sides(k):
         slots = [Row((0.8,), z, 0.5, 1.0, far=False, **SMALL) for z in (11.4, 7.45, 3.5)] + [Row((0.6, 1.8, 2.9), 0.55, 0.45, 0.5, far=False, flat=True, **SMALL)]
         four = [Row((0.95, 2.05, 3.15, 4.25), z, 0.34, 0.95, far=False, **SMALL) for z in (11.3, 7.4, 3.3)] + [Row((0.95, 2.05, 3.15, 4.25), 0.55, 0.34, 0.5, far=False, flat=True, **SMALL)]
         walls(k, [m, a, b], STAIR, "stone", {0: slots, 1: four}, rim=0.2)
+        with k.along(m, a) as L:
+            slabs(k, L, 0.3, STAIR - 0.3, 14, sbox(1.4, 1.2, L, STAIR - 0.2), 20 + q)
+            s.downpipe(k, 0.14, 0.2, STAIR - 0.3, mat="pipe", funnel=False)
         fives = tuple(4.9 + 0.95 * i for i in range(5)) + tuple(15.4 + 0.95 * i for i in range(5))
         long = [Row((1.5, 12.6), 8.2, 0.55, 3.6, **SMALL), Row((1.5, 12.6), 4.0, 0.55, 2.6, far=False, **SMALL), *[Row(fives, z, 0.42, 1.2, far=False, **SMALL) for z in (10.9, 7.4)]]
         walls(k, [b, w0, w1, r], WHITE, "plaster", {1: long, 2: [Row((1.6, 3.6, 5.6), z, 0.7, 1.3, far=False, **SMALL) for z in (10.0, 6.6)]}, rim=0.15)
@@ -298,8 +357,34 @@ def balcony(k):
                 k.box(0.025, 0.025, 1.05, x, -1.1, 7.5, top=False)
 
 
+def forecourt(k):
+    """Paving round the theatre with its kerb, benches, a poster column and three white poles, as in the photographs of 2016."""
+    ground = Ground(E, N, FRONT, GROUND)
+    s.paved(k, ground, LAWN, HOUSE, "paving", "kerb", [LAWN[1:22]])
+    if k.lod == 2:
+        return
+    z = lambda x, y: ground(x, y) + 0.12
+    for x, y in BENCHES:
+        with k.at(x, y, z(x, y)):
+            with k.use("foot"):
+                for q in (-0.85, 0.85):
+                    k.box(0.16, 0.42, 0.46, q, 0, -0.06)
+            with k.use("plank"):
+                k.box(2.0, 0.46, 0.07, 0, 0, 0.4, bottom=True)
+    with k.at(*COLUMN, z(*COLUMN)):
+        n = (16, 8)[k.lod]
+        with k.use("column"):
+            k.lathe([(0.72, -0.1), (0.72, 0.45), (0.64, 0.5)], n); k.lathe([(0.64, 3.1), (0.76, 3.15), (0.76, 3.5), (0.5, 3.75), (0.0, 3.95)], n)
+        with k.use("poster"):
+            k.lathe([(0.64, 0.5), (0.64, 3.1)], n)
+    with k.use("canopy"):
+        for x, y in POLES:
+            k.tube([(x, y, z(x, y) - 0.1), (x, y, 8.5)], 0.05, 5)
+
+
 def build(k):
     materials(k)
+    forecourt(k)
     main_front(k)
     sides(k)
     hall(k)
@@ -307,4 +392,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    s.write("erkel_theatre", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w26829510"], info={"name": "Erkel Színház", "name_en": "Erkel Theatre", "year": 1911, "architect": "Jakab Dezső, Komor Marcell, Márkus Géza, Kotsis Iván"})
+    s.write("erkel_theatre", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w26829510"], cut=[LAWN], info={"name": "Erkel Színház", "name_en": "Erkel Theatre", "year": 1911, "architect": "Jakab Dezső, Komor Marcell, Márkus Géza, Kotsis Iván"})

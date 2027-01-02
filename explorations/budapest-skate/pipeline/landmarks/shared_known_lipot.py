@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
-from shapely.geometry import Polygon, box as sbox
+from shapely.geometry import LineString, Point, Polygon, box as sbox
+from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -19,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_group8 as g8  # noqa: E402
 import shared_lipotvaros as lv  # noqa: E402
 from kit import arched, rect, segmental  # noqa: E402
+from kit.kit import _earcut, _parts  # noqa: E402
 
 FOOT = -1.5                                                          # walls reach this far below the pavement
 FLOOR = 0.015                                                        # floors of a model lie this much above the pavement, which stops with the hole of the old house
@@ -65,9 +67,16 @@ class Row(NamedTuple):
     flat: bool = False                                               # drawn on the wall without a reveal (backs, courts, high up)
     glass: str = ""                                                  # another material for the glass
     far: bool = True                                                 # shown at level 2
+    bars: tuple = (2, 0.34, 1)                                       # sashes side by side, share of the height above the cross bar (0: no cross bar), rows of panes below it
+    shut: tuple = ()                                                 # roller shutters: their material, then the closed share of the height for each window in turn
 
 
 SHAPES = {"rect": rect, "arch": lambda *a: arched(*a, n=7), "seg": lambda x, z, w, h, fill="window": segmental(x, z, w, h, None, fill, 4)}
+
+
+def span(a, b, z0, z1):
+    """Rectangle on a wall between two places along it, given in either order."""
+    return sbox(min(a, b), z0, max(a, b), z1)
 
 
 def spread(L, n, margin=0.0):
@@ -83,6 +92,40 @@ def pairs(xs, d):
 def pane(k, poly, y, mat):
     with k.use(mat):
         lv.poly_face(k, poly, y, uv0=poly.bounds[:2], aux=k.rng.random())
+
+
+BEAM = 0.7                                                           # height of the cross bar that the shader draws in a window with sash="transom" (web/src/world/models.js)
+
+
+def glazed(k, poly, y, mat, nx=2, head=0.34, ny=1):
+    """One window of the kit (kit/windows.py draws the frame all round it) with its bars where the real window has them: nx parts side by side, a cross bar with the share `head` of the height above it
+    (0: none), ny rows of panes below.  The net of the pattern is stretched for this, so `size` of the material should be near the size of one pane.
+    A window with a round head keeps its true measures there, so that the frame follows the arch; its bars stand where `size` puts them."""
+    x0, z0, x1, z1 = poly.bounds
+    p = k.palette[k.names[mat]]
+    (sx, sz), w, h = p["size"], x1 - x0, z1 - z0
+    level, transom = poly.area > 0.995 * w * h, p.get("sash") == "transom"
+    fx, cut = nx * sx / w if level else 1.0, z1 - h * head
+    if transom:
+        full = h if level or not head else h * head / (1 - BEAM)
+    else:
+        full, head = ((ny + bool(head)) * sz, head) if level else (h, 0)
+    share = BEAM if transom else ny / (ny + 1)
+    parts = [(z0, cut, 0.0, full * share), (cut, z1, full * share, full)] if head else [(z0, z1, 0.0, full)]
+    aux = k.rng.random()
+    for a, b, u, v in parts:
+        for q in g8._parts(poly.intersection(sbox(x0 - 1, a, x1 + 1, b)) if head else poly):
+            c, f = g8._earcut(q)
+            with k.use(mat):
+                k.mesh(np.column_stack([c[:, 0], np.full(len(c), y), c[:, 1]]), f, uv=np.column_stack([(c[:, 0] - x0) * fx, u + (c[:, 1] - a) * (v - u) / (b - a)]), aux=aux)
+
+
+def shaded(k, poly, y, closed, mat="blind", glass="glass", bars=(2, 0.34, 1)):
+    """Window with a roller shutter that covers the share `closed` of its height from above."""
+    x0, z0, x1, z1 = poly.bounds
+    cut = z1 - (z1 - z0) * closed
+    pane(k, poly.intersection(sbox(x0 - 1, cut, x1 + 1, z1 + 1)), y - 0.04, mat)
+    glazed(k, poly.intersection(sbox(x0 - 1, z0 - 1, x1 + 1, cut)), y, glass, *((bars[0], 0, 1) if closed > 0.3 else bars))
 
 
 def far_row(k, r, y=-0.07):
@@ -104,20 +147,16 @@ def far_row(k, r, y=-0.07):
 def front(k, L, z0, z1, rows=(), gates=(), depth=0.22, back=None, trim="trim", glass="glass", door="door", outline=None, reveal=None, frame_d=0.08, x0=0.0):
     """Wall from x0 to L and from z0 to z1 with rows of windows and gates (shapes that stay open at every level, their reveal is `back` deep)."""
     ops = [(p, "open") for p in gates]
-    near = [r for r in rows if not (k.lod or r.flat)]
-    shapes = [(r, [SHAPES[r.kind](x, r.z, r.w, r.h, r.fill) for x in r.xs]) for r in near]
-    for name in dict.fromkeys([glass, *[r.glass for r in near if r.glass]]) if near else [glass]:
-        if name == glass:
-            holes = [o for r, s in shapes for o in s if (r.glass or glass) == glass]
-    if near and any(r.glass and r.glass != glass for r in near):       # windows with another glass: cut here, their panes and reveals follow
-        other = [(o, r) for r, s in shapes for o in s if (r.glass or glass) != glass]
-        lv.panel(k, L - x0, z1 - z0, ops + holes + [(o[0], "cut") for o, r in other], depth, glass, x0, z0, outline, reveal, door, back)
-        for (p, fill), r in other:
-            with k.use(reveal) if reveal else k.at():
-                lv.rim(k, p, 0, depth)
-            pane(k, p, depth, r.glass)
-    else:
-        lv.panel(k, L - x0, z1 - z0, ops + (holes if near else []), depth, glass, x0, z0, outline, reveal, door, back)
+    near = [(SHAPES[r.kind](x, r.z, r.w, r.h, r.fill), r, r.shut[1 + i % (len(r.shut) - 1)] if r.shut else 0) for r in rows if not (k.lod or r.flat) for i, x in enumerate(r.xs)]
+    windows = [(p, r, shut) for (p, fill), r, shut in near if fill == "window"]   # cut here, their reveals and panes follow
+    lv.panel(k, L - x0, z1 - z0, ops + [o for o, r, _ in near if o[1] != "window"] + [(p, "cut") for p, *_ in windows], depth, glass, x0, z0, outline, reveal, door, back)
+    for p, r, shut in windows:
+        with k.use(reveal) if reveal else k.at():
+            lv.rim(k, p, 0, depth)
+        if shut:
+            shaded(k, p, depth, shut, r.shut[0], r.glass or glass, r.bars)
+        else:
+            glazed(k, p, depth, r.glass or glass, *r.bars)
     for r in rows:
         if k.lod == 2:
             if r.far:
@@ -126,7 +165,13 @@ def front(k, L, z0, z1, rows=(), gates=(), depth=0.22, back=None, trim="trim", g
         if k.lod or r.flat:
             for x in r.xs:
                 p, _ = SHAPES[r.kind](x, r.z, r.w, r.h)
-                pane(k, p.simplify(0.15) if k.lod else p, -0.03 if k.lod == 0 else -0.07, {"window": r.glass or glass, "door": door}[r.fill])
+                p, y = (p.simplify(0.15), -0.07) if k.lod else (p, -0.03)
+                if r.fill == "door":
+                    pane(k, p, y, door)
+                elif k.lod:
+                    glazed(k, p, y, r.glass or glass, r.bars[0], 0, r.bars[2] + bool(r.bars[1]))
+                else:
+                    glazed(k, p, y, r.glass or glass, *r.bars)
         if k.lod == 0 or r.top and r.hood_d >= HOODS_AT_1:
             for x in r.xs:
                 dress(k, r, x, trim, frame_d)
@@ -176,6 +221,15 @@ def hood(k, x, z, w, kind="flat", d=0.32, h=0.2, rise=0.0, consoles=0.0):
             lv.tris(k, [[(c + 0.09, -0.06, z - consoles), (c + 0.09, 0, z), (c + 0.09, -d * 0.8, z)], [(c - 0.09, 0, z), (c - 0.09, -0.06, z - consoles), (c - 0.09, -d * 0.8, z)]])
 
 
+def curved_hood(k, x, z, half, rise, th, d, n):
+    """Curved moulding over a window, thin at its two ends."""
+    p = [(x + half * math.cos(t), z + rise * math.sin(t), z + rise * math.sin(t) + th * math.sin(t) + 0.03) for t in np.linspace(0, math.pi, n + 1)]
+    q = []
+    for (a, b, bt), (c, e, et) in zip(p[:-1], p[1:]):
+        q += [[(c, -d, e), (a, -d, b), (a, -d, bt), (c, -d, et)], [(a, -d, bt), (a, 0, bt), (c, 0, et), (c, -d, et)], [(c, -d, e), (c, 0, e), (a, 0, b), (a, -d, b)]]
+    lv.quads(k, q)
+
+
 def dress(k, r, x, trim="trim", d=0.08):
     """Frame, sill and hood of one window of a row."""
     f, w = r.frame, r.w + 2 * r.frame
@@ -212,12 +266,15 @@ def band(k, L, z0, z1, d, x0=0.0):
     g8.block(k, x0, L, z0, z1, d)
 
 
-def pilasters(k, xs, w, z0, z1, d=0.1, cap=0.35):
-    """Flat pillars on a wall between two mouldings, with a simple head."""
+def pilasters(k, xs, w, z0, z1, d=0.1, cap=0.35, head=None):
+    """Flat pillars on a wall between two mouldings, with a simple head; head: another material for it."""
     for x in xs if k.lod == 0 else ():
         slab(k, x - w / 2, x + w / 2, z0, z1 - cap, d, top=False, bottom=False)
         if cap:
-            slab(k, x - w / 2 - 0.06, x + w / 2 + 0.06, z1 - cap, z1, d + 0.07, top=False)
+            with k.use(head) if head else k.at():
+                slab(k, x - w / 2 - 0.06, x + w / 2 + 0.06, z1 - cap, z1, d + 0.07, top=False)
+            if head:                                                 # plate on the leaves, ring below them
+                slab(k, x - w / 2 - 0.12, x + w / 2 + 0.12, z1 - 0.1, z1, d + 0.15, top=False); slab(k, x - w / 2 - 0.08, x + w / 2 + 0.08, z1 - cap - 0.06, z1 - cap, d + 0.1)
 
 
 def wedges(k, x, spring, r0, r1, n=11, y=-0.05, mat="wedge", rise=None):
@@ -275,6 +332,107 @@ def railing(k, a, b, z, h=0.95, w=0.3, posts=(), mat="trim", bars="balusters", p
         with k.use(bars):
             for y, flip in ((-w * 0.28, False), (w * 0.28, True)):
                 lv.poly_face(k, sbox(0, h * 0.14, L, h * 0.87), y, flip=flip)
+
+
+# ---- small parts of a front ----------------------------------------------------------------------------------------------------------------
+
+def teeth_material(k, colour, name="teeth", step=0.26, tooth=0.15):
+    """A strip of it is a row of small blocks: bars with holes between them."""
+    k.material(name, colour, pattern="lattice", size=(step, 1000.0), line=tooth, vary=0.04)
+
+
+def teeth(k, path, z, h=0.17, d=0.1, mat="teeth"):
+    """Row of small teeth under a cornice along a level path whose right side is the outside; two triangles for each piece of the path."""
+    if k.lod:
+        return
+    for a, b in zip(path[:-1], path[1:]):
+        with k.along(a, b) as L, k.use(mat):
+            lv.poly_face(k, sbox(0, z, L, z + h), -d)
+
+
+def guilloche(k, x0, x1, z0, z1, y=0.0, mat="trim", step=0.8, w=0.055):
+    """Two bands that cross each other in waves, with a knob in each loop: relief of a parapet, drawn as flat strips just before its darker ground."""
+    if k.lod:
+        return
+    n = max(1, round((x1 - x0) / step))
+    m, h, d = (z0 + z1) / 2, (z1 - z0) / 2 - w, (x1 - x0) / n
+    wave = lambda q: LineString([(x0 + d * i / 4, m + q * h * (0, 1, 0, -1)[i % 4]) for i in range(4 * n + 1)]).buffer(w, cap_style="flat", quad_segs=1)
+    shape = unary_union([wave(1), wave(-1)] + [disc(x0 + d * (i + 0.5) / 2, m, h * 0.34, 4) for i in range(2 * n)])
+    with k.use(mat):
+        lv.poly_face(k, shape.simplify(0.01), y - 0.02)
+
+
+def downpipe(k, x, z0, z1, y=0.0, r=0.07, mat="zinc", funnel=True):
+    """Downpipe on a wall with a small funnel at its head."""
+    if k.lod:
+        return
+    with k.use(mat), k.nocollide():
+        slab(k, x - r, x + r, z0, z1, 2 * r + 0.05, top=False, bottom=False, y=y)
+        if funnel:
+            slab(k, x - 2.2 * r, x + 2.2 * r, z1, z1 + 0.34, 4 * r + 0.06, y=y)
+
+
+def leaf_of_door(k, x0, x1, z0, z1, rows=((0.0, 0.3), (0.36, 1.0)), d=0.05, mat="door", y=0.0):
+    """Raised panels on one leaf of a door; rows: their lower and upper edges as shares of the height."""
+    if k.lod:
+        return
+    m = min(0.11, (x1 - x0) * 0.14)
+    with k.use(mat):
+        for a, b in rows:
+            p, q = z0 + (z1 - z0) * a + m, z0 + (z1 - z0) * b - m * 0.4
+            i = (x0 + m, p), (x1 - m, p), (x1 - m, q), (x0 + m, q)
+            o = (x0 + 2 * m, p + m), (x1 - 2 * m, p + m), (x1 - 2 * m, q - m), (x0 + 2 * m, q - m)
+            lv.quads(k, [[(u, y - 0.004, v), (s_, y - 0.004, w), (s2, y - d, w2), (u2, y - d, v2)] for (u, v), (s_, w), (u2, v2), (s2, w2) in zip(i, i[1:] + i[:1], o, o[1:] + o[:1])] + [[(u, y - d, v) for u, v in o]])
+
+
+def box_tree(k, x, y, z=0.0, h=1.45, r=0.34, box="trim", leaf="leaf", side=0.62):
+    """Clipped box tree in a square box of wood."""
+    if k.lod:
+        return
+    with k.use(box):
+        k.box(side, side, 0.56, x, y, z); k.box(side + 0.08, side + 0.08, 0.07, x, y, z + 0.56, bottom=True)
+    with k.use(leaf), k.nocollide():
+        k.box(0.05, 0.05, h - 0.9, x, y, z + 0.63, top=False)
+        k.lathe([(0.0, h - r), (0.72 * r, h - 0.7 * r), (r, h), (0.72 * r, h + 0.7 * r), (0.0, h + r)], 8, x, y, z, crease=60)
+
+
+def carved(k, path, z, h, mat, out=0.02, closed=False, most=1):
+    """Band of carved ornament (pattern "carved" of the kit) along a level path whose right side is the outside: two triangles a side, always whole pieces. most: the coarsest level that has it."""
+    if k.lod > most:
+        return
+    (w, high), c = k.palette[k.names[mat]]["size"], [*path, path[0]] if closed else list(path)
+    for a, b in zip(c[:-1], c[1:]):
+        with k.along(a, b, z) as L, k.use(mat):
+            n = round(L * high / (w * h))
+            if n:
+                k.mesh([[-out, -out, 0], [L + out, -out, 0], [L + out, -out, h], [-out, -out, h]], [[0, 1, 2], [0, 2, 3]], uv=[[0, 0], [n * w, 0], [n * w, high], [0, high]])
+
+
+FLAGS = {"hungary": ("flag_red", "flag_white", "flag_green"), "europe": ("flag_blue",), "szekely": ("flag_sky", "flag_gold", "flag_sky")}
+
+
+def flag_materials(k):
+    for name, colour in (("flag_red", "#b3282f"), ("flag_white", "#e4e2dc"), ("flag_green", "#3c6b4b"), ("flag_blue", "#25408f"), ("flag_sky", "#4a93c9"), ("flag_gold", "#c9a545")):
+        k.material(name, colour, rough=0.68, vary=0.05)
+
+
+def flag(k, x, y, z, name="hungary", length=2.4, lift=40.0, yaw=0.0, cloth=(1.0, 1.5), pole="iron"):
+    """Flag that hangs from a pole which slants out of a wall: foot of the pole, its length and how far it lifts (degrees). cloth: width along the pole and length downwards."""
+    if k.lod == 2:
+        return
+    with k.at(x, y, z, yaw=yaw), k.nocollide():
+        c, s_ = math.cos(math.radians(lift)), math.sin(math.radians(lift))
+        at = lambda u: np.array([0.0, -u * c, u * s_])
+        with k.use(pole):
+            k.beam(tuple(at(0)), tuple(at(length)), 0.05)
+        bands = FLAGS[name]
+        w, drop = cloth[0] / len(bands), np.linspace(0, cloth[1], 4 if k.lod == 0 else 2)
+        for i, colour in enumerate(bands):
+            a, b = at(length - 0.06 - w * i), at(length - 0.06 - w * (i + 1))
+            p = lambda q, j, e: (0.11 * math.sin(2.1 * j + 1.7 * (i + e)) * (drop[j] > 0), q[1] * (1 - 0.1 * drop[j]) - 0.05 * j, q[2] - drop[j] - 0.06 * math.sin(3.0 * (i + e)) * (drop[j] > 0))
+            q = [[p(a, j + 1, 0), p(b, j + 1, 1), p(b, j, 1), p(a, j, 0)] for j in range(len(drop) - 1)]
+            with k.use(colour):
+                lv.quads(k, q); lv.quads(k, [[(u - 0.02, v, t) for u, v, t in r[::-1]] for r in q])
 
 
 # ---- shapes and crosses of churches -------------------------------------------------------------------------------------------------------
@@ -393,6 +551,28 @@ def compare(build, path, photo, eye, at, fov, crop=None, height=800, lod=0, **kw
     s.paste(a.resize((w, height)), (0, 0)); s.paste(b, (w + 8, 0))
     s.save(path)
 
+
+
+def paved(k, ground, area, inside, mat, kerb, edges, step=8.0, lift=0.12, wide=0.25):
+    """Floor that a model brings itself (export(cut=[area])) where the map knows a lawn and the photograph shows paving: it follows the ground of the city `ground` (shared_ground.Ground),
+    `lift` above it like every pavement. inside: polygon under the building, left out. edges: lines along which a kerb of the material `kerb` runs, `wide` metres wide."""
+    area, step = Polygon(area), step if k.lod < 2 else 3 * step
+    free = area.difference(Polygon(inside)); stone = unary_union([LineString(e).buffer(wide, cap_style=3, join_style=2) for e in edges]).intersection(free) if k.lod < 2 else Polygon()
+    x0, y0, x1, y1 = free.bounds
+    for m, g in ((mat, free.difference(stone)), (kerb, stone)):
+        with k.use(m):
+            for x in np.arange(math.floor(x0 / step) * step, x1, step):
+                for y in np.arange(math.floor(y0 / step) * step, y1, step):
+                    for p in _parts(g.intersection(sbox(x, y, x + step, y + step))):
+                        if p.area < 1e-3:
+                            continue
+                        v, f = _earcut(p)
+                        k.mesh(np.column_stack([v, ground(v[:, 0], v[:, 1]) + lift]), f)
+                        r = np.array(orient(p, 1.0).exterior.coords)
+                        for a, b in zip(r[:-1], r[1:]):                    # the edge of the floor reaches 0.4 m down, as that of the city does
+                            if area.exterior.distance(Point((a + b) / 2)) < 1e-5:
+                                za, zb = (float(ground(*q)) + lift for q in (a, b))
+                                k.face([(*a, za - 0.4), (*b, zb - 0.4), (*b, zb), (*a, za)])
 
 
 def write(name, build, refine=(6.0, 32.0, 0.28, 1), **kw):

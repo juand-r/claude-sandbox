@@ -24,6 +24,7 @@ const WAYS = {
   buda_vigado: { 'between the columns of the porch to the door': [[0, -11, 0], [0, -3.3, 0]] },
   hilton_budapest: { 'under the entrance roof, along the front': [[-2, -28.5, -1.7], [19, -28.5, -1.7]], 'under the entrance roof to the door': [[8.3, -34, -1.7], [8.3, -26.2, -1.7]] },
   erkel_theatre: { 'before the doors under the canopy': [[-22, 2, 0], [-11, -0.7, 0], [0, -1.6, 0], [11, -0.7, 0], [22, 2, 0]] },
+  corvin_passage: { 'from the boulevard to the cinema': [[0, -3, 0.1], [0, 12, 0], [0, 28, -0.2]], 'beside the pillar of the arch': [[4.87, 1, 0], [4.87, 6.5, 0], [2, 6.5, 0]] },
 };
 
 // Floors that were missing in the collision mesh once: one fell into the ground there.  Points as above
