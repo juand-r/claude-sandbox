@@ -1017,11 +1017,15 @@ def known_houses():
         for pattern, words in WORDS:
             if pattern.search(x["features"]):
                 o.update(words)
+        o.update({k: FITTING[o["style"], v] for k, v in o.items() if isinstance(v, str) and (o["style"], v) in FITTING})
         if x["colour"] in BRICKS:
             o["surface"] = Dice(id_).pick("brick", BRICKS[x["colour"]])
         out[id_] = o
     return out | {id_: d.orders() for id_, d in facade_designs.designs().items()}
 
+
+# The same words mean another piece on a house of another style: style and piece of WORDS -> the piece of that style
+FITTING = {("modern30", "ori_old"): "ori_box30"}
 
 # Listed houses without an id in the research that the map knows by their address.
 KNOWN_BY_ADDRESS = {("Erzsébet körút", "1-3"): "r16766096/0", ("Országház utca", "28"): "w258360795/w258360799", ("Országház utca", "30"): "w37135060",

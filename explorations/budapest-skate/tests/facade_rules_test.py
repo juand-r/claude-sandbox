@@ -197,6 +197,15 @@ def test_listed_houses():
     assert f["mod1"] == f["mod2"] == f["modTop"] == "ecl_arch_ring" and F.nearest_class(f["wall"]) in ("light grey", "white", "cream", "beige") and f["known"]
 
 
+def test_words_fit_the_style():
+    """The words of a listed house put no window, bay or balcony of the time before 1914 on a house of 1920 or later."""
+    old = {p["name"] for p in json.loads((F.common.REPO / "docs/facades.json").read_text())["pieces"] if p["years"] and p["years"][1] <= 1914}
+    assert len(old) > 20
+    for id_, o in F.known_houses().items():
+        if o.get("listed") and o["style"] in ("modern30", "socreal", "slab60", "panel", "new_res", "new_office"):
+            assert not old & {v for v in o.values() if isinstance(v, str)}, (id_, o)
+
+
 def test_shares():
     """Types, balconies and shops of 1500 side street houses against docs/facades.json, within three standard errors."""
     n = 1500
