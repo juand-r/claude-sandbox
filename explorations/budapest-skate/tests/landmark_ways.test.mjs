@@ -22,6 +22,7 @@ const WAYS = {
   ministry_agriculture: { 'arcade in the middle, end to end': [[-28, -30.5, 0], [28, -30.5, 0]], 'arcade of the right wing': [[39.5, -31, 0], [39.5, -23.3, 0], [60, -23.3, 0]], 'arcade of the left wing': [[-39.5, -31, 0], [-39.5, -23.3, 0], [-60, -23.3, 0]] },
   white_house: { 'colonnade on the quay': [[-41.5, 2.4, -0.1], [41.5, 2.4, 0]] },
   erkel_theatre: { 'before the doors under the canopy': [[-22, 2, 0], [-11, -0.7, 0], [0, -1.6, 0], [11, -0.7, 0], [22, 2, 0]] },
+  corvin_passage: { 'from the boulevard to the cinema': [[0, -3, 0.1], [0, 12, 0], [0, 28, -0.2]], 'beside the pillar of the arch': [[4.87, 1, 0], [4.87, 6.5, 0], [2, 6.5, 0]] },
 };
 
 // Floors that were missing in the collision mesh once: one fell into the ground there.  Points as above
