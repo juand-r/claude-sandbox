@@ -1,6 +1,7 @@
 """Sing the chorale: sixteen simulated throats, four to a part, each with its own size, using the plans learned for speech.
 
-usage: choir.py PLANS.json OUT_DIR [solo]     -> choir.wav, choir.mp3, tracks for the page
+usage: choir.py PLANS.json OUT_DIR                                        -> choir.wav, choir.mp3, tracks for the page
+       choir.py Soprano=A.json,Alto=B.json,Tenor=C.json,Bass=D.json OUT_DIR    each part with the movements it practised itself
 What is set by hand here: notes and words (Bach, Troutbeck), tempo, how long consonants last, vibrato, breath pressure, the room."""
 import base64, json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/../learn", HERE + "/../engine", HERE + "/../listener"]
@@ -112,8 +113,8 @@ def tuning(y, voice, fs=v.FS):
 
 def main():
     import soundfile as sf
-    pl = m.Plans.load(sys.argv[1]); out = sys.argv[2]; os.makedirs(out, exist_ok=True); score = json.load(open(f"{HERE}/chorale.json"))["voices"]; names = list(PARTS)
-    J = [(n, i) for n in names for i in range(FOUR)]; S = [sing(pl, n, score[n], 100 * names.index(n) + i, solo=False) for n, i in J]; F = min(len(s[0]) for s in S)
+    of = dict(q.split("=") for q in sys.argv[1].split(",")) if "=" in sys.argv[1] else {n: sys.argv[1] for n in PARTS}; pl = {n: m.Plans.load(of[n]) for n in PARTS}; out = sys.argv[2]; os.makedirs(out, exist_ok=True); score = json.load(open(f"{HERE}/chorale.json"))["voices"]; names = list(PARTS)
+    J = [(n, i) for n in names for i in range(FOUR)]; S = [sing(pl[n], n, score[n], 100 * names.index(n) + i, solo=False) for n, i in J]; F = min(len(s[0]) for s in S)
     y = v.synth_many(np.stack([s[0][:F] for s in S]), [s[1] for s in S], seeds=np.arange(1, 17)); print("sung", y.shape[1] / v.FS, "s; loudness of each voice", np.round(np.sqrt((y ** 2).mean(1)), 4))
     for (n, i), q in zip(J, y): e = tuning(q, score[n]); print(f"  {n} {i + 1}: {len(e)} notes, median error {np.median(e):+.0f} cents, {np.mean(np.abs(e) < 50) * 100:.0f}% within half a semitone")
     r = np.random.default_rng(5); dry = np.zeros((2, y.shape[1])); per = {}

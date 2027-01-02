@@ -1,0 +1,16 @@
+% Sections that depend on the exam and on the other throats.
+
+\newcommand{\EXAMTABLE}{%
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ & \multicolumn{3}{c}{Whisper medium} & Whisper small\\\cmidrule(lr){2-4}\cmidrule(l){5-5}
+Voice & words wrong & 95\% interval & sentences right & words wrong\\\midrule
+This mouth & \EXmouthM\% & \EXmouthMLo\ to \EXmouthMHi & \EXmouthMRight\% & \EXmouthS\%\\
+This mouth, telephone quality & \EXmouthPhoneM\% & \EXmouthPhoneMLo\ to \EXmouthPhoneMHi & \EXmouthPhoneMRight\% & \EXmouthPhoneS\%\\
+eSpeak NG & \EXespeakM\% & \EXespeakMLo\ to \EXespeakMHi & \EXespeakMRight\% & \EXespeakS\%\\
+eSpeak NG, telephone quality & \EXespeakPhoneM\% & \EXespeakPhoneMLo\ to \EXespeakPhoneMHi & \EXespeakPhoneMRight\% & \EXespeakPhoneS\%\\
+People, telephone quality & \EXhumanPhoneM\% & \EXhumanPhoneMLo\ to \EXhumanPhoneMHi & \EXhumanPhoneMRight\% & \EXhumanPhoneS\%\\\bottomrule
+\end{tabular}
+\caption{The exam: 190 Harvard sentences that the mouth had never practised. Words wrong counts replaced, missing and added words for every 100 words of the text.}\label{tab:exam}
+\end{table}
+}

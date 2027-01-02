@@ -8,8 +8,10 @@
 \setlength{\parskip}{0.55em}\setlength{\parindent}{0pt}
 \input{numbers}
 \input{parts}
-\title{\textbf{A mouth that learned to talk by babbling}\\[4pt]\large A simulated throat, trial and error, and three machine listeners}
-\author{Report of an autonomous experiment}
+\input{results}
+\input{results2}
+\title{\textbf{A mouth that learned to talk by babbling}\\[4pt]\large A simulated throat, practice aloud and in the imagination, and machine listeners}
+\author{Report of an autonomous experiment: six hours on 23 December 2026, a stop of ten days\\when the machine failed, and the rest on 2 January 2027}
 \date{2 January 2027}
 \begin{document}
 \maketitle
@@ -18,12 +20,13 @@
 
 The program described here has a throat. It simulates the air between a pair of vocal folds and the lips, the folds
 themselves, and the tongue, jaw, lips and soft palate that shape the air. Every sound it makes is computed from
-that simulation. It plays no recording, and no neural network makes sound.
+that simulation. It plays no recording, and no neural network makes sound. One network predicts sound during practice, but nothing that it predicts is played.
 
 At the start it does not know how to use the throat. It moves at random. Machine listeners, trained on human
 speech, say which speech sounds they hear in the noise. When a movement happens to produce something that sounds like
 an ``ee'' or a ``k'', the program remembers the movement. Then it practises: it varies what it remembers, first in syllables and
-then in sentences, and keeps the variations that the listeners understand best.
+then in sentences, and keeps the variations that the listeners understand best. Later it learns a model of its own throat from its own sounds, and uses it to calculate how
+each movement should change.
 
 \SUMMARY
 
@@ -59,7 +62,7 @@ set the opening of the folds, the pitch and the pressure of the lungs.
 Test & Result\\\midrule
 Resonances of a closed-open uniform tube, 17.5~cm & 476, 1434, 2398, 3367~Hz; theory 480, 1440, 2401, 3361~Hz\\
 Resonances of two joined tubes & 713, 1156, 2593, 3096~Hz; theory 718, 1164, 2548, 3100~Hz\\
-Ten vowel shapes of one man, measured with MRI (Story and others 1996), and a modified one, all with hard walls, against a separate calculation with matrices in the frequency domain & first three resonances agree within 0.9\%, typically 0.1\%\\
+Ten vowel shapes of one man, measured by magnetic resonance (Story and others 1996), and a modified one, as distributed with the program LeTalker, all with hard walls, against a separate calculation with matrices in the frequency domain & first three resonances agree within 0.9\%, typically 0.1\%\\
 The pitch reflex: pitch asked for against pitch obtained, 80 to 350~Hz & within 0.6\%\\
 96 voices moved wildly at random & no numerical blow-up\\\bottomrule
 \end{tabular}
@@ -76,8 +79,8 @@ English is written here with 40 speech sounds. The program stores a small motor 
 target position for each articulator, or two positions if the sound glides, as in ``eye''. It says how strongly the sound insists on
 each articulator. It shifts the timing of the mouth and of the folds, separately, by up to 60 milliseconds.
 
-Insistence is what makes neighbouring sounds overlap. ``k'' insists on the back of the tongue and does not care about the
-lips. In ``coo'' the lips are therefore already round while the ``k'' is being made, because the vowel decides. The position of an
+Insistence is what makes neighbouring sounds overlap. Suppose that a consonant insists on the tongue and hardly on the lips. Then the next vowel decides what the lips do, and they
+get ready for it while the consonant is still being made. The position of an
 articulator at any moment is the average of the targets of nearby sounds, weighted by insistence and by closeness in time.
 A consonant has two plans, one for use before a vowel (``tea'') and one for use elsewhere (``eat'').
 \BENDTEXT
@@ -91,7 +94,8 @@ The other two are published speech networks, wav2vec~2.0 and data2vec-audio, bot
 speech sounds (right in \EARB\% and \EARC\% of 20-millisecond frames). Each also kept its published output of written letters, which says how
 well whole words can be read.
 
-Listeners with different designs are harder to fool than one. During practice the small one judged every utterance and the two large ones took turns.
+I used listeners of different designs because one alone may be easier to fool. I did not test this. Most of the time the small one judged every utterance and the two large ones took turns.
+(The syllables, and the first 37 minutes of sentences, had slightly different arrangements; \texttt{README.md} has the commands.)
 In later sections ``the listeners'' means these three.
 
 \subsection{The stages}
@@ -102,7 +106,7 @@ In later sections ``the listeners'' means these three.
 
 \subsection{The exam}
 
-The rules were written down before the judge heard anything. The judge is OpenAI's Whisper (medium.en), which was never used during the
+The rules were written down before the judge heard anything. The judge is OpenAI's Whisper, in its medium-sized version for English, which was never used during the
 work. The material is 190 Harvard sentences, a standard set from 1969 for testing speech transmission. The program
 never practised them. The same sentences were given to a classic rule-based synthesiser, eSpeak NG, and to the judge as human recordings
 of telephone quality from the Open Speech Repository.
@@ -113,7 +117,7 @@ of telephone quality from the Open Speech Repository.
 
 \FAILURES
 
-\section{What did it find?}
+\section{What did it find?}\label{sec:found}
 
 \FOUND
 

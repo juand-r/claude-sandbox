@@ -2,7 +2,7 @@
 
 A simulated throat, tongue, jaw, lips, nose and pair of vocal folds. It moves at random until something it does
 sounds like speech to a listener, remembers what it did, practises, and ends up saying sentences it never practised.
-All sound is computed from the physics of air and tissue. No recording is played back and no neural network makes sound.
+All sound is computed from a physical simulation of the air and the vocal folds. No recording is played back and no neural network makes sound.
 
 The report is `report/report.pdf`. The log, with everything that failed, is `NOTES.md`. The plan and the exam rules, with the time at which they
 were fixed, are in `PLAN.md`.
@@ -13,7 +13,7 @@ were fixed, are in `PLAN.md`.
 |---|---|
 | `engine/` | the physics in C++ (`voice.cpp`), its Python interface, and the build script for native code and WebAssembly |
 | `listener/` | three networks that say which speech sound they hear. They judge; they never make sound |
-| `learn/` | `babble.py` (random movement), `practice.py` (choosing the best accidents), `talk.py` (practice), `motor.py` (from sounds to movements). `stages/` holds the learned movements after each stage |
+| `learn/` | `babble.py` (random movement), `practice.py` (choosing the best accidents), `talk.py` (practice aloud), `inner.py` and `imagine.py` (the inner model and practice in the imagination), `motor.py` (from sounds to movements). `stages/` holds the learned movements after each stage |
 | `speak/` | text to sounds, rhythm and pitch, and `say.py` |
 | `sing/` | the Bach chorale |
 | `evaluate/` | development tests, the final exam, phonetic measurements, and all results |
@@ -63,8 +63,22 @@ python talk.py $A,$B,$B2 $WORK/p_sent/plans_08.json $WORK/p_sent2 60 3 sentences
 
 # rhythm and melody, from one human reader
 cd ..; python speak/align.py $A $WORK/align/lj_0.json 0 2; python speak/prosody.py train "$WORK/align/lj_*.json" speak/rhythm.json 18; cd learn
-# sentences in its own rhythm
+# sentences in its own rhythm; stopped after 34 minutes, when the next idea turned out to be much faster
 python talk.py $A,$B,$B2 $WORK/p_sent2/plans_14.json $WORK/p_long 240 4 sentences timing=own turns=1 sigma=0.07,0.035 step=0.4 average=0.97 bend=16,0.01 state=$WORK/p_sent2/state.npz save=15
+
+# an inner model of its own mouth, and practice in the imagination. T: the large listeners judge the recordings as well
+I=$WORK/inner; L=$WORK/p_long; T=teachers=$B,$B2
+for i in 1 2 3 4; do python inner.py listen $L/plans_15.json $I/d1 5 $i & done; wait
+python inner.py listen $L/plans_15.json $I/d2 14 11 & python inner.py listen $L/plans_16.json $I/t1 9 21 $T & OMP_NUM_THREADS=3 python inner.py learn $I/d1 $I/net1.pt 18 3; wait
+OMP_NUM_THREADS=3 python inner.py imagine $I/net1.pt $A $L/plans_16.json $I/im1.json 4 3
+for i in 31 32 33 34; do python inner.py listen $I/im1.json $I/t2 12 $i $T & done; wait
+OMP_NUM_THREADS=4 python inner.py standin $I/t2,$I/t1 $A $I/ear2.pt 9 4
+OMP_NUM_THREADS=4 python inner.py learn $I/t2,$I/t1,$I/d1,$I/d2 $I/net2.pt 14 4 from=$I/net1.pt
+OMP_NUM_THREADS=4 python inner.py imagine $I/net2.pt $I/ear2.pt $I/im1.json $I/im2.json 9 4
+OMP_NUM_THREADS=2 python inner.py imagine $I/net2.pt $I/ear2.pt $I/im2.json $I/im2a.json 9 2 pull=0.003
+# one more round for the adult: eight minutes of recordings, then inner model, stand-in, imagination
+NET=$I/net2.pt EAR=$I/ear2.pt DATA=$I/t2,$I/t1 ./rounds.sh adult $I/im2a.json $WORK/r_adult 3 3 "8 10 7 8" pull=0.005
+#ROUNDS
 ```
 
 Practice is shared among processes that finish in varying order, so a repetition gives similar movements and not identical ones.

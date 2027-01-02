@@ -12,7 +12,7 @@ usage: inner.py listen PLANS.json OUT_DIR MINUTES SEED [sigma=0.02,0.25 body=adu
                                                       it hears spectra, so it can stand in for them in the imagination
        inner.py imagine MODEL.pt LISTENER.pt[,LISTENER.pt] PLANS.json OUT.json MINUTES THREADS [rate=0.003 batch=32 pull=0.02 bend=16 jitter=0.04]     practise in the imagination
        inner.py check MODEL.pt LISTENER.pt PLANS.json SENTENCES [sigma=0.08 truth=big.pt,big2.pt]     does the imagination know which variation will be understood better?"""
-import glob, json, math, os, sys, time
+import glob, json, math, os, sys, time, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../speak"]
 import numpy as np, torch, torch.nn as nn
 import motor as m, talk
@@ -93,9 +93,11 @@ class Heap:
     """All kept utterances; crops are drawn at random, and the silence around an utterance belongs to it"""
     def __init__(self, dirs, last=None):
         P = [f[:-6] for d in dirs.split(",") for f in sorted(glob.glob(d + "/*_x.npy"))]; self.X, self.Y = [np.load(p + "_x.npy", mmap_mode="r") for p in P], [np.load(p + "_y.npy", mmap_mode="r") for p in P]; self.U = []
-        for k, p in enumerate(P): n = np.load(p + "_n.npy"); e = np.cumsum(n); self.U += [(k, int(b - a), int(a)) for a, b in zip(n, e)]
-        self.U = np.array(self.U); g = np.arange(len(self.U)) // 16 % 40 == 0; self.test, self.train = np.where(g)[0], np.where(~g)[0]                                      # every fortieth sentence is kept for testing
-        self.hours = sum(map(len, self.Y)) / 360000; print(f"{len(self.U)} utterances, {self.hours:.1f} h", flush=True)
+        g = []                                                                     # one sentence in forty is kept for testing, chosen by its name, so that it stays the same whatever else is in the heap
+        for k, p in enumerate(P): n = np.load(p + "_n.npy"); e = np.cumsum(n); self.U += [(k, int(b - a), int(a)) for a, b in zip(n, e)]; short = "/".join(p.split("/")[-3:]); g += [zlib.crc32(f"{short} {i // 16}".encode()) % 40 == 0 for i in range(len(n))]
+        self.U = np.array(self.U); g = np.array(g); self.test, self.train = np.where(g)[0], np.where(~g)[0]; self.folders = {}
+        for p, y in zip(P, self.Y): d = "/".join(p.split("/")[-3:-1]); self.folders[d] = self.folders.get(d, 0) + len(y) / 360000                                       # hours in every folder
+        print(f"{len(self.U)} utterances, {sum(self.folders.values()):.1f} h; {len(self.test)} kept for testing", flush=True)
 
     def one(self, u, T, r):
         k, a, F = self.U[u]; H = SIDE // 2; s = int(r.integers(-H, max(1, F + H - T + 1))); i = np.clip(np.arange(2 * s, 2 * (s + T)), 0, 2 * F - 1); x = self.X[k][2 * a + i[0]:2 * a + i[-1] + 1][i - i[0]]; y = np.full((T, NMEL), QUIET, np.float32); lo, hi = max(0, s), min(F, s + T); y[lo - s:hi - s] = self.Y[k][a + lo:a + hi]; return x, y
@@ -115,8 +117,8 @@ def misfit(p, y):
 
 
 def learn(dirs, path, minutes, threads, *opt):
-    o = option(opt); torch.set_num_threads(int(threads)); H = Heap(dirs); net = Inner(int(o.get("width", 384))); r = np.random.default_rng(int(time.time()) % 99991); minutes = float(minutes); top = 2e-3
-    if "from" in o: d = torch.load(o["from"], weights_only=False); net = Inner(d["width"]); net.load_state_dict(d["state"]); top = 7e-4
+    o = option(opt); torch.set_num_threads(int(threads)); H = Heap(dirs); net = Inner(int(o.get("width", 384))); r = np.random.default_rng(int(time.time()) % 99991); minutes = float(minutes); top = 2e-3; heard = dict(H.folders)
+    if "from" in o: d = torch.load(o["from"], weights_only=False); net = Inner(d["width"]); net.load_state_dict(d["state"]); top = 7e-4; heard = {**d["heard"], **heard}        # everything that this network has ever learned from
     print(sum(p.numel() for p in net.parameters()), "weights", flush=True); adam = torch.optim.AdamW(net.parameters(), top, weight_decay=.01); rt = np.random.default_rng(0); test = [H.batch(rt.choice(H.test, 64), 160, rt) for _ in range(6)]; t0 = time.time(); step, run = 0, 0.
 
     def check():
@@ -129,8 +131,8 @@ def learn(dirs, path, minutes, threads, *opt):
         x, y = H.batch(r.choice(H.train, 48), 160, r)
         with torch.autocast("cpu", dtype=torch.bfloat16): p = net(x)
         l, _ = misfit(p.float(), y); adam.zero_grad(); l.backward(); nn.utils.clip_grad_norm_(net.parameters(), 1.); adam.step(); run = .98 * run + .02 * l.item(); step += 1
-        if step % 200 == 0: e, c = check(); print(f"[{(time.time() - t0) / 60:.1f} min] step {step}, {step * 48 * 160 / 360000:.1f} h, training error {10 * run / (1 - .98 ** step):.2f} dB; new sentences {e:.2f} dB, {100 * c:.1f}% of the variance explained", flush=True); torch.save(dict(state=net.state_dict(), width=net.width, hours=H.hours), path)
-    torch.save(dict(state=net.state_dict(), width=net.width, hours=H.hours), path)
+        if step % 200 == 0: e, c = check(); print(f"[{(time.time() - t0) / 60:.1f} min] step {step}, {step * 48 * 160 / 360000:.1f} h, training error {10 * run / (1 - .98 ** step):.2f} dB; new sentences {e:.2f} dB, {100 * c:.1f}% of the variance explained", flush=True); torch.save(dict(state=net.state_dict(), width=net.width, heard=heard, hours=sum(heard.values())), path)
+    torch.save(dict(state=net.state_dict(), width=net.width, heard=heard, hours=sum(heard.values())), path)
 
 
 class Lessons(Heap):

@@ -8,6 +8,7 @@ usage: figures.py discovery BABBLE.npz ...        when random movement first hit
 All go to report/fig/ as PDF (for the report) and PNG (to look at)."""
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + "/../learn", HERE + "/../engine", HERE + "/../listener", HERE + "/../speak"]
+FINAL = json.load(open(HERE + "/../page/settings.json"))["stages"][-1]["curve"]                # the plans of the last stage
 import numpy as np
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt, subprocess
@@ -70,11 +71,11 @@ def learning():
     R = HERE + "/../evaluate/results/"; rows = [json.loads(l) for l in open(R + "curve.jsonl")]; human = json.load(open(R + "curve_human.json")); f, ax = plt.subplots(figsize=(6.3, 3.0)); top = max(r["hours"] for r in rows) * 1.06
     ax.axhspan(100 * human["low"], 100 * human["high"], color="#8a8a8a", alpha=.22, lw=0); ax.annotate("recordings of people", (top * .03, 100 * human["high"]), xytext=(0, 3), textcoords="offset points", fontsize=8, color=SOFT)
     for k, (test, col) in enumerate(((lambda r: r["stage"] != "imagined sentences", BLUE), (lambda r: r["stage"] == "imagined sentences", ORANGE))):
-        own = [r for r in rows if test(r)]; own = own if k == 0 else [[r for r in rows if r["stage"] != "imagined sentences"][-1]] + own; x = np.array([r["hours"] for r in own]); y, lo, hi = (100 * np.array([r[q] for r in own]) for q in ("wer", "low", "high"))
+        own = [r for r in rows if test(r)]; own = own if k == 0 else [max((r for r in rows if r["stage"] != "imagined sentences"), key=lambda r: r["hours"])] + own; own.sort(key=lambda r: r["hours"]); x = np.array([r["hours"] for r in own]); y, lo, hi = (100 * np.array([r[q] for r in own]) for q in ("wer", "low", "high"))
         ax.fill_between(x, lo, hi, color=col, alpha=.15, lw=0); ax.plot(x, y, "-", color=col, lw=1.6, zorder=3); ax.plot(x[k:], y[k:], "o", color=col, ms=4.5, mec="white", mew=.8, zorder=4)
-    for name, text, shift in (("p_main/plans_00.json", "the best accidents of babbling", (8, -2)), ("p_talk/plans_04.json", "after syllables", (8, 2)), ("p_sent2/plans_14.json", "after sentences, by trial and error", (-34, 16)), (rows[-1]["plans"], "after practice with\nthe inner model", (-74, 16))):
+    for name, text, shift in (("p_main/plans_00.json", "the best accidents of babbling", (8, -2)), ("p_talk/plans_04.json", "after syllables", (8, 2)), ("p_long/plans_16.json", "after sentences, by trial and error", (-96, 24)), (FINAL, "after practice with\nthe inner model", (-74, 16))):
         r = next(q for q in rows if q["plans"] == name); ax.annotate(text, (r["hours"], 100 * r["wer"]), xytext=shift, textcoords="offset points", fontsize=8, color=INK)
-    ax.set_ylim(0, 112); ax.set_xlim(0, top); ax.yaxis.grid(True, color=GRID, lw=.6); ax.set_axisbelow(True); ax.set_xlabel("hours of its own voice that it has heard, all variations counted"); ax.set_title("Words that a recogniser outside the training gets wrong (%)"); f.tight_layout(); save(f, "learning")
+    ax.set_ylim(0, 112); ax.set_xlim(0, top); ax.yaxis.grid(True, color=GRID, lw=.6); ax.set_axisbelow(True); ax.set_xlabel("hours of its own voice in practice, all variations counted; the babbling before it is not counted"); ax.set_title("Words that a recogniser outside the training gets wrong (%)"); f.tight_layout(); save(f, "learning")
 
 
 def exam(path=HERE + "/../evaluate/results/exam.json", name="exam"):

@@ -14,7 +14,7 @@ Trial and error is slow. A verdict says that one try was better than another. It
 
 The second form removes this difficulty with an idea of Jordan and Rumelhart (1992). The learner first builds a model of its own body, and then uses it to work out how to move.
 The mouth spoke varied sentences for some minutes and kept its movements together with the sounds they made. A network, the inner model, learned to predict the sound spectrum from
-the movements. On new sentences its error was about 2~dB. The mouth then practised in its imagination: it planned a sentence, predicted the sound, and predicted what the
+the movements. On new sentences its average error was 2~dB, where everything more than 36~dB quieter than the voice counted as silence; in the audible part alone it was 2.5~dB. The mouth then practised in its imagination: it planned a sentence, predicted the sound, and predicted what the
 listeners would say. Every step of that chain is a formula that can be differentiated. So one can calculate how each number in each plan has to change for the sentence to be understood better. Nothing is heard during this, and thousands of sentences pass
 in minutes.
 
@@ -23,25 +23,31 @@ The large listeners need real sound, and the inner model gives only a spectrum. 
 Every result of imagined practice was then tested aloud, which here means with the full simulation of the air and the vocal folds. The inner model only gives advice. It makes no sound that anybody hears.
 
 Figure~\ref{fig:learning} shows the progress. The judge is Moonshine, a speech recogniser that took no part in the teaching. All stages speak the same 100 sentences with the same rhythm, the same melody and the same throat, so only the movements
-differ. With the best accidents of babbling \CUAccidents\% of the words were wrong, after the syllables \CUSyllables\%, and after an hour and a half of sentences \CUAloud\%. The first four minutes of imagined practice brought this
-to \CUImagineA\%, and the next rounds to \CUFinal\% (95\% interval \CUFinalLo\ to \CUFinalHi). For recordings of people reading the same sentences the same judge got \CUHuman\% wrong
+differ. With the best accidents of babbling, after the second look, \CUAccidents\% of the words were wrong. After the syllables it was \CUSyllables\%, and after two hours of sentences \CUAloud\%
+(95\% interval \CUAloudLo\ to \CUAloudHi).
+
+Four minutes of imagined practice brought this to \CUImagineA\% (\CUImagineALo\ to \CUImagineAHi), and the next rounds to \CUFinal\% (\CUFinalLo\ to \CUFinalHi). The four minutes needed a preparation: five minutes in which
+the mouth recorded 12.7 hours of its own speech, and eighteen minutes to train the inner model. The intervals of neighbouring steps overlap. A finer measure, the probability that the listeners give to each intended sound in 40 other sentences,
+shows a gain at each step that is far larger than its uncertainty.
+
+For recordings of people reading the same sentences the same judge got \CUHuman\% wrong
 (\CUHumanLo\ to \CUHumanHi). Part of that remainder is a matter of spelling, such as ``mister'' against ``Mr''.
 
 \begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig/learning}
 \caption{Learning. Blue: trial and error. Orange: rounds with the inner model. Shaded: 95\% intervals. The grey band is the interval for recordings of people reading the same 100 sentences.
-The horizontal axis counts every second of sound that the mouth made for practice, including the recordings from which the inner model learned.}\label{fig:learning}\end{figure}
+The horizontal axis counts every second of sound that the mouth made for practice, including the recordings from which the inner model learned. The 27 hours of babbling came before and are not counted.}\label{fig:learning}\end{figure}
 
 The steep fall at the start of each form of practice should not be read as a fair race between them. The inner model started from plans that trial and error had already made good.
 }
 
 \newcommand{\STAGES}{%
 \textbf{Babbling.} Four copies of the mouth moved at random, each on its own. Each random utterance was a string of eight arbitrary motor plans with arbitrary
-durations. In seven minutes of computing they produced 26 hours of noise. Whenever the first listener heard one of the 40 sounds in a piece of
+durations. One bias was set by hand: in most plans the folds were close enough to vibrate and the nose was shut. In seven minutes of computing they produced 27 hours of noise. Whenever the first listener heard one of the 40 sounds in a piece of
 the noise, the plan behind that piece was kept as a candidate for that sound.
 
 Figure~\ref{fig:discovery} shows how long it took. For a typical babbler, 24 of the 40 sounds turned up within the first minute of
 noise, and 39 within twelve minutes. The exception is the middle consonant of ``vision''. Three babblers needed 1.8, 5.0 and 5.7 hours for it, and the
-fourth did not find it in its 6.5 hours.
+fourth did not find it in its 6.7 hours.
 
 \begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig/discovery}
 \caption{Almost every sound of English turns up quickly in random movement. Each small dot is one of four independent babblers, the large dot is their
@@ -62,8 +68,10 @@ dependable one became the first plan of that sound.
 
 \newcommand{\LIMITS}{%
 \textbf{No human ear.} The learner was taught by machines and examined by a machine. The examining machine shares no weights with the teachers, but all of them
-learned from similar recordings and may share habits that people do not have. The web page that accompanies this report has a listening test that
+learned from recordings of people and may share habits that people do not have. The web page that accompanies this report has a listening test that
 measures what a person understands.
+
+\textbf{A search through networks.} The last stage optimised the movements through learned networks, and such a search can exploit their errors. The test aloud with a separate recogniser limits this risk. It does not remove it.
 
 \textbf{Sound in one dimension.} The simulation treats the air in a cross-section as one lump. For an adult this is a good approximation up to 4 or 5~kHz; for the wider throat of the giant the limit is lower.
 Above it, real throats have sideways resonances that are missing here, and hisses such as ``s'' have much of their energy there. The two small pockets beside the larynx are missing too.

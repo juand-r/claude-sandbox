@@ -87,7 +87,7 @@ def effort(x, b):
 def load(model, listeners):
     d = torch.load(model, weights_only=False); net = Inner(d["width"]).eval(); net.load_state_dict(d["state"]); ears = []
     for f in listeners.split(","): d = torch.load(f, weights_only=False); e = Listener(d["ch"]).eval(); e.load_state_dict(d["state"]); ears.append(e)
-    [p.requires_grad_(False) for n in [net] + ears for p in n.parameters()]; net.hours = torch.load(model, weights_only=False)["hours"]; return net, ears
+    [p.requires_grad_(False) for n in [net] + ears for p in n.parameters()]; d = torch.load(model, weights_only=False); net.hours = d["hours"]; return net, ears
 
 
 def check(model, listeners, plans, n, *opt):

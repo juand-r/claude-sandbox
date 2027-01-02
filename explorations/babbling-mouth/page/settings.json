@@ -92,7 +92,7 @@
  ],
  "sentences": [
   "Nobody showed me how to move my tongue.",
-  "I found every sound by making noises and listening.",
+  "I found my first sounds by making noises and listening.",
   "The quick brown fox jumps over the lazy dog.",
   "She sells sea shells by the sea shore.",
   "There is no recording of a voice inside me.",
@@ -102,7 +102,7 @@
  ],
  "learnSentence": "I am learning how to speak.",
  "texts": {
-  "learnlead": "The same sentence, said with what it knew at each stage. The throat, the text and the rhythm stay the same. Only the learned movements differ. At the last stage it had learned to predict the sound of its own movements, and it practised in its imagination before it spoke.",
+  "learnlead": "The first button plays its babble. The others say the same sentence with what it knew at each stage. The throat, the text and the rhythm stay the same; only the learned movements differ. Before the last stage it learned to predict the sound of its own movements, and it practised with these predictions.",
   "understood": [
    {
     "name": "This mouth",
@@ -120,20 +120,21 @@
    "Where tongue, jaw, lips, soft palate and vocal folds go for each sound",
    "How strongly each sound insists on each of them, and so how neighbours overlap",
    "When the voice starts and stops relative to the mouth, as in \"p\" against \"b\"",
-   "How far ahead each part starts to move",
+   "How far ahead each part starts to move, from a starting value that was set by hand",
    "A model of its own throat: what a movement will sound like before it is made"
   ],
   "given": [
-   "The laws of air and tissue, and the shape of the head",
+   "The laws of air and tissue, the shape of the head, and a reflex that holds the pitch",
    "The list of 40 speech sounds",
+   "A bias in the babbling: most of the time the voice was on and the nose was shut",
    "How words are pronounced (a dictionary, and a small network for unknown words)",
    "The rhythm and melody of a sentence, learned from one human reader",
    "The three listeners, trained on recordings of human speech"
   ],
-  "choirlead": "Sixteen simulated throats, four to a part and each a little different in size, sing \"Break forth, O beauteous heavenly light\" as Bach set it. They use the movements learned for speech.",
-  "choirnote": "Given: notes, words, tempo, vibrato and the size of each throat. The echo of the church is computed too. Words: John Troutbeck.",
-  "quizlead": "My judge is a machine. Yours is better. The voice says a sentence that you cannot see and that it has never practised. Write down what you hear.",
-  "stepnote": "Below: how many of 100 words a speech recogniser wrote down correctly, in 100 sentences that were never practised. This recogniser took no part in the teaching.",
+  "choirlead": "Four singers to a part, each with a throat of slightly different size, sing \"Break forth, O beauteous heavenly light\" as Bach set it. They use the movements learned for speech.",
+  "choirnote": "Given: notes, words, tempo, vibrato, breath pressure and the size of each throat. The echo of the church is computed too. Words: John Troutbeck.",
+  "quizlead": "My judge is a machine. What a person understands counts for more. The voice says a sentence that you cannot see and that it has never practised. Write down what you hear.",
+  "stepnote": "Below: 100 minus the words that a speech recogniser got wrong, missed or added, for every 100 words, in 100 sentences that were never practised. This recogniser took no part in the teaching.",
   "testlead": "A speech recogniser that took no part in the teaching wrote down 100 sentences that the mouth had never practised. Shown is how many of 100 words it got right. The final exam, with another judge and other sentences, is still to come."
  },
  "lab": [

@@ -69,7 +69,7 @@ Small listener: 74.6% of 10 ms frames right on unheard speakers after 75 minutes
 Big listener: 83.1% of 20 ms frames right after 42 minutes (6.2 h of speech presented to its new output layer).
 
 ## Main babbling (03:19 to 03:30)
-Four babblers, 26 hours of noise in 7 minutes. All 40 sounds were heard; for the sound in "vision" one babbler of four did not find it
+Four babblers, 27 hours of noise in 7 minutes. All 40 sounds were heard; for the sound in "vision" one babbler of four did not find it
 (`report/fig/discovery.pdf`). Picking the accidents that work again in fresh syllables took 4 minutes.
 
 ## Practising one sound at a time is too slow (03:30 to 03:45)
@@ -209,16 +209,29 @@ The network never makes a sound that anybody hears. Every result is tested aloud
 ## Second round of imagination (06:35 to 07:31)
 | plans | wrong words, Moonshine, 100 development sentences | predicted naturalness (UTMOS22, 24 sentences) |
 |---|---|---|
-| after practice aloud | 13.9% (10.5 to 17.6) | 3.67 |
+| after practice aloud (p_long, 30 minutes) | 11.9% (8.7 to 15.4) | 3.67 |
 | after 4 minutes of imagination with the small listener | 9.3% (6.7 to 12.2) | 3.77 |
 | after 9 more minutes, with the stand-in for the large listeners | 6.3% (4.4 to 8.4) | 3.90 |
 | human recordings of the same sentences | 4.8% (3.2 to 6.6) | 4.2 |
 
 The imagination never tried to improve the predicted naturalness. The two large listeners took no part in the first round and still liked its result better (0.794 to 0.848 and 0.789 to 0.831).
 How well the imagination knows which of 16 variations will be understood better: correlation 0.77 with the small listener, 0.68 with the large ones judging real sound.
-The inner model predicts the spectrum of new sentences to within 2.0 dB on average (94% of the variance), counting only what lies less than 36 dB below the voice.
+The inner model predicts the spectrum of new sentences to within 2.0 dB on average (94% of the variance), with everything more than 36 dB below the voice
+counted as silence (2.5 dB in the audible part alone).
 Two further trials from there, a weaker pull toward the old plans and a bending table of 48 instead of 16, gained 0.006 and 0.004 log units: the adult has nearly converged by this measure.
 
 ## Interruption
 The machine stopped at 07:44 UTC on 23 December, about six hours after the start, in the middle of the last round for the adult. I do not know why. It came back on 2 January 2027 at 03:12 UTC.
 Nothing on the disk was lost. So this was not a 24-hour run: six hours of work, a gap of ten days, and then the rest.
+
+## Independent review before the exam (2 January 2027, 03:14 to 03:45)
+Four reviewing agents read the exam program, the learning code, the physics claims and the report. What they found and what changed:
+- Exam: one human recording contained a false start and two more sentences, which would have charged the human voice with 14 extra errors. Fixed before the exam; PLAN.md has the list.
+- The fall from 13.9% to 9.3% had been credited to four minutes of imagination. Thirty minutes of practice aloud lay between the two numbers. The right "before" value is 11.9%.
+- The hours of practice were overwritten in every round instead of added up. Fixed; the counts in the saved networks were repaired.
+- The held-out sentences of the inner model changed whenever a folder was added. They are now chosen by name.
+- The vowel measurement took resonances of the nose for resonances of the mouth. It now shuts the nose for the measurement and reports its opening separately. This showed something real: several vowels are spoken
+  with an open nose ("father" most of all). The listeners hardly punish it, because no two English words differ by it. From the last adult round on, the imagination charges a small cost for an open soft palate, the same for all sounds.
+- I had written that the throat cannot reach the third resonance of "see". A better search (`report/reach.py`) reaches all ten average vowels of American men within 2%.
+- The report did not mention the pitch reflex, the air that a moving tongue pushes, the bias of the babbling, or earlier work that plans speech through a learned model (PAULE, Howard and Huckvale 2005, Bailly 1996).
+- The caption of the macaque claimed more than one digitised shape supports.

@@ -51,11 +51,13 @@ Lung pressure follows a fixed rule: it rises when an utterance starts and falls 
 
 4. **An inner model, and practice in the imagination** (`inner.py`, `imagine.py`, `rounds.sh`). Practice aloud only says which of 16 tries was better. It does not say in which direction to
    move. The idea of Jordan and Rumelhart (1992) solves this: first learn a model of your own body. One round goes as follows.
-   - Speak for some minutes with small and large variations of the present plans. Keep the movements, the sound spectra, and what the two large listeners heard.
+   - Speak for some minutes with small and large variations of the present plans. Keep the movements, the sound spectra, and what a large listener heard (one of the two, drawn for every utterance).
    - Train a network (the inner model, 5.4 million weights) to predict the spectrum from the movements.
    - Train a copy of the small listener to give the answers of the large ones when it hears this voice (the stand-in). It works on spectra, and the large ones need real sound.
    - Imagine thousands of sentences: plans, movements, expected spectrum, expected verdict. Every step is a formula that can be differentiated, so one can compute how each number of each plan
-     should change. In the imagination every plan is also missed a little, by chance, so that plans are preferred which still work when they are not hit exactly.
+     should change. The goal is the mean log probability of the intended sounds. Neighbours and the readability of words, which count in practice aloud (below), play no part. A weak pull keeps the plans near
+     the old ones (`pull=`; it does not act on the reach of the articulators or on the influence of neighbours), extreme postures cost a little, and so does an open soft palate (`PALATE`, set by hand, the same for all sounds).
+     In the imagination every plan is also missed a little, by chance, so that plans are preferred which still work when they are not hit exactly.
    - Speak with the new plans, with the real physics, and compare (`evaluate/compare.py`).
 
    No sound that anybody hears comes from the inner model. `inner.py check` measures how well it knows which of two variations will be understood better.

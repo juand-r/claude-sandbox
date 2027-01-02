@@ -108,6 +108,8 @@ The matching patent (Gerstman, L. J., Kelly, J. L., Jr., *Synthesis of speech fr
 
 ## 2. Two-mass vocal fold models
 
+Before the two-mass model there was a one-mass model: Flanagan, J. L., Landgraf, L. L. (1968), "Self-oscillating source for vocal-tract synthesizers", *IEEE Transactions on Audio and Electroacoustics* 16(1), 57–64, DOI [10.1109/TAU.1968.1161949](https://doi.org/10.1109/TAU.1968.1161949) (*abstract only*).
+
 ### Ishizaka and Flanagan (1972)
 
 Ishizaka, K., Flanagan, J. L. (1972). Synthesis of Voiced Sounds From a Two-Mass Model of the Vocal Cords. *Bell System Technical Journal* 51(6), 1233–1268. [Scan at archive.org](https://archive.org/download/bstj51-6-1233/bstj51-6-1233.pdf).
@@ -599,7 +601,9 @@ In terms of this project, babbling provides the data for step 1 and practice is 
 
 **Use in speech.**
 
-- Howard, I. S., Huckvale, M. A. (2005), "Training a vocal tract synthesiser to imitate speech using distal supervised learning", *SPECOM 2005*, Patras, 159–162. This is the direct application. *Not read; known through Xu et al. (2024)*, whose Table A1 rates its vowels as good and its consonants as poor.
+- Howard, I. S., Huckvale, M. A. (2005), "Training a vocal tract synthesiser to imitate speech using distal supervised learning", *SPECOM 2005*, Patras, 159–162. This is the direct application: 300 s of babble on Maeda's synthesiser train a forward network, which is then frozen, and the error is sent back through it. *Read in full by a reviewing agent on 2 January 2027* ([copy at UCL](https://discovery.ucl.ac.uk/id/eprint/74334/)). Xu et al. (2024), Table A1, rate its vowels as good and its consonants as poor.
+- **PAULE.** Sering, K., Baayen, R. H. (2024), "Articulatory speech synthesis without phones and gestures?", *ISSP 2024*, DOI [10.21437/issp.2024-2](https://doi.org/10.21437/issp.2024-2). *Read in full by a reviewing agent on 2 January 2027.* A recurrent network learns to predict the log-mel spectrum of VocalTractLab from its control movements. Each word is then planned by gradient descent through that network and tested on the simulator. This is the same mechanism as `learn/inner.py` and `learn/imagine.py`. Differences: single German words; the goal is a target sound or the meaning of the word, here it is the verdict of recognisers on every sound of a text; the folds are geometric, here they oscillate by themselves; the starting movements do not come from babble. The idea is already in Sering and others, [ISSP 2020](https://issp2020.yale.edu/S01/sering_01_05_067_abstract.pdf) (*read*).
+- Bailly, G. (1996), *ICSLP 1996*, DOI [10.21437/ICSLP.1996-204](https://doi.org/10.21437/ICSLP.1996-204) (*abstract only*): a babbling phase builds a model of the forward transforms of an articulatory synthesiser.
 - DIVA rests on the same idea of a mapping learned from babbling (see section 5.3).
 - Rasilo, Jadoul and de Boer (2026; abstract only, see section 5.3) report that learning a forward model beats learning from reward alone as tasks get harder.
 - Shitov (2020, p. 41) explains why the inverse mapping should not be learned directly from babble: the outcome of an action is unique, but an outcome can have several causes. He also writes that there had been "no substantial attempts" to use the distal teacher in articulatory synthesis. The paper of Howard and Huckvale (2005) contradicts this, so the remark should not be repeated.
@@ -904,7 +908,6 @@ Files: `/home/user/work/data/nasal/nasal_tract.csv` and `/home/user/work/data/na
 | Birkholz and Häsner (2026), *IEEE Access*, beyond the abstract | Open access, but the publisher refuses scripts | 3 |
 | `danielzhang122/blabber` on GitHub | Request to attach it for reading was blocked (section 5.6) | 5 |
 | `tt2-vtl-pipeline` and `vtl-synth` on GitHub | Seen only in search results | 5 |
-| Howard and Huckvale (2005), SPECOM | No copy found | 5 |
 | Xu et al. (2025), *Speech Communication* 170, 103225 | University copy refused scripts | 5 |
 | Steiner, Huang, Fietkau and Birkholz (2025), Neural prosody prediction for German articulatory speech synthesis | Found at the end | 5 |
 | SPARC, the neural decoder used by Anand et al. ([arXiv:2406.12998](https://arxiv.org/abs/2406.12998)) | Not a physical model | 5 |
