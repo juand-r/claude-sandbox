@@ -7,7 +7,7 @@ const WATCH = 4, GONE = 3, EVERY = 0.2;                            // seconds af
 const FAR = 9, STRIDE = 0.5;                                       // metres that he is moved at most; metres between two places that are tried
 const WIDE = 0.25, HIGH = 0.6;                                     // a ball so wide, with its middle so high above the ground, must touch nothing upright: a little less than his own (BODY), since he may stand at a wall
 const LEVEL = 1, OVER = 4;                                         // metres of height between the old and the new place; a thing with its top so high above the ground may be one he stands in
-const GRID = 0.5, AWAY = 12, UP = 0.5, DOWN = 3;                    // metres: squares for the search of a way out; so far he must get; steps that he climbs and jumps down on it
+const GRID = 0.5, AWAY = 30, UP = 0.5, DOWN = 3;                    // metres: squares for the search of a way out; so far he must get, farther than across the yard of a house; steps that he climbs and jumps down on it
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 export class Room {

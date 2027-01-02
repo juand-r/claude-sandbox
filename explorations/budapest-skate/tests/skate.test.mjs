@@ -128,7 +128,7 @@ test('along a wall he slides without losing much, into a corner he does not shak
 const torn = () => new Mesh().quad([-40, 100, 60], [40, 100, -20], [40, 100, -60], [-40, 100, -60], C.yard);
 test('where the ground just ends he glides along the border at any angle, and gets away from it at once', async () => {
   for (const yaw of [0.8, 1.2, 1.57, 2.0]) { const g = await stage(torn(), { x: -6, z: 18, yaw, speed: 6 }), far = () => (g.player.pos[0] + g.player.pos[2] - 20) / Math.SQRT2; let out = -9; g.play(3, hold(FORWARD), () => { out = Math.max(out, far()); }); assert.ok(out < 0.24, `${yaw}: ${out} m out`); assert.ok(g.player.pos[2] < 6 && g.player.speed > 5, `${yaw}: ${g.player.pos} at ${g.player.speed}`); }
-  const tip = new Mesh().quad([-20, 100, 8], [0, 100, 0], [-20, 100, -8], [-30, 100, 0], C.yard), g = await stage(tip, { x: -8, yaw: 1.5, speed: 6 }); let rest = 0;       // into the tip of a wedge: he comes out along the other side
+  const tip = new Mesh().quad([-20, 100, 8], [0, 100, 0], [-20, 100, -8], [-30, 100, 0], C.yard), g = await stage(tip, { x: -8, y: GROUND, yaw: 1.5, speed: 6 }); let rest = 0;       // into the tip of a wedge: he comes out along the other side
   g.play(3.5, hold(FORWARD), (p, t) => { assert.ok(p.pos[0] < 0.24, `${p.pos}`); if (t > 0.5 && p.speed < 0.5) rest += 1 / 60; }); assert.ok(rest < 0.3, `rests for ${rest} s`); assert.ok(g.player.pos[0] < -2, `out of it: ${g.player.pos}`);
 });
 test('held between a wall and the end of the ground he gathers no speed that he does not have', async () => {
@@ -163,6 +163,7 @@ test('set down in a closed yard or on a strip of ground under a wall he stands a
   const at = async (...meshes) => { const g = await stage([street, ...meshes]); g.skate.place(0, 0, 0); for (let i = 0; i < 9; i++) g.frame(); assert.equal(g.skate.waiting, null); return g.player.pos; };
   let p = await at(yard, ...round, wall(5, -5, 5, 5)); assert.ok(p[0] > 5, `out of the closed yard: ${p}`);
   p = await at(strip); assert.ok(p[0] > 12, `off the strip: ${p}`);
+  p = await at(new Mesh().level(-22, -12, 5, 12, GROUND, C.court), wall(-22, -12, 5, -12), wall(5, 12, -22, 12), wall(-22, 12, -22, -12), wall(5, -12, 5, 12)); assert.ok(p[0] > 12, `out of the large yard of a house: ${p}`);
   p = await at(yard, ...round, wall(5, -5, 5, -0.8), wall(5, 0.8, 5, 5)); assert.ok(Math.hypot(p[0], p[2]) < 0.3, `in the yard with a gate: ${p}`);
 });
 // The things in the street come a moment after the street itself.  Beside a church one of them stood where he had arrived, and the nearest free spot lay on a strip of ground inside its wall.
