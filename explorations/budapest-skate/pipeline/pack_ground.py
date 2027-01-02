@@ -600,7 +600,8 @@ class Ground:
         has = body[o] > 0
         z = np.zeros((has.sum(), 3))
         concrete = P.GROUND_CODE["bridge_deck"]
-        m.surface(e, n, P.qy(low[ff[has]]), z, z, ff[has][:, ::-1], np.full(has.sum(), concrete), np.full(has.sum(), BRIDGE | UNDERSIDE), np.full(has.sum(), ground_look.NUMBER["bridge"]), tile[has])
+        down = ff[has][:, ::-1]                                    # seen from below; the heights have to follow the same order, else the underside of every ramp is twisted and stands out of the road
+        m.surface(e, n, P.qy(low[down]), z, z, down, np.full(has.sum(), concrete), np.full(has.sum(), BRIDGE | UNDERSIDE), np.full(has.sum(), ground_look.NUMBER["bridge"]), tile[has])
         a, b, edge, one, rim = pairs(f, len(v))
         at = np.column_stack([e, n])
         la, lb = np.where(fo[a] >= 0, lift[fo[a]], 0), np.where(fo[b] >= 0, lift[fo[b]], 0)
