@@ -240,8 +240,8 @@ For another city choose in this order. Take 40 to 60, not 106 (inferred: the fir
 
 `scripts/well_known_without_model.py` in this folder lists large named buildings that have no model yet, the nearest first.
 
-**Then go round the squares.** Lists of names miss houses. In Budapest the yellow palace with columns and tower that everybody sees on the busiest square of the underground was on no list after 141 models; the map knows only its outline, so the rules gave it a plain wall of red
-brick. Nobody noticed in the pictures, because a brick house looks possible; it came out only when one photograph of the square was laid beside the picture of the game. So for each of the 20 best-known squares and crossings: take one photograph from eye level, draw the
+**Then go round the squares.** A list of names is long and says nothing about what is wrong. In Budapest the yellow palace with columns and tower that everybody sees on the busiest square of the underground was still missing after 140 models. The map has its name, so the script above would have named it, among some hundred others; what it looks like is not in the map, and the rules gave it a plain wall of red
+brick. A brick house looks possible, so the pictures raised no doubt; it came out only when one photograph of the square was laid beside the picture of the game. So for each of the 20 best-known squares and crossings: take one photograph from eye level, draw the
 game from the same place, and go from house to house. Each one that is wrong gets a model if it is the face of the square, otherwise one entry in `landmark_facades` of `docs/facades.json` (ten minutes each).
 
 ### What is collected for each
