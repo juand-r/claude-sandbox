@@ -47,7 +47,7 @@ Full description: [building model](../sources/buildings.md), [fronts](../facades
 | Pieces | one for the ground floor, first floor, middle floors, top floor, yard, balcony, gate, two shop fronts | `modules/*.py`, `facade_table.py` | NEW pieces |
 | Colour | the photograph; else a draw by the weights of the style from 14 colour classes | `facade_rules.py:687` | VALUE |
 | Dirt, fallen plaster | traffic of the street, age, luck; none on show streets | `facade_rules.py:36-45` | VALUE |
-| Roof | form and covering from tags, else from style and depth of the house | `buildings_roof.py` | VALUE |
+| Roof | form, covering and colour from tags, else from the aerial photograph; how it slopes, where the photograph is not sure, from the shares of the style | `roofs_seen.py`, `roofs_table.py`, `buildings_roof.py` | NEW: read 300 roofs of the new city by eye into `roofs_read.tsv`, 200 more for the test |
 | Things on the roof | chimneys, dormers, aerials for so many square metres of each style | `pack_attic.py:40-56` | VALUE |
 | Courtyard | plain windows, for old houses open galleries with iron railings; walls against a neighbour stay blank | `facade_table.py` (flag 2), piece `yard_gallery` | VALUE |
 | Shop front | shops of the map get axes of the wall behind which they lie | `pack_shops.py` | KEEP |
@@ -63,7 +63,7 @@ Three ideas, all KEEP:
 
 ```
 PY=/home/user/budapest-raw/venv/bin/python; cd pipeline
-$PY buildings.py                  # from download to walls and roofs -> BUILD/buildings.pkl, walls.pkl, roofs.pkl
+$PY buildings.py                  # from download to walls and roofs -> BUILD/buildings.pkl, walls.pkl, roofs.pkl; in a new city the first time "buildings.py first", see 04, 3.1
 $PY buildings.py from style       # after a change of the rule or the quarters (about 5 minutes)
 $PY objects_fronts.py             # which shop stands in which wall
 $PY facade_table.py               # about a minute -> BUILD/facades.pkl, the 64 bytes of each house

@@ -22,6 +22,7 @@ import container
 import facade_table
 import farboxes
 import packlib as P
+import roofs_table
 from pack_buildings import replaced
 
 CORNER = (-13312.0, 16384.0)                                       # e of x = 0, n of z = 0 (z grows to the south)
@@ -125,7 +126,7 @@ def boxes(terrain):
     direction = np.round((r[:, 4] % np.pi) / np.pi * 256).astype(int) & 255
     rec = np.column_stack([
         np.round((r[:, 0] - CORNER[0]) * 2), np.round((CORNER[1] - r[:, 1]) * 2), np.maximum(u8(r[:, 2], 0.5), 1) | np.maximum(u8(r[:, 3], 0.5), 1) << 8, direction | u8(top - base, 0.5) << 8,
-        np.round(base * 10), u8(roof_h[i], 0.25) | (kind[i] | windows[i] << 2) << 8, few(col("wall"))[i], few(col("roof"))[i]]).astype(np.int64)
+        np.round(base * 10), u8(roof_h[i], 0.25) | (kind[i] | windows[i] << 2) << 8, few(col("wall"))[i], few(roofs_table.afar(col("roof"), table[:, facade_table.FIELDS["roofMat"][0]]))[i]]).astype(np.int64)
     P.to_u16(rec, "far boxes")
     parts, rec = {}, rec.astype(np.uint16).view(np.int16)
     for name, there in (("title", ~later), ("rest", later)):

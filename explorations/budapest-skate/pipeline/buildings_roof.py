@@ -1,8 +1,8 @@
 """Step 7 of the building model: shape, height, material and colour of the roofs.
 
-Tags come first (roof:shape, roof:height, roof:angle, roof:levels, roof:material, roof:colour, building:colour). Where they are missing, the shape is
-drawn from the shapes that OpenStreetMap records for buildings of the same style (SHAPES), the height follows from the width of
-the building and the usual pitch of the style, and the material from the style.
+Tags come first (roof:shape, roof:height, roof:angle, roof:levels, roof:material, roof:colour, building:colour), unless the aerial photograph plainly contradicts them. Where they are missing, the photograph says what
+the roof is (roofs_table.py): flat or not, its covering and its colour. How a roof slopes, where the photograph does not say it for sure, is drawn from the shapes that OpenStreetMap records for buildings of the same
+style (SHAPES). The height follows from the width of the building and the usual pitch of the style. In the first run there is no photograph yet: then form and covering are drawn from the shares of the style.
 """
 import colorsys
 import re
@@ -55,6 +55,7 @@ MATERIAL_OF_TAG = {"tar_paper": "bitumen", "asphalt": "bitumen", "bitumen": "bit
                    "eternit": "tile_grey", "slate": "slate", "concrete": "concrete", "stone": "concrete", "gravel": "gravel", "copper": "metal_green", "thatch": "tile_brown", "wood": "tile_brown",
                    "zinc": "metal_grey", "plastic": "metal_grey", "membrane": "metal_grey", "solar_panels": "metal_grey"}
 TILES, SHEETS = {"roof_tiles", "tiles", "tile", "brick", "ceramic"}, {"metal", "metal_sheet", "steel", "aluminium", "tin", "iron"}
+TILED = ("tile_red", "tile_brown", "tile_grey", "slate")         # these never lie on a flat roof
 NEAREST = {"tile_red": (150, 72, 50), "tile_brown": (104, 72, 56), "tile_grey": (100, 98, 96)}
 NEAREST_METAL = {"metal_grey": (125, 130, 135), "metal_green": (100, 150, 130), "metal_red": (130, 50, 45)}
 # A mapper who writes "yellow" means yellow plaster, not the pure screen colour. Plain names stand for these tones:
@@ -109,10 +110,10 @@ def mast_colour(tags):
     return MAST_COLOURS.get(material, BRICK_CHIMNEY if buildings_geom.mast(tags) == "chimney" else MAST_COLOURS["concrete"])
 
 
-def shape_of(tags, own, style, kind, k, s, period, dice):
-    """Roof shape and whether it is from a tag."""
+def shape_of(tags, own, style, kind, k, s, period, dice, seen=None):
+    """Roof shape and whether it is from a tag. seen: roofs_table.Seen, None in the first run."""
     t = own.get("roof:shape") or (tags.get("roof:shape") if kind != "part" else None)
-    if t in SHAPE_OF_TAG:
+    if t in SHAPE_OF_TAG and not (seen and seen.contradicts_shape(k, SHAPE_OF_TAG[t])):
         return SHAPE_OF_TAG[t], True
     mast = buildings_geom.mast(tags)
     if mast:
@@ -120,14 +121,19 @@ def shape_of(tags, own, style, kind, k, s, period, dice):
     if kind == "part" and s["area"][k] < 60 and style in ("church", "palace"):
         return ("pyramidal" if dice < .7 else "flat"), False
     shares = dict(SHAPES[style])
+    if seen and seen.knows(k) and style != "glasshouse":
+        found = seen.shape(k)
+        if found != "pitched":
+            return found, False
+        shares.pop("flat", None)
     area, width, ratio = s["area"][k], 2 * s["inradius"][k], s["length"][k] / max(s["width"][k], 1)
     simple = s["fill"][k] > 0.88 and s["yard"][k] < 5
     if t == "many":
         shares.pop("flat", None)
-    if width > 26 and style not in ("box", "industrial_shed", "industrial_brick", "church"):
-        shares["flat"] = shares.get("flat", 0) + 3                  # too deep for a pitched roof
-    if style in ("house", "villa", "modern30") and period == "N":
-        shares["flat"] = shares.get("flat", 0) + .30
+    if "flat" in shares and width > 26 and style not in ("box", "industrial_shed", "industrial_brick", "church"):
+        shares["flat"] += 3                                         # too deep for a pitched roof
+    if "flat" in shares and style in ("house", "villa", "modern30") and period == "N":
+        shares["flat"] += .30
     if style == "modern30" and s["contact"][k] < .1 and area < 450:
         shares["hipped"] += .3
     if "pyramidal" in shares and not (simple and ratio < 1.25 and s["contact"][k] < .1):
@@ -178,23 +184,32 @@ def height_of(tags, own, shape, style, k, s, dice):
     return float(np.clip(h, .5, top))
 
 
-def material_of(tags, own, shape, style, dice, area):
-    """Material and colour ('#rrggbb' or None)."""
-    c = colour(own.get("roof:colour") or tags.get("roof:colour"), "roof")
+def material_of(tags, own, shape, style, dice, area, seen=None, k=None):
+    """Material and colour ('#rrggbb' or None). seen: roofs_table.Seen, None in the first run; k: number of the piece."""
+    c, flat = colour(own.get("roof:colour") or tags.get("roof:colour"), "roof"), shape == "flat"
     m = (own.get("roof:material") or tags.get("roof:material") or "").split(";")[0].strip().lower()
-    rgb = np.array(ImageColor.getrgb(c)) if c else None
-    nearest = lambda table: min(table, key=lambda x: np.sum((rgb - np.array(table[x])) ** 2.0))
-    if m in MATERIAL_OF_TAG:
-        return MATERIAL_OF_TAG[m], c
-    if m in TILES:
-        return (nearest(NEAREST) if c else pick({"tile_red": .6, "tile_brown": .4}, dice)), c
-    if m in SHEETS:
-        return (nearest(NEAREST_METAL) if c else "metal_grey"), c
-    if shape == "flat":
-        return pick(FLAT_MATERIALS.get(style, FLAT_OTHER), dice), c
-    if shape in ("dome", "onion") or shape == "pyramidal" and style in ("church", "palace") and area < 90:
-        return (nearest(NEAREST_METAL) if c else "metal_green" if dice < .6 else "slate" if dice < .85 else "metal_grey"), c
-    if c:
-        green = rgb[1] > rgb[0] + 12
-        return ("metal_green" if green else nearest(NEAREST)), c
-    return pick(MATERIALS[style], dice), c
+    seen = seen if seen and seen.knows(k) and style != "glasshouse" else None
+    agrees = seen.believes(k, c) if seen and c else None
+    if agrees is False:
+        c = None
+    there = seen.covering(k, flat) if seen else None
+    tone = lambda material: seen.clean(k, material, flat) if seen and (agrees or not c) else c
+    rgb = lambda material: np.array(ImageColor.getrgb(tone(material)))
+    nearest = lambda table: min(table, key=lambda x: np.sum((rgb(x) - np.array(table[x])) ** 2.0))
+    if m in MATERIAL_OF_TAG and not (flat and MATERIAL_OF_TAG[m] in TILED):
+        material = MATERIAL_OF_TAG[m]
+    elif m in TILES and not flat:
+        material = there if there in TILED else nearest(NEAREST) if seen or c else pick({"tile_red": .6, "tile_brown": .4}, dice)
+    elif m in SHEETS:
+        material = there if there in NEAREST_METAL else nearest(NEAREST_METAL) if seen or c else "metal_grey"
+    elif shape in ("dome", "onion") or shape == "pyramidal" and style in ("church", "palace") and area < 90:
+        material = nearest(NEAREST_METAL) if seen or c else "metal_green" if dice < .6 else "slate" if dice < .85 else "metal_grey"
+    elif seen:
+        material = there
+    elif flat:
+        material = pick(FLAT_MATERIALS.get(style, FLAT_OTHER), dice)
+    elif c:
+        material = "metal_green" if rgb("any")[1] > rgb("any")[0] + 12 else nearest(NEAREST)
+    else:
+        material = pick(MATERIALS[style], dice)
+    return material, tone(material)

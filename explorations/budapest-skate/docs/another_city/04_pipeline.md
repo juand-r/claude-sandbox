@@ -148,7 +148,9 @@ cd pipeline; S=../docs/another_city/scripts
 $PY transit.py      # needs only map and timetable; the models of the buses read its result
 $S/make_models.sh   # 3.4
 $PY terrain_dem.py; $PY terrain_laser_fetch.py atl08; $PY terrain_laser_fetch.py atl03; $PY objects_fetch.py   # downloads for several steps
-$PY buildings.py   # houses, walls, roofs
+$PY buildings.py first   # houses, walls, roofs; the roofs are drawn by chance, nothing has looked at the aerial photograph yet
+$PY ortho.py fetch; $PY roofs_lean.py; $PY roofs_look.py; $PY roofs_later.py; $PY roofs_seen.py   # what the aerial photographs show of each roof
+$PY buildings.py from assemble   # the same houses with their true roofs; this step and every later one stops if the table of roofs_seen.py is missing
 mkdir -p $BUILD/terrain_cache
 $PY -c "import pickle, common; pickle.dump({}, open(common.BUILD / 'terrain_cache/roads_z.pkl', 'wb'))"   # breaks the circle, only this once
 $PY ground.py --steps   # map, widths, bridges without heights
@@ -196,6 +198,7 @@ BBBike has ready extracts for 238 cities only. What to do for another one stands
 | Command | Reads | Writes | Time, memory | How to see that it is right |
 |---|---|---|---|---|
 | `buildings.py`, or `from <step>` | map, downloads of houses, laser points, tree heights | `buildings.pkl`, `walls.pkl`, `roofs.pkl` | half an hour; `from style` 5 minutes, `from assemble` 72 s | last lines: 135,234 buildings, 852,778 walls, 75 houses without one, "faults of the new roofs: none". `buildings_places.py` compares 58 known places |
+| `roofs_lean.py`, `roofs_look.py`, `roofs_later.py`, `roofs_seen.py` | aerial photographs, `buildings.pkl` | `roofs_seen.npz`: form, covering and colour of each roof, read by `buildings.py` | 8, 25, 5 and 5 minutes | `python tests/roofs_seen_test.py` compares with 200 roofs read by eye ([aerial.md](../sources/aerial.md)) |
 | `terrain_build.py [step]` | height models, laser, map, `decks.pkl` | `terrain.npz`, `terrain_far.npz`, `terrain_strips.pkl` | 12 minutes without downloads; strips alone 10 to 28 minutes, about 1 GB | `terrain_check.py all` (distance to laser points and known heights), `terrain_waves.py` (waves along streets), 42,536 strips on 1,768 km |
 | `transit.py [--fresh]` | timetable, map | `transit.pkl`, `rails.pkl` | over half an hour with `--fresh` on a busy machine | `transit_check.py` |
 | `ground.py` | map, houses, satellite pictures, heights of ways | `ground.pkl`, `ground_cache/part/` | 15 to 40 s per region on a busy machine, so 1 to 3 hours in one process | `ground_check.py partition` (no gaps, no overlaps), `ground_check.py width` (median error 0.9 m) |
@@ -283,6 +286,7 @@ A path steeper than 35 percent becomes stairs in the third command.
 | Heights of ground, ways or bridges | the circle of 3.6 |
 | Rules of the ground (`ground_*`) | `ground`, `terrain_strips`, `pack_all.sh` |
 | A single house (`buildings_byhand`) or a style rule | `buildings from style`, then `pack_all.sh 5` |
+| What is read in the aerial photograph (`roofs_*`), or a line of `roofs_read.tsv` | `roofs_seen`, `buildings from assemble`, then `pack_all.sh 6` |
 | Rules of the fronts (`facade_rules`) | `facade_table`, `pack_buildings`, `pack_attic`, `pack_shops`, `pack_names`, `pack all` |
 | Rules for things in the street (`objects_*`) | `objects`, `facade_table`, then `pack_all.sh 14` (inferred, the safe way) |
 | Things placed or removed by hand (`objects_by_hand`) | `pack_trees`, `pack_props`, `pack_lamps`, `pack_albedo`, `pack_walks`, `pack all` |

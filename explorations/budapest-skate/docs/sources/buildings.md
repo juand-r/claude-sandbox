@@ -74,8 +74,13 @@ Each step is a script `pipeline/buildings_<name>.py`.
    of houses that share a wall are pulled together, as in a real street.
    A height tag should mean the ridge but often means the eave. Where the storeys are known, the reading that comes nearer to them counts;
    before, such houses were pressed to 2.5 m a storey (Oktogon 1 to 4 had eaves of 13 m, now 19 m). The rule changes 125 houses of the core.
-9. `roof` chooses shape, pitch, material and colour of the roof. Tags decide. Without a tag the shape is drawn by lot. The chances are those that
-   tagged houses of the same style in Budapest have. Domes and onions come only from tags.
+9. `roof` chooses shape, pitch, material and colour of the roof. Tags decide. Without a tag the aerial photograph of 2016 says whether the roof is
+   flat, what covers it and in which colour ([aerial.md](aerial.md)). It also says how the roof slopes, where that is sure. Where it is not, the
+   slope is drawn by lot, and the chances are those that tagged houses of the same style in Budapest have. Domes and onions come only from tags.
+   A tag that the photograph plainly contradicts is overruled; these are listed in `BUILD/roofs_overruled.tsv`.
+   Because the programs that read the photograph need the outlines and heights, a new city is built twice: `python buildings.py first`, then
+   `roofs_lean.py`, `roofs_look.py`, `roofs_later.py`, `roofs_seen.py`, then `python buildings.py from assemble`. Without the table of
+   `roofs_seen.py` the last step stops.
 10. `landmarks` writes the key of the landmark on its buildings. The key is only information.
 11. `walls` finds the parts of the walls that no neighbour covers, and says what kind of wall it is: street side, courtyard, fire wall without
     windows, or another open side.
@@ -201,7 +206,7 @@ visible wall, because others enclose them.
 ## What is still wrong
 
 - Single houses without a tag and without a laser path can be one or two storeys off. Estimated ones among large and new buildings are the least certain.
-- Pitch, material and colour of roofs without a tag are drawn by lot. They are right on average for a style, not for the single house.
+- The pitch of roofs without a tag is drawn by lot. It is right on average for a style, not for the single house.
 - Blocks of flats of 1960 to 1990: whether they are built of panels (`panel`) or not (`slab60`) is certain only in the listed estates.
 - Set-back top floors, bays, dormers, chimneys and lift houses are missing, unless somebody has drawn them as parts in OpenStreetMap.
 - A few large halls and shopping centres have a laser height that is too low. The clearest case is the Arena Mall (`w25268421`) with an eave of 3.8 m. The laser

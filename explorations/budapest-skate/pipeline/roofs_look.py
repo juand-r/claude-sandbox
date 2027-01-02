@@ -1,4 +1,4 @@
-"""The pixels of every roof in the aerial photograph of 2016.  python roofs_look.py [part/parts]   (after roofs_lean.py; about 25 minutes in one piece; blocks that are done are kept)
+"""The pixels of every roof in the aerial photograph of 2016.  python roofs_look.py [part/parts [core]]   (after roofs_lean.py; about 25 minutes in one piece; blocks that are done are kept; core: only what one can skate through)
 
 For each square of 1024 m the picture is read once, and for each house in it:
 
@@ -263,6 +263,8 @@ def main():
     core = {w for w, inside in zip(where, H["core"]) if inside}
     blocks = sorted({w for w, seen in zip(where, H["photo"] >= 0) if seen}, key=lambda w: (w not in core, w))      # what one can skate through first
     part, parts = map(int, sys.argv[1].split("/")) if len(sys.argv) > 1 else (0, 1)
+    if sys.argv[2:] == ["core"]:
+        blocks = [w for w in blocks if w in core]
     print(f"{len(blocks)} blocks, ready after {time.time() - t:.0f} s", flush=True)
     for i, j in blocks[part::parts]:
         path = OUT / f"{i}_{j}.npz"
