@@ -20,6 +20,7 @@ OPEN = 0.6                                                         # metres by w
 ALONG = 1.5                                                        # metres: when both ends are about equally far from the water, the flight runs along the quay
 UNDER = 0.35                                                       # metres of the lowest step below the water
 RISE, STEEPEST, TREAD = 0.17, 0.21, 0.22                           # metres: usual step, highest one, shortest tread
+LEAST = 3                                                          # steps: a flight with fewer is not built
 
 
 def way_down(x):
@@ -71,9 +72,11 @@ def before(c):
 
 
 def flight(x, c, top, water):
-    """-> as pack_lines.flight(): points at the front edge of each step, climbing, and the end of the last one (e, n, height of the tread), and the height of a step.
+    """-> as pack_lines.flight(): points at the front edge of each step, climbing, and the end of the last one (e, n, height of the tread), and the height of a step; None where its head is under water.
     The wall at the head of the notch is the highest rise: there is one tread less than there are rises"""
     height, s = top - (water - UNDER), np.r_[0, np.cumsum(np.hypot(*np.diff(c, axis=0).T))]
+    if height < LEAST * RISE:                                      # the lower one of two flights down the bank, which is under water when the Danube stands as high as in the game
+        return None
     n = x["count"] if x["count_src"] == "osm" and 0.12 <= height / x["count"] <= STEEPEST else round(height / RISE)
     n = max(min(n, int(s[-1] / TREAD) + 1), int(np.ceil(height / STEEPEST)))
     at = s[-1] * np.arange(n - 1, -1, -1) / (n - 1)
@@ -129,7 +132,11 @@ def main():
             c = x["down"]
             if c is not None:
                 water, top = float(terrain.water_level(*c[-1])), float(terrain.height(*c[0]))
-                q, rise = flight(x, c, top, water)
+                f = flight(x, c, top, water)
+                if f is None:
+                    print(f"{x['id']:12} {tuple(r)} at {c[0, 0]:.0f},{-c[0, 1]:.0f}  its head ({top:.1f} m) is under water ({water:.1f} m): not built")
+                    continue
+                q, rise = f
                 print(f"{x['id']:12} {tuple(r)} at {c[0, 0]:.0f},{-c[0, 1]:.0f}  {top:.1f} m down to {water:.1f} m: {len(q)} rises of {rise:.3f} m, treads of {np.hypot(*(c[-1] - c[0])) / (len(q) - 1):.2f} m")
 
 
