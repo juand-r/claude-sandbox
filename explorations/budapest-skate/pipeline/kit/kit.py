@@ -36,6 +36,7 @@ from shapely.geometry.polygon import orient
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import common  # noqa: E402
 import container  # noqa: E402
+from . import windows  # noqa: E402
 
 TOOL = common.BUILD / "bin" / "meshtool"
 MIN_SIZE = [0.0, 0.25, 1.1]                                        # smallest feature of each level, metres
@@ -134,19 +135,26 @@ class Kit:
 
     # ---- materials ----
     def material(self, name, color, rough=0.85, metal=0.0, pattern="none", size=(1.0, 1.0), strength=1.0, color2=None, color3=None, vary=0.08, line=0.012,
-                 kind="solid", tex=None, tex_scale=2.0, tint=False, lit=0.5, cold=False):
+                 kind="solid", tex=None, tex_scale=2.0, tint=False, lit=0.5, cold=False, sash=None, inside=None):
         """Defines a material. size: of the pattern in metres (block or pane width, height). color2: joints, mortar, window frames, second roof colour.
         line: width of joints or bars in metres. vary: difference between blocks. tex: name of a surface texture for fine grain. tint: colour is multiplied by the
         colour of the instance (vehicles). lit: share of windows with light in the evening, for kind "window"; strength of the light for kind "light".
-        cold: the floodlight on it is cold white instead of warm."""
+        cold: the floodlight on it is cold white instead of warm.
+        For kind "window" with the pattern "panes" (kit/windows.py): color2 is the frame, line the width of the bars (the outer frame is a third wider), color3, if given, the colour of the blinds;
+        sash: "grid" (parts of the size of the pattern) or "transom" (casements as wide as the pattern under a light of their own); inside: "home" (curtains, blinds), "hall" (shops, halls), "plain"
+        (small panes, dark churches); without it the name and the size of the panes decide."""
         if pattern not in PATTERNS:
             raise ValueError(f"unknown pattern {pattern}")
+        if sash not in (None, *windows.SASH) or inside not in (None, *windows.INSIDE):
+            raise ValueError(f"{name}: sash is one of {windows.SASH}, inside one of {windows.INSIDE}")
         c2 = rgb(color2) if color2 is not None else [v * 0.55 for v in rgb(color)]
         c3 = rgb(color3) if color3 is not None else c2
         e = dict(name=name, color=rgb(color), rough=rough, metal=metal, pattern=PATTERNS.index(pattern), size=[float(s) for s in size], strength=strength, color2=c2, color3=c3,
                  vary=vary, line=line, kind=KINDS.index(kind), tex=tex, texScale=tex_scale, tint=tint, lit=lit)
         if cold:                                                     # only where it is so: the palettes of the finished files do not have the word
             e["cold"] = True
+        if kind == "window":
+            e.update({k: v for k, v in (("sash", sash), ("inside", inside), ("blind", color3 is not None)) if v})
         if name in self.names:
             self.palette[self.names[name]] = e
         else:
@@ -1131,10 +1139,15 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
     kits = [first, *(_run(build, i, min(span / (60, 14)[i - 1], (0.05, 0.15)[i - 1]) if fine else None) for i in (1, 2))]
     ext = max(np.abs(np.concatenate(k.v)).max() for k in kits)
     unit = max(0.001, math.ceil(ext / 32700 * 10000) / 10000)
-    arrays, lods = {}, []
+    arrays, lods, palette = {}, [], kits[0].palette
+    packed = []
     for i, k in enumerate(kits):
         model, light = lit(k, i, rays[i], threads)
-        v, f = pack(model, k.palette, unit, light)
+        packed.append(pack(model, k.palette, unit, light))
+    if group == "landmarks":                                        # only the shader of the buildings knows the sizes of windows
+        corners, palette = windows.measured(packed, palette, name)
+        packed = [(v, f) for v, (_, f) in zip(corners, packed)]
+    for i, (v, f) in enumerate(packed):
         arrays[f"v{i}"], arrays[f"i{i}"] = (v, "delta"), index_array(f, len(v))
         lods.append({"vertices": len(v), "triangles": len(f)})
     site = None
@@ -1146,7 +1159,7 @@ def export(name, build, e=None, n=None, front=180, ground=None, out=None, rays=(
     arrays |= solids(kits, solid_level, unit, site, ground, cut, pads, deck, ways)
     allv = np.concatenate(kits[0].v)
     lo, hi = allv.min(0), allv.max(0)
-    meta = {"name": name, "unit": unit, "lods": lods, "palette": kits[0].palette, "min": [round(float(lo[0]), 2), round(float(lo[2]), 2), round(float(-hi[1]), 2)],
+    meta = {"name": name, "unit": unit, "lods": lods, "palette": palette, "min": [round(float(lo[0]), 2), round(float(lo[2]), 2), round(float(-hi[1]), 2)],
             "max": [round(float(hi[0]), 2), round(float(hi[2]), 2), round(float(-lo[1]), 2)], "info": info or {}}
     for i in (1, 2):
         if [p["name"] for p in kits[i].palette] != [p["name"] for p in kits[0].palette]:
