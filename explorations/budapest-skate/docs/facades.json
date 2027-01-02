@@ -27454,6 +27454,62 @@
    "wall_from": "middle swatch of the colour class",
    "features": "steep gable of yellow brick, giant pilasters of pale stone, arched top floor, a closed bay window, dark windows",
    "photo": "Budapest - Orthodox izraelita hitközség lakóháza (38408975596).jpg"
+  },
+  {
+   "street": "Rákóczi út",
+   "number": "16",
+   "osm": "w259308692",
+   "style": "modern30",
+   "storeys": 7,
+   "storeys_from": "counted on the picture",
+   "levels_osm": null,
+   "colour": "light grey",
+   "wall": "#bab7b2",
+   "wall_from": "middle swatch of the colour class",
+   "features": "stone slabs, oxblood windows, regular window grid, flat roof",
+   "photo": "Budapest - Erzsébetvárosi Banknak (38407501812).jpg"
+  },
+  {
+   "street": "Rákóczi út",
+   "number": "20",
+   "osm": "r3476356",
+   "style": "eclectic",
+   "storeys": 5,
+   "storeys_from": "counted on the picture",
+   "levels_osm": 5,
+   "colour": "yellow",
+   "wall": "#bbaa72",
+   "wall_from": "middle swatch of the colour class",
+   "features": "pale corner house, arched first floor, pediments on the second floor, wall jointed like stone, white frames, white pilasters at the corners, heavy cornice, balconies with balusters",
+   "photo": "Budapest - Erzsébetvárosi Banknak (38407501812).jpg"
+  },
+  {
+   "street": "Kazinczy utca",
+   "number": "23-27",
+   "osm": "r17920291/w1306427083",
+   "style": "modern30",
+   "storeys": 3,
+   "storeys_from": "counted on the picture",
+   "levels_osm": 3,
+   "colour": "red or brown brick",
+   "wall": "#a3867c",
+   "wall_from": "middle swatch of the colour class",
+   "features": "bands of red brick, regular window grid, dark windows, flat roof",
+   "photo": "Budapest - Sasz-Chevra ortodox nagyzsinagóga (2).jpg"
+  },
+  {
+   "street": "Dob utca",
+   "number": "31",
+   "osm": "w259153145",
+   "style": "secession",
+   "storeys": null,
+   "storeys_from": null,
+   "levels_osm": 3,
+   "colour": "cream",
+   "wall": "#cfc0aa",
+   "wall_from": "middle swatch of the colour class",
+   "features": "smooth upper floors, stone frames, dark brown windows, jointed ground floor",
+   "photo": "Budapest - Sasz-Chevra ortodox nagyzsinagóga (2).jpg"
   }
  ],
  "evidence": {

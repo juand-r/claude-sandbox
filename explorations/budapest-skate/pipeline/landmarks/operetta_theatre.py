@@ -479,7 +479,8 @@ def right_range(k):
             if k.lod == 2:                                             # each pair becomes one white strip
                 s8.block(k, x0 + 0.1, x1 - 0.1, 6.4, 14.5, 0.16)
                 continue
-            s8.block(k, x0, x1, 6.4, 8.1, 0.2)
+            s8.block(k, x0 - 0.04, x1 + 0.04, 6.4, 6.66, 0.24)           # foot: the light is baked for each corner, so the dark over the ledge stays in this low piece
+            s8.block(k, x0, x1, 6.66, 8.1, 0.2)
             s8.strip(k, x1 - x0 + 0.12, (x0 + x1) / 2, 8.1, 0.22, 0.34)
             for x in ps:
                 s8.pilaster(k, 0.66, 0.2, 14.45 - 8.32, x, 8.32, cap=0.9)
