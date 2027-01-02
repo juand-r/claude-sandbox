@@ -46,6 +46,10 @@ ARENA_LAMPS = [
 # north side, without their height; the south side is their mirror image.  Metres beside the axis and before the middle of the Basilica (the frame of squares.py).
 BASILICA_MASTS = [(x, y) for x in (-19.5, 18.5) for y in (137.0, 110.1, 85.7)]
 STRONG = 3                                                       # these lamps count as three of a street, about 250 W: on the photograph they outshine the sky of the dawn in the middle of the square
+# The crossing at Astoria: cast-iron columns 11 m high with four arms.  The first is in the map without its height; the others stand where two photographs solved against the Hotel Astoria see them (Cabeza2000,
+# September 2024, and Derbrauni, 16 July 2025), within about 3 m.  Kossuth Lajos utca has plain masts there and no candelabra, as far as the photograph of 2024 looks into it.
+ASTORIA, ALONE = [(1488.03, -384.13), (1493.0, -412.5), (1472.4, -386.2), (1495.5, -446.0)], 18.0                # places; metres round them in which the rules put no lamp of their own
+KOSSUTH_LAJOS, TOWARDS, AS_FAR, BESIDE = (1475.0, -405.0), 251.5, 170.0, 17.0                                    # the crossing, compass direction of the street, metres along and beside its axis
 OAK, PLANTED = 20.0, 5.0                                         # trees that the House of Music needs in the holes of its roof: height, radius of the crown
 
 
@@ -97,6 +101,18 @@ def basilica_lamps(lamps, finished):
     return masts(lamps, np.array(squares.turned(*frame, BASILICA_MASTS)), np.array(squares.turned(*frame, [(0.0, y) for _, y in BASILICA_MASTS])), "sodium", finished, STRONG, "ornate_mast")
 
 
+def astoria_lamps(lamps, finished):
+    at, a = np.array(ASTORIA), np.radians(TOWARDS)
+    far = np.hypot(lamps["e"][:, None] - at[:, 0], lamps["n"][:, None] - at[:, 1]).min(1)
+    lamps = lamps[(far > ALONE) | (lamps["source"] != ADDED) | (lamps["kind"] == KINDS["large_candelabra"])].copy()
+    de, dn = lamps["e"] - KOSSUTH_LAJOS[0], lamps["n"] - KOSSUTH_LAJOS[1]
+    along, beside = de * np.sin(a) + dn * np.cos(a), de * np.cos(a) - dn * np.sin(a)
+    plain = (lamps["kind"] == KINDS["large_candelabra"]) & (along > -20) & (along < AS_FAR) & (np.abs(beside) < BESIDE)
+    lamps["kind"][plain], (lamps["h"][plain], lamps["arm"][plain], lamps["lights"][plain]) = KINDS["mast"], SHAPE[KINDS["mast"]]
+    print(f"lamp: {plain.sum()} candelabra of Kossuth Lajos utca are masts, {len(at)} columns with four arms at Astoria")
+    return masts(lamps, at, at + (np.sin(a), np.cos(a)), "led_warm", finished, 1, "four_arms")
+
+
 def change(d):
     """d: the arrays of objects.pkl; changes them in place."""
     for array, e, n, r, why in GONE:
@@ -110,7 +126,7 @@ def change(d):
             d[array] = d[array][~off]
     if "meta" in d:
         d["meta"]["codes"]["lamp"]["kind"] = {v: k for k, v in KINDS.items()}      # a finished file may be older than a kind of lamp
-    d["lamp"] = basilica_lamps(arena_lamps(d["lamp"], "meta" in d), "meta" in d)
+    d["lamp"] = astoria_lamps(basilica_lamps(arena_lamps(d["lamp"], "meta" in d), "meta" in d), "meta" in d)
     d["shelter"] = objects_shelters.add(d["shelter"], "meta" in d)
     t = d["tree"]
     off = near_rope(t)

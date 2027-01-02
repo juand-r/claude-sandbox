@@ -372,10 +372,30 @@ def metro_sign(k):
 
 GRANITE = dict(rough=0.55, pattern="ashlar", size=(1.25, 0.6), line=0.006, vary=0.10)
 IN, LONG, THICK, HIGH = 1.5, 5.0, 0.28, 0.92                        # half the width of the stairs, their length, thickness and height of the parapet
+KERB, RAILING = 0.24, 1.08                                         # the other kind, round underpasses: height of the stone kerb and of the railing of upright bars on it
 
 
-def metro_stairs(k):
-    """Origin: middle of the upper step; the stairs lead down towards +y."""
+def metro_stairs_bars(k):
+    """Stairs to an underpass, as at Astoria: a low kerb of stone and on it a railing of close upright bars of dark iron."""
+    metro_stairs(k, KERB)
+    k.material("bars", "#26292b", rough=0.5, metal=0.4, pattern="lattice", size=(0.115, 4.0), line=0.034)
+    k.material("iron", "#26292b", rough=0.5, metal=0.4)
+    m = IN + THICK / 2
+    for a, b in (((-m, 0), (-m, LONG + THICK / 2)), ((-m, LONG + THICK / 2), (m, LONG + THICK / 2)), ((m, LONG + THICK / 2), (m, 0))):
+        with k.along(a, b) as w:
+            q, uv = [[0, 0, KERB], [w, 0, KERB], [w, 0, RAILING], [0, 0, RAILING]], [[0, 0], [w, 0], [w, RAILING - KERB], [0, RAILING - KERB]]
+            with k.use("bars"):
+                k.mesh(q, [[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]], uv)
+            if k.lod < 2:
+                with k.use("iron"):
+                    k.box(w + 0.06, 0.06, 0.045, w / 2, 0, RAILING - 0.045, bottom=True)
+                    if k.lod == 0:
+                        for x in np.linspace(0, w, 2 + round(w / 1.7)):
+                            k.box(0.05, 0.05, RAILING - KERB, x, 0, KERB, top=False)
+
+
+def metro_stairs(k, high=HIGH):
+    """Origin: middle of the upper step; the stairs lead down towards +y.  high: of the parapet."""
     k.material("granite", "#8c8880", **GRANITE)
     k.material("coping", "#a19d94", rough=0.45, vary=0.08)
     k.material("steel", "#b9bdbe", rough=0.25, metal=0.8)
@@ -388,12 +408,12 @@ def metro_stairs(k):
     out = IN + THICK
     walls = [box(-out, 0, -IN, LONG), box(IN, 0, out, LONG), box(-out, LONG, out, LONG + THICK)]
     with k.use("granite"):
-        k.prism(shapely.union_all(walls), 0, HIGH, top=k.lod == 2)
+        k.prism(shapely.union_all(walls), 0, high, top=k.lod == 2)
     if k.lod < 2:
         o = 0.03
         with k.use("coping"):
             c = shapely.union_all([box(-out - o, -o, -IN + o, LONG + THICK + o), box(IN - o, -o, out + o, LONG + THICK + o), box(-out - o, LONG - o, out + o, LONG + THICK + o)])
-            k.prism(c, HIGH, HIGH + 0.08, bottom=k.lod == 0)
+            k.prism(c, high, high + 0.08, bottom=k.lod == 0)
     # the depth: steps that get darker, seen from above as strips that get narrower
     with k.use("deep"):
         k.flat(box(-IN, 0.62 if k.lod < 2 else 0, IN, LONG), 0.012)
@@ -425,6 +445,11 @@ def stair_edges():
     z, o = HIGH + 0.08, 0.03
     a, b, c = IN - o, IN + THICK + o, LONG + THICK + o
     return [[[-b, -o, z], [-b, c, z], "ledge"], [[-b, c, z], [b, c, z], "ledge"], [[b, c, z], [b, -o, z], "ledge"], [[-a, -o, z], [-a, LONG - o, z], "ledge"], [[-a, LONG - o, z], [a, LONG - o, z], "ledge"], [[a, LONG - o, z], [a, -o, z], "ledge"]]
+
+
+def bar_edges():
+    m, e = IN + THICK / 2, LONG + THICK / 2
+    return [[[-m, 0, RAILING], [-m, e, RAILING], "rail"], [[-m, e, RAILING], [m, e, RAILING], "rail"], [[m, e, RAILING], [m, 0, RAILING], "rail"]]
 
 
 def metro_lift(k):
@@ -489,7 +514,7 @@ def metro_lift(k):
                     rim(k, rnd(0.62, 0.62, 0.04, 0, 2.92, 1), -a - 0.02, -a + 0.05)
 
 
-KINDS = {n: globals()[n] for n in ("stop_bus", "stop_tram", "stop_trolley", "stop_hev", "shelter", "shelter_long", "metro_sign", "metro_stairs", "metro_lift")}
+KINDS = {n: globals()[n] for n in ("stop_bus", "stop_tram", "stop_trolley", "stop_hev", "shelter", "shelter_long", "metro_sign", "metro_stairs", "metro_stairs_bars", "metro_lift")}
 
 
 def shelter_edges(w, benches):
@@ -502,7 +527,7 @@ def shelter_edges(w, benches):
     return out + [[[-a, f, zf], [a, f, zf], "ledge"], [[a, f, zf], [a, b, zb], "ledge"], [[a, b, zb], [-a, b, zb], "ledge"], [[-a, b, zb], [-a, f, zf], "ledge"]]
 
 
-INFO = {"shelter": shelter_edges(4.0, [(0.25, 1.9)]), "shelter_long": shelter_edges(8.0, [(-1.2, 2.0), (1.55, 2.0)]), "metro_stairs": stair_edges(),
+INFO = {"shelter": shelter_edges(4.0, [(0.25, 1.9)]), "shelter_long": shelter_edges(8.0, [(-1.2, 2.0), (1.55, 2.0)]), "metro_stairs": stair_edges(), "metro_stairs_bars": bar_edges(),
         ("shelter", "solid"): 0, ("shelter_long", "solid"): 0}        # only level 0 has the sheets of glass
 
 

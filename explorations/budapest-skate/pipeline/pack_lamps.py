@@ -25,12 +25,12 @@ from pack_far import CORNER
 from surface import deck_height
 
 # lumens of one light, by kind: from usual lamps of that kind (sodium 70-150 W, LED 30-90 W), not measured
-LUMEN = {0: 7000, 1: 9000, 2: 3800, 3: 2600, 4: 2200, 5: 6500, 6: 2800, 7: 4200, 8: 4500, 9: 24000, 10: 500, 11: 7000}
-LANTERNS = (0, 3)               # kinds whose number of lanterns ("lights") counts: the large candelabra carries several close together, which are one light here with the lumens of all; a mast has one,
+LUMEN = {0: 7000, 1: 9000, 2: 3800, 3: 2600, 4: 2200, 5: 6500, 6: 2800, 7: 4200, 8: 4500, 9: 24000, 10: 500, 11: 7000, 12: 4500}
+LANTERNS = (0, 3, 12)               # kinds whose number of lanterns ("lights") counts: the large candelabra carries several close together, which are one light here with the lumens of all; a mast has one,
                                 # but for the strong ones that objects_by_hand.py sets
 # Crossings with signals are lit about twice as brightly as the streets that lead to them (EN 13201: classes C2 to C3 against M3 to M4), so that nobody is overlooked in the middle
 CROSSING, SIGNALS, BRIGHTER = 40.0, 6, 2.0                         # metres round a lamp, signals in that circle, factor for its lumens
-STREET = (0, 1, 2, 5, 7)                                           # kinds that light a roadway; a large candelabra has three lanterns already
+STREET = (0, 1, 2, 5, 7, 12)                                           # kinds that light a roadway; a large candelabra has three lanterns already
 SQRT80 = np.sqrt(80.0)
 BRIDGE = (0, 7000, 1)           # kind, lumen and tint of the lamps that the models of the bridges bring
 
