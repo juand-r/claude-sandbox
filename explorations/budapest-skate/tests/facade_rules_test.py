@@ -174,6 +174,18 @@ def test_seen_houses():
     assert red[1] > 14 and red[0] < 60 and yellow[2] > 18 and yellow[1] < 12, (red, yellow)
 
 
+def test_described_houses():
+    """Readings in words give style and colour, newer ones before older ones; guesses count for nothing."""
+    rows = [x.split("|")[:4] for x in F.DESCRIBED.read_text().splitlines()[1:]]
+    seen, old, designed = F.seen_houses(), {x.split("|")[0]: x.split("|")[1] for x in F.SEEN.read_text().splitlines()[1:]}, F.facade_designs.designs()
+    assert len(rows) > 1400
+    for id_, letters, _, sure in rows:
+        want = letters if int(sure) >= F.SURE else old.get(id_)
+        if id_ not in designed and want:
+            assert (seen[id_]["style"], seen[id_]["paint"]) == (F.SEEN_STYLE[want[0]], F.SEEN_COLOUR[want[1]]), id_
+        assert want or id_ in designed or id_ not in seen, id_
+
+
 def test_listed_houses():
     known = F.known_houses()
     assert len(known) >= 270

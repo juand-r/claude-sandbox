@@ -28,6 +28,7 @@ import packlib as P
 
 FACADES = common.REPO / "docs/facades.json"
 SEEN = common.REPO / "pipeline" / "facades_ref/seen_colours.txt"
+DESCRIBED, SURE = SEEN.with_name("houses_described.txt"), 2              # readings in words; those that the reader called a guess (1) are left out
 STREET, YARD, FIRE, OPEN = range(4)                                 # kinds of walls (buildings_walls.py)
 
 # The same as in web/src/world/facade/layout.js, which divides the walls.
@@ -973,18 +974,30 @@ WORDS = [(re.compile(p), o) for p, o in [
 ]]
 
 
+def seen_letters(id_, letters):
+    """What the letters of a reading say: style, colour, and on painted blocks the second colour."""
+    style, colour, *accent = letters
+    out = {"style": SEEN_STYLE[style], "paint": SEEN_COLOUR[colour]}
+    if style in SEEN_USE:
+        out["use"] = SEEN_USE[style]
+    if accent:
+        out["trim"] = SEEN_ACCENT[accent[0].upper()]
+    if colour in "KL":
+        out["surface"] = Dice(id_).pick("brick", BRICKS[SEEN_COLOUR[colour]])
+    return out
+
+
 def seen_houses():
-    """Id of a building -> style and class of colour that the eye read from a photograph of it (facades_ref/seen_colours.txt)."""
+    """Id of a building -> style and class of colour that the eye read from a photograph of it: facades_ref/seen_colours.txt and houses_described.txt, whose photographs are newer, so it goes first.
+    This is only the start for houses that nobody has designed yet; the designs (facade_designs.py) go before both."""
     out = {}
     for line in SEEN.read_text().splitlines()[1:]:
-        id_, (style, colour, *accent), _ = line.split("|", 2)
-        out[id_] = {"style": SEEN_STYLE[style], "paint": SEEN_COLOUR[colour]}
-        if style in SEEN_USE:
-            out[id_]["use"] = SEEN_USE[style]
-        if accent:
-            out[id_]["trim"] = SEEN_ACCENT[accent[0]]
-        if colour in "KL":
-            out[id_]["surface"] = Dice(id_).pick("brick", BRICKS[SEEN_COLOUR[colour]])
+        id_, letters, _ = line.split("|", 2)
+        out[id_] = seen_letters(id_, letters)
+    for line in DESCRIBED.read_text().splitlines()[1:]:
+        id_, letters, _, sure, _ = line.split("|", 4)
+        if int(sure) >= SURE:
+            out[id_] = seen_letters(id_, letters)
     return out | {id_: {"style": d.style} for id_, d in facade_designs.designs().items()}
 
 
