@@ -63,7 +63,7 @@ The whole city is packed for version 6 since 02:48 UTC (`/home/user/budapest-bui
 | well-known buildings | 35 new models packed. Four helpers give them and the houses beside them the missing details that the person asked for on 28 December. Ten of the list are not begun. | `round6b.js` (running), `round6c.js` (ten buildings) |
 | roofs from the aerial photograph | running | `round6b.js`, brief `round6/roofs.md` |
 | courtyards and squares from the aerial photograph | begun: thirteen new pavings of squares are in, no courtyard yet | `round6c.js`, brief `round6/yards.md` |
-| houses (styles, window types of offices 1957 to 1990, a hundred houses beside their photograph) | waits for the readings of the estates | `round6b.js`, brief `round6/houses.md` |
+| houses: every house that has a photograph is designed with that photograph open (the person said so twice); kinds of windows of offices 1957 to 1990, panel blocks | running: first the tools, then seven designers | `round6_houses.js`, brief `round6/houses.md` (the box at its top) |
 | readings of houses in words | done: all 1,768 houses, 80 of them read twice; the 23 estates are being read | `readings/README.md` |
 | street life (jam at Oktogon, number of people, leaning trees, shadows beyond 1.3 km) | running; the jam is down from 449 to 65 stuck cars in the measured crossings | `round6b.js`, brief `round6/street.md` |
 | checks (long rides, tasks, pages, tablet, views of the whole city) | running, three checkers | `round6_checks.js`, brief `round6/checks.md` |
