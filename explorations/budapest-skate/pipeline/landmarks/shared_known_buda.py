@@ -390,3 +390,33 @@ def masonry(k, area, mats, cell=(1.5, 0.9), seed=3, holes=(), rough=0.32, turn=3
             q = (q if q.is_valid else q.buffer(0)).intersection(area)
             if q.area > 0.01:
                 put(q, names[int(np.searchsorted(share, rng.random()))], math.radians((rng.random() - 0.5) * 2 * turn), rng.random(2) * 9)
+
+
+# ---- figures ---------------------------------------------------------------------------------------------------------------------------------
+
+def mask(k, x, z, r, y=0.0, tris=150, beard=True):
+    """Carved face (lion or man) on a wall; r: half its height."""
+    if k.lod:
+        return
+    a = [(0, 0, 0.1, 0.62, 0.5, 0.78), (0, -0.52, 0.02, 0.13, 0.2, 0.26), (-0.27, -0.38, -0.06, 0.24, 0.22, 0.2), (0.27, -0.38, -0.06, 0.24, 0.22, 0.2), (0, -0.4, 0.36, 0.5, 0.2, 0.14), (-0.66, 0.05, 0.3, 0.2, 0.2, 0.34), (0.66, 0.05, 0.3, 0.2, 0.2, 0.34)]
+    if beard:
+        a += [(0, -0.2, -0.62, 0.36, 0.3, 0.42)]
+    with k.at(x, y, z, scale=r):
+        k.blobs(a, 0.11, 0.3, tris)
+
+
+def figure(k, h, x=0, y=0, z=0, yaw=0, pose="robe", more=(), res=0.045, tris=520):
+    """Statue of the kit with what its saint or god carries: more = shapes as in k.blobs, in the measures of a figure 1.8 m high (x right, -y to the front, z up)."""
+    if k.lod == 2:
+        return
+    old = k.blobs
+    def blobs(spec, *a, **b):
+        return old([*spec, *more], *a, **b)
+    k.blobs = blobs
+    try:
+        k.statue(h, pose, x, y, z, yaw, res=res, tris=tris)
+    finally:
+        k.blobs = old
+
+
+CLOAK = [("cap", -0.16, 0.1, 1.42, -0.26, 0.16, 0.25, 0.1, 0.16), ("cap", 0.16, 0.1, 1.42, 0.24, 0.16, 0.2, 0.1, 0.17), ("cap", 0.12, -0.12, 1.3, -0.12, -0.2, 0.55, 0.05, 0.07), (0, -0.14, 0.3, 0.2, 0.1, 0.3)]   # folds
