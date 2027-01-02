@@ -3,28 +3,33 @@
 Photographs were looked at and measured; nothing of them is in the game. All are on Wikimedia Commons. Outlines and ids come from OpenStreetMap, ground heights from the terrain of the game,
 roof plans from the aerial photograph of 2016. Heights come from cameras that were solved from known corners of the outline (scripts are not kept; the numbers stand at the head of each model script).
 
-## State on 28 December 2026
+## State on 2 January 2027
 
-Nine models are finished: the hotel on Hess András tér, the Capuchin church, the old Town Hall, the church of Saint Francis' Wounds, the churches of the Tabán and of Krisztinaváros, the palace of Archduke Joseph, the Red Cross
-headquarters and the Franciscan church on Margit körút. All pass `tests/landmark_solids.py` (nothing open, invisible or missing), and were looked at beside photographs in the preview. Together they take 771 KB in `web2/sights`.
-Contact sheets in the real renderer were made at the end; no picture was taken in the city itself, because the ground and the houses round the models have to be packed first.
+Twelve models are finished: the nine of the first round, whose details were compared once more with the newest photographs, and three neighbours that the rules for houses cannot show: the former army headquarters on Dísz tér,
+the Buda Vigadó on Corvin tér and the house of the Red Hedgehog on Hess András tér. Seventeen other neighbours have an entry of their own in `docs/facades.json`, list `landmark_facades`; their photographs are listed at the end.
 
-Not begun, although photographs are loaded and looked at (in `ref/known/hedgehog` and `ref/known/museum` of the raw data):
+What was added to the nine models in the second look:
 
-- Red Hedgehog house, Hess András tér 3 (`w379070848`; the neighbour `w379070849` is a house of its own): white, two storeys, front of 18 m to the square with painted joints, stone window frames with round fields above and panels below,
-  brown double door in a stone frame with four steps; the side to Táncsics Mihály utca has two round-headed doors and the hedgehog on a bracket; hipped roof of brown tiles.
-- Museum of Military History, Kapisztrán tér 2-4 (`w315142849`, 4909 square metres).
+- Hotel: windows of the old front with one pane in a brown frame and green curtains, brackets and leaf scrolls at the main cornice, capitals with rolled ends, hoods with head and shell, two boys with a fruit basket and hung cloth on the attic
+  (true heights 1.25 and 1.75 m), rubble, brick patches and the relief of King Matthias at the tower, flat entrance roof of 2024. The letters on that roof are in `pipeline/places_own.json`, because names of today are no part of a model.
+- Old Town Hall: white casements with six panes, stone frames with ears, Pallas Athene with spear and shield.
+- Capuchin church: pointed Turkish doors, rubble at the foot of the wall, Saint Elisabeth in the gable, louvres.
+- Saint Francis' Wounds: arms of the order between two angels, keystones, louvres, seams of the helmet.
+- Tabán church: gable that rolls up at both ends, cornice that steps forward over the pillars, onion and lantern of the helmet in their true outline.
+- Krisztina church: Saint Stephen and Saint Ladislaus with crown, sword and mace, patched helmet, grey clock faces, yellow of 2023 with reddish patches at the foot.
+- Palace of Archduke Joseph: white casements, fine joints over the whole wall, tower tops with shell and scrolls, rows of brackets.
+- Red Cross: green window frames and blinds, gables with wreath, shells in the ledges, lead edges, both flags at the door.
+- Franciscans: dark stone capitals and hoods, parapets pierced with rings, rays and cloud in the gable, broken gable round Mary, green and dark helmets.
 
-The Holy Trinity column needs no model: `pipeline/landmarks/finance_ministry.py` builds it.
-
-Next commands, in this order: copy the models to `web/data/landmarks`, then `ONLY="-1,0 -1,1 0,-1 -1,-1" bash pipeline/pack_all.sh`; then look at each building from the pavement across the street and from 200 m at tier low.
+The cameras solved from the photographs are in `docs/sources/known_buda_cameras.json`. What is left to do is in `docs/handover/reports/round6b_known_buda.txt`.
 
 Known faults:
 
-- The hotel stands on ground that is about 2 m too high on the river side; the bays there end 2.3 m above it. The court with the ruins is closed. At night whole bays of its glass wall glow, more than in reality.
-- Level 2 of the old Town Hall has 554 triangles (aim 500), of Saint Francis 928, the palace 906 and the Franciscan church 914 (aim 900).
 - Figures of saints and kings are the standing figures of the kit, not portraits of the real ones; shields and stucco are simplified.
+- Red Cross: the small brackets round the feet of the domes and the spikes along their ribs are missing (photograph 04); the lion masks stand only at the two front ribs of each dome.
+- Hotel, river side: in the city packed on 2 January 2027 the ground below the bays lies at 166.8 m, a metre lower than before, and the bays end 3.3 m above it. After the photographs the real ground is about one metre lower still. The court with the ruins is closed.
 - Parts that no photograph shows are guessed; the head of each script and the lines below name them.
+- Museum of Military History, Kapisztrán tér 2-4 (`w315142849`): photographs are loaded, no model. The Holy Trinity column needs none: `pipeline/landmarks/finance_ministry.py` builds it.
 
 ## Hotel on Hess András tér with the tower of Saint Nicholas and the ruins of the Dominican church
 
@@ -163,3 +168,53 @@ Front and heights from 01 and 03 (focal lengths known, solved together), the hol
 | 03 | Országúti Szent István első vértanú templom (angle).jpg | 29 December 2015 | Illustratedjc | CC BY-SA 4.0 |
 | 05 | Franciscan St. Stephen Parish, Budapest, II. Margit körút 23.JPG | 2015 | Globetrotter19 | CC BY-SA 4.0 |
 
+## Former army headquarters, Dísz tér 17
+
+Script `pipeline/landmarks/honved_headquarters.py`. Stands for `r165911`. A model of its own, because it is the largest house on the square, between the Red Cross and the palace, and the rules show it as a plain block.
+
+Built 1895 to 1897 by Mór Kallina, burnt out in 1945, built again since 2021. In April 2026 the front with the dome stood finished and the south front was still bare concrete; the model shows the whole house finished. Front and heights from three
+photographs together (three pixels off), sculpture from those of August 2026, ornament of the south front after the postcards. The outline of the map makes the block with the dome 24 m wide, the aerial photograph shows 16 m. Guessed: everything between the two
+fronts and the courtyard.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 to 04 | Várnegyed 2026 (1).jpg to Várnegyed 2026 (4).jpg | 17 April 2026 | Elekes Andor | CC BY 4.0 |
+| 05 | Budapešť, dostavba Budínského hradu.jpg, … 02.jpg, Budapešť, dostavna Budínského hradu 10.jpg | 13 May 2025 | Aktron | CC BY-SA 4.0 |
+| 06 | Bau, k.u. Honvédministerium, Frieden und Krieg Skulpturen, Tympanum, 2026 Buda.jpg (also Ecke-Statue, Wappen; Gedenktafel Franz Joseph I., Reliefs) | August 2026 | Globetrotter19 | CC BY-SA 4.0 |
+| 07 | Bau, Dísz Platz, 2024 Budapest.jpg | January 2024 | Globetrotter19 | CC BY-SA 4.0 |
+| 08 | Ehemaliges Oberkommando Gebäude, Kuppelbau, Dísz-Platz, 2022 Buda Burgviertel.jpg | December 2022 | Globetrotter19 | CC BY-SA 3.0 |
+| 09 | Szent György tér 1901.jpg; 03031-Budapest-1903-Honvedministerium-Brück & Sohn Kunstverlag.jpg; 08828-Budapest-1907-Honvedministerium-Brück & Sohn Kunstverlag.jpg | 1890s to 1907 | unknown; Brück & Sohn Kunstverlag Meißen | public domain, CC0 |
+
+## Buda Vigadó, Corvin tér 8
+
+Script `pipeline/landmarks/buda_vigado.py`. Stands for `w234250234`. A model of its own, because it is the main front of the square beside the Capuchin church; with the storeys of the map the rules made it 14.4 m high, the real cornice lies at 21 m.
+
+Front from 01 and 02 together (three to four pixels off), pediment and stucco from 03, east side from 04, roofs from the aerial photograph of 2016. Guessed: number of axes on the long sides, the west side, everything behind the front roof.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Budapest, Budai Vigadó 2021 01.jpg | 1 November 2021 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| 02 | Budai Vigadó Front 0001.jpg, Budai Vigadó Front 0002.jpg | 14 October 2011 | Akela3 | CC BY-SA 3.0 |
+| 03 | Budai Vigadó. Listed ID 12221. Main facade, detail. - Corvin Square, Budapest.JPG (also Tympanum detail) | 2015 | Globetrotter19 | CC BY-SA 3.0 |
+| 04 | Budai Vigadó. Fő street's side. - Budapest District I.JPG | 2015 | Globetrotter19 | CC BY-SA 3.0 |
+
+## House of the Red Hedgehog, Hess András tér 3
+
+Script `pipeline/landmarks/red_hedgehog_house.py`. Stands for `w379070848`. A model of its own, because it closes the square beside the hotel and everybody looks for the red hedgehog over its gate.
+
+Front from 01 (camera placed by the foot of the wall and the eaves of the map), long sides from 02 to 04, roof from the aerial photograph of 2016. Guessed: heights of the ridges, the yard, the middle of the ochre part.
+The bookshop of 2022 in the second door is left out, because nothing newer confirms it.
+
+| No. | Title | Date | Maker | Licence |
+|---|---|---|---|---|
+| 01 | Hess András Platz 3, Fassade, 2022 Budapest.jpg | 15 May 2022 | Globetrotter19 | CC BY-SA 3.0 |
+| 02 | Hess András Platz 3, NO, 2022 Budapest.jpg | 15 May 2022 | Globetrotter19 | CC BY-SA 3.0 |
+| 03 | Hess András Platz 3, SO, 2022 Budapest.jpg | 15 May 2022 | Globetrotter19 | CC BY-SA 3.0 |
+| 04 | Hess András Platz 3, W, 2022 Budapest.jpg | 15 May 2022 | Globetrotter19 | CC BY-SA 3.0 |
+
+## Neighbours with an entry in docs/facades.json
+
+The wall colour was read from the photograph and corrected by eye for its light. Hess András tér 4; Dísz tér 3, 4-5, 12, 13, 16; Krisztina tér 3, 4; Mészáros utca 1; Döbrentei utca 9, 15; Apród utca 10; Fő utca 41, 43 (house left of the church);
+Corvin tér 11; Tárnok utca 26; Margit körút 23. The title of the photograph stands in each entry. The newest free photograph of the convent on Margit körút is of 2015, a year older than the limit for houses.
+
+No entry, because no photograph from 2016 or later was found: Dísz tér 14 and 15 (the newest front views are of 2013), Fő utca 30, Szarvas tér 1.

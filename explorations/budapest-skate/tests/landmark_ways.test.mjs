@@ -21,6 +21,8 @@ const WAYS = {
   buda_castle: { 'gate from the Hunyadi court to the Lion Court': [[12, 1.3, 0], [-20, 1.3, 0]], 'gate of the Lion Court to the west': [[-92, 3.8, 0], [-109, 3.8, 0], [-128, 3.8, -1.2]], 'passage from the outer court to the terrace over the river': [[40.07, -28, 0.12], [40.07, -64, 0]] },
   ministry_agriculture: { 'arcade in the middle, end to end': [[-28, -30.5, 0], [28, -30.5, 0]], 'arcade of the right wing': [[39.5, -31, 0], [39.5, -23.3, 0], [60, -23.3, 0]], 'arcade of the left wing': [[-39.5, -31, 0], [-39.5, -23.3, 0], [-60, -23.3, 0]] },
   white_house: { 'colonnade on the quay': [[-41.5, 2.4, -0.1], [41.5, 2.4, 0]] },
+  buda_vigado: { 'between the columns of the porch to the door': [[0, -11, 0], [0, -3.3, 0]] },
+  hilton_budapest: { 'under the entrance roof, along the front': [[-2, -28.5, -1.7], [19, -28.5, -1.7]], 'under the entrance roof to the door': [[8.3, -34, -1.7], [8.3, -26.2, -1.7]] },
   erkel_theatre: { 'before the doors under the canopy': [[-22, 2, 0], [-11, -0.7, 0], [0, -1.6, 0], [11, -0.7, 0], [22, 2, 0]] },
 };
 

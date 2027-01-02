@@ -1,0 +1,178 @@
+Landmarks of Buda, second look: what is done, what is half done, what is left (2 January 2027, 04:40 UTC)
+
+Branch round6b-known-buda.  Models, scripts and tables are committed; the finished .bin and .json files are made by the scripts (pipeline/landmarks/<name>.py) and lie in web/data/landmarks of the worktree.
+
+DONE
+- Nine models compared once more with the newest photographs and repaired; three new models: honved_headquarters (Dísz tér 17), buda_vigado (Corvin tér 8), red_hedgehog_house (Hess András tér 3).
+- Seventeen neighbours have an entry of their own at the end of landmark_facades in docs/facades.json.
+- The letters of the hotel stand on its entrance roof: pipeline/places_own.json, entry hilton_budapest.
+- Exported: all twelve.  Triangles at levels 0, 1, 2:
+    hilton_budapest 27340 7849 776            old_town_hall 10518 2358 518             capuchin_church 16480 3291 788         saint_francis_wounds 21410 6235 928
+    taban_church 22783 5729 791               krisztina_church 24870 5823 901          archduke_joseph_palace 38779 9988 997  red_cross_headquarters 37263 5625 914
+    franciscan_church_margit 36215 6696 928   honved_headquarters 40892 9048 628       buda_vigado 30698 6051 479             red_hedgehog_house 6776 1743 145
+- tests/landmark_solids.py passes for all twelve, tests/landmark_ways.test.mjs passes (three ways are new: porch of the Vigadó, two under the entrance roof of the hotel), tests/places_own_test.py passes.
+- The nine were drawn by the game itself at tier low: by day, at dusk and at night from the cameras of the photographs, and at levels 1 and 2 from 210 and 900 m.  Outline and colours stay the same from level to level.
+- The places from which the photographs were taken are in docs/sources/known_buda_cameras.json (eye and aim in the frame of the model, in metres; fov is the upright angle of view in degrees).
+
+HALF DONE
+- The three new models were only drawn by the quick renderer of the kit (preview), by day.  They still have to be looked at in the game itself by day, at dusk and at night.
+- The city round Dísz tér, Hess András tér, Corvin tér, Krisztina tér and Margit körút was packed once with everything in it and without an error.  Nobody has looked at it in a browser: joints between the new
+  models and their neighbours, letters of the hotel, the gap between the south tower of the Franciscans and the convent house w249858431.
+
+LEFT, WITH PLACE AND NEXT STEP
+- Draw the three new models in the game at tier low by day, at dusk and at night (20.6 and 23 h) from the cameras hon25, vig21 and hed1, and at levels 1 and 2.  Levels 1 and 2 were looked at in the quick renderer.
+- At night one tall pane of the cap of the hotel's tower is lit from top to bottom, which looks too strong (pipeline/landmarks/hilton_budapest.py, windows of the cap).
+- Look in the street at the seventeen neighbours.  What no word of the rules can say: blue-grey shutters (Dísz tér), the painted corner frame of Dísz tér 3, pale strips between the red fields of Fő utca 41, the
+  chequer of brick and plaster of Mészáros utca 1.
+- No entry yet, because no photograph since 2016 shows the front: Dísz tér 14 and 15, Fő utca 30, Szarvas tér 1.
+- River side of the hotel: the ground of the game lies at 166.8 m, the bays end 3.3 m above it; after the photographs the real ground is about a metre lower still (pipeline/terrain_known.py would be the place).
+- tests/landmark_windows_test.py stops in test_carved: it asks for shared_known_city.carved(), which only the branch round6b-known-city has.
+- Merging: with the main line of 05:17 UTC (3d138f69) there are conflicts in docs/facades.json (two lists of additions at the end of landmark_facades: keep both) and in pipeline/places_own.py (keep both:
+  the signs on models, "landmarks", come from the landmark groups, the word "out" for a canopy over a door from the main line).  With the branches of the other three groups of landmarks there are conflicts in docs/facades.json and pipeline/places_own.json (every group adds at the end: keep
+  both parts) and in files of the kit that all groups took over in different states (kit.py, landmark_colours.py, models.js: take the newest of the kit).
+
+WHAT WAS MISSING, BUILDING BY BUILDING
+
+# What somebody who knows these nine buildings would miss
+
+One line for each thing, with the photograph that shows it. Photographs: /home/user/budapest-raw/ref/known/<folder>/<number>_... ; titles, years and makers in docs/sources/known_buda.md.
+"Done" means that the thing is in the model now and was looked at beside the photograph. "Open" means that it is still missing, with the reason.
+
+## hilton_budapest (folders hilton and hilton_front)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| Windows of the old front: one undivided pane in a brown wooden frame, green curtains, not a grid | hilton/14, hilton/21 | done |
+| Attic over the three left windows: seated boy with fruit, standing boy with a ram's head, basket urn with flames between them, cloth hung in two bows with a tie in the middle | hilton/21, hilton/14 | done, the boys are the figures of the kit |
+| Main cornice with brackets that throw a shadow, leaf scrolls under it | hilton/14 | done |
+| Capitals with rolled ends on the pillars, fields beside the windows of the attic storey | hilton/14 | done |
+| Hoods with head and shell over the windows of the three left axes | hilton/14, hilton/21 | done |
+| Bronze tint of the glass bays, thin dark bars, shop windows at their feet | hilton/01, hilton/03, hilton_front/01 | done |
+| Flat entrance roof of today, glass doors under it | hilton_front/01 | done |
+| Letters of the hotel standing on the entrance roof | hilton_front/01 | done, in pipeline/places_own.json, because it is a name of today; their place along the roof is read from a slanting view, about half a metre |
+| Covered urns on the parapet beside the attic | hilton/14 | done, without the small garlands on their bellies |
+| Brown old tiles with lighter and darker ones, snow guards | hilton/14, hilton/22 | done |
+| Rain pipes beside the pillars | hilton/14 | done |
+| Tower of Saint Nicholas: rows of rubble, patches of brick, relief of King Matthias at its side | hilton/14, hilton/01 | done |
+
+## old_town_hall (folder townhall)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| Windows: white casements with six panes, outer frame, stone frame with ears | 02, 03, 04 | done |
+| Oriel at the corner with its round roof and its stone foot | 03 | done |
+| Statue of Pallas Athene with spear and shield below the oriel | 03, 04 | done, simplified |
+| Clock tower over the chapel: dark helmet, clock faces, louvres | 02, 03 | done |
+| Dormers and chimneys on the orange roof | 03 | done |
+| Stone base, cellar windows with bars | 04 | done |
+
+## capuchin_church (folder capuchin)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| Two Turkish doors with pointed ogee arch in the long wall, stone frame | 03, 06 | done |
+| Rubble and dark patches at the foot of the wall | 03 | done |
+| Statue of Saint Elisabeth in the gable, windows with stone frames | 04, 07 | done |
+| Louvres and clock in the tower | 03, 07 | done |
+
+## saint_francis_wounds (folder st_francis_church)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| Curved pediment with the order's arms and two angels | 05 | done |
+| Tower windows with louvres, stone frames with keystone, helmet with seams | 06 | done |
+| Portal with columns, statues in niches | 01, 02, 05 | done |
+| Yellow fields between lighter pillars, darker base | 01 to 04 | done |
+
+## taban_church (folder taban)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| Gable: raised band that rolls up into snails at both ends | 01, 04 | done |
+| Main cornice stepping forward over the pillars, capitals on the pillars of the gable | 01, 02 | done |
+| Helmet: rounder onion, seams, dark neck, lantern with posts and small gables, collar of the spire | 09, 02 | done |
+| White clock face with black numerals | 01, 09 | done |
+| Dark louvres, pale drip line over the base, brown statues | 01, 02 | done |
+
+## krisztina_church (folder krisztina)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| Saint Stephen and Saint Ladislaus beside the portal as persons, with crown, sword, mace, pleated cloth | 03, 04, 05 | done, free after the photographs |
+| Flat helmet with green dark patches, lantern with light louvres and small gables | 11, 06 | done |
+| Grey clock faces with dark numerals | 11, 08 | done |
+| Yellow of 2023, reddish patched plaster at the foot of the wall | 01, 02, 03 | done |
+| Metal lids on the gable of the portal, handrails at the steps | 02, 03 | done |
+| Fields over the niches, round aprons under the windows | 08 | done |
+
+## archduke_joseph_palace (folder joseph)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| White casements with a light above | 02, 03 | done |
+| Light ground floor of rough blocks, yellow cellar blocks | 02, 05 | done |
+| Middle part of the front darker than the towers and the sides, narrow grooves over the whole wall | 02, 03 | done |
+| Tower tops with caps, shell and scrolls; brackets over the arch | 02, 03 | done |
+| Carved blocks at the corners, rows of brackets on the sides | 02, 03 | done |
+| Lamps, flags | 02, 03 show none on the house | nothing to do |
+
+## red_cross_headquarters (folder redcross)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| Green window frames with a light above, brown blinds | 01, 03, 05 | done |
+| Gables with wreath over the door and on the south-east front | 01, 02 | done |
+| Shell in the straight ledges, festoon on the Dísz tér side, keystones, plaster fields | 02, 03 | done |
+| Hungarian flag and flag of the European Union at the door | 05 | done |
+| Lead edges on ledges and balconies | 01, 03 | done |
+| Pierced ring parapet of the corner balconies and over the door | 01 | done |
+| Lion masks at the feet of the dome ribs, rings below the ridge, urns on the parapet posts, grille at the foot of the roof | 04 | done; masks only at the two front ribs of each dome |
+| Small brackets round the foot of the dome, spikes along its ribs | 04 | open: smaller than 10 cm, not seen from the pavement |
+
+## franciscan_church_margit (folder franciscans_margit)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| Dark stone capitals with rolled ends, shell and festoon | 01, 04 | done; the stone was too brown, now as grey as on photograph 01 |
+| Dark stone hoods over the tower windows, parapets pierced with rings | 01, 04 | done |
+| Yellow strips between pillar and corner | 01, 03 | done |
+| Curved big window with stucco around it, shells over the tall windows | 01, 02 | done |
+| Portal with rolled capitals, urns, child with cross; green door of two leaves | 01, 02 | done |
+| White frame with broken gable round Mary, gold rays and cloud in the gable | 01, 04 | done |
+| Cornices that step forward over the pillars, dark metal edges, disc in the arches at the top | 04 | done |
+| Green copper on the north tower, dark slate on the south tower, crosses with ring | 03, 04 | done |
+
+## New: honved_headquarters, Dísz tér 17 (folder honved)
+
+The game had a plain block there; the rules cannot show dome, columns and gable.
+
+| What was missing | Photograph | State |
+|---|---|---|
+| Dome with ribs, lantern and needle, zinc and slate | Várnegyed 2026 (1) to (4) | done |
+| Four columns, gable with the relief of Peace and War, name of the house in gold on the beam | Várnegyed 2026 (2), Tympanum 2026 | done, figures simplified |
+| Ground floor of rough stone with three arches, iron gates, lamps | Várnegyed 2026 (3) | done |
+| South front with its statues and the plaque with reliefs | Várnegyed 2026 (4), postcards of 1903 and 1907 | done after the postcards: in April 2026 it was bare concrete |
+
+## New: buda_vigado, Corvin tér 8 (folder vigado_buda)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| The whole front: wings, high block, four columns with pierced capitals, gable with arms between lion and griffin, winged woman with torch | Vigadó 2021 01, Front 0002 | done, figures simplified |
+| Porch with banded columns, two candelabra, resting children on its gable | Front 0001, Vigadó 2021 01 | done |
+| Hanging instruments with mask at both ends of the high block | Main facade, detail | done, as four bunches with leaves |
+| Curved slate roof with iron crest | Vigadó 2021 01 | done |
+
+## New: red_hedgehog_house, Hess András tér 3 (folder hedgehog)
+
+| What was missing | Photograph | State |
+|---|---|---|
+| Red hedgehog over the gate, white leaves under it | 01 | done |
+| Painted joints, half-round fields with a wreath of golden shells, carved panels under the windows | 01 | done |
+| Gate and shop door in stone frames, steps with handrails, plaques | 01 | done |
+| Three different parts of the side to Táncsics Mihály utca, niche of the Middle Ages, two round-headed doors, hanging hedgehog | 02, 03 | done |
+| Brick chimneys, small round-topped roof windows, rain pipes | 02, 04 | done |
+
+## Neighbours with an entry in docs/facades.json
+
+Hess András tér 4; Dísz tér 3, 4-5, 12, 13, 16; Krisztina tér 3, 4; Mészáros utca 1; Döbrentei utca 9, 15; Apród utca 10; Fő utca 41 and the house left of the church; Corvin tér 11; Tárnok utca 26; Margit körút 23.
+What the words of the rules cannot say: blue-grey shutters, the painted corner frame of Dísz tér 3, the pale strips between the red fields of Fő utca 41, the chequer of brick and plaster on Mészáros utca 1.
