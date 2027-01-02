@@ -10,7 +10,7 @@ The photograph is a guide for the eye, as for a painter. Nothing of it goes into
 |---|---|
 | your list of houses | `$S/r6b/houses/list_<n>.json`, with $S = the scratchpad of the session. For each house: id, address, place, photographs (file on disk, title, year, maker, licence, place of the camera), what the map and the game say now, the description. The list begins with the streets that most visitors pass. |
 | the photographs | on disk, 1,280 pixels, named in the list; newest first, none older than 2016 |
-| a picture of all pieces | `python -m modules.base sheet <file.png>` in `pipeline/` |
+| pictures of all pieces with their names and sizes | `$S/r6b/houses/pieces_1.jpg` to `pieces_6.jpg`; look at all six once before you begin. Made with `python -m modules.base sheet <file.png>` in `pipeline/` |
 | the tool | `tools/house_beside.mjs`: photograph left, game right |
 | twenty finished houses | `pipeline/facades_ref/designed/first_twenty.json`; five offices of 1957 to 1990 in `offices_1957.json` |
 
