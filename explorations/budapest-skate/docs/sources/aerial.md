@@ -29,12 +29,13 @@ After a change of the map the whole list runs again. After a change of `roofs_re
    Then each outline is moved a little until it fits best, and what taller neighbours hide is left out.
 2. **What is measured** (`roofs_features.py`). Brightness and tint of the pixels, how much they scatter, the share of each kind of colour, and whether the brightness changes at the ridge as it must when the sun stands in the south east. Leaves and deep shadows are not counted.
    The tint of the photographs is taken out with the help of asphalt, which is grey.
-3. **Flat or pitched** (`roofs_seen.py`). Boosted trees learn it from the roofs whose form is in OpenStreetMap. The covering helps: a white roof is hardly ever a pitched one, and a red one is hardly ever flat.
+3. **Flat or pitched** (`roofs_seen.py`). Boosted trees learn it from the roofs whose form is in OpenStreetMap. Two things correct them. The covering: a white roof is hardly ever a pitched one, and a red one is hardly ever flat.
+   And the twelve next houses of the same style: whole streets of villas were built with flat roofs in the same years.
 4. **Covering.** 740 roofs were read by eye in the photograph. They are in `pipeline/roofs_read.tsv`: 300 drawn by chance and 240 about which a first version of the program was in doubt are for learning, 200 drawn by chance are only for the test. A forest of 500 trees learns from them.
    A roof with two coverings gets the larger one.
-5. **Colour.** The mean of the pixels of that covering. `roofs_table.py` turns it into the colour of the clean material, see the next section.
+5. **Colour.** The mean of the pixels; on a roof with two coverings only of those that have the tint of the covering that was chosen. `roofs_table.py` turns it into the colour of the clean material, see the next section.
 6. **Changed since 2016** (`roofs_later.py`). The photograph of 2025 has 2.5 m for each pixel. That is too coarse for a covering but enough for a colour if a dozen pixels lie wholly on the roof. Each roof is compared with the same pixels of 2016 made just as coarse, and with the roofs around it, because the light differs from place to place.
-   A roof whose colour has moved more than five times as far as usual gets the colour of 2025 and the covering that roofs of this colour have on other houses of this kind. So does a house that was not there in 2016.
+   The two pictures agree badly in brightness, so only great changes can be told. A roof that is now brighter, and whose colour has moved more than two and a half times as far as usual, gets the colour of 2025 and the covering that roofs of this colour have on other houses of this kind. Roofs that became darker are left as they were, because nearly all of them lie in the shadow of a house or a tree in 2025. A house that was not there in 2016 is treated in the same way.
 7. **Too small, under trees, or built later.** Such a house takes form, covering and colour of a seen house of the same style and about the same size nearby, drawn by a dice. So the shares of each quarter are those that were seen there, and not those of the whole city.
 8. **Tags of the map win**, unless the photograph plainly contradicts them: then it gives the tag less than 5 % and sees at least a hundred pixels and most of the roof. What was overruled is listed in `BUILD/roofs_overruled.tsv`.
 
