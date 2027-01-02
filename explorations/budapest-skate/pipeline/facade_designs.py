@@ -307,11 +307,11 @@ def axes_of(design, walls):
 
 
 def wide_enough(cells, pairs, step, get, here):
-    """Stops where a piece is wider than its field: it would be cut off at the sides."""
-    import facade_rules as rules
+    """Stops where the opening of a piece is wider than its field: it would be cut off at the sides."""
+    import names_walls
     for number in np.unique(cells):
-        name = pieces()[get({SHOP_HERE: "shop", SECOND_HERE: "shopB", GATE_HERE: "door"}[number]) if number >= SECOND_HERE else number]
-        need = rules.rules().need(name)
+        name, _, _, half, _ = names_walls.pieces()[get({SHOP_HERE: "shop", SECOND_HERE: "shopB", GATE_HERE: "door"}[number]) if number >= SECOND_HERE else number]
+        need = 2 * half * 0.85 + 0.3 if half else 0.0               # as drawn at the narrowest (STRETCH in layout.js), and 15 cm of wall at each side
         for axes in {2 if p else 1 for p in pairs[cells == number].tolist()}:
             if need > axes * step * 1.02:
                 raise ValueError(f"{here}: {name} needs an axis of {need:.1f} m, and here it has {axes * step:.1f} m" + ("" if axes > 1 else '; over two axes: "S>"'))

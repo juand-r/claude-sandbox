@@ -501,6 +501,51 @@ def corrugated(k, a, b, z0, z1, pitch=0.15, deep=0.035):
             k.face(q); k.face([[x, y + SHEET, z] for x, y, z in q[::-1]])
 
 
+@module("bal_bars30", cell=(3.3, 3.45), role="balcony", special="iron", tags=("modern30", "socreal", "villa", "balcony"))
+def _(k):
+    """Balcony of the 1930s and 1940s: thin straight slab, plain upright bars, and a door of three leaves as wide as the windows beside it (Bajcsy-Zsilinszky ut 19/a)."""
+    k.min = 0.0
+    door(k, 2.1, 2.5, sill=0.05, depth=0.14, posts=((-0.35, 0.07), (0.35, 0.07)), transom=0, frame=0.06, panel=0.5)
+    with k.use("trim"):
+        slab(k, around(2.9, 1.0), 0.14, "plain")
+    rail(k, around(2.8, 0.95), 0.95, "bars")
+
+
+@module("ori_box30", cell=(3.4, 3.45), role="balcony", tags=("modern30", "socreal", "balcony", "oriel"))
+def _(k):
+    """Closed box of the 1930s in front of the wall: smooth, with a wide window of four leaves and a narrow one in each side.  Above each other they make the upright boxes of Ujlipotvaros."""
+    k.min = 0.0
+    wide, out, h, sill, high, deep = 2.7, 0.75, 3.45, 0.92, 1.6, 0.1
+    path = around(wide, out)
+    for i, (a, b) in enumerate(zip(path[:-1], path[1:])):
+        with k.along(a, b) as L:
+            w = 2.3 if i == 1 else 0.42
+            o = shapely.box(L / 2 - w / 2, sill, L / 2 + w / 2, sill + high)
+            n = 4 if i == 1 else 1
+            if k.level == 1:                                        # flat: wall, frame and pane in front of each other
+                k.mat = k.names["wall"]
+                k.face([[0, 0, 0], [L, 0, 0], [L, 0, h], [0, 0, h]])
+                for mat, y, edge in (("frame", -0.01, 0), ("glass", -0.02, 0.08)):
+                    with k.use(mat):
+                        for q in range(n if mat == "glass" else 1):
+                            x0, x1 = (L / 2 - w / 2 + q * w / n, L / 2 - w / 2 + (q + 1) * w / n) if mat == "glass" else (L / 2 - w / 2, L / 2 + w / 2)
+                            k.face([[x0 + edge, y, sill + edge], [x1 - edge, y, sill + edge], [x1 - edge, y, sill + high - edge], [x0 + edge, y, sill + high - edge]])
+                continue
+            with k.use("wall"):
+                v, f = K._earcut(shapely.box(0, 0, L, h).difference(o))
+                k.mesh(np.column_stack([v[:, 0], np.zeros(len(v)), v[:, 1]]), f, uv=v)
+                c = np.asarray(orient(o).exterior.coords)
+                for q, r in zip(c[:-1], c[1:]):
+                    k.face([[q[0], 0, q[1]], [r[0], 0, r[1]], [r[0], deep, r[1]], [q[0], deep, q[1]]])
+            joinery(k, o, deep, [(L / 2 + (q - n / 2) * w / n, 0.06 if q != n // 2 else 0.1) for q in range(1, n)], [], 0.05)
+            with k.use("trim"), k.at(L / 2):
+                k.box(w + 0.1, 0.07, 0.05, 0, -0.035, sill - 0.05, bottom=True)
+    with k.use("wall"):                                             # lid and floor, seen only at the ends of a row of boxes
+        x = wide / 2
+        k.face([[-x, 0, 0], [x, 0, 0], [x, -out, 0], [-x, -out, 0]])
+        k.face([[-x, -out, h], [x, -out, h], [x, 0, h], [-x, 0, h]])
+
+
 @module("bal_steel60", cell=(3.3, 2.9), role="balcony", special="iron", tags=("slab60", "panel", "balcony"))
 def _(k):
     k.min = 0.0

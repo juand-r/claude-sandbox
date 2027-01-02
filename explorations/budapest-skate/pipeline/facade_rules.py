@@ -634,6 +634,11 @@ def brickish(hex_):
     return 35 < l < 72 and a > 8 and b_ > 10
 
 
+# Walls of 134 offices, schools and other public buildings of 1957 to 1990 on photographs: 77 plaster, 26 washed or bare concrete, 22 brick, 5 stone, 4 metal.  The stone is that of the bands between slabs.
+OFFICE_WALLS = [["plaster_smooth", 0.3], ["plaster_rough", 0.31], ["concrete_washed", 0.21], ["brick_red", 0.11], ["brick_old", 0.05], ["brick_yellow", 0.02]]
+OFFICE_STUFF_FIXED = {"window bands", "posts and coloured sheets", "concrete grid", "upright ribs"}
+
+
 @functools.lru_cache(None)
 def brick_share(name):
     """Share of brick fronts in a style whose types are all rendered."""
@@ -652,15 +657,15 @@ def surface(name, kind, b, orders, dice, hex_):
         m = dice.pick("brick", [["brick_red", 0.45], ["brick_old", 0.45], ["brick_yellow", 0.1]])
     elif name == "industrial_brick":
         m = dice.pick("brick", [["brick_old", 0.35], ["brick_red", 0.2], ["brick_yellow", 0.3], ["plaster_dirty", 0.15]])       # classes of its walls: brick .54, yellow brick .31, render .15
+    elif name == "slab60" and kind.get("uses"):
+        m = kind["wall_surface"] if kind["name"] in OFFICE_STUFF_FIXED else dice.pick("office wall", OFFICE_WALLS)
     elif name not in ("eclectic", "church") and dice("brick wall") < brick_share(name):
         m = dice.pick("brick", [["brick_red", 0.5], ["brick_old", 0.35], ["brick_yellow", 0.15]])
     elif name == "church" and kind["wall_surface"].startswith("brick"):
         m = dice.pick("brick", [["brick_red", 0.3], ["brick_old", 0.15], ["limestone_ashlar", 0.2], ["plaster_smooth", 0.35]])  # only 15 % of all churches are brick
     elif name == "industrial_shed" and kind["wall_surface"] == "concrete_panels":
         m = dice.pick("hall", [["concrete_panels", 0.35], ["plaster_dirty", 0.4], ["plaster_rough", 0.25]])                     # "concrete or masonry"
-    elif kind["name"] == "window grid":
-        m = dice.pick("office wall", [["concrete_washed", 0.4], ["limestone_ashlar", 0.2], ["plaster_smooth", 0.4]])            # estimated; on 18 photographs 12 are grey, white or beige, 6 coloured
-    elif name in ("new_office", "palace", "slab60") and kind["wall_surface"] == "limestone_ashlar":
+    elif name in ("new_office", "palace") and kind["wall_surface"] == "limestone_ashlar":
         m = "limestone_ashlar" if dice("stone or render") < (0.6 if name == "palace" else 0.45) else "plaster_smooth"           # "grid of stone or render"
     elif name == "modern30" and kind["name"] == "four-leaf windows":
         m = "limestone_ashlar" if dice("stone or render") < 1 / 3 else kind["wall_surface"]
@@ -759,7 +764,7 @@ def paint(buildings, all_sites, shapes, orders):
         dirt = min(MOST_DIRT if all_sites[k].street in LOOKED_AFTER and "dirt" not in o else 1.0, dirt)
 
         # ---- frames, mouldings, ground floor ----
-        rule = dice.pick("trim", c["trim_rule"])
+        rule = dice.pick("trim", kind.get("trim_rule") or c["trim_rule"])
         accent = None
         if rule == "panel_parapet":                                 # parapets of balconies: an accent on painted blocks, grey concrete on the others
             schemes = c.get("wall_schemes", R.styles["panel"]["colours"]["wall_schemes"])
@@ -885,7 +890,7 @@ WORDS = [(re.compile(p), o) for p, o in [
     (r"giant pilasters over|giant pilasters, sooty|columns over two floors|giant columns|half columns|Corinthian pilasters|figures over two floors|between pilasters|, pilasters", GIANTS),
     (r"windows of four leaves", {"main": "mod_four", "upper": "mod_four", "top": "mod_four"}),
     (r"regular window grid", {"main": "mod_two", "upper": "mod_two", "top": "mod_two"}),
-    (r"window bands|bands and long windows", {"main": "s60_ribbon", "upper": "s60_ribbon", "top": "s60_ribbon"}),
+    (r"window bands|bands and long windows", {"main": "pub_band", "upper": "pub_band", "top": "pub_band"}),
     (r"windows of three lights", {"main": "sec_triple", "upper": "sec_triple", "top": "sec_triple"}),
     (r"bent gables", {"main": "sec_gable_hood", "top": "sec_gable_hood"}),
     (r"slender columns", {"main": "sec_pair_columns", "upper": "sec_pair_columns"}),

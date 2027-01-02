@@ -177,11 +177,11 @@ def test_seen_houses():
 def test_listed_houses():
     known = F.known_houses()
     assert len(known) >= 270
-    a17 = known["r3478408"]                                         # Andrássy út 17: arched windows on all floors, whole wall jointed
-    assert (a17["main"], a17["upper"], a17["top"], a17["rustic"]) == ("ecl_arch_ring",) * 3 + (4,)
+    a15 = known["r3478405"]                                         # Andrássy út 15: arched windows on all floors, whole wall jointed
+    assert (a15["main"], a15["upper"], a15["top"], a15["rustic"]) == ("ecl_arch_ring",) * 3 + (4,)
     t27 = known["r2184350"]                                         # Teréz körút 27: triangular and segmental pediments in turn
     assert (t27["main"], t27["main_b"]) == ("ecl_pediment", "ecl_segment")
-    f = F.fronts([{**house(1, width=24, eave=19), "id": "r3478408"}])[0]
+    f = F.fronts([{**house(1, width=24, eave=19), "id": "r3478405"}])[0]
     assert f["mod1"] == f["mod2"] == f["modTop"] == "ecl_arch_ring" and F.nearest_class(f["wall"]) in ("light grey", "white", "cream", "beige") and f["known"]
 
 
@@ -204,8 +204,9 @@ def test_offices_have_no_balconies():
     for style in ("modern30", "socreal", "slab60"):
         assert not any(f["balcony"] for f in of("office", style)), style
         assert sum(bool(f["balcony"]) for f in of("apartments", style)) > 150, style
-    work, flats = of("public", "slab60"), of("apartments", "slab60")
-    assert {f["type"] for f in work} == {"window bands", "window grid"} and not {f["type"] for f in flats} & {"window bands", "window grid"}
+    work, flats, kinds = of("public", "slab60"), of("apartments", "slab60"), {t["name"] for t in F.rules().styles["slab60"]["types"] if t.get("uses")}
+    assert len(kinds) == 7, "ways to build an office, docs/sources/houses_kinds.md"
+    assert {f["type"] for f in work} == kinds and not {f["type"] for f in flats} & kinds
     assert abs(sum(f["floorH"] for f in work) / len(work) - 3.2) < 0.2, "height of the storeys"
 
 
