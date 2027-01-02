@@ -13,13 +13,15 @@ Models: `pipeline/landmarks/<key>.py`, shared parts in `pipeline/landmarks/share
 | st_joseph_church | Church of Saint Joseph, Horváth Mihály tér | finished | w164704143 | 16,144 / 3,866 / 624 | 107,927 |
 | corvin_cinema | Corvin cinema, Corvin köz | finished | w26734077 | 9,751 / 1,882 / 337 | 68,522 |
 | erkel_theatre | Erkel theatre, II. János Pál pápa tér 30 | finished | w26829510 | 5,949 / 1,317 / 606 | 44,498 |
-| | Gundel restaurant, Rosary church, Reformed church in Pozsonyi út | left out | | | |
+| | Gundel restaurant, Rosary church, Reformed church in Pozsonyi út | left out of this group | | | |
 
 ## Ministry of Agriculture, Kossuth Lajos tér 11
 
 Old front with the arcades, the loggia over them, the three gates, courts and the new slate roof with its glass between the courts.
 The house has been a building site since 2022 (photographs of 2022, 2024 and 2026). The model shows it finished: the old front as in 2014 to 2019 under the new roof as in the model of the architects photographed in 2024. No scaffolding.
 Compared: number and rhythm of the arches and windows, middle block, gables, heights of the front (photographs of 2014, 2015 and 2018). Guessed: back towards the courts, details of the new roof.
+
+**Second round, January 2027.** Brown windows with cross bars and curtains; gabled hoods on brackets, flat ones above; pairs of flat pillars with leaf heads; teeth and blocks under both cornices; turned balusters between pedestals, boxes with red geraniums, three flags on slanting poles (Europe, Hungary, Székely land, as in 2018); wedge stones and ledges of the arches, plinth of pink marble, hanging lamps under the vaults; bronze balls in the bullet holes and the plaque of the memorial of 1956; green knobs, dormers, roof of brown and grey tiles; joints of the stone in the material. Repaired: the sky showed between the ceiling of the portico and the corner blocks. Left out: small iron lights on the balustrade, small columns between the twin windows, wreaths. Still guessed: courts, back, the new roof.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -42,16 +44,21 @@ Compared: number and rhythm of the arches and windows, middle block, gables, hei
 Green Art Nouveau front with the bay of wood and glass, the round gable, balconies, tiles and the two carved shop fronts. The name BEDŐ-HÁZ over the right portal is part of the front of 1903 and stays.
 Compared: all openings and outlines lie on the frontal photograph of 2015. Guessed: yard and back.
 
+**Second round, January 2027.** Brown roller shutters at different heights; smooth round underside of the bay; roughcast fields beside smooth bands; pale brows over the windows and sills of orange tiles; round balcony with plants of iron, stone balcony on two consoles; glazed frieze of leaves and flowers; oak bay with its small balcony; shop fronts with branching bars and bunches of flowers at the ends of their beams; iron gate with its fan of rods, shells and rosettes; box trees in pots; zinc pipes. Left out: house number. Still guessed: yard and back, depth of the bay and the balconies (1.3 m and 1 m).
+
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
 | [Bedő-ház (7)](https://commons.wikimedia.org/wiki/File:Bed%C5%91-h%C3%A1z_%287%29.jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
 | [Bedő-ház - Ground level](https://commons.wikimedia.org/wiki/File:Bed%C5%91-h%C3%A1z_-_Ground_level.jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
 | [Magyar Szecesszió Háza - légi felvétel](https://commons.wikimedia.org/wiki/File:Magyar_Szecesszi%C3%B3_H%C3%A1za_-_l%C3%A9gi_felv%C3%A9tel.jpg) | 2018 | Civertan | CC BY-SA 4.0 |
+| [Art nouveau museum - panoramio](https://commons.wikimedia.org/wiki/File:Art_nouveau_museum_-_panoramio.jpg) | 2009 | Paulo Cerqueira | CC BY-SA 3.0 |
 
 ## Adria palace, Szabadság tér 16
 
 Curved front with six columns, two round corners with domes, big round gable with the arms, high roof with its railing.
 Compared with the photograph of 2024 from the lawn. Guessed: the fronts in the two side streets beyond the first bays, court. The reliefs are simple shapes.
+
+**Second round, January 2027.** Gate with a head in a shell, chains, rudders and anchors; heads with garlands over the doors; in the gable a ship's bow between scrolls under the crowned shield; ships' bows with dolphins under the corner balconies; parapets of interlaced bands; frieze of shells under the top windows, four seated figures between them; leaf heads; windows of brown wood; black iron gate with gilded leaves and snakes; two balls of stone; the metal roof behind, rebuilt with the cleaning, with its railing and vases. Left out: number and street plates. Still guessed: side fronts beyond the first bays, yard, size of every ornament within about a tenth.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -64,11 +71,16 @@ Compared with the photograph of 2024 from the lawn. Guessed: the fronts in the t
 | [Szabadsag ter](https://commons.wikimedia.org/wiki/File:Szabadsag_ter.jpg) | 2008 | vejarva | GFDL |
 | [Statue of Ronald Reagan, Hungary - Budapest (28492959125)](https://commons.wikimedia.org/wiki/File:Statue_of_Ronald_Reagan,_Hungary_-_Budapest_%2828492959125%29.jpg) | 2016 | Visions of Domino | CC BY 2.0 |
 | ["Adria" Magyar Királyi Tengerhajózási Részvénytársaság székháza (11791. számú műemlék)](https://commons.wikimedia.org/wiki/File:%22Adria%22_Magyar_Kir%C3%A1lyi_Tengerhaj%C3%B3z%C3%A1si_R%C3%A9szv%C3%A9nyt%C3%A1rsas%C3%A1g_sz%C3%A9kh%C3%A1za_%2811791._sz%C3%A1m%C3%BA_m%C5%B1eml%C3%A9k%29.jpg) | 2011 | redoctober | CC BY-SA 2.5 hu |
+| [Adria palast 12](https://commons.wikimedia.org/wiki/File:Adria_palast_12.jpg) | 2016 | Nic Scholz | CC BY-SA 4.0 |
+| [Adria Palast Budapest - Detail 01](https://commons.wikimedia.org/wiki/File:Adria_Palast_Budapest_-_Detail_01.jpg) | 2015 | Szojak | CC BY-SA 4.0 |
+| [Adria Palast Budapest - Detail 02](https://commons.wikimedia.org/wiki/File:Adria_Palast_Budapest_-_Detail_02.jpg) | 2015 | Szojak | CC BY-SA 4.0 |
 
 ## White House (offices of the members of parliament), Széchenyi rakpart 19
 
 Two long wings clad with travertine, colonnade on the quay, loggia, strips of small windows in the narrow fronts, higher block in the middle.
 Compared with the photograph from the river (2013) and frontal ones (2015). In the photograph from the river the five rows of windows stand 3.6 percent further apart than in the model (half a metre over the whole height); the length and the top of the wall agree. The small windows of the narrow fronts stand three by three as in that photograph; for the north end no photograph shows them clearly. Year from the map (1947); a photograph of 1950 shows it finished. Architect: no source could be opened, so none is given. Guessed: front towards Balassi Bálint utca, inner court. The far level has 544 triangles, 44 more than the limit for a house.
+
+**Second round, January 2027.** Measured anew in the photographs from the river and the aerial photograph: the cross wing, the step of the east wing, the glass hall between the wings on black posts and grey pillars, the low building in the north, the top storeys set back under thin roofs with two rows of round holes. Upright slabs in rows, green sashes with a narrow and a wide part, shutters (one in three partly down), boxes of stone round the big windows of the first floor, groups of three by three small deep windows in the narrow fronts, rough stone with crooked joints behind the columns, two flags, coat of arms in the north, dishes, air pipes, aerials. Colours measured: front #c2c2c1 (photograph Fehér Ház - 2014.10.05), narrow front #b5ada0 and large windows #4a6065 (White house Budapest), rough stone #88765e (Fehér Ház (04)). The far level has 742 triangles (limit 500): the house is 150 m long and has two courts. Still guessed: front towards Balassi Bálint utca, courts, which shutters are down.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -81,11 +93,17 @@ Compared with the photograph from the river (2013) and frontal ones (2015). In t
 | [Fehér Ház - 2014.10.05](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_-_2014.10.05.JPG) | 2014 | Elekes Andor | CC BY-SA 4.0 |
 | [Széchenyi rakpart 19, a Balaton utca felől nézve, 2017 Lipótváros](https://commons.wikimedia.org/wiki/File:Sz%C3%A9chenyi_rakpart_19,_a_Balaton_utca_fel%C5%91l_n%C3%A9zve,_2017_Lip%C3%B3tv%C3%A1ros.jpg) | 2017 | Globetrotter19 | CC BY-SA 3.0 |
 | [20130612 Budapest 205](https://commons.wikimedia.org/wiki/File:20130612_Budapest_205.jpg) | 2013 | Mark Ahsmann | CC BY-SA 3.0 |
+| [Fehér Ház (01)](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_(01).jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
+| [Fehér Ház (04)](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_(04).jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
+| [Fehér Ház (06)](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_(06).jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
+| [Fehér Ház (07)](https://commons.wikimedia.org/wiki/File:Feh%C3%A9r_H%C3%A1z_(07).jpg) | 2015 | Illustratedjc | CC BY-SA 4.0 |
 
 ## Danube Palace (Lipótváros casino), Zrínyi utca 5
 
 Corner of the two streets with its dome, balconies, giants and the bust in the niche; both long fronts.
 Compared with the photograph of 2013 of the corner, colours with those of 2017 and 2026. Architect Vilmos Freund and year of opening 1897 from Wikipedia, whose text gives 1883 to 1885 for the building: the year is not certain. Guessed: end of the front in Nádor utca, yard, two doors.
+
+**Second round, January 2027.** White windows with round heads, red brown blinds; heads in shells under curved and stepped hoods, masks and garlands over the first floor, ornaments over the third; flat pillars with grooves and lion heads; panels of red marble with shells between the windows of the ground floor; two pairs of bearded giants, seen from the hips up, under the upper balcony, winged scrolls on the lower one; cartouche with a head under the round gable and four sitting figures beside it; long balcony of iron with curls in Nádor utca; grey metal cap with its ledges; zinc pipes. Colours taken again from the photographs of 2013 and 2026: pale warm plaster, ground floor a little darker, figures of dark stone. Left out: street plates. Still guessed: end of the front in Nádor utca, yard, two doors, faces and postures of the figures.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -95,11 +113,14 @@ Compared with the photograph of 2013 of the corner, colours with those of 2017 a
 | [Duna Palace, Budapest](https://commons.wikimedia.org/wiki/File:Duna_Palace,_Budapest.jpg) | 2026 | Yair-haklai | CC BY-SA 4.0 |
 | [Lipótvárosi Casino; Duna-palota (674. számú műemlék)](https://commons.wikimedia.org/wiki/File:Lip%C3%B3tv%C3%A1rosi_Casino%3B_Duna-palota_%28674._sz%C3%A1m%C3%BA_m%C5%B1eml%C3%A9k%29.jpg) | 2010 | rlevente | CC BY-SA 2.5 hu |
 | [Duna Palota, Zrínyi utca 5, Nádor utca 10, 2017 Budapest (38409013166)](https://commons.wikimedia.org/wiki/File:Duna_Palota,_Zr%C3%ADnyi_utca_5,_N%C3%A1dor_utca_10,_2017_Budapest_%2838409013166%29.jpg) | 2017 | Fred Romero from Paris, France | CC BY 2.0 |
+| [Budapest (38409012246)](https://commons.wikimedia.org/wiki/File:Budapest_(38409012246).jpg) | 2017 | Fred Romero | CC BY 2.0 |
 
 ## Church of Saint Francis of Assisi, Bakáts tér
 
 Tower with porch, gallery, belfry, clocks and gables, stair turret, nave, aisles, transept, choir. Built 1865 to 1879 to plans of Miklós Ybl.
 Compared with photographs of 2026 and 2014 from two sides: tower, gallery, belfry, clocks, spire, turret and portal lie on the photograph; brick colour measured against the stone in the photograph of 2026. Guessed: far side of the choir, sacristies. The far level has 1,016 triangles (limit 900).
+
+**Second round, January 2027.** Courses of pale orange brick with toothed edges of white stone; louvres in the belfry; rows of teeth and leaves; stepped brick patterns and trefoils in the gables; clocks with Roman figures; windows with lead bars, two lights and a round one; porch with a carved gable, rosette, saints in niches and the figure on its pillar before the window; wooden doors; railings at the steps. Repaired: two rows of teeth stood as grilles 30 m wide across the front of the church, because two numbers of a rectangle had changed places; it happened in this round and was found in the first picture. The far level has 1,022 triangles (limit 900). Left out: the crosses on the small gables of the porch. Still guessed: far side of the choir, sacristies.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -116,6 +137,8 @@ Compared with photographs of 2026 and 2014 from two sides: tower, gallery, belfr
 Two towers with domes, gable with the eye of God, balustrade with a statue, side portals, choir. Consecrated 1799, finished 1814 (map: József Tallherr), restored 1863 to 1865 by József Hild, changed about 1900 by Elek Barcza. White since the repair of 2020.
 Compared with photographs of 2022 (front) and 2011 (side); left and right side agree within 0.2 m. The outline of the map is too small: in the aerial photograph of 2016 the front stands 3.1 m further out and is 2.9 m wider on each side; the model follows the photograph. Guessed: reliefs, far side of the choir, colour of the roof after the repair.
 
+**Second round, January 2027.** Gilded sun with the sign of the saint in the gable, two rows of teeth along the cornices, cast ornament with a cross on its top; Ionic heads of the flat pillars with a carved frieze between them; statues with the child, the staff, the bishop's robe and the crown; consoles with leaves; louvres, balusters and clocks with Roman figures in the towers; door with panels, the eye of God over it; windows with bars. Domes matte brown instead of shining. Still guessed: reliefs of the side windows, far side of the choir, roof after the repair.
+
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
 | [Budapest, józsefvárosi plébániatemplom 2022 01](https://commons.wikimedia.org/wiki/File:Budapest,_j%C3%B3zsefv%C3%A1rosi_pl%C3%A9b%C3%A1niatemplom_2022_01.jpg) | 2022 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
@@ -126,11 +149,18 @@ Compared with photographs of 2022 (front) and 2011 (side); left and right side a
 | [Budapest, Szent József plébániatemplom](https://commons.wikimedia.org/wiki/File:Budapest,_Szent_J%C3%B3zsef_pl%C3%A9b%C3%A1niatemplom.jpg) | 2012 | József Rozsnyai | CC BY-SA 3.0 |
 | [Józsefvárosi Plébániatemplom](https://commons.wikimedia.org/wiki/File:J%C3%B3zsefv%C3%A1rosi_Pl%C3%A9b%C3%A1niatemplom.jpg) | 2012 | KovacsDaniel | CC BY-SA 3.0 |
 | [Saint Joseph Church north portal, 2016 Józsefváros](https://commons.wikimedia.org/wiki/File:Saint_Joseph_Church_north_portal,_2016_J%C3%B3zsefv%C3%A1ros.jpg) | 2016 | Globetrotter19 | CC BY-SA 3.0 |
+| [Budapest, józsefvárosi plébániatemplom 2022 03](https://commons.wikimedia.org/wiki/File:Budapest,_j%C3%B3zsefv%C3%A1rosi_pl%C3%A9b%C3%A1niatemplom_2022_03.jpg) | 2022 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| [Budapest, józsefvárosi plébániatemplom 2022 04](https://commons.wikimedia.org/wiki/File:Budapest,_j%C3%B3zsefv%C3%A1rosi_pl%C3%A9b%C3%A1niatemplom_2022_04.jpg) | 2022 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| [Budapest, józsefvárosi plébániatemplom 2022 05](https://commons.wikimedia.org/wiki/File:Budapest,_j%C3%B3zsefv%C3%A1rosi_pl%C3%A9b%C3%A1niatemplom_2022_05.jpg) | 2022 | Pasztilla aka Attila Terbócs | CC BY-SA 4.0 |
+| [Clock and bell towers of the Saint Joseph Church, 2016 Józsefváros](https://commons.wikimedia.org/wiki/File:Clock_and_bell_towers_of_the_Saint_Joseph_Church,_2016_J%C3%B3zsefv%C3%A1ros.jpg) | 2016 | Globetrotter19 | CC BY-SA 3.0 |
+| [Józsefvárosi Plébániatemplom részlet](https://commons.wikimedia.org/wiki/File:J%C3%B3zsefv%C3%A1rosi_Pl%C3%A9b%C3%A1niatemplom_r%C3%A9szlet.jpg) | 2012 | KovacsDaniel | CC BY-SA 3.0 |
 
 ## Corvin cinema, Corvin köz
 
 Entrance with three doors on curved steps, two reliefs, two ravens and the group over the door, round bay, thick round corners, side porches, green metal roof. 1922, Emil Bauer (map).
 Compared with the photograph of 2014 (front; the camera is good to about 0.3 m) and one of 2010 (south side). Left out: the letters, billboards and posters. Guessed: north side (like the south side), back, number of windows in the long recess, height of the roof within about 1 m. Ravens and the group are simple.
+
+**Second round, January 2027.** Both reliefs as scenes of round figures (king Matthias among his people, his entry on horseback); two ravens; children with garlands round the medallion over the door; level joints in the yellow plaster; windows with white frames and bars; doors of grey metal in stepped white frames; memorial plaques, railings with balls; the fountain with four bowls in the left court; grey cases of the two advertising boards on the roof. Left out: the bronze boy of 1956 on the north side (not in the model, perhaps among the statues of the street), bins. Still guessed: as in the first round.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -139,11 +169,17 @@ Compared with the photograph of 2014 (front; the camera is good to about 0.3 m) 
 | [Kino Corvin, S Eingang, 2021 Józsefváros](https://commons.wikimedia.org/wiki/File:Kino_Corvin,_S_Eingang,_2021_J%C3%B3zsefv%C3%A1ros.jpg) | 2021 | Globetrotter19 | CC BY-SA 3.0 |
 | [Kino Corvin, Haupteingang, 2021 Józsefváros](https://commons.wikimedia.org/wiki/File:Kino_Corvin,_Haupteingang,_2021_J%C3%B3zsefv%C3%A1ros.jpg) | 2021 | Globetrotter19 | CC BY-SA 3.0 |
 | [Kino Corvin, Relief Matthias Corvinus, 2021 Józsefváros](https://commons.wikimedia.org/wiki/File:Kino_Corvin,_Relief_Matthias_Corvinus,_2021_J%C3%B3zsefv%C3%A1ros.jpg) | 2021 | Globetrotter19 | CC BY-SA 3.0 |
+| [Corvin Gasse Brunnen, 2021 Józsefváros](https://commons.wikimedia.org/wiki/File:Corvin_Gasse_Brunnen,_2021_J%C3%B3zsefv%C3%A1ros.jpg) | 2021 | Globetrotter19 | CC BY-SA 3.0 |
+| [CorvinMozi-Statues](https://commons.wikimedia.org/wiki/File:CorvinMozi-Statues.JPG) | 2014 | Illustratedjc | CC BY-SA 3.0 |
+| [Korvinkoz-budapest](https://commons.wikimedia.org/wiki/File:Korvinkoz-budapest.jpg) | 2006 | Andreas Poeschek, fotografikus.hu | CC BY-SA 2.0 at |
+| [Ornamental fountain and Matthias Corvinus relief at Corvin cinema. - Budapest District VIII](https://commons.wikimedia.org/wiki/File:Ornamental_fountain_and_Matthias_Corvinus_relief_at_Corvin_cinema._-_Budapest_District_VIII.JPG) | 2016 | Globetrotter19 | CC BY-SA 3.0 |
 
 ## Erkel theatre, II. János Pál pápa tér 30
 
 Curved travertine front with seven tall windows over a white canopy, stair blocks, fan-shaped hall with a metal roof, white stage block with a round turret. 1911 by Dezső Jakab, Marcell Komor and Géza Márkus; hall rebuilt 1951 to 1952 (Oszkár Kaufmann), plain front and foyers 1959 to 1961 (Iván Kotsis).
 Compared with three photographs of 2016 and 2017 whose cameras agree within a few pixels (front, stair blocks) and one of the west side (by proportion, about 0.5 m; windows along the wall up to 3 m off). Left out: the letters ERKEL and the posters. In July 2025 a white sheet with lettering hung before the front; the model shows the stone. The outline of the map leaves out the low wings beside the hall; the model has them. Guessed: back, east side of the stage, blocks on its roof.
+
+**Second round, January 2027.** Tall windows of two by four panes between thick light bars, wide shallow windows under the edge of the roof, travertine with single yellower and browner slabs, glass front with its doors under the canopy and lamps in its underside, two flags on the canopy, thin edge of the roof, aerials, pipes. The far level has 620 triangles (limit 500 for a house, 900 for a theatre). Left out: the posters between the windows, which change. Still guessed: back, east side of the stage.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -153,6 +189,57 @@ Compared with three photographs of 2016 and 2017 whose cameras agree within a fe
 | [ErkelFotoThalerTamas](https://commons.wikimedia.org/wiki/File:ErkelFotoThalerTamas.jpg) | 2017 | Thaler Tamas | CC BY-SA 4.0 |
 | [A volt Népopera. - 2016 Népszínház negyed](https://commons.wikimedia.org/wiki/File:A_volt_N%C3%A9popera._-_2016_N%C3%A9psz%C3%ADnh%C3%A1z_negyed.jpg) | 2016 | Globetrotter19 | CC BY-SA 3.0 |
 | [Erkel Színház 2025](https://commons.wikimedia.org/wiki/File:Erkel_Sz%C3%ADnh%C3%A1z_2025.jpg) | 2025 | Erkel Színház | CC BY-SA 4.0 |
+| [ErkelTheatre](https://commons.wikimedia.org/wiki/File:ErkelTheatre.JPG) | 2013 | ChrisPsi | CC BY-SA 3.0 |
+
+## Houses with the passage from Üllői út to Corvin köz (new in January 2027)
+
+The southern half of the ring round the Corvin cinema: Üllői út 38 to 44 and Corvin köz 1 to 3, with the arched passage that one skates through on the way from the boulevard tram to the cinema. It got a model of its own because the rules for ordinary houses can show neither the passage nor what makes the ring: pairs of giant flat pillars, carved children and cartouches between the windows, vases and round balconies before the top floor. `replaces` w151664227, w151664228, w151664229; the way through is in the model (`ways`).
+Seen in the photographs of 2021 (street front) and 2010 (round front): number of floors, every kind of bay and their order, ornaments, shop openings. Sizes come from the outline of the map and from the heights of the aerial photograph. Guessed: order of the bays on the round front where no photograph shows it, courts, back, which shops have green fronts, inside of the passage. Years and architect: no source opened, so none is given.
+
+| photograph (Wikimedia Commons) | taken | maker | licence |
+|---|---|---|---|
+| [Üllői Straße 40 und 42, 2021 Józsefváros](https://commons.wikimedia.org/wiki/File:%C3%9Cll%C5%91i_Stra%C3%9Fe_40_und_42,_2021_J%C3%B3zsefv%C3%A1ros.jpg) | 2021 | Globetrotter19 | CC BY-SA 3.0 |
+| [Üllői Straße 44, Fassade, 2021 Józsefváros](https://commons.wikimedia.org/wiki/File:%C3%9Cll%C5%91i_Stra%C3%9Fe_44,_Fassade,_2021_J%C3%B3zsefv%C3%A1ros.jpg) | 2021 | Globetrotter19 | CC BY-SA 3.0 |
+| Budapest Corvin-mozi oldalbejarat 0814 (see the Corvin cinema) | 2010 | | |
+
+## Names of today on the models (pipeline/places_own.json)
+
+* **Erkel theatre:** five silver letters 1.5 m high between the two rows of windows, as in the photographs of 2016 and 2017.
+* **Corvin cinema:** orange CORVIN MOZI on the white gable and on the porch of the south side, as in 2010 and 2014. The two boards on the roof carry "MA A MOZIBAN" and "HAMAROSAN" (today in the cinema, coming soon): this is an invention, in place of film posters that change and have owners.
+* **Bedő house:** green board of the museum beside the left shop, as in 2015.
+
+## Neighbours read from photographs (docs/facades.json, landmark_facades)
+
+22 houses that stand in the same view as one of the models. The rules build them from these words; nothing is measured. About thirty further neighbours were already in the readings of the area "houses".
+
+| house | id | photograph | taken | maker, licence |
+|---|---|---|---|---|
+| Báthory utca 4 | r3517760 | Budapest 20260412 182343 HDR | 2026 | maker not in the list of the map service, CC0 |
+| Báthory utca 6 | r3517761 | Budapest 20260412 182311 HDR | 2026 | maker not in the list of the map service, CC0 |
+| Báthory utca 8 | r3516566 | Budapest 20260412 182213 | 2026 | maker not in the list of the map service, CC0 |
+| Báthory utca 10 | w261898517 | Budapest 20260412 182213 | 2026 | maker not in the list of the map service, CC0 |
+| Kálmán Imre utca 1 | w24332420 | Budapest 20260412 182504 HDR | 2026 | maker not in the list of the map service, CC0 |
+| Kálmán Imre utca 2 | r15787741 | Budapest 20260412 182549 HDR | 2026 | maker not in the list of the map service, CC0 |
+| Vértanúk tere 1 | r15411097 | Budapest 20260412 182708 HDR | 2026 | maker not in the list of the map service, CC0 |
+| Aulich utca 8 | r3516848 | Aulichstrasse 8, 2026 Lipótváros | 2026 | Globetrotter19, CC0 |
+| Szabadság tér 14 | r3516847 | Szabadság Square 14, Lipótváros, 1054 Hungary - panoramio (64) | 2015 | Victor Belousov, CC BY 3.0 |
+| Nádor utca 8 | r3218182 | Nádor Straße 8, Mitte, 2025 Lipótváros | 2025 | Globetrotter19, CC BY-SA 4.0 |
+| Nádor utca 14 | r3221453 | Nádorstrasse 14, 2026 Lipótváros | 2026 | Globetrotter19, CC BY-SA 4.0 |
+| Mérleg utca 7 | r937004 | Budapest Nador4 | 2026 | Boubloub, CC0 |
+| Bakáts tér 8 | w242431951 | Balcony and gate. Bakáts Square building complex. Listed ID 8158. - 8, Bakáts Sq., Ferencváros, Budapest | 2015 | Globetrotter19, CC BY-SA 3.0 |
+| Bakáts tér 10 | w241560643 | Schöpf-Merei Hospital. Oncology. Bakáts Square building complex. Listed ID 8158. - 10 Bakáts Sq., Ferencváros, Budapest | 2015 | Globetrotter19, CC BY-SA 3.0 |
+| Horváth Mihály tér 16 | w260876309 | Horváth Mihály Platz 16 und 17, 2021 Józsefváros | 2021 | Globetrotter19, CC BY-SA 3.0 |
+| Horváth Mihály tér 8 | w261030996 | Fazekas Mihály Gyakorlóiskola, 2016 Józsefváros | 2016 | Globetrotter19, CC BY-SA 3.0 |
+| II. János Pál pápa tér 2 | r3494949 | Facade. - II. János Pál pápa Square 2, 2016 Budapest | 2016 | Globetrotter19, CC BY-SA 3.0 |
+| Luther utca 4-6 | w260441264 | 4-6 Luther Street, Józsefváros, 2016 Budapest | 2016 | Globetrotter19, CC BY-SA 3.0 |
+| Luther utca 3 | w260409220 | Railway Officer Training Centre MDCCCLXXXIX. - Luther Street, 2016 Józsefváros | 2016 | Globetrotter19, CC BY-SA 3.0 |
+| Corvin köz 2-6 | w261035919 | Budapest Corvin-mozi oldalbejarat 0814 | 2010 | Misibacsi at Hungarian Wikipedia, GFDL |
+| Kisfaludy utca 37 | w151664231 | Budapest Corvin-mozi oldalbejarat 0814 | 2010 | Misibacsi at Hungarian Wikipedia, GFDL |
+| József körút 86 | w151664230 | From Rumbach house arcades look toward Corvin lane and cinema. - József Boulevard, Budapest District VIII | 2016 | Globetrotter19, CC BY-SA 3.0 |
+
+## Checks of the second round (2 January 2027)
+
+(to be filled)
 
 ## Checks of the finished models (28 December 2026)
 
