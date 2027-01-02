@@ -22,20 +22,17 @@ Entries marked (wish) are things that the real place has and the game does not.
   Two models that lie beside each other must agree on one surface, as `shared_sandor_square.py` does; otherwise a dyke stands between them.
 
 ## Landmarks: what one sees
-- **Details that are still missing in the new designs** (the person who ordered the game, 28 December, about the pictures they had been sent; their example was the last building in the picture of the Hotel Astoria). The picture is
-  `--at 1489.6,+1.7,368.9 --look 198.5,14.9 --fov 46 --hour 13 --day 172`. Put beside photographs of 2023, 2024 and 2025 (makers in `../sources/known_city.md`), this is missing. It is not certain which of the houses the person meant, so repair all of them:
-  - Hotel Astoria (`hotel_astoria`, w241524013): the big letters DANUBIUS HOTEL ASTORIA on their iron frame on the corner of the roof; the white frames of the windows (in the game the windows are dark holes); joints and lively light and dark patches of the
-    yellow-brown stone (in the game one flat dark grey-brown); depth of the pilasters, ledges and carved fields under the windows; the letters over the canopy, the flags, and the lit shop fronts in the arcade with their gold letters.
-  - The house at the right edge, Károly körút 2 (w228693186, no model of its own): in the game a bare grey wall. By its place it is the pink house with rich white stucco, wrought-iron balconies, a bay window, arcades of pale stone and a small dome on the corner
-    (that it is this house is inferred from the place). It needs a model of its own.
-  - Left of the hotel, Múzeum körút 1/b (w241524022): in the game a plain front of about 1930; in the photographs a front of blue-green glass between pale strips with a terrace on the roof. Beside it Múzeum körút 3 (r3257753) with its mansard roof.
-  - On the crossing: tall lamps with five arms and railings round the stairs to the underpass, where the game has lanterns and masts of iron lattice.
-  - Then the same for the other pictures that were sent (Operetta Theatre, Kádár étkezde, Gerbeaud) and for all 35 new models **with their direct neighbours**: photograph beside picture from the same place, a list of what is missing, the worst first. A
-    fine model beside bare houses looks unfinished as a whole.
+- **Details that were missing in the new designs** (the person who ordered the game, 28 December, about the pictures they had been sent; their example was the last building in the picture of the Hotel Astoria). Repaired in round 6b for the ten
+  buildings of the inner city, photograph beside picture from the same place; what was done and from which photographs: third look in `../sources/known_city.md`. The picture of the person is `--at 1489.6,+1.7,368.9 --look 198.5,14.9 --fov 46 --hour 13 --day 172`.
+  - Crossing at Astoria: the hotel again (joints, white window frames, pilasters, carved fields, letters, flags, café), Károly körút 2 and Múzeum körút 1/b with 3 as models of their own, cast-iron columns with lamps, railings of bars round the stairs to the
+    underpass. The columns have four arms, as in the photographs of 2024 and 2025, not five.
+  - Direct neighbours on seven squares: two more models (Vörösmarty tér 1, Szervita Square Building) and thirty entries at the end of `landmark_facades` in `../facades.json`.
+  - The other groups did the same for their buildings and neighbours on 2 January 2027: Operetta Theatre and the theatre quarter, Lipótváros, Buda (reports `reports/round6b_known_*.txt`, each with its list of what is left). None of it has been seen in a city packed in
+    full. Three neighbours of the inner city are still plain: Városház utca 1 (r3076288), Petőfi Sándor utca 3, Deák Ferenc utca 7-9 (r16459821).
 - Models that take the ground at their origin when `ground=` is missing in `kit.export` move when the terrain changes; `promenade_hotels` stands 0.23 m too high because of that. Export it in full when it changes next.
 - `k.wall()` fills an opening with an unknown `fill` with the material of the wall, without a word. `k.fence` has faces that lie in each other at levels 1 and 2. `k.statue` leaves some triangles without a surface. None of these shows in the pictures.
 
-- **Joints that are not drawn**: the pattern `panes` works only on materials of the kind `window` (`web/src/world/models.js:133`); on others the shader leaves it out without a word. Six models use it for joints or door panels: `arpad_bridge.py:261`, `balna.py:65`, `bme_main.py:54`, `elisabeth_bridge.py:72`, `great_market_hall.py:76`, and `faluhaz.py:33`, where the joints between all panels of the long block are missing. Either the shader draws it on all materials, or these models take another pattern.
+- **Joints that were not drawn** (solved in round 6b, commit c488193e: the shader draws `panes` on all materials; look at the six models once): the pattern `panes` worked only on materials of the kind `window`; on others the shader left it out without a word. Six models use it for joints or door panels: `arpad_bridge.py:261`, `balna.py:65`, `bme_main.py:54`, `elisabeth_bridge.py:72`, `great_market_hall.py:76`, and `faluhaz.py:33`, where the joints between all panels of the long block are missing.
 - **Front of the Körszálló**: `docs/landmarks.json` and `pipeline/landmarks_ref/sites.py:89` say 108.4 degrees, the model stands at 198.4 (`korszallo.py:27`). Compare with a photograph and correct the wrong one.
 
 ## Landmarks: what stops the skater

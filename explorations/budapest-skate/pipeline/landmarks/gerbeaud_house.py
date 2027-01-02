@@ -2,8 +2,9 @@
 
 Sources: outline from the map (r11897). Levels and axes measured on the photographs of Globetrotter19 of 2 December 2019 (front 01, east side with the fountain 02, corner 05), of 12 June 2026
 (whole front, 04) and on one by Bjoertvedt (2015, 11); scale from the length of the sides in the map. Roof and yards from the aerial photographs of 2016 and 2025.
+The awning over the terrace stands as in the summer of 2026 (04).
 Guessed: the west side towards Dorottya utca (no photograph: like the east side), the walls of the yards, the height of the glass roof over the west yard.
-The names of the café and of the house in gold letters are left out: flat places over the shops stay for the signs of the street.
+The names of the café and of the house in gold letters are in pipeline/places_own.json.
 
 Frame: front towards the square looks to -y. The east side runs back at 112 degrees.
 """
@@ -12,6 +13,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from shapely.geometry import Polygon
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit import rect  # noqa: E402
@@ -33,25 +35,36 @@ CAP = 16.35                                                         # top of the
 
 
 def materials(k):
-    k.material("plaster", "#c9c6be", rough=v.PAINT, vary=0.05)
-    k.material("trim", "#d2d0c9", rough=v.PAINT, vary=0.05)
-    k.material("carved", "#bfbbb1", rough=v.PAINT, vary=0.16)
-    k.material("stone", "#cbc7be", rough=v.PAINT, pattern="ashlar", size=(1.7, 0.62), line=0.03, color2="#a9a498", vary=0.05)
+    k.material("plaster", "#dbd6ca", rough=v.PAINT, vary=0.05)
+    k.material("trim", "#e0dcd1", rough=v.PAINT, vary=0.05)
+    k.material("carved", "#d3cdc0", rough=v.PAINT, vary=0.12)
+    k.material("stone", "#d9d4c8", rough=v.PAINT, pattern="ashlar", size=(1.7, 0.62), line=0.03, color2="#aaa497", vary=0.05)
+    relief = dict(rough=v.PAINT, pattern="carved", vary=0.06)
+    k.material("scrolls", "#dcd6c9", motif="scroll", size=(1.05, 1.0), color2="#938b7d", **relief)
+    k.material("garlands", "#ded9cd", motif="garland", size=(1.5, 1.0), color2="#a29a8c", **relief)
+    k.material("meander", "#dcd6c9", motif="key", size=(1.1, 1.0), color2="#9a9284", **relief)
+    k.material("teeth", "#ddd8cc", motif="teeth", size=(1.1, 1.0), color2="#6d665a", **relief)
+    k.material("ovals", "#ddd8cc", motif="braid", size=(0.95, 1.0), color2="#3c3630", strength=1.3, **relief)
+    k.material("leafage", "#dcd6c9", motif="leaves", size=(0.5, 1.0), color2="#8d8577", **relief)
     k.material("marble", "#624942", rough=0.35, vary=0.14)
     k.material("plinth", "#2f302f", rough=0.4, vary=0.1)
     k.material("glass", "#39434b", rough=0.1, kind="window", pattern="panes", size=(0.62, 1.55), color2="#e6e4dd", line=0.075, lit=0.35)
     k.material("shop", "#2a2624", rough=0.1, kind="window", pattern="panes", size=(0.78, 1.6), color2="#a8843f", line=0.05, lit=1.0)
     k.material("brass", "#b48d45", rough=0.38, metal=0.75, vary=0.06)
     k.material("door", "#5a3320", rough=0.5, pattern="planks", size=(0.62, 4.0), line=0.02, color2="#33190f", vary=0.1)
+    k.material("leaf", "#3b332e", rough=0.15, kind="window", pattern="panes", size=(0.375, 0.48), color2="#7a3d20", line=0.05, lit=0.8, inside="plain")
+    k.material("board", "#18181a", rough=0.25, vary=0.05)
     k.material("iron", "#23262a", rough=0.6, metal=0.4)
-    k.material("bars", "#23262a", rough=0.6, metal=0.4, pattern="lattice", size=(0.17, 0.5), line=0.028)
+    k.material("bars", "#23262a", rough=0.6, metal=0.4, pattern="lattice", size=(0.72, 1.0), line=0.03, scrolls=True)
+    k.material("cloth", "#eeebe3", rough=0.7, vary=0.04)
+    k.material("lampblack", "#3a3a38", rough=0.6)
     k.material("zinc", "#98a6ae", rough=0.55, metal=0.25, pattern="seams", size=(0.6, 2.4), color2="#7b8890", vary=0.08)
     k.material("flat", "#a9b1b4", rough=0.75, vary=0.12)
     k.material("skylight", "#2b3238", rough=0.12, metal=0.2, pattern="panes", size=(0.95, 0.95), color2="#8d979c", line=0.09, kind="window", lit=0.5)
     k.material("yard", "#d6d1c4", vary=0.08)
     k.material("lantern", "#fff0d4", kind="light", lit=0.8)
     k.material("machine", "#c9cccb", rough=0.6, vary=0.05)
-    k.material("flutes", "#d2d0c9", rough=v.PAINT, pattern="planks", size=(0.165, 20.0), line=0.05, color2="#b9b4a8", vary=0.03)
+    k.material("flutes", "#dfdacf", rough=v.PAINT, pattern="planks", size=(0.165, 20.0), line=0.05, color2="#aaa396", vary=0.03)
 
 
 def P(side, x, out=0.0):
@@ -107,20 +120,6 @@ def flat_hood(k, x, z):
         s8.relief(k, [(x - 0.35, z + 0.12), (x + 0.35, z + 0.12), (x + 0.3, z + 0.38), (x - 0.3, z + 0.38)], 0.09)
 
 
-def frieze(k, w, rich=True, z=21.2, h=0.85):
-    """Band of leaves and rosettes under the main cornice."""
-    if k.lod == 2:
-        return
-    with k.use("carved"):
-        v.plane(k, s8.box_poly(0, z, w, z + h), -0.02)
-        if not k.lod and rich:
-            n = max(1, round(w / 1.25))
-            for i, x in enumerate(v.spread(0, w, n)):
-                a, b = (0.3, 0.3) if i % 2 else (0.42, 0.2)
-                with k.use("trim"):
-                    v.plane(k, v.rounded(x, z + h / 2, 2 * a, 2 * b, 6), -0.07)
-
-
 def upper(k, w, xs, alternate=True, first=0, framed=True, rich=True):
     """First to third floor over w metres with windows at xs. framed: bands around the windows of the second floor, which only the front needs."""
     one, two, three = [v.arch(x, 8.05, 1.3, 3.05, n=5) for x in xs], [v.arch(x, 13.2, 1.12, 2.6, n=5) for x in xs], [v.arch(x, 17.75, 1.05, 2.05, n=5) for x in xs]
@@ -174,7 +173,7 @@ def bay(k, w):
         s8.relief(k, s8.box_poly(m - 1.75, 20.3, m + 1.75, 20.5), 0.14)
         for s in (-1, 1):                                                           # wreaths at both ends of the cornice of the ground floor
             x = m + s * (w / 2 - 0.62)
-            s8.relief(k, v.rounded(x, 7.1, 1.0, 1.5, 12).difference(v.rounded(x, 7.1, 0.52, 0.98, 12)), 0.2)
+            s8.relief(k, v.rounded(x, 7.1, 1.0, 1.5, 8).difference(v.rounded(x, 7.1, 0.52, 0.98, 8)), 0.2)
     for s in (-1, 1):
         v.wall_lamp(k, m + s * 1.75, 3.6, s=1.15)
 
@@ -196,7 +195,7 @@ def fascia(k, w):
 
 def shops(k, w, parts):
     """Ground floor of polished red-brown granite. parts: (x0, x1, panes) or (x0, x1, "door")."""
-    ops = [rect((a + b) / 2, 0.1 if n == "door" else 0.62, b - a, 5.1 if n == "door" else 5.6, "open") for a, b, n in parts]
+    ops = [rect((a + b) / 2, 0.1 if n == "door" else 0.62, b - a, 3.45 if n == "door" else 5.6, "open") for a, b, n in parts]
     with k.use("marble"):
         v.wall(k, w, SHOP + 0.62 - 0.62 - 0.0, ops, 0.3, 0, 0.0)
     with k.use("plinth"):
@@ -208,9 +207,12 @@ def shops(k, w, parts):
         if k.lod == 2 and (n == "door" or b - a < 3):
             continue
         if n == "door":
-            v.shop(k, a, b, 0.1, 5.2, 1, 3.1, 0.3, door=0, frame="brass", bar=0.07)
+            v.shop(k, a, b, 0.1, 3.55, 1, None, 0.3, door=0, doormat="leaf", frame="door", bar=0.08)
             if not k.lod:
                 k.lamp((a + b) / 2, -0.4, 3.4, 4)
+                with k.use("marble"):                               # the stepped slab over the door that carries the name
+                    m = (a + b) / 2
+                    s8.relief(k, [(m + x, z) for x, z in ((-1.3, 3.66), (1.3, 3.66), (1.3, 4.4), (0.85, 4.4), (0.8, 4.58), (0.35, 4.8), (-0.35, 4.8), (-0.8, 4.58), (-0.85, 4.4), (-1.3, 4.4))], 0.07)
         else:
             v.shop(k, a, b, 0.62, 6.22, n, 4.1, 0.3, frame="brass", bar=0.12, foot=0.12)
     fascia(k, w)
@@ -252,6 +254,65 @@ def front_wing(k, w, first):
             v.wall_lamp(k, w / 2 + s * 1.25, 3.0, s=0.8, power=3)
 
 
+def cartouche(k, a):
+    """White field over an arched door: a marble arch between two round lobes, garlands that swing from it to the corners, a coping that rises over the middle."""
+    top = [(2.35, 7.95), (1.45, 7.95), (1.2, 8.2), (0.95, 8.36), (-0.95, 8.36), (-1.2, 8.2), (-1.45, 7.95), (-2.35, 7.95)]
+    d = 0.16
+    with k.use("trim"):
+        s8.relief(k, [(a + x, z) for x, z in ((-2.35, 6.15), (2.35, 6.15), *top)], d)
+        k.face([(a + 2.35, 0.0, 7.95), (a + 2.35, 0.3, 7.95), (a - 2.35, 0.3, 7.95), (a - 2.35, 0.0, 7.95)])
+    full = lambda q, p: math.copysign(abs(q) ** p, q)                                # marble: a lying oval, fuller below, with a notch for the keystone of the door, and a small oval at each shoulder
+    oval = lambda grow, t: (a + (1.45 + grow) * full(math.cos(t), 1.0 if math.sin(t) > 0 else 0.7), 7.12 + (0.7 + grow) * full(math.sin(t), 1.0 if math.sin(t) > 0 else 0.7))
+    field = Polygon([oval(0.0, t) for t in np.linspace(0, 2 * math.pi, 29 if not k.lod else 11)[:-1]]).difference(Polygon([(a - 0.66, 6.3), (a + 0.66, 6.3), (a + 0.5, 6.64), (a - 0.5, 6.64)]))
+    for s in (-1, 1):
+        field = field.union(v.rounded(a + s * 1.2, 7.4, 0.78, 0.6, 12 if not k.lod else 6))
+    with k.use("marble"):
+        v.plane(k, field, -d - 0.015)
+    if k.lod:
+        return
+    with k.use("trim"):
+        edge = np.array(top) + (a, 0)
+        for p, q in zip(edge[:-1], edge[1:]):                                        # coping
+            k.face([(p[0], -0.27, p[1] + 0.02), (p[0], 0.3, p[1] + 0.02), (q[0], 0.3, q[1] + 0.02), (q[0], -0.27, q[1] + 0.02)])
+            k.face([(p[0], -0.27, p[1] - 0.12), (p[0], -0.27, p[1] + 0.02), (q[0], -0.27, q[1] + 0.02), (q[0], -0.27, q[1] - 0.12)])
+        turn = np.linspace(0.84, math.pi - 0.84, 11)
+        rim = [oval(0.2, t) for t in turn] + [oval(0.03, t) for t in turn[::-1]]
+        s8.relief(k, rim, d + 0.1)
+        for s in (-1, 1):
+            v.swag(k, a + s * 1.5, 7.56, 1.32, 0.58, d + 0.14, 0.15, ends=False, n=9, flat=False)
+            v.volute(k, a + s * 2.1, 7.55, 0.2, d + 0.16)
+            s8.relief(k, [(a + s * 2.1 + x, z) for x, z in ((-0.12, 7.4), (-0.08, 6.75), (0.08, 6.75), (0.12, 7.4))], d + 0.1)
+        v.volute(k, a + 0.84, 7.86, 0.17, d + 0.2); v.volute(k, a - 0.84, 7.86, 0.17, d + 0.2)
+
+
+def parapet(k, m):
+    """White parapet of ovals over the entrance, from -m to m."""
+    y = -0.25
+    if k.lod == 2:
+        return
+    k.box(2 * m, 0.2, 0.14, 0, y, SHOP, bottom=False); k.box(2 * m, 0.24, 0.16, 0, y, SHOP + 0.96, bottom=True)
+    for s in (-1, 1):
+        k.box(0.3, 0.26, 1.12, s * (m - 0.15), y, SHOP)
+    v.carved(k, [(-m + 0.3, y), (m - 0.3, y)], SHOP + 0.14, 0.82, "ovals", 0.05)
+    with k.use("ovals"):
+        v.plane(k, s8.box_poly(-m + 0.3, SHOP + 0.14, m - 0.3, SHOP + 0.96), y + 0.05, (-m + 0.3, SHOP + 0.14), back=True)
+
+
+def terrace(k, f):
+    """The long white awning of the café, rolled out, in the frame of the whole front."""
+    with k.use("cloth"):
+        for a, b, y, z in ((BAY - 0.6, MID - HALF - 0.1, -0.1, 6.15), (MID - HALF + 0.05, MID + HALF - 0.05, -LOW - 0.1, 6.0), (MID + HALF + 0.1, f - BAY + 0.6, -0.1, 6.15)):
+            v.awning(k, (a + b) / 2, b - a, z, 5.4 + y, z - 4.15, 0.34, y, "cloth")
+            if not k.lod:
+                with k.use("zinc"), k.nocollide():
+                    k.box(b - a, 0.3, 0.16, (a + b) / 2, y - 0.1, z, bottom=True)
+                with k.use("iron"), k.nocollide():
+                    n = max(2, round((b - a) / 4))
+                    for i in range(n + 1):                                          # arms under the cloth
+                        x = a + 0.1 + (b - a - 0.2) * i / n
+                        k.beam((x, y - 0.1, z - 0.06), (x, -5.45, 4.12), 0.06, caps=False)
+
+
 def centre(k):
     """Five axes behind six giant columns on a ground floor that stands out. Origin: middle of the block, y = 0 its wall."""
     w = 2 * HALF
@@ -263,10 +324,10 @@ def centre(k):
     with k.use("trim"):
         for x in cols:
             with k.use("flutes"):
-                v.column(k, CAP - SHOP - 0.3, 0.37, x, -0.62, SHOP + 0.3, 1.15, 12 if not k.lod else 6)
+                v.column(k, CAP - SHOP - 0.3, 0.44, x, -0.62, SHOP + 0.3, 1.1, 11 if not k.lod else 6, 0.9)
             if k.lod < 2:
-                k.box(1.02, 1.02, 0.14, x, -0.62, SHOP)
-                k.lathe([(0.5, 0.14), (0.52, 0.22), (0.38, 0.31)], 10 if not k.lod else 6, x, -0.62, SHOP, crease=60)
+                k.box(1.12, 1.12, 0.14, x, -0.62, SHOP)
+                k.lathe([(0.55, 0.14), (0.58, 0.22), (0.45, 0.31)], 10 if not k.lod else 6, x, -0.62, SHOP, crease=60)
         path = [(-HALF, 0), (-HALF, -1.05), (HALF, -1.05), (HALF, 0)]
         k.sweep([(0, 0), (0.05, 0.05), (0.05, 0.55), (0.18, 0.68), (0.18, 0.84), (0, 0.92)], path, z=CAP)
         k.flat(s8.box_poly(-HALF, -1.05, HALF, 0), CAP + 0.9)
@@ -274,10 +335,11 @@ def centre(k):
             k.flat(s8.box_poly(-HALF, -1.05, HALF, 0), CAP, up=False)
         if k.lod < 2:
             for x in cols:
-                s8.urn(k, 2.05, x, -0.62, CAP + 0.9, n=6)
-            for x in xs:                                                            # bands with a meander below the windows of the second floor
-                with k.use("carved"):
-                    s8.block(k, x - 1.05, x + 1.05, 12.55, 13.0, 0.05)
+                v.vase(k, 1.5, x, -0.62, CAP + 0.9, 7)
+            for x in xs:                                                            # a meander below the windows of the second floor, teeth over those of the first
+                v.carved(k, [(x - 1.05, 0), (x + 1.05, 0)], 12.55, 0.45, "meander", 0.03)
+                v.carved(k, [(x - 1.05, 0), (x + 1.05, 0)], 11.72, 0.2, "teeth", 0.06, most=0)
+        v.spots(k, [x + s * 0.34 for x in cols for s in (-1, 1)], CAP + 0.9, -0.98)
     # ground floor of the block
     with k.at(0, front):
         for s in (-1, 1):
@@ -290,21 +352,7 @@ def centre(k):
             else:
                 arched_shop(k, a, 0.62, 2.5, 4.5)
             if k.lod < 2:
-                gable = [(-2.35, 6.75), (2.35, 6.75), (2.35, 7.95), (1.45, 7.95), (1.2, 8.25), (0.95, 8.42), (-0.95, 8.42), (-1.2, 8.25), (-1.45, 7.95), (-2.35, 7.95)]
-                with k.use("trim"):
-                    s8.relief(k, [(a + x, z) for x, z in gable], 0.16)
-                    k.face([(a + 2.35, 0.0, 7.95), (a + 2.35, 0.3, 7.95), (a - 2.35, 0.3, 7.95), (a - 2.35, 0.0, 7.95)])
-                with k.use("marble"):
-                    s8.relief(k, [(a + x, z) for x, z in ((-1.25, 7.35), (-0.95, 6.98), (0, 6.85), (0.95, 6.98), (1.25, 7.35), (1.0, 7.75), (0.6, 7.98), (-0.6, 7.98), (-1.0, 7.75))], 0.22)
-                if not k.lod:
-                    with k.use("trim"):
-                        for t in (-1, 1):
-                            s8.relief(k, v.rounded(a + t * 1.42, 7.42, 0.62, 0.72, 8).difference(v.rounded(a + t * 1.42, 7.42, 0.26, 0.34, 8)), 0.3)
-                            v.swag(k, a + t * 1.95, 7.35, 0.75, 0.22, 0.24, 0.24, n=3)
-                        gab = np.array(gable[2:-0 or None]) + (a, 0)
-                        for p, q in zip(gab[:-1], gab[1:]):                          # coping
-                            k.face([(p[0], -0.2, p[1] + 0.02), (p[0], 0.3, p[1] + 0.02), (q[0], 0.3, q[1] + 0.02), (q[0], -0.2, q[1] + 0.02)])
-                            k.face([(p[0], -0.2, p[1] - 0.14), (p[0], -0.2, p[1] + 0.02), (q[0], -0.2, q[1] + 0.02), (q[0], -0.2, q[1] - 0.14)])
+                cartouche(k, a)
                 for t in (-1, 1):
                     v.wall_lamp(k, a + t * 1.72, 3.6, s=1.15)
         m = 2 * AX - 2.27
@@ -314,10 +362,15 @@ def centre(k):
                 v.wall(k, 2 * m, SHOP - v.FOOT, [rect((a + b) / 2, 0.62 if n < 3 else 0.1, b - a, 5.9 if n < 3 else 6.42, "open") for a, b, n in parts], 0.3, 0, v.FOOT)
             for a, b, n in parts:
                 v.shop(k, a, b, 0.62 if n < 3 else 0.1, 6.52, n, 4.2, 0.3, frame="brass", bar=0.11, foot=0.15, door=1 if n == 3 else None)
+            if k.lod < 2:                                           # black board with the name and a small brass canopy over the entrance of the café
+                with k.use("board"):
+                    s8.relief(k, [(m + x, z) for x, z in ((-1.36, 4.4), (1.36, 4.4), (1.36, 4.64), (0.9, 4.64), (0.9, 5.2), (0.42, 5.62), (-0.42, 5.62), (-0.9, 5.2), (-0.9, 4.64), (-1.36, 4.64))], 0.12, 0.25)
+                with k.use("brass"):
+                    k.box(2.8, 0.8, 0.11, m, -0.12, 4.28, bottom=True)
             k.lamp(m, -0.6, 4.0, 5)
         with k.use("trim"):
             k.box(2 * m, LOW + 0.45, 0.4, 0, (LOW + 0.45) / 2 - 0.45, SHOP - 0.42, bottom=True)
-            s8.balusters(k, [(-m + 0.15, -0.25), (m - 0.15, -0.25)], 1.05, SHOP, step=0.42, post=2.4, w=0.28, r=0.12, n=5)
+            parapet(k, m - 0.1)
         with k.use("flat"):
             k.flat(s8.box_poly(-HALF + 0.2, 0, HALF - 0.2, LOW - 0.4), SHOP)
         with k.use("stone"):
@@ -343,8 +396,15 @@ def attic(k):
                         g = (-0.75, 0, 0.75) if 6 <= i <= 12 else (-0.42, 0.42)
                         ops += [rect(x + d, 23.2, 0.52, 1.3) for d in g]
                         if not k.lod:
-                            for s in (-1, 1):
-                                s8.block(k, x + s * 1.72 - 0.2, x + s * 1.72 + 0.2, CROWN, 24.95, 0.09)
+                            for s in (-1, 1):                                       # posts between the groups, with a plate of leaves and drops at the head
+                                if s < 0 or x > L - L / n:
+                                    c = x + s * L / n / 2
+                                    s8.block(k, c - 0.26, c + 0.26, CROWN, 24.95, 0.07)
+                                    with k.use("leafage"):
+                                        v.plane(k, s8.box_poly(c - 0.25, 24.4, c + 0.25, 24.9), -0.1, (c - 0.25, 24.4))
+                                    for t in (-0.42, 0.42):
+                                        v.plane(k, [(c + t - 0.05, 24.75), (c + t - 0.03, 24.05), (c + t + 0.03, 24.05), (c + t + 0.05, 24.75)], -0.05)
+                            v.carved(k, [(x - 1.05, 0), (x + 1.05, 0)], 24.56, 0.17, "teeth", 0.05, most=0)
                 v.plane(k, s8.box_poly(0, CROWN, L, PAR))
                 if k.lod == 0:
                     with k.use("glass"):
@@ -355,6 +415,7 @@ def attic(k):
                         for x in v.spread(0, L, n) if ops else []:
                             v.plane(k, s8.box_poly(x - 0.8, 23.2, x + 0.8, 24.5), -0.05, (0, 0), k.rng.random())
         for part in (line[:9], line[11:]):
+            v.carved(k, part, 25.28, 0.66, "garlands", 0.03)
             v.course(k, part, 24.95, 0.22, 0.2)
             v.course(k, part, PAR - 0.16, 0.18, 0.14)
             k.sweep([(0, 0.0), (-0.3, 0.0), (-0.3, -0.7)], part, z=PAR)
@@ -425,18 +486,33 @@ def pavilion(k):
                     p, q = ((w, 0), (w, d)) if s > 0 else ((-w, d), (-w, 0))
                     k.face([(*p, CROWN), (*q, CROWN), (*q, z1 + 0.75), (*p, z1 + 0.75)])
                 k.face([(w, d, CROWN), (-w, d, CROWN), (-w, d, z1 + 0.75), (w, d, z1 + 0.75)])
-            v.course(k, [(-w, d), (-w, 0), (w, 0), (w, d)], 26.0, 0.32, 0.3)
-            v.course(k, [(-w, d), (-w, 0), (w, 0), (w, d)], z1 + 0.58, 0.2, 0.2)
-            for x in (-7.15, -2.38, 2.38, 7.15):
+            piers = (-7.35, -2.38, 2.38, 7.35)
+            line = [(-w, d), (-w, 0)]
+            for x in piers:
+                line += [(x + a, b) for a, b in (((-0.82, 0), (-0.66, -0.3), (-0.3, -0.46), (0.3, -0.46), (0.66, -0.3), (0.82, 0)) if not k.lod else ((-0.8, 0), (-0.5, -0.44), (0.5, -0.44), (0.8, 0)))]
+            line += [(w, 0), (w, d)]
+            if k.lod == 2:
+                line = [line[0], line[1], *line[-2:]]
+            v.course(k, line, 26.0, 0.3, 0.3)                                       # the ledge swings round the piers
+            v.course(k, line, z1 + 0.58, 0.2, 0.14)
+            for i, x in enumerate(piers):
                 if k.lod == 2:
                     k.pyramid(s8.box_poly(x - 0.8, -0.5, x + 0.8, 1.0), 1.9, z1 + 0.5)
-                else:
-                    s8.block(k, x - 0.72, x + 0.72, CROWN, 26.6, 0.42)
-                    s8.block(k, x - 0.84, x + 0.84, 26.35, 26.65, 0.56)
-                    with k.at(x, 0.15):
-                        k.box(1.2, 1.0, 1.1, z=26.65)
-                        k.frustum(s8.box_poly(-0.42, -0.42, 0.42, 0.42), 0.55, 0.75, 27.75)
-                        k.lathe([(0.3, 28.25), (0.37, 28.5), (0.27, 28.85), (0.1, 29.15), (0, 29.25)], 6)
+                    continue
+                shape = line[2 + i * (len(line) - 4) // 4:2 + (i + 1) * (len(line) - 4) // 4]
+                k.prism([*shape, (x + 0.8, 0.2), (x - 0.8, 0.2)], CROWN, z1 + 0.6)
+                v.mask(k, x, 25.35, 0.62, 0.86, 0.12, -0.46, (0.6, 1.1, 0.6))
+                with k.at(x, 0.05):                                                 # stepped top like a pine cone
+                    k.box(1.1, 1.0, 0.85, z=z1 + 0.75)
+                    k.box(1.26, 1.16, 0.13, z=z1 + 1.55, bottom=True)
+                    if not k.lod:
+                        with k.use("leafage"):
+                            v.plane(k, s8.box_poly(-0.5, z1 + 0.8, 0.5, z1 + 1.5), -0.515, (-0.5, z1 + 0.8))
+                    k.lathe([(0.42, z1 + 1.68), (0.5, z1 + 1.78), (0.47, z1 + 1.95), (0.33, z1 + 2.05), (0.39, z1 + 2.13), (0.35, z1 + 2.28), (0.2, z1 + 2.38), (0.24, z1 + 2.44), (0.15, z1 + 2.55), (0, z1 + 2.62)]
+                            if not k.lod else [(0.46, z1 + 1.68), (0.4, z1 + 2.2), (0, z1 + 2.62)], 8 if not k.lod else 5, crease=40)
+            for x0, x1 in zip(piers[:-1], piers[1:]):                               # parapet of scrolls and a band of garlands over the windows
+                v.carved(k, [(x0 + 0.82, 0), (x1 - 0.82, 0)], 26.4, 0.85, "scrolls", 0.03)
+                v.carved(k, [(x0 + 0.82, 0), (x1 - 0.82, 0)], 25.56, 0.42, "garlands", 0.06)
             if not k.lod:
                 for x in (-4.75, 0, 4.75):
                     for s in (-1, 1):
@@ -511,19 +587,17 @@ def build(k):
     v.course(k, pts, STR - 0.05, 0.16, 0.1, mat="trim") if k.lod == 0 else None
     v.course(k, pts, 17.58, 0.15, 0.14, mat="trim") if k.lod < 2 else None
     v.course(k, pts, TOP, 0.22, 0.14, mat="trim") if k.lod < 2 else None
-    for i, (p, q) in enumerate(zip(line[:-1], line[1:])):
-        L = float(np.linalg.norm(q - p))
-        with k.along(p, q):
-            if L > 1:
-                frieze(k, L, i > 3)
+    v.carved(k, pts, 21.16, 0.84, "scrolls", 0.03)                                  # leaf scrolls round the whole house, a row of small consoles under the cornice
+    v.course(k, pts, 21.06, 0.1, 0.07, mat="trim") if not k.lod else None
+    v.carved(k, pts, 22.02, 0.27, "teeth", 0.16)
     with k.use("trim"):
         for p, q in zip(line[:-1], line[1:]):
             with k.along(p, q) as L:
                 v.plane(k, s8.box_poly(0, 22.0, L, CROWN), 0)
     v.crown(k, pts, CROWN - 0.62, 0.66, 0.85, mat="trim")
-    if not k.lod:
-        with k.use("trim"), k.nocollide():
-            s8.modillions(k, pts[4:], 1.05, 0.3, 0.61, 0.22, CROWN - 0.57, False, inset=0.5)
+    with k.along(*SIDES["front"]):
+        terrace(k, f)
+        v.spots(k, [x for x in v.spread(BAY, f - BAY, 15) if abs(x - MID) > HALF], CROWN + 0.03, -0.55)
     attic(k)
     turret(k, "west", "front", 0, 0, 0); turret(k, "front", "east", 0, 0, 0)
     roofs(k); north(k)

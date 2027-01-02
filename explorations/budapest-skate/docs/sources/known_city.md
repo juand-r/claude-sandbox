@@ -23,6 +23,10 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 | anker_house | Anker palace, Deák Ferenc tér 6 | r12944 | added on 2 January 2027; measured in one photograph, compared with it from the same place |
 | kalvin_roofs | roof of the tram stop and three glass shells of Kálvin tér | w409239588, w409239589, w409239592; the long roof is not on the map | added on 2 January 2027; measured in one photograph, compared with it from the same place |
 | szabadsag_fountain | interactive fountain of Szabadság tér ("Kerengő") | no house; outline w223261686 | added on 2 January 2027; rows of jets, one can skate through |
+| karoly_korut_2 | Corner house Károly körút 2 / Kossuth Lajos utca at the crossing of Astoria | w228693186 | new in round 6b |
+| muzeum_korut_1 | Múzeum körút 1/b and 3, the two houses beside the Hotel Astoria | w241524022, r3257753 | new in round 6b |
+| vorosmarty_1 | Vörösmarty tér 1, glass house of 2007 | w239339482 | new in round 6b |
+| szervita_square | Szervita Square Building, glass house of about 2021 | w519696082 | new in round 6b; also takes away a small house of the footprint table in the middle of the square that is not there |
 | lutheran_deak | Lutheran church, Deák tér 4 | w24322299 | not begun |
 | wenckheim_palace | Wenckheim palace, Reviczky utca 1 | w254044422 | not begun |
 
@@ -49,10 +53,10 @@ Not done before the pause of 28 December: the packing of the three regions in th
 Overlap of the plans with houses that are not replaced (width of cornices, or small errors of the map): University church with r15843 15 m2 and with r15839 6 m2, Franciscan church with r3295073 11 m2, Hotel Astoria with w241524011 6 m2,
 Orthodox cathedral with w248922985 and r3349874 5 m2 each. The others have none. Walls that flicker would show up there first.
 
-Weak points that a next round could repair: ledges and depth of the arcade of the Hotel Astoria; the portal of the University church (a photograph from near is missing); the place of the tower of the Franciscan church (two metres);
+Weak points that a next round could repair: the carving of the portal of the University church (the street photographs show its outline and colour only); the place of the tower of the Franciscan church (two metres);
 the pattern of the tiles of the Thonet house; everything that faces the yards.
 
-A lesson for models: the renderer draws the pattern `panes` only on windows (`kind="window"`). On doors, tiles and other walls `paving` gives the same grid. The preview of the kit shows no patterns at all, so this is only seen with `tools/model.mjs`.
+A lesson for models: until round 6b the renderer drew the pattern `panes` only on windows (`kind="window"`), so doors, tiles and other walls have `paving` for the same grid. The preview of the kit shows no patterns at all, so this is only seen with `tools/model.mjs`.
 The four materials that had this fault (`folk`, `under`, `canopy` of the Rózsavölgyi house, `carved` of the Servite church) were repaired in the second look.
 
 ### Second look, 28 December, 18:38 to 19:00 UTC
@@ -67,7 +71,38 @@ Somebody else than the modeller put photographs and pictures of the renderer sid
 - **Thonet house:** net of tiles with a mesh of 15 cm instead of 27 cm, which was about twice as coarse as in the photograph.
 - **Servite church:** the bronze on the right beside the door was a bust; it is now the horse with the wounded hussar and two others, in free plain shapes.
 
-Looked for and not found: a photograph of the front of the University church after 2020. The CC0 pictures of 2025 with "Egyetem tér" in their titles show the inside of the university.
+Looked for and not found then: a photograph of the front of the University church after 2020 (found in the third look). The CC0 pictures of 2025 with "Egyetem tér" in their titles show the inside of the university.
+
+### Third look, round 6b, 2 January 2027
+
+The person who ordered the game had looked at pictures of these buildings and missed details. Each of the ten was put beside its newest photographs again and the differences were written down before anything was changed. What came of it, for all ten:
+
+- **Carved ornament.** Friezes, garlands, rows of leaves and the little teeth under cornices are drawn by the shader (pattern `carved` of the kit), capitals, consoles, vases and statues are shapes. See "Ornament, figures and ironwork" in `LANDMARK_KIT.md`.
+- **Windows** have painted frames, curtains or blinds and rooms behind the glass.
+- **Freshly painted fronts are clean.** Dark wedges and smudges on large walls came from baked light that was taken at the corners of the wall squares behind a hood or a pilaster; it is now taken a little in front of the wall.
+- **Names of today** are letters of the layer of signs (`pipeline/places_own.json`, "landmarks"; `STREET.md`), not part of a model.
+- **Török bank house:** the mosaic is drawn by hand in flat shapes with the photograph open beside it (`shared_torok_mosaic.py`).
+- **University church:** the front as it is since the repainting of 2020, from street photographs of March and April 2026: plinth of pale plaster with a strip of reddish limestone at the ground, portal of bare brown-grey stone, window bars of brown wood.
+- **Orthodox cathedral:** the portal was a guess in dark red marble. A street photograph of 29 October 2026 shows it: two stout columns on high pedestals, pilasters beside them, a low gable, all of pale pink limestone, and a door with a flat arched head.
+- **Gerbeaud house:** the red-brown fields over the two side doors are wide lying ovals under garlands.
+
+Four houses became models, because they fill much of the view and the rules for ordinary houses cannot show them: the corner house Károly körút 2 (pink, arcade, oriel and a pavilion with a dome, opposite the hotel), Múzeum körút 1/b and 3 (beside the hotel),
+Vörösmarty tér 1 (the whole western side of the square is a net of steel tubes over glass) and the Szervita Square Building (the whole northern side of the square is glass with upright fins).
+The other neighbours that stand within about sixty metres are entries at the end of `landmark_facades` in `facades.json`, thirty of them, each with the photograph that it was read from.
+
+Guessed in the new models: the rear of all four, the ground floors of Múzeum körút 1/b and 3, the order of wide and narrow panes of the Szervita Square Building, what stands on the roof of Vörösmarty tér 1.
+
+Street photographs were used for looking only: © Grab and KartaView Contributors, CC BY-SA 4.0. Numbers of the pictures that were used:
+
+| place | pictures (day) |
+|---|---|
+| Vörösmarty tér | 2626304595 (30 September 2025), 2630036630 (24 April 2026), 2630395887 (26 May 2026), 2630948492 (3 June 2026), 2632954058 (2 September 2026), 2633078101 (7 September 2026), 2634404901 (21 September 2026), 2635115209 (30 October 2026) |
+| Szervita tér | 2627160490 (10 November 2025), 2627560475 (27 November 2025), 2631204163 (21 April 2026), 2630370139 (29 May 2026), 2631687035 (17 July 2026), 2632953881 (2 September 2026) |
+| Petőfi tér and Március 15. tér | 2629813063 (27 February 2026), 2630405413 (27 May 2026), 2630454462 (12 May 2026), 2635110533 (29 October 2026, portal of the cathedral) |
+| Ferenciek tere | 2630759828 (15 May 2026), 2631664326 (15 July 2026), 2635115384 (30 October 2026) |
+| Kálvin tér | 2630621167 (7 April 2026), 2627888504 (4 December 2025), 2629820625 (18 March 2026) |
+| Egyetem tér | 2623699918 (7 April 2025), 2629816868 (6 March 2026), 2630621241 (7 April 2026), 2630759767 (15 May 2026), 2635115393 (30 October 2026) |
+| Astoria | 2630041697 (27 April 2026), 2632798479 (28 August 2026) |
 
 ## Photographs
 
@@ -121,7 +156,7 @@ Guessed: distance of the jets (0.27 m), the gaps in the middle of the sides, the
 | Török-bankház (1906), Szervita tér, 2017 Belváros-Lipótváros | 2017 | Globetrotter19 | CC BY-SA 3.0 |
 | Török bankhaz 01 | 2014 | Brunner Attila | CC BY-SA 3.0 |
 
-The mosaic in the gable (by Miksa Róth) is a free drawing of about 60 plain shapes in the same order and colours, not a copy. Guessed: everything behind the front.
+The mosaic in the gable (by Miksa Róth) is a free drawing in plain shapes in the same order and colours, made by hand, not a copy. Guessed: everything behind the front.
 
 ### rozsavolgyi_house
 
@@ -167,7 +202,7 @@ Guessed: the yard, the side to Aranykéz utca, height and slope of the roofs. Th
 | Astoria Szálló Budapest 2023 áprilisi képek 1 to 5 | 2023 | 12akd | CC BY-SA 4.0 |
 | Hotel Astoria, 2016 Budapest | 2016 | Globetrotter19 | CC BY-SA 3.0 |
 
-Guessed: the depth of the arcade, the number of axes to Magyar utca (four are seen), the yard, the roof towards the yard. The letters of the name on the frieze and on the roof are left out. The lower parts of the hotel in Magyar utca (w241524011, w241524003) keep the look of the city.
+Guessed: the depth of the arcade, the number of axes to Magyar utca (four are seen), the yard, the roof towards the yard. The lower parts of the hotel in Magyar utca (w241524011, w241524003) keep the look of the city.
 
 ### orthodox_cathedral
 
@@ -182,7 +217,7 @@ Guessed: the depth of the arcade, the number of axes to Magyar utca (four are se
 
 The second helmet: missing in the photographs of 2010 to 2016 (a box of boards stands in its place), complete in those of 2021 and later. It is nearly black, the old one is green.
 
-Guessed: number of windows of the nave and the choir, the door and the steps, all walls towards the yards. All heights may be wrong by up to four per cent, because the place of the camera on the bridge is not known better.
+Guessed: number of windows of the nave and the choir, the steps before the door, all walls towards the yards. All heights may be wrong by up to four per cent, because the place of the camera on the bridge is not known better.
 
 ### franciscan_church
 
@@ -229,3 +264,37 @@ behind trees: apricot fields, cream pilasters, pale stone, gilded sunburst. The 
 The aerial photograph shows one roof of tiles from the gable between the towers to the choir; the wing of the university meets it at the same height. Eave and ridge of the nave (20.8 and 27.3 m) are set so that they agree with the height data and may be two metres off.
 
 Guessed: the portal (bushes hide it in every photograph that was found), the blind windows and pilasters at the outer sides of the towers behind the first ones, all walls behind the towers, the windows of the nave.
+
+### karoly_korut_2, muzeum_korut_1 and the crossing at Astoria
+
+| title | year | maker | licence |
+|---|---|---|---|
+| Cornerhouse. - 2 Karoly Blvd, 2016 Budapest | 2016 | Globetrotter19 | CC BY-SA 3.0 |
+| Danubius Hotel Astoria (Budapest) - Sep 2024 | 2024 | Cabeza2000 | CC BY-SA 4.0 |
+| Astoria Szálló Budapest 2023 áprilisi képek 1 to 5 | 2023 | 12akd | CC BY-SA 4.0 |
+| Hotel Astoria (Budapest) 01, 02 | 2025 | Derbrauni | CC BY 4.0 |
+| Budapest, Astoria, 26; Budapest, Astoria, Könyvudvar; Budapest, Astoria, East-West Business Center, 1 and 2; Budapest, Károly körút 1, 3 and 13 | 2025 | Christo | CC0 |
+| Budapest Pride 20250628 (152802, 153022, 153545, 153733, 153747, 153753, 153825, 153934) | 2025 | Vauia Rex | CC0 |
+
+### vorosmarty_1, szervita_square
+
+| title | year | maker | licence |
+|---|---|---|---|
+| 97. Feier Buchwoche, Vörösmartyplatz 1, 2026 Lipótváros | 2026 | Globetrotter19 | CC BY-SA 4.0 |
+| Street photographs of KartaView, see the table above | 2025, 2026 | Grab and KartaView Contributors | CC BY-SA 4.0 |
+
+### Neighbours that are entries of facades.json
+
+Their photographs stand in the entry itself (`photo`). Those from Wikimedia Commons:
+
+| title | year | maker | licence |
+|---|---|---|---|
+| Budapest, house 3 Vörösmarty Square | 2024 | Dguendel | CC BY 4.0 |
+| 97. Feier Buchwoche, Vörösmartyplatz 5 und 4, 2026 Lipótváros | 2026 | Globetrotter19 | CC BY-SA 4.0 |
+| Kristóf Platz 4, 2020 Budapest | 2020 | Globetrotter19 | CC BY-SA 3.0 |
+| Former Phönix Life Insurance HQ, 2018 Belváros-Lipótváros | 2018 | Globetrotter19 | CC BY-SA 3.0 |
+| Budapest, house 2 Ferenciek tere, photo 2 | 2024 | Dguendel | CC BY 4.0 |
+| Budapest, the houses 1 and 3 Kossuth Lajos utca | 2024 | Dguendel | CC BY 4.0 |
+| ELTE University Library, Ferenciek tere, Budapest (33166223483) | 2017 | Dimitris Kamaras | CC BY 2.0 |
+| Kálvin Platz 7, NW, 2021 Ferencváros | 2021 | Globetrotter19 | CC BY-SA 3.0 |
+| Királyi Pál Straße 20, 2021 Belváros-Lipótváros | 2021 | Globetrotter19 | CC BY-SA 3.0 |

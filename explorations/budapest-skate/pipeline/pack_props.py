@@ -37,6 +37,8 @@ SEATS, ROUND_SEAT, TOO_STEEP = ("bench", "table", "picnic", "chess", "bin"), 0.8
 GROUND_CAR = 3.8                                                   # degrees by which a car leans that stands with two wheels on the kerb
 TIPPED = (17.0, 8.5)                                              # degrees: where the ground is steeper lengthways or sideways nobody parks; there a wall is missing on the map
 TASK_ROOM = 1.0                                                    # metres round the start, a gate or a blot of a task without a parked car: he is 0.84 m wide and turns there
+OVAL = ("Vörösmarty tér",)                                         # stations whose stairs have a parapet of pale stone with oval openings (photograph of 3 June 2026)
+BARRED = ("Astoria",)                                             # stations whose stairs have a railing of bars round them and not a parapet of granite (photographs of 2023 to 2025, docs/sources/known_city.md)
 CONTAINER = {"glass": "glass_green", "plastic": "plastic_yellow", "paper": "paper_blue"}
 
 
@@ -172,7 +174,8 @@ def others(c, o, metro, mount):
     s = d[np.isin(d["kind"], [i for i, v in metro.items() if v == "stairs"]) & (d["building"] == 0)]
     way = np.where(np.isfinite(s["dir"]), s["dir"], 0)              # dir: the way down; the model leads down towards +y
     e, n, way, there = stairs_places.fit(s["e"], s["n"], way)
-    c.add("metro_stairs", e[there], n[there], (way[there] + 180) % 360)
+    kind = np.select([np.isin(s["station"], BARRED), np.isin(s["station"], OVAL)], [K.NUMBER["metro_stairs_bars"], K.NUMBER["metro_stairs_oval"]], K.NUMBER["metro_stairs"])
+    c.add(kind[there], e[there], n[there], (way[there] + 180) % 360)
     a = np.radians(way)
     post = onto_pavement(np.column_stack([e - np.sin(a) * 0.6 + np.cos(a) * 2.0, n - np.cos(a) * 0.6 - np.sin(a) * 2.0]), np.full(len(e), 8.0))
     c.add("metro_sign", post[:, 0], post[:, 1], (way + 180) % 360)

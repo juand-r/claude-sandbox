@@ -23,6 +23,8 @@ const WAYS = {
   white_house: { 'colonnade on the quay': [[-41.5, 2.4, -0.1], [41.5, 2.4, 0]] },
   buda_vigado: { 'between the columns of the porch to the door': [[0, -11, 0], [0, -3.3, 0]] },
   hilton_budapest: { 'under the entrance roof, along the front': [[-2, -28.5, -1.7], [19, -28.5, -1.7]], 'under the entrance roof to the door': [[8.3, -34, -1.7], [8.3, -26.2, -1.7]] },
+  hotel_astoria: { 'arcade round the corner, in between two pillars': [[-16.75, -1.5, 0.03], [-16.75, 2.15, 0.03], [3, 2.15, 0.03], [-18.3, 2.15, 0.03], [-19, 18.5, 0.03]] },
+  szervita_square: { 'behind the columns, two sides': [[20.81, 19.54, 0], [17.98, 4.06, 0], [17.37, 2.95, 0], [16.83, 2.58, 0], [15.83, 2.31, 0], [-6.8, 1.72, 0], [-23.01, 3.62, 0]] },
   erkel_theatre: { 'before the doors under the canopy': [[-22, 2, 0], [-11, -0.7, 0], [0, -1.6, 0], [11, -0.7, 0], [22, 2, 0]] },
   corvin_passage: { 'from the boulevard to the cinema': [[0, -3, 0.1], [0, 12, 0], [0, 28, -0.2]], 'beside the pillar of the arch': [[4.87, 1, 0], [4.87, 6.5, 0], [2, 6.5, 0]] },
 };

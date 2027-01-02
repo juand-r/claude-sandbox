@@ -27,6 +27,7 @@ COLOURS = {
     "coffee_green": ("#28493b", "#edeae0", "#1b3329"), "post": ("#2f5d3f", "#e6d06a", "#234630"), "parlour": ("#6d4a5d", "#f0e8e4", "#4d3341"), "iron_frame": ("#dde2e1", "#1f2928", "#1d2021"), "on_dark_cloth": ("#2b3036", "#e6dfcd", "#2b3036"), "on_pale_cloth": ("#d9d2c0", "#3a2c26", "#d9d2c0"),
     "tomato": ("#c33a2b", "#f6f1e6", "#ead2c2"), "carved": ("#dedbd4", "#a39e93", "#8f8a7f"),                          # carved: grey letters of stone on a pale wall (Urania)
     "bluish_metal": ("#1c1d1f", "#9fb6c2", "#3b3d3f"),
+    "mint": ("#23262a", "#55e0ae", "#23262a"),
 }
 ON_CLOTH = ("on_dark_cloth", "on_dark_cloth", "on_pale_cloth", "on_dark_cloth")        # letters on the awnings of the houses, in the order of AWNINGS in web/src/world/facade/surfaces.js: red, green, sand, dark grey
 NUMBER_OF = {n: i for i, n in enumerate(COLOURS)}

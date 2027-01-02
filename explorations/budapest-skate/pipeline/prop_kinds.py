@@ -204,6 +204,9 @@ KINDS = {
     "roof_baroque": ("attic", 620, "white stack of an old house in the Castle, 1.25 x 1.0 x 1.95, wide head on brackets"),
     # ---- added last, so that the numbers above stay (files of the city hold them)
     "lamp_mast_ornate": ("lamps", 900, "squares of the inner city: iron mast with the foot of a candelabra and a crook with scrolls, one lamp with a hat 9.0 high, 1.6 before the mast"),
+    "lamp_four_arms": ("lamps", 1000, "boulevards, at Astoria: column of cast iron with a heavy foot, 11.2 high, four arms with scrolls and bell-shaped lamps, light at 8.45, 0.92 from the column"),
+    "metro_stairs_bars": ("stops", 400, "stairs to an underpass, as at Astoria: outline of metro_stairs, a stone kerb 0.3 high and on it a railing of upright bars, 1.08 high in all"),
+    "metro_stairs_oval": ("stops", 400, "entrance of the first underground railway, Vörösmarty tér: outline of metro_stairs, parapet of pale stone with upright oval openings, iron lamps with yellow globes at the corners"),
 }
 NAMES = list(KINDS)
 NUMBER = {n: i for i, n in enumerate(NAMES)}
@@ -225,7 +228,7 @@ TINT = {n: i for i, n in enumerate(TINTS)}
 
 # (array of objects.pkl, name of its kind) -> kinds of props, one of them chosen by chance, but always the same one for the same place.  A name twice is twice as likely.
 FROM = {
-    ("lamp", "mast"): ["lamp_mast", "lamp_mast", "lamp_mast_old"], ("lamp", "ornate_mast"): ["lamp_mast_ornate"], ("lamp", "double_mast"): ["lamp_double"], ("lamp", "high_mast"): ["lamp_high"], ("lamp", "pole"): ["lamp_pole"], ("lamp", "park"): ["lamp_park"],
+    ("lamp", "mast"): ["lamp_mast", "lamp_mast", "lamp_mast_old"], ("lamp", "ornate_mast"): ["lamp_mast_ornate"], ("lamp", "four_arms"): ["lamp_four_arms"], ("lamp", "double_mast"): ["lamp_double"], ("lamp", "high_mast"): ["lamp_high"], ("lamp", "pole"): ["lamp_pole"], ("lamp", "park"): ["lamp_park"],
     ("lamp", "candelabra"): ["lamp_candelabra"], ("lamp", "large_candelabra"): ["lamp_candelabra_large"], ("lamp", "wire"): ["lamp_wire"], ("lamp", "wall_lantern"): ["lamp_wall_lantern"], ("lamp", "wall"): ["lamp_wall"], ("lamp", "low"): ["lamp_low"],
     ("signal", "pedestrian"): ["signal_pedestrian"], ("signal", "vehicle"): ["signal_vehicle"], ("signal", "vehicle_arm"): ["signal_arm"],
     ("sign", "stop"): ["sign_stop"], ("sign", "give_way"): ["sign_give_way"], ("sign", "crossing"): ["sign_crossing"], ("sign", "one_way"): ["sign_one_way"], ("sign", "no_entry"): ["sign_no_entry"], ("sign", "zone_30"): ["sign_zone_30"],

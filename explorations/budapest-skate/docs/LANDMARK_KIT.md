@@ -172,7 +172,9 @@ The primitives leave out what is too small by themselves (the second largest dim
 feature, `k.small(w, d, h)` answers whether a part would be dropped, `k.seg(n)` reduces a number of segments. For level 2 it is often better to write
 `if k.lod == 2: ...` with a few boxes: the silhouette matters, nothing else. Every level must define the same materials in the same order (put them at the top).
 
-The light is baked per corner, and `export` splits faces where the light changes, so big flat walls are fine.
+The light is baked per corner, and `export` splits faces where the light changes, so big flat walls are fine. A corner of a large face stands for a large part of the wall, therefore its light is the brighter one of two: that of the place itself and that of a
+place up to 45 cm in front of it (`LIFT_FROM`, `LIFT_SHARE`, `LIFT_MOST` in `kit.py`). Without this a hood, a console or a pilaster that just covers the corner of a wall square makes the whole square dark: dirty patches beside windows, dark wedges beside
+the pilasters at a corner. For the same reason large walls between mouldings are laid out in squares (`wall`, `field` and `cells` of `landmarks/shared_known_city.py`): a wall that has corners at its edges only, all of them under a ledge, is dark all over.
 
 `pack_landmarks.py` repairs two things that no script has to care about, without touching geometry, collision mesh or files in `web/data/landmarks`:
 
@@ -207,6 +209,30 @@ So a model needs no thick posts or extra sheets at level 1 for the sake of colli
     python mend_landmark.py <folder> example            a new collision mesh for a finished file, without baking the light again (seconds; levels 0 to 2 stay byte for byte)
     python ../tests/landmark_solids.py -v [example]      square metres of visible wall that one can pass, of invisible wall, and of gaps in floors; without names all
     node --test ../tests/landmark_ways.test.mjs          gates, arcades, tunnels and the lanes and railings of the bridges
+
+## Ornament, figures and ironwork
+
+What makes a rich front of 1750 to 1914 look rich from across the street. All of it is in `landmarks/shared_known_city.py`; each function says in its first line what it draws.
+
+| To show | Use | Costs |
+|---|---|---|
+| frieze, egg and dart, teeth under a cornice, meander, garlands in a row, braid | `carved(k, path, z, h, mat)`, upright or slanting on a wall `ribbon(k, a, b, w, mat)`; material with `pattern="carved"` and a `motif` | 2 triangles a side |
+| wrought iron with scrolls | material `lattice` with `scrolls=True`; `rail`, `balcony`, `ironwork`, for a railing that swells outwards `bulging_rail` | 2 to 8 triangles a side |
+| fence of upright bars with points | `bars`: real bars near by, a sheet farther away | 6 triangles a bar |
+| saint, monk, nun, bishop, madonna, angel, woman | `figure(k, x, y, z, h, kind)`; the folds of the robe come from a material `folds` (pattern `corrugated`), not from triangles | 420 to 620 |
+| relief with several people | `scene(k, people)` | 900 |
+| mask, wreath, garland that hangs free, scroll of a frame, vase with a lid, small lump for leaves and heads | `mask`, `wreath`, `festoon`, `volute`, `vase`, `bud` | 8 to 240 |
+| Corinthian column | `column`; a fluted shaft is a material of planks 16 cm wide | 200 |
+| mosaic, painted tiles, coat of arms, any picture in flat colours | `seen(shapes)` cuts shapes painted one over the other so that they lie side by side in one plane, `inlay(k, parts, at)` draws them on any plane | as many as the picture needs: 5,500 for the mosaic of the Török bank house (`shared_torok_mosaic.py`), 1 to 2 for a tile |
+
+Rules that came from looking at twelve houses beside their photographs:
+
+- White paint: nothing lighter than about `#dcd8d1`. In the sun of the game lighter walls burn out and lose every moulding.
+- Ornament is seen by its ground: `color2` of a carved band is the dark between the leaves, about a third darker than the stone, or dark brown where the photograph shows soot in the hollows.
+- Roughness up to 0.7 stays clean, above it the renderer grows soot and streaks. A restored front gets `PAINT` (0.68).
+- A shape that is seen from below needs its underside (`bottom=True`); the preview shows a missing one in magenta.
+
+Letters of today (names of shops, hotels, letters on an iron frame on the roof) are not part of a model, because shops change. They stand in the part `landmarks` of `pipeline/places_own.json` (`docs/STREET.md`). Letters in stone that belong to the architecture are made in the model.
 
 ## Materials
 

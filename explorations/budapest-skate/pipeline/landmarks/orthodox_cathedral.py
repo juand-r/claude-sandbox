@@ -34,16 +34,23 @@ CHOIR = [(10.05, 31.75), (7.06, 36.1), (2.5, 38.75), (-2.5, 38.75), (-7.2, 36.3)
 
 
 def materials(k):
-    k.material("white", "#d6d4ce", rough=v.PAINT, vary=0.05)
-    k.material("blocks", "#d5d3cc", rough=v.PAINT, pattern="ashlar", size=(1.7, 0.62), line=0.018, color2="#aeaca5", vary=0.05)
-    k.material("rustic", "#d1cfc8", rough=v.PAINT, pattern="planks", size=(30.0, 0.5), line=0.045, color2="#989690", vary=0.05)
-    k.material("glyph", "#d2d0c9", rough=v.PAINT, pattern="planks", size=(0.17, 40.0), line=0.04, color2="#96948d", vary=0.04)
-    k.material("ochre", "#a28d66", vary=0.16)
-    k.material("shade", "#c3c1bb", rough=v.PAINT, vary=0.05)
-    k.material("glass", "#3d464c", rough=0.12, kind="window", pattern="panes", size=(0.36, 0.5), color2="#22262a", line=0.04, lit=0.3)
+    k.material("white", "#dbd8d1", rough=v.PAINT, vary=0.04)
+    k.material("blocks", "#dfddd6", rough=v.PAINT, pattern="ashlar", size=(1.7, 0.62), line=0.018, color2="#b4b1a9", vary=0.04)
+    k.material("rustic", "#d8d4cd", rough=v.PAINT, pattern="planks", size=(30.0, 0.5), line=0.045, color2="#9c9992", vary=0.04)
+    k.material("glyph", "#d8d5ce", rough=v.PAINT, pattern="planks", size=(0.17, 40.0), line=0.04, color2="#9a978f", vary=0.04)
+    k.material("ochre", "#b19a6e", vary=0.16)
+    k.material("shade", "#cbc8c0", rough=v.PAINT, vary=0.04)
+    k.material("teeth", "#dad6cf", rough=v.PAINT, pattern="carved", motif="teeth", size=(1.2, 1.0), color2="#7b776f", vary=0.03)
+    k.material("roses", "#dad6cf", rough=v.PAINT, pattern="carved", motif="rosettes", size=(1.2, 1.0), color2="#9a958b", vary=0.03)
+    k.material("leafage", "#b9a478", pattern="carved", motif="leaves", size=(0.5, 1.0), color2="#6f5f40", vary=0.1)
+    silver = dict(rough=0.5, metal=0.3, pattern="carved", color2="#2b2c2b", vary=0.1)
+    k.material("silver", "#a3a59f", motif="scroll", size=(1.0, 1.0), **silver)
+    k.material("beads", "#a3a59f", motif="eggs", size=(0.7, 1.0), **silver)
+    k.material("glass", "#3d464c", rough=0.12, kind="window", pattern="panes", size=(0.54, 0.7), color2="#22262a", line=0.045, lit=0.3)
     k.material("louvre", "#40352f", pattern="planks", size=(5.0, 0.17), line=0.05, color2="#1f1613", vary=0.12)
     k.material("door", "#4b3226", rough=0.5, pattern="paving", size=(0.52, 0.9), line=0.06, color2="#33211a", vary=0.1)
-    k.material("marble", "#8f7167", rough=0.45, vary=0.2)
+    k.material("marble", "#7d564e", rough=0.45, vary=0.14)                             # two plaques beside the door
+    k.material("rose", "#bda79b", rough=0.6, vary=0.14)                                # pale pink limestone of the portal
     k.material("green", "#50594a", rough=0.6, metal=0.15, vary=0.24)
     k.material("black", "#393536", rough=0.5, metal=0.3, vary=0.16)
     k.material("zinc", "#83857f", rough=0.5, metal=0.3, vary=0.14)
@@ -110,13 +117,13 @@ def window(k, o, w=0.22, d=0.12, impost=None, key=True):
 
 def lower(k):
     """Ground storey with joints, main storey, both in three planes; what stands on them."""
-    end = STR if k.lod < 2 else UP
+    end = STR if not k.lod else UP - 0.05                           # the string course between them is left out from level 1 on
     top = CAP + 0.05 if k.lod < 2 else C1
     # middle
     with k.at(0, MY, 0):
-        door = (s8.box_poly(-1.05, 0.35, 1.05, 3.85), "door")
+        door = v.seg(0, 0.35, 2.3, 3.0, 0.32, "door", 5)
         with k.use("rustic"):
-            v.wall(k, 2 * MID, end - v.FOOT, [door], 0.5, -MID, v.FOOT, reveal="marble")
+            v.wall(k, 2 * MID, end - v.FOOT, [door], 0.5, -MID, v.FOOT, reveal="rose")
         big = v.arch(0, 8.0, 2.15, 4.95, "glass", 9)
         with k.use("white"):
             v.wall(k, 2 * MID, top - UP + 0.05, [big], 0.35, -MID, UP - 0.05)
@@ -185,7 +192,8 @@ def lower(k):
     p = front_path(0.0)
     with k.use("plinth"):
         if k.lod < 2:
-            v.course(k, p, v.FOOT, 0.8 - v.FOOT, 0.13)
+            for half in (p[:6] + [(-1.3, MY)], [(1.3, MY)] + p[6:]):       # not in front of the door
+                v.course(k, half, v.FOOT, 0.8 - v.FOOT, 0.13)
     with k.use("white"):
         v.course(k, p, STR, UP - STR, 0.26)
         if not k.lod:
@@ -193,42 +201,55 @@ def lower(k):
 
 
 def portal(k):
-    """Porch: two columns of red marble on pedestals, pilasters behind them, a gable with a dark roof."""
+    """Portal of pale pink limestone, from the street photograph of 29 October 2026: two stout columns on high pedestals, pilasters behind and beside them,
+    an entablature that runs round both, a low gable with a roof of green sheet metal, a door with a flat arched head, two dark plaques."""
+    W, X, P, H, TOP, UPG = 4.3, 2.35, 3.8, 1.05, 5.3, 1.4          # half width; columns; outer pilasters; pedestals; top of the entablature; rise of the gable
+    y0 = MY - 1.35                                                  # front of the entablature over the columns
     if k.lod == 2:
-        with k.use("black"):
-            k.box(6.2, 1.8, 0.8, 0, MY - 0.9, 5.2)
+        with k.use("rose"):
+            k.box(2 * W, 0.3, 5.3, 0, MY - 0.15, 0); k.box(5.9, 1.3, 1.2, 0, MY - 0.65, 4.1)
         return
-    y = -0.95
     with k.use("plinth"):
-        k.box(5.6, 1.5, 0.35 - v.FOOT, 0, y + 0.75, v.FOOT); k.box(6.3, 0.75, 0.18 - v.FOOT, 0, y - 0.55, v.FOOT)
-    with k.use("marble"):
-        for s in (-1, 1):
-            x = s * 2.4
-            k.box(0.85, 0.85, 0.6, x, y + 0.3, 0.35); k.box(0.85, 0.5, 0.6, x, MY - 0.25, 0.35)
-            with k.at(x, y + 0.3, 0.95):
-                k.lathe([(0.38, 0), (0.38, 0.1), (0.3, 0.2), (0.3, 1.0), (0.26, 2.85), (0.3, 2.9), (0.37, 3.05)] if not k.lod else [(0.3, 0), (0.26, 3.05)], 12 if not k.lod else 6, crease=40)
-                k.box(0.78, 0.78, 0.15, z=3.02, bottom=True)
-            with k.at(0, MY, 0):
-                s8.block(k, x - 0.32, x + 0.32, 0.95, 4.0, 0.3); s8.block(k, x - 0.4, x + 0.4, 3.85, 4.1, 0.42)
-                s8.block(k, s * 1.2 - 0.18, s * 1.2 + 0.18, 0.35, 4.05, 0.12)
-        k.box(5.75, 1.75, 0.5, 0, MY - 0.9, 4.1, bottom=True)
+        k.box(2 * X + 1.2, 1.5, 0.35 - v.FOOT, 0, MY - 0.75, v.FOOT); k.box(3.2, 0.5, 0.18 - v.FOOT, 0, MY - 1.7, v.FOOT)
+    with k.use("rose"):
         with k.at(0, MY, 0):
-            s8.block(k, -1.4, 1.4, 3.85, 4.1, 0.14)
-    with k.use("shade"):
-        k.box(5.95, 1.9, 0.32, 0, MY - 0.95, 4.6, bottom=True)
-        k.box(6.3, 2.1, 0.25, 0, MY - 1.05, 4.92, bottom=True)
-    y0, y1, z, up, w = MY - 2.1, MY, 5.16, 1.45, 3.15
-    with k.use("marble"):
-        with k.at(0, y0 + 0.28, 0):
-            v.plane(k, [(-w + 0.3, z), (w - 0.3, z), (0, z + up - 0.12)])
-    with k.use("black"):
+            for s in (-1, 1):
+                span = lambda a, b: sorted((s * a, s * b))
+                s8.block(k, *span(1.4, W), v.FOOT, H - 0.14, 0.34); s8.block(k, *span(1.4, W), H - 0.14, H, 0.42)
+                s8.block(k, *span(1.15, W), H, 4.1, 0.1)
+                for x, w, d in ((P, 0.84, 0.26), (X, 0.84, 0.26), (1.33, 0.3, 0.2)):
+                    s8.block(k, *span(x - w / 2, x + w / 2), H if x > 2 else 0.35, 3.72, d)
+                    if x > 2:
+                        s8.block(k, *span(x - w / 2 - 0.07, x + w / 2 + 0.07), 3.72, 3.84, d + 0.07); s8.block(k, *span(x - w / 2 - 0.12, x + w / 2 + 0.12), 3.94, 4.1, d + 0.12)
+                s8.block(k, *span(X + 0.6, W), 4.1, 4.42, 0.3); s8.block(k, *span(X + 0.6, W), 4.42, 4.9, 0.26)
+                s8.block(k, *span(X + 0.6, W + 0.08), 4.9, 5.08, 0.44); s8.block(k, *span(X + 0.6, W + 0.14), 5.08, TOP, 0.6)
+            s8.block(k, -1.5, 1.5, 3.45, 3.62, 0.3); s8.block(k, -1.2, 1.2, 3.35, 4.1, 0.1)
+            s8.relief(k, s8.box_poly(-1.2, 2.5, 1.2, 3.45).difference(v.seg(0, 0.35, 2.3, 3.0, 0.32, None, 5)[0]), 0.1)
         for s in (-1, 1):
-            a = [(s * w, y0, z), (s * w, y1, z), (0, y1, z + up), (0, y0, z + up)]
+            x, yc = s * X, MY - 0.88
+            k.box(0.98, 0.98, H - 0.35, x, yc, 0.35); k.box(1.08, 1.08, 0.12, x, yc, H - 0.1, bottom=True)
+            with k.at(x, yc, H):
+                k.lathe([(0.46, 0), (0.46, 0.1), (0.4, 0.18), (0.4, 0.9), (0.34, 2.62), (0.39, 2.66), (0.39, 2.74), (0.35, 2.78), (0.47, 2.9)] if not k.lod else [(0.4, 0), (0.35, 2.9)], 14 if not k.lod else 6, crease=40)
+                k.box(0.98, 0.98, 0.15, z=2.9, bottom=True)
+        k.box(2 * X + 1.0, 1.35, 0.8, 0, MY - 0.675, 4.1, bottom=True)
+        k.box(2 * X + 1.24, 1.47, 0.18, 0, MY - 0.735, 4.9, bottom=True); k.box(2 * X + 1.5, 1.6, 0.22, 0, MY - 0.8, 5.08, bottom=True)
+        w, y0 = X + 0.75, MY - 1.6
+        with k.at(0, y0 + 0.3, 0):
+            v.field(k, [(-w + 0.3, TOP), (w - 0.3, TOP), (0, TOP + UPG - 0.14)], 0.0, 0.16)
+        for s in (-1, 1):                                           # slanting mouldings, and their under sides
+            for c, e in ((0.0, 0.0), (0.16, 0.12)):
+                a = [(s * w, y0 + e, TOP - c), (0, y0 + e, TOP + UPG - c), (0, y0 + e, TOP + UPG - c - 0.17), (s * (w - 0.38), y0 + e, TOP - c)]
+                k.face(a if s > 0 else a[::-1])
+            a = [(s * (w - 0.38), y0, TOP), (0, y0, TOP + UPG - 0.17), (0, y0 + 0.3, TOP + UPG - 0.17), (s * (w - 0.38), y0 + 0.3, TOP)]
+            k.face(a if s < 0 else a[::-1])
+    with k.use("sheet"):
+        for s in (-1, 1):
+            a = [(s * w, y0, TOP), (s * w, MY, TOP), (0, MY, TOP + UPG), (0, y0, TOP + UPG)]
             k.face(a if s > 0 else a[::-1])
-            b = [(s * w, y0, z), (0, y0, z + up), (0, y0, z + up - 0.22), (s * (w - 0.45), y0, z)]
-            k.face(b if s > 0 else b[::-1])
-            b = [(s * (w - 0.45), y0, z), (0, y0, z + up - 0.22), (0, y0 + 0.3, z + up - 0.22), (s * (w - 0.45), y0 + 0.3, z)]
-            k.face(b if s < 0 else b[::-1])
+    if not k.lod:
+        with k.use("marble"), k.at(0, MY, 0):
+            for s in (-1, 1):
+                s8.block(k, s * P - 0.3, s * P + 0.3, 1.7, 2.55, 0.3)
 
 
 def entablature(k):
@@ -238,6 +259,7 @@ def entablature(k):
         if k.lod < 2:
             k.sweep([(0, 0), (0.2, 0), (0.2, 0.18), (0.24, 0.2), (0.24, 0.42), (0.3, 0.46), (0, 0.5)] if not k.lod else [(0, 0), (0.24, 0), (0.24, 0.5), (0, 0.5)], p, z=CAP)
             k.sweep([(0, 0), (0.16, 0), (0.16, 0.7), (0, 0.7)], p, z=CAP + 0.45)
+            v.carved(k, p, 15.9, 0.2, "teeth", 0.34, body="white")
         v.crown(k, p, 15.85, C1 - 15.85, 0.95, 0.8 if not k.lod else 0.0, w=0.3)
     if not k.lod:
         for (ax, ay), (bx, by) in zip(p[:-1], p[1:]):
@@ -264,12 +286,7 @@ def attic(k):
                 path = [(-MID, back - MY), (-MID, 0), (MID, 0), (MID, back - MY)]
                 k.sweep([(0, 0), (0.18, 0), (0.18, 0.4), (0.26, 0.55), (0, 0.6)], path, z=A1 - 0.55)
             if not k.lod:
-                with k.use("shade"):
-                    v.plane(k, s8.box_poly(-MID, A1 + 0.05, MID, A1 + 0.62), -0.04)
-                for x in v.spread(-MID + 0.1, MID - 0.1, 15):       # roses in square fields
-                    q = s8.box_poly(x - 0.32, A1 + 0.06, x + 0.32, A1 + 0.62)
-                    v.plane(k, q.difference(q.buffer(-0.07, join_style="mitre")), -0.1)
-                    s8.relief(k, v.rounded(x, A1 + 0.34, 0.36, 0.36, 6), 0.14)
+                v.carved(k, [(-MID, 0), (MID, 0)], A1 + 0.05, 0.57, "roses", 0.05)
                 # frame with two small pilasters, consoles, round relief
                 s8.block(k, -2.15, 2.15, 20.75, 21.05, 0.36); s8.block(k, -1.95, 1.95, 20.45, 20.75, 0.18)
                 for s in (-1, 1):
@@ -287,7 +304,7 @@ def attic(k):
         with k.use("white"):
             v.crown(k, [(-MID, back - MY), (-MID, 0), (MID, 0), (MID, back - MY)], A1 + 0.62, A2 - A1 - 0.62, 0.75, 0.62 if not k.lod else 0.0, w=0.24)
             w, z = MID + 0.75, A2 - 0.02
-            v.plane(k, [(-w + 0.3, z), (w - 0.3, z), (0, GABLE - 0.25)] if k.lod < 2 else [(-w, z + 0.3), (-MID, z + 0.3), (-MID, z - 0.1), (MID, z - 0.1), (MID, z + 0.3), (w, z + 0.3), (0, GABLE)])
+            v.field(k, [(-w + 0.3, z), (w - 0.3, z), (0, GABLE - 0.25)]) if k.lod < 2 else v.plane(k, [(-w, z + 0.3), (-MID, z + 0.3), (-MID, z - 0.1), (MID, z - 0.1), (MID, z + 0.3), (w, z + 0.3), (0, GABLE)])
             up = GABLE - z
             for s in (-1, 1):
                 a = [(s * w, z), (s * w, z + 0.3), (0, GABLE), (0, GABLE - 0.36), (s * (w - 0.9), z)]
@@ -362,7 +379,7 @@ def tower(k, s, metal):
                 with k.at(0, -B, 0):
                     o = v.arch(0, 23.35, 1.2, 3.75, "louvre", 7)
                     with k.use("white"):
-                        v.wall(k, 2 * B, (F2 + 0.05 if k.lod < 2 else F3) - F1 + 0.05, [o], 0.3, -B, F1 - 0.05)
+                        v.wall(k, 2 * B, (F2 + 0.35 if k.lod < 2 else F3) - F1 + 0.05, [o], 0.3, -B, F1 - 0.05)                       # up to the wall of the frieze: the moulding before the joint is left out at level 1
                         if k.lod < 2:
                             s8.block(k, -B, B, F1, 23.05, 0.1)
                     if near or k.lod:
@@ -378,7 +395,7 @@ def tower(k, s, metal):
                     if k.lod < 2:
                         with k.use("white"):
                             w, z = B + 0.62, F3 - 0.03
-                            v.plane(k, [(-w + 0.3, z), (w - 0.3, z), (0, 30.75)], -0.1)
+                            v.field(k, [(-w + 0.3, z), (w - 0.3, z), (0, 30.75)], -0.1, 0.16)
                             for q in (-1, 1):
                                 a = [(q * w, z), (q * w, z + 0.2), (0, 31.05), (0, 30.75), (q * (w - 0.75), z)]
                                 s8.relief(k, Polygon(a).buffer(0), 0.6)
@@ -405,7 +422,7 @@ def helmet(k, metal):
         if k.lod == 2:
             st(k, [(2.2, F3 - 0.05, 0.1), (2.2, 31.6, 0.1), (1.3, 33.2, 0.25), (1.3, 38.6, 0.25), (1.55, 39.0, 0.3), (1.2, 40.1, 0.25), (0.05, 47.2, 0.02)])
         else:
-            st(k, [(2.28, F3 - 0.05, 0.1), (2.28, 30.95, 0.1), (2.42, 31.05, 0.1), (2.42, 31.2, 0.1), (2.16, 31.3, 0.12), (2.16, 31.85, 0.14), (1.8, 32.1, 0.2), (1.5, 32.5, 0.26), (1.34, 33.0, 0.28), (1.28, 33.6, 0.28), (1.28, 34.15, 0.28),
+            st(k, [(2.2, F3 - 0.05, 0.1), (2.2, 30.95, 0.1), (2.42, 31.05, 0.1), (2.42, 31.2, 0.1), (2.16, 31.3, 0.12), (2.16, 31.85, 0.14), (1.8, 32.1, 0.2), (1.5, 32.5, 0.26), (1.34, 33.0, 0.28), (1.28, 33.6, 0.28), (1.28, 34.15, 0.28),
                    (1.48, 34.3, 0.32), (1.48, 34.48, 0.32), (1.27, 34.75, 0.28), (1.27, 37.95, 0.28)][:: 1 if not k.lod else 2])
             st(k, [(1.27, 37.9, 0.28), (1.4, 38.5, 0.3), (1.6, 38.85, 0.34), (1.6, 39.05, 0.34), (1.29, 39.25, 0.28), (1.29, 39.95, 0.28), (1.36, 40.0, 0.3), (1.36, 40.12, 0.3), (1.17, 40.25, 0.28)] if not k.lod else
                [(1.27, 37.9, 0.28), (1.6, 38.9, 0.34), (1.29, 39.25, 0.28), (1.29, 40.2, 0.28), (1.15, 40.25, 0.28)])
@@ -432,14 +449,14 @@ def helmet(k, metal):
                             c = v.rounded(0, 36.2, 1.05, 1.15, 10)
                             s8.relief(k, c.buffer(0.14).simplify(0.03).difference(c), 0.16)
                     with k.use("zinc"):
-                        s8.block(k, -0.98, 0.98, 37.45, 37.9, 0.13)
+                        v.carved(k, [(-0.98, 0), (0.98, 0)], 37.4, 0.5, "silver", 0.13); v.carved(k, [(-0.9, 0), (0.9, 0)], 34.82, 0.24, "beads", 0.06)
                         if near:
                             s8.relief(k, v.rounded(0, 36.2, 0.62, 0.7, 8), 0.12)
                             v.swag(k, 0, 35.45, 1.1, 0.16, 0.14, 0.16)
                             s8.relief(k, v.rounded(0, 33.15, 0.5, 0.5, 7), 0.12)
                             v.swag(k, 0, 33.3, 1.35, 0.55, 0.3, 0.2)
                 with k.at(0, -1.29, 0), k.use("zinc"):
-                    s8.block(k, -0.9, 0.9, 39.4, 39.75, 0.05)
+                    v.carved(k, [(-0.95, 0), (0.95, 0)], 39.36, 0.46, "beads", 0.05)
                 if near:                                            # disc on the slope of the spire
                     with k.at(0, -0.84, 0), k.use("zinc"):
                         s8.relief(k, v.rounded(0, 42.3, 0.42, 0.42, 7), 0.14)

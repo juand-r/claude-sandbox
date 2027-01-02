@@ -27,17 +27,17 @@ ZEBRA_CAR = 0.6                                                    # metres in f
 APART_FROM_ALL = {"lamp_wire", "lamp_wall", "lamp_wall_lantern", "atm", "plaque", "stolperstein", "bike_wall_loop", "roof_ac"}
 FAMILIES_LEFT = {"attic", "play"}
 # Who stays where it is: the lower number.  Everything not named here has the rank USUAL.
-RANK = {**{k: 0 for k in K.KINDS if k.startswith(("lamp_", "mast_", "power_"))}, **{k: 1 for k in ("metro_stairs", "metro_lift", "shelter", "shelter_long", "kiosk_green", "kiosk_modern", "transformer", "toilet", "stall", "phone_box", "equestrian", "fountain_large", "fountain_small")},
+RANK = {**{k: 0 for k in K.KINDS if k.startswith(("lamp_", "mast_", "power_"))}, **{k: 1 for k in ("metro_stairs", "metro_stairs_bars", "metro_stairs_oval", "metro_lift", "shelter", "shelter_long", "kiosk_green", "kiosk_modern", "transformer", "toilet", "stall", "phone_box", "equestrian", "fountain_large", "fountain_small")},
         **{k: 2 for k in ("signal_arm", "signal_vehicle", "signal_tram", "signal_pedestrian", "stop_bus", "stop_tram", "stop_trolley", "stop_hev", "metro_sign", "clock")}, "hydrant": 3,
         **{k: 6 for k in ("table_four", "table_two", "parasol", "bench", "bench_modern", "bench_flat", "bench_stone", "picnic_table")}, **{k: 7 for k in ("bin", "bin_dog", "bin_ash", "planter", "planter_round")},
         **{k: 8 for k in ("bollard", "bollard_iron", "bollard_stone", "block")}, **{k: 9 for k in ("bike_hoop", "bike", "bubi", "scooter")}}
 USUAL, CAR = 4, 10
 SEVERAL = {"bollard", "bollard_iron", "bollard_stone", "bike_hoop", "bike", "bubi", "scooter", "table_four", "table_two", "parasol"}             # come in rows: a gap in the row looks better than one that stands beside it
 TOGETHER = [{"bike", "bike_hoop"}, {"bubi", "bubi"}, {"bike", "bike"}, {"bike_hoop", "bike_hoop"}, {"parasol", "table_four"}, {"parasol", "table_two"}, {"table_four", "table_four"}, {"table_two", "table_two"}, {"table_four", "table_two"},
-            {"metro_sign", "metro_stairs"}, {"shelter", "stop_tram"}, {"shelter_long", "stop_tram"}, {"shelter", "stop_bus"}, {"shelter_long", "stop_bus"}, {"container_dome", "container_dome"}, {"container_box", "container_box"},
+            {"metro_sign", "metro_stairs"}, {"metro_sign", "metro_stairs_bars"}, {"metro_sign", "metro_stairs_oval"}, {"shelter", "stop_tram"}, {"shelter_long", "stop_tram"}, {"shelter", "stop_bus"}, {"shelter_long", "stop_bus"}, {"container_dome", "container_dome"}, {"container_box", "container_box"},
             {"fountain_small", "statue_standing"}, {"fountain_small", "statue_robe"}, {"fountain_small", "statue_seated"}, {"fountain_small", "statue_heroic"}, {"fountain_large", "statue_seated"}, {"fountain_large", "statue_standing"},
             {"fountain_large", "statue_robe"}, {"fountain_large", "statue_heroic"}, {"locker", "locker"}, {"locker", "vending"}]            # belong together: they may touch
-HOLLOW = {"bike_hoop", "bike", "bubi", "metro_stairs", "metro_sign", "bench", "bench_modern", "bin", "bollard"}                                 # left out where there is no ground: they stand inside a house
+HOLLOW = {"bike_hoop", "bike", "bubi", "metro_stairs", "metro_stairs_bars", "metro_stairs_oval", "metro_sign", "bench", "bench_modern", "bin", "bollard"}                                 # left out where there is no ground: they stand inside a house
 
 
 def feet():

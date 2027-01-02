@@ -29,18 +29,22 @@ TX, TY, T = 5.3, 36.9, 2.86                                         # middle and
 
 
 def materials(k):
-    k.material("wall", "#d2c6b5", rough=v.PAINT, vary=0.1)
-    k.material("yellow", "#c9b79b", rough=v.PAINT, vary=0.1)
-    k.material("mould", "#c4b296", rough=v.PAINT, vary=0.12)
+    k.material("wall", "#e0d8c9", rough=v.PAINT, vary=0.06)
+    k.material("yellow", "#d8c499", rough=v.PAINT, vary=0.07)
+    k.material("mould", "#ccb992", rough=v.PAINT, vary=0.08)
     k.material("plinth", "#a8a192", pattern="ashlar", size=(1.5, 0.75), line=0.02, color2="#857f72", vary=0.14)
-    k.material("carved", "#a89f8a", vary=0.18)
+    k.material("carved", "#b0a590", vary=0.18)
+    k.material("folds", "#aea38e", vary=0.14, pattern="corrugated", size=(0.1, 1.0), strength=1.2)
+    k.material("leafage", "#b5a98f", vary=0.12, pattern="carved", motif="leaves", size=(0.5, 1.0), color2="#62594a")
+    k.material("garlands", "#b9ad93", vary=0.1, pattern="carved", motif="garland", size=(1.5, 1.0), color2="#857a66")
+    k.material("relief", "#4b4a42", rough=0.55, metal=0.25, vary=0.2, pattern="carved", motif="scroll", size=(0.9, 1.0), color2="#23231f", strength=1.3)
     k.material("tower", "#aca28c", pattern="ashlar", size=(1.1, 0.5), line=0.02, color2="#81796a", vary=0.24)
     k.material("glass", "#474c4c", rough=0.14, kind="window", pattern="panes", size=(0.4, 0.55), color2="#24282a", line=0.035, lit=0.35)
     k.material("louvre", "#4b4138", pattern="planks", size=(5.0, 0.18), line=0.05, color2="#201b17", vary=0.12)
     k.material("door", "#40291f", rough=0.5, pattern="paving", size=(0.56, 0.95), line=0.06, color2="#2f1b15", vary=0.12)
     k.material("tiles", "#4f3e34", pattern="tiles", size=(0.2, 0.33), line=0.02, color2="#3f3129", color3="#6b5345", vary=0.26)
     k.material("iron", "#2f2f2e", rough=0.5, metal=0.5, vary=0.1)
-    k.material("gold", "#8d7644", rough=0.45, metal=0.5, vary=0.12)
+    k.material("gold", "#a98a3f", rough=0.42, metal=0.55, vary=0.12)
     k.material("bronze", "#5d594d", rough=0.55, metal=0.25, vary=0.2)
     k.material("sheet", "#6f726c", rough=0.6, metal=0.25, vary=0.14)
 
@@ -87,10 +91,15 @@ def hood(k, x, z, w, d=0.32, t=0.22, mat="mould"):
         s8.relief(k, Polygon(lo + [(p, q + t) for p, q in lo[::-1]]).buffer(0), d)
 
 
-def statue(k, x, y, z, h, kind="robe", yaw=0.0, tris=430):
-    if k.lod < 2:
-        with k.use("carved"):
-            k.statue(h, kind, x, y, z, yaw=yaw, tris=tris if not k.lod else 130)
+def crest(k, x, z, w, h, d=0.2):
+    """Head in a carved frame with rolled ends, on the heads of the upper pilasters and as a shield."""
+    if k.lod:
+        return
+    with k.use("carved"):
+        s8.relief(k, [(x - w * 0.5, z + h * 0.42), (x - w * 0.42, z - h * 0.2), (x - w * 0.2, z - h * 0.5), (x + w * 0.2, z - h * 0.5), (x + w * 0.42, z - h * 0.2), (x + w * 0.5, z + h * 0.42), (x, z + h * 0.5)], d * 0.6)
+        for q in (-1, 1):
+            v.volute(k, x + q * w * 0.43, z + h * 0.42, w * 0.13, d + 0.05); v.volute(k, x + q * w * 0.36, z - h * 0.28, w * 0.11, d)
+        v.mask(k, x, z + h * 0.02, w * 0.52, h * 0.56, d, drops=(0.16, 0.3, 0.16))
 
 
 def niche(k, x, z, w, h):
@@ -123,7 +132,14 @@ def front(k):
         x = s * 7.3
         niche(k, x, 9.35, 1.15, 2.65)
         hood(k, x, 12.55, 2.2)
-        statue(k, x, 0.12, 9.4, 2.1)
+        v.figure(k, x, 0.1, 9.5, 2.15, "monk", s=s, tris=640)
+        if not k.lod:
+            with k.use("carved"):
+                k.box(0.8, 0.6, 0.15, x, 0.1, 9.35)
+            with k.use("mould"):                                    # keystone and imposts of the niche
+                s8.relief(k, [(x - 0.14, 11.95), (x + 0.14, 11.95), (x + 0.24, 12.6), (x - 0.24, 12.6)], 0.16)
+                for t in (-1, 1):
+                    s8.block(k, x + t * 0.78 - 0.18, x + t * 0.78 + 0.18, 11.3, 11.52, 0.12)
         if not k.lod:                                               # thin frames of the fields
             with k.use("mould"):
                 for q in (s8.box_poly(x - 1.85, 7.2, x + 1.85, 14.5), s8.box_poly(x - 1.75, 2.1, x + 1.75, 6.45)):
@@ -142,8 +158,15 @@ def front(k):
     hood(k, 0, 15.05, 3.6, 0.45, 0.3)
     if not k.lod:
         with k.use("carved"):
-            s8.relief(k, Polygon([(-1.05, 13.9), (-0.5, 14.35), (0, 14.2), (0.5, 14.35), (1.05, 13.9), (0.9, 14.6), (0.35, 14.95), (-0.35, 14.95), (-0.9, 14.6)]), 0.3)
-            s8.relief(k, v.rounded(0, 16.55, 1.45, 1.75, 10), 0.75); s8.relief(k, v.rounded(0, 16.55, 0.95, 1.2, 8), 0.86)
+            s8.relief(k, v.rounded(0, 14.35, 0.85, 0.95, 10), 0.34); s8.relief(k, v.rounded(0, 14.33, 0.5, 0.6, 8), 0.42)
+            for q in (-1, 1):                                       # garlands from the shield of the window to its corners
+                v.swag(k, q * 0.82, 14.45, 1.0, 0.2, 0.26, 0.26, ends=False, n=5, flat=False); v.volute(k, q * 0.42, 14.78, 0.14, 0.38)
+            s8.relief(k, v.rounded(0, 16.55, 1.5, 1.85, 12), 0.72); s8.relief(k, v.rounded(0, 16.55, 1.0, 1.25, 10), 0.84)
+            for q in (-1, 1):
+                for dz, rr in ((0.72, 0.2), (0.05, 0.16), (-0.7, 0.18)):
+                    v.volute(k, q * (0.62 if dz else 0.78), 16.55 + dz, rr, 0.86)
+        with k.use("gold"):                                         # cross on the shield
+            s8.block(k, -0.06, 0.06, 16.3, 17.05, 0.89); s8.block(k, -0.24, 0.24, 16.74, 16.86, 0.89)
     # entablature: three bands that follow the wave
     n = 16 if not k.lod else 8
     if k.lod < 2:
@@ -201,16 +224,23 @@ def portal(k):
         if not k.lod:
             o = v.seg(0, 0.3, 2.25, 3.75, 0.4, None, 5)[0]
             s8.relief(k, o.buffer(0.32, join_style="mitre").difference(o).intersection(s8.box_poly(-3, 0.3, 3, 6)), 0.16)
-            s8.relief(k, v.rounded(0, 4.45, 0.85, 1.0, 9), 0.36)
             for s in (-1, 1):
                 s8.block(k, s * 1.3 - 0.24, s * 1.3 + 0.24, 0.3, 0.95, 0.24)
-            for x, z, w, h in ((-0.6, 5.35, 0.5, 0.35), (0.0, 5.5, 0.4, 0.6), (0.6, 5.35, 0.5, 0.35)):
-                with k.use("bronze"), k.at(0, 0.34, 0):
-                    s8.relief(k, v.rounded(x, z, w, h, 6), 0.1)
+            with k.use("relief"):                                   # bronze relief in the half-round field
+                v.plane(k, v.seg(0, 5.0, 2.2, 1.25, 0.6, None, 5)[0], 0.3, (-1.1, 5.02))
+            for q in (-1, 1):                                       # leaves of the double capitals
+                with k.use("leafage"):
+                    v.carved(k, [(q * 1.95 - 0.42, -0.5), (q * 1.95 + 0.42, -0.5)], 4.62, 0.5, "leafage", 0.03)
+            crest(k, 0, 4.45, 0.95, 1.05, 0.32)
         k.box(2.6, 1.0, 0.3 - v.FOOT, 0, -0.4, v.FOOT)
-    statue(k, 0, -0.7, 6.95, 2.5, tris=520)
+    v.figure(k, 0, -0.75, 7.55, 2.3, "madonna", tris=760)
+    with k.use("carved"), k.nocollide():
+        if k.lod < 2:
+            k.sphere(0.36, 0, -0.75, 7.3, n=8 if not k.lod else 5); k.box(1.1, 0.7, 0.45, 0, -0.75, 6.68)
+        for s in (-1, 1):
+            k.box(0.7, 0.6, 0.3, s * 2.6, -0.75, 6.2) if not k.lod else None
     for s in (-1, 1):
-        statue(k, s * 2.6, -0.75, 6.2, 2.0, "wings", -14 * s)
+        v.figure(k, s * 2.6, -0.75, 6.45, 2.0, "angel", -10 * s, s=s, tris=640)
     # crucifix of stone beside the right window
     if not k.lod:
         with k.use("carved"), k.at(8.35, -1.0, 0):
@@ -218,7 +248,7 @@ def portal(k):
             k.box(0.28, 0.24, 4.9, 0, 0, 1.8); k.box(1.9, 0.22, 0.26, 0, 0, 5.55, bottom=True)
             with k.at(0, -0.14, 0):
                 s8.relief(k, [(-0.13, 3.7), (0.13, 3.7), (0.2, 4.7), (0.24, 5.3), (0.75, 5.7), (0.72, 5.8), (0.12, 5.55), (0.1, 5.85), (-0.1, 5.85), (-0.12, 5.55), (-0.72, 5.8), (-0.75, 5.7), (-0.24, 5.3), (-0.2, 4.7)], 0.16)
-        statue(k, 8.35, -1.55, 0.6, 1.5, tris=260)
+        v.figure(k, 8.35, -1.5, 1.1, 1.55, "woman", tris=420)
 
 
 def scroll():
@@ -252,7 +282,7 @@ def gable(k):
                 s8.block(k, x - 0.52, x + 0.52, C1 + 0.05, 25.6, 0.16)
         if not k.lod:
             with k.use("carved"):
-                s8.relief(k, v.rounded(x, 24.85, 1.05, 1.25, 9), 0.3)
+                crest(k, x, 24.75, 1.15, 1.5, 0.3)
             with k.use("mould"):                                    # scroll and raised edge
                 e = v.rounded(s * 10.35, 18.95, 1.5, 1.25, 12)
                 s8.relief(k, e.difference(e.buffer(-0.2)), 0.22); s8.relief(k, v.rounded(s * 10.35, 18.95, 0.72, 0.5, 8), 0.2)
@@ -263,10 +293,11 @@ def gable(k):
                 v.plane(k, p.difference(p.buffer(-0.08, join_style="mitre")), -0.03)
     if not k.lod:
         niche(k, 0, 19.45, 1.45, 3.0)
-        statue(k, 0, 0.0, 19.7, 2.35)
+        v.figure(k, -0.1, 0.0, 19.75, 2.3, "saint", s=-1, tris=700)
         with k.use("carved"):
             k.box(0.2, 0.18, 2.9, 0.42, -0.35, 19.7); k.box(0.75, 0.16, 0.2, 0.42, -0.35, 21.9, bottom=True)
-            k.lathe([(0.02, 18.5), (0.3, 18.55), (0.85, 19.0), (0.8, 19.4), (0.4, 19.7)], 8, 0, -0.1)
+            for q, a, b, rr in ((-0.5, -0.25, 19.2, 0.36), (0.5, -0.25, 19.25, 0.34), (0.0, -0.4, 19.05, 0.4), (0.0, -0.2, 18.75, 0.32), (-0.75, -0.15, 19.45, 0.24), (0.78, -0.15, 19.5, 0.24)):
+                k.sphere(rr, q, a, b, n=7, squash=0.8)              # clouds under the saint
         with k.use("mould"):
             q = Polygon([(-4.0, C1 + 0.45), *[(x, C1 + 0.4 + wave(x)) for x in np.linspace(-3.8, 3.8, 13)], (4.0, C1 + 0.45), (4.0, 25.2), (-4.0, 25.2)])
             v.plane(k, q.difference(q.buffer(-0.08, join_style="mitre")), -0.03)
@@ -309,12 +340,10 @@ def gable(k):
     for s in (-1, 1):
         with k.use("mould"):
             k.box(0.9, 0.9, 0.4, s * 5.15, 0.2, C2); k.box(1.1, 0.9, 0.5, s * 10.2, 0.45, 19.6, bottom=True); k.box(0.9, 0.9, 0.35, s * 7.55, 0.45, 21.95, bottom=True)
-        statue(k, s * 5.15, 0.2, C2 + 0.4, 2.35, yaw=-10 * s); statue(k, s * 10.2, 0.45, 20.1, 2.5, yaw=-14 * s)
+        v.figure(k, s * 5.15, 0.2, C2 + 0.4, 2.45, "bishop", -8 * s, s=-s, tris=760)
+        v.figure(k, s * 10.2, 0.45, 20.1, 2.45, "bishop" if s < 0 else "saint", -12 * s, s=s, tris=760)
         with k.use("carved"):
-            k.lathe([(0.3, 0), (0.12, 0.3), (0.2, 0.65), (0.62, 1.05), (0.6, 1.3), (0.35, 1.45), (0.15, 1.65), (0, 1.75)] if not k.lod else [(0.25, 0), (0.6, 1.1), (0, 1.7)], 8 if not k.lod else 5, s * 7.55, 0.45, 22.3, crease=50)
-        if not k.lod:
-            with k.use("carved"):                                   # staffs of the two bishops
-                k.beam((s * 5.15 + 0.62, 0.0, C2 + 0.4), (s * 5.15 + 0.62, 0.0, C2 + 3.0), 0.07); k.beam((-10.3 - 0.75, 0.2, 20.1), (-10.3 - 0.75, 0.2, 23.0), 0.07) if s < 0 else None
+            v.vase(k, 1.85, s * 7.55, 0.45, 22.3)
 
 
 def sides(k):
@@ -455,7 +484,7 @@ def tower(k):
                         with k.use("louvre"):
                             v.plane(k, v.rounded(0, 48.8, 0.3, 0.5, 7), -0.22)
         with k.use("tower"):
-            s8.skirt(k, ring(1.15), 50.5, ring(0.36), 56.6) if k.lod < 2 else v.square_turn(k, [(1.15, 50.3, 0.42), (0.34, 56.8, 0.1)])
+            s8.skirt(k, ring(1.15), 50.15, ring(0.36), 56.6) if k.lod < 2 else v.square_turn(k, [(1.15, 50.3, 0.42), (0.34, 56.8, 0.1)])
         if not k.lod:
             with k.use("carved"):
                 for i in range(8):

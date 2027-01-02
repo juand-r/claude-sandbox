@@ -108,6 +108,34 @@ photograph. Afterwards run `pack_names.py words`, `pack_names.py` and `pack.py n
 A new word or a new colour in the tables of signs changes the check that the game makes between `names/words.bin` and the signs of a region. After such a change `pack_names.py words`, `pack_names.py` and `pack.py near` must run
 for all regions, not only for the one with the new sign: a region with older signs stops the game with an error.
 
+### Signs of today on landmarks
+
+A landmark model carries no names of today, because shops and hotels change. They stand in the part `landmarks` of `pipeline/places_own.json`, one entry for each model: `instead_of` lists the shops of the map whose signs these are, so that the rules hang nothing
+for them a second time; `signs` lists the letters, boards and plates with their place in the frame of the model (x to the right, y into the depth, z up). `places_own.py` explains each word. `pack_names.py` turns and moves them with the model.
+Single letters without a board have the form `letters`; with `spaced` each letter stands by itself at equal distances, as on the frieze of the Hotel Astoria. On a roof the iron frame belongs to the model, the letters do not.
+The place of a letter is read off a photograph in metres and then checked by rays: the wall has to lie behind all four corners of the text, less than the depth of the letters away.
+
+| model | signs | photograph |
+|---|---|---|
+| hotel_astoria | ASTORIA and DANUBIUS HOTEL on the roof, the frieze in three words on each street, café, awnings, plaque | 2023, 2024 |
+| muzeum_korut_1 | LOFTASTORIA on the board of the top floor | 2023, 2024 |
+| gerbeaud_house | GERBEAUD-HÁZ over the columns, GERBEAUD and CUKRÁSZDA on the marble band, GERBEAUD over the door | 2019, 2026. A third word at the far end of the band, of which only the end "ERIE" is seen, is left out |
+| rozsavolgyi_house | RÓZSAVÖLGYI SZALON, Arts & Café, RÓZSAVÖLGYI és TÁRSA, Belvárosi Gyógyszertár | 2017 |
+| torok_bank_house | Szervita tér 3. | 2024 |
+| thonet_house | SWAROVSKI, DOUGLAS twice | September 2026 |
+| szervita_square | SZERVITA SQUARE BUILDING on the band under the glass | April 2026 |
+| vorosmarty_1 | Half / Price behind the net of tubes, board C&A | April and June 2026 |
+
+### The crossing at Astoria
+
+Two things stand only there and have a kind of their own. `lamp_four_arms`: cast-iron columns 11.2 m high with four arms that end in scrolls, a bell-shaped lamp below each, at the corners of the crossing (places in `objects_by_hand.py`). The photographs of September 2024 and July 2025 show
+four arms. `metro_stairs_bars`: the stairs to the underpass with a low kerb of stone and on it a dark railing of close upright bars, instead of the parapet of stone.
+
+### The stairs of the first underground railway on Vörösmarty tér
+
+`metro_stairs_oval`: the two entrances before the Gerbeaud house have a parapet of pale stone with rows of upright oval openings between piers, and at the corners green iron lamps with a yellow globe (street photograph of 3 June 2026). Outline and height are those of `metro_stairs`,
+so the same places and the same ledges to skate on hold for it; the real stairs are longer. `OVAL` in `pack_props.py` names the stations that have it.
+
 ### Kádár étkezde, Klauzál tér 9 (map: n2317052576, house r18298518)
 
 Looked at: three photographs of the room (one of them looks out through the entrance, a certificate for 2026 hangs in another) and one of the front that the owner of the game sent in December 2026; the one of the front comes from the web, maker and year unknown,

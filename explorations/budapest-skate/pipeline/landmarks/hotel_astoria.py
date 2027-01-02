@@ -3,8 +3,10 @@ top storey with round-headed windows, mansard roof of slate.
 
 Sources: outline from the map (w241524013): 40.8 m to Kossuth Lajos utca, 19.9 m to Múzeum körút, 21.5 m to Magyar utca. Heights and axes from two photographs solved together with the length of the front:
 12akd, 8 April 2023 (képek4, middle of the front) and Derbrauni, 16 July 2025 (01, from the crossing); error of the fit up to 20 pixels, that is about half a metre.
-Details: 12akd 2023 (képek1, 3, 5: corner to Magyar utca, café), Globetrotter19 2016 (side to Múzeum körút), Cabeza2000, September 2024 (present state).
-Guessed: depth of the arcade (3.4 m), number of axes to Magyar utca (four are seen), the yard sides, form of the roof towards the yard. The name in metal letters on the frieze and on the roof is left out.
+Details: 12akd 2023 (képek1, 3, 5: corner to Magyar utca, café), Globetrotter19 2016 (side to Múzeum körút), Cabeza2000, September 2024 (present state), Derbrauni 2025 (flowers on the balcony, letters).
+Guessed: depth of the arcade (3.4 m), number of axes to Magyar utca (four are seen), the yard sides, form of the roof towards the yard, what the ornaments over the windows show in detail.
+The names of today (letters on the frieze, on the roof, on the canopy and over the cafe) belong to the layer of signs: pipeline/places_own.json, "landmarks". Here are only the iron frame on the roof, the dark
+band and the canopy that carry them.
 
 Frame: origin in the middle of the front to Kossuth Lajos utca, which lies in y = 0 and looks to -y (north-north-west). Left (-x) lies Múzeum körút, right Magyar utca.
 """
@@ -35,26 +37,39 @@ DEEP = 3.4                                                                      
 
 
 def materials(k):
-    k.material("stone", "#776d60", pattern="ashlar", size=(1.05, 0.46), line=0.008, color2="#5c5243", vary=0.26)
-    k.material("banded", "#73695c", pattern="ashlar", size=(2.2, 0.55), line=0.03, color2="#4d4438", vary=0.22)
-    k.material("flutes", "#776d60", pattern="planks", size=(0.2, 40.0), line=0.045, color2="#5e5445", vary=0.18)
+    k.material("stone", "#776957", pattern="ashlar", size=(1.05, 0.46), line=0.012, color2="#4c4335", color3="#87755a", vary=0.22)
+    k.material("banded", "#72675a", pattern="ashlar", size=(2.2, 0.55), line=0.03, color2="#453c31", color3="#82725a", vary=0.18)
+    k.material("pillar", "#85796a", pattern="ashlar", size=(1.45, 0.72), line=0.014, color2="#544a3d", color3="#91826a", vary=0.16)
+    k.material("flutes", "#776c5d", pattern="planks", size=(0.2, 40.0), line=0.05, color2="#4f4638", vary=0.16)
     k.material("trim", "#71675a", vary=0.2)
-    k.material("carved", "#665d50", vary=0.24)
-    k.material("balus", "#73695b", pattern="planks", size=(0.24, 3.0), line=0.075, color2="#3b342b", vary=0.1)
-    k.material("glass", "#4a5258", rough=0.1, kind="window", pattern="panes", size=(0.74, 0.92), color2="#d9d6ce", line=0.085, lit=0.5)
-    k.material("shop", "#25282a", rough=0.07, kind="window", pattern="panes", size=(1.7, 2.2), color2="#5b3a24", line=0.07, lit=1.0)
-    k.material("inner", "#2e3132", rough=0.1, kind="window", pattern="panes", size=(1.5, 2.5), color2="#4a4038", line=0.09, lit=0.8)
-    k.material("wood", "#1f2823", rough=0.45, vary=0.08)
-    k.material("canopy", "#2b2d2e", rough=0.4, metal=0.4, vary=0.06)
+    k.material("carved", "#5f5648", vary=0.24)
+    k.material("leaves", "#7b705f", pattern="scales", size=(0.24, 0.3), line=0.035, color2="#453d31", color3="#7b705f", vary=0.12)
+    k.material("balus", "#7f7566", pattern="planks", size=(0.24, 3.0), line=0.075, color2="#2b251e", vary=0.1)
+    k.material("glass", "#4a5258", rough=0.1, kind="window", pattern="panes", size=(0.73, 0.9), color2="#eceae5", color3="#4d443d", line=0.09, lit=0.5, sash="transom")
+    k.material("shop", "#25282a", rough=0.07, kind="window", pattern="panes", size=(1.17, 2.2), color2="#4a3322", line=0.09, lit=1.0)
+    k.material("inner", "#2e3132", rough=0.1, kind="window", pattern="panes", size=(0.75, 2.3), color2="#5a4a3c", line=0.08, lit=0.8)
+    k.material("white", "#d6d3ca", rough=0.7, vary=0.06)
+    k.material("wood", "#2a201a", rough=0.8, vary=0.08)
+    k.material("gold", "#b8955a", rough=0.4, metal=0.6)
+    k.material("canopy", "#241d19", rough=0.75, vary=0.06)
+    k.material("awning", "#33251e", rough=0.95, vary=0.08)
     k.material("iron", "#2a2b2c", rough=0.55, metal=0.4)
+    k.material("lampblack", "#1d1e1f", rough=0.5)
     k.material("bars", "#2a2b2c", rough=0.55, metal=0.4, pattern="lattice", size=(0.13, 1.0), line=0.028)
+    k.material("scrolls", "#232425", rough=0.55, metal=0.4, pattern="lattice", size=(0.7, 0.95), line=0.034, scrolls=True)
+    k.material("whitework", "#dfddd6", rough=0.5, pattern="lattice", size=(0.5, 0.85), line=0.03, scrolls=True)
+    k.material("flowers", "#38682c", rough=0.95, pattern="ashlar", size=(0.11, 0.08), line=0.01, color2="#274420", color3="#b0362f", vary=0.4)
     k.material("floor", "#8f8a80", pattern="paving", size=(0.6, 0.6), line=0.01, vary=0.12)
-    k.material("slate", "#494948", rough=0.69, pattern="diamond", size=(0.4, 0.46), line=0.03, color2="#444443", color3="#4e4e4d", vary=0.14)
-    k.material("sheet", "#6b7175", rough=0.5, metal=0.4, vary=0.1)
+    k.material("slate", "#4b4c4e", rough=0.6, pattern="diamond", size=(0.4, 0.46), line=0.03, color2="#3b3c3e", color3="#585a5c", vary=0.18)
+    k.material("sheet", "#717b82", rough=0.5, metal=0.4, vary=0.12)
+    k.material("seam", "#4d565c", rough=0.5, metal=0.4)
+    k.material("zinc", "#8b9297", rough=0.45, metal=0.5, vary=0.1)
     k.material("rear", "#b0a58f", vary=0.14)
     k.material("flat", "#7e8184", rough=0.8, vary=0.12)
     k.material("chimney", "#8a6a57", pattern="brick", size=(0.29, 0.08), line=0.01, vary=0.16)
     k.material("lantern", "#ffd9a0", kind="light")
+    for name, colour in (("red", "#b3262c"), ("green", "#2f6b45"), ("blue", "#20294a")):
+        k.material(name, colour, rough=0.9, vary=0.06)
 
 
 def windows(k, xs, a, b, tall=True):
@@ -87,14 +102,17 @@ def order(k, xs, a, b, single):
         for p, q in parts:
             with k.use("flutes" if single else "stone"):
                 s8.block(k, p, q, STR + 0.2, top, 0.16) if k.lod < 2 else v.plane(k, s8.box_poly(p, STR + 0.2, q, top), -0.12)
+            if single and k.lod < 2:                                # a row of leaves under a slab carries the frieze
+                with k.use("leaves"):
+                    s8.strip(k, q - p + 0.16, (p + q) / 2, FRIEZE - 0.86, 0.72, 0.42, ((0.42, 0), (0.55, 0.5), (1, 0.95), (1, 1)))
             if not k.lod:
-                with k.use("carved"):
-                    s8.block(k, p - 0.05, q + 0.05, FRIEZE - 0.42, FRIEZE - 0.08, 0.24)
+                with k.use("trim" if single else "carved"):
+                    s8.block(k, p - 0.05 - 0.05 * single, q + 0.05 + 0.05 * single, FRIEZE - (0.14 if single else 0.42), FRIEZE - 0.02 if single else FRIEZE - 0.08, 0.46 if single else 0.24)
                 with k.use("trim"):
                     s8.block(k, p - 0.05, q + 0.05, STR + 0.2, STR + 0.5, 0.22)
 
 
-def details(k, xs):
+def details(k, xs, single):
     """What belongs to each axis: balustrade, sills, reliefs, small balcony."""
     if k.lod == 2:
         return
@@ -110,24 +128,58 @@ def details(k, xs):
                     s8.strip(k, 0.24, x + s * 0.8, W4[0] - 0.95, 0.7, 0.6, ((0.25, 0), (0.4, 0.45), (1, 0.85), (1, 1)))
                 s8.sill(k, x, W3[0], 1.8, 0.18, 0.12)
         if not k.lod:
-            with k.use("carved"):
-                s8.relief(k, v.rounded(x, 11.95, 1.0, 0.85, 7), 0.12)
-                s8.relief(k, v.rounded(x, 15.6, 1.15, 0.6, 7), 0.12)
-                s8.relief(k, v.rounded(x, 12.15, 0.42, 0.6, 5), 0.22)
+            crest(k, x, 11.38, j % 2 == 0 and not single)
+            wings(k, x, 15.42)
         v.rail(k, [(x - 0.92, 0), (x - 0.92, -0.7), (x + 0.92, -0.7), (x + 0.92, 0)], 0.92, W4[0], "bars", "iron", 0.05)
+        if not k.lod and not single:                                # a vase of sheet iron in the middle of the railing
+            with k.use("iron"):
+                vase = Polygon([(x + s * q, W4[0] + 0.12 + u) for s, side in ((1, VASE), (-1, VASE[::-1])) for q, u in side])
+                v.plane(k, vase, -0.74); v.plane(k, vase, -0.735, back=True)
+        with k.use("white"):                                        # lower panels of the French doors to the long balcony
+            v.plane(k, s8.box_poly(x - 0.66, W1[0] + 0.06, x + 0.66, W1[0] + 0.86), 0.24 if not k.lod else -0.07)
+        v.ironwork(k, x - 0.7, x + 0.7, SLAB + 0.0, SLAB + 0.95, -0.9)
+        if not k.lod:
+            v.ironwork(k, x - 0.75, x + 0.75, W5[0], W5[0] + 0.85, 0.06, "whitework", both=False)
+
+
+VASE = [(0.05, 0.0), (0.07, 0.07), (0.18, 0.2), (0.21, 0.36), (0.13, 0.46), (0.17, 0.54)]
+
+
+def crest(k, x, z, big):
+    """Carving over the windows of the second floor: a mask under a shell between two scrolls (every other axis of the left part), otherwise a basket of fruit."""
+    with k.use("carved"):
+        if big:
+            half = [(0.26, 0.0), (0.42, 0.2), (0.34, 0.45), (0.56, 0.62), (0.5, 0.88), (0.3, 0.94), (0.2, 1.16)]
+            s8.relief(k, [(x + q, z + u) for q, u in half] + [(x - q, z + u) for q, u in half[::-1]], 0.15)
+            s8.relief(k, v.rounded(x, z + 0.48, 0.38, 0.56, 7), 0.32)
+            s8.relief(k, v.rounded(x, z + 0.95, 0.56, 0.34, 7), 0.25)
+            for s in (-1, 1):
+                s8.relief(k, v.rounded(x + s * 0.42, z + 0.72, 0.24, 0.24, 6), 0.24)
+            return
+        s8.relief(k, [(x - 0.2, z + 0.22), (x + 0.2, z + 0.22), (x + 0.34, z + 0.5), (x - 0.34, z + 0.5)], 0.17)
+        for dx, dz, r in ((-0.2, 0.58, 0.25), (0.0, 0.66, 0.3), (0.2, 0.58, 0.25)):
+            s8.relief(k, v.rounded(x + dx, z + dz, r, r, 6), 0.23)
+
+
+def wings(k, x, z):
+    """Carving under the small balconies: a medallion between two wings."""
+    half = [(0.0, -0.2), (0.24, -0.08), (0.5, 0.0), (0.63, 0.32), (0.32, 0.2), (0.12, 0.36)]
+    with k.use("carved"):
+        s8.relief(k, [(x + q, z + u) for q, u in half] + [(x - q, z + u) for q, u in half[:0:-1]], 0.12)
+        s8.relief(k, v.rounded(x, z + 0.12, 0.3, 0.4, 7), 0.24)
 
 
 def pillars(k, xs, a, b, wide=1.42):
     """Arcade: openings between square pillars, behind it a floor, a ceiling and a wall of glass. xs: the middles of the openings."""
     if k.lod == 2:
-        with k.use("stone"):
+        with k.use("pillar"):
             v.plane(k, s8.box_poly(a, v.FOOT, b, HEAD))
         with k.use("inner"):
             for x in xs:
                 v.plane(k, s8.box_poly(x - wide / 2, 0, x + wide / 2, HEAD - 0.2), -0.05, (x, 0), k.rng.random())
         return
     cuts = [a] + [q for x in xs for q in (x - wide / 2, x + wide / 2)] + [b]
-    with k.use("stone"):
+    with k.use("pillar"):
         for p, q in zip(cuts[::2], cuts[1::2]):
             if q - p > 0.05:
                 w = q - p
@@ -182,6 +234,14 @@ def cafe(k, xs, a, b, w=3.5):
                     k.box(0.1, 0.1, HEAD - 0.75, q, 0.2, 0.5, top=False)
                 k.box(w, 0.1, 0.1, x, 0.2, 2.45, bottom=True)
             s8.block(k, x - w / 2 - 0.1, x + w / 2 + 0.1, 0.05, 0.5, 0.06)
+    if not k.lod:
+        with k.use("gold"):
+            for z0, z1 in ((HEAD - 0.08, HEAD - 0.04), (SLAB - 0.46, SLAB - 0.42)):
+                s8.block(k, a + 0.62, b - 0.62, z0, z1, 0.17)
+            for q in (a + 0.62, b - 0.66):
+                s8.block(k, q, q + 0.04, HEAD - 0.08, SLAB - 0.42, 0.17)
+    for x in xs:
+        v.awning(k, x, w + 0.1, HEAD - 0.16, 0.55, 0.3, 0.26, y=-0.06)
 
 
 def street(k, L, parts):
@@ -190,7 +250,7 @@ def street(k, L, parts):
         with k.at(0, -out, 0):
             windows(k, xs, a, b)
             order(k, xs, a, b, single)
-            details(k, xs)
+            details(k, xs, single)
 
 
 def ring_path(d, y0=0.0):
@@ -220,15 +280,59 @@ def bands(k):
 
 def entrance(k):
     """Doors of the hotel on the last axis of the left part under a flat canopy."""
-    x = EAST[-1] - 20.4
+    x = EAST[-1] - 20.0
     if k.lod == 2:
         return
+    w, d, r = 2.7, 2.5, 0.7
+    corner = [(w - r + r * math.sin(t), -d + r - r * math.cos(t)) for t in np.linspace(0, math.pi / 2, 5 if not k.lod else 2)]
+    edge = [(x - p, q) for p, q in [(w, 0.0), *corner[::-1]]] + [(x + p, q) for p, q in [*corner, (w, 0.0)]]
     with k.use("canopy"):
-        k.box(5.4, 2.5, 0.42, x + 0.4, -1.25, HEAD - 0.35, bottom=True)
+        k.prism(edge, HEAD - 0.42, HEAD + 0.16, bottom=True)
         if not k.lod:
             for s in (-1, 1):
-                k.beam((x + 0.4 + s * 2.4, -2.2, HEAD), (x + 0.4 + s * 2.4, 0, HEAD + 0.85), 0.05)
-    k.lamp(x + 0.4, -1.4, HEAD - 0.7, 8)
+                k.beam((x + s * 2.3, -2.0, HEAD + 0.1), (x + s * 2.3, 0, HEAD + 0.85), 0.05)
+    if not k.lod:
+        with k.use("gold"), k.nocollide():
+            for z in (HEAD - 0.34, HEAD + 0.06):
+                k.sweep([(0.0, 0.0), (0.02, 0.0), (0.02, 0.04), (0.0, 0.04)], edge, z=z)
+    with k.use("lantern"):
+        for p in (-1.4, 0.0, 1.4):
+            k.flat(rect(x + p, -1.3, 0.5, 0.5)[0], HEAD - 0.425, up=False)
+    k.lamp(x, -1.4, HEAD - 0.7, 8)
+
+
+def trimmings(k):
+    """What was added to the house: rain pipe, floodlights on the ledge, flags, flowers on the balcony, memorial tablet, iron frame for the letters on the roof, mast."""
+    if k.lod == 2:
+        return
+    x0 = -20.4
+    v.pipe(k, x0 + SPLIT - 0.14, SLAB, TOP + 0.35)
+    mids = lambda xs: [(p + q) / 2 for p, q in zip(xs[:-1], xs[1:])]
+    v.spots(k, [x0 + x for x in (1.3, *mids(EAST), 24.0)], STR + 0.22)
+    v.spots(k, [x0 + x for x in (*mids(WEST), 39.9)], STR + 0.22, -0.34 - OUT)
+    v.flag(k, x0 + 17.0, SLAB + 0.3, ["blue"] * 3, 3.6, y=-0.9)
+    v.flag(k, x0 + 24.9, SLAB + 0.3, ["red", "white", "green"], 3.6, y=-0.9 - OUT)
+    with k.use("white"), k.at(0, -OUT, 0):                          # Petőfi Sándor, 1923; its text is in the layer of signs
+        s8.block(k, x0 + 34.0, x0 + 35.55, 5.6, 6.75, 0.06)
+    with k.use("flowers"), k.nocollide():
+        boxes = [(p, 0.0) for p in (x0 + 0.9, x0 + 3.1, x0 + 5.3)]
+        for px, _ in boxes:
+            k.box(1.9, 0.26, 0.34, px, -1.02, SLAB + 0.72, bottom=True)
+        with k.along((-21.2, 19.92), (x0, 0.0)) as L:
+            for px in v.spread(0.4, L - 0.2, 8):
+                k.box(1.9, 0.26, 0.34, px, -1.02, SLAB + 0.72, bottom=True)
+    with k.along((-21.2, 19.92), (x0, 0.0)):
+        v.spots(k, [1.0, *mids(KORUT), 18.9], STR + 0.22)
+        with k.use("iron"), k.nocollide():                          # stands on the gutter in front of the mansard
+            posts = (12.3, 14.0, 15.8, 17.6, 19.3)
+            for px in posts:
+                k.beam((px, 0.62, EAVE), (px, 0.62, 29.75), 0.08)
+                if not k.lod:
+                    k.beam((px, 0.62, 28.9), (px, 2.3, 28.2), 0.06)
+            for z in (26.95, 28.5, 28.84, 29.7):
+                k.beam((posts[0], 0.62, z), (posts[-1], 0.62, z), 0.06)
+    with k.use("iron"), k.nocollide():
+        k.beam((-9.5, 8.8, 33.9), (-9.5, 8.8, 40.5), 0.07); k.beam((6.0, 8.8, 33.9), (6.0, 8.8, 38.0), 0.06)
 
 
 def roof(k):
@@ -284,20 +388,22 @@ def dormers(k, line, z0):
     for p, q, xs in fronts:
         with k.along(p, q):
             for x in xs:
-                y, w, h = 0.36, 1.3, 1.45
-                n = 6 if not k.lod else 2
-                t = np.linspace(0, math.pi, n + 1)
-                top = [(x + w / 2 * math.cos(u), z0 + 0.45 + h + 0.5 * math.sin(u)) for u in t]
-                face = Polygon([(x - w / 2, z0 + 0.45), (x + w / 2, z0 + 0.45), *top])
-                hole = s8.box_poly(x - 0.46, z0 + 0.6, x + 0.46, z0 + 0.4 + h)
+                y, w, n = 0.36, 1.36, 8 if not k.lod else 2
+                top = [(x + w / 2 * math.cos(u), z0 + 1.92 + 0.62 * math.sin(u)) for u in np.linspace(0, math.pi, n + 1)]
+                foot = [(0.95, 0.35), (0.9, 0.6), (0.72, 0.95)] if not k.lod else [(0.95, 0.35)]                         # the sides swing out at the bottom
+                ring = [*[(x + q, z0 + u) for q, u in foot], *top, *[(x - q, z0 + u) for q, u in foot[::-1]]]
                 with k.use("sheet"):
-                    v.plane(k, face, y)
-                    ring = [(x + w / 2, z0 + 0.45), *top, (x - w / 2, z0 + 0.45)]
+                    v.plane(k, Polygon(ring), y)
                     for (xa, za), (xb, zb) in zip(ring[:-1], ring[1:]):
                         ya, yb = 0.25 + (za - z0) * 1.5 / 3.4 + 0.3, 0.25 + (zb - z0) * 1.5 / 3.4 + 0.3
                         k.face([(xa, y, za), (xa, ya, za), (xb, yb, zb), (xb, y, zb)])
+                if not k.lod:
+                    with k.use("seam"):                             # the sheets of the round head meet in rays
+                        for u in np.linspace(0.3, math.pi - 0.3, 6):
+                            c, s, e = math.cos(u), math.sin(u), 0.016
+                            v.plane(k, [(x + 0.3 * c + e * s, z0 + 1.98 + 0.26 * s - e * c), (x + w / 2 * c + e * s, z0 + 1.93 + 0.6 * s - e * c), (x + w / 2 * c - e * s, z0 + 1.93 + 0.6 * s + e * c), (x + 0.3 * c - e * s, z0 + 1.98 + 0.26 * s + e * c)], y - 0.02)
                 with k.use("glass"):
-                    v.plane(k, hole, y - 0.04, (x - 0.46, z0 + 0.6), k.rng.random())
+                    v.plane(k, s8.box_poly(x - 0.5, z0 + 0.5, x + 0.5, z0 + 1.95), y - 0.04, (x - 0.5, z0 + 0.5), k.rng.random())
 
 
 def far_lines(k, L, out=0.0):
@@ -349,6 +455,7 @@ def build(k):
     bands(k)
     niches(k)
     entrance(k)
+    trimmings(k)
     roof(k)
 
 

@@ -22,7 +22,7 @@ MOST = 1.7                                                         # metres: so 
 LEVEL = {"bridge": 1, "tunnel": 2}
 LOOSE_KINDS = {"table_two", "table_four", "parasol", "bench", "bench_modern", "bench_flat", "picnic_table", "bin", "bin_dog", "bin_ash", "planter", "planter_round", "bike", "bubi", "scooter", "bike_hoop", "bubi_sign", "container_dome", "container_box",
                "cycle_barrier", "block", "jersey", "billboard", "poster", "totem", "column", "column_lit", "stall", "vending", "locker", "skip"}
-POST_KINDS = {"lamp_mast", "lamp_mast_old", "lamp_double", "lamp_high", "lamp_pole", "lamp_park", "lamp_park_globe", "lamp_candelabra", "lamp_candelabra_large", "signal_pedestrian", "signal_vehicle", "signal_arm", "signal_tram", "bollard", "bollard_iron",
+POST_KINDS = {"lamp_mast", "lamp_mast_old", "lamp_double", "lamp_high", "lamp_pole", "lamp_park", "lamp_park_globe", "lamp_candelabra", "lamp_candelabra_large", "lamp_four_arms", "signal_pedestrian", "signal_vehicle", "signal_arm", "signal_tram", "bollard", "bollard_iron",
               "bollard_stone", "hydrant", "meter", "guidepost", "post_box", "clock", "mirror", "flag_pole", "power_wood", "power_concrete"} | {n for n, (f, _, _) in K.KINDS.items() if f == "signs"}
 
 
