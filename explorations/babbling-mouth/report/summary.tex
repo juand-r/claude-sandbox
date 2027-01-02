@@ -6,3 +6,24 @@ In the end the mouth speaks English sentences that it never practised. The exam 
 Three things did not go as hoped. The choir sings in tune, but its words are hard to understand. The other throats (a child's, a giant's, and one with the proportions of a macaque) only borrowed the adult's movements, because there was no time to let each of them practise.
 And no person has judged the voice yet.
 }
+
+\newcommand{\SUMMARYREST}{%
+At full quality that is no different from eSpeak~NG, a classic synthesiser whose rules were written by people (\EXespeakM\%). In telephone quality, the only quality in which recordings of people were available, the judge got \EXmouthPhoneM\% wrong for the mouth,
+\EXhumanPhoneM\% for people and \EXespeakPhoneM\% for eSpeak. So the mouth is understood well, but not as well as people.}
+
+\newcommand{\EXAM}{%
+The exam was held once, on 2 January 2027, with movements that had been frozen before. Table~\ref{tab:exam} and Figure~\ref{fig:exam} give the result.
+
+\EXAMTABLE
+
+\begin{figure}[t]\centering\includegraphics[width=.92\textwidth]{fig/exam}
+\caption{The exam. Words wrong under the main judge (Whisper medium) and the second judge (Whisper small), with 95\% intervals.}\label{fig:exam}\end{figure}
+
+\textbf{Against people.} In telephone quality the mouth had \DImouthPhoneVhumanPhoneM\ percentage points more errors than the recordings of people (95\% interval \DImouthPhoneVhumanPhoneMLo\ to \DImouthPhoneVhumanPhoneMHi, computed on the same sentences). The difference would be larger with clean recordings of people.
+Those of lists 1 to 5 contain much background noise, and the judge got \EXhumanPhoneMNoisy\% of their words wrong. On the other 14 lists people had \EXhumanPhoneMClean\% and the mouth \EXmouthPhoneMClean\%.
+
+\textbf{Against eSpeak.} At full quality the two cannot be told apart by this test (difference \DImouthVespeakM\ points, \DImouthVespeakMLo\ to \DImouthVespeakMHi). In telephone quality eSpeak loses a great deal and the mouth almost nothing (difference \DImouthPhoneVespeakPhoneM\ points, \DImouthPhoneVespeakPhoneMLo\ to \DImouthPhoneVespeakPhoneMHi).
+An explanation that fits is that eSpeak carries much of the information about its consonants above 4~kHz, which the telephone removes. I did not test this.
+
+\textbf{What the number means.} It measures whether a machine can read the words. It says nothing about how pleasant or how human the voice is.
+}

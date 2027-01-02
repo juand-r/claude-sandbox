@@ -43,11 +43,12 @@ def keep(plans, path):
 
 
 def exam(T):
-    """The results of the final exam (evaluate/final.py) for the page: what Whisper medium made of every voice, and every nineteenth sentence with what it heard, so that nobody can suspect a choice"""
+    """The results of the final exam (evaluate/final.py) for the page: what Whisper medium made of every voice, and the first ten sentences in which it got something wrong"""
     import re
     E = json.load(open(f"{ROOT}/evaluate/results/exam.json")); R = E["results"]; names = [("mouth", "This mouth"), ("mouth_8k", "This mouth, telephone quality"), ("human_8k", "People, telephone quality"), ("espeak", "eSpeak, a classic synthesiser"), ("espeak_8k", "eSpeak, telephone quality")]
     T["understood"] = [dict(name=n, value=(x := round(100 * (1 - R[k + "_medium.en"]["wer"]))), label=f"{x}%", **({"me": True} if k == "mouth" else {})) for k, n in names]
-    rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in open(f"{ROOT}/evaluate/results/exam_answers.md") if re.match(r"\| \d", l)]; assert len(rows) == E["sentences"]; T["heard"] = [[said, heard] for _, said, heard in rows[::19]]
+    rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in open(f"{ROOT}/evaluate/results/exam_answers.md") if re.match(r"\| \d", l)]; assert len(rows) == E["sentences"]; wrong = [r for r in rows if int(r[0])]; T["heard"] = [[said, heard] for _, said, heard in wrong[:10]]
+    T["heardlead"] = f"{len(rows) - len(wrong)} of the {len(rows)} sentences were written down without an error. These are the first ten of the others:"
 
 
 def main():
