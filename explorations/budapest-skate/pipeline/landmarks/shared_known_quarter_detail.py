@@ -65,12 +65,12 @@ def lattice(k, outline, holes, y, out, paint, sides=True):
 
 def calm_wall(k, whole, groups, covered, material, depth, top=0.45, foot=0.0, glass="glass", more=()):
     """Wall with openings whose large plain parts show no dark streaks at dusk. The light is baked for each corner: a corner under a ledge or behind a frame is dark, and its dark runs across the whole
-    triangle. Here the openings with their frames are pieces of their own (groups: [(outline with the frame, [openings]), ...]), raised parts stay free (covered), and the zones under the upper ledge
+    triangle. Here the openings with their frames are pieces of their own (groups: [(outline with the frame, [openings]), ...], a third entry names another material), raised parts stay free (covered), and the zones under the upper ledge
     (top, metres) and over the lower one (foot) are pieces of their own too, so that their dark stays there. more: further heights at which the plain wall is cut."""
     pieces = []
-    for shape, openings in groups:
+    for shape, openings, *own in groups:
         piece = shape.buffer(0.08, join_style="mitre").intersection(whole).difference(shapely.union_all(pieces))
-        with k.use(material):
+        with k.use(own[0] if own else material):
             k.wall(1, 1, openings, depth, outline=piece, glass=glass)
         pieces.append(piece)
     x0, z0, x1, z1 = whole.bounds
