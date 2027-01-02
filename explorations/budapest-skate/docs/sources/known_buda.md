@@ -24,7 +24,7 @@ What was added to the nine models in the second look:
 Known faults:
 
 - Figures of saints and kings are the standing figures of the kit, not portraits of the real ones; shields and stucco are simplified.
-- Red Cross: the parapets of the corner balconies have balusters where the real ones are pierced with rings; masks at the feet of the dome ribs, urns on the parapet and the row of louvres at the foot of the roof are missing (photograph 04).
+- Red Cross: the small brackets round the feet of the domes and the spikes along their ribs are missing (photograph 04); the lion masks stand only at the two front ribs of each dome.
 - Parts that no photograph shows are guessed; the head of each script and the lines below name them.
 - Museum of Military History, Kapisztrán tér 2-4 (`w315142849`): photographs are loaded, no model. The Holy Trinity column needs none: `pipeline/landmarks/finance_ministry.py` builds it.
 
