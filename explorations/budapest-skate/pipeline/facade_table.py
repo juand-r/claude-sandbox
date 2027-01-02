@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 import common
+import facade_designs
 import facade_rules as rules
 import packlib as P
 import places_own
@@ -56,7 +57,7 @@ COLOURS = tuple(n for n, (_, t) in FIELDS.items() if t == "rgb")
 SCALE = {"ground": 100, "eave": 100, "roofH": 100, "floorH": 32, "groundH": 32, "bay": 32, "pier": 50, "plinth": 100, "cornice": 100, "dirt": 255, "balconyShare": 255, "shopShare": 255,
          "lit": 255, "curtain": 255}                                            # units of a field in one metre or in a whole; 1 for all others
 SIZE = 64
-FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED, FLAG_GARAGES, FLAG_PAINTED_FOOT = 1, 2, 4, 8, 16, 32          # the last one: the plinth is plaster painted grey instead of stone
+FLAG_SHOPS, FLAG_COURTYARD_GALLERY, FLAG_RUIN, FLAG_LISTED, FLAG_GARAGES, FLAG_PAINTED_FOOT, FLAG_DESIGNED, FLAG_TALL_BASE = 1, 2, 4, 8, 16, 32, 64, 128          # as FLAG in layout.js
 USES = ["apartments", "house", "office", "retail", "public", "church", "industrial", "garage", "hotel", "transport", "sport", "other"]
 OUT = P.BUILD / "facades.pkl"
 
@@ -100,9 +101,15 @@ def pack(b, f, choice, row):
     own = places_own.look(b["id"])
     if set(own) - set(FIELDS) - {"paintedFoot"}:
         raise ValueError(f"places_own.json, {b['id']}: the table of houses has no {sorted(set(own) - set(FIELDS))}")
-    f = {**f, **own, "flags": f["flags"] | FLAG_PAINTED_FOOT * bool(own.get("paintedFoot"))}
-    for name in FIELDS:
-        v = f.get(name)
+    f = {**f, **own, "flags": f["flags"] | FLAG_PAINTED_FOOT * bool({**f, **own}.get("paintedFoot")) | FLAG_DESIGNED * f.get("designed", False) | FLAG_TALL_BASE * bool(f.get("tallBase"))}
+    write(row, {n: f.get(n) for n in FIELDS}, choice)
+    for name, v in (b.get("look") or {}).items():                   # houses described by hand (tests): numbers in the unit of the field
+        put(row, name, v if not isinstance(v, str) else choice.number(v) if name in PIECES else P.material_number(v) if name in SURFACES else hex_rgb(v))
+
+
+def write(row, f, choice):
+    """Writes the fields f (metres, shares, names, colours) into the 64 bytes of a house.  None: no such piece; for the other fields, leave it as it is."""
+    for name, v in f.items():
         if name in PIECES:
             v = choice.number(v)
         elif v is None:
@@ -114,8 +121,21 @@ def pack(b, f, choice, row):
         elif name in SCALE:
             v *= SCALE[name]
         put(row, name, v)
-    for name, v in (b.get("look") or {}).items():                   # houses described by hand (tests): numbers in the unit of the field
-        put(row, name, v if not isinstance(v, str) else choice.number(v) if name in PIECES else P.material_number(v) if name in SURFACES else hex_rgb(v))
+
+
+def side_row(row, look, choice):
+    """The 64 bytes for one side of a designed house whose look differs (facade_designs.py)."""
+    out, look = row.copy(), dict(look)
+    jointed, switches = look.pop("jointed", None), {FLAG_PAINTED_FOOT: look.pop("paintedFoot", None), FLAG_TALL_BASE: look.pop("tallBase", None)}
+    write(out, look, choice)
+    at = FIELDS["rustic"][0]
+    if jointed is not None:
+        out[at] = out[at] & 7 | rules.ABOVE_TOO * bool(jointed)
+    at = FIELDS["flags"][0]
+    for bit, on in switches.items():
+        if on is not None:
+            out[at] = out[at] & (255 - bit) | bit * bool(on)
+    return out
 
 
 def rows_of(buildings, sites=None):
@@ -141,14 +161,17 @@ def stamp():
     """Changes with everything besides the buildings that decides about the bytes: the rules, the research, the numbers of pieces and materials."""
     here, h, choice = Path(__file__).resolve().parent, hashlib.sha256(), Choice()
     numbers = [(n, choice.number(n)) for n in rules.rules().pieces] + [(n, P.material_number(n)) for n in rules.MATERIALS]
-    for data in (rules.FACADES.read_bytes(), rules.SEEN.read_bytes(), (here / "facade_rules.py").read_bytes(), Path(__file__).read_bytes(), repr(numbers).encode(), places_own.FILE.read_bytes()):
+    for data in (rules.FACADES.read_bytes(), rules.SEEN.read_bytes(), (here / "facade_rules.py").read_bytes(), Path(__file__).read_bytes(), repr(numbers).encode(), places_own.FILE.read_bytes(),
+                 (here / "facade_designs.py").read_bytes(), *(f.read_bytes() for f in facade_designs.files())):
         h.update(data)
     return h.hexdigest()
 
 
 def city():
     """Fronts of all buildings of the core: (buildings, sites, rows, fronts)."""
-    bs, sites = rules.sites(P.load("buildings.pkl"), P.load("walls.pkl"), P.load("objects.pkl")["shop"])
+    walls = P.load("walls.pkl")
+    bs, sites = rules.sites(P.load("buildings.pkl"), walls, P.load("objects.pkl")["shop"])
+    facade_designs.all_in({b["id"] for b in bs})
     return bs, sites, *rows_of(bs, sites)
 
 

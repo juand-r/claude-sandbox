@@ -1,0 +1,117 @@
+"""python -m pytest tests/facade_designs_test.py   or   python tests/facade_designs_test.py
+
+Houses designed with their photographs open (pipeline/facade_designs.py): what a file may say, which walls a front means, and what the region file gets."""
+import contextlib
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "pipeline"))
+import facade_designs as D  # noqa: E402
+import facade_table as T  # noqa: E402
+
+PHOTOS = [{"title": "A house.jpg", "year": 2021}]
+# a house of 20 x 12 m, walked counter-clockwise: south front, east yard, north front in two halves of 12 and 8 m, party wall
+WALLS = [(0, 0, 20, 0, 0, 15, 0), (20, 0, 20, 12, 0, 15, 1), (20, 12, 8, 12, 0, 15, 0), (8, 12, 0, 12, 0, 15, 0), (0, 12, 0, 0, 0, 15, 2)]
+
+
+def house(**more):
+    return dict(id="w1", style="eclectic", storeys=3, photos=PHOTOS, **more) if "storeys" not in more else dict(id="w1", style="eclectic", photos=PHOTOS, **more)
+
+
+def design(**more):
+    return D.checked(house(**more), "test")
+
+
+@contextlib.contextmanager
+def fails(message):
+    try:
+        yield
+    except ValueError as e:
+        assert re.search(message, str(e)), f"{e} instead of {message}"
+    else:
+        raise AssertionError(f"no error: {message}")
+
+
+class Choice:
+    number = staticmethod(lambda name: {"ecl_hood": 1, "ecl_pediment": 2}[name])
+
+
+def row(front):
+    b = np.zeros(64, np.uint8)
+    for key, v in dict(modGround=10, mod1=11, mod1b=12, mod2=13, modTop=14, balcony=15, pier=25).items():
+        T.put(b, key, v)
+    return b
+
+
+def test_mistakes_have_a_clear_message():
+    wrong = [
+        (dict(look={"wal": "#ffffff"}), "no .*wal"), (dict(look={"mod1": "ecl_hod"}), "no piece 'ecl_hod'"), (dict(look={"wall": "white"}), "colour"), (dict(look={"parapet": "high"}), "parapet is one of"),
+        (dict(look={"plaster": "gold"}), "no surface"), (dict(windows=3), "nobody reads"), (dict(fronts=[{"side": 180, "rows": ["ww", "ww"]}]), "needs 3 texts"), (dict(fronts=[{"side": 180, "rows": ["ww", "w", "ww"]}]), "same length"),
+        (dict(fronts=[{"side": 180, "rows": ["ww", "wx", "ww"]}]), "unknown letters"), (dict(fronts=[{"side": 180, "rows": ["ww", "wS", "ww"]}]), "last row"), (dict(letters={"w": "ecl_hood"}), "own letter"), (dict(fronts=[{"rows": ["w"] * 3}]), "side"),
+    ]
+    for more, message in wrong:
+        with fails(message):
+            design(**more)
+    for photos, message in (([], "without its photographs"), ([{"title": "old", "year": 2009}], "2015")):
+        with fails(message):
+            D.checked({**house(), "photos": photos}, "test")
+    h = house()
+    del h["photos"]
+    with fails("photos missing"):
+        D.checked(h, "test")
+
+
+def test_an_id_that_is_not_in_the_city_or_designed_twice_stops_the_packing():
+    with tempfile.TemporaryDirectory() as t:
+        a, b = Path(t) / "a.json", Path(t) / "b.json"
+        a.write_text(json.dumps({"designer": "a", "houses": [house(also=["w2"])]}))
+        b.write_text(json.dumps({"designer": "b", "houses": [{**house(), "id": "w2"}]}))
+        with fails("w2 has been designed already"):
+            D.read([a, b])
+        found, keep = D.read([a]), D.designs
+        assert set(found) == {"w1", "w2"} and not found["w2"].fronts
+        D.designs = lambda: found
+        try:
+            D.all_in({"w1", "w2", "w3"})
+            with fails("not in the city.*w1"):
+                D.all_in({"w2"})
+        finally:
+            D.designs = keep
+
+
+def test_sides_and_their_parts():
+    assert [(d, round(a), [round(p) for p, _ in parts]) for d, a, parts in D.sides(WALLS)] == [(180, 20, [20]), (0, 20, [12, 8])]
+    assert list(D.shared(5, [12.0, 8.0])) == [3, 2] and list(D.shared(4, [12.0, 1.0])) == [4, 0]
+
+
+def test_rows_become_fields():
+    d = design(letters={"P": "ecl_pediment"}, fronts=[{"side": 180, "rows": ["wwwww", "bPwPb", "SwGwS"], "tint": ["-----", "t---t", "bbbbb"]}, {"side": 0, "axes": 5}])
+    walls = {k: (n, cells, tints, no) for k, n, _, cells, tints, no in D.planned(d, WALLS, row, Choice)}
+    n, cells, tints, no = walls[0]
+    assert n == 5 and no == 0
+    assert cells.tolist() == [[D.SHOP_HERE, 10, D.GATE_HERE, 10, D.SHOP_HERE], [15, 2, 11, 2, 15], [14, 14, 14, 14, 14]]
+    assert tints.tolist() == [[2] * 5, [1, 0, 0, 0, 1], [0] * 5]
+    assert [(walls[k][0], walls[k][1]) for k in (2, 3)] == [(3, None), (2, None)]          # only the number of axes: the rules choose the pieces
+    assert set(walls) == {0, 2, 3}
+    for front, message in (({"side": 90, "axes": 3}, "no wall of the house looks there"), ({"side": 0, "part": 2, "axes": 3}, "no part 2"), ({"side": 180, "axes": 40}, "narrower")):
+        with fails(message):
+            D.planned(design(fronts=[front]), WALLS, row, Choice)
+    with fails("same walls"):
+        D.planned(design(fronts=[{"side": 180, "axes": 4}, {"side": 175, "axes": 5}]), WALLS, row, Choice)
+
+
+def test_every_file_of_the_designers_can_be_read():
+    assert all(d.photos for d in D.read(D.files()).values())
+
+
+if __name__ == "__main__":
+    for name, f in list(globals().items()):
+        if name.startswith("test_"):
+            f()
+            print("ok", name)

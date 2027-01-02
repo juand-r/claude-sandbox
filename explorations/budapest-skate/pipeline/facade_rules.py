@@ -22,6 +22,7 @@ import numpy as np
 import shapely
 
 import common
+import facade_designs
 import packlib as P
 
 FACADES = common.REPO / "docs/facades.json"
@@ -241,6 +242,7 @@ class Site:
     paint: str = ""                                                 # id that decides the colours; the same for sections of one building
     street: str = ""                                                # street that its walls look at most
     neighbours: list = field(default_factory=list)                  # indices of the buildings with a common wall
+    bay: float | None = None                                        # width of a window axis on the designed sides of the house (facade_designs.py), m
 
 
 def main_wall(walls):
@@ -318,6 +320,8 @@ def sites(buildings, walls, shops):
         far = math.hypot(c.x - DEAK[0], c.y - DEAK[1]) > FAR
         s.zone = "outer" if b["levels"] <= 2 else "main" if at_main or seen[k][1] else "outer" if far else "side"
         s.front = main_wall(walls[b["id"]])
+        design = facade_designs.designs().get(b["id"])
+        s.bay = facade_designs.axes_of(design, walls[b["id"]]) if design else None
         s.shops = count.get(b["id"], 0)
         s.twin, s.paint = first[int(g[k])], bs[root(k)]["id"]
     # Where the map shows fewer shops than the research counted, the rest is drawn by chance.
@@ -515,7 +519,7 @@ def shape(b, site, orders):
     if name == "church":
         levels, ground_h, floor_h = church_rows(b["eave"] - cornice)
     else:
-        levels, ground_h, floor_h = storeys(name, style, zone, shops, b["eave"], data, cornice, dice, told=b["h_src"] == "osm_levels", own=kind.get("storey"))
+        levels, ground_h, floor_h = storeys(name, style, zone, shops, b["eave"], data, cornice, dice, told=b["h_src"] == "osm_levels" or "designed" in orders, own=kind.get("storey"))
 
     # ---- pieces ----
     part = kind["pieces"]
@@ -552,6 +556,8 @@ def shape(b, site, orders):
     pier = in_steps(dice.normal("pier", style["end_pier"]["mean"], style["end_pier"]["sd"], QUOIN_WIDTH if quoins else 0.06, 2.4), PIER_UNIT)
     if b.get("mast"):
         bay = 0.0                                                   # chimneys, masts, water towers: no windows
+    elif site.bay:
+        bay = in_steps(min(TALLEST, site.bay), UNIT)
     else:
         bay = in_steps(min(TALLEST, bay_for(site.front, pier, sum(cells) / len(cells) * dice.normal("bay", 1.02, 0.05, 0.92, 1.14), narrowest, gate.startswith("middle"))), UNIT)
     n, _ = axes(site.front, bay, pier)
@@ -823,6 +829,9 @@ def fronts(buildings, all_sites=None):
     for b, f, o in zip(buildings, out, orders):
         night(b, f, Dice(b["id"]))
         f["known"] = o.get("listed", False)
+        if "designed" in o:
+            f.update(jointed=False, designed=True)
+            f.update(facade_designs.designs()[b["id"]].look)
     return out
 
 
@@ -964,12 +973,12 @@ def seen_houses():
             out[id_]["trim"] = SEEN_ACCENT[accent[0]]
         if colour in "KL":
             out[id_]["surface"] = Dice(id_).pick("brick", BRICKS[SEEN_COLOUR[colour]])
-    return out
+    return out | {id_: {"style": d.style} for id_, d in facade_designs.designs().items()}
 
 
 @functools.lru_cache(None)
 def known_houses():
-    """Id of a building -> what docs/facades.json, landmark_facades, says about it, as orders for shape() and paint()."""
+    """Id of a building -> what is known about it, as orders for shape() and paint(): the designs (facade_designs.py), else docs/facades.json, landmark_facades, else the letters of seen_houses()."""
     out = seen_houses()
     listed = set()
     for x in rules().known:
@@ -986,7 +995,7 @@ def known_houses():
         if x["colour"] in BRICKS:
             o["surface"] = Dice(id_).pick("brick", BRICKS[x["colour"]])
         out[id_] = o
-    return out
+    return out | {id_: d.orders() for id_, d in facade_designs.designs().items()}
 
 
 # Listed houses without an id in the research that the map knows by their address.

@@ -43,7 +43,7 @@ async function region({ url, id }) {
     out.ground.kerbs = kerbFaces(a.gv, out.ground.ib, out.ground.tiles);
   }
   if (B) {
-    const w = wallMesh(a.wl.slice(), a.bt.slice(), B, read, pieces.map((p) => p?.twin), a.sf.slice());
+    const w = wallMesh(a.wl.slice(), a.bt.slice(), B, read, pieces.map((p) => p?.twin), a.sf.slice(), { dw: a.dw.slice(), dc: a.dc.slice(), bp: a.bp.slice() });
     out.walls = { table: w.table, tiles: w.tiles }; move.push(w.table.buffer); kept.set(id, w.keep);
     out.cells = new Uint8Array(Math.max(1, Math.ceil(w.cells.length / CELLS_WIDTH)) * CELLS_WIDTH); out.cells.set(w.cells); move.push(out.cells.buffer);
     out.blocks = blockList(w, B);

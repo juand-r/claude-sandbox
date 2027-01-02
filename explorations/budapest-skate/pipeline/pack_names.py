@@ -541,13 +541,13 @@ def shops(signs, region, walls, mine, surface, fronts):
     table = collections.defaultdict(list)
     for (i, axes, what), k, word, kind in zip(fronts["sf"].astype(np.int64) & 65535, fronts["shop"], fronts["word"], fronts["kind"]):
         table[int(i)].append((int(axes) & 255, (int(axes) & 255) + (int(axes) >> 8), int(what) >> 8, int(k), str(word), str(kind)))
-    houses = {int(region.src[i, 6]) for i in by_wall}
-    walls_ = {i: Wall(region, i) for i in range(len(region.wl)) if i in by_wall or i in table or (int(region.src[i, 6]) in houses and region.cells[i, 0])}
+    houses = {region.home(i) for i in by_wall}
+    walls_ = {i: Wall(region, i) for i in range(len(region.wl)) if i in by_wall or i in table or (region.home(i) in houses and region.cells[i, 0])}
     region.level(list(walls_.values()), surface)
     doors = collections.defaultdict(list)                           # house -> [(wall, axis)]
     for i, wall in walls_.items():
         if wall.bottom < 1:
-            doors[int(region.src[i, 6])] += [(i, a) for a in range(wall.n) if wall.cells[a][0].startswith(DOORS)]
+            doors[region.home(i)] += [(i, a) for a in range(wall.n) if wall.cells[a][0].startswith(DOORS)]
     upstairs, later = [], []
     for i in sorted(walls_):
         wall, group, taken = walls_[i], sorted(by_wall.get(i, [])), []
@@ -573,7 +573,7 @@ def shops(signs, region, walls, mine, surface, fronts):
             if alone:
                 word = ""
             rng, seed = dice(name, round(float(s["e"][k])), round(float(s["n"][k]))), int(zlib.crc32(f"{name}{k}".encode()))
-            here = [a for j, a in doors[int(region.src[i, 6])] if j == i]
+            here = [a for j, a in doors[region.home(i)] if j == i]
             at = (u0 + u1) / 2 if u1 - u0 < 1 or not here else wall.middle(min(here, key=lambda a: abs(wall.middle(a) - (u0 + u1) / 2)))          # of a whole house: its door
             if s["plate"][k] or R.KINDS[kind][1] == R._plate:
                 if s["floor"][k] >= 1:
@@ -616,7 +616,7 @@ def shops(signs, region, walls, mine, surface, fronts):
         count["plate" if small_plate(signs, walls_[i], at, name, word, kind, rng, seed) else "no room"] += 1
     for i, at, k, name, word, kind, rng, seed in upstairs:          # beside the nearest door of the house
         q = walls_[i].point(at)
-        near = sorted(doors[int(region.src[i, 6])], key=lambda x: np.hypot(*(walls_[x[0]].point(walls_[x[0]].middle(x[1])) - q)))
+        near = sorted(doors[region.home(i)], key=lambda x: np.hypot(*(walls_[x[0]].point(walls_[x[0]].middle(x[1])) - q)))
         if any(beside_door(signs, walls_[j], a, name, word, kind, rng, seed) for j, a in near[:2]):
             count["plate at the door"] += 1
         else:

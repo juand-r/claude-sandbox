@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { atGround, axes, balconies, endKind, frontNumber, FRONT, houseReader, numbersAt, outline, shopLamps, wallMesh, END, FLAG, KIND, LIFT, PIER_UNIT, storey, WIDEST, BLOCKS, eachWall, WALL_WORDS } from '../web/src/world/facade/layout.js';
+import { tintsAt, atGround, axes, balconies, endKind, frontNumber, FRONT, houseReader, numbersAt, outline, shopLamps, wallMesh, END, FLAG, KIND, LIFT, PIER_UNIT, storey, WIDEST, BLOCKS, eachWall, WALL_WORDS } from '../web/src/world/facade/layout.js';
+import { COLOURED, GATE_HERE, LONG, RULED, SHOP_HERE } from '../web/src/world/facade/designed.js';
 import { nearMesh, NEAR_STRIDE, MAT, blockCentre } from '../web/src/world/facade/near_mesh.js';
 import { SHUTTER_AT, shutterHoles } from '../web/src/world/facade/shutters.js';
 import { AWNING, CORNICES } from '../web/src/world/facade/profiles.js';
@@ -218,4 +219,23 @@ test('the wall under a ledge gets as much light as the integral over sky, houses
     assert.ok(Math.abs(shader - street) < 0.04, `${x}: ${shader} instead of ${street}`);
     if (x >= 0.5) assert.ok(Math.abs(even ** LEDGE.steep - street) < 0.02, `openness of a piece at ${x}: ${even ** LEDGE.steep} instead of ${street}`);
   }
+});
+
+// ---- fronts designed with a photograph open (designed.js): wall 0 with two storeys of pieces, wall 3 with only a number of axes; the look of wall 3 stands in an extra row of the table
+const DESIGN = { dw: new Int16Array([0, 3 | 50 << 8, 4, COLOURED, 3, 5 | 10 << 8, 4, RULED]), bp: new Int16Array([0]),
+  dc: new Uint8Array([SHOP_HERE, GATE_HERE, 1, 7, 8, 7, 0, 3, 0, 5, 5, 5, /* colours */ 2, 2, 2, LONG.iron << 2, LONG.iron << 2, 0, 1, 0, 1, 0, 0, 3]) };
+const designed = (kinds) => { const wl = walls(kinds); wl[3 * 9 + 6] = 1; return wallMesh(wl, new Uint8Array([...house(HOUSE), ...house({ ...HOUSE, mod1: 9, mod2: 9, modTop: 9 })]), [[0, 4]], read, [], new Int16Array(0), DESIGN); };
+
+test('a designed front has its own pieces, colours and number of axes; the other sides follow the rules', () => {
+  const m = designed(), R = m.keep, [g, , rule, other] = R.grid, row = (w, j) => [...m.cells.slice(w.first + j * w.n, w.first + (j + 1) * w.n)];
+  assert.equal(g.n, 3); assert.equal(g.pier, 50); assert.ok(g.tinted && !other.tinted && !rule.tinted);
+  assert.deepEqual(row(g, 0), [HOUSE.shop ?? HOUSE.modGround, HOUSE.door, 1]); assert.deepEqual([row(g, 1), row(g, 2), row(g, 3)], [[7, 8, 7], [0, 3, 0], [5, 5, 5]]);
+  const t = tintsAt(g); assert.deepEqual([...m.cells.slice(t, t + 12)], [...DESIGN.dc.slice(12)]);
+  assert.equal(other.n, 5); assert.ok(row(other, 1).includes(9) && !row(rule, 1).includes(9)); assert.equal(rule.n, 6);
+  assert.equal([...m.cells.slice(0, t)].filter((p) => p === HOUSE.door).length + row(other, 0).filter((p) => p === HOUSE.door).length + row(rule, 0).filter((p) => p === HOUSE.door).length, 1, 'one gate');
+});
+
+test('a long balcony goes on before the windows that it passes and is closed at its ends', () => {
+  const R = designed().keep, iron = [0, 1].map((level) => { let n = 0, xs = []; for (const b of R.byBlock.keys()) { const m = nearMesh(R, b, level, PIECES); for (const v of vertices(m)) if (v.mat === MAT.bars) { n++; xs.push(v.x); } } return { n, xs }; });
+  for (const { n, xs } of iron) { assert.equal(n, 4 * 2 * 2 + 2 * 4 * 2); const w = (20 - 2 * 50 * PIER_UNIT) / 3, from = -10 + 50 * PIER_UNIT; assert.ok(Math.abs(Math.min(...xs) - from) < 0.06 && Math.abs(Math.max(...xs) - from - 2 * w) < 0.06, 'over two of three axes'); }
 });

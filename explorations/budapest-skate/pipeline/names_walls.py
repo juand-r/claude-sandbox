@@ -14,6 +14,7 @@ import numpy as np
 import common
 import container
 import facade_table as T
+from facade_designs import COLOURED, RULED
 import packlib as P
 
 HERE = Path(__file__).resolve().parent
@@ -118,16 +119,33 @@ class Region:
         """fronts: array "sf" of the region (pack_shops.py)"""
         self.r = r
         with np.load(P.PACK / "buildings" / f"r_{r[0]}_{r[1]}.npz") as d:
-            self.wl, self.bt = d["wl"], d["bt"]
+            self._read(d["wl"], d["bt"], [d[k] for k in ("dw", "dc", "bp")], fronts)
+
+    @classmethod
+    def of(cls, wl, bt, design, fronts=NO_FRONTS):
+        """The same for houses that are not packed (house_stage.py).  design: arrays dw, dc, bp"""
+        region = cls.__new__(cls)
+        region._read(wl, bt, design, fronts)
+        return region
+
+    def _read(self, wl, bt, design, fronts):
+        self.wl, self.bt = wl, bt
+        self.owner = np.concatenate([np.arange(len(self.bt) - len(design[2])), design[2].view(np.uint16)])          # row of the table -> house (one side of a house may have a row of its own)
         self.src = self.wl.view(np.uint16)
         self.at = {}
         for i in np.argsort(-self.src[:, 4].astype(int), kind="stable"):                     # of walls above each other the lowest one stays
             self.at[tuple(self.wl[i, :4])] = i
-        head = np.array([len(self.wl), len(self.bt), len(fronts)], np.uint32).tobytes()
-        out = subprocess.run(["node", str(HERE / "names_walls.mjs"), str(fields_file())], input=head + self.wl.tobytes() + self.bt.tobytes() + fronts.tobytes(), capture_output=True, check=False)
+        head = np.array([len(self.wl), len(self.bt), len(fronts), *(len(a) for a in design)], np.uint32).tobytes()
+        out = subprocess.run(["node", str(HERE / "names_walls.mjs"), str(fields_file())], input=head + self.wl.tobytes() + self.bt.tobytes() + fronts.tobytes() + b"".join(a.tobytes() for a in design), capture_output=True, check=False)
         if out.returncode:
             raise RuntimeError(out.stderr.decode())
         self.cells = np.frombuffer(out.stdout, np.uint8).reshape(len(self.wl), HEAD + 3 * AXES)
+        self.plans, at = {}, 0                                      # wall -> what the ground floor of a designed front has in each axis
+        for i, axes, storeys, flags in design[0].view(np.uint16).reshape(-1, 4).tolist():
+            size = (axes & 255) * storeys
+            if not flags & RULED:
+                self.plans[i] = design[1][at:at + (axes & 255)]
+            at += size * (not flags & RULED) + size * bool(flags & COLOURED)
         self.houses, self.levels = {}, {}
 
     @functools.cached_property
@@ -139,6 +157,10 @@ class Region:
         """Row of a wall of walls.pkl, None if it was not packed."""
         k = (P.qx(w[0], self.r[0]), P.qz(w[1], self.r[1]), P.qx(w[2], self.r[0]), P.qz(w[3], self.r[1]))
         return self.at.get(tuple(int(v) for v in k))
+
+    def home(self, i):
+        """Number of the house in the region to which a wall belongs."""
+        return int(self.owner[self.src[i, 6]])
 
     def house(self, i):
         k = int(self.src[i, 6])

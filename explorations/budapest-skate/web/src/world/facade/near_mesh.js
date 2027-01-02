@@ -1,14 +1,17 @@
 // Real geometry for the facades near the camera: one mesh for each block of 32 m, made in the region worker.
 // Level 0 (first 35 m): holes, joinery, ornament, cornices with brackets.  Level 1 (to about 170 m): what stands out of the wall.
-import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, atGround, blankWall, isFront, numbersAt, storey } from './layout.js';
+import { BLOCK, BLOCKS, FLAG, KIND, PIER_UNIT, REGION, STRETCH, atGround, blankWall, isFront, numbersAt, storey, tintsAt } from './layout.js';
+import { LONG, TINT, longIn, tintIn } from './designed.js';
+import { RAILING_KINDS } from './railings.js';
 import { SHUTTER_AT, SHUTTER_TALLEST } from './shutters.js';
-import { AWNING, CORNICES, COURSE, GALLERY, PARAPETS, PIPE, courseLevels } from './profiles.js';
+import { AWNING, CORNICES, COURSE, GALLERY, LONG_BALCONY, PARAPETS, PIPE, courseLevels } from './profiles.js';
 
 // 20 bytes for each corner: position relative to the block (3 x i16, 1/256 m) | house, material << 12 (u16) | normal (octahedral, 2 x i8), piece, openness (u8)
 //                           | place in the relief picture (2 x u16) | seed of the field, axis and storey in it; in shop fronts their number (u16) | metres along the house (u16, cm), for the surface textures
 // Railings (material bars) are flat panels: openness = height within the panel, first number of the place = pattern / 255.  Cornices of level 1: second number = height within the cornice.
 export const NEAR_STRIDE = 20, NEAR_UNIT = 1 / 256;
-export const MAT = { wall: 0, trim: 1, frame: 2, glass: 3, iron: 4, wood: 5, stone: 6, sign: 7, cloth: 8, bars: 9, pipe: 10, cornice: 11, yard: 12, shutter: 13 };   // the first ten as in pipeline/modules/base.py; cornice: brackets and dentils are drawn by the shader; yard: wall of a courtyard; shutter: the first number of the place = height of the window, the second = 0 below, 1 above, openness = 0 at the left edge, 255 at the right
+export const MAT = { wall: 0, trim: 1, frame: 2, glass: 3, iron: 4, wood: 5, stone: 6, sign: 7, cloth: 8, bars: 9, pipe: 10, cornice: 11, yard: 12, shutter: 13, base: 14 };   // the first ten as in pipeline/modules/base.py; cornice: brackets and dentils are drawn by the shader; yard: wall of a courtyard; shutter: the first number of the place = height of the window, the second = 0 below, 1 above, openness = 0 at the left edge, 255 at the right; base: wall in the colour of the ground floor
+const WALL_AS = { [TINT.wall]: MAT.wall, [TINT.trim]: MAT.trim, [TINT.base]: MAT.base, [TINT.frame]: MAT.frame };      // material of the wall in a field of another colour
 export const fieldSeed = (seed, i, j) => (seed * 31 + i * 1009 + j * 9176) & 65535;
 
 class Writer {
@@ -44,14 +47,15 @@ export function nearMesh(R, b, level, pieces) {
     const Y = house.ground - base, top = src[a + 5] / 100 - house.ground, bottom = src[a + 4] / 100 - house.ground, pier = g.pier * PIER_UNIT, w = g.n ? (L - 2 * pier) / g.n : 0;
     // ---- pieces ----
     const numbers = numbersAt(g), number = (q) => (g.fronts.length ? R.cells[numbers + q] | R.cells[numbers + g.n + q] << 8 : 0);           // of the shop front in this axis (frontNumber in layout.js), 0: none
+    const code = (q, j) => (g.tinted && q >= 0 && q < g.n ? R.cells[tintsAt(g) + j * g.n + q] : 0), tint = (q, j) => WALL_AS[tintIn(code(q, j))];
     const stand = (piece, q, j, y0, h) => {                          // in axis q, storey j; y0: its foot above floor 0, h: height of its field
       const P = piece && pieces[piece], m = P && P.mesh[level]; if (!m || !m.i.length) return;
-      const k = Math.max(STRETCH[0], Math.min(STRETCH[1], w / P.cell[0])), kz = h / P.cell[1], mid = pier + (q + 0.5) * w, half = P.cell[0] * 500 - 5, v = m.v, count = v.length / 6, first = W.n, seed = j === 0 && isFront(house, piece) ? number(q) : fieldSeed(house.seed, q, j);
+      const k = Math.max(STRETCH[0], Math.min(STRETCH[1], w / P.cell[0])), kz = h / P.cell[1], mid = pier + (q + 0.5) * w, half = P.cell[0] * 500 - 5, v = m.v, count = v.length / 6, first = W.n, seed = j === 0 && isFront(house, piece) ? number(q) : fieldSeed(house.seed, q, j), skin = kind === KIND.yard ? MAT.yard : tint(q, j);
       W.room(count, m.i.length);
       for (let c = 0, o = 0; c < count; c++, o += 6) {
         const mat = v[o + 4] >> 8 & 15, r = v[o], x = Math.abs(r) >= half ? Math.sign(r) * w / 2 : r * 0.001 * k, up = v[o + 1] * 0.001, out = v[o + 2] * 0.001, u = mid + x;
         let nr = (v[o + 3] << 24 >> 24) / k, nu = (v[o + 3] >> 8) / kz, no = v[o + 4] << 24 >> 24; const s = 1 / (Math.hypot(nr, nu, no) || 1); nr *= s; nu *= s; no *= s;
-        W.vertex(x0 + tx * u + nx * out, Y + y0 + up * kz, z0 + tz * u + nz * out, tx * nr + nx * no, nu, tz * nr + nz * no, id, mat === MAT.wall && kind === KIND.yard ? MAT.yard : mat, piece, v[o + 5] & 255,
+        W.vertex(x0 + tx * u + nx * out, Y + y0 + up * kz, z0 + tz * u + nz * out, tx * nr + nx * no, nu, tz * nr + nz * no, id, mat === MAT.wall ? skin : mat, piece, v[o + 5] & 255,
           mat === MAT.bars ? (v[o + 5] >> 8 & 255) / 255 : r * 0.001 / P.cell[0] + 0.5, up / P.cell[1], seed, run + u + (Math.abs(nr) > 0.7 ? out : 0));     // the sides of an ornament go on into the depth
       }
       for (let c = 0; c < m.i.length; c++) W.ib[W.k++] = first + m.i[c];
@@ -98,6 +102,27 @@ export function nearMesh(R, b, level, pieces) {
       }
     };
     const row = (every, put) => { const n = Math.max(1, Math.round((u1 - u0) / every)), s = (u1 - u0) / n; for (let c = 0; c < n; c++) put(u0 + (c + 0.5) * s); };
+    // ---- balconies before several windows ----
+    if (g.tinted) for (let j = 1; j < g.storeys; j++) for (let q = i0; q < i1; q++) {
+      const kind_ = longIn(code(q, j)); if (!kind_) continue;
+      const B = LONG_BALCONY, y = storey(house, j)[0], ends = [longIn(code(q - 1, j)) !== kind_, longIn(code(q + 1, j)) !== kind_], a = pier + q * w, e = a + w, mid = a + w / 2, half = w / 2, stone = kind_ === LONG.baluster ? MAT.trim : kind_ === LONG.solid ? tint(q, j) : MAT.stone;
+      body(mid, half, level ? [[0, y - B.thick], [B.out - 0.06, y - B.thick], [B.out, y], [0, y]] : [[0, y - B.thick], [B.out - 0.09, y - B.thick], [B.out - 0.02, y - 0.55 * B.thick], [B.out, y - 0.5 * B.thick], [B.out, y], [0, y]], kind_ === LONG.iron ? MAT.stone : stone, 180);
+      const K = B.console, foot = y - B.thick; for (const s of [-1, 1]) body(mid + s * K.at * w, K.width / 2, level ? [[0, foot - K.high], [0.21 * K.out, foot - 0.62 * K.high], [K.out, foot - 0.28 * K.high], [K.out, foot], [0, foot]]
+        : [[0, foot - K.high], [0.13 * K.out, foot - 0.95 * K.high], [0.12 * K.out, foot - 0.76 * K.high], [0.5 * K.out, foot - 0.46 * K.high], [0.97 * K.out, foot - 0.3 * K.high], [K.out, foot - 0.12 * K.high], [K.out, foot], [0, foot]], MAT.trim, 160);
+      const front = B.out - 0.1, bar = (u, hw, o0, o1, y0, y1, mat) => body(u, hw, [[o0, y0], [o1, y0], [o1, y1], [o0, y1]], mat, 200), along = (o0, o1, y0, y1, mat) => { bar(mid, half, o0, o1, y0, y1, mat); for (const [c, u] of [[0, a + 0.06], [1, e - 0.06]]) if (ends[c]) bar(u, 0.06, 0, o0, y0, y1, mat); };
+      if (kind_ === LONG.solid) along(front - B.wall / 2, front + B.wall / 2, y, y + B.high, stone);
+      else if (kind_ === LONG.baluster) {
+        along(front - 0.08, front + 0.08, y, y + B.foot, stone); along(front - 0.09, front + 0.09, y + B.high - B.rail, y + B.high, stone);
+        const y0 = y + B.foot, y1 = y + B.high - B.rail, turned = (u, o) => body(u, level ? 0.05 : 0.06, level ? [[o - 0.02, y0], [o + 0.06, y0 + 0.25], [o + 0.02, y1]] : [[o - 0.05, y0], [o + 0.05, y0], [o + 0.075, y0 + 0.24], [o + 0.03, y1 - 0.14], [o + 0.05, y1], [o - 0.05, y1]], stone, 170);
+        bar(mid, B.post / 2, front - 0.1, front + 0.1, y0, y1, stone); for (const [c, u] of [[0, a], [1, e]]) bar(u + (ends[c] ? (c ? -1 : 1) * B.post / 2 : 0), B.post / 2, front - 0.1, front + 0.1, y0, y1, stone);
+        const n = Math.max(1, Math.round((half - B.post) / B.every)); for (const s of [-1, 1]) for (let c = 0; c < n; c++) turned(mid + s * (B.post / 2 + (half - B.post) * (c + 0.5) / n), front);
+        for (const [c, u] of [[0, a + 0.08], [1, e - 0.08]]) if (ends[c]) for (let o = front - 0.25; o > 0.1; o -= B.every) turned(u, o);
+      } else {
+        const pattern = RAILING_KINDS.indexOf(B.iron) / 255, panel = (p0, p1, n) => { for (const s of [1, -1]) { W.room(4, 6); const f = W.n; for (const [[u, o], dy] of [[p0, 0], [p1, 0], [p1, B.high], [p0, B.high]]) W.vertex(x0 + tx * u + nx * o, Y + y + dy, z0 + tz * u + nz * o, (tx * n[0] + nx * n[1]) * s, 0, (tz * n[0] + nz * n[1]) * s, id, MAT.bars, 0, dy ? 255 : 0, pattern, 0, 0, run + u); W.ib.set(s > 0 ? [f, f + 1, f + 2, f, f + 2, f + 3] : [f, f + 2, f + 1, f, f + 3, f + 2], W.k); W.k += 6; } };
+        panel([a, front], [e, front], [0, 1]); if (ends[0]) panel([a + 0.05, 0], [a + 0.05, front], [-1, 0]); if (ends[1]) panel([e - 0.05, front], [e - 0.05, 0], [1, 0]);
+        if (!level) along(front - 0.02, front + 0.02, y + B.high - 0.03, y + B.high, MAT.iron);
+      }
+    }
     const C = CORNICES[house.corniceKind];
     if (!C) throw new Error(`unknown cornice ${house.corniceKind}`);
     if (house.cornice > 0 && C.points.length && Math.abs(top - house.eave) < 0.35) {
@@ -113,7 +138,7 @@ export function nearMesh(R, b, level, pieces) {
       const P = PARAPETS[house.parapet]; if (!P) throw new Error(`unknown parapet ${house.parapet}`);
       const block = (y, h, out) => sweep([[0, 0], [1, 0], [1, 1], [-1, 1]], out, y, h, MAT.trim);
       const G = P.gable, mid = L / 2;
-      if (G && R.main.get(id) === i && mid >= u0 && mid < u1 && L > G.width + 1) {
+      if (G && R.main.get(R.parent(id)) === i && mid >= u0 && mid < u1 && L > G.width + 1) {
         const right = G.outline.map(([x, h]) => [x * G.width / 2, h * G.height]), all = [[0, 0], ...right.slice().reverse(), ...right.slice(1).map(([x, h]) => [-x, h])], at = ([x, h], o) => [mid + x, top + h, o];       // from the middle of the foot, then round from the right end to the left end
         for (const [o, back] of [[P.out, 0], [P.out - G.deep, 1]]) for (let c = 1; c + 1 < all.length; c++) sheet((back ? [all[0], all[c + 1], all[c]] : [all[0], all[c], all[c + 1]]).map((p) => at(p, o)), MAT.wall);
         for (let c = 1; c + 1 < all.length; c++) sheet([at(all[c], P.out + 0.06), at(all[c + 1], P.out + 0.06), at(all[c + 1], P.out - G.deep), at(all[c], P.out - G.deep)], MAT.trim);

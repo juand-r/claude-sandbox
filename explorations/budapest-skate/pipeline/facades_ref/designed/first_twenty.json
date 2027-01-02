@@ -1,0 +1,203 @@
+{
+ "designer": "first twenty houses of list 1",
+ "houses": [
+  {
+   "id": "r3508444",
+   "address": "Andrássy út 4",
+   "style": "eclectic",
+   "storeys": 4,
+   "photos": [
+    {
+     "title": "Andrássy Straße 4, 2021 Terézváros.jpg",
+     "year": 2021,
+     "maker": "Globetrotter19",
+     "licence": "CC BY-SA 3.0"
+    }
+   ],
+   "look": {
+    "wall": "#d9d7d3",
+    "trim": "#d6d3cd",
+    "base": "#a59c8d",
+    "frame": "#3d2b24",
+    "mod1": "ecl_segment",
+    "mod2": "ecl_segment",
+    "modTop": "ecl_hood",
+    "shop": "shop_arch",
+    "door": "gate_arch",
+    "corniceKind": "classic",
+    "cornice": 1.0,
+    "parapet": "balustrade",
+    "rustic": 2,
+    "quoins": 2,
+    "courses": 7,
+    "dirt": 0.3
+   },
+   "fronts": [
+    {
+     "side": 135,
+     "rows": [
+      "wwwwwwwww",
+      "wwwwwwwww",
+      "wwwwwwwww",
+      "SSSSGSSSS"
+     ],
+     "long": [
+      "---------",
+      "---------",
+      "--bbbbb--",
+      "---------"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w315146138",
+   "address": "Andrássy út 5",
+   "style": "eclectic",
+   "storeys": 4,
+   "photos": [
+    {
+     "title": "Andrássy Straße 5, 2021 Terézváros.jpg",
+     "year": 2021,
+     "maker": "Globetrotter19",
+     "licence": "CC BY-SA 3.0"
+    },
+    {
+     "title": "Andrássy Straße 5, Erdgeschoss, 2021 Terézváros.jpg",
+     "year": 2021,
+     "maker": "",
+     "licence": ""
+    }
+   ],
+   "look": {
+    "wall": "#cdb8a2",
+    "trim": "#d3c1ad",
+    "base": "#cfa564",
+    "frame": "#5b2a26",
+    "mod1": "ecl_arch_ring",
+    "mod2": "pal_pediment",
+    "modTop": "ecl_arch_ring",
+    "shop": "shop_arch",
+    "door": "gate_arch",
+    "corniceKind": "classic",
+    "cornice": 1.1,
+    "rustic": 2,
+    "jointed": true,
+    "courses": 7,
+    "plinth": 1.2,
+    "dirt": 0.25
+   },
+   "letters": {
+    "h": "ecl_arch_hood"
+   },
+   "fronts": [
+    {
+     "side": 316,
+     "rows": [
+      "wwwwwwwwwwwww",
+      "whwhwhwhwhwhw",
+      "wwwwwwwwwwwww",
+      "SSSSSSGSSSSSS"
+     ],
+     "long": [
+      "-------------",
+      "------b------",
+      "-----bbb-----",
+      "-------------"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "r4238044",
+   "address": "Andrássy út 3",
+   "style": "eclectic",
+   "storeys": 4,
+   "photos": [
+    {
+     "title": "Slim Store Andrássy út.png",
+     "year": 2024,
+     "maker": "NagyRicsi2000",
+     "licence": "CC BY-SA 4.0"
+    },
+    {
+     "title": "Budapest - Saxlehner-palota (37749946364).jpg",
+     "year": 2017,
+     "maker": "Fred Romero",
+     "licence": "CC BY 2.0"
+    }
+   ],
+   "look": {
+    "wall": "#cdc1a6",
+    "trim": "#d2c8b2",
+    "base": "#b9ab93",
+    "frame": "#54382a",
+    "mod1": "ecl_pediment",
+    "mod1b": "ecl_segment",
+    "mod2": "ecl_hood",
+    "modTop": "ecl_bifora",
+    "shop": "shop_arch",
+    "door": "gate_arch",
+    "balcony": "bal_baluster",
+    "corniceKind": "classic",
+    "cornice": 1.0,
+    "rustic": 3,
+    "quoins": 1,
+    "jointed": true,
+    "courses": 5,
+    "parapet": "balustrade",
+    "dirt": 0.35
+   },
+   "fronts": [
+    {
+     "side": 315,
+     "rows": [
+      "wwwwwwwww",
+      "bwwwwwwwb",
+      "wwwwwwwww",
+      "SSSSGSSSS"
+     ],
+     "long": [
+      "---------",
+      "---------",
+      "b--bbb--b",
+      "---------"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w315146140",
+   "address": "Andrássy út 1",
+   "style": "eclectic",
+   "storeys": 5,
+   "photos": [
+    {
+     "title": "Andrássy Straße 1, Ecke, 2021 Terézváros.jpg",
+     "year": 2021,
+     "maker": "Globetrotter19",
+     "licence": "CC BY-SA 3.0"
+    }
+   ],
+   "look": {
+    "wall": "#cdc5bd",
+    "trim": "#cbc4bc",
+    "base": "#c4b5ab",
+    "frame": "#dfe1e3",
+    "mod1": "ecl_bare",
+    "mod2": "ecl_pair_segment",
+    "modTop": "ecl_frame",
+    "shop": "shop_arch",
+    "door": "gate_arch",
+    "corniceKind": "classic",
+    "cornice": 0.9,
+    "rustic": 1,
+    "jointed": true,
+    "courses": 7,
+    "dirt": 0.2,
+    "parapet": "balustrade"
+   },
+   "fronts": []
+  }
+ ]
+}
