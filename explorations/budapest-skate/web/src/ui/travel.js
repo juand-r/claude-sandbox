@@ -62,7 +62,7 @@ export class Travel {
     const { g } = this, ground = g.solid?.heightAt ? g.solid.heightAt(to.x, to.z) : g.groundHeight(to.x, to.z); if (ground === undefined) return false; if (this.job.landed) return true; this.job.landed = true;
     if (to.look) { g.explore.flying = this.fly; if (!this.fly) { g.explore.place(to.x, to.z, to.look[0] * DEG); g.cam.pitch = to.look[1] * DEG; } return true; }
     const s = this.street(to);
-    if (this.fly) { const yaw = g.cam.yaw; g.cam.pos = [to.x - Math.sin(yaw) * BACK, ground + HIGH, to.z + Math.cos(yaw) * BACK]; g.cam.pitch = -Math.atan2(HIGH, BACK) * 0.8; } else g.explore.place(s.x, s.z, s.yaw);
+    if (this.fly) { const yaw = g.cam.yaw; g.cam.pos = [to.x - Math.sin(yaw) * BACK, ground + HIGH, to.z + Math.cos(yaw) * BACK]; g.cam.pitch = -Math.atan2(HIGH, BACK) * 0.8; } else g.explore.place(s.x, s.z, s.yaw, undefined, s.bridge);
     return true;
   }
 
@@ -70,6 +70,6 @@ export class Travel {
   street(to) {
     const { g } = this, s = this.ui.streets.ready ? this.ui.streets.near(to.x, to.z, 160, 5, false) : null, now = g.player?.heading ?? g.cam.yaw; if (!s) return { x: to.x, z: to.z, yaw: to.yaw ?? now };
     const yaw = to.yaw ?? (s.d > 12 ? Math.atan2(to.x - s.x, s.z - to.z) : Math.abs(wrapAngle(s.yaw - now)) < Math.PI / 2 ? s.yaw : wrapAngle(s.yaw + Math.PI));
-    return { x: s.x, z: s.z, yaw };
+    return { x: s.x, z: s.z, yaw, bridge: s.bridge };
   }
 }
