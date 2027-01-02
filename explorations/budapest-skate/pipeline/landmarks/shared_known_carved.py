@@ -24,9 +24,11 @@ FAR_SHARE = 0.16                                                     # triangles
 # ---- one surface -------------------------------------------------------------------------------------------------------------------------
 
 def _surface(spec, res, smooth, tris, wall):
-    """Corners, faces and normals of the front of a carving; made once and kept in the build folder."""
+    """Corners, faces and normals of the front of a carving; made once and kept in the build folder.
+    The normals come from the fine surface before its reduction: so a face keeps its eyes and its mouth in the light with 150 triangles."""
     import fast_simplification
-    key = hashlib.sha1(json.dumps(["carved", [[q if isinstance(q, str) else round(float(q), 4) for q in s] for s in spec], res, smooth, tris, wall]).encode()).hexdigest()
+    from scipy.spatial import cKDTree
+    key = hashlib.sha1(json.dumps(["carved 3", [[q if isinstance(q, str) else round(float(q), 4) for q in s] for s in spec], res, smooth, tris, wall]).encode()).hexdigest()
     store = common.BUILD / "kit_cache" / f"{key}.npz"
     if store.exists():
         with np.load(store) as d:
@@ -35,14 +37,18 @@ def _surface(spec, res, smooth, tris, wall):
     f = f[(v[f][:, :, 1] < wall + 0.3 * res).any(1)]                  # nobody sees the part inside the wall
     used, f = np.unique(f, return_inverse=True)
     v, f = v[used], f.reshape(-1, 3)
-    if len(f) > tris:
-        v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32), target_count=int(tris))
-        v, f = np.asarray(v, float), np.asarray(f, int)
     c = np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]])
     n = np.zeros_like(v)
     for i in range(3):
         np.add.at(n, f[:, i], c)
     n /= np.maximum(np.linalg.norm(n, axis=1), 1e-12)[:, None]
+    if len(f) > tris:
+        fine = v
+        for hard in (4, 5, 7):                                        # gently first; thin parts need a harder pass to come down to the number
+            if len(f) > 1.1 * tris:
+                v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32), target_count=int(tris), agg=hard)
+        v, f = np.asarray(v, float), np.asarray(f, int)
+        n = n[cKDTree(fine).query(v)[1]]
     store.parent.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=store.parent, suffix=".npz", delete=False) as t:
         np.savez(t, v=v, f=f, n=n)
@@ -50,13 +56,13 @@ def _surface(spec, res, smooth, tris, wall):
     return v, f, n
 
 
-def carve(k, spec, tris=160, mat="trim", x=0.0, z=0.0, y=0.0, f=1.0, res=0.0, smooth=0.45, far=False, wall=0.0):
+def carve(k, spec, tris=160, mat="trim", x=0.0, z=0.0, y=0.0, f=1.0, res=0.0, smooth=0.25, far=False, wall=0.0):
     """Draws a carving at level 0 (with far=True also at level 1, with fewer triangles). x, z: where its middle stands, f: size, y: plane of the wall, res: cell of the grid, 0: from the size."""
     if k.lod == 2 or k.lod == 1 and not far:
         return
     spec = [tuple(q if isinstance(q, str) else float(q) for q in s) for s in spec]
     ends = np.array([e for s in spec for e in ([s[1:4], s[4:7]] if s[0] == "cap" else [s[:3]])])
-    res = res or float(np.clip(np.ptp(ends, axis=0).max() / 55, 0.018, 0.06))
+    res = res or float(np.clip(np.ptp(ends, axis=0).max() / 110, 0.011, 0.045))
     v, g, n = _surface(spec, res, smooth, tris if k.lod == 0 else max(12, int(tris * FAR_SHARE)), wall)
     with k.at(x, y, z, scale=f), k.use(mat), k.nocollide():
         k.mesh(v, g, n=n)
@@ -78,6 +84,29 @@ def put(spec, x=0.0, z=0.0, f=1.0, y=0.0, turn=0.0):
     return out
 
 
+def bend(spec, path, at=0.0):
+    """A list whose x runs along a line of the plan, given by points (x, y) from left to right seen from outside; at: metres from its start to the middle of the list."""
+    P = np.array(path, float)
+    d = np.diff(P, axis=0)
+    L = np.hypot(*d.T)
+    S = np.r_[0, np.cumsum(L)]
+
+    def place(x, y, z):
+        u = min(max(at + x, 0.0), S[-1] - 1e-6)
+        i = int(np.searchsorted(S, u, "right")) - 1
+        e = d[i] / L[i]
+        return (*(P[i] + e * (u - S[i]) + y * np.array([-e[1], e[0]])), z), math.degrees(math.atan2(e[1], e[0]))
+
+    out = []
+    for q in spec:
+        if q[0] == "cap":
+            out.append(("cap", *place(*q[1:4])[0], *place(*q[4:7])[0], *q[7:]))
+        else:
+            e, (pos, yaw) = list(q[6:]) + [0, 0, 0], place(*q[:3])
+            out.append((*pos, *q[3:6], e[0] + yaw, e[1], e[2]))
+    return out
+
+
 def both(spec):
     """A list and its mirror image."""
     return spec + [("cap", -q[1], q[2], q[3], -q[4], q[5], q[6], q[7], q[8]) if q[0] == "cap" else (-q[0], *q[1:6], *([-q[6], q[7], -q[8]] if len(q) > 8 else q[6:])) for q in spec]
@@ -91,13 +120,14 @@ def rod(points, r0, r1=None, y=0.0):
 
 
 def head(hair=True, beard=False):
-    """Face 1 m high that looks out of the wall, its middle at the nose."""
-    s = [(0, -0.1, 0.02, 0.33, 0.3, 0.45), ("cap", 0, -0.36, 0.12, 0, -0.45, -0.06, 0.05, 0.08), (0, -0.33, -0.3, 0.13, 0.12, 0.07), (0, -0.3, -0.42, 0.12, 0.12, 0.09)]
-    s += both([("cap", 0.06, -0.36, 0.17, 0.24, -0.3, 0.16, 0.05, 0.05), (0.19, -0.28, -0.1, 0.12, 0.1, 0.12)])
+    """Face 1 m high that looks out of the wall, its middle at the nose: straight brows over deep eyes, lips, chin, hair in locks. It needs about 150 triangles."""
+    s = [(0, 0.0, 0.06, 0.34, 0.3, 0.44), (0, -0.12, -0.2, 0.24, 0.24, 0.26), ("cap", 0, -0.3, 0.16, 0, -0.43, -0.08, 0.055, 0.085)]
+    s += both([("cap", 0.06, -0.33, 0.2, 0.27, -0.2, 0.17, 0.06, 0.05), (0.2, -0.23, -0.12, 0.11, 0.1, 0.11)])
+    s += [(0, -0.36, -0.25, 0.12, 0.06, 0.035), (0, -0.34, -0.34, 0.1, 0.06, 0.035), (0, -0.29, -0.45, 0.1, 0.1, 0.08)]
     if hair:
-        s += both([(0.16, -0.16, 0.46, 0.22, 0.24, 0.16), (0.36, -0.12, 0.28, 0.15, 0.2, 0.2), (0.43, -0.08, 0.0, 0.12, 0.16, 0.2), (0.4, -0.06, -0.28, 0.12, 0.14, 0.17)])
+        s += both([(0.13, -0.14, 0.5, 0.2, 0.24, 0.15), (0.33, -0.1, 0.38, 0.16, 0.22, 0.17), (0.42, -0.06, 0.12, 0.12, 0.18, 0.18), (0.43, -0.04, -0.14, 0.11, 0.15, 0.16), (0.37, -0.02, -0.38, 0.12, 0.14, 0.16)])
     if beard:
-        s += [(0, -0.26, -0.62, 0.2, 0.16, 0.24), *both([(0.2, -0.2, -0.45, 0.12, 0.13, 0.2)])]
+        s += [(0, -0.24, -0.66, 0.16, 0.16, 0.26), *both([(0.17, -0.2, -0.5, 0.11, 0.14, 0.2), ("cap", 0.02, -0.38, -0.2, 0.18, -0.27, -0.34, 0.05, 0.05)])]
     return s
 
 
@@ -182,6 +212,51 @@ def person(h=1.7, pose="stand", turn=0.0, seed=0):
     q = 1 if hand[0] > 0 else -1
     b += rod([(lean + q * 0.1 * h, -0.13, top - 0.2 * h), (lean + (q * 0.12 + hand[0] * 0.5) * h * 0.9, -0.17, top - (1.0 - (0.66 + hand[1]) / 2) * h), (lean + hand[0] * h, -0.16, top - (1.0 - hand[1]) * h)], 0.045 * h, 0.03 * h)
     b += rod([(lean - q * 0.11 * h, -0.12, top - 0.2 * h), (lean - q * 0.15 * h, -0.15, top - 0.36 * h), (lean - q * 0.02 * h, -0.2, top - 0.43 * h)], 0.045 * h, 0.035 * h)
+    return b
+
+
+def ionic(w=1.0, r=0.24):
+    """Head of a flat pillar with two volutes, eggs between them and a garland below; w: width of the pillar, 0.85 m high."""
+    return both(put(scroll(r, 1.5, r * 0.3, -1), w / 2 - 0.06, 0.55)) + [("cap", -w / 2, -0.06, 0.55 + r * 0.95, w / 2, -0.06, 0.55 + r * 0.95, 0.07, 0.07)] + [(x * w, -0.08, 0.6, 0.085 * w, 0.1, 0.11) for x in (-0.16, 0.0, 0.16)] + garland((-w * 0.4, 0.36), (w * 0.4, 0.36), 0.2, 0.085, 5, False)
+
+
+def leaf_head():
+    """Head of a column with the radius 1 and its axis at (0, 0): eight thick leaves and four volutes, 2.1 high; for carve(..., wall=99)."""
+    out = []
+    for i in range(8):
+        a = math.radians(45 * i)
+        u, v = math.sin(a), -math.cos(a)
+        at = lambda r: (r * u, r * v)
+        out += [("cap", *at(0.9), 0.05, *at(1.02), 0.75, 0.3, 0.28), (*at(1.18), 1.02, 0.26, 0.26, 0.2)] if i % 2 == 0 else [("cap", *at(0.92), 0.6, *at(1.1), 1.35, 0.26, 0.22), ("cap", *at(1.1), 1.35, *at(1.5), 1.95, 0.22, 0.2), (*at(1.52), 1.9, 0.3, 0.3, 0.26)]
+    return out
+
+
+def rose(r=0.2, n=6):
+    """Flower with n round petals."""
+    return [(0.62 * r * math.cos(t), -0.25 * r, 0.62 * r * math.sin(t), 0.36 * r, 0.3 * r, 0.36 * r) for t in np.arange(n) * 2 * math.pi / n] + [(0, -0.4 * r, 0, 0.3 * r, 0.3 * r, 0.3 * r)]
+
+
+def saint(hold="book", hat="", beard=True, staff=1):
+    """Standing figure in a long robe and a cloak with folds, 1 m high, looking towards -y; for carve(..., wall=9).
+    hold: book, child or bless; hat: crown, mitre or veil; staff: side (1 or -1) of the hand that reaches out for a staff, 0 = none."""
+    q = staff or 1
+    b = [("cap", 0.01, 0, 0.05, 0, 0, 0.5, 0.155, 0.11), ("cap", 0, 0, 0.48, 0, 0, 0.72, 0.105, 0.11), ("cap", -0.1, 0, 0.77, 0.1, 0, 0.77, 0.055, 0.055), ("cap", 0, 0, 0.78, 0, -0.01, 0.86, 0.045, 0.04)]
+    b += [("cap", x * 1.3, -0.15 + 2.2 * x * x, 0.02, x * 0.55, -0.105, 0.5, 0.032, 0.018) for x in (-0.115, -0.055, 0.01, 0.068, 0.12)]
+    b += [("cap", -q * 0.14, -0.06, 0.34, q * 0.1, -0.13, 0.54, 0.03, 0.04), ("cap", -q * 0.13, -0.07, 0.27, q * 0.09, -0.14, 0.44, 0.025, 0.03)]
+    b += both([("cap", 0.12, 0.05, 0.76, 0.17, 0.06, 0.07, 0.05, 0.075)])
+    b += put(head(hat != "veil", beard), 0, 0.905, 0.145, -0.01)
+    b += rod([(q * 0.14, 0, 0.765), (q * 0.235, -0.05, 0.62), (q * 0.275, -0.12, 0.73)], 0.05, 0.03) if staff else rod([(0.14, 0, 0.765), (0.2, -0.06, 0.58), (0.05, -0.17, 0.55)], 0.05, 0.035)
+    b += rod([(-q * 0.14, 0, 0.765), (-q * 0.2, -0.07, 0.6), (-q * 0.05, -0.18, 0.69 if hold == "bless" else 0.61)], 0.05, 0.03)
+    if hold == "book":
+        b += [(-q * 0.06, -0.19, 0.67, 0.055, 0.03, 0.075)]
+    if hold == "child":
+        b += put(child(), -q * 0.1, 0.58, 0.34, -0.12)
+    if hat == "crown":
+        b += [(0, 0, 0.985, 0.06, 0.06, 0.03)] + [("cap", x, y, 0.985, x * 1.25, y * 1.25, 1.03, 0.014, 0.01) for x, y in ((-0.05, -0.02), (-0.027, -0.05), (0.0, -0.06), (0.027, -0.05), (0.05, -0.02))]
+    if hat == "mitre":
+        b += [("cap", 0, 0, 0.965, 0, 0, 1.075, 0.07, 0.02)]
+    if hat == "veil":
+        b += [(0, 0.03, 0.935, 0.08, 0.075, 0.085)] + both([("cap", 0.065, 0.01, 0.92, 0.1, 0.02, 0.73, 0.035, 0.05)])
     return b
 
 

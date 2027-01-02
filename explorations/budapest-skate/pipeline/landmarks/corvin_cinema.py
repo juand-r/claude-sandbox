@@ -14,7 +14,7 @@ import numpy as np
 from shapely.geometry import Polygon, box as sbox
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import shared_known_carved as c  # noqa: E402
+import shared_known_carved as cv  # noqa: E402
 import shared_known_lipot as s  # noqa: E402
 from shared_known_lipot import FOOT, Row, disc, g8, lv, pane  # noqa: E402
 
@@ -119,7 +119,7 @@ def body(k):
                 with k.use("trim"):                                              # volutes under the cornice
                     s.slab(k, 4.3, 5.3, 8.05, 8.45, 0.3)
                     s.slab(k, 4.42, 5.18, 7.72, 8.06, 0.2, top=False)
-                c.carve(k, c.both(c.put(c.scroll(0.17, 1.2, 0.06), 0.3, 0.0)) + c.put(c.leaves(0.26, 3, 120), 0, -0.05), 170, "figure", x=4.8, z=7.95, y=-0.2)
+                cv.carve(k, cv.both(cv.put(cv.scroll(0.17, 1.2, 0.06), 0.3, 0.0)) + cv.put(cv.leaves(0.26, 3, 120), 0, -0.05), 170, "figure", x=4.8, z=7.95, y=-0.2)
         crown(k, [(4.3, Y), (CX, Y), *arc[1:]] if k.lod < 2 else [(4.3, Y), (CX, Y)])
         with k.use("wall"), k.along((CX, Y), arc[0]) as L:
             lv.poly_face(k, sbox(0, FOOT, L, TOP), 0)
@@ -181,10 +181,10 @@ def scene(q):
         more = [(-0.1, -0.1, 1.05, 0.28, 0.12, 0.5), ("cap", -1.25, -0.06, 0.1, -0.5, -0.06, 0.1, 0.12, 0.1)]
     else:                                                                  # drawn in the mirrored half: x runs outwards
         people = [(-2.5, 1.55, "stand", 1), (-2.15, 1.7, "stand", 1), (0.55, 1.5, "reach", -1), (0.95, 1.7, "stand", -1), (1.3, 1.45, "stand", -1), (1.65, 1.68, "up", -1), (2.05, 1.5, "stand", -1), (2.45, 1.64, "stand", -1)]
-        more = c.put(c.horse(1.95), -0.75, 0.0) + [("cap", -1.9, -0.05, 0.9, -1.9, -0.05, 1.95, 0.03, 0.03), ("cap", 1.05, -0.05, 1.2, 1.05, -0.05, 1.98, 0.03, 0.03), (1.25, -0.05, 1.8, 0.2, 0.06, 0.15)]
+        more = cv.put(cv.horse(1.95), -0.75, 0.0) + [("cap", -1.9, -0.05, 0.9, -1.9, -0.05, 1.95, 0.03, 0.03), ("cap", 1.05, -0.05, 1.2, 1.05, -0.05, 1.98, 0.03, 0.03), (1.25, -0.05, 1.8, 0.2, 0.06, 0.15)]
     spec = list(more)
     for i, (x, h, pose, turn) in enumerate(people):
-        spec += c.put(c.person(h, pose, turn, i), x, 0.02)
+        spec += cv.put(cv.person(h, pose, turn, i), x, 0.02)
     return [b if b[0] == "cap" else tuple(b[:9]) for b in spec]
 
 
@@ -197,7 +197,7 @@ def relief(k, x, q):
         for d, e in ((0.16, 0.1), (0.05, 0.15)):
             g8.relief(k, sbox(a - d, z0 - d, b + d, z1 + d).difference(sbox(a, z0, b, z1)), e)
     pane(k, sbox(a, z0, b, z1), -0.02, "relief")
-    c.carve(k, scene(q), 1000, "relief", x, z0, -0.02, (1.0, 0.62, 1.0), res=0.035, smooth=0.3, far=True)
+    cv.carve(k, scene(q), 1000, "relief", x, z0, -0.02, (1.0, 0.62, 1.0), res=0.035, smooth=0.3, far=True)
 
 
 def plaques(k, q):
@@ -208,30 +208,30 @@ def plaques(k, q):
         with k.use("plaque"):
             s.slab(k, x - w / 2, x + w / 2, z, z + h, 0.05)
         if k.lod == 0 and h > 1.5:
-            c.carve(k, [(0, -0.03, 0, 0.13, 0.05, 0.17)], 24, "relief", x, z + h - 0.25, -0.05)
+            cv.carve(k, [(0, -0.03, 0, 0.13, 0.05, 0.17)], 24, "relief", x, z + h - 0.25, -0.05)
 
 
 # ---- entrance ----------------------------------------------------------------------------------------------------------------------------
 
 RAVEN = [("cap", 0, 0.16, 0.5, 0, -0.06, 0.92, 0.17, 0.17), (0, -0.1, 0.84, 0.15, 0.15, 0.2), ("cap", 0, -0.07, 1.0, 0, -0.1, 1.2, 0.12, 0.1), (0, -0.13, 1.25, 0.095, 0.13, 0.1), ("cap", 0, -0.22, 1.25, 0, -0.42, 1.19, 0.052, 0.02),
-         ("cap", 0, 0.2, 0.48, 0, 0.33, 0.1, 0.11, 0.07), *c.both([("cap", 0.15, -0.02, 0.98, 0.13, 0.24, 0.3, 0.09, 0.04), ("cap", 0.09, -0.02, 0.55, 0.1, -0.06, 0.26, 0.09, 0.05), ("cap", 0.1, -0.02, 0.22, 0.1, -0.2, 0.2, 0.04, 0.025)]),
+         ("cap", 0, 0.2, 0.48, 0, 0.33, 0.1, 0.11, 0.07), *cv.both([("cap", 0.15, -0.02, 0.98, 0.13, 0.24, 0.3, 0.09, 0.04), ("cap", 0.09, -0.02, 0.55, 0.1, -0.06, 0.26, 0.09, 0.05), ("cap", 0.1, -0.02, 0.22, 0.1, -0.2, 0.2, 0.04, 0.025)]),
          (0, 0.02, 0.08, 0.34, 0.36, 0.13), (0.12, -0.16, 0.06, 0.2, 0.16, 0.12)]
 
 
 def bird(k, x, y, z, turn):
     """Raven of the king on a rock, 1.3 m, looks towards -y."""
     with k.at(x, y, z, yaw=turn):
-        c.carve(k, RAVEN, 380, "figure", res=0.03, smooth=0.28, far=True, wall=9)
+        cv.carve(k, RAVEN, 380, "figure", res=0.03, smooth=0.28, far=True, wall=9)
 
 
-CHILDREN = c.both([                                                          # right half: a child that sits in profile, one that leans over the garland above it
+CHILDREN = cv.both([                                                          # right half: a child that sits in profile, one that leans over the garland above it
     (1.02, -0.05, 1.03, 0.13, 0.145, 0.155), (1.06, 0.0, 1.1, 0.14, 0.13, 0.1), (0.9, -0.1, 0.99, 0.03, 0.04, 0.035),
     ("cap", 1.06, 0.0, 0.8, 1.02, 0.02, 0.42, 0.125, 0.165), (1.02, 0.02, 0.27, 0.19, 0.17, 0.16),
     ("cap", 0.96, -0.14, 0.3, 0.66, -0.24, 0.5, 0.12, 0.085), ("cap", 0.66, -0.24, 0.5, 0.74, -0.26, 0.12, 0.08, 0.055), (0.68, -0.28, 0.06, 0.11, 0.055, 0.045),
     ("cap", 1.06, -0.06, 0.26, 1.34, -0.2, 0.42, 0.11, 0.08), ("cap", 1.34, -0.2, 0.42, 1.28, -0.24, 0.08, 0.075, 0.05),
     ("cap", 1.0, -0.13, 0.78, 0.86, -0.27, 0.64, 0.055, 0.045), ("cap", 0.86, -0.27, 0.64, 0.66, -0.24, 0.86, 0.045, 0.04),
     (0.64, -0.02, 1.7, 0.125, 0.14, 0.15), (0.67, 0.02, 1.77, 0.135, 0.125, 0.1), (0.54, -0.1, 1.66, 0.03, 0.04, 0.035), (0.72, 0.03, 1.44, 0.19, 0.13, 0.13), ("cap", 0.74, 0.05, 1.38, 0.8, 0.08, 1.1, 0.14, 0.12),
-    ("cap", 0.6, -0.08, 1.48, 0.5, -0.2, 1.38, 0.055, 0.045), ("cap", 0.5, -0.2, 1.38, 0.34, -0.2, 1.5, 0.045, 0.035), *c.garland((0.44, 1.34), (0.74, 0.72), -0.02, 0.15, 5)])
+    ("cap", 0.6, -0.08, 1.48, 0.5, -0.2, 1.38, 0.055, 0.045), ("cap", 0.5, -0.2, 1.38, 0.34, -0.2, 1.5, 0.045, 0.035), *cv.garland((0.44, 1.34), (0.74, 0.72), -0.02, 0.15, 5)])
 
 
 def porch(k):
@@ -288,9 +288,9 @@ def porch(k):
             o = s.arch(0, 0.1, 0.92, 1.42, 8)
             lv.poly_face(k, o, -0.16); lv.rim(k, o, -0.16, 0.2, inside=False); lv.poly_face(k, o, 0.2, flip=True)
             k.box(1.1, 0.5, 0.34, 0, -0.06, 0.08)
-            c.carve(k, CHILDREN, 1300, "figure", res=0.03, smooth=0.22, far=True, wall=9)
+            cv.carve(k, CHILDREN, 1300, "figure", res=0.03, smooth=0.22, far=True, wall=9)
             king = [(0.03, 0, 0.0, 0.21, 0.1, 0.24), ("cap", -0.14, -0.02, 0.06, -0.24, -0.02, -0.03, 0.05, 0.035), (-0.13, -0.02, -0.15, 0.09, 0.07, 0.07), ("cap", 0.06, 0, -0.18, 0.1, 0, -0.4, 0.1, 0.13), (0.2, -0.02, -0.12, 0.1, 0.07, 0.16)]
-            c.carve(k, king + c.rod([(-0.17, 0.14), (-0.04, 0.24), (0.12, 0.2), (0.22, 0.06)], 0.05, 0.05, y=-0.06) + c.put(c.shell(0.2, 5), 0, 0.5), 150, "figure", 0, 0.95, -0.16)
+            cv.carve(k, king + cv.rod([(-0.17, 0.14), (-0.04, 0.24), (0.12, 0.2), (0.22, 0.06)], 0.05, 0.05, y=-0.06) + cv.put(cv.shell(0.2, 5), 0, 0.5), 150, "figure", 0, 0.95, -0.16)
         else:
             k.box(1.6, 0.4, 1.3)
     # round bay with a clock
@@ -404,7 +404,7 @@ def fountain(k, x=-10.9, y=-1.2):
             if k.lod == 0:
                 for a in range(4):
                     with k.at(0, 0, 0, yaw=90 * a + 45):
-                        c.carve(k, c.both(c.put(c.scroll(0.2, 1.2, 0.06), 0.24, 0)), 120, "stone", 0, 0.72, -0.33)
+                        cv.carve(k, cv.both(cv.put(cv.scroll(0.2, 1.2, 0.06), 0.24, 0)), 120, "stone", 0, 0.72, -0.33)
         with k.use("rail"):
             ring = [(1.5 * math.cos(t), 1.5 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 12, endpoint=False)]
             for a, b in zip(ring, ring[1:] + ring[:1]):

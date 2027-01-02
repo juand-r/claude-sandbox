@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
-from shapely.geometry import Polygon, box as sbox
+from shapely.geometry import LineString, Polygon, box as sbox
 from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -66,6 +66,7 @@ class Row(NamedTuple):
     glass: str = ""                                                  # another material for the glass
     far: bool = True                                                 # shown at level 2
     bars: tuple = (2, 0.34, 1)                                       # sashes side by side, share of the height above the cross bar (0: no cross bar), rows of panes below it
+    shut: tuple = ()                                                 # roller shutters: their material, then the closed share of the height for each window in turn
 
 
 SHAPES = {"rect": rect, "arch": lambda *a: arched(*a, n=7), "seg": lambda x, z, w, h, fill="window": segmental(x, z, w, h, None, fill, 4)}
@@ -110,6 +111,14 @@ def sash(k, poly, y, mat, w=0.09):
             k.mesh(np.column_stack([v[:, 0], np.full(len(v), y - 0.03), v[:, 1]]), f, uv=np.zeros((len(v), 2)))
 
 
+def shaded(k, poly, y, closed, mat="blind", glass="glass", bars=(2, 0.34, 1)):
+    """Window with a roller shutter that covers the share `closed` of its height from above."""
+    x0, z0, x1, z1 = poly.bounds
+    cut = z1 - (z1 - z0) * closed
+    pane(k, poly.intersection(sbox(x0 - 1, cut, x1 + 1, z1 + 1)), y - 0.04, mat)
+    glazed(k, poly.intersection(sbox(x0 - 1, z0 - 1, x1 + 1, cut)), y, glass, *((bars[0], 0, 1) if closed > 0.3 else bars))
+
+
 def far_row(k, r, y=-0.07):
     """A row as one surface (or one pane for each window when they do not stand at equal distances)."""
     xs = sorted(r.xs)
@@ -129,13 +138,16 @@ def far_row(k, r, y=-0.07):
 def front(k, L, z0, z1, rows=(), gates=(), depth=0.22, back=None, trim="trim", glass="glass", door="door", outline=None, reveal=None, frame_d=0.08, x0=0.0):
     """Wall from x0 to L and from z0 to z1 with rows of windows and gates (shapes that stay open at every level, their reveal is `back` deep)."""
     ops = [(p, "open") for p in gates]
-    near = [(SHAPES[r.kind](x, r.z, r.w, r.h, r.fill), r) for r in rows if not (k.lod or r.flat) for x in r.xs]
-    windows = [(p, r) for (p, fill), r in near if fill == "window"]   # cut here, their reveals and panes follow
-    lv.panel(k, L - x0, z1 - z0, ops + [o for o, r in near if o[1] != "window"] + [(p, "cut") for p, r in windows], depth, glass, x0, z0, outline, reveal, door, back)
-    for p, r in windows:
+    near = [(SHAPES[r.kind](x, r.z, r.w, r.h, r.fill), r, r.shut[1 + i % (len(r.shut) - 1)] if r.shut else 0) for r in rows if not (k.lod or r.flat) for i, x in enumerate(r.xs)]
+    windows = [(p, r, shut) for (p, fill), r, shut in near if fill == "window"]   # cut here, their reveals and panes follow
+    lv.panel(k, L - x0, z1 - z0, ops + [o for o, r, _ in near if o[1] != "window"] + [(p, "cut") for p, *_ in windows], depth, glass, x0, z0, outline, reveal, door, back)
+    for p, r, shut in windows:
         with k.use(reveal) if reveal else k.at():
             lv.rim(k, p, 0, depth)
-        glazed(k, p, depth, r.glass or glass, *r.bars)
+        if shut:
+            shaded(k, p, depth, shut, r.shut[0], r.glass or glass, r.bars)
+        else:
+            glazed(k, p, depth, r.glass or glass, *r.bars)
         if r.kind != "rect":
             sash(k, p, depth, r.glass or glass)
     for r in rows:
@@ -202,6 +214,15 @@ def hood(k, x, z, w, kind="flat", d=0.32, h=0.2, rise=0.0, consoles=0.0):
             lv.tris(k, [[(c + 0.09, -0.06, z - consoles), (c + 0.09, 0, z), (c + 0.09, -d * 0.8, z)], [(c - 0.09, 0, z), (c - 0.09, -0.06, z - consoles), (c - 0.09, -d * 0.8, z)]])
 
 
+def curved_hood(k, x, z, half, rise, th, d, n):
+    """Curved moulding over a window, thin at its two ends."""
+    p = [(x + half * math.cos(t), z + rise * math.sin(t), z + rise * math.sin(t) + th * math.sin(t) + 0.03) for t in np.linspace(0, math.pi, n + 1)]
+    q = []
+    for (a, b, bt), (c, e, et) in zip(p[:-1], p[1:]):
+        q += [[(c, -d, e), (a, -d, b), (a, -d, bt), (c, -d, et)], [(a, -d, bt), (a, 0, bt), (c, 0, et), (c, -d, et)], [(c, -d, e), (c, 0, e), (a, 0, b), (a, -d, b)]]
+    lv.quads(k, q)
+
+
 def dress(k, r, x, trim="trim", d=0.08):
     """Frame, sill and hood of one window of a row."""
     f, w = r.frame, r.w + 2 * r.frame
@@ -238,12 +259,15 @@ def band(k, L, z0, z1, d, x0=0.0):
     g8.block(k, x0, L, z0, z1, d)
 
 
-def pilasters(k, xs, w, z0, z1, d=0.1, cap=0.35):
-    """Flat pillars on a wall between two mouldings, with a simple head."""
+def pilasters(k, xs, w, z0, z1, d=0.1, cap=0.35, head=None):
+    """Flat pillars on a wall between two mouldings, with a simple head; head: another material for it."""
     for x in xs if k.lod == 0 else ():
         slab(k, x - w / 2, x + w / 2, z0, z1 - cap, d, top=False, bottom=False)
         if cap:
-            slab(k, x - w / 2 - 0.06, x + w / 2 + 0.06, z1 - cap, z1, d + 0.07, top=False)
+            with k.use(head) if head else k.at():
+                slab(k, x - w / 2 - 0.06, x + w / 2 + 0.06, z1 - cap, z1, d + 0.07, top=False)
+            if head:                                                 # plate on the leaves, ring below them
+                slab(k, x - w / 2 - 0.12, x + w / 2 + 0.12, z1 - 0.1, z1, d + 0.15, top=False); slab(k, x - w / 2 - 0.08, x + w / 2 + 0.08, z1 - cap - 0.06, z1 - cap, d + 0.1)
 
 
 def wedges(k, x, spring, r0, r1, n=11, y=-0.05, mat="wedge", rise=None):
@@ -319,6 +343,18 @@ def teeth(k, path, z, h=0.17, d=0.1, mat="teeth"):
             lv.poly_face(k, sbox(0, z, L, z + h), -d)
 
 
+def guilloche(k, x0, x1, z0, z1, y=0.0, mat="trim", step=0.8, w=0.055):
+    """Two bands that cross each other in waves, with a knob in each loop: relief of a parapet, drawn as flat strips just before its darker ground."""
+    if k.lod:
+        return
+    n = max(1, round((x1 - x0) / step))
+    m, h, d = (z0 + z1) / 2, (z1 - z0) / 2 - w, (x1 - x0) / n
+    wave = lambda q: LineString([(x0 + d * i / 4, m + q * h * (0, 1, 0, -1)[i % 4]) for i in range(4 * n + 1)]).buffer(w, cap_style="flat", quad_segs=1)
+    shape = unary_union([wave(1), wave(-1)] + [disc(x0 + d * (i + 0.5) / 2, m, h * 0.34, 4) for i in range(2 * n)])
+    with k.use(mat):
+        lv.poly_face(k, shape.simplify(0.01), y - 0.02)
+
+
 def downpipe(k, x, z0, z1, y=0.0, r=0.07, mat="zinc", funnel=True):
     """Downpipe on a wall with a small funnel at its head."""
     if k.lod:
@@ -342,11 +378,11 @@ def leaf_of_door(k, x0, x1, z0, z1, rows=((0.0, 0.3), (0.36, 1.0)), d=0.05, mat=
             lv.quads(k, [[(u, y - 0.004, v), (s_, y - 0.004, w), (s2, y - d, w2), (u2, y - d, v2)] for (u, v), (s_, w), (u2, v2), (s2, w2) in zip(i, i[1:] + i[:1], o, o[1:] + o[:1])] + [[(u, y - d, v) for u, v in o]])
 
 
-FLAGS = {"hungary": ("flag_red", "flag_white", "flag_green"), "europe": ("flag_blue",)}
+FLAGS = {"hungary": ("flag_red", "flag_white", "flag_green"), "europe": ("flag_blue",), "szekely": ("flag_sky", "flag_gold", "flag_sky")}
 
 
 def flag_materials(k):
-    for name, colour in (("flag_red", "#b3282f"), ("flag_white", "#e4e2dc"), ("flag_green", "#3c6b4b"), ("flag_blue", "#25408f")):
+    for name, colour in (("flag_red", "#b3282f"), ("flag_white", "#e4e2dc"), ("flag_green", "#3c6b4b"), ("flag_blue", "#25408f"), ("flag_sky", "#4a93c9"), ("flag_gold", "#c9a545")):
         k.material(name, colour, rough=0.68, vary=0.05)
 
 
