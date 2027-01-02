@@ -93,6 +93,22 @@ def _track(t):
              "bed")], w, n
 
 
+def _onward(way, ends, strips):
+    """The surfaces of a way carried on over the edge of the deck where it meets the ground (ends: one mark for each end).
+
+    Without this the edge, EDGE metres of raised concrete, also ran across the end: a kerb over the whole roadway at 495 ends of
+    bridges in the city."""
+    out, line = [], way["line"]
+    for a, b, on in ((line[0], line[1], ends[0]), (line[-1], line[-2], ends[1])):
+        if on:
+            u = (a - b) / np.hypot(*(a - b))
+            near = shapely.buffer(shapely.linestrings([a - u * 2 * EDGE, a + u * 4 * EDGE]), way["half"] + 20.0, cap_style="flat")
+            for g, *rest in way["src"]:
+                g = shapely.intersection(shapely.transform(shapely.make_valid(g), lambda c: c + u * 1.5 * EDGE), near)
+                out.append((shapely.difference(g, strips), *rest))
+    return [s for s in out if not s[0].is_empty]
+
+
 def _partition(sources, outline, only_rail):
     """Gap-free polygons of one deck."""
     g = np.array([s[0] for s in sources], object)
@@ -186,7 +202,9 @@ def build():
         outline = shapely.buffer(shapely.buffer(outline, 0.6, join_style="mitre"), -0.6, join_style="mitre")
         outline = shapely.set_precision(shapely.make_valid(outline), gp.GRID)
         only_rail = all("track" in w and w["kind"] != "tram" for w in own)
-        parts, key = _partition([(shapely.make_valid(s[0]), *s[1:]) for s in sources], outline, only_rail)
+        ends = [[tuple(ground_net.node_key(w["line"][e])[0].tolist()) in on_ground for e in (0, -1)] for w in own]
+        onward = [s for w, e in zip(own, ends) for s in _onward(w, e, strips)]
+        parts, key = _partition([(shapely.make_valid(s[0]), *s[1:]) for s in sources + onward], outline, only_rail)
         deck = {"name": next((w["tags"][n] for n in ("bridge:name", "name") for w in own if n in w["tags"]), None),
                 "layer": max(w["layer"] for w in own), "outline": outline, "poly": {}, "attr": {}, "way": [], "marking": [],
                 "rail": [], "railing": []}
@@ -196,9 +214,8 @@ def build():
         deck["kerb"] = ground_lines.kerbs(parts, np.array([CLASSES[x[0]] for x in key], object),
                                           np.array([x[2] for x in key]), [])
         caps = []
-        for w in own:
+        for w, open_ends in zip(own, ends):
             line = w["line"]
-            ends = [tuple(ground_net.node_key(line[e])[0].tolist()) in on_ground for e in (0, -1)]
             pass_ = []
             g = shapely.linestrings(line)
             for j in below_tree.query(g, predicate="intersects"):
@@ -206,11 +223,11 @@ def build():
                 for c in shapely.get_coordinates(x if x.geom_type != "LineString" else shapely.line_interpolate_point(
                         x, np.linspace(0, 1, 5), normalized=True)):
                     s = float(shapely.line_locate_point(g, shapely.Point(c)))
-                    if not any(e and abs(s - at) < 3 for e, at in zip(ends, (0, g.length))):
+                    if not any(e and abs(s - at) < 3 for e, at in zip(open_ends, (0, g.length))):
                         pass_.append((s, below_kind[j]))
-            deck["way"].append({"line": line, "kind": w["kind"], "half": w["half"], "on_ground": ends, "below": pass_,
+            deck["way"].append({"line": line, "kind": w["kind"], "half": w["half"], "on_ground": open_ends, "below": pass_,
                                 "layer": w["layer"], "id": w["id"], "name": w["tags"].get("name")})
-            for e, open_ in zip((0, -1), ends):
+            for e, open_ in zip((0, -1), open_ends):
                 if open_:
                     d = w["n"][e] * (w["half"] + 3.0)
                     caps.append(shapely.buffer(shapely.linestrings([line[e] - d, line[e] + d]), 1.0, cap_style="flat"))

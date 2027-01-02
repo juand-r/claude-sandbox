@@ -118,20 +118,22 @@ def feet():
 
 def join_decks(r, box):
     """A street of the map begins with a round end.  Where it goes on from a deck this left two green corners in the roadway, at 303 places in the city: they become street."""
-    road, attr = r["poly"].get("road", []), r["attr"].get("road", [])
-    for x in shapely.intersection(feet()[shapely.intersects(feet(), box)], box):
-        part = shapely.area(shapely.intersection(np.array(road, object), x))
-        if part.sum() < 0.55 * x.area:                             # no street goes on here
-            continue
-        like = attr[int(part.argmax())]
-        for c in SOFT & r["poly"].keys():
-            for k in reversed([k for k, g in enumerate(r["poly"][c]) if shapely.intersects(g, x)]):
-                corner = [q for q in shapely.get_parts(shapely.intersection(r["poly"][c][k], x)) if q.geom_type == "Polygon" and q.area < CORNER]
-                if corner:
-                    rest = [q for q in shapely.get_parts(shapely.difference(r["poly"][c][k], shapely.union_all(corner))) if q.geom_type == "Polygon"]
-                    r["poly"][c][k:k + 1], r["attr"][c][k:k + 1] = rest, [r["attr"][c][k]] * len(rest)
-                    road += corner
-                    attr += [like] * len(corner)
+    here = shapely.intersection(feet()[shapely.intersects(feet(), box)], box)
+    for poly, attr in ((r.get("poly" + tail, {}), r.get("attr" + tail, {})) for tail in ("", "_outside")):
+        road, roads = poly.get("road", []), attr.get("road", [])
+        for x in here if road else ():
+            part = shapely.area(shapely.intersection(np.array(road, object), x))
+            if part.sum() < 0.55 * x.area:                         # no street goes on here
+                continue
+            like = roads[int(part.argmax())]
+            for c in SOFT & poly.keys():
+                for k in reversed([k for k, g in enumerate(poly[c]) if shapely.intersects(g, x)]):
+                    corner = [q for q in shapely.get_parts(shapely.intersection(poly[c][k], x)) if q.geom_type == "Polygon" and q.area < CORNER]
+                    if corner:
+                        rest = [q for q in shapely.get_parts(shapely.difference(poly[c][k], shapely.union_all(corner))) if q.geom_type == "Polygon"]
+                        poly[c][k:k + 1], attr[c][k:k + 1] = rest, [attr[c][k]] * len(rest)
+                        road += corner
+                        roads += [like] * len(corner)
 
 
 def region_ground(rx, rn):
