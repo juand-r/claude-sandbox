@@ -54,6 +54,8 @@ ON_MODELS = {"high": 0.5, "low": 2.55, "top": 5.2, "widths": (3.6, 2.4, 1.5)}   
 ON_MONUMENTS = {"museum", "theatre", "university", "government", "library", "arts_centre", "social", "bath", "school", "hospital"}      # kinds that have only a plate of this size beside the door when a landmark is their house, as such monuments have
 MONUMENT_PLATE = (0.8, 0.55)
 WORD_AGAIN = 70.0                                                   # metres in which two shops without a name do not carry the same word
+CAPITALS = 0.74                                                     # height of capitals as a share of the sign for single letters, as in lettering() of names_text.js
+HIGH_UP = 12.0                                                      # metres: a sign of a landmark above this has the whole sky over it
 INSIDE = 3.0                                                        # metres from a plate into its house
 RANGE_REACH, RANGE_GAP = 180.0, 55.0                                # metres along a block in which house numbers are looked for; largest gap between two of them
 
@@ -182,7 +184,7 @@ def words():
     w |= {G.plain(x) for x in o["nameplate"]["name"]} | {clean_number(x) for x in o["address"]["number"]} | {G.plain(x) for x in o["address"]["street"]} | set(ranges())
     w |= {district_line(d, q, c) for d, q in {(int(d), q) for d, q in zip(o["nameplate"]["district"], plate_quarters())} for c in ("enamel_white", "enamel_ivory", "castle", "iron_frame")}
     w |= {G.plain(x) for x in o["stop"]["name"]} | {R.KINDS[k][5] or "" for k in R.KINDS} | {"T"} | {x for (x, _), _ in R.UNMAPPED + R.VISITORS + R.FINE}
-    w |= {q.get(k, "") for p in O.table()["places"].values() for q in p["signs"] for k in ("text", "sub", "third")}
+    w |= {q.get(k, "") for p in O.table()["places"].values() for q in p["signs"] for k in ("text", "sub", "third")} | {q.get(k, "") for _, q in O.on_models() for k in ("text", "sub", "third")}
     out = {x: i for i, x in enumerate(sorted(w))}
     if out[""] != 0 or len(out) > 65535:
         raise ValueError(f"{len(out)} words do not fit into 16 bits")
@@ -518,6 +520,25 @@ def own_signs(signs, wall, place):
         signs.on_wall(wall, u, wall.ground(u) + q["z"], q["w"], q["h"], R.FORM_OF[q["form"]], face=R.SERIF, colour=q["colour"], text=q["text"], sub=q.get("sub", ""), third=q.get("third", ""))
 
 
+def landmark_signs(signs, region):
+    """What places_own.json hangs on the landmarks of this region.  -> number of signs"""
+    n = 0
+    for model, q in O.on_models():
+        place = json.loads((common.DATA / "landmarks" / f"{model}.json").read_text())["place"]
+        t, r, (x, y, z) = np.radians(place["yaw"]), np.radians(q["yaw"]), q["at"]
+        at = np.array([place["x"] + x * np.cos(t) - y * np.sin(t), -place["z"] + x * np.sin(t) + y * np.cos(t)])
+        if tuple(np.floor(at / P.REGION).astype(int)) != tuple(region):
+            continue
+        looks, w, h, single = np.array([np.sin(r) * np.cos(t) + np.cos(r) * np.sin(t), np.sin(r) * np.sin(t) - np.cos(r) * np.cos(t)]), q["w"], q["h"], q["form"] == "letters"
+        if single:                                                  # the board that names_text.js puts round letters of this height
+            h = h / CAPITALS
+            w += 2 * (0.1 + 0.12 * h)
+        signs.add(at, place["y"] + z, looks, w, h, R.FORM_OF[q["form"]], face=R.FACES.index(q.get("face", "plain")), text=q["text"], sub=q.get("sub", ""), third=q.get("third", ""), colour=q["colour"],
+                  seed=O.SEEDS[q.get("light", "letters")], out=q.get("depth", 0.04), depth=q.get("depth", 0.04), sky=255 if z > HIGH_UP else None)
+        n += 1
+    return n
+
+
 def shops(signs, region, walls, mine, surface, fronts):
     """Signs of all shops.  mine: rows of the shops of the map in this region; fronts: what pack_shops.py has decided (names_walls.read_fronts)"""
     s, kinds, texts = objects()["shop"], code("shop"), shop_names()
@@ -626,7 +647,9 @@ def shops(signs, region, walls, mine, surface, fronts):
         for k in sorted(ks, key=lambda k: -int(s["importance"][k])):
             kind, (name, word), e, n, r = kinds[s["kind"][k]], texts[k], float(s["e"][k]), float(s["n"][k]), np.radians(float(s["dir"][k]))
             ground = float(grounds([(e + 1.5 * np.sin(r), n + 1.5 * np.cos(r))], surface)[0])
-            if name in R.CARVED:
+            if O.signed(s["osm"][k]):
+                count["in the table of the landmarks"] += 1
+            elif name in R.CARVED:
                 count["letters of the landmark itself"] += 1
             elif name or word:
                 plate = bool(s["plate"][k]) or R.KINDS[kind][1] == R._plate or s["floor"][k] != 0
@@ -818,9 +841,10 @@ def main():
         plates = street_plates(signs, region, walls, here("nameplate", home), free[o["nameplate"]["mount"][free] > 0], surface)
         numbers, lost = house_numbers(signs, region, walls, here("address", home), surface)
         poles = stops(signs, region, here("stop", place), surface)
+        on_models = landmark_signs(signs, r)
         a = signs.packed()
         np.savez(out / f"r_{r[0]}_{r[1]}.npz", nm=a, nc=np.array([check()], np.uint32))
-        print(f"names {r[0]},{r[1]}: {len(a)} signs, {len(container.gzip.compress(container._delta(a, True))) / 1e3 if len(a) else 0:.0f} KB; shops {dict(shop_count)}, {wild} without a wall; street names {dict(plates)}; {numbers} house numbers, {lost} without a wall; {poles} stops", flush=True)
+        print(f"names {r[0]},{r[1]}: {len(a)} signs, {len(container.gzip.compress(container._delta(a, True))) / 1e3 if len(a) else 0:.0f} KB; shops {dict(shop_count)}, {wild} without a wall; street names {dict(plates)}; {numbers} house numbers, {lost} without a wall; {poles} stops, {on_models} letters and signs on landmarks", flush=True)
 
 
 if __name__ == "__main__":
