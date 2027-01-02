@@ -15,6 +15,7 @@ from shapely.geometry import Polygon, box as sbox
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_known_lipot as s  # noqa: E402
+from shared_ground import Ground  # noqa: E402
 from shared_known_lipot import FOOT, Row, g8, lv, pane  # noqa: E402
 
 E, N, FRONT, GROUND = 2749.04, -75.97, 340.0, 105.43 + 0.12               # origin in the middle of the curved front
@@ -25,6 +26,12 @@ STAIR, WHITE = 13.5, 13.3                                                 # heig
 EAVE, EDGE, RIDGE = 15.6, 19.7, 20.4                                      # hall: wall, upper edge of the steep roof, ridge
 SX, SY0, SY1, ROOF = 19.0, 60.9, 86.5, 22.0                               # stage block
 BACK, REAR = 99.7, 9.7                                                    # low block at the back
+# Ground round the theatre.  The map has one lawn from the wall to the streets; the photographs of 2016 and 2017 and the aerial photograph show grey paving.  The lawn on the east side begins at y = 38.
+LAWN = [(41.0, 38.0), (41.41, -7.69), (-38.63, -8.61), (-39.64, -8.14), (-40.06, -7.73), (-40.37, -7.23), (-40.55, -6.61), (-40.5, 21.26), (-40.61, 49.54), (-40.38, 50.2), (-39.96, 50.78), (-39.25, 51.28),
+        (-35.5, 51.8), (-32.89, 52.44), (-30.39, 53.96), (-27.67, 57.18), (-25.34, 61.82), (-24.43, 65.73), (-24.3, 68.69), (-24.77, 71.53), (-26.02, 73.86), (-27.73, 76.15), (-17.0, 76.15), (20.0, 38.0)]
+HOUSE = [(-22.0, 6.0), (0, 1.5), (22.0, 6.0), (30.0, 12.0), (32.0, 21.0), (20.0, 37.0), (16.0, 53.0), (18.0, 76.0), (-18.0, 76.0), (-16.0, 53.0), (-20.0, 36.0), (-32.0, 21.0), (-29.0, 12.0)]
+BENCHES = [(15.6, -5.4), (22.3, -6.0), (22.8, -2.6), (28.4, -6.3), (28.6, -3.4), (33.6, -6.5), (-15.6, -5.4), (-22.3, -6.0)]      # the last two by symmetry
+COLUMN, POLES = (37.4, -5.6), [(32.4, -2.2), (32.9, -2.0), (33.4, -1.8)]
 SMALL = dict(frame=0, sill=0, bars=(1, 0, 1))
 
 
@@ -56,6 +63,12 @@ def materials(k):
     k.material("flat", "#7d8886", vary=0.06)
     k.material("rim", "#7b8183", rough=0.5)
     k.material("iron", "#54585a", rough=0.5, metal=0.4)
+    k.material("paving", "#77767a", pattern="paving", size=(0.5, 0.25), color2="#5b5a5e", line=0.012, vary=0.12)
+    k.material("kerb", "#a8a59e", pattern="paving", size=(1.0, 0.5), color2="#7d7a74", line=0.012, vary=0.08)
+    k.material("plank", "#5a4033", rough=0.7, pattern="planks", size=(0.14, 4.0), line=0.02)
+    k.material("foot", "#b9b6ae", vary=0.08)
+    k.material("column", "#2c3a63", rough=0.5)
+    k.material("poster", "#6d7378", rough=0.6, pattern="paving", size=(1.6, 2.6), color2="#4b5156", line=0.03, vary=0.25)
     s.flag_materials(k)
     k.material("rail", "#c9cccd", rough=0.5, metal=0.2)
     s.rows_material(k, "#e8e9e8")
@@ -344,8 +357,34 @@ def balcony(k):
                 k.box(0.025, 0.025, 1.05, x, -1.1, 7.5, top=False)
 
 
+def forecourt(k):
+    """Paving round the theatre with its kerb, benches, a poster column and three white poles, as in the photographs of 2016."""
+    ground = Ground(E, N, FRONT, GROUND)
+    s.paved(k, ground, LAWN, HOUSE, "paving", "kerb", [LAWN[1:22]])
+    if k.lod == 2:
+        return
+    z = lambda x, y: ground(x, y) + 0.12
+    for x, y in BENCHES:
+        with k.at(x, y, z(x, y)):
+            with k.use("foot"):
+                for q in (-0.85, 0.85):
+                    k.box(0.16, 0.42, 0.46, q, 0, -0.06)
+            with k.use("plank"):
+                k.box(2.0, 0.46, 0.07, 0, 0, 0.4, bottom=True)
+    with k.at(*COLUMN, z(*COLUMN)):
+        n = (16, 8)[k.lod]
+        with k.use("column"):
+            k.lathe([(0.72, -0.1), (0.72, 0.45), (0.64, 0.5)], n); k.lathe([(0.64, 3.1), (0.76, 3.15), (0.76, 3.5), (0.5, 3.75), (0.0, 3.95)], n)
+        with k.use("poster"):
+            k.lathe([(0.64, 0.5), (0.64, 3.1)], n)
+    with k.use("canopy"):
+        for x, y in POLES:
+            k.tube([(x, y, z(x, y) - 0.1), (x, y, 8.5)], 0.05, 5)
+
+
 def build(k):
     materials(k)
+    forecourt(k)
     main_front(k)
     sides(k)
     hall(k)
@@ -353,4 +392,4 @@ def build(k):
 
 
 if __name__ == "__main__":
-    s.write("erkel_theatre", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w26829510"], info={"name": "Erkel Színház", "name_en": "Erkel Theatre", "year": 1911, "architect": "Jakab Dezső, Komor Marcell, Márkus Géza, Kotsis Iván"})
+    s.write("erkel_theatre", build, e=E, n=N, front=FRONT, ground=GROUND, replaces=["w26829510"], cut=[LAWN], info={"name": "Erkel Színház", "name_en": "Erkel Theatre", "year": 1911, "architect": "Jakab Dezső, Komor Marcell, Márkus Géza, Kotsis Iván"})

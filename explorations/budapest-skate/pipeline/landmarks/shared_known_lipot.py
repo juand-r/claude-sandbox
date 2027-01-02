@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
-from shapely.geometry import LineString, Polygon, box as sbox
+from shapely.geometry import LineString, Point, Polygon, box as sbox
+from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -19,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_group8 as g8  # noqa: E402
 import shared_lipotvaros as lv  # noqa: E402
 from kit import arched, rect, segmental  # noqa: E402
+from kit.kit import _earcut, _parts  # noqa: E402
 
 FOOT = -1.5                                                          # walls reach this far below the pavement
 FLOOR = 0.015                                                        # floors of a model lie this much above the pavement, which stops with the hole of the old house
@@ -549,6 +551,28 @@ def compare(build, path, photo, eye, at, fov, crop=None, height=800, lod=0, **kw
     s.paste(a.resize((w, height)), (0, 0)); s.paste(b, (w + 8, 0))
     s.save(path)
 
+
+
+def paved(k, ground, area, inside, mat, kerb, edges, step=8.0, lift=0.12, wide=0.25):
+    """Floor that a model brings itself (export(cut=[area])) where the map knows a lawn and the photograph shows paving: it follows the ground of the city `ground` (shared_ground.Ground),
+    `lift` above it like every pavement. inside: polygon under the building, left out. edges: lines along which a kerb of the material `kerb` runs, `wide` metres wide."""
+    area, step = Polygon(area), step if k.lod < 2 else 3 * step
+    free = area.difference(Polygon(inside)); stone = unary_union([LineString(e).buffer(wide, cap_style=3, join_style=2) for e in edges]).intersection(free) if k.lod < 2 else Polygon()
+    x0, y0, x1, y1 = free.bounds
+    for m, g in ((mat, free.difference(stone)), (kerb, stone)):
+        with k.use(m):
+            for x in np.arange(math.floor(x0 / step) * step, x1, step):
+                for y in np.arange(math.floor(y0 / step) * step, y1, step):
+                    for p in _parts(g.intersection(sbox(x, y, x + step, y + step))):
+                        if p.area < 1e-3:
+                            continue
+                        v, f = _earcut(p)
+                        k.mesh(np.column_stack([v, ground(v[:, 0], v[:, 1]) + lift]), f)
+                        r = np.array(orient(p, 1.0).exterior.coords)
+                        for a, b in zip(r[:-1], r[1:]):                    # the edge of the floor reaches 0.4 m down, as that of the city does
+                            if area.exterior.distance(Point((a + b) / 2)) < 1e-5:
+                                za, zb = (float(ground(*q)) + lift for q in (a, b))
+                                k.face([(*a, za - 0.4), (*b, zb - 0.4), (*b, zb), (*a, za)])
 
 
 def write(name, build, refine=(6.0, 32.0, 0.28, 1), **kw):
