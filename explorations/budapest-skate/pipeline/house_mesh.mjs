@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { parse } from '../web/src/core/container.js';
 import { PAIR, TINT, pairIn, tintIn } from '../web/src/world/facade/designed.js';
+import { PAINTED_FROM } from '../web/src/world/facade/painted.js';
 import { BLOCK, BLOCKS, FLAG, KIND, LIFT, PIER_UNIT, REGION, atGround, houseReader, slopes, storey, stretched, tintsAt, wallMesh } from '../web/src/world/facade/layout.js';
 import { MAT, nearMesh, NEAR_STRIDE } from '../web/src/world/facade/near_mesh.js';
 import { CAP_COLOURS } from '../web/src/world/facade/profiles.js';
@@ -87,7 +88,7 @@ function draw(k, { name, eye, level }) {
         if (j === 0 && plinth > y0) { fill(u0, u1, y0, Math.min(plinth, y1), holes, S.material(`${row} plinth`, () => mix(rgb(row, 'base'), STONE, 0.5).map((v) => v * 0.8))); fill(u0, u1, plinth, y1, holes, paint(row, skin), rows); } else fill(u0, u1, y0, y1, holes, paint(row, skin), rows);
       }
     }
-    if (byte(row, 'quoins') && kind !== KIND.yard && R.turn[i]) for (const [s, end] of [[0, R.turn[i][0]], [1, R.turn[i][1]]]) if (end === null || end > 0.36) {          // corner stones
+    if (byte(row, 'quoins') && byte(row, 'quoins') < PAINTED_FROM && kind !== KIND.yard && R.turn[i]) for (const [s, end] of [[0, R.turn[i][0]], [1, R.turn[i][1]]]) if (end === null || end > 0.36) {          // corner stones
       const from = stones && stones < 4 ? edge : plinth, to = h.levels < 2 ? top - h.cornice : Math.min(h.groundH + (h.levels - 1) * h.floorH, top - h.cornice);
       for (let y = from, r = 0; y < to; y += QUOIN.high, r++) { const wide = byte(row, 'quoins') === 2 ? QUOIN.all : QUOIN.wide[r & 1]; put(s ? L - wide : 0, s ? L : wide, y + 0.015, Math.min(to, y + QUOIN.high - 0.015), paint(row, MAT.trim), QUOIN.out); }
     }
