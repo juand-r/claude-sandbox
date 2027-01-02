@@ -25,7 +25,7 @@ G1, F1, F2, TOP, EAVE = 6.75, 12.2, 12.75, 22.0, 23.1                      # cor
 W1, W2, W3 = 8.6, 13.65, 18.85                                            # sills
 UP, DEEP = 28.9, 3.1                                                      # upper edge of the steep roof and its distance from the wall (both ends of the ridge in the photograph)
 ENTRY = 24.3                                                              # beginning of the entrance block on Zrinyi utca
-PLASTER, FIRST, LOW = "#cfbb9c", "#b9a486", "#d9ca9c"                      # upper floors, first floor, ground floor: photographs of 2010 and 2016, allowing for the blue of their shadows
+PLASTER, FIRST, LOW = "#cfbb9c", "#b9a486", "#dac69b"                      # upper floors, first floor, ground floor: photographs of 2010 and 2016, allowing for the blue of their shadows
 SHUTTERS = ("blind", 0.0, 0.4, 0.0, 0.3, 0.0, 0.0, 0.5)                    # some of the red-brown roller shutters are always half down
 
 
@@ -42,10 +42,11 @@ def materials(k):
     k.material("pier", "#b3a59b", pattern="rustic", size=(30.0, 0.5), line=0.014, strength=0.6, vary=0.1)
     k.material("flutes", s.shade(FIRST, 1.04), pattern="planks", size=(0.085, 9.0), line=0.03, vary=0.04)
     k.material("grey", "#75787c", rough=0.75, vary=0.08)
-    k.material("dirty", "#5d5e60", vary=0.12)
+    k.material("dirty", "#5d5b5a", vary=0.14)
+    k.material("figure", "#77695d", vary=0.16)                               # the sitting figures are of bare stone and nearly black with soot
     k.material("blind", "#96553f", rough=0.6, pattern="rustic", size=(9.0, 0.09), line=0.008, strength=0.9, vary=0.02)
     k.material("bronze", "#3b332c", rough=0.5, metal=0.5, vary=0.08)
-    k.material("zinc", "#8d9ca3", rough=0.5, metal=0.3, vary=0.05)
+    k.material("zinc", "#7b8386", rough=0.55, metal=0.15, vary=0.06)
     k.material("hole", "#17181a", rough=0.7)
     s.teeth_material(k, s.shade(FIRST, 1.08), step=0.3, tooth=0.14)
     s.balusters_material(k, "#7c7f83", "greybars", 0.26, 0.14)
@@ -61,7 +62,7 @@ def materials(k):
     k.material("deck", "#b8b2a4", vary=0.08)
     k.material("lamp", "#ffdca6", kind="light", lit=0.9)
     s.rows_material(k, PLASTER)
-    k.material("shaft", "#a3abb3", rough=0.68, vary=0.06)
+    k.material("shaft", "#92959a", rough=0.68, vary=0.08)
 
 
 # ---- ornaments ------------------------------------------------------------------------------------------------------------------------------------------
@@ -414,7 +415,7 @@ def corner(k):
                     with k.nocollide():
                         for a, spec in ((-1, GIANT_A), (1, GIANT_B)):
                             with k.at(0.46 * a, 0.02, 8.95, yaw=14 * a):
-                                cv.carve(k, spec, 620, "orn", res=0.055, smooth=0.3, wall=0.12)
+                                cv.carve(k, spec, 620, "figure", res=0.055, smooth=0.3, wall=0.12)
             with k.use("shaft"):                                              # giant columns
                 k.box(1.05, 1.05, 1.15, -0.25, 0.05, 13.0)
                 with k.at(-0.25, 0.05, 14.15):

@@ -27636,6 +27636,48 @@
    "wall_from": "middle swatch of the colour class",
    "features": "cream brick with white blocks at the corners, pediments, arched second floor, heavy cornice on brackets over a frieze, orange-red tiles with round dormers",
    "photo": "Railway Officer Training Centre MDCCCLXXXIX. - Luther Street, 2016 Józsefváros.jpg"
+  },
+  {
+   "street": "Corvin köz",
+   "number": "2-6",
+   "osm": "w261035919",
+   "style": "eclectic",
+   "storeys": null,
+   "storeys_from": null,
+   "levels_osm": 6,
+   "colour": "light grey",
+   "wall": "#bab7b2",
+   "wall_from": "middle swatch of the colour class",
+   "features": "grey plaster, jointed ground floor, giant pilasters over three floors, carved fields with children between the windows, round stone parapets between vases on the top floor, shops, heavy cornice; the southern half of the ring round the cinema is a model",
+   "photo": "Budapest Corvin-mozi oldalbejarat 0814.jpg"
+  },
+  {
+   "street": "Kisfaludy utca",
+   "number": "37",
+   "osm": "w151664231",
+   "style": "eclectic",
+   "storeys": null,
+   "storeys_from": null,
+   "levels_osm": 7,
+   "colour": "light grey",
+   "wall": "#bab7b2",
+   "wall_from": "middle swatch of the colour class",
+   "features": "grey plaster, jointed ground floor, giant pilasters over three floors, carved fields with children between the windows, round stone parapets between vases on the top floor, heavy cornice",
+   "photo": "Budapest Corvin-mozi oldalbejarat 0814.jpg"
+  },
+  {
+   "street": "József körút",
+   "number": "86",
+   "osm": "w151664230",
+   "style": "slab60",
+   "storeys": null,
+   "storeys_from": null,
+   "levels_osm": 8,
+   "colour": "light grey",
+   "wall": "#bab7b2",
+   "wall_from": "middle swatch of the colour class",
+   "features": "pale stone slabs, regular window grid, green fields below the windows, shops, flat roof",
+   "photo": "From Rumbach house arcades look toward Corvin lane and cinema. - József Boulevard, Budapest District VIII.JPG"
   }
  ],
  "evidence": {

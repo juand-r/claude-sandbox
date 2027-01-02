@@ -35,12 +35,12 @@ SOUTH = [(19.3, 15.14), (20.6, 38.72)]                                     # fac
 NORTH = [(-16.7, 40.95), (-18.5, 15.14)]
 STONE, PALE = "#c8c1b3", "#b3a794"                                          # two travertines
 CLEAN = 0.7                                                                # roughness: up to 0.7 the shader adds no streaks and soot; the travertine is clean in all photographs of 2013 to 2017
-SHUT = (0, 0, 0, 0, 0, 0, 0.35, 0.5, 0.75, 0.97)                            # roller shutters: closed share, one is picked for each window
+SHUT = (0, 0, 0, 0, 0, 0, 0, 0, 0.3, 0.45, 0.6, 0.97)                            # roller shutters: closed share, one is picked for each window
 
 
 def materials(k):
     slab = dict(pattern="ashlar", size=(0.86, STOREY / 3), line=0.012, rough=CLEAN)      # upright slabs, three rows for each storey
-    k.material("stone", STONE, color3=s.shade(STONE, 0.93), vary=0.05, **slab)
+    k.material("stone", STONE, color3=s.shade(STONE, 0.965), vary=0.035, **slab)
     k.material("court", "#beb29e", color3=PALE, vary=0.1, **slab)
     k.material("trim", s.shade(STONE, 1.05), vary=0.04, rough=CLEAN)
     k.material("strips", "#bdb3a2", pattern="ashlar", size=(0.42, 9.0), line=0.02, color3="#a59a88", vary=0.06, rough=CLEAN)
@@ -49,10 +49,10 @@ def materials(k):
     k.material("granite", "#a5a29d", pattern="ashlar", size=(0.44, 9.0), line=0.018, color3="#7f7d79", vary=0.16)
     k.material("grid", STONE, pattern="lattice", size=PITCH, line=BAR, vary=0.05, rough=CLEAN)
     k.material("column", "#cbc6bb", vary=0.05, rough=0.55)
-    k.material("green", "#33685f", rough=0.5, vary=0.05)
+    k.material("green", "#3b605c", rough=0.5, vary=0.05)
     k.material("blind", "#b1a995", rough=0.6, pattern="rustic", size=(9.0, 0.09), line=0.008, strength=0.8, vary=0.02)
-    k.material("glass", "#323c40", rough=0.08, kind="window", pattern="panes", size=(6.0, 6.0), color2="#2f6058", line=0.06, lit=0.35, color3="#c9c3b4")
-    k.material("big", "#3a474d", rough=0.06, kind="window", pattern="panes", size=(0.85, 0.9), color2="#33685f", line=0.07, lit=0.4)
+    k.material("glass", "#323c40", rough=0.08, kind="window", pattern="panes", size=(6.0, 6.0), color2="#3a5c57", line=0.06, lit=0.35, color3="#c9c3b4", inside="plain")
+    k.material("big", "#3a474d", rough=0.06, kind="window", pattern="panes", size=(0.85, 0.9), color2="#3b605c", line=0.07, lit=0.4)
     k.material("glass2", "#2e383b", rough=0.08, kind="window", pattern="panes", size=(0.8, 0.8), color2="#2f6058", line=0.08, lit=0.5)
     k.material("small", "#3b464a", rough=0.08, kind="window", pattern="panes", size=PITCH, color2="#4c5a54", line=0.05, lit=0.3, inside="plain")
     k.material("band", "#323c40", rough=0.1, kind="window", pattern="panes", size=(0.66, 6.0), color2="#3f5650", line=0.07, lit=0.3, inside="home")
@@ -197,7 +197,7 @@ def behind_columns(k):
                 with k.use(c):
                     s.slab(k, -0.5, 0.5, 1.15 + 0.22 * (2 - i), 1.37 + 0.22 * (2 - i), 0.05)
         for q in (-1, 1):
-            side = lambda a, b, z0, z1: sbox(*sorted((q * a, q * b))[:1], z0, sorted((q * a, q * b))[1], z1)
+            side = lambda a, b, z0, z1: s.span(q * a, q * b, z0, z1)
             slits = [side(6.6 + d, 7.9 + d, z, z + 0.4) for d in (0, 2.1) for z in (1.35, 2.95)]
             rough = side(ENTRY, ROUGH, FOOT, HALL)
             for p in slits if k.lod == 0 else ():

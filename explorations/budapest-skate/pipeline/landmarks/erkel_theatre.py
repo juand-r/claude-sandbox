@@ -36,7 +36,7 @@ CLEAN = 0.7                                                                # rou
 
 
 def materials(k):
-    k.material("stone", "#d6cfc3", pattern="ashlar", size=(1.15, 0.52), color2="#b0a798", line=0.015, vary=0.17, rough=CLEAN)
+    k.material("stone", "#d6cfc3", pattern="ashlar", size=(1.15, 0.52), color2="#b0a798", color3="#cdc2b1", line=0.015, vary=0.1, rough=CLEAN)
     k.material("yellow", "#cdbd9d", vary=0.16, rough=CLEAN)                    # single slabs of travertine with another colour
     k.material("brown", "#bfae9a", vary=0.16, rough=CLEAN)
     k.material("plaster", "#e8e9e8", vary=0.03, rough=CLEAN)

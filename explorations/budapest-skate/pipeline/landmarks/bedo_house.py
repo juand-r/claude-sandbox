@@ -62,7 +62,7 @@ def materials(k):
     k.material("zinc", "#98a0a3", rough=0.5, metal=0.3, pattern="seams", size=(0.6, 3.0), vary=0.05)
     k.material("plain", "#d3cec0", vary=0.05, rough=CLEAN)
     k.material("lamp", "#ffdca6", kind="light", lit=0.9)
-    k.material("letters", "#7c8a7d", rough=0.5, vary=0.05)
+    k.material("letters", "#666a6e", rough=0.5, vary=0.05)
     k.material("pot", "#a9694b", vary=0.08)
     k.material("box", "#3f5a33", vary=0.25)
     k.material("awning", "#2f4a42", rough=0.6, pattern="seams", size=(0.5, 4.0), vary=0.05)
@@ -183,15 +183,18 @@ def wall_front(k):
     if not k.lod:                                                         # iron gate with plants, grille of cells before the cellar window
         m = -3.88
         on = lambda q, *p: LineString([(m + q * u, z) for u, z in bent(*p)])
-        thick = [LineString([(m, 0.05), (m, 3.05)]), LineString([(m - 0.89, 3.05), (m + 0.89, 3.05)]), LineString([(m - 0.89, 3.95), (m + 0.89, 3.95)]), LineString([(m - 0.84, 0.05), (m - 0.84, 4.0)]), LineString([(m + 0.84, 0.05), (m + 0.84, 4.0)])]
-        thin = [LineString([(m + 0.84 * u, 3.95), (m + 0.84 * u, 5.0)]) for u in (-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75)]
-        for q in (-1, 1):
-            thick += [on(q, (0.1, 2.9), (0.32, 2.2), (0.3, 1.5), (0.12, 1.1)), on(q, (0.8, 2.6), (0.5, 2.1), (0.42, 1.4), (0.56, 0.9), (0.8, 0.75)), on(q, (0.05, 0.95), (0.35, 0.8), (0.6, 0.45), (0.8, 0.5))]
-            thin += [on(q, (0.3, 2.95), (0.55, 2.55), (0.8, 2.3)), on(q, (0.55, 2.95), (0.7, 2.75), (0.8, 2.75)), on(q, (0.1, 2.0), (0.22, 1.5), (0.1, 1.2)), on(q, (0.5, 2.1), (0.66, 1.7), (0.6, 1.1)), on(q, (0.8, 1.9), (0.7, 1.5), (0.8, 1.1)),
-                     on(q, (0.06, 0.5), (0.3, 0.55), (0.45, 0.2)), on(q, (0.06, 0.25), (0.25, 0.3), (0.3, 0.08)), on(q, (0.55, 0.1), (0.6, 0.3), (0.8, 0.25))]
-        buds = [s.disc(m + q * u, z, r, 7) for q in (-1, 1) for u, z, r in ((0.3, 2.3, 0.09), (0.48, 1.45, 0.08), (0.2, 0.95, 0.07), (0.62, 0.5, 0.09), (0.66, 2.6, 0.06))]
+        edge = lambda *p: LineString([(m + u, z) for u, z in p])
+        thick = [edge((-0.89, 3.05), (0.89, 3.05)), edge((-0.89, 3.98), (0.89, 3.98)), edge((-0.85, 0.02), (-0.85, 4.0)), edge((0.85, 0.02), (0.85, 4.0)), edge((-0.85, 0.05), (0.85, 0.05)), edge((-0.07, 0.02), (-0.07, 3.05)), edge((0.07, 0.02), (0.07, 3.05)), edge((0, 3.05), (0, 3.95))]
+        thin = [edge((0.84 * u, 4.06), (0.84 * u, 5.0)) for u in (-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75)]
+        buds = [s.disc(m + 0.84 * u, 4.1, 0.035, 6) for u in (-0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75)]
+        for q in (-1, 1):                                                   # each leaf: rods that fan out from a knot of leaves in the middle and end in buds, a shell of curved bars below it, a row of rosettes at the foot
+            thick += [on(q, (0.05, 1.78), (0.24, 1.72), (0.3, 1.55), (0.16, 1.45), (0.05, 1.5)), on(q, (0.1, 1.2), (0.45, 1.26), (0.72, 1.06), (0.83, 0.75)), on(q, (0.05, 0.3), (0.4, 0.34), (0.83, 0.26)), on(q, (0.1, 3.0), (0.16, 2.85), (0.34, 2.97))]
+            thin += [on(q, (0.1, 1.95), (0.4, 2.35), (0.68, 2.72)), on(q, (0.14, 1.72), (0.42, 2.1), (0.68, 2.48)), on(q, (0.2, 1.66), (0.36, 1.92), (0.62, 2.16)), on(q, (0.04, 3.25), (0.4, 3.32), (0.6, 3.16), (0.84, 3.3)), on(q, (0.4, 3.0), (0.44, 2.55)), on(q, (0.58, 3.0), (0.6, 2.62)), on(q, (0.26, 3.0), (0.3, 2.3))]
+            thin += [edge((q * u, z), (q * u, 1.2)) for u, z in ((0.36, 1.92), (0.48, 2.04), (0.6, 2.14), (0.74, 2.2))]
+            thin += [on(q, (0.12, 0.42), (0.1 + 0.16 * i, 0.72 + 0.06 * i), (0.24 + 0.15 * i, 1.0 + 0.02 * i), (0.42 + 0.1 * i, 1.12 - 0.03 * i)) for i in range(4)] + [on(q, (0.16, 0.95), (0.4, 1.06), (0.62, 0.94), (0.72, 0.66), (0.52, 0.42), (0.28, 0.46))]
+            buds += [s.disc(m + q * u, z, r, 7) for u, z, r in ((0.7, 2.75, 0.07), (0.7, 2.5, 0.065), (0.63, 2.17, 0.05), (0.49, 2.06, 0.04), (0.37, 1.94, 0.04), (0.12, 1.6, 0.08), (0.2, 0.17, 0.05), (0.38, 0.17, 0.05), (0.56, 0.17, 0.05), (0.73, 0.17, 0.05))]
         with k.use("iron"):
-            lv.poly_face(k, unary_union([q.buffer(0.05, cap_style="flat", quad_segs=1) for q in thick] + [q.buffer(0.022, cap_style="flat", quad_segs=1) for q in thin] + buds).simplify(0.01).intersection(gate), 0.14)
+            lv.poly_face(k, unary_union([q.buffer(0.036, cap_style="flat", quad_segs=1) for q in thick] + [q.buffer(0.016, cap_style="flat", quad_segs=1) for q in thin] + buds).simplify(0.01).intersection(gate), 0.14)
             cells = [vent.exterior, *[LineString(q) for q in (((-7.2, 0.6), (-6.85, 0.62), (-6.6, 0.85), (-6.65, 1.2)), ((-6.85, 0.62), (-6.75, 0.35), (-6.9, 0.1)), ((-6.6, 0.85), (-6.25, 0.8), (-6.1, 1.2)), ((-6.25, 0.8), (-6.3, 0.45), (-6.0, 0.1)), ((-6.3, 0.45), (-6.75, 0.35)),
                                                               ((-5.9, 0.65), (-6.25, 0.8)), ((-5.9, 0.65), (-5.6, 1.0)), ((-5.9, 0.65), (-5.75, 0.35), (-5.35, 0.5)), ((-5.75, 0.35), (-5.7, 0.1)))]]
             lv.poly_face(k, unary_union([q.buffer(0.03, cap_style="flat", quad_segs=1) for q in cells]).intersection(vent), 0.1)
@@ -302,19 +305,27 @@ def shop_heads(k):
             cx, cz = (x + q * (w / 2 - 0.25), 4.72) if not out else (x + q * (w / 2 + 0.05), 5.62)
             spec = blossoms()
             if out:
-                spec += [b for u in (0.0, 0.14, 0.3) for b in cv.rod([(-u * 0.9, -0.3), (-0.22 - u, -0.75 - u * 0.4), (0.02 - u * 0.5, -1.5), (0.18 - u * 0.1, -2.3 + u)], 0.045, 0.03, y=-0.02)]
-            cv.carve(k, [tuple(b) for b in spec] if q > 0 else cv.both(spec)[len(spec):], 330 if out else 190, "green", cx, cz, -0.24 if out else -0.05, res=0.02, far=True)
+                spec += [b for u in (0.0, 0.09, 0.19) for b in cv.rod([(-0.32 + 0.3 * u, -0.1), (-0.4 - u, -0.34), (-0.33 - u, -0.62), (-0.12 - 0.8 * u, -0.95), (0.04 - 0.4 * u, -1.35 + 0.3 * u), (0.08 - 0.2 * u, -1.9 + 1.5 * u)], 0.04, 0.022, y=-0.02)]
+            cv.carve(k, [tuple(b) for b in spec] if q > 0 else cv.both(spec)[len(spec):], 1100 if out else 560, "green", cx, cz, -0.2 if out else -0.05, res=0.013, smooth=0.12, far=True)
         if out and k.lod == 0:
+            with k.use("green"):                                              # ribbons that hang from the beam over the arch, and the thin lines that leave them for the corners
+                for q in (-1, 1):
+                    line = lambda *p: LineString([(x + q * u, z) for u, z in bent(*p)])
+                    g8.relief(k, unary_union([line((1.24, 5.5), (1.24, 5.28), (1.16, 5.14), (1.2, 5.02), (1.1, 4.78)).buffer(0.035, cap_style="flat", quad_segs=1), line((1.16, 5.0), (1.45, 4.94), (1.75, 4.72), (1.92, 4.45)).buffer(0.014, cap_style="flat", quad_segs=1)]).difference(hole), 0.035, -0.05)
             with k.use("letters"):
                 for g in g8.letters("BEDŐ-HÁZ", 0.27, gap=0.35):
                     g8.relief(k, lv.shapely.affinity.translate(g, x, 5.12), 0.05, -0.05)
 
 
 def blossoms():
-    """Bunch of four round flowers with two leaves, 0.9 m wide."""
-    out = [("cap", -0.1, -0.02, -0.1, -0.5, -0.04, 0.1, 0.07, 0.03), ("cap", 0.1, -0.02, -0.2, 0.42, -0.04, -0.28, 0.07, 0.03)]
-    for u, v, r in ((0, 0.02, 0.19), (0.27, 0.16, 0.16), (-0.24, 0.24, 0.16), (0.02, -0.3, 0.13)):
-        out += [(u + 0.62 * r * math.cos(t), -0.05, v + 0.62 * r * math.sin(t), 0.44 * r, 0.06, 0.44 * r) for t in np.linspace(0, 2 * math.pi, 7)[:-1]] + [(u, -0.09, v, 0.32 * r, 0.05, 0.32 * r)]
+    """Bunch of an open flower, one with petals and three buds on stems that curl out of the corner of the beam, 0.8 m wide; on the left it is mirrored."""
+    ring = lambda u, v, r, thick, y: cv.rod([(u + r * math.cos(t), v + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 11)], thick, y=y)
+    out = [*ring(-0.02, 0.19, 0.11, 0.042, -0.07), *ring(-0.02, 0.19, 0.05, 0.026, -0.08), (-0.02, -0.02, 0.19, 0.13, 0.05, 0.13)]
+    out += [(0.25 + 0.075 * math.cos(t), -0.07, 0.16 + 0.075 * math.sin(t), 0.056, 0.05, 0.056) for t in np.linspace(0, 2 * math.pi, 7)[:-1]] + [(0.25, -0.11, 0.16, 0.036, 0.03, 0.036)]
+    for u, v, wide, high, turn in ((-0.31, 0.09, 0.075, 0.11, 40), (0.28, -0.08, 0.1, 0.085, 0), (0.12, -0.22, 0.12, 0.075, -25)):
+        out.append((u, -0.07, v, wide, 0.07, high, 0, 0, turn))
+    for line in (((-0.36, -0.1), (-0.16, -0.12), (-0.02, 0.0), (-0.03, 0.12)), ((-0.16, -0.12), (0.04, -0.1), (0.17, 0.0), (0.22, 0.1)), ((0.04, -0.1), (0.2, -0.1)), ((-0.3, -0.13), (-0.12, -0.2), (0.06, -0.22)), ((-0.36, -0.1), (-0.37, 0.0), (-0.33, 0.06))):
+        out += cv.rod(line, 0.026, y=-0.04)
     return out
 
 
@@ -447,6 +458,7 @@ def belly(k):
     w = len(rows[0])
     with k.use("green"):
         g8.smooth(k, [p for r in rows for p in r], [f for i in range(len(rows) - 1) for j in range(w - 1) for f in ((i * w + j, (i + 1) * w + j, (i + 1) * w + j + 1), (i * w + j, (i + 1) * w + j + 1, i * w + j + 1))])
+        k.flat([(-1.2, -1.3), (BAY[3][0], -1.3), (BAY[3][0], 0), (-1.2, 0)], top, up=False)                                  # floor of the glazed part where the round end leaves its corner free
         lv.quads(k, [[(-1.2, 0, z0), (-1.2, -R * f0, z0), (-1.2, -R * f1, z1), (-1.2, 0, z1)][::-1] for (f0, z0), (f1, z1) in zip(prof[:-1], prof[1:])])      # its left end beside the bowl
         rings = [(1.1, top), (1.17, 6.9), (1.17, 6.74), (1.06, 6.62), (1.06, 6.22), (1.15, 6.14), (1.13, 6.04), (1.0, 5.75), (0.72, 5.25), (0.38, 4.9), (0.1, 4.78)] if k.lod == 0 else [(1.1, top), (1.1, 6.1), (0.3, 4.8)]
         c0 = (-1.7, 0.0)

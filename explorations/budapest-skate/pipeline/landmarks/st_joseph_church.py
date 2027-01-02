@@ -44,6 +44,7 @@ def materials(k):
     k.material("stone", "#bdb3a2", vary=0.06, rough=CLEAN)
     k.material("carved", s.shade(WHITE, 1.0), pattern="scales", size=(0.24, 0.26), vary=0.08, rough=CLEAN)
     k.material("dentil", s.shade(WHITE, 1.02), pattern="lattice", size=(0.3, 1000.0), line=0.17, rough=CLEAN)
+    k.material("fine dentil", s.shade(WHITE, 1.02), pattern="lattice", size=(0.19, 1000.0), line=0.11, rough=CLEAN)
     s.balusters_material(k, s.shade(WHITE, 1.03), step=0.42, bar=0.24)
     k.material("figure", "#b3a898", rough=0.85, vary=0.08)
     k.material("patina", "#a6b0a2", rough=0.8, vary=0.1)
@@ -323,8 +324,8 @@ def front_wall(k):
                 lv.quads(k, [[(x0, -0.42, z0), (x1, -0.42, z0), (x1, -0.42, z1), (x0, -0.42, z1)] for x0, z0, x1, z1 in ((-0.03, 22.63, 0.03, 23.27), (-0.2, 22.92, 0.2, 22.97), (-0.2, 22.68, -0.14, 23.22), (0.14, 22.68, 0.2, 23.22))])
             slope = lambda x, d: 22.17 + 2.55 * (1 - abs(x) / 7.525) - d
             inside = sbox(-9, 22.2, 9, 30)
-            with k.use("dentil"):
-                for d0, d1, y in ((0.0, 0.2, -0.72), (0.24, 0.5, -0.5)):
+            with k.use("fine dentil"):                                        # the slopes of the gable carry smaller ones than the level cornice
+                for d0, d1, y in ((0.0, 0.12, -0.72), (0.22, 0.38, -0.5)):
                     for q in (-1, 1):
                         lv.poly_face(k, Polygon([(0, slope(0, d1)), (q * 7.5, slope(7.5, d1)), (q * 7.5, slope(7.5, d0)), (0, slope(0, d0))]).buffer(0).intersection(inside), y)
             with k.use("gold"):

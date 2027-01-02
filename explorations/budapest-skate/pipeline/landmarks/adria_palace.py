@@ -209,7 +209,7 @@ def iron_gate(k, x):
             snake = [bent(*[(x + q * (u + 0.1 * math.sin(6.5 * v / 0.9)), 3.2 + v) for v in np.linspace(0, 0.75, 7)]) for u in (1.02,)] + [bent(*[(x + q * (0.28 + 0.34 * v), 4.1 + 0.1 * math.sin(6.5 * v)) for v in np.linspace(0, 0.95, 6)])]
             lv.poly_face(k, unary_union(snake).simplify(0.01), 0.27)
             wave = bent(*[(x + q * (1.13 + 0.085 * math.sin(2 * math.pi * v / 0.3)), 0.62 + v) for v in np.linspace(0, 2.1, 43)])
-            lv.poly_face(k, unary_union([wave, sbox(*sorted((x + q * 0.25, x + q * 1.0)), 2.52, 2.6), sbox(*sorted((x + q * 0.05, x + q * 1.3)), 0.28, 0.44), Point(x + q * 0.13, 1.35).buffer(0.1, quad_segs=2)]).simplify(0.008), 0.33)
+            lv.poly_face(k, unary_union([wave, s.span(x + q * 0.25, x + q * 1.0, 2.52, 2.6), s.span(x + q * 0.05, x + q * 1.3, 0.28, 0.44), Point(x + q * 0.13, 1.35).buffer(0.1, quad_segs=2)]).simplify(0.008), 0.33)
 
 
 def lower(k):

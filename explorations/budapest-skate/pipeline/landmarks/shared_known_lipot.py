@@ -72,6 +72,11 @@ class Row(NamedTuple):
 SHAPES = {"rect": rect, "arch": lambda *a: arched(*a, n=7), "seg": lambda x, z, w, h, fill="window": segmental(x, z, w, h, None, fill, 4)}
 
 
+def span(a, b, z0, z1):
+    """Rectangle on a wall between two places along it, given in either order."""
+    return sbox(min(a, b), z0, max(a, b), z1)
+
+
 def spread(L, n, margin=0.0):
     """Middles of n equal bays between margin and L - margin."""
     return tuple(margin + (L - 2 * margin) * (i + 0.5) / n for i in range(n))

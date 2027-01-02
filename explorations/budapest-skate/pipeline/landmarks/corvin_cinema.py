@@ -55,6 +55,7 @@ def materials(k):
     k.material("cream", "#ead9a4", vary=0.03, rough=CLEAN)
     k.material("plaque", "#1f2021", rough=0.35, pattern="rustic", size=(40.0, 0.085), color2="#7d6c44", line=0.006, strength=0.6, vary=0.02)
     k.material("zinc", "#9aa1a4", rough=0.5, metal=0.3, vary=0.05)
+    k.material("dark", "#2b2e31", rough=0.4)
 
 
 def crown(k, path, top=TOP, z=CORNICE):
@@ -458,6 +459,21 @@ def hall(k):
         lv.tris(k, [[(w, y2 - 1.0, TOP + 1.2), (-w, y2 - 1.0, TOP + 1.2), (0, y2 - 9.0, RIDGE + 0.02)]])
 
 
+BOARDS = ((-7.85, 5.9, 10.42, 2.66), (7.52, 5.68, 10.3, 2.55))                # middle, width, foot, height of the two cases on the roof
+
+
+def boards(k):
+    """Empty cases of the two advertising boards on the roof; what stands on them belongs to the layer of signs (pipeline/places_own.json)."""
+    for x, w, z, h in BOARDS:
+        with k.use("zinc"):
+            k.box(w, 0.34, h, x, 4.33, z, bottom=True)
+            for u in (-0.4, 0.0, 0.4) if k.lod < 2 else ():
+                k.box(0.12, 0.3, z - TOP + 0.2, x + u * w, 4.33, TOP - 0.2, top=False)
+        if k.lod < 2:
+            with k.use("dark"), k.at(x, 4.33 - 0.17):
+                lv.poly_face(k, sbox(-w / 2 + 0.11, z + 0.11, w / 2 - 0.11, z + h - 0.11), -0.01)
+
+
 def build(k):
     materials(k)
     body(k)
@@ -465,6 +481,7 @@ def build(k):
     steps(k)
     fountain(k)
     hall(k)
+    boards(k)
 
 
 if __name__ == "__main__":

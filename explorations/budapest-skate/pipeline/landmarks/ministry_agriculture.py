@@ -235,11 +235,10 @@ def middle(k):
     for x0, x1 in zip(e[::2], e[1::2]):
         s.railing(k, (x0, Y_ARC + 0.35), (x1, Y_ARC + 0.35), LOGGIA, 1.05)
     with k.use("trim"):
-        k.flat([(-a, Y_ARC), (a, Y_ARC), (a, Y_WALL), (-a, Y_WALL)], LOGGIA)
-        k.flat([(-a, Y_ARC), (a, Y_ARC), (a, Y_WALL), (-a, Y_WALL)], ENT + 0.02, up=False)
-        k.flat([(-a, Y_ARC), (a, Y_ARC), (a, Y_WALL), (-a, Y_WALL)], DECK - 0.03)
-    with k.at(-a - 0.3, Y_WALL):                                                # wall behind the columns and the storey above
-        m = a + 0.3
+        m = a + 0.3                                                           # into the side walls of the pavilions, which stand a little further out than their bases
+        hall = [(-m, Y_ARC), (m, Y_ARC), (m, Y_WALL), (-m, Y_WALL)]
+        k.flat(hall, LOGGIA); k.flat(hall, ENT + 0.02, up=False); k.flat(hall, DECK - 0.03)
+    with k.at(-m, Y_WALL):                                                      # wall behind the columns and the storey above
         xs = tuple(m + x for x in bays)
         rows = [Row(xs, 10.9, 1.35, 2.45, top="triangle", hood_w=2.7, hood_d=0.4, rise=0.6, consoles=0.35, frame=0.2), Row(pairs(xs, 1.15), 15.6, 0.92, 2.0, frame=0.12)]
         with k.use("wall"):
@@ -251,7 +250,7 @@ def middle(k):
             for x in xs if k.lod < 2 else ():
                 g8.strip(k, 3.1, x, 22.5, 0.26, 0.3)
             s.pilasters(k, [m + x for x in columns_at], 0.55, 19.4, TOP, 0.12, 0.3)
-    entablature(k, [(-a, Y_ARC + 0.1), (a, Y_ARC + 0.1)], 0.95)
+    entablature(k, [(-m, Y_ARC + 0.1), (m, Y_ARC + 0.1)], 0.95)
     s.railing(k, (-a, Y_ARC + 0.45), (a, Y_ARC + 0.45), DECK, 0.95, posts=[a + x for x in columns_at])
     with k.use("trim"):
         s.mould(k, [(-a, Y_WALL), (a, Y_WALL)], 0.8, 0.72, TOP)

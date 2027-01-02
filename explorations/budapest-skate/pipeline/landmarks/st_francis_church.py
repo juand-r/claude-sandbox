@@ -242,7 +242,7 @@ def belfry(k):
                         quoins(k, a + q * (a - 0.75), 33.25, 35.35, -q, 0.0, 0.4, 0.52, -0.055)
                     with k.use("dentil"):
                         for q in (-1, 1):
-                            lv.poly_face(k, sbox(*sorted((a + q * 2.15, a + q * (a + 0.16))), 32.3, 32.52), -0.12)
+                            lv.poly_face(k, s.span(a + q * 2.15, a + q * (a + 0.16), 32.3, 32.52), -0.12)
                 for q in (-1, 1) if k.lod < 2 else ():
                     x0, x1 = sorted((a + q * 2.15, a + q * (a + 0.16)))
                     s.slab(k, x0, x1, 32.55, 33.1, 0.17)
