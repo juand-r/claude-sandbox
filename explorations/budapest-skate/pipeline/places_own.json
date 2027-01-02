@@ -57,7 +57,7 @@
    ]
   },
   "telephone_exchange": {"name": "Kozmo Hotel Suites & Spa", "instead_of": ["r18224460"], "signs": [
-    {"form": "letters", "at": [3.9, -0.21, 3.62], "yaw": 0.0, "w": 1.05, "h": 0.2, "colour": "black", "text": "KOZMO", "face": "serif", "depth": 0.02, "light": "none"}
+    {"form": "letters", "at": [3.9, -0.21, 3.62], "yaw": 0.0, "w": 1.05, "h": 0.2, "colour": "steel", "text": "KOZMO", "face": "serif", "depth": 0.02, "light": "none"}
    ]
   },
   "erkel_theatre": {
