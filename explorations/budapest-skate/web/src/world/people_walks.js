@@ -3,7 +3,7 @@ import { lerp } from '../core/math.js';
 
 export const KIND = { sidewalk: 0, plaza: 1, path: 2, stairs: 3, crossing: 4, deck: 5 };
 const WP = 5, WE = 6, WS = 5, JOIN = 0.7;                          // numbers for each point, line, waiting place; metres between the ends of two regions that belong together
-// Share of the fullest hour at 0, 3, 6 ... 24 o'clock and between.  A guess: no counts were at hand.
+// Share of the fullest hour at each hour.  A guess; 98 street photographs between 7 and 21 o'clock do not speak against it (docs/PEOPLE.md).
 const COURSE = {                                                   //  0     1     2     3     4     5     6     7     8     9    10    11    12    13    14    15    16    17    18    19    20    21    22    23
   living: [0.05, 0.03, 0.02, 0.01, 0.01, 0.04, 0.15, 0.45, 0.60, 0.50, 0.50, 0.55, 0.60, 0.60, 0.60, 0.70, 0.90, 1.00, 0.95, 0.75, 0.50, 0.32, 0.20, 0.10],
   shops: [0.10, 0.06, 0.03, 0.01, 0.01, 0.02, 0.07, 0.18, 0.32, 0.45, 0.62, 0.75, 0.88, 0.92, 0.95, 1.00, 1.00, 1.00, 0.95, 0.85, 0.70, 0.50, 0.33, 0.20],

@@ -57,9 +57,13 @@ BUSY = {"Vörösmarty tér": (60, 22), "Deák Ferenc tér": (60, 20), "Váci utc
 LATE = {"Erzsébet tér", "Deák Ferenc tér", "Kazinczy utca", "Király utca", "Liszt Ferenc tér", "Ráday utca"}                 # those of BUSY where the evening is the fullest time: bars, beer gardens, people who sit in the park
 # places that every visitor of the city knows, by the names on the map: metres round them, more people for each 100 m of line
 HUBS = {"Örs vezér tere": 34, "Újbuda-központ": 26, "Göncz Árpád városközpont": 26, "Határ út": 20, "Lehel tér": 20, "Corvin-negyed": 22, "Déli pályaudvar": 18, "Boráros tér": 24, "Kelenföld vasútállomás": 16, "Kőbánya-Kispest": 22, "Újpest-városkapu": 14, "Népliget": 12, "Nagyvárad tér": 16, "Flórián tér": 10}
-BASE = 2.2                                                         # people for each 100 m of a pavement without any shop or stop, at the fullest hour, in the inner town (a guess like the others)
 SPOTS = [((3790, 6942), 26)]                                       # the same for a place without a named stop on the map: Újpest-központ
 HUB, HUB_REACH = 7, 75.0                                           # the same for the other stations of underground and suburban railway; metres round their stops
+BASE = 2.2                                                         # people for each 100 m of a pavement without any shop or stop, at the fullest hour, in the inner town (a guess like the others)
+# How much of that, and of the people whom shops draw, there is beside a street.  Fitted to the people on 98 street photographs (docs/PEOPLE.md): before, a small street had 0.8 and a main road 1.35 everywhere in the city.
+SIDE = 0.45                                                        # small streets
+MAIN = (1600, 2400, 3500), (1.35, 0.36, 0.18)                      # main roads, by metres from Deak ter: full up to the ring, hardly anybody walks along those farther out
+ALLEY, ALLEY_MAIN = 1.2, 2.0                                       # pedestrian streets, and those beside a main road: no car takes photographs there, so these are still guesses
 PARKS = {"Városliget": 9, "Margit-sziget": 9, "Szent István park": 10, "BudaPart": 9, "Jubileumi-park": 6, "Városmajor": 6, "Vérmező": 6, "Millenáris park": 9, "Bikás park": 6, "Orczy park": 5, "II. János Pál pápa tér": 6, "Haller park": 5, "Népliget": 2.5, "Óbudai-sziget": 2.5}
 PARK, LAWN = 1.5, 13.0                                             # the same for all other parks; metres between two groups on a lawn
 STEEP, STEEP_STAIRS = 0.55, 1.1                                    # nobody walks up more than this (height by length): there is a wall which the map does not know
@@ -407,8 +411,9 @@ def crowd(e, n, kind, room):
     big, foot = np.zeros(len(e), bool), np.zeros(len(e), bool)
     big[t["main"][0].query(pts, predicate="dwithin", distance=17)[0]] = True
     foot[t["main"][1].query(pts, predicate="dwithin", distance=9)[0]] = True
-    town = np.interp(np.hypot(e - 1100, n - 0), (900, 2600, 5000, 9000), (1.35, 1.0, 0.6, 0.4))
-    d = (BASE + 1.5 * a ** 1.15) * town * np.where(big, 1.35, 0.8) * np.where(foot, 1.5, 1.0) + np.where(big, 1.0, 0)
+    middle = np.hypot(e - 1100, n - 0)
+    town, main = np.interp(middle, (900, 2600, 5000, 9000), (1.35, 1.0, 0.6, 0.4)), np.interp(middle, *MAIN)
+    d = (BASE + 1.5 * a ** 1.15) * town * np.where(foot, np.where(big, ALLEY_MAIN, ALLEY), np.where(big, main, SIDE)) + np.where(big, np.where(foot, 1.0, main / MAIN[1][0]), 0)
     far, k = t["hubs"][0].query(q)
     d += t["hubs"][1][k] * np.exp(-(far / HUB_REACH) ** 2) * np.where(room > 1.2, 1.0, 0.5)
     i, k = t["parks"].query(pts, predicate="intersects")

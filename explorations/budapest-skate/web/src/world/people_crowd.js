@@ -21,6 +21,7 @@ const EYES = 9, SHY = 0.9, JUMP = 5, TOUCH = 0.52;                 // how near t
 const HOLDS = new Set(['walk_pram', 'walk_leash', 'walk_case']);
 const GRID = 1024, CELL = 2.4;
 const WIDE = 3.2, SQUARE = 14;                                       // people keep to one side of a way up to the first; on squares they spread over the second
+const LONE = 0.08, TALK = [0.08, 0.16];                            // how full a stop is where nobody walks by, where 1 is a crowded pavement; talking groups for each walker, in a street and on open ground (counted on photographs: docs/PEOPLE.md)
 const GROUND = 90, GROUPS = 0.25;                                  // square metres of open ground for a talking group, at most; groups for each place of those who stay: the others wait, sit, lie on the lawn
 const PATIENCE = 5;                                                // seconds somebody waits before a car that stands on the crossing
 const REAL = 45;                                                  // metres round the camera where the feet stand on the solid ground
@@ -249,11 +250,11 @@ export class Crowd {
         for (let i = 0; i < n; i++) { const a = t.yaw + (i - (n - 1) / 2) * (n < 3 ? 1.5 : 1.35); add('lawn', t.x - Math.sin(a) * r, t.y, t.z + Math.cos(a) * r, n < 3 ? t.yaw + (i - 0.5) * 0.4 : a, 1, { sky, first: i === 0 }); }
         continue;
       }
-      const full = busy(l ? 2 : 0, hour) * w.share; add('wait', t.x, t.y, t.z, t.yaw, Math.min(0.95, full * t.weight * (0.2 + (l ? Math.min(1, l.people / l.length * 5) : 0)) * 3.8), { sky }); }
+      const full = busy(l ? 2 : 0, hour) * w.share; add('wait', t.x, t.y, t.z, t.yaw, Math.min(0.95, full * t.weight * (LONE + (l ? Math.min(1, l.people / l.length * 5) : 0)) * 3.8), { sky }); }
     for (const l of skies) {                                       // small groups that talk, at the side of the way; on open ground several of them, anywhere
       if (l.room < 1.25 || l.over || l.kind === KIND.crossing || l.length < 3) continue; const wide = open(l.kind, l.room), many = wide ? Math.ceil(l.length * Math.min(l.room, SQUARE) / GROUND) : 1, full = l.people / l.length * busy(l.course, hour) * w.share;
       for (let k = 0; k < many; k++) {
-        const q = hash(l.x, l.z, 5 + k); if (q > Math.min(0.55, full * ways(l) * l.length / many * 0.16)) continue;
+        const q = hash(l.x, l.z, 5 + k); if (q > Math.min(0.55, full * ways(l) * l.length / many * TALK[+wide])) continue;
         const path = new Path(this.walks, l.region, l.line, 0, l.length * (k + 0.5) / many), room = Math.min(path.room, SQUARE) - 0.95; if (room <= 0) continue; const side = wide ? room * (2 * (q * 1e4 % 1) - 1) : (q * 1e4 % 1 < 0.5 ? -1 : 1) * Math.min(room, 2.6);
         const cx = path.x - path.dz * side, cz = path.z + path.dx * side, turn = q * 1e5 % 6.28, n = q * 1e3 % 1 < 0.72 ? 2 : 3, r = n === 2 ? 0.44 : 0.56;
         for (let i = 0; i < n; i++) { const a = turn + i * 2 * Math.PI / n + 0.25 * i; add('talk', cx + Math.sin(a) * r, path.y, cz - Math.cos(a) * r, a + Math.PI, 1, { sky: path.sky, first: i === 0, group: `${cx.toFixed(1)},${cz.toFixed(1)}` }); }

@@ -133,7 +133,7 @@ The order in `../../README.md` is meant for a machine that already has all files
 | `terrain_known.py:59` wants `osm_ele.pkl` | no script in `pipeline/` makes it | `scripts/make_ele.py` |
 | A circle: `terrain_roads.py` wants `decks.pkl`; that comes from `ground_decks.py`, which wants `roads.pkl`; `ground_roads.py:633` makes that and wants `roads_z.pkl`, which comes from `terrain_roads.py` | the height of the ways was added to `ground_roads.py` late in the project | the first time write an empty table as `roads_z.pkl`. `ground_roads.py` skips ways that are not in it |
 | `terrain_strips.py` wants the finished regions of `ground.py` | `terrain_beside.py:63` | `ground.py` before the strips |
-| Step 24, `pack_walks.py:125`, wants `map_cache/osm.pkl` | step 33, `pack_map.py`, writes it | run `pack_map.py` once before `pack_all.sh` |
+| Step 24, `pack_walks.py:129`, wants `map_cache/osm.pkl` | step 33, `pack_map.py`, writes it | run `pack_map.py` once before `pack_all.sh` |
 
 So the order from nothing is (inferred):
 
@@ -341,7 +341,7 @@ grep -nE '[áéíóöőúüűÁÉÍÓÖŐÚÜŰ]|Duna|Pest|"[wnr][0-9]{6,}' pipe
 | `names_rules.py:132,135`, stops at `pack_names.py:356` | names of fine streets and of quarters for visitors, for invented shops | new names, or empty | VALUE |
 | `ground_sides.py:32,45` | seven boulevards enclose the inner city; outside them wide sides of streets become grass. Without one of these names the list is empty and the step fails | streets round the new centre, at least one | VALUE |
 | `terrain_extra.json`, read by `terrain_roads.py:410-419` | seven streets, levels of water, mounds, roofs, peaks to leave out | empty all lists, then add what the new city needs | VALUE |
-| `pack_walks.py:53-67`, stops at `:130` and `:147` | names of busy streets, hubs, parks and bridges | new names, or empty. Keep one entry in SPOTS, line 118 joins it to a table (inferred) | VALUE |
+| `pack_walks.py:53-71`, stops at `:133` and `:150` | names of busy streets, hubs, parks and bridges | new names, or empty. Keep one entry in SPOTS, line 122 joins it to a table (inferred) | VALUE |
 | `objects_by_hand.py:24-53` | opens files of single landmarks | empty | VALUE |
 | `objects_canopy.py:20`, `buildings_extra.py:24` | exactly four tiles of the tree height map, with these names | take number and names from `objects_fetch.py`, which computes them from the core | VALUE |
 | `transit_base.py:12,18` | the file `bkk_gtfs.zip` and the day 13 January 2027 | file of the new city, a normal weekday inside its dates | VALUE |
@@ -373,7 +373,7 @@ Ground, houses and things.
 | `buildings_byhand.py` (91 ids), `buildings_landmarks.py:22-24` (33 ids) | corrections of single houses, known buildings | empty | VALUE |
 | `facade_rules.py:36-46,993-994` | main streets, middle (1050, 10), two houses by address | chapter 5 | VALUE |
 | `objects_area.py:26-32,144-145`, `objects_trees.py:64-71,232,510-513`, `objects_lamps.py:54-62`, `objects_parking.py:38,59`, `objects_names.py:50-84,256-261,438`, `objects_places.py:179-206`, `objects_species.py`, `objects_furniture.py:340`, `prop_kinds.py:40-173` | castle quarter, rows of trees, lamps of named streets, yellow taxis, names of stops and metro lines, monuments, tree species, furniture of the city | chapter 6 | VALUE |
-| `pack_walks.py:71,410` | the town ends 4.5 km from its middle | centre and radius | VALUE |
+| `pack_walks.py:64-65,75,414` | the town ends 4.5 km from its middle; main roads are empty from 3.5 km on | centre, radius, metres in `MAIN` | VALUE |
 | `pack_names.py:155-164`, `names_rules.py` (88 lines), `pack_shops.py:49,79`, `places_own.json`, `squares.py` | street plates by district, words of invented shops, own list of shops and squares | chapter 6 | NEW |
 | `names_glyphs.py:33`, `pack_ui.py:32-35,56,79` | only Latin letters, two of them drawn for Hungarian | letters of the new language | VALUE |
 | `pack_map.py:51-99,345` | names shown first on the map, heights of contour lines from 118 to 530 m | new names, heights of the new ground | VALUE |
