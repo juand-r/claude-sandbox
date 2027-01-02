@@ -2,7 +2,7 @@
 
 This page is about going on with Budapest. How everything was made, and how to begin another city: `another_city/README.md`.
 
-**2 January 2027, 07:40 UTC: pause, asked for by the person who ordered the game (tokens).** Version 6 is published since 03:54 UTC. The second part (richer buildings, tools for houses after photographs, roofs, street life, repairs) is written, tested one by one and merged here, but the city is not packed with it. Begin with `handover/round6/second_part.md`: it says what to run, what to test, what was not begun and what the person has decided. Earlier pauses: 23 December, 26 to 28 December, 29 December to 2 January.
+**2 January 2027, 07:25 UTC: pause, asked for by the person who ordered the game (tokens).** Version 6 is published since 03:54 UTC. The second part (richer buildings, tools for houses after photographs, roofs, street life, repairs) is written, tested one by one and merged here, but the city is not packed with it. Begin with `handover/round6/second_part.md`: it says what to run, what to test, what was not begun and what the person has decided. Earlier pauses: 23 December, 26 to 28 December, 29 December to 2 January.
 
 ## Published
 
@@ -51,7 +51,7 @@ On this branch 14 of 554 program tests fail, with the old and with the new `gl.j
 
 Version 6 (2 January 2027, 03:54 UTC, artifact version 1798862084-b8cd, 471 files, 231.5 MiB) is made from commit 89a45b2e: new ground without false walls along the river, 35 more modelled buildings, signs and rooms that belong to their shops, Kádár étkezde after photographs, bridges without grass, kerbs and missing lane markings, coming down from a flight onto the street. Its packed city lies in the build folder of the lead (scratch folder, `r6/lead6/build`), made from `/home/user/budapest-build` by `ground_decks.py`, `decks.py`, `pack_ground.py`, `pack_game.py`, `pack_props.py`, `pack.py all`, `pack_lamps.py`; the release itself lies in the scratch folder under `p6`. Known faults that went online with it: the jam at Oktogon (repaired on branch `round6b-street`), two flights of stairs into the river, a stone heap on a lane of Raoul Wallenberg rakpart, people walking on the roadway of Róbert Károly körút.
 
-## Version 6: state on 2 January 2027, 06:50 UTC
+## Version 6: state on 2 January 2027, 07:25 UTC
 
 Everything below is on this branch (`claude/gallant-galileo-egxsnh`). **The program on this branch needs a city that is packed anew** (forms of houses, colours and words of signs have new numbers); with the packed city of version 6 it stops with a message. What is published was made from commit 89a45b2e and lies as a release in `$S/p6` ($S: scratch folder).
 
