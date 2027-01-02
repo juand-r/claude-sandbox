@@ -206,6 +206,7 @@ KINDS = {
     "lamp_mast_ornate": ("lamps", 900, "squares of the inner city: iron mast with the foot of a candelabra and a crook with scrolls, one lamp with a hat 9.0 high, 1.6 before the mast"),
     "lamp_four_arms": ("lamps", 1000, "boulevards, at Astoria: column of cast iron with a heavy foot, 11.2 high, four arms with scrolls and bell-shaped lamps, light at 8.45, 0.92 from the column"),
     "metro_stairs_bars": ("stops", 400, "stairs to an underpass, as at Astoria: outline of metro_stairs, a stone kerb 0.3 high and on it a railing of upright bars, 1.08 high in all"),
+    "metro_stairs_oval": ("stops", 400, "entrance of the first underground railway, Vörösmarty tér: outline of metro_stairs, parapet of pale stone with upright oval openings, iron lamps with yellow globes at the corners"),
 }
 NAMES = list(KINDS)
 NUMBER = {n: i for i, n in enumerate(NAMES)}

@@ -147,7 +147,7 @@ A reader looks at sheets of eight photographs and writes one line for each house
 | File | Houses | Used by the game |
 |---|---|---|
 | `facades_ref/seen_colours.txt` | 1,132 with style and colour | yes: `facade_rules.py:955`, `buildings_style.py:361` |
-| `docs/facades.json`, `landmark_facades` | 283 on 20 famous streets, with words | yes: `facade_rules.py:971`; 94 phrases in `WORDS`, line 852 |
+| `docs/facades.json`, `landmark_facades` | 283 on 20 famous streets and 30 beside well-known buildings, with words | yes: `facade_rules.py:971`; 94 phrases in `WORDS`, line 852 |
 | `facades_ref/houses_described.txt` | 905 in words | **no program reads it yet** |
 | `docs/handover/readings/` | 1,015 of 1,594, then 105 of 174, then 3 of 23 estates | no, unfinished |
 
@@ -316,8 +316,11 @@ It is finished when it stands in the city beside its neighbours, by day, on a gr
 | The model hovers or sinks by 10 to 30 cm | no `ground=`, or paving laid 12 cm above a pad | give the ground height; `landmarks/shared_ground.py` |
 | All windows of a wing are lit or dark together | windows drawn as plain faces all get the number 0 | `lit_windows` of `shared_lights.py`; look at one night picture of each model |
 | Floodlight shines away from the wall | `k.flood(aim=)` is a direction, not a point | write a direction |
-| Window bars or stone joints are missing in the game | pattern `panes` is drawn only on a material with `kind="window"`; the quick preview shows no patterns at all | check with `tools/model.mjs`; use `paving` for stone slabs |
-| Dark streaks in corners at dusk | light is stored at the corners of faces, and one corner lies behind a frame | let the wall end 6 cm outside raised parts (`plain_wall` of `shared_known_quarter.py`) |
+| Stone joints or ornament are missing in the quick preview | it shows no patterns at all | check with `tools/model.mjs` |
+| Dark streaks and smudges on a large wall | light is stored at the corners of faces, and one corner lies behind a frame or under a hood | since January 2027 `kit.py` takes the light of large faces a little in front of them: export the model again. Before: let the wall end 6 cm outside raised parts (`plain_wall` of `shared_known_quarter.py`) |
+| A rich front looks bare although the masses are right | friezes, garlands, capitals and the small teeth under cornices are missing, windows are dark holes | flat ornament is drawn by the material (pattern `carved`), what throws a shadow is a shape; see "Ornament, figures and ironwork" in the kit manual |
+| A fine model looks unfinished in the city | the houses beside it are bare | put photograph and game side by side from the middle of the square in four directions; most neighbours need only a line in `landmark_facades`, one or two a model |
+| A house stands in the middle of a square | the table of footprints is older than the square | look at street photographs of the last two years; name the outline in `replaces=` of the model beside it |
 | Halls black at noon | no light from the sky reaches the inside | `brighten_indoors` of `shared_g11.py` |
 | Triangles triple at export | long faces are cut finer before the light is stored | `light_weight` of `shared_4.py`, or `REFINE` |
 | One falls through steps, or a railing is not there | the body for collisions is coarser than the picture | `landmark_solids.py`; `mend_landmark.py` |

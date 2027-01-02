@@ -112,11 +112,18 @@ The place of a letter is read off a photograph in metres and then checked by ray
 | rozsavolgyi_house | RÓZSAVÖLGYI SZALON, Arts & Café, RÓZSAVÖLGYI és TÁRSA, Belvárosi Gyógyszertár | 2017 |
 | torok_bank_house | Szervita tér 3. | 2024 |
 | thonet_house | SWAROVSKI, DOUGLAS twice | September 2026 |
+| szervita_square | SZERVITA SQUARE BUILDING on the band under the glass | April 2026 |
+| vorosmarty_1 | Half / Price behind the net of tubes, board C&A | April and June 2026 |
 
 ### The crossing at Astoria
 
 Two things stand only there and have a kind of their own. `lamp_four_arms`: cast-iron columns 11.2 m high with four arms that end in scrolls, a bell-shaped lamp below each, at the corners of the crossing (places in `objects_by_hand.py`). The photographs of September 2024 and July 2025 show
 four arms. `metro_stairs_bars`: the stairs to the underpass with a low kerb of stone and on it a dark railing of close upright bars, instead of the parapet of stone.
+
+### The stairs of the first underground railway on Vörösmarty tér
+
+`metro_stairs_oval`: the two entrances before the Gerbeaud house have a parapet of pale stone with rows of upright oval openings between piers, and at the corners green iron lamps with a yellow globe (street photograph of 3 June 2026). Outline and height are those of `metro_stairs`,
+so the same places and the same ledges to skate on hold for it; the real stairs are longer. `OVAL` in `pack_props.py` names the stations that have it.
 
 ### Kádár étkezde, Klauzál tér 9 (map: n2317052576, house r18298518)
 

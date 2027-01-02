@@ -95,6 +95,20 @@
     {"form": "letters", "at": [-0.15, -0.1, 4.53], "yaw": 0.0, "w": 3.3, "h": 0.5, "colour": "mint", "text": "DOUGLAS", "face": "plain", "depth": 0.06, "light": "letters"},
     {"form": "letters", "at": [5.62, -0.1, 4.53], "yaw": 0.0, "w": 3.3, "h": 0.5, "colour": "mint", "text": "DOUGLAS", "face": "plain", "depth": 0.06, "light": "letters"}
    ]
+  },
+  "szervita_square": {
+   "name": "Szervita Square Building",
+   "signs": [
+    {"form": "letters", "at": [2.0, -0.28, 5.12], "yaw": 1.5, "w": 6.6, "h": 0.36, "colour": "night", "text": "SZERVITA SQUARE BUILDING", "face": "plain", "depth": 0.04, "light": "none"}
+   ]
+  },
+  "vorosmarty_1": {
+   "name": "Vörösmarty tér 1",
+   "signs": [
+    {"form": "letters", "at": [3.6, 0.24, 7.95], "yaw": 0.0, "w": 3.2, "h": 1.35, "colour": "night", "text": "Half", "face": "heavy", "depth": 0.06, "light": "letters"},
+    {"form": "letters", "at": [3.6, 0.24, 6.5], "yaw": 0.0, "w": 3.3, "h": 1.35, "colour": "night", "text": "Price", "face": "heavy", "depth": 0.06, "light": "letters"},
+    {"form": "plate", "at": [-24.0, 0.95, 4.1], "yaw": 0.0, "w": 1.7, "h": 1.1, "colour": "night", "text": "C&A", "face": "heavy", "depth": 0.1, "light": "letters"}
+   ]
   }
  }
 }
