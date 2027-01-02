@@ -25,6 +25,7 @@ Known faults:
 
 - Figures of saints and kings are the standing figures of the kit, not portraits of the real ones; shields and stucco are simplified.
 - Red Cross: the small brackets round the feet of the domes and the spikes along their ribs are missing (photograph 04); the lion masks stand only at the two front ribs of each dome.
+- Hotel, river side: in the city packed on 2 January 2027 the ground below the bays lies at 166.8 m, a metre lower than before, and the bays end 3.3 m above it. After the photographs the real ground is about one metre lower still. The court with the ruins is closed.
 - Parts that no photograph shows are guessed; the head of each script and the lines below name them.
 - Museum of Military History, Kapisztrán tér 2-4 (`w315142849`): photographs are loaded, no model. The Holy Trinity column needs none: `pipeline/landmarks/finance_ministry.py` builds it.
 
