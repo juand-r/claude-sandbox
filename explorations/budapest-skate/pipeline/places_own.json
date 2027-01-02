@@ -18,6 +18,16 @@
     "base": "#dcc4ad", "trim": "#d6c2ac",
     "modGround": "grd_arch_bars"
    }
+  },
+  "r3479355": {
+   "name": "Wesselényi utca 4",
+   "look": {
+    "bay": 2.77, "groundH": 4.5, "plinth": 0.7, "rustic": 1, "courses": 2, "dirt": 0.1,
+    "plaster": "plaster_smooth", "baseMat": "plaster_smooth",
+    "base": "#dfd8c9", "wall": "#cbbaa2", "trim": "#d8ccb6", "frame": "#5d4834",
+    "mod1": "ecl_pediment", "mod1b": null, "mod2": "ecl_hood", "modTop": "ecl_hood", "modTopB": null, "modGround": "grd_rect",
+    "balcony": null, "balconyShare": 0
+   }
   }
  },
  "places": {
@@ -31,6 +41,13 @@
    "signs": [
     {"form": "oval", "axis": 0, "x": -1.64, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE", "third": "ANNO 1957"},
     {"form": "oval", "axis": 0, "x": 1.64, "z": 2.0, "w": 0.62, "h": 0.82, "colour": "tomato", "text": "KÁDÁR", "sub": "ÉTKEZDE", "third": "ANNO 1957"}
+   ]
+  },
+  "n10600964625": {
+   "name": "Hotel Memories Budapest",
+   "house": "r3479355",
+   "signs": [
+    {"form": "lightbox", "axis": 0, "x": 0, "z": 3.6, "w": 4.1, "h": 0.64, "out": 1.55, "colour": "black", "text": "HOTEL MEMORIES", "sub": "BUDAPEST"}
    ]
   }
  }

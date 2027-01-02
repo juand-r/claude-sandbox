@@ -118,6 +118,19 @@ for the wall of the house "Attila Gérecz by Edit Rácz, 2018 Erzsébetváros.jp
 
 The opening hours are those of the map (Tuesday to Saturday, 11:00 to 17:00); the game knows no days of the week.
 
+### Hotel Memories Budapest, Wesselényi utca 4 (map: n10600964625, house r3479355)
+
+An entry without `fronts`: windows, door and room are those that the rules give to a hotel; only what hangs outside and the look of the house are its own. `out` in a sign says how far its face stands out from the wall: a box of this depth with the name on its
+front, here the canopy over the door. No free photograph of the front was found. The source is the hotel's own page (hotel-memories-budapest.com, read on 2 January 2027; its robots.txt allows everybody), which draws its corner in metres with the map's point as origin
+and says "Look for the black canopy with our name".
+
+| Part | Known from the page of the hotel | In the game |
+|---|---|---|
+| Place of the door | on the cut corner of Wesselényi utca and Rumbach Sebestyén utca, x 1525.8, z 142.3 (4.5 m of wall that look to 98 degrees) | the same. **The older notes asked for x 1522.8, z 147.6: that was only the gate that the rules of the game put into the wall beside the corner** |
+| Canopy | black, half round, 4.1 m wide, 1.55 m deep, band 3.28 to 3.92 m above the pavement, HOTEL MEMORIES and BUDAPEST in white on it, lit at night | a box of these sizes with straight corners |
+| Front | 19 axes of 2.77 m, ground floor 4.5 m high of cream stone with grooves and tall brown door-windows, upper storeys warmer beige, straight hoods, gables over the windows of the first floor | fields of the table of houses; the windows of the ground floor are square ones with a sill |
+| Round bay over the door, blue frames in some windows, green gutters, LEVANTE with its awnings | yes | left to the model of the house (`handover/round6c.js`, group new-pest) |
+
 ### Small eating houses and wine bars of the old kind
 
 `pack_shops.py` knows them by their name (étkezde, vendéglő, söröző, borozó, presszó, csárda, kocsma, falatozó, kifőzde, also with an ending, as in "Frici papa kifőzdéje"). They get the rooms with chequered cloths and lace curtains. Until December 2026 some of them also got the

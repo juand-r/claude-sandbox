@@ -10,6 +10,7 @@ through the windows; you decide where every shop, restaurant and hotel is, how w
 - The cause: web/src/world/facade/layout.js chooses the shop windows of a wall by chance (`shopAxes(n, share, seed)`, always two axes together), and pipeline/pack_names.py (`match()`, `SKIP_COST = 25` m) moves the shops of the
   map to those windows, using the same layout.js through names_walls.mjs. The windows that are left get invented words (`unmapped()`).
 - Hotel Memories Budapest: map node 10600964625 at x 1520.4, z 140.8, Wesselényi utca 4; its place on the wall is x 1522.8, z 147.6 (building r3479355, edge 2, 48.6 m along); the sign hangs at x 1510.2, z 162.3, 19 m away.
+  **Corrected on 2 January 2027:** x 1522.8, z 147.6 is only the gate that the rules of the game chose. The door and the canopy with the name are on the cut corner, x 1525.8, z 142.3 (STREET.md, "Places of their own").
   The plate with the number 4 is at x 1514.8, z 157.0. Hotel Memories Oldtown: way 131234505, Bástya utca 33, sign at x 1535.3, z 914.8.
 - Kádár Étkezde: node 2317052576 at x 1848.4, z -197.0, Klauzál tér 9; place on the wall x 1845.3, z -194.8; sign x 1849.3, z -189.1.
 - The places come from pipeline/objects_places.py (`KINDS`, `fix_places`, `main_front`, `pack_walls`, `share_wall`; result `shop` in objects.pkl with e, n, dir, width, kind, floor, plate, name, building, edge, along).

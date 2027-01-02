@@ -20,6 +20,7 @@ Outlines come from the map (OpenStreetMap, ODbL). Heights come from the photogra
 | franciscan_church | Franciscan church, Ferenciek tere 9 | w24324325 | finished; compared with photographs from the square and from the corner |
 | reformed_kalvin | Reformed church, Kálvin tér 7/a | w129917687 | finished; compared with five photographs solved together |
 | university_church | University church, Papnövelde utca 5-7 | w24711190 | finished; form compared with two photographs solved together, colours with one of 2026 |
+| anker_house | Anker palace, Deák Ferenc tér 6 | r12944 | added on 2 January 2027; measured in one photograph, compared with it from the same place |
 | lutheran_deak | Lutheran church, Deák tér 4 | w24322299 | not begun |
 | wenckheim_palace | Wenckheim palace, Reviczky utca 1 | w254044422 | not begun |
 
@@ -84,6 +85,15 @@ Looked for and not found: a photograph of the front of the University church aft
 | Budapest vörösmarty ter 7-8 IMG 1058 emil gerbeaud house | 2015 | Bjoertvedt | CC BY-SA 4.0 |
 
 Guessed: the west side (Dorottya utca), the yards and the height of their glass roof.
+
+### anker_house
+
+Found missing on 2 January 2027 by the check of the middle of the city: the yellow palace with six columns, tower and two turrets, the landmark of Deák tér, was a plain house of red brick, because nobody had put it on the list.
+
+Looked at: "Budapest Deák Ferenc tér (54175977554).jpg", Jorge Franganillo, 25 November 2024, CC BY 2.0. The camera was found from three known points far away (cross and towers of Saint Stephen's Basilica, whose heights are known) and the two turrets of the
+outline of the map, with errors of 2 pixels at most; it stood at x 1136.6, z 86.0, 1.7 m above the pavement, 50.7 degrees high. Then the sight lines through the picture were cut with the plane of the front and with the axes of the turrets.
+Known from it: everything on the front above the tram, the tower, the right turret, the beginning of the side in Károly körút. Inferred: shops and doors behind the tram, the sides in Anker köz and Király utca, the yard; the roofs follow the aerial photograph of 2016.
+Left out: the worn lettering on the architrave, the damage of the plaster (the renderer makes walls old by itself).
 
 ### torok_bank_house
 

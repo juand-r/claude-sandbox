@@ -515,7 +515,8 @@ def own_signs(signs, wall, place):
     """What places_own.json hangs on the front of a place, and nothing else."""
     for q in place["signs"]:
         u = wall.middle(q["axis"]) + q["x"]
-        signs.on_wall(wall, u, wall.ground(u) + q["z"], q["w"], q["h"], R.FORM_OF[q["form"]], face=R.SERIF, colour=q["colour"], text=q["text"], sub=q.get("sub", ""), third=q.get("third", ""))
+        deep = {"out": q["out"], "depth": q["out"]} if "out" in q else {}
+        signs.on_wall(wall, u, wall.ground(u) + q["z"], q["w"], q["h"], R.FORM_OF[q["form"]], face=R.SERIF, colour=q["colour"], text=q["text"], sub=q.get("sub", ""), third=q.get("third", ""), **deep)
 
 
 def shops(signs, region, walls, mine, surface, fronts):
