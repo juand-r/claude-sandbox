@@ -52,7 +52,7 @@ Colours are linear in shaders; the building table and pictures are sRGB. Light i
 ## One frame (`render/renderer.js`)
 
 1. `Sky` gives the light for the hour and the weather; exposure follows like in a camera (`docs/AIR.md`).
-2. Shadow maps: four around the camera (24, 90, 320, 1300 m; the far ones are refreshed now and then) and one of the city (12 km, not drawn at present, see "What keeps a frame cheap").
+2. Shadow maps: four around the camera (24, 90, 320, 1300 m; the far ones are refreshed now and then) and one of the city, 9 km wide, only while the eye is above the roofs (see "What keeps a frame cheap").
 3. `prepare(g, r)` of every feature: own passes (probe, clouds, lamp maps, painting).
 4. Surfaces into the G-buffer: `draw(g, view)` for things that stand still, then `drawMoving(g, view)` with one more target for motion.
 5. Ambient occlusion at half resolution, light, sky, haze.
@@ -90,7 +90,7 @@ another number, the light of all directions over a face, and `openness()` in `wo
 
 ### View object given to `draw`
 
-`{kind: 'main' | 'shadow' | 'probe', cascade, vp, origin, planes, eye, reach}`. `planes` are relative to `origin`; test boxes with `boxVisible(view.planes, ...)`.
+`{kind: 'main' | 'shadow' | 'probe', cascade, vp, origin, planes, eye, reach, least}`. `planes` are relative to `origin`; test boxes with `boxVisible(view.planes, ...)`. Cascade 4 is the map of the city; only that one has `least`, the size in metres below which a house is left out.
 In shadow views use a program without colour output (`DEPTH_FS`), skip small things in cascades 2 and up and everything tiny in cascade 4.
 
 ## Adding a feature
@@ -465,7 +465,15 @@ The rules of the design are in docs/PLAN.md; numbers for the movement in docs/re
 Maps of 1024 texels (tier low) are read over two texels near the feet and one and a half beyond, else their texels show as teeth along every edge. The points of the disc are ordered so that the first four, six and eight each lie around its middle.
 
 **Distances of the shadow maps.** The first three maps (24, 90, 320 m) show the houses of the regions; from the fourth on (`BOXES_FROM` = 3 in `render/shadows.js`) houses are the boxes of
-`world/far.js` and no region is drawn. At most one far map is refreshed in a frame. The map of the whole city is not drawn at all at present, because nothing sets `g.cityReady`; it takes one texel until then.
+`world/far.js` and no region is drawn. At most one far map is refreshed in a frame.
+
+**The map of the city.** Beyond 1300 m a fifth map gives the shadows: those of the hills over the river and of the houses across Pest when the sun is low. It is 9 km wide, follows the camera and is drawn anew after 1100 m, and while the sun moves every 20 frames at most
+(`CITY` in `render/shadows.js`). In the streets the houses hide everything so far away. So the map takes memory and is drawn only while `Renderer.looksFar()` says yes: the far city is loaded, the eye is higher than the roofs of Pest (130 m above the sea), and ground that is
+farther than 1144 m is in the picture. 600 frames later its memory is given back. It has 1024 texels on a side at tier low (2 MB), 1536 at medium (4.5 MB), 2048 above (8 MB). On tablets `room()` counts these bytes from the start, so the sum of textures and buffers keeps its limit
+when somebody climbs a hill: the picture is chosen smaller by that much.
+
+Texels so wide (8.8 m at tier low) would make a house of 20 m two texels high. But the map has to reach only as high as the ground looks from the sun, and that is little when the sun is low: at 6 degrees a texel is 8.8 m wide and 1.1 m high, and the house has 18 of them.
+A surface is lifted off by one and a half texels as they lie on it, and by 1.7 m because the far ground is that much wrong against the near one. The towers that are cut at 127.5 m (`pack_far.py`) throw shadows that are too short here too.
 
 **Things of the street** (`world/props.js`) are sorted into one group around the player and 3 rings of 12 sectors. A view draws only the groups inside it that are not hidden; neighbouring groups become one draw.
 

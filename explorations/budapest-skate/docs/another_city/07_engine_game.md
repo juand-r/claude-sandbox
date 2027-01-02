@@ -30,7 +30,7 @@ The game is a web page without a library and without a build step: 219 files of 
 **How one picture is made** (`render/renderer.js`)
 
 1. The sky gives the direction and colour of the light and the exposure, that is, how bright the picture is made.
-2. Four shadow maps are drawn: pictures of the depth as the sun sees it. They reach 24, 90, 320 and 1300 m (`render/shadows.js:7`) and are renewed every 1, 2, 6 and 30 frames (`:8`).
+2. Four shadow maps are drawn: pictures of the depth as the sun sees it. They reach 24, 90, 320 and 1300 m (`render/shadows.js:7`) and are renewed every 1, 2, 6 and 30 frames (`:8`). A fifth one, 9 km wide, gives the shadows beyond them, only while the eye is above the roofs (`:13`).
 3. All solid things are drawn into the G-buffer: several pictures that hold colour, direction, roughness and motion of each pixel, but no light.
 4. One pass over the screen computes sun, sky, lamps, reflections and haze. Darkness in corners is computed at half size.
 5. Transparent things follow. In the play mode the pencil pass then turns every place without paint into a drawing.
@@ -79,7 +79,7 @@ The river of Budapest lies 96 to 97 m above the sea, its streets at 100 to 110 m
 | `render/air.js:15-23` | clouds from 760 to 1500 m, tops of the fog at 125 to 600 m |
 | `render/clouds.js:15`, `:16`, `:224` | plane of the clouds at 1500 m, ice clouds at 9000 m; the eye is never taken as higher than 250 m below the clouds |
 | `render/atmosphere.js:129`, `:138` | the eye at 0.15 km |
-| `render/shadows.js:83` | middle of the shadow map of the whole city at 120 m |
+| `render/shadows.js:13` (`low`, `high`), `render/renderer.js:14` (`ROOFS`) | the map for the shadows beyond 1300 m reaches from 92 to 300 m above the sea, and is drawn for an eye higher than 130 m, the roofs of Pest |
 | `world/lamps.js:32`, `:170-175` | ground under lamps: one byte from 95 m in steps of 1.4 m, up to 452 m |
 | `game/paint.js:29` | paint climbs walls only between 86 and 596 m |
 | `world/traffic_net.js:41`, `pipeline/pack_traffic.py:638` | lanes: 16 bits around 200 m, so -127 to 527 m |
@@ -158,7 +158,7 @@ A draw is one order to the graphics chip. A quality level (`core/settings.js:10-
 | Measure | Effect |
 |---|---|
 | Blocks hidden behind houses are not drawn (`render/hidden.js`) | Andrássy út: 1.04 instead of 2.72 million triangles |
-| Far shadow maps draw boxes instead of regions (`render/shadows.js:11`), street things in rings and sectors | worst frame after a jump: 5.2 instead of 8.2 million triangles |
+| Far shadow maps draw boxes instead of regions (`render/shadows.js:17`), street things in rings and sectors | worst frame after a jump: 5.2 instead of 8.2 million triangles |
 | Simple ground beyond 500 to 700 m (`world/ground_far.js`) | city seen from Gellért Hill: 569,000 instead of 749,000 triangles |
 | Textures packed on the spot in the form that the chip knows (`core/compress.js`) | 347 instead of 432 MB at the same place |
 | Only what the title shows comes first | title can be left after 7.6 instead of 13.1 MB |
@@ -320,7 +320,6 @@ The full list is [issues.md](../handover/issues.md). In this area:
 
 | Fault | Where | What to do |
 |---|---|---|
-| No shadows beyond about 1300 m | `render/renderer.js:168` reads `g.cityReady`, which nothing sets | set it when the far city is loaded, with a map of 2048 at most, or the budget of textures breaks |
 | Views from hills slightly above 2 million triangles | far boxes have ten triangles each, regions have no coarser level | flat boxes beyond 4 km |
 | Textures at 346 of 350 MB; about 60 MB more in a window of 2560x1440 (computed) | `render/shadows.js`, `world/marks.js` | decide whether the budget holds there |
 | Flicker of wires and railings while moving was never judged | needs a graphics card | the person looks |
@@ -359,7 +358,7 @@ Today this names 30 files. In the new city every remaining hit must be a remark 
 | Other script | Search, fonts, letters of the map (7.5). Greek and Cyrillic: new fonts and one line in `ui/names.js:3`. Chinese and Arabic: another way to draw names |
 | Sea coast | The sound knows only rivers (`pipeline/audio_places.py:38`); a sea is a line on the map, not an area. Waves are those of a river (`render/water.js:3-8`), without surf. The water flows (`:25`) |
 | No river | No boats; piers as in [chapter 6](06_streets_life.md), 2.1, not an empty list (not tried). Title and last evening need another scene |
-| Towers over 150 m | Cut at 127.5 m in the distance (`pipeline/pack_far.py:124`). Shadow maps end at 1300 m and take houses up to 700 m away (`render/shadows.js:9`), so long evening shadows are missing. Fewer things are hidden, so more is drawn |
+| Towers over 150 m | Cut at 127.5 m in the distance (`pipeline/pack_far.py:124`). The four near shadow maps take houses up to 700 m towards the sun (`render/shadows.js:9`), so a tower farther away throws no evening shadow near the skater; beyond 1300 m, seen from above the roofs, it does (`:13`), as high as it stands in the distance. Fewer things are hidden, so more is drawn |
 | High altitude | Solved by the zero of the heights. The deeper blue of thin air needs `render/atmosphere.js:129`, `:138` |
 | Poor map data | Tasks need streets and paths that are connected, because every way is a route on the map (`pipeline/game/routes.py`). Without them points must be set by hand and `NEAR_WAY` in `check.py` loosened |
 | No timetable | Races need only the line on the map. Without rails race a car; `TOP` in `check.py:33` holds six kinds of vehicles |
@@ -380,7 +379,7 @@ Effort for one agent, estimated: small under an hour, medium one to four hours, 
 | River: colour, flow, foam | `render/water.js:5`, `:25`, `render/piers.js:6-16` | brown, to the south | VALUE | photographs, models of the bridges | small |
 | Box and area of the city | `game/paint.js:14`, `:27`, `ui/map_page.js:21`, `pipeline/pack_far.py:27`, `pipeline/pack_traffic.py:51-52` | 22.5 x 20.5 km, 228 km2 | VALUE | set | small |
 | Far towers | `pipeline/pack_far.py:124`, `world/far.js:42` | up to 127.5 m | NEW with towers | unit of 1 m in both files | small |
-| Shadows beyond 1300 m | `render/renderer.js:168` | missing | NEW | set `cityReady`, small map | medium |
+| Shadows beyond 1300 m | `render/shadows.js:13`, `render/renderer.js:14` | heights above the sea of the ground and of the roofs | VALUE | measure them in the terrain | small |
 | Districts | 7.4, step 2 | thirteen | VALUE | names, colours, views | medium |
 | Places of respect | `pipeline/game/respect.py:18-23` | Hungarian words | VALUE | words of the language, read the list through | small |
 | Finder of candidates for tasks | not there | by hand | NEW | small script | medium |

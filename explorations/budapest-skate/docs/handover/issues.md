@@ -55,7 +55,6 @@ Entries marked (wish) are things that the real place has and the game does not.
 
 ## Light and picture
 - **Flicker while moving**: wires, railings and ghosts behind the skater were never judged on a machine with a graphics chip.
-- **Shadows** end about 1300 m from the eye; one sees it from Gellért Hill in the evening. Cause: `web/src/render/renderer.js:168` asks for `g.cityReady`, which nothing sets, so the map of the whole city is never drawn. Set it when the far city is loaded, with a map of 2048 at most, or the budget of textures breaks.
 - **Towers above 127.5 m** are cut in the distance and in the far shadows: one byte of half metres in `pipeline/pack_far.py:124`. In Budapest this cuts three things: two chimneys of a heating plant (203 and 142 m, way 462163803) and the radio tower in Száva utca (153.5 m, way 188139144). A city with towers needs a unit of 1 m or a second byte, and the same change in `web/src/world/far.js`.
 - **Gold of the floodlight** is a little paler than on photographs, and the statues of the Opera are too dark at night.
 

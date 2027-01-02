@@ -4,13 +4,14 @@ import { FRAME, deepTone } from '../core/glsl.js';
 import { TIERS, qualityOf, ResolutionControl } from '../core/settings.js';
 import { mul, invert, translation, perspective, viewRotation, frustumPlanes, cross, norm, halton, DEG } from '../core/math.js';
 import * as P from './passes.js';
-import { Shadows } from './shadows.js';
+import { Shadows, LAST } from './shadows.js';
 import { LIT_WINDOW } from './sky.js';
 import { setPiers } from './piers.js';
 import { Hidden } from './hidden.js';
 
 const NEAR = 0.12;                                                 // must equal NEAR_PLANE in glsl.js
 const JITTER = 16;
+const ROOFS = 130;                                                 // metres above the sea: the roofs of Pest
 
 const BYTES = { finished: 9.3, drawn: 30 };                        // of all targets together, for each pixel of the finished picture and for each one that is drawn
 
@@ -78,7 +79,7 @@ export class Renderer {
   // Is there memory for a finished picture of so many megapixels?  Before the city is there nobody knows; a picture that stands already may be a little above the limit, so that it does not come and go.
   room(mp, share, stands) {
     if (this.lent || !this.W) return stands;                       // the town map has the canvas, or had it a moment ago
-    const { g } = this, { textures, buffers } = g.gpu.stats, bytes = (n, s) => n * (BYTES.finished + BYTES.drawn * s * s), all = textures + buffers + this.held * (bytes(mp, share) / bytes(this.W * this.H / 1e6, this.aw / this.W) - 1); if (stands) return all < this.q.memory * 1e6 * 1.06;
+    const { g } = this, { textures, buffers } = g.gpu.stats, bytes = (n, s) => n * (BYTES.finished + BYTES.drawn * s * s), all = textures + buffers + this.shadows.owed + this.held * (bytes(mp, share) / bytes(this.W * this.H / 1e6, this.aw / this.W) - 1); if (stands) return all < this.q.memory * 1e6 * 1.06;
     return g.whole && g.city?.done !== false && all < this.q.memory * 1e6;
   }
 
@@ -165,7 +166,7 @@ export class Renderer {
     put('uMisc', this.still ? 0 : this.index, Object.keys(TIERS).indexOf(this.tier), x, g.paint?.outside ?? 0);
 
     gpu.depthTest(true);
-    this.shadows.update(cam, L.dir, (v) => this.drawAll(v), g.cityReady ? (v) => this.drawAll(v) : null, this.reset);
+    this.shadows.update(cam, L.dir, (v) => this.drawAll(v), this.looksFar() ? (v) => this.drawAll(v) : null, this.reset);
     this.shadows.write(F, A, cam);
     gpu.upload(this.frameU);
     g.sky.prepare(this);
@@ -238,6 +239,9 @@ export class Renderer {
     gl.uniform4f(u.uCloudMap, ...this.cloudMap); gl.uniform1f(u.uDeep, this.deep); setPiers(gl, u, this.g.cam.pos);
     this.hooks.light.lamps?.bind(u, this); this.hooks.light.reflect?.bind(u, this);
   }
+
+  // Does anybody need shadows beyond the last of the near maps?  In the streets the houses hide all that, so the map of the city takes memory and is drawn only for an eye above the roofs of Pest that has ground so far away in its picture.
+  looksFar() { const { far, cam } = this.g; return !!far?.whole && cam.pos[1] > ROOFS && far.sees > LAST * 0.88; }
 
   drawAll(view) {
     const g = this.g; this.setView(view);
