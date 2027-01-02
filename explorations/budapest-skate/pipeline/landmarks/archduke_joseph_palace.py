@@ -37,8 +37,8 @@ BAND, G0, F1, STR, F2, ARC, PAR = 5.1, 6.23, 11.78, 17.4, 17.55, 22.7, 24.0
 
 def materials(k):
     new = 0.68                                                     # plaster and stone of 2022 to 2026: below 0.7 the game does not make them old (weathered() in models.js)
-    k.material("wall", "#bdb3a5", rough=new, pattern="bands", size=(1.5, 0.42), line=0.026, color2="#8d8376", vary=0.05)
-    k.material("taupe", "#a0968b", rough=new, pattern="bands", size=(1.5, 0.42), line=0.026, color2="#756c62", vary=0.05)   # front between the towers
+    k.material("wall", "#bdb3a5", rough=new, pattern="rustic", size=(60.0, 0.42), line=0.018, color2="#857a6d", vary=0.04)
+    k.material("taupe", "#a0968b", rough=new, pattern="rustic", size=(60.0, 0.42), line=0.018, color2="#6f665c", vary=0.04)   # front between the towers
     k.material("boss", "#d0c7b7", rough=new, pattern="ashlar", size=(0.55, 0.25), line=0.014, color2="#b9ad9b", color3="#c4baa8", vary=0.12)   # rough hewn blocks
     k.material("base", "#c9c0b0", rough=new, pattern="ashlar", size=(1.5, 0.6), line=0.02, color2="#a59a88", vary=0.07)
     k.material("cellar", "#c9b795", rough=new, pattern="ashlar", size=(0.5, 0.31), line=0.014, color2="#a8966f", color3="#b9a988", vary=0.14)
