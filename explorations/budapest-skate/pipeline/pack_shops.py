@@ -147,7 +147,7 @@ class Ground:
 
     def carries(self, first, count):
         """Can a shop stand here: are the axes free, and can one enter it from the pavement all along?"""
-        if not self.free[first:first + count].all() or self.kinds is not None and len(set(self.kinds[first:first + count])) > 1:
+        if not self.free[first:first + count].all() or self.wall.pair[first] == 2 or self.wall.pair[first + count - 1] == 1 or self.kinds is not None and len(set(self.kinds[first:first + count])) > 1:
             return False
         wall, a, b = self.wall, first, first + count - 1
         up = self.lift((wall.middle(a) + wall.middle(b)) / 2)
@@ -284,10 +284,10 @@ def designed(ground, plan, named, fronts):
     """Leaves only the designed shop windows of a wall free and sets its gates; each place with a door of its own (named: hotels, theatres ...) gets the gate nearest to it.  -> has it a gate?"""
     ground.free &= (plan == SHOP_HERE) | (plan == SECOND_HERE)
     ground.kinds = plan == SECOND_HERE
-    at, who = np.flatnonzero(plan == GATE_HERE), {}
+    at, who = np.flatnonzero((plan == GATE_HERE) & (ground.wall.pair != 2)), {}
     for u0, u1, k, kind in named if len(at) else []:
-        who.setdefault(int(at[np.abs([ground.wall.middle(a) - (u0 + u1) / 2 for a in at]).argmin()]), (k, kind))
-    fronts += [Front(int(a), 1, *who.get(int(a), (-1, "")), flags=GATE) for a in at]
+        who.setdefault(int(at[np.abs([ground.wall.centre(a) - (u0 + u1) / 2 for a in at]).argmin()]), (k, kind))
+    fronts += [Front(int(a), 2 if ground.wall.pair[a] else 1, *who.get(int(a), (-1, "")), flags=GATE) for a in at]
     return len(at) > 0
 
 

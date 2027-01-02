@@ -11,8 +11,9 @@ export const PART = 26;                                              // longer w
 export const PIER_UNIT = 0.02;
 const SHORTEST = 1.7;                                                // walls shorter than this have no windows
 export const STRETCH = [0.85, 1.12];                                 // how far a piece is stretched sideways; the rest of the field is plain wall
-// How much wider a piece is than it was drawn, in a field of storey j that is w metres wide.  house.wide: windows of a designed house that are wider than those of the pieces
-export const stretched = (w, cell, house, j) => Math.max(STRETCH[0], Math.min(STRETCH[1], w / cell)) * (j > 0 ? house.wide : 1);
+export const OVER_TWO = [0.92, 1.7];                                 // a piece over two axes (PAIR in designed.js) takes so much of their width, and is stretched so much at most
+// How much wider a piece is than it was drawn, in a field of storey j that is w metres wide.  pair: the field is two axes wide.  house.wide: windows of a designed house that are wider than those of the pieces
+export const stretched = (w, cell, house, j, pair = false) => (pair ? Math.min(OVER_TWO[1], OVER_TWO[0] * w / cell) : Math.max(STRETCH[0], Math.min(STRETCH[1], w / cell)) * (j > 0 ? house.wide : 1));
 // What happens at an end of a wall: a neighbour's wall begins, the house turns outwards or inwards, or the wall goes on nearly straight (round corners are many short walls).
 export const END = { neighbour: 0, outward: 1, inward: 2, on: 3 };
 const ROUND = 0.36;                                                  // tangent of half the turn (40 degrees) up to which a wall counts as going on

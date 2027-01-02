@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { parse } from '../web/src/core/container.js';
-import { TINT, tintIn } from '../web/src/world/facade/designed.js';
+import { PAIR, TINT, pairIn, tintIn } from '../web/src/world/facade/designed.js';
 import { BLOCK, BLOCKS, FLAG, KIND, LIFT, PIER_UNIT, REGION, atGround, houseReader, slopes, storey, stretched, tintsAt, wallMesh } from '../web/src/world/facade/layout.js';
 import { MAT, nearMesh, NEAR_STRIDE } from '../web/src/world/facade/near_mesh.js';
 import { CAP_COLOURS } from '../web/src/world/facade/profiles.js';
@@ -24,6 +24,11 @@ const GLASS = [[0.012, 0.016, 0.018], [0.02, 0.025, 0.028], [0.035, 0.04, 0.042]
 const WIDTH = { bars: 0.012, every: 0.11, rail: 0.02 };
 const pcg = (v) => { const s = (Math.imul(v, 747796405) + 2891336453) >>> 0, w = Math.imul((s >>> ((s >>> 28) + 4)) ^ s, 277803737) >>> 0; return ((w >>> 22) ^ w) >>> 0; }, chance = (v) => pcg(v) / 2 ** 32;          // hashU of glsl.js
 
+// The tracer lights and prints like a camera: brighter and more yellow than the colour of a surface.  So that a front in the sun has the very colour of its design, as in the game, every colour is first
+// taken back through its curve (v (2.51 v + 0.03) / (v (2.43 v + 0.59) + 0.14), render in kit/meshtool.cpp) and through the light that falls on a front with this sun (SIDE_LIGHT, SUN in house_stage.py).
+const LIGHT = [1.25, 1.23, 1.18].map((v) => v * 0.475);
+const before = (c, i) => { const v = Math.min(c, 0.93), a = 2.43 * v - 2.51, b = 0.59 * v - 0.03, d = 0.14 * v; return (-b - Math.sqrt(b * b - 4 * a * d)) / (2 * a) / LIGHT[i]; };
+
 class Scene {
   constructor() { this.v = []; this.n = []; this.f = []; this.m = []; this.palette = []; this.number = new Map(); }
   material(key, colour, kind = 0) { if (!this.number.has(key)) { this.number.set(key, this.palette.length); this.palette.push([...colour(), kind ? 0.1 : 0.8, 0, kind, 1, 1]); } return this.number.get(key); }
@@ -32,7 +37,7 @@ class Scene {
   quad(ps, n, m) { const k = ps.map((p) => this.corner(p, n)); this.face(k[0], k[1], k[2], m); this.face(k[0], k[2], k[3], m); }
   write(path) {
     const n = this.v.length / 3, t = this.m.length, b = Buffer.alloc(16 + n * 24 + t * 16 + this.palette.length * 32); [n, t, this.palette.length, 0].forEach((v, i) => b.writeInt32LE(v, i * 4)); let o = 16;
-    for (const [a, Type] of [[this.v, Float32Array], [this.n, Float32Array], [this.f, Int32Array], [this.m, Int32Array], [this.palette.flat(), Float32Array]]) { const w = Buffer.from(new Type(a).buffer); w.copy(b, o); o += w.length; }
+    for (const [a, Type] of [[this.v, Float32Array], [this.n, Float32Array], [this.f, Int32Array], [this.m, Int32Array], [this.palette.flatMap((m) => (m[5] ? m : [...m.slice(0, 3).map(before), ...m.slice(3)])), Float32Array]]) { const w = Buffer.from(new Type(a).buffer); w.copy(b, o); o += w.length; }
     writeFileSync(path, b);
   }
 }
@@ -54,7 +59,7 @@ function draw(k, { name, eye, level }) {
     const pier = g.pier * PIER_UNIT, step = g.n ? (L - 2 * pier) / g.n : L, edge = low(h, row), plinth = h.flags & FLAG.paintedFoot ? 0 : byte(row, 'plinth') / 100, stones = kind === KIND.street || kind === KIND.open ? rustic(row) : 0, lined = (byte(row, 'rustic') & 8) !== 0 || stones === 4;
     const joint = (m) => S.material(`joint ${m}`, () => S.palette[m].slice(0, 3).map((v) => v * JOINT.dark));
     const openings = (q) => {                                         // holes of axis q: [left, right, sill, spring, rise]
-      const holes = [], add = (piece, y, high, j) => { const p = pieces[piece]; if (!p) return; const kx = stretched(step, p.cell[0], h, j), kz = high / p.cell[1], mid = pier + (q + 0.5) * step; for (const [x, sill, wide, tall, rise] of p.openings) holes.push([mid + (x - wide / 2) * kx, mid + (x + wide / 2) * kx, y + sill * kz, y + (sill + tall - rise) * kz, rise * kz]); };
+      const holes = [], add = (piece, y, high, j) => { const p = pieces[piece], pair = g.tinted ? pairIn(R.cells[tintsAt(g) + j * g.n + q]) : 0; if (!p) return; const wide = pair ? 2 * step : step, kx = stretched(wide, p.cell[0], h, j, pair > 0), kz = high / p.cell[1], mid = pier + (pair === PAIR.second ? q - 1 : q) * step + wide / 2; for (const [x, sill, wide, tall, rise] of p.openings) holes.push([mid + (x - wide / 2) * kx, mid + (x + wide / 2) * kx, y + sill * kz, y + (sill + tall - rise) * kz, rise * kz]); };
       for (let j = 0; j < g.storeys; j++) { const [y, high] = storey(h, j); add(R.cells[g.first + j * g.n + q], y, high, j); }
       if (g.sloping) { const [piece, up] = atGround(g, R.cells, q); if (up) add(piece, up, h.groundH, 0); }
       return holes;

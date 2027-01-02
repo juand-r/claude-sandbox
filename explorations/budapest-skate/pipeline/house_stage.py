@@ -8,6 +8,7 @@
 The houses are divided by layout.js and built by near_mesh.js of the game (house_mesh.mjs) and drawn by the small ray tracer of the landmark kit.  The shops on the ground floor are invented here.
 """
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -34,11 +35,12 @@ import packlib as P
 from facade_designs import GATE_HERE, SECOND_HERE, SHOP_HERE
 
 HERE = Path(__file__).resolve().parent
-TRACER = P.BUILD / "bin" / "meshtool"                              # kit/meshtool.cpp
+TRACER = HERE / "kit" / "meshtool.cpp"                              # compiled into STAGE by tracer()
 STAGE = Path(os.environ.get("HOUSE_STAGE", P.BUILD / "house_stage"))
 SAME = 0.4                                                          # m: a wall that ends so near to the eave ends there
 NEIGHBOURS = 6.0                                                    # metres round a house in which the others are drawn too
 EYE = 1.7
+SKY_RAYS = 4                                                        # of the tracer: fewer are quicker and more grainy
 SIDE_LIGHT, SUN = 38.0, 47.0                                        # the sun stands so many degrees to the left of the front, and so high: both show the relief
 NEAREST, FARTHEST, VIEW = 14.0, 60.0, 62.0                          # metres, metres, degrees: the camera stands where the front fills this angle; houses opposite are not drawn, so they are not in the way
 GATE = 8                                                            # flag of a front, as FRONT in layout.js
@@ -214,6 +216,17 @@ def describe(h, arrays, front):
     return lines
 
 
+def tracer():
+    """The program that draws, compiled anew when its source has changed"""
+    path = STAGE / f"meshtool_{hashlib.sha256(TRACER.read_bytes()).hexdigest()[:12]}"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fresh = path.with_suffix(f".{os.getpid()}")
+        subprocess.run(["g++", "-O2", "-march=native", "-std=c++17", str(TRACER), "-o", str(fresh), "-lpthread"], check=True)
+        fresh.replace(path)                                         # in one step: several designers may start at the same time
+    return str(path)
+
+
 def draw(out, size, jobs):
     """jobs: [{"id", "shot": [e, n] or None}].  Writes <id>.png and <id>.json"""
     houses, arrays, heads = [house(j["id"]) for j in jobs], {}, []
@@ -230,9 +243,11 @@ def draw(out, size, jobs):
         container.write(f"{t}/in.bin", dict(fields=T.FIELDS, styles=P.STYLES, roofMats=P.ROOF_MATS, pieces=str(common.DATA / "pieces"), houses=heads), arrays)
         subprocess.run(["node", str(HERE / "house_mesh.mjs"), f"{t}/in.bin", t], check=True)
 
+        program = tracer()
+
         def one(j):
             sun = (j["cam"]["side"] + SIDE_LIGHT) % 360
-            subprocess.run([str(TRACER), "render", f"{t}/{j['name']}.mesh", f"{t}/{j['name']}.ppm", *map(str, size), *map(str, j["eye_"]), *map(str, j["at_"]), str(j["cam"]["fov"]), str(sun), str(SUN), "0", "2"], check=True)
+            subprocess.run([program, "render", f"{t}/{j['name']}.mesh", f"{t}/{j['name']}.ppm", *map(str, size), *map(str, j["eye_"]), *map(str, j["at_"]), str(j["cam"]["fov"]), str(sun), str(SUN), "0", "2", str(SKY_RAYS)], check=True)
             stem = Path(out) / j["id"].replace("/", "_")
             Image.open(f"{t}/{j['name']}.ppm").save(f"{stem}.png")
             cam = {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in j["cam"].items()}

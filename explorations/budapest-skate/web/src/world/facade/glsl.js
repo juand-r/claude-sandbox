@@ -3,7 +3,7 @@
 import { COMMON, GBUFFER_OUT } from '../../core/glsl.js';
 import { PROFILES_GLSL } from './profiles.js';
 import { FORGED, RAILINGS_GLSL, RAILING_KINDS } from './railings.js';
-import { END, KIND, LIFT, STRETCH, WALLS_WIDE } from './layout.js';
+import { END, KIND, LIFT, OVER_TWO, STRETCH, WALLS_WIDE } from './layout.js';
 import { MAT, NEAR_UNIT } from './near_mesh.js';
 import { TINT } from './designed.js';
 import { HOUSE, colour, surfaces } from './surfaces.js';
@@ -103,18 +103,26 @@ void main() {
 
 const FIELD = `
 uniform highp usampler2D tCells;                                   // piece of every field of the region
-struct Field { int piece, i, j, axes; float w, h, y0, rowH, rowY; vec2 f; bool moved; };   // f: place in the field, 0..1; h, y0: height and foot of the field; rowH, rowY: of the storey, which is another one where a door was moved on a slope; moved: the door of this axis was
+struct Field { int piece, i, j, axes; float w, h, y0, rowH, rowY; vec2 f; bool moved, pair; };   // f: place in the field, 0..1; h, y0: height and foot of the field; rowH, rowY: of the storey, which is another one where a door was moved on a slope; moved: the door of this axis was
+// Colour of the wall in a field and what else designed.js knows of it (TINT | LONG << 2 | PAIR << 4); the ends of a wall have that of the axis beside them
+int codeOf(Field q) {
+  if ((vEnds & 128u) == 0u || q.j < 0 || q.j >= int(vGrid.z)) return ${TINT.wall};
+  int k = int(vGrid.x) + (int(vGrid.z) + ((vEnds & 32u) != 0u ? 2 : 0) + ((vEnds & 64u) != 0u ? 2 : 0) + q.j) * q.axes + clamp(q.i, 0, q.axes - 1); return int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r);
+}
 Field field(House h, float u, float v) {
   Field q; q.axes = int(vGrid.y); float pier = float(vGrid.w) * 0.02, a, b;
   q.w = q.axes > 0 ? (vInfo.x - 2.0 * pier) / float(q.axes) : vInfo.x; a = (u - pier) / q.w; q.i = int(floor(a));
   bool low = v < h.groundH; b = low ? v / h.groundH : (v - h.groundH) / h.floorH; q.j = low ? (v < 0.0 ? -1 : 0) : 1 + int(floor(b)); q.h = low ? h.groundH : h.floorH; q.y0 = low ? 0.0 : h.groundH + float(q.j - 1) * h.floorH;
   q.f = vec2(a - float(q.i), low ? b : fract(b)); q.piece = 0;
   if (q.axes > 0 && q.i >= 0 && q.i < q.axes && q.j >= 0 && q.j < int(vGrid.z)) { int k = int(vGrid.x) + q.j * q.axes + q.i; q.piece = int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r); }
-  q.rowH = q.h; q.rowY = q.y0; q.moved = false;
+  q.rowH = q.h; q.rowY = q.y0; q.moved = q.pair = false;
   if ((vEnds & 32u) != 0u && q.i >= 0 && q.i < q.axes) {            // doors and shops on a slope (lift in layout.js)
     int k = int(vGrid.x) + int(vGrid.z) * q.axes + q.i, moved = int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r); float y = float(moved - ${LIFT.zero}) * ${LIFT.unit.toFixed(2)}, t = (v - y) / h.groundH;
     q.moved = moved > 0;
     if (q.moved && t >= 0.0 && t < ${LIFT.tall.toFixed(2)}) { k += q.axes; q.piece = int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r); q.j = 0; q.y0 = y; q.h = h.groundH; q.f.y = t; }
+  }
+  if (q.piece > 0) {                                                // over two axes: q is then the field of both, with the number of the first
+    int pair = codeOf(q) >> 4; if (pair > 0) { q.f.x = (q.f.x + float(pair - 1)) * 0.5; q.i -= pair - 1; q.w *= 2.0; q.pair = true; }
   }
   return q;
 }
@@ -123,12 +131,7 @@ uint frontOf(Field q) {
   if ((vEnds & 64u) == 0u || q.j != 0 || q.i < 0 || q.i >= q.axes) return 0u;
   int k = int(vGrid.x) + (int(vGrid.z) + ((vEnds & 32u) != 0u ? 2 : 0)) * q.axes + q.i, l = k + q.axes; return texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r | texelFetch(tCells, ivec2(l & 1023, l >> 10), 0).r << 8u;
 }
-// Colour of the wall in a field (TINT in designed.js); the ends of a wall have that of the axis beside them
-int tintOf(Field q) {
-  if ((vEnds & 128u) == 0u || q.j < 0 || q.j >= int(vGrid.z)) return ${TINT.wall};
-  int k = int(vGrid.x) + (int(vGrid.z) + ((vEnds & 32u) != 0u ? 2 : 0) + ((vEnds & 64u) != 0u ? 2 : 0) + q.j) * q.axes + clamp(q.i, 0, q.axes - 1); return int(texelFetch(tCells, ivec2(k & 1023, k >> 10), 0).r);
-}
-vec2 stretch(House h, Field q, vec4 info) { return vec2(clamp(q.w / info.z, ${STRETCH[0]}, ${STRETCH[1]}) * (q.j > 0 ? h.broad : 1.0), q.h / info.w); }          // stretched() in layout.js
+vec2 stretch(House h, Field q, vec4 info) { return vec2(q.pair ? min(${OVER_TWO[1]}, ${OVER_TWO[0]} * q.w / info.z) : clamp(q.w / info.z, ${STRETCH[0]}, ${STRETCH[1]}) * (q.j > 0 ? h.broad : 1.0), q.h / info.w); }          // stretched() in layout.js
 vec2 inPiece(Field q, vec4 info, vec2 k) { return vec2((q.f.x - 0.5) * q.w / k.x, q.f.y * info.w); }                 // metres in the frame of the piece
 `;
 
@@ -235,7 +238,7 @@ void main() {
     b.shade = max(b.shade, under(-y - GALLERY_THICK, GALLERY_DEPTH, px, lt)); open *= mix(1.0, 0.45, low); b.trim = max(b.trim, smoothstep(px, -px, abs(y + GALLERY_THICK * 0.5) - GALLERY_THICK * 0.5));
   }
   float pl = yard || paintedFoot(h) ? 0.0 : h.plinth, foot = smoothstep(px, -px, v - pl) * wallShare; int k; vec3 tint;
-  coat(h, max(b.trim, share.r) > 0.5, yard, v, k, tint); if (max(b.trim, share.r) <= 0.5) tinted(h, tintOf(q), k, tint);
+  coat(h, max(b.trim, share.r) > 0.5, yard, v, k, tint); if (max(b.trim, share.r) <= 0.5) tinted(h, codeOf(q), k, tint);
   if (foot > 0.0) {                                                // base: rough stone with a bevel on top, windows of the cellar
     b.trim *= 1.0 - foot; b.shade *= 1.0 - foot; b.hollow *= 1.0 - foot; b.slope = mix(b.slope, vec2(0.0, 0.7 * smoothstep(0.05 + px, 0.0, pl - v) * smoothstep(0.06, 0.02, px)), foot); tint = mix(tint, mix(h.base, ${colour('#8d8780')}, 0.5) * 0.8, foot); if (foot > 0.5) k = MAT_LIMESTONE_ROUGH;
     if (pl > 0.55 && !q.moved && q.axes > 0 && q.i >= 0 && q.i < q.axes && (uint(q.i) + h.seed) % 3u != 0u && mainHole.y > 0.4 && px < 0.4) { float iron, dark = cellar((q.f.x - 0.5) * q.w, v, pl, pxs, iron); tint = mix(tint, mix(vec3(0.012), vec3(0.05), iron), dark); b.hollow = max(b.hollow, dark * 0.5); }

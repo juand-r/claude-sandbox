@@ -4,7 +4,7 @@
 //   meshtool bake   in.mesh out.f32 rays threads [first]  sky visibility, floodlight and lamp light for each vertex (3 floats), from vertex `first` on
 //   meshtool ortho  in.mesh out.f32 W H x0 x1 z0 z1 samples rays threads      relief seen straight from the front (along +y): for each pixel, row 0 on top,
 //                   normal x y z, distance in front of y = 0, openness (1 = as open as a free surface of this direction), share of materials 0..15
-//   meshtool render in.mesh out.ppm W H  ex ey ez  tx ty tz  fov  sunAz sunEl  night threads      quick preview
+//   meshtool render in.mesh out.ppm W H  ex ey ez  tx ty tz  fov  sunAz sunEl  night threads [rays]      quick preview; rays: for the light of the sky at each of the two points of a pixel (10)
 //
 // in.mesh (little-endian): i32 nv, nt, nm, nl; f32 v[nv][3]; f32 n[nv][3]; i32 t[nt][3]; i32 mat[nt]; f32 m[nm][8]; f32 l[nl][8]
 //   m: r g b (linear), roughness, metalness, kind (0 solid, 1 window, 2 glass, 3 light), pattern size u, v
@@ -158,7 +158,7 @@ int main(int argc, char **argv) {
   }
   if (argc >= 17 && !strcmp(argv[1], "render")) {
     Mesh M = read(argv[2]); Bvh B(M); int W = atoi(argv[4]), H = atoi(argv[5]); auto F = [&](int i) { return (float)atof(argv[i]); };
-    V eye = {F(6), F(7), F(8)}, at = {F(9), F(10), F(11)}, f = norm(at - eye), r = norm(cross(f, {0, 0, 1})), u = cross(r, f); float k = std::tan(F(12) * 0.0087266f), az = F(13) * 0.0174533f, el = F(14) * 0.0174533f, night = F(15); int th = atoi(argv[16]);
+    V eye = {F(6), F(7), F(8)}, at = {F(9), F(10), F(11)}, f = norm(at - eye), r = norm(cross(f, {0, 0, 1})), u = cross(r, f); float k = std::tan(F(12) * 0.0087266f), az = F(13) * 0.0174533f, el = F(14) * 0.0174533f, night = F(15); int th = atoi(argv[16]), rays = argc > 17 ? atoi(argv[17]) : 10;
     V sun = {std::sin(az) * std::cos(el), std::cos(az) * std::cos(el), std::sin(el)}; std::vector<uint8_t> img((size_t)W * H * 3);
     parallel(H, th, [&](int y) {
       for (int x = 0; x < W; x++) {
@@ -173,7 +173,7 @@ int main(int argc, char **argv) {
             n = norm(M.n[M.t[tri * 3]] * (1 - w1 - w2) + M.n[M.t[tri * 3 + 1]] * w1 + M.n[M.t[tri * 3 + 2]] * w2); const float *m = &M.m[(size_t)M.mat[tri] * 8]; col = {m[0], m[1], m[2]}; kind = m[5]; spec = kind == 1 || kind == 2 ? 0.35f : m[4] * 0.6f;
             if (dot(norm(N), d) > 0) { col = {1, 0, 1}; }           // a surface seen from behind: wrong winding, shown in magenta
           } else { p = eye + d * tg; n = {0, 0, 1}; }
-          float bk[3]; bakePoint(M, B, p, n, 10, (uint32_t)(y * W + x) * 2 + s, bk); float nl = std::max(0.f, dot(n, sun)), sh = 0;
+          float bk[3]; bakePoint(M, B, p, n, rays, (uint32_t)(y * W + x) * 2 + s, bk); float nl = std::max(0.f, dot(n, sun)), sh = 0;
           if (nl > 0 && night <= 0) { float ts = 1e4f; int q; sh = B.hit(p + n * 0.03f, sun, ts, q, true) ? 0.f : 1.f; }
           V L = night > 0 ? V{0.012f, 0.014f, 0.02f} * bk[0] + V{1.f, 0.72f, 0.42f} * (bk[1] + bk[2]) : V{1.9f, 1.75f, 1.5f} * (nl * sh) + V{0.42f, 0.52f, 0.68f} * bk[0] + V{1.f, 0.72f, 0.42f} * (bk[2] * 0.3f);
           V o = {col.x * L.x, col.y * L.y, col.z * L.z}; V R = d - n * (2 * dot(d, n)); V rs = V{0.4f + 0.3f * (1 - std::max(0.f, R.z)), 0.5f + 0.25f * (1 - std::max(0.f, R.z)), 0.75f} * (night > 0 ? 0.01f : 0.7f * bk[0]); float fr = spec * (0.25f + 0.75f * std::pow(1 - std::fabs(dot(d, n)), 4.f)); o = o * (1 - fr) + rs * fr;

@@ -313,9 +313,9 @@ def shop_front(signs, wall, i0, i1, name, word, kind, rng, seed, awning=False):
         if clothed:
             return True
     if single:
-        for i in range(i0, i1 + 1):
-            t = text if i == (i0 + i1) // 2 else word if text != word else ""          # the name once, beside it the word of the shop or an empty board
-            signs.on_wall(wall, wall.middle(i), (z0 + z1) / 2, min((x1 - x0) * kx + 2 * cover, wall.step - 2 * JOINT), z1 - z0, R.WOOD if form == R.WOOD else R.LIGHTBOX if form == R.LIGHTBOX else R.PANEL, out=y + 0.02, depth=0.03, text=t, **board)
+        for i in [i for i in range(i0, i1 + 1) if wall.pair[i] != 2]:
+            t = text if i == (i0 + i1) // 2 - (wall.pair[(i0 + i1) // 2] == 2) else word if text != word else ""          # the name once, beside it the word of the shop or an empty board
+            signs.on_wall(wall, wall.centre(i), (z0 + z1) / 2, min((x1 - x0) * kx + 2 * cover, wall.room(i) - 2 * JOINT), z1 - z0, R.WOOD if form == R.WOOD else R.LIGHTBOX if form == R.LIGHTBOX else R.PANEL, out=y + 0.02, depth=0.03, text=t, **board)
     else:
         backed = form == R.LETTERS                                  # letters that stand off a board
         if backed:
@@ -336,7 +336,7 @@ def hall_front(signs, wall, a, name, word, kind, rng, seed):
     (kx, kz), (x0, x1, z0, z1, y) = wall.scale(a), HALL[1]
     h = (z1 - z0) * kz + 0.06
     z = wall.lift[a] + max((z0 + z1) / 2 * kz, DOOR_LEAF + h / 2)   # in a low storey the entrance is pressed flat, and its board would hang before the door
-    signs.on_wall(wall, wall.middle(a), z, (x1 - x0) * kx + 0.1, h, R.PANEL if form == R.PANEL else R.LIGHTBOX, out=y + 0.12, depth=0.13, face=face, flags=flags, colour=colour, seed=seed, text=name or word,
+    signs.on_wall(wall, wall.centre(a), z, (x1 - x0) * kx + 0.1, h, R.PANEL if form == R.PANEL else R.LIGHTBOX, out=y + 0.12, depth=0.13, face=face, flags=flags, colour=colour, seed=seed, text=name or word,
                   sub=word if name and word and word.lower() not in name.lower() else "")
 
 
@@ -372,16 +372,16 @@ def invented_front(signs, wall, a, b, word, kind, rng, seed, awning):
     if wall.cells[a][0] == "shop_arch":                             # nothing under the arch
         return
     colour = R.EMPTY[int(rng.integers(len(R.EMPTY)))]
-    for i in range(a, b + 1):
+    for i in [i for i in range(a, b + 1) if wall.pair[i] != 2]:
         x0, x1, z0, z1, y = SIGNS[wall.cells[i][0]]
         kx, kz = wall.scale(i)
-        signs.on_wall(wall, wall.middle(i), wall.lift[i] + (z0 + z1) / 2 * kz, min((x1 - x0) * kx + 0.1, wall.step - 2 * JOINT), (z1 - z0) * kz + 0.1, R.PANEL, out=0.02 - y, depth=0.03, colour=colour, seed=seed)
+        signs.on_wall(wall, wall.centre(i), wall.lift[i] + (z0 + z1) / 2 * kz, min((x1 - x0) * kx + 0.1, wall.room(i) - 2 * JOINT), (z1 - z0) * kz + 0.1, R.PANEL, out=0.02 - y, depth=0.03, colour=colour, seed=seed)
 
 
 def over_the_door(signs, wall, a, width, name, word, kind, rng, seed, taken):
     """Name of a hotel, theatre ... over its door in axis a: on the front of the roof over the door, else letters or a board on the wall above, else on an awning in front of the arch.
     -> (its upper edge above floor 0, half its width, whether it is an awning)"""
-    u, up = wall.middle(a), wall.lift[a]
+    u, up = wall.centre(a), wall.lift[a]
     half = min([width / 2, 5.0, u - 0.05, wall.length - u - 0.05] + [max(abs(u - c) - d - 0.1, wall.step / 2 - JOINT) for c, d in taken])
     roof = wall.canopy(a)
     if roof:
@@ -465,7 +465,7 @@ def small_plate(signs, wall, u, name, word, kind, rng, seed):
     colour = pick(rng, R.KINDS[kind][3]) if R.PLATE in [f for f, _ in R.KINDS[kind][1]] else pick(rng, ("brass", "enamel_line", "steel"))
     w = 0.42 if len(name) < 30 else 0.55
     u, h = wall.free(u, w / 2), w * 0.68
-    door = next((i for i in range(wall.n) if wall.cells[i][0].startswith(DOORS) and abs(u - wall.middle(i)) < wall.cells[i][3] * wall.scale(i)[0] + w / 2 - 0.1), None)
+    door = next((i for i in range(wall.n) if wall.cells[i][0].startswith(DOORS) and abs(u - wall.centre(i)) < wall.cells[i][3] * wall.scale(i)[0] + w / 2 - 0.1), None)
     if door is None:
         z = signs.clear(wall, u, max(wall.bottom + 0.4, wall.ground(u)) + 1.62, w, h, wall.ground(u) + 0.9)
     else:                                                           # the pier is too narrow: over the leaf of the door
@@ -508,7 +508,7 @@ DOORS = ("gate", "door", "box_entrance")                           # beginnings 
 def beside_door(signs, wall, a, name, word, kind, rng, seed):
     """Plate on the wall beside the door in axis a, on its left or on its right, whichever has room.  -> False if there is none"""
     side = wall.cells[a][3] * wall.scale(a)[0] + GATE_SURROUND[0] + 0.3
-    return any(small_plate(signs, wall, wall.middle(a) + s * side, name, word, kind, rng, seed) for s in ((1, -1) if rng.random() < 0.5 else (-1, 1)))
+    return any(small_plate(signs, wall, wall.centre(a) + s * side, name, word, kind, rng, seed) for s in ((1, -1) if rng.random() < 0.5 else (-1, 1)))
 
 
 def own_signs(signs, wall, place):

@@ -40,7 +40,7 @@ def fails(message):
 
 
 class Choice:
-    number = staticmethod(lambda name: {"ecl_hood": 1, "ecl_pediment": 2}[name])
+    number = staticmethod(lambda name: D.pieces().index(name))
 
 
 def row(front):
@@ -95,8 +95,9 @@ def test_rows_become_fields():
     d = design(letters={"P": "ecl_pediment"}, fronts=[{"side": 180, "rows": ["wwwww", "bPwPb", "SwGwS"], "tint": ["-----", "t---t", "bbbbb"]}, {"side": 0, "axes": 5}])
     walls = {k: (n, cells, tints, no) for k, n, _, cells, tints, no in D.planned(d, WALLS, row, Choice)}
     n, cells, tints, no = walls[0]
+    p = D.pieces().index("ecl_pediment")
     assert n == 5 and no == 0
-    assert cells.tolist() == [[D.SHOP_HERE, 10, D.GATE_HERE, 10, D.SHOP_HERE], [15, 2, 11, 2, 15], [14, 14, 14, 14, 14]]
+    assert cells.tolist() == [[D.SHOP_HERE, 10, D.GATE_HERE, 10, D.SHOP_HERE], [15, p, 11, p, 15], [14, 14, 14, 14, 14]]
     assert tints.tolist() == [[2] * 5, [1, 0, 0, 0, 1], [0] * 5]
     assert [(walls[k][0], walls[k][1]) for k in (2, 3)] == [(3, None), (2, None)]          # only the number of axes: the rules choose the pieces
     assert set(walls) == {0, 2, 3}
@@ -105,6 +106,18 @@ def test_rows_become_fields():
             D.planned(design(fronts=[front]), WALLS, row, Choice)
     with fails("same walls"):
         D.planned(design(fronts=[{"side": 180, "axes": 4}, {"side": 175, "axes": 5}]), WALLS, row, Choice)
+
+
+def test_a_piece_over_two_axes():
+    d = design(look={"door": "gate_arch"}, fronts=[{"side": 180, "rows": ["wwwww", "wwwww", "S>wG>"], "tint": ["-----", "-----", "t----"]}])
+    (_, n, _, cells, codes, _), = D.planned(d, WALLS, row, Choice)
+    assert cells[0].tolist() == [D.SHOP_HERE, D.SHOP_HERE, 10, D.GATE_HERE, D.GATE_HERE]
+    assert (codes[0] >> 4).tolist() == [1, 2, 0, 1, 2] and (codes[0] & 3).tolist() == [1, 1, 0, 0, 0]          # one colour for both axes
+    for text in (">wwww", "S>>ww", ".>www"):
+        with fails("goes on with the piece on its left"):
+            D.planned(design(fronts=[{"side": 180, "rows": ["wwwww", "wwwww", text]}]), WALLS, row, Choice)
+    with fails("needs an axis of"):                                                         # twelve wide shop fronts on 20 m
+        D.planned(design(letters={"W": "shop_wide"}, fronts=[{"side": 180, "rows": ["w" * 12, "w" * 12, "W" * 12]}]), WALLS, row, Choice)
 
 
 def test_heights_follow_the_counted_storeys_only_where_nobody_measured():

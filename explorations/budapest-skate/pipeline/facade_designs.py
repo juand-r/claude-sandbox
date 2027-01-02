@@ -42,7 +42,7 @@ import packlib as P
 FOLDER = Path(__file__).resolve().parent / "facades_ref" / "designed"
 KEYS = {"id", "also", "address", "style", "storeys", "photos", "eave", "look", "letters", "fronts", "crown", "camera", "note"}
 FRONT_KEYS, PHOTO_KEYS = {"side", "part", "axes", "pier", "rows", "tint", "long", "look"}, {"title", "year", "maker", "licence"}
-LETTERS = {".": "plain wall", "w": "the window of this storey by the look (mod1, mod2, modTop, modGround)", "b": "the balcony of the look", "S": "shop (shop)", "s": "shop of the other kind (shopB)", "G": "gate of the house"}
+LETTERS = {".": "plain wall", "w": "the window of this storey by the look (mod1, mod2, modTop, modGround)", "b": "the balcony of the look", "S": "shop (shop)", "s": "shop of the other kind (shopB)", "G": "gate of the house", ">": "the piece on the left goes on over this axis too"}
 TINTS = {"-": 0, "t": 1, "b": 2, "f": 3}                           # wall, trim, base, frame: TINT in web/src/world/facade/designed.js
 LONGS = {"-": 0, "b": 1, "i": 2, "s": 3}                          # none, stone balusters, iron bars, solid parapet: LONG as there
 SHOP_HERE, GATE_HERE, SECOND_HERE, COLOURED, RULED = 255, 254, 253, 1, 2               # as there
@@ -110,7 +110,7 @@ def spoken(look, where):
         out["balconyFloors"] = sum({1 << min(7, max(0, k - 1)) for k in out["balconyFloors"]})
     if out.get("wide") is not None and not WIDE[0] <= out["wide"] <= WIDE[1]:
         raise ValueError(f"{where}: wide says how much wider the windows are than in their pieces, {WIDE[0]} to {WIDE[1]}")
-    have = pieces()
+    have = {*pieces()}
     for key, v in out.items():
         if key in T.PIECES and v is not None and v not in have:
             raise ValueError(f"{where}: there is no piece {v!r} ({key})")
@@ -123,8 +123,10 @@ def spoken(look, where):
 
 @functools.lru_cache(1)
 def pieces():
+    """Names of the pieces by number, 0: plain wall"""
     import pack_pieces
-    return {"blank", *pack_pieces.layers()}
+    number = pack_pieces.layers()
+    return ["blank", *sorted(set(number) - {"blank"}, key=number.get)]
 
 
 @functools.lru_cache(1)
@@ -284,7 +286,8 @@ def sides(walls):
 
 def shared(n, lengths):
     """n axes for stretches of these lengths; the short ones get none."""
-    room = np.array([a if a >= 1.7 else 0.0 for a in lengths])     # SHORTEST in layout.js
+    least = max(1.7, 0.6 * sum(lengths) / n)                        # SHORTEST in layout.js; and a strip much narrower than an axis of this front carries no window
+    room = np.array([a if a >= least else 0.0 for a in lengths])
     want = room / room.sum() * n
     out = np.floor(want).astype(int)
     for k in np.argsort(out - want, kind="stable")[:n - out.sum()]:
@@ -301,6 +304,17 @@ def axes_of(design, walls):
             room += sum(a for k, (a, _) in enumerate(parts) if f.get("part", k) == k)
             n += f["axes"]
     return 0.97 * room / n if n else None
+
+
+def wide_enough(cells, pairs, step, get, here):
+    """Stops where a piece is wider than its field: it would be cut off at the sides."""
+    import facade_rules as rules
+    for number in np.unique(cells):
+        name = pieces()[get({SHOP_HERE: "shop", SECOND_HERE: "shopB", GATE_HERE: "door"}[number]) if number >= SECOND_HERE else number]
+        need = rules.rules().need(name)
+        for axes in {2 if p else 1 for p in pairs[cells == number].tolist()}:
+            if need > axes * step * 1.02:
+                raise ValueError(f"{here}: {name} needs an axis of {need:.1f} m, and here it has {axes * step:.1f} m" + ("" if axes > 1 else '; over two axes: "S>"'))
 
 
 def planned(design, walls, row, choice):
@@ -337,15 +351,25 @@ def planned(design, walls, row, choice):
             pier = round(min(f.get("pier", get("pier") * 0.02), length * 0.15) / 0.02) if m else 0
             if m and (length - 0.04 * pier) / m < NARROWEST:
                 raise ValueError(f"{here}: {m} axes on {length:.1f} m, each would be narrower than {NARROWEST} m")
-            cells, tints = np.zeros((design.storeys, m), np.uint8) if "rows" in f else None, None
+            cells, tints, pairs = np.zeros((design.storeys, m), np.uint8) if "rows" in f else None, None, np.zeros((design.storeys, m), np.uint8)
             for j, text in enumerate([r[column:column + m] for r in reversed(f.get("rows", []))]):
                 for i, c in enumerate(text):
+                    if c == ">":
+                        if i == 0 or text[i - 1] in ".>":
+                            raise ValueError(f'{here}: ">" goes on with the piece on its left, and only over one more axis of the same stretch of wall: "{text}"')
+                        cells[j, i], pairs[j, i - 1], pairs[j, i] = cells[j, i - 1], 1, 2
+                        continue
                     cells[j, i] = {".": 0, "w": odd[j] if (column + i) & 1 else window[j], "b": get("balcony"), "S": SHOP_HERE, "s": SECOND_HERE, "G": GATE_HERE}[c] if c in LETTERS else choice.number(design.letters[c])
                     if c == "b" and not get("balcony"):
                         raise ValueError(f'{here}: a row has balconies (b), but the look has no "balcony"')
             if "tint" in f or "long" in f:
                 fields = lambda key, codes: np.array([[codes[c] for c in r[column:column + m]] for r in reversed(f.get(key) or [next(iter(codes)) * n] * design.storeys)], np.uint8).reshape(design.storeys, m)
                 tints = fields("tint", TINTS) | fields("long", LONGS) << 2
+            if pairs.any():
+                tints = pairs << 4 | (0 if tints is None else tints)
+                tints[pairs == 2] = tints[pairs == 2] & 252 | tints[pairs == 1] & 3          # one piece has one colour around it
+            if cells is not None and m:
+                wide_enough(cells, pairs, (length - 0.04 * pier) / m, get, here)
             out += [(k, int(m), int(pier), cells, tints, no) for k in ks]
             column += m
     return sorted(out, key=lambda x: x[0])

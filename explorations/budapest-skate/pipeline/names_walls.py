@@ -140,12 +140,15 @@ class Region:
         if out.returncode:
             raise RuntimeError(out.stderr.decode())
         self.cells = np.frombuffer(out.stdout, np.uint8).reshape(len(self.wl), HEAD + 3 * AXES)
-        self.plans, at = {}, 0                                      # wall -> what the ground floor of a designed front has in each axis
+        self.plans, self.pairs, at = {}, {}, 0                      # wall -> what the ground floor of a designed front has in each axis, and which axes share a piece (PAIR in designed.js)
         for i, axes, storeys, flags in design[0].view(np.uint16).reshape(-1, 4).tolist():
             size = (axes & 255) * storeys
             if not flags & RULED:
                 self.plans[i] = design[1][at:at + (axes & 255)]
-            at += size * (not flags & RULED) + size * bool(flags & COLOURED)
+                at += size
+            if flags & COLOURED:
+                self.pairs[i] = design[1][at:at + (axes & 255)] >> 4
+                at += size
         self.houses, self.levels = {}, {}
 
     @functools.cached_property
@@ -199,6 +202,7 @@ class Wall:
         self.lift = [(int(v) - LIFT_ZERO) * LIFT_UNIT if v else 0.0 for v in region.cells[i, HEAD + AXES:HEAD + AXES + self.n]]              # metres that the piece of an axis stands above floor 0
         self.over = [pieces()[c] for c in region.cells[i, HEAD + 2 * AXES:HEAD + 2 * AXES + self.n]]         # of the first upper floor
         self.step = (self.length - 2 * self.pier) / self.n if self.n else 0.0
+        self.pair = region.pairs.get(i, np.zeros(self.n, np.uint8))
         self.roof = min(self.house.top, self.top - (self.house.cornice if self.house.levels == 1 else 0)) - UNDER_FLOOR
 
     def ground(self, u):
@@ -208,15 +212,24 @@ class Wall:
     def middle(self, i):
         return self.pier + (i + 0.5) * self.step
 
+    def centre(self, i):
+        """Middle of the piece in an axis, which may go over two axes."""
+        return self.middle(i) + (0.0, 0.5, -0.5)[self.pair[i]] * self.step
+
+    def room(self, i):
+        """Width of its field."""
+        return self.step * (2 if self.pair[i] else 1)
+
     def axis(self, u):
         return int(np.clip((u - self.pier) / self.step, 0, self.n - 1))
 
     def scale(self, i):
         """How much the piece of an axis is stretched: sideways, upwards."""
-        return self.stretch(self.cells[i], self.house.h)
+        return self.stretch(self.cells[i], self.house.h, self.pair[i])
 
-    def stretch(self, piece, tall):
-        return float(np.clip(self.step / piece[1], 0.85, 1.12)), tall / piece[2]
+    def stretch(self, piece, tall, pair=0):
+        """stretched() in layout.js; the windows of the upper floors may be wider (wide), which nobody here needs to know"""
+        return float(min(1.7, 0.92 * 2 * self.step / piece[1]) if pair else np.clip(self.step / piece[1], 0.85, 1.12)), tall / piece[2]
 
     def openings_top(self, u0, u1):
         """Upper edge of the highest window or door between two places."""
@@ -229,11 +242,11 @@ class Wall:
         out = np.zeros(max(int(top / RELIEF + 0.01), 1))
         z = (np.arange(len(out)) + 0.5) * RELIEF
         for i in range(self.axis(u0), self.axis(u1) + 1) if self.n else ():
-            for piece, foot, tall in ((self.cells[i], self.lift[i], self.house.h), (self.over[i], self.house.h, self.house.floor)):
+            for piece, foot, tall, pair, middle in ((self.cells[i], self.lift[i], self.house.h, self.pair[i], self.centre(i)), (self.over[i], self.house.h, self.house.floor, 0, self.middle(i))):
                 if piece[0] == "plain":
                     continue
-                m, (kx, kz) = relief(piece[0]), self.stretch(piece, tall)
-                c0, c1 = (((u - self.middle(i)) / kx + piece[1] / 2) / RELIEF for u in (u0, u1))
+                m, (kx, kz) = relief(piece[0]), self.stretch(piece, tall, pair)
+                c0, c1 = (((u - middle) / kx + piece[1] / 2) / RELIEF for u in (u0, u1))
                 part = m[:, max(int(c0), 0):max(int(np.ceil(c1)), 0)]
                 row = np.floor((z - foot) / kz / RELIEF).astype(int) + HANGS
                 on = (row >= 0) & (row < len(m))

@@ -103,6 +103,9 @@ def wrap(a):
     return np.where(a > 32767, a - 65536, a).astype(np.int16)
 
 
+MOST_ROWS = 1 << 12                                                 # bits of the number of the house in a corner of the near mesh
+
+
 class Designs:
     """The designed walls of one region, in the order of its walls."""
 
@@ -128,6 +131,8 @@ class Designs:
         return of
 
     def arrays(self):
+        if len(self.table) + len(self.sides) > MOST_ROWS:
+            raise ValueError(f"{len(self.table)} houses and {len(self.sides)} sides with a look of their own: the near mesh has room for {MOST_ROWS} rows in a region (NEAR_STRIDE in near_mesh.js)")
         words = lambda a, columns: np.array(a, np.uint16).reshape(columns).view(np.int16)
         return dict(bt=np.concatenate([self.table, np.array(self.sides, np.uint8).reshape(-1, facade_table.SIZE)]), bp=words(self.owner, (-1,)), dw=words(self.rows, (-1, 4)),
                     dc=np.concatenate(self.fields) if self.fields else np.zeros(0, np.uint8))
