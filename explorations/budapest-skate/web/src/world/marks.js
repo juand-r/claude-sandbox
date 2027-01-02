@@ -33,7 +33,7 @@ void marks(inout Surface s, inout vec2 slope, vec2 w, vec2 dx, vec2 dy, float px
     a += A * f * k * left; b += B * f * k * left; left *= 1.0 - k;
   }
   if (a.a < 0.004) return;
-  vec3 c = a.rgb / a.a; float metal = b.g / a.a, paint = b.b / a.a, up = metal >= 0.5 ? 1.0 : 0.0; if (int(up) != bridge) return;
+  vec3 c = a.rgb / a.a; float metal = b.g / a.a, paint = b.b / a.a, up = metal >= 0.45 ? 1.0 : 0.0; if (int(up) != bridge) return;       // on the ground at most 0.4; paint on a bridge is 0.5, which rounding puts just below as often as above
   metal = saturate((metal - 0.5 * up) * 2.5); float cover = a.a, thin = paint * saturate(1.0 - px * 25.0);
   cover *= 1.0 - paint * mix(0.12, 0.75, smoothstep(0.35, 0.75, wear)) * mix(0.55, smoothstep(0.42, 0.75, height), thin);                  // paint is worn away, first from the tops of the stones
   s.albedo = mix(s.albedo, c, cover); s.rough = mix(s.rough, b.r / a.a, cover); s.metal = metal * cover; slope *= 1.0 - cover * (paint > 0.5 ? 0.45 : 0.85);
