@@ -27370,6 +27370,20 @@
    "wall_from": "pixels of this house",
    "features": "pale corner house, straight hoods",
    "photo": "Vámház Boulevard 16, 2021 Belváros-Lipótváros.jpg"
+  },
+  {
+   "street": "Károly körút",
+   "number": "25",
+   "osm": "w259518683",
+   "style": "modern30",
+   "storeys": 7,
+   "storeys_from": "counted on the picture",
+   "levels_osm": 7,
+   "colour": "red or brown brick",
+   "wall": "#7a4a3a",
+   "wall_from": "pixels of this house",
+   "features": "dark red-brown brick over a pale rendered base, windows of two leaves with white frames, iron balconies, regular window grid, light base",
+   "photo": "Budapest Deák Ferenc tér (54175977554).jpg"
   }
  ],
  "evidence": {

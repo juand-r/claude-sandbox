@@ -426,7 +426,7 @@ Bias to know: people photograph beautiful houses. The Castle has many red, green
 
 ## 8. Real houses on the best known streets
 
-`landmark_facades` lists 283 houses with wall colour, storeys, special features, OSM number and photograph. Use the list to override the rules for these houses: a skater who knows the city will look for them.
+`landmark_facades` lists 284 houses with wall colour, storeys, special features, OSM number and photograph. Use the list to override the rules for these houses: a skater who knows the city will look for them.
 
 | street | houses | with OSM number | examples |
 |---|---|---|---|
