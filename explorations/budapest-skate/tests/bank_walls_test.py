@@ -20,10 +20,16 @@ def foot(n):
 
 
 class Ground:
-    terrain = None
+    """A bank, with a knoll of half a metre on it if one is given: (metres east of the foot, metres north)"""
+    terrain, knoll = None, None
+
+    def __init__(self, knoll=None):
+        self.knoll = knoll
 
     def height(self, e, n):
-        return LOW + (TOP - LOW) * np.clip((np.asarray(e, float) - foot(n)) / WIDE, 0, 1)
+        x = np.asarray(e, float) - foot(n)
+        h = LOW + (TOP - LOW) * np.clip(x / WIDE, 0, 1)
+        return h if self.knoll is None else h + 0.8 * np.exp(-np.hypot(x - self.knoll[0], np.asarray(n, float) - self.knoll[1]) ** 2 / 0.4)
 
 
 def way(off, z, half, **tags):
@@ -31,9 +37,9 @@ def way(off, z, half, **tags):
     return {"xyz": np.column_stack([foot(n) + off, n, np.full(len(n), z)]), "half": half, "tags": tags}
 
 
-def walls(name="Ferenc rakpart", more=(), rn=0, fixed=NOTHING, off=-4.0):
+def walls(name="Ferenc rakpart", more=(), rn=0, fixed=NOTHING, off=-4.0, knoll=None):
     """The lower street runs `off` metres beside the foot of the bank, with a roadway 10 m wide: so it reaches a metre into the bank"""
-    return B.BankWalls(Ground(), 0, rn, B.Ways([way(off, LOW, 5 + B.PAVEMENT, highway="secondary", name=name), way(WIDE + 4, TOP, 1.5, highway="footway"), *more]), fixed)
+    return B.BankWalls(Ground(knoll), 0, rn, B.Ways([way(off, LOW, 5 + B.PAVEMENT, highway="secondary", name=name), way(WIDE + 4, TOP, 1.5, highway="footway"), *more]), fixed)
 
 
 def across(w, n, step=0.05):
@@ -71,6 +77,16 @@ def test_stairs_and_landmarks_keep_their_slope():
         assert np.allclose(h, Ground().height(foot(n) + x, n)), f"{n} m north"
     for n in (490, 510, 690, 710):
         assert not np.allclose(across(w, n)[1], Ground().height(foot(n) + across(w, n)[0], n))
+
+
+def test_no_spike_is_left_and_a_path_on_the_rim_does_not_keep_the_bank():
+    """Single cells on a knoll of the bank were no bank by the rules and stood out of the lane as spikes of stone; a path along the rim counted as one that climbs."""
+    rim = way(WIDE - 0.3, TOP - 0.3, 0.75, highway="footway")
+    w = walls(more=[rim], knoll=(0.8, 300))
+    for n in np.arange(290, 310, 0.25):
+        x, h = across(w, n)
+        between = (h > LOW + 0.1) & (h < TOP - 0.1)
+        assert between.sum() * 0.05 < 0.3, f"at {n:.2f} m north {between.sum() * 0.05:.2f} m are neither up nor down"
 
 
 def test_both_sides_of_a_border_find_the_same_wall():

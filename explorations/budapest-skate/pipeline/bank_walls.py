@@ -32,10 +32,12 @@ HIGH, NARROW, WIDEST = 0.6, 1.5, 6.5                               # metres: the
 BESIDE, NEAR = 10.0, 25.0                                          # metres from the edge of a way to the foot or the top of the bank; to a street of the quay near by
 SAME, OFF = 0.6, 2.5                                               # metres by which a place may lie higher or lower than the way it belongs to; where a landmark has its own heights it is more (the ends of bridges)
 OPEN = 1.0                                                         # metres beside a way that climbs the bank
+HALFWAY = 0.25                                                      # of the climb, around its middle: a way that comes through here climbs the bank
 THICK, CLEAR = 0.12, 0.7                                           # metres from the middle of a wall to its edges; to the place where the height of its side is read
 JUMP = 0.5                                                         # metres between two neighbouring cells that make a wall
 SHORT, ITS = 8.0, 4.0                                              # metres; a shorter wall is none; cells so near to a wall belong to it
 AROUND, EVERY = 4, 4                                               # corners of the cells on each side over which the line of a wall is evened out; one corner of so many is kept
+GAP = 2                                                              # single cells left between changed ones, up to twice as many in a row, take the level of the nearest
 ROOM = 5                                                           # coarse cells around a bank in which the heights are looked at
 FOOTWAYS = ("footway", "path", "cycleway", "bridleway", "pedestrian", "steps", "track")
 PAVEMENT = 2.0                                                     # metres of pavement in the half width of a street (terrain_roads.half_width)
@@ -155,15 +157,17 @@ class Banks:
     def climbed(self):
         """Cells beside a way that climbs the bank"""
         ways, out, p = self.ways, np.zeros(len(self.k), bool), self.at(self.k)
-        bank, of, h = np.zeros(self.h.size, bool), shapely.STRtree(p), self.h.ravel()
-        bank[self.k] = True
+        part, of, h = np.full(self.h.size, np.nan), shapely.STRtree(p), self.h.ravel()       # of each cell: how much of the bank lies below it, 0 to 1
+        part[self.k] = (h[self.k] - h[self.low]) / (h[self.top] - h[self.low])
         for w in np.unique(ways.tree.query(p, predicate="dwithin", distance=self.cell)[1]):
             x, s = ways.lines[w], ways.stations(ways.lines[w])
             e, n, z = (np.interp(np.arange(0, s[-1], self.cell), s, x[:, a]) for a in range(3))
             i, j = np.round((e - self.e0) / self.cell).astype(int), np.round((n - self.n0) / self.cell).astype(int)
             m = np.flatnonzero((i >= 0) & (i < self.nx) & (j >= 0) & (j < self.h.shape[0]))
             c = j[m] * self.nx + i[m]
-            m = m[bank[c] & (np.abs(z[m] - h[c]) < SAME)]
+            m, c = (x[np.isfinite(part[c]) & (np.abs(z[m] - h[c]) < SAME)] for x in (m, c))
+            half = m[np.abs(part[c] - 0.5) < HALFWAY]                 # a way along the rim of a bank does not climb it
+            m = m[(np.abs(m[:, None] - half) < WIDEST / self.cell).any(1)]
             out[of.query(shapely.points(e[m], n[m]), predicate="dwithin", distance=ways.half[w] + OPEN)[1]] = True
         return out
 
@@ -187,20 +191,25 @@ class BankWalls:
         h = np.full(((k - 1) * m + 1,) * 2, np.nan)
         h[j, i] = ground.height(self.e0 + i * CELL, self.n0 + j * CELL)
         b = Banks(h, self.e0, self.n0, CELL, ways)
-        b.keep(~b.climbed())
-        b.keep(~np.isin(np.arange(len(b.k)), fixed.query(b.at(b.k), predicate="intersects")[0]))
+        own = b.climbed() | np.isin(np.arange(len(b.k)), fixed.query(b.at(b.k), predicate="intersects")[0])
+        stay = b.k[own]
+        b.keep(~own)
         self.on = len(b.k) > 0
         if self.on:
-            self.build(b, shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION))
+            self.build(b, stay, shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION))
 
-    def build(self, b, box):
-        """The heights of the cells, each on one of the two levels, and the walls where they jump"""
+    def build(self, b, stay, box):
+        """The heights of the cells, each on one of the two levels (stay: those that keep theirs), and the walls where they jump"""
         z, h = b.h.ravel(), b.h.copy()
         up, low = z[b.top], z[b.low]
         upper = np.where(np.isfinite(b.roadway), np.abs(b.roadway - up) < np.abs(b.roadway - low), z[b.k] - low > up - z[b.k])
         h.ravel()[b.k] = np.where(upper, up, low)
         changed = np.zeros(h.shape, bool)
         changed.ravel()[b.k] = True
+        gap = scipy.ndimage.binary_closing(changed, np.ones((3, 3)), iterations=GAP) & ~changed & np.isfinite(h)
+        gap.ravel()[stay] = False                                  # single cells that the rules above left between the others stood out of the road as spikes
+        near = scipy.ndimage.distance_transform_edt(~changed, return_distances=False, return_indices=True)[:, gap]
+        h[gap], changed[gap] = h[tuple(near)], True
         self.walls = np.array([g for g in self.edges(h, changed) if g.length > SHORT], object)
         self.tree = shapely.STRtree(self.walls)
         no = b.k[b.quay & ~np.isin(np.arange(len(b.k)), self.tree.query(b.at(b.k), predicate="dwithin", distance=ITS)[0])]
