@@ -8,15 +8,15 @@ Read common.md first. Where the two differ, this page is right.
 
 ## Data
 
-- The lead packs the whole city with everything of 28 December now, from about 01:20 UTC; expected to be ready at about 04:00 UTC. **When the file `$S/r6/lead/base_ready` exists, `/home/user/budapest-build` is that city.** It does not change any more after that while you work.
+- The lead packs the whole city with everything of 28 December now, since 01:03 UTC; expected to be ready between 02:15 and 03:00 UTC. **When the file `$S/r6/lead/base_ready` exists, `/home/user/budapest-build` is that city.** It does not change any more after that while you work.
 - `own_build <name>` takes the right one by itself: the city of version 5.1 until then, the new one afterwards. If you started before: `own_build <name> off`, then `own_build <name>` again. What you wrote before lies in `$S/r6/<name>/upper-v51` and is not seen in the new one; run your steps again there.
-- **The program of the main line cannot show the packed city of version 5.1** (rooms, signs, shop fronts and ground have new forms). So until the base is ready there are no pictures of streets. Work with what needs none: `preview()` of the kit, `tools/model.mjs`, `tools/facade.mjs`, aerial photographs, counts, unit tests. Plan your time so that the looking in the street comes after 04:00 UTC.
+- **The program of the main line cannot show the packed city of version 5.1** (rooms, signs, shop fronts and ground have new forms). So until the base is ready there are no pictures of streets. Work with what needs none: `preview()` of the kit, `tools/model.mjs`, `tools/facade.mjs`, aerial photographs, counts, unit tests. Plan your time so that the looking in the street comes after that.
 - `$S/bin/own_models` in the game folder of your worktree gives you links to the shared data and a copy of all landmark models (now 111).
 - The disk has about 20 GB for everybody. Keep yours below 1 GB, delete what you do not need any more.
 
 ## The machine
 
-4 cores, 15 GB. The packing goes first. So: everything above 20 seconds of a core through `$S/bin/turn` (two places for all, low priority), pictures through the tools of the repository (one browser at a time until the base is ready, then three). While you wait, read, write, compare.
+4 cores, 15 GB. The packing goes first. So: everything above 20 seconds of a core through `$S/bin/turn` (two places for all, low priority), pictures through the tools of the repository. Until the base is ready say `export PAMACS_SLOTS=1` before every tool that opens a browser (one browser for all of us), afterwards leave it out (three). While you wait, read, write, compare.
 
 ## Downloads
 
@@ -30,6 +30,13 @@ Commit after every repair; the two lines at the end of each message are those th
     Claude-Session: https://claude.ai/code/session_01A4TuTi3LwzXEe3xoQ42sg8
 
 Keep $S/r6/<area>/notes.md up to date: a usage limit can stop everybody at any moment. Models are not in git: copy finished .bin and .json to the folder named in your task as soon as they are good.
+
+## Files that several of you change
+
+- `docs/facades.json`, list `landmark_facades`: add your entries at its end, one house each, with the id of the map in `osm`; correct an entry that is there in its place. The lead joins the lists by that id.
+- `pipeline/landmarks/kit.py` (and the other kit files) and `web/src/world/models.js`, the shader of all models: only the owner of the group `city` changes them in this round. Write what you need into `$S/r6b/known/wishes.md` (one line: who, what, where seen) and look there for what has been done; until then use what the kit has.
+- `pipeline/facade_rules.py`, `facade_table.py`, `buildings_style.py`, `buildings_quarters.py`, `pipeline/modules/`: only the owner `houses`.
+- `pipeline/buildings_roof.py`, `roofs_*.py`: only the owner `roofs`.
 
 ## The record for another city
 
