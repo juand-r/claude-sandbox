@@ -7,7 +7,7 @@ import { boxVisible, smooth, clamp, hyp } from '../core/math.js';
 import { seen } from '../render/hidden.js';
 import { TreeModels } from './tree_models.js';
 import { TreePictures } from './tree_impostors.js';
-import { REGION, TILE, TILES, HEIGHT, RADIUS, HEDGE } from './tree_field.js';
+import { REGION, TILE, TILES, HEIGHT, RADIUS, HEDGE, leanOf, LEAN_MOST } from './tree_field.js';
 import { Trunks } from './tree_trunks.js';
 import { steady, calmSize, SLACK, AIM, LEAST } from './tree_levels.js';
 import * as S from './tree_shaders.js';
@@ -25,7 +25,7 @@ const FLAT_FROM = 420;                                             // metres fro
 const THIN_FROM = 450, THIN_OVER = 2800, THIN_LEAST = 0.45;        // forests get thinner with the distance
 const THIN_SHADOW = [1, 1, 1, 0.6, 0.25], THIN_PROBE = 0.5;        // and in the shadow maps and reflections
 const FAR_END = [2500, 2900];
-const STICK_OUT = 12;                                              // crowns reach over the border of their tile by this much (metres)
+const STICK_OUT = 16;                                              // crowns reach over the border of their tile by this much (metres)
 const WIND_DIR = [0.82, 0.57];                                     // it mostly blows from the north-west
 
 const nearer = (a, b) => (a.away < b.away ? -1 : a.away > b.away ? 1 : 0);      // whole numbers: a difference would be a new object in each comparison
@@ -121,7 +121,7 @@ export class Trees {
       for (let i = t.first; i < t.first + t.count; i++) {
         const o = i * 4, a = f.rec[o + 1], h = (a >>> 16 & 255) * HEIGHT, p = f.rec[o], x = t.x + (p & 65535) * (TILE / 65536), z = t.z + (p >>> 16) * (TILE / 65536), y = (a & 65535) * 0.01, dist = hyp(x - eye[0], y + h / 2 - eye[1], z - eye[2]); let tall;
         if (dist > (tall = (f.rec[o + 2] & 255) >= HEDGE ? h * S.HEDGE_TALL : h) * this.k1 * this.tight && dist > near || n >= this.near.length) continue;
-        const q = this.near[n++], s = f.rec[o + 2]; q.x = x; q.y = y; q.z = z; q.h = h; q.tall = tall; q.r = (a >>> 24) * RADIUS; q.look = s & 255; q.set = s >>> 8 & 255; q.yaw = (s >>> 16 & 255) * Math.PI / 128; q.seed = (s >>> 24) / 255; q.sky = (f.rec[o + 3] & 255) / 255; q.dist = dist;
+        const q = this.near[n++], s = f.rec[o + 2]; q.x = x; q.y = y; q.z = z; q.h = h; q.tall = tall; q.r = (a >>> 24) * RADIUS; q.look = s & 255; q.set = s >>> 8 & 255; q.yaw = (s >>> 16 & 255) * Math.PI / 128; q.seed = (s >>> 24) / 255; q.sky = (f.rec[o + 3] & 255) / 255; q.word = f.rec[o + 3]; q.dist = dist;
       }
     }
     this.count = n;
@@ -132,7 +132,7 @@ export class Trees {
     const { g, models: m } = this, eye = g.cam.pos, o = view.origin, P = view.planes, shadow = view.kind === 'shadow', shady = this.shadowReach(), by = this.sorted; let tris = 0; for (const l of by.values()) l.n = 0;
     const put = (q, model, level, fade) => { const k = model * 2 + level; let l = by.get(k); if (!l) by.set(k, l = { n: 0, trees: [], fades: [] }); l.trees[l.n] = q; l.fades[l.n++] = fade; tris += m.models[model].lod[level].count / 3; };
     for (let i = 0; i < this.count; i++) {
-      const q = this.near[i], w = m.sets[q.set].wide * q.r / m.models[m.sets[q.set].model].radius, model = m.sets[q.set].model; if (shadow && q.dist > shady) continue;
+      const q = this.near[i], w = m.sets[q.set].wide * q.r / m.models[m.sets[q.set].model].radius + LEAN_MOST * q.h, model = m.sets[q.set].model; if (shadow && q.dist > shady) continue;
       if (!boxVisible(P, q.x - w - o[0], q.y - 1 - o[1], q.z - w - o[2], q.x + w - o[0], q.y + q.h * 1.1 - o[1], q.z + w - o[2]) || view.hidden?.(q.x - w, q.y - 1, q.z - w, q.x + w, q.y + q.h * 1.1, q.z + w)) continue;
       if (shadow) { put(q, model, 1, 1); continue; }
       const x = q.dist / (q.tall * this.tight), a = smooth(this.k0 * FADE, this.k0, x), b = smooth(this.k1 * FADE, this.k1, x);
@@ -144,7 +144,7 @@ export class Trees {
       const model = key >> 1, M = m.models[model], first = k; out.push([M, key & 1, first, 0]);
       for (let i = 0; i < l.n && k < NEAR_MAX * 2; i++, k++) {
         const q = l.trees[i], c = k * 12; I[c] = q.x - eye[0]; I[c + 1] = q.y - eye[1]; I[c + 2] = q.z - eye[2]; I[c + 3] = q.yaw; I[c + 4] = q.r / M.radius; I[c + 5] = q.h / M.height; I[c + 6] = l.fades[i]; I[c + 7] = q.seed;
-        I[c + 8] = q.look; I[c + 9] = q.sky; I[c + 10] = q.h; I[c + 11] = 0;
+        const [lx, lz] = leanOf(q.word); I[c + 8] = q.look + 256 * Math.round(q.sky * 255); I[c + 9] = lx; I[c + 10] = q.h; I[c + 11] = lz;
       }
       out[out.length - 1][3] = k - first;
     }

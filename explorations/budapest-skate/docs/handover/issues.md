@@ -50,7 +50,7 @@ Entries marked (wish) are things that the real place has and the game does not.
 - **100E beside line 9**: x 1170, z 90, at 8 h, for about 9 s. Two stops lie next to each other.
 - **People in places without cars**: pedestrian streets, squares, parks and quays were never counted, because the photographs that were used are taken from cars. Ordinary streets were counted (`docs/PEOPLE.md`, "The count").
 - **Too few parked cars near the eye**: on 98 street photographs a detector sees 4.6 cars within 40 m, parked and moving together; the game has 1.8 parked ones in the same views. In small streets beyond 3 km from Deák tér, where hardly any car of the photographs moves, it is 4.1 against 1.7. On twenty of these photographs the boxes were looked at: most are parked cars, in rows along one or both kerbs, often half on the pavement. Cause not searched for; the shares of taken places are guesses (`TAKEN` in `pipeline/objects_parking.py`: 0.30 to 0.88). More cars cost memory and triangles at tier low, so measure before you raise them.
-- **Trees** all stand exactly upright. The bright trees in Pozsonyi út are pagoda trees in the data; whether that is right is open.
+- **Trees**: the bright trees in Pozsonyi út are pagoda trees in the data; whether that is right is open.
 - Signs for priority roads are missing: no source for them was found.
 
 ## Light and picture
