@@ -26,7 +26,7 @@
     "plaster": "plaster_smooth", "baseMat": "plaster_smooth",
     "base": "#dfd8c9", "wall": "#cbbaa2", "trim": "#d8ccb6", "frame": "#5d4834",
     "mod1": "ecl_pediment", "mod1b": null, "mod2": "ecl_hood", "modTop": "ecl_hood", "modTopB": null, "modGround": "grd_rect",
-    "balcony": null, "balconyShare": 0
+    "balcony": null, "balconyShare": 0, "seed": 15697
    }
   }
  },

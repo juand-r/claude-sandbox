@@ -128,7 +128,7 @@ and says "Look for the black canopy with our name".
 |---|---|---|
 | Place of the door | on the cut corner of Wesselényi utca and Rumbach Sebestyén utca, x 1525.8, z 142.3 (4.5 m of wall that look to 98 degrees) | the same. **The older notes asked for x 1522.8, z 147.6: that was only the gate that the rules of the game put into the wall beside the corner** |
 | Canopy | black, half round, 4.1 m wide, 1.55 m deep, band 3.28 to 3.92 m above the pavement, HOTEL MEMORIES and BUDAPEST in white on it, lit at night | a box of these sizes with straight corners |
-| Front | 19 axes of 2.77 m, ground floor 4.5 m high of cream stone with grooves and tall brown door-windows, upper storeys warmer beige, straight hoods, gables over the windows of the first floor | fields of the table of houses; the windows of the ground floor are square ones with a sill |
+| Front | 19 axes of 2.77 m, ground floor 4.5 m high of cream stone with grooves and tall brown door-windows, upper storeys warmer beige, straight hoods, gables over the windows of the first floor | fields of the table of houses; the windows of the ground floor are square ones with a sill. `seed`: the number of the lots of the house plus 64; with the old one the cream zone took the first floor too (`h.low` in `surfaces.js`, three of ten houses with grooves) |
 | Round bay over the door, blue frames in some windows, green gutters, LEVANTE with its awnings | yes | left to the model of the house (`handover/round6c.js`, group new-pest) |
 
 ### Small eating houses and wine bars of the old kind
