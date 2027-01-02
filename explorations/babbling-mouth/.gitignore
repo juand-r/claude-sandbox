@@ -8,3 +8,4 @@ page/data/words.txt
 # rendered from learned plans; made again by the programs
 film/*.mp4
 film/*.wav
+page/data/choir.wav

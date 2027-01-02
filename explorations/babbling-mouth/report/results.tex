@@ -5,6 +5,35 @@ A plan can also bend. A small learned table shifts the targets, the insistence a
 available. A hurried ``i'' need not travel as far as a long one.
 }
 
+\newcommand{\PRACTICE}{%
+Practice came in two forms. The first was trial and error. A sentence was spoken sixteen times. Once it was spoken with the plans as they were.
+In the other fifteen, every sound got its own small random variation. The listeners gave a verdict on every sound and on every word, so each variation was judged by what happened at its own place
+in the sentence. Every plan then moved a little toward its better variations. This began with nonsense syllables and went on to sentences.
+
+Trial and error is slow. A verdict says that one try was better than another. It does not say in which direction the tongue should move next.
+
+The second form removes this difficulty with an idea of Jordan and Rumelhart (1992). The learner first builds a model of its own body, and then uses it to work out how to move.
+The mouth spoke varied sentences for some minutes and kept its movements together with the sounds they made. A network, the inner model, learned to predict the sound spectrum from
+the movements. On new sentences its error was about 2~dB. The mouth then practised in its imagination: it planned a sentence, predicted the sound, and predicted what the
+listeners would say. Every step of that chain is a formula that can be differentiated. So one can calculate how each number in each plan has to change for the sentence to be understood better. Nothing is heard during this, and thousands of sentences pass
+in minutes.
+
+The large listeners need real sound, and the inner model gives only a spectrum. A copy of the small listener therefore learned to answer as the large ones do, and took their place in the imagination.
+
+Every result of imagined practice was then tested aloud, which here means with the full simulation of air and tissue. The inner model only gives advice. It makes no sound that anybody hears.
+
+Figure~\ref{fig:learning} shows the progress. The judge is Moonshine, a speech recogniser that took no part in the teaching. All stages speak the same 100 sentences with the same rhythm, the same melody and the same throat, so only the movements
+differ. With the best accidents of babbling \CUAccidents\% of the words were wrong, after the syllables \CUSyllables\%, and after an hour and a half of sentences \CUAloud\%. The first four minutes of imagined practice brought this
+to \CUImagineA\%, and the next rounds to \CUFinal\% (95\% interval \CUFinalLo\ to \CUFinalHi). For recordings of people reading the same sentences the same judge got \CUHuman\% wrong
+(\CUHumanLo\ to \CUHumanHi). Part of that remainder is a matter of spelling, such as ``mister'' against ``Mr''.
+
+\begin{figure}[t]\centering\includegraphics[width=\textwidth]{fig/learning}
+\caption{Learning. Blue: trial and error. Orange: rounds with the inner model. Shaded: 95\% intervals. The grey band is the interval for recordings of people reading the same 100 sentences.
+The horizontal axis counts every second of sound that the mouth made for practice, including the recordings from which the inner model learned.}\label{fig:learning}\end{figure}
+
+The steep fall at the start of each form of practice should not be read as a fair race between them. The inner model started from plans that trial and error had already made good.
+}
+
 \newcommand{\STAGES}{%
 \textbf{Babbling.} Four copies of the mouth moved at random, each on its own. Each random utterance was a string of eight arbitrary motor plans with arbitrary
 durations. In seven minutes of computing they produced 26 hours of noise. Whenever the first listener heard one of the 40 sounds in a piece of

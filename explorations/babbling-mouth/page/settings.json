@@ -27,7 +27,8 @@
    "name": "Imagination",
    "note": "After learning a model of its own mouth and practising in its head",
    "plans": "learn/stages/5_imagination.json",
-   "curve": "inner/im2.json"
+   "curve": "inner/im2.json",
+   "filmnote": "After it had learned to predict its own sounds"
   }
  ],
  "bodies": [
@@ -176,8 +177,8 @@
    [
     "macaque",
     "My throat was always good enough to talk.",
-    "A throat with the proportions of a macaque",
-    "Proportions after Fitch and others, 2016"
+    "With a macaque's proportions",
+    "After Fitch and others, 2016"
    ]
   ],
   "choir": [
