@@ -2,7 +2,7 @@
 
 This page is about going on with Budapest. How everything was made, and how to begin another city: `another_city/README.md`.
 
-2 January 2027: work goes on. Version 5.1.1 is published, version 6 is packed and being tested: see "Version 6: state on 2 January 2027" below. Earlier pauses: 23 December, 26 to 28 December, 29 December to 2 January.
+2 January 2027: work goes on. Version 6 is published since 03:54 UTC; the second part (richer buildings, houses after photographs, roofs, street life) is being made: see "Version 6: state on 2 January 2027" below. Earlier pauses: 23 December, 26 to 28 December, 29 December to 2 January.
 
 ## Published
 
@@ -49,7 +49,9 @@ On this branch 14 of 554 program tests fail, with the old and with the new `gl.j
 - The speed on a real graphics card. Only a software renderer was available. Counted work is in docs/ENGINE.md.
 - How the game sounds. Nobody has listened to it; the sounds were compared with recordings by measurement (docs/SOUND.md).
 
-## Version 6: state on 2 January 2027, 03:00 UTC
+Version 6 (2 January 2027, 03:54 UTC, artifact version 1798862084-b8cd, 471 files, 231.5 MiB) is made from commit 89a45b2e: new ground without false walls along the river, 35 more modelled buildings, signs and rooms that belong to their shops, Kádár étkezde after photographs, bridges without grass, kerbs and missing lane markings, coming down from a flight onto the street. Its packed city lies in the build folder of the lead (scratch folder, `r6/lead6/build`), made from `/home/user/budapest-build` by `ground_decks.py`, `decks.py`, `pack_ground.py`, `pack_game.py`, `pack_props.py`, `pack.py all`, `pack_lamps.py`; the release itself lies in the scratch folder under `p6`. Known faults that went online with it: the jam at Oktogon (repaired on branch `round6b-street`), two flights of stairs into the river, a stone heap on a lane of Raoul Wallenberg rakpart, people walking on the roadway of Róbert Károly körút.
+
+## Version 6: state on 2 January 2027, 04:00 UTC
 
 Everything below is on this branch (`claude/gallant-galileo-egxsnh`). **The program on this branch needs a city that is packed anew** (rooms, signs, shop fronts and ground have new forms); with the packed data of version 5 it does not run. To go back to what is published, take commit 6b7e1546 and the one file of version 5.1.1.
 
@@ -72,7 +74,7 @@ The whole city is packed for version 6 since 02:48 UTC (`/home/user/budapest-bui
 
 Next steps, in this order:
 
-1. Repair what the checkers and the lead find in the base, then publish it as version 6 (how: "Published" above; `another_city/scripts/pub.py` makes the lists).
+1. Done: the base is online as version 6.
 2. When four or so helpers have finished: start `docs/handover/round6c.js`, about nine helpers at a time.
 3. Join the branches (`round6b-...`), copy the models of the helpers to `web/data/landmarks`, pack the city a second time. Work in a copy of the build: the private builds of the helpers lie on top of `/home/user/budapest-build`, which must not change while they are mounted.
 4. Tests, a look with fresh eyes at tier low, publish, bring `handover/issues.md` and the record (`another_city/`) up to date.

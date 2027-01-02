@@ -45,7 +45,7 @@ finished ground. So after a change of the heights of the ways: `python terrain_r
 everything after it again, and those regions that changed); `python terrain_grid.py`, `python terrain_strips.py`; then `bash pack_all.sh` from its first step.
 
 The packed regions and landmarks go to `web2/` in the build folder, everything else to `web/data/`.
-`node tools/release.mjs <folder>` then copies the game with all its data into one folder that any static web server can serve (version 5.1: 236.6 MB in 462 files).
+`node tools/release.mjs <folder>` then copies the game with all its data into one folder that any static web server can serve (version 6: 242.7 MB in 471 files).
 
 ## Where to read on
 

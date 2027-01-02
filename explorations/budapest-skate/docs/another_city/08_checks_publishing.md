@@ -363,7 +363,7 @@ Ask before you: make a page public or change who can see it; publish anywhere el
 
 ## 7. The published versions
 
-December 2026, times in UTC; commits in [../HANDOVER.md](../HANDOVER.md).
+December 2026 and January 2027, times in UTC; commits in [../HANDOVER.md](../HANDOVER.md).
 
 | Version | When | Files, size | New | Answer of the person |
 |---|---|---|---|---|
@@ -372,11 +372,13 @@ December 2026, times in UTC; commits in [../HANDOVER.md](../HANDOVER.md).
 | 3 | 26th, 14:09 | 446, 221.8 MB | houses, streets, ground, trees, speed, white paper | loved it; saw leaves tremble in flight |
 | 4 | 26th, 19:23 | 452, 236.2 MB | railings that stop one, night, shops, first load, squares | made the page public |
 | 5 | 26th, 20:39 | 453, 236.5 MB | light, bridges, houses, far trees, no freezing at vaults | liked it; a day later the list of four faults (section 5) |
-| 5.1 | 28th, 18:00 | 462, 236.6 MB | map drawn by the graphics chip, less memory on tablets, way back after a lost picture | asked to open the map on the tablet; no answer yet |
+| 5.1 | 28th, 18:00 | 462, 236.6 MB | map drawn by the graphics chip, less memory on tablets, way back after a lost picture | "something broke" on the tablet at the start |
+| 5.1.1 | 29th, 03:08 | 462, 236.6 MB | waits for a graphics chip that has not finished its programs | none yet |
+| 6 | 2 January, 03:54 | 471, 242.7 MB | ground without false walls, 35 more buildings, signs and rooms that fit their shops, bridges, the way down from a flight | |
 
 ## 8. What was never checked, and what to check earlier
 
-Never checked: everything in the right column of the table in section 1.1, a real phone, a gamepad, and version 6 as a whole (pages, views, robots; see [../HANDOVER.md](../HANDOVER.md)).
+Never checked: everything in the right column of the table in section 1.1, a real phone, a gamepad. Of version 6 about 85 views, 31 test files on the packed city and 22 of the 40 tasks had been looked at when it went online; the rest was still running ([../HANDOVER.md](../HANDOVER.md)).
 
 A next project gets most of it on the first day. Send the person the first region and ask: Does it jerk? Can you open the town map three times? How does it sound? Where did a friend stop who does not know the game?
 
