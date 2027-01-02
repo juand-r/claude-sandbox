@@ -1,7 +1,7 @@
 """Telephone exchange of Jozsefvaros, Horvath Mihaly ter 17, Budapest (1917; a hotel today).  Red brick and pale stone: a high block with two gables, a wall over the gate, a lower block with a great window, reliefs and statues.
 
 Looked up: outline and year from OpenStreetMap, height of the ground from the terrain of the city.
-Measured: the whole front on the square in four photographs of 2021, whose cameras were found together from the joint with number 16, the corner of Nemet utca and the far end of number 16; places agree within 0.2 m.
+Measured: the whole front on the square in four photographs of 2021, whose cameras were found together from the joint with number 16, the corner of Nemet utca and the far end of number 16; places agree within 0.2 m, on the ground floor of the high block only within 0.5 m (each window stands under the strip of windows above it).
 Seen: gables, roof, gate, balconies, reliefs, grilles in 20 photographs of 2021.
 Guessed: front on Nemet utca, courts and everything behind the first 9 m, roofs there, faces and postures of the figures.
 """
@@ -27,10 +27,12 @@ ROWS = ((12.1, 1.84), (15.62, 2.12), (19.36, 2.1))                          # si
 GALLERY, EAVE, PARAPET = (23.15, 25.17), 26.44, 27.26
 MAIN_DEEP, RIDGE = 9.2, (9.6, 21.35, 5.3, 34.0)                             # depth of the high block; ends of its ridge, its place in the depth and height
 GREAT = (-11.45, 2.79, 11.08, 15.35, 1.92)                                  # great window: middle, half width, sill, where its arch begins, rise
+GROUPS = (8.39, 12.75, 17.32)                                              # middles of the piers between the ground floor windows of the high block
 ARCHES = (-14.4, -11.4, -8.3)                                               # ground floor windows below it
 WEST_EAVE, LOW_EAVE = 20.4, 13.2
 LAP = -0.12                                                                 # the brick reaches this far behind the stone that stands before it, so that no slit is left at its edges
-GATE = (0.77, 3.1, 3.4, 3.4)                                                # mouth of the gate: middle, half width, where the arch begins, rise
+PIER, STONE_EDGE = 2.9, [(3.65, 7.6), (4.1, 9.42)]                           # right jamb of the gate; slanting edge of the stone wall beside the brick
+GATE = (0.15, 2.75, 3.6, 2.8)                                                # mouth of the gate: middle, half width, where the arch begins, rise
 
 
 def materials(k):
@@ -247,7 +249,7 @@ def bird(k, x, z):
 
 def high_block(k):
     a, b = BLOCK, JOINT
-    low = a + 0.68                                                            # the stone wall stands out beside the gate
+    low = STONE_EDGE[1][0]                                                    # the stone wall begins beside the gate
     strips = [strip(k, x, 25.82, ROWS, "rosettes", 22.97) for x in ENDS] + [strip(k, x, 22.02, ROWS[:2], "key", 19.36) for x in MIDS]
     ga, gb = ENDS[0] + 3.2, ENDS[1] - 3.2
     lines = [gable_lines(k, x) for x in ENDS]
@@ -275,10 +277,10 @@ def high_block(k):
         balcony(k, x)
     gallery(k)
     # stone wall of the two lowest floors
-    windows = [(x, 1.37) for x in (5.39, 10.05, 14.68, 19.33)]
+    windows = [(x, 1.36) for x in (ENDS[0], *MIDS)]
     pairs = [Row(tuple(q for x in (*MIDS, ENDS[0], ENDS[1]) for q in (x - 0.77, x + 0.77)), 7.68, 0.72, 1.88, frame=0, sill=0.1, bars=(1, 0.3, 1))]
     shapes = [bow(x, h, SILL, 4.85, 1.35, (12, 6, 4)[k.lod]) for x, h in windows]
-    gate = bow(24.14, 1.67, FOOT, 4.4, 1.64, (12, 8, 6)[k.lod])
+    gate = bow(ENDS[1], 1.67, FOOT, 4.4, 1.64, (12, 8, 6)[k.lod])
     with k.use("stone"), k.at(0, -0.05, 0):
         s.front(k, b, FOOT, STONE, pairs if k.lod < 2 else [], gates=[*shapes, gate] if k.lod < 2 else [gate], depth=0.3, back=0.45, x0=low)
     if k.lod == 2:
@@ -294,30 +296,37 @@ def high_block(k):
         lv.poly_face(k, gate, 2.2)
     with k.use("iron"):
         if k.lod < 2:
-            s.slab(k, 22.4, 25.9, 4.2, 4.34, 0.06, y=0.4)
-            lv.poly_face(k, s.disc(24.14, 5.05, 0.42, 10), 0.36)
-    plinth(k, low, 22.2, [5.39, 10.05, 14.68, 19.33]); plinth(k, 26.1, b, [])
+            s.slab(k, 22.5, 26.0, 4.2, 4.34, 0.06, y=0.4)
+            lv.poly_face(k, s.disc(ENDS[1], 5.05, 0.42, 10), 0.36)
+    plinth(k, PIER, 22.3, [ENDS[0], *MIDS]); plinth(k, 26.2, b, [])
     if k.lod == 2:
         return
-    s.wedges(k, 24.14, 4.4, 1.67, 2.6, 13, -0.14, "trim", 1.64)
+    s.wedges(k, ENDS[1], 4.4, 1.67, 2.6, 13, -0.14, "trim", 1.64)
     with k.use("trim"):
-        s.slab(k, 22.6, 25.7, 7.1, 7.45, 0.2)
+        s.slab(k, 22.7, 25.8, 7.1, 7.45, 0.2)
         for x in (*MIDS, *ENDS):                                               # thick half column between the two windows
             if k.lod == 0:
                 with k.at(x, -0.04, 7.68):
                     k.lathe([(0.4, 0), (0.4, 0.14), (0.31, 0.22), (0.29, 1.3), (0.35, 1.36), (0.37, 1.75), (0.45, 1.9)], 8, a0=180, a1=360)
                 s.slab(k, x - 1.3, x + 1.3, 7.5, 7.68, 0.16)
-        for x in (12.37, 17.0):                                                # pillars between the arches with a carved head
-            s.slab(k, x - 0.5, x + 0.5, SILL, 5.6, 0.16, bottom=False)
+        s.slab(k, GROUPS[1] - 0.55, GROUPS[1] + 0.55, SILL, 5.6, 0.12, bottom=False)
+        for x in (GROUPS[0], GROUPS[2]):                                       # pairs of short thick columns between the arches
+            s.slab(k, x - 0.66, x + 0.66, 4.85, 5.3, 0.3)
+            for q in (-0.33, 0.33):
+                if k.lod == 0:
+                    with k.at(x + q, -0.02, SILL):
+                        k.lathe([(0.32, 0), (0.32, 0.14), (0.25, 0.24), (0.25, 1.6), (0.3, 1.66), (0.26, 1.76), (0.33, 2.3), (0.33, 2.43)], 8, a0=180, a1=360)
+                else:
+                    s.slab(k, x + q - 0.25, x + q + 0.25, SILL, 4.85, 0.25, top=False, bottom=False)
     with k.use("rustic"):
-        s.slab(k, low, 3.98, SILL, SILL + 2.12, 0.2, bottom=False)
+        s.slab(k, PIER, 4.9, SILL, SILL + 2.35, 0.2, bottom=False)
     if k.lod == 0:
-        for x in (12.37, 17.0):
-            cv.carve(k, [*cv.put(cv.child(), -0.32, 0.0, 1.15), *cv.put(cv.child(), 0.32, 0.0, 1.15), *cv.put(cv.leaves(0.3, 3, 110), 0, -0.2, turn=180)], 340, "relief", x, 5.5, -0.1)
-        for x in (12.6, 17.3, 21.75):
+        for x in (GROUPS[0], GROUPS[2]):
+            cv.carve(k, [*cv.put(cv.child(), -0.32, 0.0, 1.0), *cv.put(cv.child(), 0.32, 0.0, 1.0)], 300, "relief", x, 5.3, -0.12)
+        for x in GROUPS:
             bird(k, x, 8.75)
-        for x in (8.0, 12.37, 17.0, 21.8):
-            cv.carve(k, cv.put(cv.rose(0.24, 7), 0, 0), 60, "relief", x, 4.35 if x in (8.0, 21.8) else 6.6, -0.05)
+        for x in (GROUPS[1], 21.95):
+            cv.carve(k, cv.put(cv.rose(0.24, 7), 0, 0), 60, "relief", x, 6.1, -0.05)
 
 
 def grilles(k, shapes):
@@ -396,44 +405,42 @@ def high_roof(k):
 def gate_wall(k):
     """Brick wall over the gate of the court, its deep arch and the iron gate."""
     m, half, spring, rise = GATE
-    a, b = RIGHT, BLOCK + 0.68
+    a, b = RIGHT, STONE_EDGE[1][0]
     n = (14, 8, 6)[k.lod]
-    mouth, inner = bow(m, half, FOOT, spring, rise, n), bow(m, 2.55, FOOT, 3.3, 2.7, n)
-    ring = bow(m, half + 1.0, FOOT, spring, rise + 1.65, n)
-    stone = ring.union(sbox(a, FOOT, b, 5.2)).intersection(sbox(a, FOOT, b, 9))
+    mouth, inner = bow(m, half, FOOT, spring, rise, n), bow(m, 1.95, FOOT, 3.5, 2.4, n)
+    ring = bow(m, half + 1.0, FOOT, spring, rise + 1.95, n)
+    stone = unary_union([ring, sbox(a, FOOT, b, 5.2), Polygon([(PIER, 4), (b, 4), STONE_EDGE[1], STONE_EDGE[0], (PIER, 7.0)])]).intersection(sbox(a, FOOT, b, STONE_EDGE[1][1]))
     with k.use("trim"):
         lv.poly_face(k, stone.difference(mouth), -0.05)
     with k.use("brick"):
-        lv.poly_face(k, sbox(a, 4.0, BLOCK, 11.3).difference(behind_of(stone)), 0)
-    with k.use("stone"):                                                       # the stone wall of the high block begins over the arch
-        lv.poly_face(k, sbox(BLOCK, 4.0, b, STONE).difference(stone), -0.05)
+        lv.poly_face(k, unary_union([sbox(a, 4.0, BLOCK, 11.3), sbox(BLOCK, 4.0, b, STONE)]).difference(behind_of(stone)), 0)
     with k.use("coping"):
         s.slab(k, a, BLOCK, 11.3, 11.9, 0.28)
     with k.use("stone"):                                                       # splayed reveal, wall behind it seen from the court
         t = np.linspace(0, math.pi, n + 1)
         p = [(m + half, FOOT), *[(m + half * math.cos(q), spring + rise * math.sin(q)) for q in t], (m - half, FOOT)]
-        g = [(m + 2.55, FOOT), *[(m + 2.55 * math.cos(q), 3.3 + 2.7 * math.sin(q)) for q in t], (m - 2.55, FOOT)]
+        g = [(m + 1.95, FOOT), *[(m + 1.95 * math.cos(q), 3.5 + 2.4 * math.sin(q)) for q in t], (m - 1.95, FOOT)]
         lv.quads(k, [[(p[i][0], -0.05, p[i][1]), (p[i + 1][0], -0.05, p[i + 1][1]), (g[i + 1][0], 1.95, g[i + 1][1]), (g[i][0], 1.95, g[i][1])] for i in range(len(p) - 1)])
-    with k.use("brick"), k.along((BLOCK + 0.68, 1.95), (RIGHT, 1.95)) as L:
-        lv.poly_face(k, sbox(0, FOOT, L, 11.9).difference(Polygon([(b - x, z) for x, z in inner.exterior.coords])), 0)
+    with k.use("brick"), k.along((BLOCK, 1.95), (RIGHT, 1.95)) as L:
+        lv.poly_face(k, sbox(0, FOOT, L, 11.9).difference(Polygon([(BLOCK - x, z) for x, z in inner.exterior.coords])), 0)
     with k.use("trim"):
         lv.quads(k, [[(a, 0, 11.9), (BLOCK, 0, 11.9), (BLOCK, 1.95, 11.9), (a, 1.95, 11.9)]])
     with k.use("bars"):
         lv.poly_face(k, inner.intersection(sbox(-9, 0.05, 9, 9)), 1.74)
     with k.use("iron"):
         for z in (2.9, 4.1) if k.lod < 2 else ():
-            s.slab(k, m - 2.5, m + 2.5, z, z + 0.1, 0.05, y=1.74)
+            s.slab(k, m - 1.9, m + 1.9, z, z + 0.1, 0.05, y=1.74)
     if k.lod:
         return
     with k.use("trim"):                                                        # post of the small door with a child on it
-        with k.at(m + 1.25, 1.35, 0):
+        with k.at(m + 0.8, 1.35, 0):
             k.box(0.46, 0.46, 0.5); k.lathe([(0.23, 0.5), (0.19, 0.6), (0.19, 2.6), (0.28, 2.75), (0.28, 2.9)], 8); k.box(0.62, 0.5, 0.42, z=2.9)
-        k.box(1.5, 0.4, 0.42, m + 2.0, 1.35, 2.9, bottom=True)
-    cv.carve(k, cv.child(seated=False), 260, "relief", m + 1.25, 3.3, 1.35, 1.25, wall=9)
+        k.box(1.2, 0.4, 0.42, m + 1.55, 1.35, 2.9, bottom=True)
+    cv.carve(k, cv.child(seated=False), 260, "relief", m + 0.8, 3.3, 1.35, 1.25, wall=9)
     with k.use("iron"):                                                        # two arms with the cable of a lamp before the wall
-        for x in (-1.6, 1.5):
+        for x in (-0.9, 1.45):
             s.slab(k, x - 0.05, x + 0.05, 10.35, 10.8, 0.5)
-    pts = [(-1.6 + 3.1 * i / 8, -0.48, 10.6 - 1.55 * math.sin(math.pi * i / 8)) for i in range(9)]
+    pts = [(-0.9 + 2.35 * i / 8, -0.48, 10.6 - 1.35 * math.sin(math.pi * i / 8)) for i in range(9)]
     with k.use("iron"), k.nocollide():
         k.tube(pts, 0.035, 4)
 
@@ -496,12 +503,12 @@ def west_block(k):
     with k.use("stone"):
         lv.poly_face(k, sbox(a, FOOT, b, 2.05), -0.05)
     grilles(k, shapes)
-    plinth(k, a, b + 0.5, [ARCHES[0], ARCHES[2]])
+    plinth(k, a, b + 0.27, [ARCHES[0], ARCHES[2]])
     if k.lod < 2:
         with k.use("rustic"):
-            s.slab(k, a, -15.5, SILL, 4.57, 0.2); s.slab(k, -7.2, b + 0.5, SILL, 4.57, 0.2)
+            s.slab(k, a, -15.5, SILL, 4.57, 0.2); s.slab(k, -7.2, b + 0.27, SILL, 4.57, 0.2)
         with k.use("trim"):
-            s.slab(k, a, -15.5, 4.57, 4.72, 0.26); s.slab(k, -7.2, b + 0.5, 4.57, 4.72, 0.26)
+            s.slab(k, a, -15.5, 4.57, 4.72, 0.26); s.slab(k, -7.2, b + 0.27, 4.57, 4.72, 0.26)
     if k.lod == 0:
         with k.use("trim"):
             for q in ((ARCHES[0] + ARCHES[1]) / 2, (ARCHES[1] + ARCHES[2]) / 2):   # short thick columns between the arches
@@ -595,15 +602,11 @@ def behind(k):
         plain(p, q, top, n)
     plain((27.0, 9.2), (26.27, 24.45), top, 0); plain((26.27, 24.45), (25.7, 66.5), top, 9); plain((25.7, 66.5), (-1.3, 66.5), top, 6); plain((-1.3, 71.1), (-22.9, 71.4), west, 5); plain((-22.9, 71.4), (-28.97, 71.55), LOW_EAVE + 1.02, 0); plain((-22.5, 8.5), (LEFT, 8.5), west, 0, LOW_EAVE); plain((-1.3, 66.5), (-1.3, 71.1), west, 0)
     with k.use("flat"):
-        for r in ([(RIGHT, 1.9), (BLOCK + 0.68, 1.9), (BLOCK + 0.68, 9.2), (6.8, 9.2), (6.8, 26.1), (-1.35, 26.1), (-1.35, 13.6), (RIGHT, 8.5)], [(-1.5, 38.1), (7.4, 38.1), (7.2, 53.9), (-1.7, 53.9)]):
+        for r in ([(RIGHT, 1.9), (BLOCK, 1.9), (BLOCK, 9.2), (6.8, 9.2), (6.8, 26.1), (-1.35, 26.1), (-1.35, 13.6), (RIGHT, 8.5)], [(-1.5, 38.1), (7.4, 38.1), (7.2, 53.9), (-1.7, 53.9)]):
             k.flat(r, 0.05)
     # sides and back of the high block
     with k.use("brick"), k.along((BLOCK, MAIN_DEEP), (BLOCK, 0)) as L:
-        s.front(k, L, 9.0, EAVE, [Row((2.9,), z, 2.4, 2.1, frame=0.25, sill=0.1, bars=(3, 0.36, 1)) for z in (12.1, 15.62, 19.36, 22.97)], depth=0.2)
-    with k.use("stone"):                                                       # below, the passage is as wide as its mouth
-        k.flat([(BLOCK, 1.95), (BLOCK + 0.68, 1.95), (BLOCK + 0.68, MAIN_DEEP), (BLOCK, MAIN_DEEP)], 9.0, up=False)
-        with k.along((BLOCK + 0.68, MAIN_DEEP), (BLOCK + 0.68, 1.95)) as L:
-            lv.poly_face(k, sbox(0, FOOT, L, 9.0), 0)
+        s.front(k, L, FOOT, EAVE, [Row((2.9,), z, 2.4, 2.1, frame=0.25, sill=0.1, bars=(3, 0.36, 1)) for z in (8.2, 12.1, 15.62, 19.36, 22.97)], depth=0.2)
     with k.along((BLOCK, MAIN_DEEP), (BLOCK, 0)) as L:
         with k.use("coping"):
             s.mould(k, [(0, 0), (L, 0)], 0.4, EAVE - 25.68, 25.68)

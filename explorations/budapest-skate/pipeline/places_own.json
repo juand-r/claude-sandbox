@@ -56,6 +56,10 @@
     {"form": "plate", "at": [14.38, -0.31, 6.18], "yaw": 0.0, "w": 1.5, "h": 1.1, "colour": "enamel_white", "text": "PETŐFI SÁNDOR", "sub": "1848", "face": "serif", "depth": 0.01}
    ]
   },
+  "telephone_exchange": {"name": "Kozmo Hotel Suites & Spa", "instead_of": ["r18224460"], "signs": [
+    {"form": "letters", "at": [3.9, -0.21, 3.62], "yaw": 0.0, "w": 1.05, "h": 0.2, "colour": "black", "text": "KOZMO", "face": "serif", "depth": 0.02, "light": "none"}
+   ]
+  },
   "erkel_theatre": {
    "name": "Erkel Színház", "instead_of": ["w26829510"],
    "signs": [

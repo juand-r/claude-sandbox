@@ -179,7 +179,7 @@ Compared with the photograph of 2014 (front; the camera is good to about 0.3 m) 
 Curved travertine front with seven tall windows over a white canopy, stair blocks, fan-shaped hall with a metal roof, white stage block with a round turret. 1911 by Dezső Jakab, Marcell Komor and Géza Márkus; hall rebuilt 1951 to 1952 (Oszkár Kaufmann), plain front and foyers 1959 to 1961 (Iván Kotsis).
 Compared with three photographs of 2016 and 2017 whose cameras agree within a few pixels (front, stair blocks) and one of the west side (by proportion, about 0.5 m; windows along the wall up to 3 m off). Left out: the letters ERKEL and the posters. In July 2025 a white sheet with lettering hung before the front; the model shows the stone. The outline of the map leaves out the low wings beside the hall; the model has them. Guessed: back, east side of the stage, blocks on its roof.
 
-**Second round, January 2027.** Tall windows of two by four panes between thick light bars, wide shallow windows under the edge of the roof, travertine with single yellower and browner slabs, glass front with its doors under the canopy and lamps in its underside, two flags on the canopy, thin edge of the roof, aerials, pipes. The far level has 620 triangles (limit 500 for a house, 900 for a theatre). Left out: the posters between the windows, which change. Still guessed: back, east side of the stage.
+**Second round, January 2027.** Tall windows of two by four panes between thick light bars, wide shallow windows under the edge of the roof, travertine with single yellower and browner slabs, glass front with its doors under the canopy and lamps in its underside, two flags on the canopy, thin edge of the roof, aerials, pipes. Paving round the theatre: the map has one lawn from the wall to the streets, the photographs and the aerial photograph of 2016 show dark grey paving stones with a pale kerb; the model brings this floor itself, with eight benches, a poster column without posters and three white poles (places read with the solved camera of photograph 14; two benches by symmetry). The far level has 620 triangles (limit 500 for a house, 900 for a theatre). Left out: the posters between the windows, which change. Still guessed: back, east side of the stage.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -205,7 +205,7 @@ Seen in the photographs of 2021 (street front) and 2010 (round front): number of
 ## Telephone exchange of Józsefváros, Horváth Mihály tér 17 (new in January 2027)
 
 One of the finest fronts of the square, 35 m from the church of Saint Joseph: red brick and pale stone, a high block with two gables of woven white stone, a gallery of short thick columns and a slate roof with an iron crest; a low wall over the gate of the court; a block with one great window, reliefs and two groups of statues. Today a hotel (the sign stands in the layer of names, not in the model). The map gives this house three floors and eaves at 14.4 m, so an anonymous low house stood there, and the rules for ordinary houses know neither gables nor reliefs nor an open gate. `replaces` r18224460.
-Measured: the front, in four photographs of 2021 whose cameras were found together from the joint with number 16, the corner of Német utca and the far end of number 16; places agree within about 0.2 m. Seen: gables, roof, gate, balconies, reliefs and grilles in sixteen photographs. Guessed: front on Német utca, courts and everything behind the first nine metres, the roofs there, faces and postures of the figures. Year 1917 from the map; architect: no source opened, so none is given.
+Measured: the front, in four photographs of 2021 whose cameras were found together from the joint with number 16, the corner of Német utca and the far end of number 16; places agree within about 0.2 m, on the ground floor of the high block only within about half a metre. Seen: gables, roof, gate, balconies, reliefs and grilles in sixteen photographs. Guessed: front on Német utca, courts and everything behind the first nine metres, the roofs there, faces and postures of the figures. Year 1917 from the map; architect: no source opened, so none is given.
 
 | photograph (Wikimedia Commons) | taken | maker | licence |
 |---|---|---|---|
@@ -231,6 +231,7 @@ Measured: the front, in four photographs of 2021 whose cameras were found togeth
 * **Erkel theatre:** five silver letters 1.5 m high between the two rows of windows, as in the photographs of 2016 and 2017.
 * **Corvin cinema:** orange CORVIN MOZI on the white gable and on the porch of the south side, as in 2010 and 2014. The two boards on the roof carry "MA A MOZIBAN" and "HAMAROSAN" (today in the cinema, coming soon): this is an invention, in place of film posters that change and have owners.
 * **Bedő house:** green board of the museum beside the left shop, as in 2015.
+* **Telephone exchange:** small dark letters KOZMO on the rough stone pier beside the gate, as in 2021; the large automatic sign of the hotel is left out.
 
 ## Neighbours read from photographs (docs/facades.json, landmark_facades)
 
