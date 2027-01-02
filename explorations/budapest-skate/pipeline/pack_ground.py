@@ -134,7 +134,7 @@ def join_decks(r, box):
                     attr += [like] * len(corner)
 
 
-def region_ground(rx, rn):
+def region_ground(rx, rn, height):
     """-> polygons, class codes, numbers of the looks, words of the map for the surface, heights over the carriageway, everything else of the region"""
     r, box = load_part(rx, rn), shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
     join_decks(r, box)
@@ -143,6 +143,8 @@ def region_ground(rx, rn):
         for c, items in r.get("poly" + tail, {}).items():
             for g, (s, l) in zip(items, r["attr" + tail][c]):
                 polys.append(g), code.append(P.GROUND_CODE[c]), look.append(ground_look.NUMBER[ground_look.look(c, s)]), word.append(s), lift.append(l)
+    for g, k in in_landmarks.edges(box, np.array(polys, object), np.array(code) != P.GROUND_CODE["water"], height):
+        polys.append(g), code.append(code[k]), look.append(look[k]), word.append(word[k]), lift.append(lift[k])
     for g in in_landmarks.bare(box, np.array(polys, object)) + holes(box, np.array(polys, object)):      # yards inside landmarks, floors under roofs, light shafts
         polys.append(g), code.append(P.GROUND_CODE["court"]), look.append(ground_look.NUMBER[ground_look.look("court", "unknown")]), word.append("unknown"), lift.append(kerbs.PAVEMENT)
     return np.array(polys, object), np.array(code), np.array(look), np.array(word, object), np.array(lift, float), r
@@ -373,7 +375,7 @@ class Ground:
 
     # ---- the earth ----
     def region(self, rx, rn):
-        polys, code, look, word, lift, r = region_ground(rx, rn)
+        polys, code, look, word, lift, r = region_ground(rx, rn, self.terrain.height)
         t, m = self.terrain, self.parts.pop((rx, rn), None) or Mesh(rx, rn)
         box = shapely.box(rx * P.REGION, rn * P.REGION, (rx + 1) * P.REGION, (rn + 1) * P.REGION)
         cuts = self.cuts[shapely.intersects(self.cuts, box)] if len(self.cuts) else []
