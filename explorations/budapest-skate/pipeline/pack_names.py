@@ -540,6 +540,25 @@ def landmark_signs(signs, region):
     return n
 
 
+def landmark_signs(signs, region):
+    """What places_own.json hangs on the landmarks of this region.  -> number of signs"""
+    n = 0
+    for model, q in O.on_models():
+        place = json.loads((common.DATA / "landmarks" / f"{model}.json").read_text())["place"]
+        t, r, (x, y, z) = np.radians(place["yaw"]), np.radians(q["yaw"]), q["at"]
+        at = np.array([place["x"] + x * np.cos(t) - y * np.sin(t), -place["z"] + x * np.sin(t) + y * np.cos(t)])
+        if tuple(np.floor(at / P.REGION).astype(int)) != tuple(region):
+            continue
+        looks, w, h, single = np.array([np.sin(r) * np.cos(t) + np.cos(r) * np.sin(t), np.sin(r) * np.sin(t) - np.cos(r) * np.cos(t)]), q["w"], q["h"], q["form"] == "letters"
+        if single:                                                  # the board that names_text.js puts round letters of this height
+            h = h / CAPITALS
+            w += 2 * (0.1 + 0.12 * h)
+        signs.add(at, place["y"] + z, looks, w, h, R.FORM_OF[q["form"]], face=R.FACES.index(q.get("face", "plain")), text=q["text"], sub=q.get("sub", ""), third=q.get("third", ""), colour=q["colour"],
+                  seed=O.SEEDS[q.get("light", "letters")], out=q.get("depth", 0.04), depth=q.get("depth", 0.04), sky=255 if z > HIGH_UP else None)
+        n += 1
+    return n
+
+
 def shops(signs, region, walls, mine, surface, fronts):
     """Signs of all shops.  mine: rows of the shops of the map in this region; fronts: what pack_shops.py has decided (names_walls.read_fronts)"""
     s, kinds, texts = objects()["shop"], code("shop"), shop_names()

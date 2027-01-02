@@ -101,6 +101,13 @@ How to add one:
 3. A front that no piece shows becomes a piece in `pipeline/modules/ground.py` (section "Pieces of single houses" of `FACADE_PIECES.md`), a room an entry at the end of `trades.js` and of `outfits.js` (`inOrder: true` where each thing has its place), its things go into `pipeline/rooms/own.py`.
 4. Run `facade_table.py`, `pack_buildings.py`, `pack_shops.py`, `pack_names.py words`, `pack_names.py`, `pack.py all`; for a new thing in the room `pack_rooms.py` before.
 
+Signs on models: a landmark carries no name of today in its shape. What hangs on it stands in the part "landmarks" of the same table: letters on a frieze, along an arch, on an iron frame on the roof or over a canopy, a white cloth on a
+balcony. `instead_of` names the shops of the map whose signs these are, so that the rules hang nothing for them a second time. The place is given in the frame of the model, in metres; find it with the preview of the model beside the
+photograph. Afterwards run `pack_names.py words`, `pack_names.py` and `pack.py near`.
+
+A new word or a new colour in the tables of signs changes the check that the game makes between `names/words.bin` and the signs of a region. After such a change `pack_names.py words`, `pack_names.py` and `pack.py near` must run
+for all regions, not only for the one with the new sign: a region with older signs stops the game with an error.
+
 ### Kádár étkezde, Klauzál tér 9 (map: n2317052576, house r18298518)
 
 Looked at: three photographs of the room (one of them looks out through the entrance, a certificate for 2026 hangs in another) and one of the front that the owner of the game sent in December 2026; the one of the front comes from the web, maker and year unknown,

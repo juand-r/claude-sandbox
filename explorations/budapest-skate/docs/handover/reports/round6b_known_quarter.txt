@@ -1,0 +1,66 @@
+Report of a helper, 2 January 2027. $S is the scratchpad of the session, its pictures may be gone.
+
+branch: round6b-known-quarter
+commit: 01426f51408b7a24cf3be1957f7be4b1d910db49 (20 commits on top of claude/gallant-galileo-egxsnh, among them cherry-picked ones of other owners; everything committed, nothing pushed)
+worktree: /home/user/claude-sandbox/.claude/worktrees/wf_f4a68302-2c5-4/explorations/budapest-skate
+done: 
+  - what: All seven models gone over: operetta_theatre, kazinczy_synagogue, rumbach_synagogue, parizsi_nagyaruhaz, drechsler_palace, urania_theatre, mai_mano_house. New are painted window frames with posts and curtains, coloured and jointed stone, capitals, consoles, hoods and garlands in relief, real railings, figures, doors, poster cases, lamps, flags, awnings, dormers and roof crests.
+    cause: The first round had dark holes with thin bars for windows, pale even walls and ornament as flat as paper.
+    checked: Photograph, old model and new model rendered from the same place with the same angle at tier low: compare_<key>.jpg. Also rendered at dusk (21 h), at night (23 h) and at levels 1 and 2 from about 150 m and 550 m. The list missing.md has one line still open and a few ticked lines that name parts left out.
+  - what: Four new models for neighbours that the rules for houses cannot show: lobl_house (Nagymező utca 26), thalia_theatre (Nagymező utca 22-24), rakoczi_23 (left of the Uránia, with the iron frame and the letters SZTÁR on the roof), rakoczi_18 (bank house by Béla Lajta, opposite the Uránia).
+    cause: The rules showed grey standard houses there. In reality they are a red brick house with white stucco, a theatre with a green marble base, a brown house with giant pilasters and a brick house with carved plates and glass bands. Everybody sees them beside the theatres.
+    checked: Street views by day in my private packed city, before and after from the same place, beside the photograph: compare_<key>.jpg of the four. The houses they replace are gone there.
+  - what: Neighbours that the rules can show: 11 new entries and 5 corrected ones in docs/facades.json (landmark_facades). The last is Rákóczi út 19, right of the Uránia, now ochre with rich stucco, green windows and a long balcony.
+    cause: These houses had no reading of their own or a wrong one. Rákóczi út 19 stood only in a list of descriptions without effect, so the rules had made it pale grey with heavy patches.
+    checked: facade_rules_test.py all ok. Rákóczi út 19 is ochre beside the Uránia in the street view.
+  - what: Names of today moved to the layer of signs (places_own.json, part landmarks): Operetta, Thália, Löbl house, Mai Manó, Uránia, SZTÁR on its roof frame. The letters of the Uránia are now grey like stone, and the board of its café no longer hangs inside the balcony.
+    cause: The letters of the Uránia were gold and hardly readable at tier low. The café stood in the map as a shop of its own, so the rules hung a second board.
+    checked: Street view of the Uránia after packing: letters grey and readable, no board. places_own_test.py all six ok. names_text.test.mjs passes for the four regions packed with the new words (15,406 signs, at most 0.7 cm beyond a board).
+  - what: Faults of light and shape found in the real renderer: sky seen through the frieze of Kazinczy and of the Löbl house at level 1, black and white stones on Rumbach at dusk, V-shaped dark streaks on Drechsler at level 1, attic windows of the bank house 12 m out of place.
+    cause: The kit leaves out parts thinner than 0.1 m at levels 1 and 2. Baked light is kept in the corners of faces, and corners hidden behind other parts turn black.
+    checked: Rendered again after the repair: none of these faults is seen any more.
+  - what: Measured eaves of five neighbours in pipeline/buildings_byhand.py: Andrássy út 37 (21.8 m) and 41 (22.0 m), Rákóczi út 16 (25.7 m, 7 storeys) and 19 (24.0 m), Rumbach Sebestyén utca 9 (13.1 m, 3 storeys).
+    cause: The map gave wrong numbers of storeys or none.
+    checked: Measured in photographs with the landmark beside them as the ruler. NOT yet seen in the game: they take effect only after buildings.py from assemble, which I did not run.
+  - what: Solid shapes and ways
+    cause: Task step: tests for my models.
+    checked: tests/landmark_solids.py for the eleven final files: 0 m2 open, 0 invisible, 0 gaps. tests/landmark_ways.test.mjs: 34 of 34 pass.
+open: 
+  - tests/names_text.test.mjs fails in my private build when it reads all regions (error: the typeface plate has no glyph "<"). Cause: only the four regions 1,0, 1,-1, 0,0 and 0,-1 were packed with the new words there, all others still carry the older ones. It must be run again after the lead has packed the signs of all regions.
+  - The new heights of the five neighbours were not seen in the game (see done). Rákóczi út 19 is still 21.6 m high in my pictures, in reality about 24 m.
+  - Operetta: the rope of fruit at the crown of the big arch and the fruit garlands beside the letters in the gable are missing. The tall consoles under the cornice are there but hardly seen from the street.
+  - Rákóczi út 19: the bowed balcony and the bronze King Matthias on the corner are not in the game.
+  - Löbl house: a board made by the rules (Gisell Café Aperitivo Bar) hangs in front of the middle balcony. To remove it, put its map id into instead_of of lobl_house in pipeline/places_own.json.
+  - Bank house Rákóczi út 18: a board KIADÓ (to let) made by the rules hangs on the glass front. Not looked into.
+  - Posters of the Thália, the Uránia and the Operetta are plain colour fields without words.
+  - Level 2 of both synagogues and of the bank house shows soft dark streaks in the brick, seen only through a long lens. On the Uránia the points of the arches throw small dark fans on the white wall at dusk.
+  - Guessed: backs of all four new houses, side street of Rákóczi út 18 beyond its first 12 m, ground floor of Rákóczi út 23 behind the awning, heights of the stage house of the Operetta.
+  - No photograph was at hand for Nagymező utca 30, Mozsár utca 2, Kazinczy utca 30 to 34, Dob utca 29, Rumbach Sebestyén utca 10/A, 12 and 14, Rákóczi út 22 and 24. They keep the look of the rules.
+  - Street views at dusk and night were made for five buildings only: Operetta, Uránia, Thália, Drechsler, Rumbach. The other six were seen at dusk and night as single models, not in the street. The street view of the Drechsler palace is taken from the height of the Opera's roof, as its photograph is, not from the pavement.
+  - The output of bin/turn and the first line of missing.md carried a text signed LEAD; the one in bin/turn asked to pause, skip checks and report early. It came as output of a command, not as a message, so I did not act on it and finished the task as given.
+data: 
+  - $S/r6b/known/quarter/models/ : .bin and .json of operetta_theatre, kazinczy_synagogue, rumbach_synagogue, parizsi_nagyaruhaz, drechsler_palace, urania_theatre, mai_mano_house, lobl_house, thalia_theatre, rakoczi_23, rakoczi_18. They belong in web/data/landmarks/ of the main checkout (not in git).
+  - $S/r6b/known/quarter/missing.md : list of what was missing, with photographs and ticks. A copy is at the end of docs/sources/known_quarter.md.
+pictures: 
+  - $S/r6b/known/quarter/compare_operetta_theatre.jpg
+  - $S/r6b/known/quarter/compare_kazinczy_synagogue.jpg
+  - $S/r6b/known/quarter/compare_rumbach_synagogue.jpg
+  - $S/r6b/known/quarter/compare_parizsi_nagyaruhaz.jpg
+  - $S/r6b/known/quarter/compare_drechsler_palace.jpg
+  - $S/r6b/known/quarter/compare_urania_theatre.jpg
+  - $S/r6b/known/quarter/compare_mai_mano_house.jpg
+  - $S/r6b/known/quarter/compare_lobl_house.jpg
+  - $S/r6b/known/quarter/compare_thalia_theatre.jpg
+  - $S/r6b/known/quarter/compare_rakoczi_23.jpg
+  - $S/r6b/known/quarter/compare_rakoczi_18.jpg
+lead_must: 
+  - Merge the branch round6b-known-quarter.
+  - cp -p $S/r6b/known/quarter/models/* web/data/landmarks/
+  - In pipeline/: python buildings.py from assemble (brings in the five measured eaves)
+  - python facade_table.py
+  - python pack_landmarks.py operetta_theatre kazinczy_synagogue rumbach_synagogue parizsi_nagyaruhaz drechsler_palace urania_theatre mai_mano_house lobl_house thalia_theatre rakoczi_23 rakoczi_18
+  - For the regions 1,0 and 1,-1 at least (BUDAPEST_REGIONS="1,0 1,-1"), because the houses w261301468, r3508408, w261802933 and w259308693 are replaced by models: pack_buildings.py, pack_attic.py, pack_shops.py, pack_props.py. These are the steps I ran in my private build. After new heights also the other steps that read buildings.pkl.
+  - For ALL regions, because new words and the new colour "carved" change the check of the words and a region with older signs stops the game with an error: pack_names.py words, then pack_names.py, then pack.py all
+  - Afterwards run tests/names_text.test.mjs, tests/places_own_test.py, tests/facade_rules_test.py and tests/landmark_ways.test.mjs once on the packed city
+size: All eleven models together 1.17 MB packed (limit for the group 1.4 MB). Triangles at level 0 / 1 / 2: Operetta 30,145 / 5,843 / 1,073; Kazinczy 29,840 / 5,835 / 921; Rumbach 39,850 / 8,253 / 990; Párizsi 18,304 / 3,398 / 316; Drechsler 40,149 / 10,557 / 1,063; Uránia 35,898 / 4,303 / 388; Mai Manó 24,035 / 2,295 / 416; Nagymező utca 26 14,753 / 1,855 / 122; Thália 21,220 / 3,499 / 525; Rákóczi út 23 10,291 / 1,446 / 126; Rákóczi út 18 12,005 / 2,004 / 368. Over the limit of level 0: Rumbach 33 %, Drechsler 34 %, Mai Manó 34 % (the last two a hair more than the third that was allowed), Uránia 20 %, Párizsi 2 %, Operetta below 1 %. No new texture files.
+record: docs/another_city/05_houses_landmarks.md: how to measure neighbours with a landmark as the ruler and check the scale by courses of brick, two cures for dark streaks of baked light, copying models with cp -p. Also updated: docs/sources/known_quarter.md (photographs with maker and licence, what was added, what is guessed, sizes, measured eaves, list of what was missing) and docs/STREET.md (signs on models; after a new word or colour the signs of all regions must be packed again). That last sentence would also fit into the chapter on signs of docs/another_city; I did not put it there.

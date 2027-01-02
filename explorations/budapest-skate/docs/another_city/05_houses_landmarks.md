@@ -300,7 +300,7 @@ $PY build.py pictures && $PY check.py                        # docs/landmarks.js
 
 **2. Count before you model.** Write into the head of the script: axes on each side, storeys, steps before the door, heights with source, and what is a guess. Check whether the building was restored after the photograph was taken.
 
-**3. Find the camera of the best photograph.** Take 6 to 10 points that you know in metres (corners of the outline, eave) and in pixels. `cam.py` in `docs/handover/round6/scripts/known/` finds place, direction and angle of view. An error of 1 to 7 pixels at 960 pixels of width is good. After that every height in the picture can be read, and the model can be drawn from the same place.
+**3. Find the camera of the best photograph.** Take 6 to 10 points that you know in metres (corners of the outline, eave) and in pixels. `cam.py` in `docs/handover/round6/scripts/known/` finds place, direction and angle of view. An error of 1 to 7 pixels at 960 pixels of width is good. After that every height in the picture can be read, and the model can be drawn from the same place. The same camera measures the houses left and right of the landmark, whose heights the map often lacks: five eaves beside the landmarks of one quarter were wrong by 2 to 6 m. A house without a known neighbour can be checked by its bricks: one course with its joint is 7 to 7.5 cm high.
 
 **4. Masses first.** Outline, eave, roof, towers. Preview, and place it beside the photograph (`compare()` in `landmarks/shared_14.py:209`). Only then storeys, windows, ornament. Everything small stands behind `if k.lod == 0`.
 
@@ -336,10 +336,11 @@ It is finished when it stands in the city beside its neighbours, by day, on a gr
 | All windows of a wing are lit or dark together | windows drawn as plain faces all get the number 0 | `lit_windows` of `shared_lights.py`; look at one night picture of each model |
 | Floodlight shines away from the wall | `k.flood(aim=)` is a direction, not a point | write a direction |
 | Window bars or stone joints are missing in the game | pattern `panes` is drawn only on a material with `kind="window"`; the quick preview shows no patterns at all | check with `tools/model.mjs`; use `paving` for stone slabs |
-| Dark streaks in corners at dusk | light is stored at the corners of faces, and one corner lies behind a frame | let the wall end 6 cm outside raised parts (`plain_wall` of `shared_known_quarter.py`) |
+| Dark streaks in corners at dusk | light is stored at the corners of faces, and one corner lies behind a frame | let the wall end 6 cm outside raised parts (`plain_wall` of `shared_known_quarter.py`); cut it at the height of ledges, give each window a piece of wall of its own (`calm_wall` of `shared_known_quarter_detail.py`) and divide large panes into fields |
 | Halls black at noon | no light from the sky reaches the inside | `brighten_indoors` of `shared_g11.py` |
 | Triangles triple at export | long faces are cut finer before the light is stored | `light_weight` of `shared_4.py`, or `REFINE` |
 | One falls through steps, or a railing is not there | the body for collisions is coarser than the picture | `landmark_solids.py`; `mend_landmark.py` |
+| `pack_landmarks.py` packs all models although one was named | it also packs every model whose file is newer than its packed one, and copied files got a new date | copy models with `cp -p` |
 | Colours too strong | the renderer strengthens saturated colours | choose them duller than on the photograph |
 | A theatre or palace is far too low beside its neighbours | the map counts storeys, and three high ones of a theatre count as ordinary ones: the Buda Vigadó came out 14.4 m high, its cornice lies at 21 m | such a house gets a model of its own; heights from two photographs solved together |
 | The whole model is 2 to 3 m too low | a fence or parked cars hid the foot of the wall on the photograph, and its edge was taken for the ground | find the height of the horizon from people in the picture: their eyes are at about 1.6 m |
