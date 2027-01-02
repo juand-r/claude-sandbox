@@ -106,6 +106,9 @@ export class Landmarks {
     want.sort((a, b) => a.d - b.d); for (const { l, k } of want) { if (busy++ >= AT_ONCE && !g.tool) break; this.fetch(l, k); }
   }
 
+  // Are the collision meshes of all models within r of x, z there?
+  ready(x, z, r) { return this.list.every((l) => l.solid || l.moves || hyp(l.one.center[0] - x, l.one.center[2] - z) - l.one.radius > r); }
+
   // The next part of the collision mesh of landmark l; at once when the skater may already stand on it.
   build(g, l, now) {
     if (!this.job || now && this.job.of !== l) this.job = { of: l, run: this.slices(l) };

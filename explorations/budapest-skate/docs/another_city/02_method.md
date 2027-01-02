@@ -257,7 +257,7 @@ An empty field for the cost means that nobody wrote it down.
 | 15 | stairs, lamps, statues twice | model and map both bring them | | each model lists what it replaces |
 | 16 | masts, metro entrances, people and cars on the carriageway or in each other | each kind was placed from its own source | came back in several rounds | one shared answer to "what ground is here", asked by all |
 | 17 | one falls through a bridge, one skates through railings | collision shapes came from a coarser level without thin parts | up to 525 m2 at one landmark | collision shapes get a run of their own; send a moving body through |
-| 17a | rides at a bath "fell through a hole in the floor" | there was no hole: the skater had been set down inside the building, on a strip of ground a hand wide under the wall; the map also has yards where a model has its halls | stood in the list of faults for a week | set him down only where he gets 12 m away (`Room.leads`), and try 200 chance places round every model; print the last second before a fault, not only its place |
+| 17a | rides at a bath "fell through a hole in the floor" | there was no hole: the skater had been set down inside the building, on a strip of ground a hand wide under the wall; the map also has yards where a model has its halls | stood in the list of faults for a week | set him down only where he gets 120 m away (`Room.leads`; with 30 m 23 of 120 chance places in the inner districts of Pest lay in closed yards), and try chance places round every model and in ordinary blocks (`tests/landmark_places.test.mjs`; the walls of the models must really be in the test world: its first version lost them and found nothing); print the last second before a fault, not only its place |
 
 ### Picture, browser, tablet
 

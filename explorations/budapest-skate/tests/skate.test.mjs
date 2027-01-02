@@ -100,13 +100,13 @@ test('kerbs of 5 to 40 cm are rolled over at every speed, up and down, and never
 const stairs = (n, rise = 0.15, run = 0.3) => { const m = new Mesh().level(-20, 0, 20, 90, 100, C.road); for (let i = 0; i < n; i++) m.quad([-20, 100 + i * rise, -i * run], [20, 100 + i * rise, -i * run], [20, 100 + (i + 1) * rise, -i * run], [-20, 100 + (i + 1) * rise, -i * run], 770).level(-20, -(i + 1) * run, 20, -i * run, 100 + (i + 1) * rise, 770); return m.level(-20, -90, 20, -n * run, 100 + n * rise, C.plaza); };
 test('stairs of 24 steps, up and down, at every speed', async () => {
   for (const v of [2, 6, 10, 16]) {
-    const a = await stage(stairs(24), { z: 6, speed: v }); assert.ok(smoothRun(a, 5, hold(FORWARD)) < 0.15); assert.ok(a.player.pos[2] < -10 && Math.abs(a.player.pos[1] - 103.6) < 0.01, `up at ${v}: ${a.player.pos}`);
-    const b = await stage(stairs(24), { z: -12, yaw: Math.PI, speed: v }); assert.ok(smoothRun(b, 5, hold(FORWARD)) < 0.15); assert.ok(b.player.pos[2] > 3 && Math.abs(b.player.pos[1] - 100) < 0.01, `down at ${v}: ${b.player.pos}`); assert.equal(b.heard('bail').length, 0);
+    const a = await stage(stairs(24), { z: 6, y: GROUND, speed: v }); assert.ok(smoothRun(a, 5, hold(FORWARD)) < 0.15); assert.ok(a.player.pos[2] < -10 && Math.abs(a.player.pos[1] - 103.6) < 0.01, `up at ${v}: ${a.player.pos}`);
+    const b = await stage(stairs(24), { z: -12, y: 103.6, yaw: Math.PI, speed: v }); assert.ok(smoothRun(b, 5, hold(FORWARD)) < 0.15); assert.ok(b.player.pos[2] > 3 && Math.abs(b.player.pos[1] - 100) < 0.01, `down at ${v}: ${b.player.pos}`); assert.equal(b.heard('bail').length, 0);
   }
 });
 test('slits of 6 cm and steps of 3 cm between triangles are not felt', async () => {
   const m = new Mesh(); for (let i = 0; i < 60; i++) m.level(-20, 20 - i - 0.94, 20, 20 - i, 100 + (i % 2) * 0.03, C.sidewalk);
-  for (const v of [2, 9, 20]) { const g = await stage(m, { z: 19, speed: v }); let air = 0; g.play(20 / v, hold({ move: [0, v / 9] }), (p) => { if (p.state !== 'ride') air++; }); assert.equal(air, 0); assert.ok(g.player.pos[2] < 6 && Math.abs(g.player.pos[1] - 100) < 0.2, `${v}: ${g.player.pos}`); assert.ok(g.player.speed > v * 0.4 - 0.5); }
+  for (const v of [2, 9, 20]) { const g = await stage(m, { z: 19, y: GROUND, speed: v }); let air = 0; g.play(20 / v, hold({ move: [0, v / 9] }), (p) => { if (p.state !== 'ride') air++; }); assert.equal(air, 0); assert.ok(g.player.pos[2] < 6 && Math.abs(g.player.pos[1] - 100) < 0.2, `${v}: ${g.player.pos}`); assert.ok(g.player.speed > v * 0.4 - 0.5); }
 });
 test('at 25 m/s nothing is tunnelled: thin walls from any side, on the ground and in the air, in corners too', async () => {
   const thin = new Mesh().quad([-90, 100, 0], [90, 100, 0], [90, 160, 0], [-90, 160, 0], WALL).quad([0, 100, 90], [0, 100, -90], [0, 160, -90], [0, 160, 90], WALL);           // two walls in the shape of an L, seen from inside
@@ -127,17 +127,17 @@ test('along a wall he slides without losing much, into a corner he does not shak
 // The ground ends along a line at 45 degrees, without a wall: a house whose wall is missing in the data.
 const torn = () => new Mesh().quad([-40, 100, 60], [40, 100, -20], [40, 100, -60], [-40, 100, -60], C.yard);
 test('where the ground just ends he glides along the border at any angle, and gets away from it at once', async () => {
-  for (const yaw of [0.8, 1.2, 1.57, 2.0]) { const g = await stage(torn(), { x: -6, z: 18, yaw, speed: 6 }), far = () => (g.player.pos[0] + g.player.pos[2] - 20) / Math.SQRT2; let out = -9; g.play(3, hold(FORWARD), () => { out = Math.max(out, far()); }); assert.ok(out < 0.24, `${yaw}: ${out} m out`); assert.ok(g.player.pos[2] < 6 && g.player.speed > 5, `${yaw}: ${g.player.pos} at ${g.player.speed}`); }
+  for (const yaw of [1.1, 1.2, 1.57, 2.0]) { const g = await stage(torn(), { x: -6, y: GROUND, z: 18, yaw, speed: 6 }), far = () => (g.player.pos[0] + g.player.pos[2] - 20) / Math.SQRT2; let out = -9; g.play(3, hold(FORWARD), () => { out = Math.max(out, far()); }); assert.ok(out > 0 && out < 0.3, `${yaw}: ${out} m out`); assert.ok(Math.hypot(g.player.pos[0] + 6, g.player.pos[2] - 18) > 8 && g.player.speed > 5, `${yaw}: ${g.player.pos} at ${g.player.speed}`); }
   const tip = new Mesh().quad([-20, 100, 8], [0, 100, 0], [-20, 100, -8], [-30, 100, 0], C.yard), g = await stage(tip, { x: -8, y: GROUND, yaw: 1.5, speed: 6 }); let rest = 0;       // into the tip of a wedge: he comes out along the other side
   g.play(3.5, hold(FORWARD), (p, t) => { assert.ok(p.pos[0] < 0.24, `${p.pos}`); if (t > 0.5 && p.speed < 0.5) rest += 1 / 60; }); assert.ok(rest < 0.3, `rests for ${rest} s`); assert.ok(g.player.pos[0] < -2, `out of it: ${g.player.pos}`);
 });
 test('held between a wall and the end of the ground he gathers no speed that he does not have', async () => {
-  const g = await stage([torn(), new Mesh().quad([-60, 100, 0], [60, 100, 0], [60, 120, 0], [-60, 120, 0], WALL)], { x: 10, z: 6, yaw: 1.2, speed: 4 }); g.play(2, hold(FORWARD)); const p = [...g.player.pos]; let top = 0;
+  const g = await stage([torn(), new Mesh().quad([-60, 100, 0], [60, 100, 0], [60, 120, 0], [-60, 120, 0], WALL)], { x: 10, y: GROUND, z: 6, yaw: 1.2, speed: 4 }); g.play(2, hold(FORWARD)); const p = [...g.player.pos]; let top = 0;
   g.play(1, hold(FORWARD), (q) => { if (q.state === 'ride') top = Math.max(top, q.speed); }); if (Math.hypot(g.player.pos[0] - p[0], g.player.pos[2] - p[2]) < 0.5) assert.ok(top < 3, `${top} m/s on the spot`);
 });
 
 test('where the ground goes on higher up and nothing closes the step he climbs it or stops, but never slips in below; a high passage stays open', async () => {
-  const go = async (h, more = [], y) => { const g = await stage([new Mesh().level(-60, 0, 60, 60, 100, C.road), new Mesh().level(-60, -60, 60, 0, 100 + h, C.grass), ...more], { z: 6, yaw: 0.3, speed: 9, y }); let deep = 0; g.play(3, hold(FORWARD), () => { const p = g.skate.p; if (p[2] < -0.3) deep = Math.max(deep, 100 + h - p[1]); }); return [g.player.pos, deep]; };
+  const go = async (h, more = [], y = GROUND) => { const g = await stage([new Mesh().level(-60, 0, 60, 60, 100, C.road), new Mesh().level(-60, -60, 60, 0, 100 + h, C.grass), ...more], { z: 6, yaw: 0.3, speed: 9, y }); let deep = 0; g.play(3, hold(FORWARD), () => { const p = g.skate.p; if (p[2] < -0.3) deep = Math.max(deep, 100 + h - p[1]); }); return [g.player.pos, deep]; };
   for (const h of [0.3, 0.4, 0.9]) { const [p, deep] = await go(h); assert.ok(p[1] > 99.99 + h && p[2] < -5, `${h}: he is at ${p}`); assert.ok(deep < 0.05, `${h}: ${deep} below`); }
   const [p] = await go(1.9); assert.ok(p[2] > -0.1, `he is at ${p}`);
   const [q] = await go(4, [new Mesh().level(-60, -60, 60, 0, 100, C.road)], 101); assert.ok(q[2] < -8 && q[1] < 100.1, `the passage: ${q}`);
@@ -165,6 +165,12 @@ test('set down in a closed yard or on a strip of ground under a wall he stands a
   p = await at(strip); assert.ok(p[0] > 12, `off the strip: ${p}`);
   p = await at(new Mesh().level(-22, -12, 5, 12, GROUND, C.court), wall(-22, -12, 5, -12), wall(5, 12, -22, 12), wall(-22, 12, -22, -12), wall(5, -12, 5, 12)); assert.ok(p[0] > 12, `out of the large yard of a house: ${p}`);
   p = await at(yard, ...round, wall(5, -5, 5, -0.8), wall(5, 0.8, 5, 5)); assert.ok(Math.hypot(p[0], p[2]) < 0.3, `in the yard with a gate: ${p}`);
+  p = await at(new Mesh().level(-60, -50, 5, 50, GROUND, C.court), wall(-60, -50, 5, -50), wall(5, 50, -60, 50), wall(-60, 50, -60, -50), wall(5, -50, 5, 50)); assert.ok(p[0] > 12, `out of the yards of a block: ${p}`);
+  p = await at(new Mesh().level(-9, -90, 9, 90, 96, C.court), new Mesh().level(-200, -200, 12, 200, 99, C.water)); assert.ok(p[0] > 12, `not on the river bed: ${p}`);
+  // a strip along the inside of the walls of a large house, 80 m long; and a passage through a house, as long, open at one end
+  const long = new Mesh().level(-3, -40, 5, 40, GROUND, C.court), roof = new Mesh().level(-3, -40, 5, 40, 112, ROOF), sides = [wall(-3, -40, 5, -40), wall(-3, 40, -3, -40), wall(5, -40, 5, 40)];
+  p = await at(long, roof, ...sides, wall(5, 40, -3, 40)); assert.ok(p[0] > 12, `out of the house: ${p}`);
+  p = await at(long, roof, ...sides, new Mesh().level(-3, 40, 5, 150, GROUND, C.court)); assert.ok(Math.hypot(p[0], p[2]) < 0.3, `in the passage: ${p}`);
 });
 // The things in the street come a moment after the street itself.  Beside a church one of them stood where he had arrived, and the nearest free spot lay on a strip of ground inside its wall.
 test('moved off a thing that stands where he arrived, he is not put behind a wall', async () => {

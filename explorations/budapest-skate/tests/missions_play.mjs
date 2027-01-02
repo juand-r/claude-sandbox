@@ -20,6 +20,7 @@ import { addLandmarks, Ways, LOW } from './missions_way.mjs';
 import { Street } from './street_world.mjs';
 import { Body } from '../web/src/game/skate_body.js';
 import { Room } from '../web/src/game/skate_room.js';
+import { surfaces } from '../web/src/game/skate_feel.js';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 
@@ -141,7 +142,7 @@ async function reach(id) {
     const f = ways.find(at, q, r), end = f.way.at(-1); sum += f.length; if (!f.done) { out.push(`${what} at ${q.slice(0, 3).map(Math.round)} NOT REACHED from ${at.slice(0, 3).map(Math.round)}: ${off(end, q).toFixed(0)} m away at ${end.map(Math.round)}`); return; }
     if (Math.abs(end[1] - q[1]) > 1.5) out.push(`${what} at ${q.slice(0, 3).map(Math.round)}: ground ${(end[1] - q[1]).toFixed(1)} m beside the map`); if (f.length > 60 + 2.5 * off(at, q)) out.push(`${what}: a detour, ${f.length.toFixed(0)} m for ${off(at, q).toFixed(0)}`); at = end;
   };
-  const body = new Body(ways.world), here = new Room(body), room = (what, q) => {          // a mark in a bench or a bus stop looks foolish, and he cannot begin there
+  const body = new Body(ways.world), here = new Room(body, surfaces(g.city.index)), room = (what, q) => {          // a mark in a bench or a bus stop looks foolish, and he cannot begin there
     ways.tile(q[0], q[2]); if (!body.under(q[0], q[2], q[1] + 1.5)) return; const at = [q[0], body.ground.y, q[2]]; if (here.stands(...at)) return; here.arrived(at); const f = here.look(at, 0);
     out.push(`${what} at ${q.slice(0, 3).map(Math.round)}: in a thing of the street, free ground ${f ? off(f, q).toFixed(1) + ' m away' : 'not near'}`);
   };

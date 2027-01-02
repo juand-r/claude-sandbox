@@ -7,11 +7,14 @@ const WATCH = 4, GONE = 3, EVERY = 0.2;                            // seconds af
 const FAR = 9, STRIDE = 0.5;                                       // metres that he is moved at most; metres between two places that are tried
 const WIDE = 0.25, HIGH = 0.6;                                     // a ball so wide, with its middle so high above the ground, must touch nothing upright: a little less than his own (BODY), since he may stand at a wall
 const LEVEL = 1, OVER = 4;                                         // metres of height between the old and the new place; a thing with its top so high above the ground may be one he stands in
-const GRID = 0.5, AWAY = 30, UP = 0.5, DOWN = 3;                    // metres: squares for the search of a way out; so far he must get, farther than across the yard of a house; steps that he climbs and jumps down on it
+const GRID = 0.5, UP = 0.5, DOWN = 3;                              // metres: squares for the search of a way out; steps that he climbs and jumps down on it
+export const AWAY = 120;                                           // metres: so far he must get.  The yards of a block of houses, which are one behind the walls, are up to 117 m long
+const SKY = 1e4;                                                   // metres: higher than everything; what is less than OVER above the ground there is no roof
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 export class Room {
-  constructor(body) { this.body = body; this.t = Infinity; this.from = [0, 0]; this.free = true; this.touch = (x, y, z, d, surf) => { if (Math.abs(y) < 0.6) this.free = false; }; }
+  // material: what lies under a surface code, see surfaces()
+  constructor(body, material) { this.body = body; this.material = material; this.t = Infinity; this.from = [0, 0]; this.free = true; this.top = { n: [0, 0, 0] }; this.touch = (x, y, z, d, surf) => { if (Math.abs(y) < 0.6) this.free = false; }; }
   arrived(p) { this.t = this.next = 0; this.from[0] = p[0]; this.from[1] = p[2]; }
 
   // Whether he can stand on the ground at x, y, z.
@@ -20,7 +23,8 @@ export class Room {
     return this.free && !(world.down(x, z, y + OVER, ground) && ground.surf >= SURF.prop && ground.y > y + 0.3);
   }
 
-  // Whether he gets AWAY from p by himself.  Closed yards, halls of a model where the map has a yard, and strips of ground under a wall would keep him.
+  // Whether he gets AWAY from p by himself with dry feet and then stands under the open sky.  Closed yards, halls of a model where the map has a yard, strips of ground under a wall, long ones behind it
+  // and the river bed under a moored ship would keep him.
   // kept: the squares already known to do so.
   leads(p, kept) {
     const b = this.body, key = (i, j) => i * 65536 + j, i0 = Math.round(p[0] / GRID), j0 = Math.round(p[2] / GRID); if (kept.has(key(i0, j0))) return false;
@@ -29,9 +33,9 @@ export class Room {
       const at = rings[r]?.pop(); if (!at) { r--; continue; }
       for (const [di, dj] of SIDES) {
         const i = at[0] + di, j = at[1] + dj, d = Math.round(Math.hypot(i - i0, j - j0)); if (seen.has(key(i, j))) continue;
-        s[0] = i * GRID; s[2] = j * GRID; if (!b.under(s[0], s[2], at[2] + UP)) continue;
+        s[0] = i * GRID; s[2] = j * GRID; if (!b.under(s[0], s[2], at[2] + UP) || this.material(b.ground.surf).water) continue;
         s[1] = b.ground.y; if (s[1] < at[2] - DOWN || b.touch(s, BODY.step)) continue;
-        if (d * GRID > AWAY) return true; seen.add(key(i, j)); (rings[d] ??= []).push([i, j, s[1]]); r = Math.max(r, d);
+        if (d * GRID > AWAY && b.world.down(s[0], s[2], SKY, this.top) && this.top.y < s[1] + OVER && !this.material(this.top.surf).water) return true; seen.add(key(i, j)); (rings[d] ??= []).push([i, j, s[1]]); r = Math.max(r, d);
       }
     }
     for (const k of seen) kept.add(k); return false;

@@ -11,16 +11,16 @@ import { Chase } from '../web/src/game/chase.js';
 import { rng } from '../web/src/core/math.js';
 
 const SOME = ['gresham_palace', 'matthias_church', 'hilton_budapest', 'szechenyi_bath', 'st_stephens_basilica', 'parliament'], TRIES = +(process.env.TRIES ?? 30), SIDE = 1024;
-const GRID = 0.5, AWAY = 70, JUMP = 1.2, UP = 0.5, DOWN = 3, MANY = 60000;            // metres: squares; farther than through any house; over what is lower he jumps (hedges, fences); steps that he climbs and jumps down; squares after which the search ends
+const GRID = 0.5, AWAY = 70, OVER = [0.42, 1.2], UP = 0.5, DOWN = 3, MANY = 60000;    // metres: squares; farther than through any house; what is lower he rolls or jumps over; steps that he climbs and jumps down; squares after which the search ends
 
-// Whether one gets from p out of the circle around m, or AWAY from p
-function free(body, p, m) {
+// Whether one gets from p out of the circle around m, or AWAY from p, over things lower than `over`
+function free(body, p, m, over) {
   const seen = new Map([['0,0', p[1]]]), todo = [[0, 0]], s = [0, 0, 0];
   while (todo.length && seen.size < MANY) {
     const [i, j] = todo.pop(), y = seen.get(`${i},${j}`);
     for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const k = `${i + di},${j + dj}`; if (seen.has(k)) continue; s[0] = p[0] + (i + di) * GRID; s[2] = p[2] + (j + dj) * GRID; if (!body.under(s[0], s[2], y + UP)) continue;
-      s[1] = body.ground.y; if (s[1] < y - DOWN || body.touch(s, JUMP)) continue; seen.set(k, s[1]); todo.push([i + di, j + dj]);
+      s[1] = body.ground.y; if (s[1] < y - DOWN || body.touch(s, over)) continue; seen.set(k, s[1]); todo.push([i + di, j + dj]);
       if (Math.hypot(s[0] - m.x, s[2] - m.z) > m.reach || Math.hypot(s[0] - p[0], s[2] - p[2]) > AWAY) return true;
     }
   }
@@ -37,7 +37,7 @@ for (const name of names) {
     const r = rng(7), held = []; let n = 0;
     for (let i = 0; i < TRIES; i++) {
       const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * m.reach; g.skate.place(m.x + Math.cos(a) * d, m.z + Math.sin(a) * d, 0); for (let k = 0; k < 400 && (g.skate.waiting || !g.solid.done); k++) g.frame(0);
-      assert.equal(g.skate.waiting, null, 'he never arrives'); n++; if (!free(g.skate.body, g.skate.p, m)) held.push(g.skate.p.map((v) => v.toFixed(1)).join());
+      assert.equal(g.skate.waiting, null, 'he never arrives'); n++; if (!OVER.some((over) => free(g.skate.body, g.skate.p, m, over))) held.push(g.skate.p.map((v) => v.toFixed(1)).join());
     }
     if (m.chunk()) assert.ok(g.solid.world.has('landmark:' + name), 'the game has thrown the model away: the test proves nothing');
     console.log(`# ${name}: ${held.length} of ${n} places held`, held.slice(0, 6).join(' | ')); assert.equal(held.length, 0, `${held.length} of ${n} places without a way out: ${held.slice(0, 6).join(' | ')}`);

@@ -54,7 +54,7 @@ test('jump and stick leave an edge; another press changes the grind; a post on t
   g = await pass([plain(), new Mesh().box(-0.2, -9.2, 0.2, -8.8, 100, 103, { side: 1024, top: 1024 })], line(0, 100.6, 6, -40, 'rail'), (t) => ({ move: [0, 1], trick: press(0.4)(t) }), 4); assert.equal(g.heard('grindEnd').length, 1); assert.equal(g.heard('bail').length, 0);
 });
 test('a rail that goes down makes him faster, one that goes up slower', async () => {
-  const at = async (up) => { const g = await stage([new Mesh().level(-20, 0, 20, 60, 100, C.road), new Mesh().slope(-20, -40, 20, 0, (x, z) => 100 - z * up, C.stairs)], { z: 9, speed: 9 }); g.edges.add('t', [{ a: [0, 100.6, 0], b: [0, 100.6 + 30 * up, -30], kind: 'rail' }]); let v = 0; g.play(3.4, (i, t) => keys(i, { move: [0, 1], trick: press(0.75)(t) }), (p) => { if (p.state === 'grind') v = p.speed; }); return v; };
+  const at = async (up) => { const g = await stage([new Mesh().level(-20, 0, 20, 60, 100, C.road), new Mesh().slope(-20, -40, 20, 0, (x, z) => 100 - z * up, C.stairs)], { z: 9, y: 100, speed: 9 }); g.edges.add('t', [{ a: [0, 100.6, 0], b: [0, 100.6 + 30 * up, -30], kind: 'rail' }]); let v = 0; g.play(3.4, (i, t) => keys(i, { move: [0, 1], trick: press(0.75)(t) }), (p) => { if (p.state === 'grind') v = p.speed; }); return v; };
   assert.ok(await at(-0.3) > 13, 'down'); assert.ok(await at(0.1) < 8, 'up');
 });
 
@@ -109,7 +109,7 @@ test('roofs are places to skate: over a ridge, along the slope, and from roof to
 
 // ---- where he must not stay -------------------------------------------------------------------------------------------------
 test('water: a splash, and within 2 s he stands on the bank again', async () => {
-  const g = await stage([new Mesh().level(-50, 0, 50, 60, 100, C.road), new Mesh().level(-50, -60, 50, 0, 97, C.water), new Mesh().quad([-50, 97, 0], [50, 97, 0], [50, 100, 0], [-50, 100, 0], C.quay)], { z: 30, speed: 9 }); let t0 = 0, t1 = 0;
+  const g = await stage([new Mesh().level(-50, 0, 50, 60, 100, C.road), new Mesh().level(-50, -60, 50, 0, 97, C.water), new Mesh().quad([-50, 97, 0], [50, 97, 0], [50, 100, 0], [-50, 100, 0], C.quay)], { z: 30, y: 100, speed: 9 }); let t0 = 0, t1 = 0;
   g.play(8, (i, t) => keys(i, { move: [0, t0 ? 0 : 1] }), (p, t) => { if (!t0 && g.heard('splash').length) t0 = t; if (t0 && !t1 && p.state === 'ride') t1 = t; }); assert.equal(g.heard('splash').length, 1); between(t1 - t0, 0.3, 2, 'seconds until he is back'); assert.ok(g.player.pos[2] > 1 && Math.abs(g.player.pos[1] - 100) < 0.01);
 });
 test('a pit without a way out: after 5 s he is brought back; the end of the world is a wall', async () => {

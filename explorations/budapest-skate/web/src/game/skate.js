@@ -16,11 +16,12 @@ import { ride } from './skate_ride.js';
 import { air } from './skate_air.js';
 import { wall } from './skate_wall.js';
 import { grind } from './skate_grind.js';
-import { Room } from './skate_room.js';
+import { Room, AWAY } from './skate_room.js';
 import { newCursor } from '../world/edges.js';
 
 const START = { x: 1090, z: -420, yaw: 1 };                        // used when nobody has called place(): beside the Basilica
 const LOW = 1, LATE = 3600;                                        // metres that a place may lie lower than asked for while bridges are still on their way; frames until nobody waits for them any more
+const CORNERS = [[-1, -1], [1, -1], [-1, 1], [1, 1]];              // of a square with half the side AWAY: smaller than a tile of the city, so it lies on the tiles of its corners
 const SAFE = 24, SAFE_WAY = 4;                                     // places that he remembers, metres between two of them
 const NEAR = 0.8;                                                  // metres from the middle of his body to something that he only just misses
 const SOFT = 0.6;                                                  // metres by which the picture may differ from the physics while a correction fades
@@ -64,7 +65,7 @@ export class Skate {
     this.rest();
   }
 
-  ready(g) { this.body = new Body(g.solid.world); this.room = new Room(this.body); this.material = surfaces(g.city.index); }        // both exist only when all parts have loaded
+  ready(g) { this.body = new Body(g.solid.world); this.material = surfaces(g.city.index); this.room = new Room(this.body, this.material); }        // both exist only when all parts have loaded
 
   // ---- for the other parts -------------------------------------------------------------------------------------------
   place(x, z, yaw = this.a, y) {
@@ -177,10 +178,14 @@ export class Skate {
     this.go('bail'); this.crouchHit = 1;
   }
 
+  // Is everything there that decides about a way out?  It may lead over the next tile, and without its walls the inside of a church is a square.
+  around({ x, z }) { const { solid, landmarks } = this.g; return !CORNERS.some(([a, b]) => solid.coming(x + a * AWAY, z + b * AWAY)) && (!landmarks?.ready || landmarks.ready(x, z, AWAY)); }
+
   // The ground under a place may still be on its way.  y given: the highest surface below it; else the street, not the roofs.
   arrive() {
     const w = this.waiting, solid = this.g.solid, G = this.body.ground, p = this.p;
     if (!solid.ready(w.x, w.z)) return;
+    if (w.y === undefined && !this.around(w) && ++w.late < LATE) return;
     const found = w.y === undefined ? this.street(w.x, w.z) : this.body.under(w.x, w.z, w.y + 0.3), more = this.g.landmarks?.done === false && ++w.late < LATE;
     if (found && more && w.y - G.y > LOW) return;                  // so far only the quay is there: the bridge over it comes later than the city
     if (!found) {
