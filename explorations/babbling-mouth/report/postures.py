@@ -66,14 +66,15 @@ def men(path="/home/user/work/data/pb52/orig/PetersonBarney/verified_pb.data"):
 
 
 def vowels(path, name="vowels"):
-    """The resonances are computed from the shape of the tract in the middle of the vowel. A vowel counts as inside the men's range if it is no farther
+    """The resonances are computed from the shape of the mouth and throat in the middle of the vowel, with the nose shut: an open nose adds resonances of its
+    own, which would be counted as F1 or F2. How far the nose is really open is reported beside them. A vowel counts as inside the men's range if it is no farther
     from their average (Mahalanobis distance on log F1 and log F2) than 95% of the men's own recordings."""
     pl = m.Plans.load(path); M = men(); assert all(len(x) == 66 for x in M.values()); out = {}
     for vw, X in M.items():
         ph = np.array([0, m.PID["HH"], m.PID[vw], m.PID["D"], 0]); bo = np.array([0, .12, .20, .42, .50, .65]); c = m.controls(pl, ph, bo, 118.)[0]; g = [v.geometry(x[:11]) for x in c[int(.29 * v.FPS):int(.33 * v.FPS)]]
-        F = np.median(v.formants(np.array([q[0] for q in g]), np.array([q[1] for q in g]), np.array([q[2] for q in g]), k=3), 0); L = np.log(X[:, :2]); mu, C = L.mean(0), np.linalg.inv(np.cov(L.T)); d = lambda q: float(np.sqrt((q - mu) @ C @ (q - mu))); near = {k: float(np.sqrt((np.log(F[:2]) - np.log(Y[:, :2]).mean(0)) @ np.linalg.inv(np.cov(np.log(Y[:, :2]).T)) @ (np.log(F[:2]) - np.log(Y[:, :2]).mean(0)))) for k, Y in M.items()}
-        out[vw] = dict(F=[round(float(x)) for x in F], men=[round(float(x)) for x in X.mean(0)], distance=round(d(np.log(F[:2])), 2), limit=round(float(np.percentile([d(q) for q in L], 95)), 2), nearest=min(near, key=near.get)); o = out[vw]; o["inside"] = o["distance"] <= o["limit"]
-        print(f"{vw:3s} F1 F2 F3 = {o['F']}  men's average {o['men']}  distance {o['distance']:.1f} (95% of men within {o['limit']:.1f}) {'inside' if o['inside'] else 'OUTSIDE'}, nearest {o['nearest']}")
+        F = np.median(v.formants(np.array([q[0] for q in g]), np.array([q[1] for q in g]), np.zeros(len(g)), k=3), 0); nose = float(np.median([q[2] for q in g])); L = np.log(X[:, :2]); mu, C = L.mean(0), np.linalg.inv(np.cov(L.T)); d = lambda q: float(np.sqrt((q - mu) @ C @ (q - mu))); near = {k: float(np.sqrt((np.log(F[:2]) - np.log(Y[:, :2]).mean(0)) @ np.linalg.inv(np.cov(np.log(Y[:, :2]).T)) @ (np.log(F[:2]) - np.log(Y[:, :2]).mean(0)))) for k, Y in M.items()}
+        out[vw] = dict(F=[round(float(x)) for x in F], men=[round(float(x)) for x in X.mean(0)], distance=round(d(np.log(F[:2])), 2), limit=round(float(np.percentile([d(q) for q in L], 95)), 2), nearest=min(near, key=near.get)); o = out[vw]; o["nose_cm2"] = round(nose, 2); o["inside"] = o["distance"] <= o["limit"]
+        print(f"{vw:3s} F1 F2 F3 = {o['F']}  men's average {o['men']}  distance {o['distance']:.1f} (95% of men within {o['limit']:.1f}) {'inside' if o['inside'] else 'OUTSIDE'}, nearest {o['nearest']}; nose open {nose:.2f} cm2")
     print("inside the range of the men:", sum(o["inside"] for o in out.values()), "of", len(out), "; nearest to its own vowel:", sum(o["nearest"] == k for k, o in out.items())); json.dump(dict(plans="/".join(path.split("/")[-2:]), vowels=out), open(f"{HERE}/../evaluate/results/{name}.json", "w"), indent=1)
 
 

@@ -10,6 +10,7 @@ from motor import v
 from net import Listener
 
 GL = np.array([m.PHONES[q % m.P] in m.GLIDING for q in range(2 * m.P)])
+VEL = v.IDX["VEL"]
 # where the parts of a packed plan live: rows are first target, second target, insistence, timing (see motor.pack)
 AT = [np.where(GL[:, None], a, b) for a, b in ((np.arange(12), np.arange(12)), (np.arange(12, 24), np.arange(12)), (np.arange(24, 36), np.arange(12, 24)), (np.arange(36, 40), np.arange(24, 28)))]
 
@@ -73,10 +74,14 @@ def verdicts(ears, y, b, g, noise=(12, 30)):
     return torch.stack(K).mean(0)
 
 
+PALATE = 0.15                                                          # cost of a wide open soft palate, the same for all 40 sounds: between breaths, speakers keep it raised
+
+
 def effort(x, b):
-    """The cost of extreme postures, as in talk.vary"""
+    """The cost of extreme postures, as in talk.vary, and of an open soft palate. The listeners hardly mind a vowel spoken through the nose, because no two English words differ by it.
+    A person would mind. The cost does not say which sounds need the nose: those have to be worth it."""
     rest = torch.tensor(m.REST); T0, T1, W, D = (torch.gather(x, 2, torch.tensor(a)[b["ix"]]) for a in AT); out = lambda t: torch.relu((t - .5).abs() - .5).sum(2) * 4
-    return talk.EFFORT * (1.5 * (((T0 - rest) ** 2).mean(2) + ((T1 - rest) ** 2).mean(2)) + .12 * torch.exp(3 * W).clamp(max=8).mean(2) + .3 * (D ** 2).mean(2)) + .5 * (out(T0) + out(T1))
+    return talk.EFFORT * (1.5 * (((T0 - rest) ** 2).mean(2) + ((T1 - rest) ** 2).mean(2)) + .12 * torch.exp(3 * W).clamp(max=8).mean(2) + .3 * (D ** 2).mean(2)) + .5 * (out(T0) + out(T1)) + PALATE * (torch.relu(T0[..., VEL] - .1) + torch.relu(T1[..., VEL] - .1)) / 2
 
 
 def load(model, listeners):

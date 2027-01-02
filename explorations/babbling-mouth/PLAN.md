@@ -45,6 +45,13 @@ Details, written down on 2026-12-23 at 02:43 UTC, before the judge has heard any
 - Human recordings are telephone quality (8 kHz sampling). The simulated voice and eSpeak are therefore
   judged twice: at full quality, and reduced to the same telephone band.
 
+Corrections of 2 January 2027, 03:33 UTC, after an independent review of the exam program and still before the judge has heard anything:
+- One human recording (list 23, sentence 9) begins with a false start and then contains three utterances. Only the complete reading is used (38.6 to 42.6 s of that file).
+- Five spellings count as equal: junk yard / junkyard, drug store / drugstore, mouldy / moldy, grey / gray, ax / axe. They were collected from the sentences alone.
+- The human recordings of lists 1 to 5 contain much more background noise than the others. Their error rate is also reported separately.
+- The differences between voices are computed on the same sentences, with their own 95% intervals.
+- Every run records which plans were examined and when, and refuses to overwrite an earlier run.
+
 ## Rules for myself
 - State what was learned and what was set by hand.
 - I cannot hear. Say so wherever a judgement of sound quality would need ears.

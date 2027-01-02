@@ -27,16 +27,28 @@ A nose with two side pockets joins behind the soft palate, a windpipe continues 
 lips and nostrils radiate into open air (resistance beside inertance). The microphone is 30 cm away.
 
 ## Vocal folds
-Two masses per side joined by springs (Ishizaka and Flanagan 1972). The gap is a wedge, so it closes like
-a zipper from front to back. Nobody tells the folds when to open: lung pressure pushes, springs
+Two masses per side joined by springs (Ishizaka and Flanagan 1972; the masses here are 0.17 and 0.035 g, theirs 0.125 and
+0.025 g). The gap is a wedge, so it closes like a zipper from front to back (after Birkholz, Kröger and Neuschaefer-Rube 2011). Nobody tells the folds when to open: lung pressure pushes, springs
 pull, the airflow changes the pressure between them, and they vibrate. Pitch is set by a tension that scales
 stiffness up and mass down. A reflex times each cycle and corrects the tension toward the wanted
-pitch.
+pitch. Without it the folds vibrate as well, at a pitch up to 20% away from the wanted one. A small random drift is added to the
+wanted pitch (0.4% standard deviation).
 
 ## Noise
 Where a jet leaves a narrow place and its Reynolds number passes a critical value, a small share of
-the pressure lost in the jet comes back as noise. The share is larger where the jet strikes the teeth. "s",
-"f", "h" and the burst of "t" come from this one rule.
+the pressure lost in the jet comes back as noise. The share depends on the place:
+
+| place | share |
+|---|---|
+| just above the folds (breath) | 0.05 |
+| any joint of the tract | 0.022 |
+| the two joints at the teeth and lips, fed by all jets behind them (each step forward keeps 55%) | 0.16 |
+| the lip opening | 1.9 times 0.022, plus 0.02 of the jets behind it |
+
+The factor 1.9 was set by comparing the loudness of "f" with recordings of people; "f" was 10 dB too weak before. "s", "h" and the
+burst of "t" follow from the same table.
+
+A tenth of the flow into the soft walls is radiated through the skin.
 
 ## Geometry
 The mouth is drawn in profile: jaw hinge, tongue (three circles and their tangents), lips, soft palate, larynx. 38 cells are cut
@@ -44,10 +56,12 @@ at three places each; the width of the gap becomes an area through `area = a * g
 Eleven numbers between 0 and 1 set the posture; three more set the folds, the pitch and the lung pressure.
 
 ## Set by hand
-Outline of the palate and throat, gap-to-area constants, fold masses and stiffnesses, wall constants, the three
-noise shares, nose and windpipe areas. None of them was tuned on speech recognition.
+Outline of the palate and throat, gap-to-area constants, fold masses and stiffnesses, wall constants, the
+noise shares, the pitch reflex and its drift, nose and windpipe areas. None of them was tuned on speech recognition.
 
 ## Simplifications
-- One dimension: no cross-modes, so detail above about 5 kHz is approximate.
+- One dimension: no cross-modes, so detail above 4 to 5 kHz is approximate in an adult. In the giant, who is wider, the limit is lower.
+- The two small pockets beside the larynx (piriform recesses) are missing.
+- Only the folds and the surface of the walls are tissue. Tongue, jaw, lips and soft palate are outlines without muscles, weight or constant volume.
 - Side channels ("l") and the central groove ("s") are one number: the area left open at the tongue tip.
-- Air pushed around by the moving tongue itself is ignored.
+- Air pushed around by the moving tongue and jaw is ignored. In quick closures this flow would be as large as the flow through the folds.

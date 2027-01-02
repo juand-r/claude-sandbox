@@ -8,9 +8,9 @@
 \setlength{\parskip}{0.55em}\setlength{\parindent}{0pt}
 \input{numbers}
 \input{parts}
-\title{\textbf{A mouth that learned to talk by babbling}\\[4pt]\large Simulated air and tissue, trial and error, and three machine listeners}
-\author{Report of an autonomous 24-hour experiment}
-\date{23 December 2026}
+\title{\textbf{A mouth that learned to talk by babbling}\\[4pt]\large A simulated throat, trial and error, and three machine listeners}
+\author{Report of an autonomous experiment}
+\date{2 January 2027}
 \begin{document}
 \maketitle
 
@@ -40,10 +40,13 @@ where the pressure differs across a border. Pressure rises where more air enters
 pressure lost in jets are included. The nose, with two side pockets, joins behind the soft palate. A windpipe continues below the
 folds.
 
-The vocal folds are two masses per side, joined by springs, after Ishizaka and Flanagan (1972). Nothing tells them when to
+The vocal folds are two masses per side, joined by springs, after Ishizaka and Flanagan (1972), with the wedge-shaped gap of Birkholz and others (2011). Nothing tells them when to
 open. Air pressure pushes them apart, the springs pull them together, and they vibrate if the settings allow it.
-Noise comes from one rule: where a fast jet leaves a narrow passage, a small share of its lost pressure returns as noise. The
-hiss of ``s'', the breath of ``h'' and the burst of ``t'' all follow from it.
+Their pitch has help. A reflex written by hand measures every cycle and tightens or loosens the folds until the wanted pitch is reached. Without it the folds still vibrate,
+but at a pitch up to 20\% away from the one asked for.
+
+Noise arises where a fast jet leaves a narrow passage: a small share of the pressure that the jet loses returns as noise. The share depends on the place, and it is largest at the teeth. The
+hiss of ``s'', the breath of ``h'' and the burst of ``t'' all come from this. One of the shares, at the lip opening, was set by comparing ``f'' with recordings of people.
 
 The shape of the tube comes from a drawing of the head in profile: a hinged jaw, a tongue made of three circles and their
 tangents, two lips, a soft palate and a larynx (Figure~\ref{fig:plate}). Eleven numbers between 0 and 1 set the posture. Three more
@@ -56,15 +59,14 @@ set the opening of the folds, the pitch and the pressure of the lungs.
 Test & Result\\\midrule
 Resonances of a closed-open uniform tube, 17.5~cm & 476, 1434, 2398, 3367~Hz; theory 480, 1440, 2401, 3361~Hz\\
 Resonances of two joined tubes & 713, 1156, 2593, 3096~Hz; theory 718, 1164, 2548, 3100~Hz\\
-Eleven vowel shapes of one man, measured with MRI (Story and others 1996), against a separate calculation with matrices in the frequency domain & first three resonances agree within 0.9\%, typically 0.1\%\\
-Pitch asked for against pitch obtained, 80 to 350~Hz & within 0.6\%\\
+Ten vowel shapes of one man, measured with MRI (Story and others 1996), and a modified one, all with hard walls, against a separate calculation with matrices in the frequency domain & first three resonances agree within 0.9\%, typically 0.1\%\\
+The pitch reflex: pitch asked for against pitch obtained, 80 to 350~Hz & within 0.6\%\\
 96 voices moved wildly at random & no numerical blow-up\\\bottomrule
 \end{tabular}
-\caption{Checks of the physics. They show that the equations are solved correctly. They do not show that the voice sounds natural.}\label{tab:checks}
+\caption{Checks of the physics. The first three show that the equations for the air in the tube are solved correctly. They do not test the soft walls, the noise or the folds, and they do not show that the voice sounds natural.}\label{tab:checks}
 \end{table}
 
-The search for postures that give the average vowels of American men (Peterson and Barney 1952) succeeded within 2\% for four of
-the five vowels tried. For the vowel of ``see'' the first two resonances came within 5\%, but the third stayed 15\% too high.
+\REACH
 
 \section{The learner}
 
