@@ -9,7 +9,7 @@ The readings of 1,594 houses (`docs/handover/readings/`) have 134 such buildings
 | order of the windows | buildings | type in `docs/facades.json`, style slab60 | piece | weight |
 |---|---|---|---|---|
 | bands of windows over the whole front | 51 | "window bands, smooth" (wall of plaster, brick or concrete), "window bands" (stone slabs between the bands) | `pub_band`, `s60_ribbon` | 42 and 5 |
-| single windows in a plain wall | 40 | "window grid" | `s60_two`, `s60_three` | 16 |
+| single windows in a plain wall | 40 | "window grid" | `off_punched` | 16 |
 | single wide windows with a coloured panel below | part of the 40 and of the 15 below | "wide windows over coloured panels" | `s60_three` | 18 |
 | thin posts with coloured sheets between them | 15 | "posts and coloured sheets" | `pub_panel` | 12 |
 | grid of concrete before large panes | 8 | "concrete grid" | `pub_grid` | 7 |

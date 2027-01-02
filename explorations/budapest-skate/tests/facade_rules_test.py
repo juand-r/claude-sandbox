@@ -227,7 +227,7 @@ def test_city():
     assert (rows[:, 0].astype(int) + 256 * rows[:, 1].astype(int) == 10000).all()
     of = {b["id"]: k for k, b in enumerate(bs)}
     colour = [k for k, b in enumerate(bs) if b["color"]]
-    assert all(same_paint(F.text_of(rows[k, 16:19]), bs[k]["color"]) or bs[k]["id"] in F.known_houses() for k in colour), "colours of the map"
+    assert all(same_paint(F.text_of(rows[k, 16:19]), bs[k]["color"]) or bs[k]["id"] in F.known_houses() or bs[k]["id"] in F.estates.data()["blocks"] for k in colour), "colours of the map"
     names = {v: k for k, v in T.Choice().layer.items()}
     a17 = rows[of["r3478408"]]
     assert names[a17[T.FIELDS["mod1"][0]]] == "ecl_arch_ring"

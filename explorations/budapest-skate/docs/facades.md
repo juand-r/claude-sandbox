@@ -134,12 +134,17 @@ Cornice: simple 75%, slab 25%. Balconies on 70% / 60% / 50% of the houses: `bal_
 |---|---|---|---|---|---|---|
 | three-part windows | 25 / 40 / 45 | 1958-1985 | `s60_three` | `s60_three` | `s60_three` | Etele út, Kelenföld, Óbuda, gaps in the inner districts |
 | two-leaf windows | 25 / 45 / 50 | 1957-1985 | `s60_two` | `s60_two` | `s60_two` | Bimbó út, Németvölgyi út, side streets |
-| window bands | 50 / 40 / 40 | 1957-1990 | `s60_ribbon` | `s60_ribbon` | `s60_ribbon` | offices: Belgrád rakpart 5, Váci út, Fehérvári út |
-| window grid | 50 / 60 / 60 | 1957-1990 | `off_punched` | `off_punched` | `off_punched` | offices: Etele út 59-61, Lajos utca, Margit körút 43 |
+| window bands | 5 / 5 / 5 | 1957-1990 | `s60_ribbon` | `s60_ribbon` | `s60_ribbon` | offices, schools: Belgrád rakpart 5, Sas utca 23 |
+| window bands, smooth | 42 / 42 / 42 | 1957-1990 | `pub_band` | `pub_band` | `pub_band` | offices, schools: Gyáli út 36, Távíró utca 5, Örs vezér tere 23, Salgótarjáni utca 20, Kruspér utca 2 |
+| window grid | 16 / 16 / 16 | 1957-1990 | `off_punched` | `off_punched` | `off_punched` | offices, schools: Etele út 59-61, Lajos utca, Margit körút 43 |
+| wide windows over coloured panels | 18 / 18 / 18 | 1957-1990 | `s60_three` | `s60_three` | `s60_three` | offices, schools: Kaffka Margit köz 2-6, Ifjúmunkás utca 1 |
+| posts and coloured sheets | 12 / 12 / 12 | 1957-1990 | `pub_panel` | `pub_panel` | `pub_panel` | offices, schools: Dankó utca 4-8, Bláthy Ottó utca 3, Kunigunda útja 35 |
+| concrete grid | 7 / 7 / 7 | 1957-1990 | `pub_grid` | `pub_grid` | `pub_grid` | offices, schools: Alsó erdősor 14-16, Ungvár utca 36 |
+| upright ribs | 5 / 5 / 5 | 1957-1990 | `pub_ribs` | `pub_ribs` | `pub_ribs` | offices, schools: Hungária körút 112-114, Ond vezér park 5, Losonci tér 2-4 |
 
 Cornice: none 70%, slab 30%. Balconies on 50% / 80% / 80% of the houses: `bal_steel60` 60%, `bal_concrete` 25%, `pan_loggia_glazed` 15%.  Shops on 80% / 30% / 10% of the ground floor fields. Gate: `gate_panel`, `gate_modern`. Walls: light grey 21%, blue 16%, white 16%, beige 10%, ochre, orange 10%, yellow 10% (counted on 19 fronts).
 
-Window bands and window grid are for offices, schools, shops and hotels (`WORK` in `facade_rules.py`), the first two types for flats. Of 12 houses of these years that the map calls office, public, hotel or shop, 11 have no balcony on photographs, so houses of `WORK` get none; the same holds for `modern30`, `socreal` and `panel` (`BARE_AT_WORK`). Their storeys are 3.3 m high.
+The first two types are for flats, the other seven for offices, schools, shops and hotels (`uses` of the type; `WORK` in `facade_rules.py`). Their weights were counted on photographs of 134 such buildings (`docs/sources/houses_kinds.md`). The surface of their walls is drawn from `OFFICE_WALLS`: rough plaster 31%, smooth plaster 30%, washed concrete 21%, red brick 11%, old brick 5%, yellow brick 2%. Of 12 houses of these years that the map calls office, public, hotel or shop, 11 have no balcony on photographs, so houses of `WORK` get none; the same holds for `modern30`, `socreal` and `panel` (`BARE_AT_WORK`). Their storeys are 3.3 m high.
 
 ### `panel`: Prefabricated housing estate
 
@@ -353,6 +358,12 @@ The share says on how many houses of the style the piece is seen at least once, 
 | 91 | `grd_garage` | Garage door | gate | 3 x 2.8 | 2.45 x 2.15 at 0 | shed 100%, new_res 31%, house 25% | ground | 1 |
 | 92 | `grd_blank` | Blank base with vents and pipes | blind | 2.8 x 4 | - | eclectic, modern30, socreal, slab60 (not counted) | ground | 2 |
 | 93 | `bal_iron_pair` | Wide balcony before a pair of doors | balcony | 4.2 x 4.4 | 0.95 x 2.95 at 0.05; 0.95 x 2.95 at 0.05 | eclectic 5% | balconies | 1 |
+| 103 | `pub_band` | Part of a window band in a smooth wall | upper | 3.2 x 3.3 | 3.1 x 1.55 at 1 | slab60 | offices | 1 |
+| 104 | `pub_panel` | Wide window over a coloured sheet, between thin posts | upper | 3 x 3.3 | 2.94 x 1.74 at 0.98 | slab60 | offices | 1 |
+| 105 | `pub_grid` | Large pane behind a grid of concrete | upper | 3.6 x 3.3 | 3.3 x 2.25 at 1 | slab60 | offices | 1 |
+| 106 | `pub_ribs` | Narrow window between upright ribs | upper | 3 x 3.3 | 1.26 x 1.65 at 0.95 | slab60 | offices | 1 |
+| 101 | `bal_bars30` | Concrete balcony with straight thin bars, door of three leaves | balcony | 3.3 x 3.45 | 2.1 x 2.5 at 0.05 | modern30 (designed houses only) | balconies | 1 |
+| 102 | `ori_box30` | Closed box before the wall with windows at its sides | balcony | 3.4 x 3.45 | - | modern30 (designed houses only) | balconies | 1 |
 
 ### Windows of 1860-1914 in detail
 
