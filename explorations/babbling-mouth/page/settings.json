@@ -131,11 +131,18 @@
    "The rhythm and melody of a sentence, learned from one human reader",
    "The three listeners, trained on recordings of human speech"
   ],
-  "choirlead": "Four singers to a part, each with a throat of slightly different size, sing \"Break forth, O beauteous heavenly light\" as Bach set it. They use the movements learned for speech.",
+  "choirlead": "Four singers to a part, each with a throat of slightly different size, sing \"Break forth, O beauteous heavenly light\" as Bach set it. They use the movements learned for speech and never practised singing. They hold the tune; the words are hard to make out.",
   "choirnote": "Given: notes, words, tempo, vibrato, breath pressure and the size of each throat. The echo of the church is computed too. Words: John Troutbeck.",
   "quizlead": "My judge is a machine. What a person understands counts for more. The voice says a sentence that you cannot see and that it has never practised. Write down what you hear.",
   "stepnote": "Below: 100 minus the words that a speech recogniser got wrong, missed or added, for every 100 words, in 100 sentences that were never practised. This recogniser took no part in the teaching.",
-  "testlead": "A speech recogniser that took no part in the teaching wrote down 100 sentences that the mouth had never practised. Shown is how many of 100 words it got right. The final exam, with another judge and other sentences, is still to come."
+  "testlead": "The final exam was held once. Whisper, a speech recogniser that had never heard this mouth, wrote down 190 sentences that the mouth had never practised. Shown is 100 minus the words that it got wrong, missed or added, for every 100 words. The recordings of people exist only in telephone quality, so the other voices were judged in that quality too.",
+  "heardlead": "Every nineteenth sentence of the exam, and what the judge wrote down:",
+  "links": [
+   [
+    "Code, report and log",
+    "https://github.com/juand-r/claude-sandbox/tree/main/explorations/babbling-mouth"
+   ]
+  ]
  },
  "lab": [
   {

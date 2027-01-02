@@ -1,0 +1,42 @@
+{
+ "child learn/plans.json": {
+  "body": "child",
+  "plans": "learn/plans.json",
+  "stage": "imagined sentences",
+  "n": 100,
+  "wer": 0.1113,
+  "low": 0.0829,
+  "high": 0.1421,
+  "all_right": 0.51
+ },
+ "giant learn/plans.json": {
+  "body": "giant",
+  "plans": "learn/plans.json",
+  "stage": "imagined sentences",
+  "n": 100,
+  "wer": 0.2769,
+  "low": 0.2188,
+  "high": 0.3305,
+  "all_right": 0.26
+ },
+ "macaque learn/plans.json": {
+  "body": "macaque",
+  "plans": "learn/plans.json",
+  "stage": "imagined sentences",
+  "n": 100,
+  "wer": 0.2346,
+  "low": 0.1906,
+  "high": 0.2778,
+  "all_right": 0.2
+ },
+ "small learn/plans.json": {
+  "body": "small",
+  "plans": "learn/plans.json",
+  "stage": "imagined sentences",
+  "n": 100,
+  "wer": 0.0984,
+  "low": 0.0745,
+  "high": 0.1246,
+  "all_right": 0.48
+ }
+}

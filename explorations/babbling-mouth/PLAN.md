@@ -1,6 +1,8 @@
 # Plan: a simulated mouth that learns to talk by babbling
 
-Started 2026-12-22 19:30 (US Central). Deadline: 2026-12-23 19:30.
+Started 2026-12-22 19:46 (US Central). Deadline: 2026-12-23 19:30.
+
+The deadline was not kept. The machine stopped on 23 December at 07:44 UTC, six hours after the start, and came back on 2 January 2027 at 03:12 UTC. The rest was done then.
 
 ## Goal
 One system that goes from raw physics to sentences it never practised, and then to song:
@@ -9,21 +11,22 @@ computed from the physics. No recorded audio in any output. No neural speech gen
 networks may listen, and may decide rhythm and pitch, but they never produce sound.
 
 ## Deliverables
-- [ ] Recordings of the learning, from first noises to sentences
-- [ ] Interactive page: moving cross-section, type a sentence, drag the tongue
-- [ ] Altered anatomy: child, giant, and a macaque if usable measurements exist
-- [ ] Four-part choir singing Bach, each singer with a different throat
-- [ ] PDF report and reproducible code
+- [x] Recordings of the learning, from first noises to sentences
+- [x] Interactive page: moving cross-section, type a sentence, drag the tongue
+- [x] Altered anatomy: child, giant, and a macaque if usable measurements exist (with the adult's movements; practice in each throat was prepared and not run)
+- [x] Four-part choir singing Bach, each singer with a different throat (in tune; the words are hard to understand; practice in singing was prepared and not run)
+- [x] PDF report and reproducible code
 
 ## Steps
 1. [x] Physics engine (C++): tube acoustics, vocal folds, noise, nose, lips. Tests against
        known answers (tube resonances) and measured data.
 2. [x] Mouth geometry: articulator positions -> cross-section along the tract.
-3. [ ] Listener: a phone recogniser trained on human speech. It plays the caregiver.
-4. [ ] Babble at random; find accidental successes; practise syllables, words, sentences.
-5. [ ] Rhythm and pitch of sentences, learned from human recordings.
-6. [ ] Evaluation (rules fixed below, before any result is seen).
-7. [ ] Anatomies, choir, page, report.
+3. [x] Listener: a phone recogniser trained on human speech. It plays the caregiver.
+4. [x] Babble at random; find accidental successes; practise syllables, words, sentences.
+5. [x] Rhythm and pitch of sentences, learned from human recordings.
+6. [x] Evaluation (rules fixed below, before any result is seen).
+   Not in the first plan: an inner model of its own mouth, and practice in the imagination (docs/LEARNING.md, section 4).
+7. [x] Anatomies, choir, page, report.
 
 ## Evaluation rules, fixed in advance
 - Judge: OpenAI Whisper. It is never used for training, tuning or model selection.

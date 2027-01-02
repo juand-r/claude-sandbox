@@ -78,7 +78,30 @@ OMP_NUM_THREADS=4 python inner.py imagine $I/net2.pt $I/ear2.pt $I/im1.json $I/i
 OMP_NUM_THREADS=2 python inner.py imagine $I/net2.pt $I/ear2.pt $I/im2.json $I/im2a.json 9 2 pull=0.003
 # one more round for the adult: eight minutes of recordings, then inner model, stand-in, imagination
 NET=$I/net2.pt EAR=$I/ear2.pt DATA=$I/t2,$I/t1 ./rounds.sh adult $I/im2a.json $WORK/r_adult 3 3 "8 10 7 8" pull=0.005
-#ROUNDS
+# (the machine stopped here for ten days; the eight minutes of recordings were complete, the rest of this round ran again with 8, 7 and 8 minutes)
+cp $WORK/r_adult/plans_3.json plans.json
 ```
 
-Practice is shared among processes that finish in varying order, so a repetition gives similar movements and not identical ones.
+## Repeat the measurements, the page, the film and the report
+
+```
+cd explorations/babbling-mouth
+python evaluate/final.py say learn/plans.json $WORK/exam                                  # the exam; the judge needs about half an hour
+for m in medium.en small.en; do for s in mouth human_8k espeak mouth_8k espeak_8k; do python evaluate/final.py judge $WORK/exam $s $m 4; done; done
+python evaluate/final.py report $WORK/exam
+python evaluate/curve.py 100 $WORK/p_long/plans_16.json=aloud $WORK/r_adult/plans_3.json=final   # the learning curve (any list of plans); curve.py 100 human for the recordings of people
+python evaluate/bodies.py words 100 child=learn/plans.json giant=learn/plans.json macaque=learn/plans.json small=learn/plans.json
+python report/reach.py; for x in place vot vowels; do python report/postures.py $x learn/plans.json; done; python evaluate/onset.py human "$WORK/align/lj_*.json" 400
+python sing/choir.py learn/plans.json $WORK/choir; python evaluate/hymn.py $WORK/choir; cp $WORK/choir/choir* page/data/
+python page/data.py page/settings.json                                                    # then serve the folder page/
+python film/script.py film/film.json; node film/film.mjs film/film.json film/film.mp4 $(python -c "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())")
+python report/figures.py learning; python report/figures.py vowels; python report/figures.py exam; python report/plate.py learn/plans.json report/fig/plate.png; python report/collect.py
+cd report; pdflatex report.tex; pdflatex report.tex
+```
+
+## Ready but not run
+
+- Practice in the other throats: `learn/rounds.sh macaque learn/plans.json $WORK/r_macaque 1 1 "6 9 6 7" pull=0.005` with `NET=$WORK/r_adult/net_3.pt EAR=$WORK/r_adult/ear_3.pt`; the same for child, giant and small. About half an hour each.
+- Practice in singing, for each part of the choir: the same with `song=Bass` in place of `macaque`. `sing/choir.py Soprano=A.json,Alto=B.json,Tenor=C.json,Bass=D.json OUT` then sings with them.
+
+Only the babbling and the training of the listeners use fixed random seeds. Practice takes its seeds from the clock, so a repetition gives similar movements and not identical ones.

@@ -42,6 +42,14 @@ def keep(plans, path):
     key = os.path.basename(os.path.dirname(path)) + "/" + os.path.basename(path)[:-5]; plans[key] = packed(motor.Plans.load(os.path.join(ROOT, path))); return key
 
 
+def exam(T):
+    """The results of the final exam (evaluate/final.py) for the page: what Whisper medium made of every voice, and every nineteenth sentence with what it heard, so that nobody can suspect a choice"""
+    import re
+    E = json.load(open(f"{ROOT}/evaluate/results/exam.json")); R = E["results"]; names = [("mouth", "This mouth"), ("mouth_8k", "This mouth, telephone quality"), ("human_8k", "People, telephone quality"), ("espeak", "eSpeak, a classic synthesiser"), ("espeak_8k", "eSpeak, telephone quality")]
+    T["understood"] = [dict(name=n, value=(x := round(100 * (1 - R[k + "_medium.en"]["wer"]))), label=f"{x}%", **({"me": True} if k == "mouth" else {})) for k, n in names]
+    rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in open(f"{ROOT}/evaluate/results/exam_answers.md") if re.match(r"\| \d", l)]; assert len(rows) == E["sentences"]; T["heard"] = [[said, heard] for _, said, heard in rows[::19]]
+
+
 def main():
     S = json.load(open(sys.argv[1])); os.makedirs(f"{HERE}/data", exist_ok=True); plans = {}
     curve = {r["plans"]: r for r in map(json.loads, open(f"{ROOT}/evaluate/results/curve.jsonl"))}
@@ -51,6 +59,7 @@ def main():
         s["plans"] = keep(plans, s["plans"])
     for b in S["bodies"]:                                                                           # what this throat learned by practising on its own
         if "plans" in b: b["plans"] = keep(plans, b["plans"])
+    if os.path.exists(f"{ROOT}/evaluate/results/exam.json"): exam(S["texts"])
     if os.path.exists(f"{HERE}/data/choir.json"): S["choir"] = json.load(open(f"{HERE}/data/choir.json"))             # written by sing/choir.py, copied here with its sound and tracks
     S["plans"] = plans; S["quiz"] = quiz(); S["wordsBytes"] = words(f"{HERE}/data/words.txt"); json.dump(S, open(f"{HERE}/data/voice.json", "w"), separators=(",", ":"))
     json.dump(small_rhythm(f"{ROOT}/speak/rhythm.json"), open(f"{HERE}/data/rhythm.json", "w"), separators=(",", ":")); open(f"{HERE}/data/letters.json", "w").write(open(f"{ROOT}/speak/letters.json").read())

@@ -15,4 +15,11 @@ for name, r in dict(Accidents=curve["p_main/plans_01.json"], Syllables=curve["p_
     if "hours" in r: out["HR" + name] = "%.0f" % r["hours"]
 # can the throat reach the vowels at all; and what it found
 reach = json.load(open(R + "/reach.json")); out["REACHWORST"] = "%.0f" % max(abs(x) for o in reach.values() for x in o["off_percent"])
+found = json.load(open(R + "/place.json"))["consonants"]; out["PLACE"], out["NOSE"], out["VOICED"], out["CONSONANTS"] = (str(sum(q[z] for q in found.values())) for z in ("same_place", "same_nose", "same_voice", "same_place")); out["CONSONANTS"] = str(len(found))
+for name, f in (("VOWIN", "vowels"), ("VOWFIRST", "vowels_first")): V = json.load(open(f"{R}/{f}.json"))["vowels"]; out[name] = str(sum(q["inside"] for q in V.values())); out[name + "OWN"] = str(sum(q["nearest"] == k for k, q in V.items()))
+V = json.load(open(R + "/vowels.json"))["vowels"]; out["NOSEAA"] = "%.1f" % V["AA"]["nose_cm2"]
+for k, q in json.load(open(R + "/onset_human.json"))["stops"].items(): out["ONhuman" + k] = "%.0f" % q["median"]
+for k, q in json.load(open(R + "/vot.json"))["stops"].items(): out["ONmouth" + k] = ("%.0f" % q["median"]).replace("-", "$-$"); out["ONcases" + k] = str(len(q["ms"]))
+for k, q in json.load(open(R + "/bodies.json")).items(): out["BO" + q["body"]], out["BO" + q["body"] + "Lo"], out["BO" + q["body"] + "Hi"] = pct(q["wer"]), pct(q["low"]), pct(q["high"])
+for n, q in json.load(open(R + "/choir.json")).items(): out["CH" + n] = "%.0f" % (100 * q)
 open(HERE + "/numbers.tex", "w").write("% written by collect.py\n" + "".join("\\newcommand{\\%s}{%s}\n" % kv for kv in out.items())); print(out)
