@@ -414,8 +414,8 @@
    "style": "slab60",
    "storeys": 9,
    "photos": [{"title": "Budapest Károly körút 7 1075 Hungary.jpg", "year": 2018, "maker": "Spudgun67", "licence": "CC0"}],
-   "look": {"wall": "#5b4136", "plaster": "brick_old", "trim": "#5b4136", "base": "#8d8c89", "baseMat": "granite", "frame": "#eceae6", "mod1": "s60_ribbon",
-            "mod2": "s60_ribbon", "modTop": "s60_ribbon", "modGround": "s60_ribbon", "shop": "shop_wide", "door": "gate_panel", "corniceKind": "none", "cornice": 0,
+   "look": {"wall": "#5b4136", "plaster": "brick_old", "trim": "#5b4136", "base": "#8d8c89", "baseMat": "granite", "frame": "#eceae6", "mod1": "pub_band",
+            "mod2": "pub_band", "modTop": "pub_band", "modGround": "pub_band", "shop": "shop_wide", "door": "gate_panel", "corniceKind": "none", "cornice": 0,
             "courses": 0, "rustic": 0, "dirt": 0.15},
    "fronts": [
       {"side": 216, "pier": 0.1,
@@ -427,5 +427,23 @@
                  "wwwwwwwwwww",
                  "wwwwwwwwwww",
                  "wwwwwwwwwww",
-                 "SSSSSGSSSSS"]}]}
+                 "SSSSSGSSSSS"]}]},
+  {"id": "w247323966",
+   "address": "Belgrád rakpart 12",
+   "style": "modern30",
+   "storeys": 7,
+   "photos": [{"title": "Belgrád Kai 12, Fassade, 2021 Belváros-Lipótváros.jpg", "year": 2021, "maker": "Globetrotter19", "licence": "CC BY-SA 3.0"}],
+   "look": {"wall": "#cfc6be", "plaster": "plaster_smooth", "trim": "#d2cac3", "base": "#8f8b88", "frame": "#54605b", "mod1": "mod_four", "mod2": "mod_four",
+            "modTop": "mod_four", "balcony": "bal_concrete", "shop": "shop_wide", "door": "gate_modern", "corniceKind": "slab", "cornice": 0.3, "courses": 0,
+            "rustic": 0, "quoins": 0, "dirt": 0.15},
+   "letters": {"O": "ori_box30"},
+   "fronts": [
+      {"side": 226, "pier": 0.3,
+       "rows": ["wO>w",
+                 "bO>b",
+                 "bO>b",
+                 "bO>b",
+                 "bO>b",
+                 "bO>b",
+                 "SSGS"]}]}
 ]}

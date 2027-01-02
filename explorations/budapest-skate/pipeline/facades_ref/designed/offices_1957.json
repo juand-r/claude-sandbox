@@ -1,4 +1,4 @@
-{"designer": "Six houses that show how the new pieces are used: five offices and schools of 1957 to 1990, one house of the 1930s", "houses": [
+{"designer": "Five offices and schools of 1957 to 1990 that show how the pieces for them are used", "houses": [
   {"id": "w316980540",
    "address": "Gyáli út 36",
    "style": "slab60",
@@ -109,23 +109,5 @@
        "rows": ["wwwwwwwwwwww",
                  "wwwwwwwwwwww",
                  "wwwwwwwwwwww",
-                 "wwwwwwwwwwwG"]}]},
-  {"id": "w247323966",
-   "address": "Belgrád rakpart 12",
-   "style": "modern30",
-   "storeys": 7,
-   "photos": [{"title": "Belgrád Kai 12, Fassade, 2021 Belváros-Lipótváros.jpg", "year": 2021, "maker": "Globetrotter19", "licence": "CC BY-SA 3.0"}],
-   "look": {"wall": "#cfc6be", "plaster": "plaster_smooth", "trim": "#d2cac3", "base": "#8f8b88", "frame": "#54605b", "mod1": "mod_four", "mod2": "mod_four",
-            "modTop": "mod_four", "balcony": "bal_concrete", "shop": "shop_wide", "door": "gate_modern", "corniceKind": "slab", "cornice": 0.3, "courses": 0,
-            "rustic": 0, "quoins": 0, "dirt": 0.15},
-   "letters": {"O": "ori_box30"},
-   "fronts": [
-      {"side": 226, "pier": 0.3,
-       "rows": ["wO>w",
-                 "bO>b",
-                 "bO>b",
-                 "bO>b",
-                 "bO>b",
-                 "bO>b",
-                 "SSGS"]}]}
+                 "wwwwwwwwwwwG"]}]}
 ]}
