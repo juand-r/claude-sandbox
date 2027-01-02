@@ -375,7 +375,7 @@ Read on 28 December 2026 at https://opendatacommons.org/licenses/odbl/1-0/. Two 
 
 The notice stands in `credits.js:4` and on the page with the map (`map_page.js:35`). [map.md](../sources/map.md) calls the map files a derived database and offers the scripts.
 
-What is missing: the licence of the repository is MIT for everything, and neither the README nor the published game says that the packed data are under ODbL. Add one sentence to the credits and to the README, for example: "The data files made from OpenStreetMap are available under the Open Database License 1.0; the programs that made them are at <address>." The second half is true only as long as the repository is public, as it was on 29 December 2026; otherwise the data must be offered in another way. Ask the person.
+The licence of the repository is MIT for the code. Since 2 January 2027 the credits of the game and the README say that the data files made from OpenStreetMap are under ODbL 1.0. What is still missing is an address where everybody finds the programs that made them (4.6): the repository is public, but its address contains the name of an account, so ask the person before it is printed in the game.
 
 ### 6.5 The law of the country
 
@@ -398,7 +398,7 @@ For Hungary three things were looked up ([photographs.md](../sources/photographs
 | Trams and buses | the sentence that the company prescribes; today "Data source: BKK Zrt., CC BY 4.0" |
 | Letters | the typefaces really used |
 
-Two credits are missing today. The photograph from the air needs one as soon as roofs or courtyards made from it are published: "Based on geospatial data provided by Lechner Knowledge Center, modified by the makers of Pamacs. The original source data are licensed under CC BY 4.0." The heights of six landmarks came from EUBUCCO (ODbL).
+One credit is missing today. The photograph from the air needs one as soon as roofs or courtyards made from it are published: "Based on geospatial data provided by Lechner Knowledge Center, modified by the makers of Pamacs. The original source data are licensed under CC BY 4.0." (The six heights of landmarks from EUBUCCO, ODbL, are named since 2 January 2027.)
 
 The two changed typefaces are called "Pamacs Sign" and "Pamacs Hand", because OFL protects the old names. Their licence texts lie in `web/data/ui/`.
 

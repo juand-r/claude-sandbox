@@ -19,6 +19,8 @@ There is nothing to install and nothing to build. The game needs the files in `w
 
 ## Make the city again from the sources
 
+The data files that these steps make from OpenStreetMap are available under the Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/), not under the licence of the code.
+
 On an empty machine this order is not enough: seven things have to be there first. They are listed, with commands, in `docs/another_city/04_pipeline.md`, section 3.1.
 
 All of it is made by Python scripts from open data. Raw data lie in `/home/user/budapest-raw`, results of the first stage in `/home/user/budapest-build`

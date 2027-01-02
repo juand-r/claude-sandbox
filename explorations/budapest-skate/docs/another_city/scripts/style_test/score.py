@@ -1,5 +1,5 @@
 import sys,collections
-sys.path.insert(0,'/home/user/claude-sandbox/.claude/worktrees/wf_4a14570f-664-4/explorations/budapest-skate/pipeline')
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[4]/'pipeline'))
 import packlib as P, lab
 def score(style,want,show=False):
     c=collections.Counter((w[0],style[i]) for i,w in want.items() if i in style)

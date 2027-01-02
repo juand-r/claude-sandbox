@@ -4,7 +4,7 @@ import pickle
 bad=set(json.load(open('bad_test.json'))+json.load(open('bad_dev.json')))
 all_=R.seen_houses(); new=(set(test)|set(dev))-set()
 import subprocess
-old_ids={l.split('|')[0] for l in subprocess.run(['git','-C','/home/user/claude-sandbox/.claude/worktrees/wf_4a14570f-664-4','show','558fdd1b:explorations/budapest-skate/pipeline/facades_ref/seen_colours.txt'],capture_output=True,text=True,check=True).stdout.splitlines()[1:]}
+old_ids={l.split('|')[0] for l in subprocess.run(['git','-C',str(__import__('pathlib').Path(__file__).resolve().parent),'show','558fdd1b:explorations/budapest-skate/pipeline/facades_ref/seen_colours.txt'],capture_output=True,text=True,check=True).stdout.splitlines()[1:]}
 print('read before',len(old_ids),'all',len(all_))
 R.seen_houses=lambda:{i:v for i,v in all_.items() if i in old_ids}
 known=BS.seen_styles(pieces); r=BS.build(pieces,shape,sources,guess,known,own=False); pickle.dump(r,open('final.pkl','wb'))

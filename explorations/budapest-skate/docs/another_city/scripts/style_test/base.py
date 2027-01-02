@@ -1,6 +1,6 @@
 """loads everything once; run(module) -> style, period, use by id"""
 import sys,json,collections,importlib
-sys.path.insert(0,'/home/user/claude-sandbox/.claude/worktrees/wf_4a14570f-664-4/explorations/budapest-skate/pipeline')
+sys.path.insert(0,str(__import__('pathlib').Path(__file__).resolve().parents[4]/'pipeline'))
 import numpy as np, facade_rules as R, buildings_geom as G, buildings_shape as SH, buildings_guess as GU, buildings_sources as SR, buildings_style as BS, lab
 pieces,shape,sources,guess=G.load(),SH.load(),SR.load(),GU.load()
 names=np.array([q['name'] for q in SH.quarters()]+[''])[shape['quarter']]

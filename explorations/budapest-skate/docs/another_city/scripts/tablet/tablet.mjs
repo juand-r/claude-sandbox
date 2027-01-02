@@ -3,7 +3,7 @@
 // --fast: the resolution control is told that every frame takes 16 ms, as on a chip that keeps up, so that the picture grows as far as its memory allows.
 // --every: only each n-th frame of a ride is really drawn, because the software renderer needs seconds for one.  The loop is that of the page.
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import { plain } from './plain.mjs';
-const W = '/home/user/claude-sandbox/.claude/worktrees/wf_668b2d53-aa4-1/explorations/budapest-skate', { slot, args, heldMouse } = await import(W + '/tools/shot.mjs'), { pilot, PLACES, START } = await import(W + '/tests/play_ride.mjs');
+const W = path.resolve(import.meta.dirname, '../../../..'), { slot, args, heldMouse } = await import(W + '/tools/shot.mjs'), { pilot, PLACES, START } = await import(W + '/tests/play_ride.mjs');
 const a = args(process.argv.slice(2)), [folder, out] = a._, size = a.size ?? '1366x1024', ratio = +(a.ratio ?? 2), every = +(a.every ?? 20), rounds = +(a.rounds ?? 3), t0 = Date.now(); fs.mkdirSync(out, { recursive: true });
 const say = (...x) => console.log(((Date.now() - t0) / 1000).toFixed(0).padStart(5), ...x), sleep = (ms) => new Promise((ok) => setTimeout(ok, ms)); let wrong = 0; const fault = (...x) => { wrong++; say('WRONG', ...x); };
 
