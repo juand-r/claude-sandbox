@@ -23658,7 +23658,7 @@
    "colour": "beige",
    "wall": "#b4afab",
    "wall_from": "pixels of this house",
-   "features": "pale, pediments on the first floor, arched shops",
+   "features": "pale, pediments on the first floor, rusticated ground floor with arched shops, heavy cornice, balcony with balusters in the middle on two stone figures",
    "photo": "Andrássy Straße 23, Fassade, 2021 Terézváros.jpg"
   },
   {
@@ -23700,7 +23700,7 @@
    "colour": "beige",
    "wall": "#b8b2ad",
    "wall_from": "middle swatch of the colour class",
-   "features": "arched shops, pediments",
+   "features": "pediments on the second floor, wall jointed like stone, rusticated ground floor with arched shops, balcony with balusters in the middle on stone brackets",
    "photo": "Andrássy Straße 27, Fassade, 2021 Terézváros.jpg"
   },
   {
@@ -23753,11 +23753,11 @@
    "storeys": 5,
    "storeys_from": "counted on the picture",
    "levels_osm": 5,
-   "colour": "cream",
-   "wall": "#cfc0aa",
+   "colour": "beige",
+   "wall": "#b8b2ad",
    "wall_from": "middle swatch of the colour class",
-   "features": "pairs of arched windows under the cornice, several balconies",
-   "photo": "Andrássy Straße 32, SO Fassade, Rechts, 2021 Terézváros.jpg"
+   "features": "corner house, pediments on the second floor, pairs of arched windows under the cornice, rusticated corners, jointed first floor, rusticated ground floor with tall shop windows, heavy cornice",
+   "photo": "Andrássy Straße 32, S, 2021 Terézváros.jpg"
   },
   {
    "street": "Andrássy út",
@@ -23826,7 +23826,7 @@
    "colour": "dark, sooty grey",
    "wall": "#888386",
    "wall_from": "pixels of this house",
-   "features": "nearly black with soot, arched second floor, yellow shop front",
+   "features": "nearly black with soot, arched first floor, arched second floor, heavy cornice, flat shop fronts, one of them yellow",
    "photo": "Andrássy Straße 37, Fassade, 2021 Terézváros.jpg"
   },
   {
@@ -23840,7 +23840,7 @@
    "colour": "beige",
    "wall": "#b8b2ad",
    "wall_from": "middle swatch of the colour class",
-   "features": "thin frames, flat shop fronts",
+   "features": "arched first floor, pediments on the second floor, wall jointed like stone, heavy cornice, long balcony on the second floor, flat shop fronts",
    "photo": "Andrássy Straße 41, Fassade, 2021 Terézváros.jpg"
   },
   {
@@ -27370,6 +27370,90 @@
    "wall_from": "pixels of this house",
    "features": "pale corner house, straight hoods",
    "photo": "Vámház Boulevard 16, 2021 Belváros-Lipótváros.jpg"
+  },
+  {
+   "street": "Nagymező utca",
+   "number": "18",
+   "osm": "r3508421",
+   "style": "eclectic",
+   "storeys": 4,
+   "storeys_from": "counted on the picture",
+   "levels_osm": 4,
+   "colour": "brown",
+   "wall": "#847a70",
+   "wall_from": "middle swatch of the colour class",
+   "features": "sooty corner house, jointed first floor, pediments on the second floor, heavy cornice, rusticated ground floor with arched shops, arched gate, light base, stone balcony",
+   "photo": "Nagymező Straße 18, NO, 2021 Terézváros.jpg"
+  },
+  {
+   "street": "Nagymező utca",
+   "number": "28",
+   "osm": "w261301331",
+   "style": "slab60",
+   "storeys": null,
+   "storeys_from": null,
+   "levels_osm": null,
+   "colour": "red or brown brick",
+   "wall": "#a3867c",
+   "wall_from": "middle swatch of the colour class",
+   "features": "bands of red brick between grey fields, windows of four leaves, flat shop fronts, flat roof",
+   "photo": "Dávid Löbl building (1899), 2018 Terézváros.jpg"
+  },
+  {
+   "street": "Mozsár utca",
+   "number": "1",
+   "osm": "r2538744",
+   "style": "eclectic",
+   "storeys": 5,
+   "storeys_from": "counted on the picture",
+   "levels_osm": 5,
+   "colour": "cream",
+   "wall": "#cfc0aa",
+   "wall_from": "middle swatch of the colour class",
+   "features": "twin lights, giant pilasters over three floors, rich stucco, heavy cornice, rusticated ground floor with arched shops",
+   "photo": "Operettszinhaz-2019.jpg"
+  },
+  {
+   "street": "Rumbach Sebestyén utca",
+   "number": "9",
+   "osm": "r3483716",
+   "style": "eclectic",
+   "storeys": 3,
+   "storeys_from": "counted on the picture",
+   "levels_osm": null,
+   "colour": "beige",
+   "wall": "#b8b2ad",
+   "wall_from": "middle swatch of the colour class",
+   "features": "three even rows, straight hoods, arched shops",
+   "photo": "Synagoge Rumbach utca 01.jpg"
+  },
+  {
+   "street": "Rumbach Sebestyén utca",
+   "number": "15/b",
+   "osm": "w259555822",
+   "style": "modern30",
+   "storeys": null,
+   "storeys_from": null,
+   "levels_osm": 7,
+   "colour": "beige",
+   "wall": "#b8b2ad",
+   "wall_from": "middle swatch of the colour class",
+   "features": "stone slabs, white balconies with solid parapets, flat shop fronts, flat roof",
+   "photo": "Synagoge Rumbach utca 01.jpg"
+  },
+  {
+   "street": "Dob utca",
+   "number": "35",
+   "osm": "r16405234",
+   "style": "secession",
+   "storeys": 5,
+   "storeys_from": "counted on the picture",
+   "levels_osm": null,
+   "colour": "yellow brick",
+   "wall": "#c9b39b",
+   "wall_from": "middle swatch of the colour class",
+   "features": "steep gable of yellow brick, giant pilasters of pale stone, arched top floor, a closed bay window, dark windows",
+   "photo": "Budapest - Orthodox izraelita hitközség lakóháza (38408975596).jpg"
   }
  ],
  "evidence": {

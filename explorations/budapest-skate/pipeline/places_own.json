@@ -11,6 +11,10 @@
     "shop": "shop_tall", "shopB": "shop_broad", "balcony": null, "balconyShare": 0, "awning": 0, "shopShare": 0
    }
   },
+  "w259153145": {
+   "name": "Dob utca 31: the tall left bay of the synagogue in Kazinczy utca stands close before this wall, so nothing may stick out of it",
+   "look": {"cornice": 0.25, "balcony": null, "balconyShare": 0}
+  },
   "r18298519": {
    "name": "Klauzál tér 10",
    "look": {

@@ -47,6 +47,9 @@ FIXES = {
     "r165911": {"style": "palace", "levels": 4}, "r17222009": {"style": "palace", "levels": 3},
     "w250072961": {"style": "baroque", "levels": 2}, "w250066961": {"style": "baroque", "levels": 3}, "w250067621": {"style": "baroque", "levels": 3}, "w323820001": {"style": "baroque", "levels": 3},
     "w323476583": {"style": "baroque", "levels": 3}, "w250070600": {"style": "baroque", "levels": 3}, "w250066083": {"style": "baroque", "levels": 3}, "w313357010": {"style": "baroque"},
+    # Houses beside a landmark, measured in photographs with the landmark as the scale: Andrassy ut 37 and 41 (2023, left and right of number 39; the map knows only four storeys) and
+    # Rumbach Sebestyen utca 9 (2025, right of the synagogue).
+    "r1791828": {"eave": 21.8}, "r1783332": {"eave": 22.0}, "r3483716": {"eave": 13.1, "levels": 3},
 }
 
 
