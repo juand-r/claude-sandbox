@@ -241,6 +241,32 @@ def leafy_console(k, x, z, w, h, d):
             boss(k, x + s * w * 0.3, z + h * 0.84, w * 0.15, h * 0.1, d * 0.16, y=-d * 0.97, n=6)
 
 
+CLOTH = ((0, 0, 0), (-0.25, 0.06, -0.5), (-0.34, 0.2, -1.0), (-0.52, 0.16, -1.5))                     # how a flag hangs from its pole in still air
+
+
+def flag_colours(k):
+    """Cloth of the flags; to be called with the other materials."""
+    for name, color in (("red", "#9c2b2b"), ("white", "#d8d6d0"), ("green", "#3c6b46"), ("blue", "#2b4479")):
+        k.material("flag_" + name, color, rough=0.8)
+
+
+def flag(k, foot, tip, bands, wide=1.05, pole="iron"):
+    """Flag on a slanting pole from foot to tip (x, y, z), hanging down. bands: its colours from the tip inwards ("red", "white", "green": Hungary). Only near."""
+    if k.lod:
+        return
+    foot, tip = np.array(foot, float), np.array(tip, float)
+    u = (foot - tip) / np.linalg.norm(foot - tip) * wide / len(bands)
+    with k.nocollide():
+        with k.use(pole):
+            k.tube([foot, tip], 0.03, 5)
+        for i, c in enumerate(bands):
+            a = tip + u * i
+            with k.use("flag_" + c):
+                for p, r in zip(CLOTH[:-1], CLOTH[1:]):
+                    f = [a + p, a + u + p, a + u + r, a + r]
+                    k.face(f); k.face([w + [0.004, 0.0, 0.0] for w in f][::-1])
+
+
 def offset(line, o):
     """Line (x, z) moved by o metres to its left side, corners mitred."""
     p = np.asarray(line, float)

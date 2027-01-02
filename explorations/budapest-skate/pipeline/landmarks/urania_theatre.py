@@ -64,9 +64,7 @@ def materials(k):
     k.material("floor", "#8b867d", pattern="paving", size=(0.6, 0.6), color2="#716c64", vary=0.06, line=0.008)
     k.material("lantern", "#ffdfa6", kind="light", lit=0.8)
     k.material("pearls", "#9b978e", rough=0.7, pattern="paving", size=(0.16, 1.0), color2="#5d5a54", vary=0.05, line=0.06)
-    k.material("flag_red", "#9c2b2b", rough=0.8)
-    k.material("flag_white", "#d8d6d0", rough=0.8)
-    k.material("flag_green", "#3c6b46", rough=0.8)
+    d.flag_colours(k)
 
 
 def arch(cx, foot, crown, half, n):
@@ -520,17 +518,9 @@ def flag(k):
         return
     with k.nocollide():
         with k.use("sheet"):
-            k.tube([(-1.95, -0.1, 15.35), (-2.35, -1.6, 16.9)], 0.03, 5)
             for s in (-1, 1):
                 k.tube([(s * 13.36, -0.62, 24.5), (s * 13.36, -0.18, 23.8), (s * 13.36, -0.14, 5.3), (s * 13.36, -0.14, 0.2)], 0.07, 6, caps=False)
-        p0, p1 = np.array([-2.35, -1.6, 16.88]), np.array([-2.16, -0.88, 16.14])
-        for i, mat in enumerate(("flag_red", "flag_white", "flag_green")):
-            a, b = p0 + (p1 - p0) * i / 3, p0 + (p1 - p0) * (i + 1) / 3
-            drop = [np.array(v) for v in ((0, 0, 0), (-0.25, 0.06, -0.5), (-0.34, 0.2, -1.0), (-0.52, 0.16, -1.5))]
-            with k.use(mat):
-                for u, v in zip(drop[:-1], drop[1:]):
-                    f = [a + u, b + u, b + v, a + v]
-                    k.face(f); k.face([w + [0.004, 0.0, 0.0] for w in f][::-1])
+    d.flag(k, (-1.95, -0.1, 15.35), (-2.35, -1.6, 16.9), ("red", "white", "green"), pole="sheet")
 
 
 def far(k):

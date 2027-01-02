@@ -62,6 +62,9 @@ def materials(k):
     k.material("plinth", "#a77f76", rough=0.6, vary=0.1)
     k.material("lantern", "#ffe9c2", kind="light", lit=0.9)
     k.material("poster", "#26323c", rough=0.25, vary=0.25)
+    for name, color in (("red", "#a5432f"), ("orange", "#c98a45"), ("violet", "#4b4683"), ("pale", "#cfc9bd"), ("night", "#26263f")):
+        k.material("print_" + name, color, rough=0.5, vary=0.05)
+    d.flag_colours(k)
 
 
 # ---- entrance bay ------------------------------------------------------------------------------------------------------------------------
@@ -176,6 +179,22 @@ def bay(k):
             with k.use("brass"):
                 s8.relief(k, Polygon([(x - 0.3, 13.3), (x, 13.1), (x + 0.3, 13.3), (x + 0.33, 14.12), (x - 0.33, 14.12)]).difference(Polygon([(x - 0.24, 13.34), (x, 13.18), (x + 0.24, 13.34), (x + 0.27, 14.06), (x - 0.27, 14.06)])), 0.05, y=-0.09)
                 q.text_on_wall(k, "SZ", 0.36, x, 13.5, 0.13, gap=0.02)
+    for x, out, ground, upper, flag in ((-0.44, -0.55, "red", "orange", ("red", "white", "green")), (6.72, 0.0, "violet", "pale", ("blue",))):
+        if k.lod < 2:                                                  # tall prints for the plays of the season on both piers, here without words
+            with k.nocollide():
+                for mat, shape, y in ((ground, s8.box_poly(x - 0.62, 9.15, x + 0.62, 12.55), 0.16), (upper, s8.box_poly(x - 0.56, 11.25, x + 0.56, 12.45), 0.165), ("night", s8.box_poly(x - 0.56, 9.22, x + 0.56, 9.95), 0.165)):
+                    with k.use("print_" + mat):
+                        if y == 0.16:
+                            s8.relief(k, shape, 0.03, y=-0.13)
+                        else:
+                            q.plane(k, shape, -y)
+                if k.lod == 0:
+                    with k.use("print_night"):                         # somebody on the picture
+                        q.plane(k, Polygon(q.arc(x + 0.05, 11.45, 0.2, 0.25, 0, 360, 10)[:-1]), -0.17); q.plane(k, Polygon([(x - 0.42, 10.0), (x + 0.5, 10.0), (x + 0.36, 10.9), (x + 0.16, 11.24), (x - 0.06, 11.24), (x - 0.3, 10.85)]), -0.168)
+                    with k.use("print_pale" if ground != "violet" else "print_orange"):
+                        for z, w in ((10.35, 0.8), (9.75, 0.9), (9.6, 0.7), (9.45, 0.84)):
+                            q.plane(k, s8.box_poly(x - w / 2, z, x + w / 2, z + (0.2 if z > 10 else 0.06)), -0.172)
+        d.flag(k, (x + out, -0.25, 7.3), (x + out * 1.3, -1.35, 9.3), flag)
     # gable: cornice that swings up over the arch, row of eggs below it, broad band with a fillet round the niche
     line = GABLE if k.lod < 2 else GABLE[:2] + GABLE[3:10:2] + GABLE[-2:]
     with k.use("trim"):

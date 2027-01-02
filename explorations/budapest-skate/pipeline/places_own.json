@@ -55,6 +55,55 @@
     {"form": "valance", "at": [16.8, -0.88, 3.06], "yaw": 0.0, "w": 3.4, "h": 0.25, "colour": "on_dark_cloth", "text": "Café ASTORIA Restaurant", "face": "serif", "depth": 0.02},
     {"form": "plate", "at": [14.38, -0.31, 6.18], "yaw": 0.0, "w": 1.5, "h": 1.1, "colour": "enamel_white", "text": "PETŐFI SÁNDOR", "sub": "1848", "face": "serif", "depth": 0.01}
    ]
+  },
+  "operetta_theatre": {
+   "name": "Budapesti Operettszínház",
+   "instead_of": ["w188329204"],
+   "signs": [
+    {"form": "letters", "at": [3.14, -46.4, 16.77], "yaw": 0.0, "w": 2.8, "h": 0.27, "colour": "black", "text": "BUDAPESTI OPERETT SZÍNHÁZ", "face": "narrow", "spaced": true, "arch": 5.2, "depth": 0.05, "light": "none"},
+    {"form": "letters", "at": [3.14, -45.32, 3.42], "yaw": 0.0, "w": 3.4, "h": 0.2, "colour": "gold", "text": "BUDAPESTI OPERETTSZÍNHÁZ", "face": "serif", "depth": 0.02, "light": "none"},
+    {"form": "letters", "at": [10.05, -46.48, 3.6], "yaw": 0.0, "w": 1.6, "h": 0.18, "colour": "black", "text": "TEÁTRUM CAFÉ", "face": "serif", "depth": 0.02, "light": "none"}
+   ]
+  },
+  "thalia_theatre": {
+   "name": "Thália Színház",
+   "instead_of": ["n275476639"],
+   "signs": [
+    {"form": "letters", "at": [0.0, -5.49, 4.4], "yaw": 0.0, "w": 1.45, "h": 0.42, "colour": "gold", "text": "Thália", "face": "script", "depth": 0.12, "light": "none"}
+   ]
+  },
+  "lobl_house": {
+   "name": "Komédiás Kávéház",
+   "instead_of": ["n11101391770"],
+   "signs": [
+    {"form": "valance", "at": [-2.5, -2.6, 2.38], "yaw": 0.0, "w": 6.4, "h": 0.26, "colour": "bottle", "text": "Komédiás Kávéház     Étterem – Restaurant", "face": "script", "depth": 0.02}
+   ]
+  },
+  "mai_mano_house": {
+   "name": "Magyar Fotográfusok Háza",
+   "instead_of": ["w25291053"],
+   "signs": [
+    {"form": "panel", "at": [0.0, -1.18, 7.04], "yaw": 0.0, "w": 4.85, "h": 0.64, "colour": "white", "text": "Magyar Fotográfusok Háza - Mai Manó Ház", "sub": "Hungarian House of Photography", "third": "Kiállítások - Könyvesbolt - Szakkönyvtár", "face": "serif", "depth": 0.02}
+   ]
+  },
+  "urania_theatre": {
+   "name": "Uránia Nemzeti Filmszínház",
+   "instead_of": ["w261802921", "w295638959"],
+   "signs": [
+    {"form": "letters", "at": [-0.2, -12.0, 9.72], "yaw": 0.0, "w": 7.3, "h": 0.27, "colour": "gold", "text": "URÁNIA  NEMZETI  FILMSZÍNHÁZ", "face": "serif", "spaced": true, "depth": 0.03, "light": "none"},
+    {"form": "letters", "at": [-0.1, -12.0, 14.37], "yaw": 0.0, "w": 9.0, "h": 0.29, "colour": "gold", "text": "SZÍNHÁZ- ÉS FILMMŰVÉSZETI EGYETEM", "face": "serif", "spaced": true, "depth": 0.03, "light": "none"}
+   ]
+  },
+  "rakoczi_23": {
+   "name": "Sztár (letters without light on the iron frame of the roof)",
+   "instead_of": [],
+   "signs": [
+    {"form": "letters", "at": [1.37, 0.55, 21.45], "yaw": 0.0, "w": 1.2, "h": 2.1, "colour": "night", "text": "S", "face": "heavy", "depth": 0.06, "light": "none"},
+    {"form": "letters", "at": [2.35, 0.55, 21.15], "yaw": 0.0, "w": 1.1, "h": 2.1, "colour": "night", "text": "Z", "face": "heavy", "depth": 0.06, "light": "none"},
+    {"form": "letters", "at": [3.45, 0.55, 21.4], "yaw": 0.0, "w": 1.2, "h": 2.2, "colour": "night", "text": "T", "face": "heavy", "depth": 0.06, "light": "none"},
+    {"form": "letters", "at": [4.25, 0.55, 21.75], "yaw": 0.0, "w": 1.2, "h": 2.2, "colour": "night", "text": "Á", "face": "heavy", "depth": 0.06, "light": "none"},
+    {"form": "letters", "at": [5.35, 0.55, 22.4], "yaw": 0.0, "w": 1.1, "h": 1.8, "colour": "night", "text": "R", "face": "heavy", "depth": 0.06, "light": "none"}
+   ]
   }
  }
 }

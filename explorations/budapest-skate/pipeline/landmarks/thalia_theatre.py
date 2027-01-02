@@ -38,6 +38,7 @@ PAINT = "#dfddd6"
 
 
 def materials(k):
+    d.flag_colours(k)
     k.material("plaster", "#b69b82", pattern="ashlar", size=(1.5, 0.62), color2="#9d856e", color3="#baa48b", vary=0.05, line=0.008, strength=0.5)
     k.material("trim", "#b2977f", vary=0.06)
     k.material("relief", "#bdbcb5", vary=0.07)
@@ -223,6 +224,8 @@ def canopy(k):
                 raised = d.limb((0.16, 0.0, 1.38, 0.06), (0.22, -0.05, 1.66, 0.05), (0.2, -0.07, 1.96, 0.04)); hanging = d.limb((-0.16, 0.0, 1.38, 0.06), (-0.28, -0.05, 1.16, 0.05), (-0.22, -0.16, 0.98, 0.04))
                 d.person(k, [*d.BUST, *d.head(0.0, -0.02, 1.66), *d.robe(0.0, 0.0), *raised, *hanging], 1.25, x, y, 6.5, tris=420, res=0.05)
                 k.tube([(x + 0.16 + 0.14 * math.cos(t), y - 0.05, 8.02 + 0.14 * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)], 0.025, 4, caps=False)
+        for a, b, bands in ((4.35, 3.95, ("red",)), (4.5, 4.55, ("red", "white", "green")), (4.65, 5.15, ("blue",))):                # flags on one bracket, right of the canopy
+            d.flag(k, (a, -0.1, 3.35), (b, -1.25, 5.0), bands, wide=0.9, pole="bronze")
     for i in range(3):
         k.lamp(x + (i - 1) * 1.5, y, 3.9, 9)
 
