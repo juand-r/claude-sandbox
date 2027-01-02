@@ -471,6 +471,8 @@ Maps of 1024 texels (tier low) are read over two texels near the feet and one an
 (`CITY` in `render/shadows.js`). In the streets the houses hide everything so far away. So the map takes memory and is drawn only while `Renderer.looksFar()` says yes: the far city is loaded, the eye is higher than the roofs of Pest (130 m above the sea), and ground that is
 farther than 1144 m is in the picture. 600 frames later its memory is given back. It has 1024 texels on a side at tier low (2 MB), 1536 at medium (4.5 MB), 2048 above (8 MB). On tablets `room()` counts these bytes from the start, so the sum of textures and buffers keeps its limit
 when somebody climbs a hill: the picture is chosen smaller by that much.
+Counted in the whole city at tier low, 1366x1024 (2 January 2027): in the streets of Pest the textures stay as they were (Benczúr utca 215.2 MB, Bartók Béla út 214.5), over the roofs they are 2.1 MB more (five views, 214.2 to 216.6 before, 216.3 to 218.7 now).
+A frame that does not draw the map has the same draws and at most 0.8 percent more triangles; the frame that draws it was not counted.
 
 Texels so wide (8.8 m at tier low) would make a house of 20 m two texels high. But the map has to reach only as high as the ground looks from the sun, and that is little when the sun is low: at 6 degrees a texel is 8.8 m wide and 1.1 m high, and the house has 18 of them.
 A surface is lifted off by one and a half texels as they lie on it, and by 1.7 m because the far ground is that much wrong against the near one. The towers that are cut at 127.5 m (`pack_far.py`) throw shadows that are too short here too.
