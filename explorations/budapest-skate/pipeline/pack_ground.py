@@ -30,6 +30,7 @@ import scipy.ndimage
 import shapely
 from rasterio.transform import from_origin
 
+import bank_walls
 import common
 import decks as D
 import ground_look
@@ -51,6 +52,7 @@ BEYOND = 0.5                                                        # metres: gr
                                                                     # ground differ by some decimetres; where the next region has ground too, the wall is hidden
 EDGE = 0.4                                                         # metres that the edge of the ground reaches down beside the floor of a landmark
 GENTLE, LEANS = 0.10, 0.06                                         # sine of a slope: ground that is no steeper than the first is level, and its normals may lean by the second more than its faces
+SHEER = 0.8                                                        # ... and what is steeper than this is a wall
 EASE = {"yard": 1.5, "grass": 2.5, "garden": 2.5, "cemetery": 2.5, "dirt": 2.5, "bed": 2.5, "rock": 4.0, "scrub": 4.0, "forest": 5.0}         # how many times TOL is allowed elsewhere
 UNIT = P.XY_UNIT
 SHEET = 6.0                                                        # metres by which the water reaches under its banks
@@ -366,7 +368,7 @@ def slopes(xyz, f, comp, many):
 def upright(ne, nn, xyz, f):
     """Normals (east, north) of the points -> normals of the corners of the faces, two arrays [m, 3].  Those of the points come from the terrain over 8 m, which hides the triangles of a hillside; but level
     ground beside a wall or beside the bank under a model leaned with them, and its stones were drawn as streaks.  A gentle face that is more level than the normal of a corner says takes there the
-    mean of the gentle faces around the point.  xyz: points, f: faces of the ground"""
+    mean of the gentle faces around the point.  A wall has the normal of its face, else it would be lit like level ground.  xyz: points, f: faces of the ground"""
     a, b, c = (xyz[f[:, k]] for k in range(3))
     face = np.cross(b - a, c - a)
     face *= np.sign(face[:, 2:])
@@ -377,7 +379,10 @@ def upright(ne, nn, xyz, f):
         np.add.at(total, f[gentle, k], face[gentle])
     e, n = (total[:, :2] / np.maximum(np.linalg.norm(total, axis=1), 1e-9)[:, None]).T
     level = gentle[:, None] & (np.hypot(ne, nn) > np.hypot(e, n) + LEANS)[f]
-    return np.where(level, e[f], ne[f]), np.where(level, n[f], nn[f])
+    ne, nn = np.where(level, e[f], ne[f]), np.where(level, n[f], nn[f])
+    sheer = tilt > SHEER
+    ne[sheer], nn[sheer] = (face[sheer, k:k + 1] / np.linalg.norm(face[sheer], axis=1)[:, None] for k in range(2))
+    return ne, nn
 
 
 def ends(upper, lower, a, b, edge):
@@ -431,18 +436,21 @@ class Ground:
         own = squares.near(box)
         low = kerbs.Kerbs(r)
         at = np.arange(0, P.REGION + FINE / 2, FINE)
-        quays = ground_slopes.Quays(t, rx, rn)
-        fine = quays.height(*np.meshgrid(rx * P.REGION + at, rn * P.REGION + at))
+        ground = bank_walls.BankWalls(ground_slopes.Quays(t, rx, rn), rx, rn)
+        fine = ground.height(*np.meshgrid(rx * P.REGION + at, rn * P.REGION + at))
         paved = np.isin(code, [P.GROUND_CODE[k] for k in ground_slopes.PAVED])
         feet, level = t.strips.at_walls(box) if t.strips else ([], [])
-        steep, stony = ground_slopes.areas(quays, rx, rn, polys[paved], level)
-        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep, *[s.outline for s in own]], [*low.lines, *feet]), fine=fine, ease=easing(polys, code, lift, rx, rn))
+        steep, stony = ground_slopes.areas(ground, rx, rn, polys[paved], level)
+        v, _, f, comp, rep = self.mesher(rx, rn, segments(polys, rx, rn, [*cuts, *rims, *steep, *[s.outline for s in own]], [*low.lines, *feet, *ground.lines]), fine=fine, ease=easing(polys, code, lift, rx, rn))
         e, n = rx * P.REGION + v[:, 0] * UNIT, rn * P.REGION + v[:, 1] * UNIT
-        h = quays.height(e, n)
+        h = ground.height(e, n)
         of = label(rep, shapely.STRtree(polys))
         c, looks = np.where(of >= 0, code[of], NOTHING), look[of]
         framed = squares.lay(own, rep, np.array([CLASS.get(k) for k in c], object), word[of], looks, ground_look.NUMBER)
         stone = self.steep(steep, stony, rep, slopes(np.column_stack([e, n, h]), f, comp, len(rep)) > GENTLE, c, looks)
+        wall = shapely.STRtree(shapely.points(rep[:, 0], rep[:, 1])).query(ground.faces, predicate="contains")[1]
+        wall = wall[(of[wall] >= 0) & (c[wall] != P.GROUND_CODE["water"])]
+        c[wall], looks[wall], stone[wall] = P.GROUND_CODE["setts"], ground_look.NUMBER["masonry"], True
         c[c == P.GROUND_CODE["water"]] = WATER
         built = shapely.intersects(shapely.union_all(cuts), shapely.points(rep[:, 0], rep[:, 1]))      # places where a landmark brings its own floor
         c[built] = NOTHING
@@ -592,7 +600,8 @@ class Ground:
         has = body[o] > 0
         z = np.zeros((has.sum(), 3))
         concrete = P.GROUND_CODE["bridge_deck"]
-        m.surface(e, n, P.qy(low[ff[has]]), z, z, ff[has][:, ::-1], np.full(has.sum(), concrete), np.full(has.sum(), BRIDGE | UNDERSIDE), np.full(has.sum(), ground_look.NUMBER["bridge"]), tile[has])
+        down = ff[has][:, ::-1]                                    # seen from below; the heights have to follow the same order, else the underside of every ramp is twisted and stands out of the road
+        m.surface(e, n, P.qy(low[down]), z, z, down, np.full(has.sum(), concrete), np.full(has.sum(), BRIDGE | UNDERSIDE), np.full(has.sum(), ground_look.NUMBER["bridge"]), tile[has])
         a, b, edge, one, rim = pairs(f, len(v))
         at = np.column_stack([e, n])
         la, lb = np.where(fo[a] >= 0, lift[fo[a]], 0), np.where(fo[b] >= 0, lift[fo[b]], 0)

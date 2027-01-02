@@ -78,10 +78,13 @@ They come from the Hungarian highway code and the decree on road signs (11/2001 
 
 `lines_panels.py` makes 46 panels (pieces of fence, wall, railing, hedge). `pack_lines.py:70-81` holds the lists from which a fence without a tag gets its look, by the kind of house behind it: guesses by eye. Change the lists; model new panels only for what the city has and we do not. New panels go to the end of the list.
 
-Three rules that cost two rounds of repair:
+Six rules that cost three rounds of repair:
 
 - **Height of walls.** The map gave a quay wall 8 m, counted from its foot under water; the program put 8 m on top of the quay, a false wall along the river. Now one rule holds (`wall_heights.py:24-32`): a wall that holds ground ends a little above the higher side. `python walls_check.py` lists walls that stand more than 1.3 m above the ground; look at the longest thirty.
 - **Steps** have a usual height (0.155 m, `pack_lines.py:37`) and end at the kerb. The map draws them to the middle of the street: 1,060 of 4,161 flights.
+- **Two levels side by side.** A height model has no walls, and the map lacks most of them: between the two roads of a quay lay a heap of stone that covered a lane. `bank_walls.py` makes a wall of such a bank. Look along every road that runs below another one.
+- **Ends of bridges.** The concrete rim of a bridge (0.4 m wide, 12 cm high) also ran round its ends: a kerb across the road at 462 of 587 places, and nobody saw it for five versions, because all pictures were taken from the middle of bridges. Stand at the foot of ten ramps.
+- **Undersides of bridges.** Whoever turns a triangle round so that it is seen from below must turn its heights round too. Ours kept the old order: level bridges looked right, and on every ramp black sheets stood up to some metres out of the road, from the first version to the sixth. The sweep over all lanes did not find it, because it asks for the surface that is nearest to the lane; one picture from a ramp did. Count: `pack_ground_check.py`, line "undersides"; test: `tests/deck_ends_test.py`.
 - **Pavements beside slopes** are wavy if only the carriageway is levelled. `terrain_paved.py` (step 2 of `pack_all.sh`) levels them too.
 
 ### 1.6 Other faults that came up

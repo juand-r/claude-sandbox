@@ -1,0 +1,47 @@
+diff --git a/explorations/budapest-skate/web/src/world/marks.js b/explorations/budapest-skate/web/src/world/marks.js
+index 0e52c3ca..b932cf6e 100644
+--- a/explorations/budapest-skate/web/src/world/marks.js
++++ b/explorations/budapest-skate/web/src/world/marks.js
+@@ -33,7 +33,7 @@ void marks(inout Surface s, inout vec2 slope, vec2 w, vec2 dx, vec2 dy, float px
+     a += A * f * k * left; b += B * f * k * left; left *= 1.0 - k;
+   }
+   if (a.a < 0.004) return;
+-  vec3 c = a.rgb / a.a; float metal = b.g / a.a, paint = b.b / a.a, up = metal >= 0.45 ? 1.0 : 0.0; if (int(up) != bridge) return;       // on the ground at most 0.4; paint on a bridge is 0.5, which rounding puts just below as often as above
++  vec3 c = a.rgb / a.a; float metal = b.g / a.a, paint = b.b / a.a, up = metal >= (paint > 0.5 ? 0.25 : 0.45) ? 1.0 : 0.0; if (int(up) != bridge) return;       // on the ground at most 0.4, on a bridge 0.5 and more; paint has 0 or 0.5, and at its edge, where little of it is in a texel, rounding moves that by more than 0.05: lines on bridges had teeth
+   metal = saturate((metal - 0.5 * up) * 2.5); float cover = a.a, thin = paint * saturate(1.0 - px * 25.0);
+   cover *= 1.0 - paint * mix(0.12, 0.75, smoothstep(0.35, 0.75, wear)) * mix(0.55, smoothstep(0.42, 0.75, height), thin);                  // paint is worn away, first from the tops of the stones
+   s.albedo = mix(s.albedo, c, cover); s.rough = mix(s.rough, b.r / a.a, cover); s.metal = metal * cover; slope *= 1.0 - cover * (paint > 0.5 ? 0.45 : 0.85);
+@@ -47,14 +47,14 @@ void main() { vec2 p = aPos * uTo.z + uTo.xy; vW = aPos * 0.02; vUv = aUv; vK =
+ 
+ const FS = `${COMMON}
+ in vec2 vUv; in vec2 vW; flat in uint vK; layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB;
+-uniform float uTexel;                                              // metres
++uniform float uTexel, uKept;                                       // metres: a texel that is drawn, a texel of the map (FINER)
+ uniform float uBare;                                               // 1: near the camera lines.js lays real sleepers
+ float within(float v, float a, float b, float w) { return saturate((min(v + 0.5 * w, b) - max(v - 0.5 * w, a)) / w); }           // share of a texel of width w at v that lies between a and b
+ float bars(float v, float period, float full, float w) { float n = floor(v / period + 0.5), x = v - n * period; return w > period * 0.7 ? full / period : within(x, -0.5 * full, 0.5 * full, w); }
+ void main() {
+   uint kind = vK & 255u, shade = (vK >> 9u) & 7u; float bridge = float((vK >> 8u) & 1u), cm = uTexel * 100.0, mm = uTexel * 1000.0;
+   vec3 c = vec3(0.05); float a = 1.0, rough = 0.85, metal = 0.0, paint = 0.0; vec2 q = vUv, e = abs(vUv);
+-  if (kind == 0u) { float d = float(shade) / 7.0; c = mix(vec3(0.052, 0.052, 0.053), vec3(0.103, 0.105, 0.110), d); a = 0.62; rough = mix(0.72, 0.84, d); }
++  if (kind == 0u) { float d = float(shade) / 7.0; c = mix(vec3(0.074), vec3(0.106, 0.107, 0.110), d); a = 0.96; rough = mix(0.72, 0.84, d); }      // covers fully like paint; with 0.62 the sharpening above, at half cover, made it darker near by than far away and gave it teeth
+   else if (kind == 1u) { c = vec3(0.016); a = 0.8; rough = 0.42; }
+   else if (kind == 2u) {                                           // sleepers in the ballast, each 60 cm
+     float n = floor(q.x / 60.0 + 0.5), k = bars(q.x, 60.0, 24.0, cm) * within(q.y, -124.0, 124.0, cm); c = mix(vec3(0.21, 0.20, 0.185), vec3(0.085, 0.065, 0.05), step(0.62, hash12(vec2(floor(n / 180.0), 3.0)))) * (0.8 + 0.4 * hash12(vec2(n, 7.0))); a = k * (1.0 - uBare); rough = 0.92;
+@@ -62,6 +62,7 @@ void main() {
+     float head = within(q.y, -37.0, 34.0, mm), groove = within(q.y, 34.0, 66.0, mm), lip = within(q.y, 66.0, 80.0, mm), seam = within(q.y, -55.0, -37.0, mm) + within(q.y, 80.0, 86.0, mm), shine = within(q.y, -26.0, 26.0, mm);
+     c = mix(vec3(0.19, 0.155, 0.13), vec3(0.56, 0.55, 0.54), shine) * head + vec3(0.008) * groove + vec3(0.30, 0.27, 0.25) * lip + vec3(0.02) * seam;
+     a = head + groove + lip + seam; metal = head * mix(0.5, 1.0, shine) + lip * 0.8; rough = head * mix(0.6, 0.24, shine) + groove + 0.45 * lip + 0.5 * seam; if (a > 0.0) { c /= a; metal /= a; rough /= a; } a = min(a, 1.0);
++    float mean = smoothstep(0.02, 0.045, uKept); c = mix(c, vec3(0.267, 0.256, 0.247), mean); metal = mix(metal, 0.516, mean); rough = mix(rough, 0.526, mean);      // texels wider than head, groove and seam: now one of them lay on the edge, now another, and rails in curves looked like a zip
+   } else if (kind == 4u) { float shine = within(q.y, -26.0, 26.0, mm); c = mix(vec3(0.16, 0.10, 0.07), vec3(0.56, 0.55, 0.54), shine); metal = 0.3 + 0.7 * shine; rough = mix(0.7, 0.24, shine); }
+   else if (kind == 5u || kind == 6u || kind == 7u) {               // cast iron
+     float half_ = kind == 5u ? (shade == 0u ? 33.0 : 11.0) : shade == 0u ? 11.0 : shade == 1u ? 25.0 : shade == 2u ? 32.0 : 45.0, r = length(q), m = max(e.x, e.y); c = vec3(0.105, 0.098, 0.092); metal = 0.55; rough = 0.55;
+@@ -139,7 +140,7 @@ export class Marks {
+   }
+ 
+   draw_(level, m) {
+-    const { gpu } = this.g, gl = gpu.gl, n = this.size, x0 = m.x - m.side / 2, z0 = m.z - m.side / 2, finer = level ? 1 : FINER[this.tier], part = PART / finer, wide = part * m.texel, u = gpu.use(this.prog); gl.uniform1f(u.uTexel, m.texel / finer); gl.uniform1f(u.uBare, this.g.lines && m.side < 150 ? 1 : 0);
++    const { gpu } = this.g, gl = gpu.gl, n = this.size, x0 = m.x - m.side / 2, z0 = m.z - m.side / 2, finer = level ? 1 : FINER[this.tier], part = PART / finer, wide = part * m.texel, u = gpu.use(this.prog); gl.uniform1f(u.uTexel, m.texel / finer); gl.uniform1f(u.uKept, m.texel); gl.uniform1f(u.uBare, this.g.lines && m.side < 150 ? 1 : 0);
+     gpu.depthTest(false, false); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+     for (let j = 0; j < n; j += part) for (let i = 0; i < n; i += part) this.part(level, i, j, part, u, x0 + i * m.texel, z0 + j * m.texel, wide);
+     gl.bindVertexArray(null);

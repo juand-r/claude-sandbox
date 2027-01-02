@@ -199,9 +199,10 @@ vec3 toneMap(vec3 v, float saturation, float deep) {               // AgX (Sobot
 export const SHADOW = `
 uniform highp sampler2DArrayShadow tShadow;
 uniform highp sampler2DShadow tShadowCity;
-// Reading points in a disc.  The first four lie around its middle, and so do the first six and eight: the quality levels read only so many.
-const vec2 POISSON[12] = vec2[](vec2(-0.696, 0.457), vec2(0.962, -0.195), vec2(0.185, -0.893), vec2(-0.203, 0.621), vec2(-0.326, -0.406), vec2(0.519, 0.767),
-  vec2(-0.840, -0.074), vec2(0.473, -0.480), vec2(0.507, 0.064), vec2(0.896, 0.412), vec2(-0.322, -0.933), vec2(-0.792, -0.598));
+// Reading points in a disc.  The quality levels read only the first four, six or eight, turned to another angle at each pixel: so each of these groups lies around the middle and fills the disc from there to its rim.
+// Four points that all lay near the rim drew every small spot of light under a tree as a ring.
+const vec2 POISSON[12] = vec2[](vec2(-0.277, -0.220), vec2(0.824, 0.443), vec2(0.005, -0.612), vec2(-0.610, 0.502), vec2(-0.029, 0.519), vec2(0.349, -0.797),
+  vec2(0.184, 0.078), vec2(-0.698, 0.055), vec2(0.412, -0.181), vec2(-0.638, -0.744), vec2(-0.292, 0.691), vec2(0.814, 0.164));
 float shadowCascade(int c, vec3 rel, vec3 n, float noise, int taps) {
   float texel = uShadowTexel[c], nl = dot(n, uSunDir.xyz);
   // The point is lifted off its surface, so that the surface does not shade itself.  Towards the sun, where it falls on it steeply: this moves no shadow sideways, while along the normal every map would put the edge
