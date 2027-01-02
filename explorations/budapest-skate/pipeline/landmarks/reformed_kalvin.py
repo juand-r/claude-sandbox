@@ -28,21 +28,28 @@ T, TY, FOOT_T, M0, M1, U0, U1 = 3.6, 3.8, 19.7, 23.1, 24.09, 35.7, 36.5   # towe
 CLOCK = 32.6
 EAVE, RIDGE, OUT, R0, R1 = 17.75, 25.7, 10.95, 16.0, 35.5           # roof of the nave; the ridge runs from R0 to R1
 PX, PY, STEP = 5.36, -3.15, 0.25                                    # porch: outer half width and front of the beam; top of the steps
-GREEN = "#5b7a69"
+GREEN = "#6f9a86"
 
 
 def materials(k):
-    k.material("blocks", "#cbc7bb", rough=v.PAINT, pattern="ashlar", size=(1.6, 0.593), line=0.035, color2="#8f8a7f", vary=0.08)
-    k.material("smooth", "#cdc9bd", rough=v.PAINT, vary=0.09)
-    k.material("trim", "#c6bfae", rough=v.PAINT, vary=0.1)
-    k.material("shade", "#aca595", rough=v.PAINT, vary=0.1)
+    k.material("blocks", "#e0dcd0", rough=v.PAINT, pattern="ashlar", size=(1.6, 0.593), line=0.026, color2="#a39d8f", vary=0.04)
+    k.material("smooth", "#e0dcd0", rough=v.PAINT, vary=0.05)
+    k.material("trim", "#dbd4c4", rough=v.PAINT, vary=0.05)
+    k.material("shade", "#aaa292", rough=v.PAINT, vary=0.06)
+    k.material("teeth", "#dbd4c4", rough=v.PAINT, pattern="carved", motif="teeth", size=(1.2, 1.0), color2="#857d6e", vary=0.04)
+    k.material("leafage", "#d3cbb9", rough=v.PAINT, pattern="carved", motif="leaves", size=(0.55, 1.0), color2="#8d8474", vary=0.05)
+    k.material("zinc", "#b4b5b0", rough=0.5, metal=0.25, vary=0.08)
     k.material("plinth", "#9f968b", pattern="ashlar", size=(1.6, 0.7), line=0.02, color2="#7c746a", vary=0.14)
-    k.material("column", "#b3afa6", vary=0.14)
-    k.material("frame", "#6e6253", vary=0.18)
+    k.material("column", "#c6c1b7", vary=0.1)
+    k.material("frame", "#8c7d69", vary=0.14)
     k.material("glass", "#414a50", rough=0.14, kind="window", pattern="panes", size=(0.42, 0.5), color2="#2a2622", line=0.05, lit=0.35)
-    k.material("louvre", "#43302b", pattern="planks", size=(5.0, 0.16), line=0.045, color2="#1f1513", vary=0.1)
-    k.material("door", "#47301f", rough=0.5, pattern="paving", size=(0.5, 0.9), line=0.06, color2="#2d1e14", vary=0.12)
-    k.material("green", GREEN, rough=0.6, metal=0.15, pattern="ashlar", size=(0.8, 0.5), line=0.02, color2="#47614f", vary=0.2)
+    k.material("fan", "#3a4650", rough=0.12, kind="window", lit=0.5)
+    k.material("lead", "#2b2724", rough=0.6, vary=0.06)
+    k.material("louvre", "#57372f", pattern="planks", size=(5.0, 0.13), line=0.04, color2="#291714", vary=0.08)
+    k.material("sash", "#64423a", rough=0.6, vary=0.08)
+    k.material("door", "#6a432b", rough=0.5, vary=0.1)
+    k.material("panels", "#57351f", rough=0.5, pattern="paving", size=(0.5, 0.62), line=0.07, color2="#3a2314", vary=0.1)
+    k.material("green", GREEN, rough=0.6, metal=0.15, pattern="ashlar", size=(0.62, 0.42), line=0.03, color2="#45675a", vary=0.16)
     k.material("tiles", "#8b4a39", pattern="tiles", size=(0.2, 0.33), line=0.02, color2="#653528", color3="#9f5b47", vary=0.22)
     k.material("sheet", "#6d6a64", rough=0.6, metal=0.25, vary=0.14)
     k.material("dial", "#aab4b8", rough=0.4, vary=0.05)
@@ -75,17 +82,22 @@ def frieze(k, x0, x1, n, ends=True):
             for d, h, z in ((0.95, 0.5, 16.25), (0.36, 0.66, 15.72)):
                 s8.smooth(k, [[q, -o - 0.04, z + u] for o, u in ((0, 0), (d, h * 0.42), (d, h), (0, h)) for q in (x - 0.2, x + 0.2)],
                           [[2, 3, 5], [2, 5, 4], [0, 1, 3], [0, 3, 2], [0, 2, 4], [0, 4, 6], [1, 7, 5], [1, 5, 3]])
-    with k.use("shade"):
-        for a, b in zip(xs[:-1], xs[1:]):
-            c = (a + b) / 2
-            for q in (0.34, 0.2):
-                p = s8.box_poly(c - q, 16.24 - q, c + q, 16.24 + q)
-                v.plane(k, p.difference(p.buffer(-0.05, join_style="mitre")), -0.06)
+        for x in xs:                                                # upright strips that carry the consoles
+            s8.block(k, x - 0.2, x + 0.2, FR + 0.16, 15.75, 0.09)
+    for a, b in zip(xs[:-1], xs[1:]):                               # sunk panels, one in the other
+        c, hw = (a + b) / 2, (b - a) / 2 - 0.27
+        p = s8.box_poly(c - hw, 15.84, c + hw, 16.66)
+        with k.use("trim"):
+            s8.relief(k, p.difference(p.buffer(-0.1, join_style="mitre")), 0.11)
+        with k.use("shade"):
+            v.plane(k, p.buffer(-0.1, join_style="mitre").difference(p.buffer(-0.16, join_style="mitre")), -0.055)
+            q = p.buffer(-0.24, join_style="mitre")
+            v.plane(k, q.difference(q.buffer(-0.05, join_style="mitre")), -0.055)
 
 
 def front(k):
     """Front of the block with the half-round window."""
-    win = v.arch(0, 11.46, 4.48, 2.24, "glass", 11 if not k.lod else 7)
+    win = v.arch(0, 11.46, 4.48, 2.24, "fan" if not k.lod else "glass", 11 if not k.lod else 7)
     door = (s8.box_poly(-1.0, STEP, 1.0, 4.35), "door")
     with k.use("blocks"):
         v.wall(k, 2 * W, (16.8 if k.lod < 2 else C1) - v.FOOT, [win, door], 0.35, -W, v.FOOT, reveal="smooth")
@@ -103,6 +115,22 @@ def front(k):
         if not k.lod:
             for a, b in mirrored(2.1, 3.3):
                 s8.block(k, a, b, 0.5, 6.7, 0.14)
+    if not k.lod:
+        with k.at(0, 0.3, 0), k.use("lead"):                        # bars of the half-round window: rays and two arcs
+            for i in range(11):
+                a = math.pi * (i + 1) / 12
+                c, s = math.cos(a), math.sin(a)
+                r0 = 0.62 if i % 2 else 1.02
+                v.plane(k, [(r0 * c + 0.03 * s, 11.46 + r0 * s - 0.03 * c), (2.2 * c + 0.03 * s, 11.46 + 2.2 * s - 0.03 * c), (2.2 * c - 0.03 * s, 11.46 + 2.2 * s + 0.03 * c), (r0 * c - 0.03 * s, 11.46 + r0 * s + 0.03 * c)])
+            half = lambda r: v.arch(0, 11.46, 2 * r, r, None, 11)[0]
+            for r in (0.62, 1.04, 1.62, 2.22):
+                v.plane(k, half(r).difference(half(r - 0.07)), -0.01)
+            v.plane(k, s8.box_poly(-2.22, 11.46, 2.22, 11.56), -0.01)
+        with k.at(0, 0.33, 0), k.use("panels"):                     # door with two wings of panels under a field of its own
+            for a, b in mirrored(0.06, 0.92):
+                v.plane(k, s8.box_poly(a, STEP + 0.12, b, 3.2), -0.02, (a, STEP + 0.12)); v.plane(k, s8.box_poly(a, 3.36, b, 4.26), -0.02, (a, 3.36))
+        for s in (-1, 1):
+            v.pipe(k, s * 5.72, 0.0, 8.0)
     with k.use("trim"):
         if not k.lod:
             big = v.arch(0, 11.46, 5.7, 2.85, None, 11)[0]
@@ -127,7 +155,9 @@ def front(k):
             for s in (-1, 1):
                 s8.block(k, s * 1.52 - 0.14, s * 1.52 + 0.14, 4.1, 5.05, 0.34)
         with k.use("trim"):
-            s8.block(k, -0.42, 0.42, 5.6, 6.6, 0.07)
+            q = s8.box_poly(-0.46, 5.6, 0.46, 6.66)                 # tablet with a chalice
+            s8.relief(k, q.difference(q.buffer(-0.09, join_style="mitre")), 0.11); v.plane(k, q, -0.05)
+            s8.relief(k, [(-0.14, 5.82), (0.14, 5.82), (0.04, 5.92), (0.04, 6.08), (0.17, 6.2), (0.17, 6.36), (-0.17, 6.36), (-0.17, 6.2), (-0.04, 6.08), (-0.04, 5.92)], 0.1)
 
 
 def block_side(k, s):
@@ -207,7 +237,7 @@ def porch(k):
             k.box(a, b, d, x, yy, 6.95, bottom=True)
         k.face([(-PX, PY, 7.4), (-PX, 0, 7.4), (PX, 0, 7.4), (PX, PY, 7.4)])      # ceiling
         if k.lod < 2:
-            v.plane(k, [(-PX - 0.4, 8.35), (PX + 0.4, 8.35), (0, 9.6)], PY)
+            v.field(k, [(-PX - 0.4, 8.35), (PX + 0.4, 8.35), (0, 9.6)], PY, 0.2)
         else:
             v.plane(k, [(-PX - 0.52, 8.0), (PX + 0.52, 8.0), (PX + 0.52, 8.58), (0, 9.72), (-PX - 0.52, 8.58)], PY)
     lx, ly = PX + 0.52, PY - (0.5 if k.lod < 2 else 0.0)
@@ -216,8 +246,7 @@ def porch(k):
             if not k.lod:
                 v.course(k, path, 7.3, 0.07, 0.04); v.course(k, path, 7.62, 0.1, 0.08)
             k.cornice(path, 0.5, 0.42, 7.98)
-            if not k.lod:
-                s8.dentils(k, path, 0.2, 0.11, 0.1, 0.12, 7.86)
+            v.carved(k, path, 7.82, 0.16, "teeth", 0.1, body="trim")
             with k.at(0, PY, 0):
                 s8.relief(k, Polygon([(-lx, 8.4), (-lx, 8.58), (0, 9.72), (lx, 8.58), (lx, 8.4), (lx - 0.75, 8.4), (0, 9.36), (-lx + 0.75, 8.4)]), 0.5)
         else:
@@ -231,13 +260,7 @@ def porch(k):
             k.face(b if s > 0 else b[::-1])
     if not k.lod:                                                   # fence between the columns
         xs = [(-PX + 0.35, 0), (-5.0, y), (-1.87, y), (1.87, y), (5.0, y), (PX - 0.35, 0)]
-        v.rail(k, xs, 1.75, STEP + 0.05)
-        v.rail(k, xs, 0.3, STEP + 1.8, top=None)
-        with k.use("iron"):
-            for a, b in zip(xs[:-1], xs[1:]):
-                for q, h in ((0.5, 2.4),):
-                    k.box(0.09, 0.09, h, a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q, STEP)
-                k.beam((*a, STEP + 0.3), (*b, STEP + 0.3), 0.06)
+        v.bars(k, xs, 1.95, STEP + 0.03, 0.16, posts=(0.5,))
 
 
 def nave_side(k, s):
@@ -359,6 +382,12 @@ def tower(k):
                         s8.block(k, -1.25, 1.25, M1, 24.4, 0.62)
                         for x in (-0.95, -0.47, 0, 0.47, 0.95):
                             k.lathe([(0.1, 24.4), (0.17, 24.65), (0.07, 24.98), (0.12, 25.2)], 5, x, -0.42, 0, crease=80)
+                if not k.lod and near:                              # frames of the shutters
+                    with k.at(0, 0.3, 0), k.use("sash"):
+                        for o in ([low[0][0]] if i == 0 else []) + [bell[0]]:
+                            x0, z0, x1, z1 = o.bounds
+                            s8.relief(k, o.difference(o.buffer(-0.07, join_style="mitre")), 0.05)
+                            s8.block(k, -0.06, 0.06, z0, z1, 0.06); s8.block(k, x0, x1, (z0 + z1) / 2 - 0.05, (z0 + z1) / 2 + 0.05, 0.06)
                 s14.clock(k, 0, CLOCK, 1.28, -0.01, "face", "dial", 10.0)
         if k.lod < 2:
             with k.use("trim"):

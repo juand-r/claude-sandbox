@@ -13,12 +13,11 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from shapely.geometry import Polygon
+from shapely.geometry import LineString, Polygon
 from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from kit import rect  # noqa: E402
-from kit.kit import _earcut, _parts  # noqa: E402
 from landmarks import shared_group8 as s8  # noqa: E402
 from landmarks import shared_known_city as v  # noqa: E402
 
@@ -34,38 +33,35 @@ RING = [(9.05, 0), (8.5, 12.9), (2.5, 12.8), (2.0, 32.2), (7.7, 32.3), (7.08, 46
 
 
 def materials(k):
-    k.material("pink", "#b48f7a", pattern="ashlar", size=(0.62, 0.3), line=0.008, color2="#8d6b5a", vary=0.16)
-    k.material("terra", "#9d7c66", vary=0.2)
-    k.material("carved", "#957560", pattern="scales", size=(0.24, 0.26), line=0.05, color2="#6b4f3e", color3="#ab8a72", vary=0.2)
-    k.material("tile", "#7690ab", rough=0.42, pattern="paving", size=(0.15, 0.15), line=0.03, color2="#b9a27f", vary=0.14)
-    k.material("rope", "#a07c66", pattern="bands", size=(0.5, 0.3), line=0.05, color2="#7d5a42", vary=0.12)
-    k.material("medal", "#8fa9b5", rough=0.3, vary=0.12)
-    k.material("cast", "#7b7260", rough=0.55, metal=0.3, vary=0.1)
-    k.material("cast_low", "#686050", rough=0.55, metal=0.3, vary=0.1)
-    k.material("cove", "#8b8068", rough=0.7, vary=0.06)
-    k.material("wood", "#7c5236", rough=0.5, vary=0.1)
-    k.material("glass", "#3f4b54", rough=0.1, kind="window", pattern="panes", size=(1.14, 2.3), color2="#4a362a", line=0.09, lit=0.45)
-    k.material("glass_top", "#4d5963", rough=0.1, kind="window", pattern="panes", size=(0.72, 1.62), color2="#d3cfc4", line=0.08, lit=0.45)
+    k.material("pink", "#c7a48e", rough=v.PAINT, pattern="ashlar", size=(0.62, 0.3), line=0.008, color2="#94715f", color3="#b0826c", vary=0.16)
+    k.material("terra", "#b08f76", rough=v.PAINT, vary=0.24)
+    k.material("carved", "#a07f68", rough=v.PAINT, vary=0.4)
+    k.material("vine", "#b3947a", rough=v.PAINT, pattern="carved", motif="scroll", size=(1.05, 1.0), color2="#46342a", vary=0.14)
+    k.material("beads", "#a79a80", rough=v.PAINT, pattern="carved", motif="eggs", size=(0.8, 1.0), color2="#4f4637", vary=0.1)
+    k.material("tile", "#bd9d7c", rough=0.38, pattern="carved", motif="net", size=(0.3, 0.42), color2="#54aee8", vary=0.08)
+    k.material("rope", "#ab8870", rough=v.PAINT, vary=0.3)
+    k.material("medal", "#9fc3d3", rough=0.3, vary=0.12)
+    k.material("copper", "#86b3a1", rough=0.6, vary=0.2)
+    k.material("cast", "#948a74", rough=0.55, metal=0.2, vary=0.14)
+    k.material("cast_low", "#7f7662", rough=0.55, metal=0.2, vary=0.14)
+    k.material("cast_net", "#a2977f", rough=0.55, metal=0.2, pattern="carved", motif="net", size=(0.11, 0.18), color2="#4c4536", vary=0.1)
+    k.material("cove", "#93886f", rough=0.7, vary=0.06)
+    k.material("wood", "#a2622d", rough=0.45, vary=0.12)
+    k.material("glass", "#3f4b54", rough=0.1, kind="window", pattern="panes", size=(1.14, 2.3), color2="#4a362a", color3="#75655f", line=0.09, lit=0.45)
+    k.material("glass_top", "#4d5963", rough=0.1, kind="window", pattern="panes", size=(0.72, 1.62), color2="#e3dfd5", color3="#8d7468", line=0.08, lit=0.45)
+    k.material("show", "#4b5659", rough=0.07, kind="window", pattern="panes", size=(8.0, 8.0), color2="#a2622d", color3="#dfe2de", line=0.01, lit=0.8, inside="home")
     k.material("shop", "#2c2f30", rough=0.07, kind="window", pattern="panes", size=(8.0, 8.0), color2="#8a5630", line=0.01, lit=1.0)
     k.material("door", "#26292a", rough=0.12, kind="window", pattern="panes", size=(1.2, 3.0), color2="#8a5630", line=0.07, lit=1.0)
     k.material("iron", "#23262a", rough=0.5, metal=0.5)
-    k.material("bars", "#23262a", rough=0.5, metal=0.5, pattern="lattice", size=(0.2, 0.31), line=0.045)
-    k.material("scroll", "#6b6555", rough=0.55, metal=0.3, pattern="lattice", size=(0.16, 0.27), line=0.05)
-    k.material("statue", "#5f6260", rough=0.6, metal=0.2, vary=0.14)
+    k.material("bars", "#23262a", rough=0.5, metal=0.5, pattern="lattice", size=(0.66, 1.0), line=0.034, scrolls=True)
+    k.material("scroll", "#a69d88", rough=0.55, metal=0.2, pattern="lattice", size=(0.5, 0.92), line=0.05, scrolls=True)
+    k.material("statue", "#68756d", rough=0.6, metal=0.2, vary=0.2)
     k.material("sheet", "#4c5a52", rough=0.6, metal=0.3, vary=0.14)
-    k.material("back", "#b9ad98", vary=0.12)
+    k.material("back", "#cabd9f", vary=0.12)
     k.material("yellow", "#c0b091", vary=0.12)
     k.material("tiles", "#a87c5e", pattern="tiles", size=(0.2, 0.33), line=0.02, color2="#7c5842", color3="#b98d6d", vary=0.24)
     k.material("flat", "#8e9193", rough=0.8, vary=0.14)
     k.material("fire", "#9a7a66", pattern="brick", size=(0.29, 0.08), line=0.01, vary=0.16)
-
-
-def tiled(k, poly, y):
-    """Glazed tiles: the grid of the pattern stands on its corner, like the net of the real tiles."""
-    c = math.sqrt(0.5)
-    for p in _parts(poly):
-        a, f = _earcut(p)
-        k.mesh(np.column_stack([a[:, 0], np.full(len(a), y), a[:, 1]]), f, uv=np.column_stack([(a[:, 0] + a[:, 1]) * c, (a[:, 1] - a[:, 0]) * c]))
 
 
 def gable(x, w, z0, z1, tip=0.0):
@@ -110,19 +106,23 @@ def upper(k):
     with k.use("tile"):
         for b, a0, a1 in ((BAYS[0], -8.38, -3.82), (0.0, -1.98, 1.98), (BAYS[2], 3.82, 8.38)):
             for z0, z1 in ((SLAB, STRING - 0.1), (STRING + 0.3, 18.95)):
-                tiled(k, s8.box_poly(a0, z0, a1, z1).difference(cut) if k.lod < 2 else s8.box_poly(a0, z0, a1, z1).difference(unary_union([o for o, _ in ops])), -0.02 if not k.lod else -0.03)
+                v.plane(k, s8.box_poly(a0, z0, a1, z1).difference(cut) if k.lod < 2 else s8.box_poly(a0, z0, a1, z1).difference(unary_union([o for o, _ in ops])), -0.02 if not k.lod else -0.03)
     if k.lod == 2:
         with k.use("carved"):
             for p in PIERS:
                 v.plane(k, s8.box_poly(p - 0.3, SLAB, p + 0.3, STRING), -0.04)
         return
-    # frames of terracotta, mullions, sills
-    with k.use("carved"):
+    # frames of terracotta with a vine in their middle, mullions, sills
+    with k.use("terra"):
         for (o, _), h in zip(ops, holes):
             if k.lod:
                 v.plane(k, h.difference(o), -0.045)
-            else:
-                s8.relief(k, h.difference(o), 0.12)
+                continue
+            s8.relief(k, h.difference(o), 0.12)
+            (x0, z0, x1, z1), (a0, c0, a1, c1) = o.bounds, h.bounds
+            w, y = 0.15, -0.127
+            l, r, t = (a0 + x0) / 2 + 0.01, (a1 + x1) / 2 - 0.01, (c1 + z1) / 2
+            v.ribbon(k, (l, c0 + 0.1), (l, t + w / 2), w, "vine", y); v.ribbon(k, (r, t + w / 2), (r, c0 + 0.1), w, "vine", y); v.ribbon(k, (l + w / 2, t), (r - w / 2, t), w, "vine", y)
     if not k.lod:
         with k.use("terra"):
             for i, (z0, z1, w) in enumerate(WIN):
@@ -131,16 +131,36 @@ def upper(k):
                         k.box(0.24 if i < 2 else 0.16, 0.2, z1 - z0, b + q, 0.12, z0, top=False)
                     if i:
                         s8.strip(k, w + 1.0, b, z0 - 0.38, 0.26, 0.28)
+                        v.carved(k, [(b - w / 2 - 0.42, 0), (b + w / 2 + 0.42, 0)], z0 - 0.36, 0.13, "beads", 0.24)
+                        for q, e in ((0, 0.12), (-0.1, 0.07), (0.1, 0.07)):                                   # small head in the middle of the sill
+                            v.bud(k, b + q, -0.3, z0 - 0.3, e)
                     s8.strip(k, w + 0.75, b, z1 + 0.3, 0.12, 0.2)
     # ropes, piers with ornament, string over the tiles
     with k.use("rope"):
-        for x in ROPES:
-            k.lathe([(0.12, SLAB), (0.12, STRING - 0.2)], 6 if not k.lod else 4, x, -0.05, crease=70)
-            k.lathe([(0.09, STRING + 0.4), (0.09, LINE - 0.2)], 5, x, -0.04, crease=70) if abs(x) > 8 and not k.lod else None
+        for x in (*ROPES, -8.95, 8.95):                             # thin rods with a cord wound round them
+            turns = lambda z0, z1, r, t: [(r * (1.0 if i % 2 else 0.58), z0 + (z1 - z0) * i / (2 * t)) for i in range(2 * t + 1)]
+            if k.lod:
+                k.lathe([(0.11, SLAB), (0.11, STRING - 0.2)], 4, x, -0.05, crease=70) if abs(x) < 8.9 else None
+                continue
+            k.lathe(turns(SLAB, STRING - 0.2, 0.135, 29), 3, x, -0.02, a0=-180, a1=0, crease=12)
+            k.lathe(turns(STRING + 0.4, LINE - 0.2, 0.12, 10), 3, x, -0.02, a0=-180, a1=0, crease=12) if abs(x) > 8 else None
+    with k.use("terra"):
+        for p in PIERS:
+            s8.block(k, p - 0.3, p + 0.3, SLAB, STRING - 0.6, 0.08)
+            v.ribbon(k, (p, SLAB + 0.1), (p, STRING - 1.0), 0.46, "vine", -0.088)
     with k.use("carved"):
         for p in PIERS:
-            s8.block(k, p - 0.24, p + 0.24, SLAB, STRING - 0.6, 0.09)
-            s8.strip(k, 1.75, p, STRING - 0.75, 0.95, 0.42, ((0.1, 0), (0.35, 0.35), (0.55, 0.6), (0.9, 0.85), (1, 1)))
+            if k.lod:
+                s8.strip(k, 1.75, p, STRING - 0.75, 0.95, 0.42, ((0.1, 0), (0.35, 0.35), (0.55, 0.6), (0.9, 0.85), (1, 1)))
+                continue
+            s8.strip(k, 1.9, p, STRING - 0.06, 0.26, 0.5, ((0, 0), (0.5, 0), (0.8, 0.4), (1, 0.55), (1, 1)))
+            for q, r, h in ((0, 0.46, 1.25), (-0.79, 0.27, 0.95), (0.79, 0.27, 0.95)):                         # capitals of leaves, the broad one carries the statue
+                z = STRING - 0.06
+                k.lathe([(0.07, z - h), (r * 0.5, z - h * 0.8), (r * 0.38, z - h * 0.66), (r * 0.8, z - h * 0.42), (r * 0.62, z - h * 0.3), (r, z)], 7, p + q, -0.02, a0=-180, a1=0, crease=30)
+                for i in range(7):
+                    a = math.pi * (i + 0.5) / 7
+                    for e, g in ((0.84, 0.4), (0.55, 0.78)):
+                        v.bud(k, p + q + r * e * math.cos(a), -0.05 - r * e * math.sin(a), z - h * g, r * 0.2)
         for s in (-1, 1):
             s8.strip(k, 0.6, s * 8.6, STRING - 0.6, 0.8, 0.3, ((0.1, 0), (0.5, 0.45), (1, 0.85), (1, 1)))
     with k.use("terra"):
@@ -154,18 +174,27 @@ def upper(k):
                 v.plane(k, Polygon([(-HALF, LINE - 0.3), (HALF, LINE - 0.3), *line]), 0.0, back=True)
     niches(k)
     if not k.lod:
+        with k.use("carved"), k.nocollide():                        # leaves that climb along the edge of the gables
+            edge = LineString(line)
+            for i in range(int(edge.length / 0.3)):
+                q = edge.interpolate(0.15 + 0.3 * i)
+                if q.y > LINE + 0.12:
+                    v.bud(k, q.x, -0.2, q.y + 0.03, 0.105); v.bud(k, q.x, -0.29, q.y - 0.16, 0.07)
         for b in BAYS:
             with k.use("medal"):
-                s8.relief(k, v.rounded(b, 21.05, 0.95, 0.42, 9), 0.14)
-            with k.use("terra"):
-                ring = v.rounded(b, 21.05, 1.35, 0.8, 9)
-                s8.relief(k, ring.difference(v.rounded(b, 21.05, 0.95, 0.42, 9)), 0.09)
+                s8.relief(k, v.rounded(b, 21.05, 0.95, 0.5, 9), 0.14)
+            with k.use("carved"):
+                s8.relief(k, v.rounded(b, 21.05, 1.3, 0.85, 12).difference(v.rounded(b, 21.05, 0.95, 0.5, 9)), 0.12)
+                for q in (-1, 1):                                   # scrolls of leaves beside the shield
+                    for x, z, r in ((0.78, 21.0, 0.17), (0.98, 20.84, 0.15), (1.16, 20.72, 0.11), (0.62, 20.72, 0.13), (0.4, 21.52, 0.14), (0.16, 21.62, 0.14)):
+                        v.bud(k, b + q * x, -0.05, z, r)
+                k.lathe([(0.14, 22.4), (0.28, 22.62), (0.13, 22.8), (0.26, 23.0), (0.1, 23.22), (0.16, 23.34), (0, 23.55)], 7, b, -0.08, crease=40)
+            with k.use("copper"):
                 for q in (-1, 1):
-                    s8.relief(k, v.rounded(b + q * 0.98, 20.8, 0.62, 0.36, 6), 0.1)
-                k.lathe([(0.12, 22.45), (0.24, 22.65), (0.12, 22.8), (0.22, 23.0), (0.05, 23.3), (0, 23.35)], 6, b, -0.08, crease=60)
-        with k.use("terra"):
+                    k.face([(b, -0.24, 22.56), (b + q * 0.5, -0.24, 21.95), (b + q * 0.5, 0.1, 21.98), (b, 0.1, 22.6)][::-q])
+        with k.use("carved"):
             for p in PIERS:
-                k.lathe([(0.1, 21.5), (0.2, 21.65), (0.08, 21.8), (0.15, 21.95), (0, 22.2)], 6, p, -0.1, crease=60)
+                k.lathe([(0.12, 21.45), (0.24, 21.62), (0.1, 21.8), (0.19, 21.95), (0, 22.25)], 7, p, -0.1, crease=40)
 
 
 def niches(k):
@@ -173,7 +202,7 @@ def niches(k):
     for p in PIERS:
         if not k.lod:
             with k.use("pink"):
-                s8.niche(k, p, 17.25, 1.1, 2.15, n=5)
+                s8.niche(k, p, 17.25, 1.1, 2.15, n=7)
             with k.use("terra"):
                 for q in (-1, 1):
                     k.lathe([(0.1, 17.2), (0.1, 19.0), (0.16, 19.1), (0.16, 19.3)], 6, p + q * 0.68, -0.14, crease=60)
@@ -202,7 +231,8 @@ def balcony(k):
         p = [(-0.02, 7.55), (-0.18, 7.75), (-0.5, 7.93), (-1.05, 8.07)] if not k.lod else [(-0.02, 7.55), (-1.05, 8.07)]
         for (y0, z0), (y1, z1) in zip(p[:-1], p[1:]):
             k.face([(a, y0, z0), (b, y0, z0), (b, y1, z1), (a, y1, z1)])
-    v.rail(k, [(x * 0.993, y * 0.95) for x, y in BALC], 0.98, SLAB, "bars", "iron", 0.06)
+    v.bulging_rail(k, [(x * 0.993, y * 0.95) for x, y in BALC], 0.98, SLAB, 0.15, "bars", "iron", 1.0)
+    v.carved(k, path, SLAB - 0.15, 0.14, "beads", 0.135, most=0)
     if k.lod:
         return
     with k.use("iron"), k.nocollide():
@@ -216,7 +246,11 @@ def balcony(k):
                 k.face([(a, y0, z0), (b, y0, z0), (b, y1, z1), (a, y1, z1)])
             k.face([(b, y, z) for y, z in side]); k.face([(a, y, z) for y, z in side[::-1]])
         for p in PIERS:
-            k.lathe([(0.2, 7.25), (0.7, 7.6), (0.95, 8.07)], 7, p, 0.0, a0=-180, a1=0, crease=60)
+            k.lathe([(0.2, 7.2), (0.5, 7.42), (0.44, 7.5), (0.78, 7.72), (0.72, 7.8), (0.98, 8.07)], 9, p, 0.0, a0=-180, a1=0, crease=30)
+            for i in range(7):                                      # leaves and a winged head under the bow
+                a = math.pi * (i + 0.5) / 7
+                v.bud(k, p + 0.62 * math.cos(a), -0.62 * math.sin(a), 7.56, 0.12); v.bud(k, p + 0.86 * math.cos(a), -0.86 * math.sin(a), 7.86, 0.11)
+            v.bud(k, p, -0.56, 7.36, 0.2); v.bud(k, p - 0.24, -0.46, 7.36, 0.14); v.bud(k, p + 0.24, -0.46, 7.36, 0.14)
 
 
 def lower(k):
@@ -243,6 +277,7 @@ def lower(k):
                 v.plane(k, s8.box_poly(a, 0.05 if mid else 0.3, c, 2.75), y, (a, 0.05), k.rng.random())
             with k.use("shop"):
                 v.plane(k, s8.box_poly(a, 2.75, c, SIGN[0]), y, (a, 2.75), k.rng.random())
+            with k.use("show"):
                 v.plane(k, s8.box_poly(a, FIRST[0], c, FIRST[1]), y, (a, FIRST[0]), k.rng.random())
         if not k.lod:
             with k.use("wood"):
@@ -275,7 +310,9 @@ def lower(k):
                 k.lathe([(0.15, 0.42), (0.13, 7.5)], n, x, -0.12, crease=60)
                 continue
             k.lathe([(0.19, 0.42), (0.13, 0.6), (0.13, 1.75), (0.22, 1.95), (0.15, 2.1), (0.15, 2.55), (0.23, 2.7), (0.23, 2.8), (0.12, 2.9), (0.12, 3.75), (0.23, 4.0), (0.23, 4.12)], n, x, -0.12, crease=50)
-            k.lathe([(0.2, SIGN[1] - 0.05), (0.2, SIGN[1] + 0.15), (0.11, SIGN[1] + 0.3), (0.11, 6.9), (0.22, 7.2), (0.22, 7.5)], n, x, -0.12, crease=50)
+            k.lathe([(0.2, SIGN[1] - 0.05), (0.2, SIGN[1] + 0.15), (0.11, SIGN[1] + 0.3)], n, x, -0.12, crease=50); k.lathe([(0.11, 6.9), (0.25, 7.2), (0.2, 7.26), (0.25, 7.5)], n, x, -0.12, crease=50)
+            with k.use("cast_net"):
+                k.lathe([(0.115, SIGN[1] + 0.3), (0.115, 6.9)], n, x, -0.12, crease=50); k.lathe([(0.135, 2.9), (0.135, 3.75)], n, x, -0.12, crease=50); k.lathe([(0.14, 0.6), (0.14, 1.75)], n, x, -0.12, crease=50)
     for p in PIERS:
         pier(k, p)
 

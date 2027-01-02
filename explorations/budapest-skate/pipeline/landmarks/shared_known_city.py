@@ -53,17 +53,19 @@ def spread(a, b, n):
 
 # ---- walls -------------------------------------------------------------------------------------------------------------------------------
 
-CELL = 2.6                                                          # metres
+CELL, EDGE = 2.6, 0.3                                               # metres
 
 
 def cells(poly):
     """A large wall at the nearest level in squares of about CELL metres. The light is kept at corners only: a wall with corners at its edges alone, behind pilasters and under ledges, gets dark wedges across its
-    whole face. All cuts go right through, so that the pieces share their corners."""
+    whole face. A strip of EDGE metres along its lower and upper edge keeps the shadow of the ledges there narrow. All cuts go right through, so that the pieces share their corners."""
     x0, z0, x1, z1 = poly.bounds
     nx, nz = max(1, round((x1 - x0) / CELL)), max(1, round((z1 - z0) / CELL))
     if nx * nz == 1:
         return [poly]
     xs, zs = np.linspace(x0, x1, nx + 1), np.linspace(z0, z1, nz + 1)
+    if z1 - z0 > CELL:
+        zs = np.sort(np.concatenate([zs, [z0 + EDGE, z1 - EDGE]]))
     return [q for a, b in zip(xs[:-1], xs[1:]) for c, d in zip(zs[:-1], zs[1:]) for q in _parts(poly.intersection(shapely.box(a, c, b, d)))]
 
 
@@ -72,6 +74,40 @@ def plane(k, poly, y=0.0, uv0=(0.0, 0.0), aux=0, back=False):
     for p in _parts(poly if isinstance(poly, shapely.Geometry) else Polygon(poly).buffer(0)):
         v, f = _earcut(p)
         k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f[:, ::-1] if back else f, uv=v - np.asarray(uv0), aux=aux)
+
+
+def seen(shapes):
+    """Flat shapes painted one over the other, [(material, shape), ...], cut so that only what one sees of each is left: they can lie side by side in one plane."""
+    covered, out = Polygon(), []
+    for m, p in shapes[::-1]:
+        q = p.difference(covered)
+        covered = covered.union(p)
+        if q.area > 1e-4:
+            out.append((m, q))
+    return out[::-1]
+
+
+def inlay(k, parts, at):
+    """Draws the result of `seen` on any plane. at: turns an array of (x, z) into points in space, counter-clockwise stays counter-clockwise when one looks at the face."""
+    for m, g in parts:
+        with k.use(m):
+            for p in _parts(g):
+                w, f = _earcut(p)
+                k.mesh(at(w), f, uv=w)
+
+
+def field(k, poly, y=0.0, d=0.28):
+    """A flat shape that lies between mouldings, such as the field of a gable. Its corners are in the dark under the mouldings, and the light is kept at corners only: a strip of `d` metres round it gives the middle
+    corners of its own, so that the whole field does not turn black."""
+    p = poly if isinstance(poly, shapely.Geometry) else Polygon(poly).buffer(0)
+    inner_ = p.buffer(-d, join_style="mitre")
+    if k.lod or inner_.is_empty:
+        plane(k, p, y)
+        return
+    plane(k, p.difference(inner_), y)
+    for q in _parts(inner_):
+        for c in cells(q):
+            plane(k, c, y)
 
 
 def _reveal(k, ring, d):
@@ -195,13 +231,70 @@ def carved(k, path, z, h, mat, out=0.02, closed=False, most=1, body=None):
     e = k.palette[k.names[mat]]
     piece = e["size"][0] * h / e["size"][1]                          # a band of another height than the material has its pieces larger or smaller
     c = [*path, path[0]] if closed else list(path)
+    way = [math.atan2(b[1] - a[1], b[0] - a[0]) for a, b in zip(c[:-1], c[1:])]
+    turn = [math.remainder(way[i] - way[i - 1], 2 * math.pi) if i or closed else 0.0 for i in range(len(way))] + [0.0]          # at the start of each side; to the left at a corner that stands out
+    if closed:
+        turn[-1] = turn[0]
     with k.use(mat):
-        for a, b in zip(c[:-1], c[1:]):
+        for i, (a, b) in enumerate(zip(c[:-1], c[1:])):
             with k.along(a, b, z) as L:
                 n = round(L / piece)
                 if n:
                     u, v = n * e["size"][0], e["size"][1]
-                    k.mesh([[-out, -out, 0], [L + out, -out, 0], [L + out, -out, h], [-out, -out, h]], [[0, 1, 2], [0, 2, 3]], [[0, 0], [u, 0], [u, v], [0, v]])
+                    x0, x1 = (out * math.tan(turn[j] / 2) for j in (i, i + 1))                   # the bands of two sides meet at the corner
+                    k.mesh([[-x0, -out, 0], [L + x1, -out, 0], [L + x1, -out, h], [-x0, -out, h]], [[0, 1, 2], [0, 2, 3]], [[0, 0], [u, 0], [u, v], [0, v]])
+
+
+def bud(k, x, y, z, r):
+    """Small round lump of eight triangles."""
+    n = np.array([(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)], float)
+    k.mesh(n * r + [x, y, z], [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]], n=n)
+
+
+def ribbon(k, a, b, w, mat, y=0.0, most=1):
+    """Band of carved ornament on a wall from the point a to b (x, z), upright or slanting, w wide to both sides of this line together. mat: material with pattern "carved" whose band is 1.0 high."""
+    if k.lod > most:
+        return
+    (x0, z0), (x1, z1) = a, b
+    L = math.hypot(x1 - x0, z1 - z0)
+    piece = k.palette[k.names[mat]]["size"][0]
+    n = max(1, round(L / w / piece))
+    dx, dz = -(z1 - z0) / L * w / 2, (x1 - x0) / L * w / 2
+    with k.use(mat):
+        k.mesh([(x0 - dx, y, z0 - dz), (x1 - dx, y, z1 - dz), (x1 + dx, y, z1 + dz), (x0 + dx, y, z0 + dz)], [[0, 1, 2], [0, 2, 3]], [[0, 0], [n * piece, 0], [n * piece, 1], [0, 1]])
+
+
+def bulging_rail(k, path, h, z, out, bars, iron, step=0.0):
+    """Wrought iron railing that swells outwards in its lower half: a sheet of the material `bars` (pattern "lattice", its height h) bent along the path, which has the outside at its right hand. step: distance of
+    small iron flowers on the handrail."""
+    if k.lod == 2:
+        return
+    q = np.array(path, float)
+    d = np.diff(q, axis=0)
+    d /= np.linalg.norm(d, axis=1)[:, None]
+    side = np.column_stack([d[:, 1], -d[:, 0]])
+    a, b = np.vstack([side[:1], side]), np.vstack([side, side[-1:]])
+    n = (a + b) / (1 + (a * b).sum(1))[:, None]                     # so that the sheets of two sides meet at a corner
+    run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+    shape = ((0.0, 0.0), (0.18, 0.75), (0.36, 1.0), (0.62, 0.55), (1.0, 0.0)) if not k.lod else ((0.0, 0.0), (1.0, 0.0))
+    top = k.palette[k.names[bars]]["size"][1]
+    with k.use(bars):
+        for (s0, o0), (s1, o1) in zip(shape[:-1], shape[1:]):
+            for i in range(len(q) - 1):
+                c = [(*(q[j] + n[j] * out * o), z + h * s) for j, s, o in ((i, s0, o0), (i + 1, s0, o0), (i + 1, s1, o1), (i, s1, o1))]
+                uv = [(run[i], s0 * top), (run[i + 1], s0 * top), (run[i + 1], s1 * top), (run[i], s1 * top)]
+                k.mesh(c, [[0, 1, 2], [0, 2, 3]], uv); k.mesh(c, [[2, 1, 0], [3, 2, 0]], uv)
+    if k.lod:
+        return
+    with k.use(iron), k.nocollide():
+        for e in (0.02, 1.0):
+            for i in range(len(q) - 1):
+                k.beam((*q[i], z + h * e), (*q[i + 1], z + h * e), 0.05, caps=False)
+        for i in range(len(q) - 1) if step else ():
+            m = max(1, round((run[i + 1] - run[i]) / step))
+            for j in range(m):
+                x, y = q[i] + (q[i + 1] - q[i]) * (j + 0.5) / m
+                bud(k, x, y, z + h + 0.1, 0.07); bud(k, x - 0.05, y, z + h + 0.2, 0.05); bud(k, x + 0.06, y, z + h + 0.22, 0.045)
 
 
 def column(k, h, r, x, y, z, cap=None, n=12, taper=0.86, back=False):
@@ -258,7 +351,8 @@ def mask(k, x, z, w, h, d=0.12, y=0.0, drops=(0.5, 0.75, 0.5)):
 
 def figure(k, x, y, z, h, kind="saint", yaw=0.0, s=1, stone="carved", robe="folds", iron="iron", tris=620):
     """Statue in a robe, h high without hat and staff, looking to -y: weight on one leg, a knee that presses through the cloth, a cloak over one shoulder. The folds come from the material `robe` (pattern "corrugated").
-    kind: bishop (mitre, one hand raised, staff), monk (hands before the breast, halo), saint (bearded, hand on the heart, book), madonna (child on her arm), angel (wings), woman (one hand raised). s = -1: mirrored."""
+    kind: bishop (mitre, one hand raised, staff), monk (hands before the breast, halo), friar (the same without a halo), nun (veil), saint (bearded, hand on the heart, book), madonna (child on her arm),
+    angel (wings), woman (one hand raised). s = -1: mirrored."""
     if k.lod == 2:
         return
     cap = lambda *a: ("cap", *a)
@@ -275,6 +369,8 @@ def figure(k, x, y, z, h, kind="saint", yaw=0.0, s=1, stone="carved", robe="fold
     head = [(0.015, -0.015, 1.66, 0.088, 0.106, 0.13), cap(0.02, 0.0, 1.46, 0.015, 0, 1.58, 0.07, 0.06), (0.015, 0.03, 1.68, 0.1, 0.106, 0.12)] + [(*hand, 0.045, 0.045, 0.055) for _, hand in (right, left)]
     if kind in ("bishop", "saint"):
         head.append((0.015, -0.085, 1.575, 0.052, 0.045, 0.09))
+    if kind == "nun":
+        head += [cap(0.015, 0.03, 1.71, 0.015, 0.07, 1.36, 0.115, 0.15), cap(0.015, -0.01, 1.53, 0.01, -0.06, 1.4, 0.07, 0.085)]
     if kind == "bishop":
         head += [cap(0.015, 0, 1.78, 0.015, 0, 1.87, 0.1, 0.08), cap(0.015, 0, 1.87, 0.015, 0, 2.02, 0.08, 0.018)]
     if kind == "saint":
@@ -314,6 +410,51 @@ def mirror(q):
     return ("cap", -q[1], q[2], q[3], -q[4], *q[5:]) if q[0] == "cap" else (-q[0], *q[1:])
 
 
+def wreath(k, x, z, r, d=0.14, n=26, y=0.0, t=0.28):
+    """Round wreath of leaves on a wall: a ring with a toothed outer and inner edge. r: outer radius, t: its thickness as a share of r."""
+    if k.lod:
+        return
+    a = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    edge = lambda q, e: Polygon([(x + r * (q + e * (-1) ** i) * math.cos(w), z + r * (q + e * (-1) ** i) * math.sin(w)) for i, w in enumerate(a)])
+    s8.relief(k, edge(0.96, 0.04).difference(edge(1 - t, 0.03)), d, y)
+    s8.relief(k, rounded(x, z, 2 * r * (1 - t * 0.28), 2 * r * (1 - t * 0.28), n // 2).difference(rounded(x, z, 2 * r * (1 - t * 0.72), 2 * r * (1 - t * 0.72), n // 2)), d + 0.05, y)
+
+
+def festoon(k, x, z, w, drop, d=0.14, t=0.2, y=0.0, n=9, ribbons=True):
+    """Garland of leaves and fruit between two points at the height z, w apart: lumps along a hanging line, thickest in the middle, with ribbons at its ends."""
+    if k.lod:
+        return
+    q = np.linspace(-1, 1, 2 * n + 1)
+    mid = [(x + w / 2 * a, z - drop * (1 - a * a)) for a in q]
+    half = [t * (0.45 + 0.55 * (1 - a * a)) * (1.0 if i % 2 else 0.72) for i, a in enumerate(q)]
+    shape = [(a, b - h) for (a, b), h in zip(mid, half)] + [(a, b + h * 0.8) for (a, b), h in zip(mid[::-1], half[::-1])]
+    s8.relief(k, Polygon(shape).buffer(0), d, y)
+    for s in (-1, 1) if ribbons else ():
+        e = x + s * w / 2
+        s8.relief(k, [(e - t * 0.4, z + t * 0.4), (e - t * 0.2, z - drop * 0.9), (e - t * 0.55, z - drop * 1.25), (e + t * 0.45, z - drop * 1.25), (e + t * 0.2, z - drop * 0.9), (e + t * 0.4, z + t * 0.4)], d * 0.8, y)
+
+
+def scene(k, people, res=0.05, tris=900, mat=None):
+    """Relief with figures on a wall: people = [(x, z, height, pose, side)], half sunk into the wall. pose: stand, kneel, rise (on a cloud, arms spread). side: 1 looks to the right, -1 to the left."""
+    if k.lod:
+        return
+    cap = lambda *a: ("cap", *a)
+    body = []
+    for x, z, h, pose, s in people:
+        f = lambda *p: [x + s * p[0] * h, p[1] * h, z + p[2] * h, *([] if len(p) < 4 else [p[3] * h])]
+        c = lambda a, b, r0, r1: cap(*f(*a), *f(*b), r0 * h, r1 * h)
+        if pose == "kneel":
+            body += [c((-0.12, 0, 0.62), (-0.16, 0, 0.3), 0.15, 0.17), c((-0.14, 0, 0.2), (0.2, -0.02, 0.16), 0.17, 0.13), c((-0.2, 0, 0.12), (-0.5, 0, 0.06), 0.13, 0.08), c((-0.06, -0.06, 0.66), (0.22, -0.08, 0.56), 0.065, 0.05),
+                     (*f(-0.06, -0.02, 0.88), 0.09 * h, 0.09 * h, 0.11 * h)]
+        elif pose == "rise":
+            body += [c((0, 0, 0.72), (0, 0, 0.5), 0.11, 0.13), c((0, 0, 0.45), (0.03, 0, 0.1), 0.15, 0.17), c((0.1, -0.02, 0.76), (0.42, -0.05, 0.8), 0.06, 0.045), c((-0.1, -0.02, 0.76), (-0.42, -0.05, 0.84), 0.06, 0.045),
+                     (*f(0, -0.02, 0.96), 0.075 * h, 0.075 * h, 0.095 * h), *[(*f(a, 0.02, b), 0.15 * h, 0.1 * h, 0.1 * h) for a, b in ((-0.5, 0.12), (-0.26, 0.0), (0.02, -0.05), (0.3, 0.0), (0.52, 0.14))]]
+        else:
+            body += [c((0, 0, 0.78), (0, 0, 0.5), 0.1, 0.11), c((0, 0, 0.45), (-0.04, 0, 0.05), 0.12, 0.15), c((0.06, -0.04, 0.78), (0.24, -0.07, 0.66), 0.055, 0.045), (*f(0.03, -0.02, 0.96), 0.07 * h, 0.07 * h, 0.09 * h)]
+    with k.nocollide(), k.use(mat) if mat else contextlib.nullcontext():
+        k.blobs(body, res, 0.35, tris=tris)
+
+
 def volute(k, x, z, r, d, s=1, y=0.0, n=14):
     """Ring of a rolled-up frame (a round lobe with a hole) on a wall."""
     if k.lod:
@@ -338,6 +479,25 @@ def rail(k, path, h, z=0.0, bars="bars", top="iron", t=0.05, both=True):
             if not k.lod and top:
                 with k.use(top):
                     k.box(L + t, t, t, L / 2, 0, h - t, bottom=True)
+
+
+def bars(k, path, h, z=0.0, step=0.15, w=0.032, tip=0.13, rails=(0.18, 0.82), posts=(), mat="iron", sheet="bars"):
+    """Fence of upright iron bars with points: thin faces that are seen from both sides at the nearest level, a sheet of the material `sheet` (pattern "lattice") farther away. rails: heights of the level bars as shares
+    of h; posts: thicker bars with a ball, as shares of each side of the path."""
+    if k.lod:
+        rail(k, path, h, z, sheet, top=None)
+        return
+    for a, b in zip(path[:-1], path[1:]):
+        with k.along(a, b, z) as L, k.use(mat):
+            f = []
+            for x in spread(0, L, max(1, round(L / step))):
+                f.append([(x - w / 2, 0), (x + w / 2, 0), (x + w / 2, h - tip), (x + w * 0.9, h - tip * 0.8), (x, h), (x - w * 0.9, h - tip * 0.8), (x - w / 2, h - tip)])
+            for p in f:
+                plane(k, p, 0.0); plane(k, p, 0.002, back=True)
+            for r in rails:
+                k.box(L, 0.03, 0.05, L / 2, 0, h * r, bottom=True)
+            for t in posts:
+                k.box(0.07, 0.07, h * 1.12, L * t, 0, 0); k.lathe([(0.03, h * 1.12), (0.07, h * 1.16), (0, h * 1.24)], 5, L * t, 0, crease=70)
 
 
 def balcony(k, x, z, w, d=0.9, h=1.0, t=0.22, slab="trim", consoles=0, drop=0.9, cw=0.26, bars="bars", iron="iron"):

@@ -43,7 +43,7 @@ MIN_SIZE = [0.0, 0.25, 1.1]                                        # smallest fe
 SEGMENTS = [1.0, 0.6, 0.35]                                        # share of the segments of round things
 TWO_STONES = ("ashlar", "brick", "rustic")                           # patterns whose blocks can have two colours
 PATTERNS = ["none", "ashlar", "brick", "tiles", "diamond", "seams", "planks", "panes", "rustic", "paving", "bands", "scales", "lattice", "corrugated", "number", "carved"]
-MOTIFS = ["scroll", "leaves", "key", "rosettes", "braid", "garland", "eggs", "teeth"]     # of the pattern "carved", as in carving() of models.js
+MOTIFS = ["scroll", "leaves", "key", "rosettes", "braid", "garland", "eggs", "teeth", "net"]     # of the pattern "carved", as in carving() of models.js
 KINDS = ["solid", "window", "glass", "light"]
 
 
@@ -994,13 +994,37 @@ def _coded(light):
 
 # (shortest edge that may be split, edges that are always split, tolerance, rounds) for each level
 REFINE = [(1.0, 9.0, 0.09, 5), (5.0, 30.0, 0.15, 3), None]
+LIFT_FROM, LIFT_SHARE, LIFT_MOST = 0.6, 0.25, 0.45
+
+
+def _lift(size):
+    """How far in front of its face the light of a corner is taken, for faces of this size in metres. The corner stands for a large part of the wall then: a hood or a pilaster that just covers the corner itself must
+    not darken all of it. Small faces keep the light of their true place."""
+    return np.clip(LIFT_SHARE * (size - LIFT_FROM), 0, LIFT_MOST)
+
+
+def _light_at(k, scene, p, n, size, rays, threads):
+    """Light at the points p with the normals n that stand for faces of these sizes: the brighter one of the point itself and of the point lifted from the face."""
+    v0, n0, f0, m0 = scene
+    both = np.concatenate([p, p + n * _lift(size)[:, None]])
+    L = bake(np.concatenate([v0, both]), np.concatenate([n0, n, n]), f0, m0, k.palette, k.lights, rays, threads, len(v0))
+    return np.maximum(L[:len(p)], L[len(p):])
+
+
+def _sizes(v, f):
+    """Size of the faces round each corner: the longest edge, the large faces count most."""
+    p = v[f]
+    longest = np.max([np.linalg.norm(p[:, i] - p[:, i - 1], axis=1) for i in range(3)], axis=0)
+    area = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1)
+    total = np.bincount(f.ravel(), np.repeat(area, 3), len(v))
+    return np.bincount(f.ravel(), np.repeat(area * longest, 3), len(v)) / np.maximum(total, 1e-12)
 
 
 def lit(k, lod, rays, threads=2):
     """The model with its light. Large faces are split where the light in the middle of an edge differs from the mean of its ends."""
     v, n, uv, aux, f, m, s = k.arrays()
-    v0, n0, f0, m0 = v, n, f, m                                     # the scene that casts the shadows stays as it was
-    L = bake(v, n, f, m, k.palette, k.lights, rays, threads)
+    scene = v, n, f, m                                              # what casts the shadows stays as it was
+    L = _light_at(k, scene, v, n, _sizes(v, f), rays, threads)
     if REFINE[lod]:
         shortest, always, tol, rounds = REFINE[lod]
         for _ in range(rounds):
@@ -1015,7 +1039,7 @@ def lit(k, lod, rays, threads=2):
             mid = (v[p] + v[q]) / 2
             mn = n[p] + n[q]
             mn /= np.maximum(np.linalg.norm(mn, axis=1), 1e-9)[:, None]
-            Lm = bake(np.concatenate([v0, mid]), np.concatenate([n0, mn]), f0, m0, k.palette, k.lights, rays, threads, len(v0))
+            Lm = _light_at(k, scene, mid, mn, ln[test], rays, threads)
             off = np.abs(_coded(Lm) - (_coded(L[p]) + _coded(L[q])) / 2).max(1)
             split = (off > tol) | (ln[test] > always)
             # faces that meet at an edge must agree, or cracks appear

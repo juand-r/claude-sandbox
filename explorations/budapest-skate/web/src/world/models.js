@@ -99,6 +99,10 @@ float ridge(float d, float w) { d /= w; return sqrt(max(1.0 - d * d, 0.0)); }   
 const int KEY[7] = int[7](0xFF, 0x01, 0x7D, 0x45, 0x5D, 0x41, 0x7F);                                                              // one piece of the Greek key, rows from below, bit 0 at the left
 float carving(vec2 p, float w, int motif) {
   float f = fract(p.x / w), x = (f - 0.5) * w, xe = (fract(p.x / w + 0.5) - 0.5) * w, y = p.y - 0.5, v = p.y;                     // x from the middle of a piece, xe from the joint between two
+  if (motif == 8) {                                                // net of pointed ovals with a knob in each, the only motif that goes on upwards without an end
+    float c = 0.25 * cos(6.2831853 * v), slant = 1.0 / sqrt(1.0 + sq(1.5707963 * w * sin(6.2831853 * v))), g = p.x / w, d = min(abs(fract(g - c + 0.5) - 0.5), abs(fract(g + c) - 0.5)) * w * slant;
+    return max(ridge(d, 0.07), ridge(min(length(vec2((fract(g - 0.25) - 0.5) * w, fract(v + 0.5) - 0.5)), length(vec2((fract(g + 0.25) - 0.5) * w, fract(v) - 0.5))), 0.085));
+  }
   if (v < 0.0 || v > 1.0) return 0.0;
   if (motif == 0) {                                                // scroll: a stem that swings up and down, in each bend a spiral with a flower, leaves beside it
     y *= 1.0 - 2.0 * mod(floor(p.x / w), 2.0); float r = length(vec2(x, y)), a = atan(y, x), t = fract(r / 0.17 - a / 6.2831853) - 0.5, q = abs(x) - 0.34 * w;
@@ -127,7 +131,7 @@ float carving(vec2 p, float w, int motif) {
   float r = length(vec2(x / 0.30, (v - 0.56) / 0.40));             // eggs in their shells, darts between them
   return max(max(ridge(r, 1.0), 0.7 * ridge(r - 1.28, 0.16) * smoothstep(0.95, 0.85, v)), 0.7 * smoothstep(0.05 + 0.08 * v, 0.0, abs(xe)));
 }
-const float CARVED[8] = float[8](0.37, 0.29, 0.27, 0.46, 0.35, 0.49, 0.32, 0.24);                                                      // share of the second colour, which lies in the ground, on the average of each motif
+const float CARVED[9] = float[9](0.37, 0.29, 0.27, 0.46, 0.35, 0.49, 0.32, 0.24, 0.43);                                                     // share of the second colour, which lies in the ground, on the average of each motif
 void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
   vec3 c = m.c; float detail = saturate(1.0 - px * 6.0), j = 0.0; vec2 tilt = vec2(0.0);
   float grain = vnoise(uv * 9.0) * 0.5 + vnoise(uv * 31.0) * 0.5, wide = vnoise(uv * 0.35 + 3.1) * 0.6 + vnoise(uv * 1.3) * 0.4;
@@ -155,7 +159,7 @@ void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
   } else if (p == 13) {                                            // corrugated sheet
     float a = uv.x / m.size.x * 6.2831853, k = saturate(1.5 - px / (0.3 * m.size.x)); tilt.x = cos(a) * 0.6 * k * m.strength; c *= 1.0 + 0.12 * sin(a) * k;
   } else if (p == 15) {                                            // carved ornament, a ninth of its height deep; where a pixel is larger than an eighth of that height only its mean tone
-    int motif = clamp(int(m.texScale + 0.5), 0, 7); float w = m.size.x / m.size.y, one = px / m.size.y, k = saturate(1.7 - one * 14.0), h = 1.0 - CARVED[motif] / 0.62; vec2 q = uv / m.size.y;
+    int motif = clamp(int(m.texScale + 0.5), 0, 8); float w = m.size.x / m.size.y, one = px / m.size.y, k = saturate(1.7 - one * 14.0), h = 1.0 - CARVED[motif] / 0.62; vec2 q = uv / m.size.y;
     if (k > 0.0) {
       float e = max(0.01, 0.6 * one); h = mix(h, carving(q, w, motif), k);
       tilt = clamp(-0.11 * m.strength * vec2(carving(q + vec2(e, 0.0), w, motif) - carving(q - vec2(e, 0.0), w, motif), carving(q + vec2(0.0, e), w, motif) - carving(q - vec2(0.0, e), w, motif)) / (2.0 * e), -1.4, 1.4) * k;
