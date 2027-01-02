@@ -40,6 +40,19 @@ After a change of the map the whole list runs again. After a change of `roofs_re
 7. **Too small, under trees, or built later.** Such a house takes form, covering and colour of a seen house of the same style and about the same size nearby, drawn by a dice. So the shares of each quarter are those that were seen there, and not those of the whole city.
 8. **Tags of the map win**, unless the photograph plainly contradicts them: then it gives the tag less than 5 % and sees at least a hundred pixels and most of the roof. What was overruled is listed in `BUILD/roofs_overruled.tsv`.
 
+### How often it is right
+
+| What | Against | Right |
+|---|---|---|
+| flat or pitched | 148 roofs read by eye and kept for the test | 84 % (35 of 44 flat ones, 89 of 104 pitched ones) |
+| flat or pitched | 15,465 roofs with a tag in the map, each judged by a model that has not seen its square | 94 % |
+| kind of slope (gabled, hipped ...) | 9,550 tagged roofs, in the same way | 78 %; where it is sure enough to be used (two thirds) 89 % |
+| covering | 180 kept roofs | 92 % have one of the coverings between which the eye could not decide; 66 % the first of them |
+
+The two lines about flat and pitched differ because mappers tag roofs that are easy to see, while the 148 were drawn by chance. The lower number is the one to expect for the city.
+What is mixed up most: brown and grey flat roofs of villas that are taken for tiles, slate and grey tiles (they look the same at 0.4 m), and roofs with plants, which look like trees. So the table has hardly any slate and grass.
+In the regions of the game 124,869 roofs (92 %) have what the photograph of 2016 shows, 2,124 what the one of 2025 shows, and 8,241 were drawn from their neighbours. 3 % of the roofs have two coverings of different tints.
+
 ## From the colour in the photograph to the colour of the material
 
 The shader of the roofs takes a clean colour and ages it: it lays dust, lichen and patches on it. The photograph shows roofs that are old already. If its colour went into the game as it is, every roof would age twice and would be lit twice.

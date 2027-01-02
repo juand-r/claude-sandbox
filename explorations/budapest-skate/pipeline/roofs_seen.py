@@ -1,4 +1,4 @@
-"""Covering, colour and form of every roof from the aerial photographs.  python roofs_seen.py   (about 8 minutes; the order of the steps is in docs/sources/aerial.md)
+"""Covering, colour and form of every roof from the aerial photographs.  python roofs_seen.py   (about 5 minutes; the order of the steps is in docs/sources/aerial.md)
 
 The photograph of 2016 shows four pixels for each square metre of a roof.  roofs_look.py has found the pixels of each roof, roofs_features.py describes them.  Here it is decided what they mean:
 
@@ -59,6 +59,7 @@ ON_FLAT = {"white": "bitumen", "metal_green": "bitumen"}                        
 ON_SLOPE = {"white": "metal_grey", "concrete": "tile_grey", "gravel": "tile_grey"}   # and on one that slopes
 TINTS = (("tile_red", "tile_brown", "metal_red"), ("metal_green", "grass"))           # coverings of clay colour, and green ones; all others are grey or white: the order of roofs_features.colours()
 FEWEST = 0.15                                                                        # share of the pixels from which a tint counts
+USUAL_FLAT, USUAL_SLOPE = "bitumen", "tile_brown"                                    # the covering where all that is said about a roof does not occur on its form
 NEVER_FLAT, NEVER_SLOPE = buildings_roof.TILED, ("gravel", "concrete", "grass")
 PITCHED = ("gabled", "hipped", "half-hipped", "mansard", "pyramidal", "skillion")
 DOZEN, AROUND, CHANGED = 12, 40, 2.5                      # since 2016: pixels of 2025 from which a colour counts; roofs around one that show how the light of the two pictures differs there; a roof has changed if its
@@ -190,13 +191,13 @@ class Coverings:
         return q, level.predict_proba(self.evidence(seen, q))[:, 1]
 
 
-def best(names, p, means, never):
-    """Number in packlib.ROOF_MATS of the likeliest covering.  means: what a word of the readings stands for here; never: what does not occur here."""
+def best(names, p, means, never, usual):
+    """Number in packlib.ROOF_MATS of the likeliest covering.  means: what a word of the readings stands for here; never: what does not occur here; usual: taken if nothing else is left."""
     total = np.zeros((len(p), len(P.ROOF_MATS)))
     for i, name in enumerate(names):
         total[:, P.ROOF_MATS.index(means.get(name, name))] += p[:, i]
     total[:, [P.ROOF_MATS.index(x) for x in never]] = 0
-    return total.argmax(1)
+    return np.where(total.max(1) > 0, total.argmax(1), P.ROOF_MATS.index(usual))
 
 
 def tone(f, covering):
@@ -279,7 +280,7 @@ def main():
     p, flat[k] = c.all(k)
     source, warm = seen.astype(np.uint8), np.where(seen, f["warm"], np.nan)
     on_flat, on_slope = np.zeros(n, np.uint8), np.zeros(n, np.uint8)
-    on_flat[k], on_slope[k] = best(c.names, p, ON_FLAT, NEVER_FLAT), best(c.names, p, ON_SLOPE, NEVER_SLOPE)
+    on_flat[k], on_slope[k] = best(c.names, p, ON_FLAT, NEVER_FLAT, USUAL_FLAT), best(c.names, p, ON_SLOPE, NEVER_SLOPE, USUAL_SLOPE)
     flat = together(H["group"], np.nan_to_num(flat), np.where(seen, np.minimum(f["pixels"], MUCH), 0))
     light = tone(f, np.where(flat > 0.5, on_flat, on_slope))
 
