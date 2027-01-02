@@ -1,4 +1,5 @@
 // Touch: a stick appears under the left thumb, a finger on the right side turns the view, and buttons lie where the right thumb rests.
+// Until somebody has used the stick twice (hints.js), a faint one lies in the corner and shows by itself how it is pushed.
 // Trick, Grab and Slide also read a short swipe: its direction chooses the trick, as the stick does on a gamepad.
 import { h, flag, hide } from './dom.js';
 import { TOUCH } from './keys.js';
@@ -24,8 +25,8 @@ export class Touch {
   constructor(g, ui) { this.g = g; this.ui = ui; this.stick = null; this.eye = null; this.set = ''; this.move = [0, 0]; this.turned = { until: 0, dir: null }; }
 
   init(g) {
-    this.base = h('div', { class: 'stick', hidden: true }, this.knob = h('i')); this.pads = Object.fromEntries(Object.entries(SETS).map(([name, list]) => [name, h('div', { class: 'pads', hidden: true }, ...list.map((b) => this.pad(...b)))]));
-    this.el = h('div', { id: 'touch', hidden: true }, this.base, ...Object.values(this.pads)); this.ui.root.append(this.el);
+    this.base = h('div', { class: 'stick', hidden: true }, this.knob = h('i')); this.rest = h('div', { class: 'stick rest', hidden: true }, h('i')); this.pads = Object.fromEntries(Object.entries(SETS).map(([name, list]) => [name, h('div', { class: 'pads', hidden: true }, ...list.map((b) => this.pad(...b)))]));
+    this.el = h('div', { id: 'touch', hidden: true }, this.rest, this.base, ...Object.values(this.pads)); this.ui.root.append(this.el);
     document.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') g.input.device = 'touch'; else if (g.input.device === 'touch') g.input.device = 'keyboard'; }, { capture: true });
     const c = g.gpu.canvas; c.addEventListener('pointerdown', (e) => this.down(e)); c.addEventListener('pointermove', (e) => this.drag(e)); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, (e) => this.up(e));
   }
@@ -61,6 +62,7 @@ export class Touch {
     const { g, ui } = this, on = this.on && g.input.device === 'touch'; hide(this.el, !on); if (!on) { if (this.stick) { this.stick = this.eye = null; this.move = [0, 0]; hide(this.base, true); g.input.touch({ move: this.move }); g.input.device = 'touch'; } return; }
     const set = ui.screen === 'photo' ? 'photo' : g.mode === 'explore' ? (g.explore.flying ? 'fly' : 'walk') : g.settings.get('tricks');
     if (set !== this.set) { if (this.set) hide(this.pads[this.set], true); hide(this.pads[set], false); this.set = set; }
+    hide(this.rest, !!this.stick || set === 'photo' || ui.hud.hints.knows('move'));
     const t = this.turned; if (t.dir && performance.now() > t.until) t.dir = null; if (this.stick || t.dir || this.led) { this.led = !!t.dir; g.input.touch({ move: t.dir ?? this.move }); }
   }
 }

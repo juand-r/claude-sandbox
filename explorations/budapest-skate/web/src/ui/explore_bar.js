@@ -8,6 +8,7 @@ import { PLACES } from './places.js';
 import { WEATHER } from '../render/sky.js';
 
 const WIDE = 70, HIGH = 30;                                        // letters (rem) across and down that the open ruler needs
+const THUMBS = 19;                                                 // letters across that the stick and the round buttons take from it on a touch screen
 const IDLE = 5;                                                    // seconds until it fades while the mouse is caught
 const NAMES = { dawn: 'dawn', noon: 'noon', golden: 'golden hour', blue: 'blue hour', night: 'night' };
 const TURN = 0.7;                                                  // seconds in which the sun moves to a chosen hour
@@ -51,6 +52,7 @@ export class ExploreBar {
   // ---- every frame ----
   update(dt) {
     const { g, ui } = this, on = g.mode === 'explore' && (ui.screen === 'play' || ui.screen === 'bar');
+    const fingers = ui.device === 'touch'; if (fingers !== this.fingers) { this.fingers = fingers; this.shape = null; }
     if (on && !this.shape) this.fit();
     hide(this.el, !on || this.small && ui.screen !== 'bar'); hide(this.tag, !on || !this.small || ui.screen === 'bar'); flag(ui.root, 'ruled', on && !this.small); if (!on) return;
     if (this.to) { const m = this.to; m.t += dt; const u = Math.min(1, m.t / TURN), k = u * u * (3 - 2 * u); g.clock.hour = m.from + (m.hour - m.from) * k; if (u === 1) this.to = null; }
@@ -78,7 +80,7 @@ export class ExploreBar {
     words.forEach((w, i) => { style(w, 'left', left[i].toFixed(1) + 'px'); const to = left[i] + wide[i] / 2, l = lines[i], dx = to - at[i], dy = rem * 0.62; style(l, 'left', at[i].toFixed(1) + 'px'); style(l, 'height', Math.hypot(dx, dy).toFixed(1) + 'px'); style(l, 'transform', `rotate(${(-Math.atan2(dx, dy)).toFixed(3)}rad)`); });
   }
 
-  fit() { const { rem } = this.ui; this.shape = true; this.shown = null; this.small = innerWidth < WIDE * rem || innerHeight < HIGH * rem; flag(this.el, 'small', this.small); }
+  fit() { const { rem } = this.ui; this.shape = true; this.shown = null; this.small = innerWidth < (WIDE + (this.fingers ? THUMBS : 0)) * rem || innerHeight < HIGH * rem; flag(this.el, 'small', this.small); }
 }
 
 // ---- places to see ----

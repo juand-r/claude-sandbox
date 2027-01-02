@@ -26,6 +26,12 @@ middle; what does not change fades after some seconds; whoever stands still for 
 stays, and the count, the clock and the way of the rival stay when the sentence fades. No letter is smaller than 12 pixels. On a touch screen (`#ui.fingers`)
 everything that can be pressed takes a finger on 44 x 44 pixels (`--hit` in `ui.css`).
 
+With fingers nothing may depend on a word alone, and no text names a key:
+- In front of "left thumb" and "right thumb" stands a small picture of a tablet: a dot where the thumb lies, arrows for the ways it moves (`thumb` in `ui/hints.js`).
+- Until the stick has been used twice, a faint one lies in the lower left corner and pushes itself forward every 3.4 s (`.rest` in `ui/touch.js`). The real stick still appears wherever the left thumb lands.
+- In the free walk the bar with hour and weather lies between the stick and the round buttons, and the hints lie above it. Where there is no room for that (upright tablet, phone) the bar is folded into the tag with the hour.
+- **Walk** in the air flies down to the nearest street, walks on from there and never ends on a roof or in the Danube (`game/explore.js`).
+
 ## Files
 
 | File | What it does |
@@ -57,6 +63,7 @@ Data: `web/data/ui` (`pipeline/pack_ui.py`), `web/data/map` (`pipeline/pack_map.
     node tools/serve.mjs 8080                            then http://localhost:8080/src/ui/demo.html?scene=combo
     node tests/ui_pages.mjs --scenes map,pause --sizes 1280x720,390x844 --out /tmp/ui
     node tests/ui_pages.mjs --sizes 390x844,844x390 --quick --out /tmp/ui          the same on a phone, also what a finger must hit
+    node tests/ui_pages.mjs --sizes 1366x1024,1024x1366 --out /tmp/ui              a tablet with fingers: only the scenes `touch...`
     node tests/play_page.mjs plan.mjs /tmp/play --survey  the same complaints from the real game while somebody plays (docs/GAME.md)
     node tests/ui_start.mjs --out /tmp/way               a player's way through the real game, a picture at every step
     node tests/ui_cost.mjs                               milliseconds of the interface in a frame

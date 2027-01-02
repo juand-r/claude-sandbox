@@ -56,7 +56,7 @@ kbd.round { border-radius: 50%; border-width: 1.5px; } kbd.wide { padding: 0 .5r
 #hud button { pointer-events: auto; }
 #hud:not(.play) :is(.task, .score, .combo, .count, .arc) { display: none; }
 #hud.show :is(.task, .score, .menu, .combo, .low) { opacity: 0; }
-.bare #hud > :not(.low), .bare .hints, .bare #bar, .bare #tag, .bare .pads { display: none; }
+.bare #hud > :not(.low), .bare .hints, .bare #bar, .bare #tag, .bare .pads, .bare .rest { display: none; }
 
 .tl { position: absolute; left: calc(1.2rem + var(--left)); top: calc(1.2rem + var(--top)); display: flex; align-items: flex-start; gap: .85rem; }
 .dial { position: relative; flex: none; width: 10rem; height: 10rem; border-radius: 50%; background: var(--card); box-shadow: var(--shade); }
@@ -109,9 +109,11 @@ kbd.round { border-radius: 50%; border-width: 1.5px; } kbd.wide { padding: 0 .5r
 
 .low { position: absolute; left: 50%; bottom: calc(1.3rem + var(--bottom)); transform: translateX(-50%); display: grid; justify-items: center; gap: .6rem; width: max-content; max-width: min(46rem, 100vw - 24rem); }
 .ruled .low { bottom: calc(9.4rem + var(--bottom)); }                                       /* above the bar of the free walk */
+.fingers.ruled .low { bottom: calc(5.3rem + 2.5 * var(--hit) + var(--bottom)); }             /* its rows are as high as a finger there */
 .said:not([hidden]) + .hints, .combo:not([hidden]) ~ .low .hints, [data-screen=bar] .hints { display: none; } .said { max-width: 32rem; padding: .5rem 1.15rem .6rem; font-size: 1.18rem; line-height: 1.32; text-align: center; text-wrap: balance; }
 .hints { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem 1.3rem; margin: 0; padding: .42rem .9rem .46rem; list-style: none; background: var(--card) var(--grain); box-shadow: var(--shade); }
-.hints li { display: flex; align-items: center; gap: .5rem; } .signs { display: flex; gap: .22rem; }
+.hints li { display: flex; align-items: center; gap: .5rem; } .signs { display: flex; align-items: center; gap: .3rem; }
+.glass { flex: none; width: 2.5rem; height: 1.6rem; vertical-align: middle; fill: var(--ink); } .glass rect { fill: #fff; stroke: var(--lead); stroke-width: 1.5; } .slim .glass { display: none; }
 
 .combo { position: absolute; right: calc(1.2rem + var(--right)); bottom: calc(1.3rem + var(--bottom)); min-width: 11rem; max-width: 19rem; padding: .5rem 1rem .55rem; text-align: right; background: var(--card) var(--grain); box-shadow: var(--shade); }
 .combo ol { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 .35rem; margin: 0; padding: 0; list-style: none; line-height: 1.3; color: var(--lead); } .combo li:last-child { color: var(--ink); } .combo li + li::before { content: "+ "; }
@@ -122,6 +124,7 @@ kbd.round { border-radius: 50%; border-width: 1.5px; } kbd.wide { padding: 0 .5r
 
 /* ---- the free walk ---- */
 #bar { position: absolute; left: 50%; bottom: calc(1rem + var(--bottom)); transform: translateX(-50%); box-sizing: border-box; width: min(72rem, 100vw - 2.4rem - var(--left) - var(--right)); padding: .5rem 1.3rem .5rem; transition: opacity var(--soft); }
+.fingers #bar:not(.small) { left: calc(9.4rem + var(--left)); right: calc(12.1rem + var(--right)); width: auto; transform: none; }          /* between the stick and the round buttons */
 #bar.faded { opacity: 0; } #bar.faded:hover, #bar.faded:focus-within, #bar.open { opacity: 1; }
 #bar .one { display: grid; grid-template-columns: 8.6rem 1fr auto; align-items: center; gap: 0 1.5rem; }
 #bar .two { display: flex; align-items: center; justify-content: space-between; gap: .2rem 1.4rem; margin-top: .15rem; }
@@ -137,7 +140,7 @@ kbd.round { border-radius: 50%; border-width: 1.5px; } kbd.wide { padding: 0 .5r
 .ruler .sun { position: absolute; top: .98rem; width: 0; height: 1.3rem; border-left: 1.5px solid var(--red); font-style: normal; } .ruler .sun span { position: absolute; left: 0; bottom: 100%; transform: translateX(-50%); font: .92rem/1.1 var(--sign); white-space: nowrap; color: var(--red); }
 .ruler .hour { position: absolute; top: 2.75rem; font: 1.05rem/1.25 var(--sign); white-space: nowrap; } .ruler .lead { position: absolute; top: 2.2rem; width: 1px; background: var(--lead); transform-origin: 0 0; }
 .year { display: grid; flex: 0 1 15rem; min-width: 9rem; } .months { display: flex; justify-content: space-between; padding: 0 .75rem; font: .82rem/1 var(--sign); color: var(--lead); } .months i { font-style: normal; width: 0; display: flex; justify-content: center; } .year input[type=range] { height: 1.5rem; }
-.more { display: flex; gap: 1.3rem; white-space: nowrap; } #bar .sky { flex-wrap: nowrap; }
+.more { display: flex; gap: 1.3rem; white-space: nowrap; } #bar :is(.sky, .way) { flex-wrap: nowrap; }
 #tag { position: absolute; left: calc(1rem + var(--left)); bottom: calc(1rem + var(--bottom)); display: flex; align-items: baseline; gap: .5rem; padding: .4rem .9rem .5rem; } #tag b { font: 400 1.5rem/1 var(--sign); font-feature-settings: "tnum"; }
 
 /* ---- pages ---- */
@@ -202,6 +205,7 @@ input[type=search] { -webkit-appearance: none; appearance: none; box-sizing: bor
 /* ---- touch ---- */
 #touch { position: absolute; inset: 0; pointer-events: none; -webkit-touch-callout: none; }
 .stick { position: absolute; left: -3.2rem; top: -3.2rem; box-sizing: border-box; width: 6.4rem; height: 6.4rem; border-radius: 50%; border: .16rem solid rgb(251 249 244 / .95); background: rgb(38 42 50 / .16); box-shadow: 0 0 0 1px rgb(38 42 50 / .55), inset 0 0 0 1px rgb(38 42 50 / .55); } .stick i { position: absolute; left: 50%; top: 50%; width: 2.9rem; height: 2.9rem; margin: -1.45rem; border-radius: 50%; background: var(--card) var(--grain); box-shadow: 0 1px 3px rgb(38 42 50 / .6); }
+.rest { left: calc(2.4rem + var(--left)); top: auto; bottom: calc(1.6rem + var(--hit) + var(--bottom)); } .rest i { animation: push 3.4s ease-in-out infinite; } @keyframes push { 0%, 20%, 100% { transform: none; } 40%, 75% { transform: translateY(-1.6rem); } }
 .pads { position: absolute; right: calc(1rem + var(--right)); bottom: calc(1.4rem + var(--bottom)); width: 14.2rem; height: 14.2rem; } .pad { position: absolute; display: grid; place-items: center; width: 4.4rem; height: 4.4rem; border-radius: 50%; font: 1.12rem/1 var(--sign); text-align: center; color: var(--ink); background: rgb(251 249 244 / .84); box-shadow: 0 0 0 1px rgb(38 42 50 / .5), inset 0 0 0 .2rem rgb(251 249 244 / .9), inset 0 0 0 .26rem rgb(38 42 50 / .55); pointer-events: auto; touch-action: none; } .pad.held { background: #bcd0da; }
 .pad.a { right: 0; bottom: 1.2rem; width: 5.6rem; height: 5.6rem; font-size: 1.35rem; } .pad.b { right: 6.1rem; bottom: 0; } .pad.c { right: .4rem; bottom: 7.4rem; } .pad.d { right: 5.4rem; bottom: 5rem; } .pad.e { right: 10.8rem; bottom: 1.4rem; } .pad.r { right: 5.1rem; bottom: 9.8rem; width: 3.3rem; height: 3.3rem; font-size: .92rem; }
 
@@ -213,7 +217,7 @@ input[type=search] { -webkit-appearance: none; appearance: none; box-sizing: bor
 .fingers .index :is(li, .edge) { margin: 0; } .fingers :is(.link, .index button)::before { inset: .3rem -.45rem; } .fingers .index [aria-current]::before { inset: .3rem -.95rem; }
 .fingers .radio span { display: grid; place-items: center; box-sizing: border-box; min-width: var(--hit); min-height: var(--hit); } .fingers .radio input:checked + span::before { inset: .2rem -3%; }
 .fingers input:is([type=range], [type=search]) { height: var(--hit); }
-.fingers .ruler { height: calc(2.75rem + var(--hit)); } .fingers .ruler .hour { display: flex; align-items: flex-start; justify-content: center; } .fingers .ruler input[type=range] { top: calc(.5rem - var(--hit) / 2); }
+.fingers .ruler { height: calc(1.65rem + 1.5 * var(--hit)); } .fingers .ruler .hour { top: calc(1.65rem + var(--hit) / 2); display: flex; align-items: flex-start; justify-content: center; }          /* below the place where a finger takes the sun */ .fingers .ruler input[type=range] { top: calc(.5rem - var(--hit) / 2); }
 
 /* ---- small windows ---- */
 /* The classes count the room in letters (dom.js, room); :where() keeps the weight of these rules as low as that of a media query. */
