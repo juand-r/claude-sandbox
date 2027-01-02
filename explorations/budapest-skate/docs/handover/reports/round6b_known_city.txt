@@ -1,0 +1,21 @@
+Report on the work of the helper "known:city", 2 January 2027. Written by the lead: the helper was stopped at 07:21 UTC, after its last correction and before its own report, because the person who ordered the game wanted to pause. Taken from its commits, its test logs and docs/sources/known_city.md. $S is the scratchpad of the session, its pictures may be gone.
+
+branch: round6b-known-city
+commit: d388fb03 (everything merged; the last commit was made by the lead from the finished but uncommitted files)
+done:
+  - Ten buildings of the inner city (Gerbeaud house, Török bank house, Rózsavölgyi house, Servite church, Thonet house, Hotel Astoria, Orthodox cathedral, Franciscan church, Reformed church of Kálvin tér, University church): each put beside its newest photographs, differences written down, then repaired. What was done for all of them: third look in docs/sources/known_city.md.
+  - Four new models: Károly körút 2, Múzeum körút 1/b and 3, Vörösmarty tér 1, Szervita Square Building. The last one also takes away a small house in the middle of the square that is no longer there.
+  - Thirty neighbours on seven squares as entries of docs/facades.json.
+  - New pattern "carved" (friezes, garlands, rows of leaves), capitals, consoles, vases, statues and iron as shared shapes; light of large walls taken in front of the wall.
+  - Signs of today on eight models; lamps with four arms and railings of bars at Astoria; oval parapets at the stairs of the first underground railway on Vörösmarty tér.
+  - Last colours: Károly körút 1 and Rákóczi út 4 light grey, Petőfi Sándor utca 1 dark, both after photographs.
+unchecked:
+  - Orthodox cathedral (capitals of bare stone with two scrolls and a garland) and Hotel Astoria (memorial tablet in stone colour) were exported at 07:19 UTC; nobody has looked at a picture of this last change. landmark_solids and landmark_ways pass with them.
+  - Its list of missing details was not ticked line by line; the helper was going through it when it was stopped. Compare the ten buildings with the list in $S/r6b/known/city/missing.md (68 lines) if $S still exists, otherwise with the photographs named in docs/sources/known_city.md.
+open:
+  - Three neighbours are still plain: Városház utca 1 (r3076288), Petőfi Sándor utca 3, Deák Ferenc utca 7-9 (r16459821).
+  - Guessed parts of the models: named for each in docs/sources/known_city.md.
+lead_must:
+  - Models: all 14 are in web/data/landmarks of the main checkout.
+  - Nothing else of its own: the whole packing of second_part.md covers it (pack_landmarks.py, landmark_colours.py, buildings.py, facade_table.py, ground, props, names with "words" first).
+  - Look at it in the packed city: the seven squares named in docs/sources/known_city.md, and the picture of the person who ordered the game (--at 1489.6,+1.7,368.9 --look 198.5,14.9 --fov 46 --hour 13 --day 172).

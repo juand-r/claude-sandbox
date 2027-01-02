@@ -17,7 +17,7 @@ From the folder of the game. `V=/home/user/budapest-raw/venv/bin/python`. Work i
 
 `bash pack_all.sh` from step 1 does the rest in the right order (35 steps, about 80 minutes when nobody else works on the machine). Every region has to be packed: words, colours of signs and the forms of houses have new numbers, and the game stops with a message when it meets an old region.
 
-State of the tests after the merge, before any packing: of the 35 program tests 31 pass as they are. `landmark_places`, `bridges_ground` and `facade_shaders` pass when they are pointed to the packed city of version 6 (`DATA_DIR`, for the last one `CITY_INDEX`). `landmark_feet` fails on every city that was packed before the repair of the ground under landmarks, so it can pass only after the new packing. `traffic` and `traffic_crossings` pass with the new lanes in `web/data/traffic.bin`, which are made already.
+State of the tests after the merge, before any packing: of the 35 program tests 31 pass as they are. `landmark_places`, `bridges_ground` and `facade_shaders` pass when they are pointed to the packed city of version 6 (`DATA_DIR`, for the last one `CITY_INDEX`). `landmark_feet` fails on every city that was packed before the repair of the ground under landmarks, so it can pass only after the new packing. `facade_rules_test.py` passes over all 135,234 houses after `facade_table.py` (30 seconds) has made the table with the merged rules; before that it stops with a message. `traffic` and `traffic_crossings` pass with the new lanes in `web/data/traffic.bin`, which are made already.
 
 Then, on the packed city:
 

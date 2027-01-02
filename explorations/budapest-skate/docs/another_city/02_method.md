@@ -293,7 +293,7 @@ An empty field for the cost means that nobody wrote it down.
 | # | What happened | Cause | Cost | Rule for next time |
 |---|---|---|---|---|
 | 31 | `pkill -f` ended the own shell and probably a colleague's pictures | programs were chosen by name | | stop by process number only |
-| 32 | messages to agents did not arrive | agents of a workflow take none | the missing island, late rules | speak through a script they all call, or a notes file |
+| 32 | messages to agents did not arrive | agents of a workflow take none. On 2 January 2027 one agent also filtered the lead's line out of the output of the script, and worked two hours past the time that it was given | the missing island, late rules, a late pause | speak through a script they all call, or a notes file; give each agent its last hour in the brief; stop the workflow when that hour has passed and take the branch as it is |
 | 33 | the chain builder, critic, improver was cut every time | too long for the first night | 62 of 106 landmarks compared with photographs only on 26 Dec | critic and improver in one; every stage commits |
 | 34 | critics found many faults in parts that were reported as finished | builders look at places they chose | | the lead looks at three places of his own choice for each report |
 

@@ -2,7 +2,7 @@
 
 This page is about going on with Budapest. How everything was made, and how to begin another city: `another_city/README.md`.
 
-**2 January 2027, 06:50 UTC: pause, asked for by the person who ordered the game (tokens).** Version 6 is published since 03:54 UTC. The second part (richer buildings, tools for houses after photographs, roofs, street life, repairs) is written, tested one by one and merged here, but the city is not packed with it. Begin with `handover/round6/second_part.md`: it says what to run, what to test, what was not begun and what the person has decided. Earlier pauses: 23 December, 26 to 28 December, 29 December to 2 January.
+**2 January 2027, 07:40 UTC: pause, asked for by the person who ordered the game (tokens).** Version 6 is published since 03:54 UTC. The second part (richer buildings, tools for houses after photographs, roofs, street life, repairs) is written, tested one by one and merged here, but the city is not packed with it. Begin with `handover/round6/second_part.md`: it says what to run, what to test, what was not begun and what the person has decided. Earlier pauses: 23 December, 26 to 28 December, 29 December to 2 January.
 
 ## Published
 
