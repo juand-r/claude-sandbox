@@ -205,7 +205,7 @@ cd pipeline; ../docs/another_city/scripts/make_models.sh
 
 It makes everything under `web/data` that belongs to no city: surfaces, window pieces, panels of fences, street things, vehicles, people, trees, interface. Its last step, `pack_library.py`, joins them. It was tried once in an empty checkout: everything up to the second tram came without a fault in about six minutes, the rest was not reached.
 
-Two things are not in it: the landmarks ([document 05](05_houses_landmarks.md)), and the letters for signs. `names_glyphs.py` takes them from the names of the city. Step 21 of `pack_all.sh` (`pack_names.py words`) runs it by itself.
+Two things are not in it: the landmarks ([document 05](05_houses_landmarks.md)), and the letters for signs. `names_glyphs.py` takes them from the names of the city. Step 22 of `pack_all.sh` (`pack_names.py words`) runs it by itself.
 
 ### 3.5 Lamps decide the night
 

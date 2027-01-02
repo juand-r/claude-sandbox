@@ -44,6 +44,13 @@ def in_the_way(c):
     return driven_over(outlines(c, feet()), HALF)
 
 
+def at_places(c, places, room):
+    """c: as above; places: (e, n) -> True for those that reach nearer than `room` metres to one of them"""
+    out = np.zeros(len(c), bool)
+    out[shapely.STRtree(shapely.points(places)).query(outlines(c, feet()), predicate="dwithin", distance=room)[0]] = True
+    return out
+
+
 def driven_over(shapes, half=PAINT):
     out = np.zeros(len(shapes), bool)
     out[shapely.STRtree(lanes()).query(shapes, predicate="dwithin", distance=half)[0]] = True
