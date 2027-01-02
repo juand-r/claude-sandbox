@@ -78,6 +78,7 @@ Mat material(uint i) {
 float openness(float baked, float up) { return min(baked / (0.5 * (1.0 + up) + 0.5 * GROUND_SHINE * (1.0 - up)), 1.0); }
 // Light goes to and fro in a hollow: what is not sky there is mostly the same stone, and pale stone gives half of it back.
 float hollow(float open, float albedo) { return open / (1.0 - albedo * (1.0 - open)); }
+#define SECOND_STONE 0.275                                           // mean share of the third colour in stone of two colours
 // Blocks in running bond. -> (tone of the block, joint 0..1, slope across the joint in u and v)
 vec4 blocks(vec2 uv, vec2 size, float shift, float line, float px) {
   float row = floor(uv.y / size.y), u = uv.x / size.x + shift * row; vec2 id = vec2(floor(u), row), f = vec2(fract(u), fract(uv.y / size.y)) * size, d = min(f, size - f);
@@ -85,13 +86,21 @@ vec4 blocks(vec2 uv, vec2 size, float shift, float line, float px) {
   vec2 bevel = smoothstep(vec2(line * 2.5), vec2(line * 0.5), d) * sign(f - size * 0.5) * fade;
   return vec4(hash12(id + 0.5), max(j.x, j.y), bevel);
 }
+// Stones of two colours: a quarter of the blocks go over to the third colour of the material.  id: number of the block 0..1, near: 1 where single blocks are seen
+vec3 quarry(Mat m, vec3 c, float id, float near) { return m.texScale < 0.0 ? mix(c, m.c3, mix(SECOND_STONE, smoothstep(0.5, 0.95, fract(id * 17.31)), near)) : c; }
+// Wrought iron: how much of a field of the railing is filled at uv (0 or 1): bars at its sides, a large ring in the middle with a smaller one in it, four scrolls in the corners, two level rails
+float scrolls(vec2 uv, vec2 size, float line) {
+  vec2 q = (fract(uv / size) - 0.5) * size, a = abs(q); float r = min(size.x * 0.5 - line, size.y * 0.24), c = r * 0.52; vec2 corner = a - vec2(size.x * 0.5 - c - line, size.y * 0.5 - c - line * 2.0);
+  float ring = min(min(abs(length(q) - r), abs(length(q * vec2(1.0, 0.6)) - r * 0.45)), min(abs(length(corner) - c), abs(length(corner + vec2(c * 0.45, 0.0)) - c * 0.5)));
+  return min(min(ring, abs(a.x - size.x * 0.5)), abs(a.y - size.y * 0.5 + line)) < line * 0.5 ? 1.0 : 0.0;
+}
 void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
   vec3 c = m.c; float detail = saturate(1.0 - px * 6.0), j = 0.0; vec2 tilt = vec2(0.0);
   float grain = vnoise(uv * 9.0) * 0.5 + vnoise(uv * 31.0) * 0.5, wide = vnoise(uv * 0.35 + 3.1) * 0.6 + vnoise(uv * 1.3) * 0.4;
   int p = m.pattern;
   if (p == 1 || p == 2 || p == 7 || p == 9) {                      // ashlar, brick, panes of something that is no window (panels of a door, of a wall, of a roof), paving
     vec4 b = blocks(uv, m.size, p == 7 || p == 9 ? 0.0 : 0.5, m.line, px); float k = saturate(1.6 - px / (0.35 * min(m.size.x, m.size.y)));
-    c *= 1.0 + (b.x - 0.5) * 2.0 * m.vary * k; c = mix(c, m.c2, b.y * m.strength * 0.8); j = b.y; tilt = b.zw * 0.35 * m.strength;
+    c = quarry(m, c, b.x, k); c *= 1.0 + (b.x - 0.5) * 2.0 * m.vary * k; c = mix(c, m.c2, b.y * m.strength * 0.8); j = b.y; tilt = b.zw * 0.35 * m.strength;
   } else if (p == 3 || p == 11) {                                  // roof tiles, fish scales
     float row = uv.y / m.size.y, r = floor(row), u = uv.x / m.size.x + 0.5 * mod(r, 2.0), f = fract(row), k = saturate(1.6 - px / (0.4 * m.size.y));
     float cu = abs(fract(u) - 0.5) * 2.0; if (p == 11) f = fract(row + cu * cu * 0.45);
@@ -105,7 +114,7 @@ void applyPattern(inout Surface s, Mat m, vec2 uv, vec3 T, vec3 B, float px) {
   } else if (p == 6) {                                             // planks
     vec4 b = blocks(uv.yx, m.size.yx, 0.37, m.line, px); c *= 1.0 + (b.x - 0.5) * 2.0 * m.vary + 0.16 * detail * (vnoise(uv * vec2(3.0, 60.0)) - 0.5); c = mix(c, m.c2, b.y * 0.8); j = b.y; tilt = b.wz * 0.3;
   } else if (p == 8) {                                             // horizontal grooves of a rusticated base, with vertical joints
-    vec4 b = blocks(uv, m.size, 0.5, m.line * 2.5, px); c *= 1.0 + (b.x - 0.5) * 2.0 * m.vary; c = mix(c, m.c2, b.y * 0.75); j = b.y; tilt = b.zw * 0.8 * m.strength;
+    vec4 b = blocks(uv, m.size, 0.5, m.line * 2.5, px); c = quarry(m, c, b.x, saturate(1.6 - px / (0.35 * min(m.size.x, m.size.y)))); c *= 1.0 + (b.x - 0.5) * 2.0 * m.vary; c = mix(c, m.c2, b.y * 0.75); j = b.y; tilt = b.zw * 0.8 * m.strength;
   } else if (p == 10) {                                            // level bands of two colours
     float f = fract(uv.y / (m.size.x + m.size.y)) * (m.size.x + m.size.y); c = mix(m.c, m.c2, smoothstep(m.size.x - px, m.size.x + px, f) * smoothstep(m.size.x + m.size.y, m.size.x + m.size.y - px, f));
     vec4 b = blocks(uv, vec2(0.27, 0.075), 0.5, 0.01, px); c *= 1.0 + saturate(1.0 - px * 14.0) * ((b.x - 0.5) * 0.25 - 0.25 * b.y);
@@ -227,6 +236,7 @@ void main() {
   float open = openness(vLight.x, N.y); s.normal = N; s.sky = open;
   if (m.pattern == 12) {                                           // lattice: holes between bars, seen from far away as a veil
     vec2 f = abs(fract(vUv / m.size) - 0.5) * m.size; float w = m.line * 0.5, solid = min(f.x, f.y) < w ? 1.0 : 0.0, share = saturate(m.line / m.size.x + m.line / m.size.y);
+    if (m.texScale < 0.0) { solid = scrolls(vUv, m.size, m.line); share = saturate(m.line * (8.0 * m.size.x + 3.0 * m.size.y) / (m.size.x * m.size.y)); }
     if (m.kind == 2) share = mix(share, 1.0, pow(1.0 - abs(dot(N, normalize(vRel))), 5.0));             // a clear pane: the flatter one looks at it, the more it mirrors
     if (mix(solid, step(ign(gl_FragCoord.xy + 5.588238 * mod(uMisc.x, 64.0)), share), saturate(px / m.size.x * 2.0)) < 0.5) discard;
   }
@@ -292,7 +302,7 @@ export class Models {
   addPalette(palette) {
     const gl = this.g.gpu.gl, a = new Float32Array(MATERIALS * TEXELS * 4), row = this.rows++;
     if (row >= ROWS) throw new Error('Too many models for the palette texture');
-    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.kind === 1 ? paneCode(p) : p.texScale, p.tint ? 1 : 0, p.lit, floodKind(p)], i * TEXELS * 4));
+    palette.forEach((p, i) => a.set([byteRgb(p.color), byteRgb(p.color2), byteRgb(p.color3), p.rough, p.metal, p.vary, p.line, p.strength, p.size[0], p.size[1], p.pattern, p.kind, p.kind === 1 ? paneCode(p) : p.second ? -1 : p.texScale, p.tint ? 1 : 0, p.lit, floodKind(p)], i * TEXELS * 4));
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.palette.t); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, row, MATERIALS * TEXELS, 1, gl.RGBA, gl.FLOAT, a);
     return row;
   }
