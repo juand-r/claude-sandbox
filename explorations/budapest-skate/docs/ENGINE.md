@@ -529,6 +529,15 @@ They have a number of their own now, and the change from one picture to the next
 
 So about two fifths of the trembling is gone. The price: far leaves are slightly softer in motion, and 16 more texture reads near leaves. Nobody has seen it on a real graphics card yet.
 
+**The first frames after a jump count alike** (`uLeast` in `TAA_FS`, `age` in the renderer): the second frame has a share of 1/2, the third of 1/3, until the usual share of 3 to 12 % is larger. Before that the very first frame kept most of the weight for a while,
+and its dots stood on every thin twig and on every tree that changes from mesh to picture. It looked like a fault of the trees on all pictures of the tools, which are taken after seven frames, and a player saw it for about a second after each jump. Left of the dots at an edge that covers half of the pixels,
+calculated with the noise of the shader and a usual share of 6.7 %, root mean square in levels of 255 between black leaves and a sky of 200:
+
+| Frames after the jump | 7 | 15 | 30 | 60 |
+|---|---|---|---|---|
+| usual share from the second frame on | 64 | 35 | 13 | 9 |
+| the first frames count alike | 21 | 14 | 7 | 9 |
+
 ## What the memory holds
 
 Counted by `tools/memory.mjs`, which writes down every texture, buffer, canvas and large array with the line of the program that asked for it, and what is still held. `--webkit` counts in WebKit, the engine of every browser on an iPad.

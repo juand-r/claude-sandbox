@@ -28,7 +28,7 @@ export class Renderer {
     this.calmLeaves = true;                                        // smoothing over time has a rule of its own for leaves (TAA_FS in passes.js); off only for comparisons (tests/leaves.page.mjs)
     this.hooks = { light: {}, pencil: null };                      // filled by features before build()
     this.t = {}; this.fb = {};
-    this.index = 0; this.reset = true; this.lent = false;
+    this.index = 0; this.reset = true; this.age = 1; this.lent = false;                     // age: frames since the last jump
     this.helpers = {
       full: (fb, w, h, prog, set) => { gpu.bindTarget(fb, w, h); const u = gpu.use(prog); set(u); gpu.fullscreen(); },
       tex: (u, name, unit, t) => { if (u[name]) { gpu.bind(unit, t); gpu.gl.uniform1i(u[name], unit); } },
@@ -210,10 +210,10 @@ export class Renderer {
     const drawn = !!this.hooks.pencil?.(this, lit); if (drawn) lit = T.g3;                // drawn over the glow of the surfaces, which nobody needs after the light
 
     // upscaling and history
-    const a = this.index & 1, src = T.hist[a ^ 1];
+    const a = this.index & 1, src = T.hist[a ^ 1]; this.age = this.reset ? 1 : this.age + 1;
     full(B.hist[a], this.W, this.H, this.p.taa, (u) => {
       tex(u, 'tColor', 0, lit); tex(u, 'tHistory', 1, src); tex(u, 'tVelocity', 2, T.vel); tex(u, 'tDepth', 3, T.depth); tex(u, 'tG2', 4, T.g2); gl.uniform1f(u.uLeaves, this.calmLeaves && !drawn ? 1 : 0);
-      gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H); gl.uniform1f(u.uReset, this.reset ? 1 : 0); gl.uniform1f(u.uKeep, x / (prev.x ?? x));
+      gl.uniform4f(u.uOut, this.W, this.H, 1 / this.W, 1 / this.H); gl.uniform1f(u.uLeast, 1 / this.age); gl.uniform1f(u.uKeep, x / (prev.x ?? x));
     });
     const done = T.hist[a];
     // bloom
