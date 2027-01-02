@@ -36,14 +36,14 @@ EAVE, RIDGE, SLOPE = 15.9, 25.2, 1.01                              # height of t
 
 def materials(k):
     """Painted plaster, roughness below 0.7 (weathered() in web/src/world/models.js puts rain streaks on rougher walls); the ornament of bare stone is dark, nearly black where it lies in the rain."""
-    k.material("wall", "#d0a650", rough=0.69, vary=0.09)
+    k.material("wall", "#cea75c", rough=0.69, vary=0.09)
     k.material("trim", "#d6d3ca", rough=0.69, vary=0.06)
     k.material("stucco", "#c3bcab", rough=0.69, vary=0.1)
-    k.material("stone", "#625849", vary=0.26)
+    k.material("stone", "#706b62", vary=0.26)
     k.material("plinth", "#8f8371", vary=0.24, pattern="ashlar", size=(1.2, 0.6), line=0.016, color2="#675d50", color3="#786c5c")
     k.material("shadow", "#c4c1b8", rough=0.69, vary=0.05)
     k.material("dark", "#1b1d1c", rough=0.9)
-    k.material("statue", "#4b4339", vary=0.16)
+    k.material("statue", "#57524a", vary=0.16)
     k.material("glass", "#3a444a", rough=0.15, kind="window", pattern="panes", size=(0.72, 0.8), line=0.045, color2="#28342f", lit=0.3, inside="plain")
     k.material("grid", "#2c3336", rough=0.15, kind="window", pattern="panes", size=(0.46, 0.48), line=0.03, color2="#1b2122", lit=0.3, inside="plain")
     k.material("louvre", "#20282a", pattern="planks", size=(3.0, 0.24), line=0.09, color2="#07090a", vary=0.1)
