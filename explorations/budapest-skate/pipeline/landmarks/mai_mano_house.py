@@ -46,22 +46,22 @@ def materials(k):
     k.material("blue", "#3f6183", rough=0.35, vary=0.15)
     k.material("iron", "#3f5e54", rough=0.5, vary=0.08)
     k.material("lace", "#3f5e54", rough=0.5, pattern="diamond", size=(0.16, 0.16), color2="#4d6c62", color3="#2c443c")
-    k.material("bay", "#8f9da3", rough=0.06, kind="window", lit=0.7, color2="#3f5e54", **d.NO_BARS)
+    k.material("bay", "#8f9da3", rough=0.06, kind="window", lit=0.7, color2="#3f5e54", inside="plain", **d.NO_BARS)
     d.glass(k, "glass", "#2b3538", "#2d4a40", size=(0.7, 1.3), line=0.1, lit=0.4)
     d.glass(k, "shop", "#20272a", "#5a2018", size=(0.87, 2.6), line=0.1, lit=0.85)
-    k.material("doorglass", "#23292a", rough=0.15, kind="window", lit=0.6, **d.NO_BARS)
+    k.material("doorglass", "#23292a", rough=0.15, kind="window", lit=0.6, inside="hall", **d.NO_BARS)
     k.material("gate", "#373c3c", rough=0.5, metal=0.2, vary=0.05)
     k.material("wood", "#5f2a1e", rough=0.5, vary=0.08)
     k.material("panel", "#a9b3a2", rough=0.6, vary=0.06)
     k.material("paint", "#2f4f44", rough=0.45, vary=0.04)
     k.material("blind", "#a68558", rough=0.6, pattern="ashlar", size=(6.0, 0.06), color2="#5e4a30", vary=0.06, line=0.014)
     k.material("fresco", "#a9957c", rough=0.72, vary=0.25)
-    k.material("fresco_red", "#94604f", rough=0.72, vary=0.25)
-    k.material("fresco_blue", "#70808c", rough=0.72, vary=0.25)
-    k.material("fresco_pale", "#b7a68c", rough=0.72, vary=0.25)
+    k.material("fresco_red", "#96695a", rough=0.72, vary=0.25)
+    k.material("fresco_blue", "#788289", rough=0.72, vary=0.25)
+    k.material("fresco_pale", "#b5a58c", rough=0.72, vary=0.25)
     k.material("skin", "#b08c70", rough=0.72, vary=0.15)
     k.material("sheet", "#7b8994", rough=0.45, metal=0.3, pattern="seams", size=(0.55, 2.5), vary=0.05, line=0.02)
-    k.material("studio", "#8fa6b0", rough=0.1, kind="window", pattern="panes", size=(0.75, 0.6), color2="#c9d0d0", line=0.06, lit=0.6)
+    k.material("studio", "#8fa6b0", rough=0.1, kind="window", pattern="panes", size=(0.75, 0.6), color2="#c9d0d0", line=0.06, lit=0.6, inside="plain")
     k.material("statue", "#3c3834", rough=0.45, metal=0.35, vary=0.08)
     k.material("awning", "#d8c9ae", rough=0.8, vary=0.04)
     k.material("awning2", "#a06a3c", rough=0.8, vary=0.04)
@@ -98,10 +98,10 @@ def ground(k):
     q.pieced_wall(k, s8.box_poly(-HW, -1.5, HW, 6.15), [(portal, [(door, "open")])] + [(f.union(s8.box_poly(s * SHOP - 1.56, -1.5, s * SHOP + 1.56, 1.0)), [(p, "open")]) for s, f, p in zip((-1, 1), frames, shops)], covered, "green", 0.55, reveal="cream")
     with k.at(0, 0.55):
         with k.use("doorglass"):
-            g7.plane(k, arch(0, 0.05, 4.38, 0.88, n), 0.0)
+            g7.plane(k, arch(0, 0.05, 4.38, 0.88, n), 0.0, aux=0.21)
         with k.use(d.pane(k, "shop")):
             for s in (-1, 1):
-                g7.plane(k, low_arch(s * SHOP, 0.05, 3.75, 4.62, 1.3, n), 0.0)
+                g7.plane(k, low_arch(s * SHOP, 0.05, 3.75, 4.62, 1.3, n), 0.0, aux=0.34 + 0.2 * s)
     if k.lod == 0:
         gate_of_iron(k, n)
         for s in (-1, 1):                                              # shop fronts of dark red wood; left with pale panels beside the door
@@ -274,7 +274,7 @@ def first(k):
             s8.block(k, c - 0.76, c + 0.76, 6.62, 6.78, 0.18)
             if k.lod == 0:
                 for i in range(7):
-                    k.lathe([(0.05, 6.78), (0.09, 6.95), (0.045, 7.18), (0.075, 7.3)], 6, c - 0.57 + 0.19 * i, -0.06)
+                    k.lathe([(0.055, 6.78), (0.1, 6.95), (0.045, 7.18), (0.08, 7.3)], 4, c - 0.57 + 0.19 * i, -0.06, a0=45, a1=405)
         # balcony
         with q.keep(k):
             k.box(6.2, 1.15, 0.24, 0, -0.57, 6.4, bottom=True)
@@ -285,7 +285,7 @@ def first(k):
                 k.box(5.3, 0.24, 0.12, 0, -1.02, 6.64)
                 k.box(5.3, 0.3, 0.13, 0, -1.02, 7.31, bottom=True)
                 for i in range(22):
-                    k.lathe([(0.05, 6.76), (0.09, 6.92), (0.045, 7.18), (0.07, 7.31)], 5, -2.5 + 5.0 * i / 21, -1.02)
+                    k.lathe([(0.055, 6.76), (0.1, 6.92), (0.045, 7.18), (0.08, 7.31)], 4, -2.5 + 5.0 * i / 21, -1.02, a0=45, a1=405)
             for x in (-2.85, 2.85):
                 k.box(0.44, 0.44, 0.86, x, -0.92, 6.64); k.box(0.54, 0.54, 0.1, x, -0.92, 7.44, bottom=True)
             k.box(0.14, 0.75, 0.74, -2.95, -0.42, 6.64)
@@ -319,7 +319,7 @@ def figure(k, x, y, z, h, left):
         k.box(0.78, 0.5, 0.26, x, y, z)
     if k.lod == 0:
         with k.use("statue"):
-            d.person(k, MUSE + child(0.36, -0.12, 0.55, -1) if left else MUSE2 + child(-0.38, -0.12, 0.5, 1), h, x + (-0.1 if left else 0.06), y, z + 0.26, tris=1500, res=0.026, smooth=0.3)
+            d.person(k, MUSE + child(0.36, -0.12, 0.55, -1) if left else MUSE2 + child(-0.38, -0.12, 0.5, 1), h, x + (-0.1 if left else 0.06), y, z + 0.26, tris=950, res=0.03, smooth=0.3)
     else:
         with k.use("statue"):
             k.lathe([(0.24, z + 0.26), (0.18, z + 0.9), (0.24, z + 1.4), (0.07, z + 1.55), (0.1, z + 1.75), (0.0, z + 1.9)], 5, x, y)
@@ -357,7 +357,8 @@ def side_bay(k, s):
             s8.block(k, c - 1.36, c + 1.36, 13.94, 14.08, 0.5)
         if k.lod == 0:
             for t in (-1, 1):
-                d.leafy_console(k, c + t * 0.95, 10.72, 0.24, 0.42, 0.34)
+                s8.block(k, c + t * 0.95 - 0.12, c + t * 0.95 + 0.12, 10.86, 11.14, 0.34)
+                d.acanthus(k, c + t * 0.95, 10.66, 0.24, 0.4, 0.22, y=-0.1)
             s8.dentils(k, [(c - 1.3, 0.0), (c + 1.3, 0.0)], 0.2, 0.1, 0.44, 0.1, 13.84)
         for t in (-1, 1):                                              # broken gable
             s8.relief(k, Polygon([(c + t * 1.48, 14.08), (c + t * 1.48, 14.22), (c + t * 0.3, 14.84), (c + t * 0.3, 14.6), (c + t * 1.06, 14.2), (c + t * 1.06, 14.08)]), 0.46)
@@ -379,7 +380,7 @@ def side_bay(k, s):
         for t in (-1, 1):
             x = c + t * 0.95
             if k.lod == 0:                                             # foot, decorated drum and capital of the column
-                k.lathe([(0.23, 11.32), (0.23, 11.4), (0.18, 11.45), (0.2, 11.55), (0.165, 11.62), (0.17, 12.08), (0.19, 12.13), (0.15, 12.17)], 10, x, -0.2)
+                k.lathe([(0.23, 11.32), (0.23, 11.42), (0.17, 11.52), (0.17, 12.06), (0.19, 12.12), (0.15, 12.17)], 8, x, -0.2)
                 for i in range(6):
                     ang = math.radians(190 + 32 * i)
                     with k.at(x + 0.165 * math.cos(ang), -0.2 + 0.165 * math.sin(ang), 11.84, yaw=math.degrees(ang) + 90):
@@ -410,14 +411,14 @@ def side_bay(k, s):
                 k.box(0.62, 0.56, 1.0, x, 0.02, TERRACE)
                 if k.lod == 0:
                     k.box(0.7, 0.64, 0.1, x, 0.02, TERRACE + 0.94, bottom=True)
-                    k.lathe([(0.12, TERRACE + 1.04), (0.12, TERRACE + 1.1), (0.26, TERRACE + 1.22), (0.24, TERRACE + 1.3), (0.0, TERRACE + 1.36)], 9, x, 0.02)
+                    k.lathe([(0.12, TERRACE + 1.04), (0.26, TERRACE + 1.22), (0.0, TERRACE + 1.36)], 8, x, 0.02)
             for z, h in ((TERRACE, 0.14), (TERRACE + 0.84, 0.14)):
                 k.box(b - a - 1.2, 0.3, h, (a + b) / 2, -0.02, z, bottom=True)
                 k.box(0.3, BACK - 0.3, h, (b - 0.2 if s < 0 else a + 0.2), BACK / 2 + 0.15, z, bottom=True)
             if k.lod == 0:
                 for i in range(13):
                     x = a + 0.72 + (b - a - 1.44) * i / 12
-                    k.lathe([(0.055, TERRACE + 0.14), (0.1, TERRACE + 0.32), (0.05, TERRACE + 0.6), (0.085, TERRACE + 0.84)], 6, x, -0.02)
+                    k.lathe([(0.06, TERRACE + 0.14), (0.11, TERRACE + 0.34), (0.05, TERRACE + 0.62), (0.09, TERRACE + 0.84)], 4, x, -0.02, a0=45, a1=405)
                 for i in range(4):
                     k.box(0.12, 0.12, 0.7, (b - 0.2 if s < 0 else a + 0.2), 0.5 + 0.3 * i, TERRACE + 0.14)
 
@@ -499,13 +500,13 @@ def third(k):
         d.casement(k, p, 0.25, "paint", posts=(), rails=[(1.35, 0.08)], w=0.09)
     if k.lod < 2:                                                      # the painted wall
         wall = s8.box_poly(-HT + 0.05, 15.4, HT - 0.05, FRIEZE - 0.1).difference(shapely.union_all([arch(x, 14.7, 17.05, 0.74, 8) for x in (-1.38, 0, 1.38)] + [s8.box_poly(s * 2.9 - 0.34, 15, s * 2.9 + 0.34, 19) for s in (-1, 1)]))
-        people = [(-5.1, 16.1, 12, 1.0), (-4.35, 16.45, -24, 1.0), (-3.75, 16.2, 30, 0.9), (-2.3, 16.5, -28, 0.95), (-1.75, 17.25, 55, 0.8), (-0.65, 17.35, -62, 0.75), (0.35, 17.45, 66, 0.72), (1.15, 17.35, -50, 0.75), (1.95, 17.2, 38, 0.85), (2.35, 16.3, -16, 0.95),
-                  (3.75, 16.3, 20, 0.95), (4.4, 16.5, -32, 1.0), (5.1, 16.1, -10, 1.0)]                       # place, lean in degrees, size
+        people = [(-5.25, 16.2, 4, 0.95), (-4.75, 16.3, -7, 1.0), (-4.2, 16.15, 9, 0.9), (-3.7, 16.3, -4, 1.0), (-2.38, 16.3, 5, 0.95), (-2.0, 17.2, 14, 0.8), (-1.45, 17.5, -12, 0.62), (-0.7, 17.35, 12, 0.7), (-0.1, 17.5, -14, 0.6), (0.65, 17.35, -10, 0.7), (1.3, 17.5, 12, 0.62), (1.95, 17.2, -12, 0.8), (2.38, 16.3, -4, 0.95),
+                  (3.65, 16.2, 6, 0.95), (4.15, 16.35, -8, 1.0), (4.7, 16.2, 8, 0.92), (5.2, 16.3, -3, 1.0)]                       # place, lean in degrees, size
         layers = {m: [] for m in ("fresco_pale", "fresco_red", "fresco_blue", "skin")}
         for i, (x, z, lean, size) in enumerate(people):
             turn = lambda g: shapely.affinity.translate(shapely.affinity.rotate(shapely.affinity.scale(g, size, size, origin=(0, 0)), lean, origin=(0, 0)), x, z)
-            robe = Polygon([(-0.1, 0.42), (0.1, 0.42), (0.13, 0.1), (0.3, -0.3), (0.42, -0.62), (0.12, -0.55), (-0.1, -0.68), (-0.24, -0.4), (-0.15, 0.1)])
-            cloud = shapely.LineString([(-0.45, -0.35), (0.05, -0.55), (0.5, -0.3)]).buffer(0.2, quad_segs=2)
+            robe = Polygon([(-0.11, 0.46), (0.11, 0.46), (0.15, 0.2), (0.13, 0.02), (0.2, -0.35), (0.24, -0.78), (0.05, -0.74), (-0.08, -0.8), (-0.22, -0.76), (-0.18, -0.3), (-0.13, 0.02), (-0.16, 0.2)])
+            cloud = shapely.LineString([(-0.42, 0.25), (-0.1, 0.5), (0.4, 0.3)]).buffer(0.17, quad_segs=2)
             body = shapely.union_all([shapely.Point(0.02, 0.6).buffer(0.09, quad_segs=2), shapely.LineString([(0, 0.48), (0.0, 0.3)]).buffer(0.1, quad_segs=1), shapely.LineString([(-0.02, 0.4), (-0.3, 0.3), (-0.42, 0.52)]).buffer(0.045, quad_segs=1), shapely.LineString([(0.02, 0.4), (0.3, 0.44), (0.5, 0.3)]).buffer(0.045, quad_segs=1)])
             layers["fresco_pale"].append(turn(cloud)); layers[("fresco_red", "fresco_blue", "fresco_red", "fresco_pale")[i % 4]].append(turn(robe)); layers["skin"].append(turn(body))
         for y, (m, g) in zip((0.006, 0.012, 0.018, 0.024), layers.items()):
@@ -543,7 +544,8 @@ def third(k):
     if k.lod == 0:
         with k.use("trim"):
             for x in (-5.5, -5.05, -3.2, -2.7, -0.95, 0.95, 2.7, 3.2, 5.05, 5.5):
-                d.leafy_console(k, x, FRIEZE + 0.12, 0.2, 0.66, 0.34)
+                s8.block(k, x - 0.09, x + 0.09, FRIEZE + 0.3, FRIEZE + 0.78, 0.34)
+                d.acanthus(k, x, FRIEZE + 0.12, 0.2, 0.5, 0.2, y=-0.1)
             s8.dentils(k, [(-w, 0.0), (w, 0.0)], 0.2, 0.1, 0.26, 0.1, 18.8)
         with k.use("yellow"):
             for a, b in ((-4.9, -4.3), (-3.95, -3.35), (-2.55, -1.85), (-1.8, -1.1), (-0.8, 0.0), (0.0, 0.8), (1.1, 1.8), (1.85, 2.55), (3.35, 3.95), (4.3, 4.9)):

@@ -322,3 +322,23 @@ def side(k, x, y=0.0, z=0.0):
     """Frame for a flat shape that stands at right angles to the wall at x: local x runs out from the wall, z up."""
     with k.at(x, y, z, yaw=-90):
         yield
+
+
+def relief_figure(k, x, z, h, y=0.0, lean=0.0, turn=1, seated=False, d=0.12):
+    """Figure in flat relief on a wall with its feet at (x, z), about 110 triangles: free pose, no portrait. turn: side to which it looks; lean: metres to the side for each metre of height."""
+    if k.lod:
+        return
+    s = h / 1.8
+    p = lambda u, v: (x + s * (turn * u + lean * v), z + s * v)
+    line = lambda w, *pts: vine(k, [p(*q) for q in pts][::turn], w * s, d * 0.8, y)
+    boss(k, *p(0.03, 1.64), 0.11 * s, 0.145 * s, d, y, 6)
+    boss(k, *p(0.0, 1.22), 0.2 * s, 0.33 * s, d, y, 7)
+    if seated:
+        line(0.24, (-0.04, 0.95), (0.42, 0.88), (0.46, 0.3), (0.62, 0.22))
+        boss(k, *p(-0.02, 0.5), 0.3 * s, 0.42 * s, d * 0.8, y, 7)
+    else:
+        boss(k, *p(-0.02, 0.62), 0.23 * s, 0.55 * s, d * 0.9, y, 7)
+        line(0.13, (-0.08, 0.6), (-0.16, 0.06), (0.0, 0.0))
+        line(0.13, (0.1, 0.6), (0.2, 0.06), (0.36, 0.0))
+    line(0.1, (0.14, 1.42), (0.42, 1.2), (0.62, 1.36))
+    line(0.1, (-0.14, 1.42), (-0.36, 1.12), (-0.2, 0.92))
