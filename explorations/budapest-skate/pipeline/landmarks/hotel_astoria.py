@@ -49,6 +49,7 @@ def materials(k):
     k.material("shop", "#25282a", rough=0.07, kind="window", pattern="panes", size=(1.17, 2.2), color2="#4a3322", line=0.09, lit=1.0)
     k.material("inner", "#2e3132", rough=0.1, kind="window", pattern="panes", size=(0.75, 2.3), color2="#5a4a3c", line=0.08, lit=0.8)
     k.material("white", "#d6d3ca", rough=0.7, vary=0.06)
+    k.material("tablet", "#a79e8b", rough=0.8, vary=0.08)
     k.material("wood", "#2a201a", rough=0.8, vary=0.08)
     k.material("gold", "#b8955a", rough=0.4, metal=0.6)
     k.material("canopy", "#241d19", rough=0.75, vary=0.06)
@@ -312,7 +313,7 @@ def trimmings(k):
     v.spots(k, [x0 + x for x in (*mids(WEST), 39.9)], STR + 0.22, -0.34 - OUT)
     v.flag(k, x0 + 17.0, SLAB + 0.3, ["blue"] * 3, 3.6, y=-0.9)
     v.flag(k, x0 + 24.9, SLAB + 0.3, ["red", "white", "green"], 3.6, y=-0.9 - OUT)
-    with k.use("white"), k.at(0, -OUT, 0):                          # Petőfi Sándor, 1923; its text is in the layer of signs
+    with k.use("tablet"), k.at(0, -OUT, 0):                         # memorial tablet to Petőfi Sándor, 1923; its text is in the layer of signs
         s8.block(k, x0 + 34.0, x0 + 35.55, 5.6, 6.75, 0.06)
     with k.use("flowers"), k.nocollide():
         boxes = [(p, 0.0) for p in (x0 + 0.9, x0 + 3.1, x0 + 5.3)]

@@ -38,7 +38,7 @@ def materials(k):
     k.material("blocks", "#dfddd6", rough=v.PAINT, pattern="ashlar", size=(1.7, 0.62), line=0.018, color2="#b4b1a9", vary=0.04)
     k.material("rustic", "#d8d4cd", rough=v.PAINT, pattern="planks", size=(30.0, 0.5), line=0.045, color2="#9c9992", vary=0.04)
     k.material("glyph", "#d8d5ce", rough=v.PAINT, pattern="planks", size=(0.17, 40.0), line=0.04, color2="#9a978f", vary=0.04)
-    k.material("ochre", "#b19a6e", vary=0.16)
+    k.material("ochre", "#c4b797", vary=0.12)                                         # unpainted limestone of the capitals
     k.material("shade", "#cbc8c0", rough=v.PAINT, vary=0.04)
     k.material("teeth", "#dad6cf", rough=v.PAINT, pattern="carved", motif="teeth", size=(1.2, 1.0), color2="#7b776f", vary=0.03)
     k.material("roses", "#dad6cf", rough=v.PAINT, pattern="carved", motif="rosettes", size=(1.2, 1.0), color2="#9a958b", vary=0.03)
@@ -69,7 +69,7 @@ def front_path(d=0.0, y2=None, recess=RY, half=T):
 
 
 def pilaster(k, x, w, z0, z1, d=0.2, foot=0.9, cap=0.62, order="ionic", mat="blocks"):
-    """Flat pilaster on a pedestal with an ochre capital."""
+    """Flat pilaster on a pedestal with a capital of bare stone: two scrolls with a garland below, leaves on the towers."""
     if k.lod == 2:
         with k.use("shade"):
             v.plane(k, s8.box_poly(x - w / 2, z0, x + w / 2, z1), -0.1)
@@ -85,17 +85,15 @@ def pilaster(k, x, w, z0, z1, d=0.2, foot=0.9, cap=0.62, order="ionic", mat="blo
         if k.lod or order == "plain":
             s8.block(k, x - a * 1.12, x + a * 1.12, z1 - cap, z1, d + 0.08)
         elif order == "ionic":                                      # two scrolls with a garland between them
-            s8.block(k, x - a, x + a, z1 - cap * 0.8, z1 - cap * 0.2, d + 0.03)
+            s8.block(k, x - a, x + a, z1 - cap, z1 - cap * 0.5, d + 0.04); s8.block(k, x - a, x + a, z1 - cap * 0.5, z1 - cap * 0.16, d + 0.14)
             for s in (-1, 1):
-                s8.relief(k, v.rounded(x + s * a * 0.8, z1 - cap * 0.52, cap * 0.78, cap * 0.78, 8), d + 0.16)
-            v.swag(k, x, z1 - cap * 0.3, a * 1.1, 0.16, d + 0.12, 0.14, ends=False)
-            s8.block(k, x - a * 1.2, x + a * 1.2, z1 - cap * 0.2, z1, d + 0.14)
+                c, r = (x + s * a * 0.92, z1 - cap * 0.55), cap * 0.86
+                s8.relief(k, v.rounded(*c, r, r, 10), d + 0.2); s8.relief(k, v.rounded(*c, r * 0.66, r * 0.66, 9).difference(v.rounded(*c, r * 0.34, r * 0.34, 7)), d + 0.27)
+            v.festoon(k, x, z1 - cap * 0.5, a * 1.05, 0.2, d + 0.2, 0.15, n=5, ribbons=False)
+            s8.block(k, x - a * 1.24, x + a * 1.24, z1 - cap * 0.16, z1, d + 0.24)
         else:                                                       # leaves
-            s8.block(k, x - a * 1.02, x + a * 1.02, z1 - cap, z1 - cap * 0.2, d + 0.04)
-            for i in range(3):
-                q = x + (i - 1) * w * 0.33
-                s8.relief(k, [(q - w * 0.15, z1 - cap), (q + w * 0.15, z1 - cap), (q + w * 0.17, z1 - cap * 0.45), (q, z1 - cap * 0.25), (q - w * 0.17, z1 - cap * 0.45)], d + 0.12)
-            s8.block(k, x - a * 1.2, x + a * 1.2, z1 - cap * 0.2, z1, d + 0.12)
+            with k.at(x, 0, z1 - cap):
+                s8.capital(k, 0.3, cap, half=a * 0.86)
 
 
 def window(k, o, w=0.22, d=0.12, impost=None, key=True):
