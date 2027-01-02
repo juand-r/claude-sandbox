@@ -345,8 +345,6 @@ def beast(k, s, griffin):
 
 def arms(k, y):
     """Arms of Buda with the crown between lion and griffin in the pediment; over it a winged woman with a torch."""
-    with k.use("leaves"):
-        pass
     with k.at(0, y, TOP), k.use("carve"):
         kb.boss(k, [(-0.5, 0.1), (0.5, 0.1), (0.5, 1.35), (-0.5, 1.35)], 0.26, 0, 0.06)
         for z, w, h in ((0.25, 0.7, 0.3), (0.62, 0.5, 0.28), (0.96, 0.26, 0.24)):   # castle on the shield
@@ -403,9 +401,7 @@ def crown(k):
         kb.eaves(k, high, 0.7, TOP - EAVE, EAVE)
         if k.lod == 0:
             s8.modillions(k, high[1:-1], step=0.62, w=0.26, d=0.56, h=0.3, z=EAVE - 0.28, inset=0.3)
-            for a, b in zip(high[1:-2], high[2:-1]):
-                with k.along(a, b, EAVE + 0.02) as L:
-                    k.face([(0, -0.56, 0), (L, -0.56, 0), (L, 0, 0), (0, 0, 0)])
+            kb.soffit(k, high[1:-1], 0.56, EAVE + 0.02)
     if k.lod == 0:
         with k.use("teeth"):
             for a, b in zip(high[1:-2], high[2:-1]):
@@ -572,7 +568,9 @@ def build(k):
     roofs(k)
     if k.lod < 2:
         with k.at(0, YC - 0.05, 0):
-            kb.wall_flag(k, -6.0, 8.1, -1, True); kb.wall_flag(k, 6.0, 8.1, 1)
+            for s in (-1, 1):
+                with k.at(s * 6.05, 0, 8.3, scale=0.62):
+                    kb.wall_flag(k, 0, 0, s, s < 0)
     for x in (-15, -5, 5, 15):
         k.flood(x, -17, 0.4, 120)
     k.flood(-4, -1.9, 7.2, 14); k.flood(4, -1.9, 7.2, 14)

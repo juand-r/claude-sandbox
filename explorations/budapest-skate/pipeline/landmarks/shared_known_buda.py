@@ -89,6 +89,14 @@ def eaves(k, path, out, h, z, closed=False, kind="classic"):
         k.face([(*q[i], z + h), (*q[j], z + h), (*p[j], z + h), (*p[i], z + h)])
 
 
+def soffit(k, path, d, z):
+    """Board over the brackets of a cornice, seen from below between them and from above beside the cornice."""
+    for a, b in zip(path[:-1], path[1:]):
+        with k.along(a, b, z) as L:
+            f = [(0, -d, 0), (L, -d, 0), (L, 0, 0), (0, 0, 0)]
+            k.face(f); k.face(f[::-1])
+
+
 def arc_line(x, z, half, rise, n=8, wings=()):
     """Points (x, z) of a flat arch with its foot points at x - half and x + half on the height z. wings: x where a level piece starts and ends."""
     r = (half * half + rise * rise) / (2 * rise)

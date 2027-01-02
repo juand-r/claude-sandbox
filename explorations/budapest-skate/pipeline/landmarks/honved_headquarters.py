@@ -170,9 +170,7 @@ def crown(k, path, post=4.6, rich=1):
         kb.eaves(k, path, 1.0, TOP - EAVE, EAVE)
         if k.lod == 0 and rich:
             s8.modillions(k, path, step=0.95, w=0.3, d=0.85, h=0.42, z=EAVE - 0.4, inset=0.45)
-            for a, b in zip(path[:-1], path[1:]):                  # board over the brackets
-                with k.along(a, b, EAVE + 0.02) as L:
-                    k.face([(0, -0.85, 0), (L, -0.85, 0), (L, 0, 0), (0, 0, 0)])
+            kb.soffit(k, path, 0.85, EAVE + 0.02)
         for a, b in zip(path[:-1], path[1:]):
             rail(k, a, b, TOP, rich, post)
 
