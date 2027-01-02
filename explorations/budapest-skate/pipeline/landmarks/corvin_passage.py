@@ -2,7 +2,7 @@
 
 Looked up: outlines from OpenStreetMap, height of the ground from the terrain of the city.
 Measured: the front on Ulloi ut in two photographs of 2021 (openings, pillars, ledges, eaves; one pixel is 3 cm), the arch of the passage and the depth of its vault in one of them.
-Seen: the round front on Corvin koz in a photograph of 2014: the same order of bays, its right end.
+Seen: the round front on Corvin koz in a photograph of 2010: the same order of bays, its right end.
 Guessed: number 40 beyond the first four bays from the passage, number 38 on the ground floor (behind containers in the photograph), middle of the round front with its arch, ground floor on Corvin koz, courts, slope of the roof.
 Names of shops are left out (names of today, pipeline/pack_names.py).
 """

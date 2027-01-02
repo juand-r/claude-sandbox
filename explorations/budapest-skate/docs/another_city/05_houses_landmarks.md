@@ -284,6 +284,8 @@ $PY build.py pictures && $PY check.py                        # docs/landmarks.js
 
 **3. Find the camera of the best photograph.** Take 6 to 10 points that you know in metres (corners of the outline, eave) and in pixels. `cam.py` in `docs/handover/round6/scripts/known/` finds place, direction and angle of view. An error of 1 to 7 pixels at 960 pixels of width is good. After that every height in the picture can be read, and the model can be drawn from the same place.
 
+When the building is known only as an outline, take two to four photographs of the same front and solve all cameras together: the corners of the outline are known, a dozen places on the front (corners of windows, ends of ledges) that appear in several pictures are unknowns. For the telephone exchange in Horváth Mihály tér this gave every place on a front of 55 m within about 0.2 m, with a largest error of 6 pixels. Two things spoil it: a point that is not the same in two pictures (an error of 25 pixels came from two ledges one above the other), and parts that stand before the wall, which need their own depth.
+
 **4. Masses first.** Outline, eave, roof, towers. Preview, and place it beside the photograph (`compare()` in `landmarks/shared_14.py:209`). Only then storeys, windows, ornament. Everything small stands behind `if k.lod == 0`.
 
 ```
@@ -322,6 +324,9 @@ It is finished when it stands in the city beside its neighbours, by day, on a gr
 | Triangles triple at export | long faces are cut finer before the light is stored | `light_weight` of `shared_4.py`, or `REFINE` |
 | One falls through steps, or a railing is not there | the body for collisions is coarser than the picture | `landmark_solids.py`; `mend_landmark.py` |
 | Colours too strong | the renderer strengthens saturated colours | choose them duller than on the photograph |
+| Striped or dark sheets 30 m wide stand in the air | two numbers of a rectangle changed places, so a row of teeth became a wall. It happened twice, and only a picture showed it | give ends and heights by name (`span()` of `shared_known_lipot.py`); after every export compare the extent of each level with the outline |
+| Bars in the windows stand where no bar is | the pattern of the panes runs on over the whole wall | start the pattern at the corner of each opening and stretch it to whole panes (`Row(..., bars=)` and `front()` of `shared_known_lipot.py`) |
+| Carved ornament has hard facets | each face is lit as if it were flat | take the direction of the light from the fine shape and the triangles from the coarse one (`carve()` of `shared_known_carved.py`) |
 
 ### Ready parts worth reusing
 
@@ -334,6 +339,7 @@ Most parts in the 23 files `landmarks/shared_*.py` are ordinary European buildin
 | Gothic windows, buttresses, pinnacles, patterned roof tiles | `shared_4`, `shared_lipotvaros` |
 | columns, capitals, balusters, brackets, mansard roofs | `shared_group8` (used by 43 models and 10 other shared files), `shared_palace`, `shared_6` |
 | statues | `k.statue`, `k.lion`, `k.eagle`, `k.horse_rider`; better figures and horses `shared_g9`; sitting and lying `shared_figures` |
+| reliefs, heads, scrolls, shields, leaves, shells, saints with their signs | `shared_known_carved`: each is a list of balls and rods, `carve()` melts them into one shape with as many triangles as you allow |
 | arches, vaults | `k.arch`, `shared_g11.arch_shape`, `shared_known_quarter.ribbed_arch` |
 | curved walls, clocks | `shared_14`, `shared_5` |
 | bridges of iron and steel | `shared_group2`; ten bridges as examples: chains, cables, trusses, arches, plain girders |
