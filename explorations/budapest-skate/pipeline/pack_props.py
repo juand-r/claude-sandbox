@@ -32,6 +32,8 @@ from plaque_places import beside_windows
 from props_tidy import MARGIN, Tidy
 from surface import Surface
 
+LAWN = ("grass", "forest", "scrub", "garden")                      # no car stands there with all four wheels
+SEATS, ROUND_SEAT, TOO_STEEP = ("bench", "table", "picnic", "chess", "bin"), 0.8, 25.0     # kinds that begin so; metres round each and degrees: where the ground is steeper there is none
 GROUND_CAR = 3.8                                                   # degrees by which a car leans that stands with two wheels on the kerb
 TIPPED = (17.0, 8.5)                                              # degrees: where the ground is steeper lengthways or sideways nobody parks; there a wall is missing on the map
 TASK_ROOM = 1.0                                                    # metres round the start, a gate or a blot of a task without a parked car: he is 0.84 m wide and turns there
@@ -89,6 +91,8 @@ def collect(o):
             if (array, word) not in K.FROM:
                 if array not in special:
                     unknown[array, word] = len(m)
+                continue
+            if not K.FROM[array, word]:                            # jets out of the pavement: no basin and no bowl stands there
                 continue
             choice = np.array([K.NUMBER[n] for n in K.FROM[array, word]])
             kind = choice[(seeded(m["e"], m["n"], 1) * len(choice)).astype(int)]
@@ -230,6 +234,22 @@ def under_roofs(c):
     return out
 
 
+def on_lawn(s, c):
+    """Cars that the map parks on the pavement where our ground has a lawn behind a kerb (Clark Ádám tér).  One with two wheels on the verge stays: so they park in the suburbs."""
+    k = s.ground(c[:, 0], c[:, 1])
+    green = np.zeros(len(c), bool)
+    green[k >= 0] = np.isin(s.cls[k[k >= 0]], LAWN)
+    return green & (c[:, 7] == 1)
+
+
+def on_steep(s, c):
+    """Benches, tables and bins on a bank on which nobody can sit: a wall is missing on the map there, and they hung in the air, people and all (below the Habsburg gate)"""
+    seat = np.flatnonzero(np.any([np.char.startswith(list(K.KINDS), k) for k in SEATS], 0)[c[:, 3].astype(int)] & (c[:, 6] == 0))
+    out = np.zeros(len(c), bool)
+    out[seat] = (np.abs(s.tilt(c[seat, 0], c[seat, 1], c[seat, 2], ROUND_SEAT)) > TOO_STEEP).any(0)
+    return out
+
+
 def altitude(s, c):
     """Altitudes of the feet of copies in the region of s, on bridges those of the deck."""
     h, on = s.height(c[:, 0], c[:, 1]), np.flatnonzero(c[:, 6] > 0)
@@ -281,7 +301,7 @@ def main():
     out = P.part_dir("props")
     tall = np.array([json.loads((common.DATA / "props" / f"{k}.json").read_text())["max"][1] for k in K.KINDS])
     holds_wire = np.array([k.startswith("mast_") for k in K.KINDS])      # they stay in any case: their wires would hang in the air
-    total, buried, tipped, solids, brought, kinds = 0, 0, 0, Solids(), Counter(), list(K.KINDS)
+    total, buried, tipped, lawn, hanging, solids, brought, kinds = 0, 0, 0, 0, 0, Solids(), Counter(), list(K.KINDS)
     for x, y in todo:
         near = (c[:, 0] > x * P.REGION - MARGIN) & (c[:, 0] < (x + 1) * P.REGION + MARGIN) & (c[:, 1] > y * P.REGION - MARGIN) & (c[:, 1] < (y + 1) * P.REGION + MARGIN)
         own = ((rx == x) & (rn == y))[near]
@@ -303,9 +323,12 @@ def main():
             buried += (~free).sum()
             m, e, n, d, h = m[free], e[free], n[free], d[free], h[free]
             wheels = m[:, 7] > 0
-            level = np.ones(len(m), bool)
+            green, steep = on_lawn(s, m), on_steep(s, m)
+            lawn, hanging = lawn + green.sum(), hanging + steep.sum()
+            level = ~green & ~steep
+            wheels &= level
             level[wheels] = (np.abs(s.tilt(e[wheels], n[wheels], d[wheels])) < np.array(TIPPED)[:, None]).all(0)
-            tipped += (~level).sum()
+            tipped += (~level & ~green & ~steep).sum()
             m, e, n, d, h, wheels = m[level], e[level], n[level], d[level], h[level], wheels[level]
             pitch, roll = np.zeros(len(m)), np.zeros(len(m))
             if wheels.any():
@@ -330,7 +353,7 @@ def main():
         print(f"props {x},{y}: {len(pp)}", flush=True)
     print(f"{sum(brought.values())} things left out that a landmark brings itself or that stood in one: " + ", ".join(f"{n} {k}" for k, n in brought.most_common(20)))
     neat.report()
-    print(f"props: {total} copies in {len(todo)} regions, {buried} more left out because they would stand inside a landmark, {tipped} cars because the ground is too steep to park")
+    print(f"props: {total} copies in {len(todo)} regions, {buried} more left out because they would stand inside a landmark, {tipped} cars because the ground is too steep to park, {lawn} because they stood on a lawn, {hanging} benches, tables and bins that hung on a wall")
 
 
 if __name__ == "__main__":

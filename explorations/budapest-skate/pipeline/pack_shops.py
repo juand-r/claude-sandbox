@@ -286,7 +286,7 @@ def region_fronts(r, walls, doors, mine):
         i = None if w is None else region.wall(walls[s["building"][k]][w[0]])
         if i is None or s["floor"][k] or kind in WINDOWLESS:
             continue
-        if O.place(s["osm"][k]):
+        if O.fronts(s["osm"][k]):
             own[i].append(k)
             continue
         if kind in WHOLE_HOUSES or s["osm"][k] in S.ALONE:
@@ -321,7 +321,7 @@ def region_fronts(r, walls, doors, mine):
         entrances = sum(len(known[i]) for i in mine_)
         for i in mine_:                                             # 0. places with fronts of their own
             for k in own[i]:
-                for q in O.place(s["osm"][k])["fronts"]:
+                for q in O.fronts(s["osm"][k]):
                     axes = slice(q["axis"], q["axis"] + q.get("axes", 1))
                     if axes.stop > wall_of[i].n or not grounds[i].free[axes].all():
                         raise ValueError(f"{O.FILE.name}: {texts[k][0]} wants axis {axes.start} of a wall with {wall_of[i].n} axes, or somebody else has it")

@@ -382,6 +382,7 @@ Heights and water. Look at these first, because a wrong ground makes every later
 | `terrain_grid.py:50` | top of the quays 101.8 m | the same | VALUE |
 | `terrain_water.py:22-23` | level at one river kilometre, fall | new river | VALUE |
 | `terrain_lines.py:27,65` | words for ruined walls; a street with "rakpart" in its name is a quay | the word of the new language | VALUE |
+| `bank_walls.py` (`QUAY`) | a bank beside a street whose name ends in "rakpart" is really a wall | the word of the new language; an empty list of quays changes nothing | VALUE |
 | `decks.py:39,44` | 9.6 m free height over the river; two ends of a ramp | height of the ships there; empty | VALUE |
 | `terrain_beside.py:40,76`, `terrain_paved.py:57,86,220`, `ground_partition.py:510`, `river_stairs.py` | what lies near "the river" is a paved quay with walls and stairs | true only for a river with stone quays; else switch off | VALUE |
 

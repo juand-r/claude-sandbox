@@ -228,8 +228,7 @@ def test_fronts_of_the_city():
             used.update((wall, a) for a in range(axes & 255, (axes & 255) + (axes >> 8) + 1))
         assert max(used.values()) == 1
         for k, n in collections.Counter(d["shop"][d["shop"] >= 0].tolist()).items():
-            own = O.place(N.objects()["shop"]["osm"][k])
-            assert n == (len(own["fronts"]) if own else 1), (N.objects()["shop"]["name"][k], n)
+            assert n == (len(O.fronts(N.objects()["shop"]["osm"][k])) or 1), (N.objects()["shop"]["name"][k], n)
         kinds, table = N.code("shop"), N.objects()["shop"]
         closed = (sf[:, 2] >> 8 & W.CLOSED) > 0
         assert all((kinds[table["kind"][k]] if k >= 0 else kind) == "vacant" for k, kind in zip(d["shop"][closed], d["kind"][closed]))

@@ -234,7 +234,7 @@ FROM = {
     ("bench", "back"): ["bench", "bench", "bench_modern"], ("bench", "flat"): ["bench_flat"], ("bench", "table"): ["picnic_table"], ("bench", "stone"): ["bench_stone"],
     ("bin", "bin"): ["bin"], ("bin", "dog"): ["bin_dog"], ("bin", "ash"): ["bin_ash"],
     ("bollard", "steel"): ["bollard"], ("bollard", "block"): ["block"], ("bollard", "planter"): ["planter", "planter_round"], ("bollard", "rising"): ["bollard"], ("bollard", "jersey"): ["jersey"], ("bollard", "stone"): ["bollard_stone"],
-    ("post_box", "post_box"): ["post_box"], ("drinking_fountain", "tap"): ["tap"], ("drinking_fountain", "bubbler"): ["bubbler"], ("fountain", "basin"): ["fountain_small"], ("fountain", "jets"): ["fountain_small"],
+    ("post_box", "post_box"): ["post_box"], ("drinking_fountain", "tap"): ["tap"], ("drinking_fountain", "bubbler"): ["bubbler"], ("fountain", "basin"): ["fountain_small"], ("fountain", "jets"): [],
     ("playground", "swing"): ["swing"], ("playground", "springy"): ["springy"], ("playground", "structure"): ["climber"], ("playground", "slide"): ["slide"], ("playground", "sandpit"): ["sandpit"], ("playground", "climbing"): ["net_pyramid"],
     ("playground", "seesaw"): ["seesaw"], ("playground", "carousel"): ["carousel"], ("playground", "playhouse"): ["playhouse"], ("playground", "trampoline"): ["trampoline"], ("playground", "balance"): ["beam"], ("playground", "zipwire"): ["net_pyramid"],
     ("fitness", "station"): ["fitness"], ("table_tennis", "table"): ["table_tennis"], ("flag", "bare"): ["flag_pole"], ("flag", "advert"): ["flag_advert"], ("flag", "hungary"): ["flag_hungary"], ("flag", "europe"): ["flag_europe"], ("flag", "city"): ["flag_city"],

@@ -28,6 +28,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 
+import bank_walls
 import common
 import container
 import decks
@@ -55,6 +56,7 @@ BESIDE = 2.6                                                       # the same fo
 PASS = 2.35                                                        # metres between the middles of two lanes on which cars meet
 CAR = 1.9                                                          # width of a moving car with its mirrors nearly folded
 LIP = 0.03                                                         # metres by which a gangway lies above the deck of its pontoon
+ACROSS, KINK = 2.5, 0.1                                             # metres beside the middle of a lane where its slope across is read; difference between the slopes of both sides from which one of them is no road
 
 
 def compass(d):
@@ -280,6 +282,12 @@ def oneway_back(t):
     return t.get("oneway") == "-1"
 
 
+def crossfall(z, l, r):
+    """Slope across a lane, up to the left, from the heights in its middle and ACROSS metres to the left and right of it.  Where a wall or a bank stands on one side the two halves differ, and the more level one counts: cars leant against every quay wall"""
+    left, right = (l - z) / ACROSS, (z - r) / ACROSS
+    return np.where(np.abs(left - right) > KINK, np.where(np.abs(left) < np.abs(right), left, right), (left + right) / 2)
+
+
 def heights(blocks, lines):
     """Altitude and slope across for all corners."""
     s = surface.shared()
@@ -291,10 +299,11 @@ def heights(blocks, lines):
     first = np.cumsum([0] + [len(l) for l in lines])
     xy = np.vstack(lines)
     n = np.vstack([b["nrm"] for b in blocks])
-    z, l, r = (terrain.height(*(xy + n * k).T) for k in (0.0, 2.5, -2.5))
+    z, l, r = bank_walls.heights(terrain, *np.vstack([xy, xy + n * ACROSS, xy - n * ACROSS]).T).reshape(3, -1)
+    slope = crossfall(z, l, r)
     for i, b in enumerate(blocks):
         a, e = first[i], first[i + 1]
-        zz, cross = z[a:e].copy(), (l[a:e] - r[a:e]) / 5.0
+        zz, cross = z[a:e].copy(), slope[a:e].copy()
         if b["storey"] == "deck":
             ds = by_way.get(b["id"], [])
             on = np.zeros(e - a, bool)

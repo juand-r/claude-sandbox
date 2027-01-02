@@ -26,8 +26,17 @@ import container
 from modules import base
 
 COLUMNS = 8
+SIDE = 0.25                                                         # m from the side of the field of a gate in which the light of the plain wall comes back
 LAYERS = Path(__file__).resolve().parent / "modules" / "layers.json"
 OUT = common.DATA / "pieces"
+
+
+def sides_open(d):
+    """Openness of a gate that reaches that of the plain wall at both sides of its field.  A gate stands alone between other pieces: without this its field was a darker rectangle with sharp edges on the wall.
+    Balconies and bands repeat from field to field, so they keep their own light."""
+    w = d["open"].shape[1]
+    side = (np.minimum(np.arange(w), np.arange(w)[::-1]) + 0.5) * float(d["cell"][0]) / w       # metres to the nearer side
+    return 1 - (1 - d["open"]) * np.clip(side / SIDE, 0, 1)
 
 
 def layers():
@@ -80,7 +89,7 @@ def main(out=OUT, only=None):
         pic["a"][at] = np.stack([q(nr[..., 0] * 0.5 + 0.5, 7), q(nr[..., 2] * 0.5 + 0.5, 7), q((d["height"] + 0.5) / 2, 8)], -1)
         pic["b"][at] = q(s[..., :3], 4)
         pic["c"][at] = q(s[..., 3:4], 4)
-        pic["d"][at] = q(d["open"], 8)[..., None]
+        pic["d"][at] = q(sides_open(d) if str(d["role"]) == "gate" else d["open"], 8)[..., None]
         tri = []
         for level in (0, 1):
             v, f = mesh(d[f"v{level}"], d[f"i{level}"]) if len(d[f"i{level}"]) else (np.zeros((0, 6), np.int16), np.zeros((0, 3), int))
