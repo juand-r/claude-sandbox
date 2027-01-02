@@ -37,12 +37,14 @@ BAND, G0, F1, STR, F2, ARC, PAR = 5.1, 6.23, 11.78, 17.4, 17.55, 22.7, 24.0
 
 def materials(k):
     new = 0.68                                                     # plaster and stone of 2022 to 2026: below 0.7 the game does not make them old (weathered() in models.js)
-    k.material("wall", "#b0a698", rough=new, pattern="bands", size=(1.5, 0.42), line=0.026, color2="#80766a", vary=0.05)
-    k.material("boss", "#cdc3b2", rough=new, pattern="ashlar", size=(1.1, 0.5), line=0.02, color2="#a59a88", vary=0.3)
+    k.material("wall", "#bdb3a5", rough=new, pattern="bands", size=(1.5, 0.42), line=0.026, color2="#8d8376", vary=0.05)
+    k.material("taupe", "#a0968b", rough=new, pattern="bands", size=(1.5, 0.42), line=0.026, color2="#756c62", vary=0.05)   # front between the towers
+    k.material("boss", "#d0c7b7", rough=new, pattern="ashlar", size=(0.55, 0.25), line=0.014, color2="#b9ad9b", color3="#c4baa8", vary=0.12)   # rough hewn blocks
+    k.material("base", "#c9c0b0", rough=new, pattern="ashlar", size=(1.5, 0.6), line=0.02, color2="#a59a88", vary=0.07)
+    k.material("cellar", "#c9b795", rough=new, pattern="ashlar", size=(0.5, 0.31), line=0.014, color2="#a8966f", color3="#b9a988", vary=0.14)
     k.material("trim", "#dad4c8", rough=new, vary=0.05)
     k.material("panel", "#a0968a", rough=new, vary=0.22)
-    k.material("glass", "#3c4650", rough=0.12, kind="window", pattern="panes", size=(0.6, 1.35), line=0.1, color2="#e2e0da", lit=0.2)
-    k.material("frame", "#e6e4de", rough=0.5)
+    k.material("glass", "#3c4650", rough=0.12, kind="window", pattern="panes", size=(0.6, 1.35), line=0.085, color2="#e6e4de", sash="transom", inside="hall", lit=0.2)
     k.material("dark", "#3b3834", rough=0.8)
     k.material("door", "#8f6a3c", rough=0.6, pattern="planks", size=(0.3, 5.0), line=0.02, color2="#5d4426", vary=0.1)
     k.material("zinc", "#6d7678", rough=0.5, metal=0.3, pattern="seams", size=(0.6, 6.0), line=0.03, color2="#535b5d", vary=0.08)
@@ -51,29 +53,28 @@ def materials(k):
 
 
 def openings(k, ops, outline, glass="glass", depth=0.3, wall="wall"):
-    """Wall with windows; at the farthest level the windows are plates before a closed wall, two triangles each."""
-    if k.lod < 2:
-        high = [o for o in ops if o[1] == "window" and np.ptp([b[1] for b in o[0].exterior.coords]) > 1.5 and o[0].bounds[1] < 23.5] if glass == "glass" else []   # the arches at the top of the towers are open
-        rest = [o for o in ops if o not in high]
-        with k.use(wall):
-            k.wall(1, 1, kb.pierced(k, high, depth, glass) + rest, depth, outline=outline, glass="dark" if high else glass, reveal="trim")
-        if k.lod == 0:                                             # bars before the cellar windows
-            with k.use("iron"):
-                for o in rest:
-                    a, z0, b, z1 = o[0].bounds
-                    if o[1] == "window" and z1 < 5:
-                        for i in range(1, 6):
-                            x = a + (b - a) * i / 6
-                            k.face([(x - 0.02, 0.12, z0), (x + 0.02, 0.12, z0), (x + 0.02, 0.12, z1), (x - 0.02, 0.12, z1)])
-        return
-    with k.use(wall):
-        s14.sheet(k, outline, 0.0)
-    for op in ops:
-        a, z0, b, z1 = op[0].bounds
-        if z1 < 5:                                                 # cellar windows are too small to be seen from afar
+    """Wall with windows, of light stone up to the first floor and of striped plaster above; at the farthest level the windows are plates before a closed wall, two triangles each."""
+    for z0, z1, mat in ((-99, 11.2, "base"), (11.2, 99, wall)):
+        area = outline.intersection(shapely.box(-99, z0, 99, z1))
+        here = [o for o in ops if z0 < o[0].bounds[1] < z1]
+        if area.is_empty:
             continue
-        with k.use("door" if op[1] == "door" else glass):
-            k.face([(a, -0.04, z0), (b, -0.04, z0), (b, -0.04, z1), (a, -0.04, z1)])
+        with k.use(mat):
+            if k.lod < 2:
+                high = [o for o in here if o[1] == "window" and np.ptp([b[1] for b in o[0].exterior.coords]) > 1.5 and o[0].bounds[1] < 23.5] if glass == "glass" else []   # the arches at the top of the towers are open
+                rest = [o for o in here if o not in high]
+                k.wall(1, 1, kb.pierced(k, high, depth, glass) + rest, depth, outline=area, glass="dark" if high or z0 < 0 else glass, reveal="trim")
+            else:
+                s14.sheet(k, area, 0.0)
+    for o in ops:
+        a, z0, b, z1 = o[0].bounds
+        if k.lod == 2 and z1 > 5:                                  # cellar windows are too small to be seen from afar
+            kb.glaze(k, o, -0.04, "door" if o[1] == "door" else glass)
+        if k.lod == 0 and o[1] == "window" and z1 < 5:             # bars before the cellar windows
+            with k.use("iron"):
+                for i in range(1, 6):
+                    x = a + (b - a) * i / 6
+                    k.face([(x - 0.02, 0.12, z0), (x + 0.02, 0.12, z0), (x + 0.02, 0.12, z1), (x - 0.02, 0.12, z1)])
 
 
 def bay(k, x, rich=False, low=True, cellar=True, carved=False):
@@ -134,16 +135,17 @@ def bosses(k, L, axes, half=0.95, x0=0.0):
     if k.lod == 2:
         return
     edges = [x0] + [e for x in sorted(axes) for e in (x - half, x + half)] + [x0 + L]
-    with k.use("boss"):
-        for a, b in zip(edges[::2], edges[1::2]):
-            if b - a < 0.3:
-                continue
+    for a, b in zip(edges[::2], edges[1::2]):
+        if b - a < 0.3:
+            continue
+        with k.use("boss"):
             for i in range(6 if k.lod == 0 else 1):
-                z, h = 5.75 + 0.6 * i, 0.5 if k.lod == 0 else 3.5
-                s8.block(k, a, b, z, z + h, 0.17)
+                z, h = 5.72 + 0.6 * i, 0.55 if k.lod == 0 else 3.5
+                s8.block(k, a, b, z, z + h, 0.13)
+        with k.use("cellar"):
             for i in range(2 if k.lod == 0 else 1):
-                z, h = 3.0 + 0.72 * i, 0.62 if k.lod == 0 else 1.35
-                s8.block(k, a, b, z, z + h, 0.24)
+                z, h = 3.0 + 0.72 * i, 0.66 if k.lod == 0 else 1.38
+                s8.block(k, a, b, z, z + h, 0.2)
 
 
 def arcade(k, a, b, top=ARC):
@@ -280,7 +282,13 @@ def tower(k, s):
     with k.use("trim"):
         kb.eaves(k, ring, 1.0, 0.85, top - 0.02, closed=True)
         if k.lod == 0:
-            s8.modillions(k, ring, step=0.75, w=0.26, d=0.75, h=0.28, z=top + 0.1, closed=True)
+            o = xc - 1.6, xc + 1.6
+            s8.modillions(k, [(o[0], y0), (o[1], y0)], step=0.75, w=0.28, d=0.75, h=0.34, z=top + 0.04)   # five brackets over the arch, a whole row on the sides
+            for e in ((x0, y1 - 0.9), (x0, y0 + 0.9)), ((x1, y0 + 0.9), (x1, y1 - 0.9)):
+                s8.modillions(k, list(e), step=0.6, w=0.24, d=0.75, h=0.3, z=top + 0.08)
+            with k.at(0, y0, 0):                                   # carved blocks below the corners of the cornice
+                for x in (x0 + 0.5, x1 - 0.5):
+                    kb.console(k, x, top - 0.75, 0.55, 0.8, 0.6)
         k.flat([(x0 - 0.94, y0 - 0.94), (x1 + 0.94, y0 - 0.94), (x1 + 0.94, y1 + 0.94), (x0 - 0.94, y1 + 0.94)], top + 0.82)
         i = 0.75
         q = [(x0 + i, y0 + i), (x1 - i, y0 + i), (x1 - i, y1 - i), (x0 + i, y1 - i)]
@@ -288,7 +296,15 @@ def tower(k, s):
         if k.lod < 2:
             k.prism([(p[0] + (0.15 if p[0] > XM + s * TOWER else -0.15), p[1] + (0.15 if p[1] > y0 + 3 else -0.15)) for p in q], 31.0, 31.35, bottom=True)
             for px, py in q:
-                k.box(1.5, 1.5, 32.6 - 29.2, px + (0.5 if px < (x0 + x1) / 2 else -0.5), py + (0.5 if py < (y0 + y1) / 2 else -0.5), 29.2)
+                cx, cy = px + (0.5 if px < (x0 + x1) / 2 else -0.5), py + (0.5 if py < (y0 + y1) / 2 else -0.5)
+                k.box(1.5, 1.5, 3.1, cx, cy, 29.2); k.box(1.8, 1.8, 0.3, cx, cy, 32.3, bottom=True)
+                if k.lod == 0:
+                    k.box(1.66, 1.66, 0.25, cx, cy, 31.55, bottom=True)
+            if k.lod == 0:                                         # shell between two scrolls on the parapet, over the front and over the outer side
+                with k.at(0, y0 + i, 0):
+                    kb.palmette(k, xc, 29.35, 1.5, 0.3, 7, 0, 170)
+                    for e in (-1, 1):
+                        kb.stroke(k, kb.scroll(xc + e * 1.25, 30.0, 0.42, 1.2, 90, -e, (xc + e * 0.5, 31.1), 9), 0.16, 0.3)
     turret(k, x0 if s < 0 else x1, y0)
     if s < 0:
         turret(k, x0, y1)
@@ -359,7 +375,7 @@ def front(k):
             axes = [XM + s * x for x in AXES[2:]]
             p, q = (a, XM - 5.15) if s < 0 else (XM + 5.15, b)
             ops = [o for x in axes for o in bay(k, x, carved=True)]
-            openings(k, ops, shapely.box(p, FOOT, q, ARC))
+            openings(k, ops, shapely.box(p, FOOT, q, ARC), wall="taupe")
             bosses(k, q - p, axes, x0=p)
             bands(k, q - p, FOOT, p)
             arcade(k, p, q)
@@ -375,7 +391,7 @@ def front(k):
             axes = [XM + x for x in (-AXES[1], 0, AXES[1])]
             p, q = XM - 5.15, XM + 5.15
             ops = [o for i, x in enumerate(axes) for o in bay(k, x, rich=i != 1)]
-            openings(k, ops, shapely.box(p, FOOT, q, ARC))
+            openings(k, ops, shapely.box(p, FOOT, q, ARC), wall="taupe")
             bosses(k, q - p, axes, x0=p)
             bands(k, q - p, FOOT, p)
             arcade(k, p, q)
