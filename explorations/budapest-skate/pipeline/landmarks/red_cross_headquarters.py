@@ -90,39 +90,6 @@ def flag(k, x, y, z, w, h, hang=0.0, wind=0.25):
                     k.face(f); k.face(f[::-1])
 
 
-def wall_flag(k, x, z, way=0, europe=False):
-    """Flag of Hungary, or of the European Union with its ring of stars, on a slanting pole in an iron holder at a wall. The cloth hangs from the upper half of the pole: its stripes fall downwards, red from the tip, green nearest to the wall. Wall frame."""
-    a, b = np.array([x, -0.35, z]), np.array([x + 0.25 * way, -2.6, z + 2.9])
-    with k.nocollide():
-        with k.use("iron"):
-            k.beam(a, b, 0.055 if k.lod == 0 else 0.1)
-            if k.lod == 0:
-                k.beam((x, 0, z - 0.25), (x, -0.42, z + 0.05), 0.06)
-                for s in (-1, 1):
-                    k.tube([(x, -0.06, z + 0.3), (x + s * 0.25, -0.1, z + 0.42), (x + s * 0.3, -0.12, z + 0.15), (x + s * 0.12, -0.1, z + 0.1), (x + s * 0.2, -0.08, z - 0.3), (x, -0.06, z - 0.75)], 0.03, 4, caps=False)
-        down, across = (6, 2) if k.lod == 0 else (2, 1)
-
-        def cloth(u, t):                                           # u: 0 red edge at the tip, 1 green edge; t: 0 at the pole, 1 free end
-            p = b + (a - b) * (0.02 + 0.5 * u)
-            fold = 0.16 * math.sin(7.5 * u + 2.4 * t) * t ** 0.7
-            return (p[0] + way * (0.5 - u) * 0.75 * t + fold, p[1] + (0.5 - u) * 0.45 * t + 0.1 * math.sin(5 * t + 4 * u) * t, p[2] - 2.05 * t * (1 - 0.12 * u))
-        for j, mat in enumerate(("blue",) * 3 if europe else ("red", "white", "green")):
-            with k.use(mat):
-                for c in range(across):
-                    u0, u1 = (j + c / across) / 3, (j + (c + 1) / across) / 3
-                    for i in range(down):
-                        t0, t1 = i / down, (i + 1) / down
-                        f = [cloth(u0, t0), cloth(u0, t1), cloth(u1, t1), cloth(u1, t0)]
-                        k.face(f); k.face(f[::-1])
-        if europe and k.lod == 0:
-            with k.use("star"):
-                for q in np.linspace(0, 2 * math.pi, 13)[:-1]:
-                    u, t = 0.5 + 0.27 * math.cos(q), 0.45 + 0.2 * math.sin(q)
-                    f = np.array([cloth(u + 0.045, t), cloth(u, t + 0.034), cloth(u - 0.045, t), cloth(u, t - 0.034)])
-                    n = np.cross(f[1] - f[0], f[2] - f[0]); n *= 0.012 / np.linalg.norm(n)
-                    k.face(list(f + n)); k.face(list(f - n)[::-1])
-
-
 def window(k, x, i, w=1.12, rich=True, wide=0.75, gable=True):
     """Window of storey i with its stucco. rich: with ornament; on the first floor under a broken gable with a wreath, or without `gable` under a short straight ledge with a scallop shell on it;
     wide: how far the gable reaches beyond the window."""
@@ -256,7 +223,7 @@ def side(k, p0, p1, axes, x_door=None, strips=(), rich=True, columns=True):
         if x_door is not None:
             portal(k, x_door, columns)
             for s in (-1, 1):
-                wall_flag(k, x_door + s * 2.05, 6.9, s, europe=s < 0)
+                kb.wall_flag(k, x_door + s * 2.05, 6.9, s, europe=s < 0)
 
 
 def portal(k, x, columns=True):
