@@ -5,7 +5,8 @@ The street bends here. The front stands back in the bend between two low wings w
 Measured with three fitted cameras (photographs of 2017, 2024 and 2025) that share all heights; scale: eye 1.65 m over the street, platform of four steps 0.6 m, a woman at the door 1.66 m. Errors 1 to 8 pixels.
 The width of the front comes out as 23.7 m, not the 20.3 m of the map; the aerial photograph agrees (front block about 24 m, hall 19 m). The wings stand on the street line of the map.
 Guessed: the slope of the roof, the walls towards the courtyards (yellow plaster and tall arched windows are seen in a photograph of the back of 2015).
-The tall brick bay to the left of the front stands on the map piece of the neighbour (w259153145) and is left out but for the wall that it turns towards the steps.
+The tall brick bay to the left of the front stands on the map piece of the neighbour (w259153145), who stays as he is: the bay stands 0.34 m before his wall and covers 3.6 m of it. Measured with a fourth
+camera (photograph "(3)" of 2017, errors 1 to 9 pixels; the balcony rail, 1.05 m high, gives the scale). In places_own.json the cornice of this neighbour is kept flat enough to end behind the bay.
 The right bay stands in the gap of the map between the synagogue and the university.
 
     python landmarks/kazinczy_synagogue.py [preview picture.png]
@@ -35,10 +36,8 @@ BRICK = (0.27, 0.078)
 
 
 def materials(k):
-    k.material("brick", "#a67653", pattern="brick", size=BRICK, color2="#b0957a", vary=0.15, line=0.009, rough=0.7)
-    k.material("lilac", "#a5838a", rough=0.7, vary=0.12)
-    k.material("umber", "#8d5c40", rough=0.7, vary=0.12)
-    k.material("travertine", "#aea497", pattern="ashlar", size=(1.35, 0.62), color2="#877c6f", vary=0.13, line=0.01, rough=0.7)
+    k.material("brick", "#a67250", pattern="brick", size=BRICK, color2="#b0957a", color3="#a07c7c", vary=0.17, line=0.009, rough=0.7)            # ochre and red brown, a quarter of the bricks with a lilac glaze
+    k.material("travertine", "#aea497", pattern="ashlar", size=(1.35, 0.62), color2="#877c6f", color3="#968a78", vary=0.13, line=0.01, rough=0.7)
     k.material("stone", "#b0a594", vary=0.09, rough=0.7)
     k.material("beige", "#a8987f", rough=0.6, vary=0.12)
     k.material("blush", "#9d7a69", rough=0.6, vary=0.12)
@@ -63,24 +62,10 @@ def materials(k):
     k.material("skylight", "#27333b", rough=0.1, kind="glass")
     k.material("iron", "#23302c", rough=0.5, metal=0.3)
     k.material("lantern", "#ffe9c0", kind="light", lit=0.9)
-
-
-def odd_bricks(k, shape, places, seed=3):
-    """Lilac and dark bricks that lie in the rows of the pattern "brick" of a wall in the plane y = 0: they come in clusters. places: [(x, z, radius along the wall, number), ...]; shape: where the plain wall is."""
-    if k.lod:
-        return
-    rng, (w, h), used = np.random.default_rng(seed), BRICK, set()
-    for x, z, r, n in places:
-        for _ in range(n):
-            row = math.floor((z + rng.normal(0, r * 0.35)) / h)
-            i = math.floor((x + rng.normal(0, r * 0.6)) / w + 0.5 * row)
-            g = s8.box_poly((i - 0.5 * row) * w + 0.008, row * h + 0.006, (i + 1 - 0.5 * row) * w - 0.008, (row + 1) * h - 0.006)
-            if (i, row) in used or not shape.contains(g):
-                continue
-            used.add((i, row))
-            with k.use("umber" if rng.random() < 0.22 else "lilac"):
-                x0, z0, x1, z1 = g.bounds
-                k.face([(x0, -0.006, z0), (x1, -0.006, z0), (x1, -0.006, z1), (x0, -0.006, z1)])
+    k.material("points", "#a8977c", pattern="diamond", size=(0.07, 0.07), color2="#7d6a55", color3="#b5a68c", rough=0.7, vary=0.05)
+    k.material("bronze", "#5f594e", rough=0.5, metal=0.2)
+    k.material("wood", "#6a4028", rough=0.55, vary=0.1)
+    k.material("shopglass", "#2b3034", rough=0.1, kind="window", lit=0.8, inside="hall", **d.NO_BARS)
 
 
 # ---- main front --------------------------------------------------------------------------------------------------------------------------
@@ -108,9 +93,6 @@ def front(k):
             hidden = [s8.box_poly(XL, 0, -4.23, 6.5), s8.box_poly(4.9, 0, XR, 6.5), s8.box_poly(XL, 0, XR, PLINTH), s8.box_poly(XL, FRIEZE - 0.02, XR, FRIEZE)]      # wings, plinth, frieze
             if k.lod == 0:
                 d.calm_wall(k, brick, groups, hidden, "brick", 0.26, top=0.5, foot=0.0, more=(PLINTH + 0.3, 6.5, 6.9, 10.2, 15.3))
-                free = brick.difference(shapely.union_all([g.buffer(0.3) for g, _ in groups] + hidden))
-                odd_bricks(k, free, [(CX - 3.4, 5.2, 1.2, 34), (CX + 3.2, 5.0, 1.3, 34), (CX, 6.85, 2.4, 44), (CX - 5.6, 10.4, 1.3, 26), (CX + 5.9, 9.6, 1.2, 26), (-9.4, 9.9, 1.0, 20), (9.6, 10.2, 1.0, 20),
-                                     (CX - 2.6, 15.6, 1.6, 26), (CX + 4.4, 16.2, 1.8, 34), (-8.5, 15.4, 1.6, 26), (9.3, 14.6, 1.4, 22), (CX + 2.4, 17.9, 1.5, 20), (-5.2, 17.6, 1.5, 20), (CX, 10.6, 2.6, 26)])
             else:
                 q.pieced_wall(k, brick, groups, hidden, "brick", 0.26, reveal=None, back=0.5)
         portal(k, gate, sides)
@@ -128,6 +110,10 @@ def portal(k, gate, sides):
     with k.use("stone"):                                               # smooth ring of travertine round the arch
         ring = Polygon(q.arch_line(CX, PLINTH - 0.02, 3.86, 2.5, n)).difference(gate)
         s8.relief(k, ring.buffer(0), 0.05)
+        if k.lod < 2:                                                  # rest of the reveal behind the brick
+            line = q.arch_line(CX, PLATFORM, 3.82, 1.78, n)
+            for a, b in zip(line[:-1], line[1:]):
+                k.face([(a[0], 0.2, a[1]), (b[0], 0.2, b[1]), (b[0], 0.5, b[1]), (a[0], 0.5, a[1])])
     with k.at(0, 0.5 if k.lod < 2 else 0.0):
         with k.use("door"):
             k.wall(1, 1, [(gate.intersection(s8.box_poly(-9, 3.9, 9, 9)).buffer(-0.07), "window")], 0.05, outline=gate, glass="fan")
@@ -395,16 +381,27 @@ def frieze(k):
         k.sweep([(0, 0), (0.42, 0.12), (0.5, 0.2), (0.5, 0.36), (-0.4, 0.4)], [(XL, 0), (XR, 0)], z=TOP)
     with k.use("letters"):
         q.text_on_wall(k, "מה נורא המקום הזה אין זה כי אם בית אלהים", 0.7, CX, 20.27, 0.14, 0.31)
-        q.text_on_wall(k, "וזה שער השמים", 0.68, CX - 0.4, 19.26, 0.14, 0.5)
+        for word, x in (("וזה", 3.95), ("שער", 1.25), ("השמים", -2.75)):
+            q.text_on_wall(k, word, 0.68, CX + x, 19.26, 0.14, 0.3)
     if k.lod == 0:
-        for s in (-1, 1):                                              # rosettes and palms beside the second line
+        palm = lambda x, s: d.shell(k, x - s * 0.24, 19.27, 0.56, 0.07, y=-0.12, n=6, a0=35 if s > 0 else 70, a1=110 if s > 0 else 145)
+        with k.use("beige"):
+            for x in (2.75, -0.3):
+                palm(CX + x, -1)
+        for s in (-1, 1):
             for i in range(6):
-                x = CX + s * (6.0 + 0.95 * i)
-                with k.use("rose"):
-                    q.oval(k, x, 19.58, 0.2, 0.22, 0.17, 8)
-                with k.use("beige"):
-                    q.oval_ring(k, x, 19.58, 0.2, 0.22, 0.07, 0.2, 8)
-                    s8.relief(k, [(x + s * 0.46 - 0.04, 19.24), (x + s * 0.46 + 0.04, 19.24), (x + s * 0.46 + 0.2, 19.8), (x + s * 0.46, 19.95), (x + s * 0.46 - 0.2, 19.8)], 0.18)
+                x = CX + s * (5.25 + 0.97 * i) + (0.25 if s > 0 else 0)
+                if i % 2:
+                    with k.use("beige"):
+                        palm(x, -1)
+                else:
+                    with k.use("rose"):
+                        q.oval(k, x, 19.58, 0.15, 0.15, 0.17, 7)
+                    with k.use("beige"):
+                        q.oval_ring(k, x, 19.58, 0.17, 0.19, 0.08, 0.2, 8)
+                for j, o in enumerate((0.34, 0.48, 0.62)):
+                    with k.use("blush" if j == 1 else "beige"):
+                        s8.block(k, x + s * o - 0.045, x + s * o + 0.045, 19.3, 19.86, 0.05, y=-0.09)
     n = 13
     for i in range(n):
         x, z = XL + W * (i + 0.5) / n, TOP + 0.42
@@ -523,7 +520,7 @@ def wings(k):
                 for x, z in ((L - 0.45, 6.5), (L - 1.05, 6.3)):       # two rolls where the coping meets the bay
                     k.tube([(x, 0.3, z), (x, -0.16, z)], 0.33, 9)
     u = (np.array(WL[1]) - WL[0]) / np.linalg.norm(np.array(WL[1]) - WL[0])
-    at = tuple(np.array(WL[0]) + u * 1.7)                              # here the coping begins; before it the wall climbs in an S to the tall bay
+    at = tuple(np.array(WL[0]) + u * 2.0)                              # here the coping begins; before it the wall climbs in an S to the tall bay
     coping(k, [at, *WL[1:]], 6.0, [(at, WL[1]), (WL[m - 1], WL[m])])
     coping(k, WR, 6.0, [(WR[-2], WR[-1])])
     crown(k, -5.0, S(-5.0) + 0.95, 6.4)
@@ -531,12 +528,12 @@ def wings(k):
     with k.use("roof"):
         k.flat(Polygon([*WL, (-12.2, YF + 0.1)]), 6.0); k.flat(Polygon([*WR, (XR, YF + 0.1)]), 6.0)
     with k.along(WL[0], WL[1]):
-        line = [(1.72, 6.32), (1.45, 6.4), (1.3, 6.62), (1.18, 6.95), (0.95, 7.18), (0.65, 7.28), (0.42, 7.45), (0.28, 7.75), (0.2, 8.05), (0.0, 8.12)]
+        line = [(2.05, 6.3), *q.arc(1.38, 6.3, 0.64, 0.5, 8, 90, 4), (1.3, 6.82), *q.arc(0.6, 6.84, 0.68, 0.62, 8, 90, 4), (0.36, 7.46)]          # two quarter circles, one above the other
         with k.use("brick"):
-            k.plate([(0, 5.98), (1.72, 5.98), *line], 0.3, 0.0)
+            k.plate([(0, 5.98), (2.05, 5.98), *line, (0, 7.46)], 0.3, 0.0)
         if k.lod < 2:
             with k.use("stone"):
-                q.moulding(k, line, [(0.0, 0.0), (0.0, 0.12), (0.14, 0.14), (0.18, 0.06), (0.18, -0.32)])
+                q.moulding(k, line, [(0.0, 0.0), (0.0, 0.14), (0.14, 0.16), (0.18, 0.08), (0.18, -0.32)])
     with k.use("travertine"):                                          # niche in the side wall of the left wing
         if k.lod == 0:
             with k.along((-4.23, -13.5), (-4.23, YF)) as L:
@@ -572,58 +569,163 @@ def bay_crest(k, L, z):
                 k.box(0.12, 0.3, 0.44, L * i / n, 0.05, z)
 
 
-def bays(k):
-    """Left: only the wall that the tall bay turns to the steps. Right: the bay between the synagogue and the university."""
-    top = 18.2
-    with k.along((XL, S(XL) + 0.05), (XL, YF)) as L:
+BAY = 6.25                                     # top of the travertine panel under the tall windows of the bays
+OUT = 0.34                                     # the left bay stands this far before the street line: the map has the wall of the neighbour there, and the bay must cover it
+
+
+def sheet_of_glass(k, x0, z0, x1, z1, y):
+    """One pane with a light of its own. Wall frame."""
+    k.mesh([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], [[0, 1, 2], [0, 2, 3]], uv=[[x0, z0], [x1, z0], [x1, z1], [x0, z1]], aux=k.rng.random())
+
+
+def border(k, x, z0, z1, d_, shift):
+    """Upright strip of ceramic: in turn a dark field with a red bar, a little square, three pink leaves, a little square."""
+    with k.use("beige"):
+        s8.block(k, x - 0.088, x + 0.088, z0, z1, d_)
+    if k.lod:
+        return
+    y, period = -d_ - 0.006, 1.62
+    def patch(mat, a, b, lo, hi, up=0.0):
+        lo, hi = max(lo, z0 + 0.02), min(hi, z1 - 0.02)
+        if hi - lo > 0.03:
+            with k.use(mat):
+                k.face([(x + a, y - up, lo), (x + b, y - up, lo), (x + b, y - up, hi), (x + a, y - up, hi)])
+    for i in range(-1, math.ceil((z1 - z0) / period) + 1):
+        z = z0 + period * (i + shift)
+        patch("slate", -0.065, 0.065, z + 0.02, z + 0.56); patch("beige", -0.042, 0.042, z + 0.05, z + 0.53, 0.02); patch("rose", -0.016, 0.016, z + 0.1, z + 0.48, 0.026)
+        for o in (0.6, 1.41):
+            patch("slate", -0.07, 0.07, z + o, z + o + 0.17); patch("beige", -0.045, 0.045, z + o + 0.03, z + o + 0.14, 0.02); patch("rose", -0.02, 0.02, z + o + 0.06, z + o + 0.11, 0.026)
+        for j in range(3):
+            u = z + 0.82 + 0.19 * j
+            if z0 < u and u + 0.19 < z1:
+                with k.use("blush"):
+                    k.face([(x + a, y - 0.02, u + c) for a, c in ((0.0, 0.0), (0.055, 0.07), (0.07, 0.16), (0.0, 0.1))]); k.face([(x + a, y - 0.02, u + c) for a, c in ((0.0, 0.0), (0.0, 0.1), (-0.07, 0.16), (-0.055, 0.07))])
+
+
+def carpet(k, x, z, h):
+    """Carved panel between two windows of a bay: four fields of small points round a rosette."""
+    with k.use("beige"):
+        s8.block(k, x - 0.75, x + 0.75, z, z + h, 0.1)
+    if k.lod:
+        return
+    f = h / 1.6
+    with k.use("points"):
+        for a, b, c, e in ((-0.66, 0.16, 1.1, 1.48), (0.28, 0.66, 0.68, 1.48), (-0.16, 0.66, 0.12, 0.5), (-0.66, -0.28, 0.12, 0.92)):
+            s8.block(k, x + a, x + b, z + c * f, z + e * f, 0.04, y=-0.1)
+    with k.use("blush"):
+        d.shell(k, x, z + 0.8 * f, 0.2, 0.09, y=-0.1, n=8, a0=0, a1=360)
+
+
+def tall_bay(k, L, xm, top, foot, opening, rolls):
+    """Front of a tall bay in its wall frame, 0 to L: brick, in it a tall recess with two steel windows and two carved panels between three stepped strips of ceramic, a bowed iron balcony.
+    xm: middle of the recess; foot: where the brick begins; opening: [openings of the ground floor]; rolls: end of the wall with the three rolls of brick (0 or L)."""
+    low, high, zs = rect(xm, 6.64, 1.5, 2.85), rect(xm, 11.15, 1.5, 2.25), (9.49, 13.4, 14.85)
+    with k.use("travertine"):
+        k.wall(1, 1, opening, 0.4, outline=s8.box_poly(0, -1.5, L, foot), glass="glass")
+    with k.use("brick"):
+        if k.lod == 2:
+            k.wall(1, 1, [low, high], 0.3, outline=s8.box_poly(0, foot, L, top))
+        else:
+            k.wall(1, 1, [(s8.box_poly(xm - 0.75, 6.64, xm + 0.75, zs[2]), "open")], 0.36, outline=s8.box_poly(0, foot, L, top))
+    with k.use("travertine"):                                          # bench under the windows
+        s8.block(k, xm - 1.42, xm + 1.42, BAY, 6.66, 0.34)
+    if k.lod == 2:
+        return
+    with k.at(0, 0.36):
+        for o, _ in (low, high):
+            with k.use("glass"):
+                sheet_of_glass(k, *o.bounds, -0.02)
+        d.casement(k, low, -0.02, "bronze", (0.25, 0.75), ((1.0, 0.045), (1.92, 0.1)), w=0.07, bar=0.07, out=0.08)
+        d.casement(k, high, -0.02, "bronze", (0.25, 0.75), ((0.75, 0.045), (1.5, 0.045)), w=0.07, bar=0.07, out=0.08)
+        carpet(k, xm, zs[0], 1.66); carpet(k, xm, zs[1], 1.45)
+    for s in (-1, 1):
+        for j, out in enumerate((0.13, 0.09, 0.05)):
+            border(k, xm + s * (1.23 - 0.19 * j), 6.66, 15.66 - 0.2 * j, out, 0.0 if j % 2 == 0 else 0.5)
+    for j, out in enumerate((0.13, 0.09, 0.05)):                       # the strips close over the recess
+        w, z = 2.64 - 0.38 * j, 15.48 - 0.2 * j
+        with k.use("beige"):
+            s8.block(k, xm - w / 2, xm + w / 2, z, z + 0.18, out)
+        if k.lod == 0:
+            with k.use("slate"):
+                for i in range(7 - j):
+                    x = xm + (i - (6 - j) / 2) * 0.34
+                    k.face([(x - 0.1, -out - 0.006, z + 0.05), (x + 0.1, -out - 0.006, z + 0.05), (x + 0.1, -out - 0.006, z + 0.13), (x - 0.1, -out - 0.006, z + 0.13)])
+    with k.use("iron"), k.at(xm, 0, 0):                                # bowed balcony
+        bow = lambda r, n: [(0.78 * r * math.cos(a), -0.2 - 0.52 * r * math.sin(a)) for a in np.linspace(0, math.pi, n + 1)]
+        if k.lod == 0:
+            for z in (6.74, 7.5, 7.7):
+                k.tube([(x, y, z) for x, y in bow(1.0, 9)], 0.022, 4, caps=False)
+            for x, y in bow(1.0, 15):
+                k.beam((x, y, 6.66), (x, y, 7.7), 0.022, 0.022, caps=False)
+            for a, b in zip(bow(1.02, 12)[:-1], bow(1.02, 12)[1:]):
+                with k.along(a, b) as w:
+                    d.ribbon(k, d.spiral(w / 2, 7.6, 0.075, 0.03, 0, 400, 7), 0.018)
+        else:
+            for a, b in zip(bow(1.0, 4)[:-1], bow(1.0, 4)[1:]):
+                k.beam((*a, 7.2), (*b, 7.2), 0.05, 1.0)
+    if rolls is not None and k.lod == 0:
         with k.use("brick"):
-            n = 6 if k.lod < 2 else 2
-            s8.wall(k, L, top - 6.0, [arched(L - 0.9 - 0.82 * i, 14.0, 0.52, 1.0, n=n) for i in range(5)] + [arched(L - 1.3 - 0.82 * i, 8.6, 0.52, 1.05, n=n) for i in range(4)], 0.18, 0, 6.0)
+            for i, (x, y) in enumerate(((0.0, 0.06), (0.15, 0.2), (0.28, 0.36))):
+                k.lathe([(0.0, 7.5), (0.13, 7.5), (0.13, top)], 8, rolls + (x if rolls else -x), y)
+
+
+def bays(k):
+    """Two tall bays at the ends of the front. Left: on the street line beside the wing, in front of the neighbour's wall on the map. Right: between the synagogue and the university."""
+    top, u = 18.2, np.array([1.0, 0.319]) / math.hypot(1, 0.319)
+    n = np.array([u[1], -u[0]])
+    at = lambda t, out=OUT: tuple(np.array([-12.3, S(-12.3)]) + u * t + n * out)
+    A, B = at(-3.6), at(0.66)
+    with k.along(A, B) as L:
+        xm = 3.6 - 1.2
+        shop = s8.box_poly(xm - 1.55, 0.05, xm + 1.25, 3.3)
+        tall_bay(k, L, xm, top, 3.6, [(shop, "open")], L)
+        with k.use("travertine"):                                      # smooth panel that reaches over the beginning of the wing
+            s8.block(k, 0.0, 4.72, 3.55, BAY, 0.06)
+            if k.lod < 2:
+                with k.at(0, 0.2):
+                    s8.block(k, L - 0.02, 4.72, 3.55, BAY, 0.2)
+        with k.at(0, 0.4 if k.lod < 2 else 0.0):                       # wooden front of the restaurant under it
+            with k.use("shopglass"):
+                for x0, x1 in ((xm - 1.55, xm - 0.4), (xm - 0.4, xm + 0.4), (xm + 0.4, xm + 1.25)):
+                    sheet_of_glass(k, x0, 0.05, x1, 3.3, 0.0)
+            d.casement(k, shop, 0.0, "wood", (0.41, 0.7), ((0.5, 0.12), (2.45, 0.09)), w=0.11, bar=0.1, out=0.07)
+        if k.lod == 0:
+            with k.use("iron"):
+                for x in (0.5, L - 0.2):                               # black lamps on the panel
+                    k.lathe([(0.0, 4.56), (0.1, 4.55), (0.05, 4.68), (0.1, 4.82), (0.0, 4.82)], 7, x, -0.22, crease=40); k.box(0.05, 0.16, 0.05, x, -0.12, 4.66, bottom=True)
+        bay_crest(k, L, top)
+    xs = -11.45                                                        # wall that the bay turns to the steps
+    with k.along((xs, B[1] + 0.3), (xs, YF)) as L:
+        with k.use("brick"):
+            m = 6 if k.lod < 2 else 2
+            s8.wall(k, L, top - 6.0, [arched(L - 0.9 - 0.82 * i, 14.0, 0.52, 1.0, n=m) for i in range(5)] + [arched(L - 1.3 - 0.82 * i, 8.6, 0.52, 1.05, n=m) for i in range(4)], 0.18, 0, 6.0)
         with k.use("stone"):
             s8.strip(k, 4.2, L - 2.54, 13.84, 0.16, 0.14); s8.strip(k, 3.4, L - 2.53, 8.44, 0.16, 0.14)
         bay_crest(k, L, top)
     with k.use("brick"):
-        q.walls(k, [(XL - 0.24, YF), (XL - 0.24, S(XL) + 0.05), (XL, S(XL) + 0.05)], 6.0, top)                      # end and back of this wall
-    a, b, c, d = (XR, -9.95), (15.25, -8.5), (15.95, YB), (XR, YB)
+        q.walls(k, [B, (xs, B[1] + 0.3)], 6.0, top)
+        q.walls(k, [(A[0], YF), A], -1.5, top)
+    with k.use("plaster"):
+        q.walls(k, [(XL, YF + 0.02), (A[0], YF + 0.02)], 6.0, top)
+    with k.use("roof"):
+        k.flat(Polygon([A, B, (xs, B[1] + 0.3), (xs, YF), (A[0], YF)]), top)
+
+    a, b, c, e = (XR, -9.95), (15.25, -8.5), (15.95, YB), (XR, YB)
     with k.along(a, b) as L:
-        door = rect(2.35, 0.1, 1.3, 2.7, "door")
-        strip = s8.box_poly(0.85, 5.6, L - 0.65, 16.6)
-        xm = (0.85 + L - 0.65) / 2
-        w = L - 1.5
-        panes = [rect(xm, z, w - 0.75, h) for z, h in ((6.0, 2.9), (10.0, 2.5), (13.7, 2.4))]
-        with k.use("travertine"):
-            k.wall(L, 6.5, [door], 0.3, 0, -1.5)
-        with k.use("brick"):
-            k.wall(1, 1, panes, 0.4, outline=s8.box_poly(0, 5.0, L, top), glass="glass")
+        tall_bay(k, L, 1.72, top, 5.0, [rect(2.35, 0.1, 1.3, 2.7, "door")], None)
         with k.use("stone"):
             s8.strip(k, L, L / 2, 4.9, 0.2, 0.16)
-            s8.strip(k, w + 0.3, xm, 5.45, 0.22, 0.3)
-            if k.lod < 2:
-                for z, h in ((9.0, 0.9), (12.6, 1.0)):
-                    s8.block(k, xm - w / 2 + 0.36, xm + w / 2 - 0.36, z, z + h, 0.1)
-                s8.block(k, xm - w / 2 - 0.05, xm + w / 2 + 0.05, 16.15, 16.75, 0.24)
-        for s in (-1, 1):                                              # ornamental strips beside the tall window
-            x = xm + s * (w / 2 - 0.17)
-            if k.lod < 2:
-                with k.use("beige"):
-                    s8.block(k, x - 0.17, x + 0.17, 5.65, 16.2, 0.12)
-            if k.lod == 0:
-                for i in range(14):
-                    with k.use("rose" if i % 2 else "slate"):
-                        s8.relief(k, q.round_top(x, 5.8 + 0.735 * i, 0.2, 0.55, 4), 0.05, y=-0.12)
-        if k.lod == 0:
-            with k.use("iron"):
-                s8.balusters(k, [(xm - w / 2 + 0.3, -0.3), (xm + w / 2 - 0.3, -0.3)], 0.85, 6.0, step=0.14, post=9, w=0.05, r=0.015, n=3, simple=True)
         bay_crest(k, L, top)
     with k.along(b, c) as L:
         with k.use("brick"):
             k.wall(L, top + 1.5, (), 0, 0, -1.5)
         bay_crest(k, L, top)
     with k.use("plaster"):
-        q.walls(k, [c, d], -1.5, top)
+        q.walls(k, [c, e], -1.5, top)
+    with k.use("brick"):
         k.face([[XR, YF, 6.0], [XR, -9.95, 6.0], [XR, -9.95, top], [XR, YF, top]])
     with k.use("roof"):
-        k.flat(Polygon([a, b, c, d]), top)
+        k.flat(Polygon([a, b, c, e]), top)
 
 
 # ---- body ------------------------------------------------------------------------------------------------------------------------------

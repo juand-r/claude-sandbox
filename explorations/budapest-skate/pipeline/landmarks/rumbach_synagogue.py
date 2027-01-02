@@ -18,6 +18,7 @@ import numpy as np
 import shapely
 import shapely.affinity
 from shapely.geometry import LineString, Point, Polygon
+from shapely.geometry.polygon import orient
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parent), str(HERE)]
@@ -26,6 +27,7 @@ from kit.kit import preview
 import shared_g7 as g7
 import shared_group8 as s8
 import shared_known_quarter as q
+import shared_known_quarter_detail as d
 
 E, N, FRONT = 1410.52, 0.41, 217.06
 YW = -30.93                                    # face of the wings
@@ -39,22 +41,24 @@ LEDGE, WING_TOP, TOP = 8.74, 19.3, 21.58       # upper edges of the three cornic
 FLOOR = 0.86                                   # floor of the porch
 F = 0.015                                      # clay fields stand this far before the stripes
 BACK = -16.3                                   # back of the front house
+STEP = 3.3 / 4                                 # distance of the blue crosses, and of the upright joints
+FRAME = "#c3c2b0"                              # paint of the window frames
 
 
 def materials(k):
-    k.material("upper", "#b9ad9b", pattern="bands", size=UPPER[1:], color2="#a67450", vary=0.08)
-    k.material("lower", "#b1a595", pattern="bands", size=LOWER[1:], color2="#a37250", vary=0.09)
-    k.material("terra", "#a06f4b", vary=0.09)
-    k.material("arab", "#9d6b48", pattern="diamond", size=(0.2, 0.2), color2="#956442", color3="#7a4f34", vary=0.06)
-    k.material("stars", "#a26f4b", pattern="diamond", size=(0.36, 0.3), color2="#9b6945", color3="#6c462e", vary=0.06)
-    k.material("cream", "#bbb09c", vary=0.07)
+    k.material("upper", "#b6ab9b", pattern="bands", size=UPPER[1:], color2="#a5683f", vary=0.08)           # both kinds of stripes in one, for the two farther levels
+    k.material("lower", "#ada294", pattern="bands", size=LOWER[1:], color2="#a06740", vary=0.09)
+    k.material("terra", "#a3673f", vary=0.1)
+    k.material("arab", "#a1653e", pattern="diamond", size=(0.13, 0.13), color2="#945a36", color3="#6f4228", vary=0.07)
+    k.material("stars", "#8a5433", vary=0.08)
+    k.material("cream", "#bbb2a0", vary=0.08)
     k.material("tablet", "#b0a689", vary=0.06)
     k.material("net", "#bdb3a2", pattern="diamond", size=(0.42, 0.42), color2="#b3a998", color3="#cfc7b8", vary=0.06)
     k.material("plinth", "#a1988c", pattern="ashlar", size=(1.2, 0.5), color2="#877d70", vary=0.09, line=0.008)
     k.material("mix", "#ae8f74", vary=0.09)
-    k.material("blue", "#56627a", rough=0.4, vary=0.1)
+    k.material("blue", "#5d7099", rough=0.4, vary=0.16)
     k.material("sheet", "#75695e", rough=0.6, vary=0.06)
-    k.material("glass", "#2a333d", rough=0.1, kind="window", pattern="panes", size=(0.38, 0.72), color2="#aaa892", line=0.05, lit=0.4)
+    d.glass(k, "glass", "#2a333d", FRAME, size=(0.38, 0.72), line=0.06, lit=0.4)
     k.material("fan", "#20262b", rough=0.15, kind="window", pattern="panes", size=(0.24, 0.24), color2="#3a3028", line=0.03, lit=0.7)
     k.material("door", "#4b352a", rough=0.6, pattern="ashlar", size=(0.62, 0.7), color2="#2f2018", vary=0.06, line=0.03)
     k.material("dark", "#1d1d1c", rough=0.9)
@@ -65,8 +69,13 @@ def materials(k):
     k.material("plaster", "#b9ab93", vary=0.09)
     k.material("skylight", "#27333b", rough=0.1, kind="glass")
     k.material("iron", "#25282a", rough=0.5, metal=0.3)
-    k.material("gate", "#1f2224", rough=0.5, metal=0.3, pattern="lattice", size=(0.22, 0.22), line=0.035)
-    k.material("lantern", "#ffe4b4", kind="light", lit=0.8)
+    k.material("gate", "#1f2224", rough=0.5, metal=0.3, pattern="lattice", size=(0.5, 0.62), line=0.028, scrolls=True)
+    k.material("lantern", "#b8a67f", kind="light", lit=0.8)
+    k.material("frame", FRAME, rough=0.5, vary=0.04)
+    for name, (_, a, b), stone, joint, clay in (("upper", UPPER, "#b6ab9b", "#cac3b6", "#a9683d"), ("lower", LOWER, "#ada294", "#bdb5a8", "#a3663d")):       # the stripes of the nearest level, each course by itself
+        k.material(name + "_stone", stone, pattern="paving", size=(STEP, a + b), color2=joint, line=0.014, vary=0.11)
+        k.material(name + "_clay", clay, pattern="brick", size=(0.27, b / 3), color2="#86654c", color3="#8f4f2e", line=0.01, vary=0.1)
+    k.material("lace", "#bbb2a0", pattern="diamond", size=(0.11, 0.11), color2="#a59b88", color3="#746b5b", vary=0.06)
 
 
 # ---- parts -------------------------------------------------------------------------------------------------------------------------------
@@ -77,6 +86,36 @@ def striped(k, which, outline, openings=(), depth=0.25, **how):
     move = lambda p: shapely.affinity.translate(p, 0, -z0)
     with k.at(0, 0, z0), k.use(which):
         k.wall(1, 1, [(move(p), f) for p, f in openings], depth, outline=move(outline), **how)
+
+
+def masonry(k, which, outline, rims=(), covered=(), depth=0.25, x0=0.0, **how):
+    """The same wall for the nearest level in single courses: light stone in blocks, three rows of bricks. rims: [(outline of a raised frame, [openings in it]), ...]; covered: parts behind something raised.
+    Each course has corners of its own, so the dark behind a frame or under a ledge stays where it is. x0: place of an upright joint (the blue crosses stand on the joints)."""
+    how = {"glass": d.pane(k, "glass"), **how}
+    if k.lod:
+        return striped(k, which, outline, [o for _, ops in rims for o in ops], depth, **how)
+    z0, a, b = UPPER if which == "upper" else LOWER
+    move = lambda p: shapely.affinity.translate(p, -x0, -z0)
+    pieces = []
+    def course(shape, kind, lo, y):
+        for g in q._parts(shape):
+            v, f = s8._earcut(orient(g))
+            with k.use(f"{which}_{kind}"):
+                k.mesh(np.column_stack([v[:, 0], np.full(len(v), y), v[:, 1]]), f, uv=v - [x0, lo if kind == "clay" else z0])
+    left, low, right, top = outline.bounds
+    rows = [(kind, z0 + (a + b) * i + o, h) for i in range(math.floor((low - z0) / (a + b)), math.ceil((top - z0) / (a + b))) for kind, o, h in (("stone", 0.0, a), ("clay", a, b))]
+    for shape, ops in rims:                                            # frame with its openings, and 9 cm of wall round it
+        piece = shape.buffer(0.09, join_style="mitre").intersection(outline).difference(shapely.union_all(pieces))
+        with k.at(x0, 0, z0), k.use(which + "_stone"):
+            k.wall(1, 1, [(move(p), f) for p, f in ops], depth, outline=move(piece), **how)
+        pieces.append(piece)
+        seen = piece.difference(shape.buffer(-0.02))
+        for kind, lo, h in rows:
+            if kind == "clay":
+                course(seen.intersection(shapely.box(left, lo, right, lo + h)), kind, lo, -0.006)
+    rest = outline.difference(shapely.union_all(pieces + [c.buffer(-0.02) for c in covered]))
+    for kind, lo, h in rows:
+        course(rest.intersection(shapely.box(left, lo, right, lo + h)), kind, lo, 0.0)
 
 
 def corners(r, x, y):
@@ -109,7 +148,7 @@ def crosses(k, xs, z0, z1, free=None, share=1.0):
         for x in xs:
             if free is not None and free.distance(Point(x, c)) < 0.12:
                 continue
-            for w, h in ((0.15 * share, 0.034), (0.075 * share, b / 2)):
+            for w, h in ((0.19 * share, 0.036), (0.085 * share, b / 2 + 0.03)):
                 m = len(v)
                 v += [(x - w, -0.012, c - h), (x + w, -0.012, c - h), (x + w, -0.012, c + h), (x - w, -0.012, c + h)]
                 f += [(m, m + 1, m + 2), (m, m + 2, m + 3)]
@@ -118,7 +157,7 @@ def crosses(k, xs, z0, z1, free=None, share=1.0):
             k.mesh(v, f)
 
 
-def corbels(k, p, r, z, h, d, pitch=0.36):
+def corbels(k, p, r, z, h, d, pitch=0.36, drops=False):
     """Row of pointed corbels under a cornice along the wall from p to r; their upper edge is z. Far away a slanting band."""
     with k.along(p, r) as L:
         if k.lod == 1:
@@ -131,12 +170,16 @@ def corbels(k, p, r, z, h, d, pitch=0.36):
             x, m = (2 * i + 1) * w, len(v)
             v += [(x - w, 0, z), (x, -d, z), (x + w, 0, z), (x - w, 0, z - 0.45 * h), (x, -d, z - 0.45 * h), (x + w, 0, z - 0.45 * h), (x, -0.02, z - h)]
             f += [(m + a, m + b, m + c) for a, b, c in ((3, 4, 1), (3, 1, 0), (4, 5, 2), (4, 2, 1), (3, 6, 4), (4, 6, 5))]
+            if drops:                                                  # a small round drop hangs from every point
+                m = len(v)
+                v += [(x - 0.035, 0, z - h + 0.05), (x, -0.07, z - h + 0.05), (x + 0.035, 0, z - h + 0.05), (x, -0.02, z - h - 0.16)]
+                f += [(m, m + 3, m + 1), (m + 1, m + 3, m + 2), (m, m + 1, m + 2)]
         k.mesh(v, f)
 
 
 def hood(k, x, r, spring, r_out, z_out, foot, n_ribs, cut=None, wide=0.14, scrolls=(1, 1), rope=True):
     """Striped arch round an opening: ring of brick clay, stones between the outer and the inner circle, rope and scrolls. The outer circle lies higher than the inner one."""
-    n = 12 if k.lod == 0 else 7 if k.lod == 1 else 3
+    n = (12 if r > 1.0 else 9) if k.lod == 0 else 7 if k.lod == 1 else 3
     outer, inner = Polygon(q.arch_line(x, foot, z_out, r_out, n)), Polygon(q.arch_line(x, foot - 1, spring, r, n))
     outer = outer.intersection(cut) if cut is not None else outer
     ring = outer.difference(inner)
@@ -148,8 +191,12 @@ def hood(k, x, r, spring, r_out, z_out, foot, n_ribs, cut=None, wide=0.14, scrol
         with k.use("mix"):
             s8.relief(k, ring, 0.06)
         return
-    with k.use("terra"):
+    with k.use("arab"):
         s8.relief(k, ring, 0.03)
+    with k.use("terra"):                                               # raised edge of the carved border round the opening
+        for r0, r1 in ((r, r + 0.045), (r + wide - 0.02, r + wide + 0.025)) if r > 1.0 else ():
+            edge = Polygon(q.arch_line(x, foot, spring, r1, n)).difference(Polygon(q.arch_line(x, foot - 1, spring, r0, n)))
+            s8.relief(k, edge.intersection(ring), 0.075)
     low = math.degrees(math.asin(np.clip((foot - spring) / r_out, -1, 0)))
     with k.use("cream"):
         step = (180 - 2 * low) / n_ribs
@@ -166,6 +213,8 @@ def hood(k, x, r, spring, r_out, z_out, foot, n_ribs, cut=None, wide=0.14, scrol
         with k.use("terra"):
             rope = [(-0.07, 0.03), (-0.05, 0.11), (0.03, 0.11), (0.05, 0.0)]
             q.moulding(k, line, rope)
+            if 1.0 < r and spring < 6:                                 # twist of the rope on the arches of the porch
+                d.beads(k, line, 0.13, 0.035, 0.03, y=-0.11, n=4, long=0.075)
             if cut is not None:                                        # close the ends where two arches meet
                 for end, s in ((0, -1), (-1, 1)):
                     if line[end][1] > foot + 0.1:
@@ -174,17 +223,59 @@ def hood(k, x, r, spring, r_out, z_out, foot, n_ribs, cut=None, wide=0.14, scrol
                         k.face(p if s < 0 else p[::-1])
             for s, on in zip((-1, 1), scrolls):
                 if on:
-                    q.oval(k, x + s * (r_out + 0.02), foot, 0.13, 0.13, 0.16, 8)
-            q.oval(k, x, z_out + r_out + 0.1, 0.11, 0.11, 0.14, 7)
+                    q.oval(k, x + s * (r_out + 0.02), foot, 0.13, 0.13, 0.13, 8)
+                    if r > 1.0:
+                        q.oval(k, x + s * (r_out + 0.02), foot, 0.06, 0.06, 0.19, 6)
+            q.oval(k, x, z_out + r_out + 0.1, 0.12, 0.13, 0.13, 8)
+            if r > 1.0:
+                q.oval(k, x, z_out + r_out + 0.1, 0.055, 0.06, 0.18, 6)
 
 
-def colonnette(k, x, z0, z1, r, y=0.0, n=6, cap=0.2):
+def hooded(x, r_out, z_out, foot):
+    """Outline of a whole arch (see hood) with its rope."""
+    return Polygon(q.arch_line(x, foot, z_out, r_out + 0.06, 10))
+
+
+def colonnette(k, x, z0, z1, r, y=0.0, n=5, cap=0.2):
     """Thin column with a cube on top, for windows. Wall frame."""
     if k.lod:
         return
     k.lathe([(r * 1.6, z0), (r * 1.6, z0 + 0.06), (r, z0 + 0.12), (r, z1 - cap)], n, x, y, crease=40)
     k.lathe([(r, z1 - cap), (r * 1.9, z1 - 0.05)], 4, x, y, crease=5)
     k.box(r * 3.4, r * 3.4, 0.06, x, y, z1 - 0.06, bottom=True)
+
+
+def parapet(k, x, z, w, h, n):
+    """Low parapet of interlaced pointed arches under a window. Wall frame."""
+    step = w / n
+    holes = [q.gothic(x - w / 2 + step * (i + 0.5), z + 0.05, z + h * 0.36, step * 0.27, h * 0.42, 2) for i in range(n)]
+    with k.use("stars"):
+        s8.block(k, x - w / 2, x + w / 2, z, z + h, 0.03)
+    with k.use("terra"):
+        q.plane(k, s8.box_poly(x - w / 2, z, x + w / 2, z + h).difference(shapely.union_all(holes)), -0.07)
+        s8.strip(k, w + 0.06, x, z + h - 0.05, 0.08, 0.14, ((0, 0), (1, 0.3), (1, 1)))
+
+
+def star_net(k, x, z, w, h):
+    """Panel with a net of bands that cross each other and leave stars between them. Wall frame."""
+    with k.use("stars"):
+        s8.block(k, x - w / 2, x + w / 2, z, z + h, 0.03)
+    field = s8.box_poly(x - w / 2 + 0.03, z + 0.03, x + w / 2 - 0.03, z + h - 0.03)
+    bands, step = [], h / math.tan(math.radians(60)) * 0.995
+    for i in range(-2, math.ceil(w / step) + 2):
+        o = x - w / 2 + step * i
+        bands += [LineString([(o, z), (o + h / math.tan(math.radians(60)), z + h)]), LineString([(o + h / math.tan(math.radians(60)), z), (o, z + h)])]
+    bands += [LineString([(x - w, z + h * u), (x + w, z + h * u)]) for u in (0.25, 0.75)]
+    with k.use("terra"):
+        q.plane(k, shapely.union_all([l.buffer(0.024, cap_style="flat") for l in bands]).intersection(field), -0.055)
+        s8.relief(k, s8.box_poly(x - w / 2, z, x + w / 2, z + h).difference(field), 0.06)
+
+
+def sashes(k, op, y):
+    """Frame of a round-headed window: two leaves of three panes under a fixed head."""
+    x0, z0, x1, z1 = op[0].bounds
+    up = z1 - z0 - (x1 - x0) / 2 - 0.05
+    d.casement(k, op, y, "frame", (0.5,), ((up / 3, 0.03), (2 * up / 3, 0.03), (up, 0.1)), w=0.06, bar=0.075, out=0.07, whole_head=True, sides=False)
 
 
 # ---- wings -------------------------------------------------------------------------------------------------------------------------------
@@ -197,7 +288,7 @@ def window(k, x):
     if k.lod == 2:
         with k.use("terra"):
             g7.plane(k, whole, -0.06)
-        q.panes(k, [(x, 9.27, 0.8, 2.5), (x, 13.3, 0.8, 2.3)], -0.12)
+        q.panes(k, [(x, 9.27, 0.8, 2.5), (x, 13.3, 0.8, 2.3)], -0.12, "glass_far")
         return None
     back = 0.15 if k.lod == 0 else 0.0
     with k.use("terra"):
@@ -206,17 +297,18 @@ def window(k, x):
             line = q.arch_line(x, LEDGE, 15.63, 0.6, n)
             q.splay(k, line, line, 0.0, back)
         with k.at(0, back), k.use("arab"):
-            k.wall(1, 1, panes, 0.26, outline=inner, glass="glass", reveal="terra")
+            k.wall(1, 1, panes, 0.26, outline=inner, glass=d.pane(k, "glass"), reveal="terra")
             if k.lod == 0:
-                with k.use("stars"):
-                    s8.block(k, x - 0.58, x + 0.58, 12.08, 12.69, 0.04)
+                star_net(k, x, 12.08, 1.16, 0.61)
+                for o in panes:
+                    sashes(k, o, 0.26)
         if k.lod == 0:
             for z0, z1, w in ((8.76, 11.4, 0.5), (12.8, 15.22, 0.5)):
                 for s in (-1, 1):
                     colonnette(k, x + s * w, z0, z1, 0.07, back - 0.09)
-            for z in (9.2, 13.22):
+            for z in (8.78, 12.8):
                 with k.at(0, back):
-                    s8.strip(k, 0.86, x, z, 0.07, 0.12)
+                    parapet(k, x, z, 0.84, 0.48, 4)
             with k.at(0, back):
                 s8.strip(k, 1.18, x, 12.7, 0.08, 0.14)
     return whole
@@ -230,9 +322,18 @@ def ground_floor(k, s):
     door, light = rect(c, -1.6, 1.4, 5.02, "open"), arched(c, 3.78, 0.78, 0.72, "window", n=n)
     small = [rect(s * w, 6.39, 1.0, 1.23) for w in WIN]
     x0, x1 = sorted((s * (XT + 0.8), s * XP))
-    striped(k, "lower", s8.box_poly(x0, -1.5, x1, LEDGE - 0.5), [shop, gate, door, light, *small] if k.lod < 2 else (), 0.45, reveal="cream")
+    frames = [(hooded(a, 0.99, 3.88, 3.5).union(s8.box_poly(a - 0.48, 0.3, a + 0.48, 3.6)), [shop]), (hooded(b, 1.42, 4.2, 3.55).union(s8.box_poly(b - 0.83, -1.6, b + 0.83, 3.6)), [gate]),
+              (hooded(c, 1.11, 3.79, 3.68).union(s8.box_poly(c - 1.15, 3.36, c + 1.15, 3.7)).union(s8.box_poly(c - 0.7, -1.6, c + 0.7, 3.5)), [door, light]),
+              *((s8.box_poly(s * w - 0.71, 6.17, s * w + 0.71, 7.84), [o]) for w, o in zip(WIN, small))]
+    masonry(k, "lower", s8.box_poly(x0, -1.5, x1, LEDGE - 0.5), frames if k.lod < 2 else (), [s8.box_poly(x0, -1.5, x1, 0.5)], 0.45, s * (WIN[0] - 1.5 * STEP), reveal="cream")
+    if k.lod == 0:
+        with k.at(0, 0.45):
+            for o in small:
+                d.casement(k, o, 0.0, "frame", (0.5,), ((0.82, 0.06),), w=0.06, bar=0.06, out=0.06)
+            d.casement(k, shop, 0.0, "door", (0.5,), ((2.9, 0.09), (1.0, 0.05)), w=0.07, bar=0.06, out=0.06, whole_head=True)
+            d.casement(k, light, 0.0, "door", (0.5,), (), w=0.05, bar=0.05, out=0.05)
     if k.lod == 2:
-        q.panes(k, [(a, 0.3, 0.96, 3.95), (c, 3.78, 0.7, 0.6), *((s * w, 6.39, 1.0, 1.23) for w in WIN)], -0.08)
+        q.panes(k, [(a, 0.3, 0.96, 3.95), (c, 3.78, 0.7, 0.6), *((s * w, 6.39, 1.0, 1.23) for w in WIN)], -0.08, "glass_far")
         q.panes(k, [(b, -1.5, 1.66, 6.3), (c, -1.5, 1.4, 4.9)], -0.08, "door")
     if k.lod < 2:
         with k.at(0, 0.45), k.use("door"):
@@ -242,9 +343,9 @@ def ground_floor(k, s):
             for u, v in ((x0, a - 0.48), (a + 0.48, b - 0.83), (b + 0.83, c - 0.7), (c + 0.7, x1)) if s < 0 else ((x0, c - 0.7), (c + 0.7, b - 0.83), (b + 0.83, a - 0.48), (a + 0.48, x1)):
                 if v - u > 0.1:
                     s8.block(k, u, v, -1.5, 0.55, 0.1)
-    hood(k, a, 0.48, 3.97, 0.99, 3.88, 3.5, 13)
-    hood(k, b, 0.83, 4.15, 1.42, 4.2, 3.55, 17)
-    hood(k, c, 0.39, 4.11, 1.11, 3.79, 3.68, 13)
+    hood(k, a, 0.48, 3.97, 0.99, 3.88, 3.5, 17)
+    hood(k, b, 0.83, 4.15, 1.42, 4.2, 3.55, 19)
+    hood(k, c, 0.39, 4.11, 1.11, 3.79, 3.68, 15)
     if k.lod == 0:
         with k.use("terra"):
             s8.strip(k, 2.3, c, 3.44, 0.2, 0.2)
@@ -264,9 +365,10 @@ def wing(k, s):
     with k.at(0, YW):
         ground_floor(k, s)
         holes = [window(k, s * w) for w in WIN]
-        striped(k, "upper", s8.box_poly(x0, LEDGE - 0.3, x1, WING_TOP - 0.3).difference(shapely.union_all([p for p in holes if p])))
+        whole = s8.box_poly(x0, LEDGE - 0.3, x1, WING_TOP - 0.3).difference(shapely.union_all([p for p in holes if p]))
+        masonry(k, "upper", whole, [(hooded(s * w, 1.2, 15.65, 15.14).union(p), []) for w, p in zip(WIN, holes) if p], [s8.box_poly(x0, 0, x1, LEDGE), s8.box_poly(x0, 18.2, x1, 30)], x0=s * (WIN[0] - 1.5 * STEP))
         for w in WIN:
-            hood(k, s * w, 0.77, 15.63, 1.2, 15.65, 15.14, 13, wide=0.03)
+            hood(k, s * w, 0.77, 15.63, 1.2, 15.65, 15.14, 17, wide=0.03)
         step = 3.3 / 4
         blocked = shapely.union_all([Polygon(q.arch_line(s * w, 15.0, 15.65, 1.32, 8)).union(s8.box_poly(s * w - 0.79, 8, s * w + 0.79, 16)) for w in WIN])
         crosses(k, [x for x in (s * (WIN[0] - 1.5 * step + step * i) for i in range(12)) if x0 + 0.2 < x < x1 - 0.1], LEDGE, 18.1, blocked)
@@ -274,8 +376,8 @@ def wing(k, s):
     path = [(XP, YW), (XP, out), (XE, out), (XE, YW)] if s > 0 else [(-XE, YW), (-XE, out), (-XP, out), (-XP, YW)]
     for a, b in zip(path[:-1], path[1:]):
         with k.along(a, b) as L:
-            striped(k, "lower", s8.box_poly(0, -1.5, L, LEDGE - 0.3))
-            striped(k, "upper", s8.box_poly(0, LEDGE - 0.3, L, WING_TOP - 0.3))
+            masonry(k, "lower", s8.box_poly(0, -1.5, L, LEDGE - 0.3), covered=[s8.box_poly(0, -1.5, L, 0.5)] if L > 1 else ())
+            masonry(k, "upper", s8.box_poly(0, LEDGE - 0.3, L, WING_TOP - 0.3), covered=[s8.box_poly(0, 0, L, LEDGE), s8.box_poly(0, 18.2, L, 30)], x0=0.15)
             if L > 1:
                 crosses(k, [0.15, L / 3, 2 * L / 3, L - 0.15], LEDGE, 18.1)
                 if k.lod < 2:
@@ -294,43 +396,49 @@ def upper_middle(k):
     twins = lambda x: [arched(x + s * 0.5, z, 0.76, h, n=n - 3 if k.lod == 0 else 5) for s in (-1, 1) for z, h in ((9.36, 2.15), (13.38, 2.05))]
     depth = 0.5 if k.lod < 2 else 0.0
     with k.at(0, YM):
-        striped(k, "upper", wall, [(p, "open") for p in arch.values()] if k.lod < 2 else (), depth, reveal="cream")
+        hoods = shapely.union_all([hooded(x, 1.93, 16.92, 15.22) for x in xs] + [s8.box_poly(-1.5 * BAY - 0.15, LEDGE, 1.5 * BAY + 0.15, 15.8)])
+        masonry(k, "upper", wall, [(hoods, [(p, "open") for p in arch.values()])] if k.lod < 2 else (), [s8.box_poly(-XM, 0, XM, LEDGE), s8.box_poly(-XM, 20.56, XM, 30)], depth, 0.36, reveal="cream")
         cuts = {-BAY: s8.box_poly(-9, 0, -BAY / 2, 30), 0.0: s8.box_poly(-BAY / 2, 0, BAY / 2, 30), BAY: s8.box_poly(BAY / 2, 0, 9, 30)}
         for x in xs:
-            hood(k, x, 1.2, 16.23, 1.93, 16.92, 15.22, 19, cuts[x], 0.3, (x < 0, x > 0))
+            hood(k, x, 1.2, 16.23, 1.93, 16.92, 15.22, 23, cuts[x], 0.3, (x < 0, x > 0))
         holes = shapely.union_all([Polygon(q.arch_line(x, LEDGE, 16.92, 2.05, 9)) for x in xs])
         crosses(k, [o for s in (-1, 1) for o in (s * 5.72, s * 5.05)] + [o * 0.72 for o in range(-6, 7)], LEDGE, 20.4, holes)
         if k.lod == 2:
             with k.use("terra"):
                 for p in arch.values():
                     g7.plane(k, p, -0.06)
-            q.panes(k, [(x + o, z, 0.76, 2.0) for x in xs for o in (-0.5, 0.5) for z in (9.36, 13.38)], -0.12)
+            q.panes(k, [(x + o, z, 0.76, 2.0) for x in xs for o in (-0.5, 0.5) for z in (9.36, 13.38)], -0.12, "glass_far")
         with k.at(0, depth):
             for x in xs if k.lod < 2 else ():
                 with k.use("arab"):
-                    k.wall(1, 1, twins(x), 0.24, outline=arch[x], glass="glass", reveal="terra")
+                    k.wall(1, 1, twins(x), 0.24, outline=arch[x], glass=d.pane(k, "glass"), reveal="terra")
                 if k.lod == 0:
+                    for o in twins(x):
+                        sashes(k, o, 0.24)
                     with k.use("cream"):
                         for z0, z1 in ((8.76, 11.1), (12.86, 15.02)):
                             for o in (-0.98, 0.0, 0.98):
                                 colonnette(k, x + o, z0, z1, 0.075, -0.1)
                         for s in (-1, 1):
                             s8.block(k, x + s * 1.14 - 0.06, x + s * 1.14 + 0.06, LEDGE, 16.2, 0.16)
-                    with k.use("stars"):
-                        s8.block(k, x - 1.08, x + 1.08, 12.0, 12.7, 0.05)
+                    star_net(k, x, 12.0, 2.16, 0.7)
+                    for s in (-1, 1):
+                        for z in (8.84, 12.86):
+                            parapet(k, x + s * 0.5, z, 0.84, 0.5, 4)
                     with k.use("terra"):
-                        for s in (-1, 1):
-                            for z in (9.28, 13.3):
-                                s8.strip(k, 0.8, x + s * 0.5, z, 0.08, 0.12)
                         with k.use("sheet"):
                             s8.strip(k, 2.16, x, 12.74, 0.1, 0.18)
                         s8.relief(k, Polygon(q.arch_line(x, 15.75, 16.23, 1.2, n)).difference(Polygon(q.arch_line(x, 15.6, 16.23, 1.02, n))), 0.12)
         with k.use("cream"):                                           # columns before the piers and at both ends
             for x in (-1.5 * BAY + 0.1, -0.5 * BAY, 0.5 * BAY, 1.5 * BAY - 0.1):
                 if k.lod < 2:
-                    k.lathe([(0.24, LEDGE), (0.24, 8.95), (0.16, 9.15), (0.155, 14.7)], 10, x, -0.1, crease=40)
-                    k.lathe([(0.16, 14.7), (0.3, 15.22)], 4, x, -0.1, a0=45, a1=405, crease=5)
-                    k.box(0.46, 0.46, 0.51, x, -0.1, 15.22, bottom=True)
+                    k.lathe([(0.24, LEDGE), (0.24, 8.95), (0.16, 9.15), (0.155, 13.7)], 10, x, -0.1, crease=40)
+                    with k.use("lace"):
+                        k.lathe([(0.165, 13.7), (0.165, 14.62)], 10, x, -0.1)
+                        k.lathe([(0.19, 14.72), (0.31, 15.14)], 4, x, -0.1, a0=45, a1=405, crease=5)
+                        k.box(0.44, 0.44, 0.36, x, -0.1, 15.24)
+                    k.box(0.5, 0.5, 0.1, x, -0.1, 15.14, bottom=True); k.box(0.52, 0.52, 0.14, x, -0.1, 15.6, bottom=True)
+                    k.lathe([(0.17, 14.6), (0.21, 14.66), (0.18, 14.74)], 10, x, -0.1, crease=30)
                 else:
                     k.face([(x - 0.2, -0.14, LEDGE), (x + 0.2, -0.14, LEDGE), (x + 0.2, -0.14, 15.7), (x - 0.2, -0.14, 15.7)])
                 if k.lod == 0:
@@ -360,11 +468,12 @@ def porch(k):
                     k.face([(x - w / 2, -0.18, -1.5), (x + w / 2, -0.18, -1.5), (x + w / 2, -0.12, cap), (x - w / 2, -0.12, cap)])
         return
     with k.at(0, YM):
-        striped(k, "lower", s8.box_poly(-XM, -1.5, XM, cap), [(s8.box_poly(-jamb, -1.6, jamb, cap + 0.1), "open")], deep, reveal="cream")
-        striped(k, "lower", s8.box_poly(-XM, cap, XM, LEDGE - 0.5), [(p, "open") for p in circle.values()], deep, reveal="terra")
+        way = s8.box_poly(-jamb, -1.6, jamb, cap + 0.1)
+        masonry(k, "lower", s8.box_poly(-XM, -1.5, XM, cap), [(way, [(way, "open")])], [s8.box_poly(-XM, -1.5, XM, FLOOR - 0.05)], deep, reveal="cream")
+        masonry(k, "lower", s8.box_poly(-XM, cap, XM, LEDGE - 0.5), [(shapely.union_all([hooded(x, 1.95, 5.7, cap - 0.1) for x in xs]), [(p, "open") for p in circle.values()])], (), deep, reveal="terra")
         cuts = {-PORCH: s8.box_poly(-9, 0, -PORCH / 2, 9), 0.0: s8.box_poly(-PORCH / 2, 0, PORCH / 2, 9), PORCH: s8.box_poly(PORCH / 2, 0, 9, 9)}
         for x in xs:
-            hood(k, x, r, spring, 1.95, 5.7, cap - 0.1, 19, cuts[x], 0.32, (x < 0, x > 0))
+            hood(k, x, r, spring, 1.95, 5.7, cap - 0.1, 23, cuts[x], 0.32, (x < 0, x > 0))
             if k.lod == 0:
                 with k.use("terra"):                                   # row of small teeth along the edge of the arch
                     q.ribbed_arch(k, x, spring, r - 0.07, r + 0.03, 0.05, 22, -12, 192, 0.55)
@@ -375,14 +484,20 @@ def porch(k):
         for x, w in ((-jamb + 0.14, 0.7), (-PORCH / 2, 0.96), (PORCH / 2, 0.96), (jamb - 0.14, 0.7)):
             with k.use("plinth"):
                 k.box(w + 0.16, deep + 0.3, FLOOR + 1.5, x, deep / 2 - 0.02, -1.5)
+            with k.use("lace"):                                        # carved block over each group of columns, and a narrower one under it
+                k.box(w, deep + 0.12, 0.26, x, deep / 2, cap - 0.31, bottom=True)
+                a, b, y0, y1 = (w - 0.02) / 2, (w - 0.24) / 2, -0.05, deep + 0.05
+                top, low = [(x - a, y0), (x + a, y0), (x + a, y1), (x - a, y1)], [(x - b, y0 + 0.06), (x + b, y0 + 0.06), (x + b, y1 - 0.06), (x - b, y1 - 0.06)]
+                for i in range(4):
+                    k.face([(*low[i], 4.44), (*low[(i + 1) % 4], 4.44), (*top[(i + 1) % 4], cap - 0.37), (*top[i], cap - 0.37)])
+                k.flat(Polygon(low), 4.44, up=False)
             with k.use("cream"):
-                k.box(w, deep + 0.12, 0.3, x, deep / 2, cap - 0.3, bottom=True)
+                k.box(w + 0.05, deep + 0.17, 0.06, x, deep / 2, cap - 0.37, bottom=True); k.box(w + 0.07, deep + 0.19, 0.06, x, deep / 2, cap - 0.05, bottom=True)
                 for y in (0.17, deep - 0.17):
                     for o in (-0.2, 0.2) if w > 0.8 else (0.0,):
-                        k.lathe([(0.2, FLOOR), (0.2, FLOOR + 0.12), (0.165, FLOOR + 0.24), (0.155, 4.58)], 9, x + o, y, crease=40)
-                        k.lathe([(0.15, 4.58), (0.24, 4.9)], 4, x + o, y, a0=45, a1=405, crease=5)
+                        k.lathe([(0.2, FLOOR), (0.2, FLOOR + 0.12), (0.165, FLOOR + 0.24), (0.15, 4.36), (0.19, 4.38), (0.19, 4.45)], 9, x + o, y, crease=40)
                         if k.lod == 0:
-                            for z in (1.95, 3.6):
+                            for z in (1.95, 3.45):
                                 k.lathe([(0.16, z), (0.195, z + 0.05), (0.195, z + 0.1), (0.16, z + 0.15)], 7, x + o, y, crease=30)
         y1, x1 = 4.4, 4.75                                             # room of the porch
         steps = 5
@@ -413,12 +528,25 @@ def porch(k):
                     for x in (-PORCH / 2, PORCH / 2):
                         s8.block(k, x - 0.2, x + 0.2, FLOOR, 5.2, 0.18); s8.strip(k, 0.6, x, 5.2, 0.4, 0.34)
         for x in xs:
-            s8.lantern_hanging(k, x, 0.55, 6.5, 1.05, 0.85, "iron", "lantern", 7.0)
+            porch_lamp(k, x, 1.5, 7.1, 1.35)
         with k.use("gate"):                                            # iron gates; the middle one is open
             for x in (-PORCH, PORCH):
                 a, b = x - 1.0, x + 1.0
                 k.face([(a, deep - 0.05, FLOOR), (b, deep - 0.05, FLOOR), (b, deep - 0.05, 3.35), (a, deep - 0.05, 3.35)])
                 k.face([(b, deep - 0.04, FLOOR), (a, deep - 0.04, FLOOR), (a, deep - 0.04, 3.35), (b, deep - 0.04, 3.35)])
+
+
+def porch_lamp(k, x, y, z, drop):
+    """Six-sided lantern of dark iron and glass that hangs from the vault of the porch. z: height of the vault; drop: length of its rod."""
+    with k.nocollide(), k.at(x, y, z - drop), k.use("iron"):
+        k.beam((0, 0, 0), (0, 0, drop), 0.035)
+        k.lathe([(0.0, -0.9), (0.13, -0.84), (0.17, -0.78)], 6, crease=5); k.lathe([(0.2, -0.16), (0.2, -0.1), (0.06, 0.04), (0.0, 0.06)], 6, crease=5)
+        if k.lod == 0:
+            for a in np.radians(np.arange(6) * 60):
+                k.beam((0.165 * math.cos(a), 0.165 * math.sin(a), -0.79), (0.19 * math.cos(a), 0.19 * math.sin(a), -0.15), 0.025, 0.025, caps=False)
+        with k.use("lantern"):
+            k.lathe([(0.15, -0.79), (0.175, -0.15)], 6, crease=5)
+        k.lamp(0, 0, -1.0, 7.0)
 
 
 def tablets(k):
@@ -477,10 +605,10 @@ def cornices(k):
             eight(k, s * XT, YS, [(0.82 + F, 7.9), (0.82 + F, LEDGE - 0.24)], (7, 3))
             q.walls(k, wall_high, 18.14, WING_TOP - 0.28)
             for a, b in zip(wall_low[:-1], wall_low[1:]):
-                d = 0.15 if math.dist(a, b) < 0.8 else 0.38
-                corbels(k, a, b, LEDGE - 0.24, 0.34, d); corbels(k, a, b, LEDGE - 0.5, 0.3, d * 0.55)
+                out = 0.15 if math.dist(a, b) < 0.8 else 0.38
+                corbels(k, a, b, LEDGE - 0.24, 0.34, out); corbels(k, a, b, LEDGE - 0.5, 0.3, out * 0.55, drops=True)
             for a, b in zip(wall_high[:-1], wall_high[1:]):
-                corbels(k, a, b, WING_TOP - 0.3, 0.45, 0.42); corbels(k, a, b, WING_TOP - 0.66, 0.42, 0.24)
+                corbels(k, a, b, WING_TOP - 0.3, 0.45, 0.42); corbels(k, a, b, WING_TOP - 0.66, 0.42, 0.24, drops=True)
     a, b = c(-1, 1.0)[3], c(1, 1.0)[0]
     slab(k, [a, b], LEDGE, 0.26, 0.44)
     a, b = c(-1, 0.95)[3], c(1, 0.95)[0]
@@ -491,8 +619,8 @@ def cornices(k):
         for z0, z1, rows in ((7.9, LEDGE - 0.24, ((LEDGE - 0.24, 0.34, 0.38), (LEDGE - 0.5, 0.3, 0.2))), (20.5, TOP - 0.3, ((TOP - 0.31, 0.45, 0.34), (TOP - 0.66, 0.42, 0.2)))):
             with k.at(0, YM - F):
                 k.wall(2 * XM, z1 - z0, (), 0, -XM, z0)
-            for z, h, d in rows:
-                corbels(k, (-XM + 0.1, YM - F), (XM - 0.1, YM - F), z, h, d)
+            for i, (z, h, out) in enumerate(rows):
+                corbels(k, (-XM + 0.1, YM - F), (XM - 0.1, YM - F), z, h, out, drops=i == 1)
 
 
 def tower(k, s):
@@ -501,7 +629,7 @@ def tower(k, s):
         p = corners(r, x, YS)
         for i in near:
             with k.along(p[i], p[(i + 1) % 8]) as L:
-                striped(k, which, s8.box_poly(0, z0, L, z1))
+                masonry(k, which, s8.box_poly(0, z0, L, z1), covered=[s8.box_poly(0, -1.5, L, 0.7)] if which == "lower" else [s8.box_poly(0, 0, L, LEDGE), s8.box_poly(0, 19.0, L, 30)], x0=0.075)
                 if which == "upper":
                     crosses(k, [0.075, L - 0.075], LEDGE, 18.0, share=0.5)
                     if k.lod == 0:                                     # hanging lace of brick clay under the ring

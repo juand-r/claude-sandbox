@@ -22,6 +22,7 @@ from kit.kit import preview
 import shared_g7 as g7
 import shared_group8 as s8
 import shared_known_quarter as q
+import shared_known_quarter_detail as d
 
 E, N, FRONT = 1619.7, 631.1, 315.7
 AX, Y, W = 0.08, -27.4, 11.64                  # axis of the front, its plane, half of its width
@@ -30,22 +31,23 @@ SIDE, HALF = 8.9, 0.93                         # axis and half width of the tall
 GABLE = [(11.64, 19.9), (9.95, 19.95), (9.27, 20.2), (8.69, 20.72), (8.14, 21.33), (1.67, 29.88)]              # upper edge of the great gable, right half from outside to the top
 ARCH = [(6.15, 4.9), (6.15, 12.8), (6.02, 14.9), (5.79, 16.86), (5.5, 18.05), (5.13, 19.35), (4.72, 20.45), (4.13, 21.6), (3.3, 22.95), (2.36, 24.15), (1.5, 24.85), (0.75, 25.2), (0.0, 25.29)]
 LOW = [(6.03, 7.2), (5.5, 7.28), (4.95, 7.52), (4.1, 8.25), (2.42, 9.93)]                                       # upper edge of the small gable over the porch
+FRAME = "#8a6a4a"                              # bronze and oak of the window frames
 BAND, TIE = 4.95, 5.72                         # band with the name over the porch
 TRANSOMS = ((9.8, 10.3), (13.96, 14.32), (18.05, 18.6), (22.2, 22.7))
 
 
 def materials(k):
-    k.material("stone", "#a8a39b", pattern="ashlar", size=(1.4, 0.56), color2="#8c877f", vary=0.08, line=0.008)
-    k.material("rough", "#8f8271", pattern="rustic", size=(1.7, 0.56), color2="#72675a", vary=0.13)
-    k.material("smooth", "#a39c92", vary=0.07)
-    k.material("pink", "#9d8373", vary=0.08)
-    k.material("carved", "#957868", pattern="diamond", size=(0.16, 0.16), color2="#8c7060", color3="#6c5446", vary=0.07)
-    k.material("figure", "#a49384", vary=0.06)
-    k.material("bronze", "#6f4c2d", rough=0.45, metal=0.35, pattern="ashlar", size=(0.45, 0.3), color2="#4d3420", vary=0.14, line=0.01)
-    k.material("frame", "#86603a", rough=0.45, metal=0.3)
+    k.material("stone", "#a6a099", pattern="ashlar", size=(1.4, 0.56), color2="#857f76", color3="#9a9186", vary=0.1, line=0.01)
+    k.material("rough", "#8b7c6a", pattern="rustic", size=(1.7, 0.56), color2="#5d5347", color3="#9b8b76", vary=0.16, line=0.02)
+    k.material("smooth", "#a19a90", vary=0.09)
+    k.material("pink", "#a08c80", pattern="ashlar", size=(1.15, 0.72), color2="#7e6a5e", color3="#a17f68", vary=0.1, line=0.01)
+    k.material("carved", "#8f7465", pattern="diamond", size=(0.16, 0.16), color2="#846a5b", color3="#5f4a3e", vary=0.07)
+    k.material("figure", "#a39386", vary=0.1)
+    k.material("bronze", "#85562c", rough=0.3, pattern="ashlar", size=(0.45, 0.3), color2="#4d3420", color3="#a06f35", vary=0.16, line=0.01)
+    k.material("frame", FRAME, rough=0.45)
     k.material("granite", "#262220", rough=0.25, pattern="ashlar", size=(0.6, 0.6), color2="#3a3431", line=0.006)
-    k.material("glass", "#33434f", rough=0.1, kind="window", pattern="panes", size=(0.7, 1.24), color2="#7d5b3e", line=0.055, lit=0.35)
-    k.material("small", "#2e3a43", rough=0.1, kind="window", pattern="panes", size=(0.47, 1.2), color2="#6d563f", line=0.05, lit=0.35)
+    d.glass(k, "glass", "#33434f", FRAME, size=(0.62, 1.24), line=0.08, lit=0.35)
+    d.glass(k, "small", "#2e3a43", FRAME, size=(0.47, 1.2), line=0.07, lit=0.35)
     k.material("shop", "#23292b", rough=0.08, kind="window", pattern="panes", size=(1.16, 4.2), color2="#8d6237", line=0.07, lit=0.8)
     k.material("case", "#b9bdb8", rough=0.2, kind="window", lit=0.6)
     k.material("dark", "#1b1a19", rough=0.8)
@@ -56,11 +58,16 @@ def materials(k):
     k.material("plaster", "#b3a998", vary=0.08)
     k.material("terrace", "#b9b5ab", pattern="paving", size=(1.2, 1.2), color2="#a29e94", vary=0.05, line=0.015)
     k.material("green", "#4b5f36", vary=0.25)
+    k.material("leaves", "#6a7a45", vary=0.25)
     k.material("iron", "#2b2d2e", rough=0.5, metal=0.3)
     k.material("back", "#b5b0a5", vary=0.06)
     k.material("floor", "#8b8479", pattern="paving", size=(0.6, 0.6), color2="#6f695f", vary=0.08, line=0.008)
-    k.material("lantern", "#d9b45e", kind="light", lit=0.75)
-    k.material("letters", "#6b4a2b", rough=0.4, metal=0.4)
+    k.material("lantern", "#b08f4a", kind="light", lit=0.75)
+    k.material("letters", "#7a5230", rough=0.35, metal=0.4)
+    k.material("brass", "#c2ab62", rough=0.35, metal=0.2)
+    k.material("oak", "#9a6636", rough=0.4, pattern="planks", size=(0.14, 2.4), color2="#6d4524", vary=0.1, line=0.006)
+    k.material("relief", "#a98d78", vary=0.08)
+    k.material("chimney", "#70372c", vary=0.1)
 
 
 def both(right):
@@ -92,7 +99,7 @@ def gable(k):
                     a, b = sorted((s * 6.15, s * W))
                     k.face([(a, 0, 4.9), (b, 0, 4.9), (b, 0, 12.75), (a, 0, 12.75)])
             for s in (-1, 1):
-                q.panes(k, [(s * SIDE, 6.02, 1.7, 11.4)], -0.07)
+                q.panes(k, [(s * SIDE, 6.02, 1.7, 11.4)], -0.07, "small_far")
         else:
             with k.use("stone"):
                 wall_plate(k, whole.difference(low), ops, deep, reveal="smooth")
@@ -132,8 +139,15 @@ def slits(k, slit, deep):
     for s in (-1, 1):
         x = s * SIDE
         with k.at(0, deep - 0.08):
-            with k.use("small"):
+            with k.use(d.pane(k, "small")):
                 k.wall(1, 1, (), outline=slit(s))
+            if k.lod == 0:
+                for o in (-1, 1):
+                    a, b = sorted((x + o * 0.15, x + o * HALF))
+                    for z0, z1, rails in ((6.02, 9.75, ((1.25, 0.05), (2.5, 0.07))), (10.25, 13.7, ((1.15, 0.05), (2.3, 0.07))), (14.0, 18.0, ((1.3, 0.05), (2.6, 0.07)))):
+                        shape = slit(s).intersection(s8.box_poly(a, z0, b, z1))
+                        if shape.geom_type == "Polygon":
+                            d.casement(k, shape, 0.0, "frame", (0.5,), rails, w=0.06, bar=0.045, out=0.06, sides=False)
             with k.use("pink"):
                 for z0, z1 in ((9.75, 10.25), (13.7, 14.0)):
                     k.box(2 * HALF, 0.14, z1 - z0, x, 0, z0, bottom=True)
@@ -159,7 +173,7 @@ def great_window(k, hole, deep):
     piers = [s8.box_poly(s * 2.18 - 0.35, 4.9, s * 2.18 + 0.35, 25.3) for s in (-1, 1)]
     beams = [s8.box_poly(-6.3, a, 6.3, b) for a, b in TRANSOMS]
     if k.lod == 2:
-        with k.use("glass"):
+        with k.use("glass_far"):
             g7.plane(k, hole, 0.0)
         with k.use("pink"):
             for p in (*piers, *beams):
@@ -172,7 +186,7 @@ def great_window(k, hole, deep):
                 k.face([(x0, -0.08, z0), (x1, -0.08, z0), (x1, -0.08, z1), (x0, -0.08, z1)])
         return
     with k.at(0, deep - 0.05):
-        with k.use("glass"):
+        with k.use(d.pane(k, "glass")):
             k.wall(1, 1, (), outline=hole)
         with k.use("pink"):
             for p in piers:
@@ -186,17 +200,22 @@ def great_window(k, hole, deep):
                     for i in range(4):
                         s8.block(k, s * 2.18 - 0.42, s * 2.18 + 0.42, 22.85 + 0.4 * i, 23.05 + 0.4 * i, 0.34)
         if k.lod == 0:
-            with k.use("frame"):                                       # stronger bars: two uprights and one level bar in each field
-                for z0, z1 in ((10.3, 13.96), (14.32, 18.05), (18.6, 22.2)):
-                    for c, w in ((0, 1.83), (4.4, 1.87), (-4.4, 1.87)):
-                        area = hole.buffer(-0.2).intersection(s8.box_poly(c - w, z0, c + w, z1))
-                        for o in (-0.62, 0.62):
-                            b = area.intersection(s8.box_poly(c + o - 0.05, z0, c + o + 0.05, z1))
-                            if b.area > 0.05:
-                                s8.relief(k, b, 0.09)
-                        b = area.intersection(s8.box_poly(c - w, z1 - 1.0, c + w, z1 - 0.9))
-                        if b.area > 0.05:
-                            s8.relief(k, b, 0.1)
+            solid = shapely.union_all([*piers, *beams])
+            inner = hole.buffer(-0.16, join_style=2)
+            for z0, z1 in ((7.0, 9.8), (10.3, 13.96), (14.32, 18.05), (18.6, 22.2), (22.7, 25.3)):        # bronze: three parts in each field, a row of small panes over the large ones
+                for a, b in ((-1.83, 1.83), (2.53, 6.15), (-6.15, -2.53)):
+                    field = inner.intersection(s8.box_poly(a, z0, b, z1)).difference(solid)
+                    for part in q._parts(field):
+                        if part.area < 0.4:
+                            continue
+                        x0, y0, x1, y1 = part.bounds
+                        w, h = b - a, z1 - z0
+                        line = lambda x, r: s8.box_poly(x - r, z0, x + r, z1)
+                        level = lambda z, r: s8.box_poly(a, z - r, b, z + r)
+                        bars = [line(a + w * t, 0.055) for t in (0.3, 0.7)] + [level(z1 - 0.28 * h, 0.05)] + [line(a + w * t, 0.02).intersection(s8.box_poly(a, z1 - 0.28 * h, b, z1)) for t in (0.15, 0.5, 0.85)] + \
+                               [line(a + w * 0.5, 0.025), level(z0 + 0.36 * h, 0.02)]
+                        panes = part.buffer(-0.07, join_style=2).difference(shapely.union_all(bars))
+                        d.lattice(k, part, panes, 0.0, 0.09, "frame", sides=False)
 
 
 # ---- porch, small gable, balcony with the clock -----------------------------------------------------------------------------------------------
@@ -210,7 +229,7 @@ def small_gable(k):
             with k.use("pink"):
                 g7.plane(k, body, 0.0)
                 k.face([(-6.15, 0, BAND), (-6.15, 0.6, BAND), (6.15, 0.6, BAND), (6.15, 0, BAND)])
-            with k.use("small"):
+            with k.use("small_far"):
                 g7.plane(k, inner, -0.08)
             return
         with k.use("pink"):
@@ -222,8 +241,11 @@ def small_gable(k):
             for s in (-1, 1):
                 k.face([(s * 6.15, 0, BAND), (s * 6.15, 1.1, BAND), (s * LOW[0][0], 1.1, 7.2), (s * LOW[0][0], 0, 7.2)][::s])
         with k.at(0, 0.3):
-            with k.use("small"):
+            with k.use(d.pane(k, "small")):
                 k.wall(1, 1, (), outline=inner)
+            if k.lod == 0:
+                bars = [s8.box_poly(s * x - 0.03, TIE, s * x + 0.03, 8.8) for s in (-1, 1) for x in (0.0, 0.76, 1.52, 2.62, 3.3, 4.0, 4.7)] + [s8.box_poly(-5.2, z - 0.03, 5.2, z + 0.03) for z in (6.7, 7.75)]
+                d.lattice(k, inner, inner.buffer(-0.05, join_style=2).difference(shapely.union_all(bars)), 0.0, 0.05, "frame", sides=False)
             with k.use("pink"):
                 for x in (0.38, 1.14, 2.95, 3.65, 4.35):
                     for s in (-1, 1):
@@ -250,9 +272,15 @@ def small_gable(k):
                     v = np.array([-u[1], u[0]])
                     for i in range(n):
                         m = a + (b - a) * (i + 0.5) / n
-                        s8.relief(k, Polygon([m + u * p * 0.19 + v * o * 0.1 for p, o in ((-1, -1), (1, -1), (1, 1), (-1, 1))]).buffer(0), 0.05)
+                        box = lambda w, h: Polygon([m + u * p * w + v * o * h for p, o in ((-1, -1), (1, -1), (1, 1), (-1, 1))]).buffer(0)
+                        with k.use("relief"):                          # sunk field with an animal that walks
+                            s8.relief(k, box(0.25, 0.15).difference(box(0.205, 0.105)), 0.05)
+                            q.oval(k, *(m + v * 0.02), 0.11, 0.045, 0.04, 6)
+                            q.oval(k, *(m + u * 0.12 + v * 0.035), 0.045, 0.035, 0.035, 5)
+                            for t in (-0.075, 0.07):
+                                s8.relief(k, Polygon([m + u * (t + p * 0.014) + v * (o * 0.045 - 0.05) for p, o in ((-1, -1), (1, -1), (1, 1), (-1, 1))]).buffer(0), 0.025)
         with k.use("letters"):
-            for words, x in (("PARISI", -3.72), ("= NAGY =", 0), ("ÁRUHÁZ", 3.84)):
+            for words, x in (("PARISI", -3.8), ("= NAGY =", 0), ("ÁRUHÁZ", 3.98)):
                 q.text_on_wall(k, words, 0.42, x, BAND + 0.17, 0.05)
 
 
@@ -266,69 +294,85 @@ def balcony(k):
             with k.use("face"):
                 k.face([(0.42 * math.cos(a), -0.22, 13.95 + 0.42 * math.sin(a)) for a in np.radians(np.arange(6) * 60)])
         return
-    n = 10 if k.lod == 0 else 5
-    bow = lambda t, d: (1.78 * math.sin(t), -0.5 - d * (math.cos(t) - math.cos(0.9)) / (1 - math.cos(0.9)))
-    ts = np.linspace(-0.9, 0.9, n + 1)
-    line = [(x * 1.78 / (1.78 * math.sin(0.9)), y) for x, y in (bow(t, 0.55) for t in ts)]
+    n = 13 if k.lod == 0 else 5
+    bow = lambda t, deep: (1.78 * math.sin(t) / math.sin(0.9), -0.5 - deep * (math.cos(t) - math.cos(0.9)) / (1 - math.cos(0.9)))
+    line = [bow(t, 0.62) for t in np.linspace(-0.9, 0.9, n + 1)]
     with k.at(AX, Y):
         with k.use("pink"):
             k.flat([(-2.45, 0.3), *[(x, y) for x, y in [(-2.45, -0.5), *line, (2.45, -0.5)]], (2.45, 0.3)], top)
-            for (a, b) in zip(line[:-1], line[1:]):                    # hollow of the shell below, slab, rail
-                c = lambda p, f, z: (p[0] * f, -0.5 + (p[1] + 0.5) * f, z)
-                k.face([(0.0 + a[0] * 0.55, -0.5, 8.95), (b[0] * 0.55, -0.5, 8.95), c(b, 0.9, 9.45), c(a, 0.9, 9.45)])
-                k.face([c(a, 0.9, 9.45), c(b, 0.9, 9.45), c(b, 1, 9.78), c(a, 1, 9.78)])
+            c = lambda p, f, z: (p[0] * f, -0.5 + (p[1] + 0.5) * f, z)
+            rings = [(0.0, 8.72), (0.5, 8.84), (0.8, 9.1), (0.95, 9.45), (1.0, 9.78)] if k.lod == 0 else [(0.0, 8.72), (0.9, 9.3), (1.0, 9.78)]       # bowl that swells out of the wall
+            s8.smooth(k, [c(p, f, z) for f, z in rings for p in line], [t for i in range(len(rings) - 1) for j in range(n) for t in ((i * (n + 1) + j, i * (n + 1) + j + 1, (i + 1) * (n + 1) + j + 1), (i * (n + 1) + j, (i + 1) * (n + 1) + j + 1, (i + 1) * (n + 1) + j))])
+            for (a, b) in zip(line[:-1], line[1:]):                    # slab, foot and rail
                 k.face([(*a, 9.78), (*b, 9.78), (*b, top), (*a, top)])
-                for z0, z1 in ((rail - 0.16, rail), (top, top + 0.12)):
+                for z0, z1 in ((rail - 0.18, rail), (top, top + 0.1)):
                     k.face([(*a, z0), (*b, z0), (*b, z1), (*a, z1)])
-                    k.face([(b[0], b[1] + 0.24, z0), (a[0], a[1] + 0.24, z0), (a[0], a[1] + 0.24, z1), (b[0], b[1] + 0.24, z1)])
-                    k.face([(*a, z1), (*b, z1), (b[0], b[1] + 0.24, z1), (a[0], a[1] + 0.24, z1)])
-                    k.face([(a[0], a[1] + 0.24, z0), (b[0], b[1] + 0.24, z0), (*b, z0), (*a, z0)])
+                    k.face([(b[0], b[1] + 0.26, z0), (a[0], a[1] + 0.26, z0), (a[0], a[1] + 0.26, z1), (b[0], b[1] + 0.26, z1)])
+                    k.face([(*a, z1), (*b, z1), (b[0], b[1] + 0.26, z1), (a[0], a[1] + 0.26, z1)])
+                    k.face([(a[0], a[1] + 0.26, z0), (b[0], b[1] + 0.26, z0), (*b, z0), (*a, z0)])
                 if k.lod == 0:
-                    m = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + 0.12)
-                    k.box(0.15, 0.18, rail - top - 0.28, *m, top + 0.12)
+                    with k.along(a, b) as w:                           # upright slab with a head of two steps
+                        k.box(0.15, 0.17, rail - top - 0.4, w / 2, 0.13, top + 0.1); k.box(0.19, 0.2, 0.07, w / 2, 0.13, rail - 0.3, bottom=True); k.box(0.22, 0.23, 0.05, w / 2, 0.13, rail - 0.23, bottom=True)
             if k.lod == 1:
                 for a, b in zip(line[:-1], line[1:]):
                     k.face([(*a, top), (*b, top), (*b, rail), (*a, rail)])
             for s in (-1, 1):                                          # pedestals and figures
                 k.box(0.72, 0.8, rail - top + 0.42, s * 2.12, -0.15, top)
                 k.box(0.8, 0.88, 0.1, s * 2.12, -0.15, rail + 0.42, bottom=True)
+                if k.lod == 0:                                         # slanting notches on the front of the pedestal
+                    with k.at(0, -0.55), k.use("relief"):
+                        s8.relief(k, s8.box_poly(s * 2.12 - 0.25, top + 0.2, s * 2.12 + 0.25, rail + 0.3).difference(s8.box_poly(s * 2.12 - 0.2, top + 0.25, s * 2.12 + 0.2, rail + 0.25)), 0.03)
+                        for i in range(4):
+                            z = top + 0.34 + 0.22 * i
+                            s8.relief(k, Polygon([(s * 2.12 - 0.17, z), (s * 2.12 + 0.17, z + s * 0.0 + 0.16), (s * 2.12 + 0.17, z + 0.25), (s * 2.12 - 0.17, z + 0.09)]), 0.025)
             face = Polygon([(-0.9, top), (0.9, top), (0.9, 14.3), (0.46, 14.8), (-0.46, 14.8), (-0.9, 14.3)])
             with k.at(0, 0.05):
-                k.wall(1, 1, [rect(-0.0, 11.4, 1.22, 1.62), rect(0, top, 1.0, 1.2)], 0.2, outline=face, glass="small")
+                holes = [rect(-0.0, 11.4, 1.22, 1.62), rect(0, top, 1.0, 1.2)]
+                k.wall(1, 1, holes, 0.2, outline=face, glass=d.pane(k, "small"))
+                d.casement(k, holes[0], 0.2, "frame", (0.25, 0.5, 0.75), ((0.55, 0.03), (1.1, 0.05)), w=0.05, bar=0.03, out=0.05, sides=False)
                 k.box(1.8, 0.3, 4.35, 0, 0.42, top)
-                for s in (-1, 1):                                      # frames beside the house of the clock
-                    s8.block(k, s * 1.32 - 0.42, s * 1.32 + 0.42, 12.55, 12.95, 0.05)
+                for s in (-1, 1):                                      # beams beside the house of the clock
+                    for z in (12.55, 11.55) if k.lod == 0 else (12.55,):
+                        k.box(0.95, 0.3, 0.3, s * 1.36, 0.15, z, bottom=True)
+                if k.lod == 0:
+                    q.moulding(k, [(-0.9, 14.3), (-0.46, 14.8), (0.46, 14.8), (0.9, 14.3)][::-1], [(-0.16, 0.0), (-0.14, 0.06), (0.0, 0.06), (0.0, -0.2)])
+                    for s in (-1, 1):                                  # incised rays under the dial
+                        for i in range(3):
+                            k.beam((s * (0.5 + 0.1 * i), -0.005, 13.42 - 0.02 * i), (s * (0.78 + 0.02 * i), -0.005, 13.66 - 0.16 * i), 0.018, 0.014, caps=False)
             with k.at(0, 0.05):
                 if k.lod == 0:
-                    q.oval_ring(k, 0, 13.95, 0.56, 0.56, 0.1, 0.1, 14)
+                    q.oval_ring(k, 0, 13.95, 0.5, 0.5, 0.05, 0.05, 18); q.oval_ring(k, 0, 13.95, 0.55, 0.55, 0.09, 0.1, 18)
+            m = 18 if k.lod == 0 else 8
             with k.at(0, 0.02), k.use("face"):
-                k.face([(0.47 * math.cos(a), 0, 13.95 + 0.47 * math.sin(a)) for a in np.radians(np.arange(14 if k.lod == 0 else 8) * (360 / (14 if k.lod == 0 else 8)))])
+                k.face([(0.5 * math.cos(a), 0, 13.95 + 0.5 * math.sin(a)) for a in np.radians(np.arange(m) * (360 / m))])
             if k.lod == 0:
                 with k.at(0, 0.0), k.use("dark"):
-                    for a, l in ((5, 0.36), (62, 0.27)):
-                        c, s_ = math.cos(math.radians(90 - a)), math.sin(math.radians(90 - a))
-                        k.face([(-s_ * 0.02, 0, 13.95 + c * 0.02), (s_ * 0.02, 0, 13.95 - c * 0.02), (c * l + s_ * 0.01, 0, 13.95 + s_ * l - c * 0.01), (c * l - s_ * 0.01, 0, 13.95 + s_ * l + c * 0.01)])
-                    for i in range(12):
-                        a = math.radians(30 * i)
-                        c, s_ = math.cos(a), math.sin(a)
-                        k.face([(c * 0.34 + s_ * 0.018, 0, 13.95 + s_ * 0.34 - c * 0.018), (c * 0.43 + s_ * 0.018, 0, 13.95 + s_ * 0.43 - c * 0.018),
-                                (c * 0.43 - s_ * 0.018, 0, 13.95 + s_ * 0.43 + c * 0.018), (c * 0.34 - s_ * 0.018, 0, 13.95 + s_ * 0.34 + c * 0.018)])
+                    def stroke(a, o, r0, r1, w):                       # narrow field along a ray at the angle a (clockwise from the top), o metres beside it
+                        c, t = math.sin(a), math.cos(a)
+                        k.face([(c * r0 + t * (o - w), 0, 13.95 + t * r0 - c * (o - w)), (c * r0 + t * (o + w), 0, 13.95 + t * r0 - c * (o + w)), (c * r1 + t * (o + w), 0, 13.95 + t * r1 - c * (o + w)), (c * r1 + t * (o - w), 0, 13.95 + t * r1 - c * (o - w))][::-1])
+                    for hour, strokes in enumerate((4, 1, 2, 3, 3, 2, 3, 4, 5, 3, 2, 3)):                # XII I II III IV V VI VII VIII IX X XI: number of their strokes
+                        for i in range(strokes):
+                            stroke(math.radians(30 * hour), (i - (strokes - 1) / 2) * 0.026, 0.33, 0.44, 0.0075)
+                    stroke(math.radians(61), 0.0, -0.1, 0.38, 0.016); stroke(math.radians(5), 0.0, -0.08, 0.26, 0.022)
+                    q.oval(k, 0, 13.95, 0.045, 0.045, 0.02, 7); q.oval(k, 0.18 * math.sin(math.radians(5)), 13.95 + 0.18, 0.042, 0.05, 0.012, 7); q.oval(k, 0.27 * math.sin(math.radians(61)), 13.95 + 0.27 * math.cos(math.radians(61)), 0.034, 0.034, 0.012, 7)
         for s in (-1, 1):
             figure(k, s * 2.12, -0.15, rail + 0.52, s)
 
 
+SMITH = [*d.head(0.0, -0.03, 1.66, turn=38, bun=False, beard=True), *d.CHEST, *d.robe(0.0, 0.03, knee=-0.1, wide=0.24, folds=8), (-0.1, -0.2, 0.035, 0.05, 0.12, 0.045), (0.14, -0.2, 0.035, 0.05, 0.12, 0.045),          # craftsman in a long apron, one hand at the breast
+         *d.limb((-0.2, 0.0, 1.42, 0.065), (-0.31, -0.05, 1.16, 0.055), (-0.12, -0.19, 1.24, 0.042), (-0.07, -0.19, 1.28, 0.038)), *d.limb((0.2, 0.0, 1.42, 0.065), (0.3, -0.03, 1.14, 0.055), (0.06, -0.19, 1.1, 0.045)),
+         *d.limb((-0.17, -0.1, 1.0, 0.045), (0.17, -0.1, 1.0, 0.045)), *d.limb((0.26, 0.05, 0.05, 0.1), (0.25, 0.05, 0.55, 0.05))]
+TRADER = [*d.head(0.0, -0.03, 1.66, turn=-32, bun=False), *d.CHEST, (0, 0, 0.9, 0.17, 0.12, 0.1), *d.limb((-0.08, -0.02, 0.88, 0.1), (-0.12, -0.12, 0.5, 0.072), (-0.1, -0.03, 0.1, 0.052)), *d.limb((0.08, 0.0, 0.88, 0.1), (0.09, -0.02, 0.5, 0.07), (0.07, 0.02, 0.1, 0.052)),
+          (-0.11, -0.1, 0.04, 0.05, 0.11, 0.045), (0.08, -0.06, 0.04, 0.05, 0.11, 0.045),                                                                     # young man with a cloth from the shoulder to the ground
+          *d.limb((-0.2, 0.0, 1.42, 0.06), (-0.31, -0.03, 1.16, 0.05), (-0.09, -0.19, 1.14, 0.04)), *d.limb((0.2, 0.0, 1.42, 0.06), (0.32, -0.02, 1.2, 0.05), (0.1, -0.19, 1.32, 0.04)),
+          *d.limb((0.2, 0.06, 1.44, 0.06), (0.26, 0.03, 0.95, 0.075), (0.28, 0.04, 0.45, 0.085), (0.3, 0.05, 0.05, 0.11)), *d.limb((0.15, 0.08, 1.35, 0.05), (0.17, 0.06, 0.7, 0.07), (0.18, 0.06, 0.05, 0.1)), *d.limb((0.3, -0.06, 1.1, 0.03), (0.33, -0.06, 0.5, 0.035), (0.37, -0.06, 0.05, 0.04))]
+
+
 def figure(k, x, y, z, side):
-    """Standing figure of stone, about life size and a quarter: long robe, trunk, head, one arm before the breast. The left one leans a little."""
-    n = 8 if k.lod == 0 else 5
-    with k.at(x, y, z), k.use("figure"):
-        k.box(0.6, 0.56, 0.14, 0, 0, 0)
-        w = 1.0 if side < 0 else 0.88
-        k.lathe([(0.27 * w, 0.14), (0.3 * w, 0.5), (0.26 * w, 1.05), (0.25 * w, 1.25), (0.33 * w, 1.62), (0.27 * w, 1.84), (0.1, 1.95), (0.09, 2.02)], n, 0, 0, crease=60)
-        k.lathe([(0.0, 1.98), (0.1, 2.02), (0.135, 2.15), (0.11, 2.28), (0.0, 2.34)], n - 2 if k.lod == 0 else 4, 0, -0.02)
-        if k.lod == 0:
-            for s in (-1, 1):
-                k.tube([(s * 0.32, 0, 1.74), (s * 0.38, -0.08, 1.4), (-s * 0.02, -0.34, 1.3 + 0.08 * s)], 0.075, 5)
-            k.box(0.12, 0.12, 0.9, side * 0.3, -0.26, 0.14)
+    """The two figures of stone beside the clock, 2.3 m high on a low block: craftsman on the left, trader on the right."""
+    with k.use("figure"):
+        k.box(0.62, 0.62, 0.12, x, y, z)
+        d.person(k, SMITH if side < 0 else TRADER, 2.3, x, y + 0.02, z + 0.12, yaw=4 * side, tris=1300 if k.lod == 0 else 160, res=0.026 if k.lod == 0 else 0.06, smooth=0.3)
 
 
 def porch(k):
@@ -368,14 +412,14 @@ def porch(k):
             with k.use("shop"):
                 k.wall(1, 1, (), outline=s8.box_poly(-6.0, 0.0, 6.0, BAND))
             if k.lod == 0:
-                with k.use("frame"):
+                with k.use("oak"):
                     for x in (-4.6, -3.1, -1.7, -0.85, 0.0, 0.85, 1.7, 3.1, 4.6):
                         k.box(0.09, 0.16, BAND - 0.09 if abs(x) not in (0.0, 0.85) else 2.65, x, -0.06, 0.09)
                     k.box(3.4, 0.2, 0.12, 0, -0.06, 2.7, bottom=True)
         if k.lod == 0:                                                 # show cases on the side walls
             for s in (-1, 1):
                 with k.along((s * 6.0, 2.6 - s * 0.7), (s * 6.0, 2.6 + s * 0.7)) as L:
-                    with k.use("frame"):
+                    with k.use("oak"):
                         k.box(L, 0.12, 2.3, L / 2, -0.04, 0.5, bottom=True)
                     with k.use("case"):
                         k.face([(0.1, -0.11, 0.62), (L - 0.1, -0.11, 0.62), (L - 0.1, -0.11, 2.7), (0.1, -0.11, 2.7)])
@@ -387,42 +431,58 @@ def porch(k):
 
 
 def lantern(k, x, y, z, arm=False):
-    """Eight-sided lantern of pierced brass; the lower half is darker because of the pattern."""
-    with k.use("lantern"):
-        k.lathe([(0.13, z - 0.72), (0.13, z - 0.01), (0.0, z)], 8 if k.lod == 0 else 5, x, y, crease=20)
-    if k.lod == 0:
-        with k.use("iron"):
-            k.lathe([(0.0, z - 0.74), (0.135, z - 0.74), (0.135, z - 0.5)], 8, x, y, crease=20)
-            if arm:
-                k.box(0.07, -y, 0.07, x, y / 2, z + 0.03, bottom=True)
+    """Eight-sided tube of brass, 0.72 m long; the light comes through the holes of its lower half."""
+    n = 8 if k.lod == 0 else 5
+    with k.nocollide():
+        with k.use("brass"):
+            k.lathe([(0.13, z - 0.4), (0.13, z - 0.02), (0.1, z), (0.0, z)], n, x, y, crease=20)
+        with k.use("lantern"):
+            k.lathe([(0.0, z - 0.72), (0.125, z - 0.72), (0.125, z - 0.4)], n, x, y, crease=20)
+        if k.lod == 0:
+            with k.use("dark"):                                        # the holes, drawn as small dark leaves between the brass
+                for j in range(3):
+                    for i in range(8):
+                        a = math.radians(45 * i + 22.5 * (j % 2))
+                        c, t, r = math.cos(a), math.sin(a), 0.128 if j % 2 else 0.124
+                        k.face([(x + r * c - 0.022 * t, y + r * t + 0.022 * c, z - 0.66 + 0.1 * j), (x + r * c, y + r * t, z - 0.7 + 0.1 * j), (x + r * c + 0.022 * t, y + r * t - 0.022 * c, z - 0.66 + 0.1 * j), (x + r * c, y + r * t, z - 0.62 + 0.1 * j)][::-1])
+            with k.use("iron"):
+                if arm:
+                    k.box(0.06, -y + 0.1, 0.06, x, y / 2 - 0.03, z + 0.03, bottom=True); k.box(0.16, 0.08, 0.3, x, -0.04, z - 0.1, bottom=True)
+                else:
+                    k.box(0.04, 0.04, 0.2, x, y, z)
     if arm and abs(x) in (8.97,) or not arm and abs(x) in (0.0, 3.65):
         k.lamp(x, y - 0.1, z - 0.95, 6.0)
 
 
 def shop(k, s):
-    """Bronze front of the shop in a wing: door in the middle, show cases on both sides, a toothed upper edge."""
-    with k.use("bronze"):
-        for a, b in ((6.33, 7.87), (10.19, W)):
-            a, b = sorted((s * a, s * b))
-            k.box(b - a, 0.22, 5.0, (a + b) / 2, 0.0, -1.5)
+    """Front of the shop in a wing: golden brown glazed tiles with a stepped upper edge, door with two leaves of oak in the middle, show cases on both sides."""
+    for a, b in ((6.33, 7.87), (10.19, W)):
+        a, b = sorted((s * a, s * b))
+        with k.use("bronze"):
+            k.box(b - a, 0.22, 4.5, (a + b) / 2, 0.0, -1.5)
             if k.lod == 0:
-                n = 4
-                for i in range(n):
-                    k.box((b - a) / n * 0.55, 0.3, 0.2, a + (b - a) * (i + 0.5) / n, 0.0, 3.05 - 0.12 * (i % 2), bottom=True)
+                n, w = 9, (b - a) / 9
+                for i in range(n):                                     # steps of the upper edge
+                    h = (0.16, 0.34, 0.34, 0.5, 0.5, 0.5, 0.34, 0.34, 0.16)[i]
+                    k.box(w, 0.22 + 0.06 * (h > 0.4), h, a + w * (i + 0.5), 0.0, 3.0)
+                k.box(b - a, 0.3, 0.07, (a + b) / 2, 0.0, 2.93, bottom=True)
+            else:
+                k.box(b - a, 0.22, 0.4, (a + b) / 2, 0.0, 3.0)
+        with k.use("granite"):
+            k.box(b - a + 0.02, 0.26, 1.72, (a + b) / 2, 0.0, -1.5)
     with k.at(s * 9.03, 0.45):
         with k.use("shop"):
             k.wall(1, 1, (), outline=s8.box_poly(-1.16, 0.0, 1.16, 3.5))
-        with k.use("frame"):
-            if k.lod == 0:
-                for x in (-1.1, -0.06, 0.06, 1.1):
-                    k.box(0.1, 0.12, 3.4, x, -0.04, 0.05)
-                k.box(2.3, 0.14, 0.12, 0, -0.04, 3.38, bottom=True)
+        frame = s8.box_poly(-1.16, 0.06, 1.16, 3.5)
+        d.lattice(k, frame, shapely.union_all([s8.box_poly(x0, 0.3, x1, 2.55) for x0, x1 in ((-1.0, -0.62), (-0.5, -0.1), (0.1, 0.5), (0.62, 1.0))] + [s8.box_poly(x0, 2.68, x1, 3.4) for x0, x1 in ((-1.0, -0.1), (0.1, 1.0))]), 0.0, 0.1, "oak")
         with k.use("granite"):
             k.box(2.3, 0.5, 1.56, 0, -0.2, -1.5)
     for a, b in ((6.5, 7.72), (10.4, 11.5)):
         a, b = sorted((s * a, s * b))
-        with k.use("frame"):
+        with k.use("oak"):
             k.box(b - a, 0.24, 2.6, (a + b) / 2, -0.13, 0.22, bottom=True)
+            if k.lod == 0:
+                k.box(b - a + 0.1, 0.32, 0.07, (a + b) / 2, -0.13, 2.82, bottom=True)
         with k.use("case"):
             k.face([(a + 0.12, -0.26, 0.36), (b - 0.12, -0.26, 0.36), (b - 0.12, -0.26, 2.68), (a + 0.12, -0.26, 2.68)])
 
@@ -438,12 +498,14 @@ def crown(k):
             body = s8.box_poly(a, 19.6, b, EAVE - 0.5)
             ops = [rect(s * x, z, 0.92, 1.8) for x in (6.78, 8.3, 9.85) for z in (20.4, 22.6) if not (x < 7 and z < 21)]
             with k.use("stone" if k.lod == 2 else "smooth"):
-                k.wall(1, 1, ops if k.lod < 2 else (), 0.25, outline=body, glass="small")
+                k.wall(1, 1, ops if k.lod < 2 else (), 0.25, outline=body, glass=d.pane(k, "small"))
+                for o in ops:
+                    d.casement(k, o, 0.25, "frame", (0.5,), ((0.6, 0.03), (1.2, 0.05)), w=0.07, bar=0.05, out=0.06, sides=False)
                 if k.lod < 2:
                     for x in (7.54, 9.08, 10.75):
                         k.box(0.42, 0.26, 4.1, s * x, -0.05, 20.35)
             if k.lod == 2:
-                q.panes(k, [(s * x, 22.3 if x < 7 else 20.5, 0.9, 2.0 if x < 7 else 3.8) for x in (6.9, 8.3, 9.85)], -0.08, "small")
+                q.panes(k, [(s * x, 22.3 if x < 7 else 20.5, 0.9, 2.0 if x < 7 else 3.8) for x in (6.9, 8.3, 9.85)], -0.08, "small_far")
             if k.lod == 0:
                 with k.use("smooth"):
                     for i in range(14):                                # teeth under the cornice
@@ -471,12 +533,19 @@ def crown(k):
     if k.lod == 0:
         with k.use("iron"):
             k.fence([(a + 0.1, y1 + 0.2), (b - 0.1, y1 + 0.2)], 1.05, RIDGE + 0.1, step=0.45, post=2.6)
-    with k.use("green"):                                               # plants of the roof garden
-        rng = np.random.default_rng(39)
-        for i in range(12 if k.lod == 0 else 6 if k.lod == 1 else 0):
-            x = a + 0.8 + (2 * W - 1.6) * (i + rng.uniform(0.1, 0.9)) / (12 if k.lod == 0 else 6)
-            r = rng.uniform(0.3, 0.55)
-            k.lathe([(0.0, RIDGE + 0.1), (r, RIDGE + 0.45), (r * 0.8, RIDGE + 0.85), (0.0, RIDGE + 0.8 + r)], 5, x, y1 + 0.55)
+    rng = np.random.default_rng(39)
+    count = 30 if k.lod == 0 else 8 if k.lod == 1 else 0
+    for i in range(count):                                             # plants of the roof garden behind the railing
+        x = a + 0.7 + (2 * W - 1.4) * (i + rng.uniform(0.2, 0.8)) / count
+        r, h = rng.uniform(0.22, 0.5), rng.uniform(0.5, 1.15)
+        with k.use("green" if i % 3 else "leaves"):
+            k.lathe([(0.0, RIDGE + 0.15), (r * 0.8, RIDGE + 0.2 + h * 0.25), (r, RIDGE + 0.2 + h * 0.6), (0.0, RIDGE + 0.25 + h)], 5, x, y1 + rng.uniform(0.5, 1.1), crease=50)
+    if k.lod < 2:
+        with k.use("chimney"):                                         # red stair house on the terrace
+            k.box(3.4, 2.4, 2.5, AX + 8.4, y1 + 3.4, RIDGE - 0.5)
+        with k.use("iron"), k.nocollide():                             # two thin rods at the ends of the roof
+            for x in (a + 0.25, b - 0.25):
+                k.beam((x, y1 + 0.3, RIDGE), (x, y1 + 0.3, RIDGE + 6.0), 0.05 if k.lod == 0 else 0.09)
 
 
 # ---- behind -----------------------------------------------------------------------------------------------------------------------------------
@@ -528,11 +597,11 @@ def back_front(k):
         with k.use("back"):
             if k.lod == 2:
                 k.wall(L, 21.1, (), 0, 0, -1.5)
-                q.panes(k, [*((x, 6.5, 2.2, 4.3) for x in xs), *((x, 12.75, 1.15, 1.0) for x in xs), *((x, 0.4, 2.1, 3.2) for x in xs)], -0.08, "small")
+                q.panes(k, [*((x, 6.5, 2.2, 4.3) for x in xs), *((x, 12.75, 1.15, 1.0) for x in xs), *((x, 0.4, 2.1, 3.2) for x in xs)], -0.08, "small_far")
                 with q.keep(k):
                     k.sweep([(0.0, 15.2), (0.7, 16.7), (-0.4, 16.8)], [(0, 0), (L, 0)])
                 return
-            k.wall(L, 21.1, ops, 0.35, 0, -1.5, glass="small", door="bronze")
+            k.wall(L, 21.1, ops, 0.35, 0, -1.5, glass="small_far", door="bronze")
             with q.keep(k):
                 k.sweep([(0, 15.15), (0.12, 15.2), (0.12, 15.75), (0.3, 15.95), (0.62, 16.15), (0.7, 16.4), (0.7, 16.55), (-0.3, 16.75)], [(0, 0), (L, 0)], caps=True)
                 k.sweep([(0, 5.35), (0.2, 5.45), (0.24, 5.7), (0.0, 5.8)], [(0, 0), (L, 0)], caps=True)
