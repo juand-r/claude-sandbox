@@ -2,8 +2,8 @@
 
 Looked at: "Liberty Square Interactive Fountain (01).jpg" and "(06).jpg", Vasyatka1, 17 August 2019, CC BY-SA 4.0, for looking only.  Outline of the map: w223261686.
 Known: no basin, no rim: the floor is the pavement of the square, wet and darker; dark slots with gratings; foaming jets close to each other, about 1 m high, along the sides, open at the corners.
-Guessed: the distance of the jets (0.33 m), the gaps in the middle of the sides and the row across the middle.
-One can skate through the jets: they are not in the collision mesh.  The pavement under it is made in ground_sources.py (flat_fountain).
+Guessed: the distance of the jets (0.27 m), the gaps in the middle of the sides and the row across the middle.
+One can skate through the jets: only the slots are in the collision mesh.  The pavement under it is made in ground_sources.py (flat_fountain).
 Local frame: x east, y north, z = 0 is the pavement in the middle; the pavement falls by 14 cm to the east, so the jets stand on the plane through the four corners (FLOOR).
 """
 import math
@@ -15,13 +15,15 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import shared_g7 as s  # noqa: E402
+from music_fountain import jet  # noqa: E402
 
 CORNERS = np.array([(779.6, 574.4), (781.9, 559.2), (801.4, 562.1), (799.1, 577.3)])   # east, north
 E, N = CORNERS.mean(0)
 FLOOR = np.array([106.052, 106.081, 105.946, 105.948])                                 # packlib.Terrain().height at the corners
 GROUND = float(FLOOR.mean())
-STEP, HIGH = 0.33, (0.75, 1.15)                                                        # distance of the jets; lowest and highest
+STEP, HIGH = 0.27, (0.7, 1.1)                                                        # distance of the jets; lowest and highest
 OPEN = 1.5                                                                             # m free of jets at each corner
+THICK = 0.13                                                                           # how far the drops fly from the middle of a jet
 GAP = 1.3                                                                              # half of the way in, in the middle of a side
 
 
@@ -44,27 +46,22 @@ def rows():
 def build(k):
     k.min = 0                                                                          # the kit would leave out the jets at the coarser levels: they are thinner than its limit
     k.material("slot", "#26282a", rough=0.55, vary=0.1)
-    k.material("spray", "#dfe6e7", rough=0.3, vary=0.12)
+    k.material("spray", "#eaf1f3", rough=0.5, vary=0.05)
+    k.material("foam", "#dfeaec", rough=0.8, vary=0.15)
     rng = np.random.default_rng(2010)
     for a, b, gate in rows():
         L = np.linalg.norm(b - a)
         yaw = math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
         tilt = (floor(b) - floor(a)) / L
         with k.at(*((a + b) / 2), floor((a + b) / 2), yaw=yaw):
-            with k.use("slot"), k.nocollide():
+            with k.use("slot"):
                 k.mesh(np.array([(x, y, tilt * x + 0.012) for x, y in ((-L / 2, -0.14), (L / 2, -0.14), (L / 2, 0.14), (-L / 2, 0.14))]), np.array([(0, 1, 2), (0, 2, 3)]))
             n = int(L / STEP)
-            heights = rng.uniform(*HIGH, n)
-            with k.use("spray"), k.nocollide():
-                for i in range(n):
-                    x = (i + 0.5) * L / n - L / 2
-                    if gate is not None and abs(x) < GAP or k.lod == 1 and i % 2 or k.lod == 2 and i % 3:
-                        continue
-                    h, wide, z = heights[i], (1.0, 1.5, 2.1)[k.lod], tilt * x
-                    foam = [(0.05 * wide, z), (0.045 * wide, z + h * 0.45), (0.085 * wide, z + h * 0.78), (0.07 * wide, z + h * 0.94), (0, z + h)]
-                    k.lathe(foam if k.lod == 0 else foam[:1] + foam[2:3] + foam[4:], (6, 4, 3)[k.lod], x, 0.0)
-                    if k.lod == 0:                                                     # white water at the foot
-                        k.lathe([(0.17, z + 0.014), (0.10, z + 0.05), (0, z + 0.06)], 6, x, 0.0)
+            for i, h in enumerate(rng.uniform(*HIGH, n)):
+                x = (i + 0.5) * L / n - L / 2
+                if gate is None or abs(x) > GAP:
+                    if not k.lod or i % (k.lod + 1) == 0:
+                        jet(k, x, 0, tilt * x, h, THICK)
 
 
 if __name__ == "__main__":

@@ -244,6 +244,8 @@ For another city choose in this order. Take 40 to 60, not 106 (inferred: the fir
 brick. A brick house looks possible, so the pictures raised no doubt; it came out only when one photograph of the square was laid beside the picture of the game. So for each of the 20 best-known squares and crossings: take one photograph from eye level, draw the
 game from the same place, and go from house to house. Each one that is wrong gets a model if it is the face of the square, otherwise one entry in `landmark_facades` of `docs/facades.json` (ten minutes each).
 
+**Look at the houses on squares without a carriageway.** The rule "a wall that looks at a street gets the front" used only roads at first. On a square for people on foot no road runs along the houses, so 304 houses had a blank brick fire wall or the galleries of a courtyard on the side that everybody sees, among them most of the busiest square of restaurants in the city, and café signs hung on bare brick. Paved squares count as streets now (`squares()` in `buildings_walls.py`, test `tests/walls_front_test.py`). In another city look at two or three such squares before all houses are packed.
+
 ### What is collected for each
 
 `docs/landmarks.json` holds for each building: map ids, origin, front direction, ground levels, dimensions with source, colours, photographs with maker and licence, neighbours, what must not be missing (`must`), what is unknown (`gaps`). In all: 339 dimensions, 164 heights measured on photographs, 203 colours, 1,232 photographs. How far each kind of source can be trusted is in [the page on landmarks](../sources/landmarks.md). Heights read from one photograph were mostly too high, by 5 % in the middle case.
