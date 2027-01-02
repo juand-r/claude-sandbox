@@ -28,6 +28,7 @@ from landmarks import shared_known_city as v  # noqa: E402
 ID = "w24711190"
 E, N, FRONT = 1340.947, -774.336, 349
 H, D, MX, MY = 12.76, 10.25, 4.25, -0.5                             # half width and depth of the front block; half width and plane of the middle
+STRIP = 0.42                                                         # height of the limestone at the ground
 P0, CAP1, FR1, K1, C1 = 2.4, 15.6, 16.9, 18.7, 19.73                # plinth, capitals, frieze, cornice of the lower storey
 P2, CAP2, FR2, K2, C2 = 21.1, 27.25, 28.55, 29.2, 29.92             # pedestals, capitals, frieze, cornice of the upper storey
 TIP, U, T, TY = 33.3, 9.29, 3.57, 3.5                               # gable; middle and half width of the towers
@@ -52,8 +53,9 @@ def materials(k):
     k.material("robe", "#332f2c", rough=0.6, vary=0.12, pattern="corrugated", size=(0.1, 1.0), strength=1.2)
     k.material("cloak", "#c9c4ba", vary=0.1, pattern="corrugated", size=(0.1, 1.0), strength=1.2)
     k.material("sash", "#6b4636", rough=0.6, vary=0.08)
-    k.material("plinth", "#8f8778", pattern="ashlar", size=(1.4, 0.6), line=0.02, color2="#6f685b", vary=0.16)
-    k.material("glass", "#4a4f50", rough=0.16, kind="window", pattern="panes", size=(0.42, 0.5), color2="#2c2622", line=0.045, lit=0.3)
+    k.material("foot", "#b9a394", rough=0.7, pattern="ashlar", size=(1.1, 0.6), line=0.012, color2="#8d7a6d", vary=0.14)   # reddish limestone at the ground
+    k.material("portal", "#a89b85", rough=v.PAINT, vary=0.14)                          # bare stone, darker than the painted front
+    k.material("glass", "#4a4f50", rough=0.16, kind="window", pattern="panes", size=(0.42, 0.5), color2="#54382a", line=0.05, lit=0.3)
     k.material("louvre", "#583a2d", pattern="planks", size=(5.0, 0.2), line=0.06, color2="#241712", vary=0.12)
     k.material("door", "#43291c", rough=0.5, pattern="paving", size=(0.55, 0.9), line=0.06, color2="#2a1911", vary=0.12)
     k.material("green", "#7ba38e", rough=0.6, metal=0.15, pattern="seams", size=(0.55, 0.8), line=0.025, color2="#56786a", vary=0.18)
@@ -137,6 +139,27 @@ def dress(k, op, info):
         wave_hood(k, x, z1 + 0.42, w + 1.5, 0.5, 0.3, hood * 0.55)
 
 
+def plinth(k, a, b, pil):
+    """Plinth from a to b as in the street photographs of 2026: pale plaster with sunk lines, a moulding of stone above, a strip of reddish limestone at the ground."""
+    if k.lod == 2:
+        with k.use("grey"):
+            v.plane(k, s8.box_poly(a, v.FOOT, b, P0), -0.05)
+        return
+    with k.use("grey"):
+        s8.block(k, a, b, STRIP, P0 - 0.34, 0.5)
+    with k.use("foot"):
+        s8.block(k, a, b, v.FOOT, STRIP, 0.56)
+    with k.use("dark"):
+        s8.block(k, a, b, P0 - 0.34, P0 - 0.16, 0.58); s8.block(k, a, b, P0 - 0.16, P0, 0.5)
+    if k.lod == 0:
+        ends = sorted({a, b, *(x for p in pil for x in p)})
+        with k.use("groove"):
+            for p, q in zip(ends, ends[1:]):
+                if q - p > 1.0:
+                    f = s8.box_poly(p + 0.22, STRIP + 0.2, q - 0.22, P0 - 0.52)
+                    v.plane(k, f.difference(f.buffer(-0.05, join_style="mitre")), -0.51)
+
+
 def tower_wall(k, L, cx, pil, side=False, near=True):
     """Both storeys of a tower: a window in each of three rows between pilasters. cx: middle of the windows; pil: pilasters (from, to) in the lower storey."""
     m = lambda n: "blind2" if side else n
@@ -151,8 +174,7 @@ def tower_wall(k, L, cx, pil, side=False, near=True):
     for p, q in pil:
         pilaster(k, p, q, P0, CAP1, FR1, "grey", "dark", 0.85, "grey")
         pilaster(k, p + 0.06, q - 0.06, C1, CAP2, FR2, "light", "dark" if q - p > 2 else "pale", P2 - C1, "pale")
-    with k.use("plinth"):
-        s8.block(k, 0, L, v.FOOT, P0, 0.5) if k.lod < 2 else v.plane(k, s8.box_poly(0, v.FOOT, L, P0), -0.05)
+    plinth(k, 0, L, pil)
     if k.lod == 2:
         with k.use("dark"):
             v.plane(k, s8.box_poly(0, FR1 + 0.6, L, C1), -0.1); v.plane(k, s8.box_poly(0, FR2 + 0.2, L, C2), -0.1)
@@ -184,28 +206,27 @@ def middle(k):
         for s in (-1, 1):
             p, q = sorted((s * 2.2, s * 4.2))
             pilaster(k, p, q, P0, CAP1, FR1, "grey", "dark", 0.85, "grey"); pilaster(k, p + 0.06, q - 0.06, C1, CAP2, FR2, "light", "pale", P2 - C1, "pale")
-        with k.use("plinth"):
-            for s in (-1, 1):
-                p, q = sorted((s * 1.9, s * MX))
-                s8.block(k, p, q, v.FOOT, P0, 0.5) if k.lod < 2 else v.plane(k, s8.box_poly(p, v.FOOT, q, P0), -0.05)
+        for s in (-1, 1):
+            plinth(k, *sorted((s * 1.9, s * MX)), [])
         if k.lod == 2:
             with k.use("dark"):
                 v.plane(k, s8.box_poly(-MX, FR1 + 0.6, MX, C1), -0.1); v.plane(k, s8.box_poly(-MX, FR2 + 0.2, MX, C2), -0.1)
         portal(k)
-    with k.use("ochre" if k.lod < 2 else "light"):                  # slanting pieces between the middle and the towers
-        for s in (-1, 1):
-            a = [(s * 4.9, 0, v.FOOT), (s * MX, MY, v.FOOT), (s * MX, MY, C2), (s * 4.9, 0, C2)]
-            k.face(a if s < 0 else a[::-1])
+    for s in (-1, 1):                                               # slanting pieces between the middle and the towers
+        for mat, z0, z1 in (("foot", v.FOOT, STRIP), ("grey", STRIP, P0), ("ochre", P0, C2)) if k.lod < 2 else (("light", v.FOOT, C2),):
+            a = [(s * 4.9, 0, z0), (s * MX, MY, z0), (s * MX, MY, z1), (s * 4.9, 0, z1)]
+            with k.use(mat):
+                k.face(a if s < 0 else a[::-1])
     gable(k)
 
 
 def portal(k):
-    """Portal of stone with two pairs of columns, a balustrade and three figures (only its outline is known)."""
+    """Portal of stone with two pairs of columns, a balustrade and three figures (street photographs of March and April 2026 show its colour and outline, not its carving)."""
     if k.lod == 2:
-        with k.use("light"):
+        with k.use("portal"):
             k.box(6.6, 1.2, 1.2, 0, -0.6, 5.0)
         return
-    with k.use("light"):
+    with k.use("portal"):
         for s in (-1, 1):
             k.box(1.9, 1.3, 1.1 - v.FOOT, s * 2.35, -0.65, v.FOOT)
             for x in (1.85, 2.85):
@@ -220,7 +241,7 @@ def portal(k):
                 k.box(0.7, 0.7, 0.75, s * 2.9, -0.75, 5.85)
                 s8.urn(k, 1.2, s * 2.9, -0.75, 6.6)
             s8.relief(k, [(-2.2, 5.85), (2.2, 5.85), (1.9, 6.5), (0.8, 6.6), (0, 7.0), (-0.8, 6.6), (-1.9, 6.5)], 0.7)
-            v.figure(k, 0, -0.55, 6.6, 1.6, "madonna", 0, 1, "light", "cloak", "gold", tris=420)
+            v.figure(k, 0, -0.55, 6.6, 1.6, "madonna", 0, 1, "portal", "portal", "gold", tris=420)
 
 
 def gable(k):
