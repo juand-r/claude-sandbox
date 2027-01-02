@@ -5,7 +5,7 @@ Mind holds the plans as trainable numbers and repeats the way from sounds to mov
 import math, os, sys, time
 import numpy as np, torch, torch.nn as nn, torch.nn.functional as tf
 import motor as m, talk
-from inner import Inner, SCALE, SIDE, option, room
+from inner import Inner, SCALE, SIDE, option, room, material, controls
 from motor import v
 from net import Listener
 
@@ -34,25 +34,26 @@ class Mind(nn.Module):
         so that only plans count which still work when they are not hit exactly"""
         h = torch.tanh(self.C["before"][b["prev"]] + self.C["after"][b["next"]] + b["dur"][..., None] * self.C["time"]); x = self.x[b["ix"]] + torch.einsum("bsr,bsrn->bsn", h, self.C["own"][b["ix"]])
         if jitter: x = x + jitter * torch.randn_like(x)
-        t0, t1, w, d = (torch.gather(x, 2, a[b["ix"]]) for a in self.at); t0, t1, w, d = t0.clamp(-.05, 1.05), t1.clamp(-.05, 1.05), torch.exp(3 * w.clamp(-1.2, 1.2)) * b["real"][..., None], .05 * d.clamp(-1.2, 1.2)
+        t0, t1, w, d = (torch.gather(x, 2, a[b["ix"]]) for a in self.at); t1 = torch.where(b["held"][..., None] > 0, t0, t1); t0, t1, w, d = t0.clamp(-.05, 1.05), t1.clamp(-.05, 1.05), torch.exp(3 * w.clamp(-1.2, 1.2)) * b["real"][..., None], .05 * d.clamp(-1.2, 1.2)
         t, on, off = b["t"], b["on"], b["off"]; a_on, g_on = on + d[..., 0], on + d[..., 2]; a_off, g_off = torch.maximum(off + d[..., 1], a_on + .01), torch.maximum(off + d[..., 3], g_on + .01)
         away = lambda p, q: torch.relu(torch.maximum(p[..., None] - t, t - q[..., None])); out = torch.stack([away(a_on, a_off)] * m.GLO + [away(g_on, g_off)], -1)                      # [B, S, F, NA]
         k = w[:, :, None] * torch.exp(-out / torch.exp(self.fade)) + 1e-9 * b["real"][..., None, None]; goal = t0[:, :, None] + (t1 - t0)[:, :, None] * b["ramp"][..., None]; y = ((k * goal).sum(1) / k.sum(1)).transpose(1, 2)
-        return tf.conv1d(tf.pad(y, (6, 6), mode="replicate"), self.ker, groups=m.NA).transpose(1, 2), x
+        y = tf.conv1d(tf.pad(y, (6, 6), mode="replicate"), self.ker, groups=m.NA).transpose(1, 2); return torch.cat([y[:, :, :m.GLO], y[:, :, m.GLO:] + b["folds"][..., None]], 2), x
 
 
 def gather(U):
-    """Utterances (phones, bounds, pitch, pressure) -> padded tensors"""
-    B, S, F = len(U), max(len(u[0]) for u in U), max(len(u[2]) for u in U); F += F % 2; z = lambda *s: np.zeros((B,) + s, np.float32); I = lambda: np.zeros((B, S), np.int64); ix, ph, pr, nx = I(), I(), I(), I(); du, on, off, real, sound = z(S), z(S), z(S), z(S), z(S); f0, pl = z(F), z(F); mid = z(S, F // 2)
+    """Utterances (phones, bounds, pitch, pressure, extras of a song or None) -> padded tensors"""
+    B, S, F = len(U), max(len(u[0]) for u in U), max(len(u[2]) for u in U); F += F % 2; z = lambda *s: np.zeros((B,) + s, np.float32); I = lambda: np.zeros((B, S), np.int64); ix, ph, pr, nx = I(), I(), I(), I(); du, on, off, real, sound = z(S), z(S), z(S), z(S), z(S); f0, pl, folds, held = z(F), z(F), z(F), z(S); mid = z(S, F // 2)
     on += 1e3; off += 1e3 + 1
-    for i, (p, bo, f, lev) in enumerate(U):
+    for i, (p, bo, f, lev, extra) in enumerate(U):
         n = len(p); ph[i, :n] = p; ix[i, :n] = m.plan_index(p); pr[i, 1:n] = p[:-1]; nx[i, :n - 1] = p[1:]; du[i, :n] = np.clip(np.log(np.maximum(np.diff(bo), .02) / .08), -1.2, 1.2); on[i, :n], off[i, :n] = bo[:-1], bo[1:]; real[i, :n] = 1; sound[i, :n] = p > 0
-        f0[i] = np.r_[f, np.full(F - len(f), f[-1])]; pl[i, :len(f)] = m.breath(bo, list(p), len(f), lev)
+        f0[i] = np.r_[f, np.full(F - len(f), f[-1])]; pl[i, :len(f)] = m.breath(bo, list(p), len(f), lev) if extra is None else extra["lungs"]
+        if extra is not None: folds[i, :len(f)] = extra["folds"]; held[i, :n] = extra["held"]
         for s in range(n):                                                      # the frames of 10 ms in the middle of the sound, as in hear.credit
             a, e = bo[s], bo[s + 1]; j0 = int(np.ceil((a + .25 * (e - a) - .005) / .01)); j1 = int(np.floor((a + .9 * (e - a) - .005) / .01)) + 1
             if j1 <= j0: j0 = int(round(((a + e) / 2 - .005) / .01)); j1 = j0 + 1
             j0, j1 = max(0, min(j0, F // 2 - 1)), max(1, min(j1, F // 2)); mid[i, s, j0:j1] = 1 / (j1 - j0)
-    t = (np.arange(F, dtype=np.float32) + .5) / v.FPS; q = np.clip(((t - on[..., None]) / (off - on)[..., None] - .3) / .45, 0, 1); d = dict(ix=ix, ph=ph, prev=pr, next=nx, dur=du, on=on, off=off, real=real, sound=sound, f0=(np.log(np.maximum(f0, 40) / 120)) * SCALE[12], plu=pl * SCALE[13], mid=mid, t=t, ramp=q * q * (3 - 2 * q))
+    t = (np.arange(F, dtype=np.float32) + .5) / v.FPS; q = np.clip(((t - on[..., None]) / (off - on)[..., None] - .3) / .45, 0, 1); d = dict(ix=ix, ph=ph, prev=pr, next=nx, dur=du, on=on, off=off, real=real, sound=sound, f0=(np.log(np.maximum(f0, 40) / 120)) * SCALE[12], plu=pl * SCALE[13], mid=mid, folds=folds, held=held, t=t, ramp=q * q * (3 - 2 * q))
     return {k: torch.from_numpy(np.asarray(x, x.dtype if x.dtype == np.int64 else np.float32)) for k, x in d.items()}
 
 
@@ -88,10 +89,9 @@ def check(model, listeners, plans, n, *opt):
     """Does the imagination know which variation will be understood better? n sentences, each spoken 16 times with every sound varied, judged by the same
     listeners once from the real sound and once from the imagined spectrum; with truth, the real sound is judged by those listeners instead. Printed: correlation over all sounds, and over the variations of the same sound."""
     from ears import logmel, to16k
-    from contexts import Material
-    o = option(opt); net, ears = load(model, listeners); truth = __import__("hear").ears(o["truth"]) if "truth" in o else None; body = o.get("body", "adult"); anat, tone = m.body(body); talk._S.update(m=m, mat=Material(), body=(anat, tone)); r = np.random.default_rng(12345); pl = m.Plans.load(plans); L = [np.eye(m.size(q)) for q in range(2 * m.P)]; used = [q for q in range(1, 2 * m.P) if q != m.P and len(talk._S["mat"].exact[q]) >= 20]; A, B_, C_, D_ = [], [], [], []
+    o = option(opt); net, ears = load(model, listeners); truth = __import__("hear").ears(o["truth"]) if "truth" in o else None; anat, _, draw = material(o); r = np.random.default_rng(12345); pl = m.Plans.load(plans); L = [np.eye(m.size(q)) for q in range(2 * m.P)]; A, B_, C_, D_ = [], [], [], []
     for _ in range(int(n)):
-        ph, bo, f0, *_ = talk.own(r, m, int(r.choice(used))); lev = 9.; ix, T, W, D, Z, _ = talk.vary(m, pl, L, ph, bo, float(o.get("sigma", .08)), r); c = m.controls_from(T, W, D, ph, bo, f0, lev, pl.F); y = v.synth(c, anat, seeds=r.integers(1, 1 << 30, 16)); b = gather([(ph, bo, f0, lev)]); F = b["mid"].shape[2]
+        ph, bo, f0, lev, extra = draw(r); ix, T, W, D, Z, _ = talk.vary(m, pl, L, ph, bo, float(o.get("sigma", .08)), r); c = controls(T, W, D, ph, bo, f0, lev, pl.F, extra); y = v.synth(c, anat, seeds=r.integers(1, 1 << 30, 16)); b = gather([(ph, bo, f0, lev, extra)]); F = b["mid"].shape[2]
         S = logmel(to16k(y))[:, :, :F]; S = tf.pad(S, (0, F - S.shape[2]), value=-18.42); X = torch.tensor(np.concatenate([c, np.repeat(c[:, -1:], 2 * F - c.shape[1], 1)], 1)[:, :, :m.NA]); b = {k: (x if k == "t" else x.expand(16, *x.shape[1:])) for k, x in b.items()}; g = torch.Generator()
         with torch.no_grad(): g.manual_seed(7); k0 = verdicts(ears, S, b, g).numpy()[:, ph > 0] if not truth else np.mean([e.listen(y, ph, bo, 20)[0] for e in truth], 0)[:, ph > 0]; g.manual_seed(7); k1 = verdicts(ears, expect(net, X, b), b, g).numpy()[:, ph > 0]
         A.append(k0.ravel()); B_.append(k1.ravel()); C_.append((k0 - k0.mean(0)).ravel()); D_.append((k1 - k1.mean(0)).ravel())
@@ -101,13 +101,12 @@ def check(model, listeners, plans, n, *opt):
 def main(model, listeners, start, out, minutes, threads, *opt):
     o = option(opt); torch.set_num_threads(int(threads)); minutes, rate, B, pull = float(minutes), float(o.get("rate", .003)), int(o.get("batch", 32)), float(o.get("pull", .02)); jitter = float(o.get("jitter", .04)); import json
     net, ears = load(model, listeners)
-    from contexts import Material
-    body = o.get("body", "adult"); talk._S.update(m=m, mat=Material(), body=m.body(body)); r = np.random.default_rng(int(time.time()) % 99991); g = torch.Generator().manual_seed(1); used = [q for q in range(1, 2 * m.P) if q != m.P and len(talk._S["mat"].exact[q]) >= 20]
+    *_, draw = material(o); r = np.random.default_rng(int(time.time()) % 99991); g = torch.Generator().manual_seed(1)
     pl = m.Plans.load(start); was = json.load(open(start))["info"]; mind = Mind(pl, int(o.get("bend", 16))); first = [p.detach().clone() for p in mind.parameters()]; adam = torch.optim.Adam(mind.parameters(), rate, betas=(.9, .99)); mean = [p.detach().clone() for p in mind.parameters()]; t0 = time.time(); step, pool, tally = 0, [], []
     x0, own0 = mind.x.detach().clone(), mind.C["own"].detach().clone()
     while (fr := (time.time() - t0) / 60 / minutes) < 1:
         if not pool:                                                               # sentences of similar length together
-            U = [(u[0], u[1], u[2], r.uniform(*talk.LUNGS)) for u in (talk.own(r, m, int(r.choice(used))) for _ in range(8 * B))]; U.sort(key=lambda u: len(u[2])); pool = [U[i:i + B] for i in range(0, len(U), B)]; r.shuffle(pool)
+            U = [draw(r) for _ in range(8 * B)]; U.sort(key=lambda u: len(u[2])); pool = [U[i:i + B] for i in range(0, len(U), B)]; r.shuffle(pool)
         b = gather(pool.pop())
         for q in adam.param_groups: q["lr"] = rate * min(1, (step + 1) / 20) * .5 * (1 + math.cos(math.pi * fr)) + 1e-6
         c, x = mind(b, jitter); K = verdicts(ears, expect(net, c, b), b, g); n = b["sound"].sum(); good = (K * b["sound"]).sum() / n; stay = (((mind.x - x0) ** 2 * mind.used).sum() / mind.used.sum() + ((mind.C["own"] - own0) ** 2 * mind.used[:, None]).sum() / mind.used.sum()) / .01

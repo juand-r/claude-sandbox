@@ -55,6 +55,7 @@ ul{padding-left:1.1em;margin:.5em 0}li{margin:.35em 0}a{color:inherit;text-decor
     <form class="ask" id="ask"><input type="text" id="line" maxlength="220" autocomplete="off" aria-label="Sentence to say" value=""><button class="go" id="speak">Say it</button></form>
     <div class="bar" id="wait"><i></i></div>
     <div class="row" id="bodies" role="group" aria-label="Whose throat"></div>
+    <div class="row" id="own" role="group" aria-label="Whose movements" style="margin-top:8px" hidden></div>
     <div class="row" style="margin-top:8px"><button type="button" id="other">Another sentence</button><button type="button" id="hand" aria-pressed="false">Move it by hand</button></div>
     <div id="tune" style="margin-top:10px"><label class="sl">Pitch <input type="range" id="pitch" min="0.6" max="1.8" step="0.01" value="1"></label><label class="sl">Speed <input type="range" id="speed" min="0.6" max="1.5" step="0.01" value="1"></label></div>
     <div id="byhand" hidden><p class="small" style="margin:.2em 0">Drag the tongue, its tip, the jaw, the lips or the soft palate in the drawing. It sounds while you touch it.</p><label class="sl">Pitch <input type="range" id="hpitch" min="70" max="320" step="1" value="120"></label><label class="sl">Breath <input type="range" id="hbreath" min="0" max="18" step="0.1" value="8"></label><label class="sl">Voice <input type="range" id="hglo" min="0.12" max="1" step="0.01" value="0.3"></label><div class="row"><button type="button" id="hold" aria-pressed="false">Keep sounding</button></div></div>

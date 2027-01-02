@@ -5,7 +5,7 @@ spectrum that the small listener hears. It learns from the mouth's own sounds. B
 in which direction every plan has to move to be understood better, for many imagined sentences at once. This is the "distal teacher" of Jordan and Rumelhart (1992).
 No sound of the final voice comes from this network: it only gives advice, and the advice is tested aloud, with the real physics.
 
-usage: inner.py listen PLANS.json OUT_DIR MINUTES SEED [sigma=0.02,0.25 body=adult teachers=big.pt,big2.pt]     speak varied sentences, keep movements and spectra,
+usage: inner.py listen PLANS.json OUT_DIR MINUTES SEED [sigma=0.02,0.25 body=adult teachers=big.pt,big2.pt song=Alto]     speak varied sentences, keep movements and spectra,
                                                       and what the large listeners heard if they are given (one core)
        inner.py learn DIR[,DIR] MODEL.pt MINUTES THREADS [from=MODEL.pt width=384]     learn to predict the spectra
        inner.py standin DIR[,DIR] LISTENER.pt OUT.pt MINUTES THREADS [rate=0.001]     a copy of the small listener learns to answer like the large ones when the mouth speaks;
@@ -30,11 +30,24 @@ def features(c):
     c = np.array(c, np.float32); c[..., v.IDX["F0"]] = np.log(np.maximum(c[..., v.IDX["F0"]], 40) / 120); return ((c - CENTRE) * SCALE).astype(np.float32)
 
 
+def material(o):
+    """What is practised: sentences in the learned rhythm in one of the bodies (body=), or phrases sung by one part of the choir (song=).
+    -> anatomy, natural pitch relative to the adult, and a function that gives phones, bounds, pitch, lung pressure and, for songs, extras (rehearse.py)"""
+    if "song" in o: sys.path.insert(0, HERE + "/../sing"); from rehearse import Rehearsal; R = Rehearsal(o["song"]); return R.anat, 1., R.phrase
+    from contexts import Material
+    body = m.body(o.get("body", "adult")); talk._S.update(m=m, mat=Material(), body=body); used = [q for q in range(1, 2 * m.P) if q != m.P and len(talk._S["mat"].exact[q]) >= 20]
+    return *body, lambda r: (*talk.own(r, m, int(r.choice(used)))[:3], r.uniform(*talk.LUNGS), None)
+
+
+def controls(T, W, D, ph, bo, f0, lungs, fade, extra=None):
+    """motor.controls_from, and what a song adds: its own lung pressure and opening of the folds, and diphthongs that are held before they move"""
+    if extra is None: return m.controls_from(T, W, D, ph, bo, f0, lungs, fade)
+    T = T.copy(); T[:, extra["held"], 1] = T[:, extra["held"], 0]; c = m.controls_from(T, W, D, ph, bo, f0, lungs, fade); c[:, :, m.GLO] += extra["folds"]; c[:, :, v.IDX["PLU"]] = extra["lungs"]; return c
+
+
 def listen(plans, out, minutes, seed, *opt):
     """Sentences in the learned rhythm, each spoken 16 times with every sound varied, as in talk.py but with small and large variations"""
-    o = option(opt); lo, hi = map(float, o.get("sigma", "0.02,0.25").split(",")); r = np.random.default_rng(int(seed)); pl = m.Plans.load(plans); anat, tone = m.body(o.get("body", "adult")); os.makedirs(out, exist_ok=True); torch.set_num_threads(1)
-    from contexts import Material
-    talk._S.update(m=m, mat=Material(), body=(anat, tone)); L = [np.eye(m.size(q)) for q in range(2 * m.P)]; used = [q for q in range(1, 2 * m.P) if q != m.P and len(talk._S["mat"].exact[q]) >= 20]; t0 = time.time(); X, Y, N, k = [], [], [], 0; Pr, Lev = [], []
+    o = option(opt); lo, hi = map(float, o.get("sigma", "0.02,0.25").split(",")); r = np.random.default_rng(int(seed)); pl = m.Plans.load(plans); anat, tone, draw = material(o); os.makedirs(out, exist_ok=True); torch.set_num_threads(1); L = [np.eye(m.size(q)) for q in range(2 * m.P)]; t0 = time.time(); X, Y, N, k = [], [], [], 0; Pr, Lev = [], []
     if "teachers" in o: import hear; E = [hear.BigEar(f, int(seed), letters=False) for f in o["teachers"].split(",")]
 
     def write():
@@ -43,10 +56,10 @@ def listen(plans, out, minutes, seed, *opt):
         if Pr: np.save(f"{out}/{seed}_{k}_p.npy", np.concatenate(Pr).astype(np.float16)); np.save(f"{out}/{seed}_{k}_l.npy", np.array(Lev)); Pr, Lev = [], []
         k += 1
     while time.time() - t0 < 60 * float(minutes):
-        q = int(r.choice(used)); sigma = lo * (hi / lo) ** r.uniform()
-        if r.uniform() < .75: ph, bo, f0, *_ = talk.own(r, m, q)
-        else: ph, bo, *_ = talk.sentence(r, m, q, 1.15); t = np.linspace(0, 1, int(np.ceil(bo[-1] * v.FPS))); f0 = tone * r.uniform(85, 150) * np.exp(-.25 * t)
-        ix, T, W, D, Z, _ = talk.vary(m, pl, L, ph, bo, sigma, r); fade = pl.F * np.exp(.15 * r.normal(size=(16, m.NA))); c = m.controls_from(T, W, D, ph, bo, f0, r.uniform(*talk.LUNGS), fade)
+        sigma = lo * (hi / lo) ** r.uniform(); ph, bo, f0, lungs, extra = draw(r)
+        if "song" not in o and r.uniform() < .25:                              # a quarter of the sentences with the timing of a human reader and a simple falling melody
+            ph, bo, *_ = talk.sentence(r, m, int(r.integers(1, m.P)), 1.15); t = np.linspace(0, 1, int(np.ceil(bo[-1] * v.FPS))); f0 = tone * r.uniform(85, 150) * np.exp(-.25 * t)
+        ix, T, W, D, Z, _ = talk.vary(m, pl, L, ph, bo, sigma, r); fade = pl.F * np.exp(.15 * r.normal(size=(16, m.NA))); c = controls(T, W, D, ph, bo, f0, lungs, fade, extra)
         y = v.synth(c, anat, seeds=r.integers(1, 1 << 30, 16)); F = c.shape[1] // 2; S = logmel(to16k(y))[:, :, :F].transpose(1, 2).numpy()
         for a, b in zip(features(c[:, :2 * F]), S): X.append(a); Y.append(b); N.append(F)                                  # one frame of sound for two frames of movement
         if "teachers" in o:                                                    # the two take turns; 20 ms frames, as many as fit: F // 2 for each utterance

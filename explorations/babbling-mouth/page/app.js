@@ -19,8 +19,9 @@ const wasm=()=>{ const s=atob(VOICE_WASM), b=new Uint8Array(s.length); for(let i
 const voiceOf=b=>voices[b.id]||(voices[b.id]=new Voice(module,b.anatomy));
 
 // ---------- making a sentence
+let own=true; const finished=()=>D.stages[D.stages.length-1], plansOf=(st,b)=>own&&b.plans&&st===finished()?b.plans:st.plans;       // own: a throat uses what it learned by practising itself
 async function make(text,st=stage,b=body){
-  const me=++busy, v=voiceOf(b); let plan, c; if(st.babble){ st.data=st.data||await get(st.babble); ({plan,controls:c}=babbled(st.data)); } else { plan=planSpeech(text,lex,rhythm,{pitch:b.pitch*+$('pitch').value,speed:b.speed*+$('speed').value,range:b.range||1}); if(!plan) return null; c=controlsFor(st.plans,plan,b.breath); }
+  const me=++busy, v=voiceOf(b); let plan, c; if(st.babble){ st.data=st.data||await get(st.babble); ({plan,controls:c}=babbled(st.data)); } else { plan=planSpeech(text,lex,rhythm,{pitch:b.pitch*+$('pitch').value,speed:b.speed*+$('speed').value,range:b.range||1}); if(!plan) return null; c=controlsFor(plansOf(st,b),plan,b.breath); }
   const F=plan.f0.length, inside=new Float32Array(F*NV), low=new Float32Array(NV); let out;
   const t0=performance.now(); let slice=t0;
   for(const s of v.speak(c,1,(f,p)=>{ for(let k=0;k<NV;k++){ low[k]+=.35*(p[k]-low[k]); inside[f*NV+k]=low[k]; } })){ out=s.out; if(performance.now()-slice>14){ bar(s.done); await nap(); if(me!==busy) return null; slice=performance.now(); } }
@@ -85,7 +86,8 @@ $('hand').onclick=()=>setMode(mode==='hand'?'type':'hand'); $('hold').onclick=()
 
 // ---------- controls and texts
 function pick(list,id,fn){ return list.map(o=>{ const b=document.createElement('button'); b.type='button'; b.textContent=o.name; b.setAttribute('aria-pressed',o===id()); b.onclick=()=>fn(o); return b; }); }
-function showBodies(){ $('bodies').replaceChildren(...pick(D.bodies,()=>body,b=>{ body=b; live&&(live.body=null); showBodies(); if(mode==='type') say($('line').value||D.sentences[0]); })); }
+const WAYS=[{name:"With the adult's movements"},{name:'After practice in this throat'}], again=()=>{ showBodies(); if(mode==='type') say($('line').value||D.sentences[0]); };
+function showBodies(){ $('bodies').replaceChildren(...pick(D.bodies,()=>body,b=>{ body=b; live&&(live.body=null); again(); })); $('own').hidden=!body.plans; $('own').replaceChildren(...pick(WAYS,()=>WAYS[+own],w=>{ own=w===WAYS[1]; again(); })); }
 $('ask').addEventListener('submit',e=>{ e.preventDefault(); say($('line').value); });
 let turn=0; $('other').onclick=()=>{ turn=(turn+1)%D.sentences.length; $('line').value=D.sentences[turn]; say(D.sentences[turn]); };
 const el=(tag,text,cls)=>{ const e=document.createElement(tag); if(text!==undefined) e.textContent=text; if(cls) e.className=cls; return e; };
@@ -113,7 +115,7 @@ let song=null; async function choir(){ if(!D.choir) { $('choir').closest('sectio
 
 // ---------- start
 const ready=(async()=>{
-  const v=await get('data/voice.json'); module=await wasm(); rhythm=new Rhythm(await get('data/rhythm.json')); v.stages.forEach(s=>{ if(s.plans) s.plans=v.plans[s.plans]; }); body=v.bodies[0]; stage=v.stages[v.stages.length-1]; D=v;
+  const v=await get('data/voice.json'); module=await wasm(); rhythm=new Rhythm(await get('data/rhythm.json')); [...v.stages,...v.bodies].forEach(s=>{ if(s.plans) s.plans=v.plans[s.plans]; }); body=v.bodies[0]; stage=v.stages[v.stages.length-1]; D=v;
   if(!$('line').value) $('line').value=D.sentences[0]; showBodies(); texts(); quiz(); choir(); requestAnimationFrame(tick);
   const letters=new Letters(await get('data/letters.json')); lex=new Lexicon(dictionary(await get('data/words.txt','text',n=>bar(n/D.wordsBytes))),letters); bar(0);
   document.title='The babbling mouth'; window.READY=true;

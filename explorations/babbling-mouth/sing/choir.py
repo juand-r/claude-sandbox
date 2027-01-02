@@ -27,7 +27,7 @@ def clock(beat, line):
     return 0.6 + (beat + (16 if line >= 2 else 0)) * BEAT + line * (HOLD * BEAT + BREATHE)
 
 
-def lay_out(voice, r, spread):
+def lay_out(voice, r, spread, clock=clock):
     """Syllables -> phones with times. Vowels start on the beat; consonants borrow time from the note before."""
     ph, st, fade = [0], [0.0], [0]; marks = []
     vowel = lambda q: q[-1].isdigit() or q in m.VOWELS
@@ -49,17 +49,19 @@ def lay_out(voice, r, spread):
     return np.array(ph), np.array(st), marks
 
 
-def sing(pl, name, voice, seed, solo=False):
-    """-> controls [frames, NCTL], anatomy"""
-    r = np.random.default_rng(seed); p = dict(PARTS[name]); level, glo = p.pop("level"), p.pop("glo"); p.pop("pan"); p.pop("gain")
-    size = 1 + r.normal(0, .02); anat = v.adult().copy(**{k: q * (size * (1 + r.normal(0, .012)) if k in ("pharynx", "oral", "depth", "nose") else 1 + r.normal(0, .03)) for k, q in p.items()})
-    anat.tremor = 0.8
-    ph, st, marks = lay_out(voice, r, 0.0 if solo else 0.012); keep = np.r_[True, np.diff(st) > 1e-6]                       # drop empty segments
-    ph, st = ph[keep], np.maximum.accumulate(st[keep]); total = clock(48, 7) + 1.6; bounds = np.r_[st, total]; bounds[1:] = np.maximum(bounds[1:], bounds[:-1] + 0.012)
+def throat(name, r=None):
+    """-> anatomy of a singer of this part (with r: one of slightly different size), breath pressure, opening of the folds"""
+    p = dict(PARTS[name]); level, glo = p.pop("level"), p.pop("glo"); p.pop("pan"); p.pop("gain"); wide = r.normal if r is not None else lambda mean, sd: mean
+    size = 1 + wide(0, .02); anat = v.adult().copy(**{k: q * (size * (1 + wide(0, .012)) if k in ("pharynx", "oral", "depth", "nose") else 1 + wide(0, .03)) for k, q in p.items()}); anat.tremor = 0.8
+    return anat, level, glo
+
+
+def perform(name, voice, total, r, level, glo, solo=False, clock=clock):
+    """How the part is sung, apart from the movements of the mouth -> phones (negative: the held first half of a diphthong), bounds, pitch, lung pressure, extra opening of the folds"""
+    ph, st, marks = lay_out(voice, r, 0.0 if solo else 0.012, clock); keep = np.r_[True, np.diff(st) > 1e-6]                       # drop empty segments
+    ph, st = ph[keep], np.maximum.accumulate(st[keep]); bounds = np.r_[st, total]; bounds[1:] = np.maximum(bounds[1:], bounds[:-1] + 0.012)
     F = int(np.ceil(total * v.FPS)); t = (np.arange(F) + .5) / v.FPS; a = np.abs(ph)
-    T, W, D = pl.string(a, bounds); T[ph < 0, 1] = T[ph < 0, 0]                                                # held first half of a diphthong
-    c = np.empty((F, v.NCTL), np.float32); c[:, :m.NA] = m.movements(T[None], W[None], D[None], bounds, F, pl.F)[0]
-    voiced = np.array([PHONES[q] in m.VOWELS + ["M", "N", "NG", "L", "R", "W", "Y"] for q in a]); on = np.interp(t, (bounds[1:] + bounds[:-1]) / 2, voiced.astype(float)); c[:, m.GLO] += (glo - 0.30) * np.clip(on, 0, 1)
+    voiced = np.array([PHONES[q] in m.VOWELS + ["M", "N", "NG", "L", "R", "W", "Y"] for q in a]); on = np.interp(t, (bounds[1:] + bounds[:-1]) / 2, voiced.astype(float)); folds = (glo - 0.30) * np.clip(on, 0, 1)
     # melody
     note = np.full(F, np.nan)
     for i, s in enumerate(voice):
@@ -70,12 +72,19 @@ def sing(pl, name, voice, seed, solo=False):
     change = np.r_[0, np.where(np.abs(np.diff(note)) > .1)[0] + 1]; since = np.arange(F) - change[np.searchsorted(change, np.arange(F), "right") - 1]; grow = np.clip((since / v.FPS - .18) / .35, 0, 1)
     rate = r.uniform(5.2, 5.9); depth = r.uniform(.28, .42) * (.8 if name == "Bass" else 1); wob = np.cumsum(rate * (1 + .06 * np.interp(t, np.arange(0, total + 1, .5), r.normal(size=len(np.arange(0, total + 1, .5))))) / v.FPS)
     drift = np.interp(t, np.arange(0, total + 1, .7), r.normal(0, .035, len(np.arange(0, total + 1, .7))))
-    c[:, v.IDX["F0"]] = 440 * 2 ** ((smooth - 69 + (0 if solo else r.normal(0, .04)) + drift + depth * grow * np.sin(2 * np.pi * (wob + r.uniform()))) / 12)
+    pitch = 440 * 2 ** ((smooth - 69 + (0 if solo else r.normal(0, .04)) + drift + depth * grow * np.sin(2 * np.pi * (wob + r.uniform()))) / 12)
     # breath: each line swells and relaxes
     env = np.ones(F)
-    for L in range(8):
-        x0, x1 = clock(voice[[s["line"] for s in voice].index(L)]["beat"], L), clock([8, 16, 8, 16, 24, 32, 40, 48][L], L) + HOLD * BEAT; q = (t - x0) / (x1 - x0); k = (q >= -.1) & (q <= 1.02); env[k] = .86 + .22 * np.sin(np.pi * np.clip(q[k], 0, 1)) ** 1.0
-    c[:, v.IDX["PLU"]] = m.breath(bounds, list(a), F, level) * env * (1 + .012 * (note - note.mean()))
+    for L in range(voice[-1]["line"] + 1):
+        own = [s for s in voice if s["line"] == L]; x0, x1 = clock(own[0]["beat"], L), clock(own[-1]["beat"] + own[-1]["beats"], L) + HOLD * BEAT; q = (t - x0) / (x1 - x0); k = (q >= -.1) & (q <= 1.02); env[k] = .86 + .22 * np.sin(np.pi * np.clip(q[k], 0, 1)) ** 1.0
+    return ph, bounds, pitch, m.breath(bounds, list(a), F, level) * env * (1 + .012 * (note - note.mean())), folds
+
+
+def sing(pl, name, voice, seed, solo=False):
+    """-> controls [frames, NCTL], anatomy"""
+    r = np.random.default_rng(seed); anat, level, glo = throat(name, r); ph, bounds, pitch, lungs, folds = perform(name, voice, clock(48, 7) + 1.6, r, level, glo, solo); a = np.abs(ph)
+    T, W, D = pl.string(a, bounds); T[ph < 0, 1] = T[ph < 0, 0]                                                # held first half of a diphthong
+    c = np.empty((len(pitch), v.NCTL), np.float32); c[:, :m.NA] = m.movements(T[None], W[None], D[None], bounds, len(pitch), pl.F)[0]; c[:, m.GLO] += folds; c[:, v.IDX["F0"]] = pitch; c[:, v.IDX["PLU"]] = lungs
     return c, anat, bounds, ph
 
 

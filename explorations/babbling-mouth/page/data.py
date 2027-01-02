@@ -33,14 +33,24 @@ def quiz(n=150):
     used = set(final.recorded().values()); L = [t for k, l in enumerate(final.harvard()) if k not in used for t in l if re.fullmatch(r"[A-Za-z ]+\.", t)]; random.Random(1).shuffle(L); return L[:n]
 
 
+def packed(pl):
+    """Motor plans as the page expects them: always 82 rows"""
+    return {k: [[round(float(x), 4) for x in np.ravel(row)] if k != "T" else [[round(float(x), 4) for x in half] for half in row] for row in getattr(pl, k)] for k in "TWD"} | {"F": [round(float(x), 5) for x in pl.F]} | ({} if pl.C is None else {"C": {k: np.round(np.asarray(x, float), 3).tolist() if k != "own" else small(x) for k, x in pl.C.items()}}); s["plans"] = key
+
+
+def keep(plans, path):
+    key = os.path.basename(os.path.dirname(path)) + "/" + os.path.basename(path)[:-5]; plans[key] = packed(motor.Plans.load(os.path.join(ROOT, path))); return key
+
+
 def main():
     S = json.load(open(sys.argv[1])); os.makedirs(f"{HERE}/data", exist_ok=True); plans = {}
     curve = {r["plans"]: r for r in map(json.loads, open(f"{ROOT}/evaluate/results/curve.jsonl"))}
     for s in S["stages"]:
         if "plans" not in s: continue
         s["understood"] = max(0, round(100 * (1 - curve[s["curve"]]["wer"])))                       # words of 100 that the development judge got right
-        pl = motor.Plans.load(os.path.join(ROOT, s["plans"])); key = os.path.basename(os.path.dirname(s["plans"])) + "/" + os.path.basename(s["plans"])[:-5]      # always 82 rows, as the page expects
-        plans[key] = {k: [[round(float(x), 4) for x in np.ravel(row)] if k != "T" else [[round(float(x), 4) for x in half] for half in row] for row in getattr(pl, k)] for k in "TWD"} | {"F": [round(float(x), 5) for x in pl.F]} | ({} if pl.C is None else {"C": {k: np.round(np.asarray(x, float), 3).tolist() if k != "own" else small(x) for k, x in pl.C.items()}}); s["plans"] = key
+        s["plans"] = keep(plans, s["plans"])
+    for b in S["bodies"]:                                                                           # what this throat learned by practising on its own
+        if "plans" in b: b["plans"] = keep(plans, b["plans"])
     S["plans"] = plans; S["quiz"] = quiz(); S["wordsBytes"] = words(f"{HERE}/data/words.txt"); json.dump(S, open(f"{HERE}/data/voice.json", "w"), separators=(",", ":"))
     json.dump(small_rhythm(f"{ROOT}/speak/rhythm.json"), open(f"{HERE}/data/rhythm.json", "w"), separators=(",", ":")); open(f"{HERE}/data/letters.json", "w").write(open(f"{ROOT}/speak/letters.json").read())
     open(f"{HERE}/voice.wasm.js", "w").write("// engine/voice.cpp compiled by engine/build.sh wasm, as text\nconst VOICE_WASM='" + base64.b64encode(open(f"{ROOT}/engine/voice.wasm", "rb").read()).decode() + "';\n")
