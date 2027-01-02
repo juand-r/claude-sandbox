@@ -12,7 +12,7 @@ from shapely.geometry import Polygon
 import shared_14 as s14
 import shared_4 as s4
 import shared_group8 as s8
-from kit.kit import _earcut, _parts, arched
+from kit.kit import _earcut, _parts, arched, as_poly
 
 
 def crescent(x, z, w, sag, t, n=7):
@@ -187,13 +187,13 @@ def clock_cornice(k, h, z, height, out, half, rise, lid="copper"):
             k.face(q if s < 0 else [q[1], q[0], q[2]])
 
 
-def saint(k, x, z, h=2.0, y=0.05, foot=0.4, pose="robe", stone="statue", tris=420):
-    """Statue on a small block, for niches."""
+def saint(k, x, z, h=2.0, y=0.05, foot=0.4, pose="robe", stone="statue", tris=560, more=()):
+    """Statue on a small block, for niches; more: what it carries, see figure()."""
     if k.lod == 2:
         return
     with k.use(stone), k.nocollide():
         k.box(0.42 * h, 0.26 * h, foot, x, y, z)
-        k.statue(h, pose, x, y, z + foot, res=0.055, tris=tris)
+        figure(k, h, x, y, z + foot, 0, pose, [*CLOAK, *more], 0.055, tris)
 
 
 def hollow(k, x, z, w, h, mat="shadow"):
@@ -208,7 +208,10 @@ def hollow(k, x, z, w, h, mat="shadow"):
 
 
 def shield(k, x, z, r):
-    """Oval shield between scrolls, with a small crown; r: half height of the shield."""
+    """Oval shield between scrolls, with a small crown; r: half height of the shield. Near by the rounded one of cartouche()."""
+    if k.lod == 0:
+        cartouche(k, x, z, r, 0.34, True)
+        return
     s8.relief(k, Polygon([(x + 0.72 * r * math.cos(t), z + r * math.sin(t)) for t in np.linspace(0, 2 * math.pi, 9)[:-1]]), 0.34)
     for s in (-1, 1):
         for dx, dz, q in ((0.95, 0.62, 0.36), (0.85, -0.5, 0.3), (1.35, 0.1, 0.22)):
@@ -287,7 +290,11 @@ def cartouche(k, x, z, r, d=0.22, crown=False, y=0.0, wide=1.0):
     if k.lod:
         s8.relief(k, Polygon(oval(x, z, 0.9 * r * wide, 1.1 * r, 6)), d * 0.8, y)
         return
-    boss(k, oval(x, z, 0.62 * r * wide, 0.82 * r), d, y, d * 0.45)
+    boss(k, oval(x, z, 0.62 * r * wide, 0.82 * r), d * 0.66, y, d * 0.45)                       # a flat hump: a high one looks like an egg
+    if r > 0.5:                                                               # raised rim, a crossbar and a pale as on a coat of arms
+        stroke(k, [*oval(x, z, 0.62 * r * wide, 0.82 * r, 12), (x + 0.62 * r * wide, z)], 0.09 * r, d * 0.3, y - d * 0.42, (1, 1, 1))
+        stroke(k, [(x - 0.5 * r * wide, z + 0.12 * r), (x + 0.5 * r * wide, z + 0.12 * r)], 0.07 * r, d * 0.16, y - d * 0.58, (1, 1, 1))
+        stroke(k, [(x, z + 0.1 * r), (x, z - 0.72 * r)], 0.07 * r, d * 0.16, y - d * 0.58, (1, 1, 1))
     for s in (-1, 1):
         g = lambda pts: [(x + s * a * r * wide, z + b * r) for a, b in pts]
         stroke(k, g([(0.1, 1.12), (0.55, 1.2), (0.95, 0.9), (0.98, 0.45), (0.74, 0.3), (0.62, 0.52)]), 0.15 * r, d * 0.9, y)
@@ -332,6 +339,61 @@ def volutes(k, w, h, d, drop=True, ring=10):
 
 # ---- windows whose frames fit ---------------------------------------------------------------------------------------------------------------
 
+def capping(k, path, out, z, closed=False, mat="sheet"):
+    """Edge of the sheet metal that covers a ledge: a thin dark line along the front of a cornice whose top lies at z."""
+    if k.lod:
+        return
+    with k.use(mat), k.nocollide():
+        k.sweep([(out - 0.06, 0.0), (out + 0.03, 0.0), (out + 0.03, 0.045), (out - 0.06, 0.06)], path, closed=closed, z=z)
+
+
+def lightning(k, points, h=1.4, mat="iron"):
+    """Lightning rods that stand on the points (x, y, z)."""
+    if k.lod:
+        return
+    with k.use(mat), k.nocollide():
+        for x, y, z in points:
+            k.beam((x, y, z), (x, y, z + h), 0.035)
+
+
+def lantern(k, x, z, y=0.0, mat="iron"):
+    """Small lantern on an iron arm at a wall."""
+    if k.lod:
+        return
+    with k.use(mat), k.nocollide():
+        k.beam((x, y, z + 0.1), (x, y - 0.42, z + 0.16), 0.035)
+        with k.at(x, y - 0.42, z):
+            k.pyramid([(-0.13, -0.13), (0.13, -0.13), (0.13, 0.13), (-0.13, 0.13)], 0.14, 0.0)
+            k.flat([(-0.1, -0.1), (0.1, -0.1), (0.1, 0.1), (-0.1, 0.1)], -0.3, up=False)
+            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                k.beam((a * 0.1, b * 0.1, 0.0), (a * 0.07, b * 0.07, -0.3), 0.022)
+
+
+def crucified(k, h, x, y, z, res=0.04, tris=620):
+    """Body on a cross, arms stretched upwards to both sides; h: from the feet to the head, z: height of the feet."""
+    if k.lod == 2:
+        return
+    a = [(-0.03, -0.04, 1.62, 0.09, 0.1, 0.13), (0, 0, 1.25, 0.15, 0.1, 0.24), (0, 0, 1.0, 0.13, 0.09, 0.16), (0, -0.02, 0.86, 0.17, 0.12, 0.11), ("cap", 0.16, 0, 0.84, 0.2, 0, 0.6, 0.06, 0.03)]
+    a += [("cap", s * 0.13, 0, 1.4, s * 0.38, 0.02, 1.56, 0.055, 0.045) for s in (-1, 1)] + [("cap", s * 0.38, 0.02, 1.56, s * 0.66, 0.02, 1.78, 0.045, 0.03) for s in (-1, 1)]
+    a += [("cap", s * 0.08, 0, 0.8, s * 0.05 + 0.03, -0.06, 0.44, 0.085, 0.06) for s in (-1, 1)] + [("cap", s * 0.05 + 0.03, -0.06, 0.44, s * 0.02, 0.0, 0.05, 0.06, 0.04) for s in (-1, 1)]
+    with k.at(x, y, z, scale=h / 1.75), k.nocollide():
+        k.blobs(a, res, 0.35, tris)
+
+
+def calm_walls(k, ring=0.6):
+    """From here on k.wall() cuts a box round every opening out of its wall. The corners of an opening lie under its frame and see little sky; in a wall of few long triangles
+    that darkness runs as spikes up to the next ledge. With the box it ends beside the frame."""
+    plain = k.wall
+
+    def wall(w, h, openings=(), depth=0.25, x=0, z=0, outline=None, **kw):
+        poly = outline if isinstance(outline, shapely.Geometry) else as_poly(outline) if outline is not None else shapely.box(x, z, x + w, z + h)
+        boxes = [shapely.box(*(np.array(o[0].bounds) + [-ring, -ring, ring, ring])) for o in openings] if k.lod < 2 else []
+        boxes = shapely.union_all(boxes).intersection(poly) if boxes else Polygon()
+        for part in [*_parts(boxes), *_parts(poly.difference(boxes))]:
+            plain(1, 1, [o for o in openings if o[0].intersection(part).area > 1e-6], depth, outline=part, **kw)
+    k.wall = wall
+
+
 def bare(k):
     """Number for a window without a curtain: applyWindow() in web/src/world/models.js hangs one where fract(number * 7.31 + 0.13) is above 0.55. For churches and halls."""
     return (int(k.rng.integers(0, 7)) + k.rng.uniform(0.0, 0.4)) / 7.31
@@ -370,9 +432,32 @@ def sash(k, op, y, mat, w=0.1, d=0.06, mullions=(), transoms=()):
         return
     p = op[0] if isinstance(op, tuple) else op
     x0, z0, x1, z1 = p.bounds
+    if p.area < 0.05 or min(x1 - x0, z1 - z0) < 3 * w:
+        return
     bars = [p.difference(p.buffer(-w, join_style="mitre"))] + [shapely.box(x - w / 2, z0, x + w / 2, z1).intersection(p) for x in mullions] + [shapely.box(x0, z - w / 2, x1, z + w / 2).intersection(p) for z in transoms]
     with k.use(mat):
-        s8.relief(k, shapely.union_all(bars), d, y)
+        if d:
+            s8.relief(k, shapely.union_all(bars), d, y)
+        else:                                                                 # flat, half the triangles
+            s14.sheet(k, shapely.union_all(bars), y)
+
+
+def console(k, x, z, w, h, d, leaf=True):
+    """Bracket in the shape of an S: from the wall at z up to h above it, where it stands out by d; a leaf on its front. About 40 triangles; further away a block."""
+    if k.lod == 2:
+        return
+    if k.lod:
+        s8.block(k, x - w / 2, x + w / 2, z + h * 0.45, z + h, d * 0.7)
+        return
+    q = [(0, 0), (0.16, 0.03), (0.3, 0.16), (0.34, 0.34), (0.5, 0.5), (0.8, 0.58), (0.98, 0.7), (1, 0.86), (0.96, 1.0)]
+    q = [(-a * d, z + b * h) for a, b in q]
+    for s in (-1, 1):
+        v = np.array([[x + s * w / 2, y, t] for y, t in q + [(0, z + h)]])
+        tri = [[len(q), i, i + 1] for i in range(len(q) - 1)]
+        k.mesh(v, tri if s < 0 else [t[::-1] for t in tri])
+    s8.smooth(k, [[x + s * w / 2, y, t] for y, t in q for s in (-1, 1)], [t for i in range(0, 2 * len(q) - 2, 2) for t in ([i, i + 1, i + 3], [i, i + 3, i + 2])])
+    if leaf:
+        boss(k, [(x - w * 0.42, z + h * 0.9), (x - w * 0.3, z + h * 0.66), (x, z + h * 0.56), (x + w * 0.3, z + h * 0.66), (x + w * 0.42, z + h * 0.9)], 0.07, -d * 0.97)
 
 
 # ---- iron and gold --------------------------------------------------------------------------------------------------------------------------
@@ -471,7 +556,7 @@ def figure(k, h, x=0, y=0, z=0, yaw=0, pose="robe", more=(), res=0.045, tris=520
     def blobs(spec, *a, **b):
         return old([*spec, *more], *a, **b)
     def whole(v, f, uv=None, n=None, aux=0):                                   # a few corners lose their direction when the shape is thinned out: they look to the front
-        return mesh(v, f, uv=uv, n=None if n is None else np.where(np.isfinite(n).all(1)[:, None], n, [0.0, -1.0, 0.0]), aux=aux)
+        return mesh(v, f, uv=uv, n=None if n is None else np.where(np.linalg.norm(np.nan_to_num(n), axis=1)[:, None] > 1e-6, n, [0.0, -1.0, 0.0]), aux=aux)
     k.blobs, k.mesh = blobs, whole
     try:
         k.statue(h, pose, x, y, z, yaw, res=res, tris=tris)

@@ -323,6 +323,7 @@ def body(k):
 
 def build(k):
     materials(k)
+    kb.calm_walls(k)
     hollow_front(k)
     body(k)
     tower(k, TOWERS[0], "copper")

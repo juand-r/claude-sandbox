@@ -390,6 +390,7 @@ def roof(k):
 
 def build(k):
     materials(k)
+    kb.calm_walls(k)
     side(k, (HALF, Y0), (HALF, Y1), [y - Y0 for y in WINDOWS], -10.72 - Y0, None)
     side(k, (-HALF, Y1), (-HALF, Y0), [Y1 - y for y in WINDOWS[:3]], Y1 + 10.7, Y1 + 17.0)
     front(k)

@@ -407,6 +407,7 @@ def body(k):
 
 def build(k):
     materials(k)
+    kb.calm_walls(k)
     facade(k)
     body(k)
     tower(k)
