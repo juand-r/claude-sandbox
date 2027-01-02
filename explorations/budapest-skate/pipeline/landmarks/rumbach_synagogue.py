@@ -162,7 +162,7 @@ def crosses(k, xs, z0, z1, free=None, share=1.0):
             k.mesh(v, f)
 
 
-def corbels(k, p, r, z, h, d, pitch=0.36, drops=False):
+def corbels(k, p, r, z, h, d, pitch=0.43, drops=False):
     """Row of pointed corbels under a cornice along the wall from p to r; their upper edge is z. Far away a slanting band."""
     with k.along(p, r) as L:
         if k.lod == 1:

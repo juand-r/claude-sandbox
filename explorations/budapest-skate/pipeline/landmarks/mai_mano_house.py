@@ -173,7 +173,7 @@ def ground(k):
             if k.lod == 0:
                 line = q.arch_line(c, 0.97, 3.75, 1.3, n, 0.87)
                 q.moulding(k, line, [(0.0, 0.0), (-0.02, 0.1), (-0.1, 0.14), (-0.2, 0.2), (-0.26, 0.12), (-0.26, 0.0)])
-                d.beads(k, d.offset(line, -0.11), 0.18, 0.06, 0.06, y=-0.12, n=4)
+                d.beads(k, d.offset(line, -0.11), 0.21, 0.065, 0.06, y=-0.12, n=4)
             else:
                 ring(k, f, p, 0.12)
             bands = [s8.box_poly(*((a, 1.0, b, 5.14) if s > 0 else (-b, 1.0, -a, 5.14))) for a, b in STRIPS]
@@ -182,7 +182,7 @@ def ground(k):
                 s8.relief(k, g, 0.1) if k.lod == 0 else g7.plane(k, g, -0.1)
                 if k.lod == 0:
                     for r in _parts(g.buffer(-0.05, join_style="mitre")):
-                        d.beads(k, list(r.exterior.coords)[:-1], 0.22, 0.055, 0.06, y=-0.1, n=4, closed=True)
+                        d.beads(k, list(r.exterior.coords)[:-1], 0.27, 0.065, 0.06, y=-0.1, n=4, closed=True)
             if k.lod == 0:                                             # leaves in the spandrels of the shop arches and in the narrow fields beside them
                 for t in (-1, 1):
                     d.vine(k, [(c + t * (x - c), z) for x, z in d.spiral(c + 1.3, 4.86, 0.2, 0.04, 200, -230, 10)][::t], 0.1, 0.1)
@@ -267,7 +267,7 @@ def first(k):
                     s8.block(k, x - 0.23, x + 0.23, 6.7, 6.9, 0.22)
             s8.block(k, c - h - 0.5, c + h + 0.5, 10.12, 10.42, 0.28)
             if k.lod == 0:
-                d.beads(k, [(c - h - 0.45, 10.2), (c + h + 0.45, 10.2)], 0.14, 0.05, 0.05, y=-0.28, n=4)
+                d.beads(k, [(c - h - 0.45, 10.2), (c + h + 0.45, 10.2)], 0.17, 0.055, 0.05, y=-0.28, n=4)
         for s in (-1, 1):
             c = s * SIDE
             s8.block(k, c - 0.76, c + 0.76, 7.3, 7.43, 0.2)
@@ -486,7 +486,7 @@ def glass_bay(k):
         if k.lod == 0:
             for i in range(13):
                 k.lathe([(0.07, z3), (0.05, z3 + 0.1), (0.09, z3 + 0.17), (0.0, z3 + 0.3)], 5, -h + 2 * h * i / 12, -dd - 0.15)
-            d.beads(k, [(-h, z2 + 0.13), (h, z2 + 0.13)], 0.16, 0.05, 0.05, y=-dd - 0.12, n=4)
+            d.beads(k, [(-h, z2 + 0.13), (h, z2 + 0.13)], 0.2, 0.055, 0.05, y=-dd - 0.12, n=4)
 
 
 def third(k):

@@ -108,12 +108,12 @@ def surround(k, x, kind, z0, z1, wide, rich=True, rope=True):
         for o in edges:                                                # pilasters with candelabra and capitals
             s8.block(k, x + o - 0.13, x + o + 0.13, z0, spring - 0.05, 0.09)
             s8.block(k, x + o - 0.17, x + o + 0.17, spring - 0.3, spring, 0.17)
-            d.beads(k, [(x + o, z0 + 0.1), (x + o, spring - 0.34)], 0.34, 0.12, 0.07, y=-0.085, n=4, long=0.09)
+            d.beads(k, [(x + o, z0 + 0.1), (x + o, spring - 0.34)], 0.4, 0.12, 0.07, y=-0.085, n=4, long=0.09)
         for o, w in KINDS[kind]:
             r = w / 2
             d.beads(k, q.arc(x + o, spring, r + 0.15, r + 0.15, 2, 178, 8), 0.3, 0.12, 0.08, n=4, long=0.1)
             a = 180 if o == 0 or o < 0 else 148
-            q.moulding(k, q.arc(x + o, spring, r + 0.33, r + 0.33, 0 if o >= 0 else 32, a, 5), [(0.07, 0.0), (0.05, 0.12), (-0.06, 0.12), (-0.08, 0.0)])
+            q.moulding(k, q.arc(x + o, spring, r + 0.33, r + 0.33, 0 if o >= 0 else 32, a, 5), [(0.05, 0.12), (-0.06, 0.12), (-0.08, 0.0)])                     # without its upper side, which nobody sees from below
     return raised
 
 
@@ -124,7 +124,7 @@ def panel(k, x, w, z0, z1, y=0.0, knobs=True):
         o, i = ([(u, y - e, v) for u, v in ((a + m, z0 + m), (b - m, z0 + m), (b - m, z1 - m), (a + m, z1 - m))] for m, e in ((0.0, 0.07), (0.07, 0.0)))
         for j in range(4):                                             # frame that slants inwards
             k.face([o[j], o[(j + 1) % 4], i[(j + 1) % 4], i[j]])
-        for (u, v), z in (((a, b), z1), ((b, a), z0)):
+        for (u, v), z in (((b, a), z0),):                              # its lower edge; nobody sees the upper one
             k.face([(u, y - 0.07, z), (v, y - 0.07, z), (v, y, z), (u, y, z)])
     with k.use("relief"):
         m, r = (z0 + z1) / 2, (z1 - z0) * 0.34
@@ -187,7 +187,7 @@ def storeys(k, x0, x1, items, lesenes, skip=None, rich=True, flat=False):
             for a, b in lesenes:
                 m = (a + b) / 2
                 d.beads(k, [(m, S1 + 0.2), (m, S3 - 0.5)], 1.0, 0.11, 0.1, n=4)                                  # cut diamonds
-                d.beads(k, [(m, S3 + 0.75), (m, FRIEZE - 0.55)], 0.42, 0.2, 0.13, n=5, long=0.18)                # hanging ornament under a shell
+                d.beads(k, [(m, S3 + 0.75), (m, FRIEZE - 0.55)], 0.52, 0.2, 0.13, n=5, long=0.2)                # hanging ornament under a shell
                 d.shell(k, m, FRIEZE - 0.5, 0.36, 0.14, n=4)
             for x, kind, top in items:                                 # carved panels under the sills: in the stone band below the first row, on brackets below the second
                 for o, w in KINDS[kind] if kind else ():
@@ -221,7 +221,7 @@ def strings(k, path, teeth=()):
             if k.lod == 0:                                             # small arches on brackets, a row of cubes over them
                 for p, o in zip(teeth[:-1], teeth[1:]):
                     with k.along(p, o) as L:
-                        m = max(1, round(L / 0.6))
+                        m = max(1, round(L / 0.68))
                         w = L / m
                         top, foot, r = FRIEZE + 0.72, FRIEZE + 0.28, w * 0.34
                         for i in range(m):
@@ -369,7 +369,7 @@ def hall(k, n):
             if k.lod == 0:
                 for (o, _), (x, r) in zip(ops, [a for a in ARCHES if abs(a[0]) > 1]):
                     shop_front(k, o, x, 3.9, (-0.62, 0.0, 0.62))
-                    q.moulding(k, q.arch_line(x, 0.1, 4.3, 1.5, 10), [(0.0, 0.0), (-0.1, 0.13), (-0.24, 0.0)])
+                    q.moulding(k, q.arch_line(x, 0.1, 4.3, 1.5, 10), [(-0.1, 0.13), (-0.24, 0.0)])
                 for x in (-9.55, -3.0, 3.1, 9.55):                     # wall pillars with capitals, ribs of the vault over them
                     s8.block(k, x - 0.34, x + 0.34, 0.1, 5.2, 0.24)
                     s8.block(k, x - 0.42, x + 0.42, 5.2, 5.5, 0.34)
@@ -450,7 +450,7 @@ def loggia(k, n):
             q.moulding(k, q.arc(0, 16.75, 2.02, 2.02, 0, 180, 14), [(0.0, 0.1), (-0.06, 0.2), (-0.14, 0.16), (-0.16, 0.0)])
             q.moulding(k, q.arc(0, 12.75, 1.3, 1.3, 0, 180, 10), [(0.0, -0.1), (-0.04, 0.0), (-0.2, 0.02), (-0.26, -0.1)])
             with k.use("relief"):
-                d.beads(k, q.arc(0, 16.75, 1.82, 1.82, 0, 180, 14), 0.2, 0.085, 0.1, y=-0.12, n=4, long=0.12)
+                d.beads(k, q.arc(0, 16.75, 1.82, 1.82, 0, 180, 14), 0.24, 0.1, 0.1, y=-0.12, n=4, long=0.12)
                 for x in (-0.95, 0.95):
                     panel(k, x, 1.1, 13.75, 14.15, y=0.08)
                 d.shell(k, 0, 14.05, 0.3, 0.12, y=0.08, n=7)
@@ -471,7 +471,7 @@ def loggia(k, n):
             with k.along(a, b) as L:
                 if k.lod or L > 3:
                     for u, v in ((0, 0.9), (1.5, L - 1.5), (L - 0.9, L)) if k.lod == 0 else ((0, L),):
-                        baluster_row(k, u, v, 0.17, 9.98, 0.88, 0.24)
+                        baluster_row(k, u, v, 0.17, 9.98, 0.88, 0.31)
                     if k.lod == 0:
                         for x in (1.2, L - 1.2):                       # posts with a carved panel and a knob
                             k.box(0.6, 0.3, 0.88, x, 0.17, 9.98)
@@ -480,7 +480,7 @@ def loggia(k, n):
                             for o in (-0.24, 0.24):
                                 k.lathe([(0.05, 10.88), (0.1, 11.08), (0.0, 11.36)], 5, x + o, 0.17)
                 else:
-                    baluster_row(k, 0, L, 0.17, 9.98, 0.88, 0.24)
+                    baluster_row(k, 0, L, 0.17, 9.98, 0.88, 0.31)
         for x in (-2.0, -1.12, 1.12, 2.0):
             if k.lod == 0:
                 q.scroll_console(k, x, 8.02, 0.28, 1.14, 0.95)
@@ -559,7 +559,7 @@ def pinnacle(k, x, y=0.3, top=27.5, w=0.85):
         with k.use("relief"):
             d.shell(k, x, top - 0.98, w * 0.38, 0.1, y=y - 0.15, n=7)
             d.boss(k, x, z + 0.35, 0.17, 0.23, 0.26, y=y - 0.35, n=7)
-            d.beads(k, [(x, z + 0.7), (x, top - 1.3)], 0.24, 0.11, 0.1, y=y - 0.35, n=5, long=0.15)
+            d.beads(k, [(x, z + 0.7), (x, top - 1.3)], 0.3, 0.11, 0.1, y=y - 0.35, n=5, long=0.15)
 
 
 def attic(k):
@@ -574,7 +574,7 @@ def attic(k):
         aedicule(k, 0.0, 31.2, 0.95, 28.3)
         with k.use("stone"):
             for a, b in ((-15.8, -13.95), (-12.25, -10.2), (-9.4, -2.9), (-2.1, -0.95), (0.95, 2.1), (2.9, 9.4), (10.2, 12.25), (13.95, 15.8)):
-                baluster_row(k, a, b, 0.3, z, h, 0.36)
+                baluster_row(k, a, b, 0.3, z, h, 0.44)
     for s in (-1, 1):                                                  # along the sides of the middle part
         p, o = (AX + s * (WM - 0.1), YM + 0.4), (AX + s * (WM - 0.1), YW - 0.6)
         with k.along(*((p, o) if s > 0 else (o, p))) as L, k.use("stone"):
@@ -657,7 +657,7 @@ def small_balcony(k, x, z, w, out):
                 k.box(0.24, out * 0.7, 0.5, x + s * w * 0.6, -out * 0.35, z - 0.74, bottom=True)
             with k.along((x + s * (w - 0.1), -out), (x + s * (w - 0.1), 0)) if s > 0 else k.along((x - w + 0.1, 0), (x - w + 0.1, -out)) as L:
                 baluster_row(k, 0, L, 0.1, z, 0.85, strip=True)
-        baluster_row(k, x - w, x + w, -out + 0.1, z, 0.85, 0.3)
+        baluster_row(k, x - w, x + w, -out + 0.1, z, 0.85, 0.36)
 
 
 def wings(k):
