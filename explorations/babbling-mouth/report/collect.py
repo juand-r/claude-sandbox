@@ -15,6 +15,9 @@ for name, r in dict(Accidents=curve["p_main/plans_01.json"], Syllables=curve["p_
     if "hours" in r: out["HR" + name] = "%.0f" % r["hours"]
 # can the throat reach the vowels at all; and what it found
 reach = json.load(open(R + "/reach.json")); out["REACHWORST"] = "%.0f" % max(abs(x) for o in reach.values() for x in o["off_percent"])
+if os.path.exists(R + "/failures.json"):
+    F = json.load(open(R + "/failures.json")); K = next(r for r in F["sounds"] if r[0] == "K"); out["FAILK"], out["FAILKN"], out["FAILKSE"], out["FAILALL"] = "%.0f" % (100 * K[2]), str(K[1]), "%.1f" % K[3], "%.1f" % (100 * F["wrong"])
+    out["FAILA"] = str(sum(q == ["a", "the"] for q in F["pairs"])); out["FAILSUB"], out["FAILDEL"], out["FAILINS"] = (str(F["kinds"].get(k, 0)) for k in ("substitute", "delete", "insert"))
 found = json.load(open(R + "/place.json"))["consonants"]; out["PLACE"], out["NOSE"], out["VOICED"], out["CONSONANTS"] = (str(sum(q[z] for q in found.values())) for z in ("same_place", "same_nose", "same_voice", "same_place")); out["CONSONANTS"] = str(len(found))
 for name, f in (("VOWIN", "vowels"), ("VOWFIRST", "vowels_first")): V = json.load(open(f"{R}/{f}.json"))["vowels"]; out[name] = str(sum(q["inside"] for q in V.values())); out[name + "OWN"] = str(sum(q["nearest"] == k for k, q in V.items()))
 V = json.load(open(R + "/vowels.json"))["vowels"]; out["NOSEAA"] = "%.1f" % V["AA"]["nose_cm2"]
