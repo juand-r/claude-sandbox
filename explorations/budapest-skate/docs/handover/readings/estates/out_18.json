@@ -1,0 +1,338 @@
+{
+ "estate": 18,
+ "name": "Békásmegyer, hill side: Hollós Korvin Lajos utca, Pablo Neruda utca, Víziorgona utca, Zsirai Miklós utca",
+ "at": [
+  659,
+  11062
+ ],
+ "photos_used": [
+  0,
+  2,
+  3,
+  5,
+  6,
+  7,
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 6.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 9.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 12.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 15.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 18.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 24.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 30.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 33.jpg",
+  "Budapest, Békásmegyer, Hollós Korvin Lajos utca 15, kilátás, 6.jpg",
+  "Budapest, Békásmegyer, Hollós Korvin Lajos utca, daru.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, tető, 3.jpg",
+  "Békásmegyer, Hollós Korvin Lajos utca, tető, 7.jpg"
+ ],
+ "photos_useless": [
+  1,
+  4
+ ],
+ "years": [
+  2020,
+  2025
+ ],
+ "share_painted": 0.25,
+ "raw": "grey beige washed gravel; coloured panels of the same kind (brick red, salmon, ochre yellow) were set in the lower storeys or whole bays when the houses were built, light joints stay visible",
+ "colours": [
+  [
+   "white with pale green",
+   0.35
+  ],
+  [
+   "cream to lemon yellow",
+   0.4
+  ],
+  [
+   "white with orange",
+   0.25
+  ]
+ ],
+ "accents": [
+  [
+   "brick red to salmon (raw panels)",
+   0.4
+  ],
+  [
+   "ochre to mustard yellow",
+   0.25
+  ],
+  [
+   "dark brown",
+   0.2
+  ],
+  [
+   "green",
+   0.1
+  ],
+  [
+   "orange",
+   0.05
+  ]
+ ],
+ "where": [
+  [
+   "lower three to eight storeys, border in steps of one panel",
+   0.35
+  ],
+  [
+   "side walls and brackets of the balconies",
+   0.25
+  ],
+  [
+   "whole bays over the full height",
+   0.2
+  ],
+  [
+   "upright window strips beside the staircase",
+   0.15
+  ],
+  [
+   "lying bands one storey high",
+   0.05
+  ]
+ ],
+ "loggias": "zigzag balconies in pairs of columns, cream or white parapets, side walls coloured; on the HKL 7-16 slabs steel railings on the garden side; about 40 percent glazed in, each in its own way",
+ "windows": "white plastic, two or three parts, 1.5 to 2.1 m wide, white shutters; about a fifth still old brown wood",
+ "ground_floor": "towers and the long slabs of the east side on white pillars with shops, pubs, passages and garages; slabs of Hollós Korvin Lajos utca 7-16 with flats, brick red walls",
+ "entrances": "porches of wine red ribbed sheet or concrete, 2.5 m deep, with flat roofs that overhang, one per staircase, between hedges; steps of concrete",
+ "roof": "flat, covered with concrete slabs of 0.5 m or grey felt; low chimneys with round metal hoods in two rows, parapet of dark sheet, lift heads in raw panels, a few aerials with wires, silver vent pipes on the slabs of five storeys",
+ "storeys": [
+  [
+   17,
+   0.14
+  ],
+  [
+   11,
+   0.71
+  ],
+  [
+   5,
+   0.15
+  ]
+ ],
+ "ends": "raw gables almost without windows, one column of small windows; on the shifted units the corner steps back by 4 m",
+ "around": "wooded hill in the west and north, old planes and poplars higher than five storeys, car parks beside the streets, schools with flat roofs, round lawns and paving in patterns on Víziorgona utca, kindergartens in strong colours (orange, yellow, light blue)",
+ "sure": 3,
+ "special": "The colour of the lower storeys climbs in steps along the block: brick red at Hollós Korvin Lajos utca 1-3, ochre at Zemplén Győző utca 2, salmon at Zsirai Miklós utca 3. Víziorgona utca 9 with lying bands and its name",
+ "blocks": [
+  {
+   "where": "Hollós Korvin Lajos utca 1-3, slab of 135 m in three shifted units",
+   "id": "w253282204",
+   "ids": [
+    "w253282204"
+   ],
+   "storeys": 11,
+   "main": "raw panels of grey beige washed gravel",
+   "accent": "brick red",
+   "accent_where": "lower storeys brick red panels: three storeys at the south end, five in the middle, up to eight at the north end, the border runs in steps of one storey and one panel; side walls of the balconies dark red over the full height",
+   "photo": "Budapest, Békásmegyer, Hollós Korvin Lajos utca, daru.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 18.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Hollós Korvin Lajos utca 4-6, three shifted units",
+   "id": "w253282205",
+   "ids": [
+    "w253282205"
+   ],
+   "storeys": 11,
+   "main": "white with a hint of mint, painted",
+   "accent": "pale green, medium green",
+   "accent_where": "lower three to four storeys pale green with a stepped border, lift heads medium green; large square windows in the lift heads",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 18.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 24.jpg; Budapest, Békásmegyer, Hollós Korvin Lajos utca 15, kilátás, 6.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Hollós Korvin Lajos utca 7-10 and 11-16, slabs in shifted units",
+   "id": "w253282223",
+   "ids": [
+    "w253282223",
+    "w253282220"
+   ],
+   "storeys": 11,
+   "main": "raw panels, grey beige with fine light joints",
+   "accent": "dark brown",
+   "accent_where": "beside each staircase two upright dark brown strips, one window wide, over the full height; lower storey and entrances brick red to wine red",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 9.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 18.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 24.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Zemplén Győző utca 2, two units",
+   "id": "w253282201",
+   "ids": [
+    "w253282201"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige",
+   "accent": "ochre yellow",
+   "accent_where": "lower three to five storeys ochre yellow panels with a stepped upper edge; side walls of the balconies yellow over the full height; ground floor brick red",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 18.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Pablo Neruda utca 3-6 and 7-12, three to four shifted units each",
+   "id": "w253282207",
+   "ids": [
+    "w253282207",
+    "w253282211"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige",
+   "accent": "mustard yellow",
+   "accent_where": "side walls and brackets of the balconies and loggias mustard yellow; flat grey roof with silver pipes lying between the vents",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 9.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 18.jpg; Budapest, Békásmegyer, Hollós Korvin Lajos utca 15, kilátás, 6.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Víziorgona utca 4, tower of two shifted halves",
+   "id": "w248818035",
+   "ids": [
+    "w248818035"
+   ],
+   "storeys": 11,
+   "main": "raw panels: brick red, white joints; narrow grey bays at the corners",
+   "accent": "brick red",
+   "accent_where": "whole front except the corner bays; cream balcony parapets; ground floor with white pillars, yellow walls and blue shop fronts",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 6.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 33.jpg; 2; 3",
+   "sure": 3
+  },
+  {
+   "where": "Víziorgona utca 3, tower",
+   "id": "w253283355",
+   "ids": [
+    "w253283355"
+   ],
+   "storeys": 11,
+   "main": "raw panels: salmon to brick rose at the sides, grey beige in the middle",
+   "accent": "brick rose",
+   "accent_where": "side bays; ground floor white pillars 0.6 m thick, recessed rooms behind with brick red socle, pub with red awning and letters",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 6.jpg; 0; 3",
+   "sure": 3
+  },
+  {
+   "where": "Víziorgona utca 9, tower",
+   "id": "w253282219",
+   "ids": [
+    "w253282219"
+   ],
+   "storeys": 11,
+   "main": "cream yellow, painted",
+   "accent": "lemon yellow, rose, brick red",
+   "accent_where": "lying bands, one storey high and two windows wide, lemon yellow, rose and brick red in turn on the window bays, loggias cream; name VÍZIORGONA 9 in brown upright letters on the corner",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 6.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 12.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 33.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Zsirai Miklós utca 3, slab of 133 m in three shifted units",
+   "id": "w191083996",
+   "ids": [
+    "w191083996"
+   ],
+   "storeys": 11,
+   "main": "raw light grey beige",
+   "accent": "salmon pink",
+   "accent_where": "lower six to eight storeys at the south end salmon pink panels, fewer towards the north, border in steps; cream balcony parapets with reddish side walls",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 6.jpg; Békásmegyer, Hollós Korvin Lajos utca, kilátás, 15.jpg; 5",
+   "sure": 3
+  },
+  {
+   "where": "Jendrassik György utca 2, tower",
+   "id": "w253283344",
+   "ids": [
+    "w253283344"
+   ],
+   "storeys": 11,
+   "main": "white, painted",
+   "accent": "apricot orange, a little blue",
+   "accent_where": "flame-like pattern in apricot orange rises from the ground over the window bays, small blue fields",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 6.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab north of Jendrassik György utca, two units of 50 m",
+   "id": "w253283354",
+   "ids": [
+    "w253283354"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige",
+   "accent": "none",
+   "accent_where": "dark steel balconies",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 12.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of four staircases in the north west",
+   "id": "w253283348",
+   "ids": [
+    "w253283348"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige; gable pale lilac white, painted",
+   "accent": "mustard yellow",
+   "accent_where": "upright strips beside the staircases mustard yellow; gable painted alone",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 12.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Csobánka tér 2, tower",
+   "id": "w189462732",
+   "ids": [
+    "w189462732"
+   ],
+   "storeys": 11,
+   "main": "pale lemon yellow, painted",
+   "accent": "bright yellow",
+   "accent_where": "frames of the shop windows and the passage at the ground floor bright yellow, white balcony parapets",
+   "photo": "KartaView 1308353265 (photo 4 of estate 22)",
+   "sure": 2
+  },
+  {
+   "where": "tower of two halves near Csobánka tér, seen from a playground with green bars; not matched with the map",
+   "id": null,
+   "ids": "",
+   "storeys": 11,
+   "main": "raw panels ochre yellow, white joints about 10 cm wide",
+   "accent": "brown grey",
+   "accent_where": "narrow brown grey bay with the staircase windows between the two halves; white balcony parapets; white ground floor with pillars",
+   "photo": "5",
+   "sure": 1
+  },
+  {
+   "where": "Szindbád utca 1-3, towers",
+   "id": "w195040959",
+   "ids": [
+    "w195040959",
+    "w195040961",
+    "w195040960"
+   ],
+   "storeys": 17,
+   "main": "raw panels, grey brown with light joints",
+   "accent": "dark brown",
+   "accent_where": "loggias over the whole width in five bays, parapets of dark ribbed concrete; gable plain with one column of small windows; grey strip of the recessed staircase beside it; seen at night, colours uncertain",
+   "photo": "Békásmegyer, Hollós Korvin Lajos utca, kilátás, 30.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Víziorgona utca 10, Jendrassik György utca 1, slab west of Pablo Neruda utca and three slabs of five storeys: no photograph",
+   "id": "w253282218",
+   "ids": [
+    "w253282218",
+    "w425366656",
+    "w253282217",
+    "w191083995",
+    "w248817786",
+    "w253283521"
+   ],
+   "storeys": 11,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

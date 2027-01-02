@@ -1,0 +1,1121 @@
+{
+ "estate": 67,
+ "name": "József Attila-lakótelep: Üllői út, Dési Huber utca, Ifjúmunkás utca, Pöttyös utca, Csengettyű utca",
+ "at": [
+  5588,
+  -3683
+ ],
+ "photos_used": [
+  "'Börzsöny utca' Haltestelle, 2025 Ferencváros.jpg",
+  "'Ecseri út M' Haltestelle, 2025 Ferencváros.jpg",
+  "'Valéria tér' Haltestelle, 2025 Ferencváros.jpg",
+  "Bau, Sportplatz, Ifjúmunkásstrasse, 2025 Ferencváros.jpg",
+  "Bewegungspark, Ifjúmunkásstrasse 14, Üllőistrasse, 2025 Ferencváros.jpg",
+  "Börzsönystrasse 19, 2025 Ferencváros.jpg",
+  "Csengettyű utca 21 szám, József Attila-lakótelep in 2025 (89).jpg",
+  "Csengettyű utca, elől a 21 szám, József Attila-lakótelep in 2025 (88).jpg",
+  "Csengettyűstrasse 23, 2025 Ferencváros.jpg",
+  "Csengettyűstrasse Spielplatz, 2025 Ferencváros.jpg",
+  "Dési Huber Straße 20, Weihnachtsbaum, 2025 Ferencváros.jpg",
+  "Dési Huber utca 10, József Attila-lakótelep in 2025 (24).jpg",
+  "Dési Huber utca 11 és 13, József Attila-lakótelep in 2025 (18).jpg",
+  "Dési Huber utca 11, József Attila-lakótelep in 2025 (115).jpg",
+  "Dési Huber utca 11, József Attila-lakótelep in 2025 (20).jpg",
+  "Dési Huber utca 13, József Attila-lakótelep in 2025 (27).jpg",
+  "Dési Huber utca 16, József Attila-lakótelep in 2025 (113).jpg",
+  "Dési Huber utca 17 és balra a 19 szám, József Attila-lakótelep in 2025 (34).jpg",
+  "Dési Huber utca 18, József Attila-lakótelep in 2025 (110).jpg",
+  "Dési Huber utca 18, József Attila-lakótelep in 2025 (46).jpg",
+  "Dési Huber utca 19 és 17, József Attila-lakótelep in 2025 (114).jpg",
+  "Dési Huber utca 3 szám, jobbra a Spar bolt részlete, József Attila-lakótelep in 2025 (14).jpg",
+  "Dési Huber utca 4 szám, József Attila-lakótelep in 2025 (15).jpg",
+  "Dési Huber utca 4 szám, József Attila-lakótelep in 2025 (16).jpg",
+  "Dési Huber utca 5 szám, József Attila-lakótelep in 2025 (17).jpg",
+  "Dési Huber utca, József Attila-lakótelep in 2025 (105).jpg",
+  "Dési Huber utca, József Attila-lakótelep in 2025 (108).jpg",
+  "Dési Huber utca, balra a 2 szám részlete, József Attila-lakótelep in 2025 (11).jpg",
+  "Dési Huber utca, jobbra a 20 szám, József Attila-lakótelep in 2025 (104).jpg",
+  "Egyetértésstrasse, Spielplatz, 2025 Ferencváros.jpg",
+  "Fußbrücke über den Illatosgraben, Gebäude, 2024 Ferencváros.jpg",
+  "Hurok Str. 1. Spielplatz, Weihnachtsbaum, 2025 Ferencváros.jpg",
+  "Hurok utca 5, József Attila-lakótelep in 2025 (45).jpg",
+  "Hurok utca, Ifjúmunkás utca felé nézve, József Attila-lakótelep in 2025 (40).jpg",
+  "Hurok utca, Ifjúmunkás utca felé nézve, József Attila-lakótelep in 2025 (48).jpg",
+  "Hurok utcai jászótér, Dési Huber 14 és 16 felé nézve, József Attila-lakótelep in 2025.jpg",
+  "Hurokstrasse 9, 2025 Ferencváros.jpg",
+  "Ifjúmunkás utca 10 és Dési Huber utca 10, József Attila-lakótelep in 2025 (31).jpg",
+  "Ifjúmunkás utca 10, József Attila-lakótelep in 2025 (23).jpg",
+  "Ifjúmunkás utca 10, József Attila-lakótelep in 2025 (25).jpg",
+  "Ifjúmunkás utca 10, József Attila-lakótelep in 2025 (35).jpg",
+  "Ifjúmunkás utca 13 mellett embercsoport sétál, József Attila-lakótelep in 2025 (54).jpg",
+  "Ifjúmunkás utca 17, ÉK-i részlet, József Attila-lakótelep in 2025 (58).jpg",
+  "Ifjúmunkás utca 20 és 22, József Attila-lakótelep in 2025 (56).jpg",
+  "Ifjúmunkás utca 22, DK-i részlet, József Attila-lakótelep in 2025 (57).jpg",
+  "Ifjúmunkás utca 22, József Attila-lakótelep in 2025 (55).jpg",
+  "Ifjúmunkás utca 24, 26 és 28, József Attila-lakótelep in 2025 (60).jpg",
+  "Ifjúmunkás utca szemben a 22 szám, József Attila-lakótelep in 2025 (53).jpg",
+  "Ifjúmunkás utca és Dési Huber utca sarok, 181-es busz, József Attila-lakótelep in 2025 (22).jpg",
+  "Ifjúmunkás utca és Dési Huber utca sarok, József Attila-lakótelep in 2025 (26).jpg",
+  "Ifjúmunkás utca, Pöttyös utca sarok, József Attila-lakótelep in 2025 (3).jpg",
+  "Ifjúmunkás utca, Pöttyös utca sarok, József Attila-lakótelep in 2025 (4).jpg",
+  "Ifjúmunkás utca, jobbra a 16 szám Élelmiszer és Diszkont Áruház, József Attila-lakótelep in 2025 (37).jpg",
+  "Ifjúmunkásstrasse 16, 2025 Ferencváros.jpg",
+  "Ifjúmunkásstrasse 32, Spielplatz, 2025 Ferencváros.jpg",
+  "Ifjúmunkásstrasse 6, 2025 Ferencváros.jpg",
+  "Játszótér - Hurok utca 1., József Attila-lakótelep in 2025 (38).jpg",
+  "Lobogóstrasse 4, 2025 Ferencváros.jpg",
+  "Napfény utca, Dési Huber utca felől 181-es busz kanyarodik, József Attila-lakótelep in 2025 (98).jpg",
+  "Pöttyös kifőzde, Pöttyös utca, József Attila-lakótelep in 2025 (61).jpg",
+  "Pöttyös utca 10 és Dési Huber utca 22, József Attila-lakótelep in 2025 (71).jpg",
+  "Pöttyös utca 10, Dési Huber utca 22, József Attila-lakótelep in 2025 (100).jpg",
+  "Pöttyös utca 10, Dési Huber utca 22, József Attila-lakótelep in 2025 (97).jpg",
+  "Pöttyös utca 11 és 9, József Attila-lakótelep in 2025 (62).jpg",
+  "Pöttyös utca 11, József Attila-lakótelep in 2025 (64).jpg",
+  "Pöttyös utca 11, József Attila-lakótelep in 2025 (65).jpg",
+  "Pöttyös utca 9 és 7, József Attila-lakótelep in 2025 (63).jpg",
+  "Pöttyös utca 9, József Attila-lakótelep in 2025 (66).jpg",
+  "Pöttyös utca, Ifjúmunkás utca sarok felől az Üllői út 169 felé nézve, József Attila-lakótelep in 2025 (59).jpg",
+  "Suzuki Über taxi, szemben Dési Huber utca 5 szám, József Attila-lakótelep in 2025 (13).jpg",
+  "Szemben az Aranyvirág sétány 5 szám, József Attila-lakótelep in 2025 (112).jpg",
+  "Toronyház utca 5, Dél felől, József Attila-lakótelep in 2025 (82).jpg",
+  "Toronyház utca 5, jobbra hátul a Dési Huber utca 28, József Attila-lakótelep in 2025 (79).jpg",
+  "Toronyház utca felől, Egyetértés utca 1 szám, József Attila-lakótelep in 2025 (81).jpg",
+  "Toronyház utca felől, Egyetértés utca 1 szám, József Attila-lakótelep in 2025 (83).jpg",
+  "Toronyház utca, jobbra az Egyetértés utca 1 szám, József Attila-lakótelep in 2025 (84).jpg",
+  "Ugrifüles Óvoda, József Attila-lakótelep in 2025 (42).jpg"
+ ],
+ "photos_useless": [],
+ "years": [
+  2024,
+  2025
+ ],
+ "share_painted": 0.75,
+ "raw": "washed gravel (pebbles of about 1 to 2 cm, grey, beige and brown) on the towers and the eleven-storey slabs, light concrete joints; the low houses are plastered",
+ "colours": [
+  [
+   "white and cream white",
+   0.26
+  ],
+  [
+   "pale yellow, cream and ochre",
+   0.25
+  ],
+  [
+   "pale green and mint",
+   0.21
+  ],
+  [
+   "raw grey beige",
+   0.16
+  ],
+  [
+   "pale rose",
+   0.09
+  ],
+  [
+   "sand beige",
+   0.03
+  ]
+ ],
+ "accents": [
+  [
+   "loggia parapets in mixed colours",
+   0.25
+  ],
+  [
+   "ochre yellow",
+   0.2
+  ],
+  [
+   "brick red, salmon and crimson",
+   0.2
+  ],
+  [
+   "mid green and olive green",
+   0.17
+  ],
+  [
+   "white staircase grids and lines",
+   0.1
+  ],
+  [
+   "dark blue or green glass",
+   0.08
+  ]
+ ],
+ "where": [
+  [
+   "fields between windows one above the other, or upright strips",
+   0.3
+  ],
+  [
+   "staircase units over the full height",
+   0.24
+  ],
+  [
+   "loggia and balcony parapets",
+   0.26
+  ],
+  [
+   "gables",
+   0.1
+  ],
+  [
+   "bands at every storey",
+   0.06
+  ],
+  [
+   "large fields",
+   0.04
+  ]
+ ],
+ "loggias": "low houses: one or two columns for each staircase unit, often single balconies of 3 m with steel frames and sheets or wired glass, about one in four glazed in white frames, every flat its own colour; towers of eleven storeys: one loggia column on each side with two to three flats glazed in; Dési Huber utca 2 with balconies along the whole front",
+ "windows": "white frames, two or three panes; a small dark flue box under many windows of the four and five-storey houses; blind sides of the towers with pairs of small square windows",
+ "ground_floor": "flats on a base of about 1 m, iron grilles before many windows; shops only in Dési Huber utca 20 and Pöttyös utca 11, otherwise in low pavilions between the houses (brick walls, wide flat roof with a high white edge)",
+ "entrances": "under the staircase strip, a flat canopy, dark or white metal doors with glass, a path of concrete slabs from the street; towers with a few steps in the recess",
+ "roof": "flat, white or dark metal edge; groups of white metal flues and brick chimneys on the low houses, low lift heads with a wide flat slab on the towers, mobile aerials on Dési Huber utca 21 and Üllői út 187",
+ "storeys": [
+  [
+   11,
+   0.11
+  ],
+  [
+   9,
+   0.07
+  ],
+  [
+   8,
+   0.02
+  ],
+  [
+   7,
+   0.06
+  ],
+  [
+   5,
+   0.59
+  ],
+  [
+   4,
+   0.15
+  ]
+ ],
+ "storeys_counted": "with the ground floor, shares by the map; counted in the photographs are 5 for Pöttyös utca 3 (map 7) and Pöttyös utca 7 (map 4); the towers were not counted",
+ "ends": "mostly blank in the colour of the house or one tone darker; some with one column of small windows or single balconies; Pöttyös utca 9 with one crimson strip",
+ "around": "very green: old plane trees, willows, poplars and thujas as high as the houses, hedges, low crossed wooden fences along the lawns, green litter bins, mushroom-shaped lamps, red rubber playgrounds, park Madáretető with a traffic playground, parked cars along every street, bus 181, low shops with brick walls, a supermarket with a barrel glass roof at Ecseri út",
+ "sure": 3,
+ "special": "nearly each house another pale colour, the staircases as the strongest feature (glass grids in a coloured frame, or white grids of upright concrete slits); raw gravel towers beside painted ones; Pöttyös utca 10 and Dési Huber utca 22 tied by open bridges",
+ "blocks": [
+  {
+   "where": "Dési Huber utca 2 / Üllői út 149",
+   "id": "w265244196",
+   "ids": [
+    "w265244196"
+   ],
+   "storeys": 7,
+   "main": "white concrete bands",
+   "accent": "dark brown brick",
+   "accent_where": "continuous balconies over the whole front: parapets of dark brown brick between white bands; ground floor set back, dark",
+   "photo": "Dési Huber utca, balra a 2 szám részlete, József Attila-lakótelep in 2025 (11).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 3",
+   "id": "w265244259",
+   "ids": [
+    "w265244259"
+   ],
+   "storeys": 5,
+   "main": "cream, weathered",
+   "accent": "ochre",
+   "accent_where": "full-height strips on both sides of the staircase windows; these are white grids four panes wide",
+   "photo": "Dési Huber utca 3 szám, jobbra a Spar bolt részlete, József Attila-lakótelep in 2025 (14).jpg; 'Ecseri út M' Haltestelle, 2025 Ferencváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 4",
+   "id": "w265244212",
+   "ids": [
+    "w265244212"
+   ],
+   "storeys": 4,
+   "main": "pale green",
+   "accent": "mid green",
+   "accent_where": "full-height frame around each staircase window strip (dark blue grey glass grid, standing out by about half a metre)",
+   "photo": "Dési Huber utca 4 szám, József Attila-lakótelep in 2025 (15).jpg; Dési Huber utca 4 szám, József Attila-lakótelep in 2025 (16).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 5",
+   "id": "w265244215",
+   "ids": [
+    "w265244215"
+   ],
+   "storeys": 5,
+   "main": "white",
+   "accent": "dark green glass, brown",
+   "accent_where": "staircase strips that stand out: green glass grids with a brown band at every storey",
+   "photo": "Suzuki Über taxi, szemben Dési Huber utca 5 szám, József Attila-lakótelep in 2025 (13).jpg; Dési Huber utca 5 szám, József Attila-lakótelep in 2025 (17).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 10",
+   "id": "w265244236",
+   "ids": [
+    "w265244236"
+   ],
+   "storeys": 4,
+   "main": "sage green, pale",
+   "accent": "sage green, darker",
+   "accent_where": "gable",
+   "photo": "Dési Huber utca 10, József Attila-lakótelep in 2025 (24).jpg; Ifjúmunkás utca 10 és Dési Huber utca 10, József Attila-lakótelep in 2025 (31).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 11",
+   "id": "w265244249",
+   "ids": [
+    "w265244249"
+   ],
+   "storeys": 5,
+   "main": "cream",
+   "accent": "ochre",
+   "accent_where": "staircase units that stand out, full height, with dark blue glass; single small balconies with glass parapets in the gable",
+   "photo": "Dési Huber utca 11 és 13, József Attila-lakótelep in 2025 (18).jpg; Dési Huber utca 11, József Attila-lakótelep in 2025 (20).jpg; Dési Huber utca 11, József Attila-lakótelep in 2025 (115).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 13",
+   "id": "w265244227",
+   "ids": [
+    "w265244227"
+   ],
+   "storeys": 5,
+   "main": "sage green, pale",
+   "accent": "white",
+   "accent_where": "staircase window grids, three panes wide",
+   "photo": "Ifjúmunkás utca és Dési Huber utca sarok, 181-es busz, József Attila-lakótelep in 2025 (22).jpg; Ifjúmunkás utca és Dési Huber utca sarok, József Attila-lakótelep in 2025 (26).jpg; Dési Huber utca 13, József Attila-lakótelep in 2025 (27).jpg; Ifjúmunkásstrasse 6, 2025 Ferencváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 14, stepped slab",
+   "id": "w268421872",
+   "ids": [
+    "w268421872"
+   ],
+   "storeys": 4,
+   "main": "ochre yellow",
+   "accent": "white",
+   "accent_where": "staircase as a full-height grid of upright concrete slits",
+   "photo": "Hurok utcai jászótér, Dési Huber 14 és 16 felé nézve, József Attila-lakótelep in 2025.jpg; Játszótér - Hurok utca 1., József Attila-lakótelep in 2025 (38).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 16",
+   "id": "w268421870",
+   "ids": [
+    "w268421870"
+   ],
+   "storeys": 4,
+   "main": "sage green",
+   "accent": "",
+   "accent_where": "gable and front alike",
+   "photo": "Hurok utcai jászótér, Dési Huber 14 és 16 felé nézve, József Attila-lakótelep in 2025.jpg; Dési Huber utca 16, József Attila-lakótelep in 2025 (113).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 18",
+   "id": "w268421879",
+   "ids": [
+    "w268421879"
+   ],
+   "storeys": 4,
+   "main": "pale rose",
+   "accent": "grey brown",
+   "accent_where": "staircase as a full-height grid of upright concrete slits",
+   "photo": "Dési Huber utca 18, József Attila-lakótelep in 2025 (46).jpg; Dési Huber utca 18, József Attila-lakótelep in 2025 (110).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 15 and 17, towers",
+   "id": "w266600599",
+   "ids": [
+    "w266600599",
+    "w266600590"
+   ],
+   "storeys": 11,
+   "main": "white",
+   "accent": "orange, ochre, brown",
+   "accent_where": "back walls and parapets of the one loggia column on each side, every flat its own; blind sides with pairs of small square windows; number 15 only from far away",
+   "photo": "Dési Huber utca 17 és balra a 19 szám, József Attila-lakótelep in 2025 (34).jpg; Dési Huber utca, József Attila-lakótelep in 2025 (108).jpg; Dési Huber utca 19 és 17, József Attila-lakótelep in 2025 (114).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 19, tower",
+   "id": "w266600595",
+   "ids": [
+    "w266600595"
+   ],
+   "storeys": 11,
+   "main": "raw washed gravel, grey beige, never painted",
+   "accent": "yellow, brown, green",
+   "accent_where": "loggia parapets, every flat its own",
+   "photo": "Dési Huber utca, József Attila-lakótelep in 2025 (105).jpg; Dési Huber utca, József Attila-lakótelep in 2025 (108).jpg; Dési Huber utca 19 és 17, József Attila-lakótelep in 2025 (114).jpg; 'Börzsöny utca' Haltestelle, 2025 Ferencváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 21, tower",
+   "id": "w266600592",
+   "ids": [
+    "w266600592"
+   ],
+   "storeys": 11,
+   "main": "pale rose white",
+   "accent": "ochre, brown",
+   "accent_where": "loggia parapets; mobile aerials on the roof",
+   "photo": "Dési Huber utca, József Attila-lakótelep in 2025 (105).jpg; Dési Huber utca, József Attila-lakótelep in 2025 (108).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 23, tower",
+   "id": "w266600588",
+   "ids": [
+    "w266600588"
+   ],
+   "storeys": 11,
+   "main": "pale mint green",
+   "accent": "white",
+   "accent_where": "the narrow side with the glazed loggias; dark green roof edge",
+   "photo": "Dési Huber utca, jobbra a 20 szám, József Attila-lakótelep in 2025 (104).jpg; Dési Huber utca, József Attila-lakótelep in 2025 (105).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 20, long slab on the square with low shop wings",
+   "id": "w268421857",
+   "ids": [
+    "w268421857"
+   ],
+   "storeys": 5,
+   "main": "pale grey white",
+   "accent": "pale olive green",
+   "accent_where": "parapets of the paired balconies, loggia walls and the shop level; the wing at the western end is yellow with white parapets",
+   "photo": "Napfény utca, Dési Huber utca felől 181-es busz kanyarodik, József Attila-lakótelep in 2025 (98).jpg; Dési Huber utca, jobbra a 20 szám, József Attila-lakótelep in 2025 (104).jpg; Dési Huber Straße 20, Weihnachtsbaum, 2025 Ferencváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 22",
+   "id": "w268421869",
+   "ids": [
+    "w268421869"
+   ],
+   "storeys": 5,
+   "main": "white",
+   "accent": "pale yellow; loggias green, yellow, brown",
+   "accent_where": "fields under the windows; loggia parapets, every flat its own; tied to Pöttyös utca 10 by open bridges at four storeys",
+   "photo": "Pöttyös utca 10 és Dési Huber utca 22, József Attila-lakótelep in 2025 (71).jpg; Pöttyös utca 10, Dési Huber utca 22, József Attila-lakótelep in 2025 (97).jpg; Pöttyös utca 10, Dési Huber utca 22, József Attila-lakótelep in 2025 (100).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dési Huber utca 28, tower",
+   "id": "w268421919",
+   "ids": [
+    "w268421919"
+   ],
+   "storeys": 9,
+   "main": "sand beige (seen behind trees)",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Toronyház utca 5, jobbra hátul a Dési Huber utca 28, József Attila-lakótelep in 2025 (79).jpg",
+   "sure": 1
+  },
+  {
+   "where": "Pöttyös utca 10",
+   "id": "w268421867",
+   "ids": [
+    "w268421867"
+   ],
+   "storeys": 5,
+   "main": "yellow",
+   "accent": "mid green, white",
+   "accent_where": "green fields under the windows, white line at every storey; staircase strips of dark glass with brown red bands; blue grey base",
+   "photo": "Pöttyös utca 10 és Dési Huber utca 22, József Attila-lakótelep in 2025 (71).jpg; Pöttyös utca 10, Dési Huber utca 22, József Attila-lakótelep in 2025 (97).jpg; Pöttyös utca 10, Dési Huber utca 22, József Attila-lakótelep in 2025 (100).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Pöttyös utca 11",
+   "id": "w779438659",
+   "ids": [
+    "w779438659"
+   ],
+   "storeys": 5,
+   "main": "grey beige, yellowed",
+   "accent": "olive green",
+   "accent_where": "balcony parapets and loggia walls; ground floor with shops in green frames",
+   "photo": "Pöttyös utca 11, József Attila-lakótelep in 2025 (64).jpg; Pöttyös utca 11, József Attila-lakótelep in 2025 (65).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Pöttyös utca 9/A and 9/B, long slab",
+   "id": "w268421861",
+   "ids": [
+    "w268421861"
+   ],
+   "storeys": 11,
+   "main": "pale grey panels",
+   "accent": "crimson, rose",
+   "accent_where": "upright frames of the loggia columns, loggia walls, base and roof band; gable pale rose with one crimson strip over the full height; dark brown parapets",
+   "photo": "Pöttyös utca 11 és 9, József Attila-lakótelep in 2025 (62).jpg; Pöttyös utca 9 és 7, József Attila-lakótelep in 2025 (63).jpg; Pöttyös utca 9, József Attila-lakótelep in 2025 (66).jpg; Napfény utca, Dési Huber utca felől 181-es busz kanyarodik, József Attila-lakótelep in 2025 (98).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Pöttyös utca 7, stepped slab",
+   "id": "w268421896",
+   "ids": [
+    "w268421896"
+   ],
+   "storeys": 5,
+   "main": "cream white",
+   "accent": "pale grey",
+   "accent_where": "fields under the windows; single balconies one above the other",
+   "photo": "Pöttyös utca 9 és 7, József Attila-lakótelep in 2025 (63).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Pöttyös utca 3",
+   "id": "w265244199",
+   "ids": [
+    "w265244199"
+   ],
+   "storeys": 5,
+   "main": "pale grey green",
+   "accent": "pale blue grey, white",
+   "accent_where": "corner strips and the fields under the windows",
+   "photo": "Ifjúmunkás utca, Pöttyös utca sarok, József Attila-lakótelep in 2025 (4).jpg; Pöttyös kifőzde, Pöttyös utca, József Attila-lakótelep in 2025 (61).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ifjúmunkás utca 6",
+   "id": "w265244254",
+   "ids": [
+    "w265244254"
+   ],
+   "storeys": 5,
+   "main": "cream (blind gable, the front is not seen)",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Ifjúmunkásstrasse 6, 2025 Ferencváros.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Ifjúmunkás utca 10",
+   "id": "w265244231",
+   "ids": [
+    "w265244231"
+   ],
+   "storeys": 4,
+   "main": "pale yellow",
+   "accent": "tan brown",
+   "accent_where": "blind gable; loggia parapets white, pale blue glass and green",
+   "photo": "Ifjúmunkás utca 10, József Attila-lakótelep in 2025 (23).jpg; Ifjúmunkás utca 10, József Attila-lakótelep in 2025 (25).jpg; Ifjúmunkás utca 10 és Dési Huber utca 10, József Attila-lakótelep in 2025 (31).jpg; Ifjúmunkás utca 10, József Attila-lakótelep in 2025 (35).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ifjúmunkás utca 12, tower",
+   "id": "w265244270",
+   "ids": [
+    "w265244270"
+   ],
+   "storeys": 8,
+   "main": "cream white",
+   "accent": "ochre yellow",
+   "accent_where": "the whole side with the recess, and the corner loggias; single loggias orange and brown; white metal flues on the roof",
+   "photo": "Ifjúmunkás utca 10, József Attila-lakótelep in 2025 (35).jpg; Ifjúmunkás utca, jobbra a 16 szám Élelmiszer és Diszkont Áruház, József Attila-lakótelep in 2025 (37).jpg; Ifjúmunkásstrasse 16, 2025 Ferencváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ifjúmunkás utca 14",
+   "id": "w265244198",
+   "ids": [
+    "w265244198"
+   ],
+   "storeys": 4,
+   "main": "white lines and window groups",
+   "accent": "dark brick red",
+   "accent_where": "upright fields between the windows over the full height",
+   "photo": "Ifjúmunkás utca, jobbra a 16 szám Élelmiszer és Diszkont Áruház, József Attila-lakótelep in 2025 (37).jpg; Bewegungspark, Ifjúmunkásstrasse 14, Üllőistrasse, 2025 Ferencváros.jpg; Ifjúmunkásstrasse 16, 2025 Ferencváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ifjúmunkás utca 20 and 22",
+   "id": "w265244209",
+   "ids": [
+    "w265244209",
+    "w265244238"
+   ],
+   "storeys": 5,
+   "main": "white",
+   "accent": "salmon to brick red",
+   "accent_where": "upright strips between the windows over the full height, cut by a white line at every storey; loggias at the corners",
+   "photo": "Ifjúmunkás utca, Pöttyös utca sarok, József Attila-lakótelep in 2025 (4).jpg; Ifjúmunkás utca 22, József Attila-lakótelep in 2025 (55).jpg; Ifjúmunkás utca 20 és 22, József Attila-lakótelep in 2025 (56).jpg; Ifjúmunkás utca 22, DK-i részlet, József Attila-lakótelep in 2025 (57).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Hurok utca 13, beside the school",
+   "id": "w268421881",
+   "ids": [
+    "w268421881"
+   ],
+   "storeys": 4,
+   "main": "pale yellow green",
+   "accent": "mid green",
+   "accent_where": "field under each window; patches where the plaster was mended are white",
+   "photo": "Hurok utca, Ifjúmunkás utca felé nézve, József Attila-lakótelep in 2025 (48).jpg; Ifjúmunkás utca szemben a 22 szám, József Attila-lakótelep in 2025 (53).jpg; Ifjúmunkás utca 13 mellett embercsoport sétál, József Attila-lakótelep in 2025 (54).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ifjúmunkás utca 17, two stepped parts",
+   "id": "w268421926",
+   "ids": [
+    "w268421926",
+    "w268421883"
+   ],
+   "storeys": 4,
+   "main": "white",
+   "accent": "pale grey",
+   "accent_where": "fields under the windows; balconies with pale parapets one above the other",
+   "photo": "Ifjúmunkás utca szemben a 22 szám, József Attila-lakótelep in 2025 (53).jpg; Ifjúmunkás utca 17, ÉK-i részlet, József Attila-lakótelep in 2025 (58).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ifjúmunkás utca 24, 26 and 28, towers",
+   "id": "w265244251",
+   "ids": [
+    "w265244251",
+    "w265244240",
+    "w265244243"
+   ],
+   "storeys": 11,
+   "main": "raw washed gravel, grey beige",
+   "accent": "ochre yellow",
+   "accent_where": "field under each window in the whole front; dark brown parapets on two columns of balconies; blind side raw",
+   "photo": "Ifjúmunkás utca, Pöttyös utca sarok, József Attila-lakótelep in 2025 (3).jpg; Pöttyös utca, Ifjúmunkás utca sarok felől az Üllői út 169 felé nézve, József Attila-lakótelep in 2025 (59).jpg; Ifjúmunkás utca 24, 26 és 28, József Attila-lakótelep in 2025 (60).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ifjúmunkás utca 32, tower",
+   "id": "w265244219",
+   "ids": [
+    "w265244219"
+   ],
+   "storeys": 11,
+   "main": "raw washed gravel, grey beige",
+   "accent": "rose red",
+   "accent_where": "field under each window in the whole front; dark brown parapets",
+   "photo": "Ifjúmunkásstrasse 32, Spielplatz, 2025 Ferencváros.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Üllői út 169-179, long slab stepped in plan",
+   "id": "w265244205",
+   "ids": [
+    "w265244205"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey panels",
+   "accent": "ochre yellow, olive green",
+   "accent_where": "parapets in the loggia columns",
+   "photo": "Ifjúmunkás utca, Pöttyös utca sarok, József Attila-lakótelep in 2025 (3).jpg; Pöttyös utca, Ifjúmunkás utca sarok felől az Üllői út 169 felé nézve, József Attila-lakótelep in 2025 (59).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Üllői út 181-185",
+   "id": "w265244202",
+   "ids": [
+    "w265244202"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige panels",
+   "accent": "brown, green",
+   "accent_where": "parapets in the loggia columns",
+   "photo": "Bau, Sportplatz, Ifjúmunkásstrasse, 2025 Ferencváros.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Üllői út 187, tower",
+   "id": "w265244255",
+   "ids": [
+    "w265244255"
+   ],
+   "storeys": 11,
+   "main": "rose",
+   "accent": "dark red",
+   "accent_where": "fine grid of lines along the panel joints; aerials on the roof",
+   "photo": "Bau, Sportplatz, Ifjúmunkásstrasse, 2025 Ferencváros.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Üllői út 153, tower",
+   "id": "w265244267",
+   "ids": [
+    "w265244267"
+   ],
+   "storeys": 8,
+   "main": "white",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Ifjúmunkásstrasse 16, 2025 Ferencváros.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Hurok utca 1, tower",
+   "id": "w268421904",
+   "ids": [
+    "w268421904"
+   ],
+   "storeys": 9,
+   "main": "sand beige (long side)",
+   "accent": "rose white",
+   "accent_where": "the blind southern side; small bay balconies with pale parapets in one column",
+   "photo": "Játszótér - Hurok utca 1., József Attila-lakótelep in 2025 (38).jpg; Hurok utca, Ifjúmunkás utca felé nézve, József Attila-lakótelep in 2025 (40).jpg; Hurok Str. 1. Spielplatz, Weihnachtsbaum, 2025 Ferencváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Hurok utca 3, tower",
+   "id": "w268421914",
+   "ids": [
+    "w268421914"
+   ],
+   "storeys": 8,
+   "main": "ochre orange",
+   "accent": "pale grey",
+   "accent_where": "parapets of the small bay balconies, and the base",
+   "photo": "Ugrifüles Óvoda, József Attila-lakótelep in 2025 (42).jpg; Hurokstrasse 9, 2025 Ferencváros.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Hurok utca 5, tower",
+   "id": "w268421921",
+   "ids": [
+    "w268421921"
+   ],
+   "storeys": 8,
+   "main": "pale mint white",
+   "accent": "light green, dark blue green",
+   "accent_where": "light green back walls of the loggias; dark blue green strip of staircase openings in the middle of the blind side",
+   "photo": "Hurok utca 5, József Attila-lakótelep in 2025 (45).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Egyetértés utca 1",
+   "id": "w268421899",
+   "ids": [
+    "w268421899"
+   ],
+   "storeys": 4,
+   "main": "pale olive green",
+   "accent": "brick red",
+   "accent_where": "a band at every storey, the field under each window and the staircase grid; gable pale cream, loggia walls light yellow",
+   "photo": "Toronyház utca felől, Egyetértés utca 1 szám, József Attila-lakótelep in 2025 (81).jpg; Toronyház utca felől, Egyetértés utca 1 szám, József Attila-lakótelep in 2025 (83).jpg; Toronyház utca, jobbra az Egyetértés utca 1 szám, József Attila-lakótelep in 2025 (84).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Egyetértés utca 3",
+   "id": "w268421890",
+   "ids": [
+    "w268421890"
+   ],
+   "storeys": 4,
+   "main": "cream white",
+   "accent": "ochre yellow",
+   "accent_where": "large fields two or three storeys high that change place from unit to unit; staircase slits brown",
+   "photo": "Egyetértésstrasse, Spielplatz, 2025 Ferencváros.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Toronyház utca 5",
+   "id": "w268421901",
+   "ids": [
+    "w268421901"
+   ],
+   "storeys": 4,
+   "main": "grey beige, unpainted plaster",
+   "accent": "white",
+   "accent_where": "staircase window grid; angular balconies with dark iron railings at the southern end",
+   "photo": "Toronyház utca 5, jobbra hátul a Dési Huber utca 28, József Attila-lakótelep in 2025 (79).jpg; Toronyház utca 5, Dél felől, József Attila-lakótelep in 2025 (82).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Csengettyű utca 9, tower",
+   "id": "w204985028",
+   "ids": [
+    "w204985028"
+   ],
+   "storeys": 9,
+   "main": "yellow",
+   "accent": "dark brown, salmon",
+   "accent_where": "loggia parapets; salmon back walls of the loggias",
+   "photo": "Csengettyűstrasse Spielplatz, 2025 Ferencváros.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Csengettyű utca 11, tower",
+   "id": "w204985025",
+   "ids": [
+    "w204985025"
+   ],
+   "storeys": 9,
+   "main": "rose",
+   "accent": "dark brown",
+   "accent_where": "loggia parapets",
+   "photo": "Csengettyűstrasse Spielplatz, 2025 Ferencváros.jpg; Csengettyű utca, elől a 21 szám, József Attila-lakótelep in 2025 (88).jpg",
+   "sure": 2
+  },
+  {
+   "where": "Csengettyű utca 17, tower",
+   "id": "w204985039",
+   "ids": [
+    "w204985039"
+   ],
+   "storeys": 9,
+   "main": "orange yellow",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Csengettyű utca, elől a 21 szám, József Attila-lakótelep in 2025 (88).jpg",
+   "sure": 2
+  },
+  {
+   "where": "Csengettyű utca 19, tower",
+   "id": "w204985016",
+   "ids": [
+    "w204985016"
+   ],
+   "storeys": 9,
+   "main": "pale mint green",
+   "accent": "pale blue",
+   "accent_where": "the side towards the street",
+   "photo": "Csengettyű utca, elől a 21 szám, József Attila-lakótelep in 2025 (88).jpg",
+   "sure": 2
+  },
+  {
+   "where": "Csengettyű utca 21, tower",
+   "id": "w204985024",
+   "ids": [
+    "w204985024"
+   ],
+   "storeys": 9,
+   "main": "pale rose",
+   "accent": "sand peach",
+   "accent_where": "the lower half of the house, split from the rose one by the recess with the open landings; grey base",
+   "photo": "Csengettyű utca, elől a 21 szám, József Attila-lakótelep in 2025 (88).jpg; Csengettyű utca 21 szám, József Attila-lakótelep in 2025 (89).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Toronyház utca 9",
+   "id": "w204985005",
+   "ids": [
+    "w204985005"
+   ],
+   "storeys": 5,
+   "main": "white",
+   "accent": "turquoise, pale grey, orange",
+   "accent_where": "loggia parapets, every flat its own",
+   "photo": "Csengettyűstrasse 23, 2025 Ferencváros.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Börzsöny utca 2/B, tower behind the house of culture",
+   "id": "w266600569",
+   "ids": [
+    "w266600569"
+   ],
+   "storeys": 11,
+   "main": "raw grey rose panels",
+   "accent": "",
+   "accent_where": "",
+   "photo": "'Valéria tér' Haltestelle, 2025 Ferencváros.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Börzsöny utca 10",
+   "id": "w204985054",
+   "ids": [
+    "w204985054"
+   ],
+   "storeys": 5,
+   "main": "cream yellow to sand",
+   "accent": "orange, pale green",
+   "accent_where": "loggia parapets, every flat its own",
+   "photo": "Lobogóstrasse 4, 2025 Ferencváros.jpg; Börzsönystrasse 19, 2025 Ferencváros.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Börzsöny utca 17, square house",
+   "id": "w204985065",
+   "ids": [
+    "w204985065"
+   ],
+   "storeys": 5,
+   "main": "pale grey green",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Börzsönystrasse 19, 2025 Ferencváros.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Lobogó utca 6",
+   "id": "w204985014",
+   "ids": [
+    "w204985014"
+   ],
+   "storeys": 5,
+   "main": "white",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Lobogóstrasse 4, 2025 Ferencváros.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Aranyvirág sétány 5",
+   "id": "w266600574",
+   "ids": [
+    "w266600574"
+   ],
+   "storeys": 5,
+   "main": "cream yellow",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Szemben az Aranyvirág sétány 5 szám, József Attila-lakótelep in 2025 (112).jpg",
+   "sure": 1
+  },
+  {
+   "where": "Távíró utca 22, square house by the footbridge",
+   "id": "w204985064",
+   "ids": [
+    "w204985064"
+   ],
+   "storeys": 5,
+   "main": "sand yellow",
+   "accent": "pale blue grey glass",
+   "accent_where": "parapets of the loggia column; base white",
+   "photo": "Fußbrücke über den Illatosgraben, Gebäude, 2024 Ferencváros.jpg",
+   "sure": 2
+  },
+  {
+   "where": "northern five-storey slabs: Ecseri út, Ifjúmunkás utca 4, 8 and 18, Epreserdő utca 2-18, Aranyvirág sétány",
+   "id": "w265244261",
+   "ids": [
+    "w265244261",
+    "w265244200",
+    "w265244221",
+    "w265244223",
+    "w265244220",
+    "w265244257",
+    "w265244256",
+    "w265244197",
+    "w300423583",
+    "w266600573",
+    "w266600581",
+    "w268421892",
+    "w46337323",
+    "w266600582",
+    "w46337324",
+    "w266600579",
+    "w266600577",
+    "w266600576"
+   ],
+   "storeys": 5,
+   "main": "no photograph found",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Dési Huber utca 6 and 8",
+   "id": "w265244207",
+   "ids": [
+    "w265244207",
+    "w265244203"
+   ],
+   "storeys": 4,
+   "main": "no photograph found",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "towers Dési Huber utca 24-34, Csengettyű utca 7",
+   "id": "w268421916",
+   "ids": [
+    "w268421916",
+    "w268421909",
+    "w268421928",
+    "w268421934",
+    "w268421911",
+    "w204985047"
+   ],
+   "storeys": 9,
+   "main": "no photograph found",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "towers of eleven storeys",
+   "id": "w265244210",
+   "ids": [
+    "w265244210",
+    "w265244201",
+    "w268421876",
+    "w265244258",
+    "w266600570",
+    "w266600571"
+   ],
+   "storeys": 11,
+   "main": "no photograph found",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "seven-storey houses along Üllői út",
+   "id": "w265244217",
+   "ids": [
+    "w265244217",
+    "w265244291",
+    "w265244288",
+    "w265244296",
+    "w265244245",
+    "w265244309",
+    "w265244225",
+    "w265244306",
+    "w265244234"
+   ],
+   "storeys": 7,
+   "main": "no photograph found",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "square houses of Kosárka sétány and of the southern edge",
+   "id": "w266600596",
+   "ids": [
+    "w266600596",
+    "w266600587",
+    "w266600597",
+    "w266600591",
+    "w266600593",
+    "w266600598",
+    "w266600589",
+    "w283458591",
+    "w204985023",
+    "w257590283",
+    "w204985044",
+    "w204985061",
+    "w204985070",
+    "w204985069",
+    "w204985075",
+    "w204985032",
+    "w204985026",
+    "w204985068",
+    "w204985072",
+    "w204985063",
+    "w204985067",
+    "w204985074",
+    "w204985073",
+    "w204985071",
+    "w204985059",
+    "w204985062",
+    "w204985049",
+    "w204985060",
+    "w204985066",
+    "w204985027",
+    "w204985041",
+    "w204985017",
+    "w204985058"
+   ],
+   "storeys": 5,
+   "main": "no photograph found",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "southern five-storey slabs",
+   "id": "w268421908",
+   "ids": [
+    "w268421908",
+    "w266600578",
+    "w266600572",
+    "w204985022",
+    "w204985042",
+    "w204985057",
+    "w204985011",
+    "w204985000",
+    "w204985001",
+    "w204985015",
+    "w204985033",
+    "w204985006",
+    "w204985035",
+    "w204984999",
+    "w204985020",
+    "w204985043",
+    "w204985009",
+    "w204984996",
+    "w204985045",
+    "w204985030",
+    "w204985019",
+    "w204985050",
+    "w204985008",
+    "w204985029",
+    "w204985048",
+    "w204985056",
+    "w204985034",
+    "w204985036",
+    "w204985003",
+    "w204985013",
+    "w204985052",
+    "w204985055",
+    "w204985053",
+    "w204985007",
+    "w204985004",
+    "w204985040",
+    "w204985018",
+    "w204985012",
+    "w204985031",
+    "w204985037",
+    "w204985051",
+    "w204985010"
+   ],
+   "storeys": 5,
+   "main": "no photograph found",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "four-storey houses Egyetértés utca 5, Toronyház utca 1, Távíró utca 3-7",
+   "id": "w268421913",
+   "ids": [
+    "w268421913",
+    "w268421937",
+    "w268421903",
+    "w268421874"
+   ],
+   "storeys": 4,
+   "main": "no photograph found",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "reader": "C"
+}

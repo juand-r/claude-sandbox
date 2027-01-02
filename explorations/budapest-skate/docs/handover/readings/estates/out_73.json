@@ -1,0 +1,505 @@
+{
+ "estate": 73,
+ "name": "Csepel: centre (Kossuth Lajos utca), Simon Bolívar sétány, Csillagtelep, Csikó and Cirmos sétány",
+ "at": [
+  1647,
+  -9145
+ ],
+ "photos_used": [
+  "Budapest, Csepel, kilátás.jpg",
+  "Budapest, Csepel, kilátás, 5.jpg",
+  "Budapest, Csepel, kilátás, 10.jpg",
+  "Csepel-Belváros.jpg",
+  "Csepel Plaza oldalról.jpg",
+  "Csikó Promenade Spar-Filiale, Spielplatz, 2023 Csepel.jpg",
+  "Cirmos Promenade Gebäude, Park, 2023 Csepel.jpg",
+  "'Szent László utcai lakótelep' Busbahnhof, Bus Linie 159 (NAY-362), 2023 Csepel.jpg",
+  "'Csepel, Csillagtelep' Busbahnhof, Bus Linie 35 (NAY-312), 2023 Csepel.jpg",
+  "Simon-Bolivár-Promenade 4-8, S, 2023 Csepel.jpg",
+  "Simon-Bolivár-Promenade 4-8, SO, 2023 Csepel.jpg"
+ ],
+ "photos_useless": [
+  "Budapest, Csepel, légifotó.jpg (long pale grey slabs of 10 or 11 storeys from the air; whether they are those of Csepel or of an estate behind was not settled)",
+  "Budapest, Csepel, panoráma.jpg (too far)",
+  "Szent László Straße 84 (a pale blue school)",
+  "Budapest, Csepel, kilátás, 8.jpg (a road with trees)"
+ ],
+ "years": [
+  2016,
+  2023
+ ],
+ "share_painted": 0.55,
+ "raw": "grey beige panels with pale joints (high slabs); five-storey houses in the same grey beige or in grey white rendering",
+ "colours": [
+  [
+   "raw grey beige",
+   0.4
+  ],
+  [
+   "cream and cream white",
+   0.25
+  ],
+  [
+   "white and pale grey",
+   0.2
+  ],
+  [
+   "salmon rose and apricot",
+   0.1
+  ],
+  [
+   "rose red",
+   0.03
+  ],
+  [
+   "rose white",
+   0.02
+  ]
+ ],
+ "accents": [
+  [
+   "amber and brown (parapets)",
+   0.35
+  ],
+  [
+   "ochre yellow",
+   0.25
+  ],
+  [
+   "orange",
+   0.15
+  ],
+  [
+   "pale yellow",
+   0.1
+  ],
+  [
+   "dark beige",
+   0.1
+  ],
+  [
+   "pale green and pale blue",
+   0.05
+  ]
+ ],
+ "where": [
+  [
+   "loggia parapets and side walls",
+   0.5
+  ],
+  [
+   "gable",
+   0.2
+  ],
+  [
+   "lift head on the roof",
+   0.15
+  ],
+  [
+   "band under the roof edge",
+   0.1
+  ],
+  [
+   "fields between the windows",
+   0.05
+  ]
+ ],
+ "loggias": "centre: columns of two loggias side by side with parapets of amber or brown glass and amber screens, few glazed in; Simon Bolívar sétány: one whole side of concrete parapets folded outwards, raw; five-storey houses: two side by side in each unit, parapets of sheet in mixed colours, some glazed in with white frames",
+ "windows": "white plastic, in the centre a double and two single ones in turn, many with white roller blinds and air coolers below them",
+ "ground_floor": "in the centre hidden by trees and low shop pavilions (one with a high dark green ribbed metal edge); five-storey houses lived in down to the ground, near Csillagtelep terminus shops",
+ "entrances": "not seen",
+ "roof": "flat; high slabs with lift heads as big boxes, often ochre or orange, with aerials; five-storey houses with groups of brick or painted chimneys, four to six on each unit",
+ "storeys": [
+  [
+   11,
+   0.15
+  ],
+  [
+   6,
+   0.04
+  ],
+  [
+   5,
+   0.53
+  ],
+  [
+   4,
+   0.28
+  ]
+ ],
+ "storeys_counted": "by the map, not counted (trees hide the lower storeys)",
+ "ends": "blind and painted in the centre; raw with a slot of staircase windows in the middle at the southern slabs",
+ "around": "lawns with old trees, flower baskets at the lamp posts of the main street, the cone-shaped water tower with brown and white stripes as the landmark, Csepel Plaza as a low grey and white box, low supermarket with a dark slanting edge at Csikó sétány, schools in brown washed-gravel panels with white windows",
+ "sure": 2,
+ "special": "shares are rough estimates from 35 houses that were matched with the map and the rows at Csikó and Cirmos sétány, of about 286 houses in all; the high houses were matched with the map by the bearing from the bread factory, near ones to about 10 m, those of the centre (2 to 3 km away) less safely",
+ "blocks": [
+  {
+   "where": "centre, southernmost of four parallel slabs on the west side of the street, number 83 on the gable",
+   "id": "w110776146",
+   "ids": [
+    "w110776146"
+   ],
+   "storeys": 11,
+   "main": "pale grey, with cream white upright and lying bands round groups of windows",
+   "accent": "dark beige gable with one pale grey strip",
+   "accent_where": "eastern gable, large 83 in dark grey half-way up; loggias with amber and brown glass parapets and amber side screens; the western gable looks cream",
+   "photo": "Csepel-Belváros.jpg; Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "second slab of the four",
+   "id": "w110776145",
+   "ids": [
+    "w110776145"
+   ],
+   "storeys": 11,
+   "main": "cream yellow",
+   "accent": "dark beige gable with grey strips",
+   "accent_where": "eastern gable; brown and amber parapets; some square fields of grey beige between the windows",
+   "photo": "Csepel-Belváros.jpg; Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "third slab of the four",
+   "id": "w110776143",
+   "ids": [
+    "w110776143"
+   ],
+   "storeys": 11,
+   "main": "white to pale grey",
+   "accent": "beige gable",
+   "accent_where": "eastern gable; brown and amber parapets",
+   "photo": "Csepel-Belváros.jpg; Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "fourth, northernmost slab of the four",
+   "id": "w110776150",
+   "ids": [
+    "w110776150"
+   ],
+   "storeys": 11,
+   "main": "pale grey, rose grey from the west",
+   "accent": "cream",
+   "accent_where": "western gable",
+   "photo": "Csepel-Belváros.jpg; Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of 77 m at the northern end, seen from the south west",
+   "id": "w110776149",
+   "ids": [
+    "w110776149"
+   ],
+   "storeys": 10,
+   "main": "cream white",
+   "accent": "pale yellow",
+   "accent_where": "the last flat at the southern corner; dark brown loggia columns",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of 39 m west of the Csepel Plaza",
+   "id": "w114313078",
+   "ids": [
+    "w114313078"
+   ],
+   "storeys": 11,
+   "main": "brick red to rose red",
+   "accent": "pale rose, darker wine red at the top",
+   "accent_where": "gable pale rose with the two top storeys wine red; single cream fields between the windows in the lower half; amber and brown parapets",
+   "photo": "Csepel Plaza oldalról.jpg; Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 42 m in its line to the east",
+   "id": "w114313080",
+   "ids": [
+    "w114313080"
+   ],
+   "storeys": 11,
+   "main": "white",
+   "accent": "pale green",
+   "accent_where": "gable and the edges of the fields between the windows; dark loggia columns",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of 186 m, the longest house of the centre",
+   "id": "w98644664",
+   "ids": [
+    "w98644664"
+   ],
+   "storeys": 11,
+   "main": "white to sand beige",
+   "accent": "pale lilac, pale yellow green",
+   "accent_where": "staircase units in turn; amber brown parapets and side screens (southern end)",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg; Csepel Plaza oldalról.jpg",
+   "sure": 2
+  },
+  {
+   "where": "tower of 20 x 18 m north of the water tower",
+   "id": "w114312852",
+   "ids": [
+    "w114312852"
+   ],
+   "storeys": 11,
+   "main": "cream white",
+   "accent": "ochre yellow",
+   "accent_where": "about the lower half of the south eastern corner, and the roof house; yellow orange parapets",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "tower of 20 x 18 m beside it, half hidden by the water tower",
+   "id": "w114312851",
+   "ids": [
+    "w114312851"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of 94 m south of the water tower",
+   "id": "w219235796",
+   "ids": [
+    "w219235796"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige panels with pale joints",
+   "accent": "",
+   "accent_where": "gable blind with one dark slot of staircase windows and one column of small windows in the middle; the long side is one wall of concrete parapets, each folded outwards, all raw white grey",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 71 m behind it to the right",
+   "id": "w219242274",
+   "ids": [
+    "w219242274"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige panels",
+   "accent": "",
+   "accent_where": "the same folded white grey parapets over the whole long side",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "short slab of three in echelon, the nearest to the cross road",
+   "id": "w762818855",
+   "ids": [
+    "w762818855"
+   ],
+   "storeys": 11,
+   "main": "white, very pale grey",
+   "accent": "pale sky blue, grey base",
+   "accent_where": "sides of the loggia columns pale blue; the gable blind and plain; lowest storey grey",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "short slab behind it",
+   "id": "w549936192",
+   "ids": [
+    "w549936192"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige panels",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "short slab behind it, painted",
+   "id": "w483053880",
+   "ids": [
+    "w483053880"
+   ],
+   "storeys": 10,
+   "main": "white",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "short slab behind it, the last of the row",
+   "id": "w483053881",
+   "ids": [
+    "w483053881"
+   ],
+   "storeys": 10,
+   "main": "raw grey beige panels",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "tower of 22 x 20 m beside the white one",
+   "id": "w1390712763",
+   "ids": [
+    "w1390712763"
+   ],
+   "storeys": 11,
+   "main": "grey",
+   "accent": "ochre yellow",
+   "accent_where": "loggia parapets and side walls over the full height, and the lift head on the roof",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 2
+  },
+  {
+   "where": "second tower of 20 x 19 m",
+   "id": "w1390712764",
+   "ids": [
+    "w1390712764"
+   ],
+   "storeys": 11,
+   "main": "grey (only the top is visible)",
+   "accent": "ochre yellow",
+   "accent_where": "lift head on the roof",
+   "photo": "Budapest, Csepel, kilátás, 5.jpg; Budapest, Csepel, kilátás.jpg",
+   "sure": 1
+  },
+  {
+   "where": "slab of 119 m north west of the school of Simon Bolívar sétány",
+   "id": "w218598950",
+   "ids": [
+    "w218598950"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey panels",
+   "accent": "",
+   "accent_where": "three high grey lift heads with aerials, white loggia parapets",
+   "photo": "Simon-Bolivár-Promenade 4-8, S, 2023 Csepel.jpg; Simon-Bolivár-Promenade 4-8, SO, 2023 Csepel.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slabs to the left and right of it",
+   "id": "w219234343",
+   "ids": [
+    "w219234343",
+    "w220713891"
+   ],
+   "storeys": 11,
+   "main": "pale grey beige",
+   "accent": "ochre",
+   "accent_where": "lift heads on the roof, big boxes with windows; the map gives 14 levels for the right one, the picture shows no more than beside it",
+   "photo": "Simon-Bolivár-Promenade 4-8, S, 2023 Csepel.jpg; Simon-Bolivár-Promenade 4-8, SO, 2023 Csepel.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Csillagtelep, angled slab of two units beside the main road to the bread factory",
+   "id": "w211014443",
+   "ids": [
+    "w211014443",
+    "w211014446"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige panels",
+   "accent": "ochre yellow",
+   "accent_where": "side wall of the loggia column; raw concrete loggia parapets of two flats each, one glazed in with white frames; terracotta chimneys in groups",
+   "photo": "Budapest, Csepel, kilátás.jpg; Budapest, Csepel, kilátás, 10.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Csillagtelep, slab of six units with its blind end to the south east",
+   "id": "w211014440",
+   "ids": [
+    "w211014440",
+    "w211014441",
+    "w211014439",
+    "w211014442",
+    "w211014445",
+    "w211014444"
+   ],
+   "storeys": 5,
+   "main": "pale rose white",
+   "accent": "bluish white gable",
+   "accent_where": "gable; the front is flat, without loggias; flat pale grey roof",
+   "photo": "Budapest, Csepel, kilátás, 10.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Csillagtelep, slab of five units, the next one to the south",
+   "id": "w210869058",
+   "ids": [
+    "w210869058",
+    "w210869575",
+    "w210870004",
+    "w210870524",
+    "w210870664"
+   ],
+   "storeys": 5,
+   "main": "cream white",
+   "accent": "pale yellow",
+   "accent_where": "walls of the loggia columns, in every unit two loggias side by side; parapets red brown and dark grey",
+   "photo": "Budapest, Csepel, kilátás, 10.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Csillagtelep, slab behind them",
+   "id": "w289723950",
+   "ids": [
+    "w289723950"
+   ],
+   "storeys": 4,
+   "main": "cream white",
+   "accent": "pale yellow",
+   "accent_where": "the right end",
+   "photo": "Budapest, Csepel, kilátás, 10.jpg",
+   "sure": 2
+  },
+  {
+   "where": "rows around the square of Csikó sétány: zigzag front, a step of about one metre at each unit (which houses of the map cannot be told)",
+   "id": null,
+   "ids": [],
+   "storeys": 5,
+   "main": "salmon rose",
+   "accent": "orange",
+   "accent_where": "lowest storey or the wall between the windows pale salmon, a band of orange 1 m high under the roof edge; chimneys painted salmon and brick red, four to six groups on each unit",
+   "photo": "Csikó Promenade Spar-Filiale, Spielplatz, 2023 Csepel.jpg",
+   "sure": 2
+  },
+  {
+   "where": "rows at the park of Cirmos sétány (which houses of the map cannot be told)",
+   "id": null,
+   "ids": [],
+   "storeys": 5,
+   "main": "in turn raw grey, pale rose white and apricot",
+   "accent": "orange",
+   "accent_where": "corner units in full apricot with an orange strip, roof band orange",
+   "photo": "Cirmos Promenade Gebäude, Park, 2023 Csepel.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Szent László utca, houses at the bus terminus (not among the houses of the map that were loaded)",
+   "id": null,
+   "ids": [],
+   "storeys": 5,
+   "main": "raw pale grey and rose grey rendering with patches",
+   "accent": "amber, rust brown, blue",
+   "accent_where": "loggia parapets, each flat another sheet; small square air holes in a row under the roof, heater flues below the windows",
+   "photo": "'Szent László utcai lakótelep' Busbahnhof, Bus Linie 159 (NAY-362), 2023 Csepel.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Csillagtelep, houses at the bus terminus",
+   "id": null,
+   "ids": [],
+   "storeys": 4,
+   "main": "grey white rendering",
+   "accent": "rose beige",
+   "accent_where": "long side with the loggias; a blind wall with two pairs of small holes; flat roof with dark brick chimneys; shops with red boards in the ground floor",
+   "photo": "'Csepel, Csillagtelep' Busbahnhof, Bus Linie 35 (NAY-312), 2023 Csepel.jpg",
+   "sure": 2
+  }
+ ],
+ "reader": "C"
+}

@@ -1,0 +1,447 @@
+{
+ "estate": 12,
+ "name": "Losoncinegyed (Losonci tér, Szigony utca, Tömő utca)",
+ "at": [
+  3103,
+  -1185
+ ],
+ "photos_used": [
+  0,
+  2,
+  3,
+  4,
+  5,
+  6,
+  "Szigony utca 2. & 2A & 2B (a).jpg",
+  "Práter utca 54. (a).jpg",
+  "Budapest, Szigony utca, Macskafogó tűzfalfreskó.jpg",
+  "Szigony utca 12. - Spar extra.jpg",
+  "Tömő utca 32-38. & Irén Psota memorial.jpg",
+  "Tömő utca 40-46. (a).jpg",
+  "Tömő utca 40-46. (b).jpg",
+  "Tömő utca 48-54. (a).jpg",
+  "Tömő utca 48-54. (b).jpg",
+  "Kilátás a Tömő utcai tízemeletesekre a Ferenc tér 12-es szám felől, 2018 Ferencváros.jpg",
+  "Barossstrasse 117, 2024 Józsefváros.jpg",
+  "Práterstrasse 56, Fassade, 2024 Józsefváros.jpg",
+  "Práter utca 56. (b).jpg",
+  "Losonciplatz-Spielplatz von Práterstrasse 56, 2024 Józsefváros.jpg",
+  "Ausstellung, Budapest 100, Losonciplatz, 2024 Józsefváros.jpg",
+  "Mercedes-Benz Antos 2540, Spar, Losonciviertel, 2024 Józsefváros.jpg",
+  "Losonciplatz, Spielplatz, 2024 Józsefváros.jpg",
+  "Losonciplatz-Spielplatz, Tischtennis, 2024 Józsefváros.jpg",
+  "NUPS, Volkswagen e-Golf, 2024 Józsefváros.jpg",
+  "Brunnen, Molnár Ferenc Platz, 2024 Józsefváros.jpg",
+  "Bewegungspark, Budapest 100, Losonciplatz, 2024 Józsefváros.jpg",
+  "Práterstrasse 56, Dach, 2024 Józsefváros.jpg"
+ ],
+ "photos_useless": [
+  1,
+  7,
+  8,
+  9
+ ],
+ "years": [
+  2018,
+  2024
+ ],
+ "share_painted": 0.5,
+ "raw": "pale grey concrete: on the slabs strong upright ribs 0.5 to 1 m wide over the full height with dark brown fields between the windows, on the towers smooth panels with dark open joints and lying parapets of raw concrete",
+ "colours": [
+  [
+   "cream, pale yellow",
+   0.35
+  ],
+  [
+   "salmon, apricot orange",
+   0.25
+  ],
+  [
+   "grey blue, pale blue",
+   0.13
+  ],
+  [
+   "pale green, mint",
+   0.12
+  ],
+  [
+   "taupe beige",
+   0.08
+  ],
+  [
+   "white",
+   0.07
+  ]
+ ],
+ "accents": [
+  [
+   "amber yellow or brown glass",
+   0.4
+  ],
+  [
+   "ochre yellow",
+   0.2
+  ],
+  [
+   "brown, rust brown",
+   0.15
+  ],
+  [
+   "salmon red",
+   0.1
+  ],
+  [
+   "blue, turquoise",
+   0.15
+  ]
+ ],
+ "where": [
+  [
+   "parapets of the loggias (coloured glass in steel frames)",
+   0.35
+  ],
+  [
+   "whole bays, 3 to 6 m wide, each in its own pastel over the full height",
+   0.25
+  ],
+  [
+   "side walls of the loggia boxes",
+   0.12
+  ],
+  [
+   "staircase recess between the two halves of a tower",
+   0.1
+  ],
+  [
+   "fields between the windows (dark brown)",
+   0.08
+  ],
+  [
+   "top or foot storeys, border in a step",
+   0.05
+  ],
+  [
+   "gable: large fields, letters, paintings",
+   0.05
+  ]
+ ],
+ "loggias": "slabs: boxes that stand 1.2 m before the wall, one or two beside each other (3.3 m each), side walls closed, parapets of amber, brown or opal glass in steel frames; about a third glazed in with white frames, awnings of corrugated plastic over the top ones. Towers: loggias over the whole long side, parapets raw concrete 1 m high, drain pipes sticking out, 50 to 70 percent glazed in",
+ "windows": "white plastic, two parts about 1.5 x 1.4 m, outside roller shutters in white boxes; towers: on the gable only one column of very small windows (0.6 x 0.9 m)",
+ "ground_floor": "slabs: annexes of one storey, 6 to 9 m deep, with flat roofs and high fascias (shops, pharmacy, creche, Spar); towers: recessed 1.5 m behind square concrete pillars, brown pebble panels or blue steel frames",
+ "entrances": "towers: blue or white steel and glass doors between the pillars, steps of two or three; slabs: doors on the yard side under the first loggia, hardly seen",
+ "roof": "flat, grey felt; slabs: brick chimneys with round steel hoods in pairs, roof houses in cream with low window bands; towers: blank attic storey, roof house 4 to 5 m high (white with ribbed louvres, brown or turquoise), telephone aerials and dishes",
+ "storeys": [
+  [
+   17,
+   0.21
+  ],
+  [
+   15,
+   0.03
+  ],
+  [
+   13,
+   0.09
+  ],
+  [
+   12,
+   0.03
+  ],
+  [
+   11,
+   0.64
+  ]
+ ],
+ "ends": "slabs: plain, without windows or with one window column, here the painters have put pictures; towers: two halves with the staircase recess of 3 m between them",
+ "around": "Losonci tér with fenced playgrounds (green, yellow and red rubber ground), old plane and ash trees higher than the sixth storey, sports field, school with cream panels and upright fins, hedges and cycle stands along the streets, cars parked at right angles",
+ "sure": 3,
+ "special": "the stepped row Szigony utca 8-16 (11 to 17 storeys, ribbed concrete, painted south gable and emblem) and the six towers of 17 storeys (Práter utca 56, 58, 60; Tömő utca 32-38, 40-46, 48-54) deserve models of their own",
+ "blocks": [
+  {
+   "where": "Szigony utca 8, stepped row (15 storeys)",
+   "id": "w261038068",
+   "ids": [
+    "w261038068"
+   ],
+   "storeys": 15,
+   "main": "raw pale grey concrete with strong upright ribs 0.5 to 1 m wide over the full height",
+   "accent": "amber brown and ochre glass, dark brown fields",
+   "accent_where": "parapets of the loggias amber or brown glass in steel frames with a pale blue top rail; side walls of the loggias grey; fields between the windows taupe. South gable: a painting over the whole wall (about 9 x 40 m), scene of the cartoon film Macskafogó, blue sky, ochre disc of the moon, a mouse couple, black car; the one window column runs through the picture",
+   "photo": "3; Budapest, Szigony utca, Macskafogó tűzfalfreskó.jpg; Szigony utca 12. - Spar extra.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szigony utca 10, the highest of the stepped row",
+   "id": "w261038039",
+   "ids": [
+    "w261038039"
+   ],
+   "storeys": 17,
+   "main": "raw pale grey concrete ribs, east side; south gable plain cream grey plaster, one joint line half-way",
+   "accent": "amber brown, mustard yellow glass",
+   "accent_where": "parapets of the loggias; roof house white, 7 m high, with a comb of steel posts on top and a round painted emblem of about 2.5 m (brick red disc with a yellow green dragon)",
+   "photo": "3; Szigony utca 12. - Spar extra.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szigony utca 12, 14, 16, stepped row (13, 12 and 11 storeys)",
+   "id": "w261038057",
+   "ids": [
+    "w261038057",
+    "w261038046",
+    "w261038071"
+   ],
+   "storeys": 12,
+   "main": "raw grey concrete, upright ribs, the ribs paler than the fields",
+   "accent": "dark brown",
+   "accent_where": "narrow window columns with dark brown fields between white window frames; loggias deep, back walls pale blue grey, parapets brown glass with pale blue rails on the east side, orange brown on the west side; each house one storey lower than its neighbour",
+   "photo": "3; Szigony utca 12. - Spar extra.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szigony utca, north end of the stepped row",
+   "id": "w261038065",
+   "ids": [
+    "w261038065",
+    "w261038072"
+   ],
+   "storeys": 13,
+   "main": "raw pale grey concrete",
+   "accent": "taupe, dark brown",
+   "accent_where": "south gable pale grey with a lying taupe strip of 0.4 m at every second storey and one window column with taupe fields; west side loggias with brown glass",
+   "photo": "3; Budapest, Szigony utca, Macskafogó tűzfalfreskó.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Losonci tér 5, 7 and Práter utca 54-56, slab along Práter utca",
+   "id": "w261038063",
+   "ids": [
+    "w261038063",
+    "w261038051",
+    "w261038045"
+   ],
+   "storeys": 11,
+   "main": "raw grey concrete ribs on the long side, gable insulated and painted cream",
+   "accent": "grey brown, ochre orange",
+   "accent_where": "side walls of the loggia boxes dark grey brown, parapets pale grey, ochre or brown glass; east gable cream with an upright row of small ochre orange fields (about 0.8 x 2 m, one to each storey) in the middle; ground floor: annex of one storey, 6 m deep, with a white parapet of 1.2 m, shop signs and large windows",
+   "photo": "3; 4; Práter utca 54. (a).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szigony utca 2, 2/N, slab at the corner of Baross utca",
+   "id": "r4826884",
+   "ids": [
+    "r4826884",
+    "w261038040"
+   ],
+   "storeys": 11,
+   "main": "every bay its own pastel: from the corner yellow, grey blue, ochre with lime green, salmon pink, yellow, mint green, cream with lime green",
+   "accent": "brown",
+   "accent_where": "bays run over all storeys, 3 to 6 m wide, loggia side walls in the colour of the bay (lower half another shade than the upper half: ochre above, lime below); parapets red brown or orange brown glass; north gable yellow above, paler yellow below, border at about the sixth storey, with a building firm's painted board; ground floor: arcade with a brick red sloping fascia 1.5 m high round the corner (pharmacy), then a white fascia",
+   "photo": "Szigony utca 2. & 2A & 2B (a).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szigony utca 2/B",
+   "id": "w261038070",
+   "ids": [
+    "w261038070"
+   ],
+   "storeys": 11,
+   "main": "not painted: raw grey brown concrete",
+   "accent": "brown",
+   "accent_where": "as the raw stepped row, seen only at a sharp angle",
+   "photo": "Szigony utca 2. & 2A & 2B (a).jpg",
+   "sure": 2
+  },
+  {
+   "where": "Baross utca 101, gable towards Baross utca",
+   "id": "w261038048",
+   "ids": [
+    "w261038048"
+   ],
+   "storeys": 11,
+   "main": "salmon orange",
+   "accent": "dark red brown",
+   "accent_where": "recess with balconies and windows dark red brown, roof house cream and red brown",
+   "photo": "Szigony utca 2. & 2A & 2B (a).jpg",
+   "sure": 2
+  },
+  {
+   "where": "Baross utca 103, slab across the yard",
+   "id": "w261038054",
+   "ids": [
+    "w261038054",
+    "w261038067"
+   ],
+   "storeys": 11,
+   "main": "pale yellow cream in one unit, salmon to apricot in the next",
+   "accent": "ochre yellow, pale blue",
+   "accent_where": "side walls of the loggia boxes ochre yellow; narrow bay beside the gable pale blue below and pale green in the top two storeys, border in a step; parapets amber yellow or brown glass; roof houses cream with a band of four low windows",
+   "photo": "4; Losonciplatz-Spielplatz von Práterstrasse 56, 2024 Józsefváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Baross utca 103, north arm",
+   "id": "w261038060",
+   "ids": [
+    "w261038060",
+    "w261038049",
+    "w261038061"
+   ],
+   "storeys": 11,
+   "main": "pale green above, pale yellow below (only the nearest house is seen)",
+   "accent": "none seen",
+   "accent_where": "upper storeys pale green",
+   "photo": "4",
+   "sure": 2
+  },
+  {
+   "where": "Baross utca 111/A",
+   "id": "w261038069",
+   "ids": [
+    "w261038069",
+    "w261038066",
+    "w261038050"
+   ],
+   "storeys": 11,
+   "main": "gable white with a grey green top band of one and a half storeys; long side pale yellow and cream",
+   "accent": "ochre yellow",
+   "accent_where": "two thin beige lines across the gable, 9 m apart; side walls of the loggias ochre; parapets amber glass",
+   "photo": "4; Losonciplatz-Spielplatz von Práterstrasse 56, 2024 Józsefváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Baross utca 111/B",
+   "id": "w261038044",
+   "ids": [
+    "w261038044"
+   ],
+   "storeys": 11,
+   "main": "salmon, old rose, with cream ribs",
+   "accent": "amber yellow",
+   "accent_where": "parapets amber glass, some white with white glazing; along the foot an annex of one storey, 9 m deep, flat roof of loose concrete slabs, pale pink wall, orange awning with scalloped edge (creche)",
+   "photo": "4; Losonciplatz-Spielplatz von Práterstrasse 56, 2024 Józsefváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Baross utca 115, gable towards Losonci tér",
+   "id": "w261038059",
+   "ids": [
+    "w261038059"
+   ],
+   "storeys": 11,
+   "main": "apricot orange, plain gable without windows",
+   "accent": "yellow",
+   "accent_where": "parapets yellow; neighbouring bay cream",
+   "photo": "Ausstellung, Budapest 100, Losonciplatz, 2024 Józsefváros.jpg; Losonciplatz-Spielplatz von Práterstrasse 56, 2024 Józsefváros.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Baross utca 117 (creche Babóca in the ground floor)",
+   "id": "w261038056",
+   "ids": [
+    "w261038056"
+   ],
+   "storeys": 10,
+   "main": "white to cream",
+   "accent": "mustard yellow",
+   "accent_where": "fields between the windows mustard yellow, loggia parapets yellow opal glass; annex: cream fascia of 1.2 m with coloured lettering, orange awning, white windows in groups of four",
+   "photo": "Barossstrasse 117, 2024 Józsefváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Práter utca 58, tower",
+   "id": "w255991894",
+   "ids": [
+    "w255991894"
+   ],
+   "storeys": 17,
+   "main": "raw pale grey panels with dark open joints",
+   "accent": "dark blue, teal",
+   "accent_where": "staircase recess between the two halves of the gable dark blue to teal; loggias over the whole long side, five of about 5.5 m each per storey, parapets raw concrete, about 70 percent glazed with white frames; gable with one column of small windows (0.6 x 0.9 m); ground floor recessed behind pillars, brown pebble panels, blue doors",
+   "photo": "6; Losonciplatz-Spielplatz von Práterstrasse 56, 2024 Józsefváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "tower at the south side of Losonci tér (the map: Losonci tér 8; the house itself: Práter utca 56)",
+   "id": "w255991895",
+   "ids": [
+    "w255991895"
+   ],
+   "storeys": 17,
+   "main": "raw pale grey panels",
+   "accent": "none on the walls; inside the loggias ochre, orange red, pale green",
+   "accent_where": "back walls and ceilings of single loggias painted; four loggias of 7 m per storey on the long side; blank attic storey; ground floor recessed behind pillars, blue doors, small shop; white roof house with a row of small square windows",
+   "photo": "Práterstrasse 56, Fassade, 2024 Józsefváros.jpg; Práter utca 56. (b).jpg; Práterstrasse 56, Dach, 2024 Józsefváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Práter utca 60, tower",
+   "id": "w255991896",
+   "ids": [
+    "w255991896"
+   ],
+   "storeys": 17,
+   "main": "no photograph that shows it; by its form of the same kind as number 58",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Tömő utca 48-54, tower",
+   "id": "w255991892",
+   "ids": [
+    "w255991892"
+   ],
+   "storeys": 17,
+   "main": "raw pale grey panels with fine joints",
+   "accent": "turquoise, bright blue",
+   "accent_where": "staircase recess with balconies turquoise at the top, going over to bright blue at the bottom; ground floor bright blue steel frames with pale blue fields between pillars; brown roof house with aerials",
+   "photo": "5; Lippa Str. und Lósy Imre Str. Ecke, Tömőstrasse-Hochhäuser, von Práterstrasse 56, 2024 Józsefváros.jpg; Tömő utca 48-54. (a).jpg; Tömő utca 48-54. (b).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Tömő utca 40-46, tower, insulated",
+   "id": "w255991893",
+   "ids": [
+    "w255991893"
+   ],
+   "storeys": 17,
+   "main": "taupe beige gables, pale yellow loggia parapets",
+   "accent": "salmon red",
+   "accent_where": "top band of 1.5 storeys salmon red all round; single storeys of parapets salmon red, whole or for two or three loggias only; on the gable one salmon field of 8 x 11 m over four storeys with the letters Tömő u. (salmon) and 40-46 (cream) about 1.5 m high, a cream field of 7 x 2.7 m, squares of salmon or cream round single small windows; recess with white and pink balconies; roof house pale turquoise and white",
+   "photo": "Lippa Str. und Lósy Imre Str. Ecke, Tömőstrasse-Hochhäuser, von Práterstrasse 56, 2024 Józsefváros.jpg; Tömő utca 40-46. (a).jpg; Tömő utca 40-46. (b).jpg; Kilátás a Tömő utcai tízemeletesekre a Ferenc tér 12-es szám felől, 2018 Ferencváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Tömő utca 32-38, tower",
+   "id": "w255991891",
+   "ids": [
+    "w255991891"
+   ],
+   "storeys": 17,
+   "main": "raw grey to grey beige panels with dark joints, rain streaks",
+   "accent": "rust brown",
+   "accent_where": "staircase recess rust brown; loggias on both long sides, parapets raw concrete, a third glazed with white frames; ground floor recessed behind pillars, white doors, dark glass",
+   "photo": "Tömő utca 32-38. & Irén Psota memorial.jpg; Kilátás a Tömő utcai tízemeletesekre a Ferenc tér 12-es szám felől, 2018 Ferencváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szigony utca 1-13a, slab of 162 m",
+   "id": "w1497499755",
+   "ids": [
+    "w1497499755"
+   ],
+   "storeys": 11,
+   "main": "pale grey (only the top storeys are seen, from afar)",
+   "accent": "none seen",
+   "accent_where": "",
+   "photo": "3",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

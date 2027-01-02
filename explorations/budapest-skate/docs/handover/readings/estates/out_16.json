@@ -1,0 +1,460 @@
+{
+ "estate": 16,
+ "name": "Nagyzugló: Mogyoródi út, Wass Albert tér, Fogarasi út, Padlizsán utca",
+ "at": [
+  6486,
+  1339
+ ],
+ "photos_used": [
+  0,
+  "Mogyoródi út (1).jpg",
+  "Mogyoródi út (4).jpg",
+  "Mogyoródi út (5).jpg",
+  "Mogyoródi út (6).jpg",
+  "Mogyoródi út (7).jpg",
+  "Mogyoródi út (8).jpg",
+  "Mogyoródi út (9).jpg",
+  "Mogyoródi út (10).jpg",
+  "Mogyoródi út (11).jpg",
+  "Mogyoródi út (12).jpg",
+  "Mogyoródi út (14).jpg",
+  "Mogyoródi út (17).jpg",
+  "Mogyoródi út (18).jpg",
+  "Mogyoródi út (19).jpg",
+  "Mogyoródi út (23).jpg",
+  "Mogyoródi út (26).jpg",
+  "Mogyoródi út (30).jpg",
+  "Wass Albert Platz, NO Gebäude, Turm und Tor, 2021 Nagyzugló.jpg",
+  "Wass Albert Platz, NO, 2021 Nagyzugló.jpg",
+  "Wass Albert Platz 1, 2021 Nagyzugló.jpg",
+  "Kalapács Straße 6, 2021 Nagyzugló.jpg",
+  "Fogarasi park 4, Eingang, 2021 Nagyzugló.jpg",
+  "Fogarasi park 5, Treppenhaus und Zugang balkon, 2021 Nagyzugló.jpg",
+  "Fogarasi Straße, Fogarasi park, Durchgang, 2021 Nagyzugló.jpg",
+  "Fogarasi Straße 45-51, W, 2021 Nagyzugló.jpg",
+  "Fogarasi Straße 45 and 47A, Durchgang, 2021 Nagyzugló.jpg",
+  "Trolleybus 80 (9010), Haltestelle 'Kaffka Margit utca', 2021 Nagyzugló.jpg",
+  "Trolleybus 80 (9010), Fogarasi Straße, 2021 Nagyzugló.jpg",
+  "Padlizsán Straße, 2021 Nagyzugló.jpg",
+  "Padlizsán Straße, NW, 2021 Nagyzugló.jpg",
+  "Tischtennis, Fogarasi Park, 2021 Nagyzugló.jpg",
+  "Adria-Apotheke, 2021 Nagyzugló.jpg",
+  "KartaView 1208179309"
+ ],
+ "photos_useless": [
+  "Mogyoródi út (2).jpg",
+  "Mogyoródi út (3).jpg",
+  "Mogyoródi út (16).jpg",
+  "Mogyoródi út (22).jpg",
+  "KartaView 1208207085",
+  "KartaView 2635109206",
+  "KartaView 2635109239"
+ ],
+ "years": [
+  2020,
+  2025
+ ],
+ "share_painted": 0.35,
+ "raw": "mostly no panels on show: grey beige to brown grey rough plaster over large blocks, with one small ventilation grille under each window; only the towers show pale grey panels",
+ "colours": [
+  [
+   "ochre yellow",
+   0.45
+  ],
+  [
+   "pale pink, pinkish beige",
+   0.25
+  ],
+  [
+   "cream yellow",
+   0.2
+  ],
+  [
+   "brick red brown",
+   0.1
+  ]
+ ],
+ "accents": [
+  [
+   "white grey concrete bands",
+   0.4
+  ],
+  [
+   "pale pink or pale green",
+   0.25
+  ],
+  [
+   "brick red",
+   0.2
+  ],
+  [
+   "dark steel",
+   0.15
+  ]
+ ],
+ "where": [
+  [
+   "lying concrete bands at every floor",
+   0.3
+  ],
+  [
+   "parapets of the small balconies",
+   0.25
+  ],
+  [
+   "staircase: tower or field of concrete boxes, fins or steel windows",
+   0.25
+  ],
+  [
+   "plinth",
+   0.1
+  ],
+  [
+   "gable (advertisements)",
+   0.1
+  ]
+ ],
+ "loggias": "in pairs between two staircases, 2 x 3 m each, recessed, thin steel rails with plain or wired glass; hardly any glazed in; 1950s and early 1960s houses have small balconies of 1.2 x 2.5 m instead",
+ "windows": "white plastic for the most part, two or three parts with a narrow one beside it, white outside roller shutters, air conditioners on brackets; a few old brown wooden shutters",
+ "ground_floor": "flats over a plinth of 1 to 1.5 m with cellar windows; garages with steel doors (white, grey, orange red) beside the staircases; along Fogarasi út shops with blue steel frames and a fascia of ribbed concrete; passages through the houses",
+ "entrances": "concrete frame round the door, glass bricks or concrete boxes above, dark steel doors of two to four leaves, two or three steps",
+ "roof": "flat with a thin concrete or sheet edge, groups of brick chimneys; houses of the 1950s with hipped tiled roofs; towers with a large roof house and aerials",
+ "storeys": [
+  [
+   11,
+   0.05
+  ],
+  [
+   9,
+   0.1
+  ],
+  [
+   8,
+   0.03
+  ],
+  [
+   6,
+   0.12
+  ],
+  [
+   5,
+   0.38
+  ],
+  [
+   4,
+   0.32
+  ]
+ ],
+ "ends": "one column of small windows with a grille under each, or plain with two or three boards of advertisements",
+ "around": "broad lawns with dandelions, tall poplars, maples and pear trees, green lamp posts of 4 m with a flat hood, cars parked at right angles on paving, low walls of rough stone round the yards, green posts of iron along the paths",
+ "sure": 2,
+ "special": "Wass Albert tér: closed square of cream yellow houses with a lantern tower and an arched gate on its axis (about 1953), behind it the raw towers of Nagy Lajos király útja: a strong pair of old and new",
+ "blocks": [
+  {
+   "where": "Angol utca 25-31, slab with its gable to Mogyoródi út (the photographs call it Mogyoródi út 62)",
+   "id": "w191556671",
+   "ids": [
+    "w191556671"
+   ],
+   "storeys": 5,
+   "main": "raw grey to grey beige rough plaster, gable brown grey",
+   "accent": "dark grey",
+   "accent_where": "loggias in pairs, unpainted, rails of steel; staircase towers stand 1 m before the back wall: walls raw concrete, front dark steel window wall over four storeys; garages with steel doors in the plinth beside the staircases",
+   "photo": "0; Mogyoródi út (18).jpg; Mogyoródi út (12).jpg; Mogyoródi út (23).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Mogyoródi út 64",
+   "id": "w191556661",
+   "ids": [
+    "w191556661"
+   ],
+   "storeys": 5,
+   "main": "painted pinkish beige on the long sides, gable pale pink",
+   "accent": "brick red, white",
+   "accent_where": "staircase tower as the gable pale pink with white window wall; plinth brick red on the yard side, grey white at the gable; a few loggia parapets yellow",
+   "photo": "0; Mogyoródi út (14).jpg; Mogyoródi út (17).jpg; Mogyoródi út (10).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Mogyoródi út 66",
+   "id": "w191556666",
+   "ids": [
+    "w191556666"
+   ],
+   "storeys": 5,
+   "main": "raw pale grey beige plaster, gable cream white in the sun",
+   "accent": "none",
+   "accent_where": "entrance: concrete frame 3 m wide with a band of glass bricks above dark steel doors, two steps",
+   "photo": "0; Mogyoródi út (4).jpg; Mogyoródi út (11).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Mogyoródi út 68, gable towards Nagy Lajos király útja",
+   "id": "w191556670",
+   "ids": [
+    "w191556670"
+   ],
+   "storeys": 5,
+   "main": "brownish pink rough plaster",
+   "accent": "pale grey",
+   "accent_where": "plinth 1.2 m pale grey; the gable carries three painted or hung boards of advertisements, 7 x 3.5 m each, one above the other, and one column of small windows; loggias pale grey inside",
+   "photo": "Mogyoródi út (5).jpg; Mogyoródi út (9).jpg; 0",
+   "sure": 3
+  },
+  {
+   "where": "Nagy Lajos király útja 83/a-b, tower in two halves",
+   "id": "w287545702",
+   "ids": [
+    "w287545702",
+    "w287545703"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey to cream panels, fine joints",
+   "accent": "white",
+   "accent_where": "windows of three parts in the middle axes, narrow ones beside them; dark recess 3 m wide between the halves; roof houses pale grey, 4 m high, with aerials and a dish; the north half one to two storeys lower",
+   "photo": "Mogyoródi út (1).jpg; Mogyoródi út (6).jpg; Mogyoródi út (5).jpg",
+   "sure": 3
+  },
+  {
+   "where": "Nagy Lajos király útja 81, newer corner house in front of the tower",
+   "id": "w287655784",
+   "ids": [
+    "w287655784"
+   ],
+   "storeys": 4,
+   "main": "grey plaster",
+   "accent": "dark red",
+   "accent_where": "staircase tower and roof parts dark red; blind wall with an advertisement",
+   "photo": "Mogyoródi út (1).jpg; Mogyoródi út (6).jpg",
+   "sure": 2
+  },
+  {
+   "where": "Nagy Lajos király útja 69-71, tower in two halves behind Wass Albert tér",
+   "id": "w287655818",
+   "ids": [
+    "w287655818",
+    "w287655815"
+   ],
+   "storeys": 9,
+   "main": "raw pale grey panels",
+   "accent": "none seen",
+   "accent_where": "only the two top storeys are seen above the roofs of the square; roof house with dish and aerials",
+   "photo": "Wass Albert Platz, NO Gebäude, Turm und Tor, 2021 Nagyzugló.jpg; Wass Albert Platz, NO, 2021 Nagyzugló.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Nagy Lajos király útja 57/a-b, tower in two halves",
+   "id": "w287655817",
+   "ids": [
+    "w287655817",
+    "w287655814"
+   ],
+   "storeys": 9,
+   "main": "no photograph; same outline as numbers 69-71",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Wass Albert tér 3-4 and 9-10, sides of the square (not panel houses: brick, built about 1953)",
+   "id": "w191577935",
+   "ids": [
+    "w191577935",
+    "w191577942"
+   ],
+   "storeys": 4,
+   "main": "cream yellow plaster",
+   "accent": "white, grey",
+   "accent_where": "white window frames with small gables of plaster over some windows, french windows with low grilles; tiled hipped roof, red or dark brown, with rows of brick chimneys; the cross building at the north east end carries a lantern of 5 m with a metal dome over an arched gate",
+   "photo": "Wass Albert Platz, NO, 2021 Nagyzugló.jpg; Wass Albert Platz 1, 2021 Nagyzugló.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Mogyoródi út 71/a-b and the other courts between Mogyoródi út and Kalapács utca",
+   "id": "w191577941",
+   "ids": [
+    "w191577941"
+   ],
+   "storeys": 4,
+   "main": "ochre yellow or white grey plaster, flaking",
+   "accent": "ochre, white",
+   "accent_where": "window surrounds; hipped roofs with chimneys; white flats with ochre frames on the street side",
+   "photo": "Mogyoródi út (7).jpg; Mogyoródi út (8).jpg; Mogyoródi út (19).jpg; Mogyoródi út (26).jpg",
+   "sure": 2
+  },
+  {
+   "where": "Fogarasi út 43/a-c",
+   "id": "w191554622",
+   "ids": [
+    "w191554622"
+   ],
+   "storeys": 5,
+   "main": "no photograph that can be assigned with certainty",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Fogarasi út 45, tower",
+   "id": "w191555395",
+   "ids": [
+    "w191555395"
+   ],
+   "storeys": 8,
+   "main": "pale yellow plaster",
+   "accent": "cream white",
+   "accent_where": "lying bands of concrete at every floor and narrow upright strips cream white; small balconies at the corners; crown of concrete posts with a ring of aerials on the roof; white wall of ribbed concrete in the ground floor",
+   "photo": "Fogarasi Straße 45-51, W, 2021 Nagyzugló.jpg; Fogarasi Straße 45 and 47A, Durchgang, 2021 Nagyzugló.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Fogarasi út 47/a-f, angled house with the passage to Fogarasi park",
+   "id": "w191555400",
+   "ids": [
+    "w191555400"
+   ],
+   "storeys": 5,
+   "main": "ochre yellow plaster",
+   "accent": "white grey, pale pink",
+   "accent_where": "lying bands of concrete 0.4 m high at every floor white grey; parapets of the small balconies pale pink or pale green; loggias in pairs over the passage (6 m wide, 3.5 m high); ground floor beside the passage white ribbed wall with a row of slits at the top",
+   "photo": "Fogarasi Straße, Fogarasi park, Durchgang, 2021 Nagyzugló.jpg; Trolleybus 80 (9010), Haltestelle 'Kaffka Margit utca', 2021 Nagyzugló.jpg; Fogarasi Straße 45 and 47A, Durchgang, 2021 Nagyzugló.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Fogarasi út 53-57, street side",
+   "id": "w191555393",
+   "ids": [
+    "w191555393"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige plaster",
+   "accent": "dark grey",
+   "accent_where": "each staircase: an upright row of fields (2.2 x 1.4 m) with upright concrete fins, one to each storey; loggias in pairs; the gable carries two large boards of advertisements; brick chimneys in groups on the flat roof",
+   "photo": "Trolleybus 80 (9010), Haltestelle 'Kaffka Margit utca', 2021 Nagyzugló.jpg; Trolleybus 80 (9010), Fogarasi Straße, 2021 Nagyzugló.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Fogarasi park 3-4",
+   "id": "w222813417",
+   "ids": [
+    "w222813417"
+   ],
+   "storeys": 5,
+   "main": "grey beige rough plaster",
+   "accent": "pale grey",
+   "accent_where": "staircase wall 4 m wide over the full height of concrete boxes (1.2 x 0.9 m, set like bricks) with glass inside; below it a steel door of four leaves, black brown, with half-round handles",
+   "photo": "Fogarasi park 4, Eingang, 2021 Nagyzugló.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Fogarasi park 5, house with open galleries",
+   "id": "w222813416",
+   "ids": [
+    "w222813416"
+   ],
+   "storeys": 5,
+   "main": "ochre yellow plaster",
+   "accent": "greyish pink, green",
+   "accent_where": "open galleries on the yard side at every storey, slabs greyish pink, thin black railings, doors of the flats green, brown or white; a five-sided staircase tower in front with an upright band of concrete boxes at its edge",
+   "photo": "Fogarasi park 5, Treppenhaus und Zugang balkon, 2021 Nagyzugló.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Padlizsán utca 31-35 and the houses on both sides of the long lawn",
+   "id": "w191555391",
+   "ids": [
+    "w191555391"
+   ],
+   "storeys": 5,
+   "main": "ochre beige plaster, in turn with grey plaster",
+   "accent": "brick red, pale green",
+   "accent_where": "bays of the balconies brick red over the full height; parapets of the balconies pale green; loggia rails thin steel",
+   "photo": "Padlizsán Straße, NW, 2021 Nagyzugló.jpg; Padlizsán Straße, 2021 Nagyzugló.jpg",
+   "sure": 2
+  },
+  {
+   "where": "corner house Fogarasi út 90-92, Nagy Lajos király útja 56",
+   "id": "w191576920",
+   "ids": [
+    "w191576920"
+   ],
+   "storeys": 5,
+   "main": "brick red brown plaster",
+   "accent": "cream",
+   "accent_where": "lying bands and window frames cream; small balconies in pairs",
+   "photo": "KartaView 1208179309",
+   "sure": 2
+  },
+  {
+   "where": "Nagy Lajos király útja 23-55, three long slabs of 112 m",
+   "id": "w191578394",
+   "ids": [
+    "w191578394",
+    "w191578384",
+    "w191578387"
+   ],
+   "storeys": 4,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Kalapács utca 7-11, 12-14 and Bagolyvár utca 5-9",
+   "id": "w690819121",
+   "ids": [
+    "w690819121",
+    "w690819122",
+    "w690819123",
+    "w191577278",
+    "w191577932",
+    "w191576922"
+   ],
+   "storeys": 5,
+   "main": "no photograph of these houses; number 6 opposite is plastered greyish pink with a white cornice and a red tiled roof",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Kalapács Straße 6, 2021 Nagyzugló.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Fogarasi út 76-88, Kaffka Margit utca 54-56, Nagy Lajos király útja 62",
+   "id": "w191576923",
+   "ids": [
+    "w191576923",
+    "w191576918",
+    "w191576921",
+    "w191576919",
+    "w191576917",
+    "w191555394",
+    "w191576926"
+   ],
+   "storeys": 5,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Répásy Mihály utca 2 and 4, towers",
+   "id": "w287545645",
+   "ids": [
+    "w287545645",
+    "w287545667"
+   ],
+   "storeys": 11,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

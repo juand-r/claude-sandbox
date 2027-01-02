@@ -1,0 +1,338 @@
+{
+ "estate": 4,
+ "name": "Újpest, centre: Árpád út, Görgey Artúr utca, Király utca, Erzsébet utca, Nyár utca",
+ "at": [
+  4470,
+  6928
+ ],
+ "photos_used": [
+  0,
+  2,
+  3,
+  4,
+  "Budapest, Újpest, kémény 3, kilátás, 5.jpg",
+  "Budapest, Újpest, kémény 3, kilátás, 10.jpg",
+  "Budapest, Újpest, kémény 3, kilátás, 2.jpg",
+  "Fußballplatz 'Palánk', Tischtennis, Großwohnsiedlung, 2024 Újpest.jpg",
+  "Laufstrecke, Park, Großwohnsiedlung, 2024 Újpest.jpg",
+  "'Zörgő' Spielplatz, 2024 Újpest.jpg",
+  "Großwohnsiedlung, Rózsaliget Gasse 1, SW, 2024 Újpest.jpg",
+  "Görgey Artúr Straße, Rodelhügel, 2024 Újpest.jpg",
+  "Királystrasse 13, 2024 Újpest.jpg",
+  "Királystrasse 17 and 19-21, 2024 Újpest.jpg",
+  "Großwohnsiedlung, Sportplatz, Virágstrasse, 2024 Újpest.jpg"
+ ],
+ "photos_useless": [
+  1,
+  5,
+  6,
+  "Budapest, Újpest, kémény 3, kilátás, 1, 3, 4, 6-9, 11-19",
+  "Újpest - légi fotó.jpg (2016, shows the old centre)",
+  "Az Újpesti lakótelep látképe, Ujpesti-ltp-kep, Ujpesti-panorama03091, Újpesti látkép, Újpesti lakótelep Szivárványok (2006 to 2010, too old)"
+ ],
+ "years": [
+  2021,
+  2024
+ ],
+ "share_painted": 0.1,
+ "raw": "light grey gravel panels with slightly darker or lighter joints; whole window columns or whole blocks in dull brown red gravel panels with cream joints, single ones in ochre olive; the two kinds stand side by side in one block",
+ "colours": [
+  [
+   "very pale grey or white",
+   0.45
+  ],
+  [
+   "pale yellow beige",
+   0.35
+  ],
+  [
+   "pale apricot beige",
+   0.2
+  ]
+ ],
+ "accents": [
+  [
+   "brown red",
+   0.4
+  ],
+  [
+   "ochre yellow",
+   0.25
+  ],
+  [
+   "orange brown, salmon",
+   0.25
+  ],
+  [
+   "blue, taupe",
+   0.1
+  ]
+ ],
+ "where": [
+  [
+   "whole window columns in brown red gravel panels (raw)",
+   0.35
+  ],
+  [
+   "parapets of the balcony columns",
+   0.3
+  ],
+  [
+   "upright strips between the loggias",
+   0.15
+  ],
+  [
+   "gable: one strip or upright fields",
+   0.15
+  ],
+  [
+   "top storey",
+   0.05
+  ]
+ ],
+ "loggias": "balconies or loggias in columns one or two flats wide, parapets of steel sheet or concrete, orange brown, brown red, ochre or white; about half glazed in, with white or brown frames and different from flat to flat",
+ "windows": "white plastic, about half of the old brown wooden ones left; air conditioners below the windows; narrow windows of the stairs",
+ "ground_floor": "raised ground floor with flats, grey socle with small cellar windows; no arcades; shops only in separate low houses",
+ "entrances": "white or brown glass doors under small flat concrete canopies, a few steps, on the side away from the park",
+ "roof": "flat; one large lift head per staircase, about 7 x 5 x 3.5 m, dark brown or dark grey cladding with louvres, aerials",
+ "storeys": [
+  [
+   11,
+   1.0
+  ]
+ ],
+ "ends": "grey, without windows, built of two or three panels side by side; some with one strip of ochre with small windows, two of the towers with painted upright fields",
+ "around": "large park in the middle with fenced ball courts in blue, red and yellow rubber, a running track, playgrounds, ping-pong tables, a sledging hill; old planes; low kindergartens with painted walls; the water tower of 1911 beside the towers of Laborfalvi Róza utca; tram along Görgey Artúr utca; rows of five storeys north of it",
+ "sure": 3,
+ "special": "the four towers of Laborfalvi Róza utca with ochre strips and two painted gables beside the old water tower; rows with brown red window columns. Hardly any block has been renovated",
+ "blocks": [
+  {
+   "where": "Laborfalvi Róza utca, tower beside the water tower (first of four from the east)",
+   "id": "w120177139",
+   "ids": [
+    "w120177139"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige panels",
+   "accent": "ochre yellow; salmon",
+   "accent_where": "east front: the walls between the loggias ochre yellow in upright strips over the full height, parapets salmon to red brown; north gable raw with one ochre column about 3.5 m wide that holds two columns of small square windows; lift heads clad dark brown",
+   "photo": "Budapest, Újpest, kémény 3, kilátás, 5.jpg; Budapest, Újpest, kémény 3, kilátás, 10.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Laborfalvi Róza utca, second tower",
+   "id": "w120177141",
+   "ids": [
+    "w120177141"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige, north gable painted very pale grey",
+   "accent": "dark red, ochre, blue",
+   "accent_where": "gable: four large upright fields of about 2.5 x 12 m, two above and two below, each split into halves of dark red and ochre (the last one blue), two columns of small windows between them; east front like the first tower, cream strips and brown red loggias",
+   "photo": "Budapest, Újpest, kémény 3, kilátás, 5.jpg; Budapest, Újpest, kémény 3, kilátás, 10.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Laborfalvi Róza utca, third tower",
+   "id": "w120177142",
+   "ids": [
+    "w120177142"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige, north gable painted pale grey",
+   "accent": "taupe",
+   "accent_where": "gable: four upright taupe fields staggered like a chessboard, about 2.5 x 9 m; east front cream strips and red brown loggia parapets",
+   "photo": "Budapest, Újpest, kémény 3, kilátás, 5.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Laborfalvi Róza utca, fourth tower",
+   "id": "w120177140",
+   "ids": [
+    "w120177140"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige",
+   "accent": "ochre yellow, red brown",
+   "accent_where": "strips between the loggias ochre yellow",
+   "photo": "Budapest, Újpest, kémény 3, kilátás, 5.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Árpád út north side, long stepped row (119 m)",
+   "id": "w120175923",
+   "ids": [
+    "w120175923"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels, slightly lighter joints",
+   "accent": "cream yellow, white",
+   "accent_where": "top of the north east gable with upright stripes of cream yellow, white and ochre (about 9 x 5 m); a white upright strip at the other end; the rest raw",
+   "photo": "Budapest, Újpest, kémény 3, kilátás, 5.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Árpád út north side, row beside it (78 m)",
+   "id": "w120175917",
+   "ids": [
+    "w120175917"
+   ],
+   "storeys": 11,
+   "main": "pale yellow beige, painted",
+   "accent": "none",
+   "accent_where": "plain wall, white windows, grey socle with small cellar windows",
+   "photo": "3",
+   "sure": 2
+  },
+  {
+   "where": "Hajnal utca and Geduly utca, groups of small units in line (22 x 17 m each)",
+   "id": "w408866070",
+   "ids": [
+    "w408866070",
+    "w120197751",
+    "w120197761",
+    "w120197778",
+    "w120197766",
+    "w120197752"
+   ],
+   "storeys": 11,
+   "main": "raw grey; top storey of one unit white",
+   "accent": "salmon pink, ochre; brown",
+   "accent_where": "top storey with a white band and fields of salmon pink and ochre; balconies with brown parapets",
+   "photo": "Budapest, Újpest, kémény 3, kilátás, 5.jpg; 3",
+   "sure": 2
+  },
+  {
+   "where": "Istvántelki út and Nyár utca, two rows (77 m each) and two small units",
+   "id": "w120626689",
+   "ids": [
+    "w120626689",
+    "w120626688",
+    "w120412363",
+    "w120412364"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels, dark joints, gables plain",
+   "accent": "white",
+   "accent_where": "balconies of the small units with white parapets; rows without loggias on the north side, only windows",
+   "photo": "Budapest, Újpest, kémény 3, kilátás, 5.jpg; Budapest, Újpest, kémény 3, kilátás, 10.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Görgey Artúr utca and Deák Ferenc utca, two long rows of two halves set off against each other (116 m)",
+   "id": "w120191645",
+   "ids": [
+    "w120191645",
+    "w120191641"
+   ],
+   "storeys": 11,
+   "main": "raw light grey panels",
+   "accent": "dark brown red",
+   "accent_where": "staircase bays and whole window columns in dull brown red gravel panels over the full height; six dark brown lift heads with louvres",
+   "photo": "Görgey Artúr Straße, Rodelhügel, 2024 Újpest.jpg; Budapest, Újpest, kémény 3, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "row on the west side of Erzsébet utca park (98 m, two staggered parts)",
+   "id": "w120191647",
+   "ids": [
+    "w120191647"
+   ],
+   "storeys": 11,
+   "main": "pale apricot beige panels",
+   "accent": "brown red",
+   "accent_where": "loggia parapets brown red in columns two flats wide",
+   "photo": "'Zörgő' Spielplatz, 2024 Újpest.jpg; Budapest, Újpest, kémény 3, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "park side rows, Rózsa utca and Erzsébet utca (99 m and 77 m)",
+   "id": "w120172037",
+   "ids": [
+    "w120172037",
+    "w120172036",
+    "w120172034",
+    "w120191646"
+   ],
+   "storeys": 11,
+   "main": "raw light grey gravel panels alternating with whole window columns in dull brown red, on one of them in ochre olive",
+   "accent": "orange brown, yellow ochre",
+   "accent_where": "parapets of the balcony columns orange brown to ochre orange, one or two flats wide; lift heads dark with louvres; some gables with an ochre strip over the full height",
+   "photo": "Fußballplatz 'Palánk', Tischtennis, Großwohnsiedlung, 2024 Újpest.jpg; Laufstrecke, Park, Großwohnsiedlung, 2024 Újpest.jpg; 0",
+   "sure": 3
+  },
+  {
+   "where": "Király utca and Petőfi utca, towers",
+   "id": "w120184645",
+   "ids": [
+    "w120184645",
+    "r20592582",
+    "r20592584",
+    "r20592583"
+   ],
+   "storeys": 11,
+   "main": "raw light grey; one dark brown red panels with light joints",
+   "accent": "red brown, white, ochre",
+   "accent_where": "parapets red brown and white in turn; gables with one ochre strip",
+   "photo": "Királystrasse 17 and 19-21, 2024 Újpest.jpg; 2",
+   "sure": 2
+  },
+  {
+   "where": "Lebstück Mária utca, Virág utca: units in line east of Erzsébet utca (26 x 17 m each)",
+   "id": "w120261768",
+   "ids": [
+    "w120261768",
+    "w120261774",
+    "w120261771",
+    "w120261775",
+    "w120261776",
+    "w120261769",
+    "w120261772"
+   ],
+   "storeys": 11,
+   "main": "one unit terracotta pink panels with light joints, white strip; others not seen",
+   "accent": "white",
+   "accent_where": "white strip over the full height at the corner of the gable",
+   "photo": "4",
+   "sure": 1
+  },
+  {
+   "where": "row in Virág utca",
+   "id": null,
+   "ids": [],
+   "storeys": 11,
+   "main": "one block very pale grey, painted; next to it raw brown red panels with cream joints and cream loggias",
+   "accent": "orange brown",
+   "accent_where": "small orange brown fields in the staircase column of the painted one",
+   "photo": "Großwohnsiedlung, Sportplatz, Virágstrasse, 2024 Újpest.jpg",
+   "sure": 2
+  },
+  {
+   "where": "about 60 units south of Nyár utca (26 x 17 m, in lines of three to seven)",
+   "id": "w120493082/0",
+   "ids": [
+    "w120493082/0",
+    "w120493077/0",
+    "w120493078/0",
+    "w120493083/0",
+    "w120493081/0",
+    "w120493079/0",
+    "w120493080/0",
+    "w120626505",
+    "w120626497",
+    "w120626501",
+    "w120626512",
+    "w120626508",
+    "w120626515"
+   ],
+   "storeys": 11,
+   "main": "raw grey (only the tops seen from far)",
+   "accent": "white",
+   "accent_where": "single top storeys white",
+   "photo": "Budapest, Újpest, kémény 3, kilátás, 5.jpg",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

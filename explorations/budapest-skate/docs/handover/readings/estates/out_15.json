@@ -1,0 +1,417 @@
+{
+ "estate": 15,
+ "name": "Óhegy and the centre of Kőbánya: Liget tér, Kőrösi Csoma Sándor út, Kápolna utca, Állomás utca, Ihász köz, Előd utca",
+ "at": [
+  6840,
+  -1550
+ ],
+ "photos_used": [
+  "Kőbánya Würfel, NW, Kápolna Straße, 2021 Kőbánya.jpg",
+  "Straßenbahn (2206), Kőrösi Csoma Sándor Straße, Kápolna Straße, 2021 Kőbánya.jpg",
+  "Brunnen, Kőbánya Würfel, Kápolna Straße, 2021 Kőbánya.jpg",
+  "Luftwechsel, Kápolna Straße, 2021 Kőbánya.jpg",
+  "Radweg, Spar, Liget Platz, 2021 Kőbánya.jpg",
+  "Budapest, Kőbánya, Liget tér.jpg",
+  "Budapest, Kőbánya, Liget tér 2.jpg",
+  "Kápolna Straße, W, 2021 Kőbánya.jpg",
+  "Fountain, Kőrösi Csoma Promenade, 2016 Budapest.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 11.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 18.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 19.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 22.jpg",
+  "KartaView 1343488765",
+  "KartaView 2630261698",
+  "KartaView 2630261692"
+ ],
+ "photos_useless": [
+  0,
+  1,
+  "Állomás utca 18. Schöntheil Richárd.jpg",
+  "Bahnhof, Brücke, Stadler KISS Zug, 2021 Kőbánya.jpg",
+  "KartaView 1287976081",
+  "KartaView 1389580145",
+  "Kőrösi Csoma Promenade Fountain, 2016 Budapest.jpg",
+  "Állomásstrasse 2, 2026 Ligettelek.jpg"
+ ],
+ "years": [
+  2015,
+  2026
+ ],
+ "share_painted": 0.35,
+ "raw": "beige to beige grey panels of fine gravel; in the two long rows with upright brown piers in front of the joints",
+ "colours": [
+  [
+   "raw beige with brown piers",
+   0.45
+  ],
+  [
+   "raw pale grey beige, blind",
+   0.25
+  ],
+  [
+   "cream white render",
+   0.15
+  ],
+  [
+   "brick pink, olive, dark green render",
+   0.05
+  ],
+  [
+   "pale peach, mint, pale yellow",
+   0.1
+  ]
+ ],
+ "accents": [
+  [
+   "brown piers",
+   0.45
+  ],
+  [
+   "ochre yellow, pale green, pink in chequers with olive brown",
+   0.25
+  ],
+  [
+   "brick red",
+   0.1
+  ],
+  [
+   "dark blue staircase strips",
+   0.1
+  ],
+  [
+   "amber parapets",
+   0.1
+  ]
+ ],
+ "where": [
+  [
+   "upright piers over the full height between all windows",
+   0.4
+  ],
+  [
+   "blind ends, as a chequer of two by two fields",
+   0.25
+  ],
+  [
+   "fields under the windows, one colour to each part of the row",
+   0.1
+  ],
+  [
+   "staircase strips and staircase parts",
+   0.15
+  ],
+  [
+   "top storeys with a stepped border",
+   0.1
+  ]
+ ],
+ "loggias": "in the long rows on the inner sides of the zigzag, open galleries of white slabs with dark brown parapets; towers with three columns, parapets of amber or clear wired glass, about one in four glazed in; balconies with pale blue grey sheet on the houses of about 1990",
+ "windows": "white plastic, two- and three-part, white shutters, air conditioners under many windows; two small arched windows pasted into one front of the row on Kápolna utca",
+ "ground_floor": "row on Kőrösi Csoma Sándor út: salmon beige base with small lying windows, garages with grey roller doors and a passage for cars under the house, hedges and big trees in front; row on Kápolna utca: windows down to the plinth, single small shops (DODÓ ABC with a dark green canopy and white signs), parked cars behind steel hoops; houses of about 1990: shops all along, sand yellow pillars, cafés and a bank",
+ "entrances": "dark grey steel door between salmon beige walls without a canopy (row on Kőrösi Csoma Sándor út), small dark canopies on Kápolna utca",
+ "roof": "flat; roof houses with rounded shoulders on the long rows (grey, white, pink); pale yellow ones with a flat plate on the towers; groups of round steel ventilators on brick stacks (Ihász köz); aerials",
+ "storeys": [
+  [
+   11,
+   0.31
+  ],
+  [
+   10,
+   0.02
+  ],
+  [
+   9,
+   0.04
+  ],
+  [
+   8,
+   0.06
+  ],
+  [
+   6,
+   0.1
+  ],
+  [
+   5,
+   0.06
+  ],
+  [
+   4,
+   0.38
+  ],
+  [
+   1,
+   0.03
+  ]
+ ],
+ "ends": "blind and large: 12 m by 30 m, towards the east in the long row, each with a picture of its own; one with an advertisement sheet over the full width",
+ "around": "wide avenue with a grassed tram track in the middle (yellow trams), plane trees and hedges in front of the slabs, letter cubes of travertine with a red heart (KŐBÁNYA) and a jet fountain at the crossing with Kápolna utca, white air pipes of an underground room shaped like elephant trunks, bus station with blue buses, market hall with cream rhombic panels in a dark frame, railway on a bridge, blue grey houses of about 1910 with orange roofs, the brick church of Saint Ladislaus at the end of the avenue",
+ "sure": 3,
+ "special": "the two zigzag rows (w26305087, w523418854) need a model of their own: parts of 35 m at right angles to each other, brown piers over the full height, blind ends with chequers; the round tower of nine storeys as well; all colours of the east side come from views of 2023 taken from a chimney 1.4 km away",
+ "blocks": [
+  {
+   "where": "long zigzag row on the east side of Kőrösi Csoma Sándor út: short parts of 25 to 35 m that turn to and fro by a right angle, 303 m in all, with six blind ends towards the east",
+   "id": "w26305087",
+   "ids": [
+    "w26305087"
+   ],
+   "storeys": 11,
+   "main": "raw beige to sand panels behind upright brown piers about 1 m wide that run over the full height between all windows",
+   "accent": "ochre yellow, pale green, pink, olive brown",
+   "accent_where": "the field under each window takes a colour of its own in some parts (third part from the south ochre yellow, fourth green); the six blind ends towards the east, 12 m wide, carry a chequer of four fields two by two, each about 6 m wide and five storeys high: from south to north ochre and peach with olive brown; pale green with dark brown; plain olive brown with one column of pale ochre letters from top to bottom (not readable); pale green with dark brown; pink and cream with dark red brown; ochre yellow; roof houses pink on the street side",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 18.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 22.jpg; Straßenbahn (2206), Kőrösi Csoma Sándor Straße, Kápolna Straße, 2021 Kőbánya.jpg; KartaView 2630261698; KartaView 2630261692",
+   "sure": 3
+  },
+  {
+   "where": "second zigzag row along Kápolna utca, 242 m, five parts; eight storeys counted in the photograph (the map says 11)",
+   "id": "w523418854",
+   "ids": [
+    "w523418854"
+   ],
+   "storeys": 8,
+   "main": "raw beige grey panels behind upright dark brown piers over the full height",
+   "accent": "brick red, dark brown",
+   "accent_where": "blind end at the west (Liget tér) brick red with a paler field where a billboard hung; next blind end dark brown, with an advertisement sheet over nine storeys (blue and white in 2021); one blind end towards the east dark red brown; grey roof houses with rounded shoulders; the piers are widest at the corners",
+   "photo": "Kápolna Straße, W, 2021 Kőbánya.jpg; Brunnen, Kőbánya Würfel, Kápolna Straße, 2021 Kőbánya.jpg; Budapest, Kőbánya, Liget tér.jpg; Budapest, Kőbánya, Liget tér 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 18.jpg; KartaView 1343488765",
+   "sure": 3
+  },
+  {
+   "where": "Állomás utca 1-25: thirteen narrow towers joined into a saw-tooth row",
+   "id": "w568741835",
+   "ids": [
+    "w568741835",
+    "w568741842",
+    "w568741836",
+    "w568741843",
+    "w568741837",
+    "w568741844",
+    "w568741838",
+    "w568741845",
+    "w568741839",
+    "w568741846",
+    "w568741840",
+    "w568741847",
+    "w568741841"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey beige, large blind ends without windows",
+   "accent": "none",
+   "accent_where": "dark slits between the blind ends; loggias with dark or pale parapets beside pairs of small square windows; one flat roof house on each",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 18.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 22.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 11.jpg",
+   "sure": 2
+  },
+  {
+   "where": "round tower on Kőrösi Csoma Sándor út",
+   "id": "w1009631590/w555586636",
+   "ids": [
+    "w1009631590/w555586636"
+   ],
+   "storeys": 9,
+   "main": "cream white render",
+   "accent": "grey",
+   "accent_where": "window bands between thin grey sills and lintels that follow the curve, one upright strip of narrow windows with dark grey fields, a flat round roof plate that stands out by about 1 m; single-storey shop ring at the foot with a brown tiled roof edge",
+   "photo": "Kőbánya Würfel, NW, Kápolna Straße, 2021 Kőbánya.jpg; Straßenbahn (2206), Kőrösi Csoma Sándor Straße, Kápolna Straße, 2021 Kőbánya.jpg; KartaView 2630261692",
+   "sure": 3
+  },
+  {
+   "where": "row of 93 m north of the round tower",
+   "id": "w555586645",
+   "ids": [
+    "w555586645"
+   ],
+   "storeys": 9,
+   "main": "cream white render",
+   "accent": "brick red, pale blue grey",
+   "accent_where": "staircase parts brick red and one storey higher than the row (two of them), balconies with pale blue grey sheet parapets in columns of two, oval and round windows beside the balconies; seven storeys counted in the photograph, one more on the staircase parts; ground floor shops on sand yellow pillars",
+   "photo": "Kőbánya Würfel, NW, Kápolna Straße, 2021 Kőbánya.jpg; KartaView 2630261692; KartaView 2630261698",
+   "sure": 3
+  },
+  {
+   "where": "house of 47 m south of the round tower",
+   "id": "w1010159446/w555586646",
+   "ids": [
+    "w1010159446/w555586646"
+   ],
+   "storeys": 8,
+   "main": "brick pink render in the lower and middle storeys at the south half, olive green at the north half",
+   "accent": "dark green",
+   "accent_where": "the upper one to two storeys dark green, with a border that steps down and up like battlements; the south corner rounded and wholly glazed in white frames over five storeys; an arch on the roof over the slit between the two halves; orange red chimney boxes; ground floor shops and a low band of windows over them; seven storeys counted",
+   "photo": "Luftwechsel, Kápolna Straße, 2021 Kőbánya.jpg; Straßenbahn (2206), Kőrösi Csoma Sándor Straße, Kápolna Straße, 2021 Kőbánya.jpg; Kőbánya Würfel, NW, Kápolna Straße, 2021 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "narrow part between that house and the round tower",
+   "id": "w1010159446/w1009631583",
+   "ids": [
+    "w1010159446/w1009631583",
+    "w1010159446/w1009631588"
+   ],
+   "storeys": 8,
+   "main": "cream white render",
+   "accent": "pale blue grey, brick red",
+   "accent_where": "balconies with pale blue grey parapets, the recessed part behind brick red",
+   "photo": "Kőbánya Würfel, NW, Kápolna Straße, 2021 Kőbánya.jpg; Straßenbahn (2206), Kőrösi Csoma Sándor Straße, Kápolna Straße, 2021 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kőrösi Csoma sétány 3 and 6 and the houses between, about 1990",
+   "id": "w555586628",
+   "ids": [
+    "w555586628",
+    "w555586634",
+    "w555586635"
+   ],
+   "storeys": 5,
+   "main": "whitish grey rough render, brown tiled mansard roof",
+   "accent": "mint green, orange, pale moss green",
+   "accent_where": "half-round white balconies in pairs with a mint green edge, steel rails orange, red or white; one blind side pale moss green; shops all along the ground floor with striped sheet awnings",
+   "photo": "Fountain, Kőrösi Csoma Promenade, 2016 Budapest.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Liget tér 1",
+   "id": "w555586637",
+   "ids": [
+    "w555586637"
+   ],
+   "storeys": 7,
+   "main": "whitish grey render, steep grey slate roof",
+   "accent": "pale blue, red",
+   "accent_where": "pale blue fields between the two windows of each pair; one column of loggias with white render parapets; ground floor dark grey stone with a red shop front (SPAR)",
+   "photo": "Radweg, Spar, Liget Platz, 2021 Kőbánya.jpg; Budapest, Kőbánya, Liget tér 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "four-storey rows east of the long zigzag row, 73 m each",
+   "id": "w568738244",
+   "ids": [
+    "w568738244",
+    "w568738245",
+    "w568738246",
+    "w568738247"
+   ],
+   "storeys": 4,
+   "main": "no photograph shows them clearly (pale grey lying bands seen from the chimney)",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 18.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Kápolna köz, Havas Ignác utca, Veszprémi utca, four-storey rows of 53 m",
+   "id": "w568738250",
+   "ids": [
+    "w568738250",
+    "w568738251",
+    "w568738252",
+    "w568738253"
+   ],
+   "storeys": 4,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Kőrösi Csoma Sándor út 18-20",
+   "id": "w568267986",
+   "ids": [
+    "w568267986"
+   ],
+   "storeys": 8,
+   "main": "cream white (only the top is seen over other roofs)",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 11.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Ihász köz 2 and 4, towers at the park",
+   "id": "w172706696",
+   "ids": [
+    "w172706696",
+    "w172706699"
+   ],
+   "storeys": 11,
+   "main": "blind side pale grey, smooth; loggia side raw grey frame with white recesses",
+   "accent": "dark blue, amber",
+   "accent_where": "upright strip of the staircase with dark blue steel windows between the loggias, over the full height; parapets of amber or clear wired glass in black steel; roof house pale yellow with a dark blue door",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 11.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 19.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ihász köz 6",
+   "id": "w172706697",
+   "ids": [
+    "w172706697"
+   ],
+   "storeys": 11,
+   "main": "blind side painted pale peach, with a darker tone in the lower part that rises in a slant",
+   "accent": "peach",
+   "accent_where": "blind side only, loggia side raw",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 19.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 22.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Ihász köz 8",
+   "id": "w172706698",
+   "ids": [
+    "w172706698"
+   ],
+   "storeys": 11,
+   "main": "blind side painted pale mint green with a darker mint in the lower half, border slanting",
+   "accent": "mint green",
+   "accent_where": "blind side only, loggia side raw with amber parapets",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 19.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 22.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 18.jpg",
+   "sure": 3
+  },
+  {
+   "where": "long slab at Kőrösi Csoma Sándor út and Előd utca (1969)",
+   "id": "w1181993759/w674104608",
+   "ids": [
+    "w1181993759/w674104608"
+   ],
+   "storeys": 11,
+   "main": "grey frame, every storey a full-width row of loggias with white recesses",
+   "accent": "orange brown",
+   "accent_where": "band under the roof and the south end orange brown; parapets of dark grey and green glass",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 11.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 19.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Előd utca 4-10, towers",
+   "id": "w120920384",
+   "ids": [
+    "w120920384",
+    "w120920394",
+    "w120920386",
+    "w120920385"
+   ],
+   "storeys": 11,
+   "main": "raw beige panels",
+   "accent": "pale yellow, dark grey",
+   "accent_where": "roof houses pale yellow with a wide flat plate; loggia column with amber and dark parapets, the strip beside it dark grey",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 11.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Harmat utca 15/B, 15/C, Kőrösi Csoma Sándor út 39, 41, towers",
+   "id": "w120920393",
+   "ids": [
+    "w120920393",
+    "w120920391",
+    "w120920388",
+    "w120920390"
+   ],
+   "storeys": 10,
+   "main": "pale yellow on two of them, raw beige on the others (which is which is not certain)",
+   "accent": "apricot, dark grey",
+   "accent_where": "apricot and dark grey upright fields beside the loggias",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 19.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 22.jpg",
+   "sure": 2
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

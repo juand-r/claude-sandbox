@@ -22,6 +22,7 @@ import numpy as np
 import shapely
 
 import common
+import estates
 import facade_designs
 import packlib as P
 
@@ -554,7 +555,7 @@ def shape(b, site, orders):
     narrowest = max([R.need(p) for p in used] + [STRETCH[0] * max(cells)])
     gate = orders.get("gate_place") or dice.pick("gate place", ground["gate_place"])
     quoins = orders.get("quoins", dice.pick("quoins", style["quoins"]))
-    pier = in_steps(dice.normal("pier", style["end_pier"]["mean"], style["end_pier"]["sd"], QUOIN_WIDTH if quoins else 0.06, 2.4), PIER_UNIT)
+    pier = in_steps(dice.normal("pier", style["end_pier"]["mean"], style["end_pier"]["sd"], QUOIN_WIDTH if 0 < quoins < estates.quoins("parapets", False) else 0.06, 2.4), PIER_UNIT)
     if b.get("mast"):
         bay = 0.0                                                   # chimneys, masts, water towers: no windows
     elif site.bay:
@@ -830,6 +831,11 @@ def fronts(buildings, all_sites=None):
     """The front of each building: dicts in metres, with names of pieces and materials and "#rrggbb"."""
     all_sites = all_sites or [invented_site(b, k, len(buildings)) for k, b in enumerate(buildings)]
     orders = [known_houses().get(b["id"], {}) for b in buildings]
+    bare = rules().styles["panel"]["colours"]["wall_schemes"]["bare"]
+    for k, (b, o, s) in enumerate(zip(buildings, orders, all_sites)):
+        if (o.get("style", b["style"]) == "panel" or b["style"] == "slab60" and b["id"] in estates.data()["blocks"]) and "designed" not in o:
+            c = b["poly"].centroid
+            orders[k] = {**estates.orders(b["id"], s.paint or b["id"], c.x, c.y, b["levels"], Dice, bare, b.get("color")), **o}
     out = [shape(b, s, o) for b, s, o in zip(buildings, all_sites, orders)]
     paint(buildings, all_sites, out, orders)
     for b, f, o in zip(buildings, out, orders):

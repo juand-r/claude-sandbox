@@ -1,0 +1,135 @@
+{
+ "estate": 14,
+ "name": "Újpest, south west: István út, Berda József utca, Pozsonyi utca, Dugonics utca",
+ "at": [
+  3680,
+  6360
+ ],
+ "photos_used": [
+  2,
+  3,
+  "Budapest, Újpest, kémény 3, kilátás, 5.jpg",
+  "Budapest, ÁNTSZ kémény, kilátás, 2.jpg"
+ ],
+ "photos_useless": [
+  0,
+  1,
+  4,
+  5
+ ],
+ "years": [
+  2022,
+  2025
+ ],
+ "share_painted": 0.05,
+ "raw": "beige pink gravel panels on gables, dark grey brown panels with light joints on the long sides; the same units as in the quarter north east of it (26 x 17 m, lines of two to five units, each line shifted by some metres)",
+ "colours": [],
+ "accents": [
+  [
+   "white windows only",
+   1.0
+  ]
+ ],
+ "where": [
+  [
+   "none: raw blocks without a second colour",
+   1.0
+  ]
+ ],
+ "loggias": "single recessed loggias at the corners and beside the staircase, about half glazed in, white or dark frames",
+ "windows": "white plastic, wide, with white shutter boxes; tall staircase windows of two parts in the middle of the gable",
+ "ground_floor": "raised ground floor with flats, windows with shutters or bars; narrow dark socle; red concrete path along the gable",
+ "entrances": "not seen",
+ "roof": "flat; lift heads white or in the raw colour, one per unit, rows of short dark vents along the edge, aerials",
+ "storeys": [
+  [
+   11,
+   0.96
+  ],
+  [
+   9,
+   0.04
+  ]
+ ],
+ "ends": "gable of raw panels with three columns of windows: staircase windows in the middle, small windows left and right",
+ "around": "wide Berda József utca with four lanes and old street lamps, lawns, old poplars and planes up to the 6th storey, low brown school, car parks",
+ "sure": 2,
+ "special": "photographs from near show only two places, the south end is seen from a chimney 1.5 km away; everything seen is raw, without a second colour",
+ "blocks": [
+  {
+   "where": "Pozsonyi utca, south of Berda József utca: two staggered towers (54 m), gable seen from near",
+   "id": "w121401199",
+   "ids": [
+    "w121401199"
+   ],
+   "storeys": 11,
+   "main": "raw beige pink gravel panels (west gable), raw grey (long sides)",
+   "accent": "none",
+   "accent_where": "gable of five panels side by side with light joints; in the middle a column of tall white staircase windows (1.2 x 2.2 m), on both sides of it a column of small windows (0.8 x 1.1 m); the long side darker grey with wide windows and shutters",
+   "photo": "2",
+   "sure": 3
+  },
+  {
+   "where": "Berda József utca north side, units in lines of three (26 x 17 m each)",
+   "id": "w121317893",
+   "ids": [
+    "w121317893",
+    "w121317901",
+    "w121317903",
+    "w121317904",
+    "w121317906"
+   ],
+   "storeys": 11,
+   "main": "raw dark grey brown panels, light joints",
+   "accent": "white (windows)",
+   "accent_where": "close grid of white windows, single glazed loggias at the corners; lawn with transformer boxes and a car park in front",
+   "photo": "3",
+   "sure": 2
+  },
+  {
+   "where": "south end between Dugonics utca and Pozsonyi utca, staggered units (44 and 54 m long)",
+   "id": "w121401214",
+   "ids": [
+    "w121401214",
+    "w121401197",
+    "w121401194",
+    "w121401192",
+    "w121401207"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey beige panels, gables almost cream in the sun",
+   "accent": "none",
+   "accent_where": "west fronts with three groups of windows per storey, close together like bands, parapets and walls in the raw colour; the units stand a slot of about 3 m apart or are shifted, the slot wall plain and dark; gables with two columns of small staircase windows that are shifted by half a storey; white lift heads",
+   "photo": "Budapest, ÁNTSZ kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "three curved and rounded blocks at Tél utca (1990s form)",
+   "id": "w235508878",
+   "ids": [
+    "w235508878",
+    "w235508879",
+    "w235508877"
+   ],
+   "storeys": 9,
+   "main": "not seen from near",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "about 40 more units between István út, Nyár utca, Pozsonyi utca and Dugonics utca",
+   "id": null,
+   "ids": [],
+   "storeys": 11,
+   "main": "no photograph from near; from the chimney in the north the tops look raw grey",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Újpest, kémény 3, kilátás, 5.jpg",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

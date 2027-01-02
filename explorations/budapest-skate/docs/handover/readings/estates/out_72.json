@@ -1,0 +1,852 @@
+{
+ "estate": 72,
+ "name": "Óhegy, five-storey estate along Harmat utca, Kada utca and Sörgyár utca",
+ "at": [
+  8320,
+  -2009
+ ],
+ "photos_used": [
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 14.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 18.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg"
+ ],
+ "photos_useless": [],
+ "years": [
+  2023
+ ],
+ "share_painted": 0.7,
+ "raw": "grey beige concrete of large blocks, smooth, with fine joints at every storey, mended patches lighter or darker; in the south raw grey panels in two tones with dark staircase units",
+ "colours": [
+  [
+   "white and off-white, weathered",
+   0.25
+  ],
+  [
+   "pale yellow and cream",
+   0.25
+  ],
+  [
+   "pale peach and salmon rose",
+   0.18
+  ],
+  [
+   "pale green and mint",
+   0.14
+  ],
+  [
+   "pale sky blue and blue grey",
+   0.08
+  ],
+  [
+   "pale lilac and rose",
+   0.05
+  ],
+  [
+   "ochre yellow",
+   0.05
+  ]
+ ],
+ "accents": [
+  [
+   "orange brown",
+   0.2
+  ],
+  [
+   "white lines",
+   0.18
+  ],
+  [
+   "orange and salmon",
+   0.17
+  ],
+  [
+   "dark grey staircase recesses",
+   0.17
+  ],
+  [
+   "grass green and sage green",
+   0.1
+  ],
+  [
+   "ochre and yellow",
+   0.1
+  ],
+  [
+   "sky blue",
+   0.04
+  ],
+  [
+   "brick red",
+   0.04
+  ]
+ ],
+ "where": [
+  [
+   "full-height frames or strips at the staircase windows",
+   0.35
+  ],
+  [
+   "thin lines at every storey",
+   0.25
+  ],
+  [
+   "gables",
+   0.12
+  ],
+  [
+   "the side with the loggias",
+   0.1
+  ],
+  [
+   "fields between windows one above the other",
+   0.08
+  ],
+  [
+   "parapets of the loggias",
+   0.06
+  ],
+  [
+   "large free shapes",
+   0.04
+  ]
+ ],
+ "loggias": "only on one long side of the slabs: columns in pairs about 3 m wide with a wall between, set back into the house; parapets of steel frames with sheets, every flat another colour (brown, grey, white, blue); about one in five glazed in; the square houses have one column of narrow loggias in the middle of one side",
+ "windows": "white frames, a wide window of three panes beside a narrow one; a small dark square (flue of a gas heater) under many windows; staircase windows as white grids two or three panes wide from the first floor to the roof",
+ "ground_floor": "flats, on a low base; no shops seen in the slabs",
+ "entrances": "not seen (hidden by trees), presumably one under each staircase window strip; three units to a slab of 55 m; the units stand out or step back by about 1 m, so that the front and the roof edge zigzag",
+ "roof": "flat, grey bitumen sheets with the seams visible, one painted pale green; groups of four to six brick chimneys about 1.5 m high over every staircase, brown, terracotta or yellow; some with white metal flues 2 m high; stair heads as concrete boxes 3 by 4 m; row of vent slabs along the middle; aerials, two frames of mobile aerials on Harmat utca 76-78",
+ "storeys": [
+  [
+   5,
+   1.0
+  ]
+ ],
+ "ends": "one column of small narrow windows beside the middle, otherwise blank; house numbers in letters on a few; gables of the square houses with two or four narrow windows in each storey",
+ "around": "much bare lawn, tall poplars, silver spruces and thujas in front of the houses, parked cars on narrow asphalt lanes, a large car park, brick row houses and garages with tiled and grey sheet roofs between, a tall red and white banded chimney at the crossing, a low white building with dark grey pitched roofs",
+ "sure": 3,
+ "special": "low estate: everywhere five storeys, roofs full of brick chimneys, staircase windows as white grids over the full height with a coloured frame, nearly every house in another pale colour; the map gives four storeys for many of the slabs where five are counted",
+ "blocks": [
+  {
+   "where": "slab of 54 m nearest to the tall chimney, beside a low white building with dark pitched roofs",
+   "id": "w666958675",
+   "ids": [
+    "w666958675"
+   ],
+   "storeys": 5,
+   "main": "cream yellow",
+   "accent": "pale grey",
+   "accent_where": "staircase units in full height pale grey around white window grids; large grey patches where the plaster was mended, on the gable and between the windows",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 54 m at right angles to it, on the lawn",
+   "id": "w344738972",
+   "ids": [
+    "w344738972"
+   ],
+   "storeys": 5,
+   "main": "cream yellow",
+   "accent": "brown, dark grey, white",
+   "accent_where": "parapets of the four loggia columns: sheets in steel frames, each flat another colour, about one in five glazed in; one group of chimneys on the roof painted yellow",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 54 m behind it on the street",
+   "id": "w344738971",
+   "ids": [
+    "w344738971"
+   ],
+   "storeys": 5,
+   "main": "light mint green",
+   "accent": "grass green",
+   "accent_where": "full-height frame around every staircase window strip, band under the roof edge, corner and gable",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 54 m, second from the chimney",
+   "id": "w344738973",
+   "ids": [
+    "w344738973"
+   ],
+   "storeys": 5,
+   "main": "pale rose gable",
+   "accent": "salmon orange",
+   "accent_where": "the north west front; roof sheeting pale green",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 54 m, third from the chimney",
+   "id": "w344738974",
+   "ids": [
+    "w344738974"
+   ],
+   "storeys": 5,
+   "main": "pale salmon rose",
+   "accent": "brown, grey, white",
+   "accent_where": "parapets of the loggia columns on the east front",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 18.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 54 m at the crossing to the west",
+   "id": "w344738975",
+   "ids": [
+    "w344738975"
+   ],
+   "storeys": 5,
+   "main": "salmon orange",
+   "accent": "dark brown, grey",
+   "accent_where": "parapets of the loggia columns on the north east front, most of them open",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 18.jpg",
+   "sure": 3
+  },
+  {
+   "where": "four modern houses of about 2000 beside them (no panel houses)",
+   "id": "w344738976",
+   "ids": [
+    "w344738976",
+    "w344738977",
+    "w344738978",
+    "w344738979"
+   ],
+   "storeys": 4,
+   "main": "white",
+   "accent": "red brown brick, silver grey",
+   "accent_where": "brick piers over the full height and brick base; orange tiled hipped roofs with round-topped dormers in grey metal and round corner balconies",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 18.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "two slabs of 55 m in one line, stepped by half a house depth",
+   "id": "w343773717",
+   "ids": [
+    "w343773717",
+    "w343773719"
+   ],
+   "storeys": 5,
+   "main": "pale green, each storey a lighter field between two lines",
+   "accent": "sage green",
+   "accent_where": "gables and the full-height frames of the staircase windows; terracotta painted chimneys",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 58 m behind them, gable with orange lines",
+   "id": "w343773715",
+   "ids": [
+    "w343773715"
+   ],
+   "storeys": 5,
+   "main": "off-white to pale grey",
+   "accent": "orange brown, orange, yellow",
+   "accent_where": "full-height frames around the staircase window strips; on the gable a thin orange line along the edge that turns into open squares around the windows, and a yellow band at the foot with the house numbers above it",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 58 m with the painted waves",
+   "id": "w343773713",
+   "ids": [
+    "w343773713"
+   ],
+   "storeys": 5,
+   "main": "pale beige grey",
+   "accent": "sky blue, yellow, orange",
+   "accent_where": "large free shapes over front and gable: slanting blue fields, staircase units in turn blue and orange, yellow at the corner; on the gable a wavy blue and white stripe from top to bottom and an orange and blue foot",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Vörösdinka utca 5/a, square house",
+   "id": "w343773721",
+   "ids": [
+    "w343773721"
+   ],
+   "storeys": 5,
+   "main": "pale blue grey, weathered",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Vörösdinka utca 3, square house",
+   "id": "w343773724",
+   "ids": [
+    "w343773724"
+   ],
+   "storeys": 5,
+   "main": "salmon pink, dark pink lines at every storey",
+   "accent": "pale yellow",
+   "accent_where": "the side with the loggias",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Vörösdinka utca 5/b, square house",
+   "id": "w343776953",
+   "ids": [
+    "w343776953"
+   ],
+   "storeys": 5,
+   "main": "pale yellow",
+   "accent": "ochre",
+   "accent_where": "thin lines at every storey and around the loggia column",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Harmat utca 72 and 74, two slabs in one line",
+   "id": "w343773709",
+   "ids": [
+    "w343773709",
+    "w343773711"
+   ],
+   "storeys": 5,
+   "main": "pale grey green",
+   "accent": "pale yellow green, dark grey",
+   "accent_where": "gable pale yellow green with mint bands; staircase units as dark recesses over the full height",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 14.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Harmat utca 70, square house",
+   "id": "w344523889",
+   "ids": [
+    "w344523889"
+   ],
+   "storeys": 5,
+   "main": "pale lilac",
+   "accent": "salmon orange",
+   "accent_where": "the side with the loggias",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 14.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 55 m at the western end of the comb",
+   "id": "w343773653",
+   "ids": [
+    "w343773653"
+   ],
+   "storeys": 5,
+   "main": "pale yellow",
+   "accent": "orange brown",
+   "accent_where": "full-height strips at the staircase units, and the base",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 14.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "second slab of the comb",
+   "id": "w343773654",
+   "ids": [
+    "w343773654"
+   ],
+   "storeys": 5,
+   "main": "grey white with lighter mended patches",
+   "accent": "dark grey",
+   "accent_where": "staircase recesses",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 14.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "third slab of the comb",
+   "id": "w343773655",
+   "ids": [
+    "w343773655"
+   ],
+   "storeys": 5,
+   "main": "grey white front, pale lilac gable",
+   "accent": "orange brown",
+   "accent_where": "full-height strips beside the staircase windows; white metal flues 2 m high along the roof edge",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 14.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "fourth and fifth slab of the comb",
+   "id": "w343773656",
+   "ids": [
+    "w343773656",
+    "w343773657"
+   ],
+   "storeys": 5,
+   "main": "grey white, weathered",
+   "accent": "dark grey",
+   "accent_where": "staircase recesses; white metal flues along the roof edge",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 14.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "two slabs in one line, white",
+   "id": "w343773660",
+   "ids": [
+    "w343773660",
+    "w343773658"
+   ],
+   "storeys": 5,
+   "main": "white, weathered",
+   "accent": "none (dark window grids of the staircases)",
+   "accent_where": "staircases as dark grids 2 panes wide over the full height; brown brick chimneys",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "raw slab beside the two pale green ones",
+   "id": "w343773664",
+   "ids": [
+    "w343773664"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige concrete",
+   "accent": "",
+   "accent_where": "one column of small white windows in the gable",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 59 m in four colours",
+   "id": "w343773662",
+   "ids": [
+    "w343773662"
+   ],
+   "storeys": 5,
+   "main": "yellow",
+   "accent": "brick red, rose white, salmon",
+   "accent_where": "brick red fields over a whole flat beside yellow staircase units; the top storey at the end rose white above a salmon line; stair head on the roof brick red, chimneys pale yellow",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "two slabs in one line, sky blue",
+   "id": "w343773667",
+   "ids": [
+    "w343773667",
+    "w343773669"
+   ],
+   "storeys": 5,
+   "main": "pale sky blue",
+   "accent": "white, dark green",
+   "accent_where": "white line at every storey; dark green staircase window strips",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab behind them",
+   "id": "w343773672",
+   "ids": [
+    "w343773672"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige concrete, some panels rose grey",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of 59 m",
+   "id": "w343773674",
+   "ids": [
+    "w343773674"
+   ],
+   "storeys": 5,
+   "main": "pale grey green",
+   "accent": "",
+   "accent_where": "gable and front alike",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of 58 m, only the gable free of trees",
+   "id": "w343773676",
+   "ids": [
+    "w343773676"
+   ],
+   "storeys": 5,
+   "main": "white (gable)",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Kada utca 118",
+   "id": "w343776991",
+   "ids": [
+    "w343776991"
+   ],
+   "storeys": 5,
+   "main": "pale mint white",
+   "accent": "",
+   "accent_where": "low wing with a long window band in front",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Kada utca 116",
+   "id": "w343773706",
+   "ids": [
+    "w343773706"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige concrete",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Kada utca 120-122 and the slab in its line",
+   "id": "w343776988",
+   "ids": [
+    "w343776988",
+    "w343773698"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige concrete",
+   "accent": "orange brown",
+   "accent_where": "thin edge along the roof",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "row behind it, two slabs",
+   "id": "w343776989",
+   "ids": [
+    "w343776989",
+    "w343773696"
+   ],
+   "storeys": 5,
+   "main": "white and pale sky blue",
+   "accent": "pale sky blue",
+   "accent_where": "fields between the windows",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "last row, two slabs",
+   "id": "w343776990",
+   "ids": [
+    "w343776990",
+    "w343773700"
+   ],
+   "storeys": 5,
+   "main": "pale cream yellow",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "two slabs at the eastern edge",
+   "id": "w343773702",
+   "ids": [
+    "w343773702",
+    "w343773704"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige concrete",
+   "accent": "",
+   "accent_where": "seen from far away; the second one is mostly hidden",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 1
+  },
+  {
+   "where": "two slabs at a right angle bend, peach",
+   "id": "w343773679",
+   "ids": [
+    "w343773679",
+    "w343773681"
+   ],
+   "storeys": 5,
+   "main": "pale peach",
+   "accent": "rose brown",
+   "accent_where": "one thin line at every storey; staircase windows three panes wide in white frames; brick chimneys",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Harmat utca 76 and 78, two slabs in one line, peach",
+   "id": "w343773683",
+   "ids": [
+    "w343773683",
+    "w343773685"
+   ],
+   "storeys": 5,
+   "main": "pale peach",
+   "accent": "orange",
+   "accent_where": "two thin lines at every storey; aerial frames on the roof",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 111 m behind them",
+   "id": "w343773687",
+   "ids": [
+    "w343773687"
+   ],
+   "storeys": 5,
+   "main": "pale yellow",
+   "accent": "dark grey",
+   "accent_where": "staircase units as dark recesses over the full height",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Harmat utca 80",
+   "id": "w343773692",
+   "ids": [
+    "w343773692"
+   ],
+   "storeys": 5,
+   "main": "grey beige",
+   "accent": "white",
+   "accent_where": "one line at every storey and at the roof edge; white staircase window grids",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Harmat utca 82",
+   "id": "w343773694",
+   "ids": [
+    "w343773694"
+   ],
+   "storeys": 5,
+   "main": "ochre yellow",
+   "accent": "white",
+   "accent_where": "one line at every storey",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szőlőhegy utca 5/b, square house",
+   "id": "w343776956",
+   "ids": [
+    "w343776956"
+   ],
+   "storeys": 5,
+   "main": "white",
+   "accent": "salmon",
+   "accent_where": "square fields between the windows one above the other, on all sides",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szőlőhegy utca 5/a, square house",
+   "id": "w343776954",
+   "ids": [
+    "w343776954"
+   ],
+   "storeys": 5,
+   "main": "bluish white, weathered",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Szőlőhegy utca 3, square house",
+   "id": "w343776955",
+   "ids": [
+    "w343776955"
+   ],
+   "storeys": 5,
+   "main": "white",
+   "accent": "pale mint",
+   "accent_where": "the east side",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kéknyelű utca 5/a, square house",
+   "id": "w343776957",
+   "ids": [
+    "w343776957"
+   ],
+   "storeys": 5,
+   "main": "pale yellow green",
+   "accent": "olive",
+   "accent_where": "one line under the top storey",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Kéknyelű utca 3, square house",
+   "id": "w343776958",
+   "ids": [
+    "w343776958"
+   ],
+   "storeys": 5,
+   "main": "white, weathered",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Kéknyelű utca 5/b, square house",
+   "id": "w343776960",
+   "ids": [
+    "w343776960"
+   ],
+   "storeys": 5,
+   "main": "pale mint white",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Kada utca 114/A and 114/B, square houses",
+   "id": "w343776970",
+   "ids": [
+    "w343776970",
+    "w343776969"
+   ],
+   "storeys": 5,
+   "main": "raw grey beige concrete",
+   "accent": "",
+   "accent_where": "staircase window as a dark strip, one white field above it",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Harmat utca 79, square house",
+   "id": "w343776967",
+   "ids": [
+    "w343776967"
+   ],
+   "storeys": 5,
+   "main": "pale sand yellow",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Harmat utca 77, square house",
+   "id": "w343776964",
+   "ids": [
+    "w343776964"
+   ],
+   "storeys": 5,
+   "main": "raw dark grey with pale mended patches",
+   "accent": "",
+   "accent_where": "white metal flues on the roof",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Harmat utca 75/A, square house",
+   "id": "w343776962",
+   "ids": [
+    "w343776962"
+   ],
+   "storeys": 5,
+   "main": "pale yellow",
+   "accent": "",
+   "accent_where": "white metal flues on the roof",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Harmat utca 75/B, square house",
+   "id": "w343776971",
+   "ids": [
+    "w343776971"
+   ],
+   "storeys": 5,
+   "main": "pale rose",
+   "accent": "",
+   "accent_where": "white metal flues on the roof",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "five-storey slab of 75 m with ochre staircase units",
+   "id": "w344523891",
+   "ids": [
+    "w344523891"
+   ],
+   "storeys": 5,
+   "main": "white to pale cream",
+   "accent": "ochre yellow",
+   "accent_where": "staircase units over the full height and one band under the roof",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "raw slab of 118 m in its line",
+   "id": "w344523892",
+   "ids": [
+    "w344523892"
+   ],
+   "storeys": 5,
+   "main": "raw grey panels, light and dark in turn",
+   "accent": "dark grey",
+   "accent_where": "staircase units with an open landing and a white parapet at every half storey",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "raw slabs further south, seen best",
+   "id": "w254871876",
+   "ids": [
+    "w254871876",
+    "w254871869"
+   ],
+   "storeys": 5,
+   "main": "raw grey panels",
+   "accent": "white",
+   "accent_where": "gables insulated and painted white to cream; small round holes in a row under the roof edge; staircase units a darker grey",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 3
+  },
+  {
+   "where": "raw slabs further south, partly hidden",
+   "id": "w254871868",
+   "ids": [
+    "w254871868",
+    "w254871870",
+    "w254871871",
+    "w254871872",
+    "w254871873",
+    "w254871874",
+    "w254871875",
+    "w254871877"
+   ],
+   "storeys": 5,
+   "main": "raw grey panels",
+   "accent": "",
+   "accent_where": "one of them with a cream and yellow gable (which one cannot be told)",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 15.jpg",
+   "sure": 2
+  },
+  {
+   "where": "square houses of Dér utca, Szlávy utca and Alkér utca",
+   "id": "w343776984",
+   "ids": [
+    "w343776984",
+    "w343776985",
+    "w343776986",
+    "w343776980",
+    "w343776983",
+    "w343776987"
+   ],
+   "storeys": 5,
+   "main": "pale: grey beige, rose and cream (seen from far away, colours not told apart by house)",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás.jpg",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

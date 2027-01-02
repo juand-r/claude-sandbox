@@ -1,0 +1,332 @@
+{
+ "estate": 13,
+ "name": "Újlipótváros north: Kárpát utca, Pannónia utca, Tisza utca, Vág utca, Dráva utca",
+ "at": [
+  1384,
+  2885
+ ],
+ "photos_used": [
+  5,
+  6,
+  9,
+  10,
+  14,
+  15,
+  16,
+  "Kárpát utca képek5.jpg",
+  "Kárpát utca képek8.jpg",
+  "Kárpát utca képek9.jpg",
+  "Kárpát utca képek10.jpg",
+  "Kárpát utca képek11.jpg",
+  "Kárpát utca képek12.jpg",
+  "Kárpát utca képek13.jpg",
+  "Kárpát utca képek16.jpg",
+  "Dráva utca képek7.jpg",
+  "Parkplatz, 'Ausgang', Kárpát Straße Plattenbau, 2021 Újlipótváros.jpg",
+  "Ruttkai Éva park a Kárpát utca 2 felé nézve, 2018 Újlipótváros.jpg"
+ ],
+ "photos_useless": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  7,
+  8,
+  11,
+  12,
+  13,
+  "Kárpát utca képek1.jpg",
+  "Kárpát utca képek2.jpg",
+  "Kárpát utca képek3.jpg",
+  "Kárpát utca képek4.jpg",
+  "Kárpát utca képek6.jpg",
+  "Kárpát utca képek7.jpg",
+  "Kárpát utca képek14.jpg",
+  "Kárpát utca képek15.jpg",
+  "Dráva utca képek1-6, 8, 9",
+  "Tisza utca képek1-16",
+  "Duna-Terasz Szabadidőtér, 2018 Újlipótváros.jpg"
+ ],
+ "years": [
+  2018,
+  2025
+ ],
+ "share_painted": 0.2,
+ "raw": "light grey beige panels with fine gravel, smooth joints of the same colour; white to cream in the sun",
+ "colours": [
+  [
+   "white to pale grey",
+   0.5
+  ],
+  [
+   "pale pinkish beige with ochre brown",
+   0.3
+  ],
+  [
+   "cream",
+   0.2
+  ]
+ ],
+ "accents": [
+  [
+   "red brown, dark red",
+   0.35
+  ],
+  [
+   "orange, orange brown",
+   0.3
+  ],
+  [
+   "dark brown",
+   0.2
+  ],
+  [
+   "ochre brown",
+   0.05
+  ],
+  [
+   "dark green",
+   0.1
+  ]
+ ],
+ "where": [
+  [
+   "side walls and parapets of whole columns of loggias",
+   0.75
+  ],
+  [
+   "narrow ends of two columns of loggias",
+   0.1
+  ],
+  [
+   "fields between the windows",
+   0.05
+  ],
+  [
+   "ground floor",
+   0.1
+  ]
+ ],
+ "loggias": "recessed, 3 to 3.5 m wide, alone or in pairs, dark inside, parapets of coloured glass or sheet in frames; about a third glazed in with white or brown frames",
+ "windows": "white plastic, two parts, lying, in rows of three to five between the loggias; white shutters half down; air conditioners beside the loggias",
+ "ground_floor": "dark, set back, behind trees; shops with large panes at Dráva utca; sometimes brick red base",
+ "entrances": "not seen from near",
+ "roof": "flat, row of small round vents right below the edge, lift house as light as the wall, 3 m high and 10 to 12 m wide, few aerials",
+ "storeys": [
+  [
+   13,
+   0.07
+  ],
+  [
+   11,
+   0.45
+  ],
+  [
+   9,
+   0.04
+  ],
+  [
+   8,
+   0.09
+  ],
+  [
+   6,
+   0.04
+  ],
+  [
+   5,
+   0.07
+  ],
+  [
+   4,
+   0.24
+  ]
+ ],
+ "ends": "either plain and white with one column of small windows, or open with two columns of loggias",
+ "around": "old planes and chestnuts in front of the blocks, two rows of parked cars on the lawn side, trolleybus wires and grey blue masts along Kárpát utca, tennis court and car park, hotel Helia with white tiles and a dark blue base; on the other side old houses with moulded fronts (Tisza utca, Dráva utca) and new flats with stone slabs",
+ "sure": 2,
+ "special": "Dráva utca 5 with its round balconies and green railings; red brown loggia columns of Kárpát utca 48; orange glass loggias of the five-storey slab in Kárpát utca",
+ "blocks": [
+  {
+   "where": "Kárpát utca 48, block in the form of a Z, wing along the street",
+   "id": "w122871934",
+   "ids": [
+    "w122871934"
+   ],
+   "storeys": 11,
+   "main": "light grey beige panels, white to cream in the sun",
+   "accent": "red brown, dark red",
+   "accent_where": "recessed loggias in two wide and two narrow columns, side walls and parapets red brown over the full height; narrow south end entirely of two columns of loggias with dark red frames; first 9 m of the long side plain with one column of small windows; row of small round vents below the roof edge",
+   "photo": "Kárpát utca képek5.jpg; Kárpát utca képek8.jpg",
+   "sure": 3
+  },
+  {
+   "where": "block between Kárpát utca and Tisza utca in the form of an L",
+   "id": "w122871938",
+   "ids": [
+    "w122871938"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels, smooth light joints",
+   "accent": "orange, brown; blue black",
+   "accent_where": "columns of recessed loggias, parapets orange or brown, frames and side walls blue black; two columns of loggias at the narrow west end; row of round vents below the roof edge, lift house 12 m wide",
+   "photo": "Parkplatz, 'Ausgang', Kárpát Straße Plattenbau, 2021 Újlipótváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "block north of Vág utca in the form of a Z",
+   "id": "w122871933",
+   "ids": [
+    "w122871933"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels, seen from 280 m",
+   "accent": "dark",
+   "accent_where": "columns of loggias",
+   "photo": "15",
+   "sure": 1
+  },
+  {
+   "where": "Pannónia utca 102, the same form as the L beside it",
+   "id": "w122871937",
+   "ids": [
+    "w122871937"
+   ],
+   "storeys": 11,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  },
+  {
+   "where": "Kárpát utca, L-shaped blocks between Garam utca and Gogol utca",
+   "id": "w135109574",
+   "ids": [
+    "w135109574",
+    "w135109575"
+   ],
+   "storeys": 11,
+   "main": "light grey beige panels",
+   "accent": "dark brown, some orange brown",
+   "accent_where": "four columns of recessed loggias in the wing of 75 m, two in the short one, dark inside, parapets brown or orange brown; gable plain and lighter than the long side; ground floor dark, set back",
+   "photo": "Kárpát utca képek9.jpg; Kárpát utca képek16.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Kárpát utca 2/a-c",
+   "id": "w135109604",
+   "ids": [
+    "w135109604"
+   ],
+   "storeys": 11,
+   "main": "white to pale grey, old fine render",
+   "accent": "white parapets",
+   "accent_where": "balconies 3.5 m wide with closed white parapets and a small railing above, one column on the south side, recessed corner loggias on the west side; windows of three parts",
+   "photo": "Ruttkai Éva park a Kárpát utca 2 felé nézve, 2018 Újlipótváros.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Dráva utca 5 / Pannónia utca corner, high corner block",
+   "id": "w128576841",
+   "ids": [
+    "w128576841"
+   ],
+   "storeys": 11,
+   "main": "pale pinkish beige panels with visible joints",
+   "accent": "ochre brown; white; dark green",
+   "accent_where": "long side ochre brown with white frames around pairs of narrow windows; round balconies of concrete with dark green railings in two columns; between them a white strip with French windows; chamfered corner; ground floor terracotta orange, green pillars and shops",
+   "photo": "Dráva utca képek7.jpg; 10",
+   "sure": 3
+  },
+  {
+   "where": "Tutaj utca / Hegedűs Gyula utca corner",
+   "id": "w129470332",
+   "ids": [
+    "w129470332"
+   ],
+   "storeys": 8,
+   "main": "white to pale grey concrete",
+   "accent": "brown glass",
+   "accent_where": "balconies over the whole length, upright walls between the flats, white edge beams and parapets of brown or smoked glass",
+   "photo": "5",
+   "sure": 2
+  },
+  {
+   "where": "Pannónia utca 77-79 and Bessenyei utca 8, new house",
+   "id": "w775040054",
+   "ids": [
+    "w775040054",
+    "w775040055"
+   ],
+   "storeys": 8,
+   "main": "white",
+   "accent": "blue grey pillars",
+   "accent_where": "arcade with round blue grey pillars along the street, shops, balconies with glass",
+   "photo": "6; 16",
+   "sure": 2
+  },
+  {
+   "where": "Pannónia utca 85-89 and 95",
+   "id": "w135928071",
+   "ids": [
+    "w135928071",
+    "w135928070"
+   ],
+   "storeys": 8,
+   "main": "only the ground floor seen: dark panes behind a flat canopy",
+   "accent": "",
+   "accent_where": "",
+   "photo": "9",
+   "sure": 1
+  },
+  {
+   "where": "Kárpát utca east side, five-storey slab (not on the list: 1960s)",
+   "id": "w135111008",
+   "ids": [
+    "w135111008"
+   ],
+   "storeys": 5,
+   "main": "pale grey render, cream upright fins",
+   "accent": "orange to amber red glass",
+   "accent_where": "loggias over the whole length, parapets of orange red or amber glass with a dark blue rail, cream fins in front of the walls between the flats; raised ground floor with large windows on a grey base of artificial stone",
+   "photo": "Kárpát utca képek10.jpg; Kárpát utca képek11.jpg; Kárpát utca képek12.jpg; Kárpát utca képek13.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Hegedűs Gyula utca 83-93, Vág utca 9 and towers, Váci út 60-62, Pannónia utca 110-118, Dráva utca 7-13",
+   "id": "w129475278",
+   "ids": [
+    "w129475278",
+    "w129475276",
+    "w135339789",
+    "w135339803",
+    "w135339820",
+    "w135339796",
+    "w135339814",
+    "w129475291",
+    "w129475290",
+    "w129475293",
+    "w135339779",
+    "w128576826",
+    "w128576852",
+    "w128576849",
+    "w128576850",
+    "w128576840",
+    "w133592802",
+    "w133592803",
+    "w135339843",
+    "w135339800"
+   ],
+   "storeys": 11,
+   "main": "no photograph",
+   "accent": "",
+   "accent_where": "",
+   "photo": "",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}

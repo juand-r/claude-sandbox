@@ -2,6 +2,7 @@
 // Runs in the region worker.  The wall shader reads the result from a texture and the near mesh is built from it, so both always agree.
 import { openAt, tenant } from './hours.js';
 import { GATE_HERE, NO_DESIGNS, SECOND_HERE, SHOP_HERE, readDesigns } from './designed.js';
+import { ENDS, isPainted, paintFields } from './painted.js';
 
 export const KIND = { street: 0, yard: 1, fire: 2, open: 3, post: 4 };                // of a wall; fire: party wall without windows; post: side of a post under a roof (pipeline/roof_posts.py)
 export const blankWall = (kind) => kind === KIND.fire || kind === KIND.post;
@@ -33,13 +34,13 @@ const NONE = Object.assign([], { gates: false });                    // fronts o
 // Reads what the layout needs from the building table.  fields: name -> [byte offset, type], from the city index.
 export function houseReader(fields) {
   const at = (n) => { if (!fields[n]) throw new Error(`the building table has no field "${n}"`); return fields[n][0]; };
-  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'awning', 'parapet', 'balcony', 'balconyShare', 'balconyFloors', 'shopB', 'shut', 'wide'].map((n) => [n, at(n)]));
+  const o = Object.fromEntries(['ground', 'eave', 'levels', 'flags', 'floorH', 'groundH', 'bay', 'pier', 'seed', 'cornice', 'corniceKind', 'courses', 'quoins', 'mod1', 'mod1b', 'mod2', 'modTop', 'modTopB', 'modGround', 'modYard', 'door', 'shop', 'awning', 'parapet', 'balcony', 'balconyShare', 'balconyFloors', 'shopB', 'shut', 'wide'].map((n) => [n, at(n)]));
   const shops = at('shopShare');
   return (bt, k) => {
     const b = k * 64, u8 = (n) => bt[b + o[n]], u16 = (n) => bt[b + o[n]] | bt[b + o[n] + 1] << 8;
     return {
       ground: u16('ground') / 100, eave: u16('eave') / 100, levels: u8('levels'), flags: u8('flags'), floorH: u8('floorH') / 32, groundH: u8('groundH') / 32, bay: u8('bay') / 32,
-      pier: u8('pier') * PIER_UNIT, seed: u16('seed'), cornice: u8('cornice') / 100, corniceKind: u8('corniceKind'), courses: u8('courses'),
+      pier: u8('pier') * PIER_UNIT, seed: u16('seed'), cornice: u8('cornice') / 100, corniceKind: u8('corniceKind'), courses: u8('courses'), quoins: u8('quoins'),
       parapet: u8('parapet'), mod1: u8('mod1'), mod1b: u8('mod1b'), mod2: u8('mod2'), modTop: u8('modTop'), modTopB: u8('modTopB'), modGround: u8('modGround'), modYard: u8('modYard'), door: u8('door'), shop: u8('shop'), awning: u8('awning'), balcony: u8('balcony'), balconyShare: u8('balconyShare') / 255, balconyFloors: u8('balconyFloors'), shopB: u8('shopB'), shut: u8('shut'), wide: u8('wide') / 100 || 1,
       shopShare: bt[b + shops] / 255,
     };
@@ -181,7 +182,7 @@ export const endKind = (t) => (t === null ? END.neighbour : Math.abs(t) < ROUND 
 export const WALL_WORDS = 16, WALL_CORNERS = 6, WALLS_WIDE = 512;   // WALLS_WIDE: walls in a row of the texture
 
 // Lengths, axes, fronts and fields of all walls.  grid: for each wall {n, pier, first, storeys, sloping, fronts}; cells: the fields row by row, behind them for a sloping wall the two rows of lift(), and for
-// a wall with fronts two more: the low and the high byte of frontNumber() for each axis, and for a wall with several colours its fields once more (TINT in designed.js).
+// a wall with fronts two more: the low and the high byte of frontNumber() for each axis, and for a wall with several colours its fields once more (TINT in designed.js; painted.js for blocks of slabs).
 // designs: the arrays dw, dc, bp of the region (designed.js)
 export function wallPlan(wl, bt, read, twins, sf = new Int16Array(0), designs = NO_DESIGNS) {
   const n = wl.length / 9, src = new Uint16Array(wl.buffer, wl.byteOffset, wl.length), houses = new Map(), D = readDesigns(designs, bt.length / 64), owner = (i) => D.parent(src[i * 9 + 6]);
@@ -197,7 +198,7 @@ export function wallPlan(wl, bt, read, twins, sf = new Int16Array(0), designs = 
     const h = house(src[i * 9 + 6]), kind = src[i * 9 + 7] & 255, d = D.walls.get(i), g = blankWall(kind) ? { n: 0, pier: 0 } : d ? { n: d.n, pier: d.pier } : axes(len[i], h), f = fronts[i];
     if (d && (d.storeys !== h.levels || blankWall(kind))) throw new Error(`the design of wall ${i} has ${d.storeys} storeys, its house ${h.levels}, kind of the wall ${kind}`);
     const sloping = g.n > 0 && slopes(wl[i * 9 + 8], kind), last = f.reduce((m, x) => Math.max(m, x.first + x.count), 0); if (last > g.n) throw new Error(`a shop front ends at axis ${last} of wall ${i}, which has ${g.n}: pack_shops.py has to run after pack_buildings.py`);
-    const tinted = g.n > 0 && !!d && d.tints >= 0;
+    const tinted = g.n > 0 && (d ? d.tints >= 0 : isPainted(h) && kind !== KIND.yard);
     grid[i] = { ...g, first: fields, storeys: h.levels, sloping, fronts: f, tinted }; fields += g.n * (h.levels * (tinted ? 2 : 1) + (sloping ? 2 : 0) + (f.length ? 2 : 0));
   }
   const cells = new Uint8Array(fields), plan = (i) => { const d = D.walls.get(i); return d && d.pieces >= 0 ? D.cells.subarray(d.pieces, d.pieces + d.n * d.storeys) : null; };
@@ -206,7 +207,11 @@ export function wallPlan(wl, bt, read, twins, sf = new Int16Array(0), designs = 
     choose(h, kind, isMain, axes_, bottom, top, cells, first, twins, f, plan(i));
     if (sloping) lift(h, kind, isMain, axes_, (len[i] - 2 * pier * PIER_UNIT) / axes_, pier * PIER_UNIT, slopeOf(wl[a + 8]), len[i], bottom, top, cells, first, f, plan(i));
     const at = numbersAt(grid[i]); for (const x of f) for (let q = x.first; q < x.first + x.count; q++) { const v = frontNumber(x, q); cells[at + q] = v & 255; cells[at + axes_ + q] = v >> 8; }
-    if (grid[i].tinted) { const d = D.walls.get(i); cells.set(D.cells.subarray(d.tints, d.tints + axes_ * d.storeys), tintsAt(grid[i])); }
+    if (grid[i].tinted) {
+      const d = D.walls.get(i), to = tintsAt(grid[i]), loggia = (q) => h.levels > 1 && h.balcony > 0 && [h.balcony, twins[h.balcony]].includes(cells[first + axes_ + q]);
+      if (d) cells.set(D.cells.subarray(d.tints, d.tints + axes_ * d.storeys), to);
+      else paintFields(h, axes_, h.levels, loggia, len[i] < ENDS * len[main.get(owner(i)) ?? i], cells.subarray(to, to + axes_ * h.levels));
+    }
   }
   return { n, src, house, len, main, grid, cells, parent: D.parent, plan };
 }

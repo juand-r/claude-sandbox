@@ -1,0 +1,642 @@
+{
+ "estate": 10,
+ "name": "Újhegy: Gőzmozdony utca, Gergely utca, Tavas utca, Bányató utca, Újhegyi sétány, Mádi utca",
+ "at": [
+  9209,
+  -3078
+ ],
+ "photos_used": [
+  0,
+  "Színes panelházak, Gergely utca, 2018 Kőbánya.jpg",
+  "Bányató street from Tavas street corner, 2018 Kőbánya.jpg",
+  "Pára street playground, 2018 Kőbánya.jpg",
+  "Guttmann Lake, Plattenbau reflections, 2018 Kőbánya.jpg",
+  "A Munkás szobor felé nézve, Guttmann-tó, 2018 Kőbánya.jpg",
+  "Az Újhegyi sétány, Gergely utca felé nézve, 2018 Kőbánya.jpg",
+  "Újhegyi sétány a Bányató utca felől nézve, 2018 Kőbánya.jpg",
+  "Bus and the Worker by Imre Varga (1977), 2018 Kőbánya.jpg",
+  "Bányató utca buszmegálló és bölcsőde, 2018 Kőbánya.jpg",
+  "Rózsaliget bus stop, 2018 Kőbánya.jpg",
+  "Sculpture, Újhegy housing estate, 2018 Kőbánya.jpg",
+  "Szobor, Újhegyi sétány, 2018 Kőbánya.jpg",
+  "Tavas utcai kutyafuttató, 2018 Kőbánya.jpg",
+  "Mély-tó park északi felé nézve, 2018 Kőbánya.jpg",
+  "Gergely utcai játszótér, 2018 Kőbánya.jpg",
+  "Széchenyi István Általános Iskola, 2018 Kőbánya.jpg",
+  "Príma Újhegy shop and Bosch building, Gergely street, 2018 Kőbánya.jpg",
+  "Garázs sor és nagyfeszültség távvezeték a Gergely utca és Tavas utca saroknál, 2018 Kőbánya.jpg",
+  "Gőzmozdony utca buszmegálló, 2018 Kőbánya.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+  "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 6.jpg",
+  "KartaView 2630260531"
+ ],
+ "photos_useless": [
+  "Mádi utca képek1.jpg",
+  "Mádi utca képek2.jpg",
+  "Mádi utca képek3.jpg",
+  "Mádi utca képek4.jpg",
+  "Mádi utca képek5.jpg",
+  "Mádi utca képek6.jpg",
+  "Mádi utca képek7.jpg",
+  "Mádi utca képek8.jpg",
+  "Mádi utca képek9.jpg",
+  "Mádi utca képek10.jpg",
+  "Újhegyi lakótelep a magasból (2009)"
+ ],
+ "years": [
+  2018,
+  2026
+ ],
+ "share_painted": 0.6,
+ "raw": "pinkish beige to pinkish grey panels of fine washed gravel, white or pale joints, a row of small round holes under the roof edge",
+ "colours": [
+  [
+   "ochre yellow with cream",
+   0.2
+  ],
+  [
+   "cream white",
+   0.1
+  ],
+  [
+   "orange, salmon, terracotta",
+   0.15
+  ],
+  [
+   "coral pink, rose pink",
+   0.1
+  ],
+  [
+   "pale mint green to sage",
+   0.07
+  ],
+  [
+   "raw pinkish beige and grey",
+   0.38
+  ]
+ ],
+ "accents": [
+  [
+   "ochre yellow frame",
+   0.25
+  ],
+  [
+   "amber, dark red or bottle green glass parapets",
+   0.35
+  ],
+  [
+   "lime green, taupe",
+   0.1
+  ],
+  [
+   "brick orange",
+   0.1
+  ],
+  [
+   "aubergine, dark brown recesses",
+   0.2
+  ]
+ ],
+ "where": [
+  [
+   "gables (often the only painted part)",
+   0.3
+  ],
+  [
+   "loggia parapets and recesses",
+   0.3
+  ],
+  [
+   "strips between the window columns with the band under the roof",
+   0.2
+  ],
+  [
+   "shapes across several storeys: waves, round-topped stripes, slanting fields, steps",
+   0.15
+  ],
+  [
+   "lying bands, one tone to each storey (five-storey houses)",
+   0.05
+  ]
+ ],
+ "loggias": "one column beside each window group, recessed or half in front of the wall, parapets of wired glass in steel frames in one colour to each house (amber, bottle green, dark red), about one in four glazed in",
+ "windows": "white plastic, pairs of square windows or three-part ones, white roller shutters, a few air conditioners, satellite dishes on the parapets",
+ "ground_floor": "flats over a plinth of about 1 m; at the corner of Bányató utca garages with white and blue doors; shops not in the slabs but in low pavilions along the promenade with a white ribbed sheet fascia about 1.5 m high over a dark front (bakery, kebab, chemist, ABC)",
+ "entrances": "five to six steps up to a small platform with dark steel rails, flat canopy, steel doors; blue canopies at the corner slab",
+ "roof": "flat with a low edge; one roof house over each staircase, about 3 m high and 8 m wide, painted like the front; single thin aerial masts",
+ "storeys": [
+  [
+   11,
+   0.86
+  ],
+  [
+   7,
+   0.03
+  ],
+  [
+   5,
+   0.05
+  ],
+  [
+   4,
+   0.06
+  ]
+ ],
+ "ends": "blind, without windows, 12 m wide: the best painting ground of the estate (single tone, stripe, wave, hanging shape, letters with street and numbers)",
+ "around": "the promenade Újhegyi sétány climbs between the slabs: washed concrete slabs with red clinker bands, in the renewed part (seen 2018 and 2026) grey and brown pavers in herringbone pattern, raised beds with walls of rough yellow stone, concrete bollards with round heads, lavender and heather; two lakes in old clay pits with reeds and green railings; high pylons with a power line over the estate; green and yellow mesh fences round dog runs; the school Széchenyi István in raspberry red and white; the sea green nursery; plane trees and poplars",
+ "sure": 3,
+ "special": "every slab stands at the same angle (139 degrees) in rows like a comb, only Gőzmozdony utca 10-20 stands across; the colours change from slab to slab, so that from the lake one sees white, mint, ochre, coral and peach gables side by side; the monument The Worker by Imre Varga with its fan of steel wires on a round stone hill at the lake",
+ "blocks": [
+  {
+   "where": "Gőzmozdony utca 10-16, slab of 101 m at right angles to the others",
+   "id": "w242038576",
+   "ids": [
+    "w242038576"
+   ],
+   "storeys": 11,
+   "main": "cream white, painted",
+   "accent": "lime green, taupe",
+   "accent_where": "upright stripes one window wide (about 3 m) with a rounded top, rising from the ground to between the 3rd and the 9th storey, lime green and taupe in turn; on the blind gable a lime green wave 3 m wide over the full height beside a taupe field, letters GŐZMOZDONY 10-16 in grey by the top storeys; loggias recessed, cream inside, steel rails with white, amber or blue panes; plinth brick brown",
+   "photo": "Sculpture, Újhegy housing estate, 2018 Kőbánya.jpg; 0; Bányató utca buszmegálló és bölcsőde, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Gőzmozdony utca 18-20",
+   "id": "w242038574",
+   "ids": [
+    "w242038574"
+   ],
+   "storeys": 11,
+   "main": "gable painted sandy salmon, fronts raw grey beige panels",
+   "accent": "cream white, brick red, orange",
+   "accent_where": "one cream white stripe 2 m wide down the whole gable, letters GŐZMOZDONY U. 18-20 in brick red at the top, plinth of the gable orange; on the fronts the recesses of the loggias dark red brown, parapets of amber or yellow wired glass",
+   "photo": "0; Rózsaliget bus stop, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Gergely utca 114 (five storeys in the photograph, the map says four)",
+   "id": "w242038577",
+   "ids": [
+    "w242038577"
+   ],
+   "storeys": 5,
+   "main": "painted in lying bands, one tone to each storey, from pale grey at the top over beige pink and salmon to brick orange below",
+   "accent": "brick orange",
+   "accent_where": "staircase tower brick orange, one storey higher than the roof, the number in figures 1 m high beside the door; the two lowest storeys brick orange",
+   "photo": "Színes panelházak, Gergely utca, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Gergely utca 116",
+   "id": "w242038578",
+   "ids": [
+    "w242038578"
+   ],
+   "storeys": 5,
+   "main": "painted in lying bands from pale grey green at the top to dark sage green below",
+   "accent": "sage green",
+   "accent_where": "staircase tower sage green; the lowest storey darkest",
+   "photo": "Színes panelházak, Gergely utca, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Gergely utca 118",
+   "id": "w242038579",
+   "ids": [
+    "w242038579"
+   ],
+   "storeys": 5,
+   "main": "painted in lying bands from cream yellow at the top over light orange to orange below; gable cream with a grey upright strip that holds five dark windows",
+   "accent": "orange",
+   "accent_where": "staircase tower orange; the two lowest storeys",
+   "photo": "Színes panelházak, Gergely utca, 2018 Kőbánya.jpg; Rózsaliget bus stop, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab of 111 m at the corner of Bányató utca and Tavas utca",
+   "id": "w383421434",
+   "ids": [
+    "w383421434"
+   ],
+   "storeys": 11,
+   "main": "raw pinkish beige panels, gable insulated and painted very pale grey",
+   "accent": "bottle green, turquoise",
+   "accent_where": "parapets of wired glass bottle green (some turquoise, yellow or grey), side walls of the loggias grey green; four roof houses; garages with white and blue doors and blue canopies over the entrances in the ground floor",
+   "photo": "Bányató street from Tavas street corner, 2018 Kőbánya.jpg; Tavas utcai kutyafuttató, 2018 Kőbánya.jpg; Pára street playground, 2018 Kőbánya.jpg; Guttmann Lake, Plattenbau reflections, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Tavas utca 6, tower",
+   "id": "w242038570",
+   "ids": [
+    "w242038570"
+   ],
+   "storeys": 11,
+   "main": "raw pale beige panels, white joints",
+   "accent": "dark oxide red, amber",
+   "accent_where": "upright ribs of beige concrete, between them dark oxide red fields under every window over the full height; parapets of amber glass in steel frames; dark slit with windows in the narrow side",
+   "photo": "Bányató street from Tavas street corner, 2018 Kőbánya.jpg; Tavas utcai kutyafuttató, 2018 Kőbánya.jpg; Guttmann Lake, Plattenbau reflections, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Tavas utca 2 and 4, towers of the same form",
+   "id": "w242038567",
+   "ids": [
+    "w242038567",
+    "w242038568"
+   ],
+   "storeys": 11,
+   "main": "raw pale beige panels (seen from afar)",
+   "accent": "dark oxide red",
+   "accent_where": "as at number 6 as far as can be seen",
+   "photo": "Guttmann Lake, Plattenbau reflections, 2018 Kőbánya.jpg",
+   "sure": 1
+  },
+  {
+   "where": "slab on the hill above the Guttmann lake, behind the monument The Worker",
+   "id": "w383421432",
+   "ids": [
+    "w383421432"
+   ],
+   "storeys": 11,
+   "main": "front raw pinkish beige, gable painted very pale mint white",
+   "accent": "pale green, dark red",
+   "accent_where": "side walls of the loggias pale grey green over the full height, parapets dark red or bottle green glass, some white",
+   "photo": "Bus and the Worker by Imre Varga (1977), 2018 Kőbánya.jpg; Guttmann Lake, Plattenbau reflections, 2018 Kőbánya.jpg; A Munkás szobor felé nézve, Guttmann-tó, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab east of it",
+   "id": "w383421430",
+   "ids": [
+    "w383421430"
+   ],
+   "storeys": 11,
+   "main": "ochre yellow with cream fields at the windows, gable pale peach, painted",
+   "accent": "ochre yellow",
+   "accent_where": "a frame of ochre: the strips between the window columns, the band under the roof and the roof houses; cream panels behind the windows; parapets dark red brown glass",
+   "photo": "Bus and the Worker by Imre Varga (1977), 2018 Kőbánya.jpg; A Munkás szobor felé nézve, Guttmann-tó, 2018 Kőbánya.jpg; Guttmann Lake, Plattenbau reflections, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab behind it",
+   "id": "w383421431",
+   "ids": [
+    "w383421431"
+   ],
+   "storeys": 11,
+   "main": "ochre yellow front, gable pale peach, painted",
+   "accent": "ochre yellow",
+   "accent_where": "as its neighbour",
+   "photo": "Guttmann Lake, Plattenbau reflections, 2018 Kőbánya.jpg; A Munkás szobor felé nézve, Guttmann-tó, 2018 Kőbánya.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab beside the corner house",
+   "id": "w383421433",
+   "ids": [
+    "w383421433"
+   ],
+   "storeys": 11,
+   "main": "gable painted very pale greenish white, front pale beige",
+   "accent": "pale green",
+   "accent_where": "only the gable and a strip of the front are seen",
+   "photo": "Guttmann Lake, Plattenbau reflections, 2018 Kőbánya.jpg; A Munkás szobor felé nézve, Guttmann-tó, 2018 Kőbánya.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab at the east side of the lake hill, 83 m",
+   "id": "w383419763",
+   "ids": [
+    "w383419763"
+   ],
+   "storeys": 11,
+   "main": "pale mint green and white, painted",
+   "accent": "mint green",
+   "accent_where": "band under the roof and roof houses mint green, fields between the windows white; gable white",
+   "photo": "A Munkás szobor felé nézve, Guttmann-tó, 2018 Kőbánya.jpg; Mély-tó park északi felé nézve, 2018 Kőbánya.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab on the east side of Újhegyi sétány",
+   "id": "w383421428",
+   "ids": [
+    "w383421428"
+   ],
+   "storeys": 11,
+   "main": "coral pink, painted",
+   "accent": "white",
+   "accent_where": "white lying strips at the floors and white fields between the windows; roof houses coral pink; gable coral pink with three thin white lines",
+   "photo": "Újhegyi sétány a Bányató utca felől nézve, 2018 Kőbánya.jpg; Guttmann Lake, Plattenbau reflections, 2018 Kőbánya.jpg; 0",
+   "sure": 3
+  },
+  {
+   "where": "slab on the west side of Újhegyi sétány above the shops",
+   "id": "w383423281",
+   "ids": [
+    "w383423281"
+   ],
+   "storeys": 11,
+   "main": "ochre yellow with cream fields at the windows, gable pale peach, painted",
+   "accent": "ochre yellow, dark red",
+   "accent_where": "ochre frame between the window columns, under the roof and on the roof house; parapets dark red wired glass; side frames of the loggias pale grey green",
+   "photo": "Újhegyi sétány a Bányató utca felől nézve, 2018 Kőbánya.jpg; Szobor, Újhegyi sétány, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "next slab to the north on the same side",
+   "id": "w383423276",
+   "ids": [
+    "w383423276"
+   ],
+   "storeys": 11,
+   "main": "raw pinkish grey panels, gable beige",
+   "accent": "amber brown",
+   "accent_where": "parapets of amber glass",
+   "photo": "Újhegyi sétány a Bányató utca felől nézve, 2018 Kőbánya.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab beside the lower end of the promenade",
+   "id": "w383423294",
+   "ids": [
+    "w383423294"
+   ],
+   "storeys": 11,
+   "main": "raw pinkish grey panels, gable painted pale pink",
+   "accent": "amber, dark brown",
+   "accent_where": "parapets of amber and yellow glass towards the school, dark brown behind; a row of small holes under the roof edge; one wide roof house",
+   "photo": "Az Újhegyi sétány, Gergely utca felé nézve, 2018 Kőbánya.jpg; Bányató utca buszmegálló és bölcsőde, 2018 Kőbánya.jpg; Szobor, Újhegyi sétány, 2018 Kőbánya.jpg",
+   "sure": 3
+  },
+  {
+   "where": "slab north of Gőzmozdony utca 10-16",
+   "id": "w383423299",
+   "ids": [
+    "w383423299"
+   ],
+   "storeys": 11,
+   "main": "orange and cream, painted in large slanting fields that run across all storeys",
+   "accent": "orange",
+   "accent_where": "upper left and lower right part orange, cream between; roof houses cream; rails grey",
+   "photo": "0",
+   "sure": 2
+  },
+  {
+   "where": "Lavotta utca 9-15, long slab",
+   "id": "w383423318",
+   "ids": [
+    "w383423318"
+   ],
+   "storeys": 11,
+   "main": "raw grey beige panels",
+   "accent": "brown",
+   "accent_where": "recesses of the loggias brown",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Lavotta utca 1-7, long slab",
+   "id": "w383423329",
+   "ids": [
+    "w383423329"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels",
+   "accent": "dark brown",
+   "accent_where": "four recesses over the full height dark brown, as dark as the roof houses above them",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Harmat utca 142-148, long slab behind it",
+   "id": "w383423327",
+   "ids": [
+    "w383423327"
+   ],
+   "storeys": 11,
+   "main": "lemon yellow, white and pale green, painted",
+   "accent": "lemon yellow, pale green",
+   "accent_where": "lemon yellow end strip and band under the roof, pale green fields between",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "Mádi utca 165-171, long slab",
+   "id": "w383423323",
+   "ids": [
+    "w383423323"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels, white joints",
+   "accent": "olive ochre",
+   "accent_where": "one strip, a panel wide, beside the white staircase windows over the full height; roof house with dark blue grey glass",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 6.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Mádi utca 157-163, long slab that stands out in front of it",
+   "id": "w383423320",
+   "ids": [
+    "w383423320"
+   ],
+   "storeys": 11,
+   "main": "raw grey panels, white joints",
+   "accent": "ochre yellow",
+   "accent_where": "the blind end that stands out at the joint with number 165",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 6.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Mádi utca 198, tower",
+   "id": "w550204550",
+   "ids": [
+    "w550204550"
+   ],
+   "storeys": 11,
+   "main": "peach orange (gable and corners)",
+   "accent": "pale yellow green, red brown, dark olive",
+   "accent_where": "pale yellow green: the front between the loggia columns, the strip of staircase windows in the gable, the band under the roof and the roof house; red brown fields between the small corner windows and dark olive fields between the front windows of the lower storeys; brown letters MÁDI UTCA 198 at the top of the gable, three dark grooves across it",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 6.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 3
+  },
+  {
+   "where": "Mádi utca 200, tower",
+   "id": "w26379595",
+   "ids": [
+    "w26379595"
+   ],
+   "storeys": 11,
+   "main": "pale turquoise grey",
+   "accent": "none seen",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 1
+  },
+  {
+   "where": "Zsombék utca 42, tower",
+   "id": "w550204552",
+   "ids": [
+    "w550204552"
+   ],
+   "storeys": 11,
+   "main": "pinkish white",
+   "accent": "coral",
+   "accent_where": "upright strips",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab at the north east corner",
+   "id": "w383421442",
+   "ids": [
+    "w383421442"
+   ],
+   "storeys": 11,
+   "main": "rose pink, painted",
+   "accent": "none seen",
+   "accent_where": "gable plain rose pink",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slabs behind it towards Mádi utca",
+   "id": "w383421441",
+   "ids": [
+    "w383421441",
+    "w383421439",
+    "w383421438"
+   ],
+   "storeys": 11,
+   "main": "raw pale grey beige gables",
+   "accent": "none",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slabs along the north edge, among them one of 229 m",
+   "id": "w235497225",
+   "ids": [
+    "w235497225",
+    "w235497226",
+    "w235497228",
+    "w235497229"
+   ],
+   "storeys": 11,
+   "main": "raw sand beige to grey panels",
+   "accent": "brown",
+   "accent_where": "recesses of the loggias",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab on the north side of Újhegyi sétány",
+   "id": "w383421448",
+   "ids": [
+    "w383421448"
+   ],
+   "storeys": 11,
+   "main": "gable salmon pink, painted; front greyish pink",
+   "accent": "dark violet grey",
+   "accent_where": "recesses of the loggias over the full height",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab south of it",
+   "id": "w383423283",
+   "ids": [
+    "w383423283"
+   ],
+   "storeys": 11,
+   "main": "gable terracotta, front brown grey",
+   "accent": "terracotta",
+   "accent_where": "gable",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of 79 m at the west edge",
+   "id": "w383423285",
+   "ids": [
+    "w383423285"
+   ],
+   "storeys": 11,
+   "main": "cream yellow front, gable ochre yellow, painted",
+   "accent": "aubergine, dark red",
+   "accent_where": "recesses of the loggias and part of the top storeys aubergine; the gable carries a dark red shape that hangs down from the roof edge over two storeys",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of 111 m south of it",
+   "id": "w383423289",
+   "ids": [
+    "w383423289"
+   ],
+   "storeys": 11,
+   "main": "silver grey front (raw or pale paint), gable pale peach, painted",
+   "accent": "dark grey",
+   "accent_where": "recesses of the loggias",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of 112 m north of the orange one",
+   "id": "w383423296",
+   "ids": [
+    "w383423296"
+   ],
+   "storeys": 11,
+   "main": "olive yellow and cream, gable orange yellow, painted",
+   "accent": "coral red",
+   "accent_where": "coral red fields in the upper storeys in steps, two or three window columns wide, olive yellow below them; top of the gable coral red",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg; Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 26.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slabs in the middle",
+   "id": "w383421449",
+   "ids": [
+    "w383421449",
+    "w383421450"
+   ],
+   "storeys": 11,
+   "main": "gable of the northern one orange, of the southern one pale turquoise green",
+   "accent": "",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 2
+  },
+  {
+   "where": "slab of 102 m",
+   "id": "w383421445",
+   "ids": [
+    "w383421445"
+   ],
+   "storeys": 11,
+   "main": "raspberry red front (seen only above other roofs)",
+   "accent": "blue",
+   "accent_where": "a bright blue field at the gable or on the roof house",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 1
+  },
+  {
+   "where": "slab at the north west corner",
+   "id": "w383421447",
+   "ids": [
+    "w383421447"
+   ],
+   "storeys": 11,
+   "main": "brown orange with white windows, gable yellow orange (seen only above other roofs)",
+   "accent": "orange",
+   "accent_where": "",
+   "photo": "Budapest, Óhegy, Sörgyár utca, kémény, kilátás, 2.jpg",
+   "sure": 1
+  }
+ ],
+ "storeys_counted": "with the ground floor, as the levels of the map",
+ "reader": "C"
+}
