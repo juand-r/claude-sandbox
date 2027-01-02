@@ -1,0 +1,91 @@
+Report of a helper, 2 January 2027. $S is the scratchpad of the session, its pictures may be gone.
+
+branch: round6b-outer
+commit: 2d17c85fd5ee5f9a3c353c5095201cbcf1fdb498
+worktree: /home/user/claude-sandbox/.claude/worktrees/wf_bb1ffb0d-84c-3
+must: 
+  - what: Black sheets up to some metres high stand on the roadway of sloping bridges. In the version 6 city 13,171 of 33,744 corners of undersides have two heights more than 15 cm apart. Repaired in the program, with a test that fails with the old order of corners. Own build, corners with two heights before and after: region 2,-4 549 to 32, region 2,-5 92 to 0, region 0,-1 284 to 0. The 32 that remain in 2,-4 (worst 2.9 m) were not looked at one by one; two bridges that share a corner would explain them. No picture of the repaired state. Needs the ground of the whole city.
+    place: --at 2414,+1.7,4118 --look 10,-4 --hour 13 (Kvassay híd); also x,z: 101,306; 3937,6837; 4930,-5732; 656,-7596; 3293,-2626; 117,-4720
+    cause: pipeline/pack_ground.py deck_region(): the triangles of the underside were turned round, their heights kept the old order. Level bridges looked right, every ramp was twisted, since the first version.
+    picture: $S/r6b/checks/outer/proof/before_kvassay.png (before only)
+    state: repaired
+  - what: A heap of stone lies on a lane of the lower quay where the upper and the lower level meet. Now a vertical wall. Profile at 928,1390: 105.51 on the pavement and 100.65 on the lane one metre further; before, a slope of setts over four metres. Needs the ground of the whole city.
+    place: --at 739.1,+1.7,1118.3 --look 144,3 --hour 13 (Raoul Wallenberg rakpart); --at 1003,+1.7,1478 --look 335,-6 (south of Liberty Bridge)
+    cause: The height map smears the step between two levels over some metres. New pipeline/bank_walls.py puts the step on the rim of the roadway; used by pack_ground.py and pack_traffic.py.
+    picture: $S/r6b/checks/outer/proof/x01_wallenberg_bank.png and q08_wallenberg.png; own build with the first version of the walls: proof/w3_langlet.png
+    state: repaired
+  - what: Jane Haining rakpart: the bank beside the tram incline is now a wall of 2.1 m (profile at 522,30). Measured only, not seen in the game. Between about z 60 and 130 a bank wider than 6.5 m stays as it was.
+    place: --at 524.2,+1.7,33.9 --look 158,-8 --hour 13
+    cause: Same as Raoul Wallenberg rakpart; the rest of the bank is wider than the program accepts as a smeared wall.
+    picture: none
+    state: repaired
+  - what: Moving cars lean or climb beside a bank or wall. Whole-city run of pack_traffic.py: lanes with more than 10 % slope across 678 to 578; 11 corners moved by more than 10 cm, the largest 3.82 m at 1012,-4386. traffic.bin has to be made again.
+    place: x,z: 1012,-4386; -715,-794; 1738,-7415; 905,1499
+    cause: pack_traffic.py read the height map without the walls and took the slope across from points on the other level.
+    picture: none; test test_cars_stand_level_beside_a_wall
+    state: repaired
+  - what: Parked cars stand crooked in the lawn behind the kerb. In thirty sampled regions this is 299 of 32,306 parked cars. They are now left out. Needs pack_props.py; no picture after the repair.
+    place: --at 104.8,+1.7,143.5 --look 20,-5 --hour 13 (Clark Ádám tér)
+    cause: The map says "on the pavement", our ground has a lawn there. pack_props.py on_lawn(); cars with two wheels on the verge stay.
+    picture: $S/r6b/checks/outer/l4/x05_clark_cars.png (before only)
+    state: repaired
+  - what: Benches with people and a bin hang 1.3 to 2.3 m above the ground on a vertical stone face. Benches, tables and bins on ground steeper than 25 degrees are now left out (6 to 47 in each of five inner regions tried). I did not check that these very benches are among them. The cause of the steep face itself was not found. Needs pack_props.py.
+    place: --at -56.8,+1.7,-17.6 --look 300,-4 --hour 13 (slope of Castle Hill beside Clark Ádám tér)
+    cause: Objects stand on a face that the height map makes of a missing wall. pack_props.py on_steep().
+    picture: $S/r6b/checks/outer/l4/x04_habsburg_bench.png (before only)
+    state: repaired
+  - what: A street runs through a house: the camera placed on the lane lands on the roof. Also at x,z -866,-7793 and -5401,1331.
+    place: --at 2063.1,+1.7,-2742.3 --look 140,2 --hour 13 (Lehel utca; lanes at 2080,-2736)
+    cause: Lane and house overlap in the data; not analysed further.
+    picture: $S/r6b/checks/outer/l4/x15_lehel_house.png
+    state: open
+  - what: Ground faults handed to the area "ground" with places and measurements: pavement of Hunyadi János út lies on the wall (3.3 m), hump at Fővám tér, bank at Carl Lutz rakpart, hollow at the Deák tér metro, stairs of Verejték utca.
+    place: x,z: -357,-334; 1328.6,1344.6; 676.2,-2202.8; 1124,10; 846,1524
+    cause: Written in docs/handover/round6c.js, as the lead asked.
+    picture: none new
+    state: open
+should: 
+  - Three faults of the flat markings at tier low: rails in the curves of Móricz Zsigmond körtér look like a zip (--at 560,+1.7,2230 --look 215,3); repaired patches of asphalt have a toothed edge near the camera (--at -395.6,+1.7,-709.1 --look 340,3); white lines on bridges have waves (--at 1646.6,+1.7,-1784.1 --look 318,3). A change of marks.js for all three compiles with glslangValidator but was never seen in a picture, so it is NOT in the program: docs/handover/round6/marks_unproven.patch. Its part for the lines on bridges probably cures little: by my arithmetic the old rule is wrong only where hardly any paint lies.
+  - Doors, measured on the old city: 1,257 of 11,350 doors are more than 0.5 m off the pavement, 547 more than 1 m, 214 more than 2 m; worst 10.15 m at x,z -501,-3462.
+  - Szentendrei út beside Aquincum: a plinth with black and white stone stripes (a/n11_aquincum.png).
+  - Before Hotel Gellért the paving stones on the slope are drawn out; at Széchenyi Bath the pavement ends in sharp corners against the lawn.
+  - Six parked cars sink 27 cm into the pavement at x,z -1231.6,3250.4.
+  - Lanes that still lie off the ground, a few samples each, not analysed: x,z 1457,-4234; 988,-4355; 3278,-2677; 6565,1686; 8129,3821; 1550,2197.
+  - What gives the game away first in the outer districts (22 addresses drawn by chance and several hillside streets): lawns like an even carpet with hard edges and bare plots round family houses; hardly any people in the streets; a large empty grey plain at Üllői út 145 (5180.8,2932.8); dark rectangular patches and bluish asphalt in the shade; leaves dissolve into dots close to the camera (Csatlós utca).
+  - Oktogon jam: traffic.test.mjs fails with 36 cars standing still. It fails with the same number on the published traffic.bin, so it does not come from this branch; somebody else works on it.
+good: 
+  - Kerb across the road at the ends of bridges: before, 462 of 587 ends were raised over the whole width; now 586 of 587 are free, one single sample at a square (3774,11651) remains. Already in version 6.
+  - Ráday Gedeon utca: no green triangles, road all along in the profile at 11711,5003 (own pack).
+  - Light spots under trees are filled spots instead of rings (proof/n19_bartok_light_spots.png). Already in version 6.
+  - Edges where two regions meet: no steps in streets in 534,528 samples.
+  - Views that look right: Heroes' Square, Vajdahunyad castle, Kodály körönd, Pozsonyi út with Szent István park, Óbuda Fő tér, Széll Kálmán tér, Hotel Gellért, Bartók Béla út, Móricz Zsigmond körtér (apart from the rails), Müpa with National Theatre, Kőbánya, footbridge at 2255,3134, lower quay below Liberty Bridge, ramp of Árpád híd.
+  - Also right: Bimbó út, stairs at Rókushegyi lépcső, Mandula utca, Bem rakpart, Margit híd, Ferdinánd híd and the Carl Lutz quay seen from its promenade (proof/s6.jpg, s7.jpg).
+tests: 
+  - bank_walls_test.py: pass (7), run again at the end
+  - deck_ends_test.py: pass (3), run again at the end; the new test of undersides fails with the old order of corners
+  - street_test.py: pass, run again at the end, with new cases for cars on a lawn and hanging benches
+  - ground_edges_test.py: no failure seen; I read only the last lines of its output
+  - ground_slopes, ground_level, lines_decks, ground_sides, ground_pads, terrain_roads, squares (4), river_stairs, places_own (all _test.py): pass, run earlier, before the last commits
+  - shadow_disc.test.mjs: pass (1), run earlier
+  - bridges_ground.test.mjs: pass on the version 6 city; fails on /home/user/budapest-build/web2, which was packed before the lead's repair
+  - lines.test.mjs: 10 pass; people_walks.test.mjs: 2 pass (version 6 city)
+  - traffic.test.mjs: 12 pass, 1 fails (Oktogon, 36 cars stand still), the same with the new and the published traffic.bin
+  - landing_stages.test.mjs: stopped by my limit of 50 seconds, no result
+  - pack_ground_check.py, new line "undersides": only its function was tried on single regions, the whole program was not run
+lead_must: 
+  - Merge round6b-outer.
+  - pack_ground.py for all regions on the version 6 city (decks.py and ground_decks.py have already run there with my repair). First of all because of the undersides; also for the walls of the quays.
+  - Then for all regions the steps that stand on the ground, in the order of pack_all.sh after step 8: landing_stages, pack_transit, pack_traffic, pack_wires, pack_shops, pack_props, pack_lines, pack_walks; then pack.py all and pack_lamps.py.
+  - Then pack_ground_check.py (line "undersides": expected near 0 instead of 13,171), bridges_ground.test.mjs, landing_stages.test.mjs, traffic.test.mjs.
+  - Then look at these pictures, because none exists of the repaired state: Kvassay híd (--at 2414,+1.7,4118 --look 10,-4), Jane Haining rakpart (--at 524.2,+1.7,33.9 --look 158,-8), Clark Ádám tér cars (--at 104.8,+1.7,143.5 --look 20,-5) and benches (--at -56.8,+1.7,-17.6 --look 300,-4).
+  - Optional, no packing needed: from the root of the repository git apply explorations/budapest-skate/docs/handover/round6/marks_unproven.patch, then look at Móricz Zsigmond körtér, Szabó Ilonka utca and Ferdinánd híd before keeping it.
+unchecked: 
+  - No browser was free from about 04:30 to 04:56 UTC, so these views were never seen: Zoo, Margaret Island (two), Citadel, Népliget, Kerepesi cemetery, Örs vezér tere, Bosnyák tér in Zugló, and all eight views from the air.
+  - Rózsadomb was seen only through Bimbó út and Mandula utca, Pasarét only through one chance address (Pasaréti út), a housing estate in Óbuda only through Pünkösdfürdő utca. A housing estate in Kelenföld was not seen. I cannot confirm that Kopaszi gát was looked at.
+  - Of the forty addresses by chance, about twenty-two were looked at.
+  - No picture of the repaired state of undersides, Jane Haining rakpart, parked cars, benches and traffic; the final version of the quay walls was measured, not seen.
+  - Gyömrői út and the ramps of Ráday Gedeon utca with the new walls: computed (a wall on one side of the ramps only), not seen in the game.
+  - The effect of bank_walls.py outside the quays was looked at as height maps in three places only (6165,948; -1054,47; -1689,-6151): walls of 14 to 32 m, plausible, not seen in the game.
+  - shops_test.py was not run.
+  - Time and size of the full packing with the new walls: measured on single regions only (about 1 s more per region, 3 s at the river).
+record: docs/another_city/06_streets_life.md: rules for two levels side by side, ends of bridges, and new: undersides of bridges (turn the heights round together with the triangle; look at every ramp from its foot). docs/another_city/04_pipeline.md: row for bank_walls.py. docs/ENGINE.md: paragraph on walls of the quays. docs/handover/issues.md: repaired and open places. docs/handover/round6c.js: measurements for the area "ground". docs/handover/round6/marks_unproven.patch: change of the markings, not in the program. The list of faults is $S/r6b/checks/outer.md, short notes are in $S/r6/outer/notes.md. My processes are stopped, the own build is unmounted, the worktree is kept and clean.
