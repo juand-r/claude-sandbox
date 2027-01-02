@@ -14,6 +14,7 @@ import prop_kinds as K
 import props_tidy as T
 import stairs_places as S
 import pack_props
+import surface
 from pack_traffic import Parked
 
 CODES = {"crossing": {"kind": {0: "zebra", 1: "plain"}}}
@@ -88,6 +89,23 @@ load, P.load, pack_props.replaced = P.load, lambda name: [roof("w1", 4.0, 0), ro
 c = copies(("shelter", 10, 2, 0, 0), ("bench", 10, 2, 0, 0), ("shelter", 110, 2, 0, 0), ("shelter_long", 210, 2, 0, 0))
 assert pack_props.under_roofs(c).tolist() == [True, False, False, False], "a shelter below the roof of a bus station, or one is missing beside a house or where a roof is not drawn"
 P.load = load
+
+
+class Ground:
+    """Lawn east of x = 0 that falls off like a wall at x = 50"""
+    cls = np.array(["road", "grass"], object)
+    ground = staticmethod(lambda e, n: (e > 0).astype(int))
+    height = staticmethod(lambda e, n: np.where(e < 50, 3.0, np.maximum(3.0 - 2 * (e - 50), 0)))
+
+    def tilt(self, e, n, d, half):
+        self.quays = self
+        return surface.Surface.tilt(self, e, n, d, half)
+
+
+c = copies(("car_small", -5, 2, 0, 0), ("car_small", 5, 2, 0, 0), ("car_small", 5, 12, 0, 0), ("bench", 20, 2, 0, 0), ("bench", 51, 2, 0, 0), ("lamp_park", 51, 5, 0, 0))
+c[:, 7] = [1, 1, 2, 0, 0, 0]
+assert pack_props.on_lawn(Ground(), c).tolist() == [False, True, False, False, False, False], "a car on the lawn behind a kerb; one with two wheels on the verge may stay"
+assert pack_props.on_steep(Ground(), c).tolist() == [False, False, False, False, True, False], "a bench that hangs on a wall"
 print("made-up streets: all rules hold")
 
 for a in sys.argv[1:]:                                             # packed copies: what is in them now must pass the same rules, apart from what belongs to the neighbour
