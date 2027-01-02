@@ -286,7 +286,7 @@ def stone_wall(k, pts, top, foot, thick=1.4, batter=0.0, mat="masonry", cope="co
 def stepped_wall(k, a, b, za, zb, n, foot, thick=1.5, mat="masonry", cope="coping", merlon=0.0):
     """Wall that goes up a hill with level steps on its top, each covered by a sloping stone. foot: function of (x, y). merlon: height of a tooth on every step."""
     a, b = np.asarray(a, float), np.asarray(b, float)
-    n = max(2, n // (1, 2, 4)[k.lod])
+    n = max(2, n // (1, 1, 4)[k.lod])                                  # the same steps at level 1, from which the collision mesh is made: else he meets a wall half a step above the one he sees
     for i in range(n):
         p, q = a + (b - a) * i / n, a + (b - a) * (i + 1) / n
         z = za + (zb - za) * (i + 1 if zb > za else i) / n
