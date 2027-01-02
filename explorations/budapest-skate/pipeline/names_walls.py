@@ -234,6 +234,8 @@ class Wall:
 
     def canopy(self, i):
         """The roof over the door in an axis: (lower edge, upper edge, half its width, how far it reaches out), None if there is none.  Steps before the door reach out as far, so only what is above its leaf counts."""
+        if self.cells[i][0] == "plain":                            # bare wall without a piece of the kit
+            return None
         m, (kx, kz) = relief(self.cells[i][0])[HANGS:], self.scale(i)
         c = m.shape[1] // 2
         rows = np.flatnonzero(m[:, c - 4:c + 4].min(1) >= DOOR_ROOF)
