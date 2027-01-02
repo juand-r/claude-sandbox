@@ -3,6 +3,7 @@
   steep   paved ground steeper than STEEP, joined to places
   open    steps between neighbouring pieces of ground without a vertical face between them: there one sees through the ground
   high    steps higher than HIGH beside a carriageway: quay walls and platforms, but also faults
+  undersides   corners of the undersides of bridges that have two heights: such a sheet is twisted and stands out of the road; a few are right, where two bridges share a corner
   doors   height of the pavement before the doors of houses over the floor behind them
 
 Waves along the streets: terrain_waves.py.  Pits and humps: terrain_level.py finds and levels them.
@@ -19,10 +20,12 @@ from scipy.spatial import cKDTree
 
 import ground_look
 import pack_buildings
+import pack_ground
 import packlib as P
 
 STEEP = 0.45                                                       # rise over run: the steepest streets of Buda have 0.3
 HIGH = 0.6                                                         # m: a railway platform is 0.55 m high
+TWIST = 0.15                                                       # m between two heights of one corner of an underside
 SMALL = 0.03                                                       # m: lower steps without a face cannot be seen
 TOGETHER = 6.0                                                     # m between parts of one place
 PAVED = ("road", "sidewalk", "plaza", "setts", "path", "tram_paved", "parking", "concrete", "court")
@@ -61,18 +64,28 @@ def steps(tri, code, face):
                             [tuple(x) in walls for x in key[k]], (c[k] == road) | (c[k + 1] == road)]).reshape(-1, 5)
 
 
+def undersides(tri, kind):
+    """-> [x, z, spread of the heights in cm] of each corner of the undersides of bridges"""
+    p = tri[(kind & pack_ground.UNDERSIDE > 0) & (kind & pack_ground.VERTICAL == 0)].reshape(-1, 3)
+    p = p[np.lexsort((p[:, 2], p[:, 1], p[:, 0]))]
+    first = np.flatnonzero(np.r_[True, (p[1:, :2] != p[:-1, :2]).any(1)][:len(p)])
+    return np.column_stack([p[first, :2], p[np.r_[first[1:], len(p)][:len(first)] - 1, 2] - p[first, 2]])
+
+
 def region(r):
     tri, code, kind, look = mesh(*r)
     top = (kind == 0) & (code != P.GROUND_CODE["water"])
     at = np.array([(r[0] + 0.5) * P.REGION, -(r[1] + 0.5) * P.REGION])
     s = steps(tri[top], code[top], tri[(kind & 3) == 1])
     s[:, :2] = s[:, :2] / 100 + at
+    u = undersides(tri, kind).astype(float)
+    u[:, :2] = u[:, :2] / 100 + at
     t = tri[top & np.isin(code, [P.GROUND_CODE[k] for k in PAVED]) & ~np.isin(look, [ground_look.NAMES.index(k) for k in BANK])] / 100
     n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
     flat = np.abs(n[:, 2]) / 2
     slope = np.hypot(n[:, 0], n[:, 1]) / np.maximum(np.abs(n[:, 2]), 1e-9)
     steep = slope > STEEP
-    return s, np.column_stack([t[steep, :, :2].mean(1) + at, flat[steep], slope[steep]]), flat.sum()
+    return s, np.column_stack([t[steep, :, :2].mean(1) + at, flat[steep], slope[steep]]), flat.sum(), u
 
 
 def places(p, weight):
@@ -101,7 +114,7 @@ def show(title, rows):
 
 def main():
     with Pool(int(sys.argv[1]) if len(sys.argv) > 1 else 1) as pool:
-        s, steep, area = zip(*pool.map(region, P.regions(), chunksize=4))
+        s, steep, area, under = zip(*pool.map(region, P.regions(), chunksize=4))
     s, steep = np.concatenate(s), np.concatenate(steep)
     worst, n = places(steep[:, :2], steep[:, 2])
     show(f"steep: {steep[:, 2].sum():.0f} m2 of {sum(area) / 1e4:.0f} ha of paved ground in {n} places; the largest (m2):", worst)
@@ -109,6 +122,9 @@ def main():
     show(f"open: {len(gap)} edges of {len(s)} steps have no vertical face; the highest (m):", [(h / 100, x, z) for x, z, h, *_ in gap[np.argsort(-gap[:, 2])][:SHOWN]])
     high = s[(s[:, 2] > HIGH * 100) & (s[:, 4] == 1)]
     show(f"high: {len(high)} edges beside carriageways; the highest (m):", [(h / 100, x, z) for x, z, h, *_ in high[np.argsort(-high[:, 2])][:SHOWN]])
+    u = np.concatenate(under)
+    bad = u[u[:, 2] > TWIST * 100]
+    show(f"undersides: {len(bad)} of {len(u)} corners have two heights more than {TWIST} m apart; the worst (m):", [(h / 100, x, z) for x, z, h in bad[np.argsort(-bad[:, 2])][:SHOWN]])
     d = doors()
     show("doors: " + ", ".join(f"{(np.abs(d[:, 0]) > m).sum()} of {len(d)} more than {m} m off" for m in (0.5, 1, 2)) + "; the worst (m):", d[np.argsort(-np.abs(d[:, 0]))][:SHOWN])
 
