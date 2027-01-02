@@ -6,7 +6,7 @@ them in the street; their names stand in a typeface of ours, there are no logos.
 
 # Forms; the numbers are read by web/src/world/names_text.js
 PANEL, LIGHTBOX, LETTERS, WOOD, AWNING, VALANCE, BLADE, CROSS, PLATE, STREET, NUMBER, STOP, OVAL = range(13)
-FORM_OF = {"panel": PANEL, "lightbox": LIGHTBOX, "letters": LETTERS, "wood": WOOD, "plate": PLATE, "oval": OVAL}      # as places_own.json calls them; oval: an enamelled sheet flat on the wall, the name in a slight arch, two smaller lines below
+FORM_OF = {"panel": PANEL, "lightbox": LIGHTBOX, "letters": LETTERS, "wood": WOOD, "plate": PLATE, "oval": OVAL, "valance": VALANCE}      # as places_own.json calls them; oval: an enamelled sheet flat on the wall, the name in a slight arch, two smaller lines below
 FACES = ["plain", "narrow", "serif", "script", "heavy", "plate", "deco", "icon"]
 PLAIN, NARROW, SERIF, SCRIPT, HEAVY, PLATE_FACE, DECO, ICON = range(8)
 CAPS, HANGING, DARK = 1, 2, 4                                              # flags: capital letters; the board is fixed to a lamp or a post and not to a wall; single letters take the darker of the two colours
