@@ -5,6 +5,7 @@
 import numpy as np
 import shapely
 
+import bank_walls
 import decks
 import ground_slopes
 import kerbs
@@ -36,7 +37,7 @@ class Surface:
     def __init__(self, rx, rn):
         s = shared()
         self.terrain, self.decks, self.deck_tree = s["terrain"], s["decks"], s["tree"]
-        self.quays = ground_slopes.Quays(self.terrain, rx, rn)
+        self.quays = bank_walls.BankWalls(ground_slopes.Quays(self.terrain, rx, rn), rx, rn)
         part = load_part(rx, rn)
         poly, lift, cls = [], [], []
         for a, b in (("poly", "attr"), ("poly_outside", "attr_outside")):
